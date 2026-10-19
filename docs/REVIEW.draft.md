@@ -190,6 +190,8 @@ undeclared= changed - declared
 
 > 这样 p3 既不会淹没缺陷，也不会被静默丢掉。
 
+**p2 的牙齿**：`codist findings --severity p2 --open` 是收口前的债务清单，必须清零。p2 只有两条出路——被修（`finding.resolved`），或被你显式豁免（`operator.override`，带理由）。没有"自动降级成 p3"这条路径。
+
 ---
 
 ## 7. 与账本的接口
@@ -230,3 +232,4 @@ fingerprint = sha256("v1\n" + code + "\n" + repo_relative_path + "\n" + symbol)
 | 2026-10-19 | 初稿：三遍串行、review.jsonl、p0–p3 口径、越界检测、17 码、p3 生命周期 |
 | 2026-10-19 | 三条待确认落地：评审可跑只读命令、不设最短时长、fingerprint 由督导算；命令改 `{python}` |
 | 2026-10-19 | 修正 p2/p3 边界：拿不准一律判高（p2），不再判低；补 p3 的正当用途与判高闸门 |
+| 2026-10-19 | 补 p2 的牙齿：`findings --severity p2 --open` 为收口债务清单，只能被修或被 operator.override 豁免，不许自动降级 |
