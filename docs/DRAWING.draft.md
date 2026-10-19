@@ -51,6 +51,7 @@ drawings/REGISTRY.json          校验器独占写，只追加
 | `architecture` | obj | 是 | 见 3.1 |
 | `tasks` | obj[] | 是 | ≥1，见 4 |
 | `forbidden` | str[] | 是（可空） | 仓库相对 POSIX 路径或 glob；绝对路径、盘符、`..` 一律拒 |
+| `confirmation` | obj | 正式必填 | `{by:"operator"\|"supervisor", at, drawing_hash, capability_ref?}`，见 3.2 |
 
 ### 3.1 `architecture`
 
@@ -66,6 +67,17 @@ drawings/REGISTRY.json          校验器独占写，只追加
 | `adr` | 否 | `[{id:"ADR-001", decision, reversible}]` |
 
 节点命名：入口写 `entrypoint:EP-01`；能力写 `模块id#符号`，如 `ledger.io#rotate`。
+
+### 3.2 确认（谁签收）
+
+| 产物 | 允许的 `by` | 说明 |
+|---|---|---|
+| PRD | **只能是 `operator`** | 需求只能人确认；`supervisor` 一律 `E_CONFIRMATION_BY_INVALID` |
+| 图纸 | `operator` 或 `supervisor` | 督导代确认必须带 `capability_ref`，且授权范围覆盖这张图 |
+
+- **图纸 worker 和施工 worker 是同一种派发**：都走 dispatch，所以"确认"本身就是一次可被授权、可被审计的派发（`kind:"confirm"`）。
+- 督导代确认只代表"图纸与已确认 PRD 一致、字段完整、接线成立"，**不授权它改需求**；需求变了就回 PRD 再走人确认。
+- `drawing_hash` 的计算**不含 `confirmation` 本身**（签名不进哈希），见 §9。
 
 ## 4. 任务块
 
@@ -115,7 +127,7 @@ drawings/REGISTRY.json          校验器独占写，只追加
 两条结构要求：
 
 - `from` / `to` 必须解析到 `entrypoint:<id>` 或某个任务的 `authority_of`，否则悬空。
-- **恰有一个** `kind:"integration"` 任务，依赖所有其他任务；它的 steps 跑遍所有入口的 e2e。单任务全绿但拼不起来，就死在这里。
+- **0 或 1 个** `kind:"integration"` 任务：0 个允许（小图）；有则恰好 1 个，必须依赖所有其他任务、`steps` 跑遍所有入口的 e2e；多于 1 个拒。单任务全绿但拼不起来，就死在集成任务这一关。
 
 ## 7. 校验与错误
 
@@ -158,7 +170,7 @@ check → 读 fix → 改机器块 → 再 check → … → exit 0 → 写 json
 
 结构 → 标识 → 图 → 架构 → 接线 → 一致性。只有**结构**错会短路（避免噪音）；其余一次给全。
 
-## 8. 码表（39 个，全部 block）
+## 8. 码表（42 个，全部 block）
 
 ### 8.1 结构（8）
 
@@ -189,7 +201,7 @@ check → 读 fix → 改机器块 → 再 check → … → exit 0 → 写 json
 | `E_DEPENDS_UNKNOWN` | `depends_on` 指向不存在的任务 | 改 `depends_on`，或补上被依赖的任务 |
 | `E_DEPENDS_CYCLE` | 依赖成环 | 删一条边；在 `order_reason` 写明为什么这个顺序 |
 | `E_ENTRY_UNREACHABLE` | 有任务从 `entry` 不可达 | 让它依赖某个已连接任务，或删掉它 |
-| `E_NO_INTEGRATION_TASK` | 没有集成任务 | 加一个 `kind:"integration"`，依赖所有任务 |
+| `E_INTEGRATION_MULTIPLE` | 集成任务多于一个 | 只保留一个；其余改成普通 `build` |
 | `E_INTEGRATION_NOT_LAST` | 集成任务没有覆盖全部任务 | 在它的 `depends_on` 补齐，并在 `steps` 加对应 e2e |
 | `E_PRD_HASH_MISMATCH` | `prd.hash` 与 registry 不符 | 重跑 `codist prd check`，复制新的 `prd_hash` |
 
@@ -239,6 +251,16 @@ check → 读 fix → 改机器块 → 再 check → … → exit 0 → 写 json
 | `E_EVIDENCE_UNKNOWN` | `done_when.evidence` 引用了不存在的命令 id | 改成某个 step 的 `run.id` |
 | `E_FORBIDDEN_INVALID` | `forbidden` 不是仓库相对路径 | 改成相对 POSIX glob，如 `".git/**"` |
 
+### 8.9 确认与一致性（3）
+
+| 码 | 触发 | fix |
+|---|---|---|
+| `E_CONFIRMATION_MISSING` | 正式校验时没有 `confirmation` | 补 `{"by":"operator","at":"<UTC>","drawing_hash":"<当前值>"}` |
+| `E_CONFIRMATION_STALE` | `confirmation.drawing_hash` 与重算值不符 | 机器块改过了：把 `drawing_hash` 更新为重算值，并重新确认 |
+| `E_CONFIRMATION_BY_INVALID` | PRD 署名不是 `operator`，或图纸署名 `supervisor` 但缺 `capability_ref` | 改成人确认；或补覆盖本图的 `capability_ref` |
+
+> 这三个码由 PRD 与图纸两个校验器共用。
+
 ## 9. 生成的 json
 
 ```json
@@ -257,6 +279,7 @@ check → 读 fix → 改机器块 → 再 check → … → exit 0 → 写 json
 ```
 
 - **确定性四条**：固定键序、`tasks`/`wiring` 按 id 排序、LF、无 BOM、零时间戳。
+- `drawing_hash = sha256(canonical(机器块去掉 confirmation))`：**签名不进哈希**，所以确认这个动作不会改变被确认的内容。
 - 同一输入重复校验，输出**字节一致**；失败不写文件。
 - `drawings/REGISTRY.json` 追加 `{drawing_id, revision, drawing_hash, prd_hash, at}`。
 - 账本事件：`drawing.validated{drawing_id, revision, drawing_hash, json_hash, prd{id,rev,hash}, task_ids[]}`。
@@ -952,20 +975,45 @@ PRD-0001 rev1。需求与验收不在本图重复。
     ".git/**",
     "docs/**",
     "prd/**"
-  ]
+  ],
+  "confirmation": {
+    "by": "operator",
+    "at": "2026-10-19T14:20:00.000Z",
+    "drawing_hash": "0ce44f6bee87ecf663c57791d56e3062cd94154a788b9e4ab0dce129306536d1"
+  }
 }
 ```
 
 > 这份样例的 `drawing_hash` 是 `0ce44f6bee87ecf663c57791d56e3062cd94154a788b9e4ab0dce129306536d1`，用 §9 的 canonical 公式实算得出；可直接当作校验器的第一个测试向量。
 
-## 11. 待确认
+## 11. 已定（2026-10-19 第二轮）
 
-1. `ceilings` 默认 400 行 / 15 成员 / 60 行方法——是否按此定？
-2. 图纸是否也要像 PRD 一样带 `confirmation.digest`（操作员确认）？
-3. 集成任务现在要求"恰一个"，是否允许零个（小图）？
+### 11.1 `ceilings` 取 400 / 15 / 60（有实测依据）
+
+对 DF 现存的 422 个 Python 文件、6,731 个函数、361 个类做了实测：
+
+| 指标 | p50 | p75 | p90 | p99 | max |
+|---|---|---|---|---|---|
+| 文件行数 | 149 | 305 | 664 | 2,538 | 29,437 |
+| 函数行数 | 11 | 25 | 52 | 177 | 756 |
+| 类成员数 | 4 | 10 | 18 | 40 | 59 |
+
+取 **文件 400 / 函数 60 / 类 15**：分别落在 p75–p90 之间（400 ≈ p80，60 ≈ p92，15 ≈ p87）。含义是"**新代码**不允许进入 DF 的 p90 长尾"——那个长尾正是 26,520 行的调度器和 10,712 行的审计器。
+
+- 上限只约束**新增或改写的代码**，不是"全仓立即拆"的强制项（DF 的 R1 自己也写了不许这样）。
+- 上限是设计期声明、实现后由 ARCH 检查核对，不在图纸期逐文件数行数。
+
+### 11.2 图纸确认：可以代签，PRD 不行
+
+见 §3.2。要点：图纸 worker 与施工 worker 同一种派发，所以"确认图纸"是一次 `kind:"confirm"` 的 dispatch；督导代签只有在你授权后成立，且必须带 `capability_ref`。PRD 永远人工。
+
+### 11.3 集成任务：0 或 1
+
+见 §6。小图允许 0；多于 1 拒。
 
 ## 12. 变更记录
 
 | 日期 | 变更 |
 |---|---|
 | 2026-10-19 | 初稿：图级剖面、任务块、触发器、接线合同、39 码、样例 |
+| 2026-10-19 | 第二轮：ceilings 定为 400/15/60（DF 实测 p75–p90）；图纸可代确认（supervisor + capability_ref），PRD 必须 operator；集成任务允许 0 个；码表 42 个 |
