@@ -64,7 +64,7 @@ codist 的真值只有一份：append-only 的事件流水。任务树、状态�
 
 规范形：固定键序、LF、无 BOM、payload 内零时间戳（时间只由 `at` 表达）。
 
-### 3.2 事件全集（27 类）
+### 3.2 事件全集（28 类）
 
 | 组 | 事件 |
 |---|---|
@@ -73,7 +73,7 @@ codist 的真值只有一份：append-only 的事件流水。任务树、状态�
 | 评审 | `review.requested`、`review.received`、`finding.resolved`、`finding.disputed`、`finding.adjudicated` |
 | 派工 | `dispatch.requested`、`dispatch.ended` |
 | 申请/报告 | `proposal.raised`、`proposal.decided`、`note.recorded`、`note.closed` |
-| 治理 | `grant.issued`、`grant.revoked`、`operator.override`、`system.recovered`、`loop.started`、`loop.stopped` |
+| 治理 | `grant.issued`、`grant.revoked`、`operator.override`、`system.recovered`、`loop.started`、`loop.stopped`、`escalation.raised` |
 
 - [x] 没有 `finding.opened`：findings 随 `review.received` 一起落账，不记两份。
 - [x] 没有 `round.*`：轮次用 `dispatch.requested/ended` 表达。
@@ -85,7 +85,7 @@ codist 的真值只有一份：append-only 的事件流水。任务树、状态�
 | validator | `prd.registered`、`drawing.validated`、`drawing.rejected` |
 | worker | `proposal.raised`、`note.recorded`、`finding.disputed` |
 | reviewer | `review.received` |
-| supervisor | 其余 20 类 |
+| supervisor | 其余 21 类 |
 | operator | 只经 supervisor 落账，且必须带 `capability_ref` |
 
 - [x] 物理写者永远只有一个；能力清单决定“谁可以让哪条事件发生”，在 append 前一处判定。
@@ -211,7 +211,7 @@ ledger/archive/index.json         [{seg, first_seq, last_seq, head_hash, bytes, 
 
 ### 8.5 数据增量
 
-- `+4` 事件：`finding.disputed`、`finding.adjudicated`、`loop.started`、`loop.stopped`（共 27 类）。
+- `+5` 事件：`finding.disputed`、`finding.adjudicated`、`loop.started`、`loop.stopped`、`escalation.raised`（共 28 类）。
 - `review.received` 的 finding 增加 `fingerprint{codes, locus, category}` 与 `recurrence_of`。
 
 > 待确认 2：裁判超时默认 `upheld`、一条 finding 只允许一次 dispute —— 这两条默认值是否接受。
