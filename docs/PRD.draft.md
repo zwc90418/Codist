@@ -47,8 +47,8 @@
 
 | 命令 | 检查范围 | 副作用 |
 |---|---|---|
-| `python -m codist.prd check --stage list <file>` | 机器块可解析 + 7 个基础字段 + 双向引用 + verify 形状 + origin/rationale | **无** |
-| `python -m codist.prd check <file>` | 全 12 字段 + confirmation 摘要 + registry 版本规则 | 通过则写 json / registry / 事件 |
+| `{python} -m codist.prd check --stage list <file>` | 机器块可解析 + 7 个基础字段 + 双向引用 + verify 形状 + origin/rationale | **无** |
+| `{python} -m codist.prd check <file>` | 全 12 字段 + confirmation 摘要 + registry 版本规则 | 通过则写 json / registry / 事件 |
 
 `--stage list` 是 agent 在请你确认**之前**的自检；它不写任何文件。
 
@@ -116,12 +116,14 @@ canonical(x) = json.dumps(x, ensure_ascii=False, sort_keys=True, separators=(","
              .encode("utf-8")
 
 digest   = sha256(canonical({"requirements": ..., "acceptance": ...}))
-prd_hash = sha256(canonical(机器块整体，含 confirmation))
+prd_hash = sha256(canonical(机器块去掉 confirmation))
 ```
 
 - `digest` 只覆盖「需求 + 验收」：正文和 `out_of_scope` 改了不需要重新确认。
-- `prd_hash` 覆盖整个机器块：用于版本比对与 registry。
+- `prd_hash` 覆盖机器块但**排除 `confirmation`**：签名不进哈希，重新签同内容不会变成新版本。
 - 两者都用同一套 canonical，实现只有一行，测试可复现。
+- **机器无关**：`prd_hash` 的输入里不得出现绝对路径、盘符、主机名、时间戳。详见 `REQUIREMENTS.draft.md` §3.4。
+- 命令一律写 `{python} -m ...`，不写裸 `python` 或绝对解释器路径（`E_CMD_NOT_PORTABLE`）。
 
 ---
 
@@ -229,7 +231,7 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
       "criterion": "强制切段后存在归档段，且 current 为空。",
       "verify": {
         "kind": "command",
-        "cmd": "python -m codist.ledger rotate --force",
+        "cmd": "{python} -m codist.ledger rotate --force",
         "expect_exit": 0
       }
     },
@@ -238,7 +240,7 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
       "criterion": "只读最新段算出的状态 hash 与全量回放一致。",
       "verify": {
         "kind": "command",
-        "cmd": "python -m codist.ledger fold --head-only --assert-equals-full",
+        "cmd": "{python} -m codist.ledger fold --head-only --assert-equals-full",
         "expect_exit": 0
       }
     },
@@ -256,7 +258,7 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
       "criterion": "连续两次切段后，第一段的 sha256 不变。",
       "verify": {
         "kind": "command",
-        "cmd": "python -m codist.ledger archive --verify-immutable",
+        "cmd": "{python} -m codist.ledger archive --verify-immutable",
         "expect_exit": 0
       }
     },
@@ -265,7 +267,7 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
       "criterion": "轮询路径只调用 stat，不打开事件文件。",
       "verify": {
         "kind": "command",
-        "cmd": "python -m pytest tests/test_poll_stat_only.py -q",
+        "cmd": "{python} -m pytest tests/test_poll_stat_only.py -q",
         "expect_exit": 0
       }
     },
@@ -274,7 +276,7 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
       "criterion": "全量校验（含归档）通过。",
       "verify": {
         "kind": "command",
-        "cmd": "python -m codist.ledger verify --full",
+        "cmd": "{python} -m codist.ledger verify --full",
         "expect_exit": 0
       }
     },
@@ -325,12 +327,12 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
   "confirmation": {
     "by": "operator",
     "at": "2026-10-19T13:52:00.000Z",
-    "digest": "a517c1777cfb2a05d3d933c4572f802aa822709f6254555b975c2efd922c174c"
+    "digest": "c027f4e7e90f2e381681de815681edc57493ed8871c55478d1f244b1720f597c"
   }
 }
 ```
 
-> 这份样例的 `digest` / `prd_hash` 是用 3.3 的公式实算出来的（`prd_hash = 0a1b7719…fecd83`），可以直接拿来测校验器。
+> 这份样例的 `digest` / `prd_hash` 是用 3.3 的公式实算出来的（`prd_hash = d14b56f96acf4676fb455c99b6235629ac294a9c99be09d8344a569a2867c4b5`），可以直接拿来测校验器。
 
 ### 4.3 写样例时暴露的三个空洞（样例的用处就在这）
 
@@ -358,7 +360,7 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 | 2 | reject（有 block） |
 | 3 | 内部错误（**不产生 json**） |
 
-### 5.2 码表（21 个，全部 block）
+### 5.2 码表（22 个，全部 block）
 
 | 组 | 码 | 触发 |
 |---|---|---|
@@ -379,6 +381,7 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 | 语义 | `E_REQ_NO_AC` | 某条 req 的 `acceptance` 为空 |
 | 语义 | `E_AC_ORPHAN` | 某条 AC 没有被任何 req 引用 |
 | 语义 | `E_AC_UNVERIFIABLE` | `verify` 形状不合法（kind 未知 / command 缺 `cmd` 或 `expect_exit` / file 缺 `path` / manual 缺 `steps`） |
+| 语义 | `E_CMD_NOT_PORTABLE` | 命令含绝对路径、盘符、`~`，或用了裸 `python`/`pytest` 而不是 `{python}` |
 | 语义 | `E_OUT_OF_SCOPE_EMPTY` | `out_of_scope` 为空 |
 | 语义 | `E_OPEN_QUESTION_BLOCKING` | 存在 `blocking:true` 的问题 |
 | 一致性 | `E_CONFIRMATION_MISSING` | 全量校验时缺 `confirmation` |
@@ -417,8 +420,8 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 ```
 {"schema":"codist/prd-registry@1",
  "entries":[{"prd_id":"PRD-0001","revision":1,
-             "prd_hash":"0a1b7719…fecd83",
-             "digest":"a517c177…c174c",
+             "prd_hash":"d14b56f9…67c4b5",
+             "digest":"c027f4e7…f597c",
              "at":"2026-10-19T13:52:04.120Z"}]}
 ```
 
@@ -430,7 +433,7 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 图纸 `tasks[]` 增加：
 
 ```
-"traces": {"prd": {"id":"PRD-0001","rev":1,"hash":"0a1b7719…"},
+"traces": {"prd": {"id":"PRD-0001","rev":1,"hash":"d14b56f9…"},
            "req_refs": ["REQ-01"],
            "ac_refs":  ["AC-01"]}
 ```
@@ -460,3 +463,4 @@ PRD 里**没有 `intents`**：任务拆分是图纸的事，PRD 只说"要什么
 | 日期 | 变更 |
 |---|---|
 | 2026-10-19 | 初稿：四步流程、12 字段、21 码、REGISTRY、图纸追溯、账本归档样例 |
+| 2026-10-19 | 机器无关：`prd_hash` 排除 `confirmation`；命令改 `{python}`；新增 `E_CMD_NOT_PORTABLE`（22 码）；样例哈希重算 |

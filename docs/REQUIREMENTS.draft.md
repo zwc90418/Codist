@@ -114,6 +114,32 @@ codist 的真值只有一份：append-only 的事件流水。任务树、状态�
 - [x] 通道与供应商属于 `runner`，不属于 `actor`；一次重派就是一条新 dispatch。
 - [x] agent 自报耗时（`agent_reported_ms`）与墙上时间是两个事实，前者随成本项暂缓。
 
+### 3.5 机器无关规则（所有哈希、指纹、路径共同遵守）
+
+**内容哈希**（`prd_hash`、`drawing_hash`、`finding.fingerprint`、`package.hash`、`checklist.hash`）的输入里**不得出现**：
+
+- 绝对路径、盘符、`~`、`..`；
+- 主机名、用户名、机器 ID；
+- 时间戳、文件 mtime、locale、换行风格（一律 LF）。
+
+**路径**一律写成**仓库相对 POSIX**（`/` 分隔，无前导 `/`）。任何"看起来像路径"的字段（`locus.path`、`path_prefix`、`forbidden[]`、`report.path`、`evidence.receipt.path`）都按这条校验。
+
+**命令**一律写 `{python} -m ...`：
+
+- 落账与哈希里存的是**占位符形式**，执行时才替换成真实解释器；
+- 不写裸 `python`、`py`、`pytest`，也不写 `C:\...\python.exe`；
+- 违反即 `E_CMD_NOT_PORTABLE`（PRD / 图纸 / 评审三个校验器共用）。
+
+**两类哈希，要求不同**：
+
+| 类型 | 例子 | 是否要求跨机器复现 |
+|---|---|---|
+| 内容哈希 | `prd_hash`、`drawing_hash`、`fingerprint` | **是**：同一内容在任何机器上必须算出同一个值 |
+| 证据哈希 | 事件 `hash`、`report_hash`、归档段 sha256 | 否：它们承诺"这份字节没被改过"，本身含时间与行为，不要求复现 |
+
+- 事件 hash 覆盖 `at` 与 `actor`，属于历史事实；但 `actor.id` **不得写机器名**，用不透明 id（如 `wk-7f3a`）。
+- `confirmation` 不参与被确认对象的哈希（PRD 的 `prd_hash`、图纸的 `drawing_hash` 都排除它），否则"重新签一次"会变成"内容变了"。
+
 ## 4. note（已确认）
 
 - [x] 用途：worker 报告图纸/PRD 的矛盾、歧义、风险、改进；**不是阻塞，也不是申请**。
@@ -223,3 +249,4 @@ ledger/archive/index.json         [{seg, first_seq, last_seq, head_hash, bytes, 
 | 2026-10-19 | 初稿：存储选型（事件流 + 派生视图，不引持久 DB）、串联流程、11 字段封套、23 类事件、note、归档 |
 | 2026-10-19 | 成本/token 暂缓；note 的 `affects_current:true` 改为唤醒督导；归档列为已确认需求 |
 | 2026-10-19 | review：三通道为回退链（非投票）；九路径 + 总预算；裁判三段式（默认 `upheld`）；severity p0–p3（p3 落 note）；+4 事件（27 类） |
+| 2026-10-19 | 新增 §3.5 机器无关规则；`actor.id` 不含机器名 |

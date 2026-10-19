@@ -119,7 +119,7 @@ undeclared= changed - declared
 ### 5.1 入口
 
 ```
-python -m codist.review check reviews/RV-0007/
+{python} -m codist.review check reviews/RV-0007/
 ```
 
 退出码 `0` pass / `2` reject / `3` 内部错误（**不产生 json**）。
@@ -197,17 +197,30 @@ python -m codist.review check reviews/RV-0007/
 
 - `report.path` 指向 `reviews/RV-0007/review.json`，**必须已提交进 git**。
 - 账本只存 findings 的结构化摘要与报告哈希，不存报告正文。
+- `package.commands` 与报告里的路径同样必须可移植：命令用 `{python}`，路径用仓库相对 POSIX（见 `REQUIREMENTS.draft.md` §3.4）。
 
 ---
 
-## 8. 待确认
+## 8. 已定（2026-10-19 第二轮）
 
-1. 评审者是否允许跑只读命令（我建议允许，但命令白名单写在 `package.commands` 里）。
-2. 三遍是否要有最短时长（我建议不强制，只记录时间；强制时长会诱导"磨洋工"）。
-3. `finding` 的 `fingerprint` 由督导在摄入时计算（`sha256(code|path|symbol)`），评审者不填——确认？
+| # | 问题 | 决定 |
+|---|---|---|
+| 1 | 评审者能否跑只读命令 | **能**；白名单写在 `package.commands`，越界命令不算检查证据 |
+| 2 | 三遍是否设最短时长 | **不设**；只记录时间，强制时长会诱导磨洋工 |
+| 3 | `fingerprint` 谁算 | **督导**在摄入时算，评审者不填 |
+
+fingerprint 公式（机器无关）：
+
+```
+fingerprint = sha256("v1\n" + code + "\n" + repo_relative_path + "\n" + symbol)
+```
+
+- 路径是**仓库相对 POSIX**；不含行号（行号会漂）、不含时间、不含机器名。
+- `symbol` 为空时用空串，**不许拿行号代替**。
 
 ## 9. 变更记录
 
 | 日期 | 变更 |
 |---|---|
 | 2026-10-19 | 初稿：三遍串行、review.jsonl、p0–p3 口径、越界检测、17 码、p3 生命周期 |
+| 2026-10-19 | 三条待确认落地：评审可跑只读命令、不设最短时长、fingerprint 由督导算；命令改 `{python}` |

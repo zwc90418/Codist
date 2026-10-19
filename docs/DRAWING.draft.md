@@ -97,6 +97,8 @@ drawings/REGISTRY.json          校验器独占写，只追加
 
 **`done_when.fail` 是反例断言**：什么情况看着绿但不算完成（例如"C-02 退出 0 但 `index.json` 未更新"）。空数组直接拒——这一条是从上一代"不得把警告写成 PASS"学来的，但改成了字段。
 
+**命令可移植**：所有 `run.cmd` / `e2e.cmd` / `invoke` 一律写 `{python} -m ...`，路径只写仓库相对 POSIX 路径；不写裸 `python`、绝对解释器路径、盘符或 `~`（`E_CMD_NOT_PORTABLE`）。规则见 `REQUIREMENTS.draft.md` §3.4。
+
 ## 5. 触发器 → 声明
 
 | `touches` | 必填 `declarations` | 说明 |
@@ -134,7 +136,7 @@ drawings/REGISTRY.json          校验器独占写，只追加
 ### 7.1 入口与退出码
 
 ```
-python -m codist.drawing check --json drawings/DRW-0001.md
+{python} -m codist.drawing check --json drawings/DRW-0001.md
 ```
 
 `0` pass / `2` reject / `3` 内部错误（**不产生 json**）。
@@ -170,7 +172,7 @@ check → 读 fix → 改机器块 → 再 check → … → exit 0 → 写 json
 
 结构 → 标识 → 图 → 架构 → 接线 → 一致性。只有**结构**错会短路（避免噪音）；其余一次给全。
 
-## 8. 码表（42 个，全部 block）
+## 8. 码表（43 个，全部 block）
 
 ### 8.1 结构（8）
 
@@ -178,7 +180,7 @@ check → 读 fix → 改机器块 → 再 check → … → exit 0 → 写 json
 |---|---|---|
 | `E_BLOCK_MISSING` | 找不到 ` ```codist-drawing ` 围栏，或围栏内为空 | 加一个围栏，块内放 JSON |
 | `E_BLOCK_DUPLICATE` | 围栏多于一个 | 只保留一个，删掉其余 |
-| `E_BLOCK_NOT_JSON` | 围栏内不是合法 JSON | 用 `python -m json.tool` 校验后重贴 |
+| `E_BLOCK_NOT_JSON` | 围栏内不是合法 JSON | 用 `{python} -m json.tool` 校验后重贴 |
 | `E_DOC_BOM` | 文件以 BOM 开头 | 另存为 UTF-8 无 BOM |
 | `E_SCHEMA_UNKNOWN` | `schema` 不等于 `codist/drawing@1` | 改成 `"codist/drawing@1"` |
 | `E_FIELD_MISSING` | 必填字段缺失 | 按 `path` 指向的位置补字段 |
@@ -236,13 +238,14 @@ check → 读 fix → 改机器块 → 再 check → … → exit 0 → 写 json
 | `E_WIRING_NO_NEGATIVE` | 边没有负例 | 补 `negative{cmd,expect_exit}`：畸形输入必须被拒 |
 | `E_ENTRYPOINT_NO_E2E` | 入口没有 e2e | 补 `e2e`，跑 `invoke` 那条命令 |
 
-### 8.7 步骤（3）
+### 8.7 步骤（4）
 
 | 码 | 触发 | fix |
 |---|---|---|
 | `E_STEP_NON_CONTIGUOUS` | `steps.n` 不是 1..N | 重排为 1..N |
 | `E_STEP_NO_RUN` | 步骤没有可执行命令 | 补 `run{id,cmd,expect_exit}` |
 | `E_DONE_WHEN_NO_FAIL` | `done_when.fail` 为空 | 写至少一条"看着绿但不算过" |
+| `E_CMD_NOT_PORTABLE` | 命令含绝对路径、盘符、`~`，或用了裸 `python`/`pytest` | 改成 `{python} -m ...` + 仓库相对路径 |
 
 ### 8.8 其他（2）
 
@@ -268,7 +271,7 @@ check → 读 fix → 改机器块 → 再 check → … → exit 0 → 写 json
   "schema": "codist/drawing-json@1",
   "drawing_id": "DRW-0001",
   "revision": 1,
-  "drawing_hash": "0ce44f6bee87ecf663c57791d56e3062cd94154a788b9e4ab0dce129306536d1",
+  "drawing_hash": "448a1ba3ea1e3917fe9e81d6e01f926eb0dbedd12a17b4978ec57b33a5ea6e5b",
   "prd": {"id": "PRD-0001", "rev": 1, "hash": "…"},
   "architecture": {"…": "原样，键序固定"},
   "tasks": ["按 task_id 排序的规范化副本"],
@@ -324,7 +327,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
   "prd": {
     "id": "PRD-0001",
     "rev": 1,
-    "hash": "0a1b771929bc2cc2f9690bb2f114e8c6799768b6bb71089322b14c952cfecd83"
+    "hash": "d14b56f96acf4676fb455c99b6235629ac294a9c99be09d8344a569a2867c4b5"
   },
   "entry": "T01",
   "architecture": {
@@ -400,13 +403,13 @@ PRD-0001 rev1。需求与验收不在本图重复。
         "id": "EP-01",
         "kind": "cli",
         "created_by": "T01",
-        "invoke": "python -m codist.ledger rotate --force",
+        "invoke": "{python} -m codist.ledger rotate --force",
         "auth": "none",
         "limits": {
           "timeout_s": 30
         },
         "e2e": {
-          "cmd": "python -m codist.ledger rotate --force",
+          "cmd": "{python} -m codist.ledger rotate --force",
           "expect_exit": 0
         }
       },
@@ -414,13 +417,13 @@ PRD-0001 rev1。需求与验收不在本图重复。
         "id": "EP-02",
         "kind": "cli",
         "created_by": "T03",
-        "invoke": "python -m codist.ledger fold --head-only",
+        "invoke": "{python} -m codist.ledger fold --head-only",
         "auth": "none",
         "limits": {
           "timeout_s": 60
         },
         "e2e": {
-          "cmd": "python -m codist.ledger fold --head-only --assert-equals-full",
+          "cmd": "{python} -m codist.ledger fold --head-only --assert-equals-full",
           "expect_exit": 0
         }
       },
@@ -428,13 +431,13 @@ PRD-0001 rev1。需求与验收不在本图重复。
         "id": "EP-03",
         "kind": "cli",
         "created_by": "T02",
-        "invoke": "python -m codist.ledger verify --full",
+        "invoke": "{python} -m codist.ledger verify --full",
         "auth": "none",
         "limits": {
           "timeout_s": 120
         },
         "e2e": {
-          "cmd": "python -m codist.ledger verify --full",
+          "cmd": "{python} -m codist.ledger verify --full",
           "expect_exit": 0
         }
       },
@@ -442,13 +445,13 @@ PRD-0001 rev1。需求与验收不在本图重复。
         "id": "EP-04",
         "kind": "loop",
         "created_by": "T04",
-        "invoke": "python -m codist.supervisor tick --once",
+        "invoke": "{python} -m codist.supervisor tick --once",
         "auth": "none",
         "limits": {
           "timeout_s": 10
         },
         "e2e": {
-          "cmd": "python -m codist.supervisor tick --once",
+          "cmd": "{python} -m codist.supervisor tick --once",
           "expect_exit": 0
         }
       }
@@ -460,11 +463,11 @@ PRD-0001 rev1。需求与验收不在本图重复。
         "to": "ledger.io#rotate",
         "negative_case": "current 不存在时返回 2 并给出 missing_segment",
         "e2e": {
-          "cmd": "python -m codist.ledger rotate --force",
+          "cmd": "{python} -m codist.ledger rotate --force",
           "expect_exit": 0
         },
         "negative": {
-          "cmd": "python -m codist.ledger rotate --force --root tests/fixtures/readonly",
+          "cmd": "{python} -m codist.ledger rotate --force --root tests/fixtures/readonly",
           "expect_exit": 2
         }
       },
@@ -474,11 +477,11 @@ PRD-0001 rev1。需求与验收不在本图重复。
         "to": "ledger.domain#verify_chain",
         "negative_case": "HEAD 缺 head_hash 时 verify 拒绝",
         "e2e": {
-          "cmd": "python -m pytest tests/test_rotate_verify.py -q",
+          "cmd": "{python} -m pytest tests/test_rotate_verify.py -q",
           "expect_exit": 0
         },
         "negative": {
-          "cmd": "python -m codist.ledger verify --full --tamper head",
+          "cmd": "{python} -m codist.ledger verify --full --tamper head",
           "expect_exit": 2
         }
       },
@@ -488,11 +491,11 @@ PRD-0001 rev1。需求与验收不在本图重复。
         "to": "ledger.io#snapshot_rebuild",
         "negative_case": "快照写失败时段切换必须回滚并返回 2",
         "e2e": {
-          "cmd": "python -m pytest tests/test_rotate_snapshot.py -q",
+          "cmd": "{python} -m pytest tests/test_rotate_snapshot.py -q",
           "expect_exit": 0
         },
         "negative": {
-          "cmd": "python -m codist.ledger rotate --force --fail-snapshot",
+          "cmd": "{python} -m codist.ledger rotate --force --fail-snapshot",
           "expect_exit": 2
         }
       },
@@ -502,11 +505,11 @@ PRD-0001 rev1。需求与验收不在本图重复。
         "to": "ledger.domain#verify_chain",
         "negative_case": "归档段被改一个字节后 verify 拒绝",
         "e2e": {
-          "cmd": "python -m codist.ledger verify --full",
+          "cmd": "{python} -m codist.ledger verify --full",
           "expect_exit": 0
         },
         "negative": {
-          "cmd": "python -m codist.ledger verify --full --tamper archive",
+          "cmd": "{python} -m codist.ledger verify --full --tamper archive",
           "expect_exit": 2
         }
       },
@@ -516,11 +519,11 @@ PRD-0001 rev1。需求与验收不在本图重复。
         "to": "ledger.domain#fold_head",
         "negative_case": "快照与 HEAD 不符时拒绝，而不是静默回放",
         "e2e": {
-          "cmd": "python -m codist.ledger fold --head-only --assert-equals-full",
+          "cmd": "{python} -m codist.ledger fold --head-only --assert-equals-full",
           "expect_exit": 0
         },
         "negative": {
-          "cmd": "python -m codist.ledger fold --head-only --tamper-snapshot-seq",
+          "cmd": "{python} -m codist.ledger fold --head-only --tamper-snapshot-seq",
           "expect_exit": 2
         }
       },
@@ -530,11 +533,11 @@ PRD-0001 rev1。需求与验收不在本图重复。
         "to": "ledger.io#poll_stat",
         "negative_case": "目录不可读时返回 3 而不是静默跳过",
         "e2e": {
-          "cmd": "python -m codist.supervisor tick --once",
+          "cmd": "{python} -m codist.supervisor tick --once",
           "expect_exit": 0
         },
         "negative": {
-          "cmd": "python -m codist.supervisor tick --once --root tests/fixtures/denied",
+          "cmd": "{python} -m codist.supervisor tick --once --root tests/fixtures/denied",
           "expect_exit": 3
         }
       },
@@ -544,11 +547,11 @@ PRD-0001 rev1。需求与验收不在本图重复。
         "to": "ledger.domain#fold_head",
         "negative_case": "事件损坏时快照不得落盘，重建返回 2",
         "e2e": {
-          "cmd": "python -m pytest tests/test_snapshot_fold.py -q",
+          "cmd": "{python} -m pytest tests/test_snapshot_fold.py -q",
           "expect_exit": 0
         },
         "negative": {
-          "cmd": "python -m codist.ledger snapshot rebuild --tamper-events",
+          "cmd": "{python} -m codist.ledger snapshot rebuild --tamper-events",
           "expect_exit": 2
         }
       }
@@ -576,7 +579,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
           "action": "写轮转与不可变性的对抗测试",
           "run": {
             "id": "C-01",
-            "cmd": "python -m pytest tests/test_rotate.py -q",
+            "cmd": "{python} -m pytest tests/test_rotate.py -q",
             "expect_exit": 0
           },
           "intent": "red"
@@ -586,7 +589,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
           "action": "实现 current→archive 轮转与 HEAD 写入",
           "run": {
             "id": "C-02",
-            "cmd": "python -m codist.ledger rotate --force",
+            "cmd": "{python} -m codist.ledger rotate --force",
             "expect_exit": 0
           }
         },
@@ -595,7 +598,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
           "action": "复核跨段链连续",
           "run": {
             "id": "C-03",
-            "cmd": "python -m codist.ledger verify --chain-only",
+            "cmd": "{python} -m codist.ledger verify --chain-only",
             "expect_exit": 0
           }
         }
@@ -615,7 +618,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
         "prd": {
           "id": "PRD-0001",
           "rev": 1,
-          "hash": "0a1b771929bc2cc2f9690bb2f114e8c6799768b6bb71089322b14c952cfecd83"
+          "hash": "d14b56f96acf4676fb455c99b6235629ac294a9c99be09d8344a569a2867c4b5"
         },
         "req_refs": [
           "REQ-01",
@@ -660,7 +663,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
       ],
       "prerequisite": [
         "task_accepted(T01)",
-        "command_pass(python -m codist.ledger verify --chain-only)"
+        "command_pass({python} -m codist.ledger verify --chain-only)"
       ],
       "steps": [
         {
@@ -668,7 +671,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
           "action": "写快照与 HEAD 不一致的对抗测试",
           "run": {
             "id": "C-04",
-            "cmd": "python -m pytest tests/test_snapshot.py -q",
+            "cmd": "{python} -m pytest tests/test_snapshot.py -q",
             "expect_exit": 0
           },
           "intent": "red"
@@ -678,7 +681,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
           "action": "实现快照重建与启动自检三条",
           "run": {
             "id": "C-05",
-            "cmd": "python -m codist.ledger snapshot rebuild",
+            "cmd": "{python} -m codist.ledger snapshot rebuild",
             "expect_exit": 0
           }
         },
@@ -687,7 +690,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
           "action": "全量校验（含归档）",
           "run": {
             "id": "C-06",
-            "cmd": "python -m codist.ledger verify --full",
+            "cmd": "{python} -m codist.ledger verify --full",
             "expect_exit": 0
           }
         }
@@ -707,7 +710,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
         "prd": {
           "id": "PRD-0001",
           "rev": 1,
-          "hash": "0a1b771929bc2cc2f9690bb2f114e8c6799768b6bb71089322b14c952cfecd83"
+          "hash": "d14b56f96acf4676fb455c99b6235629ac294a9c99be09d8344a569a2867c4b5"
         },
         "req_refs": [
           "REQ-03",
@@ -753,7 +756,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
           "action": "写 head-only 与全量 fold 的等价测试",
           "run": {
             "id": "C-07",
-            "cmd": "python -m pytest tests/test_fold_head.py -q",
+            "cmd": "{python} -m pytest tests/test_fold_head.py -q",
             "expect_exit": 0
           },
           "intent": "red"
@@ -763,7 +766,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
           "action": "实现 head-only fold 与断言开关",
           "run": {
             "id": "C-08",
-            "cmd": "python -m codist.ledger fold --head-only --assert-equals-full",
+            "cmd": "{python} -m codist.ledger fold --head-only --assert-equals-full",
             "expect_exit": 0
           }
         }
@@ -782,7 +785,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
         "prd": {
           "id": "PRD-0001",
           "rev": 1,
-          "hash": "0a1b771929bc2cc2f9690bb2f114e8c6799768b6bb71089322b14c952cfecd83"
+          "hash": "d14b56f96acf4676fb455c99b6235629ac294a9c99be09d8344a569a2867c4b5"
         },
         "req_refs": [
           "REQ-02"
@@ -821,7 +824,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
           "action": "写轮询不打开事件文件的测试",
           "run": {
             "id": "C-09",
-            "cmd": "python -m pytest tests/test_poll_stat_only.py -q",
+            "cmd": "{python} -m pytest tests/test_poll_stat_only.py -q",
             "expect_exit": 0
           },
           "intent": "red"
@@ -831,7 +834,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
           "action": "实现 tick 的 stat-only 轮询",
           "run": {
             "id": "C-10",
-            "cmd": "python -m codist.supervisor tick --once",
+            "cmd": "{python} -m codist.supervisor tick --once",
             "expect_exit": 0
           }
         }
@@ -850,7 +853,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
         "prd": {
           "id": "PRD-0001",
           "rev": 1,
-          "hash": "0a1b771929bc2cc2f9690bb2f114e8c6799768b6bb71089322b14c952cfecd83"
+          "hash": "d14b56f96acf4676fb455c99b6235629ac294a9c99be09d8344a569a2867c4b5"
         },
         "req_refs": [
           "REQ-06"
@@ -897,7 +900,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
           "action": "跑 EP-01 轮转",
           "run": {
             "id": "C-11",
-            "cmd": "python -m codist.ledger rotate --force",
+            "cmd": "{python} -m codist.ledger rotate --force",
             "expect_exit": 0
           }
         },
@@ -906,7 +909,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
           "action": "跑 EP-02 head-only",
           "run": {
             "id": "C-12",
-            "cmd": "python -m codist.ledger fold --head-only --assert-equals-full",
+            "cmd": "{python} -m codist.ledger fold --head-only --assert-equals-full",
             "expect_exit": 0
           }
         },
@@ -915,7 +918,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
           "action": "跑 EP-03 全量校验",
           "run": {
             "id": "C-13",
-            "cmd": "python -m codist.ledger verify --full",
+            "cmd": "{python} -m codist.ledger verify --full",
             "expect_exit": 0
           }
         },
@@ -924,7 +927,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
           "action": "跑 EP-04 轮询一次",
           "run": {
             "id": "C-14",
-            "cmd": "python -m codist.supervisor tick --once",
+            "cmd": "{python} -m codist.supervisor tick --once",
             "expect_exit": 0
           }
         }
@@ -945,7 +948,7 @@ PRD-0001 rev1。需求与验收不在本图重复。
         "prd": {
           "id": "PRD-0001",
           "rev": 1,
-          "hash": "0a1b771929bc2cc2f9690bb2f114e8c6799768b6bb71089322b14c952cfecd83"
+          "hash": "d14b56f96acf4676fb455c99b6235629ac294a9c99be09d8344a569a2867c4b5"
         },
         "req_refs": [
           "REQ-01",
@@ -979,12 +982,12 @@ PRD-0001 rev1。需求与验收不在本图重复。
   "confirmation": {
     "by": "operator",
     "at": "2026-10-19T14:20:00.000Z",
-    "drawing_hash": "0ce44f6bee87ecf663c57791d56e3062cd94154a788b9e4ab0dce129306536d1"
+    "drawing_hash": "448a1ba3ea1e3917fe9e81d6e01f926eb0dbedd12a17b4978ec57b33a5ea6e5b"
   }
 }
 ```
 
-> 这份样例的 `drawing_hash` 是 `0ce44f6bee87ecf663c57791d56e3062cd94154a788b9e4ab0dce129306536d1`，用 §9 的 canonical 公式实算得出；可直接当作校验器的第一个测试向量。
+> 这份样例的 `drawing_hash` 是 `448a1ba3ea1e3917fe9e81d6e01f926eb0dbedd12a17b4978ec57b33a5ea6e5b`，用 §9 的 canonical 公式实算得出；可直接当作校验器的第一个测试向量。
 
 ## 11. 已定（2026-10-19 第二轮）
 
@@ -1017,3 +1020,4 @@ PRD-0001 rev1。需求与验收不在本图重复。
 |---|---|
 | 2026-10-19 | 初稿：图级剖面、任务块、触发器、接线合同、39 码、样例 |
 | 2026-10-19 | 第二轮：ceilings 定为 400/15/60（DF 实测 p75–p90）；图纸可代确认（supervisor + capability_ref），PRD 必须 operator；集成任务允许 0 个；码表 42 个 |
+| 2026-10-19 | 机器无关：命令改 `{python}`；新增 `E_CMD_NOT_PORTABLE`（43 码）；`prd.hash` 与 `drawing_hash` 重算 |
