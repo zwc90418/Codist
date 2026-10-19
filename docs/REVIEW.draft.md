@@ -1,0 +1,213 @@
+# 评审契约（草稿）
+
+> 状态：**草稿**。除 §8 外均已定。
+> 依据：`docs/REQUIREMENTS.draft.md` §8、`docs/PRD.draft.md`、`docs/DRAWING.draft.md`、`docs/FLOW.draft.md`、2026-10-19 评审讨论。
+> 读者：评审 worker（提示词直接引用本文）、校验器实现者、督导实现者。
+
+## 0. 一句话
+
+评审不是"看一眼"，是**三遍串行、逐条落盘、机器可验**的检查。报告本身就是证据，不是附言。
+
+---
+
+## 1. 三遍串行
+
+### 1.1 为什么分三遍
+
+三遍问的是三个不同的问题，依据的真相源也不同。混在一起查，结果就是"什么都像 finding"，上一代 10 份报告堆成分诊队列就是这么来的。
+
+| 遍 | 问的问题 | 只读依据 | 每条 finding 必须带 |
+|---|---|---|---|
+| 1 `biz` | **真的实现了吗？接线接上了吗？** | PRD 的 `req_refs/ac_refs`、图纸 `traces`、任务 `steps`、e2e 实际输出 | `ac_refs[]` 或 `req_refs[]` |
+| 2 `break` | **弄坏别人了吗？** 本轮改动有没有动到非主要范围 | 完整 diff、被改文件所属模块、相邻模块的检查 | `blast{files[], modules[], undeclared[]}` |
+| 3 `arch` | **做法合规吗？** 分层、归属、上帝类型、错误分类…… | 23 条架构纪律（用户给或督导写）+ 图纸的 `layers/modules` | `rule`（`R1`–`R22`） |
+
+### 1.2 顺序与边界
+
+- **同一个 worker、同一次派发内**按 `biz → break → arch` 串行完成三遍，不许分给三个 worker。
+- 每遍必须有 `pass.start` / `pass.end`，顺序固定，各恰好一次。
+- **发现即写**：每发现一条就追加一行，不是最后一次性补写。这样报告的顺序就是发现顺序。
+- 评审者**只读、只写自己的报告目录**：不改代码、不改图纸、不改账本。
+
+---
+
+## 2. 报告格式
+
+### 2.1 `reviews/RV-0007/review.jsonl`（唯一真值，append-only）
+
+一行一条记录，`seq` 从 1 连续：
+
+| type | 字段 |
+|---|---|
+| `review.start` | `review_id, dispatch_id, package{commit, hash}, rubric, checklist{source, hash}` |
+| `pass.start` | `pass` |
+| `finding` | `fid, pass, severity, code, object, rule?, locus{path,line?,symbol?}, message, evidence, ac_refs[] / blast{}` |
+| `pass.end` | `pass, checked[]` |
+| `review.end` | `verdict, counts{p0,p1,p2,p3}` |
+
+- `fid` 形如 `F-01`，全报告唯一。
+- `severity` ∈ `p0/p1/p2/p3`。
+- `code` 取闭集（见 §5.3 的 finding 码）。
+- `locus.path` 必须是**本轮改动范围内**的仓库相对路径；不在范围内 → 该条 finding 无效。
+- `checklist.hash` 指向本轮使用的架构清单（用户提供或督导写），**清单本身进 git**。
+
+### 2.2 样例
+
+```jsonl
+{"v":1,"seq":1,"at":"2026-10-19T14:02:11.003Z","type":"review.start","review_id":"RV-0007","dispatch_id":"D-014","package":{"commit":"a1b2c3d","hash":"9e0f11"},"rubric":"p0-p3@1","checklist":{"source":"user","hash":"4c1d22"}}
+{"v":1,"seq":2,"at":"2026-10-19T14:02:12.140Z","type":"pass.start","pass":"biz"}
+{"v":1,"seq":3,"at":"2026-10-19T14:09:31.884Z","type":"finding","fid":"F-01","pass":"biz","severity":"p1","code":"WIRING_STRICT_PARSE_MISSING","object":{"kind":"authority","id":"ledger.io#rotate"},"locus":{"path":"src/codist/ledger/io.py","line":88,"symbol":"rotate"},"message":"rotate 返回的 HEAD 没有经过严格解析就被 verify 消费","evidence":"tests/test_rotate_verify.py 只断言 exit 0","ac_refs":["AC-01"]}
+{"v":1,"seq":4,"at":"2026-10-19T14:10:02.010Z","type":"pass.end","pass":"biz","checked":["AC-01","AC-02","AC-03"]}
+{"v":1,"seq":5,"at":"2026-10-19T14:10:03.001Z","type":"pass.start","pass":"break"}
+{"v":1,"seq":6,"at":"2026-10-19T14:16:44.522Z","type":"finding","fid":"F-02","pass":"break","severity":"p2","code":"BREAK_UNDECLARED_FILE","object":{"kind":"module","id":"ledger.domain"},"locus":{"path":"src/codist/cli/main.py","line":12},"message":"改了 cli 入口但任务未声明该模块","evidence":"git diff --name-only a1b2c3d^..a1b2c3d","blast":{"files":["src/codist/cli/main.py"],"modules":["ledger.cli"],"undeclared":["src/codist/cli/main.py"]}}
+{"v":1,"seq":7,"at":"2026-10-19T14:18:20.000Z","type":"pass.end","pass":"break","checked":["diff","adjacent-tests"]}
+{"v":1,"seq":8,"at":"2026-10-19T14:18:21.000Z","type":"pass.start","pass":"arch"}
+{"v":1,"seq":9,"at":"2026-10-19T14:24:07.301Z","type":"finding","fid":"F-03","pass":"arch","severity":"p3","code":"ARCH_NAMING","object":{"kind":"symbol","id":"ledger.domain#fold_head"},"rule":"R3","locus":{"path":"src/codist/ledger/domain.py","line":41,"symbol":"fold_head"},"message":"fold_head 实际做的是 fold-up-to-head，名字容易误解","evidence":"domain.py:41","ac_refs":[]}
+{"v":1,"seq":10,"at":"2026-10-19T14:25:00.000Z","type":"pass.end","pass":"arch","checked":["R1-R22"]}
+{"v":1,"seq":11,"at":"2026-10-19T14:25:02.000Z","type":"review.end","verdict":"findings","counts":{"p0":0,"p1":1,"p2":1,"p3":1}}
+```
+
+### 2.3 人类可读版是派生物
+
+`review.md` 由校验器从 `review.jsonl` 生成：按 pass 分组、按 severity 排序。**它不是真值，删了可再生**。评审者不手写 md。
+
+---
+
+## 3. p0–p3 口径（必须原文写进评审提示词）
+
+| 级 | 定义 | 例子 | 对 accepted 的影响 |
+|---|---|---|---|
+| `p0` | 错误行为、数据损坏、安全，或核心验收完全没实现 | 事件链不校验 hash；归档段可被删 | **阻塞** |
+| `p1` | 功能不正确、接线缺失、验收条目失败 | e2e 没跑通；consumer 没严格解析 | **阻塞** |
+| `p2` | 有问题但可延后：边界未处理、错误分类缺失、性能隐患 | 半行截断没处理 | 不阻塞，记债，项目收口前必须清 |
+| `p3` | 优化建议：命名、可读性、可选重构 | 函数名容易误解 | 不阻塞，归档可检索，可选派工 |
+
+**给评审 worker 的三句话**（照抄进提示词）：
+
+1. 拿不准 p1 还是 p2 时，选 p1——宁严不宽；拿不准 p2 还是 p3 时，选 p3——p3 不阻塞，漏了也不致命。
+2. 每条 p3 必须写清"改成什么会更好"，只写"不太好"的 p3 视为无效。
+3. 不要为了凑数写 p3；也不要因为"反正不阻塞"就不写。
+
+---
+
+## 4. pass 2：越界改动怎么查（没有写集也能查）
+
+写集已经取消，所以"非主要写集文件"改用一个**可计算**的口径：
+
+```
+changed   = git diff --name-only <base>..<commit>
+declared  = 本任务 authority 所在模块的 path_prefix 下的文件
+            ∪ 与本任务有 wiring 关系的模块的 path_prefix 下的文件
+undeclared= changed - declared
+```
+
+判定规则：
+
+| 情况 | 要求 |
+|---|---|
+| `undeclared` 非空 | pass 2 **必须**至少一条 finding 覆盖它（`blast.undeclared` 列出），否则 `E_REVIEW_BLAST_UNREPORTED` |
+| 改动命中图纸 `forbidden[]` | 必须给出 p0 finding，否则 `E_REVIEW_FORBIDDEN_HIT` |
+| 删除了 `tests/` 下的文件 | 必须给出 finding（p1 起） |
+| 改了相邻模块的公开契约 | 必须给出 finding，并注明影响面 |
+
+这条把"顺手改坏了别处"从"靠人看"变成了"没写就报错"。
+
+---
+
+## 5. 机器校验与 json
+
+### 5.1 入口
+
+```
+python -m codist.review check reviews/RV-0007/
+```
+
+退出码 `0` pass / `2` reject / `3` 内部错误（**不产生 json**）。
+
+### 5.2 `reviews/RV-0007/review.json`
+
+```
+{schema:"codist/review@1", review_id, dispatch_id,
+ package{commit, hash}, rubric, checklist{source, hash},
+ passes:[{pass, started_at?, ended_at?, checked[], findings[]}],
+ findings:[{fid, pass, severity, code, object, rule?, locus, message,
+            blocking:bool, blast?}],
+ counts{p0,p1,p2,p3}, verdict, report_hash, validator{name,version}}
+```
+
+- `blocking = severity in {p0,p1}`。
+- `report_hash` = `review.jsonl` 的原始字节 sha256。
+- **确定性**：按 `fid` 排序、无时间戳、LF、无 BOM；重复校验字节一致。
+- 失败不写 json。
+
+### 5.3 码表（17 个）
+
+| 组 | 码 | 触发 | fix |
+|---|---|---|---|
+| 结构 | `E_REVIEW_FILE_MISSING` | 目录里没有 `review.jsonl` | 建文件，第一条写 `review.start` |
+| 结构 | `E_REVIEW_LINE_NOT_JSON` | 某行不是合法 JSON | 修该行；一条记录只占一行 |
+| 结构 | `E_REVIEW_SEQ_GAP` | `seq` 不是 1..N | 重新编号，保持发现顺序 |
+| 生命周期 | `E_REVIEW_NO_START` | 第一条不是 `review.start` | 在行首补 `review.start` |
+| 生命周期 | `E_REVIEW_NO_END` | 没有 `review.end` | 三遍都结束后补 `review.end` |
+| 生命周期 | `E_REVIEW_PASS_ORDER` | 三遍顺序不是 biz→break→arch，或重复/缺失 | 按固定顺序重跑并补记录 |
+| 生命周期 | `E_REVIEW_PASS_UNCLOSED` | 有 `pass.start` 没有 `pass.end` | 补 `pass.end`，写清 `checked` |
+| 生命周期 | `E_REVIEW_FINDING_OUTSIDE_PASS` | finding 落在 pass 之外或已结束的 pass 里 | 把该 finding 移到正确的 pass 段 |
+| 内容 | `E_REVIEW_DUP_FID` | `fid` 重复 | 重新编号 |
+| 内容 | `E_REVIEW_SEVERITY_INVALID` | severity 不是 p0–p3 | 按 §3 表重判 |
+| 内容 | `E_REVIEW_PASS_FIELD_MISSING` | biz 缺 ac/req；break 缺 blast；arch 缺 rule | 补该 pass 的必填字段 |
+| 内容 | `E_REVIEW_LOCUS_INVALID` | 路径非仓库相对，或不在本轮改动范围 | 改成本轮 diff 里的路径 |
+| 内容 | `E_REVIEW_CODE_UNKNOWN` | finding code 不在闭集 | 改用闭集里的码 |
+| 一致性 | `E_REVIEW_BLAST_UNREPORTED` | 有越界改动但没有对应 finding | 补一条 pass 2 finding，`blast.undeclared` 列全 |
+| 一致性 | `E_REVIEW_FORBIDDEN_HIT` | diff 命中 `forbidden[]` 但没给 p0 | 补 p0 finding |
+| 一致性 | `E_REVIEW_VERDICT_MISMATCH` | `verdict`/`counts` 与 findings 不符 | 重算 counts；有 p0/p1 时 verdict 必须是 `findings` |
+| 输入 | `E_REVIEW_PACKAGE_MISMATCH` | `package.hash` 与 `review.requested` 不一致 | 用本轮的包重开评审 |
+
+> 每个码必须带 `fix`，由 `tests/test_review_codes_have_fix.py` 强制（与图纸校验器同一套规则）。
+
+### 5.4 finding code 闭集（12 个）
+
+| 组 | 码 |
+|---|---|
+| 业务 | `BIZ_NOT_IMPLEMENTED`、`BIZ_AC_MISMATCH`、`BIZ_WIRING_MISSING`、`BIZ_WIRING_STRICT_PARSE_MISSING` |
+| 破坏性 | `BREAK_UNDECLARED_FILE`、`BREAK_API_CHANGED`、`BREAK_TEST_REMOVED`、`BREAK_FORBIDDEN_HIT` |
+| 架构 | `ARCH_LAYER_VIOLATION`、`ARCH_GOD_TYPE`、`ARCH_DUPLICATE_TRUTH`、`ARCH_NAMING` |
+
+闭集之外一律 `E_REVIEW_CODE_UNKNOWN`——不让评审自己发明分类。
+
+---
+
+## 6. p3 的一生
+
+1. **记录**：p3 是 finding，不是便条；写进 `review.jsonl`，进账本，`blocking:false`。
+2. **不阻塞**：有 p3 也能 `accepted`。
+3. **归档可检索**：报告留在 `reviews/RV-0007/`（进 git）；`codist findings --severity p3 --open` 可跨评审查。
+4. **可选派工**：你要求时，督导发 `polish.requested{scope:"all"|"selected", findings[]}` → 出新图纸 revision（加 fix 任务）→ 校验 → 派工 → 修完发 `finding.resolved`。
+
+> 这样 p3 既不会淹没缺陷，也不会被静默丢掉。
+
+---
+
+## 7. 与账本的接口
+
+| 事件 | payload |
+|---|---|
+| `review.requested` | `review_id, dispatch_id, package{commit_range, files[], commands[], drawing_task_hash}, channels[], rubric, checklist{source,hash}` |
+| `review.received` | `review_id, dispatch_id, verdict, counts, findings[{fid,severity,code,object,rule?,locus,message,blocking}], report{path,sha256}` |
+| `polish.requested` | `scope, findings[], by, capability_ref?` |
+
+- `report.path` 指向 `reviews/RV-0007/review.json`，**必须已提交进 git**。
+- 账本只存 findings 的结构化摘要与报告哈希，不存报告正文。
+
+---
+
+## 8. 待确认
+
+1. 评审者是否允许跑只读命令（我建议允许，但命令白名单写在 `package.commands` 里）。
+2. 三遍是否要有最短时长（我建议不强制，只记录时间；强制时长会诱导"磨洋工"）。
+3. `finding` 的 `fingerprint` 由督导在摄入时计算（`sha256(code|path|symbol)`），评审者不填——确认？
+
+## 9. 变更记录
+
+| 日期 | 变更 |
+|---|---|
+| 2026-10-19 | 初稿：三遍串行、review.jsonl、p0–p3 口径、越界检测、17 码、p3 生命周期 |
