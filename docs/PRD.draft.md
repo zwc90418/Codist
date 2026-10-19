@@ -57,7 +57,7 @@
 | 放 | 不放 |
 |---|---|
 | 四步流程与每步产物 | 12 字段表逐字 |
-| ≤3 问/轮；`inferred` 必须交代 | 21 个 reason code |
+| ≤3 问/轮；`inferred` 必须交代 | 24 个 reason code |
 | 确认前不许跑全量 `check` | JSON schema 细节 |
 | 术语表（req / ac / digest） | 命令行参数 |
 
@@ -360,7 +360,7 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 | 2 | reject（有 block） |
 | 3 | 内部错误（**不产生 json**） |
 
-### 5.2 码表（22 个，全部 block）
+### 5.2 码表（24 个，全部 block）
 
 | 组 | 码 | 触发 |
 |---|---|---|
@@ -384,6 +384,8 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 | 语义 | `E_CMD_NOT_PORTABLE` | 命令含绝对路径、盘符、`~`，或用了裸 `python`/`pytest` 而不是 `{python}` |
 | 语义 | `E_OUT_OF_SCOPE_EMPTY` | `out_of_scope` 为空 |
 | 语义 | `E_OPEN_QUESTION_BLOCKING` | 存在 `blocking:true` 的问题 |
+| 语义 | `E_FIELD_OUT_OF_RANGE` | 长度 / 范围 / 枚举越界（title 80、goal 200、statement 300、revision ≥1、`origin`、`source.kind`、`confirmation.by`、acceptance 至少 1 条） |
+| 语义 | `E_AC_UNKNOWN_REF` | 某条 req 引用了不存在的 AC id |
 | 一致性 | `E_CONFIRMATION_MISSING` | 全量校验时缺 `confirmation` |
 | 一致性 | `E_CONFIRMATION_STALE` | 重算 digest 与 `confirmation.digest` 不符 |
 
@@ -399,6 +401,8 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 ### 5.4 摘要不符时只给增量
 
 `E_CONFIRMATION_STALE` 必须附带**投影差异**（哪些 req/ac 新增、删除、修改），这样操作员只需要看一眼差异再确认，不必重读整篇。
+
+> M1 限制：只报"不符"，还报不出差异——`confirmation` 目前只存 `digest`，没有可回放的已确认投影。要补差异，得让确认时存一份投影快照（待定，见 §7）。
 
 ---
 
@@ -457,6 +461,7 @@ PRD 里**没有 `intents`**：任务拆分是图纸的事，PRD 只说"要什么
 1. **一份 PRD 的粒度**：默认「一个可独立验收的切片」，多切片拆多份 PRD。是否按此定？
 2. **`sources[]` 是否保留**：它只提供"来自哪个会话"的线索，无法自证。建议保留但可选。
 3. **`E_OPEN_QUESTION_BLOCKING` 是否过严**：现在只要有一条 blocking 问题就不许注册。若你希望"先注册、问题后补"，这条要降级为 warn。
+4. **确认时要不要存投影快照**：§5.4 要求摘要不符时给差异，但 `confirmation` 只存 `digest`，算不出差异。建议确认时另存 `projection{requirements, acceptance}`（放进 `confirmation`，不进 `prd_hash`）。是否用体积换可解释性？
 
 ## 8. 变更记录
 
@@ -464,3 +469,4 @@ PRD 里**没有 `intents`**：任务拆分是图纸的事，PRD 只说"要什么
 |---|---|
 | 2026-10-19 | 初稿：四步流程、12 字段、21 码、REGISTRY、图纸追溯、账本归档样例 |
 | 2026-10-19 | 机器无关：`prd_hash` 排除 `confirmation`；命令改 `{python}`；新增 `E_CMD_NOT_PORTABLE`（22 码）；样例哈希重算 |
+| 2026-10-19 | 实现校验器时补两个空洞：`E_FIELD_OUT_OF_RANGE`、`E_AC_UNKNOWN_REF`（24 码）；登记"摘要不符给不出差异"的 M1 限制（§5.4、§7.4） |

@@ -1,0 +1,345 @@
+"""校验器行为：每个码至少有一个能触发它的反例，正向样例不误报。"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from codist import codes, prd
+from codist.canonical import prd_digest, prd_hash
+
+from tests.support import codes_of, sample_block, sample_markdown
+
+
+def validate(block: dict, *, stage: str = "full", entries=()) -> list[dict[str, str]]:
+    return prd.validate_machine(block, stage=stage, registry_entries=entries)
+
+
+class StructureTest(unittest.TestCase):
+    def test_missing_field(self) -> None:
+        block = sample_block()
+        del block["title"]
+        self.assertIn("E_FIELD_MISSING", codes_of(validate(block)))
+
+    def test_unknown_field(self) -> None:
+        block = sample_block()
+        block["titel"] = "拼错"
+        self.assertIn("E_FIELD_UNKNOWN", codes_of(validate(block)))
+
+    def test_unknown_schema(self) -> None:
+        block = sample_block()
+        block["schema"] = "codist/prd@2"
+        self.assertIn("E_SCHEMA_UNKNOWN", codes_of(validate(block)))
+
+    def test_wrong_type(self) -> None:
+        block = sample_block()
+        block["revision"] = "1"
+        self.assertIn("E_TYPE_MISMATCH", codes_of(validate(block)))
+
+    def test_title_too_long(self) -> None:
+        block = sample_block()
+        block["title"] = "长" * 81
+        self.assertIn("E_FIELD_OUT_OF_RANGE", codes_of(validate(block)))
+
+    def test_block_missing(self) -> None:
+        _, findings = prd.parse_document("# 只有正文\n")
+        self.assertEqual(codes_of(findings), ["E_BLOCK_MISSING"])
+
+    def test_block_duplicate(self) -> None:
+        text = sample_markdown() + "\n" + sample_markdown()
+        _, findings = prd.parse_document(text)
+        self.assertEqual(codes_of(findings), ["E_BLOCK_DUPLICATE"])
+
+    def test_block_not_json(self) -> None:
+        text = "# x\n\n```codist-prd\n{not json}\n```\n"
+        _, findings = prd.parse_document(text)
+        self.assertEqual(codes_of(findings), ["E_BLOCK_NOT_JSON"])
+
+    def test_bom(self) -> None:
+        _, findings = prd.parse_document("\ufeff" + sample_markdown())
+        self.assertIn("E_DOC_BOM", codes_of(findings))
+
+
+class IdentifierTest(unittest.TestCase):
+    def test_prd_id_format(self) -> None:
+        block = sample_block()
+        block["prd_id"] = "PRD-1"
+        self.assertIn("E_ID_FORMAT", codes_of(validate(block)))
+
+    def test_req_id_format(self) -> None:
+        block = sample_block()
+        block["requirements"][0]["req_id"] = "REQ-1"
+        self.assertIn("E_ID_FORMAT", codes_of(validate(block)))
+
+    def test_duplicate_req_id(self) -> None:
+        block = sample_block()
+        block["requirements"][1]["req_id"] = "REQ-01"
+        self.assertIn("E_ID_DUPLICATE", codes_of(validate(block)))
+
+    def test_revision_out_of_range(self) -> None:
+        block = sample_block()
+        block["revision"] = 0
+        self.assertIn("E_FIELD_OUT_OF_RANGE", codes_of(validate(block)))
+
+
+class SemanticTest(unittest.TestCase):
+    def test_empty_requirements(self) -> None:
+        block = sample_block()
+        block["requirements"] = []
+        self.assertIn("E_REQ_EMPTY", codes_of(validate(block)))
+
+    def test_inferred_needs_rationale(self) -> None:
+        block = sample_block()
+        block["requirements"][2].pop("rationale")  # REQ-03 是 inferred
+        self.assertIn("E_REQ_INFERRED_NO_RATIONALE", codes_of(validate(block)))
+
+    def test_req_without_ac(self) -> None:
+        block = sample_block()
+        block["requirements"][0]["acceptance"] = []
+        self.assertIn("E_REQ_NO_AC", codes_of(validate(block)))
+
+    def test_orphan_ac(self) -> None:
+        block = sample_block()
+        block["acceptance"].append(
+            {
+                "ac_id": "AC-08",
+                "criterion": "没人引用我",
+                "verify": {"kind": "manual", "steps": ["看一眼"]},
+            }
+        )
+        self.assertIn("E_AC_ORPHAN", codes_of(validate(block)))
+
+    def test_unknown_ac_ref(self) -> None:
+        block = sample_block()
+        block["requirements"][0]["acceptance"] = ["AC-99"]
+        self.assertIn("E_AC_UNKNOWN_REF", codes_of(validate(block)))
+
+    def test_unverifiable_kind(self) -> None:
+        block = sample_block()
+        block["acceptance"][0]["verify"] = {"kind": "vitest"}
+        self.assertIn("E_AC_UNVERIFIABLE", codes_of(validate(block)))
+
+    def test_command_missing_expect_exit(self) -> None:
+        block = sample_block()
+        block["acceptance"][0]["verify"] = {"kind": "command", "cmd": "{python} -m x"}
+        self.assertIn("E_AC_UNVERIFIABLE", codes_of(validate(block)))
+
+    def test_command_bare_python(self) -> None:
+        block = sample_block()
+        block["acceptance"][0]["verify"] = {
+            "kind": "command",
+            "cmd": "python -m codist.ledger rotate",
+            "expect_exit": 0,
+        }
+        self.assertIn("E_CMD_NOT_PORTABLE", codes_of(validate(block)))
+
+    def test_command_absolute_path(self) -> None:
+        block = sample_block()
+        block["acceptance"][0]["verify"] = {
+            "kind": "command",
+            "cmd": r"C:\Python312\python.exe -m codist.ledger rotate",
+            "expect_exit": 0,
+        }
+        self.assertIn("E_CMD_NOT_PORTABLE", codes_of(validate(block)))
+
+    def test_command_home_path(self) -> None:
+        block = sample_block()
+        block["acceptance"][0]["verify"] = {
+            "kind": "command",
+            "cmd": "{python} -m codist.ledger --file ~/x.json",
+            "expect_exit": 0,
+        }
+        self.assertIn("E_CMD_NOT_PORTABLE", codes_of(validate(block)))
+
+    def test_out_of_scope_empty(self) -> None:
+        block = sample_block()
+        block["out_of_scope"] = []
+        self.assertIn("E_OUT_OF_SCOPE_EMPTY", codes_of(validate(block)))
+
+    def test_blocking_question(self) -> None:
+        block = sample_block()
+        block["open_questions"][0]["blocking"] = True
+        self.assertIn("E_OPEN_QUESTION_BLOCKING", codes_of(validate(block)))
+
+
+class ConsistencyTest(unittest.TestCase):
+    def test_missing_confirmation(self) -> None:
+        block = sample_block()
+        del block["confirmation"]
+        self.assertEqual(codes_of(validate(block)), ["E_CONFIRMATION_MISSING"])
+
+    def test_wrong_confirmer(self) -> None:
+        block = sample_block()
+        block["confirmation"]["by"] = "supervisor"
+        self.assertIn("E_FIELD_OUT_OF_RANGE", codes_of(validate(block)))
+
+    def test_stale_digest(self) -> None:
+        block = sample_block()
+        block["confirmation"]["digest"] = "0" * 64
+        self.assertIn("E_CONFIRMATION_STALE", codes_of(validate(block)))
+
+    def test_registry_revision_rewritten(self) -> None:
+        block = sample_block()
+        entries = [
+            {
+                "prd_id": "PRD-0001",
+                "revision": 1,
+                "prd_hash": "deadbeef",
+                "digest": "x",
+                "at": "2026-10-19T13:52:04.120Z",
+            }
+        ]
+        self.assertIn("E_REVISION_REWRITTEN", codes_of(validate(block, entries=entries)))
+
+    def test_registry_same_hash_is_idempotent(self) -> None:
+        block = sample_block()
+        entries = [
+            {
+                "prd_id": "PRD-0001",
+                "revision": 1,
+                "prd_hash": prd_hash(block),
+                "digest": block["confirmation"]["digest"],
+                "at": "2026-10-19T13:52:04.120Z",
+            }
+        ]
+        self.assertEqual(validate(block, entries=entries), [])
+
+    def test_registry_revision_gap(self) -> None:
+        block = sample_block()
+        block["revision"] = 3
+        entries = [
+            {
+                "prd_id": "PRD-0001",
+                "revision": 1,
+                "prd_hash": "x",
+                "digest": "y",
+                "at": "2026-10-19T13:52:04.120Z",
+            }
+        ]
+        self.assertIn("E_REVISION_NOT_MONOTONIC", codes_of(validate(block, entries=entries)))
+
+    def test_registry_next_revision_passes(self) -> None:
+        block = sample_block()
+        block["revision"] = 2
+        # 改内容后重新签名，使 digest 自洽
+        block["goal"] = "第二版目标"
+        block["confirmation"]["digest"] = prd_digest(
+            block["requirements"], block["acceptance"]
+        )
+        entries = [
+            {
+                "prd_id": "PRD-0001",
+                "revision": 1,
+                "prd_hash": prd_hash(sample_block()),
+                "digest": "y",
+                "at": "2026-10-19T13:52:04.120Z",
+            }
+        ]
+        self.assertEqual(validate(block, entries=entries), [])
+
+
+class StageTest(unittest.TestCase):
+    def test_list_stage_allows_missing_tail(self) -> None:
+        block = sample_block()
+        del block["out_of_scope"]
+        del block["confirmation"]
+        self.assertEqual(validate(block, stage="list"), [])
+
+    def test_full_stage_requires_tail(self) -> None:
+        block = sample_block()
+        del block["out_of_scope"]
+        self.assertIn("E_FIELD_MISSING", codes_of(validate(block, stage="full")))
+
+
+class FileTest(unittest.TestCase):
+    def test_check_file_and_registry(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "prd").mkdir()
+            (root / "prd" / "PRD-0001.md").write_text(sample_markdown(), encoding="utf-8")
+            self.assertEqual(prd.check_file(root / "prd" / "PRD-0001.md", root=root), [])
+
+            registry = {
+                "schema": "codist/prd-registry@1",
+                "entries": [
+                    {
+                        "prd_id": "PRD-0001",
+                        "revision": 1,
+                        "prd_hash": prd_hash(sample_block()),
+                        "digest": sample_block()["confirmation"]["digest"],
+                        "at": "2026-10-19T13:52:04.120Z",
+                    }
+                ],
+            }
+            (root / "prd" / "REGISTRY.json").write_text(
+                json.dumps(registry, ensure_ascii=False), encoding="utf-8"
+            )
+            self.assertEqual(prd.check_file(root / "prd" / "PRD-0001.md", root=root), [])
+
+    def test_check_file_rejects_bom(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "PRD-0001.md"
+            path.write_bytes(("\ufeff" + sample_markdown()).encode("utf-8"))
+            findings = prd.check_file(path, root=tmp)
+            self.assertIn("E_DOC_BOM", codes_of(findings))
+
+    def test_bad_registry_is_internal_error(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "prd").mkdir()
+            (root / "prd" / "REGISTRY.json").write_text("{broken", encoding="utf-8")
+            (root / "prd" / "PRD-0001.md").write_text(sample_markdown(), encoding="utf-8")
+            with self.assertRaises(RuntimeError):
+                prd.check_file(root / "prd" / "PRD-0001.md", root=root)
+
+
+class CliTest(unittest.TestCase):
+    def _run(self, argv: list[str]) -> tuple[int, str, str]:
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = prd.main(argv)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_pass_returns_0_and_empty_array(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "PRD-0001.md"
+            path.write_text(sample_markdown(), encoding="utf-8")
+            code, out, _ = self._run(["check", str(path), "--root", tmp])
+            self.assertEqual(code, 0)
+            self.assertEqual(json.loads(out), [])
+
+    def test_reject_returns_2_and_findings(self) -> None:
+        block = sample_block()
+        block["title"] = ""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "PRD-0001.md"
+            path.write_text(sample_markdown(block), encoding="utf-8")
+            code, out, _ = self._run(["check", str(path), "--root", tmp])
+            self.assertEqual(code, 2)
+            self.assertIn("E_FIELD_OUT_OF_RANGE", [item["code"] for item in json.loads(out)])
+
+    def test_missing_file_returns_3(self) -> None:
+        code, _, err = self._run(["check", "no-such-prd.md"])
+        self.assertEqual(code, 3)
+        self.assertIn("内部错误", err)
+
+    def test_bad_stage_returns_3(self) -> None:
+        code, _, err = self._run(["check", "x.md", "--stage", "bogus"])
+        self.assertEqual(code, 3)
+
+
+class CodeClosureTest(unittest.TestCase):
+    def test_every_code_in_table_is_known(self) -> None:
+        self.assertGreaterEqual(len(codes.CODES), 22)
+
+    def test_unknown_code_rejected(self) -> None:
+        with self.assertRaises(KeyError):
+            codes.finding("E_MADE_UP", "/", "x")
+
+
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()

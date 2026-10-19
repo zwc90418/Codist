@@ -7,7 +7,14 @@
 
 ## 状态
 
-M0（骨架）：仅建立目录与交接文档，尚无代码。
+M1（PRD 校验）：`codist.prd` 可解析并校验一份 PRD；注册（json / registry / 事件）在下一提交。
+
+## 开发
+
+```text
+{python} -m unittest discover -s tests -t . -v     # 从仓库根目录，无需安装
+{python} -m codist.prd check prd/PRD-0001.md       # 安装本包后
+```
 
 ## 目录
 

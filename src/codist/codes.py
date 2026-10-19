@@ -1,0 +1,74 @@
+"""PRD 校验码闭集与 finding 构造。
+
+码表见 ``docs/PRD.draft.md`` §5.2。闭集的意义：校验器不许临时发明分类；
+新增码必须先改契约文档，再加进这里（R4 单一事实来源、R6 错误分类）。
+
+每个码都必须带 ``fix``（可执行的下一步），由 ``tests/test_codes_have_fix.py``
+强制——只报错不给路的门禁，操作员没法用。
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True, slots=True)
+class Code:
+    """一个校验码：固定严重度 + 一句可执行的修正建议。"""
+
+    fix: str
+    severity: str = "block"
+
+
+CODES: dict[str, Code] = {
+    # 结构
+    "E_BLOCK_MISSING": Code("在正文后加恰好一个 ```codist-prd 围栏，围栏内放 JSON 对象"),
+    "E_BLOCK_DUPLICATE": Code("删掉多余围栏，只保留一个 codist-prd 块"),
+    "E_BLOCK_NOT_JSON": Code("按 JSON 语法修正：去掉注释与尾逗号，检查引号与括号配对"),
+    "E_DOC_BOM": Code("以 UTF-8 无 BOM 重新保存文件"),
+    "E_SCHEMA_UNKNOWN": Code("把 schema 改为 codist/prd@1"),
+    "E_FIELD_MISSING": Code("补上该必填字段"),
+    "E_FIELD_UNKNOWN": Code("删掉或改正未定义字段（重点查拼写）"),
+    "E_TYPE_MISMATCH": Code("按字段表改正类型（字符串 / 整数 / 数组 / 对象 / 布尔）"),
+    # 标识
+    "E_ID_FORMAT": Code("按字段表改正 id 格式：PRD-0001 / REQ-01 / AC-01 / Q-01"),
+    "E_ID_DUPLICATE": Code("给重复的 id 重新编号，并同步所有引用"),
+    "E_REVISION_NOT_MONOTONIC": Code("把 revision 改为 registry 里最大 revision + 1"),
+    "E_REVISION_REWRITTEN": Code("同 revision 的机器块已被改过：恢复原内容，或升 revision 后重签"),
+    # 语义
+    "E_REQ_EMPTY": Code("至少写一条需求"),
+    "E_REQ_INFERRED_NO_RATIONALE": Code("给 inferred 需求补 rationale：为什么这样推断"),
+    "E_REQ_NO_AC": Code("给该需求至少挂一个验收条目"),
+    "E_AC_ORPHAN": Code("把该验收挂到至少一条需求上，或删掉它"),
+    "E_AC_UNVERIFIABLE": Code(
+        "按 verify 形状重写：command{cmd,expect_exit} / file{path,contains} / manual{steps}"
+    ),
+    "E_CMD_NOT_PORTABLE": Code("命令以 {python} 开头，去掉绝对路径、盘符与 ~"),
+    "E_OUT_OF_SCOPE_EMPTY": Code("至少写一条不做什么（item + reason）"),
+    "E_OPEN_QUESTION_BLOCKING": Code("先解决该 blocking 问题，或改成 blocking:false 并写清理由"),
+    # 一致性
+    "E_CONFIRMATION_MISSING": Code("让操作员确认后写入 confirmation{by:'operator', at, digest}"),
+    "E_CONFIRMATION_STALE": Code("需求或验收已改：重新确认并更新 confirmation.digest"),
+    # 实现时补的两个空洞（见 docs/PRD.draft.md 变更记录）
+    "E_FIELD_OUT_OF_RANGE": Code("按字段约束改正取值：长度、范围、枚举"),
+    "E_AC_UNKNOWN_REF": Code("把引用改成已定义的 AC id，或补上该验收条目"),
+}
+
+
+def spec(code: str) -> Code:
+    """取码的定义；闭集之外直接报错，不允许静默放过。"""
+    try:
+        return CODES[code]
+    except KeyError as exc:  # pragma: no cover - 只在写错码名时触发
+        raise KeyError(f"未登记的校验码：{code}") from exc
+
+
+def finding(code: str, path: str, message: str) -> dict[str, str]:
+    """构造一条校验结果。字段顺序固定，便于人读与测试比对。"""
+    code_spec = spec(code)
+    return {
+        "code": code,
+        "severity": code_spec.severity,
+        "path": path,
+        "message": message,
+    }
