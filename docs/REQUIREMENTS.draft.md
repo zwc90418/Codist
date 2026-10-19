@@ -41,7 +41,7 @@ codist 的真值只有一份：append-only 的事件流水。任务树、状态�
 - [x] 每个状态至少一条合法出口；没有出口的状态即设计缺陷。
 - [x] 评审超时：重试 → 单通道兜底 → 仍无结论则 `review_stalled` 升级操作员；**绝不自动 accepted**。
 - [x] 每任务修复轮数上限 K（默认 2），超出转 `blocked(repair_exhausted)`。
-- [x] findings 分三类落点：`code_fix`（worker）、`drawing_fix`（督导出新修订稿 + 同一校验器）、`requirement_fix`（升级操作员）。
+- [x] findings 分三类落点：`code_fix`（worker）、`drawing_fix`（用户指定通道的 worker，见 8.1；真要改图纸结构时，修订稿仍归督导 + 校验器）、`requirement_fix`（升级操作员）。
 - [x] 串联的附带收益：评审输入天然不可变，不需要冻结投影 / worktree 归因。
 
 ## 3. 账本契约（已确认，成本相关项除外）
@@ -64,16 +64,16 @@ codist 的真值只有一份：append-only 的事件流水。任务树、状态�
 
 规范形：固定键序、LF、无 BOM、payload 内零时间戳（时间只由 `at` 表达）。
 
-### 3.2 事件全集（23 类）
+### 3.2 事件全集（27 类）
 
 | 组 | 事件 |
 |---|---|
 | 交付 | `prd.registered`、`drawing.validated`、`drawing.rejected` |
 | 任务 | `task.activated`、`task.completed`、`task.accepted`、`task.repairing`、`task.blocked`、`task.unblocked`、`task.skipped` |
-| 评审 | `review.requested`、`review.received`、`finding.resolved` |
+| 评审 | `review.requested`、`review.received`、`finding.resolved`、`finding.disputed`、`finding.adjudicated` |
 | 派工 | `dispatch.requested`、`dispatch.ended` |
 | 申请/报告 | `proposal.raised`、`proposal.decided`、`note.recorded`、`note.closed` |
-| 治理 | `grant.issued`、`grant.revoked`、`operator.override`、`system.recovered` |
+| 治理 | `grant.issued`、`grant.revoked`、`operator.override`、`system.recovered`、`loop.started`、`loop.stopped` |
 
 - [x] 没有 `finding.opened`：findings 随 `review.received` 一起落账，不记两份。
 - [x] 没有 `round.*`：轮次用 `dispatch.requested/ended` 表达。
@@ -83,9 +83,9 @@ codist 的真值只有一份：append-only 的事件流水。任务树、状态�
 | 发起者 | 可发起 |
 |---|---|
 | validator | `prd.registered`、`drawing.validated`、`drawing.rejected` |
-| worker | `proposal.raised`、`note.recorded` |
+| worker | `proposal.raised`、`note.recorded`、`finding.disputed` |
 | reviewer | `review.received` |
-| supervisor | 其余 17 类 |
+| supervisor | 其余 20 类 |
 | operator | 只经 supervisor 落账，且必须带 `capability_ref` |
 
 - [x] 物理写者永远只有一个；能力清单决定“谁可以让哪条事件发生”，在 append 前一处判定。
@@ -122,11 +122,12 @@ codist 的真值只有一份：append-only 的事件流水。任务树、状态�
 - [x] 督导处理结果二选一：继续（note 转债）或叫停（`task.blocked` + 向 worker 发停止信号，worker 在下一个 step 边界停）。
 - [x] `affects_current: false` → 不进本轮处理，不形成待办队列；`codist notes --stale` 列出 `note.object.rev < 当前图纸 rev` 的未关闭 note，作为图纸升版前的检查清单。
 - [x] 关闭用 `note.closed{note_seq, disposition: fixed|accepted|duplicate|wontfix, reason}`。
+- [x] 唤醒通道：督导按 `mtime/size` 轮询 `inbox/<dispatch>.jsonl`（≤1 s，**零 token**）；DSH 只负责起会话 / 投一条消息 / 收结果；叫停走 `inbox/<dispatch>.stop`。
 
 ## 5. 归档（已确认需求；参数待定）
 
 - [x] 需求：单段达到阈值即起新段，旧段归档；**运行期只读最新段**，归档只做考古。
-- [x] 触发：`current.jsonl` ≥ 8 MiB 或 ≥ 20000 条（任一先到；参数待确认）。
+- [x] 触发：`current.jsonl` ≥ 8 MiB 或 ≥ 20000 条（任一先到；已定）。
 
 ```
 ledger/current.jsonl              活动段（运行期唯一被读的事件文件）
@@ -151,17 +152,74 @@ ledger/archive/index.json         [{seg, first_seq, last_seq, head_hash, bytes, 
 
 ## 7. 待定（不做假设）
 
-- [ ] 评审仲裁规则：多通道结论冲突时谁算数
-- [ ] `drawing_fix` 的修订稿由谁写：督导生成 / 操作员手改
-- [ ] `note` 唤醒通道的实现（候选：`inbox/<dispatch>.jsonl` + 督导廉价轮询）
-- [ ] 数值参数：唤醒时限、归档阈值、修复轮数 K
 - [ ] M 阶段切分与验收（先收设计，不定阶段）
 - [ ] 双机交接细节
 - [ ] PRD 同 revision 内容改写的检测是否需要只读登记表
 
-## 8. 变更记录
+## 8. review（草稿，含两处待确认）
+
+### 8.1 六条需求
+
+| # | 需求 | 落法 |
+|---|---|---|
+| R1 | DSH/codex/claude 三通道；循环启动测连通性；仅 1 通道可用提示阻塞风险 | `<channel> --version` 探测（**零 token**）；0 通道拒绝启动；`loop.started` 带 `degraded` 标记 |
+| R2 | 通道优先级；每通道 ≤3 组（供应商/模型/思考强度）→ 最多 9 路径；worker 同构 | 展开顺序 = 通道优先级 → 组内优先级；**按顺序串行尝试，不是并行投票** |
+| R3 | 每组合最多 2 次；仍失败唤醒督导；授权内有界重试 / 稍后再试 | 受总预算约束（见 8.4） |
+| R4 | `drawing_fix` 由用户指定通道的 worker 实施；worker 可 argue；督导查验后可判假 / 调整 | 争议落账：`finding.disputed` → `finding.adjudicated`；报告原文不改 |
+| R5 | 同一 finding 修一遍仍 p2+ → 唤醒督导决定是否 repair | 需要 finding 指纹（见 8.2） |
+| R6 | repair 由 worker 模型自主判断；可加督导授权防滥用 | **判断 + 申请归 worker；批准可自动；落笔归督导 + 校验器**。原话"自主决定"不含改图纸 |
+
+- [x] 三通道是**回退链**（按优先级逐个试，第一个有效结论算数），不是三路互检。上一轮"三通道冲突谁算数"的问题因此消失。
+- 待确认 1：R4 的 `drawing_fix`，worker 是"执行图纸要求的修复"，还是"产出图纸修订稿"？后者不可能给 worker（硬规矩 1）。
+
+### 8.2 裁决（D1 = 进程 + 受限裁判）
+
+原则：① 裁判只对**既有 finding** 出三个动词，不重新评审；② 机器先筛，LLM 只判"活的"争议；③ 每个等待点必须有默认值；④ 争议不改变任务状态；⑤ 一条 finding 只允许一次 dispute，裁决终局；⑥ 人工 override 常开。
+
+| 段 | 输入 | 输出 | 耗时 | 失败时 |
+|---|---|---|---|---|
+| ① 机械筛 | finding + commit 变更集 + write_set + 码表 | `dismissed(mechanical)` 或进入 ② | 0 | — |
+| ② 裁判 | 只读证据包（diff、任务合同、worker argue、相关文件） | `upheld` / `dismissed` / `adjusted`（改 severity / locus / scope） | ≤120 s | **默认 `upheld`** |
+| ③ 人工 | 全量证据 | `operator.override` | 随时 | — |
+
+- [x] 裁判必须与产出该 finding 的通道**不同**；裁判 runner 用独立优先级表。
+- [x] 默认 `upheld` 的理由：dismiss 错了 = 真缺陷静默放过（等同伪造证据）；upheld 错了 = 多修一轮，且会被再次 argue 回来。
+- [x] 解析失败 / 裁判无通道可用 → `upheld`，标 `adjudicator_unavailable`，**不阻塞任务**。
+- [x] 同指纹第二次争议 → 直接升级操作员，不再花裁判时间。
+- [x] 允许 `need_more` 补一次只读证据后重判，上限 1 轮。
+
+### 8.3 severity
+
+| 级 | 含义 | 处置 |
+|---|---|---|
+| p0 | 阻塞：错误行为、数据损坏、安全 | 立刻修，阻塞 accepted |
+| p1 | 严重：功能不正确 | 本轮必修，阻塞 accepted |
+| p2 | **问题**：需要修复，但可延后 | 不阻塞 accepted，进待修债务，项目收口前必须清 |
+| p3 | **优化建议**（如按钮命名更清晰） | **不是 finding**，落 `note.recorded(kind=improvement)`，可 `wontfix` |
+
+- [x] findings 的 severity 只有 p0/p1/p2 三级；p3 不进 review debt，避免建议淹没缺陷。
+
+### 8.4 预算（D3）
+
+| 对象 | 单组合 | 总预算 | 超出 |
+|---|---|---|---|
+| review | ≤2 次 | **≤6 次尝试 或 15 分钟**（先到即停） | `review_stalled` → 操作员 |
+| worker | — | **≤3 次尝试 或 90 分钟** | `task.blocked` → 操作员 |
+
+- [x] 9 条路径是候选表，不是都试一遍；总预算优先于组合数。
+- [x] worker 重试从上一个 commit 续跑；换通道时重新派同一份合同。
+
+### 8.5 数据增量
+
+- `+4` 事件：`finding.disputed`、`finding.adjudicated`、`loop.started`、`loop.stopped`（共 27 类）。
+- `review.received` 的 finding 增加 `fingerprint{codes, locus, category}` 与 `recurrence_of`。
+
+> 待确认 2：裁判超时默认 `upheld`、一条 finding 只允许一次 dispute —— 这两条默认值是否接受。
+
+## 9. 变更记录
 
 | 日期 | 变更 |
 |---|---|
 | 2026-10-19 | 初稿：存储选型（事件流 + 派生视图，不引持久 DB）、串联流程、11 字段封套、23 类事件、note、归档 |
 | 2026-10-19 | 成本/token 暂缓；note 的 `affects_current:true` 改为唤醒督导；归档列为已确认需求 |
+| 2026-10-19 | review：三通道为回退链（非投票）；九路径 + 总预算；裁判三段式（默认 `upheld`）；severity p0–p3（p3 落 note）；+4 事件（27 类） |
