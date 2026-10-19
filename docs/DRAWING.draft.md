@@ -1,0 +1,971 @@
+# 施工图纸契约（草稿）
+
+> 状态：**草稿**。除 §11 外均已定。
+> 依据：`AGENTS.md` 三条硬规矩、`docs/REQUIREMENTS.draft.md`、`docs/PRD.draft.md`、2026-10-19 图纸讨论。
+> 读者：写图纸的 agent、校验器实现者、评审者。
+
+## 0. 一句话
+
+PRD 说"要什么"，图纸说"**怎么接**"。每一条调用边、每一个入口的端到端命令、每一项能力的消费方，都写在机器块里；写不出来，就说明还没设计完。
+
+## 1. 与 PRD 的分工
+
+| 事实 | 权威 |
+|---|---|
+| 需求 / 验收 / 不做什么 | PRD 机器块（`codist/prd@1`） |
+| 任务拆分 / 依赖 / 接线 / 层与模块 / 上限 | 图纸机器块（`codist/drawing@1`） |
+| 任务状态 / 证据 | 账本（事件流） |
+
+图纸**不复制**需求正文，只引用 `req_refs` / `ac_refs`。
+
+## 2. 文件与产物
+
+```
+drawings/DRW-0001.md            源：正文 + 一个机器块
+drawings/DRW-0001.rev1.json     校验器独占写；失败不产生
+drawings/REGISTRY.json          校验器独占写，只追加
+```
+
+- **不写写集。** 图纸只列 `forbidden[]`（**可为空**）+ 模块边界 + 上限。理由：写集会逼模型把新职责塞进已列出的文件，正是"大文件/上帝类型"的来源；而串联施工后，写集的并发隔离用途已经消失。
+- 围栏 ` ```codist-drawing `，恰好一个；UTF-8、LF、无 BOM。
+- 正文自由；机器块是唯一契约。正文改不升 revision，**机器块一改必须升**。
+
+**写图顺序**（照这个顺序不容易返工）：
+
+1. 先定 `layers` 与 `modules`（哪几层、谁负责什么、一个模块一个变更理由）；
+2. 再列 `tasks` 与 `depends_on`（拓扑里只有一张图）；
+3. 再画 `entrypoints` 与 `wiring`（先入口，再边）；
+4. 最后按 `touches` 补 `declarations`；
+5. `check` 循环到 0，再写 json。
+
+## 3. 图级字段
+
+| 字段 | 类型 | 必填 | 约束 |
+|---|---|---|---|
+| `schema` | str | 是 | `"codist/drawing@1"` |
+| `drawing_id` | str | 是 | `^DRW-\d{4}$` |
+| `revision` | int | 是 | ≥1，必须 = 已有最大 + 1 |
+| `title` | str | 是 | 1–80 字 |
+| `prd` | obj | 是 | `{id, rev, hash}`，hash 必须与 `prd/REGISTRY.json` 一致 |
+| `entry` | str | 是 | 某个 `task_id`，且是**唯一**无依赖的任务 |
+| `architecture` | obj | 是 | 见 3.1 |
+| `tasks` | obj[] | 是 | ≥1，见 4 |
+| `forbidden` | str[] | 是（可空） | 仓库相对 POSIX 路径或 glob；绝对路径、盘符、`..` 一律拒 |
+
+### 3.1 `architecture`
+
+| 字段 | 必填 | 形状 |
+|---|---|---|
+| `layers` | 是 | `[{id, may_depend_on[], must_not_depend_on[]}]` |
+| `modules` | 是 | `[{id, layer, path_prefix?, responsibility, change_reason}]` |
+| `forbidden_edges` | 是（可空） | `[{from, to, reason}]` |
+| `ceilings` | 是 | `{file_lines, type_members, method_lines}`，正整数 |
+| `entrypoints` | 是 | `[{id:"EP-01", kind:"cli\|http\|loop\|event", created_by, invoke, auth, limits{timeout_s}, e2e{cmd, expect_exit}}]` |
+| `wiring` | 是（可空） | `[{id:"W-01", from, to, negative_case, e2e{...}, negative{...}}]` |
+| `resident` | 否 | `{shutdown, health, heartbeat_s}`；有常驻进程时必填 |
+| `adr` | 否 | `[{id:"ADR-001", decision, reversible}]` |
+
+节点命名：入口写 `entrypoint:EP-01`；能力写 `模块id#符号`，如 `ledger.io#rotate`。
+
+## 4. 任务块
+
+| 字段 | 必填 | 约束 |
+|---|---|---|
+| `task_id` | 是 | `^T\d{2}$`，全图唯一 |
+| `title` | 是 | 1–80 字 |
+| `kind` | 是 | `build` / `fix` / `integration` |
+| `depends_on` | 是（可空） | task_id 数组；全图无环 |
+| `order_reason` | 否 | 一句话解释为什么是这个顺序 |
+| `prerequisite` | 是 | 谓词数组：`task_accepted(T01)` / `command_pass(cmd)` / `path_exists(p)` / `env(K=V)` / `prd_registered(PRD-0001,1)` |
+| `steps` | 是 | `[{n, action, run{id, cmd, expect_exit}, expect?, intent?:"red\|green"}]`；`n` 从 1 连续 |
+| `done_when` | 是 | `{evidence:[run.id], fail:[字符串，≥1]}` |
+| `traces` | 是 | `{prd:{id,rev,hash}, req_refs[], ac_refs[]}` |
+| `touches` | 是（可空） | 触发器数组，见 §5 |
+| `declarations` | 是 | 见 §5；`authority_of` 对 build/fix 必填 |
+
+**`done_when.fail` 是反例断言**：什么情况看着绿但不算完成（例如"C-02 退出 0 但 `index.json` 未更新"）。空数组直接拒——这一条是从上一代"不得把警告写成 PASS"学来的，但改成了字段。
+
+## 5. 触发器 → 声明
+
+| `touches` | 必填 `declarations` | 说明 |
+|---|---|---|
+| `persistence` | `idempotency{key[], unique[], transaction}` | 写操作必须有幂等键与事务边界 |
+| `concurrency` | `concurrency{invariants[], strategy, lock_scope}` | 按不变量选锁 |
+| `time` | `time{clock, tz, snapshot}` | 时钟可注入 |
+| `config` | `config[]{name, source, default, runtime}` | 运行时加载，不写死编译期常量 |
+| `state` | `states[]{from, to, authority}` | 状态转移只在领域层 |
+| `output` | `determinism{sort_keys, clock, input_hash}` | 输出可复现 |
+| `typing` | `new_types[]{name, kind}` | 标识符/状态用领域类型或枚举 |
+| `errors` | `error_taxonomy[]` | 闭集：`input` / `conflict` / `not_found` / `business_reject` / `system` / `retryable` |
+| `retire` | `retire[]{path, deadline_event}` | 旧路径必须有退役点 |
+| `contract` | `contracts[]{name, version, breaking}` | 破坏性变更升版 |
+
+不适用时写 `{"status":"na","reason":"..."}`；理由为空直接拒。
+
+**为什么是触发器而不是 23 个必填项**：不碰这个关注点的任务不该被迫编内容；一旦 `touches` 命中，就必须给出可判定的声明。
+
+## 6. 接线合同（"绿灯跑不起来"的解药）
+
+三条硬规则：
+
+1. **每个入口**必须有 `e2e{cmd, expect_exit}`，且必须是真跑入口命令，不是单测。
+2. **每条 wiring** 必须有 `e2e` 和 `negative`：负例是"畸形输入必须被拒绝"，不是"能跑通"。
+3. **每项 `authority_of`** 必须至少被一条 wiring 的 `to` 引用——没人调用的能力就是死代码。
+
+两条结构要求：
+
+- `from` / `to` 必须解析到 `entrypoint:<id>` 或某个任务的 `authority_of`，否则悬空。
+- **恰有一个** `kind:"integration"` 任务，依赖所有其他任务；它的 steps 跑遍所有入口的 e2e。单任务全绿但拼不起来，就死在这里。
+
+## 7. 校验与错误
+
+### 7.1 入口与退出码
+
+```
+python -m codist.drawing check --json drawings/DRW-0001.md
+```
+
+`0` pass / `2` reject / `3` 内部错误（**不产生 json**）。
+
+### 7.2 错误对象：agent 靠它改
+
+```json
+{
+  "code": "E_ARCH_DECL_MISSING",
+  "path": "/tasks/1/declarations",
+  "message": "T02 的 touches 含 persistence，但缺少 idempotency",
+  "fix": "在 /tasks/1/declarations 增加 idempotency，例如 {\"key\":[\"seq\"],\"unique\":[\"seq\"],\"transaction\":\"单写者锁内一次 append\"}",
+  "ref": "docs/DRAWING.draft.md#5"
+}
+```
+
+四条硬要求：
+
+1. **每个码都必须有 `fix`**，且 fix 必须点名"加哪个字段 / 删哪条边 / 改成什么形状"；"请检查配置"这类空话视为缺陷。
+2. `fix` 里的示例值**可以直接粘贴**。
+3. `path` 是 JSON Pointer，agent 按路径定位。
+4. `tests/test_codes_have_fix.py` 断言：码表里每个码都有 fix 模板，且每个码至少有一个 fixture 能触发它。
+
+### 7.3 修复循环
+
+```
+check → 读 fix → 改机器块 → 再 check → … → exit 0 → 写 json
+```
+
+校验器**不自动改文件**：它只给路径和改法。这样"谁改了什么"仍留在 Git 里。
+
+### 7.4 顺序与短路
+
+结构 → 标识 → 图 → 架构 → 接线 → 一致性。只有**结构**错会短路（避免噪音）；其余一次给全。
+
+## 8. 码表（39 个，全部 block）
+
+### 8.1 结构（8）
+
+| 码 | 触发 | fix |
+|---|---|---|
+| `E_BLOCK_MISSING` | 找不到 ` ```codist-drawing ` 围栏，或围栏内为空 | 加一个围栏，块内放 JSON |
+| `E_BLOCK_DUPLICATE` | 围栏多于一个 | 只保留一个，删掉其余 |
+| `E_BLOCK_NOT_JSON` | 围栏内不是合法 JSON | 用 `python -m json.tool` 校验后重贴 |
+| `E_DOC_BOM` | 文件以 BOM 开头 | 另存为 UTF-8 无 BOM |
+| `E_SCHEMA_UNKNOWN` | `schema` 不等于 `codist/drawing@1` | 改成 `"codist/drawing@1"` |
+| `E_FIELD_MISSING` | 必填字段缺失 | 按 `path` 指向的位置补字段 |
+| `E_FIELD_UNKNOWN` | 出现未定义字段 | 删掉，或改成正确字段名（常见：`deps`→`depends_on`） |
+| `E_TYPE_MISMATCH` | 类型不符 | 按 message 改成声明的类型 |
+
+### 8.2 标识（4）
+
+| 码 | 触发 | fix |
+|---|---|---|
+| `E_ID_FORMAT` | id 不合正则 | 改成 `DRW-0001` / `T01` / `EP-01` / `W-01` 形状 |
+| `E_ID_DUPLICATE` | 同类 id 重复 | 重新编号，并同步所有引用 |
+| `E_REVISION_NOT_MONOTONIC` | `revision` ≠ 已有最大 + 1 | 改成现有最大 revision + 1 |
+| `E_REVISION_REWRITTEN` | 同 revision 的机器块被改 | 升 revision，不要改旧版 |
+
+### 8.3 图（6）
+
+| 码 | 触发 | fix |
+|---|---|---|
+| `E_DEPENDS_UNKNOWN` | `depends_on` 指向不存在的任务 | 改 `depends_on`，或补上被依赖的任务 |
+| `E_DEPENDS_CYCLE` | 依赖成环 | 删一条边；在 `order_reason` 写明为什么这个顺序 |
+| `E_ENTRY_UNREACHABLE` | 有任务从 `entry` 不可达 | 让它依赖某个已连接任务，或删掉它 |
+| `E_NO_INTEGRATION_TASK` | 没有集成任务 | 加一个 `kind:"integration"`，依赖所有任务 |
+| `E_INTEGRATION_NOT_LAST` | 集成任务没有覆盖全部任务 | 在它的 `depends_on` 补齐，并在 `steps` 加对应 e2e |
+| `E_PRD_HASH_MISMATCH` | `prd.hash` 与 registry 不符 | 重跑 `codist prd check`，复制新的 `prd_hash` |
+
+### 8.4 追溯（4）
+
+| 码 | 触发 | fix |
+|---|---|---|
+| `E_TRACE_EMPTY` | 任务没有 req/ac 引用 | 补 `traces`，至少 1 个 req + 1 个 ac |
+| `E_TRACE_UNKNOWN` | 引用了 PRD 里不存在的 id | 改引用，或先在 PRD 里补该条 |
+| `E_TRACE_REQ_UNCOVERED` | 某条需求没有任何任务覆盖 | 加任务，或把它挂到已有任务的 `traces` |
+| `E_TRACE_AC_UNCOVERED` | 某条验收没有任何任务覆盖 | 同上；每条 AC 至少一个任务 |
+
+### 8.5 架构（8）
+
+| 码 | 触发 | fix |
+|---|---|---|
+| `E_ARCH_DECL_MISSING` | `touches` 命中但缺对应声明 | 补 declaration；message 里点名缺哪个 |
+| `E_ARCH_DECL_NA_NO_REASON` | 声明写 `n/a` 但没理由 | 补 `reason`：为什么不适用 |
+| `E_ARCH_REF_UNKNOWN` | `modules` / `layers` 引用不存在的 id | 先在 `layers` / `modules` 里声明，或改引用 |
+| `E_LAYER_VIOLATION` | 调用边违反层依赖 | 改调用方向，或改 `layers` 并写 ADR 说明 |
+| `E_CEILING_INVALID` | `ceilings` 缺失或非正 | 填正整数，如 `{"file_lines":400,"type_members":15,"method_lines":60}` |
+| `E_ORPHAN_AUTHORITY` | authority 没有任何调用方 | 加一条 wiring，或删掉这项能力 |
+| `E_AUTHORITY_DUPLICATE` | 同一 authority 被两个任务声明 | 只留一个，另一个改成消费方 |
+| `E_AUTHORITY_EMPTY` | build/fix 任务没有 `authority_of` | 补：这个任务交付了什么能力 |
+
+### 8.6 接线（4）
+
+| 码 | 触发 | fix |
+|---|---|---|
+| `E_WIRING_DANGLING` | 边指向不存在的节点 | 改成已声明的 `entrypoint:EP-xx` 或 `模块#符号` |
+| `E_WIRING_NO_E2E` | 边没有端到端命令 | 补 `e2e{cmd,expect_exit}`：真跑入口，不是单测 |
+| `E_WIRING_NO_NEGATIVE` | 边没有负例 | 补 `negative{cmd,expect_exit}`：畸形输入必须被拒 |
+| `E_ENTRYPOINT_NO_E2E` | 入口没有 e2e | 补 `e2e`，跑 `invoke` 那条命令 |
+
+### 8.7 步骤（3）
+
+| 码 | 触发 | fix |
+|---|---|---|
+| `E_STEP_NON_CONTIGUOUS` | `steps.n` 不是 1..N | 重排为 1..N |
+| `E_STEP_NO_RUN` | 步骤没有可执行命令 | 补 `run{id,cmd,expect_exit}` |
+| `E_DONE_WHEN_NO_FAIL` | `done_when.fail` 为空 | 写至少一条"看着绿但不算过" |
+
+### 8.8 其他（2）
+
+| 码 | 触发 | fix |
+|---|---|---|
+| `E_EVIDENCE_UNKNOWN` | `done_when.evidence` 引用了不存在的命令 id | 改成某个 step 的 `run.id` |
+| `E_FORBIDDEN_INVALID` | `forbidden` 不是仓库相对路径 | 改成相对 POSIX glob，如 `".git/**"` |
+
+## 9. 生成的 json
+
+```json
+{
+  "schema": "codist/drawing-json@1",
+  "drawing_id": "DRW-0001",
+  "revision": 1,
+  "drawing_hash": "0ce44f6bee87ecf663c57791d56e3062cd94154a788b9e4ab0dce129306536d1",
+  "prd": {"id": "PRD-0001", "rev": 1, "hash": "…"},
+  "architecture": {"…": "原样，键序固定"},
+  "tasks": ["按 task_id 排序的规范化副本"],
+  "forbidden": [],
+  "validator": {"name": "codist.drawing", "version": 1},
+  "verdict": "pass"
+}
+```
+
+- **确定性四条**：固定键序、`tasks`/`wiring` 按 id 排序、LF、无 BOM、零时间戳。
+- 同一输入重复校验，输出**字节一致**；失败不写文件。
+- `drawings/REGISTRY.json` 追加 `{drawing_id, revision, drawing_hash, prd_hash, at}`。
+- 账本事件：`drawing.validated{drawing_id, revision, drawing_hash, json_hash, prd{id,rev,hash}, task_ids[]}`。
+
+## 10. 样例：`drawings/DRW-0001.md`
+
+### 10.1 正文
+
+```markdown
+# 账本分段与归档（施工图）
+
+## 依据
+
+PRD-0001 rev1。需求与验收不在本图重复。
+
+## 结构
+
+三层：`domain`（纯函数：事件模型、链校验、fold）、`io`（段文件、快照、HEAD）、`cli`（入口）。
+`domain` 不许碰 `io` 或 `cli`，靠 `layers` 的 `must_not_depend_on` 卡住。
+
+## 接线
+
+四条入口、七条调用边。每条边都有正例与负例，集成任务 T05 跑遍四条入口。
+
+## 边界
+
+禁写 `.git/**`、`docs/**`、`prd/**`。本图不改 PRD、不改事件格式。
+
+## 不做什么
+
+不压缩归档（见 PRD `out_of_scope`），不做跨设备同步。
+```
+
+### 10.2 机器块
+
+```codist-drawing
+{
+  "schema": "codist/drawing@1",
+  "drawing_id": "DRW-0001",
+  "revision": 1,
+  "title": "账本分段与归档",
+  "prd": {
+    "id": "PRD-0001",
+    "rev": 1,
+    "hash": "0a1b771929bc2cc2f9690bb2f114e8c6799768b6bb71089322b14c952cfecd83"
+  },
+  "entry": "T01",
+  "architecture": {
+    "layers": [
+      {
+        "id": "domain",
+        "may_depend_on": [],
+        "must_not_depend_on": [
+          "io",
+          "cli"
+        ]
+      },
+      {
+        "id": "io",
+        "may_depend_on": [
+          "domain"
+        ],
+        "must_not_depend_on": [
+          "cli"
+        ]
+      },
+      {
+        "id": "cli",
+        "may_depend_on": [
+          "domain",
+          "io"
+        ],
+        "must_not_depend_on": []
+      }
+    ],
+    "modules": [
+      {
+        "id": "ledger.domain",
+        "layer": "domain",
+        "path_prefix": "src/codist/ledger",
+        "responsibility": "事件模型、链校验、fold 纯函数",
+        "change_reason": "事件或状态语义变化"
+      },
+      {
+        "id": "ledger.io",
+        "layer": "io",
+        "path_prefix": "src/codist/ledger",
+        "responsibility": "段文件、快照、HEAD 的读写",
+        "change_reason": "存储布局或轮转策略变化"
+      },
+      {
+        "id": "ledger.cli",
+        "layer": "cli",
+        "path_prefix": "src/codist/cli",
+        "responsibility": "命令行入口与输出",
+        "change_reason": "命令面变化"
+      }
+    ],
+    "forbidden_edges": [
+      {
+        "from": "domain",
+        "to": "io",
+        "reason": "纯函数层不得触碰文件系统"
+      },
+      {
+        "from": "domain",
+        "to": "cli",
+        "reason": "纯函数层不得依赖入口"
+      }
+    ],
+    "ceilings": {
+      "file_lines": 400,
+      "type_members": 15,
+      "method_lines": 60
+    },
+    "entrypoints": [
+      {
+        "id": "EP-01",
+        "kind": "cli",
+        "created_by": "T01",
+        "invoke": "python -m codist.ledger rotate --force",
+        "auth": "none",
+        "limits": {
+          "timeout_s": 30
+        },
+        "e2e": {
+          "cmd": "python -m codist.ledger rotate --force",
+          "expect_exit": 0
+        }
+      },
+      {
+        "id": "EP-02",
+        "kind": "cli",
+        "created_by": "T03",
+        "invoke": "python -m codist.ledger fold --head-only",
+        "auth": "none",
+        "limits": {
+          "timeout_s": 60
+        },
+        "e2e": {
+          "cmd": "python -m codist.ledger fold --head-only --assert-equals-full",
+          "expect_exit": 0
+        }
+      },
+      {
+        "id": "EP-03",
+        "kind": "cli",
+        "created_by": "T02",
+        "invoke": "python -m codist.ledger verify --full",
+        "auth": "none",
+        "limits": {
+          "timeout_s": 120
+        },
+        "e2e": {
+          "cmd": "python -m codist.ledger verify --full",
+          "expect_exit": 0
+        }
+      },
+      {
+        "id": "EP-04",
+        "kind": "loop",
+        "created_by": "T04",
+        "invoke": "python -m codist.supervisor tick --once",
+        "auth": "none",
+        "limits": {
+          "timeout_s": 10
+        },
+        "e2e": {
+          "cmd": "python -m codist.supervisor tick --once",
+          "expect_exit": 0
+        }
+      }
+    ],
+    "wiring": [
+      {
+        "id": "W-01",
+        "from": "entrypoint:EP-01",
+        "to": "ledger.io#rotate",
+        "negative_case": "current 不存在时返回 2 并给出 missing_segment",
+        "e2e": {
+          "cmd": "python -m codist.ledger rotate --force",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "python -m codist.ledger rotate --force --root tests/fixtures/readonly",
+          "expect_exit": 2
+        }
+      },
+      {
+        "id": "W-02",
+        "from": "ledger.io#rotate",
+        "to": "ledger.domain#verify_chain",
+        "negative_case": "HEAD 缺 head_hash 时 verify 拒绝",
+        "e2e": {
+          "cmd": "python -m pytest tests/test_rotate_verify.py -q",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "python -m codist.ledger verify --full --tamper head",
+          "expect_exit": 2
+        }
+      },
+      {
+        "id": "W-03",
+        "from": "ledger.io#rotate",
+        "to": "ledger.io#snapshot_rebuild",
+        "negative_case": "快照写失败时段切换必须回滚并返回 2",
+        "e2e": {
+          "cmd": "python -m pytest tests/test_rotate_snapshot.py -q",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "python -m codist.ledger rotate --force --fail-snapshot",
+          "expect_exit": 2
+        }
+      },
+      {
+        "id": "W-04",
+        "from": "entrypoint:EP-03",
+        "to": "ledger.domain#verify_chain",
+        "negative_case": "归档段被改一个字节后 verify 拒绝",
+        "e2e": {
+          "cmd": "python -m codist.ledger verify --full",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "python -m codist.ledger verify --full --tamper archive",
+          "expect_exit": 2
+        }
+      },
+      {
+        "id": "W-05",
+        "from": "entrypoint:EP-02",
+        "to": "ledger.domain#fold_head",
+        "negative_case": "快照与 HEAD 不符时拒绝，而不是静默回放",
+        "e2e": {
+          "cmd": "python -m codist.ledger fold --head-only --assert-equals-full",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "python -m codist.ledger fold --head-only --tamper-snapshot-seq",
+          "expect_exit": 2
+        }
+      },
+      {
+        "id": "W-06",
+        "from": "entrypoint:EP-04",
+        "to": "ledger.io#poll_stat",
+        "negative_case": "目录不可读时返回 3 而不是静默跳过",
+        "e2e": {
+          "cmd": "python -m codist.supervisor tick --once",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "python -m codist.supervisor tick --once --root tests/fixtures/denied",
+          "expect_exit": 3
+        }
+      },
+      {
+        "id": "W-07",
+        "from": "ledger.io#snapshot_rebuild",
+        "to": "ledger.domain#fold_head",
+        "negative_case": "事件损坏时快照不得落盘，重建返回 2",
+        "e2e": {
+          "cmd": "python -m pytest tests/test_snapshot_fold.py -q",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "python -m codist.ledger snapshot rebuild --tamper-events",
+          "expect_exit": 2
+        }
+      }
+    ],
+    "adr": [
+      {
+        "id": "ADR-001",
+        "decision": "快照是可删缓存，不是真值",
+        "reversible": true
+      }
+    ]
+  },
+  "tasks": [
+    {
+      "task_id": "T01",
+      "title": "段文件、轮转与 HEAD",
+      "kind": "build",
+      "depends_on": [],
+      "prerequisite": [
+        "prd_registered(PRD-0001,1)"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "action": "写轮转与不可变性的对抗测试",
+          "run": {
+            "id": "C-01",
+            "cmd": "python -m pytest tests/test_rotate.py -q",
+            "expect_exit": 0
+          },
+          "intent": "red"
+        },
+        {
+          "n": 2,
+          "action": "实现 current→archive 轮转与 HEAD 写入",
+          "run": {
+            "id": "C-02",
+            "cmd": "python -m codist.ledger rotate --force",
+            "expect_exit": 0
+          }
+        },
+        {
+          "n": 3,
+          "action": "复核跨段链连续",
+          "run": {
+            "id": "C-03",
+            "cmd": "python -m codist.ledger verify --chain-only",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "done_when": {
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03"
+        ],
+        "fail": [
+          "C-02 退出 0 但 archive/index.json 未更新",
+          "verify 报链断而 rotate 仍返回 0"
+        ]
+      },
+      "traces": {
+        "prd": {
+          "id": "PRD-0001",
+          "rev": 1,
+          "hash": "0a1b771929bc2cc2f9690bb2f114e8c6799768b6bb71089322b14c952cfecd83"
+        },
+        "req_refs": [
+          "REQ-01",
+          "REQ-04"
+        ],
+        "ac_refs": [
+          "AC-01",
+          "AC-03",
+          "AC-04"
+        ]
+      },
+      "touches": [
+        "persistence",
+        "errors"
+      ],
+      "declarations": {
+        "authority_of": [
+          "ledger.io#rotate"
+        ],
+        "idempotency": {
+          "key": [
+            "seq"
+          ],
+          "unique": [
+            "seq"
+          ],
+          "transaction": "单写者持锁内完成一次 append"
+        },
+        "error_taxonomy": [
+          "input",
+          "conflict",
+          "system"
+        ]
+      }
+    },
+    {
+      "task_id": "T02",
+      "title": "快照与启动自检",
+      "kind": "build",
+      "depends_on": [
+        "T01"
+      ],
+      "prerequisite": [
+        "task_accepted(T01)",
+        "command_pass(python -m codist.ledger verify --chain-only)"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "action": "写快照与 HEAD 不一致的对抗测试",
+          "run": {
+            "id": "C-04",
+            "cmd": "python -m pytest tests/test_snapshot.py -q",
+            "expect_exit": 0
+          },
+          "intent": "red"
+        },
+        {
+          "n": 2,
+          "action": "实现快照重建与启动自检三条",
+          "run": {
+            "id": "C-05",
+            "cmd": "python -m codist.ledger snapshot rebuild",
+            "expect_exit": 0
+          }
+        },
+        {
+          "n": 3,
+          "action": "全量校验（含归档）",
+          "run": {
+            "id": "C-06",
+            "cmd": "python -m codist.ledger verify --full",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "done_when": {
+        "evidence": [
+          "C-04",
+          "C-05",
+          "C-06"
+        ],
+        "fail": [
+          "快照重建失败但 verify 仍绿",
+          "C-06 通过但 snapshot.seq 未更新"
+        ]
+      },
+      "traces": {
+        "prd": {
+          "id": "PRD-0001",
+          "rev": 1,
+          "hash": "0a1b771929bc2cc2f9690bb2f114e8c6799768b6bb71089322b14c952cfecd83"
+        },
+        "req_refs": [
+          "REQ-03",
+          "REQ-05"
+        ],
+        "ac_refs": [
+          "AC-06",
+          "AC-07"
+        ]
+      },
+      "touches": [
+        "persistence"
+      ],
+      "declarations": {
+        "authority_of": [
+          "ledger.io#snapshot_rebuild",
+          "ledger.domain#verify_chain"
+        ],
+        "idempotency": {
+          "key": [
+            "seq"
+          ],
+          "unique": [
+            "seq"
+          ],
+          "transaction": "只写缓存文件，不追加事件"
+        }
+      }
+    },
+    {
+      "task_id": "T03",
+      "title": "只读最新段的状态查询",
+      "kind": "build",
+      "depends_on": [
+        "T01"
+      ],
+      "prerequisite": [
+        "task_accepted(T01)"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "action": "写 head-only 与全量 fold 的等价测试",
+          "run": {
+            "id": "C-07",
+            "cmd": "python -m pytest tests/test_fold_head.py -q",
+            "expect_exit": 0
+          },
+          "intent": "red"
+        },
+        {
+          "n": 2,
+          "action": "实现 head-only fold 与断言开关",
+          "run": {
+            "id": "C-08",
+            "cmd": "python -m codist.ledger fold --head-only --assert-equals-full",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "done_when": {
+        "evidence": [
+          "C-07",
+          "C-08"
+        ],
+        "fail": [
+          "只在测试里比较，没有真实命令断言",
+          "head-only 读到了归档段"
+        ]
+      },
+      "traces": {
+        "prd": {
+          "id": "PRD-0001",
+          "rev": 1,
+          "hash": "0a1b771929bc2cc2f9690bb2f114e8c6799768b6bb71089322b14c952cfecd83"
+        },
+        "req_refs": [
+          "REQ-02"
+        ],
+        "ac_refs": [
+          "AC-02"
+        ]
+      },
+      "touches": [
+        "output"
+      ],
+      "declarations": {
+        "authority_of": [
+          "ledger.domain#fold_head"
+        ],
+        "determinism": {
+          "sort_keys": true,
+          "clock": "injected",
+          "input_hash": "sha256"
+        }
+      }
+    },
+    {
+      "task_id": "T04",
+      "title": "轮询只看 stat",
+      "kind": "build",
+      "depends_on": [
+        "T01"
+      ],
+      "prerequisite": [
+        "task_accepted(T01)"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "action": "写轮询不打开事件文件的测试",
+          "run": {
+            "id": "C-09",
+            "cmd": "python -m pytest tests/test_poll_stat_only.py -q",
+            "expect_exit": 0
+          },
+          "intent": "red"
+        },
+        {
+          "n": 2,
+          "action": "实现 tick 的 stat-only 轮询",
+          "run": {
+            "id": "C-10",
+            "cmd": "python -m codist.supervisor tick --once",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "done_when": {
+        "evidence": [
+          "C-09",
+          "C-10"
+        ],
+        "fail": [
+          "tick 通过但测试里 mock 了 open",
+          "轮询间隔靠 sleep 而不是注入时钟"
+        ]
+      },
+      "traces": {
+        "prd": {
+          "id": "PRD-0001",
+          "rev": 1,
+          "hash": "0a1b771929bc2cc2f9690bb2f114e8c6799768b6bb71089322b14c952cfecd83"
+        },
+        "req_refs": [
+          "REQ-06"
+        ],
+        "ac_refs": [
+          "AC-05"
+        ]
+      },
+      "touches": [
+        "concurrency"
+      ],
+      "declarations": {
+        "authority_of": [
+          "ledger.io#poll_stat"
+        ],
+        "concurrency": {
+          "invariants": [
+            "stat 与读取之间不丢事件"
+          ],
+          "strategy": "连续两次 size/mtime 一致才认为就绪",
+          "lock_scope": "无"
+        }
+      }
+    },
+    {
+      "task_id": "T05",
+      "title": "四条入口的集成收口",
+      "kind": "integration",
+      "depends_on": [
+        "T01",
+        "T02",
+        "T03",
+        "T04"
+      ],
+      "prerequisite": [
+        "task_accepted(T01)",
+        "task_accepted(T02)",
+        "task_accepted(T03)",
+        "task_accepted(T04)"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "action": "跑 EP-01 轮转",
+          "run": {
+            "id": "C-11",
+            "cmd": "python -m codist.ledger rotate --force",
+            "expect_exit": 0
+          }
+        },
+        {
+          "n": 2,
+          "action": "跑 EP-02 head-only",
+          "run": {
+            "id": "C-12",
+            "cmd": "python -m codist.ledger fold --head-only --assert-equals-full",
+            "expect_exit": 0
+          }
+        },
+        {
+          "n": 3,
+          "action": "跑 EP-03 全量校验",
+          "run": {
+            "id": "C-13",
+            "cmd": "python -m codist.ledger verify --full",
+            "expect_exit": 0
+          }
+        },
+        {
+          "n": 4,
+          "action": "跑 EP-04 轮询一次",
+          "run": {
+            "id": "C-14",
+            "cmd": "python -m codist.supervisor tick --once",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "done_when": {
+        "evidence": [
+          "C-11",
+          "C-12",
+          "C-13",
+          "C-14"
+        ],
+        "fail": [
+          "只跑单测没跑四条入口命令",
+          "四条都绿但 verify --full 失败"
+        ]
+      },
+      "traces": {
+        "prd": {
+          "id": "PRD-0001",
+          "rev": 1,
+          "hash": "0a1b771929bc2cc2f9690bb2f114e8c6799768b6bb71089322b14c952cfecd83"
+        },
+        "req_refs": [
+          "REQ-01",
+          "REQ-02",
+          "REQ-03",
+          "REQ-04",
+          "REQ-05",
+          "REQ-06"
+        ],
+        "ac_refs": [
+          "AC-01",
+          "AC-02",
+          "AC-03",
+          "AC-04",
+          "AC-05",
+          "AC-06",
+          "AC-07"
+        ]
+      },
+      "touches": [],
+      "declarations": {
+        "authority_of": []
+      }
+    }
+  ],
+  "forbidden": [
+    ".git/**",
+    "docs/**",
+    "prd/**"
+  ]
+}
+```
+
+> 这份样例的 `drawing_hash` 是 `0ce44f6bee87ecf663c57791d56e3062cd94154a788b9e4ab0dce129306536d1`，用 §9 的 canonical 公式实算得出；可直接当作校验器的第一个测试向量。
+
+## 11. 待确认
+
+1. `ceilings` 默认 400 行 / 15 成员 / 60 行方法——是否按此定？
+2. 图纸是否也要像 PRD 一样带 `confirmation.digest`（操作员确认）？
+3. 集成任务现在要求"恰一个"，是否允许零个（小图）？
+
+## 12. 变更记录
+
+| 日期 | 变更 |
+|---|---|
+| 2026-10-19 | 初稿：图级剖面、任务块、触发器、接线合同、39 码、样例 |
