@@ -10,6 +10,7 @@
 - [ ] **文档样例改用保留 id**：`docs/PRD.draft.md` 与 `docs/DRAWING.draft.md` 的样例都是 `PRD-0001` / `DRW-0001`，与真实注册的 PRD-0001 冲突（`prd check docs/PRD.draft.md` 报 `E_REVISION_REWRITTEN`）。改为 `PRD-9001` / `DRW-9001`，并同步重算样例哈希；DRAWING 样例还要补 `milestone` / `scope` 与每个任务的 `deliverables` / `expected` / `must_not`，否则通不过现行校验。
 - [ ] **图纸 registry 与账本缺事件**：若 registry 有条目但账本没有 `drawing.validated` 事件，当前会在 commit 时补事件（把账本当派生物）；这与"账本是主判据"相反。M2 前要么拒绝并给重建命令，要么明确 registry 可作为冷启动缓存。
 - [ ] **跨进程锁测试**：用独立进程持锁，验证第二个写者收到 `LedgerBusy`、CLI 返回 4。当前测试只覆盖单进程与 mock。
+- [ ] **启动器与解释器解析**：`REQUIREMENTS` 约定的 `bin/codist` / `bin/codist.cmd` 与 `CODIST_PYTHON` 尚未实现；新机器目前靠 `PYTHONPATH=src` 或 `pip install -e .`。实现后 `{python}` 由启动器一处解析。
 - [ ] **剩余 28 类事件的 payload 形状校验**：`ledger.validate_payload` 目前只约束 `prd.registered` 与 `drawing.validated`；事件生产者落地时逐类补。
 - [ ] **账本 `verify` 命令**：`ledger verify --full / --schema / --payload-limit / --refs-committed`；当前只有 `verified_events()` 供 check 使用。
 - [ ] **分段轮转与归档**：8 MiB / 20000 条、HEAD 段边界、归档不可变；M1 只有单段。

@@ -3,6 +3,7 @@
 施工链工具：需求（PRD）→ 图纸 → 账本 → 督导 → 派工 → 评审。
 
 - 目标与设计结论见 `docs/HANDOFF.md`
+- 双机接续见 `docs/HANDOFF_TWO_MACHINES.md`
 - 项目规则见 `AGENTS.md`
 - 写图 agent 的说明见 `skills/codist-drawing/SKILL.md`
 - 已知待办见 `docs/TODO.md`
