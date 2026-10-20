@@ -77,6 +77,16 @@ class AppendTest(unittest.TestCase):
             with self.assertRaises(LedgerError):
                 verify_events(ledger.events())
 
+    def test_missing_head_is_cold_start_not_corruption(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = Ledger(tmp)
+            ledger.append("loop.started", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {})
+            (Path(tmp) / "ledger" / "HEAD.json").unlink()
+            second = ledger.append("loop.stopped", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {})
+            self.assertEqual(second["seq"], 2)
+            head = json.loads((Path(tmp) / "ledger" / "HEAD.json").read_text(encoding="utf-8"))
+            self.assertEqual(head["last_seq"], 2)
+
     def test_find_event(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             ledger = Ledger(tmp)
