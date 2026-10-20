@@ -7,13 +7,14 @@
 
 ## 状态
 
-M1（PRD 校验）：`codist.prd` 可解析并校验一份 PRD；注册（json / registry / 事件）在下一提交。
+M1（PRD + 账本）：PRD 校验、确认与注册已落地；账本可追加事件并校验哈希链。图纸校验器待做。
 
 ## 开发
 
 ```text
 {python} -m unittest discover -s tests -t . -v     # 从仓库根目录，无需安装
-{python} -m codist.prd check prd/PRD-0001.md       # 安装本包后
+{python} -m codist.prd check prd/PRD-0001.md       # 只读校验，安装本包后
+{python} -m codist.prd register prd/PRD-0001.md    # 校验通过后注册
 ```
 
 ## 目录

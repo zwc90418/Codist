@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from codist import prd
+from codist.canonical import prd_digest
 
 ROOT = Path(__file__).resolve().parents[1]
 PRD_DOC = ROOT / "docs" / "PRD.draft.md"
@@ -26,6 +27,21 @@ def sample_markdown(block: dict | None = None) -> str:
     block = sample_block() if block is None else block
     body = json.dumps(block, ensure_ascii=False, indent=2)
     return f"# 样例\n\n正文只解释，不是契约。\n\n```codist-prd\n{body}\n```\n"
+
+
+def signed_sample(at: str = "2026-10-20T00:00:00.000Z") -> dict:
+    """样例 + 操作员确认 + 投影快照，可用于全量校验与注册。"""
+    block = sample_block()
+    block["confirmation"] = {
+        "by": "operator",
+        "at": at,
+        "digest": prd_digest(block["requirements"], block["acceptance"]),
+        "projection": {
+            "requirements": copy.deepcopy(block["requirements"]),
+            "acceptance": copy.deepcopy(block["acceptance"]),
+        },
+    }
+    return block
 
 
 def codes_of(findings: list[dict[str, str]]) -> list[str]:

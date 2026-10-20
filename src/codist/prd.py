@@ -1,10 +1,15 @@
-"""PRD 校验入口：把解析、结构、语义、一致性串起来。
+"""PRD 校验与注册入口。
 
-契约见 ``docs/PRD.draft.md``。本模块只做**只读校验**；注册（写 json /
-``prd/REGISTRY.json`` / ``prd.registered`` 事件）留给账本落地后的下一提交——
-宁可暂时少一个副作用，也不写一半状态。
+``check`` 只读；``register`` 先跑同一套全量校验，通过后按顺序写：
 
-退出码：0 pass / 2 reject（有 finding）/ 3 内部或调用错误。
+1. ``prd.registered`` 事件（真值，最先落）；
+2. ``prd/<id>.rev<n>.json``（校验产物，可由事件与 md 重建）；
+3. ``prd/REGISTRY.json``（索引）。
+
+崩溃后重跑即可补齐后两步；重复注册幂等，不产生新事件。
+契约见 ``docs/PRD.draft.md``。
+
+退出码：0 pass / 2 reject / 3 内部或调用错误。
 """
 
 from __future__ import annotations
@@ -15,13 +20,13 @@ import sys
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
+from .canonical import prd_digest, prd_hash
 from .codes import finding
+from .ledger import Ledger
 from .prd_checks import check_consistency, check_registry, check_semantics
 from .prd_parse import parse_document
-from .prd_schema import check_ids, check_structure, is_int
-
-REGISTRY_SCHEMA = "codist/prd-registry@1"
-REGISTRY_PATH = Path("prd") / "REGISTRY.json"
+from .prd_registry import append_registry, load_registry, write_artifact
+from .prd_schema import check_ids, check_structure
 
 
 def validate_machine(
@@ -48,26 +53,16 @@ def validate_machine(
     return findings
 
 
-def load_registry(root: str | Path = ".") -> list[dict[str, Any]]:
-    """读 ``prd/REGISTRY.json``；不存在视为空（第一份 PRD）。"""
-    path = Path(root) / REGISTRY_PATH
-    if not path.exists():
-        return []
+def read_document(
+    path: str | Path,
+) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
+    """读文件并切出机器块；编码错误按解析失败处理。"""
+    raw = Path(path).read_bytes()
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise RuntimeError(f"registry 不是合法 JSON：{path}") from exc
-    if not isinstance(data, dict) or data.get("schema") != REGISTRY_SCHEMA:
-        raise RuntimeError(f"registry schema 必须是 {REGISTRY_SCHEMA}：{path}")
-    entries = data.get("entries")
-    if not isinstance(entries, list):
-        raise RuntimeError(f"registry entries 必须是数组：{path}")
-    for entry in entries:
-        if not isinstance(entry, dict) or not isinstance(entry.get("prd_id"), str):
-            raise RuntimeError(f"registry 条目缺 prd_id：{path}")
-        if not is_int(entry.get("revision")) or not isinstance(entry.get("prd_hash"), str):
-            raise RuntimeError(f"registry 条目缺 revision / prd_hash：{path}")
-    return entries
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return None, [finding("E_BLOCK_NOT_JSON", "/", "文件不是合法 UTF-8，无法解析机器块")]
+    return parse_document(text)
 
 
 def check_file(
@@ -77,17 +72,93 @@ def check_file(
     root: str | Path = ".",
 ) -> list[dict[str, str]]:
     """读一份 PRD 并校验；返回 findings（空列表即通过）。"""
-    raw = Path(path).read_bytes()
-    try:
-        text = raw.decode("utf-8")
-    except UnicodeDecodeError:
-        return [finding("E_BLOCK_NOT_JSON", "/", "文件不是合法 UTF-8，无法解析机器块")]
-
-    block, parse_findings = parse_document(text)
+    block, parse_findings = read_document(path)
     if block is None or parse_findings:
         return parse_findings
     entries = load_registry(root) if stage == "full" else ()
     return validate_machine(block, stage=stage, registry_entries=entries)
+
+
+def _registered_payload(
+    block: dict[str, Any], content_hash: str, digest: str
+) -> dict[str, Any]:
+    confirmation = block["confirmation"]
+    return {
+        "prd_id": block["prd_id"],
+        "revision": block["revision"],
+        "prd_hash": content_hash,
+        "digest": digest,
+        "title": block["title"],
+        "req_count": len(block["requirements"]),
+        "ac_count": len(block["acceptance"]),
+        "confirmed_by": confirmation["by"],
+        "confirmed_at": confirmation["at"],
+    }
+
+
+def _ensure_event(
+    ledger: Ledger, block: dict[str, Any], content_hash: str, digest: str
+) -> tuple[dict[str, Any], bool]:
+    existing = ledger.find_event(
+        "prd.registered",
+        prd_id=block["prd_id"],
+        revision=block["revision"],
+        prd_hash=content_hash,
+    )
+    if existing is not None:
+        return existing, False
+    event = ledger.append(
+        "prd.registered",
+        {"role": "validator", "id": "codist.prd"},
+        {"kind": "prd", "id": block["prd_id"], "rev": block["revision"]},
+        _registered_payload(block, content_hash, digest),
+    )
+    return event, True
+
+
+def register_file(path: str | Path, *, root: str | Path = ".") -> dict[str, Any]:
+    """全量校验通过后注册；返回结果或 findings。"""
+    findings = check_file(path, stage="full", root=root)
+    if findings:
+        return {"ok": False, "findings": findings}
+    block, parse_findings = read_document(path)
+    if block is None:
+        return {"ok": False, "findings": parse_findings}
+
+    prd_id = block["prd_id"]
+    revision = block["revision"]
+    content_hash = prd_hash(block)
+    digest = prd_digest(block["requirements"], block["acceptance"])
+    event, created = _ensure_event(Ledger(root), block, content_hash, digest)
+    artifact = write_artifact(root, block, content_hash, digest)
+    append_registry(
+        root,
+        {
+            "prd_id": prd_id,
+            "revision": revision,
+            "prd_hash": content_hash,
+            "digest": digest,
+            "at": event["at"],
+        },
+    )
+    return {
+        "ok": True,
+        "prd_id": prd_id,
+        "revision": revision,
+        "prd_hash": content_hash,
+        "digest": digest,
+        "artifact": _display_path(artifact, root),
+        "event_seq": event["seq"],
+        "already": not created,
+    }
+
+
+def _display_path(path: Path, root: str | Path) -> str:
+    """输出用 POSIX 相对路径，不把盘符或反斜杠带进机器可读结果。"""
+    try:
+        return path.resolve().relative_to(Path(root).resolve()).as_posix()
+    except ValueError:
+        return path.as_posix()
 
 
 class _ArgumentParser(argparse.ArgumentParser):
@@ -100,7 +171,8 @@ class _ArgumentParser(argparse.ArgumentParser):
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _ArgumentParser(prog="python -m codist.prd")
     subcommands = parser.add_subparsers(dest="command", required=True)
-    check = subcommands.add_parser("check", help="校验一份 PRD")
+
+    check = subcommands.add_parser("check", help="只读校验一份 PRD")
     check.add_argument("file", help="PRD 路径，如 prd/PRD-0001.md")
     check.add_argument(
         "--stage",
@@ -110,6 +182,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     check.add_argument("--root", default=".", help="项目根目录（registry 相对它定位）")
 
+    register = subcommands.add_parser("register", help="校验通过后注册 PRD")
+    register.add_argument("file", help="PRD 路径，如 prd/PRD-0001.md")
+    register.add_argument("--root", default=".", help="项目根目录（registry 相对它定位）")
+
     try:
         args = parser.parse_args(argv)
     except ValueError as exc:
@@ -118,13 +194,22 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 3
 
     try:
-        findings = check_file(args.file, stage=args.stage, root=args.root)
+        if args.command == "check":
+            findings = check_file(args.file, stage=args.stage, root=args.root)
+            print(json.dumps(findings, ensure_ascii=False, indent=2))
+            return 0 if not findings else 2
+
+        result = register_file(args.file, root=args.root)
     except (OSError, RuntimeError) as exc:
         print(f"codist.prd: 内部错误：{exc}", file=sys.stderr)
         return 3
 
-    print(json.dumps(findings, ensure_ascii=False, indent=2))
-    return 0 if not findings else 2
+    if not result["ok"]:
+        print(json.dumps(result["findings"], ensure_ascii=False, indent=2))
+        return 2
+    summary = {key: result[key] for key in ("prd_id", "revision", "prd_hash", "digest", "artifact", "event_seq", "already")}
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return 0
 
 
 if __name__ == "__main__":  # pragma: no cover

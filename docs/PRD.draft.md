@@ -35,7 +35,7 @@
 | 1 澄清 | 问题清单（闭式或带默认值） | 无 | 操作员作答 | 问完再进 2；≤3 问/轮，不一次倒完 |
 | 2 需求列表 | `PRD-0001.md` 的 `requirements[]` + `acceptance[]` | `prd check --stage list` | **操作员** | 改完重算摘要，重新确认 |
 | 3 PRD 全稿 | 同一文件补齐其余字段 + 正文 | `prd check`（只报错不落盘） | 操作员读 | 修到 0 error |
-| 4 正式 | `PRD-0001.rev1.json` + `prd/REGISTRY.json` + `prd.registered` | `prd check` | — | 退出码 2，不产生 json |
+| 4 正式 | `PRD-0001.rev1.json` + `prd/REGISTRY.json` + `prd.registered` | `prd register`（先跑同一套全量校验） | — | 退出码 2，不产生任何文件 |
 
 ### 1.3 三个要点
 
@@ -43,14 +43,15 @@
 2. **"草稿"不是字段。** 文件里没有 `status`。草稿 = 还没有 json；这个事实从账本与目录推导，不落成可写字段（守住 AGENTS 硬规矩 1）。
 3. **每轮 ≤3 问。** 依据是操作员的实际反馈：一次问太多会被搁置。问题必须闭式，或给默认值。
 
-### 1.4 两个校验入口
+### 1.4 三个入口
 
 | 命令 | 检查范围 | 副作用 |
 |---|---|---|
 | `{python} -m codist.prd check --stage list <file>` | 机器块可解析 + 7 个基础字段 + 双向引用 + verify 形状 + origin/rationale | **无** |
-| `{python} -m codist.prd check <file>` | 全 12 字段 + confirmation 摘要 + registry 版本规则 | 通过则写 json / registry / 事件 |
+| `{python} -m codist.prd check <file>` | 全 12 字段 + confirmation 摘要 + registry 版本规则 | **无**（只读） |
+| `{python} -m codist.prd register <file>` | 与全量 `check` 同一套检查 | 通过则按序写事件 → 产物 json → registry |
 
-`--stage list` 是 agent 在请你确认**之前**的自检；它不写任何文件。
+`--stage list` 是 agent 在请你确认**之前**的自检；`check` 永远只读，注册必须显式 `register`——避免"跑一次校验就意外注册"。注册失败不产生任何文件；重复注册幂等。
 
 ### 1.5 SKILL.md 放什么、不放什么
 
@@ -475,3 +476,4 @@ PRD 里**没有 `intents`**：任务拆分是图纸的事，PRD 只说"要什么
 | 2026-10-19 | 机器无关：`prd_hash` 排除 `confirmation`；命令改 `{python}`；新增 `E_CMD_NOT_PORTABLE`（22 码）；样例哈希重算 |
 | 2026-10-19 | 实现校验器时补两个空洞：`E_FIELD_OUT_OF_RANGE`、`E_AC_UNKNOWN_REF`（24 码）；登记"摘要不符给不出差异"的 M1 限制（§5.4、§7.4） |
 | 2026-10-20 | 确认存 `projection` 快照，`E_CONFIRMATION_STALE` 可给增删改（§3.2/§3.3/§5.4）；粒度、sources、blocking 三条落定（§7） |
+| 2026-10-20 | 注册改为显式 `prd register`（`check` 保持只读）；写入顺序事件 → 产物 → registry，失败不留文件，重复注册幂等 |

@@ -1,0 +1,135 @@
+"""注册：校验 → 事件 → 产物 → registry，失败不留半成品，重复幂等。"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from codist import prd
+from codist.ledger import Ledger, verify_events
+
+from tests.support import codes_of, sample_block, sample_markdown, signed_sample
+
+
+class RegisterTest(unittest.TestCase):
+    def _write(self, root: Path, block: dict) -> Path:
+        path = root / "prd" / "PRD-0001.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(sample_markdown(block), encoding="utf-8")
+        return path
+
+    def test_register_writes_event_artifact_and_registry(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = self._write(root, signed_sample())
+            result = prd.register_file(path, root=root)
+            self.assertTrue(result["ok"])
+
+            events = Ledger(root).events()
+            self.assertEqual(len(events), 1)
+            self.assertEqual(verify_events(events), 1)
+            event = events[0]
+            self.assertEqual(event["type"], "prd.registered")
+            self.assertEqual(event["actor"]["role"], "validator")
+            self.assertEqual(event["payload"]["req_count"], 6)
+            self.assertEqual(event["payload"]["ac_count"], 7)
+
+            artifact = json.loads((root / result["artifact"]).read_text(encoding="utf-8"))
+            self.assertEqual(artifact["schema"], "codist/prd-artifact@1")
+            self.assertEqual(artifact["prd_hash"], result["prd_hash"])
+            self.assertEqual(artifact["digest"], result["digest"])
+
+            registry = json.loads((root / "prd" / "REGISTRY.json").read_text(encoding="utf-8"))
+            self.assertEqual(registry["schema"], "codist/prd-registry@1")
+            self.assertEqual(len(registry["entries"]), 1)
+            self.assertEqual(registry["entries"][0]["at"], event["at"])
+
+            self.assertEqual(prd.check_file(path, root=root), [])
+
+    def test_register_is_idempotent(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = self._write(root, signed_sample())
+            first = prd.register_file(path, root=root)
+            second = prd.register_file(path, root=root)
+            self.assertTrue(first["ok"] and second["ok"])
+            self.assertTrue(second["already"])
+            self.assertEqual(first["event_seq"], second["event_seq"])
+            self.assertEqual(len(Ledger(root).events()), 1)
+            self.assertEqual(
+                (root / first["artifact"]).read_bytes(),
+                (root / second["artifact"]).read_bytes(),
+            )
+            registry = json.loads((root / "prd" / "REGISTRY.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(registry["entries"]), 1)
+
+    def test_unsigned_prd_is_rejected_without_side_effects(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            block = sample_block()
+            del block["confirmation"]
+            path = self._write(root, block)
+            result = prd.register_file(path, root=root)
+            self.assertFalse(result["ok"])
+            self.assertIn("E_CONFIRMATION_MISSING", codes_of(result["findings"]))
+            self.assertFalse((root / "prd" / "REGISTRY.json").exists())
+            self.assertFalse((root / "ledger" / "current.jsonl").exists())
+            self.assertFalse((root / "prd" / "PRD-0001.rev1.json").exists())
+
+    def test_stale_digest_is_rejected_without_new_event(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            block = signed_sample()
+            path = self._write(root, block)
+            self.assertTrue(prd.register_file(path, root=root)["ok"])
+
+            block["acceptance"][0]["criterion"] = "确认后改了"
+            path.write_text(sample_markdown(block), encoding="utf-8")
+            result = prd.register_file(path, root=root)
+            self.assertFalse(result["ok"])
+            self.assertIn("E_CONFIRMATION_STALE", codes_of(result["findings"]))
+            self.assertEqual(len(Ledger(root).events()), 1)
+
+    def test_revision_rewrite_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            block = signed_sample()
+            path = self._write(root, block)
+            self.assertTrue(prd.register_file(path, root=root)["ok"])
+
+            block["title"] = "同名版本改了标题"
+            path.write_text(sample_markdown(block), encoding="utf-8")
+            result = prd.register_file(path, root=root)
+            self.assertFalse(result["ok"])
+            self.assertIn("E_REVISION_REWRITTEN", codes_of(result["findings"]))
+            self.assertEqual(len(Ledger(root).events()), 1)
+
+    def test_cli_register(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = self._write(root, signed_sample())
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = prd.main(["register", str(path), "--root", str(root)])
+            self.assertEqual(code, 0)
+            self.assertEqual(json.loads(out.getvalue())["prd_id"], "PRD-0001")
+
+    def test_cli_register_rejects(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            block = sample_block()
+            del block["confirmation"]
+            path = self._write(root, block)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = prd.main(["register", str(path), "--root", str(root)])
+            self.assertEqual(code, 2)
+            self.assertIn("E_CONFIRMATION_MISSING", codes_of(json.loads(out.getvalue())))
+
+
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
