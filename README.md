@@ -4,6 +4,7 @@
 
 - 目标与设计结论见 `docs/HANDOFF.md`
 - 项目规则见 `AGENTS.md`
+- 已知待办见 `docs/TODO.md`
 
 ## 状态
 

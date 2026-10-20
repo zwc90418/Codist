@@ -58,7 +58,7 @@
 | 放 | 不放 |
 |---|---|
 | 四步流程与每步产物 | 12 字段表逐字 |
-| ≤3 问/轮；`inferred` 必须交代 | 24 个 reason code |
+| ≤3 问/轮；`inferred` 必须交代 | 25 个 reason code |
 | 确认前不许跑全量 `check` | JSON schema 细节 |
 | 术语表（req / ac / digest） | 命令行参数 |
 
@@ -124,6 +124,7 @@ prd_hash = sha256(canonical(机器块去掉 confirmation))
 - `digest` 只覆盖「需求 + 验收」：正文和 `out_of_scope` 改了不需要重新确认。
 - `prd_hash` 覆盖机器块但**排除 `confirmation`**：签名不进哈希，重新签同内容不会变成新版本。
 - `projection` 属于 `confirmation`，同样不进 `prd_hash`；但 `digest` 必须同时等于「当前 req/ac 的摘要」和「projection 的摘要」，否则视为确认被改。
+- **升 revision 的流程**：改 req/ac → 重新确认 → 用新的 req/ac 覆盖 `projection` → `digest` 与 `prd_hash` 随之变化。不覆盖 `projection` 会被 `E_CONFIRMATION_STALE` 拦住。
 - 两者都用同一套 canonical，实现只有一行，测试可复现。
 - **机器无关**：`prd_hash` 的输入里不得出现绝对路径、盘符、主机名、时间戳。详见 `REQUIREMENTS.draft.md` §3.4。
 - 命令一律写 `{python} -m ...`，不写裸 `python` 或绝对解释器路径（`E_CMD_NOT_PORTABLE`）。
@@ -362,8 +363,9 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 | 0 | pass |
 | 2 | reject（有 block） |
 | 3 | 内部错误（**不产生 json**） |
+| 4 | 暂时不可用（账本被另一个写者持有）：**可重试** |
 
-### 5.2 码表（24 个，全部 block）
+### 5.2 码表（25 个，全部 block）
 
 | 组 | 码 | 触发 |
 |---|---|---|
@@ -391,6 +393,7 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 | 语义 | `E_AC_UNKNOWN_REF` | 某条 req 引用了不存在的 AC id |
 | 一致性 | `E_CONFIRMATION_MISSING` | 全量校验时缺 `confirmation` |
 | 一致性 | `E_CONFIRMATION_STALE` | 重算 digest 与 `confirmation.digest` 不符 |
+| 一致性 | `E_REGISTRY_MISMATCH` | registry、账本事件、注册产物三者不一致，或产物缺失 |
 
 ### 5.3 校验顺序
 
@@ -477,3 +480,4 @@ PRD 里**没有 `intents`**：任务拆分是图纸的事，PRD 只说"要什么
 | 2026-10-19 | 实现校验器时补两个空洞：`E_FIELD_OUT_OF_RANGE`、`E_AC_UNKNOWN_REF`（24 码）；登记"摘要不符给不出差异"的 M1 限制（§5.4、§7.4） |
 | 2026-10-20 | 确认存 `projection` 快照，`E_CONFIRMATION_STALE` 可给增删改（§3.2/§3.3/§5.4）；粒度、sources、blocking 三条落定（§7） |
 | 2026-10-20 | 注册改为显式 `prd register`（`check` 保持只读）；写入顺序事件 → 产物 → registry，失败不留文件，重复注册幂等 |
+| 2026-10-20 | 新增 `E_REGISTRY_MISMATCH`（25 码）：registry、账本、产物三方交叉核对；首版必须 revision 1；exit 4 表示账本忙、可重试 |

@@ -21,6 +21,22 @@ def validator() -> dict[str, str]:
     return {"role": "validator", "id": "codist.prd"}
 
 
+def pr_payload(**overrides: object) -> dict:
+    payload = {
+        "prd_id": "PRD-0001",
+        "revision": 1,
+        "prd_hash": "a" * 64,
+        "digest": "b" * 64,
+        "title": "样例",
+        "req_count": 1,
+        "ac_count": 1,
+        "confirmed_by": "operator",
+        "confirmed_at": "2026-10-20T00:00:00.000Z",
+    }
+    payload.update(overrides)
+    return payload
+
+
 class AppendTest(unittest.TestCase):
     def test_first_event_chain_and_head(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -29,7 +45,7 @@ class AppendTest(unittest.TestCase):
                 "prd.registered",
                 validator(),
                 {"kind": "prd", "id": "PRD-0001", "rev": 1},
-                {"prd_id": "PRD-0001", "revision": 1},
+                pr_payload(),
             )
             self.assertEqual(event["seq"], 1)
             self.assertEqual(event["prev_hash"], ZERO_HASH)
@@ -94,14 +110,60 @@ class AppendTest(unittest.TestCase):
                 "prd.registered",
                 validator(),
                 {"kind": "prd", "id": "PRD-0001", "rev": 1},
-                {"prd_id": "PRD-0001", "revision": 1, "prd_hash": "abc"},
+                pr_payload(),
             )
             self.assertIsNotNone(
-                ledger.find_event("prd.registered", prd_id="PRD-0001", revision=1, prd_hash="abc")
+                ledger.find_event(
+                    "prd.registered", prd_id="PRD-0001", revision=1, prd_hash="a" * 64
+                )
             )
             self.assertIsNone(
-                ledger.find_event("prd.registered", prd_id="PRD-0001", revision=1, prd_hash="nope")
+                ledger.find_event(
+                    "prd.registered", prd_id="PRD-0001", revision=1, prd_hash="nope"
+                )
             )
+
+    def test_invalid_payload_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            payload = pr_payload()
+            del payload["digest"]
+            with self.assertRaises(LedgerError):
+                Ledger(tmp).append(
+                    "prd.registered",
+                    validator(),
+                    {"kind": "prd", "id": "PRD-0001", "rev": 1},
+                    payload,
+                )
+
+    def test_stale_head_is_rebuilt(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = Ledger(tmp)
+            ledger.append("loop.started", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {})
+            head_path = Path(tmp) / "ledger" / "HEAD.json"
+            head = json.loads(head_path.read_text(encoding="utf-8"))
+            head["last_seq"] = 99
+            head_path.write_text(json.dumps(head), encoding="utf-8")
+            third = ledger.append("loop.stopped", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {})
+            self.assertEqual(third["seq"], 2)
+            self.assertEqual(verify_events(ledger.events()), 2)
+            rebuilt = json.loads(head_path.read_text(encoding="utf-8"))
+            self.assertEqual(rebuilt["last_seq"], 2)
+
+    def test_middle_tamper_is_caught_by_full_verify(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = Ledger(tmp)
+            for event_type in ("loop.started", "escalation.raised", "loop.stopped"):
+                ledger.append(event_type, {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {})
+            path = Path(tmp) / "ledger" / "current.jsonl"
+            lines = path.read_text(encoding="utf-8").splitlines()
+            first = json.loads(lines[0])
+            first["payload"]["tampered"] = True
+            lines[0] = json.dumps(first, ensure_ascii=False)
+            path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            # 快路径信任 HEAD + 尾条，append 不会发现中间被改；全量校验才会。
+            ledger.append("loop.started", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {})
+            with self.assertRaises(LedgerError):
+                ledger.verified_events()
 
 
 if __name__ == "__main__":  # pragma: no cover

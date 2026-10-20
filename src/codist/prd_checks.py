@@ -1,11 +1,11 @@
-"""PRD 的语义与一致性检查：引用、可验证性、可移植命令、确认摘要、版本。"""
+"""PRD 的语义与一致性检查：引用、可验证性、可移植命令、确认摘要。"""
 
 from __future__ import annotations
 
 import re
-from typing import Any, Iterable
+from typing import Any
 
-from .canonical import canonical_bytes, prd_digest, prd_hash
+from .canonical import canonical_bytes, prd_digest
 from .prd_schema import add, is_int
 
 VERIFY_FIELDS: dict[str, tuple[str, ...]] = {
@@ -13,46 +13,6 @@ VERIFY_FIELDS: dict[str, tuple[str, ...]] = {
     "file": ("path", "contains"),
     "manual": ("steps",),
 }
-
-
-def check_registry(
-    block: dict[str, Any],
-    entries: Iterable[dict[str, Any]],
-    findings: list[dict[str, str]],
-) -> None:
-    """同 (prd_id, revision) 不许改写；新版本必须紧接着上一版。"""
-    prd_id = block.get("prd_id")
-    revision = block.get("revision")
-    if not isinstance(prd_id, str) or not is_int(revision):
-        return
-    mine = [
-        entry
-        for entry in entries
-        if isinstance(entry, dict) and entry.get("prd_id") == prd_id
-    ]
-    versions = [entry["revision"] for entry in mine if is_int(entry.get("revision"))]
-    if not versions:
-        return
-
-    if revision in versions:
-        stored = next(entry for entry in mine if entry.get("revision") == revision)
-        if stored.get("prd_hash") != prd_hash(block):
-            add(
-                findings,
-                "E_REVISION_REWRITTEN",
-                "/revision",
-                f"{prd_id} rev{revision} 已登记，但机器块内容哈希不同；同版本不许改写",
-            )
-        return
-
-    max_revision = max(versions)
-    if revision != max_revision + 1:
-        add(
-            findings,
-            "E_REVISION_NOT_MONOTONIC",
-            "/revision",
-            f"revision 必须是 {max_revision + 1}（registry 已有最大版本 {max_revision}）",
-        )
 
 
 def check_semantics(

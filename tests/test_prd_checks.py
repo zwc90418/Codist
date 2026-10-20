@@ -9,9 +9,11 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from codist import codes, prd
 from codist.canonical import prd_digest, prd_hash
+from codist.ledger import LedgerBusy
 
 from tests.support import codes_of, sample_block, sample_markdown
 
@@ -260,26 +262,14 @@ class FileTest(unittest.TestCase):
     def test_check_file_and_registry(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "prd").mkdir()
-            (root / "prd" / "PRD-0001.md").write_text(sample_markdown(), encoding="utf-8")
-            self.assertEqual(prd.check_file(root / "prd" / "PRD-0001.md", root=root), [])
+            path = root / "prd" / "PRD-0001.md"
+            path.parent.mkdir()
+            path.write_text(sample_markdown(), encoding="utf-8")
+            self.assertEqual(prd.check_file(path, root=root), [])
 
-            registry = {
-                "schema": "codist/prd-registry@1",
-                "entries": [
-                    {
-                        "prd_id": "PRD-0001",
-                        "revision": 1,
-                        "prd_hash": prd_hash(sample_block()),
-                        "digest": sample_block()["confirmation"]["digest"],
-                        "at": "2026-10-19T13:52:04.120Z",
-                    }
-                ],
-            }
-            (root / "prd" / "REGISTRY.json").write_text(
-                json.dumps(registry, ensure_ascii=False), encoding="utf-8"
-            )
-            self.assertEqual(prd.check_file(root / "prd" / "PRD-0001.md", root=root), [])
+            result = prd.register_file(path, root=root)
+            self.assertTrue(result["ok"])
+            self.assertEqual(prd.check_file(path, root=root), [])
 
     def test_check_file_rejects_bom(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -331,6 +321,14 @@ class CliTest(unittest.TestCase):
     def test_bad_stage_returns_3(self) -> None:
         code, _, err = self._run(["check", "x.md", "--stage", "bogus"])
         self.assertEqual(code, 3)
+
+    def test_busy_ledger_returns_4(self) -> None:
+        with mock.patch(
+            "codist.prd.register_file", side_effect=LedgerBusy("另一个写者")
+        ):
+            code, _, err = self._run(["register", "x.md"])
+        self.assertEqual(code, 4)
+        self.assertIn("稍后重试", err)
 
 
 class ProjectionTest(unittest.TestCase):

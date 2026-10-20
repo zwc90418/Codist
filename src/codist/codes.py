@@ -49,6 +49,7 @@ CODES: dict[str, Code] = {
     # 一致性
     "E_CONFIRMATION_MISSING": Code("让操作员确认后写入 confirmation{by:'operator', at, digest}"),
     "E_CONFIRMATION_STALE": Code("看差异后重新确认，并把当前 req/ac 存进 confirmation.projection"),
+    "E_REGISTRY_MISMATCH": Code("registry、账本事件与产物不一致：跑 prd register 重建索引与产物"),
     # 实现时补的两个空洞（见 docs/PRD.draft.md 变更记录）
     "E_FIELD_OUT_OF_RANGE": Code("按字段约束改正取值：长度、范围、枚举"),
     "E_AC_UNKNOWN_REF": Code("把引用改成已定义的 AC id，或补上该验收条目"),

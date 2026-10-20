@@ -108,6 +108,74 @@ class RegisterTest(unittest.TestCase):
             self.assertIn("E_REVISION_REWRITTEN", codes_of(result["findings"]))
             self.assertEqual(len(Ledger(root).events()), 1)
 
+    def test_registry_loss_is_repaired(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = self._write(root, signed_sample())
+            self.assertTrue(prd.register_file(path, root=root)["ok"])
+
+            (root / "prd" / "REGISTRY.json").unlink()
+            findings = prd.check_file(path, root=root)
+            self.assertIn("E_REGISTRY_MISMATCH", codes_of(findings))
+
+            result = prd.register_file(path, root=root)
+            self.assertTrue(result["ok"])
+            self.assertTrue(result["already"])
+            self.assertEqual(len(Ledger(root).events()), 1)
+            self.assertTrue((root / "prd" / "REGISTRY.json").exists())
+            self.assertEqual(prd.check_file(path, root=root), [])
+
+    def test_changed_content_after_registry_loss_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            block = signed_sample()
+            path = self._write(root, block)
+            self.assertTrue(prd.register_file(path, root=root)["ok"])
+
+            (root / "prd" / "REGISTRY.json").unlink()
+            block["title"] = "registry 丢了也不能改同一版本"
+            path.write_text(sample_markdown(block), encoding="utf-8")
+            result = prd.register_file(path, root=root)
+            self.assertFalse(result["ok"])
+            self.assertIn("E_REVISION_REWRITTEN", codes_of(result["findings"]))
+            self.assertEqual(len(Ledger(root).events()), 1)
+
+    def test_missing_artifact_is_repaired(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = self._write(root, signed_sample())
+            result = prd.register_file(path, root=root)
+            self.assertTrue(result["ok"])
+            (root / result["artifact"]).unlink()
+
+            self.assertIn("E_REGISTRY_MISMATCH", codes_of(prd.check_file(path, root=root)))
+            self.assertTrue(prd.register_file(path, root=root)["ok"])
+            self.assertTrue((root / result["artifact"]).exists())
+            self.assertEqual(prd.check_file(path, root=root), [])
+
+    def test_missing_ledger_event_is_rebuilt(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = self._write(root, signed_sample())
+            self.assertTrue(prd.register_file(path, root=root)["ok"])
+            (root / "ledger" / "current.jsonl").unlink()
+
+            self.assertIn("E_REGISTRY_MISMATCH", codes_of(prd.check_file(path, root=root)))
+            self.assertTrue(prd.register_file(path, root=root)["ok"])
+            self.assertEqual(len(Ledger(root).events()), 1)
+            self.assertEqual(prd.check_file(path, root=root), [])
+
+    def test_first_revision_must_be_one(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            block = signed_sample()
+            block["revision"] = 5
+            path = self._write(root, block)
+            result = prd.register_file(path, root=root)
+            self.assertFalse(result["ok"])
+            self.assertIn("E_REVISION_NOT_MONOTONIC", codes_of(result["findings"]))
+            self.assertFalse((root / "ledger" / "current.jsonl").exists())
+
     def test_cli_register(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

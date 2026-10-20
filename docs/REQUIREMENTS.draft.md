@@ -64,6 +64,8 @@ codist 的真值只有一份：append-only 的事件流水。任务树、状态�
 
 规范形：固定键序、LF、无 BOM、payload 内零时间戳（时间只由 `at` 表达）。
 
+- [x] **唯一例外**：`prd.registered.payload.confirmed_at` 是操作员签名时间，属于签名事实而非事件时间；它保留为字符串，不被当作"第二个事件时间"使用。其余 payload 仍不得携带时间戳。
+
 ### 3.2 事件全集（29 类）
 
 | 组 | 事件 |
@@ -283,3 +285,4 @@ ledger/archive/index.json         [{seg, first_seq, last_seq, head_hash, bytes, 
 | 2026-10-19 | review：三通道为回退链（非投票）；九路径 + 总预算；裁判三段式（默认 `upheld`）；severity p0–p3（p3 落 note）；+4 事件（27 类） |
 | 2026-10-19 | 新增 §3.5 机器无关规则；`actor.id` 不含机器名 |
 | 2026-10-20 | 新增 §3.6 可迁移运行（解释器/配置/端点/argv/锁/启动器/扫描）；§5 区分冷启动与损坏；§7 三项落定 |
+| 2026-10-20 | §3.1 增加唯一例外：`prd.registered.payload.confirmed_at` 是签名事实，不算第二个事件时间 |

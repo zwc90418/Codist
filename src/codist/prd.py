@@ -9,7 +9,7 @@
 崩溃后重跑即可补齐后两步；重复注册幂等，不产生新事件。
 契约见 ``docs/PRD.draft.md``。
 
-退出码：0 pass / 2 reject / 3 内部或调用错误。
+退出码：0 pass / 2 reject / 3 内部或调用错误 / 4 账本被占用（可重试）。
 """
 
 from __future__ import annotations
@@ -22,9 +22,10 @@ from typing import Any, Iterable, Sequence
 
 from .canonical import prd_digest, prd_hash
 from .codes import finding
-from .ledger import Ledger
-from .prd_checks import check_consistency, check_registry, check_semantics
+from .ledger import Ledger, LedgerBusy
+from .prd_checks import check_consistency, check_semantics
 from .prd_parse import parse_document
+from .prd_registration import check_registry
 from .prd_registry import append_registry, load_registry, write_artifact
 from .prd_schema import check_ids, check_structure
 
@@ -34,6 +35,8 @@ def validate_machine(
     *,
     stage: str = "full",
     registry_entries: Iterable[dict[str, Any]] = (),
+    ledger_events: Iterable[dict[str, Any]] | None = None,
+    artifact_dir: str | Path | None = None,
 ) -> list[dict[str, str]]:
     """校验机器块。``stage="list"`` 只做确认前的自检，不碰 registry。"""
     if stage not in {"list", "full"}:
@@ -46,7 +49,13 @@ def validate_machine(
 
     check_ids(block, findings)
     if stage == "full":
-        check_registry(block, registry_entries, findings)
+        check_registry(
+            block,
+            registry_entries,
+            findings,
+            ledger_events=ledger_events,
+            artifact_dir=artifact_dir,
+        )
     check_semantics(block, stage, findings)
     if stage == "full":
         check_consistency(block, findings)
@@ -75,8 +84,17 @@ def check_file(
     block, parse_findings = read_document(path)
     if block is None or parse_findings:
         return parse_findings
-    entries = load_registry(root) if stage == "full" else ()
-    return validate_machine(block, stage=stage, registry_entries=entries)
+    if stage == "list":
+        return validate_machine(block, stage="list")
+    entries = load_registry(root)
+    events = Ledger(root).verified_events()
+    return validate_machine(
+        block,
+        stage="full",
+        registry_entries=entries,
+        ledger_events=events,
+        artifact_dir=Path(root) / "prd",
+    )
 
 
 def _registered_payload(
@@ -97,7 +115,12 @@ def _registered_payload(
 
 
 def _ensure_event(
-    ledger: Ledger, block: dict[str, Any], content_hash: str, digest: str
+    ledger: Ledger,
+    block: dict[str, Any],
+    content_hash: str,
+    digest: str,
+    *,
+    locked: bool = False,
 ) -> tuple[dict[str, Any], bool]:
     existing = ledger.find_event(
         "prd.registered",
@@ -112,45 +135,90 @@ def _ensure_event(
         {"role": "validator", "id": "codist.prd"},
         {"kind": "prd", "id": block["prd_id"], "rev": block["revision"]},
         _registered_payload(block, content_hash, digest),
+        locked=locked,
     )
     return event, True
 
 
-def register_file(path: str | Path, *, root: str | Path = ".") -> dict[str, Any]:
-    """全量校验通过后注册；返回结果或 findings。"""
-    findings = check_file(path, stage="full", root=root)
-    if findings:
-        return {"ok": False, "findings": findings}
-    block, parse_findings = read_document(path)
-    if block is None:
-        return {"ok": False, "findings": parse_findings}
+def _revision_conflict(
+    ledger: Ledger, prd_id: str, revision: int, content_hash: str
+) -> bool:
+    """账本里同一版本已存在且哈希不同 → 拒绝；账本是版本唯一性的主判据。"""
+    other = ledger.find_event("prd.registered", prd_id=prd_id, revision=revision)
+    if other is None:
+        return False
+    same = ledger.find_event(
+        "prd.registered", prd_id=prd_id, revision=revision, prd_hash=content_hash
+    )
+    return same is None
 
-    prd_id = block["prd_id"]
-    revision = block["revision"]
-    content_hash = prd_hash(block)
-    digest = prd_digest(block["requirements"], block["acceptance"])
-    event, created = _ensure_event(Ledger(root), block, content_hash, digest)
+
+def _commit_registration(
+    root: str | Path,
+    ledger: Ledger,
+    block: dict[str, Any],
+    content_hash: str,
+    digest: str,
+) -> tuple[dict[str, Any], Path, bool]:
+    event, created = _ensure_event(
+        ledger, block, content_hash, digest, locked=True
+    )
     artifact = write_artifact(root, block, content_hash, digest)
     append_registry(
         root,
         {
-            "prd_id": prd_id,
-            "revision": revision,
+            "prd_id": block["prd_id"],
+            "revision": block["revision"],
             "prd_hash": content_hash,
             "digest": digest,
             "at": event["at"],
         },
     )
-    return {
-        "ok": True,
-        "prd_id": prd_id,
-        "revision": revision,
-        "prd_hash": content_hash,
-        "digest": digest,
-        "artifact": _display_path(artifact, root),
-        "event_seq": event["seq"],
-        "already": not created,
-    }
+    return event, artifact, created
+
+
+def register_file(path: str | Path, *, root: str | Path = ".") -> dict[str, Any]:
+    """全量校验通过后注册；整段事务持写者锁，读一次、校验一次、写一次。"""
+    ledger = Ledger(root)
+    with ledger.locked():
+        block, parse_findings = read_document(path)
+        if block is None or parse_findings:
+            return {"ok": False, "findings": parse_findings}
+
+        prd_id = block["prd_id"]
+        revision = block["revision"]
+        content_hash = prd_hash(block)
+        digest = prd_digest(block["requirements"], block["acceptance"])
+        findings = validate_machine(
+            block, stage="full", registry_entries=load_registry(root)
+        )
+        if findings:
+            return {"ok": False, "findings": findings}
+        if _revision_conflict(ledger, prd_id, revision, content_hash):
+            return {
+                "ok": False,
+                "findings": [
+                    finding(
+                        "E_REVISION_REWRITTEN",
+                        "/revision",
+                        f"账本已注册 {prd_id} rev{revision} 且内容哈希不同；同版本不许改写",
+                    )
+                ],
+            }
+
+        event, artifact, created = _commit_registration(
+            root, ledger, block, content_hash, digest
+        )
+        return {
+            "ok": True,
+            "prd_id": prd_id,
+            "revision": revision,
+            "prd_hash": content_hash,
+            "digest": digest,
+            "artifact": _display_path(artifact, root),
+            "event_seq": event["seq"],
+            "already": not created,
+        }
 
 
 def _display_path(path: Path, root: str | Path) -> str:
@@ -200,6 +268,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0 if not findings else 2
 
         result = register_file(args.file, root=args.root)
+    except LedgerBusy as exc:
+        print(f"codist.prd: 账本被另一个写者持有，可稍后重试：{exc}", file=sys.stderr)
+        return 4
     except (OSError, RuntimeError) as exc:
         print(f"codist.prd: 内部错误：{exc}", file=sys.stderr)
         return 3
@@ -207,7 +278,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not result["ok"]:
         print(json.dumps(result["findings"], ensure_ascii=False, indent=2))
         return 2
-    summary = {key: result[key] for key in ("prd_id", "revision", "prd_hash", "digest", "artifact", "event_seq", "already")}
+    summary = {
+        key: result[key]
+        for key in (
+            "prd_id",
+            "revision",
+            "prd_hash",
+            "digest",
+            "artifact",
+            "event_seq",
+            "already",
+        )
+    }
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0
 

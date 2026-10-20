@@ -14,7 +14,7 @@ import os
 import secrets
 import time
 import uuid
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
@@ -130,6 +130,53 @@ def envelope_hash(event: dict[str, Any]) -> str:
     return sha256_hex(canonical_bytes(body))
 
 
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _is_hex64(value: Any) -> bool:
+    return (
+        isinstance(value, str)
+        and len(value) == 64
+        and all(char in "0123456789abcdef" for char in value)
+    )
+
+
+def validate_payload(event_type: str, payload: Any) -> None:
+    """按事件类型校验 payload 形状；未登记的 payload 形状暂不约束。"""
+    if not isinstance(payload, dict):
+        raise LedgerError("payload 必须是 JSON 对象")
+    if event_type != "prd.registered":
+        return
+    required = {
+        "prd_id",
+        "revision",
+        "prd_hash",
+        "digest",
+        "title",
+        "req_count",
+        "ac_count",
+        "confirmed_by",
+        "confirmed_at",
+    }
+    if set(payload) != required:
+        raise LedgerError("prd.registered payload 字段不匹配")
+    if not isinstance(payload["prd_id"], str) or not payload["prd_id"]:
+        raise LedgerError("prd.registered.prd_id 必须是非空字符串")
+    if not _is_int(payload["revision"]) or payload["revision"] < 1:
+        raise LedgerError("prd.registered.revision 必须是 ≥1 的整数")
+    if not _is_hex64(payload["prd_hash"]) or not _is_hex64(payload["digest"]):
+        raise LedgerError("prd.registered 的哈希必须是 64 位十六进制")
+    if not isinstance(payload["title"], str):
+        raise LedgerError("prd.registered.title 必须是字符串")
+    if not _is_int(payload["req_count"]) or not _is_int(payload["ac_count"]):
+        raise LedgerError("prd.registered 的计数必须是整数")
+    if not isinstance(payload["confirmed_by"], str) or not isinstance(
+        payload["confirmed_at"], str
+    ):
+        raise LedgerError("prd.registered 的确认人与确认时间必须是字符串")
+
+
 def verify_events(events: list[dict[str, Any]]) -> int:
     """校验 seq、prev_hash、hash 与封套形状；返回事件条数。"""
     prev = ZERO_HASH
@@ -146,12 +193,17 @@ def verify_events(events: list[dict[str, Any]]) -> int:
             raise LedgerError(f"第 {index} 条事件的 hash 不匹配")
         if event["type"] not in EVENT_TYPES:
             raise LedgerError(f"第 {index} 条事件类型未登记：{event['type']}")
+        if not isinstance(event["event_id"], str) or not isinstance(event["at"], str):
+            raise LedgerError(f"第 {index} 条事件的 event_id / at 不合法")
+        if event["cause_seq"] is not None and not _is_int(event["cause_seq"]):
+            raise LedgerError(f"第 {index} 条事件的 cause_seq 不合法")
         actor = event["actor"]
         if not isinstance(actor, dict) or actor.get("role") not in ROLES:
             raise LedgerError(f"第 {index} 条事件的 actor.role 不合法")
         obj = event["object"]
         if not isinstance(obj, dict) or obj.get("kind") not in OBJECT_KINDS:
             raise LedgerError(f"第 {index} 条事件的 object.kind 不合法")
+        validate_payload(event["type"], event["payload"])
         prev = event["hash"]
     return len(events)
 
@@ -193,6 +245,12 @@ class Ledger:
             events.append(event)
         return events
 
+    def verified_events(self) -> list[dict[str, Any]]:
+        """全量读取并校验哈希链；供 check / verify 使用。"""
+        events = self.events()
+        verify_events(events)
+        return events
+
     def find_event(self, event_type: str, **payload: Any) -> dict[str, Any] | None:
         for event in self.events():
             if event.get("type") != event_type:
@@ -210,6 +268,7 @@ class Ledger:
         payload: dict[str, Any],
         *,
         cause_seq: int | None = None,
+        locked: bool = False,
     ) -> dict[str, Any]:
         if event_type not in EVENT_TYPES:
             raise LedgerError(f"未登记的事件类型：{event_type}")
@@ -218,14 +277,14 @@ class Ledger:
         role = actor.get("role")
         if role not in allowed_roles(event_type):
             raise CapabilityError(f"{role} 无权产生 {event_type}")
+        validate_payload(event_type, payload)
         self.dir.mkdir(parents=True, exist_ok=True)
-        with self._lock():
-            events = self.events()
-            verify_events(events)
-            prev = events[-1]["hash"] if events else ZERO_HASH
+        guard = nullcontext() if locked else self.locked()
+        with guard:
+            last = self._last_event()
             event: dict[str, Any] = {
                 "v": 1,
-                "seq": len(events) + 1,
+                "seq": last["seq"] + 1 if last else 1,
                 "event_id": uuid7(),
                 "type": event_type,
                 "at": utc_now_ms(),
@@ -233,7 +292,7 @@ class Ledger:
                 "object": obj,
                 "cause_seq": cause_seq,
                 "payload": payload,
-                "prev_hash": prev,
+                "prev_hash": last["hash"] if last else ZERO_HASH,
             }
             event["hash"] = envelope_hash(event)
             line = canonical_bytes(event) + b"\n"
@@ -241,8 +300,58 @@ class Ledger:
                 handle.write(line)
                 handle.flush()
                 os.fsync(handle.fileno())
-            self._write_head(events + [event])
+            self._write_head(event["seq"], event["hash"])
             return event
+
+    @contextmanager
+    def locked(self) -> Iterator[None]:
+        """持有写者锁；register 用它覆盖整个事务，不只是 append。"""
+        with self._lock():
+            yield
+
+    def _last_event(self) -> dict[str, Any] | None:
+        """优先用 HEAD + 文件尾做 O(1) 快路径；对不上再全量校验。"""
+        head = self._read_head()
+        if head and self.path.exists():
+            tail = self._read_tail()
+            if (
+                tail is not None
+                and tail.get("seq") == head.get("last_seq")
+                and tail.get("hash") == head.get("head_hash")
+                and tail.get("hash") == envelope_hash(tail)
+            ):
+                return tail
+        events = self.events()
+        verify_events(events)
+        return events[-1] if events else None
+
+    def _read_head(self) -> dict[str, Any]:
+        if not self.head_path.exists():
+            return {}
+        try:
+            head = json.loads(self.head_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            return {}
+        return head if isinstance(head, dict) else {}
+
+    def _read_tail(self) -> dict[str, Any] | None:
+        """只读文件尾 64 KiB，取最后一条完整事件。"""
+        try:
+            size = self.path.stat().st_size
+            with self.path.open("rb") as handle:
+                handle.seek(max(0, size - 65536))
+                data = handle.read()
+        except OSError:
+            return None
+        data = data.rstrip(b"\n")
+        if not data:
+            return None
+        line = data.rsplit(b"\n", 1)[-1]
+        try:
+            event = json.loads(line.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return None
+        return event if isinstance(event, dict) else None
 
     @contextmanager
     def _lock(self) -> Iterator[None]:
@@ -276,19 +385,13 @@ class Ledger:
                     fcntl.flock(fd, fcntl.LOCK_UN)
             os.close(fd)
 
-    def _write_head(self, events: list[dict[str, Any]]) -> None:
-        previous: dict[str, Any] = {}
-        if self.head_path.exists():
-            try:
-                previous = json.loads(self.head_path.read_text(encoding="utf-8"))
-            except json.JSONDecodeError as exc:
-                raise LedgerError("HEAD.json 不是合法 JSON") from exc
-        last = events[-1]
+    def _write_head(self, seq: int, head_hash: str) -> None:
+        previous = self._read_head()
         head = {
             "seg": previous.get("seg", 1),
             "first_seq": previous.get("first_seq", 1),
-            "last_seq": last["seq"],
-            "head_hash": last["hash"],
+            "last_seq": seq,
+            "head_hash": head_hash,
             "snapshot_seq": previous.get("snapshot_seq", 0),
         }
         _write_atomic(self.head_path, canonical_bytes(head) + b"\n")
