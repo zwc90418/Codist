@@ -48,7 +48,7 @@ CODES: dict[str, Code] = {
     "E_OPEN_QUESTION_BLOCKING": Code("先解决该 blocking 问题，或改成 blocking:false 并写清理由"),
     # 一致性
     "E_CONFIRMATION_MISSING": Code("让操作员确认后写入 confirmation{by:'operator', at, digest}"),
-    "E_CONFIRMATION_STALE": Code("需求或验收已改：重新确认并更新 confirmation.digest"),
+    "E_CONFIRMATION_STALE": Code("看差异后重新确认，并把当前 req/ac 存进 confirmation.projection"),
     # 实现时补的两个空洞（见 docs/PRD.draft.md 变更记录）
     "E_FIELD_OUT_OF_RANGE": Code("按字段约束改正取值：长度、范围、枚举"),
     "E_AC_UNKNOWN_REF": Code("把引用改成已定义的 AC id，或补上该验收条目"),

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import copy
 import io
 import json
 import tempfile
@@ -330,6 +331,51 @@ class CliTest(unittest.TestCase):
     def test_bad_stage_returns_3(self) -> None:
         code, _, err = self._run(["check", "x.md", "--stage", "bogus"])
         self.assertEqual(code, 3)
+
+
+class ProjectionTest(unittest.TestCase):
+    def _with_projection(self) -> dict:
+        block = sample_block()
+        block["confirmation"]["projection"] = {
+            "requirements": copy.deepcopy(block["requirements"]),
+            "acceptance": copy.deepcopy(block["acceptance"]),
+        }
+        return block
+
+    def test_valid_projection_passes(self) -> None:
+        self.assertEqual(validate(self._with_projection()), [])
+
+    def test_projection_tampered(self) -> None:
+        block = self._with_projection()
+        block["confirmation"]["projection"]["requirements"][0]["statement"] = "被改过"
+        findings = validate(block)
+        stale = [item for item in findings if item["code"] == "E_CONFIRMATION_STALE"]
+        self.assertEqual(len(stale), 1)
+        self.assertEqual(stale[0]["path"], "/confirmation/projection")
+
+    def test_stale_message_names_the_change(self) -> None:
+        block = self._with_projection()
+        block["acceptance"][0]["criterion"] = "确认后改了验收"
+        findings = validate(block)
+        stale = [item for item in findings if item["code"] == "E_CONFIRMATION_STALE"]
+        self.assertEqual(len(stale), 1)
+        self.assertIn("AC-01", stale[0]["message"])
+        self.assertIn("修改", stale[0]["message"])
+
+    def test_projection_unknown_field(self) -> None:
+        block = self._with_projection()
+        block["confirmation"]["projection"]["extra"] = 1
+        self.assertIn("E_FIELD_UNKNOWN", codes_of(validate(block)))
+
+    def test_projection_missing_acceptance(self) -> None:
+        block = self._with_projection()
+        del block["confirmation"]["projection"]["acceptance"]
+        self.assertIn("E_FIELD_MISSING", codes_of(validate(block)))
+
+    def test_projection_wrong_type(self) -> None:
+        block = sample_block()
+        block["confirmation"]["projection"] = []
+        self.assertIn("E_TYPE_MISMATCH", codes_of(validate(block)))
 
 
 class CodeClosureTest(unittest.TestCase):

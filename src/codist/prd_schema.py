@@ -236,10 +236,31 @@ def _check_confirmation(
     item: dict[str, Any], path: str, findings: list[dict[str, str]]
 ) -> None:
     _required(item, ("by", "at", "digest"), path, findings)
-    _unknown(item, frozenset({"by", "at", "digest"}), path, findings)
+    _unknown(item, frozenset({"by", "at", "digest", "projection"}), path, findings)
     _typed(item, "by", is_str, "字符串", findings, path)
     _typed(item, "at", is_str, "字符串", findings, path)
     _typed(item, "digest", is_str, "字符串", findings, path)
+    projection = item.get("projection")
+    if "projection" in item and not isinstance(projection, dict):
+        add(findings, "E_TYPE_MISMATCH", f"{path}/projection", "projection 必须是对象")
+    elif isinstance(projection, dict):
+        _check_projection(projection, f"{path}/projection", findings)
+
+
+def _check_projection(
+    item: dict[str, Any], path: str, findings: list[dict[str, str]]
+) -> None:
+    """确认时存的 req/ac 快照：形状必须与机器块一致。"""
+    _required(item, ("requirements", "acceptance"), path, findings)
+    _unknown(item, frozenset({"requirements", "acceptance"}), path, findings)
+    _typed(item, "requirements", is_list, "数组", findings, path)
+    _typed(item, "acceptance", is_list, "数组", findings, path)
+    if isinstance(item.get("requirements"), list):
+        for i, req in enumerate(item["requirements"]):
+            _check_requirement(req, f"{path}/requirements/{i}", findings)
+    if isinstance(item.get("acceptance"), list):
+        for i, ac in enumerate(item["acceptance"]):
+            _check_acceptance(ac, f"{path}/acceptance/{i}", findings)
 
 
 def check_ids(block: dict[str, Any], findings: list[dict[str, str]]) -> None:

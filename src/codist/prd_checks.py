@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable
 
-from .canonical import prd_digest, prd_hash
+from .canonical import canonical_bytes, prd_digest, prd_hash
 from .prd_schema import add, is_int
 
 VERIFY_FIELDS: dict[str, tuple[str, ...]] = {
@@ -230,6 +230,27 @@ def check_consistency(block: dict[str, Any], findings: list[dict[str, str]]) -> 
     if not isinstance(digest, str):
         return
     actual = prd_digest(block["requirements"], block["acceptance"])
+    projection = confirmation.get("projection")
+    if isinstance(projection, dict):
+        confirmed_reqs = projection.get("requirements")
+        confirmed_acs = projection.get("acceptance")
+        if isinstance(confirmed_reqs, list) and isinstance(confirmed_acs, list):
+            if prd_digest(confirmed_reqs, confirmed_acs) != digest:
+                add(
+                    findings,
+                    "E_CONFIRMATION_STALE",
+                    "/confirmation/projection",
+                    "confirmation.projection 与 digest 不符：确认时的投影被改过",
+                )
+            elif digest != actual:
+                detail = _projection_diff(block, confirmed_reqs, confirmed_acs)
+                add(
+                    findings,
+                    "E_CONFIRMATION_STALE",
+                    "/confirmation/digest",
+                    f"需求或验收在确认后被修改（{detail}）；看差异后重新确认",
+                )
+            return
     if digest != actual:
         add(
             findings,
@@ -237,3 +258,46 @@ def check_consistency(block: dict[str, Any], findings: list[dict[str, str]]) -> 
             "/confirmation/digest",
             "需求或验收在确认后被修改：重算摘要与 confirmation.digest 不符",
         )
+
+
+def _projection_diff(
+    block: dict[str, Any], confirmed_reqs: list[Any], confirmed_acs: list[Any]
+) -> str:
+    parts = _diff_group("req", block["requirements"], confirmed_reqs, "req_id")
+    parts += _diff_group("ac", block["acceptance"], confirmed_acs, "ac_id")
+    return "；".join(parts) if parts else "差异无法定位"
+
+
+def _diff_group(
+    label: str, current: list[Any], confirmed: list[Any], key: str
+) -> list[str]:
+    current_by = {
+        item[key]: item
+        for item in current
+        if isinstance(item, dict) and isinstance(item.get(key), str)
+    }
+    confirmed_by = {
+        item[key]: item
+        for item in confirmed
+        if isinstance(item, dict) and isinstance(item.get(key), str)
+    }
+    added = sorted(set(current_by) - set(confirmed_by))
+    removed = sorted(set(confirmed_by) - set(current_by))
+    modified = sorted(
+        ident
+        for ident in set(current_by) & set(confirmed_by)
+        if canonical_bytes(current_by[ident]) != canonical_bytes(confirmed_by[ident])
+    )
+    pieces: list[str] = []
+    if added:
+        pieces.append(f"新增 {_brief(added)}")
+    if removed:
+        pieces.append(f"删除 {_brief(removed)}")
+    if modified:
+        pieces.append(f"修改 {_brief(modified)}")
+    return [f"{label} " + "、".join(pieces)] if pieces else []
+
+
+def _brief(items: list[str]) -> str:
+    shown = "、".join(items[:6])
+    return shown if len(items) <= 6 else f"{shown} 等 {len(items)} 条"
