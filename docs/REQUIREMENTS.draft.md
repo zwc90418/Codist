@@ -140,6 +140,35 @@ codist 的真值只有一份：append-only 的事件流水。任务树、状态�
 - 事件 hash 覆盖 `at` 与 `actor`，属于历史事实；但 `actor.id` **不得写机器名**，用不透明 id（如 `wk-7f3a`）。
 - `confirmation` 不参与被确认对象的哈希（PRD 的 `prd_hash`、图纸的 `drawing_hash` 都排除它），否则"重新签一次"会变成"内容变了"。
 
+### 3.6 可迁移运行（机器无关的运行层）
+
+**目标**：同一 git commit + 达标环境，任何机器 `git pull` 后不需要额外配置即可继续；机器之间不传状态文件。换机不是"交接"，是"在另一台机器上跑同一份仓库"。
+
+**两个输入**：
+
+- 仓库：代码、账本段、`prd/`、`drawings/`、`reviews/`、`codist.toml`（非机密）。
+- 环境：Python ≥3.12、git、至少一个通道 CLI；用 DSH 时还要 endpoint 与凭据。
+
+**依赖清单（`codist.doctor` 逐项判定）**：
+
+| 项 | 何时必需 | 缺失时 |
+|---|---|---|
+| Python ≥3.12 | 总是 | 拒绝启动 |
+| git | 总是（账本引用要能解析） | 拒绝启动 |
+| ≥1 个通道 CLI | 总是 | 拒绝启动 |
+| 通道凭据 | 用哪个通道就要哪个 | 该通道标 unavailable |
+| `DSH_API_URL` / `DSH_TOKEN` | 用 dsh 通道时 | dsh 标 unavailable |
+| 工作区可写 | 总是 | 拒绝启动 |
+
+- [x] **解释器只有一处解析**：`{python}` 在执行时替换为 `sys.executable`；`CODIST_PYTHON` 可显式覆盖；启动器是唯一允许搜索解释器的地方。落账与哈希里永远只存 `{python}`。
+- [x] **配置分两层**：项目根 `codist.toml` 进 git，只放非机密（通道优先级与组、预算、超时、轮询间隔）；机密只走环境变量，不落盘、不进账本、不进报告。启动时加载并校验，非法即拒绝启动；`doctor --json` 输出生效摘要，机密只显示 set/unset。
+- [x] **DSH 端点不写死**：端口因机而异，只从 `DSH_API_URL` 或 DSH runtime 文件发现；`doctor` 检查可达性，401 视为凭据缺项。
+- [x] **命令 argv 化**：命令字符串按 POSIX 词法拆成 argv，`{python}` 先替换，`shell=False`，禁止管道、重定向与变量展开。
+- [x] **锁交给 OS**：写锁用 `fcntl.flock`（POSIX）/ `msvcrt.locking`（Windows），进程崩溃自动释放；不写 pid 文件；不支持网络盘。
+- [x] **入口零安装**：仓库带 `bin/codist` 与 `bin/codist.cmd`，内部解析解释器、设 `PYTHONPATH=src` 后执行 `-m codist`；`pip install .` 是可选项。
+- [x] **v1 分发形态**：工具 clone 一次、项目 clone 一次；项目仓库不 vendor 工具。
+- [x] **仓库卫生**：`portability check --all` 扫描仓库内绝对路径、盘符、家目录与 token 前缀；机器路径、主机名、凭据一律不得入库。
+
 ## 4. note（已确认）
 
 - [x] 用途：worker 报告图纸/PRD 的矛盾、歧义、风险、改进；**不是阻塞，也不是申请**。
@@ -166,7 +195,8 @@ ledger/archive/index.json         [{seg, first_seq, last_seq, head_hash, bytes, 
 - [x] 链跨段连续：新段首条 `prev_hash` = 旧段 `head_hash`；`seq` 继续递增。
 - [x] 轮转步骤：写快照 → 旧段 rename 进 archive → 更新 index → 更新 HEAD → 新建空 current。
 - [x] 启动自检三条：`snapshot.seq == HEAD.last_seq` 且 hash 一致；`current` 首条 `prev_hash == HEAD.head_hash` 且 seq 从 `last_seq+1` 连续；任一不满足 → `verify --full`（含归档）重建，并追加 `system.recovered`。
-- [x] **注意**：`snapshot` 缺失时“只读最新段”不成立（必须回放归档）。所以轮转时生成快照是硬要求。
+- [x] **冷启动不是损坏**：`HEAD.json` / `snapshot.json` 缺失（新机器首次运行、缓存被删）→ 静默全量重建，**不写** `system.recovered`；只有 HEAD 存在但与链不符才按上一条恢复。缓存不进 git（见 §3.6）。
+- [x] **注意**：`snapshot` 缺失时“只读最新段”不成立（必须回放归档）；冷启动重建后会生成快照。所以轮转时生成快照仍是硬要求。
 - [x] `HEAD.json` 是**可校验的索引**，不是真值；与链不符即以链为准重建。
 
 ## 6. 暂缓（已确认不做，不是遗忘）
@@ -176,11 +206,13 @@ ledger/archive/index.json         [{seg, first_seq, last_seq, head_hash, bytes, 
 - [ ] 成本报表与 `docs/pricing.yaml`
 - [ ] 三通道适配器解析 usage（真正的工程量在适配器，2–3 天）
 
-## 7. 待定（不做假设）
+## 7. 已定（2026-10-20）
 
-- [ ] M 阶段切分与验收（先收设计，不定阶段）
-- [ ] 双机交接细节
-- [ ] PRD 同 revision 内容改写的检测是否需要只读登记表
+| # | 原待定项 | 决定 |
+|---|---|---|
+| 1 | M 阶段切分与验收 | 按 `docs/HANDOFF.md` 的 M1–M4；PRD 的 acceptance 是最终口径，里程碑只定顺序 |
+| 2 | 双机交接细节 | 改为**可迁移运行**（§3.6）：不传状态文件，换机 = 同一 commit + 达标环境 + `git pull` |
+| 3 | PRD 同 revision 改写检测 | 需要只读登记表 `prd/REGISTRY.json`，只追加；已由 PRD 契约 §6.2 覆盖 |
 
 ## 8. review（草稿，含两处待确认）
 
@@ -250,3 +282,4 @@ ledger/archive/index.json         [{seg, first_seq, last_seq, head_hash, bytes, 
 | 2026-10-19 | 成本/token 暂缓；note 的 `affects_current:true` 改为唤醒督导；归档列为已确认需求 |
 | 2026-10-19 | review：三通道为回退链（非投票）；九路径 + 总预算；裁判三段式（默认 `upheld`）；severity p0–p3（p3 落 note）；+4 事件（27 类） |
 | 2026-10-19 | 新增 §3.5 机器无关规则；`actor.id` 不含机器名 |
+| 2026-10-20 | 新增 §3.6 可迁移运行（解释器/配置/端点/argv/锁/启动器/扫描）；§5 区分冷启动与损坏；§7 三项落定 |

@@ -92,7 +92,7 @@
 | `constraints[]` | str[] | 否 | 环境 / 性能 / 兼容 / 法务 |
 | `open_questions[]` | obj[] | 否 | `{q_id, question, blocking}` |
 | `sources[]` | obj[] | 否 | `{kind: prompt\|conversation\|issue, ref, sha256?}` |
-| `confirmation` | obj | 正式必填 | `{by, at, digest}` |
+| `confirmation` | obj | 正式必填 | `{by, at, digest, projection?}`；projection 见 3.2 |
 
 ### 3.2 子结构
 
@@ -105,7 +105,8 @@
 | verify · manual | `{kind:"manual", steps[]}`，`steps` ≥1 |
 | out_of_scope | `{item, reason}` |
 | open_question | `{q_id:"Q-\d{2}", question, blocking}` |
-| confirmation | `{by:"operator", at, digest}` |
+| confirmation | `{by:"operator", at, digest, projection?}` |
+| projection | `{requirements[], acceptance[]}`：确认时的 req/ac 原样快照，用于算差异；可选（旧确认没有） |
 
 **双向引用**：每条 req 至少指向 1 个 AC；每个 AC 至少被 1 条 req 引用。既防"有需求没验收"，也防"有验收不知道测什么"。
 
@@ -121,6 +122,7 @@ prd_hash = sha256(canonical(机器块去掉 confirmation))
 
 - `digest` 只覆盖「需求 + 验收」：正文和 `out_of_scope` 改了不需要重新确认。
 - `prd_hash` 覆盖机器块但**排除 `confirmation`**：签名不进哈希，重新签同内容不会变成新版本。
+- `projection` 属于 `confirmation`，同样不进 `prd_hash`；但 `digest` 必须同时等于「当前 req/ac 的摘要」和「projection 的摘要」，否则视为确认被改。
 - 两者都用同一套 canonical，实现只有一行，测试可复现。
 - **机器无关**：`prd_hash` 的输入里不得出现绝对路径、盘符、主机名、时间戳。详见 `REQUIREMENTS.draft.md` §3.4。
 - 命令一律写 `{python} -m ...`，不写裸 `python` 或绝对解释器路径（`E_CMD_NOT_PORTABLE`）。
@@ -402,7 +404,7 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 
 `E_CONFIRMATION_STALE` 必须附带**投影差异**（哪些 req/ac 新增、删除、修改），这样操作员只需要看一眼差异再确认，不必重读整篇。
 
-> M1 限制：只报"不符"，还报不出差异——`confirmation` 目前只存 `digest`，没有可回放的已确认投影。要补差异，得让确认时存一份投影快照（待定，见 §7）。
+差异来自 `confirmation.projection`：确认时把 `requirements` / `acceptance` 原样存一份；校验器先验 `digest == sha256(projection)`，再把 projection 与当前块按 `req_id` / `ac_id` 逐字段比对。没有 projection 的旧确认只能报"不符"（兼容），新确认必须带。
 
 ---
 
@@ -456,12 +458,14 @@ PRD 里**没有 `intents`**：任务拆分是图纸的事，PRD 只说"要什么
 
 ---
 
-## 7. 待确认
+## 7. 已定（2026-10-20）
 
-1. **一份 PRD 的粒度**：默认「一个可独立验收的切片」，多切片拆多份 PRD。是否按此定？
-2. **`sources[]` 是否保留**：它只提供"来自哪个会话"的线索，无法自证。建议保留但可选。
-3. **`E_OPEN_QUESTION_BLOCKING` 是否过严**：现在只要有一条 blocking 问题就不许注册。若你希望"先注册、问题后补"，这条要降级为 warn。
-4. **确认时要不要存投影快照**：§5.4 要求摘要不符时给差异，但 `confirmation` 只存 `digest`，算不出差异。建议确认时另存 `projection{requirements, acceptance}`（放进 `confirmation`，不进 `prd_hash`）。是否用体积换可解释性？
+| # | 问题 | 决定 |
+|---|---|---|
+| 1 | 一份 PRD 的粒度 | 允许一份 PRD 覆盖整体；图纸按里程碑切分，任务拆分仍归图纸 |
+| 2 | `sources[]` | 保留但可选；不参与任何哈希 |
+| 3 | `E_OPEN_QUESTION_BLOCKING` | 保持严格：`blocking:true` 不许注册；只有人能把它降为 `false` |
+| 4 | 投影差异 | 确认时存 `confirmation.projection`；`E_CONFIRMATION_STALE` 据此给增删改 |
 
 ## 8. 变更记录
 
@@ -470,3 +474,4 @@ PRD 里**没有 `intents`**：任务拆分是图纸的事，PRD 只说"要什么
 | 2026-10-19 | 初稿：四步流程、12 字段、21 码、REGISTRY、图纸追溯、账本归档样例 |
 | 2026-10-19 | 机器无关：`prd_hash` 排除 `confirmation`；命令改 `{python}`；新增 `E_CMD_NOT_PORTABLE`（22 码）；样例哈希重算 |
 | 2026-10-19 | 实现校验器时补两个空洞：`E_FIELD_OUT_OF_RANGE`、`E_AC_UNKNOWN_REF`（24 码）；登记"摘要不符给不出差异"的 M1 限制（§5.4、§7.4） |
+| 2026-10-20 | 确认存 `projection` 快照，`E_CONFIRMATION_STALE` 可给增删改（§3.2/§3.3/§5.4）；粒度、sources、blocking 三条落定（§7） |

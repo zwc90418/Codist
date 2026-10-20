@@ -95,6 +95,7 @@
 | 修复 | 图纸校验失败 | 督导改图 ≤3 次 | K 轮不收敛自动插 repair | 通知 | `BLOCK_SCOPE_CHANGE` |
 | 集成 | e2e 失败 | 自动插 repair 任务 | — | 通知 | 从不 |
 | 崩溃 | 账本 / 快照不一致 | 全量重放 | 快照重建 | `system.recovered` | `BLOCK_LEDGER_UNRECOVERABLE` |
+| 冷启动 | HEAD / snapshot 缺失（新机器、缓存被删） | 全量重建缓存 | — | — | 从不（重建失败才 `BLOCK_LEDGER_UNRECOVERABLE`） |
 | 需求 | 未确认 / 互斥 | — | — | — | `BLOCK_CONFIRM_REQUIRED` / `BLOCK_REQUIREMENT_CONFLICT` |
 
 ### 3.3 允许阻塞的闭集（7 个）
@@ -151,7 +152,8 @@ stalled(t)      = attempts > 0 and now < next_retry_at(t)
 ```
 tick(now):
   1. 读 HEAD；自检 snapshot / HEAD / current
-       不一致 → 全量重放 → system.recovered（失败则 BLOCK_LEDGER_UNRECOVERABLE）
+       HEAD / snapshot 缺失 → 冷启动，静默全量重建（不写事件）
+       HEAD 存在但不一致 → 全量重放 → system.recovered（失败则 BLOCK_LEDGER_UNRECOVERABLE）
   2. loop 未启动 → 测连通性 → loop.started{degraded}
   3. 摄入 inbox（worker / reviewer 结果、note、dispute）
   4. t = fold.head.current，没有就按规则选下一个待激活任务
@@ -242,3 +244,4 @@ tick(now):
 | 日期 | 变更 |
 |---|---|
 | 2026-10-19 | 初稿：8 状态、四档兜底、7 个 block 码、退避常量、tick 顺序、死锁检查 |
+| 2026-10-20 | 冷启动与损坏分开：HEAD/snapshot 缺失静默重建、不写 `system.recovered`；tick 第 1 步同步 |
