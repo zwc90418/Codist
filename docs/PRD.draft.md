@@ -453,10 +453,10 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 | 码 | 触发 |
 |---|---|
 | `E_TRACE_EMPTY` | task 没有 req_ref 或 ac_ref |
-| `E_TRACE_UNKNOWN_REQ` | req_ref 不在该 PRD |
-| `E_TRACE_UNKNOWN_AC` | ac_ref 不在该 PRD |
-| `E_TRACE_REQ_UNCOVERED` | 某条 req 没有任何 task 覆盖 |
-| `E_TRACE_AC_UNCOVERED` | 某条 AC 没有任何 task 覆盖 |
+| `E_TRACE_UNKNOWN` | req_ref / ac_ref 不在该 PRD |
+| `E_TRACE_OUT_OF_SCOPE` | 引用不在本图 `scope` 内（图纸按里程碑切分） |
+| `E_TRACE_REQ_UNCOVERED` | `scope` 内某条 req 没有任何 task 覆盖 |
+| `E_TRACE_AC_UNCOVERED` | `scope` 内某条 AC 没有任何 task 覆盖 |
 
 PRD 里**没有 `intents`**：任务拆分是图纸的事，PRD 只说"要什么 + 怎么算做到"。
 

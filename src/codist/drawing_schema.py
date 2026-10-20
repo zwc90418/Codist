@@ -1,0 +1,399 @@
+"""图纸机器块的常量、结构 / 类型 / 标识 / 确认检查。
+
+结构错在这里一次报全；``drawing.validate_machine`` 看到非空 findings 就短路，
+避免后续语义检查在残缺数据上产生噪音（``docs/DRAWING.draft.md`` §7.4）。
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any, Sequence
+
+from .canonical import content_hash
+from .drawing_codes import drawing_finding
+SCHEMA = "codist/drawing@1"
+TOP_REQUIRED = (    "schema", "drawing_id", "revision", "title", "milestone", "prd",
+    "scope", "entry", "architecture", "tasks", "forbidden",
+)
+TOP_KEYS = frozenset(TOP_REQUIRED) | {"confirmation"}
+ARCH_REQUIRED = ("layers", "modules", "forbidden_edges", "ceilings", "entrypoints", "wiring")
+ARCH_KEYS = frozenset(ARCH_REQUIRED) | {"resident", "adr"}
+TASK_REQUIRED = (
+    "task_id", "title", "kind", "depends_on", "prerequisite",
+    "steps", "done_when", "traces", "touches", "declarations",
+)
+TASK_KEYS = frozenset(TASK_REQUIRED) | {"order_reason"}
+TASK_KINDS = frozenset({"build", "fix", "integration"})
+CONFIRMERS = frozenset({"operator", "supervisor"})
+
+DRAWING_ID_PATTERN = r"DRW-\d{4}"
+MILESTONE_PATTERN = r"M\d{1,2}"
+TASK_ID_PATTERN = r"T\d{2}"
+ENTRYPOINT_ID_PATTERN = r"EP-\d{2}"
+WIRING_ID_PATTERN = r"W-\d{2}"
+ADR_ID_PATTERN = r"ADR-\d{3}"
+MAX_TITLE = 80
+
+
+def is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def is_str(value: Any) -> bool:
+    return isinstance(value, str)
+
+
+def is_list(value: Any) -> bool:
+    return isinstance(value, list)
+
+
+def is_dict(value: Any) -> bool:
+    return isinstance(value, dict)
+
+
+def is_bool(value: Any) -> bool:
+    return isinstance(value, bool)
+
+
+def nonempty(value: Any) -> bool:
+    return is_str(value) and bool(value.strip())
+
+
+def items(value: Any) -> list[dict[str, Any]]:
+    return [item for item in value if is_dict(item)] if is_list(value) else []
+
+
+def strings(value: Any) -> list[str]:
+    return [item for item in value if is_str(item)] if is_list(value) else []
+
+
+def tasks_of(block: dict[str, Any]) -> list[dict[str, Any]]:
+    return items(block.get("tasks"))
+
+
+def arch_of(block: dict[str, Any]) -> dict[str, Any]:
+    return block["architecture"] if is_dict(block.get("architecture")) else {}
+
+
+def e2e_ok(value: Any) -> bool:
+    return is_dict(value) and nonempty(value.get("cmd")) and is_int(value.get("expect_exit"))
+
+
+def run_ok(value: Any) -> bool:
+    return (
+        is_dict(value)
+        and nonempty(value.get("id"))
+        and nonempty(value.get("cmd"))
+        and is_int(value.get("expect_exit"))
+    )
+
+
+def add(findings: list[dict[str, str]], code: str, path: str, message: str) -> None:
+    findings.append(drawing_finding(code, path, message))
+
+
+def _required(
+    obj: dict[str, Any], keys: Sequence[str], path: str, findings: list[dict[str, str]]
+) -> None:
+    for key in keys:
+        if key not in obj:
+            add(findings, "E_FIELD_MISSING", f"{path}/{key}", f"缺少字段 {key}")
+
+
+def _unknown(
+    obj: dict[str, Any], allowed: frozenset[str], path: str, findings: list[dict[str, str]]
+) -> None:
+    for key in obj:
+        if key not in allowed:
+            add(findings, "E_FIELD_UNKNOWN", f"{path}/{key}", f"未定义字段 {key}")
+
+
+def _typed(
+    obj: dict[str, Any],
+    specs: Sequence[tuple[str, Any, str]],
+    path: str,
+    findings: list[dict[str, str]],
+) -> None:
+    for key, predicate, label in specs:
+        if key in obj and not predicate(obj[key]):
+            add(findings, "E_TYPE_MISMATCH", f"{path}/{key}", f"{key} 必须是{label}")
+
+
+def drawing_hash(block: dict[str, Any]) -> str:
+    """``sha256(canonical(机器块去掉 confirmation))``；签名不进哈希。"""
+    return content_hash({key: value for key, value in block.items() if key != "confirmation"})
+
+
+_TOP_TYPES = (
+    ("schema", is_str, "字符串"), ("drawing_id", is_str, "字符串"), ("revision", is_int, "整数"),
+    ("title", is_str, "字符串"), ("milestone", is_str, "字符串"), ("prd", is_dict, "对象"),
+    ("scope", is_dict, "对象"), ("entry", is_str, "字符串"), ("architecture", is_dict, "对象"),
+    ("tasks", is_list, "数组"), ("forbidden", is_list, "数组"), ("confirmation", is_dict, "对象"),
+)
+_ARCH_TYPES = (
+    ("layers", is_list, "数组"), ("modules", is_list, "数组"),
+    ("forbidden_edges", is_list, "数组"), ("ceilings", is_dict, "对象"),
+    ("entrypoints", is_list, "数组"), ("wiring", is_list, "数组"),
+    ("resident", is_dict, "对象"), ("adr", is_list, "数组"),
+)
+_TASK_TYPES = (
+    ("task_id", is_str, "字符串"), ("title", is_str, "字符串"), ("kind", is_str, "字符串"),
+    ("depends_on", is_list, "数组"), ("order_reason", is_str, "字符串"),
+    ("prerequisite", is_list, "数组"), ("steps", is_list, "数组"),
+    ("done_when", is_dict, "对象"), ("traces", is_dict, "对象"),
+    ("touches", is_list, "数组"), ("declarations", is_dict, "对象"),
+)
+
+
+def check_structure(
+    block: dict[str, Any], stage: str, findings: list[dict[str, str]]
+) -> None:
+    """顶层与容器的结构 / 类型检查；深层字段由各语义检查按专用码报告。"""
+    # confirmation 只在 full 阶段由 check_confirmation 判定（E_CONFIRMATION_MISSING），
+    # 结构层只做“若存在则类型正确”，否则 list 阶段会被必填字段挡住。
+    # scope 缺失由 E_SCOPE_EMPTY 报（§8.1），不走通用的 E_FIELD_MISSING。
+    _required(block, tuple(key for key in TOP_REQUIRED if key != "scope"), "", findings)
+    _unknown(block, TOP_KEYS, "", findings)
+    _typed(block, _TOP_TYPES, "", findings)
+
+    if is_str(block.get("schema")) and block["schema"] != SCHEMA:
+        add(findings, "E_SCHEMA_UNKNOWN", "/schema", f"schema 必须是 {SCHEMA}")
+    title = block.get("title")
+    if is_str(title) and not 1 <= len(title) <= MAX_TITLE:
+        add(findings, "E_TYPE_MISMATCH", "/title", f"title 长度必须在 1–{MAX_TITLE} 字之间")
+
+    if is_dict(block.get("prd")):
+        _check_prd(block["prd"], "/prd", findings)
+    if "scope" not in block:
+        add(findings, "E_SCOPE_EMPTY", "/scope", "缺少 scope{req_refs:[...],ac_refs:[...]}")
+    elif is_dict(block["scope"]):
+        _check_scope(block["scope"], "/scope", findings)
+    if is_dict(block.get("architecture")):
+        _check_architecture(block["architecture"], "/architecture", findings)
+    if is_list(block.get("tasks")):
+        for index, task in enumerate(block["tasks"]):
+            _check_task(task, f"/tasks/{index}", findings)
+    for index, item in enumerate(block["forbidden"] if is_list(block.get("forbidden")) else []):
+        if not is_str(item):
+            add(findings, "E_TYPE_MISMATCH", f"/forbidden/{index}", "forbidden 条目必须是字符串")
+    if is_dict(block.get("confirmation")):
+        _check_confirmation_shape(block["confirmation"], "/confirmation", findings)
+
+
+def _check_prd(item: dict[str, Any], path: str, findings: list[dict[str, str]]) -> None:
+    _required(item, ("id", "rev", "hash"), path, findings)
+    _unknown(item, frozenset({"id", "rev", "hash"}), path, findings)
+    _typed(item, (("id", is_str, "字符串"), ("rev", is_int, "整数"), ("hash", is_str, "字符串")), path, findings)
+
+
+def _check_scope(item: dict[str, Any], path: str, findings: list[dict[str, str]]) -> None:
+    _unknown(item, frozenset({"req_refs", "ac_refs"}), path, findings)
+    for key, label in (("req_refs", "需求"), ("ac_refs", "验收")):
+        value = item.get(key)
+        sub = f"{path}/{key}"
+        if value is None:
+            add(findings, "E_SCOPE_EMPTY", sub, f"scope 缺 {key}；{label}引用必须显式声明")
+        elif not is_list(value):
+            add(findings, "E_TYPE_MISMATCH", sub, f"{key} 必须是数组")
+        elif not value:
+            add(findings, "E_SCOPE_EMPTY", sub, f"scope.{key} 为空；本图至少负责 1 条{label}")
+        else:
+            seen: set[str] = set()
+            for index, ref in enumerate(value):
+                if not is_str(ref):
+                    add(findings, "E_TYPE_MISMATCH", f"{sub}/{index}", "引用必须是字符串")
+                elif ref in seen:
+                    add(findings, "E_SCOPE_EMPTY", f"{sub}/{index}", f"scope 内重复：{ref}")
+                else:
+                    seen.add(ref)
+
+
+_SPECS: dict[str, tuple[Sequence[str], frozenset[str], Sequence[tuple[str, Any, str]], str]] = {
+    "layers": (
+        ("id", "may_depend_on", "must_not_depend_on"),
+        frozenset({"id", "may_depend_on", "must_not_depend_on"}),
+        (("id", is_str, "字符串"), ("may_depend_on", is_list, "数组"), ("must_not_depend_on", is_list, "数组")),
+        "layer",
+    ),
+    "modules": (
+        ("id", "layer", "responsibility", "change_reason"),
+        frozenset({"id", "layer", "path_prefix", "responsibility", "change_reason"}),
+        (("id", is_str, "字符串"), ("layer", is_str, "字符串"), ("path_prefix", is_str, "字符串"),
+         ("responsibility", is_str, "字符串"), ("change_reason", is_str, "字符串")),
+        "module",
+    ),
+    "forbidden_edges": (
+        ("from", "to", "reason"),
+        frozenset({"from", "to", "reason"}),
+        (("from", is_str, "字符串"), ("to", is_str, "字符串"), ("reason", is_str, "字符串")),
+        "forbidden_edge",
+    ),
+    "entrypoints": (
+        ("id", "kind", "created_by", "invoke", "auth", "limits"),
+        frozenset({"id", "kind", "created_by", "invoke", "auth", "limits", "e2e"}),
+        (("id", is_str, "字符串"), ("kind", is_str, "字符串"), ("created_by", is_str, "字符串"),
+         ("invoke", is_str, "字符串"), ("auth", is_str, "字符串"), ("limits", is_dict, "对象"),
+         ("e2e", is_dict, "对象")),
+        "entrypoint",
+    ),
+    "wiring": (
+        ("id", "from", "to", "negative_case"),
+        frozenset({"id", "from", "to", "negative_case", "e2e", "negative"}),
+        (("id", is_str, "字符串"), ("from", is_str, "字符串"), ("to", is_str, "字符串"),
+         ("negative_case", is_str, "字符串"), ("e2e", is_dict, "对象"), ("negative", is_dict, "对象")),
+        "wiring",
+    ),
+    "adr": (
+        ("id", "decision", "reversible"),
+        frozenset({"id", "decision", "reversible"}),
+        (("id", is_str, "字符串"), ("decision", is_str, "字符串"), ("reversible", is_bool, "布尔")),
+        "adr",
+    ),
+}
+
+
+def _check_items(
+    value: Any, path: str, key: str, findings: list[dict[str, str]]
+) -> None:
+    required, allowed, specs, label = _SPECS[key]
+    if not is_list(value):
+        return
+    for index, item in enumerate(value):
+        sub = f"{path}/{index}"
+        if not is_dict(item):
+            add(findings, "E_TYPE_MISMATCH", sub, f"{label} 必须是对象")
+            continue
+        _required(item, required, sub, findings)
+        _unknown(item, allowed, sub, findings)
+        _typed(item, specs, sub, findings)
+        if key == "layers":
+            for ref_key in ("may_depend_on", "must_not_depend_on"):
+                refs = item.get(ref_key)
+                if is_list(refs) and any(not is_str(ref) for ref in refs):
+                    add(findings, "E_TYPE_MISMATCH", f"{sub}/{ref_key}", "数组元素必须是字符串")
+
+
+def _check_architecture(item: dict[str, Any], path: str, findings: list[dict[str, str]]) -> None:
+    _required(item, ARCH_REQUIRED, path, findings)
+    _unknown(item, ARCH_KEYS, path, findings)
+    _typed(item, _ARCH_TYPES, path, findings)
+    for key in ("layers", "modules", "forbidden_edges", "entrypoints", "wiring", "adr"):
+        _check_items(item.get(key), f"{path}/{key}", key, findings)
+
+
+def _check_task(item: Any, path: str, findings: list[dict[str, str]]) -> None:
+    if not is_dict(item):
+        add(findings, "E_TYPE_MISMATCH", path, "task 必须是对象")
+        return
+    _required(item, TASK_REQUIRED, path, findings)
+    _unknown(item, TASK_KEYS, path, findings)
+    _typed(item, _TASK_TYPES, path, findings)
+    if is_str(item.get("kind")) and item["kind"] not in TASK_KINDS:
+        add(findings, "E_TYPE_MISMATCH", f"{path}/kind", "kind 只能是 build / fix / integration")
+    title = item.get("title")
+    if is_str(title) and not 1 <= len(title) <= MAX_TITLE:
+        add(findings, "E_TYPE_MISMATCH", f"{path}/title", f"title 长度必须在 1–{MAX_TITLE} 字之间")
+
+
+def _check_confirmation_shape(
+    item: dict[str, Any], path: str, findings: list[dict[str, str]]
+) -> None:
+    # by / drawing_hash 缺失交给 E_CONFIRMATION_BY_INVALID / E_CONFIRMATION_STALE，
+    # 这里只保证确认对象里有签名时间且已知字段类型正确。
+    _required(item, ("at",), path, findings)
+    _unknown(item, frozenset({"by", "at", "drawing_hash", "capability_ref"}), path, findings)
+    _typed(
+        item,
+        (("by", is_str, "字符串"), ("at", is_str, "字符串"),
+         ("drawing_hash", is_str, "字符串"), ("capability_ref", is_str, "字符串")),
+        path,
+        findings,
+    )
+
+
+def check_ids(block: dict[str, Any], findings: list[dict[str, str]]) -> None:
+    """标识格式与同类重复；引用一致性由各语义检查负责。"""
+    drawing_id = block.get("drawing_id")
+    if is_str(drawing_id) and not re.fullmatch(DRAWING_ID_PATTERN, drawing_id):
+        add(findings, "E_ID_FORMAT", "/drawing_id", "drawing_id 必须是 DRW-0001 形式")
+    milestone = block.get("milestone")
+    if is_str(milestone) and not re.fullmatch(MILESTONE_PATTERN, milestone):
+        add(findings, "E_ID_FORMAT", "/milestone", "milestone 必须是 M1 / M12 形式")
+    architecture = block["architecture"] if is_dict(block.get("architecture")) else {}
+    groups = (
+        ("task_id", TASK_ID_PATTERN, "T01", "/tasks", block.get("tasks")),
+        ("id", ENTRYPOINT_ID_PATTERN, "EP-01", "/architecture/entrypoints", architecture.get("entrypoints")),
+        ("id", WIRING_ID_PATTERN, "W-01", "/architecture/wiring", architecture.get("wiring")),
+        ("id", ADR_ID_PATTERN, "ADR-001", "/architecture/adr", architecture.get("adr")),
+    )
+    for key, pattern, example, path, items in groups:
+        if not is_list(items):
+            continue
+        seen: set[str] = set()
+        for index, item in enumerate(items):
+            if not is_dict(item) or not is_str(item.get(key)):
+                continue
+            value = item[key]
+            sub = f"{path}/{index}/{key}"
+            if not re.fullmatch(pattern, value):
+                add(findings, "E_ID_FORMAT", sub, f"{key} 必须是 {example} 形式")
+            if value in seen:
+                add(findings, "E_ID_DUPLICATE", sub, f"{key} 重复：{value}")
+            else:
+                seen.add(value)
+
+
+def check_revision(
+    block: dict[str, Any],
+    entries: Sequence[dict[str, Any]] | None,
+    findings: list[dict[str, str]],
+) -> None:
+    """版本唯一性：无条目必须 1；同版本看 hash；否则必须 max+1。"""
+    revision = block.get("revision")
+    if not is_int(revision):
+        return
+    if revision < 1:
+        add(findings, "E_REVISION_NOT_MONOTONIC", "/revision", "revision 必须 ≥ 1")
+        return
+    if entries is None:
+        return
+    drawing_id = block.get("drawing_id")
+    mine = [entry for entry in entries if is_dict(entry) and entry.get("drawing_id") == drawing_id]
+    versions = [entry["revision"] for entry in mine if is_int(entry.get("revision"))]
+    stored = next((entry for entry in mine if entry.get("revision") == revision), None)
+    if stored is not None:
+        if stored.get("drawing_hash") != drawing_hash(block):
+            add(findings, "E_REVISION_REWRITTEN", "/revision",
+                f"{drawing_id} rev{revision} 已存在且 drawing_hash 不同；同版本不许改写")
+        return
+    if not versions:
+        if revision != 1:
+            add(findings, "E_REVISION_NOT_MONOTONIC", "/revision", "首次校验必须是 revision 1")
+        return
+    latest = max(versions)
+    if revision != latest + 1:
+        add(findings, "E_REVISION_NOT_MONOTONIC", "/revision",
+            f"revision 必须是 {latest + 1}（registry 最大版本 {latest}）")
+
+
+def check_confirmation(block: dict[str, Any], findings: list[dict[str, str]]) -> None:
+    """正式校验的签名检查：谁签、代签授权、签名是否覆盖当前内容。"""
+    confirmation = block.get("confirmation")
+    if not is_dict(confirmation):
+        add(findings, "E_CONFIRMATION_MISSING", "/confirmation",
+            "正式校验必须带 confirmation（operator 或 supervisor 代签）")
+        return
+    by = confirmation.get("by")
+    if by not in CONFIRMERS:
+        add(findings, "E_CONFIRMATION_BY_INVALID", "/confirmation/by",
+            "图纸署名只能是 operator 或 supervisor")
+    elif by == "supervisor":
+        capability = confirmation.get("capability_ref")
+        if not is_str(capability) or not capability.strip():
+            add(findings, "E_CONFIRMATION_BY_INVALID", "/confirmation/capability_ref",
+                "supervisor 代签必须带非空 capability_ref")
+    claimed = confirmation.get("drawing_hash")
+    actual = drawing_hash(block)
+    if not is_str(claimed) or claimed != actual:
+        add(findings, "E_CONFIRMATION_STALE", "/confirmation/drawing_hash",
+            f"confirmation.drawing_hash 与重算值不符；当前值是 {actual}")

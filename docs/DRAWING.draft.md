@@ -46,7 +46,9 @@ drawings/REGISTRY.json          校验器独占写，只追加
 | `drawing_id` | str | 是 | `^DRW-\d{4}$` |
 | `revision` | int | 是 | ≥1，必须 = 已有最大 + 1 |
 | `title` | str | 是 | 1–80 字 |
+| `milestone` | str | 是 | `^M\d{1,2}$`，对应 PRD 交付顺序 |
 | `prd` | obj | 是 | `{id, rev, hash}`，hash 必须与 `prd/REGISTRY.json` 一致 |
+| `scope` | obj | 是 | `{req_refs[], ac_refs[]}`，本图负责覆盖的需求/验收；见 3.3 |
 | `entry` | str | 是 | 某个 `task_id`，且是**唯一**无依赖的任务 |
 | `architecture` | obj | 是 | 见 3.1 |
 | `tasks` | obj[] | 是 | ≥1，见 4 |
@@ -78,6 +80,18 @@ drawings/REGISTRY.json          校验器独占写，只追加
 - **图纸 worker 和施工 worker 是同一种派发**：都走 dispatch，所以"确认"本身就是一次可被授权、可被审计的派发（`kind:"confirm"`）。
 - 督导代确认只代表"图纸与已确认 PRD 一致、字段完整、接线成立"，**不授权它改需求**；需求变了就回 PRD 再走人确认。
 - `drawing_hash` 的计算**不含 `confirmation` 本身**（签名不进哈希），见 §9。
+
+### 3.3 `scope`：图纸按里程碑切分，覆盖按图判定
+
+一份 PRD 覆盖整体，图纸按里程碑切分（`docs/PRD.draft.md` §7）。因此"每条需求/验收都有任务覆盖"必须在**本图负责的范围**内判定，否则第一张 M1 图纸永远无法通过。
+
+- `scope.req_refs` / `scope.ac_refs` 是本图声明负责的需求与验收，均非空、不重复；
+- 任务的 `traces.req_refs` / `traces.ac_refs` 必须落在 `scope` 内，越界报 `E_TRACE_OUT_OF_SCOPE`；
+- `scope` 里每一条都必须至少被一个任务覆盖，否则 `E_TRACE_REQ_UNCOVERED` / `E_TRACE_AC_UNCOVERED`；
+- `scope` 之外的条目由后续里程碑的图纸负责；跨图总覆盖由 `drawings/REGISTRY.json` 汇总，不在单图校验里假装完成。
+- `milestone` 只用于定位与汇总，不参与 `drawing_hash` 之外的特殊规则（它就在哈希里）。
+
+**范围不能靠删任务缩小**：`scope` 是显式声明，评审 pass 1 会对照 PRD 的交付顺序检查它是否漏项。
 
 ## 4. 任务块
 
@@ -139,7 +153,9 @@ drawings/REGISTRY.json          校验器独占写，只追加
 {python} -m codist.drawing check --json drawings/DRW-0001.md
 ```
 
-`0` pass / `2` reject / `3` 内部错误（**不产生 json**）。
+`--stage list` 用于确认前自检：跑除 `confirmation` 之外的全部检查，不写 json / registry / 账本。默认 `--stage full` 才要求签名并在通过后落产物。
+
+`0` pass / `2` reject / `3` 内部错误（**不产生 json**） / `4` 账本被占用（可重试）。
 
 ### 7.2 错误对象：agent 靠它改
 
@@ -172,9 +188,9 @@ check → 读 fix → 改机器块 → 再 check → … → exit 0 → 写 json
 
 结构 → 标识 → 图 → 架构 → 接线 → 一致性。只有**结构**错会短路（避免噪音）；其余一次给全。
 
-## 8. 码表（43 个，全部 block）
+## 8. 码表（45 个，全部 block）
 
-### 8.1 结构（8）
+### 8.1 结构（9）
 
 | 码 | 触发 | fix |
 |---|---|---|
@@ -186,6 +202,7 @@ check → 读 fix → 改机器块 → 再 check → … → exit 0 → 写 json
 | `E_FIELD_MISSING` | 必填字段缺失 | 按 `path` 指向的位置补字段 |
 | `E_FIELD_UNKNOWN` | 出现未定义字段 | 删掉，或改成正确字段名（常见：`deps`→`depends_on`） |
 | `E_TYPE_MISMATCH` | 类型不符 | 按 message 改成声明的类型 |
+| `E_SCOPE_EMPTY` | `scope` 缺失、为空，或 req/ac 有一侧为空 | 补 `scope{req_refs:[...],ac_refs:[...]}`，列出本图负责的条目 |
 
 ### 8.2 标识（4）
 
@@ -207,14 +224,15 @@ check → 读 fix → 改机器块 → 再 check → … → exit 0 → 写 json
 | `E_INTEGRATION_NOT_LAST` | 集成任务没有覆盖全部任务 | 在它的 `depends_on` 补齐，并在 `steps` 加对应 e2e |
 | `E_PRD_HASH_MISMATCH` | `prd.hash` 与 registry 不符 | 重跑 `codist prd check`，复制新的 `prd_hash` |
 
-### 8.4 追溯（4）
+### 8.4 追溯（5）
 
 | 码 | 触发 | fix |
 |---|---|---|
 | `E_TRACE_EMPTY` | 任务没有 req/ac 引用 | 补 `traces`，至少 1 个 req + 1 个 ac |
 | `E_TRACE_UNKNOWN` | 引用了 PRD 里不存在的 id | 改引用，或先在 PRD 里补该条 |
-| `E_TRACE_REQ_UNCOVERED` | 某条需求没有任何任务覆盖 | 加任务，或把它挂到已有任务的 `traces` |
-| `E_TRACE_AC_UNCOVERED` | 某条验收没有任何任务覆盖 | 同上；每条 AC 至少一个任务 |
+| `E_TRACE_OUT_OF_SCOPE` | 任务的引用不在本图 `scope` 内 | 把该条加进 `scope`，或留给对应里程碑的图纸 |
+| `E_TRACE_REQ_UNCOVERED` | `scope` 内某条需求没有任何任务覆盖 | 加任务，或把它挂到已有任务的 `traces` |
+| `E_TRACE_AC_UNCOVERED` | `scope` 内某条验收没有任何任务覆盖 | 同上；每条 AC 至少一个任务 |
 
 ### 8.5 架构（8）
 
@@ -988,6 +1006,8 @@ PRD-0001 rev1。需求与验收不在本图重复。
 ```
 
 > 这份样例的 `drawing_hash` 是 `448a1ba3ea1e3917fe9e81d6e01f926eb0dbedd12a17b4978ec57b33a5ea6e5b`，用 §9 的 canonical 公式实算得出；可直接当作校验器的第一个测试向量。
+>
+> **注意**：这份样例写于 `milestone` / `scope` 之前，不能通过现行校验；它只作为哈希黄金向量保留。真实图纸见 `drawings/DRW-0001.md`，样例更新记在 `docs/TODO.md`。
 
 ## 11. 已定（2026-10-19 第二轮）
 
@@ -1021,3 +1041,4 @@ PRD-0001 rev1。需求与验收不在本图重复。
 | 2026-10-19 | 初稿：图级剖面、任务块、触发器、接线合同、39 码、样例 |
 | 2026-10-19 | 第二轮：ceilings 定为 400/15/60（DF 实测 p75–p90）；图纸可代确认（supervisor + capability_ref），PRD 必须 operator；集成任务允许 0 个；码表 42 个 |
 | 2026-10-19 | 机器无关：命令改 `{python}`；新增 `E_CMD_NOT_PORTABLE`（43 码）；`prd.hash` 与 `drawing_hash` 重算 |
+| 2026-10-20 | 第一张真实图纸暴露"整体 PRD + 按里程碑切图"与全量覆盖冲突：新增 `milestone` / `scope`（§3、§3.3），覆盖只在 `scope` 内判定；新增 `E_SCOPE_EMPTY`、`E_TRACE_OUT_OF_SCOPE`（45 码）；`check` 增加 `--stage list`（确认前只读自检） |

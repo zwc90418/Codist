@@ -1,0 +1,286 @@
+"""图纸校验入口：两阶段校验、PRD 三方核对与通过后落盘。
+
+``check`` 默认 full：先跑全部检查（结构错短路），通过后按“事件 → 产物 →
+registry”顺序落盘；``--stage list`` 跳过 confirmation 与所有写盘，供确认前自检。
+
+退出码：0 pass / 2 reject / 3 内部或调用错误 / 4 账本被占用（可重试）。
+契约见 ``docs/DRAWING.draft.md``。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from contextlib import nullcontext
+from pathlib import Path
+from typing import Any, Iterable, Sequence
+
+from .canonical import sha256_hex
+from .drawing_checks import run_checks
+from .drawing_codes import DRAWING_CODES, drawing_finding
+from .drawing_parse import parse_document
+from .drawing_prd import check_prd_consistency, read_prd_block
+from .drawing_registry import (
+    append_registry,
+    artifact_bytes,
+    load_registry,
+    write_artifact,
+)
+from .drawing_schema import (
+    add,
+    check_confirmation,
+    check_ids,
+    check_revision,
+    check_structure,
+    drawing_hash,
+    is_dict,
+    is_str,
+)
+from .ledger import Ledger, LedgerBusy
+from .prd_registry import load_registry as load_prd_registry
+
+
+def validate_machine(
+    block: dict[str, Any],
+    *,
+    stage: str = "full",
+    prd_block: Any = None,
+    registry_entries: Iterable[dict[str, Any]] | None = None,
+    ledger_events: Iterable[dict[str, Any]] | None = None,
+    artifact_dir: str | Path | None = None,
+    prd_registry_entries: Iterable[dict[str, Any]] | None = None,
+) -> list[dict[str, str]]:
+    """校验机器块。
+
+    参数语义：
+
+    - ``registry_entries``：``drawings/REGISTRY.json`` 的条目；``None`` 表示跳过
+      版本核对（表驱动测试用），空列表表示“还没有任何图纸”。
+    - ``prd_block``：PRD 机器块，用于追溯 id 与重算 ``prd_hash``。
+    - ``ledger_events`` / ``artifact_dir``：账本事件与 ``prd/`` 产物目录；
+      ``None`` 跳过对应一侧。``prd_registry_entries`` 是 ``prd/REGISTRY.json``。
+    """
+    if stage not in {"list", "full"}:
+        raise ValueError(f"未知阶段：{stage}")
+
+    findings: list[dict[str, str]] = []
+    check_structure(block, stage, findings)
+    if findings:  # 结构错短路，避免后续检查产生噪音
+        return findings
+
+    check_ids(block, findings)
+    check_revision(block, registry_entries, findings)
+    _check_ledger_revision(block, ledger_events, findings)
+    run_checks(block, prd_block, findings)
+    check_prd_consistency(
+        block,
+        prd_block,
+        ledger_events,
+        artifact_dir,
+        prd_registry_entries,
+        findings,
+    )
+    if stage == "full":
+        check_confirmation(block, findings)
+    return findings
+
+
+def read_document(
+    path: str | Path,
+) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
+    """读文件并切出机器块；编码错误按解析失败处理。"""
+    raw = Path(path).read_bytes()
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return None, [drawing_finding("E_BLOCK_NOT_JSON", "/", "文件不是合法 UTF-8，无法解析机器块")]
+    return parse_document(text)
+
+
+def _check_ledger_revision(
+    block: dict[str, Any],
+    events: Iterable[dict[str, Any]] | None,
+    findings: list[dict[str, str]],
+) -> None:
+    """账本也是图纸版本的判据：同版本不同哈希必须拒绝，不能靠 registry 缺失绕过。"""
+    if events is None:
+        return
+    drawing_id = block.get("drawing_id")
+    revision = block.get("revision")
+    current = drawing_hash(block) if is_dict(block) else ""
+    for event in events:
+        if not is_dict(event) or event.get("type") != "drawing.validated":
+            continue
+        payload = event.get("payload")
+        if not is_dict(payload):
+            continue
+        if payload.get("drawing_id") != drawing_id or payload.get("revision") != revision:
+            continue
+        if payload.get("drawing_hash") != current:
+            add(
+                findings,
+                "E_REVISION_REWRITTEN",
+                "/revision",
+                f"账本已有 {drawing_id} rev{revision} 且 drawing_hash 不同；同版本不许改写",
+            )
+        return
+
+
+def check_file(
+    path: str | Path,
+    *,
+    stage: str = "full",
+    root: str | Path = ".",
+) -> list[dict[str, str]]:
+    """读一份图纸并校验；full 通过后在写者锁内落事件、产物与 registry。"""
+    block, parse_findings = read_document(path)
+    if block is None or parse_findings:
+        return parse_findings
+    if stage == "list":
+        prd_block, prd_findings = read_prd_block(root, block)
+        if prd_findings:
+            return prd_findings
+        ledger = Ledger(root)
+        return validate_machine(
+            block,
+            stage="list",
+            prd_block=prd_block,
+            registry_entries=load_registry(root),
+            ledger_events=ledger.verified_events(),
+            artifact_dir=Path(root) / "prd",
+            prd_registry_entries=load_prd_registry(root),
+        )
+
+    prd_block, prd_findings = read_prd_block(root, block)
+    ledger = Ledger(root)
+    with ledger.locked():
+        findings = validate_machine(
+            block,
+            stage="full",
+            prd_block=prd_block,
+            registry_entries=load_registry(root),
+            ledger_events=ledger.verified_events(),
+            artifact_dir=Path(root) / "prd",
+            prd_registry_entries=load_prd_registry(root),
+        )
+        findings = prd_findings + findings
+        if findings:
+            return findings
+        _commit(root, block, ledger=ledger, locked=True)
+    return []
+
+
+def _validated_payload(block: dict[str, Any], json_hash: str) -> dict[str, Any]:
+    prd = block["prd"]
+    return {
+        "drawing_id": block["drawing_id"],
+        "revision": block["revision"],
+        "drawing_hash": drawing_hash(block),
+        "json_hash": json_hash,
+        "prd": {"id": prd["id"], "rev": prd["rev"], "hash": prd["hash"]},
+        "task_ids": sorted(
+            task["task_id"] for task in block["tasks"] if is_str(task.get("task_id"))
+        ),
+    }
+
+
+def _commit(
+    root: str | Path,
+    block: dict[str, Any],
+    *,
+    ledger: Ledger | None = None,
+    locked: bool = False,
+) -> None:
+    """事件 → 产物 → registry；重复校验幂等，不新增事件、不改字节。"""
+    ledger = ledger or Ledger(root)
+    guard = nullcontext() if locked else ledger.locked()
+    with guard:
+        data = artifact_bytes(block)
+        payload = _validated_payload(block, sha256_hex(data))
+        event = ledger.find_event(
+            "drawing.validated",
+            drawing_id=payload["drawing_id"],
+            revision=payload["revision"],
+            drawing_hash=payload["drawing_hash"],
+        )
+        if event is None:
+            event = ledger.append(
+                "drawing.validated",
+                {"role": "validator", "id": "codist.drawing"},
+                {
+                    "kind": "drawing",
+                    "id": payload["drawing_id"],
+                    "rev": payload["revision"],
+                },
+                payload,
+                locked=True,
+            )
+        write_artifact(root, block)
+        append_registry(
+            root,
+            {
+                "drawing_id": payload["drawing_id"],
+                "revision": payload["revision"],
+                "drawing_hash": payload["drawing_hash"],
+                "prd_hash": payload["prd"]["hash"],
+                "at": event["at"],
+            },
+        )
+
+
+class _ArgumentParser(argparse.ArgumentParser):
+    """用法错误返回 3，不占用 2（2 表示校验拒绝）。"""
+
+    def error(self, message: str) -> None:  # pragma: no cover - argparse 调用
+        raise ValueError(message)
+
+
+def _print_findings(findings: list[dict[str, str]], as_json: bool) -> None:
+    if as_json:
+        print(json.dumps(findings, ensure_ascii=False, indent=2))
+        return
+    if not findings:
+        print("pass")
+        return
+    for item in findings:
+        print(f"{item['code']} {item['path']}: {item['message']}")
+        print(f"  fix: {DRAWING_CODES[item['code']].fix}")
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = _ArgumentParser(prog="{python} -m codist.drawing")
+    subcommands = parser.add_subparsers(dest="command", required=True)
+    check = subcommands.add_parser("check", help="校验一份图纸")
+    check.add_argument("file", help="图纸路径，如 drawings/DRW-0001.md")
+    check.add_argument(
+        "--stage",
+        choices=("list", "full"),
+        default="full",
+        help="list = 确认前自检（不写盘）；full = 正式校验（要求签名并落产物）",
+    )
+    check.add_argument("--json", action="store_true", dest="as_json", help="输出 findings JSON")
+    check.add_argument("--root", default=".", help="项目根目录（registry / 产物相对它定位）")
+
+    try:
+        args = parser.parse_args(argv)
+    except ValueError as exc:
+        parser.print_usage(sys.stderr)
+        print(f"codist.drawing: {exc}", file=sys.stderr)
+        return 3
+
+    try:
+        findings = check_file(args.file, stage=args.stage, root=args.root)
+    except LedgerBusy as exc:
+        print(f"codist.drawing: 账本被另一个写者持有，可稍后重试：{exc}", file=sys.stderr)
+        return 4
+    except (OSError, RuntimeError) as exc:
+        print(f"codist.drawing: 内部错误：{exc}", file=sys.stderr)
+        return 3
+
+    _print_findings(findings, args.as_json)
+    return 0 if not findings else 2
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())

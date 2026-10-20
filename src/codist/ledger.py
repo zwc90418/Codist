@@ -146,6 +146,9 @@ def validate_payload(event_type: str, payload: Any) -> None:
     """按事件类型校验 payload 形状；未登记的 payload 形状暂不约束。"""
     if not isinstance(payload, dict):
         raise LedgerError("payload 必须是 JSON 对象")
+    if event_type == "drawing.validated":
+        _validate_drawing_payload(payload)
+        return
     if event_type != "prd.registered":
         return
     required = {
@@ -175,6 +178,31 @@ def validate_payload(event_type: str, payload: Any) -> None:
         payload["confirmed_at"], str
     ):
         raise LedgerError("prd.registered 的确认人与确认时间必须是字符串")
+
+
+def _validate_drawing_payload(payload: dict[str, Any]) -> None:
+    """``drawing.validated``：图纸 id、版本、两个哈希、PRD 引用与任务清单。"""
+    required = {"drawing_id", "revision", "drawing_hash", "json_hash", "prd", "task_ids"}
+    if set(payload) != required:
+        raise LedgerError("drawing.validated payload 字段不匹配")
+    if not isinstance(payload["drawing_id"], str) or not payload["drawing_id"]:
+        raise LedgerError("drawing.validated.drawing_id 必须是非空字符串")
+    if not _is_int(payload["revision"]) or payload["revision"] < 1:
+        raise LedgerError("drawing.validated.revision 必须是 ≥1 的整数")
+    if not _is_hex64(payload["drawing_hash"]) or not _is_hex64(payload["json_hash"]):
+        raise LedgerError("drawing.validated 的哈希必须是 64 位十六进制")
+    prd = payload["prd"]
+    if not isinstance(prd, dict) or set(prd) != {"id", "rev", "hash"}:
+        raise LedgerError("drawing.validated.prd 必须是 {id,rev,hash}")
+    if not isinstance(prd["id"], str) or not prd["id"]:
+        raise LedgerError("drawing.validated.prd.id 必须是非空字符串")
+    if not _is_int(prd["rev"]) or prd["rev"] < 1:
+        raise LedgerError("drawing.validated.prd.rev 必须是 ≥1 的整数")
+    if not _is_hex64(prd["hash"]):
+        raise LedgerError("drawing.validated.prd.hash 必须是 64 位十六进制")
+    task_ids = payload["task_ids"]
+    if not isinstance(task_ids, list) or any(not isinstance(item, str) for item in task_ids):
+        raise LedgerError("drawing.validated.task_ids 必须是字符串数组")
 
 
 def verify_events(events: list[dict[str, Any]]) -> int:

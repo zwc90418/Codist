@@ -8,14 +8,16 @@
 
 ## 状态
 
-M1（PRD + 账本）：PRD 校验、确认与注册已落地；账本可追加事件并校验哈希链。图纸校验器待做。
+M1（PRD + 账本 + 图纸校验）：PRD 校验、确认与注册已落地；账本可追加事件并校验哈希链；图纸校验器已落地，`drawings/DRW-0001.md` 通过 list 自检，等待操作员确认后生成 `rev1.json` 与 registry。账本的 fold/轮转/归档仍是下一步。
 
 ## 开发
 
 ```text
-{python} -m unittest discover -s tests -t . -v     # 从仓库根目录，无需安装
-{python} -m codist.prd check prd/PRD-0001.md       # 只读校验，安装本包后
-{python} -m codist.prd register prd/PRD-0001.md    # 校验通过后注册
+{python} -m unittest discover -s tests -t . -v          # 从仓库根目录，无需安装
+{python} -m codist.prd check prd/PRD-0001.md            # 只读校验，安装本包后
+{python} -m codist.prd register prd/PRD-0001.md         # 校验通过后注册
+{python} -m codist.drawing check --stage list drawings/DRW-0001.md   # 确认前自检
+{python} -m codist.drawing check drawings/DRW-0001.md                # 确认后落产物
 ```
 
 ## 目录
