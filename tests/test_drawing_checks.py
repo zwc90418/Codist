@@ -140,6 +140,7 @@ CASES = {
     "E_FIELD_MISSING": _mut(lambda b: b.pop("title")),
     "E_FIELD_UNKNOWN": _mut(lambda b: b.__setitem__("titel", "拼错")),
     "E_TYPE_MISMATCH": _mut(lambda b: b.__setitem__("revision", "1")),
+    "E_FIELD_OUT_OF_RANGE": _mut(lambda b: b.__setitem__("title", "长" * 81)),
     "E_SCOPE_EMPTY": _mut(lambda b: b["scope"].__setitem__("ac_refs", [])),
     # 标识与版本
     "E_ID_FORMAT": _mut(lambda b: b.__setitem__("drawing_id", "DRW-1")),
@@ -246,6 +247,104 @@ class EveryCodeHasFixtureTest(unittest.TestCase):
             with self.subTest(code=code):
                 found = codes_of(run())
                 self.assertIn(code, found, f"{code} 未被触发；实际 {found}")
+
+
+class TaskContractTest(unittest.TestCase):
+    """deliverables / expected / must_not：形状与证据链。"""
+
+    def test_missing_deliverables(self) -> None:
+        block = minimal_drawing()
+        del block["tasks"][0]["deliverables"]
+        self.assertIn("E_FIELD_MISSING", codes_of(_validate(block)))
+
+    def test_empty_deliverables(self) -> None:
+        block = minimal_drawing()
+        block["tasks"][0]["deliverables"] = []
+        self.assertIn("E_FIELD_MISSING", codes_of(_validate(block)))
+
+    def test_bad_deliverable_kind(self) -> None:
+        block = minimal_drawing()
+        block["tasks"][0]["deliverables"][0]["kind"] = "code"
+        self.assertIn("E_TYPE_MISMATCH", codes_of(_validate(block)))
+
+    def test_duplicate_deliverable_id(self) -> None:
+        block = minimal_drawing()
+        block["tasks"][0]["deliverables"].append(
+            copy.deepcopy(block["tasks"][0]["deliverables"][0])
+        )
+        self.assertIn("E_ID_DUPLICATE", codes_of(_validate(block)))
+
+    def test_missing_deliverable_shape(self) -> None:
+        block = minimal_drawing()
+        block["tasks"][0]["deliverables"][0].pop("shape")
+        self.assertIn("E_FIELD_MISSING", codes_of(_validate(block)))
+
+    def test_expected_machine_run_unknown(self) -> None:
+        block = minimal_drawing()
+        block["tasks"][0]["expected"][0]["run"] = "C-99"
+        self.assertIn("E_EVIDENCE_UNKNOWN", codes_of(_validate(block)))
+
+    def test_expected_machine_run_not_in_evidence(self) -> None:
+        block = minimal_drawing()
+        task = block["tasks"][0]
+        task["steps"].append(
+            {
+                "n": 2,
+                "action": "补一条不在 evidence 的命令",
+                "run": {
+                    "id": "C-02",
+                    "cmd": "{python} -m unittest tests.test_demo",
+                    "expect_exit": 0,
+                },
+            }
+        )
+        task["expected"][0]["run"] = "C-02"
+        findings = _validate(block)
+        self.assertIn("E_EVIDENCE_UNKNOWN", codes_of(findings))
+
+    def test_manual_expected_must_not_bind_run(self) -> None:
+        block = minimal_drawing()
+        block["tasks"][0]["expected"][0] = {
+            "id": "X-01",
+            "kind": "manual",
+            "run": "C-01",
+            "assert": "评审确认接口形状",
+        }
+        self.assertIn("E_TYPE_MISMATCH", codes_of(_validate(block)))
+
+    def test_manual_expected_passes(self) -> None:
+        block = minimal_drawing()
+        block["tasks"][0]["expected"][0] = {
+            "id": "X-01",
+            "kind": "manual",
+            "assert": "评审确认封套 11 字段未变",
+        }
+        self.assertEqual(_validate(block), [])
+
+    def test_must_not_empty(self) -> None:
+        block = minimal_drawing()
+        block["tasks"][0]["must_not"] = []
+        self.assertIn("E_FIELD_MISSING", codes_of(_validate(block)))
+
+    def test_must_not_blank_entry(self) -> None:
+        block = minimal_drawing()
+        block["tasks"][0]["must_not"] = ["  "]
+        self.assertIn("E_FIELD_MISSING", codes_of(_validate(block)))
+
+    def test_unknown_expected_field(self) -> None:
+        block = minimal_drawing()
+        block["tasks"][0]["expected"][0]["note"] = "多余"
+        self.assertIn("E_FIELD_UNKNOWN", codes_of(_validate(block)))
+
+    def test_deliverable_shape_too_long(self) -> None:
+        block = minimal_drawing()
+        block["tasks"][0]["deliverables"][0]["shape"] = "长" * 301
+        self.assertIn("E_FIELD_OUT_OF_RANGE", codes_of(_validate(block)))
+
+    def test_expected_assert_too_long(self) -> None:
+        block = minimal_drawing()
+        block["tasks"][0]["expected"][0]["assert"] = "长" * 301
+        self.assertIn("E_FIELD_OUT_OF_RANGE", codes_of(_validate(block)))
 
 
 if __name__ == "__main__":  # pragma: no cover

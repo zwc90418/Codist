@@ -4,6 +4,7 @@
 
 - ``drawing_graph``：依赖图、入口可达、集成任务、PRD 追溯与 scope 覆盖；
 - ``drawing_arch``：层 / 模块 / 上限 / 触发器声明 / authority / 接线；
+- ``drawing_task``：任务交付物、可判定断言与语义禁区；
 - 本模块：步骤、done_when、命令可移植性、forbidden，并负责汇总。
 
 契约见 ``docs/DRAWING.draft.md`` §7.4 与 §8。
@@ -27,12 +28,14 @@ from .drawing_schema import (
     run_ok,
     tasks_of,
 )
+from .drawing_task import check_task_contracts
 
 __all__ = [
     "check_all",
     "check_architecture",
     "check_graph",
     "check_steps",
+    "check_task_contracts",
     "check_traces",
     "check_wiring",
     "run_checks",
@@ -48,6 +51,7 @@ def run_checks(
     check_architecture(block, findings)
     check_wiring(block, findings)
     check_steps(block, findings)
+    check_task_contracts(block, findings)
 
 
 check_all = run_checks

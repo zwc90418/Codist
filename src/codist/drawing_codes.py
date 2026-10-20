@@ -21,6 +21,7 @@ DRAWING_CODES: dict[str, Code] = {
     "E_FIELD_MISSING": Code("按 path 指向的位置补上该必填字段"),
     "E_FIELD_UNKNOWN": Code("删掉未定义字段，或改成正确字段名（常见：deps → depends_on）"),
     "E_TYPE_MISMATCH": Code("按 message 把该字段改成声明的类型（字符串 / 整数 / 数组 / 对象）"),
+    "E_FIELD_OUT_OF_RANGE": Code("按 message 改正长度、条数或取值范围；删除多余项或补足最小条数"),
     "E_SCOPE_EMPTY": Code(
         "补 scope{req_refs:[...],ac_refs:[...]}，两侧都非空、不重复，列出本图负责的条目"
     ),

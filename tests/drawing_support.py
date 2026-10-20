@@ -48,6 +48,23 @@ def minimal_task(
             }
         ],
         "done_when": {"evidence": [run_id], "fail": ["命令退出 0 但没有断言"]},
+        "deliverables": [
+            {
+                "id": "D-01",
+                "kind": "api",
+                "name": "demo.run",
+                "shape": "run(args) -> int；非法参数返回 2",
+            }
+        ],
+        "expected": [
+            {
+                "id": "X-01",
+                "kind": "machine",
+                "run": run_id,
+                "assert": "demo run 正常退出 0；坏参数退出 2",
+            }
+        ],
+        "must_not": ["不得改变事件封套"],
         "traces": {"prd": None, "req_refs": list(req_refs), "ac_refs": list(ac_refs)},
         "touches": [],
         "declarations": {"authority_of": list(authority)},

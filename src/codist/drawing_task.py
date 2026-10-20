@@ -1,0 +1,265 @@
+"""任务合同检查：``deliverables`` / ``expected`` / ``must_not``。
+
+这三个字段回答"任务结束后多了什么、哪条命令证明它、哪些语义不许变"。
+校验只认边界形状与引用，不规定内部实现：
+
+- 交付物必须有 id / kind / name / shape；
+- machine 断言必须绑定本任务真实存在的 run，且该 run 进入 done_when.evidence；
+- manual 断言不绑 run，断言文字必须非空；
+- must_not 是语义禁区，不能为空。
+
+实现步骤、文件写集、owner/lease 不在本模块：写集是上一代的失败来源。
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from .drawing_schema import (
+    add,
+    is_dict,
+    is_list,
+    is_str,
+    items,
+    nonempty,
+    tasks_of,
+)
+
+DELIVERABLE_KINDS = frozenset(
+    {"api", "type", "schema", "command", "artifact", "receipt"}
+)
+EXPECTED_KINDS = frozenset({"machine", "manual"})
+DELIVERABLE_ID = r"D-\d{2}"
+EXPECTED_ID = r"X-\d{2}"
+MAX_NAME = 120
+MAX_SHAPE = 300
+MAX_ASSERT = 300
+MAX_MUST_NOT = 5
+
+
+def check_task_contracts(
+    block: dict[str, Any], findings: list[dict[str, str]]
+) -> None:
+    """逐任务检查三个合同字段；结构缺字段由 drawing_schema 先报。"""
+    for position, task in enumerate(tasks_of(block)):
+        _check_deliverables(task, position, findings)
+        _check_expected(task, position, findings)
+        _check_must_not(task, position, findings)
+
+
+def _check_deliverables(
+    task: dict[str, Any], position: int, findings: list[dict[str, str]]
+) -> None:
+    path = f"/tasks/{position}/deliverables"
+    value = task.get("deliverables")
+    if not is_list(value) or not value:
+        add(findings, "E_FIELD_MISSING", path, "deliverables 至少 1 条：任务交付了什么")
+        return
+    seen: set[str] = set()
+    for offset, item in enumerate(value):
+        sub = f"{path}/{offset}"
+        if not is_dict(item):
+            add(findings, "E_TYPE_MISMATCH", sub, "deliverable 必须是对象")
+            continue
+        _check_keys(item, ("id", "kind", "name", "shape"), sub, findings)
+        _check_unknown(item, {"id", "kind", "name", "shape", "invariants"}, sub, findings)
+        item_id = item.get("id")
+        if is_str(item_id):
+            if not re.fullmatch(DELIVERABLE_ID, item_id):
+                add(findings, "E_ID_FORMAT", f"{sub}/id", "deliverable id 必须是 D-01 形式")
+            if item_id in seen:
+                add(findings, "E_ID_DUPLICATE", f"{sub}/id", f"deliverable id 重复：{item_id}")
+            seen.add(item_id)
+        kind = item.get("kind")
+        if is_str(kind) and kind not in DELIVERABLE_KINDS:
+            add(
+                findings,
+                "E_TYPE_MISMATCH",
+                f"{sub}/kind",
+                "kind 只能是 api / type / schema / command / artifact / receipt",
+            )
+        for key, label, limit in (
+            ("name", "名称", MAX_NAME),
+            ("shape", "形状", MAX_SHAPE),
+        ):
+            if key not in item:
+                continue
+            if not nonempty(item.get(key)):
+                add(findings, "E_FIELD_MISSING", f"{sub}/{key}", f"deliverable {label}不能为空")
+            elif len(item[key]) > limit:
+                add(
+                    findings,
+                    "E_FIELD_OUT_OF_RANGE",
+                    f"{sub}/{key}",
+                    f"deliverable {label}不能超过 {limit} 字",
+                )
+        _check_invariants(item.get("invariants"), sub, findings)
+
+
+def _check_invariants(
+    value: Any, path: str, findings: list[dict[str, str]]
+) -> None:
+    if value is None:
+        return
+    if not is_list(value) or not value:
+        add(findings, "E_TYPE_MISMATCH", f"{path}/invariants", "invariants 必须是非空数组")
+        return
+    if len(value) > 5:
+        add(
+            findings,
+            "E_FIELD_OUT_OF_RANGE",
+            f"{path}/invariants",
+            "invariants 最多 5 条",
+        )
+    for offset, item in enumerate(value):
+        if not nonempty(item):
+            add(
+                findings,
+                "E_FIELD_MISSING",
+                f"{path}/invariants/{offset}",
+                "invariant 必须是非空字符串",
+            )
+
+
+def _check_expected(
+    task: dict[str, Any], position: int, findings: list[dict[str, str]]
+) -> None:
+    path = f"/tasks/{position}/expected"
+    value = task.get("expected")
+    if not is_list(value) or not value:
+        add(findings, "E_FIELD_MISSING", path, "expected 至少 1 条：哪条命令/评审证明它")
+        return
+    run_ids = _run_ids(task)
+    evidence = _evidence_ids(task)
+    seen: set[str] = set()
+    for offset, item in enumerate(value):
+        sub = f"{path}/{offset}"
+        if not is_dict(item):
+            add(findings, "E_TYPE_MISMATCH", sub, "expected 必须是对象")
+            continue
+        _check_keys(item, ("id", "kind", "assert"), sub, findings)
+        _check_unknown(item, {"id", "kind", "run", "assert"}, sub, findings)
+        item_id = item.get("id")
+        if is_str(item_id):
+            if not re.fullmatch(EXPECTED_ID, item_id):
+                add(findings, "E_ID_FORMAT", f"{sub}/id", "expected id 必须是 X-01 形式")
+            if item_id in seen:
+                add(findings, "E_ID_DUPLICATE", f"{sub}/id", f"expected id 重复：{item_id}")
+            seen.add(item_id)
+        kind = item.get("kind")
+        if is_str(kind) and kind not in EXPECTED_KINDS:
+            add(findings, "E_TYPE_MISMATCH", f"{sub}/kind", "kind 只能是 machine / manual")
+        if "assert" in item:
+            if not nonempty(item.get("assert")):
+                add(findings, "E_FIELD_MISSING", f"{sub}/assert", "assert 必须写清证明什么")
+            elif len(item["assert"]) > MAX_ASSERT:
+                add(
+                    findings,
+                    "E_FIELD_OUT_OF_RANGE",
+                    f"{sub}/assert",
+                    f"assert 不能超过 {MAX_ASSERT} 字",
+                )
+        if kind == "machine":
+            _check_machine_run(item, sub, run_ids, evidence, findings)
+        elif kind == "manual" and "run" in item:
+            add(
+                findings,
+                "E_TYPE_MISMATCH",
+                f"{sub}/run",
+                "manual 断言不绑 run；由评审检查点证明",
+            )
+
+
+def _check_machine_run(
+    item: dict[str, Any],
+    path: str,
+    run_ids: set[str],
+    evidence: set[str] | None,
+    findings: list[dict[str, str]],
+) -> None:
+    run = item.get("run")
+    if not nonempty(run):
+        add(findings, "E_FIELD_MISSING", f"{path}/run", "machine 断言必须绑定 steps[].run.id")
+        return
+    if run not in run_ids:
+        add(
+            findings,
+            "E_EVIDENCE_UNKNOWN",
+            f"{path}/run",
+            f"machine 断言引用了本任务不存在的 run：{run}",
+        )
+        return
+    if evidence is not None and run not in evidence:
+        add(
+            findings,
+            "E_EVIDENCE_UNKNOWN",
+            f"{path}/run",
+            f"machine 断言的 run {run} 不在 done_when.evidence 中，不算收口证据",
+        )
+
+
+def _check_must_not(
+    task: dict[str, Any], position: int, findings: list[dict[str, str]]
+) -> None:
+    path = f"/tasks/{position}/must_not"
+    value = task.get("must_not")
+    if not is_list(value) or not value:
+        add(findings, "E_FIELD_MISSING", path, "must_not 至少 1 条语义禁区")
+        return
+    if len(value) > MAX_MUST_NOT:
+        add(
+            findings,
+            "E_FIELD_OUT_OF_RANGE",
+            path,
+            f"must_not 最多 {MAX_MUST_NOT} 条；多了说明任务该拆",
+        )
+    for offset, item in enumerate(value):
+        if not nonempty(item):
+            add(
+                findings,
+                "E_FIELD_MISSING",
+                f"{path}/{offset}",
+                "must_not 必须是非空字符串",
+            )
+
+
+def _run_ids(task: dict[str, Any]) -> set[str]:
+    result: set[str] = set()
+    for step in items(task.get("steps")):
+        run = step.get("run")
+        if is_dict(run) and nonempty(run.get("id")):
+            result.add(run["id"])
+    return result
+
+
+def _evidence_ids(task: dict[str, Any]) -> set[str] | None:
+    done = task.get("done_when")
+    if not is_dict(done):
+        return None
+    evidence = done.get("evidence")
+    if not is_list(evidence):
+        return None
+    return {item for item in evidence if is_str(item)}
+
+
+def _check_keys(
+    item: dict[str, Any],
+    keys: tuple[str, ...],
+    path: str,
+    findings: list[dict[str, str]],
+) -> None:
+    for key in keys:
+        if key not in item:
+            add(findings, "E_FIELD_MISSING", f"{path}/{key}", f"缺少字段 {key}")
+
+
+def _check_unknown(
+    item: dict[str, Any],
+    allowed: set[str],
+    path: str,
+    findings: list[dict[str, str]],
+) -> None:
+    for key in item:
+        if key not in allowed:
+            add(findings, "E_FIELD_UNKNOWN", f"{path}/{key}", f"未定义字段 {key}")

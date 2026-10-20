@@ -1,4 +1,4 @@
-"""图纸码表：恰好 45 个，每个都有可执行 fix、block 严重度，且写进契约文档。"""
+"""图纸码表：恰好 46 个，每个都有可执行 fix、block 严重度，且写进契约文档。"""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ class DrawingCodesHaveFixTest(unittest.TestCase):
                 self.assertIn(name, text, f"{name} 没写进 docs/DRAWING.draft.md")
 
     def test_count_matches_contract(self) -> None:
-        self.assertEqual(len(DRAWING_CODES), 45)
+        self.assertEqual(len(DRAWING_CODES), 46)
 
     def test_unknown_code_rejected(self) -> None:
         with self.assertRaises(KeyError):

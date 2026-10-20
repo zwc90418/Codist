@@ -3,6 +3,7 @@
 > 状态：**草稿**。除 §11 外均已定。
 > 依据：`AGENTS.md` 三条硬规矩、`docs/REQUIREMENTS.draft.md`、`docs/PRD.draft.md`、2026-10-19 图纸讨论。
 > 读者：写图纸的 agent、校验器实现者、评审者。
+> 写图 agent 的速查与检查清单：`skills/codist-drawing/SKILL.md`。
 
 ## 0. 一句话
 
@@ -104,12 +105,54 @@ drawings/REGISTRY.json          校验器独占写，只追加
 | `order_reason` | 否 | 一句话解释为什么是这个顺序 |
 | `prerequisite` | 是 | 谓词数组：`task_accepted(T01)` / `command_pass(cmd)` / `path_exists(p)` / `env(K=V)` / `prd_registered(PRD-0001,1)` |
 | `steps` | 是 | `[{n, action, run{id, cmd, expect_exit}, expect?, intent?:"red\|green"}]`；`n` 从 1 连续 |
-| `done_when` | 是 | `{evidence:[run.id], fail:[字符串，≥1]}` |
+| `done_when` | 是 | `{evidence:[run.id], fail:[字符串，≥1]}`；`evidence` 必须包含所有 machine `expected.run` |
+| `deliverables` | 是 | `[{id:"D-01", kind, name, shape, invariants?}]`，≥1；见 §4.1 |
+| `expected` | 是 | `[{id:"X-01", kind:"machine\|manual", run?, assert}]`，≥1；machine 必须绑定本任务的 run |
+| `must_not` | 是 | 非空字符串数组，1–5 条；本任务的**语义**禁区，不是路径写集 |
 | `traces` | 是 | `{prd:{id,rev,hash}, req_refs[], ac_refs[]}` |
 | `touches` | 是（可空） | 触发器数组，见 §5 |
 | `declarations` | 是 | 见 §5；`authority_of` 对 build/fix 必填 |
 
 **`done_when.fail` 是反例断言**：什么情况看着绿但不算完成（例如"C-02 退出 0 但 `index.json` 未更新"）。空数组直接拒——这一条是从上一代"不得把警告写成 PASS"学来的，但改成了字段。
+
+### 4.1 `deliverables` / `expected` / `must_not`：任务到底交付什么
+
+PRD 的 AC 是**产品级结果**（"verify 通过"），不是任务级接口。只引用 AC，工人仍要自己发明"这个任务结束后世界上多了哪个符号、什么形状"。三个字段就是补这一段，**不是**写集：
+
+| 字段 | 回答的问题 | 不接受的写法 |
+|---|---|---|
+| `deliverables` | 任务结束后多了什么可被别人消费的东西？ | "实现轮转逻辑"（这是步骤，不是交付物） |
+| `expected` | 哪条命令/哪次评审能证明它真的成立？ | "测试通过"（没绑 run，也没说测什么） |
+| `must_not` | 这个任务明确不许改变什么语义？ | "不要改太多"（不可判定） |
+
+**`deliverables[]`**：
+
+| 字段 | 约束 |
+|---|---|
+| `id` | `^D-\d{2}$`，同任务内唯一 |
+| `kind` | `api` / `type` / `schema` / `command` / `artifact` / `receipt` |
+| `name` | 符号、命令、文件或收据名，1–120 字；如 `ledger_model.fold(events)` |
+| `shape` | 签名 / 字段 / 格式 / 不变量的**边界描述**，1–300 字；不写实现步骤 |
+| `invariants` | 可选，1–5 条短句；必须是可判定的性质 |
+
+交付物是**边界**：T01 交付 `fold(events)` 的返回形状，不规定内部怎么循环；T02 交付 `HEAD.json` 的字段，不规定用什么临时文件库。
+
+**`expected[]`**：
+
+| 字段 | 约束 |
+|---|---|
+| `id` | `^X-\d{2}$`，同任务内唯一 |
+| `kind` | `machine` / `manual` |
+| `run` | `machine` 必填，且必须是本任务 `steps[].run.id` 之一；该 run 还必须在 `done_when.evidence` 里 |
+| `assert` | 1–300 字，写"什么输入/什么输出/哪条负例"，不写"请检查" |
+
+- `machine`：由某条命令的退出码与测试夹具证明；命令必须是真跑，不是被 mock 的壳。
+- `manual`：由评审 pass 1 或 pass 3 的检查点证明；不绑 run，`assert` 要写清评审看什么。
+- 一条 `expected` 只证明一件事；不要把"功能 + 性能 + 安全"塞进一条。
+
+**`must_not[]`**：语义禁区，例如"不得改变 11 字段封套""不得新增事件类型""失败时不得写 registry"。路径禁区仍由顶层 `forbidden[]` 管；两者不能互相替代。
+
+> 这三个字段是**任务合同**，不是 DF 的写集/收据：不列允许修改的文件，不要求 owner/lease，不新增审批步骤。规模建议每个任务 3–6 条 `deliverables`、2–8 条 `expected`；超过就说明任务该拆了。
 
 **命令可移植**：所有 `run.cmd` / `e2e.cmd` / `invoke` 一律写 `{python} -m ...`，路径只写仓库相对 POSIX 路径；不写裸 `python`、绝对解释器路径、盘符或 `~`（`E_CMD_NOT_PORTABLE`）。规则见 `REQUIREMENTS.draft.md` §3.4。
 
@@ -188,9 +231,9 @@ check → 读 fix → 改机器块 → 再 check → … → exit 0 → 写 json
 
 结构 → 标识 → 图 → 架构 → 接线 → 一致性。只有**结构**错会短路（避免噪音）；其余一次给全。
 
-## 8. 码表（45 个，全部 block）
+## 8. 码表（46 个，全部 block）
 
-### 8.1 结构（9）
+### 8.1 结构（10）
 
 | 码 | 触发 | fix |
 |---|---|---|
@@ -202,6 +245,7 @@ check → 读 fix → 改机器块 → 再 check → … → exit 0 → 写 json
 | `E_FIELD_MISSING` | 必填字段缺失 | 按 `path` 指向的位置补字段 |
 | `E_FIELD_UNKNOWN` | 出现未定义字段 | 删掉，或改成正确字段名（常见：`deps`→`depends_on`） |
 | `E_TYPE_MISMATCH` | 类型不符 | 按 message 改成声明的类型 |
+| `E_FIELD_OUT_OF_RANGE` | 长度、条数或取值范围越界 | 按 message 改正；如标题 ≤80 字、deliverable.shape ≤300 字、must_not 1–5 条 |
 | `E_SCOPE_EMPTY` | `scope` 缺失、为空，或 req/ac 有一侧为空 | 补 `scope{req_refs:[...],ac_refs:[...]}`，列出本图负责的条目 |
 
 ### 8.2 标识（4）
@@ -1042,3 +1086,4 @@ PRD-0001 rev1。需求与验收不在本图重复。
 | 2026-10-19 | 第二轮：ceilings 定为 400/15/60（DF 实测 p75–p90）；图纸可代确认（supervisor + capability_ref），PRD 必须 operator；集成任务允许 0 个；码表 42 个 |
 | 2026-10-19 | 机器无关：命令改 `{python}`；新增 `E_CMD_NOT_PORTABLE`（43 码）；`prd.hash` 与 `drawing_hash` 重算 |
 | 2026-10-20 | 第一张真实图纸暴露"整体 PRD + 按里程碑切图"与全量覆盖冲突：新增 `milestone` / `scope`（§3、§3.3），覆盖只在 `scope` 内判定；新增 `E_SCOPE_EMPTY`、`E_TRACE_OUT_OF_SCOPE`（45 码）；`check` 增加 `--stage list`（确认前只读自检） |
+| 2026-10-20 | 图纸任务层只有需求引用与命令，缺交付物与断言：新增 `deliverables` / `expected` / `must_not`（§4.1），要求 machine 断言绑定本任务 run 且进入 `done_when.evidence`；不引入写集、owner/lease 或收据。补 `E_FIELD_OUT_OF_RANGE`（46 码）校验标题、交付物形状、断言与 must_not 条数的范围 |

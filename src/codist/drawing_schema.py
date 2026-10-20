@@ -20,7 +20,8 @@ ARCH_REQUIRED = ("layers", "modules", "forbidden_edges", "ceilings", "entrypoint
 ARCH_KEYS = frozenset(ARCH_REQUIRED) | {"resident", "adr"}
 TASK_REQUIRED = (
     "task_id", "title", "kind", "depends_on", "prerequisite",
-    "steps", "done_when", "traces", "touches", "declarations",
+    "steps", "done_when", "deliverables", "expected", "must_not",
+    "traces", "touches", "declarations",
 )
 TASK_KEYS = frozenset(TASK_REQUIRED) | {"order_reason"}
 TASK_KINDS = frozenset({"build", "fix", "integration"})
@@ -160,7 +161,7 @@ def check_structure(
         add(findings, "E_SCHEMA_UNKNOWN", "/schema", f"schema 必须是 {SCHEMA}")
     title = block.get("title")
     if is_str(title) and not 1 <= len(title) <= MAX_TITLE:
-        add(findings, "E_TYPE_MISMATCH", "/title", f"title 长度必须在 1–{MAX_TITLE} 字之间")
+        add(findings, "E_FIELD_OUT_OF_RANGE", "/title", f"title 长度必须在 1–{MAX_TITLE} 字之间")
 
     if is_dict(block.get("prd")):
         _check_prd(block["prd"], "/prd", findings)
@@ -292,7 +293,7 @@ def _check_task(item: Any, path: str, findings: list[dict[str, str]]) -> None:
         add(findings, "E_TYPE_MISMATCH", f"{path}/kind", "kind 只能是 build / fix / integration")
     title = item.get("title")
     if is_str(title) and not 1 <= len(title) <= MAX_TITLE:
-        add(findings, "E_TYPE_MISMATCH", f"{path}/title", f"title 长度必须在 1–{MAX_TITLE} 字之间")
+        add(findings, "E_FIELD_OUT_OF_RANGE", f"{path}/title", f"title 长度必须在 1–{MAX_TITLE} 字之间")
 
 
 def _check_confirmation_shape(
