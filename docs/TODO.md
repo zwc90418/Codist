@@ -1,11 +1,10 @@
 # 待办（等图纸或后续里程碑处理）
 
 > 这里只记**已确认要做、但现在不做**的项；每条写清触发时机与验收方式。
-> 当前里程碑：M1（PRD + 账本 + 图纸校验）。图纸校验器已落地；`drawings/DRW-0001.md` 已通过 list 自检，待操作员确认后跑 full 并落产物。
+> 当前里程碑：M1（PRD + 账本 + 图纸校验）。图纸校验器已落地；`drawings/DRW-0001.md` 已确认并落产物。
 
 ## 等操作员处理
 
-- [ ] **确认 `drawings/DRW-0001.md`**：`drawing_hash = 9627d3be06bb9edbc957f3b742b8830149656e14a853e14762b97f24b8eed4fa`；确认后加 `confirmation{by:"operator",at,drawing_hash}`，再跑 `codist.drawing check`。
 - [ ] **PRD rev2：同步码表计数**：REQ-05 与 AC-11 写"24 个 reason code"，实现已补到 25（`E_REGISTRY_MISMATCH`，注册一致性）。rev2 里改成 25，并重新确认、注册；图纸 `DRW-0001` 的 `prd.hash` 与 `traces.prd.hash` 随之更新并升 revision。
 
 ## 等下一版图纸 / M2
@@ -26,4 +25,5 @@
 
 - [ ] **`prd confirm` 辅助命令**：自动把当前 req/ac 写入 `projection`、重算 digest，减少手改出错。
 - [ ] **`register` 的 `--json` 输出**：目前成功/失败都是 JSON，但人类可读版（差异、下一步）还没做。
+- [ ] **写图 skill 完整化（等开发进度到位、需要实测时）**：`skills/codist-drawing/SKILL.md` 目前是草稿，frontmatter、触发条件、输入输出、完整示例和失败案例都要补；验收方式是让一个没有上下文的 agent 只凭 skill + PRD 写出一张能通过 `codist.drawing check` 的图，并记录卡点。未完成前不得当作正式 skill 发布。
 - [ ] **写图 skill 接入 DSH**：`skills/codist-drawing/SKILL.md` 已是仓库内 agent 说明，但还没注册进 DSH 技能目录；封装时把 frontmatter 与触发条件接到技能清单。

@@ -5,6 +5,8 @@ description: 写或修改 codist 施工图纸（codist/drawing@1）时使用。�
 
 # 写 codist 施工图纸
 
+> 状态：**草稿**。等开发进度上来、需要真实 agent 测试时，必须补齐 frontmatter、触发条件、输入输出、完整示例与端到端演练，再当正式 skill 发布；见 `docs/TODO.md`。
+
 ## 何时使用
 
 - 已有一份**已注册**的 PRD（`prd/REGISTRY.json` 有 rev/hash），要为某个里程碑写图纸；
