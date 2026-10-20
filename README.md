@@ -9,7 +9,7 @@
 
 ## 状态
 
-M1（PRD + 账本 + 图纸校验）：PRD 校验、确认与注册已落地；账本可追加事件并校验哈希链；图纸校验器已落地，除接线外还校验每个任务的 `deliverables` / `expected` / `must_not`。`drawings/DRW-0001.md` 已由 operator 确认，`rev1.json`、`drawings/REGISTRY.json` 与 `drawing.validated` 事件已生成。账本的 fold/轮转/归档仍是下一步。
+M1（PRD + 账本 + 图纸校验）：PRD 校验、确认与注册已落地，PRD-0001 已升 rev2（25 个 reason code）并注册；账本可追加事件并校验哈希链；图纸校验器已落地，除接线外还校验每个任务的 `deliverables` / `expected` / `must_not`。`drawings/DRW-0001.md` 已升 rev2 并由 operator 确认，`rev2.json`、`drawings/REGISTRY.json` 与 `drawing.validated` 事件已生成。账本的 fold/轮转/归档仍是下一步。
 
 ## 开发
 
