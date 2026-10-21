@@ -85,8 +85,8 @@ reqdiscuss/
 
 ## 待办
 
-L0 已实现（`codist.sources`），并已接进 `prd register` 作为注册门禁。`reqdiscuss/codist/` 的 125 个锚点里 53 条已判（27 条 `merged`、24 条 `out_of_scope`、2 条 `undecided`），剩 72 条候选仍是 `pending`，`check` 返回 exit 2 —— 所以现在**注册不了 PRD**，这正是要的。
+L0 已实现（`codist.sources`），并已接进 `prd register` 作为注册门禁。`reqdiscuss/codist/` 的 132 个锚点里 59 条已判（29 条 `merged`、28 条 `out_of_scope`、2 条 `undecided`），剩 73 条候选仍是 `pending`，`check` 返回 exit 2 —— 所以现在**注册不了 PRD**，这正是要的。
 
-那 72 条已归成 28 组，见 `docs/TRIAGE.md`。下一步是确认分组，再把 `prd` 判定与 `source_refs` 写上（`codist/prd@2` 起必填）。L1（条款级，约 500 条）暂不做；L2（双盲抽取）已定要进第一个里程碑。
+那 73 条已归成 29 组，见 `docs/TRIAGE.md`。下一步是确认分组，再把 `prd` 判定与 `source_refs` 写上（`codist/prd@2` 起必填）。L1（条款级，约 500 条）暂不做；L2（双盲抽取）已定要进第一个里程碑。
 
 `docs/AUDIT_PRD_COVERAGE.md` 记录了上一版 PRD 为什么丢了 20 条条款，写 PRD 时按它当检查清单。

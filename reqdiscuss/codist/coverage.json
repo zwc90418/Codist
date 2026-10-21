@@ -22,9 +22,8 @@
     },
     "codist/2026-10-21-decisions#05": {
       "title": "待确认",
-      "verdict": "undecided",
-      "owner": "operator",
-      "note": "2 条：争议第二步沿用裁判还是直接问人、要补一个「回发证据要求自查」的重派动作"
+      "verdict": "merged",
+      "target": "codist/2026-10-21-supervisor#04"
     },
     "codist/2026-10-21-decisions#06": {
       "title": "影响",
@@ -101,6 +100,41 @@
       "reason": "实现影响清单（改了哪些文件、测试数），不是需求"
     },
     "codist/2026-10-21-progress-report#07": {
+      "title": "变更记录",
+      "verdict": "out_of_scope",
+      "reason": "文档自身的变更历史"
+    },
+    "codist/2026-10-21-supervisor#01": {
+      "title": "背景",
+      "verdict": "out_of_scope",
+      "reason": "背景叙述：指出上一轮把督导当成纯代码的错误前提，不是需求"
+    },
+    "codist/2026-10-21-supervisor#02": {
+      "title": "原始诉求",
+      "verdict": "out_of_scope",
+      "reason": "用户原话引用，用于核对意图；成形后的需求在 #04"
+    },
+    "codist/2026-10-21-supervisor#03": {
+      "title": "讨论结论",
+      "verdict": "merged",
+      "target": "codist/2026-10-21-supervisor#04"
+    },
+    "codist/2026-10-21-supervisor#04": {
+      "title": "已确认",
+      "verdict": "pending"
+    },
+    "codist/2026-10-21-supervisor#05": {
+      "title": "待确认",
+      "verdict": "undecided",
+      "owner": "operator",
+      "note": "3 条：常驻会话还是按需起会话、授权清单的载体与扩权路径、通道隔离怎么算"
+    },
+    "codist/2026-10-21-supervisor#06": {
+      "title": "影响",
+      "verdict": "out_of_scope",
+      "reason": "影响清单（改了哪条契约、测试策略怎么变），不是需求"
+    },
+    "codist/2026-10-21-supervisor#07": {
       "title": "变更记录",
       "verdict": "out_of_scope",
       "reason": "文档自身的变更历史"
