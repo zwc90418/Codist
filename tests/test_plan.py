@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import tempfile
 import unittest
@@ -228,6 +230,23 @@ class CommandTest(unittest.TestCase):
 
     def test_check_fails_when_missing(self) -> None:
         self.assertEqual(main(["--check", "--root", str(self.root)]), 2)
+
+    def test_missing_milestones_reports_instead_of_raising(self) -> None:
+        (self.root / "docs" / "plan.milestones.json").unlink()
+        buffer = io.StringIO()
+        with contextlib.redirect_stderr(buffer):
+            code = main(["--check", "--root", str(self.root)])
+        self.assertEqual(code, 3)
+        self.assertIn("还没就位", buffer.getvalue())
+        self.assertIn("plan.milestones.json", buffer.getvalue())
+
+    def test_missing_prd_is_reported_not_traced(self) -> None:
+        (self.root / "prd" / "PRD-9001.md").unlink()
+        buffer = io.StringIO()
+        with contextlib.redirect_stderr(buffer):
+            code = main(["--check", "--root", str(self.root)])
+        self.assertEqual(code, 3)
+        self.assertIn("prd/*.md", buffer.getvalue())
 
 
 if __name__ == "__main__":  # pragma: no cover

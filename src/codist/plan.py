@@ -33,6 +33,19 @@ def main(argv: list[str] | None = None) -> int:
     except (AttributeError, ValueError):
         pass
     root = Path(args.root)
+    missing = [
+        str(path)
+        for path in (root / "docs" / "plan.milestones.json", root / "docs" / "plan.gaps.json")
+        if not path.exists()
+    ]
+    if not any((root / "prd").glob("*.md")):
+        missing.insert(0, "prd/*.md（含 codist-prd 机器块）")
+    if missing:
+        print("生成进度所需的输入还没就位：", file=sys.stderr)
+        for item in missing:
+            print(f"  - {item}", file=sys.stderr)
+        print("里程碑划分由 codist.milestones 生成；PRD 由 codist.prd register 注册。", file=sys.stderr)
+        return 3
     text = render(derive(root))
     target = root / TARGET
 

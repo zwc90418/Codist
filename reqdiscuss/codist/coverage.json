@@ -278,6 +278,58 @@
       "verdict": "out_of_scope",
       "reason": "工作方法：不改历史讨论记录，已体现在 AGENTS.md 的锚点纪律里，不是产品需求"
     },
+    "codist/2026-10-21-scope-drift#01": {
+      "title": "背景",
+      "verdict": "out_of_scope",
+      "reason": "背景叙述：说明这个阻塞怎么暴露出来的，不是需求"
+    },
+    "codist/2026-10-21-scope-drift#02": {
+      "title": "三把锁：一个真实需求被挡在哪",
+      "verdict": "to_prd",
+      "group": "G33"
+    },
+    "codist/2026-10-21-scope-drift#03": {
+      "title": "第一条：冻结的单位是\"已受理的任务\"，不是\"完工的部分\"",
+      "verdict": "undecided",
+      "owner": "操作员",
+      "u_ids": [
+        "U-12"
+      ]
+    },
+    "codist/2026-10-21-scope-drift#04": {
+      "title": "第二条：默认长新图，改现行图要预算",
+      "verdict": "undecided",
+      "owner": "操作员",
+      "u_ids": [
+        "U-12"
+      ]
+    },
+    "codist/2026-10-21-scope-drift#05": {
+      "title": "第三条：PRD 升版不追溯历史图纸",
+      "verdict": "undecided",
+      "owner": "操作员",
+      "u_ids": [
+        "U-12"
+      ]
+    },
+    "codist/2026-10-21-scope-drift#06": {
+      "title": "你的方案里我认为要改的地方",
+      "verdict": "merged",
+      "target": "codist/2026-10-21-scope-drift#03"
+    },
+    "codist/2026-10-21-scope-drift#07": {
+      "title": "图纸进度怎么保存",
+      "verdict": "merged",
+      "target": "codist/2026-10-21-scope-drift#03"
+    },
+    "codist/2026-10-21-scope-drift#08": {
+      "title": "落点",
+      "verdict": "undecided",
+      "owner": "操作员",
+      "u_ids": [
+        "U-12"
+      ]
+    },
     "codist/2026-10-21-supervisor#01": {
       "title": "背景",
       "verdict": "out_of_scope",
