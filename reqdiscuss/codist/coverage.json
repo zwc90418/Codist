@@ -37,6 +37,36 @@
       "verdict": "out_of_scope",
       "reason": "文档自身的变更历史"
     },
+    "codist/2026-10-21-delivery#01": {
+      "title": "背景",
+      "verdict": "out_of_scope",
+      "reason": "背景叙述：说明为什么要拆 skill，不是需求"
+    },
+    "codist/2026-10-21-delivery#02": {
+      "title": "交付形态：一个工具、五片 skill、一份注入规则",
+      "verdict": "prd",
+      "target": "REQ-32"
+    },
+    "codist/2026-10-21-delivery#03": {
+      "title": "五片 skill 与七个域不是一回事",
+      "verdict": "merged",
+      "target": "codist/2026-10-21-delivery#02"
+    },
+    "codist/2026-10-21-delivery#04": {
+      "title": "skill 与工具不许漂移",
+      "verdict": "prd",
+      "target": "REQ-33"
+    },
+    "codist/2026-10-21-delivery#05": {
+      "title": "下一步由工具判，不由 agent 猜",
+      "verdict": "prd",
+      "target": "REQ-34"
+    },
+    "codist/2026-10-21-delivery#06": {
+      "title": "不做什么",
+      "verdict": "out_of_scope",
+      "reason": "边界声明：重复上轮已定的扩展面结论，不新增需求"
+    },
     "codist/2026-10-21-milestones#01": {
       "title": "背景",
       "verdict": "out_of_scope",
@@ -108,6 +138,44 @@
       "title": "变更记录",
       "verdict": "out_of_scope",
       "reason": "文档自身的变更历史"
+    },
+    "codist/2026-10-21-repair#01": {
+      "title": "背景",
+      "verdict": "out_of_scope",
+      "reason": "背景叙述：说明这条真空怎么来的，不是需求"
+    },
+    "codist/2026-10-21-repair#02": {
+      "title": "缺口：申请发得出，落笔没入口",
+      "verdict": "prd",
+      "target": "REQ-35"
+    },
+    "codist/2026-10-21-repair#03": {
+      "title": "一个事实：全项目都没有版本差集校验",
+      "verdict": "merged",
+      "target": "codist/2026-10-21-repair#02"
+    },
+    "codist/2026-10-21-repair#04": {
+      "title": "入口要做，但它不是生成器",
+      "verdict": "prd",
+      "target": "REQ-35"
+    },
+    "codist/2026-10-21-repair#05": {
+      "title": "默认允许督导插 repair，并自动更新注册图",
+      "verdict": "prd",
+      "target": "REQ-35"
+    },
+    "codist/2026-10-21-repair#06": {
+      "title": "三条细则（提案，待签）",
+      "verdict": "undecided",
+      "owner": "操作员",
+      "u_ids": [
+        "U-11"
+      ]
+    },
+    "codist/2026-10-21-repair#07": {
+      "title": "为什么不许工具自动生成任务",
+      "verdict": "merged",
+      "target": "codist/2026-10-21-repair#04"
     },
     "codist/2026-10-21-rule-injection#01": {
       "title": "背景",
@@ -202,11 +270,8 @@
     },
     "codist/2026-10-21-rulings#12": {
       "title": "一个工具加五个 skill：这件事还没定",
-      "verdict": "undecided",
-      "owner": "操作员",
-      "u_ids": [
-        "U-10"
-      ]
+      "verdict": "prd",
+      "target": "REQ-32"
     },
     "codist/2026-10-21-rulings#13": {
       "title": "不改历史记录",
