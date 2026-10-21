@@ -1,6 +1,76 @@
 {
   "schema": "codist/source-coverage@1",
   "anchors": {
+    "codist/2026-10-21-decisions#01": {
+      "title": "背景",
+      "verdict": "out_of_scope",
+      "reason": "背景叙述：说明这轮裁决的来历，不是需求"
+    },
+    "codist/2026-10-21-decisions#02": {
+      "title": "原始诉求",
+      "verdict": "out_of_scope",
+      "reason": "用户原话引用，用于核对意图与措辞；裁决在 #04"
+    },
+    "codist/2026-10-21-decisions#03": {
+      "title": "讨论结论",
+      "verdict": "merged",
+      "target": "codist/2026-10-21-decisions#04"
+    },
+    "codist/2026-10-21-decisions#04": {
+      "title": "已确认",
+      "verdict": "pending"
+    },
+    "codist/2026-10-21-decisions#05": {
+      "title": "待确认",
+      "verdict": "undecided",
+      "owner": "operator",
+      "note": "2 条：争议第二步沿用裁判还是直接问人、要补一个「回发证据要求自查」的重派动作"
+    },
+    "codist/2026-10-21-decisions#06": {
+      "title": "影响",
+      "verdict": "out_of_scope",
+      "reason": "影响清单，不是需求"
+    },
+    "codist/2026-10-21-decisions#07": {
+      "title": "变更记录",
+      "verdict": "out_of_scope",
+      "reason": "文档自身的变更历史"
+    },
+    "codist/2026-10-21-milestones#01": {
+      "title": "背景",
+      "verdict": "out_of_scope",
+      "reason": "背景叙述：说明里程碑为什么不该手写 JSON，不是需求"
+    },
+    "codist/2026-10-21-milestones#02": {
+      "title": "原始诉求",
+      "verdict": "out_of_scope",
+      "reason": "用户原话引用，用于核对意图；成形后的需求在 #04"
+    },
+    "codist/2026-10-21-milestones#03": {
+      "title": "讨论结论",
+      "verdict": "merged",
+      "target": "codist/2026-10-21-milestones#04"
+    },
+    "codist/2026-10-21-milestones#04": {
+      "title": "已确认",
+      "verdict": "pending"
+    },
+    "codist/2026-10-21-milestones#05": {
+      "title": "待确认",
+      "verdict": "undecided",
+      "owner": "operator",
+      "note": "3 条：确认载体（注册产件 / PRD 字段 / 生成物）、改划分要不要重签 PRD、里程碑 id 与图纸引用方式"
+    },
+    "codist/2026-10-21-milestones#06": {
+      "title": "影响",
+      "verdict": "out_of_scope",
+      "reason": "影响清单（改了哪些文件、哪条说法作废），不是需求"
+    },
+    "codist/2026-10-21-milestones#07": {
+      "title": "变更记录",
+      "verdict": "out_of_scope",
+      "reason": "文档自身的变更历史"
+    },
     "codist/2026-10-21-progress-report#01": {
       "title": "背景",
       "verdict": "out_of_scope",
@@ -22,9 +92,8 @@
     },
     "codist/2026-10-21-progress-report#05": {
       "title": "待确认",
-      "verdict": "undecided",
-      "owner": "operator",
-      "note": "3 条：收口路径（图纸已删，待新 PRD 重判）、里程碑归属与 PRD 冲突、是否保留快照时间行"
+      "verdict": "merged",
+      "target": "codist/2026-10-21-decisions#04"
     },
     "codist/2026-10-21-progress-report#06": {
       "title": "影响",
@@ -57,9 +126,8 @@
     },
     "codist/2026-10-21-traceability#05": {
       "title": "待确认",
-      "verdict": "undecided",
-      "owner": "operator",
-      "note": "剩余 3 条：AGENTS 硬规矩算不算源、语义误读能否接受、undecided[] 进 schema"
+      "verdict": "merged",
+      "target": "codist/2026-10-21-decisions#04"
     },
     "codist/2026-10-21-traceability#06": {
       "title": "影响",
@@ -303,9 +371,8 @@
     },
     "codist/FLOW.draft#19": {
       "title": "10. 待确认",
-      "verdict": "undecided",
-      "owner": "operator",
-      "note": "3 条：7 个 block 码是否漏场景、tick/心跳间隔、一个 tick 只推进一步"
+      "verdict": "merged",
+      "target": "codist/2026-10-21-decisions#04"
     },
     "codist/FLOW.draft#20": {
       "title": "11. 变更记录",
