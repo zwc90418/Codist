@@ -104,6 +104,41 @@
       "verdict": "out_of_scope",
       "reason": "文档自身的变更历史"
     },
+    "codist/2026-10-21-rule-injection#01": {
+      "title": "背景",
+      "verdict": "out_of_scope",
+      "reason": "背景叙述：说明为什么约束性提示词要给 agent 看，不是需求"
+    },
+    "codist/2026-10-21-rule-injection#02": {
+      "title": "原始诉求",
+      "verdict": "out_of_scope",
+      "reason": "用户原话引用，用于核对意图；成形后的需求在 #04"
+    },
+    "codist/2026-10-21-rule-injection#03": {
+      "title": "讨论结论",
+      "verdict": "merged",
+      "target": "codist/2026-10-21-rule-injection#04"
+    },
+    "codist/2026-10-21-rule-injection#04": {
+      "title": "已确认",
+      "verdict": "pending"
+    },
+    "codist/2026-10-21-rule-injection#05": {
+      "title": "待确认",
+      "verdict": "undecided",
+      "owner": "operator",
+      "note": "4 条：规则块与 skill 版本的比对方式、写哪个文件与块标记、与用户已有规则的冲突、注入失败是否阻塞开工"
+    },
+    "codist/2026-10-21-rule-injection#06": {
+      "title": "影响",
+      "verdict": "out_of_scope",
+      "reason": "影响清单（施工链多一个前置动作），不是需求"
+    },
+    "codist/2026-10-21-rule-injection#07": {
+      "title": "变更记录",
+      "verdict": "out_of_scope",
+      "reason": "文档自身的变更历史"
+    },
     "codist/2026-10-21-supervisor#01": {
       "title": "背景",
       "verdict": "out_of_scope",
