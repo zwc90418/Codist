@@ -13,7 +13,7 @@ PRD 说"要什么"，图纸说"**怎么接**"。每一条调用边、每一个�
 
 | 事实 | 权威 |
 |---|---|
-| 需求 / 验收 / 不做什么 | PRD 机器块（`codist/prd@1`） |
+| 需求 / 验收 / 不做什么 | PRD 机器块（`codist/prd@2`） |
 | 任务拆分 / 依赖 / 接线 / 层与模块 / 上限 | 图纸机器块（`codist/drawing@1`） |
 | 任务状态 / 证据 | 账本（事件流） |
 
@@ -1087,3 +1087,4 @@ PRD-0001 rev1。需求与验收不在本图重复。
 | 2026-10-19 | 机器无关：命令改 `{python}`；新增 `E_CMD_NOT_PORTABLE`（43 码）；`prd.hash` 与 `drawing_hash` 重算 |
 | 2026-10-20 | 第一张真实图纸暴露"整体 PRD + 按里程碑切图"与全量覆盖冲突：新增 `milestone` / `scope`（§3、§3.3），覆盖只在 `scope` 内判定；新增 `E_SCOPE_EMPTY`、`E_TRACE_OUT_OF_SCOPE`（45 码）；`check` 增加 `--stage list`（确认前只读自检） |
 | 2026-10-20 | 图纸任务层只有需求引用与命令，缺交付物与断言：新增 `deliverables` / `expected` / `must_not`（§4.1），要求 machine 断言绑定本任务 run 且进入 `done_when.evidence`；不引入写集、owner/lease 或收据。补 `E_FIELD_OUT_OF_RANGE`（46 码）校验标题、交付物形状、断言与 must_not 条数的范围 |
+| 2026-10-21 | PRD 升 `codist/prd@2`（需求加必填 `source_refs`，见 `docs/PRD.draft.md` §3.2）。本文档 §1 的引用已改指 `@2`；§10 样例机器块里的 `traces.prd.hash` 仍是 `@1` 时的哈希，等图纸格式下次变动时随样例一起重算（样例的 `drawing_hash` 目前由测试锁定，不单独改它） |

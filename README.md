@@ -10,14 +10,26 @@
 
 ## 状态
 
-M1（PRD + 账本 + 图纸校验）：PRD 校验、确认与注册已落地，PRD-0001 已升 rev2（25 个 reason code）并注册；账本可追加事件并校验哈希链；图纸校验器已落地，除接线外还校验每个任务的 `deliverables` / `expected` / `must_not`。`drawings/DRW-0001.md` 已升 rev2 并由 operator 确认，`rev2.json`、`drawings/REGISTRY.json` 与 `drawing.validated` 事件已生成。账本的 fold/轮转/归档仍是下一步。
+2026-10-21 回到需求讨论阶段：上一版 PRD 与图纸已删除（审计见 `docs/AUDIT_PRD_COVERAGE.md`，60 条原始条款只覆盖 19 条），现在以 `reqdiscuss/` 为唯一输入源重谈需求。
+
+已落地：
+
+- PRD 校验、确认与注册（`codist/prd@2`，27 个 reason code）；需求必须带 `source_refs` 回指讨论锚点。
+- 图纸校验器：除接线外还校验每个任务的 `deliverables` / `expected` / `must_not`（`codist/drawing@1`，46 个码）。
+- 账本：追加事件、校验哈希链。
+- 需求覆盖门禁（`codist.sources`）：把讨论记录机械切成锚点，逐条判定；`prd register` 在账本没走通时拒绝注册。
+- `codist.plan`：从 PRD 与图纸生成人读的进度报告。
+
+下一步：把 `reqdiscuss/codist/` 的 111 个锚点逐条判定，再出下一版 PRD。账本的 fold / 轮转 / 归档仍未做。
 
 ## 开发
 
 ```text
 {python} -m unittest discover -s tests -t . -v          # 从仓库根目录，无需安装
-{python} -m codist.prd check prd/PRD-0001.md            # 只读校验，安装本包后
-{python} -m codist.prd register prd/PRD-0001.md         # 校验通过后注册
+{python} -m codist.sources index                        # 列出讨论锚点与 id
+{python} -m codist.sources check --prd prd/PRD-0001.md  # 覆盖账本 + 双向核对
+{python} -m codist.prd check prd/PRD-0001.md            # 只读校验
+{python} -m codist.prd register prd/PRD-0001.md         # 校验 + 覆盖门禁通过后注册
 {python} -m codist.drawing check --stage list drawings/DRW-0001.md   # 确认前自检
 {python} -m codist.drawing check drawings/DRW-0001.md                # 确认后落产物
 ```
@@ -26,9 +38,9 @@ M1（PRD + 账本 + 图纸校验）：PRD 校验、确认与注册已落地，PR
 
 | 路径 | 用途 |
 |---|---|
-| `prd/` | PRD 正文 |
+| `reqdiscuss/` | agent 与用户的原始需求讨论记录（PRD 的**唯一输入源**），含每个项目的覆盖账本 `coverage.json` |
+| `prd/` | 已注册的 PRD 正文 |
 | `drawings/` | 施工图纸（md）与其校验产物（json） |
-| `reqdiscuss/` | agent 与用户的原始需求讨论记录（PRD 的输入源） |
 | `ledger/` | 事件流水（追加写） |
 | `src/codist/` | 代码 |
 | `tests/` | 离线测试与假 worker/评审夹具 |

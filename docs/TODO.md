@@ -1,13 +1,21 @@
 # 待办（等图纸或后续里程碑处理）
 
 > 这里只记**已确认要做、但现在不做**的项；每条写清触发时机与验收方式。
-> 当前里程碑：M1（PRD + 账本 + 图纸校验）。PRD-0001 rev2 与 `drawings/DRW-0001.md` rev2 已确认并落产物。
+> 当前阶段：回到需求讨论（2026-10-21 删除了上一版 PRD 与图纸），`reqdiscuss/codist/` 的 111 个锚点待逐条判定。
+
+## 需求与可追溯性
+
+- [ ] **判定 111 个锚点**：`reqdiscuss/codist/coverage.json` 全是 `pending`，`codist.sources check` 返回 exit 2；判完才能出下一版 PRD。
+- [ ] **L1 条款级锚点（约 500 条）**：章节级判完再定；L1 才能抓"节内某句话被丢"。
+- [ ] **L2 双盲抽取**：L0/L1 拿同一批文档比同一批产物，有共同盲区；只有独立抽一遍才能碰到。
+- [ ] **`undecided[]` 进 PRD schema**：目前未决靠 `open_questions[]` + 锚点判定两处记，还没有"集合相等"校验（`E_SRC_UNDECIDED_DROPPED`）。
+- [ ] **源的范围**：`AGENTS.md` 的硬规矩要不要也算"源"？"worker 只申请不自裁"目前只活在 `AGENTS.md`，没有 REQ/AC。
 
 ## 等下一版图纸 / M2
 
-- [ ] **T05 的 X-03 断言仍写 `rev1.json`**：rev2 已签，不能原地改；下一版图纸改成 `rev<n>.json` 或当前 revision 的产物名。
+- [ ] **任务断言不要写死产物版本**：上一版图纸的断言写的是 `rev1.json`，rev2 签完就对不上。规则保留：断言用 `rev<n>.json` 或当前 revision 的产物名。
 
-- [ ] **文档样例改用保留 id**：`docs/PRD.draft.md` 与 `reqdiscuss/codist/DRAWING.draft.md` 的样例都是 `PRD-0001` / `DRW-0001`，与真实注册的 PRD-0001 冲突（`prd check docs/PRD.draft.md` 报 `E_REVISION_REWRITTEN`）。改为 `PRD-9001` / `DRW-9001`，并同步重算样例哈希；DRAWING 样例还要补 `milestone` / `scope` 与每个任务的 `deliverables` / `expected` / `must_not`，否则通不过现行校验。
+- [ ] **DRAWING 样例补齐**：`reqdiscuss/codist/DRAWING.draft.md` §10 的样例还缺 `milestone` / `scope` 与每个任务的 `deliverables` / `expected` / `must_not`，且 `traces.prd.hash` 是 `prd@1` 时的旧值；图纸格式下次变动时一起重算（样例的 `drawing_hash` 目前由测试锁定）。
 - [ ] **图纸 registry 与账本缺事件**：若 registry 有条目但账本没有 `drawing.validated` 事件，当前会在 commit 时补事件（把账本当派生物）；这与"账本是主判据"相反。M2 前要么拒绝并给重建命令，要么明确 registry 可作为冷启动缓存。
 - [ ] **跨进程锁测试**：用独立进程持锁，验证第二个写者收到 `LedgerBusy`、CLI 返回 4。当前测试只覆盖单进程与 mock。
 - [ ] **启动器与解释器解析**：`REQUIREMENTS` 约定的 `bin/codist` / `bin/codist.cmd` 与 `CODIST_PYTHON` 尚未实现；新机器目前靠 `PYTHONPATH=src` 或 `pip install -e .`。实现后 `{python}` 由启动器一处解析。

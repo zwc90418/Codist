@@ -1,6 +1,6 @@
 # 需求可追溯性（草稿 → PRD 不漏、不误读、不隐瞒未决）
 
-> 记录日期：2026-10-21。项目：codist。状态：**待确认**，只做了方案与原型设想，未实现。
+> 记录日期：2026-10-21。项目：codist。状态：**L0 已实现并接入注册门禁；L1 / L2 未做**。
 
 ## 背景
 
@@ -28,7 +28,7 @@
 
   | 层 | 粒度 | 锚点数 | 能抓什么 |
   |---|---|---|---|
-  | L0 | 章节标题 | 101 | 整节缺失（本次 20 条里的 14 条） |
+  | L0 | 章节标题 | 111 | 整节缺失（本次 20 条里的 14 条） |
   | L1 | 表格行 + 列表项 + 段落 | 约 500 | 节内单条遗漏（如 §3.1 的时间戳例外） |
   | L2 | 双盲抽取 diff | 同 L1 | 解释跑偏、措辞漂移 |
 
@@ -38,18 +38,22 @@
   - 未决不阻塞 PRD 注册，但阻塞依赖它的图纸任务：任务命中带未决项的 REQ 时必须显式声明 `assumes: [U-xx]`。
 - "不报错"靠三样：原话引用（误读可见）、双盲 diff（系统偏差）、`fix` 模板（可自纠）。
 - 插入点只有一个：在"agent 跑 PRD 生成"与"用户确认"之间加 `codist.sources check`，产物即 M1 要求的可复核收据。
+- **双向必须都成立**（2026-10-21 复核时补充）：只查"锚点→REQ"会放过两种漏法 —— REQ 凭空长出来，以及锚点写"归到 REQ-03"而 REQ-03 根本没提它。所以 PRD 的 `requirements[]` 加必填 `source_refs`，两侧互相指认才叫覆盖。
+- **插入点定在两处，同一套判定**（2026-10-21 定）：`codist.sources check --prd` 给逐条明细；`prd register` 用 `E_SRC_COVERAGE_OPEN` 做硬门。只做前者是"建议"，只做后者是"看不懂为什么被拦"。
 
 ### 待确认
 
-- **先做哪个**：建议先做只读的 L0 原型（不碰 PRD schema），跑通后再决定是否上 L1。
-- **PRD schema 怎么加字段**：`sources[]` 与 `undecided[]` 是"在 `codist/prd@1` 里加可选字段"，还是升 `@2`？现有 `E_FIELD_UNKNOWN` 会拒绝未知字段，必须二选一。
+- ~~**先做哪个**~~ → 已定：L0 先做，已实现；L1 等这版 PRD 用 L0 跑完一轮再定。
+- ~~**PRD schema 怎么加字段**~~ → 已定：升 `codist/prd@2`（`source_refs` 是必填，属破坏性变化，按 R12 不能原地改 `@1`）。
 - **源的范围**：`AGENTS.md` 的三条硬规矩要不要也算"源"？本次审计里"硬规矩 2（worker 只申请不自裁）"就是只活在 `AGENTS.md`、没有 REQ/AC 的例子。
 - **能否接受"覆盖检查通过但语义仍可能误读"**：如果不接受，就必须把 L2 双盲做成常规步骤，成本随之上升。
+- **`undecided[]` 还没进 `@2`**：本次只加了 `source_refs`；未决目前仍靠 `open_questions[]` + 锚点判定 `undecided` 两处记，尚未做"集合相等"校验。
 
 ## 影响
 
-- 预期新增：锚点索引生成、判定检查器、`docs/sources/<project>.json` 判定账本、PRD 机器块两个新字段。
-- 影响 `prd_schema.py`、`prd_checks.py`、`codes.py`（新增若干 reason code）与 PRD 的 revision。
+- 预期新增：锚点索引生成、判定检查器、判定账本、PRD 机器块的新字段。
+- 实际落地：`src/codist/sources_model.py` + `sources.py`（`index`/`init`/`check --prd`）、`reqdiscuss/codist/coverage.json` 判定账本、PRD 升 `@2` 加 `source_refs`、`prd register` 增加 `E_SRC_COVERAGE_OPEN` 门禁。
+- 影响 `prd_schema.py`、`prd_checks.py`、`codes.py`（25 → 27 个码）与 PRD 的 revision；样例 PRD 的 `digest` / `prd_hash` 已重算。
 - 不改变账本事件语义，也不改已有 25 个 reason code 的含义。
 
 ## 变更记录
@@ -57,3 +61,4 @@
 | 日期 | 变更 |
 |---|---|
 | 2026-10-21 | 初稿：记录可追溯性问题的原始诉求、三层方案与三条未决 |
+| 2026-10-21 | L0 实现并接入注册门禁：锚点带项目前缀、判定加 `fix`、双向核对、`prd@2` 的 `source_refs`、`E_SRC_COVERAGE_OPEN`；三条未决改判为已定 |

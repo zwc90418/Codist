@@ -2,7 +2,7 @@
 
 ## 先做这三件事
 
-1. 读 `F:\codist\AGENTS.md`（项目规则，三条硬规矩）。
+1. 读 `F:\codist\AGENTS.md`（项目规则，四条硬规矩）。
 2. 读 `F:\codist\docs\HANDOFF.md`（交接书：操作员六条需求、已定架构、上一代被证实的四个机制缺陷、量化对照、里程碑、运维坑位）。
 3. 如果需要理解旧系统，可以**只读**参考 `F:\dynamic_factor\.agents\skills\construction-dispatch\scripts\dispatch_construction.py`（26,519 行，已冻结，不要再改它）。
 
