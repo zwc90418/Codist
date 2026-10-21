@@ -28,6 +28,7 @@ M1（PRD + 账本 + 图纸校验）：PRD 校验、确认与注册已落地，PR
 |---|---|
 | `prd/` | PRD 正文 |
 | `drawings/` | 施工图纸（md）与其校验产物（json） |
+| `reqdiscuss/` | agent 与用户的原始需求讨论记录（PRD 的输入源） |
 | `ledger/` | 事件流水（追加写） |
 | `src/codist/` | 代码 |
 | `tests/` | 离线测试与假 worker/评审夹具 |
