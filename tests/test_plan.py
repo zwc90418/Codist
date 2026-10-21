@@ -12,7 +12,7 @@ from codist.plan_model import compress, derive
 from codist.plan_render import render
 
 PRD = {
-    "schema": "codist/prd@1",
+    "schema": "codist/prd@2",
     "prd_id": "PRD-9001",
     "revision": 1,
     "title": "样例",

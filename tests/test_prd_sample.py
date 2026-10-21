@@ -13,8 +13,8 @@ from codist.canonical import canonical_bytes, prd_digest, prd_hash
 
 from tests.support import PRD_DOC, sample_block
 
-DIGEST = "c027f4e7e90f2e381681de815681edc57493ed8871c55478d1f244b1720f597c"
-PRD_HASH = "d14b56f96acf4676fb455c99b6235629ac294a9c99be09d8344a569a2867c4b5"
+DIGEST = "defa5886f9f9989dccf7fa0e189607eb1173da21e7d38ee465b6e00ef0ee6d19"
+PRD_HASH = "a630c84609818dbbbdea7e046c9f5d4c3633f16abfbbb8d4a8a6c2579eb4dec5"
 
 
 class SampleVectorTest(unittest.TestCase):

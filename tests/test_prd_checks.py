@@ -35,7 +35,7 @@ class StructureTest(unittest.TestCase):
 
     def test_unknown_schema(self) -> None:
         block = sample_block()
-        block["schema"] = "codist/prd@2"
+        block["schema"] = "codist/prd@1"
         self.assertIn("E_SCHEMA_UNKNOWN", codes_of(validate(block)))
 
     def test_wrong_type(self) -> None:

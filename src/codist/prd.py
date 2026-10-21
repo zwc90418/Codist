@@ -9,6 +9,10 @@
 崩溃后重跑即可补齐后两步；重复注册幂等，不产生新事件。
 契约见 ``docs/PRD.draft.md``。
 
+注册前还要过**需求覆盖门禁**（``codist.sources``）：项目一旦有
+``reqdiscuss/<project>/``，锚点没判完、或者某条 REQ 没回指认领它的锚点，
+就拒绝注册（``E_SRC_COVERAGE_OPEN``）。已注册的同版本重放不受影响。
+
 退出码：0 pass / 2 reject / 3 内部或调用错误 / 4 账本被占用（可重试）。
 """
 
@@ -17,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
@@ -28,6 +33,7 @@ from .prd_parse import parse_document
 from .prd_registration import check_registry
 from .prd_registry import append_registry, load_registry, write_artifact
 from .prd_schema import check_ids, check_structure
+from .sources_model import gate_findings
 
 
 def validate_machine(
@@ -177,6 +183,18 @@ def _commit_registration(
     return event, artifact, created
 
 
+def _coverage_open(findings: list[dict[str, str]]) -> dict[str, str]:
+    """把覆盖账本上的逐条问题收成一条注册侧 finding（明细由 sources check 给）。"""
+    counts = Counter(item["code"] for item in findings)
+    detail = "、".join(f"{code}×{number}" for code, number in sorted(counts.items()))
+    return finding(
+        "E_SRC_COVERAGE_OPEN",
+        "/requirements",
+        f"需求讨论的覆盖检查未通过（{detail}）；"
+        "跑 {python} -m codist.sources check --prd <本文件> 看逐条明细",
+    )
+
+
 def register_file(path: str | Path, *, root: str | Path = ".") -> dict[str, Any]:
     """全量校验通过后注册；整段事务持写者锁，读一次、校验一次、写一次。"""
     ledger = Ledger(root)
@@ -205,6 +223,14 @@ def register_file(path: str | Path, *, root: str | Path = ".") -> dict[str, Any]
                     )
                 ],
             }
+        # 覆盖门禁：新版本才查；已注册的同一版重放不因为账本后改而失败。
+        replay = ledger.find_event(
+            "prd.registered", prd_id=prd_id, revision=revision, prd_hash=content_hash
+        )
+        if replay is None:
+            gate = gate_findings(Path(root), block)
+            if gate:
+                return {"ok": False, "findings": [_coverage_open(gate)]}
 
         event, artifact, created = _commit_registration(
             root, ledger, block, content_hash, digest

@@ -58,7 +58,7 @@
 | 放 | 不放 |
 |---|---|
 | 四步流程与每步产物 | 12 字段表逐字 |
-| ≤3 问/轮；`inferred` 必须交代 | 25 个 reason code |
+| ≤3 问/轮；`inferred` 必须交代 | 27 个 reason code |
 | 确认前不许跑全量 `check` | JSON schema 细节 |
 | 术语表（req / ac / digest） | 命令行参数 |
 
@@ -82,7 +82,7 @@
 
 | 字段 | 类型 | 必填 | 约束 |
 |---|---|---|---|
-| `schema` | str | 是 | 固定 `"codist/prd@1"` |
+| `schema` | str | 是 | 固定 `"codist/prd@2"` |
 | `prd_id` | str | 是 | `^PRD-\d{4}$`，永久不变 |
 | `revision` | int | 是 | ≥1，必须等于已有最大 revision + 1 |
 | `title` | str | 是 | 1–80 字 |
@@ -99,7 +99,7 @@
 
 | 对象 | 字段 |
 |---|---|
-| requirement | `req_id`（`^REQ-\d{2}$`）、`statement`（≤300 字）、`origin`（`user` / `inferred`）、`rationale`（`inferred` 时必填）、`acceptance`（AC id 数组，≥1） |
+| requirement | `req_id`（`^REQ-\d{2}$`）、`statement`（≤300 字）、`origin`（`user` / `inferred`）、`rationale`（`inferred` 时必填）、`source_refs`（源锚点 id 数组，≥1）、`acceptance`（AC id 数组，≥1） |
 | acceptance | `ac_id`（`^AC-\d{2}$`）、`criterion`、`verify` |
 | verify · command | `{kind:"command", cmd, expect_exit}` |
 | verify · file | `{kind:"file", path, contains}` |
@@ -110,6 +110,17 @@
 | projection | `{requirements[], acceptance[]}`：确认时的 req/ac 原样快照，用于算差异；可选（旧确认没有） |
 
 **双向引用**：每条 req 至少指向 1 个 AC；每个 AC 至少被 1 条 req 引用。既防"有需求没验收"，也防"有验收不知道测什么"。
+
+**需求也有来路**：每条 req 的 `source_refs` 指向 `reqdiscuss/` 里的章节锚点（形如 `codist/REQUIREMENTS.draft#07`，由脚本切出，agent 不能自造）。锚点侧在 `coverage.json` 里判定为 `prd` 并写上 `target`，两侧必须互相指认：
+
+| 方向 | 谁查 | 不成立时 |
+|---|---|---|
+| 锚点 → REQ | `codist.sources check` | `E_SRC_NO_DISPOSITION` / `E_SRC_TARGET_UNKNOWN` |
+| REQ → 锚点（有没有写） | `codist.prd check` | `E_REQ_NO_SOURCE` |
+| REQ → 锚点（写得对不对） | `codist.sources check --prd` | `E_SRC_SOURCE_UNKNOWN` |
+| 两侧互相指认 | `codist.sources check --prd` | `E_SRC_BACKREF_MISSING` / `E_SRC_REQ_UNMAPPED` |
+
+项目只要有 `reqdiscuss/<project>/`，`prd register` 就要求账本全绿，否则报 `E_SRC_COVERAGE_OPEN`。**没采用 reqdiscuss 的项目不受影响**——那是"未采用"，不是"通过"。
 
 ### 3.3 规范化与摘要
 
@@ -169,7 +180,7 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 
 ```codist-prd
 {
-  "schema": "codist/prd@1",
+  "schema": "codist/prd@2",
   "prd_id": "PRD-0001",
   "revision": 1,
   "title": "账本分段与归档",
@@ -179,6 +190,9 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
       "req_id": "REQ-01",
       "statement": "单段达到 8 MiB 或 20000 条（任一先到）时切新段，旧段移入 ledger/archive/。",
       "origin": "user",
+      "source_refs": [
+        "demo/REQUIREMENTS.draft#03"
+      ],
       "acceptance": [
         "AC-01"
       ]
@@ -187,6 +201,9 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
       "req_id": "REQ-02",
       "statement": "运行期只读最新段（不读归档）就能得到与全量回放一致的状态。",
       "origin": "user",
+      "source_refs": [
+        "demo/REQUIREMENTS.draft#04"
+      ],
       "acceptance": [
         "AC-02"
       ]
@@ -196,6 +213,9 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
       "statement": "切段时必须生成快照，否则只读最新段无法得到状态。",
       "origin": "inferred",
       "rationale": "状态是 fold(events) 的产物，新段第一条事件依赖旧段历史；没有快照就只能回放归档。",
+      "source_refs": [
+        "demo/REQUIREMENTS.draft#04"
+      ],
       "acceptance": [
         "AC-02",
         "AC-07"
@@ -205,6 +225,9 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
       "req_id": "REQ-04",
       "statement": "归档段永不自动删除，只能人工清理；归档只用于考古和全量校验。",
       "origin": "user",
+      "source_refs": [
+        "demo/REQUIREMENTS.draft#05"
+      ],
       "acceptance": [
         "AC-04",
         "AC-06"
@@ -215,6 +238,9 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
       "statement": "启动时自检快照、HEAD、current 三者一致；不一致则全量重放并追加 system.recovered。",
       "origin": "inferred",
       "rationale": "切段是多步操作，崩溃点可能落在中间，必须有可恢复的判定。",
+      "source_refs": [
+        "demo/REQUIREMENTS.draft#04"
+      ],
       "acceptance": [
         "AC-03",
         "AC-07"
@@ -224,6 +250,9 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
       "req_id": "REQ-06",
       "statement": "轮询只按 mtime/size 判断变化，不整文件解析。",
       "origin": "user",
+      "source_refs": [
+        "demo/REQUIREMENTS.draft#06"
+      ],
       "acceptance": [
         "AC-05"
       ]
@@ -331,12 +360,12 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
   "confirmation": {
     "by": "operator",
     "at": "2026-10-19T13:52:00.000Z",
-    "digest": "c027f4e7e90f2e381681de815681edc57493ed8871c55478d1f244b1720f597c"
+    "digest": "defa5886f9f9989dccf7fa0e189607eb1173da21e7d38ee465b6e00ef0ee6d19"
   }
 }
 ```
 
-> 这份样例的 `digest` / `prd_hash` 是用 3.3 的公式实算出来的（`prd_hash = d14b56f96acf4676fb455c99b6235629ac294a9c99be09d8344a569a2867c4b5`），可以直接拿来测校验器。
+> 这份样例的 `digest` / `prd_hash` 是用 3.3 的公式实算出来的（`prd_hash = a630c84609818dbbbdea7e046c9f5d4c3633f16abfbbb8d4a8a6c2579eb4dec5`），可以直接拿来测校验器。升 `@2` 时加了 `source_refs`，两个摘要随之重算。
 
 ### 4.3 写样例时暴露的三个空洞（样例的用处就在这）
 
@@ -365,7 +394,7 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 | 3 | 内部错误（**不产生 json**） |
 | 4 | 暂时不可用（账本被另一个写者持有）：**可重试** |
 
-### 5.2 码表（25 个，全部 block）
+### 5.2 码表（27 个，全部 block）
 
 | 组 | 码 | 触发 |
 |---|---|---|
@@ -373,7 +402,7 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 | 结构 | `E_BLOCK_DUPLICATE` | 围栏多于一个 |
 | 结构 | `E_BLOCK_NOT_JSON` | 围栏内容不是合法 JSON（含注释、尾逗号） |
 | 结构 | `E_DOC_BOM` | 文件以 BOM 开头 |
-| 结构 | `E_SCHEMA_UNKNOWN` | `schema` 不是 `codist/prd@1` |
+| 结构 | `E_SCHEMA_UNKNOWN` | `schema` 不是 `codist/prd@2` |
 | 结构 | `E_FIELD_MISSING` | 必填字段缺失 |
 | 结构 | `E_FIELD_UNKNOWN` | 出现未定义字段（拼写错误在这里被抓住） |
 | 结构 | `E_TYPE_MISMATCH` | 类型不符 |
@@ -391,9 +420,11 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 | 语义 | `E_OPEN_QUESTION_BLOCKING` | 存在 `blocking:true` 的问题 |
 | 语义 | `E_FIELD_OUT_OF_RANGE` | 长度 / 范围 / 枚举越界（title 80、goal 200、statement 300、revision ≥1、`origin`、`source.kind`、`confirmation.by`、acceptance 至少 1 条） |
 | 语义 | `E_AC_UNKNOWN_REF` | 某条 req 引用了不存在的 AC id |
+| 语义 | `E_REQ_NO_SOURCE` | 某条 req 的 `source_refs` 为空：需求没有来路 |
 | 一致性 | `E_CONFIRMATION_MISSING` | 全量校验时缺 `confirmation` |
 | 一致性 | `E_CONFIRMATION_STALE` | 重算 digest 与 `confirmation.digest` 不符 |
 | 一致性 | `E_REGISTRY_MISMATCH` | registry、账本事件、注册产物三者不一致，或产物缺失 |
+| 一致性 | `E_SRC_COVERAGE_OPEN` | 需求讨论的覆盖账本没走通（仍有 pending / target 不存在 / REQ 无来路）；明细见 `codist.sources check --prd` |
 
 ### 5.3 校验顺序
 
@@ -430,8 +461,8 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 ```
 {"schema":"codist/prd-registry@1",
  "entries":[{"prd_id":"PRD-0001","revision":1,
-             "prd_hash":"d14b56f9…67c4b5",
-             "digest":"c027f4e7…f597c",
+             "prd_hash":"a630c846…b4dec5",
+             "digest":"defa5886…ee6d19",
              "at":"2026-10-19T13:52:04.120Z"}]}
 ```
 
@@ -443,7 +474,7 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 图纸 `tasks[]` 增加：
 
 ```
-"traces": {"prd": {"id":"PRD-0001","rev":1,"hash":"d14b56f9…"},
+"traces": {"prd": {"id":"PRD-0001","rev":1,"hash":"a630c846…"},
            "req_refs": ["REQ-01"],
            "ac_refs":  ["AC-01"]}
 ```

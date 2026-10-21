@@ -11,7 +11,7 @@ from typing import Any, Sequence
 
 from .codes import finding
 
-SCHEMA = "codist/prd@1"
+SCHEMA = "codist/prd@2"
 
 BASE_REQUIRED = (
     "schema",
@@ -29,7 +29,7 @@ TOP_KEYS = frozenset(FULL_REQUIRED) | {
     "sources",
     "confirmation",
 }
-REQ_REQUIRED = ("req_id", "statement", "origin", "acceptance")
+REQ_REQUIRED = ("req_id", "statement", "origin", "source_refs", "acceptance")
 REQ_KEYS = frozenset(REQ_REQUIRED) | {"rationale"}
 AC_REQUIRED = ("ac_id", "criterion", "verify")
 AC_KEYS = frozenset(AC_REQUIRED)
@@ -171,6 +171,7 @@ def _check_requirement(item: Any, path: str, findings: list[dict[str, str]]) -> 
     _typed(item, "statement", is_str, "字符串", findings, path)
     _typed(item, "origin", is_str, "字符串", findings, path)
     _typed(item, "rationale", is_str, "字符串", findings, path)
+    _typed(item, "source_refs", is_list, "数组", findings, path)
     _typed(item, "acceptance", is_list, "数组", findings, path)
     _length(item.get("statement"), MAX_LEN["statement"], f"{path}/statement", "statement", findings)
     if isinstance(item.get("origin"), str) and item["origin"] not in ORIGINS:
@@ -180,6 +181,16 @@ def _check_requirement(item: Any, path: str, findings: list[dict[str, str]]) -> 
         for j, ref in enumerate(refs):
             if not isinstance(ref, str):
                 add(findings, "E_TYPE_MISMATCH", f"{path}/acceptance/{j}", "验收引用必须是字符串")
+    sources = item.get("source_refs")
+    if isinstance(sources, list):
+        for j, ref in enumerate(sources):
+            if not isinstance(ref, str) or not ref.strip():
+                add(
+                    findings,
+                    "E_TYPE_MISMATCH",
+                    f"{path}/source_refs/{j}",
+                    "源锚点必须是非空字符串（形如 codist/REQUIREMENTS.draft#07）",
+                )
 
 
 def _check_acceptance(item: Any, path: str, findings: list[dict[str, str]]) -> None:

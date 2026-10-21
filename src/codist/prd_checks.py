@@ -65,6 +65,14 @@ def _check_requirements(
                 f"{path}/rationale",
                 "origin=inferred 时必须写 rationale",
             )
+        source_refs = item.get("source_refs")
+        if isinstance(source_refs, list) and not source_refs:
+            add(
+                findings,
+                "E_REQ_NO_SOURCE",
+                f"{path}/source_refs",
+                "该需求没有来源锚点：reqdiscuss 是 PRD 的唯一输入源",
+            )
         refs = item.get("acceptance")
         if not isinstance(refs, list):
             continue

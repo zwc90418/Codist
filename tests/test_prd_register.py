@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 
 from codist import prd
+from codist.canonical import prd_digest
 from codist.ledger import Ledger, verify_events
 
 from tests.support import codes_of, sample_block, sample_markdown, signed_sample
@@ -175,6 +176,77 @@ class RegisterTest(unittest.TestCase):
             self.assertFalse(result["ok"])
             self.assertIn("E_REVISION_NOT_MONOTONIC", codes_of(result["findings"]))
             self.assertFalse((root / "ledger" / "current.jsonl").exists())
+
+    def test_coverage_gate_blocks_undecided_discussion(self) -> None:
+        """采用了 reqdiscuss 就必须先把覆盖账本走通，否则不给注册。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = self._write(root, signed_sample())
+            discussion = root / "reqdiscuss" / "demo"
+            discussion.mkdir(parents=True)
+            (discussion / "sample.md").write_text("## 背景\n\n正文。\n", encoding="utf-8")
+
+            result = prd.register_file(path, root=root)
+            self.assertFalse(result["ok"])
+            self.assertEqual(codes_of(result["findings"]), ["E_SRC_COVERAGE_OPEN"])
+            self.assertFalse((root / "ledger" / "current.jsonl").exists())
+            self.assertFalse((root / "prd" / "REGISTRY.json").exists())
+
+    def test_coverage_gate_passes_when_ledger_is_green(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = self._write(root, signed_sample())
+            discussion = root / "reqdiscuss" / "demo"
+            discussion.mkdir(parents=True)
+            (discussion / "sample.md").write_text("## 背景\n\n正文。\n", encoding="utf-8")
+            (discussion / "coverage.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "codist/source-coverage@1",
+                        "anchors": {
+                            "demo/sample#01": {
+                                "title": "背景",
+                                "verdict": "prd",
+                                "target": "REQ-01",
+                            }
+                        },
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            block = signed_sample()
+            block["requirements"] = [
+                item for item in block["requirements"] if item["req_id"] == "REQ-01"
+            ]
+            block["requirements"][0]["source_refs"] = ["demo/sample#01"]
+            block["requirements"][0]["acceptance"] = ["AC-01"]
+            block["acceptance"] = [
+                item for item in block["acceptance"] if item["ac_id"] == "AC-01"
+            ]
+            block["confirmation"]["digest"] = prd_digest(
+                block["requirements"], block["acceptance"]
+            )
+            block["confirmation"]["projection"] = {
+                "requirements": block["requirements"],
+                "acceptance": block["acceptance"],
+            }
+            path.write_text(sample_markdown(block), encoding="utf-8")
+            self.assertEqual(prd.check_file(path, root=root), [])
+            self.assertTrue(prd.register_file(path, root=root)["ok"])
+
+    def test_registered_revision_is_not_blocked_by_a_later_gate(self) -> None:
+        """已注册的同一版重放不受账本后改影响，否则补索引就永远补不回来。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = self._write(root, signed_sample())
+            self.assertTrue(prd.register_file(path, root=root)["ok"])
+            discussion = root / "reqdiscuss" / "demo"
+            discussion.mkdir(parents=True)
+            (discussion / "sample.md").write_text("## 背景\n\n正文。\n", encoding="utf-8")
+            again = prd.register_file(path, root=root)
+            self.assertTrue(again["ok"])
+            self.assertTrue(again["already"])
 
     def test_cli_register(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -26,7 +26,7 @@ CODES: dict[str, Code] = {
     "E_BLOCK_DUPLICATE": Code("删掉多余围栏，只保留一个 codist-prd 块"),
     "E_BLOCK_NOT_JSON": Code("按 JSON 语法修正：去掉注释与尾逗号，检查引号与括号配对"),
     "E_DOC_BOM": Code("以 UTF-8 无 BOM 重新保存文件"),
-    "E_SCHEMA_UNKNOWN": Code("把 schema 改为 codist/prd@1"),
+    "E_SCHEMA_UNKNOWN": Code("把 schema 改为 codist/prd@2"),
     "E_FIELD_MISSING": Code("补上该必填字段"),
     "E_FIELD_UNKNOWN": Code("删掉或改正未定义字段（重点查拼写）"),
     "E_TYPE_MISMATCH": Code("按字段表改正类型（字符串 / 整数 / 数组 / 对象 / 布尔）"),
@@ -53,6 +53,13 @@ CODES: dict[str, Code] = {
     # 实现时补的两个空洞（见 docs/PRD.draft.md 变更记录）
     "E_FIELD_OUT_OF_RANGE": Code("按字段约束改正取值：长度、范围、枚举"),
     "E_AC_UNKNOWN_REF": Code("把引用改成已定义的 AC id，或补上该验收条目"),
+    # 需求可追溯性：PRD 里的每条需求都必须有来路（见 reqdiscuss/codist/2026-10-21-traceability.md）
+    "E_REQ_NO_SOURCE": Code(
+        "给该需求补 source_refs，指向它来自的 reqdiscuss 章节锚点（跑 codist.sources index 查 id）"
+    ),
+    "E_SRC_COVERAGE_OPEN": Code(
+        "先跑 codist.sources check --prd <该文件>，把每个未判定 / 未回指的锚点改绿后再注册"
+    ),
 }
 
 

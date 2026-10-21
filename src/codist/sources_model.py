@@ -3,6 +3,9 @@
 理念是"不允许沉默"：章节集合由本模块机械数出来，agent 只能逐条判定；
 少填、填 pending、或者填了不存在的锚点，都是错误。
 
+判定只保证"这一节被考虑过"，不保证"这一节里的每句话被考虑过"（那是 L1）。
+真正能挡住漏需求的，是"锚点→REQ"与"REQ→锚点"两个方向同时成立。
+
 只读、不取墙钟；判定账本由人工维护，本模块不猜。
 """
 
@@ -11,7 +14,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping, Sequence
 
 SOURCES_DIR = "reqdiscuss"
 COVERAGE_NAME = "coverage.json"
@@ -20,6 +23,21 @@ HEADING = re.compile(r"^(?P<level>#{2,4})\s+(?P<title>\S.*?)\s*$")
 
 VERDICTS = frozenset({"prd", "merged", "out_of_scope", "undecided", "pending"})
 NEEDS_TARGET = frozenset({"prd", "merged"})
+
+#: 每个码都必须带可执行的下一步（同 ``codist.codes`` 的约定）。
+SOURCE_CODES: dict[str, str] = {
+    "E_SRC_NO_DISPOSITION": "给该章节写一个判定：prd / merged / out_of_scope / undecided，不要留 pending",
+    "E_SRC_BAD_VERDICT": "从 prd / merged / out_of_scope / undecided 里选一个",
+    "E_SRC_NO_TARGET": "判定为 prd 时写 target（REQ-xx）；merged 写被合并到的锚点 id",
+    "E_SRC_NO_REASON": "判定为 out_of_scope 时写一句为什么不做",
+    "E_SRC_NO_OWNER": "判定为 undecided 时写谁负责（人或角色）",
+    "E_SRC_TITLE_DRIFT": "章节标题变了，旧判定作废：确认内容没变后重新判定",
+    "E_SRC_UNKNOWN_ANCHOR": "该锚点在文档里已经没了：删掉这条，或先把章节补回来",
+    "E_SRC_TARGET_UNKNOWN": "target 必须是 PRD 里真实存在的 REQ-xx；merged 必须指向已判定为 prd 的锚点",
+    "E_SRC_REQ_UNMAPPED": "该需求没有任何锚点认领：补 source_refs 并让某个锚点判定为 prd，或删掉这条需求",
+    "E_SRC_SOURCE_UNKNOWN": "source_refs 指向不存在的锚点：按 index 输出改正 id，或先补上那一节",
+    "E_SRC_BACKREF_MISSING": "给该需求的 source_refs 补上这个锚点 id（两个方向都要有）",
+}
 
 
 class SourcesError(ValueError):
@@ -33,8 +51,13 @@ def project_dirs(root: Path) -> list[Path]:
     return sorted(path for path in base.iterdir() if path.is_dir())
 
 
-def document_anchors(path: Path) -> list[dict[str, Any]]:
-    """按文档顺序切出章节锚点；围栏内的内容不算章节。"""
+def document_anchors(path: Path, project: str = "") -> list[dict[str, Any]]:
+    """按文档顺序切出章节锚点；围栏内的内容不算章节。
+
+    锚点 id 带项目前缀（``codist/REQUIREMENTS.draft#07``）：同一个文件名在
+    不同项目里可能重名，不带前缀会让 PRD 的 source_refs 指向别人。
+    """
+    prefix = f"{project}/" if project else ""
     anchors: list[dict[str, Any]] = []
     in_fence = False
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -49,7 +72,8 @@ def document_anchors(path: Path) -> list[dict[str, Any]]:
             continue
         anchors.append(
             {
-                "id": f"{path.stem}#{len(anchors) + 1:02d}",
+                "id": f"{prefix}{path.stem}#{len(anchors) + 1:02d}",
+                "project": project,
                 "file": path.name,
                 "level": len(match.group("level")),
                 "title": match.group("title"),
@@ -62,7 +86,7 @@ def document_anchors(path: Path) -> list[dict[str, Any]]:
 def project_anchors(directory: Path) -> list[dict[str, Any]]:
     anchors: list[dict[str, Any]] = []
     for path in sorted(directory.glob("*.md")):
-        anchors.extend(document_anchors(path))
+        anchors.extend(document_anchors(path, directory.name))
     return anchors
 
 
@@ -102,56 +126,152 @@ def skeleton(anchors: list[dict[str, Any]], existing: dict[str, Any]) -> dict[st
     return {"schema": COVERAGE_SCHEMA, "anchors": entries}
 
 
-def _finding(code: str, anchor: dict[str, Any], message: str) -> dict[str, str]:
+def _finding(
+    code: str, message: str, *, anchor: dict[str, Any] | None = None, path: str = ""
+) -> dict[str, str]:
     return {
         "code": code,
-        "anchor": anchor["id"],
-        "file": anchor["file"],
-        "line": str(anchor["line"]),
+        "severity": "block",
+        "anchor": anchor["id"] if anchor else "",
+        "file": anchor["file"] if anchor else "",
+        "line": str(anchor["line"]) if anchor else "",
+        "path": path,
         "message": message,
+        "fix": SOURCE_CODES[code],
     }
 
 
 def _check_entry(anchor: dict[str, Any], entry: Any) -> list[dict[str, str]]:
     findings: list[dict[str, str]] = []
     if not isinstance(entry, dict):
-        return [_finding("E_SRC_NO_DISPOSITION", anchor, "该章节没有判定")]
+        return [_finding("E_SRC_NO_DISPOSITION", "该章节没有判定", anchor=anchor)]
     verdict = entry.get("verdict")
     if verdict is None or verdict == "pending":
-        findings.append(_finding("E_SRC_NO_DISPOSITION", anchor, "判定仍是 pending"))
+        findings.append(_finding("E_SRC_NO_DISPOSITION", "判定仍是 pending", anchor=anchor))
         return findings
     if verdict not in VERDICTS:
-        findings.append(_finding("E_SRC_BAD_VERDICT", anchor, f"未知判定：{verdict}"))
+        findings.append(_finding("E_SRC_BAD_VERDICT", f"未知判定：{verdict}", anchor=anchor))
         return findings
     if verdict in NEEDS_TARGET and not entry.get("target"):
-        findings.append(_finding("E_SRC_NO_TARGET", anchor, f"{verdict} 必须给 target"))
+        findings.append(_finding("E_SRC_NO_TARGET", f"{verdict} 必须给 target", anchor=anchor))
     if verdict == "out_of_scope" and not entry.get("reason"):
-        findings.append(_finding("E_SRC_NO_REASON", anchor, "不做必须给理由"))
+        findings.append(_finding("E_SRC_NO_REASON", "不做必须给理由", anchor=anchor))
     if verdict == "undecided" and not entry.get("owner"):
-        findings.append(_finding("E_SRC_NO_OWNER", anchor, "未决必须给负责人"))
+        findings.append(_finding("E_SRC_NO_OWNER", "未决必须给负责人", anchor=anchor))
     title = entry.get("title")
     if isinstance(title, str) and title != anchor["title"]:
-        findings.append(
-            _finding("E_SRC_TITLE_DRIFT", anchor, "标题变了，判定需要重做")
-        )
+        findings.append(_finding("E_SRC_TITLE_DRIFT", "标题变了，判定需要重做", anchor=anchor))
     return findings
 
 
 def check(anchors: list[dict[str, Any]], coverage: dict[str, Any]) -> list[dict[str, str]]:
+    """只查"每一节都有判定"这一半；与 PRD 的交叉核对见 :func:`check_prd`。"""
     findings: list[dict[str, str]] = []
     known = {anchor["id"] for anchor in anchors}
     for anchor in anchors:
         findings.extend(_check_entry(anchor, coverage.get(anchor["id"])))
     for unknown in sorted(set(coverage) - known):
         findings.append(
-            {
-                "code": "E_SRC_UNKNOWN_ANCHOR",
-                "anchor": unknown,
-                "file": "",
-                "line": "",
-                "message": "账本里有这个锚点，但文档里已经没有了",
-            }
+            _finding(
+                "E_SRC_UNKNOWN_ANCHOR",
+                "账本里有这个锚点，但文档里已经没有了",
+                path=f"{SOURCES_DIR}/{unknown}",
+            )
         )
+    return findings
+
+
+def prd_requirements(block: Mapping[str, Any]) -> dict[str, list[str]]:
+    """从 PRD 机器块取 req_id → source_refs，用于反向核对。"""
+    requirements: dict[str, list[str]] = {}
+    items = block.get("requirements")
+    if not isinstance(items, Sequence):
+        return requirements
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        req_id = item.get("req_id")
+        if not isinstance(req_id, str):
+            continue
+        raw = item.get("source_refs")
+        refs = [ref for ref in raw if isinstance(ref, str)] if isinstance(raw, list) else []
+        requirements[req_id] = refs
+    return requirements
+
+
+def check_prd(
+    anchors: list[dict[str, Any]],
+    coverage: dict[str, Any],
+    requirements: Mapping[str, list[str]],
+) -> list[dict[str, str]]:
+    """双向核对：锚点→REQ 与 REQ→锚点都必须成立。
+
+    单向会放过两种漏法：REQ 凭空长出来（没有来路），以及锚点被"归到某处"
+    却没真的写进 PRD（去路是假的）。
+    """
+    findings: list[dict[str, str]] = []
+    by_id = {anchor["id"]: anchor for anchor in anchors}
+    claims: dict[str, list[str]] = {req_id: [] for req_id in requirements}
+
+    for anchor in anchors:
+        entry = coverage.get(anchor["id"])
+        if not isinstance(entry, dict):
+            continue
+        verdict = entry.get("verdict")
+        target = entry.get("target")
+        if verdict == "prd":
+            if not isinstance(target, str) or target not in requirements:
+                findings.append(
+                    _finding(
+                        "E_SRC_TARGET_UNKNOWN",
+                        f"target {target!r} 不在 PRD 的 requirements 里",
+                        anchor=anchor,
+                    )
+                )
+            else:
+                claims[target].append(anchor["id"])
+        elif verdict == "merged" and isinstance(target, str):
+            other = coverage.get(target)
+            if target not in by_id or not isinstance(other, dict) or other.get("verdict") != "prd":
+                findings.append(
+                    _finding(
+                        "E_SRC_TARGET_UNKNOWN",
+                        f"merged 目标 {target} 必须是已判定为 prd 的锚点",
+                        anchor=anchor,
+                    )
+                )
+
+    for req_id in sorted(requirements):
+        refs = requirements[req_id]
+        path = f"/requirements/{req_id}/source_refs"
+        mine = claims.get(req_id, [])
+        if not mine:
+            findings.append(
+                _finding(
+                    "E_SRC_REQ_UNMAPPED",
+                    f"{req_id} 在 PRD 里，但没有任何锚点认领它",
+                    path=path,
+                )
+            )
+        for ref in refs:
+            if ref not in by_id:
+                findings.append(
+                    _finding(
+                        "E_SRC_SOURCE_UNKNOWN",
+                        f"{req_id} 的 source_refs 指向不存在的锚点 {ref}",
+                        path=path,
+                    )
+                )
+        for claim in mine:
+            if claim not in refs:
+                findings.append(
+                    _finding(
+                        "E_SRC_BACKREF_MISSING",
+                        f"锚点 {claim} 判定为 prd 指向 {req_id}，但 {req_id} 没回指它",
+                        anchor=by_id.get(claim),
+                        path=path,
+                    )
+                )
     return findings
 
 
@@ -163,3 +283,21 @@ def check_all(root: Path) -> dict[str, list[dict[str, str]]]:
     return {
         directory.name: check_project(directory) for directory in project_dirs(root)
     }
+
+
+def gate_findings(root: Path, block: Mapping[str, Any]) -> list[dict[str, str]]:
+    """注册门禁：项目采用了 reqdiscuss，就必须把覆盖账本走通才能注册 PRD。
+
+    没有 ``reqdiscuss/<project>/`` 的项目不受影响（那是"未采用"，不是"通过"）。
+    """
+    directories = project_dirs(root)
+    if not directories:
+        return []
+    requirements = prd_requirements(block)
+    findings: list[dict[str, str]] = []
+    for directory in directories:
+        anchors = project_anchors(directory)
+        coverage = load_coverage(directory)
+        findings.extend(check(anchors, coverage))
+        findings.extend(check_prd(anchors, coverage, requirements))
+    return findings
