@@ -33,7 +33,7 @@ SOURCE_CODES: dict[str, str] = {
     "E_SRC_NO_OWNER": "判定为 undecided 时写谁负责（人或角色）",
     "E_SRC_TITLE_DRIFT": "章节标题变了，旧判定作废：确认内容没变后重新判定",
     "E_SRC_UNKNOWN_ANCHOR": "该锚点在文档里已经没了：删掉这条，或先把章节补回来",
-    "E_SRC_TARGET_UNKNOWN": "target 必须是 PRD 里真实存在的 REQ-xx；merged 必须指向已判定为 prd 的锚点",
+    "E_SRC_TARGET_UNKNOWN": "target 必须是 PRD 里真实存在的 REQ-xx；merged 必须指向另一个存在的锚点，且链条最终落在一个已判定的锚点上（不能是 pending、不能成环）",
     "E_SRC_REQ_UNMAPPED": "该需求没有任何锚点认领：补 source_refs 并让某个锚点判定为 prd，或删掉这条需求",
     "E_SRC_SOURCE_UNKNOWN": "source_refs 指向不存在的锚点：按 index 输出改正 id，或先补上那一节",
     "E_SRC_BACKREF_MISSING": "给该需求的 source_refs 补上这个锚点 id（两个方向都要有）",
@@ -170,6 +170,18 @@ def check(anchors: list[dict[str, Any]], coverage: dict[str, Any]) -> list[dict[
     known = {anchor["id"] for anchor in anchors}
     for anchor in anchors:
         findings.extend(_check_entry(anchor, coverage.get(anchor["id"])))
+        entry = coverage.get(anchor["id"])
+        if not isinstance(entry, dict) or entry.get("verdict") != "merged":
+            continue
+        target = entry.get("target")
+        if isinstance(target, str) and target and target not in known:
+            findings.append(
+                _finding(
+                    "E_SRC_TARGET_UNKNOWN",
+                    f"merged 目标 {target} 不是已知锚点",
+                    anchor=anchor,
+                )
+            )
     for unknown in sorted(set(coverage) - known):
         findings.append(
             _finding(
@@ -197,6 +209,29 @@ def prd_requirements(block: Mapping[str, Any]) -> dict[str, list[str]]:
         refs = [ref for ref in raw if isinstance(ref, str)] if isinstance(raw, list) else []
         requirements[req_id] = refs
     return requirements
+
+
+def _merge_terminal(
+    start: str, coverage: dict[str, Any], known: dict[str, Any]
+) -> tuple[str, str]:
+    """顺着 merged 链条走到头：返回 (终点锚点, "ok" / "cycle" / "missing")。
+
+    合并可以套娃（父章节 → 子章节 → 另一个同类章节），但必须走得到头，
+    而且终点不能还是 pending —— 那只是把沉默挪了个位置。
+    """
+    seen: set[str] = set()
+    current = start
+    while True:
+        if current in seen:
+            return current, "cycle"
+        seen.add(current)
+        entry = coverage.get(current)
+        if not isinstance(entry, dict) or entry.get("verdict") != "merged":
+            return current, "ok"
+        nxt = entry.get("target")
+        if not isinstance(nxt, str) or nxt not in known:
+            return "", "missing"
+        current = nxt
 
 
 def check_prd(
@@ -231,15 +266,27 @@ def check_prd(
             else:
                 claims[target].append(anchor["id"])
         elif verdict == "merged" and isinstance(target, str):
-            other = coverage.get(target)
-            if target not in by_id or not isinstance(other, dict) or other.get("verdict") != "prd":
+            if target not in by_id:
+                continue  # 目标不存在由 check() 报，这里不重复
+            terminal, why = _merge_terminal(anchor["id"], coverage, by_id)
+            if why == "cycle":
                 findings.append(
                     _finding(
                         "E_SRC_TARGET_UNKNOWN",
-                        f"merged 目标 {target} 必须是已判定为 prd 的锚点",
+                        f"merged 链条成环（经过 {anchor['id']}）",
                         anchor=anchor,
                     )
                 )
+            elif why == "ok":
+                final = coverage.get(terminal)
+                if isinstance(final, dict) and final.get("verdict") == "pending":
+                    findings.append(
+                        _finding(
+                            "E_SRC_TARGET_UNKNOWN",
+                            f"merged 最终落在仍为 pending 的 {terminal}，等于没判定",
+                            anchor=anchor,
+                        )
+                    )
 
     for req_id in sorted(requirements):
         refs = requirements[req_id]

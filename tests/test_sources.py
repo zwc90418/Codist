@@ -166,6 +166,11 @@ class CheckTest(unittest.TestCase):
         coverage = {anchor["id"]: {"verdict": "prd", "target": "REQ-01"} for anchor in self.anchors}
         self.assertEqual(self._codes(coverage), [])
 
+    def test_merged_target_must_exist(self) -> None:
+        coverage = {anchor["id"]: {"verdict": "out_of_scope", "reason": "x"} for anchor in self.anchors}
+        coverage[A1] = {"verdict": "merged", "target": "demo/gone#09"}
+        self.assertIn("E_SRC_TARGET_UNKNOWN", self._codes(coverage))
+
     def test_every_code_carries_a_fix(self) -> None:
         for code, fix in SOURCE_CODES.items():
             with self.subTest(code=code):
@@ -212,8 +217,29 @@ class PrdCrossCheckTest(unittest.TestCase):
         codes = self._codes(coverage, {"REQ-01": [A2]})
         self.assertIn("E_SRC_BACKREF_MISSING", codes)
 
-    def test_merged_target_must_be_a_prd_anchor(self) -> None:
+    def test_merged_into_pending_is_still_silence(self) -> None:
         coverage = self._coverage(**{A1: {"verdict": "merged", "target": A2}})
+        coverage[A2] = {"verdict": "pending"}
+        self.assertIn("E_SRC_TARGET_UNKNOWN", self._codes(coverage, {}))
+
+    def test_merged_chain_is_followed_to_the_end(self) -> None:
+        """父章节 → 子章节 → 另一个章节，走得到头就不再纠缠。"""
+        coverage = self._coverage(
+            **{
+                A1: {"verdict": "prd", "target": "REQ-01"},
+                A2: {"verdict": "merged", "target": A3},
+                A3: {"verdict": "merged", "target": A1},
+            }
+        )
+        self.assertEqual(self._codes(coverage, {"REQ-01": [A1]}), [])
+
+    def test_merged_cycle_is_rejected(self) -> None:
+        coverage = self._coverage(
+            **{
+                A2: {"verdict": "merged", "target": A3},
+                A3: {"verdict": "merged", "target": A2},
+            }
+        )
         self.assertIn("E_SRC_TARGET_UNKNOWN", self._codes(coverage, {}))
 
     def test_merged_to_decided_anchor_passes(self) -> None:
