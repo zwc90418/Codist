@@ -38,6 +38,33 @@ class StructureTest(unittest.TestCase):
         block["schema"] = "codist/prd@1"
         self.assertIn("E_SCHEMA_UNKNOWN", codes_of(validate(block)))
 
+    def test_undecided_required_in_full(self) -> None:
+        block = sample_block()
+        del block["undecided"]
+        self.assertIn("E_FIELD_MISSING", codes_of(validate(block)))
+
+    def test_empty_undecided_is_allowed_but_must_be_written(self) -> None:
+        block = sample_block()
+        self.assertEqual(block["undecided"], [])
+        self.assertEqual(codes_of(validate(block)), [])
+
+    def test_undecided_id_format(self) -> None:
+        block = sample_block()
+        block["undecided"] = [{"id": "U-1", "item": "x", "owner": "operator", "blocks": []}]
+        self.assertIn("E_ID_FORMAT", codes_of(validate(block)))
+
+    def test_undecided_blocks_must_be_strings(self) -> None:
+        block = sample_block()
+        block["undecided"] = [
+            {"id": "U-01", "item": "x", "owner": "operator", "blocks": [1]}
+        ]
+        self.assertIn("E_TYPE_MISMATCH", codes_of(validate(block)))
+
+    def test_undecided_missing_field(self) -> None:
+        block = sample_block()
+        block["undecided"] = [{"id": "U-01", "item": "x", "owner": "operator"}]
+        self.assertIn("E_FIELD_MISSING", codes_of(validate(block)))
+
     def test_wrong_type(self) -> None:
         block = sample_block()
         block["revision"] = "1"

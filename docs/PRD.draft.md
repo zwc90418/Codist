@@ -78,7 +78,7 @@
 
 ## 3. 字段
 
-### 3.1 顶层（12 个）
+### 3.1 顶层（13 个）
 
 | 字段 | 类型 | 必填 | 约束 |
 |---|---|---|---|
@@ -90,6 +90,7 @@
 | `requirements[]` | obj[] | 是 | ≥1，见 3.2 |
 | `acceptance[]` | obj[] | 是 | ≥1，见 3.2 |
 | `out_of_scope[]` | obj[] | 是 | **≥1**；`{item, reason}`，强制写"不做什么" |
+| `undecided[]` | obj[] | 正式必填 | `{id:"U-\d{2}", item, owner, blocks[]}`；**空数组也必须显式写** |
 | `constraints[]` | str[] | 否 | 环境 / 性能 / 兼容 / 法务 |
 | `open_questions[]` | obj[] | 否 | `{q_id, question, blocking}` |
 | `sources[]` | obj[] | 否 | `{kind: prompt\|conversation\|issue, ref, sha256?}` |
@@ -105,6 +106,7 @@
 | verify · file | `{kind:"file", path, contains}` |
 | verify · manual | `{kind:"manual", steps[]}`，`steps` ≥1 |
 | out_of_scope | `{item, reason}` |
+| undecided | `{id:"U-\d{2}", item, owner, blocks[]}`：`blocks` 列出依赖它的 REQ id，空数组表示不阻塞任何图纸任务 |
 | open_question | `{q_id:"Q-\d{2}", question, blocking}` |
 | confirmation | `{by:"operator", at, digest, projection?}` |
 | projection | `{requirements[], acceptance[]}`：确认时的 req/ac 原样快照，用于算差异；可选（旧确认没有） |
@@ -121,6 +123,8 @@
 | 两侧互相指认 | `codist.sources check --prd` | `E_SRC_BACKREF_MISSING` / `E_SRC_REQ_UNMAPPED` |
 
 项目只要有 `reqdiscuss/<project>/`，`prd register` 就要求账本全绿，否则报 `E_SRC_COVERAGE_OPEN`。**没采用 reqdiscuss 的项目不受影响**——那是"未采用"，不是"通过"。
+
+**未决必须如实标注**：`undecided[]` 与 `reqdiscuss` 账本里判定为 `undecided` 的锚点（它们各自带 `u_ids`）**集合必须严格相等**——少一条 `E_SRC_UNDECIDED_DROPPED`，多一条 `E_SRC_UNDECIDED_UNKNOWN`。未决不阻塞 PRD 注册，但 `blocks` 里列出的 REQ 被排进图纸时，任务必须显式声明它依赖哪个 `U-xx`。
 
 ### 3.3 规范化与摘要
 
@@ -336,6 +340,7 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
       "reason": "双机交接用拷文件，不属本 PRD"
     }
   ],
+  "undecided": [],
   "constraints": [
     "Python ≥ 3.12，只用标准库",
     "归档段不参与运行期读取"
@@ -365,7 +370,7 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 }
 ```
 
-> 这份样例的 `digest` / `prd_hash` 是用 3.3 的公式实算出来的（`prd_hash = a630c84609818dbbbdea7e046c9f5d4c3633f16abfbbb8d4a8a6c2579eb4dec5`），可以直接拿来测校验器。升 `@2` 时加了 `source_refs`，两个摘要随之重算。
+> 这份样例的 `digest` / `prd_hash` 是用 3.3 的公式实算出来的（`prd_hash = 2d6c17991b62cc8888d824d3437425b046222b0f1fa02247016dd72c14bbfa06`），可以直接拿来测校验器。`@2` 加 `source_refs` 时两个摘要都重算；再加 `undecided[]` 时只重算了 `prd_hash`（`digest` 只覆盖需求与验收）。
 
 ### 4.3 写样例时暴露的三个空洞（样例的用处就在这）
 
@@ -461,7 +466,7 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 ```
 {"schema":"codist/prd-registry@1",
  "entries":[{"prd_id":"PRD-0001","revision":1,
-             "prd_hash":"a630c846…b4dec5",
+             "prd_hash":"2d6c1799…bbfa06",
              "digest":"defa5886…ee6d19",
              "at":"2026-10-19T13:52:04.120Z"}]}
 ```
@@ -474,7 +479,7 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 图纸 `tasks[]` 增加：
 
 ```
-"traces": {"prd": {"id":"PRD-0001","rev":1,"hash":"a630c846…"},
+"traces": {"prd": {"id":"PRD-0001","rev":1,"hash":"2d6c1799…"},
            "req_refs": ["REQ-01"],
            "ac_refs":  ["AC-01"]}
 ```
@@ -512,3 +517,5 @@ PRD 里**没有 `intents`**：任务拆分是图纸的事，PRD 只说"要什么
 | 2026-10-20 | 确认存 `projection` 快照，`E_CONFIRMATION_STALE` 可给增删改（§3.2/§3.3/§5.4）；粒度、sources、blocking 三条落定（§7） |
 | 2026-10-20 | 注册改为显式 `prd register`（`check` 保持只读）；写入顺序事件 → 产物 → registry，失败不留文件，重复注册幂等 |
 | 2026-10-20 | 新增 `E_REGISTRY_MISMATCH`（25 码）：registry、账本、产物三方交叉核对；首版必须 revision 1；exit 4 表示账本忙、可重试 |
+| 2026-10-21 | 升 `codist/prd@2`：requirement 加必填 `source_refs`；新增 `E_REQ_NO_SOURCE` 与 `E_SRC_COVERAGE_OPEN`（27 码）；`prd register` 前置需求覆盖门禁。样例 `digest` / `prd_hash` 重算 |
+| 2026-10-21 | `@2` 再加 `undecided[]`（正式校验必填，空数组也要写）：`{id, item, owner, blocks[]}`；与 `reqdiscuss` 账本的未决集合严格相等（`E_SRC_UNDECIDED_DROPPED` / `E_SRC_UNDECIDED_UNKNOWN`）。`digest` 只覆盖 req/ac，故不变；`prd_hash` 重算 |

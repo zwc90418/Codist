@@ -21,22 +21,30 @@ COVERAGE_NAME = "coverage.json"
 COVERAGE_SCHEMA = "codist/source-coverage@1"
 HEADING = re.compile(r"^(?P<level>#{2,4})\s+(?P<title>\S.*?)\s*$")
 
-VERDICTS = frozenset({"prd", "merged", "out_of_scope", "undecided", "pending"})
+VERDICTS = frozenset(
+    {"prd", "merged", "out_of_scope", "undecided", "to_prd", "pending"}
+)
 NEEDS_TARGET = frozenset({"prd", "merged"})
+NEEDS_GROUP = frozenset({"to_prd"})
 
 #: 每个码都必须带可执行的下一步（同 ``codist.codes`` 的约定）。
 SOURCE_CODES: dict[str, str] = {
-    "E_SRC_NO_DISPOSITION": "给该章节写一个判定：prd / merged / out_of_scope / undecided，不要留 pending",
-    "E_SRC_BAD_VERDICT": "从 prd / merged / out_of_scope / undecided 里选一个",
+    "E_SRC_NO_DISPOSITION": "给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending",
+    "E_SRC_BAD_VERDICT": "从 prd / to_prd / merged / out_of_scope / undecided 里选一个",
     "E_SRC_NO_TARGET": "判定为 prd 时写 target（REQ-xx）；merged 写被合并到的锚点 id",
+    "E_SRC_NO_GROUP": "判定为 to_prd 时写 group（分组名，如 G07），这样「看过并归了组」能留下痕迹",
     "E_SRC_NO_REASON": "判定为 out_of_scope 时写一句为什么不做",
     "E_SRC_NO_OWNER": "判定为 undecided 时写谁负责（人或角色）",
+    "E_SRC_NO_UNDECIDED_ID": "判定为 undecided 时写 u_ids（如 [\"U-01\"]），PRD 的 undecided[] 要与它集合相等",
     "E_SRC_TITLE_DRIFT": "章节标题变了，旧判定作废：确认内容没变后重新判定",
     "E_SRC_UNKNOWN_ANCHOR": "该锚点在文档里已经没了：删掉这条，或先把章节补回来",
     "E_SRC_TARGET_UNKNOWN": "target 必须是 PRD 里真实存在的 REQ-xx；merged 必须指向另一个存在的锚点，且链条最终落在一个已判定的锚点上（不能是 pending、不能成环）",
     "E_SRC_REQ_UNMAPPED": "该需求没有任何锚点认领：补 source_refs 并让某个锚点判定为 prd，或删掉这条需求",
     "E_SRC_SOURCE_UNKNOWN": "source_refs 指向不存在的锚点：按 index 输出改正 id，或先补上那一节",
     "E_SRC_BACKREF_MISSING": "给该需求的 source_refs 补上这个锚点 id（两个方向都要有）",
+    "E_SRC_UNRESOLVED": "PRD 已经写出来了，这条还停在 to_prd：改成 prd 并写上 target",
+    "E_SRC_UNDECIDED_DROPPED": "把该未决项写进 PRD 的 undecided[]（id / item / owner / blocks）",
+    "E_SRC_UNDECIDED_UNKNOWN": "PRD 里多了一个账本没有的未决项：要么删掉，要么在账本里加一个 undecided 锚点认领它",
 }
 
 
@@ -154,10 +162,24 @@ def _check_entry(anchor: dict[str, Any], entry: Any) -> list[dict[str, str]]:
         return findings
     if verdict in NEEDS_TARGET and not entry.get("target"):
         findings.append(_finding("E_SRC_NO_TARGET", f"{verdict} 必须给 target", anchor=anchor))
+    if verdict in NEEDS_GROUP and not entry.get("group"):
+        findings.append(
+            _finding("E_SRC_NO_GROUP", "to_prd 必须给 group（分组名，如 G07）", anchor=anchor)
+        )
     if verdict == "out_of_scope" and not entry.get("reason"):
         findings.append(_finding("E_SRC_NO_REASON", "不做必须给理由", anchor=anchor))
-    if verdict == "undecided" and not entry.get("owner"):
-        findings.append(_finding("E_SRC_NO_OWNER", "未决必须给负责人", anchor=anchor))
+    if verdict == "undecided":
+        if not entry.get("owner"):
+            findings.append(_finding("E_SRC_NO_OWNER", "未决必须给负责人", anchor=anchor))
+        uids = entry.get("u_ids")
+        if not isinstance(uids, list) or not uids:
+            findings.append(
+                _finding(
+                    "E_SRC_NO_UNDECIDED_ID",
+                    "未决必须给 u_ids（如 [\"U-01\"]）",
+                    anchor=anchor,
+                )
+            )
     title = entry.get("title")
     if isinstance(title, str) and title != anchor["title"]:
         findings.append(_finding("E_SRC_TITLE_DRIFT", "标题变了，判定需要重做", anchor=anchor))
@@ -234,10 +256,23 @@ def _merge_terminal(
         current = nxt
 
 
+def prd_undecided(block: Mapping[str, Any]) -> list[str]:
+    """从 PRD 机器块取 undecided[] 的 id 列表，用于与账本的未决集合核对。"""
+    items = block.get("undecided")
+    if not isinstance(items, Sequence):
+        return []
+    return [
+        item["id"]
+        for item in items
+        if isinstance(item, dict) and isinstance(item.get("id"), str)
+    ]
+
+
 def check_prd(
     anchors: list[dict[str, Any]],
     coverage: dict[str, Any],
     requirements: Mapping[str, list[str]],
+    undecided: Sequence[str] = (),
 ) -> list[dict[str, str]]:
     """双向核对：锚点→REQ 与 REQ→锚点都必须成立。
 
@@ -265,6 +300,14 @@ def check_prd(
                 )
             else:
                 claims[target].append(anchor["id"])
+        elif verdict == "to_prd":
+            findings.append(
+                _finding(
+                    "E_SRC_UNRESOLVED",
+                    f"PRD 已存在，但这节还停在 to_prd（分组 {entry.get('group')}）",
+                    anchor=anchor,
+                )
+            )
         elif verdict == "merged" and isinstance(target, str):
             if target not in by_id:
                 continue  # 目标不存在由 check() 报，这里不重复
@@ -319,6 +362,47 @@ def check_prd(
                         path=path,
                     )
                 )
+
+    findings.extend(_check_undecided_set(anchors, coverage, undecided))
+    return findings
+
+
+def _check_undecided_set(
+    anchors: list[dict[str, Any]],
+    coverage: dict[str, Any],
+    undecided: Sequence[str],
+) -> list[dict[str, str]]:
+    """未决集合必须严格相等：账本里判 undecided 的每一条，PRD 都要如实标注。"""
+    findings: list[dict[str, str]] = []
+    ledger: dict[str, str] = {}
+    for anchor in anchors:
+        entry = coverage.get(anchor["id"])
+        if not isinstance(entry, dict) or entry.get("verdict") != "undecided":
+            continue
+        uids = entry.get("u_ids")
+        if not isinstance(uids, list):
+            continue
+        for uid in uids:
+            if isinstance(uid, str):
+                ledger[uid] = anchor["id"]
+
+    declared = {uid for uid in undecided if isinstance(uid, str)}
+    for uid in sorted(set(ledger) - declared):
+        findings.append(
+            _finding(
+                "E_SRC_UNDECIDED_DROPPED",
+                f"{uid}（来自 {ledger[uid]}）没有写进 PRD 的 undecided[]",
+                path=f"/undecided/{uid}",
+            )
+        )
+    for uid in sorted(declared - set(ledger)):
+        findings.append(
+            _finding(
+                "E_SRC_UNDECIDED_UNKNOWN",
+                f"PRD 的 undecided[] 里有 {uid}，但账本没有对应的未决锚点",
+                path=f"/undecided/{uid}",
+            )
+        )
     return findings
 
 
@@ -341,10 +425,11 @@ def gate_findings(root: Path, block: Mapping[str, Any]) -> list[dict[str, str]]:
     if not directories:
         return []
     requirements = prd_requirements(block)
+    undecided = prd_undecided(block)
     findings: list[dict[str, str]] = []
     for directory in directories:
         anchors = project_anchors(directory)
         coverage = load_coverage(directory)
         findings.extend(check(anchors, coverage))
-        findings.extend(check_prd(anchors, coverage, requirements))
+        findings.extend(check_prd(anchors, coverage, requirements, undecided))
     return findings

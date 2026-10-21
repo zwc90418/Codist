@@ -14,7 +14,7 @@ from codist.canonical import canonical_bytes, prd_digest, prd_hash
 from tests.support import PRD_DOC, sample_block
 
 DIGEST = "defa5886f9f9989dccf7fa0e189607eb1173da21e7d38ee465b6e00ef0ee6d19"
-PRD_HASH = "a630c84609818dbbbdea7e046c9f5d4c3633f16abfbbb8d4a8a6c2579eb4dec5"
+PRD_HASH = "2d6c17991b62cc8888d824d3437425b046222b0f1fa02247016dd72c14bbfa06"
 
 
 class SampleVectorTest(unittest.TestCase):

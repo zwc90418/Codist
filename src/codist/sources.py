@@ -25,6 +25,7 @@ from .sources_model import (
     coverage_path,
     load_coverage,
     prd_requirements,
+    prd_undecided,
     project_anchors,
     project_dirs,
     skeleton,
@@ -90,13 +91,20 @@ def _init(directory: Path) -> None:
 
 
 def _check(
-    directory: Path, as_json: bool, requirements: dict[str, list[str]] | None
+    directory: Path, as_json: bool, prd: dict[str, Any] | None
 ) -> int:
     anchors = project_anchors(directory)
     coverage = load_coverage(directory)
     findings = check(anchors, coverage)
-    if requirements is not None:
-        findings.extend(check_prd(anchors, coverage, requirements))
+    if prd is not None:
+        findings.extend(
+            check_prd(
+                anchors,
+                coverage,
+                prd_requirements(prd),
+                prd_undecided(prd),
+            )
+        )
     if as_json:
         print(json.dumps({"project": directory.name, "findings": findings}, ensure_ascii=False, indent=2))
     elif findings:
@@ -134,17 +142,17 @@ def main(argv: list[str] | None = None) -> int:
             _init(directory)
         return 0
 
-    requirements: dict[str, list[str]] | None = None
+    prd: dict[str, Any] | None = None
     if args.prd:
         try:
-            requirements = prd_requirements(_load_prd(Path(args.prd)))
+            prd = _load_prd(Path(args.prd))
         except SourcesError as exc:
             print(str(exc), file=sys.stderr)
             return 3
 
     status = 0
     for directory in targets:
-        status = max(status, _check(directory, args.json, requirements))
+        status = max(status, _check(directory, args.json, prd))
     return status
 
 

@@ -22,7 +22,7 @@ BASE_REQUIRED = (
     "requirements",
     "acceptance",
 )
-FULL_REQUIRED = BASE_REQUIRED + ("out_of_scope",)
+FULL_REQUIRED = BASE_REQUIRED + ("out_of_scope", "undecided")
 TOP_KEYS = frozenset(FULL_REQUIRED) | {
     "constraints",
     "open_questions",
@@ -41,6 +41,7 @@ PRD_ID_PATTERN = r"PRD-\d{4}"
 REQ_ID_PATTERN = r"REQ-\d{2}"
 AC_ID_PATTERN = r"AC-\d{2}"
 Q_ID_PATTERN = r"Q-\d{2}"
+U_ID_PATTERN = r"U-\d{2}"
 MAX_LEN = {"title": 80, "goal": 200, "statement": 300}
 
 
@@ -133,6 +134,7 @@ def check_structure(
     _typed(block, "requirements", is_list, "数组", findings, "")
     _typed(block, "acceptance", is_list, "数组", findings, "")
     _typed(block, "out_of_scope", is_list, "数组", findings, "")
+    _typed(block, "undecided", is_list, "数组", findings, "")
     _typed(block, "constraints", is_list, "数组", findings, "")
     _typed(block, "open_questions", is_list, "数组", findings, "")
     _typed(block, "sources", is_list, "数组", findings, "")
@@ -150,6 +152,8 @@ def check_structure(
         _check_acceptance(item, f"/acceptance/{i}", findings)
     for i, item in enumerate(block.get("out_of_scope", [])):
         _check_scope(item, f"/out_of_scope/{i}", findings)
+    for i, item in enumerate(block.get("undecided", [])):
+        _check_undecided(item, f"/undecided/{i}", findings)
     for i, item in enumerate(block.get("constraints", [])):
         if not isinstance(item, str):
             add(findings, "E_TYPE_MISMATCH", f"/constraints/{i}", "constraint 必须是字符串")
@@ -212,6 +216,29 @@ def _check_scope(item: Any, path: str, findings: list[dict[str, str]]) -> None:
     _unknown(item, frozenset({"item", "reason"}), path, findings)
     _typed(item, "item", is_str, "字符串", findings, path)
     _typed(item, "reason", is_str, "字符串", findings, path)
+
+
+def _check_undecided(item: Any, path: str, findings: list[dict[str, str]]) -> None:
+    """未决项：如实标注，不假装已决。``blocks`` 列出依赖它的 REQ。"""
+    if not isinstance(item, dict):
+        add(findings, "E_TYPE_MISMATCH", path, "undecided 条目必须是对象")
+        return
+    _required(item, ("id", "item", "owner", "blocks"), path, findings)
+    _unknown(item, frozenset({"id", "item", "owner", "blocks"}), path, findings)
+    _typed(item, "id", is_str, "字符串", findings, path)
+    _typed(item, "item", is_str, "字符串", findings, path)
+    _typed(item, "owner", is_str, "字符串", findings, path)
+    _typed(item, "blocks", is_list, "数组", findings, path)
+    blocks = item.get("blocks")
+    if isinstance(blocks, list):
+        for i, ref in enumerate(blocks):
+            if not isinstance(ref, str):
+                add(
+                    findings,
+                    "E_TYPE_MISMATCH",
+                    f"{path}/blocks/{i}",
+                    "blocks 里的需求引用必须是字符串",
+                )
 
 
 def _check_question(item: Any, path: str, findings: list[dict[str, str]]) -> None:
@@ -286,6 +313,7 @@ def check_ids(block: dict[str, Any], findings: list[dict[str, str]]) -> None:
         ("requirements", "req_id", REQ_ID_PATTERN, "REQ-01"),
         ("acceptance", "ac_id", AC_ID_PATTERN, "AC-01"),
         ("open_questions", "q_id", Q_ID_PATTERN, "Q-01"),
+        ("undecided", "id", U_ID_PATTERN, "U-01"),
     )
     for group, key, pattern, example in groups:
         seen: set[str] = set()

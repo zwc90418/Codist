@@ -16,6 +16,7 @@ from codist.sources_model import (
     gate_findings,
     load_coverage,
     prd_requirements,
+    prd_undecided,
     project_anchors,
     skeleton,
 )
@@ -147,6 +148,21 @@ class CheckTest(unittest.TestCase):
         coverage[A3] = {"verdict": "undecided"}
         self.assertIn("E_SRC_NO_OWNER", self._codes(coverage))
 
+    def test_to_prd_needs_a_group(self) -> None:
+        coverage = {anchor["id"]: {"verdict": "out_of_scope", "reason": "x"} for anchor in self.anchors}
+        coverage[A1] = {"verdict": "to_prd"}
+        self.assertIn("E_SRC_NO_GROUP", self._codes(coverage))
+
+    def test_to_prd_with_group_counts_as_decided(self) -> None:
+        coverage = {anchor["id"]: {"verdict": "out_of_scope", "reason": "x"} for anchor in self.anchors}
+        coverage[A1] = {"verdict": "to_prd", "group": "G01"}
+        self.assertEqual(self._codes(coverage), [])
+
+    def test_undecided_needs_u_ids(self) -> None:
+        coverage = {anchor["id"]: {"verdict": "out_of_scope", "reason": "x"} for anchor in self.anchors}
+        coverage[A3] = {"verdict": "undecided", "owner": "operator"}
+        self.assertIn("E_SRC_NO_UNDECIDED_ID", self._codes(coverage))
+
     def test_bad_verdict_is_rejected(self) -> None:
         coverage = {anchor["id"]: {"verdict": "prd", "target": "REQ-01"} for anchor in self.anchors}
         coverage[A1] = {"verdict": "looks_fine"}
@@ -193,6 +209,14 @@ class PrdCrossCheckTest(unittest.TestCase):
 
     def _codes(self, coverage: dict, requirements: dict[str, list[str]]) -> list[str]:
         return [finding["code"] for finding in check_prd(self.anchors, coverage, requirements)]
+
+    def _codes_with_undecided(
+        self, coverage: dict, requirements: dict[str, list[str]], undecided: list[str]
+    ) -> list[str]:
+        return [
+            finding["code"]
+            for finding in check_prd(self.anchors, coverage, requirements, undecided)
+        ]
 
     def test_both_directions_agree_passes(self) -> None:
         coverage = self._coverage(**{A1: {"verdict": "prd", "target": "REQ-01"}})
@@ -254,6 +278,36 @@ class PrdCrossCheckTest(unittest.TestCase):
     def test_prd_requirements_reads_source_refs(self) -> None:
         block = {"requirements": [{"req_id": "REQ-01", "source_refs": ["x/y#01"]}]}
         self.assertEqual(prd_requirements(block), {"REQ-01": ["x/y#01"]})
+
+    def test_prd_undecided_reads_ids(self) -> None:
+        block = {"undecided": [{"id": "U-01"}, {"no_id": True}, "junk"]}
+        self.assertEqual(prd_undecided(block), ["U-01"])
+
+    def test_to_prd_must_resolve_once_the_prd_exists(self) -> None:
+        """写 PRD 阶段允许 to_prd；PRD 出来了就必须换成 prd + target。"""
+        coverage = self._coverage(**{A1: {"verdict": "to_prd", "group": "G01"}})
+        self.assertIn("E_SRC_UNRESOLVED", self._codes(coverage, {}))
+
+    def test_undecided_dropped_is_reported(self) -> None:
+        coverage = self._coverage(
+            **{A2: {"verdict": "undecided", "owner": "operator", "u_ids": ["U-01", "U-02"]}}
+        )
+        codes = self._codes_with_undecided(coverage, {}, ["U-01"])
+        self.assertIn("E_SRC_UNDECIDED_DROPPED", codes)
+        self.assertNotIn("E_SRC_UNDECIDED_UNKNOWN", codes)
+
+    def test_undecided_unknown_is_reported(self) -> None:
+        coverage = self._coverage(
+            **{A2: {"verdict": "undecided", "owner": "operator", "u_ids": ["U-01"]}}
+        )
+        codes = self._codes_with_undecided(coverage, {}, ["U-01", "U-09"])
+        self.assertIn("E_SRC_UNDECIDED_UNKNOWN", codes)
+
+    def test_undecided_set_equal_passes(self) -> None:
+        coverage = self._coverage(
+            **{A2: {"verdict": "undecided", "owner": "operator", "u_ids": ["U-01"]}}
+        )
+        self.assertEqual(self._codes_with_undecided(coverage, {}, ["U-01"]), [])
 
 
 class GateTest(unittest.TestCase):
