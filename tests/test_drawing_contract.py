@@ -131,7 +131,7 @@ class ContractValidationTest(unittest.TestCase):
             self.assertEqual([event["type"] for event in Ledger(root).events()], ["prd.registered"])
 
     def test_documented_drawing_hash_is_reproducible(self) -> None:
-        text = (ROOT / "docs" / "DRAWING.draft.md").read_text(encoding="utf-8")
+        text = (ROOT / "reqdiscuss" / "codist" / "DRAWING.draft.md").read_text(encoding="utf-8")
         match = re.search(r"```codist-drawing\n(.*?)\n```", text, re.S)
         self.assertIsNotNone(match)
         sample = json.loads(match.group(1))

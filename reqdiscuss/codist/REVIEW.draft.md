@@ -1,7 +1,7 @@
 # 评审契约（草稿）
 
 > 状态：**草稿**。除 §8 外均已定。
-> 依据：`docs/REQUIREMENTS.draft.md` §8、`docs/PRD.draft.md`、`docs/DRAWING.draft.md`、`docs/FLOW.draft.md`、2026-10-19 评审讨论。
+> 依据：`reqdiscuss/codist/REQUIREMENTS.draft.md` §8、`docs/PRD.draft.md`、`reqdiscuss/codist/DRAWING.draft.md`、`reqdiscuss/codist/FLOW.draft.md`、2026-10-19 评审讨论。
 > 读者：评审 worker（提示词直接引用本文）、校验器实现者、督导实现者。
 
 ## 0. 一句话
@@ -215,7 +215,7 @@ undeclared= changed - declared
 
 - `report.path` 指向 `reviews/RV-0007/review.json`，**必须已提交进 git**。
 - 账本只存 findings 的结构化摘要与报告哈希，不存报告正文。
-- `package.commands` 与报告里的路径同样必须可移植：命令用 `{python}`，路径用仓库相对 POSIX（见 `REQUIREMENTS.draft.md` §3.4）。
+- `package.commands` 与报告里的路径同样必须可移植：命令用 `{python}`，路径用仓库相对 POSIX（见 `reqdiscuss/codist/REQUIREMENTS.draft.md` §3.4）。
 
 ---
 

@@ -4,7 +4,7 @@
 registry”顺序落盘；``--stage list`` 跳过 confirmation 与所有写盘，供确认前自检。
 
 退出码：0 pass / 2 reject / 3 内部或调用错误 / 4 账本被占用（可重试）。
-契约见 ``docs/DRAWING.draft.md``。
+契约见 ``reqdiscuss/codist/DRAWING.draft.md``。
 """
 
 from __future__ import annotations

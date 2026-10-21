@@ -1,7 +1,7 @@
 # 流程契约（草稿）
 
 > 状态：**草稿**。除 §10 外均已定。
-> 依据：`docs/REQUIREMENTS.draft.md`、`docs/PRD.draft.md`、`docs/DRAWING.draft.md`、2026-10-19 流程讨论。
+> 依据：`reqdiscuss/codist/REQUIREMENTS.draft.md`、`docs/PRD.draft.md`、`reqdiscuss/codist/DRAWING.draft.md`、2026-10-19 流程讨论。
 > 读者：supervisor 实现者、校验器实现者、评审者。
 
 ## 0. 一句话

@@ -257,7 +257,7 @@ ledger/archive/index.json         [{seg, first_seq, last_seq, head_hash, bytes, 
 | p2 | **问题**：需要修复，但可延后 | 不阻塞 accepted，进待修债务，项目收口前必须清 |
 | p3 | **优化建议**（命名、可读性、可选重构） | **是 finding 但不阻塞**：归档可检索，可随时用 `polish.requested` 派工处理 |
 
-- [x] findings 四级齐全；只有 p0/p1 阻塞 accepted，p2 记债、p3 归档可检索（详见 `docs/REVIEW.draft.md`）。
+- [x] findings 四级齐全；只有 p0/p1 阻塞 accepted，p2 记债、p3 归档可检索（详见 `reqdiscuss/codist/REVIEW.draft.md`）。
 
 ### 8.4 预算（D3）
 

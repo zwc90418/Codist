@@ -17,7 +17,7 @@ description: 写或修改 codist 施工图纸（codist/drawing@1）时使用。�
 
 ## 开始前先读
 
-1. `docs/DRAWING.draft.md`：字段与码表的唯一契约；
+1. `reqdiscuss/codist/DRAWING.draft.md`：字段与码表的唯一契约；
 2. `prd/<id>.md` 的机器块：需求、验收、`out_of_scope`；
 3. `prd/REGISTRY.json`：本图要引用的 `prd.id/rev/hash`；
 4. 现有代码与模块边界：不要凭空发明新层；

@@ -1,6 +1,6 @@
 """图纸校验码闭集（恰好 45 个）与 finding 构造。
 
-码表见 ``docs/DRAWING.draft.md`` §8；闭集的意义与 ``codes.py`` 相同：
+码表见 ``reqdiscuss/codist/DRAWING.draft.md`` §8；闭集的意义与 ``codes.py`` 相同：
 校验器不许临时发明分类，新增码必须先改契约文档（R4、R6）。
 
 每个码都必须带可执行的 ``fix``——点名加哪个字段、删哪条边、改成什么形状。

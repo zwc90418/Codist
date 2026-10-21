@@ -1,7 +1,7 @@
 """图纸机器块的常量、结构 / 类型 / 标识 / 确认检查。
 
 结构错在这里一次报全；``drawing.validate_machine`` 看到非空 findings 就短路，
-避免后续语义检查在残缺数据上产生噪音（``docs/DRAWING.draft.md`` §7.4）。
+避免后续语义检查在残缺数据上产生噪音（``reqdiscuss/codist/DRAWING.draft.md`` §7.4）。
 """
 
 from __future__ import annotations

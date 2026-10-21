@@ -1,6 +1,6 @@
 """机器无关的规范化与内容哈希。
 
-契约见 ``docs/REQUIREMENTS.draft.md`` §3.5 与 ``docs/PRD.draft.md`` §3.3：
+契约见 ``reqdiscuss/codist/REQUIREMENTS.draft.md`` §3.5 与 ``docs/PRD.draft.md`` §3.3：
 
     canonical(x) = json.dumps(x, ensure_ascii=False, sort_keys=True,
                               separators=(",", ":")).encode("utf-8")

@@ -1,7 +1,7 @@
 """图纸的图与追溯检查：依赖、入口、可达、集成、PRD 引用与 scope 覆盖。
 
 只读机器块；排序与短路由 ``drawing.validate_machine`` 负责。
-契约见 ``docs/DRAWING.draft.md`` §3.3、§6、§8.3–8.4。
+契约见 ``reqdiscuss/codist/DRAWING.draft.md`` §3.3、§6、§8.3–8.4。
 """
 
 from __future__ import annotations

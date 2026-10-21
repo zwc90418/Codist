@@ -1,6 +1,6 @@
 """图纸的架构检查：层 / 模块 / 上限 / 触发器声明 / authority / 接线。
 
-契约见 ``docs/DRAWING.draft.md`` §3.1、§5、§6、§8.5–8.6。
+契约见 ``reqdiscuss/codist/DRAWING.draft.md`` §3.1、§5、§6、§8.5–8.6。
 """
 
 from __future__ import annotations

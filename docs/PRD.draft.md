@@ -1,7 +1,7 @@
 # PRD 契约（草稿）
 
 > 状态：**草稿**。流程与字段已定，末尾留 3 处待确认。
-> 依据：`docs/REQUIREMENTS.draft.md`（存储/流程/账本）+ 2026-10-19 PRD 流程讨论。
+> 依据：`reqdiscuss/codist/REQUIREMENTS.draft.md`（存储/流程/账本）+ 2026-10-19 PRD 流程讨论。
 > 读者：写 PRD 的 agent（SKILL.md 引用本文）、校验器实现者、操作员。
 
 ## 0. 一句话
@@ -126,7 +126,7 @@ prd_hash = sha256(canonical(机器块去掉 confirmation))
 - `projection` 属于 `confirmation`，同样不进 `prd_hash`；但 `digest` 必须同时等于「当前 req/ac 的摘要」和「projection 的摘要」，否则视为确认被改。
 - **升 revision 的流程**：改 req/ac → 重新确认 → 用新的 req/ac 覆盖 `projection` → `digest` 与 `prd_hash` 随之变化。不覆盖 `projection` 会被 `E_CONFIRMATION_STALE` 拦住。
 - 两者都用同一套 canonical，实现只有一行，测试可复现。
-- **机器无关**：`prd_hash` 的输入里不得出现绝对路径、盘符、主机名、时间戳。详见 `REQUIREMENTS.draft.md` §3.4。
+- **机器无关**：`prd_hash` 的输入里不得出现绝对路径、盘符、主机名、时间戳。详见 `reqdiscuss/codist/REQUIREMENTS.draft.md` §3.4。
 - 命令一律写 `{python} -m ...`，不写裸 `python` 或绝对解释器路径（`E_CMD_NOT_PORTABLE`）。
 
 ---

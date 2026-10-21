@@ -7,7 +7,7 @@
 - ``drawing_task``：任务交付物、可判定断言与语义禁区；
 - 本模块：步骤、done_when、命令可移植性、forbidden，并负责汇总。
 
-契约见 ``docs/DRAWING.draft.md`` §7.4 与 §8。
+契约见 ``reqdiscuss/codist/DRAWING.draft.md`` §7.4 与 §8。
 """
 
 from __future__ import annotations

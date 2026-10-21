@@ -1,7 +1,7 @@
 # 施工图纸契约（草稿）
 
 > 状态：**草稿**。除 §11 外均已定。
-> 依据：`AGENTS.md` 三条硬规矩、`docs/REQUIREMENTS.draft.md`、`docs/PRD.draft.md`、2026-10-19 图纸讨论。
+> 依据：`AGENTS.md` 三条硬规矩、`reqdiscuss/codist/REQUIREMENTS.draft.md`、`docs/PRD.draft.md`、2026-10-19 图纸讨论。
 > 读者：写图纸的 agent、校验器实现者、评审者。
 > 写图 agent 的速查与检查清单：`skills/codist-drawing/SKILL.md`。
 
@@ -154,7 +154,7 @@ PRD 的 AC 是**产品级结果**（"verify 通过"），不是任务级接口�
 
 > 这三个字段是**任务合同**，不是 DF 的写集/收据：不列允许修改的文件，不要求 owner/lease，不新增审批步骤。规模建议每个任务 3–6 条 `deliverables`、2–8 条 `expected`；超过就说明任务该拆了。
 
-**命令可移植**：所有 `run.cmd` / `e2e.cmd` / `invoke` 一律写 `{python} -m ...`，路径只写仓库相对 POSIX 路径；不写裸 `python`、绝对解释器路径、盘符或 `~`（`E_CMD_NOT_PORTABLE`）。规则见 `REQUIREMENTS.draft.md` §3.4。
+**命令可移植**：所有 `run.cmd` / `e2e.cmd` / `invoke` 一律写 `{python} -m ...`，路径只写仓库相对 POSIX 路径；不写裸 `python`、绝对解释器路径、盘符或 `~`（`E_CMD_NOT_PORTABLE`）。规则见 `reqdiscuss/codist/REQUIREMENTS.draft.md` §3.4。
 
 ## 5. 触发器 → 声明
 
@@ -208,7 +208,7 @@ PRD 的 AC 是**产品级结果**（"verify 通过"），不是任务级接口�
   "path": "/tasks/1/declarations",
   "message": "T02 的 touches 含 persistence，但缺少 idempotency",
   "fix": "在 /tasks/1/declarations 增加 idempotency，例如 {\"key\":[\"seq\"],\"unique\":[\"seq\"],\"transaction\":\"单写者锁内一次 append\"}",
-  "ref": "docs/DRAWING.draft.md#5"
+  "ref": "reqdiscuss/codist/DRAWING.draft.md#5"
 }
 ```
 

@@ -8,7 +8,7 @@ from codist.drawing_codes import DRAWING_CODES, drawing_finding
 
 from tests.support import ROOT
 
-DRAWING_DOC = ROOT / "docs" / "DRAWING.draft.md"
+DRAWING_DOC = ROOT / "reqdiscuss" / "codist" / "DRAWING.draft.md"
 
 
 class DrawingCodesHaveFixTest(unittest.TestCase):
@@ -29,7 +29,7 @@ class DrawingCodesHaveFixTest(unittest.TestCase):
         text = DRAWING_DOC.read_text(encoding="utf-8")
         for name in DRAWING_CODES:
             with self.subTest(code=name):
-                self.assertIn(name, text, f"{name} 没写进 docs/DRAWING.draft.md")
+                self.assertIn(name, text, f"{name} 没写进 reqdiscuss/codist/DRAWING.draft.md")
 
     def test_count_matches_contract(self) -> None:
         self.assertEqual(len(DRAWING_CODES), 46)
