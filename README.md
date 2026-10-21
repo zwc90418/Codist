@@ -20,7 +20,7 @@
 - 需求覆盖门禁（`codist.sources`）：把讨论记录机械切成锚点，逐条判定；`prd register` 在账本没走通时拒绝注册。
 - `codist.plan`：从 PRD 与图纸生成人读的进度报告。
 
-下一步：`reqdiscuss/codist/` 的 139 个锚点里 65 条已判、74 条候选已归成 30 组（`docs/TRIAGE.md`），确认分组后出下一版 PRD。账本的 fold / 轮转 / 归档仍未做。
+下一步：`reqdiscuss/codist/` 的 139 个锚点已全部判定（74 条 `to_prd` 归入 30 组，见 `docs/TRIAGE.md`），下一步是出下一版 PRD。账本的 fold / 轮转 / 归档仍未做。
 
 ## 开发
 
