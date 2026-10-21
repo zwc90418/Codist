@@ -30,6 +30,28 @@ reqdiscuss/
 - 结论用 `已确认` / `待确认` 两个词开头，不要用"大概""应该"这类无法判定的措辞。
 - 每条尽量一个事实；一条里塞三件事，后面就拆不开。
 
+## 覆盖账本
+
+每个项目目录下有一份 `coverage.json`，给该项目的**每个章节**一条判定。锚点由脚本从文件里机械切出来，不是人工列的 —— 这是"不允许沉默"的实现方式：少填一条就是错。
+
+```text
+{python} -m codist.sources index   # 列出所有锚点
+{python} -m codist.sources init    # 生成/补齐 coverage.json，新锚点填 pending
+{python} -m codist.sources check   # 有 pending 或不合规项则 exit 2
+```
+
+判定取值只有五个：
+
+| 判定 | 含义 | 必填字段 |
+|---|---|---|
+| `prd` | 进了 PRD 的某条需求/验收 | `target`（如 `REQ-07`） |
+| `merged` | 并入另一个锚点，不单列 | `target`（锚点 id） |
+| `out_of_scope` | 明确不做 | `reason` |
+| `undecided` | 还没定 | `owner` |
+| `pending` | 还没判定，**等于没做** | — |
+
+改标题会让旧判定失效（`E_SRC_TITLE_DRIFT`），必须重判；删掉章节会留下孤儿条目（`E_SRC_UNKNOWN_ANCHOR`）。这两条保证账本不会和文档悄悄脱节。
+
 ## 纪律
 
 - **不改历史记录。** 新讨论写新文件；要推翻旧结论，在新文件里写明"取代 `2026-10-19-contracts.md` 的第 N 条"。
@@ -46,4 +68,6 @@ reqdiscuss/
 
 ## 待办
 
-`docs/AUDIT_PRD_COVERAGE.md` 指出：现有四份草稿里有 20 条条款没有进 PRD。修法是给本目录做一层**锚点覆盖检查**（L0），方案见 `2026-10-21-traceability.md`。
+L0 已实现（`codist.sources`）：`reqdiscuss/codist/` 目前 111 个锚点全部是 `pending`，`check` 返回 exit 2。下一步是把它们逐条判到 `prd` / `out_of_scope` / `undecided`，作为下一版 PRD 的覆盖依据。
+
+`docs/AUDIT_PRD_COVERAGE.md` 记录了上一版 PRD 为什么丢了 20 条条款，判定时按它当检查清单。

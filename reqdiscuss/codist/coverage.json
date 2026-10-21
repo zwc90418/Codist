@@ -1,0 +1,449 @@
+{
+  "schema": "codist/source-coverage@1",
+  "anchors": {
+    "2026-10-21-progress-report#01": {
+      "title": "背景",
+      "verdict": "pending"
+    },
+    "2026-10-21-progress-report#02": {
+      "title": "原始诉求",
+      "verdict": "pending"
+    },
+    "2026-10-21-progress-report#03": {
+      "title": "讨论结论",
+      "verdict": "pending"
+    },
+    "2026-10-21-progress-report#04": {
+      "title": "已确认",
+      "verdict": "pending"
+    },
+    "2026-10-21-progress-report#05": {
+      "title": "待确认",
+      "verdict": "pending"
+    },
+    "2026-10-21-progress-report#06": {
+      "title": "影响",
+      "verdict": "pending"
+    },
+    "2026-10-21-progress-report#07": {
+      "title": "变更记录",
+      "verdict": "pending"
+    },
+    "2026-10-21-traceability#01": {
+      "title": "背景",
+      "verdict": "pending"
+    },
+    "2026-10-21-traceability#02": {
+      "title": "原始诉求",
+      "verdict": "pending"
+    },
+    "2026-10-21-traceability#03": {
+      "title": "讨论结论",
+      "verdict": "pending"
+    },
+    "2026-10-21-traceability#04": {
+      "title": "已确认",
+      "verdict": "pending"
+    },
+    "2026-10-21-traceability#05": {
+      "title": "待确认",
+      "verdict": "pending"
+    },
+    "2026-10-21-traceability#06": {
+      "title": "影响",
+      "verdict": "pending"
+    },
+    "2026-10-21-traceability#07": {
+      "title": "变更记录",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#01": {
+      "title": "0. 一句话",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#02": {
+      "title": "1. 与 PRD 的分工",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#03": {
+      "title": "2. 文件与产物",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#04": {
+      "title": "3. 图级字段",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#05": {
+      "title": "3.1 `architecture`",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#06": {
+      "title": "3.2 确认（谁签收）",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#07": {
+      "title": "3.3 `scope`：图纸按里程碑切分，覆盖按图判定",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#08": {
+      "title": "4. 任务块",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#09": {
+      "title": "4.1 `deliverables` / `expected` / `must_not`：任务到底交付什么",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#10": {
+      "title": "5. 触发器 → 声明",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#11": {
+      "title": "6. 接线合同（\"绿灯跑不起来\"的解药）",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#12": {
+      "title": "7. 校验与错误",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#13": {
+      "title": "7.1 入口与退出码",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#14": {
+      "title": "7.2 错误对象：agent 靠它改",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#15": {
+      "title": "7.3 修复循环",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#16": {
+      "title": "7.4 顺序与短路",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#17": {
+      "title": "8. 码表（46 个，全部 block）",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#18": {
+      "title": "8.1 结构（10）",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#19": {
+      "title": "8.2 标识（4）",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#20": {
+      "title": "8.3 图（6）",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#21": {
+      "title": "8.4 追溯（5）",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#22": {
+      "title": "8.5 架构（8）",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#23": {
+      "title": "8.6 接线（4）",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#24": {
+      "title": "8.7 步骤（4）",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#25": {
+      "title": "8.8 其他（2）",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#26": {
+      "title": "8.9 确认与一致性（3）",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#27": {
+      "title": "9. 生成的 json",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#28": {
+      "title": "10. 样例：`drawings/DRW-0001.md`",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#29": {
+      "title": "10.1 正文",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#30": {
+      "title": "10.2 机器块",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#31": {
+      "title": "11. 已定（2026-10-19 第二轮）",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#32": {
+      "title": "11.1 `ceilings` 取 400 / 15 / 60（有实测依据）",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#33": {
+      "title": "11.2 图纸确认：可以代签，PRD 不行",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#34": {
+      "title": "11.3 集成任务：0 或 1",
+      "verdict": "pending"
+    },
+    "DRAWING.draft#35": {
+      "title": "12. 变更记录",
+      "verdict": "pending"
+    },
+    "FLOW.draft#01": {
+      "title": "0. 一句话",
+      "verdict": "pending"
+    },
+    "FLOW.draft#02": {
+      "title": "1. 两个词：停摆 与 阻塞",
+      "verdict": "pending"
+    },
+    "FLOW.draft#03": {
+      "title": "2. 状态与转移",
+      "verdict": "pending"
+    },
+    "FLOW.draft#04": {
+      "title": "2.1 八个状态",
+      "verdict": "pending"
+    },
+    "FLOW.draft#05": {
+      "title": "2.2 转移表",
+      "verdict": "pending"
+    },
+    "FLOW.draft#06": {
+      "title": "2.3 出口表（每个状态至少一条合法动作）",
+      "verdict": "pending"
+    },
+    "FLOW.draft#07": {
+      "title": "3. 四档兜底",
+      "verdict": "pending"
+    },
+    "FLOW.draft#08": {
+      "title": "3.1 阶梯",
+      "verdict": "pending"
+    },
+    "FLOW.draft#09": {
+      "title": "3.2 按环节",
+      "verdict": "pending"
+    },
+    "FLOW.draft#10": {
+      "title": "3.3 允许阻塞的闭集（7 个）",
+      "verdict": "pending"
+    },
+    "FLOW.draft#11": {
+      "title": "4. 重试与预算",
+      "verdict": "pending"
+    },
+    "FLOW.draft#12": {
+      "title": "4.1 常量",
+      "verdict": "pending"
+    },
+    "FLOW.draft#13": {
+      "title": "4.2 `next_retry_at` 怎么来",
+      "verdict": "pending"
+    },
+    "FLOW.draft#14": {
+      "title": "5. tick 判定顺序",
+      "verdict": "pending"
+    },
+    "FLOW.draft#15": {
+      "title": "6. 死锁检查（设计期，离线）",
+      "verdict": "pending"
+    },
+    "FLOW.draft#16": {
+      "title": "7. 升级与通知",
+      "verdict": "pending"
+    },
+    "FLOW.draft#17": {
+      "title": "8. 状态词与事件的对应（给 fold 实现者）",
+      "verdict": "pending"
+    },
+    "FLOW.draft#18": {
+      "title": "9. 量化门槛",
+      "verdict": "pending"
+    },
+    "FLOW.draft#19": {
+      "title": "10. 待确认",
+      "verdict": "pending"
+    },
+    "FLOW.draft#20": {
+      "title": "11. 变更记录",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#01": {
+      "title": "0. 一句话",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#02": {
+      "title": "1. 存储（已确认）",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#03": {
+      "title": "1.1 大对象三层规则",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#04": {
+      "title": "2. 流程（已确认）",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#05": {
+      "title": "3. 账本契约（已确认，成本相关项除外）",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#06": {
+      "title": "3.1 封套（11 字段，固定）",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#07": {
+      "title": "3.2 事件全集（29 类）",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#08": {
+      "title": "3.3 权限（能力清单，只在一处判定）",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#09": {
+      "title": "3.4 dispatch = 一次 agent 启动",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#10": {
+      "title": "3.5 机器无关规则（所有哈希、指纹、路径共同遵守）",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#11": {
+      "title": "3.6 可迁移运行（机器无关的运行层）",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#12": {
+      "title": "4. note（已确认）",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#13": {
+      "title": "5. 归档（已确认需求；参数待定）",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#14": {
+      "title": "6. 暂缓（已确认不做，不是遗忘）",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#15": {
+      "title": "7. 已定（2026-10-20）",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#16": {
+      "title": "8. review（草稿，含两处待确认）",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#17": {
+      "title": "8.1 六条需求",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#18": {
+      "title": "8.2 裁决（D1 = 进程 + 受限裁判）",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#19": {
+      "title": "8.3 severity",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#20": {
+      "title": "8.4 预算（D3）",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#21": {
+      "title": "8.5 数据增量",
+      "verdict": "pending"
+    },
+    "REQUIREMENTS.draft#22": {
+      "title": "9. 变更记录",
+      "verdict": "pending"
+    },
+    "REVIEW.draft#01": {
+      "title": "0. 一句话",
+      "verdict": "pending"
+    },
+    "REVIEW.draft#02": {
+      "title": "1. 三遍串行",
+      "verdict": "pending"
+    },
+    "REVIEW.draft#03": {
+      "title": "1.1 为什么分三遍",
+      "verdict": "pending"
+    },
+    "REVIEW.draft#04": {
+      "title": "1.2 顺序与边界",
+      "verdict": "pending"
+    },
+    "REVIEW.draft#05": {
+      "title": "1.3 架构纪律从哪来：每个项目自己确认",
+      "verdict": "pending"
+    },
+    "REVIEW.draft#06": {
+      "title": "2. 报告格式",
+      "verdict": "pending"
+    },
+    "REVIEW.draft#07": {
+      "title": "2.1 `reviews/RV-0007/review.jsonl`（唯一真值，append-only）",
+      "verdict": "pending"
+    },
+    "REVIEW.draft#08": {
+      "title": "2.2 样例",
+      "verdict": "pending"
+    },
+    "REVIEW.draft#09": {
+      "title": "2.3 人类可读版是派生物",
+      "verdict": "pending"
+    },
+    "REVIEW.draft#10": {
+      "title": "3. p0–p3 口径（必须原文写进评审提示词）",
+      "verdict": "pending"
+    },
+    "REVIEW.draft#11": {
+      "title": "4. pass 2：越界改动怎么查（没有写集也能查）",
+      "verdict": "pending"
+    },
+    "REVIEW.draft#12": {
+      "title": "5. 机器校验与 json",
+      "verdict": "pending"
+    },
+    "REVIEW.draft#13": {
+      "title": "5.1 入口",
+      "verdict": "pending"
+    },
+    "REVIEW.draft#14": {
+      "title": "5.2 `reviews/RV-0007/review.json`",
+      "verdict": "pending"
+    },
+    "REVIEW.draft#15": {
+      "title": "5.3 码表（17 个）",
+      "verdict": "pending"
+    },
+    "REVIEW.draft#16": {
+      "title": "5.4 finding code 闭集（12 个）",
+      "verdict": "pending"
+    },
+    "REVIEW.draft#17": {
+      "title": "6. p3 的一生",
+      "verdict": "pending"
+    },
+    "REVIEW.draft#18": {
+      "title": "7. 与账本的接口",
+      "verdict": "pending"
+    },
+    "REVIEW.draft#19": {
+      "title": "8. 已定（2026-10-19 第二轮）",
+      "verdict": "pending"
+    },
+    "REVIEW.draft#20": {
+      "title": "9. 变更记录",
+      "verdict": "pending"
+    }
+  }
+}
