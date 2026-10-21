@@ -45,7 +45,7 @@
     "codist/2026-10-21-delivery#02": {
       "title": "交付形态：一个工具、五片 skill、一份注入规则",
       "verdict": "prd",
-      "target": "REQ-32"
+      "target": "REQ-30"
     },
     "codist/2026-10-21-delivery#03": {
       "title": "五片 skill 与七个域不是一回事",
@@ -55,12 +55,12 @@
     "codist/2026-10-21-delivery#04": {
       "title": "skill 与工具不许漂移",
       "verdict": "prd",
-      "target": "REQ-33"
+      "target": "REQ-31"
     },
     "codist/2026-10-21-delivery#05": {
       "title": "下一步由工具判，不由 agent 猜",
       "verdict": "prd",
-      "target": "REQ-34"
+      "target": "REQ-32"
     },
     "codist/2026-10-21-delivery#06": {
       "title": "不做什么",
@@ -122,7 +122,7 @@
       "title": "已确认",
       "verdict": "prd",
       "group": "G30",
-      "target": "REQ-30"
+      "target": "REQ-33"
     },
     "codist/2026-10-21-progress-report#05": {
       "title": "待确认",
@@ -147,7 +147,7 @@
     "codist/2026-10-21-repair#02": {
       "title": "缺口：申请发得出，落笔没入口",
       "verdict": "prd",
-      "target": "REQ-35"
+      "target": "REQ-38"
     },
     "codist/2026-10-21-repair#03": {
       "title": "一个事实：全项目都没有版本差集校验",
@@ -157,20 +157,17 @@
     "codist/2026-10-21-repair#04": {
       "title": "入口要做，但它不是生成器",
       "verdict": "prd",
-      "target": "REQ-35"
+      "target": "REQ-38"
     },
     "codist/2026-10-21-repair#05": {
       "title": "默认允许督导插 repair，并自动更新注册图",
       "verdict": "prd",
-      "target": "REQ-35"
+      "target": "REQ-38"
     },
     "codist/2026-10-21-repair#06": {
       "title": "三条细则（提案，待签）",
-      "verdict": "undecided",
-      "owner": "操作员",
-      "u_ids": [
-        "U-11"
-      ]
+      "verdict": "prd",
+      "target": "REQ-38"
     },
     "codist/2026-10-21-repair#07": {
       "title": "为什么不许工具自动生成任务",
@@ -266,12 +263,12 @@
     "codist/2026-10-21-rulings#11": {
       "title": "已经施工了一部分的图纸，怎么改里程碑",
       "verdict": "prd",
-      "target": "REQ-31"
+      "target": "REQ-34"
     },
     "codist/2026-10-21-rulings#12": {
       "title": "一个工具加五个 skill：这件事还没定",
       "verdict": "prd",
-      "target": "REQ-32"
+      "target": "REQ-30"
     },
     "codist/2026-10-21-rulings#13": {
       "title": "不改历史记录",
@@ -285,32 +282,23 @@
     },
     "codist/2026-10-21-scope-drift#02": {
       "title": "三把锁：一个真实需求被挡在哪",
-      "verdict": "to_prd",
-      "group": "G33"
+      "verdict": "prd",
+      "target": "REQ-35"
     },
     "codist/2026-10-21-scope-drift#03": {
       "title": "第一条：冻结的单位是\"已受理的任务\"，不是\"完工的部分\"",
-      "verdict": "undecided",
-      "owner": "操作员",
-      "u_ids": [
-        "U-12"
-      ]
+      "verdict": "prd",
+      "target": "REQ-35"
     },
     "codist/2026-10-21-scope-drift#04": {
       "title": "第二条：默认长新图，改现行图要预算",
-      "verdict": "undecided",
-      "owner": "操作员",
-      "u_ids": [
-        "U-12"
-      ]
+      "verdict": "prd",
+      "target": "REQ-36"
     },
     "codist/2026-10-21-scope-drift#05": {
       "title": "第三条：PRD 升版不追溯历史图纸",
-      "verdict": "undecided",
-      "owner": "操作员",
-      "u_ids": [
-        "U-12"
-      ]
+      "verdict": "prd",
+      "target": "REQ-37"
     },
     "codist/2026-10-21-scope-drift#06": {
       "title": "你的方案里我认为要改的地方",
@@ -323,12 +311,14 @@
       "target": "codist/2026-10-21-scope-drift#03"
     },
     "codist/2026-10-21-scope-drift#08": {
+      "title": "变更上限：默认值、随时可调、到顶必须问人",
+      "verdict": "prd",
+      "target": "REQ-39"
+    },
+    "codist/2026-10-21-scope-drift#09": {
       "title": "落点",
-      "verdict": "undecided",
-      "owner": "操作员",
-      "u_ids": [
-        "U-12"
-      ]
+      "verdict": "prd",
+      "target": "REQ-35"
     },
     "codist/2026-10-21-supervisor#01": {
       "title": "背景",
