@@ -60,14 +60,8 @@
     },
     "codist/2026-10-21-milestones#05": {
       "title": "待确认",
-      "verdict": "undecided",
-      "owner": "operator",
-      "note": "3 条：确认载体（注册产件 / PRD 字段 / 生成物）、改划分要不要重签 PRD、里程碑 id 与图纸引用方式",
-      "u_ids": [
-        "U-01",
-        "U-02",
-        "U-03"
-      ]
+      "verdict": "prd",
+      "target": "REQ-20"
     },
     "codist/2026-10-21-milestones#06": {
       "title": "影响",
@@ -138,15 +132,8 @@
     },
     "codist/2026-10-21-rule-injection#05": {
       "title": "待确认",
-      "verdict": "undecided",
-      "owner": "operator",
-      "note": "4 条：规则块与 skill 版本的比对方式、写哪个文件与块标记、与用户已有规则的冲突、注入失败是否阻塞开工",
-      "u_ids": [
-        "U-06",
-        "U-07",
-        "U-08",
-        "U-09"
-      ]
+      "verdict": "prd",
+      "target": "REQ-29"
     },
     "codist/2026-10-21-rule-injection#06": {
       "title": "影响",
@@ -157,6 +144,74 @@
       "title": "变更记录",
       "verdict": "out_of_scope",
       "reason": "文档自身的变更历史"
+    },
+    "codist/2026-10-21-rulings#01": {
+      "title": "背景",
+      "verdict": "out_of_scope",
+      "reason": "背景叙述：交代这一轮的来历与范围，不是需求"
+    },
+    "codist/2026-10-21-rulings#02": {
+      "title": "U-01 里程碑划分由校验器写，但生成前必须先跟人确认",
+      "verdict": "prd",
+      "target": "REQ-20"
+    },
+    "codist/2026-10-21-rulings#03": {
+      "title": "U-02 改里程碑不重签 PRD",
+      "verdict": "prd",
+      "target": "REQ-20"
+    },
+    "codist/2026-10-21-rulings#04": {
+      "title": "U-03 里程碑 id 就是 M1、M2、M3",
+      "verdict": "prd",
+      "target": "REQ-20"
+    },
+    "codist/2026-10-21-rulings#05": {
+      "title": "U-04 督导交接要有自己的事件",
+      "verdict": "prd",
+      "target": "REQ-11"
+    },
+    "codist/2026-10-21-rulings#06": {
+      "title": "U-05 判断落账分三层：摘要、快照、证据",
+      "verdict": "prd",
+      "target": "REQ-11"
+    },
+    "codist/2026-10-21-rulings#07": {
+      "title": "U-06 规则块是否过期，只在 doctor 一处判定",
+      "verdict": "prd",
+      "target": "REQ-29"
+    },
+    "codist/2026-10-21-rulings#08": {
+      "title": "U-07 写进哪个文件：按项目里实际在用的 agent 检测",
+      "verdict": "prd",
+      "target": "REQ-29"
+    },
+    "codist/2026-10-21-rulings#09": {
+      "title": "U-08 整块复制到规则文件尾部",
+      "verdict": "prd",
+      "target": "REQ-29"
+    },
+    "codist/2026-10-21-rulings#10": {
+      "title": "U-09 没注入或没确认：阻塞开工，但可以人工强行放行",
+      "verdict": "prd",
+      "target": "REQ-29"
+    },
+    "codist/2026-10-21-rulings#11": {
+      "title": "已经施工了一部分的图纸，怎么改里程碑",
+      "verdict": "prd",
+      "target": "REQ-31"
+    },
+    "codist/2026-10-21-rulings#12": {
+      "title": "一个工具加五个 skill：这件事还没定",
+      "verdict": "undecided",
+      "owner": "操作员",
+      "u_ids": [
+        "U-10"
+      ]
+    },
+    "codist/2026-10-21-rulings#13": {
+      "title": "不改历史记录",
+      "verdict": "out_of_scope",
+      "reason": "工作方法：不改历史讨论记录，已体现在 AGENTS.md 的锚点纪律里，不是产品需求"
     },
     "codist/2026-10-21-supervisor#01": {
       "title": "背景",
@@ -181,13 +236,8 @@
     },
     "codist/2026-10-21-supervisor#05": {
       "title": "待确认",
-      "verdict": "undecided",
-      "owner": "operator",
-      "note": "3 条：常驻会话还是按需起会话、授权清单的载体与扩权路径、通道隔离怎么算",
-      "u_ids": [
-        "U-04",
-        "U-05"
-      ]
+      "verdict": "prd",
+      "target": "REQ-11"
     },
     "codist/2026-10-21-supervisor#06": {
       "title": "影响",
