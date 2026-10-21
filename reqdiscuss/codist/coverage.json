@@ -3,15 +3,18 @@
   "anchors": {
     "codist/2026-10-21-progress-report#01": {
       "title": "背景",
-      "verdict": "pending"
+      "verdict": "out_of_scope",
+      "reason": "背景叙述：说明为什么需要进度表；需求本身在 #04"
     },
     "codist/2026-10-21-progress-report#02": {
       "title": "原始诉求",
-      "verdict": "pending"
+      "verdict": "out_of_scope",
+      "reason": "用户原话引用，用于核对意图；成形后的需求在 #04"
     },
     "codist/2026-10-21-progress-report#03": {
       "title": "讨论结论",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/2026-10-21-progress-report#04"
     },
     "codist/2026-10-21-progress-report#04": {
       "title": "已确认",
@@ -19,27 +22,34 @@
     },
     "codist/2026-10-21-progress-report#05": {
       "title": "待确认",
-      "verdict": "pending"
+      "verdict": "undecided",
+      "owner": "operator",
+      "note": "3 条：收口路径（图纸已删，待新 PRD 重判）、里程碑归属与 PRD 冲突、是否保留快照时间行"
     },
     "codist/2026-10-21-progress-report#06": {
       "title": "影响",
-      "verdict": "pending"
+      "verdict": "out_of_scope",
+      "reason": "实现影响清单（改了哪些文件、测试数），不是需求"
     },
     "codist/2026-10-21-progress-report#07": {
       "title": "变更记录",
-      "verdict": "pending"
+      "verdict": "out_of_scope",
+      "reason": "文档自身的变更历史"
     },
     "codist/2026-10-21-traceability#01": {
       "title": "背景",
-      "verdict": "pending"
+      "verdict": "out_of_scope",
+      "reason": "背景叙述：审计发现的问题，不是需求"
     },
     "codist/2026-10-21-traceability#02": {
       "title": "原始诉求",
-      "verdict": "pending"
+      "verdict": "out_of_scope",
+      "reason": "用户原话引用，用于核对意图；方案在 #04"
     },
     "codist/2026-10-21-traceability#03": {
       "title": "讨论结论",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/2026-10-21-traceability#04"
     },
     "codist/2026-10-21-traceability#04": {
       "title": "已确认",
@@ -47,15 +57,19 @@
     },
     "codist/2026-10-21-traceability#05": {
       "title": "待确认",
-      "verdict": "pending"
+      "verdict": "undecided",
+      "owner": "operator",
+      "note": "剩余 3 条：AGENTS 硬规矩算不算源、语义误读能否接受、undecided[] 进 schema"
     },
     "codist/2026-10-21-traceability#06": {
       "title": "影响",
-      "verdict": "pending"
+      "verdict": "out_of_scope",
+      "reason": "实现影响清单，不是需求"
     },
     "codist/2026-10-21-traceability#07": {
       "title": "变更记录",
-      "verdict": "pending"
+      "verdict": "out_of_scope",
+      "reason": "文档自身的变更历史"
     },
     "codist/DRAWING.draft#01": {
       "title": "0. 一句话",
@@ -103,7 +117,8 @@
     },
     "codist/DRAWING.draft#12": {
       "title": "7. 校验与错误",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/DRAWING.draft#13"
     },
     "codist/DRAWING.draft#13": {
       "title": "7.1 入口与退出码",
@@ -127,39 +142,48 @@
     },
     "codist/DRAWING.draft#18": {
       "title": "8.1 结构（10）",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/DRAWING.draft#17"
     },
     "codist/DRAWING.draft#19": {
       "title": "8.2 标识（4）",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/DRAWING.draft#17"
     },
     "codist/DRAWING.draft#20": {
       "title": "8.3 图（6）",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/DRAWING.draft#17"
     },
     "codist/DRAWING.draft#21": {
       "title": "8.4 追溯（5）",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/DRAWING.draft#17"
     },
     "codist/DRAWING.draft#22": {
       "title": "8.5 架构（8）",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/DRAWING.draft#17"
     },
     "codist/DRAWING.draft#23": {
       "title": "8.6 接线（4）",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/DRAWING.draft#17"
     },
     "codist/DRAWING.draft#24": {
       "title": "8.7 步骤（4）",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/DRAWING.draft#17"
     },
     "codist/DRAWING.draft#25": {
       "title": "8.8 其他（2）",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/DRAWING.draft#17"
     },
     "codist/DRAWING.draft#26": {
       "title": "8.9 确认与一致性（3）",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/DRAWING.draft#17"
     },
     "codist/DRAWING.draft#27": {
       "title": "9. 生成的 json",
@@ -167,19 +191,23 @@
     },
     "codist/DRAWING.draft#28": {
       "title": "10. 样例：`drawings/DRW-0001.md`",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/DRAWING.draft#29"
     },
     "codist/DRAWING.draft#29": {
       "title": "10.1 正文",
-      "verdict": "pending"
+      "verdict": "out_of_scope",
+      "reason": "样例正文：示范图纸正文写什么；格式契约在 §3–§6"
     },
     "codist/DRAWING.draft#30": {
       "title": "10.2 机器块",
-      "verdict": "pending"
+      "verdict": "out_of_scope",
+      "reason": "样例机器块（671 行）：格式示范，不是需求"
     },
     "codist/DRAWING.draft#31": {
       "title": "11. 已定（2026-10-19 第二轮）",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/DRAWING.draft#32"
     },
     "codist/DRAWING.draft#32": {
       "title": "11.1 `ceilings` 取 400 / 15 / 60（有实测依据）",
@@ -195,7 +223,8 @@
     },
     "codist/DRAWING.draft#35": {
       "title": "12. 变更记录",
-      "verdict": "pending"
+      "verdict": "out_of_scope",
+      "reason": "文档自身的变更历史"
     },
     "codist/FLOW.draft#01": {
       "title": "0. 一句话",
@@ -207,7 +236,8 @@
     },
     "codist/FLOW.draft#03": {
       "title": "2. 状态与转移",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/FLOW.draft#04"
     },
     "codist/FLOW.draft#04": {
       "title": "2.1 八个状态",
@@ -223,7 +253,8 @@
     },
     "codist/FLOW.draft#07": {
       "title": "3. 四档兜底",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/FLOW.draft#08"
     },
     "codist/FLOW.draft#08": {
       "title": "3.1 阶梯",
@@ -239,7 +270,8 @@
     },
     "codist/FLOW.draft#11": {
       "title": "4. 重试与预算",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/FLOW.draft#12"
     },
     "codist/FLOW.draft#12": {
       "title": "4.1 常量",
@@ -271,11 +303,14 @@
     },
     "codist/FLOW.draft#19": {
       "title": "10. 待确认",
-      "verdict": "pending"
+      "verdict": "undecided",
+      "owner": "operator",
+      "note": "3 条：7 个 block 码是否漏场景、tick/心跳间隔、一个 tick 只推进一步"
     },
     "codist/FLOW.draft#20": {
       "title": "11. 变更记录",
-      "verdict": "pending"
+      "verdict": "out_of_scope",
+      "reason": "文档自身的变更历史"
     },
     "codist/REQUIREMENTS.draft#01": {
       "title": "0. 一句话",
@@ -295,7 +330,8 @@
     },
     "codist/REQUIREMENTS.draft#05": {
       "title": "3. 账本契约（已确认，成本相关项除外）",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/REQUIREMENTS.draft#06"
     },
     "codist/REQUIREMENTS.draft#06": {
       "title": "3.1 封套（11 字段，固定）",
@@ -331,7 +367,8 @@
     },
     "codist/REQUIREMENTS.draft#14": {
       "title": "6. 暂缓（已确认不做，不是遗忘）",
-      "verdict": "pending"
+      "verdict": "out_of_scope",
+      "reason": "已确认不做（token/耗时/成本报表、usage 适配器）；记下来是为了「不是遗忘」，不进 PRD"
     },
     "codist/REQUIREMENTS.draft#15": {
       "title": "7. 已定（2026-10-20）",
@@ -339,7 +376,8 @@
     },
     "codist/REQUIREMENTS.draft#16": {
       "title": "8. review（草稿，含两处待确认）",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/REQUIREMENTS.draft#17"
     },
     "codist/REQUIREMENTS.draft#17": {
       "title": "8.1 六条需求",
@@ -363,7 +401,8 @@
     },
     "codist/REQUIREMENTS.draft#22": {
       "title": "9. 变更记录",
-      "verdict": "pending"
+      "verdict": "out_of_scope",
+      "reason": "文档自身的变更历史"
     },
     "codist/REVIEW.draft#01": {
       "title": "0. 一句话",
@@ -371,7 +410,8 @@
     },
     "codist/REVIEW.draft#02": {
       "title": "1. 三遍串行",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/REVIEW.draft#03"
     },
     "codist/REVIEW.draft#03": {
       "title": "1.1 为什么分三遍",
@@ -387,7 +427,8 @@
     },
     "codist/REVIEW.draft#06": {
       "title": "2. 报告格式",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/REVIEW.draft#07"
     },
     "codist/REVIEW.draft#07": {
       "title": "2.1 `reviews/RV-0007/review.jsonl`（唯一真值，append-only）",
@@ -395,7 +436,8 @@
     },
     "codist/REVIEW.draft#08": {
       "title": "2.2 样例",
-      "verdict": "pending"
+      "verdict": "out_of_scope",
+      "reason": "样例 review.jsonl：格式示范；格式契约在 §2.1"
     },
     "codist/REVIEW.draft#09": {
       "title": "2.3 人类可读版是派生物",
@@ -411,7 +453,8 @@
     },
     "codist/REVIEW.draft#12": {
       "title": "5. 机器校验与 json",
-      "verdict": "pending"
+      "verdict": "merged",
+      "target": "codist/REVIEW.draft#13"
     },
     "codist/REVIEW.draft#13": {
       "title": "5.1 入口",
@@ -443,7 +486,8 @@
     },
     "codist/REVIEW.draft#20": {
       "title": "9. 变更记录",
-      "verdict": "pending"
+      "verdict": "out_of_scope",
+      "reason": "文档自身的变更历史"
     }
   }
 }

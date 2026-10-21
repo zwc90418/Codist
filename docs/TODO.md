@@ -5,7 +5,8 @@
 
 ## 需求与可追溯性
 
-- [ ] **判定 111 个锚点**：`reqdiscuss/codist/coverage.json` 全是 `pending`，`codist.sources check` 返回 exit 2；判完才能出下一版 PRD。
+- [ ] **确认 27 组需求分组**：70 条候选见 `docs/TRIAGE.md`；分组定了才能写 PRD。
+- [ ] **加 `to_prd` 判定**：现在「确认进 PRD、REQ 还没编号」表达不出来，70 条候选只能 `pending`，与「没人看过」同义。
 - [ ] **L1 条款级锚点（约 500 条）**：章节级判完再定；L1 才能抓"节内某句话被丢"。
 - [ ] **L2 双盲抽取**：L0/L1 拿同一批文档比同一批产物，有共同盲区；只有独立抽一遍才能碰到。
 - [ ] **`undecided[]` 进 PRD schema**：目前未决靠 `open_questions[]` + 锚点判定两处记，还没有"集合相等"校验（`E_SRC_UNDECIDED_DROPPED`）。
