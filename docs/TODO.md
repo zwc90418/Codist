@@ -5,6 +5,8 @@
 
 ## 需求与可追溯性
 
+- [ ] **DRW-0001 要出 rev2**：手动派发暴露了 5 处硬伤（依赖倒置、archive 禁写冲突、空段 HEAD 语义、自动轮转触发点、模块与 400 行上限对不上），见 `dispatch/DRW-0001/T01/README.md`。rev2 的改法：`verify` 归 T01、`forbidden` 去掉 archive、HEAD 记"最后一个已写事件的 seq/hash"、写明追加路径自动切段、模块拆成 `ledger.py` 与 `ledger_store.py`。
+- [ ] **新码 `E_STEP_USES_LATER_ENTRYPOINT`**：任务 steps 里用到的入口，必须由本任务或它的前置任务创建（`entrypoint.created_by` 与 `depends_on` 的传递闭包）。依赖倒置能机器判，不该留给评审。
 - [ ] **里程碑划分待确认**：六个里程碑加一组跨里程碑，40 条需求全部有归属；确认后先实现 `codist.milestones` 生成器，再由它写 `docs/plan.milestones.json`（手写不算数）。
 - [ ] **M1 图纸的缺口**：轮转与归档（REQ-04）、图纸校验器里尚未实现的部分、以及已经写成代码却没写上断言的那些。
 - [ ] **任务跳过与复活（REQ-40）**：事件闭集 30 → 31（`task.resumed`）、`task.skipped` 的 payload 加 `kind: superseded|deferred` 与 `superseded_by`、下游依赖自动改指；`task.skipped` 目前只从 `pending / current` 出发，状态机与 fold 一起改。
