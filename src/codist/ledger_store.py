@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
+from ._ledger_recover import _recover
 from .canonical import canonical_bytes
 from .ledger_core import (
     EVENT_TYPES, OBJECT_KINDS, ZERO_HASH, CapabilityError, LedgerBusy, LedgerError,
@@ -383,18 +384,17 @@ class Ledger:
                     fcntl.flock(fd, fcntl.LOCK_UN)
             os.close(fd)
 
-
 def events(root: str | Path = ".") -> list[dict[str, Any]]:
     return Ledger(root).events()
-
 
 def last(root: str | Path = ".") -> dict[str, Any] | None:
     return Ledger(root).last()
 
-
 def rotate(root: str | Path = ".") -> bool:
     return Ledger(root).rotate()
 
-
 def verify(root: str | Path = ".") -> int:
     return Ledger(root).verify()
+
+def recover(root: str | Path = ".") -> int:
+    return _recover(Ledger(root), _safe_segment, uuid7, utc_now_ms)

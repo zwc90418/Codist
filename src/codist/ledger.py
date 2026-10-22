@@ -23,6 +23,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     verify = subcommands.add_parser("verify", help="只读校验全部段与 HEAD")
     verify.add_argument("--full", action="store_true", required=True)
     verify.add_argument("--root", default=".")
+    recover = subcommands.add_parser("recover", help="从完整事件链恢复 HEAD 与缺失的空 current")
+    recover.add_argument("--root", default=".")
     try:
         args = parser.parse_args(argv)
     except ValueError as exc:
@@ -31,6 +33,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "rotate":
             ledger_store.rotate(args.root)
+        elif args.command == "recover":
+            ledger_store.recover(args.root)
         else:
             ledger_store.verify(args.root)
     except ledger_store.LedgerError as exc:
