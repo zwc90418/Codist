@@ -284,6 +284,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="list = 确认前自检；full = 正式校验（含 registry 与确认摘要）",
     )
     check.add_argument("--root", default=".", help="项目根目录（registry 相对它定位）")
+    check.add_argument("--strict", action="store_true", help="有 warning 即以 2 退出")
 
     register = subcommands.add_parser("register", help="校验通过后注册 PRD")
     register.add_argument("file", help="PRD 路径，如 prd/PRD-0001.md")
@@ -300,6 +301,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "check":
             findings = check_file(args.file, stage=args.stage, root=args.root, include_warnings=True)
             print(json.dumps(findings, ensure_ascii=False, indent=2))
+            if args.strict and findings:
+                return 2
             return 0 if all(f.get("severity") == "warn" for f in findings) else 2
 
         result = register_file(args.file, root=args.root)
