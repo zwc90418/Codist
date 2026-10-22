@@ -27,7 +27,7 @@ from typing import Any, Iterable, Sequence
 
 from .canonical import prd_digest, prd_hash
 from .codes import finding
-from .ledger import Ledger, LedgerBusy
+from .ledger_store import Ledger, LedgerBusy, LedgerError
 from .prd_checks import check_consistency, check_semantics
 from .prd_consistency import check_requirement_refs
 from .prd_parse import parse_document
@@ -313,6 +313,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     except LedgerBusy as exc:
         print(f"codist.prd: 账本被另一个写者持有，可稍后重试：{exc}", file=sys.stderr)
         return 4
+    except LedgerError as exc:
+        print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+        return 2
     except (OSError, RuntimeError) as exc:
         print(f"codist.prd: 内部错误：{exc}", file=sys.stderr)
         return 3

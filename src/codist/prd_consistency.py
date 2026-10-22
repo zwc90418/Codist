@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .codes import CODES, finding
-from .ledger import EVENT_TYPES
+from .ledger_core import EVENT_TYPES
 
 NAME_RE = re.compile(r"`([a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)`")
 PRED_RE = re.compile(r"`([a-z][a-z0-9_]*)\(([^`]*)\)`")

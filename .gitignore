@@ -4,6 +4,7 @@ __pycache__/
 .pytest_cache/
 ledger/*.tmp
 ledger/*.lock
+**/ledger/*.lock
 ledger/HEAD.json
 ledger/snapshot.json
 *.log

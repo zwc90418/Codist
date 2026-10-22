@@ -7,14 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from codist.ledger import (
-    ZERO_HASH,
-    CapabilityError,
-    Ledger,
-    LedgerError,
-    envelope_hash,
-    verify_events,
-)
+from codist.ledger_core import ZERO_HASH, CapabilityError, LedgerError, envelope_hash, verify_events
+from codist.ledger_store import Ledger
 
 
 def validator() -> dict[str, str]:
@@ -54,7 +48,7 @@ class AppendTest(unittest.TestCase):
             self.assertEqual(verify_events(ledger.events()), 1)
             head = json.loads((Path(tmp) / "ledger" / "HEAD.json").read_text(encoding="utf-8"))
             self.assertEqual(head["last_seq"], 1)
-            self.assertEqual(head["head_hash"], event["hash"])
+            self.assertEqual(head["last_hash"], event["hash"])
 
     def test_second_event_links_previous(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -13,7 +13,7 @@ from unittest import mock
 
 from codist import codes, prd
 from codist.canonical import prd_digest, prd_hash
-from codist.ledger import LedgerBusy
+from codist.ledger_store import LedgerBusy
 
 from tests.support import codes_of, sample_block, sample_markdown
 

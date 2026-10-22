@@ -37,7 +37,7 @@ from .drawing_schema import (
     is_dict,
     is_str,
 )
-from .ledger import Ledger, LedgerBusy
+from .ledger_store import Ledger, LedgerBusy
 from .prd_registry import load_registry as load_prd_registry
 
 

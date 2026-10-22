@@ -14,7 +14,8 @@ from pathlib import Path
 from typing import Any
 
 from .canonical import prd_hash
-from .ledger import EVENT_TYPES, Ledger
+from .ledger_core import EVENT_TYPES
+from .ledger_store import Ledger
 from .prd_parse import parse_document as parse_prd
 
 SCHEMA = "codist/milestones@1"

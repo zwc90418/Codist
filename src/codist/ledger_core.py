@@ -1,0 +1,242 @@
+"""账本领域合同：封套、权限与纯函数链校验。"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from .canonical import canonical_bytes, sha256_hex
+from .ledger_codes import spec
+
+ZERO_HASH = "0" * 64
+MAX_SEGMENT_BYTES = 8 * 1024 * 1024
+MAX_SEGMENT_EVENTS = 20000
+HIGH_WATER_PERCENT = 90
+
+
+def should_rotate(byte_count: int, event_count: int) -> bool:
+    """追加前用整数比较水线，不以写后大小拒绝或回滚事件。"""
+    if type(byte_count) is not int or type(event_count) is not int or min(byte_count, event_count) < 0:
+        raise ValueError("段用量必须是非负整数")
+    return (
+        byte_count * 100 >= MAX_SEGMENT_BYTES * HIGH_WATER_PERCENT
+        or event_count * 100 >= MAX_SEGMENT_EVENTS * HIGH_WATER_PERCENT
+    )
+
+
+ENVELOPE_KEYS = frozenset(
+    {
+        "v",
+        "seq",
+        "event_id",
+        "type",
+        "at",
+        "actor",
+        "object",
+        "cause_seq",
+        "payload",
+        "prev_hash",
+        "hash",
+    }
+)
+
+ROLES = frozenset(
+    {"operator", "supervisor", "worker", "reviewer", "dispatch", "validator", "system"}
+)
+OBJECT_KINDS = frozenset(
+    {"task", "prd", "drawing", "review", "dispatch", "proposal", "grant", "note", "milestone", "system"}
+)
+
+EVENT_TYPES = frozenset(
+    {
+        "prd.registered",
+        "drawing.validated",
+        "drawing.rejected",
+        "task.activated",
+        "task.completed",
+        "task.accepted",
+        "task.repairing",
+        "task.blocked",
+        "task.unblocked",
+        "task.skipped",
+        "review.requested",
+        "review.received",
+        "finding.resolved",
+        "finding.disputed",
+        "finding.adjudicated",
+        "dispatch.requested",
+        "dispatch.ended",
+        "proposal.raised",
+        "proposal.decided",
+        "note.recorded",
+        "note.closed",
+        "grant.issued",
+        "grant.revoked",
+        "operator.override",
+        "system.recovered",
+        "loop.started",
+        "loop.stopped",
+        "escalation.raised",
+        "polish.requested",
+        "milestones.confirmed",
+        "capability.denied",
+    }
+)
+
+_SUPERVISOR_ONLY = frozenset({"supervisor"})
+_CAPABILITIES: dict[str, frozenset[str]] = {
+    "prd.registered": frozenset({"validator"}),
+    "drawing.validated": frozenset({"validator"}),
+    "drawing.rejected": frozenset({"validator"}),
+    "proposal.raised": frozenset({"worker"}),
+    "note.recorded": frozenset({"worker"}),
+    "finding.disputed": frozenset({"worker"}),
+    "review.received": frozenset({"reviewer"}),
+    "milestones.confirmed": frozenset({"validator"}),
+    "capability.denied": frozenset({"validator"}),
+    "system.recovered": frozenset({"validator"}),
+}
+
+
+class LedgerError(RuntimeError):
+    """带闭集拒绝码的账本错误；保留旧异常类型与单参数调用。"""
+
+    def __init__(self, detail: str, *, code: str = "E_SEGMENT_TAMPERED") -> None:
+        spec(code)
+        self.code = code
+        self.detail = detail
+        super().__init__(detail)
+
+
+class CapabilityError(LedgerError):
+    """发起者无权产生该类事件。"""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail, code="E_CAPABILITY")
+
+
+class LedgerBusy(LedgerError):
+    """另一个写者持有锁；沿用旧类型供调用方单独处理。"""
+
+
+def envelope_hash(event: dict[str, Any]) -> str:
+    """封套哈希：除 ``hash`` 外的全部字段。"""
+    body = {key: value for key, value in event.items() if key != "hash"}
+    return sha256_hex(canonical_bytes(body))
+
+
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _is_hex64(value: Any) -> bool:
+    return (
+        isinstance(value, str)
+        and len(value) == 64
+        and all(char in "0123456789abcdef" for char in value)
+    )
+
+
+def validate_payload(event_type: str, payload: Any) -> None:
+    """按事件类型校验 payload 形状；未登记的 payload 形状暂不约束。"""
+    if not isinstance(payload, dict):
+        raise LedgerError("payload 必须是 JSON 对象")
+    if event_type == "drawing.validated":
+        _validate_drawing_payload(payload)
+        return
+    if event_type != "prd.registered":
+        return
+    required = {
+        "prd_id",
+        "revision",
+        "prd_hash",
+        "digest",
+        "title",
+        "req_count",
+        "ac_count",
+        "confirmed_by",
+        "confirmed_at",
+    }
+    if set(payload) != required:
+        raise LedgerError("prd.registered payload 字段不匹配")
+    if not isinstance(payload["prd_id"], str) or not payload["prd_id"]:
+        raise LedgerError("prd.registered.prd_id 必须是非空字符串")
+    if not _is_int(payload["revision"]) or payload["revision"] < 1:
+        raise LedgerError("prd.registered.revision 必须是 ≥1 的整数")
+    if not _is_hex64(payload["prd_hash"]) or not _is_hex64(payload["digest"]):
+        raise LedgerError("prd.registered 的哈希必须是 64 位十六进制")
+    if not isinstance(payload["title"], str):
+        raise LedgerError("prd.registered.title 必须是字符串")
+    if not _is_int(payload["req_count"]) or not _is_int(payload["ac_count"]):
+        raise LedgerError("prd.registered 的计数必须是整数")
+    if not isinstance(payload["confirmed_by"], str) or not isinstance(
+        payload["confirmed_at"], str
+    ):
+        raise LedgerError("prd.registered 的确认人与确认时间必须是字符串")
+
+
+def _validate_drawing_payload(payload: dict[str, Any]) -> None:
+    """``drawing.validated``：图纸 id、版本、两个哈希、PRD 引用与任务清单。"""
+    required = {"drawing_id", "revision", "drawing_hash", "json_hash", "prd", "task_ids"}
+    if set(payload) != required:
+        raise LedgerError("drawing.validated payload 字段不匹配")
+    if not isinstance(payload["drawing_id"], str) or not payload["drawing_id"]:
+        raise LedgerError("drawing.validated.drawing_id 必须是非空字符串")
+    if not _is_int(payload["revision"]) or payload["revision"] < 1:
+        raise LedgerError("drawing.validated.revision 必须是 ≥1 的整数")
+    if not _is_hex64(payload["drawing_hash"]) or not _is_hex64(payload["json_hash"]):
+        raise LedgerError("drawing.validated 的哈希必须是 64 位十六进制")
+    prd = payload["prd"]
+    if not isinstance(prd, dict) or set(prd) != {"id", "rev", "hash"}:
+        raise LedgerError("drawing.validated.prd 必须是 {id,rev,hash}")
+    if not isinstance(prd["id"], str) or not prd["id"]:
+        raise LedgerError("drawing.validated.prd.id 必须是非空字符串")
+    if not _is_int(prd["rev"]) or prd["rev"] < 1:
+        raise LedgerError("drawing.validated.prd.rev 必须是 ≥1 的整数")
+    if not _is_hex64(prd["hash"]):
+        raise LedgerError("drawing.validated.prd.hash 必须是 64 位十六进制")
+    task_ids = payload["task_ids"]
+    if not isinstance(task_ids, list) or any(not isinstance(item, str) for item in task_ids):
+        raise LedgerError("drawing.validated.task_ids 必须是字符串数组")
+
+
+def verify_chain(
+    events: list[dict[str, Any]], *, first_seq: int = 1, prev_hash: str = ZERO_HASH
+) -> int:
+    """校验 seq、prev_hash、hash 与封套形状；返回事件条数。"""
+    prev = prev_hash
+    for index, event in enumerate(events, start=first_seq):
+        if not isinstance(event, dict) or set(event) != ENVELOPE_KEYS:
+            raise LedgerError(f"第 {index} 条事件的封套字段不完整")
+        if not _is_int(event["v"]) or event["v"] != 1:
+            raise LedgerError(f"第 {index} 条事件的 v 必须是 1")
+        if not _is_int(event["seq"]) or event["seq"] != index:
+            raise LedgerError(f"第 {index} 条事件的 seq 应为 {index}，实际 {event['seq']}")
+        if event["prev_hash"] != prev:
+            raise LedgerError(f"第 {index} 条事件的 prev_hash 不连续")
+        if event["hash"] != envelope_hash(event):
+            raise LedgerError(f"第 {index} 条事件的 hash 不匹配")
+        if not isinstance(event["type"], str) or event["type"] not in EVENT_TYPES:
+            raise LedgerError(f"第 {index} 条事件类型未登记：{event['type']}")
+        if not isinstance(event["event_id"], str) or not isinstance(event["at"], str):
+            raise LedgerError(f"第 {index} 条事件的 event_id / at 不合法")
+        if event["cause_seq"] is not None and not _is_int(event["cause_seq"]):
+            raise LedgerError(f"第 {index} 条事件的 cause_seq 不合法")
+        actor = event["actor"]
+        if not isinstance(actor, dict) or not isinstance(actor.get("role"), str) or actor.get("role") not in ROLES:
+            raise LedgerError(f"第 {index} 条事件的 actor.role 不合法")
+        obj = event["object"]
+        if not isinstance(obj, dict) or not isinstance(obj.get("kind"), str) or obj.get("kind") not in OBJECT_KINDS:
+            raise LedgerError(f"第 {index} 条事件的 object.kind 不合法")
+        validate_payload(event["type"], event["payload"])
+        prev = event["hash"]
+    return len(events)
+
+
+def allowed_roles(event_type: str) -> frozenset[str]:
+    """该类事件的发起者闭集；未列出的只有 supervisor 能发。"""
+    return _CAPABILITIES.get(event_type, _SUPERVISOR_ONLY)
+
+
+def verify_events(events: list[dict[str, Any]]) -> int:
+    """兼容旧消费者：从创世事件校验整条链。"""
+    return verify_chain(events)

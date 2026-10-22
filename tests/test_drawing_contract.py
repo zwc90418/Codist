@@ -15,7 +15,8 @@ from codist import drawing, prd
 from codist.canonical import sha256_hex
 from codist.drawing_registry import artifact_bytes
 from codist.drawing_schema import drawing_hash
-from codist.ledger import Ledger, LedgerBusy, LedgerError, verify_events
+from codist.ledger_store import Ledger, LedgerBusy, LedgerError
+from codist.ledger_core import verify_events
 
 from tests.drawing_support import drawing_markdown, minimal_drawing, signed_drawing
 from tests.support import ROOT, codes_of, sample_block, sample_markdown, signed_sample

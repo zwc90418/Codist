@@ -6,13 +6,15 @@ import contextlib
 import copy
 import io
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
 from codist import prd
 from codist.canonical import prd_digest
-from codist.ledger import Ledger, verify_events
+from codist.ledger_store import Ledger
+from codist.ledger_core import verify_events
 
 from tests.support import codes_of, sample_block, sample_markdown, signed_sample
 
@@ -180,12 +182,27 @@ class RegisterTest(unittest.TestCase):
             root = Path(tmp)
             path = self._write(root, signed_sample())
             self.assertTrue(prd.register_file(path, root=root)["ok"])
-            (root / "ledger" / "current.jsonl").unlink()
+            shutil.rmtree(root / "ledger")
 
             self.assertIn("E_REGISTRY_MISMATCH", codes_of(prd.check_file(path, root=root)))
             self.assertTrue(prd.register_file(path, root=root)["ok"])
             self.assertEqual(len(Ledger(root).events()), 1)
             self.assertEqual(prd.check_file(path, root=root), [])
+
+    def test_half_ledger_check_is_coded_rejection(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = self._write(root, signed_sample())
+            self.assertTrue(prd.register_file(path, root=root)["ok"])
+            self.assertTrue((root / "ledger/HEAD.json").is_file())
+            (root / "ledger/current.jsonl").unlink()
+            error = io.StringIO()
+            with contextlib.redirect_stderr(error), contextlib.redirect_stdout(io.StringIO()):
+                code = prd.main(["check", str(path), "--root", str(root)])
+            self.assertEqual(code, 2)
+            self.assertTrue(error.getvalue().splitlines()[0].startswith("E_SEGMENT_TAMPERED:"))
+            self.assertNotIn("Traceback", error.getvalue())
+            self.assertFalse((root / "ledger/current.jsonl").exists())
 
     def test_first_revision_must_be_one(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
