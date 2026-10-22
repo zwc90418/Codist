@@ -60,6 +60,15 @@ CODES: dict[str, Code] = {
     "E_SRC_COVERAGE_OPEN": Code(
         "先跑 codist.sources check --prd <该文件>，把每个未判定 / 未回指的锚点改绿后再注册"
     ),
+    # 需求侧一致性（warning）
+    "E_REQ_REF_UNKNOWN": Code(
+        "把名字改成闭集里已有的，或先在 EVENT_TYPES / 谓词闭集里登记；规模不一致就把数字改准",
+        severity="warn",
+    ),
+    "E_AC_UNREACHABLE": Code(
+        "把验收命令指向已存在的模块或测试文件；测试还没交付就先交付它，别让 AC 悬空",
+        severity="warn",
+    ),
 }
 
 

@@ -493,6 +493,8 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 | `E_TRACE_OUT_OF_SCOPE` | 引用不在本图 `scope` 内（图纸按里程碑切分） |
 | `E_TRACE_REQ_UNCOVERED` | `scope` 内某条 req 没有任何 task 覆盖 |
 | `E_TRACE_AC_UNCOVERED` | `scope` 内某条 AC 没有任何 task 覆盖 |
+| `E_REQ_REF_UNKNOWN` | 需求文本引用的闭集成员不存在，或规模与代码常量不一致（warning） | 改成闭集里已有的名字，或先在闭集里登记；数字改准 |
+| `E_AC_UNREACHABLE` | AC 的验收命令解析不到模块或测试文件（warning） | 指向已存在的模块/测试，或先把它交付 |
 
 PRD 里**没有 `intents`**：任务拆分是图纸的事，PRD 只说"要什么 + 怎么算做到"。
 

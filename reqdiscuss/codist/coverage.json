@@ -486,6 +486,26 @@
       "title": "落点",
       "verdict": "out_of_scope"
     },
+    "codist/2026-10-22-requirement-consistency#01": {
+      "reason": "背景叙述",
+      "title": "01 背景",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-22-requirement-consistency#02": {
+      "target": "REQ-52",
+      "title": "02 两条规则",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-requirement-consistency#03": {
+      "target": "REQ-52",
+      "title": "03 为什么只报不拦",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-requirement-consistency#04": {
+      "target": "REQ-53",
+      "title": "04 落点",
+      "verdict": "prd"
+    },
     "codist/2026-10-22-review-round2#01": {
       "reason": "背景叙述：复述这一轮评审的来历，不是需求",
       "title": "01 背景",

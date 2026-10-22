@@ -82,6 +82,7 @@ EVENT_TYPES = frozenset(
         "escalation.raised",
         "polish.requested",
         "milestones.confirmed",
+        "capability.denied",
     }
 )
 
@@ -95,6 +96,7 @@ _CAPABILITIES: dict[str, frozenset[str]] = {
     "finding.disputed": frozenset({"worker"}),
     "review.received": frozenset({"reviewer"}),
     "milestones.confirmed": frozenset({"validator"}),
+    "capability.denied": frozenset({"validator"}),
 }
 
 
