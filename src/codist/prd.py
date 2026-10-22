@@ -97,7 +97,6 @@ def check_file(
     if not include_warnings:
         findings = [f for f in findings if f.get("severity") != "warn"]
     return findings
-    return _full(block, root)
 
 
 def _full(block: dict, root: str | Path) -> list[dict[str, str]]:
@@ -221,6 +220,8 @@ def register_file(path: str | Path, *, root: str | Path = ".") -> dict[str, Any]
         )
         if findings:
             return {"ok": False, "findings": findings}
+        warnings: list[dict[str, str]] = []
+        check_requirement_refs(block, root, warnings)
         if _revision_conflict(ledger, prd_id, revision, content_hash):
             return {
                 "ok": False,
@@ -253,6 +254,9 @@ def register_file(path: str | Path, *, root: str | Path = ".") -> dict[str, Any]
             "artifact": _display_path(artifact, root),
             "event_seq": event["seq"],
             "already": not created,
+            # 注册不因 warning 拒绝（REQ-52/53），但注册路径也不许静默：
+            # 把 check_requirement_refs 的结果原样交回去，由 CLI 打印。
+            "warnings": warnings,
         }
 
 
@@ -326,6 +330,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "artifact",
             "event_seq",
             "already",
+            "warnings",
         )
     }
     print(json.dumps(summary, ensure_ascii=False, indent=2))

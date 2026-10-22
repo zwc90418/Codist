@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import copy
 import io
 import json
 import tempfile
@@ -38,6 +39,8 @@ class RegisterTest(unittest.TestCase):
             self.assertEqual(event["actor"]["role"], "validator")
             self.assertEqual(event["payload"]["req_count"], 6)
             self.assertEqual(event["payload"]["ac_count"], 7)
+            # warning 不进事件 payload（那是已注册事件的闭集 schema），从返回值交回给调用方
+            self.assertIsInstance(result["warnings"], list)
 
             artifact = json.loads((root / result["artifact"]).read_text(encoding="utf-8"))
             self.assertEqual(artifact["schema"], "codist/prd-artifact@1")
@@ -67,6 +70,24 @@ class RegisterTest(unittest.TestCase):
             )
             registry = json.loads((root / "prd" / "REGISTRY.json").read_text(encoding="utf-8"))
             self.assertEqual(len(registry["entries"]), 1)
+
+    def test_register_surfaces_requirement_warnings(self) -> None:
+        """注册不因 warning 拒绝，但也不许静默：未知事件名要能从返回值里看见。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            block = signed_sample()
+            block["requirements"][0]["statement"] += " 派工前写 `supervisor.handover`。"
+            block["confirmation"]["projection"] = {
+                "requirements": copy.deepcopy(block["requirements"]),
+                "acceptance": copy.deepcopy(block["acceptance"]),
+            }
+            block["confirmation"]["digest"] = prd_digest(
+                block["requirements"], block["acceptance"]
+            )
+            path = self._write(root, block)
+            result = prd.register_file(path, root=root)
+            self.assertTrue(result["ok"], result)
+            self.assertIn("E_REQ_REF_UNKNOWN", codes_of(result["warnings"]))
 
     def test_unsigned_prd_is_rejected_without_side_effects(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
