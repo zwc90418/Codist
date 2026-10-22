@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
     root = Path(args.root)
     missing = [
         str(path)
-        for path in (root / "docs" / "plan.milestones.json", root / "docs" / "plan.gaps.json")
+        for path in (root / "docs" / "plan.milestones.json",)
         if not path.exists()
     ]
     if not any((root / "prd").glob("*.md")):

@@ -157,8 +157,13 @@ def _check_prd_artifact(
 def read_prd_block(
     root: str | Path, block: dict[str, Any]
 ) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
-    """读 ``prd/<id>.md``；缺失或解析失败都折算成图纸侧可执行的 finding。"""
+    """读图纸钉住的那一版 PRD。
+
+    图纸钉的是"我校验时依据的那一版"，那是历史事实：正文升版之后，旧图仍应
+    对着当初那一版校验。所以先看正文是不是同一版，不是就读该版本的注册产物。
+    """
     prd_id = block["prd"].get("id")
+    revision = block["prd"].get("rev")
     path = Path(root) / "prd" / f"{prd_id}.md"
     if not path.exists():
         return None, [
@@ -178,4 +183,21 @@ def read_prd_block(
                 f"prd/{prd_id}.md 无法解析（{codes}），无法核对 req/ac id",
             )
         ]
-    return prd_block, []
+    if prd_block.get("revision") == revision:
+        return prd_block, []
+    pinned = Path(root) / "prd" / f"{prd_id}.rev{revision}.json"
+    if pinned.exists():
+        try:
+            data = json.loads(pinned.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            data = None
+        machine = data.get("machine") if isinstance(data, dict) else None
+        if is_dict(machine):
+            return machine, []
+    return None, [
+        drawing_finding(
+            "E_PRD_HASH_MISMATCH",
+            "/prd",
+            f"{prd_id} rev{revision} 既不是当前正文版本，也没有注册产物；先注册该版本",
+        )
+    ]

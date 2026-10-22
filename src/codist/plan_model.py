@@ -62,7 +62,8 @@ def load_events(root: Path) -> list[dict[str, Any]]:
 def load_editorial(root: Path) -> tuple[dict[str, Any], dict[str, Any]]:
     docs = root / "docs"
     milestones = json.loads((docs / "plan.milestones.json").read_text(encoding="utf-8"))
-    gaps = json.loads((docs / "plan.gaps.json").read_text(encoding="utf-8"))
+    gaps_path = docs / "plan.gaps.json"
+    gaps = json.loads(gaps_path.read_text(encoding="utf-8")) if gaps_path.exists() else {}
     return milestones, gaps
 
 

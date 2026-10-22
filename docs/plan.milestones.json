@@ -1,0 +1,110 @@
+{
+  "milestones": [
+    {
+      "after": [],
+      "from_state": "空仓库，只有工具骨架",
+      "id": "M1",
+      "scope": "地基与契约",
+      "to_state": "讨论、PRD、里程碑、图纸四段都能跑通"
+    },
+    {
+      "after": [
+        "M1"
+      ],
+      "from_state": "图能出，但一动工就改不了",
+      "id": "M2",
+      "scope": "变更与预算",
+      "to_state": "图能改、能插 repair、预算到顶会跳闸"
+    },
+    {
+      "after": [
+        "M2"
+      ],
+      "from_state": "任务都还停在 pending",
+      "id": "M3",
+      "scope": "施工闭环",
+      "to_state": "一个任务能走到 completed（假 worker）"
+    },
+    {
+      "after": [
+        "M3"
+      ],
+      "from_state": "任务到 completed 就停住",
+      "id": "M4",
+      "scope": "评审闭环",
+      "to_state": "同一任务被评审收口到 accepted，整轮离线跑通"
+    },
+    {
+      "after": [
+        "M4"
+      ],
+      "from_state": "每一步都要人手推",
+      "id": "M5",
+      "scope": "督导与裁决",
+      "to_state": "无人值守跑完一轮，争议按三段走完"
+    },
+    {
+      "after": [
+        "M5"
+      ],
+      "from_state": "只有源码，没有交付形态",
+      "id": "M6",
+      "scope": "接入与汇报",
+      "to_state": "新项目只凭 skill 就能接入并跑完整个流程"
+    }
+  ],
+  "prd": {
+    "hash": "d0bb07e65fb4ac61ef05ab8dddef5f8feaae3a711dd17dea8f9214b67cff8a2d",
+    "id": "PRD-0001",
+    "rev": 1
+  },
+  "requirement_milestone": {
+    "REQ-01": "M1",
+    "REQ-02": "M1",
+    "REQ-03": "M1",
+    "REQ-04": "M1",
+    "REQ-05": "M1",
+    "REQ-06": "M3",
+    "REQ-07": "M3",
+    "REQ-08": "M5",
+    "REQ-09": "M3",
+    "REQ-10": "M3",
+    "REQ-11": "M5",
+    "REQ-12": "M4",
+    "REQ-13": "M4",
+    "REQ-14": "M4",
+    "REQ-15": "M4",
+    "REQ-16": "M4",
+    "REQ-17": "M4",
+    "REQ-18": "M4",
+    "REQ-19": "M5",
+    "REQ-20": "M1",
+    "REQ-21": "M1",
+    "REQ-22": "M1",
+    "REQ-23": "M1",
+    "REQ-24": "M1",
+    "REQ-25": "M1",
+    "REQ-26": "M1",
+    "REQ-27": "M1",
+    "REQ-28": "M1",
+    "REQ-29": "M6",
+    "REQ-30": "M6",
+    "REQ-31": "M6",
+    "REQ-32": "M6",
+    "REQ-33": "M6",
+    "REQ-34": "M2",
+    "REQ-35": "M2",
+    "REQ-36": "M2",
+    "REQ-37": "M1",
+    "REQ-38": "M2",
+    "REQ-39": "M2",
+    "REQ-40": "M3",
+    "REQ-41": "M1",
+    "REQ-42": "M1",
+    "REQ-43": "M1",
+    "REQ-44": "M1",
+    "REQ-45": "M1",
+    "REQ-46": "M1"
+  },
+  "schema": "codist/plan-milestones@1"
+}

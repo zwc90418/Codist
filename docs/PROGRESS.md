@@ -1,0 +1,175 @@
+# 施工进度
+
+> 本文是**生成物，不要手改**。重新生成即可同步。
+> 状态口径见 §9；未出图需求的里程碑归属是编辑判断（见 §9 第 3 条），需要操作员确认。
+
+## 1. 一句话现状
+
+当前没有已注册的图纸在施工；下一步是先为未覆盖的需求出一张图。
+
+## 2. 里程碑总览
+
+| 里程碑 | 交付范围 | 图纸 | 覆盖需求 | 覆盖验收 | 状态 |
+|---|---|---|---|---|---|
+| M1 | 地基与契约 | 无 | 21 / 46 | 27 / 62 | 未出图 |
+| M2 | 变更与预算 | 无 | 5 / 46 | 6 / 62 | 未出图 |
+| M3 | 施工闭环 | 无 | 5 / 46 | 6 / 62 | 未出图 |
+| M4 | 评审闭环 | 无 | 7 / 46 | 9 / 62 | 未出图 |
+| M5 | 督导与裁决 | 无 | 3 / 46 | 6 / 62 | 未出图 |
+| M6 | 接入与汇报 | 无 | 5 / 46 | 8 / 62 | 未出图 |
+
+M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，最终口径仍是 PRD 的 acceptance。
+
+## 3. 需求全表
+
+| 需求 | 内容 | 来源 | 里程碑 | 状态 | 交付它的任务 |
+|---|---|---|---|---|---|
+| REQ-01 | 真值只有 ledger/ 下的 append-only JSONL（带 prev_hash 链），同一时刻只有一个物理写者。status、current_task、progress、评审待办全部由 fold(events) 派生，不落盘；快照是可删缓存，与链不一致即丢弃重建。不引入持久数据库参与任何判据。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-02 | 账本事件封套固定 11 字段，type 取自 31 类闭集；payload 内零时间戳（唯一例外是 prd.registered.payload.confirmed_at，它是签名事实）。hash 覆盖 v…prev_hash，不含自身；首条 prev_hash 为 64 个 0。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-03 | 谁能发起哪类事件由一份能力清单在一个地方判定：validator 只能发 prd.registered / drawing.validated / drawing.rejected，worker 只能发 proposal.raised / note.recorded / finding.disputed，operator 只经 supervisor 落账且必须带 capability_ref。越权即拒绝，拒绝本身也留痕。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-04 | 切段用高水位，不用硬墙：段内用量达到上限的 90%（8 MiB 或 20000 条任一）时，下一次写入前必须先切段；写前未到 90%、写后超过 100% 也照常写完，不截断不回滚。触发点在追加路径，rotate --force 只是把同一动作手动化。段号与归档顺序由 seq 决定，不看时间；链跨段连续，运行期只读最新段；冷启动时 HEAD / snapshot 缺失按缓存重建，只有 HEAD 与链不符才追加 system.recovered。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-05 | 同一 commit 加达标环境即可在任意机器继续，机器之间不传状态文件。内容哈希的输入不得出现绝对路径、盘符、主机名、用户名、时间戳或换行风格；路径一律仓库相对 POSIX；命令一律 {python} -m ...；解释器只在启动器一处解析。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-06 | 施工串联不并行：worker 派工 → completed → review 派工 → accepted；有 findings 则 repairing → completed → 再评审。依赖门槛是 accepted。worker 只认 current，不自己挑任务。六个非终态各有至少一条合法出口；accepted 与 skipped 两个终态的合法性由进入条件保证，不由出口保证。skipped 分 superseded 与 deferred 两种，见 REQ-40。 | 用户 | M3 | PRD 已注册 | — |
+| REQ-07 | 失败分四档：重试换道、用声明默认值推进、降级加通知、阻塞。档 1–3 永不停，只有档 4 停。blocked 不是失败，是「向你提一个必须人答的问题」，且只允许 8 个码，码外即校验拒绝。 | 用户 | M3 | PRD 已注册 | — |
+| REQ-08 | 重试与预算全部在 fold 里算，不新增可写字段：attempts 数本轮 dispatch.ended，next_retry_at 由退避表与最后一次 ended 的时间推。tick 至少每 2 s 跑一轮；退避与超时不得引入第二套重试机制；一个 tick 最多推进一个动作。 | 用户 | M5 | PRD 已注册 | — |
+| REQ-09 | dispatch 是「一次 agent 启动」：requested 记录 kind、target、runner（通道/供应商/模型）、timeout_s 与提示词的 path+sha256；ended 记录 outcome、退出码、错误分类与截断摘录。耗时由两条事件的 at 派生，不落盘。一次重派就是一条新 dispatch。 | 用户 | M3 | PRD 已注册 | — |
+| REQ-10 | note 用于 worker 报告矛盾、歧义、风险与改进，不是阻塞也不是申请。affects_current 为真时唤醒督导（目标 ≤5 s 接手），worker 不因此停轮；为假时不进本轮处理也不排队。督导按 mtime/size 轮询 inbox，零 token。 | 用户 | M3 | PRD 已注册 | — |
+| REQ-11 | 督导由常驻当班 agent 会话加 Python 确定性循环构成。判断归 agent（判 findings 真假、插 repair、叫停、选通道、图纸代签、升级）；落账归代码，agent 只能申请动作。tick 调度、账本读写、校验、状态派生、能力清单判定不交给 agent。判断抽成可替换的 judge 接口，离线可用假实现。会话交接发 supervisor.handover（from / to / reason），循环不停；判断落账分三层：事件只写摘要，快照记当时的账本段位与序号、图纸 id 与 revision、任务 id 与状态，证据留在外部只记 path 与 sha256。 | 用户 | M5 | PRD 已注册 | — |
+| REQ-12 | 评审是同一 worker 同一次派发内 biz → break → arch 三遍串行，每遍恰好一次 pass.start/end，顺序固定。三遍依据不同真相源：biz 看 req/ac 与 e2e 实际输出，break 看完整 diff 与相邻模块，arch 看本项目已确认的架构纪律。 | 用户 | M4 | PRD 已注册 | — |
+| REQ-13 | 架构纪律由每个项目自己确认，工具不替项目决定。开工前 skill 要求 agent 向用户确认清单；用户不懂时以内置 22 条加 M1 元规矩作推荐基线。清单缺失或未确认则不开 pass 3，报 BLOCK_CONFIRM_REQUIRED。机器只校验 finding 引用的 rule 编号存在于已确认清单。 | 用户 | M4 | PRD 已注册 | — |
+| REQ-14 | 评审真值是 reviews/<id>/review.jsonl，append-only，一行一条，seq 从 1 连续。人类可读的 review.md 由校验器派生，删了可再生，评审者不手写 md。 | 用户 | M4 | PRD 已注册 | — |
+| REQ-15 | findings 按 p0–p3 分级，口径原文写进评审提示词：p0/p1 阻塞 accepted，p2 记收口债务，p3 是「改了更好但不改也对」。不确定时按跨门槛原则判高：p0/p1 取 p0，p1/p2 取 p1，p2/p3 取 p2。 | 用户 | M4 | PRD 已注册 | — |
+| REQ-16 | 越界改动按可计算口径判定：changed 减去 declared（本任务 authority 模块与有 wiring 关系的模块的 path_prefix）得到 undeclared。undeclared 非空时 pass 2 必须至少一条 finding 覆盖它，否则校验器报 E_REVIEW_BLAST_UNREPORTED。 | 用户 | M4 | PRD 已注册 | — |
+| REQ-17 | 评审校验器 {python} -m codist.review check 逐行校验 review.jsonl，输出确定性 json（按 fid 排序、无时间戳、LF、无 BOM），失败不写产物。码表 17 个全部 block，每个码带可执行 fix；finding code 闭集 12 个，闭集外一律拒绝。 | 用户 | M4 | PRD 已注册 | — |
+| REQ-18 | p3 记录但不阻塞 accepted，归档可检索，可用 polish.requested 派工处理。p2 是收口债务清单，只能被修或被 operator.override 显式豁免，没有自动降级成 p3 的路径。 | 用户 | M4 | PRD 已注册 | — |
+| REQ-19 | 三通道是回退链不是投票：按通道优先级与组内优先级串行尝试，总预算优先于组合数（评审 ≤6 次或 15 分钟，worker ≤3 次或 90 分钟）。findings 争议走机械筛 → 督导 agent 判（建议通道不同于 findings 来源）→ 争议方仍反驳则 BLOCK_VERDICT_CONFLICT 问人；督导可发回证据要求自查，那是一次重派。 | 用户 | M5 | PRD 已注册 | — |
+| REQ-20 | PRD 注册后由 agent 出具建议里程碑划分，与用户沟通并拿到确认后才由校验器写 docs/plan.milestones.json（它是产物，手改无效）；确认落账为一条事件，文件存在不算证据。里程碑 id 为 M 加数字（M1、M2……，按数字排序），图纸的 milestone 只存这个 id。里程碑是图纸的输入：划分未确认不出图，图纸的 milestone 必须是已确认划分里的一个。PRD 只管要什么，排期归里程碑，改划分不重签 PRD。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-21 | 图纸说「怎么接」，PRD 说「要什么」。图纸不复制需求正文，只用 traces.req_refs / ac_refs 引用；任务有依赖边、steps、deliverables 与断言；任务只能引用本图 scope 内的需求，越界即 E_TRACE_OUT_OF_SCOPE。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-22 | 图级字段含 architecture（层与模块、依赖方向）、confirmation（operator 或 supervisor 代签）、scope（本图覆盖的 REQ 列表）与 milestone（已确认划分里的 id，只存 M1 / M2 形式的字符串）。覆盖只在 scope 内判定，整份 PRD 与按里程碑切图由此兼容。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-23 | 每个任务必须写清交付什么：deliverables 列产物，expected 是机器断言（command/file/manual），must_not 列禁止事项，且 machine 断言必须绑定本任务 run 并进入 done_when.evidence。写不出交付物的任务不算设计完。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-24 | 图纸校验器 {python} -m codist.drawing check 支持 --stage list（确认前只读自检）与正式校验；结构错短路，其余一次给全；确认前不写产物，失败不写产物。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-25 | 图纸校验器码表 46 个（已实现），全部 block，每个码带可执行 fix，覆盖结构、标识、图、追溯、架构、接线、步骤、其他、确认与一致性九组；REQ-34、36、38、40 引入的新码在实现时并入本表。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-26 | 注册产物 drawings/<id>.rev<n>.json 由校验器独占写，只追加；它是从 md 与账本可重建的派生物，不是第二真值。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-27 | 规模上限取 400 行文件、15 个模块、60 条任务，来自实测 p75–p90。上限走高水位：文件到 360 行或任务到 54 条时不得再往里加，新东西另起文件或另开图；一次写入把文件带过 400 行不硬截断，但下一次改动前必须先处理。存量已超限的文件视为已越线，不得再增。图纸可由 supervisor 代确认，但必须带 capability_ref 且授权范围覆盖该图；代签只代表一致与完整，不授权改需求。PRD 永远 operator 确认。集成任务 0 或 1 个。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-28 | 需求讨论的每一节都必须有显式判定（进 PRD / 并入 / 不做 / 未决），锚点由脚本机械切出，agent 不能自造。PRD 的每条需求回指源锚点，两侧互相指认；账本没走通则拒绝注册 PRD（E_SRC_COVERAGE_OPEN）。未决集合与账本严格相等。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-29 | 督导、worker、reviewer 的约束性提示词是交付物：整块复制追加到用户项目规则文件的尾部，目标文件按项目实际在用的 agent 检测（AGENTS.md / CLAUDE.md / .cursorrules / copilot 四种），判断不了就问人而不默认；已有旧块时按标记精确替换，不留两份。规则块带版本与 digest，是否过期只在 doctor 一处判定（OK / STALE / DRIFT / MISSING）。未注入或未确认阻塞开工（BLOCK_CONFIRM_REQUIRED）；操作员可显式授权强行开工，但授权必须落账，并一直显示到补齐为止。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-30 | 交付形态是一个工具、五片 skill、一份注入规则。工具是 {python} -m codist.*，agent 只调不读；五片 skill 按时刻切（记需求 / 出 PRD / 出图 / 评审 / 督导），每片 ≤200 行，另有一片路由 ≤50 行；规则块常驻用户项目。每片只讲此刻该做什么，不复制契约；一次只加载一片，加载两片以上视为阶段判断错误。汇报与规则注入不单独成片。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-31 | skill 与工具不许漂移：skill 里出现的每条 {python} -m codist.X（含子命令与 flag），工具都必须真实支持；由 doctor 自检，不一致报 SKILL_DRIFT 并阻塞开工。理由是这种漂移不会自己报错——skill 指挥 agent 调一个不存在的命令，agent 绕过去继续往下走，可能一整条流程从来没被执行过。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-32 | 下一步由工具判，不由 agent 猜：codist.next 读账本，输出当前阶段、唯一建议动作、该加载哪片 skill、被什么挡住；不猜、不缓存、不取墙钟。agent 开工第一步就是跑它，它给出的阶段与 skill 的触发描述不一致时报 ROUTE_MISMATCH。进度报告是给人看的六档状态，不能替代这一步。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-33 | 进度报告是生成物：{python} -m codist.plan --write 生成 docs/PROGRESS.md，纯 markdown 表格不含代码块；--check 校验是否过期。六档状态按需求到达的最远阶段判定，任务到需求的映射直接读 traces，不另建表。生成器不取墙钟，同一输入逐字节相同。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-34 | 已受理的任务永久冻结：id、traces、断言、证据不可改，也不许从图里消失。图纸升 revision 时，上一版已派发或已受理的任务必须仍在，否则报 E_REVISION_DROPS_ACCEPTED。已派发未完成的任务可以被 skip，但要留痕（谁授权、为什么）；未派发的一切可动。 | 用户 | M2 | PRD 已注册 | — |
+| REQ-35 | scope 可以增（新 REQ / AC 进本图）也可以减（未完工的范围挪去别的图或里程碑），前提是任何 revision 的 scope 覆盖本图所有已受理任务引用的条目。每次变更留一条范围记录（谁批、增删了什么、减掉的去了哪里），并计入变更预算。新需求不许被门禁变成永久阻塞。 | 用户 | M2 | PRD 已注册 | — |
+| REQ-36 | 同一里程碑可以有多张图：新需求默认长一张新图，旧图不动。任务依赖可以跨图，写成 DRW-0002/T01；指向不存在的图或任务报 E_DEPEND_UNKNOWN_DRAWING。改现行图只在「这次变动不改变这张图在验收什么」时允许，并且计入预算。 | 用户 | M2 | PRD 已注册 | — |
+| REQ-37 | PRD 升版不追溯历史图纸：图纸钉住它校验时依据的那一版，历史版本的哈希从 registry 与账本里取，不要求磁盘上的 PRD 是同一版；只有新 revision 的图纸必须钉最新已注册版本。PRD 升版后逐图判断新需求是否落在该图 scope 内：落在内则该图失效、需要升 revision；不落在则不受影响。这个判断用 scope 与变更 REQ / AC 求交，可机器做。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-38 | repair 任务有机器入口：图纸 md 由督导改，改动经 codist.drawing amend --reason repair --of <rev> 比对新旧版本差集，过了才写 rev n+1、更新 REGISTRY、发 drawing.validated{reason:repair}；旧 revision 一律保留。默认允许督导在自己的能力范围内直接插，不必每次问人；代签只代表一致与完整。差集触及 scope、milestone 或已派发任务即拒绝（E_SCOPE_FROZEN）并转操作员。 | 用户 | M2 | PRD 已注册 | — |
+| REQ-39 | 预算是一张表，不是散落的魔法数字：每张图任务数 ≤60、同一任务 repair 轮数 ≤K（默认 2）、已动工图的变更次数 ≤3。前两项从出图起生效，第三项从动工起计，且只有产出新 revision 的改动算一次。任何时刻操作员可以调高或调低，调整要签；降上限不回溯。到顶不自动放行，报 BLOCK_AMEND_BUDGET 并阻塞等人答：开新图还是改上限。 | 用户 | M2 | PRD 已注册 | — |
+| REQ-40 | 跳过有两种，只有一种能回来。superseded（被取代）永久不可复活，必须带 superseded_by 指向接手任务，依赖它的边自动改指；deferred（暂缓）可用 task.resumed 回到 pending，id 不变，不做断点续做。复活的顺序一律由 depends_on 决定，不插队；要插队就改依赖、走图变更。任何 revision 都不许存在指向 skipped 任务的依赖，违反报 E_DEPEND_SKIPPED。 | 用户 | M3 | PRD 已注册 | — |
+| REQ-41 | PRD 带 glossary：每个专有名词给出定义、谁写、何时写、字段与空态语义。需求文本里出现的术语必须在表内，否则报 E_TERM_UNDEFINED。术语定义本身也要有 source_refs。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-42 | 图纸的每个必填字段必须有至少一条 REQ 认领，否则报 E_FIELD_NO_REQUIREMENT。intent 取 red / green：red 的收据是失败且失败原因匹配，不是退出 0。prerequisite 只允许 prd_registered / task_accepted / milestone_confirmed 三种谓词，参数按对象 id 校验，谓词外一律拒绝。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-43 | 图纸校验在字段之外再加一层关系检查：步骤用到的命令若匹配某入口的 invoke，该入口的 created_by 必须在本任务的依赖闭包里（E_STEP_USES_LATER_ENTRYPOINT）；每个入口只由一个任务创建（E_ENTRY_CREATED_TWICE）；每个模块至少被一条 wiring 触达（E_MODULE_UNREACHABLE）；authority 声明必须被接线覆盖。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-44 | 图纸签署前必须有一次干跑：把图交给没有出图上下文的 worker，只读不实现，回报任务边界、判据映射与缺口。记录进 dispatch/<id>/dry-run/，confirmation 里记 dry_run{at, digest, findings}；干跑时间必须早于确认时间，缺口必须逐条处置（改图 / 进 PRD / 不成问题加理由），否则报 E_DRY_RUN_MISSING 或 E_DRY_RUN_OPEN。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-45 | 图纸可以有一个 kind: baseline 的任务：实现已经在仓库里，本任务只补齐断言与证据，交付物是断言与收据而不是新代码；它同样走 completed → reviewing → accepted，不是直接放行。must_not 必须写「不得改实现」，除非断言暴露出缺陷（那走 repair）。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-46 | 里程碑条目除覆盖的 REQ 外必须写起点状态与目标状态，并可以 after 指向另一个里程碑；图纸校验读它，保证一张图不会在它的前置里程碑之前开工。 | 用户 | M1 | PRD 已注册 | — |
+
+## 4. 图纸
+
+| 图纸 | 里程碑 | 版本 | 注册状态 | 覆盖需求 | 任务 | 入口 |
+|---|---|---|---|---|---|---|
+
+## 5. 任务映射
+
+| 任务 | 名称 | 依赖 | 覆盖需求 | 覆盖验收 | 交付物 | 验收项 | 状态 |
+|---|---|---|---|---|---|---|---|
+
+## 6. 验收覆盖
+
+| 需求 | 验收项 | 已认领 | 认领任务 | 缺口 |
+|---|---|---|---|---|
+| REQ-01 | AC-01 02 | 0 / 2 | — | AC-01 02 |
+| REQ-02 | AC-03 04 | 0 / 2 | — | AC-03 04 |
+| REQ-03 | AC-05 | 0 / 1 | — | AC-05 |
+| REQ-04 | AC-06 07 | 0 / 2 | — | AC-06 07 |
+| REQ-05 | AC-08 09 | 0 / 2 | — | AC-08 09 |
+| REQ-06 | AC-10 11 | 0 / 2 | — | AC-10 11 |
+| REQ-07 | AC-12 | 0 / 1 | — | AC-12 |
+| REQ-08 | AC-13 | 0 / 1 | — | AC-13 |
+| REQ-09 | AC-14 | 0 / 1 | — | AC-14 |
+| REQ-10 | AC-15 | 0 / 1 | — | AC-15 |
+| REQ-11 | AC-16 17 45 | 0 / 3 | — | AC-16 17 45 |
+| REQ-12 | AC-18 | 0 / 1 | — | AC-18 |
+| REQ-13 | AC-19 | 0 / 1 | — | AC-19 |
+| REQ-14 | AC-20 21 | 0 / 2 | — | AC-20 21 |
+| REQ-15 | AC-22 | 0 / 1 | — | AC-22 |
+| REQ-16 | AC-23 | 0 / 1 | — | AC-23 |
+| REQ-17 | AC-24 25 | 0 / 2 | — | AC-24 25 |
+| REQ-18 | AC-26 | 0 / 1 | — | AC-26 |
+| REQ-19 | AC-27 28 | 0 / 2 | — | AC-27 28 |
+| REQ-20 | AC-29 30 | 0 / 2 | — | AC-29 30 |
+| REQ-21 | AC-31 | 0 / 1 | — | AC-31 |
+| REQ-22 | AC-32 | 0 / 1 | — | AC-32 |
+| REQ-23 | AC-33 | 0 / 1 | — | AC-33 |
+| REQ-24 | AC-34 | 0 / 1 | — | AC-34 |
+| REQ-25 | AC-35 | 0 / 1 | — | AC-35 |
+| REQ-26 | AC-36 | 0 / 1 | — | AC-36 |
+| REQ-27 | AC-37 | 0 / 1 | — | AC-37 |
+| REQ-28 | AC-38 39 | 0 / 2 | — | AC-38 39 |
+| REQ-29 | AC-40 41 46 | 0 / 3 | — | AC-40 41 46 |
+| REQ-30 | AC-47 | 0 / 1 | — | AC-47 |
+| REQ-31 | AC-48 | 0 / 1 | — | AC-48 |
+| REQ-32 | AC-49 | 0 / 1 | — | AC-49 |
+| REQ-33 | AC-42 43 | 0 / 2 | — | AC-42 43 |
+| REQ-34 | AC-44 | 0 / 1 | — | AC-44 |
+| REQ-35 | AC-52 | 0 / 1 | — | AC-52 |
+| REQ-36 | AC-53 | 0 / 1 | — | AC-53 |
+| REQ-37 | AC-54 | 0 / 1 | — | AC-54 |
+| REQ-38 | AC-50 51 | 0 / 2 | — | AC-50 51 |
+| REQ-39 | AC-55 | 0 / 1 | — | AC-55 |
+| REQ-40 | AC-56 | 0 / 1 | — | AC-56 |
+| REQ-41 | AC-57 | 0 / 1 | — | AC-57 |
+| REQ-42 | AC-58 | 0 / 1 | — | AC-58 |
+| REQ-43 | AC-59 | 0 / 1 | — | AC-59 |
+| REQ-44 | AC-60 | 0 / 1 | — | AC-60 |
+| REQ-45 | AC-61 | 0 / 1 | — | AC-61 |
+| REQ-46 | AC-62 | 0 / 1 | — | AC-62 |
+
+合计：62 条验收，0 条已由任务认领，62 条待出图。
+
+## 7. 底层支撑与实现缺口
+
+这些要么是你没明说但必须有（推断项），要么是已确认却还没实现的支撑面。它们不改变需求清单，但会决定里程碑能否真收口。
+
+| 项 | 隶属需求 | 现状 | 卡住什么 |
+|---|---|---|---|
+（暂无）
+
+## 8. 未决项
+
+这些还没定，不要在图纸里假装已定。
+
+| # | 项 | 来源 | 为什么没定 |
+|---|---|---|---|
+（暂无）
+
+## 9. 口径与生成规则
+
+**状态六档**
+
+| 状态 | 判据 |
+|---|---|
+| 需求未决 | 只在草稿文档或待办里出现，PRD 没有对应条目 |
+| 需求明确 | PRD 有该条目，但所属 revision 未落 `prd.registered` |
+| PRD 已注册 | 账本存在覆盖它的 `prd.registered`，且没有图纸认领 |
+| 图纸已注册 | 有已注册图纸的 `scope` 覆盖它，且该图纸尚无任务开工 |
+| 当前实施图纸 | 覆盖它的图纸正在施工，但不是当前任务所在的那条需求 |
+| 当前任务 | 覆盖它的任务就是当前开工任务 |
+
+**各列来源**
+
+| 列 | 来源 |
+|---|---|
+| 需求内容、来源、验收项 | `prd/PRD-0001.md` 机器块的 `requirements` 与 `acceptance` |
+| 图纸、里程碑、覆盖范围、任务依赖 | `drawings/*.md` 机器块的 `milestone`、`scope`、`tasks` |
+| 任务覆盖需求与验收 | 任务自己的 `traces.req_refs` 与 `traces.ac_refs`（已由校验器强制在 scope 内） |
+| 注册状态 | `prd/REGISTRY.json`、`drawings/REGISTRY.json` 与 `ledger/current.jsonl` |
+| 未出图需求的里程碑 | 编辑判断，权威在同目录 `plan.milestones.json` |
+| 底层缺口与未决项 | 编辑判断，权威在同目录 `plan.gaps.json` |
