@@ -51,5 +51,5 @@
 ## 第二轮干跑带出来的
 
 - [ ] **PRD rev2 要写清"切段对消费者透明"**：REQ-04 里的"运行期只读最新段"与"派生视图必须看到全量"目前互相拉扯。rev3 图纸用 T04 落地了行为（读取面收到账本一处），但需求文字还没认领；下次升版补一条 REQ，否则同类接缝还会再漏。
-- [ ] **事件闭集计数**：PRD 写 31 类，代码 30 类（已含 `milestones.validated`… 实为 `milestones.confirmed`），补上 `supervisor.handover` / `task.resumed` 后应为 32，随 PRD rev2 一起改准。
+- [ ] **事件闭集计数**：PRD 写 31 类，代码 30 类（已含 `milestones.confirmed`），补上 `supervisor.handover` / `task.resumed` 后应为 32，随 PRD rev2 一起改准。
 - [ ] **图纸负例的"作弊开关"惯例**：rev2 起改用 `--root tests/fixtures/...` 这类真实输入，不再写 `--tamper head` 这种不存在的旗标；后续图纸沿用。
