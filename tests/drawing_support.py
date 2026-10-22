@@ -44,7 +44,6 @@ def minimal_task(
                     "cmd": "{python} -m unittest tests.test_demo",
                     "expect_exit": 0,
                 },
-                "intent": "red",
             }
         ],
         "done_when": {"evidence": [run_id], "fail": ["命令退出 0 但没有断言"]},

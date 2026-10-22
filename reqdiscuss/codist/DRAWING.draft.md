@@ -231,7 +231,7 @@ check → 读 fix → 改机器块 → 再 check → … → exit 0 → 写 json
 
 结构 → 标识 → 图 → 架构 → 接线 → 一致性。只有**结构**错会短路（避免噪音）；其余一次给全。
 
-## 8. 码表（46 个，全部 block）
+## 8. 码表（48 个，全部 block）
 
 ### 8.1 结构（10）
 
@@ -300,7 +300,7 @@ check → 读 fix → 改机器块 → 再 check → … → exit 0 → 写 json
 | `E_WIRING_NO_NEGATIVE` | 边没有负例 | 补 `negative{cmd,expect_exit}`：畸形输入必须被拒 |
 | `E_ENTRYPOINT_NO_E2E` | 入口没有 e2e | 补 `e2e`，跑 `invoke` 那条命令 |
 
-### 8.7 步骤（4）
+### 8.7 步骤（6）
 
 | 码 | 触发 | fix |
 |---|---|---|
@@ -308,6 +308,8 @@ check → 读 fix → 改机器块 → 再 check → … → exit 0 → 写 json
 | `E_STEP_NO_RUN` | 步骤没有可执行命令 | 补 `run{id,cmd,expect_exit}` |
 | `E_DONE_WHEN_NO_FAIL` | `done_when.fail` 为空 | 写至少一条"看着绿但不算过" |
 | `E_CMD_NOT_PORTABLE` | 命令含绝对路径、盘符、`~`，或用了裸 `python`/`pytest` | 改成 `{python} -m ...` + 仓库相对路径 |
+| `E_RED_EXPECT_ZERO` | `intent=red` 却写了 `expect_exit: 0` | 改成 1，或去掉 `intent:red` |
+| `E_RED_NO_EXPECT` | `intent=red` 却没有 `expect` 说明失败原因 | 补"失败且原因匹配"的具体原因 |
 
 ### 8.8 其他（2）
 

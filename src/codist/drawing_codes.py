@@ -1,4 +1,4 @@
-"""图纸校验码闭集（恰好 45 个）与 finding 构造。
+"""图纸校验码闭集（恰好 48 个）与 finding 构造。
 
 码表见 ``reqdiscuss/codist/DRAWING.draft.md`` §8；闭集的意义与 ``codes.py`` 相同：
 校验器不许临时发明分类，新增码必须先改契约文档（R4、R6）。
@@ -63,11 +63,17 @@ DRAWING_CODES: dict[str, Code] = {
     "E_WIRING_NO_E2E": Code('补 e2e{cmd,expect_exit}：真跑入口命令，不是单测'),
     "E_WIRING_NO_NEGATIVE": Code('补 negative{cmd,expect_exit}：畸形输入必须被拒绝'),
     "E_ENTRYPOINT_NO_E2E": Code("补 e2e{cmd,expect_exit}，cmd 与 invoke 一致"),
-    # §8.7 步骤（4）
+    # §8.7 步骤（6）
     "E_STEP_NON_CONTIGUOUS": Code("把 steps[].n 从 1 重排到 N，不留空号、不重复"),
     "E_STEP_NO_RUN": Code("补 run{id,cmd,expect_exit}；cmd 用 {python} -m ..."),
     "E_DONE_WHEN_NO_FAIL": Code('在 done_when.fail 写至少一条“看着绿但不算过”的反例断言'),
     "E_CMD_NOT_PORTABLE": Code("改成 {python} -m ... + 仓库相对 POSIX 路径，去掉盘符、绝对路径与 ~"),
+    "E_RED_EXPECT_ZERO": Code(
+        "把该步 run.expect_exit 改成 1（red 的收据是失败），或去掉 intent:red 改成绿灯步骤"
+    ),
+    "E_RED_NO_EXPECT": Code(
+        '补 expect:"失败且原因匹配：<具体原因>"，说明红在哪、为什么不是测试自身写错'
+    ),
     # §8.8 其他（2）
     "E_EVIDENCE_UNKNOWN": Code("把 done_when.evidence 改成某个 step 的 run.id，或补上对应 run"),
     "E_FORBIDDEN_INVALID": Code('改成仓库相对 POSIX glob，如 ".git/**"，不要绝对路径或 ..'),

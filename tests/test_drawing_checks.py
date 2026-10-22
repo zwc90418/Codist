@@ -219,6 +219,15 @@ CASES = {
             "cmd", "python -m codist.demo run"
         )
     ),
+    "E_RED_EXPECT_ZERO": _mut(
+        lambda b: b["tasks"][0]["steps"][0].__setitem__("intent", "red")
+    ),
+    "E_RED_NO_EXPECT": _mut(
+        lambda b: (
+            b["tasks"][0]["steps"][0].update({"intent": "red"}),
+            b["tasks"][0]["steps"][0]["run"].__setitem__("expect_exit", 1),
+        )
+    ),
     "E_EVIDENCE_UNKNOWN": _mut(
         lambda b: b["tasks"][0]["done_when"].__setitem__("evidence", ["C-99"])
     ),
@@ -241,6 +250,14 @@ class EveryCodeHasFixtureTest(unittest.TestCase):
     def test_base_drawing_is_clean(self) -> None:
         self.assertEqual(_validate(minimal_drawing()), [])
         self.assertEqual(_validate(signed_drawing(), stage="full"), [])
+
+    def test_proper_red_step_passes(self) -> None:
+        block = minimal_drawing()
+        block["tasks"][0]["steps"][0].update(
+            {"intent": "red", "expect": "失败且原因匹配：demo 尚未实现"}
+        )
+        block["tasks"][0]["steps"][0]["run"]["expect_exit"] = 1
+        self.assertEqual(_validate(block), [])
 
     def test_each_fixture_triggers_its_code(self) -> None:
         for code, run in sorted(CASES.items()):

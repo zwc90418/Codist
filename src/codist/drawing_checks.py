@@ -89,9 +89,36 @@ def check_steps(block: dict[str, Any], findings: list[dict[str, str]]) -> None:
                 continue
             run_ids.add(run["id"])
             _check_portable(run.get("cmd"), f"/tasks/{position}/steps/{offset}/run/cmd", findings)
+            _check_red_step(step, run, position, offset, findings)
         _check_done_when(task.get("done_when"), run_ids, position, findings)
     _check_commands(block, findings)
     _check_forbidden(block.get("forbidden"), findings)
+
+
+def _check_red_step(
+    step: Any,
+    run: dict[str, Any],
+    position: int,
+    offset: int,
+    findings: list[dict[str, str]],
+) -> None:
+    """``intent=red`` 的收据是失败且原因匹配（REQ-42），退出 0 与缺原因都不算。"""
+    if not is_dict(step) or step.get("intent") != "red":
+        return
+    if run.get("expect_exit") == 0:
+        add(
+            findings,
+            "E_RED_EXPECT_ZERO",
+            f"/tasks/{position}/steps/{offset}/run/expect_exit",
+            "intent=red 的收据是失败，expect_exit 不能是 0",
+        )
+    if not nonempty(step.get("expect")):
+        add(
+            findings,
+            "E_RED_NO_EXPECT",
+            f"/tasks/{position}/steps/{offset}/expect",
+            "intent=red 必须写 expect 说明失败原因，否则证明不了“原因匹配”",
+        )
 
 
 def _check_done_when(
