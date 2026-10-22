@@ -53,3 +53,11 @@
 - [ ] **PRD rev2 要写清"切段对消费者透明"**：REQ-04 里的"运行期只读最新段"与"派生视图必须看到全量"目前互相拉扯。rev3 图纸用 T04 落地了行为（读取面收到账本一处），但需求文字还没认领；下次升版补一条 REQ，否则同类接缝还会再漏。
 - [ ] **事件闭集计数**：PRD 写 31 类，代码 30 类（已含 `milestones.confirmed`），补上 `supervisor.handover` / `task.resumed` 后应为 32，随 PRD rev2 一起改准。
 - [ ] **图纸负例的"作弊开关"惯例**：rev2 起改用 `--root tests/fixtures/...` 这类真实输入，不再写 `--tamper head` 这种不存在的旗标；后续图纸沿用。
+
+## 三路评审（rev3 → rev4）带出来的需求级缺口
+
+- [ ] **历史读取面没有需求**：REQ-04 写"运行期只读最新段"，但 `prd register` 的幂等判断、`drawing check` 找 `prd.registered` 都要查历史。PRD 需要一条"跨段读取面"的 REQ + AC；现在 T04 只能挂 AC-06，而 AC-06（"存在归档段"）证明不了"派生不丢事件"。
+- [ ] **`system.recovered` 的发起者未定义**：AC-07 只说"HEAD 与链不符才写"，没说谁写、用哪个能力。代码里 `system.recovered` 不在能力表，默认只有 supervisor 能发，实施时必然写不进去。PRD rev2 要写清"发起者 + 能力 + 幂等键"。
+- [ ] **环境谓词缺失**：`prerequisite` 闭集只有 `prd_registered` / `task_accepted` / `milestone_confirmed`。干净 checkout 上 `python -m codist.ledger` 会 `ModuleNotFoundError`，图纸没有任何合法方式表达"先装好路径"。二选一：补 `env(K=V)` 谓词，或提供 `bin/codist` 启动器。
+- [ ] **空段轮转语义**：rev4 图纸定义为幂等空操作（退出 0、不产生新段），PRD 应当认领这条，否则下一张图会重新猜。
+- [ ] **校验器缺两条码**：`intent=red` 时 `expect_exit` 不得为 0（这轮三路评审里四处独立发现同一类错误，全被 46 码放过）；以及 `expected[].kind=machine` 的 run 必须指向会断言内容的测试，而不是只比退出码。
