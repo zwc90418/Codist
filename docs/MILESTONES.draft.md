@@ -21,8 +21,8 @@
   "schema": "codist/milestones@1",
   "prd": {
     "id": "PRD-0001",
-    "rev": 3,
-    "hash": "042450ba4f8e356d228b226c5234d0b707a6a1cccbc5ff52b157ca250b5ae84f"
+    "rev": 4,
+    "hash": "f21684e11dcbdff4f14d3184e0330b26ea56b0d8e7caa7636a57be0de0565f64"
   },
   "milestones": [
     {
