@@ -54,9 +54,9 @@
     }
   ],
   "prd": {
-    "hash": "013787c67b27da3a6ffe899cf542f5a5d90a11df29de23e1adc52a34d24586e0",
+    "hash": "38f4e15cec7505876f3051e16eae72594a5c0ad18ddfad6a2717b60549aeed9e",
     "id": "PRD-0001",
-    "rev": 7
+    "rev": 8
   },
   "requirement_milestone": {
     "REQ-01": "M1",

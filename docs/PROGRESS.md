@@ -5,13 +5,13 @@
 
 ## 1. 一句话现状
 
-M1 已出图并注册（DRW-0001 rev19），7 个任务全部未开工，当前任务是 **T01「跨段读取面、切段与 HEAD」**。55 条需求里 8 条已被 M1 图纸覆盖，5 条正在实施，其余 47 条只有 PRD、还没有图纸。
+M1 已出图并注册（DRW-0001 rev20），7 个任务全部未开工，当前任务是 **T01「跨段读取面、切段与 HEAD」**。55 条需求里 8 条已被 M1 图纸覆盖，6 条正在实施，其余 47 条只有 PRD、还没有图纸。
 
 ## 2. 里程碑总览
 
 | 里程碑 | 交付范围 | 图纸 | 覆盖需求 | 覆盖验收 | 状态 |
 |---|---|---|---|---|---|
-| M1 | 地基与契约 | DRW-0001 rev19 | 30 / 55 | 36 / 71 | 当前实施 |
+| M1 | 地基与契约 | DRW-0001 rev20 | 30 / 55 | 36 / 71 | 当前实施 |
 | M2 | 变更与预算 | 无 | 5 / 55 | 6 / 71 | 未出图 |
 | M3 | 施工闭环 | 无 | 5 / 55 | 6 / 71 | 未出图 |
 | M4 | 评审闭环 | 无 | 7 / 55 | 9 / 71 | 未出图 |
@@ -48,7 +48,7 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-22 | 图级字段含 architecture（层与模块、依赖方向）、confirmation（operator 或 supervisor 代签）、scope（本图覆盖的 REQ 列表）与 milestone（已确认划分里的 id，只存 M1 / M2 形式的字符串）。覆盖只在 scope 内判定，整份 PRD 与按里程碑切图由此兼容。 | 用户 | M1 | PRD 已注册 | — |
 | REQ-23 | 每个任务必须写清交付什么：deliverables 列产物，expected 是机器断言（command/file/manual），must_not 列禁止事项，且 machine 断言必须绑定本任务 run 并进入 done_when.evidence。写不出交付物的任务不算设计完。 | 用户 | M1 | PRD 已注册 | — |
 | REQ-24 | 图纸校验器 {python} -m codist.drawing check 支持 --stage list（确认前只读自检）与正式校验；结构错短路，其余一次给全；确认前不写产物，失败不写产物。 | 用户 | M1 | PRD 已注册 | — |
-| REQ-25 | 图纸校验器码表 46 个（已实现），全部 block，每个码带可执行 fix，覆盖结构、标识、图、追溯、架构、接线、步骤、其他、确认与一致性九组；REQ-34、36、38、40 引入的新码在实现时并入本表。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-25 | 图纸校验器码表 48 个（已实现），全部 block，每个码带可执行 fix，覆盖结构、标识、图、追溯、架构、接线、步骤、其他、确认与一致性九组；REQ-34、36、38、40 引入的新码在实现时并入本表。 | 用户 | M1 | PRD 已注册 | — |
 | REQ-26 | 注册产物 drawings/<id>.rev<n>.json 由校验器独占写，只追加；它是从 md 与账本可重建的派生物，不是第二真值。 | 用户 | M1 | PRD 已注册 | — |
 | REQ-27 | 规模上限取 400 行文件、15 个模块、60 条任务，来自实测 p75–p90。上限走高水位：文件到 360 行或任务到 54 条时不得再往里加，新东西另起文件或另开图；一次写入把文件带过 400 行不硬截断，但下一次改动前必须先处理。存量已超限的文件视为已越线，不得再增。图纸可由 supervisor 代确认，但必须带 capability_ref 且授权范围覆盖该图；代签只代表一致与完整，不授权改需求。PRD 永远 operator 确认。集成任务 0 或 1 个。 | 用户 | M1 | PRD 已注册 | — |
 | REQ-28 | 需求讨论的每一节都必须有显式判定（进 PRD / 并入 / 不做 / 未决），锚点由脚本机械切出，agent 不能自造。PRD 的每条需求回指源锚点，两侧互相指认；账本没走通则拒绝注册 PRD（E_SRC_COVERAGE_OPEN）。未决集合与账本严格相等。 | 用户 | M1 | PRD 已注册 | — |
@@ -74,29 +74,29 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-48 | system.recovered 由工具自身（validator）在恢复路径写入，只有 validator 角色有该能力；写入前提是 HEAD 与链不符，幂等键是 (type, last_hash)，同一不一致状态只写一条。worker 与其他角色一律不得写该类事件，尝试写入必须被拒。 | 用户 | M1 | 当前实施图纸 | T02 |
 | REQ-49 | 部署方式是可编辑安装：pip install -e . 之后 {python} -m codist.* 在任何目录都能跑，不要求设置 PYTHONPATH。prerequisite 谓词闭集增加 package_installed(<name>)，用 importlib.util.find_spec 判定。是否达标以“不设 PYTHONPATH 时命令能跑通”为准。 | 用户 | M1 | PRD 已注册 | — |
 | REQ-50 | rotate --force 遇到空 current 是幂等空操作：退出 0、不产生新段、不改 HEAD。只有账本目录或 current.jsonl 缺失才退出 2 并报 E_LEDGER_MISSING。空输入上不许制造空段，否则重复执行会切出无穷多个空段。 | 用户 | M1 | 当前任务 | T01 |
-| REQ-51 | 任务的 declarations 增加 import_only：仓库相对路径数组，语义是本任务只改这些文件的 import 行。越界判定把这类改动算作已声明；实现侧必须能证明 diff 只有 import 行变化，超出一行即视为新能力，须回到 authority_of 声明。测试文件的属主是它测的那个模块的属主：tests/test_<模块>.py 与 tests/test_<模块>_*.py 都随该模块的 authority 一起算已声明，不必为测试文件单开一条 authority_of。 | 用户 | M1 | 当前实施图纸 | T05 |
+| REQ-51 | 任务的 declarations 增加 import_only：仓库相对路径数组，语义是本任务只改这些文件的 import 行。越界判定把这类改动算作已声明；实现侧必须能证明 diff 只有 import 行变化，超出一行即视为新能力，须回到 authority_of 声明。测试文件的属主是它测的那个模块的属主：tests/test_<模块>.py 与 tests/test_<模块>_*.py 都随该模块的 authority 一起算已声明，不必为测试文件单开一条 authority_of。 | 用户 | M1 | 当前任务 | T01 T05 |
 | REQ-52 | PRD 里以闭集形式出现的名字必须存在：事件类型、prerequisite 谓词、错误码，都要在代码的对应闭集常量里；闭集常量与 PRD 声明的规模必须一致（例如 PRD 说 31 类事件，代码也必须是 31 类）。违反只报 warning（E_REQ_REF_UNKNOWN），不拒绝注册，但必须处置。 | 用户 | M1 | PRD 已注册 | — |
 | REQ-53 | 每条 AC 的验收命令必须能解析：`-m codist.<模块>` 指向已存在的模块，`-m unittest tests.<模块>` 指向已存在的测试文件。解析不到只报 warning（E_AC_UNREACHABLE），不拒绝注册——需求先于实现是常态，但评审必须处置这条 warning。 | 用户 | M1 | PRD 已注册 | — |
-| REQ-54 | 账本读取面遇到结构损坏（seq 空洞、段重名、段缺失）时抛出带码的拒绝；读账本的每条命令（prd、drawing、milestones、plan）必须把它转成自己的退出 2 与首行 {code}: {detail}，不许漏成 3「内部错误」或 traceback，也不许在读取路径重建。空账本夹具一律删整个 ledger/：只删一段按篡改处理。 | 用户 | M1 | 当前任务 | T01 T04 T06 T03 |
-| REQ-55 | 工具要能自己新建 DSH 会话并投递提示，不靠人工点按钮：用 DSH_HOME 下 .credentials.yaml 里 client-connection/browser-session 的密钥本地签 dsh-auth-<authority> cookie，再 POST /api/session/create 与 /api/session/prompt。密钥只读内存，不进日志、prompt、账本；cookie 绑定 authority。失败分 E_DSH_AUTH、E_DSH_UNREACHABLE、E_DSH_CREATE_REJECTED 三类，不许重启或另起 DSH 服务。 | 用户 | M1 | 当前实施图纸 | T07 T03 |
+| REQ-54 | 账本读取面遇到结构损坏（seq 空洞、段重名、段缺失）时抛出带码的拒绝；读账本的每条命令（prd、drawing、milestones、plan）必须把它转成自己的退出 2 与首行 {code}: {detail}，不许漏成 3「内部错误」或 traceback，也不许在读取路径重建。空账本夹具一律删整个 ledger/：只删一段按篡改处理。缓存缺失仍按 REQ-04 重建，两条不冲突。 | 用户 | M1 | 当前任务 | T01 T04 T06 T03 |
+| REQ-55 | 工具能自己新建 DSH 会话并投递提示：用 DSH_HOME 下 .credentials.yaml 的 client-connection/browser-session 密钥本地签 dsh-auth-<authority> cookie，再 POST /api/session/{create,prompt}。密钥只在内存，不进日志、prompt、账本；cookie 绑 authority。失败分 E_DSH_AUTH、E_DSH_UNREACHABLE、E_DSH_CREATE_REJECTED、E_DSH_PROMPT_REJECTED 四类，不许重启或另起 DSH 服务。 | 用户 | M1 | 当前实施图纸 | T07 T03 |
 
 ## 4. 图纸
 
 | 图纸 | 里程碑 | 版本 | 注册状态 | 覆盖需求 | 任务 | 入口 |
 |---|---|---|---|---|---|---|
-| DRW-0001 | M1 | rev19 | 已注册（账本 seq 34） | REQ-01 … REQ-55 | 7 个，全部未开工 | T01 |
+| DRW-0001 | M1 | rev20 | 已注册（账本 seq 37） | REQ-01 … REQ-55 | 7 个，全部未开工 | T01 |
 
 ## 5. 任务映射
 
 | 任务 | 名称 | 依赖 | 覆盖需求 | 覆盖验收 | 交付物 | 验收项 | 状态 |
 |---|---|---|---|---|---|---|---|
-| T01 | 跨段读取面、切段与 HEAD | 无 | REQ-01 04 47 50 54 | AC-01 06 63 66 70 | 14 | 7 | 当前任务 |
+| T01 | 跨段读取面、切段与 HEAD | 无 | REQ-01 04 47 50 54 51 | AC-01 06 63 66 70 67 | 14 | 7 | 当前任务 |
 | T02 | 冷启动恢复与 system.recovered 的唯一写者 | T01 | REQ-01 04 48 | AC-06 07 64 | 3 | 3 | 等 T01 |
 | T04 | 派生视图迁移到跨段读取面 | T01 | REQ-04 47 54 | AC-06 63 70 | 4 | 4 | 等 T01 |
 | T05 | 越界判定与 import_only | T01 | REQ-51 | AC-67 | 4 | 3 | 等 T01 |
 | T06 | drawing 与 milestones 的结构损坏出口 | T01 T04 | REQ-54 | AC-70 | 2 | 1 | 等 T01 T04 |
 | T07 | DSH 会话通道：本地签 cookie 与建会话 | T01 | REQ-55 | AC-71 | 4 | 1 | 等 T01 |
-| T03 | 端到端自检：切段、校验、恢复、派生与三条命令的出口 | T01 T02 T04 T05 T06 T07 | REQ-01 04 47 54 55 | AC-01 06 07 63 70 71 | 1 | 4 | 等 T01 T02 T04 T05 T06 T07 |
+| T03 | 端到端自检：切段、校验、恢复、派生与三条命令的出口 | T01 T02 T04 T05 T06 T07 | REQ-01 04 47 54 55 | AC-01 06 07 63 70 71 | 1 | 7 | 等 T01 T02 T04 T05 T06 T07 |
 
 ## 6. 验收覆盖
 
@@ -152,7 +152,7 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-48 | AC-64 | 1 / 1 | T02 | — |
 | REQ-49 | AC-65 | 0 / 1 | — | AC-65 |
 | REQ-50 | AC-66 | 1 / 1 | T01 | — |
-| REQ-51 | AC-67 | 1 / 1 | T05 | — |
+| REQ-51 | AC-67 | 1 / 1 | T01 T05 | — |
 | REQ-52 | AC-68 | 0 / 1 | — | AC-68 |
 | REQ-53 | AC-69 | 0 / 1 | — | AC-69 |
 | REQ-54 | AC-70 | 1 / 1 | T01 T04 T06 T03 | — |

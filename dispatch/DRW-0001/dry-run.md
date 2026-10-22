@@ -24,3 +24,18 @@ T01 rev18 在独立 DSH 会话里真跑了一遍（`dispatch/DRW-0001/T01/r3/REA
 | 四条读账本的命令把结构损坏漏成 3「内部错误」或 traceback | PRD rev7 新增 REQ-54；rev19 由 T01（prd）、T04（plan）、T06（drawing/milestones）分别补出口，T06 交一条覆盖四条的收据 |
 | DSH 会话新建只在 `docs/DSH-BRIDGE.md` 里，没有需求也没有收据 | PRD rev7 新增 REQ-55；rev19 新增 T07，交付物落在主路径 `src/codist/dsh_bridge.py` |
 
+## rev19 三路独立评审（rev19 → rev20）
+
+rev19 签完立刻做了独立评审（codex 一路、一个不知情会话一路；claude 那路本轮无输出）。两路重合的六条，加上各自独有的四条，处置在 rev20：
+
+| 发现（两路重合） | 处置 |
+|---|---|
+| T04 要改 `plan.py`，但 `plan` 既不在 `architecture.modules` 也没有属主 | rev20 补 `plan` 模块与 `plan#main`，W-08 改成 `EP-04 → plan#main → plan_model#load_events`（新增 W-24） |
+| `milestones check` 全程不读账本，"半账本上 check 退出 2"不可达 | rev20 把出口改到 `confirm` 路径，并要求先过读取面再落盘（拒绝时不许留下新的 `plan.milestones.json`） |
+| T02 的 D-02/D-03 要改 T01 的 `allowed_roles` 与 `verify` | rev20 把它们改成"消费 T01 的交付 + 自己的收据"，不再改那两个符号 |
+| `ledger_codes` 有模块无属主（REQ-43 的模块可达） | rev20 给 T01 加 `ledger_codes#spec` 与 W-23 |
+| T05 的测试文件规则写成"精确同名"，与 REQ-51 的前缀规则打架 | rev20 改成"最长模块名前缀"，夹具从 `prd.py` 换成 `drawing.py`（后者仍只在 import_only 里） |
+| T07 的失败码缺离线夹具，`C-02` 在本机会先撞 `E_DSH_AUTH` | rev20 加 `--credentials` / `--workspace` 与固定密钥夹具，四类失败各有 CLI 收据 |
+
+另加四条各自的：T01 的 D-01 补"`ledger/` 不存在按零事件返回"（否则重建路径与 D-14 夹具打架）；D-06 与 D-11 的旧格式用例落点统一到 `test_ledger_split`；T05 的 `C-04` 改用 `undeclared.diff`（它原来跑 `drawing check`，那个入口由 T06 创建，违反 REQ-43 的"不许用后置入口"）；T03 补 X-05…X-07，`C-12` 断言事件数不变。
+
