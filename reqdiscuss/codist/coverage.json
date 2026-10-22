@@ -486,6 +486,41 @@
       "title": "落点",
       "verdict": "out_of_scope"
     },
+    "codist/2026-10-22-review-round2#01": {
+      "reason": "背景叙述：复述这一轮评审的来历，不是需求",
+      "title": "01 背景",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-22-review-round2#02": {
+      "target": "REQ-47",
+      "title": "02 历史读取面必须有需求",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-review-round2#03": {
+      "target": "REQ-48",
+      "title": "03 system.recovered 的发起者：给工具，不给 worker",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-review-round2#04": {
+      "target": "REQ-49",
+      "title": "04 部署方式：可编辑安装，不搞启动器",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-review-round2#05": {
+      "target": "REQ-50",
+      "title": "05 空段轮转的语义",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-review-round2#06": {
+      "target": "REQ-25",
+      "title": "06 校验器补两条码",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-review-round2#07": {
+      "target": "REQ-51",
+      "title": "07 import 行迁移算不算越界",
+      "verdict": "prd"
+    },
     "codist/DRAWING.draft#01": {
       "group": "G21",
       "target": "REQ-21",

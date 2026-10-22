@@ -65,3 +65,14 @@
 ## 越界判定的口径缺口（rev5 之后）
 
 - [ ] **import 行迁移算不算越界**：`ledger.py` 拆成 core/store/cli 之后，`prd.py`、`drawing.py`、`milestones.py` 与 4 个测试文件必须改 import 行，但这些文件不在图里的模块表里。按"changed 减 declared"的口径会被判成未声明改动。需要一条规则：纯 import 行迁移属于被改模块的重命名，不计入新增能力，或者让模块表支持 `import_only` 声明。
+
+## 6 项的处置状态（PRD rev2 之后）
+
+- [x] **历史读取面**：REQ-47 / AC-63（唯一读取面，按 seq 升序、段边界不可见、只读不校验）
+- [x] **system.recovered 发起者**：REQ-48 / AC-64（归 validator，幂等键 `(type, last_hash)`，worker 写入被拒）
+- [x] **部署方式**：REQ-49 / AC-65（`pip install -e .` + `package_installed(<name>)` 谓词，不搞启动器）
+- [x] **空段轮转**：REQ-50 / AC-66（幂等空操作）
+- [x] **校验器两条码**：`E_RED_EXPECT_ZERO` / `E_RED_NO_EXPECT` 已实现，码表 46 → 48
+- [x] **import 行迁移**：REQ-51 / AC-67（`declarations.import_only`，越界判定算已声明）
+- [ ] **`import_only` 的校验器实现**：契约已进 PRD，`drawing` 侧还没认这个字段；下一张图开工前补
+- [ ] **DRW-0001 重钉 PRD rev2**：rev6 仍钉 rev1（合法，REQ-37），但 REQ-47/48/50 是它的活，下次改图时一起钉过去
