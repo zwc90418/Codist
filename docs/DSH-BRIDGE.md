@@ -113,30 +113,31 @@ $DSH_HOME/storages/workspace.json
 
 参考实现：`F:\dynamic_factor\.agents\skills\construction-dispatch\scripts\dispatch_construction.py`
 的 `configure_web_auth / verify_web_auth / create_session / send_prompt`（生产验证过）。
-codist 侧目前只有一次性探针脚本（不进库），**尚未**在 `src/codist/` 里实现——见 §6。
+codist 侧已经**入册**（PRD rev8 的 REQ-55 / AC-71，图纸 DRW-0001 rev20 的 T07），但实现还没施工：
+在那之前派工仍用一次性探针脚本，且必须在派工记录里写清"用的是外部脚本，不是 codist 自己的入口"。
 
 ## 5. 失败怎么判（fail-closed）
 
 | 现象 | 含义 | 处置 |
 |---|---|---|
-| `401` | cookie 被拒：密钥轮换过，或 authority 不对（换了端口/host） | 不重试；报"密钥或端口不匹配" |
-| `200` 但 `result.ok=false` | 业务拒绝（preset 不存在、workspaceId 不存在） | 按 message 报，别猜 |
-| 连不上 | 服务没起 / 端口变了 | 别自己 `dsh web`；报给操作员 |
-| `items` 为空 | 工作区选错（`workspaceId` 不匹配） | 从 `workspace.json` 重新取 |
+| `401` | cookie 被拒：密钥轮换过，或 authority 不对（换了端口/host） | 不重试；报 `E_DSH_AUTH` |
+| `200` 但 `result.ok=false` | 业务拒绝（preset 不存在、workspaceId 不存在） | 报 `E_DSH_CREATE_REJECTED`，按 message 报，别猜 |
+| 投递提示的 POST 被拒 | 会话建成了但提示没进去 | 报 `E_DSH_PROMPT_REJECTED`；不许重发，提示不许投进一个没建成的会话 |
+| 连不上 | 服务没起 / 端口变了 | 报 `E_DSH_UNREACHABLE`；别自己 `dsh web` |
 
-**取到密钥之后永远不要**：写进文件、写进日志、写进 prompt、写进账本。它等于"DSh 的万能登录"。
+**取到密钥之后永远不要**：写进文件、写进日志、写进 prompt、写进账本。它等于"DSH 的万能登录"。
 
-## 6. 待办（这条能力还没进 codist 自己的链）
+## 6. 入册情况（rev8 / rev20 之后）
 
-现在的状态：**方法已验证，能力未入册**。按本仓 M1 元规矩（新增能力必须同时提交实现、检查和收据），
-真正落地要有：
-
-1. **PRD 一条 REQ + AC**（下一版 rev7）：`dsh.session.create` 能力、绑定 workspaceId、失败码
-   （`E_DSH_AUTH` / `E_DSH_UNREACHABLE` / `E_DSH_CREATE_REJECTED`）、以及"密钥不落盘不进日志"的禁令；
-2. **`src/codist/dsh_bridge.py`**：stdlib only，`mint_cookie()` / `rpc()` / `create_session()` /
-   `send_prompt()`，路径由 `DSH_HOME` 注入以便离线测试；
-3. **离线测试**：用固定密钥与固定时间戳断言 cookie 字节（golden），用假 RPC 端点断言 401/业务拒绝/成功三态；
-4. **一条图纸任务**：把"派工"这一步接进 supervisor，而不是每次人工调脚本。
+| 项 | 状态 |
+|---|---|
+| PRD 需求 | ✅ REQ-55 + AC-71（rev8）：四类失败码、密钥只在内存、cookie 绑 authority、不许重启服务 |
+| 图纸任务 | ✅ DRW-0001 T07（rev20）：`src/codist/dsh_bridge.py` + `tests/test_dsh_bridge.py` + `tests/fixtures/dsh/` |
+| 形状 | `-m codist.dsh_bridge new --title T --prompt-file P --workspace W [--base host:port] [--credentials PATH]`；成功打 `{sessionId, workspaceId}`，失败打 `{code}: {detail}` 并退出 2 |
+| 四种拒绝码 | `E_DSH_AUTH` / `E_DSH_UNREACHABLE` / `E_DSH_CREATE_REJECTED` / `E_DSH_PROMPT_REJECTED` |
+| 离线证据 | golden cookie（固定密钥 + 固定 `issuedAt` 逐字节相等）+ 四态假端点；`--credentials` 指向夹具，测试与 e2e 都不碰真实 DSH |
+| 实现 | ⏳ 未施工（T07 还没派工） |
 
 在那之前，**派工用一次性脚本 + 人工复核**是允许的，但要在派工记录里写清"用的是外部脚本，
 不是 codist 自己的入口"。
+
