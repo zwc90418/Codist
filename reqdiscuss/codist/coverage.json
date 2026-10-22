@@ -327,43 +327,28 @@
     },
     "codist/2026-10-21-skip#02": {
       "title": "三处对不上，其中一处是静默死锁",
-      "verdict": "undecided",
-      "owner": "操作员",
-      "u_ids": [
-        "U-13"
-      ]
+      "verdict": "prd",
+      "target": "REQ-06"
     },
     "codist/2026-10-21-skip#03": {
       "title": "提案：跳过有两种，只有一种能复活",
-      "verdict": "undecided",
-      "owner": "操作员",
-      "u_ids": [
-        "U-13"
-      ]
+      "verdict": "prd",
+      "target": "REQ-40"
     },
     "codist/2026-10-21-skip#04": {
       "title": "提案：复活不插队，顺序由图决定",
-      "verdict": "undecided",
-      "owner": "操作员",
-      "u_ids": [
-        "U-13"
-      ]
+      "verdict": "prd",
+      "target": "REQ-40"
     },
     "codist/2026-10-21-skip#05": {
       "title": "提案：不许有人依赖一个被跳过的任务",
-      "verdict": "undecided",
-      "owner": "操作员",
-      "u_ids": [
-        "U-13"
-      ]
+      "verdict": "prd",
+      "target": "REQ-40"
     },
     "codist/2026-10-21-skip#06": {
       "title": "落点",
-      "verdict": "undecided",
-      "owner": "操作员",
-      "u_ids": [
-        "U-13"
-      ]
+      "verdict": "prd",
+      "target": "REQ-40"
     },
     "codist/2026-10-21-supervisor#01": {
       "title": "背景",

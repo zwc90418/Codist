@@ -1,14 +1,15 @@
 # 待办（等图纸或后续里程碑处理）
 
 > 这里只记**已确认要做、但现在不做**的项；每条写清触发时机与验收方式。
-> 当前阶段：`reqdiscuss/codist/` 的 174 个锚点全部已判；PRD-0001 已按八个域重生成（39 条需求、55 条验收、未决为空），等操作员确认后注册。
+> 当前阶段：`reqdiscuss/codist/` 的 180 个锚点全部已判；PRD-0001 已按八个域重生成（40 条需求、56 条验收、未决为空），等操作员确认后注册。
 
 ## 需求与可追溯性
 
 - [ ] **PRD-0001 等操作员确认**：`prd check --stage list` 通过，正式校验只差 `confirmation`；确认后先算 digest 与 projection，再 `prd register`。
+- [ ] **任务跳过与复活（REQ-40）**：事件闭集 30 → 31（`task.resumed`）、`task.skipped` 的 payload 加 `kind: superseded|deferred` 与 `superseded_by`、下游依赖自动改指；`task.skipped` 目前只从 `pending / current` 出发，状态机与 fold 一起改。
 - [ ] **里程碑划分文件已删**：`docs/plan.milestones.json` 与 `plan.gaps.json` 是旧语义（上一版 PRD 的 REQ-01…17），已删除；`codist.plan` 现在会报"输入还没就位"并退出 3，这是有意的，不是坏掉。划分由生成器重写后再恢复。
-- [ ] **里程碑生成器 `codist.milestones`**：U-01 已定为校验器产物；`propose` / `check` 两个子命令、`milestones.confirmed` 事件（第 31 类）、与图纸 `milestone` 的交叉校验一起实现。
-- [ ] **图纸码表 46 → 50、blocked 码 7 → 8**：`E_SCOPE_FROZEN`、`E_AMEND_OUT_OF_SCOPE`、`E_REVISION_DROPS_ACCEPTED`、`E_DEPEND_UNKNOWN_DRAWING`，以及 `BLOCK_AMEND_BUDGET`；实现时一起加入并同步 REQ-25 的计数。
+- [ ] **里程碑生成器 `codist.milestones`**：U-01 已定为校验器产物；`propose` / `check` 两个子命令、`milestones.confirmed` 事件（第 32 类）、与图纸 `milestone` 的交叉校验一起实现。
+- [ ] **图纸码表 46 → 51、blocked 码 7 → 8**：`E_SCOPE_FROZEN`、`E_AMEND_OUT_OF_SCOPE`、`E_REVISION_DROPS_ACCEPTED`、`E_DEPEND_UNKNOWN_DRAWING`、`E_DEPEND_SKIPPED`，以及 `BLOCK_AMEND_BUDGET`；实现时一起加入，并把 REQ-25 从"46 个（已实现）"改成实现后的实数。
 - [ ] **`codist.drawing amend`**：版本差集门禁（REQ-35、REQ-38、REQ-39）——全项目第一个"新旧版本比较"的校验，`prd_registration` 与 `drawing_registry` 现在都只查到"版本单调递增 + 同版本不许改"。
 - [ ] **PRD 版本回溯（REQ-37）**：`drawing_prd` 现在拿磁盘上的 `prd/<id>.md` 对 revision，所以 PRD 一升版旧图全废；要改成历史版本走 registry 与账本，只有新 revision 的图纸才要求钉最新。
 - [ ] **跨图依赖（REQ-36）**：任务 `depends_on` 现在只能指同一张图，要允许 `DRW-0002/T01`；图纸 schema、图校验与派工三处一起改。
