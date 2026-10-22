@@ -13,7 +13,7 @@ NAME_RE = re.compile(r"`([a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)`")
 PRED_RE = re.compile(r"`([a-z][a-z0-9_]*)\(([^`]*)\)`")
 CODE_RE = re.compile(r"`(E_[A-Z_]+)`")
 MODULE_RE = re.compile(r"-m\s+codist\.([a-z_][a-z0-9_.]*)")
-TEST_RE = re.compile(r"-m\s+unittest\s+([^\"\s`]+)")
+UNITTEST_RE = re.compile(r"-m\s+unittest\b([^&|;\n]*)")
 SIZE_RE = re.compile(r"(\d+)\s*类")
 
 PREDICATES = frozenset(
@@ -94,6 +94,40 @@ def _check_names(body: dict[str, Any], findings: list[dict[str, str]]) -> None:
                 )
 
 
+def _unittest_targets(command: str) -> list[str]:
+    """`-m unittest` 后面到第一个选项或命令分隔符之间的**全部**目标。
+
+    旧实现只取第一个无空白 token，`tests.test_a tests.test_b` 里的第二个永远不会被检查。
+    `discover` 是子命令不是目标；选项（`-s`/`-t`/`--root`）之后一律不再当目标解析。
+    """
+    targets: list[str] = []
+    for match in UNITTEST_RE.finditer(command):
+        for token in match.group(1).split():
+            word = token.strip("`\"'")
+            if not word or word.startswith("-"):
+                break
+            if word == "discover":
+                break
+            targets.append(word)
+    return targets
+
+
+def _test_module_exists(root: Path, target: str) -> bool:
+    """unittest 目标形如 `tests.test_x[.Case[.test_y]]`：某个前缀能落到文件或包即为存在。
+
+    只在**完整目标**上接受包目录：否则 `tests/__init__.py` 会让任何 `tests.*` 都被判成
+    存在，缺失的测试文件就永远报不出来（那正是这条检查要抓的东西）。
+    """
+    parts = [part for part in target.split(".") if part]
+    for end in range(len(parts), 1, -1):
+        stem = root.joinpath(*parts[:end])
+        if stem.with_suffix(".py").is_file():
+            return True
+        if end == len(parts) and (stem / "__init__.py").is_file():
+            return True
+    return False
+
+
 def _check_acceptance(body: dict[str, Any], root: Path, findings: list[dict[str, str]]) -> None:
     for index, ac in enumerate(body.get("acceptance") or []):
         verify = ac.get("verify") if isinstance(ac, dict) else None
@@ -108,19 +142,18 @@ def _check_acceptance(body: dict[str, Any], root: Path, findings: list[dict[str,
                     finding(
                         "E_AC_UNREACHABLE",
                         path,
-                        f"{command} 解析不到模块 src/codist/{module}.py",
+                        f"-m codist.{module} 解析不到 src/codist/{module}.py",
                     )
                 )
-        for group in TEST_RE.findall(command):
-            for test in group.split():
-                if not test.startswith("tests."):
-                    continue
-                target = root / (test.replace(".", "/") + ".py")
-                if not target.exists():
-                    findings.append(
-                        finding(
-                            "E_AC_UNREACHABLE",
-                            path,
-                            f"{command} 解析不到 {test.replace('.', '/')}.py",
-                        )
-                    )
+        for test in _unittest_targets(command):
+            if not test.startswith("tests."):
+                continue
+            if _test_module_exists(root, test):
+                continue
+            findings.append(
+                finding(
+                    "E_AC_UNREACHABLE",
+                    path,
+                    f"unittest 目标 {test} 解析不到对应的测试模块或文件",
+                )
+            )
