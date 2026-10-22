@@ -21,8 +21,8 @@
   "schema": "codist/milestones@1",
   "prd": {
     "id": "PRD-0001",
-    "rev": 4,
-    "hash": "f21684e11dcbdff4f14d3184e0330b26ea56b0d8e7caa7636a57be0de0565f64"
+    "rev": 5,
+    "hash": "656547e8bb8d91e292c1cd29ce4ae48174e4e2feea0918facd7284e7e27caeaa"
   },
   "milestones": [
     {
@@ -56,7 +56,9 @@
         "REQ-47",
         "REQ-48",
         "REQ-49",
-        "REQ-50"
+        "REQ-50",
+        "REQ-52",
+        "REQ-53"
       ]
     },
     {

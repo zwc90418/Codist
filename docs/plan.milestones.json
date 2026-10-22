@@ -54,9 +54,9 @@
     }
   ],
   "prd": {
-    "hash": "f21684e11dcbdff4f14d3184e0330b26ea56b0d8e7caa7636a57be0de0565f64",
+    "hash": "656547e8bb8d91e292c1cd29ce4ae48174e4e2feea0918facd7284e7e27caeaa",
     "id": "PRD-0001",
-    "rev": 4
+    "rev": 5
   },
   "requirement_milestone": {
     "REQ-01": "M1",
@@ -109,7 +109,9 @@
     "REQ-48": "M1",
     "REQ-49": "M1",
     "REQ-50": "M1",
-    "REQ-51": "M2"
+    "REQ-51": "M2",
+    "REQ-52": "M1",
+    "REQ-53": "M1"
   },
   "schema": "codist/plan-milestones@1"
 }

@@ -11,7 +11,7 @@ M1 已出图并注册（DRW-0001 rev10），4 个任务全部未开工，当前�
 
 | 里程碑 | 交付范围 | 图纸 | 覆盖需求 | 覆盖验收 | 状态 |
 |---|---|---|---|---|---|
-| M1 | 地基与契约 | DRW-0001 rev10 | 25 / 53 | 31 / 69 | 当前实施 |
+| M1 | 地基与契约 | DRW-0001 rev10 | 27 / 53 | 33 / 69 | 当前实施 |
 | M2 | 变更与预算 | 无 | 6 / 53 | 7 / 69 | 未出图 |
 | M3 | 施工闭环 | 无 | 5 / 53 | 6 / 69 | 未出图 |
 | M4 | 评审闭环 | 无 | 7 / 53 | 9 / 69 | 未出图 |
@@ -75,8 +75,8 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-49 | 部署方式是可编辑安装：pip install -e . 之后 {python} -m codist.* 在任何目录都能跑，不要求设置 PYTHONPATH。prerequisite 谓词闭集增加 package_installed(<name>)，用 importlib.util.find_spec 判定。是否达标以“不设 PYTHONPATH 时命令能跑通”为准。 | 用户 | M1 | PRD 已注册 | — |
 | REQ-50 | rotate --force 遇到空 current 是幂等空操作：退出 0、不产生新段、不改 HEAD。只有账本目录或 current.jsonl 缺失才退出 2 并报 E_LEDGER_MISSING。空输入上不许制造空段，否则重复执行会切出无穷多个空段。 | 用户 | M1 | 当前任务 | T01 |
 | REQ-51 | 任务的 declarations 增加 import_only：仓库相对路径数组，语义是本任务只改这些文件的 import 行。越界判定把这类改动算作已声明；实现侧必须能证明 diff 只有 import 行变化，超出一行即视为新能力，须回到 authority_of 声明。 | 用户 | M2 | PRD 已注册 | — |
-| REQ-52 | PRD 里以闭集形式出现的名字必须存在：事件类型、prerequisite 谓词、错误码，都要在代码的对应闭集常量里；闭集常量与 PRD 声明的规模必须一致（例如 PRD 说 31 类事件，代码也必须是 31 类）。违反只报 warning（E_REQ_REF_UNKNOWN），不拒绝注册，但必须处置。 | 用户 | 未定 | PRD 已注册 | — |
-| REQ-53 | 每条 AC 的验收命令必须能解析：`-m codist.<模块>` 指向已存在的模块，`-m unittest tests.<模块>` 指向已存在的测试文件。解析不到只报 warning（E_AC_UNREACHABLE），不拒绝注册——需求先于实现是常态，但评审必须处置这条 warning。 | 用户 | 未定 | PRD 已注册 | — |
+| REQ-52 | PRD 里以闭集形式出现的名字必须存在：事件类型、prerequisite 谓词、错误码，都要在代码的对应闭集常量里；闭集常量与 PRD 声明的规模必须一致（例如 PRD 说 31 类事件，代码也必须是 31 类）。违反只报 warning（E_REQ_REF_UNKNOWN），不拒绝注册，但必须处置。 | 用户 | M1 | PRD 已注册 | — |
+| REQ-53 | 每条 AC 的验收命令必须能解析：`-m codist.<模块>` 指向已存在的模块，`-m unittest tests.<模块>` 指向已存在的测试文件。解析不到只报 warning（E_AC_UNREACHABLE），不拒绝注册——需求先于实现是常态，但评审必须处置这条 warning。 | 用户 | M1 | PRD 已注册 | — |
 
 ## 4. 图纸
 
