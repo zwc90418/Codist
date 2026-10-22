@@ -48,3 +48,8 @@
 - [ ] **`register` 的 `--json` 输出**：目前成功/失败都是 JSON，但人类可读版（差异、下一步）还没做。
 - [ ] **写图 skill 完整化（等开发进度到位、需要实测时）**：`skills/codist-drawing/SKILL.md` 目前是草稿，frontmatter、触发条件、输入输出、完整示例和失败案例都要补；验收方式是让一个没有上下文的 agent 只凭 skill + PRD 写出一张能通过 `codist.drawing check` 的图，并记录卡点。未完成前不得当作正式 skill 发布。
 - [ ] **写图 skill 接入 DSH**：`skills/codist-drawing/SKILL.md` 已是仓库内 agent 说明，但还没注册进 DSH 技能目录；封装时把 frontmatter 与触发条件接到技能清单。
+## 第二轮干跑带出来的
+
+- [ ] **PRD rev2 要写清"切段对消费者透明"**：REQ-04 里的"运行期只读最新段"与"派生视图必须看到全量"目前互相拉扯。rev3 图纸用 T04 落地了行为（读取面收到账本一处），但需求文字还没认领；下次升版补一条 REQ，否则同类接缝还会再漏。
+- [ ] **事件闭集计数**：PRD 写 31 类，代码 30 类（已含 `milestones.validated`… 实为 `milestones.confirmed`），补上 `supervisor.handover` / `task.resumed` 后应为 32，随 PRD rev2 一起改准。
+- [ ] **图纸负例的"作弊开关"惯例**：rev2 起改用 `--root tests/fixtures/...` 这类真实输入，不再写 `--tamper head` 这种不存在的旗标；后续图纸沿用。
