@@ -11,6 +11,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from . import ledger_store
+
 PRD_PATTERN = re.compile(r"```codist-prd\s*\n(.*?)\n```", re.S)
 DRAWING_PATTERN = re.compile(r"```codist-drawing\s*\n(.*?)\n```", re.S)
 ID_PATTERN = re.compile(r"^(?P<prefix>[A-Za-z]*-?)(?P<number>\d+)$")
@@ -43,20 +45,7 @@ def load_drawings(root: Path) -> list[dict[str, Any]]:
 
 
 def load_events(root: Path) -> list[dict[str, Any]]:
-    path = root / "ledger" / "current.jsonl"
-    if not path.exists():
-        return []
-    events = []
-    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        if not line.strip():
-            continue
-        try:
-            event = json.loads(line)
-        except json.JSONDecodeError as exc:
-            raise ValueError(f"账本第 {number} 行不是合法 JSON") from exc
-        if isinstance(event, dict):
-            events.append(event)
-    return events
+    return ledger_store.events(root)
 
 
 def load_editorial(root: Path) -> tuple[dict[str, Any], dict[str, Any]]:

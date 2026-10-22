@@ -10,7 +10,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from .plan_model import derive
+from .ledger_core import LedgerError
+from .plan_model import derive, load_events
 from .plan_render import render
 
 TARGET = Path("docs") / "PROGRESS.md"
@@ -46,7 +47,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  - {item}", file=sys.stderr)
         print("里程碑划分由 codist.milestones 生成；PRD 由 codist.prd register 注册。", file=sys.stderr)
         return 3
-    text = render(derive(root))
+    try:
+        if not load_events(root):
+            print("生成进度所需的输入还没就位：账本没有事件", file=sys.stderr)
+            return 3
+        text = render(derive(root))
+    except LedgerError as exc:
+        print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+        return 2
     target = root / TARGET
 
     if args.stdout:

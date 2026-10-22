@@ -1,0 +1,12 @@
+{
+  "schema": "codist/plan-milestones@1",
+  "milestones": [
+    {
+      "id": "M1",
+      "scope": "派生进度检查"
+    }
+  ],
+  "requirement_milestone": {
+    "REQ-01": "M1"
+  }
+}
