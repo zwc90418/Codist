@@ -7,3 +7,4 @@ ledger/*.lock
 ledger/HEAD.json
 ledger/snapshot.json
 *.log
+.tmp-*
