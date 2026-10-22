@@ -29,6 +29,7 @@ from .canonical import prd_digest, prd_hash
 from .codes import finding
 from .ledger import Ledger, LedgerBusy
 from .prd_checks import check_consistency, check_semantics
+from .prd_consistency import check_requirement_refs
 from .prd_parse import parse_document
 from .prd_registration import check_registry
 from .prd_registry import append_registry, load_registry, write_artifact
@@ -85,13 +86,21 @@ def check_file(
     *,
     stage: str = "full",
     root: str | Path = ".",
+    include_warnings: bool = False,
 ) -> list[dict[str, str]]:
     """读一份 PRD 并校验；返回 findings（空列表即通过）。"""
     block, parse_findings = read_document(path)
     if block is None or parse_findings:
         return parse_findings
-    if stage == "list":
-        return validate_machine(block, stage="list")
+    findings = validate_machine(block, stage="list") if stage == "list" else _full(block, root)
+    check_requirement_refs(block, root, findings)
+    if not include_warnings:
+        findings = [f for f in findings if f.get("severity") != "warn"]
+    return findings
+    return _full(block, root)
+
+
+def _full(block: dict, root: str | Path) -> list[dict[str, str]]:
     entries = load_registry(root)
     events = Ledger(root).verified_events()
     return validate_machine(
@@ -289,9 +298,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         if args.command == "check":
-            findings = check_file(args.file, stage=args.stage, root=args.root)
+            findings = check_file(args.file, stage=args.stage, root=args.root, include_warnings=True)
             print(json.dumps(findings, ensure_ascii=False, indent=2))
-            return 0 if not findings else 2
+            return 0 if all(f.get("severity") == "warn" for f in findings) else 2
 
         result = register_file(args.file, root=args.root)
     except LedgerBusy as exc:

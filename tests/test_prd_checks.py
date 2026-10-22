@@ -328,7 +328,7 @@ class CliTest(unittest.TestCase):
             path.write_text(sample_markdown(), encoding="utf-8")
             code, out, _ = self._run(["check", str(path), "--root", tmp])
             self.assertEqual(code, 0)
-            self.assertEqual(json.loads(out), [])
+            self.assertEqual([f for f in json.loads(out) if f["severity"] != "warn"], [])
 
     def test_reject_returns_2_and_findings(self) -> None:
         block = sample_block()
