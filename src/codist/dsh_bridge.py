@@ -1,0 +1,274 @@
+"""DSH browser-cookie authentication and one-shot session creation/prompt delivery.
+
+Only the standard library is used. Credentials and cookies remain local to a call;
+remote errors are never echoed. The CLI does not retry either POST or write files.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import hashlib
+import hmac
+import json
+import os
+import re
+import sys
+import time
+import uuid
+from http.client import HTTPException
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+DAY_MS = 86400000
+TIMEOUT_S = 60
+MAX_RESPONSE_BYTES = 1024 * 1024
+AUTH = "E_DSH_AUTH"
+UNREACHABLE = "E_DSH_UNREACHABLE"
+CREATE_REJECTED = "E_DSH_CREATE_REJECTED"
+PROMPT_REJECTED = "E_DSH_PROMPT_REJECTED"
+
+
+class BridgeError(Exception):
+    """A categorized failure with a static, credential-free detail."""
+
+    def __init__(self, code: str, detail: str):
+        super().__init__(detail)
+        self.code = code
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message: str) -> None:
+        # argparse's default exit is 2 and can echo arbitrary argument values.
+        raise ValueError("invalid or missing command arguments")
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def urlopen(request: Request, *, timeout: float):
+    """Do not follow redirects with an authenticated, mutating request."""
+    return build_opener(_NoRedirect()).open(request, timeout=timeout)
+
+
+def _base(value: str) -> tuple[str, str]:
+    if not isinstance(value, str) or not value or re.search(r"[\s\\]", value):
+        raise ValueError("invalid base")
+    parsed = urlsplit(value if "://" in value else "http://" + value)
+    if (parsed.scheme not in ("http", "https") or not parsed.hostname
+            or parsed.username is not None or parsed.password is not None
+            or parsed.path not in ("", "/") or parsed.query or parsed.fragment
+            or "?" in value or "#" in value or parsed.netloc.endswith(":")):
+        raise ValueError("invalid base")
+    parsed.port  # Validate the port, retaining the authority actually sent as Host.
+    return f"{parsed.scheme}://{parsed.netloc}", parsed.netloc
+
+
+def _b64url(value: bytes) -> str:
+    return base64.urlsafe_b64encode(value).decode("ascii").rstrip("=")
+
+
+def sign_cookie(base: str, secret: bytes, *, issued_at: int | None = None,
+                expires_at: int | None = None) -> str:
+    """Sign BrowserAuth v1 exactly; timestamps are integer milliseconds."""
+    _, authority = _base(base)
+    issued = int(time.time() * 1000) if issued_at is None else issued_at
+    expires = issued + 7 * DAY_MS if expires_at is None else expires_at
+    if (not isinstance(secret, bytes) or len(secret) != 32
+            or type(issued) is not int or type(expires) is not int
+            or not 0 < expires - issued <= 30 * DAY_MS):
+        raise ValueError("invalid cookie inputs")
+    payload = {"version": 1, "authority": authority, "issuedAt": issued, "expiresAt": expires}
+    body = _b64url(json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+    sig = _b64url(hmac.new(secret, body.encode("ascii"), hashlib.sha256).digest())
+    name = "dsh-auth-" + _b64url(hashlib.sha256(authority.encode("utf-8")).digest())
+    return f"{name}=v1.{body}.{sig}"
+
+
+def _scalar(value: str) -> str:
+    value = value.split(" #", 1)[0].strip()
+    if value.startswith('"'):
+        decoded = json.loads(value)
+        if not isinstance(decoded, str):
+            raise ValueError("invalid credential scalar")
+        return decoded
+    if value.startswith("'"):
+        if not value.endswith("'") or len(value) < 2:
+            raise ValueError("invalid credential scalar")
+        return value[1:-1].replace("''", "'")
+    return value
+
+
+def _yaml_fields(text: str):
+    """Read the DSH block mapping/list subset, rejecting duplicate field paths.
+
+    Handles records[] and records.client-connection/browser-session without a YAML
+    dependency. Only kind and payload.secret are consumed; no tags/aliases execute.
+    """
+    parents = [(-1, ())]
+    seen = set()
+    for number, line in enumerate(text.splitlines()):
+        content = line.lstrip(" ")
+        if not content or content.startswith("#") or content == "---":
+            continue
+        if "\t" in line[:len(line) - len(content) + 1]:
+            raise ValueError("invalid credential indentation")
+        indent = len(line) - len(content)
+        sequence = content.startswith("- ")
+        while parents[-1][0] >= indent:
+            if sequence and parents[-1] == (indent, ("records",)):
+                break  # YAML also permits an unindented records sequence.
+            parents.pop()
+        if sequence:
+            if parents[-1][1] != ("records",):
+                raise ValueError("invalid credential sequence")
+            parents.append((indent, ("records", f"@{number}")))
+            content, indent = content[2:], indent + 2
+        key, separator, value = content.partition(":")
+        if not separator:
+            raise ValueError("invalid credential mapping")
+        path = parents[-1][1] + (_scalar(key),)
+        if path in seen:
+            raise ValueError("duplicate credential field")
+        seen.add(path)
+        scalar = _scalar(value)
+        yield path, scalar
+        if not scalar:
+            parents.append((indent, path))
+
+
+def _read_secret(path: Path) -> bytes:
+    fields = dict(_yaml_fields(path.read_text(encoding="utf-8")))
+    candidates = [key[:2] for key, value in fields.items()
+                  if len(key) == 3 and key[0] == "records" and key[2] == "kind"
+                  and value == "client-connection"
+                  and (key[1].startswith("@") or key[1] == "client-connection/browser-session")]
+    if len(candidates) != 1:
+        raise ValueError("missing or ambiguous browser-session record")
+    value = fields.get(candidates[0] + ("payload", "secret"), "")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{43}", value):
+        raise ValueError("invalid browser-session secret")
+    secret = base64.urlsafe_b64decode(value + "=")
+    if len(secret) != 32 or _b64url(secret) != value:
+        raise ValueError("invalid browser-session secret")
+    return secret
+
+
+def _check_status(status: int, rejected: str) -> None:
+    if status == 401:
+        raise BridgeError(AUTH, "DSH authentication rejected (HTTP 401)")
+    if status >= 500:
+        raise BridgeError(UNREACHABLE, "DSH service unavailable")
+    if not 200 <= status < 300:
+        raise BridgeError(rejected, "DSH HTTP request rejected")
+
+
+def _post(base: str, cookie: str, method: str, request: dict, rejected: str,
+          timeout: float) -> dict:
+    if timeout <= 0:
+        raise BridgeError(UNREACHABLE, "DSH command deadline exceeded")
+    normalized, _ = _base(base)
+    body = {"type": "client-request", "rpcId": uuid.uuid4().hex, "method": method,
+            "payload": {"args": {"request": request}}}
+    req = Request(normalized + "/api/" + method, method="POST",
+                  data=json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
+                  headers={"Content-Type": "application/json", "Cookie": cookie})
+    try:
+        with urlopen(req, timeout=min(timeout, TIMEOUT_S)) as response:
+            _check_status(response.status, rejected)
+            raw = response.read(MAX_RESPONSE_BYTES + 1)
+    except HTTPError as exc:
+        try:
+            _check_status(exc.code, rejected)
+        finally:
+            exc.close()
+        raise BridgeError(rejected, "DSH HTTP request rejected") from None
+    except (URLError, OSError, HTTPException):
+        raise BridgeError(UNREACHABLE, "DSH connection failed or timed out") from None
+    if len(raw) > MAX_RESPONSE_BYTES:
+        raise BridgeError(rejected, "DSH response exceeds size limit")
+    try:
+        result = json.loads(raw)
+    except (ValueError, UnicodeError, RecursionError):
+        raise BridgeError(rejected, "DSH returned invalid JSON") from None
+    if not isinstance(result, dict) or not isinstance(result.get("result"), dict):
+        raise BridgeError(rejected, "DSH returned an invalid response")
+    result = result["result"]
+    if result.get("ok") is not True:
+        raise BridgeError(rejected, "DSH operation rejected")
+    return result
+
+
+def create_session(base: str, cookie: str, workspace_id: str, *,
+                   timeout: float = TIMEOUT_S) -> str:
+    result = _post(base, cookie, "session/create",
+                   {"workspaceId": workspace_id, "agentPreset": "standard"},
+                   CREATE_REJECTED, timeout)
+    value = result.get("value")
+    session_id = value.get("sessionId") if isinstance(value, dict) else None
+    if not isinstance(session_id, str) or not session_id.strip():
+        raise BridgeError(CREATE_REJECTED, "DSH create response has no sessionId")
+    return session_id
+
+
+def send_prompt(base: str, cookie: str, session_id: str, text: str, *,
+                timeout: float = TIMEOUT_S) -> None:
+    _post(base, cookie, "session/prompt",
+          {"requestId": uuid.uuid4().hex, "sessionId": session_id, "mode": "queue",
+           "content": [{"type": "text", "text": text}]}, PROMPT_REJECTED, timeout)
+
+
+def _arguments(argv: list[str] | None):
+    parser = _Parser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    new = sub.add_parser("new")
+    for option in ("title", "prompt-file", "workspace"):
+        new.add_argument("--" + option, required=True)
+    new.add_argument("--base")
+    new.add_argument("--credentials")
+    args = parser.parse_args(argv)
+    if not all(value.strip() for value in (args.title, args.prompt_file, args.workspace)):
+        raise ValueError("empty command argument")
+    return args
+
+
+def main(argv: list[str] | None = None) -> int:
+    try:
+        deadline = time.monotonic() + TIMEOUT_S
+        args = _arguments(argv)
+        base = args.base if args.base is not None else os.environ.get("DSH_WEB_URL", "")
+        if not base:
+            raise BridgeError(UNREACHABLE, "set --base or DSH_WEB_URL")
+        base, _ = _base(base)
+        credentials = args.credentials
+        if credentials is None:
+            dsh_home = os.environ.get("DSH_HOME")
+            if not dsh_home:
+                raise BridgeError(AUTH, "set --credentials or DSH_HOME")
+            credentials = Path(dsh_home) / ".credentials.yaml"
+        # Read the prompt before authentication: invalid input cannot create a session.
+        text = Path(args.prompt_file).read_text(encoding="utf-8")
+        try:
+            secret = _read_secret(Path(credentials))
+        except (ValueError, OSError, UnicodeError, RecursionError):
+            raise BridgeError(AUTH, "DSH credentials unavailable") from None
+        cookie = sign_cookie(base, secret)
+        session_id = create_session(base, cookie, args.workspace,
+                                    timeout=deadline - time.monotonic())
+        send_prompt(base, cookie, session_id, text, timeout=deadline - time.monotonic())
+        print(json.dumps({"sessionId": session_id, "workspaceId": args.workspace}, ensure_ascii=False))
+        return 0
+    except BridgeError as exc:
+        print(f"{exc.code}: {exc}", file=sys.stderr)
+        return 2
+    except (ValueError, OSError, UnicodeError, RecursionError):
+        print("E_USAGE: invalid arguments or unreadable/invalid input files", file=sys.stderr)
+        return 3
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
