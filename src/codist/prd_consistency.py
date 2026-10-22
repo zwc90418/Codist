@@ -94,20 +94,40 @@ def _check_names(body: dict[str, Any], findings: list[dict[str, str]]) -> None:
                 )
 
 
-def _unittest_targets(command: str) -> list[str]:
-    """`-m unittest` 后面到第一个选项或命令分隔符之间的**全部**目标。
+UNITTEST_FLAGS = frozenset(
+    {"-v", "--verbose", "-q", "--quiet", "-f", "--failfast", "-c", "--catch", "-b", "--buffer", "--locals"}
+)
+UNITTEST_VALUE_OPTS = frozenset(
+    {"-k", "--durations", "-s", "--start-directory", "-t", "--top-level-directory", "-p", "--pattern"}
+)
 
-    旧实现只取第一个无空白 token，`tests.test_a tests.test_b` 里的第二个永远不会被检查。
-    `discover` 是子命令不是目标；选项（`-s`/`-t`/`--root`）之后一律不再当目标解析。
+
+def _unittest_targets(command: str) -> list[str]:
+    """`-m unittest` 后面到命令分隔符之间的**全部**目标。
+
+    旧实现只取第一个无空白 token，`tests.test_a tests.test_b` 里的第二个永远不会被检查；
+    第二个版本遇到任何 `-` 开头的 token 就 break，于是 `-m unittest -v tests.test_x` 一个目标
+    都解析不出来。现在按 unittest 自己的参数语义走：布尔选项跳过，带值选项连它的参数一起跳过，
+    `discover` 是子命令不是目标。
     """
     targets: list[str] = []
     for match in UNITTEST_RE.finditer(command):
-        for token in match.group(1).split():
-            word = token.strip("`\"'")
-            if not word or word.startswith("-"):
-                break
+        tokens = [token.strip("`\"'") for token in match.group(1).split()]
+        position = 0
+        while position < len(tokens):
+            word = tokens[position]
+            position += 1
+            if not word or word == "--":
+                continue
             if word == "discover":
                 break
+            if word in UNITTEST_VALUE_OPTS:
+                position += 1
+                continue
+            if word in UNITTEST_FLAGS:
+                continue
+            if word.startswith("-"):
+                continue
             targets.append(word)
     return targets
 

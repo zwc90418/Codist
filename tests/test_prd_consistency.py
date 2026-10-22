@@ -53,6 +53,37 @@ class RequirementRefsTest(unittest.TestCase):
         findings = self._run(_body(criterion="收到 `prd.published` 后放行。"))
         self.assertIn("E_REQ_REF_UNKNOWN", [f["code"] for f in findings])
 
+    def test_option_before_target_is_checked(self) -> None:
+        """`-m unittest -v tests.test_x`：布尔选项不许把后面的目标吃掉。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            findings = self._run(_body(cmd="{python} -m unittest -v tests.test_missing_xyz"), tmp)
+        self.assertEqual(len(self._codes(findings, "E_AC_UNREACHABLE")), 1)
+
+    def test_option_between_targets_keeps_both(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "tests").mkdir()
+            (Path(tmp) / "tests" / "test_a.py").write_text("", encoding="utf-8")
+            findings = self._run(
+                _body(cmd="{python} -m unittest tests.test_a -v tests.test_missing_xyz"), tmp
+            )
+        messages = self._codes(findings, "E_AC_UNREACHABLE")
+        self.assertEqual(len(messages), 1, messages)
+        self.assertIn("tests.test_missing_xyz", messages[0])
+
+    def test_value_option_argument_is_not_a_target(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "tests").mkdir()
+            (Path(tmp) / "tests" / "test_a.py").write_text("", encoding="utf-8")
+            findings = self._run(
+                _body(cmd="{python} -m unittest -k tests.test_missing_xyz tests.test_a"), tmp
+            )
+        self.assertEqual(self._codes(findings, "E_AC_UNREACHABLE"), [])
+
+    def test_double_dash_does_not_hide_targets(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            findings = self._run(_body(cmd="{python} -m unittest -- tests.test_missing_xyz"), tmp)
+        self.assertEqual(len(self._codes(findings, "E_AC_UNREACHABLE")), 1)
+
     def test_missing_test_target_is_reported(self) -> None:
         """`tests/__init__.py` 存在不算目标存在：包目录不许把缺失的测试文件吞掉。"""
         with tempfile.TemporaryDirectory() as tmp:
