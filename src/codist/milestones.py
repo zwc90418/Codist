@@ -15,7 +15,7 @@ from typing import Any
 
 from .canonical import prd_hash
 from .ledger_core import EVENT_TYPES
-from .ledger_store import Ledger
+from .ledger_store import Ledger, LedgerBusy, LedgerError
 from .prd_parse import parse_document as parse_prd
 
 SCHEMA = "codist/milestones@1"
@@ -270,22 +270,34 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  fix: {item['fix']}")
         return 2 if findings else 0
 
-    plan = plan_document(block)
-    target = root / PLAN_PATH
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(plan, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
-    ledger = Ledger(root)
-    event = ledger.append(
-        "milestones.confirmed",
-        {"role": "validator", "id": "codist.milestones"},
-        {"kind": "milestone", "id": "PLAN", "rev": 1},
-        {
-            "prd_id": plan["prd"]["id"],
-            "prd_rev": plan["prd"]["rev"],
-            "milestone_count": len(plan["milestones"]),
-            "requirement_count": len(plan["requirement_milestone"]),
-        },
-    )
+    try:
+        ledger = Ledger(root)
+        # 先过读取面；账本读取与追加的拒绝都必须发生在写产物之前。
+        ledger.events()
+        plan = plan_document(block)
+        event = ledger.append(
+            "milestones.confirmed",
+            {"role": "validator", "id": "codist.milestones"},
+            {"kind": "milestone", "id": "PLAN", "rev": 1},
+            {
+                "prd_id": plan["prd"]["id"],
+                "prd_rev": plan["prd"]["rev"],
+                "milestone_count": len(plan["milestones"]),
+                "requirement_count": len(plan["requirement_milestone"]),
+            },
+        )
+        target = root / PLAN_PATH
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(plan, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    except LedgerBusy as exc:
+        print(f"codist.milestones: 账本被另一个写者持有，可稍后重试：{exc}", file=sys.stderr)
+        return 4
+    except LedgerError as exc:
+        print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+        return 2
+    except (OSError, RuntimeError) as exc:
+        print(f"codist.milestones: 内部错误：{exc}", file=sys.stderr)
+        return 3
     print(f"已写 {PLAN_PATH}：{len(plan['milestones'])} 个里程碑，{len(plan['requirement_milestone'])} 条需求")
     print(f"账本事件 {event['type']} seq={event['seq']}")
     return 0

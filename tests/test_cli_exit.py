@@ -1,0 +1,139 @@
+"""T06：四个 CLI 在临时仓库上的成功出口与账本结构损坏拒绝。"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from codist import milestones
+from codist.ledger_store import Ledger
+
+
+ROOT = Path(__file__).resolve().parents[1]
+COMMANDS = (
+    ("codist.prd", "check", "prd/PRD-0001.md"),
+    ("codist.drawing", "check", "drawings/DRW-0001.md"),
+    ("codist.milestones", "confirm", "docs/MILESTONES.draft.md"),
+    ("codist.plan", "--check"),
+)
+CONFIRM = COMMANDS[2]
+PLAN_PATH = Path("docs/plan.milestones.json")
+
+
+class CliExitTest(unittest.TestCase):
+    def copy_root(self) -> Path:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        for directory in ("prd", "drawings", "docs", "ledger"):
+            shutil.copytree(
+                ROOT / directory, root / directory,
+                ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".lock", "*.tmp"),
+            )
+        return root
+
+    def half_ledger(self, root: Path) -> None:
+        ledger = Ledger(root)
+        if not ledger.head_path.is_file():
+            self.assertIsNotNone(ledger.last(), "precondition: current must hold events to rebuild HEAD")
+        self.assertTrue(ledger.head_path.is_file())
+        ledger.path.unlink()
+        self.assertFalse(ledger.path.exists())
+
+    def snapshot(self, root: Path) -> dict[str, bytes]:
+        return {
+            path.relative_to(root).as_posix(): path.read_bytes()
+            for path in sorted(root.rglob("*"))
+            if path.is_file() and path.name != ".lock"
+        }
+
+    def cli(self, root: Path, command: tuple[str, ...]) -> subprocess.CompletedProcess[str]:
+        module, *arguments = command
+        if module in {"codist.prd", "codist.drawing"}:
+            arguments[-1] = str(root / arguments[-1])
+        environment = dict(os.environ, PYTHONPATH="src", PYTHONIOENCODING="utf-8")
+        return subprocess.run(
+            [sys.executable, "-m", module, *arguments, "--root", str(root)],
+            cwd=ROOT, env=environment, capture_output=True, text=True,
+            encoding="utf-8", timeout=60, check=False,
+        )
+
+    def assert_refusal(self, result: subprocess.CompletedProcess[str]) -> None:
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertEqual(result.stdout, "", "拒绝前不得输出成功消息")
+        lines = result.stderr.splitlines()
+        self.assertTrue(lines, "拒绝必须输出带码详情")
+        prefix = "E_SEGMENT_TAMPERED: "
+        self.assertTrue(lines[0].startswith(prefix), lines[0])
+        self.assertTrue(lines[0][len(prefix):].strip(), "拒绝码后必须有详情")
+
+    def test_clean_copy_commands_succeed(self) -> None:
+        for command in COMMANDS:
+            with self.subTest(command=command):
+                root = self.copy_root()
+                result = self.cli(root, command)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+
+    def test_half_ledger_commands_have_coded_refusal(self) -> None:
+        for command in COMMANDS:
+            with self.subTest(command=command):
+                root = self.copy_root()
+                self.half_ledger(root)
+                before = self.snapshot(root)
+                result = self.cli(root, command)
+                self.assert_refusal(result)
+                self.assertEqual(self.snapshot(root), before, "拒绝不得改写产物或修复账本")
+
+    def test_half_ledger_rebuilds_missing_ignored_head(self) -> None:
+        root = self.copy_root()
+        (root / "ledger/HEAD.json").unlink()
+        self.half_ledger(root)
+        result = self.cli(root, ("codist.drawing", "check", "drawings/DRW-0001.md"))
+        self.assert_refusal(result)
+
+    def test_confirm_refusal_preserves_existing_plan_bytes(self) -> None:
+        root = self.copy_root()
+        target = root / PLAN_PATH
+        target.write_bytes(b"existing plan must remain byte-identical\r\n")
+        before = target.read_bytes()
+        self.half_ledger(root)
+        result = self.cli(root, CONFIRM)
+        self.assert_refusal(result)
+        self.assertEqual(target.read_bytes(), before)
+
+    def test_confirm_refusal_does_not_create_missing_plan(self) -> None:
+        root = self.copy_root()
+        target = root / PLAN_PATH
+        target.unlink()
+        self.half_ledger(root)
+        before = self.snapshot(root)
+        result = self.cli(root, CONFIRM)
+        self.assert_refusal(result)
+        self.assertFalse(target.exists(), "拒绝不得留下新的里程碑产物")
+        self.assertEqual(self.snapshot(root), before)
+
+    def test_milestones_check_does_not_read_ledger(self) -> None:
+        root = self.copy_root()
+        self.half_ledger(root)
+        before = self.snapshot(root)
+        result = self.cli(root, ("codist.milestones", "check", "docs/MILESTONES.draft.md"))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        with mock.patch.object(milestones, "Ledger", side_effect=AssertionError("check 不得读账本")):
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(milestones.main(["check", "--root", str(root)]), 0)
+        self.assertEqual(self.snapshot(root), before, "check 必须全程只读")
+
+
+if __name__ == "__main__":
+    unittest.main()

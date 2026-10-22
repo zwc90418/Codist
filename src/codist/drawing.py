@@ -37,7 +37,7 @@ from .drawing_schema import (
     is_dict,
     is_str,
 )
-from .ledger_store import Ledger, LedgerBusy
+from .ledger_store import Ledger, LedgerBusy, LedgerError
 from .prd_registry import load_registry as load_prd_registry
 
 
@@ -274,6 +274,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     except LedgerBusy as exc:
         print(f"codist.drawing: 账本被另一个写者持有，可稍后重试：{exc}", file=sys.stderr)
         return 4
+    except LedgerError as exc:
+        print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+        return 2
     except (OSError, RuntimeError) as exc:
         print(f"codist.drawing: 内部错误：{exc}", file=sys.stderr)
         return 3
