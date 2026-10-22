@@ -74,5 +74,6 @@
 - [x] **空段轮转**：REQ-50 / AC-66（幂等空操作）
 - [x] **校验器两条码**：`E_RED_EXPECT_ZERO` / `E_RED_NO_EXPECT` 已实现，码表 46 → 48
 - [x] **import 行迁移**：REQ-51 / AC-67（`declarations.import_only`，越界判定算已声明）
-- [ ] **`import_only` 的校验器实现**：契约已进 PRD，`drawing` 侧还没认这个字段；下一张图开工前补
-- [ ] **DRW-0001 重钉 PRD rev2**：rev6 仍钉 rev1（合法，REQ-37），但 REQ-47/48/50 是它的活，下次改图时一起钉过去
+- [ ] **`import_only` 的判定器**：REQ-51 在 DRW-0001 rev12 从 T01 摘成独立任务 T05（`src/codist/scope_drift.py`、EP-05、W-11），T01 只留 `declarations.import_only` 清单；T05 等 T01 收口后开工
+- [x] **DRW-0001 重钉 PRD**：rev12 钉 rev5（`656547e8…`）；REQ-47/48/50/51 都在图上
+- [ ] **AC-68 / AC-69 只能证明退出 0**：`prd check` 的 17 条 `E_AC_UNREACHABLE` 是"需求先于实现"的合法状态，`--strict` 会把它们全算成失败。要真正闭合需要 `prd check --fail-on E_REQ_REF_UNKNOWN` 这类按码收紧的开关；现在缺的不是实现，是口径
