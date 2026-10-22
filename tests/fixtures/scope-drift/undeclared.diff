@@ -1,0 +1,6 @@
+diff --git a/src/codist/prd_checks.py b/src/codist/prd_checks.py
+--- a/src/codist/prd_checks.py
++++ b/src/codist/prd_checks.py
+@@ -37 +37 @@
+-    referenced: set[str] = set()
++    referenced: set[str] = {"REQ-01"}

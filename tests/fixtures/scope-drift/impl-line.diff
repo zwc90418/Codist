@@ -1,0 +1,6 @@
+diff --git a/src/codist/drawing.py b/src/codist/drawing.py
+--- a/src/codist/drawing.py
++++ b/src/codist/drawing.py
+@@ -80 +80 @@
+-    check_ids(block, findings)
++    check_ids(block, [])
