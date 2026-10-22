@@ -422,6 +422,71 @@
       "verdict": "out_of_scope",
       "reason": "文档自身的变更历史"
     },
+    "codist/2026-10-22-drawing-refine#01": {
+      "title": "结论",
+      "verdict": "out_of_scope",
+      "reason": "方法论：L0/L1/L2 的类比与取舍说明，不是需求本身"
+    },
+    "codist/2026-10-22-drawing-refine#02": {
+      "title": "P1 切段用高水位，不用硬墙",
+      "verdict": "prd",
+      "target": "REQ-04"
+    },
+    "codist/2026-10-22-drawing-refine#03": {
+      "title": "P2 术语表",
+      "verdict": "prd",
+      "target": "REQ-41"
+    },
+    "codist/2026-10-22-drawing-refine#04": {
+      "title": "P3 代码上限也走高水位",
+      "verdict": "prd",
+      "target": "REQ-27"
+    },
+    "codist/2026-10-22-drawing-refine#05": {
+      "title": "P4 字段必须被需求认领",
+      "verdict": "prd",
+      "target": "REQ-42"
+    },
+    "codist/2026-10-22-drawing-refine#06": {
+      "title": "D1 图纸 L1：关系完整性",
+      "verdict": "prd",
+      "target": "REQ-43"
+    },
+    "codist/2026-10-22-drawing-refine#07": {
+      "title": "D2 红测试的收据",
+      "verdict": "prd",
+      "target": "REQ-42"
+    },
+    "codist/2026-10-22-drawing-refine#08": {
+      "title": "D3 prerequisite 是 DSL，不是散文",
+      "verdict": "prd",
+      "target": "REQ-42"
+    },
+    "codist/2026-10-22-drawing-refine#09": {
+      "title": "M1 里程碑写现状，并允许 baseline 任务",
+      "verdict": "prd",
+      "target": "REQ-45"
+    },
+    "codist/2026-10-22-drawing-refine#10": {
+      "title": "M2 里程碑允许声明先后",
+      "verdict": "prd",
+      "target": "REQ-46"
+    },
+    "codist/2026-10-22-drawing-refine#11": {
+      "title": "S1 新需求走正常流程，图纸按需失效",
+      "verdict": "prd",
+      "target": "REQ-37"
+    },
+    "codist/2026-10-22-drawing-refine#12": {
+      "title": "S2 干跑是出图门禁",
+      "verdict": "prd",
+      "target": "REQ-44"
+    },
+    "codist/2026-10-22-drawing-refine#13": {
+      "title": "落点",
+      "verdict": "out_of_scope",
+      "reason": "索引：落点已写进各条新需求的 source_refs，本节只是给读者对照"
+    },
     "codist/DRAWING.draft#01": {
       "title": "0. 一句话",
       "verdict": "prd",

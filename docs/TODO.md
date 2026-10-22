@@ -1,12 +1,14 @@
 # 待办（等图纸或后续里程碑处理）
 
 > 这里只记**已确认要做、但现在不做**的项；每条写清触发时机与验收方式。
-> 当前阶段：PRD-0001 已注册（rev1，`prd_hash` `11c1cabf…`，`digest` `6e8dbf55…`，40 条需求 / 56 条验收）；里程碑划分建议已出（`docs/MILESTONES.draft.md`），等操作员确认。
+> 当前阶段：PRD-0001 **rev2** 已注册（46 条需求 / 62 条验收，`prd_hash` `f5332b46…`）；`docs/MILESTONES.draft.md` 的划分仍待确认。DRW-0001 现在校验不过，原因见下，这是预期的。
 
 ## 需求与可追溯性
 
-- [ ] **DRW-0001 要出 rev2**：手动派发暴露了 5 处硬伤（依赖倒置、archive 禁写冲突、空段 HEAD 语义、自动轮转触发点、模块与 400 行上限对不上），见 `dispatch/DRW-0001/T01/README.md`。rev2 的改法：`verify` 归 T01、`forbidden` 去掉 archive、HEAD 记"最后一个已写事件的 seq/hash"、写明追加路径自动切段、模块拆成 `ledger.py` 与 `ledger_store.py`。
-- [ ] **新码 `E_STEP_USES_LATER_ENTRYPOINT`**：任务 steps 里用到的入口，必须由本任务或它的前置任务创建（`entrypoint.created_by` 与 `depends_on` 的传递闭包）。依赖倒置能机器判，不该留给评审。
+- [ ] **REQ-37 要先于一切图纸活**：`drawing_prd` 拿磁盘上的 `prd/<id>.md` 对 revision，所以 rev2 一注册，钉 rev1 的 DRW-0001 立刻报 `E_PRD_HASH_MISMATCH`。**不要按旧 fix 把它重签成 rev2**——那会掩盖问题。正确做法是让历史版本走 registry 与账本，只有新 revision 的图纸才要求钉最新。
+- [ ] **rev2 带来的七条新码**：`E_TERM_UNDEFINED`、`E_FIELD_NO_REQUIREMENT`、`E_STEP_USES_LATER_ENTRYPOINT`、`E_ENTRY_CREATED_TWICE`、`E_MODULE_UNREACHABLE`、`E_DRY_RUN_MISSING`、`E_DRY_RUN_OPEN`。
+- [ ] **rev2 带来的六块实现**：`glossary`（REQ-41）、字段与需求互指加 `intent` / `prerequisite` 词表（REQ-42）、图纸 L1 关系层（REQ-43）、签署前干跑门禁（REQ-44）、`kind: baseline` 任务（REQ-45）、里程碑起止状态与 `after`（REQ-46）。
+- [ ] **DRW-0001 重出**：等 REQ-37 落地之后再出图；现有 rev1 保留作为"PRD 升版把旧图打红"的实证。
 - [ ] **里程碑划分待确认**：六个里程碑加一组跨里程碑，40 条需求全部有归属；确认后先实现 `codist.milestones` 生成器，再由它写 `docs/plan.milestones.json`（手写不算数）。
 - [ ] **M1 图纸的缺口**：轮转与归档（REQ-04）、图纸校验器里尚未实现的部分、以及已经写成代码却没写上断言的那些。
 - [ ] **任务跳过与复活（REQ-40）**：事件闭集 30 → 31（`task.resumed`）、`task.skipped` 的 payload 加 `kind: superseded|deferred` 与 `superseded_by`、下游依赖自动改指；`task.skipped` 目前只从 `pending / current` 出发，状态机与 fold 一起改。
