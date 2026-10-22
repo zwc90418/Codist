@@ -26,6 +26,7 @@ DIRECT_ACCESS_ALLOWLIST = frozenset({
     "src/codist/ledger_store.py",
     "src/codist/_ledger_recover.py",
     "tests/test_ledger.py",
+    "tests/test_ledger_e2e.py",
     "tests/test_ledger_recover.py",
     "tests/test_ledger_split.py",
     "tests/test_ledger_read.py",

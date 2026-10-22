@@ -96,7 +96,7 @@ class CliExitTest(unittest.TestCase):
 
     def test_half_ledger_rebuilds_missing_ignored_head(self) -> None:
         root = self.copy_root()
-        (root / "ledger/HEAD.json").unlink()
+        (root / "ledger/HEAD.json").unlink(missing_ok=True)
         self.half_ledger(root)
         result = self.cli(root, ("codist.drawing", "check", "drawings/DRW-0001.md"))
         self.assert_refusal(result)
