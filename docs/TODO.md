@@ -61,3 +61,7 @@
 - [ ] **环境谓词缺失**：`prerequisite` 闭集只有 `prd_registered` / `task_accepted` / `milestone_confirmed`。干净 checkout 上 `python -m codist.ledger` 会 `ModuleNotFoundError`，图纸没有任何合法方式表达"先装好路径"。二选一：补 `env(K=V)` 谓词，或提供 `bin/codist` 启动器。
 - [ ] **空段轮转语义**：rev4 图纸定义为幂等空操作（退出 0、不产生新段），PRD 应当认领这条，否则下一张图会重新猜。
 - [ ] **校验器缺两条码**：`intent=red` 时 `expect_exit` 不得为 0（这轮三路评审里四处独立发现同一类错误，全被 46 码放过）；以及 `expected[].kind=machine` 的 run 必须指向会断言内容的测试，而不是只比退出码。
+
+## 越界判定的口径缺口（rev5 之后）
+
+- [ ] **import 行迁移算不算越界**：`ledger.py` 拆成 core/store/cli 之后，`prd.py`、`drawing.py`、`milestones.py` 与 4 个测试文件必须改 import 行，但这些文件不在图里的模块表里。按"changed 减 declared"的口径会被判成未声明改动。需要一条规则：纯 import 行迁移属于被改模块的重命名，不计入新增能力，或者让模块表支持 `import_only` 声明。
