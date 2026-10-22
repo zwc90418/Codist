@@ -5,7 +5,7 @@
       "from_state": "空仓库，只有工具骨架",
       "id": "M1",
       "scope": "地基与契约",
-      "to_state": "讨论、PRD、里程碑、图纸四段都能跑通"
+      "to_state": "讨论、PRD、里程碑、图纸四段跑通，账本读取面与消费者出口可用"
     },
     {
       "after": [
@@ -54,9 +54,9 @@
     }
   ],
   "prd": {
-    "hash": "4e3a6f6e9c64eab0a3d27ed87960de18c795ef328627d44f80e00053dffe9c85",
+    "hash": "013787c67b27da3a6ffe899cf542f5a5d90a11df29de23e1adc52a34d24586e0",
     "id": "PRD-0001",
-    "rev": 6
+    "rev": 7
   },
   "requirement_milestone": {
     "REQ-01": "M1",
@@ -111,7 +111,9 @@
     "REQ-50": "M1",
     "REQ-51": "M1",
     "REQ-52": "M1",
-    "REQ-53": "M1"
+    "REQ-53": "M1",
+    "REQ-54": "M1",
+    "REQ-55": "M1"
   },
   "schema": "codist/plan-milestones@1"
 }

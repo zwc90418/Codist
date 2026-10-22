@@ -541,6 +541,46 @@
       "title": "07 import 行迁移算不算越界",
       "verdict": "prd"
     },
+    "codist/2026-10-23-rev7#01": {
+      "reason": "背景叙述：说明这轮为什么要动 PRD，不是需求",
+      "title": "背景",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-rev7#02": {
+      "reason": "用户原话引用，用于核对意图与措辞；裁决在 #04–#06",
+      "title": "原始诉求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-rev7#03": {
+      "target": "codist/2026-10-23-rev7#04",
+      "title": "讨论结论",
+      "verdict": "merged"
+    },
+    "codist/2026-10-23-rev7#04": {
+      "target": "REQ-54",
+      "title": "已确认：账本结构损坏时消费者的出口",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-rev7#05": {
+      "target": "REQ-55",
+      "title": "已确认：DSH 会话通道",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-rev7#06": {
+      "target": "REQ-51",
+      "title": "已确认：测试文件的属主按模块名前缀认",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-rev7#07": {
+      "reason": "本轮没有待确认项：无",
+      "title": "待确认",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-rev7#08": {
+      "reason": "影响清单（文件与里程碑），不是需求",
+      "title": "影响",
+      "verdict": "out_of_scope"
+    },
     "codist/DRAWING.draft#01": {
       "group": "G21",
       "target": "REQ-21",
