@@ -1,9 +1,9 @@
-# DRW-0002 干跑记录（rev13）
+# DRW-0002 干跑记录（rev14）
 
-> 对象：`drawings/DRW-0002.md` **rev13**（签署前候选稿），最终 `drawing_hash = df4b043610c01a81b8341581408cbb45dbb426bec457efc546a0ee830840b1e8`，3962 行，钉 PRD rev11。
-> 干跑方：独立只读 worker `be5c81d0-0668-4b28-ac47-fa2376ea501f`（新开的 subagent，无出图上下文；全程只读、不写文件）。首轮读 rev10 候选，报 13 条；督导处置后逐轮复核到 rev13，本记录保留**报告原文 + 13 条处置 + 七轮复核原文**。
-> 时序：本文件写盘 → rev13 写 `confirmation.at` → `codist.drawing check` 注册（事件 `at` 晚于两者）。
-> 历史：rev9 的干跑由起草者自读（非独立 worker），已被 rev10 起的独立干跑取代；rev10–rev12 的干跑记录在 git 历史里。
+> 对象：`drawings/DRW-0002.md` **rev14**（签署前候选稿），最终 `drawing_hash = 953991a67afbe233a59d71fc13601a82f07255663434110d73bc982c7fba8c12`，3974 行，钉 PRD rev11。
+> 干跑方：独立只读 worker `be5c81d0-0668-4b28-ac47-fa2376ea501f`（无出图上下文；全程只读）。首轮读 rev10 候选、报 13 条；督导处置后逐轮复核到 rev14，本记录保留**报告原文 + 13 条处置 + 八轮复核原文 + 评审 delta 确认原文**。
+> 时序：本文件写盘 → rev14 写 `confirmation.at` → `codist.drawing check` 注册（事件 `at` 晚于两者）。
+> 历史：rev9 的干跑由起草者自读（非独立 worker），已被 rev10 起的独立干跑取代；rev10–rev13 的干跑记录在 git 历史里。
 
 ## 一、干跑报告（worker 原文，未改写）
 
@@ -84,15 +84,15 @@ p3
 | 2 | p1 | @1/@2 自举矛盾 | 采纳；三版迭代：固定对象 → 事件窗 → **账本事实门禁**（终稿） | `:1220`、`:402`、`:2158` |
 | 3 | p1 | `:365` 的 `writes` 无条件禁 OWNERS 路径 | 采纳：本人可写**仅限 OWNERS 表路径**；`src/**` 与模块测试本人也不许 | `:365`、`:371` |
 | 4 | p2 | prerequisite 仍钉 `PRD-0001,10` | 采纳：改 11 | `:1186`、`:1539` |
-| 5 | p2 | D-01 缺移交表这一步 | 采纳：①…⑦ 命中即止（移交→候选数→DUPLICATE→测试→OWNERS→产物→任务产物→兜底） | `:1562` |
+| 5 | p2 | D-01 缺移交表这一步 | 采纳：①…⑦ 命中即止 | `:1562` |
 | 6 | p2 | OWNERS 声称“按路径排序”但数组未排序 | 采纳：措辞改为“按路径列出，顺序不参与判定” | `:1553`、`:379` |
 | 7 | p2 | 新建 docs 不在 OWNERS | 采纳：三份文档按创建任务进 OWNERS（30→33） | `:1553` |
 | 8 | p2 | C-07 幂等重物化 | 保留 DEC-20（任何 full check 物化） | `:407` |
-| 9 | p2 | T10 C-05 的 `doctor --json` 依赖本机环境 | 采纳：doctor 全改离线 `tests.test_doctor`（期望 0），真实宿主自检归 REQ-59/M2 | `:507`、`:2857`、`:3752` |
+| 9 | p2 | T10 C-05 的 `doctor --json` 依赖本机环境 | 采纳：doctor 全改离线 `tests.test_doctor`（期望 0） | `:507`、`:2857`、`:3752` |
 | 10 | p3 | `at2-copy` 是临时目录却进 `created` | 采纳：删除；临时副本由测试自建 | rev10 `:1930`（已删） |
 | 11 | p3 | “共八份”与 `created` 条数不符 | 采纳：实测（八份夹具/坏图 + `test_owner_handover.py`，9 条） | `:1571` |
 | 12 | p3 | `:495` DEC 引用错号 | 采纳：DEC-22 | `:495` |
-| 13 | p3 | W-06 编号冲突 | 采纳：拆成本图 W-06 与 0001 的 W-06；复审又发现 W-11/W-12 写反，已改 | `:401`、`:447`、`:461` |
+| 13 | p3 | W-06 编号冲突 | 采纳：拆成本图 W-06 与 0001 的 W-06；W-11/W-12 写反已改 | `:401`、`:447`、`:461` |
 
 ## 三、复核轮次（worker 原文，未改写）
 
@@ -227,7 +227,7 @@ T03 记录数 22（机器 decisions=22）；D-01（:1562）有“无移交 + 两
 
 一处非阻断事实：账本/REGISTRY 目前只到 rev10，rev11 从未注册；“rev1…rev12 都有事件”对 rev11 不成立，:1232 的测试正例“已注册 rev11”宜改用 rev10 或 rev12 夹具——不影响门禁对 rev12 的判定。
 
-### 轮 7（`f25eb2bf…`）：rev13 版本字面未改净（后由督导改 5 处并复核）
+### 轮 7（`f25eb2bf…`）：rev13 版本字面未改净（后由督导改 5 处）
 
 **不好（第 7 条未改净）。**
 
@@ -239,13 +239,33 @@ T03 记录数 22（机器 decisions=22）；D-01（:1562）有“无移交 + 两
 
 第 1–6 条已核好：`E_REGISTRY_MISMATCH` 进了 D-04 与 C-07；D-01 ①…⑦ 无重复；T08 C-01 方向、C-02 只落盘、X-01/02/06 分工均对；C-10 与 X-09 都是五条；W-14 的 negative 是真负例（`doctor --credentials …` 期望 2）。
 
-## 四、终稿（df4b0436…）与督导复核
+### 轮 8（`953991a6…`）：rev14 终稿（D-03 恢复 + 版本字面）
 
-- 轮 7 报的第 7 条（版本字面）由督导改了 5 处：`:496` 的 `rev1…rev13`、`:502` 与 `:402`/`:2158` 的“rev13 先注册/rev13 会被判成”、`:1232`/`:1288` 的“已注册版本（如 rev12）”。督导逐行复核：五处口径一致，全文无 `rev1…rev12`、无“rev12 先注册”、无“已注册 rev11”。
-- 轮 7 核对通过的 6 条：`E_REGISTRY_MISMATCH` 进 D-04/C-07；D-01 ①…⑦ 无重复；T08 C-01 负例方向、C-02 只证真实落盘、X-01/02/06 分工；C-10 与 X-09 五条断言；W-14 的 negative 是真负例（`doctor --credentials …` 期望 2）。
+**可以签。**
+
+1. T08 `D-03` 已恢复「AC 命令可达」；anchors 基线移到 `D-04`，测试与夹具移到 `D-05`；T08 `created` 含 `tests/fixtures/anchors/{baseline,current-missing-anchor,current-ok}.json` 三份。
+2. T05 `X-07` 已不写 rev11，改为“本稿”。
+3. grep：`rev1…rev13` / `rev13 先注册` / `rev13 会被判成` 均为 0；现存 `rev1…rev14` / `rev14 先注册`。
+4. H14 与 stored/capref 一致，`revision=14`、`at=""`。
+
+备注（不阻断）：账本/REGISTRY 目前只到 rev10，rev11–rev13 从未注册；`rev1…rev14（含本稿）都有事件` 对 11–13 字面仍不成立，rev14 签署注册后门禁判定不受影响。
+
+## 四、评审 delta 确认（DSH 原文，未改写；对象 `953991a6…`）
+
+**确认，可派。** H14 `953991a67afbe233a59d71fc13601a82f07255663434110d73bc982c7fba8c12` 一致，3974 行，`revision=14`、`at=""`。
+
+1. **p1 已修**：T08 D-03 恢复“AC 命令可达”（每条 AC verify 解析到真实模块/测试，缺失报 `E_AC_UNREACHABLE`）；anchors 的夹具/测试描述已落到 D-04/D-05，`tests/fixtures/anchors/{baseline,current-missing-anchor,current-ok}.json` 三份已进 T08 `created`。
+2. **p3 已修**：T05 X-07 已改为“本稿的 M1 入口”，不再写死 rev11。
+
+无新 p1。顺手一条 p2（不阻派）：D-03 括号里写“`sources check --prd` 的 AC 可达判定”，但 AC 可达归 `prd_checks`/`prd check`（模块表 `:69`、EP-08、C-04 `test_prd_checks`），建议改成 `prd check` 或删掉该括注。
+
+## 五、终稿与督导复核
+
+- 轮 8 与 delta 确认都指出：rev13 的 T08 D-03 被 anchors 夹具描述覆盖（p1），rev14 已恢复「AC 命令可达」、anchors 内容移到 D-04/D-05、三份 `tests/fixtures/anchors/*` 进 `created`；T05 X-07 不再写死版本。
+- 版本字面统一为 rev14（`rev1…rev14`、`rev14 先注册`）；grep `rev1…rev13` / `rev13 先注册` 均为 0。
 - 自检脚本（`F:\codist-dryrun\check_consistency.py`，不进库）：75 C / 56 X / 33 OWNERS / 22 DEC / 10 符号；编号、计数、命令名三样无残留。
 
-## 五、签署对象
+## 六、签署对象
 
-- `drawing_hash = df4b043610c01a81b8341581408cbb45dbb426bec457efc546a0ee830840b1e8`，3962 行，`revision = 13`，PRD rev11；`confirmation.capability_ref = DRW-0002@rev13#df4b0436…`。
+- `drawing_hash = 953991a67afbe233a59d71fc13601a82f07255663434110d73bc982c7fba8c12`，3974 行，`revision = 14`，PRD rev11；`confirmation.capability_ref = DRW-0002@rev14#953991a6…`。
 - 本文件 mtime 必须早于 `confirmation.at`；注册事件 `at` 必须晚于两者。实测时间写在回执里。

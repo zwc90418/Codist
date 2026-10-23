@@ -1,7 +1,7 @@
 # 派工：DRW-0002 / T01「声明闭集、schema 升位与注册口」
 
 > 你是施工 worker。工作区 `F:\codist`（Windows，PowerShell 7）。只做这一件事：按已注册的施工合同完成 **T01**，并逐条交回收据。
-> 合同：`drawings/DRW-0002.md` **rev13**，`drawing_hash = df4b043610c01a81b8341581408cbb45dbb426bec457efc546a0ee830840b1e8`，账本 seq 59，钉 PRD-0001 **rev11**。
+> 合同：`drawings/DRW-0002.md` **rev14**，`drawing_hash = 953991a67afbe233a59d71fc13601a82f07255663434110d73bc982c7fba8c12`，账本 seq 60，钉 PRD-0001 **rev11**。
 > 只读参考：`AGENTS.md`、`prd/PRD-0001.md`（rev11）、`docs/MILESTONES.draft.md`、`dispatch/DRW-0002/review-rev12-*.md`（上一轮评审）。
 
 ## 0. 环境（照抄，别猜）
@@ -59,4 +59,5 @@ C-01 先跑（本图注册后进度表已过期）；C-09 是终局全量回归�
   3. 提交哈希列表；
   4. 未决/风险（没有就写“无”）；
   5. 自检：`{python} -m unittest discover -s tests -t .` 的最终条数与结果。
+
 
