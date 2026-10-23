@@ -7,12 +7,12 @@
   schema 版本升位，缺一件报 ``E_DECL_NOT_REGISTERED``。
 - ``SCHEMA_VERSIONS``：``@1`` 只读兼容（不判闭集），``@2`` 起判闭集；未知值
   报 ``E_SCHEMA_UNSUPPORTED``。
-- ``CHECK_MODULES``：注册口按这张表延迟导入后置检查器。门禁只对**首次注册**
-  生效：已注册 = 有效账本链里有同 ``(drawing_id, revision)`` 且 hash 匹配的
-  ``drawing.validated`` 事件；``REGISTRY`` 只是索引，冲突报
-  ``E_REGISTRY_MISMATCH``（以账本为准）。首次注册必须 ``@2`` 且六项齐全，
-  缺一项报 ``E_CHECK_MISSING``；``--require-checks`` 不看注册表，任何 full
-  都要求六项齐全。
+- ``register_check``：门禁只对**首次注册**生效：已注册 = 有效账本链里有同
+  ``(drawing_id, revision)`` 且 hash 匹配的 ``drawing.validated`` 事件；
+  ``REGISTRY`` 只是索引，冲突报 ``E_REGISTRY_MISMATCH``（以账本为准）。首次
+  注册必须 ``@2`` 且六项齐全，缺一项报 ``E_CHECK_MISSING``；``--require-checks``
+  不看注册表，任何 full 都要求六项齐全。六项的模块表与延迟导入在 CLI 层的
+  ``drawing.py``（``CHECK_MODULES``），domain 不依赖 io。
 
 本模块是 domain 层纯函数：不读文件、不碰账本；调用方把事件、registry 条目与
 缺件清单传进来。
@@ -75,25 +75,6 @@ DECLARATION_KEYS: dict[str, DeclarationKey] = {
 }
 
 
-@dataclass(frozen=True, slots=True)
-class CheckModule:
-    """注册链上的一个检查器：模块名 + 模块内函数名。"""
-
-    module: str
-    attr: str
-
-
-# 六项：声明闭集、八问、裁决记录、关系层、里程碑门、属主派生。
-CHECK_MODULES: tuple[CheckModule, ...] = (
-    CheckModule("declarations", "check"),
-    CheckModule("checklist", "check"),
-    CheckModule("decision", "check"),
-    CheckModule("drawing_relations", "check_relations"),
-    CheckModule("prd_revision", "check_milestone"),
-    CheckModule("ownership", "check_registration"),
-)
-
-
 def drawing_hash(block: dict[str, Any]) -> str:
     """``sha256(canonical(机器块去掉 confirmation))``；签名不进哈希。"""
     return content_hash({key: value for key, value in block.items() if key != "confirmation"})
@@ -142,34 +123,6 @@ def check(block: dict[str, Any], findings: list[dict[str, str]]) -> None:
                         f"未登记的声明键：{key}；先按三件套登记，或删掉它",
                     )
                 )
-
-
-def load_checker(spec: CheckModule):
-    """延迟导入一个检查器；模块不存在或不暴露该函数时返回 ``None``。"""
-    import importlib
-
-    try:
-        module = importlib.import_module(f".{spec.module}", __package__)
-    except ModuleNotFoundError as exc:
-        if exc.name in {f"codist.{spec.module}", spec.module}:
-            return None
-        raise
-    function = getattr(module, spec.attr, None)
-    return function if callable(function) else None
-
-
-def run_attached_checks(
-    block: dict[str, Any], findings: list[dict[str, str]]
-) -> list[str]:
-    """按 ``CHECK_MODULES`` 调用已就位的检查器，返回缺失的模块名列表。"""
-    missing: list[str] = []
-    for spec in CHECK_MODULES:
-        function = load_checker(spec)
-        if function is None:
-            missing.append(spec.module)
-            continue
-        function(block, findings)
-    return missing
 
 
 def validate_new_key(

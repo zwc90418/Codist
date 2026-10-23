@@ -10,14 +10,16 @@ registry”顺序落盘；``--stage list`` 跳过 confirmation 与所有写盘�
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import sys
 from contextlib import nullcontext
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
 from .canonical import sha256_hex
-from .declarations import CHECK_MODULES, register_check, run_attached_checks
+from .declarations import register_check
 from .drawing_checks import run_checks
 from .drawing_codes import DRAWING_CODES, drawing_finding
 from .drawing_parse import parse_document
@@ -40,6 +42,51 @@ from .drawing_schema import (
 )
 from .ledger_store import Ledger, LedgerBusy, LedgerError
 from .prd_registry import load_registry as load_prd_registry
+
+
+@dataclass(frozen=True, slots=True)
+class CheckModule:
+    """注册链上的一个检查器：模块名 + 模块内函数名。"""
+
+    module: str
+    attr: str
+
+
+# 六项：声明闭集、八问、裁决记录、关系层、里程碑门、属主派生。
+CHECK_MODULES: tuple[CheckModule, ...] = (
+    CheckModule("declarations", "check"),
+    CheckModule("checklist", "check"),
+    CheckModule("decision", "check"),
+    CheckModule("drawing_relations", "check_relations"),
+    CheckModule("prd_revision", "check_milestone"),
+    CheckModule("ownership", "check_registration"),
+)
+
+
+def load_checker(spec: CheckModule):
+    """延迟导入一个检查器；模块不存在或不暴露该函数时返回 ``None``。"""
+    try:
+        module = importlib.import_module(f".{spec.module}", __package__)
+    except ModuleNotFoundError as exc:
+        if exc.name in {f"codist.{spec.module}", spec.module}:
+            return None
+        raise
+    function = getattr(module, spec.attr, None)
+    return function if callable(function) else None
+
+
+def run_attached_checks(
+    block: dict[str, Any], findings: list[dict[str, str]]
+) -> list[str]:
+    """按 ``CHECK_MODULES`` 调用已就位的检查器，返回缺失的模块名列表。"""
+    missing: list[str] = []
+    for spec in CHECK_MODULES:
+        function = load_checker(spec)
+        if function is None:
+            missing.append(spec.module)
+            continue
+        function(block, findings)
+    return missing
 
 
 def validate_machine(
