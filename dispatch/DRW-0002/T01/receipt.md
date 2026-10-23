@@ -12,3 +12,4 @@ C-06 | {python} -m codist.drawing check drawings/DRW-0001.md | 0 | pass（@1 只
 C-07 | {python} -m unittest tests.test_drawing_codes_have_fix | 0 | Ran 7 tests：70 个 drawing 码 + 13 个其他入口码逐行派生，含 E_REGISTRY_MISMATCH
 C-08 | {python} -m unittest tests.test_drawing_contract | 0 | Ran 38 tests：产物、确认、版本、kind 闭集（含 baseline）全绿
 C-09 | {python} -m unittest discover -s tests -t . | 0 | Ran 469 tests：OK（基线 446 + 本任务新增 23）
+C-10 | {python} -m unittest tests.test_check_registry | 0 | Ran 5 tests：仅 registry 拒、仅事件放行、hash 冲突 E_REGISTRY_MISMATCH、同 rev 改内容 E_REVISION_REWRITTEN、--require-checks 缺一项退 2
