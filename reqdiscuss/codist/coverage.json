@@ -1231,6 +1231,11 @@
       "reason": "文档自身的变更历史",
       "title": "9. 变更记录",
       "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-closure#19": {
+      "reason": "对 #04–#15 的确认与排序（收哪几条、M2 改名、不塞进在飞轮），不新增需求",
+      "title": "操作员确认：三件事",
+      "verdict": "out_of_scope"
     }
   },
   "schema": "codist/source-coverage@1"
