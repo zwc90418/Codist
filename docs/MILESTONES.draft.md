@@ -16,13 +16,17 @@
 划分是图纸的输入：确认之后由校验器写 `docs/plan.milestones.json`，图纸的 `milestone`
 只能是这里面已确认的一个。
 
+M1 收口时 `docs/closure/M1.json` 要记两条 AC 级延后（`ac_deferred[]`，PRD rev11 / AC-72）：
+**AC-02 → M5**（删快照后启动要督导 tick）、**AC-61 → M3**（baseline 任务走完整状态链）。
+有记录才计入覆盖，仍不算已验证；到期里程碑必须补上人工判定，deferred 不是永久豁免。
+
 ```codist-milestones
 {
   "schema": "codist/milestones@1",
   "prd": {
     "id": "PRD-0001",
-    "rev": 10,
-    "hash": "a65c4e07cd1ff04a7723b045c0949dda6c15f1de69318d81e2ec0f2ffa280af8"
+    "rev": 11,
+    "hash": "975fdf07cbfeca0b659423aa93924c091e7f84458cb0db569a8cb8bdf3a8776e"
   },
   "milestones": [
     {

@@ -641,6 +641,16 @@
       "title": "已确认：图纸契约的完备性（闭集、属主、裁决留痕、注册清单）",
       "verdict": "prd"
     },
+    "codist/2026-10-23-closure#21": {
+      "target": "REQ-61",
+      "title": "已决：写权只按模块 path_prefix（P4，2026-10-23）",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#22": {
+      "target": "REQ-56",
+      "title": "已决：里程碑里 AC 级延后必须显式（P5，2026-10-23）",
+      "verdict": "prd"
+    },
     "codist/2026-10-23-rev7#01": {
       "reason": "背景叙述：说明这轮为什么要动 PRD，不是需求",
       "title": "背景",
