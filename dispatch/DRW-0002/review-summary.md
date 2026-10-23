@@ -1,8 +1,8 @@
 # DRW-0002 rev2 三路评审汇总（2026-10-23）
 
 > 评审对象：`drawings/DRW-0002.md` rev2（seq 44，`ba915afd…`）。
-> 通道：codex（完成，`review-codex.md`）、1 路 DSH（完成，`review-dsh.md`）、claude（超过 30 分钟无内容，按操作员规则退两路，不补第二个 DSH）。
-> 两路独立结论一致：**不能派**。
+> 通道：codex（完成，`review-codex.md`）、1 路 DSH（完成，`review-dsh.md`）、claude（完成，`review-claude.md`；37 分钟，超过 30 分钟上限但返回了完整结论）。
+> 三路独立结论一致：**不能派**。
 
 ## 合并后的 p1（去重，按严重度）
 
@@ -30,6 +30,19 @@
 5. 0002 接管 `drawing#main`/`prd#main`/`scope_drift#check` 后，0001 的 EP-07/EP-08、W-20/W-21 与 `created_by` 怎么改，DEC-01 没写。
 6. **`milestone.closed` 仍是 M2 的 DRW-0003，且 M2 `after:[M1]` 形成循环**——这是 M1 正式收口的硬依赖。
 7. `plan --check` 在 0002 注册后已红，收口前必须重生成（本轮已 `--write`）。
+
+## claude 独有、两路没提的 p1（已确认，必须进 rev3）
+
+| # | 问题 | 依据 |
+|---|---|---|
+| 13 | **T01 的码表收据过不了**：`tests/test_drawing_codes_have_fix.py` 要求每个码写进 `reqdiscuss/codist/DRAWING.draft.md`，而 `reqdiscuss/**` 在本图 `forbidden` 里；T01 的 C-05 必红。码表文档应移到 `docs/`，计数从闭集派生 | AC-35；`drawing_finding` 遇未知码直接 KeyError |
+| 14 | **`portability check --all` 必红**：被跟踪文件里有 32 处盘符路径（`AGENTS.md:10`、`docs/HANDOFF*.md`、`DSH-BRIDGE.md` 等），T06 没有声明这些 docs 的属主或改动 | AC-09 |
+| 15 | **干净副本里 `discover` 有 12 条失败**：`test_contract_author`×8、`test_declaration_tightening`、`test_gitignore_lock_rule`×2、`test_cli_exit`——它们依赖 .git 或未跟踪状态；`plan --check` 在 HEAD 上也已过期 | R14、硬规矩 3 |
+| 16 | **AC-29 的 `milestones propose --prd` 现在退 2**（argparse 不认 `--prd`），而本图写了不碰 `milestones.py`，没有任务负责修 | AC-29 |
+
+## 督导对"顺序"的裁决（对 claude #2 的不同意见）
+
+claude 建议"0001 rev24 先注册、让出 6 个模块，再派 0002"。我**不采纳**这个顺序：0001 的 7 个任务从未开工（账本无 task 事件），rev23 是冻结历史；0002 先施工不会与在跑的 worker 撞车。维持已确认的顺序：**0002 → 001 rev24（让出）**，但 DEC-01 必须补成"符号/模块/入口"三张全量表，rev24 注册时逐项核对无交集。
 
 ## 需要 operator 裁的三件（都是需求/计划级）
 
