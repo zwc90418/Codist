@@ -50,4 +50,46 @@ rev20 签完立即复审（codex 一路）。它报的四条全部成立，其�
 | W-22 仍要求不读账本的 `milestones check` 报半账本错误 | rev21 改成 `confirm`，并写明 `check` 不能当证据 |
 | T02 的 C-02 动作还写着"实现能力登记与 verify 加固"，与"只消费"冲突 | rev21 改成"实现 recover；能力表与 verify 归 T01，这一步只验证已被消费" |
 
+## rev22 干跑（M1 收尾）
+
+rev21 的七个任务施工完、400 条测试全绿之后，一轮独立审计（`docs/M1-CLOSE-BRIEF.md` §1）对着成品判了 6 条缺陷。rev22 是修缺陷稿：不加模块、不加任务、不动 PRD 钉版本。
+
+### 第一版被两轮评审打回
+
+| 发现 | 处置 |
+|---|---|
+| 任务要改的 `.gitignore`、`docs/DSH-BRIDGE.md`、`tests/test_cli_exit.py`、`tests/test_plan_segments.py` 在旧规则下**全会被判越界**（两轮都实测复现） | 新增规则⑤：五类显式声明（`writes` / `created` / `materialized` / `generated` / `modified`），带理由、不能命中 forbidden |
+| 能力表"补到 31/31"没写"保留既有十条映射"，照字面做会让 validator 的写路径全红 | D-15 改成两步（先补表、再改默认值），并点明六条 validator 写路径 |
+| "四个入口对 `LedgerBusy` 退出 4"不是现状：`ledger` 与 `plan` 落在通用 `LedgerError` 分支上退 2；三个入口退 4 但首行没有码 | D-16 点名四个入口与各自属主（T01/T04/T06），并区分 `ledger` 子命令自己的出口 |
+| `D-18` 说"撤第 7 行"，方向反了：第 7 行才是覆盖者 | D-18 改成撤第 6 行，判据改成 `git check-ignore` + 一次 `rotate` 后的 `git status --porcelain` |
+| 同一条收据在图纸与派工书里编号不同（C-14） | 散文写清对照：T03 的冒烟是 C-17 |
+
+### 每条缺陷的落点
+
+| 缺陷 | 拟改文件 | 任务 | 声明类别 | 收据 |
+|---|---|---|---|---|
+| D1 空新文件被误判 | `src/codist/scope_drift.py` | T05 | `authority_of` | T05 C-07 |
+| D2 能力表 10/31 + 默认放行 | `src/codist/ledger_core.py`、`ledger_store.py` | T01 | `authority_of` | T01 C-14 |
+| D3 EP-03 的解析属主 | 图纸机器块 | T01（机器块由 T03 的 `created` 声明） | `created` | T03 C-17 |
+| D4 T03 的两处越界 | `tests/test_cli_exit.py`（T06）、`tests/test_plan_segments.py`（T04） | T06 / T04 | `writes` | T06 C-13、T04 C-07 |
+| D5 并发冲突伪装成篡改 | `ledger_codes`、`ledger_core`、`prd`、`plan`、`ledger`、`drawing`、`milestones` | T01 / T04 / T06 | `authority_of` | T01 C-15 |
+| D6 DSH 凭据按 kind 认 | `src/codist/dsh_bridge.py`、`docs/DSH-BRIDGE.md` | T07 | `authority_of` + `writes` | T07 C-05 |
+
+### 干跑结论（写于确认之前）
+
+1. 规则⑤只新增一类声明，不改规则⓪–④的顺序；forbidden 仍然先判，五类声明命中 forbidden 一律 `E_SCOPE_DECL_INVALID`。
+2. 能力表补到 31/31 并保留十条既有映射；未登记类型返回空集，`append` 报 `E_CAPABILITY`。
+3. `E_LEDGER_BUSY` 进码表（4 → 5），四个有锁入口退 4、首行带码；`ledger` 退 2 但首行同样是这个码。
+4. DSH 凭据按记录键认，`kind` 兼容 `grant` 与 `client-connection`；拒绝时 detail 带截断的 message 并对长 base64url 串打码。
+
+### 已知不做（不在本稿）
+
+| 项 | 去向 |
+|---|---|
+| REQ-37 / 41 / 42 / 43 / 44 / 45 / 46、`doctor`、`portability` | `DRW-0002` |
+| REQ-03 的 `capability.denied` 留痕 | 另一张图（见图纸 §环境前提） |
+| `prd_consistency.LEDGER_CODES` 的第二份码表 | 欠账（T01 的 `import_only` 挡着） |
+| `_ledger_recover.py` 不在 `architecture.modules` | 欠账 |
+| `codist.drawing amend`（REQ-38） | M2；本稿是手工升版 + 重签 |
+
 
