@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import subprocess
 import fnmatch
 import re
 from dataclasses import dataclass
@@ -393,6 +394,15 @@ def root_of_drawing() -> Path:
 _SCOPE_ROOT: list[Path] = [Path(".")]
 
 
+def head_paths(root: Path) -> frozenset[str] | None:
+    """HEAD 里存在的仓库相对路径；不是 git 仓库时返回 None（留给评审）。"""
+    done = subprocess.run(["git", "ls-tree", "-r", "--name-only", "HEAD"], cwd=root,
+                          capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if done.returncode != 0:
+        return None
+    return frozenset(line.strip() for line in done.stdout.splitlines() if line.strip())
+
+
 def _test_owner(path: str, modules: dict[str, str]) -> str | None:
     if not path.startswith("tests/test_") or not path.endswith(".py") or "/" in path[len("tests/"):]:
         return None
@@ -489,7 +499,7 @@ def _read_input(root: Path, name: str, label: str) -> str:
 
 
 def check(diff_path: str, drawing_path: str, task_id: str, *, root: str = ".") -> list[dict[str, Any]]:
-    """EP-05 的只读应用入口；只读传入的 diff 与图纸，外加一次机器块围栏定位。"""
+    """EP-05 的只读应用入口；只读传入的 diff 与图纸，外加机器块围栏定位与 HEAD 路径表。"""
     base = Path(root)
     _SCOPE_ROOT[0] = base
     files = parse_diff(_read_input(base, diff_path, "--diff"))
@@ -502,7 +512,7 @@ def check(diff_path: str, drawing_path: str, task_id: str, *, root: str = ".") -
     selected = [task for task in tasks if task.get("task_id") == task_id]
     if len(selected) != 1:
         raise ValueError("--task 必须在图纸中唯一存在")
-    return judge(files, drawing, selected[0])
+    return judge(files, drawing, selected[0], head_paths=head_paths(base))
 
 
 def main(argv: Sequence[str] | None = None) -> int:
