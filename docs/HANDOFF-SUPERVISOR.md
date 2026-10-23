@@ -31,15 +31,15 @@ codist 是施工链工具，**不是**主项目生产代码仓库。链：用户
 | git 身份 | `zwc90418 <454628186@qq.com>` |
 | 门禁命令 | `codist.prd check prd/PRD-0001.md`、`codist.sources check`、`codist.milestones check`、`codist.plan --check`、`codist.drawing check drawings/DRW-0001.md`、`codist.ledger verify --full` |
 
-## 3. 现场快照（2026-10-23 23:40，DRW-0002 rev12 注册之后）
+## 3. 现场快照（2026-10-24 00:52，T01 派工之后）
 
 | 项 | 状态 |
 |---|---|
-| HEAD | `5236b0f`（任务书指 rev12）；之前 `92cce16` rev12、`7f6c69d` rev11 两路评审原文、`21e3d9f` rev11 |
+| HEAD | `128f03d`（T01 派工）；之前 `d62022d` rev14、`530074f` rev13 |
 | 工作树 | 干净；两位评审在跑（codex、DSH），只读 |
-| 账本 | `ledger/current.jsonl` **58 个事件**；seq 53 = PRD rev11，54 = `milestones.confirmed`（rev2），55 = rev9，56 = rev10，57 = rev11，58 = **rev12** |
+| 账本 | `ledger/current.jsonl` **60 个事件**；seq 53 = PRD rev11，54 = milestones rev2，55–58 = rev9–rev12，59 = rev13，60 = **rev14** |
 | PRD | **rev11**，61 REQ / 80 AC，hash `975fdf07…`；24 条 warning 全是 `E_AC_UNREACHABLE`（合法的未来目标） |
-| 图纸 | DRW-0001 rev23（钉 PRD rev8，评审判不能收，等 rev24）；DRW-0002 **rev12**（钉 rev11，seq 58，`db28693b…`） |
+| 图纸 | DRW-0001 rev23（钉 PRD rev8，评审判不能收，等 rev24）；DRW-0002 **rev14**（钉 rev11，seq 60，`953991a6…`）；T01 施工中 |
 | 里程碑 | 6 个，61 条需求；M1 = 32（rev2 钉 rev11）；M2「变更、预算与收口」= 8；M4 = 8 |
 | 测试 | 446 OK |
 | 门禁 | prd 0 / sources 0 / sources --prd 0 / milestones 0 / plan 0 / drawing 0 / ledger verify --full 0 |
@@ -76,7 +76,7 @@ M1 出过一张图、代码也写完了，但**没有任何一条需求要求"�
 
 ## 6. 正在发生的事（你接手后的第一件事）
 
-DRW-0002 **rev12 已注册**（seq 58，钉 PRD rev11），两路评审（codex + 1 路 DSH）在跑，任务书是 `dispatch/DRW-0002/review-prompt.md`。评审只判一件事：rev8 的 11 条是否真修对、有没有新洞。
+DRW-0002 **rev14 已注册**（seq 60，钉 PRD rev11），两路评审与独立干跑已收口；**T01 已派工**，DSH 会话 `session-6dbc9bce-11df-4bb6-81cb-e9fed5ab9f8a`，任务书 `dispatch/DRW-0002/T01/prompt.md`。
 
 评审回来后按结论分两种走法：
 
@@ -100,9 +100,9 @@ DRW-0002 **rev12 已注册**（seq 58，钉 PRD rev11），两路评审（codex 
 | `reqdiscuss/codist/2026-10-23-closure.md` | **需求权威**（22 锚点，v6），先读 #16、#19、#21、#22 |
 | `reqdiscuss/codist/coverage.json` | 锚点判定账本（234 条） |
 | `prd/PRD-0001.md` | **rev11**，61 REQ / 80 AC（AC-78 写权、AC-72 的 `ac_deferred[]`） |
-| `drawings/DRW-0002.md` | **rev12** 施工合同（10 任务，钉 rev11；两路评审在跑） |
+| `drawings/DRW-0002.md` | **rev14** 施工合同（10 任务，钉 rev11；T01 施工中） |
 | `drawings/DRW-0001.md` | rev23 施工合同（评审判不能收，等 rev24） |
-| `dispatch/DRW-0002/dry-run.md` | rev12 的独立干跑记录（worker 原文 + 13 条处置 + 六轮复核） |
+| `dispatch/DRW-0002/dry-run.md` | rev14 的独立干跑记录（worker 原文 + 13 条处置 + 八轮复核 + delta 确认） |
 | `dispatch/DRW-0002/review-rev8-*.md` | rev8 两路评审原文（11 条必改项的来历） |
 | `dispatch/M1-CLOSE/issue-inventory.md` | 当前问题清单 |
 | `dispatch/M1-CLOSE/secret-removal.md` | `.tmp-secret.txt` 删除留痕（轮换仍是 operator 动作） |
@@ -127,6 +127,7 @@ DRW-0002 **rev12 已注册**（seq 58，钉 PRD rev11），两路评审（codex 
 ## 10. 操作员偏好（照办）
 
 结论先行；表格不超过两屏；他主要在手机上看。只本地提交、不 push。不要用"计划检查"冒充检查，不要用"计划添加"冒充完成。他要求"干跑要真做"。每个"变成多段"的动作都要带一句"接缝之后仍然一致"的断言。机器路径、时间戳不进合同字段。测试与探针是证据，真实施工必须落在 `src/` 主路径。
+
 
 
 
