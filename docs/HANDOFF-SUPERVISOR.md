@@ -27,7 +27,7 @@ codist 是施工链工具，**不是**主项目生产代码仓库。链：用户
 | 仓库 | `F:\codist`，分支 `main`，**只本地提交，永不 push** |
 | Python | `E:\python\python.exe`（3.12.9），`PYTHONPATH=F:\codist\src`，`PYTHONIOENCODING=utf-8` |
 | 入口 | `{python} -m codist.<模块>`；只用标准库 |
-| DSH GUI | `http://127.0.0.1:59583`；`DSH_HOME=F:\_df_agent_home\dsh`；工作区 id `ebac8a27-758b-47e5-b321-9ecd5d362d7e` |
+| DSH GUI | `http://127.0.0.1:51878`（端口会变，以当前会话的运行时提示为准）；`DSH_HOME=F:\_df_agent_home\dsh`；工作区 id `ebac8a27-758b-47e5-b321-9ecd5d362d7e` |
 | git 身份 | `zwc90418 <454628186@qq.com>` |
 | 门禁命令 | `codist.prd check prd/PRD-0001.md`、`codist.sources check`、`codist.milestones check`、`codist.plan --check`、`codist.drawing check drawings/DRW-0001.md`、`codist.ledger verify --full` |
 
