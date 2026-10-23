@@ -542,12 +542,12 @@
       "verdict": "prd"
     },
     "codist/2026-10-23-closure#01": {
-      "reason": "背景叙述：说明这轮审计为什么会产生这张图，不是需求",
+      "reason": "背景叙述：说明这次为什么补收口门禁，不是需求",
       "title": "背景",
       "verdict": "out_of_scope"
     },
     "codist/2026-10-23-closure#02": {
-      "reason": "用户原话引用，用于核对意图与措辞；裁决在 #04–#07",
+      "reason": "用户原话引用；裁决在 #04–#13、#16",
       "title": "原始诉求",
       "verdict": "out_of_scope"
     },
@@ -557,60 +557,87 @@
       "verdict": "merged"
     },
     "codist/2026-10-23-closure#04": {
-      "owner": "operator",
-      "reason": "需要 PRD 新增 milestone.closed 事件（事件闭集 31→32）：涉及事件闭集与登记，按操作员授权范围本轮只做图纸不动 PRD，挂在 M1 收口之后，等操作员决定是否升 PRD rev9/10",
+      "group": "G-closure",
       "title": "已确认：里程碑的\"完成\"只能有一个权威",
-      "u_ids": [
-        "U-10"
-      ],
-      "verdict": "undecided"
+      "verdict": "to_prd"
     },
     "codist/2026-10-23-closure#05": {
-      "owner": "operator",
-      "reason": "同上：需要 PRD 里的收口判据，本轮不写 PRD",
+      "group": "G-closure",
       "title": "已确认：判据分三层，因为\"完成\"有三层含义",
-      "u_ids": [
-        "U-11"
-      ],
-      "verdict": "undecided"
+      "verdict": "to_prd"
     },
     "codist/2026-10-23-closure#06": {
-      "owner": "operator",
-      "reason": "同上：evidence_digest 需要 PRD 定口径",
+      "group": "G-closure",
       "title": "已确认：收口的证据必须是可重算的",
-      "u_ids": [
-        "U-12"
-      ],
-      "verdict": "undecided"
+      "verdict": "to_prd"
     },
     "codist/2026-10-23-closure#07": {
+      "group": "G-closure",
+      "title": "已确认：manual 验收不许静默通过",
+      "verdict": "to_prd"
+    },
+    "codist/2026-10-23-closure#08": {
+      "group": "G-closure",
+      "title": "已确认：欠账必须显式，沉默不等于同意",
+      "verdict": "to_prd"
+    },
+    "codist/2026-10-23-closure#09": {
+      "group": "G-closure",
+      "title": "已确认：图纸收口是派生谓词，不另立事件",
+      "verdict": "to_prd"
+    },
+    "codist/2026-10-23-closure#10": {
+      "group": "G-review-close",
+      "title": "已确认：评审发现要有关闭义务",
+      "verdict": "to_prd"
+    },
+    "codist/2026-10-23-closure#11": {
+      "group": "G-authority",
+      "title": "已确认：入口与属主必须一致",
+      "verdict": "to_prd"
+    },
+    "codist/2026-10-23-closure#12": {
+      "group": "G-host-live",
+      "title": "已确认：至少一条对真实宿主的验收",
+      "verdict": "to_prd"
+    },
+    "codist/2026-10-23-closure#13": {
+      "reason": "里程碑归属是编辑判断，落点是 milestones rev，不是需求",
+      "title": "已确认：归属 M2",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-closure#14": {
+      "reason": "两条未决已单列为 #17/#18，本节不是需求",
+      "title": "待确认",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-closure#15": {
+      "reason": "影响清单（文件、里程碑、顺序），不是需求",
+      "title": "影响",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-closure#16": {
+      "group": "G-record",
+      "title": "补充：讨论记录本身是追加式账本",
+      "verdict": "to_prd"
+    },
+    "codist/2026-10-23-closure#17": {
       "owner": "operator",
-      "reason": "评审结论的归宿规则属于 review 环节（M4），本轮不实现",
-      "title": "已确认：评审 p2/p3 必须有归宿",
+      "reason": "created_by 是否改成语义上的整链属主未定；最小可判形态已定，不影响 REQ-58 主体",
+      "title": "待定：`created_by` 的语义",
       "u_ids": [
         "U-13"
       ],
       "verdict": "undecided"
     },
-    "codist/2026-10-23-closure#08": {
+    "codist/2026-10-23-closure#18": {
       "owner": "operator",
-      "reason": "尚未定案：created_by 是否改语义未定，rev22 只按符号拆分 recover 的解析",
-      "title": "待定：入口调用链不许穿过别的任务",
+      "reason": "doctor 是否加凭据可读探测未定；不加也有 REQ-59 的宿主自检兜底",
+      "title": "待定：`doctor` 是否探测凭据",
       "u_ids": [
         "U-14"
       ],
       "verdict": "undecided"
-    },
-    "codist/2026-10-23-closure#09": {
-      "reason": "rev22 T07 D-05 按记录键认凭据、兼容 kind: grant；已落进 REQ-55 的实现范围",
-      "target": "REQ-55",
-      "title": "待定：DSH 凭据形状漂移",
-      "verdict": "prd"
-    },
-    "codist/2026-10-23-closure#10": {
-      "reason": "流程说明，不是需求",
-      "title": "这份记录的位置",
-      "verdict": "out_of_scope"
     },
     "codist/2026-10-23-rev7#01": {
       "reason": "背景叙述：说明这轮为什么要动 PRD，不是需求",
