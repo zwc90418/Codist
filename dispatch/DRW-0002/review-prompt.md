@@ -1,8 +1,8 @@
 # DRW-0002 独立评审任务书（三路：claude / codex / 1 路 DSH）
 
-> 评审对象：`drawings/DRW-0002.md` **rev7**（`drawing_hash = 7c0d88e58da98530dc28528a081426a260b39fedd720008ef4305ec38598efb7`，账本 seq 51）。
-> **不要评 rev3/rev4/rev5/rev6**：它们是注册后又被改的废稿，冻结在账本里；评审入口请写死 rev7 的 hash。
-> 上一轮三路（codex/DSH/claude）对 rev5 的 10 条 p1 已进入 rev7；本轮只判 rev7 是否把这些修对、有没有新洞。claude 本轮不参与。
+> 评审对象：`drawings/DRW-0002.md` **rev8**（`drawing_hash = b74add2e5bdcebec6f6bfe3caad0e4e0b76965a6b64a17d1a4f8639f96e98898`，账本 seq 52）。
+> **不要评 rev3–rev7**：它们是注册后又被改的废稿，冻结在账本里；评审入口请写死 rev8 的 hash。
+> 上一轮双路（codex/DSH）对 rev7 的 8 条 p1 已进入 rev8；本轮只判 rev8 是否修对、有没有新洞。claude 本轮不参与。
 > 已知并已登记的缺口（不要当新发现，但要判处置是否成立）：`AC-29` 移交给 DRW-0001 rev24（DEC-11）；`AC-02` 的 machine 半在本图、人工半在 `dispatch/M1/manual.jsonl`（DEC-12）；`.tmp-secret.txt` 的删除与轮换是 operator 动作（DEC-05）；干净副本 12 条测试失败与 `docs/PROGRESS.md` 过期留给 rev24。
 > 只读评审：不许改仓库任何文件、不许跑任何写操作、不许改图纸/PRD/账本。
 
