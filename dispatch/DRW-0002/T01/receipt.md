@@ -1,0 +1,6 @@
+# T01 收据：声明闭集、schema 升位与注册口
+
+> 合同 `drawings/DRW-0002.md` rev14（`953991a6…`，账本 seq 60）；环境 `PYTHONPATH=F:\codist\src`、`PYTHONIOENCODING=utf-8`。
+> 每条 C 一行：编号 | 命令 | 退出码 | 输出摘要。
+
+C-01 | {python} -m codist.plan --write | 0 | 已写入 docs/PROGRESS.md；派生结果与现有字节一致（git 无改动）
