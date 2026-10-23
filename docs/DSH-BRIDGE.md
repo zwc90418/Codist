@@ -31,10 +31,16 @@ DSH 的 `/api` 走两层鉴权：
 
 ```yaml
 records:
-  - kind: client-connection
+  client-connection/browser-session:
+    kind: grant            # 旧版 DSH 写 client-connection；两种都认
     payload:
       secret: <32 字节，base64url，无填充>
 ```
+
+**认凭据的判据是记录键，不是 `kind` 的取值。** 当前 Desktop 写 `kind: grant`，旧版写
+`kind: client-connection`，两者都指向同一条 `records/client-connection/browser-session` 记录。
+`codist.dsh_bridge._read_secret` 先按规范键找，找不到再接受 `records` 数组里的 `@<下标>` 形式；
+键名与 `kind` 都认不出来时按凭据缺失报 `E_DSH_AUTH`（不是"连不上"）。
 
 **cookie 的编码**（与 DSH 服务端 `BrowserAuth.encodeCookie` 逐字节一致）：
 
@@ -121,7 +127,7 @@ codist 侧已经**入册**（PRD rev8 的 REQ-55 / AC-71，图纸 DRW-0001 rev20
 | 现象 | 含义 | 处置 |
 |---|---|---|
 | `401` | cookie 被拒：密钥轮换过，或 authority 不对（换了端口/host） | 不重试；报 `E_DSH_AUTH` |
-| `200` 但 `result.ok=false` | 业务拒绝（preset 不存在、workspaceId 不存在） | 报 `E_DSH_CREATE_REJECTED`，按 message 报，别猜 |
+| `200` 但 `result.ok=false` | 业务拒绝（preset 不存在、workspaceId 不存在） | 报 `E_DSH_CREATE_REJECTED`，detail 里带服务端 message（≤200 字符、控制字符换空格、长 base64url 串打码），别猜 |
 | 投递提示的 POST 被拒 | 会话建成了但提示没进去 | 报 `E_DSH_PROMPT_REJECTED`；不许重发，提示不许投进一个没建成的会话 |
 | 连不上 | 服务没起 / 端口变了 | 报 `E_DSH_UNREACHABLE`；别自己 `dsh web` |
 

@@ -141,21 +141,61 @@ def _yaml_fields(text: str):
             parents.append((indent, path))
 
 
+RECORD_KEY = "client-connection/browser-session"
+_LEGACY_KINDS = frozenset({"client-connection", "grant"})
+_MESSAGE_MAX = 200
+
+
+def _record_keys(fields: dict) -> list[str]:
+    """按**记录键**认凭据，不看 kind 的取值。
+
+    当前 DSH 写 ``kind: grant``，旧形状写 ``client-connection``：两者都是同一条记录，
+    区别只在键名/下标。规范键优先；没有规范键时接受记录数组里的 @ 下标形式。
+    """
+    canonical = [key[:2] for key in fields
+                 if len(key) == 3 and key[0] == "records" and key[1] == RECORD_KEY
+                 and key[2] == "kind"]
+    if canonical:
+        return canonical
+    return [key[:2] for key in fields
+            if len(key) == 3 and key[0] == "records" and key[1].startswith("@")
+            and key[2] == "kind" and fields[key] in _LEGACY_KINDS]
+
+
 def _read_secret(path: Path) -> bytes:
     fields = dict(_yaml_fields(path.read_text(encoding="utf-8")))
-    candidates = [key[:2] for key, value in fields.items()
-                  if len(key) == 3 and key[0] == "records" and key[2] == "kind"
-                  and value == "client-connection"
-                  and (key[1].startswith("@") or key[1] == "client-connection/browser-session")]
+    candidates = _record_keys(fields)
     if len(candidates) != 1:
         raise ValueError("missing or ambiguous browser-session record")
-    value = fields.get(candidates[0] + ("payload", "secret"), "")
+    kind = fields.get(tuple(candidates[0]) + ("kind",))
+    if not kind:
+        raise ValueError("missing browser-session record kind")
+    if kind not in _LEGACY_KINDS:
+        raise ValueError("unexpected browser-session record kind")
+    value = fields.get(tuple(candidates[0]) + ("payload", "secret"), "")
     if not re.fullmatch(r"[A-Za-z0-9_-]{43}", value):
         raise ValueError("invalid browser-session secret")
     secret = base64.urlsafe_b64decode(value + "=")
     if len(secret) != 32 or _b64url(secret) != value:
         raise ValueError("invalid browser-session secret")
     return secret
+
+
+def _server_message(result: dict) -> str:
+    """服务端拒绝时的 message：截断到 ≤200 字符，控制字符换空格，绝不回显凭据。
+
+    服务端可能把收到的 cookie 或密钥原样回显在错误里，所以这里先按"看起来像凭据"
+    的形状打码：任何 32 字符以上的 base64url 片段、以及 ``dsh-auth-`` / ``v1.`` 开头
+    的片段都替换成 ``<redacted>``。
+    """
+    error = result.get("error")
+    raw = error.get("message") if isinstance(error, dict) else None
+    if not isinstance(raw, str) or not raw.strip():
+        return ""
+    cleaned = "".join(" " if ord(char) < 32 else char for char in raw).strip()
+    cleaned = re.sub(r"[A-Za-z0-9_-]{32,}", "<redacted>", cleaned)
+    cleaned = re.sub(r"(dsh-auth-\S+|v1\.\S+)", "<redacted>", cleaned)
+    return cleaned[:_MESSAGE_MAX]
 
 
 def _check_status(status: int, rejected: str) -> None:
@@ -199,7 +239,9 @@ def _post(base: str, cookie: str, method: str, request: dict, rejected: str,
         raise BridgeError(rejected, "DSH returned an invalid response")
     result = result["result"]
     if result.get("ok") is not True:
-        raise BridgeError(rejected, "DSH operation rejected")
+        message = _server_message(result)
+        raise BridgeError(rejected, f"DSH operation rejected: {message}" if message
+                          else "DSH operation rejected")
     return result
 
 
