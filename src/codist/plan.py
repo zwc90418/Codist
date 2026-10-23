@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 from .ledger_core import LedgerBusy, LedgerError
+from .ledger_store import Ledger
 from .plan_model import derive, load_events
 from .plan_render import render
 
@@ -48,10 +49,16 @@ def main(argv: list[str] | None = None) -> int:
         print("里程碑划分由 codist.milestones 生成；PRD 由 codist.prd register 注册。", file=sys.stderr)
         return 3
     try:
-        if not load_events(root):
+        # plan 是同一读取面的第二个读者：和写者共用一把锁，避免读到写到一半的段。
+        # 账本目录整个不存在时不能拿锁（锁会尝试初始化账本），按"输入没就位"处理。
+        if not (root / "ledger").is_dir():
             print("生成进度所需的输入还没就位：账本没有事件", file=sys.stderr)
             return 3
-        text = render(derive(root))
+        with Ledger(root).locked():
+            if not load_events(root):
+                print("生成进度所需的输入还没就位：账本没有事件", file=sys.stderr)
+                return 3
+            text = render(derive(root))
     except LedgerBusy as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
         return 4

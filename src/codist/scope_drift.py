@@ -261,19 +261,47 @@ def _single_import(text: str) -> bool:
 
 WRITE_TARGETS = frozenset({"file"})
 MATERIALIZE_PREFIXES = ("tests/fixtures/", "dispatch/")
+# ``writes`` 只许认领"模块认领不到"的路径：模块自己的文件走 authority_of，
+# 测试文件走规则③。收紧之后，``src/**`` 与 ``tests/test_<模块>*.py`` 一律不许写进 writes，
+# 否则整文件可改就成了给模块与测试开后门。
+WRITES_FORBIDDEN = (
+    (re.compile(r"^src/"), "src/ 下的文件必须走 authority_of，不许用 writes"),
+    (re.compile(r"^tests/test_[^/]+\.py$"), "tests/test_*.py 必须走规则③（测试属主）"),
+)
 
 
-def _write_declarations(task: dict[str, Any], patterns: Sequence[str]) -> tuple[set[str], list[dict[str, Any]]]:
+def _writes_violation(path: str, module_paths: Sequence[str]) -> str | None:
+    for pattern, reason in WRITES_FORBIDDEN:
+        if pattern.match(path):
+            return reason
+    if path in module_paths:
+        return "该路径是某个模块的 path_prefix，必须走 authority_of"
+    return None
+
+
+def _write_declarations(
+    task: dict[str, Any],
+    patterns: Sequence[str],
+    module_paths: Sequence[str] = (),
+    head_paths: frozenset[str] | None = None,
+) -> tuple[set[tuple[str, str]], set[str], list[dict[str, Any]]]:
     """规则⑤ 的五类声明：writes / created / materialized / generated / modified。
 
-    每一项要么是字符串，要么是 ``{"path": ..., "reason": ...}``；reason 必填且非空，
-    因为"我不能落进模块"这件事本身就是被评审的证据。
+    每一项要么是字符串，要么是 ``{"path": ..., "reason": ...}``；``created`` 与 ``modified``
+    的 reason 必填——"我不能落进模块"这件事本身就是被评审的证据。
+
+    - ``writes``：只许认领无模块 authority 的路径（见 ``_writes_violation``）。
+    - ``forced``：显式指名一个既有测试或文档由本任务改组，理由必填。它只解释
+      "文件为什么不在我的模块属主下"，不解释"改了什么"。
+    - ``created``：**HEAD 里不存在才有效**。``head_paths`` 是 HEAD 里存在的路径集合；
+      传 ``None`` 表示无从判断（调用方没给仓库），此时按有效处理并留给评审。
+    - ``modified``：只许改机器块里的目标字段；文件里任何一行新增都算手改了正文。
     """
     declarations = task["declarations"]
     findings: list[dict[str, Any]] = []
     allowed: set[tuple[str, str]] = set()
     materialized: set[str] = set()
-    for name in ("writes", "created", "generated", "modified"):
+    for name in ("writes", "forced", "created", "generated", "modified"):
         raw = declarations.get(name, [])
         if not isinstance(raw, list):
             findings.append(_finding("E_SCOPE_DECL_INVALID", f"declarations.{name}", 0,
@@ -291,12 +319,23 @@ def _write_declarations(task: dict[str, Any], patterns: Sequence[str]) -> tuple[
                 findings.append(_finding("E_SCOPE_DECL_INVALID", f"declarations.{name}", 0,
                                          f"{name}[{index}] 必须是非空相对路径，不能含 .."))
                 continue
-            if name in {"created", "modified"} and not isinstance(entry.get("reason"), str):
-                findings.append(_finding("E_SCOPE_DECL_INVALID", path, 0,
-                                         f"{name} 的每一条都必须写 reason"))
-                continue
+            if name in {"forced", "created", "modified"}:
+                reason = entry.get("reason")
+                if not isinstance(reason, str) or not reason.strip():
+                    findings.append(_finding("E_SCOPE_DECL_INVALID", path, 0,
+                                             f"{name} 的每一条都必须写非空 reason"))
+                    continue
             if _forbidden(path, patterns):
                 findings.append(_finding("E_SCOPE_DECL_INVALID", path, 0, f"{name} 包含 forbidden 路径"))
+                continue
+            if name == "writes":
+                violation = _writes_violation(path, module_paths)
+                if violation is not None:
+                    findings.append(_finding("E_SCOPE_DECL_INVALID", path, 0, violation))
+                    continue
+            if name == "created" and head_paths is not None and path in head_paths:
+                findings.append(_finding("E_SCOPE_DECL_INVALID", path, 0,
+                                         "created 只对 HEAD 里不存在的路径有效；既有文件用 writes"))
                 continue
             allowed.add((name, path))
     raw = declarations.get("materialized", [])
@@ -319,6 +358,41 @@ def _write_declarations(task: dict[str, Any], patterns: Sequence[str]) -> tuple[
     return allowed, materialized, findings
 
 
+MACHINE_FENCE = "```codist-drawing"
+
+
+def _inside_machine_block(path: str, line: int) -> bool:
+    """``line`` 是否落在该文件的 codist-drawing 围栏里；文件不存在时按围栏内处理。
+
+    判定只读磁盘上一次，不缓存：modified 声明本来就该罕见。
+    """
+    if not path.endswith(".md"):
+        return False
+    try:
+        text = (Path(root_of_drawing()) / path).read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return False
+    inside = False
+    for number, row in enumerate(text.splitlines(), 1):
+        if row.strip() == MACHINE_FENCE:
+            if inside:
+                break
+            inside = True
+            start = number
+            continue
+        if inside and number == line:
+            return True
+    return False
+
+
+def root_of_drawing() -> Path:
+    """机器块围栏所在仓库根；判定时由调用方用 ``scope_root`` 覆盖。"""
+    return _SCOPE_ROOT[0]
+
+
+_SCOPE_ROOT: list[Path] = [Path(".")]
+
+
 def _test_owner(path: str, modules: dict[str, str]) -> str | None:
     if not path.startswith("tests/test_") or not path.endswith(".py") or "/" in path[len("tests/"):]:
         return None
@@ -336,6 +410,10 @@ def _judge_file(file: FileDiff, path: str, modules: dict[str, str], allowed: set
         detail = "文件命中 forbidden"
     elif file.is_deleted:
         detail = "删除文件不属于声明放行范围"
+    elif ("writes", path) in declared:  # 显式 writes 先于一切"自动认领"
+        return None
+    elif ("forced", path) in declared:  # 文件级强制认领，理由写在声明里
+        return None
     elif file.is_new:
         if path != "prd" and not path.startswith("prd/"):
             return None
@@ -350,8 +428,6 @@ def _judge_file(file: FileDiff, path: str, modules: dict[str, str], allowed: set
         return None
     elif _test_owner(path, modules) in allowed:
         return None
-    elif ("writes", path) in declared:
-        return None
     elif ("generated", path) in declared:
         if file.changes:
             line = file.changes[0].line
@@ -361,9 +437,14 @@ def _judge_file(file: FileDiff, path: str, modules: dict[str, str], allowed: set
         else:
             detail = "字节有变的 generated 文件必须同时进 materialized"
     elif ("modified", path) in declared:
-        if any(change.kind == "+" for change in file.changes):
-            line = min(change.line for change in file.changes if change.kind == "+")
-            detail = "modified 只许改机器块里的目标字段，不许手改文件正文"
+        # 机器块的 markdown 围栏：只有落在围栏区间里的新增行才算"改机器块里的目标字段"。
+        outside = [change for change in file.changes
+                   if change.kind == "+" and not _inside_machine_block(path, change.line)]
+        if outside:
+            line = outside[0].line
+            detail = "modified 只许改机器块里的目标字段，围栏外出现新增行"
+        elif file.changes:
+            return None
         else:
             return None
     else:
@@ -371,11 +452,17 @@ def _judge_file(file: FileDiff, path: str, modules: dict[str, str], allowed: set
     return _drift(path, line, detail, file.changes)
 
 
-def judge(files: Sequence[FileDiff], drawing: dict[str, Any], task: dict[str, Any]) -> list[dict[str, Any]]:
-    """用图纸机器块和选定任务判定；不读文件、不改输入，返回有序 findings。"""
+def judge(files: Sequence[FileDiff], drawing: dict[str, Any], task: dict[str, Any],
+          *, head_paths: frozenset[str] | None = None) -> list[dict[str, Any]]:
+    """用图纸机器块和选定任务判定；不读 diff 之外的工作区，返回有序 findings。
+
+    ``head_paths`` 是 HEAD 里存在的路径集合（``created`` 只对 HEAD 里不存在的路径有效）；
+    ``None`` 表示调用方没有仓库可查——此时不做这项校验，留给评审。
+    """
     modules, allowed, patterns = _contract(drawing, task)
     imports, findings = _import_declarations(task, patterns)
-    declared, materialized, more = _write_declarations(task, patterns)
+    declared, materialized, more = _write_declarations(
+        task, patterns, tuple(modules.values()), head_paths)
     findings.extend(more)
     for file in files:
         # 重命名同时审查源和目标，不能借重命名绕过 forbidden 或文件属主。
@@ -402,8 +489,9 @@ def _read_input(root: Path, name: str, label: str) -> str:
 
 
 def check(diff_path: str, drawing_path: str, task_id: str, *, root: str = ".") -> list[dict[str, Any]]:
-    """EP-05 的只读应用入口；只读传入的两个文件，不扫描工作区。"""
+    """EP-05 的只读应用入口；只读传入的 diff 与图纸，外加一次机器块围栏定位。"""
     base = Path(root)
+    _SCOPE_ROOT[0] = base
     files = parse_diff(_read_input(base, diff_path, "--diff"))
     drawing, errors = parse_document(_read_input(base, drawing_path, "--drawing"))
     if drawing is None or errors:

@@ -56,9 +56,11 @@ class PlanSegmentsTest(unittest.TestCase):
         self.ledger = Ledger(self.root)
 
     def snapshot(self, root: Path) -> dict[str, bytes]:
+        # 锁文件不算写产物：plan 与写者共用一把锁，跑完会留下空的 .lock。
         return {
             path.relative_to(root).as_posix(): path.read_bytes()
-            for path in sorted(root.rglob("*")) if path.is_file()
+            for path in sorted(root.rglob("*"))
+            if path.is_file() and path.name != ".lock"
         }
 
     def cli(self, root: Path) -> subprocess.CompletedProcess[str]:
