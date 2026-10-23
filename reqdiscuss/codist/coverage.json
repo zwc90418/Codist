@@ -541,6 +541,77 @@
       "title": "07 import 行迁移算不算越界",
       "verdict": "prd"
     },
+    "codist/2026-10-23-closure#01": {
+      "reason": "背景叙述：说明这轮审计为什么会产生这张图，不是需求",
+      "title": "背景",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-closure#02": {
+      "reason": "用户原话引用，用于核对意图与措辞；裁决在 #04–#07",
+      "title": "原始诉求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-closure#03": {
+      "target": "codist/2026-10-23-closure#04",
+      "title": "讨论结论",
+      "verdict": "merged"
+    },
+    "codist/2026-10-23-closure#04": {
+      "owner": "operator",
+      "reason": "需要 PRD 新增 milestone.closed 事件（事件闭集 31→32）：涉及事件闭集与登记，按操作员授权范围本轮只做图纸不动 PRD，挂在 M1 收口之后，等操作员决定是否升 PRD rev9/10",
+      "title": "已确认：里程碑的\"完成\"只能有一个权威",
+      "u_ids": [
+        "U-10"
+      ],
+      "verdict": "undecided"
+    },
+    "codist/2026-10-23-closure#05": {
+      "owner": "operator",
+      "reason": "同上：需要 PRD 里的收口判据，本轮不写 PRD",
+      "title": "已确认：判据分三层，因为\"完成\"有三层含义",
+      "u_ids": [
+        "U-11"
+      ],
+      "verdict": "undecided"
+    },
+    "codist/2026-10-23-closure#06": {
+      "owner": "operator",
+      "reason": "同上：evidence_digest 需要 PRD 定口径",
+      "title": "已确认：收口的证据必须是可重算的",
+      "u_ids": [
+        "U-12"
+      ],
+      "verdict": "undecided"
+    },
+    "codist/2026-10-23-closure#07": {
+      "owner": "operator",
+      "reason": "评审结论的归宿规则属于 review 环节（M4），本轮不实现",
+      "title": "已确认：评审 p2/p3 必须有归宿",
+      "u_ids": [
+        "U-13"
+      ],
+      "verdict": "undecided"
+    },
+    "codist/2026-10-23-closure#08": {
+      "owner": "operator",
+      "reason": "尚未定案：created_by 是否改语义未定，rev22 只按符号拆分 recover 的解析",
+      "title": "待定：入口调用链不许穿过别的任务",
+      "u_ids": [
+        "U-14"
+      ],
+      "verdict": "undecided"
+    },
+    "codist/2026-10-23-closure#09": {
+      "reason": "rev22 T07 D-05 按记录键认凭据、兼容 kind: grant；已落进 REQ-55 的实现范围",
+      "target": "REQ-55",
+      "title": "待定：DSH 凭据形状漂移",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#10": {
+      "reason": "流程说明，不是需求",
+      "title": "这份记录的位置",
+      "verdict": "out_of_scope"
+    },
     "codist/2026-10-23-rev7#01": {
       "reason": "背景叙述：说明这轮为什么要动 PRD，不是需求",
       "title": "背景",
