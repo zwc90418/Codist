@@ -639,6 +639,16 @@
       ],
       "verdict": "undecided"
     },
+    "codist/2026-10-23-closure#19": {
+      "reason": "对 #04–#15 的确认与排序（收哪几条、M2 改名、不塞进在飞轮），不新增需求",
+      "title": "操作员确认：三件事",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-closure#20": {
+      "group": "G-closure",
+      "title": "已确认：图纸契约的完备性（闭集、属主、裁决留痕、注册清单）",
+      "verdict": "to_prd"
+    },
     "codist/2026-10-23-rev7#01": {
       "reason": "背景叙述：说明这轮为什么要动 PRD，不是需求",
       "title": "背景",
@@ -1230,11 +1240,6 @@
     "codist/REVIEW.draft#20": {
       "reason": "文档自身的变更历史",
       "title": "9. 变更记录",
-      "verdict": "out_of_scope"
-    },
-    "codist/2026-10-23-closure#19": {
-      "reason": "对 #04–#15 的确认与排序（收哪几条、M2 改名、不塞进在飞轮），不新增需求",
-      "title": "操作员确认：三件事",
       "verdict": "out_of_scope"
     }
   },
