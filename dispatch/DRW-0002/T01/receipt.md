@@ -4,3 +4,4 @@
 > 每条 C 一行：编号 | 命令 | 退出码 | 输出摘要。
 
 C-01 | {python} -m codist.plan --write | 0 | 已写入 docs/PROGRESS.md；派生结果与现有字节一致（git 无改动）
+C-02 | {python} -m codist.plan --check | 0 | docs/PROGRESS.md 与派生结果一致
