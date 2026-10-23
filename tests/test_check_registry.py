@@ -143,6 +143,19 @@ class CheckRegistryTest(unittest.TestCase):
             self.assertEqual([item["code"] for item in findings], ["E_REGISTRY_MISMATCH"])
             self.assertFalse((root / "drawings" / "DRW-0009.rev1.json").exists())
 
+    def test_first_registration_without_checkers_is_rejected_by_default(self) -> None:
+        """默认门禁（不加 --require-checks）就要求六项齐全。"""
+        block = registered_block()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_root(Path(tmp))
+            path = write_block(root, block)
+            findings = drawing.check_file(path, root=root)
+            self.assertIn("E_CHECK_MISSING", codes_of(findings))
+            messages = " ".join(item["message"] for item in findings)
+            self.assertIn("checklist", messages)
+            self.assertIn("ownership", messages)
+            self.assertFalse((root / "drawings" / "DRW-0009.rev1.json").exists())
+
     def test_event_only_is_accepted(self) -> None:
         block = registered_block()
         with tempfile.TemporaryDirectory() as tmp:
