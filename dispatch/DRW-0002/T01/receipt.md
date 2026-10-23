@@ -7,3 +7,4 @@ C-01 | {python} -m codist.plan --write | 0 | 已写入 docs/PROGRESS.md；派生
 C-02 | {python} -m codist.plan --check | 0 | docs/PROGRESS.md 与派生结果一致
 C-03 | {python} -m unittest tests.test_declaration_model | 0 | Ran 8 tests：21 键闭集、三件套、@1 不判 / @2 forced 拒、未知 schema 拒
 C-04 | {python} -m unittest tests.test_declaration_at2 | 0 | Ran 4 tests：隔离副本 @2 rev15 full 通过；真仓库 6 份字节 sha256 前后不变
+C-05 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | pass（rev14 已注册，重复校验放行）
