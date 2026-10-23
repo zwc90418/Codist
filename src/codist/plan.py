@@ -10,7 +10,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from .ledger_core import LedgerError
+from .ledger_core import LedgerBusy, LedgerError
 from .plan_model import derive, load_events
 from .plan_render import render
 
@@ -52,6 +52,9 @@ def main(argv: list[str] | None = None) -> int:
             print("生成进度所需的输入还没就位：账本没有事件", file=sys.stderr)
             return 3
         text = render(derive(root))
+    except LedgerBusy as exc:
+        print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+        return 4
     except LedgerError as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
         return 2
