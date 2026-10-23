@@ -14,3 +14,4 @@ C-08 | {python} -m unittest tests.test_drawing_contract | 0 | Ran 38 tests：产
 C-09 | {python} -m unittest discover -s tests -t . | 0 | Ran 470 tests：OK（补测后复跑；基线 446 + 本任务新增 24）
 C-10 | {python} -m unittest tests.test_check_registry | 0 | Ran 6 tests：仅 registry 拒、默认首次注册缺检查器拒、仅事件放行、hash 冲突 E_REGISTRY_MISMATCH、同 rev 改内容 E_REVISION_REWRITTEN、--require-checks 缺一项退 2
 C-11 | {python} -m unittest tests.test_registration_idempotent | 0 | Ran 2 tests：首次注册 +1、重复 +0、产物与 registry 字节不变；DRW-0002 rev1…14 仍在
+T01-audit | C-01…C-11 复跑（CHECK_MODULES 归 CLI 层后） | 0 | 11 条全部退出 0；C-09 Ran 470 tests OK；工作树干净
