@@ -10,3 +10,4 @@ C-04 | {python} -m unittest tests.test_declaration_at2 | 0 | Ran 4 tests：隔�
 C-05 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | pass（rev14 已注册，重复校验放行）
 C-06 | {python} -m codist.drawing check drawings/DRW-0001.md | 0 | pass（@1 只读兼容，不判闭集）
 C-07 | {python} -m unittest tests.test_drawing_codes_have_fix | 0 | Ran 7 tests：70 个 drawing 码 + 13 个其他入口码逐行派生，含 E_REGISTRY_MISMATCH
+C-08 | {python} -m unittest tests.test_drawing_contract | 0 | Ran 38 tests：产物、确认、版本、kind 闭集（含 baseline）全绿
