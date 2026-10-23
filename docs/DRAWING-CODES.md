@@ -1,0 +1,187 @@
+# 图纸校验终态码表
+
+本表是 `src/codist/drawing_codes.py` 的投影：码、组、fix 与归属任务都以该模块的
+常量（`DRAWING_CODES` / `CODE_GROUPS` / `CODE_OWNERS` / `OTHER_CODES`）为唯一事实。
+规模由闭集常量决定，本文件不写数字；`tests/test_drawing_codes_have_fix.py` 逐行比对。
+
+`drawing` 闭集（8.x）里的每个码都由校验器以 `drawing_finding` 发出；9.x 是同一张图
+登记的其他入口终态码，各自的闭集常量在对应模块里，本表只做一次登记。
+
+## 8.1 结构
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_BLOCK_MISSING` | 8.1 结构 | 在正文后加恰好一个 ```codist-drawing 围栏，围栏内放 JSON 对象 | DRW-0001（存量） |
+| `E_BLOCK_DUPLICATE` | 8.1 结构 | 删掉多余围栏，只保留一个 codist-drawing 块 | DRW-0001（存量） |
+| `E_BLOCK_NOT_JSON` | 8.1 结构 | 按 JSON 语法修正：去掉注释与尾逗号，检查引号与括号配对 | DRW-0001（存量） |
+| `E_DOC_BOM` | 8.1 结构 | 以 UTF-8 无 BOM 重新保存文件 | DRW-0001（存量） |
+| `E_SCHEMA_UNKNOWN` | 8.1 结构 | 把 schema 改成 "codist/drawing@1" | DRW-0001（存量） |
+| `E_FIELD_MISSING` | 8.1 结构 | 按 path 指向的位置补上该必填字段 | DRW-0001（存量） |
+| `E_FIELD_UNKNOWN` | 8.1 结构 | 删掉未定义字段，或改成正确字段名（常见：deps → depends_on） | DRW-0001（存量） |
+| `E_TYPE_MISMATCH` | 8.1 结构 | 按 message 把该字段改成声明的类型（字符串 / 整数 / 数组 / 对象） | DRW-0001（存量） |
+| `E_FIELD_OUT_OF_RANGE` | 8.1 结构 | 按 message 改正长度、条数或取值范围；删除多余项或补足最小条数 | DRW-0001（存量） |
+| `E_SCOPE_EMPTY` | 8.1 结构 | 补 scope{req_refs:[...],ac_refs:[...]}，两侧都非空、不重复，列出本图负责的条目 | DRW-0001（存量） |
+
+## 8.2 标识
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_ID_FORMAT` | 8.2 标识 | 改成 DRW-0001 / T01 / EP-01 / W-01 / ADR-001 / M1 形状 | DRW-0001（存量） |
+| `E_ID_DUPLICATE` | 8.2 标识 | 给重复的 id 重新编号，并同步 depends_on、wiring、created_by 等引用 | DRW-0001（存量） |
+| `E_REVISION_NOT_MONOTONIC` | 8.2 标识 | 把 revision 改成 drawings/REGISTRY.json 里最大 revision + 1 | DRW-0001（存量） |
+| `E_REVISION_REWRITTEN` | 8.2 标识 | 同 revision 的机器块已存在且哈希不同：恢复旧内容，或升 revision 后重签 | DRW-0001（存量） |
+
+## 8.3 图
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_DEPENDS_UNKNOWN` | 8.3 图 | 把 depends_on 改成已存在的 task_id，或补上被依赖的那个任务 | DRW-0001（存量） |
+| `E_DEPENDS_CYCLE` | 8.3 图 | 删一条依赖边打破环，并在 order_reason 写明为什么是这个顺序 | DRW-0001（存量） |
+| `E_ENTRY_UNREACHABLE` | 8.3 图 | 让它依赖某个已连接任务，或删掉它；entry 必须是唯一无依赖任务 | DRW-0001（存量） |
+| `E_INTEGRATION_MULTIPLE` | 8.3 图 | 只保留一个 kind:"integration"，其余改成 kind:"build" | DRW-0001（存量） |
+| `E_INTEGRATION_NOT_LAST` | 8.3 图 | 在集成任务的 depends_on 补齐所有其他 task_id，并在 steps 加入每个入口的 e2e 命令 | DRW-0001（存量） |
+| `E_PRD_HASH_MISMATCH` | 8.3 图 | 重跑 codist prd register / check，把 registry、账本与产物里的 prd_hash 复制进 prd.hash | DRW-0001（存量） |
+
+## 8.4 追溯
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_TRACE_EMPTY` | 8.4 追溯 | 补 traces{prd:{id,rev,hash},req_refs:[...],ac_refs:[...]}，至少 1 个 req + 1 个 ac | DRW-0001（存量） |
+| `E_TRACE_UNKNOWN` | 8.4 追溯 | 把引用改成 PRD 里存在的 REQ-xx / AC-xx，或先在 PRD 里补该条 | DRW-0001（存量） |
+| `E_TRACE_OUT_OF_SCOPE` | 8.4 追溯 | 把该条加进 scope 对应数组，或留给负责它的里程碑图纸 | DRW-0001（存量） |
+| `E_TRACE_REQ_UNCOVERED` | 8.4 追溯 | 加一个任务，或把该 REQ 挂到已有任务的 traces.req_refs 上 | DRW-0001（存量） |
+| `E_TRACE_AC_UNCOVERED` | 8.4 追溯 | 加一个任务，或把该 AC 挂到已有任务的 traces.ac_refs 上 | DRW-0001（存量） |
+
+## 8.5 架构
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_ARCH_DECL_MISSING` | 8.5 架构 | 在 declarations 补上 message 点名的键，并按 §5 的表写全形状 | DRW-0001（存量） |
+| `E_ARCH_DECL_NA_NO_REASON` | 8.5 架构 | 补 reason：为什么该声明不适用；不接受 {"status":"na"} 空理由 | DRW-0001（存量） |
+| `E_ARCH_REF_UNKNOWN` | 8.5 架构 | 先在 layers / modules 里声明该 id，或把引用改成已存在的 id | DRW-0001（存量） |
+| `E_LAYER_VIOLATION` | 8.5 架构 | 改调用方向，或改 layers 的 may_depend_on 并写 ADR 说明 | DRW-0001（存量） |
+| `E_CEILING_INVALID` | 8.5 架构 | 填正整数：{"file_lines":400,"type_members":15,"method_lines":60} | DRW-0001（存量） |
+| `E_ORPHAN_AUTHORITY` | 8.5 架构 | 加一条 wiring 把调用方接到该 authority，或删掉这项能力 | DRW-0001（存量） |
+| `E_AUTHORITY_DUPLICATE` | 8.5 架构 | 只留一个任务声明该 authority，另一个改成消费方并删掉重复项 | DRW-0001（存量） |
+| `E_AUTHORITY_EMPTY` | 8.5 架构 | 补 declarations.authority_of:["模块id#符号"]，写清本任务交付的能力 | DRW-0001（存量） |
+
+## 8.6 接线
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_WIRING_DANGLING` | 8.6 接线 | 改成已声明的 entrypoint:EP-xx 或 模块id#符号 | DRW-0001（存量） |
+| `E_WIRING_NO_E2E` | 8.6 接线 | 补 e2e{cmd,expect_exit}：真跑入口命令，不是单测 | DRW-0001（存量） |
+| `E_WIRING_NO_NEGATIVE` | 8.6 接线 | 补 negative{cmd,expect_exit}：畸形输入必须被拒绝 | DRW-0001（存量） |
+| `E_ENTRYPOINT_NO_E2E` | 8.6 接线 | 补 e2e{cmd,expect_exit}，cmd 与 invoke 一致 | DRW-0001（存量） |
+
+## 8.7 步骤
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_STEP_NON_CONTIGUOUS` | 8.7 步骤 | 把 steps[].n 从 1 重排到 N，不留空号、不重复 | DRW-0001（存量） |
+| `E_STEP_NO_RUN` | 8.7 步骤 | 补 run{id,cmd,expect_exit}；cmd 用 {python} -m ... | DRW-0001（存量） |
+| `E_DONE_WHEN_NO_FAIL` | 8.7 步骤 | 在 done_when.fail 写至少一条“看着绿但不算过”的反例断言 | DRW-0001（存量） |
+| `E_CMD_NOT_PORTABLE` | 8.7 步骤 | 改成 {python} -m ... + 仓库相对 POSIX 路径，去掉盘符、绝对路径与 ~ | DRW-0001（存量） |
+| `E_RED_EXPECT_ZERO` | 8.7 步骤 | 把该步 run.expect_exit 改成 1（red 的收据是失败），或去掉 intent:red 改成绿灯步骤 | DRW-0001（存量） |
+| `E_RED_NO_EXPECT` | 8.7 步骤 | 补 expect:"失败且原因匹配：<具体原因>"，说明红在哪、为什么不是测试自身写错 | DRW-0001（存量） |
+
+## 8.8 其他
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_EVIDENCE_UNKNOWN` | 8.8 其他 | 把 done_when.evidence 改成某个 step 的 run.id，或补上对应 run | DRW-0001（存量） |
+| `E_FORBIDDEN_INVALID` | 8.8 其他 | 改成仓库相对 POSIX glob，如 ".git/**"，不要绝对路径或 .. | DRW-0001（存量） |
+
+## 8.9 确认
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_CONFIRMATION_MISSING` | 8.9 确认 | 补 confirmation{"by":"operator","at":"<UTC>","drawing_hash":"<当前重算值>"} | DRW-0001（存量） |
+| `E_CONFIRMATION_STALE` | 8.9 确认 | 机器块改过了：把 confirmation.drawing_hash 更新为重算值并重新确认 | DRW-0001（存量） |
+| `E_CONFIRMATION_BY_INVALID` | 8.9 确认 | 改成 by:"operator"，或给 supervisor 补覆盖本图的 capability_ref | DRW-0001（存量） |
+
+## 8.10 声明与版本
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_SCHEMA_UNSUPPORTED` | 8.10 声明与版本 | 把 schema 改成已登记版本：@1 只读兼容，@2 用于新注册；未知版本不猜 | T01 |
+| `E_DECL_UNKNOWN` | 8.10 声明与版本 | 删掉未登记的声明键，或按三件套（REQ/AC + 可复跑收据 + schema 版本升位）先登记它 | T01 |
+| `E_DECL_NOT_REGISTERED` | 8.10 声明与版本 | 补齐三件套：一条 REQ/AC、一条可复跑收据、一次 schema 版本升位 | T01 |
+| `E_REGISTRY_MISMATCH` | 8.10 声明与版本 | 以账本为准：删掉或重建 drawings/REGISTRY.json 的冲突条目，必要时恢复账本事件对应的内容 | T01 |
+| `E_CHECK_MISSING` | 8.10 声明与版本 | 首次注册必须 @2 且六项检查模块齐全；补齐 message 点名的模块或版本后重跑 | T01 |
+
+## 8.11 属主
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_OWNER_UNKNOWN` | 8.11 属主 | 给该路径派生属主：模块 path_prefix、模块测试、OWNERS 表或 created 声明 | T02 |
+| `E_OWNER_DUPLICATE` | 8.11 属主 | 只保留一个属主：删掉重复的模块声明或 OWNERS 条目，或按 DEC-01 移交表让出 | T02 |
+
+## 8.12 裁决
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_DECISION_INCOMPLETE` | 8.12 裁决 | 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段 | T03 |
+| `E_DECISION_MISSING` | 8.12 裁决 | 给每个未被声明覆盖的缺口补一条 DEC-nn 记录，并让 decision_refs 指到它 | T03 |
+| `E_DECISION_REOPENED` | 8.12 裁决 | 不要重开已裁决的缺口：引用原 DEC-nn，或新开一个 id 并写明推翻条件 | T03 |
+
+## 8.13 八问
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_CHECKLIST_MISSING` | 8.13 八问 | 按八问补答案：属主、错误码、顺序、幂等、锁、配置、确定性、证据 | T04 |
+| `E_CHECKLIST_DANGLING` | 8.13 八问 | 把答案指到真实存在的 REQ/AC 或 DEC-nn；指不到就先补那条 | T04 |
+| `E_FIELD_NO_REQUIREMENT` | 8.13 八问 | 给该必填字段补一条 REQ 认领，或删掉该字段 | T04 |
+| `E_PREREQUISITE_UNKNOWN` | 8.13 八问 | prerequisite 只能是 prd_registered / task_accepted / milestone_confirmed / package_installed | T04 |
+
+## 8.14 里程碑
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_MILESTONE_UNKNOWN` | 8.14 里程碑 | 把 milestone 改成 docs/plan.milestones.json 里已确认的 id | T05 |
+| `E_MILESTONE_NOT_READY` | 8.14 里程碑 | 先收口前置里程碑，或按 DEC-10 的引导期例外登记收口器图 | T05 |
+
+## 8.15 关系与干跑
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_STEP_USES_LATER_ENTRYPOINT` | 8.15 关系与干跑 | 把该步骤移到创建该入口的任务之后，或在 depends_on 补上创建者 | T07 |
+| `E_ENTRY_CREATED_TWICE` | 8.15 关系与干跑 | 一个入口只能有一个 created_by；把另一个改成消费方 | T07 |
+| `E_MODULE_UNREACHABLE` | 8.15 关系与干跑 | 给该模块加一条 wiring，或删掉这个没有入口的模块 | T07 |
+| `E_DRY_RUN_MISSING` | 8.15 关系与干跑 | 先写 dispatch/<图纸>/dry-run.md 再首次注册 | T07 |
+| `E_DRY_RUN_OPEN` | 8.15 关系与干跑 | 把 dry-run.md 里每条缺口标成已处置（有落点或 DEC） | T07 |
+| `E_BASELINE_MUST_NOT` | 8.15 关系与干跑 | baseline 任务的 must_not 必须写「不得改实现」 | T07 |
+
+## 9.1 账本
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_LEDGER_SCHEMA` | 9.1 账本 | 按 11 字段封套与 type 闭集修正事件；坏段先归档再修 | T09 |
+| `E_PAYLOAD_TOO_LARGE` | 9.1 账本 | 把 payload 压到 4 KiB 以内，或拆成多条事件 | T09 |
+
+## 9.2 可移植性
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_PORT_PATH` | 9.2 可移植性 | 改成仓库相对 POSIX 路径 | T06 |
+| `E_PORT_HOSTNAME` | 9.2 可移植性 | 主机名只放运行时配置，不进仓库 | T06 |
+| `E_PORT_SECRET` | 9.2 可移植性 | 删掉明文凭据，改用 DSH_HOME 下的凭据文件 | T06 |
+| `E_DOCTOR_MISSING` | 9.2 可移植性 | 按 doctor 摘要补缺失项（解释器/包/布局/凭据） | T06 |
+
+## 9.3 PRD 侧
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_ANCHOR_MISSING` | 9.3 PRD 侧 | 恢复基线里的锚点，或按单调规则先改基线再重建 | T08 |
+| `E_TERM_UNDEFINED` | 9.3 PRD 侧 | 在 PRD 术语表定义该术语，或改掉这个词 | T08 |
+| `E_TERM_NO_SOURCE` | 9.3 PRD 侧 | 给术语定义补 source_refs 回指 reqdiscuss 锚点 | T08 |
+| `E_AC_UNREACHABLE` | 9.3 PRD 侧 | 把验收命令指向已存在的模块或测试文件；测试还没交付就先交付它 | T08 |
+| `E_REQ_REF_UNKNOWN` | 9.3 PRD 侧 | 把名字改成闭集里已有的，或先在闭集常量里登记 | T08 |
+
+## 9.4 越界
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_SCOPE_DRIFT` | 9.4 越界 | 把改动限制在声明覆盖的路径与行区间；越界改动要先改声明 | T02 |
+| `E_SCOPE_DECL_INVALID` | 9.4 越界 | 按声明的形状修正：路径用仓库相对 POSIX、目录条目以 / 结尾、目标不得在禁区 | T02 |
+

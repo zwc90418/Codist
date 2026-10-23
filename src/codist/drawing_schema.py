@@ -9,11 +9,12 @@ from __future__ import annotations
 import re
 from typing import Any, Sequence
 
-from .canonical import content_hash
+from .declarations import check_schema, drawing_hash
 from .drawing_codes import drawing_finding
-SCHEMA = "codist/drawing@1"
-TOP_REQUIRED = (    "schema", "drawing_id", "revision", "title", "milestone", "prd",
-    "scope", "entry", "architecture", "tasks", "forbidden",
+
+TOP_REQUIRED = (
+    "schema", "drawing_id", "revision", "title", "milestone", "prd", "scope",
+    "entry", "architecture", "tasks", "forbidden",
 )
 TOP_KEYS = frozenset(TOP_REQUIRED) | {"confirmation"}
 ARCH_REQUIRED = ("layers", "modules", "forbidden_edges", "ceilings", "entrypoints", "wiring")
@@ -24,7 +25,7 @@ TASK_REQUIRED = (
     "traces", "touches", "declarations",
 )
 TASK_KEYS = frozenset(TASK_REQUIRED) | {"order_reason"}
-TASK_KINDS = frozenset({"build", "fix", "integration"})
+TASK_KINDS = frozenset({"build", "fix", "integration", "baseline"})
 CONFIRMERS = frozenset({"operator", "supervisor"})
 
 DRAWING_ID_PATTERN = r"DRW-\d{4}"
@@ -120,11 +121,6 @@ def _typed(
             add(findings, "E_TYPE_MISMATCH", f"{path}/{key}", f"{key} 必须是{label}")
 
 
-def drawing_hash(block: dict[str, Any]) -> str:
-    """``sha256(canonical(机器块去掉 confirmation))``；签名不进哈希。"""
-    return content_hash({key: value for key, value in block.items() if key != "confirmation"})
-
-
 _TOP_TYPES = (
     ("schema", is_str, "字符串"), ("drawing_id", is_str, "字符串"), ("revision", is_int, "整数"),
     ("title", is_str, "字符串"), ("milestone", is_str, "字符串"), ("prd", is_dict, "对象"),
@@ -157,8 +153,8 @@ def check_structure(
     _unknown(block, TOP_KEYS, "", findings)
     _typed(block, _TOP_TYPES, "", findings)
 
-    if is_str(block.get("schema")) and block["schema"] != SCHEMA:
-        add(findings, "E_SCHEMA_UNKNOWN", "/schema", f"schema 必须是 {SCHEMA}")
+    if is_str(block.get("schema")):
+        check_schema(block, findings)
     title = block.get("title")
     if is_str(title) and not 1 <= len(title) <= MAX_TITLE:
         add(findings, "E_FIELD_OUT_OF_RANGE", "/title", f"title 长度必须在 1–{MAX_TITLE} 字之间")
@@ -178,7 +174,17 @@ def check_structure(
         if not is_str(item):
             add(findings, "E_TYPE_MISMATCH", f"/forbidden/{index}", "forbidden 条目必须是字符串")
     if is_dict(block.get("confirmation")):
-        _check_confirmation_shape(block["confirmation"], "/confirmation", findings)
+        # 签名对象只做形状；by / drawing_hash 的语义由 check_confirmation 判。
+        confirmation = block["confirmation"]
+        _required(confirmation, ("at",), "/confirmation", findings)
+        _unknown(confirmation, frozenset({"by", "at", "drawing_hash", "capability_ref"}), "/confirmation", findings)
+        _typed(
+            confirmation,
+            (("by", is_str, "字符串"), ("at", is_str, "字符串"),
+             ("drawing_hash", is_str, "字符串"), ("capability_ref", is_str, "字符串")),
+            "/confirmation",
+            findings,
+        )
 
 
 def _check_prd(item: dict[str, Any], path: str, findings: list[dict[str, str]]) -> None:
@@ -296,22 +302,6 @@ def _check_task(item: Any, path: str, findings: list[dict[str, str]]) -> None:
         add(findings, "E_FIELD_OUT_OF_RANGE", f"{path}/title", f"title 长度必须在 1–{MAX_TITLE} 字之间")
 
 
-def _check_confirmation_shape(
-    item: dict[str, Any], path: str, findings: list[dict[str, str]]
-) -> None:
-    # by / drawing_hash 缺失交给 E_CONFIRMATION_BY_INVALID / E_CONFIRMATION_STALE，
-    # 这里只保证确认对象里有签名时间且已知字段类型正确。
-    _required(item, ("at",), path, findings)
-    _unknown(item, frozenset({"by", "at", "drawing_hash", "capability_ref"}), path, findings)
-    _typed(
-        item,
-        (("by", is_str, "字符串"), ("at", is_str, "字符串"),
-         ("drawing_hash", is_str, "字符串"), ("capability_ref", is_str, "字符串")),
-        path,
-        findings,
-    )
-
-
 def check_ids(block: dict[str, Any], findings: list[dict[str, str]]) -> None:
     """标识格式与同类重复；引用一致性由各语义检查负责。"""
     drawing_id = block.get("drawing_id")
@@ -348,8 +338,14 @@ def check_revision(
     block: dict[str, Any],
     entries: Sequence[dict[str, Any]] | None,
     findings: list[dict[str, str]],
+    *,
+    ledger_confirms: bool = False,
 ) -> None:
-    """版本唯一性：无条目必须 1；同版本看 hash；否则必须 max+1。"""
+    """版本唯一性：无条目必须 1；同版本看 hash；否则必须 max+1。
+
+    ``ledger_confirms`` 为真时，registry 的旧 hash 只是索引过期，交给注册门禁报
+    ``E_REGISTRY_MISMATCH``，不再重复报 ``E_REVISION_REWRITTEN``。
+    """
     revision = block.get("revision")
     if not is_int(revision):
         return
@@ -359,11 +355,12 @@ def check_revision(
     if entries is None:
         return
     drawing_id = block.get("drawing_id")
+    current = drawing_hash(block)
     mine = [entry for entry in entries if is_dict(entry) and entry.get("drawing_id") == drawing_id]
     versions = [entry["revision"] for entry in mine if is_int(entry.get("revision"))]
     stored = next((entry for entry in mine if entry.get("revision") == revision), None)
     if stored is not None:
-        if stored.get("drawing_hash") != drawing_hash(block):
+        if stored.get("drawing_hash") != current and not ledger_confirms:
             add(findings, "E_REVISION_REWRITTEN", "/revision",
                 f"{drawing_id} rev{revision} 已存在且 drawing_hash 不同；同版本不许改写")
         return

@@ -6,7 +6,9 @@ import contextlib
 import io
 import json
 import re
+import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -22,6 +24,34 @@ from tests.drawing_support import drawing_markdown, minimal_drawing, signed_draw
 from tests.support import ROOT, codes_of, sample_block, sample_markdown, signed_sample
 
 
+@contextlib.contextmanager
+def fake_checkers():
+    """首次注册要求六项检查器齐全；T02–T09 尚未交付，用空实现只证明门禁形状。"""
+    names = {
+        "checklist": "check",
+        "decision": "check",
+        "drawing_relations": "check_relations",
+        "prd_revision": "check_milestone",
+        "ownership": "check_registration",
+    }
+    stubs = {}
+    for module_name, attribute in names.items():
+        module = types.ModuleType(f"codist.{module_name}")
+        setattr(module, attribute, lambda block, findings: None)
+        stubs[f"codist.{module_name}"] = module
+    with mock.patch.dict(sys.modules, stubs):
+        yield
+
+
+def at2_signed(prd_block: dict | None = None) -> dict:
+    return signed_drawing(prd_block, schema="codist/drawing@2")
+
+
+def full_check(path: Path, root: Path) -> list[dict[str, str]]:
+    with fake_checkers():
+        return drawing.check_file(path, root=root)
+
+
 def validate(block: dict, *, stage: str = "list", entries=None, prd_block=None, **kwargs):
     return drawing.validate_machine(
         block,
@@ -33,13 +63,13 @@ def validate(block: dict, *, stage: str = "list", entries=None, prd_block=None, 
 
 
 def prepare_root(root: Path) -> Path:
-    """注册样例 PRD，再写一份已签名的最小图纸。"""
+    """注册样例 PRD，再写一份已签名的 @2 最小图纸。"""
     (root / "prd").mkdir()
     (root / "prd" / "PRD-0001.md").write_text(sample_markdown(signed_sample()), encoding="utf-8")
     assert prd.register_file(root / "prd" / "PRD-0001.md", root=root)["ok"]
     (root / "drawings").mkdir()
     path = root / "drawings" / "DRW-0001.md"
-    path.write_text(drawing_markdown(signed_drawing()), encoding="utf-8")
+    path.write_text(drawing_markdown(at2_signed()), encoding="utf-8")
     return path
 
 
@@ -70,9 +100,9 @@ class ContractValidationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path = prepare_root(root)
-            self.assertEqual(drawing.check_file(path, root=root), [])
+            self.assertEqual(full_check(path, root), [])
 
-            expected = artifact_bytes(signed_drawing())
+            expected = artifact_bytes(at2_signed())
             artifact = root / "drawings" / "DRW-0001.rev1.json"
             self.assertEqual(artifact.read_bytes(), expected)
             document = json.loads(artifact.read_text(encoding="utf-8"))
@@ -91,27 +121,27 @@ class ContractValidationTest(unittest.TestCase):
                 set(payload),
                 {"drawing_id", "revision", "drawing_hash", "json_hash", "prd", "task_ids"},
             )
-            self.assertEqual(payload["drawing_hash"], drawing_hash(signed_drawing()))
+            self.assertEqual(payload["drawing_hash"], drawing_hash(at2_signed()))
             self.assertEqual(payload["json_hash"], sha256_hex(expected))
             self.assertEqual(payload["task_ids"], ["T01"])
-            self.assertEqual(payload["prd"], signed_drawing()["prd"])
+            self.assertEqual(payload["prd"], at2_signed()["prd"])
 
             registry = json.loads((root / "drawings" / "REGISTRY.json").read_text(encoding="utf-8"))
             self.assertEqual(registry["schema"], "codist/drawing-registry@1")
             self.assertEqual(len(registry["entries"]), 1)
             self.assertEqual(registry["entries"][0]["at"], event["at"])
-            self.assertEqual(registry["entries"][0]["prd_hash"], signed_drawing()["prd"]["hash"])
+            self.assertEqual(registry["entries"][0]["prd_hash"], at2_signed()["prd"]["hash"])
 
     def test_repeated_full_is_idempotent(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path = prepare_root(root)
-            self.assertEqual(drawing.check_file(path, root=root), [])
+            self.assertEqual(full_check(path, root), [])
             artifact = root / "drawings" / "DRW-0001.rev1.json"
             first = artifact.read_bytes()
             before = len(Ledger(root).events())
 
-            self.assertEqual(drawing.check_file(path, root=root), [])
+            self.assertEqual(full_check(path, root), [])
             self.assertEqual(artifact.read_bytes(), first)
             self.assertEqual(len(Ledger(root).events()), before)
             registry = json.loads((root / "drawings" / "REGISTRY.json").read_text(encoding="utf-8"))
@@ -121,11 +151,11 @@ class ContractValidationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path = prepare_root(root)
-            block = signed_drawing()
+            block = at2_signed()
             del block["confirmation"]
             path.write_text(drawing_markdown(block), encoding="utf-8")
 
-            findings = drawing.check_file(path, root=root)
+            findings = full_check(path, root)
             self.assertIn("E_CONFIRMATION_MISSING", codes_of(findings))
             self.assertFalse((root / "drawings" / "DRW-0001.rev1.json").exists())
             self.assertFalse((root / "drawings" / "REGISTRY.json").exists())
@@ -214,7 +244,7 @@ class PrdCrossCheckTest(unittest.TestCase):
             registry["entries"][0]["prd_hash"] = "0" * 64
             registry_path.write_text(json.dumps(registry), encoding="utf-8")
 
-            findings = drawing.check_file(path, root=root)
+            findings = full_check(path, root)
             self.assertIn("E_PRD_HASH_MISMATCH", codes_of(findings))
             self.assertFalse((root / "drawings" / "DRW-0001.rev1.json").exists())
 
@@ -265,6 +295,20 @@ class RevisionTest(unittest.TestCase):
         self.assertIn("E_REVISION_REWRITTEN", codes_of(findings))
 
 
+class TaskKindTest(unittest.TestCase):
+    """X-07：kind 闭集含 baseline（REQ-45），闭集外的值一律拒。"""
+
+    def test_baseline_kind_is_accepted(self) -> None:
+        block = minimal_drawing()
+        block["tasks"][0]["kind"] = "baseline"
+        self.assertEqual(validate(block), [])
+
+    def test_yellow_kind_is_rejected(self) -> None:
+        block = minimal_drawing()
+        block["tasks"][0]["kind"] = "yellow"
+        self.assertIn("E_TYPE_MISMATCH", codes_of(validate(block)))
+
+
 class ScopeTest(unittest.TestCase):
     def test_missing_scope(self) -> None:
         block = minimal_drawing()
@@ -308,9 +352,10 @@ class CliTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path = prepare_root(root)
-            code, out, _ = self._run(
-                ["check", str(path), "--root", str(root), "--json"]
-            )
+            with fake_checkers():
+                code, out, _ = self._run(
+                    ["check", str(path), "--root", str(root), "--json"]
+                )
             self.assertEqual(code, 0)
             self.assertEqual(json.loads(out), [])
 

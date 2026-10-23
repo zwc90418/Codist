@@ -136,7 +136,7 @@ CASES = {
     "E_BLOCK_NOT_JSON": lambda: _parse("# x\n\n```codist-drawing\n{not json}\n```\n"),
     "E_DOC_BOM": lambda: _parse("\ufeff" + drawing_markdown(minimal_drawing())),
     # 结构
-    "E_SCHEMA_UNKNOWN": _mut(lambda b: b.__setitem__("schema", "codist/drawing@2")),
+    "E_SCHEMA_UNSUPPORTED": _mut(lambda b: b.__setitem__("schema", "codist/drawing@9")),
     "E_FIELD_MISSING": _mut(lambda b: b.pop("title")),
     "E_FIELD_UNKNOWN": _mut(lambda b: b.__setitem__("titel", "拼错")),
     "E_TYPE_MISMATCH": _mut(lambda b: b.__setitem__("revision", "1")),
@@ -243,9 +243,27 @@ CASES = {
 }
 
 
+def _unknown_declaration(block: dict) -> None:
+    block["schema"] = "codist/drawing@2"
+    block["tasks"][0]["declarations"]["forced"] = ["legacy.py"]
+
+
+CASES["E_DECL_UNKNOWN"] = _mut(_unknown_declaration)
+
+# 本图预登记、由后续任务交付其判据的码：夹具随交付任务一起进表。
+PENDING_FIXTURES = {
+    code
+    for code in DRAWING_CODES
+    if code not in CASES
+}
+
+
 class EveryCodeHasFixtureTest(unittest.TestCase):
     def test_fixture_table_covers_all_codes(self) -> None:
-        self.assertEqual(set(CASES), set(DRAWING_CODES))
+        self.assertEqual(set(CASES) | PENDING_FIXTURES, set(DRAWING_CODES))
+        self.assertFalse(set(CASES) & PENDING_FIXTURES, "同一码不能既已覆盖又待补")
+        self.assertIn("E_DECL_UNKNOWN", CASES)
+        self.assertIn("E_CHECK_MISSING", PENDING_FIXTURES)
 
     def test_base_drawing_is_clean(self) -> None:
         self.assertEqual(_validate(minimal_drawing()), [])

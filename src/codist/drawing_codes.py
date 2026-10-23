@@ -85,7 +85,196 @@ DRAWING_CODES: dict[str, Code] = {
     "E_CONFIRMATION_BY_INVALID": Code(
         '改成 by:"operator"，或给 supervisor 补覆盖本图的 capability_ref'
     ),
+    # §8.10 声明与版本（DRW-0002 / T01）
+    "E_SCHEMA_UNSUPPORTED": Code(
+        "把 schema 改成已登记版本：@1 只读兼容，@2 用于新注册；未知版本不猜"
+    ),
+    "E_DECL_UNKNOWN": Code(
+        "删掉未登记的声明键，或按三件套（REQ/AC + 可复跑收据 + schema 版本升位）先登记它"
+    ),
+    "E_DECL_NOT_REGISTERED": Code(
+        "补齐三件套：一条 REQ/AC、一条可复跑收据、一次 schema 版本升位"
+    ),
+    "E_REGISTRY_MISMATCH": Code(
+        "以账本为准：删掉或重建 drawings/REGISTRY.json 的冲突条目，必要时恢复账本事件对应的内容"
+    ),
+    "E_CHECK_MISSING": Code(
+        "首次注册必须 @2 且六项检查模块齐全；补齐 message 点名的模块或版本后重跑"
+    ),
+    # §8.11 属主（T02）
+    "E_OWNER_UNKNOWN": Code(
+        "给该路径派生属主：模块 path_prefix、模块测试、OWNERS 表或 created 声明"
+    ),
+    "E_OWNER_DUPLICATE": Code(
+        "只保留一个属主：删掉重复的模块声明或 OWNERS 条目，或按 DEC-01 移交表让出"
+    ),
+    # §8.12 裁决（T03）
+    "E_DECISION_INCOMPLETE": Code(
+        "补全五段 gap / options / decision / owner / revisit；缺哪段补哪段"
+    ),
+    "E_DECISION_MISSING": Code(
+        "给每个未被声明覆盖的缺口补一条 DEC-nn 记录，并让 decision_refs 指到它"
+    ),
+    "E_DECISION_REOPENED": Code(
+        "不要重开已裁决的缺口：引用原 DEC-nn，或新开一个 id 并写明推翻条件"
+    ),
+    # §8.13 注册前八问（T04）
+    "E_CHECKLIST_MISSING": Code(
+        "按八问补答案：属主、错误码、顺序、幂等、锁、配置、确定性、证据"
+    ),
+    "E_CHECKLIST_DANGLING": Code(
+        "把答案指到真实存在的 REQ/AC 或 DEC-nn；指不到就先补那条"
+    ),
+    "E_FIELD_NO_REQUIREMENT": Code(
+        "给该必填字段补一条 REQ 认领，或删掉该字段"
+    ),
+    "E_PREREQUISITE_UNKNOWN": Code(
+        "prerequisite 只能是 prd_registered / task_accepted / milestone_confirmed / package_installed"
+    ),
+    # §8.14 里程碑（T05）
+    "E_MILESTONE_UNKNOWN": Code(
+        "把 milestone 改成 docs/plan.milestones.json 里已确认的 id"
+    ),
+    "E_MILESTONE_NOT_READY": Code(
+        "先收口前置里程碑，或按 DEC-10 的引导期例外登记收口器图"
+    ),
+    # §8.15 关系层与干跑（T07）
+    "E_STEP_USES_LATER_ENTRYPOINT": Code(
+        "把该步骤移到创建该入口的任务之后，或在 depends_on 补上创建者"
+    ),
+    "E_ENTRY_CREATED_TWICE": Code(
+        "一个入口只能有一个 created_by；把另一个改成消费方"
+    ),
+    "E_MODULE_UNREACHABLE": Code(
+        "给该模块加一条 wiring，或删掉这个没有入口的模块"
+    ),
+    "E_DRY_RUN_MISSING": Code(
+        "先写 dispatch/<图纸>/dry-run.md 再首次注册"
+    ),
+    "E_DRY_RUN_OPEN": Code(
+        "把 dry-run.md 里每条缺口标成已处置（有落点或 DEC）"
+    ),
+    "E_BASELINE_MUST_NOT": Code(
+        "baseline 任务的 must_not 必须写「不得改实现」"
+    ),
 }
+
+# 码表九组（存量 8.1–8.9 与 DRW-0002 的 8.10–8.15）；顺序即文档顺序。
+_GROUPED_CODES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("8.1 结构", ("E_BLOCK_MISSING", "E_BLOCK_DUPLICATE", "E_BLOCK_NOT_JSON", "E_DOC_BOM",
+                 "E_SCHEMA_UNKNOWN", "E_FIELD_MISSING", "E_FIELD_UNKNOWN", "E_TYPE_MISMATCH",
+                 "E_FIELD_OUT_OF_RANGE", "E_SCOPE_EMPTY")),
+    ("8.2 标识", ("E_ID_FORMAT", "E_ID_DUPLICATE", "E_REVISION_NOT_MONOTONIC",
+                 "E_REVISION_REWRITTEN")),
+    ("8.3 图", ("E_DEPENDS_UNKNOWN", "E_DEPENDS_CYCLE", "E_ENTRY_UNREACHABLE",
+                "E_INTEGRATION_MULTIPLE", "E_INTEGRATION_NOT_LAST", "E_PRD_HASH_MISMATCH")),
+    ("8.4 追溯", ("E_TRACE_EMPTY", "E_TRACE_UNKNOWN", "E_TRACE_OUT_OF_SCOPE",
+                 "E_TRACE_REQ_UNCOVERED", "E_TRACE_AC_UNCOVERED")),
+    ("8.5 架构", ("E_ARCH_DECL_MISSING", "E_ARCH_DECL_NA_NO_REASON", "E_ARCH_REF_UNKNOWN",
+                 "E_LAYER_VIOLATION", "E_CEILING_INVALID", "E_ORPHAN_AUTHORITY",
+                 "E_AUTHORITY_DUPLICATE", "E_AUTHORITY_EMPTY")),
+    ("8.6 接线", ("E_WIRING_DANGLING", "E_WIRING_NO_E2E", "E_WIRING_NO_NEGATIVE",
+                 "E_ENTRYPOINT_NO_E2E")),
+    ("8.7 步骤", ("E_STEP_NON_CONTIGUOUS", "E_STEP_NO_RUN", "E_DONE_WHEN_NO_FAIL",
+                 "E_CMD_NOT_PORTABLE", "E_RED_EXPECT_ZERO", "E_RED_NO_EXPECT")),
+    ("8.8 其他", ("E_EVIDENCE_UNKNOWN", "E_FORBIDDEN_INVALID")),
+    ("8.9 确认", ("E_CONFIRMATION_MISSING", "E_CONFIRMATION_STALE", "E_CONFIRMATION_BY_INVALID")),
+    ("8.10 声明与版本", ("E_SCHEMA_UNSUPPORTED", "E_DECL_UNKNOWN", "E_DECL_NOT_REGISTERED",
+                       "E_REGISTRY_MISMATCH", "E_CHECK_MISSING")),
+    ("8.11 属主", ("E_OWNER_UNKNOWN", "E_OWNER_DUPLICATE")),
+    ("8.12 裁决", ("E_DECISION_INCOMPLETE", "E_DECISION_MISSING", "E_DECISION_REOPENED")),
+    ("8.13 八问", ("E_CHECKLIST_MISSING", "E_CHECKLIST_DANGLING", "E_FIELD_NO_REQUIREMENT",
+                  "E_PREREQUISITE_UNKNOWN")),
+    ("8.14 里程碑", ("E_MILESTONE_UNKNOWN", "E_MILESTONE_NOT_READY")),
+    ("8.15 关系与干跑", ("E_STEP_USES_LATER_ENTRYPOINT", "E_ENTRY_CREATED_TWICE",
+                       "E_MODULE_UNREACHABLE", "E_DRY_RUN_MISSING", "E_DRY_RUN_OPEN",
+                       "E_BASELINE_MUST_NOT")),
+)
+CODE_GROUPS: dict[str, str] = {
+    code: group for group, codes in _GROUPED_CODES for code in codes
+}
+_OWNER_BY_GROUP = {
+    "8.10 声明与版本": "T01",
+    "8.11 属主": "T02",
+    "8.12 裁决": "T03",
+    "8.13 八问": "T04",
+    "8.14 里程碑": "T05",
+    "8.15 关系与干跑": "T07",
+}
+# 归属任务：存量码记交付它的那张图，本图新码记具体任务。
+CODE_OWNERS: dict[str, str] = {
+    code: _OWNER_BY_GROUP.get(group, "DRW-0001（存量）")
+    for code, group in CODE_GROUPS.items()
+}
+
+# 其他入口的终态码：不进 drawing_finding 的闭集，但本图一并登记进码表文档。
+OTHER_CODES: dict[str, dict[str, str]] = {
+    "E_LEDGER_SCHEMA": {
+        "group": "9.1 账本", "owner": "T09",
+        "fix": "按 11 字段封套与 type 闭集修正事件；坏段先归档再修",
+    },
+    "E_PAYLOAD_TOO_LARGE": {
+        "group": "9.1 账本", "owner": "T09",
+        "fix": "把 payload 压到 4 KiB 以内，或拆成多条事件",
+    },
+    "E_PORT_PATH": {
+        "group": "9.2 可移植性", "owner": "T06",
+        "fix": "改成仓库相对 POSIX 路径",
+    },
+    "E_PORT_HOSTNAME": {
+        "group": "9.2 可移植性", "owner": "T06",
+        "fix": "主机名只放运行时配置，不进仓库",
+    },
+    "E_PORT_SECRET": {
+        "group": "9.2 可移植性", "owner": "T06",
+        "fix": "删掉明文凭据，改用 DSH_HOME 下的凭据文件",
+    },
+    "E_DOCTOR_MISSING": {
+        "group": "9.2 可移植性", "owner": "T06",
+        "fix": "按 doctor 摘要补缺失项（解释器/包/布局/凭据）",
+    },
+    "E_ANCHOR_MISSING": {
+        "group": "9.3 PRD 侧", "owner": "T08",
+        "fix": "恢复基线里的锚点，或按单调规则先改基线再重建",
+    },
+    "E_TERM_UNDEFINED": {
+        "group": "9.3 PRD 侧", "owner": "T08",
+        "fix": "在 PRD 术语表定义该术语，或改掉这个词",
+    },
+    "E_TERM_NO_SOURCE": {
+        "group": "9.3 PRD 侧", "owner": "T08",
+        "fix": "给术语定义补 source_refs 回指 reqdiscuss 锚点",
+    },
+    "E_AC_UNREACHABLE": {
+        "group": "9.3 PRD 侧", "owner": "T08",
+        "fix": "把验收命令指向已存在的模块或测试文件；测试还没交付就先交付它",
+    },
+    "E_REQ_REF_UNKNOWN": {
+        "group": "9.3 PRD 侧", "owner": "T08",
+        "fix": "把名字改成闭集里已有的，或先在闭集常量里登记",
+    },
+    "E_SCOPE_DRIFT": {
+        "group": "9.4 越界", "owner": "T02",
+        "fix": "把改动限制在声明覆盖的路径与行区间；越界改动要先改声明",
+    },
+    "E_SCOPE_DECL_INVALID": {
+        "group": "9.4 越界", "owner": "T02",
+        "fix": "按声明的形状修正：路径用仓库相对 POSIX、目录条目以 / 结尾、目标不得在禁区",
+    },
+}
+
+
+def terminal_rows() -> dict[str, dict[str, str]]:
+    """码表文档的全部行：drawing 闭集 + 其他入口的终态码。"""
+    rows: dict[str, dict[str, str]] = {}
+    for code, spec_ in DRAWING_CODES.items():
+        rows[code] = {
+            "group": CODE_GROUPS[code],
+            "fix": spec_.fix,
+            "owner": CODE_OWNERS[code],
+        }
+    rows.update(OTHER_CODES)
+    return rows
 
 
 def spec(code: str) -> Code:

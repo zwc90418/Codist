@@ -70,7 +70,7 @@ def minimal_task(
     }
 
 
-def minimal_drawing(prd_block: dict | None = None) -> dict:
+def minimal_drawing(prd_block: dict | None = None, *, schema: str = "codist/drawing@1") -> dict:
     """能通过 list 校验的最小图纸：1 个 build 任务、1 个入口、1 条 wiring。"""
     prd_source = sample_block() if prd_block is None else prd_block
     prd = {
@@ -81,7 +81,7 @@ def minimal_drawing(prd_block: dict | None = None) -> dict:
     task = minimal_task()
     task["traces"]["prd"] = copy.deepcopy(prd)
     return {
-        "schema": "codist/drawing@1",
+        "schema": schema,
         "drawing_id": "DRW-0001",
         "revision": 1,
         "title": "最小图纸",
@@ -142,9 +142,9 @@ def minimal_drawing(prd_block: dict | None = None) -> dict:
     }
 
 
-def signed_drawing(prd_block: dict | None = None) -> dict:
+def signed_drawing(prd_block: dict | None = None, *, schema: str = "codist/drawing@1") -> dict:
     """最小图纸 + operator 确认；drawing_hash 按当前机器块重算。"""
-    block = minimal_drawing(prd_block)
+    block = minimal_drawing(prd_block, schema=schema)
     block["confirmation"] = {
         "by": "operator",
         "at": "2026-10-20T00:00:00.000Z",

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Iterable, Sequence
 
 from .canonical import sha256_hex
+from .declarations import CHECK_MODULES, register_check, run_attached_checks
 from .drawing_checks import run_checks
 from .drawing_codes import DRAWING_CODES, drawing_finding
 from .drawing_parse import parse_document
@@ -50,6 +51,7 @@ def validate_machine(
     ledger_events: Iterable[dict[str, Any]] | None = None,
     artifact_dir: str | Path | None = None,
     prd_registry_entries: Iterable[dict[str, Any]] | None = None,
+    missing_checkers: list[str] | None = None,
 ) -> list[dict[str, str]]:
     """校验机器块。
 
@@ -60,6 +62,7 @@ def validate_machine(
     - ``prd_block``：PRD 机器块，用于追溯 id 与重算 ``prd_hash``。
     - ``ledger_events`` / ``artifact_dir``：账本事件与 ``prd/`` 产物目录；
       ``None`` 跳过对应一侧。``prd_registry_entries`` 是 ``prd/REGISTRY.json``。
+    - ``missing_checkers``：传入列表时收集未就位的检查器，供注册门禁判定六项。
     """
     if stage not in {"list", "full"}:
         raise ValueError(f"未知阶段：{stage}")
@@ -70,8 +73,11 @@ def validate_machine(
         return findings
 
     check_ids(block, findings)
-    check_revision(block, registry_entries, findings)
-    _check_ledger_revision(block, ledger_events, findings)
+    confirmed = _check_ledger_revision(block, ledger_events, findings)
+    check_revision(block, registry_entries, findings, ledger_confirms=confirmed)
+    absent = run_attached_checks(block, findings)
+    if missing_checkers is not None:
+        missing_checkers.extend(absent)
     run_checks(block, prd_block, findings)
     check_prd_consistency(
         block,
@@ -102,10 +108,13 @@ def _check_ledger_revision(
     block: dict[str, Any],
     events: Iterable[dict[str, Any]] | None,
     findings: list[dict[str, str]],
-) -> None:
-    """账本也是图纸版本的判据：同版本不同哈希必须拒绝，不能靠 registry 缺失绕过。"""
+) -> bool:
+    """账本也是图纸版本的判据：同版本不同哈希必须拒绝，不能靠 registry 缺失绕过。
+
+    返回账本是否已确认当前块（同 id / rev / hash）；registry 冲突由注册门禁判定。
+    """
     if events is None:
-        return
+        return False
     drawing_id = block.get("drawing_id")
     revision = block.get("revision")
     current = drawing_hash(block) if is_dict(block) else ""
@@ -124,7 +133,9 @@ def _check_ledger_revision(
                 "/revision",
                 f"账本已有 {drawing_id} rev{revision} 且 drawing_hash 不同；同版本不许改写",
             )
-        return
+            return False
+        return True
+    return False
 
 
 def check_file(
@@ -132,6 +143,7 @@ def check_file(
     *,
     stage: str = "full",
     root: str | Path = ".",
+    require_checks: bool = False,
 ) -> list[dict[str, str]]:
     """读一份图纸并校验；full 通过后在写者锁内落事件、产物与 registry。"""
     block, parse_findings = read_document(path)
@@ -142,7 +154,7 @@ def check_file(
         if prd_findings:
             return prd_findings
         ledger = Ledger(root)
-        return validate_machine(
+        return prd_findings + validate_machine(
             block,
             stage="list",
             prd_block=prd_block,
@@ -155,16 +167,30 @@ def check_file(
     prd_block, prd_findings = read_prd_block(root, block)
     ledger = Ledger(root)
     with ledger.locked():
+        events = ledger.verified_events()
+        entries = load_registry(root)
+        missing: list[str] = []
         findings = validate_machine(
             block,
             stage="full",
             prd_block=prd_block,
-            registry_entries=load_registry(root),
-            ledger_events=ledger.verified_events(),
+            registry_entries=entries,
+            ledger_events=events,
             artifact_dir=Path(root) / "prd",
             prd_registry_entries=load_prd_registry(root),
+            missing_checkers=missing,
         )
         findings = prd_findings + findings
+        if findings:
+            return findings
+        register_check(
+            block,
+            events=events,
+            entries=entries,
+            missing=missing,
+            require_checks=require_checks,
+            findings=findings,
+        )
         if findings:
             return findings
         _commit(root, block, ledger=ledger, locked=True)
@@ -260,6 +286,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="list = 确认前自检（不写盘）；full = 正式校验（要求签名并落产物）",
     )
     check.add_argument("--json", action="store_true", dest="as_json", help="输出 findings JSON")
+    check.add_argument(
+        "--require-checks",
+        action="store_true",
+        dest="require_checks",
+        help="不看注册表：任何 full 都要求六项检查器齐全",
+    )
     check.add_argument("--root", default=".", help="项目根目录（registry / 产物相对它定位）")
 
     try:
@@ -270,7 +302,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 3
 
     try:
-        findings = check_file(args.file, stage=args.stage, root=args.root)
+        findings = check_file(
+            args.file, stage=args.stage, root=args.root, require_checks=args.require_checks
+        )
     except LedgerBusy as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
         return 4
