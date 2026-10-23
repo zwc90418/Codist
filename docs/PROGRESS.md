@@ -25,7 +25,7 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | 需求 | 内容 | 来源 | 里程碑 | 状态 | 交付它的任务 |
 |---|---|---|---|---|---|
 | REQ-01 | 真值只有 ledger/ 下的 append-only JSONL（带 prev_hash 链），同一时刻只有一个物理写者。status、current_task、progress、评审待办全部由 fold(events) 派生，不落盘；快照是可删缓存，与链不一致即丢弃重建。不引入持久数据库参与任何判据。 | 用户 | M1 | 当前任务 | T01 T02 T03 |
-| REQ-02 | 账本事件封套固定 11 字段，type 取自 31 类闭集；payload 内零时间戳（唯一例外是 prd.registered.payload.confirmed_at，它是签名事实）。hash 覆盖 v…prev_hash，不含自身；首条 prev_hash 为 64 个 0。 | 用户 | M1 | 图纸已注册 | T09 T10 |
+| REQ-02 | 账本事件封套固定 11 字段，type 取自事件闭集（规模由代码的单一常量决定）；payload 内零时间戳（唯一例外是 prd.registered.payload.confirmed_at，它是签名事实）。hash 覆盖 v…prev_hash，不含自身；首条 prev_hash 为 64 个 0。 | 用户 | M1 | 图纸已注册 | T09 T10 |
 | REQ-03 | 谁能发起哪类事件，由一份能力表在一处判定：事件类型 → 允许角色闭集，未登记的类型一律不得发起，不默认放行给任何人；表必须覆盖事件闭集里的每个类型。被拒的发起动作本身也留痕：写一条 capability.denied，actor 记发起角色，payload 带事件类型、角色与原因，任何人不得删改。正文不枚举角色与事件的对应关系。 | 用户 | M1 | 当前任务 | T01 |
 | REQ-04 | 切段用高水位，不用硬墙：段内用量达到上限的 90%（8 MiB 或 20000 条任一）时，下一次写入前必须先切段；写前未到 90%、写后超过 100% 也照常写完，不截断不回滚。触发点在追加路径，rotate --force 只是把同一动作手动化。段号与归档顺序由 seq 决定，不看时间；链跨段连续，运行期追加只读最新段；冷启动时 HEAD / snapshot 缺失按缓存重建，只有 HEAD 与链不符才追加 system.recovered。 | 用户 | M1 | 当前任务 | T01 T02 T04 T03 |
 | REQ-05 | 同一 commit 加达标环境即可在任意机器继续，机器之间不传状态文件。内容哈希的输入不得出现绝对路径、盘符、主机名、用户名、时间戳或换行风格；路径一律仓库相对 POSIX；命令一律 {python} -m ...；解释器只在启动器一处解析。 | 用户 | M1 | 当前实施图纸 | T06 T10 |
@@ -48,9 +48,9 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-22 | 图级字段含 architecture（层与模块、依赖方向）、confirmation（operator 或 supervisor 代签）、scope（本图覆盖的 REQ 列表）与 milestone（已确认划分里的 id，只存 M1 / M2 形式的字符串）。覆盖只在 scope 内判定，整份 PRD 与按里程碑切图由此兼容。 | 用户 | M1 | 当前任务 | T01 |
 | REQ-23 | 每个任务必须写清交付什么：deliverables 列产物，expected 是机器断言（command/file/manual），must_not 列禁止事项，且 machine 断言必须绑定本任务 run 并进入 done_when.evidence。写不出交付物的任务不算设计完。 | 用户 | M1 | 当前任务 | T01 |
 | REQ-24 | 图纸校验器 {python} -m codist.drawing check 支持 --stage list（确认前只读自检）与正式校验；结构错短路，其余一次给全；确认前不写产物，失败不写产物。 | 用户 | M1 | 当前任务 | T01 |
-| REQ-25 | 图纸校验器码表 48 个（已实现），全部 block，每个码带可执行 fix，覆盖结构、标识、图、追溯、架构、接线、步骤、其他、确认与一致性九组；REQ-34、36、38、40 引入的新码在实现时并入本表。 | 用户 | M1 | 当前任务 | T01 |
+| REQ-25 | 图纸校验器码表是一个闭集，规模由代码里的单一闭集常量决定，PRD 不写字面量；每个码都 block、带可执行 fix，覆盖结构、标识、图、追溯、架构、接线、步骤、其他、确认与一致性九组；新增码随需求一起进闭集，并同时给出 fix 与一条收据。 | 用户 | M1 | 当前任务 | T01 |
 | REQ-26 | 注册产物 drawings/<id>.rev<n>.json 由校验器独占写，只追加；它是从 md 与账本可重建的派生物，不是第二真值。 | 用户 | M1 | 当前任务 | T01 |
-| REQ-27 | 规模上限取 400 行文件、15 个模块、60 条任务，来自实测 p75–p90。上限走高水位：文件到 360 行或任务到 54 条时不得再往里加，新东西另起文件或另开图；一次写入把文件带过 400 行不硬截断，但下一次改动前必须先处理。存量已超限的文件视为已越线，不得再增。图纸可由 supervisor 代确认，但必须带 capability_ref 且授权范围覆盖该图；代签只代表一致与完整，不授权改需求。PRD 永远 operator 确认。集成任务 0 或 1 个。 | 用户 | M1 | 当前任务 | T01 |
+| REQ-27 | 规模上限取 400 行文件、15 个模块、60 条任务（实测 p75–p90），走高水位：文件到 360 行或任务到 54 条时不得再往里加，新东西另起文件或另开图；一次写入把文件带过 400 行不硬截断，但下一次改动前必须先处理。越线必须在该图里写明例外（owner、到期日、capability_ref、为什么不能拆），没有例外的越线一律拒绝；存量已超限的文件视为已越线，不得再增。图纸由 supervisor 代确认时必须带 capability_ref 且授权范围覆盖该图；代签只代表一致与完整，不授权改需求。集成任务 0 或 1 个。 | 用户 | M1 | 当前任务 | T01 |
 | REQ-28 | 需求讨论的每一节都必须有显式判定（进 PRD / 并入 / 不做 / 未决），锚点由脚本机械切出，agent 不能自造。PRD 的每条需求回指源锚点，两侧互相指认；账本没走通则拒绝注册 PRD（E_SRC_COVERAGE_OPEN）。未决集合与账本严格相等。 | 用户 | M1 | 图纸已注册 | T08 |
 | REQ-29 | 督导、worker、reviewer 的约束性提示词是交付物：整块复制追加到用户项目规则文件的尾部，目标文件按项目实际在用的 agent 检测（AGENTS.md / CLAUDE.md / .cursorrules / copilot 四种），判断不了就问人而不默认；已有旧块时按标记精确替换，不留两份。规则块带版本与 digest，是否过期只在 doctor 一处判定（OK / STALE / DRIFT / MISSING）。未注入或未确认阻塞开工（BLOCK_CONFIRM_REQUIRED）；操作员可显式授权强行开工，但授权必须落账，并一直显示到补齐为止。 | 用户 | M6 | PRD 已注册 | — |
 | REQ-30 | 交付形态是一个工具、五片 skill、一份注入规则。工具是 {python} -m codist.*，agent 只调不读；五片 skill 按时刻切（记需求 / 出 PRD / 出图 / 评审 / 督导），每片 ≤200 行，另有一片路由 ≤50 行；规则块常驻用户项目。每片只讲此刻该做什么，不复制契约；一次只加载一片，加载两片以上视为阶段判断错误。汇报与规则注入不单独成片。 | 用户 | M6 | PRD 已注册 | — |
@@ -75,7 +75,7 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-49 | 部署方式是可编辑安装：pip install -e . 之后 {python} -m codist.* 在任何目录都能跑，不要求设置 PYTHONPATH。prerequisite 谓词闭集增加 package_installed(<name>)，用 importlib.util.find_spec 判定。是否达标以“不设 PYTHONPATH 时命令能跑通”为准。 | 用户 | M1 | 当前实施图纸 | T04 |
 | REQ-50 | rotate --force 遇到空 current 是幂等空操作：退出 0、不产生新段、不改 HEAD。只有账本目录或 current.jsonl 缺失才退出 2 并报 E_LEDGER_MISSING。空输入上不许制造空段，否则重复执行会切出无穷多个空段。 | 用户 | M1 | 当前任务 | T01 |
 | REQ-51 | 任务的 declarations 增加 import_only：仓库相对路径数组，语义是本任务只改这些文件的 import 行。越界判定把这类改动算作已声明；实现侧必须能证明 diff 只有 import 行变化，超出一行即视为新能力，须回到 authority_of 声明。测试文件的属主是它测的那个模块的属主：tests/test_<模块>.py 与 tests/test_<模块>_*.py 都随该模块的 authority 一起算已声明，不必为测试文件单开一条 authority_of。 | 用户 | M1 | 当前任务 | T01 T05 |
-| REQ-52 | PRD 里以闭集形式出现的名字必须存在：事件类型、prerequisite 谓词、错误码，都要在代码的对应闭集常量里；闭集常量与 PRD 声明的规模必须一致（例如 PRD 说 31 类事件，代码也必须是 31 类）。违反只报 warning（E_REQ_REF_UNKNOWN），不拒绝注册，但必须处置。 | 用户 | M1 | 图纸已注册 | T08 |
+| REQ-52 | PRD 里以闭集形式出现的名字必须存在：事件类型、prerequisite 谓词、错误码都要在代码的对应闭集常量里；闭集规模以代码常量为唯一事实，PRD 不重复声明数字。违反只报 warning（E_REQ_REF_UNKNOWN），不拒绝注册，但必须处置。 | 用户 | M1 | 图纸已注册 | T08 |
 | REQ-53 | 每条 AC 的验收命令必须能解析：`-m codist.<模块>` 指向已存在的模块，`-m unittest tests.<模块>` 指向已存在的测试文件。解析不到只报 warning（E_AC_UNREACHABLE），不拒绝注册——需求先于实现是常态，但评审必须处置这条 warning。 | 用户 | M1 | 图纸已注册 | T08 |
 | REQ-54 | 账本读取面遇到结构损坏（seq 空洞、段重名、段缺失）时抛出带码的拒绝；读账本的每条命令（prd、drawing、milestones、plan）必须把它转成自己的退出 2 与首行 {code}: {detail}，不许漏成 3「内部错误」或 traceback，也不许在读取路径重建。空账本夹具一律删整个 ledger/：只删一段按篡改处理。缓存缺失仍按 REQ-04 重建，两条不冲突。 | 用户 | M1 | 当前任务 | T01 T04 T06 T03 |
 | REQ-55 | 工具能自己新建 DSH 会话并投递提示：用 DSH_HOME 下 .credentials.yaml 的 client-connection/browser-session 密钥本地签 dsh-auth-<authority> cookie，再 POST /api/session/{create,prompt}。密钥只在内存，不进日志、prompt、账本；cookie 绑 authority。失败分 E_DSH_AUTH、E_DSH_UNREACHABLE、E_DSH_CREATE_REJECTED、E_DSH_PROMPT_REJECTED 四类，不许重启或另起 DSH 服务。 | 用户 | M1 | 当前实施图纸 | T07 T03 |
