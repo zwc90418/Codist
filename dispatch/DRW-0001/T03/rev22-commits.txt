@@ -1,0 +1,12 @@
+# DRW-0001 rev22 的修复提交清单（C-17 的输入）
+#
+# 格式：<sha> <task>；git show --format= --no-ext-diff --no-renames <sha> -- 产出纯 unified diff。
+# 口径：只登记"按任务拆开"的施工提交。T03 的注册提交（e615eac）改的是图纸本身，
+# 命中的是 forbidden（drawings/**），它不参与反向判——那正是"图纸只能由校验器/签名流程改"
+# 这条禁区的执行结果，不是越界。
+
+87f6734 T01
+64da722 T04
+1380af4 T05
+53d2188 T06
+9621f38 T07
