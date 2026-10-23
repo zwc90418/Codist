@@ -1,8 +1,8 @@
 # DRW-0002 独立评审任务书（双路：codex / 1 路 DSH）
 
-> 评审对象：`drawings/DRW-0002.md` **rev12**（`drawing_hash = db28693bf30895096566501c4699e699cb41615829f4bbdf982ffc62ce8f1472`，账本 seq 58）。
-> **不要评 rev3–rev11**：它们是注册后又改过的废稿/冻结历史；评审入口请写死 rev12 的 hash。
-> 上一轮双路（codex/DSH）对 rev11 报的 1 条 p1（注册事实必须来自账本）+ 9 条 p2/p3 已进 rev12；本轮只判 **rev12 是否改对、有没有新洞**。claude 本轮不参与。
+> 评审对象：`drawings/DRW-0002.md` **rev13**（`drawing_hash = df4b043610c01a81b8341581408cbb45dbb426bec457efc546a0ee830840b1e8`，账本 seq 59）。
+> **不要评 rev3–rev12**：它们是注册后又改过的废稿/冻结历史；评审入口请写死 rev13 的 hash。
+> 上一轮双路（codex/DSH）对 rev12 报的 3 条 p2 + 3 条 p3 已进 rev13；本轮只判 **rev13 是否改对、有没有新洞**。claude 本轮不参与。
 > 本轮授权口径已变：PRD 已是 **rev11**（`975fdf07…`）——AC-78 的写权改成「`path_prefix` **且**该图 `modules` 声明」，`authority_of` 只作引用；AC-72 的 L1 新增 AC 级延后（`docs/closure/<里程碑>.json` 的 `ac_deferred[]`，有记录计入覆盖但不算已验证）。凡与这两条冲突的旧说法，一律按 rev11 判。
 > 已知并已登记的缺口（不要当新发现，但要判处置是否成立）：`AC-29` 移交 DRW-0001 rev24（DEC-11）；`AC-02`→M5、`AC-61`→M3 的 `ac_deferred` 由督导在收口时写（不归本图任何任务）；`.tmp-secret.txt` 的删除由 operator 完成、轮换收据仍缺（DEC-05）；干净副本 12 条测试失败与 `docs/PROGRESS.md` 过期留给 rev24。
 > 只读评审：不许改仓库任何文件、不许跑任何写操作、不许改图纸/PRD/账本。
@@ -12,7 +12,7 @@
 1. `AGENTS.md`（四条硬规矩）
 2. `prd/PRD-0001.md`（**rev11**，61 REQ / 80 AC；重点 AC-72/AC-77…80 与 REQ-56/60/61）
 3. `docs/MILESTONES.draft.md` 与 `docs/plan.milestones.json`（M1 = 32 条 REQ）
-4. `drawings/DRW-0002.md`（本图，3956 行）
+4. `drawings/DRW-0002.md`（本图，3962 行）
 5. `drawings/DRW-0001.md`（rev23，两路评审判「不能收」）
 6. `dispatch/DRW-0002/review-rev8-codex.md`、`review-rev8-dsh.md`（上一轮 p1/p2 原文）
 7. `reqdiscuss/codist/2026-10-23-closure.md`（#21 写权、#22 AC 级延后：本轮两条授权的来历）
@@ -33,3 +33,5 @@
 3. 最后回答：**如果只能改三处，改哪三处**。
 
 判据只认仓内可复核的事实（文件、行号、命令、退出码）；"计划检查"不算检查。
+
+
