@@ -31,20 +31,20 @@ codist 是施工链工具，**不是**主项目生产代码仓库。链：用户
 | git 身份 | `zwc90418 <454628186@qq.com>` |
 | 门禁命令 | `codist.prd check prd/PRD-0001.md`、`codist.sources check`、`codist.milestones check`、`codist.plan --check`、`codist.drawing check drawings/DRW-0001.md`、`codist.ledger verify --full` |
 
-## 3. 现场快照（2026-10-23 13:26）
+## 3. 现场快照（2026-10-23 18:40，PRD rev9 与里程碑 rev 之后）
 
 | 项 | 状态 |
 |---|---|
-| HEAD | `f519827`（`8525734` 记录 v2 → `ccafaa0` 记录 v3 → `f519827` 裁定投递） |
-| 工作树 | 干净 |
-| 账本 | `ledger/current.jsonl` **39 个事件**，seq 39 = `drawing.validated` DRW-0001 rev22。**没有 `task.*` 事件**（M1 的完成只存在于 git 与 `dispatch/`） |
-| PRD | rev8，55 REQ / 71 AC，hash `38f4e15c…`，19 条 warning 全是 `E_AC_UNREACHABLE`（合法的未来目标） |
-| 图纸 | DRW-0001 rev22（7 任务 / 49 步 / 11 模块 / 9 入口 / 24 接线），hash `e81209c1…`；DRW-0002 **还没画** |
-| 里程碑 | 6 个，M1 = 30 条 REQ；M2 = REQ-34/35/36/38/39（尚未改名） |
-| 测试 | 433 OK |
-| 门禁 | prd 0 / sources 0 / milestones 0 / plan 0 / drawing 0 / ledger verify --full 0 |
-| `sources check --prd` | **退 2，预期红 12 条**：10 条 `E_SRC_UNRESOLVED`（等 PRD rev9）+ 2 条 `E_SRC_UNDECIDED_DROPPED`（U-13/U-14 等进 `undecided[]`） |
-| 需求锚点 | 231 个，其中 `2026-10-23-closure` 19 个（10 `to_prd` / 3 `out_of_scope` / 1 `merged` / 2 `undecided`） |
+| HEAD | `dfcb166`（PRD rev9 + 里程碑 rev）；之前 `8926120`/`e3e6ab9`/`5ea4d4c` 是记录 v4、评审通道、rev23 评审原文 |
+| 工作树 | DRW-0002 起草中（未提交） |
+| 账本 | `ledger/current.jsonl` **42 个事件**；seq 40 = DRW-0001 rev23，seq 41 = PRD rev9，seq 42 = `milestones.confirmed` |
+| PRD | **rev9**，61 REQ / 80 AC，hash `21ee469d…`；24 条 warning 全是 `E_AC_UNREACHABLE`（合法的未来目标） |
+| 图纸 | DRW-0001 rev23（钉 PRD rev8，评审判不能收，等 rev24）；DRW-0002 起草中（钉 rev9） |
+| 里程碑 | 6 个，61 条需求；M1 = 32；M2 已改名「变更、预算与收口」= 8；M4 = 8 |
+| 测试 | 446 OK |
+| 门禁 | prd 0 / sources 0 / sources --prd **0** / milestones 0 / plan 0 / drawing 0 / ledger verify --full 0 |
+| 需求锚点 | 232 个；closure 20 个（15 `prd` / 3 `out_of_scope` / 2 `prd`(原 undecided)） |
+| 未决 | **无**：U-13/U-14 已按督导建议裁决（`created_by` 不变 + 可选 `resolution_by`；`doctor` 加凭据三态探测） |
 
 ## 4. 上一轮发生了什么（必须知道，否则会重犯）
 
