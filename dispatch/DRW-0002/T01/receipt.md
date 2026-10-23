@@ -5,3 +5,4 @@
 
 C-01 | {python} -m codist.plan --write | 0 | 已写入 docs/PROGRESS.md；派生结果与现有字节一致（git 无改动）
 C-02 | {python} -m codist.plan --check | 0 | docs/PROGRESS.md 与派生结果一致
+C-03 | {python} -m unittest tests.test_declaration_model | 0 | Ran 8 tests：21 键闭集、三件套、@1 不判 / @2 forced 拒、未知 schema 拒
