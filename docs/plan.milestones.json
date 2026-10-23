@@ -13,8 +13,8 @@
       ],
       "from_state": "图能出，但一动工就改不了",
       "id": "M2",
-      "scope": "变更与预算",
-      "to_state": "图能改、能插 repair、预算到顶会跳闸"
+      "scope": "变更、预算与收口",
+      "to_state": "图能改、能插 repair、预算到顶会跳闸、里程碑能收口"
     },
     {
       "after": [
@@ -54,9 +54,9 @@
     }
   ],
   "prd": {
-    "hash": "38f4e15cec7505876f3051e16eae72594a5c0ad18ddfad6a2717b60549aeed9e",
+    "hash": "21ee469d9f542e8dd9f1f20c886cadfbfc47fbc56e39d828309f733d6ff04807",
     "id": "PRD-0001",
-    "rev": 8
+    "rev": 9
   },
   "requirement_milestone": {
     "REQ-01": "M1",
@@ -113,7 +113,13 @@
     "REQ-52": "M1",
     "REQ-53": "M1",
     "REQ-54": "M1",
-    "REQ-55": "M1"
+    "REQ-55": "M1",
+    "REQ-56": "M2",
+    "REQ-57": "M4",
+    "REQ-58": "M2",
+    "REQ-59": "M2",
+    "REQ-60": "M1",
+    "REQ-61": "M1"
   },
   "schema": "codist/plan-milestones@1"
 }

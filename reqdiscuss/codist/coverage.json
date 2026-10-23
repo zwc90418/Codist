@@ -557,49 +557,49 @@
       "verdict": "merged"
     },
     "codist/2026-10-23-closure#04": {
-      "group": "G-closure",
+      "target": "REQ-56",
       "title": "已确认：里程碑的\"完成\"只能有一个权威",
-      "verdict": "to_prd"
+      "verdict": "prd"
     },
     "codist/2026-10-23-closure#05": {
-      "group": "G-closure",
+      "target": "REQ-56",
       "title": "已确认：判据分三层，因为\"完成\"有三层含义",
-      "verdict": "to_prd"
+      "verdict": "prd"
     },
     "codist/2026-10-23-closure#06": {
-      "group": "G-closure",
+      "target": "REQ-56",
       "title": "已确认：收口的证据必须是可重算的",
-      "verdict": "to_prd"
+      "verdict": "prd"
     },
     "codist/2026-10-23-closure#07": {
-      "group": "G-closure",
+      "target": "REQ-56",
       "title": "已确认：manual 验收不许静默通过",
-      "verdict": "to_prd"
+      "verdict": "prd"
     },
     "codist/2026-10-23-closure#08": {
-      "group": "G-closure",
+      "target": "REQ-56",
       "title": "已确认：欠账必须显式，沉默不等于同意",
-      "verdict": "to_prd"
+      "verdict": "prd"
     },
     "codist/2026-10-23-closure#09": {
-      "group": "G-closure",
+      "target": "REQ-56",
       "title": "已确认：图纸收口是派生谓词，不另立事件",
-      "verdict": "to_prd"
+      "verdict": "prd"
     },
     "codist/2026-10-23-closure#10": {
-      "group": "G-review-close",
+      "target": "REQ-57",
       "title": "已确认：评审发现要有关闭义务",
-      "verdict": "to_prd"
+      "verdict": "prd"
     },
     "codist/2026-10-23-closure#11": {
-      "group": "G-authority",
+      "target": "REQ-58",
       "title": "已确认：入口与属主必须一致",
-      "verdict": "to_prd"
+      "verdict": "prd"
     },
     "codist/2026-10-23-closure#12": {
-      "group": "G-host-live",
+      "target": "REQ-59",
       "title": "已确认：至少一条对真实宿主的验收",
-      "verdict": "to_prd"
+      "verdict": "prd"
     },
     "codist/2026-10-23-closure#13": {
       "reason": "里程碑归属是编辑判断，落点是 milestones rev，不是需求",
@@ -617,27 +617,19 @@
       "verdict": "out_of_scope"
     },
     "codist/2026-10-23-closure#16": {
-      "group": "G-record",
+      "target": "REQ-60",
       "title": "补充：讨论记录本身是追加式账本",
-      "verdict": "to_prd"
+      "verdict": "prd"
     },
     "codist/2026-10-23-closure#17": {
-      "owner": "operator",
-      "reason": "created_by 是否改成语义上的整链属主未定；最小可判形态已定，不影响 REQ-58 主体",
-      "title": "待定：`created_by` 的语义",
-      "u_ids": [
-        "U-13"
-      ],
-      "verdict": "undecided"
+      "target": "REQ-58",
+      "title": "已决：`created_by` 的语义（2026-10-23）",
+      "verdict": "prd"
     },
     "codist/2026-10-23-closure#18": {
-      "owner": "operator",
-      "reason": "doctor 是否加凭据可读探测未定；不加也有 REQ-59 的宿主自检兜底",
-      "title": "待定：`doctor` 是否探测凭据",
-      "u_ids": [
-        "U-14"
-      ],
-      "verdict": "undecided"
+      "target": "REQ-59",
+      "title": "已决：`doctor` 是否探测凭据（2026-10-23）",
+      "verdict": "prd"
     },
     "codist/2026-10-23-closure#19": {
       "reason": "对 #04–#15 的确认与排序（收哪几条、M2 改名、不塞进在飞轮），不新增需求",
@@ -645,9 +637,9 @@
       "verdict": "out_of_scope"
     },
     "codist/2026-10-23-closure#20": {
-      "group": "G-closure",
+      "target": "REQ-61",
       "title": "已确认：图纸契约的完备性（闭集、属主、裁决留痕、注册清单）",
-      "verdict": "to_prd"
+      "verdict": "prd"
     },
     "codist/2026-10-23-rev7#01": {
       "reason": "背景叙述：说明这轮为什么要动 PRD，不是需求",
