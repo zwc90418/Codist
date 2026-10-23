@@ -38,6 +38,7 @@
 | D3 | 图纸 rev21 EP-03 | EP-03 由 T02 创建，但 `recover` 要改 `ledger#main`（T01 的属主） | 施工时 T02 真改了 `ledger.py`；`scope_drift` 判 T02 的提交为 `E_SCOPE_DRIFT` |
 | D4 | T03 的两个改动 | 改了 T06 的 `test_cli_exit.py`（`unlink(missing_ok=True)`）与 T04 的 `test_plan_segments.py`（把自己加进直读白名单） | 反向判定 4 个提交时抓到；T03 的 must_not 明写"不得为了通过自检放宽校验" |
 | D5 | `ledger_core.LedgerBusy` | 继承默认码 `E_SEGMENT_TAMPERED`，并发冲突被打印成"篡改" | T01 评审 p3 两次报过，未处置 |
+| D6 | `dsh_bridge._read_secret` | 只认 `kind: client-connection`；当前 DSH 的同一条记录写的是 `kind: grant`（键名仍是 `records/client-connection/browser-session`） | 投递本文件时实测：`E_DSH_UNREACHABLE: ValueError: missing or ambiguous browser-session record`；单测用的夹具是旧形状，所以全绿 |
 
 **M1 欠账（30 条里 22 条没有图纸，其中这些完全没实现）**：
 
@@ -57,13 +58,14 @@
 
 ## 2. 第一批：DRW-0001 rev22（只修缺陷，不加模块、不动 PRD）
 
-milestone 仍是 M1，`prd` 仍钉 rev8 `38f4e15c…`。**四个任务扩合同 + 一条冒烟**，不新增任务、不新增模块。
+milestone 仍是 M1，`prd` 仍钉 rev8 `38f4e15c…`。**五个任务扩合同 + 一条冒烟**，不新增任务、不新增模块。
 
 | 任务 | 扩展内容（写进既有 D/X/C 编号，或新增 D-15/X-08/C-13） | 收据 |
 |---|---|---|
 | T01 | **D-15**：能力表补到 31/31，未登记类型返回空集（`allowed_roles("x") == frozenset()`），`append` 仍先拒未登记类型；**D-16**：新增 `E_LEDGER_BUSY` 进 `ledger_codes`（`LedgerBusy.code` 用它，cli 退出 4 不变），码表 4→5；**D-17**：`recover` 子命令的解析归 T01（`ledger#main` 的属主），图纸与事实对齐；**D-18**：`.gitignore` 第 7 行的处置——先撤掉跑全量，树脏则保留并在图纸 known-gap 里写明依据，树不脏则撤掉 | `X-08`：`allowed_roles` 覆盖 31/31 且未知为空；`X-09`：并发冲突打印 `E_LEDGER_BUSY` 不是 `E_SEGMENT_TAMPERED`；`C-13`：`{python} -m codist.ledger recover --root tests/fixtures/replay` 退出 0、`{python} -m codist.ledger` 退出 3 |
 | T05 | **D-05**：rule ① 认 `new file mode`（`FileDiff.is_new` 由 `new file mode` 置位，不再依赖 `--- /dev/null`）；**D-06**：finding 带"该行内容摘要（≤60 字符）" | `X-04`：空的新文件放行、空文件出现在 `prd/**` 下仍拒；`C-06`：`{python} -m unittest tests.test_scope_drift` 退出 0 |
 | T06 | **D-03**：`tests/test_cli_exit.py` 的半账本夹具自己造 HEAD（用 `Ledger(root).last()` 或复制 `current.jsonl` 后重建），不依赖工作区里被 `.gitignore` 的 `ledger/HEAD.json`；**撤掉** T03 加的 `missing_ok=True` | `X-02`：在没有 `ledger/HEAD.json` 的干净克隆里 `{python} -m unittest tests.test_cli_exit` 退出 0 |
+| T07 | **D-03**：`_read_secret` 按**记录键**认（`records/client-connection/browser-session` 或该记录的 `@` 下标），不再按 `kind` 值；`kind` 兼容 `client-connection` 与 `grant`；文档 `docs/DSH-BRIDGE.md` §2 的样例同步改；补一条"当前形状"的夹具（`kind: grant`），并保留旧形状的用例。**D-04**：服务端拒绝时只报 `DSH operation rejected`，与 `docs/DSH-BRIDGE.md` §5 的"按 message 报，别猜"相反——二选一（把 message 截断到 ≤120 字符再报，或改文档与收据的措辞），并在收据里写明选了哪个 | `X-02`：两种形状都能签出同一 cookie；`X-03`：键名不对时报 `E_DSH_AUTH` 而不是 `E_DSH_UNREACHABLE`。`C-05`：`{python} -m unittest tests.test_dsh_bridge` 退出 0 |
 | T03 | **D-02**：撤回两处越界——`test_cli_exit.py` 的 `missing_ok`、`test_plan_segments.py` 白名单里的 `tests/test_ledger_e2e.py`；e2e 的事件数断言改走读取面（`Ledger.events()`），不直读段文件 | `X-05`：`{python} -m unittest tests.test_ledger_e2e tests.test_plan_segments tests.test_cli_exit` 退出 0，且 `git diff` 不含那两个文件 |
 
 **收口（仍在 T03）**：新增 **C-14**：对第一批的每个提交跑
