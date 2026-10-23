@@ -107,7 +107,7 @@ def _parse_file(lines: list[str]) -> FileDiff:
         raise ValueError("diff --git 文件头无效")
     source, target = (_diff_path(value) for value in match.groups())
     old, new = source, target
-    old_seen = new_seen = deleted = False
+    old_seen = new_seen = deleted = created = renamed = False
     changes: list[ChangedLine] = []
     index = 1
     while index < len(lines):
@@ -132,15 +132,21 @@ def _parse_file(lines: list[str]) -> FileDiff:
                 raise ValueError("diff 的新路径与文件头不符")
         elif text.startswith("deleted file mode "):
             deleted = True
-        elif not text.startswith(("index ", "old mode ", "new mode ", "new file mode ",
-                                  "similarity index ", "dissimilarity index ",
-                                  "rename from ", "rename to ")):
+        elif text.startswith("new file mode "):
+            # git 对空文件只发这一行，没有 ---/+++ 两道横幅；它同样能证明"这是新文件"。
+            created = True
+        elif text.startswith("rename from ") or text.startswith("rename to "):
+            renamed = True
+        elif not text.startswith(("index ", "old mode ", "new mode ",
+                                  "similarity index ", "dissimilarity index ")):
             raise ValueError("diff 含不支持或多余的内容；需要逐行 unified diff")
         index += 1
-    if old_seen != new_seen or (old is None and new is None):
+    if (old_seen or new_seen) and old_seen != new_seen:
         raise ValueError("diff 文件头不完整")
     path = new if new is not None else old
-    return FileDiff(path, tuple(changes), old_seen and old is None, deleted or new is None,
+    is_new = created or (old_seen and old is None)
+    is_deleted = deleted or (new_seen and new is None)
+    return FileDiff(path, tuple(changes), is_new, is_deleted,
                     old if old is not None and old != path else None)
 
 
@@ -198,8 +204,32 @@ def _forbidden(path: str, patterns: Sequence[str]) -> bool:
                (pattern.endswith("/**") and path == pattern[:-3]) for pattern in patterns)
 
 
+_SUMMARY_MAX = 60
+
+
+def _summary(line: str) -> str:
+    """该行的内容摘要：≤60 字符，换行与制表换空格，只用于定位。"""
+    text = line.replace("\r", " ").replace("\n", " ").replace("\t", " ").strip()
+    return text[:_SUMMARY_MAX]
+
+
 def _finding(code: str, path: str, line: int, detail: str) -> dict[str, Any]:
     return {"code": code, "path": path, "line": line, "detail": detail, "fix": SCOPE_CODES[code]["fix"]}
+
+
+def _drift(path: str, line: int, reason: str, changes: Sequence[ChangedLine]) -> dict[str, Any]:
+    """有变更行时把首个变更行的摘要拼进 detail；没有变更行就用固定文案。
+
+    摘要优先取新增行：删除行描述的是旧内容，定位时通常更有用，但新增行才是让这次改动
+    被判越界的"实体"；只有纯删除时退回落到的第一行。
+    """
+    detail = reason
+    if changes:
+        added = [change for change in changes if change.kind == "+"]
+        excerpt = _summary((added or changes)[0].text)
+        if excerpt:
+            detail = f"{reason}；该行：{excerpt}"
+    return _finding("E_SCOPE_DRIFT", path, line, detail)
 
 
 def _import_declarations(task: dict[str, Any], patterns: Sequence[str]) -> tuple[set[str], list[dict[str, Any]]]:
@@ -229,6 +259,66 @@ def _single_import(text: str) -> bool:
     return len(body) == 1 and isinstance(body[0], (ast.Import, ast.ImportFrom))
 
 
+WRITE_TARGETS = frozenset({"file"})
+MATERIALIZE_PREFIXES = ("tests/fixtures/", "dispatch/")
+
+
+def _write_declarations(task: dict[str, Any], patterns: Sequence[str]) -> tuple[set[str], list[dict[str, Any]]]:
+    """规则⑤ 的五类声明：writes / created / materialized / generated / modified。
+
+    每一项要么是字符串，要么是 ``{"path": ..., "reason": ...}``；reason 必填且非空，
+    因为"我不能落进模块"这件事本身就是被评审的证据。
+    """
+    declarations = task["declarations"]
+    findings: list[dict[str, Any]] = []
+    allowed: set[tuple[str, str]] = set()
+    materialized: set[str] = set()
+    for name in ("writes", "created", "generated", "modified"):
+        raw = declarations.get(name, [])
+        if not isinstance(raw, list):
+            findings.append(_finding("E_SCOPE_DECL_INVALID", f"declarations.{name}", 0,
+                                     f"{name} 必须是数组"))
+            continue
+        for index, item in enumerate(raw):
+            entry = item if isinstance(item, dict) else {"path": item, "reason": ""}
+            if not isinstance(entry, dict):
+                findings.append(_finding("E_SCOPE_DECL_INVALID", f"declarations.{name}", 0,
+                                         f"{name}[{index}] 必须是路径或对象"))
+                continue
+            try:
+                path = _relative_path(entry.get("path"))
+            except ValueError:
+                findings.append(_finding("E_SCOPE_DECL_INVALID", f"declarations.{name}", 0,
+                                         f"{name}[{index}] 必须是非空相对路径，不能含 .."))
+                continue
+            if name in {"created", "modified"} and not isinstance(entry.get("reason"), str):
+                findings.append(_finding("E_SCOPE_DECL_INVALID", path, 0,
+                                         f"{name} 的每一条都必须写 reason"))
+                continue
+            if _forbidden(path, patterns):
+                findings.append(_finding("E_SCOPE_DECL_INVALID", path, 0, f"{name} 包含 forbidden 路径"))
+                continue
+            allowed.add((name, path))
+    raw = declarations.get("materialized", [])
+    if not isinstance(raw, list):
+        findings.append(_finding("E_SCOPE_DECL_INVALID", "declarations.materialized", 0,
+                                 "materialized 必须是数组"))
+    else:
+        for value in raw:
+            try:
+                path = _relative_path(value)
+            except ValueError:
+                findings.append(_finding("E_SCOPE_DECL_INVALID", "declarations.materialized", 0,
+                                         "materialized 必须是非空相对路径，不能含 .."))
+                continue
+            if _forbidden(path, patterns) or not path.startswith(MATERIALIZE_PREFIXES):
+                findings.append(_finding("E_SCOPE_DECL_INVALID", path, 0,
+                                         "materialized 只许 tests/fixtures/ 与 dispatch/ 下的路径，且不能命中 forbidden"))
+                continue
+            materialized.add(path)
+    return allowed, materialized, findings
+
+
 def _test_owner(path: str, modules: dict[str, str]) -> str | None:
     if not path.startswith("tests/test_") or not path.endswith(".py") or "/" in path[len("tests/"):]:
         return None
@@ -238,7 +328,9 @@ def _test_owner(path: str, modules: dict[str, str]) -> str | None:
 
 
 def _judge_file(file: FileDiff, path: str, modules: dict[str, str], allowed: set[str],
-                patterns: Sequence[str], imports: set[str]) -> dict[str, Any] | None:
+                patterns: Sequence[str], imports: set[str],
+                declared: set[tuple[str, str]] | frozenset[tuple[str, str]] = frozenset(),
+                materialized: set[str] | frozenset[str] = frozenset()) -> dict[str, Any] | None:
     line = min((change.line for change in file.changes), default=1)
     if _forbidden(path, patterns):
         detail = "文件命中 forbidden"
@@ -258,22 +350,40 @@ def _judge_file(file: FileDiff, path: str, modules: dict[str, str], allowed: set
         return None
     elif _test_owner(path, modules) in allowed:
         return None
+    elif ("writes", path) in declared:
+        return None
+    elif ("generated", path) in declared:
+        if file.changes:
+            line = file.changes[0].line
+            detail = "generated 文件只许由命令重新生成，不许手改"
+        elif path in materialized:
+            return None
+        else:
+            detail = "字节有变的 generated 文件必须同时进 materialized"
+    elif ("modified", path) in declared:
+        if any(change.kind == "+" for change in file.changes):
+            line = min(change.line for change in file.changes if change.kind == "+")
+            detail = "modified 只许改机器块里的目标字段，不许手改文件正文"
+        else:
+            return None
     else:
         detail = "文件未被本任务声明或 authority 符号的出边认领"
-    return _finding("E_SCOPE_DRIFT", path, line, detail)
+    return _drift(path, line, detail, file.changes)
 
 
 def judge(files: Sequence[FileDiff], drawing: dict[str, Any], task: dict[str, Any]) -> list[dict[str, Any]]:
     """用图纸机器块和选定任务判定；不读文件、不改输入，返回有序 findings。"""
     modules, allowed, patterns = _contract(drawing, task)
     imports, findings = _import_declarations(task, patterns)
+    declared, materialized, more = _write_declarations(task, patterns)
+    findings.extend(more)
     for file in files:
         # 重命名同时审查源和目标，不能借重命名绕过 forbidden 或文件属主。
         paths = {file.path}
         if file.previous_path is not None:
             paths.add(file.previous_path)
         for path in sorted(paths):
-            finding = _judge_file(file, path, modules, allowed, patterns, imports)
+            finding = _judge_file(file, path, modules, allowed, patterns, imports, declared, materialized)
             if finding is not None:
                 findings.append(finding)
     return sorted(findings, key=lambda item: (item["path"], item["line"], item["code"], item["detail"]))
