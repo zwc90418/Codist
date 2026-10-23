@@ -14,6 +14,7 @@ class LedgerCodesTest(unittest.TestCase):
     def test_closed_codes_have_actionable_fix(self) -> None:
         self.assertEqual(set(LEDGER_CODES), {
             "E_LEDGER_MISSING", "E_SEGMENT_TAMPERED", "E_HEAD_MISMATCH", "E_CAPABILITY",
+            "E_LEDGER_BUSY",
         })
         for code in sorted(LEDGER_CODES):
             with self.subTest(code=code):

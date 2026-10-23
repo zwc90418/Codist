@@ -37,6 +37,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             ledger_store.recover(args.root)
         else:
             ledger_store.verify(args.root)
+    except ledger_store.LedgerBusy as exc:
+        # 子命令自己不抢锁，但共享的读取面可能被别人持锁；并发冲突要报自己的码。
+        print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+        return 2
     except ledger_store.LedgerError as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
         return 2

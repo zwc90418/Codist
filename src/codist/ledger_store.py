@@ -309,7 +309,7 @@ class Ledger:
         *, cause_seq: int | None = None, locked: bool = False,
     ) -> dict[str, Any]:
         if event_type not in EVENT_TYPES:
-            raise LedgerError(f"未登记的事件类型：{event_type}")
+            raise CapabilityError(f"未登记的事件类型：{event_type}")
         if obj.get("kind") not in OBJECT_KINDS:
             raise LedgerError(f"未登记的 object.kind：{obj.get('kind')}")
         role = actor.get("role")

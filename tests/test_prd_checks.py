@@ -355,7 +355,7 @@ class CliTest(unittest.TestCase):
         ):
             code, _, err = self._run(["register", "x.md"])
         self.assertEqual(code, 4)
-        self.assertIn("稍后重试", err)
+        self.assertTrue(err.startswith("E_LEDGER_BUSY: "), err)
 
 
 class ProjectionTest(unittest.TestCase):

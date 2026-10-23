@@ -7,6 +7,7 @@ LEDGER_CODES = {
     "E_SEGMENT_TAMPERED": {"fix": "按段名与 seq 找回原始段并复验完整链；不要编辑已归档段。"},
     "E_HEAD_MISMATCH": {"fix": "先验证所有事件段，再从可信链尾重建 HEAD 缓存。"},
     "E_CAPABILITY": {"fix": "使用 allowed_roles 为该事件登记的角色申请操作。"},
+    "E_LEDGER_BUSY": {"fix": "另一个写者正持有账本锁；等它释放后重试。退出码 4 表示可重试，不要当成篡改。"},
 }
 
 

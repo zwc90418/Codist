@@ -83,18 +83,49 @@ EVENT_TYPES = frozenset(
 )
 
 _SUPERVISOR_ONLY = frozenset({"supervisor"})
+_NOBODY = frozenset()
+# REQ-03：能力表对 EVENT_TYPES 全覆盖，不留默认值。
+# 前六条是 validator 的写路径（校验器写状态），后五条是 domain 角色写自己的产物，
+# 其余 supervisor 写流程状态；未登记的类型一律空集，不许默认放给任何人。
 _CAPABILITIES: dict[str, frozenset[str]] = {
     "prd.registered": frozenset({"validator"}),
     "drawing.validated": frozenset({"validator"}),
     "drawing.rejected": frozenset({"validator"}),
+    "milestones.confirmed": frozenset({"validator"}),
+    "capability.denied": frozenset({"validator"}),
+    "system.recovered": frozenset({"validator"}),
     "proposal.raised": frozenset({"worker"}),
     "note.recorded": frozenset({"worker"}),
     "finding.disputed": frozenset({"worker"}),
     "review.received": frozenset({"reviewer"}),
-    "milestones.confirmed": frozenset({"validator"}),
-    "capability.denied": frozenset({"validator"}),
-    "system.recovered": frozenset({"validator"}),
+    "finding.resolved": frozenset({"reviewer"}),
+    "finding.adjudicated": frozenset({"reviewer"}),
+    "note.closed": frozenset({"supervisor"}),
+    "loop.started": frozenset({"supervisor"}),
+    "loop.stopped": frozenset({"supervisor"}),
+    "task.activated": frozenset({"supervisor"}),
+    "task.completed": frozenset({"supervisor"}),
+    "task.accepted": frozenset({"supervisor"}),
+    "task.repairing": frozenset({"supervisor"}),
+    "task.blocked": frozenset({"supervisor"}),
+    "task.unblocked": frozenset({"supervisor"}),
+    "task.skipped": frozenset({"supervisor"}),
+    "review.requested": frozenset({"supervisor"}),
+    "dispatch.requested": frozenset({"supervisor"}),
+    "dispatch.ended": frozenset({"supervisor"}),
+    "proposal.decided": frozenset({"supervisor"}),
+    "grant.issued": frozenset({"supervisor"}),
+    "grant.revoked": frozenset({"supervisor"}),
+    "operator.override": frozenset({"supervisor"}),
+    "escalation.raised": frozenset({"supervisor"}),
+    "polish.requested": frozenset({"supervisor"}),
 }
+# 能力表必须恰好覆盖事件闭集：少一条或多一条都在导入时就失败，不留到运行期。
+if set(_CAPABILITIES) != EVENT_TYPES:
+    raise RuntimeError(
+        "能力表与事件闭集不一致："
+        f"缺 {sorted(EVENT_TYPES - set(_CAPABILITIES))}，多 {sorted(set(_CAPABILITIES) - EVENT_TYPES)}"
+    )
 
 
 class LedgerError(RuntimeError):
@@ -115,7 +146,10 @@ class CapabilityError(LedgerError):
 
 
 class LedgerBusy(LedgerError):
-    """另一个写者持有锁；沿用旧类型供调用方单独处理。"""
+    """另一个写者持有锁；并发冲突有自己的码，不冒充篡改。"""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail, code="E_LEDGER_BUSY")
 
 
 def envelope_hash(event: dict[str, Any]) -> str:
@@ -233,8 +267,8 @@ def verify_chain(
 
 
 def allowed_roles(event_type: str) -> frozenset[str]:
-    """该类事件的发起者闭集；未列出的只有 supervisor 能发。"""
-    return _CAPABILITIES.get(event_type, _SUPERVISOR_ONLY)
+    """该类事件的发起者闭集；未登记的类型返回空集，不默认放行给任何人。"""
+    return _CAPABILITIES.get(event_type, _NOBODY)
 
 
 def verify_events(events: list[dict[str, Any]]) -> int:
