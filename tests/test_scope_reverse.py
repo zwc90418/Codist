@@ -52,6 +52,11 @@ class Rev22CommitsTest(unittest.TestCase):
         self.drawing, findings = parse_document(DRAWING.read_text(encoding="utf-8"))
         self.assertEqual(findings, [])
         self.tasks = {task["task_id"]: task for task in self.drawing["tasks"]}
+        # 干净检出（git archive / 干净 clone）里没有 .git：这是"提交之后才写得出"的收据，
+        # 只能在带历史的仓库里跑。跳过不是通过——C-17 的证据在 T03/README.md 里。
+        if subprocess.run(["git", "rev-parse", "--git-dir"], cwd=ROOT,
+                          capture_output=True).returncode != 0:
+            self.skipTest("干净检出里没有 git 历史：C-17 只能在带 .git 的仓库里跑")
 
     def test_commit_list_is_populated(self) -> None:
         listed = entries()
