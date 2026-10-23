@@ -290,7 +290,7 @@ def main(argv: list[str] | None = None) -> int:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(plan, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     except LedgerBusy as exc:
-        print(f"codist.milestones: 账本被另一个写者持有，可稍后重试：{exc}", file=sys.stderr)
+        print(f"{exc.code}: {exc.detail}", file=sys.stderr)
         return 4
     except LedgerError as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)

@@ -337,7 +337,7 @@ class CliTest(unittest.TestCase):
         with mock.patch("codist.drawing.check_file", side_effect=LedgerBusy("另一个写者")):
             code, _, err = self._run(["check", "x.md"])
         self.assertEqual(code, 4)
-        self.assertIn("稍后重试", err)
+        self.assertTrue(err.startswith("E_LEDGER_BUSY: "), err)
 
 
 class LedgerPayloadTest(unittest.TestCase):
