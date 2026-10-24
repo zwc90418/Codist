@@ -208,7 +208,7 @@ def _credential_state_text(text: str) -> str:
             return "set"
     stack: list[tuple[int, str]] = []
     for raw in text.splitlines():
-        stripped = raw.lstrip(" ")
+        stripped = raw.lstrip()
         if not stripped or stripped.startswith("#") or stripped == "---":
             continue
         indent_text = raw[:len(raw) - len(stripped)]
@@ -222,7 +222,7 @@ def _credential_state_text(text: str) -> str:
         key = _unquote_key(key.strip())
         while stack and stack[-1][0] >= len(indent_text):
             stack.pop()
-        if key == RECORD_KEY and stack and stack[-1][1] == "records":
+        if key == RECORD_KEY and stack == [(0, "records")]:
             return "set"
         stack.append((len(indent_text), key))
     return "unset"

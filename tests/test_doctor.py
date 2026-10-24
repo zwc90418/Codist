@@ -243,6 +243,35 @@ class DoctorTest(unittest.TestCase):
         self.assertIn("record key absent", err)
         self.assertNotIn("unparsable", err)
 
+    def test_tab_indentation_lines_are_not_judged(self) -> None:
+        for label, indent in (("space-tab", "  \t"), ("tab", "\t")):
+            with self.subTest(label=label), tempfile.TemporaryDirectory() as temporary:
+                target = Path(temporary) / f"{label}.yaml"
+                target.write_text(
+                    "records:\n"
+                    f"{indent}client-connection/browser-session:\n"
+                    "    payload:\n"
+                    "      note: fixture\n",
+                    encoding="utf-8",
+                )
+                self.assertEqual(credential_state(target), "unset")
+
+    def test_records_must_be_the_root_ancestor(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "nested-records.yaml"
+            target.write_text(
+                "outer:\n"
+                "  records:\n"
+                "    client-connection/browser-session:\n"
+                "      payload:\n"
+                "        note: fixture\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(credential_state(target), "unset")
+            code, _, err = run("--json", "--credentials", str(target))
+        self.assertEqual(code, 2)
+        self.assertIn("record key absent", err)
+
     def test_credentials_three_states(self) -> None:
         self.assertEqual(credential_state(SET_FILE), "set")
         self.assertEqual(credential_state(NO_RECORD), "unset")

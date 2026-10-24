@@ -9,6 +9,7 @@ import os
 import subprocess
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -167,6 +168,11 @@ class PortabilityTest(unittest.TestCase):
             ("{x: 1, secret: R7_MARK}", "E_PORT_SECRET"),
             ("password=set-R7_MARK", "E_PORT_SECRET"),
             ("url?api_key=unset.R7_MARK", "E_PORT_SECRET"),
+            ("password=<VAR>-R7", "E_PORT_SECRET"),
+            ("password={VAR}-R7", "E_PORT_SECRET"),
+            ("password=$VAR-R7", "E_PORT_SECRET"),
+            ("password=${VAR}-R7", "E_PORT_SECRET"),
+            ("password=%VAR%-R7", "E_PORT_SECRET"),
         )
         for text, expected in cases:
             with self.subTest(text=text), tempfile.TemporaryDirectory() as temporary:
@@ -191,6 +197,11 @@ class PortabilityTest(unittest.TestCase):
             'password="set"',
             "url?token=&x=1",
             "def f(a, secret: bytes)",
+            "password=<VAR>",
+            "password={VAR}",
+            "password=$VAR",
+            "password=${VAR}",
+            "password=%VAR%",
         )
         for text in cases:
             with self.subTest(text=text), tempfile.TemporaryDirectory() as temporary:
@@ -278,6 +289,28 @@ class PortabilityTest(unittest.TestCase):
                 code, _, err = run("check", "--paths-from", str(table), "--root", str(root))
                 self.assertEqual(code, 3)
                 self.assertIn("path table entry", err)
+
+    def test_exemption_due_today_is_still_valid(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "notes.txt").write_text("C:\\work\\repo\n", encoding="utf-8")
+            write_exemptions(root, [entry("notes.txt", due=date.today().isoformat())])
+            table = write_table(root, ["notes.txt"])
+            code, out, err = run("check", "--paths-from", str(table), "--root", str(root))
+        self.assertEqual(code, 0, err)
+        self.assertIn("清理 0 处", out)
+        self.assertIn("冻结 1 处", out)
+
+    def test_exemption_due_yesterday_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "notes.txt").write_text("C:\\work\\repo\n", encoding="utf-8")
+            write_exemptions(root, [entry("notes.txt", due=date.fromordinal(
+                date.today().toordinal() - 1).isoformat())])
+            table = write_table(root, ["notes.txt"])
+            code, _, err = run("check", "--paths-from", str(table), "--root", str(root))
+        self.assertEqual(code, 3)
+        self.assertIn("expired", err)
 
     def test_paths_from_resolves_under_root(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

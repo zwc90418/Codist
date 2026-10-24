@@ -53,7 +53,7 @@ _TERMINATORS = frozenset(" \t\r\n&,)]};#`")
 _PLACEHOLDER_VALUES = frozenset({"", "set", "unset", "***", "…", "..."})
 _PLACEHOLDER_TYPES = frozenset({"bytes", "str", "int", "float", "bool", "dict", "list",
                                 "Any", "Path", "None"})
-_VARIABLE = re.compile(r"\$(?:\{[^}]+\}|[A-Za-z_][A-Za-z0-9_]*)\Z")
+_VARIABLE = re.compile(r"\$(?:\{[A-Za-z_][A-Za-z0-9_]*\}|[A-Za-z_][A-Za-z0-9_]*)\Z")
 _PERCENT_VARIABLE = re.compile(r"%[A-Za-z_][A-Za-z0-9_]*%\Z")
 
 
@@ -179,6 +179,12 @@ def _tracked(root: Path) -> list[str]:
             if name and not name.startswith(EXCLUDED_PREFIXES)]
 
 
+def _to_terminator(line: str, index: int) -> int:
+    while index < len(line) and line[index] not in _TERMINATORS:
+        index += 1
+    return index
+
+
 def _credential_value(line: str, start: int, separator: str) -> str | None:
     """Read the complete value after a credential key; ``None`` means no value."""
     index = start
@@ -192,40 +198,39 @@ def _credential_value(line: str, start: int, separator: str) -> str | None:
         return None
     char = line[index]
     if char in "\"'":
-        end = line.find(char, index + 1)
-        return line[index + 1:] if end == -1 else line[index + 1:end]
+        close = line.find(char, index + 1)
+        if close == -1:
+            return line[index + 1:]
+        end = _to_terminator(line, close + 1)
+        return line[index + 1:close] + line[close + 1:end]
     if char == "<":
-        end = line.find(">", index + 1)
-        if end != -1:
-            return line[index:end + 1]
+        close = line.find(">", index + 1)
+        end = close + 1 if close != -1 else index
+        return line[index:_to_terminator(line, end)]
     if char == "{":
-        end = line.find("}", index + 1)
-        if end != -1:
-            return line[index:end + 1]
+        close = line.find("}", index + 1)
+        end = close + 1 if close != -1 else index
+        return line[index:_to_terminator(line, end)]
     if char == "$":
         if index + 1 < len(line) and line[index + 1] == "{":
-            end = line.find("}", index + 2)
-            return line[index:] if end == -1 else line[index:end + 1]
+            close = line.find("}", index + 2)
+            end = close + 1 if close != -1 else index
+            return line[index:_to_terminator(line, end)]
         end = index + 1
         while end < len(line) and (line[end].isalnum() or line[end] == "_"):
             end += 1
-        return line[index:end]
+        return line[index:_to_terminator(line, end)]
     if char == "%":
-        end = line.find("%", index + 1)
-        if end != -1:
-            return line[index:end + 1]
-    end = index
-    while end < len(line) and line[end] not in _TERMINATORS:
-        end += 1
-    return line[index:end]
+        close = line.find("%", index + 1)
+        end = close + 1 if close != -1 else index
+        return line[index:_to_terminator(line, end)]
+    return line[index:_to_terminator(line, index)]
 
 
 def _is_placeholder(value: str) -> bool:
     if value in _PLACEHOLDER_VALUES or value in _PLACEHOLDER_TYPES:
         return True
-    if value.startswith("<") and value.endswith(">"):
-        return True
-    if value.startswith("{") and value.endswith("}"):
+    if re.fullmatch(r"<.+>", value) or re.fullmatch(r"\{.+\}", value):
         return True
     return _VARIABLE.fullmatch(value) is not None or _PERCENT_VARIABLE.fullmatch(value) is not None
 

@@ -12,13 +12,13 @@
       "due": "2026-11-06"
     },
     {
-      "path": "tests/test_contract_checklist.py",
-      "reason": "测试的 subTest 关键字实参以 token 作名与值；不是凭据，作为谓词闭集反例字面量冻结",
+      "path": "tests/test_dsh_bridge.py",
+      "reason": "反例与协议字面量夹具：不可达端口、URL scheme、畸形凭据",
       "due": "2026-11-06"
     },
     {
-      "path": "tests/test_dsh_bridge.py",
-      "reason": "反例与协议字面量夹具：不可达端口、URL scheme、畸形凭据",
+      "path": "tests/test_dsh_bridge_rev22.py",
+      "reason": "凭据记录键的反例夹具：用字符串构造畸形 YAML；完整 token 判定下仍命中",
       "due": "2026-11-06"
     },
     {
