@@ -3,12 +3,12 @@
 | 项 | 值 |
 |---|---|
 | 图纸 | `drawings/DRW-0002.md` **rev14**（`953991a6…`，账本 seq 60） |
-| 任务 | **T04**（D-01…D-04；C-01…C-05） |
+| 任务 | **T04**（D-01…D-04；C-01…C-05；R2 的 F9…F12） |
 | 开工 HEAD | `3642f68`（19:10 自记）；督导的派工提交 `3fbc183` 在 19:12 落到同一分支 |
 | 自审基线 | **`3fbc183`**（T04 改动前的最后一个提交；见 §6 的说明） |
 | 实现提交 | `1a414ea`（checklist.py + manual.jsonl + 两份夹具）、`d9d5570`（31 条收据）、`d735f32`/`b97726a`/`15d9673`（收据与 proposal）、C-05 提交（T02 的派生式断言） |
 | 环境 | `E:\python\python.exe` 3.12.9；`PYTHONPATH=F:\codist\src`；`PYTHONIOENCODING=utf-8` |
-| 结论 | **C-01…C-05 全 0**；终局 discover **591 条 / 0 failures / 0 skip**（C-05 按督导裁决 B 修掉 T02 的陈旧断言） |
+| 结论 | **C-01…C-05 全 0**；终局 discover **596 条 / 0 failures / 0 skip**（C-05 按督导裁决 B 修掉 T02 的陈旧断言；R2 的 F9…F12 见 §9） |
 
 ## 1. 步骤收据
 
@@ -153,5 +153,43 @@ ownership_as_present` 的缺项断言）；路径属主仍是 T02，所以 `scop
 | 2 | `forbidden`/`touches` 在 PRD rev11 没有认领 REQ | 本实现不收；rev15 补 REQ 或删字段 |
 | 3 | 字段认领以「`contracts: codist/checklist`」为门闸，且 REQ/AC 按本图 `scope` 解析 | 与 `@1` 只读兼容一致；`scope` 本身由 `E_TRACE_OUT_OF_SCOPE` 对 PRD 判 |
 | 4 | `package_installed(false)` 不让注册失败（只影响开工） | REQ-49 的达标由 T10 的干净环境收据证明；`prerequisite_holds` 暴露真/假 |
-| 5 | `checklist.py` 398 行（< 400，> 360 软水位） | 未越 `ceilings.file_lines`；若 rev15 还要加规则，先拆 |
+| 5 | `checklist.py` 400 行（= `ceilings.file_lines`，> 360 软水位） | 正好压在硬上限；R2 加完判定后已把文档/签名合并回去。rev15 若还要加规则，必须先拆（R15-6 同类） |
 | 6 | 八问的“第九问”（AC-79 裁决记录兜底） | 按派工要求未加；本实现显式拒绝第九项（`E_FIELD_OUT_OF_RANGE`），留给 rev15 |
+
+## 9. T04-R2 修正（F9…F12）
+
+基线 = R2 开工 HEAD `3d57f7c`（T04 原开工基线仍是 `3fbc183`）。合同 rev14 不变；只改
+`src/codist/checklist.py` 与 `tests/test_contract_checklist.py`。
+
+| # | 修前 | 修后 | 收据测试 |
+|---|---|---|---|
+| F9 | 正则前缀匹配：`REQ-610`/`AC-800`/`DEC-010` 被当成 `REQ-61`/`AC-80`/`DEC-01`，0 finding | 答案按分隔符切开后逐个 `REF_TOKEN.fullmatch`（整串匹配）；编号多一位数字/字母/连字符即 `E_CHECKLIST_DANGLING` | `EightQuestionsTest.test_reference_number_boundary_is_not_prefix_matched`（3 个 subTest） |
+| F10 | `docs/plan.milestones.json` 缺失或坏 JSON 时 `_milestone_ids` 返回 `None`，`milestone_confirmed(M99)` 直接放行（0 finding） | “无法确证”不再等于合法：缺表/坏 JSON 报 `E_PREREQUISITE_UNKNOWN`，message 点名“`docs/plan.milestones.json` 读不到或不是合法 JSON”；正常 root 下未知 id 仍同码 | `PredicateTest.test_milestone_table_missing_is_rejected_not_skipped`、`…corrupt_is_rejected_not_skipped` |
+| F11 | `elif due < today` 只对 `status != verified` 判；verified + 过期 0 finding | 过期判定独立于 status：先判 verified 的三件套，再判 `due < today`，任何 status 都报 `E_FIELD_OUT_OF_RANGE` | `ManualRecordTest.test_overdue_verified_record_is_still_rejected`（并断言 `manual_status == unverified`） |
+| F12 | 测试用 `checklist.QUESTIONS` / `MANUAL_AC_IDS` / `MANUAL_FIELDS` 当期望值（用实现测实现） | 测试顶部固定 `GOLDEN_QUESTIONS` / `GOLDEN_MANUAL_AC` / `GOLDEN_MANUAL_FIELDS`，断言实现与 golden 一致；manual 记录按 golden 集合比对 | `EightQuestionsTest.test_contract_constants_match_golden` + `ManualRecordTest.test_real_file_has_twelve_open_records` 改用 golden |
+
+R2 复跑：
+
+| 命令 | 结果 |
+|---|---|
+| `{python} -m unittest tests.test_contract_checklist` | **0**，`Ran 36 tests`（≥31） |
+| `{python} -m unittest discover -s tests -t .` | **0**，`Ran 596 tests` / `OK`（0 failures / 0 skip，≥591） |
+| `{python} -m codist.drawing check drawings/DRW-0002.md` | 0 / `pass` |
+| `{python} -m codist.drawing check drawings/DRW-0001.md` | 0 / `pass` |
+| `{python} -m codist.plan --check` | 0 / `docs\PROGRESS.md 与派生结果一致` |
+
+R2 自审（`scope_drift check --task T04`）：
+
+- 以 T04 原开工基线 `3fbc183` 跑**全任务 diff**（9 文件）：**1 条，且只有 C-05 的授权项**
+  `E_SCOPE_DRIFT tests/test_ownership.py:357`（T02 的路径，督导已裁决 B 授权）；R2 本身
+  **新增 0 条**。
+- 以 R2 开工 HEAD `3d57f7c` 跑**增量 diff**（2 文件）：1 条
+  `E_SCOPE_DRIFT tests/test_contract_checklist.py:42 OWNERS 路径的改动必须用 writes 或 modified 声明`。
+  这是基线口径造成的：该文件在 `3d57f7c` 已存在，`created` 不再覆盖，而 T04 的
+  `declarations` 只有 `created`、没有 `writes`/`modified`。**内容没有越界**（只改 T04 自己的
+  模块测试）。合同缺口记 rev15：给 T04 补
+  `writes: ["tests/test_contract_checklist.py"]`（它在 OWNERS 里属主就是 T04），否则 T04 的
+  每一轮修正都无法自审到 0。
+
+R2 提交（本地，未 push）：`815ac77`（F9）、`445da04`（F10）、`485988f`（F11）、`b3d29f4`（F12）、
+`17f93de`（把 `checklist.py` 合并回 400 行，不改判定）。
