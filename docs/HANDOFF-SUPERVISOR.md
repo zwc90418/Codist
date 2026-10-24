@@ -86,9 +86,13 @@ M1 出过一张图、代码也写完了，但**没有任何一条需求要求"�
 
 **T05 已收口（2026-10-24 22:00）**：`dispatch/DRW-0002/T05/review.md`。两次修轮（R1 两条阻断项、R2 四条 p1）、两轮 codex 审查（第 4 轮不能收 → 第 5 轮能收）。现态：**653 tests OK / 0 skip**；`scan --root .`、两图 `drawing check`、`--stage list`、`milestones check`、`plan --check`、`ledger verify --full` 全 0；ledger 仍 60 条事件；`--require-checks` 缺项只剩 `drawing_relations`（T07）。新债：G-34（scan 输入完整性）、G-35（plan id 格式）、R15-14（`prd_revision.py` 455 行 > 400 的 ratchet 例外，rev15 拆）。
 
-**下一步：T06（doctor 与可移植性）**。派工必带：检查器签名 `(block, findings, root)`；`doctor` 只报 `set/unset` 不打印值、不联网不建会话；`portability` 豁免表带 reason 与到期日、输出分开报"清理/冻结"；收据带 `scope_drift` 自审；`docs/HANDOFF-SUPERVISOR.md` 的全局属主是 T06，它可改但只改"当前位置/下一步"两节。
+**T06 已收口（2026-10-24 23:20）**：`dispatch/DRW-0002/T06/review.md`。六轮施工（R1–R6）、五轮 codex 审查（第 6→9 轮均不能收，第 10 轮能收、无 p1/p2）。现态：**702 tests OK / 0 skip**；C-01…C-06 = 0/0/0/0/2/0；`portability --all` = `清理 0 处，冻结 69 处`（9 条豁免、13 文件、0 unused，全部 `due=2026-11-06`）；`doctor` = `credentials: set`；两图 `drawing check`、`plan --check`、`ledger verify --full` 全 0。累计 33 条凭据/路径反例由督导脚本复跑。新债：G-37（`drawing_checks._portable` 缺左边界，含 `scheme://` 的合法命令被判 `E_CMD_NOT_PORTABLE`，rev16 在 T01 范畴修）、G-38（代码关键字实参 `token=` 会被当凭据，做法是改调用点而不是冻结文件）。
 
-**T07 收口后立即开 R15 批次**（操作员 2026-10-24 指令）：rev15 + 可能的 PRD rev12，一次清 G-29（八问适用面）、G-30（10 个字段无认领）、G-31（AC-79 无判据）、G-32（T05 的"首版不判钉最新"收窄）、G-33（`changed_refs` 字段投影）、G-34/G-35、R15-1…R15-14（含 `ownership.py` 871 行与 `prd_revision.py` 455 行的拆分、`decision` 空记录、三条 wiring 边与 `changed_refs` 符号、930/1130 行测试）。这批由督导写 `drawings/**` 与 PRD，worker 只施工。
+**我的三处口径错记在这里**：①T06 任务书 §5 的盘符形状 `[A-Za-z]:[\\/]` 必然吃 `scheme://`（G-36）；②R3 让 worker 把 `HANDOFF-SUPERVISOR.md:131` 改成"已加左边界"是假话，R4 已恢复原句；③R5 写"删一条后应回到 9 条"算错（基线 9、删后 8），worker 恢复 `test_dsh_bridge_rev22.py` 是必要的。
+
+**下一步：T07（关系层与干跑门禁）**。派工必带：检查器签名 `(block, findings, root)`；`check_relations` 三条判定的口径已在任务书 §5 钉死（入口签名归一化、依赖闭包、模块触达、干跑记录解析与"不是这一稿"）；本图与 `DRW-0001` 都不许被自判红；六份夹具是 C-03/C-04/C-05 的输入，夹具撞不上目标码就改夹具、不许放宽判据。
+
+**T07 收口后立即开 R15 批次**（操作员 2026-10-24 指令）：rev15 + 可能的 PRD rev12，一次清 G-29（八问适用面）、G-30（10 个字段无认领）、G-31（AC-79 无判据）、G-32（T05 的"首版不判钉最新"收窄）、G-33（`changed_refs` 字段投影）、G-34/G-35、G-37/G-38、R15-1…R15-14（含 `ownership.py` 898 行与 `prd_revision.py` 455 行的拆分、`decision` 空记录、三条 wiring 边与 `changed_refs` 符号、1130 行测试）。这批由督导写 `drawings/**` 与 PRD，worker 只施工。
 
 派工前提醒：
 
