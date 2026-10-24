@@ -120,6 +120,7 @@ class DeclarationAt2Test(unittest.TestCase):
 
     def test_same_copy_under_at1_does_not_judge_the_closed_set(self) -> None:
         block = copy.deepcopy(read_block())
+        block["schema"] = "codist/drawing@1"  # rev15 之后真图是 @2；这条只测 @1 的兼容
         block["tasks"][0]["declarations"]["forced"] = ["legacy.py"]
         findings = drawing.validate_machine(block, stage="list")
         self.assertNotIn("E_DECL_UNKNOWN", codes_of(findings))
@@ -128,12 +129,12 @@ class DeclarationAt2Test(unittest.TestCase):
         path = ROOT / "drawings" / "DRW-0002.md"
         before = hashlib.sha256(path.read_bytes()).hexdigest()
         block = read_block()
-        reissued = reissue_at2(block)
+        reissued = reissue_at2(block, 16)
         after = hashlib.sha256(path.read_bytes()).hexdigest()
         self.assertEqual(before, after, "读块与重签不得改真仓库文件")
-        self.assertEqual(block["schema"], "codist/drawing@1")
-        self.assertEqual(block["revision"], 14)
-        self.assertEqual(reissued["revision"], 15)
+        self.assertEqual(block["schema"], "codist/drawing@2")
+        self.assertEqual(block["revision"], 15)
+        self.assertEqual(reissued["revision"], 16)
         self.assertNotEqual(drawing_hash(block), drawing_hash(reissued))
 
 

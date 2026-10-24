@@ -10,7 +10,7 @@
    报 ``E_DECISION_REOPENED``；
 5. **同一 gap 第二次裁决拒**：新 id 复写同一 gap 报 ``E_DECISION_REOPENED``。
 
-另加两条反向约束：``@1``、0 条记录的 DRW-0001 不因“没有记录”被判红；本图 22 条
+另加两条反向约束：``@1``、0 条记录的 DRW-0001 不因“没有记录”被判红；本图 28 条
 记录逐条通过 ``decision#check``（C-02 的单元面）。
 """
 
@@ -224,11 +224,11 @@ class DecisionImmutabilityTest(unittest.TestCase):
 
 
 class DecisionDrawingReceiptTest(unittest.TestCase):
-    def test_drawing_0002_has_22_complete_records(self) -> None:
+    def test_drawing_0002_has_28_complete_records(self) -> None:
         block = read_block(DRAWING_0002)
         records = decision.records_of(block)
-        self.assertEqual(len(records), 22)
-        self.assertEqual(len(set(decision.ids_of(block))), 22)
+        self.assertEqual(len(records), 28)
+        self.assertEqual(len(set(decision.ids_of(block))), 28)
         for record in records:
             for section in decision.DECISION_SECTIONS:
                 self.assertTrue(str(record.get(section, "")).strip(), (record["id"], section))

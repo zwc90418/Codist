@@ -201,7 +201,7 @@ class F4NonRecordTest(unittest.TestCase):
         findings: list[dict[str, str]] = []
         decision.check(block, findings, ROOT)
         self.assertEqual(findings, [])
-        self.assertEqual(len(decision.records_of(block)), 22)
+        self.assertEqual(len(decision.records_of(block)), 28)
 
 
 class F5PreviousArtifactTest(unittest.TestCase):

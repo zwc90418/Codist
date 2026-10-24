@@ -71,7 +71,7 @@ class RegistrationIdempotentTest(unittest.TestCase):
             if event["type"] == "drawing.validated"
             and event["payload"].get("drawing_id") == "DRW-0002"
         }
-        self.assertEqual(revisions, set(range(1, 15)))
+        self.assertEqual(revisions, set(range(1, 16)))
 
 
 if __name__ == "__main__":  # pragma: no cover
