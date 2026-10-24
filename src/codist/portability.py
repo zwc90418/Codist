@@ -41,17 +41,20 @@ RULES: tuple[tuple[str, re.Pattern[str], str], ...] = (
      "private key block"),
 )
 
-# Inline credential assignments: the key may appear anywhere in a line, but must be
-# followed directly by ``:`` or ``=`` (a space before the separator is prose/code,
-# e.g. ``secret = _read_secret(...)``) and by a non-empty, non-placeholder value.
-# ``=`` values must start immediately (``token= 那`` is prose); YAML ``:`` values may
-# be separated by spaces.
+# Inline credential assignments (R4/F2/F3): a key boundary may be any non-word
+# character (``(``, ``{``, quotes, comma, space, start of line); the key must be
+# followed directly by ``:`` or ``=``. The full value is read first, then compared
+# against the placeholder set as a whole (never by prefix).
 _CREDENTIAL = re.compile(
-    r"(?<![A-Za-z0-9_(])(?P<key>password|token|secret|api_key)"
-    r"(?:(?P<eq>=)|(?P<colon>:)[ \t]*)"
-    r"(?!set\b|unset\b|<)(?:\"[^\"\n]+\"|'[^'\n]+'|[^\s\"'<>#`]+)",
+    r"(?<![A-Za-z0-9_])(?P<key>password|token|secret|api_key)(?P<sep>[:=])",
     re.IGNORECASE,
 )
+_TERMINATORS = frozenset(" \t\r\n&,)]};#`")
+_PLACEHOLDER_VALUES = frozenset({"", "set", "unset", "***", "…", "..."})
+_PLACEHOLDER_TYPES = frozenset({"bytes", "str", "int", "float", "bool", "dict", "list",
+                                "Any", "Path", "None"})
+_VARIABLE = re.compile(r"\$(?:\{[^}]+\}|[A-Za-z_][A-Za-z0-9_]*)\Z")
+_PERCENT_VARIABLE = re.compile(r"%[A-Za-z_][A-Za-z0-9_]*%\Z")
 
 
 class InputError(Exception):
@@ -139,9 +142,9 @@ def _listed(paths_from: str, root: Path) -> list[str]:
     try:
         text = Path(paths_from).read_text(encoding="utf-8")
     except UnicodeError:
-        raise InputError("path table is not valid UTF-8") from None
+        raise InputError(f"path table is not valid UTF-8: {paths_from}") from None
     except OSError:
-        raise InputError("path table is unreadable") from None
+        raise InputError(f"path table is unreadable: {paths_from}") from None
     base = root.resolve()
     names: list[str] = []
     for raw in text.splitlines():
@@ -176,9 +179,55 @@ def _tracked(root: Path) -> list[str]:
             if name and not name.startswith(EXCLUDED_PREFIXES)]
 
 
-def _skip_credential(line: str, match: re.Match[str]) -> bool:
-    """Skip a tuple parameter such as ``def f(a, secret: bytes)``."""
-    return match.group("colon") is not None and line[:match.start()].rstrip().endswith(",")
+def _credential_value(line: str, start: int, separator: str) -> str | None:
+    """Read the complete value after a credential key; ``None`` means no value."""
+    index = start
+    if separator == "=":
+        if index >= len(line) or line[index].isspace():
+            return None
+    else:
+        while index < len(line) and line[index] in " \t":
+            index += 1
+    if index >= len(line):
+        return None
+    char = line[index]
+    if char in "\"'":
+        end = line.find(char, index + 1)
+        return line[index + 1:] if end == -1 else line[index + 1:end]
+    if char == "<":
+        end = line.find(">", index + 1)
+        if end != -1:
+            return line[index:end + 1]
+    if char == "{":
+        end = line.find("}", index + 1)
+        if end != -1:
+            return line[index:end + 1]
+    if char == "$":
+        if index + 1 < len(line) and line[index + 1] == "{":
+            end = line.find("}", index + 2)
+            return line[index:] if end == -1 else line[index:end + 1]
+        end = index + 1
+        while end < len(line) and (line[end].isalnum() or line[end] == "_"):
+            end += 1
+        return line[index:end]
+    if char == "%":
+        end = line.find("%", index + 1)
+        if end != -1:
+            return line[index:end + 1]
+    end = index
+    while end < len(line) and line[end] not in _TERMINATORS:
+        end += 1
+    return line[index:end]
+
+
+def _is_placeholder(value: str) -> bool:
+    if value in _PLACEHOLDER_VALUES or value in _PLACEHOLDER_TYPES:
+        return True
+    if value.startswith("<") and value.endswith(">"):
+        return True
+    if value.startswith("{") and value.endswith("}"):
+        return True
+    return _VARIABLE.fullmatch(value) is not None or _PERCENT_VARIABLE.fullmatch(value) is not None
 
 
 def _scan(root: Path, name: str) -> list[Finding]:
@@ -198,9 +247,13 @@ def _scan(root: Path, name: str) -> list[Finding]:
                 matched.add(code)
                 findings.append(Finding(code, name, number, detail))
         if "E_PORT_SECRET" not in matched:
-            if any(not _skip_credential(line, match) for match in _CREDENTIAL.finditer(line)):
+            for match in _CREDENTIAL.finditer(line):
+                value = _credential_value(line, match.end(), match.group("sep"))
+                if value is None or _is_placeholder(value):
+                    continue
                 findings.append(Finding("E_PORT_SECRET", name, number,
                                         "plaintext credential (value not echoed)"))
+                break
     return findings
 
 

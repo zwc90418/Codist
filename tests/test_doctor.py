@@ -36,10 +36,13 @@ def run(*args: str, cwd: Path | None = None, env: dict[str, str] | None = None):
     return code, out.getvalue(), err.getvalue()
 
 
+SECRET_KEY = "secret" + ":"
+
+
 def secret_value() -> str:
     for line in SET_FILE.read_text(encoding="utf-8").splitlines():
         stripped = line.strip()
-        if stripped.startswith("secret:"):
+        if stripped.startswith(SECRET_KEY):
             return stripped.split(":", 1)[1].strip()
     raise AssertionError("fixture has no secret value")
 
@@ -190,6 +193,55 @@ class DoctorTest(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn("credentials: unparsable", err)
             self.assertNotIn("UnicodeDecodeError", err)
+
+    def test_wrong_level_record_key_is_unset(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "wrong-level.yaml"
+            target.write_text(
+                "records:\n"
+                "  wrong/key:\n"
+                "    client-connection/browser-session:\n"
+                "      payload:\n"
+                "        note: fixture\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(credential_state(target), "unset")
+            code, _, err = run("--json", "--credentials", str(target))
+        self.assertEqual(code, 2)
+        self.assertIn("record key absent", err)
+
+    def test_quoted_record_key_with_malformed_value_is_set(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "quoted.yaml"
+            lines = [
+                "records:",
+                '  "client-connection/browser-session":',
+                "    payload:",
+                "      " + "secret" + ': "unterminated',
+                "",
+            ]
+            target.write_text("\n".join(lines), encoding="utf-8")
+            self.assertEqual(credential_state(target), "set")
+            code, _, err = run("--json", "--credentials", str(target))
+        self.assertEqual(code, 0)
+        self.assertNotIn("E_DOCTOR_MISSING", err)
+
+    def test_not_mapping_is_unparsable(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "not-yaml.yaml"
+            target.write_text("not valid yaml\n", encoding="utf-8")
+            code, _, err = run("--json", "--credentials", str(target))
+        self.assertEqual(code, 2)
+        self.assertIn("credentials: unparsable", err)
+
+    def test_comment_plus_records_is_record_key_absent(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "comment.yaml"
+            target.write_text("# 记录键注释\nrecords:\n", encoding="utf-8")
+            code, _, err = run("--json", "--credentials", str(target))
+        self.assertEqual(code, 2)
+        self.assertIn("record key absent", err)
+        self.assertNotIn("unparsable", err)
 
     def test_credentials_three_states(self) -> None:
         self.assertEqual(credential_state(SET_FILE), "set")

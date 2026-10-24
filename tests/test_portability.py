@@ -163,6 +163,10 @@ class PortabilityTest(unittest.TestCase):
             ("secret: FAKE4", "E_PORT_SECRET"),
             ("Authorization: Bearer FAKE5", "E_PORT_SECRET"),
             ("-----BEGIN RSA PRIVATE KEY-----", "E_PORT_SECRET"),
+            ("(token=R7_MARK)", "E_PORT_SECRET"),
+            ("{x: 1, secret: R7_MARK}", "E_PORT_SECRET"),
+            ("password=set-R7_MARK", "E_PORT_SECRET"),
+            ("url?api_key=unset.R7_MARK", "E_PORT_SECRET"),
         )
         for text, expected in cases:
             with self.subTest(text=text), tempfile.TemporaryDirectory() as temporary:
@@ -184,6 +188,9 @@ class PortabilityTest(unittest.TestCase):
             "secret: # comment",
             "?token=",
             'password=""',
+            'password="set"',
+            "url?token=&x=1",
+            "def f(a, secret: bytes)",
         )
         for text in cases:
             with self.subTest(text=text), tempfile.TemporaryDirectory() as temporary:
@@ -311,10 +318,41 @@ class PortabilityTest(unittest.TestCase):
                 self.assertEqual(code, 3)
                 self.assertIn("E_USAGE", err)
 
+    def test_bad_encoding_path_table_names_it(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            table = root / "table.txt"
+            table.write_bytes(b"\xff\xfeR7_MARK")
+            code, out, err = run("check", "--paths-from", str(table), "--root", str(root))
+        self.assertEqual(code, 3)
+        self.assertIn(str(table), err)
+        self.assertIn("not valid UTF-8", err)
+        self.assertNotIn("R7_MARK", out + err)
+
+    def test_unreadable_path_table_names_it(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            table = write_table(root, ["clean.txt"])
+            real = Path.read_text
+
+            def fake(self, *args, **kwargs):
+                if self == table:
+                    raise PermissionError("must-not-leak")
+                return real(self, *args, **kwargs)
+
+            with mock.patch.object(Path, "read_text", new=fake):
+                code, out, err = run("check", "--paths-from", str(table), "--root", str(root))
+        self.assertEqual(code, 3)
+        self.assertIn(str(table), err)
+        self.assertIn("unreadable", err)
+        self.assertNotIn("must-not-leak", out + err)
+
     def test_unreadable_inputs_exit_3(self) -> None:
-        code, _, err = run("check", "--paths-from", str(ROOT / "missing.txt"), cwd=ROOT)
+        missing = ROOT / "missing.txt"
+        code, _, err = run("check", "--paths-from", str(missing), cwd=ROOT)
         self.assertEqual(code, 3)
         self.assertIn("unreadable", err)
+        self.assertIn(str(missing), err)
         code, _, err = run("check", "--all", "--root", str(ROOT / "missing-dir"))
         self.assertEqual(code, 3)
         self.assertIn("root", err)

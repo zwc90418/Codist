@@ -128,7 +128,7 @@ M1 出过一张图、代码也写完了，但**没有任何一条需求要求"�
 
 1. 会话 id 必须带 `session-` 前缀，否则服务端按"不存在"拒。
 2. `dsh_bridge` 现在按**记录键**认凭据（兼容 `kind: grant`），别按 `kind` 取值认。
-3. `drawing check` 的命令建议写 `host:port`；盘符规则已加左边界（R3），`http://` 不再被误判。
+3. `drawing check` 的命令不许出现 `http://`（会被 `[A-Za-z]:[\\/]` 规则判不可移植）；写 `host:port`。
 4. PowerShell 无 heredoc 且会吞引号：一律写 `.py` / 消息文件，再用 `-F` 提交。
 5. 管道会重置 `$LASTEXITCODE`，判断退出码要单独跑。
 6. `ledger/HEAD.json` 被 gitignore；干净克隆里没有它，按冷启动处理。

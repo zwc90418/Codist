@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
-from .dsh_bridge import RECORD_KEY, credential_state
+from .dsh_bridge import _credential_state_text
 
 MISSING_CODE = "E_DOCTOR_MISSING"
 MIN_PYTHON = (3, 12)
@@ -62,6 +62,17 @@ def _repository() -> Check:
     return Check("missing" if missing else "ok", ", ".join(missing))
 
 
+def _mapping_shape(text: str) -> bool:
+    """A credentials file is a mapping/list: every non-comment line has ``:`` or ``-``."""
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if ":" not in line and not line.startswith("-"):
+            return False
+    return True
+
+
 def _credentials(path: str | None) -> Check:
     if path is not None:
         target = Path(path)
@@ -78,10 +89,10 @@ def _credentials(path: str | None) -> Check:
         return Check("unset", "unparsable")
     except OSError:
         return Check("unset", "unreadable")
-    if credential_state(target) == "set":
-        return Check("set")
-    if RECORD_KEY in text:
+    if not _mapping_shape(text):
         return Check("unset", "unparsable")
+    if _credential_state_text(text) == "set":
+        return Check("set")
     return Check("unset", "record key absent")
 
 

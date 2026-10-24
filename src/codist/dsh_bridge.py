@@ -181,6 +181,53 @@ def _read_secret(path: Path) -> bytes:
     return secret
 
 
+def _unquote_key(value: str) -> str:
+    """Strip one pair of matching YAML quotes from a key; otherwise return it as-is."""
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+        return value[1:-1]
+    return value
+
+
+def _credential_state_text(text: str) -> str:
+    """Judge the canonical record path from already-read text (R4/F1).
+
+    The path is hierarchical: ``client-connection/browser-session`` counts only when
+    its nearest shallower ancestor is ``records``. Quoted keys are unquoted before
+    comparison; tab-indented lines are not judged. Malformed values do not hide a key
+    that the line walk already recognised.
+    """
+    try:
+        fields = dict(_yaml_fields(text))
+    except (ValueError, RecursionError):
+        fields = None
+    if fields is not None:
+        if _record_keys(fields):
+            return "set"
+        if any(len(key) >= 2 and key[0] == "records" and key[1] == RECORD_KEY
+               for key in fields):
+            return "set"
+    stack: list[tuple[int, str]] = []
+    for raw in text.splitlines():
+        stripped = raw.lstrip(" ")
+        if not stripped or stripped.startswith("#") or stripped == "---":
+            continue
+        indent_text = raw[:len(raw) - len(stripped)]
+        if "\t" in indent_text:
+            continue
+        if stripped.startswith("- "):
+            stripped = stripped[2:]
+        key, separator, _ = stripped.partition(":")
+        if not separator:
+            continue
+        key = _unquote_key(key.strip())
+        while stack and stack[-1][0] >= len(indent_text):
+            stack.pop()
+        if key == RECORD_KEY and stack and stack[-1][1] == "records":
+            return "set"
+        stack.append((len(indent_text), key))
+    return "unset"
+
+
 def credential_state(path: str | Path) -> str:
     """Return only ``"set"`` or ``"unset"`` for the browser-session record key.
 
@@ -195,25 +242,7 @@ def credential_state(path: str | Path) -> str:
         text = Path(path).read_text(encoding="utf-8")
     except (OSError, ValueError, UnicodeError, RecursionError):
         return "unset"
-    try:
-        fields = dict(_yaml_fields(text))
-    except (ValueError, RecursionError):
-        fields = None
-    if fields is not None:
-        if _record_keys(fields):
-            return "set"
-        if any(len(key) >= 2 and key[0] == "records" and key[1] == RECORD_KEY
-               for key in fields):
-            return "set"
-    # A malformed value can abort the scalar parser entirely; the record key line is
-    # still visible, and R3/F1 says its presence alone means "set".
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        if line == RECORD_KEY or line.startswith(RECORD_KEY + ":"):
-            return "set"
-    return "unset"
+    return _credential_state_text(text)
 
 
 def _server_message(result: dict) -> str:
