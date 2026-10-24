@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -81,7 +82,7 @@ class RevisionRewrittenPathTest(unittest.TestCase):
     def run_check(self) -> subprocess.CompletedProcess[str]:
         env = {"PYTHONPATH": str(ROOT / "src"), "PYTHONIOENCODING": "utf-8"}
         return subprocess.run(
-            [str(Path(r"E:\python\python.exe")), "-m", "codist.drawing", "check", DRAWING,
+            [sys.executable, "-m", "codist.drawing", "check", DRAWING,
              "--stage", "list", "--root", str(self.root)],
             cwd=self.root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=120)
 
