@@ -1,4 +1,4 @@
-# 当前问题排查（2026-10-24 18:45 · DRW-0002 rev14 已注册、T01/T02 均已复核通过之后）
+# 当前问题排查（2026-10-24 19:20 · T01/T02/T03 与 T-R1 修正轮均已复核；整体审查 6 条全修）
 
 > 目的：把"现在还有哪些问题"一次交代清楚。每条给现状、归宿与状态。
 > 这份表只记未关闭项；已关闭项写在末尾一节，避免下次从头再查。
@@ -33,6 +33,10 @@
 | 24 | `drawing check` 不判声明合法性：`illegal-writes.md` 在 list 阶段 `pass` | 写权只在审 diff 时由 `scope_drift` 判 | 注册前"八问"必须覆盖 → T04 验收点 | 待 T04 |
 | 25 | `tests/test_check_registry.py` 属主是 `DRW-0002/T01`（已收），但它的断言随检查器交付一路变化 | T02 的 C-12/C-13 两次跨任务授权改它 | rev15 改属主到 T10（R15-8） | 已挂账 |
 
+| 26 | `ownership.py` **871 行**（T-R1 之后又涨），R15-6 的拆分必须在 rev15 注册前做完 | `dispatch/DRW-0002/T-R1/review.md` §4.1 | rev15（R15-6） | 已挂账 |
+| 27 | AC-79「没有记录时注册被拒」在 `@2` 图上仍无机器判据 | T03 收据 §口径 | T04 的注册前八问兜住；rev15 定稿（G-26） | 待 T04 |
+| 28 | 检查器签名已统一为 `(block, findings, root)`（F6 连带），T04–T09 任务书必须照此写 | `dispatch/DRW-0002/T-R1/review.md` | 各任务书 + rev15（R15-10） | 已定，待入册 |
+
 ## 已关闭（本轮）
 
 | 项 | 结果 |
@@ -61,4 +65,4 @@
 | `plan --check` | 0 |
 | `drawing check`（0001 / 0002） | pass / pass（rev23 / rev14） |
 | `ledger verify --full` | 0（60 事件；T02 未新增事件） |
-| `unittest discover` | **523 OK，0 skip** |
+| `unittest discover` | **560 OK，0 skip** |

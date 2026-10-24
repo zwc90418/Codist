@@ -69,3 +69,9 @@ git diff 1a93ac3 HEAD > <tmp>\t02.diff
 cd <tmp>; {python} -m codist.scope_drift check --diff t02.diff --drawing drawings/DRW-0002.md --task T02 --root .
 # 期望：2 条，且只可能是 drawing.py:44 与 tests/test_check_registry.py:8
 ```
+
+## 8. 附记（2026-10-24，整体审查之后）
+
+- codex 整体审查（`dispatch/DRW-0002/review-round2-codex.md`）从 T02 的产物里复现了 4 条：registry 缺失即误拒（F1）、旧图改已移交模块放行（F2）、`writes:["docs/"]` 吃掉别人的文件（F3）、`check_registration` 在没有 `owners` 声明的图上整段跳过。
+- 连同督导补的 F6（`--root` 被 `ownership` 忽略）与 F5（跨版本不可变未接线），全部在 **T-R1** 修完并复核通过：`dispatch/DRW-0002/T-R1/review.md`。
+- 后果：检查器签名统一成 `(block, findings, root)`；`ownership.py` 涨到 871 行，R15-6 的拆分必须在 rev15 之前做。
