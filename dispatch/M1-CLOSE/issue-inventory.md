@@ -52,6 +52,7 @@
 | 42 | **督导口径错**：T06 任务书 §5 把盘符钉成 `[A-Za-z]:[\\/]`，必然命中 `http://`/`https://`，逼得 worker 改文档迁就规则（DSH-BRIDGE 去 scheme、HANDOFF_TWO_MACHINES 改 SSH、HANDOFF.md 改解释器说法） | codex 第 6 轮 p1-4 + 我的复现（`s:/`、`p:/` 命中） | R3 收紧为 `(?<![A-Za-z0-9_])[A-Za-z]:[\\/]` 并恢复文档；本条目防止下次再钉同类窄口径 | 已定（G-36） |
 | 43 | **`drawing_checks._portable` 的盘符正则仍无左边界**：`codist.drawing check` 会把含 `scheme://` 的合法命令判 `E_CMD_NOT_PORTABLE`（实测 `_portable("… --base http://…") == False`）。这是**两个口径坑**：R3 已给 `portability.py` 加左边界，但 `drawing_checks.py` 属 T01，不在 T06 授权面 | codex 第 7 轮 p2-6 + 我的复现；同时暴露我 R3 让 worker 把 `HANDOFF-SUPERVISOR.md:131` 一句真话改成假话 | 挂账 **G-37**：rev15 在 T01 范畴给 `_portable` 加同一左边界并补正反例（URL 放行、真盘符仍拒）；R4 只恢复文档原句，不越权改该模块 | 已挂账（G-37） |
 | 44 | **代码里的关键字实参会被当成明文凭据**：`with self.subTest(token=token):` 命中 `E_PORT_SECRET`。R4 曾把 `tests/test_contract_checklist.py` 整个文件冻进豁免表；R5 改为**授权一行改名**（`token` → `ref`）并删掉该条目——不改检测面 | codex 第 8 轮 p2-3 + 我的复现（命中 1 条） | 已定：**优先改调用点，不冻结整文件**；同类再现时按同一做法处理。剩余风险：`token=`/`secret=` 在代码里确实与配置赋值不可区分，只能靠命名规避 | 已定（G-38） |
+| 45 | **rev15 干跑开出的 4 条偏差**：G-39 模块触达按 `path_prefix` 归并（REQ-43 要求逐模块）、G-40 干跑门禁不判"记录先于签署"、G-41 缺口清单缺稳定 id（缺口与记录一起遗漏时无对象可判）、G-42 `ratchet_exceptions` 无消费方 | rev15 干跑（codex 独立只读）第 17/18/21/24 条 | 全部登记 owner=supervisor、到期 rev16；`dispatch/M1-CLOSE/rev15-batch.md` §3 有清单 | 已挂账（G-39…G-42） |
 
 ## 已关闭（本轮）
 
