@@ -36,7 +36,8 @@ PREREQUISITES: tuple[str, ...] = ("prd_registered", "task_accepted", "milestone_
 PREDICATE_PATTERN = re.compile(r"^\s*([a-z_]+)\s*\((.*)\)\s*$")
 PACKAGE_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$")
 AC_ID_PATTERN = re.compile(r"AC-\d{2}")
-REF_PATTERN = re.compile(r"(?:REQ|AC|DEC)-\d{2}")
+REF_TOKEN = re.compile(r"(?:REQ|AC|DEC)-\d{2}")
+REF_SEPARATOR = re.compile(r"[/,，;；、\s]+")
 CLAIMS_CONTRACT = "codist/checklist"
 
 # 必填字段 → 认领它的 REQ（PRD-0001 rev11：REQ-21/22/23/42/49/61）。
@@ -100,14 +101,23 @@ def decision_ids(block: dict[str, Any]) -> set[str]:
 
 
 def _dangling_refs(ref: str, scope: set[str], decisions: set[str]) -> list[str]:
-    tokens = REF_PATTERN.findall(ref)
-    if not tokens:
+    """答案里的每个引用项都必须**整串**是 REQ-nn / AC-nn / DEC-nn（F9：编号边界）。
+
+    ``REQ-610`` 不是 ``REQ-61`` 的前缀匹配：按分隔符切开后逐项 ``fullmatch``，
+    多一位数字、字母或连字符都算指不到。
+    """
+    parts = [part for part in REF_SEPARATOR.split(ref.strip()) if part]
+    if not parts:
         return [ref.strip()]
     missing: list[str] = []
-    for token in tokens:
-        target = decisions if token.startswith("DEC-") else scope
-        if token not in target and token not in missing:
-            missing.append(token)
+    for part in parts:
+        if REF_TOKEN.fullmatch(part) is None:
+            bad: str | None = part
+        else:
+            target = decisions if part.startswith("DEC-") else scope
+            bad = None if part in target else part
+        if bad is not None and bad not in missing:
+            missing.append(bad)
     return missing
 
 

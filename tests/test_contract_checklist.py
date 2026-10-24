@@ -150,6 +150,16 @@ class EightQuestionsTest(unittest.TestCase):
         self.assertEqual(codes(findings), ["E_CHECKLIST_DANGLING"])
         self.assertIn("DEC-99", findings[0]["message"])
 
+    def test_reference_number_boundary_is_not_prefix_matched(self) -> None:
+        """F9：REQ-610 / AC-800 / DEC-010 不是 REQ-61 / AC-80 / DEC-01 的前缀。"""
+        for token in ("REQ-610", "AC-800", "DEC-010"):
+            with self.subTest(token=token):
+                block = copy.deepcopy(block_0002())
+                task_of(block, "T04")["declarations"]["checklist"][0]["ref"] = token
+                findings = check(block)
+                self.assertEqual(codes(findings), ["E_CHECKLIST_DANGLING"])
+                self.assertIn(token, findings[0]["message"])
+
 
 class FieldClaimTest(unittest.TestCase):
     def test_field_without_requirement_is_rejected(self) -> None:
