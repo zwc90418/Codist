@@ -5,6 +5,10 @@
 ③ 两者 hash 冲突 → ``E_REGISTRY_MISMATCH``（以账本为准）；
 ④ 同 rev 改内容 → ``E_REVISION_REWRITTEN``；
 ⑤ 已注册版本带 ``--require-checks`` 且缺一项检查器 → 退 2 并报 ``E_CHECK_MISSING``。
+
+⑤ 的两条门禁用例测的是「检查器缺席即拒」。期望缺项由 ``drawing.CHECK_MODULES``
+与**现场可导入**的检查器派生（``EXPECTED_MISSING``），随 T03/T05/T07 每落一项自动
+缩小；不写死任何模块名。``ownership`` 由 T02 交付，缺项集合里不应再出现它。
 """
 
 from __future__ import annotations
@@ -30,6 +34,8 @@ from codist.ledger_store import Ledger
 from tests.drawing_support import minimal_drawing
 from tests.support import ROOT, codes_of
 
+# 门禁用例的沙箱：这些模块用桩顶上，避免真实检查器在最小图纸上产生额外 findings。
+# 它不是“缺项集合”的事实源——缺项由下面的 DELIVERED / EXPECTED_MISSING 派生。
 STUBS = {
     "checklist": "check",
     "decision": "check",
@@ -37,6 +43,20 @@ STUBS = {
     "prd_revision": "check_milestone",
     "ownership": "check_registration",
 }
+
+# 期望缺项 = CHECK_MODULES 减去“现场可导入”的检查器（STUBS 的补集方向）。
+# T03 落 checklist、T05 落 prd_revision、T07 落 drawing_relations 后，这里自动变小。
+ALL_CHECKERS = frozenset(spec.module for spec in drawing.CHECK_MODULES)
+DELIVERED = frozenset(
+    spec.module for spec in drawing.CHECK_MODULES if drawing.load_checker(spec) is not None
+)
+EXPECTED_MISSING = ALL_CHECKERS - DELIVERED
+
+
+def missing_names(messages: list[str]) -> set[str]:
+    """从 ``E_CHECK_MISSING`` 的 message 里取出模块名（格式：…：缺 <module>）。"""
+    return {message.rsplit("缺 ", 1)[1].strip() for message in messages if "缺 " in message}
+
 
 
 def real_prd() -> dict:
@@ -144,16 +164,25 @@ class CheckRegistryTest(unittest.TestCase):
             self.assertFalse((root / "drawings" / "DRW-0009.rev1.json").exists())
 
     def test_first_registration_without_checkers_is_rejected_by_default(self) -> None:
-        """默认门禁（不加 --require-checks）就要求六项齐全。"""
+        """默认门禁（不加 --require-checks）就要求六项齐全；缺项集合派生式比对。"""
+        if not EXPECTED_MISSING:
+            self.skipTest("六项检查器都已就位：首次注册不再因缺项被拒")
         block = registered_block()
         with tempfile.TemporaryDirectory() as tmp:
             root = make_root(Path(tmp))
             path = write_block(root, block)
             findings = drawing.check_file(path, root=root)
             self.assertIn("E_CHECK_MISSING", codes_of(findings))
-            messages = " ".join(item["message"] for item in findings)
-            self.assertIn("checklist", messages)
-            self.assertIn("ownership", messages)
+            reported = missing_names(
+                [item["message"] for item in findings if item["code"] == "E_CHECK_MISSING"]
+            )
+            self.assertEqual(reported, set(EXPECTED_MISSING))
+            output = " ".join(item["message"] for item in findings)
+            for name in EXPECTED_MISSING:
+                self.assertIn(name, output)
+            # T02 的第六项已就位：缺项集合里不再出现 ownership（正向断言）。
+            self.assertNotIn("ownership", EXPECTED_MISSING)
+            self.assertNotIn("ownership", reported)
             self.assertFalse((root / "drawings" / "DRW-0009.rev1.json").exists())
 
     def test_event_only_is_accepted(self) -> None:
@@ -190,20 +219,34 @@ class CheckRegistryTest(unittest.TestCase):
             self.assertIn("E_REVISION_REWRITTEN", codes_of(findings))
 
     def test_require_checks_rejects_one_missing_checker(self) -> None:
+        """只让一项“缺席”：期望缺项 = 六项减去其余五项桩（派生，不写死）。"""
+        if not EXPECTED_MISSING:
+            self.skipTest("六项检查器都已就位：--require-checks 不再有缺项")
+        target = sorted(EXPECTED_MISSING)[0]
         block = registered_block(revision=12)
         with tempfile.TemporaryDirectory() as tmp:
             root = make_root(Path(tmp))
             add_event(root, block)
             add_registry(root, block)
             path = write_block(root, block)
-            present = {name: attr for name, attr in STUBS.items() if name != "ownership"}
-            with write_stub_modules(present):
+            others = {
+                spec.module: spec.attr
+                for spec in drawing.CHECK_MODULES
+                if spec.module != target
+            }
+            with write_stub_modules(others):
                 code, output = run_main(
                     ["check", str(path), "--root", str(root), "--require-checks"]
                 )
-            self.assertEqual(code, 2, output)
-            self.assertIn("E_CHECK_MISSING", output)
-            self.assertIn("ownership", output)
+        self.assertEqual(code, 2, output)
+        self.assertIn("E_CHECK_MISSING", output)
+        reported = {
+            line.rsplit("缺 ", 1)[1].strip()
+            for line in output.splitlines()
+            if line.startswith("E_CHECK_MISSING") and "缺 " in line
+        }
+        self.assertEqual(reported, {target})
+        self.assertNotIn("ownership", reported)
 
 
 if __name__ == "__main__":  # pragma: no cover
