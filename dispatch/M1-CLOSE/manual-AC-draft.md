@@ -1,4 +1,26 @@
-# M1 收口：manual AC 人工判定记录（草稿 · 待签）
+# M1 收口：manual AC 人工判定记录（**已签 9 条** · 2026-10-25）
+
+> **状态：operator 2026-10-25 指令"你代我签"，督导按"有机器证据才签"的原则签了 9 条**，记录在 `dispatch/M1/manual.jsonl`（`by = operator（代签：supervisor，2026-10-25 指令）`）。
+> 未签 **1 条**：AC-57（术语表，REQ-52）——`prd_checks` 里没有该判定，属 T08 交付面；不签就是"不签"，不用 DEC 冒充。
+> 延后 **2 条**：AC-02→M5、AC-61→M3，写进 `docs/closure/M1.json` 的 `ac_deferred[]`。
+> 本图 M1 的收口状态以 `docs/closure/M1.json` 为准（当前 `status: incomplete`）。
+
+## 0. 已签与未签（2026-10-25）
+
+| AC | 判词 | 依据（都会复跑） |
+|---|---|---|
+| AC-05 | pass | `tests.test_ledger_capability_denied`（4 条：拒绝必留痕）+ `ledger_store._record_denial` |
+| AC-07 | pass | 删 HEAD → `recover` 0 条 `system.recovered`；改坏 HEAD → 恰 1 条；`verify` 0 |
+| AC-33 | pass | `tests.test_drawing_checks`（缺 `deliverables` → `E_FIELD_MISSING`） |
+| AC-34 | pass | `drawing check tests/fixtures/declarations/missing-scope.md --stage full` → 2，只有 `E_SCOPE_EMPTY` |
+| AC-37 | pass | `tests.test_drawing_contract`（缺 `capability_ref` → `E_CONFIRMATION_BY_INVALID`） |
+| AC-54 | pass | `tests.test_prd_revision`（旧钉版放行 / 升版仍钉旧版被拒 / 钉最新通过） |
+| AC-58 | pass | `tests.test_contract_checklist`（无认领 / `intent` / `prerequisite` 三面） |
+| AC-59 | pass | `tests.test_drawing_relations` + 夹具退 2 首行 `E_STEP_USES_LATER_ENTRYPOINT` |
+| AC-60 | pass | `tests.test_drawing_relations`（缺失/未处置/多表从严/稿次 token）+ rev15 首签真跑 |
+| AC-57 | **未签** | T08 未交付：`E_TERM_UNDEFINED` 不存在 |
+
+
 
 > 督导起草，**签字只能是 operator 本人**。未签的条目不得计入 M1 收口。
 > 来源：`prd/PRD-0001.md` rev11 的 `acceptance[]` 里 `verify.kind == manual`，且所在 REQ 属 M1 —— 共 **12 条**。

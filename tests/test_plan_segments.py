@@ -30,6 +30,7 @@ DIRECT_ACCESS_ALLOWLIST = frozenset({
     "tests/test_ledger_recover.py",
     "tests/test_ledger_split.py",
     "tests/test_ledger_read.py",
+    "tests/test_ledger_capability_denied.py",
     "tests/test_milestones.py",
     "tests/test_plan.py",
     "tests/test_plan_segments.py",

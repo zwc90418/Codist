@@ -309,11 +309,13 @@ class Ledger:
         *, cause_seq: int | None = None, locked: bool = False,
     ) -> dict[str, Any]:
         if event_type not in EVENT_TYPES:
+            self._record_denial(event_type, actor, obj, "unregistered event type")
             raise CapabilityError(f"未登记的事件类型：{event_type}")
         if obj.get("kind") not in OBJECT_KINDS:
             raise LedgerError(f"未登记的 object.kind：{obj.get('kind')}")
         role = actor.get("role")
         if role not in allowed_roles(event_type):
+            self._record_denial(event_type, actor, obj, "role not allowed")
             raise CapabilityError(f"{role} 无权产生 {event_type}")
         validate_payload(event_type, payload)
         guard = nullcontext() if locked else self.locked()
@@ -340,6 +342,30 @@ class Ledger:
                 "last_seq": event["seq"], "last_hash": event["hash"],
             })
             return event
+
+    def _record_denial(
+        self, event_type: str, actor: dict[str, str], obj: dict[str, Any], reason: str,
+    ) -> None:
+        """AC-05：越权拒绝本身要留痕（``capability.denied``，validator 写）。
+
+        这是**尽力而为**的审计：拒绝已经是终态，记账失败不得掩盖原始错误，
+        也不得递归（本事件只允许 validator，且不再走能力检查的拒绝分支）。
+        """
+        try:
+            self.append(
+                "capability.denied",
+                {"role": "validator", "id": "codist.ledger"},
+                {"kind": obj.get("kind") if obj.get("kind") in OBJECT_KINDS else "system",
+                 "id": str(obj.get("id", "unknown"))},
+                {
+                    "attempted_type": str(event_type),
+                    "actor_role": str(actor.get("role", "")),
+                    "actor_id": str(actor.get("id", "")),
+                    "reason": reason,
+                },
+            )
+        except LedgerError:
+            return
 
     @contextmanager
     def locked(self) -> Iterator[None]:

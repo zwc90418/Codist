@@ -58,7 +58,11 @@ class LedgerCodesTest(unittest.TestCase):
                         {"kind": "system", "id": "ledger"}, {},
                     )
                 self.assertEqual(caught.exception.code, "E_CAPABILITY")
-                self.assertEqual(ledger.events(), [])
+                # AC-05：拒绝本身留痕（恰一条 capability.denied，不写被尝试的事件）
+                events = ledger.events()
+                self.assertEqual([event["type"] for event in events], ["capability.denied"])
+                self.assertEqual(events[0]["payload"]["attempted_type"], "system.recovered")
+                self.assertEqual(events[0]["payload"]["actor_role"], role)
 
 
 if __name__ == "__main__":

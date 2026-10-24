@@ -298,21 +298,27 @@ def manual_lines() -> list[str]:
 
 
 class ManualRecordTest(unittest.TestCase):
-    def test_real_file_has_twelve_open_records(self) -> None:
+    def test_real_file_has_twelve_records_with_valid_status(self) -> None:
+        """T04 只建形状；判词由 operator 填（2026-10-25 代签）。"""
         lines = manual_lines()
         self.assertEqual(len(lines), 12)
         records = [json.loads(line) for line in lines]
         self.assertEqual([record["ac_id"] for record in records], list(GOLDEN_MANUAL_AC))
         for record in records:
             self.assertEqual(set(record), GOLDEN_MANUAL_FIELDS)
-            self.assertEqual(record["status"], "open")
-            self.assertEqual(record["by"], "")
-            self.assertEqual(record["at"], "")
-            self.assertEqual(record["evidence"], "")
+            self.assertIn(record["status"], {"open", "verified"})
+            if record["status"] == "verified":
+                self.assertTrue(record["by"], "verified 必须写谁签的")
+                self.assertTrue(record["at"], "verified 必须写时间")
+                self.assertTrue(record["evidence"], "verified 必须写依据")
+            else:
+                self.assertEqual(record["by"], "")
+                self.assertEqual(record["at"], "")
+                self.assertEqual(record["evidence"], "")
             self.assertTrue(record["owner"])
             self.assertRegex(record["due"], r"^\d{4}-\d{2}-\d{2}$")
         self.assertEqual(checklist.check_manual(ROOT, today=TODAY), [])
-        self.assertEqual(checklist.pending_manual(ROOT, today=TODAY), list(GOLDEN_MANUAL_AC))
+        self.assertEqual(checklist.pending_manual(ROOT, today=TODAY), ["AC-02", "AC-57", "AC-61"])
 
     def test_missing_file_means_unverified_not_passed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

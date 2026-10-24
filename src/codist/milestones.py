@@ -199,8 +199,15 @@ def plan_document(block: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _prd_context(root: Path) -> tuple[dict[str, Any], list[str], list[dict[str, str]]]:
-    path = root / "prd" / "PRD-0001.md"
+def _prd_context(root: Path, prd_path: str = "") -> tuple[dict[str, Any], list[str], list[dict[str, str]]]:
+    if prd_path:
+        path = Path(prd_path)
+        if not path.is_absolute():
+            path = root / path
+        if not path.exists():
+            return {}, [], [_finding("E_MS_PRD_MISMATCH", "/prd", f"找不到指定的 PRD：{prd_path}")]
+    else:
+        path = root / "prd" / "PRD-0001.md"
     if not path.exists():
         candidates = sorted((root / "prd").glob("*.md"))
         if not candidates:
@@ -231,6 +238,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("command", choices=("propose", "check", "confirm"))
     parser.add_argument("file", nargs="?", default="docs/MILESTONES.draft.md")
     parser.add_argument("--root", default=".")
+    parser.add_argument("--prd", default="", help="显式指定 PRD 路径（AC-29 的命令形态）")
     parser.add_argument("--json", action="store_true")
     return parser
 
@@ -242,7 +250,7 @@ def main(argv: list[str] | None = None) -> int:
     except (AttributeError, ValueError):
         pass
     root = Path(args.root)
-    prd_block, requirements, prd_findings = _prd_context(root)
+    prd_block, requirements, prd_findings = _prd_context(root, args.prd)
 
     if args.command == "propose":
         if prd_findings:

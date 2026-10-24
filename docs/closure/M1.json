@@ -1,0 +1,50 @@
+{
+  "schema": "codist/closure@1",
+  "milestone": "M1",
+  "status": "incomplete",
+  "at": "2026-10-25T06:15:00+08:00",
+  "by": "supervisor",
+  "note": "M1 尚未收口：AC-57（术语表，REQ-52）等 T08 交付；DSH 凭据轮换等 operator；DRW-0001 rev24 未签署（独立干跑判不可签）。本文件是诚实状态，不是收口声明。",
+  "manual": {
+    "file": "dispatch/M1/manual.jsonl",
+    "total": 12,
+    "verified": 9,
+    "open": ["AC-57"],
+    "deferred": ["AC-02", "AC-61"],
+    "signed_by": "operator（代签：supervisor，2026-10-25 指令）"
+  },
+  "ac_deferred": [
+    {
+      "ac_id": "AC-02",
+      "owner": "supervisor",
+      "due_milestone": "M5",
+      "destination": "M5 的督导 tick 循环"
+    },
+    {
+      "ac_id": "AC-61",
+      "owner": "supervisor",
+      "due_milestone": "M3",
+      "destination": "M3 的任务状态机（completed → reviewing → accepted）"
+    }
+  ],
+  "blocked_by": [
+    {
+      "id": "AC-57",
+      "reason": "prd_checks 没有术语表判定（E_TERM_UNDEFINED 未实现），属 T08 的交付面",
+      "owner": "supervisor",
+      "next": "派 T08（PRD 侧契约）"
+    },
+    {
+      "id": "credential-rotation",
+      "reason": "文件侧轮换已被证明会打断桥（服务端自存密钥）；需要 operator 在 DSH 入口轮换，或授权改文件+重启服务",
+      "owner": "operator",
+      "next": "见 dispatch/M1-CLOSE/secret-rotation.md §7"
+    },
+    {
+      "id": "DRW-0001-rev24",
+      "reason": "独立干跑判不可签：10 条 p1，其中 4 条要真代码/真收据（分类器唯一性、真实持锁、rotate 收据、两条拒绝路径隔离）",
+      "owner": "supervisor",
+      "next": "见 dispatch/DRW-0001/rev24/ruling.md §4"
+    }
+  ]
+}

@@ -276,7 +276,7 @@ class RecoveryCapabilityTest(unittest.TestCase):
             self.assertEqual(Ledger(root).events(), records + [event])
             self.assertEqual(Ledger(root).verify(), 4)
 
-    def test_worker_and_system_append_are_denied_without_writes(self) -> None:
+    def test_worker_and_system_append_are_denied_and_recorded(self) -> None:
         for role in ("worker", "system"):
             with self.subTest(role=role), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
@@ -287,7 +287,9 @@ class RecoveryCapabilityTest(unittest.TestCase):
                         {"head_seq": 3, "head_last_hash": "f" * 64, "chain_len": 3},
                     )
                 self.assertEqual(caught.exception.code, "E_CAPABILITY")
-                self.assertFalse((root / "ledger").exists())
+                events = Ledger(root).events()
+                self.assertEqual([event["type"] for event in events], ["capability.denied"])
+                self.assertEqual(events[0]["payload"]["attempted_type"], "system.recovered")
 
 
 class RecoveryVerifyReceiptTest(unittest.TestCase):
