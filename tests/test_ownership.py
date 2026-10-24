@@ -212,6 +212,21 @@ class CreatedModifiedTest(unittest.TestCase):
         self.assertTrue(matches("dispatch/M1/", "dispatch/M1/manual.jsonl"))
         self.assertFalse(matches("dispatch/M1/", "dispatch/M10/x.jsonl"))
 
+    def test_created_directory_entry_does_not_crash_global_owner_check(self) -> None:
+        """R1 回归：目录条目按路径名查属主，不抛异常也不误报（ruling-r1）。"""
+        task = make_task("T02", created=[{"path": "tests/fixtures/t05/", "reason": "夹具根"}])
+        block = make_block({"alpha": "src/codist/alpha.py"},
+                           [make_task("T01", ("alpha#run",)), task])
+        self.assertEqual(codes(declaration_issues(block, task, blocks=[block])), [])
+
+    def test_created_concrete_file_is_still_judged_by_global_owner(self) -> None:
+        """R1 负例：同一声明机制对具体文件仍按全局属主判。"""
+        task = make_task("T02", created=[{"path": "src/codist/alpha.py", "reason": "抢 T01 的模块"}])
+        block = make_block({"alpha": "src/codist/alpha.py"},
+                           [make_task("T01", ("alpha#run",)), task])
+        self.assertEqual(codes(declaration_issues(block, task, blocks=[block])),
+                         ["E_SCOPE_DECL_INVALID"])
+
     def test_modified_needs_a_line_range_or_field(self) -> None:
         task = make_task("T06", ("alpha#other",),
                          modified=[{"path": "AGENTS.md", "reason": "规则"}])

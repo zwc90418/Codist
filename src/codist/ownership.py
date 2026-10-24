@@ -556,6 +556,8 @@ def _check_created_global(
     """``created`` 的目标按全局属主判：已移交或已有别人的属主即拒（F2 的声明面）。"""
     if not blocks or label is None:
         return
+    # 目录条目按路径名查属主；逐文件判定仍由 judge_file 的 matches 兜住（R1 / ruling-r1）。
+    path = path.rstrip("/")
     drawing_id = block.get("drawing_id")
     if not isinstance(drawing_id, str):
         return

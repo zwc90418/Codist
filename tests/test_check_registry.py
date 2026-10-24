@@ -110,7 +110,8 @@ def registered_block(*, revision: int = 1) -> dict:
 def make_root(directory: Path) -> Path:
     root = directory / "repo"
     root.mkdir()
-    for name in ("prd", "ledger"):
+    # docs/ 也要复制：drawing.check_file 的里程碑门要读 docs/plan.milestones.json。
+    for name in ("prd", "ledger", "docs"):
         shutil.copytree(
             ROOT / name,
             root / name,
