@@ -7,7 +7,6 @@ OWNERS 冲突、双声明 ``E_OWNER_DUPLICATE``、目录前缀覆盖子树、非
 
 from __future__ import annotations
 
-import copy
 import json
 import tempfile
 import unittest
