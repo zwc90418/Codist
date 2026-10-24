@@ -40,6 +40,32 @@ exit=2
 - `src/codist/scope_drift.py`：539 → 272 行（≤400，净减 267）。
 - `src/codist/ownership.py`：773 行（新增；六条规则 + 声明判定 + OWNERS 读写都在这一个模块里）。
 
+## 注册口证据（T01 复核 §5.3）
+
+```
+$ {python} -m codist.drawing check --require-checks drawings/DRW-0002.md
+E_CHECK_MISSING /schema: --require-checks 要求六项检查齐全：缺 checklist
+E_CHECK_MISSING /schema: --require-checks 要求六项检查齐全：缺 decision
+E_CHECK_MISSING /schema: --require-checks 要求六项检查齐全：缺 drawing_relations
+E_CHECK_MISSING /schema: --require-checks 要求六项检查齐全：缺 prd_revision
+exit=2
+```
+
+缺项里**不再出现 ownership**；同一证据在
+`tests/test_ownership.py::test_registration_reports_missing_ownership_as_present`。
+`{python} -m codist.drawing check drawings/DRW-0001.md` 仍为 `pass`（@1 只读兼容）。
+
+## 提交
+
+| 提交 | 内容 |
+|---|---|
+| `1c851f6` | C-01：`ownership.py` 新建 + `scope_drift` 先拆 |
+| `19cb9db` | C-05/C-07：夹具与坏图；`drawing.py` 两处例外；`OWNERS.json` 物化 |
+| `8bcbc59` | C-02：五类声明正反例 |
+| `239da43` | C-08：两图自检 |
+| `9eb0ab9` | C-01：`ownership.py` 排版收敛（行为不变） |
+| `ce5e306` | 本收据与 `proposal-1.md` |
+
 ## 终局
 
 `{python} -m unittest discover -s tests -t .`：**522 tests**，2 failures ——
