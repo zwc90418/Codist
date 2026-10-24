@@ -118,6 +118,11 @@ cd F:\codist-t04-base
 （该用例真正要证明的是 `assertNotIn("ownership", …)`），T04 无权改。处置见
 `proposal-1.md`（建议 A 删一行 / B 改派生式）；裁完补一条复跑收据即可到 591/0。
 
+按操作员指示，proposal-1 已于 2026-10-24 19:30 投递给督导会话
+`session-46dd84e5-0ab0-4ae9-b082-7117df0d38f7`（用 `codist.dsh_bridge.send_prompt` 的
+外部桥，不是 codist 自己的 CLI 入口；密钥只在内存）。**等 A/B/C/D 的裁决**，本 worker
+不自行改 `tests/test_ownership.py`。
+
 ## 8. 未决与风险
 
 | # | 事项 | 处置 |

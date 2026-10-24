@@ -50,5 +50,5 @@ T03/T05/T07 每落一项就再红一次」。`tests/test_check_registry.py` 当�
 - 建议 **B**（派生式）；若只想最小改动，**A** 也够。
 - 写者是 T02 的属主或督导：`tests/test_ownership.py` 是模块测试，T04 用 `writes` 认领会报
   `E_SCOPE_DRIFT`；本 worker 不自行改别的任务的文件。
-- 裁完请回一句「A/B 批准」，我补一条 C-05 的复跑收据；若由督导直接改，T04 只需复跑
-  `unittest discover` 并追加到 receipt。
+- 裁完请回一句「A/B 批准」，我补一条复跑记录（不改图纸的 C 表）；若由督导直接改，T04
+  只需复跑 `unittest discover` 并追加到 receipt。
