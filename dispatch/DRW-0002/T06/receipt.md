@@ -2,13 +2,13 @@
 
 > 结论：**T06 完成。** C-01…C-06 全绿（0/0/0/0/2/0），全量 653 → **680 tests OK / 0 skip**；`portability --all` 判据面 0 命中、冻结 36 处且单独计数；`doctor` 三态离线可复跑、任何输出都不含凭据值；`scope_drift` 自审中 T06 自己的 23 个改动文件 **0 条**（另有 1 条来自督导并发提交 `da1f482`，单独列在 §7）。
 >
-> **R5 修后最终态（以 §R5 为准）：** 全量 **701 tests OK / 0 skip**；C-01…C-06 = **0/0/0/0/2/0**；C-04 `清理 0 处，冻结 60 处`；doctor 21 条、portability 27 条测试。§1–§8 是 R1 快照、§R3/§R4 是历史修轮快照，最终计数以 §R5 覆盖。
+> **R6 修后最终态（以 §R6 为准）：** 全量 **702 tests OK / 0 skip**；C-01…C-06 = **0/0/0/0/2/0**；C-04 `清理 0 处，冻结 69 处`；doctor 22 条、portability 27 条测试。§1–§8 是 R1 快照、§R3/§R4/§R5 是历史修轮快照，最终计数以 §R6 覆盖。
 
 
 - 合同：`drawings/DRW-0002.md` rev14，`drawing_hash = 953991a67afbe233a59d71fc13601a82f07255663434110d73bc982c7fba8c12`（账本 seq 60），钉 PRD-0001 rev11。
 - 自审基线：**开工 HEAD `90e8b58d57e038320d3de2e296231c90768a3721`**（本收据写于 `d1a6223` 之后）。
 - 环境：`{python}` = `E:\python\python.exe`（3.12.9）；`PYTHONPATH=F:\codist\src`；`PYTHONIOENCODING=utf-8`。
-- 提交：`3d9290e`（doctor + credential_state + 三态夹具 + 测试）、`d1a6223`（portability + 豁免表 + 9 份文档清理 + 测试）、`6e81343`（R1 收据）、`b948490`（**T06-R3** F1–F8）、`e3584d3`（**T06-R4** F1–F7）、`46eb587`（**T06-R5** F1–F4）、本收据 R3/R4/R5 更新。
+- 提交：`3d9290e`（doctor + credential_state + 三态夹具 + 测试）、`d1a6223`（portability + 豁免表 + 9 份文档清理 + 测试）、`6e81343`（R1 收据）、`b948490`（**T06-R3** F1–F8）、`e3584d3`（**T06-R4** F1–F7）、`46eb587`（**T06-R5** F1–F4）、`074a645`（**T06-R6** F1–F3）、本收据 R3/R4/R5/R6 更新。
 
 ## 1. 交付物
 
@@ -95,21 +95,22 @@ E_PORT_SECRET secret.txt:3 bearer credential (value not echoed)
 
 **文档类 0 条进豁免表**。豁免表只覆盖代码/夹具里的必要字面量。
 
-## 5. 逐条豁免清单（R5 实测：9 条 / 60 处）
+## 5. 逐条豁免清单（R6 实测：9 条 / 69 处）
 
-| # | path | reason | due | 为什么是必要字面量 | R5 实测命中 |
+| # | path | reason | due | 为什么是必要字面量 | R6 实测命中 |
 |---|---|---|---|---|---|
 | 1 | `tests/fixtures/dsh/` | DSH 离线夹具：固定假密钥与假响应；真实凭据不在此目录 | 2026-11-06 | 两份 `credentials*.yaml` 的 `secret:` 是公开假密钥（`bytes(range(32))`），凭据测试必须读它 | 2 |
 | 2 | `tests/fixtures/portability/leaky/` | C-05 的反例夹具：盘符、绝对路径、主机名与明文凭据各一条 | 2026-11-06 | 反向调用必须真命中；C-05 用 `--root` 指向它，加载不到仓库豁免表，所以仍退 2 | 6 |
 | 3 | `tests/test_dsh_bridge.py` | 反例与协议字面量夹具：不可达端口、URL scheme、畸形凭据 | 2026-11-06 | 固定 `127.0.0.1:9`、`ftp://`/`http://` 反例、畸形 YAML 字符串是断言输入 | 3 |
-| 4 | `tests/test_dsh_bridge_rev22.py` | 凭据记录键的反例夹具：用字符串构造畸形 YAML；完整 token 判定下仍命中 | 2026-11-06 | `secret: {SECRET_TEXT}` 等是夹具而非真值；F2 完整 token 判定后重新命中 | 3 |
+| 4 | `tests/test_dsh_bridge_rev22.py` | 旧数组式记录键夹具 + F1/F2 收紧后重新命中的字面量：用字符串构造畸形 YAML | 2026-11-06 | `secret: {SECRET_TEXT}` 等是夹具而非真值；R5 恢复、R6 继续保留（不保留 `--all` 会红） | 3 |
 | 5 | `tests/test_ownership.py` | 路径校验反例：盘符与逃逸路径用来证明拒绝分支 | 2026-11-06 | `C:/a.py`、`../a.py` 等是 `relative_path` 的负例输入 | 1 |
 | 6 | `tests/test_prd_checks.py` | 不可移植命令反例：显式解释器路径用来证明 AC 命令检查会红 | 2026-11-06 | `C:\Python312\python.exe -m ...` 是 `E_CMD_NOT_PORTABLE` 的负例 | 1 |
 | 7 | `tests/test_scope_drift.py` | diff 路径反例：盘符、UNC 与逃逸路径用来证明拒绝分支 | 2026-11-06 | `C:/a.py`、`\\\\host\a.py` 是 diff 路径解析的负例 | 2 |
 | 8 | `tests/test_scope_drift_rev22.py` | diff 行内容反例：制表符与控制字符用来证明解析器拒绝 | 2026-11-06 | `x:\treturn` 是 diff hunk 内容反例 | 1 |
-| 9 | `tests/test_portability.py` | 扫描器自身的反例输入：坏盘符、主机名、明文凭据与非法豁免表 | 2026-11-06 | 五种命中、三类坏豁免表、R4/R5 行内与占位符反例都用字面量构造；不冻结则测试文件自己会红 | 41 |
+| 9 | `tests/test_portability.py` | 扫描器自身的反例输入：坏盘符、主机名、明文凭据与非法豁免表 | 2026-11-06 | 五种命中、三类坏豁免表、R4/R5/R6 行内/占位符反例都用字面量构造；不冻结则测试文件自己会红 | 50 |
 
-冻结分布（R5 实测）：**60 处 / 13 个文件 / 9 条豁免**；按码 `E_PORT_SECRET 39`、`E_PORT_PATH 18`、`E_PORT_HOSTNAME 3`。与 R4 的 42 处相比：删 `test_contract_checklist.py` 并改其一行（-1）、F2 完整 token 让 `test_dsh_bridge_rev22.py` 重新命中（+3）、`test_dsh_bridge.py`（+1）、R5 反例测试（+15），净 +18。
+冻结分布（R6 实测）：**69 处 / 13 个文件 / 9 条豁免**；按码 `E_PORT_SECRET 48`、`E_PORT_PATH 18`、`E_PORT_HOSTNAME 3`。与 R5 的 60 处相比：R6 反例测试（组合占位 `%A%-%B%`、`$A$B`、`<A>-<B>`、`{A}-{B}` 等）新增 9 处，净 +9。
+
 
 
 
@@ -412,5 +413,72 @@ R4 完成。
 5. **声明缺口**：豁免表续改、收据续改、跨任务一行改动都无法用 T06 机器块表达；均由裁决授权，已逐条列在 §R5.5。
 
 R5 完成。
+
+## §R6 第 9 轮裁决修复（fix-only）
+
+> 依据 `dispatch/DRW-0002/T06/ruling-r6.md`；代码提交 **`074a645`（T06-R6）**，本收据更新随后提交。
+> 最终态：**C-01…C-06 = 0/0/0/0/2/0**；全量 **702 tests OK / 0 skip**；`--all` **清理 0 处，冻结 69 处**；doctor/portability 分别 **22 / 27** 条测试。
+> 授权文件：`dsh_bridge.py`（仅 `credential_state` 与私有辅助）、`portability.py`、两份测试、豁免表（只改 `test_dsh_bridge_rev22.py` 的 reason）、本收据。**本轮未动** `tests/test_contract_checklist.py`、`drawing_checks.py`、`drawings/**`、`prd/**`、`ledger/**`、`reqdiscuss/**`、别的任务文件；`AGENTS.md:10` 未动。
+
+### R6.1 F1–F3 逐条
+
+| # | 修前（复现） | 改法 | 测试名 | 修后 |
+|---|---|---|---|---|
+| F1 | `" records:"` / `"  records:"`（records 根层带缩进）+ 记录键仍 `set` | 删掉 `_credential_state_text` 里 `_yaml_fields` 的 canonical 提前返回；canonical **只**由行式走查判：完整空白前缀含 `\t` 整行出局，键去成对引号，`records` 缩进必须 0，祖先栈必须恰好 `[(0,"records")]`；`_record_keys(fields)` 只在**没有** canonical 路径时用于旧 `records/@<i>` 数组式 | `test_records_must_be_the_root_ancestor`（1 空格 / 2 空格 / `\t` / `outer→records`）、`test_legacy_array_record_still_sets`、`test_record_key_without_kind_is_set` | 1/2 空格与 tab 的 `records` 都 `unset`；正常根层 `set`；旧数组仍 `set` |
+| F2 | `<A>-<B>`、`{A}-{B}`、`%A%-%B%`、`$A$B` 全 0 命中（内侧不收紧） | 占位全匹配收紧：`^<[^<>]*>$`、`^\{[^{}]*\}$`、`^%[^%]*%$`、`^\$\{[A-Za-z_][A-Za-z0-9_]*\}$`、`^\$[A-Za-z_][A-Za-z0-9_]*$` | `test_inline_credentials_are_reported_without_echo`（4 组合正例）、`test_placeholders_and_set_unset_are_not_credentials`（5 纯占位负例） | 4 个组合都报；5 个纯占位都不报 |
+| F3 | R5 计数写成“删 1 条后应回到 9 条”，实际 8 条；rev22 条目被删导致 R5 前后口径含混 | 授权保留 `tests/test_dsh_bridge_rev22.py` 条目（F1/F2 收紧后 3 处命中；不保留 `--all` 红），reason 改写为“旧数组式记录键夹具 + F1/F2 收紧后重新命中的字面量”；计数口径写死：**R5 前 9 条 → 删 contract → 8 条 → 恢复 rev22 → 现 9 条**，不再写“回到 9 条” | `test_all_is_clean_and_frozen_count_is_not_zero` + 逐条计数脚本 | 9 条 / 69 处；`--all` 0；0 unused |
+
+### R6.2 本轮反例复跑（4 正 + 4 负 + 1 计数）
+
+| # | 反例 | 实测 |
+|---|---|---|
+| p1-1 | `" records:"` + 记录键 | `credential_state = unset` |
+| p1-2 | `"  records:"` + 记录键 | `unset` |
+| p1 对照 | `"records:"` 根层 / `"\trecords:"` | `set` / `unset` |
+| p2-2a | `password=<A>-<B>` | 2，`E_PORT_SECRET`，`清理 1 处` |
+| p2-2b | `password="{A}-{B}"` | 2，`清理 1 处` |
+| p2-2c | `password=%A%-%B%` | 2，`清理 1 处` |
+| p2-2d | `password=$A$B` | 2，`清理 1 处` |
+| p2-2 负例 | `<A>`、`{A}`、`%A%`、`$A`、`${A}` | 全 0，`清理 0 处` |
+| p2-3 | 豁免表 `test_dsh_bridge_rev22.py` | 3 处命中；`--all` 0；0 unused |
+| 旧数组式 | `records/@0` + `kind` | `credential_state = set` |
+
+前两轮 23 条反例由 `test_doctor.py` / `test_portability.py` 继续覆盖，全量 702 tests 未回退。
+
+### R6.3 豁免表计数口径
+
+- R5 前 **9 条**；删 `tests/test_contract_checklist.py` → **8 条**；F1/F2 收紧后 `tests/test_dsh_bridge_rev22.py` 的 3 处命中重新出现，恢复该条 → **现 9 条**。不再使用“回到 9 条”这种含混表述。
+- 最终 **9 条 / 69 处 / 13 文件**（`E_PORT_SECRET 48` / `E_PORT_PATH 18` / `E_PORT_HOSTNAME 3`），`0 unused`；逐条命中见 §5。
+- 本轮只改 `test_dsh_bridge_rev22.py` 这一条的 `reason`；未增删条目。文档类仍 0 条进豁免表；`due` 全部 2026-11-06（含当天）。
+
+### R6.4 复跑与 `scope_drift`
+
+| 命令 | 退出码 | 结果 |
+|---|---|---|
+| `{python} -m unittest tests.test_doctor` | **0** | `Ran 22 tests OK` |
+| `{python} -m unittest tests.test_portability` | **0** | `Ran 27 tests OK` |
+| `{python} -m unittest tests.test_doctor`（C-03） | **0** | `Ran 22 tests OK` |
+| `{python} -m unittest discover -s tests -t .` | **0** | **702 tests OK / 0 skip** |
+| `{python} -m codist.portability check --all` | **0** | `清理 0 处，冻结 69 处` |
+| `{python} -m codist.portability check --paths-from … --root …/leaky` | **2** | 6 条命中，文件+行号 |
+| `{python} -m codist.doctor` | **0** | `credentials: set`，无值 |
+| `{python} -m unittest tests.test_portability tests.test_doctor`（C-06） | **0** | `Ran 49 tests OK` |
+
+`scope_drift`（基线 `39eb451`）：
+
+- **R6 代码提交（`3156001..074a645`）**：1 条授权缺口 `docs/PORTABILITY-EXEMPTIONS.json`（T06 只有 `created`，续改无 `writes`）；过滤后 **0 条**。
+- **含 R6 收据的最终范围（`39eb451..HEAD`）**：4 条 = `docs/PORTABILITY-EXEMPTIONS.json` 续改 + `tests/test_contract_checklist.py`（R5 授权的 T04 一行）+ `dispatch/DRW-0002/T06/receipt.md` 续改 + 督导并发提交 `dispatch/M1-CLOSE/issue-inventory.md`（G-37/G-38）。前 3 条是授权缺口，最后 1 条是督导提交。
+- **原配方（`90e8b58..HEAD`）**：**3 条** = 2 条督导并发提交（`dispatch.md:8`、`issue-inventory.md:52`）+ 1 条授权的 `tests/test_contract_checklist.py`（T04 路径）。T06 代码/文档/测试其余 0 条。
+- 建议 rev15：把 `docs/PORTABILITY-EXEMPTIONS.json` 加进 T06 `writes`；对“裁决授权的跨任务一行改动”与“dispatch 收据续改”给出可判定的声明形态。
+
+### R6.5 R6 后的残余风险
+
+1. **F1 是行式判据**：canonical 只认根层 `records` + 恰好一层祖先；YAML 允许的等价写法（如根层锚点/合并键）不在支持面内，遇到非映射行会被忽略而不是报错。
+2. **F1 的 tab 规则**：含 tab 的缩进行整行出局；若凭据文件用 tab 缩进 canonical 键会判 `unset`。
+3. **F2 的组合占位**：`<A>-<B>`、`{A}-{B}`、`%A%-%B%`、`$A$B` 都会报；纯占位不报。若真实凭据恰好是单个纯占位形态，会被漏报。
+4. **冻结 69 处 / 9 条，due 2026-11-06（含当天）**：11-07 起拒绝（`expiry < today`），到期需复核；豁免仍是路径级。
+5. **声明缺口**：豁免表续改、收据续改、R5 授权的跨任务一行改动均无法用 T06 机器块表达；均已逐条列在 §R6.4。
+
+R6 完成。
 
 T06 回执结束。
