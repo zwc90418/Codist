@@ -227,6 +227,40 @@ class CreatedModifiedTest(unittest.TestCase):
         self.assertEqual(codes(declaration_issues(block, task, blocks=[block])),
                          ["E_SCOPE_DECL_INVALID"])
 
+    def test_created_directory_covering_others_baseline_path_is_invalid(self) -> None:
+        """F4：目录 created 盖住了 baseline 里别人的既有文件 → 拒，并点名被覆盖路径。"""
+        task = make_task("T02", created=[{"path": "tests/fixtures/x/", "reason": "夹具根"}])
+        block = make_block({"alpha": "src/codist/alpha.py"},
+                           [make_task("T01", ("alpha#run",)), task])
+        owners = (OwnerEntry("tests/fixtures/x/old.txt", "DRW-0002/T01", "别人的既有文件"),)
+        issues = declaration_issues(
+            block, task, owners=owners,
+            baseline=frozenset({"tests/fixtures/x/old.txt"}), blocks=[block],
+        )
+        self.assertIn("E_SCOPE_DECL_INVALID", codes(issues))
+        self.assertIn("tests/fixtures/x/old.txt", " ".join(issue.detail for issue in issues))
+
+    def test_new_file_in_another_owners_module_is_refused(self) -> None:
+        """F4：新文件也过全局属主；落进别人模块前缀不许放行。"""
+        task = make_task("T02")
+        block = make_block({"alpha": "src/codist/alpha.py"},
+                           [make_task("T01", ("alpha#run",)), task])
+        new_file = FileDiff("src/codist/alpha.py", (ChangedLine(1, "+", "x = 1"),),
+                            is_new=True)
+        self.assertIsNotNone(
+            judge_file(new_file, "src/codist/alpha.py", block, task, blocks=[block])
+        )
+
+    def test_new_file_without_any_owner_is_allowed(self) -> None:
+        """F4 的正例：真正的新路径仍按旧图规则①放行。"""
+        task = make_task("T02")
+        block = make_block({"alpha": "src/codist/alpha.py"},
+                           [make_task("T01", ("alpha#run",)), task])
+        new_file = FileDiff("notes/scratch.txt", (ChangedLine(1, "+", "x"),), is_new=True)
+        self.assertIsNone(
+            judge_file(new_file, "notes/scratch.txt", block, task, blocks=[block])
+        )
+
     def test_modified_needs_a_line_range_or_field(self) -> None:
         task = make_task("T06", ("alpha#other",),
                          modified=[{"path": "AGENTS.md", "reason": "规则"}])

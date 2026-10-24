@@ -552,17 +552,38 @@ def _check_created_global(
     blocks: Sequence[dict[str, Any]] | None,
     owners: Sequence[OwnerEntry],
     issues: list[Issue],
+    baseline: frozenset[str] | None = None,
 ) -> None:
     """``created`` 的目标按全局属主判：已移交或已有别人的属主即拒（F2 的声明面）。"""
     if not blocks or label is None:
         return
+    directory = path if path.endswith("/") else ""
     # 目录条目按路径名查属主；逐文件判定仍由 judge_file 的 matches 兜住（R1 / ruling-r1）。
-    path = path.rstrip("/")
+    probe = path.rstrip("/")
     drawing_id = block.get("drawing_id")
     if not isinstance(drawing_id, str):
         return
+    if directory and baseline is not None:
+        # 目录声明的副作用是覆盖既有文件：基线里被它盖住、且属主不是本任务的，一律拒（F4）。
+        for covered in sorted(baseline):
+            if not covered.startswith(directory):
+                continue
+            try:
+                covered_owner = owner_of(drawing_id, covered, blocks=blocks, owners=owners)
+            except OwnershipError:
+                continue
+            if covered_owner.name == "validator" or owner_label(covered_owner) == label:
+                continue
+            issues.append(
+                Issue(
+                    "E_SCOPE_DECL_INVALID",
+                    path,
+                    0,
+                    f"目录 created 覆盖了 {owner_label(covered_owner)} 的既有路径 {covered}",
+                )
+            )
     try:
-        owner = owner_of(drawing_id, path, blocks=blocks, owners=owners)
+        owner = owner_of(drawing_id, probe, blocks=blocks, owners=owners)
     except OwnershipError:
         return
     if owner.name == "validator":
@@ -643,7 +664,7 @@ def declaration_issues(block: dict[str, Any], task: dict[str, Any], *,
                         matches(entry, path) or path.startswith(entry) for entry in baseline)):
                     issues.append(Issue("E_SCOPE_DECL_INVALID", path, 0,
                                         "created 只对基线（HEAD）里不存在的路径有效；既有文件用 writes"))
-                _check_created_global(path, label, block, blocks, owners, issues)
+                _check_created_global(path, label, block, blocks, owners, issues, baseline)
             elif name == "materialized" and not path.startswith(MATERIALIZE_PREFIXES):
                 issues.append(Issue("E_SCOPE_DECL_INVALID", path, 0,
                                     "materialized 只许 tests/fixtures/ 与 dispatch/ 下的路径"))
@@ -747,6 +768,10 @@ def judge_file(file: Any, path: str, block: dict[str, Any], task: dict[str, Any]
             return _drift(path, line, "基线里已存在的路径不能当新增", changes)
         if path == "prd" or path.startswith("prd/"):
             return _drift(path, line, "prd 下新增文件不得放行", changes)
+        # 新增也过全局属主：落在别人模块前缀里的新文件不许放行（F4 / ruling-r2）。
+        global_drift = _global_owner_drift(path, line, block, task, blocks, owners, changes)
+        if global_drift is not None:
+            return global_drift
         return None
     if any(matches(entry, path) for entry in imports):
         bad = [change.line for change in changes if not _single_import(change.text)]

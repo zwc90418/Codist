@@ -25,8 +25,7 @@ from .canonical import canonical_bytes, prd_hash
 from .drawing_codes import DRAWING_CODES, drawing_finding
 from .drawing_parse import parse_document as parse_drawing_document
 from .drawing_prd import read_prd_block
-from .drawing_registry import load_registry as load_drawing_registry
-from .drawing_schema import is_dict, is_str
+from .drawing_schema import drawing_hash, is_dict, is_str
 from .ledger_store import Ledger, LedgerError
 from .prd_parse import parse_document as parse_prd_document
 from .prd_registry import load_registry as load_prd_registry
@@ -35,8 +34,9 @@ PLAN_PATH = Path("docs") / "plan.milestones.json"
 DRAWING_GLOB = "DRW-*.md"
 CLOSED_EVENT = "milestone.closed"
 #: 收口器图的引导期例外：只跳「前置未收口」，不跳「未知里程碑」与「钉最新」。
-#: 到期日 = M1 收口（DEC-10）。
+#: 到期 = M1 收口；届时删除整个表（DEC-10）。
 BOOTSTRAP: dict[str, str] = {"DRW-0003": "DEC-10"}
+BOOTSTRAP_MILESTONE = "M1"
 
 
 class InputError(RuntimeError):
@@ -156,15 +156,31 @@ def iter_drawings(root: str | Path = ".") -> list[tuple[str, dict[str, Any]]]:
 def _stale_findings(
     root: str | Path, drawing_id: str, block: dict[str, Any]
 ) -> list[dict[str, str]]:
-    """单图求交：返回 ``E_PRD_HASH_MISMATCH`` findings（空 = 不失效）。"""
+    """单图求交：返回 ``E_PRD_HASH_MISMATCH`` findings（空 = 不失效）。
+
+    ``prd`` / ``scope`` 的形状判不了就退 3（:class:`InputError`），不许静默当成「不失效」。
+    """
     prd = block.get("prd")
     scope = block.get("scope")
-    if not (is_dict(prd) and is_dict(scope)):
-        return []
+    if not is_dict(prd):
+        raise InputError(f"{drawing_id}: prd 缺失或不是对象")
+    if not is_dict(scope):
+        raise InputError(f"{drawing_id}: scope 缺失或不是对象")
     prd_id = prd.get("id")
     pinned = prd.get("rev")
-    if not is_str(prd_id) or not isinstance(pinned, int) or isinstance(pinned, bool):
-        return []
+    if not is_str(prd_id) or not prd_id.strip():
+        raise InputError(f"{drawing_id}: prd.id 必须是非空字符串")
+    if not isinstance(pinned, int) or isinstance(pinned, bool):
+        raise InputError(f"{drawing_id}: prd.rev 必须是整数")
+    scope_refs: set[str] = set()
+    for key in ("req_refs", "ac_refs"):
+        values = scope.get(key)
+        if not isinstance(values, list):
+            raise InputError(f"{drawing_id}: scope.{key} 必须是数组")
+        for item in values:
+            if not is_str(item):
+                raise InputError(f"{drawing_id}: scope.{key} 含非字符串条目 {item!r}")
+            scope_refs.add(item)
 
     old_block, old_findings = read_prd_block(root, block)
     if old_block is None or old_findings:
@@ -182,9 +198,6 @@ def _stale_findings(
         )
     change = changed_refs(old_block, new_block)
     changed = set(change["req_refs"]) | set(change["ac_refs"])
-    scope_refs = set(_str_items(scope.get("req_refs"))) | set(
-        _str_items(scope.get("ac_refs"))
-    )
     hit = sorted(scope_refs & changed)
     if not hit:
         return []
@@ -204,11 +217,17 @@ def stale_drawings(root: str | Path = ".") -> list[dict[str, str]]:
 
 
 def _load_plan(root: str | Path) -> tuple[list[dict[str, Any]] | None, str]:
-    """读 ``docs/plan.milestones.json``；坏掉返回 (None, 原因)，不许静默跳过。"""
+    """读并严格校验 ``docs/plan.milestones.json``；坏掉返回 (None, 原因)。
+
+    坏编码是输入问题（``InputError`` → 退 3）；缺文件/坏 JSON/坏形状是
+    ``E_MILESTONE_UNKNOWN`` 的 finding（不许静默跳过）。
+    """
     path = Path(root) / PLAN_PATH
     try:
         text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as exc:
+    except UnicodeDecodeError as exc:
+        raise InputError(f"docs/plan.milestones.json 不是合法 UTF-8：{exc}") from exc
+    except OSError as exc:
         return None, f"读不到 docs/plan.milestones.json：{exc}"
     try:
         data = json.loads(text)
@@ -219,15 +238,41 @@ def _load_plan(root: str | Path) -> tuple[list[dict[str, Any]] | None, str]:
     milestones = data.get("milestones")
     if not isinstance(milestones, list):
         return None, "docs/plan.milestones.json 的 milestones 不是数组"
-    return [item for item in milestones if is_dict(item)], ""
+    if not milestones:
+        return None, "docs/plan.milestones.json 的 milestones 是空数组"
+    ids: list[str] = []
+    for index, item in enumerate(milestones):
+        if not is_dict(item):
+            return None, f"milestones[{index}] 不是对象"
+        milestone_id = item.get("id")
+        if not is_str(milestone_id) or not milestone_id.strip():
+            return None, f"milestones[{index}]/id 缺失或不是非空字符串"
+        if milestone_id in ids:
+            return None, f"milestones[{index}]/id 重复：{milestone_id}"
+        ids.append(milestone_id)
+    declared = set(ids)
+    for index, item in enumerate(milestones):
+        if "after" not in item:
+            return None, f"milestones[{index}]/after 缺失"
+        after = item.get("after")
+        if not isinstance(after, list):
+            return None, f"milestones[{index}]/after 不是字符串数组"
+        for position, target in enumerate(after):
+            if not is_str(target):
+                return None, f"milestones[{index}]/after/{position} 不是字符串"
+            if target == item["id"]:
+                return None, f"milestones[{index}]/after 指向自己"
+            if target not in declared:
+                return None, f"milestones[{index}]/after 引用未声明的 {target}"
+    return [dict(item) for item in milestones], ""
 
 
 def _closed_milestones(root: str | Path) -> tuple[set[str], str]:
-    """已收口里程碑集合；账本不可读时返回原因（按未收口处理）。"""
+    """已收口里程碑集合：只认账本**验证过**的读取面；不可验证时按未收口处理。"""
     try:
-        events = Ledger(root).events()
+        events = Ledger(root).verified_events()
     except (LedgerError, OSError) as exc:
-        return set(), f"账本不可读：{exc}"
+        return set(), f"账本未通过验证，无法确认收口：{exc}"
     closed: set[str] = set()
     for event in events:
         if not is_dict(event) or event.get("type") != CLOSED_EVENT:
@@ -238,28 +283,56 @@ def _closed_milestones(root: str | Path) -> tuple[set[str], str]:
     return closed, ""
 
 
+def _ledger_drawing_state(
+    root: str | Path, drawing_id: str, revision: int, digest: str
+) -> tuple[bool, bool, bool, set[int]]:
+    """账本里的图版本事实：(可读, 精确命中 (id,rev,hash), 同 rev 已登记, 已登记 rev 集合)。"""
+    try:
+        events = Ledger(root).verified_events()
+    except (LedgerError, OSError):
+        return False, False, False, set()
+    exact = same_revision = False
+    revisions: set[int] = set()
+    for event in events:
+        if not is_dict(event) or event.get("type") != "drawing.validated":
+            continue
+        payload = event.get("payload")
+        if not is_dict(payload) or payload.get("drawing_id") != drawing_id:
+            continue
+        value = payload.get("revision")
+        if not isinstance(value, int) or isinstance(value, bool):
+            continue
+        revisions.add(value)
+        if value == revision:
+            same_revision = True
+            if payload.get("drawing_hash") == digest:
+                exact = True
+    return True, exact, same_revision, revisions
+
+
 def _check_new_revision_pins_latest(
     block: dict[str, Any], findings: list[dict[str, str]], root: str | Path
 ) -> None:
-    """真升版（revision > registry 最大 revision）必须钉最新已注册 PRD。"""
+    """真升版必须钉最新已注册 PRD；「已确认版本」只认账本 ``drawing.validated``（F1）。"""
     drawing_id = block.get("drawing_id")
     revision = block.get("revision")
     if not is_str(drawing_id) or not isinstance(revision, int) or isinstance(revision, bool):
         return
-    entries = load_drawing_registry(root)
-    revisions = [
-        entry["revision"]
-        for entry in entries
-        if is_dict(entry)
-        and entry.get("drawing_id") == drawing_id
-        and isinstance(entry.get("revision"), int)
-    ]
-    if not revisions or revision <= max(revisions):
-        # 未注册过的首版没有「升级」事实可比；已注册版本的重复校验不判（REQ-37）。
-        return
     prd = block.get("prd")
     if not is_dict(prd) or not is_str(prd.get("id")):
         return
+    readable, exact, same_revision, revisions = _ledger_drawing_state(
+        root, drawing_id, revision, drawing_hash(block)
+    )
+    if not readable:
+        # 账本健康由注册门禁负责；这里不判，也不新报码。
+        return
+    if exact:
+        return  # 历史已确认版本（REQ-37）：registry 索引滞后不影响
+    if same_revision:
+        return  # 同 rev 改写：E_REVISION_REWRITTEN 由 drawing.py 判，不重复实现
+    if not revisions or revision <= max(revisions):
+        return  # 首版收窄（G-32）/ 已登记过的旧版本重复校验
     latest, latest_hash = _latest_prd(root, prd["id"])
     if prd.get("rev") != latest or prd.get("hash") != latest_hash:
         message = (
@@ -301,8 +374,14 @@ def check_milestone(
         closed, ledger_error = _closed_milestones(root)
         pending = [item for item in after if item not in closed]
         drawing_id = block.get("drawing_id")
-        if pending and not (is_str(drawing_id) and drawing_id in BOOTSTRAP):
-            detail = "；账本不可读，无法确认收口" if ledger_error else ""
+        exempt = (
+            is_str(drawing_id)
+            and BOOTSTRAP.get(drawing_id) == "DEC-10"
+            and set(pending) == {BOOTSTRAP_MILESTONE}
+            and BOOTSTRAP_MILESTONE not in closed
+        )
+        if pending and not exempt:
+            detail = f"；{ledger_error}" if ledger_error else ""
             findings.append(
                 drawing_finding(
                     "E_MILESTONE_NOT_READY",
@@ -359,6 +438,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         findings = scan_findings(args.root)
     except InputError as exc:
         print(f"codist.prd_revision: 输入不可用：{exc}", file=sys.stderr)
+        return 3
+    except UnicodeError as exc:
+        # UnicodeDecodeError 是 ValueError 子类，不接住会以退 1 逃出 0/2/3。
+        print(f"codist.prd_revision: 输入不可用：文件不是合法 UTF-8（{exc}）", file=sys.stderr)
         return 3
     except (LedgerError, OSError, RuntimeError) as exc:
         print(f"codist.prd_revision: 内部错误：{exc}", file=sys.stderr)

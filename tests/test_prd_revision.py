@@ -24,8 +24,10 @@ from pathlib import Path
 
 from codist import prd_revision
 from codist.canonical import canonical_bytes, prd_hash
+from codist.declarations import drawing_hash
 from codist.drawing_codes import DRAWING_CODES
 from codist.ledger_core import ZERO_HASH, envelope_hash
+from codist.ledger_store import Ledger
 from codist.prd_revision import (
     BOOTSTRAP,
     InputError,
@@ -261,11 +263,45 @@ def _closed_event(milestone_id: str, seq: int = 1, prev_hash: str = ZERO_HASH) -
 
 
 def _append_closed(root: Path, milestone_id: str) -> None:
-    """手写一条哈希链正确的 ``milestone.closed`` 事件（码表里还没有这个类型）。"""
+    """写一条**未登记类型**的 ``milestone.closed``（形状与哈希链都对，但过不了验证面）。"""
     ledger = root / "ledger"
     ledger.mkdir(parents=True, exist_ok=True)
     (ledger / LEDGER_SEGMENT).write_bytes(
         canonical_bytes(_closed_event(milestone_id)) + b"\n"
+    )
+
+
+def _append_validated(
+    root: Path,
+    drawing_id: str,
+    revision: int,
+    digest: str,
+    prd: dict,
+) -> None:
+    """写一条账本认可的 ``drawing.validated``（F1 的「已确认版本」事实来源）。"""
+    Ledger(root).append(
+        "drawing.validated",
+        {"role": "validator", "id": "codist.drawing"},
+        {"kind": "drawing", "id": drawing_id, "rev": revision},
+        {
+            "drawing_id": drawing_id,
+            "revision": revision,
+            "drawing_hash": digest,
+            "json_hash": "0" * 64,
+            "prd": {"id": prd["id"], "rev": prd["rev"], "hash": prd["hash"]},
+            "task_ids": ["T01"],
+        },
+    )
+
+
+def _register(root: Path, block: dict, *, revision: int | None = None, digest: str | None = None) -> None:
+    """把某版图写进账本（默认为块自身的 rev 与 hash）。"""
+    _append_validated(
+        root,
+        block["drawing_id"],
+        block["revision"] if revision is None else revision,
+        drawing_hash(block) if digest is None else digest,
+        block["prd"],
     )
 
 
@@ -392,6 +428,8 @@ class StaleDrawingsTest(unittest.TestCase):
             findings = []
             check_milestone(block, findings, root)
             self.assertEqual(findings, [])
+            # 先把图写进被扫描的目录，再断言：否则是空枚举通过（F8）。
+            _write_drawing(root, block)
             # rev1 的 REQ-42 与 rev2 不同，但 scope 只取 REQ-41 → 不失效。
             self.assertEqual(stale_drawings(root), [])
 
@@ -464,6 +502,59 @@ class MilestoneGateTest(unittest.TestCase):
             )
         self.assertEqual(_codes(findings), ["E_MILESTONE_UNKNOWN"])
 
+    def _unknown_for_plan(self, tmp: str, milestones: list) -> dict[str, str]:
+        root, machines = self._root(tmp)
+        _write_json(root / "docs" / "plan.milestones.json", {"milestones": milestones})
+        findings: list[dict[str, str]] = []
+        check_milestone(
+            _drawing_block(prd_hash_value=prd_hash(machines["rev1"])), findings, root
+        )
+        self.assertEqual(_codes(findings), ["E_MILESTONE_UNKNOWN"], findings)
+        return findings[0]
+
+    def test_plan_entries_must_be_objects(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            finding = self._unknown_for_plan(tmp, [{"id": "M1", "after": []}, "x"])
+        self.assertIn("milestones[1]", finding["message"])
+
+    def test_plan_ids_must_be_unique(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            finding = self._unknown_for_plan(
+                tmp, [{"id": "M1", "after": []}, {"id": "M1", "after": []}]
+            )
+        self.assertIn("id 重复", finding["message"])
+        self.assertIn("M1", finding["message"])
+
+    def test_plan_after_must_exist_and_be_a_string_array(self) -> None:
+        bad_after = [None, "M1", [1, None]]
+        for index, value in enumerate(bad_after):
+            with self.subTest(after=value), tempfile.TemporaryDirectory() as tmp:
+                entry: dict = {"id": "M1", "after": []}
+                if index != 0:
+                    entry = {"id": "M2", "after": value}
+                    milestones = [{"id": "M1", "after": []}, entry]
+                else:
+                    milestones = [{"id": "M1", "after": []}, {"id": "M2"}]
+                finding = self._unknown_for_plan(tmp, milestones)
+            self.assertIn("after", finding["message"])
+
+    def test_plan_after_must_reference_declared_ids(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            finding = self._unknown_for_plan(
+                tmp, [{"id": "M1", "after": []}, {"id": "M2", "after": ["M9"]}]
+            )
+        self.assertIn("M9", finding["message"])
+
+    def test_plan_after_cannot_point_to_itself(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            finding = self._unknown_for_plan(tmp, [{"id": "M1", "after": ["M1"]}])
+        self.assertIn("自己", finding["message"])
+
+    def test_plan_with_empty_milestones_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            finding = self._unknown_for_plan(tmp, [])
+        self.assertIn("空数组", finding["message"])
+
     def test_unknown_milestone_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root, machines = self._root(tmp)
@@ -479,7 +570,8 @@ class MilestoneGateTest(unittest.TestCase):
         self.assertIn("M9", findings[0]["message"])
         self.assertIn("M1", findings[0]["message"])
 
-    def test_closed_prerequisite_allows(self) -> None:
+    def test_unverified_closed_line_is_rejected(self) -> None:
+        """F2：裸手写的 ``milestone.closed`` 过不了验证面，不能当收口证据。"""
         with tempfile.TemporaryDirectory() as tmp:
             root, machines = self._root(tmp)
             _write_plan(
@@ -496,9 +588,10 @@ class MilestoneGateTest(unittest.TestCase):
                 findings,
                 root,
             )
-        self.assertEqual(findings, [])
+        self.assertEqual(_codes(findings), ["E_MILESTONE_NOT_READY"])
+        self.assertIn("账本未通过验证", findings[0]["message"])
 
-    def test_unclosed_prerequisite_is_not_ready(self) -> None:
+    def test_unreadable_prerequisite_is_not_ready(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root, machines = self._root(tmp)
             _write_plan(
@@ -536,7 +629,7 @@ class MilestoneGateTest(unittest.TestCase):
                 root,
             )
         self.assertEqual(_codes(findings), ["E_MILESTONE_NOT_READY"])
-        self.assertIn("账本不可读", findings[0]["message"])
+        self.assertIn("账本未通过验证", findings[0]["message"])
 
     def test_bootstrap_only_exempts_drw_0003(self) -> None:
         self.assertEqual(BOOTSTRAP, {"DRW-0003": "DEC-10"})
@@ -587,6 +680,31 @@ class MilestoneGateTest(unittest.TestCase):
             )
         self.assertEqual(_codes(findings), ["E_MILESTONE_UNKNOWN"])
 
+    def test_bootstrap_only_exempts_when_m1_is_the_only_pending(self) -> None:
+        """F6：0003 的前置里只要还挂着 M1 以外的里程碑，就照常 NOT_READY。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root, machines = self._root(tmp)
+            _write_plan(
+                root,
+                [
+                    {"id": "M1", "after": []},
+                    {"id": "M2", "after": ["M1"]},
+                    {"id": "M3", "after": ["M1", "M2"]},
+                ],
+            )
+            findings: list[dict[str, str]] = []
+            check_milestone(
+                _drawing_block(
+                    drawing_id="DRW-0003",
+                    milestone="M3",
+                    prd_hash_value=prd_hash(machines["rev1"]),
+                ),
+                findings,
+                root,
+            )
+        self.assertEqual(_codes(findings), ["E_MILESTONE_NOT_READY"])
+        self.assertIn("M2", findings[0]["message"])
+
 
 # --------------------------------------------------------------------------- #
 # 4. 真升版必须钉最新（AC-54 第 4 步；含两条收窄）
@@ -597,26 +715,14 @@ class NewRevisionPinsLatestTest(unittest.TestCase):
     def _root(self, tmp: str) -> tuple[Path, dict]:
         root = Path(tmp) / "repo"
         root.mkdir()
-        machines = _base_root(root)
-        _write_drawings_registry(
-            root,
-            [
-                {
-                    "drawing_id": "DRW-9990",
-                    "revision": 1,
-                    "drawing_hash": "a" * 64,
-                    "prd_hash": prd_hash(machines["rev1"]),
-                    "at": AT,
-                }
-            ],
-        )
-        return root, machines
+        return root, _base_root(root)
 
     def test_repeat_check_of_registered_revision_pins_old_prd(self) -> None:
-        """已注册 rev1 的图仍钉 rev1（旧版产物）→ 通过，不报 E_PRD_HASH_MISMATCH。"""
+        """账本已确认 rev1 的图仍钉 rev1（旧版产物）→ 通过，不报 E_PRD_HASH_MISMATCH。"""
         with tempfile.TemporaryDirectory() as tmp:
             root, machines = self._root(tmp)
             block = _drawing_block(prd_hash_value=prd_hash(machines["rev1"]))
+            _register(root, block)
             findings: list[dict[str, str]] = []
             check_milestone(block, findings, root)
             _write_drawing(root, block)
@@ -627,6 +733,7 @@ class NewRevisionPinsLatestTest(unittest.TestCase):
     def test_bumped_revision_still_pinning_old_prd_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root, machines = self._root(tmp)
+            _register(root, _drawing_block(prd_hash_value=prd_hash(machines["rev1"])))
             block = _drawing_block(
                 revision=2, prd_rev=1, prd_hash_value=prd_hash(machines["rev1"])
             )
@@ -639,6 +746,7 @@ class NewRevisionPinsLatestTest(unittest.TestCase):
     def test_bumped_revision_pinning_latest_passes(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root, machines = self._root(tmp)
+            _register(root, _drawing_block(prd_hash_value=prd_hash(machines["rev1"])))
             block = _drawing_block(
                 revision=2, prd_rev=2, prd_hash_value=prd_hash(machines["rev2"])
             )
@@ -646,7 +754,7 @@ class NewRevisionPinsLatestTest(unittest.TestCase):
             check_milestone(block, findings, root)
         self.assertEqual(findings, [])
 
-    def test_first_version_without_registry_is_not_judged(self) -> None:
+    def test_first_version_without_ledger_is_not_judged(self) -> None:
         """从未注册过的首版没有「升级」事实可比 → 不判（收窄）。"""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -659,22 +767,62 @@ class NewRevisionPinsLatestTest(unittest.TestCase):
         self.assertEqual(findings, [])
 
     def test_registered_revision_repeat_check_is_not_judged(self) -> None:
-        """已注册版本的重复校验不判「钉最新」（历史图不许因升版变红，REQ-37）。"""
+        """准确的已注册前提：块自身 rev2 在账本里精确命中；账本最大 rev 是 3。"""
         with tempfile.TemporaryDirectory() as tmp:
             root, machines = self._root(tmp)
-            # registry 里最大 rev 是 3；当前块是已注册的 rev2，钉 rev1 也不判。
+            block = _drawing_block(
+                revision=2, prd_rev=1, prd_hash_value=prd_hash(machines["rev1"])
+            )
+            _register(root, block)
+            later = _drawing_block(
+                revision=3, prd_rev=1, prd_hash_value=prd_hash(machines["rev1"])
+            )
+            _register(root, later)
+            findings: list[dict[str, str]] = []
+            check_milestone(block, findings, root)
+        self.assertEqual(findings, [])
+
+    def test_same_revision_with_different_hash_is_not_judged_here(self) -> None:
+        """同 (id, rev) 不同 hash 不在里程碑门重复报码：E_REVISION_REWRITTEN 归 drawing.py。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root, machines = self._root(tmp)
+            block = _drawing_block(
+                revision=2, prd_rev=1, prd_hash_value=prd_hash(machines["rev1"])
+            )
+            _register(root, block, digest="a" * 64)
+            findings: list[dict[str, str]] = []
+            check_milestone(block, findings, root)
+        self.assertEqual(findings, [])
+
+    def test_ledger_confirmed_revision_ignores_stale_registry_index(self) -> None:
+        """F1 回归：registry 最大 rev13、块是账本已确认的 rev14 → 不许误拒（codex p1-1）。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root, machines = self._root(tmp)
+            block = _drawing_block(
+                revision=14, prd_rev=1, prd_hash_value=prd_hash(machines["rev1"])
+            )
+            _register(root, block)
             _write_drawings_registry(
                 root,
                 [
                     {
                         "drawing_id": "DRW-9990",
-                        "revision": 3,
-                        "drawing_hash": "b" * 64,
-                        "prd_hash": prd_hash(machines["rev2"]),
+                        "revision": 13,
+                        "drawing_hash": "c" * 64,
+                        "prd_hash": prd_hash(machines["rev1"]),
                         "at": AT,
                     }
                 ],
             )
+            findings: list[dict[str, str]] = []
+            check_milestone(block, findings, root)
+        self.assertEqual(findings, [])
+
+    def test_unreadable_ledger_does_not_add_findings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root, machines = self._root(tmp)
+            (root / "ledger").mkdir()
+            (root / "ledger" / LEDGER_SEGMENT).write_text("不是 JSON\n", encoding="utf-8")
             block = _drawing_block(
                 revision=2, prd_rev=1, prd_hash_value=prd_hash(machines["rev1"])
             )
@@ -775,6 +923,58 @@ class InputProblemTest(unittest.TestCase):
         self.assertEqual(_run([])[0], 3)
         self.assertEqual(_run(["scan", "--bogus"])[0], 3)
 
+    def test_bad_prd_or_scope_shape_exits_three(self) -> None:
+        """F5：判不了的形状不许当成「不失效」。"""
+        def drop(key: str):
+            return lambda block: block.pop(key)
+
+        def put(key: str, value):
+            return lambda block: block.__setitem__(key, value)
+
+        def put_nested(container: str, key: str, value):
+            return lambda block: block[container].__setitem__(key, value)
+
+        cases = {
+            "prd 缺失": drop("prd"),
+            "prd 非对象": put("prd", "PRD-9999"),
+            "prd.id 非字符串": put_nested("prd", "id", 7),
+            "prd.rev 非整数": put_nested("prd", "rev", "1"),
+            "scope 缺失": drop("scope"),
+            "scope 非对象": put("scope", []),
+            "req_refs 非数组": put_nested("scope", "req_refs", "REQ-41"),
+            "ac_refs 含非字符串": lambda block: block["scope"]["ac_refs"].append(3),
+        }
+        for name, mutate in cases.items():
+            with self.subTest(case=name), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                machines = _base_root(root)
+                block = _drawing_block(prd_hash_value=prd_hash(machines["rev1"]))
+                mutate(block)
+                _write_drawing(root, block)
+                code, _, err = _run(["scan", "--root", str(root)])
+            self.assertEqual(code, 3, name)
+            self.assertIn("输入不可用", err)
+
+    def test_bad_utf8_inputs_exit_three(self) -> None:
+        """F7：坏编码不许以退 1 逃出 0/2/3。"""
+        corrupt = {
+            "prd/REGISTRY.json": b"\xff\xfe{",
+            "prd/PRD-9999.md": b"\xff\xfe",
+            "docs/plan.milestones.json": b"\xff\xfe",
+            "drawings/DRW-9990.md": b"\xff\xfe",
+        }
+        for name, raw in corrupt.items():
+            with self.subTest(path=name), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                machines = _base_root(root)
+                _write_drawing(
+                    root, _drawing_block(prd_hash_value=prd_hash(machines["rev1"]))
+                )
+                (root / name).write_bytes(raw)
+                code, _, err = _run(["scan", "--root", str(root)])
+            self.assertEqual(code, 3, name)
+            self.assertIn("输入不可用", err)
+
 
 # --------------------------------------------------------------------------- #
 # 7. 只读性与输出
@@ -834,9 +1034,9 @@ class OutputTest(unittest.TestCase):
         lines = out.splitlines()
         self.assertEqual(code, 2)
         self.assertEqual(lines[0].split(":", 1)[0], "E_PRD_HASH_MISMATCH /prd")
-        self.assertEqual(
-            lines[1], f"  fix: {DRAWING_CODES['E_PRD_HASH_MISMATCH'].fix}"
-        )
+        # F8：不拿实现的码表当期望（自证）；只断言格式与 fix 行非空。
+        self.assertTrue(lines[1].startswith("  fix: "), lines[1])
+        self.assertGreater(len(lines[1].strip()), len("fix:"))
 
     def test_milestone_findings_come_before_stale_findings_in_one_drawing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
