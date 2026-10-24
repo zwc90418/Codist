@@ -354,12 +354,14 @@ class DerivationTest(unittest.TestCase):
                 self.assertEqual((owner.kind, owner.name), ("validator", "validator"))
 
     def test_registration_reports_missing_ownership_as_present(self) -> None:
-        """T01 复核 §5.3：六项缺项里不再出现 ownership。"""
+        """ownership 已就位；缺项集合必须与「CHECK_MODULES 里现场不可导入的模块」一致。"""
         block = drawing.read_document(ROOT / "drawings" / "DRW-0002.md")[0]
         self.assertIsNotNone(block)
         missing = drawing.run_attached_checks(block, [])
-        self.assertNotIn("ownership", missing)
-        self.assertIn("checklist", missing)  # T04 尚未交付
+        self.assertNotIn("ownership", missing)                # T01 复核 §5.3 的本意，保留
+        expected = {spec.module for spec in drawing.CHECK_MODULES
+                    if drawing.load_checker(spec) is None}     # 派生，不写死任何模块名
+        self.assertEqual(set(missing), expected)
 
 
 if __name__ == "__main__":  # pragma: no cover

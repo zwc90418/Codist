@@ -3,12 +3,12 @@
 | 项 | 值 |
 |---|---|
 | 图纸 | `drawings/DRW-0002.md` **rev14**（`953991a6…`，账本 seq 60） |
-| 任务 | **T04**（D-01…D-04；C-01…C-04） |
+| 任务 | **T04**（D-01…D-04；C-01…C-05） |
 | 开工 HEAD | `3642f68`（19:10 自记）；督导的派工提交 `3fbc183` 在 19:12 落到同一分支 |
 | 自审基线 | **`3fbc183`**（T04 改动前的最后一个提交；见 §6 的说明） |
-| 实现提交 | `1a414ea`（checklist.py + manual.jsonl + 两份夹具）、`d9d5570`（31 条收据） |
+| 实现提交 | `1a414ea`（checklist.py + manual.jsonl + 两份夹具）、`d9d5570`（31 条收据）、`d735f32`/`b97726a`/`15d9673`（收据与 proposal）、C-05 提交（T02 的派生式断言） |
 | 环境 | `E:\python\python.exe` 3.12.9；`PYTHONPATH=F:\codist\src`；`PYTHONIOENCODING=utf-8` |
-| 结论 | **C-01…C-04 全 0**；终局 discover 591 条、**1 failure（T02 陈旧断言，见 proposal-1）**、0 skip |
+| 结论 | **C-01…C-05 全 0**；终局 discover **591 条 / 0 failures / 0 skip**（C-05 按督导裁决 B 修掉 T02 的陈旧断言） |
 
 ## 1. 步骤收据
 
@@ -18,6 +18,16 @@
 | C-02 | `{python} -m codist.drawing check drawings/DRW-0002.md` | **0** | `pass` |
 | C-03 | `{python} -m unittest tests.test_drawing_contract` | **0** | `Ran 38 tests` / `OK` |
 | C-04 | `{python} -m unittest tests.test_contract_checklist tests.test_drawing_contract` | **0** | `Ran 69 tests` / `OK` |
+| C-05 | `{python} -m unittest discover -s tests -t .` | **0** | `Ran 591 tests` / `OK`（0 failures / 0 skip） |
+
+C-05 的附带复跑（督导裁决 B 的授权改动后）：
+
+| 命令 | 退出码 | 输出摘要 |
+|---|---|---|
+| `{python} -m unittest tests.test_ownership` | 0 | `Ran 30 tests` / `OK` |
+| `{python} -m codist.drawing check drawings/DRW-0002.md` | 0 | `pass` |
+| `{python} -m codist.drawing check drawings/DRW-0001.md` | 0 | `pass` |
+| `{python} -m codist.plan --check` | 0 | `docs\PROGRESS.md 与派生结果一致` |
 
 附加复跑（硬约束 3、W-04/W-13 的反向证据）：
 
@@ -83,9 +93,11 @@ intent → REQ-42                              declarations → REQ-61
 | `tests/fixtures/declarations/missing-question.md` | 新增（`@2` 最小图，八问少一项） |
 | `tests/fixtures/declarations/dangling-decision.md` | 新增（`@2` 最小图，答案指 `DEC-99`） |
 | `tests/test_contract_checklist.py` | 新增（31 条） |
+| `tests/test_ownership.py` | **C-05 跨任务授权改动**（督导 2026-10-24 裁决 B）：`test_registration_reports_missing_ownership_as_present` 的缺项断言改成按 `CHECK_MODULES` + `load_checker` 现场派生，保留 `assertNotIn("ownership", …)`，不写死任何模块名 |
 
 没有改：`drawing.py`、`declarations.py`、`ownership.py`、`decision.py`、`drawing_checks.py`、
-共享夹具、`prd/**`、`reqdiscuss/**`、`drawings/**`、`ledger/**`、别的任务的文件。
+共享夹具、`prd/**`、`reqdiscuss/**`、`drawings/**`、`ledger/**`。唯一跨任务写是
+`tests/test_ownership.py`，只改上面这一条用例，且已在 `proposal-1.md` 记录裁决。
 
 ## 6. scope_drift 自审
 
@@ -97,10 +109,20 @@ cd F:\codist-t04-base
 {python} -m codist.scope_drift check --diff t04.diff --drawing drawings/DRW-0002.md --task T04 --root .
 ```
 
-**结果：0 条 finding，退出 0**。实现 diff 恰好 5 个文件（上表），`manual.jsonl`、两份夹具与
-`test_contract_checklist.py` 都在 T04 的 `created` 里，`checklist.py` 由 `checklist#check`
-与模块 `path_prefix` 派生。收据与 proposal 提交后**用最终全 diff（7 个文件，含本文件与
-`proposal-1.md`）重跑了同一命令，仍是 0 条、退出 0**。
+**C-01…C-04 的结果：0 条 finding，退出 0**。实现 diff 恰好 5 个文件（上表），`manual.jsonl`、
+两份夹具与 `test_contract_checklist.py` 都在 T04 的 `created` 里，`checklist.py` 由
+`checklist#check` 与模块 `path_prefix` 派生。收据与 proposal 提交后**用最终全 diff（7 个
+文件，含本文件与 `proposal-1.md`）重跑了同一命令，仍是 0 条、退出 0**。
+
+**C-05 之后重跑（同一基线、工作树 diff 8 个文件）：1 条，且只有这一条**：
+
+```
+E_SCOPE_DRIFT tests/test_ownership.py:357 该路径的全局属主是 DRW-0002/T02，不是本任务
+```
+
+它是督导 2026-10-24 明确授权的跨任务改动（选项 B，只改 `test_registration_reports_missing_
+ownership_as_present` 的缺项断言）；路径属主仍是 T02，所以 `scope_drift` 如实报出，不视为
+越界。`src/**`、别的测试、`drawings/**` 的 diff 为 0。
 
 基线说明：开工瞬间（19:10）`git rev-parse HEAD` 是 `3642f68`；19:12 督导把派工文件提交成
 `3fbc183`，我的第一笔改动在它之后。若拿 `3642f68` 做 diff，多出来的只有督导自己的
@@ -111,23 +133,23 @@ cd F:\codist-t04-base
 
 | 命令 | 结果 |
 |---|---|
-| `{python} -m unittest discover -s tests -t .` | **591 tests，1 failure，0 skipped**（基线 560 + 本任务 31） |
+| `{python} -m unittest discover -s tests -t .` | **591 tests，0 failures，0 skipped**（基线 560 + 本任务 31） |
 
-唯一失败：`tests/test_ownership.py::test_registration_reports_missing_ownership_as_present`
-的 `assertIn("checklist", missing)  # T04 尚未交付`。这是 T02 留在自己文件里的陈旧断言
-（该用例真正要证明的是 `assertNotIn("ownership", …)`），T04 无权改。处置见
-`proposal-1.md`（建议 A 删一行 / B 改派生式）；裁完补一条复跑收据即可到 591/0。
+原先 1 红是 `tests/test_ownership.py::test_registration_reports_missing_ownership_as_present`
+的 `assertIn("checklist", missing)  # T04 尚未交付`。proposal-1 投给督导会话后，督导裁决
+**B（派生式）**：该用例改成断言 `set(missing)` 等于「`CHECK_MODULES` 里
+`load_checker(spec) is None` 的模块集合」，保留 `assertNotIn("ownership", …)`，不写死
+`checklist`/`drawing_relations`/`prd_revision` 任一模块名。C-05 复跑 591/0/0。裁决记录见
+`proposal-1.md` 末节。
 
-按操作员指示，proposal-1 已于 2026-10-24 19:30 投递给督导会话
-`session-46dd84e5-0ab0-4ae9-b082-7117df0d38f7`（用 `codist.dsh_bridge.send_prompt` 的
-外部桥，不是 codist 自己的 CLI 入口；密钥只在内存）。**等 A/B/C/D 的裁决**，本 worker
-不自行改 `tests/test_ownership.py`。
+提案的投递通道：`codist.dsh_bridge.send_prompt`（外部桥，不是 codist 的 CLI 入口；密钥只在
+内存）→ 督导会话 `session-46dd84e5-0ab0-4ae9-b082-7117df0d38f7`；裁决在下一轮返回。
 
 ## 8. 未决与风险
 
 | # | 事项 | 处置 |
 |---|---|---|
-| 1 | T02 的 `test_ownership.py` 写死「checklist 未交付」→ 终局 1 红 | `proposal-1.md`，等裁；不自行改别的任务文件 |
+| 1 | T02 的 `test_ownership.py` 写死「checklist 未交付」→ 终局 1 红 | **已关**：督导裁决 B，C-05 改成派生式，591/0/0；`scope_drift` 如实点名这一条授权改动 |
 | 2 | `forbidden`/`touches` 在 PRD rev11 没有认领 REQ | 本实现不收；rev15 补 REQ 或删字段 |
 | 3 | 字段认领以「`contracts: codist/checklist`」为门闸，且 REQ/AC 按本图 `scope` 解析 | 与 `@1` 只读兼容一致；`scope` 本身由 `E_TRACE_OUT_OF_SCOPE` 对 PRD 判 |
 | 4 | `package_installed(false)` 不让注册失败（只影响开工） | REQ-49 的达标由 T10 的干净环境收据证明；`prerequisite_holds` 暴露真/假 |

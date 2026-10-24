@@ -52,3 +52,18 @@ T03/T05/T07 每落一项就再红一次」。`tests/test_check_registry.py` 当�
   `E_SCOPE_DRIFT`；本 worker 不自行改别的任务的文件。
 - 裁完请回一句「A/B 批准」，我补一条复跑记录（不改图纸的 C 表）；若由督导直接改，T04
   只需复跑 `unittest discover` 并追加到 receipt。
+
+## 督导裁决（2026-10-24）：批准 B + 派生式
+
+- **批准选项 B**（派生式）；不许删成 A，也不许等 rev15。
+- 已按裁定的写法改 `tests/test_ownership.py:356-364`：
+  - 保留 `self.assertNotIn("ownership", missing)`（这条用例标题的本意）；
+  - 新增 `expected = {spec.module for spec in drawing.CHECK_MODULES if drawing.load_checker(spec) is None}`，
+    断言 `set(missing) == expected`；**不写死 `checklist`/`drawing_relations`/`prd_revision` 任一模块名**，
+    T05/T07 落地时不会再次变红；
+  - 保留原有的 `self.assertIsNotNone(block)`（裁定片段省略了它，缺了它 `run_attached_checks`
+    可能收到 `None`）。
+- 同类扫描：`tests/test_ownership.py` 内**只有这一处**把别的任务的未交付状态写死
+  （`assertIn("checklist", …)`）；其余对 `missing` 的断言只有 `assertNotIn("ownership", …)`。
+- 跨任务授权：只改 `tests/test_ownership.py`，不动 `src/**`、别的测试、`drawings/**`。
+
