@@ -46,6 +46,9 @@
 | 36 | **`changed_refs` 的字段投影没进合同**：只比 REQ 的 `statement`、AC 的 `criterion`+`verify`，交换两个 REQ 的 `acceptance` 归属、改 `origin`/`source_refs` 都不算"变更" | codex 第 4 轮 §合同级第 2 条（我已读实现确认） | rev15/PRD rev12 明定忽略字段清单，或改比规范化后的完整内容（G-33） | 已挂账 |
 | 37 | **`tests/test_prd_revision.py` 930 行** > `ceilings.file_lines: 400`；合同没有测试例外，现有 ceilings 只查形状不查实际长度 | codex 第 4 轮 §合同级第 4 条 | rev15：拆分或登记完整例外（R15-13） | 已挂账 |
 | 38 | `scan` 在 `drawings/` 里一张匹配图都没有时直接 `pass/0`，连 plan 都不读；已登记但缺 md 的图也不会被发现 | codex 第 4 轮 p3 覆盖边界 | rev15 明定"空扫描"的出口与覆盖范围 | 已挂账（p3） |
+| 39 | **`scan` 的输入完整性**：`scope.req_refs=[]`、缺 `prd.hash`、缺块内 `drawing_id` 时仍 pass | codex 第 5 轮 p2（历史遗留，非 R2 引入） | 挂账 G-34，到期 T10/rev15；结构权威仍是 `drawing.py`（三种图它都拒），M1 收口的 C 表同时跑 `drawing check` | 已挂账（G-34） |
+| 40 | **`prd_revision.py` 455 行 > `ceilings.file_lines: 400`**（R2 后从 372 涨上来）；`tests/test_prd_revision.py` 1130 行 | 第 5 轮 p2；R2 是 fix-only，拆分要动 `architecture.modules` 与 wiring | **ratchet 例外 R15-14**：owner=supervisor，到期 rev15（拆 `_load_plan`/`_closed_milestones`） | 已挂账（R15-14） |
+| 41 | plan 的 `id` 只查非空、允许前后空格；`after` 允许重复元素 | codex 第 5 轮 p3 | 挂账 G-35：rev15 复用 `milestones.MILESTONE_ID`（`M\d{1,2}`）；重复元素只重复显示前置 | 已挂账（G-35） |
 
 ## 已关闭（本轮）
 
