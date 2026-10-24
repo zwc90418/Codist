@@ -39,6 +39,8 @@
 2. 派 codex 通道做整体审查（第 4 轮）。
 3. 评审 + 复核合并，给未决/风险处置，再决定 T06。
 
+**进度（2026-10-24 21:15）**：worker 已交 `6de013a`/`132ea84`/`d745336`，C-01…C-08 全绿、`scan --root .` = 0；全量 636 tests / 634 OK / **2 FAIL**（`tests/test_check_registry.py` 的夹具根缺 `docs/`），`scope_drift` 字面自审退 3（`ownership` 拒 `created` 目录条目）。两条阻断项我已独立复现，裁决见 `ruling-r1.md`：均批准按 A 最小修 + 显式跨任务授权（`tests/test_check_registry.py`、`src/codist/ownership.py`、`tests/test_ownership.py`）；已发 R1 修轮指令。
+
 ## 5. T07 之后立即清算（操作员 2026-10-24 指令）
 
 操作员要求「T09 过后马上清这些」。**督导更正**：六项检查器在 **T05 + T07** 落地后即齐（缺项实测只剩 `drawing_relations` / `prd_revision`），所以 `(id, rev)` 首次注册的锁在 **T07 之后**就开了，不必等 T09。

@@ -42,6 +42,7 @@
 | 32 | **T05 的"钉最新"收窄**：只在 `block.revision > 该图 registry 最大 revision` 时判，首次注册的新图不判「必须钉最新已确认 PRD」 | T05 任务书 §4.3（不这么收窄会让 45 个合成图纸的代码夹具全红） | rev15 定稿：首版是否也强制钉最新（G-32） | 已定策，待入册 |
 | 33 | `prd_revision` 会新增对 `drawing_registry` / `prd_registry` / `ledger_store` 的调用边，而这三条不在 `architecture.wiring` 里；`changed_refs` 被 D-01 点名却不在 `authority_of` | 与 #16 同型（`ownership` 的两条） | rev15 补符号与三条边（R15-11） | 待 T05 收据确认后入册 |
 | 34 | **操作员指令（2026-10-24）**：T09 后立即清 G-29/30/31 并改 `drawings/**` 与 PRD | 已更正为 **T07 收口即开**（见 #17）；批次 = rev15 + 可能的 PRD rev12，由督导写，worker 只施工 | R15 批次（T07 后第一件事） | 已入册 |
+| 35 | **`dispatch/**` 里被"修改"的既有文件没有属主派生**：给 worker 派工后再回填 `dispatch/.../dispatch.md` 会报 `E_OWNER_UNKNOWN`；`docs/HANDOFF-SUPERVISOR.md` 报 `E_SCOPE_DRIFT`（全局属主是 0002/T06） | T05 的 R1 自审里由我的 `009c6db` 暴露（3 条，均已点名分开列） | rev15：给 `dispatch/**` 定属主或显式排除（R15-12） | 已挂账 |
 
 ## 已关闭（本轮）
 
