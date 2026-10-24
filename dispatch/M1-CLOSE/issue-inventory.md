@@ -50,6 +50,7 @@
 | 40 | **`prd_revision.py` 455 行 > `ceilings.file_lines: 400`**（R2 后从 372 涨上来）；`tests/test_prd_revision.py` 1130 行 | 第 5 轮 p2；R2 是 fix-only，拆分要动 `architecture.modules` 与 wiring | **ratchet 例外 R15-14**：owner=supervisor，到期 rev15（拆 `_load_plan`/`_closed_milestones`） | 已挂账（R15-14） |
 | 41 | plan 的 `id` 只查非空、允许前后空格；`after` 允许重复元素 | codex 第 5 轮 p3 | 挂账 G-35：rev15 复用 `milestones.MILESTONE_ID`（`M\d{1,2}`）；重复元素只重复显示前置 | 已挂账（G-35） |
 | 42 | **督导口径错**：T06 任务书 §5 把盘符钉成 `[A-Za-z]:[\\/]`，必然命中 `http://`/`https://`，逼得 worker 改文档迁就规则（DSH-BRIDGE 去 scheme、HANDOFF_TWO_MACHINES 改 SSH、HANDOFF.md 改解释器说法） | codex 第 6 轮 p1-4 + 我的复现（`s:/`、`p:/` 命中） | R3 收紧为 `(?<![A-Za-z0-9_])[A-Za-z]:[\\/]` 并恢复文档；本条目防止下次再钉同类窄口径 | 已定（G-36） |
+| 43 | **`drawing_checks._portable` 的盘符正则仍无左边界**：`codist.drawing check` 会把含 `scheme://` 的合法命令判 `E_CMD_NOT_PORTABLE`（实测 `_portable("… --base http://…") == False`）。这是**两个口径坑**：R3 已给 `portability.py` 加左边界，但 `drawing_checks.py` 属 T01，不在 T06 授权面 | codex 第 7 轮 p2-6 + 我的复现；同时暴露我 R3 让 worker 把 `HANDOFF-SUPERVISOR.md:131` 一句真话改成假话 | 挂账 **G-37**：rev15 在 T01 范畴给 `_portable` 加同一左边界并补正反例（URL 放行、真盘符仍拒）；R4 只恢复文档原句，不越权改该模块 | 已挂账（G-37） |
 
 ## 已关闭（本轮）
 
