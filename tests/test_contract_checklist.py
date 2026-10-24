@@ -39,6 +39,12 @@ DANGLING_DECISION = ROOT / "tests" / "fixtures" / "declarations" / "dangling-dec
 MANUAL = ROOT / "dispatch" / "M1" / "manual.jsonl"
 TODAY = date(2026, 10, 24)
 
+# F12：测试侧的固定字面量（golden）。实现常量若漂移，这些断言先红。
+GOLDEN_QUESTIONS = ("属主", "错误码", "顺序", "幂等", "锁", "配置", "确定性", "证据")
+GOLDEN_MANUAL_AC = ("AC-02", "AC-05", "AC-07", "AC-33", "AC-34", "AC-37",
+                    "AC-54", "AC-57", "AC-58", "AC-59", "AC-60", "AC-61")
+GOLDEN_MANUAL_FIELDS = {"ac_id", "owner", "due", "by", "at", "evidence", "status"}
+
 
 def read_block(path: Path) -> dict:
     block, findings = parse_document(path.read_text(encoding="utf-8"))
@@ -75,8 +81,14 @@ class EightQuestionsTest(unittest.TestCase):
     def test_real_drawing_answers_all_eight_in_fixed_order(self) -> None:
         block = block_0002()
         checklist_block = task_of(block, "T04")["declarations"]["checklist"]
-        self.assertEqual([item["q"] for item in checklist_block], list(checklist.QUESTIONS))
+        self.assertEqual([item["q"] for item in checklist_block], list(GOLDEN_QUESTIONS))
         self.assertEqual(check(block), [])
+
+    def test_contract_constants_match_golden(self) -> None:
+        """F12：八问、12 条 manual AC、七个字段以测试里的字面量为准。"""
+        self.assertEqual(tuple(GOLDEN_QUESTIONS), checklist.QUESTIONS)
+        self.assertEqual(tuple(GOLDEN_MANUAL_AC), checklist.MANUAL_AC_IDS)
+        self.assertEqual(GOLDEN_MANUAL_FIELDS, set(checklist.MANUAL_FIELDS))
 
     def test_drawing_0001_has_no_checklist_and_is_not_judged(self) -> None:
         block = read_block(DRAWING_0001)
@@ -290,9 +302,9 @@ class ManualRecordTest(unittest.TestCase):
         lines = manual_lines()
         self.assertEqual(len(lines), 12)
         records = [json.loads(line) for line in lines]
-        self.assertEqual([record["ac_id"] for record in records], list(checklist.MANUAL_AC_IDS))
+        self.assertEqual([record["ac_id"] for record in records], list(GOLDEN_MANUAL_AC))
         for record in records:
-            self.assertEqual(list(record), list(checklist.MANUAL_FIELDS))
+            self.assertEqual(set(record), GOLDEN_MANUAL_FIELDS)
             self.assertEqual(record["status"], "open")
             self.assertEqual(record["by"], "")
             self.assertEqual(record["at"], "")
@@ -300,14 +312,14 @@ class ManualRecordTest(unittest.TestCase):
             self.assertTrue(record["owner"])
             self.assertRegex(record["due"], r"^\d{4}-\d{2}-\d{2}$")
         self.assertEqual(checklist.check_manual(ROOT, today=TODAY), [])
-        self.assertEqual(checklist.pending_manual(ROOT, today=TODAY), list(checklist.MANUAL_AC_IDS))
+        self.assertEqual(checklist.pending_manual(ROOT, today=TODAY), list(GOLDEN_MANUAL_AC))
 
     def test_missing_file_means_unverified_not_passed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.assertEqual(checklist.manual_status(root, "AC-02", today=TODAY), "unverified")
             self.assertEqual(
-                checklist.pending_manual(root, today=TODAY), list(checklist.MANUAL_AC_IDS)
+                checklist.pending_manual(root, today=TODAY), list(GOLDEN_MANUAL_AC)
             )
 
     def test_missing_field_is_rejected(self) -> None:
