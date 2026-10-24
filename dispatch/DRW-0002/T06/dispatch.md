@@ -5,7 +5,7 @@
 | 图纸 | `drawings/DRW-0002.md` **rev14**（`953991a6…`，seq 60） |
 | 任务 | **T06**「doctor 环境判定与可移植性」（`depends_on: [T01]`，`HANDOVER`: `dsh_bridge → T06`） |
 | 任务书 | `dispatch/DRW-0002/T06/prompt.md` |
-| DSH 会话 | 见 §5（派工后回填） |
+| DSH 会话 | `session-3d735903-22e9-4b39-9e1c-ef5ab1341a04` |
 | 派工时刻 | 2026-10-24 22:10 +08（`14:10Z`） |
 | 基线 | `3ef8d72`（653 tests OK / 0 skip，工作树干净） |
 | 前置 | T01–T05 全 accepted（T05 复核见 `dispatch/DRW-0002/T05/review.md`） |
