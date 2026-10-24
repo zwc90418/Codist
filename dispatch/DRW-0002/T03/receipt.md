@@ -9,3 +9,4 @@
 |---|---|---|---|
 | C-01 | `{python} -m unittest tests.test_decision_record` | 0 | `Ran 22 tests in 0.043s` / `OK` |
 | C-02 | `{python} -m codist.drawing check drawings/DRW-0002.md` | 0 | `pass`；本图 22 条记录逐条过 `decision#check`；账本事件 **60 → 60（+0）**，`DRW-0002` rev14 的 `drawing.validated` 仍为 1 条 |
+| C-03 | `{python} -m codist.drawing check --stage list drawings/DRW-0002.md` | 0 | `pass`；`git status --porcelain` 前后逐字相同（无新增/改动）；同一命令对缺 `owner` 夹具只报 `E_DECISION_INCOMPLETE`、**不报** `E_CHECK_MISSING`，证明 `register_check` 只在 full 跑 |
