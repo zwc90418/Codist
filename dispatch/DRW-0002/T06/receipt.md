@@ -293,7 +293,7 @@ cd F:\codist-t06-own
 ### R4.4 豁免表增删（实测）
 
 - **新增** `tests/test_contract_checklist.py`（1 处）：`with self.subTest(token=token)` 的关键字实参被 F2 的 `(` 边界命中；不是凭据，也不能改别的任务的测试，故冻结。`reason` 写清“以 token 作名与值”。
-- **删除** `tests/test_dsh_bridge_rev22.py`（R3 为 5 处，R4 归零）：F3 把 `secret: {SECRET_TEXT}` 当 `{…}` 模板排除，且 URL 误报已消失，条目无命中，按“只留仍命中的条目”删除。
+- **删除** `tests/test_dsh_bridge_rev22.py`（R3 为 3 处，R4 归零）：F3 把 `secret: {SECRET_TEXT}` 当 `{…}` 模板排除，且 URL 误报已消失，条目无命中，按“只留仍命中的条目”删除。
 - 其余 8 条保留且全部有命中；**9 条 / 42 处 / 13 文件**，`0 unused`。逐条命中数见 §5 表。
 - 文档类仍 **0 条**进豁免表；未用豁免表吃文档问题。
 
@@ -313,7 +313,7 @@ cd F:\codist-t06-own
 ### R4.6 `scope_drift`（基线 `39eb451`）
 
 - **R4 代码提交（`96dd974..e3584d3`）**：1 条 `E_SCOPE_DRIFT docs/PORTABILITY-EXEMPTIONS.json:15`。裁决 §2 授权修改，但机器块只有 `created` 没有 `writes`，续改无法声明；**不是越界，是声明缺口**。过滤该文件后 **0 条**。
-- **含 R4 收据的最终范围（`39eb451..HEAD`）**：2 条，均为授权但声明不到：上述豁免表 + `dispatch/DRW-0002/T06/receipt.md` 续改；过滤两者后 **0 条**。
+- **含 R4 收据的最终范围（`39eb451..HEAD`）**：**3 条** = 2 条授权但声明不到（上述豁免表 + `dispatch/DRW-0002/T06/receipt.md` 续改）+ 1 条督导并发提交 `96dd974` 的 `dispatch/M1-CLOSE/issue-inventory.md:53`（G-37）。若以督导的 R4 提交 `96dd974` 为基准（`96dd974..HEAD`），则只有 2 条授权缺口；把这两个路径过滤后 **0 条**。
 - **原配方（`90e8b58..HEAD`）**：**2 条**，都来自督导并发提交：`dispatch/DRW-0002/T06/dispatch.md:8`（`da1f482`）、`dispatch/M1-CLOSE/issue-inventory.md:52`（`39eb451` G-36 / `96dd974` G-37 同文件）。T06 代码/文档/测试 0 条。
 - 督导在 R3 后新增 `96dd974`（第 7 轮审查 + R4 裁决 + G-37），只碰 `dispatch/**`，与本任务文件无关。
 - 建议 rev15：把 `docs/PORTABILITY-EXEMPTIONS.json` 加进 T06 `writes`，并明确 dispatch 收据续改是否也算 `materialized`；否则每轮自审都留两条授权缺口。
