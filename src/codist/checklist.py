@@ -3,20 +3,18 @@
 - **八问**：``declarations.checklist`` 按固定位置写属主、错误码、顺序、幂等、锁、配置、
   确定性、证据；缺项/空答案报 ``E_CHECKLIST_MISSING``，答案里的 REQ/AC 不在本图 scope、
   ``DEC-nn`` 不在 ``declarations.decisions`` 里报 ``E_CHECKLIST_DANGLING``。只有任务真的
-  声明了 ``checklist`` 才判。
+  声明了 ``checklist`` 才判；引用项按**整串**匹配（``REQ-610`` ≠ ``REQ-61``）。
 - **字段认领**：``FIELD_REQUIREMENTS`` 是“必填字段 → 认领它的 REQ”的唯一表；字段出现而
   认领 REQ 都不在 scope 时报 ``E_FIELD_NO_REQUIREMENT``。它跟八问同属
   ``codist/checklist`` 合同，只在图里有任务声明该 ``contracts`` 时判（``@1`` 旧图只读兼容）。
 - **谓词闭集**：``intent`` 只许 ``red``/``green``（``red`` 的 ``expect`` 由
   ``drawing_checks`` 既有两码判）；``prerequisite`` 只许四个谓词、参数按对象 id 校验，
-  谓词外报 ``E_PREREQUISITE_UNKNOWN``。``package_installed`` 用 ``find_spec`` 判真/假；
-  它不成立只影响开工（AC-65 归 T10 的干净环境复跑）。
+  谓词外报 ``E_PREREQUISITE_UNKNOWN``；``package_installed`` 用 ``find_spec`` 判真/假（AC-65 归 T10）。
 - **manual 记录**：``dispatch/M1/manual.jsonl`` 一行一条
   ``{ac_id, owner, due, by, at, evidence, status}``；缺字段或过期的 ``open`` 记录被拒，
   文件缺失时该 AC 判“未验证”而不是默认通过。T04 只建形状，不填人工判定（DEC-16）。
 
-``check(block, findings, root=".")`` 是注册口统一签名（F6）：``root`` 只用于读
-``docs/plan.milestones.json`` 与 ``dispatch/M1/manual.jsonl``，不看进程 cwd。
+``check(block, findings, root=".")`` 是注册口统一签名（F6）：``root`` 只用于读 ``docs/plan.milestones.json`` 与 ``manual.jsonl``，不看进程 cwd。
 """
 
 from __future__ import annotations
@@ -101,21 +99,14 @@ def decision_ids(block: dict[str, Any]) -> set[str]:
 
 
 def _dangling_refs(ref: str, scope: set[str], decisions: set[str]) -> list[str]:
-    """答案里的每个引用项都必须**整串**是 REQ-nn / AC-nn / DEC-nn（F9：编号边界）。
-
-    ``REQ-610`` 不是 ``REQ-61`` 的前缀匹配：按分隔符切开后逐项 ``fullmatch``，
-    多一位数字、字母或连字符都算指不到。
-    """
-    parts = [part for part in REF_SEPARATOR.split(ref.strip()) if part]
-    if not parts:
-        return [ref.strip()]
+    """每个引用项都必须**整串**是 REQ-nn / AC-nn / DEC-nn（F9：`REQ-610` ≠ `REQ-61`）。"""
+    parts = [part for part in REF_SEPARATOR.split(ref.strip()) if part] or [ref.strip()]
     missing: list[str] = []
     for part in parts:
         if REF_TOKEN.fullmatch(part) is None:
             bad: str | None = part
         else:
-            target = decisions if part.startswith("DEC-") else scope
-            bad = None if part in target else part
+            bad = None if part in (decisions if part.startswith("DEC-") else scope) else part
         if bad is not None and bad not in missing:
             missing.append(bad)
     return missing
@@ -301,9 +292,7 @@ def _check_prerequisites(block, findings, root) -> None:
                      f"/tasks/{position}/prerequisite/{offset}", issue)
 
 
-def check(
-    block: dict[str, Any], findings: list[dict[str, str]], root: str | Path = "."
-) -> None:
+def check(block: dict[str, Any], findings: list[dict[str, str]], root: str | Path = ".") -> None:
     """注册口统一签名 ``(block, findings, root)``：八问、字段、intent 与谓词。"""
     scope, decisions = scope_refs(block), decision_ids(block)
     for position, task in enumerate(_tasks(block)):
