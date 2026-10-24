@@ -23,7 +23,7 @@
    本任务没有改 `drawing.py`，也没有把它挪进 `validate_machine`。
 4. **码名**：只发 `E_DECISION_INCOMPLETE` / `E_DECISION_MISSING` / `E_DECISION_REOPENED`，
    全部来自 `docs/DRAWING-CODES.md` §8.12 与 `drawing_codes.py`，没有新造码。
-5. **`scope_drift` 自审**：见下一节。
+5. **`scope_drift` 自审**：见「自审（scope_drift）」一节（0 条 finding）。
 
 附带：`{python} -m codist.drawing check --require-checks drawings/DRW-0002.md` 现在的缺项是
 `checklist / drawing_relations / prd_revision`，**`decision` 已不在缺项里**（退 2 是 T04/T05/T07
@@ -73,6 +73,26 @@ exit=2
 落在同模块的纯函数 `check_supersession(previous, current, findings)`：调用方把已注册的上一版
 机器块传进来即可，`DecisionImmutabilityTest` 逐条证明。当前注册链没有把上一版块传进来的
 位置——这是合同的 `(block, findings)` 签名与写权限共同决定的边界，不是漏接线。
+
+## 自审（scope_drift）
+
+```
+$base = git rev-parse 65859bb          # 派工时 HEAD（督导的派工提交）
+git worktree add F:\codist-t03-base $base
+git diff $base HEAD > F:\codist-t03-base\t03.diff
+cd F:\codist-t03-base
+{python} -m codist.scope_drift check --diff t03.diff --drawing drawings/DRW-0002.md --task T03 --root .
+
+exit=0            # 0 条 finding
+```
+
+- 审计区间：`65859bb..fabd4e9`（C-01…C-04 四个提交），4 个新增文件、+872 行，全部落在
+  `authority_of → decision#check`（`src/codist/decision.py`）、`created` 夹具与
+  `tests/test_<模块>_*.py` 的授权范围内。
+- 开工时 `git rev-parse HEAD` 是 `aa9729b`；督导在我记录基线后提交了 `65859bb`（只含
+  `dispatch/DRW-0002/T03/` 的派工记录）。自审改用 `65859bb`，这样 diff 只含本任务改动，
+  不把督导的派工文件算进来——与 T02 复核 §4.2 的教训一致（基线写“派工时 HEAD”，不写常量）。
+- 审计后只追加本节文字（`dispatch/DRW-0002/T03/receipt.md`），不改代码。
 
 ## 终局自检
 
