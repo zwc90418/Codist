@@ -182,3 +182,84 @@ class F3WritesPrefixTest(unittest.TestCase):
     def test_owner_may_write_its_own_exact_file(self) -> None:
         self.assertEqual(self.issues("T01", ["docs/PROGRESS.md"]), [])
 
+
+class F4NonRecordTest(unittest.TestCase):
+    """``decisions`` 数组的每一项必须是对象；非对象不得静默通过。"""
+
+    def test_every_non_object_item_is_reported(self) -> None:
+        for value, label in ((1, "int"), ("not a record", "str"), (None, "null")):
+            with self.subTest(kind=label):
+                findings: list[dict[str, str]] = []
+                decision.check(block_with([value]), findings)
+                self.assertEqual([item["code"] for item in findings],
+                                 ["E_DECISION_INCOMPLETE"], findings)
+                self.assertTrue(findings[0]["path"].endswith("/decisions/0"))
+                self.assertIn("对象", findings[0]["message"])
+
+    def test_real_drawing_records_are_untouched(self) -> None:
+        block = read_block(NEW_DRAWING)
+        findings: list[dict[str, str]] = []
+        decision.check(block, findings, ROOT)
+        self.assertEqual(findings, [])
+        self.assertEqual(len(decision.records_of(block)), 22)
+
+
+class F5PreviousArtifactTest(unittest.TestCase):
+    """跨版本不可变接进 full 注册链：改写 ``decision`` 段即 ``E_DECISION_REOPENED``。"""
+
+    def make_root(self, temporary: str, *, previous: dict | None,
+                  writing: str = "①先做 B") -> tuple[Path, dict]:
+        root = Path(temporary) / "repo"
+        (root / "drawings").mkdir(parents=True)
+        if previous is not None:
+            (root / "drawings" / "DRW-0010.rev1.json").write_text(
+                json.dumps(previous, ensure_ascii=False), encoding="utf-8")
+        (root / "drawings" / "REGISTRY.json").write_text(
+            json.dumps({"schema": "codist/drawing-registry@1", "entries": [
+                {"drawing_id": "DRW-0010", "revision": 1,
+                 "drawing_hash": "a" * 64, "prd_hash": "b" * 64,
+                 "at": "2026-10-24T00:00:00.000Z"}]}), encoding="utf-8")
+        return root, block_with([sample_record(decision_text=writing)])
+
+    def test_rewriting_the_decision_section_is_rejected(self) -> None:
+        previous = {
+            "drawing_id": "DRW-0010",
+            "revision": 1,
+            "tasks": [{"task_id": "T01", "declarations": {
+                "decisions": [sample_record(decision_text="①先做 A")]}}],
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            root, block = self.make_root(temporary, previous=previous)
+            findings: list[dict[str, str]] = []
+            decision.check(block, findings, root)
+        self.assertEqual([item["code"] for item in findings], ["E_DECISION_REOPENED"], findings)
+        self.assertTrue(findings[0]["path"].endswith("/decision"))
+        self.assertIn("不可改写", findings[0]["message"])
+
+    def test_missing_previous_artifact_is_not_a_false_positive(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root, block = self.make_root(temporary, previous=None)
+            findings: list[dict[str, str]] = []
+            decision.check(block, findings, root)
+        self.assertEqual(findings, [])
+
+    def test_registered_revision_is_not_retroactively_judged(self) -> None:
+        """已登记版本不回判：DRW-0002 rev14 的 DEC-03 文字是注册时的历史事实。"""
+        previous = {
+            "drawing_id": "DRW-0010",
+            "revision": 1,
+            "tasks": [{"task_id": "T01", "declarations": {
+                "decisions": [sample_record(decision_text="①先做 A")]}}],
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            root, block = self.make_root(temporary, previous=previous)
+            registry = json.loads((root / "drawings" / "REGISTRY.json").read_text(encoding="utf-8"))
+            registry["entries"].append({
+                "drawing_id": "DRW-0010", "revision": 2, "drawing_hash": drawing_hash(block),
+                "prd_hash": block["prd"]["hash"], "at": "2026-10-24T01:00:00.000Z"})
+            (root / "drawings" / "REGISTRY.json").write_text(
+                json.dumps(registry), encoding="utf-8")
+            findings: list[dict[str, str]] = []
+            decision.check(block, findings, root)
+        self.assertEqual(findings, [])
+

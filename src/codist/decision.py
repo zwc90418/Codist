@@ -19,15 +19,21 @@
 - ``E_DECISION_REOPENED``：同一 id 重复、同一 gap 第二次裁决、改写 ``decision``
   段或状态回退。
 
-``check(block, findings)`` 只看当前机器块（注册口的签名如此）；跨版本的两条判定
-（``decision`` 段不可改写、状态单向）由 ``check_supersession(previous, current,
-findings)`` 提供：它同样是纯函数，调用方把上一版机器块传进来即可。本模块是 domain
-层纯函数：不读文件、不碰账本。
+``check(block, findings, root=".")`` 在当前机器块内判形状与引用；``root`` 是
+``--root`` 指定的项目根（F6 的统一签名），用于读同图上一版产物（F5）：当前版本
+尚未登记时，与 ``drawings/<drawing_id>.rev<上一版>.json`` 比对，``decision`` 段被
+改写、状态回退或同一 gap 换 id 重开都报 ``E_DECISION_REOPENED``；产物缺失、当前
+版本已登记（历史版本不回判）时跳过，不误报。跨版本判定的纯核心是
+``check_supersession(previous, current, findings)``。
+
+本模块是 domain 层：除 F5 的只读产物比对（只读、不写盘、不碰账本）外不碰存储。
 """
 
 from __future__ import annotations
 
+import json
 import re
+from pathlib import Path
 from typing import Any, Iterator, Sequence
 
 from .drawing_codes import drawing_finding
@@ -224,23 +230,82 @@ def _check_uncovered(
 def _check_declaration_shape(
     block: dict[str, Any], findings: list[dict[str, str]]
 ) -> None:
-    """``decisions`` 一旦出现就必须是记录数组；不是数组时报缺段/形状错。"""
+    """``decisions`` 必须是对象数组：数组本身或任一元素不是对象都报形状错（F4）。"""
     for position, task in _tasks(block):
         declarations = _declarations(task)
         values = declarations.get("decisions")
-        if values is not None and not isinstance(values, list):
+        if values is None:
+            continue
+        base = f"/tasks/{position}/declarations/decisions"
+        if not isinstance(values, list):
             _incomplete(
                 findings,
-                f"/tasks/{position}/declarations/decisions",
+                base,
                 "decisions 必须是五段记录（gap / options / decision / owner / revisit）数组",
             )
+            continue
+        for offset, record in enumerate(values):
+            if not isinstance(record, dict):
+                _incomplete(
+                    findings,
+                    f"{base}/{offset}",
+                    "裁决记录的每一项必须是对象（五段），不能是数字/字符串/null",
+                )
 
 
-def check(block: dict[str, Any], findings: list[dict[str, str]]) -> None:
+def _registered_revisions(root: str | Path, drawing_id: str) -> set[int]:
+    """读 ``drawings/REGISTRY.json`` 里某图的已登记版本；缺失或坏文件返回空集。"""
+    path = Path(root) / "drawings" / "REGISTRY.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    entries = data.get("entries") if isinstance(data, dict) else None
+    revisions: set[int] = set()
+    for entry in entries if isinstance(entries, list) else []:
+        if (isinstance(entry, dict) and entry.get("drawing_id") == drawing_id
+                and isinstance(entry.get("revision"), int)):
+            revisions.add(entry["revision"])
+    return revisions
+
+
+def _previous_block(root: str | Path, block: dict[str, Any]) -> dict[str, Any] | None:
+    """取同图上一版产物（F5）：当前版本未登记时才有意义；缺失/坏文件一律跳过。"""
+    drawing_id, revision = block.get("drawing_id"), block.get("revision")
+    if not isinstance(drawing_id, str) or not re.fullmatch(r"DRW-\d{4}", drawing_id):
+        return None
+    if not isinstance(revision, int) or isinstance(revision, bool) or revision <= 1:
+        return None
+    if revision in _registered_revisions(root, drawing_id):
+        return None  # 已登记版本是历史事实，不回判改写（DEC-03 的既有注册口径）
+    directory = Path(root) / "drawings"
+    previous_revision: int | None = None
+    for candidate in directory.glob(f"{drawing_id}.rev*.json"):
+        match = re.fullmatch(re.escape(drawing_id) + r"\.rev(\d+)\.json", candidate.name)
+        if match is None:
+            continue
+        number = int(match.group(1))
+        if number < revision and (previous_revision is None or number > previous_revision):
+            previous_revision = number
+    if previous_revision is None:
+        return None
+    try:
+        data = json.loads(
+            (directory / f"{drawing_id}.rev{previous_revision}.json").read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def check(
+    block: dict[str, Any], findings: list[dict[str, str]], root: str | Path = "."
+) -> None:
     """在当前机器块内判五段形状、id/gap 唯一性与 ``decision_refs`` 的引用关系。
 
     没有 ``decisions`` 也没有 ``decision_refs`` 的图（例如 ``@1`` 的 DRW-0001）不因
-    “没有记录”被拒：只有缺口（引用或 proposed）需要记录。
+    “没有记录”被拒：只有缺口（引用或 proposed）需要记录。``root`` 用于 F5 的上一版
+    产物比对；产物缺失或当前版本已登记时跳过。
     """
     _check_declaration_shape(block, findings)
     ids: dict[str, str] = {}
@@ -251,6 +316,9 @@ def check(block: dict[str, Any], findings: list[dict[str, str]]) -> None:
         _check_id_and_gap(record, path, findings, ids, gaps)
     referenced = _check_references(block, ids, findings)
     _check_uncovered(block, referenced, findings)
+    previous = _previous_block(root, block)
+    if previous is not None:
+        check_supersession(previous, block, findings)
 
 
 def _by_id(block: dict[str, Any]) -> dict[str, tuple[dict[str, Any], str]]:
