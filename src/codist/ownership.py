@@ -616,8 +616,14 @@ def _drift(path: str, line: int, detail: str, changes: Sequence[Any], *,
 
 def _coverage(task: dict[str, Any], path: str, file: Any) -> Issue | None:
     """``modified`` 的逐行判定：新增与删除都算，纯删除也要落在区间内。"""
+    def target(item: Any) -> str | None:
+        try:
+            return relative_path(item.get("path") if isinstance(item, dict) else item,
+                                 allow_dir=True)
+        except ValueError:
+            return None
     entry = next((item for item in _declaration_list(task, "modified")
-                  if isinstance(item, dict) and item.get("path") == path), None)
+                  if target(item) == path), None)
     for change in getattr(file, "changes", ()):
         if entry is None or not _in_ranges(entry, change.line, change.text):
             return Issue("E_SCOPE_DRIFT", path, change.line,
