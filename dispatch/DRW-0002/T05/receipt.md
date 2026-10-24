@@ -14,6 +14,8 @@
 
 **R1 修轮（2026-10-24，裁决 `ruling-r1.md`）已按 A 落地**：上述两处修好，全量 **638 OK / 0 FAIL / 0 skip**，字面自审正常出 findings（6 条，逐条归属见 §11）。
 
+**R2 修轮（第 4 轮 codex 审查，裁决 `ruling-r2.md`）已落 F1–F8**：全量 **653 OK / 0 FAIL / 0 skip**，codex 的四个 p1 反例已写进测试（见 §12）。
+
 ## 2. C-01…C-08
 
 环境：`E:\python\python.exe`（3.12.9）、`PYTHONPATH=F:\codist\src`、`PYTHONIOENCODING=utf-8`。
@@ -190,5 +192,65 @@ git worktree remove F:\codist-t05-r1-base --force
 - 未动 `drawings/**`、`prd/**`、`docs/plan.milestones.json`、`ledger/**`、码表、`drawing.py`。
 - 未顺手做 T06/T07。
 - 新增债务按 `ruling-r1.md` §记账 由督导入册：`dispatch/**` 被**修改**的文件没有属主派生（`E_OWNER_UNKNOWN`）→ rev15 的 OWNERS/排除规则（R15-12）；`tests/test_check_registry.py` 的属主在 rev15 迁到 T10（inventory #25）。
+
+## 12. R2 修轮（fix-only）
+
+> 裁决：`dispatch/DRW-0002/T05/ruling-r2.md`（督导，2026-10-24 21:40 +08，随提交 `f4755b2` 入册）。来源：codex 第 4 轮审查判「不能收」的 4 条 p1（F1–F4）+ 督导补的 4 条（F5–F8）。
+> 提交：`4183732`（信息带 `T05-R2`）。只改授权表里的 4 个文件：`prd_revision.py`、`ownership.py`、`test_prd_revision.py`、`test_ownership.py`。
+
+### 12.1 F1–F8 逐条 → 改法 → 收据测试
+
+| # | 级别 | 改法 | 测试 |
+|---|---|---|---|
+| F1 | p1 | 「已确认版本」改用 **账本验证过的** `drawing.validated` 事实（`_ledger_drawing_state`，`Ledger.verified_events()` + 精确 `(id, rev, hash)`）。四态：①精确命中 → 豁免（REQ-37，索引滞后不影响）；②同 `(id, rev)` 异 hash → 不判、不新报码（`E_REVISION_REWRITTEN` 归 `drawing.py`）；③该图账本里零事件 → 不判（首版收窄 G-32 不动）；④有事件且本次 rev 更大 → 必须钉最新。**账本不可读 → 不判、不加码**（账本健康归注册门禁）。删除对 `drawings/REGISTRY.json` 的依赖 | `test_ledger_confirmed_revision_ignores_stale_registry_index`（索引 13 / 块 rev14）、`test_repeat_check_of_registered_revision_pins_old_prd`、`test_bumped_revision_still_pinning_old_prd_is_rejected`、`test_bumped_revision_pinning_latest_passes`、`test_first_version_without_ledger_is_not_judged`、`test_registered_revision_repeat_check_is_not_judged`（账本精确命中 rev2 + rev3 事件）、`test_same_revision_with_different_hash_is_not_judged_here`、`test_unreadable_ledger_does_not_add_findings` |
+| F2 | p1 | `_closed_milestones` 改 `verified_events()`；验证失败（`LedgerError`/`OSError`）按未收口，message 明写「账本未通过验证，无法确认收口」 | `test_unverified_closed_line_is_rejected`（裸 `milestone.closed` 行 → `NOT_READY`）、`test_unreadable_ledger_is_treated_as_unclosed` |
+| F3 | p1 | plan 严格校验：条目必须是对象、`id` 非空且唯一、`after` 必须存在且是字符串数组、引用已声明 id、不许指向自己、`milestones` 空数组也拒；message 点名 `milestones[i]/键` | `test_plan_entries_must_be_objects`、`test_plan_ids_must_be_unique`、`test_plan_after_must_exist_and_be_a_string_array`（缺 `after` / `"M1"` / `[1,null]` 三例）、`test_plan_after_must_reference_declared_ids`、`test_plan_after_cannot_point_to_itself`、`test_plan_with_empty_milestones_is_rejected` |
+| F4 | p1 | `ownership.py`：`judge_file` 的**新文件**分支也过 `_global_owner_drift`（落别人模块前缀 → 拒；无属主的新路径仍放行）；`_check_created_global` 对目录条目 + `baseline` 逐个查被覆盖路径的全局属主，不是本任务 → `E_SCOPE_DECL_INVALID` 并点名路径 | `test_new_file_in_another_owners_module_is_refused`、`test_new_file_without_any_owner_is_allowed`、`test_created_directory_covering_others_baseline_path_is_invalid` |
+| F5 | p2 | `_stale_findings` 输入严格：`prd`/`scope` 缺失或类型错、`prd.id` 非字符串、`prd.rev` 非整数、`scope.*` 非数组或含非字符串 → `InputError`（退 3），不再静默返回「不失效」 | `test_bad_prd_or_scope_shape_exits_three`（8 个反例） |
+| F6 | p2 | BOOTSTRAP 收紧为三条同时成立：`DRW-0003` **且** 未收口前置只有 `M1` **且** M1 仍未收口；注释写「到期 = M1 收口，届时删除整个表」 | `test_bootstrap_only_exempts_when_m1_is_the_only_pending`（0003 M3 含 M2 前置 → `NOT_READY`）+ 原 0003/0004/M9 三条 |
+| F7 | p2 | `main` 补 `UnicodeError` → 退 3（`UnicodeDecodeError` 是 `ValueError` 子类，否则以退 1 逃出）；`_load_plan` 的坏编码单独转 `InputError` | `test_bad_utf8_inputs_exit_three`（`prd/REGISTRY.json`、`prd/*.md`、`plan.milestones.json`、图纸 md 四处） |
+| F8 | p3 | 三处测试修正：①历史产物测试先写图再断言（不再空枚举通过）；②「已注册版本」用账本精确命中的 rev2 + rev3 事件（原注释与夹具不符）；③输出测试不再拿 `DRAWING_CODES[...].fix` 当期望（改断言 `fix: ` 前缀且非空） | 见 `test_pinned_version_is_read_from_its_artifact`、`test_registered_revision_repeat_check_is_not_judged`、`test_findings_print_code_path_and_fix` |
+
+**边界声明（F1）**：账本不可读时本判定**不判、不加码**（账本健康由注册门禁负责）；`_latest_prd` 仍用 `prd/REGISTRY.json`（PRD 版本索引与「图是否已注册」是两件事）。
+
+### 12.2 修前 / 修后（复跑命令与结果）
+
+| 命令 | 修前（R1 后） | 修后（R2） |
+|---|---|---|
+| `{python} -m unittest tests.test_prd_revision` | 40 OK | **52 OK** |
+| `{python} -m unittest tests.test_ownership` | 32 OK | **35 OK**（+3 条 F4 回归） |
+| `{python} -m unittest discover -s tests -t .` | 638 OK / 0 FAIL / 0 skip | **653 tests / 653 OK / 0 FAIL / 0 skip** |
+| `{python} -m codist.prd_revision scan --root .` | 0 | **0**（`pass`） |
+| `{python} -m codist.drawing check drawings/DRW-0001.md` | 0 | **0**（`pass`） |
+| `{python} -m codist.drawing check drawings/DRW-0002.md` | 0 | **0**（`pass`） |
+| `{python} -m codist.drawing check --stage list drawings/DRW-0002.md` | 0 | **0**（`pass`） |
+| `{python} -m codist.milestones check` | 0 | **0**（无 finding） |
+
+### 12.3 codex 四个 p1 反例（已写进测试，不只是手跑）
+
+| 反例 | 修前 | 修后（测试钉住） |
+|---|---|---|
+| p1-1 `REGISTRY` 最大 rev13、块是已注册 rev14 → 误报 `E_PRD_HASH_MISMATCH` | 成立（复现） | `test_ledger_confirmed_revision_ignores_stale_registry_index` → `check_milestone == []` |
+| p1-2 `early` + 一行裸 `milestone.closed` → `pass` | 成立（复现） | `test_unverified_closed_line_is_rejected` → `E_MILESTONE_NOT_READY` + 「账本未通过验证」 |
+| p1-3 M2 去掉 `after` / 改成 `"M1"` / 改成 `[1,null]` → `pass` | 成立（复现） | `test_plan_after_must_exist_and_be_a_string_array` → 三种都 `E_MILESTONE_UNKNOWN` |
+| p1-4 目录 `created` 吃掉别人既有文件；无声明的新文件落别人模块 → 放行 | 成立（复现） | `test_created_directory_covering_others_baseline_path_is_invalid` / `test_new_file_in_another_owners_module_is_refused` → 非空 |
+
+### 12.4 `scope_drift` 字面自审（临时 worktree = 派工基线 `c893e2e`）
+
+按 §7 原样配方跑（代码用当前 `F:\codist\src`）：**exit 2，6 条**。与 §11 相比**没有新增第 7 条**——`scope_drift` 按「被改路径」出一条，`ownership.py` 本轮虽又改了几行，仍只算这一条路径（行号从 559 移到 555）。
+
+| 来源 | 条目 | 归属 |
+|---|---|---|
+| 督导并发提交（`009c6db` / `25d5cad` / `f4755b2`） | `dispatch/DRW-0002/T05/dispatch.md:8`、`dispatch/M1-CLOSE/issue-inventory.md:1`（`E_OWNER_UNKNOWN`）、`docs/HANDOFF-SUPERVISOR.md:84`（`E_SCOPE_DRIFT`，属主 T06） | 不是 T05 的改动 |
+| T05-R1/R2 跨任务授权改动 | `src/codist/ownership.py:555`（属主 T02）、`tests/test_check_registry.py:113`（属主 T01）、`tests/test_ownership.py:215`（属主 T02） | 按 `ruling-r1.md` / `ruling-r2.md` §2 授权 |
+
+对照：只跑 R2 提交（`f4755b2..HEAD`）→ **2 条**（`ownership.py`、`test_ownership.py`），均为本轮授权的跨任务改动；T05 自己交付的文件（`prd_revision.py`、`test_prd_revision.py`、四份夹具、dispatch 文档）**0 条**。临时 worktree 已移除，`git worktree list` 只剩 `F:/codist`。
+
+### 12.5 边界与债务（本轮不做）
+
+- **`prd_revision.py` 372 → 455 行，越过 `ceilings.file_lines: 400`**。校验器只校验 ceiling 形状、不实测行数（`drawing check` 仍 pass）；本轮是 fix-only，未拆模块。建议后续把「plan 严格校验」拆到独立模块或与 R15-13（930 行测试）一并处置。
+- **「已收口 → 放行」的正例在 REQ-56 之前无法构造合法事件**（`milestone.closed` 不在 `EVENT_TYPES`，`verified_events` 必拒）；本轮只证「裸行被拒」，正例留到 M2 的 REQ-56。
+- F1 的账本不可读边界按裁决「不判、不加码」，已用 `test_unreadable_ledger_does_not_add_findings` 钉住。
+- 合同级项未修（已由督导入册）：`G-32`（首版适用面）、`G-33`（`changed_refs` 字段投影）、`R15-13`（930 行测试）、空 `drawings/` 的 scan 覆盖边界。
 
 T05 回执结束。
