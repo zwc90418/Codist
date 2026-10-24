@@ -15,6 +15,7 @@
 | C-07 | `{python} -m codist.drawing check drawings/DRW-0002.md` | 0 | `pass`；`OWNERS.json` 落盘 33 条；两次 full check 前后 sha256 均为 `A9C29CFC53A13FC6DE5029327A1EC2F8CD0DE086D7658825D3278430FCAE9D4A`（同内容不重写） |
 | C-08 | `{python} -m unittest tests.test_owner_handover` | 0 | `Ran 8 tests in 0.041s` / `OK`（两图注册序、6 模块 → 0002、模拟 rev24） |
 | C-12 | `{python} -m unittest tests.test_check_registry` | 0 | `Ran 6 tests` / `OK`；缺项集合 = `{checklist, decision, drawing_relations, prd_revision}`（从 `CHECK_MODULES - DELIVERED` 派生），`ownership` 不在其中 |
+| C-13 | `{python} -m unittest tests.test_check_registry` | 0 | `Ran 7 tests` / `OK`，**skipped=0**；两条门禁负例改为 `hidden_checker(target)` 显式模拟（`target = sorted(CHECK_MODULES)[0]`），删掉 `skipTest` 分支 |
 
 ## 自审（scope_drift）
 
@@ -82,6 +83,22 @@ exit=2
 
 改的文件只有 `tests/test_check_registry.py`（督导本轮书面特批的跨任务例外）：
 两处断言改为派生集合相等；新增“`ownership` 不在缺项”的正向断言；文件头注释写明。
+
+## C-13（把“缺项即拒”负例从 skip 改成显式模拟）
+
+| 命令 | 退出码 | 输出摘要 |
+|---|---|---|
+| `{python} -m unittest tests.test_check_registry` | 0 | `Ran 7 tests` / `OK` —— **skipped=0** |
+| `{python} -m unittest discover -s tests -t .` | 0 | `Ran 523 tests` / `OK` —— **skipped=0** |
+| `{python} -m codist.drawing check drawings/DRW-0002.md` | 0 | `pass` |
+| `{python} -m codist.plan --check` | 0 | `docs/PROGRESS.md 与派生结果一致` |
+
+- `hidden_checker(module_name)` 直接 patch `drawing.load_checker`，只让 `target` 缺席；
+  `target = sorted(spec.module for spec in drawing.CHECK_MODULES)[0]`，不写死名字。
+- 两条负例的缺项集合都断言 `== {target}`；`T07` 落 `drawing_relations`、六项齐全之后
+  它们仍然执行，不会静默跳过。
+- 新增不模拟的事实测试 `test_checker_derivation_is_self_consistent`：
+  `ownership ∈ DELIVERED` 且 `ALL_CHECKERS - DELIVERED == EXPECTED_MISSING`。
 
 ## 终局
 
