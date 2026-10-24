@@ -23,7 +23,6 @@ import re
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
-from .declarations import LATEST_SCHEMA, schema_version
 from .drawing_codes import drawing_finding
 from .drawing_parse import parse_document
 from .drawing_registry import load_registry
@@ -212,10 +211,7 @@ def _check_baseline(block: dict[str, Any], findings: list[dict[str, str]]) -> No
     tasks = block.get("tasks")
     if not isinstance(tasks, list):
         return
-    # @1 is read-only legacy; the new baseline constraint applies to @2 blocks.
-    # C-04's fixture is @2 and catches a missing must_not.
-    if schema_version(block.get("schema")) != LATEST_SCHEMA:
-        return
+    # REQ-45 has no @1 exception: baseline constraints apply to every schema version.
     for position, task in enumerate(tasks):
         if not is_dict(task) or task.get("kind") != "baseline":
             continue
@@ -276,10 +272,10 @@ def _gaps(text: str) -> list[int]:
         item = _GAP_ITEM.match(raw)
         if item:
             numbers.append(int(item.group(1)))
-    return list(dict.fromkeys(numbers))
+    return numbers
 
 
-def _dispositions(text: str) -> dict[int, str]:
+def _dispositions(text: str) -> dict[int, list[str]]:
     lines = text.splitlines()
     for position, line in enumerate(lines):
         if not line.strip().startswith("|"):
@@ -289,7 +285,7 @@ def _dispositions(text: str) -> dict[int, str]:
                        if "处置" in cell or cell.lower() == "disposition"), None)
         if column is None:
             continue
-        result: dict[int, str] = {}
+        result: dict[int, list[str]] = {}
         for row in lines[position + 1:]:
             if not row.strip().startswith("|"):
                 break
@@ -300,7 +296,7 @@ def _dispositions(text: str) -> dict[int, str]:
             if number is None:
                 continue
             disposition = row_cells[column] if column < len(row_cells) else ""
-            result[int(number.group())] = disposition
+            result.setdefault(int(number.group()), []).append(disposition)
         return result
     return {}
 
@@ -357,8 +353,12 @@ def _check_dry_run(block: dict[str, Any], findings: list[dict[str, str]],
             prefix = drawing_hash(block)[:8]
         except (TypeError, ValueError, KeyError):
             prefix = ""
-        fresh = (isinstance(revision, int) and f"rev{revision}" in text) or (
-            bool(prefix) and prefix in text)
+        fresh = False
+        if isinstance(revision, int):
+            # ``rev1`` must not match ``rev10``/``rev12``. A token boundary is
+            # required on both sides of the revision number.
+            fresh = re.search(rf"(?<![0-9A-Za-z])rev{revision}(?![0-9])", text) is not None
+        fresh = fresh or (bool(prefix) and prefix in text)
         if not fresh:
             findings.append(drawing_finding(
                 "E_DRY_RUN_OPEN",
@@ -366,10 +366,21 @@ def _check_dry_run(block: dict[str, Any], findings: list[dict[str, str]],
                 "干跑记录不是这一稿（既没有本块 revision，也没有 drawing_hash 前 8 位）",
             ))
 
+    numbers = _gaps(text)
+    if len(numbers) != len(set(numbers)):
+        findings.append(drawing_finding(
+            "E_DRY_RUN_OPEN",
+            str(path),
+            "干跑缺口编号重复，无法判定逐条处置",
+        ))
     dispositions = _dispositions(text)
-    for gap in _gaps(text):
-        disposition = dispositions.get(gap, "")
-        if not disposition or any(word.lower() in disposition.lower() for word in _OPEN_WORDS):
+    for gap in dict.fromkeys(numbers):
+        rows = dispositions.get(gap, [])
+        invalid = not rows or any(
+            not row or any(word.lower() in row.lower() for word in _OPEN_WORDS)
+            for row in rows
+        )
+        if invalid:
             findings.append(drawing_finding(
                 "E_DRY_RUN_OPEN",
                 str(path),

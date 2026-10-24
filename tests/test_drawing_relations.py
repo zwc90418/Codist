@@ -145,10 +145,18 @@ class RelationTest(unittest.TestCase):
         self.assertIn("T01", message)
         self.assertIn("不得改实现", message)
 
-    def test_baseline_at1_is_read_only_compatible(self) -> None:
+    def test_baseline_at1_is_judged(self) -> None:
         block = load("baseline-without-mustnot.md")
         block["schema"] = "codist/drawing@1"
-        self.assertNotIn("E_BASELINE_MUST_NOT", codes(block))
+        self.assertIn("E_BASELINE_MUST_NOT", codes(block))
+
+    def test_baseline_at1_gets_both_findings(self) -> None:
+        block = load("baseline-without-mustnot.md")
+        block["schema"] = "codist/drawing@1"
+        block["tasks"][0]["must_not"] = []
+        block["tasks"][0]["deliverables"][0]["kind"] = "command"
+        result = [code for code in codes(block) if code == "E_BASELINE_MUST_NOT"]
+        self.assertEqual(len(result), 2)
 
     def test_shared_prefix_module_is_reachable(self) -> None:
         block = load("baseline-with-mustnot.md")
@@ -229,6 +237,77 @@ class DryRunTest(unittest.TestCase):
             findings = findings_for(block, root)
         self.assertTrue(any(item["code"] == "E_DRY_RUN_OPEN"
                             and "缺口 1" in item["message"] for item in findings))
+
+    def test_duplicate_disposition_rows_use_the_strictest(self) -> None:
+        block = self.block()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo_drawing(root, block)
+            dry_run(root, block, (
+                "# dry-run\n\nrev1\n\n## 缺口\n\n1. gap one\n\n"
+                "## 处置\n\n| # | 处置 |\n|---|---|\n"
+                "| 1 | open |\n| 1 | 已处置 |\n"))
+            findings = findings_for(block, root)
+        self.assertTrue(any(item["code"] == "E_DRY_RUN_OPEN"
+                            and "缺口 1" in item["message"] for item in findings))
+
+    def test_duplicate_gap_numbers_are_reported(self) -> None:
+        block = self.block()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo_drawing(root, block)
+            dry_run(root, block, (
+                "# dry-run\n\nrev1\n\n## 缺口\n\n1. x\n1. y\n\n"
+                "## 处置\n\n| # | 处置 |\n|---|---|\n| 1 | 已处置 |\n"))
+            findings = findings_for(block, root)
+        self.assertTrue(any(item["code"] == "E_DRY_RUN_OPEN"
+                            and "编号重复" in item["message"] for item in findings))
+
+    def test_gap_two_without_disposition_is_reported(self) -> None:
+        block = self.block()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo_drawing(root, block)
+            dry_run(root, block, (
+                "# dry-run\n\nrev1\n\n## 缺口\n\n1. one\n2. two\n\n"
+                "## 处置\n\n| # | 处置 |\n|---|---|\n| 1 | 已处置 |\n"))
+            findings = findings_for(block, root)
+        self.assertTrue(any(item["code"] == "E_DRY_RUN_OPEN"
+                            and "缺口 2" in item["message"] for item in findings))
+
+    def test_rev10_does_not_match_rev1(self) -> None:
+        block = self.block()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo_drawing(root, block)
+            dry_run(root, block, (
+                "# dry-run\n\nrev10\n\n## 缺口\n\n1. gap one\n\n"
+                "## 处置\n\n| # | 处置 |\n|---|---|\n| 1 | 已处置 |\n"))
+            findings = findings_for(block, root)
+        self.assertTrue(any(item["code"] == "E_DRY_RUN_OPEN"
+                            and "不是这一稿" in item["message"] for item in findings))
+
+    def test_rev1_token_matches_rev1(self) -> None:
+        block = self.block()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo_drawing(root, block)
+            dry_run(root, block, (
+                "# dry-run\n\nrev1\n\n## 缺口\n\n1. gap one\n\n"
+                "## 处置\n\n| # | 处置 |\n|---|---|\n| 1 | 已处置 |\n"))
+            self.assertNotIn("E_DRY_RUN_OPEN", codes(block, root))
+
+    def test_rev_dash_one_does_not_match_rev1(self) -> None:
+        block = self.block()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo_drawing(root, block)
+            dry_run(root, block, (
+                "# dry-run\n\nrev-1\n\n## 缺口\n\n1. gap one\n\n"
+                "## 处置\n\n| # | 处置 |\n|---|---|\n| 1 | 已处置 |\n"))
+            findings = findings_for(block, root)
+        self.assertTrue(any(item["code"] == "E_DRY_RUN_OPEN"
+                            and "不是这一稿" in item["message"] for item in findings))
 
     def test_disposed_gap_is_clean(self) -> None:
         block = self.block()

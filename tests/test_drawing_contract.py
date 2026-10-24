@@ -301,6 +301,7 @@ class TaskKindTest(unittest.TestCase):
     def test_baseline_kind_is_accepted(self) -> None:
         block = minimal_drawing()
         block["tasks"][0]["kind"] = "baseline"
+        block["tasks"][0]["must_not"] = ["不得改实现"]
         self.assertEqual(validate(block), [])
 
     def test_yellow_kind_is_rejected(self) -> None:
