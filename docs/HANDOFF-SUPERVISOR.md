@@ -90,7 +90,9 @@ M1 出过一张图、代码也写完了，但**没有任何一条需求要求"�
 
 **我的三处口径错记在这里**：①T06 任务书 §5 的盘符形状 `[A-Za-z]:[\\/]` 必然吃 `scheme://`（G-36）；②R3 让 worker 把 `HANDOFF-SUPERVISOR.md:131` 改成"已加左边界"是假话，R4 已恢复原句；③R5 写"删一条后应回到 9 条"算错（基线 9、删后 8），worker 恢复 `test_dsh_bridge_rev22.py` 是必要的。
 
-**下一步：R15 批次（rev15）**。T07 已收口、六项检查器齐（`--require-checks` = `pass`），注册锁打开，rev15 可以注册。这条批次的边界：**只改口径与账，不改需求、不新增任务**——T07 的三条关系判据与干跑记录机器格式入契约、T06 的 `writes` 补豁免表、`ceilings` 加 `ratchet_exceptions`（owner+到期 rev16）、DEC-23…DEC-28 把 G-29/G-31/G-32/G-33/G-34/G-35/G-37 与 `dispatch/**` 属主口径定死。PRD 不动（G-30 是实现缺口，REQ-42 早已要求）。rev15 注册前必须先写 `dispatch/DRW-0002/dry-run.md` 的 rev15 干跑记录（干跑门禁会判"是不是这一稿"）。
+**rev15 已注册（2026-10-25 00:05）**：`dispatch/M1-CLOSE/rev15-batch.md`。账本 seq 61，`drawing_hash = 3e0cc28c…`，`schema` 升到 **`codist/drawing@2`**（注册门禁要求新 revision 首签必须 @2）。这一批只改口径与账，不改需求、不新增任务：T07 的三条关系与干跑格式写进 `shape`、T06 `writes` 补 `docs/PORTABILITY-EXEMPTIONS.json`、`ceilings` 加 `ratchet_exceptions` + `ratchet_semantics`、DEC-23…DEC-28 把 G-29/G-31/G-32/G-33/G-34/G-35/G-37 与 `dispatch/**` 属主口径定死。干跑由独立只读评审做，报 8 条 p1 + 3 条 p2，逐条处置在 `dispatch/DRW-0002/dry-run.md` §七（编号 14–24），其中 4 条改成债务 **G-39…G-42**（owner=supervisor、到期 rev16）。**PRD 不动**（rev12 不做）：G-30 是 `FIELD_REQUIREMENTS` 表缺项（REQ-42 早已要求）、AC-79 的 verify 已指向 `tests.test_decision_record`，改 PRD 会把实现缺口写成需求变更。现态：**735 tests OK**、八道门禁全 0、`ledger` 61 条事件。
+
+**下一步：T08（PRD 侧契约）**。之后 T09、T10 收口；DRW-0001 rev24 与 M1 收口仍卡 AC-05 `capability.denied` 与 operator 的 10 条 manual AC 签字。
 
 **T07 收口后立即开 R15 批次**（操作员 2026-10-24 指令）：rev15 + 可能的 PRD rev12，一次清 G-29（八问适用面）、G-30（10 个字段无认领）、G-31（AC-79 无判据）、G-32（T05 的"首版不判钉最新"收窄）、G-33（`changed_refs` 字段投影）、G-34/G-35、G-37/G-38、R15-1…R15-14（含 `ownership.py` 898 行与 `prd_revision.py` 455 行的拆分、`decision` 空记录、三条 wiring 边与 `changed_refs` 符号、1130 行测试）。这批由督导写 `drawings/**` 与 PRD，worker 只施工。
 
