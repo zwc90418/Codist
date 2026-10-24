@@ -5,7 +5,7 @@
 | 图纸 | `drawings/DRW-0002.md` **rev14**（`953991a6…`，seq 60） |
 | 任务 | **T05**「PRD 升版不追溯与失效求交」（`depends_on: [T01]`） |
 | 任务书 | `dispatch/DRW-0002/T05/prompt.md` |
-| DSH 会话 | 见 §5（派工后回填） |
+| DSH 会话 | `session-1562efc5-fcbc-4197-8cf3-edf332ae7136` |
 | 派工时刻 | 2026-10-24 20:07 +08（`12:07Z`） |
 | 基线 | `e41dde4`（596 tests OK / 0 skip，工作树干净） |
 | 前置 | T01/T02/T03/T04 + T-R1 + T04-R2 全绿 |

@@ -1,4 +1,4 @@
-# 当前问题排查（2026-10-24 20:05 · T01–T04 与两轮修正均已复核；剩 3 条合同/需求级缺口等 rev15）
+# 当前问题排查（2026-10-24 20:10 · T01–T04 与修正轮均已复核；T05 已派工；3 条合同/需求级缺口 + R15 批次等 T07 后立即清）
 
 > 目的：把"现在还有哪些问题"一次交代清楚。每条给现状、归宿与状态。
 > 这份表只记未关闭项；已关闭项写在末尾一节，避免下次从头再查。
@@ -23,7 +23,7 @@
 | 14 | 干净副本 12 条依赖 `.git` 的测试失败 | `test_contract_author`×8 等 | DEC-22：到期=rev24 | 已挂账 |
 | 15 | DSH 密钥轮换收据 | 泄漏的那份**至今有效**（文件 mtime 2026-10-12、指纹 `5ac65598…`）；`dispatch/M1-CLOSE/secret-rotation.md` 已填"轮换前" | 动作 operator 做，V1–V4 我补 | 等 operator |
 | 16 | **`ownership#check_registration` 不在合同符号里**（`drawings/**` 出现 0 次），而 `drawing.py` 已按此名调用 | `dispatch/DRW-0002/T01/review.md` §3.1 | T02 任务书钉死 + rev15 补符号与 wiring 边 | **已定策，未入册** |
-| 17 | **引导期注册自锁**：六项检查器到 T09 才齐，此前任何新 `(id, rev)` 首次注册都被拒（隔离干跑实测 5×`E_CHECK_MISSING`） | 同上 §2 第 9 条 | 是设计结果，不是缺陷；期间合同缺陷攒批，T09 后 rev15 一次入册（R15-5 写进合同） | 已定策，未入册 |
+| 17 | **引导期注册自锁**：六项检查器此前不齐，任何新 `(id, rev)` 首次注册都被拒（隔离干跑实测 5×`E_CHECK_MISSING`） | 实测缺项只有 `drawing_relations`（T07）+ `prd_revision`（T05）——**不是我先前说的 T09**；六项在 **T07 收口时齐** | 是设计结果，不是缺陷；期间合同缺陷攒批，**T07 后**立即 rev15 一次入册（R15-5 写进合同） | 已更正（2026-10-24） |
 | 18 | 共享测试夹具没有属主：T01 改了 `tests/drawing_support.py`（+8 行，向后兼容）被判 `E_SCOPE_DRIFT` | `scope_drift check` 实测 1 条 | rev15 登记属主；此后任务书显式授权 | 已记录 |
 | 19 | 收据口径：T01 的 C 表没有 `scope_drift` 自审，越权只能事后发现 | 同上 | 此后每个任务的收据必须含 `scope_drift check` 结论 | 已定，写任务书 |
 | 20 | `E_SCHEMA_UNKNOWN` 成了死码（校验器改发 `E_SCHEMA_UNSUPPORTED`） | `drawing_schema.py` 已不发旧码 | rev15：标弃用 + 退役动作 | 已挂账 |
@@ -39,6 +39,9 @@
 | 29 | **八问与字段认领的适用面没定**：整张图没有 `checklist` 也通过；字段认领可被本图用 `contracts` 声明关掉 | `dispatch/DRW-0002/review-round3-codex.md` 第 1/2 条（我已复现） | rev15：新建 `@2` 图至少一套覆盖全图的八问 + 字段认领必开；删 `contracts` 开关 | 已挂账（G-29） |
 | 30 | **10 个必填字段没有 REQ 认领**（`forbidden`、`touches` 等） | 同上第 3 条 | PRD rev12 或图纸 rev15：补认领或降级必填 | 已挂账（G-30） |
 | 31 | AC-79「没有记录时注册被拒」仍无判据；原计划「交八问兜住」**不成立** | T03/T04 复核 | rev15（G-31） | 已挂账 |
+| 32 | **T05 的"钉最新"收窄**：只在 `block.revision > 该图 registry 最大 revision` 时判，首次注册的新图不判「必须钉最新已确认 PRD」 | T05 任务书 §4.3（不这么收窄会让 45 个合成图纸的代码夹具全红） | rev15 定稿：首版是否也强制钉最新（G-32） | 已定策，待入册 |
+| 33 | `prd_revision` 会新增对 `drawing_registry` / `prd_registry` / `ledger_store` 的调用边，而这三条不在 `architecture.wiring` 里；`changed_refs` 被 D-01 点名却不在 `authority_of` | 与 #16 同型（`ownership` 的两条） | rev15 补符号与三条边（R15-11） | 待 T05 收据确认后入册 |
+| 34 | **操作员指令（2026-10-24）**：T09 后立即清 G-29/30/31 并改 `drawings/**` 与 PRD | 已更正为 **T07 收口即开**（见 #17）；批次 = rev15 + 可能的 PRD rev12，由督导写，worker 只施工 | R15 批次（T07 后第一件事） | 已入册 |
 
 ## 已关闭（本轮）
 

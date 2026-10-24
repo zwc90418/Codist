@@ -81,10 +81,12 @@ M1 出过一张图、代码也写完了，但**没有任何一条需求要求"�
 
 两件**合同级**的事仍然悬着（都不会立刻炸，但必须记着）：
 
-1. 门禁按字面**自锁**：六项检查器到 T09 才齐，此前任何新 `(id, rev)` 首次注册都被拒（隔离干跑实测过）。处置：接受冻结，合同缺陷攒批，T09 后一次 rev15。**M1 收口那一轮之前，别指望能注册任何新版本。**
+1. 门禁按字面**自锁**：六项检查器齐之前，任何新 `(id, rev)` 首次注册都被拒（隔离干跑实测过）。**更正（2026-10-24）**：实测缺项只有 `drawing_relations`（T07）与 `prd_revision`（T05），六项在 **T07 收口时就齐**，不是先前写的 T09。处置：接受冻结，合同缺陷攒批，**T07 后**一次 rev15。**M1 收口那一轮之前，别指望能注册任何新版本。**
 2. `ownership#check_registration` 与 `ownership#write_owners` 都不在 `architecture.wiring` 里，而 `drawing.py` 已经在调它们 —— rev15 补符号与两条边（R15-1 / R15-7）。`ownership.py` 779 行超 `ceilings.file_lines: 400`，rev15 拆成 `ownership.py` + `owners_table.py`（R15-6，已挂账为 ratchet 例外）。
 
-下一步：**写 T05 任务书并派工**（PRD 升版不追溯与失效求交）。必带约束：①检查器签名 `(block, findings, root)`；②码名以码表为准；③收据带 `scope_drift` 自审（基线=派工时 HEAD）；④不许改共享夹具与 `drawing.py`；⑤AC-54 的「钉旧版 PRD 的已注册图仍通过」必须在隔离副本里证，别在真仓库造 PRD rev2。
+**T05 已派工（2026-10-24 20:07）**：任务书 `dispatch/DRW-0002/T05/prompt.md`、派工记录 `dispatch/DRW-0002/T05/dispatch.md`、会话 `session-1562efc5-fcbc-4197-8cf3-edf332ae7136`。合同里的语义边界由督导钉死（`scan` 枚举 `drawings/DRW-*.md`；失效 = 差集 ∩ scope 非空；"钉最新"只判真升版；里程碑门 plan 缺失即拒；例外只对 0003），见任务书 §4。
+
+**T07 收口后立即开 R15 批次**（操作员 2026-10-24 指令）：rev15 + 可能的 PRD rev12，一次清 G-29（八问适用面）、G-30（10 个字段无认领）、G-31（AC-79 无判据）、G-32（T05 的"首版不判钉最新"收窄）、R15-1…R15-11（含 `ownership.py` 拆分、`decision` 空记录、`prd_revision` 的三条 wiring 边与 `changed_refs` 符号）。这批由督导写 `drawings/**` 与 PRD，worker 只施工。
 
 派工前提醒：
 
