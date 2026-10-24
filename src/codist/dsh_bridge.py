@@ -181,6 +181,20 @@ def _read_secret(path: Path) -> bytes:
     return secret
 
 
+def credential_state(path: str | Path) -> str:
+    """Return only ``"set"`` or ``"unset"`` for the browser-session record key.
+
+    The record key is the whole judgement: a present key is ``"set"`` even when the
+    value cannot be parsed, and the value is never returned, formatted, or put into
+    an exception message. Missing/unreadable files are ``"unset"``.
+    """
+    try:
+        fields = dict(_yaml_fields(Path(path).read_text(encoding="utf-8")))
+    except (OSError, ValueError, UnicodeError, RecursionError):
+        return "unset"
+    return "set" if _record_keys(fields) else "unset"
+
+
 def _server_message(result: dict) -> str:
     """服务端拒绝时的 message：截断到 ≤200 字符，控制字符换空格，绝不回显凭据。
 
