@@ -89,6 +89,8 @@ exit=0            # 0 条 finding
 - 审计区间：`65859bb..fabd4e9`（C-01…C-04 四个提交），4 个新增文件、+872 行，全部落在
   `authority_of → decision#check`（`src/codist/decision.py`）、`created` 夹具与
   `tests/test_<模块>_*.py` 的授权范围内。
+- 收据定稿前又以同一基线对最终 `HEAD`（`ff21b6e`）复跑，同样 `exit=0` / 0 条；此后唯一
+  改动是本收据的文字。
 - 开工时 `git rev-parse HEAD` 是 `aa9729b`；督导在我记录基线后提交了 `65859bb`（只含
   `dispatch/DRW-0002/T03/` 的派工记录）。自审改用 `65859bb`，这样 diff 只含本任务改动，
   不把督导的派工文件算进来——与 T02 复核 §4.2 的教训一致（基线写“派工时 HEAD”，不写常量）。
