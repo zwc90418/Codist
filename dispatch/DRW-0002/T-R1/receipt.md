@@ -60,6 +60,9 @@ cd F:\codist-tr1-base
 `ownership.py` / `scope_drift.py` 没有 finding（T02 自己的模块）。其余路径 0 条：授权表之外没有改动。
 `T-R1` 后只有本收据追加（`dispatch/**` 新文件，按 `created` 语义放行）。
 
+收据定稿后又对 `48fce1a..7710a78` 复跑一次：同样 6 条，全部在上表里；退出 2 是“有 finding”
+的预期值，不是命令失败。
+
 ## 提交
 
 `6989eb1` F1 → `5dc1737` F2/F3 → `135e2be` F4/F5 → `4c8d94c` F6 → 本收据提交。
