@@ -1,0 +1,15 @@
+{
+  "schema": "codist/owners@1",
+  "entries": [
+    {
+      "path": "docs/PROGRESS.md",
+      "owner": "DRW-0002/T01",
+      "reason": "进度表是 plan --write 的派生物"
+    },
+    {
+      "path": "AGENTS.md",
+      "owner": "DRW-0002/T06",
+      "reason": "项目规则文件：本图只改第 10 行"
+    }
+  ]
+}

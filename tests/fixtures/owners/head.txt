@@ -1,0 +1,14 @@
+# T02 基线路径表（T02 开工前的仓库快照）：created 只对不在这里的路径有效
+AGENTS.md
+docs/DRAWING-CODES.md
+docs/PROGRESS.md
+docs/DSH-BRIDGE.md
+drawings/DRW-0001.md
+drawings/DRW-0002.md
+src/codist/drawing.py
+src/codist/drawing_schema.py
+src/codist/ledger.py
+src/codist/prd_checks.py
+src/codist/scope_drift.py
+tests/test_declaration_model.py
+tests/test_scope_drift.py

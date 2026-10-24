@@ -1,0 +1,15 @@
+{
+  "schema": "codist/owners@1",
+  "entries": [
+    {
+      "path": "docs/PROGRESS.md",
+      "owner": "DRW-0002/T01",
+      "reason": "派生"
+    },
+    {
+      "path": "docs/PROGRESS.md",
+      "owner": "DRW-0002/T06",
+      "reason": "冲突"
+    }
+  ]
+}

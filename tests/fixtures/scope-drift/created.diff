@@ -1,0 +1,6 @@
+diff --git a/tests/fixtures/owners/new-sample.json b/tests/fixtures/owners/new-sample.json
+new file mode 100644
+--- /dev/null
++++ b/tests/fixtures/owners/new-sample.json
+@@ -0,0 +1 @@
++{"path": "docs/PROGRESS.md"}

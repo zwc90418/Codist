@@ -1,0 +1,6 @@
+diff --git a/src/codist/ownership.py b/src/codist/ownership.py
+--- a/src/codist/ownership.py
++++ b/src/codist/ownership.py
+@@ -10 +10 @@
+-VALUE = 1
++VALUE = 2

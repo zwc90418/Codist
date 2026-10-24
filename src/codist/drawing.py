@@ -41,6 +41,7 @@ from .drawing_schema import (
     is_str,
 )
 from .ledger_store import Ledger, LedgerBusy, LedgerError
+from .ownership import write_owners
 from .prd_registry import load_registry as load_prd_registry
 
 
@@ -300,6 +301,7 @@ def _commit(
                 "at": event["at"],
             },
         )
+        write_owners(block, root=root)
 
 
 class _ArgumentParser(argparse.ArgumentParser):
