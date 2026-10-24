@@ -354,6 +354,24 @@ class ManualRecordTest(unittest.TestCase):
             write_manual(root, lines)
             self.assertIn("E_ID_DUPLICATE", codes_of(checklist.check_manual(root, today=TODAY)))
 
+    def test_overdue_verified_record_is_still_rejected(self) -> None:
+        """F11：due 过期对任何 status 都判；DEC-16 的"过期即拒"没有 verified 例外。"""
+        records = [json.loads(line) for line in manual_lines()]
+        records[0].update({
+            "status": "verified",
+            "by": "supervisor",
+            "at": "2026-10-30T12:00:00.000Z",
+            "evidence": "dispatch/x",
+            "due": "2020-01-01",
+        })
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_manual(root, [json.dumps(item, ensure_ascii=False) for item in records])
+            findings = checklist.check_manual(root, today=TODAY)
+            self.assertEqual(codes_of(findings), ["E_FIELD_OUT_OF_RANGE"])
+            self.assertIn("过期", findings[0]["message"])
+            self.assertEqual(checklist.manual_status(root, "AC-02", today=TODAY), "unverified")
+
 
 class CodeAndDeterminismTest(unittest.TestCase):
     def test_every_emitted_code_is_registered(self) -> None:

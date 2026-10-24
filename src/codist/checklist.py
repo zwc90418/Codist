@@ -371,8 +371,9 @@ def _manual_issue(record: dict[str, Any], where: str, today: date) -> list[dict[
             if not _text(record.get(field)):
                 _add(findings, "E_FIELD_MISSING", f"{where}/{field}",
                      "status=verified 必须写清谁、何时、依据链接")
-    elif due is not None and due < today:
-        _add(findings, "E_FIELD_OUT_OF_RANGE", f"{where}/due", f"due {due.isoformat()} 已过期，记录仍是 {status!r}：过期即拒")
+    if due is not None and due < today:
+        _add(findings, "E_FIELD_OUT_OF_RANGE", f"{where}/due",
+             f"due {due.isoformat()} 已过期（status={status!r}）：过期即拒，任何 status 都不例外")
     return findings
 
 
