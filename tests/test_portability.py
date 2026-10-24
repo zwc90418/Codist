@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -153,6 +154,123 @@ class PortabilityTest(unittest.TestCase):
             code, _, err = run("check", "--paths-from", str(table), "--root", str(root))
         self.assertEqual(code, 3)
         self.assertIn(needle, err)
+
+    def test_inline_credentials_are_reported_without_echo(self) -> None:
+        cases = (
+            ("GET /?token=FAKE1", "E_PORT_SECRET"),
+            ('x = "password=FAKE2"', "E_PORT_SECRET"),
+            ("url?api_key=FAKE3", "E_PORT_SECRET"),
+            ("secret: FAKE4", "E_PORT_SECRET"),
+            ("Authorization: Bearer FAKE5", "E_PORT_SECRET"),
+            ("-----BEGIN RSA PRIVATE KEY-----", "E_PORT_SECRET"),
+        )
+        for text, expected in cases:
+            with self.subTest(text=text), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                (root / "sample.txt").write_text(text + "\n", encoding="utf-8")
+                table = write_table(root, ["sample.txt"])
+                code, out, err = run("check", "--paths-from", str(table), "--root", str(root))
+                self.assertEqual(code, 2)
+                self.assertIn(f"{expected} sample.txt:1", out)
+                self.assertNotIn("FAKE", out + err)
+
+    def test_placeholders_and_set_unset_are_not_credentials(self) -> None:
+        cases = (
+            "password=set",
+            "secret: unset",
+            "api_key=",
+            "token=<placeholder>",
+            "secret:",
+            "secret: # comment",
+            "?token=",
+            'password=""',
+        )
+        for text in cases:
+            with self.subTest(text=text), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                (root / "sample.txt").write_text(text + "\n", encoding="utf-8")
+                table = write_table(root, ["sample.txt"])
+                code, out, _ = run("check", "--paths-from", str(table), "--root", str(root))
+                self.assertEqual(code, 0)
+                self.assertIn("清理 0 处", out)
+
+    def test_urls_are_not_drive_paths_but_drives_still_are(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "sample.txt").write_text(
+                "https://example.com\nhttp://127.0.0.1:55087\nF:\\workspace\nC:/workspace\n",
+                encoding="utf-8",
+            )
+            table = write_table(root, ["sample.txt"])
+            code, out, _ = run("check", "--paths-from", str(table), "--root", str(root))
+        self.assertEqual(code, 2)
+        self.assertIn("E_PORT_PATH sample.txt:3", out)
+        self.assertIn("E_PORT_PATH sample.txt:4", out)
+        self.assertNotIn("sample.txt:1", out)
+        self.assertNotIn("sample.txt:2", out)
+
+    def test_bad_utf8_is_input_error_with_static_message(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "bad.txt").write_bytes(b"\xff\xfeFAKE-CONTENT")
+            table = write_table(root, ["bad.txt"])
+            code, out, err = run("check", "--paths-from", str(table), "--root", str(root))
+        self.assertEqual(code, 3)
+        self.assertIn("bad.txt", err)
+        self.assertIn("valid UTF-8", err)
+        self.assertNotIn("FAKE-CONTENT", out + err)
+        self.assertNotIn("UnicodeDecodeError", err)
+
+    def test_unreadable_file_is_input_error_with_static_message(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            target = root / "locked.txt"
+            target.write_text("clean\n", encoding="utf-8")
+            table = write_table(root, ["locked.txt"])
+            real = Path.read_text
+
+            def fake(self, *args, **kwargs):
+                if self == target:
+                    raise PermissionError("must-not-leak")
+                return real(self, *args, **kwargs)
+
+            with mock.patch.object(Path, "read_text", new=fake):
+                code, out, err = run("check", "--paths-from", str(table), "--root", str(root))
+        self.assertEqual(code, 3)
+        self.assertIn("locked.txt", err)
+        self.assertIn("unreadable", err)
+        self.assertNotIn("must-not-leak", out + err)
+
+    def test_path_table_entry_escaping_root_via_junction_is_3(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            outside = base / "outside"
+            outside.mkdir()
+            (outside / "leak.txt").write_text("clean\n", encoding="utf-8")
+            root = base / "root"
+            root.mkdir()
+            link = root / "link"
+            if os.name == "nt":
+                done = subprocess.run(
+                    ["cmd", "/c", "mklink", "/J", str(link), str(outside)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            else:
+                link.symlink_to(outside, target_is_directory=True)
+            table = write_table(root, ["link/leak.txt"])
+            code, _, err = run("check", "--paths-from", str(table), "--root", str(root))
+        self.assertEqual(code, 3)
+        self.assertIn("escapes root", err)
+
+    def test_absolute_and_dotdot_table_entries_are_rejected(self) -> None:
+        for value in ("../escape.txt", "C:/escape.txt", "/escape.txt"):
+            with self.subTest(value=value), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                table = write_table(root, [value])
+                code, _, err = run("check", "--paths-from", str(table), "--root", str(root))
+                self.assertEqual(code, 3)
+                self.assertIn("path table entry", err)
 
     def test_paths_from_resolves_under_root(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

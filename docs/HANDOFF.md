@@ -170,7 +170,7 @@ codist 要替代的不是"某个脚本"，而是**一条完整的施工链**：�
 ## 8. 运维坑位（都是实测踩过的）
 
 1. **PowerShell 5.1 把子进程 stderr 当致命错误**：`$ErrorActionPreference='Stop'` + 重定向时，native 子进程写 stderr 的第一行会被提升为终止性错误，且那一行被吞掉（日志 0 字节）。**子进程 stderr 是数据，不是失败。**
-2. **Python 不许假定 `python`**：Windows 上可能是 WindowsApps 桩。用显式解析（`DF_PYTHON` 或解析器），验证 ≥3.12；本机用启动器解析出的显式解释器路径。
+2. **Python 不许假定 `python`**：Windows 上可能是 WindowsApps 桩。用显式解析（`DF_PYTHON` 或解析器），验证 ≥3.12；本机可用 Python 3.12 安装目录下的 `python.exe`（具体安装位置因机器而异）。
 3. **施工轮运行期间禁止同时写 Git**：上一代有一次督导在轮内提交，导致该轮的变更归因把"文件从脏变干净"误判为 `suspected REVERT`。轮次窗口内只读。
 4. **不要挂重轮询服务**：上一代有一个伴随进程每 20 秒解析 28 MB 的 JSON 库，直接导致 `WinError 5 拒绝访问` 的原子替换失败。轮询必须按 `mtime/size` 廉价判断。
 5. **不重启 DSH 服务**：新建会话是纯 API 操作（`session.create` + `session.prompt`），不需要也不能重启。

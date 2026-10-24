@@ -184,15 +184,36 @@ def _read_secret(path: Path) -> bytes:
 def credential_state(path: str | Path) -> str:
     """Return only ``"set"`` or ``"unset"`` for the browser-session record key.
 
-    The record key is the whole judgement: a present key is ``"set"`` even when the
-    value cannot be parsed, and the value is never returned, formatted, or put into
-    an exception message. Missing/unreadable files are ``"unset"``.
+    The record key is the whole judgement (R3/F1): the canonical
+    ``records/client-connection/browser-session`` path is enough, even without a
+    ``kind`` field or with an unparsable value. ``_record_keys`` is only consulted
+    for legacy ``records/@<index>`` entries, which need ``kind`` to be identified.
+    The value is never returned, formatted, or put into an exception message.
+    Missing/unreadable files are ``"unset"``.
     """
     try:
-        fields = dict(_yaml_fields(Path(path).read_text(encoding="utf-8")))
+        text = Path(path).read_text(encoding="utf-8")
     except (OSError, ValueError, UnicodeError, RecursionError):
         return "unset"
-    return "set" if _record_keys(fields) else "unset"
+    try:
+        fields = dict(_yaml_fields(text))
+    except (ValueError, RecursionError):
+        fields = None
+    if fields is not None:
+        if _record_keys(fields):
+            return "set"
+        if any(len(key) >= 2 and key[0] == "records" and key[1] == RECORD_KEY
+               for key in fields):
+            return "set"
+    # A malformed value can abort the scalar parser entirely; the record key line is
+    # still visible, and R3/F1 says its presence alone means "set".
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line == RECORD_KEY or line.startswith(RECORD_KEY + ":"):
+            return "set"
+    return "unset"
 
 
 def _server_message(result: dict) -> str:

@@ -2,21 +2,6 @@
   "schema": "codist/portability-exemptions@1",
   "entries": [
     {
-      "path": "src/codist/drawing_codes.py",
-      "reason": "码表 fix 文案里的 kind 值含反斜杠，被盘符规则命中；这是已登记文案，不改码",
-      "due": "2026-11-06"
-    },
-    {
-      "path": "src/codist/dsh_bridge.py",
-      "reason": "DSH 协议里的 URL scheme 字面量被盘符规则命中；协议常量不可改写",
-      "due": "2026-11-06"
-    },
-    {
-      "path": "src/codist/portability.py",
-      "reason": "检测规则自身的正则字面量被盘符形状规则命中；规则源码不可改写",
-      "due": "2026-11-06"
-    },
-    {
       "path": "tests/fixtures/dsh/",
       "reason": "DSH 离线夹具：固定假密钥与假响应；真实凭据不在此目录",
       "due": "2026-11-06"

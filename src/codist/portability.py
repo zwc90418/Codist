@@ -24,25 +24,33 @@ EXEMPTIONS_FILE = "docs/PORTABILITY-EXEMPTIONS.json"
 EXCLUDED_PREFIXES = ("dispatch/", "reqdiscuss/")
 DUE_FORMAT = re.compile(r"\d{4}-\d{2}-\d{2}")
 
-# The dispatch contract pins the drive-letter shape as ``[A-Za-z]:[\\/]``; a URL
-# scheme therefore matches too. Documented URLs are rewritten rather than exempted.
+# The drive-letter shape needs a left boundary: without it every URL scheme would
+# match (the letter right before the colon-slash pair). The R3 ruling pins this as
+# ``(?<![A-Za-z0-9_])[A-Za-z]:[\\/]``.
 RULES: tuple[tuple[str, re.Pattern[str], str], ...] = (
-    ("E_PORT_PATH", re.compile(r"[A-Za-z]:[\\/]"), "drive or absolute path"),
+    ("E_PORT_PATH", re.compile(r"(?<![A-Za-z0-9_])[A-Za-z]:[\\/]"),
+     "drive or absolute path"),
     ("E_PORT_PATH", re.compile(r"\\\\[A-Za-z0-9._-]+\\"), "UNC path"),
     ("E_PORT_PATH", re.compile(r"/(?:mnt|home|Users)/"), "POSIX absolute path"),
     ("E_PORT_HOSTNAME", re.compile(r"\bDESKTOP-[A-Za-z0-9-]+\b"), "hostname"),
     ("E_PORT_HOSTNAME", re.compile(r"\b[A-Za-z0-9][A-Za-z0-9-]*\.(?:local|lan|internal)\b",
                                    re.IGNORECASE), "hostname"),
-    ("E_PORT_SECRET",
-     re.compile(r"^[ \t]*(?:-[ \t]+)?(?:password|token|secret|api_key)=[^\s]+",
-                re.IGNORECASE), "plaintext credential (value not echoed)"),
-    ("E_PORT_SECRET",
-     re.compile(r"^[ \t]*(?:-[ \t]+)?(?:password|token|secret|api_key)[ \t]*:[ \t]*[^\s#]+",
-                re.IGNORECASE), "plaintext credential (value not echoed)"),
     ("E_PORT_SECRET", re.compile(r"Authorization:\s*Bearer\s+\S+", re.IGNORECASE),
      "bearer credential (value not echoed)"),
     ("E_PORT_SECRET", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
      "private key block"),
+)
+
+# Inline credential assignments: the key may appear anywhere in a line, but must be
+# followed directly by ``:`` or ``=`` (a space before the separator is prose/code,
+# e.g. ``secret = _read_secret(...)``) and by a non-empty, non-placeholder value.
+# ``=`` values must start immediately (``token= 那`` is prose); YAML ``:`` values may
+# be separated by spaces.
+_CREDENTIAL = re.compile(
+    r"(?<![A-Za-z0-9_(])(?P<key>password|token|secret|api_key)"
+    r"(?:(?P<eq>=)|(?P<colon>:)[ \t]*)"
+    r"(?!set\b|unset\b|<)(?:\"[^\"\n]+\"|'[^'\n]+'|[^\s\"'<>#`]+)",
+    re.IGNORECASE,
 )
 
 
@@ -130,8 +138,11 @@ def _exempt(path: str, exemptions: Sequence[Exemption]) -> bool:
 def _listed(paths_from: str, root: Path) -> list[str]:
     try:
         text = Path(paths_from).read_text(encoding="utf-8")
-    except (OSError, UnicodeError) as exc:
-        raise InputError("path table is unreadable") from exc
+    except UnicodeError:
+        raise InputError("path table is not valid UTF-8") from None
+    except OSError:
+        raise InputError("path table is unreadable") from None
+    base = root.resolve()
     names: list[str] = []
     for raw in text.splitlines():
         value = raw.strip()
@@ -140,7 +151,12 @@ def _listed(paths_from: str, root: Path) -> list[str]:
         name = _relative(value, what="path table entry")
         if name.endswith("/"):
             raise InputError(f"path table entries must name files: {name}")
-        if not (root / name).is_file():
+        target = (base / name).resolve()
+        try:
+            target.relative_to(base)
+        except ValueError:
+            raise InputError(f"path table entry escapes root: {name}") from None
+        if not target.is_file():
             raise InputError(f"path table entry is missing under root: {name}")
         names.append(name)
     return names
@@ -160,11 +176,18 @@ def _tracked(root: Path) -> list[str]:
             if name and not name.startswith(EXCLUDED_PREFIXES)]
 
 
+def _skip_credential(line: str, match: re.Match[str]) -> bool:
+    """Skip a tuple parameter such as ``def f(a, secret: bytes)``."""
+    return match.group("colon") is not None and line[:match.start()].rstrip().endswith(",")
+
+
 def _scan(root: Path, name: str) -> list[Finding]:
     try:
         text = (root / name).read_text(encoding="utf-8")
-    except (OSError, UnicodeError):
-        return []
+    except UnicodeError:
+        raise InputError(f"file is not valid UTF-8: {name}") from None
+    except OSError:
+        raise InputError(f"file is unreadable: {name}") from None
     findings: list[Finding] = []
     for number, line in enumerate(text.splitlines(), 1):
         matched: set[str] = set()
@@ -174,6 +197,10 @@ def _scan(root: Path, name: str) -> list[Finding]:
             if pattern.search(line):
                 matched.add(code)
                 findings.append(Finding(code, name, number, detail))
+        if "E_PORT_SECRET" not in matched:
+            if any(not _skip_credential(line, match) for match in _CREDENTIAL.finditer(line)):
+                findings.append(Finding("E_PORT_SECRET", name, number,
+                                        "plaintext credential (value not echoed)"))
     return findings
 
 

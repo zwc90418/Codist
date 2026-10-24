@@ -1,6 +1,6 @@
 # DSH 桥：agent 怎么给自己开一个新会话
 
-> 已验证：2026-10-22 23:5x，在 `127.0.0.1:55087`（DSH Desktop）上用下面这套方法
+> 已验证：2026-10-22 23:5x，在 `http://127.0.0.1:55087`（DSH Desktop）上用下面这套方法
 > 拿到 `session/list` 200、414 条会话。本文是**规则 + 配方**，不是计划。
 > 读者：codist 的主 agent（派工/交接时用）、以及任何要在 DSH 里"开新会话"的 agent。
 
@@ -34,7 +34,7 @@ records:
   client-connection/browser-session:
     kind: grant            # 旧版 DSH 写 client-connection；两种都认
     payload:
-      # secret 值：32 字节，base64url，无填充；不在此展示
+      secret: <32 字节，base64url，无填充>
 ```
 
 **认凭据的判据是记录键，不是 `kind` 的取值。** 当前 Desktop 写 `kind: grant`，旧版写
@@ -63,7 +63,7 @@ cookie    = name + "=v1." + body + "." + sig
 ## 3. 调用：`POST /api/<method>`，JSON-RPC 风格
 
 ```http
-POST /api/session/list
+POST http://127.0.0.1:55087/api/session/list
 Content-Type: application/json
 Cookie: dsh-auth-<...>=v1.<body>.<sig>
 
@@ -108,7 +108,7 @@ $DSH_HOME/storages/workspace.json
 ## 4. 一次完整的派工动作
 
 ```
-1) 解析 DSH_HOME（env 优先）与 base（默认 127.0.0.1:55087，取自 $env:DSH_WEB_URL）
+1) 解析 DSH_HOME（env 优先）与 base（默认 http://127.0.0.1:55087，取自 $env:DSH_WEB_URL）
 2) 读密钥 → 签 cookie（只放内存）
 3) session/list 验一次真（200 才算通；401 = 密钥轮换过，别重试，直接报）
 4) 由 workspace.json 找到目标 workspaceId

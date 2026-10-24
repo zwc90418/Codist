@@ -28,7 +28,7 @@ codist 是施工链工具，**不是**主项目生产代码仓库。链：用户
 | 仓库 | 仓库根（当前工作区），分支 `main`，**只本地提交，永不 push** |
 | Python | `{python}`（3.12.9），`PYTHONPATH=<仓库根>/src`，`PYTHONIOENCODING=utf-8` |
 | 入口 | `{python} -m codist.<模块>`；只用标准库 |
-| DSH GUI | `127.0.0.1:51878`（端口会变，以当前会话的运行时提示为准）；`DSH_HOME=<DSH 主目录>`；工作区 id `ebac8a27-758b-47e5-b321-9ecd5d362d7e` |
+| DSH GUI | `http://127.0.0.1:51878`（端口会变，以当前会话的运行时提示为准）；`DSH_HOME=<DSH 主目录>`；工作区 id `ebac8a27-758b-47e5-b321-9ecd5d362d7e` |
 | git 身份 | `zwc90418 <454628186@qq.com>` |
 | 门禁命令 | `codist.prd check prd/PRD-0001.md`、`codist.sources check`、`codist.milestones check`、`codist.plan --check`、`codist.drawing check drawings/DRW-0001.md`、`codist.ledger verify --full` |
 
@@ -128,7 +128,7 @@ M1 出过一张图、代码也写完了，但**没有任何一条需求要求"�
 
 1. 会话 id 必须带 `session-` 前缀，否则服务端按"不存在"拒。
 2. `dsh_bridge` 现在按**记录键**认凭据（兼容 `kind: grant`），别按 `kind` 取值认。
-3. `drawing check` 的命令不许出现 URL scheme（会被 `[A-Za-z]:[\\/]` 规则判不可移植）；写 `host:port`。
+3. `drawing check` 的命令建议写 `host:port`；盘符规则已加左边界（R3），`http://` 不再被误判。
 4. PowerShell 无 heredoc 且会吞引号：一律写 `.py` / 消息文件，再用 `-F` 提交。
 5. 管道会重置 `$LASTEXITCODE`，判断退出码要单独跑。
 6. `ledger/HEAD.json` 被 gitignore；干净克隆里没有它，按冷启动处理。

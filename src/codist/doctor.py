@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
-from .dsh_bridge import credential_state
+from .dsh_bridge import RECORD_KEY, credential_state
 
 MISSING_CODE = "E_DOCTOR_MISSING"
 MIN_PYTHON = (3, 12)
@@ -71,9 +71,17 @@ def _credentials(path: str | None) -> Check:
             return Check("unset", "DSH_HOME unset")
         target = Path(home) / ".credentials.yaml"
     if not target.is_file():
-        return Check("unset", "file missing")
+        return Check("unset", "absent")
+    try:
+        text = target.read_text(encoding="utf-8")
+    except UnicodeError:
+        return Check("unset", "unparsable")
+    except OSError:
+        return Check("unset", "unreadable")
     if credential_state(target) == "set":
         return Check("set")
+    if RECORD_KEY in text:
+        return Check("unset", "unparsable")
     return Check("unset", "record key absent")
 
 

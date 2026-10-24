@@ -99,7 +99,7 @@ class DoctorTest(unittest.TestCase):
             with self.subTest(code=code):
                 self.assertNotIn(value, out + err)
 
-    def test_malformed_credentials_do_not_echo_the_value(self) -> None:
+    def test_malformed_structure_with_record_key_is_set(self) -> None:
         marker = "never-echo-this-value"
         with tempfile.TemporaryDirectory() as temporary:
             broken = Path(temporary) / "broken.yaml"
@@ -112,10 +112,84 @@ class DoctorTest(unittest.TestCase):
                 "",
             ]
             broken.write_text("\n".join(lines), encoding="utf-8")
-            self.assertEqual(credential_state(broken), "unset")
+            self.assertEqual(credential_state(broken), "set")
             code, out, err = run("--json", "--credentials", str(broken))
-        self.assertEqual(code, 2)
+        self.assertEqual(code, 0)
         self.assertNotIn(marker, out + err)
+
+    def test_record_key_without_kind_is_set(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "no-kind.yaml"
+            target.write_text(
+                "records:\n"
+                "  client-connection/browser-session:\n"
+                "    payload:\n"
+                "      note: fixture\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(credential_state(target), "set")
+            code, out, err = run("--json", "--credentials", str(target))
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["credentials"], "set")
+        self.assertNotIn("E_DOCTOR_MISSING", err)
+
+    def test_malformed_value_with_record_key_is_set(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "bad-value.yaml"
+            lines = [
+                "records:",
+                "  client-connection/browser-session:",
+                "    kind: grant",
+                "    payload:",
+                "      " + "secret" + ": " + '"unterminated',
+                "",
+            ]
+            target.write_text("\n".join(lines), encoding="utf-8")
+            self.assertEqual(credential_state(target), "set")
+            code, out, err = run("--json", "--credentials", str(target))
+        self.assertEqual(code, 0)
+        self.assertNotIn("unterminated", out + err)
+
+    def test_empty_and_other_records_are_unset(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            empty = root / "empty.yaml"
+            empty.write_text("", encoding="utf-8")
+            other = root / "other.yaml"
+            other.write_text("records:\n  wrong/key:\n    kind: grant\n", encoding="utf-8")
+            self.assertEqual(credential_state(empty), "unset")
+            self.assertEqual(credential_state(other), "unset")
+            for target in (empty, other):
+                code, out, err = run("--json", "--credentials", str(target))
+                self.assertEqual(code, 2)
+                self.assertIn("record key absent", err)
+
+    def test_credentials_details_distinguish_reasons(self) -> None:
+        _, _, absent = run("--json", "--credentials", str(MISSING))
+        self.assertIn("credentials: absent", absent)
+        _, _, no_record = run("--json", "--credentials", str(NO_RECORD))
+        self.assertIn("record key absent", no_record)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "unreadable.yaml"
+            target.write_text("records:\n", encoding="utf-8")
+            real = Path.read_text
+            def fake(self, *args, **kwargs):
+                if self == target:
+                    raise PermissionError("must-not-leak")
+                return real(self, *args, **kwargs)
+            with mock.patch.object(Path, "read_text", new=fake):
+                code, _, err = run("--json", "--credentials", str(target))
+            self.assertEqual(code, 2)
+            self.assertIn("credentials: unreadable", err)
+            self.assertNotIn("must-not-leak", err)
+
+            bad = Path(temporary) / "bad-utf8.yaml"
+            bad.write_bytes(b"\xff\xfe" + b"not valid utf-8")
+            code, _, err = run("--json", "--credentials", str(bad))
+            self.assertEqual(code, 2)
+            self.assertIn("credentials: unparsable", err)
+            self.assertNotIn("UnicodeDecodeError", err)
 
     def test_credentials_three_states(self) -> None:
         self.assertEqual(credential_state(SET_FILE), "set")
