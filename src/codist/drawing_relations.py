@@ -276,7 +276,9 @@ def _gaps(text: str) -> list[int]:
 
 
 def _dispositions(text: str) -> dict[int, list[str]]:
+    """Collect every disposition table; duplicate numbers stay as separate rows."""
     lines = text.splitlines()
+    result: dict[int, list[str]] = {}
     for position, line in enumerate(lines):
         if not line.strip().startswith("|"):
             continue
@@ -285,7 +287,9 @@ def _dispositions(text: str) -> dict[int, list[str]]:
                        if "处置" in cell or cell.lower() == "disposition"), None)
         if column is None:
             continue
-        result: dict[int, list[str]] = {}
+        # A data row also contains 处置; only a non-numeric first cell is a header.
+        if cells and re.fullmatch(r"\d+", cells[0]):
+            continue
         for row in lines[position + 1:]:
             if not row.strip().startswith("|"):
                 break
@@ -297,16 +301,13 @@ def _dispositions(text: str) -> dict[int, list[str]]:
                 continue
             disposition = row_cells[column] if column < len(row_cells) else ""
             result.setdefault(int(number.group()), []).append(disposition)
-        return result
-    return {}
+    return result
 
 
 def _is_repo_drawing(block: dict[str, Any], root: str | Path) -> bool:
-    """The dry-run gate applies only to a real ``drawings/<id>.md`` of this block.
+    """Dry-run gate applies only to a real ``drawings/<id>.md`` of this block (R1/F1).
 
-    Fixture drawings under ``tests/fixtures/**`` and isolated temporary roots have no
-    matching file; their relation/baseline rules still run, but the dry-run gate is
-    skipped entirely (R1/F1).
+    Fixture drawings and isolated roots have no matching file; the gate is skipped.
     """
     drawing_id = block.get("drawing_id")
     if not is_str(drawing_id):

@@ -263,6 +263,34 @@ class DryRunTest(unittest.TestCase):
         self.assertTrue(any(item["code"] == "E_DRY_RUN_OPEN"
                             and "编号重复" in item["message"] for item in findings))
 
+    def test_two_tables_any_open_row_wins(self) -> None:
+        for first, second in (("已处置", "open"), ("open", "已处置")):
+            block = self.block()
+            with self.subTest(first=first, second=second), \
+                    tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                repo_drawing(root, block)
+                dry_run(root, block, (
+                    "# dry-run\n\nrev1\n\n## 缺口\n\n1. gap one\n\n"
+                    "## 处置\n\n| # | 处置 |\n|---|---|\n"
+                    f"| 1 | {first} |\n\n"
+                    "## 处置\n\n| # | 处置 |\n|---|---|\n"
+                    f"| 1 | {second} |\n"))
+                findings = findings_for(block, root)
+            self.assertTrue(any(item["code"] == "E_DRY_RUN_OPEN"
+                                and "缺口 1" in item["message"] for item in findings))
+
+    def test_two_tables_with_separate_gaps_are_clean(self) -> None:
+        block = self.block()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo_drawing(root, block)
+            dry_run(root, block, (
+                "# dry-run\n\nrev1\n\n## 缺口\n\n1. one\n2. two\n\n"
+                "## 处置\n\n| # | 处置 |\n|---|---|\n| 1 | 已处置 |\n\n"
+                "## 处置\n\n| # | 处置 |\n|---|---|\n| 2 | 已处置 |\n"))
+            self.assertNotIn("E_DRY_RUN_OPEN", codes(block, root))
+
     def test_gap_two_without_disposition_is_reported(self) -> None:
         block = self.block()
         with tempfile.TemporaryDirectory() as temporary:
