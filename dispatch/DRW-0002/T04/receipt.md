@@ -97,9 +97,10 @@ cd F:\codist-t04-base
 {python} -m codist.scope_drift check --diff t04.diff --drawing drawings/DRW-0002.md --task T04 --root .
 ```
 
-**结果：0 条 finding，退出 0**；diff 恰好 5 个文件（上表），`manual.jsonl`、两份夹具与
+**结果：0 条 finding，退出 0**。实现 diff 恰好 5 个文件（上表），`manual.jsonl`、两份夹具与
 `test_contract_checklist.py` 都在 T04 的 `created` 里，`checklist.py` 由 `checklist#check`
-与模块 `path_prefix` 派生。
+与模块 `path_prefix` 派生。收据与 proposal 提交后**用最终全 diff（7 个文件，含本文件与
+`proposal-1.md`）重跑了同一命令，仍是 0 条、退出 0**。
 
 基线说明：开工瞬间（19:10）`git rev-parse HEAD` 是 `3642f68`；19:12 督导把派工文件提交成
 `3fbc183`，我的第一笔改动在它之后。若拿 `3642f68` 做 diff，多出来的只有督导自己的
