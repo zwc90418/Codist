@@ -1,6 +1,6 @@
 # DSH 桥：agent 怎么给自己开一个新会话
 
-> 已验证：2026-10-22 23:5x，在 `http://127.0.0.1:55087`（DSH Desktop）上用下面这套方法
+> 已验证：2026-10-22 23:5x，在 `127.0.0.1:55087`（DSH Desktop）上用下面这套方法
 > 拿到 `session/list` 200、414 条会话。本文是**规则 + 配方**，不是计划。
 > 读者：codist 的主 agent（派工/交接时用）、以及任何要在 DSH 里"开新会话"的 agent。
 
@@ -9,7 +9,7 @@
 ## 1. 为什么需要这条
 
 codist 的链条里，**交接与派工都要开新会话**：把 T01 这种活交给一个干净上下文的会话去做，而不是
-把主会话越拖越长。历史上（`F:\dynamic_factor` 的 `construction-dispatch`）这件事是**纯 API 操作**：
+把主会话越拖越长。历史上（旧仓库 `dynamic_factor` 的 `construction-dispatch`）这件事是**纯 API 操作**：
 `create_session → select_model → send_prompt`。DSH 重启与"开新会话"是两件事，后者不需要重启服务。
 
 主 agent 直接照着本文做即可，**不要**：
@@ -34,7 +34,7 @@ records:
   client-connection/browser-session:
     kind: grant            # 旧版 DSH 写 client-connection；两种都认
     payload:
-      secret: <32 字节，base64url，无填充>
+      # secret 值：32 字节，base64url，无填充；不在此展示
 ```
 
 **认凭据的判据是记录键，不是 `kind` 的取值。** 当前 Desktop 写 `kind: grant`，旧版写
@@ -63,7 +63,7 @@ cookie    = name + "=v1." + body + "." + sig
 ## 3. 调用：`POST /api/<method>`，JSON-RPC 风格
 
 ```http
-POST http://127.0.0.1:55087/api/session/list
+POST /api/session/list
 Content-Type: application/json
 Cookie: dsh-auth-<...>=v1.<body>.<sig>
 
@@ -103,12 +103,12 @@ $DSH_HOME/storages/workspace.json
   → tables.workspaces.<workspaceId> = {path, title, sessionIds, ...}
 ```
 
-按 `path` 找到目标工作区（例如 `F:\codist` → `ebac8a27-758b-47e5-b321-9ecd5d362d7e`）。
+按 `path` 找到目标工作区（例如本仓库根 → `ebac8a27-758b-47e5-b321-9ecd5d362d7e`）。
 
 ## 4. 一次完整的派工动作
 
 ```
-1) 解析 DSH_HOME（env 优先）与 base（默认 http://127.0.0.1:55087，取自 $env:DSH_WEB_URL）
+1) 解析 DSH_HOME（env 优先）与 base（默认 127.0.0.1:55087，取自 $env:DSH_WEB_URL）
 2) 读密钥 → 签 cookie（只放内存）
 3) session/list 验一次真（200 才算通；401 = 密钥轮换过，别重试，直接报）
 4) 由 workspace.json 找到目标 workspaceId
@@ -117,7 +117,7 @@ $DSH_HOME/storages/workspace.json
 7) session/list 再列一次，确认新会话 running 且 title 对
 ```
 
-参考实现：`F:\dynamic_factor\.agents\skills\construction-dispatch\scripts\dispatch_construction.py`
+参考实现：旧仓库 `.agents/skills/construction-dispatch/scripts/dispatch_construction.py`
 的 `configure_web_auth / verify_web_auth / create_session / send_prompt`（生产验证过）。
 codist 侧已经**入册**（PRD rev8 的 REQ-55 / AC-71，图纸 DRW-0001 rev20 的 T07），但实现还没施工：
 在那之前派工仍用一次性探针脚本，且必须在派工记录里写清"用的是外部脚本，不是 codist 自己的入口"。

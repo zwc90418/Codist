@@ -6,7 +6,7 @@
 ## 0. 一分钟接续
 
 ```text
-git clone https://github.com/zwc90418/Codist.git
+git clone git@github.com:zwc90418/Codist.git   # SSH；HTTPS 地址见 github.com/zwc90418/Codist
 cd Codist
 {python} -m pip install -e .
 {python} -m unittest discover -s tests -t .

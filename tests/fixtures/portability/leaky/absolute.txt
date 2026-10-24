@@ -1,0 +1,1 @@
+POSIX 绝对路径反例：/home/example/project

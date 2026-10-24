@@ -1,10 +1,10 @@
-你是 **codist** 项目的主 agent。这是一个全新仓库，位于 `F:\codist`，与 `F:\dynamic_factor` 的旧施工链（construction-dispatch skill）**没有代码继承关系**。
+你是 **codist** 项目的主 agent。这是一个全新仓库，位于仓库根（当前工作区），与旧仓库 `dynamic_factor` 的旧施工链（construction-dispatch skill）**没有代码继承关系**。
 
 ## 先做这三件事
 
-1. 读 `F:\codist\AGENTS.md`（项目规则，四条硬规矩）。
-2. 读 `F:\codist\docs\HANDOFF.md`（交接书：操作员六条需求、已定架构、上一代被证实的四个机制缺陷、量化对照、里程碑、运维坑位）。
-3. 如果需要理解旧系统，可以**只读**参考 `F:\dynamic_factor\.agents\skills\construction-dispatch\scripts\dispatch_construction.py`（26,519 行，已冻结，不要再改它）。
+1. 读仓库根 `AGENTS.md`（项目规则，四条硬规矩）。
+2. 读 `docs/HANDOFF.md`（交接书：操作员六条需求、已定架构、上一代被证实的四个机制缺陷、量化对照、里程碑、运维坑位）。
+3. 如果需要理解旧系统，可以**只读**参考旧仓库 `.agents/skills/construction-dispatch/scripts/dispatch_construction.py`（26,519 行，已冻结，不要再改它）。
 
 ## 然后只输出（不写任何代码）
 

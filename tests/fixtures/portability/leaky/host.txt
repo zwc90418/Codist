@@ -1,0 +1,2 @@
+主机名反例：DESKTOP-EXAMPLE
+局域网反例：build.local

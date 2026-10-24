@@ -36,10 +36,10 @@
 ## 3. 环境（照抄，别猜）
 
 ```
-解释器      E:\python\python.exe          （3.12，只装标准库依赖）
-仓库        F:\codist
+解释器      {python}                      （3.12，只装标准库依赖）
+仓库        仓库根（当前工作区）
 每次开新 shell 先设：
-  $env:PYTHONPATH="F:\codist\src"
+  $env:PYTHONPATH="<仓库根>/src"
   $env:PYTHONIOENCODING='utf-8'
 命令入口一律 {python} -m codist.<模块>（REQ-05）
 ```
@@ -92,16 +92,16 @@
 worker 的执行方式（上一轮验证过能用）：
 
 ```
-隔离副本：把 F:\codist 复制到 F:\codist-dryrun3\T01（不带 .git）
+隔离副本：把仓库根复制到上一级的 codist-dryrun3/T01（不带 .git）
 执行器：  codex exec --sandbox workspace-write --skip-git-repo-check -C <副本> -o <回执> "<prompt>"
 ```
 
 **复核必须自己跑**，不要拿 worker 的回执当证据：
 
 ```
-在副本里：$env:PYTHONPATH="<副本>\src"; E:\python\python.exe -m unittest discover -s tests -t .
-         E:\python\python.exe -m codist.ledger rotate --force --root tests/fixtures/replay
-         E:\python\python.exe -m codist.ledger verify --full --root tests/fixtures/replay
+在副本里：$env:PYTHONPATH="<副本>/src"; {python} -m unittest discover -s tests -t .
+         {python} -m codist.ledger rotate --force --root tests/fixtures/replay
+         {python} -m codist.ledger verify --full --root tests/fixtures/replay
          以及每条 steps.run.cmd 的退出码
 ```
 
@@ -133,7 +133,7 @@ worker 的执行方式（上一轮验证过能用）：
 ## 8. 评审三通道（要用就用）
 
 ```
-codex:    codex exec --sandbox read-only --skip-git-repo-check -C F:\codist -o <out.md> $prompt
+codex:    codex exec --sandbox read-only --skip-git-repo-check -C <仓库根> -o <out.md> $prompt
 子代理:   直接用 subagent 工具，给一段自包含的评审说明（这条通道这轮表现最好）
 claude:   Get-Content -Raw <prompt> | claude -p --allowedTools "Read,Grep,Glob" --output-format text
           ⚠ 这一路本轮两次都是 30 分钟零输出，最后被杀。不要把它当必经通道。

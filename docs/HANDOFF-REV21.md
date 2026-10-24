@@ -48,7 +48,7 @@
 
 ## 5. 三个已知缺口（不要假装它们被机器判住了）
 
-1. **REQ-43 的关系检查与 REQ-44 的干跑门禁没实现**：`E_MODULE_UNREACHABLE`、`E_ENTRY_CREATED_TWICE`、`E_STEP_USES_LATER_ENTRYPOINT`、`E_DRY_RUN_*` 都不在码表里。rev21 按这三条规则**手工自检过**（脚本在 `F:\codist-dryrun\rev20_audit.py`），但 AC-59/AC-60 仍只能靠评审与人。
+1. **REQ-43 的关系检查与 REQ-44 的干跑门禁没实现**：`E_MODULE_UNREACHABLE`、`E_ENTRY_CREATED_TWICE`、`E_STEP_USES_LATER_ENTRYPOINT`、`E_DRY_RUN_*` 都不在码表里。rev21 按这三条规则**手工自检过**（脚本在仓库外的 `codist-dryrun/rev20_audit.py`），但 AC-59/AC-60 仍只能靠评审与人。
 2. **`tests/test_ledger_codes.py`（T01 的 D-10）与 `tests/test_cli_exit.py`（T06 的 D-02）都还没有收据步骤**：前者挂在 W-23 的 e2e、后者挂在 T06 的 C-03，但都不在 T01 的 `done_when.evidence` 里。派工时按 D-10 / D-02 的 shape 验，不要只跑 evidence。
 3. **`milestones confirm` 目前先写 `docs/plan.milestones.json` 再 append**：T06 的 D-01 要求它改成先过读取面再落盘，这条是对现有代码的行为改动，不是加一个 except 就完。
 
@@ -60,4 +60,4 @@
 | rev20 → rev21 | codex | 4 条，全部处置 |
 | rev21 | 独立会话（进行中/未回） | — |
 
-原文：`F:\codist-dryrun\review13-codex.md`、`review14-codex.md`。
+原文：仓库外的 `codist-dryrun/review13-codex.md`、`review14-codex.md`。

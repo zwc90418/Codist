@@ -1,6 +1,6 @@
 # codist 交接书
 
-> 用途：把上一代施工链（`F:\dynamic_factor` 的 `construction-dispatch` skill）的**需求、设计结论、以及已经被证实的机制缺陷**一次性交给 codist 的新会话，避免重蹈覆辙。
+> 用途：把上一代施工链（旧仓库 `dynamic_factor` 的 `construction-dispatch` skill）的**需求、设计结论、以及已经被证实的机制缺陷**一次性交给 codist 的新会话，避免重蹈覆辙。
 > 读者：codist 项目的主 agent 与操作员。写作时间 2026-10-19。
 
 ---
@@ -28,7 +28,7 @@ codist 要替代的不是"某个脚本"，而是**一条完整的施工链**：�
 
 1. **宿主中立是刚需**：要 dsh / codex / claude 三通道，核心不能长在任何单一宿主里。
 2. **可测性**：必须能用假 worker 离线跑通一整轮，这是收敛速度的关键；插件形态做不到。
-3. **规则边界**：`F:\dynamic_factor\AGENTS.md` 写明 DSH 适配是独立授权任务，督导不该变成 DSH 的产品依赖。
+3. **规则边界**：旧仓库 `dynamic_factor` 的 `AGENTS.md` 写明 DSH 适配是独立授权任务，督导不该变成 DSH 的产品依赖。
 4. **两机交接**：独立进程 + CLI 在第二台机器上直接能跑。
 
 将来若要 GUI，再加一层**只读**的 DSH 插件当看板，读写接口仍走 supervisor 的 CLI/HTTP。
@@ -50,7 +50,7 @@ codist 要替代的不是"某个脚本"，而是**一条完整的施工链**：�
 ### 2.3 目录（建议）
 
 ```
-F:\codist\
+仓库根/
   AGENTS.md           项目规则
   docs\               设计、交接、格式说明
   prd\                PRD 正文
@@ -143,7 +143,7 @@ F:\codist\
 
 | 资产 | 在哪 | 怎么用 |
 |---|---|---|
-| 图纸机器校验器 | `F:\dynamic_factor\.agents\skills\memory\scripts\audit_construction_spec.py` | 它是**纯函数**：读图纸 → 出 JSON。可以整块借断言与格式，但要重写调用方式 |
+| 图纸机器校验器 | 旧仓库 `.agents/skills/memory/scripts/audit_construction_spec.py` | 它是**纯函数**：读图纸 → 出 JSON。可以整块借断言与格式，但要重写调用方式 |
 | review 报告解析 | `runtime\review_contract.py`、`runtime\review_focus.py` | 借解析规则与样本语料；丢掉外层 store/快照/协调 |
 | 三通道启动方式 | 调度器内 | 重写成各 ~200 行的薄适配器 |
 
@@ -170,7 +170,7 @@ F:\codist\
 ## 8. 运维坑位（都是实测踩过的）
 
 1. **PowerShell 5.1 把子进程 stderr 当致命错误**：`$ErrorActionPreference='Stop'` + 重定向时，native 子进程写 stderr 的第一行会被提升为终止性错误，且那一行被吞掉（日志 0 字节）。**子进程 stderr 是数据，不是失败。**
-2. **Python 不许假定 `python`**：Windows 上可能是 WindowsApps 桩。用显式解析（`DF_PYTHON` 或解析器），验证 ≥3.12；本机可用 `C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe`。
+2. **Python 不许假定 `python`**：Windows 上可能是 WindowsApps 桩。用显式解析（`DF_PYTHON` 或解析器），验证 ≥3.12；本机用启动器解析出的显式解释器路径。
 3. **施工轮运行期间禁止同时写 Git**：上一代有一次督导在轮内提交，导致该轮的变更归因把"文件从脏变干净"误判为 `suspected REVERT`。轮次窗口内只读。
 4. **不要挂重轮询服务**：上一代有一个伴随进程每 20 秒解析 28 MB 的 JSON 库，直接导致 `WinError 5 拒绝访问` 的原子替换失败。轮询必须按 `mtime/size` 廉价判断。
 5. **不重启 DSH 服务**：新建会话是纯 API 操作（`session.create` + `session.prompt`），不需要也不能重启。

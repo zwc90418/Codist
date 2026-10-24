@@ -15,20 +15,20 @@ codist 是施工链工具，**不是**主项目生产代码仓库。链：用户
 
 | 角色 | id | 说明 |
 |---|---|---|
-| 你接手的前一个督导会话 | `session-bf51fc6a-80eb-46df-b787-6029272650cb` | 只读参考：它的转写里有 54 轮的原始推理。需要时用 `F:\codist-dryrun\tail_session.py <id> <n>` 读 |
+| 你接手的前一个督导会话 | `session-bf51fc6a-80eb-46df-b787-6029272650cb` | 只读参考：它的转写里有 54 轮的原始推理。需要时用仓库外的 `codist-dryrun/tail_session.py <id> <n>` 读 |
 | **刚收工的会话（T01）** | `session-6dbc9bce-11df-4bb6-81cb-e9fed5ab9f8a` | 做完 **DRW-0002 / T01**：11 条 C 全 0、470 测试绿、15 个本地提交、未 push。收在 2026-10-24 01:02 |
 | 下一个要派的 | 尚未新建 | **DRW-0002 / T02**（属主派生与仓库级 `OWNERS`），任务书未写 |
 
-投递配方见 `docs/DSH-BRIDGE.md`；投递脚本（不进库）`F:\codist-dryrun\send_prompt_file.py <文件>`。会话 id **必须带 `session-` 前缀**。
+投递配方见 `docs/DSH-BRIDGE.md`；投递脚本（不进库，仓库外）`codist-dryrun/send_prompt_file.py <文件>`。会话 id **必须带 `session-` 前缀**。
 
 ## 2. 环境（照抄，别猜）
 
 | 项 | 值 |
 |---|---|
-| 仓库 | `F:\codist`，分支 `main`，**只本地提交，永不 push** |
-| Python | `E:\python\python.exe`（3.12.9），`PYTHONPATH=F:\codist\src`，`PYTHONIOENCODING=utf-8` |
+| 仓库 | 仓库根（当前工作区），分支 `main`，**只本地提交，永不 push** |
+| Python | `{python}`（3.12.9），`PYTHONPATH=<仓库根>/src`，`PYTHONIOENCODING=utf-8` |
 | 入口 | `{python} -m codist.<模块>`；只用标准库 |
-| DSH GUI | `http://127.0.0.1:51878`（端口会变，以当前会话的运行时提示为准）；`DSH_HOME=F:\_df_agent_home\dsh`；工作区 id `ebac8a27-758b-47e5-b321-9ecd5d362d7e` |
+| DSH GUI | `127.0.0.1:51878`（端口会变，以当前会话的运行时提示为准）；`DSH_HOME=<DSH 主目录>`；工作区 id `ebac8a27-758b-47e5-b321-9ecd5d362d7e` |
 | git 身份 | `zwc90418 <454628186@qq.com>` |
 | 门禁命令 | `codist.prd check prd/PRD-0001.md`、`codist.sources check`、`codist.milestones check`、`codist.plan --check`、`codist.drawing check drawings/DRW-0001.md`、`codist.ledger verify --full` |
 
@@ -128,7 +128,7 @@ M1 出过一张图、代码也写完了，但**没有任何一条需求要求"�
 
 1. 会话 id 必须带 `session-` 前缀，否则服务端按"不存在"拒。
 2. `dsh_bridge` 现在按**记录键**认凭据（兼容 `kind: grant`），别按 `kind` 取值认。
-3. `drawing check` 的命令不许出现 `http://`（会被 `[A-Za-z]:[\\/]` 规则判不可移植）；写 `host:port`。
+3. `drawing check` 的命令不许出现 URL scheme（会被 `[A-Za-z]:[\\/]` 规则判不可移植）；写 `host:port`。
 4. PowerShell 无 heredoc 且会吞引号：一律写 `.py` / 消息文件，再用 `-F` 提交。
 5. 管道会重置 `$LASTEXITCODE`，判断退出码要单独跑。
 6. `ledger/HEAD.json` 被 gitignore；干净克隆里没有它，按冷启动处理。

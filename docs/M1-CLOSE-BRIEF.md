@@ -18,11 +18,11 @@
 
 ## 1. 审计基线（你要复核的对象）
 
-我按 PRD 口径自己造例子跑了一遍（脚本在 `F:\codist-dryrun\verify_m1.py`、`verify_req50.py`、`m1_status.py`），结论：
+我按 PRD 口径自己造例子跑了一遍（脚本在仓库外的 `codist-dryrun/verify_m1.py`、`verify_req50.py`、`m1_status.py`），结论：
 
 | 项 | 结果 |
 |---|---|
-| 全量测试 | **400 通过**；干净克隆（`git clone F:\codist`）里也是 400 通过 |
+| 全量测试 | **400 通过**；干净克隆（`git clone <仓库根>`）里也是 400 通过 |
 | 五道门禁 | `prd / sources / milestones / plan / drawing check` 全 0；克隆里 `ledger verify --full` 也 0 |
 | 账本 | 38 条事件，最后一条 `drawing.validated rev21`；**没有任何 task.* 事件** |
 | REQ-54 四条命令 | 半账本上 prd/drawing/plan 都退出 2 且首行带码；`milestones` 的拒绝对，但只在 `confirm` 上（合同如此） |
