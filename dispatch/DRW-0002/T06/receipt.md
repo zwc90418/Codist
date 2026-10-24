@@ -1,11 +1,14 @@
 # T06 收据：doctor 环境判定与可移植性
 
 > 结论：**T06 完成。** C-01…C-06 全绿（0/0/0/0/2/0），全量 653 → **680 tests OK / 0 skip**；`portability --all` 判据面 0 命中、冻结 36 处且单独计数；`doctor` 三态离线可复跑、任何输出都不含凭据值；`scope_drift` 自审中 T06 自己的 23 个改动文件 **0 条**（另有 1 条来自督导并发提交 `da1f482`，单独列在 §7）。
+>
+> **R3 修后最终态（以 §R3 为准）：** 全量 **691 tests OK / 0 skip**；C-01…C-06 = **0/0/0/0/2/0**；C-04 `清理 0 处，冻结 37 处`；doctor 15 条、portability 23 条测试。§1–§8 保留 R1 快照，计数以 §R3 覆盖。
+
 
 - 合同：`drawings/DRW-0002.md` rev14，`drawing_hash = 953991a67afbe233a59d71fc13601a82f07255663434110d73bc982c7fba8c12`（账本 seq 60），钉 PRD-0001 rev11。
 - 自审基线：**开工 HEAD `90e8b58d57e038320d3de2e296231c90768a3721`**（本收据写于 `d1a6223` 之后）。
 - 环境：`{python}` = `E:\python\python.exe`（3.12.9）；`PYTHONPATH=F:\codist\src`；`PYTHONIOENCODING=utf-8`。
-- 提交：`3d9290e`（doctor + credential_state + 三态夹具 + 测试）、`d1a6223`（portability + 豁免表 + 9 份文档清理 + 测试）、本收据提交。
+- 提交：`3d9290e`（doctor + credential_state + 三态夹具 + 测试）、`d1a6223`（portability + 豁免表 + 9 份文档清理 + 测试）、`6e81343`（R1 收据）、`b948490`（**T06-R3** F1–F8）、本收据 R3 更新。
 
 ## 1. 交付物
 
@@ -151,13 +154,97 @@ cd F:\codist-t06-own
 
 ## 8. 风险与债务
 
+> 第 3/4/6 条是 R1 快照，已被 §R3 取代（R3 收紧了盘符左边界、行内凭据与 `credential_state`）；保留原文以便追溯。
+
 1. **`docs/HANDOFF-SUPERVISOR.md` 的清洁范围**：T05 复核 §6.5 说“只改当前位置/下一步两节”，但本图机器块 D-04 与 `writes` 明确要求清理 8 份 docs，且该文档的盘符在 §1/§2/§9。我按机器块执行了**纯路径字面量替换**，没有改任何状态、历史叙事或结论。若督导认为 §6.5 应优先，这一份需要裁定；否则文档类清理无法做到 0。
-2. **豁免到期 2026-11-06**（DEC-05）：到期后 `portability` 会以“过期即拒”退 3；届时需删除/续期条目。冻结是 36 处，不是 0，且测试断言 `冻结 > 0`，防止豁免表被清空后假绿。
+2. **豁免到期 2026-11-06**（DEC-05）：到期后 `portability` 会以“过期即拒”退 3；届时需删除/续期条目。冻结是 37 处（R3 后；R1 时为 36），不是 0，且测试断言 `冻结 > 0`，防止豁免表被清空后假绿。
 3. **检测口径的已知边界**：明文凭据只认“行首键名 + 赋值/YAML”形态，不扫散文里的任意子串；`shape_bad`（记录键在但形状不符）按 DEC-09 留给 REQ-59/M2。这是有意的 false-negative 取舍，收据不声称覆盖。
 4. **盘符规则会命中 URL scheme**（契约钉死的 `[A-Za-z]:[\\/]`）：文档里不能再写 `http(s)://`；本次把 `DSH-BRIDGE.md`、`HANDOFF_TWO_MACHINES.md`、`HANDOFF-SUPERVISOR.md` 的 URL 改成 `host:port`/SSH/“URL scheme”措辞。后续文档若再写 scheme，`--all` 会红。
 5. **豁免是路径级**：冻结文件里以后新增的真凭据不会报 `E_PORT_SECRET`。缓解是每条 `reason` + 短到期日；到期复核时必须重新判断。
 6. **`credential_state` 对结构不可解析的文件返回 `unset`**：无法在“损坏”与“没有记录”之间区分，但绝不会回显值。形状判定按 D-02 不在本图。
 7. **`doctor` 的仓库布局按 cwd 判**：在仓库外跑会退 2（合同没有 `--root`）；这是入口语义，不是缺陷。
 8. **`.tmp-secret.txt`**：仍不存在、未跟踪、未被本任务删除；`git ls-files` 无命中。删除与凭据轮换仍是 operator 的动作（DEC-05）。
+
+## §R3 第 6 轮裁决修复（fix-only）
+
+> 依据 `dispatch/DRW-0002/T06/ruling-r3.md`；代码提交 **`b948490`（T06-R3）**，本收据 R3 更新随后提交。
+> 最终态：**C-01…C-06 = 0/0/0/0/2/0**；全量 **691 tests OK / 0 skip**；`--all` **清理 0 处，冻结 37 处**；doctor/portability 分别 **15 / 23** 条测试。
+> R3 只改裁决 §2 授权的 10 个文件：`doctor.py`、`portability.py`、`dsh_bridge.py`（仅 `credential_state`）、两份测试、豁免表、4 份被误改的 docs；`AGENTS.md:10` 未动。
+
+### R3.1 F1–F8 逐条
+
+| # | 修前（复现） | 改法 | 测试名 | 修后 |
+|---|---|---|---|---|
+| F1 | 记录键在、无 `kind` → `unset`，doctor 退 2 | `credential_state` 先按 canonical 键路径 `records/client-connection/browser-session` 判；`_record_keys` 只用于旧 `records/@i`；值解析失败时按非注释行文本兜底。`_record_keys` 未改 | `test_record_key_without_kind_is_set`、`test_malformed_value_with_record_key_is_set`、`test_malformed_structure_with_record_key_is_set`、`test_empty_and_other_records_are_unset` | `set`/0 |
+| F2 | 坏 UTF-8/权限读失败被吞，`清理 0 处` 退 0 | `_scan` 把 `UnicodeError` / `OSError` 转成 `InputError`，静态消息点名文件（`file is not valid UTF-8: …` / `file is unreadable: …`），`from None`，不回显异常文本与内容 | `test_bad_utf8_is_input_error_with_static_message`、`test_unreadable_file_is_input_error_with_static_message` | 退 3，点名文件 |
+| F3 | 只认行首；`GET /?token=…`、`x = "password=…"`、`url?api_key=…` 全漏 | 键名边界行内任意位置；`=` 后值必须紧贴、`:` 后可空格；排除 `set`/`unset`/空/`<…>`；保留 Bearer 与私钥；函数签名 `, secret: bytes` 跳过；不打印值 | `test_inline_credentials_are_reported_without_echo`、`test_placeholders_and_set_unset_are_not_credentials` | 三类行内 + YAML 全报；4 类占位符不报 |
+| F4 | 盘符正则命中 `http://`/`https://`，逼改协议 | 正则改 `(?<![A-Za-z0-9_])[A-Za-z]:[\\/]`；恢复被误改文档（§R3.2）；豁免表重算（§R3.3） | `test_urls_are_not_drive_paths_but_drives_still_are` | 两个 URL 不报；`F:\`、`C:/` 仍报 |
+| F5 | credentials 只有 `file missing`/`record key absent` | doctor 先读一次文本，静态区分 `absent` / `unreadable` / `unparsable` / `record key absent`；公共状态仍 `set`/`unset`，unset 仍退 2 | `test_credentials_details_distinguish_reasons` | 四种原因可区分，无路径/值 |
+| F6 | `--paths-from` 只做字符串校验 | `_listed` 用 `root.resolve()` + `(root/entry).resolve()` + `relative_to(base)`，符号链接/junction 越界退 3；`..`/绝对路径仍退 3 | `test_path_table_entry_escaping_root_via_junction_is_3`、`test_absolute_and_dotdot_table_entries_are_rejected` | 越界退 3 |
+| F7 | 为迁就误报改了协议与事实 | 恢复 8 处（§R3.2）；其余只保留“机器位置 → 仓库相对/占位” | 全量 + `scope_drift` | 见 §R3.2 / §R3.5 |
+| F8 | 6 条裁决定反例未入测 | 全部写成测试：无 `kind`、坏 UTF-8、三种行内、两个 URL、两个占位符 | 见上（F1/F2/F3/F4） | 691 tests OK |
+
+### R3.2 恢复的文档清单（8 处）与原因
+
+| 文档 | 恢复处 | 为什么原来那处是误报/误改 |
+|---|---|---|
+| `docs/DSH-BRIDGE.md` | 第 3 行 `http://127.0.0.1:55087` | 旧盘符正则把 `p:/` 当盘符；R3 左边界后不再命中 |
+| `docs/DSH-BRIDGE.md` | 第 37 行 YAML `secret: <32 字节，base64url，无填充>` | 旧凭据规则把占位符当值；R3 排除 `<…>` 占位符 |
+| `docs/DSH-BRIDGE.md` | 第 66 行 `POST http://127.0.0.1:55087/api/session/list` | 同上，`http://` 误报 |
+| `docs/DSH-BRIDGE.md` | 第 111 行默认 base `http://127.0.0.1:55087` | 同上，`http://` 误报 |
+| `docs/HANDOFF_TWO_MACHINES.md` | 第 9 行 `git clone https://github.com/zwc90418/Codist.git` | 旧规则把 `s:/` 当盘符；SSH 不应替换默认 HTTPS |
+| `docs/HANDOFF.md` | 第 173 行解释器事实 | 原改写把“本机可用某解释器”换成未证实的“启动器解析”；恢复事实，安装位置参数化为“Python 3.12 安装目录下的 `python.exe`（因机器而异）” |
+| `docs/HANDOFF-SUPERVISOR.md` | 第 31 行 `http://127.0.0.1:51878` | 旧规则把 `http://` 当盘符 |
+| `docs/HANDOFF-SUPERVISOR.md` | 第 131 行恢复 `http://` 示例 | 该行原说“`http://` 会被判不可移植”，R3 后已不成立；改为“建议写 `host:port`；盘符规则已加左边界，`http://` 不再被误判” |
+
+其余机器位置仍参数化/仓库相对：`DSH-BRIDGE` 的 `F:\codist`/旧仓库脚本路径，`HANDOFF-REV18/REV21` 的解释器与副本路径，`HANDOFF` 的目录树根与旧仓库路径，`KICKOFF_PROMPT`、`M1-CLOSE-BRIEF` 的仓库/脚本路径，`HANDOFF-SUPERVISOR` 的仓库/DSH_HOME。**没有改协议、版本、历史结论。**
+
+### R3.3 豁免表增删与冻结数
+
+删除 3 条（URL 误报或边界收紧后不再命中）：
+
+| 删除项 | 原因 |
+|---|---|
+| `src/codist/drawing_codes.py` | `kind:\"integration\"` 的 `d:\` 前有字母，左边界后不再命中 |
+| `src/codist/dsh_bridge.py` | `http://` 不再命中；`secret = …` 有空格在 `=` 前、签名里的 `secret: bytes` 前有逗号，均被 F3 排除 |
+| `src/codist/portability.py` | 规则注释不再包含盘符形状；`Authorization:\s` 的 `n:\` 前有字母，左边界后不命中 |
+
+保留 9 条（全部仍命中，`--all` 逐一验证 0 unused）：`tests/fixtures/dsh/`、`tests/fixtures/portability/leaky/`、`tests/test_dsh_bridge.py`、`tests/test_dsh_bridge_rev22.py`、`tests/test_ownership.py`、`tests/test_prd_checks.py`、`tests/test_scope_drift.py`、`tests/test_scope_drift_rev22.py`、`tests/test_portability.py`。全部 `due=2026-11-06`。
+
+冻结数：R1 的 **36 → R3 的 37**（删 3 处代码字面量；新增 F3/F4 反例测试字面量 +4；净 +1）。按码：`E_PORT_PATH` 14、`E_PORT_SECRET` 12、`E_PORT_HOSTNAME` 3；按文件 13 个；`清理 0 处`。文档类仍是 **0 条进豁免表**。
+
+### R3.4 复跑（R3 命令）
+
+| 命令 | 退出码 | 结果 |
+|---|---|---|
+| `{python} -m unittest tests.test_doctor` | **0** | `Ran 15 tests OK` |
+| `{python} -m unittest tests.test_portability` | **0** | `Ran 23 tests OK` |
+| `{python} -m unittest tests.test_doctor`（C-03 复跑） | **0** | `Ran 15 tests OK` |
+| `{python} -m unittest discover -s tests -t .` | **0** | **691 tests OK / 0 skip** |
+| `{python} -m codist.portability check --all` | **0** | `清理 0 处，冻结 37 处` |
+| `{python} -m codist.portability check --paths-from … --root …/leaky` | **2** | 6 条命中，文件+行号 |
+| `{python} -m codist.doctor` | **0** | `credentials: set`，无值 |
+| `{python} -m unittest tests.test_portability tests.test_doctor`（C-06） | **0** | `Ran 38 tests OK` |
+
+裁决定的 6 条反例均已入测：p1-1 无 `kind`（F1）、p1-2 坏 UTF-8（F2）、p1-3 三种行内（F3）、p1-4 两个 URL（F4）、p2-5 两个占位符（F3）。另外补了「有键但结构/值畸形 → set」「空文件/别的记录 → unset」「unreadable」「junction 越界」四个边界。
+
+### R3.5 `scope_drift`（R3 后）
+
+- **T06-R3 自己的 diff（`39eb451..b948490`）**：1 条 `E_SCOPE_DRIFT docs/PORTABILITY-EXEMPTIONS.json:4`。这是裁决 §2 明确授权的修改，但机器块 T06 只有 `created` 没有 `writes`，`created` 不覆盖“续改”，所以判定器按 OWNERS 路径要求 `writes`/`modified`。**不是越界，是声明缺口**。把该文件从 diff 过滤后（`git diff … -- . ':(exclude)docs/PORTABILITY-EXEMPTIONS.json'`）**0 条**，证明其余 9 个授权文件无漂移。
+- **原配方（`90e8b58..HEAD`）**：**2 条**，都是督导并发提交，不是 T06 改动：
+  1. `dispatch/DRW-0002/T06/dispatch.md:8`，来自 `da1f482`（回填 DSH 会话 id）；
+  2. `dispatch/M1-CLOSE/issue-inventory.md:52`，来自 `39eb451`（入册 G-36）。
+   `docs/PORTABILITY-EXEMPTIONS.json` 相对开工基线是**新增文件**，走 `created` 声明，所以原配方不报；只有在 R3 的 `39eb451..b948490` 范围里它是“续改”，才会按 OWNERS 路径要求 `writes`/`modified` 而报一条（见上）。
+  督导在 R1 收据之后还提交了 `1ccaf42`（第 6 轮审查 + 裁决）与 `39eb451`（G-36），都只碰 `dispatch/**`，与本任务代码/文档/测试无关。
+- 建议 rev15：把 `docs/PORTABILITY-EXEMPTIONS.json` 加进 T06 `writes`，或让 `created` 允许续改；否则每轮重算豁免表都会在自审里留一条“授权但声明不到”的条目。
+
+### R3.6 R3 后的残余风险
+
+1. **F3 是行级判据**：`=` 值必须紧贴（`token= 那` 这类散文不报）、`secret = …`（等号前有空格）不报；函数签名 `, secret: bytes` 按逗号前缀跳过。这是为了避免把代码赋值/类型标注当凭据，代价是这些形态的 false-negative。
+2. **F2 不跳过二进制**：任何被跟踪的非 UTF-8 文件都会让 `--all` 退 3（合同如此）；若将来引入图片/压缩包，需要另行定义跳过规则。
+3. **豁免路径级 + 到期 2026-11-06**：9 条 / 37 处冻结；到期即拒（3），必须复核。
+4. **F1 的文本兜底**：值/结构解析失败时按 canonical 记录键行判 `set`（注释行跳过）；若键名只出现在字符串字面量里，可能误判为 `set`。这是“只看键在不在”的代价，`shape_bad` 仍归 REQ-59/M2。
+5. **F6 的 junction 测试**：Windows 用 `cmd /c mklink /J`；非 Windows 走 `symlink_to`，未在非 Windows 实跑。
+6. **文档恢复后仍有机器位置参数化**：这是 F7 的要求；如果后续文档需要真实机器路径，只能走 rev15 的迁移，不能再用豁免表吃文档命中。
 
 T06 回执结束。
