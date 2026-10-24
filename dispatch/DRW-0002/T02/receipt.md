@@ -14,6 +14,7 @@
 | C-06 | `{python} -m unittest tests.test_scope_drift` | 0 | `Ran 30 tests in 0.820s` / `OK`（既有越界用例全在；W-23 的断言按 AC-78 改成“authority 不授予写权”） |
 | C-07 | `{python} -m codist.drawing check drawings/DRW-0002.md` | 0 | `pass`；`OWNERS.json` 落盘 33 条；两次 full check 前后 sha256 均为 `A9C29CFC53A13FC6DE5029327A1EC2F8CD0DE086D7658825D3278430FCAE9D4A`（同内容不重写） |
 | C-08 | `{python} -m unittest tests.test_owner_handover` | 0 | `Ran 8 tests in 0.041s` / `OK`（两图注册序、6 模块 → 0002、模拟 rev24） |
+| C-12 | `{python} -m unittest tests.test_check_registry` | 0 | `Ran 6 tests` / `OK`；缺项集合 = `{checklist, decision, drawing_relations, prd_revision}`（从 `CHECK_MODULES - DELIVERED` 派生），`ownership` 不在其中 |
 
 ## 自审（scope_drift）
 
@@ -33,7 +34,8 @@ exit=2
   不是本任务的改动；`a6b5615` 早于该提交，§5 的“期望 0”在这个基线下不可能成立。
 - `src/codist/drawing.py` 是 §3.1 的唯一书面例外（两处 hunk：`from .ownership import write_owners`
   与 `_commit()` 尾部的 `write_owners(block, root=root)`），按 §5 点名。
-- 把该文件排除后重跑：`E_SCOPE_DRIFT` 0 条、退出 0。
+- C-12 之后多出的一条是 `tests/test_check_registry.py`，属本轮督导书面特批的跨任务例外。
+- 把这两个文件排除后重跑：`E_SCOPE_DRIFT` 0 条、退出 0。
 
 ## 行数
 
@@ -41,7 +43,6 @@ exit=2
 - `src/codist/ownership.py`：779 行（新增；六条规则 + 声明判定 + OWNERS 读写都在这一个模块里）。
 
 ## 注册口证据（T01 复核 §5.3）
-
 ```
 $ {python} -m codist.drawing check --require-checks drawings/DRW-0002.md
 E_CHECK_MISSING /schema: --require-checks 要求六项检查齐全：缺 checklist
@@ -66,12 +67,26 @@ exit=2
 | `9eb0ab9` | C-01：`ownership.py` 排版收敛（行为不变） |
 | `9f052c0` | C-01：`modified` 目标路径统一规范化后再比对 |
 | `ce5e306` | 本收据与 `proposal-1.md` |
+| `80de46b` | C-12：`tests/test_check_registry.py` 派生式断言（督导裁决 A） |
+
+## C-12（督导裁决 2026-10-24）
+
+| 命令 | 退出码 | 输出摘要 |
+|---|---|---|
+| `{python} -m unittest tests.test_check_registry` | 0 | `Ran 6 tests` / `OK` |
+| `{python} -m unittest discover -s tests -t .` | 0 | `Ran 522 tests` / `OK` |
+| `{python} -m codist.drawing check drawings/DRW-0002.md` | 0 | `pass` |
+| `{python} -m codist.drawing check drawings/DRW-0001.md` | 0 | `pass` |
+| `{python} -m codist.plan --check` | 0 | `docs/PROGRESS.md 与派生结果一致` |
+
+改的文件只有 `tests/test_check_registry.py`（督导本轮书面特批的跨任务例外）：
+两处断言改为派生集合相等；新增“`ownership` 不在缺项”的正向断言；文件头注释写明。
 
 ## 终局
 
-`{python} -m unittest discover -s tests -t .`：**522 tests**，2 failures ——
-两条都来自 `tests/test_check_registry.py` 对“ownership 检查器缺席”的旧断言（见
-`proposal-1.md`；该文件属 T01，不在本任务的写权限内）。
+`{python} -m unittest discover -s tests -t .`：**522 tests / OK**（C-12 之后）。
+C-12 之前是 522 tests / 2 failures，两条都来自 `tests/test_check_registry.py` 对
+“ownership 检查器缺席”的旧断言；已按裁决改成派生式（见 `proposal-1.md` 末节）。
 
 ## OWNERS 幂等证据
 

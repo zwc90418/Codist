@@ -51,3 +51,33 @@ T02 交付 `ownership.check_registration` 之后，这两条前提必然为假�
 
 （若想保留“ownership 真实存在”的正向断言，可另加一条
 `self.assertNotIn("ownership", output)`；这不改变上面两处的语义。）
+
+## 督导裁决（2026-10-24）：批准 A + 派生式断言
+
+裁决：批准 A，但断言必须从代码表派生，不许硬编码 `prd_revision`（T03 落 checklist、
+T05 落 prd_revision、T07 落 drawing_relations，缺项集合每次都会变）。
+
+已按裁决落地，只改 `tests/test_check_registry.py`：
+
+- 新增派生常量：
+  ```python
+  ALL_CHECKERS = frozenset(spec.module for spec in drawing.CHECK_MODULES)
+  DELIVERED = frozenset(spec.module for spec in drawing.CHECK_MODULES
+                        if drawing.load_checker(spec) is not None)
+  EXPECTED_MISSING = ALL_CHECKERS - DELIVERED
+  ```
+  实际表达式是 `CHECK_MODULES - DELIVERED`（现场可导入的检查器），也就是裁决里
+  “减去 STUBS 的键集合”的补集方向；若写成字面 `ALL - STUBS`，得到的是已就位集合，
+  断言会反过来。`STUBS` 仍只给未交付模块做测试沙箱，不再充当缺项事实源。
+- 两条门禁用例都改成**集合相等**（不是 `assertIn` 一个名字）：
+  - 首次注册用例：从 findings 的 `E_CHECK_MISSING` 消息里抽出模块名，
+    `assertEqual(reported, set(EXPECTED_MISSING))`，并逐个 `assertIn(name, output)`；
+  - `--require-checks` 用例：把除 `target = sorted(EXPECTED_MISSING)[0]` 之外的
+    五项都桩上，断言缺项集合恰为 `{target}`。
+- 正向断言：`assertNotIn("ownership", EXPECTED_MISSING)` 与
+  `assertNotIn("ownership", reported)`。
+- 文件头注释写明“检查器缺席即拒；期望缺项随 `CHECK_MODULES` 派生”。
+
+当前缺项集合：`{checklist, decision, drawing_relations, prd_revision}`。
+结果：`tests.test_check_registry` 6 条 0；`discover` 522 条 0。
+
