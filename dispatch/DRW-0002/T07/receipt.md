@@ -1,9 +1,9 @@
 # T07 收据：关系层与干跑门禁
 
-> 结论：**T07 完成（含 R1 修轮）。** C-01…C-06 = **0/0/2/2/2/0**（C-03/C-04/C-05 按合同退 2，首行为目标码）；全量 **702 → 726 tests OK / 0 skip**；`drawing check --require-checks drawings/DRW-0002.md` 也 **pass/0**，六项检查器齐，注册锁打开。`scope_drift` 自审 **0 条**。
+> 结论：**T07 完成（含 R1/R2 修轮）。** C-01…C-06 = **0/0/2/2/2/0**（C-03/C-04/C-05 按合同退 2，首行为目标码）；全量 **702 → 733 tests OK / 0 skip**；`drawing check --require-checks drawings/DRW-0002.md` 也 **pass/0**，六项检查器齐，注册锁打开。`scope_drift` 自审 **1 条**（`tests/test_drawing_contract.py`，R2/F1 裁决授权的一行；exit 2），过滤该文件后 **0 条**。
 >
 > 合同：`drawings/DRW-0002.md` rev14（`953991a67afbe233a59d71fc13601a82f07255663434110d73bc982c7fba8c12`，账本 seq 60），钉 PRD-0001 rev11。
-> 开工基线 HEAD：**`a59eec3470564215aff72f15b529f4f1453d0934`**；实现提交 `435c578`（T07 首版）、`128d86c`（T07-R1），本收据随后提交。
+> 开工基线 HEAD：**`a59eec3470564215aff72f15b529f4f1453d0934`**；实现提交 `435c578`（T07 首版）、`128d86c`（T07-R1）、`0495efb`（T07-R2），本收据随后提交。
 > 环境：`{python}` = `E:\python\python.exe`（3.12.9）；`PYTHONPATH=F:\codist\src`；`PYTHONIOENCODING=utf-8`。
 
 ## 1. 交付物
@@ -23,7 +23,7 @@
 
 | C | 命令 | 退出码 | 首行 / 关键输出 |
 |---|---|---|---|
-| C-01 | `{python} -m unittest tests.test_drawing_relations` | **0** | `Ran 24 tests OK` |
+| C-01 | `{python} -m unittest tests.test_drawing_relations` | **0** | `Ran 31 tests OK` |
 | C-02 | `{python} -m codist.drawing check drawings/DRW-0002.md` | **0** | `pass` |
 | C-03 | `{python} -m codist.drawing check tests/fixtures/relations/step-uses-later-entrypoint.md` | **2** | `E_STEP_USES_LATER_ENTRYPOINT /tasks/0/steps/0/run/cmd: …EP-02…T02…` |
 | C-04 | `{python} -m codist.drawing check tests/fixtures/relations/baseline-without-mustnot.md` | **2** | `E_BASELINE_MUST_NOT /tasks/0/must_not: …T01…不得改实现…` |
@@ -55,7 +55,7 @@
 - **false-negative（共享 path_prefix）**：同一 `path_prefix` 的多个模块 id 被视为同一触达单元；`demo.domain` 被 wiring、`demo.cli` 共享同一 `path_prefix` → 不报 `E_MODULE_UNREACHABLE`；两个模块 `path_prefix` 不同且都未接线 → 两个都报。**这是合同待补口径**（R1/F2 已由督导入册，rev15 写进 T07 D-01），不是实现自由度。
 - **false-negative（重复 creator）**：同一 entry id、同一 creator 的重复条目不报（合同明文只禁两个不同 creator）。
 - **未实现 REQ-58**：不做双属主 / 跨图穿越 / `resolution_by`；`created_by` 仍是创建者任务 id。
-- **baseline @1**：`@1` 是只读兼容，不判 baseline 额外约束；`@2` 才判。C-04 的夹具是 `@2`，`test_drawing_contract.test_baseline_kind_is_accepted`（`@1`）仍绿。
+- **baseline 全版本生效**：`@1`/`@2` 都判「`must_not` 含不得改实现」与「交付物不许 `kind: "command"`」；REQ-45 没有 `@1` 例外。为保 C-06，T01 的 `test_baseline_kind_is_accepted` 按裁决授权加了一行 `must_not`（见 §R2）。
 - **baseline 交付物**：`deliverables[].kind == "command"` 也报 `E_BASELINE_MUST_NOT`。
 
 ## 4. 干跑门禁解析边界
@@ -64,9 +64,9 @@
 - **适用面（R1/F1）**：只有 `<root>/drawings/<drawing_id>.md` **存在**，且从该文件解析出的 `drawing_hash` 与当前块**相同**，才进入干跑判定。夹具图（`tests/fixtures/relations/**`）、临时 root、`--stage list` 的隔离块没有匹配的仓库图，**整段跳过**；只判关系与 baseline。
 - **首次注册**：registry 或账本里没有同 `(drawing_id, revision, drawing_hash)` → 判“是不是这一稿” + 缺口处置；已注册重复只判缺口处置（DEC-08）。
 - **缺失**：仓库真图且未注册 → `E_DRY_RUN_MISSING`；已注册重复且文件缺失时跳过（否则 T01 的干净副本/隔离夹具会被新门禁误伤）。
-- **缺口枚举**：标题行含“缺口”或 `gap`（不分大小写）的段落里，`^\s*(\d+)[.、)]\s+\S` 的行；编号去重。没有缺口段落 = 零缺口 = 不报 `E_DRY_RUN_OPEN`（不是“没记录”，文件仍必须存在）。
-- **处置表**：表头任一格含“处置”或等于 `disposition`；第一格数字匹配缺口编号；处置空、含 `未处置`/`待定`/`TODO`/`open` → `E_DRY_RUN_OPEN`，message 点名缺口编号。
-- **稿次**：未注册时正文含 `rev<revision>` 或 `drawing_hash` 前 8 位，否则 `E_DRY_RUN_OPEN`（message“不是这一稿”）。
+- **缺口枚举**：标题行含“缺口”或 `gap`（不分大小写）的段落里，`^\s*(\d+)[.、)]\s+\S` 的行。**编号重复**（同段同一编号多次出现）→ `E_DRY_RUN_OPEN`，message“编号重复，无法判定逐条处置”。
+- **处置表**：表头任一格含“处置”或等于 `disposition`；第一格数字匹配缺口编号；同一编号多行时取**最严格**——任一行处置为空/含 `未处置`/`待定`/`TODO`/`open`，该缺口即未处置（不允许最后一行覆盖）。没有缺口段落 = 零缺口 = 不报 `E_DRY_RUN_OPEN`（不是“没记录”，文件仍必须存在）。
+- **稿次 token 边界**：未注册时正文必须含独立 token `rev<revision>`（`(?<![0-9A-Za-z])rev<n>(?![0-9])`）或 `drawing_hash` 前 8 位；`rev1` 不命中 `rev10`/`rev12`，也不命中 `rev-1`，否则 `E_DRY_RUN_OPEN`（message“不是这一稿”）。
 - 真实 `dispatch/DRW-0002/dry-run.md` 与 `DRW-0001/dry-run.md` 都通过；夹具图不判干跑，因此 C-03/C-04/C-05 不会额外出现 `E_DRY_RUN_MISSING`。
 - 解析是行级的：不识别代码围栏、嵌套表格或重复编号的语义；重复号码按最后一次处置行覆盖（测试未覆盖该极端形状）。
 
@@ -75,9 +75,9 @@
 | 项 | 值 |
 |---|---|
 | 修前全量 | **702 tests OK / 0 skip**（T06 收口实测） |
-| 修后全量 | **726 tests OK / 0 skip**（+24） |
-| 本任务改动（不含 dispatch 收据/裁决） | **8 files, +1959 行**：模块 387 行、测试 289 行、六夹具 1283 行 |
-| 新模块 | `src/codist/drawing_relations.py`（387 行，< 400） |
+| 修后全量 | **733 tests OK / 0 skip**（+31） |
+| 本任务改动（不含 dispatch 收据/裁决） | **9 files, +2050 行**：模块 398 行、测试 368 行、六夹具 1283 行、T01 测试 1 行（裁决授权） |
+| 新模块 | `src/codist/drawing_relations.py`（398 行，< 400） |
 | 夹具 | 六份 `tests/fixtures/relations/*.md`；**无** `dispatch/<夹具 id>/dry-run.md` |
 
 ## 6. `scope_drift` 自审
@@ -92,12 +92,12 @@ cd F:\codist-t07-base
 {python} -m codist.scope_drift check --diff t07.diff --drawing drawings/DRW-0002.md --task T07 --root .
 ```
 
-结果：**exit 0，0 条**。T07 的模块文件、模块测试、六份 `created` 夹具全部在声明面内；无 `dispatch/` 支撑文件、无跨任务改动。
+结果：**exit 2，1 条**，只有 `tests/test_drawing_contract.py:304`（T01 的路径，R2/F1 裁决授权的一行）。把它从 diff 过滤后（`git diff … -- . ':(exclude)tests/test_drawing_contract.py'`）**0 条**；T07 自己的模块、模块测试、六份 `created` 夹具全部在声明面内，无 `dispatch/` 支撑文件、无其他跨任务改动。
 
 ## 7. 风险与债务
 
 1. **共享 path_prefix 口径**：见 §3.3；已按 R1/F2 写成“合同待补口径”，并有两条测试（共享前缀不报、不同前缀且都未接线各报）。rev15 应把它写进 T07 D-01。
-2. **baseline @1 跳过**：`@1` 只读兼容；新规则只在 `@2` 判。若要求在 `@1` 也判，会与 `test_drawing_contract.test_baseline_kind_is_accepted` 冲突，需要改共享夹具（本任务无权）。
+2. **baseline 全版本生效**：`@1`/`@2` 都判。为保 C-06，T01 的 `test_baseline_kind_is_accepted` 按 R2/F1 授权加了一行 `must_not`；`scope_drift` 会把这一条单列为“授权跨任务改动”，不是 T07 越界。
 3. **已注册重复缺 dry-run 跳过**：DEC-08 的口径；否则 T01 的干净副本/隔离夹具会被新门禁误伤。AC-60 的“没有 dry-run”负例由仓库真图/未注册块证明。
 4. **干跑门禁只判仓库真图**：夹具与临时根不判；AC-60 的“真图”语义由 `drawings/<id>.md` + hash 相同保证。若未来用 `--root` 指向仓库外的真图，需要那个 root 里也有 `drawings/<id>.md`。
 5. **干跑解析是行级启发式**：无缺口段落视为零缺口；代码围栏内编号也会被枚举；重复编号按最后处置行。
@@ -123,13 +123,52 @@ cd F:\codist-t07-base
 
 ### R1.3 F3：复跑与收据
 
-- **C 表**：C-01 0（24 tests）、C-02 0 `pass`、C-03 2 首行 `E_STEP_USES_LATER_ENTRYPOINT`、C-04 2 首行 `E_BASELINE_MUST_NOT`、C-05 2 首行 `E_MILESTONE_NOT_READY`、C-06 0（38 tests）。
-- **全量**：**726 tests OK / 0 skip**。
+- **C 表（R1 完成时）**：C-01 0（24 tests）、C-02 0 `pass`、C-03 2 首行 `E_STEP_USES_LATER_ENTRYPOINT`、C-04 2 首行 `E_BASELINE_MUST_NOT`、C-05 2 首行 `E_MILESTONE_NOT_READY`、C-06 0（38 tests）。
+- **全量（R1 完成时）**：**726 tests OK / 0 skip**；R2 后见 §R2（733）。
 - **六项**：`--require-checks drawings/DRW-0002.md` = `pass/0`；`drawings/DRW-0001.md` = `pass/0`。
 - **其它门禁**：`plan --check` 0；`ledger verify --full` 0（60 事件）；`portability --all` 0（清理 0 处、冻结 69 处）。
 - **`scope_drift`**：基线 `a59eec3` → **0 条**；无 `dispatch/` 支撑文件、无跨任务改动。
-- **条数口径**：修前 702（T06 收口实测），本任务 +24 = 726；不再写“派工书 §7 的 691”。
+- **条数口径**：修前 702（T06 收口实测），R1 +24 = 726；R2 再 +7 = 733。不再写“派工书 §7 的 691”。
 
 R1 完成。
+
+## §R2 第 11 轮复核修复
+
+> 依据 `dispatch/DRW-0002/review-round11-codex.md` 与 R2 裁决；代码提交 `0495efb`（T07-R2），本收据随后提交。
+
+### R2.1 F1：baseline 约束对所有 schema 版本生效
+
+- **改法**：删掉 `_check_baseline` 里按 `schema_version` 跳过的分支；`kind == "baseline"` 一律判「`must_not` 含不得改实现」与「`deliverables[].kind != "command"`」。
+- **授权改动**：`tests/test_drawing_contract.py:test_baseline_kind_is_accepted` **只加一行** `block["tasks"][0]["must_not"] = ["不得改实现"]`；未改期望、未改 `minimal_drawing`、未动 `tests/drawing_support.py`。
+- **测试**：`test_baseline_at1_is_judged`（@1 缺 must_not 报）、`test_baseline_at1_gets_both_findings`（@1 空 must_not + command → 两个 `E_BASELINE_MUST_NOT`）；C-06 仍 38 tests OK。
+- **结果**：p1-1 的 `@1` 反例从 `[]` 变为两个 `E_BASELINE_MUST_NOT`；`@2` 对照不变。
+
+### R2.2 F2：编号与处置重复按最严格判
+
+- **缺口编号重复**：`_gaps` 不再去重；`_check_dry_run` 发现 `len(numbers) != len(set(numbers))` → `E_DRY_RUN_OPEN`，message“编号重复，无法判定逐条处置”。
+- **处置表同号多行**：`_dispositions` 返回 `dict[int, list[str]]`；任一行空/含 `未处置`/`待定`/`TODO`/`open`，该缺口即未处置，不再“最后一行覆盖”。
+- **测试**：`test_duplicate_disposition_rows_use_the_strictest`、`test_duplicate_gap_numbers_are_reported`、`test_gap_two_without_disposition_is_reported`（编号 1、2 只处置 1 → 报 2）。
+
+### R2.3 F3：`rev<revision>` 的 token 边界
+
+- **改法**：未注册稿次匹配改为 `(?<![0-9A-Za-z])rev{revision}(?![0-9])`；`drawing_hash` 前 8 位匹配保持不变。
+- **测试**：`test_rev10_does_not_match_rev1`、`test_rev1_token_matches_rev1`、`test_rev_dash_one_does_not_match_rev1`。
+- **结果**：`rev1` 块 + `rev10`/`rev-1` 记录 → “不是这一稿”；`rev1` 正常 token → 不报。
+
+### R2.4 复跑
+
+| 项 | 结果 |
+|---|---|
+| C-01 `tests.test_drawing_relations` | **0**，`Ran 31 tests OK` |
+| C-02 `drawing check drawings/DRW-0002.md` | **0** `pass` |
+| C-03 / C-04 / C-05 | **2 / 2 / 2**，首行仍是三个目标码 |
+| C-06 `tests.test_drawing_contract` | **0**，`Ran 38 tests OK` |
+| 全量 | **733 tests OK / 0 skip** |
+| `--require-checks drawings/DRW-0002.md` | **0** `pass` |
+| `drawings/DRW-0001.md` | **0** `pass` |
+| `plan --check` / `ledger verify --full` / `portability --all` | 0 / 0（60 事件）/ 0（清理 0、冻结 69） |
+| `scope_drift`（基线 `a59eec3`） | **2**：仅 `tests/test_drawing_contract.py:304`（T01 路径，R2 授权一行）；过滤该文件后 **0** |
+
+R2 完成。
 
 T07 回执结束。
