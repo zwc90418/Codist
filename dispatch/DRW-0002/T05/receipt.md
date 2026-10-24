@@ -12,6 +12,8 @@
 
 自审配方按字面跑会退 3：`ownership._check_created_global → owner_of → relative_path` 拒绝 `created` 的目录条目（T02 的 `ownership.py`，空 diff 也复现）。已出 **`proposal-2.md`**，并用「目录条目展开为覆盖文件」的等价审计证明 T05 的 19 个文件 **0 条**。
 
+**R1 修轮（2026-10-24，裁决 `ruling-r1.md`）已按 A 落地**：上述两处修好，全量 **638 OK / 0 FAIL / 0 skip**，字面自审正常出 findings（6 条，逐条归属见 §11）。
+
 ## 2. C-01…C-08
 
 环境：`E:\python\python.exe`（3.12.9）、`PYTHONPATH=F:\codist\src`、`PYTHONIOENCODING=utf-8`。
@@ -44,9 +46,11 @@
 
 2 条失败均在 `tests/test_check_registry.py`：`test_event_only_is_accepted`、`test_hash_conflict_is_a_registry_mismatch`，根因与处置见 `proposal-1.md`。其余 634 条（含 `test_plan_segments`、`test_check_registry` 的另外 5 条）全绿；`test_checker_derivation_is_self_consistent` 按派生式自动通过（缺项 = `drawing_relations`）。
 
+> **R1 修轮后（§11）**：`tests.test_check_registry` 7/7 OK、`tests.test_ownership` 32/32（+2 条回归）、全量 **638 OK / 0 FAIL / 0 skip**。上表「修后」一列是 R1 之前的原始轮记录。
+
 ## 4. 改动文件与行数
 
-`git diff --stat 009c6db HEAD`：**22 files changed, 2686 insertions(+), 0 deletions**。
+`git diff --stat 009c6db d745336`（R1 之前的 T05 交付范围）：**22 files changed, 2686 insertions(+), 0 deletions**。R1 修轮另计（§11，3 文件）。
 
 | 文件 | 行数 | 说明 |
 |---|---|---|
@@ -69,14 +73,16 @@ scope_drift: 参数/输入错误：该声明不接受目录条目（目录条目
 exit 3
 ```
 
-这是 T02 的 `ownership.py` 与 T05 目录 `created` 的冲突（`_check_created_global` 把带尾斜杠的目录条目交给只接受文件的 `owner_of`）；**传空 diff 同样复现**，与 T05 的改动无关。详见 `proposal-2.md`。
+这是 T02 的 `ownership.py` 与 T05 目录 `created` 的冲突（`_check_created_global` 把带尾斜杠的目录条目交给只接受文件的 `owner_of`）；**传空 diff 同样复现**，与 T05 的改动无关。详见 `proposal-2.md`。**R1 已按 `ruling-r1.md` 修好（`path = path.rstrip("/")`），字面配方现在能正常出 findings，结果见 §11.3。**
 
 **等价审计**（把四个目录条目按规则⑤展开为它们覆盖的 17 个文件，其余声明一字不动；在开工基线的临时 worktree 里跑）：
 
 | 范围 | 命令 | 结果 |
 |---|---|---|
-| 本任务提交 `009c6db..HEAD` | `scope_drift check --diff t05-mine.diff --drawing t05-audit-drawing.md --task T05 --root .` | **0 条**（22 个文件：19 个代码/夹具文件落在 `created` / 模块派生 / 模块测试内，3 份新增 dispatch 文档按「新增文件」规则放行） |
-| 开工基线至今 `c893e2e..HEAD` | 同上，`--diff t05-full.diff` | **3 条，全部来自督导并发提交 `009c6db`，无一条属于 T05**：`dispatch/DRW-0002/T05/dispatch.md:8`（`E_OWNER_UNKNOWN`，会话 id 回填）、`dispatch/M1-CLOSE/issue-inventory.md:1`（`E_OWNER_UNKNOWN`）、`docs/HANDOFF-SUPERVISOR.md:84`（`E_SCOPE_DRIFT`，全局属主 DRW-0002/T06） |
+| T05 交付 `009c6db..d745336`（R1 之前） | `scope_drift check --diff t05-mine.diff --drawing t05-audit-drawing.md --task T05 --root .` | **0 条**（22 个文件：19 个代码/夹具文件落在 `created` / 模块派生 / 模块测试内，3 份新增 dispatch 文档按「新增文件」规则放行） |
+| 开工基线至今 `c893e2e..d745336`（R1 之前） | 同上，`--diff t05-full.diff` | **3 条，全部来自督导并发提交 `009c6db`，无一条属于 T05**：`dispatch/DRW-0002/T05/dispatch.md:8`（`E_OWNER_UNKNOWN`，会话 id 回填）、`dispatch/M1-CLOSE/issue-inventory.md:1`（`E_OWNER_UNKNOWN`）、`docs/HANDOFF-SUPERVISOR.md:84`（`E_SCOPE_DRIFT`，全局属主 DRW-0002/T06） |
+
+（R1 之后按 §7 原样配方复跑的结果见 **§11.3**：exit 2 / 6 条，逐条归属已分开列出。）
 
 临时 worktree `F:\codist-t05-base` 已 `git worktree remove --force`；`git worktree list` 只剩 `F:/codist`。
 
@@ -124,7 +130,65 @@ exit 3
 
 ## 10. proposal
 
-- `dispatch/DRW-0002/T05/proposal-1.md`：`tests/test_check_registry.py::make_root` 缺 `docs/`，导致 2 条既有测试红（等裁）。
-- `dispatch/DRW-0002/T05/proposal-2.md`：`scope_drift` 对 `created` 目录条目退 3（等裁；等价审计已交）。
+- `dispatch/DRW-0002/T05/proposal-1.md`：`tests/test_check_registry.py::make_root` 缺 `docs/`，导致 2 条既有测试红（**R1 已按 A 落地，见 §11**）。
+- `dispatch/DRW-0002/T05/proposal-2.md`：`scope_drift` 对 `created` 目录条目退 3（**R1 已按 A 落地，见 §11**）。
+
+## 11. R1 修轮（fix-only）
+
+> 裁决：`dispatch/DRW-0002/T05/ruling-r1.md`（督导，2026-10-24 21:15 +08，随提交 `25d5cad` 入册）。两条阻断项都按 **A** 落地。
+> 提交：`287bfe9`（信息带 `T05-R1`）。只做下面三处，未扩面。
+
+### 11.1 改法（逐处）
+
+| # | 文件（属主） | 改动 | 授权 |
+|---|---|---|---|
+| 1 | `tests/test_check_registry.py`（T01） | `make_root` 的 `for name in ("prd", "ledger")` → `("prd", "ledger", "docs")`，并加 1 句注释说明里程碑门要读 plan | `ruling-r1.md` 授权 1（跨任务，类比 T02 C-12/C-13、T04 C-05） |
+| 2 | `src/codist/ownership.py`（T02） | `_check_created_global` 在 `if not blocks or label is None: return` 之后加 `path = path.rstrip("/")` + 1 句注释：目录条目按路径名查属主，逐文件仍由 `judge_file` 的 `matches` 兜住 | `ruling-r1.md` 授权 2 |
+| 3 | `tests/test_ownership.py`（T02） | 追加 2 条回归：`test_created_directory_entry_does_not_crash_global_owner_check`（目录条目 → 0 issue）、`test_created_concrete_file_is_still_judged_by_global_owner`（具体文件仍报 `E_SCOPE_DECL_INVALID`） | `ruling-r1.md` 授权 3 |
+
+**跨任务授权声明**：上述三处均由督导在 `ruling-r1.md` 显式授权，仅限该文件列出的改动。除此之外：
+
+- `tests/test_check_registry.py` 的其余行一字未动，`E_REGISTRY_MISMATCH` 的两条精确断言保持原样；
+- 未改 `owner_of` / `relative_path` / `matches` 的签名与语义，`ownership.py` 只动那 1 行 + 1 行注释；
+- `test_ownership.py` 只追加 2 条测试，未改既有用例。
+
+### 11.2 修前 / 修后（复跑命令与结果）
+
+| 命令 | 修前 | 修后 |
+|---|---|---|
+| `{python} -m unittest tests.test_check_registry` | 5/7（2 FAIL：`test_event_only_is_accepted`、`test_hash_conflict_is_a_registry_mismatch`） | **7/7 OK**，exit 0 |
+| `{python} -m unittest tests.test_ownership` | 30 OK | **32 OK**（+2 条回归），exit 0 |
+| `{python} -m unittest discover -s tests -t .` | 636 tests / 634 OK / **2 FAIL** / 0 skip | **638 tests / 638 OK / 0 FAIL / 0 skip** |
+| `{python} -m codist.prd_revision scan --root .` | 0 | **0**（`pass`） |
+| `{python} -m codist.drawing check drawings/DRW-0001.md` | 0 | **0**（`pass`） |
+| `{python} -m codist.drawing check drawings/DRW-0002.md` | 0 | **0**（`pass`） |
+| `{python} -m codist.drawing check --stage list drawings/DRW-0002.md` | 0 | **0**（`pass`） |
+| `{python} -m codist.scope_drift check …`（§7 字面配方） | exit 3（声明解析崩溃） | exit 2，6 条 findings，逐条归属见 11.3 |
+
+### 11.3 `scope_drift` 字面自审（派工基线 `c893e2e` 的临时 worktree）
+
+```powershell
+git worktree add F:\codist-t05-r1-base c893e2e
+git diff c893e2e HEAD > F:\codist-t05-r1-base\t05.diff
+cd F:\codist-t05-r1-base
+{python} -m codist.scope_drift check --diff t05.diff --drawing drawings/DRW-0002.md --task T05 --root .
+git worktree remove F:\codist-t05-r1-base --force
+```
+
+结果：**exit 2，6 条**；**没有一条来自 T05 自己的交付物**，分两类点名：
+
+| 来源 | 条目 | 归属 |
+|---|---|---|
+| 督导并发提交（`009c6db` + `25d5cad`） | `dispatch/DRW-0002/T05/dispatch.md:8`（`E_OWNER_UNKNOWN`）<br>`dispatch/M1-CLOSE/issue-inventory.md:1`（`E_OWNER_UNKNOWN`）<br>`docs/HANDOFF-SUPERVISOR.md:84`（`E_SCOPE_DRIFT`，全局属主 DRW-0002/T06） | **不是 T05 的改动**；同 `ruling-r1.md` §注意 |
+| T05-R1 的跨任务授权改动 | `src/codist/ownership.py:559`（`E_SCOPE_DRIFT`，属主 DRW-0002/T02）<br>`tests/test_check_registry.py:113`（`E_SCOPE_DRIFT`，属主 DRW-0002/T01）<br>`tests/test_ownership.py:215`（`E_SCOPE_DRIFT`，属主 DRW-0002/T02） | **按 `ruling-r1.md` 授权的三处**；改法见 11.1 |
+
+对照：只跑 R1 提交（`git diff 25d5cad HEAD`）→ **恰好 3 条，就是上表第二类**；T05 自己交付的 22 个文件（模块、测试、四份夹具、三份 dispatch 文档）在任一范围内都是 **0 条**。临时 worktree 已移除，`git worktree list` 只剩 `F:/codist`。
+
+### 11.4 未做 / 边界
+
+- **未放宽 `check_milestone`**：plan 缺失仍报 `E_MILESTONE_UNKNOWN`（红的原因是夹具缺输入，不是判定太严）。
+- 未动 `drawings/**`、`prd/**`、`docs/plan.milestones.json`、`ledger/**`、码表、`drawing.py`。
+- 未顺手做 T06/T07。
+- 新增债务按 `ruling-r1.md` §记账 由督导入册：`dispatch/**` 被**修改**的文件没有属主派生（`E_OWNER_UNKNOWN`）→ rev15 的 OWNERS/排除规则（R15-12）；`tests/test_check_registry.py` 的属主在 rev15 迁到 T10（inventory #25）。
 
 T05 回执结束。
