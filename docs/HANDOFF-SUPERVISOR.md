@@ -16,7 +16,8 @@ codist 是施工链工具，**不是**主项目生产代码仓库。链：用户
 | 角色 | id | 说明 |
 |---|---|---|
 | 你接手的前一个督导会话 | `session-bf51fc6a-80eb-46df-b787-6029272650cb` | 只读参考：它的转写里有 54 轮的原始推理。需要时用 `F:\codist-dryrun\tail_session.py <id> <n>` 读 |
-| **正在施工的会话** | `session-5b2ce889-54b0-4cec-8065-659029d5093c` | 工作区 = `F:\codist`，正在做 **DRW-0001 rev23**。它停过一次等你裁三条 p1，裁定已于 13:19 投出，它在跑 |
+| **刚收工的会话（T01）** | `session-6dbc9bce-11df-4bb6-81cb-e9fed5ab9f8a` | 做完 **DRW-0002 / T01**：11 条 C 全 0、470 测试绿、15 个本地提交、未 push。收在 2026-10-24 01:02 |
+| 下一个要派的 | 尚未新建 | **DRW-0002 / T02**（属主派生与仓库级 `OWNERS`），任务书未写 |
 
 投递配方见 `docs/DSH-BRIDGE.md`；投递脚本（不进库）`F:\codist-dryrun\send_prompt_file.py <文件>`。会话 id **必须带 `session-` 前缀**。
 
@@ -31,20 +32,20 @@ codist 是施工链工具，**不是**主项目生产代码仓库。链：用户
 | git 身份 | `zwc90418 <454628186@qq.com>` |
 | 门禁命令 | `codist.prd check prd/PRD-0001.md`、`codist.sources check`、`codist.milestones check`、`codist.plan --check`、`codist.drawing check drawings/DRW-0001.md`、`codist.ledger verify --full` |
 
-## 3. 现场快照（2026-10-24 00:52，T01 派工之后）
+## 3. 现场快照（2026-10-24 18:00，T01 复核通过之后）
 
 | 项 | 状态 |
 |---|---|
-| HEAD | `128f03d`（T01 派工）；之前 `d62022d` rev14、`530074f` rev13 |
-| 工作树 | 干净；两位评审在跑（codex、DSH），只读 |
+| HEAD | `a6b5615`（T01 收据审计行）；之前 `d58ca82`（交接书）、`d62022d` rev14、`530074f` rev13 |
+| 工作树 | 干净；**没有 worker 在跑** |
 | 账本 | `ledger/current.jsonl` **60 个事件**；seq 53 = PRD rev11，54 = milestones rev2，55–58 = rev9–rev12，59 = rev13，60 = **rev14** |
-| PRD | **rev11**，61 REQ / 80 AC，hash `975fdf07…`；24 条 warning 全是 `E_AC_UNREACHABLE`（合法的未来目标） |
-| 图纸 | DRW-0001 rev23（钉 PRD rev8，评审判不能收，等 rev24）；DRW-0002 **rev14**（钉 rev11，seq 60，`953991a6…`）；T01 施工中 |
+| PRD | **rev11**，61 REQ / 80 AC，hash `975fdf07…`；**23 条** warning 全是 `E_AC_UNREACHABLE`（合法的未来目标；比 rev11 时少 1，是 T01 让 AC-79 的目标可解析） |
+| 图纸 | DRW-0001 rev23（钉 PRD rev8，评审判不能收，等 rev24）；DRW-0002 **rev14**（钉 rev11，seq 60，`953991a6…`）；**T01 已交付并复核通过** |
 | 里程碑 | 6 个，61 条需求；M1 = 32（rev2 钉 rev11）；M2「变更、预算与收口」= 8；M4 = 8 |
-| 测试 | 446 OK |
-| 门禁 | prd 0 / sources 0 / sources --prd 0 / milestones 0 / plan 0 / drawing 0 / ledger verify --full 0 |
+| 测试 | **470 OK** |
+| 门禁 | prd 0 / sources 0 / milestones 0 / plan 0 / drawing 0 / ledger verify --full 0（全部我自己复跑过） |
 | 需求锚点 | **234 个**；closure 22 个（#21 写权、#22 AC 级延后） |
-| 未决 | **无**：U-13/U-14 已裁决；P4/P5 已裁决并落进记录 v6 与 PRD rev11 |
+| 未决 | **无**；但 `dispatch/M1-CLOSE/issue-inventory.md` 有 **22 条未关闭项**（其中 #12 AC-05 与 #15 密钥轮换是**硬阻塞**） |
 
 ## 4. 上一轮发生了什么（必须知道，否则会重犯）
 
@@ -74,24 +75,30 @@ M1 出过一张图、代码也写完了，但**没有任何一条需求要求"�
 | U-13 | `created_by` 是否改成语义上的整链属主 | 保持"创建者"语义，另加可选 `resolution_by`（纯增量） |
 | U-14 | `codist.doctor` 是否加"凭据可读"探测 | 加，只报 set/unset/形状不符，不打印值、不联网 |
 
-## 6. 正在发生的事（你接手后的第一件事）
+## 6. 此刻的位置与下一步
 
-DRW-0002 **rev14 已注册**（seq 60，钉 PRD rev11），两路评审与独立干跑已收口；**T01 已派工**，DSH 会话 `session-6dbc9bce-11df-4bb6-81cb-e9fed5ab9f8a`，任务书 `dispatch/DRW-0002/T01/prompt.md`。
+**DRW-0002 / T01 已交付并复核通过**（`dispatch/DRW-0002/T01/review.md`）：11 条 C 复跑全 0、470 测试绿、15 个提交、无 scope 越权（除 `tests/drawing_support.py` 一处 p2）。
 
-评审回来后按结论分两种走法：
+复核发现两件**合同级**的事，已定策但还没入册（rev15 攒着）：
 
-- **能派**：rev11 冻结、进派工；先派 T01（声明闭集/门禁/`@2`），再按依赖推。
-- **不能派**：只改 p1，走 rev13（同样先独立干跑再签）；修完再评一轮。
+1. `drawing.py` 按 `ownership.check_registration(block, findings)` 调第六个检查器，而合同 `architecture.wiring` 只声明了 `ownership#owner_of` —— **符号不在册**。处置：**T02 任务书钉死这个函数**（签名不许改），rev15 补符号与 wiring 边。
+2. 门禁按字面**自锁**：六项检查器到 T09 才齐，此前任何新 `(id, rev)` 首次注册都被拒（隔离干跑实测 5×`E_CHECK_MISSING`）。处置：接受这个冻结（是设计结果），期间合同缺陷一律攒批，T09 后一次 rev15。**所以 M1 收口那一轮之前，别指望能注册 any 新版本。**
 
-**注意**：起草会话（`0bdf803a`）在你发话前不动任何文件；注册即冻结，要改只能新 rev。评审是只读的，你在评审期间可以写 `docs/` 正文并提交，但**不要改 `drawings/**`、`prd/**`、`reqdiscuss/**`**。
+下一步：**写 T02 任务书并派工**。任务书必须带上 `review.md` §5 的四条绑定约束（`check_registration` 签名、码名以码表为准、收据要带 `scope_drift` 与「缺项里没有 ownership」、不许改共享夹具）。
+
+派工前提醒：
+
+- 起草会话（`0bdf803a`）在你发话前不动任何文件；注册即冻结，要改只能新 rev。评审是只读的，你在评审期间可以写 `docs/` 正文并提交，但**不要改 `drawings/**`、`prd/**`、`reqdiscuss/**`**。
+- 施工轮运行期间，督导**不得在同一工作区写 Git**：要么先提交再派工，要么等 worker 收工。
 
 ## 7. 后面的路线（顺序不能乱）
 
-1. rev12 评审 → 能派则派工；不能派则 rev13（只修 p1）。
-2. **DRW-0001 rev24**：重钉 PRD **rev11**、按 rev10 的机制重写声明、修 rev23 的 5 条 p1、补 AC-29 进 scope/traces、`capability.denied`、`confirmation.at` 真实时刻；rev24 注册后跑 `plan --write`。
-3. **M1 收口**：`docs/closure/M1.json` 由督导写（`ac_deferred[]`：AC-02→M5、AC-61→M3；12 条 manual AC 的人工判定记录也要有），再由 **DRW-0003**（M2 首图，REQ-56 为 entry）写 `milestone.closed`。
-4. **DRW-0003** 的首条验收是"对 M1 跑一遍收口检查，结论与 2026-10-23 手工审计一致"，再加七组变异（含删一条 `ac_deferred` 必拒）。
-5. 可选但现在做最划算：**REQ-60 的锚点基线**（`docs/anchors.baseline.json` + `sources baseline --write`），这是唯一能挡住"两边一起删"的东西。
+1. **T01 已完、T02 待派**；T02–T10 按依赖推（T02 属主 → T03 裁决 → T04 八问 → T05 PRD 升版 → T06 doctor → T07 关系层 → T08 PRD 契约 → T09 账本 → T10 收口）。
+2. 每个任务收工后，督导**自己复跑**：`plan --check`、`drawing check` 两图、全量 `unittest`、`ledger verify --full`，外加对 worker 的 diff 跑一次 `scope_drift check`（在 base 的临时 worktree 里跑，避开"提交后 `created` 失效"的假阳性）。
+3. **DRW-0001 rev24**（等 T09 之后能注册了再动）：重钉 PRD **rev11**、按 rev10 的机制重写声明、修 rev23 的 5 条 p1、补 AC-29 进 scope/traces、`capability.denied`（**AC-05 硬阻塞在它**）、`confirmation.at` 真实时刻；rev24 注册后跑 `plan --write`。
+4. **M1 收口**：`docs/closure/M1.json` 由督导写（`ac_deferred[]`：AC-02→M5、AC-61→M3；10 条 manual AC 的签字记录见 `dispatch/M1-CLOSE/manual-AC-draft.md`），再由 **DRW-0003**（M2 首图，REQ-56 为 entry）写 `milestone.closed`。
+5. **DRW-0003** 的首条验收是"对 M1 跑一遍收口检查，结论与 2026-10-23 手工审计一致"，再加七组变异（含删一条 `ac_deferred` 必拒）。
+6. 可选但现在做最划算：**REQ-60 的锚点基线**（`docs/anchors.baseline.json` + `sources baseline --write`），这是唯一能挡住"两边一起删"的东西。
 
 ## 8. 文档地图
 
@@ -103,9 +110,13 @@ DRW-0002 **rev14 已注册**（seq 60，钉 PRD rev11），两路评审与独立
 | `drawings/DRW-0002.md` | **rev14** 施工合同（10 任务，钉 rev11；T01 施工中） |
 | `drawings/DRW-0001.md` | rev23 施工合同（评审判不能收，等 rev24） |
 | `dispatch/DRW-0002/dry-run.md` | rev14 的独立干跑记录（worker 原文 + 13 条处置 + 八轮复核 + delta 确认） |
-| `dispatch/DRW-0002/review-rev8-*.md` | rev8 两路评审原文（11 条必改项的来历） |
-| `dispatch/M1-CLOSE/issue-inventory.md` | 当前问题清单 |
-| `dispatch/M1-CLOSE/secret-removal.md` | `.tmp-secret.txt` 删除留痕（轮换仍是 operator 动作） |
+| `dispatch/DRW-0002/T01/review.md` | **T01 复核**：11 条门禁复跑、隔离干跑、越权审计、6 条未决的处置、rev15 待办 |
+| `dispatch/DRW-0002/T01/receipt.md` | T01 的 C→命令→退出码收据（worker 写） |
+| `dispatch/DRW-0002/review-rev8-*.md` / `review-rev1{0,1,2}-*.md` | 历次两路评审原文（必改项的来历） |
+| `dispatch/M1-CLOSE/issue-inventory.md` | 当前问题清单（22 条未关闭，#12/#15 是硬阻塞） |
+| `dispatch/M1-CLOSE/manual-AC-draft.md` | M1 的 10 条 manual AC 待签记录（督导起草）+ 2 条 defer |
+| `dispatch/M1-CLOSE/secret-rotation.md` | 密钥轮换分工与收据（轮换前指纹 `5ac65598…`，动作归 operator） |
+| `dispatch/M1-CLOSE/secret-removal.md` | `.tmp-secret.txt` 删除留痕 |
 | `docs/DSH-BRIDGE.md` | 投递配方与四个 `E_DSH_*` 码 |
 | `AGENTS.md` | 项目规则与 R1–R22 架构纪律 |
 
@@ -123,6 +134,8 @@ DRW-0002 **rev14 已注册**（seq 60，钉 PRD rev11），两路评审与独立
 10. 评审通道（2026-10-23 操作员更正，覆盖旧说法）：**三路 = claude + codex + 1 路 DSH `deepseek-flash` high**；claude 不可用就退两路（codex + DSH，或 claude + DSH 也可），**永远不要用两个 DSH 凑数**。本轮 rev10 按操作员指示**不用 claude**，走 codex + 1 路 DSH。
 11. **干跑必须真做**：由没有出图上下文的只读 worker 读**将要签的那一版**，原文写进 `dispatch/<图纸>/dry-run.md`，且 `confirmation.at` 必须晚于该文件 mtime。起草者自读不算（rev9 就是因此被 rev10 取代）。
 11. `plan` 不持锁曾经被合同写成"四个有锁入口"，这类"合同说 A、现实是 B"是本项目最主要的返工来源：**每条断言都要有一条能跑的命令**。
+12. **worker 的收据不自带越权审计**：T01 改了 `tests/drawing_support.py` 却没声明，事后才被 `scope_drift check` 抓到。此后每个任务书都要写"收据必须含 `scope_drift check` 结论"，且督导用 base worktree 复跑（提交后再跑会假报 `created` 失效）。
+13. **门禁会自锁**：六项检查器到 T09 才齐，此前**任何新版本都注册不了**（不是 bug，是设计）。所以 rev15 的合同修订要攒到 T09 后一次做；期间 worker 报的合同缺陷先记 `issue-inventory.md`，别想着"顺手补一张图"。
 
 ## 10. 操作员偏好（照办）
 

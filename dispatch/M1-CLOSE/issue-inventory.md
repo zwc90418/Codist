@@ -1,52 +1,54 @@
-# 当前问题排查（2026-10-23 23:21 · PRD rev11、DRW-0002 rev11 注册之后）
+# 当前问题排查（2026-10-24 18:00 · DRW-0002 rev14 已注册、T01 已复核通过之后）
 
-> 目的：operator 要求把"现在还有哪些问题"一次交代清楚。每条给现状、归宿与状态。
-> 这份表只记未关闭项；已关闭项写在末尾的"已关闭"一节，避免下次从头再查。
+> 目的：把"现在还有哪些问题"一次交代清楚。每条给现状、归宿与状态。
+> 这份表只记未关闭项；已关闭项写在末尾一节，避免下次从头再查。
 
 ## 未关闭
 
 | # | 问题 | 现状（可复核） | 归宿 | 状态 |
 |---|---|---|---|---|
-| 1 | rev23 两路评审判「不能收」的 5 条 p1：`forced` 后门、`created` 死类、`modified` 只认围栏、C-17/C-18 共用模块且漏 `cf6bf27`/`b097631`、`b786728` 在注册之后提交 | 原文在 `dispatch/DRW-0001/review-rev23/`；rev23 已入库但不收 | DRW-0001 **rev24**（等 0002 的机制落地） | 未修 |
-| 2 | `forced` 是绕过 `writes` 收紧的后门，可认领任意 `src/**` | rev23 `T03.declarations.forced`；`scope_drift.py:304-340/425-426` | 0002 T01/T02 删 `forced`，换闭集 + OWNERS | 0002 rev10 已写，待施工 |
-| 3 | 入口级测试（`test_cli_exit`、`test_scope_reverse`）没有属主 | REQ-51 只给了 `tests/test_<模块>_*.py`；rev23 把 `tests/test_*.py` 一律禁认领 | 0002 T02：仓库级 OWNERS（30 条） | 0002 rev10 已写 |
-| 4 | `created` 在注册态是死码（没传 `head_paths`），补丁态又通过 `git ls-tree` 读 HEAD | reviewer-2 P1-2/P1-3；rev23 回执 §6 自认 | 0002 T01：闭集 + `--baseline`，不读 git | 0002 rev10 已写 |
-| 5 | `modified` 只判"`+` 行是否在围栏里"，纯删除与围栏内改任意字段都能过 | reviewer-1 p1-2 | 0002 T01：判定目标字段/行区间并覆盖纯删除 | 0002 rev10 已写 |
-| 6 | C-17/C-18 共用 `tests.test_scope_reverse`，且清单缺 `cf6bf27`/`b097631` | rev23 回执 §3/§6 自认；reviewer-1 d-P1-2 | rev24：拆模块或合并，并把两条提交纳入清单 | 未修 |
-| 7 | `b786728`（代码）在注册提交 `e7c3fc4` 之后 71 秒才提交 | `git log --format='%h %ci %s' -6`；reviewer-2 P1 | rev24 用新 rev 重新登记，旧 rev 冻结 | 未修 |
-| 8 | `confirmation.at` 写的是"拟写盘时刻"而不是真实注册时刻 | rev23 图纸 `confirmation.at`；reviewer-1 | rev24：用真实时刻，并由校验器写 | 未修 |
-| 9 | `AC-29` 未进 0001 的 scope/traces；`milestones propose --prd` 仍退 2 | `drawings/DRW-0001.md` rev23；命令实测退 2 | 0001 rev24 补 AC-29 进 scope/traces/任务；修 `milestones.py` 归 rev24 的 T05 | 未修 |
-| 10 | `AC-02`（要 M5 tick）与 `AC-61`（要 M3 状态机）在 M1 无法验证 | 两条都在 0002 的 scope 里，manual | **督导**在 M1 收口时写 `docs/closure/M1.json` 的 `ac_deferred[]`（AC-02→M5、AC-61→M3，含 owner/destination）；PRD rev11 的 AC-72 L1 已授权 | 待收口 |
-| 11 | 13 条 manual AC 没有人工判定记录（0002 的 10 条 + 0001 的 AC-05/07） | `dispatch/M1/manual.jsonl` 未建；AC-72 要求"谁、何时、依据链接" | 0002 T04 建文件；记录由督导草拟、operator 签 | 待记录 |
-| 12 | M1 的正式收口门禁 `milestone.closed` 只在 DRW-0003（M2 首图） | `EVENT_TYPES` 无 `milestone.closed`；DEC-10 只允许 0003 在 M1 收口前注册/开工 | DRW-0003，REQ-56 为 entry | 待排期 |
-| 13 | 干净副本 12 条依赖 `.git` 的测试失败 | `test_contract_author`×8、`test_declaration_tightening`、`test_gitignore_lock_rule`×2、`test_cli_exit` | DEC-22：owner=supervisor、到期=rev24 注册时、destination=rev24 的任务 | 已挂账 |
-| 14 | `.tmp-secret.txt` 的删除已做，**轮换收据仍缺** | 文件不在工作树；`fb5b8eb` 留痕 | operator 动作；M1 收口阻塞条件（DEC-05） | 等 operator |
-| 15 | DRW-0002 rev11 的双路评审结论未回 | 任务书 `dispatch/DRW-0002/review-prompt.md`（rev11，seq 57，`cf86beab…`）；codex + 1 路 DSH 在跑 | 能派 → 派工；不能派 → rev12 只修 p1 | 评审中 |
+| 1 | rev23 两路评审判「不能收」的 5 条 p1：`forced` 后门、`created` 死类、`modified` 只认围栏、C-17/C-18 共用模块且漏 `cf6bf27`/`b097631`、`b786728` 在注册之后提交 | 原文在 `dispatch/DRW-0001/review-rev23/`；rev23 已入库但不收 | DRW-0001 **rev24** | 未修 |
+| 2 | `forced` 是绕过 `writes` 的后门，可认领任意 `src/**` | T01 已让 `forced` 不在 `@2` 闭集里（出现即 `E_DECL_UNKNOWN`）；但 `scope_drift.py:304-340/425-426` 仍按 `forced` 判权 | 0002 T02 删 `forced` 判权，换 `OWNERS` | 一半 |
+| 3 | 入口级测试（`test_cli_exit`、`test_scope_reverse`）没有属主 | REQ-51 只给 `tests/test_<模块>_*.py` | 0002 T02：仓库级 `OWNERS.json`（33 条） | 待 T02 |
+| 4 | `created` 只对 HEAD 里不存在的路径有效；判定要 `--baseline`，不读 git | T01 的 `@2` 复验走隔离副本（`tests/test_declaration_at2.py`）；判定本体仍在 `scope_drift` | 0002 T02（拆 `ownership`） | 待 T02 |
+| 5 | `modified` 只判"`+` 行是否在围栏里"，纯删除与围栏内改任意字段都能过 | 同上 | 0002 T02 | 待 T02 |
+| 6 | C-17/C-18 共用 `tests.test_scope_reverse`，且清单缺 `cf6bf27`/`b097631` | rev23 回执自认 | rev24 | 未修 |
+| 7 | `b786728`（代码）在注册提交 `e7c3fc4` 之后 71 秒才提交 | `git log` | rev24 | 未修 |
+| 8 | `confirmation.at` 写的是"拟写盘时刻"而不是真实注册时刻 | rev23 图纸 | rev24（并由校验器写） | 未修 |
+| 9 | `AC-29` 未进 0001 的 scope/traces；`milestones propose --prd` 仍退 2 | 命令实测退 2 | 0001 rev24 | 未修 |
+| 10 | `AC-02`（要 M5 tick）、`AC-61`（要 M3 状态机）在 M1 无法验证 | 两条都是 manual | 收口时写 `ac_deferred[]`（AC-02→M5、AC-61→M3） | 待收口 |
+| 11 | M1 的 12 条 manual AC 没有人工判定记录 | 草稿已出：`dispatch/M1-CLOSE/manual-AC-draft.md`（10 条待签 + 2 条 defer） | operator 签；记录落点 `dispatch/M1/manual.jsonl` | 待签 |
+| 12 | **AC-05「拒绝本身留痕」不成立**：越权只抛 `E_CAPABILITY`，账本无 `capability.denied` | 代码只有 `rotate/verify/recover`，无 append；拒绝不写事件 | 0001 **rev24** 加 `capability.denied` | **硬阻塞** |
+| 13 | M1 收口门禁 `milestone.closed` 只在 DRW-0003 | `EVENT_TYPES` 无该型 | DRW-0003（DEC-10 允许它先注册） | 待排期 |
+| 14 | 干净副本 12 条依赖 `.git` 的测试失败 | `test_contract_author`×8 等 | DEC-22：到期=rev24 | 已挂账 |
+| 15 | DSH 密钥轮换收据 | 泄漏的那份**至今有效**（文件 mtime 2026-10-12、指纹 `5ac65598…`）；`dispatch/M1-CLOSE/secret-rotation.md` 已填"轮换前" | 动作 operator 做，V1–V4 我补 | 等 operator |
+| 16 | **`ownership#check_registration` 不在合同符号里**（`drawings/**` 出现 0 次），而 `drawing.py` 已按此名调用 | `dispatch/DRW-0002/T01/review.md` §3.1 | T02 任务书钉死 + rev15 补符号与 wiring 边 | **已定策，未入册** |
+| 17 | **引导期注册自锁**：六项检查器到 T09 才齐，此前任何新 `(id, rev)` 首次注册都被拒（隔离干跑实测 5×`E_CHECK_MISSING`） | 同上 §2 第 9 条 | 是设计结果，不是缺陷；期间合同缺陷攒批，T09 后 rev15 一次入册（R15-5 写进合同） | 已定策，未入册 |
+| 18 | 共享测试夹具没有属主：T01 改了 `tests/drawing_support.py`（+8 行，向后兼容）被判 `E_SCOPE_DRIFT` | `scope_drift check` 实测 1 条 | rev15 登记属主；此后任务书显式授权 | 已记录 |
+| 19 | 收据口径：T01 的 C 表没有 `scope_drift` 自审，越权只能事后发现 | 同上 | 此后每个任务的收据必须含 `scope_drift check` 结论 | 已定，写任务书 |
+| 20 | `E_SCHEMA_UNKNOWN` 成了死码（校验器改发 `E_SCHEMA_UNSUPPORTED`） | `drawing_schema.py` 已不发旧码 | rev15：标弃用 + 退役动作 | 已挂账 |
+| 21 | manual AC 记录的落点与字段合同未定义 | `dispatch/M1-CLOSE/manual-AC-draft.md` §3 给了建议形状 | T04 / 收口工具 | 待 T04 |
+| 22 | `codist.doctor` 与 `dsh_bridge.credential_state` 尚未交付 | `No module named codist.doctor` | 0002 T06 | 待 T06 |
 
 ## 已关闭（本轮）
 
 | 项 | 结果 |
 |---|---|
-| P4 写权口径 | 记录 v6 #21；PRD rev11 / AC-78：模块 `path_prefix` **且**该图 `modules` 声明；`authority_of` 只作引用 |
-| P5 AC 级延后 | 记录 v6 #22；PRD rev11 / AC-72 L1：`docs/closure/<里程碑>.json` 的 `ac_deferred[]`，有记录计入覆盖、不算已验证 |
-| PRD rev11 | seq 53，61 REQ / 80 AC，hash `975fdf07…` |
-| 里程碑 rev2 | seq 54，6 个里程碑，M1 = 32，重钉 rev11 |
-| DRW-0002 rev9 | seq 55，11 条必改全落，钉 rev11 |
-| DRW-0002 rev10 | seq 56，独立干跑后重签，hash `8b70745…` |
-| DRW-0002 rev11 | seq 57，**注册表门禁定稿**（独立干跑四轮复核：固定对象→事件窗→注册表），hash `cf86beab…` |
-| rev8 两路评审原文 | `dispatch/DRW-0002/review-rev8-{codex,dsh}.md` 已入库 |
-| 交接书 | §2 端口改成按运行时提示；§3/§5/§6/§7/§8/§9 按当前状态重写 |
+| **T01 施工** | 11 条 C 全 0、470 测试绿、15 个本地提交、未 push；复核通过：`dispatch/DRW-0002/T01/review.md` |
+| 声明闭集 / 版本门控 | `declarations.py`：21 键闭集、`@1` 只读兼容、`@2` 判闭集、`forced` 出闭集 |
+| 注册门禁 | 账本为准、`REGISTRY` 只作索引、`E_REGISTRY_MISMATCH`、同 rev 改内容 `E_REVISION_REWRITTEN`、重验幂等 |
+| 码表 | `docs/DRAWING-CODES.md`（83 行，每个码带 fix 与归属任务），从常量派生 |
+| DRW-0002 rev12/13/14 | seq 58/59/60；rev12→rev13 修双路 6 条；rev13→rev14 恢复 T08 D-03 |
+| 密钥泄漏面 | `.tmp-secret.txt` 未入 git、已删，`fb5b8eb` 留痕 |
 
 ## 门禁快照（本文件写时）
 
 | 门禁 | 结果 |
 |---|---|
-| `prd check` | 0（24 warn，全是未来目标的 `E_AC_UNREACHABLE`） |
-| `sources check` / `--prd` | 0 / 0（234 锚点） |
+| `prd check` | 0（23 warn，全是 `E_AC_UNREACHABLE`） |
+| `sources check` | 0（234 锚点） |
 | `milestones check` | 0（钉 rev11） |
 | `plan --check` | 0 |
-| `drawing check`（DRW-0001 / DRW-0002） | pass / pass（rev23 / rev11） |
-| `ledger verify --full` | 0（57 事件） |
-| `unittest discover` | 446 OK |
-
-
+| `drawing check`（0001 / 0002） | pass / pass（rev23 / rev14） |
+| `ledger verify --full` | 0（60 事件） |
+| `unittest discover` | **470 OK** |
