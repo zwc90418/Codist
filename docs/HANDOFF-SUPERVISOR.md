@@ -32,20 +32,20 @@ codist 是施工链工具，**不是**主项目生产代码仓库。链：用户
 | git 身份 | `zwc90418 <454628186@qq.com>` |
 | 门禁命令 | `codist.prd check prd/PRD-0001.md`、`codist.sources check`、`codist.milestones check`、`codist.plan --check`、`codist.drawing check drawings/DRW-0001.md`、`codist.ledger verify --full` |
 
-## 3. 现场快照（2026-10-24 18:00，T01 复核通过之后）
+## 3. 现场快照（2026-10-24 18:45，T02 复核通过之后）
 
 | 项 | 状态 |
 |---|---|
-| HEAD | `a6b5615`（T01 收据审计行）；之前 `d58ca82`（交接书）、`d62022d` rev14、`530074f` rev13 |
+| HEAD | `0e7b566`（T02 的 C-13）；T02 段 `1c851f6`…`0e7b566`；再往前 `31a838a`…`7a79baf`、`1a93ac3`（T01 复核） |
 | 工作树 | 干净；**没有 worker 在跑** |
 | 账本 | `ledger/current.jsonl` **60 个事件**；seq 53 = PRD rev11，54 = milestones rev2，55–58 = rev9–rev12，59 = rev13，60 = **rev14** |
 | PRD | **rev11**，61 REQ / 80 AC，hash `975fdf07…`；**23 条** warning 全是 `E_AC_UNREACHABLE`（合法的未来目标；比 rev11 时少 1，是 T01 让 AC-79 的目标可解析） |
-| 图纸 | DRW-0001 rev23（钉 PRD rev8，评审判不能收，等 rev24）；DRW-0002 **rev14**（钉 rev11，seq 60，`953991a6…`）；**T01 已交付并复核通过** |
+| 图纸 | DRW-0001 rev23（钉 PRD rev8，评审判不能收，等 rev24）；DRW-0002 **rev14**（钉 rev11，seq 60，`953991a6…`）；**T01/T02 已交付并复核通过** |
 | 里程碑 | 6 个，61 条需求；M1 = 32（rev2 钉 rev11）；M2「变更、预算与收口」= 8；M4 = 8 |
-| 测试 | **470 OK** |
+| 测试 | **523 OK，0 skip** |
 | 门禁 | prd 0 / sources 0 / milestones 0 / plan 0 / drawing 0 / ledger verify --full 0（全部我自己复跑过） |
 | 需求锚点 | **234 个**；closure 22 个（#21 写权、#22 AC 级延后） |
-| 未决 | **无**；但 `dispatch/M1-CLOSE/issue-inventory.md` 有 **22 条未关闭项**（其中 #12 AC-05 与 #15 密钥轮换是**硬阻塞**） |
+| 未决 | **无**；但 `dispatch/M1-CLOSE/issue-inventory.md` 有 **25 条未关闭项**（#12 AC-05 与 #15 密钥轮换是**硬阻塞**；#23 是 ownership.py 行数的 ratchet 例外，到期 rev15） |
 
 ## 4. 上一轮发生了什么（必须知道，否则会重犯）
 
@@ -77,14 +77,14 @@ M1 出过一张图、代码也写完了，但**没有任何一条需求要求"�
 
 ## 6. 此刻的位置与下一步
 
-**DRW-0002 / T01 已交付并复核通过**（`dispatch/DRW-0002/T01/review.md`）：11 条 C 复跑全 0、470 测试绿、15 个提交、无 scope 越权（除 `tests/drawing_support.py` 一处 p2）。
+**T01 与 T02 都已交付并复核通过**：`dispatch/DRW-0002/T01/review.md`、`dispatch/DRW-0002/T02/review.md`。T02 之后 523 测试全绿、0 skip；`OWNERS.json`（33 条）已落地并被 full check 物化；`scope_drift.py` 539 → 272 行。
 
-复核发现两件**合同级**的事，已定策但还没入册（rev15 攒着）：
+两件**合同级**的事仍然悬着（都不会立刻炸，但必须记着）：
 
-1. `drawing.py` 按 `ownership.check_registration(block, findings)` 调第六个检查器，而合同 `architecture.wiring` 只声明了 `ownership#owner_of` —— **符号不在册**。处置：**T02 任务书钉死这个函数**（签名不许改），rev15 补符号与 wiring 边。
-2. 门禁按字面**自锁**：六项检查器到 T09 才齐，此前任何新 `(id, rev)` 首次注册都被拒（隔离干跑实测 5×`E_CHECK_MISSING`）。处置：接受这个冻结（是设计结果），期间合同缺陷一律攒批，T09 后一次 rev15。**所以 M1 收口那一轮之前，别指望能注册 any 新版本。**
+1. 门禁按字面**自锁**：六项检查器到 T09 才齐，此前任何新 `(id, rev)` 首次注册都被拒（隔离干跑实测过）。处置：接受冻结，合同缺陷攒批，T09 后一次 rev15。**M1 收口那一轮之前，别指望能注册任何新版本。**
+2. `ownership#check_registration` 与 `ownership#write_owners` 都不在 `architecture.wiring` 里，而 `drawing.py` 已经在调它们 —— rev15 补符号与两条边（R15-1 / R15-7）。`ownership.py` 779 行超 `ceilings.file_lines: 400`，rev15 拆成 `ownership.py` + `owners_table.py`（R15-6，已挂账为 ratchet 例外）。
 
-下一步：**写 T02 任务书并派工**。任务书必须带上 `review.md` §5 的四条绑定约束（`check_registration` 签名、码名以码表为准、收据要带 `scope_drift` 与「缺项里没有 ownership」、不许改共享夹具）。
+下一步：**写 T03 任务书并派工**（裁决留痕五段记录）。任务书必须带上 T02 复核 §5 的四条约束：码名以码表为准、收据带 `scope_drift` 自审（基线写**派工时的 HEAD**）、不许改 `tests/test_check_registry.py` 与共享夹具、别顺手改 `drawing.py`。
 
 派工前提醒：
 
@@ -93,7 +93,7 @@ M1 出过一张图、代码也写完了，但**没有任何一条需求要求"�
 
 ## 7. 后面的路线（顺序不能乱）
 
-1. **T01 已完、T02 待派**；T02–T10 按依赖推（T02 属主 → T03 裁决 → T04 八问 → T05 PRD 升版 → T06 doctor → T07 关系层 → T08 PRD 契约 → T09 账本 → T10 收口）。
+1. **T01/T02 已完**；T03–T10 按依赖推（T03 裁决 → T04 八问 → T05 PRD 升版 → T06 doctor → T07 关系层 → T08 PRD 契约 → T09 账本 → T10 收口）。
 2. 每个任务收工后，督导**自己复跑**：`plan --check`、`drawing check` 两图、全量 `unittest`、`ledger verify --full`，外加对 worker 的 diff 跑一次 `scope_drift check`（在 base 的临时 worktree 里跑，避开"提交后 `created` 失效"的假阳性）。
 3. **DRW-0001 rev24**（等 T09 之后能注册了再动）：重钉 PRD **rev11**、按 rev10 的机制重写声明、修 rev23 的 5 条 p1、补 AC-29 进 scope/traces、`capability.denied`（**AC-05 硬阻塞在它**）、`confirmation.at` 真实时刻；rev24 注册后跑 `plan --write`。
 4. **M1 收口**：`docs/closure/M1.json` 由督导写（`ac_deferred[]`：AC-02→M5、AC-61→M3；10 条 manual AC 的签字记录见 `dispatch/M1-CLOSE/manual-AC-draft.md`），再由 **DRW-0003**（M2 首图，REQ-56 为 entry）写 `milestone.closed`。
@@ -136,6 +136,9 @@ M1 出过一张图、代码也写完了，但**没有任何一条需求要求"�
 11. `plan` 不持锁曾经被合同写成"四个有锁入口"，这类"合同说 A、现实是 B"是本项目最主要的返工来源：**每条断言都要有一条能跑的命令**。
 12. **worker 的收据不自带越权审计**：T01 改了 `tests/drawing_support.py` 却没声明，事后才被 `scope_drift check` 抓到。此后每个任务书都要写"收据必须含 `scope_drift check` 结论"，且督导用 base worktree 复跑（提交后再跑会假报 `created` 失效）。
 13. **门禁会自锁**：六项检查器到 T09 才齐，此前**任何新版本都注册不了**（不是 bug，是设计）。所以 rev15 的合同修订要攒到 T09 后一次做；期间 worker 报的合同缺陷先记 `issue-inventory.md`，别想着"顺手补一张图"。
+14. **`skipTest` 是静默降级**：T02 的 C-12 把「缺项即拒」的负例写成"六项齐全就跳过"，T07 之后这条门禁的负例就再也不会执行。要求改成**显式模拟缺席**（`hidden_checker`：patch `drawing.load_checker` 对目标返回 `None`）。凡"未来会自动跳过"的测试，一律打回。
+15. **派工书里的基线要写"派工时 HEAD"**，别写常量：我曾把自审基线写成 `a6b5615`，但派工后又提交了 `1a93ac3`，导致"期望 0 条"在该基线下不可能成立，worker 自己发现并改基线才对上。
+16. **图纸的 `ceilings` 只有形状检查，没有对实际文件生效**：`ownership.py` 779 行不会被 `drawing check` 拦下，只能靠人复核。新增模块超 400 行时，要么拆，要么记 ratchet 例外（owner + 到期日）。
 
 ## 10. 操作员偏好（照办）
 

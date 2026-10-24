@@ -1,4 +1,4 @@
-# 当前问题排查（2026-10-24 18:00 · DRW-0002 rev14 已注册、T01 已复核通过之后）
+# 当前问题排查（2026-10-24 18:45 · DRW-0002 rev14 已注册、T01/T02 均已复核通过之后）
 
 > 目的：把"现在还有哪些问题"一次交代清楚。每条给现状、归宿与状态。
 > 这份表只记未关闭项；已关闭项写在末尾一节，避免下次从头再查。
@@ -29,10 +29,20 @@
 | 20 | `E_SCHEMA_UNKNOWN` 成了死码（校验器改发 `E_SCHEMA_UNSUPPORTED`） | `drawing_schema.py` 已不发旧码 | rev15：标弃用 + 退役动作 | 已挂账 |
 | 21 | manual AC 记录的落点与字段合同未定义 | `dispatch/M1-CLOSE/manual-AC-draft.md` §3 给了建议形状 | T04 / 收口工具 | 待 T04 |
 | 22 | `codist.doctor` 与 `dsh_bridge.credential_state` 尚未交付 | `No module named codist.doctor` | 0002 T06 | 待 T06 |
+| 23 | `ownership.py` **779 行** > 图纸声明的 `ceilings.file_lines: 400`（新增文件，R1「新增或恶化阻断」） | `dispatch/DRW-0002/T02/review.md` §4.1：合同自己把三项职责塞进一个模块，`scope_drift` 又被要求压到 ≤400 | **ratchet 例外**：owner=supervisor，到期=rev15（拆 `ownership.py` + `owners_table.py`），R15-6 | 已挂账 |
+| 24 | `drawing check` 不判声明合法性：`illegal-writes.md` 在 list 阶段 `pass` | 写权只在审 diff 时由 `scope_drift` 判 | 注册前"八问"必须覆盖 → T04 验收点 | 待 T04 |
+| 25 | `tests/test_check_registry.py` 属主是 `DRW-0002/T01`（已收），但它的断言随检查器交付一路变化 | T02 的 C-12/C-13 两次跨任务授权改它 | rev15 改属主到 T10（R15-8） | 已挂账 |
 
 ## 已关闭（本轮）
 
 | 项 | 结果 |
+|---|---|
+| **T02 施工** | C-01…C-08 全 0，加我方追加的 C-12/C-13 收尾；523 测试 OK、0 skip；13 个本地提交、未 push；复核通过：`dispatch/DRW-0002/T02/review.md` |
+| 属主判定 | `ownership.py`：六条有序规则 + AC-78 rev11 口径（模块 `path_prefix` 且该图 `modules` 声明）；`forced` 判权彻底删除 |
+| `OWNERS.json` | 33 条、无重复、`reason` 全填，由任何一次 full check 物化（同内容不重写、原子替换）；换图检查不覆写 |
+| `scope_drift` 拆分 | 539 → **272 行**，净减 267；既有越界用例一条不少 |
+| 注册口第六项 | `ownership.check_registration` 就位；`--require-checks` 缺项里不再出现 `ownership` |
+| 门禁用例的静默降级 | C-12 的 `skipTest` 被打回；C-13 用 `hidden_checker` 显式模拟缺席，负例永不跳过 |
 |---|---|
 | **T01 施工** | 11 条 C 全 0、470 测试绿、15 个本地提交、未 push；复核通过：`dispatch/DRW-0002/T01/review.md` |
 | 声明闭集 / 版本门控 | `declarations.py`：21 键闭集、`@1` 只读兼容、`@2` 判闭集、`forced` 出闭集 |
@@ -50,5 +60,5 @@
 | `milestones check` | 0（钉 rev11） |
 | `plan --check` | 0 |
 | `drawing check`（0001 / 0002） | pass / pass（rev23 / rev14） |
-| `ledger verify --full` | 0（60 事件） |
-| `unittest discover` | **470 OK** |
+| `ledger verify --full` | 0（60 事件；T02 未新增事件） |
+| `unittest discover` | **523 OK，0 skip** |
