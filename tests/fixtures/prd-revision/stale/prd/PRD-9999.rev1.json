@@ -1,0 +1,56 @@
+{
+  "schema": "codist/prd-artifact@1",
+  "prd_id": "PRD-9999",
+  "revision": 1,
+  "prd_hash": "1dbed89c92acfb209c2afc5ab597f3cb33b787af48b8cca13f276942ca375a45",
+  "machine": {
+    "schema": "codist/prd@1",
+    "prd_id": "PRD-9999",
+    "revision": 1,
+    "title": "T05 夹具 PRD",
+    "requirements": [
+      {
+        "req_id": "REQ-41",
+        "statement": "REQ-41 的不变量：只读扫描不得写盘。",
+        "acceptance": [
+          "AC-41"
+        ],
+        "origin": "user",
+        "source_refs": [
+          "demo/t05#01"
+        ]
+      },
+      {
+        "req_id": "REQ-42",
+        "statement": "REQ-42 的不变量：旧图钉旧版仍按旧版校验。",
+        "acceptance": [
+          "AC-42"
+        ],
+        "origin": "user",
+        "source_refs": [
+          "demo/t05#02"
+        ]
+      }
+    ],
+    "acceptance": [
+      {
+        "ac_id": "AC-41",
+        "criterion": "AC-41：docs/plan.milestones.json 读不到即拒。",
+        "verify": {
+          "cmd": "{python} -m unittest tests.test_prd_revision",
+          "expect_exit": 0,
+          "kind": "command"
+        }
+      },
+      {
+        "ac_id": "AC-42",
+        "criterion": "AC-42：失效图退出 2。",
+        "verify": {
+          "cmd": "{python} -m unittest tests.test_prd_revision",
+          "expect_exit": 0,
+          "kind": "command"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "codist/plan-milestones@1",
+  "prd": {
+    "id": "PRD-9999",
+    "rev": 2,
+    "hash": "6591349b6e0b37d77b1270cd044dfce1460c3c18beb9f87f2d6399e9203d0de5"
+  },
+  "milestones": [
+    {
+      "id": "M1",
+      "scope": "地基",
+      "after": [],
+      "from_state": "空仓库",
+      "to_state": "地基就绪"
+    }
+  ]
+}

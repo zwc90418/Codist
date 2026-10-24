@@ -1,0 +1,17 @@
+{
+  "schema": "codist/prd-registry@1",
+  "entries": [
+    {
+      "prd_id": "PRD-9999",
+      "revision": 1,
+      "prd_hash": "1dbed89c92acfb209c2afc5ab597f3cb33b787af48b8cca13f276942ca375a45",
+      "at": "2026-10-24T00:00:00.000Z"
+    },
+    {
+      "prd_id": "PRD-9999",
+      "revision": 2,
+      "prd_hash": "6591349b6e0b37d77b1270cd044dfce1460c3c18beb9f87f2d6399e9203d0de5",
+      "at": "2026-10-24T00:00:00.000Z"
+    }
+  ]
+}
