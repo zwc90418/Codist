@@ -230,7 +230,8 @@ cd F:\codist-t06-own
 
 ### R3.5 `scope_drift`（R3 后）
 
-- **T06-R3 自己的 diff（`39eb451..b948490`）**：1 条 `E_SCOPE_DRIFT docs/PORTABILITY-EXEMPTIONS.json:4`。这是裁决 §2 明确授权的修改，但机器块 T06 只有 `created` 没有 `writes`，`created` 不覆盖“续改”，所以判定器按 OWNERS 路径要求 `writes`/`modified`。**不是越界，是声明缺口**。把该文件从 diff 过滤后（`git diff … -- . ':(exclude)docs/PORTABILITY-EXEMPTIONS.json'`）**0 条**，证明其余 9 个授权文件无漂移。
+- **T06-R3 代码 diff（`39eb451..b948490`）**：1 条 `E_SCOPE_DRIFT docs/PORTABILITY-EXEMPTIONS.json:4`。这是裁决 §2 明确授权的修改，但机器块 T06 只有 `created` 没有 `writes`，`created` 不覆盖“续改”，所以判定器按 OWNERS 路径要求 `writes`/`modified`。**不是越界，是声明缺口**。
+- **含 R3 收据更新的最终范围（`39eb451..HEAD`）**：2 条 = 上述豁免表 + `dispatch/DRW-0002/T06/receipt.md:4`（R3 收据续改；裁决 §4 要求“收据追加 §R3”，dispatch 收据没有机器声明，`created` 只覆盖首次新增）。两条都是裁决授权、机器块无法表达的续改，**不是越界**。把这两个路径从 diff 过滤后（`git diff … -- . ':(exclude)docs/PORTABILITY-EXEMPTIONS.json' ':(exclude)dispatch/DRW-0002/T06/receipt.md'`）**0 条**，证明其余授权文件无漂移。
 - **原配方（`90e8b58..HEAD`）**：**2 条**，都是督导并发提交，不是 T06 改动：
   1. `dispatch/DRW-0002/T06/dispatch.md:8`，来自 `da1f482`（回填 DSH 会话 id）；
   2. `dispatch/M1-CLOSE/issue-inventory.md:52`，来自 `39eb451`（入册 G-36）。
@@ -246,5 +247,6 @@ cd F:\codist-t06-own
 4. **F1 的文本兜底**：值/结构解析失败时按 canonical 记录键行判 `set`（注释行跳过）；若键名只出现在字符串字面量里，可能误判为 `set`。这是“只看键在不在”的代价，`shape_bad` 仍归 REQ-59/M2。
 5. **F6 的 junction 测试**：Windows 用 `cmd /c mklink /J`；非 Windows 走 `symlink_to`，未在非 Windows 实跑。
 6. **文档恢复后仍有机器位置参数化**：这是 F7 的要求；如果后续文档需要真实机器路径，只能走 rev15 的迁移，不能再用豁免表吃文档命中。
+7. **R3 的两条声明缺口**：`docs/PORTABILITY-EXEMPTIONS.json` 的续改需要 `writes`/`modified`，`dispatch/DRW-0002/T06/receipt.md` 的续改没有机器声明。两者均由裁决 §2/§4 授权；建议 rev15 补声明或明确“dispatch 收据续改不判漂移”。
 
 T06 回执结束。
