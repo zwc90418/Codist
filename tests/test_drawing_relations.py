@@ -1,0 +1,246 @@
+"""T07 / AC-59/AC-60: relation layer, dry-run gate and baseline constraints."""
+
+from __future__ import annotations
+
+import copy
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from codist.drawing_parse import parse_document
+from codist.drawing_relations import check_relations
+from codist.drawing_schema import drawing_hash
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = ROOT / "tests" / "fixtures" / "relations"
+NAMES = (
+    "step-uses-later-entrypoint.md",
+    "entrypoint-created-twice.md",
+    "module-unreachable.md",
+    "baseline-without-mustnot.md",
+    "baseline-with-mustnot.md",
+    "milestone-not-ready.md",
+)
+
+
+def load(name: str) -> dict:
+    block, errors = parse_document((FIXTURES / name).read_text(encoding="utf-8"))
+    assert block is not None and not errors, errors
+    return copy.deepcopy(block)
+
+
+def codes(block: dict, root: Path = ROOT) -> list[str]:
+    findings: list[dict[str, str]] = []
+    check_relations(block, findings, root)
+    return [item["code"] for item in findings]
+
+
+def findings_for(block: dict, root: Path = ROOT) -> list[dict[str, str]]:
+    findings: list[dict[str, str]] = []
+    check_relations(block, findings, root)
+    return findings
+
+
+def dry_run(root: Path, block: dict, text: str) -> None:
+    path = root / "dispatch" / str(block["drawing_id"]) / "dry-run.md"
+    path.parent.mkdir(parents=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def registry(root: Path, block: dict) -> None:
+    path = root / "drawings" / "REGISTRY.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({
+        "schema": "codist/drawing-registry@1",
+        "entries": [{
+            "drawing_id": block["drawing_id"],
+            "revision": block["revision"],
+            "drawing_hash": drawing_hash(block),
+        }],
+    }), encoding="utf-8")
+
+
+class RelationTest(unittest.TestCase):
+    def test_all_six_fixtures_are_loadable_and_judged(self) -> None:
+        expected = {
+            "step-uses-later-entrypoint.md": "E_STEP_USES_LATER_ENTRYPOINT",
+            "entrypoint-created-twice.md": "E_ENTRY_CREATED_TWICE",
+            "module-unreachable.md": "E_MODULE_UNREACHABLE",
+            "baseline-without-mustnot.md": "E_BASELINE_MUST_NOT",
+        }
+        for name in NAMES:
+            with self.subTest(name=name):
+                block = load(name)
+                result = codes(block)
+                if name in expected:
+                    self.assertIn(expected[name], result)
+                if name == "baseline-with-mustnot.md":
+                    self.assertNotIn("E_BASELINE_MUST_NOT", result)
+
+    def test_later_entrypoint_names_entry_and_creator(self) -> None:
+        findings = findings_for(load("step-uses-later-entrypoint.md"))
+        message = next(item["message"] for item in findings
+                       if item["code"] == "E_STEP_USES_LATER_ENTRYPOINT")
+        self.assertIn("EP-02", message)
+        self.assertIn("T02", message)
+
+    def test_entrypoint_in_closure_is_allowed(self) -> None:
+        for mode in ("dependency", "prerequisite"):
+            block = load("step-uses-later-entrypoint.md")
+            if mode == "dependency":
+                block["tasks"][0]["depends_on"] = ["T02"]
+            else:
+                block["tasks"][0]["depends_on"] = []
+                block["tasks"][0]["prerequisite"] = ["task_accepted(T02)"]
+            with self.subTest(mode=mode):
+                self.assertNotIn("E_STEP_USES_LATER_ENTRYPOINT", codes(block))
+
+    def test_entrypoint_creator_is_not_value_semantics(self) -> None:
+        block = load("step-uses-later-entrypoint.md")
+        block["architecture"]["entrypoints"][1]["created_by"] = "T01"
+        block["tasks"][0]["depends_on"] = []
+        self.assertNotIn("E_STEP_USES_LATER_ENTRYPOINT", codes(block))
+
+    def test_entrypoint_created_twice_names_both_creators(self) -> None:
+        findings = findings_for(load("entrypoint-created-twice.md"))
+        message = next(item["message"] for item in findings
+                       if item["code"] == "E_ENTRY_CREATED_TWICE")
+        self.assertIn("EP-01", message)
+        self.assertIn("T01", message)
+        self.assertIn("T02", message)
+
+    def test_module_reachable_by_module_attr_is_allowed(self) -> None:
+        block = load("baseline-with-mustnot.md")
+        self.assertNotIn("E_MODULE_UNREACHABLE", codes(block))
+
+    def test_entrypoint_endpoint_does_not_make_module_reachable(self) -> None:
+        findings = findings_for(load("module-unreachable.md"))
+        self.assertTrue(any(item["code"] == "E_MODULE_UNREACHABLE"
+                            and "demo.t07" in item["message"] for item in findings))
+
+    def test_command_signature_strips_optional_segments(self) -> None:
+        block = load("step-uses-later-entrypoint.md")
+        block["architecture"]["entrypoints"][1]["invoke"] = (
+            "{python} -m codist.demo_t07 follow [--json]")
+        self.assertIn("E_STEP_USES_LATER_ENTRYPOINT", codes(block))
+
+    def test_different_subcommand_does_not_match(self) -> None:
+        block = load("step-uses-later-entrypoint.md")
+        block["architecture"]["entrypoints"][1]["invoke"] = (
+            "{python} -m codist.demo_t07 other")
+        self.assertNotIn("E_STEP_USES_LATER_ENTRYPOINT", codes(block))
+
+    def test_baseline_missing_must_not_names_task(self) -> None:
+        findings = findings_for(load("baseline-without-mustnot.md"))
+        message = next(item["message"] for item in findings
+                       if item["code"] == "E_BASELINE_MUST_NOT")
+        self.assertIn("T01", message)
+        self.assertIn("不得改实现", message)
+
+    def test_baseline_at1_is_read_only_compatible(self) -> None:
+        block = load("baseline-without-mustnot.md")
+        block["schema"] = "codist/drawing@1"
+        self.assertNotIn("E_BASELINE_MUST_NOT", codes(block))
+
+    def test_shared_prefix_module_is_reachable(self) -> None:
+        block = load("baseline-with-mustnot.md")
+        block["architecture"]["modules"].append({
+            "id": "demo.cli",
+            "layer": "cli",
+            "path_prefix": "src/codist/demo_t07.py",
+            "responsibility": "同文件入口",
+            "change_reason": "入口面变化",
+        })
+        self.assertNotIn("E_MODULE_UNREACHABLE", codes(block))
+
+    def test_baseline_command_deliverable_is_rejected(self) -> None:
+        block = load("baseline-with-mustnot.md")
+        block["tasks"][0]["deliverables"][0]["kind"] = "command"
+        findings = findings_for(block)
+        self.assertTrue(any(item["code"] == "E_BASELINE_MUST_NOT"
+                            and "可执行命令" in item["message"] for item in findings))
+
+
+class DryRunTest(unittest.TestCase):
+    def block(self) -> dict:
+        block = load("baseline-with-mustnot.md")
+        block["drawing_id"] = "DRW-9991"
+        block["revision"] = 1
+        block.pop("confirmation", None)
+        return block
+
+    def test_missing_dry_run_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            self.assertIn("E_DRY_RUN_MISSING", codes(self.block(), Path(temporary)))
+
+    def test_registered_missing_dry_run_is_skipped(self) -> None:
+        block = self.block()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            registry(root, block)
+            self.assertNotIn("E_DRY_RUN_MISSING", codes(block, root))
+
+    def test_open_gap_is_reported(self) -> None:
+        block = self.block()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            dry_run(root, block, (
+                "# dry-run\n\nrev1\n\n## 缺口\n\n1. gap one\n\n"
+                "## 处置\n\n| # | 处置 |\n|---|---|\n| 1 | 未处置 |\n"))
+            findings = findings_for(block, root)
+        self.assertTrue(any(item["code"] == "E_DRY_RUN_OPEN"
+                            and "缺口 1" in item["message"] for item in findings))
+
+    def test_disposed_gap_is_clean(self) -> None:
+        block = self.block()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            dry_run(root, block, (
+                "# dry-run\n\nrev1\n\n## 缺口\n\n1. gap one\n\n"
+                "## 处置\n\n| # | 处置 |\n|---|---|\n| 1 | 已处置 |\n"))
+            self.assertNotIn("E_DRY_RUN_OPEN", codes(block, root))
+            self.assertNotIn("E_DRY_RUN_MISSING", codes(block, root))
+
+    def test_wrong_draft_is_reported(self) -> None:
+        block = self.block()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            dry_run(root, block, (
+                "# dry-run\n\nrev2\n\n## 缺口\n\n1. gap one\n\n"
+                "## 处置\n\n| # | 处置 |\n|---|---|\n| 1 | 已处置 |\n"))
+            findings = findings_for(block, root)
+        self.assertTrue(any(item["code"] == "E_DRY_RUN_OPEN"
+                            and "不是这一稿" in item["message"] for item in findings))
+
+    def test_registered_repeat_skips_freshness_but_keeps_gap_status(self) -> None:
+        block = self.block()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            registry(root, block)
+            dry_run(root, block, (
+                "# dry-run\n\n## 缺口\n\n1. gap one\n\n"
+                "## 处置\n\n| # | 处置 |\n|---|---|\n| 1 | 未处置 |\n"))
+            findings = findings_for(block, root)
+        self.assertFalse(any("不是这一稿" in item["message"] for item in findings))
+        self.assertTrue(any(item["code"] == "E_DRY_RUN_OPEN"
+                            and "缺口 1" in item["message"] for item in findings))
+
+    def test_no_gap_section_means_no_open_gap(self) -> None:
+        block = self.block()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            dry_run(root, block, "# dry-run\n\nrev1\n")
+            self.assertNotIn("E_DRY_RUN_OPEN", codes(block, root))
+
+    def test_missing_file_uses_root_not_cwd(self) -> None:
+        block = self.block()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            findings = findings_for(block, root)
+        self.assertTrue(any(item["code"] == "E_DRY_RUN_MISSING"
+                            and item["path"].startswith(str(root)) for item in findings))
+
+
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
