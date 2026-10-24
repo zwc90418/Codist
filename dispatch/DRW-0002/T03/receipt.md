@@ -8,3 +8,4 @@
 | C | 命令 | 退出码 | 输出摘要 |
 |---|---|---|---|
 | C-01 | `{python} -m unittest tests.test_decision_record` | 0 | `Ran 22 tests in 0.043s` / `OK` |
+| C-02 | `{python} -m codist.drawing check drawings/DRW-0002.md` | 0 | `pass`；本图 22 条记录逐条过 `decision#check`；账本事件 **60 → 60（+0）**，`DRW-0002` rev14 的 `drawing.validated` 仍为 1 条 |
