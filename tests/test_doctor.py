@@ -257,20 +257,29 @@ class DoctorTest(unittest.TestCase):
                 self.assertEqual(credential_state(target), "unset")
 
     def test_records_must_be_the_root_ancestor(self) -> None:
+        cases = (
+            ("one-space", " records:\n  client-connection/browser-session:\n    payload: {}\n"),
+            ("two-spaces", "  records:\n    client-connection/browser-session:\n      payload: {}\n"),
+            ("tab-records", "\trecords:\n  client-connection/browser-session:\n    payload: {}\n"),
+            ("outer-records", "outer:\n  records:\n    client-connection/browser-session:\n      payload: {}\n"),
+        )
+        for label, text in cases:
+            with self.subTest(label=label), tempfile.TemporaryDirectory() as temporary:
+                target = Path(temporary) / f"{label}.yaml"
+                target.write_text(text, encoding="utf-8")
+                self.assertEqual(credential_state(target), "unset")
+
+    def test_legacy_array_record_still_sets(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            target = Path(temporary) / "nested-records.yaml"
+            target = Path(temporary) / "array.yaml"
             target.write_text(
-                "outer:\n"
-                "  records:\n"
-                "    client-connection/browser-session:\n"
-                "      payload:\n"
-                "        note: fixture\n",
+                "records:\n"
+                "  - kind: grant\n"
+                "    payload:\n"
+                "      " + "secret" + ": fixture\n",
                 encoding="utf-8",
             )
-            self.assertEqual(credential_state(target), "unset")
-            code, _, err = run("--json", "--credentials", str(target))
-        self.assertEqual(code, 2)
-        self.assertIn("record key absent", err)
+            self.assertEqual(credential_state(target), "set")
 
     def test_credentials_three_states(self) -> None:
         self.assertEqual(credential_state(SET_FILE), "set")

@@ -18,7 +18,7 @@
     },
     {
       "path": "tests/test_dsh_bridge_rev22.py",
-      "reason": "凭据记录键的反例夹具：用字符串构造畸形 YAML；完整 token 判定下仍命中",
+      "reason": "旧数组式记录键夹具 + F1/F2 收紧后重新命中的字面量：用字符串构造畸形 YAML",
       "due": "2026-11-06"
     },
     {

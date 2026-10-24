@@ -189,22 +189,24 @@ def _unquote_key(value: str) -> str:
 
 
 def _credential_state_text(text: str) -> str:
-    """Judge the canonical record path from already-read text (R4/F1).
+    """Judge the canonical record path from already-read text (R6/F1).
 
-    The path is hierarchical: ``client-connection/browser-session`` counts only when
-    its nearest shallower ancestor is ``records``. Quoted keys are unquoted before
-    comparison; tab-indented lines are not judged. Malformed values do not hide a key
-    that the line walk already recognised.
+    Canonical is decided by the line walk only: ``records`` must be at indent 0 and
+    the record key's ancestor stack must be exactly ``[(0, "records")]``. Quoted keys
+    are unquoted first; any line whose indentation prefix contains a tab is out.
+    ``_record_keys`` is kept only for the old ``records/@<index>`` array form.
     """
     try:
         fields = dict(_yaml_fields(text))
     except (ValueError, RecursionError):
         fields = None
     if fields is not None:
-        if _record_keys(fields):
-            return "set"
-        if any(len(key) >= 2 and key[0] == "records" and key[1] == RECORD_KEY
-               for key in fields):
+        canonical_present = any(
+            len(key) >= 2 and key[0] == "records" and key[1] == RECORD_KEY
+            for key in fields)
+        # ``_record_keys`` prefers canonical keys; only its legacy array branch is
+        # still authoritative here. Canonical goes through the line walk below.
+        if not canonical_present and _record_keys(fields):
             return "set"
     stack: list[tuple[int, str]] = []
     for raw in text.splitlines():

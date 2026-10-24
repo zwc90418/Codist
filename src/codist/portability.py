@@ -54,7 +54,7 @@ _PLACEHOLDER_VALUES = frozenset({"", "set", "unset", "***", "…", "..."})
 _PLACEHOLDER_TYPES = frozenset({"bytes", "str", "int", "float", "bool", "dict", "list",
                                 "Any", "Path", "None"})
 _VARIABLE = re.compile(r"\$(?:\{[A-Za-z_][A-Za-z0-9_]*\}|[A-Za-z_][A-Za-z0-9_]*)\Z")
-_PERCENT_VARIABLE = re.compile(r"%[A-Za-z_][A-Za-z0-9_]*%\Z")
+_PERCENT_VARIABLE = re.compile(r"%[^%]*%\Z")
 
 
 class InputError(Exception):
@@ -230,7 +230,7 @@ def _credential_value(line: str, start: int, separator: str) -> str | None:
 def _is_placeholder(value: str) -> bool:
     if value in _PLACEHOLDER_VALUES or value in _PLACEHOLDER_TYPES:
         return True
-    if re.fullmatch(r"<.+>", value) or re.fullmatch(r"\{.+\}", value):
+    if re.fullmatch(r"<[^<>]*>", value) or re.fullmatch(r"\{[^{}]*\}", value):
         return True
     return _VARIABLE.fullmatch(value) is not None or _PERCENT_VARIABLE.fullmatch(value) is not None
 

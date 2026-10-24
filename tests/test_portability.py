@@ -173,6 +173,10 @@ class PortabilityTest(unittest.TestCase):
             ("password=$VAR-R7", "E_PORT_SECRET"),
             ("password=${VAR}-R7", "E_PORT_SECRET"),
             ("password=%VAR%-R7", "E_PORT_SECRET"),
+            ("password=<A>-<B>", "E_PORT_SECRET"),
+            ("password={A}-{B}", "E_PORT_SECRET"),
+            ("password=%A%-%B%", "E_PORT_SECRET"),
+            ("password=$A$B", "E_PORT_SECRET"),
         )
         for text, expected in cases:
             with self.subTest(text=text), tempfile.TemporaryDirectory() as temporary:
@@ -202,6 +206,11 @@ class PortabilityTest(unittest.TestCase):
             "password=$VAR",
             "password=${VAR}",
             "password=%VAR%",
+            "password=<A>",
+            "password={A}",
+            "password=%A%",
+            "password=$A",
+            "password=${A}",
         )
         for text in cases:
             with self.subTest(text=text), tempfile.TemporaryDirectory() as temporary:
