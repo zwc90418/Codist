@@ -58,7 +58,6 @@ def missing_names(messages: list[str]) -> set[str]:
     return {message.rsplit("缺 ", 1)[1].strip() for message in messages if "缺 " in message}
 
 
-
 def real_prd() -> dict:
     text = (ROOT / "prd" / "PRD-0001.md").read_text(encoding="utf-8")
     block, findings = prd_parse.parse_document(text)
