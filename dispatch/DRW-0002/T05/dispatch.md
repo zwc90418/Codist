@@ -39,7 +39,7 @@
 2. 派 codex 通道做整体审查（第 4 轮）。
 3. 评审 + 复核合并，给未决/风险处置，再决定 T06。
 
-**进度（2026-10-24 21:15）**：worker 已交 `6de013a`/`132ea84`/`d745336`，C-01…C-08 全绿、`scan --root .` = 0；全量 636 tests / 634 OK / **2 FAIL**（`tests/test_check_registry.py` 的夹具根缺 `docs/`），`scope_drift` 字面自审退 3（`ownership` 拒 `created` 目录条目）。两条阻断项我已独立复现，裁决见 `ruling-r1.md`：均批准按 A 最小修 + 显式跨任务授权（`tests/test_check_registry.py`、`src/codist/ownership.py`、`tests/test_ownership.py`）；已发 R1 修轮指令。
+**进度（2026-10-24 21:45）**：R1 已收（`287bfe9`/`6a0959b`）：638 tests OK / 0 skip、两图与 `--stage list` 全 0、`scan` = 0、字面自审 6 条（3 条来自我的文档提交、3 条是授权改的三处，均点名）。**第 4 轮 codex 审查判不能收（4 条 p1）：索引滞后误拒历史图、未验证账本行冒充收口、坏 `after` 静默撤销前置、目录 `created` 吃别人的新增文件**；我逐条复现成立，裁决见 `ruling-r2.md`，已发 R2（F1–F8）。
 
 ## 5. T07 之后立即清算（操作员 2026-10-24 指令）
 

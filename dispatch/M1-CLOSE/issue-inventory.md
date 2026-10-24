@@ -43,6 +43,9 @@
 | 33 | `prd_revision` 会新增对 `drawing_registry` / `prd_registry` / `ledger_store` 的调用边，而这三条不在 `architecture.wiring` 里；`changed_refs` 被 D-01 点名却不在 `authority_of` | 与 #16 同型（`ownership` 的两条） | rev15 补符号与三条边（R15-11） | 待 T05 收据确认后入册 |
 | 34 | **操作员指令（2026-10-24）**：T09 后立即清 G-29/30/31 并改 `drawings/**` 与 PRD | 已更正为 **T07 收口即开**（见 #17）；批次 = rev15 + 可能的 PRD rev12，由督导写，worker 只施工 | R15 批次（T07 后第一件事） | 已入册 |
 | 35 | **`dispatch/**` 里被"修改"的既有文件没有属主派生**：给 worker 派工后再回填 `dispatch/.../dispatch.md` 会报 `E_OWNER_UNKNOWN`；`docs/HANDOFF-SUPERVISOR.md` 报 `E_SCOPE_DRIFT`（全局属主是 0002/T06） | T05 的 R1 自审里由我的 `009c6db` 暴露（3 条，均已点名分开列） | rev15：给 `dispatch/**` 定属主或显式排除（R15-12） | 已挂账 |
+| 36 | **`changed_refs` 的字段投影没进合同**：只比 REQ 的 `statement`、AC 的 `criterion`+`verify`，交换两个 REQ 的 `acceptance` 归属、改 `origin`/`source_refs` 都不算"变更" | codex 第 4 轮 §合同级第 2 条（我已读实现确认） | rev15/PRD rev12 明定忽略字段清单，或改比规范化后的完整内容（G-33） | 已挂账 |
+| 37 | **`tests/test_prd_revision.py` 930 行** > `ceilings.file_lines: 400`；合同没有测试例外，现有 ceilings 只查形状不查实际长度 | codex 第 4 轮 §合同级第 4 条 | rev15：拆分或登记完整例外（R15-13） | 已挂账 |
+| 38 | `scan` 在 `drawings/` 里一张匹配图都没有时直接 `pass/0`，连 plan 都不读；已登记但缺 md 的图也不会被发现 | codex 第 4 轮 p3 覆盖边界 | rev15 明定"空扫描"的出口与覆盖范围 | 已挂账（p3） |
 
 ## 已关闭（本轮）
 
