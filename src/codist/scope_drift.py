@@ -198,15 +198,20 @@ def judge(
     baseline: frozenset[str] | None = None,
     repo: RepoIndex | None = None,
     head_paths: frozenset[str] | None = None,
+    blocks: Sequence[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """用图纸机器块和选定任务判定；不读 diff 之外的工作区，返回有序 findings。
 
     ``head_paths`` 是 rev23 之前对 ``baseline`` 的旧名，只为既有测试保留；新调用用
     ``baseline``（``created`` 只吃显式传入的路径表，见 D-03）。
+
+    ``blocks`` 是全局属主视图（所有已注册图）；给定时按它判已移交模块（F2），
+    不给时只按传入图纸判（既有表驱动测试）。
     """
     if baseline is None:
         baseline = head_paths
-    issues = ownership.declaration_issues(drawing, task, owners=owners, baseline=baseline)
+    issues = ownership.declaration_issues(drawing, task, owners=owners, baseline=baseline,
+                                          blocks=blocks)
     issues.extend(ownership.owner_issues(owners))
     findings = [_finding(issue) for issue in issues]
     if any(issue.code == "E_SCOPE_DECL_INVALID" for issue in issues):
@@ -217,7 +222,8 @@ def judge(
             paths.add(file.previous_path)
         for path in sorted(paths):
             issue = ownership.judge_file(file, path, drawing, task,
-                                         owners=owners, baseline=baseline, repo=repo)
+                                         owners=owners, baseline=baseline, repo=repo,
+                                         blocks=blocks)
             if issue is not None:
                 findings.append(_finding(issue))
     return _sort(findings)
@@ -239,7 +245,8 @@ def check(diff_path: str, drawing_path: str, task_id: str, *, root: str = ".",
         raise ValueError("--task 必须在图纸中唯一存在")
     paths = baseline_paths(base, baseline) if baseline is not None else None
     return judge(files, drawing, selected[0], owners=ownership.load_owners(base),
-                 baseline=paths, repo=ownership.repo_index(base))
+                 baseline=paths, repo=ownership.repo_index(base),
+                 blocks=ownership.registered_blocks(base))
 
 
 class _ArgumentParser(argparse.ArgumentParser):

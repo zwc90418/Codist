@@ -482,8 +482,49 @@ def _in_ranges(entry: dict[str, Any], line: int, text: str) -> bool:
         isinstance(field, str) and field and field in text for field in fields)
 
 
+def owner_label(owner: Owner) -> str:
+    """属主的全局标签：``DRW-xxxx/Tyy``、``validator``；rule⑥ 的 name 已是标签。"""
+    if owner.name == "validator":
+        return "validator"
+    if "/" in owner.name:
+        return owner.name
+    return f"{owner.drawing}/{owner.name}" if owner.drawing else owner.name
+
+
+def _global_owner_drift(
+    path: str,
+    line: int,
+    block: dict[str, Any],
+    task: dict[str, Any],
+    blocks: Sequence[dict[str, Any]] | None,
+    owners: Sequence["OwnerEntry"],
+    changes: Sequence[Any],
+) -> Issue | None:
+    """按全局属主（所有已注册图 + OWNERS 表）判路径；只看路径，不看本图声明。"""
+    if not blocks:
+        return None
+    drawing_id = block.get("drawing_id")
+    label = task_label(block, task)
+    if not isinstance(drawing_id, str) or label is None:
+        return None
+    try:
+        owner = owner_of(drawing_id, path, blocks=blocks, owners=owners)
+    except OwnershipError:
+        return None
+    if owner.name == "validator":
+        return None
+    global_label = owner_label(owner)
+    if global_label == label:
+        return None
+    if owner.rule == 1:
+        detail = f"该路径已移交，现属主是 {global_label}；旧图任务不能改"
+    else:
+        detail = f"该路径的全局属主是 {global_label}，不是本任务"
+    return _drift(path, line, detail, changes)
+
+
 def _check_writes_target(path: str, label: str | None, module_prefixes: Sequence[str],
-                         owner_by_path: dict[str, str], issues: list[Issue]) -> None:
+                         owners: Sequence["OwnerEntry"], issues: list[Issue]) -> None:
     for pattern, reason in WRITES_FORBIDDEN:
         if pattern.match(path):
             issues.append(Issue("E_SCOPE_DECL_INVALID", path, 0, reason))
@@ -496,16 +537,53 @@ def _check_writes_target(path: str, label: str | None, module_prefixes: Sequence
         issues.append(Issue("E_SCOPE_DECL_INVALID", path, 0,
                             "校验器产物没有任务属主，不许用 writes 认领"))
         return
-    owner = owner_by_path.get(path)
-    if owner is not None and owner != label:
-        issues.append(Issue("E_SCOPE_DECL_INVALID", path, 0,
-                            f"该路径在 OWNERS 表里属 {owner}，本任务不能用 writes 认领"))
+    # 目录前缀会覆盖整棵子树：OWNERS 表里别人拥有的具体文件也落进来（F3）。
+    for entry in owners:
+        if matches(path, entry.path) and entry.owner != label:
+            issues.append(Issue(
+                "E_SCOPE_DECL_INVALID", path, 0,
+                f"writes 的目录前缀覆盖了 {entry.owner} 拥有的 {entry.path}；不能吃掉别人的文件"))
+
+
+def _check_created_global(
+    path: str,
+    label: str | None,
+    block: dict[str, Any],
+    blocks: Sequence[dict[str, Any]] | None,
+    owners: Sequence[OwnerEntry],
+    issues: list[Issue],
+) -> None:
+    """``created`` 的目标按全局属主判：已移交或已有别人的属主即拒（F2 的声明面）。"""
+    if not blocks or label is None:
+        return
+    drawing_id = block.get("drawing_id")
+    if not isinstance(drawing_id, str):
+        return
+    try:
+        owner = owner_of(drawing_id, path, blocks=blocks, owners=owners)
+    except OwnershipError:
+        return
+    if owner.name == "validator":
+        return
+    global_label = owner_label(owner)
+    if global_label == label:
+        return
+    if owner.rule == 1:
+        detail = f"created 的目标已移交，现属主是 {global_label}"
+    else:
+        detail = f"created 的目标全局属主是 {global_label}，不是本任务"
+    issues.append(Issue("E_SCOPE_DECL_INVALID", path, 0, detail))
 
 
 def declaration_issues(block: dict[str, Any], task: dict[str, Any], *,
                        owners: Sequence[OwnerEntry] = (),
-                       baseline: frozenset[str] | None = None) -> list[Issue]:
-    """规则⑤ 的声明形状与目标判定；只判本任务自己的声明。"""
+                       baseline: frozenset[str] | None = None,
+                       blocks: Sequence[dict[str, Any]] | None = None) -> list[Issue]:
+    """规则⑤ 的声明形状与目标判定；只判本任务自己的声明。
+
+    ``blocks`` 给定时按**全局属主**判：声明在别人（含已移交）的路径上报
+    ``E_SCOPE_DECL_INVALID``。``import_only`` 是旧图的迁移通道，不参与全局判定。
+    """
     issues: list[Issue] = []
     declarations = task.get("declarations")
     if not isinstance(declarations, dict):
@@ -514,7 +592,6 @@ def declaration_issues(block: dict[str, Any], task: dict[str, Any], *,
     forbidden = [item for item in patterns if isinstance(item, str)] if isinstance(patterns, list) else []
     label = task_label(block, task)
     module_prefixes = tuple(modules_of(block).values())
-    owner_by_path = {entry.path: entry.owner for entry in owners}
 
     def check_path(name: str, value: Any, *, reasoned: bool = True) -> str | None:
         try:
@@ -555,7 +632,7 @@ def declaration_issues(block: dict[str, Any], task: dict[str, Any], *,
             if path is None:
                 continue
             if name == "writes":
-                _check_writes_target(path, label, module_prefixes, owner_by_path, issues)
+                _check_writes_target(path, label, module_prefixes, owners, issues)
             elif name == "created":
                 if path and not path.endswith("/") and "." not in path.split("/")[-1]:
                     issues.append(Issue("E_SCOPE_DECL_INVALID", path, 0,
@@ -564,6 +641,7 @@ def declaration_issues(block: dict[str, Any], task: dict[str, Any], *,
                         matches(entry, path) or path.startswith(entry) for entry in baseline)):
                     issues.append(Issue("E_SCOPE_DECL_INVALID", path, 0,
                                         "created 只对基线（HEAD）里不存在的路径有效；既有文件用 writes"))
+                _check_created_global(path, label, block, blocks, owners, issues)
             elif name == "materialized" and not path.startswith(MATERIALIZE_PREFIXES):
                 issues.append(Issue("E_SCOPE_DECL_INVALID", path, 0,
                                     "materialized 只许 tests/fixtures/ 与 dispatch/ 下的路径"))
@@ -579,7 +657,7 @@ def declaration_issues(block: dict[str, Any], task: dict[str, Any], *,
         if is_forbidden(path, forbidden):
             issues.append(Issue("E_SCOPE_DECL_INVALID", path, 0, "modified 的目标不得在禁区"))
             continue
-        if owner_by_path.get(path) != label:
+        if not any(entry.path == path and entry.owner == label for entry in owners):
             issues.append(Issue("E_SCOPE_DECL_INVALID", path, 0,
                                 "modified 只许改 OWNERS 表里属于本任务的路径；机器块围栏不再作为免检凭证"))
         if not _line_ranges(entry) and not entry.get("fields"):
@@ -636,8 +714,13 @@ def _coverage(task: dict[str, Any], path: str, file: Any) -> Issue | None:
 def judge_file(file: Any, path: str, block: dict[str, Any], task: dict[str, Any], *,
                owners: Sequence[OwnerEntry] = (),
                baseline: frozenset[str] | None = None,
-               repo: RepoIndex | None = None) -> Issue | None:
-    """单个被改路径的有序判定（forbidden → 删除 → 声明 → 派生属主）。"""
+               repo: RepoIndex | None = None,
+               blocks: Sequence[dict[str, Any]] | None = None) -> Issue | None:
+    """单个被改路径的有序判定（forbidden → 删除 → 声明 → 派生属主）。
+
+    ``blocks`` 给定时先按全局属主判：旧图任务改已移交模块必须红（F2）。纯
+    ``import_only`` 的单行改动是旧图的迁移通道，仍按局部声明放行。
+    """
     changes = getattr(file, "changes", ())
     line = min((change.line for change in changes), default=1)
     patterns = block.get("forbidden")
@@ -669,6 +752,10 @@ def judge_file(file: Any, path: str, block: dict[str, Any], task: dict[str, Any]
             return None
         return _drift(path, min(bad, default=line),
                       "已声明 import_only 却改了实现行；必须能证明每处变更都是完整单行 import", changes)
+
+    global_drift = _global_owner_drift(path, line, block, task, blocks, owners, changes)
+    if global_drift is not None:
+        return global_drift
 
     modules = modules_of(block)
     best: tuple[str, int] | None = None
@@ -708,8 +795,13 @@ def judge_file(file: Any, path: str, block: dict[str, Any], task: dict[str, Any]
 # ------------------------------------------------------------ 注册与物化
 
 
-def check_registration(block: dict[str, Any], findings: list[dict[str, str]]) -> None:
-    """注册时的属主派生：模块 / OWNERS 表 / 交叉图冲突；只判不写。"""
+def check_registration(
+    block: dict[str, Any], findings: list[dict[str, str]], root: str | Path = "."
+) -> None:
+    """注册时的属主派生：模块 / OWNERS 表 / 交叉图冲突；只判不写。
+
+    ``root`` 是注册口传入的项目根；跨图查询一律相对它，不看进程 cwd（F6）。
+    """
     tasks = block.get("tasks")
     documents = [task for task in tasks if isinstance(task, dict)] if isinstance(tasks, list) else []
     if not any(isinstance(task.get("declarations"), dict)
@@ -719,7 +811,7 @@ def check_registration(block: dict[str, Any], findings: list[dict[str, str]]) ->
     for issue in owner_issues(owners):
         findings.append(drawing_finding(issue.code, issue.path, issue.detail))
     known = {task_label(block, task) for task in documents}
-    for other in _latest_blocks("."):
+    for other in _latest_blocks(root):
         known.update(task_label(other, task)
                      for task in (other.get("tasks") if isinstance(other.get("tasks"), list) else [])
                      if isinstance(task, dict))
@@ -733,7 +825,7 @@ def check_registration(block: dict[str, Any], findings: list[dict[str, str]]) ->
                 "E_OWNER_DUPLICATE", f"/architecture/modules/{module}",
                 f"模块 {module} 被多个任务声明：{' / '.join(labels)}"))
     drawing_id = block.get("drawing_id")
-    for other in _latest_blocks("."):
+    for other in _latest_blocks(root):
         if other.get("drawing_id") == drawing_id:
             continue
         for module in sorted(set(modules_of(block)) & set(modules_of(other))):

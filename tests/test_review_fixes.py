@@ -107,3 +107,78 @@ class F1RegistryIndexTest(unittest.TestCase):
         self.assertIn("E_REVISION_REWRITTEN", [item["code"] for item in findings])
         self.assertIn("E_REVISION_NOT_MONOTONIC", [item["code"] for item in findings])
 
+
+class F2GlobalOwnerTest(unittest.TestCase):
+    """判 diff / 判声明按全局属主：旧图任务改已移交模块必须红。"""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.old = read_block(OLD_DRAWING)
+        cls.new = read_block(NEW_DRAWING)
+        cls.blocks = [cls.old, cls.new]
+        cls.old_tasks = {task["task_id"]: task for task in cls.old["tasks"]}
+        cls.owners = ownership.load_owners(ROOT)
+        cls.repo = ownership.repo_index(ROOT)
+
+    def judge(self, path: str, task: str) -> list[dict]:
+        return judge([file_diff(path)], self.old, self.old_tasks[task],
+                     owners=self.owners, repo=self.repo, blocks=self.blocks)
+
+    def test_old_task_cannot_change_a_handed_over_module(self) -> None:
+        finding, = self.judge("src/codist/ledger.py", "T01")
+        self.assertEqual(finding["code"], "E_SCOPE_DRIFT")
+        self.assertIn("已移交，现属主是 DRW-0002/T09", finding["detail"])
+
+    def test_old_task_changing_its_own_module_is_still_green(self) -> None:
+        self.assertEqual(self.judge("src/codist/plan.py", "T04"), [])
+
+    def test_import_only_migration_line_is_still_allowed(self) -> None:
+        """旧图对已移交模块的单行 import 迁移是 T10 C-09 的既有命令，不误伤。"""
+        diff = FileDiff(
+            "src/codist/drawing.py",
+            (ChangedLine(41, "-", "from .ledger import Ledger, LedgerBusy"),
+             ChangedLine(41, "+", "from .ledger_store import Ledger, LedgerBusy")),
+        )
+        self.assertEqual(
+            judge([diff], self.old, self.old_tasks["T01"], owners=self.owners,
+                  repo=self.repo, blocks=self.blocks),
+            [],
+        )
+
+    def test_created_declaration_on_a_handed_over_path_is_rejected(self) -> None:
+        task = copy.deepcopy(self.old_tasks["T01"])
+        task["declarations"]["created"] = [
+            {"path": "src/codist/ledger.py", "reason": "越权认领"}
+        ]
+        issues = ownership.declaration_issues(self.old, task, owners=self.owners,
+                                              blocks=self.blocks)
+        self.assertTrue(any(issue.code == "E_SCOPE_DECL_INVALID" for issue in issues), issues)
+        detail = " ".join(issue.detail for issue in issues)
+        self.assertIn("已移交，现属主是 DRW-0002/T09", detail)
+
+
+class F3WritesPrefixTest(unittest.TestCase):
+    """``writes`` 的目录前缀不得覆盖 OWNERS 表里别人拥有的具体路径。"""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.drawing = read_block(NEW_DRAWING)
+        cls.tasks = {task["task_id"]: task for task in cls.drawing["tasks"]}
+        cls.owners = ownership.load_owners(ROOT)
+
+    def issues(self, task_id: str, writes: list[str]):
+        task = copy.deepcopy(self.tasks[task_id])
+        task["declarations"]["writes"] = writes
+        return ownership.declaration_issues(self.drawing, task, owners=self.owners)
+
+    def test_directory_prefix_cannot_eat_another_owners_file(self) -> None:
+        issues = self.issues("T02", ["docs/"])
+        self.assertTrue(any(issue.code == "E_SCOPE_DECL_INVALID" for issue in issues), issues)
+        hit = [issue for issue in issues if issue.path == "docs/"]
+        detail = " ".join(issue.detail for issue in hit)
+        self.assertIn("docs/PROGRESS.md", detail)
+        self.assertIn("DRW-0002/T01", detail)
+
+    def test_owner_may_write_its_own_exact_file(self) -> None:
+        self.assertEqual(self.issues("T01", ["docs/PROGRESS.md"]), [])
+
