@@ -101,8 +101,13 @@ def check_schema(block: dict[str, Any], findings: list[dict[str, str]]) -> int |
     return version
 
 
-def check(block: dict[str, Any], findings: list[dict[str, str]]) -> None:
-    """``@2`` 起判声明闭集；``@1`` 只读兼容、不判闭集。"""
+def check(
+    block: dict[str, Any], findings: list[dict[str, str]], root: Any = "."
+) -> None:
+    """``@2`` 起判声明闭集；``@1`` 只读兼容、不判闭集。
+
+    ``root`` 是注册口传入的项目根（F6 的统一签名）；本检查是纯声明判定，用不到它。
+    """
     if schema_version(block.get("schema")) != LATEST_SCHEMA:
         return
     tasks = block.get("tasks")

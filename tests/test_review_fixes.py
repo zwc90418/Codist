@@ -263,3 +263,40 @@ class F5PreviousArtifactTest(unittest.TestCase):
             decision.check(block, findings, root)
         self.assertEqual(findings, [])
 
+
+class F6RootTest(unittest.TestCase):
+    """``--root`` 必须进检查器链：异 cwd 下也要 pass，不能读 cwd 的 "."。"""
+
+    def test_ownership_registration_uses_the_given_root(self) -> None:
+        block = read_block(NEW_DRAWING)
+        findings: list[dict[str, str]] = []
+        previous = os.getcwd()
+        with tempfile.TemporaryDirectory() as temporary:
+            os.chdir(temporary)
+            try:
+                ownership.check_registration(block, findings, ROOT)
+            finally:
+                os.chdir(previous)
+        self.assertEqual(findings, [])
+
+    def test_drawing_check_from_foreign_cwd_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "repo"
+            root.mkdir()
+            for name in ("drawings", "ledger", "prd", "docs"):
+                shutil.copytree(ROOT / name, root / name,
+                                ignore=shutil.ignore_patterns("__pycache__", "*.tmp"))
+            environment = dict(os.environ, PYTHONPATH=str(ROOT / "src"),
+                               PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
+            result = subprocess.run(
+                [sys.executable, "-m", "codist.drawing", "check",
+                 str(root / "drawings" / "DRW-0002.md"), "--root", str(root)],
+                cwd=temporary, env=environment, capture_output=True, text=True,
+                encoding="utf-8", timeout=120, check=False,
+            )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("pass", result.stdout)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()

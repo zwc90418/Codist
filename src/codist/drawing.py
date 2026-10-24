@@ -77,16 +77,20 @@ def load_checker(spec: CheckModule):
 
 
 def run_attached_checks(
-    block: dict[str, Any], findings: list[dict[str, str]]
+    block: dict[str, Any], findings: list[dict[str, str]], root: str | Path = "."
 ) -> list[str]:
-    """按 ``CHECK_MODULES`` 调用已就位的检查器，返回缺失的模块名列表。"""
+    """按 ``CHECK_MODULES`` 调用已就位的检查器，返回缺失的模块名列表。
+
+    检查器统一签名 ``(block, findings, root)``：``root`` 是 ``--root`` 指定的项目根，
+    检查器不得依赖进程 cwd（F6）。
+    """
     missing: list[str] = []
     for spec in CHECK_MODULES:
         function = load_checker(spec)
         if function is None:
             missing.append(spec.module)
             continue
-        function(block, findings)
+        function(block, findings, root)
     return missing
 
 
@@ -100,6 +104,7 @@ def validate_machine(
     artifact_dir: str | Path | None = None,
     prd_registry_entries: Iterable[dict[str, Any]] | None = None,
     missing_checkers: list[str] | None = None,
+    root: str | Path = ".",
 ) -> list[dict[str, str]]:
     """校验机器块。
 
@@ -111,6 +116,7 @@ def validate_machine(
     - ``ledger_events`` / ``artifact_dir``：账本事件与 ``prd/`` 产物目录；
       ``None`` 跳过对应一侧。``prd_registry_entries`` 是 ``prd/REGISTRY.json``。
     - ``missing_checkers``：传入列表时收集未就位的检查器，供注册门禁判定六项。
+    - ``root``：项目根；检查器统一按它定位，不看进程 cwd（F6）。
     """
     if stage not in {"list", "full"}:
         raise ValueError(f"未知阶段：{stage}")
@@ -123,7 +129,7 @@ def validate_machine(
     check_ids(block, findings)
     confirmed = _check_ledger_revision(block, ledger_events, findings)
     check_revision(block, registry_entries, findings, ledger_confirms=confirmed)
-    absent = run_attached_checks(block, findings)
+    absent = run_attached_checks(block, findings, root)
     if missing_checkers is not None:
         missing_checkers.extend(absent)
     run_checks(block, prd_block, findings)
@@ -210,6 +216,7 @@ def check_file(
             ledger_events=ledger.verified_events(),
             artifact_dir=Path(root) / "prd",
             prd_registry_entries=load_prd_registry(root),
+            root=root,
         )
 
     prd_block, prd_findings = read_prd_block(root, block)
@@ -227,6 +234,7 @@ def check_file(
             artifact_dir=Path(root) / "prd",
             prd_registry_entries=load_prd_registry(root),
             missing_checkers=missing,
+            root=root,
         )
         findings = prd_findings + findings
         if findings:

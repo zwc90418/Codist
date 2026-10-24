@@ -37,7 +37,7 @@ def fake_checkers():
     stubs = {}
     for module_name, attribute in names.items():
         module = types.ModuleType(f"codist.{module_name}")
-        setattr(module, attribute, lambda block, findings: None)
+        setattr(module, attribute, lambda block, findings, root=None: None)
         stubs[f"codist.{module_name}"] = module
     with mock.patch.dict(sys.modules, stubs):
         yield

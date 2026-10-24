@@ -69,7 +69,7 @@ def write_stub_modules(modules: dict[str, str]):
     stubs = {}
     for module_name, attribute in modules.items():
         module = types.ModuleType(f"codist.{module_name}")
-        setattr(module, attribute, lambda block, findings: None)
+        setattr(module, attribute, lambda block, findings, root=None: None)
         stubs[f"codist.{module_name}"] = module
     return mock.patch.dict(sys.modules, stubs)
 
