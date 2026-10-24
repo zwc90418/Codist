@@ -343,8 +343,10 @@ def check_revision(
 ) -> None:
     """版本唯一性：无条目必须 1；同版本看 hash；否则必须 max+1。
 
-    ``ledger_confirms`` 为真时，registry 的旧 hash 只是索引过期，交给注册门禁报
-    ``E_REGISTRY_MISMATCH``，不再重复报 ``E_REVISION_REWRITTEN``。
+    ``ledger_confirms`` 为真表示账本已确认同 ``(drawing_id, revision, drawing_hash)``：
+    ``REGISTRY`` 只是索引，索引缺失或过期不得反过来要求 rev1 / 报单调性错。
+    registry 的旧 hash 只是索引过期，交给注册门禁报 ``E_REGISTRY_MISMATCH``，不再
+    重复报 ``E_REVISION_REWRITTEN``。
     """
     revision = block.get("revision")
     if not is_int(revision):
@@ -363,6 +365,9 @@ def check_revision(
         if stored.get("drawing_hash") != current and not ledger_confirms:
             add(findings, "E_REVISION_REWRITTEN", "/revision",
                 f"{drawing_id} rev{revision} 已存在且 drawing_hash 不同；同版本不许改写")
+        return
+    if ledger_confirms:
+        # 账本已确认这一版：registry 缺失只是索引滞后，不是版本错。
         return
     if not versions:
         if revision != 1:
