@@ -5,7 +5,7 @@
 ```codist-drawing
 {
   "schema": "codist/drawing@2",
-  "drawing_id": "DRW-9990",
+  "drawing_id": "DRW-9002",
   "revision": 1,
   "title": "milestone not ready",
   "milestone": "M2",
@@ -179,7 +179,7 @@
   "confirmation": {
     "by": "operator",
     "at": "2026-10-24T00:00:00.000Z",
-    "drawing_hash": "d8c6ab707c41a2505fc77fc82948219e7a5047f166b2f9880b2656c52f3e0a3f"
+    "drawing_hash": "dc88eaeb73dc3378b17837091ddaa2bc212ea80f9c993f39ee34c46ee3cfced0"
   }
 }
 ```
