@@ -38,7 +38,7 @@ exit=2
 ## 行数
 
 - `src/codist/scope_drift.py`：539 → 272 行（≤400，净减 267）。
-- `src/codist/ownership.py`：773 行（新增；六条规则 + 声明判定 + OWNERS 读写都在这一个模块里）。
+- `src/codist/ownership.py`：779 行（新增；六条规则 + 声明判定 + OWNERS 读写都在这一个模块里）。
 
 ## 注册口证据（T01 复核 §5.3）
 
@@ -64,6 +64,7 @@ exit=2
 | `8bcbc59` | C-02：五类声明正反例 |
 | `239da43` | C-08：两图自检 |
 | `9eb0ab9` | C-01：`ownership.py` 排版收敛（行为不变） |
+| `9f052c0` | C-01：`modified` 目标路径统一规范化后再比对 |
 | `ce5e306` | 本收据与 `proposal-1.md` |
 
 ## 终局
