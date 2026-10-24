@@ -225,7 +225,7 @@ def _task_ids(block: dict[str, Any] | None) -> set[str]:
 
 
 def _milestone_ids(root: str | Path) -> set[str] | None:
-    """读已确认的里程碑划分；文件缺失或坏掉返回 ``None``（跳过，不误拒）。"""
+    """读已确认的里程碑划分；读不到或坏 JSON 返回 ``None``（调用方按无法确证拒绝，F10）。"""
     try:
         text = (Path(root) / "docs" / "plan.milestones.json").read_text(encoding="utf-8")
         data = json.loads(text)
@@ -265,7 +265,9 @@ def _prerequisite_issue(value: Any, block: dict[str, Any], root: str | Path) -> 
         if len(args) != 1:
             return "milestone_confirmed 只接受一个里程碑 id"
         ids = _milestone_ids(root)
-        return None if ids is None or args[0] in ids \
+        if ids is None:
+            return "milestone_confirmed 无法确证：docs/plan.milestones.json 读不到或不是合法 JSON"
+        return None if args[0] in ids \
             else f"milestone_confirmed({args[0]}) 指不到已确认划分里的里程碑"
     return None if len(args) == 1 and PACKAGE_PATTERN.fullmatch(args[0]) is not None \
         else "package_installed 只接受一个可导入的包名"

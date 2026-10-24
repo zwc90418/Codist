@@ -251,6 +251,27 @@ class PredicateTest(unittest.TestCase):
         block["tasks"][0]["prerequisite"] = ["milestone_confirmed(M99)"]
         self.assertEqual(codes(check(block)), ["E_PREREQUISITE_UNKNOWN"])
 
+    def test_milestone_table_missing_is_rejected_not_skipped(self) -> None:
+        """F10：配置读不到 ≠ 合法；按 E_PREREQUISITE_UNKNOWN 拒绝。"""
+        block = copy.deepcopy(block_0002())
+        block["tasks"][0]["prerequisite"] = ["milestone_confirmed(M99)"]
+        with tempfile.TemporaryDirectory() as tmp:
+            findings = check(block, Path(tmp))
+        self.assertEqual(codes(findings), ["E_PREREQUISITE_UNKNOWN"])
+        self.assertIn("读不到", findings[0]["message"])
+
+    def test_milestone_table_corrupt_is_rejected_not_skipped(self) -> None:
+        """F10：坏 JSON 同样按无法确证拒绝。"""
+        block = copy.deepcopy(block_0002())
+        block["tasks"][0]["prerequisite"] = ["milestone_confirmed(M99)"]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "docs").mkdir()
+            (root / "docs" / "plan.milestones.json").write_text("{not json", encoding="utf-8")
+            findings = check(block, root)
+        self.assertEqual(codes(findings), ["E_PREREQUISITE_UNKNOWN"])
+        self.assertIn("读不到", findings[0]["message"])
+
 
 def write_manual(root: Path, lines: list[str]) -> Path:
     directory = root / "dispatch" / "M1"
