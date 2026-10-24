@@ -131,10 +131,12 @@ class ScopeDriftTest(unittest.TestCase):
                 self.assertEqual(finding["code"], "E_SCOPE_DRIFT")
         self.assertEqual(self.fixture_cli("impl-line.diff").returncode, 2)
 
-    def test_w23_outgoing_edge_claims_target_module(self) -> None:
+    def test_w23_authority_symbol_does_not_grant_write(self) -> None:
+        """AC-78 rev11：authority_of 只作引用，写权只按“模块声明 + path_prefix”判。"""
         task = {"declarations": {"authority_of": ["ledger_store#events"]}}
         self.assertEqual(self.check(diff("src/codist/ledger_store.py"), task), [])
-        self.assertEqual(self.check(diff("src/codist/ledger_codes.py"), task), [])
+        finding, = self.check(diff("src/codist/ledger_codes.py"), task)
+        self.assertEqual(finding["code"], "E_SCOPE_DRIFT")
 
     def test_wiring_is_exact_symbol_outgoing_one_hop_and_ignores_entrypoints(self) -> None:
         task = {"declarations": {"authority_of": ["ledger_store#events"]}}
