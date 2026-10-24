@@ -60,6 +60,31 @@ class GitignoreLockRuleTest(unittest.TestCase):
             code, _ = check_ignore(Path("tests/fixtures/replay/ledger/.lock"), cwd=copy)
             self.assertNotEqual(code, 0, "撤掉覆盖者后夹具锁文件应当不再被忽略")
 
+    def test_real_rotate_archives_a_segment_and_keeps_lock_ignored(self) -> None:
+        """真跑一次 rotate：退出 0、归档段出现、``ledger/.lock`` 仍被忽略。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / "repo"
+            (copy / "ledger").mkdir(parents=True)
+            shutil.copy(IGNORE, copy / ".gitignore")
+            shutil.copy(ROOT / "ledger" / "current.jsonl", copy / "ledger" / "current.jsonl")
+            subprocess.run(["git", "init", "-q"], cwd=copy, check=True)
+            env = {"PYTHONPATH": str(ROOT / "src"), "PYTHONIOENCODING": "utf-8"}
+            before = sum(1 for line in (copy / "ledger/current.jsonl").read_text(encoding="utf-8").splitlines()
+                         if line.strip())
+            done = subprocess.run(
+                [sys.executable, "-m", "codist.ledger", "rotate", "--force", "--root", str(copy)],
+                cwd=copy, env=env, capture_output=True, text=True, encoding="utf-8", timeout=120)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            archive = sorted((copy / "ledger" / "archive").glob("segment-*.jsonl"))
+            self.assertTrue(archive, "rotate 必须留下归档段")
+            archived = sum(1 for line in archive[-1].read_text(encoding="utf-8").splitlines() if line.strip())
+            self.assertEqual(archived, before, "归档段必须覆盖原来的全部事件")
+            code, _ = check_ignore(Path("ledger/.lock"), cwd=copy)
+            self.assertEqual(code, 0, "rotate 之后锁文件仍必须被忽略")
+            status = subprocess.run(["git", "status", "--porcelain"], cwd=copy,
+                                    capture_output=True, text=True)
+            self.assertNotIn(".lock", status.stdout, "锁文件不得以未跟踪身份出现在 status 里")
+
 
 if __name__ == "__main__":
     unittest.main()

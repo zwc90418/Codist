@@ -1,0 +1,132 @@
+"""X-09 的真实持锁收据（rev24）：一个子进程真持锁，写入口必须退 4，``ledger rotate`` 退 2。
+
+跟 ``test_ledger_busy`` 的区别：那边用 mock 造 ``LedgerBusy``，只能证明"接住了这个异常"；
+这里用另一个进程真的锁住 ``ledger/.lock``，证明"锁真的会传播到写入口"。
+
+实测口径（2026-10-25，真持锁）：
+- ``drawing check`` / ``plan --check`` / ``plan --write`` / ``milestones confirm`` → **4**，首行 ``E_LEDGER_BUSY``；
+- ``ledger rotate --force`` → **2**，同样点名 ``E_LEDGER_BUSY``；
+- ``prd check``（已注册版的重复校验）与 ``ledger verify`` 是只读面 → **0**，它们不抢锁。
+  这是实测事实，rev24 的 X-09 按它改写，不再声称"四个入口全 4"。
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ENV = {**os.environ, "PYTHONPATH": str(ROOT / "src"), "PYTHONIOENCODING": "utf-8"}
+
+HOLDER = r"""
+import os, sys, time
+from pathlib import Path
+
+root = Path(sys.argv[1])
+flag = Path(sys.argv[2])
+lock = root / "ledger" / ".lock"
+lock.parent.mkdir(parents=True, exist_ok=True)
+fd = os.open(lock, os.O_RDWR | os.O_CREAT, 0o644)
+if os.fstat(fd).st_size == 0:
+    os.write(fd, b"\0")
+os.lseek(fd, 0, os.SEEK_SET)
+if os.name == "nt":
+    import msvcrt
+    msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+else:
+    import fcntl
+    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+flag.write_text("locked", encoding="utf-8")
+time.sleep(120)
+"""
+
+
+class RealLockTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name) / "repo"
+        self.root.mkdir()
+        for name in ("prd", "docs", "drawings"):
+            shutil.copytree(ROOT / name, self.root / name)
+        (self.root / "ledger").mkdir()
+        shutil.copy(ROOT / "ledger" / "current.jsonl", self.root / "ledger" / "current.jsonl")
+        self.flag = Path(self.tmp.name) / "locked.flag"
+        self.holder: subprocess.Popen[bytes] | None = None
+
+    def start_holder(self) -> None:
+        self.holder = subprocess.Popen(
+            [sys.executable, "-c", HOLDER, str(self.root), str(self.flag)],
+            cwd=str(self.root), env=ENV, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        deadline = time.time() + 20
+        while time.time() < deadline:
+            if self.flag.exists():
+                return
+            if self.holder.poll() is not None:
+                self.fail("持锁子进程提前退出")
+            time.sleep(0.05)
+        self.fail("20 秒内没拿到锁")
+
+    def stop_holder(self) -> None:
+        if self.holder is not None:
+            self.holder.kill()
+            self.holder.wait(timeout=10)
+            self.holder = None
+
+    def tearDown(self) -> None:
+        self.stop_holder()
+
+    def run_cli(self, *args: str) -> tuple[int, str]:
+        done = subprocess.run(
+            [sys.executable, "-m", *args, "--root", str(self.root)],
+            cwd=str(self.root), env=ENV, capture_output=True, text=True,
+            encoding="utf-8", timeout=180)
+        return done.returncode, (done.stdout or "") + (done.stderr or "")
+
+    def test_write_entries_exit_4_under_real_lock(self) -> None:
+        self.start_holder()
+        cases = {
+            "drawing": ("codist.drawing", "check", "drawings/DRW-0001.md"),
+            "plan-check": ("codist.plan", "--check"),
+            "plan-write": ("codist.plan", "--write"),
+            "milestones-confirm": ("codist.milestones", "confirm", "docs/MILESTONES.draft.md"),
+        }
+        for name, args in cases.items():
+            with self.subTest(entry=name):
+                code, output = self.run_cli(*args)
+                self.assertEqual(code, 4, f"{name}: {output[:200]}")
+                self.assertIn("E_LEDGER_BUSY", output, name)
+
+    def test_read_only_entries_do_not_take_the_lock(self) -> None:
+        """实测口径：已注册版重复校验与 verify 是只读面，不吃锁（所以 0 才是对的）。"""
+        self.start_holder()
+        for name, args in {
+            "prd-check": ("codist.prd", "check", "prd/PRD-0001.md"),
+            "ledger-verify": ("codist.ledger", "verify", "--full"),
+        }.items():
+            with self.subTest(entry=name):
+                code, output = self.run_cli(*args)
+                self.assertEqual(code, 0, f"{name}: {output[:200]}")
+
+    def test_ledger_rotate_exits_2_with_the_code(self) -> None:
+        self.start_holder()
+        code, output = self.run_cli("codist.ledger", "rotate", "--force")
+        self.assertEqual(code, 2, output[:200])
+        self.assertIn("E_LEDGER_BUSY", output)
+
+    def test_rotate_succeeds_after_release(self) -> None:
+        self.start_holder()
+        self.assertEqual(self.run_cli("codist.ledger", "rotate", "--force")[0], 2)
+        self.stop_holder()
+        code, output = self.run_cli("codist.ledger", "rotate", "--force")
+        self.assertEqual(code, 0, output[:300])
+
+
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()

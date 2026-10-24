@@ -83,7 +83,7 @@ rev8 改了四处口径：REQ-54 补"缓存缺失仍按 REQ-04 重建"，REQ-55 
 
 七个任务：T01 建跨段读取面、切段、HEAD 与 `prd` 的拒绝出口；T02 做冷启动恢复；T04 把派生视图迁到读取面上并补 `plan` 的出口；T05 做越界判定；T06 补 `drawing` 与 `milestones` 的出口；T07 做 DSH 会话通道；T03 收口。T02、T04、T05、T07 只依赖 T01；T06 依赖 T01 与 T04（它那条 `test_cli_exit` 要同时看见四个消费者）；T03 依赖其余全部。
 
-收口任务刻意重复各任务的 e2e：它要证明的不是"每条命令单独能跑"，而是"一起跑也成立"。所以它 13 步里有近一半是别人的收据，这不算空话——但它自己必须多断言一件别人没断言的事（事件数不变、already 不新增事件）。
+收口任务刻意重复各任务的 e2e：它要证明的不是"每条命令单独能跑"，而是"一起跑也成立"。所以它 18 步里有近一半是别人的收据，这不算空话——但它自己必须多断言一件别人没断言的事（事件数不变、already 不新增事件）。
 
 ## 接线
 
@@ -1108,7 +1108,7 @@ rev22 尤其不做：不加模块、不加入口、不加 wiring、不动 `miles
           "action": "验能力表闭集与 append 的 E_CAPABILITY",
           "run": {
             "id": "C-14",
-            "cmd": "{python} -m unittest tests.test_ledger_codes",
+            "cmd": "{python} -m unittest tests.test_capability_table",
             "expect_exit": 0
           }
         },
@@ -1641,7 +1641,7 @@ rev22 尤其不做：不加模块、不加入口、不加 wiring、不动 `miles
           "id": "D-07",
           "kind": "artifact",
           "name": "规则⑤收紧：writes 只认无模块 authority 的路径",
-          "shape": "writes 不许认领 src/**、tests/test_<模块>.py，或任何模块的 path_prefix——这些必须走 authority_of 或规则③；违反报 E_SCOPE_DECL_INVALID。created 只对 HEAD 里不存在的路径有效（HEAD 里已有就报错）。modified 只许改 codist-drawing 围栏里的行，围栏外出现新增行即拒。另增 forced：按文件指名一个既有测试/文档由本任务改组，理由必填"
+          "shape": "writes 不许认领 src/**、tests/test_<模块>.py，或任何模块的 path_prefix——这些必须走 authority_of 或规则③；违反报 E_SCOPE_DECL_INVALID。created 只对 HEAD 里不存在的路径有效（HEAD 里已有就报错）。modified 只许改 codist-drawing 围栏里的行，围栏外出现新增行即拒。**不提供 per-task 例外**：`forced` 不在 `@2` 闭集里；入口级测试与文档的属主一律由仓库级 `OWNERS.json` 派生（一文件一属主、理由必填）"
         }
       ],
       "expected": [
@@ -2224,7 +2224,7 @@ rev22 尤其不做：不加模块、不加入口、不加 wiring、不动 `miles
           "id": "X-07",
           "kind": "machine",
           "run": "C-13",
-          "assert": "C-13 退出 0：里程碑提案与当前 PRD rev8 一致，6 个里程碑覆盖 55 条需求"
+          "assert": "C-13 退出 0：里程碑提案与当前 PRD rev11 一致，6 个里程碑覆盖 61 条需求；C-20（AC-29）另证 propose 只打印不写盘"
         },
         {
           "id": "X-08",
@@ -2236,13 +2236,25 @@ rev22 尤其不做：不加模块、不加入口、不加 wiring、不动 `miles
           "id": "X-09",
           "kind": "machine",
           "run": "C-18",
-          "assert": "T03 的提交 diff 不含 tests/test_cli_exit.py 与 tests/test_plan_segments.py"
+          "assert": "真实持锁下写入口退 4（drawing check / plan --check / plan --write / milestones confirm），`ledger rotate` 退 2 且点名 E_LEDGER_BUSY；只读面（已注册版 prd check、ledger verify）不吃锁、退 0——收据 `tests.test_ledger_busy_real`；T03 的提交 diff 不含 tests/test_cli_exit.py 与 tests/test_plan_segments.py"
         },
         {
           "id": "X-10",
           "kind": "machine",
           "run": "C-17",
           "assert": "rev22-commits.txt 里的每个 (sha, task) 都被 scope_drift 判为退出 0"
+        },
+        {
+          "id": "X-11",
+          "kind": "machine",
+          "run": "C-19",
+          "assert": "C-19 退出 0：worker 追加 prd.registered 被拒（E_CAPABILITY）且账本恰多一条 capability.denied；未登记事件类型同样留痕；合法写不产生该事件；留痕 payload 不含被拒内容"
+        },
+        {
+          "id": "X-12",
+          "kind": "machine",
+          "run": "C-20",
+          "assert": "C-20 退出 0，打印 PRD rev11 的 61 条需求；跑前跑后 docs/plan.milestones.json 与 docs/MILESTONES.draft.md 的 sha256 不变；显式给不存在的 --prd 退 3"
         }
       ],
       "must_not": [
@@ -2501,12 +2513,20 @@ rev22 尤其不做：不加模块、不加入口、不加 wiring、不动 `miles
             "id": "DEC-26",
             "gap": "rev23 的 created 是死类、modified 只判围栏、head_paths 读 git（p1-2/p1-3）",
             "options": "①在 rev24 重写这三条判定 ②交给 rev25 的实现轮 ③只改合同措辞",
-            "decision": "②：scope_drift 的判定已在 DRW-0002/T02 与新判定器里重写（属主派生 + `--baseline` + 行区间），本图（DRW-0001）不再拥有那段代码；rev24 只把这三条从本图的判据里去掉，改由 0002 的 `scope_drift` 收据承担",
+            "decision": "②：本图不再承担 created / modified / head_paths 三条判定——rev24 已把 T05 的 D-07 改成 OWNERS 派生、删掉 T05 的 `forced` 要求，判据由 DRW-0002 的 `scope_drift`（属主派生 + `--baseline` + 行区间）承担；本图只保留“反向判历史提交”的收据（C-17/C-18）",
             "owner": "supervisor",
             "revisit": "rev25（在 0002 的判定器上补 0001 的回归夹具）"
+          },
+          {
+            "id": "DEC-27",
+            "gap": "契约作者派生分类的“段检测”在真实历史上不可用：revision_segment(23) 会把 151 条提交都算进 rev23，其中 12 条被判成契约作者提交（rev23 p1-1 的实质没修）",
+            "options": "①在本轮重写段检测 ②只交规则函数并登记债务 ③删掉 C-18",
+            "decision": "②：rev24 新增纯函数 segment_errors（恰好一条 + 必须在最前）与 5 条合成反例，C-18 只验规则面；真实历史的“段”如何切（按注册事件切还是按图纸 revision 字段切）需要重写 revision_segment，登记 G-43，owner=supervisor、到期 rev25",
+            "owner": "supervisor",
+            "revisit": "rev25（重写段检测并接回 C-18 的真实历史断言）"
           }
         ],
-        "decision_refs": ["DEC-23", "DEC-24", "DEC-25", "DEC-26"],
+        "decision_refs": ["DEC-23", "DEC-24", "DEC-25", "DEC-26", "DEC-27"],
         "authority_of": [],
         "idempotency": {
           "key": [
@@ -2532,9 +2552,9 @@ rev22 尤其不做：不加模块、不加入口、不加 wiring、不动 `miles
   ],
   "confirmation": {
     "by": "operator",
-    "at": "2026-10-24T21:39:01Z",
-    "drawing_hash": "cbae5518ec0816823b6d17aa6d105fee5dc2d7f253a16da09ef6a1a2651f68a8",
-    "capability_ref": "DRW-0001@rev24#cbae5518ec0816823b6d17aa6d105fee5dc2d7f253a16da09ef6a1a2651f68a8"
+    "at": "2026-10-24T21:54:57Z",
+    "drawing_hash": "28cfa8daf37d441dd028a323c87433366e38740aeab97bb33a0f131edc625422",
+    "capability_ref": "DRW-0001@rev24#28cfa8daf37d441dd028a323c87433366e38740aeab97bb33a0f131edc625422"
   }
 }
 ```

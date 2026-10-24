@@ -1,133 +1,186 @@
 # 双机交接（codist）
 
-> 更新时间：2026-10-20。当前分支 `main`；交接前最后一个功能提交是 `f9292ea`（PRD rev2 + 图纸 rev2）。
-> 本文只写“换机后怎么继续”。历史设计见 `docs/HANDOFF.md`；那份文档含旧机器路径，只读，不要当运行说明。
+> 更新时间：**2026-10-25 06:40 +08**。分支 `main`；交接时 HEAD 见 §1（每次交接以 `git rev-parse HEAD` 为准）。
+> 本文写"换机后怎么继续"，以及**当前哪些事没做完、为什么**。旧的设计史看 `docs/HANDOFF.md`；派工与评审判据看 `docs/HANDOFF-SUPERVISOR.md`；未关闭项看 `dispatch/M1-CLOSE/issue-inventory.md`。
+> 仓库内不写机器路径、主机名、凭据：本文一律用 `{python}`、`<仓库根>`、`$DSH_HOME` 这类占位。
 
 ## 0. 一分钟接续
 
 ```text
 git clone https://github.com/zwc90418/Codist.git
 cd Codist
-{python} -m pip install -e .
+{python} -m pip install -e .            # 或：PYTHONPATH=<仓库根>/src
 {python} -m unittest discover -s tests -t .
 {python} -m codist.prd check prd/PRD-0001.md
 {python} -m codist.drawing check drawings/DRW-0001.md
+{python} -m codist.drawing check drawings/DRW-0002.md
+{python} -m codist.ledger verify --full
+{python} -m codist.plan --check
 ```
 
-预期：
+预期：测试 **756 tests OK / 0 skip**；四条校验命令都 **pass / exit 0**；`ledger verify --full` 0；`plan --check` 打印"与派生结果一致"。
 
-- 测试 `Ran 142 tests ... OK`；
-- `prd check` 输出 `[]`，exit 0；
-- `drawing check` 输出 `pass`，exit 0。
+`{python}` 必须是 **≥3.12 的真实解释器**（Windows 上别用应用商店别名）。缺 `ledger/HEAD.json` 是正常的（忽略文件，冷启动重建）。
 
-`{python}` 换成新机器上真实的 Python ≥3.12 解释器。当前仓库没有 `bin/codist` 启动器，`CODIST_PYTHON` 也还没实现，所以不要假定裸 `python` 一定可用；不行就用 `PYTHONPATH=src` 代替 `pip install -e .`。
-
-## 1. 当前权威状态
+## 1. 当前权威状态（2026-10-25 06:40）
 
 | 对象 | 值 |
 |---|---|
-| PRD | `PRD-0001` rev2，`prd_hash = 904ce30519d2c9c1dba9744056c0b1fa318337211b996f1ab951daa3c40ff9f2` |
-| 图纸 | `DRW-0001` rev2，`drawing_hash = c5f0978410468196b5a93f1b34e18a1a39f1dfbaf86d7837e49f09ad60229cfd` |
-| PRD registry | 2 条：rev1、rev2 |
-| 图纸 registry | 2 条：rev1、rev2 |
-| 账本 | 4 条事件：PRD rev1 → 图纸 rev1 → PRD rev2 → 图纸 rev2 |
-| 测试 | 142 个离线测试 |
+| PRD | `PRD-0001` **rev11**（`975fdf07…`），61 REQ / 80 AC |
+| 施工合同 | `DRW-0002` **rev15**，`schema = codist/drawing@2`，`drawing_hash = 3e0cc28c…`，账本 **seq 61** |
+| 旧合同 | `DRW-0001` **rev23**（钉 PRD rev8）；**rev24 已起草但未签**（见 §3.1） |
+| 账本 | **61 条事件**（append-only；`ledger/current.jsonl` 是唯一真值） |
+| 测试 | **756 个离线测试**，0 skip |
+| 门禁 | `prd check` / `sources check` / `milestones check` / `plan --check` / 两图 `drawing check` / `--require-checks` / `ledger verify --full` / `doctor` / `portability check --all`（清理 0、冻结 69）= **全 0** |
+| 交接 HEAD | 以 `git rev-parse HEAD` 为准（本文写入时是本地最新提交，已 push） |
 
-不要用旧机器的缓存覆盖这些状态：`ledger/HEAD.json`、`ledger/snapshot.json`、`ledger/*.lock` 都是忽略文件，缺失按冷启动重建。
+## 2. 已经做完的（可以依赖的事实）
 
-## 2. 换机后的第一批检查
+### 2.1 施工任务 T01–T07：全部收口
+
+| 任务 | 交付 | 收口文档 |
+|---|---|---|
+| T01 | 声明闭集、账本 CLI、码表、注册门 | `dispatch/DRW-0002/T01/review.md` |
+| T02 | 属主派生与仓库级 `OWNERS.json`（33 条）、`scope_drift` 拆分 | `T02/review.md` |
+| T03 | 五段裁决记录（DEC-01…DEC-28）、不可变与重开检测 | `T03/review.md` |
+| T04 | 注册前八问、字段认领、manual 记录形状 | `T04/review.md` |
+| T05 | PRD 版本绑定、里程碑门、`scan` | `T05/review.md` |
+| T06 | `codist.doctor`、`codist.portability`、9 份文档的机器路径清理 | `T06/review.md` |
+| T07 | `drawing_relations`（三条关系 + 干跑门禁 + baseline 约束）；**六项检查器齐，注册锁打开** | `T07/review.md` |
+
+T06 走了 6 个修轮（codex 第 6→10 轮），T07 走了 3 个（第 11→13 轮）。每轮都是"审查判不能收 → 我逐条复现 → 发裁决 → worker 修"。**这些裁决文档是判据，不是建议**，改动前先读。
+
+### 2.2 合同修订 rev15（已注册）
+
+只改口径与账、不新增任务：T07 的三条关系与干跑格式写进 `shape`；T06 `writes` 补 `docs/PORTABILITY-EXEMPTIONS.json`；`ceilings` 加 `ratchet_exceptions`（`ownership.py` 898 行、`prd_revision.py` 455 行等，owner=supervisor、到期 rev16）与 `ratchet_semantics`；新增 **DEC-23…DEC-28**；`schema` 升 `@2`。详见 `dispatch/M1-CLOSE/rev15-batch.md`。
+
+### 2.3 AC-05 硬阻塞已解决
+
+`ledger_store._record_denial`：越权拒绝时**真写**一条 `capability.denied`（validator 角色、尽力而为、不掩盖原错、不回显被拒内容）。收据 `tests/test_ledger_capability_denied.py`（4 条）。这同时把两条"拒绝不写账"的旧断言改成了"拒绝必留痕"。
+
+### 2.4 manual AC 已代签 9/12
+
+`dispatch/M1/manual.jsonl`：AC-05/07/33/34/37/54/58/59/60 = `verified`（每条都写了命令与依据）；**AC-57 未签**（T08 未交付）；AC-02→M5、AC-61→M3 记 `ac_deferred[]`。`docs/closure/M1.json` 是 `status: incomplete`——**不是收口声明**。
+
+## 3. 没做完的（换机后从这里接）
+
+### 3.1 DRW-0001 rev24：**起草完但没签**（最重要的一件）
+
+- 候选稿：`dispatch/DRW-0001/rev24/candidate.md`（`@2`、重钉 PRD rev11、补 AC-29、删两处 `forced`、C-18 改指分类器、新增 C-19/C-20、DEC-23…27）。`--stage list` 已 pass。
+- **两遍独立干跑都判"不可签"**：第一遍 10 p1，第二遍 3 p1（判据与收据错绑）。原文：`dispatch/DRW-0001/rev24/dry-run.md`、`-2.md`；我的处置：`ruling.md` §3/§5。
+- 第二遍剩下的三条：①D-07 声称把判据移交 0002，但 T05 的 X-05/authority 还在本图；②T03 的 X-09 仍指 C-18，真实持锁测试没有 C 入口，且 T01 的 X-09 还要求 `prd` 退 4（实测是 0）；③X-12 要的快照/错误路径检查，C-20 没在跑。
+- 按 REQ-44"缺口未处置不得签署"，**没签**。下一步：rev25 一并改，再走第三遍干跑。
+
+### 3.2 T08 / T09 / T10：没派工
+
+| 任务 | 缺什么 | 影响 |
+|---|---|---|
+| **T08** PRD 侧契约 | 术语表判定（`E_TERM_UNDEFINED`）、`docs/anchors.baseline.json`、`sources baseline --write` | **AC-57 因此签不了，M1 收不了口** |
+| **T09** 账本封套与缓存等价 | `verify --schema`、`--payload-limit`、删/坏 `HEAD.json` 的等价性收据（`tests/test_ledger_head.py`） | AC-02/AC-03/AC-04 的机器半 |
+| **T10** 收口 | `tests/test_contract_e2e.py`、干净环境安装收据、`plan --write/--check` 顺序 | M1 的 L1 |
+
+### 3.3 M1 收口：三条 blocked_by
+
+`docs/closure/M1.json` 里写得很清楚：AC-57（等 T08）、凭据轮换（等 operator）、rev24（等 rev25）。
+
+### 3.4 DSH 凭据轮换：**文件侧轮换被证明不可行**
+
+- 事实：泄漏的那份仍有效（`sha256[0:16] = 5ac6559836d255b8`）。
+- 2026-10-25 我试过一次完整轮换：旧密钥认证通过 → 写入新密钥 → 用新密钥打 API 得 **401** → **原样回滚**（指纹未变，`doctor` 仍 0）。原因：**DSH 服务自己保存/缓存这份密钥**，只改 `$DSH_HOME/.credentials.yaml` 只会把桥打断，不会让旧值作废。
+- 需要 operator：在 DSH 自己的入口轮换，或明确授权"改文件 + 重启服务"（M1 期唯一不敢自己做的动作）。详见 `dispatch/M1-CLOSE/secret-rotation.md` §7。
+
+### 3.5 已挂账的技术债（owner=supervisor，到期 rev16）
+
+| 编号 | 内容 |
+|---|---|
+| G-34 | `prd_revision scan` 的输入完整性（`scope.req_refs=[]`、缺 `prd.hash`、缺块内 `drawing_id` 仍 pass） |
+| G-35 | plan 的 `id` 只查非空、`after` 允许重复 |
+| G-37 | `drawing_checks._portable` 的盘符正则缺左边界：含 `scheme://` 的合法命令被判 `E_CMD_NOT_PORTABLE`（**因此 `docs/HANDOFF-SUPERVISOR.md:131` 那句"命令里不许出现 `http://`"仍然成立，别改它**） |
+| G-38 | 代码里的 `token=`/`secret=` 关键字实参会被当明文凭据（做法：改调用点，别冻结整文件） |
+| G-39 | 模块触达按 `path_prefix` 归并（REQ-43 要求逐模块） |
+| G-40 | 干跑门禁不判"记录先于签署"（无可信时间源） |
+| G-41 | 缺口清单缺稳定 id（缺口与记录一起遗漏时无对象可判） |
+| G-42 | `ratchet_exceptions` 只有记录、没有消费方 |
+| G-43 | 契约作者分类的"段检测"在真实历史上不可用（`revision_segment(23)` 会算进 151 条提交）；规则函数 `segment_errors` 已就绪 |
+
+## 4. 两台机器的写规则
+
+1. **同一时刻只让一台机器写账本**。`ledger/.lock` 是单机文件锁，不是跨机锁。
+2. **写前 `git pull --ff-only`，写后立刻 push**；不 force push、不改写已推送的账本事件。
+3. **派生物不许手改**：`prd/*.rev*.json`、`drawings/*.rev*.json`、两份 `REGISTRY.json`、`OWNERS.json`、`docs/PROGRESS.md` 由校验器写。
+4. **只有督导（或 operator）能写 `reqdiscuss/**`、`drawings/**`、`prd/**`**；worker 只施工、只提 `propose`。
+5. **缓存不带走**：`ledger/HEAD.json`、`*.lock`、`__pycache__`、`.venv` 都不入库。
+6. **凭据不进仓库、不进 remote URL、不进日志与 prompt**；`doctor` 只报 `set/unset`。
+7. **施工轮期间督导不在同一工作区写 Git**：要么先提交再派工，要么等 worker 收工。
+
+## 5. 换机后的第一批检查
 
 ```text
-git status --short          # 应为空
-git log --oneline -3
-{python} -m unittest discover -s tests -t .
-{python} -m codist.ledger verify --full   # 当前尚未实现，失败属已知缺口
+git status --short                 # 应为空
+git log --oneline -5
+git rev-parse HEAD                 # 与旧机器一致
+{python} -m unittest discover -s tests -t .        # 756 OK / 0 skip
+{python} -m codist.drawing check --require-checks drawings/DRW-0002.md   # pass（六项检查器齐）
+{python} -m codist.portability check --all         # 清理 0 处，冻结 69 处
+{python} -m codist.doctor                          # credentials: set（不打印值）
 ```
 
-第三行必须全绿；第四行如果报“未实现/未知命令”，不是环境坏了，是 M1 的账本 CLI 还没写（见 §6）。
+任何一条对不上，先看 §8，不要先改代码或改图纸。
 
-再确认两个真值源：
-
-```text
-{python} -m codist.prd check prd/PRD-0001.md
-{python} -m codist.drawing check drawings/DRW-0001.md
-```
-
-两者都通过，才说明 clone 没有缺文件、PRD/registry/账本/产物四方一致。
-
-## 3. 两台机器的写规则
-
-1. **同一时刻只让一台机器写账本**。`ledger/.lock` 是单机文件锁，不是跨机锁；两台同时 `register`/`drawing check` 会各写各的。
-2. **写前先 `git pull --ff-only`，写后立即 push**。不要 force push，不要 rebase 已推送的账本事件。
-3. **不要手改派生物**：`prd/*.rev*.json`、`drawings/*.rev*.json`、`prd/REGISTRY.json`、`drawings/REGISTRY.json` 由校验器写；手改会让 registry、账本、产物三方对不上。
-4. **不要改已确认的内容**：PRD/图纸的 md 是源；内容变就升 revision、重新由 operator 确认，再跑 full。已落账事件不可 amend。
-5. **不要把缓存带过去**：HEAD、snapshot、lock、`__pycache__`、`.venv` 都不入库；新机器按冷启动重建。
-6. **不要把凭据写进仓库或 remote URL**：私有仓用 SSH 或凭据管理器；DSH 端点/令牌只走环境变量。
-
-## 4. 目录与真值
+## 6. 目录与真值
 
 | 路径 | 角色 |
 |---|---|
+| `reqdiscuss/**` | 需求讨论记录（PRD 的唯一输入源；追加式，只有督导/operator 写） |
 | `prd/PRD-0001.md` | PRD 源（正文 + `codist-prd` 机器块） |
-| `prd/PRD-0001.rev2.json` | PRD rev2 校验产物（派生物） |
-| `prd/REGISTRY.json` | PRD 版本索引（派生物） |
-| `drawings/DRW-0001.md` | 图纸源（正文 + `codist-drawing` 机器块） |
-| `drawings/DRW-0001.rev2.json` | 图纸 rev2 校验产物（派生物） |
-| `drawings/REGISTRY.json` | 图纸版本索引（派生物） |
-| `ledger/current.jsonl` | 追加事件流水（真值） |
-| `src/codist/` | PRD/图纸校验器、账本追加与锁 |
-| `tests/` | 离线夹具；`tests/drawing_support.py` 是最小图纸 |
-| `docs/TODO.md` | 已确认的下一批工作与已知缺口 |
+| `drawings/DRW-0002.md` | **现行施工合同**（rev15，`@2`）；`drawings/DRW-0001.md` 是旧合同（rev23） |
+| `drawings/REGISTRY.json`、`prd/REGISTRY.json` | 版本索引（派生物；**账本才是事实**） |
+| `ledger/current.jsonl` | 追加事件流水（唯一真值） |
+| `src/codist/` | 全部入口：`prd`/`drawing`/`ledger`/`plan`/`milestones`/`sources`/`scope_drift`/`doctor`/`portability`/`prd_revision`/`declarations`/`checklist`/`decision`/`ownership`/`drawing_relations` 等 |
+| `dispatch/DRW-0002/T0*/` | 派工书、收据、修轮裁决、复核（**判据在这里**） |
+| `dispatch/DRW-0001/rev24/` | rev24 候选、两遍干跑、不签署理由 |
+| `dispatch/M1-CLOSE/` | `issue-inventory.md`（未关闭项）、`rev15-batch.md`、`manual-AC-draft.md`、`secret-rotation.md` |
+| `docs/closure/M1.json` | M1 收口状态（现在 `incomplete`） |
+| `docs/HANDOFF-SUPERVISOR.md` | 督导交接（路线、纪律、桌面上的坑） |
 
-原则：**事件流水是唯一真值**；registry 和 rev json 是可重建的索引/产物。
+## 7. 常见动作的命令
 
-## 5. 新机器继续开发的最短路径
-
-M1 剩余工作集中在 [drawings/DRW-0001.md](drawings/DRW-0001.md) 的 T01/T02：
-
-- T01：`ledger_model.py` 的 `fold(events)`、`verify_events`、能力表；
-- T02：`ledger_store.py` 的 append、HEAD、8 MiB/20000 条轮转、`archive/index.json`、`snapshot.json`、`recover()`；`ledger.py` 只留 CLI。
-
-实现顺序按图纸的 `depends_on` 与 `steps` 走；每步先写能红的测试。不要先改图纸来迁就实现：图纸已经是 operator 确认的 rev2，改机器块要升 rev3。
-
-下一批已记录项：
-
-- T05 的 X-03 断言仍写 `rev1.json`，下一版图纸改成 `rev<n>.json`；
-- 文档样例还在用 `PRD-0001` / `DRW-0001`，要换保留 id 并补新字段；
-- 图纸 registry 与账本缺事件时当前会补事件，M2 前要定“拒绝还是冷启动缓存”；
-- 写图 skill 仍是草稿，等开发进度上来、需要真实 agent 测试时按 `docs/TODO.md` 的验收条件完善。
-
-## 6. 已知缺口（不要误判为环境问题）
-
-- 没有 `bin/codist` / `bin/codist.cmd` 启动器；`CODIST_PYTHON` 仍是文档约定，代码未实现。用 `PYTHONPATH=src` 或 `pip install -e .`。
-- `codist.ledger` 目前只有 append/链校验/HEAD 快路径；`verify --full`、`fold`、`rotate`、`archive`、`snapshot`、`recover` 尚未实现。
-- `drawing check` 的 full 阶段要求 operator 确认；没有签名只跑 `--stage list`，不要自己签。
-- 账本目前只有单段；轮转/归档/恢复是 T02 的施工内容。
-
-## 7. 交接清单
-
-旧机器：
-
-- [ ] `git status --short` 为空；
-- [ ] `git log -1` 记录当前提交；
-- [ ] 确认没有未推送提交、没有把 token 写进 remote；
-- [ ] push 完成后，新机器 clone。
-
-新机器：
-
-- [ ] Python ≥3.12；
-- [ ] clone 后跑 142 个测试；
-- [ ] 跑 `prd check` 与 `drawing check`；
-- [ ] 记录 `git rev-parse HEAD`，与旧机器一致；
-- [ ] 读 `docs/TODO.md` 再开工。
+| 目的 | 命令 |
+|---|---|
+| 跑全部测试 | `{python} -m unittest discover -s tests -t .` |
+| 校验 PRD / 图纸 | `{python} -m codist.prd check prd/PRD-0001.md`、`{python} -m codist.drawing check drawings/DRW-0002.md` |
+| 只看不注册 | 上面加 `--stage list` |
+| 账本 | `{python} -m codist.ledger verify --full`、`recover --root <副本>`、`rotate --force` |
+| 进度派生 | `{python} -m codist.plan --check`（不一致时 `--write` 重生成） |
+| 环境判定 | `{python} -m codist.doctor [--json]` |
+| 可移植性 | `{python} -m codist.portability check --all` |
+| 越界审计 | `{python} -m codist.scope_drift check --diff <diff> --drawing drawings/DRW-0002.md --task T07 --root .` |
+| 独立评审（只读） | `codex exec --sandbox read-only --skip-git-repo-check - < <prompt 文件> > <日志>` |
 
 ## 8. 故障排查
 
 | 现象 | 先查 |
 |---|---|
-| `ModuleNotFoundError: codist` | 是否 `pip install -e .` 或 `PYTHONPATH=src` |
-| `python` 命令不可用/是应用商店别名 | 换真实解释器；不要把它写进仓库脚本 |
-| `prd check` 报 `E_CONFIRMATION_*` | 签名缺失/过期；不要自签，找 operator |
-| `drawing check` 报 `E_REVISION_*` | 是否拿了旧 registry 或改了已签内容；不要删 registry 绕过 |
-| 账本链校验失败 | 是否手改了 `current.jsonl`；用 git 恢复该文件，不要重写历史 |
+| `ModuleNotFoundError: codist` | 是否 `pip install -e .` 或设了 `PYTHONPATH` |
+| `plan --check` 报"与派生结果不一致" | 有新注册事件后必须 `plan --write` 再 check |
+| `drawing check` 报 `E_DRY_RUN_OPEN`"不是这一稿" | 新 revision 首签必须在 `dispatch/<图>/dry-run.md` 里写明该 revision 或 hash 前 8 位 |
+| `drawing check` 报 `E_CHECK_MISSING` | 六项检查器不齐（本仓库现在齐；若报，说明源码不全） |
+| `portability --all` 报冻结数与文档不符 | 冻结数随测试夹具变化（当前 69）；**不要靠改文档来降命中** |
+| `scope_drift` 报 `E_OWNER_UNKNOWN`/`E_SCOPE_DRIFT` | `dispatch/**` 与续改收据会被点名，属已登记口径（DEC-28）；其余先看是否越权 |
+| `git push` 连不上 | 本机到 github 的 443 会间歇性断；重试即可（本次交接靠重试推上去的），不要改 remote 地址 |
 | 两台机器状态不一致 | 先 `git pull --ff-only`；只允许一台机器写 |
+
+## 9. 交接清单
+
+旧机器（本机，已完成）：
+
+- [x] `git status --short` 为空
+- [x] 756 tests OK / 0 skip；九道门禁全 0
+- [x] 已 push（含 `2a46b39` 与本文所在提交）；**网络断时靠重试**
+
+新机器：
+
+- [ ] Python ≥3.12，clone 后按 §0 跑通
+- [ ] `git rev-parse HEAD` 与旧机器一致
+- [ ] 读三份文档再开工：本文 → `docs/HANDOFF-SUPERVISOR.md` → `dispatch/M1-CLOSE/issue-inventory.md`
+- [ ] 从 §3 里挑一件：**T08（推荐，解 AC-57）** 或 rev25（解 rev24）

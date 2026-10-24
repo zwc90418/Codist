@@ -120,6 +120,23 @@ def classify_segment(revision: int) -> tuple[str | None, list[str]]:
         return contract, [f"契约提交之后又改了契约：{[s[:7] for s in stray_contracts]}"]
     return contract, []
 
+def segment_errors(flags: list[bool]) -> list[str]:
+    """同一 rev 段的契约提交必须**恰好一条且在最前**（rev23 p1-1 的判据）。
+
+    ``flags[i]`` 表示第 i 条提交是不是契约作者提交（段内旧→新）。
+    历史段的真实 flag 序列由 ``classify_segment`` 提供；本函数只判规则，便于合成反例。
+    """
+    errors: list[str] = []
+    if not flags:
+        return ["段内没有提交"]
+    if not any(flags):
+        return ["段内一条契约作者提交都没有"]
+    if flags.count(True) > 1:
+        errors.append(f"段内有 {flags.count(True)} 条契约作者提交（至多一条）")
+    if not flags[0]:
+        errors.append("段内第一条不是契约作者提交（契约必须先于任务提交）")
+    return errors
+
 
 class ContractAuthorTest(unittest.TestCase):
     def test_rev22_segment_has_exactly_one_contract_author(self) -> None:
@@ -136,6 +153,30 @@ class ContractAuthorTest(unittest.TestCase):
         ok, reasons = is_contract_author("cf6bf27")
         self.assertFalse(ok)
         self.assertTrue(any("允许集" in reason for reason in reasons), reasons)
+
+class SegmentRuleTest(unittest.TestCase):
+    """rev23 p1-1 的规则面：契约提交必须恰好一条、且在最前。
+
+    真历史的"段"检测还没重写（rev23 段会被算成 151 条提交），所以这里只判规则本身；
+    真段检测登记在 rev24 的 DEC-27 / G-43。
+    """
+
+    def test_contract_first_and_unique_is_clean(self) -> None:
+        self.assertEqual(segment_errors([True, False, False]), [])
+
+    def test_contract_not_first_is_an_error(self) -> None:
+        errors = segment_errors([False, True, False])
+        self.assertTrue(any("第一条" in error for error in errors), errors)
+
+    def test_two_contracts_is_an_error(self) -> None:
+        errors = segment_errors([True, False, True])
+        self.assertTrue(any("至多一条" in error for error in errors), errors)
+
+    def test_no_contract_is_an_error(self) -> None:
+        self.assertTrue(segment_errors([False, False]))
+
+    def test_empty_segment_is_an_error(self) -> None:
+        self.assertTrue(segment_errors([]))
 
 
 if __name__ == "__main__":
