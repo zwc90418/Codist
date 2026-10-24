@@ -25,6 +25,7 @@ from typing import Any, Iterable, Sequence
 
 from .declarations import LATEST_SCHEMA, schema_version
 from .drawing_codes import drawing_finding
+from .drawing_parse import parse_document
 from .drawing_registry import load_registry
 from .drawing_schema import drawing_hash, is_dict, is_str
 from .ledger_store import Ledger, LedgerError
@@ -304,8 +305,33 @@ def _dispositions(text: str) -> dict[int, str]:
     return {}
 
 
+def _is_repo_drawing(block: dict[str, Any], root: str | Path) -> bool:
+    """The dry-run gate applies only to a real ``drawings/<id>.md`` of this block.
+
+    Fixture drawings under ``tests/fixtures/**`` and isolated temporary roots have no
+    matching file; their relation/baseline rules still run, but the dry-run gate is
+    skipped entirely (R1/F1).
+    """
+    drawing_id = block.get("drawing_id")
+    if not is_str(drawing_id):
+        return False
+    path = Path(root) / "drawings" / f"{drawing_id}.md"
+    try:
+        disk, errors = parse_document(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, ValueError):
+        return False
+    if disk is None or errors:
+        return False
+    try:
+        return drawing_hash(disk) == drawing_hash(block)
+    except (TypeError, ValueError, KeyError):
+        return False
+
+
 def _check_dry_run(block: dict[str, Any], findings: list[dict[str, str]],
                    root: str | Path) -> None:
+    if not _is_repo_drawing(block, root):
+        return
     drawing_id = block.get("drawing_id")
     if not is_str(drawing_id):
         return

@@ -50,7 +50,7 @@ def dry_run(root: Path, block: dict, text: str) -> None:
 
 def registry(root: Path, block: dict) -> None:
     path = root / "drawings" / "REGISTRY.json"
-    path.parent.mkdir(parents=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({
         "schema": "codist/drawing-registry@1",
         "entries": [{
@@ -59,6 +59,13 @@ def registry(root: Path, block: dict) -> None:
             "drawing_hash": drawing_hash(block),
         }],
     }), encoding="utf-8")
+
+
+def repo_drawing(root: Path, block: dict) -> None:
+    path = root / "drawings" / f"{block['drawing_id']}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = json.dumps(block, ensure_ascii=False, indent=2)
+    path.write_text(f"# repo drawing\n\n```codist-drawing\n{body}\n```\n", encoding="utf-8")
 
 
 class RelationTest(unittest.TestCase):
@@ -154,6 +161,18 @@ class RelationTest(unittest.TestCase):
         })
         self.assertNotIn("E_MODULE_UNREACHABLE", codes(block))
 
+    def test_two_unwired_modules_with_different_prefixes_are_both_reported(self) -> None:
+        block = load("module-unreachable.md")
+        block["architecture"]["modules"].append({
+            "id": "demo.extra",
+            "layer": "io",
+            "path_prefix": "src/codist/demo_extra.py",
+            "responsibility": "另一个未接线模块",
+            "change_reason": "新增模块",
+        })
+        result = [code for code in codes(block) if code == "E_MODULE_UNREACHABLE"]
+        self.assertEqual(len(result), 2)
+
     def test_baseline_command_deliverable_is_rejected(self) -> None:
         block = load("baseline-with-mustnot.md")
         block["tasks"][0]["deliverables"][0]["kind"] = "command"
@@ -171,13 +190,31 @@ class DryRunTest(unittest.TestCase):
         return block
 
     def test_missing_dry_run_is_reported(self) -> None:
+        block = self.block()
         with tempfile.TemporaryDirectory() as temporary:
-            self.assertIn("E_DRY_RUN_MISSING", codes(self.block(), Path(temporary)))
+            root = Path(temporary)
+            repo_drawing(root, block)
+            self.assertIn("E_DRY_RUN_MISSING", codes(block, root))
+
+    def test_not_a_repo_drawing_skips_dry_run(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            self.assertFalse(any(code.startswith("E_DRY_RUN") for code in
+                                 codes(self.block(), Path(temporary))))
+
+    def test_different_repo_drawing_hash_skips_dry_run(self) -> None:
+        block = self.block()
+        other = copy.deepcopy(block)
+        other["revision"] = 2
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo_drawing(root, other)
+            self.assertFalse(any(code.startswith("E_DRY_RUN") for code in codes(block, root)))
 
     def test_registered_missing_dry_run_is_skipped(self) -> None:
         block = self.block()
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
+            repo_drawing(root, block)
             registry(root, block)
             self.assertNotIn("E_DRY_RUN_MISSING", codes(block, root))
 
@@ -185,6 +222,7 @@ class DryRunTest(unittest.TestCase):
         block = self.block()
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
+            repo_drawing(root, block)
             dry_run(root, block, (
                 "# dry-run\n\nrev1\n\n## 缺口\n\n1. gap one\n\n"
                 "## 处置\n\n| # | 处置 |\n|---|---|\n| 1 | 未处置 |\n"))
@@ -196,6 +234,7 @@ class DryRunTest(unittest.TestCase):
         block = self.block()
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
+            repo_drawing(root, block)
             dry_run(root, block, (
                 "# dry-run\n\nrev1\n\n## 缺口\n\n1. gap one\n\n"
                 "## 处置\n\n| # | 处置 |\n|---|---|\n| 1 | 已处置 |\n"))
@@ -206,6 +245,7 @@ class DryRunTest(unittest.TestCase):
         block = self.block()
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
+            repo_drawing(root, block)
             dry_run(root, block, (
                 "# dry-run\n\nrev2\n\n## 缺口\n\n1. gap one\n\n"
                 "## 处置\n\n| # | 处置 |\n|---|---|\n| 1 | 已处置 |\n"))
@@ -217,6 +257,7 @@ class DryRunTest(unittest.TestCase):
         block = self.block()
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
+            repo_drawing(root, block)
             registry(root, block)
             dry_run(root, block, (
                 "# dry-run\n\n## 缺口\n\n1. gap one\n\n"
@@ -230,6 +271,7 @@ class DryRunTest(unittest.TestCase):
         block = self.block()
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
+            repo_drawing(root, block)
             dry_run(root, block, "# dry-run\n\nrev1\n")
             self.assertNotIn("E_DRY_RUN_OPEN", codes(block, root))
 
@@ -237,6 +279,7 @@ class DryRunTest(unittest.TestCase):
         block = self.block()
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
+            repo_drawing(root, block)
             findings = findings_for(block, root)
         self.assertTrue(any(item["code"] == "E_DRY_RUN_MISSING"
                             and item["path"].startswith(str(root)) for item in findings))
