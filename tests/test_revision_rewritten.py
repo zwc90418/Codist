@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -28,7 +29,7 @@ class RevisionRewrittenTest(unittest.TestCase):
     def run_check(self) -> subprocess.CompletedProcess[str]:
         env = {"PYTHONPATH": str(ROOT / "src"), "PYTHONIOENCODING": "utf-8"}
         return subprocess.run(
-            [shutil.which("python") or "python", "-m", "codist.drawing", "check",
+            [sys.executable, "-m", "codist.drawing", "check",
              "drawings/DRW-0001.md", "--root", str(self.root)],
             cwd=self.root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=120)
 
