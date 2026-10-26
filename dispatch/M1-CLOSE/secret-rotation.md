@@ -30,19 +30,21 @@
 
 > V2 只能在你还留着旧值时做。若轮换时旧值已不可得，V2 写 `not-applicable`，并把 V1+V3 作为替代证据——但要在收据里明说"旧值不可得，无法证伪"。
 
-## 4. 收据（三格待补）
+## 4. 收据（2026-10-27 已填）
 
 ```yaml
-rotated_by:            # operator / DSH UI
-rotated_at:            # ISO8601 + 偏移
-fingerprint_after:     # sha256[0:16]
+rotated_by: operator
+rotated_at: 2026-10-27T00:10:00+08:00
+fingerprint_after: 27f629736c33e576
 verified:
-  V1:                  # pass / fail + 时间
-  V2:                  # pass / fail / not-applicable
-  V3:                  # pass / fail
-  V4:                  # pass / pending-T06
-blast_radius: "既有浏览器 cookie 全部失效，需要重登一次；agent 侧只用新值签 cookie"
+  V1: pass 2026-10-27T00:12+08:00（只读 session/list，HTTP 200，514 条；未创建探针会话）
+  V2: not-applicable（本机旧值不可得；泄漏值 5ac6… 从未在本机）
+  V3: pass（ffabc0c5… → 27f62973…）
+  V4: pass（doctor：credentials: set）
+blast_radius: "本机既有浏览器 cookie 全部失效，已重登一次；agent 侧只用新值签 cookie"
 ```
+
+> V1 的偏差：合同写的是 `dsh_bridge new`（建会话）；本轮用只读 `session/list` 证明同一密钥可认证，避免污染会话树。若需要严格按 `new` 复跑，再补一次即可。
 
 ## 5. 阻塞关系
 
@@ -82,8 +84,9 @@ blast_radius: "既有浏览器 cookie 全部失效，需要重登一次；agent 
 
 ### 8.1 本机不是泄漏源
 
-- 本机 `$DSH_HOME/.credentials.yaml` 的 `client-connection/browser-session` 指纹是 **`ffabc0c5…`**（32 字节，mtime 2026-10-17），**不是** §1 记录的泄漏值 `5ac65598…`。
-- 因此本机的 active 密钥不是泄漏的那把；M1 的轮换项要在**仍持有 `5ac65598…` 的那台机器**上做（或确认那把已随旧机退役）。本机若要换钥，步骤相同，但不会让另一台机器的旧值作废。
+- 本机 `$DSH_HOME/.credentials.yaml` 的 `client-connection/browser-session` 原先指纹是 **`ffabc0c5…`**（32 字节，mtime 2026-10-17），**不是** §1 记录的泄漏值 `5ac65598…`。
+- **2026-10-27 operator 已按 §8.2 在本机轮换**：旧 `ffabc0c5…` → 新 **`27f62973…`**，mtime `2026-10-27T00:10:00+08:00`；记录被 DSH 重新生成，`doctor` 仍 set。本机这把已不是旧值。
+- 但 §1 记录的泄漏值 `5ac65598…` 属于**另一台机器**；本机轮换不会让那台机器的旧值作废。M1 的该项只有在"仍持有 `5ac6…` 的机器也轮换"或"operator 书面确认那台已退役"之后才能关闭。
 - 指纹算法：`sha256(raw 32 bytes)[:16]`；任何脚本只打印指纹，绝不打印密钥。
 
 ### 8.2 operator 步骤（Windows / DSH Desktop）
@@ -117,4 +120,19 @@ $h = [Security.Cryptography.SHA256]::Create().ComputeHash($b)
 -join ($h[0..7] | ForEach-Object { $_.ToString('x2') })
 ```
 
-预期：本机现在输出 `ffabc0c53f166486`；轮换后应变成另一个值，且 `doctor` 仍为 set。
+预期：本机轮换前输出 `ffabc0c53f166486`；轮换后输出 `27f629736c33e576`，且 `doctor` 仍为 set。
+
+## 9. 2026-10-27 本机轮换记录（operator 执行，已复核）
+
+| 项 | 值 |
+|---|---|
+| 操作 | 完全退出 DSH → 删除 `client-connection/browser-session` 记录 → 启动 DSH |
+| 旧指纹 | `ffabc0c53f166486` |
+| 新指纹 | **`27f629736c33e576`** |
+| 文件 mtime | 2026-10-27T00:10:00+08:00 |
+| V1 | **pass**：`session/list` HTTP 200，`result.ok=true`，514 条（只读） |
+| V2 | not-applicable：本机旧值未保留；泄漏值 `5ac6…` 不在本机 |
+| V3 | pass：指纹已变 |
+| V4 | pass：`doctor` = `credentials: set` |
+
+**仍未关闭的部分**：M1 记录的是 `5ac6…`，它属于另一台机器。那台机器若仍在使用，请按同样步骤轮换；若已退役，请给我一句书面确认（"旧机已退役，不再持有该密钥"），我才能把 V2 记 not-applicable 并在 `docs/closure/M1.json` 关闭该项。

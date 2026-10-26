@@ -4,7 +4,7 @@
   "status": "incomplete",
   "at": "2026-10-27T00:05:00+08:00",
   "by": "supervisor",
-  "note": "M1 尚未收口：AC-57（术语表，REQ-52）等 T08 交付；DSH 凭据轮换等 operator（且泄漏值不在本机）。DRW-0001 rev24 已于 2026-10-27 注册（seq 62，hash feabbf4e…），不再是阻塞项。本文件是诚实状态，不是收口声明。",
+  "note": "M1 尚未收口：AC-57（术语表，REQ-52）等 T08 交付；本机 DSH 凭据已于 2026-10-27 轮换，但泄漏值 5ac6… 属于另一台机器，仍等旧机轮换或退役确认。DRW-0001 rev24 已于 2026-10-27 注册（seq 62，hash feabbf4e…），不再是阻塞项。本文件是诚实状态，不是收口声明。",
   "manual": {
     "file": "dispatch/M1/manual.jsonl",
     "total": 12,
@@ -36,9 +36,9 @@
     },
     {
       "id": "credential-rotation",
-      "reason": "文件侧轮换已被证明会打断桥（服务端自存密钥）；需要 operator 在仍持有泄漏值 5ac6… 的机器上删记录 + 重启，或明确授权本机执行",
+      "reason": "本机已于 2026-10-27 轮换（ffabc0c5… → 27f62973…，V1/V3/V4 pass）；但 §1 的泄漏值 5ac6… 属于另一台机器，本机轮换不能让它作废",
       "owner": "operator",
-      "next": "见 dispatch/M1-CLOSE/secret-rotation.md §8"
+      "next": "在仍持有 5ac6… 的机器上按 secret-rotation §8 轮换，或书面确认旧机退役；见 §9"
     }
   ]
 }

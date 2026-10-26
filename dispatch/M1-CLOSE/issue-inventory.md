@@ -54,7 +54,7 @@
 | 44 | **代码里的关键字实参会被当成明文凭据**：`with self.subTest(token=token):` 命中 `E_PORT_SECRET`。R4 曾把 `tests/test_contract_checklist.py` 整个文件冻进豁免表；R5 改为**授权一行改名**（`token` → `ref`）并删掉该条目——不改检测面 | codex 第 8 轮 p2-3 + 我的复现（命中 1 条） | 已定：**优先改调用点，不冻结整文件**；同类再现时按同一做法处理。剩余风险：`token=`/`secret=` 在代码里确实与配置赋值不可区分，只能靠命名规避 | 已定（G-38） |
 | 45 | **rev15 干跑开出的 4 条偏差**：G-39 模块触达按 `path_prefix` 归并（REQ-43 要求逐模块）、G-40 干跑门禁不判"记录先于签署"、G-41 缺口清单缺稳定 id（缺口与记录一起遗漏时无对象可判）、G-42 `ratchet_exceptions` 无消费方 | rev15 干跑（codex 独立只读）第 17/18/21/24 条 | 全部登记 owner=supervisor、到期 rev16；`dispatch/M1-CLOSE/rev15-batch.md` §3 有清单 | 已挂账（G-39…G-42） |
 | 46 | **DRW-0001 rev24 已注册**（2026-10-27）：五遍独立只读干跑，最终"除签前准备外无阻断"；账本 seq 62，`drawing_hash = feabbf4e…` | `dispatch/DRW-0001/dry-run.md`、`rev24/ruling.md` §6 | 已签并注册；3 条 p2 转 G-46/G-47/G-48 | 已关闭 |
-| 47 | **DSH 凭据未轮换**：文档记录的泄漏值 `5ac6…`。**2026-10-26 本机复核：本机 fingerprint 是 `ffabc0c5…`（10-17 生成），泄漏值不在本机** | `dispatch/M1-CLOSE/secret-rotation.md` §7/§8 | 需在仍持有 `5ac6…` 的机器上按 §8"删记录 + 重启"；本机若要换钥同法 | 等 operator（不在本机） |
+| 47 | **DSH 凭据**：本机已于 2026-10-27 轮换成功（`ffabc0c5…` → `27f62973…`，V1/V3/V4 pass）。但文档记录的泄漏值 `5ac6…` 属于另一台机器，本机轮换不能让它作废 | `secret-rotation.md` §9；`docs/closure/M1.json` | 在仍持有 `5ac6…` 的机器上按 §8 轮换，或书面确认旧机退役 | 本机已轮换；旧机待 operator |
 | 48 | **G-45**：DRW-0002 的 DEC-01/DEC-13 对 rev24 的旧移交描述与本稿差异 | 第五遍干跑 | owner=supervisor，到期 0002 rev16 | 已挂账 |
 | 49 | **G-46**：W-07 的"HEAD 与链不符时写一条"概括与 T02 D-01 完整分支不一致 | 第五遍干跑 p2 | owner=supervisor，到期 rev16 | 已挂账 |
 | 50 | **G-47**：T03 的 transaction 总称"写盘只碰 replay"过宽（C-04 写 docs、C-12 物化产物） | 第五遍干跑 p2 | owner=supervisor，到期 rev16 | 已挂账 |
