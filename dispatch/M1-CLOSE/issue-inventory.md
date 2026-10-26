@@ -53,8 +53,12 @@
 | 43 | **`drawing_checks._portable` 的盘符正则仍无左边界**：`codist.drawing check` 会把含 `scheme://` 的合法命令判 `E_CMD_NOT_PORTABLE`（实测 `_portable("… --base http://…") == False`）。这是**两个口径坑**：R3 已给 `portability.py` 加左边界，但 `drawing_checks.py` 属 T01，不在 T06 授权面 | codex 第 7 轮 p2-6 + 我的复现；同时暴露我 R3 让 worker 把 `HANDOFF-SUPERVISOR.md:131` 一句真话改成假话 | 挂账 **G-37**：rev15 在 T01 范畴给 `_portable` 加同一左边界并补正反例（URL 放行、真盘符仍拒）；R4 只恢复文档原句，不越权改该模块 | 已挂账（G-37） |
 | 44 | **代码里的关键字实参会被当成明文凭据**：`with self.subTest(token=token):` 命中 `E_PORT_SECRET`。R4 曾把 `tests/test_contract_checklist.py` 整个文件冻进豁免表；R5 改为**授权一行改名**（`token` → `ref`）并删掉该条目——不改检测面 | codex 第 8 轮 p2-3 + 我的复现（命中 1 条） | 已定：**优先改调用点，不冻结整文件**；同类再现时按同一做法处理。剩余风险：`token=`/`secret=` 在代码里确实与配置赋值不可区分，只能靠命名规避 | 已定（G-38） |
 | 45 | **rev15 干跑开出的 4 条偏差**：G-39 模块触达按 `path_prefix` 归并（REQ-43 要求逐模块）、G-40 干跑门禁不判"记录先于签署"、G-41 缺口清单缺稳定 id（缺口与记录一起遗漏时无对象可判）、G-42 `ratchet_exceptions` 无消费方 | rev15 干跑（codex 独立只读）第 17/18/21/24 条 | 全部登记 owner=supervisor、到期 rev16；`dispatch/M1-CLOSE/rev15-batch.md` §3 有清单 | 已挂账（G-39…G-42） |
-| 46 | **DRW-0001 rev24 未签署**：独立干跑判"不可签"（10 p1 + 3 p2 + 1 p3）。其中 4 条要真代码/真收据：分类器唯一性且先于任务提交、真实持锁子进程收据、`rotate` 收据、两条 `E_REVISION_REWRITTEN` 路径隔离 | `dispatch/DRW-0001/rev24/dry-run.md` 原文；候选稿 `--stage list` 已 pass，但文本与代码两层都有未同步处 | 候选稿 + 干跑 + 我的处置在 `dispatch/DRW-0001/rev24/`；rev25 施工轮做 B 类四条，A 类七条文本我在派工前改 | 未签（有据） |
-| 47 | **DSH 凭据仍未轮换**（`5ac6559836d255b8` 仍有效）。2026-10-25 我按"可回滚 + 验 200"试了一次：旧密钥认证通过，换新密钥后 API 回 401（服务端自存密钥），已原样回滚、指纹未变 | `dispatch/M1-CLOSE/secret-rotation.md` §7 | 需要 operator 在 DSH 入口轮换，或授权"改文件 + 重启服务"；在此之前 `docs/closure/M1.json` 该项保持 open | 等 operator |
+| 46 | **DRW-0001 rev24 已注册**（2026-10-27）：五遍独立只读干跑，最终"除签前准备外无阻断"；账本 seq 62，`drawing_hash = feabbf4e…` | `dispatch/DRW-0001/dry-run.md`、`rev24/ruling.md` §6 | 已签并注册；3 条 p2 转 G-46/G-47/G-48 | 已关闭 |
+| 47 | **DSH 凭据未轮换**：文档记录的泄漏值 `5ac6…`。**2026-10-26 本机复核：本机 fingerprint 是 `ffabc0c5…`（10-17 生成），泄漏值不在本机** | `dispatch/M1-CLOSE/secret-rotation.md` §7/§8 | 需在仍持有 `5ac6…` 的机器上按 §8"删记录 + 重启"；本机若要换钥同法 | 等 operator（不在本机） |
+| 48 | **G-45**：DRW-0002 的 DEC-01/DEC-13 对 rev24 的旧移交描述与本稿差异 | 第五遍干跑 | owner=supervisor，到期 0002 rev16 | 已挂账 |
+| 49 | **G-46**：W-07 的"HEAD 与链不符时写一条"概括与 T02 D-01 完整分支不一致 | 第五遍干跑 p2 | owner=supervisor，到期 rev16 | 已挂账 |
+| 50 | **G-47**：T03 的 transaction 总称"写盘只碰 replay"过宽（C-04 写 docs、C-12 物化产物） | 第五遍干跑 p2 | owner=supervisor，到期 rev16 | 已挂账 |
+| 51 | **G-48**：正文新增文件规则未注明受 DRW-0002 基线与全局属主约束 | 第五遍干跑 p2 | owner=supervisor，到期 rev16 | 已挂账 |
 
 ## 已关闭（本轮）
 

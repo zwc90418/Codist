@@ -77,3 +77,44 @@ blast_radius: "既有浏览器 cookie 全部失效，需要重登一次；agent 
 2. 或者明确授权一次"改文件 + 重启 DSH 服务"——**这是 M1 期我唯一不敢自己做的动作**（同一进程树下有别的会话）。
 
 轮换完成后，我按 §3 的 V1–V4 补收据；在那之前 `docs/closure/M1.json` 里这一项仍是 `open`，`milestone.closed` 不发。
+
+## 8. 2026-10-26 本机复核与 operator 步骤
+
+### 8.1 本机不是泄漏源
+
+- 本机 `$DSH_HOME/.credentials.yaml` 的 `client-connection/browser-session` 指纹是 **`ffabc0c5…`**（32 字节，mtime 2026-10-17），**不是** §1 记录的泄漏值 `5ac65598…`。
+- 因此本机的 active 密钥不是泄漏的那把；M1 的轮换项要在**仍持有 `5ac65598…` 的那台机器**上做（或确认那把已随旧机退役）。本机若要换钥，步骤相同，但不会让另一台机器的旧值作废。
+- 指纹算法：`sha256(raw 32 bytes)[:16]`；任何脚本只打印指纹，绝不打印密钥。
+
+### 8.2 operator 步骤（Windows / DSH Desktop）
+
+1. 保存工作、停止派工。这一步会结束当前所有 DSH 会话（包括正在跑的 agent）。
+2. **完全退出 DSH**：托盘图标 → Quit；任务管理器确认没有 DSH / Electron 进程。只关窗口不算。
+3. 编辑 `$DSH_HOME\.credentials.yaml`，**只删除下面整段（5 行）**，其他记录（deepseek token 等）不动：
+
+   ```yaml
+     client-connection/browser-session:
+       kind: grant
+       payload:
+         version: 1
+         secret: <这一行整行删除>
+   ```
+
+   如果 DSH 设置界面能列出凭据记录并删除同一条，可以替代本步；但第 4 步的完全重启仍必须做。
+4. 启动 DSH Desktop。下次 Connection 激活时 `BrowserAuth` 发现记录缺失，会生成新的 32 字节密钥并写回文件。
+5. 打开 GUI；旧浏览器 cookie 全部失效，按新的启动入口登录一次。
+6. 验证：指纹变了（§8.3）；`{python} -m codist.doctor` 仍是 `credentials: set`；用 `{python} -m codist.dsh_bridge new --title rotation-probe --prompt-file <临时文件> --workspace <id>` 打一次探针，HTTP 200 即通过。
+7. 把**新指纹 + 轮换时间**告诉我（不要给密钥）；我补 §4 的 V1–V4。旧值若还留着，V2 应得 401；旧值不可得就记 `not-applicable`。
+
+### 8.3 只打印指纹（不打印密钥）
+
+```powershell
+$t = Get-Content "$env:DSH_HOME\.credentials.yaml" -Raw
+$m = [regex]::Match($t, 'secret:\s*([A-Za-z0-9_-]+)')
+$v = $m.Groups[1].Value
+$b = [Convert]::FromBase64String(($v.Replace('-','+').Replace('_','/')) + ('=' * ((4 - $v.Length % 4) % 4)))
+$h = [Security.Cryptography.SHA256]::Create().ComputeHash($b)
+-join ($h[0..7] | ForEach-Object { $_.ToString('x2') })
+```
+
+预期：本机现在输出 `ffabc0c53f166486`；轮换后应变成另一个值，且 `doctor` 仍为 set。

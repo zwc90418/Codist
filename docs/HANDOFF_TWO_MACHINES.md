@@ -22,15 +22,15 @@ cd Codist
 
 `{python}` 必须是 **≥3.12 的真实解释器**（Windows 上别用应用商店别名）。缺 `ledger/HEAD.json` 是正常的（忽略文件，冷启动重建）。
 
-## 1. 当前权威状态（2026-10-25 06:40）
+## 1. 当前权威状态（2026-10-27 00:0x）
 
 | 对象 | 值 |
 |---|---|
 | PRD | `PRD-0001` **rev11**（`975fdf07…`），61 REQ / 80 AC |
 | 施工合同 | `DRW-0002` **rev15**，`schema = codist/drawing@2`，`drawing_hash = 3e0cc28c…`，账本 **seq 61** |
-| 旧合同 | `DRW-0001` **rev23**（钉 PRD rev8）；**rev24 已起草但未签**（见 §3.1） |
-| 账本 | **61 条事件**（append-only；`ledger/current.jsonl` 是唯一真值） |
-| 测试 | **756 个离线测试**，0 skip |
+| 旧合同 | `DRW-0001` **rev24**（`@2`，钉 PRD rev11，**已注册**，账本 **seq 62**，`drawing_hash = feabbf4e…`）；rev23 是上一版（钉 rev8） |
+| 账本 | **62 条事件**（append-only；`ledger/current.jsonl` 是唯一真值） |
+| 测试 | **757 个离线测试**，0 skip |
 | 门禁 | `prd check` / `sources check` / `milestones check` / `plan --check` / 两图 `drawing check` / `--require-checks` / `ledger verify --full` / `doctor` / `portability check --all`（清理 0、冻结 69）= **全 0** |
 | 交接 HEAD | 以 `git rev-parse HEAD` 为准（本文写入时是本地最新提交，已 push） |
 
@@ -62,14 +62,21 @@ T06 走了 6 个修轮（codex 第 6→10 轮），T07 走了 3 个（第 11→1
 
 `dispatch/M1/manual.jsonl`：AC-05/07/33/34/37/54/58/59/60 = `verified`（每条都写了命令与依据）；**AC-57 未签**（T08 未交付）；AC-02→M5、AC-61→M3 记 `ac_deferred[]`。`docs/closure/M1.json` 是 `status: incomplete`——**不是收口声明**。
 
+### 2.5 DRW-0001 rev24 已注册（2026-10-27 00:02）
+
+- rev24 是历史 M1 合同的前滚稿：`@2`、钉 PRD rev11；账本 **seq 62**，`drawing_hash = feabbf4e…`，registry 里 `DRW-0001` 的最新条目。
+- 五遍独立只读干跑（codex，read-only），最终结论是"除签前准备外无阻断"；归档 `dispatch/DRW-0001/dry-run.md`，逐条处置见 `dispatch/DRW-0001/rev24/ruling.md` §6。
+- 关键修订：T02 不再与 T01 争 `ledger_store`（新增 `ledger_recover` 模块，登记旧债）；T07 删除对 `docs/DSH-BRIDGE.md` 的 `writes`；C-17 改用 git `e7c3fc4` 的 rev23 冻结快照；`import_only` 先于模块放行；真实持锁、两路径、61 条需求等收据全部接线。
+- **rev25 不需要**：registry 最大版本是 23，门禁要求 `latest+1 = 24`；rev24 从未注册，所以本轮签的就是 rev24。
+- 注册附带更新了钉住 rev23 事实的测试（`test_decision_record`、`test_scope_reverse`、`test_ledger_busy*`、合并后的 `test_revision_rewritten`），已在 ruling §6 记录为"附带动手"，不是单独施工轮。
+
 ## 3. 没做完的（换机后从这里接）
 
-### 3.1 DRW-0001 rev24：**起草完但没签**（最重要的一件）
+### 3.1 DRW-0001 rev24：已注册（2026-10-27）
 
-- 候选稿：`dispatch/DRW-0001/rev24/candidate.md`（`@2`、重钉 PRD rev11、补 AC-29、删两处 `forced`、C-18 改指分类器、新增 C-19/C-20、DEC-23…27）。`--stage list` 已 pass。
-- **两遍独立干跑都判"不可签"**：第一遍 10 p1，第二遍 3 p1（判据与收据错绑）。原文：`dispatch/DRW-0001/rev24/dry-run.md`、`-2.md`；我的处置：`ruling.md` §3/§5。
-- 第二遍剩下的三条：①D-07 声称把判据移交 0002，但 T05 的 X-05/authority 还在本图；②T03 的 X-09 仍指 C-18，真实持锁测试没有 C 入口，且 T01 的 X-09 还要求 `prd` 退 4（实测是 0）；③X-12 要的快照/错误路径检查，C-20 没在跑。
-- 按 REQ-44"缺口未处置不得签署"，**没签**。下一步：rev25 一并改，再走第三遍干跑。
+- 已按最终块重签并注册：账本 **seq 62**、`drawing_hash = feabbf4e…`、registry 最新条目。详见 §2.5 与 `dispatch/DRW-0001/rev24/ruling.md` §6。
+- 五遍独立只读干跑；最后一遍结论"除签前准备外无阻断"；p2 债务 G-46/G-47/G-48 已挂账。
+- `dispatch/DRW-0001/dry-run.md` 是本稿的总干跑记录：对象、rev24、完整哈希、缺口 1–6 的逐条处置与人工时间核验。
 
 ### 3.2 T08 / T09 / T10：没派工
 
@@ -79,15 +86,15 @@ T06 走了 6 个修轮（codex 第 6→10 轮），T07 走了 3 个（第 11→1
 | **T09** 账本封套与缓存等价 | `verify --schema`、`--payload-limit`、删/坏 `HEAD.json` 的等价性收据（`tests/test_ledger_head.py`） | AC-02/AC-03/AC-04 的机器半 |
 | **T10** 收口 | `tests/test_contract_e2e.py`、干净环境安装收据、`plan --write/--check` 顺序 | M1 的 L1 |
 
-### 3.3 M1 收口：三条 blocked_by
+### 3.3 M1 收口：两条 blocked_by
 
-`docs/closure/M1.json` 里写得很清楚：AC-57（等 T08）、凭据轮换（等 operator）、rev24（等 rev25）。
+`docs/closure/M1.json` 里写得很清楚：AC-57（等 T08）、凭据轮换（等 operator）。**rev24 已不再是阻塞项**。
 
-### 3.4 DSH 凭据轮换：**文件侧轮换被证明不可行**
+### 3.4 DSH 凭据轮换：**文件侧轮换被证明不可行，删记录 + 重启可用**
 
-- 事实：泄漏的那份仍有效（`sha256[0:16] = 5ac6559836d255b8`）。
-- 2026-10-25 我试过一次完整轮换：旧密钥认证通过 → 写入新密钥 → 用新密钥打 API 得 **401** → **原样回滚**（指纹未变，`doctor` 仍 0）。原因：**DSH 服务自己保存/缓存这份密钥**，只改 `$DSH_HOME/.credentials.yaml` 只会把桥打断，不会让旧值作废。
-- 需要 operator：在 DSH 自己的入口轮换，或明确授权"改文件 + 重启服务"（M1 期唯一不敢自己做的动作）。详见 `dispatch/M1-CLOSE/secret-rotation.md` §7。
+- 事实：文档记录的泄漏指纹是 `sha256[0:16] = 5ac6559836d255b8`。**2026-10-26 本机复核：本机 `$DSH_HOME/.credentials.yaml` 的 fingerprint 是 `ffabc0c5…`（32 字节，mtime 2026-10-17），不是 `5ac6…`；泄漏的那把不在本机。** M1 的轮换项要在仍持有 `5ac6…` 的机器上做，或确认那把已随旧机退役；本机若要换钥，流程相同。
+- 2026-10-25 试过一次文件侧轮换：旧密钥认证通过 → 写入新密钥 → 新密钥打 API 得 **401** → 原样回滚。原因：**DSH 服务在 Connection 激活时把密钥读进内存**，只改文件不会让旧值作废，只会把桥打断。
+- 正确的做法（DSH 自己文档的撤销路径）：完全退出 DSH → 删除 `client-connection/browser-session` 记录 → 启动 DSH；下次 Connection 激活会生成新的 32 字节密钥并写回文件，所有旧浏览器 cookie 失效。步骤见 `dispatch/M1-CLOSE/secret-rotation.md` §8。
 
 ### 3.5 已挂账的技术债（owner=supervisor，到期 rev16）
 
@@ -102,6 +109,10 @@ T06 走了 6 个修轮（codex 第 6→10 轮），T07 走了 3 个（第 11→1
 | G-41 | 缺口清单缺稳定 id（缺口与记录一起遗漏时无对象可判） |
 | G-42 | `ratchet_exceptions` 只有记录、没有消费方 |
 | G-43 | 契约作者分类的"段检测"在真实历史上不可用（`revision_segment(23)` 会算进 151 条提交）；规则函数 `segment_errors` 已就绪 |
+| G-45 | DRW-0002 的 DEC-01/DEC-13 对 rev24 的旧移交描述与本稿差异；0002 rev16 对齐 |
+| G-46 | W-07 的"HEAD 与链不符时写一条"概括与 T02 D-01 的完整分支不一致 |
+| G-47 | T03 的 transaction 总称"写盘只碰 replay"过宽（C-04 写 docs、C-12 物化产物） |
+| G-48 | 正文新增文件规则未注明受 DRW-0002 基线与全局属主约束 |
 
 ## 4. 两台机器的写规则
 
@@ -119,8 +130,9 @@ T06 走了 6 个修轮（codex 第 6→10 轮），T07 走了 3 个（第 11→1
 git status --short                 # 应为空
 git log --oneline -5
 git rev-parse HEAD                 # 与旧机器一致
-{python} -m unittest discover -s tests -t .        # 756 OK / 0 skip
+{python} -m unittest discover -s tests -t .        # 757 OK / 0 skip
 {python} -m codist.drawing check --require-checks drawings/DRW-0002.md   # pass（六项检查器齐）
+{python} -m codist.drawing check drawings/DRW-0001.md                     # pass（rev24）
 {python} -m codist.portability check --all         # 清理 0 处，冻结 69 处
 {python} -m codist.doctor                          # credentials: set（不打印值）
 ```
@@ -133,12 +145,12 @@ git rev-parse HEAD                 # 与旧机器一致
 |---|---|
 | `reqdiscuss/**` | 需求讨论记录（PRD 的唯一输入源；追加式，只有督导/operator 写） |
 | `prd/PRD-0001.md` | PRD 源（正文 + `codist-prd` 机器块） |
-| `drawings/DRW-0002.md` | **现行施工合同**（rev15，`@2`）；`drawings/DRW-0001.md` 是旧合同（rev23） |
+| `drawings/DRW-0002.md` | **现行施工合同**（rev15，`@2`）；`drawings/DRW-0001.md` 是旧合同（现 **rev24**，已注册） |
 | `drawings/REGISTRY.json`、`prd/REGISTRY.json` | 版本索引（派生物；**账本才是事实**） |
 | `ledger/current.jsonl` | 追加事件流水（唯一真值） |
 | `src/codist/` | 全部入口：`prd`/`drawing`/`ledger`/`plan`/`milestones`/`sources`/`scope_drift`/`doctor`/`portability`/`prd_revision`/`declarations`/`checklist`/`decision`/`ownership`/`drawing_relations` 等 |
 | `dispatch/DRW-0002/T0*/` | 派工书、收据、修轮裁决、复核（**判据在这里**） |
-| `dispatch/DRW-0001/rev24/` | rev24 候选、两遍干跑、不签署理由 |
+| `dispatch/DRW-0001/rev24/` | rev24 候选、五遍干跑记录、签署裁决（`ruling.md` §6） |
 | `dispatch/M1-CLOSE/` | `issue-inventory.md`（未关闭项）、`rev15-batch.md`、`manual-AC-draft.md`、`secret-rotation.md` |
 | `docs/closure/M1.json` | M1 收口状态（现在 `incomplete`） |
 | `docs/HANDOFF-SUPERVISOR.md` | 督导交接（路线、纪律、桌面上的坑） |
@@ -175,12 +187,13 @@ git rev-parse HEAD                 # 与旧机器一致
 旧机器（本机，已完成）：
 
 - [x] `git status --short` 为空
-- [x] 756 tests OK / 0 skip；九道门禁全 0
-- [x] 已 push（含 `2a46b39` 与本文所在提交）；**网络断时靠重试**
+- [x] 757 tests OK / 0 skip；九道门禁全 0
+- [x] DRW-0001 rev24 已签并注册（seq 62，hash `feabbf4e…`）
+- [x] 已 push（含 rev24 注册收据与本文所在提交）；**网络断时靠重试**
 
 新机器：
 
 - [ ] Python ≥3.12，clone 后按 §0 跑通
 - [ ] `git rev-parse HEAD` 与旧机器一致
 - [ ] 读三份文档再开工：本文 → `docs/HANDOFF-SUPERVISOR.md` → `dispatch/M1-CLOSE/issue-inventory.md`
-- [ ] 从 §3 里挑一件：**T08（推荐，解 AC-57）** 或 rev25（解 rev24）
+- [ ] 下一步：**T08（推荐，解 AC-57）**；rev24 已完成，不再需要 rev25

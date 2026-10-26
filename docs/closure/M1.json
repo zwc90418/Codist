@@ -2,9 +2,9 @@
   "schema": "codist/closure@1",
   "milestone": "M1",
   "status": "incomplete",
-  "at": "2026-10-25T06:15:00+08:00",
+  "at": "2026-10-27T00:05:00+08:00",
   "by": "supervisor",
-  "note": "M1 尚未收口：AC-57（术语表，REQ-52）等 T08 交付；DSH 凭据轮换等 operator；DRW-0001 rev24 未签署（独立干跑判不可签）。本文件是诚实状态，不是收口声明。",
+  "note": "M1 尚未收口：AC-57（术语表，REQ-52）等 T08 交付；DSH 凭据轮换等 operator（且泄漏值不在本机）。DRW-0001 rev24 已于 2026-10-27 注册（seq 62，hash feabbf4e…），不再是阻塞项。本文件是诚实状态，不是收口声明。",
   "manual": {
     "file": "dispatch/M1/manual.jsonl",
     "total": 12,
@@ -36,15 +36,9 @@
     },
     {
       "id": "credential-rotation",
-      "reason": "文件侧轮换已被证明会打断桥（服务端自存密钥）；需要 operator 在 DSH 入口轮换，或授权改文件+重启服务",
+      "reason": "文件侧轮换已被证明会打断桥（服务端自存密钥）；需要 operator 在仍持有泄漏值 5ac6… 的机器上删记录 + 重启，或明确授权本机执行",
       "owner": "operator",
-      "next": "见 dispatch/M1-CLOSE/secret-rotation.md §7"
-    },
-    {
-      "id": "DRW-0001-rev24",
-      "reason": "独立干跑判不可签：10 条 p1，其中 4 条要真代码/真收据（分类器唯一性、真实持锁、rotate 收据、两条拒绝路径隔离）",
-      "owner": "supervisor",
-      "next": "见 dispatch/DRW-0001/rev24/ruling.md §4"
+      "next": "见 dispatch/M1-CLOSE/secret-rotation.md §8"
     }
   ]
 }
