@@ -1,95 +1,167 @@
-# DRW-0001 图级干跑记录
+# DRW-0001 rev24 独立干跑（只读）
 
-REQ-44 要求：图纸签署前必须有一次干跑，记录按图归档，且早于 `confirmation.at`。
+> 干跑对象：`dispatch/DRW-0001/rev24/candidate.md`；`revision=24`；`drawing_hash = feabbf4e7f0fe3b264a080d0a48aced570f1bb48f0fec521e36e6a910eaca0c3`（`confirmation` 之前）。
+> 评审通道：`codex exec --sandbox read-only --skip-git-repo-check`（独立只读，评审时未修改文件、未提交）。
+> 评审时间：2026-10-26T23:5x+08:00。本文件写入后，督导按最终块重签；`confirmation.at` 晚于本文件 mtime，由人工核验（机器门禁不比较时间）。
+> 本记录只讨论 rev24；更早的 rev22/rev23 干跑原文在 `dispatch/DRW-0001/rev24/` 与 git 历史里。
 
-| 轮次 | 图纸 | 时间 | 方式 | 结果 |
-|---|---|---|---|---|
-| 1 | rev1 | 2026-10-22 09:5x | codex 只读图、只说计划 | 报 3 处自相矛盾，改 rev2 |
-| 2 | rev2 | 2026-10-22 20:06–20:15 | codex 在隔离副本真实现 T01 | 六步全过、246 测试；报 1 处真缺口，改 rev3 |
-| 3 | rev3 | 2026-10-22 20:2x | 三路独立评审 | 17 条，改 rev4/rev5 |
-| 4 | rev7 | 2026-10-22 21:0x | 三路独立评审（带定性） | 19 条，改 rev8 + PRD rev3 |
-| 5 | rev8 | 2026-10-22 21:2x | 三路独立评审 | 18 条，改 rev9 + PRD rev4 |
+## 干跑原文（第五遍，codex 最终答复）
 
-原始记录：`dispatch/DRW-0001/T01/`（派工与 worker 回执）、`dispatch/DRW-0001/T01/review*/`（评审原文）。
+> 结论：**不可签（当前状态）；除签前准备外无阻断。**
+>
+> 对象确认：revision=24，去掉 confirmation 后哈希为 `feabbf4e7f0fe3b264a080d0a48aced570f1bb48f0fec521e36e6a910eaca0c3`。只读测试选跑 **100 条，全部通过**；未执行需要创建临时目录或写盘的测试，不能据此宣称全量通过。
+>
+> **p1（阻断签署）**
+>
+> 1. [candidate.md:2213](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:2213)：正式干跑归档仍不是这一稿。`dispatch/DRW-0001/dry-run.md` 没有 rev24，也没有 `feabbf4e`。候选成为正式图纸后会报 `E_DRY_RUN_OPEN`。
+>
+>    具体改法：归档本次评审，明确对象、revision、完整哈希、复跑范围与缺口处置。按 [drawing_relations.py](/F:/codist/src/codist/drawing_relations.py) 的实际实现：
+>    - 首次注册时，全文出现匹配的 **rev24 或哈希前八位**即可通过“这一稿”检查，两者不是同时必需；建议都写。
+>    - “缺口”或“gap”标题下的数字编号不得重复。
+>    - 每个编号必须在含“处置”或 `disposition` 列的表格中有对应行；对应处置均不得为空，也不得含“未处置／待定／TODO／open”，匹配不区分大小写。
+>    - 机器门禁不比较时间；本图要求的 `confirmation.at > dry-run.md mtime` 需要人工核验。
+>
+> 2. [candidate.md:2633](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:2633)：confirmation 仍签的是 `28cfa8da…`，会报 `E_CONFIRMATION_STALE`。
+>
+>    具体改法：最终块冻结、干跑归档完成后，由操作员重新签署 `drawing_hash`、`capability_ref` 和 `at`。若修改机器块，须使用修改后的新哈希。
+>
+> 我在内存中模拟候选成为正式图纸，直接调用完整校验，**没有取锁或写盘**；返回恰好上述两项，六个附加检查器全部在位。
+>
+> **p2（应收口）**
+>
+> 1. [candidate.md:556](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:556)：W-07 的“HEAD 与链不符时写一条”“账本缺失才退出 2”概括过头。HEAD 缺失或落后且对应 hash 正确时不追加；链损坏、HEAD seq 越界也退出 2。
+>
+>    具体改法：改为“完整链上、HEAD 对应 seq 的 hash 不一致时追加一次；其余分支按 T02 D-01”。详细分支和真实测试目前正确。
+>
+> 2. [candidate.md:2615](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:2615)：T03 的“写盘步骤只碰 replay”不准确，C-04 明确写 `docs/PROGRESS.md`，C-12 正式校验也有产物物化路径。
+>
+>    具体改法：区分“账本变更命令只作用于夹具”“进度生成写 docs”“重复正式校验不得新增注册事件”，不要总称所有写盘只碰 replay。
+>
+> 3. [candidate.md:112](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:112)：新增文件被写成无条件放行；现实现还拒绝基线已有路径及落入其他属主模块的新文件。[candidate.md:1643](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:1643) 又称 `prd_checks.py` 不属于任何模块，现行属主实际是 `DRW-0002/T08`。
+>
+>    具体改法：新增规则注明受 DRW-0002 的基线与全局属主检查约束；夹具说明改为“不属于 T01”，保留原拒绝期望。
+>
+> 这些摘要问题没有形成第三项注册拒绝；详细规则已有明确权威。
+>
+> **p3（可选）**
+>
+> - [candidate.md:2577](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:2577) 引用的 receipt 仍标旧候选哈希 `45806cca…`。建议补充其与最终候选的关系，避免误读为本次完整收据。我核对了 `009abd3` 至工作区：生产代码及 C-07/C-16 的三个测试文件无差异，因此没有把原复跑收据判作失效。
+>
+> 其余逐项核对结果：
+>
+> - 机器块可解析；12 模块、25 条 wiring、9 入口、7 任务及依赖闭包自洽；scope/traces 钉 PRD rev11，61 REQ／80 AC 数量正确。未发现把 rev8 当当前要求的残留，wiring 已明确不授予写权。
+> - T01/T02 的 authority 无重复属主；T07 已删除文档 writes；T05 的 created/modified 独立验收已撤出，C-08 精确限定三条 writes 和一条 forced 回归。29 个引用测试文件均存在且可派生唯一属主。
+> - `scope_drift` 的文件判定顺序与候选一致；此外，**声明非法检查会先于文件 forbidden 判定短路**。
+> - 冻结快照测试使用 `e7c3fc4…` 和固定 `78e5f8fe…`；里程碑测试确为两次包含断言；revision 两路径已合并，隔离限于 list，未冒称 full 无 stale 混报；busy mock 已隔离 `Ledger.locked()`，真锁测试已断言 stderr 首行。
+> - DEC-23…DEC-28 与当前实现及所引收据基本一致。G-43 明确只交规则面；G-45 明确承认与 DRW-0002 旧移交描述的差异，没有伪称已全部对齐。
+>
+> **实际复跑命令与结果**
+>
+> 均使用 Python 3.12.9、`-B`、`PYTHONPATH=src`：
+>
+> - `-m codist.drawing check dispatch/DRW-0001/rev24/candidate.md --stage list --json`：**0，`[]`**。当前候选与正式图纸 hash 不同，因此此命令跳过干跑归档门禁。
+> - `-m codist.ledger`、`verify --full --bogus`：均 **3**；后者 stderr 首行为 `E_USAGE: unrecognized arguments: --bogus`。
+> - `ledger verify --full`：真账本、replay 均 **0**；tampered **2**，首行 `E_SEGMENT_TAMPERED`。
+> - `scope_drift check` 三份 diff：import-only **0**，impl-line **2**，undeclared **2**。
+> - `prd check prd/PRD-0001.md`：**0，有未来能力的 warning**；`milestones check docs/MILESTONES.draft.md`：**0**。
+> - no-ledger 上 `ledger rotate`／`recover`／`plan --check`：分别 **2／2／3**。
+> - unittest：`test_scope_reverse`、`test_milestones_propose_prd`、`test_ledger_busy`、`SegmentRuleTest`：**19 条通过**。
+> - T05 C-08 的四个精确测试目标：**4 条通过**。
+> - `test_dsh_bridge`、`test_scope_drift_rev22`、`CapabilityTableTest`、`ServerMessageTest`：**44 条通过**。
+> - `test_scope_drift` 中无需临时目录的 28 条，加分层静态检查 5 条：**33 条通过**。
+> - 所有 C 命令中的显式 unittest 目标均成功加载，无缺失目标。
+>
+> 真实持锁、合并后的 revision 测试、注册幂等、账本切段／恢复／整轮 E2E、全量 discover，以及 `plan --check` 等会开锁文件的命令，均因只读约束**未复跑**。对它们做的是代码与真实断言核对。全程未修改文件、创建临时目录或提交 Git。
+> tokens used
+> 168,784
+> 结论：**不可签（当前状态）；除签前准备外无阻断。**
+>
+> 对象确认：revision=24，去掉 confirmation 后哈希为 `feabbf4e7f0fe3b264a080d0a48aced570f1bb48f0fec521e36e6a910eaca0c3`。只读测试选跑 **100 条，全部通过**；未执行需要创建临时目录或写盘的测试，不能据此宣称全量通过。
+>
+> **p1（阻断签署）**
+>
+> 1. [candidate.md:2213](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:2213)：正式干跑归档仍不是这一稿。`dispatch/DRW-0001/dry-run.md` 没有 rev24，也没有 `feabbf4e`。候选成为正式图纸后会报 `E_DRY_RUN_OPEN`。
+>
+>    具体改法：归档本次评审，明确对象、revision、完整哈希、复跑范围与缺口处置。按 [drawing_relations.py](/F:/codist/src/codist/drawing_relations.py) 的实际实现：
+>    - 首次注册时，全文出现匹配的 **rev24 或哈希前八位**即可通过“这一稿”检查，两者不是同时必需；建议都写。
+>    - “缺口”或“gap”标题下的数字编号不得重复。
+>    - 每个编号必须在含“处置”或 `disposition` 列的表格中有对应行；对应处置均不得为空，也不得含“未处置／待定／TODO／open”，匹配不区分大小写。
+>    - 机器门禁不比较时间；本图要求的 `confirmation.at > dry-run.md mtime` 需要人工核验。
+>
+> 2. [candidate.md:2633](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:2633)：confirmation 仍签的是 `28cfa8da…`，会报 `E_CONFIRMATION_STALE`。
+>
+>    具体改法：最终块冻结、干跑归档完成后，由操作员重新签署 `drawing_hash`、`capability_ref` 和 `at`。若修改机器块，须使用修改后的新哈希。
+>
+> 我在内存中模拟候选成为正式图纸，直接调用完整校验，**没有取锁或写盘**；返回恰好上述两项，六个附加检查器全部在位。
+>
+> **p2（应收口）**
+>
+> 1. [candidate.md:556](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:556)：W-07 的“HEAD 与链不符时写一条”“账本缺失才退出 2”概括过头。HEAD 缺失或落后且对应 hash 正确时不追加；链损坏、HEAD seq 越界也退出 2。
+>
+>    具体改法：改为“完整链上、HEAD 对应 seq 的 hash 不一致时追加一次；其余分支按 T02 D-01”。详细分支和真实测试目前正确。
+>
+> 2. [candidate.md:2615](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:2615)：T03 的“写盘步骤只碰 replay”不准确，C-04 明确写 `docs/PROGRESS.md`，C-12 正式校验也有产物物化路径。
+>
+>    具体改法：区分“账本变更命令只作用于夹具”“进度生成写 docs”“重复正式校验不得新增注册事件”，不要总称所有写盘只碰 replay。
+>
+> 3. [candidate.md:112](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:112)：新增文件被写成无条件放行；现实现还拒绝基线已有路径及落入其他属主模块的新文件。[candidate.md:1643](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:1643) 又称 `prd_checks.py` 不属于任何模块，现行属主实际是 `DRW-0002/T08`。
+>
+>    具体改法：新增规则注明受 DRW-0002 的基线与全局属主检查约束；夹具说明改为“不属于 T01”，保留原拒绝期望。
+>
+> 这些摘要问题没有形成第三项注册拒绝；详细规则已有明确权威。
+>
+> **p3（可选）**
+>
+> - [candidate.md:2577](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:2577) 引用的 receipt 仍标旧候选哈希 `45806cca…`。建议补充其与最终候选的关系，避免误读为本次完整收据。我核对了 `009abd3` 至工作区：生产代码及 C-07/C-16 的三个测试文件无差异，因此没有把原复跑收据判作失效。
+>
+> 其余逐项核对结果：
+>
+> - 机器块可解析；12 模块、25 条 wiring、9 入口、7 任务及依赖闭包自洽；scope/traces 钉 PRD rev11，61 REQ／80 AC 数量正确。未发现把 rev8 当当前要求的残留，wiring 已明确不授予写权。
+> - T01/T02 的 authority 无重复属主；T07 已删除文档 writes；T05 的 created/modified 独立验收已撤出，C-08 精确限定三条 writes 和一条 forced 回归。29 个引用测试文件均存在且可派生唯一属主。
+> - `scope_drift` 的文件判定顺序与候选一致；此外，**声明非法检查会先于文件 forbidden 判定短路**。
+> - 冻结快照测试使用 `e7c3fc4…` 和固定 `78e5f8fe…`；里程碑测试确为两次包含断言；revision 两路径已合并，隔离限于 list，未冒称 full 无 stale 混报；busy mock 已隔离 `Ledger.locked()`，真锁测试已断言 stderr 首行。
+> - DEC-23…DEC-28 与当前实现及所引收据基本一致。G-43 明确只交规则面；G-45 明确承认与 DRW-0002 旧移交描述的差异，没有伪称已全部对齐。
+>
+> **实际复跑命令与结果**
+>
+> 均使用 Python 3.12.9、`-B`、`PYTHONPATH=src`：
+>
+> - `-m codist.drawing check dispatch/DRW-0001/rev24/candidate.md --stage list --json`：**0，`[]`**。当前候选与正式图纸 hash 不同，因此此命令跳过干跑归档门禁。
+> - `-m codist.ledger`、`verify --full --bogus`：均 **3**；后者 stderr 首行为 `E_USAGE: unrecognized arguments: --bogus`。
+> - `ledger verify --full`：真账本、replay 均 **0**；tampered **2**，首行 `E_SEGMENT_TAMPERED`。
+> - `scope_drift check` 三份 diff：import-only **0**，impl-line **2**，undeclared **2**。
+> - `prd check prd/PRD-0001.md`：**0，有未来能力的 warning**；`milestones check docs/MILESTONES.draft.md`：**0**。
+> - no-ledger 上 `ledger rotate`／`recover`／`plan --check`：分别 **2／2／3**。
+> - unittest：`test_scope_reverse`、`test_milestones_propose_prd`、`test_ledger_busy`、`SegmentRuleTest`：**19 条通过**。
+> - T05 C-08 的四个精确测试目标：**4 条通过**。
+> - `test_dsh_bridge`、`test_scope_drift_rev22`、`CapabilityTableTest`、`ServerMessageTest`：**44 条通过**。
+> - `test_scope_drift` 中无需临时目录的 28 条，加分层静态检查 5 条：**33 条通过**。
+> - 所有 C 命令中的显式 unittest 目标均成功加载，无缺失目标。
+>
+> 真实持锁、合并后的 revision 测试、注册幂等、账本切段／恢复／整轮 E2E、全量 discover，以及 `plan --check` 等会开锁文件的命令，均因只读约束**未复跑**。对它们做的是代码与真实断言核对。全程未修改文件、创建临时目录或提交 Git。
 
-**本轮（rev9）签署前的干跑结论**：rev8 被三路都判"不能直接派工"，卡点集中在 rotate 顺序、T01/T04 任务顺序、X-02 自相矛盾。rev9 已逐条处置；处置清单见提交 `codist: PRD rev4 + drawing rev9`。
+## 缺口清单
 
-## r3 派工干跑（rev18 → rev19）
+1. 图级干跑归档不是这一稿：`dispatch/DRW-0001/dry-run.md` 没有 rev24 / feabbf4e，首次注册会报 E_DRY_RUN_OPEN。
+2. confirmation 仍签旧块 `28cfa8da…`，full 校验报 E_CONFIRMATION_STALE。
+3. p2：W-07 的“HEAD 与链不符时写一条 / 账本缺失才退 2”概括过头，与 T02 D-01 的完整分支不一致。
+4. p2：T03 的 transaction 总称“写盘只碰 replay”，与 C-04 写 `docs/PROGRESS.md`、C-12 物化产物不符。
+5. p2：正文新增文件规则写成无条件放行，未注明受 DRW-0002 基线与全局属主约束；`prd_checks.py` 的属主已是 DRW-0002/T08。
+6. p3：T03 收据里的候选哈希仍是旧的 `45806cca…`。
 
-T01 rev18 在独立 DSH 会话里真跑了一遍（`dispatch/DRW-0001/T01/r3/README.md`）：C-00…C-07、C-09、C-10、W-02/03/04 全过，**C-08 与 C-11 卡住**。原因不是实现错，是图纸与 PRD 都缺一块：
+## 处置
 
-| 缺口 | 处置 |
-|---|---|
-| `tests/test_prd_register.py` 只删 `current.jsonl`、保留 `HEAD.json`，在新语义下等于篡改；而它属于 `prd`，T01 手上只有 import_only | PRD rev7 补 REQ-51 的前缀属主规则；rev19 把 `prd` 的属主给 T01，并把夹具改成删整个 `ledger/` |
-| 四条读账本的命令把结构损坏漏成 3「内部错误」或 traceback | PRD rev7 新增 REQ-54；rev19 由 T01（prd）、T04（plan）、T06（drawing/milestones）分别补出口，T06 交一条覆盖四条的收据 |
-| DSH 会话新建只在 `docs/DSH-BRIDGE.md` 里，没有需求也没有收据 | PRD rev7 新增 REQ-55；rev19 新增 T07，交付物落在主路径 `src/codist/dsh_bridge.py` |
+| # | 缺口 | 处置 |
+|---|---|---|
+| 1 | 图级干跑归档不是这一稿 | 本文件已写入对象、revision=24、完整哈希与逐条处置；门禁路径为 `dispatch/DRW-0001/dry-run.md` |
+| 2 | confirmation 仍签旧块 | 本文件写完后按最终块重算 `drawing_hash` / `capability_ref` 并写入实际 `at`，见 `drawings/DRW-0001.md` |
+| 3 | W-07 的概括过头 | 登记 G-46（owner=supervisor，到期 rev16）；详细分支以 T02 D-01 与 `tests.test_ledger_recover` 为准 |
+| 4 | T03 的 transaction 总称过宽 | 登记 G-47（owner=supervisor，到期 rev16）；账本变更只碰夹具、进度写 docs、重复校验不得新增事件，三者分开表述 |
+| 5 | 新增文件规则写成无条件放行 | 登记 G-48（owner=supervisor，到期 rev16）；现行判定以 DRW-0002 的基线与全局属主为准，`prd_checks.py` 归 DRW-0002/T08 |
+| 6 | T03 收据的候选哈希过期 | 已更新为 `feabbf4e…`，并注明复跑基线 `009abd3` 与最终候选只有合同文本差异 |
 
-## rev19 三路独立评审（rev19 → rev20）
+## 人工核验
 
-rev19 签完立刻做了独立评审（codex 一路、一个不知情会话一路；claude 那路本轮无输出）。两路重合的六条，加上各自独有的四条，处置在 rev20：
-
-| 发现（两路重合） | 处置 |
-|---|---|
-| T04 要改 `plan.py`，但 `plan` 既不在 `architecture.modules` 也没有属主 | rev20 补 `plan` 模块与 `plan#main`，W-08 改成 `EP-04 → plan#main → plan_model#load_events`（新增 W-24） |
-| `milestones check` 全程不读账本，"半账本上 check 退出 2"不可达 | rev20 把出口改到 `confirm` 路径，并要求先过读取面再落盘（拒绝时不许留下新的 `plan.milestones.json`） |
-| T02 的 D-02/D-03 要改 T01 的 `allowed_roles` 与 `verify` | rev20 把它们改成"消费 T01 的交付 + 自己的收据"，不再改那两个符号 |
-| `ledger_codes` 有模块无属主（REQ-43 的模块可达） | rev20 给 T01 加 `ledger_codes#spec` 与 W-23 |
-| T05 的测试文件规则写成"精确同名"，与 REQ-51 的前缀规则打架 | rev20 改成"最长模块名前缀"，夹具从 `prd.py` 换成 `drawing.py`（后者仍只在 import_only 里） |
-| T07 的失败码缺离线夹具，`C-02` 在本机会先撞 `E_DSH_AUTH` | rev20 加 `--credentials` / `--workspace` 与固定密钥夹具，四类失败各有 CLI 收据 |
-
-另加四条各自的：T01 的 D-01 补"`ledger/` 不存在按零事件返回"（否则重建路径与 D-14 夹具打架）；D-06 与 D-11 的旧格式用例落点统一到 `test_ledger_split`；T05 的 `C-04` 改用 `undeclared.diff`（它原来跑 `drawing check`，那个入口由 T06 创建，违反 REQ-43 的"不许用后置入口"）；T03 补 X-05…X-07，`C-12` 断言事件数不变。
-
-## rev20 复审（rev20 → rev21）
-
-rev20 签完立即复审（codex 一路）。它报的四条全部成立，其中第一条是 rev19 我自己引出来的：
-
-| 发现 | 处置 |
-|---|---|
-| 越界规则②的"有 wiring 关系"按文件判，T01 因为 W-18/W-19 顺带把 `drawing.py`、`milestones.py` 整文件认领，`import_only` 形同虚设 | rev21 改成按符号判："只有与本任务某条 authority 符号直接相连的边"才算；T05 的 D-01 同步 |
-| `recover` 的分支④写"首尾对不上即拒"，把最普通的崩溃（事件已落盘、HEAD 没更新）也拒了 | rev21 改成"落在链的范围外才拒；落在范围内只按链重建"，X-01 补这条断言 |
-| W-22 仍要求不读账本的 `milestones check` 报半账本错误 | rev21 改成 `confirm`，并写明 `check` 不能当证据 |
-| T02 的 C-02 动作还写着"实现能力登记与 verify 加固"，与"只消费"冲突 | rev21 改成"实现 recover；能力表与 verify 归 T01，这一步只验证已被消费" |
-
-## rev22 干跑（M1 收尾）
-
-rev21 的七个任务施工完、400 条测试全绿之后，一轮独立审计（`docs/M1-CLOSE-BRIEF.md` §1）对着成品判了 6 条缺陷。rev22 是修缺陷稿：不加模块、不加任务、不动 PRD 钉版本。
-
-### 第一版被两轮评审打回
-
-| 发现 | 处置 |
-|---|---|
-| 任务要改的 `.gitignore`、`docs/DSH-BRIDGE.md`、`tests/test_cli_exit.py`、`tests/test_plan_segments.py` 在旧规则下**全会被判越界**（两轮都实测复现） | 新增规则⑤：五类显式声明（`writes` / `created` / `materialized` / `generated` / `modified`），带理由、不能命中 forbidden |
-| 能力表"补到 31/31"没写"保留既有十条映射"，照字面做会让 validator 的写路径全红 | D-15 改成两步（先补表、再改默认值），并点明六条 validator 写路径 |
-| "四个入口对 `LedgerBusy` 退出 4"不是现状：`ledger` 与 `plan` 落在通用 `LedgerError` 分支上退 2；三个入口退 4 但首行没有码 | D-16 点名四个入口与各自属主（T01/T04/T06），并区分 `ledger` 子命令自己的出口 |
-| `D-18` 说"撤第 7 行"，方向反了：第 7 行才是覆盖者 | D-18 改成撤第 6 行，判据改成 `git check-ignore` + 一次 `rotate` 后的 `git status --porcelain` |
-| 同一条收据在图纸与派工书里编号不同（C-14） | 散文写清对照：T03 的冒烟是 C-17 |
-
-### 每条缺陷的落点
-
-| 缺陷 | 拟改文件 | 任务 | 声明类别 | 收据 |
-|---|---|---|---|---|
-| D1 空新文件被误判 | `src/codist/scope_drift.py` | T05 | `authority_of` | T05 C-07 |
-| D2 能力表 10/31 + 默认放行 | `src/codist/ledger_core.py`、`ledger_store.py` | T01 | `authority_of` | T01 C-14 |
-| D3 EP-03 的解析属主 | 图纸机器块 | T01（机器块由 T03 的 `created` 声明） | `created` | T03 C-17 |
-| D4 T03 的两处越界 | `tests/test_cli_exit.py`（T06）、`tests/test_plan_segments.py`（T04） | T06 / T04 | `writes` | T06 C-13、T04 C-07 |
-| D5 并发冲突伪装成篡改 | `ledger_codes`、`ledger_core`、`prd`、`plan`、`ledger`、`drawing`、`milestones` | T01 / T04 / T06 | `authority_of` | T01 C-15 |
-| D6 DSH 凭据按 kind 认 | `src/codist/dsh_bridge.py`、`docs/DSH-BRIDGE.md` | T07 | `authority_of` + `writes` | T07 C-05 |
-
-### 干跑结论（写于确认之前）
-
-1. 规则⑤只新增一类声明，不改规则⓪–④的顺序；forbidden 仍然先判，五类声明命中 forbidden 一律 `E_SCOPE_DECL_INVALID`。
-2. 能力表补到 31/31 并保留十条既有映射；未登记类型返回空集，`append` 报 `E_CAPABILITY`。
-3. `E_LEDGER_BUSY` 进码表（4 → 5），四个有锁入口退 4、首行带码；`ledger` 退 2 但首行同样是这个码。
-4. DSH 凭据按记录键认，`kind` 兼容 `grant` 与 `client-connection`；拒绝时 detail 带截断的 message 并对长 base64url 串打码。
-
-### 已知不做（不在本稿）
-
-| 项 | 去向 |
-|---|---|
-| REQ-37 / 41 / 42 / 43 / 44 / 45 / 46、`doctor`、`portability` | `DRW-0002` |
-| REQ-03 的 `capability.denied` 留痕 | 另一张图（见图纸 §环境前提） |
-| `prd_consistency.LEDGER_CODES` 的第二份码表 | 欠账（T01 的 `import_only` 挡着） |
-| `_ledger_recover.py` 不在 `architecture.modules` | 欠账 |
-| `codist.drawing amend`（REQ-38） | M2；本稿是手工升版 + 重签 |
-
-
+- 本文件写入时间：2026-10-26T23:5x+08:00；签署时间见 `drawings/DRW-0001.md` 的 `confirmation.at`，晚于本文件 mtime。
+- 机器门禁只检查稿次标记、缺口编号与处置表，不比较 mtime；时间先后是本记录的人工核验项。
+- 干跑未执行需要临时目录/写盘的测试（真实持锁、重放、E2E 等）；这些已在督导的可写环境复跑，结果见 `dispatch/DRW-0001/T03/receipt.md` 与收据表。

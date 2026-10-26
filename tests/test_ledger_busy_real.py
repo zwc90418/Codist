@@ -82,12 +82,12 @@ class RealLockTest(unittest.TestCase):
     def tearDown(self) -> None:
         self.stop_holder()
 
-    def run_cli(self, *args: str) -> tuple[int, str]:
+    def run_cli(self, *args: str) -> tuple[int, str, str]:
         done = subprocess.run(
             [sys.executable, "-m", *args, "--root", str(self.root)],
             cwd=str(self.root), env=ENV, capture_output=True, text=True,
             encoding="utf-8", timeout=180)
-        return done.returncode, (done.stdout or "") + (done.stderr or "")
+        return done.returncode, done.stdout or "", done.stderr or ""
 
     def test_write_entries_exit_4_under_real_lock(self) -> None:
         self.start_holder()
@@ -99,9 +99,10 @@ class RealLockTest(unittest.TestCase):
         }
         for name, args in cases.items():
             with self.subTest(entry=name):
-                code, output = self.run_cli(*args)
-                self.assertEqual(code, 4, f"{name}: {output[:200]}")
-                self.assertIn("E_LEDGER_BUSY", output, name)
+                code, _out, err = self.run_cli(*args)
+                self.assertEqual(code, 4, f"{name}: {err[:200]}")
+                self.assertTrue(err.splitlines() and err.splitlines()[0].startswith("E_LEDGER_BUSY"),
+                                f"{name} 的 stderr 首行不是 E_LEDGER_BUSY：{err[:200]}")
 
     def test_read_only_entries_do_not_take_the_lock(self) -> None:
         """实测口径：已注册版重复校验与 verify 是只读面，不吃锁（所以 0 才是对的）。"""
@@ -111,21 +112,22 @@ class RealLockTest(unittest.TestCase):
             "ledger-verify": ("codist.ledger", "verify", "--full"),
         }.items():
             with self.subTest(entry=name):
-                code, output = self.run_cli(*args)
-                self.assertEqual(code, 0, f"{name}: {output[:200]}")
+                code, _out, err = self.run_cli(*args)
+                self.assertEqual(code, 0, f"{name}: {err[:200]}")
+                self.assertNotIn("E_LEDGER_BUSY", err, name)
 
     def test_ledger_rotate_exits_2_with_the_code(self) -> None:
         self.start_holder()
-        code, output = self.run_cli("codist.ledger", "rotate", "--force")
-        self.assertEqual(code, 2, output[:200])
-        self.assertIn("E_LEDGER_BUSY", output)
+        code, _out, err = self.run_cli("codist.ledger", "rotate", "--force")
+        self.assertEqual(code, 2, err[:200])
+        self.assertTrue(err.splitlines() and err.splitlines()[0].startswith("E_LEDGER_BUSY"), err[:200])
 
     def test_rotate_succeeds_after_release(self) -> None:
         self.start_holder()
         self.assertEqual(self.run_cli("codist.ledger", "rotate", "--force")[0], 2)
         self.stop_holder()
-        code, output = self.run_cli("codist.ledger", "rotate", "--force")
-        self.assertEqual(code, 0, output[:300])
+        code, _out, err = self.run_cli("codist.ledger", "rotate", "--force")
+        self.assertEqual(code, 0, err[:300])
 
 
 if __name__ == "__main__":  # pragma: no cover

@@ -19,6 +19,7 @@ from __future__ import annotations
 import contextlib
 import copy
 import io
+import json
 import unittest
 from pathlib import Path
 
@@ -239,12 +240,21 @@ class DecisionDrawingReceiptTest(unittest.TestCase):
 
     def test_drawing_0001_without_records_is_not_rejected(self) -> None:
         """@1、0 条记录：没有缺口就不需要记录，旧图必须仍然 pass。"""
-        block = read_block(DRAWING_0001)
+        # rev24 起 DRW-0001 是 @2 且有 6 条记录；@1 的存量事实用 rev23 注册态快照证明。
+        block = json.loads((ROOT / "drawings" / "DRW-0001.rev23.json").read_text(encoding="utf-8"))
+        self.assertEqual(block["revision"], 23)
         self.assertEqual(decision.records_of(block), [])
         self.assertEqual(check(block), [])
-        self.assertEqual(
-            drawing.check_file(DRAWING_0001, stage="list", root=ROOT), []
-        )
+
+    def test_drawing_0001_rev24_has_six_complete_records(self) -> None:
+        block = read_block(DRAWING_0001)
+        records = decision.records_of(block)
+        self.assertEqual(len(records), 6)
+        for record in records:
+            for section in decision.DECISION_SECTIONS:
+                self.assertTrue(str(record.get(section, "")).strip(), (record["id"], section))
+        self.assertEqual(check(block), [])
+        self.assertEqual(drawing.check_file(DRAWING_0001, stage="list", root=ROOT), [])
 
     def test_incomplete_fixture_is_rejected_by_the_registration_cli(self) -> None:
         body = read_block(FIXTURE)

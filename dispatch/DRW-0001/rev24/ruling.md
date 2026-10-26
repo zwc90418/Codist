@@ -68,3 +68,56 @@
 另有 4 条 p2（traces 缺 REQ-03/AC-05/REQ-20、DEC-24 未接两路测试、DEC-25 用移动的 HEAD、两路测试写死解释器路径）与 3 条 p3。
 
 **结论不变：rev24 不签。** 第二遍报告原文：`dispatch/DRW-0001/rev24/dry-run-2.md`。这三条都是"判据与收据错绑"，属于我这一稿的结构问题，不是代码缺失；rev25 一并改。
+
+## 6. 第三至五遍干跑与最终签署（2026-10-26 → 10-27）
+
+### 6.1 先纠正一个版本号错误
+
+第二遍之后的计划写的是"rev25"，但 **registry 里 `DRW-0001` 的最大版本是 23**，注册门禁要求 `revision = latest + 1 = 24`；rev24 从未注册，所以它仍可改。**本轮签的就是 rev24，不存在也不需要一个 rev25 来"前一版"**。
+
+### 6.2 三遍追加干跑（都是独立只读 codex）
+
+| 遍 | 对象 hash | 结论 | 主要发现 |
+|---|---|---|---|
+| 第三遍 | `64b595a4…` | 不可签，4 p1 | 判据移交冲突、C-17 用当前图冒充冻结口径、busy 口径自相矛盾、签前准备未完成 |
+| 第四遍 | `45806cca…` | **除签前准备外无阻断** | 只剩干跑归档与 confirmation；p2：wiring 授权残留、C-10 没隔离未知旗标、X-12 措辞、C-15 mock 碰真仓库锁 |
+| 第五遍 | `feabbf4e…` | **除签前准备外无阻断** | 只剩归档与重签；p2：W-07 概括、T03 transaction 总称、新增文件规则摘要 |
+
+最终稿的实质修订：
+
+- **C-17 冻结口径**：`tests.test_scope_reverse` 从 git 提交 `e7c3fc4` 读 rev23 注册态（hash `78e5f8fe…`），不再读当前 `drawings/DRW-0001.md`；这五条修复提交是在 rev23 的声明下做的，用 rev24 回放会误判。
+- **属主对账**：新增 `ledger_recover` 模块（`src/codist/_ledger_recover.py`，io，属主 T02），T01 独占 `ledger_store`；T07 删除对 `docs/DSH-BRIDGE.md` 的 `writes`（该文档归 0002/T06）。旧债"`_ledger_recover.py` 不在 modules 里"同时关闭。
+- **判定顺序**：正文与 T05 D-01 都改成以 DRW-0002 的 `scope_drift`/`ownership` 为唯一权威，明确 `import_only` 先于模块放行；wiring 只记录依赖、不授予写权。
+- **收据接线**：真实持锁（C-21）、两路径（C-22，用例并入 `tests/test_revision_rewritten.py`）、注册幂等（C-23）、61 条需求、精确 writes/forced 用例、DSH rev22 测试。
+- **签前准备**：`dispatch/DRW-0001/dry-run.md` 归档第五遍原文 + 缺口 1–6 的处置；`confirmation.at = 2026-10-27T00:02:00+08:00`，晚于该文件 mtime（人工核验；门禁不比较时间）。
+
+### 6.3 注册结果
+
+| 项 | 值 |
+|---|---|
+| 账本事件 | **seq 62**，`drawing.validated`，`DRW-0001` rev24 |
+| drawing_hash | `feabbf4e7f0fe3b264a080d0a48aced570f1bb48f0fec521e36e6a910eaca0c3` |
+| registry | `DRW-0001` rev24，`at = 2026-10-26T16:02:00.397Z` |
+| 重复校验 | `drawing check --require-checks` 再跑一次仍 pass 且**不新增事件**（幂等） |
+| 测试 | **757 OK / 0 skip** |
+| 门禁 | prd / sources / milestones / plan / 两图 drawing / `--require-checks` / ledger / doctor / portability = **全 0** |
+
+### 6.4 附带的测试更新（不是新施工轮）
+
+rev24 注册后，几条钉住 rev23 事实的测试会红；按"注册即改变事实"逐个更新，并在此留痕：
+
+| 文件 | 原断言 | 处理 |
+|---|---|---|
+| `tests/test_decision_record.py` | DRW-0001 有 0 条裁决记录 | @1 的 0 记录事实改用 rev23 注册态快照；新增 rev24 的 6 条记录断言 |
+| `tests/test_scope_reverse.py` | 读当前 `drawings/DRW-0001.md` | 改读 git `e7c3fc4` 的 rev23 快照 |
+| `tests/test_ledger_busy.py` | plan mock 用例在真仓库上开锁 | 隔离 `Ledger.locked()`，真锁传播仍归 `test_ledger_busy_real` |
+| `tests/test_ledger_busy_real.py` | 只断言合并输出含码 | 分开断言 stderr 首行 `E_LEDGER_BUSY` |
+| `tests/test_milestones_propose_prd.py` | 只断言"条需求" | 增加 `61 条需求` 的包含断言 |
+| `tests/test_revision_rewritten.py` | 单一路径 | 并入两条路径与两侧同哈希对照，删掉无模块前缀的 `test_revision_rewritten_paths.py` |
+
+这些文件分属 T01/T03/T05/T06 与 DRW-0002/T03/T09 的属主面；本轮由督导代改，理由是"注册后事实已变，收据必须跟着变"，不替代任何任务收口。
+
+### 6.5 仍未关闭
+
+- 第五遍的 3 条 p2 已登记 **G-46 / G-47 / G-48**（owner=supervisor，到期 rev16）；G-45 记录与 DRW-0002 旧移交描述的差异。
+- M1 收口仍卡 **AC-57（T08）** 与 **operator 的凭据轮换**，rev24 不再是阻塞项。

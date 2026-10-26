@@ -1,7 +1,8 @@
 """并发冲突必须有自己的码：四个入口退 4、首行带 E_LEDGER_BUSY（REQ-06 的可重试归类）。
 
-四个有锁入口：prd、drawing、milestones、plan。ledger 自己的子命令不抢锁，
-遇到共享读取面被占用时按通用出口退 2，但首行同样是 E_LEDGER_BUSY。
+四个有锁入口：prd、drawing、milestones、plan。ledger 的 rotate/recover 也抢锁，
+但入口按通用出口退 2，首行同样是 E_LEDGER_BUSY。本文件的 mock 用例只证明"接住了异常"；
+真实 OS 锁是否传播到入口由 ``tests.test_ledger_busy_real`` 负责。
 """
 
 from __future__ import annotations
@@ -52,8 +53,12 @@ class BusyCodeTest(unittest.TestCase):
         self.assertTrue(err.startswith("E_LEDGER_BUSY: "), err)
 
     def test_plan_returns_4_with_code(self) -> None:
-        with mock.patch("codist.plan.load_events", side_effect=LedgerBusy("另一个写者")):
-            code, err = self._run(plan, ["--check"])
+        # 隔离 Ledger.locked()：这个 mock 只证明 plan 把 LedgerBusy 转成退 4，
+        # 不应依赖真仓库的锁文件可写；真实锁的传播归 test_ledger_busy_real。
+        with mock.patch("codist.plan.Ledger") as ledger_type:
+            ledger_type.return_value.locked.return_value = contextlib.nullcontext()
+            with mock.patch("codist.plan.load_events", side_effect=LedgerBusy("另一个写者")):
+                code, err = self._run(plan, ["--check"])
         self.assertEqual(code, 4)
         self.assertTrue(err.startswith("E_LEDGER_BUSY: "), err)
 

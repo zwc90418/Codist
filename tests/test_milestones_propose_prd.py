@@ -37,7 +37,7 @@ class ProposeWithPrdFlagTest(unittest.TestCase):
         code, output = self.run_cli("propose", "--prd", "prd/PRD-0001.md")
         self.assertEqual(code, 0, output)
         self.assertIn("rev11", output)
-        self.assertIn("条需求", output)
+        self.assertIn("61 条需求", output)
 
     def test_propose_writes_nothing(self) -> None:
         before = snapshot()
