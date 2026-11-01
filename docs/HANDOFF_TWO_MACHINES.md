@@ -29,8 +29,8 @@ cd Codist
 | PRD | `PRD-0001` **rev12**（`1eb25598…`，账本 seq 63），61 REQ / 80 AC，机器块带 `glossary[]` 6 条 |
 | 施工合同 | `DRW-0002` **rev15**，`schema = codist/drawing@2`，`drawing_hash = 3e0cc28c…`，账本 **seq 61** |
 | 旧合同 | `DRW-0001` **rev24**（`@2`，钉 PRD rev11，**已注册**，账本 **seq 62**，`drawing_hash = feabbf4e…`）；rev23 是上一版（钉 rev8） |
-| 账本 | **63 条事件**（append-only；`ledger/current.jsonl` 是唯一真值） |
-| 测试 | **847 个离线测试**，0 skip（工作树与干净 clone 都是） |
+| 账本 | **64 条事件**（append-only；`ledger/current.jsonl` 是唯一真值；seq 64 = milestones rev2） |
+| 测试 | **850 个离线测试**，0 skip（工作树与干净 clone 都是） |
 | 门禁 | `prd check`（0 退出，16 条 warning 全 `E_AC_UNREACHABLE`）/ `sources check --prd`（含锚点基线）/ `milestones check` / `plan --check` / 两图 `drawing check` / `--require-checks` / `ledger verify --full` / `doctor` / `portability check --all`（清理 0、冻结 69）= **全 0** |
 | 施工进度 | **T01–T09 已收口**；剩 T10（收口） |
 | 交接 HEAD | 以 `git rev-parse HEAD` 为准（本文写入时是本地最新提交，已 push） |
@@ -85,6 +85,12 @@ T06 走了 6 个修轮（codex 第 6→10 轮），T07 走了 3 个（第 11→1
 - **T09**（dispatch/DRW-0002/T09/review.md）：ledger_core.envelope_report 纯函数、erify --schema / --payload-limit 两个只读模式、	ests/test_ledger_head.py 两态缓存等价；两轮 codex 评审判「能收」。P1 是“inf / 孤立代理让 CLI 崩”，修在 T09 内。
 - 全量 **829 tests OK / 0 skip**；erify --schema = 11 字段 / 31 类 / 63 事件。
 - 债务 **G-52**：dispatch/** 收据没有属主声明，scope_drift 对修改过的收据报 E_OWNER_UNKNOWN；图纸 rev16 处理。
+### 2.8 修复轮与 M1 文档级收口（2026-11-01）
+
+- 修复轮 1（`repair-2026-11-01-review.md`）：干净 clone 的 1 error（`ledger/HEAD.json` 被 gitignore）与 manual 到期日；全量 845→847。
+- 修复轮 2（`repair-2-2026-11-01-review.md`）：`milestones.confirmed.object.rev` 从账本推导（原写死 1），真跑 confirm 写 seq 64 rev2，plan 从 rev11 钉到 rev12；全量 847→**850**。
+- M1 文档级收口：`docs/closure/M1.json` status=closed，7 条例外；正式事件待 M2。
+- M2 输入缺口：`docs/M2-INPUT-GAPS.md`（需求讨论 / PRD / 图纸 / 工具链四块 + P0–P2 优先级）。
 ## 3. 没做完的（换机后从这里接）
 
 ### 3.1 DRW-0001 rev24：已注册（2026-10-27）
@@ -100,11 +106,14 @@ T06 走了 6 个修轮（codex 第 6→10 轮），T07 走了 3 个（第 11→1
 | **T09** 账本封套与缓存等价 | `verify --schema`、`--payload-limit`、删/坏 `HEAD.json` 的等价性收据（`tests/test_ledger_head.py`） | AC-02/AC-03/AC-04 的机器半 |
 | **T10** 收口 | `tests/test_contract_e2e.py`、干净环境安装收据、`plan --write/--check` 顺序 | M1 的 L1 |
 
-### 3.3 M1 收口：不再有“缺交付”类阻塞
+### 3.3 M1 已文档级收口（2026-11-01）
 
-`docs/closure/M1.json` 里 AC-57 的**机器半已由 T08 交付**（术语表判定 + 三条反例），但人工半仍未签：真实 PRD rev11 没有术语表，`check_glossary` 在它上面是惰性的（**G-49**）。所以 AC-57 现在卡的是“要不要先补 PRD rev12”，不是“没有实现”。
+- `docs/closure/M1.json` **status = closed**（`not_an_event: true`），依据 operator 2026-11-01 决定：旧机凭据视为非阻塞；工具尚不成熟，正式 `milestone.closed` 事件待 M2/DRW-0003 补写。
+- 证据：**850 tests OK / 0 skip**（工作树与干净 clone）、九道门禁全 0、PRD rev12（`1eb25598…`）、plan 钉 rev12、账本 **64** 事件（seq 64 = milestones rev2）。
+- 7 条例外已写进 `M1.json`（凭据非阻塞、milestone.closed 待补、docs/closure 属主、manual gate 未接线、无 task.* 事件、图纸未冻结、check 不校验落盘 plan）。
+- M2 的输入缺口与优先级：`docs/M2-INPUT-GAPS.md`。
 
-凭据轮换仍是 operator 的外部项（见 §3.4）。**rev24 与 T08 都已完成**。
+凭据轮换仍是 operator 的外部项（见 §3.4）；本轮已按 operator 指令降为非阻塞。
 
 ### 3.4 DSH 凭据轮换：**文件侧轮换被证明不可行，删记录 + 重启可用**
 

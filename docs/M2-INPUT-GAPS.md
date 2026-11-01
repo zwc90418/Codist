@@ -1,0 +1,111 @@
+# M1 之后：M2 的输入缺口清单（2026-11-01）
+
+> 来源：M1 三通道收口复查（`dispatch/M1-CLOSE/closure-review-2026-11-01.md`）+ 两轮修复轮 + 对 reqdiscuss / PRD / 图纸 / 工具链的逐项核对。
+> 用法：这是 **M2 的输入**，不是 M2 的图纸。M2 的合同（DRW-0003）应由督导按本清单挑 REQ、写正文、注册。
+> 数字基线：账本 **64** 事件（seq 64 = `milestones.confirmed` rev2）、PRD **rev12**（`1eb25598…`）、全量 **850 tests OK / 0 skip**、九道门禁全 0。
+
+## 0. 一句话
+
+M1 的**交付面**已完成（32 条 M1 REQ、41 条 M1 AC 都有任务认领，验收可复跑）；M1 的**收口动作**目前只能做到文档级（`milestone.closed` 事件类型属 M2）。M2 要补的不是“再写一遍 M1”，而是四类结构性缺口：收口能力、图纸治理、属主/自检、以及 M3 之前的任务事件。
+
+## 1. 需求讨论（reqdiscuss）
+
+**现状**：236 个锚点**全部有判定**（`prd` 144、`out_of_scope` 53、`merged` 39），0 pending、0 undecided；`sources check --prd` 退 0；锚点基线 236 条。
+
+**缺口**：
+
+| # | 缺口 | 说明 |
+|---|---|---|
+| D-1 | 术语表广度不足 | PRD rev12 的 `glossary[]` 只定义 6 个词（HEAD / snapshot / archive / segment / ledger / drawing）；`dispatch`、`receipt`、`verdict`、`finding`、`pass` 等仍在用但未定义 |
+| D-2 | “新决定必须补记录”没有机器判据 | REQ-60 只防删除/降级（锚点基线）；新决定漏记（比如 2026-11-01 的 glossary）只能靠督导自觉。本轮已补 `reqdiscuss/codist/2026-11-01-glossary.md`，但机制仍缺 |
+| D-3 | 决策与图纸/PRD 的引用是人工的 | 没有“这条决定被哪张图、哪条 REQ 消费”的派生视图 |
+
+**M2 建议**：把 D-2 接进收口检查（与 REQ-56 同批）；D-1 作为 PRD rev13 的候选（operator 确认）；D-3 归 M4 评审闭环的引用面。
+
+## 2. PRD
+
+**现状**：61 REQ / 80 AC；`undecided[]` 空、`open_questions[]` 空；16 条 `E_AC_UNREACHABLE`（warning）。
+
+**16 条不可达 AC（全部落在 M2–M6，M1 的 41 条 AC 无一条）**：
+
+| AC | REQ | 里程碑 | 缺的东西 |
+|---|---|---|---|
+| AC-72 | REQ-56 | **M2** | `tests/test_milestone_close.py`（收口判据 L0/L1/L2） |
+| AC-74 | REQ-58 | **M2** | `tests/test_entrypoint_owner.py`（入口跨 authority 的判定） |
+| AC-75 | REQ-59 | **M2** | `tests/test_host_selfcheck.py`（宿主只读自检） |
+| AC-10 | REQ-06 | M3 | `codist.flow check --dead-ends`（`src/codist/flow.py`） |
+| AC-12 | REQ-07 | M3 | `codist.flow check --ladder` |
+| AC-13 | REQ-08 | M5 | `codist.supervisor dry-run --ticks 1` |
+| AC-16 | REQ-11 | M5 | `tests/test_supervisor_judge.py` |
+| AC-18 | REQ-12 | M4 | `codist.review check reviews/RV-0007` |
+| AC-21 | REQ-14 | M4 | `codist.review render … --check` |
+| AC-23 | REQ-16 | M4 | `codist.review check … --blast` |
+| AC-24 | REQ-17 | M4 | `tests/test_review_codes_have_fix.py` |
+| AC-26 | REQ-18 | M4 | `codist.findings --severity p2 --open` |
+| AC-28 | REQ-19 | M5 | `codist.review adjudicate --fixture …` |
+| AC-41 | REQ-29 | M6 | `codist.rules check` |
+| AC-49 | REQ-32 | M6 | `codist.next` |
+| AC-73 | REQ-57 | M4 | `tests/test_review_closure.py` |
+
+**缺口**：
+
+| # | 缺口 | 说明 |
+|---|---|---|
+| P-1 | 里程碑收口机制未实现 | `milestone.closed` 不在 31 类事件闭集；`prd_revision` 已在读它（已收口集合恒空）；L0/L1/L2、`ac_deferred[]` 消费、冻结都没有实现。AC-72 因此不可达 |
+| P-2 | AC-02 / AC-61 显式延期 | AC-02→M5（督导 tick）、AC-61→M3（任务状态机）；延期不是已验证 |
+| P-3 | plan 与 PRD 的钉版 | 修复轮 2 已把 `plan.milestones.json` 钉到 rev12，并写出 `object.rev = 2`（seq 64）；历史 12 条仍 rev1 |
+| P-4 | `milestones check` 只校验草稿 | 落盘 plan 的漂移没有门禁看着；漂移根因只补了一半 |
+| P-5 | 术语表广度 | 同 D-1 |
+
+**M2 建议**：P-1 是 M2 的 entry（REQ-56）；P-3/P-4 已在修复轮 2 处理一半，剩下“`check` 也校验落盘 plan”归 M2 的收口检查；P-2 按到期里程碑实现后再验。
+
+## 3. 图纸
+
+**现状**：只有 M1 两张——`DRW-0001` rev24（旧合同）、`DRW-0002` rev15（现行，十个任务全部收口）。M2–M6 的 29 条 REQ **没有图**。
+
+**缺口**：
+
+| # | 缺口 | 说明 |
+|---|---|---|
+| G-1 | M2–M6 无图纸 | M2 8 条（REQ-34/35/36/38/39/56/58/59）、M3 5、M4 8、M5 3、M6 5 |
+| G-2 | 两张 M1 图重叠 | **11 条 M1 AC、8 条 M1 REQ 只由 DRW-0001 认领**（AC-01/05/06/07/29/63/64/66/67/70/71、REQ-03/04/47/48/50/51/54/55）；三路复跑这些 AC 的 verify 全 0，但归属是旧合同。`docs/PROGRESS.md` 也是按 DRW-0001 派生，写着“7 个任务全部未开工”，与 DRW-0002 的十个收口任务矛盾 |
+| G-3 | 没有收口器图纸 | DEC-10 指定的 `DRW-0003`（M2 首图、REQ-56 为 entry）尚不存在 |
+| G-4 | 账本没有一条 `task.*` 事件 | 64 条事件只有 `drawing.validated` / `milestones.confirmed` / `prd.registered`；“T01–T10 收口”是文档事实，不是账本事实。任务状态机属 M3/REQ-40，但 M2 的 repair/预算会先用到 |
+| G-5 | 属主缺口 | `docs/closure/**` 无属主（`E_OWNER_UNKNOWN`）；`dispatch/**` 收据无属主（G-52）；`docs/plan.milestones.json` 等校验器产物也固定被判无属主 |
+
+**M2 建议**：G-3 是 M2 首图；G-2 在 M2 里把 DRW-0001 标 `superseded` 或把 traces 归并（REQ-34/35）；G-4 至少先补 `task.accepted` 的收口事件（REQ-06 在 M3，但 M2 的 repair 需要它）；G-5 用 G-3 的图纸声明补齐 `docs/closure/**` 与收据属主。
+
+## 4. M2 自己的 8 条 REQ（合同面）
+
+| REQ | 内容 | 当前状态 |
+|---|---|---|
+| REQ-34 | 已受理任务永久冻结 | 未实现（`E_TRACE_*`/冻结事件） |
+| REQ-35 | scope 可增可减 | 部分：`scope` 校验存在，减范围流程未实现 |
+| REQ-36 | 同一里程碑可有多张图 | 未实现（跨图任务依赖） |
+| REQ-38 | repair 机器入口（`drawing amend`） | 未实现 |
+| REQ-39 | 预算表（任务数 / repair 轮数上限） | 未实现 |
+| REQ-56 | 里程碑收口唯一权威（`milestone.closed`） | 未实现（`prd_revision` 已在读） |
+| REQ-58 | 入口调用链不得穿过别人的 authority | 未实现（AC-74） |
+| REQ-59 | 对接外部宿主必须有只读自检 | 未实现（AC-75） |
+
+## 5. 建议的 M2 优先级
+
+**P0（收口能力，先做）**
+1. REQ-56：`milestone.closed` 事件（31→32）+ `close check --milestone M1` + L0/L1/L2 + `ac_deferred[]` 消费 + 冻结；用它对 M1 正式收口（补写事件，文档级记录随之变成有事件的事实）。
+2. G-5：在 DRW-0003 里声明 `docs/closure/**`、`dispatch/**/receipt.md` 的属主。
+3. P-4：`milestones check` 增加落盘 plan 的校验；`check_manual` 接进收口检查（到期即拒）。
+
+**P1（图纸治理）**
+4. REQ-34/35/36：冻结、scope 增减、一里程碑多图 → 解决 G-2（DRW-0001/0002 重叠）。
+5. REQ-38：repair 入口 → 后续修轮不再靠“督导口头授权”。
+6. REQ-58/59：AC-74（入口属主）、AC-75（宿主自检）。
+
+**P2（预算与前置）**
+7. REQ-39：预算表。
+8. G-4：`task.accepted` 事件先行（M3 前的过渡）。
+
+## 6. 验收建议
+
+- M2 首图 `DRW-0003` 以 **REQ-56 为 entry**，验收钉 AC-72；REQ-58/59 可同图或下一张（AC-74/75）。
+- 沿用本轮的施工方式：DSH 子代理施工、codex 只读评审（`稳定` / `gpt-6-astra` / high），每轮九道门禁 + 全量 + 干净 clone。
+- M2 收口时，用 REQ-56 的收口器对 M1 补写 `milestone.closed`，让 M1 从“文档级 closed”变成“有事件的事实”。

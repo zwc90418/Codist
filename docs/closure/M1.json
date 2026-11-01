@@ -1,10 +1,29 @@
 {
   "schema": "codist/closure@1",
   "milestone": "M1",
-  "status": "incomplete",
-  "at": "2026-11-01T20:45:00+08:00",
+  "status": "closed",
+  "at": "2026-11-01T21:40:00+08:00",
   "by": "supervisor",
-  "note": "M1 尚未收口。三通道只读复查（codex / claude / DSH）2026-11-01 一致判「不可以收口」，见 dispatch/M1-CLOSE/closure-review-2026-11-01.md；随后修复轮清掉了其中两条（干净 clone 1 error、manual 到期日），见 dispatch/M1-CLOSE/repair-2026-11-01-review.md。交付面已完成：T01–T10 收口、全量 847 tests OK / 0 skip（工作树与干净 clone 都是）、九道门禁全 0、M1 的 32 REQ / 41 AC 均被任务认领。收口动作仍被三件事挡着：旧机凭据、docs/closure 无属主、milestone.closed 事件不存在。本文件是诚实状态，不是收口声明。",
+  "basis": "operator 2026-11-01 决定：旧机凭据视为非阻塞、不影响 M1 收口；工具尚不成熟，M1 以文档级收口，正式 milestone.closed 事件待 M2/DRW-0003 补写。",
+  "note": "M1 的交付面完成：T01–T10 全部收口（各自 review.md 两轮评审）、全量 850 tests OK / 0 skip（工作树与干净 clone）、九道门禁全 0、M1 的 32 条 REQ / 41 条 AC 均有任务认领、manual 10/12 已签 + 2 条显式 deferred（AC-02→M5、AC-61→M3）。本文件是文档级收口，not_an_event；唯一权威的 milestone.closed 事件类型属 M2（REQ-56），M2 首图 DRW-0003 建成后对 M1 补写。",
+  "evidence": {
+    "at": "2026-11-01",
+    "tests": "850 tests OK / 0 skip（工作树；干净 clone 同为 850）",
+    "gates": [
+      "prd check（0 退出，16 条 warning 全 E_AC_UNREACHABLE，均落 M2–M6）",
+      "sources check --prd（236 锚点，基线同步）",
+      "milestones check",
+      "plan --check",
+      "drawing check DRW-0001 / DRW-0002（含 --require-checks）",
+      "ledger verify --full / --schema / --payload-limit（64 事件，11 字段 / 31 类）",
+      "doctor（credentials: set）",
+      "portability check --all（清理 0 / 冻结 69）",
+      "prd_revision scan"
+    ],
+    "prd": "PRD-0001 rev12，prd_hash 1eb25598…，digest 27eb0b55…（与 rev11 相同）",
+    "plan": "docs/plan.milestones.json 钉 PRD rev12；账本 seq 64 = milestones.confirmed rev2",
+    "ledger_events": 64
+  },
   "manual": {
     "file": "dispatch/M1/manual.jsonl",
     "total": 12,
@@ -12,7 +31,7 @@
     "open": ["AC-02", "AC-61"],
     "deferred": ["AC-02", "AC-61"],
     "signed_by": "operator（代签：supervisor，2026-10-25 与 2026-11-01 指令）",
-    "note": "10 条 verified 均为代签；AC-02→M5、AC-61→M3 是显式延期，延期不等于已验证。12 条 due 已续到 2026-12-31；到期即拒的规则有测试（2027-01-01 起 12 条 E_FIELD_OUT_OF_RANGE），但 check_manual 在 src/** 仍无生产调用方，接线归 DRW-0003/M2。"
+    "note": "10 条 verified 均为代签；AC-02→M5、AC-61→M3 是显式延期，延期不等于已验证。12 条 due 已续到 2026-12-31；到期即拒有测试，但 check_manual 在 src/** 仍无生产调用方，接线归 M2/DRW-0003。"
   },
   "ac_deferred": [
     {
@@ -28,64 +47,65 @@
       "destination": "M3 的任务状态机（completed → reviewing → accepted）"
     }
   ],
-  "blocked_by": [
+  "blocked_by": [],
+  "exceptions": [
     {
       "id": "credential-rotation",
-      "reason": "本机已于 2026-10-27 轮换（ffabc0c5… → 27f62973…，V1/V3/V4 pass）；但 §1 的泄漏值 5ac6… 属于另一台机器，本机轮换不能让它作废；secret-rotation.md 明确它是 M1 收口硬阻塞，且全仓没有「旧机已退役」的书面确认",
+      "reason": "本机已于 2026-10-27 轮换（ffabc0c5… → 27f62973…）；旧机泄漏值 5ac6… 只是指纹，密钥本体从未入库。operator 2026-11-01 判定：该项为非阻塞，不影响 M1 收口；旧机如仍在使用，由 operator 自行轮换",
       "owner": "operator",
-      "next": "在仍持有 5ac6… 的机器上按 secret-rotation §8 轮换，或书面确认旧机退役"
+      "due": "none"
+    },
+    {
+      "id": "milestone-closed-pending",
+      "reason": "milestone.closed 不在 31 类事件闭集；REQ-56 规定它是里程碑完成的唯一权威。M2 的 DRW-0003 建成后对 M1 补写，届时本文件的文档级收口转为有事件的事实",
+      "owner": "supervisor",
+      "due": "M2/DRW-0003"
     },
     {
       "id": "closure-file-owner",
-      "reason": "owner_of('DRW-0002','docs/closure/M1.json') 抛 E_OWNER_UNKNOWN；OWNERS.json 与两图都没有声明 docs/closure/**，写它撞 REQ-61 / AC-78",
+      "reason": "owner_of('DRW-0002','docs/closure/M1.json') 抛 E_OWNER_UNKNOWN；OWNERS.json 与两图都未声明 docs/closure/**",
       "owner": "supervisor",
-      "next": "图纸 rev16 或 DRW-0003 声明 docs/closure/**"
+      "due": "M2/DRW-0003"
     },
-    {
-      "id": "milestone-closed-event",
-      "reason": "EVENT_TYPES 31 类没有 milestone.closed；prd_revision 已在读它（已收口集合恒空），AC-72 的 tests.test_milestone_close 不存在。REQ-56 规定里程碑完成只有 validator 事件这一个权威",
-      "owner": "supervisor",
-      "next": "开 DRW-0003（M2 首图，DEC-10 引导期例外）实现 close check 与事件，再正式收口"
-    }
-  ],
-  "exceptions": [
     {
       "id": "manual-gate-not-wired",
-      "reason": "check_manual 的到期规则没有生产调用方，收口判据（L1）目前不会消费它",
+      "reason": "check_manual 的到期规则没有生产调用方，收口判据（L1）不会消费它",
       "owner": "supervisor",
-      "due": "DRW-0003"
-    },
-    {
-      "id": "plan-pins-rev11",
-      "reason": "docs/plan.milestones.json 仍钉 PRD rev11（975fdf07…）；与 rev12 的 digest 相同（27eb0b55…）、REQ→里程碑映射一致，实际影响为零，但账本没有 rev12 的 milestones.confirmed",
-      "owner": "supervisor",
-      "due": "M2"
+      "due": "M2/DRW-0003"
     },
     {
       "id": "no-task-events",
-      "reason": "账本 63 条事件没有一条 task.*；T01–T10 的收口是文档事实，不是账本事实（任务状态机属 M3/REQ-40）",
+      "reason": "账本 64 条事件没有一条 task.*；T01–T10 的收口是文档事实，不是账本事实（任务状态机属 M3/REQ-40）",
       "owner": "supervisor",
       "due": "M3"
     },
     {
       "id": "drawings-not-frozen",
-      "reason": "冻结只发生在正式 milestone.closed 之后（AC-72 L2）；现在没有任何冻结事实",
+      "reason": "冻结只发生在正式 milestone.closed 之后（AC-72 L2）；现在没有冻结事实",
       "owner": "supervisor",
-      "due": "DRW-0003"
+      "due": "M2/DRW-0003"
+    },
+    {
+      "id": "milestones-check-leaves-plan",
+      "reason": "milestones check 只校验草稿，落盘 plan 的漂移没有门禁看着（修复轮 2 已把 plan 钉到 rev12 并写 rev2 事件，但校验缺口仍在）",
+      "owner": "supervisor",
+      "due": "M2"
     }
   ],
   "review": {
-    "at": "2026-11-01T20:45:00+08:00",
+    "at": "2026-11-01T20:20:00+08:00",
     "files": [
       "dispatch/M1-CLOSE/closure-review-2026-11-01.md",
-      "dispatch/M1-CLOSE/repair-2026-11-01-review.md"
+      "dispatch/M1-CLOSE/repair-2026-11-01-review.md",
+      "dispatch/M1-CLOSE/repair-2-2026-11-01-review.md",
+      "docs/M2-INPUT-GAPS.md"
     ],
     "channels": [
       "codex（稳定 / gpt-6-astra / high）",
       "claude（Claude Code 2.1.177）",
       "DSH（deepseek-flash，高思考）"
     ],
-    "verdict": "不可以收口（三路一致）；修复后仍余三条阻断"
+    "verdict": "交付面完成、可文档级收口；正式事件待 M2"
   },
   "not_an_event": true
 }
