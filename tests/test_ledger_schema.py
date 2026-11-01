@@ -5,7 +5,8 @@
 - 封套 = ``ENVELOPE_KEYS`` 的 11 个字段逐条在场（与 ``verify_chain`` 同一闭集）；
 - 类型闭集 = ``EVENT_TYPES`` 的 31 类（规模从常量取，不在实现里抄字面量）；
 - hash = ``envelope_hash`` 复算，与链校验同源；
-- payload 上限 = 规范化 JSON 的 UTF-8 字节数 ≤ 4096（4096 通过、4097 拒绝）。
+- payload 上限 = 规范化 JSON 的 UTF-8 字节数 ≤ 4096（4096 通过、4097 拒绝）；
+- 非 JSON 安全值（``inf``/``nan``、孤立代理字符）是输入错误 → ``E_LEDGER_SCHEMA``，不得崩。
 """
 
 from __future__ import annotations
@@ -61,6 +62,17 @@ class LedgerSchemaTest(unittest.TestCase):
         self.assertTrue(lines[0].startswith(prefix), lines[0])
         self.assertTrue(lines[0][len(prefix):].strip(), "拒绝码后必须有详情")
         self.assertNotIn("Traceback", err)
+
+    def write_raw_payload(self, root: Path, raw: str) -> None:
+        """用原始 JSON 片段替换占位符，造出规范化/编码会失败的 payload。"""
+        event = seed_events(1)[0]
+        event["payload"] = {"value": "__VALUE__"}
+        event["hash"] = "f" * 64
+        text = json.dumps(event, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        text = text.replace('"__VALUE__"', raw)
+        path = Ledger(root).path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(text.encode("utf-8") + b"\n")
 
     # ---------------------------------------------------------------- 正向
 
@@ -143,6 +155,29 @@ class LedgerSchemaTest(unittest.TestCase):
             "verify", "--payload-limit", "--root", f"{FIXTURES}/oversize"
         )
         self.assert_refused(code, out, err, "E_PAYLOAD_TOO_LARGE")
+
+    def test_infinite_number_is_a_coded_refusal_not_a_crash(self) -> None:
+        """`1e400` 解析成 inf：规范化的 allow_nan=False 抛 ValueError，必须归为 E_LEDGER_SCHEMA。"""
+        self.assert_non_json_safe_value("1e400")
+
+    def test_lone_surrogate_is_a_coded_refusal_not_a_crash(self) -> None:
+        """JSON 转义的孤立代理字符在 UTF-8 编码时失败，必须归为 E_LEDGER_SCHEMA。"""
+        self.assert_non_json_safe_value('"\\ud800"')
+
+    def assert_non_json_safe_value(self, raw: str) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_raw_payload(root, raw)
+            for mode in ("--schema", "--payload-limit"):
+                with self.subTest(mode=mode):
+                    code, out, err = self.cli("verify", mode, "--root", str(root))
+                    self.assert_refused(code, out, err, "E_LEDGER_SCHEMA")
+            # 既有 --full 口径不变：同一份坏值仍是链校验拒绝，不是崩溃，也不是封套码。
+            code, out, err = self.cli("verify", "--full", "--root", str(root))
+            self.assertEqual(code, 2, err)
+            self.assertEqual(out, "")
+            self.assertNotIn("Traceback", err)
+            self.assertTrue(err.splitlines()[0].startswith("E_SEGMENT_TAMPERED: "), err)
 
     # ---------------------------------------------------------------- 只读与纯函数
 

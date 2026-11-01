@@ -283,11 +283,25 @@ def envelope_report(events: Iterable[dict[str, Any]]) -> dict[str, int]:
                 f"第 {index} 条事件类型未登记：{event_type!r}", code="E_LEDGER_SCHEMA"
             )
         # 与 verify_chain 同源：同一个 envelope_hash，避免两套哈希口径。
-        if event["hash"] != envelope_hash(event):
+        # 规范化/UTF-8 编码失败（inf/nan、孤立代理字符）是输入错误，必须退 2 而不是崩。
+        try:
+            expected_hash = envelope_hash(event)
+        except (TypeError, ValueError):
+            raise EnvelopeError(
+                f"第 {index} 条事件含非 JSON 安全值，封套 hash 无法复算",
+                code="E_LEDGER_SCHEMA",
+            ) from None
+        if event["hash"] != expected_hash:
             raise EnvelopeError(
                 f"第 {index} 条事件的 hash 无法从 prev_hash 复算", code="E_LEDGER_SCHEMA"
             )
-        size = len(canonical_bytes(event["payload"]))
+        try:
+            size = len(canonical_bytes(event["payload"]))
+        except (TypeError, ValueError):
+            raise EnvelopeError(
+                f"第 {index} 条事件的 payload 含非 JSON 安全值，无法度量字节数",
+                code="E_LEDGER_SCHEMA",
+            ) from None
         if size > MAX_PAYLOAD_BYTES:
             raise EnvelopeError(
                 f"第 {index} 条事件 payload {size} 字节超过上限 {MAX_PAYLOAD_BYTES}",
