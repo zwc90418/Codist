@@ -199,6 +199,25 @@ def plan_document(block: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def next_rev(events: list[dict[str, Any]]) -> int:
+    """从账本推导下一次 plan 版本：已有 ``milestones.confirmed`` 的最大 ``object.rev`` +1。
+
+    确认事件只由 validator 写，所以 rev 只可能由本模块递增；账本里还没有确认事件时
+    从 1 开始。不是整数或小于 1 的 rev 不参与推导（写者不会产生它，篡改由账本校验拒绝）。
+    """
+    revisions: list[int] = []
+    for event in events:
+        if event.get("type") != "milestones.confirmed":
+            continue
+        obj = event.get("object")
+        if not isinstance(obj, dict):
+            continue
+        rev = obj.get("rev")
+        if isinstance(rev, int) and not isinstance(rev, bool) and rev >= 1:
+            revisions.append(rev)
+    return max(revisions, default=0) + 1
+
+
 def _prd_context(root: Path, prd_path: str = "") -> tuple[dict[str, Any], list[str], list[dict[str, str]]]:
     if prd_path:
         path = Path(prd_path)
@@ -281,12 +300,12 @@ def main(argv: list[str] | None = None) -> int:
     try:
         ledger = Ledger(root)
         # 先过读取面；账本读取与追加的拒绝都必须发生在写产物之前。
-        ledger.events()
+        events = ledger.events()
         plan = plan_document(block)
         event = ledger.append(
             "milestones.confirmed",
             {"role": "validator", "id": "codist.milestones"},
-            {"kind": "milestone", "id": "PLAN", "rev": 1},
+            {"kind": "milestone", "id": "PLAN", "rev": next_rev(events)},
             {
                 "prd_id": plan["prd"]["id"],
                 "prd_rev": plan["prd"]["rev"],

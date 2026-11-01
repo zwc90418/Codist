@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from codist.milestones import main, parse_document, validate
+from codist.milestones import main, next_rev, parse_document, validate
 
 REQS = ["REQ-01", "REQ-02", "REQ-03"]
 
@@ -114,6 +114,20 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(codes(findings), ["E_MS_NOT_JSON"])
 
 
+class DeriveRevTest(unittest.TestCase):
+    def test_empty_ledger_starts_at_one(self) -> None:
+        self.assertEqual(next_rev([]), 1)
+
+    def test_rev_is_max_confirmed_plus_one(self) -> None:
+        events = [
+            {"type": "prd.registered", "object": {"kind": "prd", "id": "PRD-0001", "rev": 12}},
+            {"type": "milestones.confirmed", "object": {"kind": "milestone", "id": "PLAN", "rev": 3}},
+            {"type": "milestones.confirmed", "object": {"kind": "milestone", "id": "PLAN", "rev": 7}},
+            {"type": "note.recorded", "object": {"kind": "note", "id": "n1"}},
+        ]
+        self.assertEqual(next_rev(events), 8)
+
+
 class CommandTest(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -147,6 +161,22 @@ class CommandTest(unittest.TestCase):
         self.assertEqual(len(plan["milestones"]), 2)
         events = (self.root / "ledger" / "current.jsonl").read_text(encoding="utf-8").splitlines()
         self.assertEqual(json.loads(events[-1])["type"], "milestones.confirmed")
+
+    def test_consecutive_confirms_increment_rev(self) -> None:
+        from codist.canonical import prd_hash as ph
+
+        data = block()
+        data["prd"] = {"id": "PRD-0001", "rev": 1, "hash": ph(PRD_BLOCK)}
+        (self.root / "docs" / "MILESTONES.draft.md").write_text(proposal(data), encoding="utf-8")
+        self.assertEqual(main(["confirm", "--root", str(self.root)]), 0)
+        self.assertEqual(main(["confirm", "--root", str(self.root)]), 0)
+        lines = (self.root / "ledger" / "current.jsonl").read_text(encoding="utf-8").splitlines()
+        confirmed = [
+            event for event in map(json.loads, lines) if event["type"] == "milestones.confirmed"
+        ]
+        # 现有语义不是幂等的：每次 confirm 都追加一条事件，rev 由账本最大值 +1 推导。
+        self.assertEqual([event["seq"] for event in confirmed], [1, 2])
+        self.assertEqual([event["object"]["rev"] for event in confirmed], [1, 2])
 
 
 if __name__ == "__main__":  # pragma: no cover
