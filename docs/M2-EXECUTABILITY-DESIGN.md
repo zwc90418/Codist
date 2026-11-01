@@ -50,7 +50,8 @@
 | C | 锚点粒度太粗 | 32/61 条 REQ 由 ≥2 个锚点拼成；最长 41 行正文→1 条 REQ；子决定没有 id，图纸/评审引用不到 |
 | D | traces 只证引用 | 改 step 为无关测试、traces 仍写 AC-59 → pass；把 REQ-44 加进 scope 与 traces（不加任何步骤/交付）→ pass；按“AC verify.cmd 是否出现在认领任务 steps”比对，**10 条 AC 从未被认领任务跑过** |
 | E | 不可达 AC 只是 warning | 16 条全部 warning，注册不拦、收口无代码；--strict 无消费者；AC-72 自己的 	ests/test_milestone_close.py 不存在 |
-| F | 里程碑覆盖无判定 | equirement_milestone 只给进度表用；DRW-0001 的 scope 含 REQ-06（plan 属 M3）仍 pass；scope 减少无记录 |
+| F | 里程碑覆盖无判定 | 
+equirement_milestone 只给进度表用；DRW-0001 的 scope 含 REQ-06（plan 属 M3）仍 pass；scope 减少无记录 |
 | G | PRD 升版检不出语义变 | changed_refs 只比 statement/criterion/verify；acceptance 链接、source_refs、glossary、out_of_scope 改了全返回空；图不失效 |
 
 **结论**：全绿只能排除“漏写引用”，不能排除“任务没实现 AC / 图纸自行发明能力 / 能力无人交付”。
@@ -150,6 +151,8 @@ PRD 子句 (REQ-x.y)  →  AC  →  能力(capability)  →  deliverable  →  c
 | REQ-69 | **生成期强制**：PRD/里程碑/图纸骨架必须过 L0/L1/L2/L1.5 + 追溯闸才允许作为候选 | 全部 | `tests.test_scaffold_gate` |
 | REQ-70 | **评估器**：对一份需求讨论跑完整链路，输出机器通过率与人工待补清单（JSON） | 验证目标 | `tests.test_evaluate` |
 | REQ-71 | **图纸自证一致性**：`created_by` 必须等于 authority 属主；`task_accepted` 必须在依赖闭包且不自证；`prd_registered` 版本必须真实；step 命令必须解析到入口/已声明模块/显式 runner；wiring 边必须被下游步骤走到；`e2e.cmd` 必须等于 `invoke` | A 的 12 反例里的一半 | `tests.test_drawing_selfproof` |
+| REQ-72 | **锚点内容哈希**：锚点基线除 verdict/target 外存正文摘要与行区间；正文改动即要求重判，标题不变不再等于内容不变 | C/G | `tests.test_anchor_digest` |
+| REQ-73 | **术语使用侧闭环**：每个 glossary 术语至少被一条 REQ/AC 使用；术语定义变更必须升 revision；未使用术语与未定义用法都报 | 需求讨论面 | `tests.test_glossary_closure` |
 
 **交付拆分建议**（M2 单张图放不下 18 条 REQ）：
 
