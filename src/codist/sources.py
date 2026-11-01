@@ -103,7 +103,11 @@ def check_baseline(
                 )
             )
             continue
-        if old_verdict in {"prd", "to_prd"} and new_verdict in {"undecided", "pending"}:
+        if (
+            isinstance(old_verdict, str)
+            and old_verdict in {"prd", "to_prd"}
+            and new_verdict in {"undecided", "pending"}
+        ):
             findings.append(
                 _baseline_finding(
                     "E_ANCHOR_MISSING",

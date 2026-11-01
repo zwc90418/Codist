@@ -631,5 +631,64 @@ class RetiredCliTest(unittest.TestCase):
         self.assertIn("E_SRC_RETIRED_INCOMPLETE", output)
 
 
+class VerdictTypeGateTest(unittest.TestCase):
+    """R3：verdict 非字符串时不得 TypeError 崩溃；check 与 baseline --write 都退 2。"""
+
+    VALUES = (None, 7, True, "", "   ", [], {})
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.directory = build_repo(self.root)
+        self.assertEqual(main(["init", "--root", str(self.root)]), 0)
+        self.baseline = self.root / "docs" / "anchors.baseline.json"
+        self.baseline.parent.mkdir(parents=True, exist_ok=True)
+        self.baseline.write_text(
+            json.dumps(
+                {
+                    "schema": "codist/anchors-baseline@1",
+                    "anchors": {
+                        A1: {"verdict": "prd", "target": "REQ-01"},
+                        A2: {"verdict": "out_of_scope", "target": ""},
+                        A3: {"verdict": "out_of_scope", "target": ""},
+                    },
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _set_verdict(self, value: object) -> None:
+        path = self.directory / "coverage.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["anchors"][A1].update({"verdict": value, "target": "REQ-01"})
+        data["anchors"][A2].update({"verdict": "out_of_scope", "reason": "无未决"})
+        data["anchors"][A3].update({"verdict": "out_of_scope", "reason": "无未决"})
+        path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+    def test_check_returns_2_for_non_string_verdicts(self) -> None:
+        for value in self.VALUES:
+            with self.subTest(value=repr(value)):
+                self._set_verdict(value)
+                code, output = run_cli(self.root, "check")
+                self.assertEqual(code, 2, output)
+                self.assertIn("E_SRC_BAD_VERDICT", output)
+
+    def test_write_returns_2_and_keeps_bytes_for_non_string_verdicts(self) -> None:
+        before = self.baseline.read_bytes()
+        for value in self.VALUES:
+            with self.subTest(value=repr(value)):
+                self._set_verdict(value)
+                code, output = run_cli(self.root, "baseline", "--write")
+                self.assertEqual(code, 2, output)
+                self.assertIn("E_ANCHOR_MISSING", output)
+                self.assertEqual(self.baseline.read_bytes(), before)
+
+
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

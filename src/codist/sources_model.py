@@ -174,7 +174,12 @@ def _check_entry(anchor: dict[str, Any], entry: Any) -> list[dict[str, str]]:
     if not isinstance(entry, dict):
         return [_finding("E_SRC_NO_DISPOSITION", "该章节没有判定", anchor=anchor)]
     verdict = entry.get("verdict")
-    if verdict is None or verdict == "pending":
+    # 类型闸必须在任何成员判断之前：list/dict 不可哈希，直接 `not in VERDICTS`
+    # 会抛 TypeError 把 CLI 退成 1，而不是合同要求的 2。
+    if not isinstance(verdict, str):
+        findings.append(_finding("E_SRC_BAD_VERDICT", f"未知判定：{verdict}", anchor=anchor))
+        return findings
+    if verdict == "pending":
         findings.append(_finding("E_SRC_NO_DISPOSITION", "判定仍是 pending", anchor=anchor))
         return findings
     if verdict not in VERDICTS:
