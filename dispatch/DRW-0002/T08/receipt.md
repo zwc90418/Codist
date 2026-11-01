@@ -2,14 +2,14 @@
 
 > 对象：`dispatch/DRW-0002/T08`，合同 `drawings/DRW-0002.md` rev15（`drawing_hash = 3e0cc28c…`，账本 seq 61），钉 PRD-0001 rev11。
 > 自审基线：开工时 `git rev-parse HEAD` = `6ade51a8d1d7494f3e5655ad81128fcbf77ecc76`（`6ade51a`）。
-> 本轮代码提交：R1 批 `f16915a`、R2 批 `7f2d011`；收据提交 = 本文件所在提交（`git log -1`）。只本地提交，未 push、未联网、未重启 DSH、未碰凭据。
+> 本轮代码提交：R1 批 `f16915a`、R2 批 `7f2d011`、R3 批 `9f8bc4e`；收据提交 = 本文件所在提交（`git log -1`）。只本地提交，未 push、未联网、未重启 DSH、未碰凭据。
 > 裁决：`dispatch/DRW-0002/T08/ruling-r1.md`（督导写，worker 未提交）；本收据按 R1.1–R1.4 逐条引用。
 
 ## 0. 结论
 
 - D-01/D-04/D-05 已交付；D-02/D-03 只补行为级收据，未改 `prd_consistency.py`。
 - C-01…C-05 全绿；**C-06 退出 0、16 条 warning（全部 `E_AC_UNREACHABLE`）**。按 **R1.1** 接受 16：新建 `tests/test_anchor_baseline.py` 让 AC-76 从“解析不到”转为“可达”，比派工快照少 1 条，不是被压掉。
-- 全量：修前 **757 tests OK / 0 skip**；修后 **797 tests OK / 0 skip / 0 failure**（R1 收据时为 789，R2 新增 8 条）。
+- 全量：修前 **757 tests OK / 0 skip**；修后 **799 tests OK / 0 skip / 0 failure**（R1 时 789，R2 797，R3 新增 2）。
 - `scope_drift` 自审：**4 条 finding，全部是 R1/R1.2 明确授权的四个文件**（`codes.py`、`sources_model.py`、`docs/PRD.draft.md`、`tests/test_codes_have_fix.py`），无第五个文件。
 - 未扩权：术语表仍按祖父条款在 rev11 上**未生效**（G-49）；`E_ANCHOR_MISSING` 只在 `SOURCE_CODES`，未进 `codes.py`。
 
@@ -23,7 +23,7 @@
 | C-02 | `{python} -m codist.sources baseline --write` | 0 | 首次：`docs/anchors.baseline.json：234 个锚点，已写入`；复跑：`无变化` |
 | C-03 | `{python} -m codist.sources check --prd prd/PRD-0001.md` | 0 | `codist：全部章节都有判定` |
 | C-04 | `{python} -m unittest tests.test_prd_checks` | 0 | `Ran 66 tests … OK` |
-| C-05 | `{python} -m unittest tests.test_sources` | 0 | `Ran 52 tests … OK` |
+| C-05 | `{python} -m unittest tests.test_sources` | 0 | `Ran 54 tests … OK` |
 | C-06 | `{python} -m codist.prd check prd/PRD-0001.md` | 0 | JSON 数组 16 条，全部 `severity=warn`、`code=E_AC_UNREACHABLE` |
 
 ### C-06 的 16 条明细（R1.1）
@@ -80,7 +80,7 @@ AC-76（`{python} -m unittest tests.test_anchor_baseline`）因本轮新建该�
 
 ## 5. 自审：scope_drift（§6 配方）
 
-基线 `6ade51a` → R1 代码 `f16915a`、R2 代码 `7f2d011`；收据提交只多本文件。R2 后复跑同一配方，仍恰好下面 4 条、无第五个文件。
+基线 `6ade51a` → R1 代码 `f16915a`、R2 代码 `7f2d011`、R3 代码 `9f8bc4e`；收据提交只多本文件。R3 后复跑同一配方，仍恰好下面 4 条、无第五个文件。
 
 ```powershell
 git worktree add F:\codist-t08-base 6ade51a
@@ -102,20 +102,20 @@ py -3.12 -m codist.scope_drift check --diff t08.diff --drawing drawings/DRW-0002
 
 ## 6. 改动文件与行数
 
-`git diff --numstat 6ade51a..7f2d011`（代码与测试 16 files, +2248 / -35；本收据另计）：
+`git diff --numstat 6ade51a..9f8bc4e`（代码与测试 16 files, +2317 / -36；本收据另计）：
 
 | 文件 | +/- | 说明 |
 |---|---|---|
 | `src/codist/codes.py` | +3/-0 | R1：两个术语码 |
 | `src/codist/prd_checks.py` | +175/-0 | `check_glossary` 与表格/使用侧判定 |
 | `src/codist/prd.py` | +23/-8 | `read_source` 返回原文；`check`/`register` 接线 |
-| `src/codist/sources.py` | +222/-6 | `check_baseline`、默认加载、`baseline --write`、retired 复用、R2 判定归一与 `--project` 收敛 |
-| `src/codist/sources_model.py` | +30/-2 | R1/R1.4：`E_ANCHOR_MISSING`、`retired`、`E_SRC_RETIRED_INCOMPLETE`；R2：retired 只认列表 |
+| `src/codist/sources.py` | +226/-6 | `check_baseline`、默认加载、`baseline --write`、retired 复用、R2 判定归一与 `--project` 收敛、R3 旧基线 verdict 类型闸 |
+| `src/codist/sources_model.py` | +36/-3 | R1/R1.4：`E_ANCHOR_MISSING`、`retired`、`E_SRC_RETIRED_INCOMPLETE`；R2：retired 只认列表；R3：verdict 类型闸 |
 | `docs/PRD.draft.md` | +4/-1 | R1.2 最小同步 |
 | `docs/anchors.baseline.json` | +941/-0 | C-02 产物，234 锚点 |
 | `tests/test_anchor_baseline.py` | +383/-0 | AC-76 收据 + R2 缺条目/缺 verdict/非法 verdict（22 tests） |
 | `tests/test_prd_checks.py` | +149/-1 | 术语表 8 条 + D-02/D-03 行为收据 3 条（55→66） |
-| `tests/test_sources.py` | +230/-16 | 基线用例 + retired CLI + R2 dict/`--project`（45→52） |
+| `tests/test_sources.py` | +289/-16 | 基线用例 + retired CLI + R2 dict/`--project` + R3 七种非字符串 verdict（45→54） |
 | `tests/test_codes_have_fix.py` | +1/-1 | R1.2：29→31 |
 | `tests/fixtures/anchors/{baseline,current-missing-anchor,current-ok}.json` | +53 | 基线夹具 |
 | `tests/fixtures/sources/baseline-missing.json` | +13 | 新锚点放行夹具 |
@@ -132,7 +132,8 @@ py -3.12 -m codist.scope_drift check --diff t08.diff --drawing drawings/DRW-0002
 | `550dea3` | T08 D-05/C-03：`baseline-missing` 夹具锁定新增锚点放行 |
 | `f16915a` | T08 R1.2/R1.4/C-01/C-05：码表最小同步与 `retired` 端到端校验（`E_SRC_RETIRED_INCOMPLETE`） |
 | `7f2d011` | T08 R2/C-01/C-05：缺 verdict 一律按降级拒、retired 只认列表、`--project` 基线收敛 |
-| 本提交 | T08 收据：C 表、R1.1–R1.4、R2 修轮与 `scope_drift` 自审（本文件） |
+| `9f8bc4e` | T08 R3/C-05：verdict 类型闸，非字符串按非法判定退 2 不崩溃 |
+| 本提交 | T08 收据：C 表、R1.1–R1.4、R2/R3 修轮与 `scope_drift` 自审（本文件） |
 
 未提交：`dispatch/DRW-0002/T08/ruling-r1.md`（督导自写自提，worker 不碰）。
 
@@ -164,7 +165,19 @@ py -3.12 -m codist.scope_drift check --diff t08.diff --drawing drawings/DRW-0002
 - 全量：**797 tests OK / 0 skip / 0 failure**（R1 收据 789，R2 新增 8 条）。
 - `scope_drift`：仍恰好 4 条授权文件（见 §5），无第五个。
 
-## 9. 风险与债务
+## 9. R3 类型闸
+
+复评确认 P1 与 P2-1/P2-2 已修好，但发现一条 P2 变阻断：coverage 的 `verdict` 是数组或对象时，`sources_model._check_entry` 的 `verdict not in VERDICTS` 对不可哈希对象抛 `TypeError`，CLI 以 **1** 崩掉，而不是合同要求的 **2**。
+
+- **复现**：旧基线 `alpha/sample#01` = `prd`，coverage 写成 `{"anchors":{"alpha/sample#01":{"verdict":[]}}}`，跑 `sources baseline --write` → 退出 1 + traceback。
+- **修法**：`_check_entry` 在任何成员判断之前先做显式类型闸 `isinstance(verdict, str)`；非字符串（`None`、数字、布尔、数组、对象）一律按非法判定报 `E_SRC_BAD_VERDICT` 并返回，不再触碰集合成员判断。`check_baseline` 对旧基线的 `verdict` 也加同样的 `isinstance(..., str)` 闸；写路径的 `_recorded_verdict` 本来就先判类型，再归一为 `pending`，交给单调性拒。没有用 `try/except TypeError` 兜。
+- **行为变化**：coverage 条目“缺 verdict / verdict=null”由原来的 `E_SRC_NO_DISPOSITION` 改为 `E_SRC_BAD_VERDICT`（非字符串一律非法判定）；两者都是 block、退出 2，符合 R3 口径。
+- **回归（2 条测试 × 7 种输入，均走真 CLI 子进程）**：
+  - `test_check_returns_2_for_non_string_verdicts`：`None`、`7`、`True`、空串、纯空白、`[]`、`{}` 七种输入，`sources check` 均退出 **2**（不是 1）且含 `E_SRC_BAD_VERDICT`；
+  - `test_write_returns_2_and_keeps_bytes_for_non_string_verdicts`：同样七种输入，`sources baseline --write` 均退出 **2**、含 `E_ANCHOR_MISSING`，且旧 baseline **逐字节不变**。
+- **R3 复跑**：C 表见 §1（C-01 22、C-02 0/无变化、C-03 0、C-04 66、C-05 54、C-06 0 且 16 条全 `E_AC_UNREACHABLE`）；全量 **799 tests OK / 0 skip / 0 failure**（R2 797，R3 +2）；`scope_drift` 仍恰好 4 条授权文件（见 §5），无第五个。
+
+## 10. 风险与债务
 
 - **G-49**（rev16，owner supervisor，到期 PRD rev12）：PRD rev11 无术语表，`check_glossary` 在真实 PRD 上未生效；补表与 operator 确认不在本任务。
 - **G-50**（rev16）：`tests/test_codes_have_fix.py` 写死 `len(CODES)`、且码表文档要手工同步两处；应改为从表格派生。本轮只按 R1.2 做 29→31。
