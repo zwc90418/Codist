@@ -28,7 +28,7 @@ from typing import Any, Iterable, Sequence
 from .canonical import prd_digest, prd_hash
 from .codes import finding
 from .ledger_store import Ledger, LedgerBusy, LedgerError
-from .prd_checks import check_consistency, check_semantics
+from .prd_checks import check_consistency, check_glossary, check_semantics
 from .prd_consistency import check_requirement_refs
 from .prd_parse import parse_document
 from .prd_registration import check_registry
@@ -69,16 +69,25 @@ def validate_machine(
     return findings
 
 
-def read_document(
+def read_source(
     path: str | Path,
-) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
-    """读文件并切出机器块；编码错误按解析失败处理。"""
+) -> tuple[str | None, dict[str, Any] | None, list[dict[str, str]]]:
+    """读文件并切出机器块；同时返回原文（术语表判定要看正文）。"""
     raw = Path(path).read_bytes()
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
-        return None, [finding("E_BLOCK_NOT_JSON", "/", "文件不是合法 UTF-8，无法解析机器块")]
-    return parse_document(text)
+        return None, None, [finding("E_BLOCK_NOT_JSON", "/", "文件不是合法 UTF-8，无法解析机器块")]
+    block, findings = parse_document(text)
+    return text, block, findings
+
+
+def read_document(
+    path: str | Path,
+) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
+    """旧调用面的两个返回值；需要正文时用 :func:`read_source`。"""
+    _, block, findings = read_source(path)
+    return block, findings
 
 
 def check_file(
@@ -89,10 +98,11 @@ def check_file(
     include_warnings: bool = False,
 ) -> list[dict[str, str]]:
     """读一份 PRD 并校验；返回 findings（空列表即通过）。"""
-    block, parse_findings = read_document(path)
+    text, block, parse_findings = read_source(path)
     if block is None or parse_findings:
         return parse_findings
     findings = validate_machine(block, stage="list") if stage == "list" else _full(block, root)
+    check_glossary(text, findings)
     check_requirement_refs(block, root, findings)
     if not include_warnings:
         findings = [f for f in findings if f.get("severity") != "warn"]
@@ -207,7 +217,7 @@ def register_file(path: str | Path, *, root: str | Path = ".") -> dict[str, Any]
     """全量校验通过后注册；整段事务持写者锁，读一次、校验一次、写一次。"""
     ledger = Ledger(root)
     with ledger.locked():
-        block, parse_findings = read_document(path)
+        text, block, parse_findings = read_source(path)
         if block is None or parse_findings:
             return {"ok": False, "findings": parse_findings}
 
@@ -220,6 +230,11 @@ def register_file(path: str | Path, *, root: str | Path = ".") -> dict[str, Any]
         )
         if findings:
             return {"ok": False, "findings": findings}
+        glossary: list[dict[str, str]] = []
+        if text is not None:
+            check_glossary(text, glossary)
+        if glossary:
+            return {"ok": False, "findings": glossary}
         warnings: list[dict[str, str]] = []
         check_requirement_refs(block, root, warnings)
         if _revision_conflict(ledger, prd_id, revision, content_hash):

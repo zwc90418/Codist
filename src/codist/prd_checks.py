@@ -6,6 +6,9 @@ import re
 from typing import Any
 
 from .canonical import canonical_bytes, prd_digest
+from .codes import CODES
+from .ledger_core import EVENT_TYPES
+from .prd_parse import parse_document
 from .prd_schema import add, is_int
 
 VERIFY_FIELDS: dict[str, tuple[str, ...]] = {
@@ -13,6 +16,178 @@ VERIFY_FIELDS: dict[str, tuple[str, ...]] = {
     "file": ("path", "contains"),
     "manual": ("steps",),
 }
+
+
+_GLOSSARY_HEADING = re.compile(r"^(?P<level>#{1,6})\s+(?P<title>.*?)\s*$")
+_GLOSSARY_SEPARATOR = re.compile(r":?-{3,}:?")
+_GLOSSARY_SOURCE = re.compile(r"[^\s/]+/[^\s#]+#\d{2}")
+_TERM_TOKEN = re.compile(r"[A-Z][A-Z0-9_]{1,}")
+_INLINE_CODE = re.compile(r"`([^`\n]+)`")
+
+
+def _glossary_section(lines: list[str]) -> list[str] | None:
+    """定位「术语表 / glossary」段落，止于下一条同级或更高级标题。"""
+    for index, line in enumerate(lines):
+        match = _GLOSSARY_HEADING.match(line)
+        if match is None:
+            continue
+        if "术语表" not in match.group("title") and "glossary" not in match.group("title").lower():
+            continue
+        level = len(match.group("level"))
+        for end in range(index + 1, len(lines)):
+            following = _GLOSSARY_HEADING.match(lines[end])
+            if following is not None and len(following.group("level")) <= level:
+                return lines[index + 1 : end]
+        return lines[index + 1 :]
+    return None
+
+
+def _split_row(line: str) -> list[str]:
+    text = line.strip()
+    if text.startswith("|"):
+        text = text[1:]
+    if text.endswith("|"):
+        text = text[:-1]
+    return [cell.strip() for cell in text.split("|")]
+
+
+def _is_separator(line: str) -> bool:
+    cells = _split_row(line)
+    return bool(cells) and all(_GLOSSARY_SEPARATOR.fullmatch(cell.strip()) for cell in cells)
+
+
+def _glossary_table(section: list[str]) -> tuple[list[str], list[list[str]]] | None:
+    """段落里的第一张 Markdown 表格：表头行 + 分隔行 + 数据行。"""
+    for index in range(len(section) - 1):
+        if not section[index].lstrip().startswith("|"):
+            continue
+        if not _is_separator(section[index + 1]):
+            continue
+        header = _split_row(section[index])
+        rows: list[list[str]] = []
+        for line in section[index + 2 :]:
+            if not line.lstrip().startswith("|"):
+                break
+            rows.append(_split_row(line))
+        return header, rows
+    return None
+
+
+def _clean_cell(value: str) -> str:
+    return value.strip().strip("`").strip()
+
+
+def _column_index(header: list[str], chinese: str, english: str) -> int | None:
+    for index, cell in enumerate(header):
+        text = _clean_cell(cell)
+        if chinese in text or text.lower() == english:
+            return index
+    return None
+
+
+def _check_glossary_table(section: list[str], findings: list[dict[str, str]]) -> set[str] | None:
+    table = _glossary_table(section)
+    if table is None:
+        add(findings, "E_TERM_UNDEFINED", "/glossary", "术语表段落里没有 Markdown 表格")
+        return None
+    header, rows = table
+    term_index = _column_index(header, "术语", "term")
+    definition_index = _column_index(header, "定义", "definition")
+    source_index = _column_index(header, "来源", "source")
+    missing = [
+        label
+        for label, index in (
+            ("术语/term", term_index),
+            ("定义/definition", definition_index),
+            ("来源/source", source_index),
+        )
+        if index is None
+    ]
+    if missing:
+        add(
+            findings,
+            "E_TERM_UNDEFINED",
+            "/glossary",
+            f"术语表缺列：{'、'.join(missing)}",
+        )
+        return None
+
+    terms: set[str] = set()
+    for offset, row in enumerate(rows, 2):
+        cells = row + [""] * (len(header) - len(row))
+        term = _clean_cell(cells[term_index])
+        if not term:
+            add(
+                findings,
+                "E_TERM_UNDEFINED",
+                "/glossary",
+                f"术语表第 {offset} 行的术语为空",
+            )
+            continue
+        if term in terms:
+            add(
+                findings,
+                "E_TERM_UNDEFINED",
+                "/glossary",
+                f"术语 {term} 在术语表里重复",
+            )
+        else:
+            terms.add(term)
+        source = _clean_cell(cells[source_index])
+        if not _GLOSSARY_SOURCE.fullmatch(source):
+            add(
+                findings,
+                "E_TERM_NO_SOURCE",
+                "/glossary",
+                f"术语 {term} 的来源必须形如 <项目>/<文件>#<两位数字>，实际是 {source!r}",
+            )
+    return terms
+
+
+def _usage_texts(block: dict[str, Any]):
+    requirements = block.get("requirements")
+    if isinstance(requirements, list):
+        for index, item in enumerate(requirements):
+            if isinstance(item, dict) and isinstance(item.get("statement"), str):
+                yield f"/requirements/{index}/statement", item["statement"]
+    acceptance = block.get("acceptance")
+    if isinstance(acceptance, list):
+        for index, item in enumerate(acceptance):
+            if isinstance(item, dict) and isinstance(item.get("criterion"), str):
+                yield f"/acceptance/{index}/criterion", item["criterion"]
+
+
+def check_glossary(text: str, findings: list[dict[str, str]]) -> None:
+    """术语表判定：表结构与来源，以及需求/验收文本里的未定义术语。
+
+    整个 PRD 没有「术语表 / glossary」段落时直接返回（祖父条款：rev11 没有
+    这张表，故本检查在真实 PRD 上仍是惰性的；补表是 operator 的 rev12）。
+    纯函数：只读传入文本，不碰文件系统，也不依赖 cwd。
+    """
+    section = _glossary_section(text.splitlines())
+    if section is None:
+        return
+    terms = _check_glossary_table(section, findings)
+    if terms is None:
+        return
+    block, _ = parse_document(text)
+    if block is None:
+        return
+    known = terms | set(CODES) | set(EVENT_TYPES)
+    seen: set[tuple[str, str]] = set()
+    for path, body in _usage_texts(block):
+        for token in _INLINE_CODE.findall(body):
+            if not _TERM_TOKEN.fullmatch(token):
+                continue
+            if token in known or (path, token) in seen:
+                continue
+            seen.add((path, token))
+            add(
+                findings,
+                "E_TERM_UNDEFINED",
+                path,
+                f"术语 {token} 不在 PRD 术语表里（在术语表定义它，或改掉这个词）",
+            )
 
 
 def check_semantics(

@@ -11,11 +11,17 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from codist import codes, prd
+from codist import codes, prd, prd_checks
 from codist.canonical import prd_digest, prd_hash
 from codist.ledger_store import LedgerBusy
 
 from tests.support import codes_of, sample_block, sample_markdown
+
+ROOT = Path(__file__).resolve().parents[1]
+GLOSSARY_FIXTURE = ROOT / "tests" / "fixtures" / "prd" / "glossary-missing.md"
+GLOSSARY_TABLE = """| 术语 | 定义 | 来源 |
+|---|---|---|
+| `TRACE_ID` | 需求追踪号 | codist/2026-10-23-closure#16 |"""
 
 
 def validate(block: dict, *, stage: str = "full", entries=()) -> list[dict[str, str]]:
@@ -410,6 +416,148 @@ class CodeClosureTest(unittest.TestCase):
     def test_unknown_code_rejected(self) -> None:
         with self.assertRaises(KeyError):
             codes.finding("E_MADE_UP", "/", "x")
+
+
+class GlossaryTest(unittest.TestCase):
+    def _text(self, table: str, block: dict | None = None) -> str:
+        body = (
+            json.dumps(block, ensure_ascii=False, indent=2)
+            if block is not None
+            else json.dumps(
+                {
+                    "requirements": [{"req_id": "REQ-01", "statement": "使用 `TRACE_ID`。"}],
+                    "acceptance": [],
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return f"# 样例\n\n## 术语表\n\n{table}\n\n```codist-prd\n{body}\n```\n"
+
+    def _findings(self, text: str) -> list[dict[str, str]]:
+        findings: list[dict[str, str]] = []
+        prd_checks.check_glossary(text, findings)
+        return findings
+
+    def test_defined_term_passes(self) -> None:
+        self.assertEqual(self._findings(self._text(GLOSSARY_TABLE)), [])
+
+    def test_undefined_used_term_is_reported(self) -> None:
+        block = {
+            "requirements": [{"req_id": "REQ-01", "statement": "使用 `TRACE_ID` 与 `UNKNOWN_TERM`。"}],
+            "acceptance": [],
+        }
+        findings = self._findings(self._text(GLOSSARY_TABLE, block))
+        self.assertEqual([item["code"] for item in findings], ["E_TERM_UNDEFINED"])
+        self.assertEqual(findings[0]["path"], "/requirements/0/statement")
+        self.assertIn("UNKNOWN_TERM", findings[0]["message"])
+
+    def test_term_row_without_source_is_reported(self) -> None:
+        table = """| 术语 | 定义 | 来源 |
+|---|---|---|
+| `TRACE_ID` | 需求追踪号 |  |"""
+        findings = self._findings(self._text(table))
+        self.assertEqual([item["code"] for item in findings], ["E_TERM_NO_SOURCE"])
+        self.assertIn("TRACE_ID", findings[0]["message"])
+
+    def test_missing_column_is_reported(self) -> None:
+        table = """| 术语 | 定义 |
+|---|---|
+| `TRACE_ID` | 需求追踪号 |"""
+        findings = self._findings(self._text(table))
+        self.assertEqual([item["code"] for item in findings], ["E_TERM_UNDEFINED"])
+        self.assertIn("来源", findings[0]["message"])
+
+    def test_duplicate_term_is_reported(self) -> None:
+        table = """| 术语 | 定义 | 来源 |
+|---|---|---|
+| `TRACE_ID` | 需求追踪号 | codist/2026-10-23-closure#16 |
+| `TRACE_ID` | 重复定义 | codist/2026-10-23-closure#17 |"""
+        findings = self._findings(self._text(table))
+        self.assertEqual([item["code"] for item in findings], ["E_TERM_UNDEFINED"])
+        self.assertIn("重复", findings[0]["message"])
+
+    def test_no_glossary_section_produces_nothing(self) -> None:
+        block = {
+            "requirements": [{"req_id": "REQ-01", "statement": "使用 `UNKNOWN_TERM`。"}],
+            "acceptance": [],
+        }
+        text = sample_markdown(block)
+        self.assertEqual(self._findings(text), [])
+
+    def test_fixture_with_missing_glossary_term_is_reported(self) -> None:
+        findings = self._findings(GLOSSARY_FIXTURE.read_text(encoding="utf-8"))
+        self.assertIn("E_TERM_UNDEFINED", codes_of(findings))
+        self.assertTrue(any("UNKNOWN_TERM" in item["message"] for item in findings))
+
+    def test_check_file_wires_glossary(self) -> None:
+        block = sample_block()
+        block["requirements"][0]["statement"] += " 申报 `UNKNOWN_TERM`。"
+        block["confirmation"]["digest"] = prd_digest(block["requirements"], block["acceptance"])
+        text = self._text(GLOSSARY_TABLE, block)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "PRD-0001.md"
+            path.write_text(text, encoding="utf-8")
+            findings = prd.check_file(path, root=tmp)
+        self.assertIn("E_TERM_UNDEFINED", codes_of(findings))
+        self.assertTrue(any(item["path"] == "/requirements/0/statement" for item in findings))
+
+
+class ReceiptBehaviorTest(unittest.TestCase):
+    """D-02/D-03 的行为级收据：只报 warning，退出码仍是 0。"""
+
+    def _run(self, argv: list[str]) -> tuple[int, list[dict[str, str]]]:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = prd.main(argv)
+        return code, json.loads(out.getvalue())
+
+    def _write(self, root: Path, block: dict) -> Path:
+        path = root / "PRD-0001.md"
+        path.write_text(sample_markdown(block), encoding="utf-8")
+        return path
+
+    def test_unknown_closed_set_name_is_only_a_warning(self) -> None:
+        block = sample_block()
+        block["requirements"][0]["statement"] += " 引用 `codist.mystery`。"
+        block["confirmation"]["digest"] = prd_digest(block["requirements"], block["acceptance"])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(Path(tmp), block)
+            code, findings = self._run(["check", str(path), "--root", tmp])
+        self.assertEqual(code, 0)
+        self.assertTrue(findings)
+        self.assertTrue(all(item["severity"] == "warn" for item in findings))
+        self.assertIn("E_REQ_REF_UNKNOWN", codes_of(findings))
+
+    def test_unreachable_module_is_only_a_warning(self) -> None:
+        block = sample_block()
+        block["acceptance"][0]["verify"] = {
+            "kind": "command",
+            "cmd": "{python} -m codist.no_such_module",
+            "expect_exit": 0,
+        }
+        block["confirmation"]["digest"] = prd_digest(block["requirements"], block["acceptance"])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(Path(tmp), block)
+            code, findings = self._run(["check", str(path), "--root", tmp])
+        self.assertEqual(code, 0)
+        self.assertTrue(all(item["severity"] == "warn" for item in findings))
+        self.assertIn("E_AC_UNREACHABLE", codes_of(findings))
+
+    def test_unreachable_test_module_is_only_a_warning(self) -> None:
+        block = sample_block()
+        block["acceptance"][0]["verify"] = {
+            "kind": "command",
+            "cmd": "{python} -m unittest tests.no_such_test",
+            "expect_exit": 0,
+        }
+        block["confirmation"]["digest"] = prd_digest(block["requirements"], block["acceptance"])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(Path(tmp), block)
+            code, findings = self._run(["check", str(path), "--root", tmp])
+        self.assertEqual(code, 0)
+        self.assertTrue(all(item["severity"] == "warn" for item in findings))
+        self.assertIn("E_AC_UNREACHABLE", codes_of(findings))
 
 
 if __name__ == "__main__":  # pragma: no cover

@@ -57,6 +57,9 @@ CODES: dict[str, Code] = {
     "E_REQ_NO_SOURCE": Code(
         "给该需求补 source_refs，指向它来自的 reqdiscuss 章节锚点（跑 codist.sources index 查 id）"
     ),
+    # 术语表（REQ-28 / AC-57）：术语必须在 PRD 自己的术语表里有定义与来源
+    "E_TERM_UNDEFINED": Code("在 PRD 术语表定义该术语，或改掉这个词"),
+    "E_TERM_NO_SOURCE": Code("给术语定义补 source_refs 回指 reqdiscuss 锚点"),
     "E_SRC_COVERAGE_OPEN": Code(
         "先跑 codist.sources check --prd <该文件>，把每个未判定 / 未回指的锚点改绿后再注册"
     ),
