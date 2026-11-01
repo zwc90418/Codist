@@ -74,6 +74,19 @@ def baseline_anchors() -> dict:
     return load_fixture("baseline.json")["anchors"]
 
 
+def prd_baseline() -> dict:
+    return {
+        A1: {"verdict": "prd", "target": "REQ-01"},
+        A2: {"verdict": "prd", "target": "REQ-02"},
+        A3: {"verdict": "out_of_scope", "target": ""},
+        A4: {"verdict": "out_of_scope", "target": ""},
+    }
+
+
+def all_anchors() -> list[dict]:
+    return [{"id": anchor_id} for anchor_id in (A1, A2, A3, A4)]
+
+
 def build_repo(
     root: Path, *, doc: str = DOC, coverage: dict | None = None, prd: bool = True
 ) -> Path:
@@ -115,12 +128,7 @@ class CheckBaselineTest(unittest.TestCase):
         return [{"id": anchor_id} for anchor_id in coverage]
 
     def _prd_baseline(self) -> dict:
-        return {
-            A1: {"verdict": "prd", "target": "REQ-01"},
-            A2: {"verdict": "prd", "target": "REQ-02"},
-            A3: {"verdict": "out_of_scope", "target": ""},
-            A4: {"verdict": "out_of_scope", "target": ""},
-        }
+        return prd_baseline()
 
     def test_new_anchor_and_target_change_are_allowed(self) -> None:
         coverage = load_fixture("current-ok.json")
@@ -144,6 +152,28 @@ class CheckBaselineTest(unittest.TestCase):
         coverage = dict(COVERAGE_OK)
         coverage[A2] = {"verdict": "pending"}
         findings = check_baseline(self._prd_baseline(), self._anchors(coverage), coverage)
+        self.assertEqual([item["code"] for item in findings], ["E_ANCHOR_MISSING"])
+        self.assertIn("降级", findings[0]["message"])
+
+    def test_prd_with_missing_coverage_entry_is_rejected(self) -> None:
+        coverage = dict(COVERAGE_OK)
+        del coverage[A2]
+        findings = check_baseline(self._prd_baseline(), all_anchors(), coverage)
+        self.assertEqual([item["code"] for item in findings], ["E_ANCHOR_MISSING"])
+        self.assertIn("降级", findings[0]["message"])
+        self.assertIn(A2, findings[0]["message"])
+
+    def test_prd_with_missing_verdict_is_rejected(self) -> None:
+        coverage = dict(COVERAGE_OK)
+        coverage[A2] = {"target": "REQ-02"}
+        findings = check_baseline(self._prd_baseline(), all_anchors(), coverage)
+        self.assertEqual([item["code"] for item in findings], ["E_ANCHOR_MISSING"])
+        self.assertIn("降级", findings[0]["message"])
+
+    def test_prd_with_invalid_verdict_is_rejected(self) -> None:
+        coverage = dict(COVERAGE_OK)
+        coverage[A2] = {"verdict": "looks_fine", "target": "REQ-02"}
+        findings = check_baseline(self._prd_baseline(), all_anchors(), coverage)
         self.assertEqual([item["code"] for item in findings], ["E_ANCHOR_MISSING"])
         self.assertIn("降级", findings[0]["message"])
 
@@ -292,6 +322,32 @@ class BaselineWriteTest(unittest.TestCase):
             self.assertEqual(code, 0, out + err)
             path = root / "docs" / "anchors.baseline.json"
             self.assertNotIn(A4, json.loads(path.read_text(encoding="utf-8"))["anchors"])
+
+    def _assert_write_rejected(self, coverage: dict) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_repo(root, coverage=coverage)
+            path = write_baseline(root, prd_baseline())
+            before = path.read_bytes()
+            code, out, _ = run(["baseline", "--write", "--root", str(root)])
+            self.assertEqual(code, 2, out)
+            self.assertIn("E_ANCHOR_MISSING", out)
+            self.assertEqual(path.read_bytes(), before)
+
+    def test_write_rejects_missing_coverage_entry_and_keeps_bytes(self) -> None:
+        coverage = dict(COVERAGE_OK)
+        del coverage[A2]
+        self._assert_write_rejected(coverage)
+
+    def test_write_rejects_missing_verdict_and_keeps_bytes(self) -> None:
+        coverage = dict(COVERAGE_OK)
+        coverage[A2] = {"target": "REQ-02"}
+        self._assert_write_rejected(coverage)
+
+    def test_write_rejects_invalid_verdict_and_keeps_bytes(self) -> None:
+        coverage = dict(COVERAGE_OK)
+        coverage[A2] = {"verdict": "looks_fine", "target": "REQ-02"}
+        self._assert_write_rejected(coverage)
 
     def test_write_rejects_incomplete_retired(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -34,6 +34,7 @@ from .sources_model import (
     project_dirs,
     retired_complete,
     skeleton,
+    VERDICTS,
 )
 
 BASELINE_NAME = "docs/anchors.baseline.json"
@@ -53,25 +54,43 @@ def _baseline_finding(code: str, path: str, message: str) -> dict[str, str]:
     }
 
 
+def _recorded_verdict(entry: Any) -> str:
+    """coverage 条目 → 基线快照用的判定；缺条目 / 缺 verdict / 非法值都是 pending。
+
+    ``check_baseline`` 与 ``_snapshot`` 都只走这一个函数，避免“检查看到 None、
+    快照写成 pending”两套语义。
+    """
+    if not isinstance(entry, dict):
+        return "pending"
+    verdict = entry.get("verdict")
+    return verdict if isinstance(verdict, str) and verdict in VERDICTS else "pending"
+
+
 def check_baseline(
     baseline: Mapping[str, Any],
     anchors: Sequence[dict[str, Any]],
     coverage: Mapping[str, Any],
+    *,
+    project: str | None = None,
 ) -> list[dict[str, str]]:
     """单调性：旧基线里的锚点不许消失，prd/to_prd 不许降级。
 
     - 旧基线有、当前 reqdiscuss 没有 → 拒（除非当前判定 retired 且 retired[] 四段齐全）；
-    - 旧基线 prd/to_prd、当前 undecided/pending → 拒并写明降级；
+    - 旧基线 prd/to_prd、当前 undecided/pending（含 coverage 缺条目 / 缺 verdict /
+      verdict 非法）→ 拒并写明降级；
     - 新增锚点、target 换 REQ、其余判定变更 → 放行（PRD 升版会移动 target）。
+    - ``project`` 给定时只比较该项目的锚点（id 前缀 ``<project>/``），用于
+      ``sources check --project``，不把别的项目的锚点误报成消失。
     """
     findings: list[dict[str, str]] = []
     known = {anchor["id"] for anchor in anchors}
     for anchor_id in sorted(baseline):
+        if project is not None and not anchor_id.startswith(f"{project}/"):
+            continue
         old = baseline[anchor_id]
         old_verdict = old.get("verdict") if isinstance(old, dict) else None
         entry = coverage.get(anchor_id)
-        entry = entry if isinstance(entry, dict) else {}
-        new_verdict = entry.get("verdict")
+        new_verdict = _recorded_verdict(entry)
         if anchor_id not in known:
             if new_verdict == "retired" and retired_complete(entry):
                 continue
@@ -119,11 +138,9 @@ def _snapshot(
     entries: dict[str, dict[str, str]] = {}
     for anchor in anchors:
         entry = coverage.get(anchor["id"])
-        entry = entry if isinstance(entry, dict) else {}
-        verdict = entry.get("verdict")
-        target = entry.get("target")
+        target = entry.get("target") if isinstance(entry, dict) else None
         entries[anchor["id"]] = {
-            "verdict": verdict if isinstance(verdict, str) and verdict else "pending",
+            "verdict": _recorded_verdict(entry),
             "target": target if isinstance(target, str) else "",
         }
     return entries
@@ -274,7 +291,11 @@ def _check(
 
 
 def _check_baseline_findings(
-    root: Path, targets: Sequence[Path], option: str | None, prd_given: bool
+    root: Path,
+    targets: Sequence[Path],
+    option: str | None,
+    prd_given: bool,
+    project: str | None,
 ) -> list[dict[str, str]]:
     """按需加载默认或显式基线；缺文件是硬拒，不是静默跳过。"""
     if option is None and not prd_given:
@@ -292,7 +313,7 @@ def _check_baseline_findings(
         ]
     old = _read_baseline(path)
     anchors, coverage = _merged(targets)
-    return check_baseline(old, anchors, coverage)
+    return check_baseline(old, anchors, coverage, project=project)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -337,7 +358,9 @@ def main(argv: list[str] | None = None) -> int:
             return 3
 
     try:
-        baseline_findings = _check_baseline_findings(root, targets, args.baseline, prd is not None)
+        baseline_findings = _check_baseline_findings(
+            root, targets, args.baseline, prd is not None, args.project
+        )
     except SourcesError as exc:
         print(str(exc), file=sys.stderr)
         return 3

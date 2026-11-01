@@ -155,16 +155,17 @@ RETIRED_FIELDS = ("id", "reason", "by", "at")
 
 
 def retired_complete(entry: Any) -> bool:
-    """``retired[]`` 至少一条记录且 id / reason / by / at 四段都非空。"""
+    """``retired[]`` 必须是列表，且至少一条记录 id / reason / by / at 四段都非空。"""
     raw = entry.get("retired") if isinstance(entry, dict) else None
-    items = raw if isinstance(raw, list) else ([raw] if isinstance(raw, dict) else [])
+    if not isinstance(raw, list):
+        return False
     return any(
         isinstance(item, dict)
         and all(
             isinstance(item.get(key), str) and item.get(key).strip()
             for key in RETIRED_FIELDS
         )
-        for item in items
+        for item in raw
     )
 
 

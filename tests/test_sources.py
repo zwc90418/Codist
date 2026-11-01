@@ -503,6 +503,55 @@ class CommandTest(unittest.TestCase):
         path.write_text("# 没有机器块\n", encoding="utf-8")
         self.assertEqual(main(["check", "--root", str(self.root), "--prd", str(path)]), 3)
 
+    def test_project_scope_does_not_report_other_projects_anchors(self) -> None:
+        alpha = self.root / "reqdiscuss" / "alpha"
+        alpha.mkdir(parents=True)
+        (alpha / "sample.md").write_text(DOC, encoding="utf-8")
+        (alpha / "coverage.json").write_text(
+            json.dumps(
+                {
+                    "schema": "codist/source-coverage@1",
+                    "anchors": {
+                        "alpha/sample#01": {"verdict": "prd", "target": "REQ-01"},
+                        "alpha/sample#02": {"verdict": "out_of_scope", "reason": "无未决"},
+                        "alpha/sample#03": {"verdict": "merged", "target": "alpha/sample#01"},
+                    },
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        baseline = self.root / "repo-baseline.json"
+        baseline.write_text(
+            json.dumps(
+                {
+                    "schema": "codist/anchors-baseline@1",
+                    "anchors": {
+                        "alpha/sample#01": {"verdict": "prd", "target": "REQ-01"},
+                        "alpha/sample#02": {"verdict": "out_of_scope", "target": ""},
+                        "alpha/sample#03": {"verdict": "out_of_scope", "target": ""},
+                        "beta/sample#01": {"verdict": "prd", "target": "REQ-09"},
+                    },
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        code = main(
+            [
+                "check",
+                "--root",
+                str(self.root),
+                "--project",
+                "alpha",
+                "--baseline",
+                str(baseline),
+            ]
+        )
+        self.assertEqual(code, 0)
+
 
 class RetiredCliTest(unittest.TestCase):
     """R1.4：retired 的形状校验走 check()，端到端 CLI 必须成对。"""
@@ -538,11 +587,14 @@ class RetiredCliTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def _retire(self, record: dict) -> None:
+        self._retire_value([record])
+
+    def _retire_value(self, value: object) -> None:
         path = self.directory / "coverage.json"
         data = json.loads(path.read_text(encoding="utf-8"))
         data["anchors"][A1].update({"verdict": "prd", "target": "REQ-01"})
         data["anchors"][A2].update({"verdict": "out_of_scope", "reason": "无未决"})
-        data["anchors"][A3].update({"verdict": "retired", "retired": [record]})
+        data["anchors"][A3].update({"verdict": "retired", "retired": value})
         path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
 
     def test_retired_with_four_fields_is_accepted_by_cli(self) -> None:
@@ -560,6 +612,19 @@ class RetiredCliTest(unittest.TestCase):
     def test_retired_without_four_fields_is_rejected_by_cli(self) -> None:
         self._retire(
             {"id": A3, "reason": "章节并入 A1", "by": "supervisor"}
+        )
+        code, output = run_cli(self.root, "check", "--prd", str(self.prd))
+        self.assertEqual(code, 2, output)
+        self.assertIn("E_SRC_RETIRED_INCOMPLETE", output)
+
+    def test_retired_dict_instead_of_list_is_rejected_by_cli(self) -> None:
+        self._retire_value(
+            {
+                "id": A3,
+                "reason": "章节并入 A1",
+                "by": "supervisor",
+                "at": "2026-11-01T00:00:00+08:00",
+            }
         )
         code, output = run_cli(self.root, "check", "--prd", str(self.prd))
         self.assertEqual(code, 2, output)
