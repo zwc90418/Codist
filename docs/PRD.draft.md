@@ -399,7 +399,7 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 | 3 | 内部错误（**不产生 json**） |
 | 4 | 暂时不可用（账本被另一个写者持有）：**可重试** |
 
-### 5.2 码表（27 个，全部 block）
+### 5.2 码表（29 个，全部 block）
 
 | 组 | 码 | 触发 |
 |---|---|---|
@@ -426,6 +426,8 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 | 语义 | `E_FIELD_OUT_OF_RANGE` | 长度 / 范围 / 枚举越界（title 80、goal 200、statement 300、revision ≥1、`origin`、`source.kind`、`confirmation.by`、acceptance 至少 1 条） |
 | 语义 | `E_AC_UNKNOWN_REF` | 某条 req 引用了不存在的 AC id |
 | 语义 | `E_REQ_NO_SOURCE` | 某条 req 的 `source_refs` 为空：需求没有来路 |
+| 语义 | `E_TERM_UNDEFINED` | 需求/验收文本出现术语表外的术语，或术语表缺列 / 术语为空 / 重复；fix：在 PRD 术语表定义该术语，或改掉这个词 |
+| 语义 | `E_TERM_NO_SOURCE` | 术语行缺来源，或来源不是 `<项目>/<文件>#<两位数字>`；fix：给术语定义补 source_refs 回指 reqdiscuss 锚点 |
 | 一致性 | `E_CONFIRMATION_MISSING` | 全量校验时缺 `confirmation` |
 | 一致性 | `E_CONFIRMATION_STALE` | 重算 digest 与 `confirmation.digest` 不符 |
 | 一致性 | `E_REGISTRY_MISMATCH` | registry、账本事件、注册产物三者不一致，或产物缺失 |
@@ -521,3 +523,4 @@ PRD 里**没有 `intents`**：任务拆分是图纸的事，PRD 只说"要什么
 | 2026-10-20 | 新增 `E_REGISTRY_MISMATCH`（25 码）：registry、账本、产物三方交叉核对；首版必须 revision 1；exit 4 表示账本忙、可重试 |
 | 2026-10-21 | 升 `codist/prd@2`：requirement 加必填 `source_refs`；新增 `E_REQ_NO_SOURCE` 与 `E_SRC_COVERAGE_OPEN`（27 码）；`prd register` 前置需求覆盖门禁。样例 `digest` / `prd_hash` 重算 |
 | 2026-10-21 | `@2` 再加 `undecided[]`（正式校验必填，空数组也要写）：`{id, item, owner, blocks[]}`；与 `reqdiscuss` 账本的未决集合严格相等（`E_SRC_UNDECIDED_DROPPED` / `E_SRC_UNDECIDED_UNKNOWN`）。`digest` 只覆盖 req/ac，故不变；`prd_hash` 重算 |
+| 2026-11-01 | 新增 E_TERM_UNDEFINED / E_TERM_NO_SOURCE（PRD 侧 29 个，总码 31） |

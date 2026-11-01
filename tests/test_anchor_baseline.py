@@ -293,6 +293,22 @@ class BaselineWriteTest(unittest.TestCase):
             path = root / "docs" / "anchors.baseline.json"
             self.assertNotIn(A4, json.loads(path.read_text(encoding="utf-8"))["anchors"])
 
+    def test_write_rejects_incomplete_retired(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            coverage = dict(COVERAGE_OK)
+            coverage[A3] = {
+                "verdict": "retired",
+                "retired": [{"id": A3, "reason": "章节并入 #01", "by": "supervisor"}],
+            }
+            build_repo(root, coverage=coverage)
+            path = write_baseline(root)
+            before = path.read_bytes()
+            code, out, _ = run(["baseline", "--write", "--root", str(root)])
+            self.assertEqual(code, 2)
+            self.assertIn("E_SRC_RETIRED_INCOMPLETE", out)
+            self.assertEqual(path.read_bytes(), before)
+
     def test_canonical_output_is_sorted_and_utf8(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

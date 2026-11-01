@@ -22,7 +22,7 @@ COVERAGE_SCHEMA = "codist/source-coverage@1"
 HEADING = re.compile(r"^(?P<level>#{2,4})\s+(?P<title>\S.*?)\s*$")
 
 VERDICTS = frozenset(
-    {"prd", "merged", "out_of_scope", "undecided", "to_prd", "pending"}
+    {"prd", "merged", "out_of_scope", "undecided", "to_prd", "pending", "retired"}
 )
 NEEDS_TARGET = frozenset({"prd", "merged"})
 NEEDS_GROUP = frozenset({"to_prd"})
@@ -30,7 +30,7 @@ NEEDS_GROUP = frozenset({"to_prd"})
 #: 每个码都必须带可执行的下一步（同 ``codist.codes`` 的约定）。
 SOURCE_CODES: dict[str, str] = {
     "E_SRC_NO_DISPOSITION": "给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending",
-    "E_SRC_BAD_VERDICT": "从 prd / to_prd / merged / out_of_scope / undecided 里选一个",
+    "E_SRC_BAD_VERDICT": "从 prd / to_prd / merged / out_of_scope / undecided / retired 里选一个",
     "E_SRC_NO_TARGET": "判定为 prd 时写 target（REQ-xx）；merged 写被合并到的锚点 id",
     "E_SRC_NO_GROUP": "判定为 to_prd 时写 group（分组名，如 G07），这样「看过并归了组」能留下痕迹",
     "E_SRC_NO_REASON": "判定为 out_of_scope 时写一句为什么不做",
@@ -46,6 +46,7 @@ SOURCE_CODES: dict[str, str] = {
     "E_SRC_UNDECIDED_DROPPED": "把该未决项写进 PRD 的 undecided[]（id / item / owner / blocks）",
     "E_SRC_UNDECIDED_UNKNOWN": "PRD 里多了一个账本没有的未决项：要么删掉，要么在账本里加一个 undecided 锚点认领它",
     "E_ANCHOR_MISSING": "恢复基线里的锚点，或按单调规则先改基线再重建",
+    "E_SRC_RETIRED_INCOMPLETE": "给 retired 补 id/reason/by/at 四段，或把判定改回去",
 }
 
 
@@ -150,6 +151,23 @@ def _finding(
     }
 
 
+RETIRED_FIELDS = ("id", "reason", "by", "at")
+
+
+def retired_complete(entry: Any) -> bool:
+    """``retired[]`` 至少一条记录且 id / reason / by / at 四段都非空。"""
+    raw = entry.get("retired") if isinstance(entry, dict) else None
+    items = raw if isinstance(raw, list) else ([raw] if isinstance(raw, dict) else [])
+    return any(
+        isinstance(item, dict)
+        and all(
+            isinstance(item.get(key), str) and item.get(key).strip()
+            for key in RETIRED_FIELDS
+        )
+        for item in items
+    )
+
+
 def _check_entry(anchor: dict[str, Any], entry: Any) -> list[dict[str, str]]:
     findings: list[dict[str, str]] = []
     if not isinstance(entry, dict):
@@ -161,6 +179,14 @@ def _check_entry(anchor: dict[str, Any], entry: Any) -> list[dict[str, str]]:
     if verdict not in VERDICTS:
         findings.append(_finding("E_SRC_BAD_VERDICT", f"未知判定：{verdict}", anchor=anchor))
         return findings
+    if verdict == "retired" and not retired_complete(entry):
+        findings.append(
+            _finding(
+                "E_SRC_RETIRED_INCOMPLETE",
+                "retired 必须给 retired[] 四段（id/reason/by/at）",
+                anchor=anchor,
+            )
+        )
     if verdict in NEEDS_TARGET and not entry.get("target"):
         findings.append(_finding("E_SRC_NO_TARGET", f"{verdict} 必须给 target", anchor=anchor))
     if verdict in NEEDS_GROUP and not entry.get("group"):

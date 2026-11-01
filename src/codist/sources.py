@@ -32,6 +32,7 @@ from .sources_model import (
     prd_undecided,
     project_anchors,
     project_dirs,
+    retired_complete,
     skeleton,
 )
 
@@ -50,18 +51,6 @@ def _baseline_finding(code: str, path: str, message: str) -> dict[str, str]:
         "message": message,
         "fix": SOURCE_CODES[code],
     }
-
-
-def _retired_complete(entry: Mapping[str, Any]) -> bool:
-    """``retired[]`` 四段（id / reason / by / at）齐全才算作废。"""
-    raw = entry.get("retired")
-    items = raw if isinstance(raw, list) else ([raw] if isinstance(raw, dict) else [])
-    fields = ("id", "reason", "by", "at")
-    return any(
-        isinstance(item, dict)
-        and all(isinstance(item.get(key), str) and item.get(key).strip() for key in fields)
-        for item in items
-    )
 
 
 def check_baseline(
@@ -84,7 +73,7 @@ def check_baseline(
         entry = entry if isinstance(entry, dict) else {}
         new_verdict = entry.get("verdict")
         if anchor_id not in known:
-            if new_verdict == "retired" and _retired_complete(entry):
+            if new_verdict == "retired" and retired_complete(entry):
                 continue
             findings.append(
                 _baseline_finding(
@@ -164,7 +153,15 @@ def _baseline_write(root: Path, targets: Sequence[Path]) -> int:
         old_anchors = _read_baseline(path)
 
     anchors, coverage = _merged(targets)
-    findings = check_baseline(old_anchors, anchors, coverage) if old_anchors is not None else []
+    # retired 的形状判定只有 check() 一处权威：baseline --write 也只过滤这一条，
+    # 不在这里重复实现四段校验。
+    invalid_retired = [
+        item for item in check(anchors, coverage)
+        if item["code"] == "E_SRC_RETIRED_INCOMPLETE"
+    ]
+    findings = invalid_retired + (
+        check_baseline(old_anchors, anchors, coverage) if old_anchors is not None else []
+    )
     if findings:
         for item in findings:
             print(f"  {item['code']}  {item['path']}  {item['message']}")

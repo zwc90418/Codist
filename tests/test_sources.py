@@ -5,6 +5,9 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -62,6 +65,22 @@ def build_repo(root: Path) -> Path:
 def write_prd(path: Path, requirements: list[dict]) -> None:
     body = json.dumps({"requirements": requirements}, ensure_ascii=False, indent=2)
     path.write_text(f"# 样例\n\n```codist-prd\n{body}\n```\n", encoding="utf-8")
+
+
+def run_cli(root: Path, *argv: str) -> tuple[int, str]:
+    """真 CLI（子进程）收据：走 ``python -m codist.sources`` 而不是进程内 main。"""
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(ROOT / "src")
+    env["PYTHONIOENCODING"] = "utf-8"
+    completed = subprocess.run(
+        [sys.executable, "-m", "codist.sources", *argv, "--root", str(root)],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=env,
+    )
+    return completed.returncode, (completed.stdout or "") + (completed.stderr or "")
 
 
 class AnchorTest(unittest.TestCase):
@@ -483,6 +502,68 @@ class CommandTest(unittest.TestCase):
         path = self.root / "broken.md"
         path.write_text("# 没有机器块\n", encoding="utf-8")
         self.assertEqual(main(["check", "--root", str(self.root), "--prd", str(path)]), 3)
+
+
+class RetiredCliTest(unittest.TestCase):
+    """R1.4：retired 的形状校验走 check()，端到端 CLI 必须成对。"""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.directory = build_repo(self.root)
+        self.assertEqual(main(["init", "--root", str(self.root)]), 0)
+        self.prd = self.root / "prd" / "PRD-0001.md"
+        self.prd.parent.mkdir(parents=True, exist_ok=True)
+        write_prd(self.prd, [{"req_id": "REQ-01", "source_refs": [A1]}])
+        baseline = self.root / "docs" / "anchors.baseline.json"
+        baseline.parent.mkdir(parents=True, exist_ok=True)
+        baseline.write_text(
+            json.dumps(
+                {
+                    "schema": "codist/anchors-baseline@1",
+                    "anchors": {
+                        A1: {"verdict": "prd", "target": "REQ-01"},
+                        A2: {"verdict": "out_of_scope", "target": ""},
+                        A3: {"verdict": "out_of_scope", "target": ""},
+                    },
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _retire(self, record: dict) -> None:
+        path = self.directory / "coverage.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["anchors"][A1].update({"verdict": "prd", "target": "REQ-01"})
+        data["anchors"][A2].update({"verdict": "out_of_scope", "reason": "无未决"})
+        data["anchors"][A3].update({"verdict": "retired", "retired": [record]})
+        path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+    def test_retired_with_four_fields_is_accepted_by_cli(self) -> None:
+        self._retire(
+            {
+                "id": A3,
+                "reason": "章节并入 A1",
+                "by": "supervisor",
+                "at": "2026-11-01T00:00:00+08:00",
+            }
+        )
+        code, output = run_cli(self.root, "check", "--prd", str(self.prd))
+        self.assertEqual(code, 0, output)
+
+    def test_retired_without_four_fields_is_rejected_by_cli(self) -> None:
+        self._retire(
+            {"id": A3, "reason": "章节并入 A1", "by": "supervisor"}
+        )
+        code, output = run_cli(self.root, "check", "--prd", str(self.prd))
+        self.assertEqual(code, 2, output)
+        self.assertIn("E_SRC_RETIRED_INCOMPLETE", output)
 
 
 if __name__ == "__main__":  # pragma: no cover
