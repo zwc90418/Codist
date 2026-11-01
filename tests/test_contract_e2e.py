@@ -1,0 +1,270 @@
+"""T10 / C-12：八入口 e2e（仓库外临时副本）、真仓库只读 e2e 与 EP-07 负例。
+
+八入口按图纸 ``entrypoints`` 的 ``e2e`` 字段“按序”串跑：每个入口在副本里跑两次，
+断言退出码、首行、账本事件数，并确认同副本重跑逐字相同。副本自带一份账本，
+真仓库的账本与输入只做前后摘要对照，任何命令都不写回真仓库。
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from codist.ledger_store import Ledger
+
+ROOT = Path(__file__).resolve().parents[1]
+TIMING = re.compile(r"Ran (\d+) tests in [0-9.]+s")
+COPY_IGNORE = shutil.ignore_patterns(".git", "__pycache__", "*.pyc")
+
+# 图纸 entrypoints 的 e2e 字段，按 EP-01…EP-08 的顺序。
+EIGHT_ENTRYPOINTS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("EP-01", ("-m", "codist.drawing", "check", "drawings/DRW-0002.md")),
+    ("EP-02", ("-m", "codist.prd_revision", "scan", "--root", ".")),
+    ("EP-03", ("-m", "unittest", "tests.test_doctor")),
+    ("EP-04", ("-m", "codist.portability", "check", "--all")),
+    ("EP-05", ("-m", "codist.sources", "check", "--prd", "prd/PRD-0001.md")),
+    ("EP-06", ("-m", "codist.ledger", "verify", "--schema")),
+    ("EP-07", ("-m", "codist.scope_drift", "check", "--diff",
+               "tests/fixtures/scope-drift/import-only.diff",
+               "--drawing", "drawings/DRW-0001.md", "--task", "T01")),
+    ("EP-08", ("-m", "codist.prd", "check", "prd/PRD-0001.md")),
+)
+
+# D-01 的真仓库只读面：退出码 + 关键字。
+REAL_REPO: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("plan --check", ("-m", "codist.plan", "--check")),
+    ("drawing check DRW-0001", ("-m", "codist.drawing", "check", "drawings/DRW-0001.md")),
+    ("drawing check DRW-0002", ("-m", "codist.drawing", "check", "drawings/DRW-0002.md")),
+    ("prd check", ("-m", "codist.prd", "check", "prd/PRD-0001.md")),
+    ("sources check", ("-m", "codist.sources", "check", "--prd", "prd/PRD-0001.md")),
+    ("ledger verify --full", ("-m", "codist.ledger", "verify", "--full")),
+)
+
+# EP-07 的负例：只改实现行、超出 T01 声明的 diff。
+EP07_NEGATIVE: tuple[str, ...] = (
+    "-m", "codist.scope_drift", "check", "--diff",
+    "tests/fixtures/scope-drift/impl-line.diff",
+    "--drawing", "drawings/DRW-0001.md", "--task", "T01",
+)
+
+# 只读断言覆盖的输入面：PRD、图纸、账本、进度表、里程碑与 OWNERS。
+SNAPSHOT = ("prd", "drawings", "ledger", "docs/PROGRESS.md",
+            "docs/plan.milestones.json", "OWNERS.json")
+
+
+def environment() -> dict[str, str]:
+    """子进程环境：``src`` 进 import 路径，禁字节码，强制 UTF-8。"""
+    values = dict(os.environ)
+    values["PYTHONPATH"] = "src"
+    values["PYTHONIOENCODING"] = "utf-8"
+    values["PYTHONUTF8"] = "1"
+    values["PYTHONDONTWRITEBYTECODE"] = "1"
+    return values
+
+
+def run(root: Path, args: tuple[str, ...]) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, *args], cwd=root, env=environment(),
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+        timeout=300, check=False,
+    )
+
+
+def first_line(text: str) -> str:
+    lines = text.splitlines()
+    return lines[0] if lines else ""
+
+
+def normalize(text: str) -> str:
+    """抹掉 unittest 的耗时（唯一非确定字段），其余逐字比较。"""
+    return TIMING.sub(r"Ran \1 tests in <t>s", text)
+
+
+def digest(root: Path) -> dict[str, str]:
+    """按仓库相对路径给只读输入面做 SHA-256 摘要。"""
+    items: dict[str, str] = {}
+    for name in SNAPSHOT:
+        path = root / name
+        paths = [path] if path.is_file() else sorted(path.rglob("*"))
+        for item in paths:
+            if (not item.is_file() or "__pycache__" in item.parts
+                    or item.name.endswith(".lock")):
+                continue
+            relative = item.relative_to(root).as_posix()
+            items[relative] = hashlib.sha256(item.read_bytes()).hexdigest()
+    return items
+
+
+def ledger_digest(root: Path) -> dict[str, str]:
+    return {key: value for key, value in digest(root).items() if key.startswith("ledger/")}
+
+
+def ledger_count(root: Path) -> int:
+    """账本事件条数：走产品自己的读取面，不直接碰段文件。"""
+    return len(Ledger(root).events())
+
+
+class EightEntrypointsE2ETest(unittest.TestCase):
+    """副本里八个入口各跑两次：退出码、首行、账本条数与逐字重跑。"""
+
+    copy: Path
+    results: dict[str, subprocess.CompletedProcess[str]]
+    repeats: dict[str, subprocess.CompletedProcess[str]]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        if shutil.which("git") is None:
+            raise unittest.SkipTest("未证明：本机没有 git，EP-04 的 --all 在副本里跑不了")
+        cls.temporary = tempfile.TemporaryDirectory(prefix="codist-t10-e2e-")
+        cls.addClassCleanup(cls.temporary.cleanup)
+        cls.copy = Path(cls.temporary.name) / "repo"
+        shutil.copytree(ROOT, cls.copy, ignore=COPY_IGNORE)
+        # EP-04 的 --all 读 git 索引；副本自带一份索引，真仓库的 .git 不进副本。
+        for command in (("git", "init", "-q"), ("git", "add", "-A")):
+            done = subprocess.run(command, cwd=cls.copy, capture_output=True,
+                                  timeout=300, check=False)
+            if done.returncode:
+                raise AssertionError(
+                    f"{' '.join(command)} 失败：{done.stderr.decode('utf-8', 'replace')}")
+        cls.real_ledger = ledger_digest(ROOT)
+        cls.real_count = ledger_count(ROOT)
+        cls.count_before = ledger_count(cls.copy)
+        cls.results = {}
+        cls.repeats = {}
+        for name, args in EIGHT_ENTRYPOINTS:
+            cls.results[name] = run(cls.copy, args)
+            cls.repeats[name] = run(cls.copy, args)
+        cls.count_after = ledger_count(cls.copy)
+        cls.real_ledger_after = ledger_digest(ROOT)
+
+    def detail(self, name: str) -> str:
+        result = self.results[name]
+        return (f"{name} exit={result.returncode}\n"
+                f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}")
+
+    def test_each_entrypoint_exits_zero(self) -> None:
+        for name, _ in EIGHT_ENTRYPOINTS:
+            with self.subTest(entrypoint=name):
+                result = self.results[name]
+                self.assertEqual(result.returncode, 0, self.detail(name))
+                self.assertNotIn("Traceback", result.stderr)
+
+    def test_first_line_matches_entrypoint(self) -> None:
+        self.assertEqual(first_line(self.results["EP-01"].stdout), "pass")
+        self.assertEqual(first_line(self.results["EP-02"].stdout), "pass")
+        self.assertEqual(first_line(self.results["EP-03"].stdout), "")
+        self.assertIn("OK", self.results["EP-03"].stderr)
+        self.assertRegex(first_line(self.results["EP-04"].stdout),
+                         r"^清理 \d+ 处，冻结 \d+ 处$")
+        self.assertEqual(first_line(self.results["EP-05"].stdout),
+                         "codist：全部章节都有判定")
+        self.assertRegex(first_line(self.results["EP-06"].stdout),
+                         r"^封套 \d+ 字段 / \d+ 类 / \d+ 事件$")
+        self.assertEqual(self.results["EP-07"].stdout, "")
+        self.assertEqual(self.results["EP-07"].stderr, "")
+        payload = json.loads(self.results["EP-08"].stdout)
+        self.assertIsInstance(payload, list)
+        self.assertTrue(payload)
+        for item in payload:
+            self.assertNotEqual(item["severity"], "error", item)
+
+    def test_repeat_is_byte_identical(self) -> None:
+        for name, _ in EIGHT_ENTRYPOINTS:
+            with self.subTest(entrypoint=name):
+                first, second = self.results[name], self.repeats[name]
+                self.assertEqual(second.returncode, first.returncode, self.detail(name))
+                self.assertEqual(normalize(second.stdout), normalize(first.stdout),
+                                 self.detail(name))
+                self.assertEqual(normalize(second.stderr), normalize(first.stderr),
+                                 self.detail(name))
+
+    def test_ledger_event_count_is_stable(self) -> None:
+        self.assertEqual(self.count_before, self.real_count,
+                         "副本账本条数应与真仓库一致")
+        self.assertEqual(self.count_after, self.count_before,
+                         "e2e 不得往副本账本追加事件")
+
+    def test_real_ledger_is_not_touched(self) -> None:
+        self.assertEqual(self.real_ledger_after, self.real_ledger,
+                         "副本 e2e 不得碰真仓库账本")
+
+    def test_ep07_negative_case_is_rejected(self) -> None:
+        first = run(self.copy, EP07_NEGATIVE)
+        second = run(self.copy, EP07_NEGATIVE)
+        self.assertEqual(first.returncode, 2, first.stderr)
+        self.assertTrue(first_line(first.stdout).startswith("E_SCOPE_DRIFT "), first.stdout)
+        self.assertIn("src/codist/drawing.py:80", first_line(first.stdout))
+        self.assertEqual(
+            (second.returncode, second.stdout, second.stderr),
+            (first.returncode, first.stdout, first.stderr),
+        )
+
+
+class RealRepoE2ETest(unittest.TestCase):
+    """真仓库只读 e2e：退出码、关键字，且命令前后输入摘要一致。"""
+
+    before: dict[str, str]
+    after: dict[str, str]
+    results: dict[str, subprocess.CompletedProcess[str]]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.before = digest(ROOT)
+        cls.results = {name: run(ROOT, args) for name, args in REAL_REPO}
+        cls.after = digest(ROOT)
+
+    def detail(self, name: str) -> str:
+        result = self.results[name]
+        return (f"{name} exit={result.returncode}\n"
+                f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}")
+
+    def test_plan_check_is_green(self) -> None:
+        result = self.results["plan --check"]
+        self.assertEqual(result.returncode, 0, self.detail("plan --check"))
+        self.assertIn("与派生结果一致", result.stdout)
+
+    def test_two_drawings_pass(self) -> None:
+        for name in ("drawing check DRW-0001", "drawing check DRW-0002"):
+            with self.subTest(command=name):
+                result = self.results[name]
+                self.assertEqual(result.returncode, 0, self.detail(name))
+                self.assertEqual(first_line(result.stdout), "pass")
+
+    def test_prd_check_is_warning_only(self) -> None:
+        result = self.results["prd check"]
+        self.assertEqual(result.returncode, 0, self.detail("prd check"))
+        findings = json.loads(result.stdout)
+        self.assertIsInstance(findings, list)
+        for item in findings:
+            self.assertIn(item["severity"], {"warn", "info"}, item)
+        self.assertEqual(result.stderr, "")
+
+    def test_sources_check_is_green(self) -> None:
+        result = self.results["sources check"]
+        self.assertEqual(result.returncode, 0, self.detail("sources check"))
+        self.assertIn("全部章节都有判定", result.stdout)
+
+    def test_ledger_verify_full_is_read_only(self) -> None:
+        result = self.results["ledger verify --full"]
+        self.assertEqual(result.returncode, 0, self.detail("ledger verify --full"))
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(result.stderr, "")
+
+    def test_commands_do_not_change_inputs(self) -> None:
+        before, after = self.before, self.after
+        changed = sorted(set(before) ^ set(after))
+        changed += sorted(key for key in set(before) & set(after)
+                          if before[key] != after[key])
+        self.assertEqual(changed, [], f"只读 e2e 改了仓库文件：{changed}")
+
+
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
