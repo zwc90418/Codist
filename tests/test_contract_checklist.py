@@ -43,6 +43,7 @@ TODAY = date(2026, 10, 24)
 GOLDEN_QUESTIONS = ("属主", "错误码", "顺序", "幂等", "锁", "配置", "确定性", "证据")
 GOLDEN_MANUAL_AC = ("AC-02", "AC-05", "AC-07", "AC-33", "AC-34", "AC-37",
                     "AC-54", "AC-57", "AC-58", "AC-59", "AC-60", "AC-61")
+GOLDEN_MANUAL_DUE = "2026-12-31"  # P1-4：12 条 due 的统一续期日（不是 2026-11-06）
 GOLDEN_MANUAL_FIELDS = {"ac_id", "owner", "due", "by", "at", "evidence", "status"}
 
 
@@ -389,6 +390,23 @@ class ManualRecordTest(unittest.TestCase):
             self.assertEqual(codes_of(findings), ["E_FIELD_OUT_OF_RANGE"])
             self.assertIn("过期", findings[0]["message"])
             self.assertEqual(checklist.manual_status(root, "AC-02", today=TODAY), "unverified")
+
+    def test_real_records_due_date_expires_on_2027_01_01(self) -> None:
+        """P1-4 反例：12 条真记录的 due 是 2026-12-31；到今天为止有效，到 2027-01-01 全部拒。"""
+        lines = manual_lines()
+        records = [json.loads(line) for line in lines]
+        self.assertEqual({record["due"] for record in records}, {GOLDEN_MANUAL_DUE})
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_manual(root, lines)  # 临时 manual 文件：不动真仓库字节
+            self.assertEqual(checklist.check_manual(root, today=date(2026, 12, 31)), [])
+            expired = checklist.check_manual(root, today=date(2027, 1, 1))
+            self.assertEqual(codes_of(expired), ["E_FIELD_OUT_OF_RANGE"] * len(records))
+            self.assertTrue(all(item["path"].endswith("/due") for item in expired), expired)
+            self.assertTrue(all("过期" in item["message"] for item in expired), expired)
+            self.assertEqual(
+                checklist.manual_status(root, "AC-02", today=date(2027, 1, 1)), "unverified"
+            )
 
 
 class CodeAndDeterminismTest(unittest.TestCase):
