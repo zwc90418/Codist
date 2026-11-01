@@ -1,8 +1,8 @@
-# M2 设计草案：让“PRD → 里程碑 → 图纸”生成出来的任务真的可执行
+# M2 设计（v2）：让"PRD → 里程碑 → 图纸"生成出来的任务真的可执行
 
-> 状态：**草案**，等两份调查（图纸可执行性盲区、PRD 追溯与隐形需求）回填证据后再定稿。
-> 作者：督导。依据：operator 2026-11-01 指出的症状——“图纸可能无法执行某个任务：依赖前序缺失、PRD 层漏掉的中间层隐形需求、任务顺序、REQ/AC 选取不匹配，最终造成图纸阻塞”。
-> 这不是 PRD，也不是图纸；定稿后要落成 reqdiscuss 记录 + PRD rev13 的 REQ/AC。
+> 状态：**v2 定稿待认**。v1 经 Claude（opus 5-5 / xhigh）评审，采纳 C-1…C-9（见 `docs/M2-DESIGN-REVIEW.md`），D-1…D-4 按我的判断保留或折中；operator 2026-11-01 追加"制品评审门"（§3.7）。
+> 依据：operator 指出的症状——"图纸可能无法执行某个任务：依赖前序缺失、PRD 层漏掉的中间层隐形需求、任务顺序、REQ/AC 选取不匹配，最终造成图纸阻塞"。
+> 这不是 PRD，也不是图纸；定稿后落成 reqdiscuss 记录 + PRD rev13 的 REQ/AC。
 
 ## 1. 问题（operator 的原话拆成可判现象）
 
@@ -11,20 +11,20 @@
 | S1 | 任务 A 的步骤要用任务 B 的产物，但 `depends_on` 没写 B | 只有 L1 判 entrypoint 的创建者 | 图纸 pass，施工时才发现缺前置 |
 | S2 | 同一任务内步骤顺序错（先用后产） | 无 | 施工中途返工 |
 | S3 | 步骤要调用某模块/符号，而它由后置任务创建或接线 | 无 | import 失败/功能缺失 |
-| S4 | 任务“认领”了某 REQ/AC，但没有任何步骤真的生产它要的能力 | traces 只证明引用存在 | 需求被账面覆盖、实际没做 |
+| S4 | 任务"认领"了某 REQ/AC，但没有任何步骤真的生产它要的能力 | traces 只证明引用存在 | 需求被账面覆盖、实际没做 |
 | S5 | 实现某 REQ 必须引入的中间能力（缓存层、事务边界、入口）没有任何 REQ/AC 认领 | 无 | 图纸只能临时发明，或漏掉 |
-| S6 | 任务顺序由人手写 `depends_on` 自证，拓扑不对也不报 | 无 | 顺序错误被“声明”掩盖 |
+| S6 | 任务顺序由人手写 `depends_on` 自证，拓扑不对也不报 | 无 | 顺序错误被"声明"掩盖 |
 | S7 | AC 的 verify 指向不存在的模块/测试，只报 warning | `E_AC_UNREACHABLE`（warn） | 验收面悬空 |
 
 ## 1.1 调查 A 的实证（2026-11-01）
 
-调查 A 在 `%TEMP%` 构造了 12 个最小反例，全部在 `--stage full --require-checks` 下 **pass / exit 0**（仓库未写）：
+调查 A 在 `%TEMP%` 构造了 12 组（13 个最小目录）反例，全部在 `--stage full --require-checks` 下 **pass / exit 0**（仓库未写）：
 
 | # | 反例 | 盲区 | 位置 |
 |---|---|---|---|
-| 1 | `01-missing-producer`：entry 任务 T01 跑 T02 才交付的测试 | 交付物只判形状，不判“谁生产、谁消费” | `drawing_task.py:51-97` |
+| 1 | `01-missing-producer`：entry 任务 T01 跑 T02 才交付的测试 | 交付物只判形状，不判"谁生产、谁消费" | `drawing_task.py:51-97` |
 | 2 | `02-later-symbol`：步骤调用后置任务的 authority 符号 | `E_STEP_USES_LATER_ENTRYPOINT` 只匹配 `entrypoint.invoke` 签名 | `drawing_relations.py:97-143` |
-| 3 | `11-creator-relabeled`：把 EP-02 的 `created_by` 改成 T01 | 只判“创建者在闭包”，不判“符号真实属主” | `test_drawing_relations.py:106-110` 还明确断言改 created_by 就通过 |
+| 3 | `11-creator-relabeled`：把 EP-02 的 `created_by` 改成 T01 | 只判"创建者在闭包"，不判"符号真实属主" | `test_drawing_relations.py:106-110` 还明确断言改 created_by 就通过 |
 | 4 | `08-unknown-creator`：`created_by="T99"` | schema 只判字符串，关系层只判重复 | `drawing_schema.py:238-245` |
 | 5 | `03-unused-deliverable`：交付物无人引用 | 交付物无消费者不报 | `drawing_task.py` |
 | 6 | `04/02`：traces 仍写 REQ-43/AC-59，步骤与交付物改成无关内容 | traces 只判 scope 集合覆盖 | `drawing_graph.py:212-264` |
@@ -37,39 +37,38 @@
 
 **真实图纸也有实例**：`DRW-0002` rev15 的 T01/C-01、C-02 跑 `codist.plan`，T05/C-08 跑 `codist.milestones`，但 `architecture.modules`（18 项）不含这两个模块，也没有对应 authority/wiring，仍然 pass（`drawings/DRW-0002.md:1350、2787`）。
 
-现有规则确实能判的：原始 `step-uses-later-entrypoint` 夹具、`depends_on` 成环、五个 relations 夹具（baseline/重复入口/未就绪里程碑/模块不可达）。所以问题不是“没有规则”，而是**规则只到入口/声明层，没到产物层**。
+现有规则确实能判的：原始 `step-uses-later-entrypoint` 夹具、`depends_on` 成环、五个 relations 夹具（baseline/重复入口/未就绪里程碑/模块不可达）。所以问题不是"没有规则"，而是**规则只到入口/声明层，没到产物层**。
 
 ## 1.2 调查 B 的实证（2026-11-01）
 
-现有追溯只闭合“引用”，不闭合“交付”：
+现有追溯只闭合"引用"，不闭合"交付"：
 
 | 类 | 现象 | 证据 |
 |---|---|---|
-| A | 图纸交付了没人要求的能力 | T01 的 --require-checks / CHECK_MODULES / E_CHECK_MISSING / E_REGISTRY_MISMATCH 在 PRD 全文 0 次出现；没有任何字段让交付物声明“我新增了什么开关/码” |
-| B | REQ 的子决定无人交付 | REQ-27 有 4 个子决定（400/15/60、越线例外、代签 capability_ref、集成≤1），代码只落 2 个；E_SCOPE_FROZEN / E_AMEND_OUT_OF_SCOPE / E_REVISION_DROPS_ACCEPTED 在 src/ 0 匹配；codist.drawing amend 不存在 |
+| A | 图纸交付了没人要求的能力 | T01 的 `--require-checks` / `CHECK_MODULES` / `E_CHECK_MISSING` / `E_REGISTRY_MISMATCH` 在 PRD 全文 0 次出现；没有任何字段让交付物声明"我新增了什么开关/码" |
+| B | REQ 的子决定无人交付 | REQ-27 有 4 个子决定（400/15/60、越线例外、代签 `capability_ref`、集成≤1），代码只落 2 个；`E_SCOPE_FROZEN` / `E_AMEND_OUT_OF_SCOPE` / `E_REVISION_DROPS_ACCEPTED` 在 `src/` 0 匹配；`codist.drawing amend` 不存在 |
 | C | 锚点粒度太粗 | 32/61 条 REQ 由 ≥2 个锚点拼成；最长 41 行正文→1 条 REQ；子决定没有 id，图纸/评审引用不到 |
-| D | traces 只证引用 | 改 step 为无关测试、traces 仍写 AC-59 → pass；把 REQ-44 加进 scope 与 traces（不加任何步骤/交付）→ pass；按“AC verify.cmd 是否出现在认领任务 steps”比对，**10 条 AC 从未被认领任务跑过** |
-| E | 不可达 AC 只是 warning | 16 条全部 warning，注册不拦、收口无代码；--strict 无消费者；AC-72 自己的 tests/test_milestone_close.py 不存在 |
-| F | 里程碑覆盖无判定 | 
-equirement_milestone 只给进度表用；DRW-0001 的 scope 含 REQ-06（plan 属 M3）仍 pass；scope 减少无记录 |
-| G | PRD 升版检不出语义变 | changed_refs 只比 statement/criterion/verify；acceptance 链接、source_refs、glossary、out_of_scope 改了全返回空；图不失效 |
+| D | traces 只证引用 | 改 step 为无关测试、traces 仍写 AC-59 → pass；把 REQ-44 加进 scope 与 traces（不加任何步骤/交付）→ pass；按"AC verify.cmd 是否出现在认领任务 steps"比对，**10 条 AC 从未被认领任务跑过** |
+| E | 不可达 AC 只是 warning | 16 条全部 warning，注册不拦、收口无代码；`--strict` 无消费者；AC-72 自己的 `tests/test_milestone_close.py` 不存在 |
+| F | 里程碑覆盖无判定 | `requirement_milestone` 只给进度表用；DRW-0001 的 scope 含 REQ-06（plan 属 M3）仍 pass；scope 减少无记录 |
+| G | PRD 升版检不出语义变 | `changed_refs` 只比 statement/criterion/verify；acceptance 链接、source_refs、glossary、out_of_scope 改了全返回空；图不失效 |
 
-**结论**：全绿只能排除“漏写引用”，不能排除“任务没实现 AC / 图纸自行发明能力 / 能力无人交付”。
+**结论**：全绿只能排除"漏写引用"，不能排除"任务没实现 AC / 图纸自行发明能力 / 能力无人交付"。
 
 ## 2. 根因
 
 现有检查是**语法/引用层**的：字段齐、id 存在、引用能解析、入口创建者在依赖闭包内、干跑记录有处置。
-它们都不回答一个语义问题：**“这张图的步骤，按图自己的声明，能不能被顺序执行出来？”**
+它们都不回答一个语义问题：**"这张图的步骤，按图自己的声明，能不能被顺序执行出来？"**
 
-要回答它，图纸必须给出“**步骤吃什么、产什么**”的机器可读事实；现在没有这个事实，所以只能靠 `depends_on` 自证、靠 `traces` 声称。
+要回答它，图纸必须给出"**步骤吃什么、产什么**"的机器可读事实；现在没有这个事实，所以只能靠 `depends_on` 自证、靠 `traces` 声称。
 
 ## 3. 设计：能力图（capability graph）
 
 ### 3.1 三个新概念
 
-1. **产物（artifact）**：文件、符号（`module#attr`）、入口（EP）、事件类型、配置项——任何“被生产出来、后面能被消费”的东西。
-2. **任务契约**：每个任务声明 `produces[]` 与 `consumes[]`（在步骤粒度可选细化）。
-3. **能力（capability）**：`produces` 的每一项必须回指 REQ/AC（“这条需求需要这个产物”）；无法回指的中间产物必须显式登记为 `infrastructure`，并写理由与所有者。
+1. **产物（artifact）**：文件、符号（`module#attr`）、入口（EP）、事件类型、配置项——任何"被生产出来、后面能被消费"的东西。
+2. **任务契约**：每个任务声明 `produces[]` 与 `consumes[]`（任务级；步骤级**不**新增字段，见 §3.4）。
+3. **能力（capability）**：`produces` 的每一项必须回指 REQ/AC（"这条需求需要这个产物"）；无法回指的中间产物必须显式登记为 `infrastructure`，并写理由与所有者。
 
 ### 3.2 判定（新增一层，暂称 L1.5）
 
@@ -83,92 +82,167 @@ equirement_milestone 只给进度表用；DRW-0001 的 scope 含 REQ-06（plan �
 - **顺序自证**：`depends_on` 与产物依赖不一致（声明了依赖但没有消费关系，或有消费但没声明依赖）→ warning `W_ORDER_DECLARED_ONLY`（先报不拒）。
 - **产物无人消费**：`produces` 的产物没有任何消费者、也不是最终验收产物 → warning `W_ARTIFACT_UNUSED`。
 
-### 3.3 PRD 侧：能力清单
+### 3.3 PRD 侧：不新增 `capabilities[]`
 
-- PRD 增加 `capabilities[]`（或复用 `constraints` 的等价物）：每条 = 能力 id、说明、回指的 REQ、可观察的验收面（AC）。
-- 每条 AC 的 verify 必须落到一个能力（命令/文件/manual 指向的产物），否则 `E_AC_WITHOUT_CAPABILITY`（block 或 warn 待定）。
-- 图纸任务的 `produces` 只能引用 PRD 已声明的能力，或登记 `infrastructure`；这样 S5（隐形中间需求）在出图时就被逼出来，而不是施工时才发现。
+D-2 折中（Claude 主张删、我主张留一半）：
 
-### 3.4 生成期强制
+- rev13 **不升 prd `@3`**，PRD 不新增 `capabilities[]`。
+- "实现这条 REQ 需要哪些中间产物"写进**交付物声明**（REQ-63）与**图纸的 `infrastructure` 登记**（REQ-64），两者都必须回指 REQ/AC。
+- 机器判不了"这条需求该不该拆成两条"（Claude 与 operator 都指出的语义判断），交给 §3.7 的制品评审。
+- 等反例夹具跑完一轮，再决定是否值得为 `capabilities[]` 升 prd `@3`。**这条不写"以后一定要做"。**
 
-`codist.scaffold`（D 包）生成图纸骨架后，立刻跑：
-`drawing check --require-checks`（含 L1/L2）+ 新增 L1.5；
-任一条不过 → 不落盘为候选，输出缺口清单。
+### 3.4 生成器与注册门（D-3 修订）
 
-## 3.5 分两阶段落地（重要）
+- `codist.scaffold`（原 D 包）仍是 M2 交付物：输入已注册 PRD + 里程碑表，输出图纸骨架（任务/依赖/交付物/traces 草稿）。
+- **门的位置在注册口，不在生成期**：骨架落盘前必须过 `drawing check --stage full --require-checks`（含 L1/L2/L1.5）；生成器自己**不**判 L1/L2 绿——它只负责把缺口清单打给操作员。
+- 骨架不落盘为"候选"就不算交付；生成器不生成 PRD 正文，只生成图纸。
 
-调查 A 证明：12 个反例里有一半**不需要新 schema** 就能堵住，其余才需要产物清单。
+### 3.5 落地顺序（三张图，一张只收口）
 
-### 阶段 1：收紧现有数据的判定（不加字段、不起新 schema）
+调查 A 证明：12 组反例里有一半**不需要新 schema** 就能堵住，其余才需要产物清单。
+
+| 阶段 | 图 | 版本 | 内容 |
+|---|---|---|---|
+| 收口 | **DRW-0003** | `@2`（钉 rev12） | 纯收口器：REQ-56 + `task.accepted` 最小事实 + `docs/closure`/收据属主 + `check_manual` 接线 + 落盘 plan 校验 |
+| 严判 | **DRW-0004** | `@3` | 自证与严判（阶段 1 的七条 + REQ-58/63/65/66/71/72 + 12 组夹具） |
+| 治理 | **DRW-0005** | `@3` | 变更治理与追溯（REQ-34/35/36/38/39/68 + 生成器 + 评估器） |
+
+阶段 1 的七条判定（`@3` 才生效，`@2` 只读兼容，见 C-1）：
 
 | 判定 | 抓到的反例 | 规则 |
 |---|---|---|
-| created_by 必须是本图任务，且 wiring.to 的 authority 属主 == created_by | 08 未知创建者、11 改标签 | 新码 `E_ENTRY_CREATOR_UNKNOWN` / `E_ENTRY_CREATOR_NOT_AUTHORITY` |
-| 	ask_accepted(X) 的 X 必须在 depends_on 闭包里、且不能是自己；把 prerequisite 边纳入无环/入口判定 | 05a 隐藏环、05b 自证 | 扩 `E_PREREQUISITE_UNKNOWN`/`E_DEPENDS_CYCLE` |
-| prd_registered(PRD, N) 的 N 必须等于 `block.prd.rev` 或 registry 里存在 | 05c 假版本 | 扩 `E_PREREQUISITE_UNKNOWN` |
-| 每条 step 的 `run.cmd` 签名必须落在 entrypoint.invoke / 已声明模块 path_prefix / 显式 runner 白名单里 | 06b、DRW-0002 的 plan/milestones | `E_STEP_CMD_UNRESOLVED` |
+| `created_by` 必须是本图任务，且 `wiring.to` 的 authority 属主 == `created_by`（或显式 `resolution_by`，见 C-6） | 08 未知创建者、11 改标签 | 新码 `E_ENTRY_CREATOR_UNKNOWN` / `E_ENTRY_CREATOR_NOT_AUTHORITY` |
+| `task_accepted(X)` 的 X 必须在 `depends_on` 闭包里、且不能是自己；把 prerequisite 边纳入无环/入口判定 | 05a 隐藏环、05b 自证 | 扩 `E_PREREQUISITE_UNKNOWN` / `E_DEPENDS_CYCLE` |
+| `prd_registered(PRD, N)` 的 N 必须等于 `block.prd.rev` 或 registry 里存在 | 05c 假版本 | 扩 `E_PREREQUISITE_UNKNOWN` |
+| 每条 step 的 `run.cmd` 必须解析到 `entrypoint.invoke` / 已声明模块 `path_prefix` / 显式 runner 白名单 | 06b、DRW-0002 的 plan/milestones | `E_STEP_CMD_UNRESOLVED` |
 | 每条 wiring 的 `from` 入口 invoke 必须出现在创建者下游某任务的 step 里 | 06a 边没人走 | `E_WIRING_UNWALKED` |
 | `entrypoint.e2e.cmd` 签名必须等于 `invoke` | 10 e2e 不证明入口 | `E_E2E_MISMATCH` |
 | scope 的 REQ 必须属于 `docs/plan.milestones.json` 里该 milestone 的 REQ 集 | 07 跨里程碑 | `E_SCOPE_MILESTONE_MISMATCH` |
 
-这七条能把 A 的 01/02/05/06/07/08/10/11 里“靠声明与真实属主不一致”那批堵住；代价是旧图（DRW-0001/0002）可能需要一次豁免或重签。
+阶段 2（产物/能力模型，`@3`）：任务级 `produces[]` / `consumes[]`（D-4 折中：默认从 `declarations`/`authority_of`/`run.cmd` 派生，派生不出的才允许显式登记）；DAG 判定同 §3.2；这一层才真正覆盖 01/02/04 这类"产物不存在或没人生产"的语义。
 
-### 阶段 2：产物/能力模型（drawing @3 + prd @3）
-
-- 任务级 `produces[]` / `consumes[]`；步骤可选 `produces/consumes`。
-- DAG 判定：先产后用、依赖闭包、无人生产、无主生产、需求未兑现、顺序自证（warning）。
-- PRD `capabilities[]`；AC 落到能力；图纸 produces 引用能力或登记 `infrastructure`。
-- 这一层才真正覆盖 01/02/04 这类“产物不存在或没人生产”的语义。
-
-阶段 1 可以先作为 M2 的独立任务落地（不动 schema），阶段 2 再升版；这样不会把所有风险堆在一次 schema 变更里。
-
-## 3.6 根治模型：双向追溯图
+### 3.6 根治模型：双向追溯图
 
 一条决定要能被机器从两头夹住：
 
-``
-PRD 子句 (REQ-x.y)  →  AC  →  能力(capability)  →  deliverable  →  code symbol / test  →  证据命令
-        ↑                                                                                    |
-        └──────────────────────── 反向：每个码/开关/子命令/交付物必须回指某个子句 ─────────────┘
-``
+```
+PRD 子句/REQ  →  AC  →  交付物  →  code symbol / test  →  证据命令
+      ↑                                                      |
+      └────────── 反向：每个码/开关/子命令/交付物必须回指某条 REQ ─────┘
+```
 
-- **向下**：每个子句至少一条 AC；每条 AC 至少一个 deliverable/能力；每个能力至少一个 code symbol 或测试。
-- **向上**：每个公开码/开关/子命令/交付物必须回指某个子句；无主者必须显式登记 `infrastructure`（带 owner/理由）。
-- **里程碑层**：`milestone.req_refs` 与图 `scope` 双向覆盖；L0 由计算得出，不靠声明。
-- **变化层**：PRD 子句/AC/scope 的任何变化进入 `changed_refs`，受影响图纸标记失效并复验。
+- **向下**：每条 AC 至少一个交付物；每个交付物至少一个 code symbol 或测试。
+- **向上**：每个公开码/开关/子命令/交付物必须回指某条 REQ；无主者必须显式登记 `infrastructure`（带 owner/理由），棘轮只判新增（C-5）。
+- **里程碑层**：`requirement_milestone` 与图 `scope` 双向覆盖；L0 由计算得出，不靠声明。
+- **变化层**：REQ/AC/scope 的任何变化进入 `changed_refs`，受影响图纸标记失效并复验。
+
+## 3.7 制品评审门（operator 2026-11-01 追加）
+
+现在的"评审"只针对**代码施工**（`reviews/<id>/review.jsonl`，REQ-12…19）。operator 要求：**PRD、里程碑、图纸的注册也必须过评审**，且评审排在机器校验之后。
+
+### 3.7.1 三件收据
+
+一次注册（含升版）的收据必须同时含三段，缺一段即拒：
+
+1. **机器校验**：跑的是哪几条检查、退出码、输出摘要（或检查结果摘要哈希）、被测产物的内容哈希。
+2. **Agent 评审**：评审者身份（通道 + 模型）、结论（通过 / 附条件通过 / 驳回）、逐条意见（含 p0–p3 级与处置）、评审记录路径。
+3. **人工授权**：operator 的原话（引用）、时间、授权范围（注册哪一版）。
+
+收据绑定产物内容哈希：产物一变，收据作废，必须重新评审。收据本身是注册事件的输入，不是事后附件。
+
+### 3.7.2 顺序：评审看得到机器结果
+
+机器校验必须先跑完并把结果交给评审者；评审者**不是**在盲评。典型判据（operator 举的例子）：
+
+- PRD 机器校验全绿，但评审者判断"有 2 条 REQ 应合并为一条"、"有 2 条 REQ 互相矛盾需要澄清"、"按当前架构这条需求需要调整"。
+- 里程碑机器校验全绿，但评审者判断"这个里程碑切得太碎/跨了不该跨的依赖"。
+- 图纸机器校验全绿，但评审者判断"任务顺序对但边界划错"。
+
+这些是**机器判不了的语义判断**，正是评审要接住的。
+
+### 3.7.3 分制品侧重（先记方向，细化留到实现时）
+
+| 制品 | 机器管 | 评审侧重 |
+|---|---|---|
+| PRD | 结构、闭集、锚点、AC 可达、追溯 | 需求原子性（该合/该拆）、矛盾、与已确认架构是否冲突、验收面是否真能证明需求 |
+| 里程碑 | 依赖/起点终点/REQ 映射格式 | 切分粒度、覆盖是否漏、顺序是否可行 |
+| 图纸 | L0/L1/L2/L1.5、关系、自证 | 任务边界划分、顺序合理性、交付物是否真能产出、风险与回滚 |
+
+### 3.7.4 过渡态：现在起由督导手写收据
+
+评审工具不属于 M2。过渡规则（**立即生效**，用于 PRD rev13、DRW-0002 rev16、DRW-0003/0004/0005 的注册）：
+
+- 督导（我）自由充当 reviewer：读机器校验结果 → 出评审意见 → 写成收据文件。
+- 收据仍要三段齐全；"Agent 评审"段必须写清是我评的、依据是什么、结论是什么，不能自批为"通过"而不给意见。
+- 人工授权段由 operator 的批准原话构成；督导不能代签。
+- 这是**手工执行的规则**，不是校验器强制的规则。M2 里靠 commit 与收据文件自证；实现 REQ-74 后才变成注册参数（`--receipt <path>`）的硬门。
+
+### 3.7.5 与评估器的关系
+
+评估器（REQ-70）的流程因此变成三段，而不是两段：
+
+`机器校验 → 出报告（含"待评审清单"） → agent review → 人工授权`
+
+报告里必须留出 `review.pending[]`：机器判不了、必须人/agent 判的条目（REQ 合并、矛盾、架构冲突）。评估器的"差距度量"就是这一段的量化：机器能自动判多少、必须留给评审多少。
+
+### 3.7.6 归属：REQ-74，挂 M4，不在 M2 实现
+
+- 新需求 REQ-74（制品评审门）进 PRD rev13，`requirement_milestone` 记 M4。M4 的 `to_state` 需要从"同一任务被评审收口到 accepted"扩成"……且 PRD/里程碑/图纸的注册带三件收据"。
+- M2 只做两件事：（a）在 `docs/M2-INPUT-GAPS.md` 与本节留下细化清单；（b）从本轮起用手写收据实践它，给 M4 留样板。
+- 实现 REQ-74 时必须定稿：收据 schema、注册命令的 `--receipt`、评审者通道与模型、按制品分组的检查清单、与 `confirmation` 块的关系、作废与重评规则。**现在不展开。**
 
 ## 4. 新需求候选（PRD rev13 用，编号以注册时为准）
 
-| 候选 | 需求 | 治哪类 | 验收（草案） |
-|---|---|---|---|
-| REQ-62 | **原子子句**：每条 REQ 拆成带 id 的子句（REQ-x.y），每条子句至少一条 AC；AC 必须回指子句 | B/C | `tests.test_requirement_clauses` |
-| REQ-63 | **能力与交付物追溯**：deliverable 必须声明 `req_refs` / `capability_ref`；每条 command AC 的 verify.cmd 必须出现在认领任务的 steps（或 expected）里 | A/D | `tests.test_deliverable_trace` |
-| REQ-64 | **代码能力反向追溯**：每个公开错误码/开关/子命令必须被某条 REQ/AC 认领，或登记 `infrastructure`（owner+理由），否则拒 | A | `tests.test_code_capability_trace` |
-| REQ-65 | **严格门**：不可达 AC 在生成期与收口检查里是 block（PRD 注册仍可 warn）；`--strict` 必须有消费者 | E | `tests.test_strict_gate` |
-| REQ-66 | **里程碑覆盖闭包（L0）**：图 scope ⊆ 该图 milestone 的 REQ 集；milestone 的每条 REQ 被该里程碑内某图 scope 覆盖；双向计算，不靠声明 | F | `tests.test_milestone_l0` |
-| REQ-67 | **范围变更账**：scope 删除必须写 `removed_refs[]`（ref/去向/批准人/at），否则拒；旧任务不得继续认领已移出的 REQ | F | `tests.test_scope_change_log` |
-| REQ-68 | **升版影响面**：`changed_refs` 覆盖 acceptance 链接、source_refs、glossary、out_of_scope；受影响的图标记失效并进复验 | G | `tests.test_prd_revision_impact` |
-| REQ-69 | **生成期强制**：PRD/里程碑/图纸骨架必须过 L0/L1/L2/L1.5 + 追溯闸才允许作为候选 | 全部 | `tests.test_scaffold_gate` |
-| REQ-70 | **评估器**：对一份需求讨论跑完整链路，输出机器通过率与人工待补清单（JSON） | 验证目标 | `tests.test_evaluate` |
-| REQ-71 | **图纸自证一致性**：`created_by` 必须等于 authority 属主；`task_accepted` 必须在依赖闭包且不自证；`prd_registered` 版本必须真实；step 命令必须解析到入口/已声明模块/显式 runner；wiring 边必须被下游步骤走到；`e2e.cmd` 必须等于 `invoke` | A 的 12 反例里的一半 | `tests.test_drawing_selfproof` |
-| REQ-72 | **锚点内容哈希**：锚点基线除 verdict/target 外存正文摘要与行区间；正文改动即要求重判，标题不变不再等于内容不变 | C/G | `tests.test_anchor_digest` |
-| REQ-73 | **术语使用侧闭环**：每个 glossary 术语至少被一条 REQ/AC 使用；术语定义变更必须升 revision；未使用术语与未定义用法都报 | 需求讨论面 | `tests.test_glossary_closure` |
+| 候选 | 需求 | 里程碑 | 归属图 | 验收（草案） |
+|---|---|---|---|---|
+| REQ-34 | 已受理任务永久冻结（已有，M2 实现） | M2 | DRW-0005 | `tests.test_task_freeze` |
+| REQ-35 | scope 可增可减 + **范围变更账**（`removed_refs[]`：ref/去向/批准人/at；旧任务不得认领已移出的 REQ） | M2 | DRW-0005 | `tests.test_scope_change_log` |
+| REQ-36 | 同一里程碑多图 + 跨图任务依赖 | M2 | DRW-0005 | `tests.test_multi_drawing` |
+| REQ-38 | repair 机器入口（`drawing amend --reason repair`） | M2 | DRW-0005 | `tests.test_drawing_amend` |
+| REQ-39 | 预算表（任务数/repair 轮数/变更次数） | M2 | DRW-0005 | `tests.test_budget` |
+| REQ-58 | 入口调用链不穿别人 authority（已有） | M2 | DRW-0004 | `tests.test_entrypoint_owner` |
+| REQ-63 | **交付物追溯**：deliverable 声明回指；每条 command AC 的 `verify.cmd` 必须被认领任务的 steps 真跑（按归一化测试集合匹配） | M2 | DRW-0004 | `tests.test_deliverable_trace` |
+| REQ-64 | **代码能力反向追溯（棘轮）**：每个公开错误码/开关/子命令必须被某条 REQ 认领，或登记 `infrastructure`（owner+理由），否则拒 | M2 | DRW-0005 | `tests.test_code_capability_trace` |
+| REQ-65 | **严格门**：不可达 AC 在出图与收口是 block；`--strict` 必须有消费者 | M2 | DRW-0004 | `tests.test_strict_gate` |
+| REQ-66 | **里程碑覆盖闭包（L0）**：双向计算，不靠声明 | M2 | DRW-0004 | `tests.test_milestone_l0` |
+| REQ-68 | **升版影响面**：`changed_refs` 覆盖 acceptance 链接、source_refs、glossary、out_of_scope；受影响图标记失效 | M2 | DRW-0005 | `tests.test_prd_revision_impact` |
+| REQ-69 | **骨架生成器**：从已注册 PRD + 里程碑表出图纸骨架；产物必须过注册门（`--require-checks`） | M2 | DRW-0005 | `tests.test_scaffold_gate` |
+| REQ-70 | **评估器**：对一份需求讨论跑完整链路，出机器通过率 + 待评审清单（JSON），不生成内容、不写库 | M2 | DRW-0005 | `tests.test_evaluate` |
+| REQ-71 | **图纸自证一致性**：拆成多条 AC/子项——`created_by` 属主或显式 `resolution_by`；`task_accepted` 在闭包且不自证；`prd_registered` 版本真实；step 命令可解析；wiring 边被走到；`e2e.cmd` == `invoke` | M2 | DRW-0004 | `tests.test_drawing_selfproof` |
+| REQ-72 | **锚点内容哈希**：基线除 verdict/target 外存正文摘要与行区间；正文改动即要求重判 | M2 | DRW-0004 | `tests.test_anchor_digest` |
+| REQ-74 | **制品评审门**：PRD/里程碑/图纸注册必须带三件收据（机器校验、agent review、人工授权）；评审在机器校验之后；收据绑定内容哈希 | M4 | 未定 | `tests.test_artifact_receipt` |
+| ~~REQ-62~~ | 子句 id（`REQ-x.y`）“一条 REQ 一个决定”的机器化 | M3 | — | 需要 prd `@3` 与子句 schema，随 `capabilities[]` 同批评估。**rev13 不注册**；语义判断部分由 REQ-74 接住 |
+| ~~REQ-67~~ | 范围变更账 | — | — | **并入 REQ-35**（C-3） |
+| ~~REQ-73~~ | 术语使用侧闭环 | M3+ | — | **暂缓**（D-5）；rev13 只保留已有的"未定义用法"检查 |
 
-**交付拆分建议**（M2 单张图放不下 18 条 REQ）：
+## 5. 交付拆分（M2 三张图）
 
-- **DRW-0003（M2-1）**：REQ-56 收口器 + REQ-65 严格门 + REQ-66 L0 + REQ-71 图纸自证 + `docs/closure`/收据属主 + `check_manual` 接线。目标：给 M1 补 `milestone.closed`。
-- **DRW-0004（M2-2）**：REQ-62/63/64/67/68 追溯与变更账（多数只需 PRD/图纸数据）。
-- **DRW-0005（M2-3）**：REQ-69/70 生成器与评估器 + drawing `@3` / prd `@3` 的能力模型（REQ-63 的产物部分）。
+- **DRW-0003（M2-0，`@2`，钉 rev12）**：纯收口器。REQ-56（AC-72 全量）、`task.accepted` 最小事实（C-7）、`docs/closure/**` 与 `dispatch/**/receipt.md` 属主（G-5）、`check_manual` 接线、落盘 plan 校验（P-4）。末任务：把已知缺口写进 `deferred[]`，给 M1 补 `milestone.closed`（seq 65）。
+- **DRW-0004（M2-1，`@3`）**：自证与严判。REQ-58、REQ-63、REQ-65（注册侧）、REQ-66（出图侧）、REQ-71（拆条）、REQ-72、派生产物闭包、跨图引用面、12 组反例夹具（C-8）。
+- **DRW-0005（M2-2，`@3`）**：变更治理与追溯。REQ-34/35/36/38/39、REQ-64（棘轮）、REQ-68、REQ-69 生成器、REQ-70 评估器。
+- **暂缓**：REQ-62（子句 id，随 prd `@3`）、REQ-73（术语闭环）、`capabilities[]`/prd `@3`、步骤级 `produces/consumes`、符号/配置类产物。
 
-这样每张图都能独立验收，不会把 schema 变更和收口器绑死在一起。
-## 5. Schema 影响
+每张图都能独立验收，不会把 schema 变更和收口器绑死在一起。
 
-- `drawing` 从 `@2` 升 `@3`：任务新增 `produces[]`/`consumes[]`，产物条目 `{kind, ref, note?}`；旧图 `@2` 只读兼容（不判 L1.5，登记豁免）。
-- `prd` 从 `@2` 升 `@3`：新增 `capabilities[]`；旧 PRD（rev1–rev12）不回溯，rev13 起生效。
+## 6. Schema 影响
 
-## 6. 迁移与风险
+- `drawing` 从 `@2` 升 `@3`：任务新增 `produces[]`/`consumes[]`，产物条目 `{kind, ref, note?}`；`@2` 只读兼容（不判 L1.5，不加严判），新规则只对 `@3` 生效（C-1）。
+- `prd` **不升版**：rev13 仍是 `@2`，只新增 REQ/AC/`glossary` 条目。
+- `plan.milestones.json` 随 PRD rev13 重新 confirm（`object.rev = 3`），`requirement_milestone` 增加新 REQ 的归属。
 
-- 现有 DRW-0001/0002 是 `@2`，不强制回填；但 M2 新图必须 `@3`，否则 L1.5 没有输入。
-- “产物清单”是新增事实源，会有“声明了但实际没用”的漂移风险 → 用 `W_ARTIFACT_UNUSED` 和评估器暴露，不假装精确。
-- L1.5 只能证明“按声明可执行”，不能证明“实现正确”；那仍是评审的活。
+## 7. 迁移与风险
 
+- 现有 DRW-0001/0002 是 `@2`，不强制回填；M2 新图必须 `@3`，否则 L1.5 没有输入。DRW-0002 在 M2 只做 `ledger_core` 显式移交（rev16，`@2` 不变）。
+- "产物清单"是新增事实源，会有"声明了但实际没用"的漂移风险 → 用 `W_ARTIFACT_UNUSED` 和评估器暴露，不假装精确。
+- L1.5 只能证明"按声明可执行"，不能证明"实现正确"；那仍是评审的活——这正是 §3.7 的理由：机器越严，越需要把"机器判不了的"显式交给评审，而不是假装机器全绿就等于对。
+- 制品评审在过渡态是**手工规则**，没有校验器兜底；风险是收据变成走过场。缓解：收据必须写具体意见（至少一条）或明确写"无意见及理由"，且 operator 授权段必须引用原话。
+
+## 8. 待办（按执行顺序）
+
+1. 反例夹具入库：`tests/fixtures/executability/` 12 组，每组带 `expected_codes`；先作为 DRW-0004 的 AC 输入。
+2. PRD rev13：只登记 DRW-0004/0005 要用的 REQ（62 不注册、67 并入 35、73 暂缓）+ REQ-74（M4）+ `glossary` 补 `dispatch`/`receipt`/`verdict`/`finding`（D-1）。
+3. `plan.milestones.json` 重新 confirm（rev3：新 REQ 归属 + M4 `to_state` 扩写）。
+4. DRW-0002 rev16：`ledger_core` 显式移交（`@2` 不变）。
+5. DRW-0003 → DRW-0004 → DRW-0005 依序施工；每张图注册前写三件收据（§3.7.4）。
+6. M2 收口时用评估器跑 operator 的需求讨论，出"机器通过率 vs 人工待补"的差距报告（外加一段 agent review 记录）。
+7. M4 动工前细化 REQ-74（收据 schema、`--receipt`、分制品检查清单、作废规则）。
