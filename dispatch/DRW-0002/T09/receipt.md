@@ -8,7 +8,8 @@
 
 - **D-01…D-04 全部交付，C-01…C-05 全绿（退 0）**。`ledger_core.envelope_report` 是纯函数；两个 `verify` 子模式只读；缓存两态（删 HEAD / 改坏 HEAD）在临时副本里与全量回放逐字相同、事件数不变、不追加 `system.recovered`。
 - **未改 `ledger_store.py` / `ledger_codes.py` / `docs/**` / `prd/**` / `drawings/**` / `reqdiscuss/**` / 真账本**；D-03 不需要改 store 就能证明，因此**未写 proposal**。
-- 全量：修前 **814 tests（10 条既有红）** → 修后 **827 tests（同一批 10 条既有红）**；新增 13 条全绿、0 skip。10 条既有红与本任务无关，见 §6。
+- 全量：修前 **814 tests（10 条既有红）** → 修后 **827 tests（同一批 10 条既有红）**；新增 13 条全绿、0 skip。10 条既有红与本任务无关，见 §6；`accc802` 已归零。
+- **R1 修轮（codex 评审后）**：P1「非 JSON 安全值让 CLI 崩」已修（退 2 报 `E_LEDGER_SCHEMA`），P2 收据口径已改；C-01…C-05 复跑全绿，全量 **827 → 829 tests OK / 0 skip / 0 failure**。详见 §9。
 - `scope_drift` 自审：`d1e0881..61af07d` **0 条 finding**，退出 0。
 - 两个封套码（`E_LEDGER_SCHEMA` / `E_PAYLOAD_TOO_LARGE`）**没有**塞进 T01 的 `ledger_codes.LEDGER_CODES`：它们登记在图纸码表 `drawing_codes.OTHER_CODES`（owner T09），由 `EnvelopeError` 携带、CLI 统一打印。理由与代价见 §8。
 
@@ -71,7 +72,7 @@ ledger_unchanged=True
 
 - **读面** = `canonical_bytes({"events": events(), "verified": verified_events()})`；`last()` 单独断言返回值；
 - **全量回放** = 全部段文件（`archive/*.jsonl` 按 seq + 当前段）**原始字节按序拼接**；再与读面事件的规范化逐行字节比对；
-- **事件数不变** = 原始行数、`len(events())` 两处都断言；
+- **事件数不变** = `len(events())` 与期望条数比较（夹具 3 条、真账本副本 `count`）；段文件逐字节不变，且 `full_replay` 与读面逐行规范化字节相等（已含行数一致）；
 - **不追加** = 段文件 SHA/字节逐文件不变，且 `system.recovered` 计数前后相等（夹具与真账本副本都是 0）。
 
 | 态 | 怎么造 | 证据 |
@@ -108,6 +109,7 @@ git worktree remove F:\codist-t09-base --force
   - `tests.test_ledger_busy.BusyCodeTest.test_milestones_returns_4_with_code`、`tests.test_ledger_busy_real.RealLockTest.test_write_entries_exit_4_under_real_lock`（milestones 先报 PRD 不匹配，到不了抢锁分支）；
   - `tests.test_contract_checklist.ManualRecordTest.test_real_file_has_twelve_records_with_valid_status`（`d1e0881` 把 AC-57 代签，真实 `dispatch/M1/manual.jsonl` 的 pending 从 3 条变 2 条）。
   - 这些属于 supervisor / T10 的 PRD rev12 收口，worker 未改其测试或产物。
+- **R1 时点**：supervisor 已在 `accc802` 对齐 rev12 漂移（里程碑草稿钉 rev12、propose 断言、manual pending），上表 10 条红归零；R1 开工实跑 **827 tests OK / 0 skip**，修后见 §9。
 
 ## 7. 提交（小步，信息带 C）
 
@@ -115,7 +117,9 @@ git worktree remove F:\codist-t09-base --force
 |---|---|
 | `72a8657` | T09 D-01/D-02：`envelope_report` 与 `verify --schema` / `--payload-limit` |
 | `61af07d` | T09 D-04/C-01/C-04：两份收据测试与两份 `ledger-payload` 夹具 |
-| 本提交 | T09 收据：C 表、口径复述、缓存两态证据、scope_drift 自审（本文件） |
+| `b256416` | T09 收据：C 表、口径复述、缓存两态证据、scope_drift 自审（首版） |
+| `ae50d54` | T09 R1/C-01：非 JSON 安全值归 `E_LEDGER_SCHEMA`（P1）+ 两条回归 |
+| 本提交 | T09 R1 收据：P1/P2 处理、R1 复跑与全量条数（本文件） |
 
 ## 8. 风险与债务
 
@@ -125,6 +129,39 @@ git worktree remove F:\codist-t09-base --force
 4. **CLI 调了私有 `Ledger._require_current()`**：仅为让 `--schema`/`--payload-limit` 在缺账本时与 `--full` 同报 `E_LEDGER_MISSING`（而不是“0 事件通过”）。加公开只读校验口需要改 `ledger_store`（T01），本任务不改。
 5. **夹具单行约 5.3 KB**：`oversize` 事件的 payload 是 5000 个 `x`，Git 无问题；若将来把 payload 上限改小，需要同步重生成夹具（夹具的 hash 由当前口径算出）。
 6. **`test_ledger_head` 依赖真账本副本**：只复制、不修改真仓库；真账本涨到多少条测试都不写死，只证明“读面 == 全量回放、条数不变、无新增 recovery”。若 `ledger/` 被整体删除，该测试会失败（仓库恒有账本，属可接受前提）。
-7. **基线本身是红的**：见 §6，10 条既有失败与本任务无关，但会污染“全量绿”的收口口径，建议 T10 收口前由 supervisor 处理 PRD rev12 的 milestones/代签漂移。
+7. **基线本身是红的（T09 首轮）**：见 §6，10 条既有失败与本任务无关，但会污染“全量绿”的收口口径；R1 时已由 `accc802` 归零（见 §9）。
+
+## 9. R1 修轮（codex 评审：1 P1 + 1 P2）
+
+评审结论：稳定版 codex（gpt-6-astra / high）只读评审判「不能收」；R1 只改评审点名的范围（`src/codist/ledger_core.py`、`tests/test_ledger_schema.py`、本收据），未碰 `ledger_store.py` / `ledger_codes.py` / prd / drawings / reqdiscuss / 真账本。
+
+### 9.1 P1（阻断）非 JSON 安全值让 CLI 崩 → 已修
+
+- **复现**：`payload` 含 `1e400`（`json.loads` 得 `inf`）或 JSON 转义的孤立代理 `\ud800` 时，`canonical_bytes` 的 `json.dumps(allow_nan=False)` / UTF-8 编码抛异常，`verify --schema` 与 `--payload-limit` 退 **1 + traceback**。
+- **修法**：`envelope_report` 在 hash 复算与 payload 度量两处，把 `(TypeError, ValueError)` 转成 `EnvelopeError(code="E_LEDGER_SCHEMA")`（不写 `except Exception`；`UnicodeEncodeError` 是 `ValueError` 的子类，两处都能接住）。`--full` 路径未改：`_verify_scanned` 仍把同一份坏值归为 `E_SEGMENT_TAMPERED`。
+- **回归**（`tests/test_ledger_schema.py` 新增 2 条，各覆盖两个新模式）：
+  - `test_infinite_number_is_a_coded_refusal_not_a_crash`：`1e400`；
+  - `test_lone_surrogate_is_a_coded_refusal_not_a_crash`：`\ud800`；
+  - 每条断言 `--schema` / `--payload-limit` 均退 2、stdout 为空、无 traceback、首行 `E_LEDGER_SCHEMA: …`；同一份输入上 `--full` 仍退 2 且首行 `E_SEGMENT_TAMPERED:`。
+- 四种既有坏输入（缺字段 / 未知 type / hash 不复算 / 超限 payload）与 4096/4097 边界全部保留通过（C-01 12 tests OK）。
+
+### 9.2 P2（不阻断）收据口径与测试不符 → 已修
+
+§4 原写「事件数不变 = 原始行数、`len(events())` 两处都断言」，与测试实际不符。实际断言是：`len(events())` 与期望条数（夹具 3 条 / 真账本副本 `count`）比较、段文件逐字节不变、`full_replay` 与读面逐行规范化字节相等；已按实际改写 §4。
+
+### 9.3 R1 复跑
+
+| C | 退出码 | 首行 / 摘要 |
+|---|---|---|
+| C-01 | 0 | `Ran 12 tests … OK`（原 10 + R1 两条） |
+| C-02 | 0 | `封套 11 字段 / 31 类 / 63 事件` |
+| C-03 | 0 | `封套 11 字段 / 31 类 / 63 事件；payload 上限 4096 字节` |
+| C-04 | 0 | `Ran 3 tests … OK` |
+| C-05 | 0 | 无输出（语义与退出码未变） |
+
+- **全量**：R1 开工基线（`accc802`）**827 tests OK / 0 skip**；修后 **829 tests OK / 0 skip / 0 failure**（+2，即 R1 两条回归）。
+- **只读**：C-02/03/05 前后真仓库 `ledger/` 逐文件 SHA-256 不变。
+- **scope_drift**：`accc802..ae50d54`（5052 bytes）退出 0、0 条 finding；worktree 已移除。
+- **提交**：`ae50d54`（R1/C-01 修复 + 回归）、本提交（收据 R1 修轮）。
 
 T09 回执结束。
