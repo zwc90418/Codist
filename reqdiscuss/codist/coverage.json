@@ -691,6 +691,18 @@
       "title": "影响",
       "verdict": "out_of_scope"
     },
+    "codist/2026-11-01-glossary#01": {
+      "reason": "决定本身已落成 PRD rev12 的 glossary[]，并入术语表需求 REQ-41 的讨论",
+      "target": "codist/2026-10-22-drawing-refine#03",
+      "title": "决定：术语表进 PRD 机器块",
+      "verdict": "merged"
+    },
+    "codist/2026-11-01-glossary#02": {
+      "reason": "代签与验收口径属 AC-57 的判定记录，并入同一条术语表需求",
+      "target": "codist/2026-10-22-drawing-refine#03",
+      "title": "决定：AC-57 代签与验收口径",
+      "verdict": "merged"
+    },
     "codist/DRAWING.draft#01": {
       "group": "G21",
       "target": "REQ-21",

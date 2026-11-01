@@ -548,6 +548,14 @@
       "target": "",
       "verdict": "out_of_scope"
     },
+    "codist/2026-11-01-glossary#01": {
+      "target": "codist/2026-10-22-drawing-refine#03",
+      "verdict": "merged"
+    },
+    "codist/2026-11-01-glossary#02": {
+      "target": "codist/2026-10-22-drawing-refine#03",
+      "verdict": "merged"
+    },
     "codist/DRAWING.draft#01": {
       "target": "REQ-21",
       "verdict": "prd"
