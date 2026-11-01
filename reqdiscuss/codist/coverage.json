@@ -1325,6 +1325,26 @@
       "title": "落点索引",
       "verdict": "out_of_scope",
       "reason": "索引：锚点到 REQ/AC 的对照表，落点已写进各条需求的 source_refs，本节只是给读者查"
+    },
+    "codist/2026-11-01-drawing-lifecycle#01": {
+      "title": "L1 一张图的最后一步是收口并移交",
+      "verdict": "prd",
+      "target": "REQ-73"
+    },
+    "codist/2026-11-01-drawing-lifecycle#02": {
+      "title": "L2 已收口的图可以重开做 repair",
+      "verdict": "prd",
+      "target": "REQ-74"
+    },
+    "codist/2026-11-01-drawing-lifecycle#03": {
+      "title": "L3 证据要能判失败码",
+      "verdict": "prd",
+      "target": "REQ-75"
+    },
+    "codist/2026-11-01-drawing-lifecycle#04": {
+      "title": "取舍与索引",
+      "verdict": "out_of_scope",
+      "reason": "索引与取舍：不做事件驱动的失效扫描（归 REQ-66）、不做重开历史视图（归 M6 汇报）；本节只是落点对照，不作为需求的来路"
     }
   },
   "schema": "codist/source-coverage@1"

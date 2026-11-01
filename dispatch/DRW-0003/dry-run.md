@@ -1,0 +1,38 @@
+# DRW-0003 干跑记录（rev1，首次注册）
+
+> 干跑人：督导（按 `drawing check --stage list` 的真实报错逐条走，不新增派工）。
+> 范围：`rev1` 的机器块——两个入口（`closure check` / `closure confirm`）、7 个任务、14 条接线、9 个模块。
+
+## 缺口
+
+1. 入口模块名对不上：草稿第 1 轮里 12 处写 `codist.close`，而模块表与 `created` 只有 `closure`（`src/codist/closure.py`）。
+2. `check` 与 `confirm` 的期望互相打架：草稿用同一条命令既要“未收口退 2”又要“幂等退 0”。
+3. “判据在持锁内跑”与“证据复跑”互斥：`drawing check` 会无条件取账本锁，嵌套即 `E_LEDGER_BUSY`。
+4. L0 的第 1 句写的是“图 scope ⊆ 里程碑 REQ 集”，那是 REQ-65 的严格门；而且现在必红（DRW-0001 的 scope 含 REQ-06，plan 把它放在 M3）。
+5. 草稿要新增 `E_CLOSE_INCOMPLETE` / `E_CLOSE_ALREADY_DONE`，但码表归 DRW-0002/T01，已收口；新码还要同步码表文档与收据三处。
+6. `milestone.closed` 的 payload 契约没写：唯一消费者按 `payload["milestone_id"]` 读，草稿的 D-04 没定字段。
+7. 本图要改的 `drawing` / `checklist` / `drawing_codes` / `ownership` / `declarations` / `prd_revision` 全归已收口的 DRW-0002 任务。
+8. M1 的负例夹具 `milestone-not-ready.md` 在 M1 收口后会反转（前置 M1 变已收口），L1 复跑就不再退 2。
+9. `codist/drawing@3` 的自举死锁：`SCHEMA_VERSIONS` 只有 @1/@2，首次注册要求 @2。
+10. 集成任务的 steps 没有覆盖两个入口的 e2e：`E_INTEGRATION_NOT_LAST` 报两条。
+11. `authority_of` 里 `drawing#main` / `checklist#check` / `entrypoint:EP-01` 没有 wiring 的 `to` 指向，报 `E_ORPHAN_AUTHORITY`。
+12. T02 的 `touches` 含 output 却没写 `determinism` 声明（`E_ARCH_DECL_MISSING`）。
+
+## 处置
+
+| # | 处置 |
+|---|---|
+| 1 | 已改：全文与全部命令统一 `codist.closure`，不造 `close.py` 薄壳（无模块归属，等于开后门） |
+| 2 | 已改：拆成 EP-01 `check`（只判，0/2）与 EP-02 `confirm`（写事件，0）；幂等用“事件数不变 + 输出注明已收口”证明，证据不跑自己 |
+| 3 | 已改：判据与证据复跑全部在账本锁外，只有 append 在锁内；T02 的 D-02 与 `idempotency.transaction` 都写死这条 |
+| 4 | 已改：删掉第 1 句；L0 只判“里程碑 REQ 被已注册图 scope 覆盖”这一向，严格门归 DRW-0004（REQ-65） |
+| 5 | 已改：不新增码。收口六种拒绝各指既有码（`E_MILESTONE_NOT_READY` / `E_MILESTONE_UNKNOWN` / `E_DRY_RUN_*` / `E_OWNER_*`），重复收口是幂等成功不是错误；判定收据落 `dispatch/DRW-0003/codes.md`（T03） |
+| 6 | 已改：payload 写死 `{milestone_id, evidence_digest}` 两键闭集，`validate_payload` 加分支；消费者按 `milestone_id` 读，T06 的 D-01/D-03 钉住 |
+| 7 | 已改：DRW-0002 rev17 用 `handover[]` 一次性交出这 7 个模块（`ledger_core`/`drawing`/`checklist`/`drawing_codes`/`ownership`/`declarations`/`prd_revision`），承接图注册后生效 |
+| 8 | 已转：归 DRW-0002 rev17/T12——夹具改成自足 root（自带 mini PRD、plan 与空账本），本图不碰 M1 的夹具 |
+| 9 | 已改：本图仍 `@2`（DEC-03）；@3 的升版与自举归 DRW-0004，不在收口器里顺手升 |
+| 10 | 已改：T07 的 steps 覆盖两个入口的 e2e 命令（M1 已收口时 confirm 幂等），另加隔离副本上的 unittest 与全量回归 |
+| 11 | 已改：删掉没有接线的三个符号；T07 是集成任务，`authority_of` 允许为空（与 DRW-0002/T10 同口径） |
+| 12 | 已改：T02 补 `determinism{sort_keys, clock, input_hash}`：摘要按排序后取值，时钟可注入，输入哈希即 evidence_digest |
+
+复核：`drawing check --stage list` 通过后跑 `--require-checks` 的 full，再走两路评审与签名。

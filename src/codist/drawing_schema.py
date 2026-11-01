@@ -16,7 +16,7 @@ TOP_REQUIRED = (
     "schema", "drawing_id", "revision", "title", "milestone", "prd", "scope",
     "entry", "architecture", "tasks", "forbidden",
 )
-TOP_KEYS = frozenset(TOP_REQUIRED) | {"confirmation"}
+TOP_KEYS = frozenset(TOP_REQUIRED) | {"confirmation", "handover"}
 ARCH_REQUIRED = ("layers", "modules", "forbidden_edges", "ceilings", "entrypoints", "wiring")
 ARCH_KEYS = frozenset(ARCH_REQUIRED) | {"resident", "adr"}
 TASK_REQUIRED = (
@@ -126,6 +126,7 @@ _TOP_TYPES = (
     ("title", is_str, "字符串"), ("milestone", is_str, "字符串"), ("prd", is_dict, "对象"),
     ("scope", is_dict, "对象"), ("entry", is_str, "字符串"), ("architecture", is_dict, "对象"),
     ("tasks", is_list, "数组"), ("forbidden", is_list, "数组"), ("confirmation", is_dict, "对象"),
+    ("handover", is_list, "数组"),
 )
 _ARCH_TYPES = (
     ("layers", is_list, "数组"), ("modules", is_list, "数组"),

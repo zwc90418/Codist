@@ -334,3 +334,28 @@ T03 记录数 22（机器 decisions=22）；D-01（:1562）有“无移交 + 两
 | 28 | 已改：T10 的 `depends_on` 追加 T11，集成任务在最后 |
 
 复核：`rev16` 的块哈希 `b8b0a4b65fa6fb7a86442276a083442da9e80c9e64397321d70d2d628d0b81d5`；`drawing check --stage list` 已经 pass，下面跑 full。
+
+
+## rev17 干跑：移交变数据 + 夹具自足化（rev17）
+
+范围两件事：把写权移交从源码常量改成注册产物里的 `handover[]`，并把 `milestone-not-ready.md` 夹具改成自足 root。干跑按 `drawing check --stage list` 的真实报错逐条走，下面五条是这一稿报出来的缺口。
+
+### 缺口
+
+29. `handover` 是新增的顶层键，`drawing_schema` 的白名单不认它（`E_FIELD_UNKNOWN`）；而白名单本身归 T01 的 `drawing_schema` 模块。
+30. 承接图 `DRW-0003` 还没注册，条目本身不能提前生效，否则 T11 自己就改不了 `ownership`（自锁换个位置而已）。
+31. 同一模块要写两条（先自持、后交出）：一条说“这模块现在归 0002”，一条说“注册后归 0003”，先写的会被误当成最终态。
+32. T11 的 `touches` 含 persistence，却没写 `idempotency` 声明（`E_ARCH_DECL_MISSING`）。
+33. T12 只换夹具、不动实现，`kind: fix` 会被要求至少一条 `authority_of`（`E_AUTHORITY_EMPTY`），硬凑一条就会和 T07 抢模块。
+
+### 处置
+
+| # | 处置 |
+|---|---|
+| 29 | 已改：`drawing_schema` 顶层白名单加 `handover`（数组），语义校验放 `ownership.handover_issues`，schema 里不重复一份规则；写权随 T01 的模块声明临时移到 T11，rev17 的 DEC-01 记明理由 |
+| 30 | 已改：生效条件写成“承接图在已注册集合里（或就是本次注册的候选图）”；未注册时条目只是记录，属主派生不变 |
+| 31 | 已改：同一模块多条按后写覆盖先写，`ownership` 文档串与 rev17 正文都写明这条顺序 |
+| 32 | 已改：T11 补 `idempotency{key,unique,transaction}`：只读派生，重复算出同一属主，不写任何文件 |
+| 33 | 已改：T12 改成 `kind: baseline`（换夹具不改实现），`must_not` 写明“不得改实现”，不再硬凑 authority |
+
+复核：`rev17` 的 `handover` 共 13 条（6 条自持 + 7 条交出），`drawing check --stage list` 通过后跑 full。

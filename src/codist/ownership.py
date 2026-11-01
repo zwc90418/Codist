@@ -3,7 +3,8 @@
 写权按 AC-78 rev11：路径等于模块 ``path_prefix`` **且**该图在 ``modules`` 里声明了该
 模块 → 该模块；``authority_of`` 只作引用，不授予写权。六条有序规则（命中即止）：
 
-1. DEC-01 显式移交表；
+1. 注册产物里的移交记录（机器块 ``handover``，REQ-73）：承接图**已注册**才生效，
+   同一模块后写的覆盖先写的；源码里不再有移交常量（DEC-01 的继任者）；
 2. 本图模块声明（无移交且两图都声明同一模块 → ``E_OWNER_DUPLICATE``）；
 3. 模块测试最长前缀（模块集合取已注册图纸并集）；
 4. 仓库级 ``OWNERS.json``（一文件一属主、``reason`` 必填）；
@@ -22,6 +23,7 @@ import fnmatch
 import json
 import os
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, Iterable, Sequence
@@ -37,16 +39,144 @@ VALIDATOR_PATHS = frozenset({OWNERS_FILE, "docs/plan.milestones.json"})
 VALIDATOR_PREFIXES = ("drawings/", "ledger/")
 MATERIALIZE_PREFIXES = ("tests/fixtures/", "dispatch/")
 
-# DEC-01：显式移交表（模块 → 承接图 / 任务）。移交优先于“候选声明计数”；
-# authority_of 里的符号仍可引用这些模块，但不产生写权。
-HANDOVER: dict[str, tuple[str, str]] = {
-    "drawing": ("DRW-0002", "T01"),
-    "scope_drift": ("DRW-0002", "T02"),
-    "prd": ("DRW-0002", "T08"),
-    "ledger": ("DRW-0002", "T09"),
-    "ledger_core": ("DRW-0002", "T09"),
-    "dsh_bridge": ("DRW-0002", "T06"),
-}
+# REQ-73：移交是**注册产物里的数据**，源码不再保有移交常量。每个图在机器块里写
+# ``handover[]``（模块 → 承接图/任务、capability_ref），承接图注册后才生效；同一模块
+# 后写的条目覆盖先写的。生效条件故意用“承接图在已注册集合里”，这样迁移任务能在承接图
+# 存在之前改自己的模块，而承接图一注册，属主立即改指它（单点移交不再自锁）。
+HANDOVER_FIELDS = ("module", "to_drawing", "to_task", "capability_ref")
+DRAWING_ID_RE = re.compile(r"^DRW-\d{4}$")
+TASK_ID_RE = re.compile(r"^T\d{2}$")
+
+
+@dataclass(frozen=True, slots=True)
+class Handover:
+    """一条移交记录；``capability_ref`` 是授权出处（不能是空话）。"""
+
+    module: str
+    to_drawing: str
+    to_task: str
+    capability_ref: str
+
+
+def handover_entries(block: dict[str, Any]) -> tuple[Handover, ...]:
+    """机器块里的移交条目；形状不对的条目跳过（由 ``handover_issues`` 报错）。"""
+    raw = block.get("handover")
+    result: list[Handover] = []
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, dict):
+            continue
+        values = [item.get(name) for name in HANDOVER_FIELDS]
+        if all(isinstance(value, str) and value.strip() for value in values):
+            result.append(Handover(*(value.strip() for value in values)))
+    return tuple(result)
+
+
+def handover_map(
+    blocks: Sequence[dict[str, Any]], *, candidate: str | None = None
+) -> dict[str, Handover]:
+    """模块 → 生效条目：承接图必须在已注册集合里（或本次注册的候选图）。
+
+    ``blocks`` 是已注册图纸的最新块；``candidate`` 是正在注册的 drawing_id，用于让
+    “本次注册就会生效”的条目参与判定，否则承接图自己注册时会被判成重复声明。
+    """
+    active = {block.get("drawing_id") for block in blocks
+              if isinstance(block.get("drawing_id"), str)}
+    if isinstance(candidate, str):
+        active.add(candidate)
+    result: dict[str, Handover] = {}
+    for block in blocks:
+        for entry in handover_entries(block):
+            if entry.to_drawing in active:
+                result[entry.module] = entry
+    return result
+
+
+def handover_issues(
+    block: dict[str, Any], blocks: Sequence[dict[str, Any]] | None = None
+) -> list[Issue]:
+    """移交条目的形状与目标判定；注册时与跨图重复声明一起跑。"""
+    issues: list[Issue] = []
+    raw = block.get("handover")
+    if raw is None:
+        return issues
+    if not isinstance(raw, list):
+        return [Issue("E_TYPE_MISMATCH", "/handover", 0, "handover 必须是数组")]
+    drawing_id = block.get("drawing_id")
+    declared = modules_of(block)
+    others = [other for other in (blocks or []) if other is not block]
+    targets = {str(other.get("drawing_id")): other for other in others}
+    if isinstance(drawing_id, str):
+        targets[drawing_id] = block
+    seen: set[tuple[str, str, str]] = set()
+    for index, item in enumerate(raw):
+        path = f"/handover/{index}"
+        if not isinstance(item, dict):
+            issues.append(Issue("E_TYPE_MISMATCH", path, 0, "handover 条目必须是对象"))
+            continue
+        for name in HANDOVER_FIELDS:
+            if name not in item:
+                issues.append(Issue("E_FIELD_MISSING", f"{path}/{name}", 0,
+                                    f"移交条目缺 {name}"))
+            elif not isinstance(item[name], str) or not item[name].strip():
+                issues.append(Issue("E_TYPE_MISMATCH", f"{path}/{name}", 0,
+                                    f"{name} 必须是非空字符串"))
+        module = item.get("module")
+        target_drawing, target_task = item.get("to_drawing"), item.get("to_task")
+        if isinstance(target_drawing, str) and not DRAWING_ID_RE.match(target_drawing):
+            issues.append(Issue("E_ID_FORMAT", f"{path}/to_drawing", 0,
+                                f"承接图 id 必须是 DRW-0001 形状：{target_drawing}"))
+        if isinstance(target_task, str) and not TASK_ID_RE.match(target_task):
+            issues.append(Issue("E_ID_FORMAT", f"{path}/to_task", 0,
+                                f"承接任务 id 必须是 T01 形状：{target_task}"))
+        if isinstance(module, str) and module not in declared:
+            issues.append(Issue("E_OWNER_UNKNOWN", f"{path}/module", 0,
+                                f"移交的模块 {module} 不在本图 modules 里；移交只能交出自己声明的模块"))
+        target_block = targets.get(target_drawing) if isinstance(target_drawing, str) else None
+        if target_block is not None and isinstance(target_task, str):
+            known = {task.get("task_id") for task in target_block.get("tasks") or []
+                     if isinstance(task, dict)}
+            if target_task not in known:
+                issues.append(Issue("E_OWNER_UNKNOWN", f"{path}/to_task", 0,
+                                    f"承接任务 {target_drawing}/{target_task} 不存在"))
+        key = (str(module), str(target_drawing), str(target_task))
+        if key in seen:
+            issues.append(Issue("E_OWNER_DUPLICATE", path, 0,
+                                f"同一条移交写了两遍：{module} → {target_drawing}/{target_task}"))
+        seen.add(key)
+    return issues
+
+
+class _SelfHandover(Mapping[str, tuple[str, str]]):
+    """只读视图：各图“自持”的条目（承接图就是声明图），保留 DEC-01 的旧读法。
+
+    它不参与属主派生（派生走 ``handover_map``），只是给既有收据与文档一个可核对的入口。
+    """
+
+    def __init__(self, root: str | Path = ".") -> None:
+        self._root = root
+
+    def _table(self) -> dict[str, tuple[str, str]]:
+        table: dict[str, tuple[str, str]] = {}
+        for block in _latest_blocks(self._root):
+            for entry in handover_entries(block):
+                if entry.to_drawing == block.get("drawing_id"):
+                    table[entry.module] = (entry.to_drawing, entry.to_task)
+        return table
+
+    def __getitem__(self, key: str) -> tuple[str, str]:
+        return self._table()[key]
+
+    def __iter__(self):
+        return iter(self._table())
+
+    def __len__(self) -> int:
+        return len(self._table())
+
+    def __repr__(self) -> str:
+        return f"HANDOVER{self._table()!r}"
+
+
+HANDOVER: Mapping[str, tuple[str, str]] = _SelfHandover()
 
 # ``writes`` 只许认领模块与模块测试认领不到的路径（AC-78）。
 WRITES_FORBIDDEN = (
@@ -384,13 +514,13 @@ def owner_of(drawing_id: str, path: str, *, root: str | Path = ".",
     """图纸作用域下的属主派生；未命中抛 ``OwnershipError``。"""
     path = relative_path(path)
     documents = list(blocks) if blocks is not None else _latest_blocks(root)
+    handed = handover_map(documents)
     candidates = _candidates(documents, path)
     if candidates:
-        handed = [candidate for candidate in candidates if candidate[1] in HANDOVER]
-        if handed:
-            module = handed[0][1]
-            target_drawing, target_task = HANDOVER[module]
-            return Owner(1, "module", target_task, module, target_drawing)
+        for _, module, _task in candidates:
+            entry = handed.get(module)
+            if entry is not None:
+                return Owner(1, "module", entry.to_task, module, entry.to_drawing)
         if len(candidates) > 1:
             names = " / ".join(f"{item[0]}::{item[1]}" for item in candidates)
             raise OwnershipError("E_OWNER_DUPLICATE", path, f"两图都声明同一模块：{names}")
@@ -401,9 +531,9 @@ def owner_of(drawing_id: str, path: str, *, root: str | Path = ".",
     if module_test_name(path) is not None:
         module = _test_owner_name(path, modules)
         if module is not None:
-            if module in HANDOVER:
-                target_drawing, target_task = HANDOVER[module]
-                return Owner(1, "test", target_task, module, target_drawing)
+            entry = handed.get(module)
+            if entry is not None:
+                return Owner(1, "test", entry.to_task, module, entry.to_drawing)
             found = _module_candidates(documents, module)
             if found:
                 if len(found) > 1:
@@ -831,6 +961,20 @@ def check_registration(
     """
     tasks = block.get("tasks")
     documents = [task for task in tasks if isinstance(task, dict)] if isinstance(tasks, list) else []
+    others = _latest_blocks(root)
+    drawing_id = block.get("drawing_id")
+    candidate = drawing_id if isinstance(drawing_id, str) else None
+    handed = handover_map([*others, block], candidate=candidate)
+    for issue in handover_issues(block, [*others, block]):
+        findings.append(drawing_finding(issue.code, issue.path, issue.detail))
+    for other in others:
+        if other.get("drawing_id") == drawing_id:
+            continue
+        for module in sorted(set(modules_of(block)) & set(modules_of(other))):
+            if module not in handed:
+                findings.append(drawing_finding(
+                    "E_OWNER_DUPLICATE", f"/architecture/modules/{module}",
+                    f"模块 {module} 同时被 {other.get('drawing_id')} 与 {drawing_id} 声明，且没有移交条目"))
     if not any(isinstance(task.get("declarations"), dict)
                and "owners" in task["declarations"] for task in documents):
         return
@@ -838,7 +982,7 @@ def check_registration(
     for issue in owner_issues(owners):
         findings.append(drawing_finding(issue.code, issue.path, issue.detail))
     known = {task_label(block, task) for task in documents}
-    for other in _latest_blocks(root):
+    for other in others:
         known.update(task_label(other, task)
                      for task in (other.get("tasks") if isinstance(other.get("tasks"), list) else [])
                      if isinstance(task, dict))
@@ -847,19 +991,10 @@ def check_registration(
             findings.append(drawing_finding("E_OWNER_UNKNOWN", entry.path,
                                             f"OWNERS 属主 {entry.owner} 不是已注册任务"))
     for module, labels in module_claims(block).items():
-        if len(set(labels)) > 1:
+        if len(set(labels)) > 1 and module not in handed:
             findings.append(drawing_finding(
                 "E_OWNER_DUPLICATE", f"/architecture/modules/{module}",
                 f"模块 {module} 被多个任务声明：{' / '.join(labels)}"))
-    drawing_id = block.get("drawing_id")
-    for other in _latest_blocks(root):
-        if other.get("drawing_id") == drawing_id:
-            continue
-        for module in sorted(set(modules_of(block)) & set(modules_of(other))):
-            if module not in HANDOVER:
-                findings.append(drawing_finding(
-                    "E_OWNER_DUPLICATE", f"/architecture/modules/{module}",
-                    f"模块 {module} 同时被 {other.get('drawing_id')} 与 {drawing_id} 声明，且没有移交条目"))
 
 
 def write_owners(block: dict[str, Any], root: str | Path = ".") -> Path | None:

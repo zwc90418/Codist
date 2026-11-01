@@ -73,6 +73,10 @@ M1 的**交付面**已完成（32 条 M1 REQ、41 条 M1 AC 都有任务认领�
 | G-3 | 没有收口器图纸 | DEC-10 指定的 `DRW-0003`（M2 首图、REQ-56 为 entry）尚不存在 |
 | G-4 | 账本没有一条 `task.*` 事件 | 64 条事件只有 `drawing.validated` / `milestones.confirmed` / `prd.registered`；“T01–T10 收口”是文档事实，不是账本事实。任务状态机属 M3/REQ-40，但 M2 的 repair/预算会先用到 |
 | G-5 | 属主缺口 | `docs/closure/**` 无属主（`E_OWNER_UNKNOWN`）；`dispatch/**` 收据无属主（G-52）；`docs/plan.milestones.json` 等校验器产物也固定被判无属主 |
+| G-6 | 测试文件的属主空洞（2026-11-01 rev17 暴露） | `tests/test_milestones_propose_prd.py` 这类“不对应任何模块”的收据必须进 `OWNERS.json`，否则改它没有合法任务；rev17/T11 改它时只能登记为缺口。修法：给这类收据在图纸里补 `owners` 条目，或在 M4 把“收据文件必须可派生属主”写成机器门 |
+| G-7 | 移交生效条件还不是 REQ-73 说的那个 | 现行 `handover` 以“承接图已注册”为生效条件（迁移任务需要这个窗口）；REQ-73 要的是“声明图的收口任务完成后才生效”。DRW-0003 落地收口器后必须改，否则“收口即移交”还是纸上条文 |
+| G-8 | `docs/DRAWING-CODES.md` 由已收口任务拥有 | 任何新图要加错误码，都得同时改码表、文档与收据三处，而文档的属主是 DRW-0002/T01。DRW-0003 因此选择**不新增码**（见 `dispatch/DRW-0003/codes.md`）；M2 后续若确实需要新码，先解决这份文档的属主 |
+| G-9 | M2 的三条新需求还没全部落图 | REQ-74（重开）与 REQ-75（`expect_code`）不在 DRW-0003 的范围里，归 DRW-0004/0005；M2 收口前必须有图认领 AC-93/AC-94，否则 L0 会判未覆盖 |
 
 **M2 建议**：G-3 是 M2 首图；G-2 在 M2 里把 DRW-0001 标 `superseded` 或把 traces 归并（REQ-34/35）；G-4 至少先补 `task.accepted` 的收口事件（REQ-06 在 M3，但 M2 的 repair 需要它）；G-5 用 G-3 的图纸声明补齐 `docs/closure/**` 与收据属主。
 

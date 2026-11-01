@@ -381,6 +381,9 @@ class DerivationTest(unittest.TestCase):
                           [make_task("T01", ("ledger#main",))], drawing_id="DRW-0001")
         right = make_block(dict.fromkeys(["ledger"], "src/codist/ledger.py"),
                            [make_task("T09", ("ledger#main",))], drawing_id="DRW-0002")
+        # REQ-73：移交是注册产物里的数据，不是源码常量——这里显式给一条自持记录。
+        right["handover"] = [{"module": "ledger", "to_drawing": "DRW-0002", "to_task": "T09",
+                              "capability_ref": "tests/test_ownership.py#handover-data"}]
         owner = owner_of("DRW-0001", "src/codist/ledger.py", blocks=[left, right])
         self.assertEqual((owner.rule, owner.drawing, owner.name), (1, "DRW-0002", "T09"))
         self.assertEqual(HANDOVER["ledger"], ("DRW-0002", "T09"))

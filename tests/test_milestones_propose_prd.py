@@ -17,6 +17,15 @@ from codist import milestones
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def current_prd() -> tuple[int, int]:
+    """当版 PRD 的 (revision, 需求条数)：断言不许写死版本号（PRD 每版都会涨）。"""
+    from codist.prd_parse import parse_document as parse_prd
+
+    block, findings = parse_prd((ROOT / "prd" / "PRD-0001.md").read_text(encoding="utf-8"))
+    assert block is not None and not findings, findings
+    return block["revision"], len(block["requirements"])
+
+
 def snapshot() -> dict[str, str]:
     result = {}
     for name in ("docs/plan.milestones.json", "docs/MILESTONES.draft.md"):
@@ -36,8 +45,9 @@ class ProposeWithPrdFlagTest(unittest.TestCase):
     def test_propose_with_explicit_prd_exits_zero_and_prints(self) -> None:
         code, output = self.run_cli("propose", "--prd", "prd/PRD-0001.md")
         self.assertEqual(code, 0, output)
-        self.assertIn("rev13", output)
-        self.assertIn("72 条需求", output)
+        revision, count = current_prd()
+        self.assertIn(f"rev{revision}", output)
+        self.assertIn(f"{count} 条需求", output)
 
     def test_propose_writes_nothing(self) -> None:
         before = snapshot()
@@ -53,7 +63,8 @@ class ProposeWithPrdFlagTest(unittest.TestCase):
     def test_without_flag_falls_back_to_root_prd(self) -> None:
         code, output = self.run_cli("propose")
         self.assertEqual(code, 0, output)
-        self.assertIn("rev13", output)
+        revision, _ = current_prd()
+        self.assertIn(f"rev{revision}", output)
 
 
 if __name__ == "__main__":  # pragma: no cover
