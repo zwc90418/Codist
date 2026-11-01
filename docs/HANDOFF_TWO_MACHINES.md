@@ -30,7 +30,7 @@ cd Codist
 | 施工合同 | `DRW-0002` **rev15**，`schema = codist/drawing@2`，`drawing_hash = 3e0cc28c…`，账本 **seq 61** |
 | 旧合同 | `DRW-0001` **rev24**（`@2`，钉 PRD rev11，**已注册**，账本 **seq 62**，`drawing_hash = feabbf4e…`）；rev23 是上一版（钉 rev8） |
 | 账本 | **63 条事件**（append-only；`ledger/current.jsonl` 是唯一真值） |
-| 测试 | **829 个离线测试**，0 skip |
+| 测试 | **847 个离线测试**，0 skip（工作树与干净 clone 都是） |
 | 门禁 | `prd check`（0 退出，16 条 warning 全 `E_AC_UNREACHABLE`）/ `sources check --prd`（含锚点基线）/ `milestones check` / `plan --check` / 两图 `drawing check` / `--require-checks` / `ledger verify --full` / `doctor` / `portability check --all`（清理 0、冻结 69）= **全 0** |
 | 施工进度 | **T01–T09 已收口**；剩 T10（收口） |
 | 交接 HEAD | 以 `git rev-parse HEAD` 为准（本文写入时是本地最新提交，已 push） |
@@ -150,7 +150,7 @@ T06 走了 6 个修轮（codex 第 6→10 轮），T07 走了 3 个（第 11→1
 git status --short                 # 应为空
 git log --oneline -5
 git rev-parse HEAD                 # 与旧机器一致
-{python} -m unittest discover -s tests -t .        # 797 OK / 0 skip
+{python} -m unittest discover -s tests -t .        # 847 OK / 0 skip
 {python} -m codist.drawing check --require-checks drawings/DRW-0002.md   # pass（六项检查器齐）
 {python} -m codist.drawing check drawings/DRW-0001.md                     # pass（rev24）
 {python} -m codist.portability check --all         # 清理 0 处，冻结 69 处
@@ -207,7 +207,7 @@ git rev-parse HEAD                 # 与旧机器一致
 旧机器（本机，已完成）：
 
 - [x] `git status --short` 为空
-- [x] 797 tests OK / 0 skip；九道门禁全 0
+- [x] 847 tests OK / 0 skip；九道门禁全 0
 - [x] DRW-0001 rev24 已签并注册（seq 62，hash `feabbf4e…`）
 - [x] 已 push（含 rev24 注册收据与本文所在提交）；**网络断时靠重试**
 

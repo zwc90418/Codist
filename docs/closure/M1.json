@@ -2,9 +2,9 @@
   "schema": "codist/closure@1",
   "milestone": "M1",
   "status": "incomplete",
-  "at": "2026-11-01T20:20:00+08:00",
+  "at": "2026-11-01T20:45:00+08:00",
   "by": "supervisor",
-  "note": "M1 尚未收口，三通道只读复查（codex / claude / DSH）2026-11-01 一致判「不可以收口」，见 dispatch/M1-CLOSE/closure-review-2026-11-01.md。交付面已完成：T01–T10 收口、全量 845 tests OK / 0 skip、九道门禁全 0、M1 的 32 REQ / 41 AC 均被任务认领。收口动作仍被四件事挡着：旧机凭据、干净 clone 的 1 个 error、docs/closure 无属主、milestone.closed 事件不存在。本文件是诚实状态，不是收口声明。",
+  "note": "M1 尚未收口。三通道只读复查（codex / claude / DSH）2026-11-01 一致判「不可以收口」，见 dispatch/M1-CLOSE/closure-review-2026-11-01.md；随后修复轮清掉了其中两条（干净 clone 1 error、manual 到期日），见 dispatch/M1-CLOSE/repair-2026-11-01-review.md。交付面已完成：T01–T10 收口、全量 847 tests OK / 0 skip（工作树与干净 clone 都是）、九道门禁全 0、M1 的 32 REQ / 41 AC 均被任务认领。收口动作仍被三件事挡着：旧机凭据、docs/closure 无属主、milestone.closed 事件不存在。本文件是诚实状态，不是收口声明。",
   "manual": {
     "file": "dispatch/M1/manual.jsonl",
     "total": 12,
@@ -12,7 +12,7 @@
     "open": ["AC-02", "AC-61"],
     "deferred": ["AC-02", "AC-61"],
     "signed_by": "operator（代签：supervisor，2026-10-25 与 2026-11-01 指令）",
-    "note": "10 条 verified 均为代签；AC-02→M5、AC-61→M3 是显式延期，延期不等于已验证。12 条 due 都是 2026-11-06，且 check_manual 目前没有任何运行时调用方。"
+    "note": "10 条 verified 均为代签；AC-02→M5、AC-61→M3 是显式延期，延期不等于已验证。12 条 due 已续到 2026-12-31；到期即拒的规则有测试（2027-01-01 起 12 条 E_FIELD_OUT_OF_RANGE），但 check_manual 在 src/** 仍无生产调用方，接线归 DRW-0003/M2。"
   },
   "ac_deferred": [
     {
@@ -36,22 +36,10 @@
       "next": "在仍持有 5ac6… 的机器上按 secret-rotation §8 轮换，或书面确认旧机退役"
     },
     {
-      "id": "clean-clone-red",
-      "reason": "tests/test_declaration_at2.py 把被 .gitignore 的 ledger/HEAD.json 当 REAL_FILES 直接读；git clone 副本里 discover = 1 error / exit 1。DRW-0002 T01 的 C-04 证据只在本机工作树成立",
-      "owner": "supervisor",
-      "next": "派小修：digest_files 跳过不存在的文件，或把「不存在」纳入快照；补干净 clone 收据"
-    },
-    {
       "id": "closure-file-owner",
       "reason": "owner_of('DRW-0002','docs/closure/M1.json') 抛 E_OWNER_UNKNOWN；OWNERS.json 与两图都没有声明 docs/closure/**，写它撞 REQ-61 / AC-78",
       "owner": "supervisor",
       "next": "图纸 rev16 或 DRW-0003 声明 docs/closure/**"
-    },
-    {
-      "id": "manual-due-and-gate",
-      "reason": "12 条 manual 的 due 都是 2026-11-06，check_manual 过期即拒，但 src/ 里没有调用方、测试把时钟钉在 2026-10-24；到期后证据静默失效而测试仍绿",
-      "owner": "supervisor",
-      "next": "续期并在收口检查里接线，或把到期日作为例外写进记录"
     },
     {
       "id": "milestone-closed-event",
@@ -60,15 +48,44 @@
       "next": "开 DRW-0003（M2 首图，DEC-10 引导期例外）实现 close check 与事件，再正式收口"
     }
   ],
+  "exceptions": [
+    {
+      "id": "manual-gate-not-wired",
+      "reason": "check_manual 的到期规则没有生产调用方，收口判据（L1）目前不会消费它",
+      "owner": "supervisor",
+      "due": "DRW-0003"
+    },
+    {
+      "id": "plan-pins-rev11",
+      "reason": "docs/plan.milestones.json 仍钉 PRD rev11（975fdf07…）；与 rev12 的 digest 相同（27eb0b55…）、REQ→里程碑映射一致，实际影响为零，但账本没有 rev12 的 milestones.confirmed",
+      "owner": "supervisor",
+      "due": "M2"
+    },
+    {
+      "id": "no-task-events",
+      "reason": "账本 63 条事件没有一条 task.*；T01–T10 的收口是文档事实，不是账本事实（任务状态机属 M3/REQ-40）",
+      "owner": "supervisor",
+      "due": "M3"
+    },
+    {
+      "id": "drawings-not-frozen",
+      "reason": "冻结只发生在正式 milestone.closed 之后（AC-72 L2）；现在没有任何冻结事实",
+      "owner": "supervisor",
+      "due": "DRW-0003"
+    }
+  ],
   "review": {
-    "at": "2026-11-01T20:20:00+08:00",
-    "file": "dispatch/M1-CLOSE/closure-review-2026-11-01.md",
+    "at": "2026-11-01T20:45:00+08:00",
+    "files": [
+      "dispatch/M1-CLOSE/closure-review-2026-11-01.md",
+      "dispatch/M1-CLOSE/repair-2026-11-01-review.md"
+    ],
     "channels": [
       "codex（稳定 / gpt-6-astra / high）",
       "claude（Claude Code 2.1.177）",
       "DSH（deepseek-flash，高思考）"
     ],
-    "verdict": "不可以收口（三路一致）"
+    "verdict": "不可以收口（三路一致）；修复后仍余三条阻断"
   },
   "not_an_event": true
 }
