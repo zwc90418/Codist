@@ -1,12 +1,17 @@
-"""T10 / C-12：八入口 e2e（仓库外临时副本）、真仓库只读 e2e 与 EP-07 负例。
+"""T10 / C-12：八入口 e2e（仓库外临时副本）、真仓库只读 e2e 与三个负例。
 
 八入口按图纸 ``entrypoints`` 的 ``e2e`` 字段“按序”串跑：每个入口在副本里跑两次，
 断言退出码、首行、账本事件数，并确认同副本重跑逐字相同。副本自带一份账本，
 真仓库的账本与输入只做前后摘要对照，任何命令都不写回真仓库。
+
+负例都在副本里现造（真子进程、真退出码，不 mock 不跳过）：失效图
+（步骤命中后置任务的入口）与未就绪里程碑（M2 的前置 M1 未收口）各退 2 并报对应码，
+EP-07 的越界 diff 退 2 报 ``E_SCOPE_DRIFT``。
 """
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import os
@@ -18,6 +23,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from codist.declarations import drawing_hash
+from codist.drawing_parse import parse_document
 from codist.ledger_store import Ledger
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -110,6 +117,74 @@ def ledger_digest(root: Path) -> dict[str, str]:
 def ledger_count(root: Path) -> int:
     """账本事件条数：走产品自己的读取面，不直接碰段文件。"""
     return len(Ledger(root).events())
+
+
+def latest_prd_pin(root: Path) -> dict:
+    """副本里最新已注册的 PRD 版本；新 revision 必须钉它。"""
+    entries = json.loads((root / "prd" / "REGISTRY.json").read_text(encoding="utf-8"))
+    mine = [item for item in entries["entries"] if item.get("prd_id") == "PRD-0001"]
+    newest = max(mine, key=lambda item: item["revision"])
+    return {"id": newest["prd_id"], "rev": newest["revision"],
+            "hash": newest["prd_hash"]}
+
+
+def next_revision(root: Path, drawing_id: str) -> int:
+    entries = json.loads((root / "drawings" / "REGISTRY.json").read_text(encoding="utf-8"))
+    versions = [item["revision"] for item in entries["entries"]
+                if item.get("drawing_id") == drawing_id]
+    return max(versions) + 1 if versions else 1
+
+
+def closed_milestones(root: Path) -> set[str]:
+    """副本账本里已收口的里程碑；与 ``prd_revision`` 同口径，只认事件。"""
+    closed: set[str] = set()
+    for event in Ledger(root).events():
+        if event.get("type") != "milestone.closed":
+            continue
+        payload = event.get("payload")
+        if isinstance(payload, dict) and isinstance(payload.get("milestone_id"), str):
+            closed.add(payload["milestone_id"])
+    return closed
+
+
+def unready_milestone(root: Path) -> str:
+    """plan 里第一个“前置还没收口”的里程碑：M1 未收口时是 M2，收口后顺延到 M3。"""
+    plan = json.loads((root / "docs" / "plan.milestones.json").read_text(encoding="utf-8"))
+    closed = closed_milestones(root)
+    for item in plan["milestones"]:
+        after = item.get("after") if isinstance(item.get("after"), list) else []
+        if after and any(prerequisite not in closed for prerequisite in after):
+            return item["id"]
+    raise AssertionError("plan 里所有里程碑的前置都已收口，构不出“未就绪”负例")
+
+
+def broken_drawing(root: Path, mutate) -> dict:
+    """以副本里真图纸的机器块为底，改坏一处、升 revision、重签。"""
+    block, findings = parse_document(
+        (root / "drawings" / "DRW-0002.md").read_text(encoding="utf-8"))
+    if block is None or findings:
+        raise AssertionError(f"读不出 DRW-0002 的机器块：{findings}")
+    block = copy.deepcopy(block)
+    block["prd"] = latest_prd_pin(root)
+    for task in block["tasks"]:
+        traces = task.get("traces") if isinstance(task.get("traces"), dict) else {}
+        if isinstance(traces.get("prd"), dict):
+            traces["prd"] = dict(block["prd"])
+    block["revision"] = next_revision(root, block["drawing_id"])
+    mutate(block)
+    # 签名对象不含 confirmation，改完必须按新内容重签，否则先报 E_CONFIRMATION_STALE。
+    block["confirmation"]["drawing_hash"] = drawing_hash(block)
+    return block
+
+
+def write_broken_drawing(root: Path, name: str, block: dict) -> Path:
+    """把派生出的坏块写到副本的 ``negatives/``：不覆盖副本自己的图纸。"""
+    path = root / "negatives" / f"{name}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = json.dumps(block, ensure_ascii=False, indent=2)
+    path.write_text(f"# 负例（仅临时副本）\n\n```codist-drawing\n{body}\n```\n",
+                    encoding="utf-8")
+    return path
 
 
 class EightEntrypointsE2ETest(unittest.TestCase):
@@ -205,6 +280,43 @@ class EightEntrypointsE2ETest(unittest.TestCase):
         self.assertEqual(
             (second.returncode, second.stdout, second.stderr),
             (first.returncode, first.stdout, first.stderr),
+        )
+
+    def check_broken(self, name: str, mutate) -> subprocess.CompletedProcess[str]:
+        block = broken_drawing(self.copy, mutate)
+        path = write_broken_drawing(self.copy, name, block)
+        return run(self.copy, ("-m", "codist.drawing", "check",
+                               path.relative_to(self.copy).as_posix()))
+
+    def test_milestone_not_ready_is_rejected(self) -> None:
+        """未就绪里程碑：前置里程碑还没收口，图纸入口必须退 2。"""
+        milestone = unready_milestone(self.copy)
+
+        def mutate(block: dict) -> None:
+            block["milestone"] = milestone
+
+        result = self.check_broken("milestone-not-ready", mutate)
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        line = first_line(result.stdout)
+        self.assertTrue(line.startswith("E_MILESTONE_NOT_READY "), result.stdout)
+        self.assertIn(milestone, line)
+
+    def test_step_uses_later_entrypoint_is_rejected(self) -> None:
+        """失效图：T01 的步骤改成命中 T02 创建的 EP-07，必须退 2。"""
+        def mutate(block: dict) -> None:
+            task = next(item for item in block["tasks"]
+                        if item.get("task_id") == "T01")
+            task["steps"][0]["run"]["cmd"] = (
+                "{python} -m codist.scope_drift check "
+                "--diff tests/fixtures/scope-drift/import-only.diff "
+                "--drawing drawings/DRW-0001.md --task T01"
+            )
+
+        result = self.check_broken("step-uses-later-entrypoint", mutate)
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertTrue(
+            first_line(result.stdout).startswith("E_STEP_USES_LATER_ENTRYPOINT "),
+            result.stdout,
         )
 
 
