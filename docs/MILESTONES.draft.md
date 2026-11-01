@@ -25,8 +25,8 @@ M1 收口时 `docs/closure/M1.json` 要记两条 AC 级延后（`ac_deferred[]`�
   "schema": "codist/milestones@1",
   "prd": {
     "id": "PRD-0001",
-    "rev": 11,
-    "hash": "975fdf07cbfeca0b659423aa93924c091e7f84458cb0db569a8cb8bdf3a8776e"
+    "rev": 12,
+    "hash": "1eb25598c9a6d983fc1474fd0887932f764670d389f26c552c10b0ff1f29ea51"
   },
   "milestones": [
     {

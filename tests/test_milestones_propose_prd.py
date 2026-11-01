@@ -36,7 +36,7 @@ class ProposeWithPrdFlagTest(unittest.TestCase):
     def test_propose_with_explicit_prd_exits_zero_and_prints(self) -> None:
         code, output = self.run_cli("propose", "--prd", "prd/PRD-0001.md")
         self.assertEqual(code, 0, output)
-        self.assertIn("rev11", output)
+        self.assertIn("rev12", output)
         self.assertIn("61 条需求", output)
 
     def test_propose_writes_nothing(self) -> None:
@@ -53,7 +53,7 @@ class ProposeWithPrdFlagTest(unittest.TestCase):
     def test_without_flag_falls_back_to_root_prd(self) -> None:
         code, output = self.run_cli("propose")
         self.assertEqual(code, 0, output)
-        self.assertIn("rev11", output)
+        self.assertIn("rev12", output)
 
 
 if __name__ == "__main__":  # pragma: no cover

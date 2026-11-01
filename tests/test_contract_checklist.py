@@ -318,7 +318,7 @@ class ManualRecordTest(unittest.TestCase):
             self.assertTrue(record["owner"])
             self.assertRegex(record["due"], r"^\d{4}-\d{2}-\d{2}$")
         self.assertEqual(checklist.check_manual(ROOT, today=TODAY), [])
-        self.assertEqual(checklist.pending_manual(ROOT, today=TODAY), ["AC-02", "AC-57", "AC-61"])
+        self.assertEqual(checklist.pending_manual(ROOT, today=TODAY), ["AC-02", "AC-61"])
 
     def test_missing_file_means_unverified_not_passed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
