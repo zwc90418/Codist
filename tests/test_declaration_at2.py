@@ -31,13 +31,21 @@ REAL_FILES = (
     "prd/PRD-0001.rev11.json",
     "prd/REGISTRY.json",
 )
+# ``ledger/HEAD.json`` 被 .gitignore 忽略：干净 clone 里它不存在。摘要必须把“不存在”
+# 当快照的一部分，否则删文件与改内容不可区分，本测试也会在干净 checkout 里崩掉。
+ABSENT_DIGEST = "<absent>"  # 非 64 位十六进制，不会与真实摘要撞值
+
+
+def file_digest(path: Path) -> str:
+    """单文件摘要；文件不存在返回稳定标记，只放过 FileNotFoundError。"""
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    except FileNotFoundError:
+        return ABSENT_DIGEST
 
 
 def digest_files(root: Path) -> dict[str, str]:
-    return {
-        name: hashlib.sha256((root / name).read_bytes()).hexdigest()
-        for name in REAL_FILES
-    }
+    return {name: file_digest(root / name) for name in REAL_FILES}
 
 
 def read_block() -> dict:
@@ -136,6 +144,26 @@ class DeclarationAt2Test(unittest.TestCase):
         self.assertEqual(block["revision"], 15)
         self.assertEqual(reissued["revision"], 16)
         self.assertNotEqual(drawing_hash(block), drawing_hash(reissued))
+
+    def test_digest_files_tolerates_absent_file_and_records_it(self) -> None:
+        """P1-2：干净 clone 里 ``ledger/HEAD.json`` 不存在时摘要仍稳定且可复核。"""
+        absent = "ledger/HEAD.json"
+        self.assertIn(absent, REAL_FILES)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in REAL_FILES:  # 真实文件集，唯独少了被 .gitignore 的那一个
+                if name == absent:
+                    continue
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / name, root / name)
+            self.assertFalse((root / absent).exists())
+            digest = digest_files(root)
+            self.assertEqual(set(digest), set(REAL_FILES))
+            self.assertEqual(digest[absent], ABSENT_DIGEST)
+            self.assertEqual(digest_files(root), digest, "同一目录两次调用必须相同")
+            (root / absent).write_text("{}", encoding="utf-8")
+            self.assertNotEqual(digest_files(root)[absent], ABSENT_DIGEST,
+                                "缺文件与文件内容变化必须可区分")
 
 
 if __name__ == "__main__":  # pragma: no cover
