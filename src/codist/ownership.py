@@ -539,7 +539,7 @@ def owner_of(drawing_id: str, path: str, *, root: str | Path = ".",
     """图纸作用域下的属主派生；未命中抛 ``OwnershipError``。"""
     path = relative_path(path)
     documents = list(blocks) if blocks is not None else _latest_blocks(root)
-    handed = handover_map(documents, registered=None if blocks is not None else registered_ids(root))
+    handed = handover_map(documents, registered=registered_ids(root))
     candidates = _candidates(documents, path)
     if candidates:
         for _, module, _task in candidates:

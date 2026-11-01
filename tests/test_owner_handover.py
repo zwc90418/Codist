@@ -14,7 +14,8 @@ from pathlib import Path
 
 from codist import ownership
 from codist.drawing_parse import parse_document
-from codist.ownership import HANDOVER, Owner, owner_of
+from codist.ownership import (HANDOVER, Owner, handover_map, owner_of,
+                              registered_blocks)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -33,6 +34,16 @@ def read(name: str) -> dict:
     block, findings = parse_document((ROOT / name).read_text(encoding="utf-8"))
     assert block is not None and not findings, findings
     return block
+
+
+def registered_targets() -> dict[str, tuple[str, str]]:
+    """模块 → 承接图/任务：读注册产物里的 handover（生效的那一条）。
+
+    这组断言原来钉的是“rev24 之前六个模块都归 0002”的快照；0003 注册后那几个模块
+    已经按 REQ-73 交出去了，所以期望值必须从注册产物派生，不能写死。
+    """
+    return {module: (entry.to_drawing, entry.to_task)
+            for module, entry in handover_map(registered_blocks(ROOT)).items()}
 
 
 def registry_order() -> list[str]:
@@ -72,11 +83,14 @@ class OwnerHandoverTest(unittest.TestCase):
         for module, task in EXPECTED.items():
             with self.subTest(module=module):
                 prefix = second_modules[module]
+                target_drawing, target_task = registered_targets().get(
+                    module, ("DRW-0002", task))
                 from_first = owner_of("DRW-0001", prefix, blocks=self.blocks)
                 from_second = owner_of("DRW-0002", prefix, blocks=self.blocks)
                 self.assertEqual((from_first.rule, from_first.drawing, from_first.name),
-                                 (1, "DRW-0002", task))
+                                 (1, target_drawing, target_task))
                 self.assertEqual(from_first, from_second)
+                # 自持视图仍然是 0002 自己的那六条（承接图=声明图）
                 self.assertEqual(HANDOVER[module], ("DRW-0002", task))
 
     def test_no_module_is_owned_by_both_drawings(self) -> None:
@@ -95,23 +109,26 @@ class OwnerHandoverTest(unittest.TestCase):
                     # 新口径只在声明了 owners 的图上判（check_registration）。
                     self.assertEqual((exc.code, module), ("E_OWNER_DUPLICATE", "ledger_store"))
                     continue
-                expected = ("DRW-0002" if module in EXPECTED or declaring[module] == {"DRW-0002"}
-                            else "DRW-0001")
+                target = registered_targets().get(module)
+                expected = (target[0] if target
+                            else ("DRW-0002" if declaring[module] == {"DRW-0002"} else "DRW-0001"))
                 self.assertEqual(owner.drawing, expected)
                 self.assertEqual(len(declaring[module]), 2 if module in EXPECTED else 1)
 
     def test_module_tests_follow_the_module_owner(self) -> None:
-        for test_path, task in (
-            ("tests/test_drawing.py", "T01"),
-            ("tests/test_scope_drift.py", "T02"),
-            ("tests/test_prd.py", "T08"),
-            ("tests/test_ledger_split.py", "T09"),
-            ("tests/test_dsh_bridge.py", "T06"),
+        for test_path, module in (
+            ("tests/test_drawing.py", "drawing"),
+            ("tests/test_scope_drift.py", "scope_drift"),
+            ("tests/test_prd.py", "prd"),
+            ("tests/test_ledger_split.py", "ledger"),
+            ("tests/test_dsh_bridge.py", "dsh_bridge"),
         ):
             with self.subTest(path=test_path):
                 owner = owner_of("DRW-0001", test_path, blocks=self.blocks)
+                drawing, task = registered_targets().get(
+                    module, ("DRW-0002", EXPECTED[module]))
                 self.assertEqual((owner.kind, owner.drawing, owner.name),
-                                 ("test", "DRW-0002", task))
+                                 ("test", drawing, task))
 
     def test_simulated_rev24_keeps_write_power_in_0002(self) -> None:
         revision = drop_modules(self.first, tuple(EXPECTED))
@@ -132,7 +149,8 @@ class OwnerHandoverTest(unittest.TestCase):
                 owner = owner_of("DRW-0001", second_modules[module],
                                  blocks=[revision, self.second])
                 self.assertIsInstance(owner, Owner)
-                self.assertEqual((owner.drawing, owner.name), ("DRW-0002", task))
+                drawing, target_task = registered_targets().get(module, ("DRW-0002", task))
+                self.assertEqual((owner.drawing, owner.name), (drawing, target_task))
 
     def test_entrypoint_chain_lives_on_0002(self) -> None:
         second_entries = {entry["id"]: entry for entry in self.second["architecture"]["entrypoints"]}
