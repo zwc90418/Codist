@@ -4,7 +4,7 @@
   "status": "incomplete",
   "at": "2026-10-27T00:05:00+08:00",
   "by": "supervisor",
-  "note": "M1 尚未收口：AC-57（术语表，REQ-52）等 T08 交付；本机 DSH 凭据已于 2026-10-27 轮换，但泄漏值 5ac6… 属于另一台机器，仍等旧机轮换或退役确认。DRW-0001 rev24 已于 2026-10-27 注册（seq 62，hash feabbf4e…），不再是阻塞项。本文件是诚实状态，不是收口声明。",
+  "note": "M1 尚未收口：AC-57 的机器半已由 T08 交付（2026-11-01，797→799 tests），但真实 PRD rev11 无术语表、检查惰性（G-49），人工半等 operator 决定；本机 DSH 凭据已于 2026-10-27 轮换，但泄漏值 5ac6… 属于另一台机器，仍等旧机轮换或退役确认。DRW-0001 rev24 已于 2026-10-27 注册（seq 62，hash feabbf4e…），不再是阻塞项。本文件是诚实状态，不是收口声明。",
   "manual": {
     "file": "dispatch/M1/manual.jsonl",
     "total": 12,
@@ -30,9 +30,9 @@
   "blocked_by": [
     {
       "id": "AC-57",
-      "reason": "prd_checks 没有术语表判定（E_TERM_UNDEFINED 未实现），属 T08 的交付面",
-      "owner": "supervisor",
-      "next": "派 T08（PRD 侧契约）"
+      "reason": "机器半已交付（T08：prd_checks.check_glossary + E_TERM_UNDEFINED/E_TERM_NO_SOURCE，22 条收据）；人工半未签：PRD rev11 没有术语表段落，祖父条款让检查在真实 PRD 上惰性（G-49）。不是实现缺口，是要不要先补 PRD rev12 的决定",
+      "owner": "operator",
+      "next": "决定：先补 PRD rev12 的术语表（operator 确认），或按夹具签 AC-57 并把 G-49 挂到 rev12；见 dispatch/DRW-0002/T08/review.md §4"
     },
     {
       "id": "credential-rotation",

@@ -88,4 +88,15 @@
 | `plan --check` | 0 |
 | `drawing check`（0001 / 0002） | pass / pass（rev23 / rev14） |
 | `ledger verify --full` | 0（60 事件；T02 未新增事件） |
-| `unittest discover` | **596 OK，0 skip** |
+| `unittest discover` | **596 OK，0 skip**（本文件写于 T02 之后；最新是 797，见下） |
+
+## 2026-11-01：T08 收口后的增量（上面的表未回填，以此节为准）
+
+| 项 | 现状 | 归宿 |
+|---|---|---|
+| T08 交付 | 术语表判定（`E_TERM_UNDEFINED`/`E_TERM_NO_SOURCE`）、锚点基线与 `sources baseline --write`、`docs/anchors.baseline.json`（234 锚点）、`tests/test_anchor_baseline.py` 22 条 | 已完成；见 `dispatch/DRW-0002/T08/review.md` |
+| AC-57 | **机器半已交付**；人工半未签：rev11 无术语表，判定惰性 | G-49；是否先补 PRD rev12 由 operator 定 |
+| G-49 | 真实 PRD 无术语表 → 术语检查未生效 | supervisor，到期 PRD rev12 |
+| G-50 | 码表计数写死、文档需手工同步（T08 只按 R1.2 做 29→31） | supervisor，rev16 |
+| G-51 | `VERDICTS` 长期缺 `retired`，REQ-60 的 retired 判定此前不可表达 | T08 已补（含 `E_SRC_RETIRED_INCOMPLETE`）；记账 |
+| 门禁快照（2026-11-01） | `unittest discover` **797 OK / 0 skip**；`prd check` 0 退出、16 warn 全 `E_AC_UNREACHABLE`；`sources check --prd` 含基线 0；其余八道全 0 | 复跑记录 |

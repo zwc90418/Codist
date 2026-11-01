@@ -18,7 +18,7 @@ cd Codist
 {python} -m codist.plan --check
 ```
 
-预期：测试 **756 tests OK / 0 skip**；四条校验命令都 **pass / exit 0**；`ledger verify --full` 0；`plan --check` 打印"与派生结果一致"。
+预期：测试 **797 tests OK / 0 skip**；四条校验命令都 **pass / exit 0**；`ledger verify --full` 0；`plan --check` 打印"与派生结果一致"。
 
 `{python}` 必须是 **≥3.12 的真实解释器**（Windows 上别用应用商店别名）。缺 `ledger/HEAD.json` 是正常的（忽略文件，冷启动重建）。
 
@@ -30,8 +30,9 @@ cd Codist
 | 施工合同 | `DRW-0002` **rev15**，`schema = codist/drawing@2`，`drawing_hash = 3e0cc28c…`，账本 **seq 61** |
 | 旧合同 | `DRW-0001` **rev24**（`@2`，钉 PRD rev11，**已注册**，账本 **seq 62**，`drawing_hash = feabbf4e…`）；rev23 是上一版（钉 rev8） |
 | 账本 | **62 条事件**（append-only；`ledger/current.jsonl` 是唯一真值） |
-| 测试 | **757 个离线测试**，0 skip |
-| 门禁 | `prd check` / `sources check` / `milestones check` / `plan --check` / 两图 `drawing check` / `--require-checks` / `ledger verify --full` / `doctor` / `portability check --all`（清理 0、冻结 69）= **全 0** |
+| 测试 | **797 个离线测试**，0 skip |
+| 门禁 | `prd check`（0 退出，16 条 warning 全 `E_AC_UNREACHABLE`）/ `sources check --prd`（含锚点基线）/ `milestones check` / `plan --check` / 两图 `drawing check` / `--require-checks` / `ledger verify --full` / `doctor` / `portability check --all`（清理 0、冻结 69）= **全 0** |
+| 施工进度 | **T01–T08 已收口**；剩 T09（账本封套）、T10（收口） |
 | 交接 HEAD | 以 `git rev-parse HEAD` 为准（本文写入时是本地最新提交，已 push） |
 
 ## 2. 已经做完的（可以依赖的事实）
@@ -70,6 +71,14 @@ T06 走了 6 个修轮（codex 第 6→10 轮），T07 走了 3 个（第 11→1
 - **rev25 不需要**：registry 最大版本是 23，门禁要求 `latest+1 = 24`；rev24 从未注册，所以本轮签的就是 rev24。
 - 注册附带更新了钉住 rev23 事实的测试（`test_decision_record`、`test_scope_reverse`、`test_ledger_busy*`、合并后的 `test_revision_rewritten`），已在 ruling §6 记录为"附带动手"，不是单独施工轮。
 
+### 2.6 T08 PRD 侧契约已收口（2026-11-01）
+
+- 交付：`prd_checks.check_glossary`（`E_TERM_UNDEFINED` / `E_TERM_NO_SOURCE`）+ `prd.py` 接线；`sources.check_baseline` 默认加载、单调性、`baseline --write`；`docs/anchors.baseline.json`（234 锚点，`--write` 的确定性产物）；`tests/test_anchor_baseline.py` 22 条。
+- 三条 R1 授权：`codes.py` 加两个术语码、`sources_model.py` 加 `E_ANCHOR_MISSING` / `retired` / `E_SRC_RETIRED_INCOMPLETE`、`docs/PRD.draft.md` 与 `test_codes_have_fix.py` 的码表同步（G-50）。
+- 两轮 codex 只读评审（`稳定` / `gpt-6-astra` / `high`）：第一轮判 P1（基线可被静默降级）+ 2 条 P2，修轮 R2；复评又抓到非哈希 verdict 崩溃，修轮 R3。裁决与复现见 `dispatch/DRW-0002/T08/review.md`。
+- 现状：**797 tests OK / 0 skip**；C-06 是 16 条 warning（AC-76 因新测试转可达，少了 1 条）。
+- **术语表在真实 PRD 上仍惰性**：rev11 没有术语表段落，祖父条款让它不报（**G-49**）。补表 = PRD rev12，要 operator 确认。这一条不能对外说成“PRD 已被术语约束”。
+
 ## 3. 没做完的（换机后从这里接）
 
 ### 3.1 DRW-0001 rev24：已注册（2026-10-27）
@@ -78,17 +87,18 @@ T06 走了 6 个修轮（codex 第 6→10 轮），T07 走了 3 个（第 11→1
 - 五遍独立只读干跑；最后一遍结论"除签前准备外无阻断"；p2 债务 G-46/G-47/G-48 已挂账。
 - `dispatch/DRW-0001/dry-run.md` 是本稿的总干跑记录：对象、rev24、完整哈希、缺口 1–6 的逐条处置与人工时间核验。
 
-### 3.2 T08 / T09 / T10：没派工
+### 3.2 T09 / T10：没派工（T08 已收口，见 §2.6）
 
 | 任务 | 缺什么 | 影响 |
 |---|---|---|
-| **T08** PRD 侧契约 | 术语表判定（`E_TERM_UNDEFINED`）、`docs/anchors.baseline.json`、`sources baseline --write` | **AC-57 因此签不了，M1 收不了口** |
 | **T09** 账本封套与缓存等价 | `verify --schema`、`--payload-limit`、删/坏 `HEAD.json` 的等价性收据（`tests/test_ledger_head.py`） | AC-02/AC-03/AC-04 的机器半 |
 | **T10** 收口 | `tests/test_contract_e2e.py`、干净环境安装收据、`plan --write/--check` 顺序 | M1 的 L1 |
 
-### 3.3 M1 收口：两条 blocked_by
+### 3.3 M1 收口：不再有“缺交付”类阻塞
 
-`docs/closure/M1.json` 里写得很清楚：AC-57（等 T08）、凭据轮换（等 operator）。**rev24 已不再是阻塞项**。
+`docs/closure/M1.json` 里 AC-57 的**机器半已由 T08 交付**（术语表判定 + 三条反例），但人工半仍未签：真实 PRD rev11 没有术语表，`check_glossary` 在它上面是惰性的（**G-49**）。所以 AC-57 现在卡的是“要不要先补 PRD rev12”，不是“没有实现”。
+
+凭据轮换仍是 operator 的外部项（见 §3.4）。**rev24 与 T08 都已完成**。
 
 ### 3.4 DSH 凭据轮换：**文件侧轮换被证明不可行，删记录 + 重启可用**
 
@@ -114,6 +124,9 @@ T06 走了 6 个修轮（codex 第 6→10 轮），T07 走了 3 个（第 11→1
 | G-46 | W-07 的"HEAD 与链不符时写一条"概括与 T02 D-01 的完整分支不一致 |
 | G-47 | T03 的 transaction 总称"写盘只碰 replay"过宽（C-04 写 docs、C-12 物化产物） |
 | G-48 | 正文新增文件规则未注明受 DRW-0002 基线与全局属主约束 |
+| G-49 | PRD rev11 没有术语表，`check_glossary` 在真实 PRD 上是惰性的；补表属于 PRD rev12（operator 确认），不补就等于术语约束只对夹具生效 |
+| G-50 | `tests/test_codes_have_fix.py` 把 `len(CODES)` 写死，且码表文档要手工同步；应改为从 `docs/PRD.draft.md` 表格派生计数 |
+| G-51 | `sources_model.VERDICTS` 长期缺 `retired`，REQ-60 的“判定改 retired”从未可表达；T08 才补上（含 `E_SRC_RETIRED_INCOMPLETE` 形状校验） |
 
 ## 4. 两台机器的写规则
 
@@ -131,7 +144,7 @@ T06 走了 6 个修轮（codex 第 6→10 轮），T07 走了 3 个（第 11→1
 git status --short                 # 应为空
 git log --oneline -5
 git rev-parse HEAD                 # 与旧机器一致
-{python} -m unittest discover -s tests -t .        # 757 OK / 0 skip
+{python} -m unittest discover -s tests -t .        # 797 OK / 0 skip
 {python} -m codist.drawing check --require-checks drawings/DRW-0002.md   # pass（六项检查器齐）
 {python} -m codist.drawing check drawings/DRW-0001.md                     # pass（rev24）
 {python} -m codist.portability check --all         # 清理 0 处，冻结 69 处
@@ -188,7 +201,7 @@ git rev-parse HEAD                 # 与旧机器一致
 旧机器（本机，已完成）：
 
 - [x] `git status --short` 为空
-- [x] 757 tests OK / 0 skip；九道门禁全 0
+- [x] 797 tests OK / 0 skip；九道门禁全 0
 - [x] DRW-0001 rev24 已签并注册（seq 62，hash `feabbf4e…`）
 - [x] 已 push（含 rev24 注册收据与本文所在提交）；**网络断时靠重试**
 

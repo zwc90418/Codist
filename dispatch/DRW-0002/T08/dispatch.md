@@ -30,7 +30,7 @@ T07 之后注册锁已打开，T08 是 M1 收口前唯一还缺机器收据的�
 | C-03 | `{python} -m codist.sources check --prd prd/PRD-0001.md` | 0 |
 | C-04 | `{python} -m unittest tests.test_prd_checks` | 0 |
 | C-05 | `{python} -m unittest tests.test_sources` | 0 |
-| C-06 | `{python} -m codist.prd check prd/PRD-0001.md` | 0，warning 仍 17 条 |
+| C-06 | `{python} -m codist.prd check prd/PRD-0001.md` | 0（**实际 16 条 warning**，见 R1.1：AC-76 因新测试转可达） |
 
 ## 督导额外钉的口径（任务书 §5）
 
@@ -43,3 +43,17 @@ T07 之后注册锁已打开，T08 是 M1 收口前唯一还缺机器收据的�
 - 基线硬拒会让 `tests/test_sources.py` 里所有 `--prd` 的临时 root 用例变红；处置是给临时 root 造基线夹具，**不是**放宽判据。
 - 术语表判定对真实 PRD 是"惰性"的（rev11 无表）；这是刻意过渡，收据里必须写明，不许说成"已在真实 PRD 上生效"。
 - `E_ANCHOR_MISSING` 与两个术语码的登记点在未声明模块里，`scope_drift` 会把 R1 的两个文件点名；收据里必须单列。
+
+## 收工（2026-11-01 16:55 +08）
+
+| 项 | 值 |
+|---|---|
+| 施工者 | DSH 子代理 `e405a124-d9a6-426b-a4b6-96c3dc55bb85`（干净上下文的新会话；本机无外部桥脚本，未用 `dsh_bridge`） |
+| 提交 | `aa5d895` → `ffd9d59` → `550dea3` → `f16915a` → `4d35677`（R1 收据）→ `7f2d011`（R2）→ `d381fae` → `9f8bc4e`（R3）→ `f7a2194`（R3 收据） |
+| C 表 | C-01…C-06 全 0；C-06 = 16 条 `E_AC_UNREACHABLE`（R1.1） |
+| 全量 | **799 tests OK / 0 skip / 0 failure**（派工前 757） |
+| 评审 | codex 只读三轮（`稳定` / `gpt-6-astra` / `high`）：P1 → R2；崩溃 → R3；结论见 `review.md` |
+| scope_drift | 4 条，恰为 R1/R1.2/R1.4 授权文件：`codes.py`、`sources_model.py`、`docs/PRD.draft.md`、`tests/test_codes_have_fix.py` |
+| 未提交由 worker 写 | 无；`ruling-r1.md` 由督导提交 |
+
+诊断：`dispatch/DRW-0002/T08/review.md`（评审与自验）；债务 G-49/G-50/G-51 已进 `docs/HANDOFF_TWO_MACHINES.md` §3.5 与 `dispatch/M1-CLOSE/issue-inventory.md`。
