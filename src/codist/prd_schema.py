@@ -28,11 +28,22 @@ TOP_KEYS = frozenset(FULL_REQUIRED) | {
     "open_questions",
     "sources",
     "confirmation",
+    "glossary",
 }
 REQ_REQUIRED = ("req_id", "statement", "origin", "source_refs", "acceptance")
 REQ_KEYS = frozenset(REQ_REQUIRED) | {"rationale"}
 AC_REQUIRED = ("ac_id", "criterion", "verify")
 AC_KEYS = frozenset(AC_REQUIRED)
+GLOSSARY_REQUIRED = (
+    "term",
+    "definition",
+    "writer",
+    "when",
+    "fields",
+    "empty_state",
+    "source_refs",
+)
+GLOSSARY_KEYS = frozenset(GLOSSARY_REQUIRED)
 
 ORIGINS = frozenset({"user", "inferred"})
 SOURCE_KINDS = frozenset({"prompt", "conversation", "issue"})
@@ -139,6 +150,7 @@ def check_structure(
     _typed(block, "open_questions", is_list, "数组", findings, "")
     _typed(block, "sources", is_list, "数组", findings, "")
     _typed(block, "confirmation", is_dict, "对象", findings, "")
+    _typed(block, "glossary", is_list, "数组", findings, "")
 
     if isinstance(block.get("schema"), str) and block["schema"] != SCHEMA:
         add(findings, "E_SCHEMA_UNKNOWN", "/schema", f"schema 必须是 {SCHEMA}")
@@ -161,6 +173,11 @@ def check_structure(
         _check_question(item, f"/open_questions/{i}", findings)
     for i, item in enumerate(block.get("sources", [])):
         _check_source(item, f"/sources/{i}", findings)
+    glossary = block.get("glossary")
+    if isinstance(glossary, list):
+        seen_terms: set[str] = set()
+        for i, item in enumerate(glossary):
+            _check_glossary_entry(item, f"/glossary/{i}", seen_terms, findings)
     if isinstance(block.get("confirmation"), dict):
         _check_confirmation(block["confirmation"], "/confirmation", findings)
 
@@ -268,6 +285,53 @@ def _check_source(item: Any, path: str, findings: list[dict[str, str]]) -> None:
             f"{path}/kind",
             "source.kind 只能是 prompt / conversation / issue",
         )
+
+
+def _check_glossary_entry(
+    item: Any,
+    path: str,
+    seen_terms: set[str],
+    findings: list[dict[str, str]],
+) -> None:
+    """术语表条目：七段必填，全部非空字符串；source_refs 是非空锚点数组。"""
+    if not isinstance(item, dict):
+        add(findings, "E_TYPE_MISMATCH", path, "glossary 条目必须是对象")
+        return
+    _required(item, GLOSSARY_REQUIRED, path, findings)
+    _unknown(item, GLOSSARY_KEYS, path, findings)
+    for key in GLOSSARY_REQUIRED:
+        if key == "source_refs":
+            continue
+        _typed(item, key, is_str, "字符串", findings, path)
+        value = item.get(key)
+        if isinstance(value, str) and not value.strip():
+            add(findings, "E_FIELD_OUT_OF_RANGE", f"{path}/{key}", f"{key} 必须是非空字符串")
+    refs = item.get("source_refs")
+    if "source_refs" in item and not isinstance(refs, list):
+        add(findings, "E_TYPE_MISMATCH", f"{path}/source_refs", "source_refs 必须是数组")
+    elif isinstance(refs, list):
+        if not refs:
+            add(
+                findings,
+                "E_FIELD_OUT_OF_RANGE",
+                f"{path}/source_refs",
+                "source_refs 至少要有 1 个锚点",
+            )
+        for j, ref in enumerate(refs):
+            if not isinstance(ref, str) or not ref.strip():
+                add(
+                    findings,
+                    "E_TYPE_MISMATCH",
+                    f"{path}/source_refs/{j}",
+                    "source_refs 的每个元素必须是非空字符串",
+                )
+    term = item.get("term")
+    if isinstance(term, str) and term.strip():
+        normalized = term.strip()
+        if normalized in seen_terms:
+            add(findings, "E_FIELD_OUT_OF_RANGE", f"{path}/term", f"term 重复：{normalized}")
+        else:
+            seen_terms.add(normalized)
 
 
 def _check_confirmation(

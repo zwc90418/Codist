@@ -102,7 +102,7 @@ def check_file(
     if block is None or parse_findings:
         return parse_findings
     findings = validate_machine(block, stage="list") if stage == "list" else _full(block, root)
-    check_glossary(text, findings)
+    check_glossary(block, findings, text)
     check_requirement_refs(block, root, findings)
     if not include_warnings:
         findings = [f for f in findings if f.get("severity") != "warn"]
@@ -232,7 +232,7 @@ def register_file(path: str | Path, *, root: str | Path = ".") -> dict[str, Any]
             return {"ok": False, "findings": findings}
         glossary: list[dict[str, str]] = []
         if text is not None:
-            check_glossary(text, glossary)
+            check_glossary(block, glossary, text)
         if glossary:
             return {"ok": False, "findings": glossary}
         warnings: list[dict[str, str]] = []

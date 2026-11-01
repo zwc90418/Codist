@@ -24,6 +24,20 @@ GLOSSARY_TABLE = """| 术语 | 定义 | 来源 |
 | `TRACE_ID` | 需求追踪号 | codist/2026-10-23-closure#16 |"""
 
 
+def glossary_entry(**overrides) -> dict:
+    entry = {
+        "term": "TRACE_ID",
+        "definition": "需求追踪号",
+        "writer": "operator",
+        "when": "需求确认时",
+        "fields": "trace_id",
+        "empty_state": "无追踪号",
+        "source_refs": ["codist/2026-10-23-closure#16"],
+    }
+    entry.update(overrides)
+    return entry
+
+
 def validate(block: dict, *, stage: str = "full", entries=()) -> list[dict[str, str]]:
     return prd.validate_machine(block, stage=stage, registry_entries=entries)
 
@@ -436,7 +450,7 @@ class GlossaryTest(unittest.TestCase):
 
     def _findings(self, text: str) -> list[dict[str, str]]:
         findings: list[dict[str, str]] = []
-        prd_checks.check_glossary(text, findings)
+        prd_checks.check_glossary({}, findings, text)
         return findings
 
     def test_defined_term_passes(self) -> None:
@@ -490,6 +504,61 @@ class GlossaryTest(unittest.TestCase):
         self.assertIn("E_TERM_UNDEFINED", codes_of(findings))
         self.assertTrue(any("UNKNOWN_TERM" in item["message"] for item in findings))
 
+    def test_block_glossary_defined_term_passes(self) -> None:
+        block = {
+            "requirements": [{"req_id": "REQ-01", "statement": "使用 `TRACE_ID`。"}],
+            "acceptance": [],
+            "glossary": [glossary_entry()],
+        }
+        findings: list[dict[str, str]] = []
+        prd_checks.check_glossary(block, findings)
+        self.assertEqual(findings, [])
+
+    def test_block_glossary_undefined_used_term_is_reported(self) -> None:
+        block = {
+            "requirements": [{"req_id": "REQ-01", "statement": "使用 `UNKNOWN_TERM`。"}],
+            "acceptance": [],
+            "glossary": [glossary_entry()],
+        }
+        findings: list[dict[str, str]] = []
+        prd_checks.check_glossary(block, findings)
+        self.assertEqual([item["code"] for item in findings], ["E_TERM_UNDEFINED"])
+        self.assertIn("UNKNOWN_TERM", findings[0]["message"])
+        self.assertEqual(findings[0]["path"], "/requirements/0/statement")
+
+    def test_block_glossary_bad_source_is_reported(self) -> None:
+        block = {
+            "requirements": [{"req_id": "REQ-01", "statement": "使用 `TRACE_ID`。"}],
+            "acceptance": [],
+            "glossary": [glossary_entry(source_refs=[])],
+        }
+        findings: list[dict[str, str]] = []
+        prd_checks.check_glossary(block, findings)
+        self.assertEqual([item["code"] for item in findings], ["E_TERM_NO_SOURCE"])
+        self.assertIn("TRACE_ID", findings[0]["message"])
+
+    def test_block_glossary_duplicate_term_is_reported(self) -> None:
+        block = {
+            "requirements": [],
+            "acceptance": [],
+            "glossary": [glossary_entry(), glossary_entry(definition="重复定义")],
+        }
+        findings: list[dict[str, str]] = []
+        prd_checks.check_glossary(block, findings)
+        self.assertEqual([item["code"] for item in findings], ["E_TERM_UNDEFINED"])
+        self.assertIn("重复", findings[0]["message"])
+
+    def test_block_glossary_takes_precedence_over_text(self) -> None:
+        block = {
+            "requirements": [{"req_id": "REQ-01", "statement": "使用 `TRACE_ID`。"}],
+            "acceptance": [],
+            "glossary": [glossary_entry()],
+        }
+        bad_text = self._text("| 术语 | 定义 | 来源 |\n|---|---|---|")
+        findings: list[dict[str, str]] = []
+        prd_checks.check_glossary(block, findings, bad_text)
+        self.assertEqual(findings, [])
+
     def test_check_file_wires_glossary(self) -> None:
         block = sample_block()
         block["requirements"][0]["statement"] += " 申报 `UNKNOWN_TERM`。"
@@ -501,6 +570,80 @@ class GlossaryTest(unittest.TestCase):
             findings = prd.check_file(path, root=tmp)
         self.assertIn("E_TERM_UNDEFINED", codes_of(findings))
         self.assertTrue(any(item["path"] == "/requirements/0/statement" for item in findings))
+
+
+class GlossarySchemaTest(unittest.TestCase):
+    def _block(self, entries) -> dict:
+        block = sample_block()
+        block["glossary"] = entries
+        return block
+
+    def test_valid_glossary_passes(self) -> None:
+        self.assertEqual(validate(self._block([glossary_entry()])), [])
+
+    def test_glossary_must_be_array(self) -> None:
+        block = sample_block()
+        block["glossary"] = {"term": "TRACE_ID"}
+        self.assertIn("E_TYPE_MISMATCH", codes_of(validate(block)))
+
+    def test_missing_field_is_reported(self) -> None:
+        entry = glossary_entry()
+        del entry["writer"]
+        self.assertIn("E_FIELD_MISSING", codes_of(validate(self._block([entry]))))
+
+    def test_wrong_type_is_reported(self) -> None:
+        self.assertIn(
+            "E_TYPE_MISMATCH",
+            codes_of(validate(self._block([glossary_entry(term=123)]))),
+        )
+
+    def test_empty_string_is_reported(self) -> None:
+        self.assertIn(
+            "E_FIELD_OUT_OF_RANGE",
+            codes_of(validate(self._block([glossary_entry(definition="  ")]))),
+        )
+
+    def test_empty_source_refs_is_reported(self) -> None:
+        self.assertIn(
+            "E_FIELD_OUT_OF_RANGE",
+            codes_of(validate(self._block([glossary_entry(source_refs=[])]))),
+        )
+
+    def test_bad_source_ref_element_is_reported(self) -> None:
+        self.assertIn(
+            "E_TYPE_MISMATCH",
+            codes_of(validate(self._block([glossary_entry(source_refs=[1])]))),
+        )
+
+    def test_duplicate_term_is_reported(self) -> None:
+        entries = [glossary_entry(), glossary_entry(definition="重复定义")]
+        self.assertIn("E_FIELD_OUT_OF_RANGE", codes_of(validate(self._block(entries))))
+
+
+class GlossaryWiringTest(unittest.TestCase):
+    def _block(self) -> dict:
+        block = sample_block()
+        block["glossary"] = [glossary_entry()]
+        block["requirements"][0]["statement"] += " 申报 `UNKNOWN_TERM`。"
+        block["confirmation"]["digest"] = prd_digest(
+            block["requirements"], block["acceptance"]
+        )
+        return block
+
+    def test_list_stage_runs_block_glossary(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "PRD-0001.md"
+            path.write_text(sample_markdown(self._block()), encoding="utf-8")
+            findings = prd.check_file(path, stage="list", root=tmp)
+        self.assertIn("E_TERM_UNDEFINED", codes_of(findings))
+
+    def test_register_runs_block_glossary(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "PRD-0001.md"
+            path.write_text(sample_markdown(self._block()), encoding="utf-8")
+            result = prd.register_file(path, root=tmp)
+        self.assertFalse(result["ok"])
+        self.assertIn("E_TERM_UNDEFINED", codes_of(result["findings"]))
 
 
 class ReceiptBehaviorTest(unittest.TestCase):

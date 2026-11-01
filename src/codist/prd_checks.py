@@ -157,22 +157,47 @@ def _usage_texts(block: dict[str, Any]):
                 yield f"/acceptance/{index}/criterion", item["criterion"]
 
 
-def check_glossary(text: str, findings: list[dict[str, str]]) -> None:
-    """术语表判定：表结构与来源，以及需求/验收文本里的未定义术语。
+def _check_block_glossary(
+    entries: list[Any], findings: list[dict[str, str]]
+) -> set[str]:
+    """机器块 glossary[]：重复 term、来源形状；结构本身由 ``prd_schema`` 判。"""
+    terms: set[str] = set()
+    for item in entries:
+        if not isinstance(item, dict):
+            continue
+        term = item.get("term")
+        if not isinstance(term, str) or not term.strip():
+            continue
+        term = term.strip()
+        if term in terms:
+            add(findings, "E_TERM_UNDEFINED", "/glossary", f"术语 {term} 在术语表里重复")
+        else:
+            terms.add(term)
+        refs = item.get("source_refs")
+        ok = (
+            isinstance(refs, list)
+            and bool(refs)
+            and all(
+                isinstance(ref, str)
+                and bool(ref.strip())
+                and _GLOSSARY_SOURCE.fullmatch(ref.strip())
+                for ref in refs
+            )
+        )
+        if not ok:
+            add(
+                findings,
+                "E_TERM_NO_SOURCE",
+                "/glossary",
+                f"术语 {term} 的 source_refs 必须是非空的 <项目>/<文件>#<两位数字> 数组",
+            )
+    return terms
 
-    整个 PRD 没有「术语表 / glossary」段落时直接返回（祖父条款：rev11 没有
-    这张表，故本检查在真实 PRD 上仍是惰性的；补表是 operator 的 rev12）。
-    纯函数：只读传入文本，不碰文件系统，也不依赖 cwd。
-    """
-    section = _glossary_section(text.splitlines())
-    if section is None:
-        return
-    terms = _check_glossary_table(section, findings)
-    if terms is None:
-        return
-    block, _ = parse_document(text)
-    if block is None:
-        return
+
+def _check_usage(
+    block: dict[str, Any], terms: set[str], findings: list[dict[str, str]]
+) -> None:
+    """使用侧：需求/验收里反引号包住的全大写 token 必须在 glossary / 码表 / 事件闭集里。"""
     known = terms | set(CODES) | set(EVENT_TYPES)
     seen: set[tuple[str, str]] = set()
     for path, body in _usage_texts(block):
@@ -188,6 +213,39 @@ def check_glossary(text: str, findings: list[dict[str, str]]) -> None:
                 path,
                 f"术语 {token} 不在 PRD 术语表里（在术语表定义它，或改掉这个词）",
             )
+
+
+def check_glossary(
+    block: dict[str, Any],
+    findings: list[dict[str, str]],
+    text: str | None = None,
+) -> None:
+    """术语表判定：优先机器块 ``glossary[]``，没有时回退正文表格。
+
+    - 块里有 ``glossary``：按块判重复 term / source_refs 形状 / 使用侧；
+    - 块里没有、正文有「术语表 / glossary」段落：保持旧正文判定（向后兼容）；
+    - 两者都没有：跳过（rev11 因此仍绿；补表是 operator 的 rev12）。
+    纯函数：不碰文件系统，也不依赖 cwd。
+    """
+    if "glossary" in block:
+        entries = block.get("glossary")
+        if not isinstance(entries, list):
+            return  # 类型错由 prd_schema 报，这里不产生噪音
+        terms = _check_block_glossary(entries, findings)
+        _check_usage(block, terms, findings)
+        return
+    if text is None:
+        return
+    section = _glossary_section(text.splitlines())
+    if section is None:
+        return
+    terms = _check_glossary_table(section, findings)
+    if terms is None:
+        return
+    parsed, _ = parse_document(text)
+    if parsed is None:
+        return
+    _check_usage(parsed, terms, findings)
 
 
 def check_semantics(

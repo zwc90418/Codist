@@ -78,7 +78,7 @@
 
 ## 3. 字段
 
-### 3.1 顶层（13 个）
+### 3.1 顶层（14 个）
 
 | 字段 | 类型 | 必填 | 约束 |
 |---|---|---|---|
@@ -94,6 +94,7 @@
 | `constraints[]` | str[] | 否 | 环境 / 性能 / 兼容 / 法务 |
 | `open_questions[]` | obj[] | 否 | `{q_id, question, blocking}` |
 | `sources[]` | obj[] | 否 | `{kind: prompt\|conversation\|issue, ref, sha256?}` |
+| `glossary[]` | obj[] | 否 | 术语表：`{term, definition, writer, when, fields, empty_state, source_refs[]}`，见 3.2 |
 | `confirmation` | obj | 正式必填 | `{by, at, digest, projection?}`；projection 见 3.2 |
 
 ### 3.2 子结构
@@ -108,6 +109,7 @@
 | out_of_scope | `{item, reason}` |
 | undecided | `{id:"U-\d{2}", item, owner, blocks[]}`：`blocks` 列出依赖它的 REQ id，空数组表示不阻塞任何图纸任务 |
 | open_question | `{q_id:"Q-\d{2}", question, blocking}` |
+| glossary | `{term, definition, writer, when, fields, empty_state, source_refs[]}`：七段均非空字符串，`source_refs` 是非空锚点数组，`term` 不得重复 |
 | confirmation | `{by:"operator", at, digest, projection?}` |
 | projection | `{requirements[], acceptance[]}`：确认时的 req/ac 原样快照，用于算差异；可选（旧确认没有） |
 
@@ -524,3 +526,4 @@ PRD 里**没有 `intents`**：任务拆分是图纸的事，PRD 只说"要什么
 | 2026-10-21 | 升 `codist/prd@2`：requirement 加必填 `source_refs`；新增 `E_REQ_NO_SOURCE` 与 `E_SRC_COVERAGE_OPEN`（27 码）；`prd register` 前置需求覆盖门禁。样例 `digest` / `prd_hash` 重算 |
 | 2026-10-21 | `@2` 再加 `undecided[]`（正式校验必填，空数组也要写）：`{id, item, owner, blocks[]}`；与 `reqdiscuss` 账本的未决集合严格相等（`E_SRC_UNDECIDED_DROPPED` / `E_SRC_UNDECIDED_UNKNOWN`）。`digest` 只覆盖 req/ac，故不变；`prd_hash` 重算 |
 | 2026-11-01 | 新增 E_TERM_UNDEFINED / E_TERM_NO_SOURCE（PRD 侧 29 个，总码 31） |
+| 2026-11-01 | 机器块新增可选 `glossary[]`（顶层 14 个字段）：术语、定义、写者、何时写、字段、空态、source_refs，进 `prd_hash` 但不改 `digest` 的 req/ac 投影 |
