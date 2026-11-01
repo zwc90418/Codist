@@ -18,7 +18,7 @@
 
 ## 1.1 调查 A 的实证（2026-11-01）
 
-调查 A 在 `%TEMP%` 构造了 11 个最小反例，全部在 `--stage full --require-checks` 下 **pass / exit 0**（仓库未写）：
+调查 A 在 `%TEMP%` 构造了 12 个最小反例，全部在 `--stage full --require-checks` 下 **pass / exit 0**（仓库未写）：
 
 | # | 反例 | 盲区 | 位置 |
 |---|---|---|---|
@@ -49,27 +49,12 @@
 | B | REQ 的子决定无人交付 | REQ-27 有 4 个子决定（400/15/60、越线例外、代签 capability_ref、集成≤1），代码只落 2 个；E_SCOPE_FROZEN / E_AMEND_OUT_OF_SCOPE / E_REVISION_DROPS_ACCEPTED 在 src/ 0 匹配；codist.drawing amend 不存在 |
 | C | 锚点粒度太粗 | 32/61 条 REQ 由 ≥2 个锚点拼成；最长 41 行正文→1 条 REQ；子决定没有 id，图纸/评审引用不到 |
 | D | traces 只证引用 | 改 step 为无关测试、traces 仍写 AC-59 → pass；把 REQ-44 加进 scope 与 traces（不加任何步骤/交付）→ pass；按“AC verify.cmd 是否出现在认领任务 steps”比对，**10 条 AC 从未被认领任务跑过** |
-| E | 不可达 AC 只是 warning | 16 条全部 warning，注册不拦、收口无代码；--strict 无消费者；AC-72 自己的 	ests/test_milestone_close.py 不存在 |
+| E | 不可达 AC 只是 warning | 16 条全部 warning，注册不拦、收口无代码；--strict 无消费者；AC-72 自己的 tests/test_milestone_close.py 不存在 |
 | F | 里程碑覆盖无判定 | 
 equirement_milestone 只给进度表用；DRW-0001 的 scope 含 REQ-06（plan 属 M3）仍 pass；scope 减少无记录 |
 | G | PRD 升版检不出语义变 | changed_refs 只比 statement/criterion/verify；acceptance 链接、source_refs、glossary、out_of_scope 改了全返回空；图不失效 |
 
 **结论**：全绿只能排除“漏写引用”，不能排除“任务没实现 AC / 图纸自行发明能力 / 能力无人交付”。
-
-## 3.6 根治模型：双向追溯图
-
-一条决定要能被机器从两头夹住：
-
-``
-PRD 子句 (REQ-x.y)  →  AC  →  能力(capability)  →  deliverable  →  code symbol / test  →  证据命令
-        ↑                                                                                    |
-        └──────────────────────── 反向：每个码/开关/子命令/交付物必须回指某个子句 ─────────────┘
-``
-
-- **向下**：每个子句至少一条 AC；每条 AC 至少一个 deliverable/能力；每个能力至少一个 code symbol 或测试。
-- **向上**：每个公开码/开关/子命令/交付物必须回指某个子句；无主者必须显式登记 `infrastructure`（带 owner/理由）。
-- **里程碑层**：`milestone.req_refs` 与图 `scope` 双向覆盖；L0 由计算得出，不靠声明。
-- **变化层**：PRD 子句/AC/scope 的任何变化进入 `changed_refs`，受影响图纸标记失效并复验。
 
 ## 2. 根因
 
@@ -137,6 +122,21 @@ PRD 子句 (REQ-x.y)  →  AC  →  能力(capability)  →  deliverable  →  c
 
 阶段 1 可以先作为 M2 的独立任务落地（不动 schema），阶段 2 再升版；这样不会把所有风险堆在一次 schema 变更里。
 
+## 3.6 根治模型：双向追溯图
+
+一条决定要能被机器从两头夹住：
+
+``
+PRD 子句 (REQ-x.y)  →  AC  →  能力(capability)  →  deliverable  →  code symbol / test  →  证据命令
+        ↑                                                                                    |
+        └──────────────────────── 反向：每个码/开关/子命令/交付物必须回指某个子句 ─────────────┘
+``
+
+- **向下**：每个子句至少一条 AC；每条 AC 至少一个 deliverable/能力；每个能力至少一个 code symbol 或测试。
+- **向上**：每个公开码/开关/子命令/交付物必须回指某个子句；无主者必须显式登记 `infrastructure`（带 owner/理由）。
+- **里程碑层**：`milestone.req_refs` 与图 `scope` 双向覆盖；L0 由计算得出，不靠声明。
+- **变化层**：PRD 子句/AC/scope 的任何变化进入 `changed_refs`，受影响图纸标记失效并复验。
+
 ## 4. 新需求候选（PRD rev13 用，编号以注册时为准）
 
 | 候选 | 需求 | 治哪类 | 验收（草案） |
@@ -172,9 +172,3 @@ PRD 子句 (REQ-x.y)  →  AC  →  能力(capability)  →  deliverable  →  c
 - “产物清单”是新增事实源，会有“声明了但实际没用”的漂移风险 → 用 `W_ARTIFACT_UNUSED` 和评估器暴露，不假装精确。
 - L1.5 只能证明“按声明可执行”，不能证明“实现正确”；那仍是评审的活。
 
-## 7. 待调查回填
-
-- 调查 A（图纸可执行性盲区）：现有判定的准确清单 + 每种失败模式的最小反例。
-- 调查 B（PRD 追溯与隐形需求）：现有追溯能到哪、漏在哪、哪些判据只需 PRD 内数据。
-
-两份调查回来后，本文 §1 的每条症状会补上复现证据，§3 的码表会与现有 `E_*` 去重，再定稿成 reqdiscuss 记录 + PRD rev13。
