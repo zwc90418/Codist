@@ -119,7 +119,8 @@ git worktree remove F:\codist-t09-base --force
 | `61af07d` | T09 D-04/C-01/C-04：两份收据测试与两份 `ledger-payload` 夹具 |
 | `b256416` | T09 收据：C 表、口径复述、缓存两态证据、scope_drift 自审（首版） |
 | `ae50d54` | T09 R1/C-01：非 JSON 安全值归 `E_LEDGER_SCHEMA`（P1）+ 两条回归 |
-| 本提交 | T09 R1 收据：P1/P2 处理、R1 复跑与全量条数（本文件） |
+| `51943cc` | T09 R1 收据：P1/P2 处理、R1 复跑与全量条数（本文件） |
+| 本提交 | T09 R1 收据补记：整段 scope 的声明缺口（本文件） |
 
 ## 8. 风险与债务
 
@@ -161,7 +162,8 @@ git worktree remove F:\codist-t09-base --force
 
 - **全量**：R1 开工基线（`accc802`）**827 tests OK / 0 skip**；修后 **829 tests OK / 0 skip / 0 failure**（+2，即 R1 两条回归）。
 - **只读**：C-02/03/05 前后真仓库 `ledger/` 逐文件 SHA-256 不变。
-- **scope_drift**：`accc802..ae50d54`（5052 bytes）退出 0、0 条 finding；worktree 已移除。
-- **提交**：`ae50d54`（R1/C-01 修复 + 回归）、本提交（收据 R1 修轮）。
+- **scope_drift**：代码+测试范围 `accc802..ae50d54`（5052 bytes）退出 0、0 条 finding；worktree 已移除。
+- **整段口径（含收据提交）**：`accc802..51943cc`（含本文件，13102 bytes）会多 1 条 `E_OWNER_UNKNOWN dispatch/DRW-0002/T09/receipt.md`——收据在基线 `accc802` 里已存在（首版 `b256416`），而 `dispatch/**` 收据没有声明属主：首版走“新增文件”分支放行，改成修改后只能由 `created/writes/generated` 派生，T09 声明里没有收据路径（图纸不可改）。该文件由 R1 任务书明确授权，属**声明缺口**而非越界；代码与测试的全部改动仍是 0 条，登记为风险由 supervisor / 图纸修订处理。
+- **提交**：`ae50d54`（R1/C-01 修复 + 回归）、`51943cc`（收据 R1 修轮）、本提交（收据补记整段 scope 口径）。
 
 T09 回执结束。
