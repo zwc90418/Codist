@@ -42,12 +42,12 @@ class ScopeDriftOwnersTest(unittest.TestCase):
                      owners=self.owners, repo=self.repo, **kwargs)
 
     def test_module_path_is_owned_by_module_declaration(self) -> None:
-        self.assertEqual(self.check(file_diff("src/codist/ownership.py", 1)), [])
+        self.assertEqual(self.check(file_diff("src/codist/ownership.py", 1), "T11"), [])
         finding, = self.check(file_diff("src/codist/drawing.py", 1))
         self.assertEqual(finding["code"], "E_SCOPE_DRIFT")
 
     def test_module_test_follows_the_module_and_not_the_name(self) -> None:
-        self.assertEqual(self.check(file_diff("tests/test_ownership.py", 1)), [])
+        self.assertEqual(self.check(file_diff("tests/test_ownership.py", 1), "T11"), [])
         # OWNERS 里的入口级测试不按名字派生：改它需要 writes/modified 声明。
         finding, = self.check(file_diff("tests/test_owner_handover.py", 1))
         self.assertEqual(finding["code"], "E_SCOPE_DRIFT")

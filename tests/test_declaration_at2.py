@@ -54,10 +54,10 @@ def read_block() -> dict:
     return block
 
 
-def reissue_at2(block: dict, revision: int = 15) -> dict:
+def reissue_at2(block: dict, revision: int | None = None) -> dict:
     copy_block = copy.deepcopy(block)
     copy_block["schema"] = "codist/drawing@2"
-    copy_block["revision"] = revision
+    copy_block["revision"] = block["revision"] if revision is None else revision
     copy_block.pop("confirmation", None)
     copy_block["confirmation"] = {
         "by": "operator",
@@ -117,7 +117,7 @@ class DeclarationAt2Test(unittest.TestCase):
             root.mkdir()
             path = prepare_isolated_root(root, block)
             self.assertEqual(drawing.check_file(path, root=root), [])
-            self.assertTrue((root / "drawings" / "DRW-0002.rev15.json").is_file())
+            self.assertTrue((root / "drawings" / f"DRW-0002.rev{block['revision']}.json").is_file())
         self.assertEqual(digest_files(ROOT), before, "真仓库字节必须前后不变")
 
     def test_at2_copy_still_judges_forced(self) -> None:
@@ -128,7 +128,7 @@ class DeclarationAt2Test(unittest.TestCase):
 
     def test_same_copy_under_at1_does_not_judge_the_closed_set(self) -> None:
         block = copy.deepcopy(read_block())
-        block["schema"] = "codist/drawing@1"  # rev15 之后真图是 @2；这条只测 @1 的兼容
+        block["schema"] = "codist/drawing@1"  # 现行真图是 @2；这条只测 @1 的兼容
         block["tasks"][0]["declarations"]["forced"] = ["legacy.py"]
         findings = drawing.validate_machine(block, stage="list")
         self.assertNotIn("E_DECL_UNKNOWN", codes_of(findings))
@@ -137,12 +137,12 @@ class DeclarationAt2Test(unittest.TestCase):
         path = ROOT / "drawings" / "DRW-0002.md"
         before = hashlib.sha256(path.read_bytes()).hexdigest()
         block = read_block()
-        reissued = reissue_at2(block, 16)
+        reissued = reissue_at2(block, block["revision"] + 1)
         after = hashlib.sha256(path.read_bytes()).hexdigest()
         self.assertEqual(before, after, "读块与重签不得改真仓库文件")
         self.assertEqual(block["schema"], "codist/drawing@2")
-        self.assertEqual(block["revision"], 15)
-        self.assertEqual(reissued["revision"], 16)
+        self.assertGreaterEqual(block["revision"], 15)
+        self.assertEqual(reissued["revision"], block["revision"] + 1)
         self.assertNotEqual(drawing_hash(block), drawing_hash(reissued))
 
     def test_digest_files_tolerates_absent_file_and_records_it(self) -> None:

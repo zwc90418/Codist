@@ -312,3 +312,25 @@ T03 记录数 22（机器 decisions=22）；D-01（:1562）有“无移交 + 两
 - `--stage list` 只剩「干跑记录不是这一稿」（预期，本记录写入后消失）。
 - 未改 PRD、未新增任务、未改任何实现代码。
 
+
+## rev16 干跑：ledger_core 移交（2026-11-01）
+
+范围只有一件事：把 `ledger_core` 的写权从本图 T09 移交给 `DRW-0003/T01`，并把本图钉到 PRD rev13。干跑由督导按 `drawing check --stage list` 的机器结果自查（不新增 worker 派工），下面四条是真实报出来的缺口。
+
+### 缺口
+
+25. 每条任务的 `traces.prd` 仍钉 rev11，与新 revision 的 rev13 不一致（`E_PRD_HASH_MISMATCH` ×10）。
+26. T11 的 `authority_of` 用 `ownership#HANDOVER`，但没有任何 wiring 指向它（`E_ORPHAN_AUTHORITY`）。
+27. T02 让出 `ownership` 后，两条以 `ownership#owner_of` 为 `to` 的 wiring 变成悬挂（`E_WIRING_DANGLING`）。
+28. 集成任务 T10 没有直接依赖 T11（`E_INTEGRATION_NOT_LAST`）。
+
+### 处置
+
+| # | 处置 |
+|---|---|
+| 25 | 已改：rev16 里 11 条任务的 `traces.prd` 统一重钉 rev13；这是机械重钉，不改 req_refs/ac_refs（REQ-37） |
+| 26 | 已改：T11 的 `authority_of` 改用 `ownership#owner_of`，复用既有 wiring，不新增孤立符号 |
+| 27 | 已改：T11 复用 `ownership#owner_of` 后，两条 wiring 的 `to` 仍解析到已声明模块符号，不再悬挂 |
+| 28 | 已改：T10 的 `depends_on` 追加 T11，集成任务在最后 |
+
+复核：`rev16` 的块哈希 `b8b0a4b65fa6fb7a86442276a083442da9e80c9e64397321d70d2d628d0b81d5`；`drawing check --stage list` 已经 pass，下面跑 full。
