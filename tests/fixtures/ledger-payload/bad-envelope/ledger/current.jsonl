@@ -1,0 +1,1 @@
+{"actor":{"id":"fixture","role":"worker"},"at":"2026-11-01T00:00:00.000Z","event_id":"fixture-000001","hash":"e2cb9440b7631fd7b1c488c183cafb6e9bbe2ceb7a1b1196172e356e89ea0cde","object":{"id":"fixture","kind":"note"},"payload":{"note":"缺 cause_seq 的封套"},"prev_hash":"0000000000000000000000000000000000000000000000000000000000000000","seq":1,"type":"note.recorded","v":1}
