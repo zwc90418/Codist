@@ -165,7 +165,9 @@ M1 出过一张图、代码也写完了，但**没有任何一条需求要求"�
 - T08 交付了术语表判定、闭集名字/AC 可达的行为收据、锚点基线与 `sources baseline --write`；**797 tests OK / 0 skip**，九道门禁全 0（C-06 是 16 条 warning，AC-76 因新测试转可达）。
 - 两轮 codex 只读评审（`稳定` / `gpt-6-astra` / `high`）：第一轮抓 P1“基线可被静默降级”，第二轮抓“非哈希 verdict 崩溃”，都修在 T08 内；裁决链见 `dispatch/DRW-0002/T08/review.md`。
 - 三条合同缺口入账：**G-49**（rev11 无术语表，检查在真实 PRD 上惰性）、**G-50**（码表计数写死）、**G-51**（`VERDICTS` 缺 `retired`）。
-- 下一步：**T09**（账本封套与缓存等价），然后 T10 收口。M1 的人工面只剩 AC-57 是否先补 PRD rev12 的决定，以及旧机凭据。
+- **2026-11-01 追加**：PRD **rev12** 已注册（账本 seq 63，`prd_hash = 1eb25598…`），术语表成为机器块 `glossary[]`（6 条，进签名面）；AC-57 已代签（manual 10/12，剩 AC-02→M5、AC-61→M3）。
+- **T09 已收口**（`dispatch/DRW-0002/T09/review.md`）：`envelope_report` 纯函数、`verify --schema` / `--payload-limit`、缓存两态；两轮 codex 评审判「能收」。全量 **829 tests OK / 0 skip**。
+- 下一步：**T10**（收口）已派工；之后 M1 收口。M1 的人工面只剩旧机凭据这一条外部项。
 
 
 

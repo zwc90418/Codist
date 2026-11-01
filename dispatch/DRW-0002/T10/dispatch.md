@@ -5,10 +5,10 @@
 | 合同 | `drawings/DRW-0002.md` rev15（`3e0cc28c…`，seq 61） |
 | 任务 | T10「收口」（integration，依赖 T01…T09） |
 | 前置 | T01–T09 收口；**827 tests OK / 0 skip**；账本 63 事件；PRD **rev12** |
-| 派工时 HEAD | 待填（派工时 `git rev-parse HEAD`） |
+| 派工时 HEAD | `af7725a` |
 | 任务书 | `dispatch/DRW-0002/T10/prompt.md` |
-| 施工者 | DSH 子代理（派工后补 id） |
-| 派工时间 | 2026-11-01 18:0x +08 |
+| 施工者 | DSH 子代理 `49a49201-6d29-4c36-933f-69acb87740bc` |
+| 派工时间 | 2026-11-01 18:05 +08 |
 
 ## 交付
 
