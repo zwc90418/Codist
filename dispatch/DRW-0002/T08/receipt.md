@@ -2,14 +2,14 @@
 
 > 对象：`dispatch/DRW-0002/T08`，合同 `drawings/DRW-0002.md` rev15（`drawing_hash = 3e0cc28c…`，账本 seq 61），钉 PRD-0001 rev11。
 > 自审基线：开工时 `git rev-parse HEAD` = `6ade51a8d1d7494f3e5655ad81128fcbf77ecc76`（`6ade51a`）。
-> 本轮代码提交：`f16915a`；收据提交 = 本文件所在提交（`git log -1`）。只本地提交，未 push、未联网、未重启 DSH、未碰凭据。
+> 本轮代码提交：R1 批 `f16915a`、R2 批 `7f2d011`；收据提交 = 本文件所在提交（`git log -1`）。只本地提交，未 push、未联网、未重启 DSH、未碰凭据。
 > 裁决：`dispatch/DRW-0002/T08/ruling-r1.md`（督导写，worker 未提交）；本收据按 R1.1–R1.4 逐条引用。
 
 ## 0. 结论
 
 - D-01/D-04/D-05 已交付；D-02/D-03 只补行为级收据，未改 `prd_consistency.py`。
 - C-01…C-05 全绿；**C-06 退出 0、16 条 warning（全部 `E_AC_UNREACHABLE`）**。按 **R1.1** 接受 16：新建 `tests/test_anchor_baseline.py` 让 AC-76 从“解析不到”转为“可达”，比派工快照少 1 条，不是被压掉。
-- 全量：修前 **757 tests OK / 0 skip**；修后 **789 tests OK / 0 skip / 0 failure**。
+- 全量：修前 **757 tests OK / 0 skip**；修后 **797 tests OK / 0 skip / 0 failure**（R1 收据时为 789，R2 新增 8 条）。
 - `scope_drift` 自审：**4 条 finding，全部是 R1/R1.2 明确授权的四个文件**（`codes.py`、`sources_model.py`、`docs/PRD.draft.md`、`tests/test_codes_have_fix.py`），无第五个文件。
 - 未扩权：术语表仍按祖父条款在 rev11 上**未生效**（G-49）；`E_ANCHOR_MISSING` 只在 `SOURCE_CODES`，未进 `codes.py`。
 
@@ -19,11 +19,11 @@
 
 | C | 命令 | 退出码 | 首行 / 摘要 |
 |---|---|---|---|
-| C-01 | `{python} -m unittest tests.test_anchor_baseline` | 0 | `Ran 16 tests … OK` |
+| C-01 | `{python} -m unittest tests.test_anchor_baseline` | 0 | `Ran 22 tests … OK` |
 | C-02 | `{python} -m codist.sources baseline --write` | 0 | 首次：`docs/anchors.baseline.json：234 个锚点，已写入`；复跑：`无变化` |
 | C-03 | `{python} -m codist.sources check --prd prd/PRD-0001.md` | 0 | `codist：全部章节都有判定` |
 | C-04 | `{python} -m unittest tests.test_prd_checks` | 0 | `Ran 66 tests … OK` |
-| C-05 | `{python} -m unittest tests.test_sources` | 0 | `Ran 50 tests … OK` |
+| C-05 | `{python} -m unittest tests.test_sources` | 0 | `Ran 52 tests … OK` |
 | C-06 | `{python} -m codist.prd check prd/PRD-0001.md` | 0 | JSON 数组 16 条，全部 `severity=warn`、`code=E_AC_UNREACHABLE` |
 
 ### C-06 的 16 条明细（R1.1）
@@ -80,7 +80,7 @@ AC-76（`{python} -m unittest tests.test_anchor_baseline`）因本轮新建该�
 
 ## 5. 自审：scope_drift（§6 配方）
 
-基线 `6ade51a` → 代码最终 `f16915a`；收据提交只多本文件。用同一配方把收据也纳入 diff 复跑，仍恰好下面 4 条、无第五个文件。
+基线 `6ade51a` → R1 代码 `f16915a`、R2 代码 `7f2d011`；收据提交只多本文件。R2 后复跑同一配方，仍恰好下面 4 条、无第五个文件。
 
 ```powershell
 git worktree add F:\codist-t08-base 6ade51a
@@ -102,20 +102,20 @@ py -3.12 -m codist.scope_drift check --diff t08.diff --drawing drawings/DRW-0002
 
 ## 6. 改动文件与行数
 
-`git diff --numstat 6ade51a..f16915a`（16 files, +2103 / -35）：
+`git diff --numstat 6ade51a..7f2d011`（代码与测试 16 files, +2248 / -35；本收据另计）：
 
 | 文件 | +/- | 说明 |
 |---|---|---|
 | `src/codist/codes.py` | +3/-0 | R1：两个术语码 |
 | `src/codist/prd_checks.py` | +175/-0 | `check_glossary` 与表格/使用侧判定 |
 | `src/codist/prd.py` | +23/-8 | `read_source` 返回原文；`check`/`register` 接线 |
-| `src/codist/sources.py` | +199/-6 | `check_baseline`、默认加载、`baseline --write`、retired 复用 |
-| `src/codist/sources_model.py` | +29/-2 | R1/R1.4：`E_ANCHOR_MISSING`、`retired`、`E_SRC_RETIRED_INCOMPLETE` |
+| `src/codist/sources.py` | +222/-6 | `check_baseline`、默认加载、`baseline --write`、retired 复用、R2 判定归一与 `--project` 收敛 |
+| `src/codist/sources_model.py` | +30/-2 | R1/R1.4：`E_ANCHOR_MISSING`、`retired`、`E_SRC_RETIRED_INCOMPLETE`；R2：retired 只认列表 |
 | `docs/PRD.draft.md` | +4/-1 | R1.2 最小同步 |
 | `docs/anchors.baseline.json` | +941/-0 | C-02 产物，234 锚点 |
-| `tests/test_anchor_baseline.py` | +327/-0 | AC-76 收据（16 tests） |
+| `tests/test_anchor_baseline.py` | +383/-0 | AC-76 收据 + R2 缺条目/缺 verdict/非法 verdict（22 tests） |
 | `tests/test_prd_checks.py` | +149/-1 | 术语表 8 条 + D-02/D-03 行为收据 3 条（55→66） |
-| `tests/test_sources.py` | +165/-16 | 基线用例 + retired CLI（45→50） |
+| `tests/test_sources.py` | +230/-16 | 基线用例 + retired CLI + R2 dict/`--project`（45→52） |
 | `tests/test_codes_have_fix.py` | +1/-1 | R1.2：29→31 |
 | `tests/fixtures/anchors/{baseline,current-missing-anchor,current-ok}.json` | +53 | 基线夹具 |
 | `tests/fixtures/sources/baseline-missing.json` | +13 | 新锚点放行夹具 |
@@ -131,11 +131,40 @@ py -3.12 -m codist.scope_drift check --diff t08.diff --drawing drawings/DRW-0002
 | `ffd9d59` | T08 D-04/D-05/C-01/C-02/C-03/C-05：锚点基线默认加载、单调性校验与 `baseline --write` |
 | `550dea3` | T08 D-05/C-03：`baseline-missing` 夹具锁定新增锚点放行 |
 | `f16915a` | T08 R1.2/R1.4/C-01/C-05：码表最小同步与 `retired` 端到端校验（`E_SRC_RETIRED_INCOMPLETE`） |
-| 本提交 | T08 收据：C 表、R1.1–R1.4 与 `scope_drift` 自审（本文件） |
+| `7f2d011` | T08 R2/C-01/C-05：缺 verdict 一律按降级拒、retired 只认列表、`--project` 基线收敛 |
+| 本提交 | T08 收据：C 表、R1.1–R1.4、R2 修轮与 `scope_drift` 自审（本文件） |
 
 未提交：`dispatch/DRW-0002/T08/ruling-r1.md`（督导自写自提，worker 不碰）。
 
-## 8. 风险与债务
+## 8. R2 修轮（codex 评审）
+
+评审结论：codex 独立评审（stable / gpt-6-astra / high，只读）判**不能收**，1 条 P1 + 2 条 P2；R2 只改这三处，未扩权，未碰 PRD/图纸/账本/reqdiscuss/`prd_consistency.py`。
+
+### 8.1 P1（阻断）静默降级
+
+- **复现**：旧基线含 A=`prd`；coverage 删掉 A 条目或删掉 A 的 `verdict`；`sources baseline --write` 退出 0 并改写基线（检查看到 `None`，`_snapshot` 却把它写成 `pending`）。
+- **修法**：新增 `_recorded_verdict(entry)`，`check_baseline` 与 `_snapshot` **共用同一函数**：缺条目 / 缺 verdict / verdict 不在 `VERDICTS` 全部归一为 `pending`。旧 `prd`/`to_prd` 遇到 `undecided`/`pending` → `E_ANCHOR_MISSING`，退出 2，旧 bytes 保留。写路径自己比较，不依赖 `check()` 兜底。
+- **新增测试（6 条）**：
+  - `test_prd_with_missing_coverage_entry_is_rejected`、`test_prd_with_missing_verdict_is_rejected`、`test_prd_with_invalid_verdict_is_rejected`；
+  - `test_write_rejects_missing_coverage_entry_and_keeps_bytes`、`test_write_rejects_missing_verdict_and_keeps_bytes`、`test_write_rejects_invalid_verdict_and_keeps_bytes`：各断言退出 2 且旧 baseline **逐字节不变**。
+
+### 8.2 P2-1 `retired` 只认列表
+
+- `sources_model.retired_complete` 不再接受单个 dict；只有 `retired` 是 list、且至少一条含非空 `id/reason/by/at` 才判为完整。
+- 新增 `test_retired_dict_instead_of_list_is_rejected_by_cli`：四字段 dict（非 list）→ 退出 2 且 `E_SRC_RETIRED_INCOMPLETE`。
+
+### 8.3 P2-2 `--project` 误报
+
+- `check_baseline(..., project=...)` 按锚点 id 的 `<project>/` 前缀收敛比较范围；`main` 把 `args.project` 传给 `_check_baseline_findings`，`sources check --project alpha` 不再把 beta 的锚点报成消失。
+- 新增双项目测试 `test_project_scope_does_not_report_other_projects_anchors`：基线同时含 alpha 与 beta，`--project alpha` 退出 0。
+
+### 8.4 R2 复跑
+
+- C 表：见 §1（C-01 22、C-02 0/无变化、C-03 0、C-04 66、C-05 52、C-06 0 且 16 条全 `E_AC_UNREACHABLE`）。
+- 全量：**797 tests OK / 0 skip / 0 failure**（R1 收据 789，R2 新增 8 条）。
+- `scope_drift`：仍恰好 4 条授权文件（见 §5），无第五个。
+
+## 9. 风险与债务
 
 - **G-49**（rev16，owner supervisor，到期 PRD rev12）：PRD rev11 无术语表，`check_glossary` 在真实 PRD 上未生效；补表与 operator 确认不在本任务。
 - **G-50**（rev16）：`tests/test_codes_have_fix.py` 写死 `len(CODES)`、且码表文档要手工同步两处；应改为从表格派生。本轮只按 R1.2 做 29→31。
