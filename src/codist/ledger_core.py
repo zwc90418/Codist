@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Iterable
 
 from .canonical import canonical_bytes, sha256_hex
 from .ledger_codes import spec
@@ -11,6 +11,8 @@ ZERO_HASH = "0" * 64
 MAX_SEGMENT_BYTES = 8 * 1024 * 1024
 MAX_SEGMENT_EVENTS = 20000
 HIGH_WATER_PERCENT = 90
+# 单条事件的 payload 上限：按规范化 JSON 的 UTF-8 字节数算（与哈希同口径）。
+MAX_PAYLOAD_BYTES = 4 * 1024
 
 
 def should_rotate(byte_count: int, event_count: int) -> bool:
@@ -152,6 +154,25 @@ class LedgerBusy(LedgerError):
         super().__init__(detail, code="E_LEDGER_BUSY")
 
 
+ENVELOPE_CODES = frozenset({"E_LEDGER_SCHEMA", "E_PAYLOAD_TOO_LARGE"})
+
+
+class EnvelopeError(Exception):
+    """封套子模式的拒绝：``E_LEDGER_SCHEMA`` 或 ``E_PAYLOAD_TOO_LARGE``。
+
+    这两个码登记在图纸码表（``drawing_codes.OTHER_CODES``，owner T09），**不属于**
+    ``ledger_codes`` 的段/链拒绝码闭集（那份码表归 T01，且被既有测试锁死）。所以封套
+    拒绝单独携带码，不冒充 ``LedgerError``；CLI 用同一个 ``{code}: {detail}`` 形状输出。
+    """
+
+    def __init__(self, detail: str, *, code: str) -> None:
+        if code not in ENVELOPE_CODES:
+            raise ValueError(f"未登记的封套拒绝码：{code}")
+        self.code = code
+        self.detail = detail
+        super().__init__(detail)
+
+
 def envelope_hash(event: dict[str, Any]) -> str:
     """封套哈希：除 ``hash`` 外的全部字段。"""
     body = {key: value for key, value in event.items() if key != "hash"}
@@ -231,6 +252,53 @@ def _validate_drawing_payload(payload: dict[str, Any]) -> None:
     task_ids = payload["task_ids"]
     if not isinstance(task_ids, list) or any(not isinstance(item, str) for item in task_ids):
         raise LedgerError("drawing.validated.task_ids 必须是字符串数组")
+
+
+def envelope_report(events: Iterable[dict[str, Any]]) -> dict[str, int]:
+    """封套报告（纯函数）：逐条核对 11 字段、type 闭集、hash 复算与 payload 上限。
+
+    只读传入的事件迭代，不打开文件、不读 HEAD 缓存、不依赖 cwd；返回
+    ``{field_count, type_count, event_count}``，两个规模直接取自闭集常量而不是字面量。
+    """
+    count = 0
+    for index, event in enumerate(events, start=1):
+        if not isinstance(event, dict):
+            raise EnvelopeError(f"第 {index} 条事件不是 JSON 对象", code="E_LEDGER_SCHEMA")
+        actual = set(event)
+        if actual != ENVELOPE_KEYS:
+            parts = []
+            missing = sorted(ENVELOPE_KEYS - actual)
+            extra = sorted(actual - ENVELOPE_KEYS)
+            if missing:
+                parts.append(f"缺 {missing}")
+            if extra:
+                parts.append(f"多 {extra}")
+            raise EnvelopeError(
+                f"第 {index} 条事件的封套字段不完整：{'，'.join(parts)}",
+                code="E_LEDGER_SCHEMA",
+            )
+        event_type = event["type"]
+        if not isinstance(event_type, str) or event_type not in EVENT_TYPES:
+            raise EnvelopeError(
+                f"第 {index} 条事件类型未登记：{event_type!r}", code="E_LEDGER_SCHEMA"
+            )
+        # 与 verify_chain 同源：同一个 envelope_hash，避免两套哈希口径。
+        if event["hash"] != envelope_hash(event):
+            raise EnvelopeError(
+                f"第 {index} 条事件的 hash 无法从 prev_hash 复算", code="E_LEDGER_SCHEMA"
+            )
+        size = len(canonical_bytes(event["payload"]))
+        if size > MAX_PAYLOAD_BYTES:
+            raise EnvelopeError(
+                f"第 {index} 条事件 payload {size} 字节超过上限 {MAX_PAYLOAD_BYTES}",
+                code="E_PAYLOAD_TOO_LARGE",
+            )
+        count += 1
+    return {
+        "field_count": len(ENVELOPE_KEYS),
+        "type_count": len(EVENT_TYPES),
+        "event_count": count,
+    }
 
 
 def verify_chain(
