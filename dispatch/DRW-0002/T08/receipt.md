@@ -2,15 +2,15 @@
 
 > 对象：`dispatch/DRW-0002/T08`，合同 `drawings/DRW-0002.md` rev15（`drawing_hash = 3e0cc28c…`，账本 seq 61），钉 PRD-0001 rev11。
 > 自审基线：开工时 `git rev-parse HEAD` = `6ade51a8d1d7494f3e5655ad81128fcbf77ecc76`（`6ade51a`）。
-> 本轮代码提交：R1 批 `f16915a`、R2 批 `7f2d011`、R3 批 `9f8bc4e`；收据提交 = 本文件所在提交（`git log -1`）。只本地提交，未 push、未联网、未重启 DSH、未碰凭据。
+> 本轮代码提交：R1 批 `f16915a`、R2 批 `7f2d011`、R3 批 `9f8bc4e`、R4 批 `721c6ca`；收据提交 = 本文件所在提交（`git log -1`）。只本地提交，未 push、未联网、未重启 DSH、未碰凭据。
 > 裁决：`dispatch/DRW-0002/T08/ruling-r1.md`（督导写，worker 未提交）；本收据按 R1.1–R1.4 逐条引用。
 
 ## 0. 结论
 
 - D-01/D-04/D-05 已交付；D-02/D-03 只补行为级收据，未改 `prd_consistency.py`。
 - C-01…C-05 全绿；**C-06 退出 0、16 条 warning（全部 `E_AC_UNREACHABLE`）**。按 **R1.1** 接受 16：新建 `tests/test_anchor_baseline.py` 让 AC-76 从“解析不到”转为“可达”，比派工快照少 1 条，不是被压掉。
-- 全量：修前 **757 tests OK / 0 skip**；修后 **799 tests OK / 0 skip / 0 failure**（R1 时 789，R2 797，R3 新增 2）。
-- `scope_drift` 自审：**4 条 finding，全部是 R1/R1.2 明确授权的四个文件**（`codes.py`、`sources_model.py`、`docs/PRD.draft.md`、`tests/test_codes_have_fix.py`），无第五个文件。
+- 全量：修前 **757 tests OK / 0 skip**；修后 **814 tests OK / 0 skip / 0 failure**（R1 789，R2 797，R3 799，R4 新增 15）。
+- `scope_drift` 自审：**5 条 finding**，全部是授权文件：R1/R1.2 的 `codes.py`、`sources_model.py`、`docs/PRD.draft.md`、`tests/test_codes_have_fix.py`，加 R4 授权的 `prd_schema.py`；无第六个文件。
 - 未扩权：术语表仍按祖父条款在 rev11 上**未生效**（G-49）；`E_ANCHOR_MISSING` 只在 `SOURCE_CODES`，未进 `codes.py`。
 
 ## 1. C 表（任务书 §2 原文命令，最终复跑）
@@ -22,7 +22,7 @@
 | C-01 | `{python} -m unittest tests.test_anchor_baseline` | 0 | `Ran 22 tests … OK` |
 | C-02 | `{python} -m codist.sources baseline --write` | 0 | 首次：`docs/anchors.baseline.json：234 个锚点，已写入`；复跑：`无变化` |
 | C-03 | `{python} -m codist.sources check --prd prd/PRD-0001.md` | 0 | `codist：全部章节都有判定` |
-| C-04 | `{python} -m unittest tests.test_prd_checks` | 0 | `Ran 66 tests … OK` |
+| C-04 | `{python} -m unittest tests.test_prd_checks` | 0 | `Ran 81 tests … OK` |
 | C-05 | `{python} -m unittest tests.test_sources` | 0 | `Ran 54 tests … OK` |
 | C-06 | `{python} -m codist.prd check prd/PRD-0001.md` | 0 | JSON 数组 16 条，全部 `severity=warn`、`code=E_AC_UNREACHABLE` |
 
@@ -80,7 +80,8 @@ AC-76（`{python} -m unittest tests.test_anchor_baseline`）因本轮新建该�
 
 ## 5. 自审：scope_drift（§6 配方）
 
-基线 `6ade51a` → R1 代码 `f16915a`、R2 代码 `7f2d011`、R3 代码 `9f8bc4e`；收据提交只多本文件。R3 后复跑同一配方，仍恰好下面 4 条、无第五个文件。
+基线 `6ade51a` → worker 代码 `aa5d895`…`9f8bc4e`（R1–R3）、R4 `24f7e51..721c6ca`。R1–R3 的累计自审恰好 4 条；R4 单独 diff（`24f7e51..721c6ca`）2 条（`docs/PRD.draft.md`、`src/codist/prd_schema.py`），合并后 **5 个授权文件、无第六个**。
+（`24f7e51` 是督导自己提交的状态文档 / 收口清单，不是 worker 的 diff，不计入 worker 越界；把 6ade51a..HEAD 整段直接跑会把督导的 `dispatch/**`、`docs/HANDOFF-*`、`docs/closure/M1.json` 一起点名，那是并行写者的改动。）
 
 ```powershell
 git worktree add F:\codist-t08-base 6ade51a
@@ -89,7 +90,7 @@ cd F:\codist-t08-base
 py -3.12 -m codist.scope_drift check --diff t08.diff --drawing drawings/DRW-0002.md --task T08 --root .
 ```
 
-结果：退出 **2**，恰好 4 条，无第五个文件：
+结果：R1–R3 退出 2、4 条；R4 追加 `prd_schema.py`，合并后 5 条、无第六个：
 
 | 文件 | 码 | 授权 |
 |---|---|---|
@@ -97,8 +98,9 @@ py -3.12 -m codist.scope_drift check --diff t08.diff --drawing drawings/DRW-0002
 | `src/codist/sources_model.py:25` | `E_OWNER_UNKNOWN` | **R1**：`SOURCE_CODES` 登记 `E_ANCHOR_MISSING`；**R1.4** 追加 `retired` 与 `E_SRC_RETIRED_INCOMPLETE`（督导本轮追加授权） |
 | `docs/PRD.draft.md:402` | `E_OWNER_UNKNOWN` | **R1.2**：§5.2 两行 + 表头 27→29 + §8 一行（4 增 1 删） |
 | `tests/test_codes_have_fix.py:33` | `E_SCOPE_DRIFT`（全局属主 `DRW-0001/T01`） | **R1.2**：仅 `29`→`31`（1 增 1 删） |
+| `src/codist/prd_schema.py:31` | `E_OWNER_UNKNOWN` | **R4**：`TOP_KEYS` 加可选 `glossary`、条目七段形状、term 重复（64 增 0 删） |
 
-除上述四条外，`git diff 6ade51a..HEAD` 内所有新增/修改路径都由本任务声明或夹具/测试派生；`docs/anchors.baseline.json` 为新文件且是 `--write` 产物，不是手写。
+除上述五条外，worker 的 `git diff` 内所有新增/修改路径都由本任务声明或夹具/测试派生；`docs/anchors.baseline.json` 为新文件且是 `--write` 产物，不是手写。
 
 ## 6. 改动文件与行数
 
@@ -123,6 +125,8 @@ py -3.12 -m codist.scope_drift check --diff t08.diff --drawing drawings/DRW-0002
 
 夹具共 5 份（任务书 §1 列出的正是这 5 个路径；“六份”是文字计数差，未额外造第 6 个文件）。
 
+R4 另 5 files, +287 / -19（`24f7e51..721c6ca`）：`docs/PRD.draft.md` +4/-1、`src/codist/prd.py` +2/-2、`src/codist/prd_checks.py` +73/-15、`src/codist/prd_schema.py` +64/-0、`tests/test_prd_checks.py` +144/-1。累计 worker（不含督导 `24f7e51`）：21 files, +2604 / -55。
+
 ## 7. 提交（小步，信息带 C）
 
 | commit | 内容 |
@@ -133,7 +137,8 @@ py -3.12 -m codist.scope_drift check --diff t08.diff --drawing drawings/DRW-0002
 | `f16915a` | T08 R1.2/R1.4/C-01/C-05：码表最小同步与 `retired` 端到端校验（`E_SRC_RETIRED_INCOMPLETE`） |
 | `7f2d011` | T08 R2/C-01/C-05：缺 verdict 一律按降级拒、retired 只认列表、`--project` 基线收敛 |
 | `9f8bc4e` | T08 R3/C-05：verdict 类型闸，非字符串按非法判定退 2 不崩溃 |
-| 本提交 | T08 收据：C 表、R1.1–R1.4、R2/R3 修轮与 `scope_drift` 自审（本文件） |
+| `721c6ca` | T08 R4/C-04：PRD 机器块承载 `glossary[]`，术语表进签名面 |
+| 本提交 | T08 收据：C 表、R1.1–R1.4、R2/R3/R4 修轮与 `scope_drift` 自审（本文件） |
 
 未提交：`dispatch/DRW-0002/T08/ruling-r1.md`（督导自写自提，worker 不碰）。
 
@@ -175,9 +180,21 @@ py -3.12 -m codist.scope_drift check --diff t08.diff --drawing drawings/DRW-0002
 - **回归（2 条测试 × 7 种输入，均走真 CLI 子进程）**：
   - `test_check_returns_2_for_non_string_verdicts`：`None`、`7`、`True`、空串、纯空白、`[]`、`{}` 七种输入，`sources check` 均退出 **2**（不是 1）且含 `E_SRC_BAD_VERDICT`；
   - `test_write_returns_2_and_keeps_bytes_for_non_string_verdicts`：同样七种输入，`sources baseline --write` 均退出 **2**、含 `E_ANCHOR_MISSING`，且旧 baseline **逐字节不变**。
-- **R3 复跑**：C 表见 §1（C-01 22、C-02 0/无变化、C-03 0、C-04 66、C-05 54、C-06 0 且 16 条全 `E_AC_UNREACHABLE`）；全量 **799 tests OK / 0 skip / 0 failure**（R2 797，R3 +2）；`scope_drift` 仍恰好 4 条授权文件（见 §5），无第五个。
+- **R3 复跑**：C 表见 §1（C-01 22、C-02 0/无变化、C-03 0、C-04 66、C-05 54、C-06 0 且 16 条全 `E_AC_UNREACHABLE`）；全量 **799 tests OK / 0 skip / 0 failure**（R2 797，R3 +2）；R3 时 `scope_drift` 为 4 条授权文件（R4 后见 §10）。
 
-## 10. 风险与债务
+## 10. R4 机器块承载 glossary
+
+操作员 2026-11-01 裁决：术语表必须进机器块，否则签名只覆盖 req/ac 投影、等于签了不含术语表的版本。R4 只做“让机器块承载 glossary”这一件事；PRD 正文由督导改，worker 未碰 `prd/PRD-0001.md`。
+
+- **schema**（`prd_schema.py`）：`TOP_KEYS` 加可选 `glossary`；条目七段 `term / definition / writer / when / fields / empty_state / source_refs` 必填，前六段非空字符串，`source_refs` 非空字符串数组；`term` 重复报 `E_FIELD_OUT_OF_RANGE`。未新增错误码，结构错只用 `E_FIELD_MISSING` / `E_TYPE_MISMATCH` / `E_FIELD_OUT_OF_RANGE`。
+- **check**（`prd_checks.py`）：签名改为 `check_glossary(block, findings, text=None)`。块里有 `glossary` → 按块判（重复 term → `E_TERM_UNDEFINED`；`source_refs` 形状/锚点格式坏 → `E_TERM_NO_SOURCE`；使用侧仍按“反引号 + 全大写 token 不在 glossary/codes/EVENT_TYPES”判）；块里没有、正文有段落 → 回退旧正文判定；都没有 → 跳过。正文用例全部保留。
+- **接线**（`prd.py`）：`check_file`（含 `--stage list`）与 `register_file` 都传 `block` + `text`。
+- **文档**（`docs/PRD.draft.md`）：§3.1 顶层 13→14 并加 `glossary[]`；§3.2 加 glossary 子结构一行；§8 加 2026-11-01 变更一行。
+- **测试**（C-04 66→81，新增 15）：schema 侧 8 条（合法、非数组、缺字段、类型错、空字符串、source_refs 空、元素类型错、term 重复）；check 侧 5 条（块内命中、用法未定义、来源坏、term 重复、块优先于正文）；接线 2 条（`--stage list` 与 `register` 各拒一次块内未定义术语）。
+- **R4 复跑**：C-01 22、C-02 0/无变化、C-03 0、C-04 81、C-05 54、C-06 0 且 16 条全 `E_AC_UNREACHABLE`；全量 **814 tests OK / 0 skip / 0 failure**（R3 799，R4 +15）。**未改动的 rev11** 上 `{python} -m codist.prd check --stage list prd/PRD-0001.md` 仍退出 **0**。
+- **scope**：R4 单独 diff 2 条（`docs/PRD.draft.md`、`prd_schema.py`），均为 R4 授权；合并 worker 累计为 5 条授权文件，无第六个（见 §5）。
+
+## 11. 风险与债务
 
 - **G-49**（rev16，owner supervisor，到期 PRD rev12）：PRD rev11 无术语表，`check_glossary` 在真实 PRD 上未生效；补表与 operator 确认不在本任务。
 - **G-50**（rev16）：`tests/test_codes_have_fix.py` 写死 `len(CODES)`、且码表文档要手工同步两处；应改为从表格派生。本轮只按 R1.2 做 29→31。
