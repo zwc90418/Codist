@@ -1,0 +1,14 @@
+{
+  "demo/sample#01": {
+    "verdict": "prd",
+    "target": "REQ-02"
+  },
+  "demo/sample#02": {
+    "verdict": "prd",
+    "target": "REQ-02"
+  },
+  "demo/sample#03": {
+    "verdict": "out_of_scope",
+    "reason": "无未决"
+  }
+}

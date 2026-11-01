@@ -1,0 +1,941 @@
+{
+  "anchors": {
+    "codist/2026-10-21-decisions#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-decisions#02": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-decisions#03": {
+      "target": "codist/2026-10-21-decisions#04",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-decisions#04": {
+      "target": "REQ-19",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-decisions#05": {
+      "target": "codist/2026-10-21-supervisor#04",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-decisions#06": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-decisions#07": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-delivery#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-delivery#02": {
+      "target": "REQ-30",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-delivery#03": {
+      "target": "codist/2026-10-21-delivery#02",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-delivery#04": {
+      "target": "REQ-31",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-delivery#05": {
+      "target": "REQ-32",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-delivery#06": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-milestones#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-milestones#02": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-milestones#03": {
+      "target": "codist/2026-10-21-milestones#04",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-milestones#04": {
+      "target": "REQ-20",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-milestones#05": {
+      "target": "REQ-20",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-milestones#06": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-milestones#07": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-progress-report#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-progress-report#02": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-progress-report#03": {
+      "target": "codist/2026-10-21-progress-report#04",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-progress-report#04": {
+      "target": "REQ-33",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-progress-report#05": {
+      "target": "codist/2026-10-21-decisions#04",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-progress-report#06": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-progress-report#07": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-repair#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-repair#02": {
+      "target": "REQ-38",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-repair#03": {
+      "target": "codist/2026-10-21-repair#02",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-repair#04": {
+      "target": "REQ-38",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-repair#05": {
+      "target": "REQ-38",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-repair#06": {
+      "target": "REQ-38",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-repair#07": {
+      "target": "codist/2026-10-21-repair#04",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-rule-injection#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-rule-injection#02": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-rule-injection#03": {
+      "target": "codist/2026-10-21-rule-injection#04",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-rule-injection#04": {
+      "target": "REQ-29",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rule-injection#05": {
+      "target": "REQ-29",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rule-injection#06": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-rule-injection#07": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-rulings#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-rulings#02": {
+      "target": "REQ-20",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#03": {
+      "target": "REQ-20",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#04": {
+      "target": "REQ-20",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#05": {
+      "target": "REQ-11",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#06": {
+      "target": "REQ-11",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#07": {
+      "target": "REQ-29",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#08": {
+      "target": "REQ-29",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#09": {
+      "target": "REQ-29",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#10": {
+      "target": "REQ-29",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#11": {
+      "target": "REQ-34",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#12": {
+      "target": "REQ-30",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#13": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-scope-drift#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-scope-drift#02": {
+      "target": "REQ-35",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-scope-drift#03": {
+      "target": "REQ-35",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-scope-drift#04": {
+      "target": "REQ-36",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-scope-drift#05": {
+      "target": "REQ-37",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-scope-drift#06": {
+      "target": "codist/2026-10-21-scope-drift#03",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-scope-drift#07": {
+      "target": "codist/2026-10-21-scope-drift#03",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-scope-drift#08": {
+      "target": "REQ-39",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-scope-drift#09": {
+      "target": "REQ-35",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-skip#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-skip#02": {
+      "target": "REQ-06",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-skip#03": {
+      "target": "REQ-40",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-skip#04": {
+      "target": "REQ-40",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-skip#05": {
+      "target": "REQ-40",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-skip#06": {
+      "target": "REQ-40",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-supervisor#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-supervisor#02": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-supervisor#03": {
+      "target": "codist/2026-10-21-supervisor#04",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-supervisor#04": {
+      "target": "REQ-11",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-supervisor#05": {
+      "target": "REQ-11",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-supervisor#06": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-supervisor#07": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-traceability#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-traceability#02": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-traceability#03": {
+      "target": "codist/2026-10-21-traceability#04",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-traceability#04": {
+      "target": "REQ-28",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-traceability#05": {
+      "target": "codist/2026-10-21-decisions#04",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-traceability#06": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-traceability#07": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-22-drawing-refine#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-22-drawing-refine#02": {
+      "target": "REQ-04",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#03": {
+      "target": "REQ-41",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#04": {
+      "target": "REQ-27",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#05": {
+      "target": "REQ-42",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#06": {
+      "target": "REQ-43",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#07": {
+      "target": "REQ-42",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#08": {
+      "target": "REQ-42",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#09": {
+      "target": "REQ-45",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#10": {
+      "target": "REQ-46",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#11": {
+      "target": "REQ-37",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#12": {
+      "target": "REQ-44",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#13": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-22-requirement-consistency#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-22-requirement-consistency#02": {
+      "target": "REQ-52",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-requirement-consistency#03": {
+      "target": "REQ-52",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-requirement-consistency#04": {
+      "target": "REQ-53",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-review-round2#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-22-review-round2#02": {
+      "target": "REQ-47",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-review-round2#03": {
+      "target": "REQ-48",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-review-round2#04": {
+      "target": "REQ-49",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-review-round2#05": {
+      "target": "REQ-50",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-review-round2#06": {
+      "target": "REQ-25",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-review-round2#07": {
+      "target": "REQ-51",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-closure#02": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-closure#03": {
+      "target": "codist/2026-10-23-closure#04",
+      "verdict": "merged"
+    },
+    "codist/2026-10-23-closure#04": {
+      "target": "REQ-56",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#05": {
+      "target": "REQ-56",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#06": {
+      "target": "REQ-56",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#07": {
+      "target": "REQ-56",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#08": {
+      "target": "REQ-56",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#09": {
+      "target": "REQ-56",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#10": {
+      "target": "REQ-57",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#11": {
+      "target": "REQ-58",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#12": {
+      "target": "REQ-59",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#13": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-closure#14": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-closure#15": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-closure#16": {
+      "target": "REQ-60",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#17": {
+      "target": "REQ-58",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#18": {
+      "target": "REQ-59",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#19": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-closure#20": {
+      "target": "REQ-61",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#21": {
+      "target": "REQ-61",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#22": {
+      "target": "REQ-56",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-rev7#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-rev7#02": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-rev7#03": {
+      "target": "codist/2026-10-23-rev7#04",
+      "verdict": "merged"
+    },
+    "codist/2026-10-23-rev7#04": {
+      "target": "REQ-54",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-rev7#05": {
+      "target": "REQ-55",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-rev7#06": {
+      "target": "REQ-51",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-rev7#07": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-rev7#08": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/DRAWING.draft#01": {
+      "target": "REQ-21",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#02": {
+      "target": "REQ-21",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#03": {
+      "target": "REQ-21",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#04": {
+      "target": "REQ-22",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#05": {
+      "target": "REQ-22",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#06": {
+      "target": "REQ-22",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#07": {
+      "target": "REQ-22",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#08": {
+      "target": "REQ-23",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#09": {
+      "target": "REQ-23",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#10": {
+      "target": "REQ-23",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#11": {
+      "target": "REQ-23",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#12": {
+      "target": "codist/DRAWING.draft#13",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#13": {
+      "target": "REQ-24",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#14": {
+      "target": "REQ-24",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#15": {
+      "target": "REQ-24",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#16": {
+      "target": "REQ-24",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#17": {
+      "target": "REQ-25",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#18": {
+      "target": "codist/DRAWING.draft#17",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#19": {
+      "target": "codist/DRAWING.draft#17",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#20": {
+      "target": "codist/DRAWING.draft#17",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#21": {
+      "target": "codist/DRAWING.draft#17",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#22": {
+      "target": "codist/DRAWING.draft#17",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#23": {
+      "target": "codist/DRAWING.draft#17",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#24": {
+      "target": "codist/DRAWING.draft#17",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#25": {
+      "target": "codist/DRAWING.draft#17",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#26": {
+      "target": "codist/DRAWING.draft#17",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#27": {
+      "target": "REQ-26",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#28": {
+      "target": "codist/DRAWING.draft#29",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#29": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/DRAWING.draft#30": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/DRAWING.draft#31": {
+      "target": "codist/DRAWING.draft#32",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#32": {
+      "target": "REQ-27",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#33": {
+      "target": "REQ-27",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#34": {
+      "target": "REQ-27",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#35": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/FLOW.draft#01": {
+      "target": "REQ-06",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#02": {
+      "target": "REQ-06",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#03": {
+      "target": "codist/FLOW.draft#04",
+      "verdict": "merged"
+    },
+    "codist/FLOW.draft#04": {
+      "target": "REQ-06",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#05": {
+      "target": "REQ-06",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#06": {
+      "target": "REQ-06",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#07": {
+      "target": "codist/FLOW.draft#08",
+      "verdict": "merged"
+    },
+    "codist/FLOW.draft#08": {
+      "target": "REQ-07",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#09": {
+      "target": "REQ-07",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#10": {
+      "target": "REQ-07",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#11": {
+      "target": "codist/FLOW.draft#12",
+      "verdict": "merged"
+    },
+    "codist/FLOW.draft#12": {
+      "target": "REQ-08",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#13": {
+      "target": "REQ-08",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#14": {
+      "target": "REQ-08",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#15": {
+      "target": "REQ-08",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#16": {
+      "target": "REQ-08",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#17": {
+      "target": "REQ-08",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#18": {
+      "target": "REQ-08",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#19": {
+      "target": "codist/2026-10-21-decisions#04",
+      "verdict": "merged"
+    },
+    "codist/FLOW.draft#20": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/REQUIREMENTS.draft#01": {
+      "target": "REQ-01",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#02": {
+      "target": "REQ-01",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#03": {
+      "target": "REQ-01",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#04": {
+      "target": "REQ-06",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#05": {
+      "target": "codist/REQUIREMENTS.draft#06",
+      "verdict": "merged"
+    },
+    "codist/REQUIREMENTS.draft#06": {
+      "target": "REQ-02",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#07": {
+      "target": "REQ-02",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#08": {
+      "target": "REQ-03",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#09": {
+      "target": "REQ-09",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#10": {
+      "target": "REQ-05",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#11": {
+      "target": "REQ-05",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#12": {
+      "target": "REQ-10",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#13": {
+      "target": "REQ-04",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#14": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/REQUIREMENTS.draft#15": {
+      "target": "REQ-01",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#16": {
+      "target": "codist/REQUIREMENTS.draft#17",
+      "verdict": "merged"
+    },
+    "codist/REQUIREMENTS.draft#17": {
+      "target": "REQ-19",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#18": {
+      "target": "REQ-19",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#19": {
+      "target": "REQ-19",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#20": {
+      "target": "REQ-19",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#21": {
+      "target": "REQ-19",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#22": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/REVIEW.draft#01": {
+      "target": "REQ-12",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#02": {
+      "target": "codist/REVIEW.draft#03",
+      "verdict": "merged"
+    },
+    "codist/REVIEW.draft#03": {
+      "target": "REQ-12",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#04": {
+      "target": "REQ-12",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#05": {
+      "target": "REQ-13",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#06": {
+      "target": "codist/REVIEW.draft#07",
+      "verdict": "merged"
+    },
+    "codist/REVIEW.draft#07": {
+      "target": "REQ-14",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#08": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/REVIEW.draft#09": {
+      "target": "REQ-14",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#10": {
+      "target": "REQ-15",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#11": {
+      "target": "REQ-16",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#12": {
+      "target": "codist/REVIEW.draft#13",
+      "verdict": "merged"
+    },
+    "codist/REVIEW.draft#13": {
+      "target": "REQ-17",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#14": {
+      "target": "REQ-17",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#15": {
+      "target": "REQ-17",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#16": {
+      "target": "REQ-17",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#17": {
+      "target": "REQ-18",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#18": {
+      "target": "REQ-17",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#19": {
+      "target": "REQ-17",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#20": {
+      "target": "",
+      "verdict": "out_of_scope"
+    }
+  },
+  "schema": "codist/anchors-baseline@1"
+}

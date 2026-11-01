@@ -3,21 +3,25 @@
     {python} -m codist.sources index   # 打印所有章节锚点
     {python} -m codist.sources init    # 生成 coverage.json 骨架
     {python} -m codist.sources check   # 有未判定项则 exit 2
+    {python} -m codist.sources baseline --write  # 重建 docs/anchors.baseline.json
 
 带 ``--prd`` 时额外做双向核对：每个锚点的 target 必须真实存在，每条 REQ
-必须回指认领它的锚点。``prd register`` 用的就是同一套判定。
+必须回指认领它的锚点。``prd register`` 用的就是同一套判定。默认加载
+``docs/anchors.baseline.json``：锚点消失或 prd/to_prd 降级一律硬拒。
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping, Sequence
 
 from .prd_parse import parse_document
 from .sources_model import (
+    SOURCE_CODES,
     SOURCES_DIR,
     SourcesError,
     check,
@@ -31,13 +35,163 @@ from .sources_model import (
     skeleton,
 )
 
+BASELINE_NAME = "docs/anchors.baseline.json"
+BASELINE_SCHEMA = "codist/anchors-baseline@1"
+
+
+def _baseline_finding(code: str, path: str, message: str) -> dict[str, str]:
+    return {
+        "code": code,
+        "severity": "block",
+        "anchor": "",
+        "file": "",
+        "line": "",
+        "path": path,
+        "message": message,
+        "fix": SOURCE_CODES[code],
+    }
+
+
+def _retired_complete(entry: Mapping[str, Any]) -> bool:
+    """``retired[]`` 四段（id / reason / by / at）齐全才算作废。"""
+    raw = entry.get("retired")
+    items = raw if isinstance(raw, list) else ([raw] if isinstance(raw, dict) else [])
+    fields = ("id", "reason", "by", "at")
+    return any(
+        isinstance(item, dict)
+        and all(isinstance(item.get(key), str) and item.get(key).strip() for key in fields)
+        for item in items
+    )
+
+
+def check_baseline(
+    baseline: Mapping[str, Any],
+    anchors: Sequence[dict[str, Any]],
+    coverage: Mapping[str, Any],
+) -> list[dict[str, str]]:
+    """单调性：旧基线里的锚点不许消失，prd/to_prd 不许降级。
+
+    - 旧基线有、当前 reqdiscuss 没有 → 拒（除非当前判定 retired 且 retired[] 四段齐全）；
+    - 旧基线 prd/to_prd、当前 undecided/pending → 拒并写明降级；
+    - 新增锚点、target 换 REQ、其余判定变更 → 放行（PRD 升版会移动 target）。
+    """
+    findings: list[dict[str, str]] = []
+    known = {anchor["id"] for anchor in anchors}
+    for anchor_id in sorted(baseline):
+        old = baseline[anchor_id]
+        old_verdict = old.get("verdict") if isinstance(old, dict) else None
+        entry = coverage.get(anchor_id)
+        entry = entry if isinstance(entry, dict) else {}
+        new_verdict = entry.get("verdict")
+        if anchor_id not in known:
+            if new_verdict == "retired" and _retired_complete(entry):
+                continue
+            findings.append(
+                _baseline_finding(
+                    "E_ANCHOR_MISSING",
+                    anchor_id,
+                    f"锚点 {anchor_id} 在基线里，但当前 reqdiscuss 里已不存在；"
+                    "确需作废请写 retired[]（id/reason/by/at）",
+                )
+            )
+            continue
+        if old_verdict in {"prd", "to_prd"} and new_verdict in {"undecided", "pending"}:
+            findings.append(
+                _baseline_finding(
+                    "E_ANCHOR_MISSING",
+                    anchor_id,
+                    f"锚点 {anchor_id} 的判定从 {old_verdict} 降级为 {new_verdict}",
+                )
+            )
+    return findings
+
+
+def _resolve(root: Path, name: str) -> Path:
+    path = Path(name)
+    return path if path.is_absolute() else root / path
+
+
+def _read_baseline(path: Path) -> dict[str, Any]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise SourcesError(f"锚点基线不可用：{path}（{exc}）") from exc
+    if not isinstance(data, dict) or data.get("schema") != BASELINE_SCHEMA:
+        raise SourcesError(f"锚点基线 schema 必须是 {BASELINE_SCHEMA}")
+    anchors = data.get("anchors")
+    if not isinstance(anchors, dict):
+        raise SourcesError("锚点基线缺少 anchors 对象")
+    return anchors
+
+
+def _snapshot(
+    anchors: Sequence[dict[str, Any]], coverage: Mapping[str, Any]
+) -> dict[str, dict[str, str]]:
+    entries: dict[str, dict[str, str]] = {}
+    for anchor in anchors:
+        entry = coverage.get(anchor["id"])
+        entry = entry if isinstance(entry, dict) else {}
+        verdict = entry.get("verdict")
+        target = entry.get("target")
+        entries[anchor["id"]] = {
+            "verdict": verdict if isinstance(verdict, str) and verdict else "pending",
+            "target": target if isinstance(target, str) else "",
+        }
+    return entries
+
+
+def _baseline_bytes(entries: Mapping[str, Any]) -> bytes:
+    payload = {"schema": BASELINE_SCHEMA, "anchors": entries}
+    text = json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    return text.encode("utf-8")
+
+
+def _merged(targets: Sequence[Path]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    anchors: list[dict[str, Any]] = []
+    coverage: dict[str, Any] = {}
+    for directory in targets:
+        anchors.extend(project_anchors(directory))
+        coverage.update(load_coverage(directory))
+    return anchors, coverage
+
+
+def _baseline_write(root: Path, targets: Sequence[Path]) -> int:
+    path = root / BASELINE_NAME
+    old_bytes: bytes | None = None
+    old_anchors: dict[str, Any] | None = None
+    if path.exists():
+        old_bytes = path.read_bytes()
+        old_anchors = _read_baseline(path)
+
+    anchors, coverage = _merged(targets)
+    findings = check_baseline(old_anchors, anchors, coverage) if old_anchors is not None else []
+    if findings:
+        for item in findings:
+            print(f"  {item['code']}  {item['path']}  {item['message']}")
+            print(f"      → {item['fix']}")
+        print(f"{BASELINE_NAME}：{len(findings)} 个问题，未写入（旧字节保留）")
+        return 2
+
+    data = _baseline_bytes(_snapshot(anchors, coverage))
+    if old_bytes == data:
+        print(f"{BASELINE_NAME}：无变化")
+        return 0
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_bytes(data)
+    os.replace(temporary, path)
+    print(f"{BASELINE_NAME}：{len(anchors)} 个锚点，已写入")
+    return 0
+
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="codist.sources", description="需求讨论的覆盖检查")
-    parser.add_argument("command", choices=("index", "init", "check"))
+    parser.add_argument("command", choices=("index", "init", "check", "baseline"))
     parser.add_argument("--root", default=".", help="仓库根目录")
     parser.add_argument("--project", default=None, help="只处理某个项目子目录")
     parser.add_argument("--prd", default=None, help="用一份 PRD 草稿做双向核对")
+    parser.add_argument("--baseline", default=None, help=f"锚点基线路径（默认 {BASELINE_NAME}）")
+    parser.add_argument("--write", action="store_true", help="baseline 子命令：重建并写盘")
     parser.add_argument("--json", action="store_true", help="以 JSON 输出")
     return parser
 
@@ -91,7 +245,10 @@ def _init(directory: Path) -> None:
 
 
 def _check(
-    directory: Path, as_json: bool, prd: dict[str, Any] | None
+    directory: Path,
+    as_json: bool,
+    prd: dict[str, Any] | None,
+    baseline_findings: Sequence[dict[str, str]] = (),
 ) -> int:
     anchors = project_anchors(directory)
     coverage = load_coverage(directory)
@@ -105,6 +262,7 @@ def _check(
                 prd_undecided(prd),
             )
         )
+    findings.extend(baseline_findings)
     if as_json:
         print(json.dumps({"project": directory.name, "findings": findings}, ensure_ascii=False, indent=2))
     elif findings:
@@ -116,6 +274,28 @@ def _check(
     else:
         print(f"{directory.name}：全部章节都有判定")
     return 2 if findings else 0
+
+
+def _check_baseline_findings(
+    root: Path, targets: Sequence[Path], option: str | None, prd_given: bool
+) -> list[dict[str, str]]:
+    """按需加载默认或显式基线；缺文件是硬拒，不是静默跳过。"""
+    if option is None and not prd_given:
+        return []
+    default = option is None
+    path = root / BASELINE_NAME if default else _resolve(root, option)
+    if not path.is_file():
+        shown = BASELINE_NAME if default else option
+        return [
+            _baseline_finding(
+                "E_ANCHOR_MISSING",
+                str(shown),
+                f"锚点基线不存在：{shown}；先跑 {{python}} -m codist.sources baseline --write",
+            )
+        ]
+    old = _read_baseline(path)
+    anchors, coverage = _merged(targets)
+    return check_baseline(old, anchors, coverage)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -141,6 +321,15 @@ def main(argv: list[str] | None = None) -> int:
         for directory in targets:
             _init(directory)
         return 0
+    if args.command == "baseline":
+        if not args.write:
+            print("codist.sources baseline 需要 --write", file=sys.stderr)
+            return 3
+        try:
+            return _baseline_write(root, targets)
+        except SourcesError as exc:
+            print(str(exc), file=sys.stderr)
+            return 3
 
     prd: dict[str, Any] | None = None
     if args.prd:
@@ -150,9 +339,16 @@ def main(argv: list[str] | None = None) -> int:
             print(str(exc), file=sys.stderr)
             return 3
 
+    try:
+        baseline_findings = _check_baseline_findings(root, targets, args.baseline, prd is not None)
+    except SourcesError as exc:
+        print(str(exc), file=sys.stderr)
+        return 3
+
     status = 0
-    for directory in targets:
-        status = max(status, _check(directory, args.json, prd))
+    for index, directory in enumerate(targets):
+        extra = baseline_findings if index == 0 else []
+        status = max(status, _check(directory, args.json, prd, extra or ()))
     return status
 
 

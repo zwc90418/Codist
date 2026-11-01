@@ -45,6 +45,7 @@ SOURCE_CODES: dict[str, str] = {
     "E_SRC_UNRESOLVED": "PRD 已经写出来了，这条还停在 to_prd：改成 prd 并写上 target",
     "E_SRC_UNDECIDED_DROPPED": "把该未决项写进 PRD 的 undecided[]（id / item / owner / blocks）",
     "E_SRC_UNDECIDED_UNKNOWN": "PRD 里多了一个账本没有的未决项：要么删掉，要么在账本里加一个 undecided 锚点认领它",
+    "E_ANCHOR_MISSING": "恢复基线里的锚点，或按单调规则先改基线再重建",
 }
 
 

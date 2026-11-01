@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import tempfile
 import unittest
@@ -361,6 +363,35 @@ class CommandTest(unittest.TestCase):
             data["anchors"][anchor_id].update(entry)
         path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
 
+    def _baseline_payload(self) -> dict:
+        return {
+            "schema": "codist/anchors-baseline@1",
+            "anchors": {
+                A1: {"verdict": "prd", "target": "REQ-01"},
+                A2: {"verdict": "out_of_scope", "target": ""},
+                A3: {"verdict": "out_of_scope", "target": ""},
+            },
+        }
+
+    def _write_baseline(self) -> Path:
+        path = self.root / "docs" / "anchors.baseline.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            json.dumps(self._baseline_payload(), ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        return path
+
+    def _aligned(self) -> None:
+        self.assertEqual(main(["init", "--root", str(self.root)]), 0)
+        self._decide(
+            {
+                A1: {"verdict": "prd", "target": "REQ-01"},
+                A2: {"verdict": "out_of_scope", "reason": "无未决"},
+                A3: {"verdict": "merged", "target": A1},
+            }
+        )
+
     def test_init_then_check_reports_pending(self) -> None:
         self.assertEqual(main(["init", "--root", str(self.root)]), 0)
         self.assertTrue((self.directory / "coverage.json").exists())
@@ -383,32 +414,55 @@ class CommandTest(unittest.TestCase):
         self.assertEqual(main(["check", "--root", str(self.root), "--project", "nope"]), 3)
 
     def test_prd_cross_check_passes_when_both_sides_agree(self) -> None:
-        self.assertEqual(main(["init", "--root", str(self.root)]), 0)
-        self._decide(
-            {
-                A1: {"verdict": "prd", "target": "REQ-01"},
-                A2: {"verdict": "out_of_scope", "reason": "无未决"},
-                A3: {"verdict": "out_of_scope", "reason": "结论并入 REQ-01"},
-            }
-        )
+        self._aligned()
+        self._write_baseline()
         path = self.root / "prd" / "PRD-0001.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         write_prd(path, [{"req_id": "REQ-01", "source_refs": [A1]}])
         self.assertEqual(main(["check", "--root", str(self.root), "--prd", str(path)]), 0)
 
     def test_prd_cross_check_catches_missing_backref(self) -> None:
-        self.assertEqual(main(["init", "--root", str(self.root)]), 0)
-        self._decide(
-            {
-                A1: {"verdict": "prd", "target": "REQ-01"},
-                A2: {"verdict": "out_of_scope", "reason": "无未决"},
-                A3: {"verdict": "out_of_scope", "reason": "结论并入 REQ-01"},
-            }
-        )
+        self._aligned()
+        self._write_baseline()
         path = self.root / "prd" / "PRD-0001.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         write_prd(path, [{"req_id": "REQ-01", "source_refs": [A2]}])
         self.assertEqual(main(["check", "--root", str(self.root), "--prd", str(path)]), 2)
+
+    def test_prd_check_rejects_when_default_baseline_is_missing(self) -> None:
+        self._aligned()
+        path = self.root / "prd" / "PRD-0001.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_prd(path, [{"req_id": "REQ-01", "source_refs": [A1]}])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = main(["check", "--root", str(self.root), "--prd", str(path)])
+        self.assertEqual(code, 2)
+        self.assertIn("E_ANCHOR_MISSING", out.getvalue())
+        self.assertFalse((self.root / "docs" / "anchors.baseline.json").exists())
+
+    def test_prd_check_accepts_an_explicit_baseline(self) -> None:
+        self._aligned()
+        path = self.root / "prd" / "PRD-0001.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_prd(path, [{"req_id": "REQ-01", "source_refs": [A1]}])
+        explicit = self.root / "explicit-baseline.json"
+        explicit.write_text(
+            json.dumps(self._baseline_payload(), ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        code = main(
+            [
+                "check",
+                "--root",
+                str(self.root),
+                "--prd",
+                str(path),
+                "--baseline",
+                str(explicit),
+            ]
+        )
+        self.assertEqual(code, 0)
 
     def test_unreadable_prd_is_a_calling_error(self) -> None:
         self.assertEqual(main(["init", "--root", str(self.root)]), 0)

@@ -1,0 +1,21 @@
+{
+  "schema": "codist/anchors-baseline@1",
+  "anchors": {
+    "demo/sample#01": {
+      "verdict": "prd",
+      "target": "REQ-01"
+    },
+    "demo/sample#02": {
+      "verdict": "out_of_scope",
+      "target": ""
+    },
+    "demo/sample#03": {
+      "verdict": "out_of_scope",
+      "target": ""
+    },
+    "demo/sample#04": {
+      "verdict": "out_of_scope",
+      "target": ""
+    }
+  }
+}
