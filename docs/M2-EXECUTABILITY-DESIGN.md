@@ -248,7 +248,7 @@ operator 2026-11-01 澄清：收据就是**会话里的授权**，不需要机�
 
 1. 反例夹具入库：`tests/fixtures/executability/` 12 组，每组带 `expected_codes`；先作为 DRW-0004 的 AC 输入。
 2. PRD rev13：登记 REQ-62…REQ-71（M2）与 REQ-72（M4）+ `glossary` 补 `dispatch`/`receipt`/`verdict`/`finding`/`pass`（D-1）；不注册子句 id 与术语使用侧闭环。变更清单见 `docs/PRD-0001.rev13-delta.md`。
-3. `plan.milestones.json` 重新 confirm（rev3：新 REQ 归属 + M4 `to_state` 扩写）。
+3. `plan.milestones.json` 重新 confirm（rev3：新 REQ 归属 + M2/M4 起止状态 + prd rev13 哈希）。**已完成：seq 66。**
 4. DRW-0002 rev16：`ledger_core` 显式移交（`@2` 不变）。
 5. DRW-0003 → DRW-0004 → DRW-0005 依序施工；每次注册前按 §3.7.4 出评审记录（PRD 另需 operator 当版确认）。
 6. M2 收口时用评估器跑 operator 的需求讨论，出"机器通过率 vs 人工待补"的差距报告（外加一段 agent review 记录）。

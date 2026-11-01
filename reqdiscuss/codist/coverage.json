@@ -1255,6 +1255,76 @@
       "reason": "文档自身的变更历史",
       "title": "9. 变更记录",
       "verdict": "out_of_scope"
+    },
+    "codist/2026-11-01-m2-executability#01": {
+      "title": "P1 交付物与 AC 必须被认领任务真跑",
+      "verdict": "prd",
+      "target": "REQ-62"
+    },
+    "codist/2026-11-01-m2-executability#02": {
+      "title": "P2 公开码、开关、子命令反向追溯",
+      "verdict": "prd",
+      "target": "REQ-63"
+    },
+    "codist/2026-11-01-m2-executability#03": {
+      "title": "P3 不可达 AC 在出图与收口是硬门",
+      "verdict": "prd",
+      "target": "REQ-64"
+    },
+    "codist/2026-11-01-m2-executability#04": {
+      "title": "P4 里程碑覆盖闭包由计算得出",
+      "verdict": "prd",
+      "target": "REQ-65"
+    },
+    "codist/2026-11-01-m2-executability#05": {
+      "title": "P5 PRD 升版的影响面",
+      "verdict": "prd",
+      "target": "REQ-66"
+    },
+    "codist/2026-11-01-m2-executability#06": {
+      "title": "P6 骨架生成器与注册门",
+      "verdict": "prd",
+      "target": "REQ-67"
+    },
+    "codist/2026-11-01-m2-executability#07": {
+      "title": "P7 评估器：机器通过率与待评审清单",
+      "verdict": "prd",
+      "target": "REQ-68"
+    },
+    "codist/2026-11-01-m2-executability#08": {
+      "title": "P8 图纸自证一致性",
+      "verdict": "prd",
+      "target": "REQ-69"
+    },
+    "codist/2026-11-01-m2-executability#09": {
+      "title": "P9 锚点内容哈希",
+      "verdict": "prd",
+      "target": "REQ-70"
+    },
+    "codist/2026-11-01-m2-executability#10": {
+      "title": "P10 产物闭包：先产后用",
+      "verdict": "prd",
+      "target": "REQ-71"
+    },
+    "codist/2026-11-01-m2-executability#11": {
+      "title": "P11 制品评审：机器校验之后再过一遍",
+      "verdict": "prd",
+      "target": "REQ-72"
+    },
+    "codist/2026-11-01-m2-executability#12": {
+      "title": "P12 范围变更账并入 REQ-35",
+      "verdict": "prd",
+      "target": "REQ-35"
+    },
+    "codist/2026-11-01-m2-executability#13": {
+      "title": "不做与暂缓的取舍",
+      "verdict": "out_of_scope",
+      "reason": "取舍记录：capabilities[]/prd@3、子句 id、术语闭环、步骤级产物、符号类产物本轮都不做，理由见本节；落点已在 P1–P12 与 REQ-72 里，本节不作为需求的来路"
+    },
+    "codist/2026-11-01-m2-executability#14": {
+      "title": "落点索引",
+      "verdict": "out_of_scope",
+      "reason": "索引：锚点到 REQ/AC 的对照表，落点已写进各条需求的 source_refs，本节只是给读者查"
     }
   },
   "schema": "codist/source-coverage@1"

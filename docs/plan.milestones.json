@@ -11,10 +11,10 @@
       "after": [
         "M1"
       ],
-      "from_state": "图能出，但一动工就改不了",
+      "from_state": "图能出，但全检过了也可能执行不了，一动工就改不了",
       "id": "M2",
-      "scope": "变更、预算与收口",
-      "to_state": "图能改、能插 repair、预算到顶会跳闸、里程碑能收口"
+      "scope": "可执行性与收口",
+      "to_state": "图纸的每条判定都有事实支撑：交付物真跑、能力反向追溯、覆盖闭包、自证与产物闭包、锚点哈希全部生效；图能改、能插 repair、预算到顶会跳闸、里程碑能收口"
     },
     {
       "after": [
@@ -31,8 +31,8 @@
       ],
       "from_state": "任务到 completed 就停住",
       "id": "M4",
-      "scope": "评审闭环",
-      "to_state": "同一任务被评审收口到 accepted，整轮离线跑通"
+      "scope": "评审闭环（任务与制品）",
+      "to_state": "同一任务被评审收口到 accepted，且 PRD、里程碑、图纸注册前过一次制品评审，整轮离线跑通"
     },
     {
       "after": [
@@ -54,9 +54,9 @@
     }
   ],
   "prd": {
-    "hash": "1eb25598c9a6d983fc1474fd0887932f764670d389f26c552c10b0ff1f29ea51",
+    "hash": "956bf6a65c6837534fdf5dae499bef7d70290503a4878b0c00010300f9fd362d",
     "id": "PRD-0001",
-    "rev": 12
+    "rev": 13
   },
   "requirement_milestone": {
     "REQ-01": "M1",
@@ -119,7 +119,18 @@
     "REQ-58": "M2",
     "REQ-59": "M2",
     "REQ-60": "M1",
-    "REQ-61": "M1"
+    "REQ-61": "M1",
+    "REQ-62": "M2",
+    "REQ-63": "M2",
+    "REQ-64": "M2",
+    "REQ-65": "M2",
+    "REQ-66": "M2",
+    "REQ-67": "M2",
+    "REQ-68": "M2",
+    "REQ-69": "M2",
+    "REQ-70": "M2",
+    "REQ-71": "M2",
+    "REQ-72": "M4"
   },
   "schema": "codist/plan-milestones@1"
 }

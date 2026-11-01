@@ -55,6 +55,6 @@
 
 1. ✅ 设计文档按本文修订（v2）。
 2. ⬜ 12 组反例从 `%TEMP%` 搬成 `tests/fixtures/executability/`，每组标 `expected_codes`。
-3. ⬜ PRD rev13：登记 REQ-62…71（M2）与 REQ-72（M4）+ `glossary` 补五词（D-1）；不注册子句 id 与术语使用侧闭环；变更清单见 `docs/PRD-0001.rev13-delta.md`。
-4. ⬜ `plan.milestones.json` 重新 confirm（rev3：新 REQ 归属 + M4 `to_state` 扩写 + prd rev13 哈希）。
+3. ✅ PRD rev13：登记 REQ-62…71（M2）与 REQ-72（M4）+ `glossary` 补五词（D-1）；不注册子句 id 与术语使用侧闭环；变更清单见 `docs/PRD-0001.rev13-delta.md`。
+4. ✅ `plan.milestones.json` 重新 confirm 到 rev3（seq 66：新 REQ 归属 + M2/M4 起止状态 + prd rev13 哈希）。
 5. ⬜ 每次注册前出 `reviews/<ARTIFACT>-rev<n>.md`（机器结果 + 逐条意见 + 结论 + 授权来源）；PRD 另需 operator 当版确认。
