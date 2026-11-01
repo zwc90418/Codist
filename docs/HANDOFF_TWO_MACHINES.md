@@ -22,17 +22,17 @@ cd Codist
 
 `{python}` 必须是 **≥3.12 的真实解释器**（Windows 上别用应用商店别名）。缺 `ledger/HEAD.json` 是正常的（忽略文件，冷启动重建）。
 
-## 1. 当前权威状态（2026-10-27 00:0x）
+## 1. 当前权威状态（2026-11-01 18:4x）
 
 | 对象 | 值 |
 |---|---|
-| PRD | `PRD-0001` **rev11**（`975fdf07…`），61 REQ / 80 AC |
+| PRD | `PRD-0001` **rev12**（`1eb25598…`，账本 seq 63），61 REQ / 80 AC，机器块带 `glossary[]` 6 条 |
 | 施工合同 | `DRW-0002` **rev15**，`schema = codist/drawing@2`，`drawing_hash = 3e0cc28c…`，账本 **seq 61** |
 | 旧合同 | `DRW-0001` **rev24**（`@2`，钉 PRD rev11，**已注册**，账本 **seq 62**，`drawing_hash = feabbf4e…`）；rev23 是上一版（钉 rev8） |
-| 账本 | **62 条事件**（append-only；`ledger/current.jsonl` 是唯一真值） |
-| 测试 | **797 个离线测试**，0 skip |
+| 账本 | **63 条事件**（append-only；`ledger/current.jsonl` 是唯一真值） |
+| 测试 | **829 个离线测试**，0 skip |
 | 门禁 | `prd check`（0 退出，16 条 warning 全 `E_AC_UNREACHABLE`）/ `sources check --prd`（含锚点基线）/ `milestones check` / `plan --check` / 两图 `drawing check` / `--require-checks` / `ledger verify --full` / `doctor` / `portability check --all`（清理 0、冻结 69）= **全 0** |
-| 施工进度 | **T01–T08 已收口**；剩 T09（账本封套）、T10（收口） |
+| 施工进度 | **T01–T09 已收口**；剩 T10（收口） |
 | 交接 HEAD | 以 `git rev-parse HEAD` 为准（本文写入时是本地最新提交，已 push） |
 
 ## 2. 已经做完的（可以依赖的事实）
@@ -79,6 +79,12 @@ T06 走了 6 个修轮（codex 第 6→10 轮），T07 走了 3 个（第 11→1
 - 现状：**797 tests OK / 0 skip**；C-06 是 16 条 warning（AC-76 因新测试转可达，少了 1 条）。
 - **术语表在真实 PRD 上仍惰性**：rev11 没有术语表段落，祖父条款让它不报（**G-49**）。补表 = PRD rev12，要 operator 确认。这一条不能对外说成“PRD 已被术语约束”。
 
+### 2.7 PRD rev12 与 T09（2026-11-01）
+
+- **PRD rev12**（账本 seq 63，prd_hash = 1eb25598…）：机器块新增 `glossary[]` 6 条（HEAD / snapshot / archive / segment / ledger / drawing），每条含定义、写者、时机、字段、空态与来源锚点；digest 不变（需求/验收没动）。代签依据 operator 2026-11-01 指令。
+- **T09**（dispatch/DRW-0002/T09/review.md）：ledger_core.envelope_report 纯函数、erify --schema / --payload-limit 两个只读模式、	ests/test_ledger_head.py 两态缓存等价；两轮 codex 评审判「能收」。P1 是“inf / 孤立代理让 CLI 崩”，修在 T09 内。
+- 全量 **829 tests OK / 0 skip**；erify --schema = 11 字段 / 31 类 / 63 事件。
+- 债务 **G-52**：dispatch/** 收据没有属主声明，scope_drift 对修改过的收据报 E_OWNER_UNKNOWN；图纸 rev16 处理。
 ## 3. 没做完的（换机后从这里接）
 
 ### 3.1 DRW-0001 rev24：已注册（2026-10-27）
@@ -87,7 +93,7 @@ T06 走了 6 个修轮（codex 第 6→10 轮），T07 走了 3 个（第 11→1
 - 五遍独立只读干跑；最后一遍结论"除签前准备外无阻断"；p2 债务 G-46/G-47/G-48 已挂账。
 - `dispatch/DRW-0001/dry-run.md` 是本稿的总干跑记录：对象、rev24、完整哈希、缺口 1–6 的逐条处置与人工时间核验。
 
-### 3.2 T09 / T10：没派工（T08 已收口，见 §2.6）
+### 3.2 T10：没派工（T08/T09 已收口，见 §2.6/§2.7）
 
 | 任务 | 缺什么 | 影响 |
 |---|---|---|
