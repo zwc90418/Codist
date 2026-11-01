@@ -1,14 +1,13 @@
 {
-  "demo/sample#01": {
-    "verdict": "prd",
-    "target": "REQ-01"
-  },
-  "demo/sample#02": {
-    "verdict": "out_of_scope",
-    "reason": "无未决"
-  },
-  "demo/sample#03": {
-    "verdict": "merged",
-    "target": "demo/sample#01"
+  "schema": "codist/anchors-baseline@1",
+  "anchors": {
+    "demo/sample#01": {
+      "verdict": "prd",
+      "target": "REQ-01"
+    },
+    "demo/sample#02": {
+      "verdict": "out_of_scope",
+      "target": ""
+    }
   }
 }

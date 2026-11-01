@@ -23,6 +23,9 @@ from codist.sources_model import (
     skeleton,
 )
 
+ROOT = Path(__file__).resolve().parents[1]
+BASELINE_MISSING = ROOT / "tests" / "fixtures" / "sources" / "baseline-missing.json"
+
 DOC = """# 需求记录
 
 ## 背景
@@ -428,6 +431,17 @@ class CommandTest(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         write_prd(path, [{"req_id": "REQ-01", "source_refs": [A2]}])
         self.assertEqual(main(["check", "--root", str(self.root), "--prd", str(path)]), 2)
+
+    def test_baseline_missing_an_anchor_does_not_reject_a_new_anchor(self) -> None:
+        self._aligned()
+        path = self.root / "prd" / "PRD-0001.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_prd(path, [{"req_id": "REQ-01", "source_refs": [A1]}])
+        baseline = self.root / "docs" / "anchors.baseline.json"
+        baseline.parent.mkdir(parents=True, exist_ok=True)
+        baseline.write_bytes(BASELINE_MISSING.read_bytes())
+        code = main(["check", "--root", str(self.root), "--prd", str(path)])
+        self.assertEqual(code, 0)
 
     def test_prd_check_rejects_when_default_baseline_is_missing(self) -> None:
         self._aligned()
