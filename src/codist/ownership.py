@@ -29,6 +29,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, Iterable, Sequence
 
 from .canonical import canonical_bytes
+from .declarations import drawing_hash
 from .drawing_codes import drawing_finding
 from .drawing_parse import parse_document
 from .drawing_registry import load_registry
@@ -71,16 +72,24 @@ def handover_entries(block: dict[str, Any]) -> tuple[Handover, ...]:
     return tuple(result)
 
 
+def registered_ids(root: str | Path = ".") -> set[str]:
+    """注册表里的图号：移交的“承接图已注册”按它判，不看工作树当前内容。"""
+    return {entry["drawing_id"] for entry in load_registry(root)
+            if isinstance(entry.get("drawing_id"), str)}
+
+
 def handover_map(
-    blocks: Sequence[dict[str, Any]], *, candidate: str | None = None
+    blocks: Sequence[dict[str, Any]], *, candidate: str | None = None,
+    registered: Iterable[str] | None = None,
 ) -> dict[str, Handover]:
     """模块 → 生效条目：承接图必须在已注册集合里（或本次注册的候选图）。
 
     ``blocks`` 是已注册图纸的最新块；``candidate`` 是正在注册的 drawing_id，用于让
     “本次注册就会生效”的条目参与判定，否则承接图自己注册时会被判成重复声明。
     """
-    active = {block.get("drawing_id") for block in blocks
-              if isinstance(block.get("drawing_id"), str)}
+    active = set(registered or ())
+    active |= {block.get("drawing_id") for block in blocks
+               if isinstance(block.get("drawing_id"), str)}
     if isinstance(candidate, str):
         active.add(candidate)
     result: dict[str, Handover] = {}
@@ -394,8 +403,14 @@ def load_owners(root: str | Path = ".") -> tuple[OwnerEntry, ...]:
 
 
 def _latest_blocks(root: str | Path) -> list[dict[str, Any]]:
-    """已注册图纸（registry 顺序、每图取最新 revision）。"""
+    """已注册图纸（registry 顺序、每图取最新 revision）。
+
+    REQ-73 要求“只读已注册产物”，所以这里不只比 revision：机器块的
+    ``drawing_hash`` 必须等于注册表里那一条的哈希。同一版号在注册后被改写
+    （没重新注册）的块因此不算已注册，也不会改变写权。
+    """
     latest: dict[str, int] = {}
+    hashes: dict[tuple[str, int], str] = {}
     order: list[str] = []
     for entry in load_registry(root):
         drawing_id, revision = entry.get("drawing_id"), entry.get("revision")
@@ -404,6 +419,8 @@ def _latest_blocks(root: str | Path) -> list[dict[str, Any]]:
         if drawing_id not in latest:
             order.append(drawing_id)
         latest[drawing_id] = max(latest.get(drawing_id, revision), revision)
+        if isinstance(entry.get("drawing_hash"), str):
+            hashes[(drawing_id, revision)] = entry["drawing_hash"]
     blocks: list[dict[str, Any]] = []
     for drawing_id in order:
         path = Path(root) / "drawings" / f"{drawing_id}.md"
@@ -413,8 +430,16 @@ def _latest_blocks(root: str | Path) -> list[dict[str, Any]]:
             block, errors = parse_document(path.read_text(encoding="utf-8"))
         except (OSError, UnicodeError):
             continue
-        if block is not None and not errors and block.get("revision") == latest[drawing_id]:
-            blocks.append(block)
+        if block is None or errors or block.get("revision") != latest[drawing_id]:
+            continue
+        registered = hashes.get((drawing_id, latest[drawing_id]))
+        try:
+            current = drawing_hash(block)
+        except (TypeError, ValueError, KeyError):
+            continue
+        if registered is not None and registered != current:
+            continue
+        blocks.append(block)
     return blocks
 
 
@@ -514,7 +539,7 @@ def owner_of(drawing_id: str, path: str, *, root: str | Path = ".",
     """图纸作用域下的属主派生；未命中抛 ``OwnershipError``。"""
     path = relative_path(path)
     documents = list(blocks) if blocks is not None else _latest_blocks(root)
-    handed = handover_map(documents)
+    handed = handover_map(documents, registered=None if blocks is not None else registered_ids(root))
     candidates = _candidates(documents, path)
     if candidates:
         for _, module, _task in candidates:

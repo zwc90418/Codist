@@ -359,3 +359,23 @@ T03 记录数 22（机器 decisions=22）；D-01（:1562）有“无移交 + 两
 | 33 | 已改：T12 改成 `kind: baseline`（换夹具不改实现），`must_not` 写明“不得改实现”，不再硬凑 authority |
 
 复核：`rev17` 的 `handover` 共 13 条（6 条自持 + 7 条交出），`drawing check --stage list` 通过后跑 full。
+
+
+## rev18 干跑：T12 缩到最小稳定机制（rev18）
+
+范围只有一件事：把 T12 从“自足 root”改成“夹具 milestone 改指 M6”。这一版是评审逼出来的：
+rev17 的 T12 救不了 M1 的 C-05，还会随 PRD 升版漂。
+
+### 缺口
+
+34. T12 说“自足 root”，但 M1 的 C-05 命令指的还是旧夹具路径，换路径等于让已受理的断言失效。
+35. 自足 root 要自带 PRD、plan 与账本：PRD 每版都会涨，复制一份就是制造第二个会漂的真相。
+
+### 处置
+
+| # | 处置 |
+|---|---|
+| 34 | 已改：不动路径，只把夹具的 `milestone` 从 M2 改指 M6（前置 M5，M1–M4 期间永远未收口）；C-05 一个字不改 |
+| 35 | 已改：自足 root 顺延为 G-10，理由与替代方案写进 `dispatch/DRW-0002/T12/receipt.md` |
+
+复核：`rev18` 的块哈希 `299a9bd7…`；`drawing check --stage list` 通过后跑 full。

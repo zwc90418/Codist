@@ -90,6 +90,19 @@ class HandoverDataTest(unittest.TestCase):
         after = owner_of("DRW-0101", PREFIX, blocks=[first, second, _block("DRW-0103", "T01")])
         self.assertEqual((after.rule, after.drawing, after.name), (1, "DRW-0103", "T01"))
 
+    def test_registered_target_survives_worktree_drift(self) -> None:
+        """承接图的注册事实在注册表里，不在工作树里：同版改写不许把写权退回去。"""
+        first = _block("DRW-0101", "T09")
+        second = _block("DRW-0102", "T09", [
+            _entry("DRW-0102", "T09"),
+            _entry("DRW-0103", "T01"),
+        ])
+
+        handed = handover_map([first, second],
+                              registered={"DRW-0101", "DRW-0102", "DRW-0103"})
+        self.assertEqual((handed[MODULE].to_drawing, handed[MODULE].to_task),
+                         ("DRW-0103", "T01"))
+
     def test_shape_errors_are_reported(self) -> None:
         block = _block("DRW-0101", "T09", [
             {"module": MODULE, "to_drawing": "DRW-0103", "to_task": "T01"},

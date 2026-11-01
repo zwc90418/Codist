@@ -36,3 +36,30 @@
 | 12 | 已改：T02 补 `determinism{sort_keys, clock, input_hash}`：摘要按排序后取值，时钟可注入，输入哈希即 evidence_digest |
 
 复核：`drawing check --stage list` 通过后跑 `--require-checks` 的 full，再走两路评审与签名。
+
+
+## rev2 干跑：签后复核的五条（rev2）
+
+签后复核（codex）报了 5 条必须 rev2 修的问题。这一版只改合同口径与两处实现，不重画。
+
+### 缺口
+
+15. check 的退出码在 T02/D-04 与 T07/D-01 里被写成“未收口退 2”，与“confirm 先跑同一判据”互相矛盾。
+16. W-02 的负例仍把“图 scope 含别的里程碑 REQ”当反例，会把 DRW-0001（含 M3 的 REQ-06）也拒掉。
+17. 交付物改名 	ests/test_contract_closure_e2e.py，但 C-03 的命令还写 	ests.test_closure_e2e。
+18. C-05 拿本仓的 check --milestone M2 当自己的负例：M2 补齐后它会退 0，这条证据永远过不了。
+19. 只按工作树哈希钉版还不够：承接图的块一漂移就从 active 集合消失，写权退回旧图。
+
+### 处置
+
+| # | 处置 |
+|---|---|
+| 15 | 已改：判据全绿 check 退 0（与事件无关）；有缺口 check/confirm 都退 2 且不写；confirm 只在全绿时写、重复写幂等退 0。四处同步 |
+| 16 | 已改：负例改成“摘掉一条 REQ 的覆盖”；must_not 写明反向归属约束归 REQ-65 |
+| 17 | 已改：C-03 与 T07 的证据同步改 	ests.test_contract_closure_e2e |
+| 18 | 已改：C-05 改成隔离副本上的固定缺口，由 	ests.test_milestone_close 内部断言退 2；外层退 0 |
+| 19 | 已改：handover_map 的 active 集合取注册表图号（
+egistered_ids），工作树漂移不再撤销既有移交；新增收据 	est_registered_target_survives_worktree_drift |
+
+复核：
+ev2 的块哈希 2278903e…；drawing check --stage list 通过后跑 --require-checks。
