@@ -26,7 +26,7 @@ from . import checklist, closure_model, ledger_core, ledger_codes, ledger_store,
 from .canonical import sha256_hex
 from .drawing_codes import DRAWING_CODES
 
-EVIDENCE_TIMEOUT = 600
+EVIDENCE_TIMEOUT = 30
 CLOSURE_SCHEMA = "codist/closure@1"
 PLAN_PATH = "docs/plan.milestones.json"
 PROJECTION_NOTE = "事件级收口：事件是权威，本文件是投影。"
@@ -188,7 +188,7 @@ def _l1_inputs(
         elif item["kind"] == "command":
             item.update({"cmd": verify.get("cmd"), "expect_exit": verify.get("expect_exit")})
         elif item["kind"] == "manual":
-            item["manual_status"] = checklist.manual_status(root, ac_id)
+            item["manual_status"] = checklist.manual_status(root, ac_id, milestone)
         elif item["kind"] == "file":
             item.update({"path": verify.get("path"), "contains": verify.get("contains")})
         acs.append(item)
