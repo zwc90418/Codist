@@ -22,7 +22,10 @@ import tempfile
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from . import checklist, closure_model, ledger_core, ledger_codes, ledger_store, ownership, plan_model
+from . import (
+    checklist, closure_model, ledger_core, ledger_codes, ledger_store, ownership,
+    plan_model, prd_consistency,
+)
 from .canonical import sha256_hex
 from .drawing_codes import DRAWING_CODES
 
@@ -294,11 +297,12 @@ def _run_command(item: Mapping[str, Any], root: Path, state: dict[str, Any],
     if argv is None:
         return {"actual_exit": None, "output_sha256": None,
                 "content_sha256": None, "error": "命令为空"}
-    if any("codist.closure" in part for part in argv) or any(
-            name in part for part in argv
-            for name in ("test_milestone_frozen", "test_contract_closure_e2e")):
-        # 证据里自指 closure 会无限递归；按“自指跳过”处理，不计失败。
-        result = {"actual_exit": 0, "isolated": False, "self_skipped": True,
+    if "codist.closure" in argv and not ({"--help", "-h"} & set(argv)):
+        # 证据里再跑 closure 不是“另一条证据”，而是把整份收口证据重跑一遍（M1 的
+        # 186 条里还有整仓 unittest discover），等价于把收口变成递归。这里显式记
+        # “未执行”，并在 finding/证据里带 self_skipped 标记——不再伪装成 actual_exit=0
+        # 的通过（旧的按名字跳过会连 tests.test_* 一起误伤，codex 评审 P1）。
+        result = {"actual_exit": None, "isolated": False, "self_skipped": True,
                   "output_sha256": None, "content_sha256": None}
         if cache is not None and key is not None:
             cache[key] = result
@@ -367,7 +371,7 @@ def _run_evidence(inputs: Mapping[str, Any], root: Path) -> dict[str, dict[str, 
     return results
 
 
-def _collect(root: Path, milestone: str) -> dict[str, Any]:
+def _collect(root: Path, milestone: str, *, strict: bool = True) -> dict[str, Any]:
     plan = _load_plan(root)
     prd = _load_prd(root)
     blocks = _load_blocks(root)
@@ -375,14 +379,27 @@ def _collect(root: Path, milestone: str) -> dict[str, Any]:
     deferred = _deferred(previous)
     req_ids = _scope(plan, milestone)
     ac_ids = closure_model.milestone_acs(prd, req_ids)[1]
+    # REQ-64 严格门：收口默认开；只对本次里程碑的 AC 判定，别的里程碑不算缺口。
+    # 最小夹具根没有 src/codist 时不判可达性（与出图侧同口径）。
+    has_source = (root / "src" / "codist").is_dir()
+    unreachable = prd_consistency.unreachable_acs(prd, root) if strict and has_source else []
+    unscoped = set(ac_ids)
+    unreachable = [item for item in unreachable if item.get("ac_id") in unscoped]
     l0 = closure_model.l0_closure(
         {"milestone": milestone, "requirement_milestone": plan["requirement_milestone"]},
         prd, blocks, deferred)
     inputs = _l1_inputs(root, milestone, prd, blocks, deferred, req_ids)
     results = _run_evidence(inputs, root)
-    findings = l0 + closure_model.l1_closure(inputs, results)
+    findings = l0 + closure_model.unreachable_ac_gaps(unreachable) + \
+        closure_model.l1_closure(inputs, results)
     findings.sort(key=lambda item: (str(item.get("level")), 0 if item.get("gap") else 1,
                                     str(item.get("subject")), str(item.get("detail"))))
+    self_skipped = sorted(
+        [key for key, value in results["tasks"].items()
+         if isinstance(value, Mapping) and value.get("self_skipped")]
+        + [key for key, value in results["acs"].items()
+           if isinstance(value, Mapping) and value.get("self_skipped")]
+    )
     entries = closure_model.evidence_entries(inputs, results, deferred, findings)
     return {
         "milestone": milestone, "findings": findings,
@@ -392,6 +409,7 @@ def _collect(root: Path, milestone: str) -> dict[str, Any]:
         "event": _closed_event(_events(root), milestone), "previous": previous,
         "deferred": deferred,
         "red_control_flipped": [f for f in findings if f.get("red_control_flipped")],
+        "self_skipped": self_skipped,
         "counts": {"reqs": len(req_ids), "acs": len(ac_ids),
                    "task_evidence": sum(len(t["evidence"]) for t in inputs["tasks"]),
                    "ac_evidence": len(ac_ids)},
@@ -416,6 +434,7 @@ def _public(data: Mapping[str, Any], command: str, *, appended: bool = False,
             "acs": sorted(closure_model.deferred_index(
                 data["deferred"], "ac_deferred", "ac_id"))},
         "counts": data["counts"], "red_control_flipped": data["red_control_flipped"],
+        "self_skipped": list(data.get("self_skipped") or []),
         "appended": appended, "idempotent": idempotent,
     }
 
@@ -430,10 +449,19 @@ def _print_text(data: Mapping[str, Any], command: str, *, appended: bool = False
     if gaps:
         print(f"缺口 {len(gaps)}：")
         for gap in gaps:
-            print(f"- E_MILESTONE_NOT_READY [{gap['level']}] {gap['subject']}: {gap['detail']}")
-        print(f"fix: {DRAWING_CODES['E_MILESTONE_NOT_READY'].fix}")
+            code = gap.get("code") or "E_MILESTONE_NOT_READY"
+            print(f"- {code} [{gap['level']}] {gap['subject']}: {gap['detail']}")
+        for code in sorted({gap.get("code") or "E_MILESTONE_NOT_READY" for gap in gaps}):
+            registered = DRAWING_CODES.get(code)
+            if registered is not None:
+                print(f"fix({code}): {registered.fix}")
     else:
         print("缺口 0")
+    skipped = list(data.get("self_skipped") or [])
+    if skipped:
+        print(f"自指跳过 {len(skipped)} 条（未执行，不算已验证）：")
+        for subject in skipped:
+            print(f"- {subject}: closure 不能把自己的收口当证据复跑")
     for flip in data["red_control_flipped"]:
         print(f"红转绿控制（不算缺口）：{flip['subject']} expect={flip['expect']} "
               f"actual={flip['actual']} pair={flip['pair_id']}")

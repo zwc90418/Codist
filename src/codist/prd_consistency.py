@@ -32,6 +32,41 @@ def check_requirement_refs(body: Any, root: str | Path, findings: list[dict[str,
     _check_acceptance(body, Path(root), findings)
 
 
+def unreachable_acs(body: Any, root: str | Path) -> list[dict[str, str]]:
+    """AC 的 ``verify.cmd`` 解析不到目标的条目（REQ-53 / REQ-64）。
+
+    返回 ``[{ac_id, path, message}]``：注册侧把它当 warning（需求先于实现是常态），
+    出图校验与收口把它当 block，并必须点名是哪条 AC。
+    """
+    if not isinstance(body, dict):
+        return []
+    items: list[dict[str, str]] = []
+    for index, ac in enumerate(body.get("acceptance") or []):
+        verify = ac.get("verify") if isinstance(ac, dict) else None
+        command = verify.get("cmd") if isinstance(verify, dict) else None
+        if not isinstance(command, str):
+            continue
+        ac_id = ac.get("ac_id") if isinstance(ac.get("ac_id"), str) else f"#{index + 1}"
+        path = f"/acceptance/{index}/verify/cmd"
+        for module in MODULE_RE.findall(command):
+            target = Path(root) / "src" / "codist" / (module.replace(".", "/") + ".py")
+            if not target.exists():
+                items.append({
+                    "ac_id": ac_id,
+                    "path": path,
+                    "message": f"{ac_id} 的 `-m codist.{module}` 解析不到 src/codist/{module}.py",
+                })
+        for test in _unittest_targets(command):
+            if not test.startswith("tests.") or _test_module_exists(Path(root), test):
+                continue
+            items.append({
+                "ac_id": ac_id,
+                "path": path,
+                "message": f"{ac_id} 的 unittest 目标 {test} 解析不到对应的测试模块或文件",
+            })
+    return items
+
+
 def _texts(body: dict[str, Any]):
     for index, req in enumerate(body.get("requirements") or []):
         if isinstance(req, dict) and isinstance(req.get("statement"), str):
@@ -149,31 +184,6 @@ def _test_module_exists(root: Path, target: str) -> bool:
 
 
 def _check_acceptance(body: dict[str, Any], root: Path, findings: list[dict[str, str]]) -> None:
-    for index, ac in enumerate(body.get("acceptance") or []):
-        verify = ac.get("verify") if isinstance(ac, dict) else None
-        command = verify.get("cmd") if isinstance(verify, dict) else None
-        if not isinstance(command, str):
-            continue
-        path = f"/acceptance/{index}/verify/cmd"
-        for module in MODULE_RE.findall(command):
-            target = root / "src" / "codist" / (module.replace(".", "/") + ".py")
-            if not target.exists():
-                findings.append(
-                    finding(
-                        "E_AC_UNREACHABLE",
-                        path,
-                        f"-m codist.{module} 解析不到 src/codist/{module}.py",
-                    )
-                )
-        for test in _unittest_targets(command):
-            if not test.startswith("tests."):
-                continue
-            if _test_module_exists(root, test):
-                continue
-            findings.append(
-                finding(
-                    "E_AC_UNREACHABLE",
-                    path,
-                    f"unittest 目标 {test} 解析不到对应的测试模块或文件",
-                )
-            )
+    """注册侧只报 warning；出图与收口用 :func:`unreachable_acs` 升成 block（REQ-64）。"""
+    for item in unreachable_acs(body, root):
+        findings.append(finding("E_AC_UNREACHABLE", item["path"], item["message"]))

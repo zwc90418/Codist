@@ -50,6 +50,25 @@ def _gap(level: str, subject: str, detail: str) -> dict[str, Any]:
             "subject": subject, "detail": detail}
 
 
+def unreachable_ac_gaps(items: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """AC 严格门（REQ-64）：注册侧只报 warning，收口侧是 block 并点名 AC。
+
+    ``items`` 由 io 层的 ``prd_consistency.unreachable_acs`` 收集（AC 的
+    ``verify.cmd`` 解析不到模块或测试文件）；本函数只做投影，不读盘。
+    """
+    return [
+        {"level": "L1", "gap": True, "code": "E_AC_UNREACHABLE",
+         "subject": _text(item.get("ac_id")), "detail": _text(item.get("message"))}
+        for item in items if isinstance(item, Mapping)
+    ]
+
+
+def _self_skipped(level: str, subject: str) -> dict[str, Any]:
+    """自指证据（``codist.closure`` 自己）不判缺口，但必须显式留痕、不算已验证。"""
+    return {"level": level, "gap": False, "self_skipped": True, "subject": subject,
+            "detail": f"{subject} 是自指命令（closure 不能复跑自己），未执行"}
+
+
 def _deferred(level: str, subject: str, entry: Mapping[str, Any], kind: str) -> dict[str, Any]:
     return {
         "level": level, "gap": False, "deferred": True, "kind": kind,
@@ -203,6 +222,9 @@ def _task_findings(
                 "L1", subject, f"{subject} 缺少 step.run 或命令/expect_exit 为空"))
             continue
         result = results.get(_task_key(drawing, task_id, evidence_id))
+        if isinstance(result, Mapping) and result.get("self_skipped"):
+            findings.append(_self_skipped("L1", subject))
+            continue
         actual = result.get("actual_exit") if isinstance(result, Mapping) else None
         if not _is_int(actual):
             findings.append(_gap("L1", subject, f"{subject} 未执行或执行失败（无退出码）"))
@@ -247,6 +269,9 @@ def _ac_findings(
             findings.append(_gap("L1", ac_id, f"{ac_id} 的 command 证据缺少 cmd/expect_exit"))
             return
         result = results.get(ac_id)
+        if isinstance(result, Mapping) and result.get("self_skipped"):
+            findings.append(_self_skipped("L1", ac_id))
+            return
         actual = result.get("actual_exit") if isinstance(result, Mapping) else None
         if not _is_int(actual):
             findings.append(_gap("L1", ac_id, f"{ac_id} 未执行或执行失败（无退出码）"))
@@ -312,6 +337,8 @@ def evidence_entries(
             if result.get("isolated"):
                 entry["isolated"] = True
                 entry["isolation_reason"] = "会改写真账本/生成物；在仓库副本上复跑"
+            if result.get("self_skipped"):
+                entry["self_skipped"] = True
             if key in flipped:
                 entry["red_control_flipped"] = True
                 entry["pair_id"] = flipped[key].get("pair_id")
@@ -339,6 +366,8 @@ def evidence_entries(
             if result.get("isolated"):
                 entry["isolated"] = True
                 entry["isolation_reason"] = "会改写真账本/生成物；在仓库副本上复跑"
+            if result.get("self_skipped"):
+                entry["self_skipped"] = True
             entries.append(entry)
         elif ac.get("kind") == "file":
             result = (ac_results or {}).get(ac_id) or {}

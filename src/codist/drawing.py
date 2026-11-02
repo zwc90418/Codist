@@ -39,9 +39,11 @@ from .drawing_schema import (
     drawing_hash,
     is_dict,
     is_str,
+    strings,
 )
 from .ledger_store import Ledger, LedgerBusy, LedgerError
 from .ownership import write_owners
+from .prd_consistency import unreachable_acs
 from .prd_registry import load_registry as load_prd_registry
 
 
@@ -105,6 +107,7 @@ def validate_machine(
     prd_registry_entries: Iterable[dict[str, Any]] | None = None,
     missing_checkers: list[str] | None = None,
     root: str | Path = ".",
+    strict: bool = True,
 ) -> list[dict[str, str]]:
     """校验机器块。
 
@@ -117,6 +120,9 @@ def validate_machine(
       ``None`` 跳过对应一侧。``prd_registry_entries`` 是 ``prd/REGISTRY.json``。
     - ``missing_checkers``：传入列表时收集未就位的检查器，供注册门禁判定六项。
     - ``root``：项目根；检查器统一按它定位，不看进程 cwd（F6）。
+    - ``strict``：REQ-64 的严格门。默认开；同一份 PRD 里不可达的 AC 在注册侧只报
+      warning，在出图这里必须 block 并点名 AC。关掉只用于证明这个开关有真实消费者
+      （``tests/test_strict_gate.py`` 用同一份输入跑两次做对照）。
     """
     if stage not in {"list", "full"}:
         raise ValueError(f"未知阶段：{stage}")
@@ -133,6 +139,8 @@ def validate_machine(
     if missing_checkers is not None:
         missing_checkers.extend(absent)
     run_checks(block, prd_block, findings)
+    if strict:
+        findings.extend(_unreachable_ac_findings(block, prd_block, root))
     check_prd_consistency(
         block,
         prd_block,
@@ -144,6 +152,34 @@ def validate_machine(
     if stage == "full":
         check_confirmation(block, findings)
     return findings
+
+
+def _unreachable_ac_findings(
+    block: dict[str, Any], prd_block: Any, root: str | Path
+) -> list[dict[str, str]]:
+    """出图侧的严格门（REQ-64）：注册侧是 warning，这里升级为 block 并点名 AC。
+
+    只看本图 scope 里的 AC：整份 PRD 里还有别的里程碑的 AC 尚未实现，那是它们的
+    里程碑收口时的事，不是本图的缺口。
+    """
+    if not is_dict(prd_block):
+        return []
+    if not (Path(root) / "src" / "codist").is_dir():
+        # 最小夹具根（只有 prd/ drawings/ docs/）没有源码树；真项目根一定有
+        # src/codist，缺它就不判可达性，否则夹具里的 AC 会被误判成模块不存在。
+        return []
+    scope = block.get("scope") if is_dict(block.get("scope")) else {}
+    mine = set(strings(scope.get("ac_refs")))
+    if not mine:
+        mine = {ref for task in block.get("tasks") or [] if is_dict(task)
+                for ref in strings(
+                    (task.get("traces") if is_dict(task.get("traces")) else {}).get("ac_refs"))}
+    return [
+        {"code": "E_AC_UNREACHABLE", "severity": "block",
+         "path": item["path"], "message": item["message"]}
+        for item in unreachable_acs(prd_block, root)
+        if item["ac_id"] in mine
+    ]
 
 
 def read_document(
@@ -240,8 +276,12 @@ def check_file(
     stage: str = "full",
     root: str | Path = ".",
     require_checks: bool = False,
+    strict: bool = True,
 ) -> list[dict[str, str]]:
-    """读一份图纸并校验；full 通过后在写者锁内落事件、产物与 registry。"""
+    """读一份图纸并校验；full 通过后在写者锁内落事件、产物与 registry。
+
+    ``strict`` 直接传给 :func:`validate_machine`（REQ-64 的严格门，默认开）。
+    """
     block, parse_findings = read_document(path)
     if block is None or parse_findings:
         return parse_findings
@@ -259,6 +299,7 @@ def check_file(
             artifact_dir=Path(root) / "prd",
             prd_registry_entries=load_prd_registry(root),
             root=root,
+            strict=strict,
         )
 
     prd_block, prd_findings = read_prd_block(root, block)
@@ -282,6 +323,7 @@ def check_file(
             prd_registry_entries=load_prd_registry(root),
             missing_checkers=missing,
             root=root,
+            strict=strict,
         )
         findings = prd_findings + findings
         if findings:
@@ -455,6 +497,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="不看注册表：任何 full 都要求六项检查器齐全",
     )
     check.add_argument("--root", default=".", help="项目根目录（registry / 产物相对它定位）")
+    check.add_argument(
+        "--strict",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="REQ-64 严格门：PRD 里不可达的 AC 默认 block；--no-strict 只用于证明该开关有消费者",
+    )
 
     try:
         args = parser.parse_args(argv)
@@ -465,7 +513,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         findings = check_file(
-            args.file, stage=args.stage, root=args.root, require_checks=args.require_checks
+            args.file, stage=args.stage, root=args.root,
+            require_checks=args.require_checks, strict=args.strict,
         )
     except LedgerBusy as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
