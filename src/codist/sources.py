@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from .prd_parse import parse_document
+from .claims_check import gate as claims_gate
 from .sources_model import (
     SOURCE_CODES,
     SOURCES_DIR,
@@ -280,6 +281,8 @@ def _check(
                 prd_undecided(prd),
             )
         )
+        # 与 prd register 的 gate_findings 同一个判定函数，CLI 与注册口不许分叉。
+        findings.extend(claims_gate(directory, prd_requirements(prd)))
     findings.extend(baseline_findings)
     if as_json:
         print(json.dumps({"project": directory.name, "findings": findings}, ensure_ascii=False, indent=2))

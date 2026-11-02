@@ -76,6 +76,17 @@ class ClosureIdempotentTest(unittest.TestCase):
             closure._scope({"milestones": 1, "requirement_milestone": {}}, "M1")
         self.assertEqual(caught.exception.code, "E_TYPE_MISMATCH")
 
+    def test_check_without_milestone_exits_3_with_usage(self) -> None:
+        """缺 --milestone 是用法错误（3），不是判据缺口（2）也不是内部错误。"""
+        code, _out, err = run(self.root)
+        self.assertEqual(code, 3)
+        self.assertIn("E_USAGE", err)
+
+    def test_unknown_milestone_is_an_input_error(self) -> None:
+        code, _out, err = run(self.root, "check", "--milestone", "M9")
+        self.assertEqual(code, 3)
+        self.assertIn("E_MILESTONE_UNKNOWN", err)
+
     # ---- codex P1-1：超时是 L1 缺口，不是 UnboundLocalError。
 
     def test_timeout_becomes_a_gap_instead_of_a_crash(self) -> None:

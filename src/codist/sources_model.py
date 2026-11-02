@@ -16,6 +16,8 @@ import re
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from . import claims_check
+
 SOURCES_DIR = "reqdiscuss"
 COVERAGE_NAME = "coverage.json"
 COVERAGE_SCHEMA = "codist/source-coverage@1"
@@ -465,4 +467,6 @@ def gate_findings(root: Path, block: Mapping[str, Any]) -> list[dict[str, str]]:
         coverage = load_coverage(directory)
         findings.extend(check(anchors, coverage))
         findings.extend(check_prd(anchors, coverage, requirements, undecided))
+        # REQ-76 的条款层：只有项目写了 claims.json 才算采用（没有 = 未采用，不阻塞）。
+        findings.extend(claims_check.gate(directory, requirements))
     return findings

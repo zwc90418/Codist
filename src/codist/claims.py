@@ -9,25 +9,70 @@ from pathlib import Path
 from . import claims_check, claims_store, prd_parse
 
 
+def _requirements(path: str) -> dict[str, list[str]]:
+    block, findings = prd_parse.parse_document(Path(path).read_text(encoding="utf-8"))
+    if block is None or findings:
+        raise ValueError("PRD 机器块不可用；先跑 codist.prd check --stage list")
+    return {
+        item["req_id"]: [ref for ref in item.get("source_refs") or [] if isinstance(ref, str)]
+        for item in block.get("requirements") or []
+        if isinstance(item, dict) and isinstance(item.get("req_id"), str)
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m codist.claims")
     sub = parser.add_subparsers(dest="command", required=True)
-    check = sub.add_parser("check")
+    check = sub.add_parser("check", help="逐条判定 + 覆盖闭包")
     check.add_argument("--prd", default="prd/PRD-0001.md")
     check.add_argument("--claims", default="reqdiscuss/codist/claims.json")
     check.add_argument("--json", action="store_true")
+    init = sub.add_parser("init", help="按文档切出的条款生成 claims.json 骨架")
+    init.add_argument("--project", default="reqdiscuss/codist")
+    init.add_argument("--claims", default=None)
+    init.add_argument("--write", action="store_true")
     args = parser.parse_args(argv)
-    block, parse_findings = prd_parse.parse_document(Path(args.prd).read_text(encoding="utf-8"))
-    if block is None or parse_findings:
-        print(json.dumps(parse_findings, ensure_ascii=False, indent=2))
+
+    if args.command == "init":
+        directory = Path(args.project)
+        target = Path(args.claims) if args.claims else directory / "claims.json"
+        data = {
+            "schema": claims_store.SCHEMA,
+            "claims": {
+                item["id"]: {"verdict": "undecided", "digest": item["digest"],
+                             "anchor": item["anchor"]}
+                for item in claims_store.document_claims(directory)
+            },
+        }
+        if not args.write:
+            print(f"将生成 {target}：{len(data['claims'])} 条条款；加 --write 落盘")
+            return 0
+        claims_store.save(target, data)
+        print(f"{target}：{len(data['claims'])} 条条款，全部 undecided")
+        return 0
+
+    try:
+        requirements = _requirements(args.prd)
+    except (OSError, UnicodeDecodeError, ValueError) as exc:
+        print(f"E_INPUT: {exc}")
+        return 3
+    claims_path = Path(args.claims)
+    if not claims_path.is_file():
+        print(f"E_CLAIM_SHAPE: {claims_path} 不存在；先跑 codist.claims init --write")
         return 2
-    claims = claims_store.load(args.claims)["claims"]
-    findings = claims_check.check(claims, [item["req_id"] for item in block["requirements"]])
+    try:
+        data = claims_store.load(claims_path)
+    except (OSError, UnicodeDecodeError, ValueError) as exc:
+        print(f"E_CLAIM_SHAPE: claims.json 不可用：{exc}")
+        return 2
+    findings = claims_check.check(
+        data["claims"], claims_store.document_claims(claims_path.parent), requirements)
     if args.json:
         print(json.dumps(findings, ensure_ascii=False, indent=2))
     else:
         for item in findings:
             print(f"{item['code']} {item['path']}: {item['message']}")
+            print(f"  fix: {item['fix']}")
     return 0 if not findings else 2
 
 
