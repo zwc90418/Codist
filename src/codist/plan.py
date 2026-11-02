@@ -43,7 +43,7 @@ def main(argv: list[str] | None = None) -> int:
     if not any((root / "prd").glob("*.md")):
         missing.insert(0, "prd/*.md（含 codist-prd 机器块）")
     if missing:
-        print("生成进度所需的输入还没就位：", file=sys.stderr)
+        print("E_INPUT: 生成进度所需的输入还没就位：", file=sys.stderr)
         for item in missing:
             print(f"  - {item}", file=sys.stderr)
         print("里程碑划分由 codist.milestones 生成；PRD 由 codist.prd register 注册。", file=sys.stderr)
@@ -52,11 +52,11 @@ def main(argv: list[str] | None = None) -> int:
         # plan 是同一读取面的第二个读者：和写者共用一把锁，避免读到写到一半的段。
         # 账本目录整个不存在时不能拿锁（锁会尝试初始化账本），按"输入没就位"处理。
         if not (root / "ledger").is_dir():
-            print("生成进度所需的输入还没就位：账本没有事件", file=sys.stderr)
+            print("E_LEDGER_EMPTY: 生成进度所需的输入还没就位：账本没有事件", file=sys.stderr)
             return 3
         with Ledger(root).locked():
             if not load_events(root):
-                print("生成进度所需的输入还没就位：账本没有事件", file=sys.stderr)
+                print("E_LEDGER_EMPTY: 生成进度所需的输入还没就位：账本没有事件", file=sys.stderr)
                 return 3
             text = render(derive(root))
     except LedgerBusy as exc:
@@ -72,10 +72,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.check:
         if not target.exists():
-            print(f"{TARGET} 不存在；先跑 --write", file=sys.stderr)
+            print(f"E_PROGRESS_MISSING: {TARGET} 不存在；先跑 --write", file=sys.stderr)
             return 2
         if target.read_text(encoding="utf-8") != text:
-            print(f"{TARGET} 与派生结果不一致；跑 --write 重新生成", file=sys.stderr)
+            print(f"E_PROGRESS_STALE: {TARGET} 与派生结果不一致；跑 --write 重新生成", file=sys.stderr)
             return 2
         print(f"{TARGET} 与派生结果一致")
         return 0

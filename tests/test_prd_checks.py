@@ -377,7 +377,7 @@ class CliTest(unittest.TestCase):
     def test_missing_file_returns_3(self) -> None:
         code, _, err = self._run(["check", "no-such-prd.md"])
         self.assertEqual(code, 3)
-        self.assertIn("内部错误", err)
+        self.assertIn("E_INPUT", err)
 
     def test_bad_stage_returns_3(self) -> None:
         code, _, err = self._run(["check", "x.md", "--stage", "bogus"])

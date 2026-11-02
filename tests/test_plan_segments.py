@@ -141,7 +141,7 @@ class PlanSegmentsTest(unittest.TestCase):
     def test_cli_stale_fixture_reaches_staleness_instead_of_missing_input(self) -> None:
         result = self.cli(STALE_PLAN)
         self.assertEqual(result.returncode, 2, result.stderr)
-        self.assertIn("与派生结果不一致", result.stderr.splitlines()[0])
+        self.assertIn("E_PROGRESS_STALE", result.stderr.splitlines()[0])
 
     def test_stale_fixture_has_valid_prd_and_one_registered_event(self) -> None:
         block = load_prd(STALE_PLAN)

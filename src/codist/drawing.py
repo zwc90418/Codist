@@ -351,6 +351,64 @@ def _print_findings(findings: list[dict[str, str]], as_json: bool) -> None:
         print(f"  fix: {DRAWING_CODES[item['code']].fix}")
 
 
+def close_drawing(block: dict[str, Any], root: str | Path = ".", *,
+                  reason: str, capability_ref: str) -> dict[str, Any]:
+    """图级收口：写 drawing.closed；收口后冻结由校验器读事件判定。"""
+    if not reason.strip() or not capability_ref.strip():
+        raise ValueError("收口必须写 reason 与 capability_ref")
+    ledger = Ledger(root)
+    events = ledger.verified_events()
+    if not any(
+        e.get("type") == "drawing.validated"
+        and isinstance(e.get("payload"), dict)
+        and e["payload"].get("drawing_id") == block["drawing_id"]
+        and e["payload"].get("revision") == block["revision"]
+        for e in events
+    ):
+        raise ValueError("只能收口已注册的图与 revision")
+    return ledger.append(
+        "drawing.closed",
+        {"role": "validator", "id": "codist.drawing"},
+        {"kind": "drawing", "id": block["drawing_id"], "rev": block["revision"]},
+        {"drawing_id": block["drawing_id"], "revision": block["revision"],
+         "reason": reason, "capability_ref": capability_ref},
+    )
+
+
+def reopen_drawing(block: dict[str, Any], root: str | Path = ".", *,
+                   reason: str, capability_ref: str, scope: list[str]) -> dict[str, Any]:
+    """已收口的图可授权重开：只能带 repair/fix 范围；重开计入预算。"""
+    if not reason.strip() or not capability_ref.strip():
+        raise ValueError("重开必须写 reason 与 capability_ref")
+    if not scope:
+        raise ValueError("重开必须声明范围")
+    ledger = Ledger(root)
+    events = ledger.verified_events()
+    closed = any(
+        e.get("type") == "drawing.closed"
+        and isinstance(e.get("payload"), dict)
+        and e["payload"].get("drawing_id") == block["drawing_id"]
+        for e in events
+    )
+    if not closed:
+        raise ValueError("只能重开已收口的图")
+    reopens = sum(
+        1 for e in events
+        if e.get("type") == "drawing.reopened"
+        and isinstance(e.get("payload"), dict)
+        and e["payload"].get("drawing_id") == block["drawing_id"]
+    )
+    if reopens >= 3:
+        raise ValueError("重开次数超过预算（REQ-39 默认 3）")
+    return ledger.append(
+        "drawing.reopened",
+        {"role": "supervisor", "id": "codist.drawing"},
+        {"kind": "drawing", "id": block["drawing_id"], "rev": block["revision"]},
+        {"drawing_id": block["drawing_id"], "revision": block["revision"],
+         "reason": reason, "capability_ref": capability_ref, "scope": list(scope)},
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _ArgumentParser(prog="{python} -m codist.drawing")
     subcommands = parser.add_subparsers(dest="command", required=True)
@@ -388,8 +446,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     except LedgerError as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
         return 2
-    except (OSError, RuntimeError) as exc:
-        print(f"codist.drawing: 内部错误：{exc}", file=sys.stderr)
+    except OSError as exc:
+        print(f"E_INPUT: {exc}", file=sys.stderr)
+        return 3
+    except RuntimeError as exc:
+        print(f"E_INTERNAL: {exc}", file=sys.stderr)
         return 3
 
     _print_findings(findings, args.as_json)

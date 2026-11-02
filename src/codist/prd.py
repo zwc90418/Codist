@@ -331,8 +331,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     except LedgerError as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
         return 2
-    except (OSError, RuntimeError) as exc:
-        print(f"codist.prd: 内部错误：{exc}", file=sys.stderr)
+    except OSError as exc:
+        print(f"E_INPUT: {exc}", file=sys.stderr)
+        return 3
+    except RuntimeError as exc:
+        print(f"E_INTERNAL: {exc}", file=sys.stderr)
         return 3
 
     if not result["ok"]:

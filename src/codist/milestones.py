@@ -283,7 +283,7 @@ def main(argv: list[str] | None = None) -> int:
 
     path = root / args.file
     if not path.exists():
-        print(f"找不到提案文件：{path}", file=sys.stderr)
+        print(f"E_INPUT: 找不到提案文件：{path}", file=sys.stderr)
         return 3
     block, parse_findings = parse_document(path.read_text(encoding="utf-8"))
     findings = parse_findings or check(block or {}, prd_block, requirements) + prd_findings
@@ -322,8 +322,11 @@ def main(argv: list[str] | None = None) -> int:
     except LedgerError as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
         return 2
-    except (OSError, RuntimeError) as exc:
-        print(f"codist.milestones: 内部错误：{exc}", file=sys.stderr)
+    except OSError as exc:
+        print(f"E_INPUT: {exc}", file=sys.stderr)
+        return 3
+    except RuntimeError as exc:
+        print(f"E_INTERNAL: {exc}", file=sys.stderr)
         return 3
     print(f"已写 {PLAN_PATH}：{len(plan['milestones'])} 个里程碑，{len(plan['requirement_milestone'])} 条需求")
     print(f"账本事件 {event['type']} seq={event['seq']}")
