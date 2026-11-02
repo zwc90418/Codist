@@ -135,3 +135,17 @@ egistered_ids(root) 做 active 集合；纯内存复现（改 DRW-0003 标题）
 | 25 | 已改：rev7 把例外更新为 `closure.py:585`（`closure_model.py` 仍 418），owner=supervisor、due=DRW-0005；任务/scope/wiring/断言不动 |
 
 复核：rev7 的块哈希以 `--stage list` 后的 `confirmation.drawing_hash` 为准；通过后跑 `--require-checks`。
+
+## rev8 干跑：T05 的 checklist 例外（rev8）
+
+### 缺口
+
+26. T05 把 `checklist.py` 扩到 478 行（manual 按里程碑派生），超 rev7 的 `file_lines: 400`，而 rev7 例外只登记了 closure.py/closure_model.py。
+
+### 处置
+
+| # | 处置 |
+|---|---|
+| 26 | 已改：rev8 在 `ratchet_exceptions` 加 `src/codist/checklist.py:478`（owner=supervisor、due=DRW-0005）；任务/scope/wiring/断言不动 |
+
+复核：rev8 的块哈希以 `--stage list` 后的 `confirmation.drawing_hash` 为准；通过后跑 `--require-checks`。

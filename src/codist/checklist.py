@@ -10,9 +10,11 @@
 - **谓词闭集**：``intent`` 只许 ``red``/``green``（``red`` 的 ``expect`` 由
   ``drawing_checks`` 既有两码判）；``prerequisite`` 只许四个谓词、参数按对象 id 校验，
   谓词外报 ``E_PREREQUISITE_UNKNOWN``；``package_installed`` 用 ``find_spec`` 判真/假（AC-65 归 T10）。
-- **manual 记录**：``dispatch/M1/manual.jsonl`` 一行一条
+- **manual 记录**：``dispatch/<里程碑>/manual.jsonl`` 一行一条
   ``{ac_id, owner, due, by, at, evidence, status}``；缺字段或过期的 ``open`` 记录被拒，
   文件缺失时该 AC 判“未验证”而不是默认通过。T04 只建形状，不填人工判定（DEC-16）。
+  T05 起路径与 AC 集按里程碑取（``manual_path`` / ``manual_ac_ids``），默认 ``M1``
+  保持既有 12 条记录的行为；没有记录仍是 unverified。
 
 ``check(block, findings, root=".")`` 是注册口统一签名（F6）：``root`` 只用于读 ``docs/plan.milestones.json`` 与 ``manual.jsonl``，不看进程 cwd。
 """
@@ -27,6 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from .drawing_codes import drawing_finding
+from .plan_model import load_prd
 
 QUESTIONS: tuple[str, ...] = ("属主", "错误码", "顺序", "幂等", "锁", "配置", "确定性", "证据")
 INTENTS: tuple[str, ...] = ("red", "green")
@@ -48,10 +51,15 @@ FIELD_REQUIREMENTS: dict[str, tuple[str, ...]] = {
     "declarations": ("REQ-61",),
 }
 
+PLAN_PATH = "docs/plan.milestones.json"
+MILESTONE_PATTERN = re.compile(r"M\d{1,2}")
+# M1 的旧路径字面量：默认参数与 ``manual_path("M1")`` 都用它，保证既有行为逐字节不变。
 MANUAL_PATH = "dispatch/M1/manual.jsonl"
+MANUAL_PATH_PATTERN = "dispatch/{milestone}/manual.jsonl"
 MANUAL_FIELDS: tuple[str, ...] = ("ac_id", "owner", "due", "by", "at", "evidence", "status")
 MANUAL_STATUSES: tuple[str, ...] = ("open", "verified")
-# 本图 10 条 manual AC + DRW-0001 的 AC-05/07（DEC-16）。
+# 已受理的 M1 集合（本图 10 条 + DRW-0001 的 AC-05/07，DEC-16）；收口后冻结，
+# 不随 PRD 升版漂移。``manual_ac_ids(root, "M1")`` 必须与它相等。
 MANUAL_AC_IDS = ("AC-02", "AC-05", "AC-07", "AC-33", "AC-34", "AC-37",
                  "AC-54", "AC-57", "AC-58", "AC-59", "AC-60", "AC-61")
 
@@ -215,14 +223,19 @@ def _task_ids(block: dict[str, Any] | None) -> set[str]:
 
 
 
-def _milestone_ids(root: str | Path) -> set[str] | None:
-    """读已确认的里程碑划分；读不到或坏 JSON 返回 ``None``（调用方按无法确证拒绝，F10）。"""
+def _plan_data(root: str | Path) -> dict[str, Any] | None:
+    """读 ``docs/plan.milestones.json``；读不到或坏 JSON 返回 ``None``。"""
     try:
-        text = (Path(root) / "docs" / "plan.milestones.json").read_text(encoding="utf-8")
-        data = json.loads(text)
+        data = json.loads((Path(root) / PLAN_PATH).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    entries = data.get("milestones") if isinstance(data, dict) else None
+    return data if isinstance(data, dict) else None
+
+
+def _milestone_ids(root: str | Path) -> set[str] | None:
+    """读已确认的里程碑划分；读不到或坏 JSON 返回 ``None``（调用方按无法确证拒绝，F10）。"""
+    data = _plan_data(root)
+    entries = data.get("milestones") if data is not None else None
     if not isinstance(entries, list):
         return None
     return {_text(item.get("id")) for item in entries if isinstance(item, dict)} - {""}
@@ -309,10 +322,65 @@ def _parse_day(value: Any) -> date | None:
         return None
 
 
-def load_manual(root: str | Path = ".") -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
-    """读 ``dispatch/M1/manual.jsonl``；文件缺失返回空表（该 AC 判未验证）。"""
+def manual_path(milestone: str) -> str:
+    """``dispatch/<里程碑>/manual.jsonl``；里程碑 id 只许 ``M1`` / ``M12`` 形式。"""
+    if not isinstance(milestone, str) or MILESTONE_PATTERN.fullmatch(milestone) is None:
+        raise ValueError(f"里程碑 id 必须是 M1 / M12 形式，实际是 {milestone!r}")
+    return MANUAL_PATH if milestone == "M1" else MANUAL_PATH_PATTERN.format(milestone=milestone)
+
+
+def manual_ac_ids(root: str | Path, milestone: str = "M1") -> tuple[str, ...]:
+    """该里程碑 REQ 的 manual AC（PRD ``verify.kind == "manual"``），按 AC 编号排序。
+
+    读不到 plan/PRD、里程碑没有 REQ、REQ 或 AC 在 PRD 里指不到、或推导结果为空时抛
+    ``ValueError``：推导不出来不是“空集”，空集会让 ``pending_manual`` 静默变短。
+    """
+    manual_path(milestone)
+    data = _plan_data(root)
+    mapping = data.get("requirement_milestone") if data is not None else None
+    if not isinstance(mapping, dict):
+        raise ValueError(f"无法确证 {milestone} 的 REQ 集：{PLAN_PATH} 读不到或缺少 requirement_milestone")
+    req_ids = sorted(req for req, assigned in mapping.items()
+                     if isinstance(req, str) and assigned == milestone)
+    if not req_ids:
+        raise ValueError(f"里程碑 {milestone} 在 {PLAN_PATH} 的 requirement_milestone 里没有 REQ")
     try:
-        text = (Path(root) / MANUAL_PATH).read_text(encoding="utf-8")
+        prd = load_prd(Path(root))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"无法确证 {milestone} 的 manual AC：prd/ 下没有可读的 codist-prd 机器块") from exc
+    requirements = {item.get("req_id"): item for item in prd.get("requirements") or []
+                    if isinstance(item, dict)}
+    acceptance = {item.get("ac_id"): item for item in prd.get("acceptance") or []
+                  if isinstance(item, dict)}
+    manual: list[str] = []
+    for req in req_ids:
+        node = requirements.get(req)
+        if node is None:
+            raise ValueError(f"PRD 里没有 {req}（{milestone} 的 REQ 集指不到）")
+        refs = node.get("acceptance")
+        if not isinstance(refs, list) or not refs:
+            raise ValueError(f"PRD 的 {req} 没有 acceptance[]，无法确证 {milestone} 的 manual AC")
+        for ac_id in refs:
+            if not isinstance(ac_id, str):
+                raise ValueError(f"{req} 的 acceptance[] 含非字符串项，无法确证 manual AC")
+            ac = acceptance.get(ac_id)
+            if ac is None:
+                raise ValueError(f"PRD 的 acceptance[] 里没有 {ac_id}（{req} 引用），无法确证是否 manual")
+            verify = ac.get("verify")
+            if not isinstance(verify, dict) or not isinstance(verify.get("kind"), str):
+                raise ValueError(f"{ac_id} 的 verify 缺失或形状不对，无法确证是否 manual")
+            if verify["kind"] == "manual" and ac_id not in manual:
+                manual.append(ac_id)
+    if not manual:
+        raise ValueError(f"里程碑 {milestone} 推导不出任何 manual AC；拒绝把空集当结论")
+    return tuple(sorted(manual))
+
+
+def load_manual(root: str | Path = ".", milestone: str = "M1") -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
+    """读 ``dispatch/<里程碑>/manual.jsonl``；文件缺失返回空表（该 AC 判未验证）。"""
+    path = manual_path(milestone)
+    try:
+        text = (Path(root) / path).read_text(encoding="utf-8")
     except OSError:
         return [], []
     records: list[dict[str, Any]] = []
@@ -320,7 +388,7 @@ def load_manual(root: str | Path = ".") -> tuple[list[dict[str, Any]], list[dict
     for number, line in enumerate(text.splitlines(), 1):
         if not line.strip():
             continue
-        where = f"{MANUAL_PATH}:{number}"
+        where = f"{path}:{number}"
         try:
             record = json.loads(line)
         except ValueError:
@@ -366,12 +434,14 @@ def _manual_issue(record: dict[str, Any], where: str, today: date) -> list[dict[
     return findings
 
 
-def check_manual(root: str | Path = ".", *, today: date | None = None) -> list[dict[str, str]]:
+def check_manual(root: str | Path = ".", milestone: str = "M1",
+                 *, today: date | None = None) -> list[dict[str, str]]:
     """校验 manual 记录的形状、过期与重复；缺文件不报错（那是“未验证”）。"""
-    records, findings = load_manual(root)
+    path = manual_path(milestone)
+    records, findings = load_manual(root, milestone)
     day, seen = today or date.today(), set()
     for offset, record in enumerate(records, 1):
-        where = f"{MANUAL_PATH}:{offset}"
+        where = f"{path}:{offset}"
         findings.extend(_manual_issue(record, where, day))
         identity = _text(record.get("ac_id"))
         if identity in seen:
@@ -381,20 +451,28 @@ def check_manual(root: str | Path = ".", *, today: date | None = None) -> list[d
     return findings
 
 
-def manual_status(root: str | Path, ac_id: str, *, today: date | None = None) -> str:
+def manual_status(root: str | Path, ac_id: str, milestone: str = "M1",
+                  *, today: date | None = None) -> str:
     """一条 manual AC 的判定状态：``verified`` 或 ``unverified``（缺文件即后者）。"""
-    records, findings = load_manual(root)
+    path = manual_path(milestone)
+    records, findings = load_manual(root, milestone)
     if findings:
         return "unverified"
     day = today or date.today()
     for offset, record in enumerate(records, 1):
         if record.get("ac_id") == ac_id:
-            if _manual_issue(record, f"{MANUAL_PATH}:{offset}", day):
+            if _manual_issue(record, f"{path}:{offset}", day):
                 return "unverified"
             return "verified" if record.get("status") == "verified" else "unverified"
     return "unverified"
 
 
-def pending_manual(root: str | Path = ".", *, today: date | None = None) -> list[str]:
-    """还没被判定的 manual AC，按 AC 编号排序（确定性输出）。"""
-    return [ac for ac in MANUAL_AC_IDS if manual_status(root, ac, today=today) != "verified"]
+def pending_manual(root: str | Path = ".", milestone: str = "M1",
+                   *, today: date | None = None) -> list[str]:
+    """还没被判定的 manual AC，按 AC 编号排序（确定性输出）。
+
+    ``M1`` 用已受理的 12 条常量（收口即冻结，不随 PRD 升版漂移）；其它里程碑从
+    plan/PRD 现推（``manual_ac_ids``），推导不出来就抛，不拿空集当全绿。
+    """
+    ids = MANUAL_AC_IDS if milestone == "M1" else manual_ac_ids(root, milestone)
+    return [ac for ac in ids if manual_status(root, ac, milestone, today=today) != "verified"]
