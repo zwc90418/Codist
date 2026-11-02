@@ -13,3 +13,8 @@
 | 2 | digest 绑 head | digest 输入含 head 序号，旧证据不可复用 |
 
 rev1
+
+
+## DRW-0010 rev2（handover-only）
+
+只加 handover[]；无新增编号缺口。

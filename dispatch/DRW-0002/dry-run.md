@@ -389,3 +389,8 @@ rev19 只加 handover[]（prd → DRW-0004/T04）并释放 docs/DRAWING-CODES.md
 ## DRW-0002 rev20（handover-only）
 
 rev20 只删 docs/DRAWING-CODES.md 的 owners 条目，把该路径转交 DRW-0008/T03；无新增编号缺口。
+
+
+## DRW-0002 rev21（handover-only）
+
+只加 handover[]；无新增编号缺口。
