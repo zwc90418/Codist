@@ -46,7 +46,7 @@ ROLES = frozenset(
     {"operator", "supervisor", "worker", "reviewer", "dispatch", "validator", "system"}
 )
 OBJECT_KINDS = frozenset(
-    {"task", "prd", "drawing", "review", "dispatch", "proposal", "grant", "note", "milestone", "system"}
+    {"task", "prd", "drawing", "review", "dispatch", "proposal", "grant", "note", "milestone", "system", "arch"}
 )
 
 EVENT_TYPES = frozenset(
@@ -82,6 +82,7 @@ EVENT_TYPES = frozenset(
         "polish.requested",
         "milestones.confirmed",
         "milestone.closed",
+        "arch.registered",
         "capability.denied",
     }
 )
@@ -97,6 +98,7 @@ _CAPABILITIES: dict[str, frozenset[str]] = {
     "drawing.rejected": frozenset({"validator"}),
     "milestones.confirmed": frozenset({"validator"}),
     "milestone.closed": frozenset({"validator"}),
+    "arch.registered": frozenset({"validator"}),
     "capability.denied": frozenset({"validator"}),
     "system.recovered": frozenset({"validator"}),
     "proposal.raised": frozenset({"worker"}),
