@@ -64,9 +64,15 @@ def unreachable_ac_gaps(items: Sequence[Mapping[str, Any]]) -> list[dict[str, An
 
 
 def _self_skipped(level: str, subject: str) -> dict[str, Any]:
-    """自指证据（``codist.closure`` 自己）不判缺口，但必须显式留痕、不算已验证。"""
-    return {"level": level, "gap": False, "self_skipped": True, "subject": subject,
-            "detail": f"{subject} 是自指命令（closure 不能复跑自己），未执行"}
+    """自指证据（``codist.closure`` 自己）**必须**是缺口，不许静默放行（codex P1）。
+
+    "没跑"不能等于"跑过且通过"：closure 的 M1/M2 证据里若含 ``closure check/confirm``，
+    这条收据就不可复跑；正确的补救是改图纸的证据（去掉自指）或显式例外合同，
+    不是把 gap 设 False。这里保留 ``self_skipped`` 标记，供投影与人工定位。
+    """
+    return {"level": level, "gap": True, "self_skipped": True, "subject": subject,
+            "code": E_MILESTONE_NOT_READY,
+            "detail": f"{subject} 是自指命令（closure 不能复跑自己），未执行；不得当作已验证"}
 
 
 def _deferred(level: str, subject: str, entry: Mapping[str, Any], kind: str) -> dict[str, Any]:
@@ -410,6 +416,7 @@ def evidence_digest(entries: Sequence[Mapping[str, Any]]) -> str:
     ``output_sha256`` 由 io 层在归一化输出上计算（抹掉耗时、用例数、账本事件数、
     绝对根路径）；本函数只做排序与规范化，不读时间、不读路径、不读随机量。
     这是**历史比对键**（不是幂等键：幂等按 ``milestone_id``）；数字折叠是有意的，见 ``content_digest``。
+    ``self_skipped`` 单列进投影：否则"自指跳过"与"启动失败且输出为空"会撞同一个摘要。
     """
     projected = [{
         "kind": _text(entry.get("kind")),
@@ -419,6 +426,7 @@ def evidence_digest(entries: Sequence[Mapping[str, Any]]) -> str:
         "cmd": entry.get("cmd"),
         "expect_exit": entry.get("expect_exit"),
         "actual_exit": entry.get("actual_exit"),
+        "self_skipped": bool(entry.get("self_skipped")),
         "output_sha256": entry.get("output_sha256"),
     } for entry in entries]
     projected.sort(key=lambda item: json.dumps(
@@ -440,6 +448,7 @@ def content_digest(entries: Sequence[Mapping[str, Any]]) -> str:
         "cmd": entry.get("cmd"),
         "expect_exit": entry.get("expect_exit"),
         "actual_exit": entry.get("actual_exit"),
+        "self_skipped": bool(entry.get("self_skipped")),
         "content_sha256": entry.get("content_sha256"),
     } for entry in entries]
     projected.sort(key=lambda item: json.dumps(

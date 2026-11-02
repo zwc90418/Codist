@@ -25,6 +25,7 @@ from .canonical import canonical_bytes, prd_hash
 from .drawing_codes import DRAWING_CODES, drawing_finding
 from .drawing_parse import parse_document as parse_drawing_document
 from .drawing_prd import read_prd_block
+from .drawing_registry import load_registry
 from .drawing_schema import drawing_hash, is_dict, is_str
 from .ledger_store import Ledger, LedgerError
 from .prd_parse import parse_document as parse_prd_document
@@ -216,6 +217,17 @@ def stale_drawings(root: str | Path = ".") -> list[dict[str, str]]:
     return findings
 
 
+def _requirement_milestone(root: str | Path) -> dict[str, str]:
+    """读 plan 的 REQ→里程碑映射；读不到返回空（plan 的健康由 ``_load_plan`` 报）。"""
+    try:
+        data = json.loads((Path(root) / PLAN_PATH).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return {}
+    mapping = data.get("requirement_milestone") if is_dict(data) else None
+    return {key: value for key, value in mapping.items()
+            if is_str(key) and is_str(value)} if is_dict(mapping) else {}
+
+
 def _load_plan(root: str | Path) -> tuple[list[dict[str, Any]] | None, str]:
     """读并严格校验 ``docs/plan.milestones.json``；坏掉返回 (None, 原因)。
 
@@ -357,6 +369,67 @@ def _check_new_revision_pins_latest(
         findings.append(drawing_finding("E_PRD_HASH_MISMATCH", "/prd", message))
 
 
+def _check_scope_within_milestone(
+    block: dict[str, Any],
+    findings: list[dict[str, str]],
+    root: str | Path,
+    milestone_id: str,
+) -> None:
+    """REQ-65 第一向：图的 scope 必须是本图 milestone 的 REQ 子集（AC-84 第一分句）。
+
+    跨到别的里程碑的 REQ 一律拒收：它是那张图的验收面，不是这张图的。
+    plan 里查不到的 REQ 不在这里报（``E_TRACE_UNKNOWN``/``E_SRC_*`` 已有归属）。
+    """
+    mapping = _requirement_milestone(root)
+    scope = block.get("scope")
+    refs = scope.get("req_refs") if is_dict(scope) else None
+    if not is_dict(mapping) or not isinstance(refs, list):
+        return
+    if _already_registered(block, root):
+        # 历史版本不追溯：已注册的图钉的是当时的 plan；拿今天的划分去否定它，
+        # 会让所有旧图永远无法再校验（REQ-37 的同一口径）。新 revision 才判。
+        return
+    for offset, ref in enumerate(refs):
+        owner = mapping.get(ref) if is_str(ref) else None
+        if is_str(owner) and owner != milestone_id:
+            findings.append(
+                drawing_finding(
+                    "E_TRACE_OUT_OF_SCOPE",
+                    f"/scope/req_refs/{offset}",
+                    f"{ref} 属于里程碑 {owner}，不在本图 milestone {milestone_id} 的划分里",
+                )
+            )
+
+
+def _already_registered(block: dict[str, Any], root: str | Path) -> bool:
+    """``(drawing_id, revision, drawing_hash)`` 已在 registry 或账本里即为历史版本。"""
+    drawing_id, revision = block.get("drawing_id"), block.get("revision")
+    if not is_str(drawing_id) or not isinstance(revision, int) or isinstance(revision, bool):
+        return False
+    try:
+        digest = drawing_hash(block)
+        entries = load_registry(root)
+    except (OSError, ValueError, TypeError, KeyError):
+        entries = []
+    for entry in entries:
+        if (is_dict(entry) and entry.get("drawing_id") == drawing_id
+                and entry.get("revision") == revision
+                and entry.get("drawing_hash") == digest):
+            return True
+    try:
+        events = Ledger(root).verified_events()
+    except (LedgerError, OSError, ValueError, RuntimeError):
+        return False
+    return any(
+        is_dict(event) and event.get("type") == "drawing.validated"
+        and is_dict(event.get("payload"))
+        and event["payload"].get("drawing_id") == drawing_id
+        and event["payload"].get("revision") == revision
+        and event["payload"].get("drawing_hash") == digest
+        for event in events
+    )
+
+
 def check_milestone(
     block: dict[str, Any], findings: list[dict[str, str]], root: str | Path = "."
 ) -> None:
@@ -404,6 +477,7 @@ def check_milestone(
                     f"{milestone_id} 的前置里程碑 {'、'.join(pending)} 尚未收口{detail}",
                 )
             )
+    _check_scope_within_milestone(block, findings, root, milestone_id)
     _check_new_revision_pins_latest(block, findings, root)
 
 

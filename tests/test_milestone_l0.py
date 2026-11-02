@@ -4,17 +4,19 @@
 ``traces.ac_refs`` 认领 AC。这里用最小 plan/PRD/图纸夹具把三条方向分别掰断一次，
 再证明三向齐全时没有缺口、``deferred`` 计入覆盖但不计已验证。
 
-注意：AC-84 的第一分句「scope 跨到别的里程碑的图被拒」目前没有实现——图纸侧
-还没有"scope ⊆ 本图 milestone 的 REQ 子集"这条判定（需要新码 + 契约修订）。
-本文件只收口 L0 已有的三向；缺口已记入评审记录，不在这里假装通过。
+第一向（scope 跨到别的里程碑的图被拒）在图纸侧：``prd_revision.check_milestone``
+读 plan 的 ``requirement_milestone``，逐条比对 scope.req_refs 的归属。
 """
 
 from __future__ import annotations
 
 import copy
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
-from codist import closure_model
+from codist import closure_model, prd_revision
 
 PLAN = {
     "milestone": "M2",
@@ -100,6 +102,38 @@ class L0Test(unittest.TestCase):
         gaps = _gaps(PLAN, prd, [drawing_block()])
         self.assertEqual([item["subject"] for item in gaps], ["REQ-02"])
         self.assertIn("不在 PRD", gaps[0]["detail"])
+
+
+class ScopeMilestoneTest(unittest.TestCase):
+    """AC-84 第一分句：scope 跨到别的里程碑的图被拒（图纸侧，REQ-65 第一向）。"""
+
+    def _root(self, parent: str) -> Path:
+        root = Path(parent)
+        (root / "docs").mkdir(parents=True, exist_ok=True)
+        (root / "docs" / "plan.milestones.json").write_text(json.dumps({
+            "schema": "codist/plan-milestones@1",
+            "milestones": [{"id": "M1", "after": []}, {"id": "M2", "after": ["M1"]}],
+            "requirement_milestone": {"REQ-01": "M2", "REQ-02": "M2", "REQ-03": "M1"},
+        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return root
+
+    def test_scope_crossing_milestone_is_rejected_and_named(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            block = drawing_block()
+            block["scope"]["req_refs"].append("REQ-03")
+            findings: list[dict[str, str]] = []
+            prd_revision.check_milestone(block, findings, self._root(tmp))
+        hits = [item for item in findings if item["code"] == "E_TRACE_OUT_OF_SCOPE"
+                and "REQ-03" in item["message"]]
+        self.assertEqual(len(hits), 1, findings)
+        self.assertIn("M1", hits[0]["message"])
+
+    def test_scope_inside_own_milestone_is_not_flagged(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            findings: list[dict[str, str]] = []
+            prd_revision.check_milestone(drawing_block(), findings, self._root(tmp))
+        self.assertEqual([item for item in findings
+                          if item["code"] == "E_TRACE_OUT_OF_SCOPE"], [])
 
 
 if __name__ == "__main__":

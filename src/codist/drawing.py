@@ -164,9 +164,9 @@ def _unreachable_ac_findings(
     """
     if not is_dict(prd_block):
         return []
-    if not (Path(root) / "src" / "codist").is_dir():
-        # 最小夹具根（只有 prd/ drawings/ docs/）没有源码树；真项目根一定有
-        # src/codist，缺它就不判可达性，否则夹具里的 AC 会被误判成模块不存在。
+    if not (Path(root) / "src").is_dir():
+        # 最小夹具根（只有 prd/ drawings/ docs/）压根没有源码树；真项目根有 src/，
+        # 若 src/codist 缺了就应当判"模块解析不到"，不能靠目录不存在逃过严格门。
         return []
     scope = block.get("scope") if is_dict(block.get("scope")) else {}
     mine = set(strings(scope.get("ac_refs")))

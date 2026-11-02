@@ -8,6 +8,8 @@
 from __future__ import annotations
 
 import io
+import subprocess
+import sys
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -87,9 +89,10 @@ class ClosureStrictGateTest(unittest.TestCase):
                                    "expect_exit": 0}]},
             {"tasks": {}, "acs": {"AC-01": skipped}},
         )
-        self.assertEqual([item for item in findings if item.get("gap")], [])
-        self.assertEqual([item["subject"] for item in findings if item.get("self_skipped")],
-                         ["AC-01"])
+        gaps = [item for item in findings if item.get("gap")]
+        self.assertEqual([item["subject"] for item in gaps], ["AC-01"],
+                         "自指未执行必须是缺口，不能当通过")
+        self.assertTrue(gaps[0].get("self_skipped"))
 
     def test_help_is_not_mistaken_for_a_recursive_run(self) -> None:
         """``closure --help`` 只走 argparse，不应被当成自指证据跳过（旧规则会）。"""
@@ -99,12 +102,25 @@ class ClosureStrictGateTest(unittest.TestCase):
         self.assertFalse(result.get("self_skipped"))
         self.assertEqual(result["actual_exit"], 0)
 
-    def test_non_closure_test_command_is_no_longer_skipped_by_name(self) -> None:
+    def test_test_modules_are_no_longer_skipped_by_name(self) -> None:
         """旧的按名字跳过会误伤 tests.test_milestone_frozen/test_contract_closure_e2e。"""
         state = {"temporary": None, "root": None}
-        result = closure._run_command({"cmd": "{python} -c pass"}, Path("."), state)
-        self.assertFalse(result.get("self_skipped"))
-        self.assertEqual(result["actual_exit"], 0)
+        for command in ("{python} -m unittest tests.test_milestone_frozen",
+                        "{python} -m unittest tests.test_contract_closure_e2e"):
+            with mock.patch.object(closure.subprocess, "run") as run:
+                run.return_value = subprocess.CompletedProcess(command, 0, b"", b"")
+                result = closure._run_command({"cmd": command}, Path("."), state)
+            self.assertFalse(result.get("self_skipped"), command)
+            self.assertEqual(result["actual_exit"], 0)
+            run.assert_called_once()
+
+    def test_only_a_real_module_invocation_counts_as_closure_run(self) -> None:
+        self.assertTrue(closure._is_closure_run(
+            [sys.executable, "-m", "codist.closure", "check"]))
+        self.assertFalse(closure._is_closure_run(
+            [sys.executable, "-c", "import codist.closure"]))
+        self.assertFalse(closure._is_closure_run(
+            [sys.executable, "-m", "unittest", "tests.test_closure_idempotent"]))
 
 
 if __name__ == "__main__":

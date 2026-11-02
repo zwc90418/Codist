@@ -207,6 +207,14 @@ def _argv(cmd: Any) -> list[str] | None:
     return tokens or None
 
 
+def _is_closure_run(argv: Sequence[str]) -> bool:
+    """是不是真的 ``python -m codist.closure ...``（不是 argv 里恰好出现这个字符串）。"""
+    for index, token in enumerate(argv[:-1]):
+        if token == "-m" and argv[index + 1] == "codist.closure":
+            return True
+    return False
+
+
 def _needs_isolation(argv: Sequence[str]) -> bool:
     if len(argv) < 4 or argv[0] != sys.executable or argv[1] != "-m":
         return False
@@ -297,11 +305,11 @@ def _run_command(item: Mapping[str, Any], root: Path, state: dict[str, Any],
     if argv is None:
         return {"actual_exit": None, "output_sha256": None,
                 "content_sha256": None, "error": "命令为空"}
-    if "codist.closure" in argv and not ({"--help", "-h"} & set(argv)):
+    if _is_closure_run(argv) and not ({"--help", "-h"} & set(argv)):
         # 证据里再跑 closure 不是“另一条证据”，而是把整份收口证据重跑一遍（M1 的
         # 186 条里还有整仓 unittest discover），等价于把收口变成递归。这里显式记
-        # “未执行”，并在 finding/证据里带 self_skipped 标记——不再伪装成 actual_exit=0
-        # 的通过（旧的按名字跳过会连 tests.test_* 一起误伤，codex 评审 P1）。
+        # “未执行”，并在 finding/证据里带 self_skipped 标记——它是**缺口**，不是通过
+        # （旧规则按名字跳过并记 actual_exit=0，等于把没跑伪装成跑过，codex P1）。
         result = {"actual_exit": None, "isolated": False, "self_skipped": True,
                   "output_sha256": None, "content_sha256": None}
         if cache is not None and key is not None:
@@ -380,8 +388,9 @@ def _collect(root: Path, milestone: str, *, strict: bool = True) -> dict[str, An
     req_ids = _scope(plan, milestone)
     ac_ids = closure_model.milestone_acs(prd, req_ids)[1]
     # REQ-64 严格门：收口默认开；只对本次里程碑的 AC 判定，别的里程碑不算缺口。
-    # 最小夹具根没有 src/codist 时不判可达性（与出图侧同口径）。
-    has_source = (root / "src" / "codist").is_dir()
+    # 最小夹具根没有 src/ 时不判可达性（与出图侧同口径）；有 src/ 就判，
+    # 缺 src/codist 反而应当报"模块解析不到"，不能拿目录不存在当豁免。
+    has_source = (root / "src").is_dir()
     unreachable = prd_consistency.unreachable_acs(prd, root) if strict and has_source else []
     unscoped = set(ac_ids)
     unreachable = [item for item in unreachable if item.get("ac_id") in unscoped]
