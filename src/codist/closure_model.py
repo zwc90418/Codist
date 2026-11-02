@@ -1,0 +1,418 @@
+"""收口判据（DRW-0003/T02 D-01）：L0 覆盖闭包、L1 执行闭包与证据摘要。
+
+本模块是 domain 层纯函数：不读文件、不跑子进程、不取墙钟；输入由 io 层
+（``codist.closure``）收集后传入。判据只有两向：
+
+- **L0** 只判“里程碑 REQ 被已注册图的 ``scope.req_refs`` 覆盖、AC 被某个已注册
+  任务的 ``traces.ac_refs`` 认领”。不判反向（单图 scope ⊆ 里程碑 REQ 集归
+  REQ-65），也不判证据内容对不对。
+- **L1** 只判“图上声明的证据能不能跑出期望退出码”。任务证据按
+  ``done_when.evidence`` 找同 id 的 ``step.run{cmd,expect_exit}``；AC 证据按
+  ``verify.kind`` 分三路：``command`` 比对退出码、``file`` 判路径与包含串、
+  ``manual`` 只认人工记录或 ``ac_deferred``。
+
+``deferred`` / ``ac_deferred`` 计入覆盖但记 ``deferred``，绝不计已验证；没有记录
+就是缺口。红转绿控制（M1 修前 ``expect_exit=1``、修后实际 0）只有在**同一任务的
+同一条命令**上存在 ``expect_exit=0`` 的配对证据时才放行，并记 ``pair_id``；没有
+配对的非零期望仍严格相等（``expect_exit=2`` 的夹具负例就是这种）。
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any, Iterable, Mapping, Sequence
+
+from .canonical import canonical_bytes, sha256_hex
+
+E_MILESTONE_NOT_READY = "E_MILESTONE_NOT_READY"
+
+
+def _text(value: Any) -> str:
+    return value.strip() if isinstance(value, str) else ""
+
+
+def _items(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else []
+
+
+def _unique(values: Iterable[Any]) -> list[str]:
+    seen: set[str] = set()
+    result: list[str] = []
+    for value in values:
+        if isinstance(value, str) and value not in seen:
+            seen.add(value)
+            result.append(value)
+    return result
+
+
+def _gap(level: str, subject: str, detail: str) -> dict[str, Any]:
+    return {"level": level, "gap": True, "code": E_MILESTONE_NOT_READY,
+            "subject": subject, "detail": detail}
+
+
+def _deferred(level: str, subject: str, entry: Mapping[str, Any], kind: str) -> dict[str, Any]:
+    return {
+        "level": level, "gap": False, "deferred": True, "kind": kind,
+        "subject": subject, "owner": entry.get("owner"),
+        "due_milestone": entry.get("due_milestone"),
+        "destination": entry.get("destination"),
+        "detail": f"{subject} 由 {kind}_deferred 计入覆盖，未验证",
+    }
+
+
+def _sort(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return sorted(findings, key=lambda item: (
+        str(item.get("level")), 0 if item.get("gap") else 1,
+        str(item.get("subject")), str(item.get("detail")),
+    ))
+
+
+def milestone_reqs(plan: Mapping[str, Any]) -> tuple[str, list[str]]:
+    """从 plan 视图取里程碑 id 与它的 REQ 列表（有序、去重）。"""
+    milestone = _text(plan.get("milestone"))
+    mapping = plan.get("requirement_milestone")
+    if not milestone:
+        raise ValueError("plan 缺少 milestone")
+    if not isinstance(mapping, dict):
+        raise ValueError("plan 缺少 requirement_milestone")
+    reqs = sorted(
+        req for req, assigned in mapping.items()
+        if isinstance(req, str) and assigned == milestone
+    )
+    return milestone, reqs
+
+
+def milestone_acs(prd: Mapping[str, Any], req_ids: Sequence[str]) -> tuple[list[str], list[str]]:
+    """返回 (缺 REQ 列表, 里程碑 AC 列表)；AC 按 PRD 的 acceptance 顺序去重。"""
+    requirements = {
+        item.get("req_id"): item for item in _items(prd.get("requirements"))
+        if isinstance(item, dict) and isinstance(item.get("req_id"), str)
+    }
+    missing = [req for req in req_ids if req not in requirements]
+    acs: list[str] = []
+    for req in req_ids:
+        node = requirements.get(req)
+        if node is None:
+            continue
+        acs.extend(ac for ac in _items(node.get("acceptance")) if isinstance(ac, str))
+    return missing, _unique(acs)
+
+
+def _drawing_req_refs(drawings: Sequence[Mapping[str, Any]]) -> set[str]:
+    result: set[str] = set()
+    for block in drawings:
+        scope = block.get("scope")
+        values = scope.get("req_refs") if isinstance(scope, Mapping) else None
+        result.update(value for value in _items(values) if isinstance(value, str))
+    return result
+
+
+def _task_ac_refs(drawings: Sequence[Mapping[str, Any]]) -> set[str]:
+    result: set[str] = set()
+    for block in drawings:
+        for task in _items(block.get("tasks")):
+            traces = task.get("traces") if isinstance(task, Mapping) else None
+            values = traces.get("ac_refs") if isinstance(traces, Mapping) else None
+            result.update(value for value in _items(values) if isinstance(value, str))
+    return result
+
+
+def deferred_index(deferred: Mapping[str, Any], field: str, key: str) -> dict[str, Any]:
+    """``deferred[]``/``ac_deferred[]`` → 条目索引；同一条目可覆盖多个 REQ。"""
+    index: dict[str, Any] = {}
+    for entry in _items(deferred.get(field)):
+        if not isinstance(entry, Mapping):
+            continue
+        value = entry.get(key)
+        values = [value] if isinstance(value, str) else _items(value)
+        for item in values:
+            if isinstance(item, str):
+                index.setdefault(item, entry)
+    return index
+
+
+def l0_closure(
+    plan: Mapping[str, Any],
+    prd: Mapping[str, Any],
+    drawings: Sequence[Mapping[str, Any]],
+    deferred: Mapping[str, Any],
+) -> list[dict[str, Any]]:
+    """L0 覆盖闭包。``plan`` 形如 ``{"milestone": "M1", "requirement_milestone": {...}}``。"""
+    milestone, req_ids = milestone_reqs(plan)
+    findings: list[dict[str, Any]] = []
+    if not req_ids:
+        findings.append(_gap("L0", milestone, f"里程碑 {milestone} 在 plan 里没有任何 REQ"))
+    missing, ac_ids = milestone_acs(prd, req_ids)
+    for req in missing:
+        findings.append(_gap("L0", req, f"{req} 不在 PRD 机器块里"))
+    covered_reqs = _drawing_req_refs(drawings)
+    covered_acs = _task_ac_refs(drawings)
+    deferred_reqs = deferred_index(deferred, "deferred", "req_refs")
+    deferred_acs = deferred_index(deferred, "ac_deferred", "ac_id")
+    for req in req_ids:
+        if req in covered_reqs:
+            continue
+        entry = deferred_reqs.get(req)
+        if entry is not None:
+            findings.append(_deferred("L0", req, entry, "req"))
+        elif req not in missing:
+            findings.append(_gap(
+                "L0", req, f"{req} 没有被任何已注册图的 scope.req_refs 覆盖"))
+    for ac in ac_ids:
+        if ac in covered_acs:
+            continue
+        entry = deferred_acs.get(ac)
+        if entry is not None:
+            findings.append(_deferred("L0", ac, entry, "ac"))
+        else:
+            findings.append(_gap(
+                "L0", ac, f"{ac} 没有被任何已注册图的任务 traces.ac_refs 认领"))
+    return _sort(findings)
+
+
+def _task_key(drawing: Any, task: Any, evidence_id: Any) -> str:
+    return f"{_text(drawing)}/{_text(task)}/{_text(evidence_id)}"
+
+
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _task_findings(
+    task: Mapping[str, Any],
+    results: Mapping[str, Any],
+    findings: list[dict[str, Any]],
+) -> None:
+    drawing, task_id = task.get("drawing"), task.get("task")
+    evidence = [item for item in _items(task.get("evidence")) if isinstance(item, Mapping)]
+    label = f"{_text(drawing)}/{_text(task_id)}"
+    if not evidence:
+        findings.append(_gap("L1", label, f"{label} 没有 done_when.evidence"))
+        return
+    for step_id in _items(task.get("duplicate_step_ids")):
+        findings.append(_gap("L1", f"{label}/{step_id}", f"step.run.id 重复：{step_id}"))
+    ids = [_text(item.get("id")) for item in evidence]
+    for duplicate in sorted({value for value in ids if ids.count(value) > 1}):
+        findings.append(_gap("L1", f"{label}/{duplicate}", f"证据 id 重复：{duplicate}"))
+    for item in evidence:
+        evidence_id = _text(item.get("id"))
+        subject = f"{label}/{evidence_id}"
+        cmd, expect = _text(item.get("cmd")), item.get("expect_exit")
+        if not cmd or not _is_int(expect):
+            findings.append(_gap(
+                "L1", subject, f"{subject} 缺少 step.run 或命令/expect_exit 为空"))
+            continue
+        result = results.get(_task_key(drawing, task_id, evidence_id))
+        actual = result.get("actual_exit") if isinstance(result, Mapping) else None
+        if not _is_int(actual):
+            findings.append(_gap("L1", subject, f"{subject} 未执行或执行失败（无退出码）"))
+        elif actual == expect:
+            continue
+        elif expect != 0 and actual == 0:
+            pair = next((
+                other for other in evidence
+                if other is not item and _text(other.get("cmd")) == cmd
+                and other.get("expect_exit") == 0
+            ), None)
+            if pair is None:
+                findings.append(_gap(
+                    "L1", subject,
+                    f"{subject} 实际退出 {actual}，期望 {expect}；且本任务没有同命令的绿灯配对"))
+            else:
+                findings.append({
+                    "level": "L1", "gap": False, "red_control_flipped": True,
+                    "subject": subject, "expect": expect, "actual": actual,
+                    "pair_id": _text(pair.get("id")),
+                    "detail": (f"红转绿控制：修前 expect={expect}、修后实际 {actual}；"
+                               f"配对绿灯 {_text(pair.get('id'))}"),
+                })
+        else:
+            findings.append(_gap(
+                "L1", subject, f"{subject} 实际退出 {actual}，期望 {expect}"))
+
+
+def _ac_findings(
+    ac: Mapping[str, Any],
+    results: Mapping[str, Any],
+    findings: list[dict[str, Any]],
+) -> None:
+    ac_id = _text(ac.get("ac_id"))
+    if ac.get("deferred"):
+        findings.append(_deferred("L1", ac_id, ac, "ac"))
+        return
+    kind = _text(ac.get("kind"))
+    if kind == "command":
+        cmd, expect = _text(ac.get("cmd")), ac.get("expect_exit")
+        if not cmd or not _is_int(expect):
+            findings.append(_gap("L1", ac_id, f"{ac_id} 的 command 证据缺少 cmd/expect_exit"))
+            return
+        result = results.get(ac_id)
+        actual = result.get("actual_exit") if isinstance(result, Mapping) else None
+        if not _is_int(actual):
+            findings.append(_gap("L1", ac_id, f"{ac_id} 未执行或执行失败（无退出码）"))
+        elif actual != expect:
+            findings.append(_gap("L1", ac_id, f"{ac_id} 实际退出 {actual}，期望 {expect}"))
+    elif kind == "manual":
+        if ac.get("manual_status") != "verified":
+            findings.append(_gap(
+                "L1", ac_id, f"{ac_id} 没有有效的人工记录（谁/何时/依据缺失或已过期）"))
+    elif kind == "file":
+        path, contains = _text(ac.get("path")), _text(ac.get("contains"))
+        result = results.get(ac_id)
+        if not path or not contains:
+            findings.append(_gap("L1", ac_id, f"{ac_id} 的 file 证据缺少 path/contains"))
+        elif not (isinstance(result, Mapping) and result.get("actual") is True):
+            findings.append(_gap(
+                "L1", ac_id, f"{path} 不存在或不包含 {contains!r}"))
+    else:
+        findings.append(_gap("L1", ac_id, f"{ac_id} 的证据种类 {kind!r} 不可判定"))
+
+
+def l1_closure(
+    inputs: Mapping[str, Any], results: Mapping[str, Any]
+) -> list[dict[str, Any]]:
+    """L1 执行闭包。``inputs`` 声明该跑什么，``results`` 是 io 层跑出来的事实。"""
+    findings: list[dict[str, Any]] = []
+    task_results = results.get("tasks") if isinstance(results, Mapping) else {}
+    ac_results = results.get("acs") if isinstance(results, Mapping) else {}
+    task_results = task_results if isinstance(task_results, Mapping) else {}
+    ac_results = ac_results if isinstance(ac_results, Mapping) else {}
+    for task in _items(inputs.get("tasks")):
+        if isinstance(task, Mapping):
+            _task_findings(task, task_results, findings)
+    for ac in _items(inputs.get("acs")):
+        if isinstance(ac, Mapping):
+            _ac_findings(ac, ac_results, findings)
+    return _sort(findings)
+
+
+def evidence_entries(
+    inputs: Mapping[str, Any],
+    results: Mapping[str, Any],
+    deferred: Mapping[str, Any],
+    findings: Sequence[Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    """把本轮复跑结果投影成证据清单；红转绿控制带上 ``pair_id``。"""
+    flipped = {f.get("subject"): f for f in findings if f.get("red_control_flipped")}
+    task_results = results.get("tasks") if isinstance(results, Mapping) else {}
+    ac_results = results.get("acs") if isinstance(results, Mapping) else {}
+    entries: list[dict[str, Any]] = []
+    for task in _items(inputs.get("tasks")):
+        for item in _items(task.get("evidence")):
+            key = _task_key(task.get("drawing"), task.get("task"), item.get("id"))
+            result = (task_results or {}).get(key) or {}
+            entry = {
+                "kind": "command", "scope": "task", "drawing": task.get("drawing"),
+                "task": task.get("task"), "id": item.get("id"), "cmd": item.get("cmd"),
+                "expect_exit": item.get("expect_exit"),
+                "actual_exit": result.get("actual_exit"),
+                "output_sha256": result.get("output_sha256"),
+                "content_sha256": result.get("content_sha256"),
+            }
+            if result.get("isolated"):
+                entry["isolated"] = True
+                entry["isolation_reason"] = "会改写真账本/生成物；在仓库副本上复跑"
+            if key in flipped:
+                entry["red_control_flipped"] = True
+                entry["pair_id"] = flipped[key].get("pair_id")
+                entry["expect"] = flipped[key].get("expect")
+                entry["actual"] = flipped[key].get("actual")
+            entries.append(entry)
+    for ac in _items(inputs.get("acs")):
+        ac_id = ac.get("ac_id")
+        if ac.get("deferred"):
+            entries.append({
+                "kind": "deferred", "scope": "ac", "id": ac_id,
+                "owner": ac.get("owner"), "due_milestone": ac.get("due_milestone"),
+                "destination": ac.get("destination"),
+            })
+            continue
+        if ac.get("kind") == "command":
+            result = (ac_results or {}).get(ac_id) or {}
+            entry = {
+                "kind": "command", "scope": "ac", "id": ac_id, "cmd": ac.get("cmd"),
+                "expect_exit": ac.get("expect_exit"),
+                "actual_exit": result.get("actual_exit"),
+                "output_sha256": result.get("output_sha256"),
+                "content_sha256": result.get("content_sha256"),
+            }
+            if result.get("isolated"):
+                entry["isolated"] = True
+                entry["isolation_reason"] = "会改写真账本/生成物；在仓库副本上复跑"
+            entries.append(entry)
+        elif ac.get("kind") == "file":
+            result = (ac_results or {}).get(ac_id) or {}
+            entries.append({
+                "kind": "file", "scope": "ac", "id": ac_id, "path": ac.get("path"),
+                "contains": ac.get("contains"), "actual": bool(result.get("actual")),
+                "actual_exit": result.get("actual_exit"),
+                "output_sha256": result.get("output_sha256"),
+                "content_sha256": result.get("output_sha256"),
+            })
+        elif ac.get("kind") == "manual":
+            verified = ac.get("manual_status") == "verified"
+            entries.append({
+                "kind": "manual", "scope": "ac", "id": ac_id,
+                "status": ac.get("manual_status"), "actual": verified,
+                "actual_exit": 0 if verified else 1,
+            })
+        else:
+            entries.append({
+                "kind": "command", "scope": "ac", "id": ac_id, "cmd": None,
+                "expect_exit": None, "actual_exit": None, "output_sha256": None,
+            })
+    for entry in _items(deferred.get("deferred")):
+        if not isinstance(entry, Mapping):
+            continue
+        for req in _items(entry.get("req_refs")):
+            if isinstance(req, str):
+                entries.append({
+                    "kind": "deferred", "scope": "req", "id": req,
+                    "owner": entry.get("owner"),
+                    "due_milestone": entry.get("due_milestone"),
+                    "destination": entry.get("destination"),
+                })
+    return entries
+
+
+def evidence_digest(entries: Sequence[Mapping[str, Any]]) -> str:
+    """证据摘要：按 8 个稳定字段排序后取 sha256。
+
+    ``output_sha256`` 由 io 层在归一化输出上计算（抹掉耗时、用例数、账本事件数、
+    绝对根路径）；本函数只做排序与规范化，不读时间、不读路径、不读随机量。
+    这是**历史比对键**（不是幂等键：幂等按 ``milestone_id``）；数字折叠是有意的，见 ``content_digest``。
+    """
+    projected = [{
+        "kind": _text(entry.get("kind")),
+        "drawing": _text(entry.get("drawing")),
+        "task": _text(entry.get("task")),
+        "id": _text(entry.get("id")),
+        "cmd": entry.get("cmd"),
+        "expect_exit": entry.get("expect_exit"),
+        "actual_exit": entry.get("actual_exit"),
+        "output_sha256": entry.get("output_sha256"),
+    } for entry in entries]
+    projected.sort(key=lambda item: json.dumps(
+        item, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
+    return sha256_hex(canonical_bytes(projected))
+
+
+def content_digest(entries: Sequence[Mapping[str, Any]]) -> str:
+    """内容摘要：与 ``evidence_digest`` 同字段，但用保留有效数字的 ``content_sha256``。
+
+    公开在 ``check``/``confirm --json`` 的 ``content_digest`` 里，供评审比对；
+    不参与幂等键，因此测试套件增长不会让它和冻结事件打架。
+    """
+    projected = [{
+        "kind": _text(entry.get("kind")),
+        "drawing": _text(entry.get("drawing")),
+        "task": _text(entry.get("task")),
+        "id": _text(entry.get("id")),
+        "cmd": entry.get("cmd"),
+        "expect_exit": entry.get("expect_exit"),
+        "actual_exit": entry.get("actual_exit"),
+        "content_sha256": entry.get("content_sha256"),
+    } for entry in entries]
+    projected.sort(key=lambda item: json.dumps(
+        item, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
+    return sha256_hex(canonical_bytes(projected))

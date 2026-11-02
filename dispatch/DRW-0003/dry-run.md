@@ -80,5 +80,44 @@ ev2 的块哈希 2278903e…；drawing check --stage list 通过后跑 --require
 | 21 | 已改：owner_of 一律用 
 egistered_ids(root) 做 active 集合；纯内存复现（改 DRW-0003 标题）后 ledger_core 仍是 0003/T01、drawing 仍是 0003/T04 |
 
-复核：
-ev3 的块哈希 912b3531…。
+## rev4 干跑：施工期只加 ratchet 例外（rev4）
+
+### 缺口
+
+22. `src/codist/closure.py` 518 行超过本图 `ceilings.file_lines: 400`；T02 收口器把 CLI 分发、证据复跑（含隔离与归一化）、投影写出放在同一入口，拆分要新增未在 `architecture.modules` 声明的模块。
+
+### 处置
+
+| # | 处置 |
+|---|---|
+| 22 | 已改：rev4 在 `ceilings` 加 `ratchet_exceptions`（path、lines、owner=supervisor、due=DRW-0005、reason），任务/scope/wiring/断言不动；理由见 `dispatch/DRW-0003/T02/review.md` 的 codex P1-4 处置 |
+
+复核：rev4 的块哈希 45477897…；`--stage list` 通过后跑 `--require-checks`。
+
+## rev5 干跑：例外行数对齐实际（rev5）
+
+### 缺口
+
+23. codex 第二轮指出 rev4 的例外记 518 行，实际 `src/codist/closure.py` 已是 548 行；`src/codist/closure_model.py` 402 行也超 400。
+
+### 处置
+
+| # | 处置 |
+|---|---|
+| 23 | 已改：rev5 把 `ratchet_exceptions` 更新为 `closure.py: 548` 与 `closure_model.py: 402`（owner=supervisor、due=DRW-0005），不动任务/scope/wiring/断言 |
+
+复核：rev5 的块哈希以 `--stage list` 后的 `confirmation.drawing_hash` 为准；通过后跑 `--require-checks`。
+
+## rev6 干跑：例外对齐最终行数（rev6）
+
+### 缺口
+
+24. codex 第三轮指出 rev5 的 548/402 又落后于最终实际（`closure.py` 560、`closure_model.py` 418）。
+
+### 处置
+
+| # | 处置 |
+|---|---|
+| 24 | 已改：rev6 把例外更新为 `closure.py:560` + `closure_model.py:418`（owner=supervisor、due=DRW-0005）；T02 的代码到此冻结，不再改这两个文件 |
+
+复核：rev6 的块哈希以 `--stage list` 后的 `confirmation.drawing_hash` 为准；通过后跑 `--require-checks`。

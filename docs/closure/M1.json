@@ -1,14 +1,24 @@
 {
-  "schema": "codist/closure@1",
-  "milestone": "M1",
-  "status": "closed",
-  "at": "2026-11-01T21:40:00+08:00",
-  "by": "supervisor",
+  "ac_deferred": [
+    {
+      "ac_id": "AC-02",
+      "destination": "M5 的督导 tick 循环",
+      "due_milestone": "M5",
+      "owner": "supervisor"
+    },
+    {
+      "ac_id": "AC-61",
+      "destination": "M3 的任务状态机（completed → reviewing → accepted）",
+      "due_milestone": "M3",
+      "owner": "supervisor"
+    }
+  ],
+  "at": "2026-11-02T05:16:14.136Z",
   "basis": "operator 2026-11-01 决定：旧机凭据视为非阻塞、不影响 M1 收口；工具尚不成熟，M1 以文档级收口，正式 milestone.closed 事件待 M2/DRW-0003 补写。",
-  "note": "M1 的交付面完成：T01–T10 全部收口（各自 review.md 两轮评审）、全量 850 tests OK / 0 skip（工作树与干净 clone）、九道门禁全 0、M1 的 32 条 REQ / 41 条 AC 均有任务认领、manual 10/12 已签 + 2 条显式 deferred（AC-02→M5、AC-61→M3）。本文件是文档级收口，not_an_event；唯一权威的 milestone.closed 事件类型属 M2（REQ-56），M2 首图 DRW-0003 建成后对 M1 补写。",
-  "evidence": {
+  "by": "codist.closure",
+  "deferred": [],
+  "document_evidence": {
     "at": "2026-11-01",
-    "tests": "850 tests OK / 0 skip（工作树；干净 clone 同为 850）",
     "gates": [
       "prd check（0 退出，16 条 warning 全 E_AC_UNREACHABLE，均落 M2–M6）",
       "sources check --prd（236 锚点，基线同步）",
@@ -20,92 +30,2083 @@
       "portability check --all（清理 0 / 冻结 69）",
       "prd_revision scan"
     ],
-    "prd": "PRD-0001 rev12，prd_hash 1eb25598…，digest 27eb0b55…（与 rev11 相同）",
+    "ledger_events": 64,
     "plan": "docs/plan.milestones.json 钉 PRD rev12；账本 seq 64 = milestones.confirmed rev2",
-    "ledger_events": 64
+    "prd": "PRD-0001 rev12，prd_hash 1eb25598…，digest 27eb0b55…（与 rev11 相同）",
+    "tests": "850 tests OK / 0 skip（工作树；干净 clone 同为 850）"
   },
-  "manual": {
-    "file": "dispatch/M1/manual.jsonl",
-    "total": 12,
-    "verified": 10,
-    "open": ["AC-02", "AC-61"],
-    "deferred": ["AC-02", "AC-61"],
-    "signed_by": "operator（代签：supervisor，2026-10-25 与 2026-11-01 指令）",
-    "note": "10 条 verified 均为代签；AC-02→M5、AC-61→M3 是显式延期，延期不等于已验证。12 条 due 已续到 2026-12-31；到期即拒有测试，但 check_manual 在 src/** 仍无生产调用方，接线归 M2/DRW-0003。"
-  },
-  "ac_deferred": [
+  "evidence": [
     {
-      "ac_id": "AC-02",
-      "owner": "supervisor",
-      "due_milestone": "M5",
-      "destination": "M5 的督导 tick 循环"
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest discover -s tests -t .",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-00",
+      "kind": "command",
+      "output_sha256": "00413e4c031a6bca90fcd7b3d51a01a091e25f9ca907a37ff6be1c0af551293d",
+      "scope": "task",
+      "task": "T01"
     },
     {
-      "ac_id": "AC-61",
+      "actual": 0,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_ledger_split",
+      "drawing": "DRW-0001",
+      "expect": 1,
+      "expect_exit": 1,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "pair_id": "C-03",
+      "red_control_flipped": true,
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.ledger rotate --force --root tests/fixtures/replay",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_ledger_split",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_watermark",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.ledger verify --full --root tests/fixtures/replay",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-05",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 2,
+      "cmd": "{python} -m codist.ledger verify --full --root tests/fixtures/tampered",
+      "drawing": "DRW-0001",
+      "expect_exit": 2,
+      "id": "C-06",
+      "kind": "command",
+      "output_sha256": "f090d2f6de3096fa03243f520faadc71b96040625646c1da064b990a49456b19",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_layers tests.test_ledger_read",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-07",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest discover -s tests -t .",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-08",
+      "kind": "command",
+      "output_sha256": "00413e4c031a6bca90fcd7b3d51a01a091e25f9ca907a37ff6be1c0af551293d",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 3,
+      "cmd": "{python} -m codist.ledger",
+      "drawing": "DRW-0001",
+      "expect_exit": 3,
+      "id": "C-09",
+      "kind": "command",
+      "output_sha256": "9a0ce992c8f252fbc6269ced63eef958cc759c8129df480557652df237e37daa",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 3,
+      "cmd": "{python} -m codist.ledger verify --full --bogus",
+      "drawing": "DRW-0001",
+      "expect_exit": 3,
+      "id": "C-10",
+      "kind": "command",
+      "output_sha256": "93be3ea207c67689470d2d6e0380730ef0588d40d774b2fc2a201ce2501ff480",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_baseline_gate",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-11",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_prd_register",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-12",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_capability_table",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-14",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_ledger_busy tests.test_ledger_busy_real",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-15",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_gitignore_lock_rule",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-16",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual": 0,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_ledger_recover",
+      "drawing": "DRW-0001",
+      "expect": 1,
+      "expect_exit": 1,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "pair_id": "C-03",
+      "red_control_flipped": true,
+      "scope": "task",
+      "task": "T02"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.ledger recover --root tests/fixtures/replay",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "task",
+      "task": "T02"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_ledger_recover",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T02"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest discover -s tests -t .",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "00413e4c031a6bca90fcd7b3d51a01a091e25f9ca907a37ff6be1c0af551293d",
+      "scope": "task",
+      "task": "T02"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.ledger rotate --force --root tests/fixtures/replay",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.ledger verify --full --root tests/fixtures/replay",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.ledger recover --root tests/fixtures/replay",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.plan --write",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-04",
+      "isolated": true,
+      "isolation_reason": "会改写真账本/生成物；在仓库副本上复跑",
+      "kind": "command",
+      "output_sha256": "3b97d6ab4c68628e46fc3b564676bba3ac4139038230abe58bb5aab4c4532afe",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.plan --check",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-05",
+      "kind": "command",
+      "output_sha256": "8924caf6a60dd77e19023563e1b8228cb30298299d8fb553013fa3b6ed205470",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 2,
+      "cmd": "{python} -m codist.ledger verify --full --root tests/fixtures/tampered",
+      "drawing": "DRW-0001",
+      "expect_exit": 2,
+      "id": "C-06",
+      "kind": "command",
+      "output_sha256": "f090d2f6de3096fa03243f520faadc71b96040625646c1da064b990a49456b19",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_ledger_e2e",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-07",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/import-only.diff --drawing drawings/DRW-0001.md --task T01",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-08",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_dsh_bridge",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-09",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_cli_exit",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-10",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.prd check prd/PRD-0001.md",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-11",
+      "kind": "command",
+      "output_sha256": "00f6c821b6f3ad22b2313b87a2d3a2a8a5c043fc9203d9bc8b0d8a2cf5628fe4",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.drawing check drawings/DRW-0001.md",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-12",
+      "kind": "command",
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.milestones check docs/MILESTONES.draft.md",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-13",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_ledger_e2e tests.test_plan_segments tests.test_cli_exit",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-16",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_scope_reverse",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-17",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_contract_author.SegmentRuleTest",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-18",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_ledger_capability_denied",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-19",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_milestones_propose_prd",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-20",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_ledger_busy_real",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-21",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_revision_rewritten",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-22",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_registration_idempotent",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-23",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual": 0,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_plan_segments",
+      "drawing": "DRW-0001",
+      "expect": 1,
+      "expect_exit": 1,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "pair_id": "C-03",
+      "red_control_flipped": true,
+      "scope": "task",
+      "task": "T04"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.plan --write",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-02",
+      "isolated": true,
+      "isolation_reason": "会改写真账本/生成物；在仓库副本上复跑",
+      "kind": "command",
+      "output_sha256": "3b97d6ab4c68628e46fc3b564676bba3ac4139038230abe58bb5aab4c4532afe",
+      "scope": "task",
+      "task": "T04"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_plan_segments",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T04"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.plan --check",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "8924caf6a60dd77e19023563e1b8228cb30298299d8fb553013fa3b6ed205470",
+      "scope": "task",
+      "task": "T04"
+    },
+    {
+      "actual_exit": 2,
+      "cmd": "{python} -m codist.plan --check --root tests/fixtures/stale-plan",
+      "drawing": "DRW-0001",
+      "expect_exit": 2,
+      "id": "C-05",
+      "kind": "command",
+      "output_sha256": "6071a2628e5f466a4b51af31ddc1db26c33a691c2713c496dd62c1231d5d934a",
+      "scope": "task",
+      "task": "T04"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest discover -s tests -t .",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-06",
+      "kind": "command",
+      "output_sha256": "00413e4c031a6bca90fcd7b3d51a01a091e25f9ca907a37ff6be1c0af551293d",
+      "scope": "task",
+      "task": "T04"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_plan_segments tests.test_ledger_busy_real",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-07",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T04"
+    },
+    {
+      "actual": 0,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_scope_drift",
+      "drawing": "DRW-0001",
+      "expect": 1,
+      "expect_exit": 1,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "pair_id": "C-03",
+      "red_control_flipped": true,
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/import-only.diff --drawing drawings/DRW-0001.md --task T01",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_scope_drift",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual_exit": 2,
+      "cmd": "{python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/undeclared.diff --drawing drawings/DRW-0001.md --task T01",
+      "drawing": "DRW-0001",
+      "expect_exit": 2,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "0113fc08feb0006c0658a9e6849b3ea3b669da1c542f42cd99b0e7b303853e27",
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest discover -s tests -t .",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-05",
+      "kind": "command",
+      "output_sha256": "00413e4c031a6bca90fcd7b3d51a01a091e25f9ca907a37ff6be1c0af551293d",
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_scope_drift tests.test_scope_drift_rev22",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-07",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_declaration_tightening.DeclarationTighteningTest.test_writes_cannot_claim_src tests.test_declaration_tightening.DeclarationTighteningTest.test_writes_cannot_claim_module_test_file tests.test_declaration_tightening.DeclarationTighteningTest.test_writes_cannot_claim_module_path_prefix tests.test_declaration_at2.DeclarationAt2Test.test_at2_copy_still_judges_forced",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-08",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual": 0,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_cli_exit",
+      "drawing": "DRW-0001",
+      "expect": 1,
+      "expect_exit": 1,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "pair_id": "C-03",
+      "red_control_flipped": true,
+      "scope": "task",
+      "task": "T06"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.drawing check drawings/DRW-0001.md",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "scope": "task",
+      "task": "T06"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_cli_exit",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T06"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest discover -s tests -t .",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "00413e4c031a6bca90fcd7b3d51a01a091e25f9ca907a37ff6be1c0af551293d",
+      "scope": "task",
+      "task": "T06"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_cli_exit tests.test_ledger_busy_real",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-13",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T06"
+    },
+    {
+      "actual": 0,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_dsh_bridge",
+      "drawing": "DRW-0001",
+      "expect": 1,
+      "expect_exit": 1,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "pair_id": "C-03",
+      "red_control_flipped": true,
+      "scope": "task",
+      "task": "T07"
+    },
+    {
+      "actual_exit": 2,
+      "cmd": "{python} -m codist.dsh_bridge new --title t --prompt-file tests/fixtures/dsh/prompt.txt --workspace W --credentials tests/fixtures/dsh/credentials.yaml --base 127.0.0.1:9",
+      "drawing": "DRW-0001",
+      "expect_exit": 2,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "56cb2b36ae933c90ff93b8292407282c64ded7376d4ff2421e2b416d70c8e6d8",
+      "scope": "task",
+      "task": "T07"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_dsh_bridge",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T07"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest discover -s tests -t .",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "00413e4c031a6bca90fcd7b3d51a01a091e25f9ca907a37ff6be1c0af551293d",
+      "scope": "task",
+      "task": "T07"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_dsh_bridge tests.test_dsh_bridge_rev22",
+      "drawing": "DRW-0001",
+      "expect_exit": 0,
+      "id": "C-05",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T07"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.plan --write",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-01",
+      "isolated": true,
+      "isolation_reason": "会改写真账本/生成物；在仓库副本上复跑",
+      "kind": "command",
+      "output_sha256": "3b97d6ab4c68628e46fc3b564676bba3ac4139038230abe58bb5aab4c4532afe",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.plan --check",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "8924caf6a60dd77e19023563e1b8228cb30298299d8fb553013fa3b6ed205470",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_declaration_model",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_declaration_at2",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-05",
+      "kind": "command",
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.drawing check drawings/DRW-0001.md",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-06",
+      "kind": "command",
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_drawing_codes_have_fix",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-07",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_drawing_contract",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-08",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest discover -s tests -t .",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-09",
+      "kind": "command",
+      "output_sha256": "00413e4c031a6bca90fcd7b3d51a01a091e25f9ca907a37ff6be1c0af551293d",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_check_registry",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-10",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_registration_idempotent",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-11",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_ownership",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T02"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_scope_drift_owners",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T02"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/import-only.diff --drawing drawings/DRW-0001.md --task T01",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "task",
+      "task": "T02"
+    },
+    {
+      "actual_exit": 2,
+      "cmd": "{python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/undeclared.diff --drawing drawings/DRW-0001.md --task T01",
+      "drawing": "DRW-0002",
+      "expect_exit": 2,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "0113fc08feb0006c0658a9e6849b3ea3b669da1c542f42cd99b0e7b303853e27",
+      "scope": "task",
+      "task": "T02"
+    },
+    {
+      "actual_exit": 2,
+      "cmd": "{python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/owned.diff --drawing tests/fixtures/owners/illegal-writes.md --task T02 --baseline tests/fixtures/owners/head.txt",
+      "drawing": "DRW-0002",
+      "expect_exit": 2,
+      "id": "C-05",
+      "kind": "command",
+      "output_sha256": "5a87aad567accbb6e5e1467e7d41c43459b00a9de093b9c45a5933320b364ea7",
+      "scope": "task",
+      "task": "T02"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_scope_drift",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-06",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T02"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-07",
+      "kind": "command",
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "scope": "task",
+      "task": "T02"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_owner_handover",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-08",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T02"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_decision_record",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0002.md",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_declaration_model tests.test_decision_record",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_contract_checklist",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T04"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "scope": "task",
+      "task": "T04"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_drawing_contract",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T04"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_contract_checklist tests.test_drawing_contract",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T04"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_prd_revision",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.prd_revision scan --root .",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual_exit": 2,
+      "cmd": "{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision/stale",
+      "drawing": "DRW-0002",
+      "expect_exit": 2,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "a5e196343555c0e738e8da568f60c930d1c6046f200dac44b1e3cf03c2dcae09",
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual_exit": 2,
+      "cmd": "{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision/early",
+      "drawing": "DRW-0002",
+      "expect_exit": 2,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "dca3f4df22841a3d2141f1b2985809c18d4bfda192bb2ae877e4450fda498cf9",
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual_exit": 2,
+      "cmd": "{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision/unknown",
+      "drawing": "DRW-0002",
+      "expect_exit": 2,
+      "id": "C-05",
+      "kind": "command",
+      "output_sha256": "19f8d9d2d562dcbadba86c0678409e67f51fa3a1627670e88e717e72b066f360",
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision/close-bootstrap",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-06",
+      "kind": "command",
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-07",
+      "kind": "command",
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.milestones check",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-08",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_doctor",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T06"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_portability",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T06"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_doctor",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T06"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.portability check --all",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "8b6520500461f6242b26ecab1f3cb4475e257972be5db5d56cae11d7ce653a46",
+      "scope": "task",
+      "task": "T06"
+    },
+    {
+      "actual_exit": 2,
+      "cmd": "{python} -m codist.portability check --paths-from tests/fixtures/portability/tracked-leaky.txt --root tests/fixtures/portability/leaky",
+      "drawing": "DRW-0002",
+      "expect_exit": 2,
+      "id": "C-05",
+      "kind": "command",
+      "output_sha256": "dbfa1bacb858a1ef5fdc54aeabfde0152395f14d82f1e665c52fed9a00886bbe",
+      "scope": "task",
+      "task": "T06"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_portability tests.test_doctor",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-06",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T06"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_drawing_relations",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T07"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "scope": "task",
+      "task": "T07"
+    },
+    {
+      "actual_exit": 2,
+      "cmd": "{python} -m codist.drawing check tests/fixtures/relations/step-uses-later-entrypoint.md",
+      "drawing": "DRW-0002",
+      "expect_exit": 2,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "8f5d8549b0c8e4a5cd421a008af922509f9e625beefe5dc4f0a32a419db24d6a",
+      "scope": "task",
+      "task": "T07"
+    },
+    {
+      "actual_exit": 2,
+      "cmd": "{python} -m codist.drawing check tests/fixtures/relations/baseline-without-mustnot.md",
+      "drawing": "DRW-0002",
+      "expect_exit": 2,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "bcf0ff07eb258499f36b7cf8de61c0bda7e13dff836dc83486f34211790ad496",
+      "scope": "task",
+      "task": "T07"
+    },
+    {
+      "actual_exit": 2,
+      "cmd": "{python} -m codist.drawing check tests/fixtures/relations/milestone-not-ready.md",
+      "drawing": "DRW-0002",
+      "expect_exit": 2,
+      "id": "C-05",
+      "kind": "command",
+      "output_sha256": "dca3f4df22841a3d2141f1b2985809c18d4bfda192bb2ae877e4450fda498cf9",
+      "scope": "task",
+      "task": "T07"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_drawing_contract",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-06",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T07"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_anchor_baseline",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T08"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.sources baseline --write",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-02",
+      "isolated": true,
+      "isolation_reason": "会改写真账本/生成物；在仓库副本上复跑",
+      "kind": "command",
+      "output_sha256": "fead84b0e3bec161d73164294db989c9c1163217c76cfa356d54b0d70222e514",
+      "scope": "task",
+      "task": "T08"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.sources check --prd prd/PRD-0001.md",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "9ce27850406442dad0d3569ad3c689578373570969777195209167c8e151eb09",
+      "scope": "task",
+      "task": "T08"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_prd_checks",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T08"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_sources",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-05",
+      "kind": "command",
+      "output_sha256": "6aa68ed4fdd7ed0eb130362999890bc02ed3bfdc317cb7b9049e449137f9ab9d",
+      "scope": "task",
+      "task": "T08"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.prd check prd/PRD-0001.md",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-06",
+      "kind": "command",
+      "output_sha256": "00f6c821b6f3ad22b2313b87a2d3a2a8a5c043fc9203d9bc8b0d8a2cf5628fe4",
+      "scope": "task",
+      "task": "T08"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_ledger_schema",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T09"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.ledger verify --schema",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "accb5a29f89c8dd08ad0d593e2692aba57c8f56fa311e40e5b565dae2e990352",
+      "scope": "task",
+      "task": "T09"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.ledger verify --payload-limit",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "9169d4fa6b035b11120aaab34897585338338282dd1f3ac341755558e1bc7027",
+      "scope": "task",
+      "task": "T09"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_ledger_head",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T09"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.ledger verify --full",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-05",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "task",
+      "task": "T09"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.plan --write",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-01",
+      "isolated": true,
+      "isolation_reason": "会改写真账本/生成物；在仓库副本上复跑",
+      "kind": "command",
+      "output_sha256": "3b97d6ab4c68628e46fc3b564676bba3ac4139038230abe58bb5aab4c4532afe",
+      "scope": "task",
+      "task": "T10"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.plan --check",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "8924caf6a60dd77e19023563e1b8228cb30298299d8fb553013fa3b6ed205470",
+      "scope": "task",
+      "task": "T10"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "scope": "task",
+      "task": "T10"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.prd_revision scan --root .",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "scope": "task",
+      "task": "T10"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_doctor",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-05",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T10"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.portability check --all",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-06",
+      "kind": "command",
+      "output_sha256": "8b6520500461f6242b26ecab1f3cb4475e257972be5db5d56cae11d7ce653a46",
+      "scope": "task",
+      "task": "T10"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.sources check --prd prd/PRD-0001.md",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-07",
+      "kind": "command",
+      "output_sha256": "9ce27850406442dad0d3569ad3c689578373570969777195209167c8e151eb09",
+      "scope": "task",
+      "task": "T10"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.ledger verify --schema",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-08",
+      "kind": "command",
+      "output_sha256": "accb5a29f89c8dd08ad0d593e2692aba57c8f56fa311e40e5b565dae2e990352",
+      "scope": "task",
+      "task": "T10"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/import-only.diff --drawing drawings/DRW-0001.md --task T01",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-09",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "task",
+      "task": "T10"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.prd check prd/PRD-0001.md",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-10",
+      "kind": "command",
+      "output_sha256": "00f6c821b6f3ad22b2313b87a2d3a2a8a5c043fc9203d9bc8b0d8a2cf5628fe4",
+      "scope": "task",
+      "task": "T10"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.drawing check --require-checks drawings/DRW-0002.md",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-11",
+      "kind": "command",
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "scope": "task",
+      "task": "T10"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_contract_e2e",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-12",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T10"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_declaration_model tests.test_declaration_at2 tests.test_ownership tests.test_decision_record tests.test_contract_checklist",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-13",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T10"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_prd_revision tests.test_drawing_relations tests.test_doctor tests.test_portability",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-14",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T10"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_ledger_schema tests.test_ledger_head tests.test_prd_checks tests.test_sources tests.test_anchor_baseline",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-15",
+      "kind": "command",
+      "output_sha256": "fdca187bfc2504674e13b9170fc9282b68a2514a3ea9631987c4978d6e3c1c67",
+      "scope": "task",
+      "task": "T10"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_install_clean_env",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-16",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T10"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest discover -s tests -t .",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-17",
+      "kind": "command",
+      "output_sha256": "00413e4c031a6bca90fcd7b3d51a01a091e25f9ca907a37ff6be1c0af551293d",
+      "scope": "task",
+      "task": "T10"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_owner_handover_data",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T11"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_ownership tests.test_owner_handover tests.test_scope_drift_owners tests.test_drawing_schema",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T11"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md --require-checks",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "scope": "task",
+      "task": "T11"
+    },
+    {
+      "actual_exit": 2,
+      "cmd": "{python} -m codist.drawing check tests/fixtures/relations/milestone-not-ready.md",
+      "drawing": "DRW-0002",
+      "expect_exit": 2,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "dca3f4df22841a3d2141f1b2985809c18d4bfda192bb2ae877e4450fda498cf9",
+      "scope": "task",
+      "task": "T12"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_drawing_relations",
+      "drawing": "DRW-0002",
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T12"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.ledger verify --full",
+      "expect_exit": 0,
+      "id": "AC-01",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "ac"
+    },
+    {
+      "destination": "M5 的督导 tick 循环",
+      "due_milestone": "M5",
+      "id": "AC-02",
+      "kind": "deferred",
       "owner": "supervisor",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.ledger verify --schema",
+      "expect_exit": 0,
+      "id": "AC-03",
+      "kind": "command",
+      "output_sha256": "accb5a29f89c8dd08ad0d593e2692aba57c8f56fa311e40e5b565dae2e990352",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.ledger verify --payload-limit",
+      "expect_exit": 0,
+      "id": "AC-04",
+      "kind": "command",
+      "output_sha256": "9169d4fa6b035b11120aaab34897585338338282dd1f3ac341755558e1bc7027",
+      "scope": "ac"
+    },
+    {
+      "actual": true,
+      "actual_exit": 0,
+      "id": "AC-05",
+      "kind": "manual",
+      "scope": "ac",
+      "status": "verified"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.ledger rotate --force",
+      "expect_exit": 0,
+      "id": "AC-06",
+      "isolated": true,
+      "isolation_reason": "会改写真账本/生成物；在仓库副本上复跑",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "ac"
+    },
+    {
+      "actual": true,
+      "actual_exit": 0,
+      "id": "AC-07",
+      "kind": "manual",
+      "scope": "ac",
+      "status": "verified"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.doctor --json",
+      "expect_exit": 0,
+      "id": "AC-08",
+      "kind": "command",
+      "output_sha256": "18372e33e5d2eebd10e662da7efa4a8ddb6193abe0deb1b3901af0432defec16",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.portability check --all",
+      "expect_exit": 0,
+      "id": "AC-09",
+      "kind": "command",
+      "output_sha256": "8b6520500461f6242b26ecab1f3cb4475e257972be5db5d56cae11d7ce653a46",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.milestones propose --prd prd/PRD-0001.md",
+      "expect_exit": 0,
+      "id": "AC-29",
+      "kind": "command",
+      "output_sha256": "0002f5377684ccac2bbf016b5e08cce6eec9ed4a3ba57f36096974ad558da31f",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.milestones check",
+      "expect_exit": 0,
+      "id": "AC-30",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.drawing check drawings/DRW-0001.md",
+      "expect_exit": 0,
+      "id": "AC-31",
+      "kind": "command",
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0001.md",
+      "expect_exit": 0,
+      "id": "AC-32",
+      "kind": "command",
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "scope": "ac"
+    },
+    {
+      "actual": true,
+      "actual_exit": 0,
+      "id": "AC-33",
+      "kind": "manual",
+      "scope": "ac",
+      "status": "verified"
+    },
+    {
+      "actual": true,
+      "actual_exit": 0,
+      "id": "AC-34",
+      "kind": "manual",
+      "scope": "ac",
+      "status": "verified"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_drawing_codes_have_fix",
+      "expect_exit": 0,
+      "id": "AC-35",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "ac"
+    },
+    {
+      "actual": true,
+      "actual_exit": 0,
+      "contains": "drawing_hash",
+      "id": "AC-36",
+      "kind": "file",
+      "output_sha256": "96cae7c087dbcbc684b16b0914797a0ca24e44b70801e42145dac41bdc70f694",
+      "path": "drawings/DRW-0001.rev1.json",
+      "scope": "ac"
+    },
+    {
+      "actual": true,
+      "actual_exit": 0,
+      "id": "AC-37",
+      "kind": "manual",
+      "scope": "ac",
+      "status": "verified"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.sources check",
+      "expect_exit": 0,
+      "id": "AC-38",
+      "kind": "command",
+      "output_sha256": "9ce27850406442dad0d3569ad3c689578373570969777195209167c8e151eb09",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.sources check --prd prd/PRD-0001.md",
+      "expect_exit": 0,
+      "id": "AC-39",
+      "kind": "command",
+      "output_sha256": "9ce27850406442dad0d3569ad3c689578373570969777195209167c8e151eb09",
+      "scope": "ac"
+    },
+    {
+      "actual": true,
+      "actual_exit": 0,
+      "id": "AC-54",
+      "kind": "manual",
+      "scope": "ac",
+      "status": "verified"
+    },
+    {
+      "actual": true,
+      "actual_exit": 0,
+      "id": "AC-57",
+      "kind": "manual",
+      "scope": "ac",
+      "status": "verified"
+    },
+    {
+      "actual": true,
+      "actual_exit": 0,
+      "id": "AC-58",
+      "kind": "manual",
+      "scope": "ac",
+      "status": "verified"
+    },
+    {
+      "actual": true,
+      "actual_exit": 0,
+      "id": "AC-59",
+      "kind": "manual",
+      "scope": "ac",
+      "status": "verified"
+    },
+    {
+      "actual": true,
+      "actual_exit": 0,
+      "id": "AC-60",
+      "kind": "manual",
+      "scope": "ac",
+      "status": "verified"
+    },
+    {
+      "destination": "M3 的任务状态机（completed → reviewing → accepted）",
       "due_milestone": "M3",
-      "destination": "M3 的任务状态机（completed → reviewing → accepted）"
+      "id": "AC-61",
+      "kind": "deferred",
+      "owner": "supervisor",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.milestones check",
+      "expect_exit": 0,
+      "id": "AC-62",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_ledger_read",
+      "expect_exit": 0,
+      "id": "AC-63",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.ledger recover",
+      "expect_exit": 0,
+      "id": "AC-64",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.plan --check",
+      "expect_exit": 0,
+      "id": "AC-65",
+      "kind": "command",
+      "output_sha256": "8924caf6a60dd77e19023563e1b8228cb30298299d8fb553013fa3b6ed205470",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.ledger rotate --force",
+      "expect_exit": 0,
+      "id": "AC-66",
+      "isolated": true,
+      "isolation_reason": "会改写真账本/生成物；在仓库副本上复跑",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_scope_drift",
+      "expect_exit": 0,
+      "id": "AC-67",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.prd check prd/PRD-0001.md",
+      "expect_exit": 0,
+      "id": "AC-68",
+      "kind": "command",
+      "output_sha256": "00f6c821b6f3ad22b2313b87a2d3a2a8a5c043fc9203d9bc8b0d8a2cf5628fe4",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.prd check prd/PRD-0001.md",
+      "expect_exit": 0,
+      "id": "AC-69",
+      "kind": "command",
+      "output_sha256": "00f6c821b6f3ad22b2313b87a2d3a2a8a5c043fc9203d9bc8b0d8a2cf5628fe4",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_cli_exit",
+      "expect_exit": 0,
+      "id": "AC-70",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_dsh_bridge",
+      "expect_exit": 0,
+      "id": "AC-71",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_anchor_baseline",
+      "expect_exit": 0,
+      "id": "AC-76",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_declaration_model",
+      "expect_exit": 0,
+      "id": "AC-77",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_ownership",
+      "expect_exit": 0,
+      "id": "AC-78",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_decision_record",
+      "expect_exit": 0,
+      "id": "AC-79",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "ac"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_contract_checklist",
+      "expect_exit": 0,
+      "id": "AC-80",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "ac"
     }
   ],
-  "blocked_by": [],
+  "evidence_digest": "ea5c7ec5c3a6324f38e1b083093ed2975ac73679a08f45e86c3e3ee9f9fc0df1",
   "exceptions": [
     {
+      "due": "none",
       "id": "credential-rotation",
-      "reason": "本机已于 2026-10-27 轮换（ffabc0c5… → 27f62973…）；旧机泄漏值 5ac6… 只是指纹，密钥本体从未入库。operator 2026-11-01 判定：该项为非阻塞，不影响 M1 收口；旧机如仍在使用，由 operator 自行轮换",
       "owner": "operator",
-      "due": "none"
+      "reason": "本机已于 2026-10-27 轮换（ffabc0c5… → 27f62973…）；旧机泄漏值 5ac6… 只是指纹，密钥本体从未入库。operator 2026-11-01 判定：该项为非阻塞，不影响 M1 收口；旧机如仍在使用，由 operator 自行轮换"
     },
     {
+      "due": "M2/DRW-0003",
       "id": "milestone-closed-pending",
-      "reason": "milestone.closed 不在 31 类事件闭集；REQ-56 规定它是里程碑完成的唯一权威。M2 的 DRW-0003 建成后对 M1 补写，届时本文件的文档级收口转为有事件的事实",
       "owner": "supervisor",
-      "due": "M2/DRW-0003"
+      "reason": "milestone.closed 不在 31 类事件闭集；REQ-56 规定它是里程碑完成的唯一权威。M2 的 DRW-0003 建成后对 M1 补写，届时本文件的文档级收口转为有事件的事实"
     },
     {
+      "due": "M2/DRW-0003",
       "id": "closure-file-owner",
-      "reason": "owner_of('DRW-0002','docs/closure/M1.json') 抛 E_OWNER_UNKNOWN；OWNERS.json 与两图都未声明 docs/closure/**",
       "owner": "supervisor",
-      "due": "M2/DRW-0003"
+      "reason": "owner_of('DRW-0002','docs/closure/M1.json') 抛 E_OWNER_UNKNOWN；OWNERS.json 与两图都未声明 docs/closure/**"
     },
     {
+      "due": "M2/DRW-0003",
       "id": "manual-gate-not-wired",
-      "reason": "check_manual 的到期规则没有生产调用方，收口判据（L1）不会消费它",
       "owner": "supervisor",
-      "due": "M2/DRW-0003"
+      "reason": "check_manual 的到期规则没有生产调用方，收口判据（L1）不会消费它"
     },
     {
+      "due": "M3",
       "id": "no-task-events",
-      "reason": "账本 64 条事件没有一条 task.*；T01–T10 的收口是文档事实，不是账本事实（任务状态机属 M3/REQ-40）",
       "owner": "supervisor",
-      "due": "M3"
+      "reason": "账本 64 条事件没有一条 task.*；T01–T10 的收口是文档事实，不是账本事实（任务状态机属 M3/REQ-40）"
     },
     {
+      "due": "M2/DRW-0003",
       "id": "drawings-not-frozen",
-      "reason": "冻结只发生在正式 milestone.closed 之后（AC-72 L2）；现在没有冻结事实",
       "owner": "supervisor",
-      "due": "M2/DRW-0003"
+      "reason": "冻结只发生在正式 milestone.closed 之后（AC-72 L2）；现在没有冻结事实"
     },
     {
+      "due": "M2",
       "id": "milestones-check-leaves-plan",
-      "reason": "milestones check 只校验草稿，落盘 plan 的漂移没有门禁看着（修复轮 2 已把 plan 钉到 rev12 并写 rev2 事件，但校验缺口仍在）",
       "owner": "supervisor",
-      "due": "M2"
+      "reason": "milestones check 只校验草稿，落盘 plan 的漂移没有门禁看着（修复轮 2 已把 plan 钉到 rev12 并写 rev2 事件，但校验缺口仍在）"
     }
   ],
+  "ledger_seq": 75,
+  "manual": {
+    "deferred": [
+      "AC-02",
+      "AC-61"
+    ],
+    "file": "dispatch/M1/manual.jsonl",
+    "note": "10 条 verified 均为代签；AC-02→M5、AC-61→M3 是显式延期，延期不等于已验证。12 条 due 已续到 2026-12-31；到期即拒有测试，但 check_manual 在 src/** 仍无生产调用方，接线归 M2/DRW-0003。",
+    "open": [
+      "AC-02",
+      "AC-61"
+    ],
+    "signed_by": "operator（代签：supervisor，2026-10-25 与 2026-11-01 指令）",
+    "total": 12,
+    "verified": 10
+  },
+  "milestone": "M1",
+  "not_an_event": false,
+  "note": "事件级收口：事件是权威，本文件是投影。",
   "review": {
     "at": "2026-11-01T20:20:00+08:00",
+    "channels": [
+      "codex（稳定 / gpt-6-astra / high）",
+      "claude（Claude Code 2.1.177）",
+      "DSH（deepseek-flash，高思考）"
+    ],
     "files": [
       "dispatch/M1-CLOSE/closure-review-2026-11-01.md",
       "dispatch/M1-CLOSE/repair-2026-11-01-review.md",
       "dispatch/M1-CLOSE/repair-2-2026-11-01-review.md",
       "docs/M2-INPUT-GAPS.md"
     ],
-    "channels": [
-      "codex（稳定 / gpt-6-astra / high）",
-      "claude（Claude Code 2.1.177）",
-      "DSH（deepseek-flash，高思考）"
-    ],
     "verdict": "交付面完成、可文档级收口；正式事件待 M2"
   },
-  "not_an_event": true
+  "schema": "codist/closure@1",
+  "status": "closed"
 }

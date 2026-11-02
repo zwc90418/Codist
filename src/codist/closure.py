@@ -1,0 +1,560 @@
+"""收口入口（DRW-0003/T02 D-02）：判据在账本锁外，只有 append 在锁内。
+
+``check`` 只判不写（全绿 0 / 有缺口 2 / 用法输入错 3）；``confirm`` 先跑同一份
+判据，有缺口退 2 且不写，全绿才在锁内 append 一条 ``milestone.closed``。已存在事件按
+``milestone_id`` 幂等退 0 并输出“已收口”，不改写历史 digest（``check --json`` 的 ``event_digest_matches`` 报告漂移）。
+
+证据复跑（含子命令自己取锁）都在锁外；会改写工作树或真账本布局的复跑命令
+（``ledger rotate`` 无 ``--root``、带 ``--write`` 的生成物命令）在仓库副本上执行，
+证据里记 ``isolated: true``，真仓库不被证据弄脏。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any, Mapping, Sequence
+
+from . import checklist, closure_model, ledger_core, ledger_store, ownership, plan_model
+from .canonical import sha256_hex
+from .drawing_codes import DRAWING_CODES
+
+EVIDENCE_TIMEOUT = 600
+CLOSURE_SCHEMA = "codist/closure@1"
+PLAN_PATH = "docs/plan.milestones.json"
+PROJECTION_NOTE = "事件级收口：事件是权威，本文件是投影。"
+ACTOR = {"role": "validator", "id": "codist.closure"}
+
+
+class InputError(Exception):
+    """输入不可用（不是判据缺口）：CLI 以 3 退出。"""
+
+    ALLOWED = frozenset({
+        "E_BLOCK_MISSING", "E_BLOCK_NOT_JSON", "E_TYPE_MISMATCH", "E_REGISTRY_MISMATCH",
+        "E_MILESTONE_UNKNOWN", "E_LEDGER_MISSING", "E_SEGMENT_TAMPERED", "E_HEAD_MISMATCH",
+    })
+
+    def __init__(self, code: str, detail: str) -> None:
+        if code not in self.ALLOWED:
+            raise ValueError(f"未登记的输入错误码：{code}")
+        self.code, self.detail = code, detail
+        super().__init__(detail)
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message: str) -> None:
+        raise ValueError(message)
+
+
+def _read_json(path: Path, label: str) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise InputError("E_BLOCK_MISSING", f"读不到 {label}") from exc
+    except (OSError, UnicodeError) as exc:
+        raise InputError("E_BLOCK_MISSING", f"{label} 无法读取") from exc
+    except ValueError as exc:
+        raise InputError("E_BLOCK_NOT_JSON", f"{label} 不是合法 JSON") from exc
+
+
+def _load_plan(root: Path) -> dict[str, Any]:
+    data = _read_json(root / "docs" / "plan.milestones.json", PLAN_PATH)
+    if not isinstance(data, dict):
+        raise InputError("E_TYPE_MISMATCH", f"{PLAN_PATH} 必须是 JSON 对象")
+    return data
+
+
+def _load_prd(root: Path) -> dict[str, Any]:
+    try:
+        return plan_model.load_prd(root)
+    except (OSError, UnicodeError, ValueError) as exc:
+        raise InputError("E_BLOCK_MISSING", "prd/ 下没有可读的 codist-prd 机器块") from exc
+
+
+def _load_blocks(root: Path) -> list[dict[str, Any]]:
+    try:
+        return ownership.registered_blocks(root)
+    except RuntimeError as exc:
+        raise InputError("E_REGISTRY_MISMATCH", "drawings/REGISTRY.json 不可用") from exc
+
+
+def _projection_path(root: Path, milestone: str) -> Path:
+    return root / "docs" / "closure" / f"{milestone}.json"
+
+
+def _load_projection(root: Path, milestone: str) -> dict[str, Any]:
+    path = _projection_path(root, milestone)
+    if not path.is_file():
+        return {}
+    data = _read_json(path, f"docs/closure/{milestone}.json")
+    if not isinstance(data, dict):
+        raise InputError("E_TYPE_MISMATCH", f"docs/closure/{milestone}.json 必须是对象")
+    return data
+
+
+def _deferred(previous: Mapping[str, Any]) -> dict[str, list[Any]]:
+    return {"ac_deferred": previous.get("ac_deferred") or [],
+            "deferred": previous.get("deferred") or []}
+
+
+def _events(root: Path) -> list[dict[str, Any]]:
+    try:
+        return ledger_store.Ledger(root).verified_events()
+    except ledger_core.LedgerError as exc:
+        raise InputError(exc.code, exc.detail) from exc
+
+
+def _closed_event(events: Sequence[Mapping[str, Any]], milestone: str) -> dict[str, Any] | None:
+    for event in events:
+        payload = event.get("payload") or {}
+        if event.get("type") == "milestone.closed" and payload.get("milestone_id") == milestone:
+            return dict(event)
+    return None
+
+
+def _scope(plan: Mapping[str, Any], milestone: str) -> list[str]:
+    mapping = plan.get("requirement_milestone")
+    if not isinstance(mapping, Mapping):
+        raise InputError("E_TYPE_MISMATCH", f"{PLAN_PATH} 缺少 requirement_milestone")
+    reqs = sorted(r for r, assigned in mapping.items()
+                  if isinstance(r, str) and assigned == milestone)
+    known = {item.get("id") for item in plan.get("milestones") or []
+             if isinstance(item, Mapping)}
+    if not reqs and milestone not in known:
+        raise InputError("E_MILESTONE_UNKNOWN",
+                         f"里程碑 {milestone} 不在 {PLAN_PATH} 的已确认划分里")
+    return reqs
+
+
+def _l1_inputs(
+    root: Path, milestone: str, prd: Mapping[str, Any],
+    blocks: Sequence[Mapping[str, Any]], deferred: Mapping[str, Any],
+    req_ids: Sequence[str],
+) -> dict[str, Any]:
+    tasks: list[dict[str, Any]] = []
+    for block in blocks:
+        if block.get("milestone") != milestone:
+            continue
+        for task in block.get("tasks") or []:
+            if not isinstance(task, Mapping):
+                continue
+            steps: dict[str, Mapping[str, Any]] = {}
+            duplicates: list[str] = []
+            for step in task.get("steps") or []:
+                run = step.get("run") if isinstance(step, Mapping) else None
+                if not isinstance(run, Mapping) or not isinstance(run.get("id"), str):
+                    continue
+                if run["id"] in steps:
+                    duplicates.append(run["id"])
+                steps[run["id"]] = run
+            done = task.get("done_when") if isinstance(task.get("done_when"), Mapping) else {}
+            evidence = []
+            for evidence_id in done.get("evidence") or []:
+                if not isinstance(evidence_id, str):
+                    continue
+                run = steps.get(evidence_id)
+                evidence.append({
+                    "id": evidence_id,
+                    "cmd": run.get("cmd") if run else None,
+                    "expect_exit": run.get("expect_exit") if run else None,
+                })
+            tasks.append({"drawing": block.get("drawing_id"),
+                          "task": task.get("task_id"), "evidence": evidence,
+                          "duplicate_step_ids": sorted(set(duplicates))})
+    tasks.sort(key=lambda item: (str(item["drawing"]), str(item["task"])))
+    prd_acs = {item.get("ac_id"): item for item in prd.get("acceptance") or []
+               if isinstance(item, Mapping) and isinstance(item.get("ac_id"), str)}
+    deferred_acs = closure_model.deferred_index(deferred, "ac_deferred", "ac_id")
+    acs: list[dict[str, Any]] = []
+    for ac_id in closure_model.milestone_acs(prd, req_ids)[1]:
+        node = prd_acs.get(ac_id) or {}
+        verify = node.get("verify") if isinstance(node.get("verify"), Mapping) else {}
+        entry = deferred_acs.get(ac_id)
+        item: dict[str, Any] = {"ac_id": ac_id, "kind": verify.get("kind"),
+                                "deferred": entry is not None}
+        if entry is not None:
+            item.update({key: entry.get(key)
+                         for key in ("owner", "due_milestone", "destination")})
+        elif item["kind"] == "command":
+            item.update({"cmd": verify.get("cmd"), "expect_exit": verify.get("expect_exit")})
+        elif item["kind"] == "manual":
+            item["manual_status"] = checklist.manual_status(root, ac_id)
+        elif item["kind"] == "file":
+            item.update({"path": verify.get("path"), "contains": verify.get("contains")})
+        acs.append(item)
+    return {"milestone": milestone, "tasks": tasks, "acs": acs}
+
+
+def _argv(cmd: Any) -> list[str] | None:
+    if not isinstance(cmd, str) or not cmd.strip():
+        return None
+    tokens = cmd.split()
+    if tokens and tokens[0] == "{python}":
+        tokens[0] = sys.executable
+    return tokens or None
+
+
+def _needs_isolation(argv: Sequence[str]) -> bool:
+    if len(argv) < 4 or argv[0] != sys.executable or argv[1] != "-m":
+        return False
+    if argv[2] == "codist.ledger" and argv[3] == "rotate" and "--root" not in argv:
+        return True
+    return "--write" in argv
+
+
+def _isolated_root(root: Path, state: dict[str, Any]) -> Path:
+    if state.get("root") is None:
+        temporary = tempfile.TemporaryDirectory(prefix="codist-closure-")
+        destination = Path(temporary.name) / "root"
+        shutil.copytree(root, destination, ignore=shutil.ignore_patterns(
+            ".git", "__pycache__", ".lock"))
+        state["temporary"], state["root"] = temporary, destination
+    return state["root"]
+
+
+def _env(root: Path) -> dict[str, str]:
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str((root / "src").resolve())
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["PYTHONUTF8"] = "1"
+    return env
+
+
+_TEMP_PATTERNS = (
+    # 保持 seq 75 已冻结的摘要口径：Windows 路径一律换成 <path>（旧行为），
+    # 另补 POSIX 临时目录（旧版漏了，codex P1-2）。
+    re.compile(r"[A-Za-z]:[\\/][^\s\"']*"),
+    re.compile(r"(?<![\w.])/(?:tmp|var/folders)/[^\s\"']*"),
+)
+# 只把已声明的易变元数据换成占位符；其余数字保留，用于 content_sha256（codex P1-2）。
+_VOLATILE = (
+    (re.compile(r"Ran \d+ tests? in [\d.]+s"), "Ran <n> tests in <t>s"),
+    (re.compile(r"\b\d+ (事件|类|tests?|条)\b"), r"<n> \1"),
+)
+
+
+def _strip_temp(text: str, root: Path) -> str:
+    for candidate in (str(root), str(root.resolve())):
+        if candidate:
+            text = text.replace(candidate, "<root>")
+    for pattern in _TEMP_PATTERNS:
+        text = pattern.sub("<tmp>", text)
+    return text
+
+
+def _lines(text: str) -> list[str]:
+    result = []
+    for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        stripped = line.strip()
+        if stripped and set(stripped) <= set(".sFE"):
+            line = "<progress>"
+        result.append(line.rstrip())
+    return result
+
+
+def _normalize(text: str, root: Path) -> str:
+    """稳定摘要：只保留命令/结果的结构，数字一律视为易变元数据。"""
+    return "\n".join(re.sub(r"\d+", "#", line) for line in _lines(_strip_temp(text, root)))
+
+
+def _normalize_content(text: str, root: Path) -> str:
+    """内容摘要：只换掉已声明的易变元数据（耗时/用例数/事件数/临时路径），保留其他数字。"""
+    text = _strip_temp(text, root)
+    for pattern, replacement in _VOLATILE:
+        text = pattern.sub(replacement, text)
+    return "\n".join(_lines(text))
+
+
+def _output_shas(stdout: bytes, stderr: bytes, root: Path) -> tuple[str, str]:
+    text_out = stdout.decode("utf-8", "replace")
+    text_err = stderr.decode("utf-8", "replace")
+    stable = (_normalize(text_out, root) + "\n--stderr--\n" + _normalize(text_err, root))
+    content = (_normalize_content(text_out, root)
+               + "\n--stderr--\n" + _normalize_content(text_err, root))
+    return sha256_hex(stable.encode("utf-8")), sha256_hex(content.encode("utf-8"))
+
+
+def _run_command(item: Mapping[str, Any], root: Path, state: dict[str, Any],
+                 cache: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
+    cmd = item.get("cmd")
+    key = cmd if isinstance(cmd, str) and cmd.strip() else None
+    if cache is not None and key is not None and key in cache:
+        return cache[key]
+    argv = _argv(cmd)
+    if argv is None:
+        return {"actual_exit": None, "output_sha256": None,
+                "content_sha256": None, "error": "命令为空"}
+    isolated = _needs_isolation(argv)
+    run_root = _isolated_root(root, state) if isolated else root
+    try:
+        done = subprocess.run(argv, cwd=str(run_root), env=_env(run_root),
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              timeout=EVIDENCE_TIMEOUT, check=False)
+    except subprocess.TimeoutExpired as exc:
+        # 超时是 L1 缺口，不是内部错误：给 actual_exit=None，让 check/confirm 退 2。
+        stable, content = _output_shas(exc.stdout or b"", exc.stderr or b"", run_root)
+        result = {"actual_exit": None, "isolated": isolated, "timeout": True,
+                  "output_sha256": stable, "content_sha256": content}
+    except OSError as exc:
+        result = {"actual_exit": None, "output_sha256": None, "content_sha256": None,
+                  "isolated": isolated, "error": str(exc)}
+    else:
+        stable, content = _output_shas(done.stdout, done.stderr, run_root)
+        result = {"actual_exit": done.returncode, "isolated": isolated,
+                  "output_sha256": stable, "content_sha256": content}
+    if cache is not None and key is not None:
+        cache[key] = result
+    return result
+
+
+def _run_file(item: Mapping[str, Any], root: Path) -> dict[str, Any]:
+    path, contains = item.get("path"), item.get("contains")
+    if not isinstance(path, str) or not isinstance(contains, str):
+        return {"actual": False, "actual_exit": None, "output_sha256": None}
+    try:
+        data = (root / path).read_bytes()
+    except OSError:
+        return {"actual": False, "actual_exit": 1, "output_sha256": None}
+    actual = contains.encode("utf-8") in data
+    return {"actual": actual, "actual_exit": 0 if actual else 1,
+            "output_sha256": sha256_hex(data)}
+
+
+def _run_evidence(inputs: Mapping[str, Any], root: Path) -> dict[str, dict[str, Any]]:
+    results: dict[str, dict[str, Any]] = {"tasks": {}, "acs": {}}
+    state: dict[str, Any] = {"temporary": None, "root": None}
+    cache: dict[str, dict[str, Any]] = {}
+    try:
+        for task in inputs["tasks"]:
+            for item in task["evidence"]:
+                key = f"{task['drawing']}/{task['task']}/{item['id']}"
+                results["tasks"][key] = _run_command(item, root, state, cache)
+        for ac in inputs["acs"]:
+            if ac["deferred"]:
+                continue
+            if ac["kind"] == "command":
+                results["acs"][ac["ac_id"]] = _run_command(ac, root, state, cache)
+            elif ac["kind"] == "file":
+                results["acs"][ac["ac_id"]] = _run_file(ac, root)
+    finally:
+        if state.get("temporary") is not None:
+            state["temporary"].cleanup()
+    return results
+
+
+def _collect(root: Path, milestone: str) -> dict[str, Any]:
+    plan = _load_plan(root)
+    prd = _load_prd(root)
+    blocks = _load_blocks(root)
+    previous = _load_projection(root, milestone)
+    deferred = _deferred(previous)
+    req_ids = _scope(plan, milestone)
+    ac_ids = closure_model.milestone_acs(prd, req_ids)[1]
+    l0 = closure_model.l0_closure(
+        {"milestone": milestone, "requirement_milestone": plan["requirement_milestone"]},
+        prd, blocks, deferred)
+    inputs = _l1_inputs(root, milestone, prd, blocks, deferred, req_ids)
+    results = _run_evidence(inputs, root)
+    findings = l0 + closure_model.l1_closure(inputs, results)
+    findings.sort(key=lambda item: (str(item.get("level")), 0 if item.get("gap") else 1,
+                                    str(item.get("subject")), str(item.get("detail"))))
+    entries = closure_model.evidence_entries(inputs, results, deferred, findings)
+    return {
+        "milestone": milestone, "findings": findings,
+        "gaps": [item for item in findings if item.get("gap")],
+        "entries": entries, "digest": closure_model.evidence_digest(entries),
+        "content_digest": closure_model.content_digest(entries),
+        "event": _closed_event(_events(root), milestone), "previous": previous,
+        "deferred": deferred,
+        "red_control_flipped": [f for f in findings if f.get("red_control_flipped")],
+        "counts": {"reqs": len(req_ids), "acs": len(ac_ids),
+                   "task_evidence": sum(len(t["evidence"]) for t in inputs["tasks"]),
+                   "ac_evidence": len(ac_ids)},
+    }
+
+
+def _public(data: Mapping[str, Any], command: str, *, appended: bool = False,
+            idempotent: bool = False) -> dict[str, Any]:
+    event = data.get("event")
+    stored = ((event or {}).get("payload") or {}).get("evidence_digest")
+    return {
+        "milestone": data["milestone"], "command": command, "ok": not data["gaps"],
+        "gaps": data["gaps"], "findings": data["findings"], "digest": data["digest"],
+        "content_digest": data.get("content_digest"),
+        "closed": event is not None,
+        "event_digest_matches": stored == data["digest"] if event else None,
+        "event": None if event is None else {
+            "seq": event.get("seq"), "at": event.get("at"), "evidence_digest": stored},
+        "deferred": {
+            "reqs": sorted(closure_model.deferred_index(
+                data["deferred"], "deferred", "req_refs")),
+            "acs": sorted(closure_model.deferred_index(
+                data["deferred"], "ac_deferred", "ac_id"))},
+        "counts": data["counts"], "red_control_flipped": data["red_control_flipped"],
+        "appended": appended, "idempotent": idempotent,
+    }
+
+
+def _print_text(data: Mapping[str, Any], command: str, *, appended: bool = False,
+                idempotent: bool = False) -> None:
+    del idempotent
+    counts = data["counts"]
+    print(f"{data['milestone']} 判据：L0 {counts['reqs']} REQ / {counts['acs']} AC；"
+          f"L1 {counts['task_evidence']} 任务证据 / {counts['ac_evidence']} AC 证据")
+    gaps = data["gaps"]
+    if gaps:
+        print(f"缺口 {len(gaps)}：")
+        for gap in gaps:
+            print(f"- E_MILESTONE_NOT_READY [{gap['level']}] {gap['subject']}: {gap['detail']}")
+        print(f"fix: {DRAWING_CODES['E_MILESTONE_NOT_READY'].fix}")
+    else:
+        print("缺口 0")
+    for flip in data["red_control_flipped"]:
+        print(f"红转绿控制（不算缺口）：{flip['subject']} expect={flip['expect']} "
+              f"actual={flip['actual']} pair={flip['pair_id']}")
+    event = data.get("event")
+    print(f"内容摘要：{data.get('content_digest')}")
+    if command == "check":
+        print("已收口" if event else "未收口（判据与事件无关）")
+        if event:
+            stored = (event.get("payload") or {}).get("evidence_digest")
+            print(f"  seq {event.get('seq')} at {event.get('at')} digest {stored}")
+            if stored != data["digest"]:
+                print(f"  注意：本轮证据摘要 {data['digest']} 与历史事件不一致（事件是历史事实，"
+                      f"不改写；见 --json 的 event_digest_matches）")
+    elif not gaps:
+        if appended:
+            print("已写入 milestone.closed")
+        elif event:
+            print("已收口（未追加事件）")
+            stored = (event.get("payload") or {}).get("evidence_digest")
+            if stored != data["digest"]:
+                print("  注意：本次证据摘要与历史事件不一致；事件是权威，见 --json 的 "
+                      "event_digest_matches")
+        else:
+            print("未追加事件")
+
+
+def check(milestone: str, root: Path, as_json: bool = False) -> int:
+    data = _collect(Path(root).resolve(), milestone)
+    if as_json:
+        print(json.dumps(_public(data, "check"), ensure_ascii=False, indent=2, sort_keys=True))
+    else:
+        _print_text(data, "check")
+    return 0 if not data["gaps"] else 2
+
+
+def _write_projection(root: Path, milestone: str, event: Mapping[str, Any], digest: str,
+                      entries: Sequence[Mapping[str, Any]], previous: Mapping[str, Any],
+                      content_digest: str | None = None) -> None:
+    document: dict[str, Any] = {
+        "schema": CLOSURE_SCHEMA, "milestone": milestone, "status": "closed",
+        "at": event.get("at"), "by": "codist.closure", "evidence_digest": digest,
+        "content_digest": content_digest,
+        "ledger_seq": event.get("seq"), "not_an_event": False, "note": PROJECTION_NOTE,
+    }
+    if "basis" in previous:
+        document["basis"] = previous["basis"]
+    document["evidence"] = list(entries)
+    if isinstance(previous.get("evidence"), Mapping):
+        document["document_evidence"] = previous["evidence"]
+    document["ac_deferred"] = previous.get("ac_deferred") or []
+    document["deferred"] = previous.get("deferred") or []
+    for key in ("manual", "exceptions", "review"):
+        if key in previous:
+            document[key] = previous[key]
+    path = _projection_path(root, milestone)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_bytes(
+        (json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode())
+    os.replace(temporary, path)
+
+
+def _report(data: Mapping[str, Any], command: str, as_json: bool, *,
+            appended: bool = False, idempotent: bool = False) -> None:
+    if as_json:
+        print(json.dumps(_public(data, command, appended=appended, idempotent=idempotent),
+                         ensure_ascii=False, indent=2, sort_keys=True))
+    else:
+        _print_text(data, command, appended=appended, idempotent=idempotent)
+
+
+def confirm(milestone: str, root: Path, as_json: bool = False) -> int:
+    root = Path(root).resolve()
+    data = _collect(root, milestone)
+    digest, event = data["digest"], data["event"]
+    if data["gaps"]:
+        _report(data, "confirm", as_json)
+        return 2
+    if event is not None:
+        # 已收口 = 事件是历史事实：按 milestone_id 幂等，不再用本次 digest 去改写历史。
+        # digest 是否一致由 check/confirm 的 event_digest_matches 字段报告（见 _public）。
+        _report(data, "confirm", as_json, idempotent=True)
+        return 0
+    appended = False
+    ledger = ledger_store.Ledger(root)
+    try:
+        with ledger.locked():
+            existing = _closed_event(ledger.events(), milestone)
+            if existing is not None:
+                event = existing
+            else:
+                event = ledger.append(
+                    "milestone.closed", ACTOR, {"kind": "milestone", "id": milestone},
+                    {"milestone_id": milestone, "evidence_digest": digest}, locked=True)
+                appended = True
+    except ledger_core.LedgerBusy as exc:
+        print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+        return 2
+    if not appended:
+        # 竞争窗口：进入前没看到事件，锁内发现另一个写者已收口。
+        # 与前面的幂等分支同一口径：按 milestone_id 退 0，不写、不改历史。
+        data["event"] = event
+        _report(data, "confirm", as_json, idempotent=True)
+        return 0
+    data["event"] = event
+    _write_projection(root, milestone, event, digest, data["entries"], data["previous"],
+                      data.get("content_digest"))
+    _report(data, "confirm", as_json, appended=True)
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = _Parser(prog="python -m codist.closure")
+    subcommands = parser.add_subparsers(dest="command", required=True)
+    for name in ("check", "confirm"):
+        command = subcommands.add_parser(name)
+        command.add_argument("--milestone", required=True)
+        command.add_argument("--root", default=".")
+        command.add_argument("--json", action="store_true")
+    try:
+        args = parser.parse_args(argv)
+    except ValueError as exc:
+        parser.print_usage(sys.stderr)
+        print(f"E_USAGE: {exc}", file=sys.stderr)
+        return 3
+    try:
+        if args.command == "check":
+            return check(args.milestone, Path(args.root), args.json)
+        return confirm(args.milestone, Path(args.root), args.json)
+    except InputError as exc:
+        print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+        registered = DRAWING_CODES.get(exc.code)
+        if registered is not None:
+            print(f"fix: {registered.fix}", file=sys.stderr)
+        return 3
+    except ledger_core.LedgerError as exc:
+        print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+        return 3
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
