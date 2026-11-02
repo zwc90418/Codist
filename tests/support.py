@@ -8,7 +8,7 @@ import shutil
 from pathlib import Path
 
 from codist import prd
-from codist.canonical import prd_digest
+from codist.canonical import prd_digest, prd_hash
 from codist.ledger_store import Ledger
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -78,6 +78,46 @@ def drop_closed_milestone(root: Path, milestone: str = "M1") -> None:
     kept = [line for line, event in zip(lines, events) if event["seq"] < close_seq]
     path.write_text("\n".join(kept) + ("\n" if kept else ""), encoding="utf-8", newline="")
     ledger.head_path.unlink(missing_ok=True)
+    # 截断到收口前会连带删掉收口之后注册的 PRD 版本；夹具里的 PRD 正文仍是当前版，
+    # 不补事件会让“PRD 已注册”与正文版本对不上（E_PRD_HASH_MISMATCH）。
+    ensure_current_prd_event(root)
+
+
+def ensure_current_prd_event(root: Path) -> None:
+    """确保 root 的 PRD 正文版本在（可能被截断的）账本里有 ``prd.registered``。"""
+    path = root / "prd" / "PRD-0001.md"
+    if not path.is_file():
+        return
+    block, findings = prd.parse_document(path.read_text(encoding="utf-8"))
+    if block is None or findings:
+        return
+    ledger = Ledger(root)
+    revision = block["revision"]
+    content_hash = prd_hash(block)
+    if ledger.find_event(
+        "prd.registered",
+        prd_id=block["prd_id"],
+        revision=revision,
+        prd_hash=content_hash,
+    ) is not None:
+        return
+    confirmation = block["confirmation"]
+    ledger.append(
+        "prd.registered",
+        {"role": "validator", "id": "codist.prd"},
+        {"kind": "prd", "id": block["prd_id"], "rev": revision},
+        {
+            "prd_id": block["prd_id"],
+            "revision": revision,
+            "prd_hash": content_hash,
+            "digest": prd_digest(block["requirements"], block["acceptance"]),
+            "title": block["title"],
+            "req_count": len(block["requirements"]),
+            "ac_count": len(block["acceptance"]),
+            "confirmed_by": confirmation["by"],
+            "confirmed_at": confirmation["at"],
+        },
+    )
 
 
 def copy_unclosed_root(directory: str | Path, *, milestone: str = "M1") -> Path:

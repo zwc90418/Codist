@@ -5,9 +5,9 @@
 1. ``manual_ac_ids(".", "M1")`` 与既有 ``MANUAL_AC_IDS`` 相等（12 条），
    ``dispatch/M1/manual.jsonl`` 仍按老路径读出并判定；``manual_path`` 只接受
    ``M<1-2 位数字>``，M1 的路径逐字节等于旧常量。
-2. M2 的 6 条 manual AC 由 plan 的 ``requirement_milestone`` 与 PRD 的
-   ``acceptance[].verify.kind == "manual"`` 推出，能用 ``dispatch/M2/manual.jsonl``
-   判 verified（临时 root，不碰真仓库的记录）。
+2. M2 的 manual AC 由 plan 的 ``requirement_milestone`` 与 PRD 的
+   ``acceptance[].verify.kind == "manual"`` 推出（rev16 后 M2 只剩 REQ-39/AC-55），
+   能用 ``dispatch/M2/manual.jsonl`` 判 verified（临时 root，不碰真仓库的记录）。
 3. 没有记录（文件缺失或只有 ``open``）就是 ``unverified``，``pending_manual``
    列出它；推导不出 REQ/AC 集时抛 ``ValueError``，不拿空集当全绿。
 """
@@ -28,7 +28,7 @@ from tests.support import ROOT
 TODAY = date(2026, 10, 24)
 GOLDEN_MANUAL_AC = ("AC-02", "AC-05", "AC-07", "AC-33", "AC-34", "AC-37",
                     "AC-54", "AC-57", "AC-58", "AC-59", "AC-60", "AC-61")
-GOLDEN_M2_MANUAL_AC = ("AC-44", "AC-50", "AC-51", "AC-52", "AC-53", "AC-55")
+GOLDEN_M2_MANUAL_AC = ("AC-55",)
 MANUAL_M1 = ROOT / "dispatch" / "M1" / "manual.jsonl"
 
 
@@ -108,26 +108,26 @@ class M1ManualAcTest(unittest.TestCase):
 
 
 class M2ManualAcTest(unittest.TestCase):
-    def test_derived_m2_set_is_the_six_manual_acs(self) -> None:
+    def test_derived_m2_set_is_the_manual_acs_from_plan(self) -> None:
         self.assertEqual(checklist.manual_ac_ids(ROOT, "M2"), GOLDEN_M2_MANUAL_AC)
-        self.assertEqual(len(GOLDEN_M2_MANUAL_AC), 6)
+        self.assertEqual(len(GOLDEN_M2_MANUAL_AC), 1)
 
     def test_m2_record_in_its_own_file_is_verified(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = plan_root(tmp)
             self.assertEqual(checklist.pending_manual(root, "M2", today=TODAY), list(GOLDEN_M2_MANUAL_AC))
-            self.assertEqual(checklist.manual_status(root, "AC-44", "M2", today=TODAY), "unverified")
-            write_manual(root, "M2", [verified("AC-44")])
+            self.assertEqual(checklist.manual_status(root, "AC-55", "M2", today=TODAY), "unverified")
+            write_manual(root, "M2", [verified("AC-55")])
             records, findings = checklist.load_manual(root, "M2")
             self.assertEqual(findings, [])
-            self.assertEqual([record["ac_id"] for record in records], ["AC-44"])
+            self.assertEqual([record["ac_id"] for record in records], ["AC-55"])
             self.assertEqual(checklist.check_manual(root, "M2", today=TODAY), [])
-            self.assertEqual(checklist.manual_status(root, "AC-44", "M2", today=TODAY), "verified")
+            self.assertEqual(checklist.manual_status(root, "AC-55", "M2", today=TODAY), "verified")
             pending = checklist.pending_manual(root, "M2", today=TODAY)
-            self.assertNotIn("AC-44", pending)
-            self.assertEqual(len(pending), 5)
+            self.assertNotIn("AC-55", pending)
+            self.assertEqual(len(pending), 0)
             # 里程碑隔离：M1 的默认路径读不到 M2 的记录
-            self.assertEqual(checklist.manual_status(root, "AC-44", today=TODAY), "unverified")
+            self.assertEqual(checklist.manual_status(root, "AC-55", today=TODAY), "unverified")
             self.assertEqual(checklist.load_manual(root), ([], []))
 
 
@@ -145,18 +145,18 @@ class MissingRecordTest(unittest.TestCase):
     def test_open_record_is_unverified_and_pending_lists_it(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = plan_root(tmp)
-            record = verified("AC-44")
+            record = verified("AC-55")
             record.update({"status": "open", "by": "", "at": "", "evidence": ""})
             write_manual(root, "M2", [record])
             self.assertEqual(checklist.check_manual(root, "M2", today=TODAY), [])
-            self.assertEqual(checklist.manual_status(root, "AC-44", "M2", today=TODAY), "unverified")
-            self.assertIn("AC-44", checklist.pending_manual(root, "M2", today=TODAY))
+            self.assertEqual(checklist.manual_status(root, "AC-55", "M2", today=TODAY), "unverified")
+            self.assertIn("AC-55", checklist.pending_manual(root, "M2", today=TODAY))
 
     def test_bare_root_has_no_manual_facts(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.assertEqual(checklist.load_manual(root, "M2"), ([], []))
-            self.assertEqual(checklist.manual_status(root, "AC-44", "M2", today=TODAY), "unverified")
+            self.assertEqual(checklist.manual_status(root, "AC-55", "M2", today=TODAY), "unverified")
             for ac_id in GOLDEN_MANUAL_AC:
                 self.assertEqual(checklist.manual_status(root, ac_id, today=TODAY), "unverified")
 

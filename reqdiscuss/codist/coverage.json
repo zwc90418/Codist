@@ -793,6 +793,61 @@
       "title": "落点索引",
       "verdict": "out_of_scope"
     },
+    "codist/2026-11-02-architecture#01": {
+      "reason": "原始诉求与背景：说明为什么要现在做架构、为什么用两份样例评审；具体需求在 #03–#10",
+      "title": "原始诉求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-architecture#02": {
+      "reason": "评审证据与教训，不是需求；它约束 #03–#10 的写法（现状必须有代码/迁移证据），本身不单独成条",
+      "title": "评审事实：为什么架构必须\"代码接地\"",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-architecture#03": {
+      "target": "REQ-82",
+      "title": "架构阶段与产物（REQ-82）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#04": {
+      "target": "REQ-83",
+      "title": "现状证据与差距（REQ-83）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#05": {
+      "target": "REQ-84",
+      "title": "驱动、优先级与时钟（REQ-84）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#06": {
+      "target": "REQ-85",
+      "title": "分解、层与检查器契约（REQ-85）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#07": {
+      "target": "REQ-86",
+      "title": "真值与提交顺序（REQ-86）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#08": {
+      "target": "REQ-87",
+      "title": "并发与写者（REQ-87）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#09": {
+      "target": "REQ-88",
+      "title": "ADR、评审与演进（REQ-88）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#10": {
+      "target": "REQ-89",
+      "title": "非专家默认与 minimal（REQ-89）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#11": {
+      "reason": "明确不做的取舍：UML/图形化、自动生成架构、M2 重写模块、未校准预算当门禁、搬 DF 的 df_app、九任务压一图",
+      "title": "明确不做",
+      "verdict": "out_of_scope"
+    },
     "codist/2026-11-02-prd-validation#01": {
       "reason": "原始诉求与背景：说明这七类检查为什么被提出，具体需求在 #04–#09，不单独成为可验收需求",
       "title": "原始诉求",

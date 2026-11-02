@@ -88,6 +88,11 @@ M1 的**交付面**已完成（32 条 M1 REQ、41 条 M1 AC 都有任务认领�
 |---|---|---|
 | G-12 | `plan_model` 只认裸任务号 | 它从事件里取 `payload.task_id` 再与图纸里的 `T01` 比；跨图唯一形式是 `DRW-xxxx/T01`，真账本写下第一条 `task.*` 后 `PROGRESS.md` 不会显示任务状态。属主是已收口的 `DRW-0001/T04`，新图无权改。修法：在真实写入第一条 `task.*` 之前，把 `plan_model` 改为按 `drawing_id + task_id` 读（需 DRW-0001 升版移交或由新图接管） |
 | G-13 | ~~M2 的门禁把「第二张 M2 图」挡死~~ **已解（2026-11-02）** | `DRW-0003` T01–T07 已施工，`codist.closure confirm --milestone M1` 写入 seq 75；M2 的前置 M1 已是事件级收口，`DRW-0004` 可以注册。DEC-10 的引导期豁免可随 `DRW-0003` 收口删除 |
+| G-14 | PRD 没有 L1/L2 校验 | `sources` 只判 `##` 节（L0）；一节里八个决定并成一条 REQ、正文丢句都检不出（`2026-10-21-decisions#04` 的 L2 就是这样丢的）。2026-11-02 沟通定 REQ-76（条款级，M2）与 REQ-81（独立抽取，M3）；rev15 注册前 `sources check` 仍是绿的，不能把绿当覆盖 |
+| G-15 | 制品评审没有机器可读记录 | 只有 `reviews/*.md`；REQ-77…81 需要「待处置清单 + 结论」可校验，定 `reviews/<ARTIFACT>-rev<n>.json` sidecar（M2 起用）；REQ-72（M4）升级时必须保留字段 |
+| G-16 | M1 冻结模块的写权没有移交 | `ledger_core/drawing/ownership/drawing_codes` 归 `DRW-0003`，`drawing_schema/drawing_relations/sources/prd_checks` 归 `DRW-0002`，`plan_model` 归 `DRW-0001`；`DRW-0004/T03`、`DRW-0005`、`DRW-0008`（新事件 + 新码）、`DRW-0009` 都会被属主门禁打红。operator 2026-11-02 批准解冻：0001/0002 各一条 `operator.override` + 只加 `handover[]` 的修订；0003 rev10 正常加 `handover[]`。`docs/DRAWING-CODES.md` 是 OWNERS 表条目（属 DRW-0002/T01），要加新码还得在 0002 的 rev19 里把这条 `owners` 改指 `DRW-0008`，这是解冻包最麻烦的一处 |
+| G-17 | 系统级架构缺位 | 没有 ARCH/ADR 产物；`architecture` 只在每张图里，同一模块在 `DRW-0002` 标 domain、在 `DRW-0003` 标 io，图纸级架构可以互相矛盾。operator 2026-11-02 定：M2 以架构为重点；PRD rev16 已登记 REQ-82…89（82–88 归 M2、89 归 M3），试点稿 `arch/ARCH-0001.md` rev2；`DRW-0008`/`DRW-0010` 待注册，注册前只是草案，图纸不得引用 |
+| G-18 | 架构样例只读文档导致现状过期 | `ARCH-0001` 原稿把注册产物标成可派生、把锁机制写错；`ARCH-0002-df` 把已落地的 derived output/unified_workflow 当成 NEW，`df_app` 是最可能错的决策。2026-11-02 已按评审核实修 `ARCH-0001` rev2；DF 样例只归档为反例、不再重写；教训落成 REQ-83（现状证据）、REQ-85（42/42 与层）、REQ-88（评审先验事实），评审未核对证据即驳回 |
 
 ## 3.5 评审面（operator 2026-11-01 追加，不在 M2 实现）
 
