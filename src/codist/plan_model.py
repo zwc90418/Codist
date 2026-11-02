@@ -56,8 +56,32 @@ def load_editorial(root: Path) -> tuple[dict[str, Any], dict[str, Any]]:
     return milestones, gaps
 
 
-def registered_prd(events: list[dict[str, Any]]) -> set[tuple[str, int]]:
-    seen = set()
+TASK_STATES = {
+    "task.activated": "active",
+    "task.completed": "completed",
+    "task.accepted": "accepted",
+    "task.repairing": "repairing",
+    "task.blocked": "blocked",
+    "task.unblocked": "active",
+    "task.skipped": "skipped",
+}
+
+
+def task_state(events: list[dict[str, Any]], drawing_id: str, task_id: str) -> str:
+    """从事件重放一个任务的状态；跨图任务号按 drawing_id + task_id 精确匹配。"""
+    state = "pending"
+    for event in events:
+        kind = TASK_STATES.get(event.get("type"))
+        payload = event.get("payload") if isinstance(event.get("payload"), dict) else {}
+        if kind is None or payload.get("task_id") != task_id:
+            continue
+        if payload.get("drawing_id") not in (None, drawing_id):
+            continue
+        state = kind
+    return state
+
+
+def registered_prd(events: list[dict[str, Any]]) -> set[tuple[str, int]]:    seen = set()
     for event in events:
         if event.get("type") != "prd.registered":
             continue
