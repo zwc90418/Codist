@@ -130,6 +130,20 @@ class IdentifierTest(unittest.TestCase):
         block["requirements"][1]["req_id"] = "REQ-01"
         self.assertIn("E_ID_DUPLICATE", codes_of(validate(block)))
 
+    def test_three_digit_acceptance_id_allowed(self) -> None:
+        block = sample_block()
+        block["acceptance"][0]["ac_id"] = "AC-100"
+        findings: list[dict[str, str]] = []
+        prd.check_ids(block, findings)
+        self.assertNotIn("E_ID_FORMAT", codes_of(findings))
+
+    def test_four_digit_acceptance_id_rejected(self) -> None:
+        block = sample_block()
+        block["acceptance"][0]["ac_id"] = "AC-1000"
+        findings: list[dict[str, str]] = []
+        prd.check_ids(block, findings)
+        self.assertIn("E_ID_FORMAT", codes_of(findings))
+
     def test_revision_out_of_range(self) -> None:
         block = sample_block()
         block["revision"] = 0

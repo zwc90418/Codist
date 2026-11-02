@@ -691,6 +691,26 @@
       "title": "影响",
       "verdict": "out_of_scope"
     },
+    "codist/2026-11-01-drawing-lifecycle#01": {
+      "target": "REQ-73",
+      "title": "L1 一张图的最后一步是收口并移交",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-drawing-lifecycle#02": {
+      "target": "REQ-74",
+      "title": "L2 已收口的图可以重开做 repair",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-drawing-lifecycle#03": {
+      "target": "REQ-75",
+      "title": "L3 证据要能判失败码",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-drawing-lifecycle#04": {
+      "reason": "索引与取舍：不做事件驱动的失效扫描（归 REQ-66）、不做重开历史视图（归 M6 汇报）；本节只是落点对照，不作为需求的来路",
+      "title": "取舍与索引",
+      "verdict": "out_of_scope"
+    },
     "codist/2026-11-01-glossary#01": {
       "reason": "决定本身已落成 PRD rev12 的 glossary[]，并入术语表需求 REQ-41 的讨论",
       "target": "codist/2026-10-22-drawing-refine#03",
@@ -702,6 +722,126 @@
       "target": "codist/2026-10-22-drawing-refine#03",
       "title": "决定：AC-57 代签与验收口径",
       "verdict": "merged"
+    },
+    "codist/2026-11-01-m2-executability#01": {
+      "target": "REQ-62",
+      "title": "P1 交付物与 AC 必须被认领任务真跑",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#02": {
+      "target": "REQ-63",
+      "title": "P2 公开码、开关、子命令反向追溯",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#03": {
+      "target": "REQ-64",
+      "title": "P3 不可达 AC 在出图与收口是硬门",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#04": {
+      "target": "REQ-65",
+      "title": "P4 里程碑覆盖闭包由计算得出",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#05": {
+      "target": "REQ-66",
+      "title": "P5 PRD 升版的影响面",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#06": {
+      "target": "REQ-67",
+      "title": "P6 骨架生成器与注册门",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#07": {
+      "target": "REQ-68",
+      "title": "P7 评估器：机器通过率与待评审清单",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#08": {
+      "target": "REQ-69",
+      "title": "P8 图纸自证一致性",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#09": {
+      "target": "REQ-70",
+      "title": "P9 锚点内容哈希",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#10": {
+      "target": "REQ-71",
+      "title": "P10 产物闭包：先产后用",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#11": {
+      "target": "REQ-72",
+      "title": "P11 制品评审：机器校验之后再过一遍",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#12": {
+      "target": "REQ-35",
+      "title": "P12 范围变更账并入 REQ-35",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#13": {
+      "reason": "取舍记录：capabilities[]/prd@3、子句 id、术语闭环、步骤级产物、符号类产物本轮都不做，理由见本节；落点已在 P1–P12 与 REQ-72 里，本节不作为需求的来路",
+      "title": "不做与暂缓的取舍",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-01-m2-executability#14": {
+      "reason": "索引：锚点到 REQ/AC 的对照表，落点已写进各条需求的 source_refs，本节只是给读者查",
+      "title": "落点索引",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-prd-validation#01": {
+      "reason": "原始诉求与背景：说明这七类检查为什么被提出，具体需求在 #04–#09，不单独成为可验收需求",
+      "title": "原始诉求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-prd-validation#02": {
+      "target": "codist/2026-11-02-prd-validation#04",
+      "title": "裁决总表",
+      "verdict": "merged"
+    },
+    "codist/2026-11-02-prd-validation#03": {
+      "reason": "计数与影响说明，不是需求；具体条款见 #04–#09，里程碑归属由 plan.milestones.json 承载",
+      "title": "计数与影响",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-prd-validation#04": {
+      "target": "REQ-76",
+      "title": "条款级覆盖（REQ-76）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#05": {
+      "target": "REQ-77",
+      "title": "结构重复与近似重复（REQ-77）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#06": {
+      "target": "REQ-78",
+      "title": "需求原子性（REQ-78）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#07": {
+      "target": "REQ-79",
+      "title": "架构承载（REQ-79）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#08": {
+      "target": "REQ-80",
+      "title": "中间能力（REQ-80）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#09": {
+      "target": "REQ-81",
+      "title": "独立抽取复核（REQ-81）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#10": {
+      "reason": "明确不做的取舍：不做向量/模型判重、不改 L0 口径、不重写既有 REQ、78–81 不进 M2、不做一次性全量豁免",
+      "title": "明确不做",
+      "verdict": "out_of_scope"
     },
     "codist/DRAWING.draft#01": {
       "group": "G21",
@@ -1255,96 +1395,6 @@
       "reason": "文档自身的变更历史",
       "title": "9. 变更记录",
       "verdict": "out_of_scope"
-    },
-    "codist/2026-11-01-m2-executability#01": {
-      "title": "P1 交付物与 AC 必须被认领任务真跑",
-      "verdict": "prd",
-      "target": "REQ-62"
-    },
-    "codist/2026-11-01-m2-executability#02": {
-      "title": "P2 公开码、开关、子命令反向追溯",
-      "verdict": "prd",
-      "target": "REQ-63"
-    },
-    "codist/2026-11-01-m2-executability#03": {
-      "title": "P3 不可达 AC 在出图与收口是硬门",
-      "verdict": "prd",
-      "target": "REQ-64"
-    },
-    "codist/2026-11-01-m2-executability#04": {
-      "title": "P4 里程碑覆盖闭包由计算得出",
-      "verdict": "prd",
-      "target": "REQ-65"
-    },
-    "codist/2026-11-01-m2-executability#05": {
-      "title": "P5 PRD 升版的影响面",
-      "verdict": "prd",
-      "target": "REQ-66"
-    },
-    "codist/2026-11-01-m2-executability#06": {
-      "title": "P6 骨架生成器与注册门",
-      "verdict": "prd",
-      "target": "REQ-67"
-    },
-    "codist/2026-11-01-m2-executability#07": {
-      "title": "P7 评估器：机器通过率与待评审清单",
-      "verdict": "prd",
-      "target": "REQ-68"
-    },
-    "codist/2026-11-01-m2-executability#08": {
-      "title": "P8 图纸自证一致性",
-      "verdict": "prd",
-      "target": "REQ-69"
-    },
-    "codist/2026-11-01-m2-executability#09": {
-      "title": "P9 锚点内容哈希",
-      "verdict": "prd",
-      "target": "REQ-70"
-    },
-    "codist/2026-11-01-m2-executability#10": {
-      "title": "P10 产物闭包：先产后用",
-      "verdict": "prd",
-      "target": "REQ-71"
-    },
-    "codist/2026-11-01-m2-executability#11": {
-      "title": "P11 制品评审：机器校验之后再过一遍",
-      "verdict": "prd",
-      "target": "REQ-72"
-    },
-    "codist/2026-11-01-m2-executability#12": {
-      "title": "P12 范围变更账并入 REQ-35",
-      "verdict": "prd",
-      "target": "REQ-35"
-    },
-    "codist/2026-11-01-m2-executability#13": {
-      "title": "不做与暂缓的取舍",
-      "verdict": "out_of_scope",
-      "reason": "取舍记录：capabilities[]/prd@3、子句 id、术语闭环、步骤级产物、符号类产物本轮都不做，理由见本节；落点已在 P1–P12 与 REQ-72 里，本节不作为需求的来路"
-    },
-    "codist/2026-11-01-m2-executability#14": {
-      "title": "落点索引",
-      "verdict": "out_of_scope",
-      "reason": "索引：锚点到 REQ/AC 的对照表，落点已写进各条需求的 source_refs，本节只是给读者查"
-    },
-    "codist/2026-11-01-drawing-lifecycle#01": {
-      "title": "L1 一张图的最后一步是收口并移交",
-      "verdict": "prd",
-      "target": "REQ-73"
-    },
-    "codist/2026-11-01-drawing-lifecycle#02": {
-      "title": "L2 已收口的图可以重开做 repair",
-      "verdict": "prd",
-      "target": "REQ-74"
-    },
-    "codist/2026-11-01-drawing-lifecycle#03": {
-      "title": "L3 证据要能判失败码",
-      "verdict": "prd",
-      "target": "REQ-75"
-    },
-    "codist/2026-11-01-drawing-lifecycle#04": {
-      "title": "取舍与索引",
-      "verdict": "out_of_scope",
-      "reason": "索引与取舍：不做事件驱动的失效扫描（归 REQ-66）、不做重开历史视图（归 M6 汇报）；本节只是落点对照，不作为需求的来路"
     }
   },
   "schema": "codist/source-coverage@1"

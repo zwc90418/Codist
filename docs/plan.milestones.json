@@ -54,9 +54,9 @@
     }
   ],
   "prd": {
-    "hash": "bbcd6d1000e458c14fa26f999d7b4dc7a13b9a4c995a0ef2c13b355d2d99e340",
+    "hash": "03136aca3602450bd8888bd09aea6d73e201f4db220d1b0a19faa6087c5baf0a",
     "id": "PRD-0001",
-    "rev": 14
+    "rev": 15
   },
   "requirement_milestone": {
     "REQ-01": "M1",
@@ -92,11 +92,11 @@
     "REQ-31": "M6",
     "REQ-32": "M6",
     "REQ-33": "M6",
-    "REQ-34": "M2",
-    "REQ-35": "M2",
-    "REQ-36": "M2",
+    "REQ-34": "M3",
+    "REQ-35": "M3",
+    "REQ-36": "M3",
     "REQ-37": "M1",
-    "REQ-38": "M2",
+    "REQ-38": "M3",
     "REQ-39": "M2",
     "REQ-40": "M3",
     "REQ-41": "M1",
@@ -121,19 +121,25 @@
     "REQ-60": "M1",
     "REQ-61": "M1",
     "REQ-62": "M2",
-    "REQ-63": "M2",
+    "REQ-63": "M3",
     "REQ-64": "M2",
     "REQ-65": "M2",
-    "REQ-66": "M2",
+    "REQ-66": "M3",
     "REQ-67": "M2",
-    "REQ-68": "M2",
+    "REQ-68": "M3",
     "REQ-69": "M2",
     "REQ-70": "M2",
     "REQ-71": "M2",
     "REQ-72": "M4",
     "REQ-73": "M2",
     "REQ-74": "M2",
-    "REQ-75": "M2"
+    "REQ-75": "M2",
+    "REQ-76": "M2",
+    "REQ-77": "M2",
+    "REQ-78": "M3",
+    "REQ-79": "M3",
+    "REQ-80": "M3",
+    "REQ-81": "M3"
   },
   "schema": "codist/plan-milestones@1"
 }

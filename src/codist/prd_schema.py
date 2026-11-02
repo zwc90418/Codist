@@ -49,8 +49,10 @@ ORIGINS = frozenset({"user", "inferred"})
 SOURCE_KINDS = frozenset({"prompt", "conversation", "issue"})
 
 PRD_ID_PATTERN = r"PRD-\d{4}"
-REQ_ID_PATTERN = r"REQ-\d{2}"
-AC_ID_PATTERN = r"AC-\d{2}"
+# REV-15：需求/验收编号允许 2–3 位数字（REQ-76…REQ-89、AC-95…AC-108）。
+# 现有 2 位编号仍全部匹配；4 位及以上的未知形状继续拒绝。
+REQ_ID_PATTERN = r"REQ-\d{2,3}"
+AC_ID_PATTERN = r"AC-\d{2,3}"
 Q_ID_PATTERN = r"Q-\d{2}"
 U_ID_PATTERN = r"U-\d{2}"
 MAX_LEN = {"title": 80, "goal": 200, "statement": 300}
