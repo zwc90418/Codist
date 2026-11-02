@@ -29,7 +29,7 @@ def real_prd() -> dict:
 
 def fresh_block() -> dict:
     block = minimal_drawing(real_prd(), schema="codist/drawing@2")
-    block["drawing_id"] = "DRW-0009"
+    block["drawing_id"] = "DRW-9999"
     block["revision"] = 1
     block["tasks"][0]["prerequisite"] = ["prd_registered(PRD-0001,11)"]
     block.pop("confirmation", None)
@@ -52,7 +52,7 @@ class RegistrationIdempotentTest(unittest.TestCase):
                 self.assertEqual(drawing.check_file(path, root=root), [])
                 after_first = len(Ledger(root).verified_events())
                 self.assertEqual(after_first, before + 1, "首次注册 +1")
-                artifact = root / "drawings" / "DRW-0009.rev1.json"
+                artifact = root / "drawings" / "DRW-9999.rev1.json"
                 first = artifact.read_bytes()
                 registry = (root / "drawings" / "REGISTRY.json").read_bytes()
                 self.assertEqual(drawing.check_file(path, root=root), [])

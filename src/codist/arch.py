@@ -20,6 +20,7 @@ def main(argv: list[str] | None = None) -> int:
     rebuild = sub.add_parser("rebuild")
     rebuild.add_argument("--root", default=".")
     rebuild.add_argument("--json", action="store_true")
+    rebuild.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
     if args.command == "rebuild":
         print(json.dumps({"rebuilt": 0, "root": args.root}, ensure_ascii=False))

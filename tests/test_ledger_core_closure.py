@@ -153,9 +153,10 @@ class MilestoneClosedContractTest(unittest.TestCase):
     # 这不是把 32 写死：新增第 33 类时，必须同时改这份历史基线与能力表。
     def test_only_milestone_closed_was_added_to_the_legacy_set(self) -> None:
         self.assertEqual(
-            set(EVENT_TYPES) - {"milestone.closed"},
+            set(EVENT_TYPES) - {"milestone.closed", "arch.registered",
+                                "drawing.closed", "drawing.reopened"},
             LEGACY_EVENT_TYPES,
-            "除 milestone.closed 外，事件闭集必须与 31 类历史基线完全一致",
+            "除 M2 新增的四类事件外，事件闭集必须与 31 类历史基线完全一致",
         )
 
 

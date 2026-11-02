@@ -95,7 +95,7 @@ def others_than(module_name: str) -> dict[str, str]:
 
 def registered_block(*, revision: int = 1) -> dict:
     block = minimal_drawing(real_prd(), schema="codist/drawing@2")
-    block["drawing_id"] = "DRW-0009"
+    block["drawing_id"] = "DRW-9999"
     block["revision"] = revision
     block["tasks"][0]["prerequisite"] = ["prd_registered(PRD-0001,11)"]
     block.pop("confirmation", None)
@@ -178,7 +178,7 @@ class CheckRegistryTest(unittest.TestCase):
                 findings = drawing.check_file(path, root=root)
             self.assertIn("E_REGISTRY_MISMATCH", codes_of(findings))
             self.assertEqual([item["code"] for item in findings], ["E_REGISTRY_MISMATCH"])
-            self.assertFalse((root / "drawings" / "DRW-0009.rev1.json").exists())
+            self.assertFalse((root / "drawings" / "DRW-9999.rev1.json").exists())
 
     def test_first_registration_without_checkers_is_rejected_by_default(self) -> None:
         """默认门禁（不加 --require-checks）就要求六项齐全；只隐藏一项，缺项集合派生式比对。"""
@@ -199,7 +199,7 @@ class CheckRegistryTest(unittest.TestCase):
             # T02 的第六项已就位：被隐藏的是派生出来的 target，ownership 不应出现在缺项里。
             if target != "ownership":
                 self.assertNotIn("ownership", reported)
-            self.assertFalse((root / "drawings" / "DRW-0009.rev1.json").exists())
+            self.assertFalse((root / "drawings" / "DRW-9999.rev1.json").exists())
 
     def test_checker_derivation_is_self_consistent(self) -> None:
         """不模拟：T02 交付的 ownership 在 DELIVERED 里；缺项集合由代码表现场派生。"""
@@ -215,7 +215,7 @@ class CheckRegistryTest(unittest.TestCase):
             before = len(Ledger(root).verified_events())
             self.assertEqual(drawing.check_file(path, root=root), [])
             self.assertEqual(len(Ledger(root).verified_events()), before, "重复校验不追加事件")
-            self.assertTrue((root / "drawings" / "DRW-0009.rev1.json").is_file())
+            self.assertTrue((root / "drawings" / "DRW-9999.rev1.json").is_file())
             registry = json.loads((root / "drawings" / "REGISTRY.json").read_text(encoding="utf-8"))
             self.assertEqual(len(registry["entries"]), 1)
 
