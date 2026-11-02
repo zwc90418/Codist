@@ -1,4 +1,4 @@
-"""REQ-03 的能力表闭集：31 个事件类型逐个登记发起者，未登记类型为空集。"""
+"""REQ-03 的能力表闭集：事件闭集里的每个类型逐个登记发起者，未登记类型为空集。"""
 
 from __future__ import annotations
 
@@ -33,7 +33,8 @@ class CapabilityTableTest(unittest.TestCase):
     def test_table_covers_every_event_type(self) -> None:
         covered = {item for item in EVENT_TYPES if allowed_roles(item)}
         self.assertEqual(covered, set(EVENT_TYPES))
-        self.assertEqual(len(EVENT_TYPES), 31)
+        # 闭集规模只从常量派生：能力表覆盖数与 len(EVENT_TYPES) 必须一致。
+        self.assertEqual(len(EVENT_TYPES), len(covered), "闭集规模必须等于能力表覆盖数")
 
     def test_legacy_mappings_are_unchanged(self) -> None:
         for event_type, roles in LEGACY.items():

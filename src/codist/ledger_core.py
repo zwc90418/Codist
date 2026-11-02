@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any, Iterable
 
 from .canonical import canonical_bytes, sha256_hex
@@ -80,6 +81,7 @@ EVENT_TYPES = frozenset(
         "escalation.raised",
         "polish.requested",
         "milestones.confirmed",
+        "milestone.closed",
         "capability.denied",
     }
 )
@@ -87,13 +89,14 @@ EVENT_TYPES = frozenset(
 _SUPERVISOR_ONLY = frozenset({"supervisor"})
 _NOBODY = frozenset()
 # REQ-03：能力表对 EVENT_TYPES 全覆盖，不留默认值。
-# 前六条是 validator 的写路径（校验器写状态），后五条是 domain 角色写自己的产物，
+# 前七条是 validator 的写路径（校验器写状态），后五条是 domain 角色写自己的产物，
 # 其余 supervisor 写流程状态；未登记的类型一律空集，不许默认放给任何人。
 _CAPABILITIES: dict[str, frozenset[str]] = {
     "prd.registered": frozenset({"validator"}),
     "drawing.validated": frozenset({"validator"}),
     "drawing.rejected": frozenset({"validator"}),
     "milestones.confirmed": frozenset({"validator"}),
+    "milestone.closed": frozenset({"validator"}),
     "capability.denied": frozenset({"validator"}),
     "system.recovered": frozenset({"validator"}),
     "proposal.raised": frozenset({"worker"}),
@@ -198,6 +201,9 @@ def validate_payload(event_type: str, payload: Any) -> None:
     if event_type == "drawing.validated":
         _validate_drawing_payload(payload)
         return
+    if event_type == "milestone.closed":
+        _validate_milestone_payload(payload)
+        return
     if event_type != "prd.registered":
         return
     required = {
@@ -227,6 +233,18 @@ def validate_payload(event_type: str, payload: Any) -> None:
         payload["confirmed_at"], str
     ):
         raise LedgerError("prd.registered 的确认人与确认时间必须是字符串")
+
+
+def _validate_milestone_payload(payload: dict[str, Any]) -> None:
+    """``milestone.closed``：恰好两键，里程碑 id 形如 ``M<数字>``，摘要 64 位十六进制。"""
+    required = {"milestone_id", "evidence_digest"}
+    if set(payload) != required:
+        raise LedgerError("milestone.closed payload 字段不匹配")
+    milestone_id = payload["milestone_id"]
+    if not isinstance(milestone_id, str) or re.fullmatch(r"M[0-9]+", milestone_id) is None:
+        raise LedgerError("milestone.closed.milestone_id 必须是 M<数字> 形式的非空字符串")
+    if not _is_hex64(payload["evidence_digest"]):
+        raise LedgerError("milestone.closed.evidence_digest 必须是 64 位十六进制")
 
 
 def _validate_drawing_payload(payload: dict[str, Any]) -> None:
