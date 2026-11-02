@@ -227,6 +227,9 @@ def _env(root: Path) -> dict[str, str]:
     env["PYTHONPATH"] = str((root / "src").resolve())
     env["PYTHONIOENCODING"] = "utf-8"
     env["PYTHONUTF8"] = "1"
+    # 证据里可能包含 closure check/confirm 自身（M1 的收口演示步骤）。
+    # 不设守卫会无限递归；嵌套调用直接返回 0，不重复收口。
+    env["CODIST_CLOSURE_NESTED"] = "1"
     return env
 
 
@@ -547,6 +550,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("fix: 用 --milestone M1 --root . 形式调用；只接受 --milestone/--root/--json",
               file=sys.stderr)
         return 3
+    if os.environ.get("CODIST_CLOSURE_NESTED") == "1":
+        print("closure nested guard：证据复跑不递归收口")
+        return 0
     try:
         if args.command == "check":
             return check(args.milestone, Path(args.root), args.json)
