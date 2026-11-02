@@ -25,10 +25,10 @@ M1 已经收口；M2 的**第一张图**（收口器）已从草稿走到注册�
 两分钟自检：
 
 ```powershell
-cd F:\codist; $env:PYTHONPATH="F:\codist\src"
+cd <仓库根>; $env:PYTHONPATH="<仓库根>/src"
 py -3.12 -m codist.ledger verify --full          # 应 exit 0
 py -3.12 -m codist.plan --check                  # 应 exit 0
-py -3.12 -m codist.drawing check drawings\DRW-0003.md --require-checks   # 应 pass（重复校验不追加事件）
+py -3.12 -m codist.drawing check drawings/DRW-0003.md --require-checks   # 应 pass（重复校验不追加事件）
 py -3.12 -m unittest discover -s tests -t .      # 应 862 OK
 ```
 
@@ -115,7 +115,7 @@ py -3.12 -m unittest discover -s tests -t .      # 应 862 OK
 
 ## 7. 操作层的坑（都是踩过的）
 
-1. **PowerShell 没有 heredoc**：`py - <<'PY'` 会解析失败。把脚本写到 `F:\codist-review\*.py` 再跑。
+1. **PowerShell 没有 heredoc**：`py - <<'PY'` 会解析失败。把脚本写到仓库外的临时目录再跑（不要在文档里写具体机器路径）。
 2. **BOM**：用工具写文件时别带 UTF-8 BOM——`tests/test_layers.py` 会 `ast.parse` 失败（`invalid non-printable character U+FEFF`）。
 3. **每次注册后都要 `plan --write`**：否则 `test_cli_exit` / `test_contract_e2e` / `test_install_clean_env` 里 4 条
    「PROGRESS 与派生一致」会红。
