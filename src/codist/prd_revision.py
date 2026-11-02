@@ -267,8 +267,23 @@ def _load_plan(root: str | Path) -> tuple[list[dict[str, Any]] | None, str]:
     return [dict(item) for item in milestones], ""
 
 
+def closed_milestones(root: str | Path = ".") -> set[str]:
+    """已收口里程碑：只认账本**验证过**的 ``milestone.closed`` 事件。
+
+    唯一消费者口径：取 ``payload.milestone_id``，同一 id 的多条事件按集合去重。
+    缺事件、账本缺失或验证不通过都返回空集——「没有事件」不等于「已收口」。
+    不读 ``docs/closure/*.json``：那是投影，事件才是权威。
+    """
+    closed, _ = _closed_milestones(root)
+    return closed
+
+
 def _closed_milestones(root: str | Path) -> tuple[set[str], str]:
-    """已收口里程碑集合：只认账本**验证过**的读取面；不可验证时按未收口处理。"""
+    """已收口里程碑集合：只认账本**验证过**的读取面；不可验证时按未收口处理。
+
+    ``check_milestone`` 需要其中错误文本，所以这里保留 ``(set, error)`` 形态；
+    公开口径见 :func:`closed_milestones`。
+    """
     try:
         events = Ledger(root).verified_events()
     except (LedgerError, OSError) as exc:

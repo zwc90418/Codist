@@ -149,3 +149,17 @@ egistered_ids(root) 做 active 集合；纯内存复现（改 DRW-0003 标题）
 | 26 | 已改：rev8 在 `ratchet_exceptions` 加 `src/codist/checklist.py:478`（owner=supervisor、due=DRW-0005）；任务/scope/wiring/断言不动 |
 
 复核：rev8 的块哈希以 `--stage list` 后的 `confirmation.drawing_hash` 为准；通过后跑 `--require-checks`。
+
+## rev9 干跑：T06 的 prd_revision 例外（rev9）
+
+### 缺口
+
+27. T06 的 `prd_revision.py` 变为 470 行（公开 `closed_milestones`），超 400；rev8 例外未覆盖它。
+
+### 处置
+
+| # | 处置 |
+|---|---|
+| 27 | 已改：rev9 在 `ratchet_exceptions` 加 `src/codist/prd_revision.py:470`（owner=supervisor、due=DRW-0005）；任务/scope/wiring/断言不动 |
+
+复核：rev9 的块哈希以 `--stage list` 后的 `confirmation.drawing_hash` 为准；通过后跑 `--require-checks`。
