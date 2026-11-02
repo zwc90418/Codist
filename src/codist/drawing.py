@@ -192,6 +192,24 @@ def _check_ledger_revision(
     return False
 
 
+_FROZEN_MESSAGE = "该里程碑已收口（冻结），要改先 operator.override 并重新收口"
+
+def _milestone_frozen(block: dict[str, Any], events: Sequence[dict[str, Any]]) -> bool:
+    """已收口里程碑冻结本块：仅精确重放或合规 override 放行。"""
+    pairs = [(e.get("type"), e.get("payload")) for e in events if is_dict(e.get("payload"))]
+    if not is_str(m := block.get("milestone")) or m not in {
+            p.get("milestone_id") for t, p in pairs if t == "milestone.closed"}:
+        return False
+    exact = any(t == "drawing.validated" and (p.get("drawing_id"), p.get("revision"), p.get("drawing_hash"))
+                == (block.get("drawing_id"), block.get("revision"), drawing_hash(block)) for t, p in pairs)
+
+    def override_ok(p: dict[str, Any]) -> bool:
+        return (is_dict(p.get("scope")) and p["scope"].get("drawing_id") == block.get("drawing_id")
+                and ("revision" not in p["scope"] or (type(p["scope"]["revision"]) is int and p["scope"]["revision"] == block.get("revision")))
+                and all(is_str(p.get(k)) and p[k].strip() for k in ("reason", "capability_ref")))
+    return not exact and not any(t == "operator.override" and override_ok(p) for t, p in pairs)
+
+
 def check_file(
     path: str | Path,
     *,
@@ -223,6 +241,8 @@ def check_file(
     ledger = Ledger(root)
     with ledger.locked():
         events = ledger.verified_events()
+        if _milestone_frozen(block, events):
+            return [drawing_finding("E_MILESTONE_NOT_READY", "/milestone", _FROZEN_MESSAGE)]
         entries = load_registry(root)
         missing: list[str] = []
         findings = validate_machine(

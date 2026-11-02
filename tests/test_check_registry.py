@@ -32,7 +32,7 @@ from codist.drawing_registry import append_registry, artifact_bytes
 from codist.ledger_store import Ledger
 
 from tests.drawing_support import minimal_drawing
-from tests.support import ROOT, codes_of
+from tests.support import ROOT, codes_of, drop_closed_milestone
 
 # 门禁用例的沙箱：这些模块用桩顶上，避免真实检查器在最小图纸上产生额外 findings。
 # 它不是“缺项集合”的事实源——缺项由下面的 DELIVERED / EXPECTED_MISSING 派生。
@@ -117,6 +117,8 @@ def make_root(directory: Path) -> Path:
             root / name,
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".lock", "*.tmp"),
         )
+    # T04 的冻结门会拦住 M1 已收口后的新注册；这组夹具要验证的是收口前的注册语义。
+    drop_closed_milestone(root)
     (root / "drawings").mkdir()
     return root
 

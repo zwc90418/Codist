@@ -9,6 +9,7 @@ import copy
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -16,6 +17,8 @@ from codist import ownership
 from codist.drawing_parse import parse_document
 from codist.ownership import OwnerEntry
 from codist.scope_drift import ChangedLine, FileDiff, judge
+
+from tests.support import copy_unclosed_root
 
 ROOT = Path(__file__).resolve().parents[1]
 FIX = ROOT / "tests" / "fixtures"
@@ -161,11 +164,13 @@ class ScopeDriftCliTest(unittest.TestCase):
     def test_owner_conflict_fixture_is_refused_by_registration(self) -> None:
         environment = dict(os.environ, PYTHONPATH="src", PYTHONIOENCODING="utf-8",
                            PYTHONDONTWRITEBYTECODE="1")
-        result = subprocess.run(
-            [sys.executable, "-m", "codist.drawing", "check",
-             "tests/fixtures/owners/owner-conflict.md"],
-            cwd=ROOT, env=environment, capture_output=True, timeout=30, check=False,
-        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = copy_unclosed_root(tmp)
+            result = subprocess.run(
+                [sys.executable, "-m", "codist.drawing", "check",
+                 "tests/fixtures/owners/owner-conflict.md", "--root", str(root)],
+                cwd=ROOT, env=environment, capture_output=True, timeout=30, check=False,
+            )
         self.assertEqual(result.returncode, 2)
         self.assertIn(b"E_OWNER_DUPLICATE", result.stdout.splitlines()[0])
 

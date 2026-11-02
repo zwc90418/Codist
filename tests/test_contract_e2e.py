@@ -27,6 +27,8 @@ from codist.declarations import drawing_hash
 from codist.drawing_parse import parse_document
 from codist.ledger_store import Ledger
 
+from tests.support import copy_unclosed_root
+
 ROOT = Path(__file__).resolve().parents[1]
 TIMING = re.compile(r"Ran (\d+) tests in [0-9.]+s")
 COPY_IGNORE = shutil.ignore_patterns(".git", "__pycache__", "*.pyc")
@@ -312,7 +314,14 @@ class EightEntrypointsE2ETest(unittest.TestCase):
                 "--drawing drawings/DRW-0001.md --task T01"
             )
 
-        result = self.check_broken("step-uses-later-entrypoint", mutate)
+        # 底图是 M1，真账本已在 seq 75 收口 M1；负例用去收口的副本做 --root，
+        # 避免冻结门先拒，同时保留“关系层错误是首行”的原始断言。
+        with tempfile.TemporaryDirectory() as tmp:
+            root = copy_unclosed_root(tmp)
+            block = broken_drawing(root, mutate)
+            path = write_broken_drawing(root, "step-uses-later-entrypoint", block)
+            result = run(ROOT, ("-m", "codist.drawing", "check",
+                                str(path), "--root", str(root)))
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
         self.assertTrue(
             first_line(result.stdout).startswith("E_STEP_USES_LATER_ENTRYPOINT "),

@@ -25,6 +25,8 @@ from codist.drawing_parse import parse_document
 from codist.drawing_schema import drawing_hash
 from codist.ledger_store import Ledger
 
+from tests.support import drop_closed_milestone
+
 ROOT = Path(__file__).resolve().parents[1]
 DRAWING = "drawings/DRW-0001.md"
 
@@ -37,6 +39,9 @@ class RevisionRewrittenTest(unittest.TestCase):
         self.root.mkdir()
         for name in ("drawings", "ledger", "prd", "docs"):
             shutil.copytree(ROOT / name, self.root / name)
+        # T04 冻结门：M1 收口后这条同版本改写会先被冻结门拒绝。本用例验证的是
+        # 冻结门之前的账本冲突路径，所以把副本账本截断到 M1 收口之前。
+        drop_closed_milestone(self.root)
         # 不复制 src、不建符号链接：子进程用 PYTHONPATH 指向真正的 src。
 
     def run_check(self) -> subprocess.CompletedProcess[str]:

@@ -30,7 +30,7 @@ from codist.drawing_codes import DRAWING_CODES
 from codist.drawing_parse import parse_document
 
 from tests.drawing_support import minimal_drawing
-from tests.support import ROOT, codes_of
+from tests.support import ROOT, codes_of, copy_unclosed_root
 
 DRAWING_0002 = ROOT / "drawings" / "DRW-0002.md"
 DRAWING_0001 = ROOT / "drawings" / "DRW-0001.md"
@@ -104,7 +104,9 @@ class EightQuestionsTest(unittest.TestCase):
         self.assertIn("证据", findings[0]["message"])
 
     def test_missing_question_fixture_exits_two_with_missing_first_line(self) -> None:
-        code, lines = cli("check", str(MISSING_QUESTION))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = copy_unclosed_root(tmp)
+            code, lines = cli("check", str(MISSING_QUESTION), "--root", str(root))
         self.assertEqual(code, 2)
         self.assertTrue(lines[0].startswith("E_CHECKLIST_MISSING"), lines[0])
 
@@ -114,7 +116,9 @@ class EightQuestionsTest(unittest.TestCase):
         self.assertIn("DEC-99", findings[0]["message"])
 
     def test_dangling_decision_fixture_exits_two_with_dangling_first_line(self) -> None:
-        code, lines = cli("check", str(DANGLING_DECISION))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = copy_unclosed_root(tmp)
+            code, lines = cli("check", str(DANGLING_DECISION), "--root", str(root))
         self.assertEqual(code, 2)
         self.assertTrue(lines[0].startswith("E_CHECKLIST_DANGLING"), lines[0])
 

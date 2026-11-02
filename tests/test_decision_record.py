@@ -20,6 +20,7 @@ import contextlib
 import copy
 import io
 import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -27,7 +28,7 @@ from codist import decision, drawing
 from codist.drawing_parse import parse_document
 
 from tests.drawing_support import minimal_drawing
-from tests.support import ROOT, codes_of
+from tests.support import ROOT, codes_of, copy_unclosed_root
 
 FIXTURE = ROOT / "tests" / "fixtures" / "declarations" / "decision-incomplete.md"
 DRAWING_0002 = ROOT / "drawings" / "DRW-0002.md"
@@ -260,9 +261,11 @@ class DecisionDrawingReceiptTest(unittest.TestCase):
         body = read_block(FIXTURE)
         record = body["tasks"][0]["declarations"]["decisions"][0]
         self.assertEqual(set(record), {"id", "gap", "options", "decision", "revisit"})
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
-            code = drawing.main(["check", str(FIXTURE), "--root", str(ROOT)])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = copy_unclosed_root(tmp)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                code = drawing.main(["check", str(FIXTURE), "--root", str(root)])
         output = out.getvalue()
         self.assertEqual(code, 2, output)
         self.assertTrue(output.splitlines()[0].startswith("E_DECISION_INCOMPLETE"), output)
