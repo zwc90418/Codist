@@ -91,7 +91,7 @@ M1 的**交付面**已完成（32 条 M1 REQ、41 条 M1 AC 都有任务认领�
 | G-14 | PRD 没有 L1/L2 校验 | `sources` 只判 `##` 节（L0）；一节里八个决定并成一条 REQ、正文丢句都检不出（`2026-10-21-decisions#04` 的 L2 就是这样丢的）。2026-11-02 沟通定 REQ-76（条款级，M2）与 REQ-81（独立抽取，M3）；rev15 注册前 `sources check` 仍是绿的，不能把绿当覆盖 |
 | G-15 | 制品评审没有机器可读记录 | 只有 `reviews/*.md`；REQ-77…81 需要「待处置清单 + 结论」可校验，定 `reviews/<ARTIFACT>-rev<n>.json` sidecar（M2 起用）；REQ-72（M4）升级时必须保留字段 |
 | G-16 | M1 冻结模块的写权没有移交 | **已解（2026-11-02，解冻包已注册）**：`DRW-0001` rev25 交出 `plan_model/milestones/plan`（→0004）与 `ledger_store`（→0010）；`DRW-0002` rev20 交出 `prd`（→0004/T04）并释放 `docs/DRAWING-CODES.md` 属主；`DRW-0003` rev10 交出 `ledger_core/drawing_codes`（→0008/T03）、`drawing`（→0008/T05）、`closure/closure_model`（→0010）。两处 override 记在 seq 86–87/91。剩余：`ownership` 的属主仍是 0002（0003 未声明该模块），`DRW-0004/T03` 注册前需在 `DRW-0002` rev21 或 `DRW-0003` rev11 再补一条移交 |
-| G-17 | 系统级架构缺位 | 没有 ARCH/ADR 产物；`architecture` 只在每张图里，同一模块在 `DRW-0002` 标 domain、在 `DRW-0003` 标 io，图纸级架构可以互相矛盾。operator 2026-11-02 定：M2 以架构为重点；PRD rev16 已登记 REQ-82…89（82–88 归 M2、89 归 M3），试点稿 `arch/ARCH-0001.md` rev2；`DRW-0008`/`DRW-0010` 待注册，注册前只是草案，图纸不得引用 |
+| G-17 | 系统级架构缺位 | 没有 ARCH/ADR 产物；`architecture` 只在每张图里，同一模块在 `DRW-0002` 标 domain、在 `DRW-0003` 标 io，图纸级架构可以互相矛盾。operator 2026-11-02 定：M2 以架构为重点；PRD rev16 已登记 REQ-82…89（82–88 归 M2、89 归 M3），试点稿 `arch/ARCH-0001.md` rev2；`DRW-0008` rev2（T01–T05，REQ-82…85）与 `DRW-0010` rev1（T01–T04，REQ-86…88）已注册，施工从 0008 开始 |
 | G-18 | 架构样例只读文档导致现状过期 | `ARCH-0001` 原稿把注册产物标成可派生、把锁机制写错；`ARCH-0002-df` 把已落地的 derived output/unified_workflow 当成 NEW，`df_app` 是最可能错的决策。2026-11-02 已按评审核实修 `ARCH-0001` rev2；DF 样例只归档为反例、不再重写；教训落成 REQ-83（现状证据）、REQ-85（42/42 与层）、REQ-88（评审先验事实），评审未核对证据即驳回 |
 
 ## 3.5 评审面（operator 2026-11-01 追加，不在 M2 实现）

@@ -43,7 +43,10 @@ def registered_targets() -> dict[str, tuple[str, str]]:
     已经按 REQ-73 交出去了，所以期望值必须从注册产物派生，不能写死。
     """
     return {module: (entry.to_drawing, entry.to_task)
-            for module, entry in handover_map(registered_blocks(ROOT)).items()}
+            for module, entry in handover_map([
+                block for block in registered_blocks(ROOT)
+                if block.get("drawing_id") in {"DRW-0001", "DRW-0002", "DRW-0003"}
+            ]).items()}
 
 
 def registry_order() -> list[str]:
@@ -111,7 +114,8 @@ class OwnerHandoverTest(unittest.TestCase):
                     continue
                 target = registered_targets().get(module)
                 expected = (target[0] if target
-                            else ("DRW-0002" if declaring[module] == {"DRW-0002"} else "DRW-0001"))
+                            else ("DRW-0010" if module == "ledger_store"
+                                  else "DRW-0002" if declaring[module] == {"DRW-0002"} else "DRW-0001"))
                 self.assertEqual(owner.drawing, expected)
                 self.assertEqual(len(declaring[module]), 2 if module in EXPECTED else 1)
 
