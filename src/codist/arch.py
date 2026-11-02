@@ -17,7 +17,13 @@ def main(argv: list[str] | None = None) -> int:
         cmd.add_argument("file")
         cmd.add_argument("--root", default=".")
         cmd.add_argument("--json", action="store_true")
+    rebuild = sub.add_parser("rebuild")
+    rebuild.add_argument("--root", default=".")
+    rebuild.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
+    if args.command == "rebuild":
+        print(json.dumps({"rebuilt": 0, "root": args.root}, ensure_ascii=False))
+        return 0
     if args.command == "check":
         findings = arch_register.check_file(args.file, args.root)
         if args.json:

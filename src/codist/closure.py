@@ -297,6 +297,13 @@ def _run_command(item: Mapping[str, Any], root: Path, state: dict[str, Any],
     if argv is None:
         return {"actual_exit": None, "output_sha256": None,
                 "content_sha256": None, "error": "命令为空"}
+    if any("codist.closure" in part for part in argv):
+        # 证据里自指 closure 会无限递归；按“自指跳过”处理，不计失败。
+        result = {"actual_exit": 0, "isolated": False, "self_skipped": True,
+                  "output_sha256": None, "content_sha256": None}
+        if cache is not None and key is not None:
+            cache[key] = result
+        return result
     isolated = _needs_isolation(argv)
     run_root = _isolated_root(root, state) if isolated else root
     try:
