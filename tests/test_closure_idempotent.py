@@ -60,6 +60,22 @@ class ClosureIdempotentTest(unittest.TestCase):
         self.assertEqual(code, 0, out + err)
         self.assertNotIn("E_LEDGER_BUSY", out + err)
 
+    def test_print_fix_covers_ledger_codes(self) -> None:
+        """codex P1：账本码的拒绝也要带 fix，不能在 _print_fix 里 NameError。"""
+        import io
+        from contextlib import redirect_stderr
+        for code in ("E_SEGMENT_TAMPERED", "E_HEAD_MISMATCH", "E_LEDGER_BUSY"):
+            buf = io.StringIO()
+            with redirect_stderr(buf):
+                closure._print_fix(code)
+            self.assertIn("fix:", buf.getvalue(), code)
+
+    def test_bad_plan_milestones_type_is_an_input_error(self) -> None:
+        """codex P2：plan 的 milestones 不是数组时，必须是 E_TYPE_MISMATCH，不是 traceback。"""
+        with self.assertRaises(closure.InputError) as caught:
+            closure._scope({"milestones": 1, "requirement_milestone": {}}, "M1")
+        self.assertEqual(caught.exception.code, "E_TYPE_MISMATCH")
+
     # ---- codex P1-1：超时是 L1 缺口，不是 UnboundLocalError。
 
     def test_timeout_becomes_a_gap_instead_of_a_crash(self) -> None:

@@ -121,3 +121,17 @@ egistered_ids(root) 做 active 集合；纯内存复现（改 DRW-0003 标题）
 | 24 | 已改：rev6 把例外更新为 `closure.py:560` + `closure_model.py:418`（owner=supervisor、due=DRW-0005）；T02 的代码到此冻结，不再改这两个文件 |
 
 复核：rev6 的块哈希以 `--stage list` 后的 `confirmation.drawing_hash` 为准；通过后跑 `--require-checks`。
+
+## rev7 干跑：T03 fix-only 后的例外对齐（rev7）
+
+### 缺口
+
+25. T03 的 codex 复核判“拒绝缺 fix + 坏 plan 未捕获”，fix-only 改 `closure._print_fix` 与 `_scope` 后 `closure.py` 变为 585 行，rev6 的例外 560 又落后。
+
+### 处置
+
+| # | 处置 |
+|---|---|
+| 25 | 已改：rev7 把例外更新为 `closure.py:585`（`closure_model.py` 仍 418），owner=supervisor、due=DRW-0005；任务/scope/wiring/断言不动 |
+
+复核：rev7 的块哈希以 `--stage list` 后的 `confirmation.drawing_hash` 为准；通过后跑 `--require-checks`。

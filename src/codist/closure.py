@@ -22,7 +22,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from . import checklist, closure_model, ledger_core, ledger_store, ownership, plan_model
+from . import checklist, closure_model, ledger_core, ledger_codes, ledger_store, ownership, plan_model
 from .canonical import sha256_hex
 from .drawing_codes import DRAWING_CODES
 
@@ -123,9 +123,12 @@ def _scope(plan: Mapping[str, Any], milestone: str) -> list[str]:
     mapping = plan.get("requirement_milestone")
     if not isinstance(mapping, Mapping):
         raise InputError("E_TYPE_MISMATCH", f"{PLAN_PATH} 缺少 requirement_milestone")
+    raw = plan.get("milestones")
+    if raw is not None and not isinstance(raw, list):
+        raise InputError("E_TYPE_MISMATCH", f"{PLAN_PATH} 的 milestones 必须是数组")
     reqs = sorted(r for r, assigned in mapping.items()
                   if isinstance(r, str) and assigned == milestone)
-    known = {item.get("id") for item in plan.get("milestones") or []
+    known = {item.get("id") for item in (raw or [])
              if isinstance(item, Mapping)}
     if not reqs and milestone not in known:
         raise InputError("E_MILESTONE_UNKNOWN",
@@ -513,6 +516,7 @@ def confirm(milestone: str, root: Path, as_json: bool = False) -> int:
                 appended = True
     except ledger_core.LedgerBusy as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+        _print_fix(exc.code)
         return 2
     if not appended:
         # 竞争窗口：进入前没看到事件，锁内发现另一个写者已收口。
@@ -540,6 +544,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ValueError as exc:
         parser.print_usage(sys.stderr)
         print(f"E_USAGE: {exc}", file=sys.stderr)
+        print("fix: 用 --milestone M1 --root . 形式调用；只接受 --milestone/--root/--json",
+              file=sys.stderr)
         return 3
     try:
         if args.command == "check":
@@ -547,13 +553,32 @@ def main(argv: Sequence[str] | None = None) -> int:
         return confirm(args.milestone, Path(args.root), args.json)
     except InputError as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
-        registered = DRAWING_CODES.get(exc.code)
-        if registered is not None:
-            print(f"fix: {registered.fix}", file=sys.stderr)
+        _print_fix(exc.code, exc.detail)
         return 3
     except ledger_core.LedgerError as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+        _print_fix(exc.code)
         return 3
+
+
+def _print_fix(code: str, detail: str = "") -> None:
+    """拒绝必须带码与 fix：图纸码、账本码各查既有表；plan/PRD 的输入面用对症文案。"""
+    if code == "E_BLOCK_MISSING" and "plan.milestones.json" in detail:
+        print(f"fix: 确认 {PLAN_PATH} 存在，并由 codist.milestones confirm 生成", file=sys.stderr)
+        return
+    if code == "E_BLOCK_MISSING" and "prd/" in detail:
+        print("fix: 确认 prd/ 下有已注册的 codist-prd 机器块", file=sys.stderr)
+        return
+    if code in {"E_BLOCK_NOT_JSON", "E_TYPE_MISMATCH"} and "plan.milestones.json" in detail:
+        print(f"fix: 按 plan.milestones.json 的已确认形状修正，再重跑", file=sys.stderr)
+        return
+    registered = DRAWING_CODES.get(code)
+    if registered is not None:
+        print(f"fix: {registered.fix}", file=sys.stderr)
+        return
+    ledger_fix = ledger_codes.LEDGER_CODES.get(code)
+    if ledger_fix is not None:
+        print(f"fix: {'另一个写者正持有账本锁；等它释放后重试（closure 退 2，可重试）' if code == 'E_LEDGER_BUSY' else ledger_fix['fix']}", file=sys.stderr)
 
 
 if __name__ == "__main__":
