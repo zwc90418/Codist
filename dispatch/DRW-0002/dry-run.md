@@ -379,3 +379,13 @@ rev17 的 T12 救不了 M1 的 C-05，还会随 PRD 升版漂。
 | 35 | 已改：自足 root 顺延为 G-10，理由与替代方案写进 `dispatch/DRW-0002/T12/receipt.md` |
 
 复核：`rev18` 的块哈希 `299a9bd7…`；`drawing check --stage list` 通过后跑 full。
+
+
+## DRW-0002 rev19（handover-only）
+
+rev19 只加 handover[]（prd → DRW-0004/T04）并释放 docs/DRAWING-CODES.md 的属主给 DRW-0008；无新增编号缺口。
+
+
+## DRW-0002 rev20（handover-only）
+
+rev20 只删 docs/DRAWING-CODES.md 的 owners 条目，把该路径转交 DRW-0008/T03；无新增编号缺口。

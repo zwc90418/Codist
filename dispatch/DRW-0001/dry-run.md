@@ -165,3 +165,8 @@
 - 本文件写入时间：2026-10-26T23:5x+08:00；签署时间见 `drawings/DRW-0001.md` 的 `confirmation.at`，晚于本文件 mtime。
 - 机器门禁只检查稿次标记、缺口编号与处置表，不比较 mtime；时间先后是本记录的人工核验项。
 - 干跑未执行需要临时目录/写盘的测试（真实持锁、重放、E2E 等）；这些已在督导的可写环境复跑，结果见 `dispatch/DRW-0001/T03/receipt.md` 与收据表。
+
+
+## DRW-0001 rev25（handover-only）
+
+rev25 只加 handover[]（plan_model/milestones/plan → DRW-0004，ledger_store → DRW-0010），不改需求、范围、任务与模块；无新增编号缺口。

@@ -163,3 +163,8 @@ egistered_ids(root) 做 active 集合；纯内存复现（改 DRW-0003 标题）
 | 27 | 已改：rev9 在 `ratchet_exceptions` 加 `src/codist/prd_revision.py:470`（owner=supervisor、due=DRW-0005）；任务/scope/wiring/断言不动 |
 
 复核：rev9 的块哈希以 `--stage list` 后的 `confirmation.drawing_hash` 为准；通过后跑 `--require-checks`。
+
+
+## DRW-0003 rev10（handover-only）
+
+rev10 只加 handover[]（ledger_core/drawing_codes/drawing → DRW-0008，ownership → DRW-0004，closure/closure_model → DRW-0010），不改需求、范围、任务与模块；无新增编号缺口。

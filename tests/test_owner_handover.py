@@ -185,7 +185,8 @@ class OwnerHandoverTest(unittest.TestCase):
                 self.assertEqual(findings, [])
 
     def test_materialized_table_matches_the_drawing(self) -> None:
-        self.assertEqual(len(ownership.owner_entries(self.second)), 33)
+        # rev20 把 docs/DRAWING-CODES.md 的 owners 条目转交 DRW-0008/T03，0002 从 33 变 32。
+        self.assertEqual(len(ownership.owner_entries(self.second)), 32)
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             shutil.copytree(ROOT / "drawings", root / "drawings",

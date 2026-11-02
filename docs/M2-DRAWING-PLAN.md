@@ -106,8 +106,8 @@ operator 的判断：架构不是未来模块，M2 就应该以架构为重点�
 
 ### 6.1 新顺序
 
-1. **解冻包**（0001/0002 override + 0003 rev10）——`arch.registered` 要动 `ledger_core`，0004 T03 要动
-   `ledger_core/drawing/ownership`。
+1. **解冻包**（0001/0002 override + 0003 rev10）——**已完成 2026-11-02**：0001 rev25、0002 rev20、0003 rev10 已注册；
+   `arch.registered` 要动 `ledger_core`，0004 T03 要动 `ledger_core/drawing/ownership`。
 2. **`DRW-0008` 架构核心**（REQ-82…85）——ARCH schema/42 映射与层、现状证据、注册门与钉版本、驱动与检查器上下文；系统级合同先立。
 3. **`DRW-0010` 架构收口**（REQ-86…88）——真值与提交顺序、expected-head CAS 与 worker append 守卫、ADR/评审/影响面/棘轮；共用 0008 的模型，不重复造。
 4. **`DRW-0004` 生命周期 + 预算**（REQ-73/74/75 + 39）——重开预算必须和 74 同图，否则两套计数。
