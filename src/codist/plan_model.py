@@ -81,7 +81,8 @@ def task_state(events: list[dict[str, Any]], drawing_id: str, task_id: str) -> s
     return state
 
 
-def registered_prd(events: list[dict[str, Any]]) -> set[tuple[str, int]]:    seen = set()
+def registered_prd(events: list[dict[str, Any]]) -> set[tuple[str, int]]:
+    seen = set()
     for event in events:
         if event.get("type") != "prd.registered":
             continue
