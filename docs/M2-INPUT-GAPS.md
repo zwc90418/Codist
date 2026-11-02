@@ -82,6 +82,13 @@ M1 的**交付面**已完成（32 条 M1 REQ、41 条 M1 AC 都有任务认领�
 | G-11 | 属主派生的“已注册”仍以 drawings/REGISTRY.json 为索引 | 账本是权威（drawing.validated 事件），注册表只是索引。现在 _latest_blocks 用“注册表图号 + 哈希钉版”兜住工作树漂移；注册表与账本若漂移（G-4 的同类风险），属主派生会跟着漂。修法：改成从账本 fold 出已注册集合 |
 **M2 建议**：G-3 是 M2 首图；G-2 在 M2 里把 DRW-0001 标 `superseded` 或把 traces 归并（REQ-34/35）；G-4 至少先补 `task.accepted` 的收口事件（REQ-06 在 M3，但 M2 的 repair 需要它）；G-5 用 G-3 的图纸声明补齐 `docs/closure/**` 与收据属主。
 
+### 3.1 2026-11-02 复核新增（M2-2 督导）
+
+| # | 缺口 | 说明 |
+|---|---|---|
+| G-12 | `plan_model` 只认裸任务号 | 它从事件里取 `payload.task_id` 再与图纸里的 `T01` 比；跨图唯一形式是 `DRW-xxxx/T01`，真账本写下第一条 `task.*` 后 `PROGRESS.md` 不会显示任务状态。属主是已收口的 `DRW-0001/T04`，新图无权改。修法：在真实写入第一条 `task.*` 之前，把 `plan_model` 改为按 `drawing_id + task_id` 读（需 DRW-0001 升版移交或由新图接管） |
+| G-13 | M2 的门禁把「第二张 M2 图」挡死 | `prd_revision.check_milestone` 要求 M2 的前置 M1 已收口，而 M1 在账本里没有 `milestone.closed`；DEC-10 的引导期豁免只对 `DRW-0003` 一张。后果：`DRW-0003` 不施工，任何新的 M2 图都注册不了。修法只有两条：先施工 `DRW-0003`，或 operator 批准扩 DEC-10（需改已收口 DRW-0002 与 `prd_revision.py`） |
+
 ## 3.5 评审面（operator 2026-11-01 追加，不在 M2 实现）
 
 **现状**：`reviews/<id>/review.jsonl` 只评审**代码施工**（REQ-12…19）；PRD、`docs/plan.milestones.json`、图纸的注册只有机器校验 + `confirmation` 块，**没有 agent review**，也没有"机器结果交给评审者"这道工序。机器判不了的三类事——两条 REQ 该合、两条 REQ 互相矛盾、按已确认架构这条需求要调整——现在无人接。
