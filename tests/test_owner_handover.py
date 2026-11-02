@@ -45,7 +45,7 @@ def registered_targets() -> dict[str, tuple[str, str]]:
     return {module: (entry.to_drawing, entry.to_task)
             for module, entry in handover_map([
                 block for block in registered_blocks(ROOT)
-                if block.get("drawing_id") in {"DRW-0001", "DRW-0002", "DRW-0003"}
+                if block.get("drawing_id") in {"DRW-0001", "DRW-0002", "DRW-0003", "DRW-0004"}
             ]).items()}
 
 
