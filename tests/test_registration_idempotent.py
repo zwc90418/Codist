@@ -15,7 +15,7 @@ from codist import drawing, prd_parse
 from codist.declarations import drawing_hash
 from codist.ledger_store import Ledger
 
-from tests.drawing_support import minimal_drawing
+from tests.drawing_support import compliant_drawing
 from tests.support import ROOT
 from tests.test_check_registry import all_checkers, make_root, write_block
 
@@ -28,7 +28,7 @@ def real_prd() -> dict:
 
 
 def fresh_block() -> dict:
-    block = minimal_drawing(real_prd(), schema="codist/drawing@2")
+    block = compliant_drawing(real_prd())
     block["drawing_id"] = "DRW-9999"
     block["revision"] = 1
     block["tasks"][0]["prerequisite"] = ["prd_registered(PRD-0001,11)"]

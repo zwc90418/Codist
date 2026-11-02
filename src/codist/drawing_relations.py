@@ -129,7 +129,11 @@ def _check_steps(block: dict[str, Any], findings: list[dict[str, str]]) -> None:
             for entrypoint in entries.get(signature, []):
                 entry_id = entrypoint.get("id")
                 creator = entrypoint.get("created_by")
-                if not is_str(entry_id) or not is_str(creator) or creator in allowed:
+                if not is_str(entry_id) or not is_str(creator):
+                    continue
+                if creator not in by_id:
+                    continue  # 未知创建者由 E_ENTRY_CREATOR_UNKNOWN 报，不重复算“后置”
+                if creator in allowed:
                     continue
                 marker = (task_id, task_position, step_position, entry_id)
                 if marker in seen:

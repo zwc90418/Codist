@@ -9,13 +9,17 @@ from __future__ import annotations
 import copy
 import json
 
-from codist.canonical import prd_hash
+from codist.canonical import prd_digest, prd_hash
 from codist.drawing_schema import drawing_hash
 
 from tests.support import sample_block
 
 DEMO_TASK = "T01"
 DEMO_AUTHORITY = "demo.domain#run"
+#: ``@3`` 夹具的验收命令：与任务步骤同目标，才能满足 REQ-62 的“AC 被步骤执行”。
+STRICT_AC_CMD = "{python} -m unittest tests.test_demo"
+STRICT_ENTRY_CMD = "{python} -m codist.demo run"
+STRICT_ENTRY2_CMD = "{python} -m codist.late run"
 
 
 def minimal_task(
@@ -156,3 +160,135 @@ def signed_drawing(prd_block: dict | None = None, *, schema: str = "codist/drawi
 def drawing_markdown(block: dict) -> str:
     body = json.dumps(block, ensure_ascii=False, indent=2)
     return f"# 最小图纸\n\n正文只解释，不是契约。\n\n```codist-drawing\n{body}\n```\n"
+
+
+def strict_prd_block() -> dict:
+    """样例 PRD 的 ``@3`` 版：把 AC-01 的验收命令改成步骤能直接执行的那个测试。
+
+    ``@3`` 起 ``drawing check`` 要求“认领的 command 型 AC 必须被任务步骤执行”，
+    样例 PRD 原文的 ``codist.ledger rotate --force`` 与配置任务无关；夹具里只替换
+    这一条命令，其余字段保持原样。
+    """
+    block = sample_block()
+    for acceptance in block["acceptance"]:
+        if acceptance.get("ac_id") == "AC-01":
+            acceptance["verify"] = {"kind": "command", "cmd": STRICT_AC_CMD, "expect_exit": 0}
+    return block
+
+
+def signed_strict_sample(at: str = "2026-10-20T00:00:00.000Z") -> dict:
+    """``strict_prd_block`` + 操作员确认（摘要按替换后的模块重算）。"""
+    block = strict_prd_block()
+    block["confirmation"] = {
+        "by": "operator",
+        "at": at,
+        "digest": prd_digest(block["requirements"], block["acceptance"]),
+        "projection": {
+            "requirements": copy.deepcopy(block["requirements"]),
+            "acceptance": copy.deepcopy(block["acceptance"]),
+        },
+    }
+    return block
+
+
+def compliant_task(ac_id: str = "AC-03", req_id: str = "REQ-01") -> dict:
+    """能过 ``@3`` 严判的任务：交付物回指 REQ，入口被步骤走到。"""
+    task = minimal_task(ac_refs=(ac_id,), req_refs=(req_id,))
+    task["steps"].append({
+        "n": 2,
+        "action": "跑入口",
+        "run": {"id": "C-02", "cmd": STRICT_ENTRY_CMD, "expect_exit": 0},
+    })
+    task["done_when"]["evidence"] = ["C-01", "C-02"]
+    task["deliverables"][0]["req_refs"] = [req_id]
+    return task
+
+
+def _traceable_ac(prd_block: dict) -> tuple[str, str]:
+    """挑一条非 command 型 AC（manual / file）及其所属 REQ。
+
+    严判要求 command 型 AC 被认领任务实际执行；最小夹具的步骤只跑一个测试，
+    因此用 manual/file 型 AC 作追溯目标，避免为了夹具去伪造命令覆盖。
+    """
+    owner: dict[str, str] = {}
+    for requirement in prd_block.get("requirements") or []:
+        for ac_id in requirement.get("acceptance") or []:
+            owner.setdefault(ac_id, requirement.get("req_id"))
+    for acceptance in prd_block.get("acceptance") or []:
+        ac_id = acceptance.get("ac_id")
+        verify = acceptance.get("verify") if isinstance(acceptance.get("verify"), dict) else {}
+        if ac_id in owner and verify.get("kind") != "command":
+            return ac_id, owner[ac_id]
+    raise ValueError("PRD 里没有可追溯的非 command 型 AC；夹具需要一条 manual/file AC")
+
+
+def compliant_drawing(prd_block: dict | None = None) -> dict:
+    """``@3`` 最小图纸：能过 REQ-62/REQ-69 的严判层。"""
+    source = sample_block() if prd_block is None else prd_block
+    ac_id, req_id = _traceable_ac(source)
+    block = minimal_drawing(source, schema="codist/drawing@3")
+    task = compliant_task(ac_id, req_id)
+    task["prerequisite"] = [f"prd_registered({block['prd']['id']},{block['prd']['rev']})"]
+    task["traces"] = {"prd": copy.deepcopy(block["prd"]),
+                      "req_refs": [req_id], "ac_refs": [ac_id]}
+    block["tasks"] = [task]
+    block["scope"] = {"req_refs": [req_id], "ac_refs": [ac_id]}
+    return block
+
+
+def signed_compliant(prd_block: dict | None = None) -> dict:
+    block = compliant_drawing(prd_block)
+    block["confirmation"] = {
+        "by": "operator",
+        "at": "2026-10-20T00:00:00.000Z",
+        "drawing_hash": drawing_hash(block),
+    }
+    return block
+
+
+def strict_drawing(prd_block: dict | None = None) -> dict:
+    """``@3`` 夹具：AC-01 是 command 型，C-01 真跑它，C-02 走入口。"""
+    source = strict_prd_block() if prd_block is None else prd_block
+    block = minimal_drawing(source, schema="codist/drawing@3")
+    task = compliant_task("AC-01", "REQ-01")
+    task["prerequisite"] = [f"prd_registered({block['prd']['id']},{block['prd']['rev']})"]
+    task["traces"] = {"prd": copy.deepcopy(block["prd"]),
+                      "req_refs": ["REQ-01"], "ac_refs": ["AC-01"]}
+    block["tasks"] = [task]
+    block["scope"] = {"req_refs": ["REQ-01"], "ac_refs": ["AC-01"]}
+    return block
+
+
+def two_task_drawing(prd_block: dict | None = None) -> dict:
+    """``strict_drawing`` + 一个依赖 T01 的 T02，用来构造后置任务/自证反例。"""
+    block = strict_drawing(prd_block)
+    second = copy.deepcopy(block["tasks"][0])
+    second["task_id"] = "T02"
+    second["title"] = "T02 的任务"
+    second["depends_on"] = ["T01"]
+    second["declarations"] = {"authority_of": ["demo.late#run"]}
+    second["steps"].append({
+        "n": 3,
+        "action": "跑 T02 的入口",
+        "run": {"id": "C-03", "cmd": STRICT_ENTRY2_CMD, "expect_exit": 0},
+    })
+    second["done_when"]["evidence"] = ["C-01", "C-02", "C-03"]
+    block["tasks"].append(second)
+    block["architecture"]["entrypoints"].append({
+        "id": "EP-02",
+        "kind": "cli",
+        "created_by": "T02",
+        "invoke": STRICT_ENTRY2_CMD,
+        "auth": "none",
+        "limits": {"timeout_s": 30},
+        "e2e": {"cmd": STRICT_ENTRY2_CMD, "expect_exit": 0},
+    })
+    block["architecture"]["wiring"].append({
+        "id": "W-02",
+        "from": "entrypoint:EP-02",
+        "to": "demo.late#run",
+        "negative_case": "坏参数返回 2",
+        "e2e": {"cmd": STRICT_ENTRY2_CMD, "expect_exit": 0},
+        "negative": {"cmd": "{python} -m codist.late run --bad", "expect_exit": 2},
+    })
+    return block

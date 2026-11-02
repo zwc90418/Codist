@@ -20,7 +20,7 @@ from codist import drawing, prd
 from codist.drawing_schema import drawing_hash
 from codist.ledger_store import Ledger
 
-from tests.drawing_support import drawing_markdown, minimal_drawing
+from tests.drawing_support import drawing_markdown, signed_compliant
 from tests.support import codes_of, sample_markdown, signed_sample
 
 
@@ -44,8 +44,8 @@ def fake_checkers():
 
 
 def signed(revision: int = 1) -> dict:
-    """最小 @2 图纸 + operator 签名；revision 改完再按当前块重算哈希。"""
-    block = minimal_drawing(schema="codist/drawing@2")
+    """最小 @3 图纸 + operator 签名；revision 改完再按当前块重算哈希。"""
+    block = signed_compliant()
     block["revision"] = revision
     block["confirmation"] = {
         "by": "operator",

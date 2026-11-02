@@ -17,6 +17,7 @@ from typing import Any
 
 from .drawing_arch import check_architecture, check_wiring
 from .drawing_graph import check_graph, check_traces
+from .drawing_selfproof import check_deliverable_trace, check_selfproof
 from .drawing_schema import (
     add,
     arch_of,
@@ -29,6 +30,7 @@ from .drawing_schema import (
     tasks_of,
 )
 from .drawing_task import check_task_contracts
+from .declarations import schema_version
 
 __all__ = [
     "check_all",
@@ -43,15 +45,27 @@ __all__ = [
 
 
 def run_checks(
-    block: dict[str, Any], prd_block: Any, findings: list[dict[str, str]]
+    block: dict[str, Any],
+    prd_block: Any,
+    findings: list[dict[str, str]],
+    *,
+    prd_versions: set[int] | None = None,
 ) -> None:
-    """按“图 → 追溯 → 架构 → 接线 → 步骤”顺序执行全部语义检查。"""
+    """按“图 → 追溯 → 架构 → 接线 → 步骤”顺序执行全部语义检查。
+
+    ``@3`` 起再跑严判层（REQ-62 交付物追溯、REQ-69 自证一致性）；``@2`` 及更早
+    只读兼容（C-1）。
+    """
     check_graph(block, findings)
     check_traces(block, prd_block, findings)
     check_architecture(block, findings)
     check_wiring(block, findings)
     check_steps(block, findings)
     check_task_contracts(block, findings)
+    version = schema_version(block.get("schema"))
+    if version is not None and version >= 3:
+        check_deliverable_trace(block, prd_block, findings)
+        check_selfproof(block, prd_block, findings, prd_versions=prd_versions)
 
 
 check_all = run_checks

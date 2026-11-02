@@ -138,7 +138,12 @@ def validate_machine(
     absent = run_attached_checks(block, findings, root)
     if missing_checkers is not None:
         missing_checkers.extend(absent)
-    run_checks(block, prd_block, findings)
+    prd_versions = {
+        entry.get("revision")
+        for entry in (prd_registry_entries or ())
+        if is_dict(entry) and isinstance(entry.get("revision"), int)
+    }
+    run_checks(block, prd_block, findings, prd_versions=prd_versions)
     if strict:
         findings.extend(_unreachable_ac_findings(block, prd_block, root))
     check_prd_consistency(

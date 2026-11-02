@@ -87,7 +87,7 @@ DRAWING_CODES: dict[str, Code] = {
     ),
     # §8.10 声明与版本（DRW-0002 / T01）
     "E_SCHEMA_UNSUPPORTED": Code(
-        "把 schema 改成已登记版本：@1 只读兼容，@2 用于新注册；未知版本不猜"
+        "把 schema 改成已登记版本：@1/@2 只读兼容，@3 用于新注册；未知版本不猜"
     ),
     "E_DECL_UNKNOWN": Code(
         "删掉未登记的声明键，或按三件套（REQ/AC + 可复跑收据 + schema 版本升位）先登记它"
@@ -99,7 +99,7 @@ DRAWING_CODES: dict[str, Code] = {
         "以账本为准：删掉或重建 drawings/REGISTRY.json 的冲突条目，必要时恢复账本事件对应的内容"
     ),
     "E_CHECK_MISSING": Code(
-        "首次注册必须 @2 且六项检查模块齐全；补齐 message 点名的模块或版本后重跑"
+        "首次注册必须 @3 且六项检查模块齐全；补齐 message 点名的模块或版本后重跑"
     ),
     # §8.11 属主（T02）
     "E_OWNER_UNKNOWN": Code(
@@ -157,6 +157,31 @@ DRAWING_CODES: dict[str, Code] = {
     "E_BASELINE_MUST_NOT": Code(
         "baseline 任务的 must_not 必须写「不得改实现」"
     ),
+    # §8.16 严判与自证（REQ-62 / REQ-69，@3 起）
+    "E_DELIVERABLE_NO_REQ": Code(
+        "给交付物补 req_refs:[\"REQ-xx\"]，或登记 infrastructure{owner,reason}；"
+        "任务的 traces.req_refs 每条都要有交付物认领"
+    ),
+    "E_AC_NOT_EXECUTED": Code(
+        "把 AC 的 verify.cmd 原样放进认领它的任务的某一 step.run.cmd；"
+        "或把该 AC 从 traces.ac_refs 摘掉"
+    ),
+    "E_ENTRY_CREATOR_UNKNOWN": Code(
+        "把 created_by 改成本图存在的 task_id，或补上创建该入口的任务"
+    ),
+    "E_ENTRY_CREATOR_NOT_AUTHORITY": Code(
+        "把 created_by 改成 wiring.to 的 authority 属主，或在入口上声明 resolution_by 写清解析归属"
+    ),
+    "E_STEP_CMD_UNRESOLVED": Code(
+        "把步骤命令改成某入口的 invoke、已声明模块 path_prefix 下的模块，或 unittest 运行器；"
+        "新增命令先登记入口或模块"
+    ),
+    "E_WIRING_UNWALKED": Code(
+        "在创建者或其下游任务的步骤里跑该入口的 invoke，或删掉这条没人走的 wiring"
+    ),
+    "E_E2E_MISMATCH": Code(
+        "把 e2e.cmd 改成与 invoke 同一个命令（可带 [-flag] 可选段）；e2e 必须证明入口本身"
+    ),
 }
 
 # 码表九组（存量 8.1–8.9 与 DRW-0002 的 8.10–8.15）；顺序即文档顺序。
@@ -189,6 +214,9 @@ _GROUPED_CODES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("8.15 关系与干跑", ("E_STEP_USES_LATER_ENTRYPOINT", "E_ENTRY_CREATED_TWICE",
                        "E_MODULE_UNREACHABLE", "E_DRY_RUN_MISSING", "E_DRY_RUN_OPEN",
                        "E_BASELINE_MUST_NOT")),
+    ("8.16 严判与自证", ("E_DELIVERABLE_NO_REQ", "E_AC_NOT_EXECUTED",
+                       "E_ENTRY_CREATOR_UNKNOWN", "E_ENTRY_CREATOR_NOT_AUTHORITY",
+                       "E_STEP_CMD_UNRESOLVED", "E_WIRING_UNWALKED", "E_E2E_MISMATCH")),
 )
 CODE_GROUPS: dict[str, str] = {
     code: group for group, codes in _GROUPED_CODES for code in codes
@@ -200,6 +228,7 @@ _OWNER_BY_GROUP = {
     "8.13 八问": "T04",
     "8.14 里程碑": "T05",
     "8.15 关系与干跑": "T07",
+    "8.16 严判与自证": "DRW-0005",
 }
 # 归属任务：存量码记交付它的那张图，本图新码记具体任务。
 CODE_OWNERS: dict[str, str] = {

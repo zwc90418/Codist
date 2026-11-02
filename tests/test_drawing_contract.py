@@ -20,7 +20,12 @@ from codist.drawing_schema import drawing_hash
 from codist.ledger_store import Ledger, LedgerBusy, LedgerError
 from codist.ledger_core import verify_events
 
-from tests.drawing_support import drawing_markdown, minimal_drawing, signed_drawing
+from tests.drawing_support import (
+    drawing_markdown,
+    minimal_drawing,
+    signed_compliant,
+    signed_drawing,
+)
 from tests.support import ROOT, codes_of, sample_block, sample_markdown, signed_sample
 
 
@@ -43,8 +48,9 @@ def fake_checkers():
         yield
 
 
-def at2_signed(prd_block: dict | None = None) -> dict:
-    return signed_drawing(prd_block, schema="codist/drawing@2")
+def at3_signed(prd_block: dict | None = None) -> dict:
+    """``@3`` 起首次注册要过严判层：用能过 REQ-62/REQ-69 的最小图纸。"""
+    return signed_compliant(prd_block)
 
 
 def full_check(path: Path, root: Path) -> list[dict[str, str]]:
@@ -69,7 +75,7 @@ def prepare_root(root: Path) -> Path:
     assert prd.register_file(root / "prd" / "PRD-0001.md", root=root)["ok"]
     (root / "drawings").mkdir()
     path = root / "drawings" / "DRW-0001.md"
-    path.write_text(drawing_markdown(at2_signed()), encoding="utf-8")
+    path.write_text(drawing_markdown(at3_signed()), encoding="utf-8")
     return path
 
 
@@ -102,7 +108,7 @@ class ContractValidationTest(unittest.TestCase):
             path = prepare_root(root)
             self.assertEqual(full_check(path, root), [])
 
-            expected = artifact_bytes(at2_signed())
+            expected = artifact_bytes(at3_signed())
             artifact = root / "drawings" / "DRW-0001.rev1.json"
             self.assertEqual(artifact.read_bytes(), expected)
             document = json.loads(artifact.read_text(encoding="utf-8"))
@@ -121,16 +127,16 @@ class ContractValidationTest(unittest.TestCase):
                 set(payload),
                 {"drawing_id", "revision", "drawing_hash", "json_hash", "prd", "task_ids"},
             )
-            self.assertEqual(payload["drawing_hash"], drawing_hash(at2_signed()))
+            self.assertEqual(payload["drawing_hash"], drawing_hash(at3_signed()))
             self.assertEqual(payload["json_hash"], sha256_hex(expected))
             self.assertEqual(payload["task_ids"], ["T01"])
-            self.assertEqual(payload["prd"], at2_signed()["prd"])
+            self.assertEqual(payload["prd"], at3_signed()["prd"])
 
             registry = json.loads((root / "drawings" / "REGISTRY.json").read_text(encoding="utf-8"))
             self.assertEqual(registry["schema"], "codist/drawing-registry@1")
             self.assertEqual(len(registry["entries"]), 1)
             self.assertEqual(registry["entries"][0]["at"], event["at"])
-            self.assertEqual(registry["entries"][0]["prd_hash"], at2_signed()["prd"]["hash"])
+            self.assertEqual(registry["entries"][0]["prd_hash"], at3_signed()["prd"]["hash"])
 
     def test_repeated_full_is_idempotent(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -151,7 +157,7 @@ class ContractValidationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path = prepare_root(root)
-            block = at2_signed()
+            block = at3_signed()
             del block["confirmation"]
             path.write_text(drawing_markdown(block), encoding="utf-8")
 

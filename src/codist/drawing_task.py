@@ -63,7 +63,12 @@ def _check_deliverables(
             add(findings, "E_TYPE_MISMATCH", sub, "deliverable 必须是对象")
             continue
         _check_keys(item, ("id", "kind", "name", "shape"), sub, findings)
-        _check_unknown(item, {"id", "kind", "name", "shape", "invariants"}, sub, findings)
+        _check_unknown(
+            item,
+            {"id", "kind", "name", "shape", "invariants", "req_refs", "infrastructure"},
+            sub,
+            findings,
+        )
         item_id = item.get("id")
         if is_str(item_id):
             if not re.fullmatch(DELIVERABLE_ID, item_id):
@@ -95,6 +100,42 @@ def _check_deliverables(
                     f"deliverable {label}不能超过 {limit} 字",
                 )
         _check_invariants(item.get("invariants"), sub, findings)
+        _check_req_refs(item.get("req_refs"), sub, findings)
+        _check_infrastructure(item.get("infrastructure"), sub, findings)
+
+
+def _check_req_refs(value: Any, path: str, findings: list[dict[str, str]]) -> None:
+    """REQ-62：交付物用 ``req_refs`` 回指它兑现的需求。"""
+    if value is None:
+        return
+    if not is_list(value) or not value:
+        add(findings, "E_TYPE_MISMATCH", f"{path}/req_refs", "req_refs 必须是非空数组")
+        return
+    for offset, item in enumerate(value):
+        if not nonempty(item):
+            add(findings, "E_TYPE_MISMATCH", f"{path}/req_refs/{offset}",
+                "req_refs 的每一项必须是非空字符串（REQ-xx）")
+
+
+def _check_infrastructure(value: Any, path: str, findings: list[dict[str, str]]) -> None:
+    """REQ-62 的例外：没有需求回指时，必须显式登记 owner 与理由。"""
+    if value is None:
+        return
+    if not is_dict(value):
+        add(findings, "E_TYPE_MISMATCH", f"{path}/infrastructure",
+            "infrastructure 必须是对象 {owner, reason}")
+        return
+    for key in ("owner", "reason"):
+        if key not in value:
+            add(findings, "E_FIELD_MISSING", f"{path}/infrastructure/{key}",
+                f"infrastructure 缺少 {key}")
+        elif not nonempty(value.get(key)):
+            add(findings, "E_FIELD_MISSING", f"{path}/infrastructure/{key}",
+                f"infrastructure.{key} 不能为空")
+    for key in value:
+        if key not in ("owner", "reason"):
+            add(findings, "E_FIELD_UNKNOWN", f"{path}/infrastructure/{key}",
+                f"infrastructure 未定义字段 {key}")
 
 
 def _check_invariants(

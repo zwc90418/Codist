@@ -26,10 +26,12 @@ from typing import Any, Iterable
 from .canonical import content_hash
 from .drawing_codes import drawing_finding
 
-LATEST_SCHEMA = 2
+LATEST_SCHEMA = 3
 SCHEMA_VERSIONS: dict[str, int] = {
     "codist/drawing@1": 1,
     "codist/drawing@2": 2,
+    # @3 追加入图自证与交付物追溯（REQ-62/REQ-69）：声明层不变，判定层加严。
+    "codist/drawing@3": 3,
 }
 
 
@@ -108,7 +110,8 @@ def check(
 
     ``root`` 是注册口传入的项目根（F6 的统一签名）；本检查是纯声明判定，用不到它。
     """
-    if schema_version(block.get("schema")) != LATEST_SCHEMA:
+    version = schema_version(block.get("schema"))
+    if version is None or version < 2:
         return
     tasks = block.get("tasks")
     if not isinstance(tasks, list):
@@ -247,7 +250,7 @@ def register_check(
             drawing_finding(
                 "E_CHECK_MISSING",
                 "/schema",
-                f"首次注册必须是 codist/drawing@{LATEST_SCHEMA}；@1 只读兼容，不用于新注册",
+                f"首次注册必须是 codist/drawing@{LATEST_SCHEMA}；更早版本只读兼容，不用于新注册",
             )
         )
     for module in absent:

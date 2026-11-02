@@ -77,3 +77,10 @@
 - [ ] **`import_only` 的判定器**：REQ-51 在 DRW-0001 rev12 从 T01 摘成独立任务 T05（`src/codist/scope_drift.py`、EP-05、W-11），T01 只留 `declarations.import_only` 清单；T05 等 T01 收口后开工
 - [x] **DRW-0001 重钉 PRD**：rev12 钉 rev5（`656547e8…`）；REQ-47/48/50/51 都在图上
 - [ ] **AC-68 / AC-69 只能证明退出 0**：`prd check` 的 17 条 `E_AC_UNREACHABLE` 是"需求先于实现"的合法状态，`--strict` 会把它们全算成失败。要真正闭合需要 `prd check --fail-on E_REQ_REF_UNKNOWN` 这类按码收紧的开关；现在缺的不是实现，是口径
+
+## M2 补做（2026-11-03）
+
+- [x] **REQ-62 / REQ-69 的严判层**：`codist/drawing@3` + `drawing_selfproof.py`，12 组夹具与两条 AC 的真收据；记录见 `dispatch/M2/fix-round-2026-11-03.md`。
+- [ ] **DRW-0005 的认领与步骤不一致**：T03 认领 AC-81 却跑 `test_anchor_digest`，T02 认领 AC-88 却跑 `test_artifact_closure`；该图 `@2` 已注册、M2 已冻结，修它要 rev3 + `operator.override` 并重算 M2 收口摘要。
+- [ ] **`test_artifact_closure` 是假收据**：REQ-71 的 `produces/consumes` 层（AC-90）没有实现，现在只测模块可达性；入口任务跑后置任务测试这类反例仍能过。
+- [ ] **`@3` 图的真实注册对象**：当前证据全部来自隔离夹具，仓库里还没有一张 `@3` 图；下一张新图必须用 `@3` 并把严判层跑绿。

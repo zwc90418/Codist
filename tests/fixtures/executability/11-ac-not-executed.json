@@ -1,0 +1,201 @@
+{
+  "name": "11-ac-not-executed",
+  "criterion": "认领了 command 型 AC，但步骤跑的是另一个测试",
+  "expected_codes": [
+    "E_AC_NOT_EXECUTED"
+  ],
+  "block": {
+    "schema": "codist/drawing@3",
+    "drawing_id": "DRW-0001",
+    "revision": 1,
+    "title": "最小图纸",
+    "milestone": "M1",
+    "prd": {
+      "id": "PRD-0001",
+      "rev": 1,
+      "hash": "bc581c3597a99e525659224983f356622c028f1240343e6acec21c9199a53771"
+    },
+    "scope": {
+      "req_refs": [
+        "REQ-01"
+      ],
+      "ac_refs": [
+        "AC-01"
+      ]
+    },
+    "entry": "T01",
+    "architecture": {
+      "layers": [
+        {
+          "id": "domain",
+          "may_depend_on": [],
+          "must_not_depend_on": [
+            "io",
+            "cli"
+          ]
+        },
+        {
+          "id": "io",
+          "may_depend_on": [
+            "domain"
+          ],
+          "must_not_depend_on": [
+            "cli"
+          ]
+        },
+        {
+          "id": "cli",
+          "may_depend_on": [
+            "domain",
+            "io"
+          ],
+          "must_not_depend_on": []
+        }
+      ],
+      "modules": [
+        {
+          "id": "demo.domain",
+          "layer": "domain",
+          "path_prefix": "src/codist/demo",
+          "responsibility": "纯函数",
+          "change_reason": "语义变化"
+        },
+        {
+          "id": "demo.cli",
+          "layer": "cli",
+          "path_prefix": "src/codist/demo",
+          "responsibility": "入口",
+          "change_reason": "命令面变化"
+        }
+      ],
+      "forbidden_edges": [
+        {
+          "from": "domain",
+          "to": "cli",
+          "reason": "纯函数层不碰入口"
+        }
+      ],
+      "ceilings": {
+        "file_lines": 400,
+        "type_members": 15,
+        "method_lines": 60
+      },
+      "entrypoints": [
+        {
+          "id": "EP-01",
+          "kind": "cli",
+          "created_by": "T01",
+          "invoke": "{python} -m codist.demo run",
+          "auth": "none",
+          "limits": {
+            "timeout_s": 30
+          },
+          "e2e": {
+            "cmd": "{python} -m codist.demo run",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "wiring": [
+        {
+          "id": "W-01",
+          "from": "entrypoint:EP-01",
+          "to": "demo.domain#run",
+          "negative_case": "坏参数返回 2",
+          "e2e": {
+            "cmd": "{python} -m codist.demo run",
+            "expect_exit": 0
+          },
+          "negative": {
+            "cmd": "{python} -m codist.demo run --bad",
+            "expect_exit": 2
+          }
+        }
+      ]
+    },
+    "tasks": [
+      {
+        "task_id": "T01",
+        "title": "T01 的任务",
+        "kind": "build",
+        "depends_on": [],
+        "prerequisite": [
+          "prd_registered(PRD-0001,1)"
+        ],
+        "steps": [
+          {
+            "n": 1,
+            "action": "写测试并实现",
+            "run": {
+              "id": "C-01",
+              "cmd": "{python} -m unittest tests.test_other",
+              "expect_exit": 0
+            }
+          },
+          {
+            "n": 2,
+            "action": "跑入口",
+            "run": {
+              "id": "C-02",
+              "cmd": "{python} -m codist.demo run",
+              "expect_exit": 0
+            }
+          }
+        ],
+        "done_when": {
+          "evidence": [
+            "C-01",
+            "C-02"
+          ],
+          "fail": [
+            "命令退出 0 但没有断言"
+          ]
+        },
+        "deliverables": [
+          {
+            "id": "D-01",
+            "kind": "api",
+            "name": "demo.run",
+            "shape": "run(args) -> int；非法参数返回 2",
+            "req_refs": [
+              "REQ-01"
+            ]
+          }
+        ],
+        "expected": [
+          {
+            "id": "X-01",
+            "kind": "machine",
+            "run": "C-01",
+            "assert": "demo run 正常退出 0；坏参数退出 2"
+          }
+        ],
+        "must_not": [
+          "不得改变事件封套"
+        ],
+        "traces": {
+          "prd": {
+            "id": "PRD-0001",
+            "rev": 1,
+            "hash": "bc581c3597a99e525659224983f356622c028f1240343e6acec21c9199a53771"
+          },
+          "req_refs": [
+            "REQ-01"
+          ],
+          "ac_refs": [
+            "AC-01"
+          ]
+        },
+        "touches": [],
+        "declarations": {
+          "authority_of": [
+            "demo.domain#run"
+          ]
+        }
+      }
+    ],
+    "forbidden": [
+      ".git/**"
+    ]
+  }
+}

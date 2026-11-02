@@ -31,7 +31,7 @@ from codist.declarations import drawing_hash
 from codist.drawing_registry import append_registry, artifact_bytes
 from codist.ledger_store import Ledger
 
-from tests.drawing_support import minimal_drawing
+from tests.drawing_support import compliant_drawing
 from tests.support import ROOT, codes_of, drop_closed_milestone
 
 # 门禁用例的沙箱：这些模块用桩顶上，避免真实检查器在最小图纸上产生额外 findings。
@@ -94,7 +94,7 @@ def others_than(module_name: str) -> dict[str, str]:
 
 
 def registered_block(*, revision: int = 1) -> dict:
-    block = minimal_drawing(real_prd(), schema="codist/drawing@2")
+    block = compliant_drawing(real_prd())
     block["drawing_id"] = "DRW-9999"
     block["revision"] = revision
     block["tasks"][0]["prerequisite"] = ["prd_registered(PRD-0001,11)"]

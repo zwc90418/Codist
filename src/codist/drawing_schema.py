@@ -238,10 +238,10 @@ _SPECS: dict[str, tuple[Sequence[str], frozenset[str], Sequence[tuple[str, Any, 
     ),
     "entrypoints": (
         ("id", "kind", "created_by", "invoke", "auth", "limits"),
-        frozenset({"id", "kind", "created_by", "invoke", "auth", "limits", "e2e"}),
+        frozenset({"id", "kind", "created_by", "invoke", "auth", "limits", "e2e", "resolution_by"}),
         (("id", is_str, "字符串"), ("kind", is_str, "字符串"), ("created_by", is_str, "字符串"),
          ("invoke", is_str, "字符串"), ("auth", is_str, "字符串"), ("limits", is_dict, "对象"),
-         ("e2e", is_dict, "对象")),
+         ("e2e", is_dict, "对象"), ("resolution_by", is_str, "字符串")),
         "entrypoint",
     ),
     "wiring": (

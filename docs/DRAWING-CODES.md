@@ -104,11 +104,11 @@
 
 | 码 | 组 | fix | 归属任务 |
 |---|---|---|---|
-| `E_SCHEMA_UNSUPPORTED` | 8.10 声明与版本 | 把 schema 改成已登记版本：@1 只读兼容，@2 用于新注册；未知版本不猜 | T01 |
+| `E_SCHEMA_UNSUPPORTED` | 8.10 声明与版本 | 把 schema 改成已登记版本：@1/@2 只读兼容，@3 用于新注册；未知版本不猜 | T01 |
 | `E_DECL_UNKNOWN` | 8.10 声明与版本 | 删掉未登记的声明键，或按三件套（REQ/AC + 可复跑收据 + schema 版本升位）先登记它 | T01 |
 | `E_DECL_NOT_REGISTERED` | 8.10 声明与版本 | 补齐三件套：一条 REQ/AC、一条可复跑收据、一次 schema 版本升位 | T01 |
 | `E_REGISTRY_MISMATCH` | 8.10 声明与版本 | 以账本为准：删掉或重建 drawings/REGISTRY.json 的冲突条目，必要时恢复账本事件对应的内容 | T01 |
-| `E_CHECK_MISSING` | 8.10 声明与版本 | 首次注册必须 @2 且六项检查模块齐全；补齐 message 点名的模块或版本后重跑 | T01 |
+| `E_CHECK_MISSING` | 8.10 声明与版本 | 首次注册必须 @3 且六项检查模块齐全；补齐 message 点名的模块或版本后重跑 | T01 |
 
 ## 8.11 属主
 
@@ -151,6 +151,20 @@
 | `E_DRY_RUN_MISSING` | 8.15 关系与干跑 | 先写 dispatch/<图纸>/dry-run.md 再首次注册 | T07 |
 | `E_DRY_RUN_OPEN` | 8.15 关系与干跑 | 把 dry-run.md 里每条缺口标成已处置（有落点或 DEC） | T07 |
 | `E_BASELINE_MUST_NOT` | 8.15 关系与干跑 | baseline 任务的 must_not 必须写「不得改实现」 | T07 |
+
+## 8.16 严判与自证
+
+`@3` 起生效（REQ-62 / REQ-69）：交付物必须回指 REQ，认领的 command 型 AC 必须被本任务步骤实际执行；图纸声明必须与事实一致。
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_DELIVERABLE_NO_REQ` | 8.16 严判与自证 | 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领 | DRW-0005 |
+| `E_AC_NOT_EXECUTED` | 8.16 严判与自证 | 把 AC 的 verify.cmd 原样放进认领它的任务的某一 step.run.cmd；或把该 AC 从 traces.ac_refs 摘掉 | DRW-0005 |
+| `E_ENTRY_CREATOR_UNKNOWN` | 8.16 严判与自证 | 把 created_by 改成本图存在的 task_id，或补上创建该入口的任务 | DRW-0005 |
+| `E_ENTRY_CREATOR_NOT_AUTHORITY` | 8.16 严判与自证 | 把 created_by 改成 wiring.to 的 authority 属主，或在入口上声明 resolution_by 写清解析归属 | DRW-0005 |
+| `E_STEP_CMD_UNRESOLVED` | 8.16 严判与自证 | 把步骤命令改成某入口的 invoke、已声明模块 path_prefix 下的模块，或 unittest 运行器；新增命令先登记入口或模块 | DRW-0005 |
+| `E_WIRING_UNWALKED` | 8.16 严判与自证 | 在创建者或其下游任务的步骤里跑该入口的 invoke，或删掉这条没人走的 wiring | DRW-0005 |
+| `E_E2E_MISMATCH` | 8.16 严判与自证 | 把 e2e.cmd 改成与 invoke 同一个命令（可带 [-flag] 可选段）；e2e 必须证明入口本身 | DRW-0005 |
 
 ## 9.1 账本
 
