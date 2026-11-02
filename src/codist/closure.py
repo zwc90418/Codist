@@ -306,22 +306,28 @@ def _run_command(item: Mapping[str, Any], root: Path, state: dict[str, Any],
         return result
     isolated = _needs_isolation(argv)
     run_root = _isolated_root(root, state) if isolated else root
-    try:
-        done = subprocess.run(argv, cwd=str(run_root), env=_env(run_root),
-                              stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                              timeout=EVIDENCE_TIMEOUT, check=False)
-    except subprocess.TimeoutExpired as exc:
-        # 超时是 L1 缺口，不是内部错误：给 actual_exit=None，让 check/confirm 退 2。
-        stable, content = _output_shas(exc.stdout or b"", exc.stderr or b"", run_root)
-        result = {"actual_exit": None, "isolated": isolated, "timeout": True,
-                  "output_sha256": stable, "content_sha256": content}
-    except OSError as exc:
-        result = {"actual_exit": None, "output_sha256": None, "content_sha256": None,
-                  "isolated": isolated, "error": str(exc)}
-    else:
-        stable, content = _output_shas(done.stdout, done.stderr, run_root)
-        result = {"actual_exit": done.returncode, "isolated": isolated,
-                  "output_sha256": stable, "content_sha256": content}
+    # 不用 PIPE：证据命令会再 spawn 子孙进程，子孙继承写端会让 communicate() 等不到 EOF。
+    # 用临时文件接输出，父进程只等直接子进程退出。
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        try:
+            done = subprocess.run(argv, cwd=str(run_root), env=_env(run_root),
+                                  stdout=out, stderr=err,
+                                  timeout=EVIDENCE_TIMEOUT, check=False)
+            out.seek(0)
+            err.seek(0)
+            stdout_bytes, stderr_bytes = out.read(), err.read()
+            stable, content = _output_shas(stdout_bytes, stderr_bytes, run_root)
+            result = {"actual_exit": done.returncode, "isolated": isolated,
+                      "output_sha256": stable, "content_sha256": content}
+        except subprocess.TimeoutExpired:
+            out.seek(0)
+            err.seek(0)
+            stable, content = _output_shas(out.read(), err.read(), run_root)
+            result = {"actual_exit": None, "isolated": isolated, "timeout": True,
+                      "output_sha256": stable, "content_sha256": content}
+        except OSError as exc:
+            result = {"actual_exit": None, "output_sha256": None, "content_sha256": None,
+                      "isolated": isolated, "error": str(exc)}
     if cache is not None and key is not None:
         cache[key] = result
     return result
