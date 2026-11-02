@@ -210,6 +210,30 @@ def _milestone_frozen(block: dict[str, Any], events: Sequence[dict[str, Any]]) -
     return not exact and not any(t == "operator.override" and override_ok(p) for t, p in pairs)
 
 
+def drawing_closed(block: dict[str, Any], events: Sequence[dict[str, Any]]) -> bool:
+    """图是否已收口且本块不是那次已注册的精确重放。"""
+    drawing_id = block.get("drawing_id")
+    if not is_str(drawing_id):
+        return False
+    closed = any(
+        e.get("type") == "drawing.closed"
+        and isinstance(e.get("payload"), dict)
+        and e["payload"].get("drawing_id") == drawing_id
+        for e in events
+    )
+    if not closed:
+        return False
+    replay = any(
+        e.get("type") == "drawing.validated"
+        and isinstance(e.get("payload"), dict)
+        and e["payload"].get("drawing_id") == drawing_id
+        and e["payload"].get("revision") == block.get("revision")
+        and e["payload"].get("drawing_hash") == drawing_hash(block)
+        for e in events
+    )
+    return not replay
+
+
 def check_file(
     path: str | Path,
     *,
@@ -243,6 +267,9 @@ def check_file(
         events = ledger.verified_events()
         if _milestone_frozen(block, events):
             return [drawing_finding("E_MILESTONE_NOT_READY", "/milestone", _FROZEN_MESSAGE)]
+        if drawing_closed(block, events):
+            return [drawing_finding("E_SCOPE_FROZEN", "/drawing_id",
+                                    "图已收口；要改先 operator 授权重开（drawing.reopened）")]
         entries = load_registry(root)
         missing: list[str] = []
         findings = validate_machine(

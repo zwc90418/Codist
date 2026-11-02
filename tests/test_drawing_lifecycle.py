@@ -47,5 +47,17 @@ class LifecycleTest(unittest.TestCase):
                 drawing.reopen_drawing(BLOCK, root, reason="x", capability_ref="c", scope=[])
 
 
+    def test_closed_drawing_rejects_new_revision(self) -> None:
+        from codist.declarations import drawing_hash
+        block = {"drawing_id": "DRW-0004", "revision": 3}
+        closed = {"type": "drawing.closed", "payload": {"drawing_id": "DRW-0004"}}
+        self.assertTrue(drawing.drawing_closed(block, [closed]))
+        replay = {"type": "drawing.validated",
+                  "payload": {"drawing_id": "DRW-0004", "revision": 3,
+                              "drawing_hash": drawing_hash(block)}}
+        self.assertFalse(drawing.drawing_closed(block, [closed, replay]))
+        self.assertFalse(drawing.drawing_closed({"drawing_id": "DRW-0004"}, []))
+
+
 if __name__ == "__main__":
     unittest.main()
