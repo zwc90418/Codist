@@ -172,6 +172,9 @@ DRAWING_CODES: dict[str, Code] = {
     "E_ENTRY_CREATOR_NOT_AUTHORITY": Code(
         "把 created_by 改成 wiring.to 的 authority 属主，或在入口上声明 resolution_by 写清解析归属"
     ),
+    "E_ENTRY_CROSS_AUTHORITY": Code(
+        "把该入口的调用链收回到 created_by 的符号内，或在入口上声明 resolution_by 记录双属主"
+    ),
     "E_STEP_CMD_UNRESOLVED": Code(
         "把步骤命令改成某入口的 invoke、已声明模块 path_prefix 下的模块，或 unittest 运行器；"
         "新增命令先登记入口或模块"
@@ -216,7 +219,8 @@ _GROUPED_CODES: tuple[tuple[str, tuple[str, ...]], ...] = (
                        "E_BASELINE_MUST_NOT")),
     ("8.16 严判与自证", ("E_DELIVERABLE_NO_REQ", "E_AC_NOT_EXECUTED",
                        "E_ENTRY_CREATOR_UNKNOWN", "E_ENTRY_CREATOR_NOT_AUTHORITY",
-                       "E_STEP_CMD_UNRESOLVED", "E_WIRING_UNWALKED", "E_E2E_MISMATCH")),
+                       "E_ENTRY_CROSS_AUTHORITY", "E_STEP_CMD_UNRESOLVED", "E_WIRING_UNWALKED",
+                       "E_E2E_MISMATCH")),
 )
 CODE_GROUPS: dict[str, str] = {
     code: group for group, codes in _GROUPED_CODES for code in codes

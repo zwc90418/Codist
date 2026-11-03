@@ -18,11 +18,12 @@ from pathlib import Path
 from typing import Sequence
 
 from .dsh_bridge import _credential_state_text
+from . import host_selfcheck
 
 MISSING_CODE = "E_DOCTOR_MISSING"
 MIN_PYTHON = (3, 12)
 REPO_PARTS = ("src", "prd", "drawings", "ledger", "docs")
-SUMMARY_KEYS = ("interpreter", "package", "repository", "credentials")
+SUMMARY_KEYS = ("interpreter", "package", "repository", "credentials", "host")
 
 
 class _Parser(argparse.ArgumentParser):
@@ -62,18 +63,8 @@ def _repository() -> Check:
     return Check("missing" if missing else "ok", ", ".join(missing))
 
 
-def _mapping_shape(text: str) -> bool:
-    """A credentials file is a mapping/list: every non-comment line has ``:`` or ``-``."""
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        if ":" not in line and not line.startswith("-"):
-            return False
-    return True
-
-
 def _credentials(path: str | None) -> Check:
+    """凭据只报 set / unset / shape 三态；值不进任何输出。"""
     if path is not None:
         target = Path(path)
     else:
@@ -86,14 +77,28 @@ def _credentials(path: str | None) -> Check:
     try:
         text = target.read_text(encoding="utf-8")
     except UnicodeError:
-        return Check("unset", "unparsable")
+        return Check("shape", "unparsable")
     except OSError:
         return Check("unset", "unreadable")
-    if not _mapping_shape(text):
-        return Check("unset", "unparsable")
+    if not host_selfcheck.mapping_shape(text):
+        return Check("shape", "unparsable")
     if _credential_state_text(text) == "set":
         return Check("set")
     return Check("unset", "record key absent")
+
+
+def _host(credentials: str | None) -> Check:
+    """当前宿主的只读自检（REQ-59）；跳过时把原因留在 detail 里。"""
+    state = host_selfcheck.check(os.environ, credentials=credentials)
+    status = state["status"]
+    if status == "skipped":
+        return Check("skipped", state.get("skip_reason") or "host not configured")
+    detail = ", ".join(
+        f"{key}: {value}"
+        for key, value in state.get("checks", {}).items()
+        if value != "ok"
+    )
+    return Check(status, detail)
 
 
 def inspect(credentials: str | None = None) -> dict[str, Check]:
@@ -103,6 +108,7 @@ def inspect(credentials: str | None = None) -> dict[str, Check]:
         "package": _package(),
         "repository": _repository(),
         "credentials": _credentials(credentials),
+        "host": _host(credentials),
     }
 
 
@@ -110,10 +116,18 @@ def _missing(checks: dict[str, Check]) -> list[str]:
     result: list[str] = []
     for key in SUMMARY_KEYS:
         check = checks[key]
-        if check.status in ("ok", "set"):
+        if check.status in ("ok", "set", "skipped"):
             continue
         result.append(f"{key}: {check.detail}" if check.detail else key)
     return result
+
+
+def _skipped(checks: dict[str, Check]) -> list[str]:
+    return [
+        f"{key}: {checks[key].detail}" if checks[key].detail else key
+        for key in SUMMARY_KEYS
+        if checks[key].status == "skipped"
+    ]
 
 
 def _print_human(checks: dict[str, Check]) -> None:
@@ -126,6 +140,7 @@ def _print_human(checks: dict[str, Check]) -> None:
 def _print_json(checks: dict[str, Check], missing: list[str]) -> None:
     payload = {key: checks[key].status for key in SUMMARY_KEYS}
     payload["missing"] = missing
+    payload["skipped"] = _skipped(checks)
     print(json.dumps(payload, ensure_ascii=False))
 
 

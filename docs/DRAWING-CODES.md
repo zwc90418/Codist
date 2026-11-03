@@ -162,6 +162,7 @@
 | `E_AC_NOT_EXECUTED` | 8.16 严判与自证 | 把 AC 的 verify.cmd 原样放进认领它的任务的某一 step.run.cmd；或把该 AC 从 traces.ac_refs 摘掉 | DRW-0005 |
 | `E_ENTRY_CREATOR_UNKNOWN` | 8.16 严判与自证 | 把 created_by 改成本图存在的 task_id，或补上创建该入口的任务 | DRW-0005 |
 | `E_ENTRY_CREATOR_NOT_AUTHORITY` | 8.16 严判与自证 | 把 created_by 改成 wiring.to 的 authority 属主，或在入口上声明 resolution_by 写清解析归属 | DRW-0005 |
+| `E_ENTRY_CROSS_AUTHORITY` | 8.16 严判与自证 | 把该入口的调用链收回到 created_by 的符号内，或在入口上声明 resolution_by 记录双属主 | DRW-0005 |
 | `E_STEP_CMD_UNRESOLVED` | 8.16 严判与自证 | 把步骤命令改成某入口的 invoke、已声明模块 path_prefix 下的模块，或 unittest 运行器；新增命令先登记入口或模块 | DRW-0005 |
 | `E_WIRING_UNWALKED` | 8.16 严判与自证 | 在创建者或其下游任务的步骤里跑该入口的 invoke，或删掉这条没人走的 wiring | DRW-0005 |
 | `E_E2E_MISMATCH` | 8.16 严判与自证 | 把 e2e.cmd 改成与 invoke 同一个命令（可带 [-flag] 可选段）；e2e 必须证明入口本身 | DRW-0005 |

@@ -53,7 +53,7 @@ class DoctorTest(unittest.TestCase):
         self.assertEqual(code, 0, err)
         data = json.loads(out)
         self.assertEqual(list(data), ["interpreter", "package", "repository",
-                                      "credentials", "missing"])
+                                      "credentials", "host", "missing", "skipped"])
         self.assertEqual(data["credentials"], "set")
         self.assertEqual(data["missing"], [])
 

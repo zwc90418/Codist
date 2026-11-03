@@ -23,6 +23,7 @@ from typing import Any, Iterable
 
 from .drawing_schema import add, arch_of, is_dict, is_list, is_str, items, nonempty, tasks_of
 from .prd_consistency import _unittest_targets
+from . import entry_authority
 
 _TASK_ACCEPTED = re.compile(r"task_accepted\(\s*([^)]+?)\s*\)")
 _PRD_REGISTERED = re.compile(r"prd_registered\(\s*([^,]+?)\s*,\s*(\d+)\s*\)")
@@ -408,6 +409,16 @@ def check_selfproof(
                 f"入口 {entry_id} 由 {creator} 创建，但 wiring.to 的 authority 属主是 "
                 f"{' / '.join(sorted(target_owners))}；补 resolution_by 或改 created_by",
             )
+        else:
+            for item in entry_authority.check(
+                entry_id,
+                creator,
+                entry_authority.chain(entry_id, wiring),
+                owners,
+                f"/architecture/entrypoints/{position}",
+                resolution_by=resolution,
+            ):
+                add(findings, item["code"], item["path"], item["message"])
         e2e = entry.get("e2e") if is_dict(entry.get("e2e")) else {}
         invoke = command_key(entry.get("invoke"))
         if e2e and is_str(e2e.get("cmd")) and invoke and command_key(e2e.get("cmd")) != invoke:
