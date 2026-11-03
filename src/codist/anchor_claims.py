@@ -1,11 +1,16 @@
-"""需求讨论的条款切分：列表项、表格行、规范性句子（REQ-76）。"""
+"""需求讨论的条款切分：列表项、表格行、规范性句子（REQ-76）。
+
+每个 ``##``–``####`` 小节至少产出 1 条：正文里有可判条款就逐条切；只有标题、没有
+正文（或正文全是代码围栏）的小节产出一条“节标题”条款。否则空小节既不能逐条判定，
+也不能被原子节豁免——它连锚点都不会出现在条款清单里，回指它的 REQ 永远无人认领。
+"""
 
 from __future__ import annotations
 
 import hashlib
 import re
 
-SECTION = re.compile(r"^##\s+(.+?)\s*$")
+SECTION = re.compile(r"^#{2,4}\s+(.+?)\s*$")
 BULLET = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+(.+)$")
 TABLE = re.compile(r"^\s*\|(.+)\|\s*$")
 NORMATIVE = ("必须", "不得", "一律", "至少", "最多", "才算", "禁止", "不许", "只能")
@@ -31,10 +36,9 @@ def _candidate(line: str) -> str | None:
     return None
 
 
-def split(text: str) -> list[dict[str, object]]:
-    """返回条款列表：``id`` 为 ``<节序号>#c<序号>``，同一输入逐字节稳定。"""
-    claims: list[dict[str, object]] = []
-    section = 0
+def _sections(text: str) -> list[dict[str, object]]:
+    """按 ``##`` 切小节；围栏内的标题与内容都不算。行号保留原文行号。"""
+    sections: list[dict[str, object]] = []
     in_fence = False
     for number, line in enumerate(text.splitlines(), start=1):
         if line.strip().startswith("```"):
@@ -44,18 +48,39 @@ def split(text: str) -> list[dict[str, object]]:
             continue
         heading = SECTION.match(line)
         if heading:
-            section += 1
-            continue
-        if section == 0:
-            continue
-        body = _candidate(line)
-        if body is None:
-            continue
-        claims.append({
-            "id": f"#{section:02d}#c{len(claims) + 1:02d}",
-            "anchor": f"#{section:02d}",
-            "text": body,
-            "line": number,
-            "digest": digest(body),
-        })
+            sections.append({"title": heading.group(1).strip(), "line": number, "body": []})
+        elif sections:
+            sections[-1]["body"].append((number, line))
+    return sections
+
+
+def split(text: str) -> list[dict[str, object]]:
+    """返回条款列表：``id`` 为 ``<节序号>#c<序号>``，同一输入逐字节稳定。"""
+    claims: list[dict[str, object]] = []
+    for index, section in enumerate(_sections(text), start=1):
+        anchor = f"#{index:02d}"
+        before = len(claims)
+        for number, line in section["body"]:
+            body = _candidate(line)
+            if body is None:
+                continue
+            claims.append({
+                "id": f"{anchor}#c{len(claims) + 1:02d}",
+                "anchor": anchor,
+                "text": body,
+                "line": number,
+                "digest": digest(body),
+            })
+        if len(claims) == before:
+            # 只有标题（或正文全在围栏里）：用标题本身作为该节唯一一条，保证
+            # 锚点可被逐条判定或被原子节豁免，而不是从条款清单里消失。
+            title = str(section["title"])
+            claims.append({
+                "id": f"{anchor}#c{len(claims) + 1:02d}",
+                "anchor": anchor,
+                "text": title,
+                "line": section["line"],
+                "digest": digest(title),
+                "empty": True,
+            })
     return claims

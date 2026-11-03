@@ -82,6 +82,10 @@
 
 - [x] **REQ-62 / REQ-69 的严判层**：`codist/drawing@3` + `drawing_selfproof.py`，12 组夹具与两条 AC 的真收据；记录见 `dispatch/M2/fix-round-2026-11-03.md`。
 - [x] **REQ-58 / REQ-59 的生产接线**：入口调用链属主判定（`E_ENTRY_CROSS_AUTHORITY`）接进 `@3` 图校验；`host_selfcheck` 成为 `doctor` 的第 5 项摘要，跳过带原因；凭据对齐 `set/unset/shape` 三态。
+- [x] **M1 收口可复跑**：`unittest discover` 用 600 秒套件超时，`closure check --milestone M1` exit 0 / gaps 0；连跑两次摘要同为 `1462e8f2…`，运行约 258 秒。历史 seq 75 摘要（`ea5c7ec5…`）未改写，记为漂移。
+- [ ] **旧图的整仓 `discover` 证据**：DRW-0001/0002 的 9 个步骤仍跑整仓套件，随测试增长会继续变慢；新图把证据写成目标测试模块，不再用 `discover`。
+- [x] **claims 回填并启用**：`anchor_claims` 认 `##`–`####`、空小节合成标题条款；`reqdiscuss/codist/claims.json` 1107 条从 `coverage.json` 回填，`claims check` / `sources check --prd` 均 0。
+- [ ] **claims 的条款级细判**：本轮按节判定回填（每条绑摘要），没有对节内每条重新做语义判断；`claims.json` 约 222 KB，后续按需细化。
 - [ ] **DRW-0005 的认领与步骤不一致**：T03 认领 AC-81 却跑 `test_anchor_digest`，T02 认领 AC-88 却跑 `test_artifact_closure`；该图 `@2` 已注册、M2 已冻结，修它要 rev3 + `operator.override` 并重算 M2 收口摘要。
 - [ ] **`test_artifact_closure` 是假收据**：REQ-71 的 `produces/consumes` 层（AC-90）没有实现，现在只测模块可达性；入口任务跑后置任务测试这类反例仍能过。
 - [ ] **`@3` 图的真实注册对象**：当前证据全部来自隔离夹具，仓库里还没有一张 `@3` 图；下一张新图必须用 `@3` 并把严判层跑绿。
