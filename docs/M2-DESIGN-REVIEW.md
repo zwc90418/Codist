@@ -57,4 +57,6 @@
 2. ✅ 12 组反例已入库 `tests/fixtures/executability/`，每组标 `expected_codes`（2026-11-03）。
 3. ✅ PRD rev13：登记 REQ-62…71（M2）与 REQ-72（M4）+ `glossary` 补五词（D-1）；不注册子句 id 与术语使用侧闭环；变更清单见 `docs/PRD-0001.rev13-delta.md`。
 4. ✅ `plan.milestones.json` 重新 confirm 到 rev3（seq 66：新 REQ 归属 + M2/M4 起止状态 + prd rev13 哈希）。
-5. ⬜ 每次注册前出 `reviews/<ARTIFACT>-rev<n>.md`（机器结果 + 逐条意见 + 结论 + 授权来源）；PRD 另需 operator 当版确认。
+5. ⬜ 每次注册前出 `reviews/<ARTIFACT>-rev<n>.md`（机器结果 + 逐条意见 + 结论 + 授权来源）；PRD 另需 operator 当版确认。**DRW-0005 rev3 已出 `reviews/DRW-0005.rev3.md`；注册后 codex P1（EP-05 既有入口换属主）见 `dispatch/M2/round-2026-11-03b-blocked.md`，rev4 前必须复审。**
+
+> 第 5 轮状态（2026-11-03）：R1 已提交 `22370a6`（REQ-71 产物闭包）；R2 已提交 `c662c9d`（DRW-0005 rev3 注册，`operator.override` seq 111 / `drawing.validated` seq 112）；注册后 codex P1（EP-05 既有入口换属主）未闭合，rev4 + 新的一条 override 待授权，见 `dispatch/M2/round-2026-11-03b-blocked.md`。

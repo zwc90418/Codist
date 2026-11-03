@@ -370,8 +370,8 @@ REQ-71 的实现落在 `src/codist/drawing_artifact.py`，夹具见
 1. 反例夹具入库：`tests/fixtures/executability/` 的 12 组，每组带 `expected_codes`；先作为 DRW-0004 的 AC 输入。**已完成（2026-11-03）：12 组 + `prd.json`，收据 `tests/test_drawing_selfproof.py`。2026-11-03 第 5 轮 R1 补齐 01/03，共 14 组（01/03 属 REQ-71 产物层）。**
 2. PRD rev13：登记 REQ-62…REQ-71（M2）与 REQ-72（M4）+ `glossary` 补 `dispatch`/`receipt`/`verdict`/`finding`/`pass`（D-1）；不注册子句 id 与术语使用侧闭环。变更清单见 `docs/PRD-0001.rev13-delta.md`。
 3. `plan.milestones.json` 重新 confirm（rev3：新 REQ 归属 + M2/M4 起止状态 + prd rev13 哈希）。**已完成：seq 66。**
-4. DRW-0002 rev16：`ledger_core` 显式移交（`@2` 不变）。
-5. DRW-0003 → DRW-0004 → DRW-0005 依序施工；每次注册前按 §3.7.4 出评审记录（PRD 另需 operator 当版确认）。**REQ-71 的 L1.5 产物闭包已落地（2026-11-03）：`drawing_artifact.py` + 8.16 新增 5 个 block 码 / 2 个 warning 码，按 §3.8 的口径；`W_ORDER_DECLARED_ONLY` 已实现为 warning（范围见 §3.8.5）。**
+4. DRW-0002 rev16：`ledger_core` 显式移交（`@2` 不变）。**历史已推进到 rev21；rev16 只记这一步的移交。**
+5. DRW-0003 → DRW-0004 → DRW-0005 依序施工；每次注册前按 §3.7.4 出评审记录（PRD 另需 operator 当版确认）。**REQ-71 的 L1.5 产物闭包已落地（2026-11-03）：`drawing_artifact.py` + 8.16 新增 5 个 block 码 / 2 个 warning 码，按 §3.8 的口径；`W_ORDER_DECLARED_ONLY` 已实现为 warning（范围见 §3.8.5）。** **DRW-0005 rev3 已注册（`drawing.validated` seq 112，`operator.override` seq 111，`drawing_hash=df168b59…`），但注册后 codex P1（EP-05 既有入口换属主）未闭合；rev4 + 新的一条 `operator.override` 待 operator 授权，见 `dispatch/M2/round-2026-11-03b-blocked.md`。**
 6. M2 收口时用评估器跑 operator 的需求讨论，出"机器通过率 vs 人工待补"的差距报告（外加一段 agent review 记录）。
 7. M4 动工前细化 REQ-72（评审通道与模型、分制品检查清单、结论归宿、驳回处置）。
 8. L1.5 的已知欠账（§3.8.5，逐条见 `docs/TODO.md` 的四条）：隐式 `module` 生产者按模块 id 而不是命令模块名匹配；重复生产歧义不判；`W_ORDER_DECLARED_ONLY` 不覆盖未声明产物字段的任务；删除 `produces` 声明会让派生消费静默（声明完整性边界，回归用例已锁）。随下一张 `@3` 新图评估是否收紧。

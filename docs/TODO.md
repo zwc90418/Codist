@@ -1,7 +1,7 @@
 # 待办（等图纸或后续里程碑处理）
 
 > 这里只记**已确认要做、但现在不做**的项；每条写清触发时机与验收方式。
-> 当前阶段：PRD-0001 **rev2** 已注册（46 条需求 / 62 条验收，`prd_hash` `f5332b46…`）；`docs/MILESTONES.draft.md` 的划分仍待确认。DRW-0001 现在校验不过，原因见下，这是预期的。
+> 当前阶段（2026-11-03 第 5 轮）：PRD-0001 **rev16**（`501671f3…`，89 条需求 / 108 条验收）已注册；M2 已收口（账本 seq 108）；DRW-0005 rev3 已注册（seq 112）但注册后 codex P1（EP-05）待 **rev4 + 新 override** 授权；R1 产物闭包（REQ-71）已落地。以下旧条目（rev2/rev3 时期）保留原文作为历史，当前状态以「M2 补做（2026-11-03）」段与 `docs/HANDOFF_TWO_MACHINES.md` §1 为准。
 
 ## 需求与可追溯性
 
@@ -82,11 +82,11 @@
 
 - [x] **REQ-62 / REQ-69 的严判层**：`codist/drawing@3` + `drawing_selfproof.py`，12 组夹具与两条 AC 的真收据；记录见 `dispatch/M2/fix-round-2026-11-03.md`。
 - [x] **REQ-58 / REQ-59 的生产接线**：入口调用链属主判定（`E_ENTRY_CROSS_AUTHORITY`）接进 `@3` 图校验；`host_selfcheck` 成为 `doctor` 的第 5 项摘要，跳过带原因；凭据对齐 `set/unset/shape` 三态。
-- [x] **M1 收口可复跑**：`unittest discover` 用 600 秒套件超时，`closure check --milestone M1` exit 0 / gaps 0；连跑两次 `evidence_digest` 同为 `21fd3af1…`（`content_digest` 本就保留有效数字，不用于历史比对），运行约 258 秒。历史 seq 75 摘要（`ea5c7ec5…`）未改写，记为漂移。
+- [x] **M1 收口可复跑**：`unittest discover` 用 600 秒套件超时，`closure check --milestone M1` exit 0 / gaps 0；连跑两次 `evidence_digest` 同为 `21fd3af1…`（`content_digest` 本就保留有效数字，不用于历史比对），运行约 258 秒。历史 seq 75 摘要（`ea5c7ec5…`）未改写，记为漂移。第 5 轮 R3 复跑（R1 新增测试后）：exit 0 / gaps 0 / self_skipped 0，`evidence_digest` 变为 `c3126a3b…`、`content_digest=918fd81f…`、`event_digest_matches=false`；seq 75 历史值仍不改写。
 - [ ] **旧图的整仓 `discover` 证据**：DRW-0001/0002 的 9 个步骤仍跑整仓套件，随测试增长会继续变慢；新图把证据写成目标测试模块，不再用 `discover`。
 - [x] **claims 回填并启用**：`anchor_claims` 认 `##`–`####`、空小节合成标题条款；`reqdiscuss/codist/claims.json` 1107 条从 `coverage.json` 回填，`claims check` / `sources check --prd` 均 0。
 - [ ] **claims 的条款级细判**：本轮按节判定回填（每条绑摘要），没有对节内每条重新做语义判断；`claims.json` 约 222 KB，后续按需细化。
-- [ ] **DRW-0005 的认领与步骤不一致**：T03 认领 AC-81 却跑 `test_anchor_digest`，T02 认领 AC-88 却跑 `test_artifact_closure`；该图 `@2` 已注册、M2 已冻结，修它要 rev3 + `operator.override` 并重算 M2 收口摘要。
+- [x] **DRW-0005 的认领与步骤不一致**：rev3 已注册（`drawing.validated` seq 112，`operator.override` seq 111，`drawing_hash=df168b59…`），T02/T03/T04 认领的 AC 与 steps 实际命令已对齐。**注册后 codex round5d 抓到 P1**：EP-05 的 `invoke` 与 DRW-0002 已登记入口相同，只是把 `created_by` 记成 T03，仍是既有入口换属主；且它实际跑 `prd_checks.check_consistency`，不是 REQ-62 的交付物追溯。rev3 不能原地改写，需 **rev4 + 新的一条 `operator.override`**，待 operator 授权；方案见 `dispatch/M2/round-2026-11-03b-blocked.md`。
 - [x] **`test_artifact_closure` 是假收据**：已改成真断言（2026-11-03 第 5 轮 R1）。`src/codist/drawing_artifact.py` 实现 REQ-71 的 L1.5：显式 `produces/consumes` + 入口 / authority 隐式生产者 + 步骤派生消费者，六个判定码；01/03 夹具用全阶段 CLI 精确断言。口径见 `docs/M2-EXECUTABILITY-DESIGN.md` §3.8。
 - [ ] **L1.5 的四条欠账**（同 §3.8.5）：① 隐式 `module` 生产者的 ref 是模块 id（`模块id#符号` 左半），与 `-m codist.xxx` 的命令模块名不做 path_prefix 映射，派生消费常匹配不到；② 同一产物多个显式生产者只要求“有一个在闭包 / 有一个更早 step”，不判重复生产歧义；③ `W_ORDER_DECLARED_ONLY` 只覆盖声明了 `produces/consumes` 的任务，存量任务仍靠 `depends_on` 自证；④ 删除 `produces` 声明会让派生消费静默（01 的删除变体可过），本层只判“已声明产物”，不臆造外部/应产边界；回归用例已锁该边界，下一张 `@3` 图或 REQ-71 后续评估是否要求每个被步骤消费的测试/模块都有本图生产者声明。
 - [x] **`@3` 图的真实注册对象**：DRW-0005 rev3（seq 112）是第一张真实注册的 `@3` 图，`drawing check --stage full --require-checks` 0 findings。记录见 `reviews/DRW-0005.rev3.md`。
