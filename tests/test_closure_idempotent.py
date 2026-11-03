@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -110,6 +111,32 @@ class ClosureIdempotentTest(unittest.TestCase):
                         "超时必须变成 L1 缺口，让 check/confirm 退 2")
 
     # ---- codex P1-2：稳定摘要忽略易变元数据，内容摘要保留有效数字。
+
+    # ---- M1 可复跑：整仓 discover 不再被 30 秒卡成缺口。
+
+    def test_discover_gets_the_suite_timeout(self) -> None:
+        argv = [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-t", "."]
+        self.assertEqual(closure._evidence_timeout(argv), closure.SUITE_TIMEOUT)
+        self.assertGreater(closure.SUITE_TIMEOUT, closure.EVIDENCE_TIMEOUT)
+
+    def test_regular_command_keeps_the_short_timeout(self) -> None:
+        argv = [sys.executable, "-m", "unittest", "tests.test_ledger"]
+        self.assertEqual(closure._evidence_timeout(argv), closure.EVIDENCE_TIMEOUT)
+
+    def test_run_command_passes_the_suite_timeout_to_subprocess(self) -> None:
+        captured: dict = {}
+
+        def fake(*_args, **kwargs):
+            captured.update(kwargs)
+            raise subprocess.TimeoutExpired(cmd="x", timeout=kwargs.get("timeout", 0))
+
+        state = {"temporary": None, "root": None}
+        with mock.patch.object(closure.subprocess, "run", side_effect=fake):
+            closure._run_command(
+                {"cmd": "{python} -m unittest discover -s tests -t ."},
+                Path(self.root), state,
+            )
+        self.assertEqual(captured["timeout"], closure.SUITE_TIMEOUT)
 
     def test_stable_digest_ignores_timings_and_counts(self) -> None:
         root = Path(self.root)

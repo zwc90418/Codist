@@ -30,6 +30,16 @@ from .canonical import sha256_hex
 from .drawing_codes import DRAWING_CODES
 
 EVIDENCE_TIMEOUT = 30
+#: ``unittest discover`` 跑的是整仓套件，不是单条证据；30 秒必然超时（REQ-64 的
+#: “收口可复跑”）。只对这一种命令放宽，其他命令仍按 30 秒判超时。
+SUITE_TIMEOUT = 600
+
+
+def _evidence_timeout(argv: Sequence[str]) -> int:
+    """整仓套件命令用 ``SUITE_TIMEOUT``；其余证据命令保持 30 秒。"""
+    if "unittest" in argv and "discover" in argv:
+        return SUITE_TIMEOUT
+    return EVIDENCE_TIMEOUT
 CLOSURE_SCHEMA = "codist/closure@1"
 PLAN_PATH = "docs/plan.milestones.json"
 PROJECTION_NOTE = "事件级收口：事件是权威，本文件是投影。"
@@ -323,7 +333,7 @@ def _run_command(item: Mapping[str, Any], root: Path, state: dict[str, Any],
         try:
             done = subprocess.run(argv, cwd=str(run_root), env=_env(run_root),
                                   stdout=out, stderr=err,
-                                  timeout=EVIDENCE_TIMEOUT, check=False)
+                                  timeout=_evidence_timeout(argv), check=False)
             out.seek(0)
             err.seek(0)
             stdout_bytes, stderr_bytes = out.read(), err.read()
