@@ -89,4 +89,7 @@
 - [ ] **DRW-0005 的认领与步骤不一致**：T03 认领 AC-81 却跑 `test_anchor_digest`，T02 认领 AC-88 却跑 `test_artifact_closure`；该图 `@2` 已注册、M2 已冻结，修它要 rev3 + `operator.override` 并重算 M2 收口摘要。
 - [x] **`test_artifact_closure` 是假收据**：已改成真断言（2026-11-03 第 5 轮 R1）。`src/codist/drawing_artifact.py` 实现 REQ-71 的 L1.5：显式 `produces/consumes` + 入口 / authority 隐式生产者 + 步骤派生消费者，六个判定码；01/03 夹具用全阶段 CLI 精确断言。口径见 `docs/M2-EXECUTABILITY-DESIGN.md` §3.8。
 - [ ] **L1.5 的四条欠账**（同 §3.8.5）：① 隐式 `module` 生产者的 ref 是模块 id（`模块id#符号` 左半），与 `-m codist.xxx` 的命令模块名不做 path_prefix 映射，派生消费常匹配不到；② 同一产物多个显式生产者只要求“有一个在闭包 / 有一个更早 step”，不判重复生产歧义；③ `W_ORDER_DECLARED_ONLY` 只覆盖声明了 `produces/consumes` 的任务，存量任务仍靠 `depends_on` 自证；④ 删除 `produces` 声明会让派生消费静默（01 的删除变体可过），本层只判“已声明产物”，不臆造外部/应产边界；回归用例已锁该边界，下一张 `@3` 图或 REQ-71 后续评估是否要求每个被步骤消费的测试/模块都有本图生产者声明。
-- [ ] **`@3` 图的真实注册对象**：当前证据全部来自隔离夹具，仓库里还没有一张 `@3` 图；下一张新图必须用 `@3` 并把严判层跑绿。
+- [x] **`@3` 图的真实注册对象**：DRW-0005 rev3（seq 112）是第一张真实注册的 `@3` 图，`drawing check --stage full --require-checks` 0 findings。记录见 `reviews/DRW-0005.rev3.md`。
+- [ ] **DRW-0005 rev3 注册后 codex P1（EP-05）**：EP-05 的 `invoke` 与 DRW-0002 已登记入口相同，只是把 `created_by` 记成 T03，仍是既有入口换属主的变体；且它执行的是 `prd_checks.check_consistency`，不是 REQ-62 的交付物追溯。rev3 已注册不能原地改写，需 **rev4 + 新的一条 `operator.override`**（超出本轮授权）；方案见 `dispatch/M2/round-2026-11-03b-blocked.md`。
+- [ ] **`drawing_selfproof.py` 的交付物归属**：REQ-62/REQ-69 的实现主要在 `src/codist/drawing_selfproof.py`，DRW-0005 rev3 的交付物清单仍未认领该文件（T02 D-02 只认领了 R1 新增的 `drawing_artifact.py`）；下一张 `@3` 图或 rev4 补上。
+- [ ] **DRW-0005 rev3 的 W-04/05/06 负例质量**：三条负例用 `--stage bogus` 退 3，失败在参数解析，不证明目标检查器被断开；rev4 换成针对目标规则的反例。
