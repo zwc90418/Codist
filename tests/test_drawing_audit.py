@@ -165,15 +165,54 @@ class AuditAt2AsIfAt4Test(unittest.TestCase):
         codes = codes_of(audit_block(block, self.prd))
         self.assertIn("E_DECL_UNKNOWN", codes)
 
-    def test_missing_checklist_is_reported(self) -> None:
-        block = minimal_drawing(schema="codist/drawing@2")
-        block["tasks"][0].pop("declarations")
-        block.setdefault("tasks", [])
+    def test_unknown_declaration_key_is_reported_for_at1_too(self) -> None:
+        """codex round8b P1：``@1`` 的声明闭集原本会被声明版本挡掉。
+
+        ``audit`` 按 ``@4`` 体检，声明闭集的版本门也必须一起按 ``@4`` 判。
+        """
+        block = minimal_drawing(schema="codist/drawing@1")
+        block["tasks"][0]["declarations"]["round8_unknown"] = True
         codes = codes_of(audit_block(block, self.prd))
-        self.assertTrue(
-            {"E_DECL_NOT_REGISTERED", "E_FIELD_MISSING", "E_CHECKLIST_MISSING"} & set(codes),
-            codes,
-        )
+        self.assertIn("E_DECL_UNKNOWN", codes)
+
+    def test_missing_checklist_is_reported(self) -> None:
+        # 结构合法、只把八问留空：必须真的由 checklist 检查器报出来
+        # （删掉整个 declarations 会被结构层短路，测不到 checklist）。
+        block = minimal_drawing(schema="codist/drawing@2")
+        block["tasks"][0]["declarations"]["checklist"] = []
+        codes = codes_of(audit_block(block, self.prd))
+        self.assertIn("E_CHECKLIST_MISSING", codes)
+
+    def test_missing_checker_is_an_error_not_a_clean_report(self) -> None:
+        """检查器加载失败不许给一份干净报告（codex round8b P1）。"""
+        from codist import drawing_audit
+
+        block = minimal_drawing(schema="codist/drawing@2")
+        original = drawing_audit.load_checker
+
+        def missing(spec):
+            if spec.module == "checklist":
+                return None
+            return original(spec)
+
+        drawing_audit.load_checker = missing
+        try:
+            with self.assertRaises(RuntimeError) as caught:
+                audit_block(block, self.prd)
+        finally:
+            drawing_audit.load_checker = original
+        self.assertIn("checklist", str(caught.exception))
+
+    def test_artifact_fields_are_allowed_by_the_as_if_gate(self) -> None:
+        """``@2`` 块里合法的 ``produces`` 不该被旧版本规则误拒（codex round8b P2）。"""
+        block = minimal_drawing(schema="codist/drawing@2")
+        deliverable = block["tasks"][0]["deliverables"][0]
+        deliverable["produces"] = [
+            {"kind": "test", "ref": "tests.test_demo", "step": "C-01"}
+        ]
+        codes = codes_of(audit_block(block, self.prd))
+        self.assertNotIn("E_FIELD_UNKNOWN", codes)
+        self.assertNotIn("E_TYPE_MISMATCH", codes)
 
     def test_prd_versions_from_the_registry_are_accepted(self) -> None:
         """``prd_registered(PRD, 14)`` 里的 14 只要在 PRD registry 里就不算假版本。

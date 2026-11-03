@@ -35,6 +35,20 @@ class ReopenTest(unittest.TestCase):
                 drawing.reopen_drawing({"drawing_id": "DRW-9999", "revision": 1}, Path(tmp),
                                        reason="x", capability_ref="c", scope=["T01"])
 
+    def test_close_only_accepts_a_registered_revision(self) -> None:
+        """未注册的 `(drawing_id, revision)` 不能收口（AC-92 的收口前置）。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            register(root, BLOCK)
+            with self.assertRaises(ValueError) as caught:
+                drawing.close_drawing(dict(BLOCK, revision=9), root,
+                                      reason="收口", capability_ref="op@1#a")
+            self.assertIn("已注册", str(caught.exception))
+            self.assertEqual(
+                [event["type"] for event in Ledger(root).verified_events()],
+                ["drawing.validated"],
+            )
+
     def test_reopen_event_records_reason_capability_and_scope(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -11,7 +11,9 @@ import copy
 import json
 import unittest
 
+from codist.drawing import test_target_resolver
 from codist.drawing_checks import run_checks
+from codist.drawing_selfproof import TargetFile, _covers, _discoverable, command_key
 
 from tests.drawing_support import (
     STRICT_ENTRY_CMD,
@@ -26,11 +28,22 @@ TRACE_CODES = frozenset({
     "E_AC_NOT_EXECUTED",
     "E_TRACE_UNKNOWN",
 })
+#: 真仓库里的目标解析器：discover 覆盖要按真实来源文件与包边界判（不猜点号段数）。
+RESOLVE = test_target_resolver(ROOT)
 
 
-def codes_of(block: dict, prd_block: dict | None = None) -> list[str]:
+def codes_of(
+    block: dict,
+    prd_block: dict | None = None,
+    resolver=RESOLVE,
+) -> list[str]:
     findings: list[dict[str, str]] = []
-    run_checks(block, strict_prd_block() if prd_block is None else prd_block, findings)
+    run_checks(
+        block,
+        strict_prd_block() if prd_block is None else prd_block,
+        findings,
+        resolve_target=resolver,
+    )
     return sorted(item["code"] for item in findings if item["code"] in TRACE_CODES)
 
 
@@ -186,14 +199,15 @@ class DeliverableTraceTest(unittest.TestCase):
 class DiscoverCoverageTest(unittest.TestCase):
     """P0 口径（8.16）：整仓 discover 覆盖其 -s/-t/-p 范围内能被发现的用例。
 
-    正向：``{python} -m unittest discover -s tests -t .`` 跑到了
-    ``tests.test_demo``，所以认领 AC 的任务算“执行过它的验收命令”。
-    反向不放宽：范围外、``-k`` 收窄、目标带选项或有多目标，一律不算执行；
-    单模块步骤也不能反过来冒充整仓 discover。
+    正向：``{python} -m unittest discover -s tests -t .`` 真的收集到
+    ``tests.test_arch_schema``（真仓库里存在、且在包目录下），所以认领 AC 的任务
+    算“执行过它的验收命令”。反向不放宽：范围外、``-k`` 收窄、目标带选项或有多目标、
+    来源文件解不出来（方法名/类名冒充文件名、非包目录），一律不算执行；单模块步骤
+    也不能反过来冒充整仓 discover。
     """
 
     @staticmethod
-    def _with_ac(cmd: str, step: str) -> dict:
+    def _with_ac(cmd: str, step: str) -> list[str]:
         prd = strict_prd_block()
         for acceptance in prd["acceptance"]:
             if acceptance["ac_id"] == "AC-01":
@@ -205,7 +219,7 @@ class DiscoverCoverageTest(unittest.TestCase):
     def test_whole_repo_discover_covers_a_named_module(self) -> None:
         self.assertEqual(
             self._with_ac(
-                "{python} -m unittest tests.test_demo",
+                "{python} -m unittest tests.test_arch_schema",
                 "{python} -m unittest discover -s tests -t .",
             ),
             [],
@@ -214,16 +228,16 @@ class DiscoverCoverageTest(unittest.TestCase):
     def test_discover_without_options_covers_the_whole_tree(self) -> None:
         self.assertEqual(
             self._with_ac(
-                "{python} -m unittest tests.test_demo",
+                "{python} -m unittest tests.test_arch_schema",
                 "{python} -m unittest discover",
             ),
             [],
         )
 
-    def test_start_dir_outside_the_target_is_not_covered(self) -> None:
+    def test_target_outside_the_start_dir_is_not_covered(self) -> None:
         self.assertEqual(
             self._with_ac(
-                "{python} -m unittest tests.test_demo",
+                "{python} -m unittest tests.test_arch_schema",
                 "{python} -m unittest discover -s tests/unit -t .",
             ),
             ["E_AC_NOT_EXECUTED"],
@@ -233,7 +247,7 @@ class DiscoverCoverageTest(unittest.TestCase):
         # ``-v discover`` 里的 discover 是测试名，不是子命令（Python 同此）。
         self.assertEqual(
             self._with_ac(
-                "{python} -m unittest tests.test_demo",
+                "{python} -m unittest tests.test_arch_schema",
                 "{python} -m unittest -v discover -s tests -t .",
             ),
             ["E_AC_NOT_EXECUTED"],
@@ -242,8 +256,8 @@ class DiscoverCoverageTest(unittest.TestCase):
     def test_narrowing_filter_is_not_covered(self) -> None:
         self.assertEqual(
             self._with_ac(
-                "{python} -m unittest tests.test_demo",
-                "{python} -m unittest discover -s tests -t . -k demo",
+                "{python} -m unittest tests.test_arch_schema",
+                "{python} -m unittest discover -s tests -t . -k schema",
             ),
             ["E_AC_NOT_EXECUTED"],
         )
@@ -258,7 +272,7 @@ class DiscoverCoverageTest(unittest.TestCase):
         )
         self.assertEqual(
             self._with_ac(
-                "{python} -m unittest tests.test_demo",
+                "{python} -m unittest tests.test_layers",
                 "{python} -m unittest discover -s tests -t . -p test_arch*.py",
             ),
             ["E_AC_NOT_EXECUTED"],
@@ -267,7 +281,7 @@ class DiscoverCoverageTest(unittest.TestCase):
     def test_target_with_extra_options_is_not_covered(self) -> None:
         self.assertEqual(
             self._with_ac(
-                "{python} -m unittest tests.test_demo -k demo",
+                "{python} -m unittest tests.test_arch_schema -k schema",
                 "{python} -m unittest discover -s tests -t .",
             ),
             ["E_AC_NOT_EXECUTED"],
@@ -276,15 +290,16 @@ class DiscoverCoverageTest(unittest.TestCase):
     def test_multi_target_ac_is_not_covered(self) -> None:
         self.assertEqual(
             self._with_ac(
-                "{python} -m unittest tests.test_demo tests.test_other",
+                "{python} -m unittest tests.test_arch_schema tests.test_layers",
                 "{python} -m unittest discover -s tests -t .",
             ),
             ["E_AC_NOT_EXECUTED"],
         )
 
-    def test_class_and_method_target_is_not_covered(self) -> None:
-        # codex round8 P1：`tests.test_x.Case.test_y` 分不清"方法"还是"子包"，
-        # 不读工作树就不能认；否则 `-p test_arch*.py` 会拿方法名冒充文件名放行。
+    def test_method_name_cannot_impersonate_a_file(self) -> None:
+        # codex round8 P1：`tests.test_x.Case.test_arch_*` 按段数会被拼成
+        # `.../test_arch_*.py` 冒充 pattern；来源文件必须由工作树解出（这里解到
+        # tests/test_layers.py，不匹配 `-p test_arch*.py`，所以不算）。
         self.assertEqual(
             self._with_ac(
                 "{python} -m unittest "
@@ -294,8 +309,15 @@ class DiscoverCoverageTest(unittest.TestCase):
             ["E_AC_NOT_EXECUTED"],
         )
 
-    def test_file_target_in_subdirectory_is_not_covered(self) -> None:
-        # 中间目录是不是包无法纯语法确证（discover 不递归非包目录），宁可不认。
+    def test_unresolvable_target_is_not_covered(self) -> None:
+        # 真仓库里没有 tests.test_demo / tests/helpers/test_demo.py：解不出来源文件就不认。
+        self.assertEqual(
+            self._with_ac(
+                "{python} -m unittest tests.test_demo",
+                "{python} -m unittest discover -s tests -t .",
+            ),
+            ["E_AC_NOT_EXECUTED"],
+        )
         self.assertEqual(
             self._with_ac(
                 "{python} -m unittest tests/helpers/test_demo.py",
@@ -304,11 +326,30 @@ class DiscoverCoverageTest(unittest.TestCase):
             ["E_AC_NOT_EXECUTED"],
         )
 
+    def test_non_package_directory_is_not_covered(self) -> None:
+        """纯函数层：从 start 到文件之间的目录不是包，discovery 不会递归进去。"""
+        self.assertFalse(_discoverable("tests/helpers/test_x.py", frozenset({"tests"}), "tests"))
+        self.assertTrue(
+            _discoverable("tests/sub/test_x.py", frozenset({"tests", "tests/sub"}), "tests")
+        )
+        self.assertTrue(_discoverable("tests/test_x.py", frozenset({"tests"}), "tests"))
+
+    def test_resolver_facts_decide_coverage(self) -> None:
+        step = command_key("{python} -m unittest discover -s tests -t .")
+        target = command_key("{python} -m unittest tests.helpers.test_x")
+        not_a_package = lambda name: TargetFile("tests/helpers/test_x.py", frozenset({"tests"}))
+        a_package = lambda name: TargetFile(
+            "tests/helpers/test_x.py", frozenset({"tests", "tests/helpers"})
+        )
+        self.assertFalse(_covers(step, target, not_a_package))
+        self.assertTrue(_covers(step, target, a_package))
+        self.assertFalse(_covers(step, target, None), "没有解析事实就不许认覆盖")
+
     def test_verbose_target_flag_is_still_the_same_target(self) -> None:
-        # `-v` 这类只影响输出的旗标不进签名（与既有口径一致，八岁步骤的噪声旗标同样忽略）。
+        # `-v` 这类只影响输出的旗标不进签名（与既有口径一致，步骤的噪声旗标同样忽略）。
         self.assertEqual(
             self._with_ac(
-                "{python} -m unittest -v tests.test_demo",
+                "{python} -m unittest -v tests.test_arch_schema",
                 "{python} -m unittest discover -s tests -t .",
             ),
             [],
@@ -318,7 +359,7 @@ class DiscoverCoverageTest(unittest.TestCase):
         self.assertEqual(
             self._with_ac(
                 "{python} -m unittest discover -s tests -t .",
-                "{python} -m unittest tests.test_demo",
+                "{python} -m unittest tests.test_arch_schema",
             ),
             ["E_AC_NOT_EXECUTED"],
         )

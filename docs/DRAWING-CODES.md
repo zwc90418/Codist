@@ -158,19 +158,22 @@
 
 ### discover 证据口径（`E_AC_NOT_EXECUTED` 的唯一放宽方向）
 
-整仓 `unittest discover` 覆盖它 `-s/-t/-p` 范围内能发现的用例：当一条 AC 的 `verify.cmd` 是**恰好一个**、来源文件能纯语法确证在该范围内的 unittest 目标时，认领它的任务里有一个 `{python} -m unittest discover ...` 步骤就算执行过它（P0 口径，`tests/test_deliverable_trace.py::DiscoverCoverageTest` 锁住）。
+整仓 `unittest discover` 覆盖它 `-s/-t/-p` 范围内能发现的用例：当一条 AC 的 `verify.cmd` 是**恰好一个**、来源文件能被解析出来且确实落在该范围内的 unittest 目标时，认领它的任务里有一个 `{python} -m unittest discover ...` 步骤就算执行过它（P0 口径，`tests/test_deliverable_trace.py::DiscoverCoverageTest` 锁住）。
+
+判据（三条都是“读层给事实、纯函数判”）：
 
 | 条件 | 算执行 | 不算 |
 |---|---|---|
 | `discover` 是 `-m unittest` 后第一个位置参数 | 是 | `-v discover` 里的 discover 是测试名，不是子命令 |
 | 步骤只带 `-s/--start-directory`、`-t/--top-level-directory`、`-p/--pattern` | 是 | 带 `-k` 或未知选项：实际跑到的用例可能被收窄 |
-| 目标来源文件落在 `-s`（且 `-t`）之下、basename 匹配 `-p`（默认 `test*.py`） | 是 | 范围外、或不匹配 pattern |
-| 目标是**恰好两段**的点号模块（`包.模块`）或**直接**位于范围内的 `xxx.py` | 是 | 三段以上（`tests.test_x.Case.test_y` 分不清类/方法/子包）、带 `/` 的文件路径（中间目录是不是包无法确证） |
+| 目标来源文件由读取层按**最长前缀命中真实文件**解出（点号段数分不清“类/方法”和“子包”，所以不按段数猜） | 是 | 解不出来（方法名/类名冒充文件名、文件不存在）→ 不认 |
+| 来源文件落在 `-s`（且 `-t`）之下、basename 匹配 `-p`（默认 `test*.py`） | 是 | 范围外、或不匹配 pattern |
+| 从 `-s` 到来源文件的每一层目录都含 `__init__.py`（discovery 才递归进去） | 是 | 非包目录里的测试文件 → 不认 |
 | AC 的目标恰好一个、且不带会改变收集范围的选项（`-k/-s/-t/-p` 等） | 是 | 多目标；`-v/-q` 这类只影响输出的旗标不进签名 |
 | 目标自己也是 discover | 只有 `-s/-t/-p` 完全相同的步骤才算 | 范围不同（含只差 `-t`） |
 | 单模块步骤 `{python} -m unittest tests.test_x` | 不覆盖“整仓 discover”这条目标 | —— |
 
-反例（都被 `DiscoverCoverageTest` 锁住）：`-s tests/unit` 不覆盖 `tests.test_x`；`-p test_arch*.py` 不覆盖 `tests.test_demo`；`tests.test_layers.LayersTest.test_archived_head_hit_uses_zero_full_reads` 即使方法名像文件名也不算（codex round8 P1 的复现）；`tests/helpers/test_demo.py` 不算。**无法确证来源文件时一律不认覆盖**——全绿只证明“已收集的测试通过”，不证明“指定的 AC 被收集”；这类 AC 由显式步骤执行。
+反例（都被 `DiscoverCoverageTest` 锁住）：`-s tests/unit` 不覆盖 `tests.test_arch_schema`；`-p test_arch*.py` 不覆盖 `tests.test_layers`；`tests.test_layers.LayersTest.test_archived_head_hit_uses_zero_full_reads` 不因为方法名像文件名就算（codex round8/8b 的复现）；`tests/helpers/test_x.py` 这类非包目录不算；解不出来源文件的目标一律不算。**全绿只证明“已收集的测试通过”，不证明“指定的 AC 被收集”**；拿不到来源文件事实时由显式步骤执行该 AC。
 
 ### block 码
 

@@ -111,13 +111,20 @@ def check_schema(block: dict[str, Any], findings: list[dict[str, str]]) -> int |
 
 
 def check(
-    block: dict[str, Any], findings: list[dict[str, str]], root: Any = "."
+    block: dict[str, Any],
+    findings: list[dict[str, str]],
+    root: Any = ".",
+    *,
+    as_if_version: int | None = None,
 ) -> None:
     """``@2`` 起判声明闭集；``@1`` 只读兼容、不判闭集。
 
     ``root`` 是注册口传入的项目根（F6 的统一签名）；本检查是纯声明判定，用不到它。
+    ``as_if_version`` 只改版本门（``audit`` 按 ``@4`` 体检老图用），不改块。
     """
-    version = schema_version(block.get("schema"))
+    version = (
+        as_if_version if as_if_version is not None else schema_version(block.get("schema"))
+    )
     if version is None or version < 2:
         return
     tasks = block.get("tasks")

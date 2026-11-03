@@ -45,14 +45,20 @@ MAX_MUST_NOT = 5
 
 
 def check_task_contracts(
-    block: dict[str, Any], findings: list[dict[str, str]]
+    block: dict[str, Any],
+    findings: list[dict[str, str]],
+    *,
+    as_if_version: int | None = None,
 ) -> None:
     """逐任务检查三个合同字段；结构缺字段由 drawing_schema 先报。
 
     ``produces`` / ``consumes`` / ``not_consumed`` 是 ``@3`` 的产物闭包字段
     （REQ-71）；``@1/@2`` 出现这些字段由结构层报 ``E_FIELD_UNKNOWN``，不接受。
+    ``as_if_version`` 只改版本门（``audit`` 按 ``@4`` 体检老图用），不改块。
     """
-    version = schema_version(block.get("schema"))
+    version = (
+        as_if_version if as_if_version is not None else schema_version(block.get("schema"))
+    )
     for position, task in enumerate(tasks_of(block)):
         _check_deliverables(task, position, findings, version)
         _check_expected(task, position, findings)

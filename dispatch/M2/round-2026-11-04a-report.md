@@ -25,8 +25,8 @@
 
 ## 2. 做了什么
 
-1. **`discover` 证据口径（P0-1）**：整仓 `unittest discover` 覆盖它 `-s/-t/-p` 范围内能发现的用例。判据（`docs/DRAWING-CODES.md` §8.16）：`discover` 必须是 `-m unittest` 后第一个位置参数；步骤只许带 `-s/-t/-p`；目标必须**恰好一个**、不带会改变收集范围的选项；目标来源文件必须能**纯语法确证**（恰好两段的 `包.模块`，或范围内直接的 `xxx.py`）且落在 `-s`/`-t` 之下、basename 匹配 `-p`（默认 `test*.py`）。**无法确证来源文件时一律不认覆盖**——方法名冒充文件名、`tests/helpers/…` 这类中间目录、多目标、`-k`、范围外、`-v discover`、单模块步骤冒充整仓 discover 全都不算。`tests/test_deliverable_trace.py::DiscoverCoverageTest` **13 条**锁住（含 codex round8 的原复现）。
-2. **`codist.drawing audit`（P0-2，只读）**：`{python} -m codist.drawing audit <id|path> [--json]`，把**版本门**按 `@4` 打开（块与 `drawing_hash` 不动），跑结构/标识/装配（声明闭集、八问、裁决、关系）/语义（追溯、架构、接线、步骤、严判、产物闭包）/PRD 一致性；只排除注册态（revision 单调性、里程碑门与 scope 划分、属主物化、dry-run、签名）。输出 `{drawing,revision,schema,as_if_schema,path,findings[]}`。`docs/DRAWING-CODES.md` §8.17，`tests/test_drawing_audit.py` **15 条**（只读字节快照含每个 `*.rev*.json`；装配层缺陷逐类对照；`AUDIT_CHECK_MODULES` 与 `CHECK_MODULES` 的差集锁）。
+1. **`discover` 证据口径（P0-1）**：整仓 `unittest discover` 覆盖它 `-s/-t/-p` 范围内能发现的用例。判据（`docs/DRAWING-CODES.md` §8.16）：`discover` 必须是 `-m unittest` 后第一个位置参数；步骤只许带 `-s/-t/-p`；目标必须**恰好一个**、不带会改变收集范围的选项；目标来源文件由读取层从工作树按**最长前缀**解出（点号段数分不清“类/方法”和“子包”，不按段数猜），且必须落在 `-s`/`-t` 之下、从 `-s` 到文件的每层目录都是包（有 `__init__.py`）、basename 匹配 `-p`（默认 `test*.py`）。**解不出来源文件时一律不认覆盖**——方法名冒充文件名、非包目录、多目标、`-k`、范围外、`-v discover`、单模块步骤冒充整仓 discover 全都不算。`tests/test_deliverable_trace.py::DiscoverCoverageTest` **15 条**锁住（含 codex round8/8b 的两个原复现）。
+2. **`codist.drawing audit`（P0-2，只读）**：`{python} -m codist.drawing audit <id|path> [--json]`，把**版本门**按 `@4` 打开（块与 `drawing_hash` 不动），跑结构/标识/装配（声明闭集、八问、裁决、关系）/语义（追溯、架构、接线、步骤、严判、产物闭包）/PRD 一致性；版本门**贯穿**结构、声明闭集、任务合同、语义层与引用层（`as_if_version` 一路传到底），只排除注册态（revision 单调性、里程碑门与 scope 划分、属主物化、dry-run、签名）。预期检查器加载失败**直接报错**，不会给一份“少了检查”的干净报告。输出 `{drawing,revision,schema,as_if_schema,path,findings[]}`。`docs/DRAWING-CODES.md` §8.17，`tests/test_drawing_audit.py` **18 条**（只读字节快照含每个 `*.rev*.json`；`@1` 声明闭集、缺检查器、合法 `produces` 三组对照；`AUDIT_CHECK_MODULES` 与 `CHECK_MODULES` 的差集锁）。
 3. **两张图真升级并注册**：`DRW-0009` rev2（D-01/D-02 补 `req_refs:["REQ-67"]`、T01 加 C-02 真跑 EP-01 的 invoke）、`DRW-0004` rev3（8 个交付物按真实承载补 `req_refs`、T01/T03/T05 加 C-06…C-10 真跑 AC-92/93/94 的 `verify.cmd`、EP-01 加 `resolution_by:"T01"` 表达“解析归 T01、行为归 T03”）。每张：先写 dry-run rev 段与 `reviews/<图>.rev<N>.md`，supervisor 签收（`confirmation.at` 在两者落盘之后），再一条 override、一次注册、复跑幂等。
 4. **codex round8 的 P1 修复**（见 §5）：discover 误放行、audit 假绿、T05 收据缺失，外加两条判断修正与三条 P2/P3。
 
@@ -38,7 +38,7 @@
 | **B-1b** | `DRW-0007/0008/0010`：跨属主符号是同一条**本图** CLI 的内部调用，没有外部入口可引；`E_ENTRY_CROSS_AUTHORITY` 只允许两个属主 | ①扩契约（`resolution_by` 数组）——codex 判定这是**放宽 REQ-58/AC-74 的属主上限**，需需求授权 + 契约版本化；②认账留 `@2`（M2 的“全 `@4`”顺延 8b） |
 | **B-2** | `DRW-0002` rev22：scope 门（REQ-73 归 M2）→ 删了会 `E_TRACE_EMPTY`/`E_TRACE_AC_UNCOVERED` → 最后还有 `E_CHECK_MISSING /schema`（首次注册新 revision 必须 `@4`） | 并入将来一次获授权的完整升版（推荐），或继续开着（TODO 有 owner/到期） |
 
-因此 **M2 重收口（P3）没有做**：4 张图还在 `@2`，此时写新的 `milestone.closed` 会把“未彻底”冻结成既成事实，还要再要 override 才能继续。M2 的 `event_digest_matches` 仍是 `false`（seq108 `568d71b3…` vs 今天重跑 `be1a5022…`）。
+因此 **M2 重收口（P3）没有做**：4 张图还在 `@2`，此时写新的 `milestone.closed` 会把“未彻底”冻结成既成事实，还要再要 override 才能继续。M2 的 `event_digest_matches` 仍是 `false`：seq108 存的是 `568d71b3…`，本轮开工时重跑是 `be1a5022…`，两张图注册后再重跑变成 `5f629e7a…`——每注册一张图都会改证据摘要，所以“把摘要对齐到当日证据”只能在全部升版做完之后做一次。
 
 > 时间戳事实（不阻塞）：授权记录写 `operator@2026-11-03T22:00+08:00`；实际事件时间是 `13:50:06.781Z`（北京 21:50:06）与 `14:01:28.792Z`（22:01:28），第一条早于引用字符串里的时刻。`capability_ref` 按指令逐字保留。
 
@@ -73,7 +73,19 @@
 
 ### 5.2 round8b（P1 修复后的复评）
 
-> 占位：round8b 仍在运行；结束后把结论与逐条处置补在这里（不预设结论、不伪造）。
+结论原文：`能否收口：不能（P1 未处置）`。它确认 round8 的三条 P1 里 **P1-3 已关闭、P1-1/P1-2 只部分关闭**，并指出两处新面。逐条处置：
+
+| # | round8b 条目 | 处置 | 状态 |
+|---|---|---|---|
+| P1-1 | discover 仍会误放行：`test_arch_drivers.LayerTest`（类名）被拼成 `LayerTest.py`，在 `-p *ay*.py` 下算覆盖 | 改成“来源文件由读取层解出”：`drawing.test_target_resolver(root)` 按**最长前缀**命真实文件并给出包边界事实，纯函数只消费这些事实；解不出来不认。`_discoverable` 校验中间目录都是包；新增纯函数层与 resolver 事实两组测试 | **已修** |
+| P1-2 | audit 仍漏检：`@1` 的声明闭集被声明版本挡掉；检查器加载失败静默跳过 | `as_if_version` 一路传到 `declarations.check` / `check_task_contracts` / `check_references`；`AUDIT_CHECK_MODULES` 里任一检查器加载不到就 `RuntimeError`（CLI exit 3）。新增 `@1` 声明闭集、缺检查器两组测试 | **已修** |
+| P2-1 | audit 对合法 `produces` 仍按旧版本报 `E_FIELD_UNKNOWN` | 任务合同的版本门也吃 `as_if_version`；新增“`@2` 块 + 合法 produces 不报 `E_FIELD_UNKNOWN`”测试 | **已修** |
+| P2-2 | “缺 checklist”测试没测到 checklist 检查器 | 改成结构合法、只把 `declarations.checklist` 置空，精确断言 `E_CHECKLIST_MISSING` | **已修** |
+| P2-3 | 四份阶段文档仍留旧结论；报告说 `--help` 欠账已入 TODO 但没入 | 设计 §8、评审 §5、HANDOFF §1.4 全部改成 codex 的判定（扩数组=放宽、需需求授权+契约版本化；B-2 三道门）；TODO 补 `--help` 欠账（owner/到期）；blocked 的 and/or 统一 | **已修** |
+| P3-1 | 收据把“只接受已注册 `(id, rev)`”写成已被断言 | 补 `test_close_only_accepts_a_registered_revision`（未注册 revision 收口被拒） | **已修** |
+| P3-2 | `drawing_schema` 注释与 `as_if_version` 实际行为不符 | 注释改成“替换整道版本门”；`check_structure` 文档同步 | **已修** |
+
+codex 侧的复跑限制：它处在只读沙箱里，`py` 不可用、临时目录不可写、账本锁拿不到，所以它跑出的 `1190 tests / 5 failures / 574 errors` **不是**本轮回归结论；本轮自己的全量是 **1204 tests OK**（命令与输出见 §7，可复核）。
 
 ## 6. 提交清单
 
@@ -94,8 +106,9 @@
 | 4 张 blocked 图的体检（`dispatch/M2/audit/*.before.json`） | 43 / 29 / 26 / 23（`@2` 原文按 `@4` 体检） |
 | `check --stage full --require-checks --json`（DRW-0009、DRW-0004 各两次） | `[]` / `[]`，事件数分别保持 118、120（幂等） |
 | 9 张图 `--stage list --json` | 全 `[]`、exit 0 |
-| `py -m unittest discover -s tests -t .` | `Ran 1198 tests` / `OK`（1166 → 1198：discover 13、audit 15、reopen 5、e2e 断言在内） |
+| `py -m unittest discover -s tests -t .` | `Ran 1204 tests` / `OK`（1166 → 1204：discover 15、audit 18、reopen 6、e2e 断言在内） |
 | `py -m codist.ledger verify --full` | exit 0（120 条） |
+| `py -m codist.closure check --milestone M2 --json` | `ok:true`、`gaps:[]`、`digest=5f629e7a…`、`event.seq=108`、`event_digest_matches:false`（**没有** append，收口留给下一轮） |
 | `py -m codist.plan --check` | `docs/PROGRESS.md 与派生结果一致`，exit 0 |
 | `py -m codist.claims check` / `sources check --prd prd/PRD-0001.md` / `portability check --all` | exit 0 / exit 0 / `清理 0 处，冻结 69 处` exit 0 |
 | M2 的 AC 执行面 | 22 条 command 型 AC 都至少被一个认领任务真跑过（AC-55 是 manual）；严判层口径下 8 条 AC / 17 个 (图,任务) 未执行，全在 4 张 blocked 图里 |

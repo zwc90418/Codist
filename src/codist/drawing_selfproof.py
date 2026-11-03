@@ -21,7 +21,7 @@ from __future__ import annotations
 import fnmatch
 import re
 from dataclasses import dataclass
-from typing import Any, Iterable, Mapping
+from typing import Any, Callable, Iterable, Mapping
 
 from .declarations import schema_version
 from .drawing_schema import (
@@ -147,53 +147,80 @@ def _under(path: str, directory: str) -> bool:
     return path == directory or path.startswith(directory + "/")
 
 
-def _target_file(target: str) -> str | None:
-    """unittest 目标 → 它**唯一可能的**来源文件（仓库相对 POSIX）；无法确证时 ``None``。
+@dataclass(frozen=True)
+class TargetFile:
+    """一个 unittest 目标解出的**来源文件**事实（由读取层提供，纯函数消费）。
 
-    只认两种能纯语法确证的形式（不读工作树，宁可不认也不误放行）：
-
-    - ``包.模块``（恰好两段）→ ``包/模块.py``；
-    - **直接**位于仓库根或 discover 起始目录下的 ``xxx.py``（不带 ``/``）。
-
-    更深的点号（``tests.test_x.Case.test_y``）分不清"类/方法"还是"子包"，带 ``/`` 的
-    文件路径又分不清中间目录是不是包，两者都不认——那类 AC 由显式步骤执行，不能拿
-    discover 的结果冒充。
+    ``path`` 是仓库相对 POSIX 文件路径；``packages`` 是从仓库根到该文件之间**含
+    ``__init__.py``、能被 unittest 发现递归进去**的目录集合。纯函数拿这两样判
+    “这个目标会不会被那条 discover 收集”，不再按点号段数猜。
     """
-    token = target.strip().replace("\\", "/")
-    while token.startswith("./"):
-        token = token[2:]
-    if not token or token.startswith("/") or re.match(r"[A-Za-z]:", token):
-        return None
-    if token.endswith(".py"):
-        if "/" in token:
-            return None
-        return token
-    dotted = token.split(".")
-    if len(dotted) != 2:
-        return None
-    if any(not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", part) for part in dotted):
-        return None
-    return f"{dotted[0]}/{dotted[1]}.py"
+
+    path: str
+    packages: frozenset[str] = frozenset()
 
 
-def _discover_covers(step: _CommandKey, target: _CommandKey) -> bool:
+def _under(path: str, directory: str) -> bool:
+    """``path`` 是否在目录之下（目录 ``.`` 表示整个仓库）。"""
+    if directory == ".":
+        return True
+    return path == directory or path.startswith(directory + "/")
+
+
+def _discoverable(path: str, packages: frozenset[str], start: str) -> bool:
+    """从 ``start`` 出发 discover 能不能走到这个文件：中间目录必须都是包。
+
+    直接落在 ``start`` 目录里的测试文件不需要包标记（discovery 就在起始目录收集）；
+    更深的每一层目录都要有 ``__init__.py``，否则 discovery 不会递归进去。
+    """
+    parent = path.rsplit("/", 1)[0] if "/" in path else "."
+    if parent == start or start == ".":
+        # start 为 "." 时，从仓库根到文件父目录的每一层都要是包（"tests" 自己也要）。
+        chain = []
+        current = parent
+        while current not in (".", "") and _under(current, start):
+            chain.append(current)
+            current = current.rsplit("/", 1)[0] if "/" in current else "."
+        if start != ".":
+            chain = [item for item in chain if item != start]
+        return all(item in packages for item in chain)
+    if not _under(parent, start):
+        return False
+    chain = []
+    current = parent
+    while current != start and current not in (".", ""):
+        chain.append(current)
+        current = current.rsplit("/", 1)[0] if "/" in current else "."
+    return all(item in packages for item in chain)
+
+
+def _discover_covers(
+    step: _CommandKey,
+    target: _CommandKey,
+    resolve_target: Callable[[str], TargetFile | None] | None,
+) -> bool:
     """整仓 discover 是否真的跑到了这条 unittest 目标（P0 口径，见 DRAWING-CODES 8.16）。
 
     判据：目标必须**恰好一个**、不带会改变收集范围的选项；步骤必须是 discover 且只带
-    ``-s/-t/-p``；目标来源文件必须落在 ``-s``（且 ``-t``）之下并匹配 ``-p``
-    （默认 ``test*.py``）。反向不放宽：多目标、``-k`` 等收窄选项、范围外目标、
-    目标自带选项，一律不算执行；目标形式无法确证来源文件时也不认（:func:`_target_file`）。
+    ``-s/-t/-p``；目标的**来源文件**（由 ``resolve_target`` 从工作树解出——点号段数
+    分不清“类/方法”和“子包”，所以不猜）必须落在 ``-s``（且 ``-t``）之下、中间目录
+    都是包、basename 匹配 ``-p``（默认 ``test*.py``）。没有 resolver（表驱动调用）
+    或解不出来时**不认覆盖**；反向同样不放宽：多目标、``-k`` 等收窄选项、范围外目标、
+    目标自带会改变收集范围的选项，一律不算执行。
     """
-    if len(target[1]) != 1 or target[2]:
+    if len(target[1]) != 1 or target[2] or resolve_target is None:
         return False
     scope = _discover_scope(step)
     if scope is None:
         return False
-    path = _target_file(target[1][0])
-    if path is None:
+    resolved = resolve_target(target[1][0])
+    if resolved is None:
         return False
+    path = resolved.path
     start, top, pattern = scope
     if not _under(path, start) or not _under(path, top):
+        return False
+    if not _discoverable(path, resolved.packages, start):
         return False
     return fnmatch.fnmatchcase(path.rsplit("/", 1)[-1], pattern)
 
@@ -226,11 +253,15 @@ def command_key(command: Any) -> _CommandKey:
     return (module, tuple(tokens[1:]), ())
 
 
-def _covers(step: _CommandKey, target: _CommandKey) -> bool:
+def _covers(
+    step: _CommandKey,
+    target: _CommandKey,
+    resolve_target: Callable[[str], TargetFile | None] | None = None,
+) -> bool:
     """步骤是否执行了目标命令。
 
     ``unittest`` 允许一个步骤跑多个测试目标（目标集合是步骤集合的子集），
-    但选项必须逐项相同；唯一例外是步骤本身是 ``discover``：它按发现范围覆盖
+    但选项必须逐项相同；唯一例外是步骤本身是 ``discover``：它按**来源文件**覆盖
     范围内被点名目标的用例（:func:`_discover_covers`），反向不放宽。
     其他命令必须逐参数相同（含顺序与重复）。
     """
@@ -242,7 +273,7 @@ def _covers(step: _CommandKey, target: _CommandKey) -> bool:
         # 目标是整仓 discover：只有同范围的 discover 步骤才算执行。
         return _discover_marked(step) and step[1] == target[1] and step[2] == target[2]
     if _discover_marked(step):
-        return _discover_covers(step, target)
+        return _discover_covers(step, target, resolve_target)
     return step[2] == target[2] and set(target[1]) <= set(step[1])
 
 
@@ -379,9 +410,18 @@ def _requirement_ids(prd_block: Any) -> set[str]:
 
 
 def check_deliverable_trace(
-    block: dict[str, Any], prd_block: Any, findings: list[dict[str, str]]
+    block: dict[str, Any],
+    prd_block: Any,
+    findings: list[dict[str, str]],
+    *,
+    resolve_target: Callable[[str], TargetFile | None] | None = None,
 ) -> None:
-    """REQ-62：交付物回指与 command 型 AC 的步骤覆盖。"""
+    """REQ-62：交付物回指与 command 型 AC 的步骤覆盖。
+
+    ``resolve_target`` 由读取层提供（``drawing.resolve_test_target``）：把 AC 的
+    unittest 目标解成真实来源文件与包边界，供 discover 覆盖判定；不传时 discover
+    覆盖一律不认（表驱动调用不许拿“可能的路径”当证据）。
+    """
     ac_index = _ac_index(prd_block)
     requirements = _requirement_ids(prd_block)
     for position, task in enumerate(tasks_of(block)):
@@ -426,7 +466,7 @@ def check_deliverable_trace(
             if cmd is None:
                 continue
             target = command_key(cmd)
-            if any(_covers(key, target) for key in keys):
+            if any(_covers(key, target, resolve_target) for key in keys):
                 continue
             add(
                 findings,

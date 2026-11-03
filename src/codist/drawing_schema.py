@@ -162,9 +162,10 @@ def check_structure(
 ) -> None:
     """顶层与容器的结构 / 类型检查；深层字段由各语义检查按专用码报告。
 
-    ``as_if_version`` 只改**版本门**（``audit`` 用 ``@4`` 规则体检老图），不改块、
-    不改 ``check_schema`` 对声明版本的判定：声明版本仍按原文校验，越界字段仍按
-    声明的版本报 ``E_FIELD_UNKNOWN``。
+    ``as_if_version`` 替换**整道版本门**（字段闭集与类型规则都按它判），``audit``
+    用它按 ``@4`` 体检老图；不传时按块里声明的版本判（正式 check 的路径）。
+    两种情况下 ``check_schema`` 对声明版本本身的判定都照做（未知版本仍报
+    ``E_SCHEMA_UNSUPPORTED``）。
     """
     # confirmation 只在 full 阶段由 check_confirmation 判定（E_CONFIRMATION_MISSING），
     # 结构层只做“若存在则类型正确”，否则 list 阶段会被必填字段挡住。

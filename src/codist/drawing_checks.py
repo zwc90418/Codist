@@ -15,7 +15,7 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Iterable, Mapping
+from typing import Any, Callable, Iterable, Mapping
 
 from .drawing_arch import check_architecture, check_wiring
 from .drawing_artifact import check_artifacts
@@ -58,6 +58,7 @@ def run_checks(
     referenced_drawings: Mapping[str, dict] | None = None,
     registry_entries: Iterable[dict] | None = None,
     as_if_version: int | None = None,
+    resolve_target: Callable[[str], Any] | None = None,
 ) -> None:
     """按“图 → 追溯 → 架构 → 接线 → 步骤”顺序执行全部语义检查。
 
@@ -74,12 +75,12 @@ def run_checks(
     check_architecture(block, findings)
     check_wiring(block, findings)
     check_steps(block, findings)
-    check_task_contracts(block, findings)
+    check_task_contracts(block, findings, as_if_version=as_if_version)
     version = (
         as_if_version if as_if_version is not None else schema_version(block.get("schema"))
     )
     if version is not None and version >= 3:
-        check_deliverable_trace(block, prd_block, findings)
+        check_deliverable_trace(block, prd_block, findings, resolve_target=resolve_target)
         check_selfproof(
             block, prd_block, findings,
             prd_versions=prd_versions,

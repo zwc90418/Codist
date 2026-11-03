@@ -33,7 +33,7 @@ cd Codist
 | 测试 | **1187 个离线测试**，0 skip（第 8 轮注册后复跑） |
 | 门禁 | `prd check`（exit 0，仍有 `E_AC_UNREACHABLE` warning）/ `sources check --prd` / `claims check` / `milestones check` / `plan --check` / 9 张图 `drawing check --stage list` / `ledger verify --full` / `doctor` / `portability check --all`（清理 0、冻结 69）= **全 0**（2026-11-03 第 8 轮复核） |
 | M1 收口摘要 | `c3126a3b…`（exit 0 / gaps 0 / self_skipped 0；`content_digest = 918fd81f…`，`event_digest_matches = false`）；seq 75 历史值 `ea5c7ec5…` 是漂移，不重写 |
-| M2 收口摘要 | 仍是 seq 108 的 `568d71b3…`；今天重跑是 `be1a5022…`（**`event_digest_matches = false`**）。第 8 轮**没有**重收口：4 张图还在 `@2`，见 §1.4 |
+| M2 收口摘要 | 仍是 seq 108 的 `568d71b3…`；`event_digest_matches = false`。第 8 轮开工时重跑是 `be1a5022…`，两张图注册后重跑变成 `5f629e7a…`（每注册一张图都会改摘要）。第 8 轮**没有**重收口：4 张图还在 `@2`，见 §1.4 |
 | 交接 HEAD | **以 `git rev-parse HEAD` 为准**；本轮提交见 `dispatch/M2/round-2026-11-04a-report.md` |
 
 **历史版本（保留，不删）**：`DRW-0005` rev3（`@3`，`drawing_hash = df168b59…`，override seq 111 / validated seq 112）与 rev4（`@3`，`682704d1…`，seq 113 / 114）都是已注册历史事实，未原地改写；rev3/rev4 的评审见 `reviews/DRW-0005.rev3.md`、`reviews/DRW-0005.rev4.md`。
@@ -61,9 +61,10 @@ cd Codist
 
 - **落地**：`discover` 证据口径（整仓 `unittest discover` 覆盖 `-s/-t/-p` 范围内能被发现的目标，反向不放宽）；新增 `codist.drawing audit`（按 `@4` 规则给已注册老图出只读体检单，带 `as_if_schema`，不注册、不判注册态）；`DRW-0009` rev2、`DRW-0004` rev3 升 `@4` 并注册（audit 分别为 4 → 0、22 → 0）。
 - **没落地、要 operator 定**（详见 `dispatch/M2/round-2026-11-04a-blocked.md`）：
-  - **B-1**：`E_ENTRY_CROSS_AUTHORITY` 只能表达“双属主”（`created_by` + 一个字符串 `resolution_by`），而 `DRW-0003/0007/0008/0010` 的入口忠实串起 3–7 个任务的模块，升 `@4` 会有 8/5/7/5 条该码无法在不缩小声明的前提下关闭。待定：扩表达力（created 形式的 `resolution_by` 收字符串数组，校验同 ref 形式）还是认账留 `@2`。
-  - **B-2**：`DRW-0002` rev22（只改 handover 的 `capability_ref`）被 `E_TRACE_OUT_OF_SCOPE` 拒——`scope` 里的 REQ-73 今天归 M2，新 revision 必须 `scope ⊆ M1`；要注册就得删 scope/traces（缩范围），需 operator 同意。工作树改动已回滚，账本没写事件。
+  - **B-1**：`E_ENTRY_CROSS_AUTHORITY` 只能表达“双属主”（`created_by` + 一个字符串 `resolution_by`）。`DRW-0007/0008/0010` 的入口忠实串起 5 / 4 / 2 个外部属主的模块，没有不缩声明的合规路；`DRW-0003` 有一条改图语义的 `ref` 路（4 类符号由 DRW-0002 的 `codist.drawing check` / `codist.prd_revision scan` 行使）。codex round8 判定“把 `resolution_by` 扩成数组”是**放宽 REQ-58/AC-74 的属主上限**，需需求授权 + 契约版本化，不是纯类型补齐。
+  - **B-2**：`DRW-0002` rev22（只改 handover 的 `capability_ref`）被三道门连拒——scope 门（REQ-73 今天归 M2）→ 删了会 `E_TRACE_EMPTY`/`E_TRACE_AC_UNCOVERED` → 首次注册新 revision 必须 `@4`。工作树改动已回滚，账本没写事件；只能并入将来一次完整 `@4` 升版。
   - **因此没有第 2 条 `milestone.closed`**：M2 的旧收口 seq 108 仍是唯一收口事件，`event_digest_matches` 仍为 `false`。
+- **欠账同步**：REQ-74 的三条实现缺口（重开取回写权、repair/fix-only 限制、写权回收）与 `--help` 不是接线证据、`E_ENTRY_CROSS_AUTHORITY` 的属主上限，都已写进 `docs/TODO.md`（带 owner 与到期）。
 - **账本预算**：授权 7 条图 override + 1 条重收口，本轮用掉 2 条 override + 2 条 validated（seq 117–120）；剩余 5 条 override 与重收口留到 B-1/B-2 决定之后。
 
 ## 2. 已经做完的（可以依赖的事实）

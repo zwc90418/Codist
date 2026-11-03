@@ -35,6 +35,7 @@ from .drawing import (
     load_checker,
     load_referenced_drawings,
     read_document,
+    test_target_resolver,
 )
 from .drawing_checks import run_checks
 from .drawing_codes import is_blocking
@@ -72,13 +73,19 @@ def audit_block(
     artifact_dir: str | Path | None = None,
     root: str | Path = ".",
     strict: bool = True,
+    resolve_target: Any = None,
 ) -> list[dict[str, str]]:
     """按 ``AS_IF_VERSION`` 跑语义检查；不写盘、不判注册态、不改块。
 
     结构错短路（与 ``validate_machine`` 同一口径）：图本身残缺时后面的语义检查
     只会在错数据上产生噪音。传入 ``findings`` 时结果同时追加进去，便于与其他
     检查合并。``prd_versions`` 是 PRD 已登记版本集合（判 ``prd_registered(PRD,N)``
-    是否真实，缺了会把历史版本误报成不真实）。
+    是否真实，缺了会把历史版本误报成不真实）。``resolve_target`` 由
+    :func:`codist.drawing.test_target_resolver` 提供（discover 覆盖判定要真实来源
+    文件）；不传时 discover 覆盖一律不认。
+
+    **预期检查器缺失直接报错**（不静默跳过）：体检少跑一个检查器却给出一份干净
+    报告，比拒绝更糟（codex round8b P1）。
     """
     result: list[dict[str, str]] = []
     check_structure(block, "list", result, as_if_version=AS_IF_VERSION)
@@ -86,7 +93,14 @@ def audit_block(
         check_ids(block, result)
         for spec in AUDIT_CHECK_MODULES:
             function = load_checker(spec)
-            if function is not None:
+            if function is None:
+                raise RuntimeError(
+                    f"体检需要的检查器 {spec.module}.{spec.attr} 加载不到；"
+                    "拒绝给一份“少了检查”的干净报告"
+                )
+            if spec.module == "declarations":
+                function(block, result, root, as_if_version=AS_IF_VERSION)
+            else:
                 function(block, result, root)
         run_checks(
             block,
@@ -96,6 +110,7 @@ def audit_block(
             referenced_drawings=referenced,
             registry_entries=registry_entries,
             as_if_version=AS_IF_VERSION,
+            resolve_target=resolve_target,
         )
         check_prd_consistency(
             block,
@@ -164,6 +179,7 @@ def audit_drawing(root: str | Path, target: str, *, strict: bool = True) -> dict
         artifact_dir=Path(root) / "prd",
         root=root,
         strict=strict,
+        resolve_target=test_target_resolver(root),
     )
     return {
         "drawing": block.get("drawing_id") if isinstance(block.get("drawing_id"), str) else "",
