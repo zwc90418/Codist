@@ -5,6 +5,8 @@
 - ``drawing_graph``：依赖图、入口可达、集成任务、PRD 追溯与 scope 覆盖；
 - ``drawing_arch``：层 / 模块 / 上限 / 触发器声明 / authority / 接线；
 - ``drawing_task``：任务交付物、可判定断言与语义禁区；
+- ``drawing_selfproof``：``@3`` 的交付物追溯与自证一致性；
+- ``drawing_artifact``：``@3`` 的产物闭包（L1.5，谁生产/谁消费/顺序）；
 - 本模块：步骤、done_when、命令可移植性、forbidden，并负责汇总。
 
 契约见 ``reqdiscuss/codist/DRAWING.draft.md`` §7.4 与 §8。
@@ -16,6 +18,7 @@ import re
 from typing import Any
 
 from .drawing_arch import check_architecture, check_wiring
+from .drawing_artifact import check_artifacts
 from .drawing_graph import check_graph, check_traces
 from .drawing_selfproof import check_deliverable_trace, check_selfproof
 from .drawing_schema import (
@@ -35,6 +38,7 @@ from .declarations import schema_version
 __all__ = [
     "check_all",
     "check_architecture",
+    "check_artifacts",
     "check_graph",
     "check_steps",
     "check_task_contracts",
@@ -66,6 +70,7 @@ def run_checks(
     if version is not None and version >= 3:
         check_deliverable_trace(block, prd_block, findings)
         check_selfproof(block, prd_block, findings, prd_versions=prd_versions)
+        check_artifacts(block, findings)
 
 
 check_all = run_checks

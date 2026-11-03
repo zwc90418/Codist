@@ -67,7 +67,7 @@
 ### 3.1 三个新概念
 
 1. **产物（artifact）**：文件、符号（`module#attr`）、入口（EP）、事件类型、配置项——任何"被生产出来、后面能被消费"的东西。
-2. **任务契约**：每个任务声明 `produces[]` 与 `consumes[]`（任务级；步骤级**不**新增字段，见 §3.4）。
+2. **任务契约**：每个任务声明 `produces[]` 与 `consumes[]`（任务级；步骤级**不**新增字段，见 §3.4）。**§3.8.1 已修订为交付物级**，以交付物为粒度判“哪个产物无人消费”。
 3. **能力（capability）**：`produces` 的每一项必须回指 REQ/AC（"这条需求需要这个产物"）；无法回指的中间产物必须显式登记为 `infrastructure`，并写理由与所有者。
 
 ### 3.2 判定（新增一层，暂称 L1.5）
@@ -77,10 +77,10 @@
 - **顺序**：消费必须发生在生产之后——同任务内按步骤序号，跨任务按依赖闭包；违反 → `E_STEP_CONSUMES_BEFORE_PRODUCE`。
 - **闭包**：某任务消费的产物，生产者必须在它的依赖闭包里（`depends_on` + `task_accepted` 传递）；否则 → `E_CONSUME_OUTSIDE_DEPENDENCY`。
 - **无人生产**：消费的产物没有任何任务 `produces` → `E_ARTIFACT_UNPRODUCED`。
-- **无主生产**：`produces` 里既没有 REQ/AC 回指、也没登记 `infrastructure` → `E_ARTIFACT_UNTRACED`。
+- **无主生产**：`produces` 里既没有 REQ/AC 回指、也没登记 `infrastructure` → `E_ARTIFACT_UNTRACED`（**不单独实现**；由 `E_DELIVERABLE_NO_REQ` 承担，见 §3.8.3）。
 - **需求未兑现**：某 REQ/AC 被 traces 认领，但其对应产物没有出现在任何 `produces` → `E_TRACE_WITHOUT_ARTIFACT`。
-- **顺序自证**：`depends_on` 与产物依赖不一致（声明了依赖但没有消费关系，或有消费但没声明依赖）→ warning `W_ORDER_DECLARED_ONLY`（先报不拒）。
-- **产物无人消费**：`produces` 的产物没有任何消费者、也不是最终验收产物 → warning `W_ARTIFACT_UNUSED`。
+- **顺序自证**：`depends_on` 与产物依赖不一致（声明了依赖但没有消费关系，或有消费但没声明依赖）→ warning `W_ORDER_DECLARED_ONLY`（先报不拒；**只判消费关系缺失的方向**，见 §3.8.5）。
+- **产物无人消费**：`produces` 的产物没有任何消费者、也不是最终验收产物 → warning `W_ARTIFACT_UNUSED`（**§3.8.3 修订为 block `E_ARTIFACT_UNUSED`**，03 反例必须被拒）。
 
 ### 3.3 PRD 侧：不新增 `capabilities[]`
 
@@ -119,7 +119,7 @@ D-2 折中（Claude 主张删、我主张留一半）：
 | `entrypoint.e2e.cmd` 签名必须等于 `invoke` | 10 e2e 不证明入口 | `E_E2E_MISMATCH` |
 | scope 的 REQ 必须属于 `docs/plan.milestones.json` 里该 milestone 的 REQ 集 | 07 跨里程碑 | `E_SCOPE_MILESTONE_MISMATCH` |
 
-阶段 2（产物/能力模型，`@3`）：任务级 `produces[]` / `consumes[]`（D-4 折中：默认从 `declarations`/`authority_of`/`run.cmd` 派生，派生不出的才允许显式登记）；DAG 判定同 §3.2；这一层才真正覆盖 01/02/04 这类"产物不存在或没人生产"的语义。
+阶段 2（产物/能力模型，`@3`）：**交付物级** `produces[]` / `consumes[]`（§3.8.1 修订；D-4 折中：默认从 `declarations`/`authority_of`/`run.cmd` 派生，派生不出的才允许显式登记）；DAG 判定同 §3.2；这一层才真正覆盖 01/02/04 这类"产物不存在或没人生产"的语义。
 
 ### 3.6 根治模型：双向追溯图
 
@@ -192,6 +192,124 @@ operator 2026-11-01 澄清：收据就是**会话里的授权**，不需要机�
 - M2 只做两件事：（a）在 `docs/M2-INPUT-GAPS.md` 与本节留下细化清单；（b）从本轮起按 §3.7.4 实践，给 M4 留样板。
 - 实现 REQ-72 时必须定稿：评审者通道与模型、按制品分组的检查清单、评审结论的归宿（复用 REQ-57 的"关闭或立欠账"）、与 `confirmation` 块的关系、驳回后的处置（改产物 / operator.override）。**现在不展开。**
 
+## 3.8 产物闭包的落地口径（2026-11-03 修订）
+
+REQ-71 的实现落在 `src/codist/drawing_artifact.py`，夹具见
+`tests/fixtures/executability/01-missing-producer.json` 与
+`03-unused-deliverable.json`，收据见 `tests/test_artifact_closure.py`。本节记录与
+§3.1 / §3.2 / §6 的差异，以及为了不误报而划的边界。
+
+### 3.8.1 产物声明放在交付物上，不放任务级
+
+§3.1 设想的是任务级 `produces[]` / `consumes[]`；落地改成**交付物级**：
+
+- `deliverables[].produces[]`：`{kind, ref, step?}`，`kind` 闭集为
+  `symbol | module | entrypoint | command | error_code | test`，`ref` 非空，
+  `step` 可选，必须是本任务某个 `step.run.id`。
+- `deliverables[].consumes[]`：`{kind, ref}`。
+- `deliverables[].not_consumed{owner, reason}`：只用于显式豁免“该交付物的产物没有
+  消费者”，owner / reason 都必须非空。
+- `architecture.entrypoints[].consumes[]`：`{kind, ref}`。
+
+理由：产物无人消费（03）必须精确到“某个交付物生产的某个产物”，任务级声明只能
+证明任务整体有产出，判不了是哪一个交付物没人用；而交付物本来就是 REQ-62 的追溯
+单位，产物回指与需求回指落在同一对象上，避免再发明一套 task 级契约。这个修订也
+意味着 §6 里“任务新增 `produces[]`/`consumes[]`”应读作“任务下的交付物新增”；
+`@3` 的产物字段**不进** `DECLARATION_KEYS`（`declarations.py` 的 21 键闭集不动）。
+
+### 3.8.2 生产者与消费者索引
+
+生产者：
+
+- 显式 `deliverables[].produces`（唯一参与“产物无人消费”判定的来源）；
+- 隐式：每个入口生产 `{kind:"entrypoint", ref:EP-xx}`，生产者是 `created_by`；
+- 隐式：每个任务的 `declarations.authority_of` 符号生产
+  `{kind:"symbol", ref:模块#符号}` 与 `{kind:"module", ref:模块id}`，生产者是该任务；
+- 隐式生产者只回答“这个消费找不找得到生产者”，**不参与** unused 判定——否则每个
+  入口、每个 authority 符号都会被报成无人消费。
+
+消费者：
+
+- 显式 `deliverables[].consumes` / `entrypoints[].consumes` **永远参与**，所以能报
+  “无人生产”（`E_ARTIFACT_UNPRODUCED`）；
+- 步骤派生：`unittest` 的每个非选项测试目标 → `{kind:"test", ref:目标}`；
+  `-m 模块 ...` → `{kind:"module", ref:模块}`；两者都额外派生
+  `{kind:"command", ref:归一化命令}`（复用 `drawing_selfproof.command_key`，去掉
+  `{python} -m` 与可选段 `[...]`）；
+- **关键边界**：派生消费只在图里已存在同名生产者时才参与依赖/顺序判定。否则
+  现有 12 组夹具里“步骤跑了一个普通测试”会被全部误报成“消费了无人生产的产物”；
+  显式 `consumes` 不受此限制。
+
+### 3.8.3 六条判定与两条 warning
+
+| 码 | severity | 判据 |
+|---|---|---|
+| `E_ARTIFACT_UNPRODUCED` | block | 显式消费的产物没有任何生产者 |
+| `E_CONSUME_OUTSIDE_DEPENDENCY` | block | 生产者不在消费者的 `depends_on` 闭包（含自己）里；01 命中 |
+| `E_STEP_CONSUMES_BEFORE_PRODUCE` | block | 同一任务自证缺少 `produces[].step` 的先后证据 |
+| `E_ARTIFACT_UNUSED` | block | 显式 `produces` 的产物没有任何显式/派生/入口消费者，且没有有效豁免 |
+| `E_TRACE_WITHOUT_ARTIFACT` | block | 声明了显式 `produces` 的任务，`traces.req_refs` 的每条 REQ 都要被某个“带 produces 且 req_refs 回指它”的交付物认领 |
+| `W_ARTIFACT_UNUSED_EXEMPT` | warn | 有效 `not_consumed` 豁免生效时发一条，message 带 owner 与 reason |
+| `W_ORDER_DECLARED_ONLY` | warn | 声明了产物字段的任务，`depends_on` 的边没有对应产物消费关系 |
+
+两处与 §3.2 原文不同，都是本轮任务书要求的设计修订：
+
+1. **`E_ARTIFACT_UNUSED` 从 warning 升级为 block**。§3.2 原写
+   `W_ARTIFACT_UNUSED`（“先报不拒”），但 03 反例必须被拒，否则“交付物无人消费”
+   仍然只是账面提示。warning 只剩“显式豁免”与“顺序只靠声明”两类。
+2. **`E_ARTIFACT_UNTRACED` 不单独实现**。§3.2 的“产物无主”由现有
+   `E_DELIVERABLE_NO_REQ` 承担：交付物必须有 `req_refs` 或
+   `infrastructure{owner,reason}`，而 `produces` 属于该交付物；同一事实不报两次。
+   映射写在这里，避免下轮误以为漏了一条码。
+
+### 3.8.4 同一任务自证不许默认合法
+
+“同一任务先写测试后实现”不能靠沉默放行，必须有可判据：
+
+- 派生步骤消费本任务产物：只有存在 `produces[].step`，且其 `steps[].n`
+  **严格小于**消费步骤的 n，才算“先产后用”。同一步既生产又消费不算证据。
+- 显式 `deliverables[].consumes` 指向本任务自己的产物：交付物级消费发生在全部步骤
+  之后，但仍要求该产物有 `produces[].step` 证据；没有就报
+  `E_STEP_CONSUMES_BEFORE_PRODUCE`，message 点明“同一任务自证”。
+- 只有隐式生产者（authority / 入口 / 模块）而没有 step 证据时，同样不算。
+- 多生产者时逐个候选判定，**必须存在一个可用的生产者**：闭包内的其他任务生产者，
+  或本任务带合规 step 证据的生产者。所有候选都不合格才报，且每个消费事实只报一条：
+  若有闭包外的其他任务生产者 → `E_CONSUME_OUTSIDE_DEPENDENCY`；否则（只有本任务但
+  没有合规 step 证据）→ `E_STEP_CONSUMES_BEFORE_PRODUCE`。不许因为“本任务也生产”
+  就跳过外部依赖，也不许因为“外部也生产”就跳过同任务自证。
+
+### 3.8.5 不误报的边界与已知欠账
+
+- `E_TRACE_WITHOUT_ARTIFACT` 只判“声明了显式 `produces`”的任务；存量 `@3` 夹具
+  没有这个字段，不因缺产物被追责（否则会给旧图制造噪音）。
+- `W_ORDER_DECLARED_ONLY` 只判声明了 `produces` / `consumes` 的任务，且只判
+  “有 `depends_on` 边、没有消费背书”这个方向；“有消费、没依赖”由
+  `E_CONSUME_OUTSIDE_DEPENDENCY` 负责，不重复报。
+- 隐式 `module` 生产者的 ref 是**模块 id**（authority 符号的 `模块id#符号` 左半），
+  不是 `-m codist.xxx` 的命令模块名；两者目前不做 path_prefix 映射，派生模块消费
+  常常匹配不到隐式模块生产者。这是已知欠账（`docs/TODO.md`）。
+- 同一产物有多个显式生产者时，只要求“有一个生产者在闭包里 / 有一个更早的 step”，
+  不判重复生产；重复生产的歧义留给评审。
+- **派生消费只在图里已有同名生产者时判**：把 01 反例的 `produces` 声明删掉，
+  T01 步骤里的 `tests.test_late` 就不再被当作“已声明产物”的消费，检查会静默。
+  这不是本层能区分的“外部已有产物”与“本图应生产产物”——输入里没有声明，机器
+  不得凭空认定某个测试必须由本图生产。作为**声明完整性欠账**登记在
+  `docs/TODO.md`；回归用例 `test_deleting_producer_declaration_silences_derived_consumption`
+  锁定该边界，下一张 `@3` 图或 REQ-71 后续评估是否要求“每个被步骤消费的测试/模块
+  都必须有本图生产者声明”。
+
+### 3.8.6 版本与出口
+
+- 产物字段只在 `codist/drawing@3` 登记：`@2` 及更早出现 `produces` / `consumes` /
+  `not_consumed` / `entrypoints[].consumes` 仍报 `E_FIELD_UNKNOWN`，产物层不运行
+  （`@1/@2` 只读兼容，语义不扩）。
+- 拒绝只看 `severity == "block"`：`drawing.check_file` 只有 block findings 才提前
+  返回；只有 warning 时继续注册/落盘并把 warning 原样交回。`drawing.main` 用
+  `drawing_codes.is_blocking` 决定 exit 0/2。这样 `W_ARTIFACT_UNUSED_EXEMPT` 才是
+  真豁免，而不是“换个码继续拒”。
+- REQ-64 的严格门不变：`E_AC_UNREACHABLE` 在出图侧仍是 **block**（`drawing.py`
+  `_unreachable_ac_findings`），不得被 warning 口径放过。
+
 ## 4. 新需求候选（PRD rev13 用；编号已定，连续 62–72）
 
 | 候选 | 需求 | 里程碑 | 归属图 | 验收（草案） |
@@ -233,23 +351,27 @@ operator 2026-11-01 澄清：收据就是**会话里的授权**，不需要机�
 
 ## 6. Schema 影响
 
-- `drawing` 从 `@2` 升 `@3`：任务新增 `produces[]`/`consumes[]`，产物条目 `{kind, ref, note?}`；`@2` 只读兼容（不判 L1.5，不加严判），新规则只对 `@3` 生效（C-1）。
+- `drawing` 从 `@2` 升 `@3`：**交付物**新增 `produces[]` / `consumes[]` /
+  `not_consumed`，入口新增 `consumes[]`（§3.8 的落地口径；§3.1 的任务级设想已被
+  §3.8.1 取代）。产物条目 `{kind, ref, step?}`；`@2` 只读兼容（不判 L1.5，不加严判，
+  也不接受这些字段——出现即 `E_FIELD_UNKNOWN`），新规则只对 `@3` 生效（C-1）。
 - `prd` **不升版**：rev13 仍是 `@2`，只新增 REQ/AC/`glossary` 条目。
 - `plan.milestones.json` 随 PRD rev13 重新 confirm（`object.rev = 3`），`requirement_milestone` 增加新 REQ 的归属。
 
 ## 7. 迁移与风险
 
 - 现有 DRW-0001/0002 是 `@2`，不强制回填；M2 新图必须 `@3`，否则 L1.5 没有输入。DRW-0002 在 M2 只做 `ledger_core` 显式移交（rev16，`@2` 不变）。
-- "产物清单"是新增事实源，会有"声明了但实际没用"的漂移风险 → 用 `W_ARTIFACT_UNUSED` 和评估器暴露，不假装精确。
+- "产物清单"是新增事实源，会有"声明了但实际没用"的漂移风险 → 用 block 码 `E_ARTIFACT_UNUSED` 直接拒（显式豁免降为 `W_ARTIFACT_UNUSED_EXEMPT`）与评估器暴露，不假装精确（§3.8.3 的修订）。
 - L1.5 只能证明"按声明可执行"，不能证明"实现正确"；那仍是评审的活——这正是 §3.7 的理由：机器越严，越需要把"机器判不了的"显式交给评审，而不是假装机器全绿就等于对。
 - 制品评审在过渡态是**手工规则**，没有校验器兜底；风险是评审变成盖章。缓解：评审记录必须写具体意见（至少一条）或明确写"无意见及理由"；PRD 的授权必须是 operator 当版确认，不能引用旧授权。
 
 ## 8. 待办（按执行顺序）
 
-1. 反例夹具入库：`tests/fixtures/executability/` 12 组，每组带 `expected_codes`；先作为 DRW-0004 的 AC 输入。**已完成（2026-11-03）：12 组 + `prd.json`，收据 `tests/test_drawing_selfproof.py`。**
+1. 反例夹具入库：`tests/fixtures/executability/` 的 12 组，每组带 `expected_codes`；先作为 DRW-0004 的 AC 输入。**已完成（2026-11-03）：12 组 + `prd.json`，收据 `tests/test_drawing_selfproof.py`。2026-11-03 第 5 轮 R1 补齐 01/03，共 14 组（01/03 属 REQ-71 产物层）。**
 2. PRD rev13：登记 REQ-62…REQ-71（M2）与 REQ-72（M4）+ `glossary` 补 `dispatch`/`receipt`/`verdict`/`finding`/`pass`（D-1）；不注册子句 id 与术语使用侧闭环。变更清单见 `docs/PRD-0001.rev13-delta.md`。
 3. `plan.milestones.json` 重新 confirm（rev3：新 REQ 归属 + M2/M4 起止状态 + prd rev13 哈希）。**已完成：seq 66。**
 4. DRW-0002 rev16：`ledger_core` 显式移交（`@2` 不变）。
-5. DRW-0003 → DRW-0004 → DRW-0005 依序施工；每次注册前按 §3.7.4 出评审记录（PRD 另需 operator 当版确认）。
+5. DRW-0003 → DRW-0004 → DRW-0005 依序施工；每次注册前按 §3.7.4 出评审记录（PRD 另需 operator 当版确认）。**REQ-71 的 L1.5 产物闭包已落地（2026-11-03）：`drawing_artifact.py` + 8.16 新增 5 个 block 码 / 2 个 warning 码，按 §3.8 的口径；`W_ORDER_DECLARED_ONLY` 已实现为 warning（范围见 §3.8.5）。**
 6. M2 收口时用评估器跑 operator 的需求讨论，出"机器通过率 vs 人工待补"的差距报告（外加一段 agent review 记录）。
 7. M4 动工前细化 REQ-72（评审通道与模型、分制品检查清单、结论归宿、驳回处置）。
+8. L1.5 的已知欠账（§3.8.5，逐条见 `docs/TODO.md` 的四条）：隐式 `module` 生产者按模块 id 而不是命令模块名匹配；重复生产歧义不判；`W_ORDER_DECLARED_ONLY` 不覆盖未声明产物字段的任务；删除 `produces` 声明会让派生消费静默（声明完整性边界，回归用例已锁）。随下一张 `@3` 新图评估是否收紧。

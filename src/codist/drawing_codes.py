@@ -1,10 +1,13 @@
-"""图纸校验码闭集（恰好 48 个）与 finding 构造。
+"""图纸校验码闭集与 finding 构造。
 
-码表见 ``reqdiscuss/codist/DRAWING.draft.md`` §8；闭集的意义与 ``codes.py`` 相同：
+码表见 ``docs/DRAWING-CODES.md`` §8；闭集的意义与 ``codes.py`` 相同：
 校验器不许临时发明分类，新增码必须先改契约文档（R4、R6）。
 
-每个码都必须带可执行的 ``fix``——点名加哪个字段、删哪条边、改成什么形状。
-``tests/test_drawing_codes_have_fix.py`` 强制 45 个码都有 fix 且都在契约文档里。
+``E_`` 是 block 码，``W_`` 是 warning 码（只提醒，不单独改变拒绝/放行口径；
+CLI 只对 block findings 退 2，只有 warning 时退 0）。每个码都必须带可执行的
+``fix``——点名加哪个字段、删哪条边、改成什么形状。
+``tests/test_drawing_codes_have_fix.py`` 按 block / warning 两张表强制每个码都有
+fix 且都在契约文档里。
 """
 
 from __future__ import annotations
@@ -75,7 +78,7 @@ DRAWING_CODES: dict[str, Code] = {
         '补 expect:"失败且原因匹配：<具体原因>"，说明红在哪、为什么不是测试自身写错'
     ),
     # §8.8 其他（2）
-    "E_EVIDENCE_UNKNOWN": Code("把 done_when.evidence 改成某个 step 的 run.id，或补上对应 run"),
+    "E_EVIDENCE_UNKNOWN": Code("把 done_when.evidence / produces.step 改成某个 step 的 run.id，或补上对应 run"),
     "E_FORBIDDEN_INVALID": Code('改成仓库相对 POSIX glob，如 ".git/**"，不要绝对路径或 ..'),
     # §8.9 确认与一致性（3）
     "E_CONFIRMATION_MISSING": Code(
@@ -185,6 +188,34 @@ DRAWING_CODES: dict[str, Code] = {
     "E_E2E_MISMATCH": Code(
         "把 e2e.cmd 改成与 invoke 同一个命令（可带 [-flag] 可选段）；e2e 必须证明入口本身"
     ),
+    # §8.16 产物闭包（REQ-71 / AC-90，@3 起）
+    "E_ARTIFACT_UNPRODUCED": Code(
+        "给该产物补显式 produces（deliverables[].produces）、入口声明或 authority 符号；"
+        "显式 consumes 指向的产物必须找得到生产者"
+    ),
+    "E_CONSUME_OUTSIDE_DEPENDENCY": Code(
+        "把生产者任务加进消费者的 depends_on（传递闭包内即可），或把消费它的步骤移到生产者之后"
+    ),
+    "E_STEP_CONSUMES_BEFORE_PRODUCE": Code(
+        "把生产该产物的步骤移到消费步骤之前，或把 produces[].step 指到更早的 run.id"
+    ),
+    "E_ARTIFACT_UNUSED": Code(
+        "让某个显式 consumes / 步骤派生 / 入口 consumes 真正消费该产物；"
+        "确实没有消费者时写 not_consumed{owner,reason} 显式豁免"
+    ),
+    "W_ARTIFACT_UNUSED_EXEMPT": Code(
+        "豁免已记录：确认 owner 与 reason 仍然成立；产物有消费者后删掉 not_consumed",
+        severity="warn",
+    ),
+    "E_TRACE_WITHOUT_ARTIFACT": Code(
+        "给 traces 里每条 REQ 找一条带 produces 且 req_refs 回指它的交付物；"
+        "或把该 REQ 从 traces 摘掉"
+    ),
+    "W_ORDER_DECLARED_ONLY": Code(
+        "给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），"
+        "或在评审里说明为什么只能按声明排序",
+        severity="warn",
+    ),
 }
 
 # 码表九组（存量 8.1–8.9 与 DRW-0002 的 8.10–8.15）；顺序即文档顺序。
@@ -220,7 +251,10 @@ _GROUPED_CODES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("8.16 严判与自证", ("E_DELIVERABLE_NO_REQ", "E_AC_NOT_EXECUTED",
                        "E_ENTRY_CREATOR_UNKNOWN", "E_ENTRY_CREATOR_NOT_AUTHORITY",
                        "E_ENTRY_CROSS_AUTHORITY", "E_STEP_CMD_UNRESOLVED", "E_WIRING_UNWALKED",
-                       "E_E2E_MISMATCH")),
+                       "E_E2E_MISMATCH", "E_ARTIFACT_UNPRODUCED",
+                       "E_CONSUME_OUTSIDE_DEPENDENCY", "E_STEP_CONSUMES_BEFORE_PRODUCE",
+                       "E_ARTIFACT_UNUSED", "W_ARTIFACT_UNUSED_EXEMPT",
+                       "E_TRACE_WITHOUT_ARTIFACT", "W_ORDER_DECLARED_ONLY")),
 )
 CODE_GROUPS: dict[str, str] = {
     code: group for group, codes in _GROUPED_CODES for code in codes
@@ -327,3 +361,12 @@ def drawing_finding(code: str, path: str, message: str) -> dict[str, str]:
         "path": path,
         "message": message,
     }
+
+
+def is_blocking(findings: list[dict[str, str]]) -> bool:
+    """这组 findings 里是否有 block 项；只有 warning 时不算拒绝。
+
+    拒绝/放行只看 ``severity``，不看 code 前缀；``W_*`` 只是把“已豁免但必须
+    让人看见”的事实留在输出里，不能把整张图拒掉。
+    """
+    return any(item.get("severity") == "block" for item in findings)

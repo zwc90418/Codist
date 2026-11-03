@@ -3,6 +3,9 @@
 ``check`` 默认 full：先跑全部检查（结构错短路），通过后按“事件 → 产物 →
 registry”顺序落盘；``--stage list`` 跳过 confirmation 与所有写盘，供确认前自检。
 
+拒绝只看 ``severity == "block"`` 的 findings；只有 ``W_*`` warning 时仍注册/落盘，
+CLI 退 0 并打印 warning（豁免与“仅声明顺序”都不能靠 warning 拒图，也不能被吞掉）。
+
 退出码：0 pass / 2 reject / 3 内部或调用错误 / 4 账本被占用（可重试）。
 契约见 ``reqdiscuss/codist/DRAWING.draft.md``。
 """
@@ -21,7 +24,7 @@ from typing import Any, Iterable, Sequence
 from .canonical import sha256_hex
 from .declarations import register_check
 from .drawing_checks import run_checks
-from .drawing_codes import DRAWING_CODES, drawing_finding
+from .drawing_codes import drawing_finding, is_blocking, terminal_rows
 from .drawing_parse import parse_document
 from .drawing_prd import check_prd_consistency, read_prd_block
 from .drawing_registry import (
@@ -331,7 +334,7 @@ def check_file(
             strict=strict,
         )
         findings = prd_findings + findings
-        if findings:
+        if is_blocking(findings):
             return findings
         register_check(
             block,
@@ -341,10 +344,11 @@ def check_file(
             require_checks=require_checks,
             findings=findings,
         )
-        if findings:
+        if is_blocking(findings):
             return findings
         _commit(root, block, ledger=ledger, locked=True)
-    return []
+    # 只有 warning 时仍然注册/落盘，并把 warning 原样交回调用方——不许静默吞掉。
+    return findings
 
 
 def _validated_payload(block: dict[str, Any], json_hash: str) -> dict[str, Any]:
@@ -420,9 +424,12 @@ def _print_findings(findings: list[dict[str, str]], as_json: bool) -> None:
     if not findings:
         print("pass")
         return
+    rows = terminal_rows()
     for item in findings:
         print(f"{item['code']} {item['path']}: {item['message']}")
-        print(f"  fix: {DRAWING_CODES[item['code']].fix}")
+        row = rows.get(item["code"])
+        if row is not None:
+            print(f"  fix: {row['fix']}")
 
 
 def close_drawing(block: dict[str, Any], root: str | Path = ".", *,
@@ -535,7 +542,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 3
 
     _print_findings(findings, args.as_json)
-    return 0 if not findings else 2
+    return 2 if is_blocking(findings) else 0
 
 
 if __name__ == "__main__":  # pragma: no cover

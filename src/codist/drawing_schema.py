@@ -27,6 +27,8 @@ TASK_REQUIRED = (
 TASK_KEYS = frozenset(TASK_REQUIRED) | {"order_reason"}
 TASK_KINDS = frozenset({"build", "fix", "integration", "baseline"})
 CONFIRMERS = frozenset({"operator", "supervisor"})
+#: ``@3`` 才允许的交付物字段（REQ-71）；``@1/@2`` 出现即 E_FIELD_UNKNOWN。
+ARTIFACT_DELIVERABLE_KEYS = frozenset({"produces", "consumes", "not_consumed"})
 
 DRAWING_ID_PATTERN = r"DRW-\d{4}"
 MILESTONE_PATTERN = r"M\d{1,2}"
@@ -155,7 +157,9 @@ def check_structure(
     _typed(block, _TOP_TYPES, "", findings)
 
     if is_str(block.get("schema")):
-        check_schema(block, findings)
+        version = check_schema(block, findings)
+    else:
+        version = None
     title = block.get("title")
     if is_str(title) and not 1 <= len(title) <= MAX_TITLE:
         add(findings, "E_FIELD_OUT_OF_RANGE", "/title", f"title 长度必须在 1–{MAX_TITLE} 字之间")
@@ -167,10 +171,10 @@ def check_structure(
     elif is_dict(block["scope"]):
         _check_scope(block["scope"], "/scope", findings)
     if is_dict(block.get("architecture")):
-        _check_architecture(block["architecture"], "/architecture", findings)
+        _check_architecture(block["architecture"], "/architecture", findings, version)
     if is_list(block.get("tasks")):
         for index, task in enumerate(block["tasks"]):
-            _check_task(task, f"/tasks/{index}", findings)
+            _check_task(task, f"/tasks/{index}", findings, version)
     for index, item in enumerate(block["forbidden"] if is_list(block.get("forbidden")) else []):
         if not is_str(item):
             add(findings, "E_TYPE_MISMATCH", f"/forbidden/{index}", "forbidden 条目必须是字符串")
@@ -238,10 +242,12 @@ _SPECS: dict[str, tuple[Sequence[str], frozenset[str], Sequence[tuple[str, Any, 
     ),
     "entrypoints": (
         ("id", "kind", "created_by", "invoke", "auth", "limits"),
-        frozenset({"id", "kind", "created_by", "invoke", "auth", "limits", "e2e", "resolution_by"}),
+        frozenset({"id", "kind", "created_by", "invoke", "auth", "limits", "e2e",
+                   "resolution_by", "consumes"}),
         (("id", is_str, "字符串"), ("kind", is_str, "字符串"), ("created_by", is_str, "字符串"),
          ("invoke", is_str, "字符串"), ("auth", is_str, "字符串"), ("limits", is_dict, "对象"),
-         ("e2e", is_dict, "对象"), ("resolution_by", is_str, "字符串")),
+         ("e2e", is_dict, "对象"), ("resolution_by", is_str, "字符串"),
+         ("consumes", is_list, "数组")),
         "entrypoint",
     ),
     "wiring": (
@@ -261,9 +267,17 @@ _SPECS: dict[str, tuple[Sequence[str], frozenset[str], Sequence[tuple[str, Any, 
 
 
 def _check_items(
-    value: Any, path: str, key: str, findings: list[dict[str, str]]
+    value: Any,
+    path: str,
+    key: str,
+    findings: list[dict[str, str]],
+    version: int | None = None,
 ) -> None:
     required, allowed, specs, label = _SPECS[key]
+    if key == "entrypoints" and (version is None or version < 3):
+        # ``consumes`` 是 @3 的产物闭包字段；@1/@2 出现它仍按未定义字段拒绝，
+        # 不许把新 schema 的语义悄悄扩到旧版本（R12 / C-1）。
+        allowed = allowed - {"consumes"}
     if not is_list(value):
         return
     for index, item in enumerate(value):
@@ -281,15 +295,25 @@ def _check_items(
                     add(findings, "E_TYPE_MISMATCH", f"{sub}/{ref_key}", "数组元素必须是字符串")
 
 
-def _check_architecture(item: dict[str, Any], path: str, findings: list[dict[str, str]]) -> None:
+def _check_architecture(
+    item: dict[str, Any],
+    path: str,
+    findings: list[dict[str, str]],
+    version: int | None = None,
+) -> None:
     _required(item, ARCH_REQUIRED, path, findings)
     _unknown(item, ARCH_KEYS, path, findings)
     _typed(item, _ARCH_TYPES, path, findings)
     for key in ("layers", "modules", "forbidden_edges", "entrypoints", "wiring", "adr"):
-        _check_items(item.get(key), f"{path}/{key}", key, findings)
+        _check_items(item.get(key), f"{path}/{key}", key, findings, version)
 
 
-def _check_task(item: Any, path: str, findings: list[dict[str, str]]) -> None:
+def _check_task(
+    item: Any,
+    path: str,
+    findings: list[dict[str, str]],
+    version: int | None = None,
+) -> None:
     if not is_dict(item):
         add(findings, "E_TYPE_MISMATCH", path, "task 必须是对象")
         return
@@ -298,6 +322,16 @@ def _check_task(item: Any, path: str, findings: list[dict[str, str]]) -> None:
     _typed(item, _TASK_TYPES, path, findings)
     if is_str(item.get("kind")) and item["kind"] not in TASK_KINDS:
         add(findings, "E_TYPE_MISMATCH", f"{path}/kind", "kind 只能是 build / fix / integration")
+    if version is None or version < 3:
+        # 版本门控：@3 的产物字段不许悄悄扩到 @1/@2；结构层直接拒绝。
+        for position, deliverable in enumerate(items(item.get("deliverables"))):
+            for key in sorted(ARTIFACT_DELIVERABLE_KEYS & set(deliverable)):
+                add(
+                    findings,
+                    "E_FIELD_UNKNOWN",
+                    f"{path}/deliverables/{position}/{key}",
+                    f"{key} 是 codist/drawing@3 的产物字段，@1/@2 不接受",
+                )
     title = item.get("title")
     if is_str(title) and not 1 <= len(title) <= MAX_TITLE:
         add(findings, "E_FIELD_OUT_OF_RANGE", f"{path}/title", f"title 长度必须在 1–{MAX_TITLE} 字之间")

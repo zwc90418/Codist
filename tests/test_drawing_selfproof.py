@@ -1,9 +1,10 @@
-"""图纸自证收据（AC-88 / REQ-69）。
+"""图纸自证与产物闭包收据（AC-88 / REQ-69、AC-90 / REQ-71）。
 
-12 组反例夹具在 ``tests/fixtures/executability/``：每组是一份完整 ``@3`` 机器块，
+14 组反例夹具在 ``tests/fixtures/executability/``：每组是一份完整 ``@3`` 机器块，
 逐组经“附挂检查器 + 语义检查”跑一遍，必须给出对应的判据码；另有三组放行对照
-（正常图、``resolution_by`` 双属主、``e2e`` 可选段）。``@2`` 及更早只读兼容，
-不跑这一层，所以同一份图降到 ``@2`` 必须不再报严判码。
+（正常图、``resolution_by`` 双属主、``e2e`` 可选段）。01/03 属产物闭包层（L1.5），
+其余 12 组属于自证层。``@2`` 及更早只读兼容，不跑这两层，所以同一份图降到 ``@2``
+必须不再报严判码。
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ from tests.support import ROOT
 
 FIXTURES = ROOT / "tests" / "fixtures" / "executability"
 PRD = json.loads((FIXTURES / "prd.json").read_text(encoding="utf-8"))
-#: 本层（REQ-62 / REQ-69）的判据码；附挂检查器报的别的层不参与夹具比对。
+#: 本层（REQ-62 / REQ-69 / REQ-71）的判据码；附挂检查器报的别的层不参与夹具比对。
 STRICT_CODES = frozenset({
     "E_DELIVERABLE_NO_REQ",
     "E_AC_NOT_EXECUTED",
@@ -41,12 +42,21 @@ STRICT_CODES = frozenset({
     "E_STEP_USES_LATER_ENTRYPOINT",
     "E_DEPENDS_CYCLE",
     "E_PREREQUISITE_UNKNOWN",
+    "E_ARTIFACT_UNPRODUCED",
+    "E_CONSUME_OUTSIDE_DEPENDENCY",
+    "E_STEP_CONSUMES_BEFORE_PRODUCE",
+    "E_ARTIFACT_UNUSED",
+    "W_ARTIFACT_UNUSED_EXEMPT",
+    "E_TRACE_WITHOUT_ARTIFACT",
+    "W_ORDER_DECLARED_ONLY",
 })
 
-#: 本轮 12 组夹具的固定清单（对应设计 §1.1 的场景名）。01/03 属 REQ-71 产物层，
-#: AC-90 的收据目前只测模块可达性（已列欠账）；07 属 REQ-65 里程碑层，本轮补进夹具。
+#: 14 组夹具的固定清单（对应设计 §1.1 的场景名；01/03 属 REQ-71 产物层，
+#: 07 属 REQ-65 里程碑层）。
 FIXTURE_NAMES = (
+    "01-missing-producer",
     "02-later-symbol",
+    "03-unused-deliverable",
     "04-req-without-deliverable",
     "04b-ac-not-executed",
     "05a-hidden-cycle",
@@ -85,7 +95,7 @@ def fixture(name: str) -> dict:
 
 
 class ExecutabilityFixtureTest(unittest.TestCase):
-    def test_twelve_fixtures_are_rejected_with_expected_codes(self) -> None:
+    def test_fourteen_fixtures_are_rejected_with_expected_codes(self) -> None:
         names = sorted(
             path.stem for path in FIXTURES.glob("[0-9][0-9]*.json")
         )

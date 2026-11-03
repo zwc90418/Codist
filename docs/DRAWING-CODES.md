@@ -89,7 +89,7 @@
 
 | 码 | 组 | fix | 归属任务 |
 |---|---|---|---|
-| `E_EVIDENCE_UNKNOWN` | 8.8 其他 | 把 done_when.evidence 改成某个 step 的 run.id，或补上对应 run | DRW-0001（存量） |
+| `E_EVIDENCE_UNKNOWN` | 8.8 其他 | 把 done_when.evidence / produces.step 改成某个 step 的 run.id，或补上对应 run | DRW-0001（存量） |
 | `E_FORBIDDEN_INVALID` | 8.8 其他 | 改成仓库相对 POSIX glob，如 ".git/**"，不要绝对路径或 .. | DRW-0001（存量） |
 
 ## 8.9 确认
@@ -154,7 +154,9 @@
 
 ## 8.16 严判与自证
 
-`@3` 起生效（REQ-62 / REQ-69）：交付物必须回指 REQ，认领的 command 型 AC 必须被本任务步骤实际执行；图纸声明必须与事实一致。
+`@3` 起生效（REQ-62 / REQ-69 / REQ-71）：交付物必须回指 REQ，认领的 command 型 AC 必须被本任务步骤实际执行；图纸声明必须与事实一致；显式声明的产物必须有人生产、有人消费、顺序成立。`W_` 开头的是 warning 码（只提醒，不单独改变拒绝/放行口径），单独列在下面的 warning 表。
+
+### block 码
 
 | 码 | 组 | fix | 归属任务 |
 |---|---|---|---|
@@ -166,6 +168,18 @@
 | `E_STEP_CMD_UNRESOLVED` | 8.16 严判与自证 | 把步骤命令改成某入口的 invoke、已声明模块 path_prefix 下的模块，或 unittest 运行器；新增命令先登记入口或模块 | DRW-0005 |
 | `E_WIRING_UNWALKED` | 8.16 严判与自证 | 在创建者或其下游任务的步骤里跑该入口的 invoke，或删掉这条没人走的 wiring | DRW-0005 |
 | `E_E2E_MISMATCH` | 8.16 严判与自证 | 把 e2e.cmd 改成与 invoke 同一个命令（可带 [-flag] 可选段）；e2e 必须证明入口本身 | DRW-0005 |
+| `E_ARTIFACT_UNPRODUCED` | 8.16 严判与自证 | 给该产物补显式 produces（deliverables[].produces）、入口声明或 authority 符号；显式 consumes 指向的产物必须找得到生产者 | DRW-0005 |
+| `E_CONSUME_OUTSIDE_DEPENDENCY` | 8.16 严判与自证 | 把生产者任务加进消费者的 depends_on（传递闭包内即可），或把消费它的步骤移到生产者之后 | DRW-0005 |
+| `E_STEP_CONSUMES_BEFORE_PRODUCE` | 8.16 严判与自证 | 把生产该产物的步骤移到消费步骤之前，或把 produces[].step 指到更早的 run.id | DRW-0005 |
+| `E_ARTIFACT_UNUSED` | 8.16 严判与自证 | 让某个显式 consumes / 步骤派生 / 入口 consumes 真正消费该产物；确实没有消费者时写 not_consumed{owner,reason} 显式豁免 | DRW-0005 |
+| `E_TRACE_WITHOUT_ARTIFACT` | 8.16 严判与自证 | 给 traces 里每条 REQ 找一条带 produces 且 req_refs 回指它的交付物；或把该 REQ 从 traces 摘掉 | DRW-0005 |
+
+### warning 码
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `W_ARTIFACT_UNUSED_EXEMPT` | 8.16 严判与自证 | 豁免已记录：确认 owner 与 reason 仍然成立；产物有消费者后删掉 not_consumed | DRW-0005 |
+| `W_ORDER_DECLARED_ONLY` | 8.16 严判与自证 | 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序 | DRW-0005 |
 
 ## 9.1 账本
 

@@ -87,5 +87,6 @@
 - [x] **claims 回填并启用**：`anchor_claims` 认 `##`–`####`、空小节合成标题条款；`reqdiscuss/codist/claims.json` 1107 条从 `coverage.json` 回填，`claims check` / `sources check --prd` 均 0。
 - [ ] **claims 的条款级细判**：本轮按节判定回填（每条绑摘要），没有对节内每条重新做语义判断；`claims.json` 约 222 KB，后续按需细化。
 - [ ] **DRW-0005 的认领与步骤不一致**：T03 认领 AC-81 却跑 `test_anchor_digest`，T02 认领 AC-88 却跑 `test_artifact_closure`；该图 `@2` 已注册、M2 已冻结，修它要 rev3 + `operator.override` 并重算 M2 收口摘要。
-- [ ] **`test_artifact_closure` 是假收据**：REQ-71 的 `produces/consumes` 层（AC-90）没有实现，现在只测模块可达性；入口任务跑后置任务测试这类反例仍能过。
+- [x] **`test_artifact_closure` 是假收据**：已改成真断言（2026-11-03 第 5 轮 R1）。`src/codist/drawing_artifact.py` 实现 REQ-71 的 L1.5：显式 `produces/consumes` + 入口 / authority 隐式生产者 + 步骤派生消费者，六个判定码；01/03 夹具用全阶段 CLI 精确断言。口径见 `docs/M2-EXECUTABILITY-DESIGN.md` §3.8。
+- [ ] **L1.5 的四条欠账**（同 §3.8.5）：① 隐式 `module` 生产者的 ref 是模块 id（`模块id#符号` 左半），与 `-m codist.xxx` 的命令模块名不做 path_prefix 映射，派生消费常匹配不到；② 同一产物多个显式生产者只要求“有一个在闭包 / 有一个更早 step”，不判重复生产歧义；③ `W_ORDER_DECLARED_ONLY` 只覆盖声明了 `produces/consumes` 的任务，存量任务仍靠 `depends_on` 自证；④ 删除 `produces` 声明会让派生消费静默（01 的删除变体可过），本层只判“已声明产物”，不臆造外部/应产边界；回归用例已锁该边界，下一张 `@3` 图或 REQ-71 后续评估是否要求每个被步骤消费的测试/模块都有本图生产者声明。
 - [ ] **`@3` 图的真实注册对象**：当前证据全部来自隔离夹具，仓库里还没有一张 `@3` 图；下一张新图必须用 `@3` 并把严判层跑绿。

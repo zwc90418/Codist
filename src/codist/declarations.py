@@ -31,6 +31,9 @@ SCHEMA_VERSIONS: dict[str, int] = {
     "codist/drawing@1": 1,
     "codist/drawing@2": 2,
     # @3 追加入图自证与交付物追溯（REQ-62/REQ-69）：声明层不变，判定层加严。
+    # REQ-71 的产物字段（deliverables[].produces/consumes/not_consumed、
+    # entrypoints[].consumes）属于交付物/入口契约，**不进** DECLARATION_KEYS；
+    # @1/@2 出现这些字段按 E_FIELD_UNKNOWN 拒绝，只有 @3 接受它们。
     "codist/drawing@3": 3,
 }
 
