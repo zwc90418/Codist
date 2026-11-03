@@ -1,0 +1,166 @@
+{
+  "drawing": "DRW-0008",
+  "revision": 2,
+  "schema": "codist/drawing@2",
+  "as_if_schema": "codist/drawing@4",
+  "path": ".tmp-before-DRW-0008.md",
+  "findings": [
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/0/deliverables/0",
+      "message": "任务 T01 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/0/deliverables/1",
+      "message": "任务 T01 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/0/deliverables/2",
+      "message": "任务 T01 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/0/traces/req_refs/0",
+      "message": "任务 T01 认领了 REQ-82，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/0/traces/req_refs/1",
+      "message": "任务 T01 认领了 REQ-85，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_AC_NOT_EXECUTED",
+      "severity": "block",
+      "path": "/tasks/0/traces/ac_refs/0",
+      "message": "任务 T01 认领了 AC-101，但没有任何步骤执行它的验收命令 {python} -m unittest tests.test_arch_register"
+    },
+    {
+      "code": "E_AC_NOT_EXECUTED",
+      "severity": "block",
+      "path": "/tasks/0/traces/ac_refs/1",
+      "message": "任务 T01 认领了 AC-104，但没有任何步骤执行它的验收命令 {python} -m unittest tests.test_arch_layers"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/1/deliverables/0",
+      "message": "任务 T02 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/1/traces/req_refs/0",
+      "message": "任务 T02 认领了 REQ-83，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/2/deliverables/0",
+      "message": "任务 T03 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/2/deliverables/1",
+      "message": "任务 T03 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/2/deliverables/2",
+      "message": "任务 T03 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/2/traces/req_refs/0",
+      "message": "任务 T03 认领了 REQ-82，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/3/deliverables/0",
+      "message": "任务 T04 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/3/traces/req_refs/0",
+      "message": "任务 T04 认领了 REQ-84，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/4/deliverables/0",
+      "message": "任务 T05 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/4/deliverables/1",
+      "message": "任务 T05 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/4/traces/req_refs/0",
+      "message": "任务 T05 认领了 REQ-85，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_ENTRY_CROSS_AUTHORITY",
+      "severity": "block",
+      "path": "/architecture/entrypoints/0",
+      "message": "入口 EP-01 的调用链穿过 arch_drivers#check，该符号属主是 T04；允许的属主只有 T03（created_by）。要么改调用，要么在入口上声明 resolution_by"
+    },
+    {
+      "code": "E_ENTRY_CROSS_AUTHORITY",
+      "severity": "block",
+      "path": "/architecture/entrypoints/0",
+      "message": "入口 EP-01 的调用链穿过 arch_layers#check，该符号属主是 T05；允许的属主只有 T03（created_by）。要么改调用，要么在入口上声明 resolution_by"
+    },
+    {
+      "code": "E_ENTRY_CROSS_AUTHORITY",
+      "severity": "block",
+      "path": "/architecture/entrypoints/0",
+      "message": "入口 EP-01 的调用链穿过 drawing#check_file，该符号属主是 T05；允许的属主只有 T03（created_by）。要么改调用，要么在入口上声明 resolution_by"
+    },
+    {
+      "code": "E_ENTRY_CROSS_AUTHORITY",
+      "severity": "block",
+      "path": "/architecture/entrypoints/0",
+      "message": "入口 EP-01 的调用链穿过 arch_schema#parse_arch，该符号属主是 T01；允许的属主只有 T03（created_by）。要么改调用，要么在入口上声明 resolution_by"
+    },
+    {
+      "code": "E_ENTRY_CROSS_AUTHORITY",
+      "severity": "block",
+      "path": "/architecture/entrypoints/0",
+      "message": "入口 EP-01 的调用链穿过 arch_model#check，该符号属主是 T01；允许的属主只有 T03（created_by）。要么改调用，要么在入口上声明 resolution_by"
+    },
+    {
+      "code": "E_ENTRY_CROSS_AUTHORITY",
+      "severity": "block",
+      "path": "/architecture/entrypoints/0",
+      "message": "入口 EP-01 的调用链穿过 arch_evidence#check，该符号属主是 T02；允许的属主只有 T03（created_by）。要么改调用，要么在入口上声明 resolution_by"
+    },
+    {
+      "code": "E_ENTRY_CROSS_AUTHORITY",
+      "severity": "block",
+      "path": "/architecture/entrypoints/0",
+      "message": "入口 EP-01 的调用链穿过 check_context#build，该符号属主是 T05；允许的属主只有 T03（created_by）。要么改调用，要么在入口上声明 resolution_by"
+    },
+    {
+      "code": "E_WIRING_UNWALKED",
+      "severity": "block",
+      "path": "/architecture/wiring/0/from",
+      "message": "wiring W-01 从入口 entrypoint:EP-01 出发，但创建者 T03 及其下游没有任何步骤执行该入口的 invoke"
+    }
+  ],
+  "source": "git show 44ce146:drawings/DRW-0008.md"
+}

@@ -1,17 +1,22 @@
-"""``codist.drawing audit`` 的收据：按 ``@4`` 规则体检、只读、不判注册态。
+"""``codist.drawing audit`` 的收据：按 ``@4`` 规则体检、只读、只排除注册态检查。
 
-三组判定：
+四组判定：
 
-- 已注册的 ``@4`` 图体检结果与 ``check --stage list`` 一致（同一套规则，少掉的
-  只有注册门）；
+- 已注册的 ``@4`` 图：audit 与 ``check --stage list`` 都是 ``[]``（同一张干净图，两条路径一致）；
 - 老图（``@2``）在体检里按 ``@4`` 跑：同一个块按声明版本检查是空的，按 ``@4``
   才报出严判层的缺口——这正是“升级前体检单”的用途；
-- 体检不写盘：账本字节、``REGISTRY.json``、``drawings/`` 目录清单一字不动。
+- **逐类缺陷对照**（codex round8 P1）：装配层（声明闭集 / 八问 / 裁决 / 关系）
+  的缺陷 audit 必须报，否则会出现“audit 0、正式 check 红”的假绿；只排除注册态
+  （revision 单调性、里程碑门、属主物化、dry-run）；
+- 体检不写盘：账本字节、``REGISTRY.json`` 字节、``drawings/`` 目录清单（含每个
+  ``*.rev*.json`` 的字节哈希）一字不动。
 """
 
 from __future__ import annotations
 
 import contextlib
+import copy
+import hashlib
 import io
 import json
 import tempfile
@@ -19,6 +24,7 @@ import unittest
 from pathlib import Path
 
 from codist.drawing import (
+    CHECK_MODULES,
     load_referenced_drawings,
     main as drawing_main,
     read_document,
@@ -26,7 +32,8 @@ from codist.drawing import (
 )
 from codist.drawing_audit import (
     AS_IF_SCHEMA,
-    as_if_block,
+    AS_IF_VERSION,
+    AUDIT_CHECK_MODULES,
     audit_block,
     audit_drawing,
     audit_exit_code,
@@ -45,12 +52,22 @@ def codes_of(findings: list[dict[str, str]]) -> list[str]:
     return sorted(item["code"] for item in findings)
 
 
-def snapshot(root: Path) -> tuple[bytes, bytes, tuple[str, ...], int]:
-    """账本字节 + REGISTRY 字节 + drawings 目录清单 + 事件数。"""
+def _digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def snapshot(root: Path) -> tuple[bytes, bytes, tuple[tuple[str, str], ...], int]:
+    """账本字节 + REGISTRY 字节 + 每个 drawings 文件的 (名字, 字节哈希) + 事件数。"""
     ledger_bytes = (root / "ledger" / "current.jsonl").read_bytes()
     registry_bytes = (root / "drawings" / "REGISTRY.json").read_bytes()
-    names = tuple(sorted(path.name for path in (root / "drawings").iterdir()))
-    return ledger_bytes, registry_bytes, names, len(Ledger(root).verified_events())
+    files = tuple(
+        sorted(
+            (path.name, _digest(path.read_bytes()))
+            for path in (root / "drawings").iterdir()
+            if path.is_file()
+        )
+    )
+    return ledger_bytes, registry_bytes, files, len(Ledger(root).verified_events())
 
 
 class AuditRegisteredAt4Test(unittest.TestCase):
@@ -61,12 +78,10 @@ class AuditRegisteredAt4Test(unittest.TestCase):
         self.assertEqual(report["as_if_schema"], AS_IF_SCHEMA)
         self.assertEqual(report["findings"], [])
 
-    def test_audit_matches_the_list_stage_of_the_validator(self) -> None:
-        """同一份 ``@4`` 图：audit 的 findings 与 ``check --stage list`` 完全一致。"""
-        block, parse = read_document(ROOT / "drawings" / "DRW-0005.md")
-        self.assertEqual(parse, [])
-        prd_block, prd_findings = read_prd_block(ROOT, block)
-        self.assertEqual(prd_findings, [])
+    def test_audit_matches_the_list_stage_on_a_clean_drawing(self) -> None:
+        """干净的 ``@4`` 图：audit 与 ``check --stage list`` 都是 ``[]``。"""
+        block, _ = read_document(ROOT / "drawings" / "DRW-0005.md")
+        prd_block, _ = read_prd_block(ROOT, block)
         events = Ledger(ROOT).verified_events()
         expected = validate_machine(
             block,
@@ -80,13 +95,22 @@ class AuditRegisteredAt4Test(unittest.TestCase):
             root=ROOT,
             strict=True,
         )
-        report = audit_drawing(ROOT, "DRW-0005")
-        self.assertEqual(report["findings"], expected)
+        self.assertEqual(expected, [])
+        self.assertEqual(audit_drawing(ROOT, "DRW-0005")["findings"], [])
 
     def test_path_form_is_reported_relative_posix(self) -> None:
         report = audit_drawing(ROOT, "drawings/DRW-0005.md")
         self.assertEqual(report["path"], "drawings/DRW-0005.md")
         self.assertEqual(report["findings"], [])
+
+    def test_excluded_checkers_are_only_the_registration_gates(self) -> None:
+        """新增检查器时不许悄悄漏检：差集必须恰好是那两个注册态的。"""
+        audited = {(spec.module, spec.attr) for spec in AUDIT_CHECK_MODULES}
+        all_specs = {(spec.module, spec.attr) for spec in CHECK_MODULES}
+        self.assertEqual(
+            all_specs - audited,
+            {("prd_revision", "check_milestone"), ("ownership", "check_registration")},
+        )
 
 
 class AuditAt2AsIfAt4Test(unittest.TestCase):
@@ -95,29 +119,22 @@ class AuditAt2AsIfAt4Test(unittest.TestCase):
         self.root = Path(self._tmp.name)
         (self.root / "prd").mkdir()
         (self.root / "drawings").mkdir()
-        prd = sample_block()
-        (self.root / "prd" / "PRD-0001.md").write_text(sample_markdown(prd), encoding="utf-8")
-        block = minimal_drawing(prd, schema="codist/drawing@2")
+        self.prd = sample_block()
+        (self.root / "prd" / "PRD-0001.md").write_text(
+            sample_markdown(self.prd), encoding="utf-8", newline="\n"
+        )
+        block = minimal_drawing(self.prd, schema="codist/drawing@2")
         (self.root / "drawings" / "DRW-0001.md").write_text(
-            drawing_markdown(block), encoding="utf-8"
+            drawing_markdown(block), encoding="utf-8", newline="\n"
         )
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
 
-    def test_as_if_block_only_changes_the_schema_gate(self) -> None:
-        block = minimal_drawing(schema="codist/drawing@2")
-        upgraded = as_if_block(block)
-        self.assertEqual(upgraded["schema"], AS_IF_SCHEMA)
-        self.assertEqual(block["schema"], "codist/drawing@2")  # 原块一字不动
-        upgraded["schema"] = block["schema"]
-        self.assertEqual(upgraded, block)
-
     def test_at2_block_passes_the_declared_version_but_fails_as_if_at4(self) -> None:
         block = minimal_drawing(schema="codist/drawing@2")
-        prd_block = sample_block()
         declared: list[dict[str, str]] = []
-        run_checks(block, prd_block, declared)
+        run_checks(block, self.prd, declared)
         self.assertEqual(
             [
                 code for code in codes_of(declared)
@@ -135,10 +152,45 @@ class AuditAt2AsIfAt4Test(unittest.TestCase):
         self.assertEqual(report["schema"], "codist/drawing@2")
         self.assertEqual(report["as_if_schema"], AS_IF_SCHEMA)
 
+    def test_audit_does_not_mutate_the_block(self) -> None:
+        block = minimal_drawing(schema="codist/drawing@2")
+        before = copy.deepcopy(block)
+        audit_block(block, self.prd)
+        self.assertEqual(block, before)
+
+    def test_unknown_declaration_key_is_reported(self) -> None:
+        """codex round8 P1 的复现：audit 不能漏掉装配层的 ``E_DECL_UNKNOWN``。"""
+        block = minimal_drawing(schema="codist/drawing@2")
+        block["tasks"][0]["declarations"]["round8_unknown"] = True
+        codes = codes_of(audit_block(block, self.prd))
+        self.assertIn("E_DECL_UNKNOWN", codes)
+
+    def test_missing_checklist_is_reported(self) -> None:
+        block = minimal_drawing(schema="codist/drawing@2")
+        block["tasks"][0].pop("declarations")
+        block.setdefault("tasks", [])
+        codes = codes_of(audit_block(block, self.prd))
+        self.assertTrue(
+            {"E_DECL_NOT_REGISTERED", "E_FIELD_MISSING", "E_CHECKLIST_MISSING"} & set(codes),
+            codes,
+        )
+
+    def test_prd_versions_from_the_registry_are_accepted(self) -> None:
+        """``prd_registered(PRD, 14)`` 里的 14 只要在 PRD registry 里就不算假版本。
+
+        不传 ``prd_versions`` 会把它误报成 ``E_PREREQUISITE_UNKNOWN``（codex round8 P2）。
+        """
+        block = minimal_drawing(schema="codist/drawing@2")
+        block["tasks"][0]["prerequisite"] = ["prd_registered(PRD-0001,14)"]
+        without = codes_of(audit_block(block, self.prd))
+        with_versions = codes_of(audit_block(block, self.prd, prd_versions={14, 16}))
+        self.assertIn("E_PREREQUISITE_UNKNOWN", without)
+        self.assertNotIn("E_PREREQUISITE_UNKNOWN", with_versions)
+
     def test_audit_block_appends_into_the_caller_list(self) -> None:
         collected: list[dict[str, str]] = []
         result = audit_block(
-            minimal_drawing(schema="codist/drawing@2"), sample_block(), findings=collected
+            minimal_drawing(schema="codist/drawing@2"), self.prd, findings=collected
         )
         self.assertEqual(result, collected)
         self.assertTrue(collected)

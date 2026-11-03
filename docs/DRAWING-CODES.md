@@ -158,18 +158,19 @@
 
 ### discover 证据口径（`E_AC_NOT_EXECUTED` 的唯一放宽方向）
 
-整仓 `unittest discover` 覆盖它 `-s/-t/-p` 范围内能发现的用例：当一条 AC 的 `verify.cmd` 是**恰好一个**该范围内的 unittest 目标、且本身不带任何选项时，认领它的任务里有一个 `{python} -m unittest discover ...` 步骤就算执行过它（P0 口径，`tests/test_deliverable_trace.py::DiscoverCoverageTest` 锁住）。
+整仓 `unittest discover` 覆盖它 `-s/-t/-p` 范围内能发现的用例：当一条 AC 的 `verify.cmd` 是**恰好一个**、来源文件能纯语法确证在该范围内的 unittest 目标时，认领它的任务里有一个 `{python} -m unittest discover ...` 步骤就算执行过它（P0 口径，`tests/test_deliverable_trace.py::DiscoverCoverageTest` 锁住）。
 
 | 条件 | 算执行 | 不算 |
 |---|---|---|
 | `discover` 是 `-m unittest` 后第一个位置参数 | 是 | `-v discover` 里的 discover 是测试名，不是子命令 |
 | 步骤只带 `-s/--start-directory`、`-t/--top-level-directory`、`-p/--pattern` | 是 | 带 `-k` 或未知选项：实际跑到的用例可能被收窄 |
 | 目标来源文件落在 `-s`（且 `-t`）之下、basename 匹配 `-p`（默认 `test*.py`） | 是 | 范围外、或不匹配 pattern |
-| AC 的目标恰好一个、且不带任何选项 | 是 | 多目标、或目标自带 `-k` 等选项 |
+| 目标是**恰好两段**的点号模块（`包.模块`）或**直接**位于范围内的 `xxx.py` | 是 | 三段以上（`tests.test_x.Case.test_y` 分不清类/方法/子包）、带 `/` 的文件路径（中间目录是不是包无法确证） |
+| AC 的目标恰好一个、且不带会改变收集范围的选项（`-k/-s/-t/-p` 等） | 是 | 多目标；`-v/-q` 这类只影响输出的旗标不进签名 |
 | 目标自己也是 discover | 只有 `-s/-t/-p` 完全相同的步骤才算 | 范围不同（含只差 `-t`） |
 | 单模块步骤 `{python} -m unittest tests.test_x` | 不覆盖“整仓 discover”这条目标 | —— |
 
-反向不放宽：`-s tests/unit` 不覆盖 `tests.test_x`；`-p test_arch*.py` 不覆盖 `tests.test_demo`；`{python} -m unittest tests.test_x` 不覆盖整仓 discover。包边界不读工作树（本模块只判输入），所以“目录是不是包”由实际运行见证——步骤的结论只在全绿时才算证据。
+反例（都被 `DiscoverCoverageTest` 锁住）：`-s tests/unit` 不覆盖 `tests.test_x`；`-p test_arch*.py` 不覆盖 `tests.test_demo`；`tests.test_layers.LayersTest.test_archived_head_hit_uses_zero_full_reads` 即使方法名像文件名也不算（codex round8 P1 的复现）；`tests/helpers/test_demo.py` 不算。**无法确证来源文件时一律不认覆盖**——全绿只证明“已收集的测试通过”，不证明“指定的 AC 被收集”；这类 AC 由显式步骤执行。
 
 ### block 码
 
@@ -207,12 +208,12 @@
 
 ## 8.17 体检（audit，只读）
 
-`{python} -m codist.drawing audit <DRW-xxxx|path> [--json] [--root PATH]` 给**已注册**的图出“升级前体检单”：按 `codist/drawing@4` 规则跑结构 / 标识 / 追溯 / 架构 / 接线 / 步骤 / 严判 / 产物闭包 / PRD 一致性，输出 `{drawing, revision, schema, as_if_schema, path, findings[]}`。`schema` 是图上声明的版本，`as_if_schema` 是本次按哪版规则跑的——老图不会因为体检结果被误读成“历史上违规”。
+`{python} -m codist.drawing audit <DRW-xxxx|path> [--json] [--root PATH]` 给**已注册**的图出“升级前体检单”：把**版本门**按 `codist/drawing@4` 打开（块本身与 `drawing_hash` 一字不动），跑结构 / 标识 / 装配（声明闭集、八问、裁决记录、关系层）/ 语义（追溯、架构、接线、步骤、严判、产物闭包）/ PRD 一致性，输出 `{drawing, revision, schema, as_if_schema, path, findings[]}`。`schema` 是图上声明的版本，`as_if_schema` 是本次按哪版规则跑的——老图不会因为体检结果被误读成“历史上违规”。
 
 三条边界（`tests/test_drawing_audit.py` 锁住）：
 
 - **只读**：不 append 账本事件、不写 `drawings/<id>.rev<n>.json`、不改 `REGISTRY.json`；
-- **不判注册态**：`revision` 单调性、同版本改写、里程碑冻结、`confirmation` 签名都不在体检范围——它们是“能不能注册”的门，不是“图本身长什么样”的规则；
+- **只排除注册态**：`revision` 单调性、同版本改写、里程碑前置/冻结与 scope 划分（`prd_revision`）、属主物化（`ownership`）、dry-run、首次注册必须 `@4`、`confirmation` 签名都不在体检范围——它们是“能不能注册”的门，不是“图本身长什么样”的规则。**其余装配层检查照跑**（`declarations` / `checklist` / `decision` / `drawing_relations`），所以 `audit` 的 0 仍**不等于**注册一定过；`AUDIT_CHECK_MODULES` 与 `CHECK_MODULES` 的差集由测试锁住，新增检查器不会悄悄漏检；
 - **结构错短路**：图本身残缺时只报结构错，不在错数据上继续产生噪音。
 
 退出码与 `check` 一致：0 没有 block 级 finding / 2 有 / 3 输入或内部错误。

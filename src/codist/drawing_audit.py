@@ -1,17 +1,21 @@
-"""图纸体检（``codist.drawing audit``）：按最新规则跑全部语义检查，只读、不注册。
+"""图纸体检（``codist.drawing audit``）：按最新规则跑语义检查，只读、不注册。
 
 用途是给已注册的老图出“升级前体检单”：``@2``/``@3`` 的图历史上没跑过严判层，
-直接读它们的现状并不能回答“升到 ``@4`` 还差什么”。所以 ``audit`` 把 schema 门
-按 ``codist/drawing@4`` 打开（**不改图、不写盘**），在内存副本上跑结构、标识、
-追溯、架构、接线、步骤、严判、产物闭包与 PRD 一致性检查。
+直接读它们的现状并不能回答“升到 ``@4`` 还差什么”。所以 ``audit`` 把**版本门**
+按 ``codist/drawing@4`` 打开（块本身与 ``drawing_hash`` 一字不动），跑结构、标识、
+装配（声明闭集 / 八问 / 裁决记录 / 关系层）、语义（追溯 / 架构 / 接线 / 步骤 /
+严判 / 产物闭包）、PRD 一致性检查。
 
 三条边界：
 
 - **只读**：不 append 账本事件、不写 ``drawings/<id>.rev<n>.json``、不改
   ``REGISTRY.json``，也不要求签名（``confirmation`` 是注册门，不是规则门）；
-- **不判注册态**：``revision`` 单调性、账本同版本改写、里程碑冻结这些是“能不能
-  注册”的判据，不是“图长什么样”的判据，``audit`` 一概不跑——体检单里出现的
-  每条 finding 都是图本身要改的；
+- **只排除注册态**：``revision`` 单调性、账本同版本改写、里程碑前置/冻结、
+  scope 与该图 milestone 的划分、属主物化（``OWNERS``）、dry-run 与首次注册必须
+  ``@4`` —— 这些是“能不能注册”的判据，不是“图长什么样”的判据，``audit`` 不跑；
+  其余装配层检查（``declarations`` / ``checklist`` / ``decision`` /
+  ``drawing_relations``）照跑，所以 ``audit`` 的 0 **不等于**注册一定过（见
+  ``tests/test_drawing_audit.py`` 的逐类对照测试）；
 - **标注 as_if_schema**：输出里同时给 ``schema``（图上声明的）与 ``as_if_schema``
   （本次按哪版规则跑），避免被误读成“这些图历史上违规”。
 
@@ -21,12 +25,17 @@
 
 from __future__ import annotations
 
-import copy
 import json
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
-from .drawing import _unreachable_ac_findings, load_referenced_drawings, read_document
+from .drawing import (
+    CheckModule,
+    _unreachable_ac_findings,
+    load_checker,
+    load_referenced_drawings,
+    read_document,
+)
 from .drawing_checks import run_checks
 from .drawing_codes import is_blocking
 from .drawing_prd import check_prd_consistency, read_prd_block
@@ -37,13 +46,17 @@ from .prd_registry import load_registry as load_prd_registry
 
 #: 体检用的规则版本：``audit`` 一律按最新 schema 跑，与图上声明的版本无关。
 AS_IF_SCHEMA = "codist/drawing@4"
+AS_IF_VERSION = 4
 
-
-def as_if_block(block: Mapping[str, Any]) -> dict[str, Any]:
-    """返回一份 ``schema`` 升到 ``AS_IF_SCHEMA`` 的深拷贝；其余内容一字不动。"""
-    copy_block = copy.deepcopy(dict(block))
-    copy_block["schema"] = AS_IF_SCHEMA
-    return copy_block
+#: 装配层里**属于图本身**的检查器；注册态的那两个（``prd_revision`` 里程碑门、
+#: ``ownership`` 属主物化）不在体检范围。与 ``drawing.CHECK_MODULES`` 的差集要
+#: 在测试里锁住，避免以后新增检查器时悄悄漏检（codex round8 P1）。
+AUDIT_CHECK_MODULES: tuple[CheckModule, ...] = (
+    CheckModule("declarations", "check"),
+    CheckModule("checklist", "check"),
+    CheckModule("decision", "check"),
+    CheckModule("drawing_relations", "check_relations"),
+)
 
 
 def audit_block(
@@ -51,6 +64,7 @@ def audit_block(
     prd_block: Any = None,
     *,
     findings: list[dict[str, str]] | None = None,
+    prd_versions: Iterable[int] | None = None,
     referenced: Mapping[str, dict] | None = None,
     registry_entries: Iterable[dict] | None = None,
     prd_events: Iterable[dict] | None = None,
@@ -59,26 +73,32 @@ def audit_block(
     root: str | Path = ".",
     strict: bool = True,
 ) -> list[dict[str, str]]:
-    """在内存副本上按 ``AS_IF_SCHEMA`` 跑全部语义检查；不写盘、不判注册态。
+    """按 ``AS_IF_VERSION`` 跑语义检查；不写盘、不判注册态、不改块。
 
     结构错短路（与 ``validate_machine`` 同一口径）：图本身残缺时后面的语义检查
     只会在错数据上产生噪音。传入 ``findings`` 时结果同时追加进去，便于与其他
-    检查合并。
+    检查合并。``prd_versions`` 是 PRD 已登记版本集合（判 ``prd_registered(PRD,N)``
+    是否真实，缺了会把历史版本误报成不真实）。
     """
     result: list[dict[str, str]] = []
-    candidate = as_if_block(block)
-    check_structure(candidate, "list", result)
+    check_structure(block, "list", result, as_if_version=AS_IF_VERSION)
     if not result:
-        check_ids(candidate, result)
+        check_ids(block, result)
+        for spec in AUDIT_CHECK_MODULES:
+            function = load_checker(spec)
+            if function is not None:
+                function(block, result, root)
         run_checks(
-            candidate,
+            block,
             prd_block,
             result,
+            prd_versions=set(prd_versions or ()),
             referenced_drawings=referenced,
             registry_entries=registry_entries,
+            as_if_version=AS_IF_VERSION,
         )
         check_prd_consistency(
-            candidate,
+            block,
             prd_block,
             prd_events,
             artifact_dir,
@@ -86,7 +106,7 @@ def audit_block(
             result,
         )
         if strict:
-            result.extend(_unreachable_ac_findings(candidate, prd_block, root))
+            result.extend(_unreachable_ac_findings(block, prd_block, root))
     if findings is not None:
         findings.extend(result)
     return result
@@ -127,13 +147,20 @@ def audit_drawing(root: str | Path, target: str, *, strict: bool = True) -> dict
         }
     prd_block, prd_findings = read_prd_block(root, block)
     events = Ledger(root).verified_events()
+    prd_registry = load_prd_registry(root)
+    prd_versions = {
+        entry.get("revision")
+        for entry in (prd_registry or ())
+        if isinstance(entry, dict) and isinstance(entry.get("revision"), int)
+    }
     findings = list(prd_findings) + audit_block(
         block,
         prd_block,
+        prd_versions=prd_versions,
         referenced=load_referenced_drawings(block, root, events),
         registry_entries=load_registry(root),
         prd_events=events,
-        prd_entries=load_prd_registry(root),
+        prd_entries=prd_registry,
         artifact_dir=Path(root) / "prd",
         root=root,
         strict=strict,
@@ -174,7 +201,8 @@ def print_report(report: Mapping[str, Any], as_json: bool) -> None:
 
 __all__ = [
     "AS_IF_SCHEMA",
-    "as_if_block",
+    "AS_IF_VERSION",
+    "AUDIT_CHECK_MODULES",
     "audit_block",
     "audit_drawing",
     "audit_exit_code",

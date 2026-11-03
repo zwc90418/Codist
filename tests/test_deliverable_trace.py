@@ -282,6 +282,38 @@ class DiscoverCoverageTest(unittest.TestCase):
             ["E_AC_NOT_EXECUTED"],
         )
 
+    def test_class_and_method_target_is_not_covered(self) -> None:
+        # codex round8 P1：`tests.test_x.Case.test_y` 分不清"方法"还是"子包"，
+        # 不读工作树就不能认；否则 `-p test_arch*.py` 会拿方法名冒充文件名放行。
+        self.assertEqual(
+            self._with_ac(
+                "{python} -m unittest "
+                "tests.test_layers.LayersTest.test_archived_head_hit_uses_zero_full_reads",
+                "{python} -m unittest discover -s tests -t . -p test_arch*.py",
+            ),
+            ["E_AC_NOT_EXECUTED"],
+        )
+
+    def test_file_target_in_subdirectory_is_not_covered(self) -> None:
+        # 中间目录是不是包无法纯语法确证（discover 不递归非包目录），宁可不认。
+        self.assertEqual(
+            self._with_ac(
+                "{python} -m unittest tests/helpers/test_demo.py",
+                "{python} -m unittest discover -s tests -t .",
+            ),
+            ["E_AC_NOT_EXECUTED"],
+        )
+
+    def test_verbose_target_flag_is_still_the_same_target(self) -> None:
+        # `-v` 这类只影响输出的旗标不进签名（与既有口径一致，八岁步骤的噪声旗标同样忽略）。
+        self.assertEqual(
+            self._with_ac(
+                "{python} -m unittest -v tests.test_demo",
+                "{python} -m unittest discover -s tests -t .",
+            ),
+            [],
+        )
+
     def test_single_module_step_does_not_cover_whole_repo_discover(self) -> None:
         self.assertEqual(
             self._with_ac(

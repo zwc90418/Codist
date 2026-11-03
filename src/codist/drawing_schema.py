@@ -154,9 +154,18 @@ _TASK_TYPES = (
 
 
 def check_structure(
-    block: dict[str, Any], stage: str, findings: list[dict[str, str]]
+    block: dict[str, Any],
+    stage: str,
+    findings: list[dict[str, str]],
+    *,
+    as_if_version: int | None = None,
 ) -> None:
-    """顶层与容器的结构 / 类型检查；深层字段由各语义检查按专用码报告。"""
+    """顶层与容器的结构 / 类型检查；深层字段由各语义检查按专用码报告。
+
+    ``as_if_version`` 只改**版本门**（``audit`` 用 ``@4`` 规则体检老图），不改块、
+    不改 ``check_schema`` 对声明版本的判定：声明版本仍按原文校验，越界字段仍按
+    声明的版本报 ``E_FIELD_UNKNOWN``。
+    """
     # confirmation 只在 full 阶段由 check_confirmation 判定（E_CONFIRMATION_MISSING），
     # 结构层只做“若存在则类型正确”，否则 list 阶段会被必填字段挡住。
     # scope 缺失由 E_SCOPE_EMPTY 报（§8.1），不走通用的 E_FIELD_MISSING。
@@ -164,10 +173,10 @@ def check_structure(
     _unknown(block, TOP_KEYS, "", findings)
     _typed(block, _TOP_TYPES, "", findings)
 
+    declared = None
     if is_str(block.get("schema")):
-        version = check_schema(block, findings)
-    else:
-        version = None
+        declared = check_schema(block, findings)
+    version = as_if_version if as_if_version is not None else declared
     title = block.get("title")
     if is_str(title) and not 1 <= len(title) <= MAX_TITLE:
         add(findings, "E_FIELD_OUT_OF_RANGE", "/title", f"title 长度必须在 1–{MAX_TITLE} 字之间")

@@ -57,6 +57,7 @@ def run_checks(
     prd_versions: set[int] | None = None,
     referenced_drawings: Mapping[str, dict] | None = None,
     registry_entries: Iterable[dict] | None = None,
+    as_if_version: int | None = None,
 ) -> None:
     """按“图 → 追溯 → 架构 → 接线 → 步骤”顺序执行全部语义检查。
 
@@ -64,6 +65,9 @@ def run_checks(
     只读兼容（C-1）。``@4`` 再加引用校验（``referenced_drawings`` 是被引用图的
     可读产物，``registry_entries`` 是 ``drawings/REGISTRY.json`` 的条目；后者为
     ``None`` 时跳过“已注册”核对，表驱动测试用）。
+
+    ``as_if_version`` 只改**版本门**：``audit`` 用它给 ``@2`` 老图按 ``@4`` 规则体检，
+    块本身（含 ``schema`` 与 ``drawing_hash``）一字不动。
     """
     check_graph(block, findings)
     check_traces(block, prd_block, findings)
@@ -71,7 +75,9 @@ def run_checks(
     check_wiring(block, findings)
     check_steps(block, findings)
     check_task_contracts(block, findings)
-    version = schema_version(block.get("schema"))
+    version = (
+        as_if_version if as_if_version is not None else schema_version(block.get("schema"))
+    )
     if version is not None and version >= 3:
         check_deliverable_trace(block, prd_block, findings)
         check_selfproof(
@@ -85,6 +91,7 @@ def run_checks(
             findings,
             referenced=referenced_drawings,
             registry_entries=registry_entries,
+            as_if_version=as_if_version,
         )
         check_artifacts(block, findings)
 

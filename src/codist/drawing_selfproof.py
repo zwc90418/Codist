@@ -147,52 +147,55 @@ def _under(path: str, directory: str) -> bool:
     return path == directory or path.startswith(directory + "/")
 
 
-def _target_paths(target: str) -> list[str]:
-    """把 unittest 目标展开成可能是其来源文件的仓库相对路径（长的在前）。
+def _target_file(target: str) -> str | None:
+    """unittest 目标 → 它**唯一可能的**来源文件（仓库相对 POSIX）；无法确证时 ``None``。
 
-    ``tests.test_x.Case.test_y`` 既可能是 ``tests/test_x.py`` 里的方法，也可能是
-    ``tests/test_x/Case.py``；不读工作树，所以把每个前缀都当候选，任一条落在
-    discover 范围内即算被覆盖。
+    只认两种能纯语法确证的形式（不读工作树，宁可不认也不误放行）：
+
+    - ``包.模块``（恰好两段）→ ``包/模块.py``；
+    - **直接**位于仓库根或 discover 起始目录下的 ``xxx.py``（不带 ``/``）。
+
+    更深的点号（``tests.test_x.Case.test_y``）分不清"类/方法"还是"子包"，带 ``/`` 的
+    文件路径又分不清中间目录是不是包，两者都不认——那类 AC 由显式步骤执行，不能拿
+    discover 的结果冒充。
     """
     token = target.strip().replace("\\", "/")
     while token.startswith("./"):
         token = token[2:]
     if not token or token.startswith("/") or re.match(r"[A-Za-z]:", token):
-        return []
+        return None
     if token.endswith(".py"):
-        parts = token.split("/")
-        if any(part in ("", ".", "..") for part in parts):
-            return []
-        return ["/".join(parts)]
+        if "/" in token:
+            return None
+        return token
     dotted = token.split(".")
-    if len(dotted) < 2 or any(not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", part) for part in dotted):
-        return []
-    return [
-        "/".join(dotted[:end]) + ".py"
-        for end in range(len(dotted), 1, -1)
-    ]
+    if len(dotted) != 2:
+        return None
+    if any(not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", part) for part in dotted):
+        return None
+    return f"{dotted[0]}/{dotted[1]}.py"
 
 
 def _discover_covers(step: _CommandKey, target: _CommandKey) -> bool:
     """整仓 discover 是否真的跑到了这条 unittest 目标（P0 口径，见 DRAWING-CODES 8.16）。
 
-    判据：目标必须**恰好一个**、不带任何选项；步骤必须是 discover 且只带
+    判据：目标必须**恰好一个**、不带会改变收集范围的选项；步骤必须是 discover 且只带
     ``-s/-t/-p``；目标来源文件必须落在 ``-s``（且 ``-t``）之下并匹配 ``-p``
     （默认 ``test*.py``）。反向不放宽：多目标、``-k`` 等收窄选项、范围外目标、
-    目标自带选项，一律不算执行。
+    目标自带选项，一律不算执行；目标形式无法确证来源文件时也不认（:func:`_target_file`）。
     """
     if len(target[1]) != 1 or target[2]:
         return False
     scope = _discover_scope(step)
     if scope is None:
         return False
+    path = _target_file(target[1][0])
+    if path is None:
+        return False
     start, top, pattern = scope
-    for path in _target_paths(target[1][0]):
-        if not _under(path, start) or not _under(path, top):
-            continue
-        if fnmatch.fnmatchcase(path.rsplit("/", 1)[-1], pattern):
-            return True
-    return False
+    if not _under(path, start) or not _under(path, top):
+        return False
+    return fnmatch.fnmatchcase(path.rsplit("/", 1)[-1], pattern)
 
 
 def command_key(command: Any) -> _CommandKey:
@@ -783,6 +786,7 @@ def check_references(
     *,
     referenced: Mapping[str, dict] | None = None,
     registry_entries: Iterable[dict] | None = None,
+    as_if_version: int | None = None,
 ) -> None:
     """``@4`` 引用形式：被引用入口必须真实、一致，且依赖/归属成立。
 
@@ -792,8 +796,11 @@ def check_references(
     UNKNOWN_ENTRY → CREATOR_UNKNOWN → NO_DEPENDENCY → CYCLE → CONFLICT →
     RESOLUTION 的顺序判，前一步失败就 ``continue`` 到下一个入口，不级联。
     ``E_E2E_MISMATCH`` 由 :func:`check_selfproof` 的签名比较统一报，这里不重复。
+    ``as_if_version`` 只改版本门（``audit`` 体检老图用），不改块。
     """
-    version = schema_version(block.get("schema"))
+    version = (
+        as_if_version if as_if_version is not None else schema_version(block.get("schema"))
+    )
     if version is None or version < 4:
         return
     drawing_id = block.get("drawing_id")

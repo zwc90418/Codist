@@ -1,0 +1,108 @@
+# M2 第 8 轮报告（fix-round-2026-11-04a）
+
+> **结论先行**
+>
+> - **M2 没有“彻底收口”，停在只有 operator 能定的问题上**（详见 `dispatch/M2/round-2026-11-04a-blocked.md`）：① `E_ENTRY_CROSS_AUTHORITY` 只允许两个属主（`created_by` + 一个字符串 `resolution_by`），`DRW-0007/0008/0010` 的入口忠实串起 3–7 个任务的模块，没有不缩声明的合规路；`DRW-0003` 有一条**改图语义的 ref 路**，要 operator 点头。② `DRW-0002` rev22 被三道门连拒（scope 门 / AC 覆盖 / 首次注册新 revision 必须 `@4`），补丁版注册不了。**没有写第 2 条 `milestone.closed`**。
+> - **已落地**：P0 两件工具（`discover` 证据口径 + `codist.drawing audit` 只读体检单）；`DRW-0009` rev2（audit **4 → 0**，seq117/118）、`DRW-0004` rev3（audit **22 → 0**，seq119/120）。账本 116 → **120**，只追加 4 条，seq108/seq111–116 一字未动。
+> - **codex round8 抓到 2 个真 P1（都在工具里）和 3 条判断修正**，本轮**逐条修完**：discover 的方法名/子目录误放行、audit 漏跑装配层检查（会“体检假绿”）、DRW-0004 T05 收据缺失、`resolution_by` 扩数组其实是放宽、rev22 还差 `@4` 门。修完重跑全量 **1198 tests OK**，`round8b` 复审见 §5.2。
+> - **M2 的 AC 证据面**：22 条 command 型 AC **每条都至少被一个认领任务真跑过**（AC-55 是 manual）；按严判层“**每个**认领任务都要跑”口径还有 **8 条 AC / 17 个 (图,任务)**，全部落在那 4 张没升上去的图里。
+> - **没有伪造、没有硬注册**：`DRW-0002` 的工作树改动已 `git restore` 回滚、账本无事件；4 张未升级的图**没有开始动**（不留半张图）。
+
+## 1. 每张图的 findings 前后对比
+
+| 图 | 升版前（按 `@4` 体检） | 升版后 | 状态 | 账本 |
+|---|---|---|---|---|
+| DRW-0003 | @2 rev13：**43**（NO_REQ 25 / AC 5 / CROSS 8 / E2E 2 / STEP 1 / WIRING 2） | —— | **blocked**（B-1） | 未动 |
+| DRW-0004 | @2 rev2：**22**（NO_REQ 16 / AC 5 / CROSS 1） | @4 rev3：**0** | **已注册** | override 119 / validated 120 |
+| DRW-0005 | @4 rev5：0（本轮未动） | 0 | 已注册（历史） | seq115/116 |
+| DRW-0007 | @2 rev2：**29**（NO_REQ 17 / AC 7 / CROSS 5） | —— | **blocked**（B-1） | 未动 |
+| DRW-0008 | @2 rev2：**26**（NO_REQ 16 / AC 2 / CROSS 7 / WIRING 1） | —— | **blocked**（B-1） | 未动 |
+| DRW-0009 | @2 rev1：**4**（NO_REQ 3 / WIRING 1） | @4 rev2：**0** | **已注册** | override 117 / validated 118 |
+| DRW-0010 | @2 rev2：**23**（NO_REQ 12 / AC 3 / CROSS 5 / E2E 1 / STEP 1 / WIRING 1） | —— | **blocked**（B-1） | 未动 |
+| DRW-0002 | @2 rev21（未动） | rev22 试改被拒（三道门） | **blocked**（B-2），工作树已回滚 | 未写事件 |
+
+“升版前”数字来自 `dispatch/M2/audit/<图>.before.json`（对 `44ce146` 原文按 `@4` 体检；生成方式见 `.tmp-before.py`，结果可复现）。4 张 blocked 图里 **CROSS 之外的 35/24/19/18 条都能按已授权的方式修**，卡住的只有多属主声明。
+
+## 2. 做了什么
+
+1. **`discover` 证据口径（P0-1）**：整仓 `unittest discover` 覆盖它 `-s/-t/-p` 范围内能发现的用例。判据（`docs/DRAWING-CODES.md` §8.16）：`discover` 必须是 `-m unittest` 后第一个位置参数；步骤只许带 `-s/-t/-p`；目标必须**恰好一个**、不带会改变收集范围的选项；目标来源文件必须能**纯语法确证**（恰好两段的 `包.模块`，或范围内直接的 `xxx.py`）且落在 `-s`/`-t` 之下、basename 匹配 `-p`（默认 `test*.py`）。**无法确证来源文件时一律不认覆盖**——方法名冒充文件名、`tests/helpers/…` 这类中间目录、多目标、`-k`、范围外、`-v discover`、单模块步骤冒充整仓 discover 全都不算。`tests/test_deliverable_trace.py::DiscoverCoverageTest` **13 条**锁住（含 codex round8 的原复现）。
+2. **`codist.drawing audit`（P0-2，只读）**：`{python} -m codist.drawing audit <id|path> [--json]`，把**版本门**按 `@4` 打开（块与 `drawing_hash` 不动），跑结构/标识/装配（声明闭集、八问、裁决、关系）/语义（追溯、架构、接线、步骤、严判、产物闭包）/PRD 一致性；只排除注册态（revision 单调性、里程碑门与 scope 划分、属主物化、dry-run、签名）。输出 `{drawing,revision,schema,as_if_schema,path,findings[]}`。`docs/DRAWING-CODES.md` §8.17，`tests/test_drawing_audit.py` **15 条**（只读字节快照含每个 `*.rev*.json`；装配层缺陷逐类对照；`AUDIT_CHECK_MODULES` 与 `CHECK_MODULES` 的差集锁）。
+3. **两张图真升级并注册**：`DRW-0009` rev2（D-01/D-02 补 `req_refs:["REQ-67"]`、T01 加 C-02 真跑 EP-01 的 invoke）、`DRW-0004` rev3（8 个交付物按真实承载补 `req_refs`、T01/T03/T05 加 C-06…C-10 真跑 AC-92/93/94 的 `verify.cmd`、EP-01 加 `resolution_by:"T01"` 表达“解析归 T01、行为归 T03”）。每张：先写 dry-run rev 段与 `reviews/<图>.rev<N>.md`，supervisor 签收（`confirmation.at` 在两者落盘之后），再一条 override、一次注册、复跑幂等。
+4. **codex round8 的 P1 修复**（见 §5）：discover 误放行、audit 假绿、T05 收据缺失，外加两条判断修正与三条 P2/P3。
+
+## 3. 停在哪（要 operator 定的事）
+
+| 代号 | 卡在哪个对象的哪条规则 | 选项 |
+|---|---|---|
+| **B-1a** | `DRW-0003` EP-01：4 类跨属主符号实际由 DRW-0002 的 `codist.drawing check` / `codist.prd_revision scan` 行使，可改 `ref{DRW-0002,21,EP-01/EP-02}` + `resolution_by` 数组，EP-01 只留 T02+T05、EP-02 只留 T02+T01；代价是把跨属主边从原链上改成引用入口（**改这张图记录调用链的方式**） | 授权就做（一张 override），否则走 C |
+| **B-1b** | `DRW-0007/0008/0010`：跨属主符号是同一条**本图** CLI 的内部调用，没有外部入口可引；`E_ENTRY_CROSS_AUTHORITY` 只允许两个属主 | ①扩契约（`resolution_by` 数组）——codex 判定这是**放宽 REQ-58/AC-74 的属主上限**，需需求授权 + 契约版本化；②认账留 `@2`（M2 的“全 `@4`”顺延 8b） |
+| **B-2** | `DRW-0002` rev22：scope 门（REQ-73 归 M2）→ 删了会 `E_TRACE_EMPTY`/`E_TRACE_AC_UNCOVERED` → 最后还有 `E_CHECK_MISSING /schema`（首次注册新 revision 必须 `@4`） | 并入将来一次获授权的完整升版（推荐），或继续开着（TODO 有 owner/到期） |
+
+因此 **M2 重收口（P3）没有做**：4 张图还在 `@2`，此时写新的 `milestone.closed` 会把“未彻底”冻结成既成事实，还要再要 override 才能继续。M2 的 `event_digest_matches` 仍是 `false`（seq108 `568d71b3…` vs 今天重跑 `be1a5022…`）。
+
+> 时间戳事实（不阻塞）：授权记录写 `operator@2026-11-03T22:00+08:00`；实际事件时间是 `13:50:06.781Z`（北京 21:50:06）与 `14:01:28.792Z`（22:01:28），第一条早于引用字符串里的时刻。`capability_ref` 按指令逐字保留。
+
+## 4. override 序号与账本预算
+
+| 图 | override seq | validated seq | `scope` | `capability_ref` |
+|---|---|---|---|---|
+| DRW-0009 rev2 | **117** | **118** | `{"drawing_id":"DRW-0009","revision":2}` | `operator@2026-11-03T22:00+08:00:authorize-round8-m2-close#milestone-override` |
+| DRW-0004 rev3 | **119** | **120** | `{"drawing_id":"DRW-0004","revision":3}` | 同上 |
+
+授权 7 条图 override + 1 条重收口；**已用 2 条 override + 2 条 validated，剩 5 条 override 与重收口未用**。两个 override 的 payload 只有 `reason` / `capability_ref` / `scope`，actor 是 `{"role":"supervisor","id":"operator"}`。账本 116 → **120**，只追加；`ledger verify --full` exit 0。
+
+## 5. codex 轮次与处置
+
+### 5.1 round8（只读复审：P0 工具、两张已注册图、B-1/B-2 的技术判断）
+
+结论原文：`能否收口：不能（P1 未处置）`；P1 三条、P2 四条、P3 两条。逐条处置：
+
+| # | round8 条目 | 处置 | 状态 |
+|---|---|---|---|
+| P1-1 | discover 把“可能的文件路径”当成实际发现证据：`tests.test_layers.LayersTest.test_archived_head_hit_uses_zero_full_reads` 被 `-p test_arch*.py` 误判为覆盖；非包目录同样误放行 | 改成 `_target_file`：只认**恰好两段**点号模块或**范围内直接**的 `.py`，方法名/中间目录一律不认；文档 §8.16 改口径（“全绿不证明指定 AC 被收集”）；加 3 条反例（含 codex 原复现） | **已修** |
+| P1-2 | audit 漏跑装配层：`declarations.round8_unknown` 在 audit 是 `[]`、正式 check 报 `E_DECL_UNKNOWN`（体检假绿） | audit 改跑 `declarations`/`checklist`/`decision`/`drawing_relations`（只排除 `prd_revision`/`ownership`），并**不再改块**（改用 `as_if_version` 进门，`drawing_hash` 不变）；加 `E_DECL_UNKNOWN`、缺 checklist、差集锁三组对照测试；§8.17 写明“audit 0 ≠ 注册一定过” | **已修** |
+| P1-3 | `dispatch/DRW-0004/T05/receipt.md` 不存在，注册时把不存在的文件当证据；AC-92/93/94 的断言窄于 AC 原文 | 补真收据（4 条命令实测 + 逐条断言 + 未验分句）；`test_drawing_reopen` 1 → 5 条（预算、scope/凭据/理由三缺一、冻结与精确重放）、`test_drawing_lifecycle_e2e` 补冻结断言；REQ-74 三条**实现**缺口（重开取回写权、repair/fix-only 限制、写权回收）入 TODO（owner=DRW-0004 下次升版，到期=M2 收口复核前） | **收据已补；实现缺口入账** |
+| P1-4 | 把 `resolution_by` 扩成数组不是“纯表达力补齐”，是放宽 REQ-58/AC-74 的属主上限；且不能直接复用 `_resolution_issue`（只看直接边）；DRW-0003 有 ref 路 | 接受：blocked 改写成 B-1a（0003 的 ref 路，要 operator 点头）/ B-1b（3 张图只能扩契约或认账），并写明扩契约需要需求授权与契约版本化、要按整条可达链核属主 | **已改判断** |
+| P1-5 | rev22 还有第三道门：首次注册新 revision 必须 `@4`；只删 scope/豁免 scope 仍注册不了 | 接受：blocked B-2 写成三道门，结论“并入将来完整 `@4` 升版”；工作树已回滚 | **已改判断** |
+| P2-1 | audit 没传 `prd_versions`，`prd_registered(PRD-0001,14)` 被误报 | audit 传 PRD registry 版本集合；DRW-0003 的体检从 44 → **43**（唯一变化就是那 1 条假阳性） | **已修** |
+| P2-2 | 只读测试抓不到既有产物被覆盖（只比账本/REGISTRY/文件名） | 快照改成“每个 drawings 文件的 (名字, 字节哈希)”，CLI 路径也覆盖 | **已修** |
+| P2-3 | “不得带任何选项”与实现不一致（`-v`/`-f` 是噪声旗标） | 文档改口径（“不得带会改变收集范围的选项”），加 `-v` 目标测试 | **已修** |
+| P2-4 | `--help` 不是接线执行证据（EP-01 的 W-02…W-04） | 存量问题，不在本次升版范围：入 TODO（owner=DRW-0004 下次升版） | **入账** |
+| P3-1 | 报告把事件时间概括成 `14:xxZ` 不准确 | 报告/blocked 写精确时刻 | **已修** |
+| P3-2 | 报告里出现本机证据路径 | 改成“仓库外评审证据（round8-codex.md）”，不写机器路径 | **已修** |
+
+### 5.2 round8b（P1 修复后的复评）
+
+> 占位：round8b 仍在运行；结束后把结论与逐条处置补在这里（不预设结论、不伪造）。
+
+## 6. 提交清单
+
+| 提交 | 内容 |
+|---|---|
+| `21352a0` | P0：`discover` 证据口径 + `codist.drawing audit`（`drawing.py`、`drawing_selfproof.py`、`drawing_audit.py`、测试、allowlist、`docs/DRAWING-CODES.md`） |
+| `d51b046` | DRW-0009 rev2 注册（图/产物/REGISTRY/账本 2 行/dry-run/评审/PROGRESS） |
+| `02b4b47` | DRW-0004 rev3 注册（同上） |
+| 本轮修复提交 | round8 P1/P2/P3 的代码、测试、`dispatch/DRW-0004/T05/receipt.md`、文档（TODO / 设计 §8 / 评审 §5 / HANDOFF §0/§1/§1.4）、blocked、报告、`dispatch/M2/audit/*.before.json` |
+
+## 7. 可复核收据（当次命令 + 关键输出）
+
+| 命令 | 结果 |
+|---|---|
+| `py -m codist.drawing audit DRW-0005 --json` | `findings: []`、`as_if_schema=codist/drawing@4`、exit 0 |
+| `py -m codist.drawing audit DRW-0009 --json` | 改前 4 → 改后 `[]`、exit 0 |
+| `py -m codist.drawing audit DRW-0004 --json` | 改前 22 → 改后 `[]`、exit 0 |
+| 4 张 blocked 图的体检（`dispatch/M2/audit/*.before.json`） | 43 / 29 / 26 / 23（`@2` 原文按 `@4` 体检） |
+| `check --stage full --require-checks --json`（DRW-0009、DRW-0004 各两次） | `[]` / `[]`，事件数分别保持 118、120（幂等） |
+| 9 张图 `--stage list --json` | 全 `[]`、exit 0 |
+| `py -m unittest discover -s tests -t .` | `Ran 1198 tests` / `OK`（1166 → 1198：discover 13、audit 15、reopen 5、e2e 断言在内） |
+| `py -m codist.ledger verify --full` | exit 0（120 条） |
+| `py -m codist.plan --check` | `docs/PROGRESS.md 与派生结果一致`，exit 0 |
+| `py -m codist.claims check` / `sources check --prd prd/PRD-0001.md` / `portability check --all` | exit 0 / exit 0 / `清理 0 处，冻结 69 处` exit 0 |
+| M2 的 AC 执行面 | 22 条 command 型 AC 都至少被一个认领任务真跑过（AC-55 是 manual）；严判层口径下 8 条 AC / 17 个 (图,任务) 未执行，全在 4 张 blocked 图里 |
+
+## 8. 下一轮从哪继续
+
+1. 拿到 B-1 的决定：若 A，按 `DRW-0003` 重接入口/接线 → audit 0 → 一条 override；若 B，先出需求/契约授权，再改工具与三张图；若 C，只做文档认账。
+2. 拿到 B-2 的决定：并入 `DRW-0002` 的下一次完整 `@4` 升版（一条 override + 一次注册）。
+3. 上述都完成后，再跑 `closure check --milestone M2` 与 `closure confirm`（届时才写新的 `milestone.closed`），核对 `event_digest_matches:true`，并把旧 seq108 标历史、不删。
+4. 可复用材料：`dispatch/M2/audit/*.before.json`、`dispatch/DRW-0004/T05/receipt.md`、`.tmp-drawlib.py` / `.tmp-reg.py`（gitignore 内）。
