@@ -156,6 +156,21 @@
 
 `@3` 起生效（REQ-62 / REQ-69 / REQ-71）：交付物必须回指 REQ，认领的 command 型 AC 必须被本任务步骤实际执行；图纸声明必须与事实一致；显式声明的产物必须有人生产、有人消费、顺序成立。`@4` 起 `architecture.entrypoints[]` 可以用 `ref` 引用别的已注册图纸里已登记的入口：被引用入口必须真实、可读、未被改写，本图与被引用图之间必须有依赖边，引用链不得回到本图。`W_` 开头的是 warning 码（只提醒，不单独改变拒绝/放行口径），单独列在下面的 warning 表。
 
+### discover 证据口径（`E_AC_NOT_EXECUTED` 的唯一放宽方向）
+
+整仓 `unittest discover` 覆盖它 `-s/-t/-p` 范围内能发现的用例：当一条 AC 的 `verify.cmd` 是**恰好一个**该范围内的 unittest 目标、且本身不带任何选项时，认领它的任务里有一个 `{python} -m unittest discover ...` 步骤就算执行过它（P0 口径，`tests/test_deliverable_trace.py::DiscoverCoverageTest` 锁住）。
+
+| 条件 | 算执行 | 不算 |
+|---|---|---|
+| `discover` 是 `-m unittest` 后第一个位置参数 | 是 | `-v discover` 里的 discover 是测试名，不是子命令 |
+| 步骤只带 `-s/--start-directory`、`-t/--top-level-directory`、`-p/--pattern` | 是 | 带 `-k` 或未知选项：实际跑到的用例可能被收窄 |
+| 目标来源文件落在 `-s`（且 `-t`）之下、basename 匹配 `-p`（默认 `test*.py`） | 是 | 范围外、或不匹配 pattern |
+| AC 的目标恰好一个、且不带任何选项 | 是 | 多目标、或目标自带 `-k` 等选项 |
+| 目标自己也是 discover | 只有 `-s/-t/-p` 完全相同的步骤才算 | 范围不同（含只差 `-t`） |
+| 单模块步骤 `{python} -m unittest tests.test_x` | 不覆盖“整仓 discover”这条目标 | —— |
+
+反向不放宽：`-s tests/unit` 不覆盖 `tests.test_x`；`-p test_arch*.py` 不覆盖 `tests.test_demo`；`{python} -m unittest tests.test_x` 不覆盖整仓 discover。包边界不读工作树（本模块只判输入），所以“目录是不是包”由实际运行见证——步骤的结论只在全绿时才算证据。
+
 ### block 码
 
 | 码 | 组 | fix | 归属任务 |
@@ -189,6 +204,18 @@
 |---|---|---|---|
 | `W_ARTIFACT_UNUSED_EXEMPT` | 8.16 严判与自证 | 豁免已记录：确认 owner 与 reason 仍然成立；产物有消费者后删掉 not_consumed | DRW-0005 |
 | `W_ORDER_DECLARED_ONLY` | 8.16 严判与自证 | 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序 | DRW-0005 |
+
+## 8.17 体检（audit，只读）
+
+`{python} -m codist.drawing audit <DRW-xxxx|path> [--json] [--root PATH]` 给**已注册**的图出“升级前体检单”：按 `codist/drawing@4` 规则跑结构 / 标识 / 追溯 / 架构 / 接线 / 步骤 / 严判 / 产物闭包 / PRD 一致性，输出 `{drawing, revision, schema, as_if_schema, path, findings[]}`。`schema` 是图上声明的版本，`as_if_schema` 是本次按哪版规则跑的——老图不会因为体检结果被误读成“历史上违规”。
+
+三条边界（`tests/test_drawing_audit.py` 锁住）：
+
+- **只读**：不 append 账本事件、不写 `drawings/<id>.rev<n>.json`、不改 `REGISTRY.json`；
+- **不判注册态**：`revision` 单调性、同版本改写、里程碑冻结、`confirmation` 签名都不在体检范围——它们是“能不能注册”的门，不是“图本身长什么样”的规则；
+- **结构错短路**：图本身残缺时只报结构错，不在错数据上继续产生噪音。
+
+退出码与 `check` 一致：0 没有 block 级 finding / 2 有 / 3 输入或内部错误。
 
 ## 9.1 账本
 

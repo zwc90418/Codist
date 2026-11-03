@@ -183,5 +183,131 @@ class DeliverableTraceTest(unittest.TestCase):
         self.assertEqual(codes_of(item["block"]), item["expected_codes"])
 
 
+class DiscoverCoverageTest(unittest.TestCase):
+    """P0 口径（8.16）：整仓 discover 覆盖其 -s/-t/-p 范围内能被发现的用例。
+
+    正向：``{python} -m unittest discover -s tests -t .`` 跑到了
+    ``tests.test_demo``，所以认领 AC 的任务算“执行过它的验收命令”。
+    反向不放宽：范围外、``-k`` 收窄、目标带选项或有多目标，一律不算执行；
+    单模块步骤也不能反过来冒充整仓 discover。
+    """
+
+    @staticmethod
+    def _with_ac(cmd: str, step: str) -> dict:
+        prd = strict_prd_block()
+        for acceptance in prd["acceptance"]:
+            if acceptance["ac_id"] == "AC-01":
+                acceptance["verify"] = {"kind": "command", "cmd": cmd, "expect_exit": 0}
+        block = strict_drawing(prd)
+        block["tasks"][0]["steps"][0]["run"]["cmd"] = step
+        return codes_of(block, prd)
+
+    def test_whole_repo_discover_covers_a_named_module(self) -> None:
+        self.assertEqual(
+            self._with_ac(
+                "{python} -m unittest tests.test_demo",
+                "{python} -m unittest discover -s tests -t .",
+            ),
+            [],
+        )
+
+    def test_discover_without_options_covers_the_whole_tree(self) -> None:
+        self.assertEqual(
+            self._with_ac(
+                "{python} -m unittest tests.test_demo",
+                "{python} -m unittest discover",
+            ),
+            [],
+        )
+
+    def test_start_dir_outside_the_target_is_not_covered(self) -> None:
+        self.assertEqual(
+            self._with_ac(
+                "{python} -m unittest tests.test_demo",
+                "{python} -m unittest discover -s tests/unit -t .",
+            ),
+            ["E_AC_NOT_EXECUTED"],
+        )
+
+    def test_verbose_flag_does_not_turn_discover_into_a_test_name(self) -> None:
+        # ``-v discover`` 里的 discover 是测试名，不是子命令（Python 同此）。
+        self.assertEqual(
+            self._with_ac(
+                "{python} -m unittest tests.test_demo",
+                "{python} -m unittest -v discover -s tests -t .",
+            ),
+            ["E_AC_NOT_EXECUTED"],
+        )
+
+    def test_narrowing_filter_is_not_covered(self) -> None:
+        self.assertEqual(
+            self._with_ac(
+                "{python} -m unittest tests.test_demo",
+                "{python} -m unittest discover -s tests -t . -k demo",
+            ),
+            ["E_AC_NOT_EXECUTED"],
+        )
+
+    def test_pattern_narrows_the_covered_modules(self) -> None:
+        self.assertEqual(
+            self._with_ac(
+                "{python} -m unittest tests.test_arch_schema",
+                "{python} -m unittest discover -s tests -t . -p test_arch*.py",
+            ),
+            [],
+        )
+        self.assertEqual(
+            self._with_ac(
+                "{python} -m unittest tests.test_demo",
+                "{python} -m unittest discover -s tests -t . -p test_arch*.py",
+            ),
+            ["E_AC_NOT_EXECUTED"],
+        )
+
+    def test_target_with_extra_options_is_not_covered(self) -> None:
+        self.assertEqual(
+            self._with_ac(
+                "{python} -m unittest tests.test_demo -k demo",
+                "{python} -m unittest discover -s tests -t .",
+            ),
+            ["E_AC_NOT_EXECUTED"],
+        )
+
+    def test_multi_target_ac_is_not_covered(self) -> None:
+        self.assertEqual(
+            self._with_ac(
+                "{python} -m unittest tests.test_demo tests.test_other",
+                "{python} -m unittest discover -s tests -t .",
+            ),
+            ["E_AC_NOT_EXECUTED"],
+        )
+
+    def test_single_module_step_does_not_cover_whole_repo_discover(self) -> None:
+        self.assertEqual(
+            self._with_ac(
+                "{python} -m unittest discover -s tests -t .",
+                "{python} -m unittest tests.test_demo",
+            ),
+            ["E_AC_NOT_EXECUTED"],
+        )
+
+    def test_discover_range_is_part_of_the_signature(self) -> None:
+        # 目标自己也是 discover：只有同范围（含 -t）才算执行。
+        self.assertEqual(
+            self._with_ac(
+                "{python} -m unittest discover -s tests -t .",
+                "{python} -m unittest discover -s tests",
+            ),
+            ["E_AC_NOT_EXECUTED"],
+        )
+        self.assertEqual(
+            self._with_ac(
+                "{python} -m unittest discover -s tests -t .",
+                "{python} -m unittest discover -s tests -t .",
+            ),
+            [],
+        )
+
+
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

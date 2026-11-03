@@ -753,6 +753,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=True,
         help="REQ-64 严格门：PRD 里不可达的 AC 默认 block；--no-strict 只用于证明该开关有消费者",
     )
+    audit = subcommands.add_parser(
+        "audit", help="按 codist/drawing@4 规则给已注册图出体检单（只读，不注册）"
+    )
+    audit.add_argument("target", help="图纸 id（DRW-0001）或路径（drawings/DRW-0001.md）")
+    audit.add_argument("--json", action="store_true", dest="as_json", help="输出报告 JSON")
+    audit.add_argument("--root", default=".", help="项目根目录（PRD / registry / 账本相对它定位）")
+    audit.add_argument(
+        "--strict",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="REQ-64 严格门：PRD 里不可达的 AC 默认算 finding；--no-strict 关掉",
+    )
 
     try:
         args = parser.parse_args(argv)
@@ -760,6 +772,23 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.print_usage(sys.stderr)
         print(f"codist.drawing: {exc}", file=sys.stderr)
         return 3
+
+    if args.command == "audit":
+        from .drawing_audit import audit_drawing, audit_exit_code, print_report
+
+        try:
+            report = audit_drawing(args.root, args.target, strict=args.strict)
+        except OSError as exc:
+            print(f"E_INPUT: {exc}", file=sys.stderr)
+            return 3
+        except LedgerError as exc:
+            print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+            return 2
+        except RuntimeError as exc:
+            print(f"E_INTERNAL: {exc}", file=sys.stderr)
+            return 3
+        print_report(report, args.as_json)
+        return audit_exit_code(report["findings"])
 
     try:
         findings = check_file(

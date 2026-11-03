@@ -32,6 +32,7 @@ DIRECT_ACCESS_ALLOWLIST = frozenset({
     "tests/test_ledger_read.py",
     "tests/test_ledger_capability_denied.py",
     "tests/test_gitignore_lock_rule.py",
+    "tests/test_drawing_audit.py",
     "tests/test_ledger_busy_real.py",
     "tests/test_revision_rewritten_paths.py",
     "tests/test_milestones.py",

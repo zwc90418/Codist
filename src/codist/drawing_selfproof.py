@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import fnmatch
 import re
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping
@@ -44,12 +45,29 @@ UNITTEST_VALUE_OPTS = frozenset({
     "-k", "--durations", "-s", "--start-directory", "-t", "--top-level-directory",
     "-p", "--pattern",
 })
+#: ``discover`` 子命令的签名标记：unittest 后**第一个**位置参数才是子命令（Python 同此）。
+#: 只有带这个标记的 key 才按“整仓发现”语义判覆盖，``-v discover`` 里的 discover 不是。
+_DISCOVER_MARK = ("#discover", "")
+#: discover 的三个带值选项 → 语义名；其余选项（尤其 ``-k``）会让实际跑到的用例变窄。
+_DISCOVER_OPTS = {
+    "-s": "start", "--start-directory": "start",
+    "-t": "top", "--top-level-directory": "top",
+    "-p": "pattern", "--pattern": "pattern",
+}
+_DEFAULT_PATTERN = "test*.py"
 
 _CommandKey = tuple[str, tuple[str, ...], tuple[tuple[str, str], ...]]
 
 
 def _unittest_key(tokens: list[str]) -> tuple[tuple[str, ...], tuple[tuple[str, str], ...]]:
-    """拆出测试目标与选项：目标顺序无关、可超集；选项与取值按原顺序精确比较。"""
+    """拆出测试目标与选项：目标顺序无关、可超集；选项与取值按原顺序精确比较。
+
+    ``discover`` 是子命令不是测试目标：它自己带一个签名标记，选项照原顺序保留
+    （``-s/-t/-p`` 的范围是签名的一部分）。
+    """
+    discover = bool(tokens) and tokens[0] == "discover"
+    if discover:
+        tokens = tokens[1:]
     targets: list[str] = []
     options: list[tuple[str, str]] = []
     position = 0
@@ -69,7 +87,112 @@ def _unittest_key(tokens: list[str]) -> tuple[tuple[str, ...], tuple[tuple[str, 
             continue
         targets.append(token)
         position += 1
+    if discover:
+        options.insert(0, _DISCOVER_MARK)
     return (tuple(sorted(targets)), tuple(options))
+
+
+def _discover_marked(key: _CommandKey) -> bool:
+    """这条 unittest key 是不是 ``discover`` 子命令。"""
+    return bool(key[2]) and key[2][0] == _DISCOVER_MARK
+
+
+def _normalize_directory(value: str) -> str | None:
+    """把 discover 的 ``-s/-t`` 归一化成仓库相对 POSIX 目录；绝对路径或 ``..`` 返回 ``None``。"""
+    token = value.strip().replace("\\", "/")
+    while token.startswith("./"):
+        token = token[2:]
+    token = token.rstrip("/")
+    if not token or token == ".":
+        return "."
+    if token.startswith("/") or re.match(r"[A-Za-z]:", token):
+        return None
+    parts = token.split("/")
+    if any(part in ("", ".", "..") for part in parts):
+        return None
+    return "/".join(parts)
+
+
+def _discover_scope(key: _CommandKey) -> tuple[str, str, str] | None:
+    """discover 步骤的 ``(start, top, pattern)``；出现未知/收窄选项或多目标时返回 ``None``。"""
+    if not _discover_marked(key) or key[1]:
+        return None
+    start = top = pattern = None
+    for option, value in key[2][1:]:
+        kind = _DISCOVER_OPTS.get(option)
+        if kind is None:
+            return None  # -k/-f/未知选项：实际跑到的用例可能不是全范围
+        if kind == "start":
+            start = value
+        elif kind == "top":
+            top = value
+        else:
+            pattern = value
+    start_dir = _normalize_directory(start or ".")
+    if start_dir is None:
+        return None
+    top_dir = _normalize_directory(top or start_dir)
+    if top_dir is None:
+        return None
+    pattern_value = (pattern or _DEFAULT_PATTERN).strip()
+    if not pattern_value:
+        return None
+    return start_dir, top_dir, pattern_value
+
+
+def _under(path: str, directory: str) -> bool:
+    """``path`` 是否在目录之下（目录 ``.`` 表示整个仓库）。"""
+    if directory == ".":
+        return True
+    return path == directory or path.startswith(directory + "/")
+
+
+def _target_paths(target: str) -> list[str]:
+    """把 unittest 目标展开成可能是其来源文件的仓库相对路径（长的在前）。
+
+    ``tests.test_x.Case.test_y`` 既可能是 ``tests/test_x.py`` 里的方法，也可能是
+    ``tests/test_x/Case.py``；不读工作树，所以把每个前缀都当候选，任一条落在
+    discover 范围内即算被覆盖。
+    """
+    token = target.strip().replace("\\", "/")
+    while token.startswith("./"):
+        token = token[2:]
+    if not token or token.startswith("/") or re.match(r"[A-Za-z]:", token):
+        return []
+    if token.endswith(".py"):
+        parts = token.split("/")
+        if any(part in ("", ".", "..") for part in parts):
+            return []
+        return ["/".join(parts)]
+    dotted = token.split(".")
+    if len(dotted) < 2 or any(not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", part) for part in dotted):
+        return []
+    return [
+        "/".join(dotted[:end]) + ".py"
+        for end in range(len(dotted), 1, -1)
+    ]
+
+
+def _discover_covers(step: _CommandKey, target: _CommandKey) -> bool:
+    """整仓 discover 是否真的跑到了这条 unittest 目标（P0 口径，见 DRAWING-CODES 8.16）。
+
+    判据：目标必须**恰好一个**、不带任何选项；步骤必须是 discover 且只带
+    ``-s/-t/-p``；目标来源文件必须落在 ``-s``（且 ``-t``）之下并匹配 ``-p``
+    （默认 ``test*.py``）。反向不放宽：多目标、``-k`` 等收窄选项、范围外目标、
+    目标自带选项，一律不算执行。
+    """
+    if len(target[1]) != 1 or target[2]:
+        return False
+    scope = _discover_scope(step)
+    if scope is None:
+        return False
+    start, top, pattern = scope
+    for path in _target_paths(target[1][0]):
+        if not _under(path, start) or not _under(path, top):
+            continue
+        if fnmatch.fnmatchcase(path.rsplit("/", 1)[-1], pattern):
+            return True
+    return False
 
 
 def command_key(command: Any) -> _CommandKey:
@@ -104,13 +227,20 @@ def _covers(step: _CommandKey, target: _CommandKey) -> bool:
     """步骤是否执行了目标命令。
 
     ``unittest`` 允许一个步骤跑多个测试目标（目标集合是步骤集合的子集），
-    但选项必须逐项相同；其他命令必须逐参数相同（含顺序与重复）。
+    但选项必须逐项相同；唯一例外是步骤本身是 ``discover``：它按发现范围覆盖
+    范围内被点名目标的用例（:func:`_discover_covers`），反向不放宽。
+    其他命令必须逐参数相同（含顺序与重复）。
     """
-    if not step or not target or step[0] != target[0] or step[2] != target[2]:
+    if not step or not target or step[0] != target[0]:
         return False
-    if step[0] == "unittest":
-        return set(target[1]) <= set(step[1])
-    return step[1] == target[1]
+    if step[0] != "unittest":
+        return step[1] == target[1] and step[2] == target[2]
+    if _discover_marked(target):
+        # 目标是整仓 discover：只有同范围的 discover 步骤才算执行。
+        return _discover_marked(step) and step[1] == target[1] and step[2] == target[2]
+    if _discover_marked(step):
+        return _discover_covers(step, target)
+    return step[2] == target[2] and set(target[1]) <= set(step[1])
 
 
 def _task_map(block: dict[str, Any]) -> dict[str, dict[str, Any]]:
