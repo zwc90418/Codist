@@ -1,7 +1,7 @@
 # 待办（等图纸或后续里程碑处理）
 
 > 这里只记**已确认要做、但现在不做**的项；每条写清触发时机与验收方式。
-> 当前阶段（2026-11-03 第 5 轮）：PRD-0001 **rev16**（`501671f3…`，89 条需求 / 108 条验收）已注册；M2 已收口（账本 seq 108）；DRW-0005 rev3 已注册（seq 112）但注册后 codex P1（EP-05）待 **rev4 + 新 override** 授权；R1 产物闭包（REQ-71）已落地。以下旧条目（rev2/rev3 时期）保留原文作为历史，当前状态以「M2 补做（2026-11-03）」段与 `docs/HANDOFF_TWO_MACHINES.md` §1 为准。
+> 当前阶段（2026-11-03 第 6 轮）：PRD-0001 **rev16**（`501671f3…`，89 条需求 / 108 条验收）已注册；M2 已收口（账本 seq 108）；DRW-0005 **rev4 已注册**（`operator.override` seq 113、`drawing.validated` seq 114、`drawing_hash=682704d1…`），rev3 的 codex P1（EP-05）与两条 P2 已在 rev4 处置，复审（round6）待出结论；R1 产物闭包（REQ-71）已落地。以下旧条目（rev2/rev3 时期）保留原文作为历史，当前状态以「M2 补做（2026-11-03）」段与 `docs/HANDOFF_TWO_MACHINES.md` §1 为准。
 
 ## 需求与可追溯性
 
@@ -86,10 +86,13 @@
 - [ ] **旧图的整仓 `discover` 证据**：DRW-0001/0002 的 9 个步骤仍跑整仓套件，随测试增长会继续变慢；新图把证据写成目标测试模块，不再用 `discover`。
 - [x] **claims 回填并启用**：`anchor_claims` 认 `##`–`####`、空小节合成标题条款；`reqdiscuss/codist/claims.json` 1107 条从 `coverage.json` 回填，`claims check` / `sources check --prd` 均 0。
 - [ ] **claims 的条款级细判**：本轮按节判定回填（每条绑摘要），没有对节内每条重新做语义判断；`claims.json` 约 222 KB，后续按需细化。
-- [x] **DRW-0005 的认领与步骤不一致**：rev3 已注册（`drawing.validated` seq 112，`operator.override` seq 111，`drawing_hash=df168b59…`），T02/T03/T04 认领的 AC 与 steps 实际命令已对齐。**注册后 codex round5d 抓到 P1**：EP-05 的 `invoke` 与 DRW-0002 已登记入口相同，只是把 `created_by` 记成 T03，仍是既有入口换属主；且它实际跑 `prd_checks.check_consistency`，不是 REQ-62 的交付物追溯。rev3 不能原地改写，需 **rev4 + 新的一条 `operator.override`**，待 operator 授权；方案见 `dispatch/M2/round-2026-11-03b-blocked.md`。
+- [x] **DRW-0005 的认领与步骤不一致**：rev3 已注册（`drawing.validated` seq 112，`operator.override` seq 111，`drawing_hash=df168b59…`），T02/T03/T04 认领的 AC 与 steps 实际命令已对齐。**注册后 codex round5d 抓到 P1**：EP-05 的 `invoke` 与 DRW-0002 已登记入口相同，只是把 `created_by` 记成 T03，仍是既有入口换属主；且它实际跑 `prd_checks.check_consistency`，不是 REQ-62 的交付物追溯。**rev4 已处置**：删除 EP-05；REQ-62 的交付物与 AC-81 移到 T02，入口面接 EP-04 → `drawing_selfproof#check_deliverable_trace`；记录见 `reviews/DRW-0005.rev4.md`。
 - [x] **`test_artifact_closure` 是假收据**：已改成真断言（2026-11-03 第 5 轮 R1）。`src/codist/drawing_artifact.py` 实现 REQ-71 的 L1.5：显式 `produces/consumes` + 入口 / authority 隐式生产者 + 步骤派生消费者，六个判定码；01/03 夹具用全阶段 CLI 精确断言。口径见 `docs/M2-EXECUTABILITY-DESIGN.md` §3.8。
 - [ ] **L1.5 的四条欠账**（同 §3.8.5）：① 隐式 `module` 生产者的 ref 是模块 id（`模块id#符号` 左半），与 `-m codist.xxx` 的命令模块名不做 path_prefix 映射，派生消费常匹配不到；② 同一产物多个显式生产者只要求“有一个在闭包 / 有一个更早 step”，不判重复生产歧义；③ `W_ORDER_DECLARED_ONLY` 只覆盖声明了 `produces/consumes` 的任务，存量任务仍靠 `depends_on` 自证；④ 删除 `produces` 声明会让派生消费静默（01 的删除变体可过），本层只判“已声明产物”，不臆造外部/应产边界；回归用例已锁该边界，下一张 `@3` 图或 REQ-71 后续评估是否要求每个被步骤消费的测试/模块都有本图生产者声明。
-- [x] **`@3` 图的真实注册对象**：DRW-0005 rev3（seq 112）是第一张真实注册的 `@3` 图，`drawing check --stage full --require-checks` 0 findings。记录见 `reviews/DRW-0005.rev3.md`。
-- [ ] **DRW-0005 rev3 注册后 codex P1（EP-05）**：EP-05 的 `invoke` 与 DRW-0002 已登记入口相同，只是把 `created_by` 记成 T03，仍是既有入口换属主的变体；且它执行的是 `prd_checks.check_consistency`，不是 REQ-62 的交付物追溯。rev3 已注册不能原地改写，需 **rev4 + 新的一条 `operator.override`**（超出本轮授权）；方案见 `dispatch/M2/round-2026-11-03b-blocked.md`。
-- [ ] **`drawing_selfproof.py` 的交付物归属**：REQ-62/REQ-69 的实现主要在 `src/codist/drawing_selfproof.py`，DRW-0005 rev3 的交付物清单仍未认领该文件（T02 D-02 只认领了 R1 新增的 `drawing_artifact.py`）；下一张 `@3` 图或 rev4 补上。
-- [ ] **DRW-0005 rev3 的 W-04/05/06 负例质量**：三条负例用 `--stage bogus` 退 3，失败在参数解析，不证明目标检查器被断开；rev4 换成针对目标规则的反例。
+- [x] **`@3` 图的真实注册对象**：DRW-0005 rev3（seq 112）是第一张真实注册的 `@3` 图；rev4（seq 114，`drawing_hash=682704d1…`）是注册后按 codex P1 修出的第二版，`drawing check --stage full --require-checks` 0 findings。记录见 `reviews/DRW-0005.rev3.md`、`reviews/DRW-0005.rev4.md`。
+- [x] **DRW-0005 rev3 注册后 codex P1（EP-05）**：rev4 已删除 EP-05（`codist.prd check` 是 DRW-0002 EP-08 / DRW-0004 EP-02 的既有入口，本图不再登记）；REQ-62 的交付物追溯改由 T02 的 `drawing_selfproof.check_deliverable_trace` 承载，`REQ-62`/`AC-81` 与步骤 C-03 一起移到 T02，入口面由 W-05（EP-04 → `drawing_selfproof#check_deliverable_trace`）承载；`prd_checks.py` 退为 T03 的 infrastructure 交付物。授权：`operator@2026-11-03T16:37+08:00:authorize-DRW-0005-rev4`。
+- [x] **`drawing_selfproof.py` 的交付物归属**：rev4 由 T02 D-03 认领（`req_refs=["REQ-62","REQ-69"]`），并补 `architecture.modules.drawing_selfproof` 与 W-05 接线。
+- [x] **DRW-0005 rev3 的 W-04/05/06 负例质量**：rev4 换成三份合法参数夹具（`tests/fixtures/wiring/{relation-defect,trace-defect,cross-authority}.md`），分别只触发 `E_MODULE_UNREACHABLE` / `E_AC_NOT_EXECUTED` / `E_ENTRY_CROSS_AUTHORITY`，exit 2；断开对应检查器后同一命令 exit 0（收据见 `reviews/DRW-0005.rev4.md` §2.3）。
+- [ ] **DRW-0002 handover 的 `capability_ref` 语义错**：DRW-0002 把 `prd_checks` 移交给 DRW-0005/T03 时，`capability_ref` 写的是 REQ-62，但 prd_checks 实际不实现 REQ-62（那是 `drawing_selfproof.check_deliverable_trace`）。第 6 轮授权只覆盖 DRW-0005，未改 DRW-0002；下一次 DRW-0002 升版时把该条改成真实的能力引用。owner：DRW-0002 下一次升版；到期：下一个里程碑开工前。
+- [ ] **codex round6 复审未执行（配额）**：2026-11-03 第 6 轮按 `round6-prompt.md` 两次调用 `codex exec` 均返回 403 `Insufficient user quota`（remaining ¥-0.015426；request id `202611030910034090761428268d9d61JeESqvy` / `202611030910311468183288268d9d61wQYDll4`）。因此 DRW-0005 rev4 只有机器校验与自评结论，R2 不报收口；配额恢复后补跑 `round6-*`（必要时 `round6b-*`），专门核 EP-04 的 `created_by` 语义与三份负例。owner：operator；到期：下一次 M2 复验前。
+- [ ] **`codist/drawing@3` 缺“引用既有入口”的表示法**：`created_by` 必须是本图 task_id，因此对既有 CLI 的入口面只能记“本图 authority 属主”，无法表达“引用 DRW-xxxx 已登记的入口、原始作者是别人”。若评审要求 `created_by` 只表示 CLI 原始作者，需要 schema 新增引用字段（或入口 kind=reference）并配校验；本轮无此授权，按 blocked 处理。owner：下一次 drawing schema 变更；到期：下一个 `@3` 图注册前。
