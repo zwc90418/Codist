@@ -1,7 +1,7 @@
 # 待办（等图纸或后续里程碑处理）
 
 > 这里只记**已确认要做、但现在不做**的项；每条写清触发时机与验收方式。
-> 当前阶段（2026-11-03 第 6 轮）：PRD-0001 **rev16**（`501671f3…`，89 条需求 / 108 条验收）已注册；M2 已收口（账本 seq 108）；DRW-0005 **rev4 已注册**（`operator.override` seq 113、`drawing.validated` seq 114、`drawing_hash=682704d1…`），rev3 的 codex P1（EP-05）与两条 P2 已在 rev4 处置，复审（round6）待出结论；R1 产物闭包（REQ-71）已落地。以下旧条目（rev2/rev3 时期）保留原文作为历史，当前状态以「M2 补做（2026-11-03）」段与 `docs/HANDOFF_TWO_MACHINES.md` §1 为准。
+> 当前阶段（2026-11-03 第 7 轮）：PRD-0001 **rev16**（`501671f3…`，89 条需求 / 108 条验收）已注册；M2 已收口（账本 seq 108）；DRW-0005 **rev5 已注册**（`codist/drawing@4`，`operator.override` seq 115、`drawing.validated` seq 116、`drawing_hash=d05a0f83…`）。round6 的 P1（EP-04 把 DRW-0002 的既有 CLI 记成本图创建）已由 `@4` 引用形式关闭；round6 的 P2（文档与欠账未同步）在本轮 R3 关闭；codex round7/7b/7c 已复审（结论：EP-04 引用语义成立、无未处置 P1）。以下旧条目（rev2–rev4 时期）保留原文作为历史，当前状态以「M2 补做（2026-11-03）」段与 `docs/HANDOFF_TWO_MACHINES.md` §1 为准。
 
 ## 需求与可追溯性
 
@@ -93,6 +93,8 @@
 - [x] **DRW-0005 rev3 注册后 codex P1（EP-05）**：rev4 已删除 EP-05（`codist.prd check` 是 DRW-0002 EP-08 / DRW-0004 EP-02 的既有入口，本图不再登记）；REQ-62 的交付物追溯改由 T02 的 `drawing_selfproof.check_deliverable_trace` 承载，`REQ-62`/`AC-81` 与步骤 C-03 一起移到 T02，入口面由 W-05（EP-04 → `drawing_selfproof#check_deliverable_trace`）承载；`prd_checks.py` 退为 T03 的 infrastructure 交付物。授权：`operator@2026-11-03T16:37+08:00:authorize-DRW-0005-rev4`。
 - [x] **`drawing_selfproof.py` 的交付物归属**：rev4 由 T02 D-03 认领（`req_refs=["REQ-62","REQ-69"]`），并补 `architecture.modules.drawing_selfproof` 与 W-05 接线。
 - [x] **DRW-0005 rev3 的 W-04/05/06 负例质量**：rev4 换成三份合法参数夹具（`tests/fixtures/wiring/{relation-defect,trace-defect,cross-authority}.md`），分别只触发 `E_MODULE_UNREACHABLE` / `E_AC_NOT_EXECUTED` / `E_ENTRY_CROSS_AUTHORITY`，exit 2；断开对应检查器后同一命令 exit 0（收据见 `reviews/DRW-0005.rev4.md` §2.3）。
-- [ ] **DRW-0002 handover 的 `capability_ref` 语义错**：DRW-0002 把 `prd_checks` 移交给 DRW-0005/T03 时，`capability_ref` 写的是 REQ-62，但 prd_checks 实际不实现 REQ-62（那是 `drawing_selfproof.check_deliverable_trace`）。第 6 轮授权只覆盖 DRW-0005，未改 DRW-0002；下一次 DRW-0002 升版时把该条改成真实的能力引用。owner：DRW-0002 下一次升版；到期：下一个里程碑开工前。
-- [ ] **codex round6 复审未执行（配额）**：2026-11-03 第 6 轮按 `round6-prompt.md` 两次调用 `codex exec` 均返回 403 `Insufficient user quota`（remaining ¥-0.015426；request id `202611030910034090761428268d9d61JeESqvy` / `202611030910311468183288268d9d61wQYDll4`）。因此 DRW-0005 rev4 只有机器校验与自评结论，R2 不报收口；配额恢复后补跑 `round6-*`（必要时 `round6b-*`），专门核 EP-04 的 `created_by` 语义与三份负例。owner：operator；到期：下一次 M2 复验前。
-- [ ] **`codist/drawing@3` 缺“引用既有入口”的表示法**：`created_by` 必须是本图 task_id，因此对既有 CLI 的入口面只能记“本图 authority 属主”，无法表达“引用 DRW-xxxx 已登记的入口、原始作者是别人”。若评审要求 `created_by` 只表示 CLI 原始作者，需要 schema 新增引用字段（或入口 kind=reference）并配校验；本轮无此授权，按 blocked 处理。owner：下一次 drawing schema 变更；到期：下一个 `@3` 图注册前。
+- [ ] **DRW-0002 handover 的 `capability_ref` 语义错**：DRW-0002 把 `prd_checks` 移交给 DRW-0005/T03 时，`capability_ref` 写的是 REQ-62，但 prd_checks 实际不实现 REQ-62（那是 `drawing_selfproof.check_deliverable_trace`）。第 6/7 轮授权只覆盖 DRW-0005，未改 DRW-0002；下一次 DRW-0002 升版时把该条改成真实的能力引用。owner：DRW-0002 下一次升版；到期：下一个里程碑开工前。
+- [x] **codex round6 复审（P1 + P2）**：round6 已执行（`codist-review-evidence/round6-codex.md`）：P1 = EP-04 的 `created_by` 声称本图创建 DRW-0002 已登记的 `codist.drawing` CLI；P2 = `docs/HANDOFF_TWO_MACHINES.md` 仍写 rev3/112/rev4 待授权、三条新欠账未同步。P1 由 DRW-0005 rev5 的 `@4` 引用形式关闭（`drawing.validated` seq 116）；P2 由第 7 轮 R3 同步本文件、设计 §8、评审 §5、HANDOFF §1。round7/7b/7c 复审无未处置 P1（`reviews/DRW-0005.rev5.md` §6/§7）。
+- [x] **`codist/drawing@3` 缺“引用既有入口”的表示法**：已由 `codist/drawing@4` 落地——入口 `ref{drawing_id, revision, entrypoint}` + `resolution_by`（本图解析归属）；9 条 `E_ENTRY_REF_*` 码进 8.16 闭集；`@1–@3` 只读兼容、出现 `ref` 按 `E_FIELD_UNKNOWN` 拒；首次注册必须 `@4`。真实收据：DRW-0005 rev5（seq 115/116，`drawing_hash=d05a0f83…`）、`tests/test_entrypoint_reference.py` 42 条、`tests/fixtures/references/` 6 份真 CLI 夹具。
+- [ ] **引用链的 cap 与失败方向**：`load_referenced_drawings` 最多加载 32 个 view、引用链最多 16 跳；超限时分别按 `E_ENTRY_REF_UNKNOWN_*` / `E_ENTRY_REF_CYCLE` 拒（只失败、不放行，不新增码）。当前没有真实链式引用图；首次出现链式引用时需要评估 cap 是否够用。owner：supervisor；到期：下一张使用链式引用的 `@4` 图注册前。
+- [ ] **引用依赖边取“被引用图当前已注册 md 的 handover”**：不是钉住 revision 的产物；被引用图升版后旧引用仍能用已登记产物校验，但依赖边语义来自最新已注册 md。若某图会改写 handover 语义，升版时要重跑引用方的校验。owner：supervisor；到期：下一个引用既有入口的图注册前。

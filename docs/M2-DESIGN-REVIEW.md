@@ -57,6 +57,7 @@
 2. ✅ 12 组反例已入库 `tests/fixtures/executability/`，每组标 `expected_codes`（2026-11-03）。
 3. ✅ PRD rev13：登记 REQ-62…71（M2）与 REQ-72（M4）+ `glossary` 补五词（D-1）；不注册子句 id 与术语使用侧闭环；变更清单见 `docs/PRD-0001.rev13-delta.md`。
 4. ✅ `plan.milestones.json` 重新 confirm 到 rev3（seq 66：新 REQ 归属 + M2/M4 起止状态 + prd rev13 哈希）。
-5. ⬜ 每次注册前出 `reviews/<ARTIFACT>-rev<n>.md`（机器结果 + 逐条意见 + 结论 + 授权来源）；PRD 另需 operator 当版确认。**DRW-0005 rev3 已出 `reviews/DRW-0005.rev3.md`；注册后 codex P1（EP-05 既有入口换属主）见 `dispatch/M2/round-2026-11-03b-blocked.md`，rev4 前必须复审。**
+5. ✅ 每次注册前出 `reviews/<ARTIFACT>-rev<n>.md`（机器结果 + 逐条意见 + 结论 + 授权来源）；PRD 另需 operator 当版确认。`reviews/DRW-0005.rev3.md`、`reviews/DRW-0005.rev4.md`、`reviews/DRW-0005.rev5.md` 均已出；rev5 的评审含 codex round7/7b/7c 的逐条处置与结论（P1 已关、无未处置 P1）。
+6. ✅ `codist/drawing@4` 的引用既有入口（2026-11-03 第 7 轮）：入口 `ref{drawing_id,revision,entrypoint}` + `resolution_by` 数组，9 条 `E_ENTRY_REF_*` 码进 8.16，`@1–@3` 只读兼容、首次注册必须 `@4`。DRW-0005 rev5（seq 115/116，`drawing_hash=d05a0f83…`）用该形式重写 EP-02/EP-03/EP-04，EP-04 不再声称本图创建 `codist.drawing` CLI。仍开着的欠账：`DRW-0002` handover 的 `capability_ref` 语义错（owner=DRW-0002 下次升版，到期=下一个里程碑开工前）；引用链 cap 与“依赖边取最新已注册 md”的边界（owner=supervisor，到期=下一张链式引用/引用既有入口的图注册前），逐条见 `docs/TODO.md`。
 
-> 第 5 轮状态（2026-11-03）：R1 已提交 `22370a6`（REQ-71 产物闭包）；R2 已提交 `c662c9d`（DRW-0005 rev3 注册，`operator.override` seq 111 / `drawing.validated` seq 112）；注册后 codex P1（EP-05 既有入口换属主）未闭合，rev4 + 新的一条 override 待授权，见 `dispatch/M2/round-2026-11-03b-blocked.md`。
+> 第 6 轮状态（2026-11-03，历史）：R1 已提交 `22370a6`（REQ-71 产物闭包）；R2 已提交 `c662c9d`（DRW-0005 rev3 注册，seq 111/112）；rev4 提交 `59c1038`（seq 113/114，`682704d1…`）。round6 的 P1（EP-04 `created_by` 声称创建既有 CLI）与 P2（文档/欠账未同步）在第 7 轮关闭：rev5 注册 seq 115/116（`d05a0f83…`），codex round7/7b/7c 结论见 `reviews/DRW-0005.rev5.md`。
