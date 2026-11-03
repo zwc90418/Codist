@@ -123,6 +123,17 @@ class ClosureIdempotentTest(unittest.TestCase):
         argv = [sys.executable, "-m", "unittest", "tests.test_ledger"]
         self.assertEqual(closure._evidence_timeout(argv), closure.EVIDENCE_TIMEOUT)
 
+    def test_words_in_other_commands_do_not_borrow_the_suite_timeout(self) -> None:
+        for argv in (
+            ["other.exe", "-m", "unittest", "discover"],
+            [sys.executable, "-m", "codist.closure", "unittest", "discover"],
+            [sys.executable, "-m", "unittest", "tests.test_unittest"],
+            [sys.executable, "-m", "unittest", "-k", "discover", "tests.test_claims_check"],
+            [sys.executable, "-m", "unittest", "-v", "discover", "-s", "tests"],
+        ):
+            with self.subTest(argv=argv):
+                self.assertEqual(closure._evidence_timeout(argv), closure.EVIDENCE_TIMEOUT)
+
     def test_run_command_passes_the_suite_timeout_to_subprocess(self) -> None:
         captured: dict = {}
 

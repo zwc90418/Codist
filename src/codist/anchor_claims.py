@@ -55,28 +55,33 @@ def _sections(text: str) -> list[dict[str, object]]:
 
 
 def split(text: str) -> list[dict[str, object]]:
-    """返回条款列表：``id`` 为 ``<节序号>#c<序号>``，同一输入逐字节稳定。"""
+    """返回条款列表：``id`` 为 ``<节序号>#c<节内序号>``，同一输入逐字节稳定。
+
+    条款号只在本节内递增：前一小节新增/删除条款不会改动后续小节的 id，
+    既有判定不会因为别处改文档而集体失配。
+    """
     claims: list[dict[str, object]] = []
     for index, section in enumerate(_sections(text), start=1):
         anchor = f"#{index:02d}"
-        before = len(claims)
+        position = 0
         for number, line in section["body"]:
             body = _candidate(line)
             if body is None:
                 continue
+            position += 1
             claims.append({
-                "id": f"{anchor}#c{len(claims) + 1:02d}",
+                "id": f"{anchor}#c{position:02d}",
                 "anchor": anchor,
                 "text": body,
                 "line": number,
                 "digest": digest(body),
             })
-        if len(claims) == before:
+        if position == 0:
             # 只有标题（或正文全在围栏里）：用标题本身作为该节唯一一条，保证
             # 锚点可被逐条判定或被原子节豁免，而不是从条款清单里消失。
             title = str(section["title"])
             claims.append({
-                "id": f"{anchor}#c{len(claims) + 1:02d}",
+                "id": f"{anchor}#c01",
                 "anchor": anchor,
                 "text": title,
                 "line": section["line"],

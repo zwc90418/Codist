@@ -1,8 +1,8 @@
 {
-  "name": "02-creator-not-authority",
-  "criterion": "created_by 不是 wiring.to 的 authority 属主，且没有 resolution_by",
+  "name": "08-unknown-creator",
+  "criterion": "created_by 指向不存在的任务",
   "expected_codes": [
-    "E_ENTRY_CREATOR_NOT_AUTHORITY"
+    "E_ENTRY_CREATOR_UNKNOWN"
   ],
   "block": {
     "schema": "codist/drawing@3",
@@ -84,7 +84,7 @@
         {
           "id": "EP-01",
           "kind": "cli",
-          "created_by": "T01",
+          "created_by": "T99",
           "invoke": "{python} -m codist.demo run",
           "auth": "none",
           "limits": {
@@ -92,20 +92,6 @@
           },
           "e2e": {
             "cmd": "{python} -m codist.demo run",
-            "expect_exit": 0
-          }
-        },
-        {
-          "id": "EP-02",
-          "kind": "cli",
-          "created_by": "T01",
-          "invoke": "{python} -m codist.late run",
-          "auth": "none",
-          "limits": {
-            "timeout_s": 30
-          },
-          "e2e": {
-            "cmd": "{python} -m codist.late run",
             "expect_exit": 0
           }
         }
@@ -122,20 +108,6 @@
           },
           "negative": {
             "cmd": "{python} -m codist.demo run --bad",
-            "expect_exit": 2
-          }
-        },
-        {
-          "id": "W-02",
-          "from": "entrypoint:EP-02",
-          "to": "demo.late#run",
-          "negative_case": "坏参数返回 2",
-          "e2e": {
-            "cmd": "{python} -m codist.late run",
-            "expect_exit": 0
-          },
-          "negative": {
-            "cmd": "{python} -m codist.late run --bad",
             "expect_exit": 2
           }
         }
@@ -218,97 +190,6 @@
         "declarations": {
           "authority_of": [
             "demo.domain#run"
-          ]
-        }
-      },
-      {
-        "task_id": "T02",
-        "title": "T02 的任务",
-        "kind": "build",
-        "depends_on": [
-          "T01"
-        ],
-        "prerequisite": [
-          "prd_registered(PRD-0001,1)"
-        ],
-        "steps": [
-          {
-            "n": 1,
-            "action": "写测试并实现",
-            "run": {
-              "id": "C-01",
-              "cmd": "{python} -m unittest tests.test_demo",
-              "expect_exit": 0
-            }
-          },
-          {
-            "n": 2,
-            "action": "跑入口",
-            "run": {
-              "id": "C-02",
-              "cmd": "{python} -m codist.demo run",
-              "expect_exit": 0
-            }
-          },
-          {
-            "n": 3,
-            "action": "跑 T02 的入口",
-            "run": {
-              "id": "C-03",
-              "cmd": "{python} -m codist.late run",
-              "expect_exit": 0
-            }
-          }
-        ],
-        "done_when": {
-          "evidence": [
-            "C-01",
-            "C-02",
-            "C-03"
-          ],
-          "fail": [
-            "命令退出 0 但没有断言"
-          ]
-        },
-        "deliverables": [
-          {
-            "id": "D-01",
-            "kind": "api",
-            "name": "demo.run",
-            "shape": "run(args) -> int；非法参数返回 2",
-            "req_refs": [
-              "REQ-01"
-            ]
-          }
-        ],
-        "expected": [
-          {
-            "id": "X-01",
-            "kind": "machine",
-            "run": "C-01",
-            "assert": "demo run 正常退出 0；坏参数退出 2"
-          }
-        ],
-        "must_not": [
-          "不得改变事件封套"
-        ],
-        "traces": {
-          "prd": {
-            "id": "PRD-0001",
-            "rev": 1,
-            "hash": "bc581c3597a99e525659224983f356622c028f1240343e6acec21c9199a53771"
-          },
-          "req_refs": [
-            "REQ-01"
-          ],
-          "ac_refs": [
-            "AC-01"
-          ]
-        },
-        "touches": [],
-        "declarations": {
-          "authority_of": [
-            "demo.late#run"
           ]
         }
       }

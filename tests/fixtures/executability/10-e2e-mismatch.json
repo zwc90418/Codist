@@ -1,9 +1,8 @@
 {
-  "name": "08-step-unresolved",
-  "criterion": "步骤命令既不是入口 invoke、也不在声明模块或运行器白名单",
+  "name": "10-e2e-mismatch",
+  "criterion": "e2e.cmd 与 invoke 不是同一个签名",
   "expected_codes": [
-    "E_STEP_CMD_UNRESOLVED",
-    "E_WIRING_UNWALKED"
+    "E_E2E_MISMATCH"
   ],
   "block": {
     "schema": "codist/drawing@3",
@@ -92,7 +91,7 @@
             "timeout_s": 30
           },
           "e2e": {
-            "cmd": "{python} -m codist.demo run",
+            "cmd": "{python} -m codist.demo follow",
             "expect_exit": 0
           }
         }
@@ -138,7 +137,7 @@
             "action": "跑入口",
             "run": {
               "id": "C-02",
-              "cmd": "{python} -m codist.unknown run",
+              "cmd": "{python} -m codist.demo run",
               "expect_exit": 0
             }
           }

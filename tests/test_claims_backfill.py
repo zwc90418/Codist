@@ -63,6 +63,13 @@ class BackfillTest(unittest.TestCase):
         claims = anchor_claims.split(text)
         self.assertEqual({item["anchor"] for item in claims}, {"#01", "#02"})
 
+    def test_earlier_section_does_not_shift_later_ids(self) -> None:
+        before = anchor_claims.split("## 甲\n\n- 必须一\n\n## 乙\n\n- 必须二\n")
+        after = anchor_claims.split("## 甲\n\n- 必须一\n- 必须加\n\n## 乙\n\n- 必须二\n")
+        second_before = [item["id"] for item in before if item["anchor"] == "#02"]
+        second_after = [item["id"] for item in after if item["anchor"] == "#02"]
+        self.assertEqual(second_before, second_after)
+
 
 class RepositoryClaimsTest(unittest.TestCase):
     """本仓已经采用的 claims.json：回填完整、摘要不漂、门禁为 0。"""

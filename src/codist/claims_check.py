@@ -64,7 +64,7 @@ def check(
         if not isinstance(entry, Mapping):
             findings.append(_f("E_CLAIM_SHAPE", claim_id, "条款判定必须是对象"))
             continue
-        _check_entry(claim_id, document, entry, doc_ids, requirements, claimed, findings)
+        _check_entry(claim_id, document, entry, claims, doc_ids, requirements, claimed, findings)
     for key in sorted(set(claims) - doc_ids - {item.get("anchor") for item in documents}):
         findings.append(_f("E_CLAIM_UNKNOWN", key, "账本里的条款在文档里已经不存在"))
     for anchor in sorted({item.get("anchor") for item in documents} & set(claims)):
@@ -92,6 +92,7 @@ def _check_entry(
     claim_id: str,
     document: Mapping[str, Any],
     entry: Mapping[str, Any],
+    claims: Mapping[str, Any],
     doc_ids: set[str],
     requirements: Mapping[str, Sequence[str]],
     claimed: set[str],
@@ -99,7 +100,8 @@ def _check_entry(
 ) -> None:
     verdict = claims_store.verdict_of(entry)
     digest = entry.get("digest")
-    stale = isinstance(digest, str) and bool(digest) and digest != document.get("digest")
+    valid_digest = isinstance(digest, str) and bool(digest.strip())
+    stale = (not valid_digest) or digest != document.get("digest")
     if verdict == "undecided":
         findings.append(_f("E_CLAIM_UNDECIDED", claim_id, "条款没有判定"))
     elif verdict == "prd":
@@ -110,10 +112,16 @@ def _check_entry(
         elif not stale:
             claimed.add(str(target))
     elif verdict == "merged":
-        target = entry.get("target")
-        if target not in doc_ids:
+        state, target = _merged_terminal(claim_id, entry, claims, doc_ids)
+        if state == "missing":
             findings.append(_f("E_CLAIM_TARGET_UNKNOWN", claim_id,
                                f"merged 目标 {target!r} 不是已知条款"))
+        elif state == "cycle":
+            findings.append(_f("E_CLAIM_TARGET_UNKNOWN", claim_id,
+                               f"merged 链成环：{target!r}"))
+        elif state == "undecided":
+            findings.append(_f("E_CLAIM_TARGET_UNKNOWN", claim_id,
+                               f"merged 终点 {target!r} 仍未判定"))
     elif verdict == "out_of_scope":
         if not entry.get("reason"):
             findings.append(_f("E_CLAIM_NO_REASON", claim_id, "out_of_scope 缺理由"))
@@ -121,7 +129,35 @@ def _check_entry(
         if not claims_store.atomic_valid(entry):
             findings.append(_f("E_CLAIM_ATOMIC", claim_id, "waived 缺 owner/due_milestone"))
     if stale:
-        findings.append(_f("E_CLAIM_STALE", claim_id, "正文摘要与判定时不一致；判定作废，需重判"))
+        detail = "正文摘要与判定时不一致；判定作废，需重判" if valid_digest else "判定缺正文摘要"
+        findings.append(_f("E_CLAIM_STALE", claim_id, detail))
+
+
+def _merged_terminal(
+    claim_id: str,
+    entry: Mapping[str, Any],
+    claims: Mapping[str, Any],
+    doc_ids: set[str],
+) -> tuple[str, Any]:
+    """沿 merged 链走到终点：``ok`` / ``missing`` / ``cycle`` / ``undecided``。"""
+    target = entry.get("target")
+    seen = {claim_id}
+    while True:
+        if not isinstance(target, str) or target not in doc_ids:
+            return ("missing", target)
+        if target in seen:
+            return ("cycle", target)
+        seen.add(target)
+        following = claims.get(target)
+        if not isinstance(following, Mapping):
+            return ("undecided", target)
+        verdict = claims_store.verdict_of(following)
+        if verdict == "merged":
+            target = following.get("target")
+            continue
+        if verdict in ("prd", "out_of_scope", "waived"):
+            return ("ok", target)
+        return ("undecided", target)
 
 
 def gate(directory: str | Path, requirements: Mapping[str, Sequence[str]]) -> list[dict[str, str]]:

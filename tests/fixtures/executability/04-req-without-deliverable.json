@@ -1,8 +1,8 @@
 {
-  "name": "01-unknown-creator",
-  "criterion": "created_by 指向不存在的任务",
+  "name": "04-req-without-deliverable",
+  "criterion": "认领了 REQ 但没有任何交付物回指",
   "expected_codes": [
-    "E_ENTRY_CREATOR_UNKNOWN"
+    "E_DELIVERABLE_NO_REQ"
   ],
   "block": {
     "schema": "codist/drawing@3",
@@ -17,7 +17,8 @@
     },
     "scope": {
       "req_refs": [
-        "REQ-01"
+        "REQ-01",
+        "REQ-02"
       ],
       "ac_refs": [
         "AC-01"
@@ -84,7 +85,7 @@
         {
           "id": "EP-01",
           "kind": "cli",
-          "created_by": "T99",
+          "created_by": "T01",
           "invoke": "{python} -m codist.demo run",
           "auth": "none",
           "limits": {
@@ -180,7 +181,8 @@
             "hash": "bc581c3597a99e525659224983f356622c028f1240343e6acec21c9199a53771"
           },
           "req_refs": [
-            "REQ-01"
+            "REQ-01",
+            "REQ-02"
           ],
           "ac_refs": [
             "AC-01"

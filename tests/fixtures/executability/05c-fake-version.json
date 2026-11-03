@@ -1,8 +1,8 @@
 {
-  "name": "10-req-no-deliverable",
-  "criterion": "认领了 REQ 但没有任何交付物回指",
+  "name": "05c-fake-version",
+  "criterion": "prd_registered 的版本既不是钉住版本也不在 registry",
   "expected_codes": [
-    "E_DELIVERABLE_NO_REQ"
+    "E_PREREQUISITE_UNKNOWN"
   ],
   "block": {
     "schema": "codist/drawing@3",
@@ -17,8 +17,7 @@
     },
     "scope": {
       "req_refs": [
-        "REQ-01",
-        "REQ-02"
+        "REQ-01"
       ],
       "ac_refs": [
         "AC-01"
@@ -121,7 +120,7 @@
         "kind": "build",
         "depends_on": [],
         "prerequisite": [
-          "prd_registered(PRD-0001,1)"
+          "prd_registered(PRD-0001,999)"
         ],
         "steps": [
           {
@@ -181,8 +180,7 @@
             "hash": "bc581c3597a99e525659224983f356622c028f1240343e6acec21c9199a53771"
           },
           "req_refs": [
-            "REQ-01",
-            "REQ-02"
+            "REQ-01"
           ],
           "ac_refs": [
             "AC-01"

@@ -9,8 +9,11 @@
 from __future__ import annotations
 
 import json
+import tempfile
 import unittest
+from pathlib import Path
 
+from codist import prd_revision
 from codist.drawing import run_attached_checks, validate_machine
 from codist.drawing_checks import run_checks
 from codist.drawing_selfproof import check_selfproof
@@ -31,6 +34,7 @@ STRICT_CODES = frozenset({
     "E_AC_NOT_EXECUTED",
     "E_ENTRY_CREATOR_UNKNOWN",
     "E_ENTRY_CREATOR_NOT_AUTHORITY",
+    "E_ENTRY_CROSS_AUTHORITY",
     "E_STEP_CMD_UNRESOLVED",
     "E_WIRING_UNWALKED",
     "E_E2E_MISMATCH",
@@ -39,12 +43,41 @@ STRICT_CODES = frozenset({
     "E_PREREQUISITE_UNKNOWN",
 })
 
+#: 本轮 12 组夹具的固定清单（对应设计 §1.1 的场景名）。01/03 属 REQ-71 产物层，
+#: AC-90 的收据目前只测模块可达性（已列欠账）；07 属 REQ-65 里程碑层，本轮补进夹具。
+FIXTURE_NAMES = (
+    "02-later-symbol",
+    "04-req-without-deliverable",
+    "04b-ac-not-executed",
+    "05a-hidden-cycle",
+    "05b-self-accept",
+    "05c-fake-version",
+    "06a-wiring-unwalked",
+    "06b-step-without-edge",
+    "07-scope-m2-req",
+    "08-unknown-creator",
+    "10-e2e-mismatch",
+    "11-creator-relabeled",
+)
+MILESTONE_CODES = frozenset({"E_TRACE_OUT_OF_SCOPE"})
 
-def fixture_codes(block: dict) -> list[str]:
+
+def fixture_codes(block: dict, plan: dict | None = None) -> list[str]:
     findings: list[dict[str, str]] = []
-    run_attached_checks(block, findings, root=FIXTURES)
-    run_checks(block, PRD, findings)
-    return sorted(item["code"] for item in findings if item["code"] in STRICT_CODES)
+    if plan is not None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "docs").mkdir()
+            (root / "docs" / "plan.milestones.json").write_text(json.dumps({
+                "milestones": [{"id": "M1", "after": []}, {"id": "M2", "after": ["M1"]}],
+                "requirement_milestone": plan,
+            }, ensure_ascii=False), encoding="utf-8")
+            prd_revision.check_milestone(block, findings, root)
+    else:
+        run_attached_checks(block, findings, root=FIXTURES)
+        run_checks(block, PRD, findings)
+    allowed = STRICT_CODES | MILESTONE_CODES
+    return sorted(item["code"] for item in findings if item["code"] in allowed)
 
 
 def fixture(name: str) -> dict:
@@ -54,18 +87,18 @@ def fixture(name: str) -> dict:
 class ExecutabilityFixtureTest(unittest.TestCase):
     def test_twelve_fixtures_are_rejected_with_expected_codes(self) -> None:
         names = sorted(
-            path.stem for path in FIXTURES.glob("[0-9][0-9]-*.json")
+            path.stem for path in FIXTURES.glob("[0-9][0-9]*.json")
         )
-        self.assertEqual(len(names), 12, names)
+        self.assertEqual(tuple(names), FIXTURE_NAMES)
         for name in names:
             item = fixture(name)
             with self.subTest(fixture=name):
-                codes = fixture_codes(item["block"])
+                codes = fixture_codes(item["block"], item.get("plan"))
                 self.assertEqual(codes, sorted(item["expected_codes"]))
                 self.assertTrue(codes, "每组反例都必须被拒并给出判据")
 
     def test_fixtures_pin_this_prd_and_are_at3(self) -> None:
-        for path in sorted(FIXTURES.glob("[0-9][0-9]-*.json")):
+        for path in sorted(FIXTURES.glob("[0-9][0-9]*.json")):
             item = json.loads(path.read_text(encoding="utf-8"))
             with self.subTest(fixture=path.stem):
                 self.assertEqual(item["block"]["prd"]["id"], PRD["prd_id"])
@@ -84,8 +117,16 @@ class ExecutabilityFixtureTest(unittest.TestCase):
             fixture_codes(block),
             "改 created_by 不留 resolution_by 必须被拒",
         )
-        entry["resolution_by"] = "T02 负责解析；T01 只创建入口"
+        entry["resolution_by"] = "T02"
         self.assertEqual(fixture_codes(block), [])
+
+    def test_resolution_by_must_name_a_real_task(self) -> None:
+        block = two_task_drawing()
+        block["architecture"]["entrypoints"][1]["created_by"] = "T01"
+        block["architecture"]["entrypoints"][1]["resolution_by"] = "T02 负责解析"
+        self.assertIn("E_ENTRY_CREATOR_NOT_AUTHORITY", fixture_codes(block))
+        block["architecture"]["entrypoints"][1]["resolution_by"] = "T99"
+        self.assertIn("E_ENTRY_CREATOR_NOT_AUTHORITY", fixture_codes(block))
 
     def test_e2e_optional_segment_is_same_signature(self) -> None:
         block = strict_drawing()

@@ -78,6 +78,57 @@ class CheckTest(unittest.TestCase):
         found = codes(claims_check.check(claims, documents(), REQ))
         self.assertIn("E_CLAIM_UNKNOWN", found)
 
+    def test_missing_digest_is_a_stale_verdict(self) -> None:
+        found = codes(claims_check.check(
+            {CLAIM: entry("prd", target="REQ-1")}, documents(), REQ))
+        self.assertIn("E_CLAIM_STALE", found)
+        self.assertIn("E_REQ_NO_CLAIM", found, "没有摘要的判定不能算已认领")
+
+    def test_empty_digest_is_a_stale_verdict(self) -> None:
+        found = codes(claims_check.check(
+            {CLAIM: entry("prd", target="REQ-1", digest="   ")}, documents(), REQ))
+        self.assertIn("E_CLAIM_STALE", found)
+
+    def test_merged_chain_to_a_decided_clause_passes(self) -> None:
+        documents = [
+            {"id": "p/doc#01#c01", "anchor": "p/doc#01", "digest": "d1"},
+            {"id": "p/doc#01#c02", "anchor": "p/doc#01", "digest": "d2"},
+        ]
+        claims = {
+            "p/doc#01#c01": entry("merged", target="p/doc#01#c02", digest="d1"),
+            "p/doc#01#c02": entry("prd", target="REQ-1", digest="d2"),
+        }
+        self.assertEqual(claims_check.check(claims, documents, REQ), [])
+
+    def test_merged_self_reference_is_rejected(self) -> None:
+        found = codes(claims_check.check(
+            {CLAIM: entry("merged", target=CLAIM, digest="d1")}, documents(), REQ))
+        self.assertIn("E_CLAIM_TARGET_UNKNOWN", found)
+
+    def test_merged_cycle_is_rejected(self) -> None:
+        documents = [
+            {"id": "p/doc#01#c01", "anchor": "p/doc#01", "digest": "d1"},
+            {"id": "p/doc#01#c02", "anchor": "p/doc#01", "digest": "d2"},
+        ]
+        claims = {
+            "p/doc#01#c01": entry("merged", target="p/doc#01#c02", digest="d1"),
+            "p/doc#01#c02": entry("merged", target="p/doc#01#c01", digest="d2"),
+        }
+        found = codes(claims_check.check(claims, documents, REQ))
+        self.assertIn("E_CLAIM_TARGET_UNKNOWN", found)
+
+    def test_merged_chain_to_undecided_is_rejected(self) -> None:
+        documents = [
+            {"id": "p/doc#01#c01", "anchor": "p/doc#01", "digest": "d1"},
+            {"id": "p/doc#01#c02", "anchor": "p/doc#01", "digest": "d2"},
+        ]
+        claims = {
+            "p/doc#01#c01": entry("merged", target="p/doc#01#c02", digest="d1"),
+            "p/doc#01#c02": entry("undecided", digest="d2"),
+        }
+        found = codes(claims_check.check(claims, documents, REQ))
+        self.assertIn("E_CLAIM_TARGET_UNKNOWN", found)
+
 
 if __name__ == "__main__":
     unittest.main()

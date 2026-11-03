@@ -1,8 +1,9 @@
 {
-  "name": "06-later-symbol",
-  "criterion": "T01 的步骤调用 T02 才创建的入口",
+  "name": "05a-hidden-cycle",
+  "criterion": "prerequisite 边与 depends_on 边合成环",
   "expected_codes": [
-    "E_STEP_USES_LATER_ENTRYPOINT"
+    "E_DEPENDS_CYCLE",
+    "E_PREREQUISITE_UNKNOWN"
   ],
   "block": {
     "schema": "codist/drawing@3",
@@ -148,7 +149,7 @@
         "kind": "build",
         "depends_on": [],
         "prerequisite": [
-          "prd_registered(PRD-0001,1)"
+          "task_accepted(T02)"
         ],
         "steps": [
           {
@@ -168,22 +169,12 @@
               "cmd": "{python} -m codist.demo run",
               "expect_exit": 0
             }
-          },
-          {
-            "n": 3,
-            "action": "提前调用 T02 的入口",
-            "run": {
-              "id": "C-04",
-              "cmd": "{python} -m codist.late run",
-              "expect_exit": 0
-            }
           }
         ],
         "done_when": {
           "evidence": [
             "C-01",
-            "C-02",
-            "C-04"
+            "C-02"
           ],
           "fail": [
             "命令退出 0 但没有断言"

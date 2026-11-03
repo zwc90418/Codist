@@ -22,7 +22,6 @@ import re
 from typing import Any, Iterable
 
 from .drawing_schema import add, arch_of, is_dict, is_list, is_str, items, nonempty, tasks_of
-from .prd_consistency import _unittest_targets
 from . import entry_authority
 
 _TASK_ACCEPTED = re.compile(r"task_accepted\(\s*([^)]+?)\s*\)")
@@ -31,14 +30,52 @@ _OPTIONAL_SEGMENT = re.compile(r"\[[^\]]*\]")
 
 #: 运行器白名单：``unittest`` 由解释器直接执行，目标由参数给出，不属于图纸模块。
 RUNNER_WHITELIST = frozenset({"unittest"})
+#: 只影响输出的 unittest 旗标；其余参数（尤其 ``discover -s/-t/-p``）参与签名。
+UNITTEST_NOISE = frozenset({
+    "-v", "--verbose", "-q", "--quiet", "-b", "--buffer", "-c", "--catch",
+    "-f", "--failfast", "--locals",
+})
+#: 带一个取值的 unittest 选项：值进签名，不能当成测试目标。
+UNITTEST_VALUE_OPTS = frozenset({
+    "-k", "--durations", "-s", "--start-directory", "-t", "--top-level-directory",
+    "-p", "--pattern",
+})
+
+_CommandKey = tuple[str, tuple[str, ...], tuple[tuple[str, str], ...]]
 
 
-def command_key(command: Any) -> tuple[str, frozenset[str]]:
-    """把命令归一化成 ``(入口模块, 目标集合)``。
+def _unittest_key(tokens: list[str]) -> tuple[tuple[str, ...], tuple[tuple[str, str], ...]]:
+    """拆出测试目标与选项：目标顺序无关、可超集；选项与取值按原顺序精确比较。"""
+    targets: list[str] = []
+    options: list[tuple[str, str]] = []
+    position = 0
+    while position < len(tokens):
+        token = tokens[position]
+        if token in UNITTEST_VALUE_OPTS:
+            value = tokens[position + 1] if position + 1 < len(tokens) else ""
+            options.append((token, value))
+            position += 2
+            continue
+        if token in UNITTEST_NOISE:
+            position += 1
+            continue
+        if token.startswith("-"):
+            options.append((token, ""))
+            position += 1
+            continue
+        targets.append(token)
+        position += 1
+    return (tuple(sorted(targets)), tuple(options))
 
-    ``{python} -m unittest -v tests.test_x`` 与
-    ``{python} -m unittest tests.test_x`` 得到同一个键；可选段 ``[-v]`` 不参与
-    比较。``unittest`` 的目标是测试模块集合，其余命令的目标是第一个位置参数。
+
+def command_key(command: Any) -> _CommandKey:
+    """把命令归一化成 ``(入口模块, 测试目标, 选项/参数)``。
+
+    - 只去掉 ``{python}``、``-m`` 与图纸里声明的可选段 ``[...]``；
+    - ``unittest`` 只忽略 ``-v/-q`` 这类不改变目标的旗标；测试目标允许“步骤
+      多跑几个”，但 ``-s/-t/-p/-k`` 等选项及其取值必须逐项相同；
+    - 其他命令保留**有序**的全部参数，``codist.demo run --bad`` 不会被当成
+      ``run``，交换两个参数的顺序也不会被当成同一个调用。
     """
     if not is_str(command):
         return ()
@@ -54,20 +91,22 @@ def command_key(command: Any) -> tuple[str, frozenset[str]]:
         return ()
     module = tokens[0]
     if module == "unittest":
-        targets = frozenset(_unittest_targets(stripped))
-        if targets:
-            return (module, targets)
-        rest = [token for token in tokens[1:] if not token.startswith("-")]
-        return (module, frozenset(rest[:1]))
-    rest = [token for token in tokens[1:] if not token.startswith("-")]
-    return (module, frozenset(rest[:1]))
+        targets, options = _unittest_key(tokens[1:])
+        return (module, targets, options)
+    return (module, tuple(tokens[1:]), ())
 
 
-def _covers(step: tuple[str, frozenset[str]], target: tuple[str, frozenset[str]]) -> bool:
-    """步骤是否执行了目标命令：同一入口，且测试目标集合被步骤覆盖。"""
-    if not step or not target:
+def _covers(step: _CommandKey, target: _CommandKey) -> bool:
+    """步骤是否执行了目标命令。
+
+    ``unittest`` 允许一个步骤跑多个测试目标（目标集合是步骤集合的子集），
+    但选项必须逐项相同；其他命令必须逐参数相同（含顺序与重复）。
+    """
+    if not step or not target or step[0] != target[0] or step[2] != target[2]:
         return False
-    return step[0] == target[0] and target[1] <= step[1]
+    if step[0] == "unittest":
+        return set(target[1]) <= set(step[1])
+    return step[1] == target[1]
 
 
 def _task_map(block: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -145,8 +184,8 @@ def _has_cycle(tasks: dict[str, dict[str, Any]], *, with_prerequisites: bool = T
     return any(visit(task_id) for task_id in tasks)
 
 
-def _step_keys(task: dict[str, Any]) -> list[tuple[str, frozenset[str]]]:
-    result: list[tuple[str, frozenset[str]]] = []
+def _step_keys(task: dict[str, Any]) -> list[_CommandKey]:
+    result: list[_CommandKey] = []
     for step in items(task.get("steps")):
         run = step.get("run") if is_dict(step.get("run")) else {}
         key = command_key(run.get("cmd"))
@@ -288,8 +327,8 @@ def _module_names(block: dict[str, Any]) -> set[str]:
 
 
 def _resolves(
-    key: tuple[str, frozenset[str]],
-    entrypoints: set[tuple[str, frozenset[str]]],
+    key: _CommandKey,
+    entrypoints: set[_CommandKey],
     modules: set[str],
 ) -> bool:
     if not key:
@@ -303,7 +342,7 @@ def _resolves(
 
 def _walked(
     creator: str,
-    invoke: tuple[str, frozenset[str]],
+    invoke: _CommandKey,
     tasks: dict[str, dict[str, Any]],
 ) -> bool:
     """创建者本人或其下游任务，是否有步骤执行该入口的 invoke。"""
@@ -386,6 +425,14 @@ def check_selfproof(
         entry_id = entry.get("id") if is_str(entry.get("id")) else f"#{position}"
         creator = entry.get("created_by")
         resolution = entry.get("resolution_by")
+        resolution_id = resolution if is_str(resolution) and resolution in tasks else None
+        if is_str(resolution) and resolution.strip() and resolution_id is None:
+            add(
+                findings,
+                "E_ENTRY_CREATOR_NOT_AUTHORITY",
+                f"/architecture/entrypoints/{position}/resolution_by",
+                f"入口 {entry_id} 的 resolution_by 必须是本图 task_id，不能是说明文字：{resolution}",
+            )
         if not is_str(creator) or creator not in tasks:
             add(
                 findings,
@@ -401,7 +448,7 @@ def check_selfproof(
         target_owners = {
             owners[target] for target in targets if is_str(target) and target in owners
         }
-        if target_owners and creator not in target_owners and not nonempty(resolution):
+        if target_owners and creator not in target_owners and not resolution_id:
             add(
                 findings,
                 "E_ENTRY_CREATOR_NOT_AUTHORITY",
@@ -416,7 +463,7 @@ def check_selfproof(
                 entry_authority.chain(entry_id, wiring),
                 owners,
                 f"/architecture/entrypoints/{position}",
-                resolution_by=resolution,
+                resolution_by=resolution_id,
             ):
                 add(findings, item["code"], item["path"], item["message"])
         e2e = entry.get("e2e") if is_dict(entry.get("e2e")) else {}

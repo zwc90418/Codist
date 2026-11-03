@@ -36,10 +36,16 @@ SUITE_TIMEOUT = 600
 
 
 def _evidence_timeout(argv: Sequence[str]) -> int:
-    """整仓套件命令用 ``SUITE_TIMEOUT``；其余证据命令保持 30 秒。"""
-    if "unittest" in argv and "discover" in argv:
-        return SUITE_TIMEOUT
-    return EVIDENCE_TIMEOUT
+    """整仓套件命令用 ``SUITE_TIMEOUT``；其余证据命令保持 30 秒。
+
+    只认 ``python -m unittest discover ...``：``discover`` 必须是 ``-m unittest``
+    后第一个参数（Python 自己也是这么解析的；``-v discover`` 会被当成测试名，
+    ``-k discover`` 里的 discover 只是筛选词）。
+    """
+    if (len(argv) < 4 or argv[0] != sys.executable
+            or argv[1] != "-m" or argv[2] != "unittest"):
+        return EVIDENCE_TIMEOUT
+    return SUITE_TIMEOUT if argv[3] == "discover" else EVIDENCE_TIMEOUT
 CLOSURE_SCHEMA = "codist/closure@1"
 PLAN_PATH = "docs/plan.milestones.json"
 PROJECTION_NOTE = "事件级收口：事件是权威，本文件是投影。"

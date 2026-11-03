@@ -76,6 +76,45 @@ class DeliverableTraceTest(unittest.TestCase):
         block = strict_drawing(prd)  # C-02 跑的就是这个入口
         self.assertEqual(codes_of(block, prd), [])
 
+    def test_an_extra_flag_is_not_the_same_entrypoint_call(self) -> None:
+        prd = strict_prd_block()
+        for acceptance in prd["acceptance"]:
+            if acceptance["ac_id"] == "AC-01":
+                acceptance["verify"] = {
+                    "kind": "command",
+                    "cmd": STRICT_ENTRY_CMD,
+                    "expect_exit": 0,
+                }
+        block = strict_drawing(prd)
+        block["tasks"][0]["steps"][1]["run"]["cmd"] = STRICT_ENTRY_CMD + " --bad"
+        self.assertEqual(codes_of(block, prd), ["E_AC_NOT_EXECUTED"])
+
+    def test_discover_scope_is_part_of_the_signature(self) -> None:
+        prd = strict_prd_block()
+        for acceptance in prd["acceptance"]:
+            if acceptance["ac_id"] == "AC-01":
+                acceptance["verify"] = {
+                    "kind": "command",
+                    "cmd": "{python} -m unittest discover -s tests",
+                    "expect_exit": 0,
+                }
+        block = strict_drawing(prd)
+        block["tasks"][0]["steps"][0]["run"]["cmd"] = (
+            "{python} -m unittest discover -s tests/unit"
+        )
+        self.assertEqual(codes_of(block, prd), ["E_AC_NOT_EXECUTED"])
+        block["tasks"][0]["steps"][0]["run"]["cmd"] = (
+            "{python} -m unittest discover -s tests"
+        )
+        self.assertEqual(codes_of(block, prd), [])
+
+    def test_unittest_filter_is_part_of_the_signature(self) -> None:
+        block = strict_drawing()
+        block["tasks"][0]["steps"][0]["run"]["cmd"] = (
+            "{python} -m unittest -k nonexistent tests.test_demo"
+        )
+        self.assertEqual(codes_of(block), ["E_AC_NOT_EXECUTED"])
+
     def test_claimed_ac_without_any_step_is_rejected(self) -> None:
         block = strict_drawing()
         block["scope"]["ac_refs"].append("AC-02")
@@ -140,7 +179,7 @@ class DeliverableTraceTest(unittest.TestCase):
         self.assertEqual(codes.count("E_AC_NOT_EXECUTED"), 1)
 
     def test_fixture_eleven_matches_the_named_case(self) -> None:
-        item = json.loads((FIXTURES / "11-ac-not-executed.json").read_text(encoding="utf-8"))
+        item = json.loads((FIXTURES / "04b-ac-not-executed.json").read_text(encoding="utf-8"))
         self.assertEqual(codes_of(item["block"]), item["expected_codes"])
 
 

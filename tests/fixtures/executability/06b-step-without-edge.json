@@ -1,8 +1,9 @@
 {
-  "name": "09-e2e-mismatch",
-  "criterion": "e2e.cmd 与 invoke 不是同一个签名",
+  "name": "06b-step-without-edge",
+  "criterion": "步骤命令既不是入口 invoke、也不在声明模块或运行器白名单",
   "expected_codes": [
-    "E_E2E_MISMATCH"
+    "E_STEP_CMD_UNRESOLVED",
+    "E_WIRING_UNWALKED"
   ],
   "block": {
     "schema": "codist/drawing@3",
@@ -91,7 +92,7 @@
             "timeout_s": 30
           },
           "e2e": {
-            "cmd": "{python} -m codist.demo follow",
+            "cmd": "{python} -m codist.demo run",
             "expect_exit": 0
           }
         }
@@ -137,7 +138,7 @@
             "action": "跑入口",
             "run": {
               "id": "C-02",
-              "cmd": "{python} -m codist.demo run",
+              "cmd": "{python} -m codist.unknown run",
               "expect_exit": 0
             }
           }

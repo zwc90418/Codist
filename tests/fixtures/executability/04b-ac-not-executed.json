@@ -1,8 +1,8 @@
 {
-  "name": "07-wiring-unwalked",
-  "criterion": "wiring 的 from 入口没有被任何步骤执行",
+  "name": "04b-ac-not-executed",
+  "criterion": "认领了 command 型 AC，但步骤跑的是另一个测试",
   "expected_codes": [
-    "E_WIRING_UNWALKED"
+    "E_AC_NOT_EXECUTED"
   ],
   "block": {
     "schema": "codist/drawing@3",
@@ -128,14 +128,24 @@
             "action": "写测试并实现",
             "run": {
               "id": "C-01",
-              "cmd": "{python} -m unittest tests.test_demo",
+              "cmd": "{python} -m unittest tests.test_other",
+              "expect_exit": 0
+            }
+          },
+          {
+            "n": 2,
+            "action": "跑入口",
+            "run": {
+              "id": "C-02",
+              "cmd": "{python} -m codist.demo run",
               "expect_exit": 0
             }
           }
         ],
         "done_when": {
           "evidence": [
-            "C-01"
+            "C-01",
+            "C-02"
           ],
           "fail": [
             "命令退出 0 但没有断言"

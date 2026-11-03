@@ -1,9 +1,13 @@
 {
-  "name": "03-self-accept",
-  "criterion": "task_accepted 指向自己",
+  "name": "07-scope-m2-req",
+  "criterion": "M1 图的 scope 写入了属于 M2 的 REQ-34",
   "expected_codes": [
-    "E_PREREQUISITE_UNKNOWN"
+    "E_TRACE_OUT_OF_SCOPE"
   ],
+  "plan": {
+    "REQ-01": "M1",
+    "REQ-34": "M2"
+  },
   "block": {
     "schema": "codist/drawing@3",
     "drawing_id": "DRW-0001",
@@ -17,7 +21,8 @@
     },
     "scope": {
       "req_refs": [
-        "REQ-01"
+        "REQ-01",
+        "REQ-34"
       ],
       "ac_refs": [
         "AC-01"
@@ -120,7 +125,7 @@
         "kind": "build",
         "depends_on": [],
         "prerequisite": [
-          "task_accepted(T01)"
+          "prd_registered(PRD-0001,1)"
         ],
         "steps": [
           {

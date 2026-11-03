@@ -1,8 +1,8 @@
 {
-  "name": "04-fake-version",
-  "criterion": "prd_registered 的版本既不是钉住版本也不在 registry",
+  "name": "06a-wiring-unwalked",
+  "criterion": "wiring 的 from 入口没有被任何步骤执行",
   "expected_codes": [
-    "E_PREREQUISITE_UNKNOWN"
+    "E_WIRING_UNWALKED"
   ],
   "block": {
     "schema": "codist/drawing@3",
@@ -120,7 +120,7 @@
         "kind": "build",
         "depends_on": [],
         "prerequisite": [
-          "prd_registered(PRD-0001,999)"
+          "prd_registered(PRD-0001,1)"
         ],
         "steps": [
           {
@@ -131,21 +131,11 @@
               "cmd": "{python} -m unittest tests.test_demo",
               "expect_exit": 0
             }
-          },
-          {
-            "n": 2,
-            "action": "跑入口",
-            "run": {
-              "id": "C-02",
-              "cmd": "{python} -m codist.demo run",
-              "expect_exit": 0
-            }
           }
         ],
         "done_when": {
           "evidence": [
-            "C-01",
-            "C-02"
+            "C-01"
           ],
           "fail": [
             "命令退出 0 但没有断言"
