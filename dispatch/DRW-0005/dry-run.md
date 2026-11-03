@@ -1,4 +1,4 @@
-﻿# DRW-0005 干跑记录
+# DRW-0005 干跑记录
 
 ## 编号缺口
 
@@ -65,3 +65,31 @@ rev4 修 rev3 注册后 codex round5d 的 P1（EP-05 是既有入口换属主；
 | 13 | drawing_selfproof 未登记 | T02 D-03 写进交付物清单；架构模块补 `drawing_selfproof`（domain），由 W-05 接线触达 |
 
 注：`prd_checks.py` 改登记为 T03 的 infrastructure 交付物（owner=T03，理由写清入口属 DRW-0002），不再冒充 REQ-62 的入口面。
+
+## DRW-0005 rev5（引用既有入口：schema `@4`）
+
+rev5 修 codex round6 的 P1：EP-04 的 `codist.drawing check` 是 DRW-0002 已登记的既有 CLI，
+把 `created_by` 记成本图 T02 就是给既有入口换属主（REQ-58 的 `created_by` 仍表示创建者）。
+`codist/drawing@3` 没有「引用既有入口」的表示法，所以先升 `@4`，再用引用形式重写入口面。
+
+### rev5 缺口
+
+14. EP-04 的 `created_by=T02` 声称本图创建了 `codist.drawing check`，但该 CLI 登记在 DRW-0002 EP-01（created_by T01），round5d/round6 的 P1 未真正关闭
+15. EP-02（`codist.sources check`）与 EP-03（`codist.doctor`）是同一类问题：命令与 DRW-0002 EP-05 / EP-03 相同，却把创建者记成本图 T03/T04
+16. `codist/drawing@3` 的入口只有「本图创建」一种形式，无法钉住「原图 id + 原图 revision + 原图入口 id」，也没有跨图引用校验
+17. 改成引用后，EP-02/EP-03/EP-04 的 e2e 与 T05 的入口步骤若仍跑本图参数，就证明不了被引用入口本身；需要同步为原入口的 invoke
+18. 首次注册必须 `@4` 会让一批「注册 `@3` 新图」的测试/夹具失效；要补合规 `@4` 夹具，不许改旧夹具期望值
+
+### rev5 处置
+
+| # | 缺口 | 处置 |
+|---|---|---|
+| 14 | EP-04 换属主 | EP-04 改为 `ref{drawing_id:"DRW-0002",revision:21,entrypoint:"EP-01"}`；创建者从原图读取（T01），本图只记 `resolution_by:["T02","T04"]` 表达能力接线；不再写 `created_by/invoke` |
+| 15 | EP-02/EP-03 同类 | EP-02 改 ref DRW-0002 rev21 EP-05（原 created_by T08），EP-03 改 ref DRW-0002 rev21 EP-03（原 created_by T06）；分辨率分别记 `["T03"]` / `["T04"]`；EP-01（`codist.closure --help`）在已注册图里没有对应入口，且 T01 已经 DRW-0010 handover 承接 `closure` 模块，保留创建形式 |
+| 16 | schema 缺引用表示法 | `codist/drawing@4` 增加入口 `ref` 形式与 9 条校验码（`E_ENTRY_REF_*`，8.16 组）；`@1–@3` 只读兼容、出现 `ref` 按 `E_FIELD_UNKNOWN` 拒；首次注册必须 `@4` |
+| 17 | e2e/步骤不同步 | EP-02/03/04 的 e2e 改成被引用入口的原 invoke；T05 的 C-05 改 `{python} -m codist.doctor`、C-06 改 `{python} -m codist.drawing check drawings/DRW-0002.md`；C-04 不变（本来就等于原 invoke） |
+| 18 | `@3` 注册夹具迁移 | `tests/drawing_support.py` 的注册夹具升 `@4`；新增引用正反例（`tests/test_entrypoint_reference.py` 与 `tests/fixtures/references/`）；旧夹具及其期望值不改 |
+
+授权：`operator@2026-11-03T19:46+08:00:authorize-DRW-0005-rev5`（只批 rev5、只此一条
+`operator.override`、只改 DRW-0005；`@4` 属工具代码）。
+
