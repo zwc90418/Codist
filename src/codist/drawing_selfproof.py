@@ -36,9 +36,11 @@ _OPTIONAL_SEGMENT = re.compile(r"\[[^\]]*\]")
 #: 运行器白名单：``unittest`` 由解释器直接执行，目标由参数给出，不属于图纸模块。
 RUNNER_WHITELIST = frozenset({"unittest"})
 #: 只影响输出的 unittest 旗标；其余参数（尤其 ``discover -s/-t/-p``）参与签名。
+#: ``-f/--failfast`` **不在这里**：它会让第一个失败之后的用例不执行，
+#: discover 覆盖判定必须把它当成签名的一部分（codex round8c P2）。
 UNITTEST_NOISE = frozenset({
     "-v", "--verbose", "-q", "--quiet", "-b", "--buffer", "-c", "--catch",
-    "-f", "--failfast", "--locals",
+    "--locals",
 })
 #: 带一个取值的 unittest 选项：值进签名，不能当成测试目标。
 UNITTEST_VALUE_OPTS = frozenset({
@@ -160,11 +162,31 @@ class TargetFile:
     packages: frozenset[str] = frozenset()
 
 
+@dataclass(frozen=True)
+class TargetResolver:
+    """读取层提供的两件事实：目标 → 来源文件；路径 → 是不是真实目录。
+
+    ``resolve`` 必须按**导入边界**解析（包优先于同名模块、非包目录不可穿过），
+    解不出来返回 ``None``；``is_directory`` 只认仓库内真实存在的目录。两件事实
+    缺一不可——缺了就不认 discover 覆盖（宁可不认，也不拿“看起来像”的路径当证据）。
+    """
+
+    resolve: Callable[[str], TargetFile | None]
+    is_directory: Callable[[str], bool]
+
+
 def _under(path: str, directory: str) -> bool:
     """``path`` 是否在目录之下（目录 ``.`` 表示整个仓库）。"""
     if directory == ".":
         return True
     return path == directory or path.startswith(directory + "/")
+
+
+def _directory_inside(directory: str, parent: str) -> bool:
+    """目录 ``directory`` 是否在目录 ``parent`` 之内（含相等）。"""
+    if parent == ".":
+        return True
+    return directory == parent or directory.startswith(parent + "/")
 
 
 def _discoverable(path: str, packages: frozenset[str], start: str) -> bool:
@@ -174,21 +196,9 @@ def _discoverable(path: str, packages: frozenset[str], start: str) -> bool:
     更深的每一层目录都要有 ``__init__.py``，否则 discovery 不会递归进去。
     """
     parent = path.rsplit("/", 1)[0] if "/" in path else "."
-    if parent == start or start == ".":
-        # start 为 "." 时，从仓库根到文件父目录的每一层都要是包（"tests" 自己也要）。
-        chain = []
-        current = parent
-        while current not in (".", "") and _under(current, start):
-            chain.append(current)
-            current = current.rsplit("/", 1)[0] if "/" in current else "."
-        if start != ".":
-            chain = [item for item in chain if item != start]
-        return all(item in packages for item in chain)
-    if not _under(parent, start):
-        return False
-    chain = []
+    chain: list[str] = []
     current = parent
-    while current != start and current not in (".", ""):
+    while current not in (".", "") and current != start:
         chain.append(current)
         current = current.rsplit("/", 1)[0] if "/" in current else "."
     return all(item in packages for item in chain)
@@ -197,28 +207,38 @@ def _discoverable(path: str, packages: frozenset[str], start: str) -> bool:
 def _discover_covers(
     step: _CommandKey,
     target: _CommandKey,
-    resolve_target: Callable[[str], TargetFile | None] | None,
+    resolver: TargetResolver | None,
 ) -> bool:
     """整仓 discover 是否真的跑到了这条 unittest 目标（P0 口径，见 DRAWING-CODES 8.16）。
 
     判据：目标必须**恰好一个**、不带会改变收集范围的选项；步骤必须是 discover 且只带
-    ``-s/-t/-p``；目标的**来源文件**（由 ``resolve_target`` 从工作树解出——点号段数
-    分不清“类/方法”和“子包”，所以不猜）必须落在 ``-s``（且 ``-t``）之下、中间目录
-    都是包、basename 匹配 ``-p``（默认 ``test*.py``）。没有 resolver（表驱动调用）
-    或解不出来时**不认覆盖**；反向同样不放宽：多目标、``-k`` 等收窄选项、范围外目标、
-    目标自带会改变收集范围的选项，一律不算执行。
+    ``-s/-t/-p``；``-s``/``-t`` 必须是**真实存在且互相包含的目录**；目标的来源文件
+    （由读取层按导入边界解出——点号段数分不清“类/方法”和“子包”，所以不猜）必须
+    **严格**落在 ``-s``（且 ``-t``）之内、中间目录都是包、basename 匹配 ``-p``。
+    没有 resolver（表驱动调用）、解不出来、目录事实不成立时**一律不认覆盖**；
+    反向同样不放宽：多目标、``-k``/``-f`` 等收窄或截断执行的选项、范围外目标，
+    都不算执行。
     """
-    if len(target[1]) != 1 or target[2] or resolve_target is None:
+    if len(target[1]) != 1 or target[2] or resolver is None:
         return False
     scope = _discover_scope(step)
     if scope is None:
         return False
-    resolved = resolve_target(target[1][0])
+    start, top, pattern = scope
+    if not resolver.is_directory(start) or not resolver.is_directory(top):
+        return False
+    if not _directory_inside(start, top):
+        return False
+    resolved = resolver.resolve(target[1][0])
     if resolved is None:
         return False
     path = resolved.path
-    start, top, pattern = scope
-    if not _under(path, start) or not _under(path, top):
+    if start == ".":
+        if path.startswith("/") or ".." in path.split("/"):
+            return False
+    elif not path.startswith(start + "/"):
+        return False
+    if not _under(path, top):
         return False
     if not _discoverable(path, resolved.packages, start):
         return False
@@ -256,7 +276,7 @@ def command_key(command: Any) -> _CommandKey:
 def _covers(
     step: _CommandKey,
     target: _CommandKey,
-    resolve_target: Callable[[str], TargetFile | None] | None = None,
+    resolver: TargetResolver | None = None,
 ) -> bool:
     """步骤是否执行了目标命令。
 
@@ -273,7 +293,7 @@ def _covers(
         # 目标是整仓 discover：只有同范围的 discover 步骤才算执行。
         return _discover_marked(step) and step[1] == target[1] and step[2] == target[2]
     if _discover_marked(step):
-        return _discover_covers(step, target, resolve_target)
+        return _discover_covers(step, target, resolver)
     return step[2] == target[2] and set(target[1]) <= set(step[1])
 
 
@@ -414,13 +434,13 @@ def check_deliverable_trace(
     prd_block: Any,
     findings: list[dict[str, str]],
     *,
-    resolve_target: Callable[[str], TargetFile | None] | None = None,
+    resolve_target: TargetResolver | None = None,
 ) -> None:
     """REQ-62：交付物回指与 command 型 AC 的步骤覆盖。
 
-    ``resolve_target`` 由读取层提供（``drawing.resolve_test_target``）：把 AC 的
-    unittest 目标解成真实来源文件与包边界，供 discover 覆盖判定；不传时 discover
-    覆盖一律不认（表驱动调用不许拿“可能的路径”当证据）。
+    ``resolve_target`` 由读取层提供（``drawing.test_target_resolver``）：来源文件与
+    目录事实，供 discover 覆盖判定；不传时 discover 覆盖一律不认（表驱动调用不许拿
+    “可能的路径”当证据）。
     """
     ac_index = _ac_index(prd_block)
     requirements = _requirement_ids(prd_block)

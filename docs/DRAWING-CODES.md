@@ -165,15 +165,16 @@
 | 条件 | 算执行 | 不算 |
 |---|---|---|
 | `discover` 是 `-m unittest` 后第一个位置参数 | 是 | `-v discover` 里的 discover 是测试名，不是子命令 |
-| 步骤只带 `-s/--start-directory`、`-t/--top-level-directory`、`-p/--pattern` | 是 | 带 `-k` 或未知选项：实际跑到的用例可能被收窄 |
-| 目标来源文件由读取层按**最长前缀命中真实文件**解出（点号段数分不清“类/方法”和“子包”，所以不按段数猜） | 是 | 解不出来（方法名/类名冒充文件名、文件不存在）→ 不认 |
-| 来源文件落在 `-s`（且 `-t`）之下、basename 匹配 `-p`（默认 `test*.py`） | 是 | 范围外、或不匹配 pattern |
+| 步骤只带 `-s/--start-directory`、`-t/--top-level-directory`、`-p/--pattern` | 是 | 带 `-k`、`-f/--failfast` 或未知选项：实际跑到的用例会被收窄或截断 |
+| `-s` 与 `-t` 是**真实存在且互相包含**的目录（`-s` 在 `-t` 之内） | 是 | `-t` 指向文件、`-s` 在 `-t` 之外 → 不认（真实 CLI 这里会直接报错） |
+| 目标来源文件由读取层按**导入边界**解出：逐段走，包（`<名>/__init__.py`）优先于同名模块，非包目录不可穿；`..`、绝对路径、盘符一律拒 | 是 | 解不出来（方法名/类名冒充文件名、文件不存在、导入失败）→ 不认 |
+| 来源文件**严格**落在 `-s`（且 `-t`）之内、basename 匹配 `-p`（默认 `test*.py`） | 是 | 等于 `-s` 本身、范围外、或不匹配 pattern |
 | 从 `-s` 到来源文件的每一层目录都含 `__init__.py`（discovery 才递归进去） | 是 | 非包目录里的测试文件 → 不认 |
-| AC 的目标恰好一个、且不带会改变收集范围的选项（`-k/-s/-t/-p` 等） | 是 | 多目标；`-v/-q` 这类只影响输出的旗标不进签名 |
+| AC 的目标恰好一个、且不带会改变收集范围的选项（`-k`、`-f` 等） | 是 | 多目标；`-v/-q` 这类只影响输出的旗标不进签名 |
 | 目标自己也是 discover | 只有 `-s/-t/-p` 完全相同的步骤才算 | 范围不同（含只差 `-t`） |
 | 单模块步骤 `{python} -m unittest tests.test_x` | 不覆盖“整仓 discover”这条目标 | —— |
 
-反例（都被 `DiscoverCoverageTest` 锁住）：`-s tests/unit` 不覆盖 `tests.test_arch_schema`；`-p test_arch*.py` 不覆盖 `tests.test_layers`；`tests.test_layers.LayersTest.test_archived_head_hit_uses_zero_full_reads` 不因为方法名像文件名就算（codex round8/8b 的复现）；`tests/helpers/test_x.py` 这类非包目录不算；解不出来源文件的目标一律不算。**全绿只证明“已收集的测试通过”，不证明“指定的 AC 被收集”**；拿不到来源文件事实时由显式步骤执行该 AC。
+反例（都被 `DiscoverCoverageTest` 锁住）：`-s tests/unit` 不覆盖 `tests.test_arch_schema`；`-p test_arch*.py` 不覆盖 `tests.test_layers`；`tests.test_layers.LayersTest.test_archived_head_hit_uses_zero_full_reads` 不因为方法名像文件名就算（codex round8/8b 的复现）；`tests.test_arch_drivers.LayerTest` 不因为存在 `tests/test_arch_drivers/LayerTest.py` 就连到无关文件（round8c）；`-t` 指向文件、`-s` 在 `-t` 之外、带 `-f`、`.py` 路径带 `..` 都不算。**全绿只证明“已收集的测试通过”，不证明“指定的 AC 被收集”**；拿不到来源文件/目录事实时由显式步骤执行该 AC。
 
 ### block 码
 
@@ -216,7 +217,7 @@
 三条边界（`tests/test_drawing_audit.py` 锁住）：
 
 - **只读**：不 append 账本事件、不写 `drawings/<id>.rev<n>.json`、不改 `REGISTRY.json`；
-- **只排除注册态**：`revision` 单调性、同版本改写、里程碑前置/冻结与 scope 划分（`prd_revision`）、属主物化（`ownership`）、dry-run、首次注册必须 `@4`、`confirmation` 签名都不在体检范围——它们是“能不能注册”的门，不是“图本身长什么样”的规则。**其余装配层检查照跑**（`declarations` / `checklist` / `decision` / `drawing_relations`），所以 `audit` 的 0 仍**不等于**注册一定过；`AUDIT_CHECK_MODULES` 与 `CHECK_MODULES` 的差集由测试锁住，新增检查器不会悄悄漏检；
+- **只排除注册态**：`revision` 单调性、同版本改写、里程碑前置/冻结与 scope 划分（`prd_revision`）、属主物化（`ownership`）、dry-run、首次注册必须 `@4`、`confirmation` 签名都不在体检范围——它们是“能不能注册”的门，不是“图本身长什么样”的规则。**其余装配层检查照跑**（`declarations` / `checklist` / `decision` / `drawing_relations`），版本门（结构、声明闭集、任务合同、语义层）一律按 `@4` 判；检查器加载不到**直接报错**（CLI exit 3），不给“少了检查”的干净报告。所以 `audit` 的 0 仍**不等于**注册一定过；`AUDIT_CHECK_MODULES` 与 `CHECK_MODULES` 的差集由测试锁住，新增检查器不会悄悄漏检；
 - **结构错短路**：图本身残缺时只报结构错，不在错数据上继续产生噪音。
 
 退出码与 `check` 一致：0 没有 block 级 finding / 2 有 / 3 输入或内部错误。

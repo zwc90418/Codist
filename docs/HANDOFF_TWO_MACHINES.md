@@ -18,7 +18,7 @@ cd Codist
 {python} -m codist.plan --check
 ```
 
-预期：测试 **1187 tests OK / 0 skip**（2026-11-03 第 8 轮实测）；四条校验命令都 **pass / exit 0**；`ledger verify --full` 0；`plan --check` 打印"与派生结果一致"。
+预期：测试 **1206 tests OK / 0 skip**（2026-11-03 第 8 轮实测）；四条校验命令都 **pass / exit 0**；`ledger verify --full` 0；`plan --check` 打印"与派生结果一致"。
 
 `{python}` 必须是 **≥3.12 的真实解释器**（Windows 上别用应用商店别名）。缺 `ledger/HEAD.json` 是正常的（忽略文件，冷启动重建）。
 
@@ -30,7 +30,7 @@ cd Codist
 | M2 图（最新注册） | `DRW-0004` **rev3**（`schema = codist/drawing@4`，`drawing_hash = 975adec8…`，override seq 119 / validated seq 120）与 `DRW-0009` **rev2**（`@4`，`48680a97…`，seq 117/118）；`DRW-0005` **rev5** 仍是 `@4`（`d05a0f83…`，seq 115/116）。**M2 的 7 张图里只有这 3 张在 `@4`**，其余 4 张仍是 `@2`，见 §1.4 |
 | 其它已注册图 | `DRW-0001` rev25、`DRW-0002` rev21、`DRW-0003` rev13（seq 110）、`DRW-0007` rev2、`DRW-0008` rev2、`DRW-0010` rev2；以 `drawings/REGISTRY.json` 为准 |
 | 账本 | **120 条事件**（append-only；`ledger/current.jsonl` 是唯一真值；seq 108 = M2 收口未变；seq 113/114 = rev4 的 override/注册（历史）；seq 115/116 = rev5；seq 117/118 = DRW-0009 rev2；seq 119/120 = DRW-0004 rev3） |
-| 测试 | **1187 个离线测试**，0 skip（第 8 轮注册后复跑） |
+| 测试 | **1206 个离线测试**，0 skip（第 8 轮注册后复跑） |
 | 门禁 | `prd check`（exit 0，仍有 `E_AC_UNREACHABLE` warning）/ `sources check --prd` / `claims check` / `milestones check` / `plan --check` / 9 张图 `drawing check --stage list` / `ledger verify --full` / `doctor` / `portability check --all`（清理 0、冻结 69）= **全 0**（2026-11-03 第 8 轮复核） |
 | M1 收口摘要 | `c3126a3b…`（exit 0 / gaps 0 / self_skipped 0；`content_digest = 918fd81f…`，`event_digest_matches = false`）；seq 75 历史值 `ea5c7ec5…` 是漂移，不重写 |
 | M2 收口摘要 | 仍是 seq 108 的 `568d71b3…`；`event_digest_matches = false`。第 8 轮开工时重跑是 `be1a5022…`，两张图注册后重跑变成 `5f629e7a…`（每注册一张图都会改摘要）。第 8 轮**没有**重收口：4 张图还在 `@2`，见 §1.4 |

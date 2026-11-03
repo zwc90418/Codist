@@ -34,7 +34,7 @@ from .drawing_registry import (
     load_registry,
     write_artifact,
 )
-from .drawing_selfproof import TargetFile
+from .drawing_selfproof import TargetFile, TargetResolver
 from .drawing_schema import (
     add,
     check_confirmation,
@@ -83,36 +83,67 @@ def load_checker(spec: CheckModule):
     return function if callable(function) else None
 
 
-def test_target_resolver(root: str | Path = "."):
-    """把 AC 的 unittest 目标解成来源文件 + 包边界（读取层事实，供 discover 覆盖判定）。
+def test_target_resolver(root: str | Path = ".") -> TargetResolver:
+    """读取层事实：unittest 目标 → 来源文件（导入边界）+ 路径 → 真实目录。
 
-    点号段数分不清“类/方法”还是“子包”，所以**不猜**：按最长前缀在 ``root`` 下找真实
-    存在的 ``.py``，找不到就返回 ``None``（该目标不会被任何 discover 认成已执行）。
-    返回的 :class:`~codist.drawing_selfproof.TargetFile` 还带“从仓库根到该文件之间哪些
-    目录是包（有 ``__init__.py``）”的事实，供纯函数判 discovery 会不会递归进去。
+    点号段数分不清“类/方法”还是“子包”，所以按**导入边界**解析、不猜：逐段走，
+    先看当前目录下有没有同名**包**（``<名>/__init__.py``，包优先于同名模块），没有
+    再看同名 ``.py``；命中 ``.py`` 即为来源文件（后面剩下的段是类/方法属性）；两者
+    都没有就是导入失败，返回 ``None``。``is_directory`` 只认仓库内真实目录。
+
+    绝对路径、盘符与 ``..`` 一律拒绝（失败方向安全）；``.py`` 路径形式也要过一遍
+    组件校验并给出包边界事实。
     """
     base = Path(root)
 
-    def resolve(name: str) -> Any:
+    def _clean(token: str) -> str | None:
+        text = token.strip().replace("\\", "/")
+        while text.startswith("./"):
+            text = text[2:]
+        if not text or text.startswith("/") or re.match(r"[A-Za-z]:", text):
+            return None
+        parts = [part for part in text.split("/") if part]
+        if not parts or any(part in (".", "..") for part in parts):
+            return None
+        return "/".join(parts)
+
+    def resolve(name: str) -> TargetFile | None:
         token = name.strip().replace("\\", "/")
         while token.startswith("./"):
             token = token[2:]
         if not token or token.startswith("/") or re.match(r"[A-Za-z]:", token):
             return None
         if token.endswith(".py"):
-            if not (base / token).is_file():
+            relative = _clean(token)
+            if relative is None or not (base / relative).is_file():
                 return None
-            return TargetFile(path=token, packages=_package_dirs(base, token))
+            return TargetFile(path=relative, packages=_package_dirs(base, relative))
         dotted = token.split(".")
-        if len(dotted) < 2 or any(not part or part in (".", "..") for part in dotted):
+        if not dotted or any(not part or part in (".", "..") for part in dotted):
             return None
-        for end in range(len(dotted), 1, -1):
-            relative = "/".join(dotted[:end]) + ".py"
-            if (base / relative).is_file():
-                return TargetFile(path=relative, packages=_package_dirs(base, relative))
-        return None
+        current = ""
+        for part in dotted:
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", part):
+                return None
+            package = f"{current}/{part}" if current else part
+            module = f"{current}/{part}.py" if current else f"{part}.py"
+            if (base / package / "__init__.py").is_file():
+                current = package
+                continue
+            if (base / module).is_file():
+                return TargetFile(path=module, packages=_package_dirs(base, module))
+            return None
+        return None  # 全是包目录：目标是包本身，没有单一来源文件
 
-    return resolve
+    def is_directory(path: str) -> bool:
+        if path.strip() in ("", ".", "./"):
+            return True  # 仓库根本身
+        relative = _clean(path)
+        if relative is None:
+            return False
+        return (base / relative).is_dir()
+
+    return TargetResolver(resolve=resolve, is_directory=is_directory)
 
 
 def _package_dirs(base: Path, relative: str) -> frozenset[str]:

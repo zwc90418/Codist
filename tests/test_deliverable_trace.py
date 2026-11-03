@@ -13,7 +13,13 @@ import unittest
 
 from codist.drawing import test_target_resolver
 from codist.drawing_checks import run_checks
-from codist.drawing_selfproof import TargetFile, _covers, _discoverable, command_key
+from codist.drawing_selfproof import (
+    TargetFile,
+    TargetResolver,
+    _covers,
+    _discoverable,
+    command_key,
+)
 
 from tests.drawing_support import (
     STRICT_ENTRY_CMD,
@@ -337,13 +343,43 @@ class DiscoverCoverageTest(unittest.TestCase):
     def test_resolver_facts_decide_coverage(self) -> None:
         step = command_key("{python} -m unittest discover -s tests -t .")
         target = command_key("{python} -m unittest tests.helpers.test_x")
-        not_a_package = lambda name: TargetFile("tests/helpers/test_x.py", frozenset({"tests"}))
-        a_package = lambda name: TargetFile(
-            "tests/helpers/test_x.py", frozenset({"tests", "tests/helpers"})
+        not_a_package = TargetResolver(
+            resolve=lambda name: TargetFile("tests/helpers/test_x.py", frozenset({"tests"})),
+            is_directory=lambda path: path in (".", "tests"),
+        )
+        a_package = TargetResolver(
+            resolve=lambda name: TargetFile(
+                "tests/helpers/test_x.py", frozenset({"tests", "tests/helpers"})
+            ),
+            is_directory=lambda path: path in (".", "tests", "tests/helpers"),
         )
         self.assertFalse(_covers(step, target, not_a_package))
         self.assertTrue(_covers(step, target, a_package))
         self.assertFalse(_covers(step, target, None), "没有解析事实就不许认覆盖")
+
+    def test_start_and_top_must_be_real_directories(self) -> None:
+        """codex round8c：`-t` 指向文件时真实 discovery 直接报错，不许算覆盖。"""
+        step = command_key(
+            "{python} -m unittest discover -s tests -t tests/test_arch_schema.py"
+        )
+        target = command_key("{python} -m unittest tests.test_arch_schema")
+        self.assertFalse(_covers(step, target, RESOLVE))
+        outside = command_key("{python} -m unittest discover -s . -t tests")
+        self.assertFalse(_covers(outside, target, RESOLVE), "start 必须在 top 之内")
+
+    def test_failfast_is_not_noise(self) -> None:
+        """`-f` 会截断执行（第一个失败之后的用例不跑），不能当纯展示旗标剥掉。"""
+        step = command_key("{python} -m unittest discover -s tests -t . -f")
+        target = command_key("{python} -m unittest tests.test_arch_schema")
+        self.assertFalse(_covers(step, target, RESOLVE))
+        failfast_target = command_key("{python} -m unittest -f tests.test_arch_schema")
+        self.assertFalse(
+            _covers(
+                command_key("{python} -m unittest discover -s tests -t ."),
+                failfast_target,
+                RESOLVE,
+            )
+        )
 
     def test_verbose_target_flag_is_still_the_same_target(self) -> None:
         # `-v` 这类只影响输出的旗标不进签名（与既有口径一致，步骤的噪声旗标同样忽略）。
