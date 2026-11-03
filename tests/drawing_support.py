@@ -223,10 +223,10 @@ def _traceable_ac(prd_block: dict) -> tuple[str, str]:
 
 
 def compliant_drawing(prd_block: dict | None = None) -> dict:
-    """``@3`` 最小图纸：能过 REQ-62/REQ-69 的严判层。"""
+    """``@4`` 最小图纸：能过 REQ-62/REQ-69 的严判层（首次注册要求最新 schema）。"""
     source = sample_block() if prd_block is None else prd_block
     ac_id, req_id = _traceable_ac(source)
-    block = minimal_drawing(source, schema="codist/drawing@3")
+    block = minimal_drawing(source, schema="codist/drawing@4")
     task = compliant_task(ac_id, req_id)
     task["prerequisite"] = [f"prd_registered({block['prd']['id']},{block['prd']['rev']})"]
     task["traces"] = {"prd": copy.deepcopy(block["prd"]),
@@ -247,9 +247,9 @@ def signed_compliant(prd_block: dict | None = None) -> dict:
 
 
 def strict_drawing(prd_block: dict | None = None) -> dict:
-    """``@3`` 夹具：AC-01 是 command 型，C-01 真跑它，C-02 走入口。"""
+    """``@4`` 夹具：AC-01 是 command 型，C-01 真跑它，C-02 走入口。"""
     source = strict_prd_block() if prd_block is None else prd_block
-    block = minimal_drawing(source, schema="codist/drawing@3")
+    block = minimal_drawing(source, schema="codist/drawing@4")
     task = compliant_task("AC-01", "REQ-01")
     task["prerequisite"] = [f"prd_registered({block['prd']['id']},{block['prd']['rev']})"]
     task["traces"] = {"prd": copy.deepcopy(block["prd"]),

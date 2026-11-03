@@ -15,12 +15,12 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, Iterable, Mapping
 
 from .drawing_arch import check_architecture, check_wiring
 from .drawing_artifact import check_artifacts
 from .drawing_graph import check_graph, check_traces
-from .drawing_selfproof import check_deliverable_trace, check_selfproof
+from .drawing_selfproof import check_deliverable_trace, check_references, check_selfproof
 from .drawing_schema import (
     add,
     arch_of,
@@ -40,6 +40,7 @@ __all__ = [
     "check_architecture",
     "check_artifacts",
     "check_graph",
+    "check_references",
     "check_steps",
     "check_task_contracts",
     "check_traces",
@@ -54,11 +55,15 @@ def run_checks(
     findings: list[dict[str, str]],
     *,
     prd_versions: set[int] | None = None,
+    referenced_drawings: Mapping[str, dict] | None = None,
+    registry_entries: Iterable[dict] | None = None,
 ) -> None:
     """按“图 → 追溯 → 架构 → 接线 → 步骤”顺序执行全部语义检查。
 
     ``@3`` 起再跑严判层（REQ-62 交付物追溯、REQ-69 自证一致性）；``@2`` 及更早
-    只读兼容（C-1）。
+    只读兼容（C-1）。``@4`` 再加引用校验（``referenced_drawings`` 是被引用图的
+    可读产物，``registry_entries`` 是 ``drawings/REGISTRY.json`` 的条目；后者为
+    ``None`` 时跳过“已注册”核对，表驱动测试用）。
     """
     check_graph(block, findings)
     check_traces(block, prd_block, findings)
@@ -69,7 +74,18 @@ def run_checks(
     version = schema_version(block.get("schema"))
     if version is not None and version >= 3:
         check_deliverable_trace(block, prd_block, findings)
-        check_selfproof(block, prd_block, findings, prd_versions=prd_versions)
+        check_selfproof(
+            block, prd_block, findings,
+            prd_versions=prd_versions,
+            referenced=referenced_drawings,
+            registry_entries=registry_entries,
+        )
+        check_references(
+            block,
+            findings,
+            referenced=referenced_drawings,
+            registry_entries=registry_entries,
+        )
         check_artifacts(block, findings)
 
 

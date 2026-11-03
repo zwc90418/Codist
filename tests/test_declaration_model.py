@@ -82,11 +82,13 @@ class DeclarationModelTest(unittest.TestCase):
             "codist/drawing@1": 1,
             "codist/drawing@2": 2,
             "codist/drawing@3": 3,
+            "codist/drawing@4": 4,
         })
         self.assertEqual(declarations.schema_version("codist/drawing@1"), 1)
         self.assertEqual(declarations.schema_version("codist/drawing@2"), 2)
         self.assertEqual(declarations.schema_version("codist/drawing@3"), 3)
-        self.assertIsNone(declarations.schema_version("codist/drawing@4"))
+        self.assertEqual(declarations.schema_version("codist/drawing@4"), 4)
+        self.assertIsNone(declarations.schema_version("codist/drawing@5"))
 
     def test_at2_rejects_unregistered_key(self) -> None:
         block = minimal_drawing(schema="codist/drawing@2")

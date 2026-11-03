@@ -26,7 +26,7 @@ from typing import Any, Iterable
 from .canonical import content_hash
 from .drawing_codes import drawing_finding
 
-LATEST_SCHEMA = 3
+LATEST_SCHEMA = 4
 SCHEMA_VERSIONS: dict[str, int] = {
     "codist/drawing@1": 1,
     "codist/drawing@2": 2,
@@ -35,6 +35,10 @@ SCHEMA_VERSIONS: dict[str, int] = {
     # entrypoints[].consumes）属于交付物/入口契约，**不进** DECLARATION_KEYS；
     # @1/@2 出现这些字段按 E_FIELD_UNKNOWN 拒绝，只有 @3 接受它们。
     "codist/drawing@3": 3,
+    # @4 只加「引用既有入口」（DRW-0005 rev5）：entrypoints[] 可以用 ref 指向别的
+    # 已注册图纸里已登记的入口。声明层不变，判定层加严；@1–@3 出现 ref 仍按
+    # E_FIELD_UNKNOWN 拒绝，不把 @4 的语义扩到旧版本（R12 / C-1）。
+    "codist/drawing@4": 4,
 }
 
 

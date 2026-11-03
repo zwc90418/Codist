@@ -19,9 +19,13 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Iterable
+from dataclasses import dataclass
+from typing import Any, Iterable, Mapping
 
-from .drawing_schema import add, arch_of, is_dict, is_list, is_str, items, nonempty, tasks_of
+from .declarations import schema_version
+from .drawing_schema import (
+    add, arch_of, is_dict, is_int, is_list, is_str, items, nonempty, tasks_of,
+)
 from . import entry_authority
 
 _TASK_ACCEPTED = re.compile(r"task_accepted\(\s*([^)]+?)\s*\)")
@@ -354,19 +358,478 @@ def _walked(
     return False
 
 
+def _is_reference(entry: Any) -> bool:
+    """入口是否是 ``@4`` 的引用形式（``ref`` 是对象）。"""
+    return is_dict(entry) and is_dict(entry.get("ref"))
+
+
+def _ref_target(entry: dict[str, Any]) -> tuple[str, int, str] | None:
+    """引用形式指向的 ``(drawing_id, revision, entrypoint)``；形状不全返回 ``None``。"""
+    ref = entry.get("ref") if is_dict(entry) else None
+    if not is_dict(ref):
+        return None
+    drawing_id, revision, entrypoint = (
+        ref.get("drawing_id"), ref.get("revision"), ref.get("entrypoint"),
+    )
+    if not is_str(drawing_id) or not is_int(revision) or not is_str(entrypoint):
+        return None
+    return drawing_id, revision, entrypoint
+
+
+def _referenced_tasks(data: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    result: dict[str, dict[str, Any]] = {}
+    for task in items(data.get("tasks")):
+        task_id = task.get("task_id")
+        if is_str(task_id) and task_id not in result:
+            result[task_id] = task
+    return result
+
+
+def _registry_index(
+    entries: Iterable[dict] | None,
+) -> dict[str, dict[Any, Any]] | None:
+    """registry 的两级索引：图 → 已登记 revision，``(图, revision) → drawing_hash``。
+
+    ``entries is None`` 表示“跳过已注册核对”（表驱动测试用），返回 ``None``。
+    """
+    if entries is None:
+        return None
+    revisions: dict[str, set[int]] = {}
+    hashes: dict[tuple[str, int], Any] = {}
+    for entry in entries:
+        if not is_dict(entry):
+            continue
+        drawing_id, revision = entry.get("drawing_id"), entry.get("revision")
+        if not is_str(drawing_id) or not is_int(revision):
+            continue
+        revisions.setdefault(drawing_id, set()).add(revision)
+        hashes[(drawing_id, revision)] = entry.get("drawing_hash")
+    return {"revisions": revisions, "hashes": hashes}
+
+
+def _resolution_tasks(value: Any) -> list[str] | None:
+    """引用形式的 ``resolution_by``：非空、去重、全是本图 task_id 的字符串数组。
+
+    形状（缺 / 空 / 不是数组 / 含非字符串或空串）由 ``E_ENTRY_REF_CONFLICT`` 报，
+    所以这里只做“是不是合规数组”的判断；存在性/去重/覆盖由 RESOLUTION 判。
+    """
+    if not is_list(value) or not value:
+        return None
+    if any(not nonempty(item) for item in value):
+        return None
+    return [item.strip() for item in value]
+
+
+def _wiring_owners(
+    entry_id: str,
+    owners: Mapping[str, str],
+    wiring: Iterable[dict[str, Any]],
+) -> set[str]:
+    """本入口的 ``wiring.to`` 端点里能解析到属主的任务集合。"""
+    targets = [
+        edge.get("to") for edge in wiring
+        if edge.get("from") == f"entrypoint:{entry_id}"
+    ]
+    return {owners[target] for target in targets if is_str(target) and target in owners}
+
+
+def _resolution_issue(
+    entry: dict[str, Any],
+    tasks: Mapping[str, dict[str, Any]],
+    owners: Mapping[str, str],
+    wiring: Iterable[dict[str, Any]],
+) -> tuple[str, str] | None:
+    """``resolution_by`` 的合规判定；合规返回 ``None``，否则给 ``(码, 说明)``。
+
+    纯粹只看本图数据（tasks / authority 属主 / wiring），不读盘：
+    - 形状（缺 / 空 / 非数组 / 非字符串）归 ``E_ENTRY_REF_CONFLICT``；
+    - 重复、未知 task_id、wiring.to 属主没覆盖、凑数任务归
+      ``E_ENTRY_REF_RESOLUTION``。
+    """
+    resolution = _resolution_tasks(entry.get("resolution_by"))
+    if resolution is None:
+        return (
+            "E_ENTRY_REF_CONFLICT",
+            "引用入口必须写非空的 resolution_by 字符串数组（本图认领解析的任务）",
+        )
+    entry_id = entry.get("id") if is_str(entry.get("id")) else ""
+    resolved = set(resolution)
+    if len(resolved) != len(resolution):
+        return ("E_ENTRY_REF_RESOLUTION", f"入口 {entry_id} 的 resolution_by 有重复项；每个任务只写一次")
+    missing = sorted(resolved - set(tasks))
+    if missing:
+        return (
+            "E_ENTRY_REF_RESOLUTION",
+            f"入口 {entry_id} 的 resolution_by 里有本图不存在的 task_id："
+            f"{' / '.join(missing)}；改成真实任务",
+        )
+    target_owners = _wiring_owners(entry_id, owners, wiring)
+    uncovered = sorted(target_owners - resolved)
+    if uncovered:
+        return (
+            "E_ENTRY_REF_RESOLUTION",
+            f"入口 {entry_id} 的 wiring.to 属主 {' / '.join(uncovered)} 不在 "
+            "resolution_by 里；把该属主任务加进去",
+        )
+    padding = sorted(resolved - target_owners)
+    if padding:
+        return (
+            "E_ENTRY_REF_RESOLUTION",
+            f"入口 {entry_id} 的 resolution_by 里 {' / '.join(padding)} 没有认领本入口"
+            "任何一条 wiring.to；删掉凑数的任务",
+        )
+    return None
+
+
+def _resolution_ok(
+    entry: dict[str, Any],
+    tasks: Mapping[str, dict[str, Any]],
+    owners: Mapping[str, str],
+    wiring: Iterable[dict[str, Any]],
+) -> bool:
+    """``resolution_by`` 合法且恰好覆盖本入口 wiring.to 属主（不多不少）。"""
+    return _resolution_issue(entry, tasks, owners, wiring) is None
+
+
+@dataclass(frozen=True, slots=True)
+class ReferenceResolution:
+    """一条引用链的解析结果：成功给最终创建形式入口 + 所在 view + 链。
+
+    ``error`` 为空表示解析成功；失败时是应报的目标码名（``chain`` 保留已经走过的
+    跳，``at`` 是失败发生在哪张图的哪一版）。
+    """
+
+    entry: dict[str, Any] | None = None
+    view: dict[str, Any] | None = None
+    chain: tuple[tuple[str, int, str], ...] = ()
+    error: str = ""
+    at: tuple[str, int] | None = None
+    detail: str = ""
+
+    @property
+    def ok(self) -> bool:
+        return not self.error and self.entry is not None
+
+
+#: 引用链最多解析几跳；超过按环/不可解析处理（防失控）。
+MAX_REFERENCE_CHAIN = 16
+
+
+def _resolve_reference_report(
+    entry: Any,
+    referenced: Mapping[str, dict] | None,
+    origin_drawing_id: Any,
+    registry: dict[str, dict[Any, Any]] | None = None,
+) -> ReferenceResolution:
+    """把一条引用链解析到**最终创建形式**入口（带失败分类的报告）。
+
+    每一跳都做 ``(drawing_id, revision, drawing_hash)`` 登记核验（直接目标也核）：
+    REGISTRY 没有该图 → ``E_ENTRY_REF_UNKNOWN_DRAWING``；该 revision 未登记、view
+    的 ``drawing_hash`` 与登记值不符、或 view 缺失 → ``E_ENTRY_REF_UNKNOWN_REVISION``。
+    被引用入口若也是 ``ref`` 就继续走；跳回本图、同一
+    ``(drawing_id, revision, entrypoint)`` 重复、链长超过 ``MAX_REFERENCE_CHAIN``
+    都算环。``registry is None`` 表示表驱动测试没有登记表，跳过登记核验。
+    """
+    chain: list[tuple[str, int, str]] = []
+    seen: set[tuple[str, int, str]] = set()
+    current: dict[str, Any] | None = entry if is_dict(entry) else None
+    view: dict[str, Any] | None = None
+    while True:
+        if current is None:
+            return ReferenceResolution(chain=tuple(chain), error="E_ENTRY_REF_UNKNOWN_ENTRY")
+        if not _is_reference(current):
+            return ReferenceResolution(entry=current, view=view, chain=tuple(chain))
+        target = _ref_target(current)
+        if target is None:
+            return ReferenceResolution(
+                chain=tuple(chain),
+                error="E_ENTRY_REF_UNKNOWN_ENTRY",
+                detail="引用链上有一个入口的 ref 形状不完整",
+            )
+        drawing_id, revision, entrypoint_id = target
+        if drawing_id == origin_drawing_id:
+            return ReferenceResolution(
+                chain=tuple(chain), error="E_ENTRY_REF_CYCLE", at=(drawing_id, revision),
+                detail="引用链回到本图",
+            )
+        hop = (drawing_id, revision, entrypoint_id)
+        if hop in seen or len(chain) >= MAX_REFERENCE_CHAIN:
+            return ReferenceResolution(
+                chain=tuple(chain), error="E_ENTRY_REF_CYCLE", at=(drawing_id, revision),
+                detail="引用链重复同一跳或长度超过上限",
+            )
+        seen.add(hop)
+        chain.append(hop)
+        if registry is not None:
+            revisions = registry["revisions"]
+            if drawing_id not in revisions:
+                return ReferenceResolution(
+                    chain=tuple(chain), error="E_ENTRY_REF_UNKNOWN_DRAWING",
+                    at=(drawing_id, revision),
+                )
+            if revision not in revisions[drawing_id]:
+                return ReferenceResolution(
+                    chain=tuple(chain), error="E_ENTRY_REF_UNKNOWN_REVISION",
+                    at=(drawing_id, revision),
+                )
+        view = (referenced or {}).get(f"{drawing_id}@{revision}")
+        if not is_dict(view):
+            return ReferenceResolution(
+                chain=tuple(chain), error="E_ENTRY_REF_UNKNOWN_REVISION", at=(drawing_id, revision),
+            )
+        if registry is not None:
+            registered = registry["hashes"].get((drawing_id, revision))
+            if registered is not None and view.get("drawing_hash") != registered:
+                return ReferenceResolution(
+                    chain=tuple(chain), error="E_ENTRY_REF_UNKNOWN_REVISION",
+                    at=(drawing_id, revision),
+                )
+        nxt = next(
+            (
+                candidate for candidate in items(view.get("entrypoints"))
+                if candidate.get("id") == entrypoint_id
+            ),
+            None,
+        )
+        if not is_dict(nxt):
+            return ReferenceResolution(
+                entry=None, view=view, chain=tuple(chain),
+                error="E_ENTRY_REF_UNKNOWN_ENTRY", at=(drawing_id, revision),
+            )
+        current = nxt
+
+
+def _resolve_reference(
+    entry: Any,
+    referenced: Mapping[str, dict] | None,
+    origin_drawing_id: Any,
+    registry: dict[str, dict[Any, Any]] | None = None,
+) -> tuple[dict[str, Any], dict | None, tuple[tuple[str, int, str], ...]] | None:
+    """把一条引用链解析到最终创建形式：``(final_entry, final_view, chain)``。
+
+    解析失败（view/入口缺失、未登记、hash 不符、环、超长）返回 ``None``；需要知道
+    失败码的调用方用 :func:`_resolve_reference_report`（同一次遍历，不重复走链）。
+    """
+    resolution = _resolve_reference_report(
+        entry, referenced, origin_drawing_id, registry
+    )
+    if not resolution.ok:
+        return None
+    return resolution.entry, resolution.view, resolution.chain
+
+
+def _view_error(resolution: ReferenceResolution) -> tuple[str, str]:
+    """把解析失败翻成一条目标码 + 说明。"""
+    at = resolution.at
+    hop = f"{at[0]} rev{at[1]}" if at is not None else "引用链"
+    if resolution.error == "E_ENTRY_REF_CYCLE":
+        return (
+            "E_ENTRY_REF_CYCLE",
+            f"引用链在 {hop} 处成环：{resolution.detail}；缩短引用链，别让图之间互相引用",
+        )
+    if resolution.error == "E_ENTRY_REF_UNKNOWN_ENTRY":
+        detail = f"（{resolution.detail}）" if resolution.detail else ""
+        return (
+            "E_ENTRY_REF_UNKNOWN_ENTRY",
+            f"引用链上 {hop} 没有该入口或入口引用形状不全{detail}；"
+            "把 ref.entrypoint（或链上原引用）改成真实存在的入口 id",
+        )
+    if resolution.error == "E_ENTRY_REF_UNKNOWN_DRAWING":
+        return (
+            "E_ENTRY_REF_UNKNOWN_DRAWING",
+            f"REGISTRY 里没有 {at[0] if at else '被引用图'}；先把被引用图注册进 "
+            "drawings/REGISTRY.json",
+        )
+    return (
+        "E_ENTRY_REF_UNKNOWN_REVISION",
+        f"读不到 {hop} 的可信内容（未登记 / 产物 hash 与账本或 REGISTRY 不符 / 正文未注册）；"
+        "把 ref.revision（或链上原引用）改成该图已登记且产物可读的 revision",
+    )
+
+
+def check_references(
+    block: dict[str, Any],
+    findings: list[dict[str, str]],
+    *,
+    referenced: Mapping[str, dict] | None = None,
+    registry_entries: Iterable[dict] | None = None,
+) -> None:
+    """``@4`` 引用形式：被引用入口必须真实、一致，且依赖/归属成立。
+
+    引用会沿链解析到**最终创建形式**（``_resolve_reference``）：每一跳都要求
+    view/入口存在，回到本图、重复同一跳或超过链长上限都算环。每个入口只报**一条**
+    目标码：按 SELF → UNKNOWN_DRAWING/REVISION（view 缺失时按 REGISTRY 分类）→
+    UNKNOWN_ENTRY → CREATOR_UNKNOWN → NO_DEPENDENCY → CYCLE → CONFLICT →
+    RESOLUTION 的顺序判，前一步失败就 ``continue`` 到下一个入口，不级联。
+    ``E_E2E_MISMATCH`` 由 :func:`check_selfproof` 的签名比较统一报，这里不重复。
+    """
+    version = schema_version(block.get("schema"))
+    if version is None or version < 4:
+        return
+    drawing_id = block.get("drawing_id")
+    tasks = _task_map(block)
+    owners = _authority_owners(tasks)
+    wiring = items(arch_of(block).get("wiring"))
+    handover = items(block.get("handover"))
+    registry = _registry_index(registry_entries)
+    for position, entry in enumerate(items(arch_of(block).get("entrypoints"))):
+        if not _is_reference(entry):
+            continue
+        path = f"/architecture/entrypoints/{position}"
+        target = _ref_target(entry)
+        if target is None:
+            continue  # 缺键 / 类型错由结构层报 E_FIELD_MISSING / E_TYPE_MISMATCH
+        ref_drawing, revision, ref_entry_id = target
+        entry_id = entry.get("id") if is_str(entry.get("id")) else f"#{position}"
+
+        if ref_drawing == drawing_id:
+            add(
+                findings,
+                "E_ENTRY_REF_SELF",
+                f"{path}/ref/drawing_id",
+                f"入口 {entry_id} 引用的是本图自己（{drawing_id}）；引用只能指向别的已注册图纸",
+            )
+            continue
+        if registry is not None:
+            revisions = registry["revisions"]
+            if ref_drawing not in revisions:
+                add(
+                    findings,
+                    "E_ENTRY_REF_UNKNOWN_DRAWING",
+                    f"{path}/ref/drawing_id",
+                    f"REGISTRY 里没有 {ref_drawing}；先把被引用图注册进 drawings/REGISTRY.json",
+                )
+                continue
+            if revision not in revisions[ref_drawing]:
+                add(
+                    findings,
+                    "E_ENTRY_REF_UNKNOWN_REVISION",
+                    f"{path}/ref/revision",
+                    f"{ref_drawing} rev{revision} 未登记；把 ref.revision 改成该图已登记且产物可读的 revision",
+                )
+                continue
+        direct = (referenced or {}).get(f"{ref_drawing}@{revision}")
+        registered_hash = (
+            registry["hashes"].get((ref_drawing, revision)) if registry is not None else None
+        )
+        if (
+            registry is not None
+            and is_dict(direct)
+            and registered_hash is not None
+            and direct.get("drawing_hash") != registered_hash
+        ):
+            add(
+                findings,
+                "E_ENTRY_REF_UNKNOWN_REVISION",
+                f"{path}/ref/revision",
+                f"{ref_drawing} rev{revision} 的可读产物 drawing_hash 与登记值不符；"
+                "重跑被引用图的 check 生成产物，或引用一个未被改写的 revision",
+            )
+            continue
+        # 链式引用解析到最终创建形式：每一跳都做登记核验（图/版本/hash）与 view/入口存在性，
+        # 回到本图或重复、超长即为环。
+        resolution = _resolve_reference_report(entry, referenced, drawing_id, registry)
+        if resolution.error and resolution.error != "E_ENTRY_REF_CYCLE":
+            code, message = _view_error(resolution)
+            add(findings, code, f"{path}/ref", message)
+            continue
+        final_entry, final_view = resolution.entry, resolution.view
+        if final_entry is not None and is_dict(final_view):
+            final_tasks = _referenced_tasks(final_view)
+            final_label = (
+                f"{final_view.get('drawing_id')} rev{final_view.get('revision')}"
+                f"/{final_entry.get('id')}"
+            )
+            creator = final_entry.get("created_by")
+            if not is_str(creator) or creator not in final_tasks:
+                add(
+                    findings,
+                    "E_ENTRY_REF_CREATOR_UNKNOWN",
+                    f"{path}/ref/entrypoint",
+                    f"引用链最终入口 {final_label} 的 created_by {creator!r} 不是该图的任务；"
+                    "先修被引用图的入口创建者",
+                )
+                continue
+            legacy_resolution = final_entry.get("resolution_by")
+            if (
+                is_str(legacy_resolution)
+                and legacy_resolution.strip()
+                and legacy_resolution not in final_tasks
+            ):
+                add(
+                    findings,
+                    "E_ENTRY_REF_CREATOR_UNKNOWN",
+                    f"{path}/ref/entrypoint",
+                    f"引用链最终入口 {final_label} 的 resolution_by "
+                    f"{legacy_resolution!r} 不是该图的任务；先在原图改正",
+                )
+                continue
+        linked = any(
+            item.get("to_drawing") == drawing_id
+            for item in items(direct.get("handover") if is_dict(direct) else None)
+        ) or any(item.get("to_drawing") == ref_drawing for item in handover)
+        if not linked:
+            add(
+                findings,
+                "E_ENTRY_REF_NO_DEPENDENCY",
+                f"{path}/ref",
+                f"本图与 {ref_drawing} 之间没有依赖边；在本图 handover[] 写一条 "
+                f"to_drawing={ref_drawing}（或让被引用图 handover[] 指向本图）",
+            )
+            continue
+        if resolution.error == "E_ENTRY_REF_CYCLE":
+            code, message = _view_error(resolution)
+            add(findings, code, f"{path}/ref", message)
+            continue
+        if "created_by" in entry or "invoke" in entry:
+            add(
+                findings,
+                "E_ENTRY_REF_CONFLICT",
+                f"{path}/ref",
+                f"入口 {entry_id} 同时写了 ref 与 created_by/invoke；引用形式的创建者与 "
+                "invoke 从被引用图读取，删掉这两个字段",
+            )
+            continue
+        if not is_dict(final_entry):
+            continue  # 解析失败已上报，不级联
+        if entry.get("kind") != final_entry.get("kind"):
+            add(
+                findings,
+                "E_ENTRY_REF_CONFLICT",
+                f"{path}/kind",
+                f"入口 {entry_id} 的 kind={entry.get('kind')!r} 与被引用入口的 "
+                f"kind={final_entry.get('kind')!r} 不一致；引用不能改入口类别",
+            )
+            continue
+        issue = _resolution_issue(entry, tasks, owners, wiring)
+        if issue is not None:
+            add(findings, issue[0], f"{path}/resolution_by", issue[1])
+            continue
+
+
 def check_selfproof(
     block: dict[str, Any],
     prd_block: Any,
     findings: list[dict[str, str]],
     *,
     prd_versions: Iterable[int] | None = None,
+    referenced: Mapping[str, dict] | None = None,
+    registry_entries: Iterable[dict] | None = None,
 ) -> None:
-    """REQ-69：六条声明与事实一致性判定，逐条独立报。"""
+    """REQ-69：六条声明与事实一致性判定，逐条独立报。
+
+    ``@4`` 的引用形式没有本图创建者：创建者/authority 那一套跳过，``e2e`` 改为与
+    **引用链最终入口的 invoke** 比签名，``entry_keys`` 把最终 invoke 也算进来。
+    引用本身是否成立由 :func:`check_references` 判，这里只看能解析到的引用；传了
+    ``registry_entries`` 时链上登记核验也在解析里做，解析不了就整段跳过（不级联）。
+    """
     tasks = _task_map(block)
     architecture = arch_of(block)
     wiring = items(architecture.get("wiring"))
     entrypoints = items(architecture.get("entrypoints"))
     owners = _authority_owners(tasks)
+    drawing_id = block.get("drawing_id")
+    registry = _registry_index(registry_entries)
     versions = set(prd_versions or ())
 
     if _has_cycle(tasks) and not _has_cycle(tasks, with_prerequisites=False):
@@ -420,9 +883,38 @@ def check_selfproof(
         for entry in entrypoints
         if command_key(entry.get("invoke"))
     }
+    # 引用形式没有自己的 invoke：步骤要能解析到链上最终入口的命令（DRW-0005 rev5）。
+    for entry in entrypoints:
+        resolved = _resolve_reference(entry, referenced, drawing_id, registry)
+        if resolved is None:
+            continue
+        final_entry, _final_view, _chain = resolved
+        key = command_key(final_entry.get("invoke"))
+        if key:
+            entry_keys.add(key)
     modules = _module_names(block)
     for position, entry in enumerate(entrypoints):
         entry_id = entry.get("id") if is_str(entry.get("id")) else f"#{position}"
+        e2e = entry.get("e2e") if is_dict(entry.get("e2e")) else {}
+        if _is_reference(entry):
+            # 引用入口：创建者/invoke 从链上最终创建形式读，不在本图重新解释。
+            resolved = _resolve_reference(entry, referenced, drawing_id, registry)
+            if resolved is None:
+                continue  # 引用不可解析，由 E_ENTRY_REF_* 报，不级联
+            final_entry, _final_view, _chain = resolved
+            invoke = command_key(final_entry.get("invoke"))
+            if (
+                e2e and is_str(e2e.get("cmd")) and invoke
+                and command_key(e2e.get("cmd")) != invoke
+            ):
+                add(
+                    findings,
+                    "E_E2E_MISMATCH",
+                    f"/architecture/entrypoints/{position}/e2e/cmd",
+                    f"入口 {entry_id} 的 e2e 命令与引用链最终入口的 invoke 不是同一个签名："
+                    f"{e2e.get('cmd')} != {final_entry.get('invoke')}",
+                )
+            continue
         creator = entry.get("created_by")
         resolution = entry.get("resolution_by")
         resolution_id = resolution if is_str(resolution) and resolution in tasks else None
@@ -466,7 +958,6 @@ def check_selfproof(
                 resolution_by=resolution_id,
             ):
                 add(findings, item["code"], item["path"], item["message"])
-        e2e = entry.get("e2e") if is_dict(entry.get("e2e")) else {}
         invoke = command_key(entry.get("invoke"))
         if e2e and is_str(e2e.get("cmd")) and invoke and command_key(e2e.get("cmd")) != invoke:
             add(
@@ -501,6 +992,31 @@ def check_selfproof(
         entry = by_entry.get(source.split(":", 1)[1])
         if entry is None:
             continue  # E_WIRING_DANGLING 已报
+        if _is_reference(entry):
+            resolved = _resolve_reference(entry, referenced, drawing_id, registry)
+            if resolved is None:
+                continue  # 引用不可解析，由 E_ENTRY_REF_* 报
+            final_entry, _final_view, _chain = resolved
+            invoke = command_key(final_entry.get("invoke"))
+            if not invoke:
+                continue
+            if not _resolution_ok(entry, tasks, owners, wiring):
+                continue  # resolution_by 不合规由 E_ENTRY_REF_CONFLICT/RESOLUTION 单点报
+            roots = _resolution_tasks(entry.get("resolution_by")) or []
+            if not roots:
+                continue
+            if any(
+                root in tasks and _walked(root, invoke, tasks) for root in roots
+            ):
+                continue
+            add(
+                findings,
+                "E_WIRING_UNWALKED",
+                f"/architecture/wiring/{position}/from",
+                f"wiring {edge.get('id')} 从引用入口 {source} 出发，但 resolution_by "
+                f"（{' / '.join(roots)}）及其下游没有任何步骤执行最终入口的 invoke",
+            )
+            continue
         creator = entry.get("created_by")
         invoke = command_key(entry.get("invoke"))
         if not is_str(creator) or creator not in tasks or not invoke:

@@ -90,7 +90,7 @@ DRAWING_CODES: dict[str, Code] = {
     ),
     # §8.10 声明与版本（DRW-0002 / T01）
     "E_SCHEMA_UNSUPPORTED": Code(
-        "把 schema 改成已登记版本：@1/@2 只读兼容，@3 用于新注册；未知版本不猜"
+        "把 schema 改成已登记版本：@1/@2/@3 只读兼容，@4 用于新注册；未知版本不猜"
     ),
     "E_DECL_UNKNOWN": Code(
         "删掉未登记的声明键，或按三件套（REQ/AC + 可复跑收据 + schema 版本升位）先登记它"
@@ -102,7 +102,7 @@ DRAWING_CODES: dict[str, Code] = {
         "以账本为准：删掉或重建 drawings/REGISTRY.json 的冲突条目，必要时恢复账本事件对应的内容"
     ),
     "E_CHECK_MISSING": Code(
-        "首次注册必须 @3 且六项检查模块齐全；补齐 message 点名的模块或版本后重跑"
+        "首次注册必须 @4 且六项检查模块齐全；补齐 message 点名的模块或版本后重跑"
     ),
     # §8.11 属主（T02）
     "E_OWNER_UNKNOWN": Code(
@@ -188,6 +188,35 @@ DRAWING_CODES: dict[str, Code] = {
     "E_E2E_MISMATCH": Code(
         "把 e2e.cmd 改成与 invoke 同一个命令（可带 [-flag] 可选段）；e2e 必须证明入口本身"
     ),
+    # §8.16 引用既有入口（DRW-0005 rev5，@4 起）
+    "E_ENTRY_REF_SELF": Code(
+        "把 ref.drawing_id 改成别的已注册图纸；本图不能引用自己的入口"
+    ),
+    "E_ENTRY_REF_UNKNOWN_DRAWING": Code(
+        "把 ref.drawing_id 改成 drawings/REGISTRY.json 里已注册的图，或先把被引用图注册"
+    ),
+    "E_ENTRY_REF_UNKNOWN_REVISION": Code(
+        "把 ref.revision 改成该图已登记且产物可读的 revision；产物缺失先重跑被引用图的 check"
+    ),
+    "E_ENTRY_REF_UNKNOWN_ENTRY": Code(
+        "把 ref.entrypoint 改成该 revision 图里真实存在的入口 id"
+    ),
+    "E_ENTRY_REF_CREATOR_UNKNOWN": Code(
+        "先修被引用图：把该入口的 created_by（及字符串 resolution_by）改成原图里真实存在的 task_id"
+    ),
+    "E_ENTRY_REF_NO_DEPENDENCY": Code(
+        "在本图 handover[] 写一条 to_drawing=<被引用图>，或让被引用图 handover[] 指向本图"
+    ),
+    "E_ENTRY_REF_CYCLE": Code(
+        "缩短引用链，别让图之间互相引用；环上留一条自己创建的入口"
+    ),
+    "E_ENTRY_REF_CONFLICT": Code(
+        "引用形式只写 {id,kind,ref,resolution_by,auth,limits,e2e}：删掉 created_by/invoke、"
+        "按被引用入口的 kind 对齐、resolution_by 写成非空字符串数组"
+    ),
+    "E_ENTRY_REF_RESOLUTION": Code(
+        "resolution_by 只写真实认领本入口 wiring.to 的本图 task_id：去掉重复与凑数、补上缺的属主任务"
+    ),
     # §8.16 产物闭包（REQ-71 / AC-90，@3 起）
     "E_ARTIFACT_UNPRODUCED": Code(
         "给该产物补显式 produces（deliverables[].produces）、入口声明或 authority 符号；"
@@ -251,7 +280,13 @@ _GROUPED_CODES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("8.16 严判与自证", ("E_DELIVERABLE_NO_REQ", "E_AC_NOT_EXECUTED",
                        "E_ENTRY_CREATOR_UNKNOWN", "E_ENTRY_CREATOR_NOT_AUTHORITY",
                        "E_ENTRY_CROSS_AUTHORITY", "E_STEP_CMD_UNRESOLVED", "E_WIRING_UNWALKED",
-                       "E_E2E_MISMATCH", "E_ARTIFACT_UNPRODUCED",
+                       "E_E2E_MISMATCH",
+                       "E_ENTRY_REF_SELF", "E_ENTRY_REF_UNKNOWN_DRAWING",
+                       "E_ENTRY_REF_UNKNOWN_REVISION", "E_ENTRY_REF_UNKNOWN_ENTRY",
+                       "E_ENTRY_REF_CREATOR_UNKNOWN", "E_ENTRY_REF_NO_DEPENDENCY",
+                       "E_ENTRY_REF_CYCLE", "E_ENTRY_REF_CONFLICT",
+                       "E_ENTRY_REF_RESOLUTION",
+                       "E_ARTIFACT_UNPRODUCED",
                        "E_CONSUME_OUTSIDE_DEPENDENCY", "E_STEP_CONSUMES_BEFORE_PRODUCE",
                        "E_ARTIFACT_UNUSED", "W_ARTIFACT_UNUSED_EXEMPT",
                        "E_TRACE_WITHOUT_ARTIFACT", "W_ORDER_DECLARED_ONLY")),

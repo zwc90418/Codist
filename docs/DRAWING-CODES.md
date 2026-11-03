@@ -104,11 +104,11 @@
 
 | 码 | 组 | fix | 归属任务 |
 |---|---|---|---|
-| `E_SCHEMA_UNSUPPORTED` | 8.10 声明与版本 | 把 schema 改成已登记版本：@1/@2 只读兼容，@3 用于新注册；未知版本不猜 | T01 |
+| `E_SCHEMA_UNSUPPORTED` | 8.10 声明与版本 | 把 schema 改成已登记版本：@1/@2/@3 只读兼容，@4 用于新注册；未知版本不猜 | T01 |
 | `E_DECL_UNKNOWN` | 8.10 声明与版本 | 删掉未登记的声明键，或按三件套（REQ/AC + 可复跑收据 + schema 版本升位）先登记它 | T01 |
 | `E_DECL_NOT_REGISTERED` | 8.10 声明与版本 | 补齐三件套：一条 REQ/AC、一条可复跑收据、一次 schema 版本升位 | T01 |
 | `E_REGISTRY_MISMATCH` | 8.10 声明与版本 | 以账本为准：删掉或重建 drawings/REGISTRY.json 的冲突条目，必要时恢复账本事件对应的内容 | T01 |
-| `E_CHECK_MISSING` | 8.10 声明与版本 | 首次注册必须 @3 且六项检查模块齐全；补齐 message 点名的模块或版本后重跑 | T01 |
+| `E_CHECK_MISSING` | 8.10 声明与版本 | 首次注册必须 @4 且六项检查模块齐全；补齐 message 点名的模块或版本后重跑 | T01 |
 
 ## 8.11 属主
 
@@ -154,7 +154,7 @@
 
 ## 8.16 严判与自证
 
-`@3` 起生效（REQ-62 / REQ-69 / REQ-71）：交付物必须回指 REQ，认领的 command 型 AC 必须被本任务步骤实际执行；图纸声明必须与事实一致；显式声明的产物必须有人生产、有人消费、顺序成立。`W_` 开头的是 warning 码（只提醒，不单独改变拒绝/放行口径），单独列在下面的 warning 表。
+`@3` 起生效（REQ-62 / REQ-69 / REQ-71）：交付物必须回指 REQ，认领的 command 型 AC 必须被本任务步骤实际执行；图纸声明必须与事实一致；显式声明的产物必须有人生产、有人消费、顺序成立。`@4` 起 `architecture.entrypoints[]` 可以用 `ref` 引用别的已注册图纸里已登记的入口：被引用入口必须真实、可读、未被改写，本图与被引用图之间必须有依赖边，引用链不得回到本图。`W_` 开头的是 warning 码（只提醒，不单独改变拒绝/放行口径），单独列在下面的 warning 表。
 
 ### block 码
 
@@ -168,6 +168,15 @@
 | `E_STEP_CMD_UNRESOLVED` | 8.16 严判与自证 | 把步骤命令改成某入口的 invoke、已声明模块 path_prefix 下的模块，或 unittest 运行器；新增命令先登记入口或模块 | DRW-0005 |
 | `E_WIRING_UNWALKED` | 8.16 严判与自证 | 在创建者或其下游任务的步骤里跑该入口的 invoke，或删掉这条没人走的 wiring | DRW-0005 |
 | `E_E2E_MISMATCH` | 8.16 严判与自证 | 把 e2e.cmd 改成与 invoke 同一个命令（可带 [-flag] 可选段）；e2e 必须证明入口本身 | DRW-0005 |
+| `E_ENTRY_REF_SELF` | 8.16 严判与自证 | 把 ref.drawing_id 改成别的已注册图纸；本图不能引用自己的入口 | DRW-0005 |
+| `E_ENTRY_REF_UNKNOWN_DRAWING` | 8.16 严判与自证 | 把 ref.drawing_id 改成 drawings/REGISTRY.json 里已注册的图，或先把被引用图注册 | DRW-0005 |
+| `E_ENTRY_REF_UNKNOWN_REVISION` | 8.16 严判与自证 | 把 ref.revision 改成该图已登记且产物可读的 revision；产物缺失先重跑被引用图的 check | DRW-0005 |
+| `E_ENTRY_REF_UNKNOWN_ENTRY` | 8.16 严判与自证 | 把 ref.entrypoint 改成该 revision 图里真实存在的入口 id | DRW-0005 |
+| `E_ENTRY_REF_CREATOR_UNKNOWN` | 8.16 严判与自证 | 先修被引用图：把该入口的 created_by（及字符串 resolution_by）改成原图里真实存在的 task_id | DRW-0005 |
+| `E_ENTRY_REF_NO_DEPENDENCY` | 8.16 严判与自证 | 在本图 handover[] 写一条 to_drawing=<被引用图>，或让被引用图 handover[] 指向本图 | DRW-0005 |
+| `E_ENTRY_REF_CYCLE` | 8.16 严判与自证 | 缩短引用链，别让图之间互相引用；环上留一条自己创建的入口 | DRW-0005 |
+| `E_ENTRY_REF_CONFLICT` | 8.16 严判与自证 | 引用形式只写 {id,kind,ref,resolution_by,auth,limits,e2e}：删掉 created_by/invoke、按被引用入口的 kind 对齐、resolution_by 写成非空字符串数组 | DRW-0005 |
+| `E_ENTRY_REF_RESOLUTION` | 8.16 严判与自证 | resolution_by 只写真实认领本入口 wiring.to 的本图 task_id：去掉重复与凑数、补上缺的属主任务 | DRW-0005 |
 | `E_ARTIFACT_UNPRODUCED` | 8.16 严判与自证 | 给该产物补显式 produces（deliverables[].produces）、入口声明或 authority 符号；显式 consumes 指向的产物必须找得到生产者 | DRW-0005 |
 | `E_CONSUME_OUTSIDE_DEPENDENCY` | 8.16 严判与自证 | 把生产者任务加进消费者的 depends_on（传递闭包内即可），或把消费它的步骤移到生产者之后 | DRW-0005 |
 | `E_STEP_CONSUMES_BEFORE_PRODUCE` | 8.16 严判与自证 | 把生产该产物的步骤移到消费步骤之前，或把 produces[].step 指到更早的 run.id | DRW-0005 |

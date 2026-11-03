@@ -19,7 +19,7 @@ import sys
 from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, Sequence
+from typing import Any, Iterable, Mapping, Sequence
 
 from .canonical import sha256_hex
 from .declarations import register_check
@@ -99,6 +99,230 @@ def run_attached_checks(
     return missing
 
 
+#: 一次校验最多加载多少个被引用 view（防止引用链失控）。
+MAX_REFERENCED_VIEWS = 32
+
+
+def load_referenced_drawings(
+    block: dict[str, Any],
+    root: str | Path = ".",
+    events: Iterable[dict[str, Any]] | None = None,
+) -> dict[str, dict[str, Any]]:
+    """``@4`` 引用形式指向的被引用图纸数据（含链式引用的中间图）。
+
+    key 是 ``"DRW-0002@21"``（按 ``(drawing_id, revision)`` 去重）。先从本块
+    ``entrypoints[]`` 的 ``ref`` 直接目标入队，再扫描每个已加载 view 的
+    ``entrypoints[]``，把它们的 ``ref`` 继续入队；最多加载
+    ``MAX_REFERENCED_VIEWS`` 个 view。
+
+    **真实性核验**（``events`` 是账本已校验事件，``None`` 表示没有可核验事件，
+    一律不返回——不拿未注册内容当证据）：
+
+    - 产物 ``drawings/<id>.rev<rev>.json``：原始字节的 ``sha256`` 必须等于该
+      ``(id, rev)`` 的 ``drawing.validated`` 事件 ``payload.json_hash``，且
+      ``payload.drawing_hash`` 与产物里的 ``drawing_hash`` 相同；
+    - 无产物时回退 ``drawings/<id>.md``：要求该块 ``revision == ref.revision`` 且
+      ``drawing_hash`` 与该 ``(id, rev)`` 事件的 ``payload.drawing_hash`` 相同；
+    - ``handover`` 只取**自身已注册**的 md 机器块（同 ``(drawing_id, revision)``
+      事件且 hash 相同），否则当 ``[]``：未注册草稿不能当依赖边证据。
+
+    任何 ``OSError`` / ``UnicodeError`` / JSON 错误都返回缺省（该 view 不进 map，
+    由 ``E_ENTRY_REF_UNKNOWN_*`` 报），检查不因此崩溃。
+    """
+    index = _validated_index(events)
+    pending: list[tuple[str, int]] = []
+    architecture = block.get("architecture") if is_dict(block.get("architecture")) else {}
+    raw = architecture.get("entrypoints")
+    for entrypoint in raw if isinstance(raw, list) else []:
+        target = _ref_target_of(entrypoint)
+        if target is not None:
+            pending.append(target[:2])
+    result: dict[str, dict[str, Any]] = {}
+    seen: set[tuple[str, int]] = set()
+    while pending and len(seen) < MAX_REFERENCED_VIEWS:
+        drawing_id, revision = pending.pop(0)
+        if (drawing_id, revision) in seen:
+            continue
+        seen.add((drawing_id, revision))
+        data = _read_referenced_drawing(Path(root), drawing_id, revision, index)
+        if data is None:
+            continue
+        result[f"{drawing_id}@{revision}"] = data
+        for entrypoint in data.get("entrypoints") or []:
+            target = _ref_target_of(entrypoint)
+            if target is not None and target[:2] not in seen:
+                pending.append(target[:2])
+    return result
+
+
+def _ref_target_of(entry: Any) -> tuple[str, int, str] | None:
+    """入口引用形式的三元组；不是引用形式或形状不全返回 ``None``。"""
+    if not is_dict(entry):
+        return None
+    ref = entry.get("ref")
+    if not is_dict(ref):
+        return None
+    drawing_id, revision, entrypoint = (
+        ref.get("drawing_id"), ref.get("revision"), ref.get("entrypoint"),
+    )
+    if not is_str(drawing_id) or not isinstance(revision, int) or isinstance(revision, bool):
+        return None
+    return drawing_id, revision, entrypoint if is_str(entrypoint) else ""
+
+
+def _validated_index(
+    events: Iterable[dict[str, Any]] | None,
+) -> dict[tuple[str, int], list[dict[str, Any]]]:
+    """``(drawing_id, revision)`` → 它的 ``drawing.validated`` payload 列表。"""
+    index: dict[tuple[str, int], list[dict[str, Any]]] = {}
+    for event in events or ():
+        if not is_dict(event) or event.get("type") != "drawing.validated":
+            continue
+        payload = event.get("payload")
+        if not is_dict(payload):
+            continue
+        drawing_id, revision = payload.get("drawing_id"), payload.get("revision")
+        if not is_str(drawing_id) or not isinstance(revision, int) or isinstance(revision, bool):
+            continue
+        index.setdefault((drawing_id, revision), []).append(payload)
+    return index
+
+
+def _artifact_payloads(
+    index: dict[tuple[str, int], list[dict[str, Any]]], drawing_id: str, revision: int
+) -> list[dict[str, Any]]:
+    return index.get((drawing_id, revision), [])
+
+
+def _read_bytes(path: Path) -> bytes | None:
+    try:
+        return path.read_bytes()
+    except OSError:
+        return None
+
+
+def _read_markdown_block(path: Path) -> dict[str, Any] | None:
+    raw = _read_bytes(path)
+    if raw is None:
+        return None
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeError:
+        return None
+    try:
+        parsed, findings = parse_document(text)
+    except (ValueError, TypeError):
+        return None
+    return parsed if parsed is not None and not findings else None
+
+
+def _dict_items(value: Any) -> list[dict[str, Any]]:
+    return [item for item in value if is_dict(item)] if isinstance(value, list) else []
+
+
+def _parse_json(raw: bytes | None) -> Any:
+    if raw is None:
+        return None
+    try:
+        return json.loads(raw.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError):
+        return None
+
+
+def _artifact_authentic(
+    artifact: Any, raw: bytes | None, payloads: list[dict[str, Any]]
+) -> bool:
+    """产物字节与账本事件对得上：``json_hash`` 与 ``drawing_hash`` 都必须一致。"""
+    if raw is None or not is_dict(artifact) or not is_str(artifact.get("drawing_hash")):
+        return False
+    digest = sha256_hex(raw)
+    return any(
+        payload.get("json_hash") == digest
+        and payload.get("drawing_hash") == artifact["drawing_hash"]
+        for payload in payloads
+    )
+
+
+def _block_authentic(
+    markdown: dict[str, Any], payloads: list[dict[str, Any]]
+) -> bool:
+    """md 机器块本身已注册：同 ``(id, rev)`` 事件的 ``drawing_hash`` 与重算值相同。"""
+    digest = drawing_hash(markdown)
+    return any(payload.get("drawing_hash") == digest for payload in payloads)
+
+
+def _read_referenced_drawing(
+    root: Path,
+    drawing_id: str,
+    revision: int,
+    index: dict[tuple[str, int], list[dict[str, Any]]],
+) -> dict[str, Any] | None:
+    """一张被引用图的可信内容；产物/正文都核不过时返回 ``None``。"""
+    markdown = _read_markdown_block(root / "drawings" / f"{drawing_id}.md")
+    raw = _read_bytes(root / "drawings" / f"{drawing_id}.rev{revision}.json")
+    artifact = _parse_json(raw)
+    payloads = _artifact_payloads(index, drawing_id, revision)
+    if (
+        is_dict(artifact)
+        and artifact.get("drawing_id") == drawing_id
+        and artifact.get("revision") == revision
+        and _artifact_authentic(artifact, raw, payloads)
+    ):
+        content: dict[str, Any] = {
+            "drawing_id": drawing_id,
+            "revision": revision,
+            "drawing_hash": artifact["drawing_hash"],
+            "tasks": _dict_items(artifact.get("tasks")),
+            "entrypoints": _dict_items(
+                (artifact.get("architecture") if is_dict(artifact.get("architecture")) else {}).get(
+                    "entrypoints"
+                )
+            ),
+        }
+    elif (
+        markdown is not None
+        and markdown.get("drawing_id") == drawing_id
+        and markdown.get("revision") == revision
+        and _block_authentic(markdown, payloads)
+    ):
+        content = {
+            "drawing_id": drawing_id,
+            "revision": revision,
+            "drawing_hash": drawing_hash(markdown),
+            "tasks": _dict_items(markdown.get("tasks")),
+            "entrypoints": _dict_items(
+                (markdown.get("architecture") if is_dict(markdown.get("architecture")) else {}).get(
+                    "entrypoints"
+                )
+            ),
+        }
+    else:
+        return None
+    content["handover"] = _trusted_handover(markdown, index, drawing_id)
+    return content
+
+
+def _trusted_handover(
+    markdown: dict[str, Any] | None,
+    index: dict[tuple[str, int], list[dict[str, Any]]],
+    expected_drawing_id: str,
+) -> list[dict[str, Any]]:
+    """只取“这张被引用图自己的、已注册的”md 机器块里的 ``handover``。
+
+    先要求 ``markdown.drawing_id == expected_drawing_id``（md 身份必须与被引用图
+    绑定：把别的已注册块的正文塞进来也不算），再核它自身 ``(id, rev)`` 的注册事件
+    与 hash；未注册草稿或别人的块一律 ``[]``。
+    """
+    if markdown is None or markdown.get("drawing_id") != expected_drawing_id:
+        return []
+    drawing_id, revision = markdown.get("drawing_id"), markdown.get("revision")
+    if not is_str(drawing_id) or not isinstance(revision, int) or isinstance(revision, bool):
+        return []
+    if not _block_authentic(markdown, _artifact_payloads(index, drawing_id, revision)):
+        return []
+    return _dict_items(markdown.get("handover"))
+
+
 def validate_machine(
     block: dict[str, Any],
     *,
@@ -108,6 +332,7 @@ def validate_machine(
     ledger_events: Iterable[dict[str, Any]] | None = None,
     artifact_dir: str | Path | None = None,
     prd_registry_entries: Iterable[dict[str, Any]] | None = None,
+    referenced_drawings: Mapping[str, dict[str, Any]] | None = None,
     missing_checkers: list[str] | None = None,
     root: str | Path = ".",
     strict: bool = True,
@@ -121,6 +346,9 @@ def validate_machine(
     - ``prd_block``：PRD 机器块，用于追溯 id 与重算 ``prd_hash``。
     - ``ledger_events`` / ``artifact_dir``：账本事件与 ``prd/`` 产物目录；
       ``None`` 跳过对应一侧。``prd_registry_entries`` 是 ``prd/REGISTRY.json``。
+    - ``referenced_drawings``：``@4`` 引用形式指向的被引用图内容（
+      ``load_referenced_drawings`` 的返回值）；``None`` 表示没有可读引用数据，
+      引用侧判据照实报未知。
     - ``missing_checkers``：传入列表时收集未就位的检查器，供注册门禁判定六项。
     - ``root``：项目根；检查器统一按它定位，不看进程 cwd（F6）。
     - ``strict``：REQ-64 的严格门。默认开；同一份 PRD 里不可达的 AC 在注册侧只报
@@ -146,7 +374,14 @@ def validate_machine(
         for entry in (prd_registry_entries or ())
         if is_dict(entry) and isinstance(entry.get("revision"), int)
     }
-    run_checks(block, prd_block, findings, prd_versions=prd_versions)
+    run_checks(
+        block,
+        prd_block,
+        findings,
+        prd_versions=prd_versions,
+        referenced_drawings=referenced_drawings,
+        registry_entries=registry_entries,
+    )
     if strict:
         findings.extend(_unreachable_ac_findings(block, prd_block, root))
     check_prd_consistency(
@@ -298,14 +533,16 @@ def check_file(
         if prd_findings:
             return prd_findings
         ledger = Ledger(root)
+        events = ledger.verified_events()
         return prd_findings + validate_machine(
             block,
             stage="list",
             prd_block=prd_block,
             registry_entries=load_registry(root),
-            ledger_events=ledger.verified_events(),
+            ledger_events=events,
             artifact_dir=Path(root) / "prd",
             prd_registry_entries=load_prd_registry(root),
+            referenced_drawings=load_referenced_drawings(block, root, events),
             root=root,
             strict=strict,
         )
@@ -329,6 +566,7 @@ def check_file(
             ledger_events=events,
             artifact_dir=Path(root) / "prd",
             prd_registry_entries=load_prd_registry(root),
+            referenced_drawings=load_referenced_drawings(block, root, events),
             missing_checkers=missing,
             root=root,
             strict=strict,

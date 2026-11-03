@@ -29,6 +29,9 @@ TASK_KINDS = frozenset({"build", "fix", "integration", "baseline"})
 CONFIRMERS = frozenset({"operator", "supervisor"})
 #: ``@3`` 才允许的交付物字段（REQ-71）；``@1/@2`` 出现即 E_FIELD_UNKNOWN。
 ARTIFACT_DELIVERABLE_KEYS = frozenset({"produces", "consumes", "not_consumed"})
+#: ``@4`` 才允许的入口字段：指向别的已注册图纸里已登记的入口（DRW-0005 rev5）。
+ENTRY_REF_KEYS = frozenset({"drawing_id", "revision", "entrypoint"})
+REF_SCHEMA_MESSAGE = "ref 是 codist/drawing@4 的引用字段，@1–@3 不接受"
 
 DRAWING_ID_PATTERN = r"DRW-\d{4}"
 MILESTONE_PATTERN = r"M\d{1,2}"
@@ -105,11 +108,16 @@ def _required(
 
 
 def _unknown(
-    obj: dict[str, Any], allowed: frozenset[str], path: str, findings: list[dict[str, str]]
+    obj: dict[str, Any],
+    allowed: frozenset[str],
+    path: str,
+    findings: list[dict[str, str]],
+    messages: dict[str, str] | None = None,
 ) -> None:
     for key in obj:
         if key not in allowed:
-            add(findings, "E_FIELD_UNKNOWN", f"{path}/{key}", f"未定义字段 {key}")
+            message = (messages or {}).get(key, f"未定义字段 {key}")
+            add(findings, "E_FIELD_UNKNOWN", f"{path}/{key}", message)
 
 
 def _typed(
@@ -243,7 +251,7 @@ _SPECS: dict[str, tuple[Sequence[str], frozenset[str], Sequence[tuple[str, Any, 
     "entrypoints": (
         ("id", "kind", "created_by", "invoke", "auth", "limits"),
         frozenset({"id", "kind", "created_by", "invoke", "auth", "limits", "e2e",
-                   "resolution_by", "consumes"}),
+                   "resolution_by", "consumes", "ref"}),
         (("id", is_str, "字符串"), ("kind", is_str, "字符串"), ("created_by", is_str, "字符串"),
          ("invoke", is_str, "字符串"), ("auth", is_str, "字符串"), ("limits", is_dict, "对象"),
          ("e2e", is_dict, "对象"), ("resolution_by", is_str, "字符串"),
@@ -266,6 +274,26 @@ _SPECS: dict[str, tuple[Sequence[str], frozenset[str], Sequence[tuple[str, Any, 
 }
 
 
+def _check_entry_ref(
+    item: dict[str, Any], path: str, findings: list[dict[str, str]]
+) -> None:
+    """``@4`` 引用形式的 ``ref`` 形状：三键必填、键闭集、类型正确。"""
+    ref = item.get("ref")
+    sub = f"{path}/ref"
+    if not is_dict(ref):
+        add(findings, "E_TYPE_MISMATCH", sub, "ref 必须是对象 {drawing_id,revision,entrypoint}")
+        return
+    _required(ref, tuple(sorted(ENTRY_REF_KEYS)), sub, findings)
+    _unknown(ref, ENTRY_REF_KEYS, sub, findings)
+    _typed(
+        ref,
+        (("drawing_id", is_str, "字符串"), ("revision", is_int, "整数"),
+         ("entrypoint", is_str, "字符串")),
+        sub,
+        findings,
+    )
+
+
 def _check_items(
     value: Any,
     path: str,
@@ -274,10 +302,16 @@ def _check_items(
     version: int | None = None,
 ) -> None:
     required, allowed, specs, label = _SPECS[key]
-    if key == "entrypoints" and (version is None or version < 3):
-        # ``consumes`` 是 @3 的产物闭包字段；@1/@2 出现它仍按未定义字段拒绝，
-        # 不许把新 schema 的语义悄悄扩到旧版本（R12 / C-1）。
-        allowed = allowed - {"consumes"}
+    messages: dict[str, str] | None = None
+    if key == "entrypoints":
+        if version is None or version < 3:
+            # ``consumes`` 是 @3 的产物闭包字段；@1/@2 出现它仍按未定义字段拒绝，
+            # 不许把新 schema 的语义悄悄扩到旧版本（R12 / C-1）。
+            allowed = allowed - {"consumes"}
+        if version is None or version < 4:
+            # ``ref`` 是 @4 才登记的引用形式；@1–@3 不接受，也不改它们的必填形状。
+            allowed = allowed - {"ref"}
+            messages = {"ref": REF_SCHEMA_MESSAGE}
     if not is_list(value):
         return
     for index, item in enumerate(value):
@@ -285,9 +319,21 @@ def _check_items(
         if not is_dict(item):
             add(findings, "E_TYPE_MISMATCH", sub, f"{label} 必须是对象")
             continue
-        _required(item, required, sub, findings)
-        _unknown(item, allowed, sub, findings)
-        _typed(item, specs, sub, findings)
+        item_required, item_specs = required, specs
+        ref_form = key == "entrypoints" and "ref" in item and (
+            version is not None and version >= 4
+        )
+        if ref_form:
+            _check_entry_ref(item, sub, findings)
+            # 引用形式没有本图创建者与 invoke：它们由语义层按 E_ENTRY_REF_CONFLICT
+            # 判，缺 resolution_by 也由同一码报，所以这里不设必填、也不设字符串类型。
+            item_required = tuple(
+                name for name in required if name not in ("created_by", "invoke")
+            )
+            item_specs = tuple(spec for spec in specs if spec[0] != "resolution_by")
+        _required(item, item_required, sub, findings)
+        _unknown(item, allowed, sub, findings, messages)
+        _typed(item, item_specs, sub, findings)
         if key == "layers":
             for ref_key in ("may_depend_on", "must_not_depend_on"):
                 refs = item.get(ref_key)
@@ -367,6 +413,31 @@ def check_ids(block: dict[str, Any], findings: list[dict[str, str]]) -> None:
                 add(findings, "E_ID_DUPLICATE", sub, f"{key} 重复：{value}")
             else:
                 seen.add(value)
+
+    entrypoints = architecture.get("entrypoints")
+    if is_list(entrypoints):
+        for index, item in enumerate(entrypoints):
+            if not is_dict(item):
+                continue
+            ref = item.get("ref")
+            if not is_dict(ref):
+                continue
+            drawing_id = ref.get("drawing_id")
+            if is_str(drawing_id) and not re.fullmatch(DRAWING_ID_PATTERN, drawing_id):
+                add(
+                    findings,
+                    "E_ID_FORMAT",
+                    f"/architecture/entrypoints/{index}/ref/drawing_id",
+                    "ref.drawing_id 必须是 DRW-0001 形式",
+                )
+            entrypoint = ref.get("entrypoint")
+            if is_str(entrypoint) and not re.fullmatch(ENTRYPOINT_ID_PATTERN, entrypoint):
+                add(
+                    findings,
+                    "E_ID_FORMAT",
+                    f"/architecture/entrypoints/{index}/ref/entrypoint",
+                    "ref.entrypoint 必须是 EP-01 形式",
+                )
 
 
 def check_revision(

@@ -49,7 +49,7 @@ def fake_checkers():
 
 
 def at3_signed(prd_block: dict | None = None) -> dict:
-    """``@3`` 起首次注册要过严判层：用能过 REQ-62/REQ-69 的最小图纸。"""
+    """``@4`` 起首次注册要过严判层：用能过 REQ-62/REQ-69 的最小图纸。"""
     return signed_compliant(prd_block)
 
 
@@ -166,6 +166,20 @@ class ContractValidationTest(unittest.TestCase):
             self.assertFalse((root / "drawings" / "DRW-0001.rev1.json").exists())
             self.assertFalse((root / "drawings" / "REGISTRY.json").exists())
             self.assertEqual([event["type"] for event in Ledger(root).events()], ["prd.registered"])
+
+    def test_first_registration_requires_latest_schema(self) -> None:
+        """首次注册必须是最新 schema：降回 ``@3`` 并重算 hash 仍报 ``E_CHECK_MISSING``。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = prepare_root(root)
+            block = at3_signed()
+            block["schema"] = "codist/drawing@3"
+            block["confirmation"]["drawing_hash"] = drawing_hash(block)
+            path.write_text(drawing_markdown(block), encoding="utf-8")
+
+            findings = full_check(path, root)
+            self.assertEqual(codes_of(findings), ["E_CHECK_MISSING"])
+            self.assertFalse((root / "drawings" / "DRW-0001.rev1.json").exists())
 
     def test_documented_drawing_hash_is_reproducible(self) -> None:
         text = (ROOT / "reqdiscuss" / "codist" / "DRAWING.draft.md").read_text(encoding="utf-8")
