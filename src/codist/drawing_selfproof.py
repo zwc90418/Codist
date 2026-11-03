@@ -102,13 +102,15 @@ def _discover_marked(key: _CommandKey) -> bool:
 def _normalize_directory(value: str) -> str | None:
     """把 discover 的 ``-s/-t`` 归一化成仓库相对 POSIX 目录；绝对路径或 ``..`` 返回 ``None``。"""
     token = value.strip().replace("\\", "/")
+    if token.startswith("/") or re.match(r"[A-Za-z]:", token):
+        return None
     while token.startswith("./"):
         token = token[2:]
+    if not token:
+        return "."
     token = token.rstrip("/")
     if not token or token == ".":
         return "."
-    if token.startswith("/") or re.match(r"[A-Za-z]:", token):
-        return None
     parts = token.split("/")
     if any(part in ("", ".", "..") for part in parts):
         return None
@@ -160,19 +162,24 @@ class TargetFile:
 
     path: str
     packages: frozenset[str] = frozenset()
+    #: 该模块定义了 ``load_tests``：它会改写/过滤 discover 收集到的用例集合，
+    #: 纯函数层无法证明“指定的 AC 真被收集”，因此不认覆盖（codex round8 的提醒）。
+    has_load_tests: bool = False
 
 
 @dataclass(frozen=True)
 class TargetResolver:
-    """读取层提供的两件事实：目标 → 来源文件；路径 → 是不是真实目录。
+    """读取层提供的三件事实：目标 → 来源文件；路径 → 目录；路径 → 包。
 
     ``resolve`` 必须按**导入边界**解析（包优先于同名模块、非包目录不可穿过），
-    解不出来返回 ``None``；``is_directory`` 只认仓库内真实存在的目录。两件事实
-    缺一不可——缺了就不认 discover 覆盖（宁可不认，也不拿“看起来像”的路径当证据）。
+    解不出来返回 ``None``；``is_directory`` / ``is_package`` 只认仓库内真实存在的
+    目录（``is_package`` = 目录里有 ``__init__.py``）。三件事实缺一不可——缺了就不认
+    discover 覆盖（宁可不认，也不拿“看起来像”的路径当证据）。
     """
 
     resolve: Callable[[str], TargetFile | None]
     is_directory: Callable[[str], bool]
+    is_package: Callable[[str], bool]
 
 
 def _under(path: str, directory: str) -> bool:
@@ -187,6 +194,21 @@ def _directory_inside(directory: str, parent: str) -> bool:
     if parent == ".":
         return True
     return directory == parent or directory.startswith(parent + "/")
+
+
+def _start_importable(start: str, top: str, is_package: Callable[[str], bool]) -> bool:
+    """``-s`` 在 ``-t`` 之下时，从 ``top`` 到 ``start``（含）每一层都必须是包。
+
+    unittest 会先 import 起始目录；``discover -s tests/fixtures -t .`` 这种
+    “起始目录不是包”的组合真实运行直接 `ImportError`（codex round8d P1）。
+    ``start == top`` 时 discovery 只是扫描这个目录，不要求它是包。
+    """
+    current = start
+    while current != top and current not in (".", ""):
+        if not is_package(current):
+            return False
+        current = current.rsplit("/", 1)[0] if "/" in current else "."
+    return True
 
 
 def _discoverable(path: str, packages: frozenset[str], start: str) -> bool:
@@ -229,8 +251,10 @@ def _discover_covers(
         return False
     if not _directory_inside(start, top):
         return False
+    if not _start_importable(start, top, resolver.is_package):
+        return False
     resolved = resolver.resolve(target[1][0])
-    if resolved is None:
+    if resolved is None or resolved.has_load_tests:
         return False
     path = resolved.path
     if start == ".":
@@ -245,10 +269,13 @@ def _discover_covers(
     return fnmatch.fnmatchcase(path.rsplit("/", 1)[-1], pattern)
 
 
-def command_key(command: Any) -> _CommandKey:
+def command_key(command: Any, *, declared: bool = False) -> _CommandKey:
     """把命令归一化成 ``(入口模块, 测试目标, 选项/参数)``。
 
-    - 只去掉 ``{python}``、``-m`` 与图纸里声明的可选段 ``[...]``；
+    - 去掉 ``{python}`` 与 ``-m``；
+    - **只有声明式命令**（图纸里的 `entrypoint.invoke` / `e2e.cmd`，``declared=True``）
+      才去掉可选段 ``[...]``；步骤命令与 AC 的 `verify.cmd` 是真实命令行，
+      括号可能是 glob 字符类（`-p '[!t]*.py'`），一律保留（codex round8d P1）；
     - ``unittest`` 只忽略 ``-v/-q`` 这类不改变目标的旗标；测试目标允许“步骤
       多跑几个”，但 ``-s/-t/-p/-k`` 等选项及其取值必须逐项相同；
     - 其他命令保留**有序**的全部参数，``codist.demo run --bad`` 不会被当成
@@ -256,7 +283,8 @@ def command_key(command: Any) -> _CommandKey:
     """
     if not is_str(command):
         return ()
-    stripped = _OPTIONAL_SEGMENT.sub(" ", command).strip()
+    text = _OPTIONAL_SEGMENT.sub(" ", command) if declared else command
+    stripped = text.strip()
     if not stripped:
         return ()
     tokens = stripped.split()
@@ -1076,9 +1104,9 @@ def check_selfproof(
                     )
 
     entry_keys = {
-        command_key(entry.get("invoke"))
+        command_key(entry.get("invoke"), declared=True)
         for entry in entrypoints
-        if command_key(entry.get("invoke"))
+        if command_key(entry.get("invoke"), declared=True)
     }
     # 引用形式没有自己的 invoke：步骤要能解析到链上最终入口的命令（DRW-0005 rev5）。
     for entry in entrypoints:
@@ -1086,7 +1114,7 @@ def check_selfproof(
         if resolved is None:
             continue
         final_entry, _final_view, _chain = resolved
-        key = command_key(final_entry.get("invoke"))
+        key = command_key(final_entry.get("invoke"), declared=True)
         if key:
             entry_keys.add(key)
     modules = _module_names(block)
@@ -1099,10 +1127,10 @@ def check_selfproof(
             if resolved is None:
                 continue  # 引用不可解析，由 E_ENTRY_REF_* 报，不级联
             final_entry, _final_view, _chain = resolved
-            invoke = command_key(final_entry.get("invoke"))
+            invoke = command_key(final_entry.get("invoke"), declared=True)
             if (
                 e2e and is_str(e2e.get("cmd")) and invoke
-                and command_key(e2e.get("cmd")) != invoke
+                and command_key(e2e.get("cmd"), declared=True) != invoke
             ):
                 add(
                     findings,
@@ -1155,8 +1183,8 @@ def check_selfproof(
                 resolution_by=resolution_id,
             ):
                 add(findings, item["code"], item["path"], item["message"])
-        invoke = command_key(entry.get("invoke"))
-        if e2e and is_str(e2e.get("cmd")) and invoke and command_key(e2e.get("cmd")) != invoke:
+        invoke = command_key(entry.get("invoke"), declared=True)
+        if e2e and is_str(e2e.get("cmd")) and invoke and command_key(e2e.get("cmd"), declared=True) != invoke:
             add(
                 findings,
                 "E_E2E_MISMATCH",
@@ -1194,7 +1222,7 @@ def check_selfproof(
             if resolved is None:
                 continue  # 引用不可解析，由 E_ENTRY_REF_* 报
             final_entry, _final_view, _chain = resolved
-            invoke = command_key(final_entry.get("invoke"))
+            invoke = command_key(final_entry.get("invoke"), declared=True)
             if not invoke:
                 continue
             if not _resolution_ok(entry, tasks, owners, wiring):
@@ -1215,7 +1243,7 @@ def check_selfproof(
             )
             continue
         creator = entry.get("created_by")
-        invoke = command_key(entry.get("invoke"))
+        invoke = command_key(entry.get("invoke"), declared=True)
         if not is_str(creator) or creator not in tasks or not invoke:
             continue  # 未知创建者已由 E_ENTRY_CREATOR_UNKNOWN 报
         if _walked(creator, invoke, tasks):

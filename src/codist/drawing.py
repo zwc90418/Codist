@@ -114,10 +114,9 @@ def test_target_resolver(root: str | Path = ".") -> TargetResolver:
         if not token or token.startswith("/") or re.match(r"[A-Za-z]:", token):
             return None
         if token.endswith(".py"):
-            relative = _clean(token)
-            if relative is None or not (base / relative).is_file():
-                return None
-            return TargetFile(path=relative, packages=_package_dirs(base, relative))
+            # 路径形式的测试目标由 unittest 再转成模块名导入，真实来源可能被同名
+            # 模块遮蔽；这里不认它（AC 请写点号模块名，否则用显式步骤）。
+            return None
         dotted = token.split(".")
         if not dotted or any(not part or part in (".", "..") for part in dotted):
             return None
@@ -131,7 +130,11 @@ def test_target_resolver(root: str | Path = ".") -> TargetResolver:
                 current = package
                 continue
             if (base / module).is_file():
-                return TargetFile(path=module, packages=_package_dirs(base, module))
+                return TargetFile(
+                    path=module,
+                    packages=_package_dirs(base, module),
+                    has_load_tests=_has_load_tests(base, module),
+                )
             return None
         return None  # 全是包目录：目标是包本身，没有单一来源文件
 
@@ -143,7 +146,13 @@ def test_target_resolver(root: str | Path = ".") -> TargetResolver:
             return False
         return (base / relative).is_dir()
 
-    return TargetResolver(resolve=resolve, is_directory=is_directory)
+    def is_package(path: str) -> bool:
+        relative = _clean(path)
+        if relative is None:
+            return False
+        return (base / relative / "__init__.py").is_file()
+
+    return TargetResolver(resolve=resolve, is_directory=is_directory, is_package=is_package)
 
 
 def _package_dirs(base: Path, relative: str) -> frozenset[str]:
@@ -155,6 +164,19 @@ def _package_dirs(base: Path, relative: str) -> frozenset[str]:
         if (base / directory / "__init__.py").is_file():
             result.append(directory)
     return frozenset(result)
+
+
+def _has_load_tests(base: Path, relative: str) -> bool:
+    """来源文件里有没有 ``def load_tests``（它会改写 discover 收集到的用例集合）。
+
+    有它就不能把“这个文件被 discover 收集”当成“这条 AC 的测试真跑了”：读不出来
+    也按“有”处理（失败方向安全）。
+    """
+    try:
+        text = (base / relative).read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return True
+    return "def load_tests" in text
 
 
 def run_attached_checks(

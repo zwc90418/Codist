@@ -346,12 +346,14 @@ class DiscoverCoverageTest(unittest.TestCase):
         not_a_package = TargetResolver(
             resolve=lambda name: TargetFile("tests/helpers/test_x.py", frozenset({"tests"})),
             is_directory=lambda path: path in (".", "tests"),
+            is_package=lambda path: path == "tests",
         )
         a_package = TargetResolver(
             resolve=lambda name: TargetFile(
                 "tests/helpers/test_x.py", frozenset({"tests", "tests/helpers"})
             ),
             is_directory=lambda path: path in (".", "tests", "tests/helpers"),
+            is_package=lambda path: path in ("tests", "tests/helpers"),
         )
         self.assertFalse(_covers(step, target, not_a_package))
         self.assertTrue(_covers(step, target, a_package))
@@ -366,6 +368,47 @@ class DiscoverCoverageTest(unittest.TestCase):
         self.assertFalse(_covers(step, target, RESOLVE))
         outside = command_key("{python} -m unittest discover -s . -t tests")
         self.assertFalse(_covers(outside, target, RESOLVE), "start 必须在 top 之内")
+        absolute = command_key("{python} -m unittest discover -s / -t /")
+        self.assertFalse(_covers(absolute, target, RESOLVE), "绝对路径的 -s/-t 一律不认")
+
+    def test_start_must_be_importable_when_below_top(self) -> None:
+        """codex round8d：`-s tests/fixtures -t .` 真实 load 直接 ImportError。"""
+        step = command_key("{python} -m unittest discover -s tests/fixtures -t .")
+        target = command_key("{python} -m unittest tests.test_arch_schema")
+        self.assertFalse(_covers(step, target, RESOLVE))
+        same = command_key("{python} -m unittest discover -s tests -t tests")
+        self.assertTrue(_covers(same, target, RESOLVE), "start == top 只扫目录，不要求是包")
+
+    def test_pattern_character_class_is_preserved(self) -> None:
+        """codex round8d：`-p '[!t]*.py'` 的方括号不是“可选段”，不能删。"""
+        narrowed = command_key(
+            "{python} -m unittest discover -s tests -t . -p [!t]*.py"
+        )
+        target = command_key("{python} -m unittest tests.test_arch_schema")
+        self.assertFalse(_covers(narrowed, target, RESOLVE))
+        allowed = command_key(
+            "{python} -m unittest discover -s tests -t . -p test_arch_schem[ab].py"
+        )
+        self.assertTrue(_covers(allowed, target, RESOLVE))
+
+    def test_path_form_target_is_not_covered(self) -> None:
+        """路径形式会被 unittest 再转成模块名导入，可能被同名模块遮蔽；不认。"""
+        step = command_key("{python} -m unittest discover -s tests -t .")
+        target = command_key("{python} -m unittest tests/test_arch_schema.py")
+        self.assertFalse(_covers(step, target, RESOLVE))
+
+    def test_load_tests_protocol_is_not_covered(self) -> None:
+        """模块定义了 ``load_tests`` 会改写收集集合，纯函数层不认它已被跑过。"""
+        step = command_key("{python} -m unittest discover -s tests -t .")
+        target = command_key("{python} -m unittest tests.test_arch_schema")
+        resolver = TargetResolver(
+            resolve=lambda name: TargetFile(
+                "tests/test_arch_schema.py", frozenset({"tests"}), has_load_tests=True
+            ),
+            is_directory=lambda path: path in (".", "tests"),
+            is_package=lambda path: path == "tests",
+        )
+        self.assertFalse(_covers(step, target, resolver))
 
     def test_failfast_is_not_noise(self) -> None:
         """`-f` 会截断执行（第一个失败之后的用例不跑），不能当纯展示旗标剥掉。"""

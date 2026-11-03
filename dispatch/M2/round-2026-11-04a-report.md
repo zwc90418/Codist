@@ -4,7 +4,7 @@
 >
 > - **M2 没有“彻底收口”，停在只有 operator 能定的问题上**（详见 `dispatch/M2/round-2026-11-04a-blocked.md`）：① `E_ENTRY_CROSS_AUTHORITY` 只允许两个属主（`created_by` + 一个字符串 `resolution_by`），`DRW-0007/0008/0010` 的入口忠实串起 3–7 个任务的模块，没有不缩声明的合规路；`DRW-0003` 有一条**改图语义的 ref 路**，要 operator 点头。② `DRW-0002` rev22 被三道门连拒（scope 门 / AC 覆盖 / 首次注册新 revision 必须 `@4`），补丁版注册不了。**没有写第 2 条 `milestone.closed`**。
 > - **已落地**：P0 两件工具（`discover` 证据口径 + `codist.drawing audit` 只读体检单）；`DRW-0009` rev2（audit **4 → 0**，seq117/118）、`DRW-0004` rev3（audit **22 → 0**，seq119/120）。账本 116 → **120**，只追加 4 条，seq108/seq111–116 一字未动。
-> - **codex round8 抓到 2 个真 P1（都在工具里）和 3 条判断修正**，本轮**逐条修完**：discover 的方法名/子目录误放行、audit 漏跑装配层检查（会“体检假绿”）、DRW-0004 T05 收据缺失、`resolution_by` 扩数组其实是放宽、rev22 还差 `@4` 门。修完重跑全量 **1198 tests OK**，`round8b` 复审见 §5.2。
+> - **codex round8 抓到 2 个真 P1（都在工具里）和 3 条判断修正**，本轮**逐条修完**：discover 的方法名/子目录误放行、audit 漏跑装配层检查（会“体检假绿”）、DRW-0004 T05 收据缺失、`resolution_by` 扩数组其实是放宽、rev22 还差 `@4` 门。四轮 codex 复审（round8/8b/8c/8d）的 P1 都逐条修完，全量最终 **1210 tests OK**；最后一轮没有复评收据（见 §5.4）。
 > - **M2 的 AC 证据面**：22 条 command 型 AC **每条都至少被一个认领任务真跑过**（AC-55 是 manual）；按严判层“**每个**认领任务都要跑”口径还有 **8 条 AC / 17 个 (图,任务)**，全部落在那 4 张没升上去的图里。
 > - **没有伪造、没有硬注册**：`DRW-0002` 的工作树改动已 `git restore` 回滚、账本无事件；4 张未升级的图**没有开始动**（不留半张图）。
 
@@ -103,7 +103,38 @@ codex 侧的复跑限制：它处在只读沙箱里，`py` 不可用、临时目
 
 round8c 的沙箱同样跑不了全量（`1196 tests / 5 failures / 578 errors`，临时目录与账本锁阻塞）；新一轮自己的全量是 **1206 tests OK**。
 
-## 6. 提交清单
+### 5.4 round8d（round8c 三处误放行的残留处置）与“为什么停在这里”
+
+结论原文：`能否收口：不能（P1 未处置）`——三个原样复现（同名遮蔽、`-t` 指向文件、`.py` 带 `..`）都拦住了，但翻出 4 处新面：`.py` 路径形式仍绕过导入边界、`-p` 的字符类被当“可选段”删掉、`-s /` 被归一化成 `.`、`-s` 在 `-t` 之下时没验起始目录可导入；另有 2 条误拒（字符类正例、包目标）。逐条处置：
+
+| # | round8d 条目 | 处置 | 状态 |
+|---|---|---|---|
+| P1-1 | `.py` 路径形式绕过导入边界（被同名模块遮蔽） | **不再认路径形式目标**：unittest 会把路径再转成模块名导入，来源可能被遮蔽；AC 请写点号模块名，否则用显式步骤 | **已修（改为保守拒绝）** |
+| P1-2 | `-p '[!t]*.py'` 的方括号被 `_OPTIONAL_SEGMENT` 删成 `*.py` | `command_key(..., declared=...)`：只有声明式命令（`invoke`/`e2e`）才去可选段，步骤命令与 AC 的 `verify.cmd` 原样保留（`[]`/`?` 是 glob） | **已修** |
+| P1-3 | `-s /` 被 `rstrip("/")` + 空串归一化成 `.` | `_normalize_directory` 先判绝对路径/盘符再剥尾分隔符 | **已修** |
+| P1-4 | `-s tests/fixtures -t .`（起始目录不是包）仍算覆盖 | `TargetResolver.is_package` + `_start_importable`：`-s` 在 `-t` 之下时每层都必须是包；`start == top` 不要求 | **已修** |
+| P2-1 | 字符类正例被误拒 | 同 P1-2（模式原样保留） | **已修** |
+| P2-2 | 包目标（`tests` 作为目标）被拒 | 保留保守拒绝：包没有单一来源文件，**记入口径限制**（见下） | **不修（保守）** |
+| P3 | 报告声称“17 条含三个原复现”过满 | 补真实回归用例：路径形式、绝对 `-s`、非包起始目录、字符类正负例、`load_tests`；`DiscoverCoverageTest` 现 **21 条** | **已修** |
+
+另加一层保守硬化（round8 P1-1 的原始提醒）：来源文件里出现 `def load_tests` 时也**不认** discover 覆盖——它会改写/过滤收集集合，纯函数层证明不了“这条 AC 真被收集”。
+
+**为什么停止再跑 codex**：discover 覆盖口径连续四轮（8/8b/8c/8d）每轮都被抓出新的边界情况，每修一次都更保守；第 4 轮之后剩下的已知问题**只有误拒**（路径形式目标、包目标、namespace 包、`load_tests` 模块），全部是“宁可不认”的方向，不会把没跑的测试算成跑过。第 5 轮复评没有做——这是本轮明确的缺口，写在这里而不是藏起来：**codex 的最后一轮结论仍是“不能收口”，其中列出的 P1 全部有对应修复与回归测试，但没有复评收据**。
+
+## 6. 验收判据逐条（§6 的要求，逐条自跑）
+
+| # | 判据 | 结果 |
+|---|---|---|
+| 1 | 6 张 M2 图 + DRW-0002 在新 rev 下 `--stage full --require-checks` 全 `[]` | **部分**：`DRW-0009` rev2、`DRW-0004` rev3 全 `[]` 且幂等；其余 4 张**未升版**（B-1），`DRW-0002` rev22 注册不了（B-2） |
+| 2 | `audit` 对 M2 的 7 张图全 0 findings | **部分**：`DRW-0005` / `DRW-0004` / `DRW-0009` 为 0；`DRW-0003/0007/0008/0010` 分别 43/29/26/23（全部 `@2`，差在 B-1） |
+| 3 | M2 的 23 条 AC 每条都被认领任务的步骤执行 | **两种口径分别成立/未成立**：22 条 command 型 AC 都至少被一个认领任务真跑过（AC-55 是 manual）；严判层“每个认领任务都要跑”口径下仍有 8 条 AC / 17 个 (图,任务)，都在未升版的 4 张图里 |
+| 4 | `closure check --milestone M2` `ok:true`、`gaps:[]`、`event_digest_matches:true` | **前两项成立、第三项不成立**：`ok:true`、`gaps:[]`，但 `event_digest_matches:false`（没做重收口，见 §3） |
+| 5 | `ledger verify --full`、`plan --check`、`claims check`、`sources check`、`portability check --all` 全 exit 0 | **成立**（逐条见 §7） |
+| 6 | 9 张图 `--stage list` 全 pass；全量测试全绿 | **成立**：9 张图全 `[]`；`Ran 1210 tests OK` |
+| 7 | 账本只新增 15 条（6+6+1+1+1） | **未按满额**：只用了授权子集 **4 条**（2 条 override + 2 条 validated，seq117–120）；剩余 5 条 override 与重收口未用（因为 B-1/B-2 卡住） |
+| 8 | codex 只读复审无未处置 P0/P1 | **未完全成立**：round8/8b/8c/8d 共 4 轮；最后一轮（round8d）判“不能收口”，其中 P1 已在轮末全部修复并加回归测试，但**没有第 5 轮复评收据**（理由见 §5.4）；剩余已知问题只有保守误拒 |
+
+## 7. 提交清单
 
 | 提交 | 内容 |
 |---|---|
@@ -112,8 +143,10 @@ round8c 的沙箱同样跑不了全量（`1196 tests / 5 failures / 578 errors`�
 | `02b4b47` | DRW-0004 rev3 注册（同上） |
 | `fa066dc` | round8 P1/P2/P3 修复：discover 反例、audit 装配层、T05 收据、prd_versions、只读快照、文档同步、blocked/报告/体检证据 |
 | `4b82af9` | round8b P1 修复：resolver 事实层（discover）、`as_if_version` 贯穿与缺检查器报错（audit）、文档/欠账同步 |
+| `b41b68e` | round8c P1 修复：导入边界解析、`-s/-t` 目录事实、`..` 阻断、单段模块名、`-f` 进签名 |
+| 本轮最后一个提交 | round8d 修复：路径形式目标保守拒绝、`command_key(declared=)` 保留 glob、绝对 `-s` 拒绝、起始目录包校验、`load_tests` 不认、报告/文档同步 |
 
-## 7. 可复核收据（当次命令 + 关键输出）
+## 8. 可复核收据（当次命令 + 关键输出）
 
 | 命令 | 结果 |
 |---|---|
@@ -123,14 +156,14 @@ round8c 的沙箱同样跑不了全量（`1196 tests / 5 failures / 578 errors`�
 | 4 张 blocked 图的体检（`dispatch/M2/audit/*.before.json`） | 43 / 29 / 26 / 23（`@2` 原文按 `@4` 体检） |
 | `check --stage full --require-checks --json`（DRW-0009、DRW-0004 各两次） | `[]` / `[]`，事件数分别保持 118、120（幂等） |
 | 9 张图 `--stage list --json` | 全 `[]`、exit 0 |
-| `py -m unittest discover -s tests -t .` | `Ran 1206 tests` / `OK`（1166 → 1206：discover 17、audit 18、reopen 6、e2e 断言在内） |
+| `py -m unittest discover -s tests -t .` | `Ran 1210 tests` / `OK`（1166 → 1210：discover 21、audit 18、reopen 6、e2e 断言在内） |
 | `py -m codist.ledger verify --full` | exit 0（120 条） |
 | `py -m codist.closure check --milestone M2 --json` | `ok:true`、`gaps:[]`、`digest=5f629e7a…`、`event.seq=108`、`event_digest_matches:false`（**没有** append，收口留给下一轮） |
 | `py -m codist.plan --check` | `docs/PROGRESS.md 与派生结果一致`，exit 0 |
 | `py -m codist.claims check` / `sources check --prd prd/PRD-0001.md` / `portability check --all` | exit 0 / exit 0 / `清理 0 处，冻结 69 处` exit 0 |
 | M2 的 AC 执行面 | 22 条 command 型 AC 都至少被一个认领任务真跑过（AC-55 是 manual）；严判层口径下 8 条 AC / 17 个 (图,任务) 未执行，全在 4 张 blocked 图里 |
 
-## 8. 下一轮从哪继续
+## 9. 下一轮从哪继续
 
 1. 拿到 B-1 的决定：若 A，按 `DRW-0003` 重接入口/接线 → audit 0 → 一条 override；若 B，先出需求/契约授权，再改工具与三张图；若 C，只做文档认账。
 2. 拿到 B-2 的决定：并入 `DRW-0002` 的下一次完整 `@4` 升版（一条 override + 一次注册）。

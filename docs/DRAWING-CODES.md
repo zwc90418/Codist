@@ -166,15 +166,17 @@
 |---|---|---|
 | `discover` 是 `-m unittest` 后第一个位置参数 | 是 | `-v discover` 里的 discover 是测试名，不是子命令 |
 | 步骤只带 `-s/--start-directory`、`-t/--top-level-directory`、`-p/--pattern` | 是 | 带 `-k`、`-f/--failfast` 或未知选项：实际跑到的用例会被收窄或截断 |
-| `-s` 与 `-t` 是**真实存在且互相包含**的目录（`-s` 在 `-t` 之内） | 是 | `-t` 指向文件、`-s` 在 `-t` 之外 → 不认（真实 CLI 这里会直接报错） |
-| 目标来源文件由读取层按**导入边界**解出：逐段走，包（`<名>/__init__.py`）优先于同名模块，非包目录不可穿；`..`、绝对路径、盘符一律拒 | 是 | 解不出来（方法名/类名冒充文件名、文件不存在、导入失败）→ 不认 |
-| 来源文件**严格**落在 `-s`（且 `-t`）之内、basename 匹配 `-p`（默认 `test*.py`） | 是 | 等于 `-s` 本身、范围外、或不匹配 pattern |
+| `-s`/`-t` 是**真实存在且互相包含**的目录（`-s` 在 `-t` 之内；`-s` 在 `-t` 之下时从 `-t` 到 `-s` 每层都得是包） | 是 | `-t` 指向文件、`-s` 在 `-t` 之外、起始目录不可导入 → 不认（真实 CLI 这里直接报错） |
+| 目标是**点号模块**（不认 `xxx.py` 路径形式：unittest 会再转成模块名导入，可能被同名模块遮蔽） | 是 | 路径形式目标 → 不认；包名目标（没有单一来源文件）→ 不认 |
+| 来源文件由读取层按**导入边界**解出：逐段走，包（`<名>/__init__.py`）优先于同名模块，非包目录不可穿；`..`、绝对路径、盘符一律拒 | 是 | 解不出来（方法名/类名冒充文件名、文件不存在、导入失败）→ 不认 |
+| 来源文件**严格**落在 `-s`（且 `-t`）之内、basename 匹配 `-p`（默认 `test*.py`；`-p` 的 `[]`/`?` 是 glob，原样保留） | 是 | 等于 `-s` 本身、范围外、或不匹配 pattern |
 | 从 `-s` 到来源文件的每一层目录都含 `__init__.py`（discovery 才递归进去） | 是 | 非包目录里的测试文件 → 不认 |
+| 来源文件里没有 `def load_tests`（它会改写/过滤 discover 收集到的集合） | 是 | 有 `load_tests`（或读不出来）→ 不认 |
 | AC 的目标恰好一个、且不带会改变收集范围的选项（`-k`、`-f` 等） | 是 | 多目标；`-v/-q` 这类只影响输出的旗标不进签名 |
 | 目标自己也是 discover | 只有 `-s/-t/-p` 完全相同的步骤才算 | 范围不同（含只差 `-t`） |
 | 单模块步骤 `{python} -m unittest tests.test_x` | 不覆盖“整仓 discover”这条目标 | —— |
 
-反例（都被 `DiscoverCoverageTest` 锁住）：`-s tests/unit` 不覆盖 `tests.test_arch_schema`；`-p test_arch*.py` 不覆盖 `tests.test_layers`；`tests.test_layers.LayersTest.test_archived_head_hit_uses_zero_full_reads` 不因为方法名像文件名就算（codex round8/8b 的复现）；`tests.test_arch_drivers.LayerTest` 不因为存在 `tests/test_arch_drivers/LayerTest.py` 就连到无关文件（round8c）；`-t` 指向文件、`-s` 在 `-t` 之外、带 `-f`、`.py` 路径带 `..` 都不算。**全绿只证明“已收集的测试通过”，不证明“指定的 AC 被收集”**；拿不到来源文件/目录事实时由显式步骤执行该 AC。
+反例（都被 `DiscoverCoverageTest` 锁住）：`-s tests/unit` 不覆盖 `tests.test_arch_schema`；`-p test_arch*.py` 不覆盖 `tests.test_layers`；`-p '[!t]*.py'` 不覆盖 `tests.test_arch_schema`（字符类不是“可选段”）；`tests.test_layers.LayersTest.test_archived_head_hit_uses_zero_full_reads` 不因为方法名像文件名就算；`tests.test_arch_drivers.LayerTest` 不因为存在同名目录文件就连到无关文件；`-t` 指向文件、`-s`/`-t` 绝对路径、`-s` 在 `-t` 之外、起始目录不是包、`-f`、路径形式目标、带 `load_tests` 的模块都不算。**全绿只证明“已收集的测试通过”，不证明“指定的 AC 被收集”**；拿不到来源文件/目录/包事实时由显式步骤执行该 AC。
 
 ### block 码
 
