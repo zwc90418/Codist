@@ -165,18 +165,19 @@
 | 条件 | 算执行 | 不算 |
 |---|---|---|
 | `discover` 是 `-m unittest` 后第一个位置参数 | 是 | `-v discover` 里的 discover 是测试名，不是子命令 |
-| 步骤只带 `-s/--start-directory`、`-t/--top-level-directory`、`-p/--pattern` | 是 | 带 `-k`、`-f/--failfast` 或未知选项：实际跑到的用例会被收窄或截断 |
-| `-s`/`-t` 是**真实存在且互相包含**的目录（`-s` 在 `-t` 之内；`-s` 在 `-t` 之下时从 `-t` 到 `-s` 每层都得是包） | 是 | `-t` 指向文件、`-s` 在 `-t` 之外、起始目录不可导入 → 不认（真实 CLI 这里直接报错） |
-| 目标是**点号模块**（不认 `xxx.py` 路径形式：unittest 会再转成模块名导入，可能被同名模块遮蔽） | 是 | 路径形式目标 → 不认；包名目标（没有单一来源文件）→ 不认 |
-| 来源文件由读取层按**导入边界**解出：逐段走，包（`<名>/__init__.py`）优先于同名模块，非包目录不可穿；`..`、绝对路径、盘符一律拒 | 是 | 解不出来（方法名/类名冒充文件名、文件不存在、导入失败）→ 不认 |
-| 来源文件**严格**落在 `-s`（且 `-t`）之内、basename 匹配 `-p`（默认 `test*.py`；`-p` 的 `[]`/`?` 是 glob，原样保留） | 是 | 等于 `-s` 本身、范围外、或不匹配 pattern |
-| 从 `-s` 到来源文件的每一层目录都含 `__init__.py`（discovery 才递归进去） | 是 | 非包目录里的测试文件 → 不认 |
-| 来源文件里没有 `def load_tests`（它会改写/过滤 discover 收集到的集合） | 是 | 有 `load_tests`（或读不出来）→ 不认 |
+| 步骤只带 `-s/--start-directory`、`-t/--top-level-directory`、`-p/--pattern`，且 **`-t` 是 `.`（仓库根）** | 是 | 带 `-k`、`-f/--failfast` 或未知选项；`-t` 不是 `.`（模块导入名会变，与 AC 的模块身份对不上） |
+| `-s` 是**真实存在的包链**（从仓库根到 `-s` 每层都是包） | 是 | `-s` 不是包、是文件、是绝对路径 → 不认 |
+| 目标是**纯点号模块名**（没有类/方法属性段、不是 `.py` 路径、没有 `./` 前缀） | 是 | 属性级目标、路径目标、`./`/绝对路径目标、包名目标 → 不认 |
+| 来源文件由读取层按**导入边界**解出：逐段按**真实目录项的大小写**匹配，包优先于同名模块，非包目录不可穿 | 是 | 解不出来（大小写不符、文件不存在、导入失败）→ 不认 |
+| 来源文件**严格**落在 `-s` 之内、basename 按**大小写敏感**匹配 `-p`（默认 `test*.py`；`-p` 的 `[]`/`?` 是 glob，原样保留） | 是 | 范围外、或不匹配 pattern |
+| 整条链（模块 + 途经的每个 `__init__.py`）都不含 `load_tests` 字样 | 是 | 有 `load_tests`（函数/赋值/别名，或读不出来）→ 不认 |
 | AC 的目标恰好一个、且不带会改变收集范围的选项（`-k`、`-f` 等） | 是 | 多目标；`-v/-q` 这类只影响输出的旗标不进签名 |
 | 目标自己也是 discover | 只有 `-s/-t/-p` 完全相同的步骤才算 | 范围不同（含只差 `-t`） |
 | 单模块步骤 `{python} -m unittest tests.test_x` | 不覆盖“整仓 discover”这条目标 | —— |
 
-反例（都被 `DiscoverCoverageTest` 锁住）：`-s tests/unit` 不覆盖 `tests.test_arch_schema`；`-p test_arch*.py` 不覆盖 `tests.test_layers`；`-p '[!t]*.py'` 不覆盖 `tests.test_arch_schema`（字符类不是“可选段”）；`tests.test_layers.LayersTest.test_archived_head_hit_uses_zero_full_reads` 不因为方法名像文件名就算；`tests.test_arch_drivers.LayerTest` 不因为存在同名目录文件就连到无关文件；`-t` 指向文件、`-s`/`-t` 绝对路径、`-s` 在 `-t` 之外、起始目录不是包、`-f`、路径形式目标、带 `load_tests` 的模块都不算。**全绿只证明“已收集的测试通过”，不证明“指定的 AC 被收集”**；拿不到来源文件/目录/包事实时由显式步骤执行该 AC。
+反例（都被 `DiscoverCoverageTest` 锁住）：`-s tests/unit` 不覆盖 `tests.test_arch_schema`；`-p test_arch*.py` 不覆盖 `tests.test_layers`；`-p '[!t]*.py'` 不覆盖 `tests.test_arch_schema`（字符类不是“可选段”）；`tests.test_arch_schema.NeverDefined`（属性段）、`tests.TEST_ARCH_SCHEMA`（大小写）、`./tests.test_arch_schema`（前缀）、`tests/test_arch_schema.py`（路径）、`tests`（包）、`-t tests`（顶层不是 `.`）、`-s tests/fixtures`（不是包）、`-f`、带 `load_tests` 的模块/包，全都不算。**全绿只证明“已收集的测试通过”，不证明“指定的 AC 被收集”**；拿不到可证事实时由显式步骤执行该 AC。
+
+**已知的保守误拒**（宁可不认）：路径形式目标、类/方法级目标、包目标、namespace 包、`-t` 不是 `.` 的步骤、Windows 上大小写不匹配的 `-p`（本仓库用 `fnmatchcase`，比 unittest 的 `fnmatch` 严）。这些都要求写显式步骤，不会把没跑的测试算成跑过。
 
 ### block 码
 

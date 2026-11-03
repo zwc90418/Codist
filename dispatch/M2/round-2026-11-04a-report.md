@@ -4,7 +4,7 @@
 >
 > - **M2 没有“彻底收口”，停在只有 operator 能定的问题上**（详见 `dispatch/M2/round-2026-11-04a-blocked.md`）：① `E_ENTRY_CROSS_AUTHORITY` 只允许两个属主（`created_by` + 一个字符串 `resolution_by`），`DRW-0007/0008/0010` 的入口忠实串起 3–7 个任务的模块，没有不缩声明的合规路；`DRW-0003` 有一条**改图语义的 ref 路**，要 operator 点头。② `DRW-0002` rev22 被三道门连拒（scope 门 / AC 覆盖 / 首次注册新 revision 必须 `@4`），补丁版注册不了。**没有写第 2 条 `milestone.closed`**。
 > - **已落地**：P0 两件工具（`discover` 证据口径 + `codist.drawing audit` 只读体检单）；`DRW-0009` rev2（audit **4 → 0**，seq117/118）、`DRW-0004` rev3（audit **22 → 0**，seq119/120）。账本 116 → **120**，只追加 4 条，seq108/seq111–116 一字未动。
-> - **codex round8 抓到 2 个真 P1（都在工具里）和 3 条判断修正**，本轮**逐条修完**：discover 的方法名/子目录误放行、audit 漏跑装配层检查（会“体检假绿”）、DRW-0004 T05 收据缺失、`resolution_by` 扩数组其实是放宽、rev22 还差 `@4` 门。四轮 codex 复审（round8/8b/8c/8d）的 P1 都逐条修完，全量最终 **1210 tests OK**；最后一轮没有复评收据（见 §5.4）。
+> - **codex round8 抓到 2 个真 P1（都在工具里）和 3 条判断修正**，本轮**逐条修完**：discover 的方法名/子目录误放行、audit 漏跑装配层检查（会“体检假绿”）、DRW-0004 T05 收据缺失、`resolution_by` 扩数组其实是放宽、rev22 还差 `@4` 门。五轮 codex 复审（round8/8b/8c/8d/8e）的 P1 都逐条修完，全量最终 **1214 tests OK**；最后一轮没有复评收据（见 §5.4/§5.5）。
 > - **M2 的 AC 证据面**：22 条 command 型 AC **每条都至少被一个认领任务真跑过**（AC-55 是 manual）；按严判层“**每个**认领任务都要跑”口径还有 **8 条 AC / 17 个 (图,任务)**，全部落在那 4 张没升上去的图里。
 > - **没有伪造、没有硬注册**：`DRW-0002` 的工作树改动已 `git restore` 回滚、账本无事件；4 张未升级的图**没有开始动**（不留半张图）。
 
@@ -25,7 +25,7 @@
 
 ## 2. 做了什么
 
-1. **`discover` 证据口径（P0-1）**：整仓 `unittest discover` 覆盖它 `-s/-t/-p` 范围内能发现的用例。判据（`docs/DRAWING-CODES.md` §8.16）：`discover` 必须是 `-m unittest` 后第一个位置参数；步骤只许带 `-s/-t/-p`（`-k`/`-f` 一律拒：收窄或截断执行）；`-s`/`-t` 必须是**真实且互相包含的目录**；目标必须**恰好一个**、不带会改变收集范围的选项；来源文件由读取层按**导入边界**解出（包优先、非包目录不可穿、`..`/盘符拒绝），且严格落在 `-s`/`-t` 之内、中间目录都是包、basename 匹配 `-p`。**拿不到来源文件/目录事实时一律不认覆盖**——方法名/类名冒充文件名、同名无关文件、非包目录、`-t` 指向文件、多目标、范围外、`-v discover`、单模块步骤冒充整仓 discover 全都不算。`tests/test_deliverable_trace.py::DiscoverCoverageTest` **17 条**锁住（含 codex round8/8b/8c 的三个原复现）。
+1. **`discover` 证据口径（P0-1）**：整仓 `unittest discover` 覆盖它 `-s/-t/-p` 范围内能发现的用例。判据（`docs/DRAWING-CODES.md` §8.16）：`discover` 必须是 `-m unittest` 后第一个位置参数；步骤只许带 `-s/-t/-p`（`-k`/`-f` 一律拒：收窄或截断执行）；`-s`/`-t` 必须是**真实且互相包含的目录**；目标必须**恰好一个**、不带会改变收集范围的选项；来源文件由读取层按**导入边界**解出（包优先、非包目录不可穿、`..`/盘符拒绝），且严格落在 `-s`/`-t` 之内、中间目录都是包、basename 匹配 `-p`。**拿不到来源文件/目录事实时一律不认覆盖**——方法名/类名冒充文件名、同名无关文件、非包目录、`-t` 指向文件、多目标、范围外、`-v discover`、单模块步骤冒充整仓 discover 全都不算。`tests/test_deliverable_trace.py::DiscoverCoverageTest` **25 条**锁住（含 codex round8/8b/8c/8d/8e 的原复现与保守护栏）。
 2. **`codist.drawing audit`（P0-2，只读）**：`{python} -m codist.drawing audit <id|path> [--json]`，把**版本门**按 `@4` 打开（块与 `drawing_hash` 不动），跑结构/标识/装配（声明闭集、八问、裁决、关系）/语义（追溯、架构、接线、步骤、严判、产物闭包）/PRD 一致性；版本门**贯穿**结构、声明闭集、任务合同、语义层与引用层（`as_if_version` 一路传到底），只排除注册态（revision 单调性、里程碑门与 scope 划分、属主物化、dry-run、签名）。预期检查器加载失败**直接报错**，不会给一份“少了检查”的干净报告。输出 `{drawing,revision,schema,as_if_schema,path,findings[]}`。`docs/DRAWING-CODES.md` §8.17，`tests/test_drawing_audit.py` **18 条**（只读字节快照含每个 `*.rev*.json`；`@1` 声明闭集、缺检查器、合法 `produces` 三组对照；`AUDIT_CHECK_MODULES` 与 `CHECK_MODULES` 的差集锁）。
 3. **两张图真升级并注册**：`DRW-0009` rev2（D-01/D-02 补 `req_refs:["REQ-67"]`、T01 加 C-02 真跑 EP-01 的 invoke）、`DRW-0004` rev3（8 个交付物按真实承载补 `req_refs`、T01/T03/T05 加 C-06…C-10 真跑 AC-92/93/94 的 `verify.cmd`、EP-01 加 `resolution_by:"T01"` 表达“解析归 T01、行为归 T03”）。每张：先写 dry-run rev 段与 `reviews/<图>.rev<N>.md`，supervisor 签收（`confirmation.at` 在两者落盘之后），再一条 override、一次注册、复跑幂等。
 4. **codex round8 的 P1 修复**（见 §5）：discover 误放行、audit 假绿、T05 收据缺失，外加两条判断修正与三条 P2/P3。
@@ -121,6 +121,21 @@ round8c 的沙箱同样跑不了全量（`1196 tests / 5 failures / 578 errors`�
 
 **为什么停止再跑 codex**：discover 覆盖口径连续四轮（8/8b/8c/8d）每轮都被抓出新的边界情况，每修一次都更保守；第 4 轮之后剩下的已知问题**只有误拒**（路径形式目标、包目标、namespace 包、`load_tests` 模块），全部是“宁可不认”的方向，不会把没跑的测试算成跑过。第 5 轮复评没有做——这是本轮明确的缺口，写在这里而不是藏起来：**codex 的最后一轮结论仍是“不能收口”，其中列出的 P1 全部有对应修复与回归测试，但没有复评收据**。
 
+### 5.5 round8e（discover “误放行”清零）与最终口径
+
+结论原文：**还有 6 类误放行**（包级 `load_tests`、模块级 `load_tests` 漏检、类/方法属性未验证、`-t` 改变导入名、Windows 大小写、`./` 前缀被擅自归一化），口径限制也没写准；没有新 P2/P3。处置不是继续打补丁，而是**把规则收窄到“可证”的那一种形态**：
+
+| 收窄点 | 处置 |
+|---|---|
+| 类/方法属性段 | 命中 `.py` 后若还有剩余段 → **不认**（属性是否真被 collect 不可证） |
+| 包级 / 模块级 `load_tests` | 读取层检查**整条链**（模块 + 途经的每个 `__init__.py`），出现 `load_tests` 字样（函数/赋值/别名）就不认；读不出来也不认 |
+| `-t` 不是仓库根 | `_discover_scope` 直接拒（导入名会变，与 AC 的模块身份对不上） |
+| Windows 大小写 | 逐段按**真实目录项**匹配（`os.listdir`），不再用大小写不敏感的 `Path.is_file()` 证明可导入 |
+| `./` 前缀 / 路径目标 | 目标串按原样校验，不替调用者归一化；路径形式一律不认 |
+| 包目标 / namespace 包 / 大小写不匹配的 `-p` | 保持**保守误拒**，写进 §8.16 的“已知口径限制”，要求显式步骤 |
+
+`DiscoverCoverageTest` 现 **25 条**（含 round8e 的 4 条新反例）。全量 **1214 tests OK**。这是本轮的最终口径：**只认“纯点号模块 + `-t .` + 包链 + 无 `load_tests` + 大小写精确”**，其余一律要求显式步骤；不再有已知的误放行方向，代价是若干保守误拒。
+
 ## 6. 验收判据逐条（§6 的要求，逐条自跑）
 
 | # | 判据 | 结果 |
@@ -132,7 +147,7 @@ round8c 的沙箱同样跑不了全量（`1196 tests / 5 failures / 578 errors`�
 | 5 | `ledger verify --full`、`plan --check`、`claims check`、`sources check`、`portability check --all` 全 exit 0 | **成立**（逐条见 §7） |
 | 6 | 9 张图 `--stage list` 全 pass；全量测试全绿 | **成立**：9 张图全 `[]`；`Ran 1210 tests OK` |
 | 7 | 账本只新增 15 条（6+6+1+1+1） | **未按满额**：只用了授权子集 **4 条**（2 条 override + 2 条 validated，seq117–120）；剩余 5 条 override 与重收口未用（因为 B-1/B-2 卡住） |
-| 8 | codex 只读复审无未处置 P0/P1 | **未完全成立**：round8/8b/8c/8d 共 4 轮；最后一轮（round8d）判“不能收口”，其中 P1 已在轮末全部修复并加回归测试，但**没有第 5 轮复评收据**（理由见 §5.4）；剩余已知问题只有保守误拒 |
+| 8 | codex 只读复审无未处置 P0/P1 | **未完全成立**：round8/8b/8c/8d/8e 共 5 轮；最后一轮（round8e）判“不能收口”，其中 6 类误放行已在轮末收窄口径后全部关闭并加回归测试，但**没有第 6 轮复评收据**；剩余已知问题只有保守误拒（§5.5/§8.16 已写入口径限制） |
 
 ## 7. 提交清单
 
@@ -156,7 +171,7 @@ round8c 的沙箱同样跑不了全量（`1196 tests / 5 failures / 578 errors`�
 | 4 张 blocked 图的体检（`dispatch/M2/audit/*.before.json`） | 43 / 29 / 26 / 23（`@2` 原文按 `@4` 体检） |
 | `check --stage full --require-checks --json`（DRW-0009、DRW-0004 各两次） | `[]` / `[]`，事件数分别保持 118、120（幂等） |
 | 9 张图 `--stage list --json` | 全 `[]`、exit 0 |
-| `py -m unittest discover -s tests -t .` | `Ran 1210 tests` / `OK`（1166 → 1210：discover 21、audit 18、reopen 6、e2e 断言在内） |
+| `py -m unittest discover -s tests -t .` | `Ran 1214 tests` / `OK`（1166 → 1214：discover 25、audit 18、reopen 6、e2e 断言在内） |
 | `py -m codist.ledger verify --full` | exit 0（120 条） |
 | `py -m codist.closure check --milestone M2 --json` | `ok:true`、`gaps:[]`、`digest=5f629e7a…`、`event.seq=108`、`event_digest_matches:false`（**没有** append，收口留给下一轮） |
 | `py -m codist.plan --check` | `docs/PROGRESS.md 与派生结果一致`，exit 0 |

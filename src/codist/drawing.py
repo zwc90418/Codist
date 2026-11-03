@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import json
+import os
 import re
 import sys
 from contextlib import nullcontext
@@ -84,17 +85,25 @@ def load_checker(spec: CheckModule):
 
 
 def test_target_resolver(root: str | Path = ".") -> TargetResolver:
-    """读取层事实：unittest 目标 → 来源文件（导入边界）+ 路径 → 真实目录。
+    """读取层事实：unittest 目标 → 来源文件（导入边界）+ 目录/包/``load_tests`` 事实。
 
-    点号段数分不清“类/方法”还是“子包”，所以按**导入边界**解析、不猜：逐段走，
-    先看当前目录下有没有同名**包**（``<名>/__init__.py``，包优先于同名模块），没有
-    再看同名 ``.py``；命中 ``.py`` 即为来源文件（后面剩下的段是类/方法属性）；两者
-    都没有就是导入失败，返回 ``None``。``is_directory`` 只认仓库内真实目录。
+    只认**可证**的一种形态（其余一律不认，宁可不认也不误放行，见 `docs/DRAWING-CODES.md`
+    §8.16）：纯点号模块名、逐段按**真实目录项的大小写**匹配（Windows 的
+    ``Path.is_file`` 大小写不敏感，不能用来证明可导入）、包优先于同名模块、
+    非包目录不可穿、命中 ``.py`` 后**不许再有属性段**（类/方法级目标不认）。
+    目标串必须原样合法：``./``、``/``、``\\``、盘符一律拒。
 
-    绝对路径、盘符与 ``..`` 一律拒绝（失败方向安全）；``.py`` 路径形式也要过一遍
-    组件校验并给出包边界事实。
+    ``has_load_tests`` 覆盖整条链（模块 + 途经的每个 ``__init__.py``）：只要源码里
+    出现 ``load_tests`` 字样（函数、赋值、别名都算）就不认——它会改写 collect 集合。
+    ``is_directory`` / ``is_package`` 同样按真实目录项判。
     """
     base = Path(root)
+
+    def _entries(directory: Path) -> set[str] | None:
+        try:
+            return set(os.listdir(directory))
+        except OSError:
+            return None
 
     def _clean(token: str) -> str | None:
         text = token.strip().replace("\\", "/")
@@ -108,32 +117,40 @@ def test_target_resolver(root: str | Path = ".") -> TargetResolver:
         return "/".join(parts)
 
     def resolve(name: str) -> TargetFile | None:
-        token = name.strip().replace("\\", "/")
-        while token.startswith("./"):
-            token = token[2:]
-        if not token or token.startswith("/") or re.match(r"[A-Za-z]:", token):
+        token = name.strip()
+        if not token or token.startswith(("./", "/", "\\")) or "/" in token or "\\" in token:
             return None
         if token.endswith(".py"):
             # 路径形式的测试目标由 unittest 再转成模块名导入，真实来源可能被同名
             # 模块遮蔽；这里不认它（AC 请写点号模块名，否则用显式步骤）。
             return None
         dotted = token.split(".")
-        if not dotted or any(not part or part in (".", "..") for part in dotted):
+        if any(not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", part) for part in dotted):
             return None
-        current = ""
-        for part in dotted:
-            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", part):
+        current: list[str] = []
+        hook = False
+        for index, part in enumerate(dotted):
+            directory = base.joinpath(*current)
+            entries = _entries(directory)
+            if entries is None:
                 return None
-            package = f"{current}/{part}" if current else part
-            module = f"{current}/{part}.py" if current else f"{part}.py"
-            if (base / package / "__init__.py").is_file():
-                current = package
-                continue
-            if (base / module).is_file():
+            package_name = part
+            module_name = f"{part}.py"
+            if package_name in entries:
+                package_dir = directory / package_name
+                if package_dir.is_dir() and (package_dir / "__init__.py").is_file():
+                    current.append(part)
+                    hook = hook or _mentions_load_tests(package_dir / "__init__.py")
+                    continue
+            if module_name in entries:
+                module_file = directory / module_name
+                if index != len(dotted) - 1:
+                    return None  # 后面还有属性段（类/方法）：属性级目标不认
+                relative = "/".join(current + [module_name])
                 return TargetFile(
-                    path=module,
-                    packages=_package_dirs(base, module),
-                    has_load_tests=_has_load_tests(base, module),
+                    path=relative,
+                    packages=_package_dirs(base, relative),
+                    has_load_tests=hook or _mentions_load_tests(module_file),
                 )
             return None
         return None  # 全是包目录：目标是包本身，没有单一来源文件
@@ -166,17 +183,17 @@ def _package_dirs(base: Path, relative: str) -> frozenset[str]:
     return frozenset(result)
 
 
-def _has_load_tests(base: Path, relative: str) -> bool:
-    """来源文件里有没有 ``def load_tests``（它会改写 discover 收集到的用例集合）。
+def _mentions_load_tests(path: Path) -> bool:
+    """文件里有没有 ``load_tests`` 字样（函数、赋值、别名、导入都算）。
 
-    有它就不能把“这个文件被 discover 收集”当成“这条 AC 的测试真跑了”：读不出来
-    也按“有”处理（失败方向安全）。
+    它会改写/过滤 discover 收集到的用例集合，所以只要提到就不把“被 collect”当成
+    “这条 AC 的测试真跑了”；读不出来也按“有”处理（失败方向安全）。
     """
     try:
-        text = (base / relative).read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeError):
         return True
-    return "def load_tests" in text
+    return "load_tests" in text
 
 
 def run_attached_checks(

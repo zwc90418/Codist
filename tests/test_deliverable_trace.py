@@ -377,7 +377,41 @@ class DiscoverCoverageTest(unittest.TestCase):
         target = command_key("{python} -m unittest tests.test_arch_schema")
         self.assertFalse(_covers(step, target, RESOLVE))
         same = command_key("{python} -m unittest discover -s tests -t tests")
-        self.assertTrue(_covers(same, target, RESOLVE), "start == top 只扫目录，不要求是包")
+        self.assertFalse(
+            _covers(same, target, RESOLVE),
+            "`-t` 不是仓库根时模块导入名会变，与 AC 的模块身份对不上 → 不认",
+        )
+
+    def test_target_attribute_suffix_is_not_covered(self) -> None:
+        """codex round8e：类/方法级目标不认（属性是否真被 collect 不可证）。"""
+        step = command_key("{python} -m unittest discover -s tests -t .")
+        target = command_key("{python} -m unittest tests.test_arch_schema.NeverDefined")
+        self.assertFalse(_covers(step, target, RESOLVE))
+
+    def test_target_must_match_real_directory_case(self) -> None:
+        """codex round8e：Windows 大小写不敏感，不能拿它证明模块可导入。"""
+        step = command_key("{python} -m unittest discover -s tests -t . -p TEST_ARCH_SCHEMA.py")
+        target = command_key("{python} -m unittest tests.TEST_ARCH_SCHEMA")
+        self.assertFalse(_covers(step, target, RESOLVE))
+
+    def test_target_prefix_is_not_normalized(self) -> None:
+        """codex round8e：`./tests.test_x` 是无效目标，不许替调用者改成有效目标。"""
+        step = command_key("{python} -m unittest discover -s tests -t .")
+        target = command_key("{python} -m unittest ./tests.test_arch_schema")
+        self.assertFalse(_covers(step, target, RESOLVE))
+
+    def test_package_level_load_tests_is_not_covered(self) -> None:
+        """codex round8e：包钩子同样会截断收集（由读取层并入 has_load_tests）。"""
+        step = command_key("{python} -m unittest discover -s tests -t .")
+        target = command_key("{python} -m unittest tests.test_arch_schema")
+        resolver = TargetResolver(
+            resolve=lambda name: TargetFile(
+                "tests/test_arch_schema.py", frozenset({"tests"}), has_load_tests=True
+            ),
+            is_directory=lambda path: path in (".", "tests"),
+            is_package=lambda path: path == "tests",
+        )
+        self.assertFalse(_covers(step, target, resolver))
 
     def test_pattern_character_class_is_preserved(self) -> None:
         """codex round8d：`-p '[!t]*.py'` 的方括号不是“可选段”，不能删。"""

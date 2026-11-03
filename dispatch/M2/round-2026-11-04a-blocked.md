@@ -52,7 +52,7 @@
 | 事件预算 | 授权 7 条 override + 1 条重收口，已用 2 条 override + 2 条 validated；剩 5 条 override 未用 |
 | 未动的对象 | `drawings/DRW-0005.md`、`drawings/DRW-0001.md`、`prd/**`、`docs/plan.milestones.json`、`reqdiscuss/**`；`DRW-0002/0003/0007/0008/0010` 仍 `@2` |
 | 测试 | 全量绿；9 张图 `--stage list` 全 `[]` |
-| 提交 | `21352a0`（P0 工具）、`d51b046`（DRW-0009 rev2）、`02b4b47`（DRW-0004 rev3）、`round8 P1 修复`（见报告 §6） |
+| 提交 | `21352a0`（P0 工具）、`d51b046`（DRW-0009 rev2）、`02b4b47`（DRW-0004 rev3）、`fa066dc` / `4b82af9` / `b41b68e` / `7479e2a`（round8/8b/8c/8d 的 P1 修复，见报告 §7） |
 
 ## 5. 下一轮从哪里继续
 

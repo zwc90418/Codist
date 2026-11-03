@@ -101,7 +101,7 @@
 
 ## M2 彻底收口（第 8 轮，2026-11-03/04）
 
-- [x] **`discover` 的证据口径**：整仓 `unittest discover` 覆盖它 `-s/-t/-p` 范围内能发现的用例。判据：目标恰好一个、不带会改变收集范围的选项；步骤只许 `-s/-t/-p`；`-s/-t` 必须是真实且互相包含的目录；来源文件由读取层按**导入边界**解出（包优先、非包目录不可穿、`..`/盘符拒绝），中间目录必须都是包；`-f/--failfast` 不算噪声（会截断执行）。解不出来一律不认。判据写进 `docs/DRAWING-CODES.md` §8.16，`tests/test_deliverable_trace.py::DiscoverCoverageTest` 21 条锁住（含 codex round8/8b/8c/8d 的复现）。
+- [x] **`discover` 的证据口径**：整仓 `unittest discover` 覆盖它 `-s/-t/-p` 范围内能发现的用例。判据：目标恰好一个、不带会改变收集范围的选项；步骤只许 `-s/-t/-p`；`-s/-t` 必须是真实且互相包含的目录；来源文件由读取层按**导入边界**解出（包优先、非包目录不可穿、`..`/盘符拒绝），中间目录必须都是包；`-f/--failfast` 不算噪声（会截断执行）；`-t` 必须是仓库根、目标必须是纯点号模块、整条链不得出现 `load_tests`、大小写按真实目录项判。解不出来一律不认（路径目标/类方法目标/包目标等保守误拒见 DRAWING-CODES §8.16）。判据写进 `docs/DRAWING-CODES.md` §8.16，`tests/test_deliverable_trace.py::DiscoverCoverageTest` 25 条锁住（含 codex round8/8b/8c/8d/8e 的复现与保守护栏）。
 - [x] **`codist.drawing audit`（只读体检单）**：`{python} -m codist.drawing audit <id|path> [--json]` 按 `codist/drawing@4` 跑语义检查（版本门贯穿结构、声明闭集、任务合同、语义层），输出 `{drawing,revision,schema,as_if_schema,path,findings[]}`；不注册、不写盘、只排除注册态检查，缺检查器直接报错。`docs/DRAWING-CODES.md` §8.17，`tests/test_drawing_audit.py` 18 条（含只读前后字节哈希对比与逐类对照）。
 - [x] **DRW-0009 rev2 / DRW-0004 rev3 升 `@4` 并注册**：seq 117/118（`48680a97…`）、seq 119/120（`975adec8…`）；audit 4 → 0、22 → 0。评审记录 `reviews/DRW-0009.rev2.md`、`reviews/DRW-0004.rev3.md`。
 - [ ] **`E_ENTRY_CROSS_AUTHORITY` 只能表达双属主**：`DRW-0007/0008/0010` 的入口忠实串起 5 / 4 / 2 个外部属主的模块，没有不缩声明的合规路；`DRW-0003` 有一条**改图语义的 `ref` 路**（4 类符号由 DRW-0002 的 `codist.drawing check` / `codist.prd_revision scan` 行使，EP-01 只留 T02+T05、EP-02 只留 T02+T01；代价是把跨属主边改成引用入口）。待定 A（只做 0003）/ B（扩契约，见下一条）/ C（认账留 `@2`）。owner：operator；到期：M2 收口/8b 开工前。详见 `dispatch/M2/round-2026-11-04a-blocked.md` B-1。

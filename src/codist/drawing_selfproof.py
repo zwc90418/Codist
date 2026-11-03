@@ -136,7 +136,9 @@ def _discover_scope(key: _CommandKey) -> tuple[str, str, str] | None:
     if start_dir is None:
         return None
     top_dir = _normalize_directory(top or start_dir)
-    if top_dir is None:
+    if top_dir is None or top_dir != ".":
+        # ``-t`` 不是仓库根时，discover 会把测试按另一个顶层名导入（例如 ``test_x``
+        # 而不是 ``tests.test_x``），与 AC 的模块身份对不上；不可证就不认。
         return None
     pattern_value = (pattern or _DEFAULT_PATTERN).strip()
     if not pattern_value:
