@@ -341,9 +341,29 @@ def _check_items(
                 name for name in required if name not in ("created_by", "invoke")
             )
             item_specs = tuple(spec for spec in specs if spec[0] != "resolution_by")
+        elif key == "entrypoints" and version is not None and version >= 5:
+            # 创建形式的 ``@5`` 用有序数组；类型在下面按版本单独判，不套字符串规则。
+            item_specs = tuple(spec for spec in specs if spec[0] != "resolution_by")
         _required(item, item_required, sub, findings)
         _unknown(item, allowed, sub, findings, messages)
         _typed(item, item_specs, sub, findings)
+        if key == "entrypoints" and not ref_form and version is not None and version >= 5:
+            # ``@5`` 的创建形式入口：多跳用有序字符串数组（解析顺序即数组顺序）；
+            # 单跳保留 ``@4`` 的字符串写法（只读兼容，语义仍按链校验）。``@1–@4``
+            # 不接受数组，语义不扩到旧版本（R12 / C-1）。
+            if "resolution_by" in item:
+                resolution = item["resolution_by"]
+                array_ok = is_list(resolution) and all(
+                    nonempty(entry) for entry in resolution
+                )
+                if not array_ok and not nonempty(resolution):
+                    add(
+                        findings,
+                        "E_TYPE_MISMATCH",
+                        f"{sub}/resolution_by",
+                        "resolution_by 必须是非空字符串数组（@5 起有序，解析顺序即数组顺序）"
+                        "或单跳的字符串形式",
+                    )
         if key == "layers":
             for ref_key in ("may_depend_on", "must_not_depend_on"):
                 refs = item.get(ref_key)

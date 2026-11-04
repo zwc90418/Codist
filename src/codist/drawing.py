@@ -870,7 +870,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="REQ-64 严格门：PRD 里不可达的 AC 默认 block；--no-strict 只用于证明该开关有消费者",
     )
     audit = subcommands.add_parser(
-        "audit", help="按 codist/drawing@4 规则给已注册图出体检单（只读，不注册）"
+        "audit", help="按 codist/drawing@5 规则给已注册图出体检单（只读，不注册）"
     )
     audit.add_argument("target", help="图纸 id（DRW-0001）或路径（drawings/DRW-0001.md）")
     audit.add_argument("--json", action="store_true", dest="as_json", help="输出报告 JSON")

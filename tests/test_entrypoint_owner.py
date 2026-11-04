@@ -102,7 +102,7 @@ class ChainTest(unittest.TestCase):
             "negative": {"cmd": "{python} -m codist.demo run --bad", "expect_exit": 2},
         })
         entry = block["architecture"]["entrypoints"][0]
-        entry["resolution_by"] = "T02"  # 解析归 T02，行为仍归 T01
+        entry["resolution_by"] = ["T02"]  # @5：解析归 T02，行为仍归 T01
         self.assertEqual(entry["created_by"], "T01")
         findings: list[dict[str, str]] = []
         run_checks(block, strict_prd_block(), findings)

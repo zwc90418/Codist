@@ -12,7 +12,7 @@
   ``REGISTRY.json``，也不要求签名（``confirmation`` 是注册门，不是规则门）；
 - **只排除注册态**：``revision`` 单调性、账本同版本改写、里程碑前置/冻结、
   scope 与该图 milestone 的划分、属主物化（``OWNERS``）、dry-run 与首次注册必须
-  ``@4`` —— 这些是“能不能注册”的判据，不是“图长什么样”的判据，``audit`` 不跑；
+  ``@5`` —— 这些是“能不能注册”的判据，不是“图长什么样”的判据，``audit`` 不跑；
   其余装配层检查（``declarations`` / ``checklist`` / ``decision`` /
   ``drawing_relations``）照跑，所以 ``audit`` 的 0 **不等于**注册一定过（见
   ``tests/test_drawing_audit.py`` 的逐类对照测试）；
@@ -46,8 +46,8 @@ from .ledger_store import Ledger
 from .prd_registry import load_registry as load_prd_registry
 
 #: 体检用的规则版本：``audit`` 一律按最新 schema 跑，与图上声明的版本无关。
-AS_IF_SCHEMA = "codist/drawing@4"
-AS_IF_VERSION = 4
+AS_IF_SCHEMA = "codist/drawing@5"
+AS_IF_VERSION = 5
 
 #: 装配层里**属于图本身**的检查器；注册态的那两个（``prd_revision`` 里程碑门、
 #: ``ownership`` 属主物化）不在体检范围。与 ``drawing.CHECK_MODULES`` 的差集要

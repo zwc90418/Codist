@@ -991,6 +991,28 @@ def check_references(
                     f"{legacy_resolution!r} 不是该图的任务；先在原图改正",
                 )
                 continue
+            final_version = schema_version(final_view.get("schema"))
+            if final_version is not None and final_version >= 5:
+                # 引用跳也要核整条链：最终入口若是 @5，它的 resolution_by 必须与
+                # 那张图自己的可达链逐项相等（中间跳的链由各自注册时的校验保证）。
+                issues = entry_authority.check_ordered(
+                    final_entry.get("id") if is_str(final_entry.get("id")) else "",
+                    creator,
+                    legacy_resolution,
+                    items(arch_of(final_view).get("wiring")),
+                    _authority_owners(final_tasks),
+                    final_tasks,
+                    f"{path}/ref",
+                )
+                if issues:
+                    add(
+                        findings,
+                        "E_ENTRY_REF_RESOLUTION",
+                        f"{path}/ref",
+                        f"引用链最终入口 {final_label} 的有序解析链不合规："
+                        f"{issues[0]['message']}",
+                    )
+                    continue
         linked = any(
             item.get("to_drawing") == drawing_id
             for item in items(direct.get("handover") if is_dict(direct) else None)
@@ -1042,11 +1064,13 @@ def check_selfproof(
     prd_versions: Iterable[int] | None = None,
     referenced: Mapping[str, dict] | None = None,
     registry_entries: Iterable[dict] | None = None,
+    as_if_version: int | None = None,
 ) -> None:
     """REQ-69：六条声明与事实一致性判定，逐条独立报。
 
     ``@4`` 的引用形式没有本图创建者：创建者/authority 那一套跳过，``e2e`` 改为与
     **引用链最终入口的 invoke** 比签名，``entry_keys`` 把最终 invoke 也算进来。
+    ``@5`` 的创建形式按有序多跳链判（``entry_authority.check_ordered``）。
     引用本身是否成立由 :func:`check_references` 判，这里只看能解析到的引用；传了
     ``registry_entries`` 时链上登记核验也在解析里做，解析不了就整段跳过（不级联）。
     """
@@ -1058,6 +1082,9 @@ def check_selfproof(
     drawing_id = block.get("drawing_id")
     registry = _registry_index(registry_entries)
     versions = set(prd_versions or ())
+    schema_version_number = (
+        as_if_version if as_if_version is not None else schema_version(block.get("schema"))
+    )
 
     if _has_cycle(tasks) and not _has_cycle(tasks, with_prerequisites=False):
         add(
@@ -1144,14 +1171,35 @@ def check_selfproof(
             continue
         creator = entry.get("created_by")
         resolution = entry.get("resolution_by")
-        resolution_id = resolution if is_str(resolution) and resolution in tasks else None
-        if is_str(resolution) and resolution.strip() and resolution_id is None:
-            add(
-                findings,
-                "E_ENTRY_CREATOR_NOT_AUTHORITY",
-                f"/architecture/entrypoints/{position}/resolution_by",
-                f"入口 {entry_id} 的 resolution_by 必须是本图 task_id，不能是说明文字：{resolution}",
+        ordered = schema_version_number is not None and schema_version_number >= 5
+        if ordered:
+            # @5：多跳用有序数组、单跳可保留字符串；整条链由 check_ordered 判。
+            resolution_id = None
+            has_resolution = (is_list(resolution) and bool(resolution)) or (
+                is_str(resolution) and bool(resolution.strip())
             )
+            if (
+                is_str(resolution)
+                and resolution.strip()
+                and resolution.strip() not in tasks
+            ):
+                add(
+                    findings,
+                    "E_ENTRY_CREATOR_NOT_AUTHORITY",
+                    f"/architecture/entrypoints/{position}/resolution_by",
+                    f"入口 {entry_id} 的 resolution_by 必须是本图 task_id，不能是说明文字：{resolution}",
+                )
+                continue
+        else:
+            resolution_id = resolution if is_str(resolution) and resolution in tasks else None
+            has_resolution = resolution_id is not None
+            if is_str(resolution) and resolution.strip() and resolution_id is None:
+                add(
+                    findings,
+                    "E_ENTRY_CREATOR_NOT_AUTHORITY",
+                    f"/architecture/entrypoints/{position}/resolution_by",
+                    f"入口 {entry_id} 的 resolution_by 必须是本图 task_id，不能是说明文字：{resolution}",
+                )
         if not is_str(creator) or creator not in tasks:
             add(
                 findings,
@@ -1167,7 +1215,7 @@ def check_selfproof(
         target_owners = {
             owners[target] for target in targets if is_str(target) and target in owners
         }
-        if target_owners and creator not in target_owners and not resolution_id:
+        if target_owners and creator not in target_owners and not has_resolution:
             add(
                 findings,
                 "E_ENTRY_CREATOR_NOT_AUTHORITY",
@@ -1175,6 +1223,17 @@ def check_selfproof(
                 f"入口 {entry_id} 由 {creator} 创建，但 wiring.to 的 authority 属主是 "
                 f"{' / '.join(sorted(target_owners))}；补 resolution_by 或改 created_by",
             )
+        elif ordered:
+            for item in entry_authority.check_ordered(
+                entry_id,
+                creator,
+                resolution,
+                wiring,
+                owners,
+                tasks,
+                f"/architecture/entrypoints/{position}",
+            ):
+                add(findings, item["code"], item["path"], item["message"])
         else:
             for item in entry_authority.check(
                 entry_id,

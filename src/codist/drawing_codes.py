@@ -90,7 +90,7 @@ DRAWING_CODES: dict[str, Code] = {
     ),
     # §8.10 声明与版本（DRW-0002 / T01）
     "E_SCHEMA_UNSUPPORTED": Code(
-        "把 schema 改成已登记版本：@1/@2/@3 只读兼容，@4 用于新注册；未知版本不猜"
+        "把 schema 改成已登记版本：@1–@4 只读兼容，@5 用于新注册；未知版本不猜"
     ),
     "E_DECL_UNKNOWN": Code(
         "删掉未登记的声明键，或按三件套（REQ/AC + 可复跑收据 + schema 版本升位）先登记它"
@@ -102,7 +102,7 @@ DRAWING_CODES: dict[str, Code] = {
         "以账本为准：删掉或重建 drawings/REGISTRY.json 的冲突条目，必要时恢复账本事件对应的内容"
     ),
     "E_CHECK_MISSING": Code(
-        "首次注册必须 @4 且六项检查模块齐全；补齐 message 点名的模块或版本后重跑"
+        "首次注册必须 @5 且六项检查模块齐全；补齐 message 点名的模块或版本后重跑"
     ),
     # §8.11 属主（T02）
     "E_OWNER_UNKNOWN": Code(
@@ -177,6 +177,15 @@ DRAWING_CODES: dict[str, Code] = {
     ),
     "E_ENTRY_CROSS_AUTHORITY": Code(
         "把该入口的调用链收回到 created_by 的符号内，或在入口上声明 resolution_by 记录双属主"
+    ),
+    # §8.16 有序多跳解析链（REQ-90 / AC-109，@5 起）
+    "E_RESOLUTION_ORDER": Code(
+        "resolution_by 的顺序必须与入口可达链的首次触达顺序逐项相等："
+        "按期望顺序重写数组，漏的补上、多的删掉、换序的改回来"
+    ),
+    "E_RESOLUTION_CHAIN": Code(
+        "resolution_by 只能是本图真实 task_id、不重复、不含 created_by、不超过 8 跳，"
+        "且入口可达链不得成环；先断开回边再声明"
     ),
     "E_STEP_CMD_UNRESOLVED": Code(
         "把步骤命令改成某入口的 invoke、已声明模块 path_prefix 下的模块，或 unittest 运行器；"
@@ -279,7 +288,8 @@ _GROUPED_CODES: tuple[tuple[str, tuple[str, ...]], ...] = (
                        "E_BASELINE_MUST_NOT")),
     ("8.16 严判与自证", ("E_DELIVERABLE_NO_REQ", "E_AC_NOT_EXECUTED",
                        "E_ENTRY_CREATOR_UNKNOWN", "E_ENTRY_CREATOR_NOT_AUTHORITY",
-                       "E_ENTRY_CROSS_AUTHORITY", "E_STEP_CMD_UNRESOLVED", "E_WIRING_UNWALKED",
+                       "E_ENTRY_CROSS_AUTHORITY", "E_RESOLUTION_ORDER",
+                       "E_RESOLUTION_CHAIN", "E_STEP_CMD_UNRESOLVED", "E_WIRING_UNWALKED",
                        "E_E2E_MISMATCH",
                        "E_ENTRY_REF_SELF", "E_ENTRY_REF_UNKNOWN_DRAWING",
                        "E_ENTRY_REF_UNKNOWN_REVISION", "E_ENTRY_REF_UNKNOWN_ENTRY",

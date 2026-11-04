@@ -26,7 +26,7 @@ from typing import Any, Iterable
 from .canonical import content_hash
 from .drawing_codes import drawing_finding
 
-LATEST_SCHEMA = 4
+LATEST_SCHEMA = 5
 SCHEMA_VERSIONS: dict[str, int] = {
     "codist/drawing@1": 1,
     "codist/drawing@2": 2,
@@ -39,6 +39,10 @@ SCHEMA_VERSIONS: dict[str, int] = {
     # 已注册图纸里已登记的入口。声明层不变，判定层加严；@1–@3 出现 ref 仍按
     # E_FIELD_UNKNOWN 拒绝，不把 @4 的语义扩到旧版本（R12 / C-1）。
     "codist/drawing@4": 4,
+    # @5 只加「有序多跳解析链」（REQ-90 / AC-109，PRD rev17）：创建形式的入口可以用
+    # resolution_by 字符串数组按链路顺序声明多个外部属主；@1–@4 的字符串语义一字
+    # 不改，首次注册必须 @5。
+    "codist/drawing@5": 5,
 }
 
 

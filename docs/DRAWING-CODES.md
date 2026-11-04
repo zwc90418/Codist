@@ -104,11 +104,11 @@
 
 | 码 | 组 | fix | 归属任务 |
 |---|---|---|---|
-| `E_SCHEMA_UNSUPPORTED` | 8.10 声明与版本 | 把 schema 改成已登记版本：@1/@2/@3 只读兼容，@4 用于新注册；未知版本不猜 | T01 |
+| `E_SCHEMA_UNSUPPORTED` | 8.10 声明与版本 | 把 schema 改成已登记版本：@1–@4 只读兼容，@5 用于新注册；未知版本不猜 | T01 |
 | `E_DECL_UNKNOWN` | 8.10 声明与版本 | 删掉未登记的声明键，或按三件套（REQ/AC + 可复跑收据 + schema 版本升位）先登记它 | T01 |
 | `E_DECL_NOT_REGISTERED` | 8.10 声明与版本 | 补齐三件套：一条 REQ/AC、一条可复跑收据、一次 schema 版本升位 | T01 |
 | `E_REGISTRY_MISMATCH` | 8.10 声明与版本 | 以账本为准：删掉或重建 drawings/REGISTRY.json 的冲突条目，必要时恢复账本事件对应的内容 | T01 |
-| `E_CHECK_MISSING` | 8.10 声明与版本 | 首次注册必须 @4 且六项检查模块齐全；补齐 message 点名的模块或版本后重跑 | T01 |
+| `E_CHECK_MISSING` | 8.10 声明与版本 | 首次注册必须 @5 且六项检查模块齐全；补齐 message 点名的模块或版本后重跑 | T01 |
 
 ## 8.11 属主
 
@@ -154,7 +154,9 @@
 
 ## 8.16 严判与自证
 
-`@3` 起生效（REQ-62 / REQ-69 / REQ-71）：交付物必须回指 REQ，认领的 command 型 AC 必须被本任务步骤实际执行；图纸声明必须与事实一致；显式声明的产物必须有人生产、有人消费、顺序成立。`@4` 起 `architecture.entrypoints[]` 可以用 `ref` 引用别的已注册图纸里已登记的入口：被引用入口必须真实、可读、未被改写，本图与被引用图之间必须有依赖边，引用链不得回到本图。`W_` 开头的是 warning 码（只提醒，不单独改变拒绝/放行口径），单独列在下面的 warning 表。
+`@3` 起生效（REQ-62 / REQ-69 / REQ-71）：交付物必须回指 REQ，认领的 command 型 AC 必须被本任务步骤实际执行；图纸声明必须与事实一致；显式声明的产物必须有人生产、有人消费、顺序成立。`@4` 起 `architecture.entrypoints[]` 可以用 `ref` 引用别的已注册图纸里已登记的入口：被引用入口必须真实、可读、未被改写，本图与被引用图之间必须有依赖边，引用链不得回到本图。`@5` 起创建形式的入口用 `resolution_by` **有序字符串数组**声明多跳解析链（REQ-90 / AC-109）：第 i 项必须是入口可达链上第 i 个外部属主（首次触达、去重、去掉 `created_by`），最多 8 跳，顺序不符/漏跳/多跳/重复/未知任务/成环都拒；`@1–@4` 仍是单字符串，只读兼容。
+
+`W_` 开头的是 warning 码（只提醒，不单独改变拒绝/放行口径），单独列在下面的 warning 表。
 
 ### discover 证据口径（`E_AC_NOT_EXECUTED` 的唯一放宽方向）
 
@@ -188,6 +190,8 @@
 | `E_ENTRY_CREATOR_UNKNOWN` | 8.16 严判与自证 | 把 created_by 改成本图存在的 task_id，或补上创建该入口的任务 | DRW-0005 |
 | `E_ENTRY_CREATOR_NOT_AUTHORITY` | 8.16 严判与自证 | 把 created_by 改成 wiring.to 的 authority 属主，或在入口上声明 resolution_by 写清解析归属 | DRW-0005 |
 | `E_ENTRY_CROSS_AUTHORITY` | 8.16 严判与自证 | 把该入口的调用链收回到 created_by 的符号内，或在入口上声明 resolution_by 记录双属主 | DRW-0005 |
+| `E_RESOLUTION_ORDER` | 8.16 严判与自证 | resolution_by 的顺序必须与入口可达链的首次触达顺序逐项相等：按期望顺序重写数组，漏的补上、多的删掉、换序的改回来 | DRW-0005 |
+| `E_RESOLUTION_CHAIN` | 8.16 严判与自证 | resolution_by 只能是本图真实 task_id、不重复、不含 created_by、不超过 8 跳，且入口可达链不得成环；先断开回边再声明 | DRW-0005 |
 | `E_STEP_CMD_UNRESOLVED` | 8.16 严判与自证 | 把步骤命令改成某入口的 invoke、已声明模块 path_prefix 下的模块，或 unittest 运行器；新增命令先登记入口或模块 | DRW-0005 |
 | `E_WIRING_UNWALKED` | 8.16 严判与自证 | 在创建者或其下游任务的步骤里跑该入口的 invoke，或删掉这条没人走的 wiring | DRW-0005 |
 | `E_E2E_MISMATCH` | 8.16 严判与自证 | 把 e2e.cmd 改成与 invoke 同一个命令（可带 [-flag] 可选段）；e2e 必须证明入口本身 | DRW-0005 |
@@ -220,7 +224,7 @@
 三条边界（`tests/test_drawing_audit.py` 锁住）：
 
 - **只读**：不 append 账本事件、不写 `drawings/<id>.rev<n>.json`、不改 `REGISTRY.json`；
-- **只排除注册态**：`revision` 单调性、同版本改写、里程碑前置/冻结与 scope 划分（`prd_revision`）、属主物化（`ownership`）、dry-run、首次注册必须 `@4`、`confirmation` 签名都不在体检范围——它们是“能不能注册”的门，不是“图本身长什么样”的规则。**其余装配层检查照跑**（`declarations` / `checklist` / `decision` / `drawing_relations`），版本门（结构、声明闭集、任务合同、语义层）一律按 `@4` 判；检查器加载不到**直接报错**（CLI exit 3），不给“少了检查”的干净报告。所以 `audit` 的 0 仍**不等于**注册一定过；`AUDIT_CHECK_MODULES` 与 `CHECK_MODULES` 的差集由测试锁住，新增检查器不会悄悄漏检；
+- **只排除注册态**：`revision` 单调性、同版本改写、里程碑前置/冻结与 scope 划分（`prd_revision`）、属主物化（`ownership`）、dry-run、首次注册必须 `@5`、`confirmation` 签名都不在体检范围——它们是“能不能注册”的门，不是“图本身长什么样”的规则。**其余装配层检查照跑**（`declarations` / `checklist` / `decision` / `drawing_relations`），版本门（结构、声明闭集、任务合同、语义层）一律按 `@5` 判；检查器加载不到**直接报错**（CLI exit 3），不给“少了检查”的干净报告。所以 `audit` 的 0 仍**不等于**注册一定过；`AUDIT_CHECK_MODULES` 与 `CHECK_MODULES` 的差集由测试锁住，新增检查器不会悄悄漏检；
 - **结构错短路**：图本身残缺时只报结构错，不在错数据上继续产生噪音。
 
 退出码与 `check` 一致：0 没有 block 级 finding / 2 有 / 3 输入或内部错误。

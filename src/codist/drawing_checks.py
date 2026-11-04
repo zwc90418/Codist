@@ -86,6 +86,7 @@ def run_checks(
             prd_versions=prd_versions,
             referenced=referenced_drawings,
             registry_entries=registry_entries,
+            as_if_version=as_if_version,
         )
         check_references(
             block,
