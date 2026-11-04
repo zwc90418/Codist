@@ -1,10 +1,16 @@
-"""ARCH 现状证据：文件/行引用必须真实（REQ-83）。"""
+"""ARCH 现状证据：文件/行引用必须真实（REQ-83）；``prd`` pin 必须对得上 registry。
+
+``current_state`` 的证据只判“文件存在、行号不越界”，不判内容语义 —— 内容由评审读。
+``@2`` 块额外读 ``prd/REGISTRY.json`` 核对 ``prd{id,rev,hash}``：登记存在、hash 相等、
+且钉的是该 PRD 的最新已登记 rev。registry 读不了时 fail-closed，不静默跳过。
+"""
 
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
 
+from . import arch_schema, prd_registry
 from .arch_schema import finding
 
 
@@ -32,12 +38,27 @@ def check(block: dict[str, Any], root: str | Path = ".") -> list[dict[str, str]]
                                         f"证据文件不存在：{path}"))
                 continue
             line = item.get("line")
-            if line is not None:
-                if not isinstance(line, int) or isinstance(line, bool) or line < 1:
-                    findings.append(finding("E_ARCH_EVIDENCE", f"/current_state/{index}/evidence/{offset}/line",
-                                            "line 必须是正整数"))
-                    continue
-                if line > len(target.read_text(encoding="utf-8").splitlines()):
-                    findings.append(finding("E_ARCH_EVIDENCE_LINE", f"/current_state/{index}/evidence/{offset}/line",
-                                            f"行号越界：{path}:{line}"))
+            if line is None:
+                findings.append(finding("E_ARCH_EVIDENCE", f"/current_state/{index}/evidence/{offset}/line",
+                                        "现状证据必须带 line（file+line）"))
+                continue
+            if not isinstance(line, int) or isinstance(line, bool) or line < 1:
+                findings.append(finding("E_ARCH_EVIDENCE", f"/current_state/{index}/evidence/{offset}/line",
+                                        "line 必须是正整数"))
+                continue
+            if line > len(target.read_text(encoding="utf-8").splitlines()):
+                findings.append(finding("E_ARCH_EVIDENCE_LINE", f"/current_state/{index}/evidence/{offset}/line",
+                                        f"行号越界：{path}:{line}"))
+    findings.extend(check_prd_pin(block, base))
     return findings
+
+
+def check_prd_pin(block: dict[str, Any], root: str | Path = ".") -> list[dict[str, str]]:
+    """``@2`` 的 prd pin：registry 条目存在、hash 相等、是最新 rev。"""
+    if block.get("schema") != arch_schema.SCHEMA:
+        return []
+    try:
+        entries = prd_registry.load_registry(root)
+    except (OSError, UnicodeDecodeError, RuntimeError) as exc:
+        return [finding("E_ARCH_PRD_REGISTRY", "/prd", f"读不了 prd/REGISTRY.json：{exc}")]
+    return arch_schema.check_prd(block, entries)

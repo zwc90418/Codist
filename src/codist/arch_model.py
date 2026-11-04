@@ -1,4 +1,4 @@
-"""ARCH 组件/层映射：42 模块到恰好一个组件与一个合法层（REQ-85）。"""
+"""ARCH 组件/层映射：每个模块恰好一个组件与一个合法层（REQ-85）。"""
 
 from __future__ import annotations
 
