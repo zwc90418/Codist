@@ -158,6 +158,8 @@
 
 `W_` 开头的是 warning 码（只提醒，不单独改变拒绝/放行口径），单独列在下面的 warning 表。
 
+“已声明模块”的解析口径（`E_STEP_CMD_UNRESOLVED`）：`architecture.modules[].path_prefix` 既可以是包目录（`src/codist/demo` → `codist.demo`），也可以是单文件（`src/codist/plan.py` → `codist.plan`）；两种都按点号模块名参与判定。判定实现只做“`src` 前缀剥离 + 目录拼接 + `.py` 后缀剥离”，不做 `path_prefix` 的最长前缀归属判定（写权仍由 `ownership` 单独判）。`tests/test_drawing_selfproof.py::ModuleResolutionTest` 锁住文件/目录前缀都解析、未声明模块仍拒。
+
 ### discover 证据口径（`E_AC_NOT_EXECUTED` 的唯一放宽方向）
 
 整仓 `unittest discover` 覆盖它 `-s/-t/-p` 范围内能发现的用例：当一条 AC 的 `verify.cmd` 是**恰好一个**、来源文件能被解析出来且确实落在该范围内的 unittest 目标时，认领它的任务里有一个 `{python} -m unittest discover ...` 步骤就算执行过它（P0 口径，`tests/test_deliverable_trace.py::DiscoverCoverageTest` 锁住）。

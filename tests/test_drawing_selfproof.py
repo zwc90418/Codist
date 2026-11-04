@@ -170,5 +170,37 @@ class ExecutabilityFixtureTest(unittest.TestCase):
         self.assertNotIn("E_PREREQUISITE_UNKNOWN", [item["code"] for item in findings])
 
 
+class ModuleResolutionTest(unittest.TestCase):
+    """``E_STEP_CMD_UNRESOLVED`` 的“已声明模块 path_prefix”口径。
+
+    判定实现早先只把目录前缀翻成点号模块名；单文件前缀会拼成 ``codist.plan.py``，
+    于是“已声明模块”的命令永远解析不到。§8.16 的口径是“已声明模块 path_prefix
+    下的模块”，两种前缀都算已声明；这里锁住文件前缀能解析、未声明模块仍被拒。
+    """
+
+    def _block(self, prefix: str, command: str) -> dict:
+        block = strict_drawing()
+        for module in block["architecture"]["modules"]:
+            module["path_prefix"] = prefix
+        block["tasks"][0]["steps"].append({
+            "n": 99,
+            "action": "在已声明模块上跑一条命令",
+            "run": {"id": "C-99", "cmd": command, "expect_exit": 0},
+        })
+        return block
+
+    def test_file_prefix_resolves_its_module_command(self) -> None:
+        block = self._block("src/codist/demo.py", "{python} -m codist.demo other")
+        self.assertNotIn("E_STEP_CMD_UNRESOLVED", fixture_codes(block))
+
+    def test_directory_prefix_still_resolves(self) -> None:
+        block = self._block("src/codist/demo", "{python} -m codist.demo other")
+        self.assertNotIn("E_STEP_CMD_UNRESOLVED", fixture_codes(block))
+
+    def test_undeclared_module_is_still_rejected(self) -> None:
+        block = self._block("src/codist/demo.py", "{python} -m codist.unknown other")
+        self.assertIn("E_STEP_CMD_UNRESOLVED", fixture_codes(block))
+
+
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

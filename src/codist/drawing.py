@@ -394,22 +394,49 @@ def _read_referenced_drawing(
                 )
             ),
         }
+        # 产物是 ``codist/drawing-json@1``，不含原图契约版本，wiring 还按 id 排过序；
+        # 只有同 (id, rev) 的 md 机器块也通过注册核验（字节未改写）时，才把
+        # “原图 schema + 声明序 wiring”带进可信 view，供 @5 引用链整链复核。
+        # md 不可信就**不猜**：宁可不做整链复核（`E_ENTRY_REF_*` 仍照常判）。
+        if (
+            markdown is not None
+            and markdown.get("drawing_id") == drawing_id
+            and markdown.get("revision") == revision
+            and _block_authentic(markdown, payloads)
+        ):
+            content["schema"] = markdown.get("schema")
+            architecture = markdown.get("architecture")
+            content["architecture"] = {
+                "wiring": _dict_items(
+                    (architecture if is_dict(architecture) else {}).get("wiring")
+                ),
+                "entrypoints": content["entrypoints"],
+            }
     elif (
         markdown is not None
         and markdown.get("drawing_id") == drawing_id
         and markdown.get("revision") == revision
         and _block_authentic(markdown, payloads)
     ):
+        architecture = markdown.get("architecture")
         content = {
             "drawing_id": drawing_id,
             "revision": revision,
             "drawing_hash": drawing_hash(markdown),
             "tasks": _dict_items(markdown.get("tasks")),
             "entrypoints": _dict_items(
-                (markdown.get("architecture") if is_dict(markdown.get("architecture")) else {}).get(
-                    "entrypoints"
-                )
+                (architecture if is_dict(architecture) else {}).get("entrypoints")
             ),
+            # 原图契约版本 + 声明序 wiring：@5 的引用链整链复核要用（codex round9 P1-2）。
+            "schema": markdown.get("schema"),
+            "architecture": {
+                "wiring": _dict_items(
+                    (architecture if is_dict(architecture) else {}).get("wiring")
+                ),
+                "entrypoints": _dict_items(
+                    (architecture if is_dict(architecture) else {}).get("entrypoints")
+                ),
+            },
         }
     else:
         return None

@@ -444,6 +444,53 @@ class ReferenceCheckTest(unittest.TestCase):
         self.assertIn("E_FIELD_MISSING", codes)
         self.assertIn("E_FIELD_UNKNOWN", codes)
 
+    def test_reference_resolution_order_is_checked_at5(self) -> None:
+        """codex round9 P1-3：@5 引用形式自己的 resolution_by 顺序也要判。"""
+        def codes_for(order: list[str]) -> list[str]:
+            block = memory_block()
+            block["schema"] = "codist/drawing@5"
+            block["tasks"].append(
+                {"task_id": "T99", "declarations": {"authority_of": ["extra#run"]}}
+            )
+            edge = dict(block["architecture"]["wiring"][0])
+            edge.update(id="W-99", to="extra#run")
+            block["architecture"]["wiring"].append(edge)
+            block["architecture"]["entrypoints"][0]["resolution_by"] = order
+            return reference_codes(block, references())
+
+        self.assertEqual(codes_for(["T01", "T99"]), [])
+        self.assertEqual(codes_for(["T99", "T01"]), ["E_RESOLUTION_ORDER"])
+
+    def test_referenced_final_chain_is_rechecked_when_view_carries_contract(self) -> None:
+        """codex round9 P1-2：view 带原图 schema+声明序 wiring 时，@5 最终入口整链复核生效。"""
+        def final_view(order: list[str]) -> dict:
+            view = referenced_drawing(
+                drawing_id="DRW-0002",
+                created_by="T03",
+                entry_overrides={"resolution_by": order},
+            )
+            view["schema"] = "codist/drawing@5"
+            view["tasks"] = [
+                {"task_id": "T01", "declarations": {"authority_of": ["demo#run"]}},
+                {"task_id": "T02", "declarations": {"authority_of": ["extra#run"]}},
+                {"task_id": "T03", "declarations": {"authority_of": ["main#run"]}},
+            ]
+            view["architecture"] = {
+                "wiring": [
+                    {"id": "W-01", "from": "entrypoint:EP-01", "to": "demo#run"},
+                    {"id": "W-02", "from": "demo#run", "to": "extra#run"},
+                ]
+            }
+            return view
+
+        self.assertEqual(
+            reference_codes(memory_block(), references(final_view(["T01", "T02"]))), []
+        )
+        self.assertEqual(
+            reference_codes(memory_block(), references(final_view(["T02", "T01"]))),
+            ["E_ENTRY_REF_RESOLUTION"],
+        )
+
 
 class ChainRegistrationTest(unittest.TestCase):
     """间接目标也必须过登记核验：真实 loader 的字节适配 + ``validate_machine``。
@@ -634,7 +681,26 @@ class LoadReferencedDrawingsTest(unittest.TestCase):
                         "limits": {"timeout_s": 120},
                         "e2e": {"cmd": REF_E2E, "expect_exit": 0},
                     }
-                ]
+                ],
+                # 声明序故意与 id 序相反：产物按 id 排序，可信 view 必须还原声明序。
+                "wiring": [
+                    {
+                        "id": "W-02",
+                        "from": "entrypoint:EP-01",
+                        "to": "demo#run",
+                        "negative_case": "夹具",
+                        "e2e": {"cmd": REF_E2E, "expect_exit": 0},
+                        "negative": {"cmd": REF_E2E, "expect_exit": 2},
+                    },
+                    {
+                        "id": "W-01",
+                        "from": "demo#run",
+                        "to": "extra#run",
+                        "negative_case": "夹具",
+                        "e2e": {"cmd": REF_E2E, "expect_exit": 0},
+                        "negative": {"cmd": REF_E2E, "expect_exit": 2},
+                    },
+                ],
             },
             "handover": [
                 {
@@ -728,6 +794,32 @@ class LoadReferencedDrawingsTest(unittest.TestCase):
             self.assertEqual(
                 [entry["to_drawing"] for entry in data["handover"]], ["DRW-0001"]
             )
+
+    def test_authentic_markdown_carries_schema_and_declaration_order_wiring(self) -> None:
+        """codex round9 P1-2：可信 view 必须带原图 schema 与声明序 wiring。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root(tmp)
+            data = drawing.load_referenced_drawings(
+                self._block(), root, self._events(root)
+            )["DRW-0002@21"]
+            self.assertEqual(data["schema"], "codist/drawing@4")
+            self.assertEqual(
+                [edge["id"] for edge in data["architecture"]["wiring"]],
+                ["W-02", "W-01"],
+                "产物按 id 排序；可信 view 必须还原声明序",
+            )
+
+    def test_artifact_without_authentic_markdown_does_not_guess_contract(self) -> None:
+        """历史产物没有原图版本/声明序：md 不可信时不猜，宁可不做整链复核。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root(tmp)
+            events = self._events(root)
+            (root / "drawings" / "DRW-0002.md").unlink()
+            data = drawing.load_referenced_drawings(
+                self._block(), root, events
+            )["DRW-0002@21"]
+            self.assertNotIn("schema", data)
+            self.assertNotIn("architecture", data)
 
     def test_no_events_means_nothing_is_trusted(self) -> None:
         """没有账本事件可核验：产物与 md 都不能当证据，返回空。"""

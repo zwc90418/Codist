@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -16,7 +17,7 @@ from unittest import mock
 
 from codist import closure, closure_model, ledger_store
 
-from tests.test_milestone_close import build_root, events, run
+from tests.test_milestone_close import build_root, events, read_drawing, run, write_drawing
 
 
 class ClosureIdempotentTest(unittest.TestCase):
@@ -53,6 +54,27 @@ class ClosureIdempotentTest(unittest.TestCase):
         ):
             code, out, err = self.check()
         self.assertEqual(code, 0, out + err)
+
+    def test_changed_evidence_appends_a_new_event_and_latest_wins(self) -> None:
+        """重收口：旧事件保留为历史，check 只拿最新一条判 event_digest_matches。"""
+        self.assertEqual(self.confirm()[0], 0)
+        before = [event["seq"] for event in events(self.root)
+                  if event["type"] == "milestone.closed"]
+        self.assertEqual(len(before), 1)
+        block = read_drawing(self.root)
+        block["tasks"][0]["steps"][0]["run"]["cmd"] = "{python} -c print(1)"
+        write_drawing(self.root, block)
+        code, out, err = self.confirm()
+        self.assertEqual(code, 0, out + err)
+        closed = [event for event in events(self.root)
+                  if event["type"] == "milestone.closed"]
+        self.assertEqual(len(closed), 2, "证据变了必须追加新事件，旧事件不许改写")
+        self.assertEqual(closed[0]["seq"], before[0], "旧事件必须原样保留")
+        code, out, err = run(self.root, "check", "--milestone", "M1", "--json")
+        self.assertEqual(code, 0, out + err)
+        data = json.loads(out)
+        self.assertTrue(data["event_digest_matches"], data)
+        self.assertEqual(data["event"]["seq"], closed[1]["seq"], "最新事件才是当前收口")
 
     def test_check_works_while_another_writer_holds_the_lock(self) -> None:
         self.assertEqual(self.confirm()[0], 0)

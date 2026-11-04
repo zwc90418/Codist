@@ -131,7 +131,8 @@ def _events(root: Path) -> list[dict[str, Any]]:
 
 
 def _closed_event(events: Sequence[Mapping[str, Any]], milestone: str) -> dict[str, Any] | None:
-    for event in events:
+    """该里程碑**最新**一条 ``milestone.closed``（append-only：旧事件保留为历史）。"""
+    for event in reversed(events):
         payload = event.get("payload") or {}
         if event.get("type") == "milestone.closed" and payload.get("milestone_id") == milestone:
             return dict(event)
@@ -559,15 +560,20 @@ def _report(data: Mapping[str, Any], command: str, as_json: bool, *,
 
 
 def confirm(milestone: str, root: Path, as_json: bool = False) -> int:
+    """收口：证据不变时幂等；证据变了就**追加**一条新 ``milestone.closed``。
+
+    ``milestone.closed`` 是 append-only 历史：同一里程碑可以有多条，``check`` 只拿
+    **最新**一条的 ``evidence_digest`` 判 ``event_digest_matches``，旧事件原样保留。
+    这样重收口（图升版/证据变化后）不必删旧事件，也不会把历史改写成“当前”。
+    """
     root = Path(root).resolve()
     data = _collect(root, milestone)
     digest, event = data["digest"], data["event"]
     if data["gaps"]:
         _report(data, "confirm", as_json)
         return 2
-    if event is not None:
-        # 已收口 = 事件是历史事实：按 milestone_id 幂等，不再用本次 digest 去改写历史。
-        # digest 是否一致由 check/confirm 的 event_digest_matches 字段报告（见 _public）。
+    if event is not None and ((event.get("payload") or {}).get("evidence_digest") == digest):
+        # 同一证据重复 confirm：事件是历史事实，不追加、不改写。
         _report(data, "confirm", as_json, idempotent=True)
         return 0
     appended = False
@@ -575,7 +581,9 @@ def confirm(milestone: str, root: Path, as_json: bool = False) -> int:
     try:
         with ledger.locked():
             existing = _closed_event(ledger.events(), milestone)
-            if existing is not None:
+            if existing is not None and (
+                (existing.get("payload") or {}).get("evidence_digest") == digest
+            ):
                 event = existing
             else:
                 event = ledger.append(
@@ -587,8 +595,8 @@ def confirm(milestone: str, root: Path, as_json: bool = False) -> int:
         _print_fix(exc.code)
         return 2
     if not appended:
-        # 竞争窗口：进入前没看到事件，锁内发现另一个写者已收口。
-        # 与前面的幂等分支同一口径：按 milestone_id 退 0，不写、不改历史。
+        # 竞争窗口：进入前没看到事件，锁内发现另一个写者已用同一证据收口。
+        # 与前面的幂等分支同一口径：退 0，不写、不改历史。
         data["event"] = event
         _report(data, "confirm", as_json, idempotent=True)
         return 0

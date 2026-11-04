@@ -284,6 +284,21 @@ class DiscoverCoverageTest(unittest.TestCase):
             ["E_AC_NOT_EXECUTED"],
         )
 
+    def test_discover_value_option_without_a_value_is_not_coverage(self) -> None:
+        """codex round9 P1-1：``discover -p/-s/-t`` 缺值时真实 CLI 退 2，不能按默认范围认覆盖。"""
+        for step in (
+            "{python} -m unittest discover -p",
+            "{python} -m unittest discover -s",
+            "{python} -m unittest discover -t",
+            "{python} -m unittest discover -s tests -t . -p",
+            "{python} -m unittest discover -p -s tests",
+        ):
+            with self.subTest(step=step):
+                self.assertEqual(
+                    self._with_ac("{python} -m unittest tests.test_arch_schema", step),
+                    ["E_AC_NOT_EXECUTED"],
+                )
+
     def test_target_with_extra_options_is_not_covered(self) -> None:
         self.assertEqual(
             self._with_ac(

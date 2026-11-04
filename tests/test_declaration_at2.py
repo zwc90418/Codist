@@ -58,6 +58,14 @@ def reissue_at2(block: dict, revision: int | None = None) -> dict:
     copy_block = copy.deepcopy(block)
     copy_block["schema"] = "codist/drawing@2"
     copy_block["revision"] = block["revision"] if revision is None else revision
+    # @5 的 resolution_by 是数组；@2 只接受单字符串。隔离副本是“把现行图按 @2 重放”，
+    # 所以要把多跳数组降成单跳字符串（取第一跳），否则结构层会先报 E_TYPE_MISMATCH。
+    for entry in (copy_block.get("architecture") or {}).get("entrypoints") or []:
+        resolution = entry.get("resolution_by")
+        if isinstance(resolution, list):
+            entry["resolution_by"] = resolution[0] if resolution else None
+            if entry["resolution_by"] is None:
+                entry.pop("resolution_by", None)
     copy_block.pop("confirmation", None)
     copy_block["confirmation"] = {
         "by": "operator",
@@ -110,7 +118,11 @@ def prepare_isolated_root(root: Path, block: dict) -> Path:
 class DeclarationAt2Test(unittest.TestCase):
     def test_at2_copy_passes_full_in_isolation(self) -> None:
         before = digest_files(ROOT)
-        block = reissue_at2(read_block())
+        real = read_block()
+        # 用“真图 revision + 1”的隔离副本：registry/账本里没有这一版，
+        # 先写一条同 (id, rev, hash) 的 validated 事件把它变成“已注册重放”，
+        # 才不会被“首次注册必须 @5”挡住（@2 的 legacy 判定要验的就是重放路径）。
+        block = reissue_at2(real, real["revision"] + 1)
         self.assertEqual(block["schema"], "codist/drawing@2")
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "repo"
@@ -128,7 +140,7 @@ class DeclarationAt2Test(unittest.TestCase):
 
     def test_same_copy_under_at1_does_not_judge_the_closed_set(self) -> None:
         block = copy.deepcopy(read_block())
-        block["schema"] = "codist/drawing@1"  # 现行真图是 @2；这条只测 @1 的兼容
+        block["schema"] = "codist/drawing@1"  # 现行真图是 @5；这条只测 @1 的兼容
         block["tasks"][0]["declarations"]["forced"] = ["legacy.py"]
         findings = drawing.validate_machine(block, stage="list")
         self.assertNotIn("E_DECL_UNKNOWN", codes_of(findings))
@@ -140,8 +152,8 @@ class DeclarationAt2Test(unittest.TestCase):
         reissued = reissue_at2(block, block["revision"] + 1)
         after = hashlib.sha256(path.read_bytes()).hexdigest()
         self.assertEqual(before, after, "读块与重签不得改真仓库文件")
-        self.assertEqual(block["schema"], "codist/drawing@2")
-        self.assertGreaterEqual(block["revision"], 15)
+        self.assertEqual(block["schema"], "codist/drawing@5")
+        self.assertGreaterEqual(block["revision"], 22)
         self.assertEqual(reissued["revision"], block["revision"] + 1)
         self.assertNotEqual(drawing_hash(block), drawing_hash(reissued))
 

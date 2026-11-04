@@ -57,6 +57,9 @@ _DISCOVER_OPTS = {
     "-p": "pattern", "--pattern": "pattern",
 }
 _DEFAULT_PATTERN = "test*.py"
+#: “给了带值选项但没给值”的哨兵。真实 unittest 会在 argparse 阶段退 2，
+#: 这种命令**不能**按默认值当成覆盖整个范围（codex round9 P1-1）。
+_MISSING_VALUE = "\x00<missing>"
 
 _CommandKey = tuple[str, tuple[str, ...], tuple[tuple[str, str], ...]]
 
@@ -76,9 +79,13 @@ def _unittest_key(tokens: list[str]) -> tuple[tuple[str, ...], tuple[tuple[str, 
     while position < len(tokens):
         token = tokens[position]
         if token in UNITTEST_VALUE_OPTS:
-            value = tokens[position + 1] if position + 1 < len(tokens) else ""
-            options.append((token, value))
-            position += 2
+            if position + 1 < len(tokens) and not tokens[position + 1].startswith("-"):
+                options.append((token, tokens[position + 1]))
+                position += 2
+            else:
+                # 选项缺值：真实 CLI 会退 2（argparse 拒绝），不能按默认范围判覆盖。
+                options.append((token, _MISSING_VALUE))
+                position += 1
             continue
         if token in UNITTEST_NOISE:
             position += 1
@@ -121,6 +128,8 @@ def _discover_scope(key: _CommandKey) -> tuple[str, str, str] | None:
     """discover 步骤的 ``(start, top, pattern)``；出现未知/收窄选项或多目标时返回 ``None``。"""
     if not _discover_marked(key) or key[1]:
         return None
+    if any(value == _MISSING_VALUE for _option, value in key[2]):
+        return None  # 带值选项缺值：真实 discover 会退 2，不认覆盖
     start = top = pattern = None
     for option, value in key[2][1:]:
         kind = _DISCOVER_OPTS.get(option)
@@ -540,6 +549,14 @@ def _authority_owners(tasks: dict[str, dict[str, Any]]) -> dict[str, str]:
 
 
 def _module_names(block: dict[str, Any]) -> set[str]:
+    """已声明模块 → 可被 ``python -m`` 点名的模块名。
+
+    ``path_prefix`` 既可以是包目录（``src/codist/demo`` → ``codist.demo``），也可以
+    是单文件（``src/codist/plan.py`` → ``codist.plan``）。早先的实现只处理目录，
+    文件前缀会拼成 ``codist.plan.py``，于是“已声明模块”的命令永远解析不到——与
+    §8.16 “已声明模块 path_prefix 下的模块”这条判据不符，是判定实现的缺陷，不是
+    口径收紧/放宽（``tests/test_drawing_selfproof.py::ModuleResolutionTest`` 锁住）。
+    """
     result: set[str] = set()
     for module in items(arch_of(block).get("modules")):
         prefix = module.get("path_prefix")
@@ -548,6 +565,9 @@ def _module_names(block: dict[str, Any]) -> set[str]:
         parts = [part for part in prefix.strip("/").split("/") if part]
         if parts and parts[0] == "src":
             parts = parts[1:]
+        if parts and parts[-1].endswith(".py"):
+            parts[-1] = parts[-1][: -len(".py")]
+        parts = [part for part in parts if part]
         if parts:
             result.add(".".join(parts))
     return result
@@ -656,18 +676,40 @@ def _wiring_owners(
     return {owners[target] for target in targets if is_str(target) and target in owners}
 
 
+def _target_owner_sequence(
+    entry_id: str,
+    owners: Mapping[str, str],
+    wiring: Iterable[dict[str, Any]],
+) -> list[str]:
+    """本入口的 wiring 声明序里，``to`` 属主的首次触达序列（去重保序）。"""
+    sequence: list[str] = []
+    for edge in wiring:
+        if edge.get("from") != f"entrypoint:{entry_id}":
+            continue
+        target = edge.get("to")
+        owner = owners.get(target) if is_str(target) else None
+        if owner is None or owner in sequence:
+            continue
+        sequence.append(owner)
+    return sequence
+
+
 def _resolution_issue(
     entry: dict[str, Any],
     tasks: Mapping[str, dict[str, Any]],
     owners: Mapping[str, str],
     wiring: Iterable[dict[str, Any]],
+    *,
+    version: int | None = None,
 ) -> tuple[str, str] | None:
     """``resolution_by`` 的合规判定；合规返回 ``None``，否则给 ``(码, 说明)``。
 
     纯粹只看本图数据（tasks / authority 属主 / wiring），不读盘：
     - 形状（缺 / 空 / 非数组 / 非字符串）归 ``E_ENTRY_REF_CONFLICT``；
     - 重复、未知 task_id、wiring.to 属主没覆盖、凑数任务归
-      ``E_ENTRY_REF_RESOLUTION``。
+      ``E_ENTRY_REF_RESOLUTION``；
+    - ``@5`` 还要求**顺序**：数组必须与 ``wiring`` 声明序里的首次触达属主逐项
+      相等，否则 ``E_RESOLUTION_ORDER``（codex round9 P1-3；``@4`` 语义不变）。
     """
     resolution = _resolution_tasks(entry.get("resolution_by"))
     if resolution is None:
@@ -701,6 +743,14 @@ def _resolution_issue(
             f"入口 {entry_id} 的 resolution_by 里 {' / '.join(padding)} 没有认领本入口"
             "任何一条 wiring.to；删掉凑数的任务",
         )
+    if version is not None and version >= 5:
+        expected = _target_owner_sequence(entry_id, owners, wiring)
+        if resolution != expected:
+            return (
+                "E_RESOLUTION_ORDER",
+                f"入口 {entry_id} 的 resolution_by 顺序与 wiring 声明序不一致："
+                f"声明 {' → '.join(resolution)}，期望 {' → '.join(expected) or '（空）'}",
+            )
     return None
 
 
@@ -709,9 +759,11 @@ def _resolution_ok(
     tasks: Mapping[str, dict[str, Any]],
     owners: Mapping[str, str],
     wiring: Iterable[dict[str, Any]],
+    *,
+    version: int | None = None,
 ) -> bool:
-    """``resolution_by`` 合法且恰好覆盖本入口 wiring.to 属主（不多不少）。"""
-    return _resolution_issue(entry, tasks, owners, wiring) is None
+    """``resolution_by`` 合法且恰好覆盖本入口 wiring.to 属主（不多不少；``@5`` 含顺序）。"""
+    return _resolution_issue(entry, tasks, owners, wiring, version=version) is None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1050,7 +1102,7 @@ def check_references(
                 f"kind={final_entry.get('kind')!r} 不一致；引用不能改入口类别",
             )
             continue
-        issue = _resolution_issue(entry, tasks, owners, wiring)
+        issue = _resolution_issue(entry, tasks, owners, wiring, version=version)
         if issue is not None:
             add(findings, issue[0], f"{path}/resolution_by", issue[1])
             continue
@@ -1286,7 +1338,7 @@ def check_selfproof(
             invoke = command_key(final_entry.get("invoke"), declared=True)
             if not invoke:
                 continue
-            if not _resolution_ok(entry, tasks, owners, wiring):
+            if not _resolution_ok(entry, tasks, owners, wiring, version=schema_version_number):
                 continue  # resolution_by 不合规由 E_ENTRY_REF_CONFLICT/RESOLUTION 单点报
             roots = _resolution_tasks(entry.get("resolution_by")) or []
             if not roots:

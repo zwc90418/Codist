@@ -319,13 +319,19 @@ class MilestoneCloseTest(Fixture):
         self.assertEqual(code, 2, out + err)
         self.assertIn("AC-03", out)
 
-    def test_different_evidence_after_close_is_idempotent(self) -> None:
-        """已收口 = 事件是历史事实：证据再变也按 milestone_id 幂等退 0，不追加。
+    def test_changed_evidence_after_close_appends_a_new_event(self) -> None:
+        """append-only：证据变了追加一条新的 ``milestone.closed``，旧事件原样保留。
 
-        只改 revision 的冻结面归 T04 的 ``tests/test_milestone_frozen.py``：
-        closure 只判证据，不判 revision（codex P1-3）。
+        ``check`` 只拿**最新**一条判 ``event_digest_matches``（重收口）。旧语义“按
+        milestone_id 永久幂等、永不追加”无法让重收口对齐当日证据；2026-11-04 第 10 轮
+        operator 的 P4 明确要求“写新 milestone.closed、旧 seq108 标历史不删”。判据
+        （L0/L1）与冻结面不变，旧事件仍不可改写。
         """
         self.assertEqual(self.confirm()[0], 0)
+        first = [event for event in events(self.root)
+                 if event["type"] == "milestone.closed"]
+        self.assertEqual(len(first), 1)
+        first_payload = dict(first[0]["payload"])
 
         def change(block: dict) -> None:
             block["tasks"][0]["steps"].append(_step(2, "C-03", "{python} -c pass", 0))
@@ -335,8 +341,11 @@ class MilestoneCloseTest(Fixture):
         self.assertEqual(self.check()[0], 0, "新证据本身全绿")
         code, out, err = self.confirm()
         self.assertEqual(code, 0, out + err)
-        self.assertIn("已收口", out)
-        self.assertEqual(len(events(self.root)), 1, "冻结事件不能被第二条覆盖")
+        self.assertIn("已写入 milestone.closed", out)
+        closed = [event for event in events(self.root)
+                  if event["type"] == "milestone.closed"]
+        self.assertEqual(len(closed), 2, "证据变了追加新事件；旧事件不删")
+        self.assertEqual(closed[0]["payload"], first_payload, "旧事件不得被改写")
 
     def test_check_lists_every_gap(self) -> None:
         self.mutate_drawing(lambda block: block["scope"]["req_refs"].remove("REQ-02"))
