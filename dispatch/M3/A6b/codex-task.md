@@ -14,10 +14,9 @@ round 1（`codex.round1.md`）P0：评审期间工作区被督导注册。round 
   `docs/PROGRESS.md`、`docs/TODO.md`、5 个 `@6` 测试适配都已随提交落盘。
 - `tests/fixtures/close-cycle/ledger/*` 是督导**有意重置**为初始 `drawing.validated` +
   两次 close/reopen 状态并提交（`supervisor-verify.md` §4），不是待恢复的副作用。
-- `report.md` §0/§5/§6 已改为提交后的最终状态；提交 `e92f21a` 之后本会话又更新了
-  `report.md`、`codex-task.md`、`codex.md` 并新增 `codex.round3.md`（评审收尾记录，
-  工作树 ` M` / `??`，需督导补提交），除它们外工作树只剩 B1 的未跟踪目录
-  （`dispatch/DRW-0011/`、`dispatch/M3/B1a/`），它们不属于 A6b。
+- `report.md` §0/§5/§6 已改为提交后的最终状态；`e92f21a` 与 `f45f071` 已收进全部 A6b 记录。
+  当前工作树只剩 B1/B2a 的未跟踪目录以及本报告 round 4 结果行的收尾修改，它们不属于候选缺陷。
+- round 4（`codex.md`）已跑出 `P0=0 / P1=0 / P2=0`；本文件是那一轮的评审任务书，保留为记录。
 
 事实：**督导在 round 1 评审进行期间（2026-11-05T05:50+08:00）完成了三图注册**：
 

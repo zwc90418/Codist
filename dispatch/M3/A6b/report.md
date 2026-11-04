@@ -127,16 +127,21 @@ A6b 文件保留为来源记录。按硬边界，本会话没有直接改 `recei
   未跟上督导的 06:11 提交：§6 还写“M1/M2 收口待完成”（实际 seq159/160 已完成）、§5 还写
   `close-cycle` fixture 待恢复（实际督导有意重置并提交）。处置：§0/§5/§6 全部改为
   `e92f21a` 提交后的最终状态；候选内容无 finding。
-- **round 4**（`dispatch/M3/A6b/codex.md`，最终）：待填。
+- **round 4**（`dispatch/M3/A6b/codex.md`，最终）：`P0=0 / P1=0 / P2=0`。确认三候选与注册块
+  去 `confirmation` 后逐字段一致，hash / 确认签名 / JSON 产物 / REGISTRY / seq153–158 一致；
+  `@6`/pin、`_ledger_recover`、ref 链、T03 14 条 `expected` 与 X-10 绑定均无 finding；
+  seq159/160、closure 文件与 `close-cycle` fixture 的归因一致。结论“未发现未处置 P0/P1”。
 - **督导短评审**（`dispatch/M3/A6b/codex.short.md`，从 `codex-run.log` 提取；执行者是督导会话）：
   `P0=0 / P1=0 / P2=0`，5 条 P2 都是“保持/按顺序注册”的建议，结论“未发现未处置 P0/P1”。
   它验证了 `@6`/pin、ref rev28、EP-11 rev5、T03/D-05 与 X-10 绑定、未删 scope/交付物。
 
-## 5 `git status` 与提交 `e92f21a`
+## 5 `git status` 与提交
 
 督导在 2026-11-05T06:11:56+08:00 提交 **`e92f21a`**
-（`M3 前置 A6b: 0001 rev28/0002 rev25/0003 rev16 @6 + ARCH pin + ref rev28，M1/M2 重收口 seq159/160`）。
-该提交包含本任务的全部产物与督导的注册/重收口/测试适配：
+（`M3 前置 A6b: 0001 rev28/0002 rev25/0003 rev16 @6 + ARCH pin + ref rev28，M1/M2 重收口 seq159/160`），
+把本任务的全部产物与注册/重收口/测试适配收进 Git；随后又以 **`f45f071`**
+（`A6b 记录收尾：round3 两条记录型 P1 关闭`）收进本报告与 codex 记录。
+两个提交的内容分工：
 
 | 路径 | 谁写的 | 说明 |
 |---|---|---|
@@ -149,12 +154,14 @@ A6b 文件保留为来源记录。按硬边界，本会话没有直接改 `recei
 | `tests/test_cli_exit.py`、`tests/test_contract_checklist.py`、`tests/test_declaration_at2.py`、`tests/test_drawing_arch_pin.py`、`tests/test_review_fixes.py` | **督导** | 05:58 的 `@6` 适配（干净副本补 `arch/`、旧块降回 `@5` 去掉 pin、schema 期望改 `@6`）；不是候选交付物 |
 | `tests/fixtures/close-cycle/ledger/*` | **督导** | 06:06 后**有意重置**为初始 `drawing.validated` + 两次 close/reopen 状态并随 `e92f21a` 提交（`supervisor-verify.md` §4）；不是待恢复的副作用 |
 
-提交 `e92f21a` 之后，本会话又更新了 `dispatch/M3/A6b/report.md`、`codex-task.md`、`codex.md`
-并新增 `codex.round3.md`（评审收尾记录，工作树显示为 ` M` / `??`），需督导补提交；
-除这些 A6b 记录外，工作树只剩 B1 的未跟踪目录（`?? dispatch/DRW-0011/`、
-`?? dispatch/M3/B1a/`），与本轮 A6b 无关。
-本会话在 05:32 的 `git status` 只有三份 dry-run 的 `M` 与 `?? dispatch/M3/A6b/`；`e92f21a`
-里的非 A6b/dry-run 改动均不是本会话命令产生的。本会话没有执行任何 Git 写操作，也没有向
+`f45f071` 已把 `report.md`、`codex-task.md`、`codex.md`、`codex.round3.md` 收进 Git。
+本报告 §4 的 round 4 结果行、`codex.md` 的 round 4 输出与 `codex-task.md` 的收尾说明是在
+`f45f071` 之后补写的（工作树 ` M`），需督导随 B1 一起补提交；
+除这些 A6b 记录外，当前工作树只剩下一轮的未跟踪文件（`dispatch/DRW-0011/`、
+`dispatch/M3/B1a/`、`dispatch/M3/B2a/` 与 `src/codist/flow*.py`、`tests/test_flow_*.py`），
+与本轮 A6b 无关。
+本会话在 05:32 的 `git status` 只有三份 dry-run 的 `M` 与 `?? dispatch/M3/A6b/`；两个提交里的
+非 A6b/dry-run 改动均不是本会话命令产生的。本会话没有执行任何 Git 写操作，也没有向
 真账本 append。督导的全量测试记录见 `dispatch/M3/A6b/fullsuite.supervisor.log`：
 **1423 tests OK**（06:01）。
 
@@ -177,6 +184,7 @@ A6b 文件保留为来源记录。按硬边界，本会话没有直接改 `recei
 - `docs/PROGRESS.md` 已按 rev28/rev25/rev16 与 seq154/157/158 重生成；`docs/TODO.md` 已关闭
   A6b 的两条欠账；`tests/fixtures/close-cycle/ledger/*` 已重置并经全量测试确认。
 - 全量 **1423 tests OK**；9 图 `audit` 全 0；`plan --check` 一致；`ledger verify --full` 0。
-- 提交：**`e92f21a`**（06:11:56）。提交后工作树只剩 B1 的未跟踪目录，A6b 已收口。
+- 提交：**`e92f21a`**（06:11:56，主产物）+ **`f45f071`**（记录收尾，round3 两条 P1 关闭）；
+  之后只剩本报告 round 4 结果行待随 B1 补提交，A6b 已收口。
 
 督导复核记录见 `dispatch/M3/A6b/supervisor-verify.md`；下一轮是 **B1（M3 三张 `@6` 图纸）**。

@@ -1,9 +1,11 @@
-﻿P0=0 / P1=2 / P2=0
+P0=0 / P1=0 / P2=0
 
-- [P1] [report.md](<仓库根>/dispatch/M3/A6b/report.md:184)–[report.md](<仓库根>/dispatch/M3/A6b/report.md:190)：仍称 M1/M2 收口待完成，但当前账本已有 `milestone.closed` seq159/160，且 [M1 closure](<仓库根>/docs/closure/M1.json:2489) / [M2 closure](<仓库根>/docs/closure/M2.json:1220) 已记录对应序号。→ 刷新 §6 及最终状态说明，记录 seq159/160。
+已只读核对：
 
-- [P1] [report.md](<仓库根>/dispatch/M3/A6b/report.md:166)：报告称 `tests/fixtures/close-cycle/ledger/*` 待恢复，但该副本的时间戳、事件哈希和 HEAD 已随 A6b 提交保留。→ 恢复基线，或明确证明这是有意更新并同步报告；不得作为候选证据。
+- 三份候选与注册机器块去掉 `confirmation` 后逐字段一致；三组 hash、确认签名、JSON 产物、REGISTRY、账本 seq153–158 一致。
+- `@6` schema、ARCH-0001 rev3 pin、模块/层集合及 `_ledger_recover` 修法一致。
+- EP-09/10、EP-03、EP-11 引用目标存在且签名一致，无循环。
+- T03/D-05 覆盖 rev24/26/27/28；14 条 `expected` 均绑定真实 `run`，X-10 绑定 C-17。
+- seq159/160、closure 文件及 close-cycle fixture 与报告归因一致；A6b 相关路径无未提交改动。当前未跟踪目录均属其他工作（DRW-0011、B1a、B2a）。
 
-已核对：三份候选与注册机器块去掉 `confirmation` 后逐字段一致；三份 `drawing_hash`、JSON 产物、registry、账本 seq154/157/158 一致；`@6` pin、ARCH 模块/层子集、引用入口及无循环、T03 14 条 `expected` 的真实 `run`、D-05 rev24/26/27/28 收据均无问题。未运行会写账本的检查命令。
-
-存在上述 2 条未处置 P1；未发现 P0。
+未发现未处置 P0/P1。
