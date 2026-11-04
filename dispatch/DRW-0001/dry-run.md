@@ -170,3 +170,56 @@
 ## DRW-0001 rev25（handover-only）
 
 rev25 只加 handover[]（plan_model/milestones/plan → DRW-0004，ledger_store → DRW-0010），不改需求、范围、任务与模块；无新增编号缺口。
+
+## DRW-0001 rev26 干跑段（`@5` 收口口径）
+
+> 对象：`drawings/DRW-0001.md`，`revision=26`、`schema=codist/drawing@5`、钉 `PRD-0001` rev17（`fbf19548…`）。
+> 基线：`dispatch/M1/audit/DRW-0001.before.json`（rev25，`as_if_schema=@5`，101 条：`E_DELIVERABLE_NO_REQ` 70 / `E_AC_NOT_EXECUTED` 10 / `E_ENTRY_CROSS_AUTHORITY` 9 / `E_E2E_MISMATCH` 6 / `E_WIRING_UNWALKED` 6）。
+> 做法：按 `docs/DRAWING-CODES.md` §8.16 的判据逐条处置；只用“补真实回指 / 补真跑步骤 / 声明本图内解析归属 / 对齐 e2e 与 invoke”，不改校验器、不放宽判据、不删 AC 与交付物。
+> 本节编号接续 rev24 的 1–6，避免 `drawing_relations` 的缺口编号重复。
+
+## 缺口清单（rev26，编号 7–12）
+
+7. `E_DELIVERABLE_NO_REQ` 70 条：46 个交付物全都没有 `req_refs`（T01 18、T02 3、T04 5、T05 7、T06 3、T07 6、T03 4），连带 24 条“任务认领了 REQ 但没有任何交付物回指它”。
+8. `E_AC_NOT_EXECUTED` 10 条：AC-01（T01/T03）、AC-06（T01/T02/T04/T03）、AC-64（T02）、AC-29（T03）、AC-63（T03）没有任何步骤跑 `verify.cmd`。
+9. `E_ENTRY_CROSS_AUTHORITY` 9 条：EP-01/02/03 的链穿过 T02 的 `ledger_recover#_recover`；EP-04/EP-08/EP-09 的链穿过 T01 的 `ledger_store#events` / `ledger_codes#spec`。
+10. `E_E2E_MISMATCH` 6 条：EP-01/02/03/05/06/09 的 e2e 与 invoke 不是同一签名。
+11. `E_WIRING_UNWALKED` 6 条：W-01/W-03/W-06/W-11/W-12/W-22 的创建者下游没有步骤执行入口 invoke。
+12. 版本门：首次注册的新 revision 必须 `@5` 且钉最新已注册 PRD（rev17）；`scope` 里 REQ-06 属 M3（`docs/plan.milestones.json`），本图没有任何交付物兑现它。
+
+## 处置（rev26）
+
+| # | 缺口 | 处置 |
+|---|---|---|
+| 7 | 46 个交付物没有回指 | 逐条补真实 `req_refs`（T01 15 条、T02 3、T04 5、T05 7、T06 3、T07 6、T03 4）；T01 的 D-12/D-13/D-18（回归基线、基线门禁、`.gitignore` 卫生）与 T03 的 D-04（REQ-44 干跑记录，机器门禁归 DRW-0002/T07）登记 `infrastructure{owner:"supervisor",reason}`；T03 新增 D-05 集成收据承接 REQ-03/20/54/55 的复跑 |
+| 8 | 10 条 AC 没有步骤执行 | T01 加 C-24（rotate --force）、C-25（verify --full）；T02 加 C-24、C-25（recover）；T04 加 C-24；T03 加 C-24…C-29（rotate / verify / recover / DSH e2e / propose / test_ledger_read）；全部进 `done_when.evidence` 与 `expected` |
+| 9 | 9 条入口跨属主 | 用 `@5` 有序 `resolution_by`：EP-01/02/03 `["T02"]`，EP-04/08/09 `["T01"]`；判据不放松，`resolution_by` 只写本图真实 task_id |
+| 10 | 6 条 e2e 签名不一致 | EP-01/02/03/09 的 e2e 改成与被声明 invoke 同签名（`[--root PATH]` 剥掉后的基本形态）；EP-05/EP-06 的 invoke 写成与 e2e 完全一致的实跑形态（M2 已有先例）；EP-09 的 invoke 取只读的 `check`，`confirm` 的写路径由 T06 的测试收据证明 |
+| 11 | 6 条 wiring 没走到 | 由缺口 8/10 新增的真跑步骤走到：W-01←T01/C-24、W-03←T01/C-25、W-06←T02/C-25、W-11←T05/C-02、W-12←T07/C-02、W-22←T03/C-13 |
+| 12 | 版本门与 REQ-06 | `schema` 升 `codist/drawing@5`、`prd`/`traces.prd`/`prerequisite` 全部重钉 rev17；REQ-06 从 `scope` 与 T01 `traces` 移出（M1 的 32 条 REQ 未减），T03 补认领 REQ-51；范围纠偏记录见 `dispatch/DRW-0001/rev26/scope-change.md` |
+
+## 干跑结论（rev26）
+
+- 101 条逐条处置完毕；`codist.drawing audit` 实测 rev26 **0 条**（复跑见 `dispatch/M1/audit/DRW-0001.after.json` 与 `reviews/DRW-0001.rev26.md`）。
+- 没有把 `discover` 当兜底：AC-01/06/29/63/64/66 都补了逐字执行的步骤；整仓 `discover` 只在既有 `done_when.evidence` 里保留。
+- 本记录先于 `confirmation.at` 落盘；时间先后由督导人工核验，机器门禁只判稿次标记与缺口处置。
+
+## DRW-0001 rev27 干跑段（clean-copy 严格门）
+
+> 对象：`drawings/DRW-0001.md`，`revision=27`、`schema=codist/drawing@5`、钉 `PRD-0001` rev17。
+> 本轮只补 rev26 注册后在“干净副本”用例里暴露的逐字 AC 步骤，其余内容不动。
+
+## 缺口清单（rev27，编号 13）
+
+13. `E_AC_NOT_EXECUTED` 在最小根（只有 `prd/ drawings/ docs/ ledger/`）上仍会报 4 条：T01 的 AC-67/AC-70 与 T04 的 AC-63/AC-70 靠整仓 `discover` 覆盖，而 `discover` 只在来源文件可解析的可证形态下才算覆盖。
+
+## 处置（rev27）
+
+| # | 缺口 | 处置 |
+|---|---|---|
+| 13 | 最小根上 4 条 AC 没有逐字步骤 | T01 加 C-26（`unittest tests.test_scope_drift`）、C-27（`unittest tests.test_cli_exit`）；T04 加 C-25（`unittest tests.test_ledger_read`）、C-26（`unittest tests.test_cli_exit`）；四条都进 `done_when.evidence` 与 `expected`（T01/X-11、T04/X-06）；不改 AC、不改 `verify.cmd`、不删 `discover` 步骤 |
+
+## 干跑结论（rev27）
+
+- 最小根上 `codist.drawing check` 实测 0 条（与 `tests.test_cli_exit` 的干净副本同一构造）。
+- 真仓库 `audit` 仍 0 条；rev26 已注册的 101 → 0 结论不受影响。

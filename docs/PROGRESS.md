@@ -5,13 +5,13 @@
 
 ## 1. 一句话现状
 
-M1 已出图并注册（DRW-0001 rev25），7 个任务全部未开工，当前任务是 **T01「跨段读取面、切段与 HEAD」**。90 条需求里 57 条已被 M1 图纸覆盖，26 条正在实施，其余 33 条只有 PRD、还没有图纸。
+M1 已出图并注册（DRW-0001 rev27），7 个任务全部未开工，当前任务是 **T01「跨段读取面、切段与 HEAD」**。90 条需求里 56 条已被 M1 图纸覆盖，25 条正在实施，其余 34 条只有 PRD、还没有图纸。
 
 ## 2. 里程碑总览
 
 | 里程碑 | 交付范围 | 图纸 | 覆盖需求 | 覆盖验收 | 状态 |
 |---|---|---|---|---|---|
-| M1 | 地基与契约 | DRW-0001 rev25 | 32 / 90 | 41 / 109 | 当前实施 |
+| M1 | 地基与契约 | DRW-0001 rev27 | 32 / 90 | 41 / 109 | 当前实施 |
 | M2 | 可执行性与收口 | DRW-0003 rev15 | 24 / 90 | 24 / 109 | 已注册 |
 | M3 | 施工闭环 | 无 | 17 / 90 | 19 / 109 | 未出图 |
 | M4 | 评审闭环（任务与制品） | 无 | 9 / 90 | 11 / 109 | 未出图 |
@@ -24,12 +24,12 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 
 | 需求 | 内容 | 来源 | 里程碑 | 状态 | 交付它的任务 |
 |---|---|---|---|---|---|
-| REQ-01 | 真值只有 ledger/ 下的 append-only JSONL（带 prev_hash 链），同一时刻只有一个物理写者。status、current_task、progress、评审待办全部由 fold(events) 派生，不落盘；快照是可删缓存，与链不一致即丢弃重建。不引入持久数据库参与任何判据。 | 用户 | M1 | 当前任务 | T01 T02 T03 T09 |
+| REQ-01 | 真值只有 ledger/ 下的 append-only JSONL（带 prev_hash 链），同一时刻只有一个物理写者。status、current_task、progress、评审待办全部由 fold(events) 派生，不落盘；快照是可删缓存，与链不一致即丢弃重建。不引入持久数据库参与任何判据。 | 用户 | M1 | 当前任务 | T01 T02 T04 T06 T03 T09 |
 | REQ-02 | 账本事件封套固定 11 字段，type 取自事件闭集（规模由代码的单一常量决定）；payload 内零时间戳（唯一例外是 prd.registered.payload.confirmed_at，它是签名事实）。hash 覆盖 v…prev_hash，不含自身；首条 prev_hash 为 64 个 0。 | 用户 | M1 | 图纸已注册 | T09 T10 |
 | REQ-03 | 谁能发起哪类事件，由一份能力表在一处判定：事件类型 → 允许角色闭集，未登记的类型一律不得发起，不默认放行给任何人；表必须覆盖事件闭集里的每个类型。被拒的发起动作本身也留痕：写一条 capability.denied，actor 记发起角色，payload 带事件类型、角色与原因，任何人不得删改。正文不枚举角色与事件的对应关系。 | 用户 | M1 | 当前任务 | T01 T03 |
 | REQ-04 | 切段用高水位，不用硬墙：段内用量达到上限的 90%（8 MiB 或 20000 条任一）时，下一次写入前必须先切段；写前未到 90%、写后超过 100% 也照常写完，不截断不回滚。触发点在追加路径，rotate --force 只是把同一动作手动化。段号与归档顺序由 seq 决定，不看时间；链跨段连续，运行期追加只读最新段；冷启动时 HEAD / snapshot 缺失按缓存重建，只有 HEAD 与链不符才追加 system.recovered。 | 用户 | M1 | 当前任务 | T01 T02 T04 T03 |
 | REQ-05 | 同一 commit 加达标环境即可在任意机器继续，机器之间不传状态文件。内容哈希的输入不得出现绝对路径、盘符、主机名、用户名、时间戳或换行风格；路径一律仓库相对 POSIX；命令一律 {python} -m ...；解释器只在启动器一处解析。 | 用户 | M1 | 当前实施图纸 | T06 T10 |
-| REQ-06 | 施工串联不并行：worker 派工 → completed → review 派工 → accepted；有 findings 则 repairing → completed → 再评审。依赖门槛是 accepted。worker 只认 current，不自己挑任务。六个非终态各有至少一条合法出口；accepted 与 skipped 两个终态的合法性由进入条件保证，不由出口保证。skipped 分 superseded 与 deferred 两种，见 REQ-40。 | 用户 | M3 | 当前任务 | T01 |
+| REQ-06 | 施工串联不并行：worker 派工 → completed → review 派工 → accepted；有 findings 则 repairing → completed → 再评审。依赖门槛是 accepted。worker 只认 current，不自己挑任务。六个非终态各有至少一条合法出口；accepted 与 skipped 两个终态的合法性由进入条件保证，不由出口保证。skipped 分 superseded 与 deferred 两种，见 REQ-40。 | 用户 | M3 | PRD 已注册 | — |
 | REQ-07 | 失败分四档：重试换道、用声明默认值推进、降级加通知、阻塞。档 1–3 永不停，只有档 4 停。blocked 不是失败，是「向你提一个必须人答的问题」，且只允许 8 个码，码外即校验拒绝。 | 用户 | M3 | PRD 已注册 | — |
 | REQ-08 | 重试与预算全部在 fold 里算，不新增可写字段：attempts 数本轮 dispatch.ended，next_retry_at 由退避表与最后一次 ended 的时间推。tick 至少每 2 s 跑一轮；退避与超时不得引入第二套重试机制；一个 tick 最多推进一个动作。 | 用户 | M5 | PRD 已注册 | — |
 | REQ-09 | dispatch 是「一次 agent 启动」：requested 记录 kind、target、runner（通道/供应商/模型）、timeout_s 与提示词的 path+sha256；ended 记录 outcome、退出码、错误分类与截断摘录。耗时由两条事件的 at 派生，不落盘。一次重派就是一条新 dispatch。 | 用户 | M3 | PRD 已注册 | — |
@@ -74,7 +74,7 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-48 | system.recovered 由工具自身（validator）在恢复路径写入，只有 validator 角色有该能力；写入前提是 HEAD 与链不符，幂等键是 (type, last_hash)，同一不一致状态只写一条。worker 与其他角色一律不得写该类事件，尝试写入必须被拒。 | 用户 | M1 | 当前实施图纸 | T02 |
 | REQ-49 | 部署方式是可编辑安装：pip install -e . 之后 {python} -m codist.* 在任何目录都能跑，不要求设置 PYTHONPATH。prerequisite 谓词闭集增加 package_installed(<name>)，用 importlib.util.find_spec 判定。是否达标以“不设 PYTHONPATH 时命令能跑通”为准。 | 用户 | M1 | 当前实施图纸 | T04 |
 | REQ-50 | rotate --force 遇到空 current 是幂等空操作：退出 0、不产生新段、不改 HEAD。只有账本目录或 current.jsonl 缺失才退出 2 并报 E_LEDGER_MISSING。空输入上不许制造空段，否则重复执行会切出无穷多个空段。 | 用户 | M1 | 当前任务 | T01 |
-| REQ-51 | 任务的 declarations 增加 import_only：仓库相对路径数组，语义是本任务只改这些文件的 import 行。越界判定把这类改动算作已声明；实现侧必须能证明 diff 只有 import 行变化，超出一行即视为新能力，须回到 authority_of 声明。测试文件的属主是它测的那个模块的属主：tests/test_<模块>.py 与 tests/test_<模块>_*.py 都随该模块的 authority 一起算已声明，不必为测试文件单开一条 authority_of。 | 用户 | M1 | 当前任务 | T01 T05 |
+| REQ-51 | 任务的 declarations 增加 import_only：仓库相对路径数组，语义是本任务只改这些文件的 import 行。越界判定把这类改动算作已声明；实现侧必须能证明 diff 只有 import 行变化，超出一行即视为新能力，须回到 authority_of 声明。测试文件的属主是它测的那个模块的属主：tests/test_<模块>.py 与 tests/test_<模块>_*.py 都随该模块的 authority 一起算已声明，不必为测试文件单开一条 authority_of。 | 用户 | M1 | 当前任务 | T01 T05 T03 |
 | REQ-52 | PRD 里以闭集形式出现的名字必须存在：事件类型、prerequisite 谓词、错误码都要在代码的对应闭集常量里；闭集规模以代码常量为唯一事实，PRD 不重复声明数字。违反只报 warning（E_REQ_REF_UNKNOWN），不拒绝注册，但必须处置。 | 用户 | M1 | 图纸已注册 | T08 |
 | REQ-53 | 每条 AC 的验收命令必须能解析：`-m codist.<模块>` 指向已存在的模块，`-m unittest tests.<模块>` 指向已存在的测试文件。解析不到只报 warning（E_AC_UNREACHABLE），不拒绝注册——需求先于实现是常态，但评审必须处置这条 warning。 | 用户 | M1 | 图纸已注册 | T08 |
 | REQ-54 | 账本读取面遇到结构损坏（seq 空洞、段重名、段缺失）时抛出带码的拒绝；读账本的每条命令（prd、drawing、milestones、plan）必须把它转成自己的退出 2 与首行 {code}: {detail}，不许漏成 3「内部错误」或 traceback，也不许在读取路径重建。空账本夹具一律删整个 ledger/：只删一段按篡改处理。缓存缺失仍按 REQ-04 重建，两条不冲突。 | 用户 | M1 | 当前任务 | T01 T04 T06 T03 |
@@ -119,7 +119,7 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 
 | 图纸 | 里程碑 | 版本 | 注册状态 | 覆盖需求 | 任务 | 入口 |
 |---|---|---|---|---|---|---|
-| DRW-0001 | M1 | rev25 | 已注册（账本 seq 88） | REQ-01 … REQ-20 | 7 个，全部未开工 | T01 |
+| DRW-0001 | M1 | rev27 | 已注册（账本 seq 147） | REQ-01 … REQ-20 | 7 个，全部未开工 | T01 |
 | DRW-0002 | M1 | rev24 | 已注册（账本 seq 142） | REQ-21 … REQ-02 | 12 个，全部未开工 | T01 |
 | DRW-0003 | M2 | rev15 | 已注册（账本 seq 138） | REQ-56 | 7 个，全部未开工 | T01 |
 | DRW-0004 | M2 | rev4 | 已注册（账本 seq 140） | REQ-73 … REQ-75 | 4 个，全部未开工 | T01 |
@@ -133,13 +133,13 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 
 | 任务 | 名称 | 依赖 | 覆盖需求 | 覆盖验收 | 交付物 | 验收项 | 状态 |
 |---|---|---|---|---|---|---|---|
-| T01 | 跨段读取面、切段与 HEAD | 无 | REQ-01 03 04 06 47 50 51 54 | AC-01 05 06 63 66 67 70 | 18 | 10 | 当前任务 |
+| T01 | 跨段读取面、切段与 HEAD | 无 | REQ-01 03 04 47 50 51 54 | AC-01 05 06 63 66 67 70 | 18 | 11 | 当前任务 |
 | T02 | 冷启动恢复与 system.recovered 的唯一写者 | T01 | REQ-01 04 48 | AC-06 07 64 | 3 | 3 | 等 T01 |
-| T04 | 派生视图迁移到跨段读取面 | T01 | REQ-04 47 54 | AC-06 63 70 | 5 | 5 | 等 T01 |
+| T04 | 派生视图迁移到跨段读取面 | T01 | REQ-04 47 54 01 | AC-06 63 70 | 5 | 6 | 等 T01 |
 | T05 | 越界判定与 import_only | T01 | REQ-51 | AC-67 | 7 | 5 | 等 T01 |
-| T06 | drawing 与 milestones 的结构损坏出口 | T01 T04 | REQ-54 | AC-70 | 3 | 2 | 等 T01 T04 |
+| T06 | drawing 与 milestones 的结构损坏出口 | T01 T04 | REQ-54 01 | AC-70 | 3 | 2 | 等 T01 T04 |
 | T07 | DSH 会话通道：本地签 cookie 与建会话 | T01 | REQ-55 | AC-71 | 6 | 4 | 等 T01 |
-| T03 | 端到端自检：切段、校验、恢复、派生与三条命令的出口 | T01 T02 T04 T05 T06 T07 | REQ-01 03 04 20 47 54 55 | AC-01 05 06 07 29 63 70 71 | 4 | 13 | 等 T01 T02 T04 T05 T06 T07 |
+| T03 | 端到端自检：切段、校验、恢复、派生与三条命令的出口 | T01 T02 T04 T05 T06 T07 | REQ-01 03 04 20 47 54 55 51 | AC-01 05 06 07 29 63 70 71 | 5 | 14 | 等 T01 T02 T04 T05 T06 T07 |
 
 ## 6. 验收覆盖
 

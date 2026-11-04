@@ -441,6 +441,27 @@ def _read_markdown_block(path: Path) -> dict[str, Any] | None:
     return parsed if parsed is not None and not findings else None
 
 
+#: 历史 revision 的正文快照目录。主 md 升版后，被引用旧 revision 的原图 schema 与
+#: 声明序 wiring 只能从这个快照拿；快照同样要过 ``drawing_hash`` 与账本事件核对。
+HISTORICAL_DRAWINGS = "drawings/archive"
+
+
+def _read_historical_block(
+    root: Path, drawing_id: str, revision: int
+) -> dict[str, Any] | None:
+    """``drawings/archive/<id>.rev<rev>.md`` 的机器块；不是该 revision 时返回 ``None``。
+
+    只认**恰好**该 revision 的快照：主 md 已升版时用它补回原图契约版本与声明序
+    wiring；快照不存在就不猜（``E_ENTRY_REF_RESOLUTION`` 照旧拒绝不可证的引用）。
+    """
+    block = _read_markdown_block(
+        root / HISTORICAL_DRAWINGS / f"{drawing_id}.rev{revision}.md"
+    )
+    if block is None or block.get("revision") != revision:
+        return None
+    return block
+
+
 def _dict_items(value: Any) -> list[dict[str, Any]]:
     return [item for item in value if is_dict(item)] if isinstance(value, list) else []
 
@@ -482,8 +503,17 @@ def _read_referenced_drawing(
     revision: int,
     index: dict[tuple[str, int], list[dict[str, Any]]],
 ) -> dict[str, Any] | None:
-    """一张被引用图的可信内容；产物/正文都核不过时返回 ``None``。"""
+    """一张被引用图的可信内容；产物/正文都核不过时返回 ``None``。
+
+    正文优先取 ``drawings/<id>.md``；主 md 已经升到别的 revision 时，退回
+    ``drawings/archive/<id>.rev<rev>.md`` 的历史正文快照。两条来源都必须通过
+    :func:`_block_authentic`（``drawing_hash`` 等于该 ``(id, rev)`` 事件），
+    所以这不是“拿文本猜契约”，而是同一份已注册内容的可核验副本。
+    """
     markdown = _read_markdown_block(root / "drawings" / f"{drawing_id}.md")
+    contract = markdown
+    if contract is None or contract.get("revision") != revision:
+        contract = _read_historical_block(root, drawing_id, revision)
     raw = _read_bytes(root / "drawings" / f"{drawing_id}.rev{revision}.json")
     artifact = _parse_json(raw)
     payloads = _artifact_payloads(index, drawing_id, revision)
@@ -509,14 +539,14 @@ def _read_referenced_drawing(
         # “原图 schema + 声明序 wiring”带进可信 view，供 @5 引用链整链复核。
         # md 不可信就**不猜**：宁可不做整链复核（`E_ENTRY_REF_*` 仍照常判）。
         if (
-            markdown is not None
-            and markdown.get("drawing_id") == drawing_id
-            and markdown.get("revision") == revision
-            and _block_authentic(markdown, payloads)
+            contract is not None
+            and contract.get("drawing_id") == drawing_id
+            and contract.get("revision") == revision
+            and _block_authentic(contract, payloads)
         ):
-            content["schema"] = markdown.get("schema")
-            content["milestone"] = markdown.get("milestone")
-            architecture = markdown.get("architecture")
+            content["schema"] = contract.get("schema")
+            content["milestone"] = contract.get("milestone")
+            architecture = contract.get("architecture")
             content["architecture"] = {
                 "wiring": _dict_items(
                     (architecture if is_dict(architecture) else {}).get("wiring")
@@ -524,23 +554,23 @@ def _read_referenced_drawing(
                 "entrypoints": content["entrypoints"],
             }
     elif (
-        markdown is not None
-        and markdown.get("drawing_id") == drawing_id
-        and markdown.get("revision") == revision
-        and _block_authentic(markdown, payloads)
+        contract is not None
+        and contract.get("drawing_id") == drawing_id
+        and contract.get("revision") == revision
+        and _block_authentic(contract, payloads)
     ):
-        architecture = markdown.get("architecture")
+        architecture = contract.get("architecture")
         content = {
             "drawing_id": drawing_id,
             "revision": revision,
-            "drawing_hash": drawing_hash(markdown),
-            "tasks": _dict_items(markdown.get("tasks")),
+            "drawing_hash": drawing_hash(contract),
+            "tasks": _dict_items(contract.get("tasks")),
             "entrypoints": _dict_items(
                 (architecture if is_dict(architecture) else {}).get("entrypoints")
             ),
             # 原图契约版本 + 声明序 wiring：@5 的引用链整链复核要用（codex round9 P1-2）。
-            "schema": markdown.get("schema"),
-            "milestone": markdown.get("milestone"),
+            "schema": contract.get("schema"),
+            "milestone": contract.get("milestone"),
             "architecture": {
                 "wiring": _dict_items(
                     (architecture if is_dict(architecture) else {}).get("wiring")

@@ -859,6 +859,59 @@ class LoadReferencedDrawingsTest(unittest.TestCase):
                 drawing.load_referenced_drawings(self._block(), root, events), {}
             )
 
+    def test_historical_snapshot_restores_contract_after_main_md_advances(self) -> None:
+        """主 md 升版后，旧 revision 的原图 schema 与声明序 wiring 由历史快照补回。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root(tmp)
+            events = self._events(root)
+            archive = root / "drawings" / "archive"
+            archive.mkdir()
+            (root / "drawings" / "DRW-0002.md").replace(
+                archive / "DRW-0002.rev21.md"
+            )
+            advanced = json.loads(json.dumps(self.reference_block))
+            advanced["revision"] = 22
+            (root / "drawings" / "DRW-0002.md").write_text(
+                drawing_markdown(advanced), encoding="utf-8"
+            )
+            data = drawing.load_referenced_drawings(
+                self._block(), root, events
+            )["DRW-0002@21"]
+            self.assertEqual(data["schema"], "codist/drawing@4")
+            self.assertEqual(
+                [edge["id"] for edge in data["architecture"]["wiring"]],
+                ["W-02", "W-01"],
+            )
+
+    def test_historical_snapshot_must_match_the_registered_hash(self) -> None:
+        """快照被改过（hash 对不上事件）时仍不猜：view 不带 schema 与声明序 wiring。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root(tmp)
+            events = self._events(root)
+            archive = root / "drawings" / "archive"
+            archive.mkdir()
+            (root / "drawings" / "DRW-0002.md").replace(
+                archive / "DRW-0002.rev21.md"
+            )
+            advanced = json.loads(json.dumps(self.reference_block))
+            advanced["revision"] = 22
+            (root / "drawings" / "DRW-0002.md").write_text(
+                drawing_markdown(advanced), encoding="utf-8"
+            )
+            snapshot = archive / "DRW-0002.rev21.md"
+            block = json.loads(
+                snapshot.read_text(encoding="utf-8")
+                .split("```codist-drawing\n", 1)[1]
+                .rsplit("\n```", 1)[0]
+            )
+            block["title"] = "改过的快照"
+            snapshot.write_text(drawing_markdown(block), encoding="utf-8")
+            data = drawing.load_referenced_drawings(
+                self._block(), root, events
+            )["DRW-0002@21"]
+            self.assertNotIn("schema", data)
+            self.assertNotIn("architecture", data)
+
     def test_tampered_artifact_falls_back_to_registered_markdown(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = self._root(tmp)

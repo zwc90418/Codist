@@ -1,7 +1,19 @@
 # 待办（等图纸或后续里程碑处理）
 
 > 这里只记**已确认要做、但现在不做**的项；每条写清触发时机与验收方式。
-> 当前阶段（2026-11-03 第 7 轮）：PRD-0001 **rev16**（`501671f3…`，89 条需求 / 108 条验收）已注册；M2 已收口（账本 seq 108）；DRW-0005 **rev5 已注册**（`codist/drawing@4`，`operator.override` seq 115、`drawing.validated` seq 116、`drawing_hash=d05a0f83…`）。round6 的 P1（EP-04 把 DRW-0002 的既有 CLI 记成本图创建）已由 `@4` 引用形式关闭；round6 的 P2（文档与欠账未同步）在本轮 R3 关闭；codex round7/7b/7c 已复审（结论：EP-04 引用语义成立、无未处置 P1）。以下旧条目（rev2–rev4 时期）保留原文作为历史，当前状态以「M2 补做（2026-11-03）」段与 `docs/HANDOFF_TWO_MACHINES.md` §1 为准。
+> 当前阶段（2026-11-03 第 7 轮）：PRD-0001 **rev16**（`501671f3…`，89 条需求 / 108 条验收）已注册；M2 已收口（账本 seq 108）；DRW-0005 **rev5 已注册**（`codist/drawing@4`，`operator.override` seq 115、`drawing.validated` seq 116、`drawing_hash=d05a0f83…`）。round6 的 P1（EP-04 把 DRW-0002 的既有 CLI 记成本图创建）已由 `@4` 引用形式关闭；round6 的 P2（文档与欠账未同步）在本轮 R3 关闭；codex round7/7b/7c 已复审（结论：EP-04 引用语义成立、无未处置 P1）。以下旧条目（rev2–rev4 时期）保留原文作为历史，当前状态以「第 13 轮状态」段与 `docs/HANDOFF_TWO_MACHINES.md` §1 为准。
+
+## 第 13 轮状态（2026-11-04，M1 在 `@5` 下收口）
+
+> 事实：`DRW-0001` **rev27**（`codist/drawing@5`，`drawing_hash=1e3a792d…`，override **146** / validated **147**；rev26 是同一轮的初版，override 144 / validated 145）；`audit` 从 **101 → 0**；M1 重收口为 `milestone.closed` **seq 148**（旧 seq 75 原样保留为历史），`closure check --milestone M1` → `ok:true`、`gaps:[]`、`event_digest_matches:true`；M2 的 seq 143 与 `DRW-0002/0003` 未动（两图 `audit` 仍 0）。范围纠偏：REQ-06（`plan.milestones.json` 属 M3）移出本图 `scope`，M1 的 32 条 REQ 一条未减（记录：`dispatch/DRW-0001/rev26/scope-change.md`）。工具补一条：`drawings/archive/<id>.rev<rev>.md` 历史正文快照是被引用旧 revision 的可核验契约来源（必须过 `drawing_hash` 与账本事件，不猜，两条用例锁住）。
+
+| 仍开着的欠账 | owner | 到期 |
+|---|---|---|
+| claims 条款级（REQ-76，约 500 条）仍未逐条判定；M1 收口只到章节级 | supervisor | M3 开工前 |
+| `E_ENTRY_RELABELED` 只覆盖“逐字同签名”，不覆盖“同 CLI 不同子命令”的家族边界（契约范围问题） | operator | 下一张要登记“同 CLI 不同子命令”入口的 `@5` 图注册前 |
+| `DRW-0002` / `DRW-0003` 仍引用 `DRW-0001` rev25；rev26/27 之后靠历史快照证明原图 `@2` 契约 | supervisor | 两张图下次升版时把 `ref.revision` 升到最新 |
+| `DRW-0001` T03 的收据只覆盖 rev24/rev26/rev27 的复跑；`T03/D-05` 是 rev26 新增的交付物 | supervisor | `DRW-0001` 下次升版 |
+| `DRW-0001` 的 `expected[]` 里仍有只写 prose 的收据；`E_AC_NOT_EXECUTED` 已逐字，但 `expected` 未逐条绑 `run` | supervisor | 下次 `@5` 图升版时随字段认领一起收紧 |
 
 ## 需求与可追溯性
 

@@ -1,6 +1,6 @@
 # 双机交接（codist）
 
-> 更新时间：**2026-11-03**。分支 `main`；交接 HEAD 一律以 `git rev-parse HEAD` 为准（§1 的 hash 只是本文写入时的快照）。
+> 更新时间：**2026-11-04（第 13 轮收口后）**。分支 `main`；交接 HEAD 一律以 `git rev-parse HEAD` 为准（§1 的 hash 只是本文写入时的快照）。
 > 本文写"换机后怎么继续"，以及**当前哪些事没做完、为什么**。旧的设计史看 `docs/HANDOFF.md`；派工与评审判据看 `docs/HANDOFF-SUPERVISOR.md`；未关闭项看 `dispatch/M1-CLOSE/issue-inventory.md`。
 > 仓库内不写机器路径、主机名、凭据：本文一律用 `{python}`、`<仓库根>`、`$DSH_HOME` 这类占位。
 
@@ -18,23 +18,23 @@ cd Codist
 {python} -m codist.plan --check
 ```
 
-预期：测试 **1268 tests OK / 0 skip**（2026-11-04 第 12 轮实测）；四条校验命令都 **pass / exit 0**；`ledger verify --full` 0；`plan --check` 打印"与派生结果一致"。
+预期：测试 **1270 tests OK / 0 skip**（2026-11-04 第 13 轮实测；比第 12 轮多 2 条历史正文快照用例）；四条校验命令都 **pass / exit 0**；`ledger verify --full` 0；`plan --check` 打印"与派生结果一致"。
 
 `{python}` 必须是 **≥3.12 的真实解释器**（Windows 上别用应用商店别名）。缺 `ledger/HEAD.json` 是正常的（忽略文件，冷启动重建）。
 
-## 1. 当前权威状态（2026-11-04，第 12 轮收口后）
+## 1. 当前权威状态（2026-11-04，第 13 轮收口后）
 
 | 对象 | 值 |
 |---|---|
 | PRD | `PRD-0001` **rev17**（`fbf19548…`，账本 seq 121），90 REQ / 109 AC（rev17 新增 REQ-90/AC-109） |
 | M2 图（最新注册） | 7 张全 `audit 0`：`DRW-0003` rev15（`@5`，`a54df381…`，136/138；rev14 的 130/131 是历史）、`DRW-0004` **rev4**（`@5`，`3c63285b…`，**139/140**；rev3 的 119/120 是历史）、`DRW-0005` rev5（`@4`，`d05a0f83…`，115/116）、`DRW-0007` rev3（`@5`，`68d02b9c…`，126/127）、`DRW-0008` rev4（`@5`，`aafd1854…`，128/129）、`DRW-0009` rev2（`@4`，`48680a97…`，117/118）、`DRW-0010` rev3（`@5`，122/123） |
-| 其它已注册图 | `DRW-0001` rev25（`@2`，红线不动，audit 101 不变）、`DRW-0002` **rev24**（`@5`，`641481f1…`，**141/142**；rev23 的 135/137、rev22 的 132/133 是历史；M1 图，第 12 轮按 operator A 授权升版） |
-| 账本 | **143 条事件**（append-only；`ledger/current.jsonl` 是唯一真值；seq 108 = 旧 M2 收口（历史、未改）；seq 134 = 第 2 次 M2 收口（历史）；**seq 143 = 当前 M2 收口**；139/141 override、140/142 validated） |
-| 测试 | **1268 个离线测试，0 skip**（第 12 轮复跑，与第 11 轮同数：本轮只改图纸与文档，没有加测试） |
-| 门禁 | `ledger verify --full` / `plan --check` / `claims check` / `sources check --prd prd/PRD-0001.md` / `portability check --all`（清理 0、冻结 69）/ 9 张图 `drawing check --stage list` = **全 exit 0**（2026-11-04 第 12 轮复核） |
-| M1 收口摘要 | seq 75 历史值 `ea5c7ec5…`；DRW-0002 rev22 改变了 M1 的证据面，`event_digest_matches` 仍为 `false`。第 12 轮**不重收口 M1**（预算只给 M2 一条 `milestone.closed`；是否重收口 M1 归 operator，见 `docs/TODO.md`） |
-| M2 收口摘要 | **`milestone.closed` seq 143，`evidence_digest = 26f17654…`；`event_digest_matches = true`、`gaps = []`、`ok = true`**（L0 24 REQ / 24 AC；L1 **78** 任务证据 / 24 AC 证据）。旧 seq 108（`568d71b3…`）与 seq 134（`20bd7597…`）原样保留为历史 |
-| 交接 HEAD | **以 `git rev-parse HEAD` 为准**；第 12 轮提交见 `dispatch/M2/round-2026-11-04e-report.md` |
+| 其它已注册图 | `DRW-0001` **rev27**（`@5`，`1e3a792d…`，**146/147**；rev26 是本轮初版 144/145、`450ebb73…`，rev25 是历史 `@2` `6bb524ac…`），`audit` **101 → 0**；`DRW-0002` **rev24**（`@5`，`641481f1…`，**141/142**；M1 图，第 12 轮按 operator A 授权升版） |
+| 账本 | **149 条事件**（append-only；`ledger/current.jsonl` 是唯一真值；seq 108 = 旧 M2 收口（历史、未改）；seq 134 = 第 2 次 M2 收口（历史）；seq 143 = 第 3 次 M2 收口（历史）；**seq 149 = 当前 M2 收口**；144/146 override、145/147 validated、148 M1 收口） |
+| 测试 | **1270 个离线测试，0 skip**（第 13 轮复跑；比第 12 轮多 2 条：`tests/test_entrypoint_reference.py` 的历史正文快照用例） |
+| 门禁 | `ledger verify --full` / `plan --check` / `claims check` / `sources check --prd prd/PRD-0001.md` / `portability check --all`（清理 0、冻结 69）/ 9 张图 `drawing check --stage list` = **全 exit 0**（2026-11-04 第 13 轮复核） |
+| M1 收口摘要 | **`milestone.closed` seq 148，`evidence_digest = c0b1c0c4…`；`event_digest_matches = true`、`gaps = []`、`ok = true`**（L0 32 REQ / 41 AC；L1 **166** 任务证据 / 41 AC 证据）。旧 seq 75（`ea5c7ec5…`）原样保留为历史 |
+| M2 收口摘要 | **`milestone.closed` seq 149，`evidence_digest = 92467fcc…`；`event_digest_matches = true`、`gaps = []`、`ok = true`**。`DRW-0004/T05/C-05` 的 `plan --stdout` 派生输出随账本变化，按 append-only 追加新事件；旧 seq 108 / 134 / 143 原样保留 |
+| 交接 HEAD | **以 `git rev-parse HEAD` 为准**；第 13 轮提交见 `dispatch/M1/round-2026-11-05a-report.md` |
 
 **历史版本（保留，不删）**：`DRW-0005` rev3（`@3`，`drawing_hash = df168b59…`，override seq 111 / validated seq 112）与 rev4（`@3`，`682704d1…`，seq 113 / 114）都是已注册历史事实，未原地改写；rev3/rev4 的评审见 `reviews/DRW-0005.rev3.md`、`reviews/DRW-0005.rev4.md`。
 
@@ -98,6 +98,18 @@ cd Codist
 - **账本**：138 → **143**（2 override + 2 validated + 1 `milestone.closed`，正好用满授权）。
 - **codex**：round12 只读复核（模型 `gpt-6-astra`，`-c model_reasoning_effort="high"`），逐条回答 EP-09/EP-10/EP-03/EP-11 四条全关、无未处置 P0/P1；日志 `dispatch/M2/round12-codex.md`。
 - **仍未关闭**：`E_ENTRY_RELABELED` 的“逐字签名 vs 同 CLI 家族”边界（是契约范围问题，owner=operator，到期=下一张要登记此类入口的 `@5` 图注册前）。
+
+### 1.8 M1 第 13 轮（2026-11-04，`fix-round-2026-11-05a`，**M1 也照 M2 的方式收口**）
+
+- **授权**：operator 2026-11-04T21:14 原话“也把 M1 也照 M2 的方式收一遍吧”（`operator@2026-11-04T21:14+08:00:authorize-round13-m1-close#milestone-override`）。
+- **`DRW-0001` rev26**（override **144** / validated **145**，`450ebb73…`）：`@2` → `@5`、重钉 PRD rev17，`audit` **101 → 0**——46 个交付物补真实 `req_refs`（T01 的测试基线/基线门禁/`.gitignore` 卫生与 T03 的 REQ-44 干跑记录如实登记 `infrastructure`），10 条 command 型 AC 补逐字步骤，9 条入口用本图内有序 `resolution_by`（EP-01/02/03 `["T02"]`、EP-04/08/09 `["T01"]`），6 条 e2e 与 `invoke` 归一，6 条 wiring 由真跑步骤走到。
+- **`DRW-0001` rev27**（override **146** / validated **147**，`1e3a792d…`）：rev26 注册后 `tests.test_cli_exit` 的最小根用例暴露 4 条仍靠整仓 `discover` 兜底的 AC（T01 AC-67/AC-70、T04 AC-63/AC-70）；rev27 只补这 4 条逐字步骤，其余一字不动。
+- **M1 重收口**：`milestone.closed` seq **148**（`c0b1c0c4…`），`closure check --milestone M1` → `ok:true`、`gaps:[]`、`event_digest_matches:true`；旧 seq 75（`ea5c7ec5…`）原样保留为历史。
+- **M2 重收口**：`DRW-0004/T05/C-05` 的 `plan --stdout` 派生输出随账本变化，M2 证据摘要由 `26f17654…` 变 `92467fcc…` → 按 append-only 追加 seq **149**；`closure check --milestone M2` 复跑 `ok:true`、`gaps:[]`、`event_digest_matches:true`；旧 seq 108/134/143 都保留。M2 的图（`DRW-0002/0003/0004/0005/0007/0008/0009/0010`）与 PRD 一字未动，9 张图 `audit` 全 0。
+- **范围纠偏**：REQ-06 属 M3（`docs/plan.milestones.json`），本图从未交付任务状态机；rev26 把它从 `scope` 与 T01 `traces` 移出，M1 的 32 条 REQ 一条未减（`dispatch/DRW-0001/rev26/scope-change.md`）。
+- **工具事实源**：新增 `drawings/archive/<id>.rev<rev>.md` 历史正文快照，供 `@5` 引用旧 revision 时证明原图 `schema` 与声明序 `wiring`；快照必须过 `drawing_hash` 与账本事件（不猜），`tests/test_entrypoint_reference.py` 两条用例锁住。没有它，`DRW-0001` 升版会让引用 rev25 的 `DRW-0002/0003` 失去 `E_ENTRY_REF_RESOLUTION` 的可证性。
+- **账本**：143 → **149**（2 override + 2 validated + 2 `milestone.closed`，正好用满授权 ≤6 条 / override ≤2 条）。
+- **仍未关闭**：claims 条款级（REQ-76，owner=supervisor，M3 开工前）、`E_ENTRY_RELABELED` 的 CLI 家族边界（owner=operator）、`DRW-0002/0003` 仍引用 `DRW-0001` rev25（owner=supervisor，两张图下次升版时把 `ref.revision` 升到最新）。
 
 ## 2. 已经做完的（可以依赖的事实）
 

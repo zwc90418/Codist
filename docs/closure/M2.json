@@ -1,8 +1,8 @@
 {
   "ac_deferred": [],
-  "at": "2026-11-04T12:37:42.542Z",
+  "at": "2026-11-04T13:55:35.589Z",
   "by": "codist.closure",
-  "content_digest": "a2d36a58bfbb6e06a758b95c028b62a979bcdc958699279a48eb14e5bf53545f",
+  "content_digest": "f9180f9dfc8aa86c0770826daed05099c0095d643508e5dd9c7ce5af733c8a62",
   "deferred": [],
   "evidence": [
     {
@@ -344,12 +344,12 @@
     {
       "actual_exit": 0,
       "cmd": "{python} -m codist.plan --stdout",
-      "content_sha256": "cbd9132fa4b53fe49b8c500ff2d51737d42e0a0f861cdeb22871589640d7bb33",
+      "content_sha256": "f3cc88482a9f8cc38c6fb244624178aa49183ae97ac71003e663e57eadc3e94d",
       "drawing": "DRW-0004",
       "expect_exit": 0,
       "id": "C-05",
       "kind": "command",
-      "output_sha256": "bf68ab0506b4114a826e4f10a71d9129e6d69bc7ee2a0be616b04c338e3b218e",
+      "output_sha256": "1fcece03ffd4655254e9d731d7b33bd3d56442efb7b5d4fe8e1eead1274cc3ea",
       "scope": "task",
       "task": "T05"
     },
@@ -1180,8 +1180,8 @@
       "scope": "ac"
     }
   ],
-  "evidence_digest": "26f17654e1a56bdb816f9580a05253f7e0284bac0c86fd5433433e0fbd928579",
-  "ledger_seq": 143,
+  "evidence_digest": "92467fcc1e1c22b606be98a4811114f437480298f3d43cc8e029cb0c93b4feca",
+  "ledger_seq": 149,
   "milestone": "M2",
   "not_an_event": false,
   "note": "事件级收口：事件是权威，本文件是投影。",
