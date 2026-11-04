@@ -170,7 +170,7 @@
 
 其余校验一律保持：目标图/版本必须已注册、入口必须存在、创建者从原图读、整链逐跳复核（hash/schema/声明序）、环与链长上限拒绝。`@4` 出现 `ref.reason` 仍按未定义字段拒（`E_FIELD_UNKNOWN`），旧语义不扩。
 
-**消费既有命令不等于创建入口（`E_ENTRY_RELABELED`）**：某个创建形式的入口，其 `invoke` 与**另一张已注册图**里的入口**逐字同签名**（同一个 `{python} -m 模块` + 同一串参数，剥掉 `[...]` 可选段），而本图既没有声明或接收该 CLI 模块、这条入口也没有本图 wiring 时，唯一的作用就是让既有步骤命令通过 `E_STEP_CMD_UNRESOLVED`——这必须写成 `ref`（`created_by` 从原图读），写成 `created_by` 就是给既有入口换属主。判据是“逐字同签名”，不是“同 CLI 家族”：同一 CLI 的**不同**子命令/旗标（如 `--write` 与 `--check`）不在本码闭集内，由评审按 REQ-58 判。`tests/test_entry_relabel.py` 锁住正例（ref 通过）、反例（同签名 + `created_by` 被拒）与跨里程碑无依赖边引用的正例。
+**消费既有命令不等于创建入口（`E_ENTRY_RELABELED`）**：某个创建形式的入口与**另一张已注册图**里的入口**同属一个 CLI 家族**（同一个显式 `{python} -m <module>` 的模块根；参数/子命令可以不同，剥掉 `[...]` 可选段），而本图既没有声明或接收该 CLI 模块（`architecture.modules[].path_prefix` 映射到该模块或其子模块，或本图 `handover` 里有一条 `{module,to_drawing=本图}`，其 `module` 经 `path_prefix` 映射后与入口模块是**同一个完整模块名**）、这条入口也没有本图 wiring 时，唯一的作用就是让既有步骤命令通过 `E_STEP_CMD_UNRESOLVED`——这必须写成 `ref`（`created_by` 从原图读），写成 `created_by` 就是给既有入口换属主。判据是“同 CLI 家族”（A6a，operator 2026-11-04 选“扩”）：逐字同签名（同模块 + 同参数）是家族的特例；同一 CLI 的**不同**子命令/旗标（`--write` 与 `--check`、`--stdout`、`--help`）同属家族，不再留给评审兜底。家族只在**显式 `{python} -m <module>`** 上成立：裸可执行命令（`rm -rf x`）的首 token 不是本仓 CLI 模块、`unittest` 是运行器白名单、模块根不同（如 `codist.plan` 与 `codist.plan_model`）的入口，都不进家族索引。反过来，同一张图内的不同子命令、模块根不同的入口、以及本图已声明模块 / 已接收 `handover`（`to_drawing=本图`）/ 有 wiring 的入口都不算“重贴标签”。豁免只认形状完整且能精确对上的证据：`ref` 不是字典或缺 `drawing_id/revision/entrypoint`、`handover` 缺/错 `to_drawing` 或 `module` 未声明/映射不出完整模块名（basename 相同不算）、wiring 的 `from` 不是 `entrypoint:<本入口 id>` 时都不豁免本码（形状问题由各自的 `E_ENTRY_REF_*` / 结构码另报）。`@5`/`@6` 都判，`check` 与 `audit` 共用 `run_checks`（对照表由 `drawing.load_registered_entrypoints` 提供，只收已注册且可信的图）。`tests/test_entry_relabel.py` 锁住正例（ref、本图声明模块、handover 接收、wiring、不同模块、同图不同子命令）与反例（同签名或同模块不同子命令 + `created_by` 被拒；裸命令、`unittest`、`codist.plan`/`codist.plan_model` 不同族；malformed `ref`/handover/wiring 不豁免），以及 `--help`/`--stdout` 形态的边界。
 
 `W_` 开头的是 warning 码（只提醒，不单独改变拒绝/放行口径），单独列在下面的 warning 表。
 
@@ -222,7 +222,7 @@
 | `E_ENTRY_REF_CYCLE` | 8.16 严判与自证 | 缩短引用链，别让图之间互相引用；环上留一条自己创建的入口 | DRW-0005 |
 | `E_ENTRY_REF_CONFLICT` | 8.16 严判与自证 | 引用形式只写 {id,kind,ref,resolution_by,auth,limits,e2e}：删掉 created_by/invoke、按被引用入口的 kind 对齐、resolution_by 写成非空字符串数组 | DRW-0005 |
 | `E_ENTRY_REF_RESOLUTION` | 8.16 严判与自证 | resolution_by 只写真实认领本入口 wiring.to 的本图 task_id：去掉重复与凑数、补上缺的属主任务 | DRW-0005 |
-| `E_ENTRY_RELABELED` | 8.16 严判与自证 | 消费既有命令不等于创建入口：把该入口改成 ref{drawing_id,revision,entrypoint}（创建者从原图读），或把步骤换成本图入口能解析的命令；同签名 + created_by 是给既有入口换属主 | DRW-0005 |
+| `E_ENTRY_RELABELED` | 8.16 严判与自证 | 消费既有命令不等于创建入口：把该入口改成 ref{drawing_id,revision,entrypoint}（创建者从原图读），或把该 CLI 模块声明进本图 architecture.modules、写一条 handover{module,to_drawing=本图} 接收该模块、补一条本图 wiring，或把步骤换成本图入口能解析的命令；同 CLI 家族（含同签名与不同子命令）+ created_by 是给既有入口换属主 | DRW-0005 |
 | `E_ARTIFACT_UNPRODUCED` | 8.16 严判与自证 | 给该产物补显式 produces（deliverables[].produces）、入口声明或 authority 符号；显式 consumes 指向的产物必须找得到生产者 | DRW-0005 |
 | `E_CONSUME_OUTSIDE_DEPENDENCY` | 8.16 严判与自证 | 把生产者任务加进消费者的 depends_on（传递闭包内即可），或把消费它的步骤移到生产者之后 | DRW-0005 |
 | `E_STEP_CONSUMES_BEFORE_PRODUCE` | 8.16 严判与自证 | 把生产该产物的步骤移到消费步骤之前，或把 produces[].step 指到更早的 run.id | DRW-0005 |

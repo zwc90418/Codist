@@ -248,7 +248,10 @@ DRAWING_CODES: dict[str, Code] = {
     ),
     "E_ENTRY_RELABELED": Code(
         "消费既有命令不等于创建入口：把该入口改成 ref{drawing_id,revision,entrypoint}"
-        "（创建者从原图读），或把步骤换成本图入口能解析的命令；同签名 + created_by 是给既有入口换属主"
+        "（创建者从原图读），或把该 CLI 模块声明进本图 architecture.modules、写一条 "
+        "handover{module,to_drawing=本图} 接收该模块、补一条本图 wiring，或把步骤换成"
+        "本图入口能解析的命令；同 CLI 家族（含同签名与不同子命令）+ created_by 是给"
+        "既有入口换属主"
     ),
     # §8.16 产物闭包（REQ-71 / AC-90，@3 起）
     "E_ARTIFACT_UNPRODUCED": Code(

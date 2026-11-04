@@ -1,14 +1,21 @@
-"""``E_ENTRY_RELABELED``（codex round10 P1-1）与 ``@5`` 引用理由（reason）。
+"""``E_ENTRY_RELABELED``（codex round10 P1-1 + A6a 家族判据）与 ``@5`` 引用理由（reason）。
 
-四组判据，全部纯函数、不读工作树：
+五组判据，全部纯函数、不读工作树：
 
 1. **同签名 + created_by 被拒**：入口 ``invoke`` 与已注册图里的入口逐字同签名，而本图
    既没声明/接收该 CLI 模块、这条入口也没有本图 wiring —— 消费既有命令不等于创建入口；
-2. **ref 形式通过**：同样的入口改成 ``ref`` 指向原图就不报（创建者从原图读）；
-3. **跨里程碑/无 handover 边的 ref 正例**（本轮核心）：``@5`` 的 ``ref.reason`` 让“引用
-   更早/同里程碑已注册入口”不必造 handover 边；缺 reason 仍报 ``E_ENTRY_REF_NO_DEPENDENCY``；
-4. **纯消费 ref**：没有本图承载符号（没有 wiring）时不需要 ``resolution_by``；``@4`` 的
+2. **同 CLI 家族（不同子命令/旗标）+ created_by 被拒**（A6a，operator 2026-11-04 选
+   “扩”）：模块根相同即同族；``--help`` / ``--stdout`` 不是豁免形态，只有本图声明模块、
+   接收 handover 或有 wiring 才是承载入口；
+3. **ref 形式通过**：同样的入口改成 ``ref`` 指向原图就不报（创建者从原图读）；
+4. **跨里程碑/无 handover 边的 ref 正例**：``@5`` 的 ``ref.reason`` 让“引用更早/同里程碑
+   已注册入口”不必造 handover 边；缺 reason 仍报 ``E_ENTRY_REF_NO_DEPENDENCY``；
+5. **纯消费 ref**：没有本图承载符号（没有 wiring）时不需要 ``resolution_by``；``@4`` 的
    旧口径不变（``reason`` 仍是未定义字段）。
+
+A6a-fix 起，家族只在**显式** ``{python} -m <module>`` 上成立（裸命令/``unittest`` 运行器
+不进索引）；豁免只认形状完整的证据（malformed ``ref``/handover/wiring 不放行本码），
+handover 的 ``module`` 还必须映射到**同一个完整模块名**（basename 相同不算）。
 """
 
 from __future__ import annotations
@@ -19,6 +26,7 @@ import unittest
 from pathlib import Path
 
 from codist.drawing import load_milestone_ranks
+from codist.drawing_checks import run_checks
 from codist.drawing_selfproof import check_entrypoint_relabels, check_references
 from codist.drawing_schema import check_structure
 from tests.support import ROOT, codes_of
@@ -38,9 +46,21 @@ SIBLINGS = [
 ]
 
 
-def block_with(entry: dict, *, modules: list[dict] | None = None,
+def sibling(invoke: str, *, drawing_id: str = "DRW-9000", entrypoint: str = "EP-01") -> dict:
+    """另一张已注册图的入口（``load_registered_entrypoints`` 的形状）。"""
+    return {
+        "drawing_id": drawing_id,
+        "revision": 3,
+        "entrypoint": entrypoint,
+        "invoke": invoke,
+        "created_by": "T09",
+    }
+
+
+def block_with(entry: dict | list[dict], *, modules: list[dict] | None = None,
                wiring: list[dict] | None = None, handover: list[dict] | None = None,
                schema: str = "codist/drawing@5") -> dict:
+    entries = entry if isinstance(entry, list) else [entry]
     return {
         "schema": schema,
         "drawing_id": "DRW-9001",
@@ -48,7 +68,7 @@ def block_with(entry: dict, *, modules: list[dict] | None = None,
         "milestone": "M2",
         "architecture": {
             "modules": modules or [],
-            "entrypoints": [entry],
+            "entrypoints": entries,
             "wiring": wiring or [],
         },
         "tasks": [
@@ -78,6 +98,57 @@ def created_entry(*, invoke: str = DEMO_INVOKE, entry_id: str = "EP-01") -> dict
         "limits": {"timeout_s": 30},
         "e2e": {"cmd": invoke, "expect_exit": 0},
     }
+
+
+def demo_module(*, path_prefix: str = "src/codist/demo.py", module_id: str = "demo") -> dict:
+    return {
+        "id": module_id,
+        "layer": "cli",
+        "path_prefix": path_prefix,
+        "responsibility": "demo CLI",
+        "change_reason": "r",
+    }
+
+
+def local_wiring() -> list[dict]:
+    return [
+        {
+            "id": "W-01",
+            "from": "entrypoint:EP-01",
+            "to": "demo#main",
+            "negative_case": "坏参数退出 2",
+        }
+    ]
+
+
+def self_handover(module: str = "demo") -> list[dict]:
+    """本图 ``handover`` 里把 ``module`` 交给本图（``to_drawing=DRW-9001``）。"""
+    return [
+        {
+            "module": module,
+            "to_drawing": "DRW-9001",
+            "to_task": "T01",
+            "capability_ref": "operator@2026-11-04:test#handover",
+        }
+    ]
+
+
+def relabel_findings(
+    entry: dict | list[dict],
+    *,
+    modules: list[dict] | None = None,
+    wiring: list[dict] | None = None,
+    handover: list[dict] | None = None,
+    schema: str = "codist/drawing@5",
+    registered: list[dict] | None = None,
+) -> list[dict[str, str]]:
+    findings: list[dict[str, str]] = []
+    check_entrypoint_relabels(
+        block_with(entry, modules=modules, wiring=wiring, handover=handover, schema=schema),
+        findings,
+        registered_entrypoints=SIBLINGS if registered is None else registered,
+    )
+    return findings
 
 
 def ref_entry(*, reason: str | None = None, ref: dict | None = None) -> dict:
@@ -204,6 +275,7 @@ class EntryRelabelTest(unittest.TestCase):
         check_entrypoint_relabels(
             block_with(
                 created_entry(),
+                modules=[demo_module()],
                 handover=[
                     {
                         "module": "demo",
@@ -252,13 +324,300 @@ class EntryRelabelTest(unittest.TestCase):
         check_entrypoint_relabels(block_with(created_entry()), findings)
         self.assertEqual(findings, [])
 
-    def test_different_signature_is_not_this_defect(self) -> None:
-        """``--write`` 与 ``--check`` 是不同签名：这条判据不报（由人工/评审判）。"""
+    def test_different_subcommand_is_now_the_same_family(self) -> None:
+        """A6a（operator 2026-11-04 选“扩”）：``--write`` 与 ``--check`` 同属 CLI 家族。
+
+        旧口径（逐字同签名）把这一条留给评审按 REQ-58 判；扩到家族后，同模块的
+        不同子命令/旗标同样是“给既有入口换属主”，必须写成 ``ref``。
+        """
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.demo run --write")
+        )
+        self.assertEqual(codes_of(findings), ["E_ENTRY_RELABELED"])
+        self.assertIn("同 CLI 家族 codist.demo", findings[0]["message"])
+
+    def test_different_module_is_not_this_defect(self) -> None:
+        """模块根不同（``codist.demo`` vs ``codist.late``）不是同一家族。"""
+        findings = relabel_findings(created_entry(invoke=LATE_INVOKE))
+        self.assertEqual(findings, [])
+
+
+class EntryFamilyRelabelTest(unittest.TestCase):
+    """A6a：同 CLI 家族（模块根相同、子命令/参数不同）+ created_by 也是换属主。"""
+
+    def test_same_module_different_subcommand_is_rejected(self) -> None:
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.demo check")
+        )
+        self.assertEqual(codes_of(findings), ["E_ENTRY_RELABELED"])
+        message = findings[0]["message"]
+        self.assertIn("同 CLI 家族 codist.demo", message)
+        self.assertIn("DRW-9000", message)
+        self.assertIn("EP-01", message)
+        self.assertIn("子命令/参数不同", message)
+        self.assertIn("未声明/未接收", message)
+        self.assertIn("wiring", message)
+        self.assertEqual(findings[0]["path"], "/architecture/entrypoints/0")
+
+    def test_at6_is_judged_too(self) -> None:
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.demo check"),
+            schema="codist/drawing@6",
+        )
+        self.assertEqual(codes_of(findings), ["E_ENTRY_RELABELED"])
+
+    def test_help_variant_is_not_exempt(self) -> None:
+        """``--help`` 不是“另一种合法创建形态”：同模块 + created_by 仍要 ref。"""
+        findings = relabel_findings(created_entry(invoke="{python} -m codist.demo --help"))
+        self.assertEqual(codes_of(findings), ["E_ENTRY_RELABELED"])
+        self.assertIn("子命令/参数不同", findings[0]["message"])
+
+    def test_stdout_variant_is_not_exempt(self) -> None:
+        """``--stdout``（只改输出的旗标）同样不改 CLI 家族归属。"""
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.demo run --stdout")
+        )
+        self.assertEqual(codes_of(findings), ["E_ENTRY_RELABELED"])
+
+    def test_help_variant_with_declared_module_is_exempt(self) -> None:
+        """豁免不是按形态一刀切：本图声明了模块时，``--help`` 入口也是承载入口。"""
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.demo --help"),
+            modules=[demo_module()],
+        )
+        self.assertEqual(findings, [])
+
+    def test_package_prefix_exempts_a_submodule_entry(self) -> None:
+        """``path_prefix`` 是包目录时，其下子模块的入口也属本图。"""
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.demo.cli check"),
+            modules=[demo_module(path_prefix="src/codist/demo")],
+        )
+        self.assertEqual(findings, [])
+
+    def test_declared_module_exempts_a_different_subcommand(self) -> None:
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.demo check"),
+            modules=[demo_module()],
+        )
+        self.assertEqual(findings, [])
+
+    def test_handed_in_module_exempts_a_different_subcommand(self) -> None:
+        handover = [
+            {
+                "module": "demo",
+                "to_drawing": "DRW-9001",
+                "to_task": "T01",
+                "capability_ref": "operator@2026-11-04:test#handover",
+            }
+        ]
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.demo check"),
+            handover=handover,
+            modules=[demo_module()],
+        )
+        self.assertEqual(findings, [])
+
+    def test_wiring_exempts_a_different_subcommand(self) -> None:
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.demo check"), wiring=local_wiring()
+        )
+        self.assertEqual(findings, [])
+
+    def test_same_drawing_subcommands_are_not_cross_drawing_twins(self) -> None:
+        """同一张图内的不同子命令不是“另一张已注册图里的同家族入口”。"""
+        entries = [
+            created_entry(invoke=DEMO_INVOKE, entry_id="EP-01"),
+            created_entry(invoke="{python} -m codist.demo check", entry_id="EP-02"),
+        ]
+        own_registry = [
+            {
+                "drawing_id": "DRW-9001",
+                "revision": 1,
+                "entrypoint": entry["id"],
+                "invoke": entry["invoke"],
+                "created_by": "T01",
+            }
+            for entry in entries
+        ]
+        self.assertEqual(relabel_findings(entries, registered=own_registry), [])
+
+    def test_different_module_root_is_not_a_family_hit(self) -> None:
+        """``codist.demo`` 与 ``codist.demo_extra`` 只共享前缀，不是同一模块根。"""
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.demo_extra run")
+        )
+        self.assertEqual(findings, [])
+
+    def test_ref_form_is_exempt_for_the_family_rule(self) -> None:
+        findings = relabel_findings(
+            ref_entry(reason="只消费既有 CLI，没有本图承载符号")
+        )
+        self.assertEqual(findings, [])
+
+    def test_run_checks_path_reports_the_family_hit(self) -> None:
+        """``check`` 与 ``audit`` 都经 ``run_checks``：同一条判据不能只在单测里成立。"""
         findings: list[dict[str, str]] = []
-        check_entrypoint_relabels(
-            block_with(created_entry(invoke="{python} -m codist.demo run --write")),
+        run_checks(
+            block_with(created_entry(invoke="{python} -m codist.demo check")),
+            None,
             findings,
             registered_entrypoints=SIBLINGS,
+            as_if_version=5,
+        )
+        self.assertIn("E_ENTRY_RELABELED", codes_of(findings))
+
+    def test_exact_signature_message_still_says_so(self) -> None:
+        """逐字同签名是家族的特例，finding 要能区分二者。"""
+        findings = relabel_findings(created_entry())
+        self.assertEqual(codes_of(findings), ["E_ENTRY_RELABELED"])
+        self.assertIn("逐字同签名", findings[0]["message"])
+
+    def test_missing_catalogue_does_not_guess(self) -> None:
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.demo check"), registered=[]
+        )
+        self.assertEqual(findings, [])
+
+
+class ExplicitModuleFamilyTest(unittest.TestCase):
+    """A6a-fix P1：家族只从显式 ``{python} -m <module>`` 建，裸命令/运行器不进索引。"""
+
+    def test_two_bare_commands_sharing_first_token_are_not_a_family(self) -> None:
+        """``rm -rf build`` 与 ``rm -rf dist`` 只共享系统命令名，不是本仓 CLI 家族。"""
+        findings = relabel_findings(
+            created_entry(invoke="rm -rf dist"),
+            registered=[sibling("rm -rf build")],
+        )
+        self.assertEqual(findings, [])
+
+    def test_bare_sibling_does_not_join_an_explicit_module_entry(self) -> None:
+        """对照表里的裸命令不能拿首 token 冒充模块，从而把显式入口误报成同族。"""
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.plan --check"),
+            registered=[sibling("codist.plan --check")],
+        )
+        self.assertEqual(findings, [])
+
+    def test_runner_whitelist_is_not_a_cli_family(self) -> None:
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m unittest tests.test_a"),
+            registered=[sibling("{python} -m unittest tests.test_b")],
+        )
+        self.assertEqual(findings, [])
+
+    def test_plan_and_plan_model_are_different_families(self) -> None:
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.plan_model"),
+            registered=[sibling("{python} -m codist.plan --check")],
+        )
+        self.assertEqual(findings, [])
+
+    def test_explicit_module_family_is_still_reported(self) -> None:
+        """修复没有把合法家族一起关掉：显式 ``{python} -m`` 同模块仍命中。"""
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.plan --stdout"),
+            registered=[sibling("{python} -m codist.plan --check")],
+        )
+        self.assertEqual(codes_of(findings), ["E_ENTRY_RELABELED"])
+        self.assertIn("同 CLI 家族 codist.plan", findings[0]["message"])
+
+
+class ExemptionShapeTest(unittest.TestCase):
+    """A6a-fix P2：豁免只认形状完整的证据，malformed 形状不能误豁免本码。"""
+
+    def test_handover_missing_to_drawing_does_not_exempt(self) -> None:
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.demo check"),
+            handover=[{"module": "demo", "to_task": "T01"}],
+        )
+        self.assertEqual(codes_of(findings), ["E_ENTRY_RELABELED"])
+
+    def test_handover_to_another_drawing_does_not_exempt(self) -> None:
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.demo check"),
+            handover=[{"module": "demo", "to_drawing": "DRW-9999", "to_task": "T01"}],
+        )
+        self.assertEqual(codes_of(findings), ["E_ENTRY_RELABELED"])
+
+    def test_wiring_from_another_entrypoint_does_not_exempt(self) -> None:
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.demo check"),
+            wiring=[
+                {
+                    "id": "W-01",
+                    "from": "entrypoint:EP-02",
+                    "to": "demo#main",
+                    "negative_case": "坏参数退出 2",
+                }
+            ],
+        )
+        self.assertEqual(codes_of(findings), ["E_ENTRY_RELABELED"])
+
+    def test_wiring_from_a_non_entrypoint_node_does_not_exempt(self) -> None:
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.demo check"),
+            wiring=[
+                {
+                    "id": "W-01",
+                    "from": "module:demo",
+                    "to": "demo#main",
+                    "negative_case": "坏参数退出 2",
+                }
+            ],
+        )
+        self.assertEqual(codes_of(findings), ["E_ENTRY_RELABELED"])
+
+    def test_non_dict_ref_does_not_exempt(self) -> None:
+        entry = created_entry(invoke="{python} -m codist.demo check")
+        entry["ref"] = "DRW-9000@3#EP-01"
+        self.assertEqual(codes_of(relabel_findings(entry)), ["E_ENTRY_RELABELED"])
+
+    def test_ref_missing_a_key_does_not_exempt(self) -> None:
+        entry = created_entry(invoke="{python} -m codist.demo check")
+        entry["ref"] = {"drawing_id": "DRW-9000", "revision": 3}
+        self.assertEqual(codes_of(relabel_findings(entry)), ["E_ENTRY_RELABELED"])
+
+    def test_complete_ref_is_still_the_exempt_form(self) -> None:
+        """形状完整的 ``ref`` 仍是合法引用形式；收紧只针对 malformed。"""
+        findings = relabel_findings(ref_entry(reason="只消费既有 CLI，没有本图承载符号"))
+        self.assertEqual(findings, [])
+
+
+class HandoverModuleMappingTest(unittest.TestCase):
+    """A6a-fix P1（codex 复评）：handover 豁免按完整模块名，不按 basename。"""
+
+    def test_handover_for_codist_demo_does_not_exempt_other_demo(self) -> None:
+        """``demo`` 的 ``path_prefix`` 是 ``codist/demo.py``，不能豁免 ``other.demo``。"""
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m other.demo check"),
+            modules=[demo_module()],
+            handover=self_handover("demo"),
+            registered=[sibling("{python} -m other.demo run")],
+        )
+        self.assertEqual(codes_of(findings), ["E_ENTRY_RELABELED"])
+
+    def test_handover_for_other_demo_does_not_exempt_codist_demo(self) -> None:
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.demo check"),
+            modules=[demo_module(path_prefix="src/other/demo.py")],
+            handover=self_handover("demo"),
+        )
+        self.assertEqual(codes_of(findings), ["E_ENTRY_RELABELED"])
+
+    def test_handover_module_must_be_declared_to_exempt(self) -> None:
+        """模块不在本图 ``architecture.modules`` 里时映射不出完整模块名：不豁免。"""
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.demo check"),
+            handover=self_handover("demo"),
+        )
+        self.assertEqual(codes_of(findings), ["E_ENTRY_RELABELED"])
+
+    def test_full_module_mapping_is_still_the_exempt_form(self) -> None:
+        findings = relabel_findings(
+            created_entry(invoke="{python} -m codist.demo.cli check"),
+            modules=[demo_module(path_prefix="src/codist/demo")],
+            handover=self_handover("demo"),
         )
         self.assertEqual(findings, [])
 

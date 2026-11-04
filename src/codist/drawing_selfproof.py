@@ -561,6 +561,22 @@ def _authority_owners(tasks: dict[str, dict[str, Any]]) -> dict[str, str]:
     return result
 
 
+def _module_name_of(prefix: Any) -> str | None:
+    """``path_prefix`` → 可被 ``python -m`` 点名的模块名；空/非法前缀返回 ``None``。
+
+    ``src/codist/demo`` → ``codist.demo``，``src/codist/plan.py`` → ``codist.plan``。
+    """
+    if not is_str(prefix) or not prefix.strip():
+        return None
+    parts = [part for part in prefix.strip("/").split("/") if part]
+    if parts and parts[0] == "src":
+        parts = parts[1:]
+    if parts and parts[-1].endswith(".py"):
+        parts[-1] = parts[-1][: -len(".py")]
+    parts = [part for part in parts if part]
+    return ".".join(parts) if parts else None
+
+
 def _module_names(block: dict[str, Any]) -> set[str]:
     """已声明模块 → 可被 ``python -m`` 点名的模块名。
 
@@ -572,17 +588,9 @@ def _module_names(block: dict[str, Any]) -> set[str]:
     """
     result: set[str] = set()
     for module in items(arch_of(block).get("modules")):
-        prefix = module.get("path_prefix")
-        if not is_str(prefix) or not prefix.strip():
-            continue
-        parts = [part for part in prefix.strip("/").split("/") if part]
-        if parts and parts[0] == "src":
-            parts = parts[1:]
-        if parts and parts[-1].endswith(".py"):
-            parts[-1] = parts[-1][: -len(".py")]
-        parts = [part for part in parts if part]
-        if parts:
-            result.add(".".join(parts))
+        name = _module_name_of(module.get("path_prefix"))
+        if name is not None:
+            result.add(name)
     return result
 
 
@@ -1206,28 +1214,98 @@ def check_references(
 
 
 def _cli_module_of(entry: Any) -> str | None:
-    """入口 ``invoke`` 的 CLI 模块名（``{python} -m codist.x --flag`` → ``codist.x``）。"""
+    """入口 ``invoke`` **显式声明**的 CLI 模块名（``{python} -m codist.x --flag`` → ``codist.x``）。
+
+    只认 ``{python} -m <module>`` 这一种形式：``invoke`` 必须以 ``{python}`` 开头、第二
+    token 是 ``-m``、第三 token 是非空模块名且不在 ``RUNNER_WHITELIST``。裸可执行命令
+    （``rm -rf x``）的首 token 不是本仓 CLI 模块，不能进家族索引——否则两张互不相关
+    的图会因为同名系统命令被误报（codex A6a-fix P1）。``[...]`` 可选段按声明式命令的
+    口径先剥掉，与 ``command_key`` 一致。
+    """
     if not is_dict(entry):
         return None
-    key = command_key(entry.get("invoke"), declared=True)
-    if len(key) < 3 or not key[0] or key[0] in RUNNER_WHITELIST:
+    invoke = entry.get("invoke")
+    if not is_str(invoke):
         return None
-    return key[0]
+    tokens = _OPTIONAL_SEGMENT.sub(" ", invoke).split()
+    if len(tokens) < 3 or tokens[0] != "{python}" or tokens[1] != "-m":
+        return None
+    module = tokens[2]
+    if not module or module in RUNNER_WHITELIST:
+        return None
+    return module
 
 
-def _relabel_index(
+def _relabel_family_index(
     entries: Iterable[Mapping[str, Any]] | None,
-) -> dict[_CommandKey, list[Mapping[str, Any]]]:
-    """已注册入口的命令签名索引：签名 → 声明它的那些已注册入口。"""
-    index: dict[_CommandKey, list[Mapping[str, Any]]] = {}
+) -> dict[str, list[tuple[_CommandKey, Mapping[str, Any]]]]:
+    """已注册入口的 CLI 家族索引：**模块根** → ``(命令签名, 入口)``。
+
+    家族判据是 ``{python} -m <module>`` 的 ``<module>`` **相同**（A6a，operator
+    2026-11-04 选“扩”）：``codist.plan --check`` 与 ``codist.plan --stdout`` 同族，
+    ``codist.plan`` 与 ``codist.plan_model`` 不同族。参数/子命令的差别不进家族键——
+    正因如此，索引里同时保留签名，用来区分“逐字同签名”（老判据）与“同 CLI 不同
+    子命令/参数”（本轮扩出来的判据），并让 finding 说清是哪一种。
+    """
+    index: dict[str, list[tuple[_CommandKey, Mapping[str, Any]]]] = {}
     for item in entries or ():
         if not is_dict(item) or not is_str(item.get("drawing_id")):
             continue
-        key = command_key(item.get("invoke"), declared=True)
-        if len(key) < 3 or not key[0] or key[0] in RUNNER_WHITELIST:
+        # 家族键只从显式 ``{python} -m <module>`` 来：不拿 command_key 的首 token 猜，
+        # 否则裸命令会进索引（codex A6a-fix P1）。
+        module = _cli_module_of(item)
+        if module is None:
             continue
-        index.setdefault(key, []).append(item)
+        key = command_key(item.get("invoke"), declared=True)
+        index.setdefault(module, []).append((key, item))
     return index
+
+
+def _module_declared(module: str, declared: Iterable[str]) -> bool:
+    """入口模块是否被本图声明（``path_prefix`` 映射出的模块，或它下面的子模块）。
+
+    与 ``_resolves`` 对“已声明模块”的口径一致：声明 ``codist.demo`` 同时覆盖
+    ``codist.demo.cli``。声明是否**真实**是写权问题，由 ``ownership`` 另判；这里只
+    回答“本图有没有把该 CLI 模块写进 architecture.modules”。
+    """
+    return any(module == name or module.startswith(name + ".") for name in declared)
+
+
+def _handed_modules(block: dict[str, Any], drawing_id: Any) -> set[str]:
+    """本图 ``handover`` 已接收（``to_drawing=本图``）的模块 → 完整点号模块名。
+
+    ``handover.module`` 是 ``architecture.modules[].id``，不是点号名；这里用与
+    ``_module_names`` 相同的 ``path_prefix`` 映射换成完整模块名再比，避免
+    ``codist.demo`` 的移交误豁免 ``other.demo``（codex A6a-fix P1：basename 相同
+    不等于同一个模块）。映射不出来（模块未声明 / 没有合法 ``path_prefix``）的
+    移交不豁免本码——失败方向是拒。
+    """
+    names: dict[str, str] = {}
+    for module in items(arch_of(block).get("modules")):
+        module_id = module.get("id")
+        name = _module_name_of(module.get("path_prefix"))
+        if is_str(module_id) and name is not None and module_id not in names:
+            names[module_id] = name
+    result: set[str] = set()
+    for item in items(block.get("handover")):
+        if not is_dict(item) or item.get("to_drawing") != drawing_id:
+            continue
+        module_id = item.get("module")
+        if is_str(module_id) and module_id in names:
+            result.add(names[module_id])
+    return result
+
+
+def _twin_order(pair: tuple[_CommandKey, Mapping[str, Any]]) -> tuple[str, int, str, str]:
+    """孪生入口的确定性排序：图 → revision → 入口 id → invoke（R22：不靠登记顺序）。"""
+    _key, item = pair
+    revision = item.get("revision")
+    return (
+        str(item.get("drawing_id")),
+        revision if is_int(revision) else -1,
+        str(item.get("entrypoint")),
+        str(item.get("invoke")),
+    )
 
 
 def check_entrypoint_relabels(
@@ -1239,10 +1317,22 @@ def check_entrypoint_relabels(
 ) -> None:
     """``@5``：消费既有命令不等于创建入口（``E_ENTRY_RELABELED``）。
 
-    codex round10 P1-1 的判据：``created_by`` 表示**创建者**。某个入口的 ``invoke`` 与
-    **另一张已注册图**里的入口逐字同签名，而本图既没有声明/接收该 CLI 模块、这条入口
-    也没有本图 wiring 时，它唯一的作用是让既有步骤命令通过 ``E_STEP_CMD_UNRESOLVED``——
-    这必须写成 ``ref``（创建者从原图读），写成 ``created_by`` 就是给既有入口换属主。
+    codex round10 P1-1 的判据：``created_by`` 表示**创建者**。A6a 把它从“逐字同签名”
+    扩到“**同 CLI 家族**”（operator 2026-11-04 选“扩”）。四条同时成立才报：
+
+    1. 入口是**创建形式**（不是 ``ref``）——引用形式的创建者从原图读，不该报；
+    2. **另一张已注册图**里有**同家族**入口：``{python} -m <module>`` 的模块根相同
+       （逐字同签名是家族的特例；同一 CLI 的不同子命令/旗标也算）；
+    3. 本图**既没有声明/接收该 CLI 模块**（``architecture.modules[].path_prefix``
+       映射到该模块或其子模块，或本图 ``handover{module,to_drawing=本图}`` 的模块
+       经同一条 ``path_prefix`` 映射到**同一个完整模块名**），**也没有本图
+       wiring**——两者任一成立都是本图的承载入口，不是“重贴标签”；
+    4. 本条入口**不是**本图 ``created_by`` 的真实创建：沿用现有口径，由第 3 条证明
+       （无声明、未接收、无承载；``created_by`` 本身是否真实任务由
+       ``E_ENTRY_CREATOR_UNKNOWN`` 单独报，这里不重复判）。
+
+    同一张图内的不同子命令**不算**家族命中：``load_registered_entrypoints`` 与这里的
+    ``drawing_id`` 过滤都排除本图；跨图但模块不同的入口同样不算。
 
     ``registered_entrypoints`` 由读取层给（``drawing.load_registered_entrypoints``）；
     ``None`` 表示没有可核验的登记表（表驱动测试），规则**不猜**、不报。
@@ -1255,48 +1345,52 @@ def check_entrypoint_relabels(
         return
     drawing_id = block.get("drawing_id")
     architecture = arch_of(block)
-    own_modules = {
-        item.get("id") for item in items(architecture.get("modules"))
-        if is_str(item.get("id"))
-    }
-    handed_in = {
-        item.get("module") for item in items(block.get("handover"))
-        if is_dict(item)
-        and item.get("to_drawing") == drawing_id
-        and is_str(item.get("module"))
-    }
+    # 声明口径：path_prefix 既可以是目录也可以是单文件，映射规则与 E_STEP_CMD_UNRESOLVED
+    # 共用 _module_names，避免两处对“已声明模块”给出不同答案。
+    declared_modules = _module_names(block)
+    handed_modules = _handed_modules(block, drawing_id)
     wiring = items(architecture.get("wiring"))
-    index = _relabel_index(registered_entrypoints)
+    index = _relabel_family_index(registered_entrypoints)
     for position, entry in enumerate(items(architecture.get("entrypoints"))):
-        if not is_dict(entry) or _is_reference(entry):
+        if not is_dict(entry):
             continue
+        if _ref_target(entry) is not None:
+            continue  # 1) 只判创建形式；形状不全的 ref 不能豁免本码（A6a-fix P2）
         module = _cli_module_of(entry)
         if module is None:
             continue
+        if _module_declared(module, declared_modules):
+            continue  # 3) 本图声明了该 CLI 模块
         base = module.rsplit(".", 1)[-1]
-        if base in own_modules or base in handed_in:
-            continue
+        if _module_declared(module, handed_modules):
+            continue  # 3) 模块已移交给本图（完整模块名匹配，不按 basename）
         entry_id = entry.get("id") if is_str(entry.get("id")) else f"#{position}"
         if any(
             is_dict(edge) and edge.get("from") == f"entrypoint:{entry_id}" for edge in wiring
         ):
-            continue  # 有本图 wiring 的入口是承载入口，另有 E_ENTRY_* 判据
+            continue  # 3) 有本图 wiring 的入口是承载入口，另有 E_ENTRY_* 判据
         twins = [
-            item for item in index.get(command_key(entry.get("invoke"), declared=True), [])
-            if item.get("drawing_id") != drawing_id
+            pair for pair in index.get(module, ())
+            if pair[1].get("drawing_id") != drawing_id
         ]
         if not twins:
-            continue
-        twin = twins[0]
+            continue  # 2) 没有同家族入口
+        twins.sort(key=_twin_order)
+        key = command_key(entry.get("invoke"), declared=True)
+        exact = [pair for pair in twins if pair[0] == key]
+        twin_key, twin = (exact or twins)[0]
+        variant = "逐字同签名" if twin_key == key else "同 CLI 家族、子命令/参数不同"
         add(
             findings,
             "E_ENTRY_RELABELED",
             f"/architecture/entrypoints/{position}",
-            f"入口 {entry_id} 的 invoke 与已注册图 {twin.get('drawing_id')} rev"
-            f"{twin.get('revision')}/{twin.get('entrypoint')} 逐字同签名，而本图既没有声明或"
-            f"接收模块 {base}、这条入口也没有本图 wiring：消费既有命令不等于创建入口。"
-            "改成 ref{drawing_id,revision,entrypoint}（创建者从原图读），或把步骤改成能"
-            "解析到本图入口的命令",
+            f"入口 {entry_id} 与已注册图 {twin.get('drawing_id')} rev"
+            f"{twin.get('revision')}/{twin.get('entrypoint')} 同 CLI 家族 {module}"
+            f"（{variant}；对方 invoke：{twin.get('invoke')}），而本图未声明/未接收模块 "
+            f"{base}、这条入口也没有本图 wiring（本条不是 {entry.get('created_by')!r} "
+            "的真实创建）：消费既有命令不等于创建入口。改成 "
+            "ref{drawing_id,revision,entrypoint}（创建者从原图读），或把模块声明进本图 "
+            "architecture.modules / 补一条本图 wiring，或把步骤改成能解析到本图入口的命令",
         )
 
 
