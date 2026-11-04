@@ -48,8 +48,9 @@ REQ-73/AC-92、全任务钉 PRD rev17、handover `prd_checks` 的 `capability_re
 
 ## B-3：codex 复审若 403 / 超时
 
-本轮已按 §8 发起 `round9`（只读、`-m gpt-6-astra-high`、输出 `round9-codex.md`）。若 `round9-codex.err` 是 403/超时，
-本轮报告会写“拿不到 + 原因”，**不把 .err 当评审结论**；请下一轮重跑并在本轮结论上追加，而不是当作已复评。
+本轮已按 §8 发起 `round9`（只读、`-m gpt-6-astra-high`、输出 `round9-codex.md`），**超时未回**：14:59 发起，
+15:12 轮末仍无 `round9-codex.md`，进程已终止；`.err`（636,856 B）只是它自己的探测输出，不是评审结论。
+本轮报告按“拿不到 + 原因”写，**不把 .err 当评审结论、不声称已复评**；请下一轮重跑（`round9b-*`）并在结论上追加。
 
 ## 本轮没越界的证据（可复核）
 

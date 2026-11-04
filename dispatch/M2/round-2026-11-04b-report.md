@@ -15,7 +15,7 @@
 > - 账本 120 → **127**：1 条 `prd.registered` + 3×（override+validated）。其中 PRD 注册那 1 条是 P1 指令要求、
 >   不在“6+6+1=13”的清单里，故实数是 14 条新增（与派发预期的 133 差 1）。
 > - 全量测试 **Ran 1234 tests OK**（起点 1214，新增 20 条 `tests/test_resolution_chain.py`）；六道门禁全 exit 0；
->   codex 只读复审已发起，结果见 §5（若未回/403 会如实写原因）。
+>   codex 只读复审已发起，但到轮末未回（无 `round9-codex.md`），故本轮**不声称已复评**；见 §5。
 
 ## 1. 每张图 audit 前后
 
@@ -73,7 +73,7 @@ wiring 的 from/to 与负例、未缩 scope。`DRW-0010` 另把 PRD 升到 rev17
 |---|---|
 | 轮次 | round9（提示 `F:\codist-review-evidence\round9-prompt.md`，输出 `round9-codex.md`） |
 | 覆盖 | 本轮 6 个提交、@5 是否放宽 REQ-58、三张图注册真实性、账本预算、未缩范围、`discover` 口径第 6 次复核 |
-| 状态（报告落盘时） | codex 进程仍在跑；`.err` 里可见它已在实测 `discover` 的 `-p/-s` 缺值形态。**未拿到 `round9-codex.md` 之前，本轮不声称“已复评/无 P0/P1”**；若 403/超时，按 `.err` 如实记录，不当评审结论 |
+| 状态 | **超时未回**：14:59 发起 → 15:12 轮末仍未产出 `round9-codex.md`（进程已终止）。`.err`（636,856 B）是它自己的探测输出（可见在实测 `discover` 的 `-p/-s` 缺值形态），**不是评审结论**；本轮不声称“已复评/无 P0/P1” |
 | 处置 | 下一轮第一件事：读 `round9-codex.md`；有 P0/P1 先修再复评（`round9b/9c-*`），然后才重收口 |
 
 
