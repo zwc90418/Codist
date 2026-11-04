@@ -250,7 +250,7 @@ git rev-parse HEAD                 # 与旧机器一致
 |---|---|
 | `reqdiscuss/**` | 需求讨论记录（PRD 的唯一输入源；追加式，只有督导/operator 写） |
 | `prd/PRD-0001.md` | PRD 源（正文 + `codist-prd` 机器块） |
-| `drawings/DRW-0002.md` | **现行施工合同**（rev15，`@2`）；`drawings/DRW-0001.md` 是旧合同（现 **rev24**，已注册） |
+| `drawings/DRW-0002.md` | **现行施工合同**（rev24，`@5`）；`drawings/DRW-0001.md` 现 **rev27**（`@5`，已注册） |
 | `drawings/REGISTRY.json`、`prd/REGISTRY.json` | 版本索引（派生物；**账本才是事实**） |
 | `ledger/current.jsonl` | 追加事件流水（唯一真值） |
 | `src/codist/` | 全部入口：`prd`/`drawing`/`ledger`/`plan`/`milestones`/`sources`/`scope_drift`/`doctor`/`portability`/`prd_revision`/`declarations`/`checklist`/`decision`/`ownership`/`drawing_relations` 等 |
@@ -292,8 +292,8 @@ git rev-parse HEAD                 # 与旧机器一致
 旧机器（本机，已完成）：
 
 - [x] `git status --short` 为空
-- [x] 847 tests OK / 0 skip；九道门禁全 0
-- [x] DRW-0001 rev24 已签并注册（seq 62，hash `feabbf4e…`）
+- [x] 1270 tests OK / 0 skip；九道门禁全 0
+- [x] DRW-0001 rev27 已签并注册（seq 146/147，hash `1e3a792d…`）
 - [x] 已 push（含 rev24 注册收据与本文所在提交）；**网络断时靠重试**
 
 新机器：

@@ -1,7 +1,7 @@
 # 待办（等图纸或后续里程碑处理）
 
 > 这里只记**已确认要做、但现在不做**的项；每条写清触发时机与验收方式。
-> 当前阶段（2026-11-03 第 7 轮）：PRD-0001 **rev16**（`501671f3…`，89 条需求 / 108 条验收）已注册；M2 已收口（账本 seq 108）；DRW-0005 **rev5 已注册**（`codist/drawing@4`，`operator.override` seq 115、`drawing.validated` seq 116、`drawing_hash=d05a0f83…`）。round6 的 P1（EP-04 把 DRW-0002 的既有 CLI 记成本图创建）已由 `@4` 引用形式关闭；round6 的 P2（文档与欠账未同步）在本轮 R3 关闭；codex round7/7b/7c 已复审（结论：EP-04 引用语义成立、无未处置 P1）。以下旧条目（rev2–rev4 时期）保留原文作为历史，当前状态以「第 13 轮状态」段与 `docs/HANDOFF_TWO_MACHINES.md` §1 为准。
+> 当前阶段（2026-11-04 第 13 轮后）：PRD-0001 **rev17**（`fbf19548…`，90 条需求 / 109 条验收）已注册；M1 收口 seq **148**、M2 收口 seq **149**，两者 `event_digest_matches:true`、`gaps:[]`；账本 **149** 条；9 张图 `audit` 全 0；全量 **1270 tests OK**；`DRW-0005` rev5（`@4`，seq 115/116）是历史 `@4` 图，`DRW-0001` 已到 rev27（`@5`，seq 146/147）。以下旧条目（rev2–rev4 时期）保留原文作为历史，当前状态以「第 13 轮状态」段与 `docs/HANDOFF_TWO_MACHINES.md` §1 为准。
 
 ## 第 13 轮状态（2026-11-04，M1 在 `@5` 下收口）
 
@@ -24,7 +24,7 @@
 - [ ] **里程碑划分待确认**：六个里程碑加一组跨里程碑，40 条需求全部有归属；确认后先实现 `codist.milestones` 生成器，再由它写 `docs/plan.milestones.json`（手写不算数）。
 - [ ] **M1 图纸的缺口**：轮转与归档（REQ-04）、图纸校验器里尚未实现的部分、以及已经写成代码却没写上断言的那些。
 - [ ] **任务跳过与复活（REQ-40）**：事件闭集 30 → 31（`task.resumed`）、`task.skipped` 的 payload 加 `kind: superseded|deferred` 与 `superseded_by`、下游依赖自动改指；`task.skipped` 目前只从 `pending / current` 出发，状态机与 fold 一起改。
-- [ ] **里程碑生成器 `codist.milestones`**：U-01 已定为校验器产物；`propose` / `check` 两个子命令、`milestones.confirmed` 事件（第 32 类）、与图纸 `milestone` 的交叉校验一起实现。
+- [x] **里程碑生成器 `codist.milestones`**：**已实现**——`propose` / `check` / `confirm` 三个子命令、`milestones.confirmed` 事件与 `docs/plan.milestones.json` 产物均在；截至 2026-11-04 账本有 17 条 `milestones.confirmed`（最新 seq85 / PRD rev16；rev17 的确认仍是一个已知审计缺口，见 M3 前置债务表）。
 - [ ] **图纸码表 46 → 51、blocked 码 7 → 8**：`E_SCOPE_FROZEN`、`E_AMEND_OUT_OF_SCOPE`、`E_REVISION_DROPS_ACCEPTED`、`E_DEPEND_UNKNOWN_DRAWING`、`E_DEPEND_SKIPPED`，以及 `BLOCK_AMEND_BUDGET`；实现时一起加入，并把 REQ-25 从"46 个（已实现）"改成实现后的实数。
 - [ ] **`codist.drawing amend`**：版本差集门禁（REQ-35、REQ-38、REQ-39）——全项目第一个"新旧版本比较"的校验，`prd_registration` 与 `drawing_registry` 现在都只查到"版本单调递增 + 同版本不许改"。
 - [ ] **PRD 版本回溯（REQ-37）**：`drawing_prd` 现在拿磁盘上的 `prd/<id>.md` 对 revision，所以 PRD 一升版旧图全废；要改成历史版本走 registry 与账本，只有新 revision 的图纸才要求钉最新。
@@ -46,7 +46,7 @@
 - [ ] **跨进程锁测试**：用独立进程持锁，验证第二个写者收到 `LedgerBusy`、CLI 返回 4。当前测试只覆盖单进程与 mock。
 - [ ] **启动器与解释器解析**：`REQUIREMENTS` 约定的 `bin/codist` / `bin/codist.cmd` 与 `CODIST_PYTHON` 尚未实现；新机器目前靠 `PYTHONPATH=src` 或 `pip install -e .`。实现后 `{python}` 由启动器一处解析。
 - [ ] **剩余 28 类事件的 payload 形状校验**：`ledger.validate_payload` 目前只约束 `prd.registered` 与 `drawing.validated`；事件生产者落地时逐类补。
-- [ ] **账本 `verify` 命令**：`ledger verify --full / --schema / --payload-limit / --refs-committed`；当前只有 `verified_events()` 供 check 使用。
+- [x] **账本 `verify` 命令**：**已实现**——`ledger verify --full / --schema / --payload-limit` 均可用（2026-11-04 实测 `--full` exit 0）；`--refs-committed` 不在当前 CLI（如仍需要，另开条目）。
 - [ ] **分段轮转与归档**：8 MiB / 20000 条、HEAD 段边界、归档不可变；M1 只有单段。
 
 ## 等数据量上来后
@@ -96,7 +96,7 @@
 - [x] **REQ-58 / REQ-59 的生产接线**：入口调用链属主判定（`E_ENTRY_CROSS_AUTHORITY`）接进 `@3` 图校验；`host_selfcheck` 成为 `doctor` 的第 5 项摘要，跳过带原因；凭据对齐 `set/unset/shape` 三态。
 - [x] **M1 收口可复跑**：`unittest discover` 用 600 秒套件超时，`closure check --milestone M1` exit 0 / gaps 0；连跑两次 `evidence_digest` 同为 `21fd3af1…`（`content_digest` 本就保留有效数字，不用于历史比对），运行约 258 秒。历史 seq 75 摘要（`ea5c7ec5…`）未改写，记为漂移。第 5 轮 R3 复跑（R1 新增测试后）：exit 0 / gaps 0 / self_skipped 0，`evidence_digest` 变为 `c3126a3b…`、`content_digest=918fd81f…`、`event_digest_matches=false`；seq 75 历史值仍不改写。
 - [ ] **旧图的整仓 `discover` 证据**：DRW-0001/0002 的 9 个步骤仍跑整仓套件，随测试增长会继续变慢；新图把证据写成目标测试模块，不再用 `discover`。
-- [x] **claims 回填并启用**：`anchor_claims` 认 `##`–`####`、空小节合成标题条款；`reqdiscuss/codist/claims.json` 1107 条从 `coverage.json` 回填，`claims check` / `sources check --prd` 均 0。
+- [x] **claims 回填并启用**：`anchor_claims` 认 `##`–`####`、空小节合成标题条款；`reqdiscuss/codist/claims.json` **1129** 条从 `coverage.json` 回填（原记 1107 条是旧数），`claims check` / `sources check --prd` 均 0。**2026-11-04 复核：1129 条；条款级细判仍未做，见 §5-1。**
 - [ ] **claims 的条款级细判**：本轮按节判定回填（每条绑摘要），没有对节内每条重新做语义判断；`claims.json` 约 222 KB，后续按需细化。
 - [x] **DRW-0005 的认领与步骤不一致**：rev3 已注册（`drawing.validated` seq 112，`operator.override` seq 111，`drawing_hash=df168b59…`），T02/T03/T04 认领的 AC 与 steps 实际命令已对齐。**注册后 codex round5d 抓到 P1**：EP-05 的 `invoke` 与 DRW-0002 已登记入口相同，只是把 `created_by` 记成 T03，仍是既有入口换属主；且它实际跑 `prd_checks.check_consistency`，不是 REQ-62 的交付物追溯。**rev4 已处置**：删除 EP-05；REQ-62 的交付物与 AC-81 移到 T02，入口面接 EP-04 → `drawing_selfproof#check_deliverable_trace`；记录见 `reviews/DRW-0005.rev4.md`。
 - [x] **`test_artifact_closure` 是假收据**：已改成真断言（2026-11-03 第 5 轮 R1）。`src/codist/drawing_artifact.py` 实现 REQ-71 的 L1.5：显式 `produces/consumes` + 入口 / authority 隐式生产者 + 步骤派生消费者，六个判定码；01/03 夹具用全阶段 CLI 精确断言。口径见 `docs/M2-EXECUTABILITY-DESIGN.md` §3.8。
@@ -105,7 +105,7 @@
 - [x] **DRW-0005 rev3 注册后 codex P1（EP-05）**：rev4 已删除 EP-05（`codist.prd check` 是 DRW-0002 EP-08 / DRW-0004 EP-02 的既有入口，本图不再登记）；REQ-62 的交付物追溯改由 T02 的 `drawing_selfproof.check_deliverable_trace` 承载，`REQ-62`/`AC-81` 与步骤 C-03 一起移到 T02，入口面由 W-05（EP-04 → `drawing_selfproof#check_deliverable_trace`）承载；`prd_checks.py` 退为 T03 的 infrastructure 交付物。授权：`operator@2026-11-03T16:37+08:00:authorize-DRW-0005-rev4`。
 - [x] **`drawing_selfproof.py` 的交付物归属**：rev4 由 T02 D-03 认领（`req_refs=["REQ-62","REQ-69"]`），并补 `architecture.modules.drawing_selfproof` 与 W-05 接线。
 - [x] **DRW-0005 rev3 的 W-04/05/06 负例质量**：rev4 换成三份合法参数夹具（`tests/fixtures/wiring/{relation-defect,trace-defect,cross-authority}.md`），分别只触发 `E_MODULE_UNREACHABLE` / `E_AC_NOT_EXECUTED` / `E_ENTRY_CROSS_AUTHORITY`，exit 2；断开对应检查器后同一命令 exit 0（收据见 `reviews/DRW-0005.rev4.md` §2.3）。
-- [ ] **DRW-0002 handover 的 `capability_ref` 语义错**：DRW-0002 把 `prd_checks` 移交给 DRW-0005/T03 时，`capability_ref` 写的是 REQ-62，但 prd_checks 实际不实现 REQ-62（那是 `drawing_selfproof.check_deliverable_trace`）。第 6/7 轮授权只覆盖 DRW-0005，未改 DRW-0002；下一次 DRW-0002 升版时把该条改成真实的能力引用。owner：DRW-0002 下一次升版；到期：下一个里程碑开工前。**第 8 轮试过 rev22（只把该条改成 `#REQ-70`），被 `E_TRACE_OUT_OF_SCOPE` 拒**：`scope.req_refs` 里的 REQ-73 今天归 M2，而新 revision 必须 `scope ⊆ M1`（`prd_revision._check_scope_within_milestone` 只对已登记 `(id,rev,hash)` 免判）。要注册 rev22 必须先删 `scope` 里的 REQ-73 与 `T11.traces` 的 REQ-73/AC-92（属缩范围，需 operator 同意）；工作树改动已回滚，账本未写事件。详见 `dispatch/M2/round-2026-11-04a-blocked.md` B-2。
+- [x] **DRW-0002 handover 的 `capability_ref` 语义错**：**已解（第 10 轮 rev22）**——`DRW-0002` rev22 按 operator B-1① 把 `scope` 里的 REQ-73 与 `T11.traces` 的 REQ-73/AC-92 移出（职责落 `DRW-0004` rev3），同时把 `prd_checks` 的 `capability_ref` 从 `#REQ-62` 改成 `#REQ-70`；rev24 仍保持 `#REQ-70`（机器块实读，2026-11-04 复核）。第 8 轮 rev22 被 `E_TRACE_OUT_OF_SCOPE` 拒的旧记录保留在 `dispatch/M2/round-2026-11-04a-blocked.md` B-2，作为历史。
 - [x] **codex round6 复审（P1 + P2）**：round6 已执行（`codist-review-evidence/round6-codex.md`）：P1 = EP-04 的 `created_by` 声称本图创建 DRW-0002 已登记的 `codist.drawing` CLI；P2 = `docs/HANDOFF_TWO_MACHINES.md` 仍写 rev3/112/rev4 待授权、三条新欠账未同步。P1 由 DRW-0005 rev5 的 `@4` 引用形式关闭（`drawing.validated` seq 116）；P2 由第 7 轮 R3 同步本文件、设计 §8、评审 §5、HANDOFF §1。round7/7b/7c 复审无未处置 P1（`reviews/DRW-0005.rev5.md` §6/§7）。
 - [x] **`codist/drawing@3` 缺“引用既有入口”的表示法**：已由 `codist/drawing@4` 落地——入口 `ref{drawing_id, revision, entrypoint}` + `resolution_by`（本图解析归属）；9 条 `E_ENTRY_REF_*` 码进 8.16 闭集；`@1–@3` 只读兼容、出现 `ref` 按 `E_FIELD_UNKNOWN` 拒；首次注册必须 `@4`。真实收据：DRW-0005 rev5（seq 115/116，`drawing_hash=d05a0f83…`）、`tests/test_entrypoint_reference.py` 42 条、`tests/fixtures/references/` 6 份真 CLI 夹具。
 - [ ] **引用链的 cap 与失败方向**：`load_referenced_drawings` 最多加载 32 个 view、引用链最多 16 跳；超限时分别按 `E_ENTRY_REF_UNKNOWN_*` / `E_ENTRY_REF_CYCLE` 拒（只失败、不放行，不新增码）。当前没有真实链式引用图；首次出现链式引用时需要评估 cap 是否够用。owner：supervisor；到期：下一张使用链式引用的 `@4` 图注册前。
@@ -132,7 +132,7 @@
 - [ ] **`check_registration` 在“候选稿未注册”时误判重复**：`ownership._latest_blocks` 要求“md hash == registry 最新一条”，同轮里别的图处于“已起草未注册”时，指向它的 `handover` 不生效，可能报假的 `E_OWNER_DUPLICATE`。实测把 `registered=ownership.registered_ids(root)` 传给 `handover_map` 即可消失。owner：supervisor；到期：下一次“多图并行起草”的轮次开工前。
 - [ ] **ARCH-0001 的机器块只覆盖 rev2 的 42 模块**：`drawing_audit`、`arch_register` 等 rev2 之后新增的模块尚未进块；块与正文 rev2 一致，不声称完整。owner：supervisor；到期：下一次 ARCH 升版（`codist.arch register` 之前）。
 - [ ] **DRW-0002 T11 的 `declarations.created[0].reason` 仍写“REQ-73 的收据”**：rev22 把 T11 的 traces 改成 REQ-61/AC-78，但这条历史说明文字保留（`declarations` 语义未改）。owner：DRW-0002 下一次 revision；到期：下一次碰 T11 时。
-- [ ] **M1 的 `event_digest_matches` 在 DRW-0002 rev22 后仍是 `false`**：M1 已收口（seq 75 历史值 `ea5c7ec5…`），本轮授权改的是 M1 图的证据面，重收口 M1 需要新的一条 `milestone.closed`，不在本轮预算（本轮只给 M2 一条）。owner：operator（是否要重收口 M1）；到期：M2 之后第一个维护轮。
+- [x] **M1 的 `event_digest_matches` 在 DRW-0002 rev22 后仍是 `false`**：**已解（第 13 轮）**——M1 重收口为 `milestone.closed` seq **148**（`c0b1c0c4…`），`closure check --milestone M1` 复跑 `event_digest_matches:true`、`gaps:[]`；旧 seq 75（`ea5c7ec5…`）保留为历史。
 - [ ] **设计 §9.3 的错误码映射与实现对齐**（codex round9 P2）：漏跳实际返回 `E_ENTRY_CROSS_AUTHORITY`、重复/自跳/超限/成环返回 `E_RESOLUTION_CHAIN`、引用目标问题包装为 `E_ENTRY_REF_RESOLUTION`；文档已在第 10 轮按实现改写（§9.3 表），此处留痕。
 
 ## 第 11 轮（2026-11-04，关 codex round10 P1-1）
