@@ -461,3 +461,50 @@ authority；确需双属主时用 `resolution_by` 记录解析归属”，它对
 ARCH-0001 机器块未覆盖 rev2 之后新增模块；`check_registration` 在“候选稿未注册”时的 `handover` 时序误判；
 M1 的 `event_digest_matches` 仍为 `false`（DRW-0002 升版的授权后果，重收口 M1 需新事件、不在本轮预算）；
 DRW-0001 重签与 claims 条款级细判；REQ-74 三条实现缺口；`--help` 弱证据。
+
+## 11. 第 11 轮：引用更早里程碑入口 + `E_ENTRY_RELABELED`（2026-11-04，`fix-round-2026-11-04d`）
+
+operator 2026-11-04T19:18 选 **A：扩引用 + 两图各升一版**（授权记号
+`operator@2026-11-04T19:18+08:00:authorize-round11-ref-earlier-milestone`）。目标只有一个：
+关闭 codex round10 的 **P1-1**（无 wiring 入口重复声明既有 CLI 的 `created_by`）。
+
+### 11.1 契约改动（`codist/drawing@5`）
+
+| 项 | 口径 |
+|---|---|
+| `ref.reason` | `@5` 起 `ref` 新增**可选**字段 `reason`（非空字符串）；`@4` 出现仍按 `E_FIELD_UNKNOWN` 拒 |
+| 依赖边 | 有 `ref.reason` 时**不要求**本图与被引用图之间存在 handover/依赖边，但必须能证明被引用入口（直接目标 + 最终入口）属于**更早或同里程碑**（`docs/plan.milestones.json` 的 `after` 闭包，划分须为全序；不可证就拒）；缺 reason 仍 `E_ENTRY_REF_NO_DEPENDENCY` |
+| 解析归属 | 引用入口**有 wiring**（本图有承载符号）时，`resolution_by` 按老口径判（覆盖、去重、顺序）；**没有 wiring** 的纯消费入口可省略 `resolution_by`（由 `ref.reason` 说明），但**填了仍按老口径判**（填了不免检） |
+| 其余校验 | 目标图/版本已注册、入口存在、创建者从原图读、整链逐跳复核、环/链长上限——全部保持 |
+
+### 11.2 新码 `E_ENTRY_RELABELED`（8.16 闭集）
+
+入口是创建形式，`invoke` 与**另一张已注册图**里的入口**逐字同签名**（同模块 + 同参数，剥 `[...]`），
+而本图既没声明/接收该 CLI 模块、这条入口也没有本图 wiring → 必须写成 `ref`（`created_by` 从原图读）。
+对照表由 `drawing.load_registered_entrypoints` 提供：每张图取 registry 里最大 revision，只收**已注册且
+可信**的机器块；读不到/核不过的图不进表（不猜）。`run_checks` 与 `codist.drawing audit` 都跑这条。
+
+**边界**：判据是“逐字同签名”，不是“同 CLI 家族”。同一 CLI 的不同子命令/旗标（`--write` vs `--check`、
+`milestones check` vs `milestones confirm`）不在本码闭集内——否则会把“同一 CLI 的不同调用形态”一刀切成
+违规。这条残余的代价见 11.4。
+
+### 11.3 收据
+
+| 对象 | 处置 |
+|---|---|
+| `DRW-0002` rev23 | EP-09/EP-10 → `ref{DRW-0001,25,EP-04}` + `ref.reason`；`plan --write` 两条步骤改 `unittest tests.test_plan`（覆盖 `--write` 生成 / `--check` 过期与缺失三条，且没有任何 AC 依赖 `--write`）；override 135 / validated 137，`7da7d75e…`；audit 1 → 0 |
+| `DRW-0003` rev15 | EP-03 → `ref{DRW-0001,25,EP-02}` + `ref.reason`；override 136 / validated 138，`a54df381…`；audit 1 → 0 |
+| 工具 | `drawing_schema`（`ref.reason` 版本门）、`drawing_selfproof`（reason + **更早/同里程碑**判据 + 纯消费可省略但填了不免检 + `check_entrypoint_relabels`）、`drawing`（`load_registered_entrypoints`、严格 `load_milestone_ranks` + 两个调用面）、`drawing_audit`、`drawing_codes`（8.16 新码）、`docs/DRAWING-CODES.md` §8.16；`tests/test_entry_relabel.py` **22 条** |
+| 收口 | `closure check --milestone M2`：`ok:true`、`gaps:[]`、`event_digest_matches:true`；`confirm` 为 `idempotent:true`（rev15 没改任何 M2 step 命令，证据摘要与 seq 134 逐字相同，不追加重复事件） |
+| codex | round11（P0=0 / P1=2 / P2=1）→ 修 P1-② 与 P2 后 round11b（P0=0 / P1=1 / P2=1：划分表未拒重复 id）→ 严格化读取器后 **round11c：P0=0 / P1=1（只剩 EP-11）/ P2=0**（另 1 条 P3 空 id 也已修） |
+
+### 11.4 覆盖与明确不做
+
+| 待办/缺口（来源） | 本设计 | 说明 |
+|---|---|---|
+| round10 P1-1 的 EP-09/EP-10（`DRW-0002`） | **覆盖** | `@5` `ref` + `ref.reason`；`--write` 步骤换成真收据 |
+| round10 P1-1 的 EP-03（`DRW-0003`） | **覆盖** | 同签名 → `ref`；跨里程碑无依赖边由 `ref.reason` 成立 |
+| round10 P1-1 的 EP-11（`codist.milestones check`） | **不做（阻塞）** | 84 个已登记 revision 里没有逐字同签名的孪生入口；引用 `EP-09` 会把最终 invoke 变成写账本的 `confirm`（集成自检要原样跑它），并打断 AC-30/AC-62。唯一干净出路是 `DRW-0004` 升一版补入口 = 第 3 条 override → `dispatch/M2/round-2026-11-04d-blocked.md` |
+| “同 CLI 不同子命令”也纳入换属主判据 | **不做** | 需要先解决 EP-11 的引用目标；扩到 CLI 家族级会让 `--help`/`--stdout` 这类合法入口也要引用 |
+| 第 3 次 `milestone.closed` | **不做（不需要）** | 证据摘要未变，append-only 语义拒绝重复事件；旧 seq 108/134 保留为历史 |
+| `DRW-0001`（M1）重签、PRD 改动、其它已注册图机器块 | **不做** | 红线与授权边界 |
