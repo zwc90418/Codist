@@ -33,7 +33,7 @@ class CliExitTest(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name)
-        for directory in ("prd", "drawings", "docs", "ledger"):
+        for directory in ("prd", "drawings", "docs", "ledger", "arch"):
             shutil.copytree(
                 ROOT / directory, root / directory,
                 ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".lock", "*.tmp"),

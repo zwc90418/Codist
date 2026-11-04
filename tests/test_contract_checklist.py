@@ -95,7 +95,12 @@ class EightQuestionsTest(unittest.TestCase):
         block = read_block(DRAWING_0001)
         self.assertTrue(all("checklist" not in t["declarations"] for t in block["tasks"]))
         self.assertEqual(check(block), [])
-        self.assertEqual(drawing.validate_machine(block, stage="list"), [])
+        # 八问与 ARCH pin 无关：本用例只证明“没有 checklist 的图不判八问”。
+        # 真图已升 @6，这里降回 @5 并去掉 ARCH pin，避免把 pin 门混进来。
+        legacy = copy.deepcopy(block)
+        legacy["schema"] = "codist/drawing@5"
+        legacy["architecture"].pop("arch", None)
+        self.assertEqual(drawing.validate_machine(legacy, stage="list"), [])
 
     def test_missing_question_fixture_is_rejected_with_missing_code(self) -> None:
         findings = check(read_block(MISSING_QUESTION))

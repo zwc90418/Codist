@@ -57,6 +57,8 @@ def read_block() -> dict:
 def reissue_at2(block: dict, revision: int | None = None) -> dict:
     copy_block = copy.deepcopy(block)
     copy_block["schema"] = "codist/drawing@2"
+    # ``arch`` 是 ``@6`` 的 pin；``@2`` 的闭集不认识它，降级副本必须一起去掉。
+    (copy_block.get("architecture") or {}).pop("arch", None)
     copy_block["revision"] = block["revision"] if revision is None else revision
     # ``ref`` 是 ``@4`` 起才有的入口形式：``@2`` 的机器块表达不了“引用既有入口”，
     # 结构层会按未定义字段拒。隔离副本要验的是 ``@2`` 的旧口径（结构/追溯/架构/接线/
@@ -160,7 +162,7 @@ class DeclarationAt2Test(unittest.TestCase):
         reissued = reissue_at2(block, block["revision"] + 1)
         after = hashlib.sha256(path.read_bytes()).hexdigest()
         self.assertEqual(before, after, "读块与重签不得改真仓库文件")
-        self.assertEqual(block["schema"], "codist/drawing@5")
+        self.assertEqual(block["schema"], "codist/drawing@6")
         self.assertGreaterEqual(block["revision"], 22)
         self.assertEqual(reissued["revision"], block["revision"] + 1)
         self.assertNotEqual(drawing_hash(block), drawing_hash(reissued))

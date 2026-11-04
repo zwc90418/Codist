@@ -1,8 +1,8 @@
 {
   "ac_deferred": [],
-  "at": "2026-11-04T13:55:35.589Z",
+  "at": "2026-11-04T22:11:25.247Z",
   "by": "codist.closure",
-  "content_digest": "f9180f9dfc8aa86c0770826daed05099c0095d643508e5dd9c7ce5af733c8a62",
+  "content_digest": "44883f7889c575594c0cb6315693644336f7d451210007a52af561fd174b567f",
   "deferred": [],
   "evidence": [
     {
@@ -283,6 +283,18 @@
     },
     {
       "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_drawing_close_cli",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0004",
+      "expect_exit": 0,
+      "id": "C-08",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_exit": 0,
       "cmd": "{python} -m unittest tests.test_expect_code",
       "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
       "drawing": "DRW-0004",
@@ -307,13 +319,13 @@
     },
     {
       "actual_exit": 0,
-      "cmd": "{python} -m codist.drawing --help",
-      "content_sha256": "7958bf37975d04079412ab38815506019a60768cd2d3ac66489b912cdb5dc527",
+      "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0004.md",
+      "content_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
       "drawing": "DRW-0004",
       "expect_exit": 0,
       "id": "C-02",
       "kind": "command",
-      "output_sha256": "3601c6b5245abc78f99cc3cc6b11993c974362c76ba7c32df722bbd0b4ba867a",
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
       "scope": "task",
       "task": "T05"
     },
@@ -344,7 +356,7 @@
     {
       "actual_exit": 0,
       "cmd": "{python} -m codist.plan --stdout",
-      "content_sha256": "f3cc88482a9f8cc38c6fb244624178aa49183ae97ac71003e663e57eadc3e94d",
+      "content_sha256": "de386338a0b2a4fcd2345aeb2d22b5f65a041a3b342280d467ad21e0d2debba2",
       "drawing": "DRW-0004",
       "expect_exit": 0,
       "id": "C-05",
@@ -362,6 +374,30 @@
       "id": "C-11",
       "kind": "command",
       "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.drawing close tests/fixtures/close-cycle/drawings/DRW-9001.md --reason e2e --capability-ref e2e --root tests/fixtures/close-cycle",
+      "content_sha256": "a10a8dcd6547836fa33a18502b1a399984f79e7df767011d292494efd5435995",
+      "drawing": "DRW-0004",
+      "expect_exit": 0,
+      "id": "C-12",
+      "kind": "command",
+      "output_sha256": "0d83c2c3744a52468e665ffe6dde265b8fa42533903bebb55413ac9932f51064",
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.drawing reopen tests/fixtures/close-cycle/drawings/DRW-9001.md --reason e2e --approved-by operator --capability-ref e2e --scope T01 --root tests/fixtures/close-cycle",
+      "content_sha256": "f136210a7d3cdf90f683f146fdc6bd8150d2b0b5acec0cc1bf17f7f224467b35",
+      "drawing": "DRW-0004",
+      "expect_exit": 0,
+      "id": "C-13",
+      "kind": "command",
+      "output_sha256": "06a61a806843639a08699893e9c148473cc3deeeebee8b67af23320866fcd13f",
       "scope": "task",
       "task": "T05"
     },
@@ -1180,8 +1216,8 @@
       "scope": "ac"
     }
   ],
-  "evidence_digest": "92467fcc1e1c22b606be98a4811114f437480298f3d43cc8e029cb0c93b4feca",
-  "ledger_seq": 149,
+  "evidence_digest": "7ffa18cd5a83864d80771acf89fcd9364ad5dadf160f11731f652b6e97072f77",
+  "ledger_seq": 160,
   "milestone": "M2",
   "not_an_event": false,
   "note": "事件级收口：事件是权威，本文件是投影。",

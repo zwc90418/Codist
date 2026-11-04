@@ -220,3 +220,24 @@ rev11 把 T07 的全量 discover 证据改成两个模块级测试，避免收�
 | 35 | 跨里程碑引用没有 handover 边 | 已改：`ref.reason` 写清“ledger 已随 M1 冻结移交，本图只消费该命令做账本全量校验”；不新增 handover、不动 `DRW-0001` |
 
 复核：rev15 的块哈希 `a54df381…`；只改 EP-03 与 `confirmation`，scope、wiring、任务、步骤、traces 全部未动。
+
+## DRW-0003 rev16 缺口（A6b：`@6` + ref rev28）
+
+> 对象：`dispatch/M3/A6b/DRW-0003.rev16.candidate.md`，`revision=16`、`schema=codist/drawing@6`、钉 `ARCH-0001` rev3（`42e3bd4f…`，账本 seq152）。
+> 基线：`drawings/DRW-0003.md` rev15（`@5`，`drawing_hash=a54df381…`）。
+
+36. `@6` 首次注册要求 `architecture.arch{arch_id,revision,hash}`；本图仍是 `@5`。
+37. EP-03 的 `ref{DRW-0001,25,EP-02}` 落后于 DRW-0001 的下一版（rev28）。
+
+## DRW-0003 rev16 处置
+
+| # | 缺口 | 处置 |
+|---|---|---|
+| 36 | 缺 ARCH pin | `schema` 升 `codist/drawing@6`，`architecture.arch` 钉 `ARCH-0001` rev3（`42e3bd4f…`）；模块/层集合不变，全部在 ARCH rev3 内。 |
+| 37 | 入口引用落后 | EP-03 升 `ref{DRW-0001,28,EP-02}`；`entrypoint`、e2e 与 T07 C-03 不变。 |
+
+## 干跑结论（rev16）
+
+- 最终候选按 `ref.revision=28` 交付；DRW-0001 rev28 注册前，`check --stage list` 会报 `E_ENTRY_REF_UNKNOWN_REVISION`（EP-03）及由此派生的 `E_STEP_CMD_UNRESOLVED`，属预期。
+- 用 `ref.revision=25` 的临时副本（`%TEMP%\a6b\DRW-0003.rev16.ref25.md`）验证其余改动：`check --stage list` → `pass`，exit 0。
+- scope / tasks / steps / wiring / 交付物一条未删；`confirmation` 留空。注册顺序：先 0001 rev28，再本图。

@@ -1,4 +1,4 @@
-# DRW-0001 rev24 独立干跑（只读）
+﻿# DRW-0001 rev24 独立干跑（只读）
 
 > 干跑对象：`dispatch/DRW-0001/rev24/candidate.md`；`revision=24`；`drawing_hash = feabbf4e7f0fe3b264a080d0a48aced570f1bb48f0fec521e36e6a910eaca0c3`（`confirmation` 之前）。
 > 评审通道：`codex exec --sandbox read-only --skip-git-repo-check`（独立只读，评审时未修改文件、未提交）。
@@ -13,15 +13,15 @@
 >
 > **p1（阻断签署）**
 >
-> 1. [candidate.md:2213](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:2213)：正式干跑归档仍不是这一稿。`dispatch/DRW-0001/dry-run.md` 没有 rev24，也没有 `feabbf4e`。候选成为正式图纸后会报 `E_DRY_RUN_OPEN`。
+> 1. [candidate.md:2213](<仓库根>/dispatch/DRW-0001/rev24/candidate.md:2213)：正式干跑归档仍不是这一稿。`dispatch/DRW-0001/dry-run.md` 没有 rev24，也没有 `feabbf4e`。候选成为正式图纸后会报 `E_DRY_RUN_OPEN`。
 >
->    具体改法：归档本次评审，明确对象、revision、完整哈希、复跑范围与缺口处置。按 [drawing_relations.py](/F:/codist/src/codist/drawing_relations.py) 的实际实现：
+>    具体改法：归档本次评审，明确对象、revision、完整哈希、复跑范围与缺口处置。按 [drawing_relations.py](<仓库根>/src/codist/drawing_relations.py) 的实际实现：
 >    - 首次注册时，全文出现匹配的 **rev24 或哈希前八位**即可通过“这一稿”检查，两者不是同时必需；建议都写。
 >    - “缺口”或“gap”标题下的数字编号不得重复。
 >    - 每个编号必须在含“处置”或 `disposition` 列的表格中有对应行；对应处置均不得为空，也不得含“未处置／待定／TODO／open”，匹配不区分大小写。
 >    - 机器门禁不比较时间；本图要求的 `confirmation.at > dry-run.md mtime` 需要人工核验。
 >
-> 2. [candidate.md:2633](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:2633)：confirmation 仍签的是 `28cfa8da…`，会报 `E_CONFIRMATION_STALE`。
+> 2. [candidate.md:2633](<仓库根>/dispatch/DRW-0001/rev24/candidate.md:2633)：confirmation 仍签的是 `28cfa8da…`，会报 `E_CONFIRMATION_STALE`。
 >
 >    具体改法：最终块冻结、干跑归档完成后，由操作员重新签署 `drawing_hash`、`capability_ref` 和 `at`。若修改机器块，须使用修改后的新哈希。
 >
@@ -29,15 +29,15 @@
 >
 > **p2（应收口）**
 >
-> 1. [candidate.md:556](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:556)：W-07 的“HEAD 与链不符时写一条”“账本缺失才退出 2”概括过头。HEAD 缺失或落后且对应 hash 正确时不追加；链损坏、HEAD seq 越界也退出 2。
+> 1. [candidate.md:556](<仓库根>/dispatch/DRW-0001/rev24/candidate.md:556)：W-07 的“HEAD 与链不符时写一条”“账本缺失才退出 2”概括过头。HEAD 缺失或落后且对应 hash 正确时不追加；链损坏、HEAD seq 越界也退出 2。
 >
 >    具体改法：改为“完整链上、HEAD 对应 seq 的 hash 不一致时追加一次；其余分支按 T02 D-01”。详细分支和真实测试目前正确。
 >
-> 2. [candidate.md:2615](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:2615)：T03 的“写盘步骤只碰 replay”不准确，C-04 明确写 `docs/PROGRESS.md`，C-12 正式校验也有产物物化路径。
+> 2. [candidate.md:2615](<仓库根>/dispatch/DRW-0001/rev24/candidate.md:2615)：T03 的“写盘步骤只碰 replay”不准确，C-04 明确写 `docs/PROGRESS.md`，C-12 正式校验也有产物物化路径。
 >
 >    具体改法：区分“账本变更命令只作用于夹具”“进度生成写 docs”“重复正式校验不得新增注册事件”，不要总称所有写盘只碰 replay。
 >
-> 3. [candidate.md:112](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:112)：新增文件被写成无条件放行；现实现还拒绝基线已有路径及落入其他属主模块的新文件。[candidate.md:1643](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:1643) 又称 `prd_checks.py` 不属于任何模块，现行属主实际是 `DRW-0002/T08`。
+> 3. [candidate.md:112](<仓库根>/dispatch/DRW-0001/rev24/candidate.md:112)：新增文件被写成无条件放行；现实现还拒绝基线已有路径及落入其他属主模块的新文件。[candidate.md:1643](<仓库根>/dispatch/DRW-0001/rev24/candidate.md:1643) 又称 `prd_checks.py` 不属于任何模块，现行属主实际是 `DRW-0002/T08`。
 >
 >    具体改法：新增规则注明受 DRW-0002 的基线与全局属主检查约束；夹具说明改为“不属于 T01”，保留原拒绝期望。
 >
@@ -45,7 +45,7 @@
 >
 > **p3（可选）**
 >
-> - [candidate.md:2577](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:2577) 引用的 receipt 仍标旧候选哈希 `45806cca…`。建议补充其与最终候选的关系，避免误读为本次完整收据。我核对了 `009abd3` 至工作区：生产代码及 C-07/C-16 的三个测试文件无差异，因此没有把原复跑收据判作失效。
+> - [candidate.md:2577](<仓库根>/dispatch/DRW-0001/rev24/candidate.md:2577) 引用的 receipt 仍标旧候选哈希 `45806cca…`。建议补充其与最终候选的关系，避免误读为本次完整收据。我核对了 `009abd3` 至工作区：生产代码及 C-07/C-16 的三个测试文件无差异，因此没有把原复跑收据判作失效。
 >
 > 其余逐项核对结果：
 >
@@ -80,15 +80,15 @@
 >
 > **p1（阻断签署）**
 >
-> 1. [candidate.md:2213](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:2213)：正式干跑归档仍不是这一稿。`dispatch/DRW-0001/dry-run.md` 没有 rev24，也没有 `feabbf4e`。候选成为正式图纸后会报 `E_DRY_RUN_OPEN`。
+> 1. [candidate.md:2213](<仓库根>/dispatch/DRW-0001/rev24/candidate.md:2213)：正式干跑归档仍不是这一稿。`dispatch/DRW-0001/dry-run.md` 没有 rev24，也没有 `feabbf4e`。候选成为正式图纸后会报 `E_DRY_RUN_OPEN`。
 >
->    具体改法：归档本次评审，明确对象、revision、完整哈希、复跑范围与缺口处置。按 [drawing_relations.py](/F:/codist/src/codist/drawing_relations.py) 的实际实现：
+>    具体改法：归档本次评审，明确对象、revision、完整哈希、复跑范围与缺口处置。按 [drawing_relations.py](<仓库根>/src/codist/drawing_relations.py) 的实际实现：
 >    - 首次注册时，全文出现匹配的 **rev24 或哈希前八位**即可通过“这一稿”检查，两者不是同时必需；建议都写。
 >    - “缺口”或“gap”标题下的数字编号不得重复。
 >    - 每个编号必须在含“处置”或 `disposition` 列的表格中有对应行；对应处置均不得为空，也不得含“未处置／待定／TODO／open”，匹配不区分大小写。
 >    - 机器门禁不比较时间；本图要求的 `confirmation.at > dry-run.md mtime` 需要人工核验。
 >
-> 2. [candidate.md:2633](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:2633)：confirmation 仍签的是 `28cfa8da…`，会报 `E_CONFIRMATION_STALE`。
+> 2. [candidate.md:2633](<仓库根>/dispatch/DRW-0001/rev24/candidate.md:2633)：confirmation 仍签的是 `28cfa8da…`，会报 `E_CONFIRMATION_STALE`。
 >
 >    具体改法：最终块冻结、干跑归档完成后，由操作员重新签署 `drawing_hash`、`capability_ref` 和 `at`。若修改机器块，须使用修改后的新哈希。
 >
@@ -96,15 +96,15 @@
 >
 > **p2（应收口）**
 >
-> 1. [candidate.md:556](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:556)：W-07 的“HEAD 与链不符时写一条”“账本缺失才退出 2”概括过头。HEAD 缺失或落后且对应 hash 正确时不追加；链损坏、HEAD seq 越界也退出 2。
+> 1. [candidate.md:556](<仓库根>/dispatch/DRW-0001/rev24/candidate.md:556)：W-07 的“HEAD 与链不符时写一条”“账本缺失才退出 2”概括过头。HEAD 缺失或落后且对应 hash 正确时不追加；链损坏、HEAD seq 越界也退出 2。
 >
 >    具体改法：改为“完整链上、HEAD 对应 seq 的 hash 不一致时追加一次；其余分支按 T02 D-01”。详细分支和真实测试目前正确。
 >
-> 2. [candidate.md:2615](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:2615)：T03 的“写盘步骤只碰 replay”不准确，C-04 明确写 `docs/PROGRESS.md`，C-12 正式校验也有产物物化路径。
+> 2. [candidate.md:2615](<仓库根>/dispatch/DRW-0001/rev24/candidate.md:2615)：T03 的“写盘步骤只碰 replay”不准确，C-04 明确写 `docs/PROGRESS.md`，C-12 正式校验也有产物物化路径。
 >
 >    具体改法：区分“账本变更命令只作用于夹具”“进度生成写 docs”“重复正式校验不得新增注册事件”，不要总称所有写盘只碰 replay。
 >
-> 3. [candidate.md:112](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:112)：新增文件被写成无条件放行；现实现还拒绝基线已有路径及落入其他属主模块的新文件。[candidate.md:1643](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:1643) 又称 `prd_checks.py` 不属于任何模块，现行属主实际是 `DRW-0002/T08`。
+> 3. [candidate.md:112](<仓库根>/dispatch/DRW-0001/rev24/candidate.md:112)：新增文件被写成无条件放行；现实现还拒绝基线已有路径及落入其他属主模块的新文件。[candidate.md:1643](<仓库根>/dispatch/DRW-0001/rev24/candidate.md:1643) 又称 `prd_checks.py` 不属于任何模块，现行属主实际是 `DRW-0002/T08`。
 >
 >    具体改法：新增规则注明受 DRW-0002 的基线与全局属主检查约束；夹具说明改为“不属于 T01”，保留原拒绝期望。
 >
@@ -112,7 +112,7 @@
 >
 > **p3（可选）**
 >
-> - [candidate.md:2577](/F:/codist/dispatch/DRW-0001/rev24/candidate.md:2577) 引用的 receipt 仍标旧候选哈希 `45806cca…`。建议补充其与最终候选的关系，避免误读为本次完整收据。我核对了 `009abd3` 至工作区：生产代码及 C-07/C-16 的三个测试文件无差异，因此没有把原复跑收据判作失效。
+> - [candidate.md:2577](<仓库根>/dispatch/DRW-0001/rev24/candidate.md:2577) 引用的 receipt 仍标旧候选哈希 `45806cca…`。建议补充其与最终候选的关系，避免误读为本次完整收据。我核对了 `009abd3` 至工作区：生产代码及 C-07/C-16 的三个测试文件无差异，因此没有把原复跑收据判作失效。
 >
 > 其余逐项核对结果：
 >
@@ -223,3 +223,26 @@ rev25 只加 handover[]（plan_model/milestones/plan → DRW-0004，ledger_store
 
 - 最小根上 `codist.drawing check` 实测 0 条（与 `tests.test_cli_exit` 的干净副本同一构造）。
 - 真仓库 `audit` 仍 0 条；rev26 已注册的 101 → 0 结论不受影响。
+
+## DRW-0001 rev28 缺口（A6b：`@6` + ARCH pin + T03）
+
+> 对象：`dispatch/M3/A6b/DRW-0001.rev28.candidate.md`，`revision=28`、`schema=codist/drawing@6`、钉 `ARCH-0001` rev3（`42e3bd4f…`，账本 seq152）。
+> 基线：`drawings/DRW-0001.md` rev27（`@5`，`drawing_hash=1e3a792d…`）；本轮只做 `@6` pin、模块 id 对齐、T03 收据与一条 expected 收紧。
+
+14. `@6` 首次注册要求 `architecture.arch{arch_id,revision,hash}`；本图仍是 `@5`，且 `architecture.modules` 里写的是历史名 `ledger_recover`，ARCH rev3 登记的是 `_ledger_recover`（A4 §7、ARCH §10）。
+15. T03/D-05 的收据只覆盖 rev24/rev26/rev27 的复跑，rev28 还没有收据段。
+16. T03/X-10 的 `assert` 只写“冻结态 + 提交清单”，没有命令与退出码；虽然已绑 `run:"C-17"`，断言面仍偏 prose。
+
+## DRW-0001 rev28 处置
+
+| # | 缺口 | 处置 |
+|---|---|---|
+| 14 | `@6` pin 与模块名 | `schema` 升 `codist/drawing@6`，`architecture.arch` 钉 `ARCH-0001` rev3（`42e3bd4f…`）；模块 id 改 `_ledger_recover`（`path_prefix` 不变），W-10/W-25 与 T02 `authority_of` 同步改指 `_ledger_recover#_recover`；不新增模块、不改层、不改能力归属。 |
+| 15 | T03 收据缺 rev28 | T03/D-05 的 `shape` 改为覆盖 rev24/26/27/28；rev28 段的命令与退出码见 `dispatch/M3/A6b/T03-receipt-rev28.md`，注册前由督导并入 `dispatch/DRW-0001/T03/receipt.md`。不删原交付物与历史段。 |
+| 16 | X-10 断言无命令面 | X-10 的 `assert` 补 `C-17 退出 0：{python} -m unittest tests.test_scope_reverse`；`run` 仍为 C-17，步骤、`done_when.evidence` 与其余 13 条 expected 未动。 |
+
+## 干跑结论（rev28）
+
+- `py -m codist.drawing check --stage list dispatch/M3/A6b/DRW-0001.rev28.candidate.md --root <仓库根>` → `pass`，exit 0。
+- scope / tasks / steps / wiring / forbidden / 交付物一条未删；无 AC、`verify.cmd` 或判据被放宽。
+- `confirmation` 留空，由督导按注册时的 `drawing_hash` 签；注册前建议再跑 `check --stage full --require-checks`。

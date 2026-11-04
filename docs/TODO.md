@@ -12,9 +12,9 @@
 | claims 条款级（REQ-76）**已关闭（A2）**：正式 `reqdiscuss/codist/claims.json` 已换成 `codist/source-claims@2`（1129 条，逐条 verdict/target/digest），`claims check --strict` 0、`undecided=0`、`sources check` 0、全量 **1317 tests OK**；codex P0=0/P1=0/P2=1（物理行多句共享判定，owner=supervisor，下次 claims 迭代） | supervisor | 已关闭 |
 | REQ-74 三条 + `--help` 弱证据 **已关闭（A3）**：`DRW-0004` rev5（override seq150 / validated seq151），close/reopen CLI + 三条检查器落地，audit 0，全量 **1354 tests OK**；P2=固定 fixture 一次性（A6b 重收口前重置） | supervisor | 已关闭 |
 | `E_ENTRY_RELABELED` **已扩到“同 CLI 不同子命令”**（A6a + A6a-fix）：`{python} -m <module>` 模块根相同即同族；保留 ref/声明模块/handover/wiring/同图豁免；9 图 audit 0，全量 **1423 tests OK**，codex-fix P0=0/P1=0/P2=0 | supervisor | 已关闭 |
-| `DRW-0002` / `DRW-0003` 仍引用 `DRW-0001` rev25；rev26/27 之后靠历史快照证明原图 `@2` 契约 | supervisor | 两张图下次升版时把 `ref.revision` 升到最新 |
-| `DRW-0001` T03 的收据只覆盖 rev24/rev26/rev27 的复跑；`T03/D-05` 是 rev26 新增的交付物 | supervisor | `DRW-0001` 下次升版 |
-| `DRW-0001` 的 `expected[]` 里仍有只写 prose 的收据；`E_AC_NOT_EXECUTED` 已逐字，但 `expected` 未逐条绑 `run` | supervisor | 下次 `@5` 图升版时随字段认领一起收紧 |
+| `DRW-0002` / `DRW-0003` 引用 `DRW-0001` rev25 **已升 rev28**（A6b）：0002 rev25 / 0003 rev16 均 `@6` + ARCH pin，ref 指向 rev28；0002 EP-11 升 DRW-0004 rev5 | supervisor | 已关闭 |
+| `DRW-0001` T03 收据覆盖 **已补 rev28**（A6b）：D-05 shape 覆盖 rev24/26/27/28，`T03-receipt-rev28.md` 已并入 `dispatch/DRW-0001/T03/receipt.md` | supervisor | 已关闭 |
+| `DRW-0001` 的 `expected[]`：rev27 的 14 条**已全部** `kind:"machine"` 且 `run` 指向真实 C-xx；A6b 只收紧 X-10 的断言面（补命令/退出码），`done_when.evidence` 未动 | supervisor | 已关闭 |
 
 ## 需求与可追溯性
 

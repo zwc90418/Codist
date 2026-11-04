@@ -1,4 +1,4 @@
-# DRW-0002 干跑记录（rev14）
+﻿# DRW-0002 干跑记录（rev14）
 
 > 对象：`drawings/DRW-0002.md` **rev14**（签署前候选稿），最终 `drawing_hash = 953991a67afbe233a59d71fc13601a82f07255663434110d73bc982c7fba8c12`，3974 行，钉 PRD rev11。
 > 干跑方：独立只读 worker `be5c81d0-0668-4b28-ac47-fa2376ea501f`（无出图上下文；全程只读）。首轮读 rev10 候选、报 13 条；督导处置后逐轮复核到 rev14，本记录保留**报告原文 + 13 条处置 + 八轮复核原文 + 评审 delta 确认原文**。
@@ -263,7 +263,7 @@ T03 记录数 22（机器 decisions=22）；D-01（:1562）有“无移交 + 两
 
 - 轮 8 与 delta 确认都指出：rev13 的 T08 D-03 被 anchors 夹具描述覆盖（p1），rev14 已恢复「AC 命令可达」、anchors 内容移到 D-04/D-05、三份 `tests/fixtures/anchors/*` 进 `created`；T05 X-07 不再写死版本。
 - 版本字面统一为 rev14（`rev1…rev14`、`rev14 先注册`）；grep `rev1…rev13` / `rev13 先注册` 均为 0。
-- 自检脚本（`F:\codist-dryrun\check_consistency.py`，不进库）：75 C / 56 X / 33 OWNERS / 22 DEC / 10 符号；编号、计数、命令名三样无残留。
+- 自检脚本（`<仓库根>-dryrun\check_consistency.py`，不进库）：75 C / 56 X / 33 OWNERS / 22 DEC / 10 符号；编号、计数、命令名三样无残留。
 
 ## 六、签署对象
 
@@ -272,7 +272,7 @@ T03 记录数 22（机器 decisions=22）；D-01（:1562）有“无移交 + 两
 
 ## 七、rev15 干跑（对象：rev15 候选稿）
 
-> 干跑方：独立只读评审（codex，无出图上下文，`F:\codist-dryrun\rev15-dryrun-codex.log`）。
+> 干跑方：独立只读评审（codex，无出图上下文，`<仓库根>-dryrun\rev15-dryrun-codex.log`）。
 > 对象：`drawings/DRW-0002.md` **rev15** 候选稿（`revision: 15`），最终 `drawing_hash = 3e0cc28cdeb65ac312fd7c3eb487e94c150538a5a664f225d61a7847b744e336`，PRD 仍 rev11。
 > 时序：本记录写盘 → 签署（`confirmation.at`）→ 注册。
 
@@ -479,3 +479,26 @@ EP-11 的 e2e），C-04 与 T05 C-02 一样收敛成 `scan`。T10 的 `traces`�
 | 53 | 集成自检要原样跑 e2e | `e2e` 一字未改（`{python} -m codist.milestones check`，exit 0，**只读**，不写 `milestone.closed`）；`T10/C-19` 的 `run.cmd`/`expect_exit`/`n` 全未动。实测 full `[]`。 |
 
 复核：rev24 的块哈希 `641481f1…`；只改 EP-11 一项，未改 scope、wiring、负例、任务依赖、交付物、其它入口与 traces。
+
+## DRW-0002 rev25 缺口（A6b：`@6` + ref rev28）
+
+> 对象：`dispatch/M3/A6b/DRW-0002.rev25.candidate.md`，`revision=25`、`schema=codist/drawing@6`、钉 `ARCH-0001` rev3（`42e3bd4f…`，账本 seq152）。
+> 基线：`drawings/DRW-0002.md` rev24（`@5`，`drawing_hash=641481f1…`）。
+
+54. `@6` 首次注册要求 `architecture.arch{arch_id,revision,hash}`；本图仍是 `@5`。
+55. EP-09/EP-10 的 `ref{DRW-0001,25,EP-04}` 落后于 DRW-0001 的下一版（rev28）；EP-11 的 `ref{DRW-0004,4,EP-05}` 也落后于已注册的 rev5。
+56. T11 的 `declarations.created[0].reason` 仍写“REQ-73 的收据”；REQ-73 是图生命周期的需求，不是本测试数据的当前来源。
+
+## DRW-0002 rev25 处置
+
+| # | 缺口 | 处置 |
+|---|---|---|
+| 54 | 缺 ARCH pin | `schema` 升 `codist/drawing@6`，`architecture.arch` 钉 `ARCH-0001` rev3（`42e3bd4f…`）；模块/层集合不变，全部在 ARCH rev3 内。 |
+| 55 | 入口引用落后 | EP-09/EP-10 升 `ref{DRW-0001,28,EP-04}`；EP-11 升 `ref{DRW-0004,5,EP-05}`（rev4/rev5 都已注册，EP-05 逐字相同，取最新已注册版本）。`entrypoint` 与 e2e 不变。 |
+| 56 | T11 历史文字 | `created[0].reason` 改为“REQ-61/AC-78 的数据来源：读机器块的 handover[] 判生效条件，不对应任何代码模块”；变量结构不变。 |
+
+## 干跑结论（rev25）
+
+- 最终候选按 `ref.revision=28` 交付；DRW-0001 rev28 注册前，`check --stage list` 会报 `E_ENTRY_REF_UNKNOWN_REVISION`（EP-09/EP-10）及由此派生的 `E_STEP_CMD_UNRESOLVED`，属预期。
+- 用 `ref.revision=25` 的临时副本（`%TEMP%\a6b\DRW-0002.rev25.ref25.md`）验证其余改动：`check --stage list` → `pass`，exit 0。
+- scope / tasks / steps / wiring / 交付物一条未删；`confirmation` 留空。注册顺序：先 0001 rev28，再本图。

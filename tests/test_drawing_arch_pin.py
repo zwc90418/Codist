@@ -297,7 +297,12 @@ class IntegrationTest(_PinRoot):
         )
         self.assertIn("E_ARCH_STALE", codes(findings))
 
-    def test_audit_at5_drawings_stay_clean(self) -> None:
+    def test_registered_drawings_stay_clean(self) -> None:
+        expected_schema = {
+            "DRW-0001": "codist/drawing@6",
+            "DRW-0002": "codist/drawing@6",
+            "DRW-0003": "codist/drawing@6",
+        }
         for drawing_id in (
             "DRW-0001", "DRW-0002", "DRW-0003", "DRW-0004", "DRW-0005",
             "DRW-0007", "DRW-0008", "DRW-0009", "DRW-0010",
@@ -305,7 +310,10 @@ class IntegrationTest(_PinRoot):
             with self.subTest(drawing=drawing_id):
                 report = drawing_audit.audit_drawing(ROOT, drawing_id)
                 self.assertEqual(report["findings"], [])
-                self.assertEqual(report["as_if_schema"], "codist/drawing@5")
+                self.assertEqual(
+                    report["as_if_schema"],
+                    expected_schema.get(drawing_id, "codist/drawing@5"),
+                )
 
 
 class ArchStaleScanTest(_PinRoot):

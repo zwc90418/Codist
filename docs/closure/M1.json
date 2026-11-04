@@ -13,21 +13,21 @@
       "owner": "supervisor"
     }
   ],
-  "at": "2026-11-04T13:48:13.053Z",
+  "at": "2026-11-04T22:11:06.055Z",
   "basis": "operator 2026-11-01 决定：旧机凭据视为非阻塞、不影响 M1 收口；工具尚不成熟，M1 以文档级收口，正式 milestone.closed 事件待 M2/DRW-0003 补写。",
   "by": "codist.closure",
-  "content_digest": "80428a2a699d53fdee325ff29854150054404492131c0e75b50063988fc415cb",
+  "content_digest": "3a051de8588b05f8832c9941630eaaa25bacb8abfe6dcc332c4910387976d1e2",
   "deferred": [],
   "evidence": [
     {
       "actual_exit": 0,
       "cmd": "{python} -m unittest discover -s tests -t .",
-      "content_sha256": "3c984736811f21c0f3113cdf550bf51acc3aed63355cc9e09ac738270c27840a",
+      "content_sha256": "bf8663775e8208481ec270b3026f71ece3d460c942c8707fb1781260dda3efa3",
       "drawing": "DRW-0001",
       "expect_exit": 0,
       "id": "C-00",
       "kind": "command",
-      "output_sha256": "c66c5dcde825f6ac615e36172e77a6450fe279ad7f8449f4397ed331a4e3af17",
+      "output_sha256": "d09d2210fecdf19f1c250f03d8a628dd2c8890d84a0e28b81ac6e1f44fcf10d8",
       "scope": "task",
       "task": "T01"
     },
@@ -122,12 +122,12 @@
     {
       "actual_exit": 0,
       "cmd": "{python} -m unittest discover -s tests -t .",
-      "content_sha256": "3c984736811f21c0f3113cdf550bf51acc3aed63355cc9e09ac738270c27840a",
+      "content_sha256": "bf8663775e8208481ec270b3026f71ece3d460c942c8707fb1781260dda3efa3",
       "drawing": "DRW-0001",
       "expect_exit": 0,
       "id": "C-08",
       "kind": "command",
-      "output_sha256": "c66c5dcde825f6ac615e36172e77a6450fe279ad7f8449f4397ed331a4e3af17",
+      "output_sha256": "d09d2210fecdf19f1c250f03d8a628dd2c8890d84a0e28b81ac6e1f44fcf10d8",
       "scope": "task",
       "task": "T01"
     },
@@ -308,12 +308,12 @@
     {
       "actual_exit": 0,
       "cmd": "{python} -m unittest discover -s tests -t .",
-      "content_sha256": "3c984736811f21c0f3113cdf550bf51acc3aed63355cc9e09ac738270c27840a",
+      "content_sha256": "bf8663775e8208481ec270b3026f71ece3d460c942c8707fb1781260dda3efa3",
       "drawing": "DRW-0001",
       "expect_exit": 0,
       "id": "C-04",
       "kind": "command",
-      "output_sha256": "c66c5dcde825f6ac615e36172e77a6450fe279ad7f8449f4397ed331a4e3af17",
+      "output_sha256": "d09d2210fecdf19f1c250f03d8a628dd2c8890d84a0e28b81ac6e1f44fcf10d8",
       "scope": "task",
       "task": "T02"
     },
@@ -740,12 +740,12 @@
     {
       "actual_exit": 0,
       "cmd": "{python} -m unittest discover -s tests -t .",
-      "content_sha256": "3c984736811f21c0f3113cdf550bf51acc3aed63355cc9e09ac738270c27840a",
+      "content_sha256": "bf8663775e8208481ec270b3026f71ece3d460c942c8707fb1781260dda3efa3",
       "drawing": "DRW-0001",
       "expect_exit": 0,
       "id": "C-06",
       "kind": "command",
-      "output_sha256": "c66c5dcde825f6ac615e36172e77a6450fe279ad7f8449f4397ed331a4e3af17",
+      "output_sha256": "d09d2210fecdf19f1c250f03d8a628dd2c8890d84a0e28b81ac6e1f44fcf10d8",
       "scope": "task",
       "task": "T04"
     },
@@ -854,12 +854,12 @@
     {
       "actual_exit": 0,
       "cmd": "{python} -m unittest discover -s tests -t .",
-      "content_sha256": "3c984736811f21c0f3113cdf550bf51acc3aed63355cc9e09ac738270c27840a",
+      "content_sha256": "bf8663775e8208481ec270b3026f71ece3d460c942c8707fb1781260dda3efa3",
       "drawing": "DRW-0001",
       "expect_exit": 0,
       "id": "C-05",
       "kind": "command",
-      "output_sha256": "c66c5dcde825f6ac615e36172e77a6450fe279ad7f8449f4397ed331a4e3af17",
+      "output_sha256": "d09d2210fecdf19f1c250f03d8a628dd2c8890d84a0e28b81ac6e1f44fcf10d8",
       "scope": "task",
       "task": "T05"
     },
@@ -930,12 +930,12 @@
     {
       "actual_exit": 0,
       "cmd": "{python} -m unittest discover -s tests -t .",
-      "content_sha256": "3c984736811f21c0f3113cdf550bf51acc3aed63355cc9e09ac738270c27840a",
+      "content_sha256": "bf8663775e8208481ec270b3026f71ece3d460c942c8707fb1781260dda3efa3",
       "drawing": "DRW-0001",
       "expect_exit": 0,
       "id": "C-04",
       "kind": "command",
-      "output_sha256": "c66c5dcde825f6ac615e36172e77a6450fe279ad7f8449f4397ed331a4e3af17",
+      "output_sha256": "d09d2210fecdf19f1c250f03d8a628dd2c8890d84a0e28b81ac6e1f44fcf10d8",
       "scope": "task",
       "task": "T06"
     },
@@ -994,12 +994,12 @@
     {
       "actual_exit": 0,
       "cmd": "{python} -m unittest discover -s tests -t .",
-      "content_sha256": "3c984736811f21c0f3113cdf550bf51acc3aed63355cc9e09ac738270c27840a",
+      "content_sha256": "bf8663775e8208481ec270b3026f71ece3d460c942c8707fb1781260dda3efa3",
       "drawing": "DRW-0001",
       "expect_exit": 0,
       "id": "C-04",
       "kind": "command",
-      "output_sha256": "c66c5dcde825f6ac615e36172e77a6450fe279ad7f8449f4397ed331a4e3af17",
+      "output_sha256": "d09d2210fecdf19f1c250f03d8a628dd2c8890d84a0e28b81ac6e1f44fcf10d8",
       "scope": "task",
       "task": "T07"
     },
@@ -1114,12 +1114,12 @@
     {
       "actual_exit": 0,
       "cmd": "{python} -m unittest discover -s tests -t .",
-      "content_sha256": "3c984736811f21c0f3113cdf550bf51acc3aed63355cc9e09ac738270c27840a",
+      "content_sha256": "bf8663775e8208481ec270b3026f71ece3d460c942c8707fb1781260dda3efa3",
       "drawing": "DRW-0002",
       "expect_exit": 0,
       "id": "C-09",
       "kind": "command",
-      "output_sha256": "c66c5dcde825f6ac615e36172e77a6450fe279ad7f8449f4397ed331a4e3af17",
+      "output_sha256": "d09d2210fecdf19f1c250f03d8a628dd2c8890d84a0e28b81ac6e1f44fcf10d8",
       "scope": "task",
       "task": "T01"
     },
@@ -1956,12 +1956,12 @@
     {
       "actual_exit": 0,
       "cmd": "{python} -m unittest discover -s tests -t .",
-      "content_sha256": "3c984736811f21c0f3113cdf550bf51acc3aed63355cc9e09ac738270c27840a",
+      "content_sha256": "bf8663775e8208481ec270b3026f71ece3d460c942c8707fb1781260dda3efa3",
       "drawing": "DRW-0002",
       "expect_exit": 0,
       "id": "C-17",
       "kind": "command",
-      "output_sha256": "c66c5dcde825f6ac615e36172e77a6450fe279ad7f8449f4397ed331a4e3af17",
+      "output_sha256": "d09d2210fecdf19f1c250f03d8a628dd2c8890d84a0e28b81ac6e1f44fcf10d8",
       "scope": "task",
       "task": "T10"
     },
@@ -2441,7 +2441,7 @@
       "scope": "ac"
     }
   ],
-  "evidence_digest": "c0b1c0c4cb525e013cebb024504f7a942c6f4e7367d5ec52e15db7f0982b5965",
+  "evidence_digest": "6a6bd54b05380e576c7912726efff542ca33a59189df930f16a15979f64ec692",
   "exceptions": [
     {
       "due": "none",
@@ -2486,7 +2486,7 @@
       "reason": "milestones check 只校验草稿，落盘 plan 的漂移没有门禁看着（修复轮 2 已把 plan 钉到 rev12 并写 rev2 事件，但校验缺口仍在）"
     }
   ],
-  "ledger_seq": 148,
+  "ledger_seq": 159,
   "manual": {
     "deferred": [
       "AC-02",
