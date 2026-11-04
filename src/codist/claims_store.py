@@ -9,12 +9,20 @@ from typing import Any
 from . import anchor_claims
 
 SCHEMA = "codist/source-claims@1"
-Verdicts = {"prd", "merged", "out_of_scope", "undecided", "waived"}
+SCHEMA_V2 = "codist/source-claims@2"
+SCHEMAS = frozenset({SCHEMA, SCHEMA_V2})
+Verdicts = {"prd", "merged", "out_of_scope", "undecided", "waived", "to_prd"}
+StrictVerdicts = frozenset({"prd", "to_prd", "out_of_scope", "undecided"})
 
 
 def load(path: str | Path) -> dict[str, Any]:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    if data.get("schema") != SCHEMA or not isinstance(data.get("claims"), dict):
+    if (
+        not isinstance(data, dict)
+        or not isinstance(data.get("schema"), str)
+        or data["schema"] not in SCHEMAS
+        or not isinstance(data.get("claims"), dict)
+    ):
         raise ValueError("claims.json 结构不合法")
     return data
 

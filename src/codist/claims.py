@@ -26,6 +26,10 @@ def main(argv: list[str] | None = None) -> int:
     check = sub.add_parser("check", help="逐条判定 + 覆盖闭包")
     check.add_argument("--prd", default="prd/PRD-0001.md")
     check.add_argument("--claims", default="reqdiscuss/codist/claims.json")
+    check.add_argument("--project", default=None,
+                       help="条款正文所在目录；缺省取 claims 文件的 project 字段，再退回 claims 文件父目录")
+    check.add_argument("--strict", action="store_true",
+                       help="条款级严判：拒 merged/waived、空/多 target、摘要漂移、未判定与 REQ 无人认领")
     check.add_argument("--json", action="store_true")
     init = sub.add_parser("init", help="按文档切出的条款生成 claims.json 骨架")
     init.add_argument("--project", default="reqdiscuss/codist")
@@ -65,8 +69,20 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, UnicodeDecodeError, ValueError) as exc:
         print(f"E_CLAIM_SHAPE: claims.json 不可用：{exc}")
         return 2
-    findings = claims_check.check(
-        data["claims"], claims_store.document_claims(claims_path.parent), requirements)
+    if args.project:
+        directory = Path(args.project)
+    elif isinstance(data.get("project"), str) and data["project"].strip():
+        directory = Path(data["project"])
+    else:
+        directory = claims_path.parent
+    if not directory.is_dir():
+        print(f"E_INPUT: 条款正文目录不存在：{directory}")
+        return 3
+    documents = claims_store.document_claims(directory)
+    if args.strict:
+        findings = claims_check.check_strict(data["claims"], documents, requirements)
+    else:
+        findings = claims_check.check(data["claims"], documents, requirements)
     if args.json:
         print(json.dumps(findings, ensure_ascii=False, indent=2))
     else:
