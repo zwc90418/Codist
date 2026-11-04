@@ -25,7 +25,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from .canonical import sha256_hex
 from .declarations import register_check
-from .drawing_checks import run_checks
+from .drawing_checks import reopen_state, run_checks
 from .drawing_codes import drawing_finding, is_blocking, terminal_rows
 from .drawing_parse import parse_document
 from .drawing_prd import check_prd_consistency, read_prd_block
@@ -48,7 +48,7 @@ from .drawing_schema import (
     strings,
 )
 from .ledger_store import Ledger, LedgerBusy, LedgerError
-from .ownership import write_owners
+from .ownership import handover_entries, write_owners
 from .prd_consistency import unreachable_acs
 from .prd_registry import load_registry as load_prd_registry
 
@@ -669,7 +669,9 @@ def validate_machine(
         registry_entries=registry_entries,
         registered_entrypoints=registered_entrypoints,
         milestone_ranks=milestone_ranks,
+        ledger_events=ledger_events,
         resolve_target=test_target_resolver(root),
+        root=root,
     )
     if strict:
         findings.extend(_unreachable_ac_findings(block, prd_block, root))
@@ -779,18 +781,16 @@ def _milestone_frozen(block: dict[str, Any], events: Sequence[dict[str, Any]]) -
 
 
 def drawing_closed(block: dict[str, Any], events: Sequence[dict[str, Any]]) -> bool:
-    """图是否已收口且本块不是那次已注册的精确重放。"""
+    """图是否已收口且本块不是那次已注册的精确重放。
+
+    ``drawing.reopened`` 出现在最近一次 ``drawing.closed`` 之后时，本图重新取得写权，
+    不再判冻结（REQ-74）；之后若又收口，则以新的 ``drawing.closed`` 为准。
+    精确重放仍不算“再改”，但重开优先：重开后同一份块也不再被冻结。
+    """
+    state = reopen_state(block, events)
+    if not state.closed or state.reopened:
+        return False
     drawing_id = block.get("drawing_id")
-    if not is_str(drawing_id):
-        return False
-    closed = any(
-        e.get("type") == "drawing.closed"
-        and isinstance(e.get("payload"), dict)
-        and e["payload"].get("drawing_id") == drawing_id
-        for e in events
-    )
-    if not closed:
-        return False
     replay = any(
         e.get("type") == "drawing.validated"
         and isinstance(e.get("payload"), dict)
@@ -967,62 +967,210 @@ def _print_findings(findings: list[dict[str, str]], as_json: bool) -> None:
             print(f"  fix: {row['fix']}")
 
 
-def close_drawing(block: dict[str, Any], root: str | Path = ".", *,
-                  reason: str, capability_ref: str) -> dict[str, Any]:
-    """图级收口：写 drawing.closed；收口后冻结由校验器读事件判定。"""
-    if not reason.strip() or not capability_ref.strip():
-        raise ValueError("收口必须写 reason 与 capability_ref")
-    ledger = Ledger(root)
-    events = ledger.verified_events()
-    if not any(
-        e.get("type") == "drawing.validated"
-        and isinstance(e.get("payload"), dict)
-        and e["payload"].get("drawing_id") == block["drawing_id"]
-        and e["payload"].get("revision") == block["revision"]
-        for e in events
-    ):
-        raise ValueError("只能收口已注册的图与 revision")
-    return ledger.append(
-        "drawing.closed",
-        {"role": "validator", "id": "codist.drawing"},
-        {"kind": "drawing", "id": block["drawing_id"], "rev": block["revision"]},
-        {"drawing_id": block["drawing_id"], "revision": block["revision"],
-         "reason": reason, "capability_ref": capability_ref},
+class DrawingStateError(ValueError):
+    """图的收口/重开状态不允许这次写入（与参数错误区分，CLI 退 2）。"""
+
+
+def _drawing_events(
+    events: Iterable[dict[str, Any]], event_type: str, drawing_id: str
+) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = []
+    for event in events:
+        payload = event.get("payload") if is_dict(event) else None
+        if (
+            is_dict(event)
+            and event.get("type") == event_type
+            and is_dict(payload)
+            and payload.get("drawing_id") == drawing_id
+        ):
+            result.append(event)
+    return result
+
+
+def _scope_values(scope: Sequence[str] | None) -> list[str]:
+    if scope is None:
+        return []
+    if isinstance(scope, str):
+        raise ValueError("scope 必须是字符串数组，不能是单个字符串")
+    values = list(scope)
+    if any(not is_str(item) or not item.strip() for item in values):
+        raise ValueError("scope 的每一项都必须是非空字符串（任务号或路径）")
+    return [item.strip() for item in values]
+
+
+def _handover_snapshot(block: dict[str, Any]) -> list[dict[str, str]]:
+    """收口时记下写权去向：重开后判定“抢回已交模块”要靠当时的快照。"""
+    return [
+        {
+            "module": entry.module,
+            "to_drawing": entry.to_drawing,
+            "to_task": entry.to_task,
+            "capability_ref": entry.capability_ref,
+        }
+        for entry in handover_entries(block)
+    ]
+
+
+def _registered_block(events: Iterable[dict[str, Any]], block: dict[str, Any]) -> bool:
+    """``(drawing_id, revision, drawing_hash)`` 已在账本登记，才允许收口。"""
+    drawing_id, revision = block.get("drawing_id"), block.get("revision")
+    if not is_str(drawing_id) or not isinstance(revision, int):
+        return False
+    try:
+        digest = drawing_hash(block)
+    except (TypeError, ValueError, KeyError):
+        return False
+    return any(
+        is_dict(event)
+        and event.get("type") == "drawing.validated"
+        and is_dict(event.get("payload"))
+        and event["payload"].get("drawing_id") == drawing_id
+        and event["payload"].get("revision") == revision
+        and event["payload"].get("drawing_hash") == digest
+        for event in events
     )
 
 
-def reopen_drawing(block: dict[str, Any], root: str | Path = ".", *,
-                   reason: str, capability_ref: str, scope: list[str]) -> dict[str, Any]:
-    """已收口的图可授权重开：只能带 repair/fix 范围；重开计入预算。"""
-    if not reason.strip() or not capability_ref.strip():
-        raise ValueError("重开必须写 reason 与 capability_ref")
-    if not scope:
-        raise ValueError("重开必须声明范围")
+def _latest_validated_revision(
+    events: Iterable[dict[str, Any]], drawing_id: str
+) -> int | None:
+    revisions = [
+        event["payload"].get("revision")
+        for event in events
+        if is_dict(event)
+        and event.get("type") == "drawing.validated"
+        and is_dict(event.get("payload"))
+        and event["payload"].get("drawing_id") == drawing_id
+        and isinstance(event["payload"].get("revision"), int)
+    ]
+    return max(revisions) if revisions else None
+
+
+def close_drawing(
+    block: dict[str, Any],
+    root: str | Path = ".",
+    *,
+    reason: str,
+    capability_ref: str,
+    scope: Sequence[str] = (),
+) -> dict[str, Any]:
+    """图级收口：写 ``drawing.closed``（reason / capability_ref / scope / 写权去向）。
+
+    只收口**已注册且内容未被改写**的 ``(drawing_id, revision)``；同一状态重复调用是
+    幂等的（返回已有事件，不追加第二条）。收口后冻结由校验器读事件判定。
+    """
+    if not is_str(reason) or not reason.strip():
+        raise ValueError("收口必须写 reason")
+    if not is_str(capability_ref) or not capability_ref.strip():
+        raise ValueError("收口必须写 capability_ref")
+    scope_values = _scope_values(scope)
+    drawing_id = block.get("drawing_id")
+    revision = block.get("revision")
+    if not is_str(drawing_id) or not isinstance(revision, int):
+        raise ValueError("收口需要 drawing_id 与 revision")
     ledger = Ledger(root)
-    events = ledger.verified_events()
-    closed = any(
-        e.get("type") == "drawing.closed"
-        and isinstance(e.get("payload"), dict)
-        and e["payload"].get("drawing_id") == block["drawing_id"]
-        for e in events
-    )
-    if not closed:
-        raise ValueError("只能重开已收口的图")
-    reopens = sum(
-        1 for e in events
-        if e.get("type") == "drawing.reopened"
-        and isinstance(e.get("payload"), dict)
-        and e["payload"].get("drawing_id") == block["drawing_id"]
-    )
-    if reopens >= 3:
-        raise ValueError("重开次数超过预算（REQ-39 默认 3）")
-    return ledger.append(
-        "drawing.reopened",
-        {"role": "supervisor", "id": "codist.drawing"},
-        {"kind": "drawing", "id": block["drawing_id"], "rev": block["revision"]},
-        {"drawing_id": block["drawing_id"], "revision": block["revision"],
-         "reason": reason, "capability_ref": capability_ref, "scope": list(scope)},
-    )
+    with ledger.locked():
+        events = ledger.verified_events()
+        if not _registered_block(events, block):
+            raise DrawingStateError("只能收口已注册的图与 revision（当前内容未注册或已被改写）")
+        latest = _latest_validated_revision(events, drawing_id)
+        if latest is not None and revision != latest:
+            raise DrawingStateError(f"只能收口最新已注册的 rev{latest}，不是 rev{revision}")
+        state = reopen_state(block, events)
+        if state.closed and not state.reopened:
+            if state.closed_revision == revision:
+                return _drawing_events(events, "drawing.closed", drawing_id)[-1]
+            raise DrawingStateError(
+                f"图已收口在 rev{state.closed_revision}；要收口 rev{revision} 先重开"
+            )
+        payload = {
+            "drawing_id": drawing_id,
+            "revision": revision,
+            "drawing_hash": drawing_hash(block),
+            "reason": reason.strip(),
+            "capability_ref": capability_ref.strip(),
+            "scope": scope_values,
+            "handover": _handover_snapshot(block),
+        }
+        return ledger.append(
+            "drawing.closed",
+            {"role": "validator", "id": "codist.drawing"},
+            {"kind": "drawing", "id": drawing_id, "rev": revision},
+            payload,
+            locked=True,
+        )
+
+
+def reopen_drawing(
+    block: dict[str, Any],
+    root: str | Path = ".",
+    *,
+    reason: str,
+    capability_ref: str,
+    approved_by: str,
+    scope: Sequence[str],
+) -> dict[str, Any]:
+    """已收口的图可授权重开：写 ``drawing.reopened``，重新取得写权并计入预算。
+
+    ``reason`` / ``approved_by`` / ``capability_ref`` / ``scope`` 四项缺一不可；只允许
+    重开最近一次收口的 revision；重开次数 ``>= 3`` 拒绝（REQ-39）。同一授权参数的重复
+    调用是幂等的（返回已有事件），换授权参数则要求先重新收口。
+    """
+    if not is_str(reason) or not reason.strip():
+        raise ValueError("重开必须写 reason")
+    if not is_str(capability_ref) or not capability_ref.strip():
+        raise ValueError("重开必须写 capability_ref")
+    if not is_str(approved_by) or not approved_by.strip():
+        raise ValueError("重开必须写批准人 approved_by")
+    scope_values = _scope_values(scope)
+    if not scope_values:
+        raise ValueError("重开必须声明范围 scope")
+    drawing_id = block.get("drawing_id")
+    revision = block.get("revision")
+    if not is_str(drawing_id) or not isinstance(revision, int):
+        raise ValueError("重开需要 drawing_id 与 revision")
+    ledger = Ledger(root)
+    with ledger.locked():
+        events = ledger.verified_events()
+        state = reopen_state(block, events)
+        if state.reopened:
+            existing = _drawing_events(events, "drawing.reopened", drawing_id)[-1]
+            payload = existing["payload"]
+            if (
+                payload.get("revision") == revision
+                and payload.get("capability_ref") == capability_ref.strip()
+                and payload.get("approved_by") == approved_by.strip()
+                and payload.get("scope") == scope_values
+            ):
+                return existing
+            raise DrawingStateError("图已重开；要换授权参数或再次重开，先重新收口")
+        if not state.closed:
+            raise DrawingStateError("只能重开已收口的图")
+        if state.closed_revision != revision:
+            raise DrawingStateError(
+                f"只能重开最近一次收口的 rev{state.closed_revision}，不是 rev{revision}"
+            )
+        if not _registered_block(events, block):
+            raise DrawingStateError("只能重开已注册且内容未被改写的收口 revision")
+        recorded = state.closed_event.get("drawing_hash") if state.closed_event else None
+        if recorded is not None and recorded != drawing_hash(block):
+            raise DrawingStateError("收口事件记录的 drawing_hash 与当前块不同，不能重开")
+        if state.reopen_count >= 3:
+            raise DrawingStateError("重开次数超过预算（REQ-39 默认 3）")
+        return ledger.append(
+            "drawing.reopened",
+            {"role": "supervisor", "id": "codist.drawing"},
+            {"kind": "drawing", "id": drawing_id, "rev": revision},
+            {
+                "drawing_id": drawing_id,
+                "revision": revision,
+                "reason": reason.strip(),
+                "approved_by": approved_by.strip(),
+                "capability_ref": capability_ref.strip(),
+                "scope": scope_values,
+            },
+            locked=True,
+        )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -1062,6 +1210,28 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=True,
         help="REQ-64 严格门：PRD 里不可达的 AC 默认算 finding；--no-strict 关掉",
     )
+    close = subcommands.add_parser(
+        "close", help="收口一张已注册的图（写 drawing.closed，含写权去向）"
+    )
+    close.add_argument("file", help="图纸路径，如 drawings/DRW-0001.md")
+    close.add_argument("--reason", required=True, help="收口理由（必填）")
+    close.add_argument("--capability-ref", required=True, dest="capability_ref",
+                       help="授权出处（必填，如 operator@2026-11-05:close#A3）")
+    close.add_argument("--scope", action="append", default=[], dest="scope",
+                       help="收口范围（任务号或路径，可重复）")
+    close.add_argument("--root", default=".", help="项目根目录（账本相对它定位）")
+    reopen = subcommands.add_parser(
+        "reopen", help="重开已收口的图（写 drawing.reopened，计入 REQ-39 预算）"
+    )
+    reopen.add_argument("file", help="图纸路径，如 drawings/DRW-0001.md")
+    reopen.add_argument("--reason", required=True, help="重开理由（必填）")
+    reopen.add_argument("--approved-by", required=True, dest="approved_by",
+                        help="批准人（必填，如 operator）")
+    reopen.add_argument("--capability-ref", required=True, dest="capability_ref",
+                        help="授权出处（必填）")
+    reopen.add_argument("--scope", action="append", required=True, dest="scope",
+                        help="本次重开范围（任务号或路径，至少 1 条，可重复）")
+    reopen.add_argument("--root", default=".", help="项目根目录（账本相对它定位）")
 
     try:
         args = parser.parse_args(argv)
@@ -1086,6 +1256,58 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 3
         print_report(report, args.as_json)
         return audit_exit_code(report["findings"])
+
+    if args.command in {"close", "reopen"}:
+        try:
+            block, parse_findings = read_document(args.file)
+        except OSError as exc:
+            print(f"E_INPUT: {exc}", file=sys.stderr)
+            return 3
+        if block is None or parse_findings:
+            _print_findings(parse_findings, False)
+            return 2 if is_blocking(parse_findings) else 3
+        try:
+            if args.command == "close":
+                event = close_drawing(
+                    block,
+                    args.root,
+                    reason=args.reason,
+                    capability_ref=args.capability_ref,
+                    scope=args.scope,
+                )
+            else:
+                event = reopen_drawing(
+                    block,
+                    args.root,
+                    reason=args.reason,
+                    capability_ref=args.capability_ref,
+                    approved_by=args.approved_by,
+                    scope=args.scope,
+                )
+        except DrawingStateError as exc:
+            print(f"E_SCOPE_FROZEN: {exc}", file=sys.stderr)
+            return 2
+        except ValueError as exc:
+            print(f"E_INPUT: {exc}", file=sys.stderr)
+            return 3
+        except LedgerBusy as exc:
+            print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+            return 4
+        except LedgerError as exc:
+            print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+            return 2
+        except OSError as exc:
+            print(f"E_INPUT: {exc}", file=sys.stderr)
+            return 3
+        except RuntimeError as exc:
+            print(f"E_INTERNAL: {exc}", file=sys.stderr)
+            return 3
+        payload = event.get("payload") if is_dict(event.get("payload")) else {}
+        print(
+            f"{event.get('type')} {payload.get('drawing_id')} "
+            f"rev{payload.get('revision')} seq={event.get('seq')}"
+        )
+        return 0
 
     try:
         findings = check_file(

@@ -134,12 +134,12 @@ def _check_declarations(tasks: list[dict[str, Any]], findings: list[dict[str, st
             and bool(authorities)
             and all(nonempty(authority) for authority in authorities)
         )
-        if task.get("kind") in {"build", "fix"} and not complete:
+        if task.get("kind") in {"build", "fix", "repair", "fix-only"} and not complete:
             add(
                 findings,
                 "E_AUTHORITY_EMPTY",
                 f"{path}/authority_of",
-                "build/fix 任务必须声明至少 1 个 authority_of",
+                "build/fix/repair 任务必须声明至少 1 个 authority_of",
             )
 
 

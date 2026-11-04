@@ -36,7 +36,10 @@ class LifecycleE2ETest(unittest.TestCase):
             self.assertTrue(
                 drawing.drawing_closed(dict(BLOCK, revision=3), Ledger(root).verified_events())
             )
-            drawing.reopen_drawing(BLOCK, root, reason="repair", capability_ref="op@2#b", scope=["T02"])
+            drawing.reopen_drawing(
+                BLOCK, root, reason="repair", capability_ref="op@2#b",
+                approved_by="operator", scope=["T02"],
+            )
             events = Ledger(root).verified_events()
             self.assertEqual([e["type"] for e in events],
                              ["drawing.validated", "drawing.closed", "drawing.reopened"])

@@ -258,6 +258,20 @@ DRAWING_CODES: dict[str, Code] = {
         "或在评审里说明为什么只能按声明排序",
         severity="warn",
     ),
+    # §8.16.1 重开（REQ-74 / AC-93）
+    "E_REOPEN_TASK_KIND": Code(
+        "重开后只能新增 kind=repair / fix-only 的任务；build/integration 等"
+        "要等重新收口后另开图或按 REQ-74 授权"
+    ),
+    "E_REOPEN_ACCEPTED_CHANGED": Code(
+        "把已受理任务整体恢复为收口版本原样（traces / expected / done_when / steps / "
+        "deliverables 都不能改）；repair 只能新增任务，不能改写或删除已受理任务"
+    ),
+    "E_REOPEN_OWNER_RECLAIM": Code(
+        "不要把已移交模块重新声明为自有；要收回必须写新的 handover"
+        "（to_drawing=本图）并留一条 operator.override"
+        "（scope={drawing_id, module}，含 reason/capability_ref），只写图内 capability_ref 不算批准"
+    ),
 }
 
 # 码表九组（存量 8.1–8.9 与 DRW-0002 的 8.10–8.15）；顺序即文档顺序。
@@ -304,6 +318,8 @@ _GROUPED_CODES: tuple[tuple[str, tuple[str, ...]], ...] = (
                        "E_CONSUME_OUTSIDE_DEPENDENCY", "E_STEP_CONSUMES_BEFORE_PRODUCE",
                        "E_ARTIFACT_UNUSED", "W_ARTIFACT_UNUSED_EXEMPT",
                        "E_TRACE_WITHOUT_ARTIFACT", "W_ORDER_DECLARED_ONLY")),
+    ("8.16.1 重开（REQ-74）", ("E_REOPEN_TASK_KIND", "E_REOPEN_ACCEPTED_CHANGED",
+                              "E_REOPEN_OWNER_RECLAIM")),
 )
 CODE_GROUPS: dict[str, str] = {
     code: group for group, codes in _GROUPED_CODES for code in codes
@@ -316,6 +332,7 @@ _OWNER_BY_GROUP = {
     "8.14 里程碑": "T05",
     "8.15 关系与干跑": "T07",
     "8.16 严判与自证": "DRW-0005",
+    "8.16.1 重开（REQ-74）": "DRW-0004",
 }
 # 归属任务：存量码记交付它的那张图，本图新码记具体任务。
 CODE_OWNERS: dict[str, str] = {

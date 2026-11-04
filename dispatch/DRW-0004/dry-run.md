@@ -1,4 +1,4 @@
-# DRW-0004 干跑记录
+﻿# DRW-0004 干跑记录
 
 ## 编号缺口
 
@@ -56,3 +56,42 @@ rev1
 
 复核：`rev4` 的 `drawing_hash` 前 8 位 `3c63285b`；`check --stage list` / `--stage full --require-checks` 都是 `[]`，
 `audit` 0 条；`DRW-0001` 与其它已注册图一字未动。
+
+
+## DRW-0004 rev5 干跑（REQ-74 三条缺口 + close/reopen + EP-01 真命令）
+
+对象：`DRW-0004` 第 5 稿（`revision: 5`，仍是 `codist/drawing@5`；`@6` 留给 A5）。
+候选：`dispatch/M3/A3/DRW-0004.rev5.candidate.md`；`drawing_hash` 前 8 位 `73fd1522`。
+本轮**没有**改 `drawings/DRW-0004.md`，也没有写真实账本；候选由督导应用后再注册。
+
+判据映射（REQ-74 / AC-93）：
+
+| 要求 | 落点 | 判据 |
+|---|---|---|
+| 重开后重新取得写权 | `drawing_checks.reopen_state` + `drawing.drawing_closed` | 最近一次 `drawing.closed` 之后有 `drawing.reopened` → 不冻结；再收口后才重新冻结 |
+| 重开只加 repair / fix-only | `drawing_checks.check_reopen` + `E_REOPEN_TASK_KIND` | 新增任务 `kind` 只许 `repair` / `fix-only` |
+| 已受理 traces / 断言不可改 | `drawing_checks.check_reopen` + `E_REOPEN_ACCEPTED_CHANGED` | 已受理任务与收口版产物逐字比较（整任务冻结，含 steps/deliverables）；产物缺失或不可信 fail-closed |
+| 已交出的模块不能抢回 | `drawing_checks._check_reclaim` + `E_REOPEN_OWNER_RECLAIM` | 收口快照里 `to_drawing != 本图` 且承接图已注册的模块，重开后不再向外移交、也没有新 `handover` 指回本图 + 账本 `operator.override`（scope={drawing_id, module}）即拒 |
+| close / reopen 真写事件 | `codist.drawing close/reopen` | `drawing.closed` 带 reason/scope/capability_ref/写权去向；`drawing.reopened` 带 reason/批准人/capability_ref/范围；重开 ≥3 拒 |
+| EP-01 不再是 `--help` | 候选 EP-01 与 W-01 | `{python} -m codist.drawing check --stage list drawings/DRW-0004.md`，e2e 同签名，真跑 `check` 业务路径 |
+
+## DRW-0004 rev5 缺口与处置
+
+12. `EP-01` 的 `--help` 只证明 argparse 能启动，没有进入 `check` 业务路径。
+13. `drawing_closed` 没把“之后发生过 `drawing.reopened`”算进判定，重开后仍被判冻结。
+14. 没有检查器判“重开后只能加 repair/fix-only、已受理 traces 与断言不可改”。
+15. “重开的图不能把已交出去的模块抢回来”没有断言。
+16. `codist.drawing` 没有真实写入口：REQ-74 的 close/reopen 只能靠测试直接调函数。
+17. 本轮候选还没有自己的干跑段（本段补齐，编号续到 12–17）。
+
+| # | 缺口 | 处置 |
+|---|---|---|
+| 12 | EP-01 弱证据 | 候选把 EP-01 的 `invoke`/`e2e` 与 W-01 的 `e2e` 换成 `{python} -m codist.drawing check --stage list drawings/DRW-0004.md`；它真跑 `check_file` 的 list 路径并退 0，不是 `--help`。 |
+| 13 | 重开后仍冻结 | 收口/重开状态改按事件先后判：最后一次重开晚于最后一次收口即恢复写权；新增测试锁正例与反例（另一张图的重开不解冻、再收口重新冻结）。 |
+| 14 | repair-only 与已受理不可改 | 新增检查器只读已受理事件与收口 revision 的已注册产物；build 拒、repair/fix-only 过、已受理任务任何字段改动或删除拒；产物缺失 fail-closed。 |
+| 15 | 写权回收 | 收口事件记录 `handover` 快照；重开后不再向外移交、也没有指回本图的新 `handover` 即拒；收回还要账本里的 `operator.override`（scope={drawing_id, module}），图内自述不算批准。 |
+| 16 | 缺写入口 | 新增 `codist.drawing close` 与重开两个子命令（分别写收口/重开事件，要求 reason/capability_ref；重开另要批准人与范围，≥3 次拒）；CLI 只写 `--root` 指定的账本，测试用临时 root。候选加 EP-06/EP-07 与 W-08/W-09，e2e 指向 `tests/fixtures/close-cycle`，不碰真实账本。 |
+| 17 | 干跑段缺失 | 本段写明 rev5、候选路径、`drawing_hash` 前 8 位、判据映射与 12–17 的处置；缺口编号续在 rev4 的 11 之后。 |
+
+复核：`check --stage list dispatch/M3/A3/DRW-0004.rev5.candidate.md --root <仓库根>` → `pass`，exit 0（见 `dispatch/M3/A3/report.md`）。
+

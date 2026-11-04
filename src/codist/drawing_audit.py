@@ -115,8 +115,10 @@ def audit_block(
             registry_entries=registry_entries,
             registered_entrypoints=registered_entrypoints,
             milestone_ranks=milestone_ranks,
+            ledger_events=prd_events,
             as_if_version=AS_IF_VERSION,
             resolve_target=resolve_target,
+            root=root,
         )
         check_prd_consistency(
             block,

@@ -329,6 +329,14 @@ class TaskKindTest(unittest.TestCase):
         block["tasks"][0]["kind"] = "yellow"
         self.assertIn("E_TYPE_MISMATCH", codes_of(validate(block)))
 
+    def test_repair_and_fix_only_kinds_are_accepted(self) -> None:
+        """REQ-74：重开后的任务类别必须能在机器块里表达。"""
+        for kind in ("repair", "fix-only"):
+            with self.subTest(kind=kind):
+                block = minimal_drawing()
+                block["tasks"][0]["kind"] = kind
+                self.assertEqual(validate(block), [])
+
 
 class ScopeTest(unittest.TestCase):
     def test_missing_scope(self) -> None:

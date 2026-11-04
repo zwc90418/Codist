@@ -25,7 +25,9 @@ TASK_REQUIRED = (
     "traces", "touches", "declarations",
 )
 TASK_KEYS = frozenset(TASK_REQUIRED) | {"order_reason"}
-TASK_KINDS = frozenset({"build", "fix", "integration", "baseline"})
+TASK_KINDS = frozenset(
+    {"build", "fix", "integration", "baseline", "repair", "fix-only"}
+)
 CONFIRMERS = frozenset({"operator", "supervisor"})
 #: ``@3`` 才允许的交付物字段（REQ-71）；``@1/@2`` 出现即 E_FIELD_UNKNOWN。
 ARTIFACT_DELIVERABLE_KEYS = frozenset({"produces", "consumes", "not_consumed"})
@@ -410,7 +412,12 @@ def _check_task(
     _unknown(item, TASK_KEYS, path, findings)
     _typed(item, _TASK_TYPES, path, findings)
     if is_str(item.get("kind")) and item["kind"] not in TASK_KINDS:
-        add(findings, "E_TYPE_MISMATCH", f"{path}/kind", "kind 只能是 build / fix / integration")
+        add(
+            findings,
+            "E_TYPE_MISMATCH",
+            f"{path}/kind",
+            "kind 只能是 build / fix / integration / baseline / repair / fix-only",
+        )
     if version is None or version < 3:
         # 版本门控：@3 的产物字段不许悄悄扩到 @1/@2；结构层直接拒绝。
         for position, deliverable in enumerate(items(item.get("deliverables"))):

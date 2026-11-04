@@ -229,6 +229,16 @@
 | `W_ARTIFACT_UNUSED_EXEMPT` | 8.16 严判与自证 | 豁免已记录：确认 owner 与 reason 仍然成立；产物有消费者后删掉 not_consumed | DRW-0005 |
 | `W_ORDER_DECLARED_ONLY` | 8.16 严判与自证 | 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序 | DRW-0005 |
 
+## 8.16.1 重开（REQ-74）
+
+已收口的图被 `drawing.reopened` 重开后重新取得写权，但写权边界不回到“随便改”：重开后只能新增 `kind=repair` / `kind=fix-only` 的任务；已受理任务（`task.accepted`）与收口版本逐字一致（整任务冻结）；收口时已 `handover` 给别的图/任务的模块，不能在重开后的新块里直接重新声明为自有（要收回必须写新的 `handover`，`to_drawing` 指回本图，并留一条 `operator.override`：`scope={drawing_id, module}`，含 `reason` / `capability_ref`；只写图内 `capability_ref` 不算批准）。判定读的是账本事件与收口 revision 的已注册产物：产物缺失/被改写时 fail-closed，不拿未注册内容当证据。
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_REOPEN_TASK_KIND` | 8.16.1 重开（REQ-74） | 重开后只能新增 kind=repair / fix-only 的任务；build/integration 等要等重新收口后另开图或按 REQ-74 授权 | DRW-0004 |
+| `E_REOPEN_ACCEPTED_CHANGED` | 8.16.1 重开（REQ-74） | 把已受理任务整体恢复为收口版本原样（traces / expected / done_when / steps / deliverables 都不能改）；repair 只能新增任务，不能改写或删除已受理任务 | DRW-0004 |
+| `E_REOPEN_OWNER_RECLAIM` | 8.16.1 重开（REQ-74） | 不要把已移交模块重新声明为自有；要收回必须写新的 handover（to_drawing=本图）并留一条 operator.override（scope={drawing_id, module}，含 reason/capability_ref），只写图内 capability_ref 不算批准 | DRW-0004 |
+
 ## 8.17 体检（audit，只读）
 
 `{python} -m codist.drawing audit <DRW-xxxx|path> [--json] [--root PATH]` 给**已注册**的图出“升级前体检单”：把**版本门**按 `codist/drawing@5` 打开（块本身与 `drawing_hash` 一字不动），跑结构 / 标识 / 装配（声明闭集、八问、裁决记录、关系层）/ 语义（追溯、架构、接线、步骤、严判、引用、入口换属主、产物闭包）/ PRD 一致性，输出 `{drawing, revision, schema, as_if_schema, path, findings[]}`。`schema` 是图上声明的版本，`as_if_schema` 是本次按哪版规则跑的——老图不会因为体检结果被误读成“历史上违规”。
