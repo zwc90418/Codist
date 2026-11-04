@@ -4,7 +4,7 @@
 > `DRW-0003` EP-03 → `ref{DRW-0001,25,EP-02}`，各写 `ref.reason`；新码 `E_ENTRY_RELABELED` 进 8.16 闭集，
 > 两图 audit 各 1 → 0）。**第四个 `DRW-0002` EP-11 在本轮授权内无法关闭**：它不是“逐字同签名”的换属主，
 > 而是“同一 CLI 的另一个子命令”（`codist.milestones check` vs 已登记的 `milestones confirm
-> docs/MILESTONES.draft.md`）；**84 个已登记 revision 里找不到可引用的孪生入口**，而唯一同 CLI 的
+> docs/MILESTONES.draft.md`）；**83 个已登记 revision 里找不到可引用的孪生入口**，而唯一同 CLI 的
 > `EP-09` 一旦被引用，会把本图的最终 `invoke` 变成**写账本**的 `confirm`，并当场打断 AC-30/AC-62。
 > 请从 §3 的 A/B/C 里选一条（推荐 A）。
 
@@ -13,7 +13,7 @@
 | 项 | 值 |
 |---|---|
 | `DRW-0002` EP-11 | `created_by:"T05"`、`invoke:"{python} -m codist.milestones check"`、`e2e` 同串、**无 wiring** |
-| 已注册孪生入口 | **没有**。扫遍 `drawings/REGISTRY.json` 的 84 个 revision，逐字同签名的入口只有 `DRW-0002` rev22 自己的 EP-11（自引用被 `E_ENTRY_REF_SELF` 拒） |
+| 已注册孪生入口 | **没有**。扫遍 `drawings/REGISTRY.json` 的 83 个 revision，逐字同签名的入口只有 `DRW-0002` rev22 自己的 EP-11（自引用被 `E_ENTRY_REF_SELF` 拒） |
 | 同 CLI 的既有入口 | `DRW-0001` rev25 EP-09 = `{python} -m codist.milestones confirm docs/MILESTONES.draft.md`（`created_by` T06）；`DRW-0004` rev3 EP-03 = `{python} -m codist.milestones check docs/MILESTONES.draft.md [--json]`（`created_by` T04，`DRW-0004` 是 `milestones` 的现属主） |
 | EP-11 的用途 | ① `T05/C-08` 跑的就是这条命令，`AC-30`/`AC-62` 的 `verify.cmd` **也是这条**；② `T10/C-19` 是 EP-11 的 e2e（`E_INTEGRATION_NOT_LAST` 要求集成任务原样执行每条入口的 e2e） |
 

@@ -4,7 +4,7 @@
 >
 > - **P1-1 关掉 3 条、残留 1 条**：`DRW-0002` EP-09/EP-10 → `ref{DRW-0001,25,EP-04}`、
 >   `DRW-0003` EP-03 → `ref{DRW-0001,25,EP-02}`，各写 `ref.reason`；**`DRW-0002` EP-11
->   （`codist.milestones check`）没关**——84 个已登记 revision 里没有逐字同签名的孪生入口，
+>   （`codist.milestones check`）没关**——83 个已登记 revision 里没有逐字同签名的孪生入口，
 >   照字面引用 `EP-09` 会把最终 invoke 变成**写账本**的 `milestones confirm`（集成自检要原样
 >   跑它）并打断 AC-30/AC-62。**要第 3 条 override（给 `DRW-0004` 补 `check` 入口）**，
 >   见 `dispatch/M2/round-2026-11-04d-blocked.md`。**本轮不声称“P1-1 全关”。**
