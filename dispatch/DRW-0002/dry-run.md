@@ -456,3 +456,26 @@ EP-11 的 e2e），C-04 与 T05 C-02 一样收敛成 `scan`。T10 的 `traces`�
 | 49 | EP-11 没有可引用的孪生入口 | 保留 EP-11（`created_by:"T05"`、`invoke`/`e2e` 仍为 `{python} -m codist.milestones check`）。理由与唯一出路写在 `dispatch/M2/round-2026-11-04d-blocked.md`：改成 `ref{DRW-0001,25,EP-09}` 会把 EP-11 的最终 invoke 变成 `milestones confirm docs/MILESTONES.draft.md`（写账本事件），T10 的集成自检要原样执行它，同时 AC-30/AC-62 的 `check` 步骤立刻变成 `E_STEP_CMD_UNRESOLVED` + `E_AC_NOT_EXECUTED`。本轮新码按“逐字同签名”判，不含这条 |
 
 复核：rev23 的块哈希 `7da7d75e…`（`drawing_hash` 全文见 `confirmation`）；只改 EP-09/EP-10 与两条步骤命令，未改 scope、wiring、负例、任务依赖、交付物与 traces。
+
+
+## DRW-0002 rev24 缺口（第 12 轮：EP-11 改成引用 DRW-0004 的入口，关 P1-1 最后一条）
+
+范围：`DRW-0002` rev24，`drawing_hash` 前 8 位 `641481f1`。授权是 operator 2026-11-04T20:35
+（“派吧，彻底收口M2”）的 A 方案第 2 条：EP-11 改成 `ref{DRW-0004,4,EP-05}` + 非空
+`ref.reason`，删掉 `created_by`/`invoke`。下面四条是先跑 `audit`/`--stage list` 实测出来的。
+
+50. `DRW-0004` rev4 的 EP-05 一注册，本图 EP-11 立刻被新码抓成“给既有入口换属主”：`audit` 实测 **1 条** `E_ENTRY_RELABELED`（入口 EP-11 的 invoke 与 `DRW-0004` rev4/EP-05 逐字同签名，本图没有 `milestones` 模块、这条入口也没有本图 wiring）。
+51. 改 `ref` 之后，`T05/C-08` 的步骤命令与 `AC-30`/`AC-62` 的 `verify.cmd`（都是 `{python} -m codist.milestones check`）必须仍能解析、仍算“被执行”；`_covers` 是逐参数相等，不放宽。
+52. 被引用的 `DRW-0004` 是 **M2**，本图 `milestone` 是 **M1**：`@5` 的 `ref.reason` 放宽只覆盖“更早或同里程碑”，直接照字面写会撞 `E_ENTRY_REF_NO_DEPENDENCY`（`_milestone_order_problem`），除非本图与目标之间**已有依赖边**。
+53. `T10/C-19` 是集成自检，必须**原样**执行 EP-11 的 `e2e`；改 `ref` 时如果顺手把 `e2e` 换成别的签名，会连带 `E_INTEGRATION_NOT_LAST` 与 `E_E2E_MISMATCH`。
+
+## DRW-0002 rev24 处置
+
+| # | 缺口 | 处置 |
+|---|---|---|
+| 50 | EP-11 被新码判成换属主 | 已改：EP-11 换成 `ref{drawing_id:"DRW-0004",revision:4,entrypoint:"EP-05",reason:"…"}`，删掉 `created_by`/`invoke`；创建者从原图读（`DRW-0004` T04）。`audit` 由 **1 → 0**（复跑实测）。 |
+| 51 | 步骤/AC 命令要仍解析 | 引用链最终 `invoke` 与 EP-11 的 `e2e`、`T05/C-08`、`T10/C-19`、`AC-30`/`AC-62` 的 `verify.cmd` **逐字相同**（`{python} -m codist.milestones check`），`_covers` 与 `E_STEP_CMD_UNRESOLVED` 都按最终 invoke 认；没有改任何一条 AC 的 `verify.cmd`，也没有放宽 `_covers`。 |
+| 52 | 目标里程碑比本图晚 | 不靠“放宽”绕：本图 `handover[]` 本来就有 `{module:"prd", to_drawing:"DRW-0004", to_task:"T04"}`（rev19 起），`check_references` 因此走**有依赖边**分支，不触发 `_milestone_order_problem`；`ref.reason` 仍如实写清“只读消费、本图没有承载符号”。实测 `--stage full` 0。 |
+| 53 | 集成自检要原样跑 e2e | `e2e` 一字未改（`{python} -m codist.milestones check`，exit 0，**只读**，不写 `milestone.closed`）；`T10/C-19` 的 `run.cmd`/`expect_exit`/`n` 全未动。实测 full `[]`。 |
+
+复核：rev24 的块哈希 `641481f1…`；只改 EP-11 一项，未改 scope、wiring、负例、任务依赖、交付物、其它入口与 traces。

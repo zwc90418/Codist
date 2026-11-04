@@ -508,3 +508,50 @@ operator 2026-11-04T19:18 选 **A：扩引用 + 两图各升一版**（授权记
 | “同 CLI 不同子命令”也纳入换属主判据 | **不做** | 需要先解决 EP-11 的引用目标；扩到 CLI 家族级会让 `--help`/`--stdout` 这类合法入口也要引用 |
 | 第 3 次 `milestone.closed` | **不做（不需要）** | 证据摘要未变，append-only 语义拒绝重复事件；旧 seq 108/134 保留为历史 |
 | `DRW-0001`（M1）重签、PRD 改动、其它已注册图机器块 | **不做** | 红线与授权边界 |
+
+## 12. 第 12 轮：彻底收口 M2（关 EP-11，2026-11-04，`fix-round-2026-11-04e`）
+
+operator 2026-11-04T20:35 原话“派吧，彻底收口M2”，选 **A**（授权记号
+`operator@2026-11-04T20:35+08:00:authorize-round12-ep11`）。目标只有一个：关闭 codex
+round11c 的 **P1-1 最后一条**（`DRW-0002` EP-11 `{python} -m codist.milestones check` 被记成
+本图 T05 创建），并让 M2 的收口状态仍是 `event_digest_matches:true`。
+
+### 12.1 两件改动
+
+| 对象 | 处置 | 收据 |
+|---|---|---|
+| `DRW-0004` rev4 | 补 `EP-05 = {python} -m codist.milestones check`（`created_by:"T04"`、`kind:"cli"`、`e2e` 同串、**无 wiring**）；注册门禁另外逼出两件机械改动：`@4`→`@5`（首次注册只能 `@5`）、PRD rev16→rev17（新 revision 必须钉最新 PRD）；集成任务 T05 追加只读步骤 C-11 跑 EP-05 的 e2e（`E_INTEGRATION_NOT_LAST`），进 `evidence`/`expected` | override **139** / validated **140**，`3c63285b…`；audit 0、`--stage full --require-checks` `[]` 幂等 |
+| `DRW-0002` rev24 | EP-11 → `ref{DRW-0004,4,EP-05}` + 非空 `ref.reason`，删 `created_by`/`invoke` | override **141** / validated **142**，`641481f1…`；audit rev23 **1 → 0** |
+
+EP-11 的 `e2e`、`T05/C-08`、`T10/C-19` 与 `AC-30`/`AC-62` 的 `verify.cmd` 全部与引用链最终
+`invoke` **逐字相同**（`_covers` 与 `E_STEP_CMD_UNRESOLVED` 都按最终 invoke 认）；`milestones check`
+只读（实测账本 142 → 142，集成自检不产生 `milestone.closed` 副作用）。
+
+### 12.2 为什么这次不是“放宽”
+
+- 引用目标 `EP-05` 是 `DRW-0004`（`milestones` 现属主）**创建**的入口，`invoke` 与 EP-11
+  逐字同签名；所以既满足 `E_ENTRY_RELABELED` 的“必须 `ref`”，也没有把写账本的 `confirm`
+  塞进引用链。
+- `DRW-0002`（M1）引用 `DRW-0004`（M2）不是靠 `ref.reason` 的“更早/同里程碑”放宽：本图
+  `handover[]` 本来就有 `{module:"prd", to_drawing:"DRW-0004", to_task:"T04"}`，走的是
+  **有依赖边**分支；`_milestone_order_problem` 不参与。
+- `EP-05` 与 `DRW-0002` EP-11 同签名但**不是**换属主：它是本图声明模块 `milestones` 下的
+  创建形式入口，按 §8.16 的豁免条成立（`audit` 实测 0）。
+
+### 12.3 收口
+
+`DRW-0004` 的 T05 新增 C-11 使 M2 的任务证据 77 → 78，`evidence_digest` 由 `20bd7597…` 变成
+`26f17654…`：`closure check` 首次返回 `event_digest_matches:false`，`closure confirm --milestone M2`
+追加 **`milestone.closed` seq 143**，复跑 `ok:true`、`gaps:[]`、`event_digest_matches:true`。
+旧 seq 108（`568d71b3…`）与 seq 134（`20bd7597…`）保留为历史。账本 138 → **143**
+（2 override + 2 validated + 1 `milestone.closed`）。
+
+### 12.4 覆盖与明确不做
+
+| 待办/缺口（来源） | 本设计 | 说明 |
+|---|---|---|
+| round10 P1-1 的 EP-11（`DRW-0002`，本轮唯一目标） | **覆盖** | `DRW-0004` rev4 补创建形式入口 + `DRW-0002` rev24 引用；四入口（EP-09/EP-10/EP-03/EP-11）全关 |
+| §11.4 的“第 3 次 `milestone.closed`” | **覆盖（上轮判断被本轮事实推翻）** | 上轮“证据未变”只对 `DRW-0003` 成立；本轮新增一条 M2 step，摘要确实变了，按 append-only 语义**必须**追加，正好用满授权的那 1 条 |
+| “同 CLI 不同子命令”也纳入换属主判据 | **不做（仍留欠账）** | 这是**契约范围**问题（是否从“逐字签名”扩到“CLI 家族”），不是本轮授权能定的；EP-11 的引用目标已不再是前置条件。owner=operator，到期=下一张要登记此类入口的 `@5` 图注册前（见 `docs/TODO.md` 第 12 轮段） |
+| `DRW-0001`（M1）、PRD、其它已注册图机器块 | **不做** | 红线与授权边界；`DRW-0001` 的 101 条一字未变 |
+| REQ-74 三条实现缺口、`--help` 弱证据 | **不做** | 存量欠账，到期日由“M2 收口复核前”如实顺延到 M3 开工前（owner=`DRW-0004` 下一次升版） |

@@ -41,3 +41,11 @@ py -m unittest tests.test_drawing_lifecycle tests.test_drawing_reopen tests.test
 ```
 
 预期：全部 `OK`、exit 0（2026-11-03 第 8 轮实测：3 / 5 / 1 / 1 条）。
+
+## 6. rev4 补记（2026-11-04 第 12 轮）
+
+rev4 加了 `EP-05 = {python} -m codist.milestones check`（`created_by:"T04"`、`kind:"cli"`、
+`e2e` 同串），T05 因此追加第 9 步 **C-11** 原样执行它的 e2e（`E_INTEGRATION_NOT_LAST` 要求
+集成任务覆盖每条入口的 `(e2e.cmd, expect_exit)`）。实测：`{python} -m codist.milestones check`
+exit 0、无输出、**不写账本**（前后事件数 142 → 142）。C-01…C-05 / C-08…C-10 的命令、编号与
+顺序未变；§1–§4 的其它结论不受影响。

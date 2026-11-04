@@ -1,8 +1,8 @@
 {
   "ac_deferred": [],
-  "at": "2026-11-04T08:58:58.165Z",
+  "at": "2026-11-04T12:37:42.542Z",
   "by": "codist.closure",
-  "content_digest": "b211cd0eff9ec0a7b9dd0396d659b324d871a89b8a70789d9434b301d88f36fa",
+  "content_digest": "a2d36a58bfbb6e06a758b95c028b62a979bcdc958699279a48eb14e5bf53545f",
   "deferred": [],
   "evidence": [
     {
@@ -344,12 +344,24 @@
     {
       "actual_exit": 0,
       "cmd": "{python} -m codist.plan --stdout",
-      "content_sha256": "1ed8a33b763e25215fb8eb655a8bd6af92b1cbf0ba6e6d48711fd99cc266ca54",
+      "content_sha256": "cbd9132fa4b53fe49b8c500ff2d51737d42e0a0f861cdeb22871589640d7bb33",
       "drawing": "DRW-0004",
       "expect_exit": 0,
       "id": "C-05",
       "kind": "command",
       "output_sha256": "bf68ab0506b4114a826e4f10a71d9129e6d69bc7ee2a0be616b04c338e3b218e",
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.milestones check",
+      "content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "drawing": "DRW-0004",
+      "expect_exit": 0,
+      "id": "C-11",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
       "scope": "task",
       "task": "T05"
     },
@@ -1168,8 +1180,8 @@
       "scope": "ac"
     }
   ],
-  "evidence_digest": "20bd75975094a76be7447bd8f28fb3c3d27b4a282f4af821d0ad4082423c18df",
-  "ledger_seq": 134,
+  "evidence_digest": "26f17654e1a56bdb816f9580a05253f7e0284bac0c86fd5433433e0fbd928579",
+  "ledger_seq": 143,
   "milestone": "M2",
   "not_an_event": false,
   "note": "事件级收口：事件是权威，本文件是投影。",
