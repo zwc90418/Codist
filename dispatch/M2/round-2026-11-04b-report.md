@@ -55,6 +55,7 @@ wiring 的 from/to 与负例、未缩 scope。`DRW-0010` 另把 PRD 升到 rev17
 | `6f86a93` | DRW-0010 rev3（seq122/123） |
 | `f7af393` | DRW-0008 rev3（seq124/125） |
 | `73dc2ad` | DRW-0007 rev3（seq126/127） |
+| `01df986` / `7205495` / `c6a2f6a` | 本报告 + blocked + codex 超时收尾（纯文档） |
 
 ## 4. 可复核收据（本轮末实跑）
 
