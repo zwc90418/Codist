@@ -21,6 +21,8 @@ import json
 import re
 from typing import Any
 
+from .canonical import content_hash
+
 SCHEMA = "codist/arch@2"
 #: 只读兼容的历史 schema；只给 :func:`validate_read`，不允许新注册。
 LEGACY_SCHEMAS = frozenset({"codist/arch@1"})
@@ -80,6 +82,11 @@ def check_prd_shape(block: dict[str, Any]) -> list[dict[str, str]]:
     if "hash" in prd and (not isinstance(digest, str) or not HASH.fullmatch(digest)):
         findings.append(finding("E_ARCH_PRD_SHAPE", "/prd/hash", "prd.hash 必须是 64 位小写十六进制"))
     return findings
+
+
+def content_digest(block: dict[str, Any]) -> str:
+    """ARCH 内容 hash：``sha256(canonical(块去掉 confirmation))``（与图纸同一口径）。"""
+    return content_hash({key: value for key, value in block.items() if key != "confirmation"})
 
 
 def validate(block: dict[str, Any], *, allow_legacy: bool = False) -> list[dict[str, str]]:

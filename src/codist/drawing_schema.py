@@ -40,12 +40,20 @@ ENTRY_REF_REASON = "reason"
 ENTRY_REF_KEYS_5 = ENTRY_REF_KEYS | {ENTRY_REF_REASON}
 REF_SCHEMA_MESSAGE = "ref 是 codist/drawing@4 的引用字段，@1–@3 不接受"
 
+#: ``@6`` 才允许的 ARCH pin（REQ-82 / AC-101）：``architecture.arch{arch_id,revision,hash}``。
+#: 形状在结构层判；三方 hash 与模块/层集合由 ``drawing_arch_pin`` 在语义层判。
+ARCH_PIN_REQUIRED = ("arch_id", "revision", "hash")
+ARCH_PIN_KEYS = frozenset(ARCH_PIN_REQUIRED)
+ARCH_PIN_SCHEMA_MESSAGE = "arch 是 codist/drawing@6 的 ARCH pin 字段，@1–@5 不接受"
+
 DRAWING_ID_PATTERN = r"DRW-\d{4}"
 MILESTONE_PATTERN = r"M\d{1,2}"
 TASK_ID_PATTERN = r"T\d{2}"
 ENTRYPOINT_ID_PATTERN = r"EP-\d{2}"
 WIRING_ID_PATTERN = r"W-\d{2}"
 ADR_ID_PATTERN = r"ADR-\d{3}"
+ARCH_ID_PATTERN = r"ARCH-\d{4}"
+ARCH_HASH_PATTERN = r"[0-9a-f]{64}"
 MAX_TITLE = 80
 
 
@@ -55,6 +63,11 @@ def is_int(value: Any) -> bool:
 
 def is_str(value: Any) -> bool:
     return isinstance(value, str)
+
+
+def is_arch_hash(value: Any) -> bool:
+    """64 位小写十六进制；ARCH pin / ``arch.registered`` 事件共用同一口径。"""
+    return isinstance(value, str) and re.fullmatch(ARCH_HASH_PATTERN, value) is not None
 
 
 def is_list(value: Any) -> bool:
@@ -167,10 +180,10 @@ def check_structure(
     *,
     as_if_version: int | None = None,
 ) -> None:
-    """顶层与容器的结构 / 类型检查；深层字段由各语义检查按专用码报告。
+    """全局与容器的结构 / 类型检查；深层字段由各语义检查按专用码报告。
 
     ``as_if_version`` 替换**整道版本门**（字段闭集与类型规则都按它判），``audit``
-    用它按 ``@4`` 体检老图；不传时按块里声明的版本判（正式 check 的路径）。
+    用它按体检规则版本体检老图；不传时按块里声明的版本判（正式 check 的路径）。
     两种情况下 ``check_schema`` 对声明版本本身的判定都照做（未知版本仍报
     ``E_SCHEMA_UNSUPPORTED``）。
     """
@@ -392,11 +405,50 @@ def _check_architecture(
     findings: list[dict[str, str]],
     version: int | None = None,
 ) -> None:
-    _required(item, ARCH_REQUIRED, path, findings)
-    _unknown(item, ARCH_KEYS, path, findings)
-    _typed(item, _ARCH_TYPES, path, findings)
+    modern = version is not None and version >= 6
+    required = ARCH_REQUIRED + (("arch",) if modern else ())
+    allowed = ARCH_KEYS | ({"arch"} if modern else set())
+    messages = None if modern else {"arch": ARCH_PIN_SCHEMA_MESSAGE}
+    specs = _ARCH_TYPES + ((("arch", is_dict, "对象"),) if modern else ())
+    _required(item, required, path, findings)
+    _unknown(item, allowed, path, findings, messages)
+    _typed(item, specs, path, findings)
+    if modern and is_dict(item.get("arch")):
+        _check_arch_pin_shape(item["arch"], f"{path}/arch", findings)
     for key in ("layers", "modules", "forbidden_edges", "entrypoints", "wiring", "adr"):
         _check_items(item.get(key), f"{path}/{key}", key, findings, version)
+
+
+def _check_arch_pin_shape(
+    item: dict[str, Any], path: str, findings: list[dict[str, str]]
+) -> None:
+    """``@6`` 的 ARCH pin 形状：id / 正整数 revision / 64 位小写十六进制 hash。
+
+    三方一致（pin、``arch.registered`` 事件、``arch/<id>.md`` 重算值）与
+    模块/层集合是语义门，由 ``drawing_arch_pin.check_arch_pin`` 判；这里只拒形状。
+    """
+    _required(item, ARCH_PIN_REQUIRED, path, findings)
+    _unknown(item, ARCH_PIN_KEYS, path, findings)
+    _typed(
+        item,
+        (("arch_id", is_str, "字符串"), ("revision", is_int, "整数"), ("hash", is_str, "字符串")),
+        path,
+        findings,
+    )
+    arch_id = item.get("arch_id")
+    if is_str(arch_id) and not re.fullmatch(ARCH_ID_PATTERN, arch_id):
+        add(findings, "E_ID_FORMAT", f"{path}/arch_id", "arch_id 必须是 ARCH-0001 形式")
+    revision = item.get("revision")
+    if is_int(revision) and revision < 1:
+        add(findings, "E_FIELD_OUT_OF_RANGE", f"{path}/revision", "ARCH revision 必须是正整数")
+    digest = item.get("hash")
+    if is_str(digest) and not is_arch_hash(digest):
+        add(
+            findings,
+            "E_FIELD_OUT_OF_RANGE",
+            f"{path}/hash",
+            "arch.hash 必须是 64 位小写十六进制",
+        )
 
 
 def _check_task(

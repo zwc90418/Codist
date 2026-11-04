@@ -227,7 +227,7 @@ class SchemaGateTest(unittest.TestCase):
         check_structure(block, "list", findings)
         self.assertEqual(codes_of(findings), ["E_TYPE_MISMATCH"])
 
-    def test_first_registration_must_be_at5(self) -> None:
+    def test_first_registration_must_be_latest(self) -> None:
         findings: list[dict[str, str]] = []
         register_check(
             minimal_drawing(sample_block(), schema="codist/drawing@4"),
@@ -247,11 +247,27 @@ class SchemaGateTest(unittest.TestCase):
             require_checks=False,
             findings=findings,
         )
+        self.assertEqual(codes_of(findings), ["E_CHECK_MISSING"])
+        findings = []
+        register_check(
+            minimal_drawing(sample_block(), schema="codist/drawing@6"),
+            events=[],
+            entries=[],
+            missing=[],
+            require_checks=False,
+            findings=findings,
+        )
         self.assertEqual(findings, [])
 
-    def test_audit_runs_as_at5(self) -> None:
+    def test_audit_floor_is_still_at5(self) -> None:
         self.assertEqual(drawing_audit.AS_IF_VERSION, 5)
         self.assertEqual(drawing_audit.AS_IF_SCHEMA, "codist/drawing@5")
+        self.assertEqual(
+            drawing_audit.audit_version(minimal_drawing(schema="codist/drawing@5")), 5
+        )
+        self.assertEqual(
+            drawing_audit.audit_version(minimal_drawing(schema="codist/drawing@6")), 6
+        )
 
 
 if __name__ == "__main__":  # pragma: no cover

@@ -989,7 +989,9 @@ def check_registration(
     others = _latest_blocks(root)
     drawing_id = block.get("drawing_id")
     candidate = drawing_id if isinstance(drawing_id, str) else None
-    handed = handover_map([*others, block], candidate=candidate)
+    handed = handover_map(
+        [*others, block], candidate=candidate, registered=registered_ids(root)
+    )
     for issue in handover_issues(block, [*others, block]):
         findings.append(drawing_finding(issue.code, issue.path, issue.detail))
     for other in others:
@@ -1023,19 +1025,41 @@ def check_registration(
 
 
 def write_owners(block: dict[str, Any], root: str | Path = ".") -> Path | None:
-    """物化 ``OWNERS.json``：同内容不重写，变化时先校验再原子替换（DEC-20）。"""
-    entries = owner_entries(block)
-    if not entries:
+    """物化 ``OWNERS.json``：同内容不重写，变化时先校验再原子替换（DEC-20）。
+
+    单图 ``drawing check`` 会走到这里，但它写的是**仓库级**表，不是该图的投影：
+    先把现有表读进来，再用本图的条目按 ``path`` 覆盖；条目只增不减，避免一张图
+    的注册把别的图的属主条目删掉（A4 复核发现）。没有“按单块重建”的公开路径：
+    那正是会压掉全局表的误用面。
+    """
+    block_entries = owner_entries(block)
+    if not block_entries:
         return None
+    block_issues = owner_issues(block_entries)
+    if block_issues:
+        raise RuntimeError(f"OWNERS 表校验失败：{block_issues[0].code} {block_issues[0].path}")
+
+    existing = load_owners(root)
+    existing_issues = owner_issues(existing)
+    if existing_issues:
+        raise RuntimeError(
+            f"OWNERS 表校验失败：{existing_issues[0].code} {existing_issues[0].path}"
+        )
+    merged: dict[str, OwnerEntry] = {entry.path: entry for entry in existing}
+    for entry in block_entries:
+        merged[entry.path] = entry
+    entries = tuple(sorted(merged.values(), key=lambda item: item.path))
+
     issues = owner_issues(entries)
     tasks = block.get("tasks")
     known = {task_label(block, task)
              for task in (tasks if isinstance(tasks, list) else []) if isinstance(task, dict)}
+    known.update(entry.owner for entry in existing)
     for other in _latest_blocks(root):
         known.update(task_label(other, task)
                      for task in (other.get("tasks") if isinstance(other.get("tasks"), list) else [])
                      if isinstance(task, dict))
-    for entry in entries:
+    for entry in block_entries:
         if entry.owner not in known:
             issues.append(Issue("E_OWNER_UNKNOWN", entry.path, 0,
                                 f"OWNERS 属主 {entry.owner} 不是已注册任务"))

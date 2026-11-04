@@ -54,6 +54,8 @@
 
 ## 8.5 架构
 
+`@6` 起新注册必须把 `architecture.arch{arch_id,revision,hash}` 钉到一份**已注册**的 ARCH（REQ-82 / AC-101）。门是 fail-closed：`arch.registered` 事件按 `(arch_id,revision)` 查不到 → `E_ARCH_PIN_UNKNOWN`；`pin.hash`、事件 `arch_hash`、`arch/<id>.md` 正文块按 `arch_register` 同口径重算的 hash 三方任何一处不符（含正文被改而事件没变）→ `E_ARCH_PIN_HASH`；pin 的 revision 旧于同一 ARCH 的最新已注册 revision → `E_ARCH_STALE`；图纸 `modules[].id` 不在 ARCH 的模块集合 → `E_ARCH_MODULE_UNKNOWN`；`layers[].id` 或 `modules[].layer` 不在 ARCH 六层闭集 → `E_ARCH_LAYER_UNKNOWN`。`@1`–`@5` 没有 pin，按声明版本只读兼容；`@5` 出现 `arch` 仍按 `E_FIELD_UNKNOWN` 拒。`audit` 对 `@5` 及更早按 `@5` 体检（不跑 pin），对 `@6` 按 `@6` 体检（跑 pin）；`prd_revision scan` 只读报告“pin 的 ARCH 已过期”（`E_ARCH_STALE`）。
+
 | 码 | 组 | fix | 归属任务 |
 |---|---|---|---|
 | `E_ARCH_DECL_MISSING` | 8.5 架构 | 在 declarations 补上 message 点名的键，并按 §5 的表写全形状 | DRW-0001（存量） |
@@ -64,6 +66,11 @@
 | `E_ORPHAN_AUTHORITY` | 8.5 架构 | 加一条 wiring 把调用方接到该 authority，或删掉这项能力 | DRW-0001（存量） |
 | `E_AUTHORITY_DUPLICATE` | 8.5 架构 | 只留一个任务声明该 authority，另一个改成消费方并删掉重复项 | DRW-0001（存量） |
 | `E_AUTHORITY_EMPTY` | 8.5 架构 | 补 declarations.authority_of:["模块id#符号"]，写清本任务交付的能力 | DRW-0001（存量） |
+| `E_ARCH_PIN_UNKNOWN` | 8.5 架构 | 先 arch register 一份 ARCH，再把 architecture.arch 的 arch_id/revision 改成账本里已有的 arch.registered 事件；缺 pin 或指向未注册版本一律不注册 | A5 |
+| `E_ARCH_PIN_HASH` | 8.5 架构 | pin.hash、arch.registered 事件的 arch_hash、arch/<id>.md 重算值必须三方一致；ARCH 正文改过就重新 arch register，图纸跟着重钉 | A5 |
+| `E_ARCH_STALE` | 8.5 架构 | 该 ARCH 已升版：图纸升 revision，把 architecture.arch.revision/hash 重钉到最新已注册 revision | A5 |
+| `E_ARCH_MODULE_UNKNOWN` | 8.5 架构 | 把 architecture.modules[].id 改成 ARCH 里存在的模块 id，或先在 ARCH 里登记该模块 | A5 |
+| `E_ARCH_LAYER_UNKNOWN` | 8.5 架构 | 把 layers[].id / modules[].layer 改成 ARCH 六层闭集 domain/service/io/cli/adapter/agent 里的层 | A5 |
 
 ## 8.6 接线
 
@@ -104,11 +111,11 @@
 
 | 码 | 组 | fix | 归属任务 |
 |---|---|---|---|
-| `E_SCHEMA_UNSUPPORTED` | 8.10 声明与版本 | 把 schema 改成已登记版本：@1–@4 只读兼容，@5 用于新注册；未知版本不猜 | T01 |
+| `E_SCHEMA_UNSUPPORTED` | 8.10 声明与版本 | 把 schema 改成已登记版本：@1–@5 只读兼容，@6 用于新注册；未知版本不猜 | T01 |
 | `E_DECL_UNKNOWN` | 8.10 声明与版本 | 删掉未登记的声明键，或按三件套（REQ/AC + 可复跑收据 + schema 版本升位）先登记它 | T01 |
 | `E_DECL_NOT_REGISTERED` | 8.10 声明与版本 | 补齐三件套：一条 REQ/AC、一条可复跑收据、一次 schema 版本升位 | T01 |
 | `E_REGISTRY_MISMATCH` | 8.10 声明与版本 | 以账本为准：删掉或重建 drawings/REGISTRY.json 的冲突条目，必要时恢复账本事件对应的内容 | T01 |
-| `E_CHECK_MISSING` | 8.10 声明与版本 | 首次注册必须 @5 且六项检查模块齐全；补齐 message 点名的模块或版本后重跑 | T01 |
+| `E_CHECK_MISSING` | 8.10 声明与版本 | 首次注册必须 @6 且六项检查模块齐全；补齐 message 点名的模块或版本后重跑 | T01 |
 
 ## 8.11 属主
 
@@ -241,12 +248,12 @@
 
 ## 8.17 体检（audit，只读）
 
-`{python} -m codist.drawing audit <DRW-xxxx|path> [--json] [--root PATH]` 给**已注册**的图出“升级前体检单”：把**版本门**按 `codist/drawing@5` 打开（块本身与 `drawing_hash` 一字不动），跑结构 / 标识 / 装配（声明闭集、八问、裁决记录、关系层）/ 语义（追溯、架构、接线、步骤、严判、引用、入口换属主、产物闭包）/ PRD 一致性，输出 `{drawing, revision, schema, as_if_schema, path, findings[]}`。`schema` 是图上声明的版本，`as_if_schema` 是本次按哪版规则跑的——老图不会因为体检结果被误读成“历史上违规”。
+`{python} -m codist.drawing audit <DRW-xxxx|path> [--json] [--root PATH]` 给**已注册**的图出“升级前体检单”：把**版本门**按体检规则版本打开（块本身与 `drawing_hash` 一字不动）——`@1`–`@4` 老图按 `codist/drawing@5`，`@5` 按 `@5`，`@6` 按 `@6`（会跑 ARCH pin 门）——跑结构 / 标识 / 装配（声明闭集、八问、裁决记录、关系层）/ 语义（追溯、架构、接线、步骤、严判、引用、入口换属主、产物闭包）/ PRD 一致性，输出 `{drawing, revision, schema, as_if_schema, path, findings[]}`。`schema` 是图上声明的版本，`as_if_schema` 是本次按哪版规则跑的——老图不会因为体检结果被误读成“历史上违规”，`@6` 的 pin 门也不会被误套到 `@5` 老图上。
 
 三条边界（`tests/test_drawing_audit.py` 锁住）：
 
 - **只读**：不 append 账本事件、不写 `drawings/<id>.rev<n>.json`、不改 `REGISTRY.json`；
-- **只排除注册态**：`revision` 单调性、同版本改写、里程碑前置/冻结与 scope 划分（`prd_revision`）、属主物化（`ownership`）、dry-run、首次注册必须 `@5`、`confirmation` 签名都不在体检范围——它们是“能不能注册”的门，不是“图本身长什么样”的规则。**其余装配层检查照跑**（`declarations` / `checklist` / `decision` / `drawing_relations`），版本门（结构、声明闭集、任务合同、语义层）一律按 `@5` 判；检查器加载不到**直接报错**（CLI exit 3），不给“少了检查”的干净报告。所以 `audit` 的 0 仍**不等于**注册一定过；`AUDIT_CHECK_MODULES` 与 `CHECK_MODULES` 的差集由测试锁住，新增检查器不会悄悄漏检；
+- **只排除注册态**：`revision` 单调性、同版本改写、里程碑前置/冻结与 scope 划分（`prd_revision`）、属主物化（`ownership`）、dry-run、首次注册必须 `@6`、`confirmation` 签名都不在体检范围——它们是“能不能注册”的门，不是“图本身长什么样”的规则。**其余装配层检查照跑**（`declarations` / `checklist` / `decision` / `drawing_relations`），版本门（结构、声明闭集、任务合同、语义层）按上面的体检规则版本判；`@6` 的 ARCH pin（三方 hash、stale、模块/层集合）属于“图对架构的声明是否真实”，`audit` 对 `@6` **照跑**，对 `@5` 及更早不跑。检查器加载不到**直接报错**（CLI exit 3），不给“少了检查”的干净报告。所以 `audit` 的 0 仍**不等于**注册一定过；`AUDIT_CHECK_MODULES` 与 `CHECK_MODULES` 的差集由测试锁住，新增检查器不会悄悄漏检；
 - **结构错短路**：图本身残缺时只报结构错，不在错数据上继续产生噪音。
 
 退出码与 `check` 一致：0 没有 block 级 finding / 2 有 / 3 输入或内部错误。

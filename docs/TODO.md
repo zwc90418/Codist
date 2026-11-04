@@ -130,7 +130,7 @@
 - [x] **`milestone.closed` 重收口语义**：同证据幂等；证据变了追加一条新事件，`check` 取**最新**一条判 `event_digest_matches`，旧事件保留为历史。`tests/test_milestone_close.py` 与 `tests/test_closure_idempotent.py` 同步。owner：supervisor；已关闭。
 - [x] **round9b/10 的两条工具 P1**：① 负数取值（`--durations -1`）不再被当缺值，`_covers` 对缺值签名直接拒绝；② `@5` 引用的最终入口契约版本不可证时 fail-closed（`E_ENTRY_REF_RESOLUTION`），`@4` 与 audit 旧口径不变（`34936b6`）。
 - [x] **codex round10 P1-1：无 wiring 入口重复声明既有 CLI 的 `created_by`**：`DRW-0002` EP-09/10/11、`DRW-0003` EP-03 与 `DRW-0001` rev25 EP-04/EP-02 同签名，却把 `created_by` 记成本图任务。**第 11 轮已关 3 条**（EP-09/EP-10 → `ref{DRW-0001,25,EP-04}`，EP-03 → `ref{DRW-0001,25,EP-02}`，各写 `ref.reason`；新码 `E_ENTRY_RELABELED` 进 8.16 闭集，`DRW-0002`/`DRW-0003` 的 audit 各 1 → 0）；**第 12 轮关掉最后 1 条：`DRW-0002` EP-11（`codist.milestones check`）**——operator 2026-11-04T20:35 选 A 后，`DRW-0004` rev4 补 `EP-05 = {python} -m codist.milestones check`（`created_by:"T04"`、`milestones` 现属主、无 wiring，override 139 / validated 140），`DRW-0002` rev24 把 EP-11 改成 `ref{DRW-0004,4,EP-05}` + `ref.reason`（override 141 / validated 142）；`audit` 实测 rev23 **1 → 0**（新码在 `DRW-0004` rev4 注册后立刻抓到），AC-30/AC-62 的 `verify.cmd`、`T05/C-08`、`T10/C-19` 与最终 `invoke` 逐字相同（`_covers` 未放宽），`milestones check` 只读（账本 142 → 142）。四条 P1-1 全关，codex round12 复核无 P0/P1。owner：supervisor；已关闭。
-- [ ] **`check_registration` 在“候选稿未注册”时误判重复**：`ownership._latest_blocks` 要求“md hash == registry 最新一条”，同轮里别的图处于“已起草未注册”时，指向它的 `handover` 不生效，可能报假的 `E_OWNER_DUPLICATE`。实测把 `registered=ownership.registered_ids(root)` 传给 `handover_map` 即可消失。owner：supervisor；到期：下一次“多图并行起草”的轮次开工前。
+- [x] **`check_registration` 在“候选稿未注册”时误判重复**：**已解（A5）**——`ownership.check_registration` 把 `registered=ownership.registered_ids(root)` 传给 `handover_map`；承接图已登记但工作树是未注册草稿时 handover 仍生效，不再误报 `E_OWNER_DUPLICATE`。回归测试在 `tests/test_ownership.py`。
 - [x] **ARCH-0001 的机器块只覆盖 rev2 的 42 模块**：**已解（A4）**——`ARCH-0001` 升 rev3（`codist/arch@2`，钉 PRD rev17，**67 个现状模块 + 5 个 M3 计划模块**，13 组件/6 层，15 条现状断言/32 个 file+line 证据），`arch.registered` seq **152**（`arch_hash=42e3bd4f…`）；`arch check` exit 0。仍开：`arch check` 未接线 drivers/layers/ADR/棘轮（G-2，A5 之后评估）；`arch_register` 无内容快照（G-1）。
 - [ ] **DRW-0002 T11 的 `declarations.created[0].reason` 仍写“REQ-73 的收据”**：rev22 把 T11 的 traces 改成 REQ-61/AC-78，但这条历史说明文字保留（`declarations` 语义未改）。owner：DRW-0002 下一次 revision；到期：下一次碰 T11 时。
 - [x] **M1 的 `event_digest_matches` 在 DRW-0002 rev22 后仍是 `false`**：**已解（第 13 轮）**——M1 重收口为 `milestone.closed` seq **148**（`c0b1c0c4…`），`closure check --milestone M1` 复跑 `event_digest_matches:true`、`gaps:[]`；旧 seq 75（`ea5c7ec5…`）保留为历史。
@@ -154,6 +154,6 @@
 
 ## A4 复核发现（2026-11-05）
 
-- [ ] **单图 `drawing check` 会重写全局 `OWNERS.json`**：A4 复核时跑 `py -m codist.drawing check drawings/DRW-0008.md`，全局 OWNERS 被压成一条 `DRW-0008/T03`（原 33 条丢失）；已从 HEAD 恢复。需要改成“合并/全量重建”，或让单图 check 不写全局 OWNERS。owner=supervisor；到期=A5 修改 `drawing check` 时或下一次单图 check 前。
+- [x] **单图 `drawing check` 会重写全局 `OWNERS.json`**：**已解（A5）**——`ownership.write_owners` 恒为“读现有全局表 → 按 path 用本图条目覆盖 → 只增不减”，删除单块重建的 `merge=False` 路径；`tests/test_check_registry.py` 锁住“单图 check 前后 OWNERS 条目数不减少”。
 - [ ] **`arch_register` 无内容快照/索引（A4 G-1）**：事件只有 `arch_hash`，ARCH 内容只能从 git 正文取；A5 的 pin 门要按“读当前 ARCH 正文 + 对事件 hash”实现，不能从事件直接重建。
 - [ ] **`arch check` 未接线 drivers/layers/ADR/棘轮（A4 G-2）**：`arch check` 目前只做 schema/映射/证据；这些数据人工可复核，不是机器门。到期=下一张引用 ARCH 的图注册前评估。

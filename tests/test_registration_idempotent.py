@@ -18,6 +18,7 @@ from codist.ledger_store import Ledger
 from tests.drawing_support import compliant_drawing
 from tests.support import ROOT
 from tests.test_check_registry import all_checkers, make_root, write_block
+from tests import arch_support
 
 
 def real_prd() -> dict:
@@ -32,6 +33,7 @@ def fresh_block() -> dict:
     block["drawing_id"] = "DRW-9999"
     block["revision"] = 1
     block["tasks"][0]["prerequisite"] = ["prd_registered(PRD-0001,11)"]
+    arch_support.pin(block)
     block.pop("confirmation", None)
     block["confirmation"] = {
         "by": "operator",

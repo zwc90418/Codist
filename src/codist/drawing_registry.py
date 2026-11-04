@@ -115,6 +115,10 @@ def artifact_document(block: dict[str, Any]) -> dict[str, Any]:
         "entrypoints": _sorted_by_id(architecture.get("entrypoints"), "id"),
         "wiring": _sorted_by_id(architecture.get("wiring"), "id"),
     }
+    if "arch" in architecture:
+        # @6 的 ARCH pin 是架构声明的一部分，产物必须原样保留；@5 及更早没有该键，
+        # 所以既有产物的字节不变（R12：只加可选键，不改旧语义）。
+        output["arch"] = architecture["arch"]
     if "resident" in architecture:
         output["resident"] = architecture["resident"]
     if "adr" in architecture:

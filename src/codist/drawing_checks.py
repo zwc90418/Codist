@@ -22,6 +22,7 @@ from typing import Any, Callable, Iterable, Mapping
 
 from .canonical import sha256_hex
 from .drawing_arch import check_architecture, check_wiring
+from .drawing_arch_pin import check_arch_pin
 from .drawing_artifact import check_artifacts
 from .drawing_graph import check_graph, check_traces
 from .drawing_parse import parse_document
@@ -97,6 +98,10 @@ def run_checks(
     check_task_contracts(block, findings, as_if_version=as_if_version)
     version = (
         as_if_version if as_if_version is not None else schema_version(block.get("schema"))
+    )
+    # REQ-82 / AC-101：@6 的 ARCH pin 是语义门；@1–@5 没有 pin，整段不判（只读兼容）。
+    check_arch_pin(
+        block, findings, root=root, events=ledger_events, as_if_version=version
     )
     if version is not None and version >= 3:
         check_deliverable_trace(block, prd_block, findings, resolve_target=resolve_target)

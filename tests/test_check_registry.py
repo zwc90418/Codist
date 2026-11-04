@@ -25,7 +25,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from codist import drawing, prd_parse
+from codist import drawing, ownership, prd_parse
 from codist.canonical import sha256_hex
 from codist.declarations import drawing_hash
 from codist.drawing_registry import append_registry, artifact_bytes
@@ -33,6 +33,7 @@ from codist.ledger_store import Ledger
 
 from tests.drawing_support import compliant_drawing
 from tests.support import ROOT, codes_of, drop_closed_milestone
+from tests import arch_support
 
 # 门禁用例的沙箱：这些模块用桩顶上，避免真实检查器在最小图纸上产生额外 findings。
 # 它不是“缺项集合”的事实源——缺项由下面的 DELIVERED / EXPECTED_MISSING 派生。
@@ -98,6 +99,7 @@ def registered_block(*, revision: int = 1) -> dict:
     block["drawing_id"] = "DRW-9999"
     block["revision"] = revision
     block["tasks"][0]["prerequisite"] = ["prd_registered(PRD-0001,11)"]
+    arch_support.pin(block)
     block.pop("confirmation", None)
     block["confirmation"] = {
         "by": "operator",
@@ -119,6 +121,8 @@ def make_root(directory: Path) -> Path:
         )
     # T04 的冻结门会拦住 M1 已收口后的新注册；这组夹具要验证的是收口前的注册语义。
     drop_closed_milestone(root)
+    # @6 首次注册要核 ARCH pin；测试 ARCH 覆盖夹具模块，事件写进同一临时账本。
+    arch_support.install(root)
     (root / "drawings").mkdir()
     return root
 
@@ -262,6 +266,38 @@ class CheckRegistryTest(unittest.TestCase):
         self.assertEqual(reported, {target})
         if target != "ownership":
             self.assertNotIn("ownership", reported)
+
+    def test_single_drawing_check_does_not_shrink_global_owners(self) -> None:
+        """单图 check 写仓库级 OWNERS：跑前跑后条目数不得减少（A4 复核发现的回归）。"""
+        block = registered_block()
+        block["tasks"][0]["declarations"]["owners"] = [
+            {"path": "docs/PROGRESS.md", "owner": "DRW-9999/T01", "reason": "进度表"}
+        ]
+        block["confirmation"]["drawing_hash"] = drawing_hash(block)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_root(Path(tmp))
+            add_event(root, block)
+            path = write_block(root, block)
+            (root / "OWNERS.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "codist/owners@1",
+                        "entries": [
+                            {"path": "AGENTS.md", "owner": "DRW-0002/T06", "reason": "规则"},
+                            {"path": "docs/HANDOFF.md", "owner": "DRW-0002/T06", "reason": "交接"},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            before = {entry.path for entry in ownership.load_owners(root)}
+            self.assertEqual(len(before), 2)
+            findings = drawing.check_file(path, root=root)
+            self.assertEqual(findings, [])
+            after = {entry.path: entry.owner for entry in ownership.load_owners(root)}
+        self.assertEqual(len(after), 3)
+        self.assertTrue(before <= set(after))
+        self.assertEqual(after["docs/PROGRESS.md"], "DRW-9999/T01")
 
 
 if __name__ == "__main__":  # pragma: no cover

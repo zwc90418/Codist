@@ -7,12 +7,15 @@ OWNERS 冲突、双声明 ``E_OWNER_DUPLICATE``、目录前缀覆盖子树、非
 
 from __future__ import annotations
 
+import copy
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
 from codist import drawing, ownership
+from codist.declarations import drawing_hash
+from codist.drawing_registry import append_registry
 from codist.ownership import (
     HANDOVER,
     Issue,
@@ -29,6 +32,8 @@ from codist.ownership import (
     write_owners,
 )
 from codist.scope_drift import ChangedLine, FileDiff
+
+from tests.drawing_support import drawing_markdown
 
 ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN = [".git/**", "prd/**", "drawings/**", "ledger/**", "reqdiscuss/**"]
@@ -294,6 +299,80 @@ class OwnersTableTest(unittest.TestCase):
         entries = (OwnerEntry("AGENTS.md", "DRW-0002/T06", "a"),
                    OwnerEntry("AGENTS.md", "DRW-0002/T06", "b"))
         self.assertEqual(codes(owner_issues(entries)), ["E_OWNER_DUPLICATE"])
+
+    def test_write_owners_merges_the_global_table(self) -> None:
+        """单图 check 写的是仓库级表：已有条目只增不减（A4 复核发现的回归）。"""
+        block = make_block(
+            {"alpha": "src/codist/alpha.py"},
+            [make_task("T01", ("alpha#run",),
+                       owners=[{"path": "docs/PROGRESS.md", "owner": "DRW-0002/T01",
+                                "reason": "进度表"}])],
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "OWNERS.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "codist/owners@1",
+                        "entries": [
+                            {"path": "AGENTS.md", "owner": "DRW-0002/T06", "reason": "规则"},
+                            {"path": "docs/HANDOFF.md", "owner": "DRW-0002/T06", "reason": "交接"},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            before = ownership.load_owners(root)
+            self.assertEqual(len(before), 2)
+            write_owners(block, root=root)
+            after = {entry.path: entry.owner for entry in ownership.load_owners(root)}
+            self.assertEqual(len(after), 3)
+            self.assertEqual(after["docs/PROGRESS.md"], "DRW-0002/T01")
+            self.assertEqual(after["AGENTS.md"], "DRW-0002/T06")
+            self.assertEqual(after["docs/HANDOFF.md"], "DRW-0002/T06")
+
+    def test_check_registration_candidate_handover_to_draft_target(self) -> None:
+        """承接图已登记但工作树是未注册草稿时，handover 仍生效（A4/TODO 的假重复）。"""
+        module = "shared"
+        prefix = "src/codist/shared.py"
+        candidate = make_block(
+            {module: prefix}, [make_task("T01", (f"{module}#run",))], drawing_id="DRW-0101"
+        )
+        candidate["handover"] = [
+            {"module": module, "to_drawing": "DRW-0102", "to_task": "T01",
+             "capability_ref": "tests/test_ownership.py#candidate-handover"}
+        ]
+        target = make_block({module: prefix}, [make_task("T01", (f"{module}#run",))],
+                            drawing_id="DRW-0102")
+        third = make_block({module: prefix}, [make_task("T01", (f"{module}#run",))],
+                           drawing_id="DRW-0103")
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "drawings").mkdir()
+            # 0103 是可信的已注册块；0102 登记在 registry，但工作树是 rev2 草稿。
+            (root / "drawings" / "DRW-0103.md").write_text(
+                drawing_markdown(third), encoding="utf-8"
+            )
+            draft = copy.deepcopy(target)
+            draft["revision"] = 2
+            (root / "drawings" / "DRW-0102.md").write_text(
+                drawing_markdown(draft), encoding="utf-8"
+            )
+            for block in (target, third):
+                append_registry(
+                    root,
+                    {
+                        "drawing_id": block["drawing_id"],
+                        "revision": block["revision"],
+                        "drawing_hash": drawing_hash(block),
+                        "prd_hash": "",
+                        "at": "2026-11-05T00:00:00.000Z",
+                    },
+                )
+            findings: list[dict[str, str]] = []
+            check_registration(candidate, findings, root)
+        self.assertEqual(findings, [])
+
 
     def test_check_registration_reports_owner_conflict(self) -> None:
         block = make_block(

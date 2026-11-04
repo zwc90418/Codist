@@ -50,7 +50,7 @@ DRAWING_CODES: dict[str, Code] = {
     "E_TRACE_OUT_OF_SCOPE": Code("把该条加进 scope 对应数组，或留给负责它的里程碑图纸"),
     "E_TRACE_REQ_UNCOVERED": Code("加一个任务，或把该 REQ 挂到已有任务的 traces.req_refs 上"),
     "E_TRACE_AC_UNCOVERED": Code("加一个任务，或把该 AC 挂到已有任务的 traces.ac_refs 上"),
-    # §8.5 架构（8）
+    # §8.5 架构（存量 8 + @6 ARCH pin 5）
     "E_ARCH_DECL_MISSING": Code("在 declarations 补上 message 点名的键，并按 §5 的表写全形状"),
     "E_ARCH_DECL_NA_NO_REASON": Code('补 reason：为什么该声明不适用；不接受 {"status":"na"} 空理由'),
     "E_ARCH_REF_UNKNOWN": Code("先在 layers / modules 里声明该 id，或把引用改成已存在的 id"),
@@ -61,6 +61,26 @@ DRAWING_CODES: dict[str, Code] = {
     "E_ORPHAN_AUTHORITY": Code("加一条 wiring 把调用方接到该 authority，或删掉这项能力"),
     "E_AUTHORITY_DUPLICATE": Code("只留一个任务声明该 authority，另一个改成消费方并删掉重复项"),
     "E_AUTHORITY_EMPTY": Code('补 declarations.authority_of:["模块id#符号"]，写清本任务交付的能力'),
+    # §8.5 ARCH pin（REQ-82 / AC-101，@6 起）
+    "E_ARCH_PIN_UNKNOWN": Code(
+        "先 arch register 一份 ARCH，再把 architecture.arch 的 arch_id/revision "
+        "改成账本里已有的 arch.registered 事件；缺 pin 或指向未注册版本一律不注册"
+    ),
+    "E_ARCH_PIN_HASH": Code(
+        "pin.hash、arch.registered 事件的 arch_hash、arch/<id>.md 重算值必须三方一致；"
+        "ARCH 正文改过就重新 arch register，图纸跟着重钉"
+    ),
+    "E_ARCH_STALE": Code(
+        "该 ARCH 已升版：图纸升 revision，把 architecture.arch.revision/hash 重钉到"
+        "最新已注册 revision"
+    ),
+    "E_ARCH_MODULE_UNKNOWN": Code(
+        "把 architecture.modules[].id 改成 ARCH 里存在的模块 id，或先在 ARCH 里登记该模块"
+    ),
+    "E_ARCH_LAYER_UNKNOWN": Code(
+        "把 layers[].id / modules[].layer 改成 ARCH 六层闭集 domain/service/io/cli/adapter/agent"
+        " 里的层"
+    ),
     # §8.6 接线（4）
     "E_WIRING_DANGLING": Code("改成已声明的 entrypoint:EP-xx 或 模块id#符号"),
     "E_WIRING_NO_E2E": Code('补 e2e{cmd,expect_exit}：真跑入口命令，不是单测'),
@@ -90,7 +110,7 @@ DRAWING_CODES: dict[str, Code] = {
     ),
     # §8.10 声明与版本（DRW-0002 / T01）
     "E_SCHEMA_UNSUPPORTED": Code(
-        "把 schema 改成已登记版本：@1–@4 只读兼容，@5 用于新注册；未知版本不猜"
+        "把 schema 改成已登记版本：@1–@5 只读兼容，@6 用于新注册；未知版本不猜"
     ),
     "E_DECL_UNKNOWN": Code(
         "删掉未登记的声明键，或按三件套（REQ/AC + 可复跑收据 + schema 版本升位）先登记它"
@@ -102,7 +122,7 @@ DRAWING_CODES: dict[str, Code] = {
         "以账本为准：删掉或重建 drawings/REGISTRY.json 的冲突条目，必要时恢复账本事件对应的内容"
     ),
     "E_CHECK_MISSING": Code(
-        "首次注册必须 @5 且六项检查模块齐全；补齐 message 点名的模块或版本后重跑"
+        "首次注册必须 @6 且六项检查模块齐全；补齐 message 点名的模块或版本后重跑"
     ),
     # §8.11 属主（T02）
     "E_OWNER_UNKNOWN": Code(
@@ -287,7 +307,9 @@ _GROUPED_CODES: tuple[tuple[str, tuple[str, ...]], ...] = (
                  "E_TRACE_REQ_UNCOVERED", "E_TRACE_AC_UNCOVERED")),
     ("8.5 架构", ("E_ARCH_DECL_MISSING", "E_ARCH_DECL_NA_NO_REASON", "E_ARCH_REF_UNKNOWN",
                  "E_LAYER_VIOLATION", "E_CEILING_INVALID", "E_ORPHAN_AUTHORITY",
-                 "E_AUTHORITY_DUPLICATE", "E_AUTHORITY_EMPTY")),
+                 "E_AUTHORITY_DUPLICATE", "E_AUTHORITY_EMPTY",
+                 "E_ARCH_PIN_UNKNOWN", "E_ARCH_PIN_HASH", "E_ARCH_STALE",
+                 "E_ARCH_MODULE_UNKNOWN", "E_ARCH_LAYER_UNKNOWN")),
     ("8.6 接线", ("E_WIRING_DANGLING", "E_WIRING_NO_E2E", "E_WIRING_NO_NEGATIVE",
                  "E_ENTRYPOINT_NO_E2E")),
     ("8.7 步骤", ("E_STEP_NON_CONTIGUOUS", "E_STEP_NO_RUN", "E_DONE_WHEN_NO_FAIL",
@@ -339,6 +361,15 @@ CODE_OWNERS: dict[str, str] = {
     code: _OWNER_BY_GROUP.get(group, "DRW-0001（存量）")
     for code, group in CODE_GROUPS.items()
 }
+# A5 新增的 @6 门（REQ-82 / AC-101）；它们服务 B1 的 M3 图纸，不属于某张存量图。
+for _code in (
+    "E_ARCH_PIN_UNKNOWN",
+    "E_ARCH_PIN_HASH",
+    "E_ARCH_STALE",
+    "E_ARCH_MODULE_UNKNOWN",
+    "E_ARCH_LAYER_UNKNOWN",
+):
+    CODE_OWNERS[_code] = "A5"
 
 # 其他入口的终态码：不进 drawing_finding 的闭集，但本图一并登记进码表文档。
 OTHER_CODES: dict[str, dict[str, str]] = {

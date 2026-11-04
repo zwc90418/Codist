@@ -11,7 +11,6 @@ from pathlib import Path
 from typing import Any
 
 from . import arch_evidence, arch_model, arch_schema
-from .canonical import content_hash
 from .ledger_store import Ledger
 
 
@@ -41,7 +40,7 @@ def register_file(path: str | Path, root: str | Path = ".") -> dict[str, Any]:
     if findings:
         return {"ok": False, "findings": findings}
     ledger = Ledger(root)
-    digest = content_hash({key: value for key, value in block.items() if key != "confirmation"})
+    digest = arch_schema.content_digest(block)
     existing = ledger.find_event(
         "arch.registered", arch_id=block["arch_id"], revision=block["revision"], arch_hash=digest
     )

@@ -27,6 +27,7 @@ from tests.drawing_support import (
     signed_drawing,
 )
 from tests.support import ROOT, codes_of, sample_block, sample_markdown, signed_sample
+from tests import arch_support
 
 
 @contextlib.contextmanager
@@ -49,8 +50,11 @@ def fake_checkers():
 
 
 def at3_signed(prd_block: dict | None = None) -> dict:
-    """``@4`` 起首次注册要过严判层：用能过 REQ-62/REQ-69 的最小图纸。"""
-    return signed_compliant(prd_block)
+    """``@6`` 起首次注册要过严判层与 ARCH pin：用能过两者的最小图纸。"""
+    block = signed_compliant(prd_block)
+    arch_support.pin(block)
+    block["confirmation"]["drawing_hash"] = drawing_hash(block)
+    return block
 
 
 def full_check(path: Path, root: Path) -> list[dict[str, str]]:
@@ -69,10 +73,11 @@ def validate(block: dict, *, stage: str = "list", entries=None, prd_block=None, 
 
 
 def prepare_root(root: Path) -> Path:
-    """注册样例 PRD，再写一份已签名的 @2 最小图纸。"""
+    """注册样例 PRD 与测试 ARCH，再写一份已签名的 @6 最小图纸。"""
     (root / "prd").mkdir()
     (root / "prd" / "PRD-0001.md").write_text(sample_markdown(signed_sample()), encoding="utf-8")
     assert prd.register_file(root / "prd" / "PRD-0001.md", root=root)["ok"]
+    arch_support.install(root)
     (root / "drawings").mkdir()
     path = root / "drawings" / "DRW-0001.md"
     path.write_text(drawing_markdown(at3_signed()), encoding="utf-8")
@@ -118,7 +123,10 @@ class ContractValidationTest(unittest.TestCase):
             self.assertEqual([task["task_id"] for task in document["tasks"]], ["T01"])
 
             events = Ledger(root).events()
-            self.assertEqual([event["type"] for event in events], ["prd.registered", "drawing.validated"])
+            self.assertEqual(
+                [event["type"] for event in events],
+                ["prd.registered", "arch.registered", "drawing.validated"],
+            )
             event = events[-1]
             self.assertEqual(event["actor"], {"role": "validator", "id": "codist.drawing"})
             self.assertEqual(event["object"], {"kind": "drawing", "id": "DRW-0001", "rev": 1})
@@ -165,7 +173,10 @@ class ContractValidationTest(unittest.TestCase):
             self.assertIn("E_CONFIRMATION_MISSING", codes_of(findings))
             self.assertFalse((root / "drawings" / "DRW-0001.rev1.json").exists())
             self.assertFalse((root / "drawings" / "REGISTRY.json").exists())
-            self.assertEqual([event["type"] for event in Ledger(root).events()], ["prd.registered"])
+            self.assertEqual(
+                [event["type"] for event in Ledger(root).events()],
+                ["prd.registered", "arch.registered"],
+            )
 
     def test_first_registration_requires_latest_schema(self) -> None:
         """首次注册必须是最新 schema：降回 ``@3`` 并重算 hash 仍报 ``E_CHECK_MISSING``。"""
@@ -174,6 +185,7 @@ class ContractValidationTest(unittest.TestCase):
             path = prepare_root(root)
             block = at3_signed()
             block["schema"] = "codist/drawing@3"
+            block["architecture"].pop("arch", None)  # 真实的 @3 块没有 @6 的 pin
             block["confirmation"]["drawing_hash"] = drawing_hash(block)
             path.write_text(drawing_markdown(block), encoding="utf-8")
 

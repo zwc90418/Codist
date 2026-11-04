@@ -22,11 +22,12 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from .canonical import canonical_bytes, prd_hash
+from .declarations import schema_version
 from .drawing_codes import DRAWING_CODES, drawing_finding
 from .drawing_parse import parse_document as parse_drawing_document
 from .drawing_prd import read_prd_block
 from .drawing_registry import load_registry
-from .drawing_schema import drawing_hash, is_dict, is_str
+from .drawing_schema import arch_of, drawing_hash, is_dict, is_int, is_str
 from .ledger_store import Ledger, LedgerError
 from .prd_parse import parse_document as parse_prd_document
 from .prd_registry import load_registry as load_prd_registry
@@ -481,12 +482,73 @@ def check_milestone(
     _check_new_revision_pins_latest(block, findings, root)
 
 
+def arch_latest_revisions(root: str | Path = ".") -> dict[str, int]:
+    """只读：每个 ``arch_id`` 已注册的最新 revision（只看验证过的账本事件）。
+
+    缺失/坏账本按“没有已注册 ARCH”处理，返回空表；这不让扫描退 3，也不写盘。
+    pin 是否过期由 :func:`_arch_stale_findings` 判；注册门的 fail-closed 由
+    ``drawing_arch_pin`` 负责（这里只做体检报告）。
+    """
+    try:
+        events = Ledger(root).verified_events()
+    except (LedgerError, OSError):
+        return {}
+    latest: dict[str, int] = {}
+    for event in events:
+        if not is_dict(event) or event.get("type") != "arch.registered":
+            continue
+        payload = event.get("payload")
+        if not is_dict(payload):
+            continue
+        arch_id, revision = payload.get("arch_id"), payload.get("revision")
+        if not is_str(arch_id) or not is_int(revision):
+            continue
+        latest[arch_id] = max(latest.get(arch_id, revision), revision)
+    return latest
+
+
+def _arch_stale_findings(
+    block: dict[str, Any], latest: dict[str, int]
+) -> list[dict[str, str]]:
+    """``@6`` 图纸钉的 ARCH revision 旧于最新已注册 revision → ``E_ARCH_STALE``。
+
+    ``@1``–``@5`` 没有 pin，不判（只读兼容）。pin 缺失/形状不对不在只读扫描里
+    重复报：那是注册门的 ``E_ARCH_PIN_*``，``drawing check`` 会给。
+    """
+    version = schema_version(block.get("schema"))
+    if version is None or version < 6:
+        return []
+    pin = arch_of(block).get("arch")
+    if not is_dict(pin):
+        return []
+    arch_id, pinned = pin.get("arch_id"), pin.get("revision")
+    if not is_str(arch_id) or not is_int(pinned):
+        return []
+    newest = latest.get(arch_id)
+    if newest is None or pinned >= newest:
+        return []
+    return [
+        drawing_finding(
+            "E_ARCH_STALE",
+            "/architecture/arch/revision",
+            f"本图钉 {arch_id} rev{pinned}，已注册最新是 rev{newest}；"
+            f"需升 drawing revision 重钉 rev{newest}",
+        )
+    ]
+
+
 def scan_findings(root: str | Path = ".") -> list[dict[str, str]]:
-    """只读扫描：同一图内里程碑 findings 在失效 findings 之前，图 id 升序。"""
+    """只读扫描：同一图内里程碑 findings 在失效 findings 之前，图 id 升序。
+
+    每个图的顺序：里程碑门 → PRD 失效 → ARCH pin 过期（``@6``）。全部只读，
+    不写账本、不写产物。
+    """
     findings: list[dict[str, str]] = []
+    latest_arch = arch_latest_revisions(root)
     for drawing_id, block in iter_drawings(root):
         check_milestone(block, findings, root)
         findings.extend(_stale_findings(root, drawing_id, block))
+        findings.extend(_arch_stale_findings(block, latest_arch))
     return findings
 
 

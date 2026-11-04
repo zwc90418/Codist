@@ -22,6 +22,7 @@ from codist.ledger_store import Ledger
 
 from tests.drawing_support import drawing_markdown, signed_compliant
 from tests.support import codes_of, sample_markdown, signed_sample
+from tests import arch_support
 
 
 @contextlib.contextmanager
@@ -44,9 +45,10 @@ def fake_checkers():
 
 
 def signed(revision: int = 1) -> dict:
-    """最小 @3 图纸 + operator 签名；revision 改完再按当前块重算哈希。"""
+    """最小 @6 图纸 + operator 签名；revision 改完再按当前块重算哈希。"""
     block = signed_compliant()
     block["revision"] = revision
+    arch_support.pin(block)
     block["confirmation"] = {
         "by": "operator",
         "at": "2026-10-20T00:00:00.000Z",
@@ -56,10 +58,11 @@ def signed(revision: int = 1) -> dict:
 
 
 def prepare_root(root: Path) -> Path:
-    """注册样例 PRD，再写一份 rev1 的已签名最小图纸；返回图纸路径。"""
+    """注册样例 PRD 与测试 ARCH，再写一份 rev1 的已签名最小图纸；返回图纸路径。"""
     (root / "prd").mkdir()
     (root / "prd" / "PRD-0001.md").write_text(sample_markdown(signed_sample()), encoding="utf-8")
     assert prd.register_file(root / "prd" / "PRD-0001.md", root=root)["ok"]
+    arch_support.install(root)
     (root / "drawings").mkdir()
     path = root / "drawings" / "DRW-0001.md"
     path.write_text(drawing_markdown(signed(1)), encoding="utf-8")

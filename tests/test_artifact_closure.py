@@ -23,6 +23,7 @@ from codist.drawing_checks import run_checks
 from codist.drawing_schema import check_structure, drawing_hash
 
 from tests.drawing_support import strict_drawing, two_task_drawing
+from tests import arch_support
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "executability"
@@ -462,6 +463,7 @@ class FullStageCliTest(unittest.TestCase):
         )
         result = prd.register_file(root / "prd" / "PRD-0001.md", root=root)
         self.assertTrue(result["ok"], result.get("findings"))
+        arch_support.install(root)
 
     def run_block(
         self, root: Path, block: dict, *, as_json: bool = True
@@ -522,6 +524,7 @@ class FullStageCliTest(unittest.TestCase):
     def test_exemption_is_a_warning_and_still_registers(self) -> None:
         """豁免生效：只有 W_ 警告，图仍然注册/落盘，CLI 退 0。"""
         block = strict_drawing()
+        arch_support.pin(block)
         block["tasks"][0]["deliverables"].append(deliverable(
             produces=[{"kind": "error_code", "ref": "E_UNUSED_DEMO"}],
             not_consumed={"owner": "T01", "reason": "诊断码由下一张图消费"},

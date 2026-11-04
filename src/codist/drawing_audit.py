@@ -1,10 +1,11 @@
-"""图纸体检（``codist.drawing audit``）：按最新规则跑语义检查，只读、不注册。
+"""图纸体检（``codist.drawing audit``）：按体检规则版本跑语义检查，只读、不注册。
 
-用途是给已注册的老图出“升级前体检单”：``@2``/``@3`` 的图历史上没跑过严判层，
-直接读它们的现状并不能回答“升到 ``@4`` 还差什么”。所以 ``audit`` 把**版本门**
-按 ``codist/drawing@4`` 打开（块本身与 ``drawing_hash`` 一字不动），跑结构、标识、
-装配（声明闭集 / 八问 / 裁决记录 / 关系层）、语义（追溯 / 架构 / 接线 / 步骤 /
-严判 / 产物闭包）、PRD 一致性检查。
+用途是给已注册的老图出“升级前体检单”：``@1``–``@4`` 的图历史上没跑过严判层，
+直接读它们的现状并不能回答“升到 ``@5`` 还差什么”。所以 ``audit`` 把**版本门**
+按体检规则版本打开（块本身与 ``drawing_hash`` 一字不动）：``@1``–``@4`` 按
+``codist/drawing@5``，``@5`` 按 ``@5``，``@6`` 按 ``@6``（会跑 ARCH pin 门），
+跑结构、标识、装配（声明闭集 / 八问 / 裁决记录 / 关系层）、语义（追溯 / 架构 /
+接线 / 步骤 / 严判 / 产物闭包 / ARCH pin）、PRD 一致性检查。
 
 三条边界：
 
@@ -41,15 +42,29 @@ from .drawing import (
 )
 from .drawing_checks import run_checks
 from .drawing_codes import is_blocking
+from .declarations import LATEST_SCHEMA, schema_version
 from .drawing_prd import check_prd_consistency, read_prd_block
 from .drawing_registry import load_registry
 from .drawing_schema import check_ids, check_structure
 from .ledger_store import Ledger
 from .prd_registry import load_registry as load_prd_registry
 
-#: 体检用的规则版本：``audit`` 一律按最新 schema 跑，与图上声明的版本无关。
+#: 体检的**最低**规则版本：``@1``–``@4`` 老图按 ``@5`` 打开版本门（升级前体检）；
+#: ``@5`` 仍按 ``@5``；``@6`` 按 ``@6``（会跑 ARCH pin 门）。``as_if_schema`` 如实输出。
 AS_IF_SCHEMA = "codist/drawing@5"
 AS_IF_VERSION = 5
+
+
+def audit_version(block: Mapping[str, Any]) -> int:
+    """本次体检按哪版规则跑：老图抬到 ``@5``，``@6`` 按 ``@6``；未知版本按 ``@5``。"""
+    declared = schema_version(block.get("schema"))
+    if declared is None or declared < AS_IF_VERSION:
+        return AS_IF_VERSION
+    return min(declared, LATEST_SCHEMA)
+
+
+def audit_schema(block: Mapping[str, Any]) -> str:
+    return f"codist/drawing@{audit_version(block)}"
 
 #: 装配层里**属于图本身**的检查器；注册态的那两个（``prd_revision`` 里程碑门、
 #: ``ownership`` 属主物化）不在体检范围。与 ``drawing.CHECK_MODULES`` 的差集要
@@ -79,7 +94,7 @@ def audit_block(
     strict: bool = True,
     resolve_target: Any = None,
 ) -> list[dict[str, str]]:
-    """按 ``AS_IF_VERSION`` 跑语义检查；不写盘、不判注册态、不改块。
+    """按体检规则版本（``audit_version``）跑语义检查；不写盘、不判注册态、不改块。
 
     结构错短路（与 ``validate_machine`` 同一口径）：图本身残缺时后面的语义检查
     只会在错数据上产生噪音。传入 ``findings`` 时结果同时追加进去，便于与其他
@@ -92,7 +107,8 @@ def audit_block(
     报告，比拒绝更糟（codex round8b P1）。
     """
     result: list[dict[str, str]] = []
-    check_structure(block, "list", result, as_if_version=AS_IF_VERSION)
+    version = audit_version(block)
+    check_structure(block, "list", result, as_if_version=version)
     if not result:
         check_ids(block, result)
         for spec in AUDIT_CHECK_MODULES:
@@ -103,7 +119,7 @@ def audit_block(
                     "拒绝给一份“少了检查”的干净报告"
                 )
             if spec.module == "declarations":
-                function(block, result, root, as_if_version=AS_IF_VERSION)
+                function(block, result, root, as_if_version=version)
             else:
                 function(block, result, root)
         run_checks(
@@ -116,7 +132,7 @@ def audit_block(
             registered_entrypoints=registered_entrypoints,
             milestone_ranks=milestone_ranks,
             ledger_events=prd_events,
-            as_if_version=AS_IF_VERSION,
+            as_if_version=version,
             resolve_target=resolve_target,
             root=root,
         )
@@ -197,7 +213,7 @@ def audit_drawing(root: str | Path, target: str, *, strict: bool = True) -> dict
         "drawing": block.get("drawing_id") if isinstance(block.get("drawing_id"), str) else "",
         "revision": block.get("revision") if isinstance(block.get("revision"), int) else None,
         "schema": block.get("schema") if isinstance(block.get("schema"), str) else None,
-        "as_if_schema": AS_IF_SCHEMA,
+        "as_if_schema": audit_schema(block),
         "path": _display_path(path, root),
         "findings": findings,
     }
@@ -234,5 +250,7 @@ __all__ = [
     "audit_block",
     "audit_drawing",
     "audit_exit_code",
+    "audit_schema",
+    "audit_version",
     "print_report",
 ]
