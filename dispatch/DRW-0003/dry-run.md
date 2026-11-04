@@ -183,3 +183,25 @@ rev11 把 T07 的全量 discover 证据改成两个模块级测试，避免收�
 ## rev13（自指证据替换）
 
 只把 4 条自指命令换成可执行收据；无新增缺口。
+
+## DRW-0003 rev14 缺口（升 codist/drawing@5）
+
+28. 18 个交付物都没有 `req_refs`，7 个任务的 `traces.req_refs`（REQ-56）没有任何交付物回指（`E_DELIVERABLE_NO_REQ` ×25）。
+29. AC-72 的 `verify.cmd` 是 `{python} -m unittest tests.test_milestone_close`，T01/T03/T04/T05/T06 认领了它却没有步骤执行（`E_AC_NOT_EXECUTED` ×5）。
+30. EP-01 的调用链穿过 T04/T05/T06/T03 的符号、EP-02 穿过 T01 的符号，`created_by` 单属主表达不了多跳解析链（`E_ENTRY_CROSS_AUTHORITY` ×8）。
+31. EP-01/EP-02 的 `e2e.cmd` 仍是单测，与各自 `invoke` 不是同一签名（`E_E2E_MISMATCH` ×2）。
+32. T07 的 `{python} -m codist.ledger verify --full` 既不是某入口的 invoke，也不在已声明模块下（`E_STEP_CMD_UNRESOLVED` ×1）。
+33. W-01 从 EP-01、W-05 从 EP-02 出发，创建者 T02 及其下游没有步骤执行对应 invoke（`E_WIRING_UNWALKED` ×2）。
+
+## DRW-0003 rev14 处置
+
+| # | 缺口 | 处置 |
+|---|---|---|
+| 28 | 交付物不回指 REQ | 已改：18 个交付物各补 `req_refs:["REQ-56"]`（本图全部任务只认 REQ-56），25 条交付物与追溯 finding 一并消失；不用 infrastructure 豁免绕过 |
+| 29 | 认领的 AC 没被执行 | 已改：T01 追加 C-03、T03/T04/T05 各追加 C-02、T06 追加 C-03，原样执行 `{python} -m unittest tests.test_milestone_close`，5 个 run.id 加进各自 `done_when.evidence`；T02/T07 原本就执行该命令，不动 |
+| 30 | 多属主链无法声明 | 已改：EP-01 声明有序 `resolution_by:["T04","T05","T06","T03"]`、EP-02 `["T01"]`（`entry_authority.analyze` + `ordered_owners` 实测的首次触达顺序，不是集合凑数） |
+| 31 | 入口 e2e 与 invoke 不同签名 | 已改：两条入口的 `e2e.cmd` 收敛为与 invoke 同一命令行（`... closure check --milestone M1` / `... closure confirm --milestone M1`；不带 `[--json]` 可选段，判定剥可选段后逐字相等） |
+| 32 | 步骤命令解析不到 | 已改：新增 EP-03（`kind:"cli"`、`created_by:"T07"`、`invoke` 与 `e2e.cmd` 均为 `{python} -m codist.ledger verify --full`、`timeout_s:300`），不加 wiring；T07 的 C-03 即该 invoke |
+| 33 | 入口没人走 | 已改：T07 追加 C-06 `{python} -m codist.closure check --milestone M1` 与 C-07 `{python} -m codist.closure confirm --milestone M1`，两条都不进 `done_when.evidence`（confirm 会写事件，不能在 M2 收口时重放） |
+
+复核：rev14 钉 PRD-0001 rev17；未删 AC/REQ、未改 scope、未动 wiring 的 from/to 与负例、未改任务依赖。rev14 的块哈希以 `--stage list` 后的 `confirmation.drawing_hash` 为准；通过后跑 `--require-checks`。
