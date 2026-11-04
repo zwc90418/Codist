@@ -3,15 +3,21 @@
 你是独立评审者。仓库根就是 `-C` 指定的目录；所有路径相对它。**只读**：不修改文件、不写账本、
 不写 Git，也不要执行 `drawing check --stage full`（会写账本）；`--stage list` 也不要跑，用阅读判断。
 
-## 本轮与 round 1 的差别（必读）
+## 本轮与 round 1–3 的差别（必读）
 
-round 1（`dispatch/M3/A6b/codex.round1.md`）判了 1 条 P0：评审期间工作区出现了
-`drawings/**`、`ledger/current.jsonl`、`dispatch/DRW-0001/T03/receipt.md` 的写入，与当时报告里
-“未写 drawings/ledger”的表述冲突。round 2（`codex.round2.md`）在报告更新后仍判 1 条 P0：
-`docs/PROGRESS.md` 与 5 个 `tests/*.py` 的督导改动没有出现在报告 §5。**该 P0 已修**：
-`report.md` §0/§5/§6 现在逐项列出 `docs/PROGRESS.md`、5 个 tests、`close-cycle` fixture 的
-owner 与时间（督导 05:57–06:06 的重收口/`@6` 测试适配/测试副作用），并明确“A6b/** 与
-dry-run 之外的一切都不是施工会话写的”。
+round 1（`codex.round1.md`）P0：评审期间工作区被督导注册。round 2（`codex.round2.md`）P0：
+`PROGRESS` 与 5 个 tests 的督导改动未归因。round 3（`codex.round3.md`）P0=0、P1=2：
+报告还写“M1/M2 收口待完成”和“close-cycle fixture 待恢复”。**两条 P1 已修**：
+
+- 当前已提交 **`e92f21a`**（2026-11-05T06:11:56+08:00）：三图注册 seq153–158，
+  M1/M2 重收口 seq159/160，`docs/closure/M1.json`/`M2.json` 的 `ledger_seq` 159/160；
+  `docs/PROGRESS.md`、`docs/TODO.md`、5 个 `@6` 测试适配都已随提交落盘。
+- `tests/fixtures/close-cycle/ledger/*` 是督导**有意重置**为初始 `drawing.validated` +
+  两次 close/reopen 状态并提交（`supervisor-verify.md` §4），不是待恢复的副作用。
+- `report.md` §0/§5/§6 已改为提交后的最终状态；提交 `e92f21a` 之后本会话又更新了
+  `report.md`、`codex-task.md`、`codex.md` 并新增 `codex.round3.md`（评审收尾记录，
+  工作树 ` M` / `??`，需督导补提交），除它们外工作树只剩 B1 的未跟踪目录
+  （`dispatch/DRW-0011/`、`dispatch/M3/B1a/`），它们不属于 A6b。
 
 事实：**督导在 round 1 评审进行期间（2026-11-05T05:50+08:00）完成了三图注册**：
 
@@ -54,9 +60,10 @@ dry-run 之外的一切都不是施工会话写的”。
    说明是否与文件一致。
 5. **不缩范围**：对照机器块 diff，scope / tasks / steps / wiring / forbidden / 交付物 / AC /
    traces 有没有删或缩；新增 prose 段有没有夹带语义改动。
-6. **报告归因**：`report.md` §0/§2.1/§5 对“本会话没写 drawings/ledger、督导已注册”的归因是否
-   与 `git status`、账本 seq、`confirmation` 一致；`tests/fixtures/close-cycle/ledger/*` 被报告
-   标为“非本会话、owner=supervisor、待恢复”，是否属实且不冒充候选证据。
+6. **报告归因**：`report.md` §0/§5/§6 对“本会话没写 drawings/ledger、督导已注册并重收口、
+   `e92f21a` 已提交”的归因是否与 `git status`、账本 seq152–160、`confirmation`、
+   `docs/closure/*.json` 一致；`tests/fixtures/close-cycle/ledger/*` 是否被报告正确说明为
+   “督导有意重置并提交”（不是待恢复副作用）。
 7. **注册产物一致性**：`drawings/DRW-000X.revN.json`、`drawings/REGISTRY.json`、账本事件三者
    与注册图是否一致（只读核对，不跑 full）。
 

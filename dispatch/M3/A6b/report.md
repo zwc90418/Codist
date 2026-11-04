@@ -1,4 +1,4 @@
-﻿# A6b 报告：三图升 `@6` + ARCH pin + ref rev28 + T03/expected
+# A6b 报告：三图升 `@6` + ARCH pin + ref rev28 + T03/expected
 
 ## 0 结论
 
@@ -12,13 +12,15 @@ A6b 施工侧完成，三份候选已产出并**已由督导在施工会话进�
   `drawing_hash=f8293f35c46babb8…`。
 
 三份注册块与 `dispatch/M3/A6b/` 里的候选逐字段相同（差异只有督导加的 `confirmation`），
-注册后三图 `check --stage list` **全部 pass / exit 0**。
+注册后三图 `check --stage list` **全部 pass / exit 0**。督导随后完成 M1/M2 重收口
+（seq159 `milestone.closed` M1、seq160 M2，`gaps:[]`、`event_digest_matches:true`），
+全量 **1423 tests OK**，并以 **`e92f21a`** 提交（06:11:56）；A6b 产物都已在该提交里。
 
 本会话**未写 Git、未写账本、未改 `drawings/**`、`prd/**`、`reqdiscuss/**`、`arch/**`**；
-所有写盘都在 `dispatch/M3/A6b/**` 与三份 `dry-run.md` 的追加段。当前 `git status` 里的
+所有写盘都在 `dispatch/M3/A6b/**` 与三份 `dry-run.md` 的追加段。提交 `e92f21a` 里的
 `drawings/**`、`ledger/current.jsonl`、`T03/receipt.md` 是督导 05:50–05:51 的注册动作；
 `docs/PROGRESS.md`、5 个 `tests/*.py` 与 `tests/fixtures/close-cycle/ledger/*` 是督导
-05:57–06:06 的重收口 / `@6` 测试适配 / 测试副作用，也都不是本会话产生的（见 §2.1 与 §5）。
+05:57–06:11 的重收口 / `@6` 测试适配 / 测试夹具重置，也都不是本会话产生的（见 §2.1 与 §5）。
 
 ## 1 候选与改动
 
@@ -121,72 +123,60 @@ A6b 文件保留为来源记录。按硬边界，本会话没有直接改 `recei
   评审期间督导又改了 `docs/PROGRESS.md` 与 5 个 `tests/*.py`，而报告 §5 只列到注册产物。
   处置：`report.md` §0/§5/§6 逐项补上 `PROGRESS`、5 个 tests、`close-cycle` fixture 的 owner、
   时间与用途；其余候选内容全部通过（候选=注册块、hash/registry/seq 一致、pin/ref/T03/范围无缺陷）。
-- **round 3**（`dispatch/M3/A6b/codex.md`，最终）：待填。
+- **round 3**（`dispatch/M3/A6b/codex.round3.md`）：`P0=0 / P1=2 / P2=0`。两条 P1 都是报告
+  未跟上督导的 06:11 提交：§6 还写“M1/M2 收口待完成”（实际 seq159/160 已完成）、§5 还写
+  `close-cycle` fixture 待恢复（实际督导有意重置并提交）。处置：§0/§5/§6 全部改为
+  `e92f21a` 提交后的最终状态；候选内容无 finding。
+- **round 4**（`dispatch/M3/A6b/codex.md`，最终）：待填。
 - **督导短评审**（`dispatch/M3/A6b/codex.short.md`，从 `codex-run.log` 提取；执行者是督导会话）：
   `P0=0 / P1=0 / P2=0`，5 条 P2 都是“保持/按顺序注册”的建议，结论“未发现未处置 P0/P1”。
   它验证了 `@6`/pin、ref rev28、EP-11 rev5、T03/D-05 与 X-10 绑定、未删 scope/交付物。
 
-## 5 `git status --porcelain`（2026-11-05T06:09 快照）
+## 5 `git status` 与提交 `e92f21a`
 
-```text
- M dispatch/DRW-0001/T03/receipt.md
- M dispatch/DRW-0001/dry-run.md
- M dispatch/DRW-0002/dry-run.md
- M dispatch/DRW-0003/dry-run.md
- M docs/PROGRESS.md
- M drawings/DRW-0001.md
- M drawings/DRW-0002.md
- M drawings/DRW-0003.md
- M drawings/REGISTRY.json
- M ledger/current.jsonl
- M tests/fixtures/close-cycle/ledger/HEAD.json
- M tests/fixtures/close-cycle/ledger/current.jsonl
- M tests/test_cli_exit.py
- M tests/test_contract_checklist.py
- M tests/test_declaration_at2.py
- M tests/test_drawing_arch_pin.py
- M tests/test_review_fixes.py
-?? dispatch/M3/A6b/
-?? drawings/DRW-0001.rev28.json
-?? drawings/DRW-0002.rev25.json
-?? drawings/DRW-0003.rev16.json
-```
-
-归因：
+督导在 2026-11-05T06:11:56+08:00 提交 **`e92f21a`**
+（`M3 前置 A6b: 0001 rev28/0002 rev25/0003 rev16 @6 + ARCH pin + ref rev28，M1/M2 重收口 seq159/160`）。
+该提交包含本任务的全部产物与督导的注册/重收口/测试适配：
 
 | 路径 | 谁写的 | 说明 |
 |---|---|---|
-| `dispatch/M3/A6b/**` | 本会话 | 派工书、报告、三候选、codex 记录、`T03-receipt-rev28.md` |
+| `dispatch/M3/A6b/**` | 本会话 | 派工书、本报告、三候选、codex 记录、`T03-receipt-rev28.md` |
 | `dispatch/DRW-000{1,2,3}/dry-run.md` | 本会话 | 仅追加 rev28/25/16 段 |
 | `drawings/DRW-000{1,2,3}.md`、`drawings/REGISTRY.json`、`drawings/*.rev*.json` | **督导** | 05:50 注册 seq153–158 |
-| `ledger/current.jsonl` | **督导** | seq153–158 |
+| `ledger/current.jsonl` | **督导** | seq153–160（三图 + M1/M2 重收口） |
 | `dispatch/DRW-0001/T03/receipt.md` | **督导** | 并入本会话产出的 rev28 收据段（+44 行） |
-| `docs/PROGRESS.md` | **督导** | 05:57 按注册后的 rev28/rev25/rev16 与 seq 154/157/158 重生成 |
+| `docs/PROGRESS.md`、`docs/closure/M1.json`、`docs/closure/M2.json` | **督导** | 按注册后 revision 与 seq159/160 重生成 |
 | `tests/test_cli_exit.py`、`tests/test_contract_checklist.py`、`tests/test_declaration_at2.py`、`tests/test_drawing_arch_pin.py`、`tests/test_review_fixes.py` | **督导** | 05:58 的 `@6` 适配（干净副本补 `arch/`、旧块降回 `@5` 去掉 pin、schema 期望改 `@6`）；不是候选交付物 |
-| `tests/fixtures/close-cycle/ledger/*` | **非本会话**（06:06） | 测试副作用；owner=supervisor，提交前应恢复或证明是测试必需 |
+| `tests/fixtures/close-cycle/ledger/*` | **督导** | 06:06 后**有意重置**为初始 `drawing.validated` + 两次 close/reopen 状态并随 `e92f21a` 提交（`supervisor-verify.md` §4）；不是待恢复的副作用 |
 
-本会话在 05:32 的 `git status --porcelain` 只有三份 dry-run 的 `M` 与 `?? dispatch/M3/A6b/`；
-之后新增的 `drawings/**`、`ledger/**`、`receipt.md`、`PROGRESS.md`、`tests/**` 改动均不是
-本会话命令产生的。本会话没有执行任何 Git 写操作，也没有向真账本 append。
-督导的全量测试记录见 `dispatch/M3/A6b/fullsuite.supervisor.log`：**1423 tests OK**（06:01）。
+提交 `e92f21a` 之后，本会话又更新了 `dispatch/M3/A6b/report.md`、`codex-task.md`、`codex.md`
+并新增 `codex.round3.md`（评审收尾记录，工作树显示为 ` M` / `??`），需督导补提交；
+除这些 A6b 记录外，工作树只剩 B1 的未跟踪目录（`?? dispatch/DRW-0011/`、
+`?? dispatch/M3/B1a/`），与本轮 A6b 无关。
+本会话在 05:32 的 `git status` 只有三份 dry-run 的 `M` 与 `?? dispatch/M3/A6b/`；`e92f21a`
+里的非 A6b/dry-run 改动均不是本会话命令产生的。本会话没有执行任何 Git 写操作，也没有向
+真账本 append。督导的全量测试记录见 `dispatch/M3/A6b/fullsuite.supervisor.log`：
+**1423 tests OK**（06:01）。
 
-## 6 注册状态与给督导的后续
+## 6 最终状态（督导已全部执行）
 
-三图注册**已由督导完成**（05:50–05:51，顺序正确：先 0001 rev28，再 0002/0003）：
+三图注册已由督导完成（05:50–05:51，顺序正确：先 0001 rev28，再 0002/0003），M1/M2 重收口也已完成：
 
-| 图 | rev | override | validated | drawing_hash |
+| 对象 | rev | override | validated / closed | hash / digest |
 |---|---|---|---|---|
 | DRW-0001 | 28 | seq153 | seq154 | `a7f24df236422f44…` |
 | DRW-0002 | 25 | seq155 | seq157 | `db8a0d294ded62e9…` |
 | DRW-0003 | 16 | seq156 | seq158 | `f8293f35c46babb8…` |
 | ARCH-0001 | 3 | — | seq152 | `42e3bd4f…` |
+| M1 | — | — | seq159 `milestone.closed` | `6a6bd54b…` |
+| M2 | — | — | seq160 `milestone.closed` | `7ffa18cd…` |
 
-督导侧仍需完成（不在本会话写权内）：
+- 账本 152 → **160**：三图 6 条（153–158）+ M1/M2 重收口 2 条（159/160），正好用满 A6b 授权。
+- `closure check M1/M2` 复跑 `ok:true`、`gaps:[]`、`event_digest_matches:true`；
+  `docs/closure/M1.json` / `M2.json` 的 `ledger_seq` 分别为 159 / 160。
+- `docs/PROGRESS.md` 已按 rev28/rev25/rev16 与 seq154/157/158 重生成；`docs/TODO.md` 已关闭
+  A6b 的两条欠账；`tests/fixtures/close-cycle/ledger/*` 已重置并经全量测试确认。
+- 全量 **1423 tests OK**；9 图 `audit` 全 0；`plan --check` 一致；`ledger verify --full` 0。
+- 提交：**`e92f21a`**（06:11:56）。提交后工作树只剩 B1 的未跟踪目录，A6b 已收口。
 
-1. 重收口 M1/M2（`closure check/confirm M1`、`M2`）；全量测试已由督导跑过
-   （`fullsuite.supervisor.log`：1423 tests OK，06:01），`docs/PROGRESS.md` 已重生成；
-2. 恢复 `tests/fixtures/close-cycle/ledger/*` 的测试副作用（若确认是注册/重收口造成）；
-3. 更新 `docs/TODO.md:16-17`、`dispatch/M3/ROADMAP-2026-11-04.md` 的 A6b 状态，
-   把 T03 收据、`expected` prose 两条欠账标记关闭；
-4. 按仓库规则提交本任务精确文件（`dispatch/M3/A6b/**`、三份 dry-run、drawings/ledger 注册产物
-   以及督导的 `@6` 测试适配与 `PROGRESS` 更新）。
+督导复核记录见 `dispatch/M3/A6b/supervisor-verify.md`；下一轮是 **B1（M3 三张 `@6` 图纸）**。

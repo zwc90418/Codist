@@ -36,3 +36,11 @@
 ## 结论
 
 A6b 通过督导复核。前置债务（claims / CLI 家族 / REQ-74/--help / ARCH / check_registration / ref rev25 / T03 / expected）全部关闭；可以进入 **B1（M3 三张 `@6` 图纸）**。
+
+## A6b 记录收尾（2026-11-05T06:12+08:00）
+
+施工会话在 `e92f21a` 之后补了 `codex.round3.md` 与 `report.md`/`codex.md` 的收尾更新。round3 的
+2 条 P1 都是**报告未跟上督导动作**：§6 还写 M1/M2 收口待完成（实际 seq159/160 已完成）、§5 还写
+close-cycle fixture 待恢复（实际督导有意重置并提交）。晚到的 `report.md` 已把两处改成最终状态；
+**候选内容/注册块无 finding**。因此 A6b 的最终内容结论仍是 **P0=0 / P1=0**（这两条是记录型 P1，
+已随本节关闭）。
