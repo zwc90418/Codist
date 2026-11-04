@@ -71,7 +71,7 @@ wiring 的 from/to 与负例、未缩 scope。`DRW-0010` 另把 PRD 升到 rev17
 
 | 项 | 结果 |
 |---|---|
-| 轮次 | round9（提示 `F:\codist-review-evidence\round9-prompt.md`，输出 `round9-codex.md`） |
+| 轮次 | round9（提示 ``codist-review-evidence/round9-prompt.md``，输出 `round9-codex.md`） |
 | 覆盖 | 本轮 6 个提交、@5 是否放宽 REQ-58、三张图注册真实性、账本预算、未缩范围、`discover` 口径第 6 次复核 |
 | 状态 | **超时未回**：14:59 发起 → 15:12 轮末仍未产出 `round9-codex.md`（进程已终止）。`.err`（636,856 B）是它自己的探测输出（可见在实测 `discover` 的 `-p/-s` 缺值形态），**不是评审结论**；本轮不声称“已复评/无 P0/P1” |
 | 处置 | 下一轮第一件事：读 `round9-codex.md`；有 P0/P1 先修再复评（`round9b/9c-*`），然后才重收口 |
