@@ -898,6 +898,31 @@
       "title": "明确不做",
       "verdict": "out_of_scope"
     },
+    "codist/2026-11-04-multihop#01": {
+      "reason": "背景叙述：复盘四张图卡在双属主上限的实测事实，不是需求",
+      "title": "01 背景：M2 四张图卡在“双属主上限”",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-04-multihop#02": {
+      "target": "REQ-90",
+      "title": "02 operator 的决定：选 A，升需求 + 契约",
+      "verdict": "prd"
+    },
+    "codist/2026-11-04-multihop#03": {
+      "target": "REQ-90",
+      "title": "03 口径：有序数组、逐跳校验、只失败不放行",
+      "verdict": "prd"
+    },
+    "codist/2026-11-04-multihop#04": {
+      "reason": "本轮明确不做：不改 @1–@4 既有语义、不放宽无主符号、不动 M1/claims/其它 PRD 条目",
+      "title": "04 本轮不做与边界",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-04-multihop#05": {
+      "reason": "保留欠账的登记，不是本轮需求：DRW-0001 重签与 claims 条款级细判仍归后续维护轮",
+      "title": "05 任务之外的保留欠账",
+      "verdict": "out_of_scope"
+    },
     "codist/DRAWING.draft#01": {
       "group": "G21",
       "target": "REQ-21",

@@ -712,6 +712,26 @@
       "target": "",
       "verdict": "out_of_scope"
     },
+    "codist/2026-11-04-multihop#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-04-multihop#02": {
+      "target": "REQ-90",
+      "verdict": "prd"
+    },
+    "codist/2026-11-04-multihop#03": {
+      "target": "REQ-90",
+      "verdict": "prd"
+    },
+    "codist/2026-11-04-multihop#04": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-04-multihop#05": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
     "codist/DRAWING.draft#01": {
       "target": "REQ-21",
       "verdict": "prd"

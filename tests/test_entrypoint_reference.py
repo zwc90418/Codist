@@ -33,10 +33,12 @@ from tests.drawing_support import drawing_markdown, minimal_drawing
 from tests.support import ROOT
 
 FIXTURES = ROOT / "tests" / "fixtures" / "references"
-PRD_BLOCK, _PRD_FINDINGS = prd_parse.parse_document(
-    (ROOT / "prd" / "PRD-0001.md").read_text(encoding="utf-8")
+# 夹具钉的是 PRD-0001 rev16；正文升到 rev17 之后，按 REQ-37 的历史口径读那一版的
+# 注册产物，而不是拿今天的正文去否定历史图（与 drawing_prd.read_prd_block 一致）。
+_PINNED_PRD = json.loads(
+    (ROOT / "prd" / "PRD-0001.rev16.json").read_text(encoding="utf-8")
 )
-assert not _PRD_FINDINGS and PRD_BLOCK is not None
+PRD_BLOCK = _PINNED_PRD["machine"]
 
 REF_INVOKE = (
     "{python} -m codist.drawing check drawings/DRW-0002.md "

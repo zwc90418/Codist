@@ -24,6 +24,8 @@ PRD rev15（2026-11-02）把 PRD 校验的机器门（REQ-76/77）放进 M2，�
 
 PRD rev16（2026-11-02）把系统架构阶段（REQ-82…88）放进 M2，把非专家默认与 minimal（REQ-89）放进 M3。M2 23 条、M3 17 条；图纸侧 0008 与 0010 拆分见 `docs/M2-DRAWING-PLAN.md`。
 
+PRD rev17（2026-11-04）按 operator 的 A 决定新增 REQ-90（多跳解析链）进 M2：M2 24 条、全表 90 条。契约同时升 `codist/drawing@5`（`resolution_by` 有序数组），`@1–@4` 只读兼容。
+
 M1 收口时 `docs/closure/M1.json` 要记两条 AC 级延后（`ac_deferred[]`，PRD rev11 / AC-72）：
 **AC-02 → M5**（删快照后启动要督导 tick）、**AC-61 → M3**（baseline 任务走完整状态链）。
 有记录才计入覆盖，仍不算已验证；到期里程碑必须补上人工判定，deferred 不是永久豁免。
@@ -33,8 +35,8 @@ M1 收口时 `docs/closure/M1.json` 要记两条 AC 级延后（`ac_deferred[]`�
   "schema": "codist/milestones@1",
   "prd": {
     "id": "PRD-0001",
-    "rev": 16,
-    "hash": "501671f35c51b3a5e4181e328e51e5a9ca8f73ba4166ff6db15d8311c2bfda9e"
+    "rev": 17,
+    "hash": "fbf195483a3acf31a07f2e26c83204926a7fa480eea503932d7ba02649b1c447"
   },
   "milestones": [
     {
@@ -109,7 +111,8 @@ M1 收口时 `docs/closure/M1.json` 要记两条 AC 级延后（`ac_deferred[]`�
         "REQ-85",
         "REQ-86",
         "REQ-87",
-        "REQ-88"
+        "REQ-88",
+        "REQ-90"
       ]
     },
     {

@@ -3228,6 +3228,138 @@
       "reason": "明确不做的取舍：不做向量/模型判重、不改 L0 口径、不重写既有 REQ、78–81 不进 M2、不做一次性全量豁免",
       "verdict": "out_of_scope"
     },
+    "codist/2026-11-04-multihop#01#c01": {
+      "anchor": "codist/2026-11-04-multihop#01",
+      "digest": "c0072fcf2776d361",
+      "verdict": "out_of_scope",
+      "reason": "背景叙述：复盘实测事实，不是需求"
+    },
+    "codist/2026-11-04-multihop#02#c01": {
+      "anchor": "codist/2026-11-04-multihop#02",
+      "digest": "ed81039b0cc5ace3",
+      "verdict": "prd",
+      "target": "REQ-90"
+    },
+    "codist/2026-11-04-multihop#02#c02": {
+      "anchor": "codist/2026-11-04-multihop#02",
+      "digest": "d0366f36bea23d5a",
+      "verdict": "prd",
+      "target": "REQ-90"
+    },
+    "codist/2026-11-04-multihop#02#c03": {
+      "anchor": "codist/2026-11-04-multihop#02",
+      "digest": "a89e76e40ebd7035",
+      "verdict": "prd",
+      "target": "REQ-90"
+    },
+    "codist/2026-11-04-multihop#02#c04": {
+      "anchor": "codist/2026-11-04-multihop#02",
+      "digest": "1d07831fbb80acb9",
+      "verdict": "prd",
+      "target": "REQ-90"
+    },
+    "codist/2026-11-04-multihop#02#c05": {
+      "anchor": "codist/2026-11-04-multihop#02",
+      "digest": "4f49ba4478e6715c",
+      "verdict": "out_of_scope",
+      "reason": "执行授权：五张图升版与每条 override，不是需求条款"
+    },
+    "codist/2026-11-04-multihop#02#c06": {
+      "anchor": "codist/2026-11-04-multihop#02",
+      "digest": "0c868ea88ced7f7f",
+      "verdict": "out_of_scope",
+      "reason": "收口授权：允许写一条新的 milestone.closed，不是需求条款"
+    },
+    "codist/2026-11-04-multihop#02#c07": {
+      "anchor": "codist/2026-11-04-multihop#02",
+      "digest": "11a282dfec2d0719",
+      "verdict": "out_of_scope",
+      "reason": "边界与事件预算：约束本轮范围，不是需求条款"
+    },
+    "codist/2026-11-04-multihop#03#c01": {
+      "anchor": "codist/2026-11-04-multihop#03",
+      "digest": "58e7df80371ff6aa",
+      "verdict": "prd",
+      "target": "REQ-90"
+    },
+    "codist/2026-11-04-multihop#03#c02": {
+      "anchor": "codist/2026-11-04-multihop#03",
+      "digest": "59ba3d057778af78",
+      "verdict": "prd",
+      "target": "REQ-90"
+    },
+    "codist/2026-11-04-multihop#03#c03": {
+      "anchor": "codist/2026-11-04-multihop#03",
+      "digest": "5dbbfbe905f930df",
+      "verdict": "prd",
+      "target": "REQ-90"
+    },
+    "codist/2026-11-04-multihop#03#c04": {
+      "anchor": "codist/2026-11-04-multihop#03",
+      "digest": "acaee100b5be2eb9",
+      "verdict": "prd",
+      "target": "REQ-90"
+    },
+    "codist/2026-11-04-multihop#03#c05": {
+      "anchor": "codist/2026-11-04-multihop#03",
+      "digest": "2d6f00567dbed37a",
+      "verdict": "prd",
+      "target": "REQ-90"
+    },
+    "codist/2026-11-04-multihop#03#c06": {
+      "anchor": "codist/2026-11-04-multihop#03",
+      "digest": "2809ca51b1d7b0d7",
+      "verdict": "prd",
+      "target": "REQ-90"
+    },
+    "codist/2026-11-04-multihop#04#c01": {
+      "anchor": "codist/2026-11-04-multihop#04",
+      "digest": "5ce9e56afaed86fe",
+      "verdict": "out_of_scope",
+      "reason": "本轮明确不做：@1–@4 只读兼容，不改旧语义"
+    },
+    "codist/2026-11-04-multihop#04#c02": {
+      "anchor": "codist/2026-11-04-multihop#04",
+      "digest": "9962ce7c1c82800a",
+      "verdict": "out_of_scope",
+      "reason": "本轮明确不做：不放宽无主符号，不提供集合放行"
+    },
+    "codist/2026-11-04-multihop#04#c03": {
+      "anchor": "codist/2026-11-04-multihop#04",
+      "digest": "c841a5f915ef9f9d",
+      "verdict": "out_of_scope",
+      "reason": "本轮明确不做：不动 DRW-0001 与 claims 旧判定"
+    },
+    "codist/2026-11-04-multihop#04#c04": {
+      "anchor": "codist/2026-11-04-multihop#04",
+      "digest": "ab6470004aa007d4",
+      "verdict": "out_of_scope",
+      "reason": "本轮明确不做：不动其它 PRD 条目与里程碑"
+    },
+    "codist/2026-11-04-multihop#04#c05": {
+      "anchor": "codist/2026-11-04-multihop#04",
+      "digest": "d6924706d2d605fc",
+      "verdict": "out_of_scope",
+      "reason": "本轮明确不做：不删 AC、不静默缩范围；DRW-0002 的 scope 处理单列"
+    },
+    "codist/2026-11-04-multihop#05#c01": {
+      "anchor": "codist/2026-11-04-multihop#05",
+      "digest": "47df5507e48ec03e",
+      "verdict": "out_of_scope",
+      "reason": "保留欠账登记：DRW-0001 重签与 claims 细判归后续维护轮"
+    },
+    "codist/2026-11-04-multihop#05#c02": {
+      "anchor": "codist/2026-11-04-multihop#05",
+      "digest": "55fb943e8cd33781",
+      "verdict": "out_of_scope",
+      "reason": "保留现状：引用链 32 view / 16 跳不放宽"
+    },
+    "codist/2026-11-04-multihop#05#c03": {
+      "anchor": "codist/2026-11-04-multihop#05",
+      "digest": "4fd8a7c96f6c104e",
+      "verdict": "out_of_scope",
+      "reason": "授权边界陈述，不是需求条款"
+    },
     "codist/DRAWING.draft#01#c01": {
       "anchor": "codist/DRAWING.draft#01",
       "digest": "0b4f8274d986c09c",
