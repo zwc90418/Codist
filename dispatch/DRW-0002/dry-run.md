@@ -433,3 +433,26 @@ EP-11 的 e2e），C-04 与 T05 C-02 一样收敛成 `scan`。T10 的 `traces`�
 
 复核：`rev22` 的体检是 `schema=codist/drawing@5`、`revision=22`；`drawing audit` 0 条、
 `drawing check --stage list` 为空；钉 PRD-0001 rev17；未删别的 AC/REQ、未改负例与任务依赖。
+
+
+## DRW-0002 rev23 缺口（codex round10 P1-1：引用更早/同里程碑的已注册入口）
+
+44. EP-10 的 `invoke` 与 `DRW-0001` rev25 EP-04 逐字同签名（`{python} -m codist.plan --check`），却记成 `created_by:"T01"` 且没有 wiring：这不是本图创建的入口，新码 `E_ENTRY_RELABELED` 报一条。
+45. EP-09 的 `invoke`（`{python} -m codist.plan --write`）是既有 `codist.plan` CLI 的另一种调用形态，`plan` 模块已在 M2 移交给 `DRW-0004`；本图没有 plan 的承载符号，`created_by` 同样把既有命令记成本图创建。
+46. EP-09/EP-10 的消费关系没有 handover 边（本图 handover 里没有指向 `DRW-0001` 的条目），`@4` 的 `E_ENTRY_REF_NO_DEPENDENCY` 会拒；按 operator 2026-11-04T19:18 的 A 授权，`@5` 允许引用更早/同里程碑入口并记录 `ref.reason`。
+47. 引用形式没有本图的承载符号（EP-09/EP-10 都没有 wiring），`@4` 的 `resolution_by` 要求“非空且覆盖 wiring.to 属主”无从满足：纯消费入口需要一条只靠 `ref.reason` 成立的形式。
+48. T01 C-01 与 T10 C-01 的 `{python} -m codist.plan --write` 在 EP-09 改成引用 EP-04（`--check`）之后不再能解析到任何入口；这两步的写盘语义没有任何 AC 依赖它（AC-42/AC-65 都是 `--check`）。
+49. EP-11（`{python} -m codist.milestones check`）与已注册的 `DRW-0001` rev25 EP-09（`milestones confirm docs/MILESTONES.draft.md`）**不是同一命令**，`audit` 搜遍 84 个已登记 revision 也找不到逐字同签名的孪生入口；但它被 AC-30/AC-62 原样要求（`verify.cmd` 就是这条），且 T10 C-19 是 EP-11 的 e2e。
+
+## DRW-0002 rev23 处置
+
+| # | 缺口 | 处置 |
+|---|---|---|
+| 44 | EP-10 同签名换属主 | 已改：EP-10 改成 `ref{drawing_id:"DRW-0001",revision:25,entrypoint:"EP-04",reason:"…"}`，删掉 `created_by`/`invoke`，创建者从原图读（T04）；`e2e.cmd` 收敛成 `{python} -m codist.plan --check`（与引用链最终 invoke 同签名），步骤 T01 C-02/T04 C-05/T10 C-02 原样解析 |
+| 45 | EP-09 同 CLI 换属主 | 已改：EP-09 同样改成 `ref{DRW-0001,25,EP-04}` 并写 `ref.reason`；原 `--write` 步骤（T01 C-01、T10 C-01）换成 `{python} -m unittest tests.test_plan`——`tests.test_plan` 的 `CommandTest` 覆盖 `--write` 生成、`--check` 过期与缺失三条，写盘能力仍有可执行收据 |
+| 46 | 跨里程碑引用没有 handover 边 | 已改：`ref.reason` 写清“只消费既有 plan 入口、本图没有承载符号”，`@5` 口径允许同/更早里程碑的无依赖边引用；`DRW-0001` 与 `DRW-0002` 的机器块都没有新增 handover（不动 0001 红线） |
+| 47 | 纯消费入口没有 resolution_by | 已改：`@5` 的引用形式在“本图没有该入口的 wiring”时不再要求 `resolution_by`，改为要求非空 `ref.reason`；有 wiring 的引用入口仍按原口径判（`DRW-0005` rev5 三条不受影响） |
+| 48 | 写盘步骤解析不到 | 已改：T01 C-01 与 T10 C-01 的 `run.cmd` 换成 `{python} -m unittest tests.test_plan`，`run.id`、`expect_exit`、`done_when.evidence`、任务依赖与 wiring 的 from/to 全部未动 |
+| 49 | EP-11 没有可引用的孪生入口 | 保留 EP-11（`created_by:"T05"`、`invoke`/`e2e` 仍为 `{python} -m codist.milestones check`）。理由与唯一出路写在 `dispatch/M2/round-2026-11-04d-blocked.md`：改成 `ref{DRW-0001,25,EP-09}` 会把 EP-11 的最终 invoke 变成 `milestones confirm docs/MILESTONES.draft.md`（写账本事件），T10 的集成自检要原样执行它，同时 AC-30/AC-62 的 `check` 步骤立刻变成 `E_STEP_CMD_UNRESOLVED` + `E_AC_NOT_EXECUTED`。本轮新码按“逐字同签名”判，不含这条 |
+
+复核：rev23 的块哈希 `7da7d75e…`（`drawing_hash` 全文见 `confirmation`）；只改 EP-09/EP-10 与两条步骤命令，未改 scope、wiring、负例、任务依赖、交付物与 traces。

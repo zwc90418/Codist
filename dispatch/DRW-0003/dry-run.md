@@ -205,3 +205,18 @@ rev11 把 T07 的全量 discover 证据改成两个模块级测试，避免收�
 | 33 | 入口没人走 | 已改：T07 追加 C-06 `{python} -m codist.closure check --milestone M1` 与 C-07 `{python} -m codist.closure confirm --milestone M1`，两条都不进 `done_when.evidence`（confirm 会写事件，不能在 M2 收口时重放） |
 
 复核：rev14 钉 PRD-0001 rev17；未删 AC/REQ、未改 scope、未动 wiring 的 from/to 与负例、未改任务依赖。rev14 的块哈希以 `--stage list` 后的 `confirmation.drawing_hash` 为准；通过后跑 `--require-checks`。
+
+
+## DRW-0003 rev15 缺口（codex round10 P1-1：引用既有 ledger 入口）
+
+34. EP-03 的 `invoke` 与 `DRW-0001` rev25 EP-02 逐字同签名（`{python} -m codist.ledger verify --full`），却记成 `created_by:"T07"` 且没有 wiring：唯一作用是让 T07 C-03 通过 `E_STEP_CMD_UNRESOLVED`，新码 `E_ENTRY_RELABELED` 报一条。
+35. 本图与 `DRW-0001` 之间没有 handover 边（`ledger_core` 只移交到 `DRW-0008`/`DRW-0010`），`@4` 口径会报 `E_ENTRY_REF_NO_DEPENDENCY`；按 operator 2026-11-04T19:18 的 A 授权，`@5` 允许跨里程碑引用并记录 `ref.reason`。
+
+## DRW-0003 rev15 处置
+
+| # | 缺口 | 处置 |
+|---|---|---|
+| 34 | EP-03 同签名换属主 | 已改：EP-03 改成 `ref{drawing_id:"DRW-0001",revision:25,entrypoint:"EP-02",reason:"…"}`，删掉 `created_by`/`invoke`，创建者从原图读（T01）；`e2e.cmd` 仍为 `{python} -m codist.ledger verify --full`（与引用链最终 invoke 逐字同签名），T07 C-03 原样解析 |
+| 35 | 跨里程碑引用没有 handover 边 | 已改：`ref.reason` 写清“ledger 已随 M1 冻结移交，本图只消费该命令做账本全量校验”；不新增 handover、不动 `DRW-0001` |
+
+复核：rev15 的块哈希 `a54df381…`；只改 EP-03 与 `confirmation`，scope、wiring、任务、步骤、traces 全部未动。
