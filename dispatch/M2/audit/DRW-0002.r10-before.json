@@ -1,0 +1,765 @@
+{
+  "drawing": "DRW-0002",
+  "revision": 21,
+  "schema": "codist/drawing@2",
+  "as_if_schema": "codist/drawing@5",
+  "path": "drawings/DRW-0002.md",
+  "findings": [
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/0/deliverables/0",
+      "message": "任务 T01 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/0/deliverables/1",
+      "message": "任务 T01 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/0/deliverables/2",
+      "message": "任务 T01 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/0/deliverables/3",
+      "message": "任务 T01 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/0/deliverables/4",
+      "message": "任务 T01 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/0/traces/req_refs/0",
+      "message": "任务 T01 认领了 REQ-21，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/0/traces/req_refs/1",
+      "message": "任务 T01 认领了 REQ-22，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/0/traces/req_refs/2",
+      "message": "任务 T01 认领了 REQ-23，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/0/traces/req_refs/3",
+      "message": "任务 T01 认领了 REQ-24，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/0/traces/req_refs/4",
+      "message": "任务 T01 认领了 REQ-25，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/0/traces/req_refs/5",
+      "message": "任务 T01 认领了 REQ-26，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/0/traces/req_refs/6",
+      "message": "任务 T01 认领了 REQ-27，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/0/traces/req_refs/7",
+      "message": "任务 T01 认领了 REQ-45，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/0/traces/req_refs/8",
+      "message": "任务 T01 认领了 REQ-61，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_AC_NOT_EXECUTED",
+      "severity": "block",
+      "path": "/tasks/0/traces/ac_refs/1",
+      "message": "任务 T01 认领了 AC-32，但没有任何步骤执行它的验收命令 {python} -m codist.drawing check --stage list drawings/DRW-0001.md"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/1/deliverables/0",
+      "message": "任务 T02 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/1/deliverables/1",
+      "message": "任务 T02 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/1/deliverables/2",
+      "message": "任务 T02 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/1/deliverables/3",
+      "message": "任务 T02 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/1/deliverables/4",
+      "message": "任务 T02 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/1/traces/req_refs/0",
+      "message": "任务 T02 认领了 REQ-61，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/2/deliverables/0",
+      "message": "任务 T03 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/2/deliverables/1",
+      "message": "任务 T03 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/2/deliverables/2",
+      "message": "任务 T03 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/2/traces/req_refs/0",
+      "message": "任务 T03 认领了 REQ-61，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/3/deliverables/0",
+      "message": "任务 T04 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/3/deliverables/1",
+      "message": "任务 T04 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/3/deliverables/2",
+      "message": "任务 T04 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/3/deliverables/3",
+      "message": "任务 T04 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/3/traces/req_refs/0",
+      "message": "任务 T04 认领了 REQ-42，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/3/traces/req_refs/1",
+      "message": "任务 T04 认领了 REQ-49，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/3/traces/req_refs/2",
+      "message": "任务 T04 认领了 REQ-61，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_AC_NOT_EXECUTED",
+      "severity": "block",
+      "path": "/tasks/3/traces/ac_refs/1",
+      "message": "任务 T04 认领了 AC-65，但没有任何步骤执行它的验收命令 {python} -m codist.plan --check"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/4/deliverables/0",
+      "message": "任务 T05 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/4/deliverables/1",
+      "message": "任务 T05 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/4/deliverables/2",
+      "message": "任务 T05 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/4/deliverables/3",
+      "message": "任务 T05 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/4/traces/req_refs/0",
+      "message": "任务 T05 认领了 REQ-20，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/4/traces/req_refs/1",
+      "message": "任务 T05 认领了 REQ-37，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/4/traces/req_refs/2",
+      "message": "任务 T05 认领了 REQ-46，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/5/deliverables/0",
+      "message": "任务 T06 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/5/deliverables/1",
+      "message": "任务 T06 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/5/deliverables/2",
+      "message": "任务 T06 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/5/deliverables/3",
+      "message": "任务 T06 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/5/deliverables/4",
+      "message": "任务 T06 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/5/traces/req_refs/0",
+      "message": "任务 T06 认领了 REQ-05，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_AC_NOT_EXECUTED",
+      "severity": "block",
+      "path": "/tasks/5/traces/ac_refs/0",
+      "message": "任务 T06 认领了 AC-08，但没有任何步骤执行它的验收命令 {python} -m codist.doctor --json"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/6/deliverables/0",
+      "message": "任务 T07 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/6/deliverables/1",
+      "message": "任务 T07 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/6/deliverables/2",
+      "message": "任务 T07 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/6/deliverables/3",
+      "message": "任务 T07 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/6/traces/req_refs/0",
+      "message": "任务 T07 认领了 REQ-43，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/6/traces/req_refs/1",
+      "message": "任务 T07 认领了 REQ-44，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/7/deliverables/0",
+      "message": "任务 T08 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/7/deliverables/1",
+      "message": "任务 T08 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/7/deliverables/2",
+      "message": "任务 T08 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/7/deliverables/3",
+      "message": "任务 T08 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/7/deliverables/4",
+      "message": "任务 T08 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/7/traces/req_refs/0",
+      "message": "任务 T08 认领了 REQ-28，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/7/traces/req_refs/1",
+      "message": "任务 T08 认领了 REQ-41，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/7/traces/req_refs/2",
+      "message": "任务 T08 认领了 REQ-52，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/7/traces/req_refs/3",
+      "message": "任务 T08 认领了 REQ-53，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/7/traces/req_refs/4",
+      "message": "任务 T08 认领了 REQ-60，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_AC_NOT_EXECUTED",
+      "severity": "block",
+      "path": "/tasks/7/traces/ac_refs/0",
+      "message": "任务 T08 认领了 AC-38，但没有任何步骤执行它的验收命令 {python} -m codist.sources check"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/8/deliverables/0",
+      "message": "任务 T09 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/8/deliverables/1",
+      "message": "任务 T09 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/8/deliverables/2",
+      "message": "任务 T09 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/8/deliverables/3",
+      "message": "任务 T09 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/8/traces/req_refs/0",
+      "message": "任务 T09 认领了 REQ-01，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/8/traces/req_refs/1",
+      "message": "任务 T09 认领了 REQ-02，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/9/deliverables/0",
+      "message": "任务 T10 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/9/deliverables/1",
+      "message": "任务 T10 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/9/deliverables/2",
+      "message": "任务 T10 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/9/traces/req_refs/0",
+      "message": "任务 T10 认领了 REQ-02，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/9/traces/req_refs/1",
+      "message": "任务 T10 认领了 REQ-05，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/9/traces/req_refs/2",
+      "message": "任务 T10 认领了 REQ-37，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/9/traces/req_refs/3",
+      "message": "任务 T10 认领了 REQ-61，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/10/deliverables/0",
+      "message": "任务 T11 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/10/deliverables/1",
+      "message": "任务 T11 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/10/deliverables/2",
+      "message": "任务 T11 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/10/traces/req_refs/0",
+      "message": "任务 T11 认领了 REQ-73，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_AC_NOT_EXECUTED",
+      "severity": "block",
+      "path": "/tasks/10/traces/ac_refs/0",
+      "message": "任务 T11 认领了 AC-92，但没有任何步骤执行它的验收命令 {python} -m unittest tests.test_drawing_lifecycle"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/11/deliverables/0",
+      "message": "任务 T12 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/11/deliverables/1",
+      "message": "任务 T12 的交付物既没有 req_refs，也没有 infrastructure{owner,reason}"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/11/traces/req_refs/0",
+      "message": "任务 T12 认领了 REQ-43，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_DELIVERABLE_NO_REQ",
+      "severity": "block",
+      "path": "/tasks/11/traces/req_refs/1",
+      "message": "任务 T12 认领了 REQ-44，但没有任何交付物回指它"
+    },
+    {
+      "code": "E_ENTRY_CROSS_AUTHORITY",
+      "severity": "block",
+      "path": "/architecture/entrypoints/0",
+      "message": "入口 EP-01 的调用链穿过 drawing_schema#check_structure，该符号属主是 T11；允许的属主只有 T01（created_by）。要么改调用，要么在入口上声明 resolution_by"
+    },
+    {
+      "code": "E_ENTRY_CROSS_AUTHORITY",
+      "severity": "block",
+      "path": "/architecture/entrypoints/0",
+      "message": "入口 EP-01 的调用链穿过 checklist#check，该符号属主是 T04；允许的属主只有 T01（created_by）。要么改调用，要么在入口上声明 resolution_by"
+    },
+    {
+      "code": "E_ENTRY_CROSS_AUTHORITY",
+      "severity": "block",
+      "path": "/architecture/entrypoints/0",
+      "message": "入口 EP-01 的调用链穿过 decision#check，该符号属主是 T03；允许的属主只有 T01（created_by）。要么改调用，要么在入口上声明 resolution_by"
+    },
+    {
+      "code": "E_ENTRY_CROSS_AUTHORITY",
+      "severity": "block",
+      "path": "/architecture/entrypoints/0",
+      "message": "入口 EP-01 的调用链穿过 prd_revision#check_milestone，该符号属主是 T05；允许的属主只有 T01（created_by）。要么改调用，要么在入口上声明 resolution_by"
+    },
+    {
+      "code": "E_ENTRY_CROSS_AUTHORITY",
+      "severity": "block",
+      "path": "/architecture/entrypoints/0",
+      "message": "入口 EP-01 的调用链穿过 drawing_relations#check_relations，该符号属主是 T07；允许的属主只有 T01（created_by）。要么改调用，要么在入口上声明 resolution_by"
+    },
+    {
+      "code": "E_ENTRY_CROSS_AUTHORITY",
+      "severity": "block",
+      "path": "/architecture/entrypoints/0",
+      "message": "入口 EP-01 的调用链穿过 ownership#owner_of，该符号属主是 T11；允许的属主只有 T01（created_by）。要么改调用，要么在入口上声明 resolution_by"
+    },
+    {
+      "code": "E_E2E_MISMATCH",
+      "severity": "block",
+      "path": "/architecture/entrypoints/1/e2e/cmd",
+      "message": "入口 EP-02 的 e2e 命令与 invoke 不是同一个签名：{python} -m codist.prd_revision scan --root . != {python} -m codist.prd_revision scan [--root PATH]"
+    },
+    {
+      "code": "E_E2E_MISMATCH",
+      "severity": "block",
+      "path": "/architecture/entrypoints/2/e2e/cmd",
+      "message": "入口 EP-03 的 e2e 命令与 invoke 不是同一个签名：{python} -m unittest tests.test_doctor != {python} -m codist.doctor [--json] [--credentials PATH]"
+    },
+    {
+      "code": "E_ENTRY_CROSS_AUTHORITY",
+      "severity": "block",
+      "path": "/architecture/entrypoints/6",
+      "message": "入口 EP-07 的调用链穿过 ownership#owner_of，该符号属主是 T11；允许的属主只有 T02（created_by）。要么改调用，要么在入口上声明 resolution_by"
+    },
+    {
+      "code": "E_E2E_MISMATCH",
+      "severity": "block",
+      "path": "/architecture/entrypoints/6/e2e/cmd",
+      "message": "入口 EP-07 的 e2e 命令与 invoke 不是同一个签名：{python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/import-only.diff --drawing drawings/DRW-0001.md --task T01 != {python} -m codist.scope_drift check --diff PATH --drawing PATH --task TASK_ID [--baseline PATH]"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/0/steps/0/run/cmd",
+      "message": "步骤命令 {python} -m codist.plan --write 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/0/steps/1/run/cmd",
+      "message": "步骤命令 {python} -m codist.plan --check 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/0/steps/5/run/cmd",
+      "message": "步骤命令 {python} -m codist.drawing check drawings/DRW-0001.md 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/1/steps/2/run/cmd",
+      "message": "步骤命令 {python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/import-only.diff --drawing drawings/DRW-0001.md --task T01 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/1/steps/3/run/cmd",
+      "message": "步骤命令 {python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/undeclared.diff --drawing drawings/DRW-0001.md --task T01 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/1/steps/4/run/cmd",
+      "message": "步骤命令 {python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/owned.diff --drawing tests/fixtures/owners/illegal-writes.md --task T02 --baseline tests/fixtures/owners/head.txt 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/2/steps/2/run/cmd",
+      "message": "步骤命令 {python} -m codist.drawing check --stage list drawings/DRW-0002.md 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/4/steps/1/run/cmd",
+      "message": "步骤命令 {python} -m codist.prd_revision scan --root . 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/4/steps/2/run/cmd",
+      "message": "步骤命令 {python} -m codist.prd_revision scan --root tests/fixtures/prd-revision/stale 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/4/steps/3/run/cmd",
+      "message": "步骤命令 {python} -m codist.prd_revision scan --root tests/fixtures/prd-revision/early 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/4/steps/4/run/cmd",
+      "message": "步骤命令 {python} -m codist.prd_revision scan --root tests/fixtures/prd-revision/unknown 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/4/steps/5/run/cmd",
+      "message": "步骤命令 {python} -m codist.prd_revision scan --root tests/fixtures/prd-revision/close-bootstrap 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/4/steps/7/run/cmd",
+      "message": "步骤命令 {python} -m codist.milestones check 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/5/steps/4/run/cmd",
+      "message": "步骤命令 {python} -m codist.portability check --paths-from tests/fixtures/portability/tracked-leaky.txt --root tests/fixtures/portability/leaky 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/6/steps/2/run/cmd",
+      "message": "步骤命令 {python} -m codist.drawing check tests/fixtures/relations/step-uses-later-entrypoint.md 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/6/steps/3/run/cmd",
+      "message": "步骤命令 {python} -m codist.drawing check tests/fixtures/relations/baseline-without-mustnot.md 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/6/steps/4/run/cmd",
+      "message": "步骤命令 {python} -m codist.drawing check tests/fixtures/relations/milestone-not-ready.md 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/7/steps/1/run/cmd",
+      "message": "步骤命令 {python} -m codist.sources baseline --write 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/8/steps/2/run/cmd",
+      "message": "步骤命令 {python} -m codist.ledger verify --payload-limit 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/8/steps/4/run/cmd",
+      "message": "步骤命令 {python} -m codist.ledger verify --full 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/9/steps/0/run/cmd",
+      "message": "步骤命令 {python} -m codist.plan --write 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/9/steps/1/run/cmd",
+      "message": "步骤命令 {python} -m codist.plan --check 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/9/steps/3/run/cmd",
+      "message": "步骤命令 {python} -m codist.prd_revision scan --root . 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/9/steps/8/run/cmd",
+      "message": "步骤命令 {python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/import-only.diff --drawing drawings/DRW-0001.md --task T01 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/9/steps/10/run/cmd",
+      "message": "步骤命令 {python} -m codist.drawing check --require-checks drawings/DRW-0002.md 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/10/steps/2/run/cmd",
+      "message": "步骤命令 {python} -m codist.drawing check drawings/DRW-0002.md --require-checks 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_STEP_CMD_UNRESOLVED",
+      "severity": "block",
+      "path": "/tasks/11/steps/0/run/cmd",
+      "message": "步骤命令 {python} -m codist.drawing check tests/fixtures/relations/milestone-not-ready.md 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+    },
+    {
+      "code": "E_WIRING_UNWALKED",
+      "severity": "block",
+      "path": "/architecture/wiring/8/from",
+      "message": "wiring W-09 从入口 entrypoint:EP-02 出发，但创建者 T05 及其下游没有任何步骤执行该入口的 invoke"
+    },
+    {
+      "code": "E_WIRING_UNWALKED",
+      "severity": "block",
+      "path": "/architecture/wiring/10/from",
+      "message": "wiring W-11 从入口 entrypoint:EP-07 出发，但创建者 T02 及其下游没有任何步骤执行该入口的 invoke"
+    },
+    {
+      "code": "E_WIRING_UNWALKED",
+      "severity": "block",
+      "path": "/architecture/wiring/13/from",
+      "message": "wiring W-14 从入口 entrypoint:EP-03 出发，但创建者 T06 及其下游没有任何步骤执行该入口的 invoke"
+    }
+  ]
+}

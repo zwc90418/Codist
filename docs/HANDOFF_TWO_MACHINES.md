@@ -22,19 +22,19 @@ cd Codist
 
 `{python}` 必须是 **≥3.12 的真实解释器**（Windows 上别用应用商店别名）。缺 `ledger/HEAD.json` 是正常的（忽略文件，冷启动重建）。
 
-## 1. 当前权威状态（2026-11-03）
+## 1. 当前权威状态（2026-11-04，第 10 轮收口后）
 
 | 对象 | 值 |
 |---|---|
-| PRD | `PRD-0001` **rev16**（`501671f3…`，账本 seq 84），89 REQ / 108 AC |
-| M2 图（最新注册） | `DRW-0004` **rev3**（`schema = codist/drawing@4`，`drawing_hash = 975adec8…`，override seq 119 / validated seq 120）与 `DRW-0009` **rev2**（`@4`，`48680a97…`，seq 117/118）；`DRW-0005` **rev5** 仍是 `@4`（`d05a0f83…`，seq 115/116）。**M2 的 7 张图里只有这 3 张在 `@4`**，其余 4 张仍是 `@2`，见 §1.4 |
-| 其它已注册图 | `DRW-0001` rev25、`DRW-0002` rev21、`DRW-0003` rev13（seq 110）、`DRW-0007` rev2、`DRW-0008` rev2、`DRW-0010` rev2；以 `drawings/REGISTRY.json` 为准 |
-| 账本 | **120 条事件**（append-only；`ledger/current.jsonl` 是唯一真值；seq 108 = M2 收口未变；seq 113/114 = rev4 的 override/注册（历史）；seq 115/116 = rev5；seq 117/118 = DRW-0009 rev2；seq 119/120 = DRW-0004 rev3） |
-| 测试 | **1206 个离线测试**，0 skip（第 8 轮注册后复跑） |
-| 门禁 | `prd check`（exit 0，仍有 `E_AC_UNREACHABLE` warning）/ `sources check --prd` / `claims check` / `milestones check` / `plan --check` / 9 张图 `drawing check --stage list` / `ledger verify --full` / `doctor` / `portability check --all`（清理 0、冻结 69）= **全 0**（2026-11-03 第 8 轮复核） |
-| M1 收口摘要 | `c3126a3b…`（exit 0 / gaps 0 / self_skipped 0；`content_digest = 918fd81f…`，`event_digest_matches = false`）；seq 75 历史值 `ea5c7ec5…` 是漂移，不重写 |
-| M2 收口摘要 | 仍是 seq 108 的 `568d71b3…`；`event_digest_matches = false`。第 8 轮开工时重跑是 `be1a5022…`，两张图注册后重跑变成 `5f629e7a…`（每注册一张图都会改摘要）。第 8 轮**没有**重收口：4 张图还在 `@2`，见 §1.4 |
-| 交接 HEAD | **以 `git rev-parse HEAD` 为准**；本轮提交见 `dispatch/M2/round-2026-11-04a-report.md` |
+| PRD | `PRD-0001` **rev17**（`fbf19548…`，账本 seq 121），90 REQ / 109 AC（rev17 新增 REQ-90/AC-109） |
+| M2 图（最新注册） | 7 张全 `audit 0`：`DRW-0003` **rev14**（`@5`，`5b981b40…`，seq 130/131）、`DRW-0004` rev3（`@4`，`975adec8…`，119/120）、`DRW-0005` rev5（`@4`，`d05a0f83…`，115/116）、`DRW-0007` rev3（`@5`，`68d02b9c…`，126/127）、`DRW-0008` **rev4**（`@5`，`aafd1854…`，128/129）、`DRW-0009` rev2（`@4`，`48680a97…`，117/118）、`DRW-0010` rev3（`@5`，seq 122/123） |
+| 其它已注册图 | `DRW-0001` rev25（`@2`，红线不动）、`DRW-0002` **rev22**（`@5`，`e5dc4c5c…`，seq 132/133；M1 图，按 operator B-1① 授权升版） |
+| 账本 | **134 条事件**（append-only；`ledger/current.jsonl` 是唯一真值；seq 108 = 旧 M2 收口（历史、未改）；**seq 134 = 新 M2 收口**） |
+| 测试 | **1243 个离线测试，0 skip**（第 10 轮收口后复跑；起点 1234，新增 9 条工具回归） |
+| 门禁 | `ledger verify --full` / `plan --check` / `claims check` / `sources check --prd` / `portability check --all`（清理 0、冻结 69）/ 9 张图 `drawing check --stage list` = **全 exit 0**（2026-11-04 第 10 轮复核） |
+| M1 收口摘要 | seq 75 历史值 `ea5c7ec5…`；DRW-0002 rev22 改变了 M1 的证据面，`event_digest_matches` 仍为 `false`。本轮**不重收口 M1**（预算只给 M2 一条 `milestone.closed`；是否重收口 M1 归 operator，见 `docs/TODO.md`） |
+| M2 收口摘要 | **`milestone.closed` seq 134，`evidence_digest = 20bd7597…`；`event_digest_matches = true`、`gaps = []`、`ok = true`**（L0 24 REQ / 24 AC；L1 77 任务证据 / 24 AC 证据）。旧 seq 108（`568d71b3…`）原样保留为历史 |
+| 交接 HEAD | **以 `git rev-parse HEAD` 为准**；第 10 轮提交见 `dispatch/M2/round-2026-11-04c-report.md` |
 
 **历史版本（保留，不删）**：`DRW-0005` rev3（`@3`，`drawing_hash = df168b59…`，override seq 111 / validated seq 112）与 rev4（`@3`，`682704d1…`，seq 113 / 114）都是已注册历史事实，未原地改写；rev3/rev4 的评审见 `reviews/DRW-0005.rev3.md`、`reviews/DRW-0005.rev4.md`。
 
@@ -66,6 +66,17 @@ cd Codist
   - **因此没有第 2 条 `milestone.closed`**：M2 的旧收口 seq 108 仍是唯一收口事件，`event_digest_matches` 仍为 `false`。
 - **欠账同步**：REQ-74 的三条实现缺口（重开取回写权、repair/fix-only 限制、写权回收）与 `--help` 不是接线证据、`E_ENTRY_CROSS_AUTHORITY` 的属主上限，都已写进 `docs/TODO.md`（带 owner 与到期）。
 - **账本预算**：授权 7 条图 override + 1 条重收口，本轮用掉 2 条 override + 2 条 validated（seq 117–120）；剩余 5 条 override 与重收口留到 B-1/B-2 决定之后。
+
+### 1.5 M2 第 9/10 轮（2026-11-04，**已重收口**）
+
+- **第 9 轮**：PRD rev17（REQ-90/AC-109，seq 121）+ `codist/drawing@5`（`resolution_by` 有序多跳数组）；`DRW-0010` rev3 / `DRW-0008` rev3 / `DRW-0007` rev3 升 `@5`（seq 122–127），audit 23/26/29 → 0。`DRW-0003`、`DRW-0002` 留给第 10 轮。
+- **第 10 轮**（`dispatch/M2/round-2026-11-04c-report.md`）：
+  - codex round9 的三条 P1 修完（`649d4e5`）：discover 的 `-s/-t/-p` 缺值不认覆盖；可信引用 view 带原图 `schema` + 声明序 `wiring`，`@5` 引用链最终入口整链复核接通真实加载路径；`@5` 引用形式自己的 `resolution_by` 按声明序判。
+  - `DRW-0008` rev4（seq 128/129）：`arch/ARCH-0001.md` 补 `codist-arch` 机器块，入口/步骤改到 `arch/ARCH-0001.md`；closure L1 的 `DRW-0008/T03/C-02` 退出 1 消失。
+  - `DRW-0003` rev14（seq 130/131）：`@5`；交付物回指、AC-72 走查、有序 `resolution_by`、e2e 同签名；scope/wiring 不动。
+  - `DRW-0002` rev22（seq 132/133）：`@5`；按 operator B-1① 把 REQ-73/AC-92 移出 M1 图（职责落 `DRW-0004` rev3），T11 改为 REQ-61/AC-78；handover `prd_checks` 的 `capability_ref` 改 `#REQ-70`。
+  - **M2 重收口**：`milestone.closed` seq 134（`20bd7597…`）；`closure check` → `event_digest_matches=true`、`gaps=[]`；旧 seq 108 原样保留。账本 127 → **134**（3 override + 3 validated + 1 重收口，授权内）。
+  - 仍开着的欠账见 `docs/TODO.md`“M2 收口收尾与第 9/10 轮遗留”段（含 ARCH 块未覆盖 rev2 后模块、`check_registration` 的候选稿时序、M1 摘要仍 false 等）。
 
 ## 2. 已经做完的（可以依赖的事实）
 

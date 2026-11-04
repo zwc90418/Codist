@@ -416,8 +416,10 @@ authority；确需双属主时用 `resolution_by` 记录解析归属”，它对
 
 | 判据 | 码 | 落点 |
 |---|---|---|
-| 顺序不符 / 漏跳 / 多跳 / 重复跳 / 写 `created_by` | `E_RESOLUTION_ORDER`（block） | `entry_authority.check_ordered` |
-| 链成环 / 超过 8 跳 / 未知 task_id / 引用跳不合规 | `E_RESOLUTION_CHAIN`（block） | 同上 + `drawing_selfproof` 引用链 |
+| 链上出现未被声明的外部属主（漏跳） | `E_ENTRY_CROSS_AUTHORITY`（block） | `entry_authority.check_ordered`（先覆盖再排序） |
+| 顺序不符 / 多写链上没有的属主（凑数） | `E_RESOLUTION_ORDER`（block） | 同上 |
+| 重复跳 / 写 `created_by` / 未知 task_id / 超 8 跳 / 成环 | `E_RESOLUTION_CHAIN`（block） | 同上 + `drawing_selfproof` 引用链 |
+| 引用链最终入口的整链不合规 | `E_ENTRY_REF_RESOLUTION`（block） | `drawing_selfproof.check_references`（最终入口包装） |
 | `@5` 的数组形状 | `E_TYPE_MISMATCH` | `drawing_schema`（版本门：`@5` 数组，`@1–@4` 字符串） |
 | 首次注册必须 `@5` | `E_CHECK_MISSING` | `declarations.register_check`（`LATEST_SCHEMA=5`） |
 
@@ -439,3 +441,22 @@ authority；确需双属主时用 `resolution_by` 记录解析归属”，它对
 | 链式引用的 32 view / 16 跳是否需要放宽 | **不做** | 当前没有真实链式引用图；首次出现再评估 |
 | `PRD-0001` 的其它条目、其它里程碑 | **不做** | rev17 只加 REQ-90/AC-109 一条需求一条验收 |
 | `DRW-0004`/`DRW-0009` 已注册 `@4` | **不做** | 只读兼容；不强制已注册图升 `@5` |
+
+## 10. 第 10 轮收口（2026-11-04，`fix-round-2026-11-04c`）
+
+**结论**：M2 重收口完成。`closure check --milestone M2` → `gaps:[]`、`ok:true`、
+`event_digest_matches:true`（新 `milestone.closed` seq 134，`20bd7597…`；旧 seq 108
+`568d71b3…` 原样保留为历史）。7 张 M2 图 audit 全 0；9 张图 `--stage list` 全 `[]`；
+账本 127 → 134（上限内：3 条 override + 3 条 validated + 1 条重收口）。
+
+| 对象 | 处置 |
+|---|---|
+| `DRW-0008` rev4 | 给 `arch/ARCH-0001.md` 补 `codist-arch` 机器块（rev2 正文的 42 模块快照，不声称完整），EP-01/wiring/`T03/C-02` 改到真实路径 `arch/ARCH-0001.md`；closure L1 的 `T03/C-02` 退出 1 消失 |
+| `DRW-0003` rev14 | `@2`→`@5`；交付物补 `req_refs`、AC-72 真跑、有序 `resolution_by`、e2e 同签名、新增 EP-03 让 `ledger verify --full` 步骤解析；scope/wiring from-to/负例不动 |
+| `DRW-0002` rev22 | `@2`→`@5`；钉 PRD rev17；按 operator B-1① 把 REQ-73 从 scope、REQ-73/AC-92 从 scope 与 T11 traces 移出；T11 改为 REQ-61/AC-78（handover 数据模型 / 属主派生规则①的数据来源），REQ-73/AC-92 的职责落 `DRW-0004` rev3 的 T01/T03/T05；handover `prd_checks` 的 `capability_ref` 从 `#REQ-62` 改 `#REQ-70` |
+| 工具 | codex round9 三条 P1 修完；`E_STEP_CMD_UNRESOLVED` 的单文件 `path_prefix` 解析缺陷修正；`milestone.closed` 改为 append-only 重收口（同证据幂等、证据变了追加、check 取最新） |
+
+**明确欠账**（owner + 到期见 `docs/TODO.md`）：ARCH-0001 机器块未覆盖 rev2 之后新增模块；
+`check_registration` 在“候选稿未注册”时的 `handover` 时序误判；M1 的
+`event_digest_matches` 仍为 `false`（DRW-0002 升版的授权后果，重收口 M1 需新事件、不在本轮预算）；
+DRW-0001 重签与 claims 条款级细判；REQ-74 三条实现缺口；`--help` 弱证据。
