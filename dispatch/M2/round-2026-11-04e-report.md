@@ -78,7 +78,7 @@ T05 收据补记 `dispatch/DRW-0004/T05/receipt.md` §6。
 
 | 提交 | 内容 |
 |---|---|
-| `0ebd9a0` | **两图 + 账本 + 重收口 + 文档**：`DRW-0004` rev4（机器块、`rev4.json`、REGISTRY）、`DRW-0002` rev24（机器块、`rev24.json`、REGISTRY）、账本 139–143、`docs/closure/M2.json`、两段干跑记录、两份评审记录、T05 收据补记、`PROGRESS`、`docs/TODO.md`、设计 §12、评审 §5、`HANDOFF_TWO_MACHINES` §0/§1/§1.7 |
+| `0ebd9a0` | **两图 + 账本 + 重收口 + 文档**：`DRW-0004` rev4（机器块、`rev4.json`、REGISTRY）、`DRW-0002` rev24（机器块、`rev24.json`、REGISTRY）、账本 139–143、`docs/closure/M2.json`、两段干跑记录、两份评审记录、T05 收据补记、`PROGRESS`、`docs/TODO.md`、设计 §8 第 11 条 + §12、评审 §5、`HANDOFF_TWO_MACHINES` §0/§1/§1.7 |
 | 本轮报告提交 | 本报告 + `round12-prompt.md` + `round12-codex.md`（提交号以 `git log` 为准） |
 
 （未 push、未重启 DSH。）
