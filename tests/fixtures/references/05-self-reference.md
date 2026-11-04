@@ -5,7 +5,7 @@
 ```codist-drawing
 {
   "schema": "codist/drawing@4",
-  "drawing_id": "DRW-0011",
+  "drawing_id": "DRW-0091",
   "revision": 1,
   "title": "引用既有入口夹具",
   "milestone": "M2",
@@ -84,7 +84,7 @@
         "id": "EP-01",
         "kind": "cli",
         "ref": {
-          "drawing_id": "DRW-0011",
+          "drawing_id": "DRW-0091",
           "revision": 1,
           "entrypoint": "EP-01"
         },

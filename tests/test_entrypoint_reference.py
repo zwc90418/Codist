@@ -3,7 +3,7 @@
 四层收据：
 
 - **真 CLI 正/反例**（``tests/fixtures/references/*.md``）：静态夹具、``--root .``
-  跑真仓库；``@4``、钉 PRD-0001 rev16、drawing_id 一律 DRW-0011/rev1，只有目标缺陷
+  跑真仓库；``@4``、钉 PRD-0001 rev16、drawing_id 一律 DRW-0091/rev1，只有目标缺陷
   不同。每组反例只报一条目标码。
 - **内存正例**：``validate_machine`` 收 ``referenced_drawings=`` 与
   ``registry_entries=``，把被引用图内容直接传进去（表驱动路径）。
@@ -196,7 +196,7 @@ class ReferenceFixtureCliTest(unittest.TestCase):
             block = fixture_block(name)
             with self.subTest(fixture=name):
                 self.assertEqual(block["schema"], "codist/drawing@4")
-                self.assertEqual(block["drawing_id"], "DRW-0011")
+                self.assertEqual(block["drawing_id"], "DRW-0091")
                 self.assertEqual(block["revision"], 1)
                 self.assertEqual(block["prd"]["id"], "PRD-0001")
                 self.assertEqual(block["prd"]["rev"], 16)

@@ -1,0 +1,16 @@
+B2a flow suite (PYTHONPATH=src):
+  py -m unittest tests.test_flow_model tests.test_flow_ladder tests.test_flow_dependency_gate
+  Ran 53 tests ... OK
+
+Workspace full suite:
+  py -m unittest discover -s tests -t .
+  Ran 1476 tests ... FAILED (failures=7)
+
+All 7 failures are tests.test_entrypoint_reference.ReferenceFixtureCliTest
+(E_REVISION_REWRITTEN: ledger already has DRW-0011 rev1 with a different
+drawing_hash). External cause: supervisor registered drawings/DRW-0011.md rev1
+at 06:51 (drawing.validated seq 161, drawing_hash=ebd3d7c8...); the fixture
+files hardcode drawing_id=DRW-0011 and use --root . .
+
+Full suite excluding that one module (B2a code self-check):
+  Ran 1426 tests ... OK
