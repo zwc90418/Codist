@@ -122,17 +122,26 @@ py -m codist.sources check --prd prd/PRD-0001.md
 
 ## 6 git status --porcelain（实际输出，最终）
 
+A2 收尾时（督导 `a50b646` 提交报告前）：
+
 ```
  M dispatch/M3/A2/report.md
 ```
 
-> 说明：本轮施工会话**没有执行任何 Git 写操作**。评审期间督导并发完成了
+督导 `a50b646 A2 报告回填：督导合并后的最终状态` 提交报告后，工作区实际为：
+
+```
+?? dispatch/M3/A3/
+```
+
+> 说明：`dispatch/M3/A3/` 是督导的下一轮派工，施工会话**没有进入、没有读取、
+> 没有修改**它。本轮施工会话**没有执行任何 Git 写操作**。评审期间督导并发了
 > `893e908 M3 前置 A2: claims 条款级 + strict + 1129 条回填（1317 tests）`，
 > 该提交包含 `reqdiscuss/codist/claims.json` 的合并（proposed → 正式，schema
 > `codist/source-claims@2`，1129 条）与 `dispatch/M3/A2/supervisor-verify.md`；
-> 因此现在工作区只剩本报告自身的一处未提交编辑。合并/提交是督导动作，不是
-> 施工会话动作；本轮未改 `drawings/**`、`prd/**`、`reqdiscuss/**` 正文、账本，
-> 也未执行 `git add/commit/stash/checkout/push`。
+> 后续 `a50b646` 提交了本报告。合并/提交是督导动作，不是施工会话动作；本轮
+> 未改 `drawings/**`、`prd/**`、`reqdiscuss/**` 正文、账本，也未执行
+> `git add/commit/stash/checkout/push`。
 >
 > 合并前（本轮施工会话自己的改动）的 status 为：
 >
@@ -148,7 +157,7 @@ py -m codist.sources check --prd prd/PRD-0001.md
 >
 > `git diff --name-only HEAD -- drawings prd reqdiscuss ledger` 为空（相对合并后
 > HEAD）；`git ls-files --others --exclude-standard -- drawings prd reqdiscuss ledger`
-> 为空。
+> 为空（`dispatch/M3/A3/` 不在受保护目录）。
 
 ## 7 给督导的合并步骤
 
