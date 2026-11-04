@@ -30,7 +30,7 @@ cd Codist
 | M2 图（最新注册） | 7 张全 `audit 0`：`DRW-0003` **rev14**（`@5`，`5b981b40…`，seq 130/131）、`DRW-0004` rev3（`@4`，`975adec8…`，119/120）、`DRW-0005` rev5（`@4`，`d05a0f83…`，115/116）、`DRW-0007` rev3（`@5`，`68d02b9c…`，126/127）、`DRW-0008` **rev4**（`@5`，`aafd1854…`，128/129）、`DRW-0009` rev2（`@4`，`48680a97…`，117/118）、`DRW-0010` rev3（`@5`，seq 122/123） |
 | 其它已注册图 | `DRW-0001` rev25（`@2`，红线不动）、`DRW-0002` **rev22**（`@5`，`e5dc4c5c…`，seq 132/133；M1 图，按 operator B-1① 授权升版） |
 | 账本 | **134 条事件**（append-only；`ledger/current.jsonl` 是唯一真值；seq 108 = 旧 M2 收口（历史、未改）；**seq 134 = 新 M2 收口**） |
-| 测试 | **1243 个离线测试，0 skip**（第 10 轮收口后复跑；起点 1234，新增 9 条工具回归） |
+| 测试 | **1246 个离线测试，0 skip**（第 10 轮收口后复跑；起点 1234，新增 12 条工具回归） |
 | 门禁 | `ledger verify --full` / `plan --check` / `claims check` / `sources check --prd` / `portability check --all`（清理 0、冻结 69）/ 9 张图 `drawing check --stage list` = **全 exit 0**（2026-11-04 第 10 轮复核） |
 | M1 收口摘要 | seq 75 历史值 `ea5c7ec5…`；DRW-0002 rev22 改变了 M1 的证据面，`event_digest_matches` 仍为 `false`。本轮**不重收口 M1**（预算只给 M2 一条 `milestone.closed`；是否重收口 M1 归 operator，见 `docs/TODO.md`） |
 | M2 收口摘要 | **`milestone.closed` seq 134，`evidence_digest = 20bd7597…`；`event_digest_matches = true`、`gaps = []`、`ok = true`**（L0 24 REQ / 24 AC；L1 77 任务证据 / 24 AC 证据）。旧 seq 108（`568d71b3…`）原样保留为历史 |

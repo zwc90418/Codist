@@ -454,9 +454,10 @@ authority；确需双属主时用 `resolution_by` 记录解析归属”，它对
 | `DRW-0008` rev4 | 给 `arch/ARCH-0001.md` 补 `codist-arch` 机器块（rev2 正文的 42 模块快照，不声称完整），EP-01/wiring/`T03/C-02` 改到真实路径 `arch/ARCH-0001.md`；closure L1 的 `T03/C-02` 退出 1 消失 |
 | `DRW-0003` rev14 | `@2`→`@5`；交付物补 `req_refs`、AC-72 真跑、有序 `resolution_by`、e2e 同签名、新增 EP-03 让 `ledger verify --full` 步骤解析；scope/wiring from-to/负例不动 |
 | `DRW-0002` rev22 | `@2`→`@5`；钉 PRD rev17；按 operator B-1① 把 REQ-73 从 scope、REQ-73/AC-92 从 scope 与 T11 traces 移出；T11 改为 REQ-61/AC-78（handover 数据模型 / 属主派生规则①的数据来源），REQ-73/AC-92 的职责落 `DRW-0004` rev3 的 T01/T03/T05；handover `prd_checks` 的 `capability_ref` 从 `#REQ-62` 改 `#REQ-70` |
-| 工具 | codex round9 三条 P1 修完；`E_STEP_CMD_UNRESOLVED` 的单文件 `path_prefix` 解析缺陷修正；`milestone.closed` 改为 append-only 重收口（同证据幂等、证据变了追加、check 取最新） |
+| 工具 | codex round9 三条 P1 修完；round9b 的负数取值/缺值签名碰撞、round10 的“`@5` 引用最终契约不可证”两条 P1 也已修；`E_STEP_CMD_UNRESOLVED` 的单文件 `path_prefix` 解析缺陷修正；`milestone.closed` 改为 append-only 重收口（同证据幂等、证据变了追加、check 取最新） |
 
-**明确欠账**（owner + 到期见 `docs/TODO.md`）：ARCH-0001 机器块未覆盖 rev2 之后新增模块；
-`check_registration` 在“候选稿未注册”时的 `handover` 时序误判；M1 的
-`event_digest_matches` 仍为 `false`（DRW-0002 升版的授权后果，重收口 M1 需新事件、不在本轮预算）；
+**明确欠账**（owner + 到期见 `docs/TODO.md`）：codex round10 的 P1-1（无 wiring 入口重复声明既有 CLI 的
+`created_by`，4 个入口）需要 operator 定口径/预算，见 `dispatch/M2/round-2026-11-04c-blocked.md`；
+ARCH-0001 机器块未覆盖 rev2 之后新增模块；`check_registration` 在“候选稿未注册”时的 `handover` 时序误判；
+M1 的 `event_digest_matches` 仍为 `false`（DRW-0002 升版的授权后果，重收口 M1 需新事件、不在本轮预算）；
 DRW-0001 重签与 claims 条款级细判；REQ-74 三条实现缺口；`--help` 弱证据。

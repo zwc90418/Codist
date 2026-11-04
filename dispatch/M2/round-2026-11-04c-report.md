@@ -6,13 +6,16 @@
 >   新 `milestone.closed` **seq 134**（`evidence_digest=20bd7597…`），旧 seq 108（`568d71b3…`）原样保留为历史、不删。
 > - **三张图全部落地**：`DRW-0008` rev4（closure L1 的 `T03/C-02` 退出 1 修掉）、`DRW-0003` rev14（audit **43 → 0**）、
 >   `DRW-0002` rev22（audit **126 → 0**；其中 22 条是 `E_STEP_CMD_UNRESOLVED` 的判定缺陷，先修工具再消）。
-> - **codex round9 补跑到了**：P0 = 0，**P1 = 3**（discover 缺值误放行、引用链加载接缝、`@5` 引用形式顺序）；
->   三条已在 `649d4e5` 修完，并补了 9 条回归测试。round9b/round10 复审见 §5（状态按轮末实况写）。
+> - **codex 共三轮**：round9 补跑到 P0=0 / **P1=3**（已修 `649d4e5`）；round9b 复核又抓到 1 条 P1
+>   （负数取值与缺值签名碰撞，已修 `34936b6`）；round10 给出 **P0=0 / P1=2**——P1-2（历史引用缺 md 时
+>   `@5` 整链静默跳过）已修 `34936b6`，**P1-1（新增无 wiring 入口重复声明既有 CLI 的 created_by）
+>   未关闭**，见 `round-2026-11-04c-blocked.md`。
 > - **账本 127 → 134**：3 条 `operator.override`（128/130/132）+ 3 条 `drawing.validated`（129/131/133）
 >   + 1 条 `milestone.closed`（134）。本轮授权的 7 条 override 用了 6 条（round9 的 122/124/126 + 本轮的 128/130/132），余 1 条未用。
 > - **门禁与测试**：`ledger verify --full` / `plan --check` / `claims check` / `sources check --prd` /
->   `portability check --all` 全 exit 0；9 张图 `--stage list` 全 `[]`；全量 **1243 tests OK**（起点 1234，新增 9 条）。
-> - **没有 operator 阻塞项**：本轮不需要 `round-2026-11-04c-blocked.md`；仍未关闭的都是有 owner/到期的欠账（§6）。
+>   `portability check --all` 全 exit 0；9 张图 `--stage list` 全 `[]`；全量 **1246 tests OK**（起点 1234，新增 12 条）。
+> - **operator 阻塞 1 条**：codex round10 的 P1-1 需要口径/预算决定，见 `round-2026-11-04c-blocked.md`；
+>   **本轮不声称“codex 无未处置 P1”**。
 
 ## 1. 每张图 audit 前后与 override 序号
 
@@ -23,11 +26,12 @@
 | DRW-0002（`@2` rev21 → **`@5` rev22**） | **126**（修复工具后实测 104） | **0** | **132 / 133** | `@5 rev22` | 钉 PRD rev17；按 B-1① 只删 `REQ-73`/`AC-92`（T11 改 REQ-61/AC-78，职责落 DRW-0004 rev3）；handover `prd_checks` `#REQ-62`→`#REQ-70`；47 个交付物补 `req_refs`；EP-01/EP-07 有序链；EP-09/10/11 与 AC 步骤 |
 | DRW-0004/0005/0009（`@4` 只读） | 0 / 0 / 0 | 0 / 0 / 0 | 未动 | 未动 | 只读兼容 |
 | DRW-0007 / DRW-0010（`@5`） | 0 / 0 | 0 / 0 | 未动 | 未动 | 第 9 轮已注册 |
-| DRW-0001（`@2`，M1 红线） | 119 | 119 | 未动 | 未动 | 不动 |
+| DRW-0001（`@2`，M1 红线） | 119 | **101**（文件一字未动；工具修复消化 18 条 `E_STEP_CMD_UNRESOLVED`，仍非 0） | 未动 | 未动 | 不动 |
 
 **一处必须写清的口径**：`DRW-0002` 的 audit 基线 126 里有 27 条 `E_STEP_CMD_UNRESOLVED`；本轮先修了
 `_module_names` 的缺陷（单文件 `path_prefix` 被拼成 `codist.plan.py`，导致“已声明模块”的命令永远解析不到），
-修复后实测 104，再改图消到 0。报告不把“工具修复消掉的 22 条”算成图内改动。
+修复后实测 104，再改图消到 0。报告不把“工具修复消掉的 22 条”算成图内改动。同一修复也让**未动的**
+`DRW-0001` 从 119 降到 101（18 条 step 未解析消失，文件字节未变、仍非 0），这是工具口径修正的连带事实。
 
 ## 2. 做了什么（按阶段）
 
@@ -47,7 +51,9 @@
 | `1d4682a` | `DRW-0003` rev14（override 130 / validated 131） |
 | `79b487d` | `DRW-0002` rev22（override 132 / validated 133） |
 | `418fe18` | M2 重收口：`milestone.closed` seq 134（`20bd7597…`）+ `docs/closure/M2.json` + `PROGRESS` |
-| 本轮最后一个提交 | P5 文档 + 本报告 |
+| `1f0cec0` | P5 文档 + 本报告 + 三张图的 audit 基线 JSON |
+| `34936b6` | 工具修复（round9b/round10）：负数取值不再当缺值、`@5` 引用最终契约不可证时 fail-closed |
+| 本轮最后一个提交 | 本报告/blocked 的复核结论回填（提交号以 `git log` 为准） |
 
 ## 4. 可复核收据（本轮末实跑）
 
@@ -59,7 +65,7 @@
 | 9 张图 `drawing check --stage list` | 全 `[]`、exit 0 |
 | `ledger verify --full` | exit 0（134 条） |
 | `plan --check` / `claims check` / `sources check --prd` / `portability check --all` | 全 exit 0（portability：清理 0、冻结 69） |
-| 全量 `unittest discover -s tests -t .` | **Ran 1243 tests / OK** |
+| 全量 `unittest discover -s tests -t .` | **Ran 1246 tests / OK** |
 | `codist.arch check arch/ARCH-0001.md` | exit 0（修复前 exit 2 `E_ARCH_BLOCK_MISSING`） |
 | `DRW-0008/T03/C-02` 实跑 | exit 0（修复前 exit 1） |
 
@@ -76,20 +82,27 @@
 | P2 | 设计 §9.3 的错误码映射按实现改写（→ 漏跳 `E_ENTRY_CROSS_AUTHORITY`、重复/自跳/超限/成环 `E_RESOLUTION_CHAIN`、引用目标 `E_ENTRY_REF_RESOLUTION`）；状态文档随 P5 更新 |
 | 复核 | 见 `round9b-codex.md`（§5.2） |
 
-### 5.2 round9b / round10（本轮新复审）
+### 5.2 round9b（三条 P1 的处置复核）
 
-| 轮次 | 状态（轮末实况） |
+| 项 | 结论 / 处置 |
 |---|---|
-| round9b（三条 P1 的处置复核） | 已发起只读复审，输出 `round9b-codex.md`；**轮末仍在运行**，未拿到结论 → 不声称“已复评通过”，见 §6 欠账 |
-| round10（三张图 + 重收口 + 预算 + 缩范围） | 已发起只读复审，输出 `round10-codex.md`；**轮末仍在运行**，未拿到结论 → 不声称“无未处置 P0/P1”，见 §6 欠账 |
+| 结论 | P0 = 0，**P1 = 1**：缺值哨兵把 argparse 接受的负数（`--durations -1`）也当缺值，和“`-v` 注入后真实退 2”的命令签名碰撞，仍误认 AC 已执行 |
+| 处置 | `_is_option_value` 接受负数取值；`_covers` 对含缺值哨兵的签名直接返回 False（双保险）；新增正/反例（`34936b6`） |
 
-> 按派发口径：拿不到结论就写“拿不到 + 原因”，不把 `.err` 当结论。两个 `.err` 只是探测输出。
+### 5.3 round10（三张图 + 重收口 + 预算 + 缩范围）
 
-## 6. 仍未关闭 / 欠账（不是本轮阻塞）
+| 项 | 结论 / 处置 |
+|---|---|
+| 结论 | P0 = 0，**P1 = 2**；另 P2/建议若干（含“沙箱跑不了完整 closure check”） |
+| P1-1 | **未关闭**：`DRW-0002` EP-09/10/11、`DRW-0003` EP-03 是为让步骤命令解析而新增的无 wiring 入口，`created_by` 重新声明了既有已注册 CLI（`DRW-0001` rev25 EP-04/EP-02）的创建者，与 `DRW-0005` rev5 已关闭的“既有入口换属主”同类。干净修法要么超预算（还差 3 条 override + 第 2 条重收口），要么动 `DRW-0001`（红线），要么 operator 定口径 → 见 `round-2026-11-04c-blocked.md` |
+| P1-2 | 已修（`34936b6`）：历史引用缺对应版本 md 时，`@5` 最终入口整链会静默放行 → 现在按**声明** schema fail-closed（`E_ENTRY_REF_RESOLUTION`）；`@4` 引用与 audit 的 @4 旧口径不变 |
+| 复核注 | codex 的只读沙箱无法创建临时文件，完整 `closure check` 在它那边中止；我方本地实跑见 §4 |
+
+## 6. 仍未关闭 / 欠账
 
 | 项 | owner | 到期 |
 |---|---|---|
-| round9b / round10 复审结论未回（进程仍在跑） | supervisor | 下一轮开工第一件事 |
+| **codex round10 P1-1**：无 wiring 入口重复声明既有 CLI 的 `created_by`（4 个入口）；见 `round-2026-11-04c-blocked.md` | operator | 本轮（选 A/B/C/E） |
 | `ARCH-0001` 机器块只覆盖 rev2 的 42 模块（rev2 后新增模块未进块） | supervisor | 下一次 ARCH 升版 / `codist.arch register` 前 |
 | `check_registration` 在“别的图已起草未注册”时会让指向它的 `handover` 失效（可能出现假的 `E_OWNER_DUPLICATE`） | supervisor | 下一次多图并行起草轮开工前 |
 | M1 的 `event_digest_matches` 仍为 `false`（DRW-0002 rev22 的授权后果；重收口 M1 需新 `milestone.closed`，不在本轮预算） | operator | M2 之后第一个维护轮 |
