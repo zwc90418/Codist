@@ -299,6 +299,18 @@ class DiscoverCoverageTest(unittest.TestCase):
                     ["E_AC_NOT_EXECUTED"],
                 )
 
+    def test_negative_option_value_is_a_value_not_a_missing_one(self) -> None:
+        """codex round9b P1：argparse 接受 ``--durations -1``；不能把负数当缺值。"""
+        command = "{python} -m unittest tests.test_arch_schema --durations -1"
+        self.assertEqual(self._with_ac(command, command), [])
+        self.assertEqual(
+            self._with_ac(
+                command,
+                "{python} -m unittest tests.test_arch_schema --durations -v -1",
+            ),
+            ["E_AC_NOT_EXECUTED"],
+        )
+
     def test_target_with_extra_options_is_not_covered(self) -> None:
         self.assertEqual(
             self._with_ac(

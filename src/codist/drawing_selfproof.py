@@ -60,6 +60,13 @@ _DEFAULT_PATTERN = "test*.py"
 #: “给了带值选项但没给值”的哨兵。真实 unittest 会在 argparse 阶段退 2，
 #: 这种命令**不能**按默认值当成覆盖整个范围（codex round9 P1-1）。
 _MISSING_VALUE = "\x00<missing>"
+#: argparse 也接受负数当取值（例如 ``--durations -1``）；不能把 ``-1`` 当成缺值。
+_NEGATIVE_NUMBER = re.compile(r"-\d+(?:\.\d+)?")
+
+
+def _is_option_value(token: str) -> bool:
+    """该 token 能否作为带值选项的取值：非选项 token，或 argparse 接受的负数。"""
+    return not token.startswith("-") or bool(_NEGATIVE_NUMBER.fullmatch(token))
 
 _CommandKey = tuple[str, tuple[str, ...], tuple[tuple[str, str], ...]]
 
@@ -79,7 +86,7 @@ def _unittest_key(tokens: list[str]) -> tuple[tuple[str, ...], tuple[tuple[str, 
     while position < len(tokens):
         token = tokens[position]
         if token in UNITTEST_VALUE_OPTS:
-            if position + 1 < len(tokens) and not tokens[position + 1].startswith("-"):
+            if position + 1 < len(tokens) and _is_option_value(tokens[position + 1]):
                 options.append((token, tokens[position + 1]))
                 position += 2
             else:
@@ -325,6 +332,12 @@ def _covers(
     其他命令必须逐参数相同（含顺序与重复）。
     """
     if not step or not target or step[0] != target[0]:
+        return False
+    # 缺值选项的命令在真实 CLI 里退 2，永远不能当成“执行过”目标命令
+    # （codex round9b P1：合法负数取值与缺值混叠时也不能放行）。
+    if any(value == _MISSING_VALUE for _option, value in step[2]) or any(
+        value == _MISSING_VALUE for _option, value in target[2]
+    ):
         return False
     if step[0] != "unittest":
         return step[1] == target[1] and step[2] == target[2]
@@ -1044,6 +1057,23 @@ def check_references(
                 )
                 continue
             final_version = schema_version(final_view.get("schema"))
+            declared_version = schema_version(block.get("schema"))
+            if (
+                final_version is None
+                and declared_version is not None
+                and declared_version >= 5
+            ):
+                # @5 的引用承诺“逐跳可核”；最终入口的契约版本/声明序 wiring 不可证时
+                # 不能静默当成 legacy 放行（codex round10 P1-2）。只对**本图声明 @5**
+                # 生效：`audit` 把 @4 老图按 @5 体检时，旧引用仍按 @4 口径。
+                add(
+                    findings,
+                    "E_ENTRY_REF_RESOLUTION",
+                    f"{path}/ref",
+                    f"引用链最终入口 {final_label} 的契约版本不可证（可信 view 缺原图 "
+                    "schema/声明序 wiring）；@5 引用不能按未知版本放行",
+                )
+                continue
             if final_version is not None and final_version >= 5:
                 # 引用跳也要核整条链：最终入口若是 @5，它的 resolution_by 必须与
                 # 那张图自己的可达链逐项相等（中间跳的链由各自注册时的校验保证）。

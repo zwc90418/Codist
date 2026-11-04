@@ -456,7 +456,11 @@ class ReferenceCheckTest(unittest.TestCase):
             edge.update(id="W-99", to="extra#run")
             block["architecture"]["wiring"].append(edge)
             block["architecture"]["entrypoints"][0]["resolution_by"] = order
-            return reference_codes(block, references())
+            # 最终入口声明为 @4：本用例只测“本图引用形式自己的顺序”，
+            # 不让 @5 最终入口的整链复核（另一条用例）抢答。
+            final = referenced_drawing()
+            final["schema"] = "codist/drawing@4"
+            return reference_codes(block, references(final))
 
         self.assertEqual(codes_for(["T01", "T99"]), [])
         self.assertEqual(codes_for(["T99", "T01"]), ["E_RESOLUTION_ORDER"])
@@ -490,6 +494,18 @@ class ReferenceCheckTest(unittest.TestCase):
             reference_codes(memory_block(), references(final_view(["T02", "T01"]))),
             ["E_ENTRY_REF_RESOLUTION"],
         )
+
+    def test_at5_reference_cannot_pass_when_target_contract_is_unknown(self) -> None:
+        """codex round10 P1-2：@5 引用的最终入口缺 schema/声明序 wiring 时，失败方向是拒绝。"""
+        block = memory_block()
+        block["schema"] = "codist/drawing@5"
+        self.assertEqual(reference_codes(block, references()), ["E_ENTRY_REF_RESOLUTION"])
+
+    def test_at4_reference_keeps_legacy_unknown_target_semantics(self) -> None:
+        """@4 引用只做现状核验：最终 view 没有 schema 时仍按旧口径放行。"""
+        block = memory_block()
+        self.assertEqual(block["schema"], "codist/drawing@4")
+        self.assertEqual(reference_codes(block, references()), [])
 
 
 class ChainRegistrationTest(unittest.TestCase):
