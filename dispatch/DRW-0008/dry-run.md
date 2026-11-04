@@ -36,3 +36,17 @@ rev2 只补 docs/DRAWING-CODES.md 的 owners 条目，把 0002 rev20 释放的�
 
 rev3 钉 PRD-0001 rev17；未删任何 AC/REQ、未改 scope、未动 wiring 的 from/to 与负例。
 
+## DRW-0008 rev4 缺口（closure L1：T03/C-02 实测退出 1）
+
+7. `T03/C-02` 的命令指向仓库根 `ARCH-0001.md`，该文件不存在；closure L1 实测**退出 1**，期望 0。
+8. `arch/ARCH-0001.md` 里没有 `codist-arch` 机器块（`E_ARCH_BLOCK_MISSING`）；即使把路径改对，入口仍会退 2。
+
+## DRW-0008 rev4 处置
+
+| # | 缺口 | 处置 |
+|---|---|---|
+| 7 | 入口命令指向不存在的文件 | 入口 `invoke`/`e2e`、11 条 wiring 的 `e2e` 与 `T03/C-02` 共 14 处命令全部收敛到真实路径 `arch/ARCH-0001.md`；`T03/C-02` 的 `expect_exit` 仍为 0，实跑 exit 0 |
+| 8 | ARCH 文件缺机器块 | 给 `arch/ARCH-0001.md` 追加唯一 `codist-arch` 机器块（`codist/arch@1`、13 个组件、6 层闭集、§2.1 的 42 模块映射、`D1…D10`、`ADR-001…012`），`py -m codist.arch check arch/ARCH-0001.md` 实测 exit 0 |
+
+rev4 钉 PRD-0001 rev17（hash 不变）；未删任何 AC/REQ、未改 scope、未动 wiring 的 from/to 与负例（`tests/fixtures/arch/bad.md`）。
+
