@@ -58,6 +58,14 @@ def reissue_at2(block: dict, revision: int | None = None) -> dict:
     copy_block = copy.deepcopy(block)
     copy_block["schema"] = "codist/drawing@2"
     copy_block["revision"] = block["revision"] if revision is None else revision
+    # ``ref`` 是 ``@4`` 起才有的入口形式：``@2`` 的机器块表达不了“引用既有入口”，
+    # 结构层会按未定义字段拒。隔离副本要验的是 ``@2`` 的旧口径（结构/追溯/架构/接线/
+    # 步骤），语义层（REQ-62/REQ-69/引用）在 ``@3`` 起才跑，所以引用入口在这里整条去掉。
+    entries = (copy_block.get("architecture") or {}).get("entrypoints")
+    if isinstance(entries, list):
+        copy_block["architecture"]["entrypoints"] = [
+            entry for entry in entries if not isinstance(entry.get("ref"), dict)
+        ]
     # @5 的 resolution_by 是数组；@2 只接受单字符串。隔离副本是“把现行图按 @2 重放”，
     # 所以要把多跳数组降成单跳字符串（取第一跳），否则结构层会先报 E_TYPE_MISMATCH。
     for entry in (copy_block.get("architecture") or {}).get("entrypoints") or []:

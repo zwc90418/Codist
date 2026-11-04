@@ -20,7 +20,12 @@ from typing import Any, Callable, Iterable, Mapping
 from .drawing_arch import check_architecture, check_wiring
 from .drawing_artifact import check_artifacts
 from .drawing_graph import check_graph, check_traces
-from .drawing_selfproof import check_deliverable_trace, check_references, check_selfproof
+from .drawing_selfproof import (
+    check_deliverable_trace,
+    check_entrypoint_relabels,
+    check_references,
+    check_selfproof,
+)
 from .drawing_schema import (
     add,
     arch_of,
@@ -57,6 +62,8 @@ def run_checks(
     prd_versions: set[int] | None = None,
     referenced_drawings: Mapping[str, dict] | None = None,
     registry_entries: Iterable[dict] | None = None,
+    registered_entrypoints: Iterable[Mapping[str, object]] | None = None,
+    milestone_ranks: Mapping[str, int] | None = None,
     as_if_version: int | None = None,
     resolve_target: Callable[[str], Any] | None = None,
 ) -> None:
@@ -93,6 +100,13 @@ def run_checks(
             findings,
             referenced=referenced_drawings,
             registry_entries=registry_entries,
+            milestone_ranks=milestone_ranks,
+            as_if_version=as_if_version,
+        )
+        check_entrypoint_relabels(
+            block,
+            findings,
+            registered_entrypoints=registered_entrypoints,
             as_if_version=as_if_version,
         )
         check_artifacts(block, findings)

@@ -177,7 +177,10 @@ class OwnerHandoverTest(unittest.TestCase):
         remaining = " ".join(entry["invoke"] for entry in revision["architecture"]["entrypoints"])
         for command in released:
             self.assertNotIn(command, remaining)
-        still_there = " ".join(entry["invoke"] for entry in second_entries.values())
+        # 引用形式的入口（``ref``）不创建命令，也没有 ``invoke``：只比对创建形式的入口。
+        still_there = " ".join(
+            entry["invoke"] for entry in second_entries.values() if "invoke" in entry
+        )
         for command in released:
             self.assertIn(command, still_there)
 

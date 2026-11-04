@@ -33,7 +33,9 @@ from .drawing import (
     CheckModule,
     _unreachable_ac_findings,
     load_checker,
+    load_milestone_ranks,
     load_referenced_drawings,
+    load_registered_entrypoints,
     read_document,
     test_target_resolver,
 )
@@ -68,6 +70,8 @@ def audit_block(
     prd_versions: Iterable[int] | None = None,
     referenced: Mapping[str, dict] | None = None,
     registry_entries: Iterable[dict] | None = None,
+    registered_entrypoints: Iterable[Mapping[str, Any]] | None = None,
+    milestone_ranks: Mapping[str, int] | None = None,
     prd_events: Iterable[dict] | None = None,
     prd_entries: Iterable[dict] | None = None,
     artifact_dir: str | Path | None = None,
@@ -109,6 +113,8 @@ def audit_block(
             prd_versions=set(prd_versions or ()),
             referenced_drawings=referenced,
             registry_entries=registry_entries,
+            registered_entrypoints=registered_entrypoints,
+            milestone_ranks=milestone_ranks,
             as_if_version=AS_IF_VERSION,
             resolve_target=resolve_target,
         )
@@ -174,6 +180,10 @@ def audit_drawing(root: str | Path, target: str, *, strict: bool = True) -> dict
         prd_versions=prd_versions,
         referenced=load_referenced_drawings(block, root, events),
         registry_entries=load_registry(root),
+        registered_entrypoints=load_registered_entrypoints(
+            root, events, exclude_drawing_id=block.get("drawing_id")
+        ),
+        milestone_ranks=load_milestone_ranks(root),
         prd_events=events,
         prd_entries=prd_registry,
         artifact_dir=Path(root) / "prd",

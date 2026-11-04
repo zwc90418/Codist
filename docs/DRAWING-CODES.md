@@ -156,6 +156,15 @@
 
 `@3` 起生效（REQ-62 / REQ-69 / REQ-71）：交付物必须回指 REQ，认领的 command 型 AC 必须被本任务步骤实际执行；图纸声明必须与事实一致；显式声明的产物必须有人生产、有人消费、顺序成立。`@4` 起 `architecture.entrypoints[]` 可以用 `ref` 引用别的已注册图纸里已登记的入口：被引用入口必须真实、可读、未被改写，本图与被引用图之间必须有依赖边，引用链不得回到本图。`@5` 起创建形式的入口用 `resolution_by` **有序字符串数组**声明多跳解析链（REQ-90 / AC-109）：第 i 项必须是入口可达链上第 i 个外部属主（首次触达、去重、去掉 `created_by`），最多 8 跳，顺序不符/漏跳/多跳/重复/未知任务/成环都拒；`@1–@4` 仍是单字符串，只读兼容。
 
+**`@5` 的引用理由（`ref.reason`，operator 2026-11-04T19:18 的 A 授权）**：`ref` 可以指向**更早或同里程碑**的已注册入口，本图与被引用图之间**不要求** handover 边；条件是把理由写进非空的 `ref.reason`（“为什么消费这条既有入口 / 为什么本图没有承载符号”），并且**能证明**被引用入口（直接目标与引用链最终入口）的里程碑不晚于本图——顺序取自 `docs/plan.milestones.json` 的 `after` 闭包（序号 = 祖先个数，划分必须是**全序**）；划分表读不到、条目非法（缺 `id`、`id` 重复、`after` 不是字符串数组、指到未声明前置、成环、或存在并列里程碑）、任一 `milestone` 不在表里、或可信产物没带 `milestone` 时按**不可证**拒绝。缺 reason 或 reason 为空仍按 `E_ENTRY_REF_NO_DEPENDENCY` / `E_ENTRY_REF_CONFLICT` 拒；目标比本图更晚同样拒。两种形态分开判：
+
+- **有 wiring 的引用**（本图有模块承载该入口的落地符号）：`resolution_by` 仍按 `E_ENTRY_REF_CONFLICT` / `E_ENTRY_REF_RESOLUTION` / `E_RESOLUTION_ORDER` 的老口径判，不放宽；
+- **纯消费的引用**（本图没有该入口的 wiring）：`resolution_by` **可省略**（解析归属只在有本地承载符号时才有意义），由 `ref.reason` 承担说明义务；但“允许省略”不等于“填了免检”——填了仍按原口径判类型、未知任务、重复与凑数。
+
+其余校验一律保持：目标图/版本必须已注册、入口必须存在、创建者从原图读、整链逐跳复核（hash/schema/声明序）、环与链长上限拒绝。`@4` 出现 `ref.reason` 仍按未定义字段拒（`E_FIELD_UNKNOWN`），旧语义不扩。
+
+**消费既有命令不等于创建入口（`E_ENTRY_RELABELED`）**：某个创建形式的入口，其 `invoke` 与**另一张已注册图**里的入口**逐字同签名**（同一个 `{python} -m 模块` + 同一串参数，剥掉 `[...]` 可选段），而本图既没有声明或接收该 CLI 模块、这条入口也没有本图 wiring 时，唯一的作用就是让既有步骤命令通过 `E_STEP_CMD_UNRESOLVED`——这必须写成 `ref`（`created_by` 从原图读），写成 `created_by` 就是给既有入口换属主。判据是“逐字同签名”，不是“同 CLI 家族”：同一 CLI 的**不同**子命令/旗标（如 `--write` 与 `--check`）不在本码闭集内，由评审按 REQ-58 判。`tests/test_entry_relabel.py` 锁住正例（ref 通过）、反例（同签名 + `created_by` 被拒）与跨里程碑无依赖边引用的正例。
+
 `W_` 开头的是 warning 码（只提醒，不单独改变拒绝/放行口径），单独列在下面的 warning 表。
 
 “已声明模块”的解析口径（`E_STEP_CMD_UNRESOLVED`）：`architecture.modules[].path_prefix` 既可以是包目录（`src/codist/demo` → `codist.demo`），也可以是单文件（`src/codist/plan.py` → `codist.plan`）；两种都按点号模块名参与判定。判定实现只做“`src` 前缀剥离 + 目录拼接 + `.py` 后缀剥离”，不做 `path_prefix` 的最长前缀归属判定（写权仍由 `ownership` 单独判）。`tests/test_drawing_selfproof.py::ModuleResolutionTest` 锁住文件/目录前缀都解析、未声明模块仍拒。
@@ -206,6 +215,7 @@
 | `E_ENTRY_REF_CYCLE` | 8.16 严判与自证 | 缩短引用链，别让图之间互相引用；环上留一条自己创建的入口 | DRW-0005 |
 | `E_ENTRY_REF_CONFLICT` | 8.16 严判与自证 | 引用形式只写 {id,kind,ref,resolution_by,auth,limits,e2e}：删掉 created_by/invoke、按被引用入口的 kind 对齐、resolution_by 写成非空字符串数组 | DRW-0005 |
 | `E_ENTRY_REF_RESOLUTION` | 8.16 严判与自证 | resolution_by 只写真实认领本入口 wiring.to 的本图 task_id：去掉重复与凑数、补上缺的属主任务 | DRW-0005 |
+| `E_ENTRY_RELABELED` | 8.16 严判与自证 | 消费既有命令不等于创建入口：把该入口改成 ref{drawing_id,revision,entrypoint}（创建者从原图读），或把步骤换成本图入口能解析的命令；同签名 + created_by 是给既有入口换属主 | DRW-0005 |
 | `E_ARTIFACT_UNPRODUCED` | 8.16 严判与自证 | 给该产物补显式 produces（deliverables[].produces）、入口声明或 authority 符号；显式 consumes 指向的产物必须找得到生产者 | DRW-0005 |
 | `E_CONSUME_OUTSIDE_DEPENDENCY` | 8.16 严判与自证 | 把生产者任务加进消费者的 depends_on（传递闭包内即可），或把消费它的步骤移到生产者之后 | DRW-0005 |
 | `E_STEP_CONSUMES_BEFORE_PRODUCE` | 8.16 严判与自证 | 把生产该产物的步骤移到消费步骤之前，或把 produces[].step 指到更早的 run.id | DRW-0005 |
@@ -221,7 +231,7 @@
 
 ## 8.17 体检（audit，只读）
 
-`{python} -m codist.drawing audit <DRW-xxxx|path> [--json] [--root PATH]` 给**已注册**的图出“升级前体检单”：把**版本门**按 `codist/drawing@4` 打开（块本身与 `drawing_hash` 一字不动），跑结构 / 标识 / 装配（声明闭集、八问、裁决记录、关系层）/ 语义（追溯、架构、接线、步骤、严判、产物闭包）/ PRD 一致性，输出 `{drawing, revision, schema, as_if_schema, path, findings[]}`。`schema` 是图上声明的版本，`as_if_schema` 是本次按哪版规则跑的——老图不会因为体检结果被误读成“历史上违规”。
+`{python} -m codist.drawing audit <DRW-xxxx|path> [--json] [--root PATH]` 给**已注册**的图出“升级前体检单”：把**版本门**按 `codist/drawing@5` 打开（块本身与 `drawing_hash` 一字不动），跑结构 / 标识 / 装配（声明闭集、八问、裁决记录、关系层）/ 语义（追溯、架构、接线、步骤、严判、引用、入口换属主、产物闭包）/ PRD 一致性，输出 `{drawing, revision, schema, as_if_schema, path, findings[]}`。`schema` 是图上声明的版本，`as_if_schema` 是本次按哪版规则跑的——老图不会因为体检结果被误读成“历史上违规”。
 
 三条边界（`tests/test_drawing_audit.py` 锁住）：
 

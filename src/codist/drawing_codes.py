@@ -226,6 +226,10 @@ DRAWING_CODES: dict[str, Code] = {
     "E_ENTRY_REF_RESOLUTION": Code(
         "resolution_by 只写真实认领本入口 wiring.to 的本图 task_id：去掉重复与凑数、补上缺的属主任务"
     ),
+    "E_ENTRY_RELABELED": Code(
+        "消费既有命令不等于创建入口：把该入口改成 ref{drawing_id,revision,entrypoint}"
+        "（创建者从原图读），或把步骤换成本图入口能解析的命令；同签名 + created_by 是给既有入口换属主"
+    ),
     # §8.16 产物闭包（REQ-71 / AC-90，@3 起）
     "E_ARTIFACT_UNPRODUCED": Code(
         "给该产物补显式 produces（deliverables[].produces）、入口声明或 authority 符号；"
@@ -295,7 +299,7 @@ _GROUPED_CODES: tuple[tuple[str, tuple[str, ...]], ...] = (
                        "E_ENTRY_REF_UNKNOWN_REVISION", "E_ENTRY_REF_UNKNOWN_ENTRY",
                        "E_ENTRY_REF_CREATOR_UNKNOWN", "E_ENTRY_REF_NO_DEPENDENCY",
                        "E_ENTRY_REF_CYCLE", "E_ENTRY_REF_CONFLICT",
-                       "E_ENTRY_REF_RESOLUTION",
+                       "E_ENTRY_REF_RESOLUTION", "E_ENTRY_RELABELED",
                        "E_ARTIFACT_UNPRODUCED",
                        "E_CONSUME_OUTSIDE_DEPENDENCY", "E_STEP_CONSUMES_BEFORE_PRODUCE",
                        "E_ARTIFACT_UNUSED", "W_ARTIFACT_UNUSED_EXEMPT",

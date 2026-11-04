@@ -270,6 +270,116 @@ def load_referenced_drawings(
     return result
 
 
+def load_milestone_ranks(root: str | Path = ".") -> dict[str, int]:
+    """已确认里程碑的先后序号：``docs/plan.milestones.json`` 的 ``after`` 闭包。
+
+    ``@5`` 的 ``ref.reason`` 只允许替代“更早或同里程碑”引用所需的依赖边，所以判据需要
+    “谁在前谁在后”。序号 = 该里程碑的祖先个数（``after`` 的传递闭包）；于是
+    ``rank(目标) < rank(本图)`` 等价于“目标确实是本图的祖先”，相等即同一里程碑。
+
+    读取是**严格**的：文件读不到、不是合法 JSON、``milestones`` 不是非空数组、条目缺
+    ``id``、``id`` 重复、``after`` 不是字符串数组、``after`` 指到未声明的前置、闭包成环、
+    或划分不是**全序**（存在两条互不可比的里程碑）——一律返回空表。空表表示“先后不可证”，
+    调用方据此拒绝；不在非法输入上猜顺序（codex round11b P2：重复 id 曾让两条里程碑
+    拿到相同序号）。
+    """
+    path = Path(root) / "docs" / "plan.milestones.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return {}
+    raw = data.get("milestones") if is_dict(data) else None
+    if not isinstance(raw, list) or not raw:
+        return {}
+    after: dict[str, list[str]] = {}
+    for item in raw:
+        if not is_dict(item) or not is_str(item.get("id")):
+            return {}
+        milestone = item["id"]
+        if not milestone.strip() or milestone in after:
+            return {}
+        dependencies = item.get("after")
+        if not isinstance(dependencies, list):
+            return {}
+        deps: list[str] = []
+        for dep in dependencies:
+            if not is_str(dep) or not dep.strip():
+                return {}
+            deps.append(dep)
+        after[milestone] = deps
+    for deps in after.values():
+        if any(dep not in after for dep in deps):
+            return {}
+    ancestors: dict[str, set[str]] = {}
+    for milestone in after:
+        seen: set[str] = set()
+        pending = list(after[milestone])
+        while pending:
+            dep = pending.pop()
+            if dep in seen:
+                continue
+            seen.add(dep)
+            pending.extend(after.get(dep, []))
+        if milestone in seen:
+            return {}  # 环：先后不可判
+        ancestors[milestone] = seen
+    ordered = list(after)
+    for index, left in enumerate(ordered):
+        for right in ordered[index + 1:]:
+            if right not in ancestors[left] and left not in ancestors[right]:
+                return {}  # 全序不成立（并列里程碑）：先后不可证
+    return {milestone: len(ancestors[milestone]) for milestone in ordered}
+
+
+def load_registered_entrypoints(
+    root: str | Path = ".",
+    events: Iterable[dict[str, Any]] | None = None,
+    *,
+    exclude_drawing_id: str | None = None,
+) -> list[dict[str, Any]]:
+    """已注册图纸**当前已登记版本**的创建形式入口（``E_ENTRY_RELABELED`` 的对照表）。
+
+    每张图取 ``drawings/REGISTRY.json`` 里最大的 revision，只收**已注册且可信**的机器块
+    （``_read_referenced_drawing``：产物字节对账本 ``json_hash``、或 md 机器块自身 hash
+    与账本事件一致）。读不到 / 核不过的图**不进表**——不拿未注册内容当“既有入口”证据。
+    引用形式的入口（``ref``）自己不创建命令，也不进表（创建者读原图）。
+    ``exclude_drawing_id`` 排除本图自己（本图的入口不能当自己的孪生）。
+    """
+    latest: dict[str, int] = {}
+    for entry in load_registry(root):
+        if not is_dict(entry):
+            continue
+        drawing_id, revision = entry.get("drawing_id"), entry.get("revision")
+        if not is_str(drawing_id) or not isinstance(revision, int) or isinstance(revision, bool):
+            continue
+        if drawing_id == exclude_drawing_id:
+            continue
+        if revision > latest.get(drawing_id, -1):
+            latest[drawing_id] = revision
+    index = _validated_index(events)
+    result: list[dict[str, Any]] = []
+    for drawing_id in sorted(latest):
+        revision = latest[drawing_id]
+        data = _read_referenced_drawing(Path(root), drawing_id, revision, index)
+        if data is None:
+            continue
+        for entrypoint in data.get("entrypoints") or []:
+            if not is_dict(entrypoint) or is_dict(entrypoint.get("ref")):
+                continue
+            if not is_str(entrypoint.get("invoke")):
+                continue
+            result.append(
+                {
+                    "drawing_id": drawing_id,
+                    "revision": revision,
+                    "entrypoint": entrypoint.get("id"),
+                    "invoke": entrypoint.get("invoke"),
+                    "created_by": entrypoint.get("created_by"),
+                }
+            )
+    return result
+
+
 def _ref_target_of(entry: Any) -> tuple[str, int, str] | None:
     """入口引用形式的三元组；不是引用形式或形状不全返回 ``None``。"""
     if not is_dict(entry):
@@ -405,6 +515,7 @@ def _read_referenced_drawing(
             and _block_authentic(markdown, payloads)
         ):
             content["schema"] = markdown.get("schema")
+            content["milestone"] = markdown.get("milestone")
             architecture = markdown.get("architecture")
             content["architecture"] = {
                 "wiring": _dict_items(
@@ -429,6 +540,7 @@ def _read_referenced_drawing(
             ),
             # 原图契约版本 + 声明序 wiring：@5 的引用链整链复核要用（codex round9 P1-2）。
             "schema": markdown.get("schema"),
+            "milestone": markdown.get("milestone"),
             "architecture": {
                 "wiring": _dict_items(
                     (architecture if is_dict(architecture) else {}).get("wiring")
@@ -475,6 +587,8 @@ def validate_machine(
     artifact_dir: str | Path | None = None,
     prd_registry_entries: Iterable[dict[str, Any]] | None = None,
     referenced_drawings: Mapping[str, dict[str, Any]] | None = None,
+    registered_entrypoints: Iterable[Mapping[str, Any]] | None = None,
+    milestone_ranks: Mapping[str, int] | None = None,
     missing_checkers: list[str] | None = None,
     root: str | Path = ".",
     strict: bool = True,
@@ -523,6 +637,8 @@ def validate_machine(
         prd_versions=prd_versions,
         referenced_drawings=referenced_drawings,
         registry_entries=registry_entries,
+        registered_entrypoints=registered_entrypoints,
+        milestone_ranks=milestone_ranks,
         resolve_target=test_target_resolver(root),
     )
     if strict:
@@ -686,6 +802,10 @@ def check_file(
             artifact_dir=Path(root) / "prd",
             prd_registry_entries=load_prd_registry(root),
             referenced_drawings=load_referenced_drawings(block, root, events),
+            registered_entrypoints=load_registered_entrypoints(
+                root, events, exclude_drawing_id=block.get("drawing_id")
+            ),
+            milestone_ranks=load_milestone_ranks(root),
             root=root,
             strict=strict,
         )
@@ -710,6 +830,10 @@ def check_file(
             artifact_dir=Path(root) / "prd",
             prd_registry_entries=load_prd_registry(root),
             referenced_drawings=load_referenced_drawings(block, root, events),
+            registered_entrypoints=load_registered_entrypoints(
+                root, events, exclude_drawing_id=block.get("drawing_id")
+            ),
+            milestone_ranks=load_milestone_ranks(root),
             missing_checkers=missing,
             root=root,
             strict=strict,

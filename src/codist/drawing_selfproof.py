@@ -25,7 +25,7 @@ from typing import Any, Callable, Iterable, Mapping
 
 from .declarations import schema_version
 from .drawing_schema import (
-    add, arch_of, is_dict, is_int, is_list, is_str, items, nonempty, tasks_of,
+    ENTRY_REF_REASON, add, arch_of, is_dict, is_int, is_list, is_str, items, nonempty, tasks_of,
 )
 from . import entry_authority
 
@@ -935,12 +935,43 @@ def _view_error(resolution: ReferenceResolution) -> tuple[str, str]:
     )
 
 
+def _milestone_order_problem(
+    block: dict[str, Any],
+    direct: Any,
+    final_view: Any,
+    ranks: Mapping[str, int] | None,
+) -> str | None:
+    """``ref.reason`` 替代依赖边的前提：被引用入口属于**更早或同里程碑**。
+
+    顺序来自 ``docs/plan.milestones.json`` 的拓扑序号（读取层给，纯函数只比大小）。
+    任何一项证不出来（没有划分表、本图或目标的 milestone 不在表里、目标 view 没带
+    milestone、目标比本图更晚）都返回一句可执行的问题描述 —— **不可证就拒**，不猜。
+    """
+    if not ranks:
+        return "读不到可核对的已确认里程碑划分（docs/plan.milestones.json），无法证明被引用入口属于更早/同里程碑"
+    own = block.get("milestone")
+    own_rank = ranks.get(own) if is_str(own) else None
+    if own_rank is None:
+        return f"本图的 milestone {own!r} 不在已确认划分里，无法判断被引用入口是否更早"
+    for label, view in (("被引用图", direct), ("引用链最终入口", final_view)):
+        target = view.get("milestone") if is_dict(view) else None
+        if not is_str(target):
+            return f"{label}的可信产物没有带 milestone，无法证明它属于更早/同里程碑"
+        target_rank = ranks.get(target)
+        if target_rank is None:
+            return f"{label}的 milestone {target} 不在已确认划分里"
+        if target_rank > own_rank:
+            return f"{label}属于更晚的里程碑 {target}（本图是 {own}）；只能引用更早或同里程碑的入口"
+    return None
+
+
 def check_references(
     block: dict[str, Any],
     findings: list[dict[str, str]],
     *,
     referenced: Mapping[str, dict] | None = None,
     registry_entries: Iterable[dict] | None = None,
+    milestone_ranks: Mapping[str, int] | None = None,
     as_if_version: int | None = None,
 ) -> None:
     """``@4`` 引用形式：被引用入口必须真实、一致，且依赖/归属成立。
@@ -1099,15 +1130,37 @@ def check_references(
             item.get("to_drawing") == drawing_id
             for item in items(direct.get("handover") if is_dict(direct) else None)
         ) or any(item.get("to_drawing") == ref_drawing for item in handover)
-        if not linked:
+        ref_value = entry.get("ref") if is_dict(entry.get("ref")) else {}
+        reason = ref_value.get(ENTRY_REF_REASON)
+        relaxed = version >= 5 and is_str(reason) and bool(reason.strip())
+        if version >= 5 and ENTRY_REF_REASON in ref_value and not relaxed:
             add(
                 findings,
-                "E_ENTRY_REF_NO_DEPENDENCY",
-                f"{path}/ref",
-                f"本图与 {ref_drawing} 之间没有依赖边；在本图 handover[] 写一条 "
-                f"to_drawing={ref_drawing}（或让被引用图 handover[] 指向本图）",
+                "E_ENTRY_REF_CONFLICT",
+                f"{path}/ref/{ENTRY_REF_REASON}",
+                f"入口 {entry_id} 的 ref.reason 必须是非空字符串：写清为什么引用更早/同里程碑的"
+                "入口，或为什么本图只消费一个没有本地承载符号的外部 CLI",
             )
             continue
+        if not linked and not relaxed:
+            if version >= 5:
+                message = (
+                    f"本图与 {ref_drawing} 之间没有依赖边。@5 允许引用更早/同里程碑已注册图里的"
+                    "入口，但必须在 ref.reason 写清引用理由（本图只消费该入口的既有命令）"
+                )
+            else:
+                message = (
+                    f"本图与 {ref_drawing} 之间没有依赖边；在本图 handover[] 写一条 "
+                    f"to_drawing={ref_drawing}（或让被引用图 handover[] 指向本图）"
+                )
+            add(findings, "E_ENTRY_REF_NO_DEPENDENCY", f"{path}/ref", message)
+            continue
+        if not linked:
+            # 没有依赖边、但有 ref.reason：只允许“更早或同里程碑”。顺序不可证就拒（codex round11 P1）。
+            problem = _milestone_order_problem(block, direct, final_view, milestone_ranks)
+            if problem is not None:
+                add(findings, "E_ENTRY_REF_NO_DEPENDENCY", f"{path}/ref", problem)
+                continue
         if resolution.error == "E_ENTRY_REF_CYCLE":
             code, message = _view_error(resolution)
             add(findings, code, f"{path}/ref", message)
@@ -1132,10 +1185,119 @@ def check_references(
                 f"kind={final_entry.get('kind')!r} 不一致；引用不能改入口类别",
             )
             continue
+        has_wiring = any(
+            is_dict(edge) and edge.get("from") == f"entrypoint:{entry_id}" for edge in wiring
+        )
+        if (
+            version >= 5
+            and not has_wiring
+            and relaxed
+            and entry.get("resolution_by") in (None, [])
+        ):
+            # 纯消费：本图没有承载该 CLI 的符号，wiring 无从接；ref.reason 已写清消费理由，
+            # 因而不要求 resolution_by（解析归属只在有本地承载符号时才有意义）。
+            # 注意：**填了** resolution_by 就仍按原口径判（类型/未知任务/重复/凑数），
+            # “允许省略”不等于“填了免检”（codex round11 P2）。
+            continue
         issue = _resolution_issue(entry, tasks, owners, wiring, version=version)
         if issue is not None:
             add(findings, issue[0], f"{path}/resolution_by", issue[1])
             continue
+
+
+def _cli_module_of(entry: Any) -> str | None:
+    """入口 ``invoke`` 的 CLI 模块名（``{python} -m codist.x --flag`` → ``codist.x``）。"""
+    if not is_dict(entry):
+        return None
+    key = command_key(entry.get("invoke"), declared=True)
+    if len(key) < 3 or not key[0] or key[0] in RUNNER_WHITELIST:
+        return None
+    return key[0]
+
+
+def _relabel_index(
+    entries: Iterable[Mapping[str, Any]] | None,
+) -> dict[_CommandKey, list[Mapping[str, Any]]]:
+    """已注册入口的命令签名索引：签名 → 声明它的那些已注册入口。"""
+    index: dict[_CommandKey, list[Mapping[str, Any]]] = {}
+    for item in entries or ():
+        if not is_dict(item) or not is_str(item.get("drawing_id")):
+            continue
+        key = command_key(item.get("invoke"), declared=True)
+        if len(key) < 3 or not key[0] or key[0] in RUNNER_WHITELIST:
+            continue
+        index.setdefault(key, []).append(item)
+    return index
+
+
+def check_entrypoint_relabels(
+    block: dict[str, Any],
+    findings: list[dict[str, str]],
+    *,
+    registered_entrypoints: Iterable[Mapping[str, Any]] | None = None,
+    as_if_version: int | None = None,
+) -> None:
+    """``@5``：消费既有命令不等于创建入口（``E_ENTRY_RELABELED``）。
+
+    codex round10 P1-1 的判据：``created_by`` 表示**创建者**。某个入口的 ``invoke`` 与
+    **另一张已注册图**里的入口逐字同签名，而本图既没有声明/接收该 CLI 模块、这条入口
+    也没有本图 wiring 时，它唯一的作用是让既有步骤命令通过 ``E_STEP_CMD_UNRESOLVED``——
+    这必须写成 ``ref``（创建者从原图读），写成 ``created_by`` 就是给既有入口换属主。
+
+    ``registered_entrypoints`` 由读取层给（``drawing.load_registered_entrypoints``）；
+    ``None`` 表示没有可核验的登记表（表驱动测试），规则**不猜**、不报。
+    ``as_if_version`` 只改版本门（``audit`` 体检老图用），不改块。
+    """
+    version = (
+        as_if_version if as_if_version is not None else schema_version(block.get("schema"))
+    )
+    if version is None or version < 5 or not registered_entrypoints:
+        return
+    drawing_id = block.get("drawing_id")
+    architecture = arch_of(block)
+    own_modules = {
+        item.get("id") for item in items(architecture.get("modules"))
+        if is_str(item.get("id"))
+    }
+    handed_in = {
+        item.get("module") for item in items(block.get("handover"))
+        if is_dict(item)
+        and item.get("to_drawing") == drawing_id
+        and is_str(item.get("module"))
+    }
+    wiring = items(architecture.get("wiring"))
+    index = _relabel_index(registered_entrypoints)
+    for position, entry in enumerate(items(architecture.get("entrypoints"))):
+        if not is_dict(entry) or _is_reference(entry):
+            continue
+        module = _cli_module_of(entry)
+        if module is None:
+            continue
+        base = module.rsplit(".", 1)[-1]
+        if base in own_modules or base in handed_in:
+            continue
+        entry_id = entry.get("id") if is_str(entry.get("id")) else f"#{position}"
+        if any(
+            is_dict(edge) and edge.get("from") == f"entrypoint:{entry_id}" for edge in wiring
+        ):
+            continue  # 有本图 wiring 的入口是承载入口，另有 E_ENTRY_* 判据
+        twins = [
+            item for item in index.get(command_key(entry.get("invoke"), declared=True), [])
+            if item.get("drawing_id") != drawing_id
+        ]
+        if not twins:
+            continue
+        twin = twins[0]
+        add(
+            findings,
+            "E_ENTRY_RELABELED",
+            f"/architecture/entrypoints/{position}",
+            f"入口 {entry_id} 的 invoke 与已注册图 {twin.get('drawing_id')} rev"
+            f"{twin.get('revision')}/{twin.get('entrypoint')} 逐字同签名，而本图既没有声明或"
+            f"接收模块 {base}、这条入口也没有本图 wiring：消费既有命令不等于创建入口。"
+            "改成 ref{drawing_id,revision,entrypoint}（创建者从原图读），或把步骤改成能"
+            "解析到本图入口的命令",
+        )
 
 
 def check_selfproof(

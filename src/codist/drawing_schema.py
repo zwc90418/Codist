@@ -31,6 +31,11 @@ CONFIRMERS = frozenset({"operator", "supervisor"})
 ARTIFACT_DELIVERABLE_KEYS = frozenset({"produces", "consumes", "not_consumed"})
 #: ``@4`` 才允许的入口字段：指向别的已注册图纸里已登记的入口（DRW-0005 rev5）。
 ENTRY_REF_KEYS = frozenset({"drawing_id", "revision", "entrypoint"})
+#: ``@5`` 起引用形式多一个**可选**的 ``reason``：引用更早/同里程碑的入口、或本图只消费
+#: 一个没有本地承载符号的外部 CLI 时，必须在这里写清引用/消费理由（operator@2026-11-04T19:18
+#: 授权）。``@4`` 出现 ``reason`` 仍按未定义字段拒，旧语义不扩。
+ENTRY_REF_REASON = "reason"
+ENTRY_REF_KEYS_5 = ENTRY_REF_KEYS | {ENTRY_REF_REASON}
 REF_SCHEMA_MESSAGE = "ref 是 codist/drawing@4 的引用字段，@1–@3 不接受"
 
 DRAWING_ID_PATTERN = r"DRW-\d{4}"
@@ -285,23 +290,31 @@ _SPECS: dict[str, tuple[Sequence[str], frozenset[str], Sequence[tuple[str, Any, 
 
 
 def _check_entry_ref(
-    item: dict[str, Any], path: str, findings: list[dict[str, str]]
+    item: dict[str, Any],
+    path: str,
+    findings: list[dict[str, str]],
+    version: int | None = None,
 ) -> None:
-    """``@4`` 引用形式的 ``ref`` 形状：三键必填、键闭集、类型正确。"""
+    """引用形式的 ``ref`` 形状：三键必填、键闭集、类型正确。
+
+    ``@4`` 的键闭集只有三个键；``@5`` 起多一个可选的 ``reason``（引用/消费理由，
+    非空字符串；缺省不等于通过——语义层按是否有依赖边判它是否必填）。
+    """
     ref = item.get("ref")
     sub = f"{path}/ref"
     if not is_dict(ref):
         add(findings, "E_TYPE_MISMATCH", sub, "ref 必须是对象 {drawing_id,revision,entrypoint}")
         return
+    modern = version is not None and version >= 5
     _required(ref, tuple(sorted(ENTRY_REF_KEYS)), sub, findings)
-    _unknown(ref, ENTRY_REF_KEYS, sub, findings)
-    _typed(
-        ref,
-        (("drawing_id", is_str, "字符串"), ("revision", is_int, "整数"),
-         ("entrypoint", is_str, "字符串")),
-        sub,
-        findings,
+    _unknown(ref, ENTRY_REF_KEYS_5 if modern else ENTRY_REF_KEYS, sub, findings)
+    specs: tuple[tuple[str, Any, str], ...] = (
+        ("drawing_id", is_str, "字符串"), ("revision", is_int, "整数"),
+        ("entrypoint", is_str, "字符串"),
     )
+    if modern:
+        specs = specs + ((ENTRY_REF_REASON, is_str, "字符串"),)
+    _typed(ref, specs, sub, findings)
 
 
 def _check_items(
@@ -334,7 +347,7 @@ def _check_items(
             version is not None and version >= 4
         )
         if ref_form:
-            _check_entry_ref(item, sub, findings)
+            _check_entry_ref(item, sub, findings, version)
             # 引用形式没有本图创建者与 invoke：它们由语义层按 E_ENTRY_REF_CONFLICT
             # 判，缺 resolution_by 也由同一码报，所以这里不设必填、也不设字符串类型。
             item_required = tuple(
