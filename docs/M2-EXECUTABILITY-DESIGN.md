@@ -377,3 +377,65 @@ REQ-71 的实现落在 `src/codist/drawing_artifact.py`，夹具见
 8. L1.5 的已知欠账（§3.8.5，逐条见 `docs/TODO.md` 的四条）：隐式 `module` 生产者按模块 id 而不是命令模块名匹配；重复生产歧义不判；`W_ORDER_DECLARED_ONLY` 不覆盖未声明产物字段的任务；删除 `produces` 声明会让派生消费静默（声明完整性边界，回归用例已锁）。随下一张 `@3` 新图评估是否收紧。
 9. `@4` 的引用既有入口（2026-11-03 第 7 轮落地）：入口新增 `ref{drawing_id, revision, entrypoint}` 与 `resolution_by` 数组；9 条 `E_ENTRY_REF_*` 码进 8.16 闭集；加载以已登记产物字节对账本 `json_hash`、handover 只认“自身已注册”的被引用 md、间接目标逐跳核 REGISTRY；`@1–@3` 只读兼容、首次注册必须 `@4`。仍开着的欠账：① `DRW-0002` handover 的 `capability_ref` 仍是 REQ-62（owner=DRW-0002 下次升版，到期=下一个里程碑开工前）；② 引用链 cap（32 view / 16 跳，超限按 unknown/CYCLE 拒）与“依赖边取最新已注册 md”的语义边界（owner=supervisor，到期=下一张链式引用或引用既有入口的图注册前）。
 10. **第 8 轮（2026-11-03/04）：M2 在 `@4` 下彻底收口**——落地两件工具：① `discover` 证据口径（整仓 `unittest discover` 覆盖 `-s/-t/-p` 范围内能发现的用例；目标必须恰好一个、不带会改变收集范围的选项，来源文件由读取层从工作树解出、中间目录必须是包；判据在 `docs/DRAWING-CODES.md` §8.16，`tests/test_deliverable_trace.py::DiscoverCoverageTest`）；② `codist.drawing audit`（按 `@4` 给已注册老图出只读体检单，`as_if_schema` 标注规则版本，只排除注册态检查；`docs/DRAWING-CODES.md` §8.17，`tests/test_drawing_audit.py`）。`DRW-0009` rev2（seq 117/118）与 `DRW-0004` rev3（seq 119/120）升 `@4` 并注册，audit 分别 4 → 0、22 → 0。**没有收口，停在两个 operator 决定上**：① `E_ENTRY_CROSS_AUTHORITY` 只能表达“双属主”（`created_by` + 单个字符串 `resolution_by`），`DRW-0007/0008/0010` 的入口忠实串起 3–7 个任务的模块（外部属主 5 / 4 / 2 个），没有不缩声明的合规路；`DRW-0003` 有一条改图语义的 `ref` 路（4 类符号由 DRW-0002 的 `codist.drawing check` / `codist.prd_revision scan` 行使），要 operator 点头。② `DRW-0002` rev22 被三道门连拒（scope 门 → `E_TRACE_EMPTY`/`E_TRACE_AC_UNCOVERED` → 首次注册新 revision 必须 `@4`）。详见 `dispatch/M2/round-2026-11-04a-blocked.md`。**codex round8 明确：把 `resolution_by` 扩成数组是放宽 REQ-58/AC-74 的“属主数量上限”，需要需求授权 + 契约版本化，不能算纯类型补齐**；若将来做，必须同时改 `entry_authority`/`check_selfproof` 的消费者并按整条可达链核属主，不能只改 schema 与数组形状。
+
+## 9. 多跳解析链（`codist/drawing@5`，PRD rev17，第 9 轮）
+
+### 9.1 决定与定位
+
+operator 在 2026-11-04T14:22+08:00 选定 **A：升需求 + 契约，全量 @4 图升 @5**（授权记号
+`operator@2026-11-04T14:22+08:00:authorize-prd17-multihop`）。含三件事：PRD 升 rev17 新增一条
+“多跳解析链”需求与 AC；`codist/drawing` 升 `@5`，`resolution_by` 变成**有序数组**；M2 的五张图
+按 `@5` 升版、重新收口。
+
+**这不是放宽 REQ-58，而是新增一条需求。** REQ-58/AC-74 的原文口径是“调用链不穿别人
+authority；确需双属主时用 `resolution_by` 记录解析归属”，它对 `@1–@4` 一字不改。新需求说的是
+另一件事：**链可以穿过两个以上任务的 authority，但必须显式声明一条有序解析链，且每一跳的属主
+都被逐项校验**。旧契约表达不了“多跳”，新契约不放松“每一跳都要有主”的判定——差别只是从
+“至多一个外部属主”变成“外部属主按声明顺序逐个可核”。
+
+### 9.2 语义
+
+- **字段**：创建形式入口的 `resolution_by` 是**有序字符串数组**；第 i 个元素是入口可达链上第 i 个
+  **外部属主**（≠ `created_by`）。一个元素 = 原 REQ-58 的双属主；≥2 个元素才是“多跳”。
+  `resolution_by` 缺失或空数组表示链上没有外部属主。
+- **顺序**：入口可达符号按 wiring 声明序做 BFS，取**首次触达顺序**；把这些符号映射到属主，
+  去重保序，去掉 `created_by`，得到“期望的有序外部属主序列”。`resolution_by` 必须与它**逐项
+  相等**（既不能漏、不能多、也不能换序）。解析顺序即数组顺序。
+- **每一跳**：必须是本图真实 `task_id`；必须在链上拥有至少一个符号；不得重复；不得写
+  `created_by`（自跳）；不按集合放行。
+- **上限**：外部属主跳数 ≤ `MAX_RESOLUTION_HOPS = 8`；入口可达符号本身不设新上限（沿用现有
+  wiring 遍历），但**成环即拒**。引用链维持 32 view / 16 跳（§8 第 9 条）。
+- **引用跳**：引用入口（`ref`）解析到最终创建形式入口后，若最终块是 `@5`，按同一规则核它的
+  有序链（含中间跳）；`@4` 及更早的最终块只做现状核验（`created_by` 真实、legacy 字符串
+  `resolution_by` 是真实任务），不追溯重判（与 REQ-37 的历史口径一致）。引用形式自己的
+  `resolution_by` 仍只写**本图**认领解析的任务，数组顺序即解析顺序。
+- **失败方向**：任何一项不成立都 block、拒绝注册；不自动补跳、不按集合放行、不把顺序错降级为
+  warning。诊断必须给出“期望的顺序”，让作者能直接改。
+
+### 9.3 判据与收据
+
+| 判据 | 码 | 落点 |
+|---|---|---|
+| 顺序不符 / 漏跳 / 多跳 / 重复跳 / 写 `created_by` | `E_RESOLUTION_ORDER`（block） | `entry_authority.check_ordered` |
+| 链成环 / 超过 8 跳 / 未知 task_id / 引用跳不合规 | `E_RESOLUTION_CHAIN`（block） | 同上 + `drawing_selfproof` 引用链 |
+| `@5` 的数组形状 | `E_TYPE_MISMATCH` | `drawing_schema`（版本门：`@5` 数组，`@1–@4` 字符串） |
+| 首次注册必须 `@5` | `E_CHECK_MISSING` | `declarations.register_check`（`LATEST_SCHEMA=5`） |
+
+消费者一起改：`declarations`、`drawing_schema`、`drawing_checks`、`drawing_selfproof`、
+`drawing_audit`（`as_if_schema=@5`）。收据：PRD `AC-109` 的
+`{python} -m unittest tests.test_resolution_chain`；`docs/DRAWING-CODES.md` §8.16 增两码 + fix。
+
+### 9.4 覆盖与明确不做
+
+| 待办/缺口（来源） | 本设计 | 说明 |
+|---|---|---|
+| B-1 多属主表达（`round-2026-11-04a-blocked.md`；TODO 107） | **覆盖** | `@5` 有序链；`DRW-0007/0008/0010` 与 `DRW-0003` 走声明而非缩范围 |
+| B-1 的“双属主上限”（TODO 110） | **覆盖并取代** | 该条目要求的“需求授权 + 契约版本化 + 按整条链核属主”就是本设计 |
+| B-2 `DRW-0002` 首道门“首次注册必须 `@4`”（TODO 96） | **覆盖** | `@5` 成为新注册版本 |
+| B-2 `DRW-0002` 的 scope 门与 T11 失去 traces（同条） | **部分覆盖** | `@5` 不解决 M1 图的 scope ⊆ M1；需把 REQ-73/AC-92 移出 scope 与 T11（B-2 选项①“完整升版”已点名，仍按“缩范围需 operator 同意”单列） |
+| 引用链 cap 与失败方向（TODO 99） | **覆盖** | 15 跳沿用，新增外部属主 8 跳上限与“只失败不放行”的失败方向 |
+| `DRW-0010` 的 `E_E2E_MISMATCH` / `E_STEP_CMD_UNRESOLVED` / `E_WIRING_UNWALKED` | **不做** | 图内事实修复，不是契约缺口 |
+| `DRW-0001`（M1）重签、claims 条款级细判 | **不做** | 保留欠账（owner + 到期），本轮不动 M1 图与 claims 旧判定 |
+| 链式引用的 32 view / 16 跳是否需要放宽 | **不做** | 当前没有真实链式引用图；首次出现再评估 |
+| `PRD-0001` 的其它条目、其它里程碑 | **不做** | rev17 只加 REQ-90/AC-109 一条需求一条验收 |
+| `DRW-0004`/`DRW-0009` 已注册 `@4` | **不做** | 只读兼容；不强制已注册图升 `@5` |
