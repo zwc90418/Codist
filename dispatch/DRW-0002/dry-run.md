@@ -394,3 +394,42 @@ rev20 只删 docs/DRAWING-CODES.md 的 owners 条目，把该路径转交 DRW-00
 ## DRW-0002 rev21（handover-only）
 
 只加 handover[]；无新增编号缺口。
+
+
+## DRW-0002 rev22 缺口（升 codist/drawing@5，第 10 轮）
+
+范围：把本图从 `codist/drawing@2` rev21 升到 `@5` rev22，体检 126 → 0。落盘快照是
+`dispatch/M2/audit/DRW-0002.r10-before.json`（126 条）；本轮开工时实测 104 条——其中 22 条
+`E_STEP_CMD_UNRESOLVED` 已被判定实现修复（`path_prefix` 为单文件时解析成点号模块名）消化，
+下面记的是仍需改图纸的八类（A–H）。
+
+36. **A 版本与追溯**：`schema` 仍是 `codist/drawing@2`、`revision` 21；顶层 `prd` 与 12 条任务的 `traces.prd` 仍钉 PRD rev16、`prerequisite` 仍写 `prd_registered(PRD-0001,11)`。新 revision 必须钉最新已注册 PRD（否则 `E_PRD_HASH_MISMATCH` 逐条报）。
+37. **B 认领了不属于本图的职责**：T11 认领 REQ-73 / AC-92（收口任务、冻结、重开、移交生效这些**生命周期强制**），但这两条已在 M2 的 `DRW-0004` rev3 由 T01/T03/T05 认领；本图 T11 的真实职责是 handover 数据模型与属主派生规则①的**数据来源**（REQ-61 / AC-78）。
+38. **C handover 指错需求**：`{"module":"prd_checks","to_drawing":"DRW-0005","to_task":"T03"}` 的 `capability_ref` 结尾是 `#REQ-62`，应为 `#REQ-70`。
+39. **D 交付物不回指需求**：81 条 `E_DELIVERABLE_NO_REQ`——12 个任务的 47 个交付物全都没有 `req_refs`（47 条），加上 34 条 `traces.req_refs` 没有交付物回指（34 条），合计 81 条。
+40. **E 认领的 AC 没人执行**：5 条 `E_AC_NOT_EXECUTED`——AC-32 / AC-65 / AC-08 / AC-38 / AC-92 的 `verify.cmd` 不在认领任务的任何 step 里。
+41. **F 入口调用链穿外部属主**：7 条 `E_ENTRY_CROSS_AUTHORITY`——EP-01 的链依次穿 T11 / T04 / T03 / T05 / T07，EP-07 的链穿 T11；`@2` 的 `resolution_by` 只能写单个字符串，表达不了有序多跳。
+42. **G e2e 与 wiring 走不通**：3 条 `E_E2E_MISMATCH`（EP-02 / EP-03 / EP-07 的 `e2e.cmd` 与 `invoke` 不是同一签名）+ 3 条 `E_WIRING_UNWALKED`（W-09 / W-14 / W-11 的入口由本图任务创建，创建者及其下游却没人执行它的 invoke）。
+43. **H 步骤命令解析不到**：5 条 `E_STEP_CMD_UNRESOLVED`——`codist.plan --write` / `--check`（T01 两步、T10 两步）与 `codist.milestones check`（T05 一步）；`plan` / `milestones` 的模块已随 DRW-0001 移交给 DRW-0004，在本图声明模块会触发 `E_MODULE_UNREACHABLE` 与属主账。
+
+## DRW-0002 rev22 处置
+
+| # | 缺口 | 处置 |
+|---|---|---|
+| 36 | A 版本与追溯 | `schema` 改 `codist/drawing@5`、`revision` 改 22；顶层 `prd` 与 12 条任务的 `traces.prd` 重钉 `PRD-0001` rev17（hash `fbf19548…`，与 `prd/PRD-0001.md`、`prd/REGISTRY.json`、账本事件、产物四方实测一致）；2 条 `prerequisite` 同步成 `prd_registered(PRD-0001,17)`（原值是 11，也是已注册版本，改成 17 是为了与钉版一致） |
+| 37 | B 缩范围 | 只删 `scope.req_refs` 的 `REQ-73` 与 `scope.ac_refs` 的 `AC-92`；T11 的 `traces` 改成 `["REQ-61"]` / `["AC-78"]`，三个交付物各补 `req_refs:["REQ-61"]`。AC-78 的 `verify.cmd`（`{python} -m unittest tests.test_ownership`）已由 T11 C-02 原样执行，不新增步骤。授权与落点见 `reviews/DRW-0002.rev22.md` |
+| 38 | C handover | 只把该条 `capability_ref` 结尾的 `#REQ-62` 改成 `#REQ-70`，其余文字未动 |
+| 39 | D 交付物回指 | 47 个交付物按实际承载各补 `req_refs`（T01: D-01→21–27、D-02→22/45、D-03→22/23、D-04→25/26、D-05→27/45/61；T04→42/49/61；T05→20/37/46；T07→43/44；T08→28/41/52/53/60；T09→01/02；T10→02/05/37/61；T12→43/44；T02/T03/T06/T11 各取本任务 traces 的 REQ-61/61/05/61）。12 个任务的每条 `traces.req_refs` 都有交付物回指，未用 `infrastructure` 豁免 |
+| 40 | E AC 执行 | T01 追加 C-12（AC-32 的 `verify.cmd` 原样）、T04 追加 C-05（AC-65）、T06 追加 C-07（AC-08）、T08 追加 C-07（AC-38），四步都进各自 `done_when.evidence`，四条命令都已实测 exit 0；AC-92 已随第 37 条移出 scope，不再需要执行 |
+| 41 | F 有序解析链 | EP-01 加 `resolution_by:["T11","T04","T03","T05","T07"]`、EP-07 加 `["T11"]`；两串都由 `entry_authority.analyze` + `ordered_owners` 实测（首次触达、去重、去掉 `created_by` T01 / T02），本图复算一致 |
+| 42 | G e2e 与 walk | EP-02 的 `e2e.cmd` 收敛成 `{python} -m codist.prd_revision scan`（与 `invoke` 同签名），T05 C-02 与 T10 C-04 同步去掉 `--root .`（默认 root 就是仓库根，行为不变）；EP-03 的 `invoke` 与 `e2e.cmd` 都收敛成 `{python} -m codist.doctor --json`；EP-07 的 `invoke` 与 `e2e.cmd` 都改成 T10 C-09 那条具体命令。wiring 的 `from` / `to` 与全部负例未动 |
+| 43 | H 步骤命令 | 新增三个不带 wiring 的入口：EP-09（`created_by` T01，`{python} -m codist.plan --write`）、EP-10（T01，`{python} -m codist.plan --check`）、EP-11（T05，`{python} -m codist.milestones check`），`kind:cli`、`auth:none`、`limits.timeout_s:300`、`invoke` 与 `e2e.cmd` 同字符串。步骤命令的语义与 `expect_exit` 未改，也不在本图新增 `plan` / `milestones` 模块 |
+
+补记（第 42、43 条的连带改动，同一台门禁逼出来的）：入口的 `e2e` 一旦收敛成具体命令，
+`E_INTEGRATION_NOT_LAST` 要求集成任务 T10 的步骤**原样**跑每一条入口的 e2e，所以 T10 追加
+C-18（`{python} -m codist.doctor --json`，EP-03 的 e2e）与 C-19（`{python} -m codist.milestones check`，
+EP-11 的 e2e），C-04 与 T05 C-02 一样收敛成 `scan`。T10 的 `traces`、`depends_on` 与
+`done_when.fail` 未动，原有 C-01…C-17 的 `run.id` 与语义也未动。
+
+复核：`rev22` 的体检是 `schema=codist/drawing@5`、`revision=22`；`drawing audit` 0 条、
+`drawing check --stage list` 为空；钉 PRD-0001 rev17；未删别的 AC/REQ、未改负例与任务依赖。
