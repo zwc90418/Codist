@@ -1,11 +1,12 @@
-﻿# A2 报告：claims 条款级（REQ-76）
+# A2 报告：claims 条款级（REQ-76）
 
 ## 1 结论
 
-**A2 完成，proposed 可交督导合并。** `claims check --strict` 自测 exit **0**；
-正式 `claims check`、`sources check --prd` 仍 exit **0**；全量测试 `Ran 1317 tests / OK`。
-codex 只读复核最终 **P0=0 / P1=0 / P2=1**，唯一 P2 是已登记的“物理行多句共享
-判定”兼容限制（owner supervisor，到期 A2 合并后下一轮 claims 迭代）。
+**A2 完成，proposed 已由督导合并。** `claims check --strict` 自测 exit **0**；
+正式 `claims check --strict`、`claims check`、`sources check --prd` 均 exit **0**；
+全量测试 `Ran 1317 tests / OK`。codex 只读复核最终 **P0=0 / P1=0 / P2=1**，唯一
+P2 是已登记的“物理行多句共享判定”兼容限制（owner supervisor，到期 A2 合并后
+下一轮 claims 迭代）。
 
 关键数字：
 
@@ -87,7 +88,7 @@ codex 只读复核最终 **P0=0 / P1=0 / P2=1**，唯一 P2 是已登记的“�
 ## 4 全量测试
 
 ```
-Ran 1317 tests in 107.249s
+Ran 1317 tests in 92.831s
 
 OK
 ```
@@ -109,30 +110,50 @@ py -m codist.claims check --claims dispatch/M3/A2/claims.proposed.json --prd prd
 py -m codist.claims check --claims dispatch/M3/A2/claims.proposed.json --prd prd/PRD-0001.md
 # proposed 非 strict exit=0
 
+py -m codist.claims check --strict
+# 正式（合并后）strict exit=0
+
 py -m codist.claims check
-# 正式 v1 claims exit=0
+# 正式（合并后）非 strict exit=0
 
 py -m codist.sources check --prd prd/PRD-0001.md
 # sources exit=0
 ```
 
-## 6 git status --porcelain（实际输出）
+## 6 git status --porcelain（实际输出，最终）
 
 ```
- M docs/TODO.md
- M src/codist/anchor_claims.py
- M src/codist/claims.py
- M src/codist/claims_check.py
- M src/codist/claims_store.py
-?? dispatch/M3/A2/
-?? tests/test_claims_strict.py
+ M dispatch/M3/A2/report.md
 ```
 
-`git diff --name-only HEAD -- drawings prd reqdiscuss ledger` 为空；
-`git ls-files --others --exclude-standard -- drawings prd reqdiscuss ledger` 为空。
-正式 `reqdiscuss/codist/claims.json` 仍是 v1、1129 条旧章节级回填，未改。
+> 说明：本轮施工会话**没有执行任何 Git 写操作**。评审期间督导并发完成了
+> `893e908 M3 前置 A2: claims 条款级 + strict + 1129 条回填（1317 tests）`，
+> 该提交包含 `reqdiscuss/codist/claims.json` 的合并（proposed → 正式，schema
+> `codist/source-claims@2`，1129 条）与 `dispatch/M3/A2/supervisor-verify.md`；
+> 因此现在工作区只剩本报告自身的一处未提交编辑。合并/提交是督导动作，不是
+> 施工会话动作；本轮未改 `drawings/**`、`prd/**`、`reqdiscuss/**` 正文、账本，
+> 也未执行 `git add/commit/stash/checkout/push`。
+>
+> 合并前（本轮施工会话自己的改动）的 status 为：
+>
+> ```
+>  M docs/TODO.md
+>  M src/codist/anchor_claims.py
+>  M src/codist/claims.py
+>  M src/codist/claims_check.py
+>  M src/codist/claims_store.py
+> ?? dispatch/M3/A2/
+> ?? tests/test_claims_strict.py
+> ```
+>
+> `git diff --name-only HEAD -- drawings prd reqdiscuss ledger` 为空（相对合并后
+> HEAD）；`git ls-files --others --exclude-standard -- drawings prd reqdiscuss ledger`
+> 为空。
 
 ## 7 给督导的合并步骤
+
+> 督导已在 `893e908` 完成合并与复核，`dispatch/M3/A2/supervisor-verify.md`
+> 记录了结果；以下保留原始合并步骤作为可复核记录。
 
 1. 复核 `dispatch/M3/A2/criteria.md` 与 `claims.proposed.json`，重点看 §10 的
    歧义清单（五个标题单条节、`REQUIREMENTS#11#c10` 与 REQ-49 的启动器冲突、
