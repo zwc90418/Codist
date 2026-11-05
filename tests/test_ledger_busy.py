@@ -47,6 +47,7 @@ class BusyCodeTest(unittest.TestCase):
     def test_milestones_returns_4_with_code(self) -> None:
         with mock.patch("codist.milestones.Ledger") as ledger_type:
             ledger_type.return_value.events.side_effect = LedgerBusy("另一个写者")
+            ledger_type.return_value.verified_events.side_effect = LedgerBusy("另一个写者")
             ledger_type.return_value.append.side_effect = LedgerBusy("另一个写者")
             code, err = self._run(milestones, ["confirm", "docs/MILESTONES.draft.md"])
         self.assertEqual(code, 4)

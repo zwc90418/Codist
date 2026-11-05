@@ -1,4 +1,9 @@
 {
+  "arch": {
+    "hash": "14a5004f16b1823f39a6639d379a67d1697aa3755af0d1b0f3d02124044422a0",
+    "id": "ARCH-0001",
+    "rev": 4
+  },
   "milestones": [
     {
       "after": [],
@@ -161,5 +166,12 @@
     "REQ-98": "M4",
     "REQ-99": "M4"
   },
-  "schema": "codist/plan-milestones@1"
+  "scale_hint": {
+    "base": "req_ac_count",
+    "derived_count": 6,
+    "mode": "percent",
+    "percent": 17,
+    "rationale": "101 条 REQ 按平均 17% 推导出 6 个里程碑（ceil(100/17)=6）；X% 只用于推导个数，不是每个里程碑的硬指标：实际切成 M1 32 / M2 24 / M3 17 / M4 12 / M5 11 / M6 5 条。"
+  },
+  "schema": "codist/plan-milestones@2"
 }

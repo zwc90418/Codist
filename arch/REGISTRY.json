@@ -1,0 +1,43 @@
+{
+  "archs": [
+    {
+      "arch_hash": "42e3bd4fedbabed54f88930ecc1fb9856e445ee4866349c7a27f9e3fa9d3eeab",
+      "arch_id": "ARCH-0001",
+      "confirmation": null,
+      "legacy": true,
+      "prd": {
+        "hash": "fbf195483a3acf31a07f2e26c83204926a7fa480eea503932d7ba02649b1c447",
+        "id": "PRD-0001",
+        "rev": 17
+      },
+      "revision": 3,
+      "rollback_of": null,
+      "seq": 152,
+      "snapshot": null
+    },
+    {
+      "arch_hash": "14a5004f16b1823f39a6639d379a67d1697aa3755af0d1b0f3d02124044422a0",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-05T23:52:00+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-05T23:52+08:00:authorize-M4.2#arch-rev4",
+        "reason": "operator 授权 M4.2（设计链架构门）；内容来自已确认的 reqdiscuss/codist/2026-11-05-architecture-milestones.md §2–§14 与 PRD rev19 的 REQ-91…101，督导按工单 A2 代签，供督导复核后注册。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "8cca728b31a0fecb08fd4f937350571430bb69eb4e004ed33e2e774d5b55ea41",
+        "id": "PRD-0001",
+        "rev": 19
+      },
+      "revision": 4,
+      "rollback_of": null,
+      "seq": 171,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev4.md",
+        "sha256": "6ed8ee07e1aedc2f60f28ac59c47eef95c94acc69b83b885899eda8474f3613f"
+      }
+    }
+  ],
+  "schema": "codist/arch-registry@1"
+}

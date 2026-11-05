@@ -2,7 +2,7 @@
 
 文件格式（一条 note 一个 JSON 文件，UTF-8 + LF，字段固定）::
     {"schema": "codist/note@1", "note_id": "N-...", "at": "2026-...Z",
-     "kind": "contradiction"|"ambiguity"|"risk"|"improvement",
+     "kind": "contradiction"|"ambiguity"|"risk"|"improvement"|"review",
      "affects_current": true|false, "text": "<非空>"}
 
 目录与状态::
@@ -40,7 +40,7 @@ WATERMARK = "inbox.watermark.json"
 WAKE = "inbox.wake.json"
 HANDOFF_LOG = "inbox.handoff.jsonl"
 CLAIMS = "inbox.handoff.claims"
-KINDS = frozenset({"contradiction", "ambiguity", "risk", "improvement"})
+KINDS = frozenset({"contradiction", "ambiguity", "risk", "improvement", "review"})
 MAX_NOTE_BYTES = 64 * 1024
 HANDOFF_SECONDS = 5.0
 _NOTE_ID = re.compile(r"N-[A-Za-z0-9][A-Za-z0-9._-]{0,63}\Z")

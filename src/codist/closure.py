@@ -559,6 +559,27 @@ def _report(data: Mapping[str, Any], command: str, as_json: bool, *,
         _print_text(data, command, appended=appended, idempotent=idempotent)
 
 
+def _impact_hold_findings(root: Path, milestone: str) -> list[dict[str, str]]:
+    """REQ-98 的「里程碑收口」阻塞点：影响面 hold 挡住就不收口。
+
+    只在生效点（账本里第一条 ``@3`` 的 ``arch.registered``）之后判；**账本读不了直接拒**
+    （把"读不到"当成"没生效"会让损坏账本一路放行）。
+    """
+    from . import arch_impact
+
+    try:
+        # 只验 seq 的读取面会让篡改过的 arch.registered 把"生效点"抹掉：用验证过的读取面。
+        events = ledger_store.Ledger(root).verified_events()
+    except (ledger_store.LedgerError, OSError) as exc:
+        code = getattr(exc, "code", "E_LEDGER_BUSY")
+        detail = getattr(exc, "detail", str(exc))
+        return [{"code": code, "severity": "block", "path": "/ledger",
+                 "message": f"账本不可读（{detail}）：影响面无法判定，拒绝收口"}]
+    return arch_impact.check_hold(
+        root, "milestone_close", events=events, milestone=milestone
+    )
+
+
 def confirm(milestone: str, root: Path, as_json: bool = False) -> int:
     """收口：证据不变时幂等；证据变了就**追加**一条新 ``milestone.closed``。
 
@@ -567,6 +588,11 @@ def confirm(milestone: str, root: Path, as_json: bool = False) -> int:
     这样重收口（图升版/证据变化后）不必删旧事件，也不会把历史改写成“当前”。
     """
     root = Path(root).resolve()
+    hold = _impact_hold_findings(root, milestone)
+    if hold:
+        for item in hold:
+            print(f"{item['code']} {item['path']}: {item['message']}", file=sys.stderr)
+        return 2
     data = _collect(root, milestone)
     digest, event = data["digest"], data["event"]
     if data["gaps"]:

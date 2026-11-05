@@ -213,6 +213,32 @@ def _coverage_open(findings: list[dict[str, str]]) -> dict[str, str]:
     )
 
 
+def _review_gate(root: str | Path, block: dict[str, Any], digest: str) -> list[dict[str, str]]:
+    """REQ-100：新版本注册前必须有占位或评审记录二者之一。
+
+    只在生效点（账本里第一条 ``@3`` 的 ``arch.registered``）之后判：引入这条规则的
+    那一轮不许反过来把所有历史 PRD 与离线夹具判红。码表归 ``drawing_codes`` §8.19。
+    """
+    from . import arch_impact, review_placeholder
+
+    try:
+        events = Ledger(root).verified_events()
+    except (LedgerError, OSError):
+        return []  # 空账本 = 没有生效点，规则还没开始生效
+    if arch_impact.adoption_seq(events) is None:
+        return []
+    prd_id, revision = block.get("prd_id"), block.get("revision")
+    if not isinstance(prd_id, str) or not isinstance(revision, int):
+        return []
+    return [
+        {"code": item["code"], "severity": "block", "path": item["path"],
+         "message": item["message"]}
+        for item in review_placeholder.require_record(
+            root, kind="prd", artifact_id=prd_id, revision=revision, digest=digest
+        )
+    ]
+
+
 def register_file(path: str | Path, *, root: str | Path = ".") -> dict[str, Any]:
     """全量校验通过后注册；整段事务持写者锁，读一次、校验一次、写一次。"""
     ledger = Ledger(root)
@@ -256,6 +282,9 @@ def register_file(path: str | Path, *, root: str | Path = ".") -> dict[str, Any]
             gate = gate_findings(Path(root), block)
             if gate:
                 return {"ok": False, "findings": [_coverage_open(gate)]}
+            review = _review_gate(root, block, content_hash)
+            if review:
+                return {"ok": False, "findings": review}
 
         event, artifact, created = _commit_registration(
             root, ledger, block, content_hash, digest

@@ -317,7 +317,8 @@ def pair_duration(requested: dict, ended: dict) -> float:
 def _find_pair(ledger: "ledger_store.Ledger", dispatch_id: str) -> tuple[dict | None, dict | None]:
     requested: dict | None = None
     ended: dict | None = None
-    for event in ledger.events():
+    # 幂等键必须建立在**验证过**的事件上：只验 seq 的读取面会被篡改骗过。
+    for event in ledger.verified_events():
         payload = event.get("payload")
         if not isinstance(payload, dict) or payload.get("dispatch_id") != dispatch_id:
             continue
@@ -355,6 +356,83 @@ def end(ledger: "ledger_store.Ledger", spec: DispatchSpec, outcome: Outcome, exc
     """``dispatch#end``：写 ended；与 request 共享同一 ``dispatch_id``。"""
     return ledger.append(ENDED, _ACTOR, {"kind": "dispatch", "id": spec.dispatch_id},
                          ended_payload(spec, outcome, excerpt), at=at, locked=locked)
+def _dispatch_target(target: str) -> tuple[str | None, str]:
+    """把派工 target 拆成 ``(drawing_id|None, task)``。
+
+    支持 ``DRW-0009``、``DRW-0009/T01``、``T01`` 三种写法。前两种能定位到图，
+    影响面的 minor 判定要靠这个图号；``Txx`` 定位不到图，由门按"无法证明不受影响"处理。
+    """
+    text = target.strip()
+    match = re.fullmatch(r"(DRW-\d{4})(?:/(T\d{2}))?", text)
+    if match is not None:
+        return match.group(1), text
+    return None, text
+
+
+def _drawing_modules(root: str | Path, drawing_id: str) -> list[str] | None:
+    """目标图纸声明的模块集合；**确认不了就返回 ``None``**（不能当成"没有模块"）。
+
+    影响面 ``minor`` 的模块级判据要靠它：文件缺失、机器块坏、``architecture`` 缺失、
+    ``modules`` 不是数组、或数组里有条目缺 id，都算"无法确认"（fail-closed）；
+    只有**明确声明了空数组**才是"这张图没有模块"。
+    """
+    path = Path(root) / "drawings" / f"{drawing_id}.md"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return None
+    from .drawing_parse import parse_document
+    block, findings = parse_document(text)
+    if block is None or findings:
+        return None
+    architecture = block.get("architecture")
+    if not isinstance(architecture, dict):
+        return None
+    modules = architecture.get("modules")
+    if not isinstance(modules, list):
+        return None
+    ids: list[str] = []
+    for item in modules:
+        if not isinstance(item, dict) or not isinstance(item.get("id"), str):
+            return None
+        ids.append(item["id"])
+    return sorted(set(ids))
+
+
+def impact_gate(root: str | Path, spec: DispatchSpec, *, now: str | None = None) -> None:
+    """REQ-98 的「派工请求」阻塞点：影响面 hold 挡住就不派工（fail-closed）。
+
+    只在生效点（账本里第一条 ``@3`` 的 ``arch.registered``）之后判；**账本读不了直接拒**
+    （不把"读不到"当成"没生效"）。
+    """
+    from . import arch_impact
+
+    try:
+        # 影响面判定读的是**验证过**的事件：只验 seq 的读取面会让篡改过的
+        # ``arch.registered.payload.schema`` 把"生效点"抹掉，从而误放行。
+        events = ledger_store.Ledger(root).verified_events()
+    except (ledger_store.LedgerError, OSError) as exc:
+        detail = getattr(exc, "detail", str(exc))
+        code = getattr(exc, "code", "E_LEDGER_BUSY")
+        raise DispatchError(
+            "io", f"{code}: 账本不可读（{detail}）：影响面无法判定，拒绝派工"
+        ) from exc
+    drawing_id, task = _dispatch_target(spec.target)
+    modules = _drawing_modules(root, drawing_id) if drawing_id is not None else []
+    findings = arch_impact.check_hold(
+        root,
+        "dispatch_request",
+        events=events,
+        drawing_id=drawing_id,
+        task=task,
+        modules=modules if modules is not None else None,
+        now=now,
+    )
+    if findings:
+        detail = "；".join(f"{item['code']} {item['path']}: {item['message']}" for item in findings)
+        raise DispatchError("conflict", f"派工被影响面 hold 挡住：{detail}")
+
+
 def once(
     root: str | Path,
     *,
@@ -381,6 +459,8 @@ def once(
     if run is None:
         raise DispatchError("invalid_input", "spec 没有 command；离线测试请注入 runner")
     started = clock()
+    # 阻塞点在"请求"这一步判，用的时钟就是 requested.at（不额外消耗一次时钟调用）。
+    impact_gate(root, spec, now=started)
     raw = run(spec, root)
     outcome = classify_result(spec, raw)
     finished = clock()

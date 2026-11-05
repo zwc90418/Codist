@@ -1,0 +1,5 @@
+{
+  "items": [],
+  "note": "受影响且已完工的图纸在这里记 owner + 到期；本轮判定为 minor，没有豁免行。",
+  "schema": "codist/reverify-debt@1"
+}

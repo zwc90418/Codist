@@ -1,0 +1,5 @@
+﻿[cmd] py -3 -m codist.milestones confirm docs/MILESTONES.draft.md
+已写 docs\plan.milestones.json：6 个里程碑，101 条需求
+账本事件 milestones.confirmed seq=172
+
+[exit] 0

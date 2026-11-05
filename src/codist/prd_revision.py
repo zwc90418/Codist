@@ -30,6 +30,8 @@ from typing import Any, Sequence
 
 from .canonical import canonical_bytes, prd_hash
 from .declarations import schema_version
+from .drawing_arch_pin import stale_between
+from .arch_impact import adoption_seq
 from .drawing_codes import DRAWING_CODES, drawing_finding
 from .drawing_parse import parse_document as parse_drawing_document
 from .drawing_prd import read_prd_block
@@ -584,12 +586,19 @@ def arch_latest_revisions(root: str | Path = ".") -> dict[str, int]:
 
 
 def _arch_stale_findings(
-    block: dict[str, Any], latest: dict[str, int]
+    block: dict[str, Any],
+    latest: dict[str, int],
+    root: str | Path = ".",
+    events: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, str]]:
     """``@6`` 图纸钉的 ARCH revision 旧于最新已注册 revision → ``E_ARCH_STALE``。
 
     ``@1``–``@5`` 没有 pin，不判（只读兼容）。pin 缺失/形状不对不在只读扫描里
     重复报：那是注册门的 ``E_ARCH_PIN_*``，``drawing check`` 会给。
+
+    **生效点之后**按 M4.2 的口径（督导 §3.2）判：pin 的内容 hash 与最新内容 hash 不同、
+    影响面要求本图调整、且本图在生效点之后注册/升版，三条同时成立才报；生效点之前
+    保持历史口径（只看版本号），不清算旧图。
     """
     version = schema_version(block.get("schema"))
     if version is None or version < 6:
@@ -603,6 +612,10 @@ def _arch_stale_findings(
     newest = latest.get(arch_id)
     if newest is None or pinned >= newest:
         return []
+    if events is not None and adoption_seq(events) is not None:
+        if not stale_between(block, root, events, arch_id=arch_id,
+                             pinned_revision=pinned, newest=newest):
+            return []
     return [
         drawing_finding(
             "E_ARCH_STALE",
@@ -860,10 +873,14 @@ def scan_findings(root: str | Path = ".") -> list[dict[str, str]]:
     """
     findings: list[dict[str, str]] = []
     latest_arch = arch_latest_revisions(root)
+    try:
+        events: list[dict[str, Any]] = Ledger(root).verified_events()
+    except (LedgerError, OSError, ValueError, RuntimeError):
+        events = []
     for drawing_id, block in iter_drawings(root):
         check_milestone(block, findings, root)
         findings.extend(_stale_findings(root, drawing_id, block))
-        findings.extend(_arch_stale_findings(block, latest_arch))
+        findings.extend(_arch_stale_findings(block, latest_arch, root, events))
     return findings
 
 

@@ -1,0 +1,72 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [
+      "M4",
+      "M5"
+    ],
+    "modules": [
+      "arch_impact",
+      "arch_snapshot",
+      "impact",
+      "review_debt",
+      "review_placeholder"
+    ]
+  },
+  "at": "2026-11-06T00:30:00+08:00",
+  "bootstrap": true,
+  "capability_ref": "operator@2026-11-05T23:52+08:00:authorize-M4.2#arch-rev4",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "42e3bd4fedbabed54f88930ecc1fb9856e445ee4866349c7a27f9e3fa9d3eeab",
+        "revision": 3
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [
+        "build_buy",
+        "layers",
+        "modules",
+        "technology"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "14a5004f16b1823f39a6639d379a67d1697aa3755af0d1b0f3d02124044422a0",
+        "revision": 4
+      },
+      "modules": {
+        "added": [
+          "arch_impact",
+          "arch_snapshot",
+          "impact",
+          "review_debt",
+          "review_placeholder"
+        ],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "1610bac7fbfd7bb5b889c5e6ffbf7f2c605a6619280ce6f2426778a788ea5d39",
+    "summary": "rev3→rev4 只增模块（arch_snapshot / arch_impact / impact / review_placeholder / review_debt），组件不增不减；layers 由 id 数组升为对象数组，technology 与 build_buy 首次落地。",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 4,
+    "prd_id": "PRD-0001",
+    "prd_rev": 19
+  },
+  "rationale": "12 张存量图的模块/层集合仍是 rev4 的子集，且它们在生效点之前注册，所以 affected.drawings 为空；但 PRD rev19 重切了 M4/M5 的需求归属（REQ-91…101 落 M4、评审机器化落 M5），里程碑要重新确认，所以 affected.milestones=[M4,M5]。不选 none：那会把「里程碑要重新确认」说成「无需调整」；不选 major：那会要求 12 张内容确实不受影响的图重钉。",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

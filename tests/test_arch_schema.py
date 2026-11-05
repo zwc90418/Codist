@@ -1,4 +1,9 @@
-"""ARCH schema/模型的最小收据（DRW-0008/T01；A4 升 ``@2``）。"""
+"""ARCH schema/模型的最小收据（DRW-0008/T01；A4 升 ``@2``；M4.2 升 ``@3``）。
+
+``@3`` 在 ``@2`` 的 prd pin 之上加 technology / build_buy / confirmation /
+rollback_of 与对象数组的 layers；这里只锁结构与映射，语义细节（11 点齐全、造买七键、
+签字与代签、层声明、回滚）各自有专项测试模块。
+"""
 
 from __future__ import annotations
 
@@ -10,24 +15,46 @@ from codist import arch_model, arch_schema
 PRD_HASH = "f" * 64
 PRD = {"id": "PRD-0001", "rev": 17, "hash": PRD_HASH}
 
+
+def technology() -> list[dict]:
+    return [{"point": point, "na": True, "reason": "样例不涉及"}
+            for point in arch_schema.TECH_POINT_IDS]
+
+
 SAMPLE = {
-    "schema": "codist/arch@2",
+    "schema": "codist/arch@3",
     "arch_id": "ARCH-0001",
     "revision": 1,
     "title": "样例",
     "components": [{"id": "core"}, {"id": "entry"}],
-    "layers": [{"id": "domain"}, {"id": "io"}, {"id": "cli"}],
+    "layers": [
+        {"id": "domain", "role": "domain", "definition": "领域规则", "depends_on": [],
+         "rejects": ["含 I/O 的模块"]},
+        {"id": "io", "role": "io", "definition": "外部读写", "depends_on": ["domain"],
+         "rejects": ["领域规则"]},
+        {"id": "cli", "role": "delivery", "definition": "交付入口", "depends_on": ["domain"],
+         "rejects": ["领域规则"]},
+    ],
     "modules": [
         {"id": "arch_schema", "component": "core", "layer": "domain"},
         {"id": "arch", "component": "entry", "layer": "cli"},
     ],
     "drivers": [{"id": "D1"}],
     "adrs": [{"id": "ADR-001"}],
+    "technology": technology(),
+    "build_buy": [{"need": "样例", "options": ["自造"], "chosen": "自造", "license": "n/a",
+                   "maintenance": "n/a", "exit_cost": "n/a", "rejected_reason": "没有可复用项"}],
+    "confirmation": {"by": "operator", "at": "2026-11-05T00:00:00+08:00"},
     "prd": PRD,
 }
 
-LEGACY = {key: value for key, value in SAMPLE.items() if key != "prd"}
-LEGACY["schema"] = "codist/arch@1"
+LEGACY2 = {key: value for key, value in SAMPLE.items()
+           if key not in ("technology", "build_buy", "confirmation")}
+LEGACY2["schema"] = "codist/arch@2"
+LEGACY2["layers"] = [{"id": "domain"}, {"id": "io"}, {"id": "cli"}]
+LEGACY1 = dict(LEGACY2)
+LEGACY1["schema"] = "codist/arch@1"
+LEGACY1 = {key: value for key, value in LEGACY1.items() if key != "prd"}
 
 
 def codes(findings):
@@ -39,7 +66,7 @@ def entries(*pairs):
 
 
 class SchemaTest(unittest.TestCase):
-    def test_parse_and_validate_at2(self) -> None:
+    def test_parse_and_validate_at3(self) -> None:
         text = "# x\n\n```codist-arch\n" + json.dumps(SAMPLE) + "\n```\n"
         block, findings = arch_schema.parse(text)
         self.assertEqual(findings, [])
@@ -75,14 +102,16 @@ class SchemaTest(unittest.TestCase):
             block["prd"] = prd
             self.assertIn("E_ARCH_PRD_SHAPE", codes(arch_schema.validate(block)), prd)
 
-    def test_arch1_is_read_only_compatible(self) -> None:
-        # 新注册/检查拒绝 @1（必须升 @2）……
-        self.assertIn("E_ARCH_SCHEMA", codes(arch_schema.validate(LEGACY)))
-        # ……但只读入口不把历史 schema 当错，且不按 @2 要求 prd。
-        self.assertEqual(arch_schema.validate_read(LEGACY), [])
+    def test_arch1_and_arch2_are_read_only_compatible(self) -> None:
+        # 新注册/检查拒绝历史版本（必须升 @3）……
+        self.assertIn("E_ARCH_SCHEMA", codes(arch_schema.validate(LEGACY1)))
+        self.assertIn("E_ARCH_SCHEMA", codes(arch_schema.validate(LEGACY2)))
+        # ……但只读入口不把历史 schema 当错，也不按 @3 追加必填。
+        self.assertEqual(arch_schema.validate_read(LEGACY1), [])
+        self.assertEqual(arch_schema.validate_read(LEGACY2), [])
 
     def test_unknown_schema_is_rejected(self) -> None:
-        for schema in ("codist/arch@3", "codist/arch@0", ""):
+        for schema in ("codist/arch@4", "codist/arch@0", ""):
             block = dict(SAMPLE)
             block["schema"] = schema
             self.assertIn("E_ARCH_SCHEMA", codes(arch_schema.validate(block)), schema)

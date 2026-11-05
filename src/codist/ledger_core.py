@@ -215,6 +215,12 @@ def validate_payload(event_type: str, payload: Any) -> None:
     if event_type == "milestone.closed":
         _validate_milestone_payload(payload)
         return
+    if event_type == "arch.registered":
+        _validate_arch_payload(payload)
+        return
+    if event_type == "milestones.confirmed":
+        _validate_plan_payload(payload)
+        return
     if event_type != "prd.registered":
         return
     required = {
@@ -320,6 +326,101 @@ def _validate_scope_change(value: Any) -> None:
         for key in sorted(REMOVED_REF_KEYS):
             if not isinstance(entry[key], str) or not entry[key].strip():
                 raise LedgerError(f"scope_change.removed_refs.{key} 必须是非空字符串")
+
+
+#: ``arch.registered`` 的必填子集（旧事件只有这些）。
+ARCH_PAYLOAD_REQUIRED = frozenset({"arch_id", "revision", "arch_hash"})
+#: ``@3`` 起新增的可选键：``schema`` / ``snapshot{path,sha256}`` / ``confirmation`` / ``rollback_of``。
+ARCH_PAYLOAD_OPTIONAL = frozenset(
+    {"schema", "prd", "component_count", "module_count", "snapshot", "confirmation",
+     "rollback_of"}
+)
+ARCH_CONFIRMATION_KEYS = frozenset({"by", "at", "capability_ref", "reason"})
+
+
+def _validate_arch_payload(payload: dict[str, Any]) -> None:
+    """``arch.registered``：必填子集 + 可选快照/签字/回滚；旧事件原样可读（REQ-96）。"""
+    if not ARCH_PAYLOAD_REQUIRED <= set(payload) or set(payload) - (
+        ARCH_PAYLOAD_REQUIRED | ARCH_PAYLOAD_OPTIONAL
+    ):
+        raise LedgerError("arch.registered payload 字段不匹配")
+    if not isinstance(payload["arch_id"], str) or not payload["arch_id"]:
+        raise LedgerError("arch.registered.arch_id 必须是非空字符串")
+    if not _is_int(payload["revision"]) or payload["revision"] < 1:
+        raise LedgerError("arch.registered.revision 必须是 ≥1 的整数")
+    if not _is_hex64(payload["arch_hash"]):
+        raise LedgerError("arch.registered.arch_hash 必须是 64 位十六进制")
+    if "schema" in payload and payload["schema"] != "codist/arch@3":
+        raise LedgerError("arch.registered.schema 只能是 codist/arch@3")
+    if payload.get("schema") == "codist/arch@3" and "snapshot" not in payload:
+        raise LedgerError("arch.registered 的 @3 事件必须带 snapshot{path,sha256}")
+    if "snapshot" in payload:
+        snapshot = payload["snapshot"]
+        if not isinstance(snapshot, dict) or set(snapshot) != {"path", "sha256"}:
+            raise LedgerError("arch.registered.snapshot 必须是 {path,sha256}")
+        path = snapshot["path"]
+        if not isinstance(path, str) or not path or path.startswith("/") or "\\" in path:
+            raise LedgerError("arch.registered.snapshot.path 必须是仓库相对 POSIX 路径")
+        if not _is_hex64(snapshot["sha256"]):
+            raise LedgerError("arch.registered.snapshot.sha256 必须是 64 位十六进制")
+    if "confirmation" in payload:
+        confirmation = payload["confirmation"]
+        if not isinstance(confirmation, dict) or not set(confirmation) <= ARCH_CONFIRMATION_KEYS:
+            raise LedgerError("arch.registered.confirmation 字段不匹配")
+        if confirmation.get("by") not in ("operator", "supervisor"):
+            raise LedgerError("arch.registered.confirmation.by 只能是 operator / supervisor")
+        if not isinstance(confirmation.get("at"), str) or not confirmation["at"].strip():
+            raise LedgerError("arch.registered.confirmation.at 必须是非空字符串")
+        for key in ("capability_ref", "reason"):
+            if key in confirmation and (
+                not isinstance(confirmation[key], str) or not confirmation[key].strip()
+            ):
+                raise LedgerError(f"arch.registered.confirmation.{key} 必须是非空字符串")
+    if "rollback_of" in payload:
+        value = payload["rollback_of"]
+        if not _is_int(value) or value < 1 or value >= payload["revision"]:
+            raise LedgerError("arch.registered.rollback_of 必须是小于 revision 的正整数")
+
+
+#: ``milestones.confirmed`` 的必填子集（旧事件只有这些）。
+PLAN_PAYLOAD_REQUIRED = frozenset(
+    {"prd_id", "prd_rev", "milestone_count", "requirement_count"}
+)
+#: ``plan-milestones@2`` 起新增的可选键：ARCH 引用块与规模提示摘要。
+PLAN_PAYLOAD_OPTIONAL = frozenset({"arch", "scale_hint"})
+
+
+def _validate_plan_payload(payload: dict[str, Any]) -> None:
+    """``milestones.confirmed``：必填子集 + 可选 ``arch{id,rev,hash}`` / ``scale_hint``。"""
+    if not PLAN_PAYLOAD_REQUIRED <= set(payload) or set(payload) - (
+        PLAN_PAYLOAD_REQUIRED | PLAN_PAYLOAD_OPTIONAL
+    ):
+        raise LedgerError("milestones.confirmed payload 字段不匹配")
+    if not isinstance(payload["prd_id"], str) or not payload["prd_id"]:
+        raise LedgerError("milestones.confirmed.prd_id 必须是非空字符串")
+    if not _is_int(payload["prd_rev"]) or payload["prd_rev"] < 1:
+        raise LedgerError("milestones.confirmed.prd_rev 必须是 ≥1 的整数")
+    for key in ("milestone_count", "requirement_count"):
+        if not _is_int(payload[key]) or payload[key] < 0:
+            raise LedgerError(f"milestones.confirmed.{key} 必须是非负整数")
+    if "arch" in payload:
+        arch = payload["arch"]
+        if not isinstance(arch, dict) or set(arch) != {"id", "rev", "hash"}:
+            raise LedgerError("milestones.confirmed.arch 必须是 {id,rev,hash}")
+        if not isinstance(arch["id"], str) or not arch["id"]:
+            raise LedgerError("milestones.confirmed.arch.id 必须是非空字符串")
+        if not _is_int(arch["rev"]) or arch["rev"] < 1:
+            raise LedgerError("milestones.confirmed.arch.rev 必须是 ≥1 的整数")
+        if not _is_hex64(arch["hash"]):
+            raise LedgerError("milestones.confirmed.arch.hash 必须是 64 位十六进制")
+    if "scale_hint" in payload:
+        hint = payload["scale_hint"]
+        if not isinstance(hint, dict) or not {"mode", "derived_count"} <= set(hint):
+            raise LedgerError("milestones.confirmed.scale_hint 必须带 mode 与 derived_count")
+        if hint["mode"] not in ("percent", "target_count", "na"):
+            raise LedgerError("milestones.confirmed.scale_hint.mode 只能是 percent / target_count / na")
+        if not _is_int(hint["derived_count"]) or hint["derived_count"] < 1:
+            raise LedgerError("milestones.confirmed.scale_hint.derived_count 必须是正整数")
 
 
 #: ``task.skipped`` / ``task.resumed`` 的 payload 形状（REQ-40）。

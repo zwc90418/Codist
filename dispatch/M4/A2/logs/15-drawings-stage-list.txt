@@ -1,0 +1,37 @@
+﻿[cmd] py -3 -m codist.drawing check drawings/DRW-xxxx.md --stage list  (12 drawings)
+[DRW-0001] exit=0
+pass
+
+[DRW-0002] exit=0
+pass
+
+[DRW-0003] exit=0
+pass
+
+[DRW-0004] exit=0
+pass
+
+[DRW-0005] exit=0
+pass
+
+[DRW-0007] exit=0
+pass
+
+[DRW-0008] exit=0
+pass
+
+[DRW-0009] exit=0
+pass
+
+[DRW-0010] exit=0
+pass
+
+[DRW-0011] exit=0
+pass
+
+[DRW-0012] exit=0
+pass
+
+[DRW-0013] exit=0
+pass
+

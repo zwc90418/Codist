@@ -318,6 +318,135 @@ DRAWING_CODES: dict[str, Code] = {
         "superseded 不会复活，deferred 未 resume 前不是已清账的依赖；"
         "skip/resume 事件本身 fold 不了（复活 superseded、缺授权字段）也报这个码"
     ),
+    # §8.19 设计链（M4.2：arch@3 / plan-milestones@2 / impact@1 / placeholder@1）
+    "E_ARCH_TECH_MISSING": Code(
+        "按 §2.1 的 11 个 point 补齐 technology：语言运行时/框架与库/开源复用/前后端与 API 边界/"
+        "数据存储/部署拓扑/可扩展点/并发模型/安全边界/可观测性/配置方式"
+    ),
+    "E_ARCH_TECH_SHAPE": Code(
+        '每项写 {point,decision,reason} 或 {point,na:true,reason}：point 取自闭集，'
+        "reason 非空，na 只能 true 或省略"
+    ),
+    "E_ARCH_BUILD_BUY_MISSING": Code(
+        "build_buy 必须是非空数组：每个自造/复用决策登记一行（能复用的不自行开发）"
+    ),
+    "E_ARCH_BUILD_BUY_SHAPE": Code(
+        "每行恰好七个键 need/options/chosen/license/maintenance/exit_cost/rejected_reason，"
+        "options 是非空数组，其余非空字符串"
+    ),
+    "E_ARCH_CONFIRMATION_MISSING": Code(
+        'ARCH 机器块补 confirmation{by,at}：by 取 operator 或 supervisor，at 是带时区的 ISO-8601'
+    ),
+    "E_ARCH_CONFIRMATION_BY_INVALID": Code(
+        'confirmation.by 只能是 "operator" 或 "supervisor"'
+    ),
+    "E_ARCH_CONFIRMATION_SOURCE": Code(
+        "supervisor 代签必须写 capability_ref 与非空 reason：谁、凭什么、什么时候"
+    ),
+    "E_ARCH_ROLLBACK_SHAPE": Code(
+        "rollback_of 写成小于本次 revision 的正整数（指向被回滚的 revision）；回滚是新 revision"
+    ),
+    "E_ARCH_LAYER_DEFINITION": Code(
+        "@3 的每层写 {id,role,definition,depends_on,rejects}：定义非空、depends_on 只引用已声明层、"
+        "rejects 至少一条反例"
+    ),
+    "E_ARCH_LAYER_ROLE": Code(
+        "层集合至少要有一个 role=domain 与一个 role=delivery 的层；role 取自闭集"
+    ),
+    "E_ARCH_SNAPSHOT_MISSING": Code(
+        "arch.registered 必须带 snapshot{path,sha256}，且 arch/<id>.rev<n>.md 存在；重新 arch register"
+    ),
+    "E_ARCH_SNAPSHOT_HASH": Code(
+        "快照文件被改过或不是注册内容：恢复原字节，或按当前正文重新 arch register（不猜历史内容）"
+    ),
+    "E_ARCH_REVISION_REWRITTEN": Code(
+        "同一 (arch_id, revision) 已注册且内容 hash 不同：改内容要升 revision，回退要写新 revision + rollback_of"
+    ),
+    "E_MS_ARCH_MISSING": Code(
+        '里程碑草案补 arch{"id","rev","hash"}，指向已注册且已签字的 ARCH'
+    ),
+    "E_MS_ARCH_UNKNOWN": Code(
+        "先 arch register 该 (arch_id, revision)，或把 arch.rev 改成账本里已注册的版本"
+    ),
+    "E_MS_ARCH_HASH": Code(
+        "arch.hash 必须等于该 revision 的 arch_hash：从 arch/REGISTRY.json 复制，不要手写"
+    ),
+    "E_MS_ARCH_STALE": Code(
+        "该 ARCH 已升版：把 arch.rev/hash 重钉到最新已注册 revision 并重新确认里程碑"
+    ),
+    "E_MS_ARCH_HOLD": Code(
+        "当前 (prd,arch) 对有未解除的影响面 hold：走四条通道之一（新对/回滚/再升版/独立任务授权）再确认"
+    ),
+    "E_MS_SCHEMA_NOT_REGISTERABLE": Code(
+        'confirm 只接受 codist/milestones@2：补 arch 与 scale_hint 后再 confirm'
+    ),
+    "E_MS_SCALE_MISSING": Code(
+        "补 scale_hint{mode,derived_count,rationale}：平均进度 X% 或目标个数，写清推导依据"
+    ),
+    "E_MS_SCALE_SHAPE": Code(
+        'percent 模式要 percent(1..100)+base:"req_ac_count"；target_count 模式要 target；'
+        "na 模式只写 rationale"
+    ),
+    "E_MS_SCALE_MISMATCH": Code(
+        "derived_count 必须由提示值推导得出，并等于实际里程碑个数"
+    ),
+    "E_IMPACT_SHAPE": Code(
+        "按 impact@1 补字段：schema/pair/level/affected/evidence/rationale/decided_by/at/revision，"
+        "supervisor 判定还要 capability_ref"
+    ),
+    "E_IMPACT_LEVEL": Code(
+        'level 只能是 "none" / "minor" / "major"'
+    ),
+    "E_IMPACT_DUP_REVISION": Code(
+        "同一 (prd_rev, arch_rev) 对里 revision 必须唯一：换一个更大的 revision"
+    ),
+    "E_IMPACT_EVIDENCE": Code(
+        "用 codist.impact diff 重算并整条重写记录：diff_sha256 与记录里的 diff 必须由内容派生"
+    ),
+    "E_IMPACT_AFFECTED_NARROW": Code(
+        "加宽 affected（候选集里的组件/模块/图一项都不能少）；段落级变化必须点名受影响里程碑"
+    ),
+    "E_IMPACT_AFFECTED_UNSORTED": Code(
+        "affected.* 排序去重：同一语义只允许一种字节"
+    ),
+    "E_IMPACT_MISSING": Code(
+        "补一条 arch/impacts/<prd>__<arch>.json 影响面记录；缺记录按 major 处理"
+    ),
+    "E_IMPACT_HOLD": Code(
+        "影响面 hold 挡住本阻塞点：走四条通道之一，或等该对判定为非 major"
+    ),
+    "E_IMPACT_GRANT_SHAPE": Code(
+        "独立任务授权补 grant_id/task/scope{drawings,milestones}/owner/capability_ref/at/"
+        "expires_at/reason"
+    ),
+    "E_IMPACT_GRANT_EXPIRED": Code(
+        "授权已过期：重新授权（过期授权不算放行）"
+    ),
+    "E_IMPACT_DEBT_MISSING": Code(
+        "在 arch/impacts/REVERIFY-DEBT.json 为受影响且已完工的图纸补一条 owner + 到期的复验债务"
+    ),
+    "E_PLACEHOLDER_MISSING": Code(
+        "写 reviews/<id>.rev<n>.placeholder.json（用 codist.review_placeholder），或补该版本的评审记录"
+    ),
+    "E_PLACEHOLDER_SHAPE": Code(
+        "按 placeholder@1 重写占位：artifact{kind,id,rev,hash}、reason、target_milestone、"
+        "固定模板 prompt、created_by、at"
+    ),
+    "E_PLACEHOLDER_CREATOR": Code(
+        'created_by 只能是 "operator" 或 "supervisor"'
+    ),
+    "E_REVIEW_RECORD_STALE": Code(
+        "评审记录的 artifact{kind,id,rev,hash} 与本次注册不一致：补本版本的评审或占位"
+    ),
+    "E_REVIEW_DEBT_SHAPE": Code(
+        "按 codist/review-debt@1 修：items[] 每条带 artifact/status/owner/due/target_milestone/reason"
+    ),
+    "E_REVIEW_DEBT_UNKNOWN": Code(
+        "债务条目指向的制品不存在：改成真实已注册的 (kind,id,rev)"
+    ),
+    "E_REVIEW_DEBT_COVERAGE": Code(
+        "清账前不许删条目：每张已注册图、至少一条 PRD 与 ARCH 都要在债务清单里"
+    ),
 }
 
 # 码表九组（存量 8.1–8.9 与 DRW-0002 的 8.10–8.15）；顺序即文档顺序。
@@ -371,6 +500,23 @@ _GROUPED_CODES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("8.18 变更与依赖（REQ-34/35/36/38/40）",
      ("E_REVISION_DROPS_ACCEPTED", "E_SCOPE_FROZEN", "E_AMEND_OUT_OF_SCOPE",
       "E_DEPEND_UNKNOWN_DRAWING", "E_DEPEND_SKIPPED")),
+    ("8.19 设计链（M4.2）",
+     ("E_ARCH_TECH_MISSING", "E_ARCH_TECH_SHAPE",
+      "E_ARCH_BUILD_BUY_MISSING", "E_ARCH_BUILD_BUY_SHAPE",
+      "E_ARCH_CONFIRMATION_MISSING", "E_ARCH_CONFIRMATION_BY_INVALID",
+      "E_ARCH_CONFIRMATION_SOURCE", "E_ARCH_ROLLBACK_SHAPE",
+      "E_ARCH_LAYER_DEFINITION", "E_ARCH_LAYER_ROLE",
+      "E_ARCH_SNAPSHOT_MISSING", "E_ARCH_SNAPSHOT_HASH", "E_ARCH_REVISION_REWRITTEN",
+      "E_MS_ARCH_MISSING", "E_MS_ARCH_UNKNOWN", "E_MS_ARCH_HASH",
+      "E_MS_ARCH_STALE", "E_MS_ARCH_HOLD", "E_MS_SCHEMA_NOT_REGISTERABLE",
+      "E_MS_SCALE_MISSING", "E_MS_SCALE_SHAPE", "E_MS_SCALE_MISMATCH",
+      "E_IMPACT_SHAPE", "E_IMPACT_LEVEL", "E_IMPACT_DUP_REVISION",
+      "E_IMPACT_EVIDENCE", "E_IMPACT_AFFECTED_NARROW", "E_IMPACT_AFFECTED_UNSORTED",
+      "E_IMPACT_MISSING", "E_IMPACT_HOLD", "E_IMPACT_GRANT_SHAPE",
+      "E_IMPACT_GRANT_EXPIRED", "E_IMPACT_DEBT_MISSING",
+      "E_PLACEHOLDER_MISSING", "E_PLACEHOLDER_SHAPE", "E_PLACEHOLDER_CREATOR",
+      "E_REVIEW_RECORD_STALE",
+      "E_REVIEW_DEBT_SHAPE", "E_REVIEW_DEBT_UNKNOWN", "E_REVIEW_DEBT_COVERAGE")),
 )
 CODE_GROUPS: dict[str, str] = {
     code: group for group, codes in _GROUPED_CODES for code in codes
@@ -385,6 +531,7 @@ _OWNER_BY_GROUP = {
     "8.16 严判与自证": "DRW-0005",
     "8.16.1 重开（REQ-74）": "DRW-0004",
     "8.18 变更与依赖（REQ-34/35/36/38/40）": "DRW-0012",
+    "8.19 设计链（M4.2）": "M4.2（A2）",
 }
 # 归属任务：存量码记交付它的那张图，本图新码记具体任务。
 CODE_OWNERS: dict[str, str] = {

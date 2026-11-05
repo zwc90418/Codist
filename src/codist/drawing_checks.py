@@ -22,7 +22,7 @@ from typing import Any, Callable, Iterable, Mapping
 
 from .canonical import sha256_hex
 from .drawing_arch import check_architecture, check_wiring
-from .drawing_arch_pin import check_arch_pin
+from .drawing_arch_pin import check_arch_pin, check_impact_gate
 from .drawing_artifact import check_artifacts
 from .drawing_graph import (
     check_cross_dependency,
@@ -111,6 +111,10 @@ def run_checks(
     )
     # REQ-82 / AC-101：@6 的 ARCH pin 是语义门；@1–@5 没有 pin，整段不判（只读兼容）。
     check_arch_pin(
+        block, findings, root=root, events=ledger_events, as_if_version=version
+    )
+    # REQ-98 / REQ-100：影响面 hold、评审占位、复验债务（只在生效点之后判）。
+    check_impact_gate(
         block, findings, root=root, events=ledger_events, as_if_version=version
     )
     if version is not None and version >= 3:

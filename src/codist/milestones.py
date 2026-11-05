@@ -2,37 +2,58 @@
 
 契约与图纸同构：提案是 markdown 加一个 `codist-milestones` 机器块，校验器独占写
 ``docs/plan.milestones.json``。划分是图纸的输入，没确认就不该出图。
+
+``plan-milestones@2``（M4.2 / REQ-91 / REQ-99）在 ``@1`` 之上加两块：
+
+- ``arch{id,rev,hash}``：里程碑必须引用**已注册且已签字**的 ARCH，pin 的 hash 必须等于
+  该 revision 的 ``arch_hash``，且必须是最新已注册 revision；当前对存在未解除的
+  影响面 hold 时一律拒绝确认。
+- ``scale_hint``：用户给的平均进度 X% 或目标个数，只用来**推导里程碑个数**，
+  X% 不是每个里程碑的硬指标。
+
+``codist-milestones@1`` 的草案仍可 ``check``（只读兼容），但 ``confirm`` 只接受 ``@2``：
+引入新门的那一轮不许拿旧契约混过去（fail-closed）。
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 from pathlib import Path
 from typing import Any
 
-from .canonical import prd_hash
-from .ledger_core import EVENT_TYPES
+from . import arch_impact
+from .arch_schema import CONFIRM_BY
+from .canonical import content_hash, prd_hash
 from .ledger_store import Ledger, LedgerBusy, LedgerError
 from .prd_parse import parse_document as parse_prd
 
-SCHEMA = "codist/milestones@1"
+SCHEMA = "codist/milestones@2"
+#: 只读兼容的历史草案 schema：``check`` 收，``confirm`` 不收。
+LEGACY_SCHEMAS = frozenset({"codist/milestones@1"})
 FENCE = "codist-milestones"
-PLAN_SCHEMA = "codist/plan-milestones@1"
+PLAN_SCHEMA = "codist/plan-milestones@2"
+#: 只读兼容的历史产物 schema。
+PLAN_LEGACY_SCHEMAS = frozenset({"codist/plan-milestones@1"})
 PLAN_PATH = Path("docs") / "plan.milestones.json"
 MILESTONE_ID = r"M\d{1,2}"
 TOP_REQUIRED = ("schema", "prd", "milestones")
 MILESTONE_REQUIRED = ("id", "title", "after", "from_state", "to_state", "req_refs")
 MILESTONE_KEYS = frozenset(MILESTONE_REQUIRED) | {"status"}
+ARCH_KEYS = ("id", "rev", "hash")
+SCALE_MODES = ("percent", "target_count", "na")
+SCALE_KEYS = frozenset({"mode", "percent", "base", "target", "derived_count", "rationale"})
+SCALE_BASE = "req_ac_count"
 
 #: 每个码都必须带可执行的下一步（同 ``codist.codes`` 的约定）。
 CODES: dict[str, str] = {
     "E_MS_BLOCK_MISSING": "在正文后加恰好一个 ```codist-milestones 围栏，围栏内放 JSON 对象",
     "E_MS_BLOCK_DUPLICATE": "删掉多余围栏，只保留一个",
     "E_MS_NOT_JSON": "按 JSON 语法修正：去掉注释与尾逗号，检查引号配对",
-    "E_MS_SCHEMA_UNKNOWN": '把 schema 改成 "codist/milestones@1"',
+    "E_MS_SCHEMA_UNKNOWN": '把 schema 改成 "codist/milestones@2"（或对 @1 只做 check）',
     "E_MS_FIELD_MISSING": "按 path 指向的位置补上该字段",
     "E_MS_FIELD_UNKNOWN": "删掉未定义字段，或改成正确字段名",
     "E_MS_ID_FORMAT": "里程碑 id 改成 M1 / M12 形式",
@@ -46,11 +67,34 @@ CODES: dict[str, str] = {
     "E_MS_REQ_DUP": "一条 REQ 只能归属一个里程碑：从多余的那个里删掉",
     "E_MS_STATE_MISSING": "from_state / to_state 各写一句：这一版从什么状态到什么状态",
     "E_MS_PRD_MISMATCH": "prd 的 id / rev / hash 必须与已注册的 PRD 一致",
+    "E_MS_SCHEMA_NOT_REGISTERABLE": (
+        'confirm 只接受 "codist/milestones@2"：补 arch 与 scale_hint 后重跑'
+    ),
+    "E_MS_ARCH_MISSING": '补 arch{"id","rev","hash"}，指向已注册且已签字的 ARCH',
+    "E_MS_ARCH_UNKNOWN": "先 arch register 该 (arch_id, revision)，或把 arch.rev 改成已注册版本",
+    "E_MS_ARCH_HASH": "arch.hash 必须等于该 revision 的 arch_hash（从 arch/REGISTRY.json 复制）",
+    "E_MS_ARCH_STALE": "该 ARCH 已升版：把 arch.rev/hash 重钉到最新已注册 revision 并重新确认",
+    "E_MS_ARCH_HOLD": "当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认",
+    "E_MS_SCALE_MISSING": "补 scale_hint{mode,derived_count,rationale}（X% 或目标个数）",
+    "E_MS_SCALE_SHAPE": (
+        '按 §2.2 修：percent 模式要 percent(1..100)+base:"req_ac_count"；'
+        "target_count 模式要 target；na 模式只写 rationale"
+    ),
+    "E_MS_SCALE_MISMATCH": "derived_count 必须由提示值推导得出，且等于实际里程碑个数",
 }
 
 
 def _finding(code: str, path: str, message: str) -> dict[str, str]:
     return {"code": code, "severity": "block", "path": path, "message": message, "fix": CODES[code]}
+
+
+def _arch_finding(code: str, path: str, message: str) -> dict[str, str]:
+    """ARCH 侧的码（``E_ARCH_CONFIRMATION_*``）归图纸码表 §8.19，fix 从那里取。"""
+    from .drawing_codes import DRAWING_CODES
+
+    spec = DRAWING_CODES.get(code)
+    return {"code": code, "severity": "block", "path": path, "message": message,
+            "fix": spec.fix if spec is not None else "按 docs/DRAWING-CODES.md §8.19 修"}
 
 
 def parse_document(text: str) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
@@ -79,11 +123,120 @@ def _require(item: dict[str, Any], keys: tuple[str, ...], path: str) -> list[dic
     ]
 
 
-def validate(block: dict[str, Any], requirements: list[str]) -> list[dict[str, str]]:
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+# --------------------------------------------------------------------------- #
+# 规模提示（REQ-99 / AC-121）
+# --------------------------------------------------------------------------- #
+
+def derive_count(scale_hint: dict[str, Any]) -> int | None:
+    """由提示值推导里程碑个数：percent → ceil(100/percent)；target_count → target。"""
+    mode = scale_hint.get("mode")
+    if mode == "percent":
+        percent = scale_hint.get("percent")
+        if not isinstance(percent, (int, float)) or isinstance(percent, bool):
+            return None
+        if not 0 < percent <= 100:
+            return None
+        return max(1, math.ceil(100 / percent))
+    if mode == "target_count":
+        target = scale_hint.get("target")
+        if not _is_int(target) or target < 1:
+            return None
+        return target
+    return None
+
+
+def check_scale(block: dict[str, Any], milestone_count: int) -> list[dict[str, str]]:
+    """``scale_hint`` 形状 + 推导一致；**不**要求每个里程碑都正好 X%。"""
     findings: list[dict[str, str]] = []
-    if block.get("schema") != SCHEMA:
-        findings.append(_finding("E_MS_SCHEMA_UNKNOWN", "/schema", f"schema 必须是 {SCHEMA}"))
-    findings.extend(_require(block, TOP_REQUIRED, ""))
+    hint = block.get("scale_hint")
+    if hint is None:
+        return [_finding("E_MS_SCALE_MISSING", "/scale_hint",
+                         "缺 scale_hint：至少写 mode 与 derived_count，并说明推导依据")]
+    if not isinstance(hint, dict):
+        return [_finding("E_MS_SCALE_SHAPE", "/scale_hint", "scale_hint 必须是对象")]
+    extra = sorted(set(hint) - SCALE_KEYS)
+    missing = sorted({"mode", "derived_count", "rationale"} - set(hint))
+    if extra or missing:
+        findings.append(_finding("E_MS_SCALE_SHAPE", "/scale_hint",
+                                 f"字段不匹配：缺 {missing}，多 {extra}"))
+    mode = hint.get("mode")
+    if mode not in SCALE_MODES:
+        findings.append(_finding("E_MS_SCALE_SHAPE", "/scale_hint/mode",
+                                 f"mode 必须是 {list(SCALE_MODES)} 之一"))
+    derived = hint.get("derived_count")
+    if not _is_int(derived) or derived < 1:
+        findings.append(_finding("E_MS_SCALE_SHAPE", "/scale_hint/derived_count",
+                                 "derived_count 必须是正整数"))
+    if not isinstance(hint.get("rationale"), str) or not hint["rationale"].strip():
+        findings.append(_finding("E_MS_SCALE_SHAPE", "/scale_hint/rationale",
+                                 "rationale 必须是非空字符串：写清推导依据"))
+    if mode == "percent":
+        if hint.get("base") != SCALE_BASE:
+            findings.append(_finding("E_MS_SCALE_SHAPE", "/scale_hint/base",
+                                     f'percent 模式的 base 必须是 "{SCALE_BASE}"'))
+        percent = hint.get("percent")
+        if not isinstance(percent, (int, float)) or isinstance(percent, bool) or not 0 < percent <= 100:
+            findings.append(_finding("E_MS_SCALE_SHAPE", "/scale_hint/percent",
+                                     "percent 必须是 (0,100] 的数字"))
+        if "target" in hint:
+            findings.append(_finding("E_MS_SCALE_SHAPE", "/scale_hint/target",
+                                     "percent 模式不要写 target"))
+    elif mode == "target_count":
+        target = hint.get("target")
+        if not _is_int(target) or target < 1:
+            findings.append(_finding("E_MS_SCALE_SHAPE", "/scale_hint/target",
+                                     "target_count 模式必须写正整数 target"))
+        for key in ("percent", "base"):
+            if key in hint:
+                findings.append(_finding("E_MS_SCALE_SHAPE", f"/scale_hint/{key}",
+                                         f"target_count 模式不要写 {key}"))
+    elif mode == "na":
+        for key in ("percent", "base", "target"):
+            if key in hint:
+                findings.append(_finding("E_MS_SCALE_SHAPE", f"/scale_hint/{key}",
+                                         f"na 模式不要写 {key}"))
+    expected = derive_count(hint)
+    if expected is not None and _is_int(derived) and derived != expected:
+        findings.append(_finding(
+            "E_MS_SCALE_MISMATCH", "/scale_hint/derived_count",
+            f"derived_count={derived} 与提示值推导出的 {expected} 不一致",
+        ))
+    if _is_int(derived) and derived != milestone_count:
+        findings.append(_finding(
+            "E_MS_SCALE_MISMATCH", "/scale_hint/derived_count",
+            f"derived_count={derived} 与实际里程碑个数 {milestone_count} 不一致",
+        ))
+    return findings
+
+
+# --------------------------------------------------------------------------- #
+# 结构与 ARCH 引用
+# --------------------------------------------------------------------------- #
+
+def validate(
+    block: dict[str, Any], requirements: list[str], *, registering: bool = False
+) -> list[dict[str, str]]:
+    findings: list[dict[str, str]] = []
+    schema = block.get("schema")
+    if schema == SCHEMA:
+        findings.extend(_require(block, TOP_REQUIRED + ("arch", "scale_hint"), ""))
+    elif schema in LEGACY_SCHEMAS:
+        if registering:
+            findings.append(_finding(
+                "E_MS_SCHEMA_NOT_REGISTERABLE", "/schema",
+                f"confirm 必须 {SCHEMA}；{schema} 只能 check（补齐 arch 与 scale_hint）",
+            ))
+        findings.extend(_require(block, TOP_REQUIRED, ""))
+    else:
+        findings.append(_finding("E_MS_SCHEMA_UNKNOWN", "/schema",
+                                 f"schema 必须是 {SCHEMA}"))
+        findings.extend(_require(block, TOP_REQUIRED, ""))
+    if schema == SCHEMA:
+        findings.extend(_check_arch_shape(block))
     milestones = block.get("milestones")
     if not isinstance(milestones, list):
         findings.append(_finding("E_MS_FIELD_MISSING", "/milestones", "milestones 必须是数组"))
@@ -144,6 +297,125 @@ def validate(block: dict[str, Any], requirements: list[str]) -> list[dict[str, s
     for req in requirements:
         if req not in owner:
             findings.append(_finding("E_MS_REQ_ORPHAN", "/milestones", f"{req} 没有归属到任何里程碑"))
+    if schema == SCHEMA:
+        findings.extend(check_scale(block, len(milestones)))
+    return findings
+
+
+def _check_arch_shape(block: dict[str, Any]) -> list[dict[str, str]]:
+    findings: list[dict[str, str]] = []
+    arch = block.get("arch")
+    if not isinstance(arch, dict):
+        return [_finding("E_MS_ARCH_MISSING", "/arch", "arch 必须是 {id,rev,hash}")]
+    extra = sorted(set(arch) - set(ARCH_KEYS))
+    missing = [key for key in ARCH_KEYS if key not in arch]
+    if extra or missing:
+        findings.append(_finding("E_MS_ARCH_MISSING", "/arch",
+                                 f"arch 只允许 {list(ARCH_KEYS)}：缺 {missing}，多 {extra}"))
+    if not isinstance(arch.get("id"), str) or not re.fullmatch(r"ARCH-\d{4}", str(arch.get("id"))):
+        findings.append(_finding("E_MS_ARCH_MISSING", "/arch/id", "arch.id 必须是 ARCH-0001 形式"))
+    if not _is_int(arch.get("rev")) or arch.get("rev", 0) < 1:
+        findings.append(_finding("E_MS_ARCH_MISSING", "/arch/rev", "arch.rev 必须是正整数"))
+    digest = arch.get("hash")
+    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        findings.append(_finding("E_MS_ARCH_MISSING", "/arch/hash",
+                                 "arch.hash 必须是 64 位小写十六进制"))
+    return findings
+
+
+def arch_gate(
+    block: dict[str, Any],
+    root: str | Path = ".",
+    events: list[dict[str, Any]] | None = None,
+    *,
+    now: str | None = None,
+) -> list[dict[str, str]]:
+    """确认门（REQ-91 / AC-110）：已注册、已签字、hash 最新、无未解除 hold。"""
+    findings: list[dict[str, str]] = []
+    arch = block.get("arch")
+    if not isinstance(arch, dict):
+        return [_finding("E_MS_ARCH_MISSING", "/arch", "arch 必须是 {id,rev,hash}")]
+    arch_id, revision = arch.get("id"), arch.get("rev")
+    if not isinstance(arch_id, str) or not _is_int(revision):
+        return [_finding("E_MS_ARCH_MISSING", "/arch", "arch 必须写全 id 与 rev")]
+    if events is None:
+        from .ledger_store import Ledger as _Ledger
+        events = list(_Ledger(root).verified_events())
+    registered = arch_impact.registered_arch(events, arch_id)
+    payload = registered.get(revision)
+    if payload is None:
+        findings.append(_finding(
+            "E_MS_ARCH_UNKNOWN", "/arch/rev",
+            f"账本没有 {arch_id} rev{revision} 的 arch.registered；先 arch register",
+        ))
+        return findings
+    if payload.get("arch_hash") != arch.get("hash"):
+        findings.append(_finding(
+            "E_MS_ARCH_HASH", "/arch/hash",
+            f"arch_hash={payload.get('arch_hash')} 与计划里的 {arch.get('hash')} 不符",
+        ))
+    latest = max(registered)
+    if revision < latest:
+        findings.append(_finding(
+            "E_MS_ARCH_STALE", "/arch/rev",
+            f"{arch_id} 已注册到 rev{latest}；确认必须钉最新（当前 rev{revision}）",
+        ))
+    confirmation = payload.get("confirmation")
+    if not isinstance(confirmation, dict) or confirmation.get("by") not in CONFIRM_BY:
+        findings.append(_arch_finding(
+            "E_ARCH_CONFIRMATION_MISSING", "/arch/confirmation",
+            f"引用的 {arch_id} rev{revision} 没有有效签字；先补 confirmation 并重新 arch register",
+        ))
+    elif confirmation.get("by") == "supervisor" and (
+        not str(confirmation.get("capability_ref") or "").strip()
+        or not str(confirmation.get("reason") or "").strip()
+    ):
+        findings.append(_arch_finding(
+            "E_ARCH_CONFIRMATION_SOURCE", "/arch/confirmation",
+            "supervisor 代签必须带 capability_ref 与非空理由",
+        ))
+    prd = block.get("prd") if isinstance(block.get("prd"), dict) else {}
+    hold = arch_impact.check_hold(
+        root, "milestone_confirm", events=events,
+        prd_id=str(prd.get("id") or arch_impact.pair()["prd_id"]),
+        prd_rev=prd.get("rev") if _is_int(prd.get("rev")) else None,
+        arch_id=arch_id, arch_rev=revision, now=now,
+    )
+    for item in hold:
+        findings.append(_finding("E_MS_ARCH_HOLD", "/arch", item["message"]))
+    return findings
+
+
+def _review_gate(
+    root: Path, block: dict[str, Any], revision: int
+) -> list[dict[str, str]]:
+    """REQ-100：本次 plan 必须有占位或评审记录（绑在计划内容上，不绑草案措辞）。"""
+    from . import review_placeholder
+
+    digest = content_hash(plan_document(block))
+    return [
+        {"code": item["code"], "severity": "block", "path": item["path"],
+         "message": item["message"],
+         "fix": "补占位 reviews/MILESTONES.rev<n>.placeholder.json 或本版本的评审记录"
+                "（见 docs/DRAWING-CODES.md §8.19）"}
+        for item in review_placeholder.require_record(
+            root, kind="milestones", artifact_id="MILESTONES", revision=revision,
+            digest=digest,
+        )
+    ]
+
+
+def check(block: dict[str, Any], prd_block: dict[str, Any], requirements: list[str],
+          *, registering: bool = False) -> list[dict[str, str]]:
+    findings = validate(block, requirements, registering=registering)
+    prd = block.get("prd")
+    if isinstance(prd, dict) and prd_block:
+        if prd.get("id") != prd_block.get("prd_id") or prd.get("rev") != prd_block.get("revision"):
+            findings.append(
+                _finding("E_MS_PRD_MISMATCH", "/prd", "钉的 PRD 版本与正文不一致")
+            )
+        elif prd.get("hash") != prd_hash(prd_block):
+            findings.append(_finding("E_MS_PRD_MISMATCH", "/prd/hash", "prd.hash 与重算值不符"))
     return findings
 
 
@@ -191,12 +463,17 @@ def plan_document(block: dict[str, Any]) -> dict[str, Any]:
                 "to_state": item.get("to_state", ""),
             }
         )
-    return {
+    document: dict[str, Any] = {
         "schema": PLAN_SCHEMA,
         "prd": block["prd"],
         "milestones": milestones,
         "requirement_milestone": dict(sorted(milestone_map.items())),
     }
+    if isinstance(block.get("arch"), dict):
+        document["arch"] = block["arch"]
+    if isinstance(block.get("scale_hint"), dict):
+        document["scale_hint"] = block["scale_hint"]
+    return document
 
 
 def next_rev(events: list[dict[str, Any]]) -> int:
@@ -239,25 +516,13 @@ def _prd_context(root: Path, prd_path: str = "") -> tuple[dict[str, Any], list[s
     return block, requirements, []
 
 
-def check(block: dict[str, Any], prd_block: dict[str, Any], requirements: list[str]) -> list[dict[str, str]]:
-    findings = validate(block, requirements)
-    prd = block.get("prd")
-    if isinstance(prd, dict) and prd_block:
-        if prd.get("id") != prd_block.get("prd_id") or prd.get("rev") != prd_block.get("revision"):
-            findings.append(
-                _finding("E_MS_PRD_MISMATCH", "/prd", "钉的 PRD 版本与正文不一致")
-            )
-        elif prd.get("hash") != prd_hash(prd_block):
-            findings.append(_finding("E_MS_PRD_MISMATCH", "/prd/hash", "prd.hash 与重算值不符"))
-    return findings
-
-
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="codist.milestones", description="里程碑划分")
     parser.add_argument("command", choices=("propose", "check", "confirm"))
     parser.add_argument("file", nargs="?", default="docs/MILESTONES.draft.md")
     parser.add_argument("--root", default=".")
     parser.add_argument("--prd", default="", help="显式指定 PRD 路径（AC-29 的命令形态）")
+    parser.add_argument("--now", default="", help="影响面授权过期判定用的注入时钟")
     parser.add_argument("--json", action="store_true")
     return parser
 
@@ -286,9 +551,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"E_INPUT: 找不到提案文件：{path}", file=sys.stderr)
         return 3
     block, parse_findings = parse_document(path.read_text(encoding="utf-8"))
-    findings = parse_findings or check(block or {}, prd_block, requirements) + prd_findings
-
-    if args.command == "check" or findings:
+    registering = args.command == "confirm"
+    if args.command == "check":
+        # ``check`` 是纯函数：不读账本（``tests/test_cli_exit`` 锁住这条不变量）。
+        findings = parse_findings or check(
+            block or {}, prd_block, requirements, registering=False
+        ) + prd_findings
         if args.json:
             print(json.dumps(findings, ensure_ascii=False, indent=2))
         else:
@@ -299,23 +567,52 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         ledger = Ledger(root)
-        # 先过读取面；账本读取与追加的拒绝都必须发生在写产物之前。
-        events = ledger.events()
-        plan = plan_document(block)
-        event = ledger.append(
-            "milestones.confirmed",
-            {"role": "validator", "id": "codist.milestones"},
-            {"kind": "milestone", "id": "PLAN", "rev": next_rev(events)},
-            {
+        # 先拿锁再判：锁被占用时退 4（不是先判内容再抢锁），读账本失败退 2。
+        with ledger.locked():
+            # 影响面门读的是**验证过**的事件（只验 seq 的读取面会让篡改抹掉生效点）。
+            events = ledger.verified_events()
+            # 先过读取面；账本读取与追加的拒绝都必须发生在写产物之前。
+            findings = parse_findings or check(
+                block or {}, prd_block, requirements, registering=True
+            ) + prd_findings
+            if not findings and isinstance(block, dict) and block.get("schema") == SCHEMA:
+                # 确认门（REQ-91 / REQ-100）：ARCH 已注册/已签字/hash 最新/无 hold，
+                # 且本次 plan 有占位或评审记录。
+                findings = arch_gate(block, root, events, now=args.now or None)
+                if not findings:
+                    findings = _review_gate(root, block, next_rev(events))
+            if findings:
+                if args.json:
+                    print(json.dumps(findings, ensure_ascii=False, indent=2))
+                else:
+                    for item in findings:
+                        print(f"{item['code']} {item['path']}: {item['message']}")
+                        print(f"  fix: {item['fix']}")
+                return 2
+            plan = plan_document(block)
+            payload: dict[str, Any] = {
                 "prd_id": plan["prd"]["id"],
                 "prd_rev": plan["prd"]["rev"],
                 "milestone_count": len(plan["milestones"]),
                 "requirement_count": len(plan["requirement_milestone"]),
-            },
-        )
-        target = root / PLAN_PATH
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(plan, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+            }
+            if isinstance(plan.get("arch"), dict):
+                payload["arch"] = plan["arch"]
+            if isinstance(plan.get("scale_hint"), dict):
+                payload["scale_hint"] = {
+                    "mode": plan["scale_hint"].get("mode"),
+                    "derived_count": plan["scale_hint"].get("derived_count"),
+                }
+            event = ledger.append(
+                "milestones.confirmed",
+                {"role": "validator", "id": "codist.milestones"},
+                {"kind": "milestone", "id": "PLAN", "rev": next_rev(events)},
+                payload,
+                locked=True,
+            )
+            target = root / PLAN_PATH
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(json.dumps(plan, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     except LedgerBusy as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
         return 4

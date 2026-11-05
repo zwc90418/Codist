@@ -18,13 +18,21 @@ from codist.ledger_store import Ledger
 
 
 ROOT = Path(__file__).resolve().parents[1]
+#: 只读命令：干净副本上必须退 0（``milestones check`` 不读账本，所以进这一组）。
 COMMANDS = (
     ("codist.prd", "check", "prd/PRD-0001.md"),
     ("codist.drawing", "check", "drawings/DRW-0001.md"),
-    ("codist.milestones", "confirm", "docs/MILESTONES.draft.md"),
+    ("codist.milestones", "check", "docs/MILESTONES.draft.md"),
     ("codist.plan", "--check"),
 )
-CONFIRM = COMMANDS[2]
+#: 会读账本的写命令：半账本上必须给出带码拒绝（不读账本的 check 不进这一组）。
+LEDGER_COMMANDS = (
+    COMMANDS[0],
+    COMMANDS[1],
+    ("codist.plan", "--check"),
+    ("codist.milestones", "confirm", "docs/MILESTONES.draft.md"),
+)
+CONFIRM = ("codist.milestones", "confirm", "docs/MILESTONES.draft.md")
 PLAN_PATH = Path("docs/plan.milestones.json")
 
 
@@ -85,7 +93,7 @@ class CliExitTest(unittest.TestCase):
                 self.assertNotIn("Traceback", result.stderr)
 
     def test_half_ledger_commands_have_coded_refusal(self) -> None:
-        for command in COMMANDS:
+        for command in LEDGER_COMMANDS:
             with self.subTest(command=command):
                 root = self.copy_root()
                 self.half_ledger(root)
@@ -133,6 +141,23 @@ class CliExitTest(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(milestones.main(["check", "--root", str(root)]), 0)
         self.assertEqual(self.snapshot(root), before, "check 必须全程只读")
+
+    def test_confirm_on_current_draft_refuses_until_arch_is_pinned(self) -> None:
+        """M4.2 起 ``milestones confirm`` 必须有 ``@2`` 草案 + 已注册 ARCH（REQ-91）。"""
+        root = self.copy_root()
+        # rev10 注册后真实草案已是 @2；这里把副本改回 @1，验证 confirm 仍拒绝非 @2 草案。
+        draft = root / "docs" / "MILESTONES.draft.md"
+        draft.write_text(
+            draft.read_text(encoding="utf-8").replace(
+                '"codist/milestones@2"', '"codist/milestones@1"'),
+            encoding="utf-8", newline="\n")
+        before = self.snapshot(root)
+        result = self.cli(root, CONFIRM)
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        output = result.stdout + result.stderr
+        self.assertIn("E_MS_SCHEMA_NOT_REGISTERABLE", output)
+        self.assertEqual(self.snapshot(root), before, "拒绝不得留下产物或事件")
 
 
 if __name__ == "__main__":

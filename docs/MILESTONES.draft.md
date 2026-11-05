@@ -32,9 +32,16 @@ M1 收口时 `docs/closure/M1.json` 要记两条 AC 级延后（`ac_deferred[]`�
 **AC-02 → M5**（删快照后启动要督导 tick）、**AC-61 → M3**（baseline 任务走完整状态链）。
 有记录才计入覆盖，仍不算已验证；到期里程碑必须补上人工判定，deferred 不是永久豁免。
 
+PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **ARCH 引用块**
+（`arch{id,rev,hash}`，指向已注册且已签字的 `ARCH-0001` rev4）与 **规模提示** `scale_hint`。
+规模提示给的是「平均每个里程碑完成 17%」：`ceil(100/17)=6`，推导出 6 个里程碑并记录推导依据；
+17% **不是每个里程碑的硬指标**——实际按组件边界与交付顺序切成 32 / 24 / 17 / 12 / 11 / 5 条 REQ。
+切分理由（组件边界、交付顺序、工程管理）沿用 rev9 的正文，不再重排。
+
+
 ```codist-milestones
 {
-  "schema": "codist/milestones@1",
+  "schema": "codist/milestones@2",
   "prd": {
     "id": "PRD-0001",
     "rev": 19,
@@ -206,6 +213,18 @@ M1 收口时 `docs/closure/M1.json` 要记两条 AC 级延后（`ac_deferred[]`�
         "REQ-33"
       ]
     }
-  ]
+  ],
+  "arch": {
+    "id": "ARCH-0001",
+    "rev": 4,
+    "hash": "14a5004f16b1823f39a6639d379a67d1697aa3755af0d1b0f3d02124044422a0"
+  },
+  "scale_hint": {
+    "mode": "percent",
+    "percent": 17,
+    "base": "req_ac_count",
+    "derived_count": 6,
+    "rationale": "101 条 REQ 按平均 17% 推导出 6 个里程碑（ceil(100/17)=6）；X% 只用于推导个数，不是每个里程碑的硬指标：实际切成 M1 32 / M2 24 / M3 17 / M4 12 / M5 11 / M6 5 条。"
+  }
 }
 ```

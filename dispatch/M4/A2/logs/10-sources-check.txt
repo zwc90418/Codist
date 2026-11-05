@@ -1,0 +1,4 @@
+﻿[cmd] py -3 -m codist.sources check
+codist：全部章节都有判定
+
+[exit] 0

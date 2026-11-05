@@ -67,6 +67,112 @@ def proposal(data: dict) -> str:
     return "# 划分\n\n" + FENCE + "codist-milestones\n" + json.dumps(data, ensure_ascii=False) + "\n" + FENCE + "\n"
 
 
+def block2(**overrides) -> dict:
+    """``codist-milestones@2``：在 @1 之上加 arch 与 scale_hint（M4.2）。"""
+    base = block(**overrides)
+    base["schema"] = "codist/milestones@2"
+    base["arch"] = {"id": "ARCH-0001", "rev": 1, "hash": "0" * 64}
+    base["scale_hint"] = {
+        "mode": "target_count",
+        "target": 2,
+        "derived_count": 2,
+        "rationale": "样例按目标个数给两个里程碑；X% 只用于推导个数，不是每个里程碑的硬指标",
+    }
+    base.update(overrides)
+    return base
+
+
+def arch_block(prd_digest: str) -> dict:
+    from codist.arch_schema import TECH_POINT_IDS
+
+    return {
+        "schema": "codist/arch@3",
+        "arch_id": "ARCH-0001",
+        "revision": 1,
+        "title": "样例架构",
+        "prd": {"id": "PRD-0001", "rev": 1, "hash": prd_digest},
+        "components": [{"id": "core"}],
+        "layers": [{"id": "domain", "role": "domain", "definition": "领域规则",
+                    "depends_on": [], "rejects": ["含 I/O 的模块"]},
+                   {"id": "cli", "role": "delivery", "definition": "交付入口",
+                    "depends_on": ["domain"], "rejects": ["领域规则"]}],
+        "modules": [{"id": "core", "component": "core", "layer": "domain"},
+                    {"id": "entry", "component": "core", "layer": "cli"}],
+        "drivers": [],
+        "adrs": [],
+        "technology": [{"point": point, "na": True, "reason": "样例不涉及"}
+                       for point in TECH_POINT_IDS],
+        "build_buy": [{"need": "样例", "options": ["自造"], "chosen": "自造",
+                       "license": "n/a", "maintenance": "n/a", "exit_cost": "n/a",
+                       "rejected_reason": "没有可复用项"}],
+        "confirmation": {"by": "operator", "at": "2026-11-05T00:00:00+08:00"},
+    }
+
+
+def install_arch(root: Path, prd_digest: str) -> dict:
+    """写 ``arch/ARCH-0001.md`` + 快照 + ``arch.registered``（@3，已签字）。"""
+    from codist.arch_schema import content_digest
+    from codist.arch_snapshot import write_snapshot
+    from codist.ledger_store import Ledger
+
+    block = arch_block(prd_digest)
+    digest = content_digest(block)
+    text = "# ARCH\n\n" + FENCE + "codist-arch\n" + json.dumps(block, ensure_ascii=False) + "\n" + FENCE + "\n"
+    (root / "arch").mkdir(parents=True, exist_ok=True)
+    (root / "arch" / "ARCH-0001.md").write_text(text, encoding="utf-8", newline="\n")
+    snapshot = write_snapshot(root, "ARCH-0001", 1, text)
+    Ledger(root).append(
+        "arch.registered",
+        {"role": "validator", "id": "codist.arch"},
+        {"kind": "arch", "id": "ARCH-0001", "rev": 1},
+        {
+            "schema": "codist/arch@3",
+            "arch_id": "ARCH-0001",
+            "revision": 1,
+            "arch_hash": digest,
+            "prd": block["prd"],
+            "confirmation": {"by": "operator", "at": "2026-11-05T00:00:00+08:00"},
+            "snapshot": snapshot,
+        },
+    )
+    return {"id": "ARCH-0001", "rev": 1, "hash": digest}
+
+
+def write_impact(root: Path, *, level: str = "none", affected: dict | None = None) -> Path:
+    """写一条 ``impact@1``（默认 none）：确认门要求该对已有判定，缺记录按 major。"""
+    from codist import arch_impact
+
+    diff = {
+        "base": {"arch_id": "ARCH-0001", "revision": 0, "hash": "0" * 64},
+        "head": {"arch_id": "ARCH-0001", "revision": 1, "hash": "0" * 64},
+        "components": {"added": [], "removed": []},
+        "modules": {"added": [], "removed": [], "relayered": []},
+        "drawings": {"affected": []},
+        "flags": [],
+    }
+    record = arch_impact.make_record(
+        value=arch_impact.pair("PRD-0001", 1, "ARCH-0001", 1),
+        level=level,
+        affected=affected or {},
+        diff=diff,
+        summary="样例：首版架构，无下游制品",
+        rationale="样例判定",
+        decided_by="operator",
+        at="2026-11-05T00:00:00+08:00",
+    )
+    return arch_impact.write_record(root, record)
+
+
+def write_placeholder(root: Path, revision: int, digest: str) -> None:
+    from codist.review_placeholder import make_placeholder, write_placeholder as write
+
+    write(root, make_placeholder(
+        "milestones", "MILESTONES", revision, digest,
+        reason="样例：里程碑计划尚未评审", target_milestone="M1",
+        created_by="supervisor", at="2026-11-05T00:00:00+08:00",
+    ))
+
+
 class ValidateTest(unittest.TestCase):
     def test_valid_block_passes(self) -> None:
         self.assertEqual(validate(block(), REQS), [])
@@ -149,25 +255,38 @@ class CommandTest(unittest.TestCase):
         (self.root / "docs" / "MILESTONES.draft.md").write_text(proposal(data), encoding="utf-8")
         self.assertEqual(main(["check", "--root", str(self.root)]), 0)
 
-    def test_confirm_writes_plan_and_event(self) -> None:
-        from codist.canonical import prd_hash as ph
+    def prepare_confirmable(self) -> dict:
+        """写一份可确认的 @2 草案：已注册 ARCH + 两版占位。"""
+        from codist.canonical import content_hash, prd_hash as ph
+        from codist.milestones import plan_document
 
-        data = block()
+        data = block2()
         data["prd"] = {"id": "PRD-0001", "rev": 1, "hash": ph(PRD_BLOCK)}
+        data["arch"] = install_arch(self.root, ph(PRD_BLOCK))
+        write_impact(self.root)
         (self.root / "docs" / "MILESTONES.draft.md").write_text(proposal(data), encoding="utf-8")
+        digest = content_hash(plan_document(data))
+        write_placeholder(self.root, 1, digest)
+        write_placeholder(self.root, 2, digest)
+        return data
+
+    def test_confirm_writes_plan_and_event(self) -> None:
+        self.prepare_confirmable()
         self.assertEqual(main(["confirm", "--root", str(self.root)]), 0)
         plan = json.loads((self.root / "docs" / "plan.milestones.json").read_text(encoding="utf-8"))
         self.assertEqual(plan["requirement_milestone"]["REQ-03"], "M2")
         self.assertEqual(len(plan["milestones"]), 2)
+        self.assertEqual(plan["schema"], "codist/plan-milestones@2")
+        self.assertEqual(plan["arch"]["id"], "ARCH-0001")
+        self.assertEqual(plan["scale_hint"]["derived_count"], 2)
         events = (self.root / "ledger" / "current.jsonl").read_text(encoding="utf-8").splitlines()
         self.assertEqual(json.loads(events[-1])["type"], "milestones.confirmed")
+        payload = json.loads(events[-1])["payload"]
+        self.assertEqual(payload["arch"]["rev"], 1)
+        self.assertEqual(payload["scale_hint"], {"mode": "target_count", "derived_count": 2})
 
     def test_consecutive_confirms_increment_rev(self) -> None:
-        from codist.canonical import prd_hash as ph
-
-        data = block()
-        data["prd"] = {"id": "PRD-0001", "rev": 1, "hash": ph(PRD_BLOCK)}
-        (self.root / "docs" / "MILESTONES.draft.md").write_text(proposal(data), encoding="utf-8")
+        self.prepare_confirmable()
         self.assertEqual(main(["confirm", "--root", str(self.root)]), 0)
         self.assertEqual(main(["confirm", "--root", str(self.root)]), 0)
         lines = (self.root / "ledger" / "current.jsonl").read_text(encoding="utf-8").splitlines()
@@ -175,8 +294,18 @@ class CommandTest(unittest.TestCase):
             event for event in map(json.loads, lines) if event["type"] == "milestones.confirmed"
         ]
         # 现有语义不是幂等的：每次 confirm 都追加一条事件，rev 由账本最大值 +1 推导。
-        self.assertEqual([event["seq"] for event in confirmed], [1, 2])
         self.assertEqual([event["object"]["rev"] for event in confirmed], [1, 2])
+        self.assertEqual([event["seq"] for event in confirmed], [2, 3])
+
+    def test_confirm_without_placeholder_is_refused(self) -> None:
+        from codist.canonical import prd_hash as ph
+
+        data = block2()
+        data["prd"] = {"id": "PRD-0001", "rev": 1, "hash": ph(PRD_BLOCK)}
+        data["arch"] = install_arch(self.root, ph(PRD_BLOCK))
+        (self.root / "docs" / "MILESTONES.draft.md").write_text(proposal(data), encoding="utf-8")
+        self.assertEqual(main(["confirm", "--root", str(self.root)]), 2)
+        self.assertFalse((self.root / "docs" / "plan.milestones.json").exists())
 
 
 if __name__ == "__main__":  # pragma: no cover

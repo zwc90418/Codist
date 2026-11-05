@@ -1,0 +1,3 @@
+﻿[cmd] py -3 -m codist.milestones check
+
+[exit] 0

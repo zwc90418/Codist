@@ -54,7 +54,7 @@
 
 ## 8.5 架构
 
-`@6` 起新注册必须把 `architecture.arch{arch_id,revision,hash}` 钉到一份**已注册**的 ARCH（REQ-82 / AC-101）。门是 fail-closed：`arch.registered` 事件按 `(arch_id,revision)` 查不到 → `E_ARCH_PIN_UNKNOWN`；`pin.hash`、事件 `arch_hash`、`arch/<id>.md` 正文块按 `arch_register` 同口径重算的 hash 三方任何一处不符（含正文被改而事件没变）→ `E_ARCH_PIN_HASH`；pin 的 revision 旧于同一 ARCH 的最新已注册 revision → `E_ARCH_STALE`；图纸 `modules[].id` 不在 ARCH 的模块集合 → `E_ARCH_MODULE_UNKNOWN`；`layers[].id` 或 `modules[].layer` 不在 ARCH 六层闭集 → `E_ARCH_LAYER_UNKNOWN`。`@1`–`@5` 没有 pin，按声明版本只读兼容；`@5` 出现 `arch` 仍按 `E_FIELD_UNKNOWN` 拒。`audit` 对 `@5` 及更早按 `@5` 体检（不跑 pin），对 `@6` 按 `@6` 体检（跑 pin）；`prd_revision scan` 只读报告“pin 的 ARCH 已过期”（`E_ARCH_STALE`）。
+`@6` 起新注册必须把 `architecture.arch{arch_id,revision,hash}` 钉到一份**已注册**的 ARCH（REQ-82 / AC-101）。门是 fail-closed：`arch.registered` 事件按 `(arch_id,revision)` 查不到 → `E_ARCH_PIN_UNKNOWN`；`pin.hash`、事件 `arch_hash`、`arch/<id>.md` 正文块按 `arch_register` 同口径重算的 hash 三方任何一处不符（含正文被改而事件没变）→ `E_ARCH_PIN_HASH`；`E_ARCH_STALE` **不是版本号驱动**（M4.2 起）：pin 的内容 hash ≠ 最新已注册内容 hash、且本图在**生效点之后**注册/升版、且影响面**要求本图调整**（`none` 不触发 / `minor` 只对受影响集合 / `major` 未完工图，已完工图豁免、重开后恢复）三条同时成立才报；回滚到同一内容时 hash 相等，旧 pin 不报 stale。图纸 `modules[].id` 不在 ARCH 的模块集合 → `E_ARCH_MODULE_UNKNOWN`；`layers[].id` 或 `modules[].layer` 不在 **ARCH 自己声明的层集合**（`@3` 的对象数组；`@2` 只有 id，按历史六层只读兼容）→ `E_ARCH_LAYER_UNKNOWN`。`@1`–`@5` 没有 pin，按声明版本只读兼容；`@5` 出现 `arch` 仍按 `E_FIELD_UNKNOWN` 拒。`audit` 对 `@5` 及更早按 `@5` 体检（不跑 pin），对 `@6` 按 `@6` 体检（跑 pin）；`prd_revision scan` 只读报告“pin 的 ARCH 已过期”（`E_ARCH_STALE`）。
 
 | 码 | 组 | fix | 归属任务 |
 |---|---|---|---|
@@ -275,6 +275,58 @@
 | `E_AMEND_OUT_OF_SCOPE` | 8.18 变更与依赖（REQ-34/35/36/38/40） | repair 新增任务的 traces 只能落在本图 scope 内；scope 缩减必须写全 scope_change.removed_refs 里每条的 ref/to/approved_by/at，且旧任务不得再认领已移出的条目 | T04 |
 | `E_DEPEND_UNKNOWN_DRAWING` | 8.18 变更与依赖（REQ-34/35/36/38/40） | 把 DRW-xxxx/Txx 改成已注册图纸里真实存在的任务，或改用本图的 Txx；跨图依赖不能指向本图，也不能指向未注册的图/任务 | T03 |
 | `E_DEPEND_SKIPPED` | 8.18 变更与依赖（REQ-34/35/36/38/40） | 把 depends_on 改成 skipped 任务的接手任务（superseded_by），或删掉这条边；superseded 不会复活，deferred 未 resume 前不是已清账的依赖；skip/resume 事件本身 fold 不了（复活 superseded、缺授权字段）也报这个码 | T05 |
+
+## 8.19 设计链（M4.2：arch@3 / plan-milestones@2 / impact@1 / placeholder@1）
+
+设计链四个契约的新码（REQ-91…101 / AC-110…125）。ARCH 侧是**注册门**（`arch check` /
+`arch register`）：技术选型 11 点、造/买七键、签字与代签来源、`rollback_of` 形状、层声明、
+内容快照与同版本不许改写；里程碑侧是**确认门**（`milestones confirm`）：ARCH 已注册/已签字/
+hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四个阻塞点的 hold（`E_IMPACT_HOLD`）；
+占位侧是注册前的「占位或评审记录二者之一」。每个码都带可执行 fix，且每个新门都有一条
+「抽掉判据函数后该码消失」的变异测试（`tests/test_impact_matrix.py` 汇总）。
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_ARCH_TECH_MISSING` | 8.19 设计链（M4.2） | 按 §2.1 的 11 个 point 补齐 technology：语言运行时/框架与库/开源复用/前后端与 API 边界/数据存储/部署拓扑/可扩展点/并发模型/安全边界/可观测性/配置方式 | M4.2（A2） |
+| `E_ARCH_TECH_SHAPE` | 8.19 设计链（M4.2） | 每项写 {point,decision,reason} 或 {point,na:true,reason}：point 取自闭集，reason 非空，na 只能 true 或省略 | M4.2（A2） |
+| `E_ARCH_BUILD_BUY_MISSING` | 8.19 设计链（M4.2） | build_buy 必须是非空数组：每个自造/复用决策登记一行（能复用的不自行开发） | M4.2（A2） |
+| `E_ARCH_BUILD_BUY_SHAPE` | 8.19 设计链（M4.2） | 每行恰好七个键 need/options/chosen/license/maintenance/exit_cost/rejected_reason，options 是非空数组，其余非空字符串 | M4.2（A2） |
+| `E_ARCH_CONFIRMATION_MISSING` | 8.19 设计链（M4.2） | ARCH 机器块补 confirmation{by,at}：by 取 operator 或 supervisor，at 是带时区的 ISO-8601 | M4.2（A2） |
+| `E_ARCH_CONFIRMATION_BY_INVALID` | 8.19 设计链（M4.2） | confirmation.by 只能是 "operator" 或 "supervisor" | M4.2（A2） |
+| `E_ARCH_CONFIRMATION_SOURCE` | 8.19 设计链（M4.2） | supervisor 代签必须写 capability_ref 与非空 reason：谁、凭什么、什么时候 | M4.2（A2） |
+| `E_ARCH_ROLLBACK_SHAPE` | 8.19 设计链（M4.2） | rollback_of 写成小于本次 revision 的正整数（指向被回滚的 revision）；回滚是新 revision | M4.2（A2） |
+| `E_ARCH_LAYER_DEFINITION` | 8.19 设计链（M4.2） | @3 的每层写 {id,role,definition,depends_on,rejects}：定义非空、depends_on 只引用已声明层、rejects 至少一条反例 | M4.2（A2） |
+| `E_ARCH_LAYER_ROLE` | 8.19 设计链（M4.2） | 层集合至少要有一个 role=domain 与一个 role=delivery 的层；role 取自闭集 | M4.2（A2） |
+| `E_ARCH_SNAPSHOT_MISSING` | 8.19 设计链（M4.2） | arch.registered 必须带 snapshot{path,sha256}，且 arch/<id>.rev<n>.md 存在；重新 arch register | M4.2（A2） |
+| `E_ARCH_SNAPSHOT_HASH` | 8.19 设计链（M4.2） | 快照文件被改过或不是注册内容：恢复原字节，或按当前正文重新 arch register（不猜历史内容） | M4.2（A2） |
+| `E_ARCH_REVISION_REWRITTEN` | 8.19 设计链（M4.2） | 同一 (arch_id, revision) 已注册且内容 hash 不同：改内容要升 revision，回退要写新 revision + rollback_of | M4.2（A2） |
+| `E_MS_ARCH_MISSING` | 8.19 设计链（M4.2） | 里程碑草案补 arch{"id","rev","hash"}，指向已注册且已签字的 ARCH | M4.2（A2） |
+| `E_MS_ARCH_UNKNOWN` | 8.19 设计链（M4.2） | 先 arch register 该 (arch_id, revision)，或把 arch.rev 改成账本里已注册的版本 | M4.2（A2） |
+| `E_MS_ARCH_HASH` | 8.19 设计链（M4.2） | arch.hash 必须等于该 revision 的 arch_hash：从 arch/REGISTRY.json 复制，不要手写 | M4.2（A2） |
+| `E_MS_ARCH_STALE` | 8.19 设计链（M4.2） | 该 ARCH 已升版：把 arch.rev/hash 重钉到最新已注册 revision 并重新确认里程碑 | M4.2（A2） |
+| `E_MS_ARCH_HOLD` | 8.19 设计链（M4.2） | 当前 (prd,arch) 对有未解除的影响面 hold：走四条通道之一（新对/回滚/再升版/独立任务授权）再确认 | M4.2（A2） |
+| `E_MS_SCHEMA_NOT_REGISTERABLE` | 8.19 设计链（M4.2） | confirm 只接受 codist/milestones@2：补 arch 与 scale_hint 后再 confirm | M4.2（A2） |
+| `E_MS_SCALE_MISSING` | 8.19 设计链（M4.2） | 补 scale_hint{mode,derived_count,rationale}：平均进度 X% 或目标个数，写清推导依据 | M4.2（A2） |
+| `E_MS_SCALE_SHAPE` | 8.19 设计链（M4.2） | percent 模式要 percent(1..100)+base:"req_ac_count"；target_count 模式要 target；na 模式只写 rationale | M4.2（A2） |
+| `E_MS_SCALE_MISMATCH` | 8.19 设计链（M4.2） | derived_count 必须由提示值推导得出，并等于实际里程碑个数 | M4.2（A2） |
+| `E_IMPACT_SHAPE` | 8.19 设计链（M4.2） | 按 impact@1 补字段：schema/pair/level/affected/evidence/rationale/decided_by/at/revision，supervisor 判定还要 capability_ref | M4.2（A2） |
+| `E_IMPACT_LEVEL` | 8.19 设计链（M4.2） | level 只能是 "none" / "minor" / "major" | M4.2（A2） |
+| `E_IMPACT_DUP_REVISION` | 8.19 设计链（M4.2） | 同一 (prd_rev, arch_rev) 对里 revision 必须唯一：换一个更大的 revision | M4.2（A2） |
+| `E_IMPACT_EVIDENCE` | 8.19 设计链（M4.2） | 用 codist.impact diff 重算并整条重写记录：diff_sha256 与记录里的 diff 必须由内容派生 | M4.2（A2） |
+| `E_IMPACT_AFFECTED_NARROW` | 8.19 设计链（M4.2） | 加宽 affected（候选集里的组件/模块/图一项都不能少）；段落级变化必须点名受影响里程碑 | M4.2（A2） |
+| `E_IMPACT_AFFECTED_UNSORTED` | 8.19 设计链（M4.2） | affected.* 排序去重：同一语义只允许一种字节 | M4.2（A2） |
+| `E_IMPACT_MISSING` | 8.19 设计链（M4.2） | 补一条 arch/impacts/<prd>__<arch>.json 影响面记录；缺记录按 major 处理 | M4.2（A2） |
+| `E_IMPACT_HOLD` | 8.19 设计链（M4.2） | 影响面 hold 挡住本阻塞点：走四条通道之一，或等该对判定为非 major | M4.2（A2） |
+| `E_IMPACT_GRANT_SHAPE` | 8.19 设计链（M4.2） | 独立任务授权补 grant_id/task/scope{drawings,milestones}/owner/capability_ref/at/expires_at/reason | M4.2（A2） |
+| `E_IMPACT_GRANT_EXPIRED` | 8.19 设计链（M4.2） | 授权已过期：重新授权（过期授权不算放行） | M4.2（A2） |
+| `E_IMPACT_DEBT_MISSING` | 8.19 设计链（M4.2） | 在 arch/impacts/REVERIFY-DEBT.json 为受影响且已完工的图纸补一条 owner + 到期的复验债务 | M4.2（A2） |
+| `E_PLACEHOLDER_MISSING` | 8.19 设计链（M4.2） | 写 reviews/<id>.rev<n>.placeholder.json（用 codist.review_placeholder），或补该版本的评审记录 | M4.2（A2） |
+| `E_PLACEHOLDER_SHAPE` | 8.19 设计链（M4.2） | 按 placeholder@1 重写占位：artifact{kind,id,rev,hash}、reason、target_milestone、固定模板 prompt、created_by、at | M4.2（A2） |
+| `E_PLACEHOLDER_CREATOR` | 8.19 设计链（M4.2） | created_by 只能是 "operator" 或 "supervisor" | M4.2（A2） |
+| `E_REVIEW_RECORD_STALE` | 8.19 设计链（M4.2） | 评审记录的 artifact{kind,id,rev,hash} 与本次注册不一致：补本版本的评审或占位 | M4.2（A2） |
+| `E_REVIEW_DEBT_SHAPE` | 8.19 设计链（M4.2） | 按 codist/review-debt@1 修：items[] 每条带 artifact/status/owner/due/target_milestone/reason | M4.2（A2） |
+| `E_REVIEW_DEBT_UNKNOWN` | 8.19 设计链（M4.2） | 债务条目指向的制品不存在：改成真实已注册的 (kind,id,rev) | M4.2（A2） |
+| `E_REVIEW_DEBT_COVERAGE` | 8.19 设计链（M4.2） | 清账前不许删条目：每张已注册图、至少一条 PRD 与 ARCH 都要在债务清单里 | M4.2（A2） |
 
 ## 9.1 账本
 

@@ -1,4 +1,9 @@
-"""ARCH 组件/层映射：每个模块恰好一个组件与一个合法层（REQ-85）。"""
+"""ARCH 组件/层映射：每个模块恰好一个组件与一个合法层（REQ-85 / REQ-94）。
+
+``@3`` 起「合法层」= 该 ARCH **自己声明**的层集合（``arch_layers.declared_layers``），
+不再拿本模块的 :data:`LAYERS` 常量当门。常量仍保留，它表示 **codist 自身**声明的
+六层（REQ-94 的"codist 不借这条给自己加层"），只给无声明可读的历史块兜底。
+"""
 
 from __future__ import annotations
 
@@ -6,15 +11,23 @@ from typing import Any
 
 from .arch_schema import finding
 
+#: codist 自己声明的六层；历史块（``@1``/``@2``）没有角色/定义时的兜底闭集。
 LAYERS = frozenset({"domain", "service", "io", "cli", "adapter", "agent"})
+
+
+def _declared(block: dict[str, Any]) -> set[str]:
+    declared = {
+        item.get("id")
+        for item in block.get("layers") or []
+        if isinstance(item, dict) and isinstance(item.get("id"), str)
+    }
+    # 没有声明集合可读时才回落到 codist 的六层（历史块只读兼容）。
+    return declared or set(LAYERS)
 
 
 def check(block: dict[str, Any]) -> list[dict[str, str]]:
     findings: list[dict[str, str]] = []
-    layers = {item.get("id") for item in block.get("layers") or [] if isinstance(item, dict)}
-    unknown = layers - LAYERS
-    if unknown:
-        findings.append(finding("E_ARCH_LAYER_UNKNOWN", "/layers", f"未知层：{sorted(unknown)}"))
+    layers = _declared(block)
     components = {item.get("id") for item in block.get("components") or [] if isinstance(item, dict)}
     seen: dict[str, str] = {}
     for index, module in enumerate(block.get("modules") or []):
@@ -32,9 +45,9 @@ def check(block: dict[str, Any]) -> list[dict[str, str]]:
                                     f"{name} 的组件 {component!r} 不在 components 里"))
         if layer not in layers:
             findings.append(finding("E_ARCH_LAYER_UNKNOWN", f"/modules/{index}/layer",
-                                    f"{name} 的层 {layer!r} 不在 layers 里"))
+                                    f"{name} 的层 {layer!r} 不在声明集合 {sorted(layers)} 里"))
         if name in seen:
             findings.append(finding("E_ARCH_MODULE_DUPLICATE", f"/modules/{index}/id",
-                                    f"{name} 映射了两次"))
+                                    f"{name} 映射了两次（组件 {seen[name]}）"))
         seen[name] = str(component)
     return findings

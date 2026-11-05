@@ -1,22 +1,22 @@
-"""``codist/drawing@6`` 的 ARCH pin 门（REQ-82 / AC-101）。
+"""``codist/drawing@6`` 的 ARCH pin 门（REQ-82 / AC-101）与三个下游门（M4.2）。
 
-新注册必须把 ``architecture.arch{arch_id,revision,hash}`` 钉到一份**已注册**的
-ARCH 上，并且图纸的模块/层集合必须落在该 ARCH 内。判定只读：
+判定只读、按顺序：
 
 1. ``arch.registered`` 事件里必须有 ``(arch_id, revision)``；没有即
    ``E_ARCH_PIN_UNKNOWN``（fail-closed，不拿未注册 ARCH 当证据）；
 2. pin.hash 必须等于该事件的 ``arch_hash``；``arch/<id>.md`` 正文块按
    ``arch_register`` 同一口径重算（``content_hash`` 去掉 confirmation），
    当前正文必须与事件里的 hash 一致——三方任何一处不符即 ``E_ARCH_PIN_HASH``；
-3. pin.revision 小于同一 ``arch_id`` 的最新已注册 revision → ``E_ARCH_STALE``；
-   旧版本（``@1``–``@5``）没有 pin，整段不判，只读兼容；
-4. 图纸 ``architecture.modules[].id`` 必须属于 ARCH 的模块集合；``layers[].id``
-   与 ``modules[].layer`` 必须落在 ARCH 的六层闭集里（``E_ARCH_MODULE_UNKNOWN``
-   / ``E_ARCH_LAYER_UNKNOWN``）。
+3. **stale 不是版本号驱动**（督导口径 §3）：只有「pin 的内容 hash ≠ 最新已注册内容 hash」
+   **且**「影响面要求本图调整」且「本图在生效点之后注册/升版」三条同时成立才报
+   ``E_ARCH_STALE``。回滚到同一内容时 hash 相等，旧 pin 不报 stale；
+4. 图纸 ``architecture.modules[].id`` 必须属于 ARCH 的模块集合；``layers[].id`` 与
+   ``modules[].layer`` 必须落在 **ARCH 自己声明的层集合**（``@3``）或历史六层闭集里
+   （``@2`` 只读兼容）。
 
-正文重算只证明“当前 ``arch/<id>.md`` 与当前最新事件一致”；历史 revision 的
-内容没有快照（A4 G-1），所以 stale 的 pin 只核事件侧 hash，不拿今天的正文去
-否定它——stale 本身已经 block。
+紧接着是三个「下游门」（只在生效点之后、且 ``@6`` 有 pin 时判）：
+影响面 hold（``E_IMPACT_HOLD``）、评审占位（``E_PLACEHOLDER_*`` / ``E_REVIEW_RECORD_STALE``）、
+已完工图纸的复验债务（``E_IMPACT_DEBT_MISSING``）。
 """
 
 from __future__ import annotations
@@ -24,10 +24,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Iterable
 
-from .arch_model import LAYERS as ARCH_LAYERS
+from . import arch_impact, arch_snapshot, review_placeholder
+from .arch_model import LAYERS as LEGACY_LAYERS
 from .arch_schema import content_digest, parse as parse_arch
 from .declarations import schema_version
-from .drawing_schema import add, arch_of, is_arch_hash, is_dict, is_int, is_str
+from .drawing_schema import add, arch_of, is_arch_hash, is_dict, is_int, is_str, drawing_hash
 
 ARCH_DIR = Path("arch")
 
@@ -94,6 +95,186 @@ def _read_arch_body(root: str | Path, arch_id: str) -> dict[str, Any] | None:
     if block is None or findings:
         return None
     return block
+
+
+def _seq_of(events: Iterable[dict[str, Any]] | None, predicate) -> int | None:
+    found: list[int] = []
+    for event in events or ():
+        if not is_dict(event) or not predicate(event):
+            continue
+        seq = event.get("seq")
+        if isinstance(seq, int) and not isinstance(seq, bool):
+            found.append(seq)
+    return max(found) if found else None
+
+
+def _registered_seq(
+    block: dict[str, Any], events: Iterable[dict[str, Any]] | None
+) -> int | None:
+    """本块**精确**注册时那条 ``drawing.validated`` 的 seq；没注册过就是 ``None``。
+
+    只看 ``(drawing_id, revision, drawing_hash)`` 三元精确命中：拿"同一张图的旧 revision"
+    的 seq 兜底会把**升版**误判成"生效点之前的老图"，从而豁免 stale 与 hold。
+    """
+    drawing_id, revision = block.get("drawing_id"), block.get("revision")
+    current = drawing_hash(block)
+    return _seq_of(
+        events,
+        lambda event: event.get("type") == "drawing.validated"
+        and is_dict(event.get("payload"))
+        and event["payload"].get("drawing_id") == drawing_id
+        and event["payload"].get("revision") == revision
+        and event["payload"].get("drawing_hash") == current,
+    )
+
+
+def _registered_before_latest_arch(
+    block: dict[str, Any], events: Iterable[dict[str, Any]] | None, arch_id: str
+) -> bool:
+    """生效点：本图已注册的 ``drawing.validated`` seq 早于最新 ``arch.registered`` seq。"""
+    my_seq = _registered_seq(block, events)
+    arch_seq = _seq_of(
+        events,
+        lambda event: event.get("type") == "arch.registered"
+        and is_dict(event.get("payload"))
+        and event["payload"].get("arch_id") == arch_id,
+    )
+    if my_seq is None or arch_seq is None:
+        return False
+    return my_seq < arch_seq
+
+
+def _drawing_modules(block: dict[str, Any]) -> list[str] | None:
+    """本图声明的模块集合；**确认不了就返回 ``None``**（与派工侧同一口径）。
+
+    ``architecture.modules`` 缺失、不是数组、或条目缺 id 都算"无法确认"；
+    只有明确声明空数组才是"这张图没有模块"。
+    """
+    architecture = arch_of(block)
+    modules = architecture.get("modules")
+    if not isinstance(modules, list):
+        return None
+    ids: list[str] = []
+    for item in modules:
+        if not is_dict(item) or not is_str(item.get("id")):
+            return None
+        ids.append(item["id"])
+    return sorted(set(ids))
+
+
+def _drawing_prd_rev(block: dict[str, Any]) -> int | None:
+    prd = block.get("prd")
+    if is_dict(prd) and is_int(prd.get("rev")):
+        return int(prd["rev"])
+    return None
+
+
+def _content_key(block: dict[str, Any]) -> str:
+    """"内容"的判据：去掉 revision / rollback_of / confirmation 后的内容 hash。
+
+    ``arch_hash`` 含 revision（同一份内容回滚成新 revision 也是新登记），所以"回滚回
+    同一内容"不能用 pin.hash 判；这里比的是语义内容：模块、组件、层、选型、造买都没变。
+    """
+    body = {
+        key: value
+        for key, value in block.items()
+        if key not in ("revision", "rollback_of", "confirmation")
+    }
+    return content_digest({"revision": 0, **body})
+
+
+def _same_content(root: str | Path, arch_id: str, left: int, right: int) -> bool:
+    """两个 revision 的语义内容是否相同；任一侧读不到就返回 False（不猜）。"""
+    left_text = arch_snapshot.body_for(root, arch_id, left)
+    right_text = arch_snapshot.body_for(root, arch_id, right)
+    if left_text is None or right_text is None:
+        return False
+    left_block, left_findings = parse_arch(left_text)
+    right_block, right_findings = parse_arch(right_text)
+    if left_block is None or left_findings or right_block is None or right_findings:
+        return False
+    return _content_key(left_block) == _content_key(right_block)
+
+
+def _stale_applies(
+    block: dict[str, Any],
+    root: str | Path,
+    events: Iterable[dict[str, Any]] | None,
+    *,
+    arch_id: str,
+    pinned_revision: int,
+    newest: int,
+    pin_hash: str,
+    latest_hash: str | None,
+) -> bool:
+    """内容 hash + 生效点 + 影响面三条件；任一条不满足就不报 stale。"""
+    if pinned_revision >= newest:
+        return False
+    if latest_hash is None or pin_hash == latest_hash:
+        return False  # 回滚到同一内容：不按版本号判 stale
+    if _same_content(root, arch_id, pinned_revision, newest):
+        return False  # 语义内容没变（只是 revision/rollback_of 不同）：旧 pin 不必重钉
+    if events is None:
+        return True  # 没有事件面可判（表驱动测试/离线检查）：保守报，不静默放过
+    if _registered_before_latest_arch(block, events, arch_id):
+        return False  # 生效点之前的旧图豁免，直到它下一次升版
+    value = arch_impact.pair(
+        "PRD-0001",
+        _drawing_prd_rev(block) or 0,
+        arch_id,
+        newest,
+    )
+    state = arch_impact.level_state(root, events, value)
+    level = state["level"]
+    if level == "none":
+        return False
+    if level == "minor":
+        record = state.get("record") if is_dict(state.get("record")) else {}
+        affected = record.get("affected") if is_dict(record.get("affected")) else {}
+        drawing_id = block.get("drawing_id")
+        if is_str(drawing_id) and drawing_id in (affected.get("drawings") or []):
+            return True
+        return bool(set(_drawing_modules(block) or ()) & set(affected.get("modules") or []))
+    closed = _drawing_closed(block, events)
+    return not closed
+
+
+def _drawing_closed(block: dict[str, Any], events: Iterable[dict[str, Any]] | None) -> bool:
+    drawing_id = block.get("drawing_id")
+    if not is_str(drawing_id):
+        return False
+    return drawing_id in arch_impact.closed_drawings(events)
+
+
+def stale_between(
+    block: dict[str, Any],
+    root: str | Path,
+    events: Iterable[dict[str, Any]] | None,
+    *,
+    arch_id: str,
+    pinned_revision: int,
+    newest: int,
+) -> bool:
+    """公共判据：pin 的内容 hash ≠ 最新内容 hash **且** 影响面要求本图调整 **且** 在生效点之后。
+
+    ``check_arch_pin`` 与只读扫描（``prd_revision``）共用这一处，避免两份 stale 口径。
+    """
+    records = _arch_records(events)
+    pinned_hashes = _event_hashes(records.get((arch_id, pinned_revision), []))
+    if not pinned_hashes or len(pinned_hashes) != 1:
+        return True  # 拿不到 pin 的 hash：保守报（注册门另有 E_ARCH_PIN_HASH）
+    newest_hashes = _event_hashes(records.get((arch_id, newest), []))
+    latest_hash = newest_hashes[0] if newest_hashes and len(newest_hashes) == 1 else None
+    return _stale_applies(
+        block,
+        root,
+        events,
+        arch_id=arch_id,
+        pinned_revision=pinned_revision,
+        newest=newest,
+        pin_hash=pinned_hashes[0],
+        latest_hash=latest_hash,
+    )
 
 
 def check_arch_pin(
@@ -173,18 +354,19 @@ def check_arch_pin(
 
     latest = _latest_revisions(records)
     newest = latest[arch_id]
-    stale = pinned_revision < newest
-    if stale:
+    if stale_between(
+        block, root, events, arch_id=arch_id, pinned_revision=pinned_revision, newest=newest
+    ):
         add(
             findings,
             "E_ARCH_STALE",
             "/architecture/arch/revision",
-            f"{arch_id} 已注册到 rev{newest}；本图仍钉 rev{pinned_revision}，"
+            f"{arch_id} 已注册到 rev{newest}；本图 pin 的内容 hash 仍是 rev{pinned_revision} 的，"
             f"需升 drawing revision 重钉 rev{newest}",
         )
 
-    # 正文只核“当前最新版本”：历史 revision 没有内容快照（G-1）。stale 时正文
-    # 不是 pin 那一版，不能拿来否定 pin；但当前正文被改仍要拒（事件 hash 不变）。
+    # 正文只核“当前最新版本”：历史 revision 没有快照。stale 时正文不是 pin 那一版，
+    # 不能拿来否定 pin；但当前正文被改仍要拒（事件 hash 不变）。
     expected_revision = newest
     expected_payloads = records.get((arch_id, expected_revision), [])
     expected_hashes = _event_hashes(expected_payloads)
@@ -232,29 +414,32 @@ def check_arch_pin(
 def _check_membership(
     block: dict[str, Any], arch_block: dict[str, Any], findings: list[dict[str, str]]
 ) -> None:
-    """图纸模块/层集合必须落在 ARCH 里；不要求逐模块 component/layer 相等。"""
+    """图纸模块/层集合必须落在 ARCH 里；层集合读 ARCH 的声明（``@3``），不再读全局常量。"""
     arch_modules = {
         item.get("id")
         for item in (arch_block.get("modules") or [])
         if is_dict(item) and is_str(item.get("id"))
     }
-    arch_layers = {
+    # ``@3`` 的层是对象数组（声明集合）；``@2`` 只有 id。两版都按"ARCH 自己声明的"判，
+    # 历史块没有角色/定义，但 id 集合就是它声明的层集合。
+    declared_layers = {
         item.get("id")
         for item in (arch_block.get("layers") or [])
         if is_dict(item) and is_str(item.get("id"))
-    } & set(ARCH_LAYERS)
+    }
+    arch_layers = declared_layers or set(LEGACY_LAYERS)
 
     architecture = arch_of(block)
     for position, layer in enumerate(architecture.get("layers") or []):
         if not is_dict(layer):
             continue
         layer_id = layer.get("id")
-        if is_str(layer_id) and layer_id not in ARCH_LAYERS:
+        if is_str(layer_id) and layer_id not in arch_layers:
             add(
                 findings,
                 "E_ARCH_LAYER_UNKNOWN",
                 f"/architecture/layers/{position}/id",
-                f"层 {layer_id} 不在 ARCH 六层闭集 {sorted(ARCH_LAYERS)} 里",
+                f"层 {layer_id} 不在 ARCH 声明的层集合 {sorted(arch_layers)} 里",
             )
     for position, module in enumerate(architecture.get("modules") or []):
         if not is_dict(module):
@@ -268,20 +453,129 @@ def _check_membership(
                 f"模块 {module_id} 不在 {arch_block.get('arch_id')} 的 modules 里",
             )
         layer = module.get("layer")
-        if is_str(layer) and layer not in ARCH_LAYERS:
+        if is_str(layer) and layer not in arch_layers:
             add(
                 findings,
                 "E_ARCH_LAYER_UNKNOWN",
                 f"/architecture/modules/{position}/layer",
-                f"模块 {module_id} 的层 {layer} 不在 ARCH 六层闭集里",
-            )
-        elif is_str(layer) and arch_layers and layer not in arch_layers:
-            add(
-                findings,
-                "E_ARCH_LAYER_UNKNOWN",
-                f"/architecture/modules/{position}/layer",
-                f"模块 {module_id} 的层 {layer} 不在 ARCH 的 layers 里",
+                f"模块 {module_id} 的层 {layer} 不在 ARCH 声明的层集合里",
             )
 
 
-__all__ = ["ARCH_DIR", "arch_hash", "arch_pin_of", "check_arch_pin"]
+# --------------------------------------------------------------------------- #
+# 三个下游门（影响面 hold / 评审占位 / 复验债务）
+# --------------------------------------------------------------------------- #
+
+def _registered_exactly(block: dict[str, Any], events: Iterable[dict[str, Any]] | None) -> bool:
+    """本块是否就是账本里已注册的那一份（同 id / rev / hash）。
+
+    已注册的图在 ``check`` 重跑时不再过「注册门」：占位门与 hold 门只在**新注册/升版**
+    时判，否则给旧图补一条占位才能复跑，等于用追溯判红惩罚历史。
+    """
+    drawing_id = block.get("drawing_id")
+    revision = block.get("revision")
+    current = drawing_hash(block)
+    return any(
+        is_dict(event)
+        and event.get("type") == "drawing.validated"
+        and is_dict(event.get("payload"))
+        and event["payload"].get("drawing_id") == drawing_id
+        and event["payload"].get("revision") == revision
+        and event["payload"].get("drawing_hash") == current
+        for event in events or ()
+    )
+
+
+def check_impact_gate(
+    block: dict[str, Any],
+    findings: list[dict[str, str]],
+    root: str | Path = ".",
+    *,
+    events: Iterable[dict[str, Any]] | None = None,
+    as_if_version: int | None = None,
+    now: str | None = None,
+) -> None:
+    """注册/升版时的下游门：只对 ``@6`` 有 pin 的图、且只在生效点之后判。"""
+    version = (
+        as_if_version if as_if_version is not None else schema_version(block.get("schema"))
+    )
+    if version is None or version < 6 or events is None:
+        return
+    pin = arch_pin_of(block)
+    if pin is None:
+        return
+    arch_id, arch_rev = pin.get("arch_id"), pin.get("revision")
+    if not is_str(arch_id) or not is_int(arch_rev):
+        return
+    if arch_impact.adoption_seq(events) is None:
+        return  # 生效点之前：legacy，不追溯判红
+    if _registered_exactly(block, events):
+        return  # 已注册内容的重放不是新注册，不过注册门
+    # 阻塞点判的是**当前对**（最新 PRD × 最新 ARCH），不是本图 pin 的那一版：
+    # 否则"升版时沿用旧 pin"会让 hold 去查一个早已被新记录取代的旧对。
+    current_prd = arch_impact.latest_prd_rev(events)
+    current_arch = arch_impact.latest_arch_rev(events, arch_id)
+    prd_rev = current_prd if current_prd is not None else _drawing_prd_rev(block)
+    hold_arch_rev = current_arch if current_arch is not None else arch_rev
+    drawing_id = block.get("drawing_id")
+    revision = block.get("revision")
+    closed = _drawing_closed(block, events)
+    for item in arch_impact.check_hold(
+        root,
+        "drawing_register",
+        events=events,
+        prd_rev=prd_rev,
+        arch_id=arch_id,
+        arch_rev=hold_arch_rev,
+        modules=_drawing_modules(block),
+        drawing_id=drawing_id if is_str(drawing_id) else None,
+        drawing_closed=closed,
+        now=now,
+    ):
+        add(findings, "E_IMPACT_HOLD", "/architecture/arch", item["message"])
+    if is_str(drawing_id) and is_int(revision):
+        for item in review_placeholder.require_record(
+            root,
+            kind="drawing",
+            artifact_id=drawing_id,
+            revision=revision,
+            digest=drawing_hash(block),
+        ):
+            add(findings, item["code"], item["path"], item["message"])
+    _check_reverify_debt(block, findings, root, events, arch_id=arch_id,
+                         arch_rev=hold_arch_rev)
+
+
+def _check_reverify_debt(
+    block: dict[str, Any],
+    findings: list[dict[str, str]],
+    root: str | Path,
+    events: Iterable[dict[str, Any]] | None,
+    *,
+    arch_id: str,
+    arch_rev: int,
+) -> None:
+    """``major`` 下被豁免的已完工图纸必须有复验债务（owner/到期）。"""
+    value = arch_impact.pair("PRD-0001", _drawing_prd_rev(block) or 0, arch_id, arch_rev)
+    state = arch_impact.level_state(root, events, value)
+    if state["level"] != "major" or not state.get("record"):
+        return
+    drawings = arch_impact.drawings_index(root)
+    closed = arch_impact.closed_drawings(events)
+    exempted = arch_impact.exempted_drawings(state["record"], drawings, closed)
+    if not exempted:
+        return
+    for item in arch_impact.debt_findings(
+        root, exempted=exempted, drawings=drawings, record=state["record"]
+    ):
+        add(findings, item["code"], item["path"], item["message"])
+
+
+__all__ = [
+    "ARCH_DIR",
+    "arch_hash",
+    "arch_pin_of",
+    "check_arch_pin",
+    "check_impact_gate",
+    "stale_between",
+]

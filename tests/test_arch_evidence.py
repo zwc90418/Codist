@@ -17,7 +17,7 @@ def codes(findings):
 
 
 def pin_block(prd_hash: str = PRD_HASH) -> dict:
-    return {"schema": "codist/arch@2", "current_state": [],
+    return {"schema": "codist/arch@3", "current_state": [],
             "prd": {"id": "PRD-0001", "rev": 17, "hash": prd_hash}}
 
 
@@ -90,6 +90,12 @@ class EvidenceTest(unittest.TestCase):
     def test_arch1_read_block_skips_prd_pin(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             block = {"schema": "codist/arch@1", "current_state": []}
+            self.assertEqual(arch_evidence.check(block, Path(tmp)), [])
+
+    def test_arch2_read_block_skips_prd_pin(self) -> None:
+        # ``@2`` 是只读兼容版本：历史块不再被要求复核 prd pin（只读不判红）。
+        with tempfile.TemporaryDirectory() as tmp:
+            block = {"schema": "codist/arch@2", "current_state": []}
             self.assertEqual(arch_evidence.check(block, Path(tmp)), [])
 
 

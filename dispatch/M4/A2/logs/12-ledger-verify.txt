@@ -1,0 +1,3 @@
+﻿[cmd] py -3 -m codist.ledger verify --full
+
+[exit] 0

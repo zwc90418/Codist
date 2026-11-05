@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "14a5004f16b1823f39a6639d379a67d1697aa3755af0d1b0f3d02124044422a0",
+    "id": "ARCH-0001",
+    "kind": "arch",
+    "rev": 4
+  },
+  "at": "2026-11-06T00:30:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev4 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev4.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "rev4 是本轮新契约（arch@3）的候选：签字、技术选型、造/买、层声明与内容快照都由机器门判过，语义是否合适需要一次人工评审。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M4"
+}

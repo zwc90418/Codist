@@ -25,6 +25,7 @@ from codist.drawing_arch_pin import arch_hash, check_arch_pin
 from codist.drawing_checks import run_checks
 from codist.drawing_registry import artifact_document
 from codist.drawing_schema import check_structure
+from codist.ledger_core import LedgerError
 from codist.ledger_store import Ledger
 
 from tests import arch_support
@@ -198,17 +199,25 @@ class PinGateTest(_PinRoot):
     def test_event_without_arch_hash_is_refused(self) -> None:
         """同一版本混入一条缺 ``arch_hash`` 的事件：不许只取合法那条就放行。"""
         arch_support.install(self.root, REAL_ARCH)
-        Ledger(self.root).append(
-            "arch.registered",
-            {"role": "validator", "id": "codist.arch"},
-            {"kind": "arch", "id": REAL_ARCH["arch_id"], "rev": REAL_REVISION},
-            {"arch_id": REAL_ARCH["arch_id"], "revision": REAL_REVISION},
-        )
+        # 账本封套现在直接拒这种事件（ledger_core.validate_payload）……
+        with self.assertRaises(LedgerError):
+            Ledger(self.root).append(
+                "arch.registered",
+                {"role": "validator", "id": "codist.arch"},
+                {"kind": "arch", "id": REAL_ARCH["arch_id"], "rev": REAL_REVISION},
+                {"arch_id": REAL_ARCH["arch_id"], "revision": REAL_REVISION},
+            )
+        # ……pin 门对"读到的历史事件"同样不许只取合法那条（纵深防御）。
+        events = events_of(self.root) + [{
+            "type": "arch.registered",
+            "seq": 999,
+            "payload": {"arch_id": REAL_ARCH["arch_id"], "revision": REAL_REVISION},
+        }]
         block = pin_block(
             arch_id=REAL_ARCH["arch_id"], revision=REAL_REVISION, digest=REAL_HASH
         )
         findings: list[dict[str, str]] = []
-        check_arch_pin(block, findings, self.root, events=events_of(self.root))
+        check_arch_pin(block, findings, self.root, events=events)
         self.assertEqual(codes(findings), ["E_ARCH_PIN_HASH"])
 
     def test_stale_pin_is_blocked(self) -> None:
