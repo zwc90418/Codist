@@ -9,6 +9,14 @@
 
 > **pre-M4 清账轮（2026-11-05）**：逐条 triage 全部 **56** 条 `- [ ]`（`dispatch/PRE-M4/todo-triage.md`），勾掉 **25** 条有只读证据的旧账（含 REQ-36/37/40/74、`drawing amend`、码表 5 码 + `BLOCK_AMEND_BUDGET`、`E_ENTRY_RELABELED` 家族、claims 条款级），留 **29** 条仍开、**2** 条不做。本轮施工 **0 条账本事件**；督导随后补 `milestones.confirmed` rev17（**seq166**，1 条），复跑 M3 收口 `event_digest_matches` 仍 `true`（digest 未变），**未重收口**（0 条）。证据/决定见 `dispatch/PRE-M4/{report,todo-triage,design-notes}.md`。下一棒交接（接手时状态、M3 全轮次、遗留与 M4 第一轮建议）见 `dispatch/M4/KICKOFF.md`；**没有“pre-M4 债务”类别了：要么已关闭，要么在 M3 表与本表里**。
 
+## M4 状态（2026-11-05，M4.1：设计链契约落地）
+
+> 事实：`PRD-0001` **rev19**（`8cca728b…`，**101 REQ / 125 AC**）；账本 **170**（seq167 = PRD rev18、seq168 = plan rev8、seq169 = PRD rev19、seq170 = plan rev9）；`docs/plan.milestones.json` plan **rev9**：M4 = REQ-72 + 91–101（新增）、M5 = REQ-08/11/19 + 12–18/57（评审机器化移入）；claims **1203** 条（新增 74 条：13 节判 `prd`、3 节 `out_of_scope`）；`claims check --strict` / `sources check` / `sources check --prd` / `milestones check` / `plan --check` / `prd_revision scan` / `ledger verify --full` 全 0；12 张图 `--stage list` 全 0。
+>
+> **`arch check` 预期红**：`ARCH-0001` 仍 pin PRD rev17（`E_ARCH_PRD_NOT_LATEST`），这是自举的已知中间态；M4.2 用“影响面记录 + ARCH rev4 + 已注册图 stale 豁免（生效点规则）”一并转绿，**在此之前不要把 `arch check` 当门**。PRD rev18 是被 rev19 取代的中间版（rev18 带了 3 条 `out_of_scope` 新增，按 REQ-66 会被判全量影响、强制作废 12 张图，故 rev19 撤回；3 条“不做”保留在讨论记录判定里）。需求原文与判定见 `reqdiscuss/codist/2026-11-05-architecture-milestones.md`。
+>
+> **PRD rev19 的制品评审 = 占位**：`reviews/PRD-0001.rev19.placeholder.json`（REQ-100 的临时形态），不冒充已评审；正式评审记录或机器化评审归 M4.2/M5。M3 的 `reviews/PRD-0001.rev17.review.json` 只对 rev17 有效，相关测试已改为对 rev17 快照跑，不再假设它跟随最新 PRD。
+
 | 仍开着的 M3 欠账 | owner | 到期 |
 |---|---|---|
 | review 机器化（REQ-72/14/15/17/57）：M3 用 `reviews/PRD-0001.rev17.review.json` + codex 收据，未建 `review.jsonl` | supervisor | M4 |
@@ -75,6 +83,7 @@
 - [ ] **`register` 的 `--json` 输出**：目前成功/失败都是 JSON，但人类可读版（差异、下一步）还没做。
 - [ ] **写图 skill 完整化（等开发进度到位、需要实测时）**：`skills/codist-drawing/SKILL.md` 目前是草稿，frontmatter、触发条件、输入输出、完整示例和失败案例都要补；验收方式是让一个没有上下文的 agent 只凭 skill + PRD 写出一张能通过 `codist.drawing check` 的图，并记录卡点。未完成前不得当作正式 skill 发布。
 - [ ] **写图 skill 接入 DSH**：`skills/codist-drawing/SKILL.md` 已是仓库内 agent 说明，但还没注册进 DSH 技能目录；封装时把 frontmatter 与触发条件接到技能清单。
+- [x] **`sources check --prd` 在 claims 有 finding 时崩溃**：`src/codist/sources.py:292` 用 `item["anchor"]` 取位置，而 `claims_check` 的 finding 只有 `path`；claims 全绿时是潜伏 bug，任何项目只要有一条 claim 未判定就会 `KeyError: 'anchor'`。owner=supervisor；到期=M4（与 PRD rev18 同轮或之前）。（已关闭 2026-11-05：打印改用 `.get()`；`tests/test_sources.py::CommandTest::test_claims_findings_are_printed_not_crashing` 锁住；`sources check --prd` 在 PRD rev19 上实测 exit 0。）
 ## 第二轮干跑带出来的
 
 - [x] **PRD rev2 要写清"切段对消费者透明"**：REQ-04 里的"运行期只读最新段"与"派生视图必须看到全量"目前互相拉扯。rev3 图纸用 T04 落地了行为（读取面收到账本一处），但需求文字还没认领；下次升版补一条 REQ，否则同类接缝还会再漏。（已关闭：REQ-47/AC-63 已认领“段边界对调用方不可见、读取面按 seq 拼接全部段”，AC-63 的 verify 为 `tests.test_ledger_read`。）

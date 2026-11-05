@@ -46,9 +46,13 @@ HIDDEN = ROOT / "tests" / "fixtures" / "hidden-review"
 
 
 def _prd() -> dict:
-    block, findings = parse_prd((ROOT / "prd" / "PRD-0001.md").read_text(encoding="utf-8"))
-    assert block is not None and not findings, findings
-    return block
+    """M3 记录绑定 rev17：形状与覆盖只对 rev17 快照，不对当前 PRD。
+
+    记录是“某一版 PRD 的评审事实”，PRD 升版后需要新记录（M4 的评审占位/机器化）；
+    拿它去对当前 PRD 会把两件事混在一起。
+    """
+    data = json.loads((ROOT / "prd" / "PRD-0001.rev17.json").read_text(encoding="utf-8"))
+    return data["machine"]
 
 
 def _record() -> dict:
@@ -241,7 +245,25 @@ class ReviewRecordShapeTest(unittest.TestCase):
         self.assertEqual(minimal_mode(_record()["architecture_novice"]), [])
 
     def test_real_root_with_real_record_has_zero_findings(self) -> None:
-        report = run_chain(ROOT, REVIEW_JSON)
+        """真实记录 + 它绑定的那一版 PRD（rev17）跑全链：0 finding、机器 8/8、pending 为空。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            root.mkdir()
+            shutil.copytree(ROOT / "prd", root / "prd")
+            shutil.copytree(ROOT / "drawings", root / "drawings")
+            (root / "docs").mkdir()
+            machine = _prd()
+            (root / "prd" / "PRD-0001.md").write_text(
+                "# PRD\n\n```codist-prd\n"
+                + json.dumps(machine, ensure_ascii=False, indent=2)
+                + "\n```\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+            for name in ("plan.milestones.json", "anchors.baseline.json",
+                         "capability-baseline.json"):
+                shutil.copy2(ROOT / "docs" / name, root / "docs" / name)
+            report = run_chain(root, REVIEW_JSON)
         self.assertEqual(report["machine"]["failed"], 0)
         self.assertEqual(report["machine"]["passed"], 8)
         self.assertEqual(report["review"]["pending"], [])

@@ -5,6 +5,13 @@
 > 仓库内不写机器路径、主机名、凭据：本文一律用 `{python}`、`<仓库根>`、`$DSH_HOME` 这类占位。
 > **下一棒督导先读 `dispatch/M4/KICKOFF.md`**（接手时状态、本轮做完什么、遗留全部转入 M4、第一轮建议）。
 
+## M4 进行中（2026-11-05，M4.1：设计链契约落地）
+
+- `PRD-0001` **rev19**（`8cca728b…`，**101 REQ / 125 AC**）；账本 **170**（seq167 = PRD rev18、seq168 = plan rev8、seq169 = PRD rev19、seq170 = plan rev9）；`docs/plan.milestones.json` **plan rev9**：**M4 = REQ-72 + 91–101**，**M5 = REQ-08/11/19 + 12–18/57**（评审机器化移入 M5）；claims **1203** 条。
+- 门禁：`claims check --strict` / `sources check` / `sources check --prd` / `milestones check` / `plan --check` / `prd_revision scan` / `ledger verify --full` / 12 张图 `--stage list` 全 0。
+- **`arch check` 预期红**：`ARCH-0001` 仍 pin PRD rev17（`E_ARCH_PRD_NOT_LATEST`），是自举的已知中间态；M4.2 用“影响面记录 + ARCH rev4 + 已注册图 stale 豁免（生效点规则）”转绿，**在此之前不要把 `arch check` 当门**。PRD rev18 是被 rev19 取代的中间版（rev18 新增了 3 条 `out_of_scope`，按 REQ-66 判全量影响、强制作废 12 张图，rev19 已撤回；3 条“不做”留在讨论记录判定里）。
+- 需求原文与判定：`reqdiscuss/codist/2026-11-05-architecture-milestones.md`；下一轮（M4.2）做影响面记录、ARCH rev4 与 stale 豁免，再进 M4 图纸。
+
 ## M3 收口（2026-11-05）
 
 - 三张 M3 图已注册：`DRW-0011`（施工主链）、`DRW-0012`（变更与依赖）、`DRW-0013`（治理/评估/评审）；

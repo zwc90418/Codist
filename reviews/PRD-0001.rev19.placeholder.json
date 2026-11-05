@@ -1,0 +1,13 @@
+{
+  "schema": "codist/prd-review-placeholder@1",
+  "artifact": {
+    "id": "PRD-0001",
+    "rev": 19,
+    "hash": "8cca728b31a0fecb08fd4f937350571430bb69eb4e004ed33e2e774d5b55ea41"
+  },
+  "reason": "M4 的评审机器化与占位机制尚未落地（REQ-100 归 M4.2）；rev19 的制品评审按占位处理，不冒充已评审。",
+  "target_milestone": "M4",
+  "prompt": "此处待开发：PRD-0001 rev19 需要一次人工评审（需求原子性、与已确认架构的冲突）。当前为占位，由督导组织评审；评审结论落 reviews/PRD-0001.rev19.review.json，或在 M5 由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-05T23:55:00+08:00"
+}

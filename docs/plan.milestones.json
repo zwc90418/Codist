@@ -29,19 +29,19 @@
       "after": [
         "M3"
       ],
-      "from_state": "任务到 completed 就停住",
+      "from_state": "任务到 completed 就停住，架构与里程碑还没有门",
       "id": "M4",
-      "scope": "评审闭环（任务与制品）",
-      "to_state": "同一任务被评审收口到 accepted，且 PRD、里程碑、图纸注册前过一次制品评审，整轮离线跑通"
+      "scope": "设计链闭环与评审占位",
+      "to_state": "PRD、架构、里程碑与图纸四段在架构约束下闭环；注册前有可枚举的评审占位；整轮离线可复跑"
     },
     {
       "after": [
         "M4"
       ],
-      "from_state": "每一步都要人手推",
+      "from_state": "评审仍是人工占位",
       "id": "M5",
-      "scope": "督导与裁决",
-      "to_state": "无人值守跑完一轮，争议按三段走完"
+      "scope": "评审闭环与裁决",
+      "to_state": "同一任务被评审收口到 accepted，评审记录机器化，争议按三段走完"
     },
     {
       "after": [
@@ -54,9 +54,9 @@
     }
   ],
   "prd": {
-    "hash": "fbf195483a3acf31a07f2e26c83204926a7fa480eea503932d7ba02649b1c447",
+    "hash": "8cca728b31a0fecb08fd4f937350571430bb69eb4e004ed33e2e774d5b55ea41",
     "id": "PRD-0001",
-    "rev": 17
+    "rev": 19
   },
   "requirement_milestone": {
     "REQ-01": "M1",
@@ -69,14 +69,16 @@
     "REQ-08": "M5",
     "REQ-09": "M3",
     "REQ-10": "M3",
+    "REQ-100": "M4",
+    "REQ-101": "M4",
     "REQ-11": "M5",
-    "REQ-12": "M4",
-    "REQ-13": "M4",
-    "REQ-14": "M4",
-    "REQ-15": "M4",
-    "REQ-16": "M4",
-    "REQ-17": "M4",
-    "REQ-18": "M4",
+    "REQ-12": "M5",
+    "REQ-13": "M5",
+    "REQ-14": "M5",
+    "REQ-15": "M5",
+    "REQ-16": "M5",
+    "REQ-17": "M5",
+    "REQ-18": "M5",
     "REQ-19": "M5",
     "REQ-20": "M1",
     "REQ-21": "M1",
@@ -115,7 +117,7 @@
     "REQ-54": "M1",
     "REQ-55": "M1",
     "REQ-56": "M2",
-    "REQ-57": "M4",
+    "REQ-57": "M5",
     "REQ-58": "M2",
     "REQ-59": "M2",
     "REQ-60": "M1",
@@ -148,7 +150,16 @@
     "REQ-87": "M2",
     "REQ-88": "M2",
     "REQ-89": "M3",
-    "REQ-90": "M2"
+    "REQ-90": "M2",
+    "REQ-91": "M4",
+    "REQ-92": "M4",
+    "REQ-93": "M4",
+    "REQ-94": "M4",
+    "REQ-95": "M4",
+    "REQ-96": "M4",
+    "REQ-97": "M4",
+    "REQ-98": "M4",
+    "REQ-99": "M4"
   },
   "schema": "codist/plan-milestones@1"
 }

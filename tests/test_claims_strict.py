@@ -497,7 +497,17 @@ PROPOSED = ROOT / "dispatch" / "M3" / "A2" / "claims.proposed.json"
 class RepositoryProposedTest(unittest.TestCase):
     def setUp(self) -> None:
         self.data = claims_store.load(PROPOSED)
-        self.documents = claims_store.document_claims(ROOT / self.data["project"])
+        # A2 的 proposed 是历史收据：它判定的是当轮存在的文档。之后新增的文档
+        # （例如 2026-11-05 的架构/里程碑讨论）不进这个快照，否则会把“历史收据”
+        # 与“当前全量”混在一起。
+        covered = {
+            entry.get("anchor") for entry in self.data["claims"].values()
+            if isinstance(entry.get("anchor"), str)
+        }
+        self.documents = [
+            item for item in claims_store.document_claims(ROOT / self.data["project"])
+            if item["anchor"] in covered
+        ]
         block = json.loads((ROOT / "prd/PRD-0001.rev17.json").read_text(encoding="utf-8"))["machine"]
         self.requirements = {
             item["req_id"]: [ref for ref in item.get("source_refs") or [] if isinstance(ref, str)]

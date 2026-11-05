@@ -923,6 +923,86 @@
       "title": "05 任务之外的保留欠账",
       "verdict": "out_of_scope"
     },
+    "codist/2026-11-05-architecture-milestones#01": {
+      "reason": "背景与范围说明，不是需求；本轮只记讨论与判定",
+      "title": "背景与范围",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-05-architecture-milestones#02": {
+      "target": "REQ-91",
+      "title": "架构阶段与顺序",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#03": {
+      "target": "REQ-92",
+      "title": "技术选型与设计点齐全清单",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#04": {
+      "target": "REQ-93",
+      "title": "建 vs 买与开源复用",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#05": {
+      "target": "REQ-94",
+      "title": "层集合与项目自确认",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#06": {
+      "target": "REQ-95",
+      "title": "架构签字与代签",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#07": {
+      "target": "REQ-96",
+      "title": "架构版本、回滚与内容快照",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#08": {
+      "target": "REQ-97",
+      "title": "影响面判定：成对记录、三级、证据、生效点",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#09": {
+      "target": "REQ-98",
+      "title": "影响面处置：阻塞点、四条通道、独立任务豁免",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#10": {
+      "target": "REQ-91",
+      "title": "里程碑架构门",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#11": {
+      "target": "REQ-99",
+      "title": "里程碑规模提示与推导",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#12": {
+      "target": "REQ-100",
+      "title": "评审占位与历史评审债务",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#13": {
+      "target": "REQ-101",
+      "title": "记录、事件与 schema 版本化",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#14": {
+      "target": "REQ-101",
+      "title": "测试矩阵与码表",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#15": {
+      "reason": "本轮明确不做，逐条列在第 15 节",
+      "title": "明确不做",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-05-architecture-milestones#16": {
+      "reason": "里程碑归属与收口判据属计划变更，记录在 MILESTONES.draft/plan，不是产品需求",
+      "title": "与 M5 的边界与里程碑归属",
+      "verdict": "out_of_scope"
+    },
     "codist/DRAWING.draft#01": {
       "group": "G21",
       "target": "REQ-21",
