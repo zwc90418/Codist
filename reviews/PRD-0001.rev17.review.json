@@ -1,0 +1,239 @@
+{
+  "architecture": {
+    "verdicts": [
+      {
+        "conclusion": "fit",
+        "req_id": "REQ-63",
+        "rules": [
+          "R1",
+          "R4"
+        ]
+      },
+      {
+        "conclusion": "fit",
+        "req_id": "REQ-66",
+        "rules": [
+          "R4",
+          "R12"
+        ]
+      },
+      {
+        "conclusion": "fit",
+        "req_id": "REQ-68",
+        "rules": [
+          "R14",
+          "R22"
+        ]
+      },
+      {
+        "conclusion": "fit",
+        "req_id": "REQ-78",
+        "rules": [
+          "R3",
+          "R10"
+        ]
+      },
+      {
+        "conclusion": "fit",
+        "req_id": "REQ-79",
+        "rules": [
+          "R1",
+          "R2"
+        ]
+      },
+      {
+        "conclusion": "fit",
+        "req_id": "REQ-80",
+        "rules": [
+          "R3",
+          "R15"
+        ]
+      },
+      {
+        "conclusion": "fit",
+        "req_id": "REQ-81",
+        "rules": [
+          "R14",
+          "R17"
+        ]
+      },
+      {
+        "conclusion": "fit",
+        "req_id": "REQ-89",
+        "rules": [
+          "R10",
+          "R13"
+        ]
+      }
+    ]
+  },
+  "architecture_novice": {
+    "alternatives": [
+      {
+        "name": "monolith"
+      }
+    ],
+    "assumptions": [],
+    "cost_card": {
+      "easy": "单一仓库、离线可复现、模块边界由 ARCH 与图纸约束",
+      "hard": "评估器与注册门共用 validator，改动需要同步两侧收据",
+      "revisit": "当出现第二个主项目或并发注册需求时重审"
+    },
+    "high_tier": [],
+    "mode": "standard",
+    "questions": [
+      {
+        "domain": "scale",
+        "question": "本工具同时服务几个主项目？"
+      },
+      {
+        "domain": "concurrency",
+        "question": "是否有多写者同时注册？"
+      },
+      {
+        "domain": "integration",
+        "question": "是否接入外部 CI 或 DSH？"
+      },
+      {
+        "domain": "deploy",
+        "question": "单机运行还是多机部署？"
+      },
+      {
+        "domain": "future",
+        "question": "一年内是否会扩成多租户？"
+      }
+    ],
+    "recommendation": {
+      "name": "modular-monolith"
+    },
+    "unknown_answer": false
+  },
+  "artifact": {
+    "hash": "fbf195483a3acf31a07f2e26c83204926a7fa480eea503932d7ba02649b1c447",
+    "id": "PRD-0001",
+    "kind": "prd",
+    "rev": 17
+  },
+  "atomicity": {
+    "candidates": [
+      {
+        "conclusion": "keep",
+        "reason": "能力棘轮是单一判定：基线 + 新增两层，不需要拆分",
+        "req_id": "REQ-63",
+        "signals": [
+          "compound_sentence"
+        ]
+      },
+      {
+        "conclusion": "keep",
+        "reason": "七类影响面共用同一 changed_refs 出口，不需要拆分",
+        "req_id": "REQ-66",
+        "signals": [
+          "compound_sentence"
+        ]
+      },
+      {
+        "conclusion": "keep",
+        "reason": "评估器只读报告与 pending 是同一容器，不需要拆分",
+        "req_id": "REQ-68",
+        "signals": [
+          "compound_sentence"
+        ]
+      },
+      {
+        "conclusion": "keep",
+        "reason": "原子性候选与结论门归同一评审记录，不需要拆分",
+        "req_id": "REQ-78",
+        "signals": [
+          "compound_sentence"
+        ]
+      },
+      {
+        "conclusion": "keep",
+        "reason": "架构契合的 warning 与记录门互补，不需要拆分",
+        "req_id": "REQ-79",
+        "signals": [
+          "compound_sentence"
+        ]
+      },
+      {
+        "conclusion": "keep",
+        "reason": "中间能力归宿与产物对账共用同一清单，不需要合并",
+        "req_id": "REQ-80",
+        "signals": [
+          "compound_sentence"
+        ]
+      },
+      {
+        "conclusion": "keep",
+        "reason": "独立抽取是单条复核记录，不需要拆分",
+        "req_id": "REQ-81",
+        "signals": [
+          "compound_sentence"
+        ]
+      },
+      {
+        "conclusion": "keep",
+        "reason": "问答形状、成本卡与 minimal 门槛在同一记录，不需要拆分",
+        "req_id": "REQ-89",
+        "signals": [
+          "compound_sentence"
+        ]
+      }
+    ]
+  },
+  "blind_extraction": {
+    "at": "2026-11-03T00:00:00Z",
+    "diff": [
+      {
+        "anchor": "codist/2026-11-01-m2-executability#07",
+        "disposition": "fixed：评估器退出码改为 0 报告 / 2 输入坏 / 3 用法",
+        "kind": "misread"
+      },
+      {
+        "anchor": "codist/2026-11-02-prd-validation#09",
+        "disposition": "merged：补进 REQ-81 的独立抽取复核",
+        "kind": "missed"
+      }
+    ],
+    "independence_declared": true
+  },
+  "capabilities": [
+    {
+      "disposition": "new_req",
+      "id": "capability-baseline",
+      "name": "能力基线快照（docs/capability-baseline.json）",
+      "ref": "REQ-63"
+    },
+    {
+      "disposition": "new_req",
+      "id": "evaluate-cli",
+      "name": "评估器命令行 codist.evaluate",
+      "ref": "REQ-68"
+    },
+    {
+      "disposition": "new_req",
+      "id": "review-record",
+      "name": "M3 临时评审记录 reviews/<ARTIFACT>.rev<n>.review.json",
+      "ref": "REQ-78"
+    },
+    {
+      "disposition": "new_req",
+      "id": "blind-extraction",
+      "name": "独立抽取复核记录",
+      "ref": "REQ-81"
+    },
+    {
+      "disposition": "merge",
+      "id": "arch-novice",
+      "name": "非专家架构问答记录",
+      "ref": "REQ-89"
+    }
+  ],
+  "reviewer": {
+    "by": "codex",
+    "read_first_extraction": false,
+    "read_prd": false
+  },
+  "schema": "codist/prd-review@1"
+}

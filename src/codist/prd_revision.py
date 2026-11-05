@@ -1,14 +1,21 @@
-"""PRD 版本绑定、失效求交与里程碑门（DRW-0002 / T05）。
+"""PRD 版本绑定、失效求交与里程碑门（DRW-0002 / T05；DRW-0013 / T02/T04）。
 
-三条判定：
+四条判定：
 
-- :func:`changed_refs`：两版 PRD 机器块之间新增、删除、改动的 REQ / AC；
+- :func:`changed_refs`：两版 PRD 机器块之间新增、删除、改动的 REQ / AC；REQ 侧认
+  statement / acceptance 链接 / source_refs / glossary / out_of_scope 五类（前一类加
+  后四类），AC 侧认 criterion / verify 两类，合起来是 REQ-66 的七类影响面；
+- :func:`impact_report`：逐类列出受影响的 REQ / AC（只增不减）；
 - :func:`stale_drawings`：图的 scope 与变更求交，非空即失效。**不追溯历史**：
   旧图读它钉的那一版产物（``drawing_prd.read_prd_block``），不重算历史哈希；
 - :func:`check_milestone`：``docs/plan.milestones.json`` 可读 → milestone 存在 →
   前置里程碑已收口（收口器 ``DRW-0003`` 的引导期例外，DEC-10）→ 真升版必须钉最新。
 
+``review_gate`` 是 REQ-78/79/80/81 的阻断路径（服务层负责读盘与编排，纯判定在
+``checklist`` / ``prd_duplicates`` / ``arch_review``）。
+
 ``scan`` 是只读入口：不写账本、不写 ``docs/plan.milestones.json``、不写任何产物。
+``--impact`` 或「正文版本尚未注册」时，在既有 findings 之后追加 impact 段。
 
 退出码：0 全绿 / 2 有 findings / 3 输入问题（含参数错误）；参数错误不占用 2。
 """
@@ -39,6 +46,8 @@ CLOSED_EVENT = "milestone.closed"
 #: 到期 = M1 收口；届时删除整个表（DEC-10）。
 BOOTSTRAP: dict[str, str] = {"DRW-0003": "DEC-10"}
 BOOTSTRAP_MILESTONE = "M1"
+#: PRD-0001 rev17 的 M3 临时评审记录容器；M4 迁 ``review.jsonl`` 后删除这个开关。
+REVIEW_DIR = "reviews"
 
 
 class InputError(RuntimeError):
@@ -56,33 +65,99 @@ def _keyed(items: Any, key: str) -> dict[str, dict[str, Any]]:
     return result
 
 
-def changed_refs(old: dict[str, Any], new: dict[str, Any]) -> dict[str, list[str]]:
-    """两版 PRD 之间新增、删除、改动的 REQ / AC，按 id 升序。
-
-    REQ 的改动只认 ``statement``；AC 的改动是 ``criterion`` 或 ``verify`` 任一变化。
-    新增与删除都算改动。返回 ``{"req_refs": [...], "ac_refs": [...]}``。
-    """
-    if not is_dict(old) or not is_dict(new):
-        raise TypeError("changed_refs 只接受 PRD 机器块（dict）")
+def _changed_keys(old: dict[str, Any], new: dict[str, Any]) -> dict[str, list[str]]:
+    """七类影响的逐类明细；每类都只放受影响的 REQ / AC id。"""
     old_reqs = _keyed(old.get("requirements"), "req_id")
     new_reqs = _keyed(new.get("requirements"), "req_id")
-    reqs = set(old_reqs) ^ set(new_reqs)
-    for ref in set(old_reqs) & set(new_reqs):
-        if canonical_bytes(old_reqs[ref].get("statement")) != canonical_bytes(
-            new_reqs[ref].get("statement")
-        ):
-            reqs.add(ref)
+    removed = set(old_reqs) - set(new_reqs)
+    added = set(new_reqs) - set(old_reqs)
+    common = set(old_reqs) & set(new_reqs)
+
+    def reqs_changed(key: str) -> set[str]:
+        return {
+            ref for ref in common
+            if canonical_bytes(old_reqs[ref].get(key)) != canonical_bytes(new_reqs[ref].get(key))
+        }
 
     old_acs = _keyed(old.get("acceptance"), "ac_id")
     new_acs = _keyed(new.get("acceptance"), "ac_id")
-    acs = set(old_acs) ^ set(new_acs)
-    for ref in set(old_acs) & set(new_acs):
+    ac_removed = set(old_acs) - set(new_acs)
+    ac_added = set(new_acs) - set(old_acs)
+    ac_common = set(old_acs) & set(new_acs)
+
+    categories: dict[str, set[str]] = {
+        "statement": set(removed) | set(added),
+        "acceptance": reqs_changed("acceptance"),
+        "source_refs": reqs_changed("source_refs"),
+        "criterion": ac_removed | ac_added,
+        "verify": set(),
+        "glossary": set(),
+        "out_of_scope": set(),
+    }
+    for ref in common:
+        if canonical_bytes(old_reqs[ref].get("statement")) != canonical_bytes(
+            new_reqs[ref].get("statement")
+        ):
+            categories["statement"].add(ref)
+    for ref in ac_common:
         before, after = old_acs[ref], new_acs[ref]
-        if canonical_bytes(before.get("criterion")) != canonical_bytes(
-            after.get("criterion")
-        ) or canonical_bytes(before.get("verify")) != canonical_bytes(after.get("verify")):
-            acs.add(ref)
-    return {"req_refs": sorted(reqs), "ac_refs": sorted(acs)}
+        if canonical_bytes(before.get("criterion")) != canonical_bytes(after.get("criterion")):
+            categories["criterion"].add(ref)
+        if canonical_bytes(before.get("verify")) != canonical_bytes(after.get("verify")):
+            categories["verify"].add(ref)
+
+    # glossary：术语增删或定义变化。受影响 REQ = 正文提到该术语的 REQ；
+    # 没有任何 REQ 提及时视为 PRD 级影响，点名覆盖本版全部 REQ。
+    old_terms = _glossary_terms(old.get("glossary"))
+    new_terms = _glossary_terms(new.get("glossary"))
+    changed_terms = {term for term in set(old_terms) | set(new_terms)
+                     if old_terms.get(term) != new_terms.get(term)}
+    if changed_terms:
+        hit = {ref for ref in new_reqs
+               if isinstance(new_reqs[ref].get("statement"), str)
+               and any(term in new_reqs[ref]["statement"] for term in changed_terms)}
+        categories["glossary"] = hit or set(new_reqs)
+    # out_of_scope：不做清单变化是 PRD 级影响，覆盖本版全部 REQ。
+    if canonical_bytes(old.get("out_of_scope")) != canonical_bytes(new.get("out_of_scope")):
+        categories["out_of_scope"] = set(new_reqs) | set(removed)
+
+    result = {name: sorted(refs) for name, refs in categories.items()}
+    return result
+
+
+def _glossary_terms(value: Any) -> dict[str, str]:
+    result: dict[str, str] = {}
+    for item in value if isinstance(value, list) else []:
+        if isinstance(item, dict) and is_str(item.get("term")):
+            result[item["term"]] = canonical_bytes(item).decode("utf-8")
+    return result
+
+
+def impact_report(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
+    """REQ-66 七类影响面：逐类列 req_refs，另给 AC 侧的 criterion / verify 明细。"""
+    if not is_dict(old) or not is_dict(new):
+        raise TypeError("impact_report 只接受 PRD 机器块（dict）")
+    categories = _changed_keys(old, new)
+    req_categories = ("statement", "acceptance", "source_refs", "glossary", "out_of_scope")
+    ac_categories = ("criterion", "verify")
+    req_refs = sorted({ref for name in req_categories for ref in categories[name]})
+    ac_refs = sorted({ref for name in ac_categories for ref in categories[name]})
+    return {
+        "categories": categories,
+        "req_refs": req_refs,
+        "ac_refs": ac_refs,
+    }
+
+
+def changed_refs(old: dict[str, Any], new: dict[str, Any]) -> dict[str, list[str]]:
+    """两版 PRD 之间新增、删除、改动的 REQ / AC，按 id 升序。
+
+    REQ 侧认 statement / acceptance 链接 / source_refs / glossary / out_of_scope；
+    AC 侧认 criterion 或 verify 任一变化。新增与删除都算改动。
+    返回 ``{"req_refs": [...], "ac_refs": [...]}``。
+    """
+    report = impact_report(old, new)
+    return {"req_refs": report["req_refs"], "ac_refs": report["ac_refs"]}
 
 
 def _str_items(value: Any) -> list[str]:
@@ -480,6 +555,7 @@ def check_milestone(
             )
     _check_scope_within_milestone(block, findings, root, milestone_id)
     _check_new_revision_pins_latest(block, findings, root)
+    review_gate(block, findings, root)
 
 
 def arch_latest_revisions(root: str | Path = ".") -> dict[str, int]:
@@ -537,6 +613,196 @@ def _arch_stale_findings(
     ]
 
 
+def scan_impact(root: str | Path = ".") -> dict[str, Any] | None:
+    """只读：当前正文版本尚未注册时，算出上一已注册版本 → 正文的七类影响面。
+
+    没有「待注册的新版本」时返回 ``None``（不回看历史升版，避免把已收口的影响面
+    每次重报）；当前正文读不到、或上一版产物缺失时也返回 ``None``，由既有
+    findings / 输入检查报。返回值不含时间戳与机器路径，按 REQ/AC id 排序。
+    """
+    base = Path(root)
+    body: dict[str, Any] | None = None
+    for path in sorted((base / "prd").glob("*.md")):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        block, findings = parse_prd_document(text)
+        if block is not None and not findings:
+            body = block
+            break
+    if body is None:
+        return None
+    prd_id, revision = body.get("prd_id"), body.get("revision")
+    if not is_str(prd_id) or not is_int(revision):
+        return None
+    latest, latest_hash = _latest_prd(base, prd_id)
+    if revision <= latest:
+        return None
+    old_block, old_findings = read_prd_block(
+        base, {"prd": {"id": prd_id, "rev": latest, "hash": latest_hash}}
+    )
+    if old_block is None or old_findings:
+        return None
+    report = impact_report(old_block, body)
+    report.update({"prd_id": prd_id, "from_rev": latest, "to_rev": revision})
+    return report
+
+
+def _registered_prd(root: str | Path, prd_id: str, revision: int) -> bool:
+    """``(prd_id, revision)`` 是否已注册：registry 或账本 ``prd.registered`` 任一命中。"""
+    try:
+        entries = load_prd_registry(root)
+    except (RuntimeError, OSError, ValueError):
+        entries = []
+    if any(
+        is_dict(entry) and entry.get("prd_id") == prd_id
+        and entry.get("revision") == revision
+        for entry in entries
+    ):
+        return True
+    try:
+        events = Ledger(root).verified_events()
+    except (LedgerError, OSError, ValueError, RuntimeError):
+        return False
+    return any(
+        is_dict(event) and event.get("type") == "prd.registered"
+        and is_dict(event.get("payload"))
+        and event["payload"].get("prd_id") == prd_id
+        and event["payload"].get("revision") == revision
+        for event in events
+    )
+
+
+def _drawing_production(root: str | Path) -> set[str]:
+    """所有图的 produces[] 与 infrastructure 登记里的能力名（REQ-80 对账索引）。"""
+    names: set[str] = set()
+    for _drawing_id, block in iter_drawings(root):
+        for task in block.get("tasks") or []:
+            if not is_dict(task):
+                continue
+            for key in ("produces", "deliverables"):
+                for item in task.get(key) or []:
+                    if not is_dict(item):
+                        continue
+                    produced = item.get("produces") if key == "deliverables" else item
+                    for row in produced if isinstance(produced, list) else []:
+                        if is_dict(row):
+                            for field in ("id", "name", "ref"):
+                                if is_str(row.get(field)):
+                                    names.add(row[field])
+                    infra = item.get("infrastructure")
+                    if is_dict(infra) and is_str(infra.get("capability")):
+                        names.add(infra["capability"])
+    return names
+
+
+def review_gate(
+    block: dict[str, Any], findings: list[dict[str, str]], root: str | Path = "."
+) -> None:
+    """REQ-78/79/80/81 的阻断路径：只对**尚未注册**的 (prd_id, rev) 触发。
+
+    服务层负责读 ``prd/REGISTRY.json``、账本 ``prd.registered`` 与
+    ``reviews/<PRD>.rev<n>.review.json``；判定全部交给 ``checklist`` /
+    ``prd_duplicates`` / ``arch_review`` 的纯函数。已注册版本不追溯（REQ-37）。
+
+    M3 过渡：``reviews/<PRD>.rev<n>.review.json`` 是临时记录容器（M4 迁
+    ``review.jsonl``）。本门 **fail-closed**：容器目录不存在同样按“缺记录”拒绝，
+    不允许用“没有 reviews/”把未注册版本的评审门整扇关掉。
+    """
+    prd = block.get("prd")
+    if not is_dict(prd) or not is_str(prd.get("id")) or not is_int(prd.get("rev")):
+        return
+    prd_id, revision = prd["id"], prd["rev"]
+    if _registered_prd(root, prd_id, revision):
+        return
+    path = Path(root) / REVIEW_DIR / f"{prd_id}.rev{revision}.review.json"
+    if not path.is_file():
+        findings.append(drawing_finding(
+            "E_DECISION_MISSING", "/prd",
+            f"REQ-78/79/80/81：{prd_id} rev{revision} 尚未注册，但没有独立评审记录 "
+            f"{REVIEW_DIR}/{path.name}；缺记录不得注册",
+        ))
+        return
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError) as exc:
+        findings.append(drawing_finding(
+            "E_BLOCK_NOT_JSON", "/prd",
+            f"评审记录 {path.name} 无法读取：{exc}",
+        ))
+        return
+    except ValueError as exc:
+        findings.append(drawing_finding(
+            "E_BLOCK_NOT_JSON", "/prd",
+            f"评审记录 {path.name} 不是合法 JSON：{exc}",
+        ))
+        return
+    if not is_dict(record):
+        findings.append(drawing_finding(
+            "E_TYPE_MISMATCH", "/prd", "评审记录必须是 JSON 对象"))
+        return
+
+    from .arch_review import minimal_mode, novice_choice
+    from .checklist import (
+        review_record_arch_fit,
+        review_record_atomicity,
+        review_record_blind_extraction,
+        review_record_capabilities,
+    )
+    from .prd_duplicates import atomicity_candidates
+
+    prd_block, prd_findings = read_prd_block(root, block)
+    req_ids = [
+        item["req_id"] for item in (prd_block or {}).get("requirements") or []
+        if is_dict(item) and is_str(item.get("req_id"))
+    ]
+    candidates = atomicity_candidates((prd_block or {}).get("requirements") or [])
+
+    artifact = record.get("artifact")
+    if not is_dict(artifact):
+        findings.append(drawing_finding(
+            "E_DECISION_INCOMPLETE", "/review/artifact",
+            "REQ-78/79/80/81：评审记录缺 artifact{kind,id,rev,hash}"))
+    else:
+        if artifact.get("id") != prd_id or artifact.get("rev") != revision:
+            findings.append(drawing_finding(
+                "E_DECISION_INCOMPLETE", "/review/artifact",
+                f"评审记录覆盖 {artifact.get('id')} rev{artifact.get('rev')}，"
+                f"与图纸的 {prd_id} rev{revision} 不一致"))
+        if is_dict(prd_block) and artifact.get("hash") != prd_hash(prd_block):
+            findings.append(drawing_finding(
+                "E_PRD_HASH_MISMATCH", "/review/artifact/hash",
+                "REQ-78/79/80/81：评审记录的 artifact.hash 必须等于 PRD 机器块重算值"))
+
+    checks = (
+        ("REQ-78", review_record_atomicity(record, candidates)),
+        ("REQ-79", review_record_arch_fit(record, req_ids)),
+        ("REQ-80", review_record_capabilities(record, _drawing_production(root))),
+        ("REQ-81", review_record_blind_extraction(record)),
+        ("REQ-89", novice_choice(record.get("architecture_novice"))
+                   + minimal_mode(record.get("architecture_novice"))),
+    )
+    for label, items in checks:
+        for item in items:
+            message = item["message"]
+            if label not in message:
+                message = f"{label}：{message}"
+            findings.append(drawing_finding(item["code"], item["path"], message))
+
+
+def _print_impact(report: dict[str, Any]) -> None:
+    """impact 段：只输出确定性字段，按类别与 id 排序。"""
+    print(f"impact: {report['prd_id']} rev{report['from_rev']}→rev{report['to_rev']}")
+    categories = report.get("categories") or {}
+    for name in ("statement", "criterion", "verify", "acceptance",
+                 "source_refs", "glossary", "out_of_scope"):
+        refs = categories.get(name) or []
+        print(f"  {name}: {', '.join(refs) if refs else '-'}")
+    print(f"  changed_refs: req={', '.join(report.get('req_refs') or []) or '-'}"
+          f"; ac={', '.join(report.get('ac_refs') or []) or '-'}")
+
+
 def scan_findings(root: str | Path = ".") -> list[dict[str, str]]:
     """只读扫描：同一图内里程碑 findings 在失效 findings 之前，图 id 升序。
 
@@ -573,6 +839,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     subcommands = parser.add_subparsers(dest="command", required=True)
     scan = subcommands.add_parser("scan", help="只读扫描失效图与未就绪里程碑")
     scan.add_argument("--root", default=".", help="项目根目录（drawings / prd / docs 相对它定位）")
+    scan.add_argument("--impact", action="store_true",
+                      help="在既有 findings 之后追加七类升版影响面（REQ-66）")
     try:
         args = parser.parse_args(argv)
     except ValueError as exc:
@@ -599,6 +867,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 3
 
     _print_findings(findings)
+    try:
+        impact = scan_impact(args.root)
+    except (InputError, UnicodeError, OSError, RuntimeError):
+        impact = None
+    if impact is not None:
+        _print_impact(impact)
+    elif args.impact:
+        print("impact: none")
     return 2 if findings else 0
 
 

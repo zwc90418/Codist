@@ -1,0 +1,85 @@
+{
+  "architecture": {
+    "verdicts": [
+      {
+        "conclusion": "rejected",
+        "req_id": "REQ-931",
+        "rules": []
+      }
+    ]
+  },
+  "architecture_novice": {
+    "alternatives": [
+      {
+        "name": "modular-monolith"
+      }
+    ],
+    "assumptions": [],
+    "components": [
+      "cli",
+      "store"
+    ],
+    "concurrency": false,
+    "cost_card": {
+      "easy": "部署简单",
+      "hard": "扩展受限",
+      "revisit": "当 QPS > 1000 时"
+    },
+    "deployments": 1,
+    "high_tier": [],
+    "mode": "minimal",
+    "questions": [
+      {
+        "domain": "scale",
+        "question": "规模？"
+      },
+      {
+        "domain": "concurrency",
+        "question": "并发？"
+      }
+    ],
+    "recommendation": {
+      "name": "monolith"
+    },
+    "unknown_answer": false,
+    "waiver_reason": "单机工具，无并发"
+  },
+  "artifact": {
+    "hash": "17544b03b4fa524786a78d5ba527ee605e787948bd834c768e0f5580d3b8fe18",
+    "id": "PRD-9201",
+    "kind": "prd",
+    "rev": 1
+  },
+  "atomicity": {
+    "candidates": [
+      {
+        "conclusion": "",
+        "reason": "",
+        "req_id": "REQ-931",
+        "signals": [
+          "source_refs"
+        ]
+      }
+    ]
+  },
+  "blind_extraction": {
+    "at": "2026-10-01T00:00:00Z",
+    "diff": [],
+    "independence_declared": true
+  },
+  "capabilities": [
+    {
+      "disposition": "infrastructure",
+      "id": "cache",
+      "name": "缓存",
+      "owner": "supervisor",
+      "reason": "夹具里由 DRW-9201 produces 登记"
+    }
+  ],
+  "reviewer": {
+    "by": "codex",
+    "read_first_extraction": false,
+    "read_prd": false
+  },
+  "schema": "codist/prd-review@1"
+}

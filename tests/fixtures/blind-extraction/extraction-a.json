@@ -1,0 +1,17 @@
+{
+  "requirements": [
+    {
+      "anchor": "demo/blind#01",
+      "text": "评估器只读已存在的产物。"
+    },
+    {
+      "anchor": "demo/blind#02",
+      "text": "报告按 id 排序。"
+    },
+    {
+      "anchor": "demo/blind#03",
+      "text": "全部离线。"
+    }
+  ],
+  "schema": "codist/blind-extraction@1"
+}

@@ -1,0 +1,10 @@
+{
+  "schema": "codist/prd-registry@1",
+  "entries": [
+    {
+      "prd_id": "PRD-9101",
+      "revision": 1,
+      "prd_hash": "0265ceab3159cc04049716202f0b9289676f3904d6075ccedfd6071262bc8942"
+    }
+  ]
+}

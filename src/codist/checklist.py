@@ -1,26 +1,25 @@
 """注册前八问、字段认领、谓词闭集与 manual 记录形状（REQ-42/49/61；AC-58/65/80）。
 
-- **八问**：``declarations.checklist`` 按固定位置写属主、错误码、顺序、幂等、锁、配置、
-  确定性、证据；缺项/空答案报 ``E_CHECKLIST_MISSING``，答案里的 REQ/AC 不在本图 scope、
-  ``DEC-nn`` 不在 ``declarations.decisions`` 里报 ``E_CHECKLIST_DANGLING``。只有任务真的
-  声明了 ``checklist`` 才判；引用项按**整串**匹配（``REQ-610`` ≠ ``REQ-61``）。
-- **字段认领**：``FIELD_REQUIREMENTS`` 是“必填字段 → 认领它的 REQ”的唯一表；字段出现而
-  认领 REQ 都不在 scope 时报 ``E_FIELD_NO_REQUIREMENT``。它跟八问同属
-  ``codist/checklist`` 合同，只在图里有任务声明该 ``contracts`` 时判（``@1`` 旧图只读兼容）。
-- **谓词闭集**：``intent`` 只许 ``red``/``green``（``red`` 的 ``expect`` 由
-  ``drawing_checks`` 既有两码判）；``prerequisite`` 只许四个谓词、参数按对象 id 校验，
-  谓词外报 ``E_PREREQUISITE_UNKNOWN``；``package_installed`` 用 ``find_spec`` 判真/假（AC-65 归 T10）。
-- **manual 记录**：``dispatch/<里程碑>/manual.jsonl`` 一行一条
-  ``{ac_id, owner, due, by, at, evidence, status}``；缺字段或过期的 ``open`` 记录被拒，
-  文件缺失时该 AC 判“未验证”而不是默认通过。T04 只建形状，不填人工判定（DEC-16）。
-  T05 起路径与 AC 集按里程碑取（``manual_path`` / ``manual_ac_ids``），默认 ``M1``
-  保持既有 12 条记录的行为；没有记录仍是 unverified。
+此外还承载三条 M3 判据（DRW-0013）：
 
-``check(block, findings, root=".")`` 是注册口统一签名（F6）：``root`` 只用于读 ``docs/plan.milestones.json`` 与 ``manual.jsonl``，不看进程 cwd。
+- **REQ-63 能力棘轮**：``capability_ratchet`` 是纯判定，``check_capabilities`` 只判
+  本图的 **infrastructure 登记**——基线内条目不得整批再登记、同一 owner 最多 10 条、
+  登记必须点名基线里的或本图入口引入的真实能力；**不**判本图入口的开关归属
+  （那属于仓库级 ``tests.test_code_capability_trace``）。``enumerate_inventory`` 是
+  码表 + 各 CLI argparse 的只读枚举，只给仓库级测试/基线快照用。
+- **REQ-78/79 评审记录**：``review_record_atomicity`` / ``review_record_arch_fit``
+  判每条候选的结论与每条 REQ 的 rules[]/结论，缺项即拒；纯函数，不读盘。
+- **REQ-80/81 评审记录**：``review_record_capabilities`` 判归宿并与**传入的**图纸产物
+  索引对账；``review_record_blind_extraction`` 委托 ``prd_consistency`` 判复核记录。
+
+``check(block, findings, root=".")`` 是注册口统一签名（F6）：``root`` 只用于读
+``docs/plan.milestones.json``、``manual.jsonl`` 与 ``docs/capability-baseline.json``，
+不看进程 cwd。
 """
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 import json
 import re
@@ -305,14 +304,457 @@ def _check_prerequisites(block, findings, root) -> None:
                      f"/tasks/{position}/prerequisite/{offset}", issue)
 
 
+# --------------------------------------------------------------------------- #
+# REQ-63 能力棘轮：基线快照、只读枚举与 infrastructure 登记
+# --------------------------------------------------------------------------- #
+
+BASELINE_PATH = "docs/capability-baseline.json"
+BASELINE_SCHEMA = "codist/capability-baseline@1"
+#: 同一 owner 的 infrastructure 条目上限（REQ-63）。
+OWNER_BUDGET = 10
+CODIST_SRC = Path(__file__).resolve().parents[1]
+MODULE_TOKEN = re.compile(r"-m\s+codist\.([a-z_][a-z0-9_.]*)")
+
+
+def load_baseline(root: str | Path = ".") -> tuple[list[dict[str, Any]] | None, str]:
+    """读 ``docs/capability-baseline.json``；缺失/坏 JSON 返回 ``(None, 原因)``。
+
+    基线缺失不是“空基线”：调用方按“尚未启用棘轮”跳过，绝不静默放行新增能力。
+    """
+    path = Path(root) / BASELINE_PATH
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except OSError as exc:
+        return None, f"读不到 {BASELINE_PATH}：{exc}"
+    except ValueError as exc:
+        return None, f"{BASELINE_PATH} 不是合法 JSON：{exc}"
+    if not isinstance(data, dict) or data.get("schema") != BASELINE_SCHEMA:
+        return None, f"{BASELINE_PATH} 的 schema 必须是 {BASELINE_SCHEMA}"
+    items = data.get("items")
+    if not isinstance(items, list):
+        return None, f"{BASELINE_PATH} 的 items 必须是数组"
+    seen: set[str] = set()
+    result: list[dict[str, Any]] = []
+    for index, item in enumerate(items):
+        if not isinstance(item, dict) or not _text(item.get("capability")):
+            return None, f"{BASELINE_PATH} items[{index}] 缺 capability"
+        capability = _text(item["capability"])
+        if capability in seen:
+            return None, f"{BASELINE_PATH} capability 重复：{capability}"
+        for key in ("owner", "due"):
+            if not _text(item.get(key)):
+                return None, f"{BASELINE_PATH} {capability} 缺 {key}"
+        seen.add(capability)
+        result.append(dict(item))
+    return result, ""
+
+
+def _cli_modules(root: str | Path | None = None) -> list[Path]:
+    """枚举带 ``def main(...)`` 的 CLI 模块文件，按模块名排序。"""
+    base = Path(root) / "src" / "codist" if root is not None else CODIST_SRC / "codist"
+    files: list[Path] = []
+    for path in sorted(base.glob("*.py")):
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+        except (OSError, SyntaxError, UnicodeDecodeError):
+            continue
+        if any(isinstance(node, ast.FunctionDef) and node.name == "main" for node in tree.body):
+            files.append(path)
+    return files
+
+
+def enumerate_inventory(root: str | Path | None = None) -> list[str]:
+    """当前公开能力枚举：码表 + 各 CLI 的 subparsers / 开关（只读 AST，不执行命令）。
+
+    能力 id 的稳定形状：
+
+    - ``code:<CODE>``：``DRAWING_CODES`` 与 ``CODES`` 的键；
+    - ``cli:codist.<module>``：模块入口；
+    - ``cli:codist.<module>#<command>``：``add_parser`` 声明的子命令；
+    - ``cli:codist.<module>#opt:<flag>``：``add_argument`` 声明的开关。
+
+    结果按字符串升序，``docs/capability-baseline.json`` 是它的冻结快照。
+    """
+    from .codes import CODES
+    from .drawing_codes import DRAWING_CODES
+
+    capabilities: set[str] = {f"code:{name}" for name in set(CODES) | set(DRAWING_CODES)}
+    for path in _cli_modules(root):
+        module = f"codist.{path.stem}"
+        capabilities.add(f"cli:{module}")
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+        except (OSError, SyntaxError, UnicodeDecodeError):
+            continue
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+                continue
+            if node.func.attr == "add_parser" and node.args:
+                first = node.args[0]
+                if isinstance(first, ast.Constant) and isinstance(first.value, str):
+                    capabilities.add(f"cli:{module}#{first.value}")
+            elif node.func.attr == "add_argument":
+                for arg in node.args:
+                    if isinstance(arg, ast.Constant) and isinstance(arg.value, str) \
+                            and arg.value.startswith("-"):
+                        capabilities.add(f"cli:{module}#opt:{arg.value}")
+    return sorted(capabilities)
+
+
+def _block_capabilities(block: dict[str, Any]) -> set[str]:
+    """本图入口引入的能力：``-m codist.<module>``、子命令与 ``--flag``。"""
+    result: set[str] = set()
+    for entry in _items(block.get("entrypoints")):
+        invoke = entry.get("invoke")
+        if not isinstance(invoke, str):
+            continue
+        for module in MODULE_TOKEN.findall(invoke):
+            module_id = f"cli:codist.{module}"
+            result.add(module_id)
+            tokens = invoke.split()
+            for index, token in enumerate(tokens):
+                if token == f"codist.{module}" and index + 1 < len(tokens):
+                    following = tokens[index + 1]
+                    if not following.startswith("-"):
+                        result.add(f"{module_id}#{following}")
+                if token.startswith("--"):
+                    result.add(f"{module_id}#opt:{token.split('=')[0]}")
+    return result
+
+
+def capability_ratchet(
+    inventory: Any,
+    baseline: Any,
+    infrastructure: list[dict[str, Any]],
+) -> list[dict[str, str]]:
+    """REQ-63 纯判定：只判本图 infrastructure 登记，不判本图入口的开关归属。
+
+    三条规则：基线内条目不得再登记（``E_DECISION_REOPENED``）；同一 owner 超过
+    ``OWNER_BUDGET`` 条即拒（``E_FIELD_OUT_OF_RANGE``）；登记必须点名真实能力
+    （``E_DELIVERABLE_NO_REQ``），并写 owner 与理由。
+    """
+    known = {str(item) for item in inventory} | {str(item) for item in baseline}
+    frozen = {str(item) for item in baseline}
+    findings: list[dict[str, str]] = []
+    rows: list[dict[str, Any]] = []
+    for index, entry in enumerate(infrastructure):
+        path = _text(entry.get("path")) or f"/infrastructure/{index}"
+        capability = _text(entry.get("capability"))
+        if not capability:
+            findings.append({
+                "code": "E_DELIVERABLE_NO_REQ", "path": path,
+                "message": "REQ-63：infrastructure 登记必须点名真实存在的码/开关/子命令",
+            })
+            continue
+        if capability in frozen:
+            findings.append({
+                "code": "E_DECISION_REOPENED", "path": f"{path}/capability",
+                "message": (f"REQ-63：{capability} 已在冻结基线里，属存量；"
+                            "不得整批再登记成 infrastructure 洗掉"),
+            })
+        elif capability not in known:
+            findings.append({
+                "code": "E_DELIVERABLE_NO_REQ", "path": f"{path}/capability",
+                "message": (f"REQ-63：{capability} 既不在基线，也不是本图入口引入的能力；"
+                            "补 REQ/AC 认领或改指真实能力"),
+            })
+        owner = _text(entry.get("owner"))
+        if not owner:
+            findings.append({
+                "code": "E_FIELD_MISSING", "path": f"{path}/owner",
+                "message": "REQ-63：infrastructure 登记必须写 owner",
+            })
+        if not _text(entry.get("reason")):
+            findings.append({
+                "code": "E_FIELD_MISSING", "path": f"{path}/reason",
+                "message": "REQ-63：infrastructure 登记必须写理由",
+            })
+        rows.append({"owner": owner, "capability": capability, "path": path})
+    by_owner: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        by_owner.setdefault(row["owner"], []).append(row)
+    for owner in sorted(by_owner):
+        ordered = sorted(by_owner[owner], key=lambda item: (item["capability"], item["path"]))
+        for overflow in ordered[OWNER_BUDGET:]:
+            findings.append({
+                "code": "E_FIELD_OUT_OF_RANGE", "path": overflow["path"],
+                "message": (f"REQ-63：owner {owner!r} 的 infrastructure 条目 "
+                            f"{overflow['capability']} 超过 {OWNER_BUDGET} 条上限；先清退存量再登记"),
+            })
+    return findings
+
+
+def unclaimed_capabilities(
+    inventory: Any,
+    baseline: Any,
+    claims: dict[str, Any] | None = None,
+) -> list[dict[str, str]]:
+    """仓库级棘轮：基线之外的每个能力都必须有 REQ/AC 认领或 infrastructure 登记。
+
+    ``claims`` 的形状：``{capability: {"refs": ["REQ-xx", ...]}}`` 或
+    ``{capability: {"infrastructure": {"owner": ..., "reason": ...}}}``。返回
+    ``E_DELIVERABLE_NO_REQ``（与 REQ-62 的“交付物必须有主”同一出口）。
+    """
+    claims = claims or {}
+    frozen = {str(item) for item in baseline}
+    findings: list[dict[str, str]] = []
+    for capability in sorted({str(item) for item in inventory} - frozen):
+        claim = claims.get(capability) if isinstance(claims, dict) else None
+        refs = claim.get("refs") if isinstance(claim, dict) else None
+        infrastructure = claim.get("infrastructure") if isinstance(claim, dict) else None
+        claimed = bool([ref for ref in refs if isinstance(ref, str) and ref.strip()]) \
+            if isinstance(refs, list) else False
+        registered = isinstance(infrastructure, dict) \
+            and bool(_text(infrastructure.get("owner"))) \
+            and bool(_text(infrastructure.get("reason")))
+        if not claimed and not registered:
+            findings.append({
+                "code": "E_DELIVERABLE_NO_REQ", "path": f"/capability/{capability}",
+                "message": (f"REQ-63：新增能力 {capability} 没有 REQ/AC 认领，"
+                            "也没有任何已注册图把它登记成 infrastructure"),
+            })
+    return findings
+
+
+def _infrastructure_entries(block: dict[str, Any]) -> list[dict[str, Any]]:
+    """收集本图的 infrastructure 登记；能力名取 ``infrastructure.capability`` 或交付物 ``name``。
+
+    图纸 schema 的 ``infrastructure`` 只有 ``owner``/``reason`` 两个字段，所以能力名
+    落在交付物的 ``name`` 上，形状固定为 ``code:<CODE>`` / ``cli:<module>...``。旧图里
+    ``name`` 是文件路径或 ``D-nn`` 的交付物不是“能力登记”，按后向兼容跳过。
+    """
+    entries: list[dict[str, Any]] = []
+    for position, task in enumerate(_tasks(block)):
+        for key in ("deliverables", "produces"):
+            for offset, item in enumerate(_items(task.get(key))):
+                infra = item.get("infrastructure") if isinstance(item, dict) else None
+                if not isinstance(infra, dict):
+                    continue
+                capability = _text(infra.get("capability")) or _text(item.get("name"))
+                if capability.startswith(("code:", "cli:")):
+                    entries.append({
+                        "capability": capability,
+                        "owner": infra.get("owner"),
+                        "reason": infra.get("reason"),
+                        "path": f"/tasks/{position}/{key}/{offset}",
+                    })
+    return entries
+
+
+def check_capabilities(
+    block: dict[str, Any], findings: list[dict[str, str]], root: str | Path = "."
+) -> None:
+    """注册口的 REQ-63 能力棘轮：只判本图 infrastructure 登记。
+
+    基线读不到时跳过（尚未启用棘轮的旧根）；读得到时把 :func:`capability_ratchet`
+    的判定转成图纸码。**不**判本图入口引入的开关是否被 REQ/AC 认领（自指）。
+    """
+    entries = _infrastructure_entries(block)
+    if not entries:
+        return
+    baseline, error = load_baseline(root)
+    if baseline is None:
+        return
+    frozen = {item["capability"] for item in baseline}
+    inventory = frozen | _block_capabilities(block)
+    for item in capability_ratchet(inventory, frozen, entries):
+        _add(findings, item["code"], item["path"], item["message"])
+
+
+# --------------------------------------------------------------------------- #
+# REQ-78/79/80/81 评审记录的纯形状判定（不读盘、不取墙钟）
+# --------------------------------------------------------------------------- #
+
+ATOMICITY_CONCLUSIONS: tuple[str, ...] = ("split", "merge", "keep")
+ARCH_CONCLUSIONS: tuple[str, ...] = ("fit", "rejected")
+CAPABILITY_DISPOSITIONS: tuple[str, ...] = ("new_req", "merge", "infrastructure")
+
+
+def _review_finding(code: str, path: str, message: str) -> dict[str, str]:
+    return {"code": code, "path": path, "message": message}
+
+
+def review_record_atomicity(
+    record: Any, candidates: list[dict[str, Any]]
+) -> list[dict[str, str]]:
+    """REQ-78：每条机器候选都要有 split/merge/keep 结论与理由，缺一项即拒。"""
+    findings: list[dict[str, str]] = []
+    if not isinstance(record, dict):
+        return [_review_finding("E_DECISION_MISSING", "/atomicity",
+                                "REQ-78：缺评审记录，无法判原子性")]
+    segment = record.get("atomicity")
+    if not isinstance(segment, dict):
+        return [_review_finding("E_DECISION_MISSING", "/atomicity",
+                                "REQ-78：评审记录缺 atomicity 段")]
+    rows = segment.get("candidates")
+    if not isinstance(rows, list):
+        return [_review_finding("E_DECISION_MISSING", "/atomicity/candidates",
+                                "REQ-78：atomicity.candidates 必须是数组")]
+    by_req: dict[str, list[dict[str, Any]]] = {}
+    for index, row in enumerate(rows):
+        path = f"/atomicity/candidates/{index}"
+        if not isinstance(row, dict) or not _text(row.get("req_id")):
+            findings.append(_review_finding("E_FIELD_MISSING", f"{path}/req_id",
+                                            "REQ-78：候选必须有 req_id"))
+            continue
+        req_id = _text(row["req_id"])
+        by_req.setdefault(req_id, []).append(row)
+        conclusion = row.get("conclusion")
+        if conclusion not in ATOMICITY_CONCLUSIONS:
+            findings.append(_review_finding(
+                "E_DECISION_INCOMPLETE", f"{path}/conclusion",
+                f"REQ-78：候选结论只能是 {' / '.join(ATOMICITY_CONCLUSIONS)}"))
+        if not _text(row.get("reason")):
+            findings.append(_review_finding(
+                "E_DECISION_INCOMPLETE", f"{path}/reason",
+                "REQ-78：候选必须写理由（即使结论是 keep）"))
+        if conclusion in ("split", "merge"):
+            for key in ("owner", "due"):
+                if not _text(row.get(key)):
+                    findings.append(_review_finding(
+                        "E_DECISION_INCOMPLETE", f"{path}/{key}",
+                        f"REQ-78：结论 {conclusion} 必须带 {key}（可复核的欠账）"))
+    for candidate in candidates:
+        req_id = _text(candidate.get("req_id"))
+        if req_id and req_id not in by_req:
+            findings.append(_review_finding(
+                "E_DECISION_MISSING", f"/atomicity/candidates/{req_id}",
+                f"REQ-78：机器候选 {req_id} 没有评审结论；只有候选不得注册"))
+    return findings
+
+
+def review_record_arch_fit(
+    record: Any, req_ids: list[str] | tuple[str, ...]
+) -> list[dict[str, str]]:
+    """REQ-79：每条 REQ 都要有 rules[]（R1–R22）与结论；驳回必须有改动或欠账。"""
+    findings: list[dict[str, str]] = []
+    if not isinstance(record, dict):
+        return [_review_finding("E_DECISION_MISSING", "/architecture",
+                                "REQ-79：缺评审记录，无法判架构契合")]
+    segment = record.get("architecture")
+    if not isinstance(segment, dict):
+        return [_review_finding("E_DECISION_MISSING", "/architecture",
+                                "REQ-79：评审记录缺 architecture 段")]
+    rows = segment.get("verdicts")
+    if not isinstance(rows, list):
+        return [_review_finding("E_DECISION_MISSING", "/architecture/verdicts",
+                                "REQ-79：architecture.verdicts 必须是数组")]
+    from .arch_review import ARCH_RULES
+
+    by_req: dict[str, dict[str, Any]] = {}
+    for index, row in enumerate(rows):
+        path = f"/architecture/verdicts/{index}"
+        if not isinstance(row, dict) or not _text(row.get("req_id")):
+            findings.append(_review_finding("E_FIELD_MISSING", f"{path}/req_id",
+                                            "REQ-79：verdict 必须有 req_id"))
+            continue
+        req_id = _text(row["req_id"])
+        by_req[req_id] = row
+        rules = row.get("rules")
+        if not isinstance(rules, list) or not rules:
+            findings.append(_review_finding(
+                "E_DECISION_INCOMPLETE", f"{path}/rules",
+                "REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）"))
+        else:
+            for offset, rule in enumerate(rules):
+                if rule not in ARCH_RULES:
+                    findings.append(_review_finding(
+                        "E_DECISION_INCOMPLETE", f"{path}/rules/{offset}",
+                        f"REQ-79：rule {rule!r} 不在 R1–R22 里"))
+        conclusion = row.get("conclusion")
+        if conclusion not in ARCH_CONCLUSIONS:
+            findings.append(_review_finding(
+                "E_DECISION_INCOMPLETE", f"{path}/conclusion",
+                f"REQ-79：结论只能是 {' / '.join(ARCH_CONCLUSIONS)}"))
+        if conclusion == "rejected":
+            debt = row.get("debt")
+            has_debt = isinstance(debt, dict) and _text(debt.get("owner")) \
+                and _text(debt.get("due"))
+            if row.get("changed") is not True and not has_debt:
+                findings.append(_review_finding(
+                    "E_DECISION_MISSING", path,
+                    f"REQ-79：{req_id} 的架构冲突被驳回后必须改（changed:true）"
+                    "或立欠账（debt.owner/due）"))
+    for req_id in sorted(set(req_ids)):
+        if req_id not in by_req:
+            findings.append(_review_finding(
+                "E_DECISION_MISSING", f"/architecture/verdicts/{req_id}",
+                f"REQ-79：{req_id} 没有架构契合结论"))
+    return findings
+
+
+def review_record_capabilities(
+    record: Any, produced: Any
+) -> list[dict[str, str]]:
+    """REQ-80：每条中间能力都要有归宿，并与传入的图纸产物索引对账。"""
+    findings: list[dict[str, str]] = []
+    if not isinstance(record, dict):
+        return [_review_finding("E_DECISION_MISSING", "/capabilities",
+                                "REQ-80：缺评审记录，中间能力清单未入库")]
+    rows = record.get("capabilities")
+    if not isinstance(rows, list):
+        return [_review_finding("E_DECISION_MISSING", "/capabilities",
+                                "REQ-80：评审记录必须列出 capabilities[]")]
+    available = {str(item) for item in produced}
+    for index, row in enumerate(rows):
+        path = f"/capabilities/{index}"
+        if not isinstance(row, dict):
+            findings.append(_review_finding("E_TYPE_MISMATCH", path,
+                                            "REQ-80：能力条目必须是对象"))
+            continue
+        identity = _text(row.get("id")) or _text(row.get("name"))
+        if not identity:
+            findings.append(_review_finding("E_FIELD_MISSING", f"{path}/id",
+                                            "REQ-80：能力必须写 id 或 name"))
+            continue
+        disposition = row.get("disposition")
+        if disposition not in CAPABILITY_DISPOSITIONS:
+            findings.append(_review_finding(
+                "E_DECISION_INCOMPLETE", f"{path}/disposition",
+                f"REQ-80：归宿只能是 {' / '.join(CAPABILITY_DISPOSITIONS)}"))
+        elif disposition in ("new_req", "merge"):
+            ref = row.get("ref")
+            if not isinstance(ref, str) or not ref.startswith("REQ-"):
+                findings.append(_review_finding(
+                    "E_DECISION_INCOMPLETE", f"{path}/ref",
+                    "REQ-80：new_req / merge 必须回指一条 REQ"))
+        else:
+            for key in ("owner", "reason"):
+                if not _text(row.get(key)):
+                    findings.append(_review_finding(
+                        "E_DECISION_INCOMPLETE", f"{path}/{key}",
+                        "REQ-80：登记为 infrastructure 必须写 owner 与理由"))
+        if identity not in available:
+            findings.append(_review_finding(
+                "E_DELIVERABLE_NO_REQ", path,
+                f"REQ-80：中间能力 {identity} 无人生产，也未出现在任何图的 "
+                "produces[] 或 infrastructure 里"))
+    return findings
+
+
+def review_record_blind_extraction(
+    record: Any,
+    *,
+    registered: bool = False,
+    registration_at: str | None = None,
+) -> list[dict[str, str]]:
+    """REQ-81：委托 ``prd_consistency`` 判复核记录的存在、时点、独立声明与差异处置。"""
+    from .prd_consistency import independent_extraction_issues
+
+    return independent_extraction_issues(
+        record, registered=registered, registration_at=registration_at
+    )
+
+
 def check(block: dict[str, Any], findings: list[dict[str, str]], root: str | Path = ".") -> None:
-    """注册口统一签名 ``(block, findings, root)``：八问、字段、intent 与谓词。"""
+    """注册口统一签名 ``(block, findings, root)``：八问、字段、intent、谓词与能力棘轮。"""
     scope, decisions = scope_refs(block), decision_ids(block)
     for position, task in enumerate(_tasks(block)):
         _check_questions(task, position, findings, scope, decisions)
     _check_field_claims(block, findings, scope)
     _check_intents(block, findings)
     _check_prerequisites(block, findings, root)
+    check_capabilities(block, findings, root)
 
 
 def _parse_day(value: Any) -> date | None:

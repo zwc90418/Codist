@@ -1,0 +1,17 @@
+{
+  "milestones": [
+    {
+      "after": [],
+      "from_state": "空",
+      "id": "M3",
+      "scope": "夹具",
+      "to_state": "就绪"
+    }
+  ],
+  "prd": {
+    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "id": "PRD-9201",
+    "rev": 1
+  },
+  "schema": "codist/plan-milestones@1"
+}

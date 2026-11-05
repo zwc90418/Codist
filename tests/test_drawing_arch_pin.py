@@ -19,7 +19,7 @@ import unittest
 from pathlib import Path
 
 from codist import drawing_audit, prd_revision
-from codist.canonical import content_hash
+from codist.canonical import content_hash, prd_hash
 from codist.drawing import validate_machine
 from codist.drawing_arch_pin import arch_hash, check_arch_pin
 from codist.drawing_checks import run_checks
@@ -330,6 +330,19 @@ class ArchStaleScanTest(_PinRoot):
         (self.root / "prd").mkdir()
         (self.root / "prd" / "PRD-0001.md").write_text(
             sample_markdown(sample_block()), encoding="utf-8"
+        )
+        # 已注册版本的图不再触发 REQ-78–81 的评审门（fail-closed：未注册才要求
+        # reviews/<PRD>.rev<n>.review.json）。这里造的是“PRD 已注册”的扫描根。
+        (self.root / "prd" / "REGISTRY.json").write_text(
+            json.dumps({
+                "schema": "codist/prd-registry@1",
+                "entries": [{
+                    "prd_id": "PRD-0001",
+                    "revision": 1,
+                    "prd_hash": prd_hash(sample_block()),
+                }],
+            }),
+            encoding="utf-8",
         )
         (self.root / "docs").mkdir()
         (self.root / "docs" / "plan.milestones.json").write_text(

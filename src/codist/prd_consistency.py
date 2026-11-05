@@ -187,3 +187,90 @@ def _check_acceptance(body: dict[str, Any], root: Path, findings: list[dict[str,
     """注册侧只报 warning；出图与收口用 :func:`unreachable_acs` 升成 block（REQ-64）。"""
     for item in unreachable_acs(body, root):
         findings.append(finding("E_AC_UNREACHABLE", item["path"], item["message"]))
+
+
+#: REQ-81 的差异类型闭集。
+EXTRACTION_KINDS = ("missed", "extra", "misread")
+#: 差异条目里不允许出现的时间字段（判据要求无时间戳，差异按锚点排序）。
+TIME_KEYS = ("at", "timestamp", "time", "created_at")
+
+
+def independent_extraction_issues(
+    record: Any,
+    *,
+    registered: bool = False,
+    registration_at: str | None = None,
+) -> list[dict[str, str]]:
+    """REQ-81 的机器形状门：记录存在、早于注册、独立声明、差异逐条处置、按锚点排序。
+
+    只校验记录形状与时间关系，判断「漏抽/多抽/误读」的语义归评审。返回
+    ``{code,path,message}``（复用图纸既有码，不新增 ``E_REVIEW_*``），空列表即放行。
+    """
+    def stamp(code: str, path: str, message: str) -> dict[str, str]:
+        return {"code": code, "path": path, "message": message}
+
+    findings: list[dict[str, str]] = []
+    if not isinstance(record, dict):
+        return [stamp("E_DECISION_MISSING", "/blind_extraction",
+                      "REQ-81：缺独立抽取复核记录；缺失不得注册")]
+    reviewer = record.get("reviewer")
+    if not isinstance(reviewer, dict):
+        findings.append(stamp("E_DECISION_MISSING", "/reviewer",
+                              "REQ-81：缺 reviewer 段，无法声明复核者未读 PRD 与首次结果"))
+    else:
+        for key in ("read_prd", "read_first_extraction"):
+            if reviewer.get(key) is not False:
+                findings.append(stamp(
+                    "E_DECISION_MISSING", f"/reviewer/{key}",
+                    "REQ-81：reviewer 必须显式声明未读 PRD 与首次抽取结果（false）"))
+    segment = record.get("blind_extraction")
+    if not isinstance(segment, dict):
+        findings.append(stamp("E_DECISION_MISSING", "/blind_extraction",
+                              "REQ-81：缺 blind_extraction 段"))
+        return findings
+    at = segment.get("at")
+    if not isinstance(at, str) or not at.strip():
+        findings.append(stamp("E_DECISION_MISSING", "/blind_extraction/at",
+                              "REQ-81：复核记录必须有 at（复核时点）"))
+    elif registered and isinstance(registration_at, str) and registration_at.strip() \
+            and at >= registration_at:
+        findings.append(stamp(
+            "E_DECISION_MISSING", "/blind_extraction/at",
+            "REQ-81：复核必须早于该 PRD 版本注册",
+        ))
+    if segment.get("independence_declared") is not True:
+        findings.append(stamp(
+            "E_DECISION_MISSING", "/blind_extraction/independence_declared",
+            "REQ-81：blind_extraction 必须声明 independence_declared:true"))
+    diff = segment.get("diff")
+    if not isinstance(diff, list):
+        findings.append(stamp("E_DECISION_MISSING", "/blind_extraction/diff",
+                              "REQ-81：缺 diff 差异清单"))
+        return findings
+    anchors: list[str] = []
+    for index, item in enumerate(diff):
+        path = f"/blind_extraction/diff/{index}"
+        if not isinstance(item, dict):
+            findings.append(stamp("E_TYPE_MISMATCH", path, "差异条目必须是对象"))
+            continue
+        anchor = item.get("anchor")
+        if not isinstance(anchor, str) or not anchor.strip():
+            findings.append(stamp("E_FIELD_MISSING", f"{path}/anchor",
+                                  "REQ-81：差异条目必须按锚点定位"))
+        else:
+            anchors.append(anchor)
+        if item.get("kind") not in EXTRACTION_KINDS:
+            findings.append(stamp(
+                "E_FIELD_OUT_OF_RANGE", f"{path}/kind",
+                f"REQ-81：差异类型只能是 {' / '.join(EXTRACTION_KINDS)}"))
+        if not isinstance(item.get("disposition"), str) or not item["disposition"].strip():
+            findings.append(stamp("E_DECISION_MISSING", f"{path}/disposition",
+                                  "REQ-81：每条差异都要给处置，不能只列差异"))
+        for key in TIME_KEYS:
+            if key in item:
+                findings.append(stamp("E_FIELD_UNKNOWN", f"{path}/{key}",
+                                      "REQ-81：差异清单不得带时间戳，按锚点排序即可复现"))
+    if anchors != sorted(anchors):
+        findings.append(stamp("E_DECISION_INCOMPLETE", "/blind_extraction/diff",
+                              "REQ-81：差异清单必须按锚点升序，才能双跑比对"))
+    return findings

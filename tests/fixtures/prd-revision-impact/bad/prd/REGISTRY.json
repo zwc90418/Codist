@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "at": "2026-11-01T00:00:00.000Z",
+      "prd_hash": "11fd925ed93fc426c13005324f6000fe240ef218a102a85650159c5620625e0e",
+      "prd_id": "PRD-9001",
+      "revision": 1
+    },
+    {
+      "at": "2026-11-01T00:00:00.000Z",
+      "prd_hash": "bc659e53c070e7a71008653614911481bbe7ba534a5312855b07cad82dcbe542",
+      "prd_id": "PRD-9001",
+      "revision": 2
+    }
+  ],
+  "schema": "codist/prd-registry@1"
+}

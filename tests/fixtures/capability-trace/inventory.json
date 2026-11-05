@@ -1,0 +1,9 @@
+{
+  "items": [
+    "code:E_SAMPLE",
+    "cli:codist.sample",
+    "cli:codist.sample#check",
+    "cli:codist.sample#opt:--root"
+  ],
+  "schema": "codist/capability-inventory@1"
+}

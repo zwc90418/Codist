@@ -1,0 +1,16 @@
+{
+  "claims": {
+    "cli:codist.sample#opt:--new": {
+      "infrastructure": {
+        "owner": "supervisor",
+        "reason": "夹具登记"
+      }
+    },
+    "code:E_NEW": {
+      "refs": [
+        "REQ-901"
+      ]
+    }
+  },
+  "schema": "codist/capability-claims@1"
+}

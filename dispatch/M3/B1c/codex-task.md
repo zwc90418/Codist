@@ -12,9 +12,16 @@
   `src/codist/drawing_selfproof.py`（`E_AC_NOT_EXECUTED` / `E_WIRING_UNWALKED` / 入口签名）、
   `src/codist/entry_authority.py`、`src/codist/drawing_relations.py`（`E_STEP_USES_LATER_ENTRYPOINT`、
   干跑门、模块可达）、`src/codist/ownership.py`（handover / 模块重复声明）、`docs/DRAWING-CODES.md`。
-- 已跑：`check --stage list --no-strict` → pass；`--stage list`（strict）→ 只有 8 条 `E_AC_UNREACHABLE`
-  （八个测试文件要等 B5 才落盘）；`audit` → 同样只有这 8 条；`--stage full` → `E_CONFIRMATION_MISSING`
-  （签名留给督导）+ 同上 8 条。这些是候选阶段的已知状态，不要当缺陷记 P0。
+- 已跑：`check --stage list --no-strict` → pass；`--stage list`（strict）→ **现在 exit 0**
+  （B5a 已把八个测试与 `src/codist/evaluate.py` 落盘，8 条 `E_AC_UNREACHABLE` 全消）；
+  `audit` 候选路径 → `findings: []`；`--stage full` → 只剩 `E_CONFIRMATION_MISSING`
+  （签名留给督导）。这些是候选阶段的已知状态，不要当缺陷记 P0。
+- **B5a 已实现**（本图 T01–T07 的代码面）：`src/codist/evaluate.py`、`docs/capability-baseline.json`、
+  `reviews/PRD-0001.rev17.review.json`、八个 AC 测试与七个 fixtures；`prd_revision.changed_refs`
+  已扩七类、`review_gate` 已 fail-closed；全量 1594 tests OK。评审时请连同实现一起判：
+  测试是否真的断言 AC 判据（而不是占位/自证）、有没有放宽既有检查、`evaluate` 是否真只读且确定性、
+  `review_gate` 是否对未注册版本无逃逸口、能力基线是否会把未认领的新码/开关洗掉。
+  实现报告在 `dispatch/M3/B5a/report.md`。
 
 ## 重点（逐条判）
 
@@ -34,8 +41,13 @@
 6. **`@6`/ARCH pin 与归属**：schema、`arch` 三元组、5 个模块的组件/层是否都在 ARCH rev3；`handover[]`
    收归 `checklist`/`prd_revision`/`evaluate`/`prd_duplicates`/`arch_review` 是否会造成已注册图的写权冲突；
    `confirmation` 是否确实留空。
-7. **可注册性**：除 8 条 `E_AC_UNREACHABLE` 与缺签名外，还有没有会让你拒绝注册的 finding；`dispatch/DRW-0013/dry-run.md`
+7. **可注册性**：除缺签名外，还有没有会让你拒绝注册的 finding；`dispatch/DRW-0013/dry-run.md`
    的缺口与处置是否成立。
+8. **B5a 实现与图纸是否一致**：T01–T07 声明的交付物/符号/测试是否都真实存在且语义对得上；
+   `evaluate` 的退出码 0/2/3 与只读、确定性 JSON 是否成立；`changed_refs` 七类是否保留原三类语义；
+   `review_gate` 是否 fail-closed（`reviews/` 缺失不得放行未注册版本）；能力基线 219 条是否
+   等于当前枚举、新增未认领能力是否真会被拒；`reviews/PRD-0001.rev17.review.json` 是否足以支撑
+   AC-97/98/99/100（而不是自证）。
 
 ## 输出
 
