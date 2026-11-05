@@ -3,6 +3,7 @@
 > 更新时间：**2026-11-05（M3 收口后 / pre-M4 清账轮后）**。分支 `main`；交接 HEAD 一律以 `git rev-parse HEAD` 为准（§1 的 hash 只是本文写入时的快照）。
 > 本文写"换机后怎么继续"，以及**当前哪些事没做完、为什么**。旧的设计史看 `docs/HANDOFF.md`；派工与评审判据看 `docs/HANDOFF-SUPERVISOR.md`；未关闭项看 `dispatch/M1-CLOSE/issue-inventory.md`。
 > 仓库内不写机器路径、主机名、凭据：本文一律用 `{python}`、`<仓库根>`、`$DSH_HOME` 这类占位。
+> **下一棒督导先读 `dispatch/M4/KICKOFF.md`**（接手时状态、本轮做完什么、遗留全部转入 M4、第一轮建议）。
 
 ## M3 收口（2026-11-05）
 
