@@ -1,7 +1,18 @@
 # 待办（等图纸或后续里程碑处理）
 
 > 这里只记**已确认要做、但现在不做**的项；每条写清触发时机与验收方式。
-> 当前阶段（2026-11-04 第 13 轮后）：PRD-0001 **rev17**（`fbf19548…`，90 条需求 / 109 条验收）已注册；M1 收口 seq **148**、M2 收口 seq **149**，两者 `event_digest_matches:true`、`gaps:[]`；账本 **149** 条；9 张图 `audit` 全 0；全量 **1270 tests OK**；`DRW-0005` rev5（`@4`，seq 115/116）是历史 `@4` 图，`DRW-0001` 已到 rev27（`@5`，seq 146/147）。以下旧条目（rev2–rev4 时期）保留原文作为历史，当前状态以「第 13 轮状态」段与 `docs/HANDOFF_TWO_MACHINES.md` §1 为准。
+> 历史快照（2026-11-04 第 13 轮后；**当前状态见下方「M3 状态」**）：PRD-0001 **rev17**（`fbf19548…`，90 条需求 / 109 条验收）已注册；M1 收口 seq **148**、M2 收口 seq **149**，两者 `event_digest_matches:true`、`gaps:[]`；账本 **149** 条；9 张图 `audit` 全 0；全量 **1270 tests OK**；`DRW-0005` rev5（`@4`，seq 115/116）是历史 `@4` 图，`DRW-0001` 已到 rev27（`@5`，seq 146/147）。以下旧条目（rev2–rev4 时期）保留原文作为历史。
+
+## M3 状态（2026-11-05）
+
+> 事实：M3 三图 `DRW-0011`/`DRW-0012`/`DRW-0013` 已注册（`@6` + ARCH-0001 rev3 pin），17 条 M3 REQ 全覆盖；账本 **165** 条，M3 收口为 `milestone.closed` **seq164**（首次）与 **seq165**（修掉 `flow note post` 随机输出后重收口），`closure check --milestone M3` → `ok:true` / `gaps:[]` / `event_digest_matches:true`；全量 **1797 tests OK**，12 张图 audit 0。M1/M2 的 seq159/160 仍 `ok:true`/`gaps:[]`（`event_digest_matches` 因后续 M3 事件为 false，未重收口）。详见 `dispatch/M3/B6/report.md`。
+
+| 仍开着的 M3 欠账 | owner | 到期 |
+|---|---|---|
+| review 机器化（REQ-72/14/15/17/57）：M3 用 `reviews/PRD-0001.rev17.review.json` + codex 收据，未建 `review.jsonl` | supervisor | M4 |
+| `milestones.confirmed` rev17：最新仍是 seq85/rev16，M3 未补 | supervisor | M4 |
+| `tests/fixtures/{close-cycle,amend-cycle,scope-change}` 是一次性夹具：重跑收口证据前必须 `git checkout --` 并删 `*.rev2.json` | supervisor | M4（修夹具隔离） |
+| B3 四档语义债务（`dispatch/DRW-0011/T05/codex-review.md`）：`crash→2`、`auth→4` 映射已落，但缺“默认推进条件”与“认证失败 vs 施工授权失败”的区分 | supervisor | M4（随 dispatch 第二轮） |
 
 ## 第 13 轮状态（2026-11-04，M1 在 `@5` 下收口）
 

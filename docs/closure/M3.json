@@ -1,8 +1,8 @@
 {
   "ac_deferred": [],
-  "at": "2026-11-05T06:42:09.807Z",
+  "at": "2026-11-05T06:47:54.634Z",
   "by": "codist.closure",
-  "content_digest": "b253a2b56c3b91421c68610e3de15fc4f4ffe8dda6d3f3fad10f25201dc7db87",
+  "content_digest": "3dcc480efaaf07c4ca184d02f35edc4968d1bca0a578eed7be33aa8a1e5e82a3",
   "deferred": [],
   "evidence": [
     {
@@ -104,12 +104,12 @@
     {
       "actual_exit": 0,
       "cmd": "{python} -m codist.flow note post --affects-current --root tests/fixtures/note-inbox",
-      "content_sha256": "e10ee55382ee33235ac4616617402da325e9a2d98ceb39d2dc60f95e40d058e4",
+      "content_sha256": "1885b1ae03ccb2045ac03467a32735b3f194f967e492ea6ac7c736141c68f4a1",
       "drawing": "DRW-0011",
       "expect_exit": 0,
       "id": "C-02",
       "kind": "command",
-      "output_sha256": "d14da3ff133df4f1e3bed7a1cf3fe78fb1486ebb65647dae66e6bd2252320c9b",
+      "output_sha256": "1885b1ae03ccb2045ac03467a32735b3f194f967e492ea6ac7c736141c68f4a1",
       "scope": "task",
       "task": "T04"
     },
@@ -176,12 +176,12 @@
     {
       "actual_exit": 0,
       "cmd": "{python} -m codist.flow note post --affects-current --root tests/fixtures/note-inbox",
-      "content_sha256": "e10ee55382ee33235ac4616617402da325e9a2d98ceb39d2dc60f95e40d058e4",
+      "content_sha256": "1885b1ae03ccb2045ac03467a32735b3f194f967e492ea6ac7c736141c68f4a1",
       "drawing": "DRW-0011",
       "expect_exit": 0,
       "id": "C-05",
       "kind": "command",
-      "output_sha256": "d14da3ff133df4f1e3bed7a1cf3fe78fb1486ebb65647dae66e6bd2252320c9b",
+      "output_sha256": "1885b1ae03ccb2045ac03467a32735b3f194f967e492ea6ac7c736141c68f4a1",
       "scope": "task",
       "task": "T05"
     },
@@ -946,8 +946,8 @@
       "scope": "ac"
     }
   ],
-  "evidence_digest": "3df2dc6a9528bb1226267971a634b4d02e582ddb29fbdb4c121493f3fc3347d7",
-  "ledger_seq": 164,
+  "evidence_digest": "eb628d845e8f0087350e20cc856067e1568730083cd40ea9a697a6effbb06164",
+  "ledger_seq": 165,
   "milestone": "M3",
   "not_an_event": false,
   "note": "事件级收口：事件是权威，本文件是投影。",

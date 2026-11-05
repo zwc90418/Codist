@@ -210,8 +210,7 @@ def note_post(*, root: str = ".", affects_current: bool = False, kind: str = "ri
             affects_current=bool(affects_current), text=text,
         )
         note_module.post(root, note)
-        print(f"note {note.note_id}: posted at {posted_at} "
-              f"affects_current={str(note.affects_current).lower()}")
+        print(f"note: posted affects_current={str(note.affects_current).lower()}")
         return 0
     except (note_module.NoteError, OSError, ValueError) as exc:
         print(f"note: {exc}", file=sys.stderr)

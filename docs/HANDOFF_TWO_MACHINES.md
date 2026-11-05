@@ -4,6 +4,22 @@
 > 本文写"换机后怎么继续"，以及**当前哪些事没做完、为什么**。旧的设计史看 `docs/HANDOFF.md`；派工与评审判据看 `docs/HANDOFF-SUPERVISOR.md`；未关闭项看 `dispatch/M1-CLOSE/issue-inventory.md`。
 > 仓库内不写机器路径、主机名、凭据：本文一律用 `{python}`、`<仓库根>`、`$DSH_HOME` 这类占位。
 
+## M3 收口（2026-11-05）
+
+- 三张 M3 图已注册：`DRW-0011`（施工主链）、`DRW-0012`（变更与依赖）、`DRW-0013`（治理/评估/评审）；
+  17 条 M3 REQ 全覆盖。
+- 账本 **165 条**；M3 `milestone.closed` 为 **seq164**（首次）与 **seq165**（修掉 `flow note post`
+  的随机输出后重收口）。`closure check --milestone M3` → `ok:true` / `gaps:[]` /
+  `event_digest_matches:true`（digest `eb628d84…`）。
+- 全量 **1797 tests OK**；12 张图 audit 0；`arch check` / `prd_revision scan` / `claims check --strict` /
+  `sources check` / `plan --check` / `ledger verify --full` 全 0。
+- M1/M2 的 seq159/160 仍 `ok:true` / `gaps:[]`；`event_digest_matches` 因 M3 事件为 false（未重收口，
+  重收口需再 +2 事件）。
+- 已知缺口：review 机器化（REQ-72/14/15/17/57）留 M4；`milestones.confirmed` rev17 仍是缺口；
+  `tests/fixtures/{close-cycle,amend-cycle,scope-change}` 是一次性夹具，重跑收口证据前必须
+  `git checkout --` 并删 `*.rev2.json`。
+- 详细证据与命令见 `dispatch/M3/B6/report.md`、三张图的 `dispatch/DRW-00xx/T*/receipt.md`。
+
 ## 0. 一分钟接续
 
 ```text
