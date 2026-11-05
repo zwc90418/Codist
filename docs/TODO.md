@@ -12,7 +12,7 @@
 | review 机器化（REQ-72/14/15/17/57）：M3 用 `reviews/PRD-0001.rev17.review.json` + codex 收据，未建 `review.jsonl` | supervisor | M4 |
 | `milestones.confirmed` rev17：最新仍是 seq85/rev16，M3 未补 | supervisor | M4 |
 | `tests/fixtures/{close-cycle,amend-cycle,scope-change}` 是一次性夹具：重跑收口证据前必须 `git checkout --` 并删 `*.rev2.json` | supervisor | M4（修夹具隔离） |
-| B3 四档语义债务（`dispatch/DRW-0011/T05/codex-review.md`）：`crash→2`、`auth→4` 映射已落，但缺“默认推进条件”与“认证失败 vs 施工授权失败”的区分 | supervisor | M4（随 dispatch 第二轮） |
+| B3 四档语义债务（`dispatch/DRW-0011/T05/codex-review.md`）：`crash→2`、`auth→4` 映射已落，但缺“默认推进条件”与“认证失败 vs 施工授权失败”的区分 | supervisor | M4（随 dispatch 第二轮）；验收：默认推进条件、认证失败、施工授权失败三面各有正/反例测试 |
 
 ## 第 13 轮状态（2026-11-04，M1 在 `@5` 下收口）
 

@@ -61,6 +61,11 @@ M3 预算内（seq150–165）实际 **16 条**：A3=2、A4=1、A6b=8、B1=3、B
    否则第二次复跑会 `E_SCOPE_FROZEN`/`E_DRW_...`。本轮两次复跑都按此重置。
 5. **B3/B4 新能力**：`dispatch`/`note`/`amend` 相关 12 个能力已以 `claimed_by=AC-15/AC-50…` 补进
    `docs/capability-baseline.json`（238 条），并同步 `FROZEN_BASELINE_DIGEST`；这是本轮的显式棘轮事件。
+6. **B3 四档语义债务**：`crash→2`、`auth→4` 映射已落，但缺“默认推进条件”与“认证失败 vs 施工授权失败”
+   的区分；owner supervisor，到期 M4（随 dispatch 第二轮），验收为默认推进/认证失败/施工授权失败三面
+   各有正反例测试。已同步 `docs/TODO.md` 与 `docs/HANDOFF_TWO_MACHINES.md`。
+7. **codex B6 复核**：首轮 `P0=0/P1=2/P2=2`；P1-1 由 B6.5 修复（`payload.target` 接缝），P1-2 由
+   `dispatch/M3/B6/AC-61.md` 验收；第二轮 `P0=0/P1=0/P2=1`（仅 B3 债务文档待补，已补）。
 
 ## 6 本轮督导改动
 

@@ -17,7 +17,8 @@
   重收口需再 +2 事件）。
 - 已知缺口：review 机器化（REQ-72/14/15/17/57）留 M4；`milestones.confirmed` rev17 仍是缺口；
   `tests/fixtures/{close-cycle,amend-cycle,scope-change}` 是一次性夹具，重跑收口证据前必须
-  `git checkout --` 并删 `*.rev2.json`。
+  `git checkout --` 并删 `*.rev2.json`；B3 四档语义债务（crash→2/auth→4 已落，缺默认推进条件与
+  认证/施工授权失败的区分）随 dispatch 第二轮在 M4 收，验收为三面正/反例测试。
 - 详细证据与命令见 `dispatch/M3/B6/report.md`、三张图的 `dispatch/DRW-00xx/T*/receipt.md`。
 
 ## 0. 一分钟接续
