@@ -16,6 +16,17 @@
 - 2026-11-06T01:24：codex 第 2 轮在 worker 写 `DONE`（01:09/01:19）之后才返回，结论 **P0=5 / P1=1 / P2=3，不通过**；`report/DONE` 的 “delivered” 判定为**过早**（异步结果进了同步判据），不采信。第 2 轮全文另存 `dispatch/M4/A2/codex-round2.md`。
 - 2026-11-06T01:25：督导已向该会话发回第 2 轮 5 P0 + 1 P1 + 6 条对抗测试要求；要求在 `DONE` 前附第 3 轮 `P0=0 / P1=0` 的实际输出行，并等待 codex 结束后再写结论。
 - 督导独立复演（`dispatch/M4/A2/verify/rehearse.py`）已 PASS：临时副本注册后账本 172、`arch check` 0、12 张旧图 `--stage list` 全 0、`milestones check`/`plan --check`/`prd_revision scan`/`claims`/`sources`/`ledger verify` 全 0；真实账本仍 170。**复演不等于验收**：仍以第 3 轮 codex 与真实注册后的复核为准。
+- 2026-11-06T02:50–02:52：codex 收口轮 **P0=0 / P1=0 / P2=1**；督导另跑的窄口径复核 **P0=0 / P1=0 / P2=0 ACCEPT**（`codex-final-out.md`）。P2 是 `_stale_applies` 在“影响记录只有 modules、图纸 modules 缺失”时可能漏报 stale，属只读扫描残留，注册主路径被结构门挡住。
+- 2026-11-06T02:55：**督导代签并真实注册**：`arch.registered` rev4 **seq 171**（`14a5004f…`，快照 `arch/ARCH-0001.rev4.md`）、`milestones.confirmed` plan rev10 **seq 172**；账本 **172**。`arch check`/`milestones check`/`plan --check`/`prd_revision scan`/`claims`/`sources`/`sources --prd`/`ledger verify`/`impact status`/`review_debt` 全 0；12 图 `--stage list` 全 0。
+- 2026-11-06T02:58–03:02：注册后全量首次 2 红，均为测试仍假设“真实 ARCH 是 rev3 / 真实 draft 是 @1”；修 `tests/test_arch_schema_versions.py`（改读物化 rev3 快照）与 `tests/test_cli_exit.py`（副本里显式改回 @1 草案）后 **2018 tests OK**。提交 **`9340847`**。
+- 2026-11-06T03:03：派 **A4**（M4.3 图纸）：`session-040c9120-c400-4da3-b087-c24d6391ce39`，prompt `dispatch/M4/A4/prompt.md`；等它交 `DRW-0014.candidate.md` 与 codex 收据。
+
+## A4（M4.3 图纸，2026-11-06T03:03+08:00）
+
+- DSH session：`session-040c9120-c400-4da3-b087-c24d6391ce39`；workspace `9db2834c-84db-43b5-a9a5-4b52b4b3c4cf`
+- 前置：ARCH rev4（seq171）、plan rev10（seq172）、账本 172、`arch check` 0
+- 产物：`dispatch/M4/A4/DRW-0014.candidate.md`（1 张 `@6`，pin rev4，12 REQ/17 AC，8 任务）、`tests/test_artifact_review.py`（若缺）、codex 收据
+- 边界：不写真实账本、不提交、不改已注册产物；注册由督导做（预计 +1 `drawing.validated`）
 
 ## 交接会话（onboarding，不动工）
 
