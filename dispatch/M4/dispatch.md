@@ -28,6 +28,17 @@
 - 产物：`dispatch/M4/A4/DRW-0014.candidate.md`（1 张 `@6`，pin rev4，12 REQ/17 AC，8 任务）、`tests/test_artifact_review.py`（若缺）、codex 收据
 - 边界：不写真实账本、不提交、不改已注册产物；注册由督导做（预计 +1 `drawing.validated`）
 
+## M4 收口（2026-11-06T04:04+08:00）
+
+- `DRW-0014` rev1 注册：`drawing.validated` **seq173**（`drawing_hash=16f0e1f9…`，`--stage list/full` 均 0）。
+- `milestone.closed` **seq174**；账本 **174**；`docs/closure/M4.json`（`status: closed`、`ledger_seq: 174`、`evidence_digest=23e55e45…`）。
+- `closure check --milestone M4` → `ok:true / closed:true / gaps:[] / event_digest_matches:true`；12 REQ / 17 AC / 42 条任务证据。
+- 全量 **2035 tests OK**；13 张图 `--stage list` 全 0；`arch check` / `milestones check` / `plan --check` / `prd_revision scan` / `claims --strict` / `sources` / `ledger verify --full` 全 0。
+- 注册后派生修复：`plan --write` 重生成 `docs/PROGRESS.md`；`test_review_debt` 12→13；`test_owner_handover` 的 prd/ledger_core 属主改 0014；`test_review_record` 的 rev17 世界排除 DRW-0014。
+- 评审：A4 codex 四轮最终 `P0=0/P1=0/P2=0`（第 3 轮 `waiver-ok`、第 4 轮 `final-ok`）。A6 的 codex 在 04:03 调用后无产出（工具超时），未采信；收口一致性由 `closure check`、账本 seq174 与 `docs/closure/M4.json` 逐字段核对。
+- 提交：`9340847`（A2）、`9ae4667`（A2 终稿）、`d202ea0`（A6 计划）、`8b4ce6d`（M4 收口）、`113ae5e`（文档）。
+- 遗留：**A3 未做**（夹具隔离 + `#39` 通用判据，任务书 `dispatch/M4/A3/prompt.md`）；M5 评审机器化/裁决。
+
 ## 交接会话（onboarding，不动工）
 
 - 时间：2026-11-05T22:1x+08:00

@@ -1,4 +1,4 @@
-﻿# A4 施工报告：M4 图纸 DRW-0014（`codist/drawing@6`，pin ARCH rev4）
+# A4 施工报告：M4 图纸 DRW-0014（`codist/drawing@6`，pin ARCH rev4）
 
 > 施工会话（worker）→ 督导。基线：`main`、真实账本 **172**、PRD rev19、ARCH rev4（seq 171）、
 > plan rev10（seq 172）。
@@ -10,16 +10,16 @@
 > 1. **worker 轮**：候选除一条 M4 前置缺口外全 0 —— `E_DECISION_MISSING /prd`
 >    （PRD rev19 首图评审记录，事后无法合规补出，见 `blocked.md`）；codex 两轮
 >    **P0=0 / P1=0**（首轮 2 条 P2 已处置、次轮 0）。
-> 2. **督导并发解除并注册**：督导在 A4 会话进行中给 `prd_revision.review_gate` 加了
->    “adoption 之前注册的 PRD 版本可用匹配占位替代”的过渡路径
->    （`_m4_placeholder_waiver` + `tests/test_prd_review_waiver.py`），把本候选
+> 2. **督导并发解除并注册、随后收口 M4**：督导在 A4 会话进行中给
+>    `prd_revision.review_gate` 加了“adoption 之前注册的 PRD 版本可用匹配占位替代”的
+>    过渡路径（`_m4_placeholder_waiver` + `tests/test_prd_review_waiver.py`），把本候选
 >    **逐字节**提升为 `drawings/DRW-0014.md` 并注册：`drawing.validated` seq **173**，
->    `drawing_hash = 16f0e1f9…`。**注册是督导做的，不是 worker**；worker 未写账本、
->    未改 `drawings/**`。
+>    `drawing_hash = 16f0e1f9…`；随后又写 `milestone.closed M4`（seq **174**）。
+>    **注册与收口都是督导做的，不是 worker**；worker 未写账本、未改 `drawings/**`。
 >
-> 注册后 `codist.drawing check --stage list drawings/DRW-0014.md` = 0。注册的副作用是
-> `plan --check` 的 `E_PROGRESS_STALE` 与 3 个“按 12 张图写死”的测试需要同步（清单见 §10），
-> 这是注册动作的收尾，不是图纸缺陷（清单见 §5.1）。
+> 注册后 `codist.drawing check --stage list drawings/DRW-0014.md` = 0。注册的副作用
+> （`plan --check` 的 `E_PROGRESS_STALE` 与 3 个“按 12 张图写死”的测试）已由督导收尾，
+> 收尾后全量 **2035 例 / 0 失败**（§5.1）。
 
 ## 1 交付物
 
@@ -178,8 +178,10 @@ Ran 2035 tests in 138.640s / FAILED (failures=8)
 # 存量图 12 张 --stage list：12 × exit=0
 ```
 
-注意：真实账本此刻已是 **173**（督导并发注册），不是裁决书写的 172；worker 不回退真实
-账本，只用副本重建 172 基线来复现“172 → 173”的注册路径。
+注意：真实账本此刻已是 **174**（督导注册 seq 173 + `milestone.closed M4` seq 174），
+不是裁决书写的 172；worker 不回退真实账本，只用副本重建 172 基线来复现
+“172 → 173”的注册路径。`logs/09` 则是在**当前树副本**（173 基线）上复跑，验证注册后
+`--stage list` / `--stage full` 都是 0（幂等重放不新增事件）。
 
 ## 5.1 注册后那 8 条失败（督导/A5 收尾，逐条有落点）
 
@@ -223,6 +225,7 @@ AC-91 判“制品有没有评审证据、四个门是否都真的挡”。
 | 1（全量对抗） | 0 | 0 | 2 | 见 §7.1；两处都已改图并复跑 |
 | 2（增量复评） | 0 | 0 | 0 | 只核 P2 处置与 `drawing_hash`；结论见 `codex-round2.md` |
 | 3（过渡豁免复评） | 0 | 0 | 0 | 把 `prd_revision.py` 的 waiver diff 列为复核点；`waiver-ok`（§7.3） |
+| 4（最终收口） | 0 | 0 | 0 | 只对 rev19 生效 / fail-closed / 17 AC + 12 REQ 仍全；`final-ok`（§7.4） |
 
 ### 7.1 第 1 轮两条 P2 的处置
 
@@ -251,18 +254,36 @@ AC-91 判“制品有没有评审证据、四个门是否都真的挡”。
 5. 没有越界：只影响首图评审门，PRD 注册门/里程碑占位门/图纸占位门仍是各自独立判定。
 6. `drawings/DRW-0014.md` 与候选 SHA256 都是 `08bf7224…`；17 AC / 12 REQ 原样；
    `--stage list` = 0。
-7. 账本口径诚实：真实账本 173；`logs/10` 是从 `git HEAD` 的 172 在副本重建的
-   “172 → 173”演练，没有声称真实账本仍是 172。
+7. 账本口径诚实：真实账本 173（随后督导收口 M4，seq 174）；`logs/10` 是从 `git HEAD`
+   的 172 在副本重建的“172 → 173”演练，没有声称真实账本仍是 172。
+
+### 7.4 第 4 轮：最终收口（`final-ok`）
+
+任务书：`dispatch/M4/A4/codex-task-round4.md`；收据 `logs/13-codex-round4.txt`。
+判据与结论：
+
+| 判据 | 结论 |
+|---|---|
+| waiver 只对 rev19（pre-adoption）生效 | `seq < adoption_seq` 严格比较；rev20 用例仍 `E_DECISION_MISSING`；占位必须绑事件 `prd_hash` |
+| fail-closed | 账本异常 / 无 adoption / 注册事件缺失 / 占位缺失 / schema·kind·id·rev·hash 任一不符 → `False` → 仍报 `E_DECISION_MISSING` |
+| 不越界 | 只接在首图评审门；PRD 注册门 / 里程碑门 / 图纸占位门仍独立 |
+| 17 AC / 12 REQ | 完整；候选与已注册图逐字节相同；`--stage list` = 0 |
+| 收据一致性 | `logs/08` 4 例 OK；`logs/09` 173→173；`logs/10` 172→173、seq 173、verify 0；12 张旧图 0 |
+| P0 / P1 / P2 | **0 / 0 / 0**，`final-ok` |
+
+评审范围说明：本轮把**督导实现**的 `src/codist/prd_revision.py` diff（
+`_m4_placeholder_waiver`）与 `tests/test_prd_review_waiver.py` 纳入只读复核；A4 **没有**
+重复实现或修改这段判据。
 
 ## 8 未做 / 顺延
 
-- **注册**（督导，已并发完成）：候选提升、占位复制、`drawing check --stage full`、账本 +1
-  （seq 173）。
-- **PRD rev19 首图评审门**：worker 报 `blocked.md`（选项 A/B/C）；督导采用
-  “adoption 之前的 PRD 版本用匹配占位替代”的过渡路径解除（`_m4_placeholder_waiver` +
-  `test_prd_review_waiver.py`），M5 仍需补正式评审记录。
-- **注册后的 8 条测试失败**：见 §5.1，归督导/A5 收尾（`plan --write`、债务计数、
-  `test_owner_handover` 期望、`test_review_record` 复核）。
+- **注册与收口**（督导，已完成）：候选提升、占位复制、`drawing check --stage full`
+  （`drawing.validated` seq 173）、`milestone.closed M4`（seq 174）。
+- **PRD rev19 首图评审门**：worker 报 `blocked.md`（选项 A/B/C）；督导按裁决实现
+  “占位感知的过渡豁免”（`_m4_placeholder_waiver` + `test_prd_review_waiver.py`），
+  M5 仍需补正式评审记录（`REVIEW-DEBT.json` 的 PRD 行仍在）。
+- **注册后的 8 条测试失败**：见 §5.1；督导已收尾（`plan --write`、债务计数、
+  `test_owner_handover`、`test_review_record`），收尾后全量 2035 / 0。
 - **`drawing_arch_pin` 进 ARCH**：M5 / ARCH rev5 的模块登记。
 - **M5 评审机器化**（`review.jsonl`、17 码、accepted）：不做。
 - 新增 DSH 发送：不做。
@@ -276,7 +297,9 @@ AC-91 判“制品有没有评审证据、四个门是否都真的挡”。
   `dispatch/DRW-0014/dry-run.md` 的施工材料）。
 - **并发事实**：督导在 A4 会话进行中改了 `src/codist/prd_revision.py`（占位感知过渡豁免）、
   新增 `tests/test_prd_review_waiver.py`、把候选提升为 `drawings/DRW-0014.md` 并写账本
-  （seq 173）、更新 `reviews/REVIEW-DEBT.json`。这些**不是** worker 的动作；worker 对
-  该豁免只做逐条核验、补 172 基线演练收据、并把 diff 列为 codex 第 3 轮复核点。
+  （seq 173）、更新 `reviews/REVIEW-DEBT.json`，随后收口 M4（seq 174）。这些**不是**
+  worker 的动作；worker 对该豁免只做逐条核验、补 09/10 两份副本演练收据，并把该 diff
+  纳入 codex 第 3、4 轮的只读复核范围（两轮都 `P0=0 / P1=0`）。
+- 截至本报告最后一次读取：真实账本 **174**（注册 173 + 收口 174）；worker 未写、未回退。
 - 全量测试：注册前 **2031 例 / 0 失败**；注册后过渡态一度 **2035 例 / 8 失败**（8 条全是
   注册派生副作用，§5.1）；督导收尾后 **2035 例 / 0 失败**（`logs/12-full-suite-after-cleanup.txt`）。
