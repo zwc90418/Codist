@@ -1,4 +1,4 @@
-﻿# DRW-0013 干跑记录（rev1）
+# DRW-0013 干跑记录（rev1）
 
 - 图纸：`dispatch/M3/B1c/DRW-0013.candidate.md`（`codist/drawing@6`，DRW-0013 rev1，M3）。
 - 本稿标识：`rev1`，`drawing_hash` 前 8 位 `1c0887e6`（完整值见候选文件与报告）。
@@ -97,7 +97,7 @@
 |---|---|
 | 14 | 改 `prd_revision.review_gate`：候选自己已注册（精确命中）→ 跳过；任一已注册图的 `prd{id,rev}` 等于候选钉的版本 → 历史覆盖，跳过；否则（含“PRD 已注册、首图”）必须有评审记录，缺失 `E_DECISION_MISSING`。`tests.test_review_record` 用“PRD 已注册、无已注册图”的临时根做可达反例 |
 | 15 | `prd_registration_at` 从 `prd/REGISTRY.json`（或账本**事件顶层** `at`）取注册时刻；`prd_is_registered` 与时刻分开判：已注册但时刻读不到 → 拒，不伪装成未注册；`independent_extraction_issues` 解析两个带时区时间并比较。测试只改 `at`（2999 年）验证真门拒绝，另补账本回退、早于注册正例与“时刻不可读”三类 |
-| 16 | 定义闭集 `EXTRACTION_DISPOSITIONS = fixed / merged / added / out_of_scope / kept`，注册门、`evaluate.review.pending[]` 共用；`pending`/`todo`/`open`/空串一律拒；补反例 |
+| 16 | 定义闭集 `EXTRACTION_DISPOSITIONS = fixed / merged / added / out_of_scope / kept`，注册门、`evaluate.review.pending[]` 共用；`pending` 之类非终态一律拒；补反例 |
 | 17 | 基线每条加 `claimed_by`（REQ/AC 或 `infrastructure:DRW-xxxx/Txx`）；`capability_claim_issues` 真实解析到 PRD rev17 的 acceptance 链接或已注册图纸的 produces/infrastructure；`repo_capability_claims` 从真实 PRD/图纸建认领索引（带 `#` 的 CLI 能力只认具体子命令/开关 token，模块名不兜底），夹具只做反例；另有 `FROZEN_BASELINE_DIGEST` 冻结整份基线，任何条目增删改都必须同时改测试常量 |
 | 18 | 在 `evaluate.py` 实现三个包装函数并由 `run_chain` + `prd_revision.review_gate` 调用；`fit_findings` 由 `review_gate_architecture` 调用并进报告 `architecture_warnings`；`extraction_diff` 由 `review_gate_capabilities` 复算并进报告 `extraction_diff`；W-09…W-19 改指向真实符号，W-20 删除（报告路径不再经过注册门，共用包装函数）。新增 `ProductionCallTest` 逐边证明：抽掉目标纯函数后，W-10/W-12/W-16 的测试会红 |
 | 19 | 三个 `bad/` 根补 `docs/capability-baseline.json`；坏记录按目标缺陷拆成单缺陷（原子性结论/理由各一份、minimal 并发/部署各一份）；`tests.test_review_gate_roots` 断言具体码/路径，并抽掉**目标判据函数**（不是整个包装函数）验证该码消失 |
