@@ -1,6 +1,6 @@
 # 双机交接（codist）
 
-> 更新时间：**2026-11-04（第 13 轮收口后）**。分支 `main`；交接 HEAD 一律以 `git rev-parse HEAD` 为准（§1 的 hash 只是本文写入时的快照）。
+> 更新时间：**2026-11-05（M3 收口后 / pre-M4 清账轮后）**。分支 `main`；交接 HEAD 一律以 `git rev-parse HEAD` 为准（§1 的 hash 只是本文写入时的快照）。
 > 本文写"换机后怎么继续"，以及**当前哪些事没做完、为什么**。旧的设计史看 `docs/HANDOFF.md`；派工与评审判据看 `docs/HANDOFF-SUPERVISOR.md`；未关闭项看 `dispatch/M1-CLOSE/issue-inventory.md`。
 > 仓库内不写机器路径、主机名、凭据：本文一律用 `{python}`、`<仓库根>`、`$DSH_HOME` 这类占位。
 
@@ -8,17 +8,24 @@
 
 - 三张 M3 图已注册：`DRW-0011`（施工主链）、`DRW-0012`（变更与依赖）、`DRW-0013`（治理/评估/评审）；
   17 条 M3 REQ 全覆盖。
-- 账本 **165 条**；M3 `milestone.closed` 为 **seq164**（首次）与 **seq165**（修掉 `flow note post`
+- 账本 **166 条**（seq166 = `milestones.confirmed` plan rev7 / `prd_rev=17`，pre-M4 补记）；M3 `milestone.closed` 为 **seq164**（首次）与 **seq165**（修掉 `flow note post`
   的随机输出后重收口）。`closure check --milestone M3` → `ok:true` / `gaps:[]` /
   `event_digest_matches:true`（digest `eb628d84…`）。
-- 全量 **1797 tests OK**；12 张图 audit 0；`arch check` / `prd_revision scan` / `claims check --strict` /
+- 全量 **1808 tests OK**（静态计数 `def test_`；督导 2026-11-05 核实末次全量实跑同值；
+  B6 报告时的 **1797** 是旧数）；12 张图 audit 0；`arch check` / `prd_revision scan` / `claims check --strict` /
   `sources check` / `plan --check` / `ledger verify --full` 全 0。
-- M1/M2 的 seq159/160 仍 `ok:true` / `gaps:[]`；`event_digest_matches` 因 M3 事件为 false（未重收口，
-  重收口需再 +2 事件）。
-- 已知缺口：review 机器化（REQ-72/14/15/17/57）留 M4；`milestones.confirmed` rev17 仍是缺口；
-  `tests/fixtures/{close-cycle,amend-cycle,scope-change}` 是一次性夹具，重跑收口证据前必须
-  `git checkout --` 并删 `*.rev2.json`；B3 四档语义债务（crash→2/auth→4 已落，缺默认推进条件与
-  认证/施工授权失败的区分）随 dispatch 第二轮在 M4 收，验收为三面正/反例测试。
+- M1/M2 的 seq159/160 仍 `ok:true` / `gaps:[]`；`event_digest_matches` **只对最新一轮收口有效**：
+  seq159/160 之后又追加了 M3 事件（161–165），所以历史里程碑漂移是 append-only 的预期行为，
+  **不重收口**（重收口会再 +N 事件，且下一轮注册仍会漂）。
+- 已知缺口：review 机器化（REQ-72/14/15/17/57）留 M4；`milestones.confirmed` rev17 **已补记 seq166**
+  （plan rev7 / `prd_rev=17`，6 里程碑 / 90 REQ；`milestones check` / `plan --check` 0）。
+- `tests/fixtures/{close-cycle,amend-cycle,scope-change}` 是一次性夹具：**根因不是测试没隔离**
+  （`tests/test_change_dependency_e2e.py` 已复制临时根），而是图纸步骤直接写静态夹具——
+  `docs/closure/M3.json` 有 5 条 `--root tests/fixtures/...` 的 `drawing close/reopen/amend`。
+  复位：`git checkout -- tests/fixtures/close-cycle tests/fixtures/amend-cycle tests/fixtures/scope-change`
+  并删 `*.rev2.json`；修法与 M4 工单见 `dispatch/PRE-M4/design-notes.md` §1（M4 首轮）。
+- B3 四档语义债务（crash→2/auth→4 已落，缺默认推进条件与认证/施工授权失败的区分）随 dispatch
+  第二轮在 M4 收，验收为三面正/反例测试。
 - 详细证据与命令见 `dispatch/M3/B6/report.md`、三张图的 `dispatch/DRW-00xx/T*/receipt.md`。
 
 ## 0. 一分钟接续
@@ -35,23 +42,26 @@ cd Codist
 {python} -m codist.plan --check
 ```
 
-预期：测试 **1270 tests OK / 0 skip**（2026-11-04 第 13 轮实测；比第 12 轮多 2 条历史正文快照用例）；四条校验命令都 **pass / exit 0**；`ledger verify --full` 0；`plan --check` 打印"与派生结果一致"。
+预期：测试 **1808 tests OK / 0 skip**（2026-11-05 静态计数 `def test_`，督导核实末次全量实跑同值；
+2026-11-04 第 13 轮实测的 **1270** 是历史快照）；四条校验命令都 **pass / exit 0**；`ledger verify --full` 0；`plan --check` 打印"与派生结果一致"。
 
 `{python}` 必须是 **≥3.12 的真实解释器**（Windows 上别用应用商店别名）。缺 `ledger/HEAD.json` 是正常的（忽略文件，冷启动重建）。
 
-## 1. 当前权威状态（2026-11-04，第 13 轮收口后）
+## 1. 当前权威状态（2026-11-05，M3 收口后）
 
 | 对象 | 值 |
 |---|---|
 | PRD | `PRD-0001` **rev17**（`fbf19548…`，账本 seq 121），90 REQ / 109 AC（rev17 新增 REQ-90/AC-109） |
-| M2 图（最新注册） | 7 张全 `audit 0`：`DRW-0003` rev15（`@5`，`a54df381…`，136/138；rev14 的 130/131 是历史）、`DRW-0004` **rev4**（`@5`，`3c63285b…`，**139/140**；rev3 的 119/120 是历史）、`DRW-0005` rev5（`@4`，`d05a0f83…`，115/116）、`DRW-0007` rev3（`@5`，`68d02b9c…`，126/127）、`DRW-0008` rev4（`@5`，`aafd1854…`，128/129）、`DRW-0009` rev2（`@4`，`48680a97…`，117/118）、`DRW-0010` rev3（`@5`，122/123） |
-| 其它已注册图 | `DRW-0001` **rev27**（`@5`，`1e3a792d…`，**146/147**；rev26 是本轮初版 144/145、`450ebb73…`，rev25 是历史 `@2` `6bb524ac…`），`audit` **101 → 0**；`DRW-0002` **rev24**（`@5`，`641481f1…`，**141/142**；M1 图，第 12 轮按 operator A 授权升版） |
-| 账本 | **149 条事件**（append-only；`ledger/current.jsonl` 是唯一真值；seq 108 = 旧 M2 收口（历史、未改）；seq 134 = 第 2 次 M2 收口（历史）；seq 143 = 第 3 次 M2 收口（历史）；**seq 149 = 当前 M2 收口**；144/146 override、145/147 validated、148 M1 收口） |
-| 测试 | **1270 个离线测试，0 skip**（第 13 轮复跑；比第 12 轮多 2 条：`tests/test_entrypoint_reference.py` 的历史正文快照用例） |
-| 门禁 | `ledger verify --full` / `plan --check` / `claims check` / `sources check --prd prd/PRD-0001.md` / `portability check --all`（清理 0、冻结 69）/ 9 张图 `drawing check --stage list` = **全 exit 0**（2026-11-04 第 13 轮复核） |
-| M1 收口摘要 | **`milestone.closed` seq 148，`evidence_digest = c0b1c0c4…`；`event_digest_matches = true`、`gaps = []`、`ok = true`**（L0 32 REQ / 41 AC；L1 **166** 任务证据 / 41 AC 证据）。旧 seq 75（`ea5c7ec5…`）原样保留为历史 |
-| M2 收口摘要 | **`milestone.closed` seq 149，`evidence_digest = 92467fcc…`；`event_digest_matches = true`、`gaps = []`、`ok = true`**。`DRW-0004/T05/C-05` 的 `plan --stdout` 派生输出随账本变化，按 append-only 追加新事件；旧 seq 108 / 134 / 143 原样保留 |
+| M2 图（最新注册） | 7 张全 `audit 0`：`DRW-0003` rev16（`@6`，`f8293f35…`，156/158；rev15 的 136/138 是历史）、`DRW-0004` **rev5**（`@5`，`713236ae…`，**150/151**；rev4 的 139/140 是历史）、`DRW-0005` rev5（`@4`，`d05a0f83…`，115/116）、`DRW-0007` rev3（`@5`，`68d02b9c…`，126/127）、`DRW-0008` rev4（`@5`，`aafd1854…`，128/129）、`DRW-0009` rev2（`@4`，`48680a97…`，117/118）、`DRW-0010` rev3（`@5`，122/123） |
+| 其它已注册图 | `DRW-0001` **rev28**（`@6`，`a7f24df2…`，**153/154**；rev27 的 146/147 是历史），`audit` **101 → 0**；`DRW-0002` **rev25**（`@6`，`db8a0d29…`，**155/157**；rev24 的 141/142 是历史） |
+| 账本 | **166 条事件**（append-only；`ledger/current.jsonl` 是唯一真值；seq 108 = 旧 M2 收口（历史、未改）；seq 134/143 = 第 2/3 次 M2 收口（历史）；seq 148/149 = 第 13 轮 M1/M2 收口（历史）；seq 150/151 = `DRW-0004` rev5、seq 152 = `arch.registered` ARCH-0001 rev3、seq 153–158 = A6b 三图升 `@6`、seq 159/160 = A6b 后 M1/M2 收口、seq 161–163 = M3 三图、**seq 164/165 = M3 收口**、**seq 166 = `milestones.confirmed` plan rev7 / prd_rev17**） |
+| 测试 | **1808 个离线测试，0 skip**（静态计数 `def test_`；督导 2026-11-05 核实末次全量实跑同值；2026-11-04 第 13 轮的 1270 是历史快照） |
+| 门禁 | `ledger verify --full` / `plan --check` / `claims check` / `sources check --prd prd/PRD-0001.md` / `portability check --all`（清理 0、冻结 69）/ 12 张图 `drawing check --stage list` = **全 exit 0**（M3 收口时复核；pre-M4 未重跑） |
+| M1 收口摘要 | **`milestone.closed` seq 159（A6b 后重收口；seq148 保留历史）**；`event_digest_matches = false`（其后又有 M3 事件，只对最新一轮有效）、`gaps = []`、`ok = true`（L0 32 REQ / 41 AC；L1 166 任务证据 / 41 AC 证据）。旧 seq 75（`ea5c7ec5…`）原样保留 |
+| M2 收口摘要 | **`milestone.closed` seq 160（A6b 后重收口；seq149 保留历史）**；`event_digest_matches = false`（其后又有 M3 事件）、`gaps = []`、`ok = true`。旧 seq 108/134/143/149 原样保留 |
 | 交接 HEAD | **以 `git rev-parse HEAD` 为准**；第 13 轮提交见 `dispatch/M1/round-2026-11-05a-report.md` |
+
+**历史快照（2026-11-04，第 13 轮）**：账本 **149** / **1270 tests** / `DRW-0004` rev4（139/140）/ M1 seq148 / M2 seq149；保留不删，当前值以本表为准。
 
 **历史版本（保留，不删）**：`DRW-0005` rev3（`@3`，`drawing_hash = df168b59…`，override seq 111 / validated seq 112）与 rev4（`@3`，`682704d1…`，seq 113 / 114）都是已注册历史事实，未原地改写；rev3/rev4 的评审见 `reviews/DRW-0005.rev3.md`、`reviews/DRW-0005.rev4.md`。
 
@@ -309,7 +319,7 @@ git rev-parse HEAD                 # 与旧机器一致
 旧机器（本机，已完成）：
 
 - [x] `git status --short` 为空
-- [x] 1270 tests OK / 0 skip；九道门禁全 0
+- [x] 1270 tests OK / 0 skip（历史快照 2026-11-04；当前 **1808**）；九道门禁全 0
 - [x] DRW-0001 rev27 已签并注册（seq 146/147，hash `1e3a792d…`）
 - [x] 已 push（含 rev24 注册收据与本文所在提交）；**网络断时靠重试**
 

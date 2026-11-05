@@ -1,0 +1,30 @@
+# M3 收口复跑（pre-M4，2026-11-05）
+
+- 命令：`py -m codist.closure check --milestone M3 --json`
+- 出口：0
+- `ok`：true
+- `gaps`：0
+- `self_skipped`：0
+- `event_digest_matches`：**true**（与 seq165 存值一致，未重收口）
+- `evidence_digest`：`eb628d845e8f0087350e20cc856067e1568730083cd40ea9a697a6effbb06164`
+- `content_digest`：`3dcc480efaaf07c4ca184d02f35edc4968d1bca0a578eed7be33aa8a1e5e82a3`
+- 收口事件：seq **165**（首次 164，重收口 165）
+- 计数：17 REQ / 19 AC / 64 条任务证据
+
+## 副作用（预期，不是失败）
+
+本次复跑写脏了三个一次性夹具，正是 `design-notes.md` §1 记录的债：
+
+- `tests/fixtures/amend-cycle/drawings/REGISTRY.json`、`ledger/{HEAD,current}.jsonl`
+- `tests/fixtures/close-cycle/ledger/{HEAD,current}.jsonl`
+- `tests/fixtures/scope-change/drawings/REGISTRY.json`、`ledger/{HEAD,current}.jsonl`
+- 新文件：`tests/fixtures/amend-cycle/drawings/DRW-9002.rev2.json`、`tests/fixtures/scope-change/drawings/DRW-9004.rev2.json`
+
+复位方式（已执行，工作树回到干净状态）：
+
+```text
+git checkout -- tests/fixtures/amend-cycle tests/fixtures/close-cycle tests/fixtures/scope-change
+Remove-Item tests/fixtures/amend-cycle/drawings/DRW-9002.rev2.json, tests/fixtures/scope-change/drawings/DRW-9004.rev2.json
+```
+
+结论：**M3 摘要未漂移，不需要重收口**；pre-M4 账本只增加 seq166 一条（`milestones.confirmed`）。
