@@ -12,7 +12,7 @@
 - 全量 `py -m unittest discover -s tests`：**`Ran 1797 tests … OK`，exit 0**（与派工基线 1797 一致）。
 - strict `drawing check --stage full drawings/DRW-0013.md` → **0 / pass**；`drawing audit DRW-0013` → **0 / 0 findings**。
 - `evaluate --root F:\codist --record reviews/PRD-0001.rev17.review.json --json` → **0**；machine **8/8（1.0）**；`review.pending[]` **空**。
-- 收据级 codex 复核：第 1 轮 `P0=1 P1=1 P2=0`，修收据后第 2 轮 **`P0=0 P1=0 P2=0`**。**无 blocked。**
+- 收据级 codex 复核共四轮：第 1 轮 `P0=1 P1=1 P2=0`；第 2 轮 `P0=0 P1=0 P2=0`；第 3 轮 `P0=0 P1=0 P2=2`；第 4 轮（最终）**`P0=0 P1=0 P2=0`**。**无 blocked。**
 
 ## 2 交付物
 
@@ -22,7 +22,7 @@
 | T07 codex 评审收据 | `dispatch/DRW-0013/T07/codex-review.md` | 已写 |
 | 收据级复核任务 | `dispatch/M3/B5b/codex-task.md` | 已写 |
 | 收据级复核输出（最终） | `dispatch/M3/B5b/codex.md` | `P0=0 P1=0 P2=0` |
-| 收据级复核输出（第 1 轮存档） | `dispatch/M3/B5b/codex-round1.md` | `P0=1 P1=1 P2=0` |
+| 收据级复核输出（第 1…3 轮存档） | `dispatch/M3/B5b/codex-round1.md`、`codex-round2.md`、`codex-round3.md` | P0=1/P1=1/P2=0；0/0/0；0/0/2 |
 | 机器证据日志 | `dispatch/M3/B5b/logs/` | 32 个文件（见 §4） |
 | 本报告 / 完成标记 | `dispatch/M3/B5b/report.md`、`DONE.md` | 已写 |
 
@@ -69,7 +69,9 @@
 | 轮次 | 输出 | 结论 | 处置 |
 |---|---|---|---|
 | 1 | `dispatch/M3/B5b/codex-round1.md` | `P0=1 P1=1 P2=0` | P0：C-05 的 `extraction_diff.items` 写成 2 条（日志 1 条）→ 改为 1；P1：`codex-review.md` 当时不存在 → 重跑前落盘 |
-| 2 | `dispatch/M3/B5b/codex.md` | **`P0=0 P1=0 P2=0`** | 两处修复已核，无新 finding |
+| 2 | `dispatch/M3/B5b/codex-round2.md` | `P0=0 P1=0 P2=0` | 两处修复已核，无新 finding |
+| 3 | `dispatch/M3/B5b/codex-round3.md` | `P0=0 P1=0 P2=2` | P2：AC-108 只列省略路径 → 补三条完整命令；§6.3 指代错误 → 点名 `codex-review.md` |
+| 4 | `dispatch/M3/B5b/codex.md` | **`P0=0 P1=0 P2=0`** | 两条 P2 已核，完整复核通过 |
 
 - 复核任务：`dispatch/M3/B5b/codex-task.md`。
 - 通道：`codex exec -m gpt-6-astra -c model_reasoning_effort="high" -s read-only -C F:\codist -o … -`。
@@ -81,4 +83,6 @@
 1. **REQ-78–81 的机器化 `review.jsonl` 留 M4**：M3 只产出临时形态 `reviews/PRD-0001.rev17.review.json` + `.md`，字段名不变、只换容器；PRD 注册口的 `gate_findings` 接线与 `E_REVIEW_*` 专用码随 M4 落地。
 2. 本任务只做 T07 的集成核对与收据，不回写 T01–T06 的实现结论，不把人工语义判断写成机器通过。
 3. 未发现需要 blocked 的实现缺陷；`drawing check` / `audit` / 八条 AC / 全量 / 全根 evaluate 全部通过。
-4. 未新增 Git 提交；工作区新增仅限 `dispatch/DRW-0013/T07/`、`dispatch/M3/B5b/`（含 `logs/`）。
+4. 未新增 Git 提交；工作区新增仅限 `dispatch/DRW-0013/T07/`、`dispatch/M3/B5b/`（含 `logs/`）。本会话未写 `dispatch/M3/manual.jsonl`（督导的收口记录）。
+5. **提交快照说明**：复核期间督导提交了 `4a2e2a1`（中途快照），当时 `codex.md` 还是第 3 轮的 `P2=2`，而 `DONE.md` 已是最终计数。本会话随后完成第 4 轮 `P0=0/P1=0/P2=0`，最终状态落在工作区的 `codex-review.md` / `codex.md` / `report.md` 未提交改动里；请督导复核后把这三处一并提交，使 HEAD 与 `DONE.md` 一致。
+6. **并发活动**：复核期间同一工作区还有督导/测试进程在跑（`dispatch/M3/manual.jsonl` 的时间戳、`tests/fixtures/{amend-cycle,close-cycle,scope-change}/**` 的改动与 `DRW-9002.rev2.json` / `DRW-9004.rev2.json` 等未跟踪文件）。这些都不在本会话写权内、也不是本会话产物；本会话只写 `dispatch/DRW-0013/T07/**` 与 `dispatch/M3/B5b/**`。如这些夹具改动需要回滚，按 `AGENTS.md` 的 Git 规矩由督导处理，本会话不动它们。

@@ -54,8 +54,20 @@
 
 - 输出：`dispatch/M3/B5b/codex.md`（每轮覆盖写入；第 1 轮另有 `codex-round1.md` 存档）。
 - 结论：**`P0=0 P1=0 P2=0`**。两处修复均已核实；14 条命令与日志、全部退出码、8 条 AC 的 verify/正反例、记录数字（90/86/90/3/2）、全根 machine 8/8、`pending`/`warnings` 空、drawing hash、PRD/ARCH pin 与 M4 边界均相符，未发现把人工结论写成机器通过。
+
+### 2.3 第 3 轮（两条 P2）
+
+- 输出存档：`dispatch/M3/B5b/codex-round3.md`。
+- 结论：**`P0=0 P1=0 P2=2`**。
+  - `P2_1`：AC-108 的说明写“完整命令”却只列省略路径 → 已改为三条逐字命令。
+  - `P2_2`：§6.3 “本文件的存在性”指代错误（补建的是 `codex-review.md`，不是收据）→ 已改为点名 `dispatch/DRW-0013/T07/codex-review.md`。
+
+### 2.4 第 4 轮（最终）
+
+- 输出：`dispatch/M3/B5b/codex.md`。
+- 结论：**`P0=0 P1=0 P2=0`**。两条 P2 均已核实修复；完整复核（14 条命令、退出码、8 条 AC 正反例、153/1797 tests、记录数字、全根 machine 8/8、pending/warnings 空、hash、pin、M4 边界）全部通过，未发现把人工结论写成机器通过。
 - 最终计数：`dispatch/M3/B5b/DONE.md`。
-- 修复只动收据里的 1 个数字（C-05 的 `extraction_diff.items`）与本文件的存在性，未改 `logs/` 下的原始机器证据。
+- 四轮只读复核均未改 `logs/` 下的原始机器证据；收据的机器数字与命令自始至终未变，改动仅是记录性措辞与补建本文件。
 
 ## 3 人工与机器的边界
 
