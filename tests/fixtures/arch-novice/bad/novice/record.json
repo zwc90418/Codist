@@ -1,0 +1,93 @@
+{
+  "architecture": {
+    "verdicts": [
+      {
+        "conclusion": "fit",
+        "req_id": "REQ-951",
+        "rules": [
+          "R2"
+        ]
+      }
+    ]
+  },
+  "architecture_novice": {
+    "alternatives": [
+      {
+        "name": "modular-monolith"
+      }
+    ],
+    "assumptions": [],
+    "components": [
+      "cli",
+      "store"
+    ],
+    "concurrency": false,
+    "cost_card": {
+      "easy": "部署简单",
+      "hard": "扩展受限",
+      "revisit": "当 QPS > 1000 时"
+    },
+    "deployments": 1,
+    "high_tier": [],
+    "mode": "minimal",
+    "questions": [
+      {
+        "domain": "scale",
+        "question": "问题 0？"
+      },
+      {
+        "domain": "scale",
+        "question": "问题 1？"
+      },
+      {
+        "domain": "scale",
+        "question": "问题 2？"
+      },
+      {
+        "domain": "scale",
+        "question": "问题 3？"
+      },
+      {
+        "domain": "scale",
+        "question": "问题 4？"
+      },
+      {
+        "domain": "scale",
+        "question": "问题 5？"
+      }
+    ],
+    "recommendation": {
+      "name": "monolith"
+    },
+    "unknown_answer": false,
+    "waiver_reason": "单机工具，无并发"
+  },
+  "artifact": {
+    "hash": "3e7aeb5d783a35282498d9116c2a4715bcf747558b98407f10c0f59a76119538",
+    "id": "PRD-9401",
+    "kind": "prd",
+    "rev": 1
+  },
+  "atomicity": {
+    "candidates": [
+      {
+        "conclusion": "keep",
+        "reason": "不涉及拆分",
+        "req_id": "REQ-951",
+        "signals": []
+      }
+    ]
+  },
+  "blind_extraction": {
+    "at": "2026-10-01T00:00:00Z",
+    "diff": [],
+    "independence_declared": true
+  },
+  "capabilities": [],
+  "reviewer": {
+    "by": "codex",
+    "read_first_extraction": false,
+    "read_prd": false
+  },
+  "schema": "codist/prd-review@1"
+}

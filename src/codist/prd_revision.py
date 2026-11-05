@@ -649,7 +649,22 @@ def scan_impact(root: str | Path = ".") -> dict[str, Any] | None:
     return report
 
 
-def _registered_prd(root: str | Path, prd_id: str, revision: int) -> bool:
+def _prd_registered_event(root: str | Path, prd_id: str, revision: int) -> dict[str, Any] | None:
+    """账本里第一条命中 ``(prd_id, revision)`` 的 ``prd.registered`` 事件。"""
+    try:
+        events = Ledger(root).verified_events()
+    except (LedgerError, OSError, ValueError, RuntimeError):
+        return None
+    for event in events:
+        payload = event.get("payload") if is_dict(event) else None
+        if (is_dict(event) and event.get("type") == "prd.registered"
+                and is_dict(payload) and payload.get("prd_id") == prd_id
+                and payload.get("revision") == revision):
+            return event
+    return None
+
+
+def prd_is_registered(root: str | Path, prd_id: str, revision: int) -> bool:
     """``(prd_id, revision)`` 是否已注册：registry 或账本 ``prd.registered`` 任一命中。"""
     try:
         entries = load_prd_registry(root)
@@ -661,67 +676,98 @@ def _registered_prd(root: str | Path, prd_id: str, revision: int) -> bool:
         for entry in entries
     ):
         return True
+    return _prd_registered_event(root, prd_id, revision) is not None
+
+
+def prd_registration_at(root: str | Path, prd_id: str, revision: int) -> str | None:
+    """``(prd_id, revision)`` 的注册时刻：先读 registry，再读账本**事件顶层** ``at``。
+
+    账本事件的 ``at`` 在封套顶层，不在 ``payload`` 里；旧实现读 ``payload["at"]``
+    会让“已注册但时间读不到”伪装成“未注册”，从而跳过复核时点比较。
+    """
+    try:
+        entries = load_prd_registry(root)
+    except (RuntimeError, OSError, ValueError):
+        entries = []
+    for entry in entries:
+        if (is_dict(entry) and entry.get("prd_id") == prd_id
+                and entry.get("revision") == revision and is_str(entry.get("at"))):
+            return entry["at"]
+    event = _prd_registered_event(root, prd_id, revision)
+    if event is None:
+        return None
+    if is_str(event.get("at")):
+        return event["at"]
+    payload = event.get("payload")
+    return payload.get("at") if is_dict(payload) and is_str(payload.get("at")) else None
+
+
+def _registered_drawing_pins(root: str | Path) -> set[tuple[str, int]]:
+    """已被注册的图钉住的 ``(prd_id, revision)`` 集合。
+
+    两条来源都只认已注册事实：
+
+    - ``drawings/DRW-*.md`` 当前块与 ``drawings/REGISTRY.json`` / 账本
+      ``drawing.validated`` 精确命中 ``(id, rev, hash)``；
+    - 账本 ``drawing.validated`` 事件的 ``payload.prd{id,rev}``：历史版本已经被历史
+      图覆盖，不能拿今天的当前块去否定它（REQ-37 的不追溯）。
+    """
+    pins: set[tuple[str, int]] = set()
+    try:
+        drawings = iter_drawings(root)
+    except InputError:
+        drawings = []
+    for _drawing_id, block in drawings:
+        if not _already_registered(block, root):
+            continue
+        prd = block.get("prd")
+        if is_dict(prd) and is_str(prd.get("id")) and is_int(prd.get("rev")):
+            pins.add((prd["id"], prd["rev"]))
     try:
         events = Ledger(root).verified_events()
     except (LedgerError, OSError, ValueError, RuntimeError):
-        return False
-    return any(
-        is_dict(event) and event.get("type") == "prd.registered"
-        and is_dict(event.get("payload"))
-        and event["payload"].get("prd_id") == prd_id
-        and event["payload"].get("revision") == revision
-        for event in events
-    )
-
-
-def _drawing_production(root: str | Path) -> set[str]:
-    """所有图的 produces[] 与 infrastructure 登记里的能力名（REQ-80 对账索引）。"""
-    names: set[str] = set()
-    for _drawing_id, block in iter_drawings(root):
-        for task in block.get("tasks") or []:
-            if not is_dict(task):
-                continue
-            for key in ("produces", "deliverables"):
-                for item in task.get(key) or []:
-                    if not is_dict(item):
-                        continue
-                    produced = item.get("produces") if key == "deliverables" else item
-                    for row in produced if isinstance(produced, list) else []:
-                        if is_dict(row):
-                            for field in ("id", "name", "ref"):
-                                if is_str(row.get(field)):
-                                    names.add(row[field])
-                    infra = item.get("infrastructure")
-                    if is_dict(infra) and is_str(infra.get("capability")):
-                        names.add(infra["capability"])
-    return names
+        return pins
+    for event in events:
+        if not is_dict(event) or event.get("type") != "drawing.validated":
+            continue
+        payload = event.get("payload")
+        prd = payload.get("prd") if is_dict(payload) else None
+        if is_dict(prd) and is_str(prd.get("id")) and is_int(prd.get("rev")):
+            pins.add((prd["id"], prd["rev"]))
+    return pins
 
 
 def review_gate(
     block: dict[str, Any], findings: list[dict[str, str]], root: str | Path = "."
 ) -> None:
-    """REQ-78/79/80/81 的阻断路径：只对**尚未注册**的 (prd_id, rev) 触发。
+    """REQ-78/79/80/81 的阻断路径：**该 PRD 版本还没有已注册图钉它时才要求评审记录**。
 
-    服务层负责读 ``prd/REGISTRY.json``、账本 ``prd.registered`` 与
-    ``reviews/<PRD>.rev<n>.review.json``；判定全部交给 ``checklist`` /
-    ``prd_duplicates`` / ``arch_review`` 的纯函数。已注册版本不追溯（REQ-37）。
+    判据（与 REQ-37 的“不追溯历史”同一口径）：
 
-    M3 过渡：``reviews/<PRD>.rev<n>.review.json`` 是临时记录容器（M4 迁
-    ``review.jsonl``）。本门 **fail-closed**：容器目录不存在同样按“缺记录”拒绝，
-    不允许用“没有 reviews/”把未注册版本的评审门整扇关掉。
+    - 候选图自己已注册（registry/账本精确命中 id/rev/hash）→ 跳过；
+    - 任一**已注册图**的 ``prd{id,rev}`` 等于候选钉的版本 → 该版本已被历史覆盖，跳过；
+    - 否则（包括“PRD 已注册、但还没有任何已注册图钉它”的正常首图场景）→ 必须有
+      ``reviews/<PRD>.rev<n>.review.json``，缺失即 ``E_DECISION_MISSING``。
+
+    这条门 **fail-closed**：容器目录不存在同样按“缺记录”拒绝，不允许用“没有
+    ``reviews/``”把门整扇关掉。三组判定委托 ``evaluate`` 的同一批包装函数，
+    注册口与报告口不会各写一套。``registration_at`` 从 ``prd/REGISTRY.json``
+    （或账本 ``prd.registered``）注入，用来判独立抽取是否早于注册。
     """
     prd = block.get("prd")
     if not is_dict(prd) or not is_str(prd.get("id")) or not is_int(prd.get("rev")):
         return
     prd_id, revision = prd["id"], prd["rev"]
-    if _registered_prd(root, prd_id, revision):
+    if _already_registered(block, root):
+        return
+    if (prd_id, revision) in _registered_drawing_pins(root):
         return
     path = Path(root) / REVIEW_DIR / f"{prd_id}.rev{revision}.review.json"
     if not path.is_file():
         findings.append(drawing_finding(
             "E_DECISION_MISSING", "/prd",
-            f"REQ-78/79/80/81：{prd_id} rev{revision} 尚未注册，但没有独立评审记录 "
-            f"{REVIEW_DIR}/{path.name}；缺记录不得注册",
+            f"REQ-78/79/80/81：{prd_id} rev{revision} 还没有任何已注册图钉它，"
+            f"但没有独立评审记录 {REVIEW_DIR}/{path.name}；缺记录不得注册",
         ))
         return
     try:
@@ -743,21 +789,21 @@ def review_gate(
             "E_TYPE_MISMATCH", "/prd", "评审记录必须是 JSON 对象"))
         return
 
-    from .arch_review import minimal_mode, novice_choice
-    from .checklist import (
-        review_record_arch_fit,
-        review_record_atomicity,
-        review_record_blind_extraction,
-        review_record_capabilities,
+    from .evaluate import (
+        review_gate_architecture,
+        review_gate_atomicity,
+        review_gate_capabilities,
     )
-    from .prd_duplicates import atomicity_candidates
 
     prd_block, prd_findings = read_prd_block(root, block)
-    req_ids = [
-        item["req_id"] for item in (prd_block or {}).get("requirements") or []
-        if is_dict(item) and is_str(item.get("req_id"))
-    ]
-    candidates = atomicity_candidates((prd_block or {}).get("requirements") or [])
+    requirements = (prd_block or {}).get("requirements") or []
+    try:
+        drawings = [item for _drawing_id, item in iter_drawings(root)]
+    except InputError:
+        drawings = []
+    drawing_id = block.get("drawing_id")
+    if not any(item.get("drawing_id") == drawing_id for item in drawings):
+        drawings.append(block)
 
     artifact = record.get("artifact")
     if not is_dict(artifact):
@@ -775,18 +821,21 @@ def review_gate(
                 "E_PRD_HASH_MISMATCH", "/review/artifact/hash",
                 "REQ-78/79/80/81：评审记录的 artifact.hash 必须等于 PRD 机器块重算值"))
 
+    registered = prd_is_registered(root, prd_id, revision)
+    registration_at = prd_registration_at(root, prd_id, revision)
     checks = (
-        ("REQ-78", review_record_atomicity(record, candidates)),
-        ("REQ-79", review_record_arch_fit(record, req_ids)),
-        ("REQ-80", review_record_capabilities(record, _drawing_production(root))),
-        ("REQ-81", review_record_blind_extraction(record)),
-        ("REQ-89", novice_choice(record.get("architecture_novice"))
-                   + minimal_mode(record.get("architecture_novice"))),
+        ("REQ-78", review_gate_atomicity(record, requirements)),
+        ("REQ-79", review_gate_architecture(record, requirements, drawings)["findings"]),
+        ("REQ-80/81", review_gate_capabilities(
+            record, drawings, registered=registered,
+            registration_at=registration_at,
+        )["findings"]),
     )
     for label, items in checks:
         for item in items:
             message = item["message"]
-            if label not in message:
+            if not any(tag in message for tag in ("REQ-78", "REQ-79", "REQ-80",
+                                                  "REQ-81", "REQ-89")):
                 message = f"{label}：{message}"
             findings.append(drawing_finding(item["code"], item["path"], message))
 

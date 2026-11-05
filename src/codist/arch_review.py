@@ -23,6 +23,10 @@ HIGH_TIER_PATTERNS: tuple[str, ...] = ("service", "cqrs", "event-sourcing")
 MAX_QUESTIONS = 5
 #: minimal 模式的上限。
 MINIMAL_MAX_COMPONENTS = 3
+#: minimal 模式「无并发」的显式表示闭集；缺字段不是“默认无并发”，而是没写清。
+NO_CONCURRENCY: tuple[Any, ...] = (False, 0, "single", "none")
+#: minimal 模式「单部署」的显式表示闭集。
+SINGLE_DEPLOYMENT: tuple[Any, ...] = (1, "single")
 
 CODE_REF = re.compile(r"`(E_[A-Z_]+)`")
 MODULE_REF = re.compile(r"模块\s*`([^`]+)`")
@@ -179,7 +183,12 @@ def novice_choice(record: dict[str, Any] | None) -> list[dict[str, str]]:
 
 
 def minimal_mode(record: dict[str, Any] | None) -> list[dict[str, str]]:
-    """REQ-89：minimal 模式 ≤3 组件、无并发、单部署，且豁免理由可复核。"""
+    """REQ-89：minimal 模式 ≤3 组件、无并发、单部署，且豁免理由可复核。
+
+    ``concurrency`` 与 ``deployments`` 都是**必填**：缺字段不是“默认无并发/单部署”，
+    而是没写清。无并发必须是显式 ``false`` / ``0`` / ``"single"`` / ``"none"``，
+    单部署必须是 ``1`` / ``"single"``；类型不在布尔/整数/字符串闭集内即拒。
+    """
     findings: list[dict[str, str]] = []
     if not isinstance(record, dict) or record.get("mode") != "minimal":
         return findings
@@ -192,13 +201,36 @@ def minimal_mode(record: dict[str, Any] | None) -> list[dict[str, str]]:
         findings.append(finding(
             "E_FIELD_OUT_OF_RANGE", f"/architecture_novice/minimal/components/{MINIMAL_MAX_COMPONENTS}",
             f"REQ-89：minimal 最多 {MINIMAL_MAX_COMPONENTS} 个组件，实际 {count} 个"))
-    if record.get("concurrency") not in (None, False):
-        findings.append(finding("E_FIELD_OUT_OF_RANGE", "/architecture_novice/minimal/concurrency",
-                                "REQ-89：minimal 不得有并发"))
-    deployments = record.get("deployments")
-    if deployments is not None and deployments != 1:
-        findings.append(finding("E_FIELD_OUT_OF_RANGE", "/architecture_novice/minimal/deployments",
-                                "REQ-89：minimal 只允许单部署"))
+    if "concurrency" not in record:
+        findings.append(finding(
+            "E_DECISION_MISSING", "/architecture_novice/minimal/concurrency",
+            "REQ-89：minimal 必须显式写 concurrency（无并发写 false / 0 / single / none），"
+            "缺字段不等于无并发"))
+    else:
+        concurrency = record["concurrency"]
+        if not isinstance(concurrency, (bool, int, str)):
+            findings.append(finding(
+                "E_TYPE_MISMATCH", "/architecture_novice/minimal/concurrency",
+                "REQ-89：concurrency 只能是布尔 / 整数 / 字符串"))
+        elif concurrency not in NO_CONCURRENCY:
+            findings.append(finding(
+                "E_FIELD_OUT_OF_RANGE", "/architecture_novice/minimal/concurrency",
+                "REQ-89：minimal 不得有并发；无并发只能写 "
+                f"{' / '.join(repr(item) for item in NO_CONCURRENCY)}"))
+    if "deployments" not in record:
+        findings.append(finding(
+            "E_DECISION_MISSING", "/architecture_novice/minimal/deployments",
+            "REQ-89：minimal 必须显式写 deployments（单部署写 1 / single），缺字段不等于单部署"))
+    else:
+        deployments = record["deployments"]
+        if not isinstance(deployments, (int, str)) or isinstance(deployments, bool):
+            findings.append(finding(
+                "E_TYPE_MISMATCH", "/architecture_novice/minimal/deployments",
+                "REQ-89：deployments 只能是整数 / 字符串"))
+        elif deployments not in SINGLE_DEPLOYMENT:
+            findings.append(finding(
+                "E_FIELD_OUT_OF_RANGE", "/architecture_novice/minimal/deployments",
+                "REQ-89：minimal 只允许单部署（1 / single）"))
     if not _text(record.get("waiver_reason")):
         findings.append(finding("E_DECISION_MISSING", "/architecture_novice/minimal/waiver_reason",
                                 "REQ-89：minimal 必须写豁免理由"))

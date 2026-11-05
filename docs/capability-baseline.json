@@ -3,1314 +3,1533 @@
   "items": [
     {
       "capability": "cli:codist.arch",
+      "claimed_by": "REQ-82",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.arch#opt:--dry-run",
+      "claimed_by": "REQ-82",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.arch#opt:--json",
+      "claimed_by": "REQ-82",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.arch#opt:--root",
+      "claimed_by": "REQ-82",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.arch#rebuild",
+      "claimed_by": "REQ-82",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.claims",
+      "claimed_by": "REQ-76",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.claims#check",
+      "claimed_by": "REQ-76",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.claims#init",
+      "claimed_by": "REQ-76",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.claims#opt:--claims",
+      "claimed_by": "REQ-76",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.claims#opt:--json",
+      "claimed_by": "REQ-76",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.claims#opt:--prd",
+      "claimed_by": "REQ-76",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.claims#opt:--project",
+      "claimed_by": "REQ-76",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.claims#opt:--strict",
+      "claimed_by": "REQ-76",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.claims#opt:--write",
+      "claimed_by": "REQ-76",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.closure",
+      "claimed_by": "REQ-65",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.closure#opt:--json",
+      "claimed_by": "REQ-65",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.closure#opt:--milestone",
+      "claimed_by": "REQ-65",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.closure#opt:--root",
+      "claimed_by": "REQ-65",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.doctor",
+      "claimed_by": "REQ-59",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.doctor#opt:--credentials",
+      "claimed_by": "REQ-59",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.doctor#opt:--json",
+      "claimed_by": "REQ-59",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.drawing",
+      "claimed_by": "REQ-24",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.drawing#audit",
+      "claimed_by": "REQ-24",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.drawing#check",
+      "claimed_by": "REQ-24",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.drawing#close",
+      "claimed_by": "REQ-24",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.drawing#opt:--approved-by",
+      "claimed_by": "REQ-24",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.drawing#opt:--capability-ref",
+      "claimed_by": "REQ-24",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.drawing#opt:--json",
+      "claimed_by": "REQ-24",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.drawing#opt:--reason",
+      "claimed_by": "REQ-24",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.drawing#opt:--require-checks",
+      "claimed_by": "REQ-24",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.drawing#opt:--root",
+      "claimed_by": "REQ-24",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.drawing#opt:--scope",
+      "claimed_by": "REQ-24",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.drawing#opt:--stage",
+      "claimed_by": "REQ-24",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.drawing#opt:--strict",
+      "claimed_by": "REQ-24",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.drawing#reopen",
+      "claimed_by": "REQ-24",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.dsh_bridge",
+      "claimed_by": "REQ-55",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.dsh_bridge#new",
+      "claimed_by": "REQ-55",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.dsh_bridge#opt:--base",
+      "claimed_by": "REQ-55",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.dsh_bridge#opt:--credentials",
+      "claimed_by": "REQ-55",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.evaluate",
+      "claimed_by": "REQ-68",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.evaluate#opt:--json",
+      "claimed_by": "REQ-68",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.evaluate#opt:--record",
+      "claimed_by": "REQ-68",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.evaluate#opt:--root",
+      "claimed_by": "REQ-68",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.flow",
+      "claimed_by": "REQ-06",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.flow#check",
+      "claimed_by": "REQ-06",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.flow#opt:--dead-ends",
+      "claimed_by": "REQ-06",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.flow#opt:--json",
+      "claimed_by": "REQ-06",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.flow#opt:--ladder",
+      "claimed_by": "REQ-06",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.ledger",
+      "claimed_by": "REQ-01",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.ledger#opt:--force",
+      "claimed_by": "REQ-01",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.ledger#opt:--full",
+      "claimed_by": "REQ-01",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.ledger#opt:--payload-limit",
+      "claimed_by": "REQ-01",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.ledger#opt:--root",
+      "claimed_by": "REQ-01",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.ledger#opt:--schema",
+      "claimed_by": "REQ-01",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.ledger#recover",
+      "claimed_by": "REQ-01",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.ledger#rotate",
+      "claimed_by": "REQ-01",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.ledger#verify",
+      "claimed_by": "REQ-01",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.milestones",
+      "claimed_by": "REQ-56",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.milestones#opt:--json",
+      "claimed_by": "REQ-56",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.milestones#opt:--prd",
+      "claimed_by": "REQ-56",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.milestones#opt:--root",
+      "claimed_by": "REQ-56",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.plan",
+      "claimed_by": "REQ-33",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.plan#opt:--check",
+      "claimed_by": "REQ-33",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.plan#opt:--root",
+      "claimed_by": "REQ-33",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.plan#opt:--stdout",
+      "claimed_by": "REQ-33",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.plan#opt:--write",
+      "claimed_by": "REQ-33",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.portability",
+      "claimed_by": "REQ-49",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.portability#check",
+      "claimed_by": "REQ-49",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.portability#opt:--all",
+      "claimed_by": "REQ-49",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.portability#opt:--paths-from",
+      "claimed_by": "REQ-49",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.portability#opt:--root",
+      "claimed_by": "REQ-49",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.prd",
+      "claimed_by": "REQ-20",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.prd#check",
+      "claimed_by": "REQ-20",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.prd#opt:--root",
+      "claimed_by": "REQ-20",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.prd#opt:--stage",
+      "claimed_by": "REQ-20",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.prd#opt:--strict",
+      "claimed_by": "REQ-20",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.prd#register",
+      "claimed_by": "REQ-20",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.prd_revision",
+      "claimed_by": "REQ-66",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.prd_revision#opt:--impact",
+      "claimed_by": "REQ-66",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.prd_revision#opt:--root",
+      "claimed_by": "REQ-66",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.prd_revision#scan",
+      "claimed_by": "REQ-66",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.scaffold",
+      "claimed_by": "REQ-67",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.scaffold#opt:--milestone",
+      "claimed_by": "REQ-67",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.scaffold#opt:--plan",
+      "claimed_by": "REQ-67",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.scaffold#opt:--prd",
+      "claimed_by": "REQ-67",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.scaffold#propose",
+      "claimed_by": "REQ-67",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.scope_drift",
+      "claimed_by": "REQ-51",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.scope_drift#check",
+      "claimed_by": "REQ-51",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.scope_drift#opt:--baseline",
+      "claimed_by": "REQ-51",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.scope_drift#opt:--diff",
+      "claimed_by": "REQ-51",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.scope_drift#opt:--drawing",
+      "claimed_by": "REQ-51",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.scope_drift#opt:--root",
+      "claimed_by": "REQ-51",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.scope_drift#opt:--task",
+      "claimed_by": "REQ-51",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.sources",
+      "claimed_by": "REQ-28",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.sources#opt:--baseline",
+      "claimed_by": "REQ-28",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.sources#opt:--json",
+      "claimed_by": "REQ-28",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.sources#opt:--prd",
+      "claimed_by": "REQ-28",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.sources#opt:--project",
+      "claimed_by": "REQ-28",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.sources#opt:--root",
+      "claimed_by": "REQ-28",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "cli:codist.sources#opt:--write",
+      "claimed_by": "REQ-28",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_AC_NOT_EXECUTED",
+      "claimed_by": "REQ-53",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_AC_ORPHAN",
+      "claimed_by": "REQ-53",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_AC_UNKNOWN_REF",
+      "claimed_by": "REQ-53",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_AC_UNREACHABLE",
+      "claimed_by": "REQ-53",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_AC_UNVERIFIABLE",
+      "claimed_by": "REQ-53",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ARCH_DECL_MISSING",
+      "claimed_by": "REQ-82",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ARCH_DECL_NA_NO_REASON",
+      "claimed_by": "REQ-82",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ARCH_LAYER_UNKNOWN",
+      "claimed_by": "REQ-82",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ARCH_MODULE_UNKNOWN",
+      "claimed_by": "REQ-82",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ARCH_PIN_HASH",
+      "claimed_by": "REQ-82",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ARCH_PIN_UNKNOWN",
+      "claimed_by": "REQ-82",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ARCH_REF_UNKNOWN",
+      "claimed_by": "REQ-82",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ARCH_STALE",
+      "claimed_by": "REQ-82",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ARTIFACT_UNPRODUCED",
+      "claimed_by": "REQ-71",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ARTIFACT_UNUSED",
+      "claimed_by": "REQ-71",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_AUTHORITY_DUPLICATE",
+      "claimed_by": "REQ-58",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_AUTHORITY_EMPTY",
+      "claimed_by": "REQ-58",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_BASELINE_MUST_NOT",
+      "claimed_by": "REQ-63",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_BLOCK_DUPLICATE",
+      "claimed_by": "REQ-24",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_BLOCK_MISSING",
+      "claimed_by": "REQ-24",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_BLOCK_NOT_JSON",
+      "claimed_by": "REQ-24",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_CEILING_INVALID",
+      "claimed_by": "REQ-27",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_CHECKLIST_DANGLING",
+      "claimed_by": "REQ-42",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_CHECKLIST_MISSING",
+      "claimed_by": "REQ-42",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_CHECK_MISSING",
+      "claimed_by": "REQ-23",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_CMD_NOT_PORTABLE",
+      "claimed_by": "REQ-49",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_CONFIRMATION_BY_INVALID",
+      "claimed_by": "REQ-82",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_CONFIRMATION_MISSING",
+      "claimed_by": "REQ-82",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_CONFIRMATION_STALE",
+      "claimed_by": "REQ-82",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_CONSUME_OUTSIDE_DEPENDENCY",
+      "claimed_by": "REQ-69",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_DECISION_INCOMPLETE",
+      "claimed_by": "REQ-61",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_DECISION_MISSING",
+      "claimed_by": "REQ-61",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_DECISION_REOPENED",
+      "claimed_by": "REQ-61",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_DECL_NOT_REGISTERED",
+      "claimed_by": "REQ-22",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_DECL_UNKNOWN",
+      "claimed_by": "REQ-22",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_DELIVERABLE_NO_REQ",
+      "claimed_by": "REQ-62",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_DEPENDS_CYCLE",
+      "claimed_by": "REQ-36",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_DEPENDS_UNKNOWN",
+      "claimed_by": "REQ-36",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_DOC_BOM",
+      "claimed_by": "REQ-24",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_DONE_WHEN_NO_FAIL",
+      "claimed_by": "REQ-23",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_DRY_RUN_MISSING",
+      "claimed_by": "REQ-44",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_DRY_RUN_OPEN",
+      "claimed_by": "REQ-44",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_E2E_MISMATCH",
+      "claimed_by": "REQ-24",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ENTRYPOINT_NO_E2E",
+      "claimed_by": "REQ-24",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ENTRY_CREATED_TWICE",
+      "claimed_by": "REQ-69",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ENTRY_CREATOR_NOT_AUTHORITY",
+      "claimed_by": "REQ-69",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ENTRY_CREATOR_UNKNOWN",
+      "claimed_by": "REQ-69",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ENTRY_CROSS_AUTHORITY",
+      "claimed_by": "REQ-69",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ENTRY_REF_CONFLICT",
+      "claimed_by": "REQ-69",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ENTRY_REF_CREATOR_UNKNOWN",
+      "claimed_by": "REQ-69",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ENTRY_REF_CYCLE",
+      "claimed_by": "REQ-69",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ENTRY_REF_NO_DEPENDENCY",
+      "claimed_by": "REQ-69",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ENTRY_REF_RESOLUTION",
+      "claimed_by": "REQ-69",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ENTRY_REF_SELF",
+      "claimed_by": "REQ-69",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ENTRY_REF_UNKNOWN_DRAWING",
+      "claimed_by": "REQ-69",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ENTRY_REF_UNKNOWN_ENTRY",
+      "claimed_by": "REQ-69",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ENTRY_REF_UNKNOWN_REVISION",
+      "claimed_by": "REQ-69",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ENTRY_RELABELED",
+      "claimed_by": "REQ-69",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ENTRY_UNREACHABLE",
+      "claimed_by": "REQ-69",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_EVIDENCE_UNKNOWN",
+      "claimed_by": "REQ-23",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_FIELD_MISSING",
+      "claimed_by": "REQ-42",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_FIELD_NO_REQUIREMENT",
+      "claimed_by": "REQ-42",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_FIELD_OUT_OF_RANGE",
+      "claimed_by": "REQ-42",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_FIELD_UNKNOWN",
+      "claimed_by": "REQ-42",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_FORBIDDEN_INVALID",
+      "claimed_by": "REQ-51",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ID_DUPLICATE",
+      "claimed_by": "REQ-23",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ID_FORMAT",
+      "claimed_by": "REQ-23",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_INTEGRATION_MULTIPLE",
+      "claimed_by": "REQ-45",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_INTEGRATION_NOT_LAST",
+      "claimed_by": "REQ-45",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_LAYER_VIOLATION",
+      "claimed_by": "REQ-85",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_MILESTONE_NOT_READY",
+      "claimed_by": "REQ-56",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_MILESTONE_UNKNOWN",
+      "claimed_by": "REQ-56",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_MODULE_UNREACHABLE",
+      "claimed_by": "REQ-69",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_OPEN_QUESTION_BLOCKING",
+      "claimed_by": "REQ-28",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_ORPHAN_AUTHORITY",
+      "claimed_by": "REQ-61",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_OUT_OF_SCOPE_EMPTY",
+      "claimed_by": "REQ-35",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_OWNER_DUPLICATE",
+      "claimed_by": "REQ-61",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_OWNER_UNKNOWN",
+      "claimed_by": "REQ-61",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_PRD_HASH_MISMATCH",
+      "claimed_by": "REQ-37",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_PREREQUISITE_UNKNOWN",
+      "claimed_by": "REQ-42",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_RED_EXPECT_ZERO",
+      "claimed_by": "REQ-42",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_RED_NO_EXPECT",
+      "claimed_by": "REQ-42",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_REGISTRY_MISMATCH",
+      "claimed_by": "REQ-34",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_REOPEN_ACCEPTED_CHANGED",
+      "claimed_by": "REQ-38",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_REOPEN_OWNER_RECLAIM",
+      "claimed_by": "REQ-38",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_REOPEN_TASK_KIND",
+      "claimed_by": "REQ-38",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_REQ_EMPTY",
+      "claimed_by": "REQ-52",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_REQ_INFERRED_NO_RATIONALE",
+      "claimed_by": "REQ-52",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_REQ_NO_AC",
+      "claimed_by": "REQ-52",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_REQ_NO_SOURCE",
+      "claimed_by": "REQ-52",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_REQ_REF_UNKNOWN",
+      "claimed_by": "REQ-52",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_RESOLUTION_CHAIN",
+      "claimed_by": "REQ-69",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_RESOLUTION_ORDER",
+      "claimed_by": "REQ-69",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_REVISION_NOT_MONOTONIC",
+      "claimed_by": "REQ-34",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_REVISION_REWRITTEN",
+      "claimed_by": "REQ-34",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_SCHEMA_UNKNOWN",
+      "claimed_by": "REQ-22",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_SCHEMA_UNSUPPORTED",
+      "claimed_by": "REQ-22",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_SCOPE_EMPTY",
+      "claimed_by": "REQ-35",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_SRC_COVERAGE_OPEN",
+      "claimed_by": "REQ-28",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_STEP_CMD_UNRESOLVED",
+      "claimed_by": "REQ-43",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_STEP_CONSUMES_BEFORE_PRODUCE",
+      "claimed_by": "REQ-43",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_STEP_NON_CONTIGUOUS",
+      "claimed_by": "REQ-43",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_STEP_NO_RUN",
+      "claimed_by": "REQ-43",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_STEP_USES_LATER_ENTRYPOINT",
+      "claimed_by": "REQ-43",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_TERM_NO_SOURCE",
+      "claimed_by": "REQ-41",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_TERM_UNDEFINED",
+      "claimed_by": "REQ-41",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_TRACE_AC_UNCOVERED",
+      "claimed_by": "REQ-23",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_TRACE_EMPTY",
+      "claimed_by": "REQ-23",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_TRACE_OUT_OF_SCOPE",
+      "claimed_by": "REQ-23",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_TRACE_REQ_UNCOVERED",
+      "claimed_by": "REQ-23",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_TRACE_UNKNOWN",
+      "claimed_by": "REQ-23",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_TRACE_WITHOUT_ARTIFACT",
+      "claimed_by": "REQ-23",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_TYPE_MISMATCH",
+      "claimed_by": "REQ-23",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_WIRING_DANGLING",
+      "claimed_by": "REQ-43",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_WIRING_NO_E2E",
+      "claimed_by": "REQ-43",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_WIRING_NO_NEGATIVE",
+      "claimed_by": "REQ-43",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:E_WIRING_UNWALKED",
+      "claimed_by": "REQ-43",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:W_ARTIFACT_UNUSED_EXEMPT",
+      "claimed_by": "REQ-42",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
     },
     {
       "capability": "code:W_ORDER_DECLARED_ONLY",
+      "claimed_by": "REQ-42",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"

@@ -124,7 +124,7 @@ class SevenCategoriesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "repo"
             root.mkdir()
-            for name in ("prd", "drawings", "docs"):
+            for name in ("prd", "drawings", "docs", "reviews"):
                 shutil.copytree(ROOT / "tests" / "fixtures" / "evaluate" / name, root / name)
             prd_path = root / "prd" / "PRD-9101.md"
             prd_path.write_text(

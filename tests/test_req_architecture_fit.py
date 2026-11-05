@@ -18,6 +18,10 @@ from codist.arch_review import fit_findings
 from codist.canonical import prd_hash
 from codist.checklist import review_record_arch_fit
 
+from tests.support import ROOT
+
+PRD_REVIEW = ROOT / "tests" / "fixtures" / "prd-review"
+
 KNOWN_MODULES = {"checklist", "prd_revision", "evaluate", "drawing"}
 KNOWN_LAYERS = {"domain", "service", "io", "cli", "adapter", "agent"}
 KNOWN_CODES = {"E_FIELD_MISSING", "E_DECISION_MISSING"}
@@ -160,6 +164,73 @@ class RegistrationGateTest(unittest.TestCase):
             findings: list[dict[str, str]] = []
             prd_revision.review_gate(drawing, findings, root)
         self.assertEqual(findings, [])
+
+
+class ProductionCallTest(unittest.TestCase):
+    """W-11/W-12：包装函数必须真的调用 fit_findings 与 review_record_arch_fit。"""
+
+    def _record(self, *, rules: list[str]) -> dict:
+        return {
+            "architecture": {"verdicts": [
+                {"req_id": "REQ-41", "rules": rules, "conclusion": "fit"}]},
+            "architecture_novice": {
+                "questions": [{"domain": "scale", "question": "规模？"}],
+                "recommendation": {"name": "monolith"}, "alternatives": [],
+                "cost_card": {"easy": "简单", "hard": "扩展", "revisit": "当 QPS > 1000"},
+                "unknown_answer": False, "assumptions": [], "high_tier": [],
+                "mode": "standard",
+            },
+        }
+
+    def test_wrapper_consumes_fit_findings(self) -> None:
+        from unittest import mock
+
+        from codist import evaluate
+
+        requirements = [_req("REQ-41", "模块 `codist.not_a_module` 的 `bogus` 层，"
+                                        "以 `E_NOT_A_CODE` 拒绝。")]
+        drawings = [{"architecture": {
+            "modules": [{"id": "checklist"}], "layers": [{"id": "domain"}]}}]
+        result = evaluate.review_gate_architecture(
+            self._record(rules=["R2"]), requirements, drawings
+        )
+        self.assertTrue(result["warnings"])
+        with mock.patch("codist.arch_review.fit_findings", return_value=[]):
+            patched = evaluate.review_gate_architecture(
+                self._record(rules=["R2"]), requirements, drawings
+            )
+        self.assertEqual(patched["warnings"], [])
+
+    def test_wrapper_calls_review_record_arch_fit(self) -> None:
+        from unittest import mock
+
+        from codist import evaluate
+
+        requirements = [_req("REQ-41", "夹具需求。")]
+        drawings = [{"architecture": {
+            "modules": [{"id": "checklist"}], "layers": [{"id": "domain"}]}}]
+        record = self._record(rules=[])
+        findings = evaluate.review_gate_architecture(record, requirements, drawings)["findings"]
+        self.assertIn("E_DECISION_INCOMPLETE", _codes(findings))
+        with mock.patch("codist.evaluate.review_record_arch_fit", return_value=[]):
+            patched = evaluate.review_gate_architecture(
+                record, requirements, drawings
+            )["findings"]
+        self.assertNotIn("E_DECISION_INCOMPLETE", _codes(patched))
+
+
+    def test_report_consumes_fit_warnings(self) -> None:
+        from unittest import mock
+
+        from codist import evaluate
+
+        report = evaluate.run_chain(PRD_REVIEW, PRD_REVIEW / "record.json")
+        warnings = report["review"]["architecture_warnings"]
+        self.assertTrue(warnings)
+        self.assertTrue(all(item["severity"] == "warn" for item in warnings))
+        with mock.patch("codist.arch_review.fit_findings", return_value=[]):
+            patched = evaluate.run_chain(PRD_REVIEW, PRD_REVIEW / "record.json")
+        self.assertEqual(patched["review"]["architecture_warnings"], [])
 
 
 if __name__ == "__main__":  # pragma: no cover

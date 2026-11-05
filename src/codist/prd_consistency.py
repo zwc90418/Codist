@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from .codes import CODES, finding
 from .ledger_core import EVENT_TYPES
+from .prd_duplicates import extraction_diff
 
 NAME_RE = re.compile(r"`([a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)`")
 PRED_RE = re.compile(r"`([a-z][a-z0-9_]*)\(([^`]*)\)`")
@@ -191,8 +193,29 @@ def _check_acceptance(body: dict[str, Any], root: Path, findings: list[dict[str,
 
 #: REQ-81 的差异类型闭集。
 EXTRACTION_KINDS = ("missed", "extra", "misread")
+#: REQ-81 的差异处置闭集；注册门与 ``evaluate`` 的 ``review.pending[]`` 共用。
+#: ``pending`` / ``todo`` / ``open`` / 空串都在闭集之外，一律按未处置拒绝。
+EXTRACTION_DISPOSITIONS: tuple[str, ...] = (
+    "fixed", "merged", "added", "out_of_scope", "kept",
+)
 #: 差异条目里不允许出现的时间字段（判据要求无时间戳，差异按锚点排序）。
 TIME_KEYS = ("at", "timestamp", "time", "created_at")
+
+
+def parse_iso_time(value: Any) -> datetime | None:
+    """把 ISO-8601 时间解析成带时区的 ``datetime``；解析不了返回 ``None``。
+
+    只接受带时区（``Z`` 或 ``±HH:MM``）的时间：没有时区的字符串无法与注册时刻
+    比较，按“不可解析”处理，判据是 fail-closed 的。
+    """
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip().replace("Z", "+00:00")
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else None
 
 
 def independent_extraction_issues(
@@ -202,6 +225,12 @@ def independent_extraction_issues(
     registration_at: str | None = None,
 ) -> list[dict[str, str]]:
     """REQ-81 的机器形状门：记录存在、早于注册、独立声明、差异逐条处置、按锚点排序。
+
+    ``registered`` / ``registration_at`` 由调用方从 ``prd/REGISTRY.json``（或账本）
+    注入；两者都解析成带时区的 ``datetime`` 后比较，复核 ``at`` 不早于注册即拒。
+    差异处置取闭集 :data:`EXTRACTION_DISPOSITIONS`；``pending`` / ``todo`` /
+    ``open`` / 空串都不在闭集内。记录带 ``extractions{first,second}`` 时用
+    :func:`prd_duplicates.extraction_diff` 复算，``diff`` 必须与复算结果逐条相等。
 
     只校验记录形状与时间关系，判断「漏抽/多抽/误读」的语义归评审。返回
     ``{code,path,message}``（复用图纸既有码，不新增 ``E_REVIEW_*``），空列表即放行。
@@ -229,15 +258,33 @@ def independent_extraction_issues(
                               "REQ-81：缺 blind_extraction 段"))
         return findings
     at = segment.get("at")
+    at_time = parse_iso_time(at)
     if not isinstance(at, str) or not at.strip():
         findings.append(stamp("E_DECISION_MISSING", "/blind_extraction/at",
                               "REQ-81：复核记录必须有 at（复核时点）"))
-    elif registered and isinstance(registration_at, str) and registration_at.strip() \
-            and at >= registration_at:
+    elif at_time is None:
         findings.append(stamp(
             "E_DECISION_MISSING", "/blind_extraction/at",
-            "REQ-81：复核必须早于该 PRD 版本注册",
+            "REQ-81：复核时点 at 必须是带时区的 ISO-8601 时间",
         ))
+    elif registered:
+        if not isinstance(registration_at, str) or not registration_at.strip():
+            findings.append(stamp(
+                "E_DECISION_MISSING", "/blind_extraction/at",
+                "REQ-81：该 PRD 版本已注册，但注册时刻读不到，无法判定复核是否早于注册",
+            ))
+        else:
+            registered_time = parse_iso_time(registration_at)
+            if registered_time is None:
+                findings.append(stamp(
+                    "E_DECISION_MISSING", "/blind_extraction/at",
+                    "REQ-81：注册时刻 registration_at 不是可解析的带时区时间",
+                ))
+            elif at_time >= registered_time:
+                findings.append(stamp(
+                    "E_DECISION_MISSING", "/blind_extraction/at",
+                    "REQ-81：复核必须早于该 PRD 版本注册（复核 at 不早于 registration_at）",
+                ))
     if segment.get("independence_declared") is not True:
         findings.append(stamp(
             "E_DECISION_MISSING", "/blind_extraction/independence_declared",
@@ -248,6 +295,7 @@ def independent_extraction_issues(
                               "REQ-81：缺 diff 差异清单"))
         return findings
     anchors: list[str] = []
+    declared: list[tuple[str, str]] = []
     for index, item in enumerate(diff):
         path = f"/blind_extraction/diff/{index}"
         if not isinstance(item, dict):
@@ -259,13 +307,25 @@ def independent_extraction_issues(
                                   "REQ-81：差异条目必须按锚点定位"))
         else:
             anchors.append(anchor)
-        if item.get("kind") not in EXTRACTION_KINDS:
+        kind = item.get("kind")
+        if kind not in EXTRACTION_KINDS:
             findings.append(stamp(
                 "E_FIELD_OUT_OF_RANGE", f"{path}/kind",
                 f"REQ-81：差异类型只能是 {' / '.join(EXTRACTION_KINDS)}"))
-        if not isinstance(item.get("disposition"), str) or not item["disposition"].strip():
-            findings.append(stamp("E_DECISION_MISSING", f"{path}/disposition",
-                                  "REQ-81：每条差异都要给处置，不能只列差异"))
+        disposition = item.get("disposition")
+        if not isinstance(disposition, str) or not disposition.strip():
+            findings.append(stamp(
+                "E_DECISION_MISSING", f"{path}/disposition",
+                f"REQ-81：每条差异都要给处置，处置只能是 "
+                f"{' / '.join(EXTRACTION_DISPOSITIONS)}"))
+        elif disposition not in EXTRACTION_DISPOSITIONS:
+            findings.append(stamp(
+                "E_DECISION_INCOMPLETE", f"{path}/disposition",
+                f"REQ-81：处置 {disposition!r} 不在闭集里；只能是 "
+                f"{' / '.join(EXTRACTION_DISPOSITIONS)}。pending/todo/open/空串"
+                "都算未处置，不得注册"))
+        if isinstance(anchor, str) and anchor.strip() and kind in EXTRACTION_KINDS:
+            declared.append((anchor, kind))
         for key in TIME_KEYS:
             if key in item:
                 findings.append(stamp("E_FIELD_UNKNOWN", f"{path}/{key}",
@@ -273,4 +333,25 @@ def independent_extraction_issues(
     if anchors != sorted(anchors):
         findings.append(stamp("E_DECISION_INCOMPLETE", "/blind_extraction/diff",
                               "REQ-81：差异清单必须按锚点升序，才能双跑比对"))
+    extractions = segment.get("extractions")
+    if extractions is not None:
+        if not isinstance(extractions, dict):
+            findings.append(stamp("E_TYPE_MISMATCH", "/blind_extraction/extractions",
+                                  "REQ-81：extractions 必须是 {first, second} 对象"))
+        else:
+            first, second = extractions.get("first"), extractions.get("second")
+            if not isinstance(first, (dict, list)) or not isinstance(second, (dict, list)):
+                findings.append(stamp(
+                    "E_DECISION_MISSING", "/blind_extraction/extractions",
+                    "REQ-81：extractions 必须同时给 first 与 second 两次抽取结果"))
+            else:
+                computed = sorted(
+                    (item["anchor"], item["kind"])
+                    for item in extraction_diff(first, second)["items"]
+                )
+                if sorted(declared) != computed:
+                    findings.append(stamp(
+                        "E_DECISION_INCOMPLETE", "/blind_extraction/diff",
+                        "REQ-81：diff 必须等于两次抽取的复算结果（漏抽/多抽/误读），"
+                        "才能证明同一输入双跑可复现"))
     return findings

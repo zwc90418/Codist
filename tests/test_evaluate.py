@@ -60,8 +60,8 @@ class DeterminismTest(unittest.TestCase):
         for needle in ("2026-", drive_f, drive_c, str(ROOT)):
             self.assertNotIn(needle, text)
         machine = report["machine"]
-        self.assertEqual(machine["total"], 7)
-        self.assertEqual(machine["passed"], 7)
+        self.assertEqual(machine["total"], 8)
+        self.assertEqual(machine["passed"], 8)
         self.assertEqual(machine["failed"], 0)
         self.assertEqual(machine["pass_rate"], 1.0)
 
@@ -137,6 +137,19 @@ class EntrypointTest(unittest.TestCase):
         code, _, err = _run(["--root", str(EVALUATE / "bad"), "--json"])
         self.assertEqual(code, 2)
         self.assertIn("输入不可用", err)
+
+    def test_unparseable_drawing_exits_two_and_names_the_file(self) -> None:
+        code, _, err = _run(["--root", str(FIXTURES / "evaluate" / "bad-drawing"), "--json"])
+        self.assertEqual(code, 2)
+        self.assertIn("DRW-9999.md", err)
+        self.assertIn("解析失败", err)
+
+    def test_empty_tasks_cannot_report_one_hundred_percent(self) -> None:
+        report = run_chain(FIXTURES / "evaluate" / "empty-tasks")
+        checks = {item["id"]: item for item in report["machine"]["checks"]}
+        self.assertEqual(checks["drawing.tasks"]["status"], "fail")
+        self.assertLess(report["machine"]["pass_rate"], 1.0)
+        self.assertIn("tasks 为空", checks["drawing.tasks"]["detail"])
 
     def test_bad_prd_review_record_exits_two(self) -> None:
         root = FIXTURES / "prd-review"

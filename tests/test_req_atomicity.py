@@ -171,5 +171,41 @@ class RegistrationGateTest(unittest.TestCase):
         self.assertIn("评审记录", findings[0]["message"])
 
 
+class ProductionCallTest(unittest.TestCase):
+    """W-09/W-10：review_gate_atomicity 必须调用候选生成与结论门。"""
+
+    def test_wrapper_calls_candidate_generator_and_conclusion_gate(self) -> None:
+        from unittest import mock
+
+        from codist import evaluate
+
+        requirements = _prd()["requirements"]
+        # REQ-42 是机器候选（3 条验收），记录只给 REQ-41 结论 → 必须报缺结论。
+        record = {"atomicity": {"candidates": [
+            {"req_id": "REQ-41", "signals": ["source_refs"],
+             "conclusion": "keep", "reason": "单一判定"}]}}
+        findings = evaluate.review_gate_atomicity(record, requirements)
+        self.assertEqual(_codes(findings), ["E_DECISION_MISSING"])
+        self.assertIn("REQ-42", findings[0]["message"])
+        with mock.patch("codist.evaluate.atomicity_candidates", return_value=[]):
+            patched = evaluate.review_gate_atomicity(record, requirements)
+        self.assertEqual(patched, [])
+
+    def test_wrapper_calls_review_record_atomicity(self) -> None:
+        from unittest import mock
+
+        from codist import evaluate
+
+        requirements = _prd()["requirements"]
+        record = {"atomicity": {"candidates": [
+            {"req_id": "REQ-41", "signals": ["source_refs"],
+             "conclusion": "", "reason": ""}]}}
+        findings = evaluate.review_gate_atomicity(record, requirements)
+        self.assertIn("E_DECISION_INCOMPLETE", _codes(findings))
+        with mock.patch("codist.evaluate.review_record_atomicity", return_value=[]):
+            patched = evaluate.review_gate_atomicity(record, requirements)
+        self.assertEqual(patched, [])
+
+
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

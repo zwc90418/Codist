@@ -130,5 +130,37 @@ class GateAndReportTest(unittest.TestCase):
             run_chain(FIXTURES, FIXTURES / "bad" / "record.json")
 
 
+class ProductionCallTest(unittest.TestCase):
+    """W-14/W-15：review_gate_capabilities 必须调用两个纯函数。"""
+
+    def test_wrapper_calls_capability_and_blind_validators(self) -> None:
+        from unittest import mock
+
+        from codist import evaluate
+
+        drawings = [{"drawing_id": "DRW-9301", "tasks": [{
+            "task_id": "T01", "deliverables": [{
+                "id": "D-01", "produces": [{"kind": "capability", "ref": "cache"}]}]}]}]
+        record = {
+            "capabilities": [{"id": "queue", "name": "队列",
+                              "disposition": "infrastructure",
+                              "owner": "supervisor", "reason": "未生产"}],
+            "blind_extraction": {
+                "at": "2026-10-01T00:00:00Z",
+                "independence_declared": True,
+                "diff": [{"anchor": "demo/hidden#01", "kind": "misread",
+                          "disposition": "pending"}],
+            },
+        }
+        findings = evaluate.review_gate_capabilities(record, drawings)["findings"]
+        codes = _codes(findings)
+        self.assertIn("E_DELIVERABLE_NO_REQ", codes)
+        self.assertIn("E_DECISION_INCOMPLETE", codes)
+        with mock.patch("codist.evaluate.review_record_capabilities", return_value=[]), \
+                mock.patch("codist.evaluate.review_record_blind_extraction", return_value=[]):
+            patched = evaluate.review_gate_capabilities(record, drawings)["findings"]
+        self.assertEqual(patched, [])
+
+
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

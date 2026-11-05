@@ -2,9 +2,12 @@
   "architecture": {
     "verdicts": [
       {
-        "conclusion": "rejected",
+        "conclusion": "fit",
         "req_id": "REQ-931",
-        "rules": []
+        "rules": [
+          "R2",
+          "R5"
+        ]
       }
     ]
   },
@@ -54,7 +57,7 @@
     "candidates": [
       {
         "conclusion": "",
-        "reason": "",
+        "reason": "两条锚点指向同一决定，不需要拆分",
         "req_id": "REQ-931",
         "signals": [
           "source_refs"

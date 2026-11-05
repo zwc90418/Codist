@@ -53,6 +53,23 @@ def _strings(value: Any) -> list[str]:
     return [item for item in value if isinstance(item, str) and item.strip()] if isinstance(value, list) else []
 
 
+def statement_obligations(statement: Any) -> list[str]:
+    """把一条 REQ 正文切成可独立复核的业务义务（按 ``；`` / ``。``，去重保序）。
+
+    只做确定性切分，不做语义判断；供评审记录逐条引用“正文义务”，避免只拿 AC 局部判据
+    代替整条 REQ。太短的残句（<6 字）丢弃；最多保留 8 条。
+    """
+    if not isinstance(statement, str):
+        return []
+    parts: list[str] = []
+    for chunk in re.split(r"[；。]", statement):
+        text = " ".join(chunk.split()).strip(" ：:，,")
+        if len(text) < 6 or text in parts:
+            continue
+        parts.append(text)
+    return parts[:8]
+
+
 def atomicity_candidates(requirements: list[dict]) -> list[dict[str, Any]]:
     """REQ-78 的机器候选：四条信号任一命中即进待处置清单，不做语义判断。
 

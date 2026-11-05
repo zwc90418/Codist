@@ -62,14 +62,7 @@
     "diff": [],
     "independence_declared": true
   },
-  "capabilities": [
-    {
-      "disposition": "new_req",
-      "id": "cache",
-      "name": "缓存",
-      "ref": "REQ-951"
-    }
-  ],
+  "capabilities": [],
   "reviewer": {
     "by": "codex",
     "read_first_extraction": false,

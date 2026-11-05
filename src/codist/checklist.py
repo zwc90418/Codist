@@ -28,6 +28,8 @@ from pathlib import Path
 from typing import Any
 
 from .drawing_codes import drawing_finding
+from .drawing_parse import parse_document as parse_drawing_document
+from .drawing_schema import drawing_hash
 from .plan_model import load_prd
 
 QUESTIONS: tuple[str, ...] = ("属主", "错误码", "顺序", "幂等", "锁", "配置", "确定性", "证据")
@@ -491,9 +493,10 @@ def unclaimed_capabilities(
 ) -> list[dict[str, str]]:
     """仓库级棘轮：基线之外的每个能力都必须有 REQ/AC 认领或 infrastructure 登记。
 
-    ``claims`` 的形状：``{capability: {"refs": ["REQ-xx", ...]}}`` 或
-    ``{capability: {"infrastructure": {"owner": ..., "reason": ...}}}``。返回
-    ``E_DELIVERABLE_NO_REQ``（与 REQ-62 的“交付物必须有主”同一出口）。
+    ``claims`` 由 :func:`repo_capability_claims` 从**真实仓库**派生（PRD rev17 的
+    REQ/AC 文本 + 已注册图纸的 ``produces[]``/infrastructure）；测试夹具只用于反例，
+    不得用夹具冒充仓库认领。返回 ``E_DELIVERABLE_NO_REQ``（与 REQ-62 的“交付物必须
+    有主”同一出口）。
     """
     claims = claims or {}
     frozen = {str(item) for item in baseline}
@@ -512,6 +515,247 @@ def unclaimed_capabilities(
                 "code": "E_DELIVERABLE_NO_REQ", "path": f"/capability/{capability}",
                 "message": (f"REQ-63：新增能力 {capability} 没有 REQ/AC 认领，"
                             "也没有任何已注册图把它登记成 infrastructure"),
+            })
+    return findings
+
+
+# --------------------------------------------------------------------------- #
+# REQ-63 claimed_by：基线条目的真实仓库解析（不接受“基线自身”当认领）
+# --------------------------------------------------------------------------- #
+
+CLAIM_REQ = re.compile(r"^(REQ-\d+)$")
+CLAIM_AC = re.compile(r"^(AC-\d+)$")
+CLAIM_INFRA = re.compile(r"^infrastructure:(DRW-\d{4})/(T\d+)$")
+
+
+def capability_tokens(capability: str) -> list[str]:
+    """把能力 id 还原成能在 PRD 正文里检索的 token（模块 / 子命令 / 开关 / 码名）。"""
+    if capability.startswith("code:"):
+        return [capability[len("code:"):]]
+    if not capability.startswith("cli:"):
+        return [capability]
+    body = capability[len("cli:"):]
+    if "#" not in body:
+        return [body]
+    module, rest = body.split("#", 1)
+    if rest.startswith("opt:"):
+        return [module, rest[len("opt:"):]]
+    return [module, rest]
+
+
+def _prd_text_index(prd: dict[str, Any]) -> dict[str, str]:
+    """``REQ/AC id → 可检索正文``。"""
+    index: dict[str, str] = {}
+    for req in prd.get("requirements") or []:
+        if isinstance(req, dict) and _text(req.get("req_id")):
+            index[_text(req["req_id"])] = json.dumps(req, ensure_ascii=False, sort_keys=True)
+    for ac in prd.get("acceptance") or []:
+        if isinstance(ac, dict) and _text(ac.get("ac_id")):
+            index[_text(ac["ac_id"])] = json.dumps(ac, ensure_ascii=False, sort_keys=True)
+    return index
+
+
+def _task_production(task: dict[str, Any]) -> set[str]:
+    """一个 task 的 ``produces[]`` / ``deliverables[].produces[]`` / infrastructure 能力名。"""
+    names: set[str] = set()
+    for key in ("produces", "deliverables"):
+        for item in task.get(key) or []:
+            if not isinstance(item, dict):
+                continue
+            produced = item.get("produces") if key == "deliverables" else item
+            for row in produced if isinstance(produced, list) else []:
+                if isinstance(row, dict):
+                    for field in ("id", "name", "ref"):
+                        if _text(row.get(field)):
+                            names.add(_text(row[field]))
+            infra = item.get("infrastructure")
+            if isinstance(infra, dict) and _text(infra.get("capability")):
+                names.add(_text(infra["capability"]))
+    return names
+
+
+def registered_drawings(root: str | Path = ".") -> list[tuple[str, dict[str, Any]]]:
+    """``drawings/DRW-*.md`` 中与 ``drawings/REGISTRY.json`` 精确命中的图。
+
+    命中条件是 ``(drawing_id, revision, drawing_hash)`` 三元组全部相等；只按 id 或
+    只按 revision 命中都不算。没有 registry 的临时根返回空表（不能把“在盘上”当注册）。
+    """
+    from .drawing_registry import load_registry
+
+    try:
+        entries = load_registry(root)
+    except (OSError, ValueError, RuntimeError):
+        return []
+    exact = {
+        (entry.get("drawing_id"), entry.get("revision"), entry.get("drawing_hash"))
+        for entry in entries if isinstance(entry, dict)
+    }
+    result: list[tuple[str, dict[str, Any]]] = []
+    directory = Path(root) / "drawings"
+    if not directory.is_dir():
+        return result
+    for path in sorted(directory.glob("DRW-*.md")):
+        try:
+            block, findings = parse_drawing_document(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError):
+            continue
+        if block is None or findings:
+            continue
+        try:
+            digest = drawing_hash(block)
+        except (TypeError, ValueError, KeyError):
+            continue
+        key = (block.get("drawing_id"), block.get("revision"), digest)
+        if key in exact:
+            result.append((_text(block.get("drawing_id")), block))
+    return result
+
+
+def repo_capability_claims(root: str | Path = ".") -> dict[str, dict[str, Any]]:
+    """从真实仓库建立能力认领索引（REQ-63 的消费者）。
+
+    两类来源，任一成立即算认领：
+
+    - PRD 正文：能力 token 出现在某条 REQ/AC 的机器块文本里 → ``refs``；
+    - 已注册图纸：能力出现在该图 ``produces[]`` / infrastructure 里 → ``infrastructure``。
+    """
+    from .prd_parse import parse_document as parse_prd_document
+
+    prd: dict[str, Any] | None = None
+    directory = Path(root) / "prd"
+    for path in sorted(directory.glob("*.md")) if directory.is_dir() else []:
+        try:
+            block, findings = parse_prd_document(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError):
+            continue
+        if block is not None and not findings:
+            prd = block
+            break
+    index = _prd_text_index(prd or {})
+    claims: dict[str, dict[str, Any]] = {}
+    for capability in enumerate_inventory(root):
+        tokens = capability_tokens(capability)
+        # 带 ``#`` 的 CLI 能力必须由**具体子命令/开关 token** 认领；模块名出现一次
+        # 不能给同一模块下所有未来开关兜底（否则新增开关只靠模块名就洗白）。
+        if capability.startswith("cli:") and "#" in capability:
+            tokens = tokens[1:]
+        refs = sorted({
+            ref for ref, text in index.items()
+            if any(token and token in text for token in tokens)
+        })
+        if refs:
+            claims[capability] = {"refs": refs}
+    for drawing_id, block in registered_drawings(root):
+        for task in block.get("tasks") or []:
+            if not isinstance(task, dict) or not _text(task.get("task_id")):
+                continue
+            for capability in _task_production(task):
+                entry = claims.setdefault(capability, {})
+                entry.setdefault("infrastructure", {
+                    "owner": _text(task.get("task_id")),
+                    "reason": f"{drawing_id}/{_text(task.get('task_id'))} produces",
+                })
+    return claims
+
+
+def capability_claim_issues(
+    items: Any,
+    prd: dict[str, Any] | None,
+    drawings: list[tuple[str, dict[str, Any]]] | None = None,
+) -> list[dict[str, str]]:
+    """逐条解析基线 ``claimed_by``：REQ/AC 必须在 PRD rev17 里被 acceptance 覆盖，
+    infrastructure 必须在**已注册图纸**的某个 task 的 produces/infrastructure 里。
+
+    返回 ``{code,path,message}``；空列表即每条都能落到真实仓库对象上。
+    """
+    findings: list[dict[str, str]] = []
+    prd = prd or {}
+    requirements = {
+        _text(req.get("req_id")): req for req in prd.get("requirements") or []
+        if isinstance(req, dict) and _text(req.get("req_id"))
+    }
+    acceptance = {
+        _text(ac.get("ac_id")): ac for ac in prd.get("acceptance") or []
+        if isinstance(ac, dict) and _text(ac.get("ac_id"))
+    }
+    referenced: set[str] = set()
+    for req in requirements.values():
+        refs = req.get("acceptance")
+        if isinstance(refs, list):
+            referenced.update(_text(ref) for ref in refs if _text(ref))
+    drawing_index = {
+        drawing_id: block for drawing_id, block in (drawings or [])
+    }
+    for index, item in enumerate(items if isinstance(items, list) else []):
+        capability = _text(item.get("capability")) if isinstance(item, dict) else ""
+        path = f"/items/{index}/claimed_by"
+        claim = _text(item.get("claimed_by")) if isinstance(item, dict) else ""
+        if not capability:
+            findings.append({"code": "E_FIELD_MISSING", "path": f"/items/{index}",
+                             "message": "REQ-63：基线条目缺 capability"})
+            continue
+        if not claim:
+            findings.append({
+                "code": "E_FIELD_MISSING", "path": path,
+                "message": f"REQ-63：{capability} 缺 claimed_by（REQ-xx / AC-xx / "
+                           "infrastructure:DRW-xxxx/Txx）",
+            })
+            continue
+        req_match, ac_match, infra_match = (
+            CLAIM_REQ.fullmatch(claim), CLAIM_AC.fullmatch(claim), CLAIM_INFRA.fullmatch(claim),
+        )
+        if req_match:
+            req = requirements.get(claim)
+            links = req.get("acceptance") if isinstance(req, dict) else None
+            if req is None:
+                findings.append({
+                    "code": "E_DELIVERABLE_NO_REQ", "path": path,
+                    "message": f"REQ-63：{capability} 的 claimed_by {claim} 不在 PRD rev17 里",
+                })
+            elif not isinstance(links, list) or not links or any(
+                    _text(ref) not in acceptance for ref in links if _text(ref)):
+                findings.append({
+                    "code": "E_DELIVERABLE_NO_REQ", "path": path,
+                    "message": (f"REQ-63：{capability} 的 claimed_by {claim} 没有被 "
+                                "PRD rev17 的 acceptance 链接完整覆盖"),
+                })
+        elif ac_match:
+            if claim not in acceptance or claim not in referenced:
+                findings.append({
+                    "code": "E_DELIVERABLE_NO_REQ", "path": path,
+                    "message": (f"REQ-63：{capability} 的 claimed_by {claim} 不是 "
+                                "PRD rev17 里被 REQ acceptance 链接覆盖的 AC"),
+                })
+        elif infra_match:
+            drawing_id, task_id = infra_match.group(1), infra_match.group(2)
+            block = drawing_index.get(drawing_id)
+            task = next(
+                (row for row in (block or {}).get("tasks") or []
+                 if isinstance(row, dict) and row.get("task_id") == task_id),
+                None,
+            )
+            if block is None:
+                findings.append({
+                    "code": "E_DELIVERABLE_NO_REQ", "path": path,
+                    "message": (f"REQ-63：{capability} 的 claimed_by {claim} 指向的 "
+                                f"{drawing_id} 不是已注册图纸"),
+                })
+            elif task is None:
+                findings.append({
+                    "code": "E_DELIVERABLE_NO_REQ", "path": path,
+                    "message": f"REQ-63：{drawing_id} 没有 task {task_id}",
+                })
+            elif capability not in _task_production(task):
+                findings.append({
+                    "code": "E_DELIVERABLE_NO_REQ", "path": path,
+                    "message": (f"REQ-63：{drawing_id}/{task_id} 的 produces[]/infrastructure "
+                                f"里没有 {capability}"),
+                })
+        else:
+            findings.append({
+                "code": "E_FIELD_OUT_OF_RANGE", "path": path,
+                "message": (f"REQ-63：claimed_by {claim!r} 只能是 REQ-xx / AC-xx / "
+                            "infrastructure:DRW-xxxx/Txx"),
             })
     return findings
 

@@ -1,13 +1,15 @@
 """AC-82 / REQ-63：公共能力覆盖棘轮（DRW-0013 T01）。
 
-六组断言，全部离线、确定性：
+断言全部离线、确定性：
 
 1. 冻结基线集合 == 当前枚举集合（码表 + 各 CLI subparsers/开关）；
-2. 新增未认领的码被拒，补 REQ/AC 认领后放行；
-3. 本图引入的未认领开关/子命令被拒，登记 infrastructure 后放行；
-4. 把冻结基线整批再登记成 infrastructure 被拒；
-5. 同一 owner 第 11 条 infrastructure 被拒；
-6. 基线内既有条目与旧图只写 owner/reason 的交付物不影响注册。
+2. 每条基线都要有可复核的 ``claimed_by``：REQ/AC 必须真实存在于 PRD rev17 且被
+   acceptance 链接覆盖，或指向已注册图纸的 produces/infrastructure；
+3. 新增未认领能力被拒（认领索引从**真实 PRD/已注册图纸**派生，不用测试夹具冒充）；
+4. 本图引入的未认领开关/子命令被拒，登记 infrastructure 后放行；
+5. 把冻结基线整批再登记成 infrastructure 被拒；
+6. 同一 owner 第 11 条 infrastructure 被拒；
+7. 基线内既有条目与旧图只写 owner/reason 的交付物不影响注册。
 """
 
 from __future__ import annotations
@@ -19,19 +21,27 @@ import unittest
 from pathlib import Path
 
 from codist import drawing
+from codist.canonical import content_hash
 from codist.checklist import (
     BASELINE_SCHEMA,
+    capability_claim_issues,
     capability_ratchet,
     check_capabilities,
     enumerate_inventory,
     load_baseline,
+    registered_drawings,
+    repo_capability_claims,
     unclaimed_capabilities,
 )
 from codist.drawing_parse import parse_document
+from codist.prd_parse import parse_document as parse_prd
 
 from tests.support import ROOT
 
 FIXTURES = ROOT / "tests" / "fixtures" / "capability-trace"
+#: 冻结快照：任何条目的增删改（含 claimed_by/owner/due）都必须同时改这个常量。
+#: 这样“新增能力 + 同步追加基线”不可能悄悄通过，至少会在测试 diff 里留下第二处修改。
+FROZEN_BASELINE_DIGEST = "9cd3b2433162a45b1a0412c852aeb8e846369d53707004e1af5f67e367b2ff82"
 
 
 def _json(path: Path) -> dict:
@@ -48,6 +58,12 @@ def _block(path: Path) -> dict:
     return block
 
 
+def _prd() -> dict:
+    block, findings = parse_prd((ROOT / "prd" / "PRD-0001.md").read_text(encoding="utf-8"))
+    assert block is not None and not findings, findings
+    return block
+
+
 class BaselineMatchesEnumerationTest(unittest.TestCase):
     def test_baseline_is_exactly_the_current_inventory(self) -> None:
         items, error = load_baseline(ROOT)
@@ -57,7 +73,7 @@ class BaselineMatchesEnumerationTest(unittest.TestCase):
         current = set(enumerate_inventory())
         self.assertEqual(baseline, current, "基线必须与当前枚举逐条相等，不能随手加条目洗掉新能力")
 
-    def test_every_baseline_item_has_owner_and_due(self) -> None:
+    def test_every_baseline_item_has_owner_due_and_claimed_by(self) -> None:
         data = _json(ROOT / "docs" / "capability-baseline.json")
         self.assertEqual(data["schema"], BASELINE_SCHEMA)
         self.assertEqual(data["ratchet"]["total"], len(data["items"]))
@@ -65,47 +81,126 @@ class BaselineMatchesEnumerationTest(unittest.TestCase):
             self.assertIn(item["kind"], {"code", "cli"})
             self.assertTrue(item["owner"].strip())
             self.assertTrue(item["due"].strip())
+            self.assertTrue(item["claimed_by"].strip(), item["capability"])
+
+    def test_baseline_is_frozen_snapshot(self) -> None:
+        data = _json(ROOT / "docs" / "capability-baseline.json")
+        self.assertEqual(
+            content_hash(data["items"]), FROZEN_BASELINE_DIGEST,
+            "基线是冻结快照：加条目/改 claimed_by 都必须显式更新冻结摘要",
+        )
+        grown = data["items"] + [{
+            "capability": "code:E_SNEAKED", "claimed_by": "REQ-01",
+            "due": "M4", "kind": "code", "owner": "supervisor",
+        }]
+        self.assertNotEqual(content_hash(grown), FROZEN_BASELINE_DIGEST)
+
+    def test_every_claimed_by_resolves_to_real_prd_or_registered_drawing(self) -> None:
+        items, error = load_baseline(ROOT)
+        self.assertEqual(error, "")
+        assert items is not None
+        issues = capability_claim_issues(items, _prd(), registered_drawings(ROOT))
+        self.assertEqual(issues, [], issues)
+
+    def test_claim_resolution_rejects_unknown_and_unregistered_targets(self) -> None:
+        prd = _prd()
+        drawings = registered_drawings(ROOT)
+        bad = [
+            {"capability": "code:E_SAMPLE", "claimed_by": "REQ-9999"},
+            {"capability": "code:E_SAMPLE", "claimed_by": "AC-9999"},
+            {"capability": "code:E_SAMPLE", "claimed_by": "infrastructure:DRW-9999/T01"},
+            {"capability": "code:E_SAMPLE", "claimed_by": "nowhere"},
+            {"capability": "code:E_SAMPLE", "claimed_by": ""},
+        ]
+        issues = capability_claim_issues(bad, prd, drawings)
+        self.assertEqual(len(issues), len(bad))
+        self.assertTrue(all(item["code"] in {
+            "E_FIELD_MISSING", "E_FIELD_OUT_OF_RANGE", "E_DELIVERABLE_NO_REQ",
+        } for item in issues))
+
+    def test_infrastructure_claim_must_be_produced_by_that_task(self) -> None:
+        drawings = registered_drawings(ROOT)
+        ok = [{"capability": "codist.flow_model",
+               "claimed_by": "infrastructure:DRW-0011/T01"}]
+        self.assertEqual(capability_claim_issues(ok, _prd(), drawings), [])
+        wrong = [{"capability": "codist.flow_model",
+                  "claimed_by": "infrastructure:DRW-0011/T05"}]
+        self.assertEqual(_codes(capability_claim_issues(wrong, _prd(), drawings)),
+                         ["E_DELIVERABLE_NO_REQ"])
 
 
 class RepoLevelRatchetTest(unittest.TestCase):
-    """码表级枚举：新增能力要么被 REQ/AC 认领，要么被某张图登记成 infrastructure。"""
+    """码表级枚举：认领索引来自真实 PRD + 已注册图纸，不用夹具冒充。"""
 
     def setUp(self) -> None:
-        self.inventory = _json(FIXTURES / "inventory.json")["items"]
-        baseline = _json(FIXTURES / "baseline.json")
-        self.baseline = [item["capability"] for item in baseline["items"]]
-        self.claims = _json(FIXTURES / "claims.json")["claims"]
+        self.inventory = enumerate_inventory(ROOT)
+        items, error = load_baseline(ROOT)
+        self.assertEqual(error, "")
+        assert items is not None
+        self.items = items
+        self.baseline = [item["capability"] for item in items]
+        self.claims = repo_capability_claims(ROOT)
 
-    def test_unclaimed_new_code_is_rejected(self) -> None:
-        findings = unclaimed_capabilities(self.inventory + ["code:E_NEW"], self.baseline, self.claims)
-        self.assertEqual(_codes(findings), [])
-        unclaimed = unclaimed_capabilities(
-            self.inventory + ["code:E_NEW_UNCLAIMED"], self.baseline, self.claims
-        )
-        self.assertEqual(_codes(unclaimed), ["E_DELIVERABLE_NO_REQ"])
-        self.assertIn("code:E_NEW_UNCLAIMED", unclaimed[0]["message"])
-
-    def test_req_claim_makes_a_new_code_pass(self) -> None:
-        findings = unclaimed_capabilities(
-            self.inventory + ["code:E_NEW"], self.baseline, self.claims
-        )
+    def test_real_claims_leave_the_frozen_baseline_green(self) -> None:
+        findings = unclaimed_capabilities(self.inventory, self.baseline, self.claims)
         self.assertEqual(findings, [])
 
-    def test_unclaimed_new_switch_is_rejected_and_infrastructure_makes_it_pass(self) -> None:
-        switch = "cli:codist.sample#opt:--new"
-        self.assertEqual(
-            _codes(unclaimed_capabilities(self.inventory + [switch], self.baseline, self.claims)),
-            [],
+    def test_new_code_without_a_real_claim_is_rejected(self) -> None:
+        findings = unclaimed_capabilities(
+            self.inventory + ["code:E_NEW_UNCLAIMED"], self.baseline, self.claims
         )
-        other = "cli:codist.sample#opt:--other"
-        rejected = unclaimed_capabilities(self.inventory + [other], self.baseline, self.claims)
-        self.assertEqual(_codes(rejected), ["E_DELIVERABLE_NO_REQ"])
-        self.assertIn(other, rejected[0]["message"])
+        self.assertEqual(_codes(findings), ["E_DELIVERABLE_NO_REQ"])
+        self.assertIn("code:E_NEW_UNCLAIMED", findings[0]["message"])
 
-    def test_new_subcommand_without_claim_is_rejected(self) -> None:
-        subcommand = "cli:codist.sample#bogus"
-        rejected = unclaimed_capabilities(self.inventory + [subcommand], self.baseline, {})
-        self.assertEqual(_codes(rejected), ["E_DELIVERABLE_NO_REQ"])
+    def test_real_req_claim_makes_a_removed_baseline_item_pass(self) -> None:
+        claimed = next(
+            capability for capability in self.claims
+            if self.claims[capability].get("refs") and capability in self.baseline
+        )
+        baseline = [item for item in self.baseline if item != claimed]
+        findings = unclaimed_capabilities(self.inventory, baseline, self.claims)
+        self.assertEqual(findings, [], claimed)
+
+    def test_registered_drawing_infrastructure_claim_counts(self) -> None:
+        capability = "codist.flow_model"
+        self.assertEqual(
+            _codes(unclaimed_capabilities([capability], [], {})),
+            ["E_DELIVERABLE_NO_REQ"],
+        )
+        self.assertEqual(
+            unclaimed_capabilities([capability], [], self.claims), [],
+            self.claims.get(capability),
+        )
+
+    def test_new_flag_is_not_claimed_by_module_name_only(self) -> None:
+        probe = "cli:codist.drawing#opt:--unapproved-b1c-probe"
+        self.assertNotIn(probe, self.claims,
+                         "模块名在 PRD 里出现，不能给同模块下任意新开关兜底")
+        self.assertEqual(
+            _codes(unclaimed_capabilities([probe], self.baseline, self.claims)),
+            ["E_DELIVERABLE_NO_REQ"],
+        )
+
+    def test_unrelated_real_req_does_not_claim_a_new_code(self) -> None:
+        probe = "code:E_B1CFIX_UNCLAIMED"
+        self.assertNotIn(probe, self.claims)
+        self.assertEqual(
+            _codes(unclaimed_capabilities([probe], self.baseline, self.claims)),
+            ["E_DELIVERABLE_NO_REQ"],
+        )
+
+    def test_fixture_claims_are_not_a_repo_claim(self) -> None:
+        fixture = _json(FIXTURES / "claims.json")["claims"]
+        fake = "code:E_NEW"  # 只在夹具 claims.json 里被认领
+        self.assertNotIn(fake, self.claims)
+        self.assertEqual(
+            _codes(unclaimed_capabilities([fake], [], fixture)),
+            [],  # 夹具确实能让它过——正因如此不能拿夹具当仓库消费者
+        )
+        self.assertEqual(
+            _codes(unclaimed_capabilities([fake], [], self.claims)),
+            ["E_DELIVERABLE_NO_REQ"],
+        )
 
 
 class DrawingRatchetTest(unittest.TestCase):

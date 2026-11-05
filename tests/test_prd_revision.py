@@ -38,7 +38,7 @@ from codist.prd_revision import (
     stale_drawings,
 )
 
-from tests.support import ROOT
+from tests.support import ROOT, write_review_record
 
 FIXTURES = ROOT / "tests" / "fixtures" / "prd-revision"
 
@@ -317,13 +317,20 @@ def _codes(findings: list[dict[str, str]]) -> list[str]:
 
 
 def _base_root(root: Path, *, latest: dict | None = None, artifacts=()) -> dict:
-    """建一个最小项目根：PRD（最新 rev2、旧版 rev1）+ 默认 plan（M1）。"""
+    """建一个最小项目根：PRD（最新 rev2、旧版 rev1）+ 默认 plan（M1）。
+
+    同时为 rev1 / rev2 各写一份评审记录：该 PRD 版本已注册、但测试根不会真的注册
+    图，REQ-78–81 的评审门需要记录才能放行（记录本身由 ``tests.test_review_record``
+    单独覆盖）。
+    """
     rev1 = _prd_machine(1)
     rev2 = _prd_machine(2, statement_42="REQ-42：新 revision 必须钉最新。")
     latest = latest if latest is not None else rev2
     _write_prd(root, latest, artifacts if artifacts else ((1, rev1),))
     _write_plan(root)
     (root / "drawings").mkdir(parents=True, exist_ok=True)
+    write_review_record(root, rev1)
+    write_review_record(root, latest)
     return {"rev1": rev1, "rev2": rev2, "latest": latest}
 
 
@@ -1015,6 +1022,7 @@ class OutputTest(unittest.TestCase):
             rev1 = _prd_machine(1)
             _write_prd(root, rev1, artifacts=())
             _write_plan(root)
+            write_review_record(root, rev1)
             _write_drawing(root, _drawing_block(prd_hash_value=prd_hash(rev1)))
             code, out, _ = _run(["scan", "--root", str(root)])
         self.assertEqual(code, 0)

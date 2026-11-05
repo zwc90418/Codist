@@ -1,5 +1,11 @@
 # B1c 报告：DRW-0013「M3 治理与评审判据」候选
 
+> **B1c-fix 注（2026-11-05）**：本文件 §6 的注册步骤已被
+> `dispatch/M3/B1c-fix/report.md` 取代。正式命令一律 **strict**（不再使用
+> `--no-strict`）；旧 `drawing_hash = 81a2e28f…` 与“严格门只剩 8 条
+> `E_AC_UNREACHABLE`”是 B5a 之前的历史状态，已废止。当前候选 hash 与注册步骤以
+> `dispatch/M3/B1c-fix/report.md` 为准。
+
 - 轮次：B1c（只做 DRW-0013 候选；不改 `drawings/**`，不写账本、不写 Git）。
 - 时间：2026-11-05（Asia/Shanghai）。
 - 产物：本报告 + `DRW-0013.candidate.md` + `codex-task.md` / `codex-task-short.md` +
@@ -130,20 +136,18 @@ REQ-44 的干跑交给了一个没有出图上下文的只读复核者（子代�
    Get-Content dispatch/M3/B1c/codex-task.md -Raw -Encoding UTF8 | codex exec -m gpt-6-astra -c model_reasoning_effort="high" -s read-only -C <仓库根> -o dispatch/M3/B1c/codex.md -
    ```
    把 P0/P1 改到 0；若只能跑短版，用 `codex-task-short.md`（同参数），但**必须**另跑一次完整版才算过。
-2. 复核图纸级门：
-   `py -m codist.drawing check --stage list dispatch/M3/B1c/DRW-0013.candidate.md --root <根> --no-strict` → 期望 exit 0。
-3. **先补实现，再走 full**：8 条 `E_AC_UNREACHABLE` 要求先落
-   `tests/test_code_capability_trace.py`、`test_prd_revision_impact.py`、`test_evaluate.py`、
-   `test_req_atomicity.py`、`test_req_architecture_fit.py`、`test_hidden_requirements.py`、
-   `test_blind_extraction.py`、`test_arch_novice.py` 与 `src/codist/evaluate.py`（B5 的 T01–T06）。
-   这与 B1a 的顺序问题同型：B1a 当年也是等 B2a 落了 `codist.flow` 才转 0。**不要**为了注册放宽 strict。
+2. 复核图纸级门（B1c-fix 后正式命令，strict）：
+   `py -m codist.drawing check --stage list dispatch/M3/B1c/DRW-0013.candidate.md --root <根>` → 期望 exit 0。
+3. **先补实现，再走 full**：B5a 已落 `src/codist/evaluate.py` 与八个测试文件，strict 门现在
+   exit 0；若从旧快照复跑仍见 8 条 `E_AC_UNREACHABLE`，说明缺的是 B5a 产物，不是放宽 strict 的理由。
 4. 应用候选：把 `dispatch/M3/B1c/DRW-0013.candidate.md` 整份复制为 `drawings/DRW-0013.md`（含围栏，机器块一字不改）。
 5. 在机器块加 `confirmation`：`by` 用 `operator`，或 `supervisor` + 非空 `capability_ref`；`at` 用实际签名时间；
-   `drawing_hash` 用 `81a2e28f1b184e96f99e4b5e4750465a13201b305f2c475545be88c6b4a17d6a`（签名不进 hash）。
+   `drawing_hash` 以 `dispatch/M3/B1c-fix/report.md` 的当前值为准（该报告记完整值与前 8 位），
+   旧 `81a2e28f…` 已废止。
 6. 复跑 `py -m codist.drawing check --stage full drawings/DRW-0013.md --root <根>` → 期望 exit 0；
    随后按现有注册链落 `drawing.validated`。
 7. 复跑 `py -m codist.drawing audit DRW-0013 --root <根> --json` → 期望 `findings: []`。
-8. 干跑文件已按首次注册门写好：`dispatch/DRW-0013/dry-run.md`（`rev1` + `81a2e28f`，缺口 1–13 有处置）。
+8. 干跑文件已按首次注册门写好：`dispatch/DRW-0013/dry-run.md`（`rev1` + 当前 `1c0887e6`，缺口 1–22 有处置）。
 
 ## 7 遗留与提示
 

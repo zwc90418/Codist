@@ -50,6 +50,72 @@ def codes_of(findings: list[dict[str, str]]) -> list[str]:
     return [item["code"] for item in findings]
 
 
+def write_review_record(
+    root: Path,
+    prd_block: dict,
+    *,
+    at: str = "2026-01-01T00:00:00Z",
+) -> Path:
+    """给最小测试根写一份能过 REQ-78/79/80/81/89 的评审记录。
+
+    只服务“不该被评审门拦住”的既有测试根：原子性候选与架构 verdict 都从传入的
+    PRD 机器块生成；能力清单为空（测试根没有 produces）；差异清单为空。
+    """
+    from codist.prd_duplicates import atomicity_candidates
+
+    requirements = [
+        row for row in prd_block.get("requirements") or []
+        if isinstance(row, dict) and isinstance(row.get("req_id"), str)
+    ]
+    candidates = [
+        {"req_id": row["req_id"], "signals": row.get("signals") or ["source_refs"],
+         "conclusion": "keep", "reason": "测试夹具：单一判定，不需要拆分"}
+        for row in atomicity_candidates(requirements)
+    ]
+    verdicts = [
+        {"req_id": row["req_id"], "rules": ["R3"], "conclusion": "fit"}
+        for row in requirements
+    ]
+    record = {
+        "schema": "codist/prd-review@1",
+        "artifact": {
+            "kind": "prd",
+            "id": prd_block["prd_id"],
+            "rev": prd_block["revision"],
+            "hash": prd_hash(prd_block),
+        },
+        "reviewer": {"by": "codex", "read_prd": False, "read_first_extraction": False},
+        "atomicity": {"candidates": candidates},
+        "architecture": {"verdicts": verdicts},
+        "capabilities": [],
+        "blind_extraction": {
+            "at": at,
+            "independence_declared": True,
+            "diff": [],
+        },
+        "architecture_novice": {
+            "questions": [{"domain": "scale", "question": "规模？"}],
+            "recommendation": {"name": "monolith"},
+            "alternatives": [],
+            "cost_card": {"easy": "简单", "hard": "扩展", "revisit": "当 QPS > 1000"},
+            "unknown_answer": False,
+            "assumptions": [],
+            "high_tier": [],
+            "mode": "standard",
+        },
+    }
+    path = (
+        root / "reviews"
+        / f"{prd_block['prd_id']}.rev{prd_block['revision']}.review.json"
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(record, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8", newline="\n",
+    )
+    return path
+
+
 def drop_closed_milestone(root: Path, milestone: str = "M1") -> None:
     """把复制账本的当前段截断到指定里程碑收口之前，并删掉 HEAD 让读取面重建。
 
@@ -133,4 +199,14 @@ def copy_unclosed_root(directory: str | Path, *, milestone: str = "M1") -> Path:
         shutil.copytree(ROOT / name, root / name, ignore=ignore)
     shutil.copy2(ROOT / "OWNERS.json", root / "OWNERS.json")
     drop_closed_milestone(root, milestone)
+    # 截断账本会删掉历史 drawing.validated 的 prd pin；给每个已登记 PRD 版本补一份
+    # 形状合法的评审记录，让“未收口里程碑”测试不被 REQ-78–81 的门噪音干扰。
+    for artifact in sorted((root / "prd").glob("*.rev*.json")):
+        try:
+            data = json.loads(artifact.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        machine = data.get("machine") if isinstance(data, dict) else None
+        if isinstance(machine, dict):
+            write_review_record(root, machine)
     return root

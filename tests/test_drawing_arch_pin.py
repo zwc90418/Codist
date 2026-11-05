@@ -331,8 +331,26 @@ class ArchStaleScanTest(_PinRoot):
         (self.root / "prd" / "PRD-0001.md").write_text(
             sample_markdown(sample_block()), encoding="utf-8"
         )
-        # 已注册版本的图不再触发 REQ-78–81 的评审门（fail-closed：未注册才要求
-        # reviews/<PRD>.rev<n>.review.json）。这里造的是“PRD 已注册”的扫描根。
+        # 该版本已经被这张图钉住（图在 registry 里精确命中），评审门按“历史覆盖”跳过。
+        (self.root / "drawings" / "REGISTRY.json").write_text(
+            json.dumps({
+                "schema": "codist/drawing-registry@1",
+                "entries": [{
+                    "drawing_id": block["drawing_id"],
+                    "revision": block["revision"],
+                    "drawing_hash": content_hash({
+                        key: value for key, value in block.items()
+                        if key != "confirmation"
+                    }),
+                }],
+            }),
+            encoding="utf-8",
+        )
+        (self.root / "docs").mkdir()
+        (self.root / "docs" / "plan.milestones.json").write_text(
+            json.dumps({"milestones": [{"id": "M1", "after": []}]}),
+            encoding="utf-8",
+        )
         (self.root / "prd" / "REGISTRY.json").write_text(
             json.dumps({
                 "schema": "codist/prd-registry@1",
@@ -342,11 +360,6 @@ class ArchStaleScanTest(_PinRoot):
                     "prd_hash": prd_hash(sample_block()),
                 }],
             }),
-            encoding="utf-8",
-        )
-        (self.root / "docs").mkdir()
-        (self.root / "docs" / "plan.milestones.json").write_text(
-            json.dumps({"milestones": [{"id": "M1", "after": []}]}),
             encoding="utf-8",
         )
         for revision in range(1, latest_revision + 1):

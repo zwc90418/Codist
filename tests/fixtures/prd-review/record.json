@@ -48,7 +48,7 @@
     "waiver_reason": "单机工具，无并发"
   },
   "artifact": {
-    "hash": "17544b03b4fa524786a78d5ba527ee605e787948bd834c768e0f5580d3b8fe18",
+    "hash": "d86e6ab28732fb1ba231800d495ecf21e79c8dc4e98257f8d15d87ab0ba6d3fe",
     "id": "PRD-9201",
     "kind": "prd",
     "rev": 1

@@ -24,6 +24,7 @@ from codist.drawing_schema import check_structure, drawing_hash
 
 from tests.drawing_support import strict_drawing, two_task_drawing
 from tests import arch_support
+from tests.support import write_review_record
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "executability"
@@ -463,6 +464,7 @@ class FullStageCliTest(unittest.TestCase):
         )
         result = prd.register_file(root / "prd" / "PRD-0001.md", root=root)
         self.assertTrue(result["ok"], result.get("findings"))
+        write_review_record(root, self.prd_block)
         arch_support.install(root)
 
     def run_block(

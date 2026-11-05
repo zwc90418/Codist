@@ -30,10 +30,12 @@ from .checklist import (
     review_record_blind_extraction,
     review_record_capabilities,
 )
+from .drawing_codes import DRAWING_CODES
 from .drawing_parse import parse_document as parse_drawing_document
 from .drawing_prd import read_prd_block
 from .drawing_schema import is_dict, is_int, is_str
-from .prd_duplicates import atomicity_candidates, near
+from .prd_consistency import EXTRACTION_DISPOSITIONS
+from .prd_duplicates import atomicity_candidates, extraction_diff, near
 from .prd_parse import parse_document as parse_prd_document
 
 REPORT_SCHEMA = "codist/evaluate@1"
@@ -62,6 +64,11 @@ def _read_prd(base: Path) -> dict[str, Any]:
 
 
 def _read_drawings(base: Path) -> list[dict[str, Any]]:
+    """逐份解析 ``drawings/DRW-*.md``；**任何一份坏掉都是输入不合法（退 2）**。
+
+    旧实现把解析失败的图静默跳过，仍能报 100%；那会让坏图变成“不存在”。现在错误
+    点名文件与解析 finding，调用方无法把“少了一张图”当成通过。
+    """
     directory = base / "drawings"
     if not directory.is_dir():
         raise InputError("产物根缺 drawings/ 目录")
@@ -72,8 +79,13 @@ def _read_drawings(base: Path) -> list[dict[str, Any]]:
         except (OSError, UnicodeDecodeError) as exc:
             raise InputError(f"{path.name} 无法读取：{exc}") from exc
         block, findings = parse_drawing_document(text)
-        if block is not None and not findings:
-            blocks.append(block)
+        if block is None or findings:
+            detail = "；".join(
+                f"{item.get('code')} {item.get('path')}: {item.get('message')}"
+                for item in findings[:3]
+            ) or "机器块不可解析"
+            raise InputError(f"{path.name} 解析失败：{detail}")
+        blocks.append(block)
     if not blocks:
         raise InputError("drawings/ 下没有可解析的 codist-drawing 机器块")
     return blocks
@@ -117,12 +129,159 @@ def _load_record(path: Path) -> dict[str, Any]:
     return record
 
 
+def _prd_registration_event(
+    root: Path, prd_id: Any, revision: Any
+) -> dict[str, Any] | None:
+    from .ledger_store import Ledger, LedgerError
+
+    try:
+        events = Ledger(root).verified_events()
+    except (LedgerError, OSError, ValueError, RuntimeError):
+        return None
+    for event in events:
+        payload = event.get("payload") if is_dict(event) else None
+        if (is_dict(event) and event.get("type") == "prd.registered"
+                and is_dict(payload) and payload.get("prd_id") == prd_id
+                and payload.get("revision") == revision):
+            return event
+    return None
+
+
+def _prd_is_registered(root: Path, prd_id: Any, revision: Any) -> bool:
+    from .prd_registry import load_registry as load_prd_registry
+
+    try:
+        entries = load_prd_registry(root)
+    except (RuntimeError, OSError, ValueError):
+        entries = []
+    if any(
+        is_dict(entry) and entry.get("prd_id") == prd_id
+        and entry.get("revision") == revision
+        for entry in entries
+    ):
+        return True
+    return _prd_registration_event(root, prd_id, revision) is not None
+
+
+def _prd_registration_at(root: Path, prd_id: Any, revision: Any) -> str | None:
+    """该 ``(prd_id, rev)`` 的注册时刻：先读 ``prd/REGISTRY.json``，再读账本顶层 ``at``。"""
+    from .prd_registry import load_registry as load_prd_registry
+
+    try:
+        entries = load_prd_registry(root)
+    except (RuntimeError, OSError, ValueError):
+        entries = []
+    for entry in entries:
+        if (is_dict(entry) and entry.get("prd_id") == prd_id
+                and entry.get("revision") == revision
+                and is_str(entry.get("at"))):
+            return entry["at"]
+    event = _prd_registration_event(root, prd_id, revision)
+    if event is None:
+        return None
+    if is_str(event.get("at")):
+        return event["at"]
+    payload = event.get("payload")
+    return payload.get("at") if is_dict(payload) and is_str(payload.get("at")) else None
+
+
+def _architecture_sets(drawings: list[dict[str, Any]]) -> tuple[set[str], set[str], set[str]]:
+    """从图纸声明的 architecture 里取模块/层闭集，加上两张码表。"""
+    from .codes import CODES
+
+    modules: set[str] = set()
+    layers: set[str] = set()
+    for block in drawings:
+        arch = block.get("architecture")
+        if not is_dict(arch):
+            continue
+        for item in arch.get("modules") or []:
+            if is_dict(item) and is_str(item.get("id")):
+                modules.add(item["id"])
+            elif is_dict(item) and is_str(item.get("path_prefix")):
+                modules.add(str(item["path_prefix"]).rsplit("/", 1)[-1].removesuffix(".py"))
+        for item in arch.get("layers") or []:
+            if is_dict(item) and is_str(item.get("id")):
+                layers.add(item["id"])
+    codes = set(CODES) | set(DRAWING_CODES)
+    return modules, layers, codes
+
+
+def review_gate_atomicity(
+    record: dict[str, Any], requirements: list[dict[str, Any]]
+) -> list[dict[str, str]]:
+    """REQ-78 的评估器包装：先由机器生成候选，再交给 ``checklist`` 判结论。
+
+    注册口（``prd_revision.review_gate``）与报告口（``run_chain``）都调用本函数，
+    两条路径不会各写一套候选生成。
+    """
+    return review_record_atomicity(record, atomicity_candidates(requirements))
+
+
+def review_gate_architecture(
+    record: dict[str, Any],
+    requirements: list[dict[str, Any]],
+    drawings: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """REQ-79/89 的评估器包装：架构契合 warning + 每条 REQ 的 rules[] + 非专家问答。
+
+    ``fit_findings`` 只产生 ``severity=warn`` 的引用告警，不进入阻断 findings；它们
+    单独放在返回的 ``warnings`` 里，报告可见但不会把缺规则/结论的拒绝掩盖掉。
+    """
+    from .arch_review import fit_findings, minimal_mode, novice_choice
+
+    req_ids = [
+        item["req_id"] for item in requirements
+        if is_dict(item) and is_str(item.get("req_id"))
+    ]
+    modules, layers, codes = _architecture_sets(drawings)
+    warnings = fit_findings(requirements, modules, layers, codes)
+    findings = review_record_arch_fit(record, req_ids)
+    novice = record.get("architecture_novice")
+    findings.extend(novice_choice(novice))
+    findings.extend(minimal_mode(novice))
+    return {"findings": findings, "warnings": warnings}
+
+
+def review_gate_capabilities(
+    record: dict[str, Any],
+    drawings: list[dict[str, Any]],
+    *,
+    registered: bool = False,
+    registration_at: str | None = None,
+) -> dict[str, Any]:
+    """REQ-80/81 的评估器包装：中间能力归宿、独立抽取复核与差异复算。
+
+    ``produced`` 从**真实图纸**的 ``produces[]`` / infrastructure 索引派生，绝不再拿
+    评审记录自己的 ``capabilities[]`` 当生产者（那会让记录自证）。记录带
+    ``extractions{first,second}`` 时调用 :func:`prd_duplicates.extraction_diff` 复算，
+    报告里的 ``extraction_diff`` 是同一份确定性结果。
+    """
+    produced = _produced(drawings)
+    findings = review_record_capabilities(record, produced)
+    findings.extend(review_record_blind_extraction(
+        record, registered=registered, registration_at=registration_at
+    ))
+    segment = record.get("blind_extraction")
+    extractions = segment.get("extractions") if is_dict(segment) else None
+    diff = None
+    if is_dict(extractions) and isinstance(extractions.get("first"), (dict, list)) \
+            and isinstance(extractions.get("second"), (dict, list)):
+        diff = extraction_diff(extractions["first"], extractions["second"])
+    return {"findings": findings, "produced": sorted(produced), "extraction_diff": diff}
+
+
 def _record_findings(
     record: dict[str, Any],
     prd: dict[str, Any],
     drawings: list[dict[str, Any]],
-) -> list[dict[str, str]]:
-    """一条记录的全部形状判定；非空即「输入记录不合法」（退 2）。"""
+    root: Path,
+) -> tuple[list[dict[str, str]], list[dict[str, str]], dict[str, Any]]:
+    """一条记录的全部形状判定；返回 ``(findings, fit_warnings, capability_gate)``。
+
+    findings 非空即「输入记录不合法」（退 2）。三个 gate 包装函数由本函数调用，
+    因而每条报告路径都会真实走到 atomicity / architecture / capabilities。
+    """
     findings: list[dict[str, str]] = []
     artifact = record.get("artifact")
     prd_id, revision = prd.get("prd_id"), prd.get("revision")
@@ -157,17 +316,17 @@ def _record_findings(
                     "message": "REQ-81：reviewer 必须声明未读 PRD 与首次抽取结果（false）",
                 })
     requirements = prd.get("requirements") if isinstance(prd.get("requirements"), list) else []
-    req_ids = [item["req_id"] for item in requirements
-               if is_dict(item) and is_str(item.get("req_id"))]
-    findings.extend(review_record_atomicity(record, atomicity_candidates(requirements)))
-    findings.extend(review_record_arch_fit(record, req_ids))
-    findings.extend(review_record_capabilities(record, _produced(drawings)))
-    findings.extend(review_record_blind_extraction(record))
-    from .arch_review import minimal_mode, novice_choice
-
-    findings.extend(novice_choice(record.get("architecture_novice")))
-    findings.extend(minimal_mode(record.get("architecture_novice")))
-    return findings
+    findings.extend(review_gate_atomicity(record, requirements))
+    architecture = review_gate_architecture(record, requirements, drawings)
+    findings.extend(architecture["findings"])
+    registration_at = _prd_registration_at(root, prd_id, revision)
+    registered = _prd_is_registered(root, prd_id, revision)
+    capabilities = review_gate_capabilities(
+        record, drawings, registered=registered,
+        registration_at=registration_at,
+    )
+    findings.extend(capabilities["findings"])
+    return findings, architecture["warnings"], capabilities
 
 
 def _produced(drawings: list[dict[str, Any]]) -> set[str]:
@@ -225,6 +384,15 @@ def _machine_checks(
     add("prd.req_ac_links", links_ok, detail)
 
     add("drawing.present", bool(drawings), f"{len(drawings)} 张图可解析")
+    tasks_ok = True
+    tasks_detail = "每张图至少有一个任务"
+    for block in drawings:
+        tasks = block.get("tasks")
+        if not isinstance(tasks, list) or not tasks:
+            tasks_ok = False
+            tasks_detail = f"{block.get('drawing_id')} 的 tasks 为空；合法输入也不得报 100%"
+            break
+    add("drawing.tasks", tasks_ok, tasks_detail)
     plan_ok = True
     plan_detail = "图纸的 milestone 都在已确认划分里"
     milestone_ids = {item["id"] for item in milestones}
@@ -349,11 +517,12 @@ def _pending(
             for index, row in enumerate(extraction.get("diff") or []):
                 if not is_dict(row):
                     continue
-                disposition = str(row.get("disposition") or "").strip().lower()
-                if disposition in ("open", "pending", "todo", ""):
+                disposition = row.get("disposition")
+                if disposition not in EXTRACTION_DISPOSITIONS:
                     add(f"blind-extraction:{row.get('anchor') or index}", "blind_extraction",
                         [str(row.get("anchor") or index)],
-                        "独立抽取的差异还没处置完")
+                        "独立抽取的差异还没按闭集处置完：只能是 "
+                        + " / ".join(EXTRACTION_DISPOSITIONS))
         novice = record.get("architecture_novice")
         if is_dict(novice) and novice.get("unknown_answer") is True:
             for index, row in enumerate(novice.get("assumptions") or []):
@@ -375,9 +544,11 @@ def run_chain(root: str | Path = ".", record_path: str | Path | None = None) -> 
     baseline = _read_baseline(base)
     checks = _machine_checks(prd, drawings, milestones, baseline, base)
     record: dict[str, Any] | None = None
+    warnings: list[dict[str, str]] = []
+    gate: dict[str, Any] | None = None
     if record_path is not None:
         record = _load_record(Path(record_path))
-        findings = _record_findings(record, prd, drawings)
+        findings, warnings, gate = _record_findings(record, prd, drawings, base)
         if findings:
             detail = "；".join(
                 f"{item.get('code')} {item.get('path')}: {item.get('message')}"
@@ -409,6 +580,9 @@ def run_chain(root: str | Path = ".", record_path: str | Path | None = None) -> 
             "capabilities": list(record.get("capabilities") or []) if isinstance(record, dict) else [],
             "blind_extraction": _section(record, "blind_extraction"),
             "novice": _section(record, "architecture_novice"),
+            "architecture_warnings": warnings,
+            "capability_producers": gate["produced"] if isinstance(gate, dict) else [],
+            "extraction_diff": gate["extraction_diff"] if isinstance(gate, dict) else None,
             "pending": _pending(prd, record),
         },
     }

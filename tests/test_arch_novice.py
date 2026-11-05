@@ -151,6 +151,36 @@ class MinimalModeTest(unittest.TestCase):
         record["deployments"] = 2
         self.assertIn("E_FIELD_OUT_OF_RANGE", _codes(minimal_mode(record)))
 
+    def test_missing_concurrency_is_rejected(self) -> None:
+        record = _valid()
+        record.pop("concurrency")
+        findings = minimal_mode(record)
+        self.assertIn("E_DECISION_MISSING", _codes(findings))
+        self.assertTrue(any(item["path"].endswith("/concurrency") for item in findings))
+
+    def test_missing_deployments_is_rejected(self) -> None:
+        record = _valid()
+        record.pop("deployments")
+        findings = minimal_mode(record)
+        self.assertIn("E_DECISION_MISSING", _codes(findings))
+        self.assertTrue(any(item["path"].endswith("/deployments") for item in findings))
+
+    def test_no_concurrency_may_be_explicitly_named(self) -> None:
+        record = _valid()
+        record["concurrency"] = "single"
+        record["deployments"] = "single"
+        self.assertEqual(minimal_mode(record), [])
+
+    def test_invalid_types_are_rejected(self) -> None:
+        record = _valid()
+        record["concurrency"] = {"value": False}
+        record["deployments"] = True
+        findings = minimal_mode(record)
+        self.assertEqual(set(_codes(findings)), {"E_TYPE_MISMATCH"})
+        paths = {item["path"] for item in findings}
+        self.assertTrue(any(path.endswith("/concurrency") for path in paths))
+        self.assertTrue(any(path.endswith("/deployments") for path in paths))
+
     def test_missing_waiver_reason_is_rejected(self) -> None:
         record = _valid()
         record.pop("waiver_reason")

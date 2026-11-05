@@ -64,14 +64,40 @@
   },
   "blind_extraction": {
     "at": "2026-10-01T00:00:00Z",
-    "diff": [],
+    "diff": [
+      {
+        "anchor": "demo/hidden#01",
+        "disposition": "fixed",
+        "kind": "misread"
+      }
+    ],
+    "extractions": {
+      "first": {
+        "requirements": [
+          {
+            "anchor": "demo/hidden#01",
+            "text": "独立抽取原文"
+          }
+        ]
+      },
+      "second": {
+        "requirements": [
+          {
+            "anchor": "demo/hidden#01",
+            "text": "独立抽取原文，但有偏差"
+          }
+        ]
+      }
+    },
     "independence_declared": true
   },
   "capabilities": [
     {
       "disposition": "infrastructure",
       "id": "queue",
-      "name": "队列"
+      "name": "队列",
+      "owner": "supervisor",
+      "reason": "未生产"
     }
   ],
   "reviewer": {

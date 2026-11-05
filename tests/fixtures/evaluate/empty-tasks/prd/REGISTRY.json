@@ -1,0 +1,11 @@
+{
+  "entries": [
+    {
+      "at": "2026-11-01T00:00:00Z",
+      "prd_hash": "0265ceab3159cc04049716202f0b9289676f3904d6075ccedfd6071262bc8942",
+      "prd_id": "PRD-9101",
+      "revision": 1
+    }
+  ],
+  "schema": "codist/prd-registry@1"
+}
