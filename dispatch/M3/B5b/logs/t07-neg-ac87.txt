@@ -1,0 +1,5 @@
+$ py -m codist.evaluate --root tests/fixtures/evaluate/bad --json
+EXIT=2
+
+[stderr]
+codist.evaluate: 输入不可用：产物根缺 drawings/ 目录

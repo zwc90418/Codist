@@ -1,0 +1,12 @@
+$ py -m codist.prd_revision scan --root tests/fixtures/prd-revision-impact
+EXIT=0
+pass
+impact: PRD-9001 rev2→rev3
+  statement: -
+  criterion: AC-904
+  verify: -
+  acceptance: REQ-901
+  source_refs: REQ-902
+  glossary: REQ-901, REQ-902, REQ-903
+  out_of_scope: REQ-901, REQ-902, REQ-903
+  changed_refs: req=REQ-901, REQ-902, REQ-903; ac=AC-904

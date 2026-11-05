@@ -1,0 +1,5 @@
+$ py -m codist.evaluate --root tests/fixtures/prd-review/bad --record tests/fixtures/prd-review/bad/arch-fit/record.json --json
+EXIT=2
+
+[stderr]
+codist.evaluate: 输入不可用：评审记录不合法（E_DECISION_INCOMPLETE /architecture/verdicts/0/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22））

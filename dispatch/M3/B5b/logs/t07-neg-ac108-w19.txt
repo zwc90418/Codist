@@ -1,0 +1,5 @@
+$ py -m codist.evaluate --root tests/fixtures/arch-novice/bad --record tests/fixtures/arch-novice/bad/minimal/record.json --json
+EXIT=2
+
+[stderr]
+codist.evaluate: 输入不可用：评审记录不合法（E_DECISION_MISSING /architecture_novice/minimal/concurrency: REQ-89：minimal 必须显式写 concurrency（无并发写 false / 0 / single / none），缺字段不等于无并发）

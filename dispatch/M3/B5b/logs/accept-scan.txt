@@ -1,0 +1,3 @@
+$ py -m codist.prd_revision scan --root F:\codist
+EXIT=0
+pass

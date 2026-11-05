@@ -1,0 +1,7 @@
+$ py -m unittest tests.test_blind_extraction
+EXIT=0
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.162s
+System.Management.Automation.RemoteException
+OK

@@ -1,0 +1,5 @@
+$ py -m codist.evaluate --root tests/fixtures/arch-novice/bad --record tests/fixtures/arch-novice/bad/record.json --json
+EXIT=2
+
+[stderr]
+codist.evaluate: 输入不可用：评审记录不合法（E_DECISION_MISSING /architecture_novice/cost_card: REQ-89：必须给成本卡（容易什么/难什么/何时推翻））

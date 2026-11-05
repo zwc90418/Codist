@@ -1,0 +1,7 @@
+$ py -m unittest tests.test_req_architecture_fit
+EXIT=0
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.144s
+System.Management.Automation.RemoteException
+OK

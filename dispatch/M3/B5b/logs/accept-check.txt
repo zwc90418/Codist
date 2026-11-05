@@ -1,0 +1,3 @@
+$ py -m codist.drawing check --stage full drawings/DRW-0013.md --root F:\codist --json
+EXIT=0
+[]

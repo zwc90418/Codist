@@ -1,0 +1,9 @@
+$ py -m unittest tests.test_review_record
+EXIT=0
+
+[stderr]
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 0.685s
+
+OK

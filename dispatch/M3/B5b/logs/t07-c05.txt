@@ -1,0 +1,189 @@
+$ py -m codist.evaluate --root tests/fixtures/hidden-review --record tests/fixtures/hidden-review/record.json --json
+EXIT=0
+{
+  "inputs": {
+    "baseline": {
+      "hash": "3c15003fdb0ac8f9dbaa179c16913c46f5102f7da1024538aa27f5971a17fd17",
+      "schema": "frozen",
+      "total": 2
+    },
+    "drawings": [
+      {
+        "hash": "eaf576f08d48fa4e8780e045b78ff8c4bc221e935e918620836c8ede85f824a3",
+        "id": "DRW-9301",
+        "rev": 1
+      }
+    ],
+    "milestones": [
+      "M3"
+    ],
+    "prd": {
+      "hash": "43fdd55bad31588f184cf43cb89d35cfaa557b92f71fc349839d075968b061ef",
+      "id": "PRD-9301",
+      "rev": 1
+    }
+  },
+  "machine": {
+    "checks": [
+      {
+        "detail": "PRD-9301 rev1 机器块可解析",
+        "id": "prd.machine_block",
+        "status": "pass"
+      },
+      {
+        "detail": "REQ 与 AC 双向引用齐全",
+        "id": "prd.req_ac_links",
+        "status": "pass"
+      },
+      {
+        "detail": "1 张图可解析",
+        "id": "drawing.present",
+        "status": "pass"
+      },
+      {
+        "detail": "每张图至少有一个任务",
+        "id": "drawing.tasks",
+        "status": "pass"
+      },
+      {
+        "detail": "图纸的 milestone 都在已确认划分里",
+        "id": "drawing.milestone_known",
+        "status": "pass"
+      },
+      {
+        "detail": "图纸的 prd 钉版本可读且 hash 一致",
+        "id": "drawing.prd_pin",
+        "status": "pass"
+      },
+      {
+        "detail": "图纸 scope 的 REQ/AC 都在 PRD 里",
+        "id": "drawing.scope_refs",
+        "status": "pass"
+      },
+      {
+        "detail": "显式基线 2 条，每条带 owner/due",
+        "id": "baseline.entries",
+        "status": "pass"
+      }
+    ],
+    "failed": 0,
+    "pass_rate": 1.0,
+    "passed": 8,
+    "total": 8
+  },
+  "review": {
+    "architecture": {
+      "verdicts": [
+        {
+          "conclusion": "fit",
+          "req_id": "REQ-941",
+          "rules": [
+            "R2"
+          ]
+        }
+      ]
+    },
+    "architecture_warnings": [],
+    "atomicity": {
+      "candidates": [
+        {
+          "conclusion": "keep",
+          "reason": "不涉及拆分",
+          "req_id": "REQ-941",
+          "signals": []
+        }
+      ]
+    },
+    "blind_extraction": {
+      "at": "2026-10-01T00:00:00Z",
+      "diff": [
+        {
+          "anchor": "demo/hidden#01",
+          "disposition": "fixed",
+          "kind": "misread"
+        }
+      ],
+      "extractions": {
+        "first": {
+          "requirements": [
+            {
+              "anchor": "demo/hidden#01",
+              "text": "独立抽取原文"
+            }
+          ]
+        },
+        "second": {
+          "requirements": [
+            {
+              "anchor": "demo/hidden#01",
+              "text": "独立抽取原文，但有偏差"
+            }
+          ]
+        }
+      },
+      "independence_declared": true
+    },
+    "capabilities": [
+      {
+        "disposition": "infrastructure",
+        "id": "cache",
+        "name": "缓存",
+        "owner": "supervisor",
+        "reason": "由 DRW-9301 produces 登记"
+      }
+    ],
+    "capability_producers": [
+      "cache"
+    ],
+    "extraction_diff": {
+      "input_hash": "0cda462f628daaae716ea0404fdcd3390c7c5a1f47a47e9a468597e12b01af55",
+      "items": [
+        {
+          "anchor": "demo/hidden#01",
+          "detail": "同锚点的归一化文本不同",
+          "kind": "misread"
+        }
+      ],
+      "schema": "codist/extraction-diff@1"
+    },
+    "novice": {
+      "alternatives": [
+        {
+          "name": "modular-monolith"
+        }
+      ],
+      "assumptions": [],
+      "components": [
+        "cli",
+        "store"
+      ],
+      "concurrency": false,
+      "cost_card": {
+        "easy": "部署简单",
+        "hard": "扩展受限",
+        "revisit": "当 QPS > 1000 时"
+      },
+      "deployments": 1,
+      "high_tier": [],
+      "mode": "minimal",
+      "questions": [
+        {
+          "domain": "scale",
+          "question": "规模？"
+        },
+        {
+          "domain": "concurrency",
+          "question": "并发？"
+        }
+      ],
+      "recommendation": {
+        "name": "monolith"
+      },
+      "unknown_answer": false,
+      "waiver_reason": "单机工具，无并发"
+    },
+    "pending": [],
+    "record": true
+  },
+  "schema": "codist/evaluate@1"
+}

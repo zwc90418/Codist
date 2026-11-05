@@ -1,0 +1,7 @@
+$ py -m unittest tests.test_code_capability_trace
+EXIT=0
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 3.883s
+System.Management.Automation.RemoteException
+OK
