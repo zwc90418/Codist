@@ -50,6 +50,7 @@ BOOTSTRAP: dict[str, str] = {"DRW-0003": "DEC-10"}
 BOOTSTRAP_MILESTONE = "M1"
 #: PRD-0001 rev17 的 M3 临时评审记录容器；M4 迁 ``review.jsonl`` 后删除这个开关。
 REVIEW_DIR = "reviews"
+PLACEHOLDER_SCHEMA = "codist/placeholder@1"
 
 
 class InputError(RuntimeError):
@@ -750,6 +751,55 @@ def _registered_drawing_pins(root: str | Path) -> set[tuple[str, int]]:
     return pins
 
 
+def _m4_placeholder_waiver(root: str | Path, prd_id: str, revision: int) -> bool:
+    """M4 过渡：adoption 之前注册的 PRD 版本，可用匹配的占位替代首图评审记录。
+
+    仅限 ``prd.registered`` seq 早于 ``arch_impact.adoption_seq``（账本第一条 ``@3``
+    ARCH）的版本；adoption 之后的 PRD 版本仍必须有正式评审记录。占位必须绑定该版本
+    注册事件里的 ``prd_hash``。这是 REQ-100 的占位在“PRD 首图评审门”上的临时形态，
+    债务见 ``reviews/REVIEW-DEBT.json``；账本读不到时 fail-closed（不放行）。
+    """
+    try:
+        events = Ledger(root).verified_events()
+    except (LedgerError, OSError, ValueError, RuntimeError):
+        return False
+    adoption = adoption_seq(events)
+    if adoption is None:
+        return False
+    registered_hash: str | None = None
+    seq: int | None = None
+    for event in events:
+        if event.get("type") != "prd.registered":
+            continue
+        payload = event.get("payload")
+        if not is_dict(payload):
+            continue
+        if payload.get("prd_id") != prd_id or payload.get("revision") != revision:
+            continue
+        if is_int(event.get("seq")):
+            seq = event["seq"]
+        digest = payload.get("prd_hash")
+        registered_hash = digest if is_str(digest) else None
+    if seq is None or seq >= adoption or registered_hash is None:
+        return False
+    path = Path(root) / REVIEW_DIR / f"{prd_id}.rev{revision}.placeholder.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeError):
+        return False
+    if not is_dict(data) or data.get("schema") != PLACEHOLDER_SCHEMA:
+        return False
+    artifact = data.get("artifact")
+    if not is_dict(artifact):
+        return False
+    return (
+        artifact.get("kind") == "prd"
+        and artifact.get("id") == prd_id
+        and artifact.get("rev") == revision
+        and artifact.get("hash") == registered_hash
+    )
+
+
 def review_gate(
     block: dict[str, Any], findings: list[dict[str, str]], root: str | Path = "."
 ) -> None:
@@ -777,6 +827,9 @@ def review_gate(
         return
     path = Path(root) / REVIEW_DIR / f"{prd_id}.rev{revision}.review.json"
     if not path.is_file():
+        # M4 过渡：rev19 这类 adoption 之前注册的 PRD 版本只有占位（M5 才补正式评审）。
+        if _m4_placeholder_waiver(root, prd_id, revision):
+            return
         findings.append(drawing_finding(
             "E_DECISION_MISSING", "/prd",
             f"REQ-78/79/80/81：{prd_id} rev{revision} 还没有任何已注册图钉它，"

@@ -171,6 +171,19 @@
     },
     {
       "artifact": {
+        "hash": "16f0e1f93447ecc9579ea9bbad3e6e34c1e55f912e02494cc2d8d9210bb7d9c6",
+        "id": "DRW-0014",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "M4.3 注册；首图评审门以占位替代正式评审，M5 补审（REQ-100 / AC-123）。",
+      "status": "placeholder",
+      "target_milestone": "M4"
+    },
+    {
+      "artifact": {
         "hash": "8cca728b31a0fecb08fd4f937350571430bb69eb4e004ed33e2e774d5b55ea41",
         "id": "PRD-0001",
         "kind": "prd",
@@ -183,8 +196,8 @@
       "target_milestone": "M4"
     }
   ],
-  "note": "M1–M3 的 12 张图与 ARCH 从未评审；PRD rev19 只有占位。本清单可枚举条数，清账前不许删条目（E_REVIEW_DEBT_COVERAGE）。ARCH-0001 rev4 的占位已落，注册后由督导补一条债务。",
+  "note": "M1–M3 的 13 张图与 ARCH 从未评审；PRD rev19 只有占位。本清单可枚举条数，清账前不许删条目（E_REVIEW_DEBT_COVERAGE）。ARCH-0001 rev4 的占位已落，注册后由督导补一条债务。",
   "owner": "supervisor",
   "schema": "codist/review-debt@1",
-  "updated_at": "2026-11-06T00:30:00+08:00"
+  "updated_at": "2026-11-06T03:47:00+08:00"
 }

@@ -250,7 +250,9 @@ class ReviewRecordShapeTest(unittest.TestCase):
             root = Path(tmp) / "repo"
             root.mkdir()
             shutil.copytree(ROOT / "prd", root / "prd")
-            shutil.copytree(ROOT / "drawings", root / "drawings")
+            # 记录绑定 rev17；DRW-0014 是 rev19 的 M4 图，不属于 rev17 世界。
+            shutil.copytree(ROOT / "drawings", root / "drawings",
+                            ignore=shutil.ignore_patterns("DRW-0014.md"))
             (root / "docs").mkdir()
             machine = _prd()
             (root / "prd" / "PRD-0001.md").write_text(

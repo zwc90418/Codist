@@ -93,12 +93,13 @@ class OwnerHandoverTest(unittest.TestCase):
                 self.assertEqual((from_first.rule, from_first.drawing, from_first.name),
                                  (1, target_drawing, target_task))
                 self.assertEqual(from_first, from_second)
-                # 自持视图：DRW-0012 注册后按 handover 收归 drawing / ledger_core（B1b），
+                # 自持视图：DRW-0014 注册后按 handover 收归 prd / ledger_core（M4.3），
                 # 其余四条仍归 0002；这是当前注册产物的快照，移交再变时同步改这里。
                 self.assertEqual(
                     HANDOVER[module],
                     {"drawing": ("DRW-0012", "T04"),
-                     "ledger_core": ("DRW-0012", "T05")}.get(module, ("DRW-0002", task)),
+                     "prd": ("DRW-0014", "T06"),
+                     "ledger_core": ("DRW-0014", "T07")}.get(module, ("DRW-0002", task)),
                 )
 
     def test_no_module_is_owned_by_both_drawings(self) -> None:
