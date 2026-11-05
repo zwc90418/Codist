@@ -289,7 +289,8 @@ def _check(
     elif findings:
         print(f"{directory.name}：{len(findings)} 个问题")
         for item in findings:
-            where = item["anchor"] or item["path"]
+            # 覆盖账本与 claims 的 finding 形状不同：前者有 anchor，后者只有 path。
+            where = item.get("anchor") or item.get("path") or ""
             print(f"  {item['code']}  {where}  {item['message']}")
             print(f"      → {item['fix']}")
     else:

@@ -429,6 +429,21 @@ class CommandTest(unittest.TestCase):
         self.assertEqual(main(["check", "--root", str(self.root)]), 0)
         self.assertEqual(load_coverage(self.directory)[A1]["verdict"], "prd")
 
+    def test_claims_findings_are_printed_not_crashing(self) -> None:
+        """claims gate 的 finding 只有 path、没有 anchor；打印时不得 KeyError。"""
+        self._aligned()
+        self._write_baseline()
+        (self.directory / "claims.json").write_text(
+            json.dumps({"schema": "codist/source-claims@2", "claims": {}}),
+            encoding="utf-8",
+        )
+        prd = self.root / "prd" / "PRD-0001.md"
+        prd.parent.mkdir(parents=True, exist_ok=True)
+        write_prd(prd, [{"req_id": "REQ-01", "source_refs": [A1]}])
+        code, output = run_cli(self.root, "check", "--prd", "prd/PRD-0001.md")
+        self.assertEqual(code, 2, output)
+        self.assertIn("E_CLAIM_UNDECIDED", output)
+
     def test_index_lists_anchors(self) -> None:
         self.assertEqual(main(["index", "--root", str(self.root)]), 0)
 
