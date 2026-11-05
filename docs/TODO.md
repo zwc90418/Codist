@@ -5,7 +5,7 @@
 
 ## M3 状态（2026-11-05）
 
-> 事实：M3 三图 `DRW-0011`/`DRW-0012`/`DRW-0013` 已注册（`@6` + ARCH-0001 rev3 pin），17 条 M3 REQ 全覆盖；账本 **166** 条（seq166 = `milestones.confirmed` plan rev7 / `prd_rev=17`，2026-11-05 pre-M4 补记），M3 收口为 `milestone.closed` **seq164**（首次）与 **seq165**（修掉 `flow note post` 随机输出后重收口），`closure check --milestone M3` → `ok:true` / `gaps:[]` / `event_digest_matches:true`；全量 **1808 tests OK**（静态计数 `def test_`；督导 2026-11-05 核实末次全量实跑同值；B6 报告时的 1797 是旧数），12 张图 audit 0。M1/M2 的 seq159/160 仍 `ok:true`/`gaps:[]`（`event_digest_matches` 因后续 M3 事件为 false，未重收口）。详见 `dispatch/M3/B6/report.md`。
+> 事实：M3 三图 `DRW-0011`/`DRW-0012`/`DRW-0013` 已注册（`@6` + ARCH-0001 rev3 pin），17 条 M3 REQ 全覆盖；账本 **166** 条（seq166 = `milestones.confirmed` plan rev7 / `prd_rev=17`，2026-11-05 pre-M4 补记），M3 收口为 `milestone.closed` **seq164**（首次）与 **seq165**（修掉 `flow note post` 随机输出后重收口），`closure check --milestone M3` → `ok:true` / `gaps:[]` / `event_digest_matches:true`；全量 **1808 tests OK**（2026-11-05 pre-M4 全量实跑 `Ran 1808 tests / OK`、exit 0；B6 报告时的 1797 是旧数），12 张图 audit 0。M1/M2 的 seq159/160 仍 `ok:true`/`gaps:[]`（`event_digest_matches` 因后续 M3 事件为 false，未重收口）。详见 `dispatch/M3/B6/report.md`。
 
 > **pre-M4 清账轮（2026-11-05）**：逐条 triage 全部 **56** 条 `- [ ]`（`dispatch/PRE-M4/todo-triage.md`），勾掉 **25** 条有只读证据的旧账（含 REQ-36/37/40/74、`drawing amend`、码表 5 码 + `BLOCK_AMEND_BUDGET`、`E_ENTRY_RELABELED` 家族、claims 条款级），留 **29** 条仍开、**2** 条不做。本轮施工 **0 条账本事件**；督导随后补 `milestones.confirmed` rev17（**seq166**，1 条），复跑 M3 收口 `event_digest_matches` 仍 `true`（digest 未变），**未重收口**（0 条）。证据/决定见 `dispatch/PRE-M4/{report,todo-triage,design-notes}.md`。
 

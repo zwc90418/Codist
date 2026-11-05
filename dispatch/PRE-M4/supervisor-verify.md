@@ -39,8 +39,9 @@ codex 三轮 `P0=0 / P1=0 / P2=0` 与 `DONE.md` 一致。督导随后补了 `mil
    header 已写 one-shot；不进入 `src/` 与测试发现路径，无运行时影响。
 3. **#39「校验器缺两条码」未勾**：前半（`E_RED_*`）已落地、后半（`machine` 的 run 必须断言内容）
    未落地。worker 在 codex round1 P1 后改回 `- [ ]` 并写清 owner/到期（M4）——处置正确。
-4. **测试数 1808 只有静态计数**：与督导独立计数（`def test_`）一致，且无代码改动；接受，
-   报告已在 §7 如实标注“本轮无法独立复跑”。
+4. **测试数 1808**：worker 只做了静态计数（`def test_` = 1808）且无代码改动。督导在收尾时补跑全量：
+   `py -m unittest discover -s tests -t .` → **Ran 1808 tests / OK / exit 0**（195.4s），跑完工作树干净。
+   与文档口径一致，不再有“只有静态计数”的保留。
 
 ## 4 督导账本动作（本轮唯一 1 条）
 
@@ -51,6 +52,7 @@ codex 三轮 `P0=0 / P1=0 / P2=0` 与 `DONE.md` 一致。督导随后补了 `mil
 - `closure check --milestone M3 --json`：`ok:true` / `gaps:[]` / `event_digest_matches:true`
   （digest `eb628d84…` 未变）→ **不重收口**。收据：`dispatch/PRE-M4/closure-check-m3.txt`。
 - 复跑确实写脏三个一次性夹具，已按 `design-notes.md` §1 复位；`git status` 回到只有预期文件。
+- 全量：`py -m unittest discover -s tests -t .` → **1808 tests / OK / exit 0**（195.4s），跑完工作树干净。
 
 ## 5 未关闭（留 M4，不在本轮）
 

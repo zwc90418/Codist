@@ -11,7 +11,7 @@
 - 账本 **166 条**（seq166 = `milestones.confirmed` plan rev7 / `prd_rev=17`，pre-M4 补记）；M3 `milestone.closed` 为 **seq164**（首次）与 **seq165**（修掉 `flow note post`
   的随机输出后重收口）。`closure check --milestone M3` → `ok:true` / `gaps:[]` /
   `event_digest_matches:true`（digest `eb628d84…`）。
-- 全量 **1808 tests OK**（静态计数 `def test_`；督导 2026-11-05 核实末次全量实跑同值；
+- 全量 **1808 tests OK**（2026-11-05 pre-M4 全量实跑 `Ran 1808 tests / OK`、exit 0；
   B6 报告时的 **1797** 是旧数）；12 张图 audit 0；`arch check` / `prd_revision scan` / `claims check --strict` /
   `sources check` / `plan --check` / `ledger verify --full` 全 0。
 - M1/M2 的 seq159/160 仍 `ok:true` / `gaps:[]`；`event_digest_matches` **只对最新一轮收口有效**：
@@ -42,7 +42,7 @@ cd Codist
 {python} -m codist.plan --check
 ```
 
-预期：测试 **1808 tests OK / 0 skip**（2026-11-05 静态计数 `def test_`，督导核实末次全量实跑同值；
+预期：测试 **1808 tests OK / 0 skip**（2026-11-05 pre-M4 全量实跑 `Ran 1808 tests / OK`、exit 0；
 2026-11-04 第 13 轮实测的 **1270** 是历史快照）；四条校验命令都 **pass / exit 0**；`ledger verify --full` 0；`plan --check` 打印"与派生结果一致"。
 
 `{python}` 必须是 **≥3.12 的真实解释器**（Windows 上别用应用商店别名）。缺 `ledger/HEAD.json` 是正常的（忽略文件，冷启动重建）。
