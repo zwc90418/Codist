@@ -1,0 +1,20 @@
+{
+  "schema": "codist/dispatch-spec@1",
+  "dispatch_id": "D-FIXTURE-0001",
+  "kind": "worker",
+  "target": "T03",
+  "runner": {
+    "channel": "local",
+    "vendor": "offline",
+    "model": "fixture-worker"
+  },
+  "timeout_s": 120,
+  "prompt": {
+    "path": "prompt.md"
+  },
+  "command": [
+    "{python}",
+    "-c",
+    "print('dispatch fixture: worker returned')"
+  ]
+}

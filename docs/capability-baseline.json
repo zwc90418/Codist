@@ -317,6 +317,34 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.flow#dispatch",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#note",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#opt:--affects-current",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#opt:--at",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.flow#opt:--dead-ends",
       "claimed_by": "REQ-06",
       "due": "M4",
@@ -331,8 +359,64 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.flow#opt:--kind",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.flow#opt:--ladder",
       "claimed_by": "REQ-06",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#opt:--note-id",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#opt:--once",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#opt:--root",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#opt:--spec",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#opt:--text",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#poll",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#post",
+      "claimed_by": "AC-15",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
@@ -1536,7 +1620,7 @@
     }
   ],
   "ratchet": {
-    "total": 219
+    "total": 231
   },
   "schema": "codist/capability-baseline@1"
 }

@@ -306,8 +306,9 @@ class Ledger:
 
     def append(
         self, event_type: str, actor: dict[str, str], obj: dict[str, Any], payload: dict[str, Any],
-        *, cause_seq: int | None = None, locked: bool = False,
+        *, cause_seq: int | None = None, locked: bool = False, at: str | None = None,
     ) -> dict[str, Any]:
+        """追加一条事件；``at`` 可选，供调用方注入时钟（缺省才取墙钟）。"""
         if event_type not in EVENT_TYPES:
             self._record_denial(event_type, actor, obj, "unregistered event type")
             raise CapabilityError(f"未登记的事件类型：{event_type}")
@@ -328,7 +329,8 @@ class Ledger:
                 self.rotate(locked=True)
             event: dict[str, Any] = {
                 "v": 1, "seq": previous["seq"] + 1 if previous else 1,
-                "event_id": uuid7(), "type": event_type, "at": utc_now_ms(),
+                "event_id": uuid7(), "type": event_type,
+                "at": utc_now_ms() if at is None else at,
                 "actor": actor, "object": obj, "cause_seq": cause_seq, "payload": payload,
                 "prev_hash": previous["hash"] if previous else ZERO_HASH,
             }

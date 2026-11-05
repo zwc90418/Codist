@@ -1,0 +1,7 @@
+# e2e 运行产物：`flow note post/poll` 会写 inbox/ 与水位/唤醒/接手文件。
+# 夹具只提交这个说明，不提交运行结果。
+inbox/
+inbox.watermark.json
+inbox.wake.json
+inbox.handoff.jsonl
+inbox.handoff.claims/
