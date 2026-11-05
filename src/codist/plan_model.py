@@ -10,7 +10,6 @@ import json
 import re
 from pathlib import Path
 from typing import Any
-
 from . import ledger_store
 
 PRD_PATTERN = re.compile(r"```codist-prd\s*\n(.*?)\n```", re.S)
@@ -64,7 +63,193 @@ TASK_STATES = {
     "task.blocked": "blocked",
     "task.unblocked": "active",
     "task.skipped": "skipped",
+    "task.resumed": "pending",
 }
+
+#: ``task.skipped`` 的两种终态（REQ-40）：只有 ``deferred`` 能被 ``task.resumed`` 复活。
+SKIP_KINDS = frozenset({"superseded", "deferred"})
+
+
+class SkipStateError(ValueError):
+    """skip/resume 事件序列 fold 不了：复活 superseded、缺 superseded_by 或授权字段。"""
+
+
+def qualified(drawing_id: str, task_id: str) -> str:
+    """任务的跨图稳定标识 ``DRW-xxxx/Txx``（与 ``depends_on`` 的跨图写法同一口径）。"""
+    return f"{drawing_id}/{task_id}"
+
+
+def split_ref(value: object, drawing_id: str | None = None) -> tuple[str, str] | None:
+    """把 ``Txx`` 或 ``DRW-xxxx/Txx`` 解析成 ``(图号, 任务号)``；形状非法返回 ``None``。
+
+    ``drawing_id`` 是本图号，用于把本图依赖的 ``Txx`` 补成完整坐标；不给就只认跨图写法。
+    """
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    match = re.fullmatch(r"(DRW-\d{4})/(T\d{2})", text)
+    if match is not None:
+        return (match.group(1), match.group(2))
+    if drawing_id is not None and re.fullmatch(r"T\d{2}", text):
+        return (drawing_id, text)
+    return None
+
+
+def _payload(event: dict[str, Any]) -> dict[str, Any]:
+    payload = event.get("payload")
+    return payload if isinstance(payload, dict) else {}
+
+
+def _event_owner(event: dict[str, Any], drawing_id: str | None) -> str | None:
+    owner = _payload(event).get("drawing_id")
+    if isinstance(owner, str):
+        return owner
+    return drawing_id
+
+
+def fold_skips(
+    events: list[dict[str, Any]], drawing_id: str | None = None
+) -> dict[str, dict[str, Any]]:
+    """按事件顺序 fold ``task.skipped`` / ``task.resumed``，返回未复活的 skip 记录。
+
+    key 是 ``DRW-xxxx/Txx``；值是最近一次 ``task.skipped`` 的 payload。``deferred`` 被
+    ``task.resumed`` 复活后从表里移除；``superseded`` 永久不可复活，遇到就会
+    ``SkipStateError``。授权字段（``capability_ref`` / ``reason``）与 ``superseded_by``
+    的形状也在这里复核——账本封套只判字段，不判“这条边是不是真的能改指”。
+    """
+    skips: dict[str, dict[str, Any]] = {}
+    for event in events:
+        kind = event.get("type")
+        if kind not in ("task.skipped", "task.resumed"):
+            continue
+        payload = _payload(event)
+        task_id = payload.get("task_id")
+        owner = _event_owner(event, drawing_id)
+        if not isinstance(task_id, str) or not isinstance(owner, str):
+            raise SkipStateError(f"{kind} 缺 task_id / drawing_id")
+        key = qualified(owner, task_id)
+        if kind == "task.skipped":
+            skip_kind = payload.get("kind")
+            if skip_kind not in SKIP_KINDS:
+                raise SkipStateError(
+                    f"{key} 的 task.skipped.kind 必须是 superseded / deferred，实际 {skip_kind!r}"
+                )
+            for field in ("capability_ref", "reason"):
+                value = payload.get(field)
+                if not isinstance(value, str) or not value.strip():
+                    raise SkipStateError(f"{key} 的 task.skipped 缺授权字段 {field}")
+            if skip_kind == "superseded":
+                replacement = payload.get("superseded_by")
+                if not isinstance(replacement, str) or not replacement.strip():
+                    raise SkipStateError(f"{key} 是 superseded，必须带 superseded_by 指向接手任务")
+            existing = skips.get(key)
+            if existing is not None and existing.get("kind") == "superseded":
+                raise SkipStateError(
+                    f"{key} 已是 superseded 终态（不可复活），不能再 skip 成 {skip_kind}；"
+                    "要接手就改下游依赖"
+                )
+            skips[key] = dict(payload)
+            continue
+        record = skips.get(key)
+        if record is None:
+            raise SkipStateError(f"{key} 没有可复活的 skip 记录；task.resumed 只能复活 skipped 任务")
+        if record.get("kind") != "deferred":
+            raise SkipStateError(
+                f"{key} 是 {record.get('kind')}，永久不可复活；superseded 只能靠下游改指"
+            )
+        for field in ("capability_ref", "reason"):
+            value = payload.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise SkipStateError(f"{key} 的 task.resumed 缺授权字段 {field}")
+        del skips[key]
+    return skips
+
+
+def resolve_dependency(
+    dep: object, drawing_id: str, skips: dict[str, dict[str, Any]]
+) -> tuple[object, str | None]:
+    """按 ``superseded`` 链把依赖改指到最终目标；返回 ``(最终依赖, 错误说明或 None)``。
+
+    改指目标与失效任务**同一张图**：``superseded_by`` 是本图/本任务坐标里的写法
+    （``T07`` 或 ``DRW-xxxx/T07``），所以解析时用失效任务自己的图号，不看调用方。
+    多跳时一路跟到底；成环、``superseded_by`` 缺失或形状非法都返回错误说明，
+    由调用方报 ``E_DEPEND_SKIPPED``（改指必须落到真实、未终止的任务）。
+    """
+    node = split_ref(dep, drawing_id)
+    if node is None:
+        return dep, None
+    seen: set[str] = set()
+    owner, task_id = node
+    while True:
+        key = qualified(owner, task_id)
+        record = skips.get(key)
+        if record is None or record.get("kind") != "superseded":
+            return (f"{owner}/{task_id}" if owner != drawing_id else task_id), None
+        if key in seen:
+            return dep, f"superseded_by 链成环（{key} 又回到自己）"
+        seen.add(key)
+        target = split_ref(record.get("superseded_by"), owner)
+        if target is None:
+            return dep, f"{key} 是 superseded，但没有合法的 superseded_by 可改指"
+        owner, task_id = target
+
+
+def retarget(dep: object, drawing_id: str, skips: dict[str, dict[str, Any]]) -> object:
+    """``superseded`` 的下游边按 ``superseded_by`` 自动改指（可多跳，防环）。"""
+    return resolve_dependency(dep, drawing_id, skips)[0]
+
+
+def dependency_met(dep: object, drawing_id: str, accepted: set[str]) -> bool:
+    """依赖是否已满足：本图 ``Txx`` 看 bare 或 qualified，跨图只看 qualified。"""
+    node = split_ref(dep, drawing_id)
+    if node is None:
+        return False
+    owner, task_id = node
+    if qualified(owner, task_id) in accepted:
+        return True
+    return owner == drawing_id and task_id in accepted
+
+
+def ready_tasks(
+    drawings: dict[str, dict[str, Any]],
+    accepted: set[str],
+    *,
+    skips: dict[str, dict[str, Any]] | None = None,
+) -> list[tuple[str, str]]:
+    """按依赖排出的就绪任务（qualified ``DRW-xxxx/Txx``）：图号不参与排序。
+
+    每轮按调用方给的图顺序扫一遍，只发出“依赖已满足”的任务；于是 ``DRW-0002/T02``
+    依赖 ``DRW-9999/T01`` 时，即使 0002 < 9999，也要等 9999 先发出。``skips`` 用来
+    把 ``superseded`` 的边自动改指。
+    """
+    skips = skips or {}
+    order: list[tuple[str, str, dict[str, Any]]] = []
+    for drawing_id, drawing in drawings.items():
+        for task in drawing.get("tasks") or []:
+            task_id = task.get("task_id")
+            if isinstance(task_id, str):
+                order.append((drawing_id, task_id, task))
+    emitted: list[tuple[str, str]] = []
+    satisfied = set(accepted)
+    while True:
+        progressed = False
+        for drawing_id, task_id, task in order:
+            key = qualified(drawing_id, task_id)
+            if key in skips:
+                # deferred / superseded 的任务不在“就绪”集合里：跳过不是完成，
+                # 也不能用它去满足下游（下游应当已经被改指或该被拒）。
+                continue
+            if any(key == qualified(*item) for item in emitted):
+                continue
+            deps = task.get("depends_on") or []
+            resolved = [retarget(dep, drawing_id, skips) for dep in deps]
+            if all(dependency_met(dep, drawing_id, satisfied) for dep in resolved):
+                emitted.append((drawing_id, task_id))
+                satisfied.add(key)
+                progressed = True
+        if not progressed:
+            break
+    return emitted
 
 
 def task_state(events: list[dict[str, Any]], drawing_id: str, task_id: str) -> str:

@@ -24,7 +24,12 @@ from .canonical import sha256_hex
 from .drawing_arch import check_architecture, check_wiring
 from .drawing_arch_pin import check_arch_pin
 from .drawing_artifact import check_artifacts
-from .drawing_graph import check_graph, check_traces
+from .drawing_graph import (
+    check_cross_dependency,
+    check_graph,
+    check_skipped_dependency,
+    check_traces,
+)
 from .drawing_parse import parse_document
 from .drawing_selfproof import (
     check_deliverable_trace,
@@ -48,6 +53,7 @@ from .drawing_schema import (
 from .drawing_task import check_task_contracts
 from .declarations import schema_version
 from .ownership import handover_entries, modules_of, registered_ids
+from .plan_model import SkipStateError, fold_skips
 
 __all__ = [
     "check_all",
@@ -74,6 +80,7 @@ def run_checks(
     registered_entrypoints: Iterable[Mapping[str, object]] | None = None,
     milestone_ranks: Mapping[str, int] | None = None,
     ledger_events: Iterable[dict[str, Any]] | None = None,
+    cross_drawings: Mapping[str, Mapping[str, Any]] | None = None,
     as_if_version: int | None = None,
     resolve_target: Callable[[str], Any] | None = None,
     root: str | Path = ".",
@@ -91,6 +98,9 @@ def run_checks(
     判据只读它，``None`` 表示“没有可核验事件”，规则不猜。
     """
     check_graph(block, findings)
+    # REQ-36 / AC-53：跨图依赖的目标图/任务存在性与全局环；REQ-40 / AC-56：skipped 依赖。
+    check_cross_dependency(block, findings, cross_drawings)
+    check_skip_state(block, findings, ledger_events, cross_drawings)
     check_traces(block, prd_block, findings)
     check_architecture(block, findings)
     check_wiring(block, findings)
@@ -132,6 +142,36 @@ def run_checks(
 
 
 check_all = run_checks
+
+
+def check_skip_state(
+    block: dict[str, Any],
+    findings: list[dict[str, str]],
+    events: Iterable[dict[str, Any]] | None = None,
+    cross_drawings: Mapping[str, Mapping[str, Any]] | None = None,
+) -> None:
+    """REQ-40：``task.skipped`` / ``task.resumed`` 的 fold 与 skipped 依赖。
+
+    ``events`` 为 ``None`` 时没有可核验事实，整段不判；事件 fold 不了（复活
+    superseded、缺 ``superseded_by`` 或授权字段）就是把 skip 语义写坏了，报
+    ``E_DEPEND_SKIPPED`` 并停在结构化的拒绝上，不让坏序列静默过关。
+    """
+    if events is None:
+        return
+    drawing_id = block.get("drawing_id")
+    if not is_str(drawing_id):
+        return
+    try:
+        skips = fold_skips(list(events), drawing_id)
+    except SkipStateError as exc:
+        add(
+            findings,
+            "E_DEPEND_SKIPPED",
+            "/ledger",
+            f"skip/resume 事件无法 fold：{exc}",
+        )
+        return
+    check_skipped_dependency(block, findings, skips, cross_drawings)
 
 
 def check_steps(block: dict[str, Any], findings: list[dict[str, str]]) -> None:

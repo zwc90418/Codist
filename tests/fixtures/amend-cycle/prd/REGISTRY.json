@@ -1,0 +1,11 @@
+{
+  "entries": [
+    {
+      "digest": "39fb9e42cee079ec4abe9aba286b2c73b47ad295816e7d1e12df51608ca37d17",
+      "prd_hash": "3b3c6d1a7292eb3b798259a23e44924fc66cd4dde4f39f745d08d16078676766",
+      "prd_id": "PRD-9001",
+      "revision": 1
+    }
+  ],
+  "schema": "codist/prd-registry@1"
+}

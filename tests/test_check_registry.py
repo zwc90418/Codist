@@ -218,6 +218,7 @@ class CheckRegistryTest(unittest.TestCase):
             path = write_block(root, block)
             before = len(Ledger(root).verified_events())
             self.assertEqual(drawing.check_file(path, root=root), [])
+            # 重放逐字幂等：旧事件缺 milestone 也不许往账本追加（真账本不能因校验长胖）。
             self.assertEqual(len(Ledger(root).verified_events()), before, "重复校验不追加事件")
             self.assertTrue((root / "drawings" / "DRW-9999.rev1.json").is_file())
             registry = json.loads((root / "drawings" / "REGISTRY.json").read_text(encoding="utf-8"))

@@ -156,6 +156,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.drawing#amend",
+      "claimed_by": "AC-50",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.drawing#audit",
       "claimed_by": "REQ-24",
       "due": "M4",
@@ -193,6 +200,13 @@
     {
       "capability": "cli:codist.drawing#opt:--json",
       "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#opt:--of",
+      "claimed_by": "AC-50",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
@@ -821,6 +835,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "code:E_AMEND_OUT_OF_SCOPE",
+      "claimed_by": "AC-50",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
       "capability": "code:E_ARCH_DECL_MISSING",
       "claimed_by": "REQ-82",
       "due": "M4",
@@ -1047,6 +1068,20 @@
     {
       "capability": "code:E_DEPENDS_UNKNOWN",
       "claimed_by": "REQ-36",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_DEPEND_SKIPPED",
+      "claimed_by": "AC-56",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_DEPEND_UNKNOWN_DRAWING",
+      "claimed_by": "AC-53",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
@@ -1437,6 +1472,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "code:E_REVISION_DROPS_ACCEPTED",
+      "claimed_by": "AC-44",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
       "capability": "code:E_REVISION_NOT_MONOTONIC",
       "claimed_by": "REQ-34",
       "due": "M4",
@@ -1467,6 +1509,13 @@
     {
       "capability": "code:E_SCOPE_EMPTY",
       "claimed_by": "REQ-35",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_SCOPE_FROZEN",
+      "claimed_by": "AC-52",
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
@@ -1620,7 +1669,7 @@
     }
   ],
   "ratchet": {
-    "total": 231
+    "total": 238
   },
   "schema": "codist/capability-baseline@1"
 }

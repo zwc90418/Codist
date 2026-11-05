@@ -41,7 +41,7 @@ from tests.support import ROOT
 FIXTURES = ROOT / "tests" / "fixtures" / "capability-trace"
 #: 冻结快照：任何条目的增删改（含 claimed_by/owner/due）都必须同时改这个常量。
 #: 这样“新增能力 + 同步追加基线”不可能悄悄通过，至少会在测试 diff 里留下第二处修改。
-FROZEN_BASELINE_DIGEST = "32876d48c7ef7682876f88c156b096504fb92f081fdb479a1f556a206b12bd31"
+FROZEN_BASELINE_DIGEST = "108fe54efd14604b0799611e52f1f3b8e38c6afdf480ce1998e16aafb9ad06a9"
 
 
 def _json(path: Path) -> dict:

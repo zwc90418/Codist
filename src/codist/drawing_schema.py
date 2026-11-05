@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any, Sequence
 
@@ -16,7 +17,12 @@ TOP_REQUIRED = (
     "schema", "drawing_id", "revision", "title", "milestone", "prd", "scope",
     "entry", "architecture", "tasks", "forbidden",
 )
-TOP_KEYS = frozenset(TOP_REQUIRED) | {"confirmation", "handover"}
+#: ``@6`` 才允许的顶层范围记录（DRW-0012 / REQ-35）：``scope_change{removed_refs[]}``。
+#: ``scope`` 本身仍只有 ``req_refs`` / ``ac_refs``；``scope_change`` 不参与覆盖计算。
+SCOPE_CHANGE_KEYS = frozenset({"removed_refs"})
+REMOVED_REF_REQUIRED = ("ref", "to", "approved_by", "at")
+SCOPE_CHANGE_SCHEMA_MESSAGE = "scope_change 是 codist/drawing@6 的范围记录字段，@1–@5 不接受"
+TOP_KEYS = frozenset(TOP_REQUIRED) | {"confirmation", "handover", "scope_change"}
 ARCH_REQUIRED = ("layers", "modules", "forbidden_edges", "ceilings", "entrypoints", "wiring")
 ARCH_KEYS = frozenset(ARCH_REQUIRED) | {"resident", "adr"}
 TASK_REQUIRED = (
@@ -49,6 +55,8 @@ ARCH_PIN_SCHEMA_MESSAGE = "arch 是 codist/drawing@6 的 ARCH pin 字段，@1–
 DRAWING_ID_PATTERN = r"DRW-\d{4}"
 MILESTONE_PATTERN = r"M\d{1,2}"
 TASK_ID_PATTERN = r"T\d{2}"
+#: 跨图依赖写法 ``DRW-0002/T01``（REQ-36）。
+CROSS_DEPENDENCY_PATTERN = re.compile(r"^(DRW-\d{4})/(T\d{2})$")
 ENTRYPOINT_ID_PATTERN = r"EP-\d{2}"
 WIRING_ID_PATTERN = r"W-\d{2}"
 ADR_ID_PATTERN = r"ADR-\d{3}"
@@ -156,7 +164,7 @@ _TOP_TYPES = (
     ("title", is_str, "字符串"), ("milestone", is_str, "字符串"), ("prd", is_dict, "对象"),
     ("scope", is_dict, "对象"), ("entry", is_str, "字符串"), ("architecture", is_dict, "对象"),
     ("tasks", is_list, "数组"), ("forbidden", is_list, "数组"), ("confirmation", is_dict, "对象"),
-    ("handover", is_list, "数组"),
+    ("handover", is_list, "数组"), ("scope_change", is_dict, "对象"),
 )
 _ARCH_TYPES = (
     ("layers", is_list, "数组"), ("modules", is_list, "数组"),
@@ -208,6 +216,11 @@ def check_structure(
         add(findings, "E_SCOPE_EMPTY", "/scope", "缺少 scope{req_refs:[...],ac_refs:[...]}")
     elif is_dict(block["scope"]):
         _check_scope(block["scope"], "/scope", findings)
+    if "scope_change" in block:
+        if version is not None and version < 6:
+            add(findings, "E_FIELD_UNKNOWN", "/scope_change", SCOPE_CHANGE_SCHEMA_MESSAGE)
+        if is_dict(block["scope_change"]):
+            _check_scope_change(block["scope_change"], "/scope_change", findings)
     if is_dict(block.get("architecture")):
         _check_architecture(block["architecture"], "/architecture", findings, version)
     if is_list(block.get("tasks")):
@@ -256,6 +269,56 @@ def _check_scope(item: dict[str, Any], path: str, findings: list[dict[str, str]]
                     add(findings, "E_SCOPE_EMPTY", f"{sub}/{index}", f"scope 内重复：{ref}")
                 else:
                     seen.add(ref)
+
+
+def _check_scope_change(
+    item: dict[str, Any], path: str, findings: list[dict[str, str]]
+) -> None:
+    """``scope_change{removed_refs[]}``（REQ-35）：每一项必须写全四段去向。"""
+    _unknown(item, SCOPE_CHANGE_KEYS, path, findings)
+    _required(item, ("removed_refs",), path, findings)
+    entries = item.get("removed_refs")
+    if not is_list(entries):
+        if "removed_refs" in item:
+            add(findings, "E_TYPE_MISMATCH", f"{path}/removed_refs", "removed_refs 必须是数组")
+        return
+    seen: set[str] = set()
+    for offset, entry in enumerate(entries):
+        sub = f"{path}/removed_refs/{offset}"
+        if not is_dict(entry):
+            add(findings, "E_TYPE_MISMATCH", sub, "removed_refs 条目必须是对象")
+            continue
+        _required(entry, REMOVED_REF_REQUIRED, sub, findings)
+        _unknown(entry, frozenset(REMOVED_REF_REQUIRED), sub, findings)
+        _typed(entry, tuple((key, is_str, "字符串") for key in REMOVED_REF_REQUIRED), sub, findings)
+        for key in REMOVED_REF_REQUIRED:
+            if key in entry and is_str(entry[key]) and not entry[key].strip():
+                add(findings, "E_FIELD_OUT_OF_RANGE", f"{sub}/{key}",
+                    f"removed_refs 的 {key} 必须是非空字符串")
+        ref = entry.get("ref")
+        if is_str(ref) and ref.strip():
+            if ref in seen:
+                add(findings, "E_FIELD_OUT_OF_RANGE", f"{sub}/ref",
+                    f"removed_refs 里重复登记了 {ref}")
+            else:
+                seen.add(ref)
+
+
+def dependency_ref(value: Any) -> tuple[str | None, str] | None:
+    """解析一个 ``depends_on`` 条目：``Txx`` → ``(None, Txx)``，``DRW-xxxx/Txx`` → ``(图号, Txx)``。
+
+    形状非法返回 ``None``（由结构检查报 ``E_ID_FORMAT``）；跨图解析本身（目标图/任务是否存在）
+    归 ``drawing_graph``，本函数只做纯字符串判定。
+    """
+    if not is_str(value):
+        return None
+    text = value.strip()
+    if re.fullmatch(TASK_ID_PATTERN, text):
+        return (None, text)
+    match = CROSS_DEPENDENCY_PATTERN.fullmatch(text)
+    if match is not None:
+        return (match.group(1), match.group(2))
+    return None
 
 
 _SPECS: dict[str, tuple[Sequence[str], frozenset[str], Sequence[tuple[str, Any, str]], str]] = {
@@ -483,6 +546,19 @@ def _check_task(
     title = item.get("title")
     if is_str(title) and not 1 <= len(title) <= MAX_TITLE:
         add(findings, "E_FIELD_OUT_OF_RANGE", f"{path}/title", f"title 长度必须在 1–{MAX_TITLE} 字之间")
+    deps = item.get("depends_on")
+    if is_list(deps):
+        for offset, dep in enumerate(deps):
+            sub = f"{path}/depends_on/{offset}"
+            if not is_str(dep):
+                add(findings, "E_TYPE_MISMATCH", sub, "depends_on 条目必须是字符串")
+            elif dependency_ref(dep) is None:
+                add(
+                    findings,
+                    "E_ID_FORMAT",
+                    sub,
+                    "依赖只能是本图的 T01 或跨图的 DRW-0002/T01",
+                )
 
 
 def check_ids(block: dict[str, Any], findings: list[dict[str, str]]) -> None:
@@ -608,3 +684,263 @@ def check_confirmation(block: dict[str, Any], findings: list[dict[str, str]]) ->
     if not is_str(claimed) or claimed != actual:
         add(findings, "E_CONFIRMATION_STALE", "/confirmation/drawing_hash",
             f"confirmation.drawing_hash 与重算值不符；当前值是 {actual}")
+
+
+# ---------------------------------------------------------------- 差集门（REQ-34/35/38）
+# 全部是纯函数：上一版是可核验的 ``codist/drawing-json@1`` 或机器块，调用方负责取信
+# （``drawing_registry.prior_revision``）。这里不碰文件系统，也不拿当前工作树猜上一版。
+
+#: 冻结任务里逐字不可改的字段（REQ-34：id / traces / 断言 / 证据）。
+FROZEN_FIELDS = ("traces", "expected")
+
+
+def _task_map(block: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    result: dict[str, dict[str, Any]] = {}
+    for task in tasks_of(block):
+        task_id = task.get("task_id")
+        if is_str(task_id):
+            result.setdefault(task_id, task)
+    return result
+
+
+def _positions(block: dict[str, Any]) -> dict[str, int]:
+    result: dict[str, int] = {}
+    for position, task in enumerate(tasks_of(block)):
+        task_id = task.get("task_id")
+        if is_str(task_id):
+            result.setdefault(task_id, position)
+    return result
+
+
+def _evidence(value: Any) -> Any:
+    """``done_when.evidence`` 的比较面；``done_when`` 缺失与 ``None`` 同形。"""
+    return (value or {}).get("evidence") if is_dict(value) else None
+
+
+def _same(left: Any, right: Any) -> bool:
+    return json.dumps(left, ensure_ascii=False, sort_keys=True, separators=(",", ":")) == (
+        json.dumps(right, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    )
+
+
+def accepted_freeze(
+    previous: dict[str, Any],
+    block: dict[str, Any],
+    frozen: Sequence[str],
+    findings: list[dict[str, str]],
+) -> None:
+    """REQ-34：上一版已派发/已受理的任务不能消失、换 id，也不能改 traces / 断言 / 证据。
+
+    ``frozen`` 是台账事实（``task.activated`` / ``task.completed`` / ``task.accepted`` /
+    ``dispatch.requested`` 触达过的 task_id），由调用方从账本取；未派发的任务不冻结。
+    """
+    before = _task_map(previous)
+    after = _task_map(block)
+    positions = _positions(block)
+    for task_id in sorted(frozen):
+        prior = before.get(task_id)
+        if prior is None:
+            continue  # 上一版没有这个任务：冻结只约束上一版已存在的任务
+        current = after.get(task_id)
+        if current is None:
+            add(
+                findings,
+                "E_REVISION_DROPS_ACCEPTED",
+                "/tasks",
+                f"已派发/已受理任务 {task_id} 在新 revision 里消失；冻结任务不能删，"
+                "也不能换 id 重写",
+            )
+            continue
+        position = positions.get(task_id)
+        for field in FROZEN_FIELDS:
+            if not _same(prior.get(field), current.get(field)):
+                add(
+                    findings,
+                    "E_REVISION_DROPS_ACCEPTED",
+                    f"/tasks/{position}/{field}",
+                    f"已派发/已受理任务 {task_id} 的 {field} 与上一版不同；冻结任务逐字不可改",
+                )
+        if not _same(_evidence(prior.get("done_when")), _evidence(current.get("done_when"))):
+            add(
+                findings,
+                "E_REVISION_DROPS_ACCEPTED",
+                f"/tasks/{position}/done_when/evidence",
+                f"已派发/已受理任务 {task_id} 的 done_when.evidence 与上一版不同；"
+                "证据是冻结字段",
+            )
+
+
+def _scope_values(block: dict[str, Any]) -> dict[str, list[str]]:
+    scope = block.get("scope") if is_dict(block.get("scope")) else {}
+    return {
+        "req_refs": strings(scope.get("req_refs")),
+        "ac_refs": strings(scope.get("ac_refs")),
+    }
+
+
+def scope_delta(
+    previous: dict[str, Any],
+    block: dict[str, Any],
+    frozen: Sequence[str],
+    findings: list[dict[str, str]],
+) -> dict[str, list[Any]]:
+    """REQ-35：scope 增删的差集门，返回写进 ``drawing.validated`` 的范围记录。
+
+    - 移出的条目必须在顶层 ``scope_change.removed_refs[]`` 里逐条写全四段去向；
+      缺一条、缺一段、或登记了不在差集里的条目 → ``E_AMEND_OUT_OF_SCOPE``；
+    - 移出的条目仍被冻结任务的 traces 引用 → ``E_SCOPE_FROZEN``（scope 覆盖已受理任务）。
+    """
+    before = _scope_values(previous)
+    after = _scope_values(block)
+    added = sorted(
+        (set(after["req_refs"]) - set(before["req_refs"]))
+        | (set(after["ac_refs"]) - set(before["ac_refs"]))
+    )
+    removed = sorted(
+        (set(before["req_refs"]) - set(after["req_refs"]))
+        | (set(before["ac_refs"]) - set(after["ac_refs"]))
+    )
+    record: dict[str, list[Any]] = {"added_refs": added, "removed_refs": []}
+    change = block.get("scope_change") if is_dict(block.get("scope_change")) else {}
+    entries = items(change.get("removed_refs"))
+    by_ref: dict[str, dict[str, Any]] = {}
+    for entry in entries:
+        ref = entry.get("ref")
+        if is_str(ref):
+            by_ref.setdefault(ref, entry)
+    for ref in removed:
+        entry = by_ref.get(ref)
+        if entry is None:
+            add(
+                findings,
+                "E_AMEND_OUT_OF_SCOPE",
+                "/scope_change/removed_refs",
+                f"scope 移出 {ref} 必须写一条 removed_refs（ref/to/approved_by/at），"
+                "否则范围记录没有去向",
+            )
+            continue
+        missing = [
+            key for key in REMOVED_REF_REQUIRED
+            if not (is_str(entry.get(key)) and entry.get(key).strip())
+        ]
+        if missing:
+            add(
+                findings,
+                "E_AMEND_OUT_OF_SCOPE",
+                "/scope_change/removed_refs",
+                f"removed_refs 里 {ref} 缺 {'、'.join(missing)}；四段缺一段即拒",
+            )
+            continue
+        record["removed_refs"].append(
+            {
+                "ref": ref,
+                "to": entry.get("to"),
+                "approved_by": entry.get("approved_by"),
+                "at": entry.get("at"),
+            }
+        )
+    for entry in entries:
+        ref = entry.get("ref")
+        if is_str(ref) and ref not in removed:
+            add(
+                findings,
+                "E_AMEND_OUT_OF_SCOPE",
+                "/scope_change/removed_refs",
+                f"removed_refs 里的 {ref} 不在本次 scope 差集里；范围记录不能预支或虚报",
+            )
+    claimed = set(removed)
+    for task_id in sorted(frozen):
+        task = _task_map(block).get(task_id)
+        if task is None:
+            continue
+        traces = task.get("traces") if is_dict(task.get("traces")) else {}
+        hit = sorted(
+            claimed & (set(strings(traces.get("req_refs"))) | set(strings(traces.get("ac_refs"))))
+        )
+        if hit:
+            position = _positions(block).get(task_id)
+            add(
+                findings,
+                "E_SCOPE_FROZEN",
+                f"/tasks/{position}/traces",
+                f"已派发/已受理任务 {task_id} 仍引用被移出 scope 的 {'、'.join(hit)}；"
+                "scope 必须覆盖本图所有已受理任务引用的条目",
+            )
+    return record
+
+
+#: ``amend --reason repair`` 允许新增的任务类别（REQ-38：不许借 amend 加 build 任务）。
+REPAIR_TASK_KINDS = frozenset({"repair", "fix-only"})
+
+
+def amend_delta(
+    previous: dict[str, Any],
+    block: dict[str, Any],
+    frozen: Sequence[str],
+    findings: list[dict[str, str]],
+) -> dict[str, list[Any]]:
+    """REQ-38：``--reason repair`` 的差集门，返回 ``drawing.validated`` 的范围记录。
+
+    - scope / milestone 变化 → ``E_SCOPE_FROZEN``（转操作员，不走 amend）；
+    - 已派发/已受理任务的变化 → ``E_REVISION_DROPS_ACCEPTED``（冻结，AC-44）；
+    - 新增任务不是 ``repair`` / ``fix-only`` → ``E_SCOPE_FROZEN``；
+    - 新增任务的 traces 越出 scope → ``E_AMEND_OUT_OF_SCOPE``（AC-51）。
+    """
+    record = {"added_refs": [], "removed_refs": []}
+    before = _scope_values(previous)
+    after = _scope_values(block)
+    if (
+        set(before["req_refs"]) != set(after["req_refs"])
+        or set(before["ac_refs"]) != set(after["ac_refs"])
+    ):
+        add(
+            findings,
+            "E_SCOPE_FROZEN",
+            "/scope",
+            "repair 不能改 scope；scope 增删要走 --reason scope，并由 operator 批准",
+        )
+    if previous.get("milestone") is None:
+        add(
+            findings,
+            "E_SCOPE_FROZEN",
+            "/milestone",
+            "上一版没有 milestone 记录（旧格式事件），无法证明 repair 没顺带改 milestone；"
+            "先用普通 check 升一版（新事件自带 milestone），再 amend",
+        )
+    elif previous.get("milestone") != block.get("milestone"):
+        add(
+            findings,
+            "E_SCOPE_FROZEN",
+            "/milestone",
+            "repair 不能改 milestone；这已经超出 repair 的能力范围，转 operator",
+        )
+    accepted_freeze(previous, block, frozen, findings)
+    prior_ids = set(_task_map(previous))
+    scope = set(_scope_values(block)["req_refs"]) | set(_scope_values(block)["ac_refs"])
+    positions = _positions(block)
+    for task in tasks_of(block):
+        task_id = task.get("task_id")
+        if not is_str(task_id) or task_id in prior_ids:
+            continue
+        position = positions.get(task_id)
+        if task.get("kind") not in REPAIR_TASK_KINDS:
+            add(
+                findings,
+                "E_SCOPE_FROZEN",
+                f"/tasks/{position}/kind",
+                f"amend --reason repair 新增任务 {task_id} 的 kind={task.get('kind')!r}；"
+                "只允许 repair / fix-only，新增 build 任务要另开图或升版后走 scope 门",
+            )
+        traces = task.get("traces") if is_dict(task.get("traces")) else {}
+        outside = sorted(
+            (set(strings(traces.get("req_refs"))) | set(strings(traces.get("ac_refs")))) - scope
+        )
+        if outside:
+            add(
+                findings,
+                "E_AMEND_OUT_OF_SCOPE",
+                f"/tasks/{position}/traces",
+                f"repair 任务 {task_id} 的 traces 越出 scope：{'、'.join(outside)}；"
+                "repair 不许悄悄扩大范围",
+            )
+    return record

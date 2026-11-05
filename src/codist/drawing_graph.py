@@ -6,11 +6,12 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Mapping, Sequence
 
 from .drawing_schema import (
     add,
     arch_of,
+    dependency_ref,
     e2e_ok,
     is_dict,
     is_list,
@@ -20,6 +21,7 @@ from .drawing_schema import (
     strings,
     tasks_of,
 )
+from .plan_model import qualified, resolve_dependency
 
 
 def _positions(tasks: list[dict[str, Any]]) -> dict[str, int]:
@@ -83,7 +85,13 @@ def _check_dep_unknown(
     for position, task in enumerate(tasks):
         deps = task.get("depends_on")
         for offset, dep in enumerate(deps if is_list(deps) else []):
-            if not is_str(dep) or dep not in index:
+            parsed = dependency_ref(dep)
+            if parsed is None:
+                continue  # 形状错已由结构层报 E_ID_FORMAT，这里不重复
+            target_drawing, task_id = parsed
+            if target_drawing is not None:
+                continue  # 跨图边的目标存在性归 check_cross_dependency
+            if task_id not in index:
                 add(
                     findings,
                     "E_DEPENDS_UNKNOWN",
@@ -106,10 +114,12 @@ def _check_cycles(
         trail.append(task_id)
         deps = index[task_id].get("depends_on")
         for dep in deps if is_list(deps) else []:
-            if not is_str(dep) or dep not in index:
+            parsed = dependency_ref(dep)
+            local = parsed[1] if parsed is not None and parsed[0] is None else None
+            if local is None or local not in index:
                 continue
-            if state.get(dep) == 1:
-                cycle = trail[trail.index(dep):] + [dep]
+            if state.get(local) == 1:
+                cycle = trail[trail.index(local):] + [local]
                 label = " → ".join(cycle)
                 if label not in reported:
                     reported.add(label)
@@ -119,8 +129,8 @@ def _check_cycles(
                         f"/tasks/{positions.get(task_id, 0)}/depends_on",
                         f"依赖成环：{label}",
                     )
-            elif state.get(dep, 0) == 0:
-                walk(dep, trail)
+            elif state.get(local, 0) == 0:
+                walk(local, trail)
         trail.pop()
         state[task_id] = 2
 
@@ -277,3 +287,355 @@ def _check_trace_prd(
             path,
             f"traces.prd 必须与顶层 prd 完全一致（{top.get('id')} rev{top.get('rev')}）",
         )
+
+
+# ---------------------------------------------------------------- 跨图依赖（REQ-36 / AC-53）
+# 纯判定：``cross_drawings`` 由调用方（``drawing.check_file``）从已注册产物 + 账本事件读出来，
+# 本模块不碰文件系统（architecture.layers 把本模块钉在 domain 层）。
+
+def _task_ids(tasks: Any) -> set[str]:
+    return {task.get("task_id") for task in items(tasks) if is_str(task.get("task_id"))}
+
+
+def _edge_nodes(drawing_id: str, task: Any) -> list[str]:
+    """一个任务出边的目标节点（qualified ``DRW-xxxx/Txx``）；本图依赖也写成 qualified。"""
+    nodes: list[str] = []
+    deps = task.get("depends_on") if is_dict(task) else None
+    for dep in deps if is_list(deps) else []:
+        parsed = dependency_ref(dep)
+        if parsed is None:
+            continue
+        target, task_id = parsed
+        nodes.append(f"{target or drawing_id}/{task_id}")
+    return nodes
+
+
+def _graph_nodes(
+    block: dict[str, Any], cross_drawings: Mapping[str, Mapping[str, Any]]
+) -> dict[str, list[str]]:
+    """全局节点表：所有已注册图的任务 + 本块（本块覆盖自己在 registry 里的旧版）。"""
+    nodes: dict[str, list[str]] = {}
+    for drawing_id, data in cross_drawings.items():
+        if not is_str(drawing_id):
+            continue
+        for task in items(data.get("tasks")):
+            task_id = task.get("task_id")
+            if is_str(task_id):
+                nodes[f"{drawing_id}/{task_id}"] = _edge_nodes(drawing_id, task)
+    own = block.get("drawing_id")
+    if is_str(own):
+        for task in tasks_of(block):
+            task_id = task.get("task_id")
+            if is_str(task_id):
+                nodes[f"{own}/{task_id}"] = _edge_nodes(own, task)
+    return nodes
+
+
+def _cycles(nodes: Mapping[str, Sequence[str]]) -> list[list[str]]:
+    """DFS 找环；每个环归一化成“从字典序最小节点起步”的标签，避免重复报告。"""
+    state: dict[str, int] = {}
+    found: dict[str, list[str]] = {}
+
+    def rotate(cycle: list[str]) -> list[str]:
+        start = min(range(len(cycle)), key=lambda index: cycle[index])
+        return cycle[start:] + cycle[:start]
+
+    def walk(node: str, trail: list[str]) -> None:
+        state[node] = 1
+        trail.append(node)
+        for dep in nodes.get(node, ()):
+            if dep not in nodes:
+                continue
+            if state.get(dep) == 1:
+                cycle = rotate(trail[trail.index(dep):])
+                found.setdefault(" → ".join(cycle), cycle)
+            elif state.get(dep, 0) == 0:
+                walk(dep, trail)
+        trail.pop()
+        state[node] = 2
+
+    for node in sorted(nodes):
+        if state.get(node, 0) == 0:
+            walk(node, [])
+    return list(found.values())
+
+
+def check_cross_dependency(
+    block: dict[str, Any],
+    findings: list[dict[str, str]],
+    cross_drawings: Mapping[str, Mapping[str, Any]] | None = None,
+) -> None:
+    """REQ-36：``DRW-xxxx/Txx`` 的目标图必须已注册、目标任务必须存在，且参与全局环判定。
+
+    ``cross_drawings`` 是 ``drawing_id -> {revision, tasks}``（已注册且可核验的内容）；
+    ``None`` 表示调用方没有可核验数据，目标存在性不猜（形状与自引用仍然判）。
+    """
+    drawing_id = block.get("drawing_id")
+    if not is_str(drawing_id):
+        return
+    for position, task in enumerate(tasks_of(block)):
+        deps = task.get("depends_on")
+        for offset, dep in enumerate(deps if is_list(deps) else []):
+            parsed = dependency_ref(dep)
+            if parsed is None or parsed[0] is None:
+                continue
+            target, task_id = parsed
+            path = f"/tasks/{position}/depends_on/{offset}"
+            if target == drawing_id:
+                add(
+                    findings,
+                    "E_DEPEND_UNKNOWN_DRAWING",
+                    path,
+                    f"跨图依赖 {dep} 指向本图；本图任务直接写 {task_id}，跨图写法只用于别的图",
+                )
+                continue
+            if cross_drawings is None:
+                continue
+            data = cross_drawings.get(target)
+            if data is None:
+                add(
+                    findings,
+                    "E_DEPEND_UNKNOWN_DRAWING",
+                    path,
+                    f"依赖了未注册的图：{target}（{dep}）；先把那张图注册，或改用已注册的图",
+                )
+                continue
+            if task_id not in _task_ids(data.get("tasks")):
+                add(
+                    findings,
+                    "E_DEPEND_UNKNOWN_DRAWING",
+                    path,
+                    f"{target} 里没有任务 {task_id}（{dep}）；跨图依赖要指向真实存在的任务",
+                )
+    if cross_drawings is None:
+        return
+    positions = _positions(tasks_of(block))
+    for cycle in _cycles(_graph_nodes(block, cross_drawings)):
+        mine = [node for node in cycle if node.startswith(f"{drawing_id}/")]
+        if not mine:
+            continue
+        if len(mine) == len(cycle):
+            # 纯本图环由 check_graph 报，这里不重复。
+            continue
+        task_id = mine[0].split("/", 1)[1]
+        add(
+            findings,
+            "E_DEPENDS_CYCLE",
+            f"/tasks/{positions.get(task_id, 0)}/depends_on",
+            f"跨图依赖成环：{' → '.join(cycle + [cycle[0]])}；顺序只能由依赖决定，环必须断开",
+        )
+
+
+# ---------------------------------------------------------------- skipped 依赖（REQ-40 / AC-56）
+
+def _resolve_task_ref(value: Any, drawing_id: str) -> str | None:
+    """把 ``Txx`` / ``DRW-xxxx/Txx`` 归一成 qualified 节点；形状非法返回 ``None``。"""
+    parsed = dependency_ref(value)
+    if parsed is None:
+        return None
+    target, task_id = parsed
+    return f"{target or drawing_id}/{task_id}"
+
+
+def check_skipped_dependency(
+    block: dict[str, Any],
+    findings: list[dict[str, str]],
+    skips: Mapping[str, Mapping[str, Any]] | None = None,
+    cross_drawings: Mapping[str, Mapping[str, Any]] | None = None,
+) -> None:
+    """REQ-40：任何 revision 的 ``depends_on`` 都不许指向 skipped 任务。
+
+    ``skips`` 是 ``plan_model.fold_skips`` 的结果（qualified 节点 → skip 记录）。
+    改指走 ``plan_model.resolve_dependency`` 的**同一条链**（与调度一致）：``deferred``
+    未 resume 时就是违规；``superseded`` 必须一路改指到真实、未终止的任务，改指后
+    自环或成环同样拒绝——不能靠改指把非法依赖洗成合法。
+    """
+    drawing_id = block.get("drawing_id")
+    if not is_str(drawing_id) or skips is None:
+        return
+    own_tasks = _task_ids(block.get("tasks"))
+    cross_ids: dict[str, set[str]] = {}
+    for key, data in (cross_drawings or {}).items():
+        if is_dict(data):
+            cross_ids[key] = _task_ids(data.get("tasks"))
+    retargeted: dict[str, list[str]] = {}
+    changed = False
+    self_loops: set[str] = set()
+    for position, task in enumerate(tasks_of(block)):
+        task_id = task.get("task_id")
+        deps = task.get("depends_on")
+        for offset, dep in enumerate(deps if is_list(deps) else []):
+            target_node = _resolve_task_ref(dep, drawing_id)
+            if target_node is None:
+                continue
+            final, error = resolve_dependency(dep, drawing_id, dict(skips))
+            final_node = _resolve_task_ref(final, drawing_id) or target_node
+            path = f"/tasks/{position}/depends_on/{offset}"
+            if error is not None:
+                add(findings, "E_DEPEND_SKIPPED", path, error)
+                continue
+            record = skips.get(final_node)
+            if record is not None and record.get("kind") != "superseded":
+                add(
+                    findings,
+                    "E_DEPEND_SKIPPED",
+                    path,
+                    f"{final_node} 是 skipped（{record.get('kind')}）；skipped 任务不是已清账的"
+                    "依赖，要等它 resume 或改用承接任务",
+                )
+                continue
+            if record is not None:
+                add(
+                    findings,
+                    "E_DEPEND_SKIPPED",
+                    path,
+                    f"{final_node} 仍是 superseded，改指没有落到可执行任务",
+                )
+                continue
+            target_drawing, target_task = final_node.split("/", 1)
+            exists = (
+                target_task in own_tasks
+                if target_drawing == drawing_id
+                else target_task in cross_ids.get(target_drawing, set())
+            )
+            if not exists:
+                add(
+                    findings,
+                    "E_DEPEND_SKIPPED",
+                    path,
+                    f"{target_node} 的承接任务 {final_node} 不存在；改指必须落到真实任务",
+                )
+                continue
+            if final_node != target_node:
+                changed = True
+                if is_str(task_id):
+                    node = qualified(drawing_id, task_id)
+                    if final_node == node:
+                        add(
+                            findings,
+                            "E_DEPEND_SKIPPED",
+                            path,
+                            f"{target_node} 的承接任务就是自己（{final_node}）；改指后成自环",
+                        )
+                        self_loops.add(node)
+                        continue
+                    if target_drawing == drawing_id:
+                        retargeted.setdefault(node, []).append(final_node)
+    if not changed and not cross_drawings:
+        return
+    # 改指后的有效依赖仍须无环——**跨图**也一样：把所有相关图的边统一改指后按强连通
+    # 分量判环（DFS 只列部分环，不能拿来算“原始环集合”）。只报“含改指边的新环”，
+    # 原始环由 check_cross_dependency / check_graph 报。
+    positions = _positions(tasks_of(block))
+    raw = _edge_graph(block, drawing_id, cross_drawings, None)
+    effective = _edge_graph(block, drawing_id, cross_drawings, skips)
+    moved = {
+        (node, target)
+        for node, edges in effective.items()
+        for target in edges
+        if target not in raw.get(node, [])
+    }
+    if not moved:
+        return
+    for component in _strongly_connected(effective):
+        inside = set(component)
+        cyclic = len(component) > 1 or (
+            len(component) == 1 and component[0] in effective.get(component[0], [])
+        )
+        if not cyclic:
+            continue
+        if len(component) == 1 and component[0] in self_loops:
+            continue  # 逐依赖检查已经报过
+        if not any(node in inside for node in component if node.startswith(f"{drawing_id}/")):
+            continue
+        fresh = [
+            (node, target)
+            for node in inside
+            for target in effective.get(node, [])
+            if target in inside
+            and (node, target) in moved
+            # 已经由逐依赖检查报过的自环不再当“新环”重复报一次。
+            and not (node == target and node in self_loops)
+        ]
+        if not fresh:
+            continue
+        ordered = sorted(component)
+        task_id = next(
+            node.split("/", 1)[1] for node in ordered if node.startswith(f"{drawing_id}/")
+        )
+        add(
+            findings,
+            "E_DEPEND_SKIPPED",
+            f"/tasks/{positions.get(task_id, 0)}/depends_on",
+            f"改指后依赖成环（强连通分量 {'、'.join(ordered)}）："
+            "superseded 的承接边不能把图绕回原处",
+        )
+
+
+def _strongly_connected(nodes: Mapping[str, Sequence[str]]) -> list[list[str]]:
+    """Tarjan 强连通分量：每个含 ≥2 节点或自环的分量就是一个可达环。"""
+    counter = [0]
+    index: dict[str, int] = {}
+    low: dict[str, int] = {}
+    stack: list[str] = []
+    on_stack: set[str] = set()
+    result: list[list[str]] = []
+
+    def visit(node: str) -> None:
+        index[node] = low[node] = counter[0]
+        counter[0] += 1
+        stack.append(node)
+        on_stack.add(node)
+        for target in nodes.get(node, ()):
+            if target not in nodes:
+                continue
+            if target not in index:
+                visit(target)
+                low[node] = min(low[node], low[target])
+            elif target in on_stack:
+                low[node] = min(low[node], index[target])
+        if low[node] == index[node]:
+            component: list[str] = []
+            while True:
+                member = stack.pop()
+                on_stack.discard(member)
+                component.append(member)
+                if member == node:
+                    break
+            result.append(component)
+
+    for node in sorted(nodes):
+        if node not in index:
+            visit(node)
+    return result
+
+
+def _edge_graph(
+    block: dict[str, Any],
+    drawing_id: str,
+    cross_drawings: Mapping[str, Mapping[str, Any]] | None,
+    skips: Mapping[str, Mapping[str, Any]] | None,
+) -> dict[str, list[str]]:
+    """本图 + 相关已注册图的出边（qualified）。``skips`` 非空时按替代链改指。"""
+    sources: dict[str, list[dict[str, Any]]] = {drawing_id: tasks_of(block)}
+    for key, data in (cross_drawings or {}).items():
+        if is_str(key) and key != drawing_id and is_dict(data):
+            sources[key] = items(data.get("tasks"))
+    graph: dict[str, list[str]] = {}
+    for owner, tasks in sources.items():
+        for task in tasks:
+            task_id = task.get("task_id")
+            if not is_str(task_id):
+                continue
+            deps = task.get("depends_on") if is_list(task.get("depends_on")) else []
+            edges: list[str] = []
+            for dep in deps:
+                if skips is None:
+                    target = _resolve_task_ref(dep, owner)
+                else:
+                    final, error = resolve_dependency(dep, owner, dict(skips))
+                    target = None if error is not None else _resolve_task_ref(final, owner)
+                if target is not None:
+                    edges.append(target)
+            graph[qualified(owner, task_id)] = edges
+    return graph

@@ -30,14 +30,20 @@ from .drawing_codes import drawing_finding, is_blocking, terminal_rows
 from .drawing_parse import parse_document
 from .drawing_prd import check_prd_consistency, read_prd_block
 from .drawing_registry import (
+    REGISTRY_PATH,
     append_registry,
     artifact_bytes,
     load_registry,
+    merged_registry,
+    prior_revision,
+    registry_bytes,
     write_artifact,
 )
 from .drawing_selfproof import TargetFile, TargetResolver
 from .drawing_schema import (
+    accepted_freeze,
     add,
+    amend_delta,
     check_confirmation,
     check_ids,
     check_revision,
@@ -45,9 +51,10 @@ from .drawing_schema import (
     drawing_hash,
     is_dict,
     is_str,
+    scope_delta,
     strings,
 )
-from .ledger_store import Ledger, LedgerBusy, LedgerError
+from .ledger_store import Ledger, LedgerBusy, LedgerError, utc_now_ms
 from .ownership import handover_entries, write_owners
 from .prd_consistency import unreachable_acs
 from .prd_registry import load_registry as load_prd_registry
@@ -380,6 +387,39 @@ def load_registered_entrypoints(
     return result
 
 
+def load_cross_drawings(
+    root: str | Path = ".",
+    events: Iterable[dict[str, Any]] | None = None,
+) -> dict[str, dict[str, Any]]:
+    """每张已注册图**最新 revision** 的可信任务表（跨图依赖 ``DRW-xxxx/Txx`` 的对照）。
+
+    只收 ``_read_referenced_drawing`` 核得过账本事件的内容（产物字节对 ``json_hash``、
+    ``drawing_hash`` 对同一事件）；读不到/核不过的图不进表，由
+    ``E_DEPEND_UNKNOWN_DRAWING`` 按“目标不存在”拒绝——不拿未注册内容当依赖证据。
+    """
+    latest: dict[str, int] = {}
+    for entry in load_registry(root):
+        if not is_dict(entry):
+            continue
+        drawing_id, revision = entry.get("drawing_id"), entry.get("revision")
+        if not is_str(drawing_id) or not isinstance(revision, int) or isinstance(revision, bool):
+            continue
+        if revision > latest.get(drawing_id, -1):
+            latest[drawing_id] = revision
+    index = _validated_index(events)
+    result: dict[str, dict[str, Any]] = {}
+    for drawing_id in sorted(latest):
+        data = _read_referenced_drawing(Path(root), drawing_id, latest[drawing_id], index)
+        if data is None:
+            continue
+        result[drawing_id] = {
+            "revision": data.get("revision"),
+            "drawing_hash": data.get("drawing_hash"),
+            "tasks": _dict_items(data.get("tasks")),
+        }
+    return result
+
+
 def _ref_target_of(entry: Any) -> tuple[str, int, str] | None:
     """入口引用形式的三元组；不是引用形式或形状不全返回 ``None``。"""
     if not is_dict(entry):
@@ -619,6 +659,7 @@ def validate_machine(
     referenced_drawings: Mapping[str, dict[str, Any]] | None = None,
     registered_entrypoints: Iterable[Mapping[str, Any]] | None = None,
     milestone_ranks: Mapping[str, int] | None = None,
+    cross_drawings: Mapping[str, dict[str, Any]] | None = None,
     missing_checkers: list[str] | None = None,
     root: str | Path = ".",
     strict: bool = True,
@@ -670,6 +711,7 @@ def validate_machine(
         registered_entrypoints=registered_entrypoints,
         milestone_ranks=milestone_ranks,
         ledger_events=ledger_events,
+        cross_drawings=cross_drawings,
         resolve_target=test_target_resolver(root),
         root=root,
     )
@@ -836,6 +878,7 @@ def check_file(
                 root, events, exclude_drawing_id=block.get("drawing_id")
             ),
             milestone_ranks=load_milestone_ranks(root),
+            cross_drawings=load_cross_drawings(root, events),
             root=root,
             strict=strict,
         )
@@ -864,11 +907,18 @@ def check_file(
                 root, events, exclude_drawing_id=block.get("drawing_id")
             ),
             milestone_ranks=load_milestone_ranks(root),
+            cross_drawings=load_cross_drawings(root, events),
             missing_checkers=missing,
             root=root,
             strict=strict,
         )
         findings = prd_findings + findings
+        # 差集门只对“新 revision”判：同一 (id, rev, hash) 的重复校验是幂等重放，
+        # 没有上一版可比较；先判差集，再让注册门禁报注册态缺口（两者互不掩盖）。
+        record: dict[str, Any] | None = None
+        if not _registered_here(root, block, events):
+            delta, record = revision_delta(root, block, events)
+            findings.extend(delta)
         if is_blocking(findings):
             return findings
         register_check(
@@ -881,14 +931,29 @@ def check_file(
         )
         if is_blocking(findings):
             return findings
-        _commit(root, block, ledger=ledger, locked=True)
+        _commit(
+            root,
+            block,
+            ledger=ledger,
+            locked=True,
+            events=events,
+            reason="scope" if record else None,
+            scope_change=record,
+        )
     # 只有 warning 时仍然注册/落盘，并把 warning 原样交回调用方——不许静默吞掉。
     return findings
 
 
-def _validated_payload(block: dict[str, Any], json_hash: str) -> dict[str, Any]:
+def _validated_payload(
+    block: dict[str, Any],
+    json_hash: str,
+    *,
+    reason: str | None = None,
+    scope_change: dict[str, Any] | None = None,
+    milestone: bool = True,
+) -> dict[str, Any]:
     prd = block["prd"]
-    return {
+    payload: dict[str, Any] = {
         "drawing_id": block["drawing_id"],
         "revision": block["revision"],
         "drawing_hash": drawing_hash(block),
@@ -898,6 +963,26 @@ def _validated_payload(block: dict[str, Any], json_hash: str) -> dict[str, Any]:
             task["task_id"] for task in block["tasks"] if is_str(task.get("task_id"))
         ),
     }
+    # REQ-34/35：milestone 是下一版差集门的可信比较面（账本封装 hash 覆盖），
+    # 只有 amend 才带 reason / scope_change；普通 check 的幂等键不变。
+    if milestone and is_str(block.get("milestone")):
+        payload["milestone"] = block["milestone"]
+    if reason is not None:
+        payload["reason"] = reason
+    if scope_change is not None:
+        payload["scope_change"] = scope_change
+    return payload
+
+
+def _registry_entry(block: dict[str, Any], payload: dict[str, Any], at: str) -> dict[str, Any]:
+    """registry 条目：只是索引（真值是账本事件），按 (id, rev) 追加。"""
+    return {
+        "drawing_id": payload["drawing_id"],
+        "revision": payload["revision"],
+        "drawing_hash": payload["drawing_hash"],
+        "prd_hash": payload["prd"]["hash"],
+        "at": at,
+    }
 
 
 def _commit(
@@ -906,20 +991,38 @@ def _commit(
     *,
     ledger: Ledger | None = None,
     locked: bool = False,
+    events: Iterable[dict[str, Any]] | None = None,
+    reason: str | None = None,
+    scope_change: dict[str, Any] | None = None,
 ) -> None:
-    """事件 → 产物 → registry；重复校验幂等，不新增事件、不改字节。"""
+    """事件 → 产物 → registry；重复校验幂等，不新增事件、不改字节。
+
+    ``milestone`` 随新事件进链（差集门的可信比较面）。**重放不补记**：repeat
+    validation 必须逐字幂等，不许因为旧事件缺字段就往真账本追加；旧 revision 的
+    补记路径是“用普通 check 升一版”（新事件自带 milestone），见 ``amend_delta`` 的
+    fail-closed 提示。
+    """
     ledger = ledger or Ledger(root)
     guard = nullcontext() if locked else ledger.locked()
     with guard:
         data = artifact_bytes(block)
-        payload = _validated_payload(block, sha256_hex(data))
-        event = ledger.find_event(
-            "drawing.validated",
-            drawing_id=payload["drawing_id"],
-            revision=payload["revision"],
-            drawing_hash=payload["drawing_hash"],
+        payload = _validated_payload(
+            block, sha256_hex(data), reason=reason, scope_change=scope_change
         )
-        if event is None:
+        known = list(events) if events is not None else ledger.verified_events()
+        matching = [
+            event
+            for event in known
+            if is_dict(event)
+            and event.get("type") == "drawing.validated"
+            and is_dict(event.get("payload"))
+            and event["payload"].get("drawing_id") == payload["drawing_id"]
+            and event["payload"].get("revision") == payload["revision"]
+            and event["payload"].get("drawing_hash") == payload["drawing_hash"]
+        ]
+        if matching:
+            event = matching[0]
+        else:
             event = ledger.append(
                 "drawing.validated",
                 {"role": "validator", "id": "codist.drawing"},
@@ -932,17 +1035,309 @@ def _commit(
                 locked=True,
             )
         write_artifact(root, block)
-        append_registry(
-            root,
-            {
-                "drawing_id": payload["drawing_id"],
-                "revision": payload["revision"],
-                "drawing_hash": payload["drawing_hash"],
-                "prd_hash": payload["prd"]["hash"],
-                "at": event["at"],
-            },
-        )
+        append_registry(root, _registry_entry(block, payload, event["at"]))
         write_owners(block, root=root)
+
+
+# ---------------------------------------------------------------- 差集门与 amend（REQ-34/35/38）
+
+#: 台账里算“已派发/已受理”的事件类型（REQ-34 的冻结集合）。
+FROZEN_EVENTS = ("task.activated", "task.completed", "task.accepted", "dispatch.requested")
+
+
+def _frozen_tasks(events: Iterable[dict[str, Any]], drawing_id: str) -> set[str]:
+    """上一版被冻结任务号：已被派发/激活/受理/派工请求触达过的 task_id。"""
+    frozen: set[str] = set()
+    for event in events:
+        if not is_dict(event) or event.get("type") not in FROZEN_EVENTS:
+            continue
+        payload = event.get("payload") if is_dict(event.get("payload")) else {}
+        task_id = payload.get("task_id")
+        if not is_str(task_id):
+            obj = event.get("object")
+            if is_dict(obj) and obj.get("kind") == "task":
+                task_id = obj.get("id")
+        owner = payload.get("drawing_id")
+        if is_str(task_id) and owner in (None, drawing_id):
+            frozen.add(task_id)
+    return frozen
+
+
+def _registered_here(
+    root: str | Path, block: dict[str, Any], events: Iterable[dict[str, Any]]
+) -> bool:
+    """当前 ``(drawing_id, revision, drawing_hash)`` 是否已登记：是就跳过差集门。"""
+    drawing_id, revision = block.get("drawing_id"), block.get("revision")
+    if not is_str(drawing_id) or not isinstance(revision, int):
+        return False
+    try:
+        digest = drawing_hash(block)
+    except (TypeError, ValueError, KeyError):
+        return False
+    if any(
+        is_dict(event)
+        and event.get("type") == "drawing.validated"
+        and is_dict(event.get("payload"))
+        and event["payload"].get("drawing_id") == drawing_id
+        and event["payload"].get("revision") == revision
+        and event["payload"].get("drawing_hash") == digest
+        for event in events
+    ):
+        return True
+    for entry in load_registry(root):
+        if (
+            is_dict(entry)
+            and entry.get("drawing_id") == drawing_id
+            and entry.get("revision") == revision
+        ):
+            return entry.get("drawing_hash") == digest
+    return False
+
+
+def revision_delta(
+    root: str | Path, block: dict[str, Any], events: Iterable[dict[str, Any]]
+) -> tuple[list[dict[str, str]], dict[str, Any] | None]:
+    """普通升 revision 的差集门（REQ-34/35）：冻结任务不许丢，scope 缩减要留去向。
+
+    读不到上一版的已注册产物就 fail-closed：``E_REVISION_DROPS_ACCEPTED`` 并拒绝提交，
+    不拿当前工作树的同名块冒充上一版（D-02）。返回值第二项是这一版的范围记录：
+    scope 真有增删时，普通升版的 ``drawing.validated`` 也必须带它（REQ-35
+    “每次变更留一条范围记录”），没有增删就是 ``None``。
+    """
+    findings: list[dict[str, str]] = []
+    drawing_id = block.get("drawing_id")
+    revision = block.get("revision")
+    if not is_str(drawing_id) or not isinstance(revision, int) or revision < 2:
+        return findings, None
+    prior = prior_revision(root, drawing_id, revision - 1, events=events)
+    frozen = _frozen_tasks(events, drawing_id)
+    if prior is None:
+        add(
+            findings,
+            "E_REVISION_DROPS_ACCEPTED",
+            "/revision",
+            f"读不到 {drawing_id} rev{revision - 1} 的已注册产物；差集门没有比较对象，"
+            "不能证明已派发/已受理任务没被删。先补齐上一版产物或重跑那次 check",
+        )
+        return findings, None
+    accepted_freeze(prior, block, frozen, findings)
+    record = scope_delta(prior, block, frozen, findings)
+    if not record["added_refs"] and not record["removed_refs"]:
+        record = None
+    return findings, record
+
+
+def _full_findings(
+    block: dict[str, Any],
+    root: str | Path,
+    events: Iterable[dict[str, Any]],
+    *,
+    require_checks: bool = False,
+    strict: bool = True,
+) -> list[dict[str, str]]:
+    """与 ``check_file`` 的 full 分支同一套校验（不含收口/冻结与提交）。"""
+    prd_block, prd_findings = read_prd_block(root, block)
+    entries = load_registry(root)
+    missing: list[str] = []
+    findings = validate_machine(
+        block,
+        stage="full",
+        prd_block=prd_block,
+        registry_entries=entries,
+        ledger_events=events,
+        artifact_dir=Path(root) / "prd",
+        prd_registry_entries=load_prd_registry(root),
+        referenced_drawings=load_referenced_drawings(block, root, events),
+        registered_entrypoints=load_registered_entrypoints(
+            root, events, exclude_drawing_id=block.get("drawing_id")
+        ),
+        milestone_ranks=load_milestone_ranks(root),
+        cross_drawings=load_cross_drawings(root, events),
+        missing_checkers=missing,
+        root=root,
+        strict=strict,
+    )
+    findings = prd_findings + findings
+    register_check(
+        block,
+        events=events,
+        entries=entries,
+        missing=missing,
+        require_checks=require_checks,
+        findings=findings,
+    )
+    return findings
+
+
+#: ``drawing amend`` 的两种理由（REQ-38）。
+AMEND_REASONS = ("repair", "scope")
+
+
+def amend_findings(
+    block: dict[str, Any],
+    *,
+    reason: str,
+    of: Any,
+    root: str | Path,
+    events: Iterable[dict[str, Any]],
+    strict: bool = True,
+) -> tuple[list[dict[str, str]], dict[str, Any] | None]:
+    """``amend`` 的差集门 + 完整 full 校验；返回 ``(findings, 范围记录)``。
+
+    差集门先判：``--of`` 必须正好是候选块的上一版，且上一版必须是**已注册**产物。
+    ``repair`` 走 ``amend_delta``（只许新增 repair/fix-only、traces 不许越界）；
+    ``scope`` 走 ``scope_delta``（缩减免不了 removed_refs 四段去向）。
+    """
+    findings: list[dict[str, str]] = []
+    if reason not in AMEND_REASONS:
+        raise ValueError(f"--reason 只能是 {' / '.join(AMEND_REASONS)}")
+    drawing_id = block.get("drawing_id")
+    revision = block.get("revision")
+    if not is_str(drawing_id) or not isinstance(revision, int) or isinstance(revision, bool):
+        add(findings, "E_REVISION_NOT_MONOTONIC", "/revision", "amend 需要 drawing_id 与整数 revision")
+        return findings, None
+    expected = revision - 1
+    if not isinstance(of, int) or isinstance(of, bool) or of != expected:
+        add(
+            findings,
+            "E_REVISION_NOT_MONOTONIC",
+            "/revision",
+            f"--of 必须是上一版 rev{expected}（候选块声明 rev{revision}，实际 --of {of!r}）",
+        )
+        return findings, None
+    prior = prior_revision(root, drawing_id, expected, events=events)
+    if prior is None:
+        add(
+            findings,
+            "E_REVISION_NOT_MONOTONIC",
+            "/revision",
+            f"找不到 {drawing_id} rev{expected} 的已注册产物；amend 不能凭空比对新旧版本",
+        )
+        return findings, None
+    events = list(events)
+    if drawing_closed(block, events):
+        add(findings, "E_SCOPE_FROZEN", "/drawing_id",
+            "图已收口；要 amend 先由 operator 授权重开（drawing.reopened）")
+        return findings, None
+    if _milestone_frozen(block, events):
+        add(findings, "E_MILESTONE_NOT_READY", "/milestone", _FROZEN_MESSAGE)
+        return findings, None
+    frozen = _frozen_tasks(events, drawing_id)
+    if reason == "repair":
+        record = amend_delta(prior, block, frozen, findings)
+    else:
+        if prior.get("milestone") != block.get("milestone"):
+            add(findings, "E_SCOPE_FROZEN", "/milestone",
+                "scope amend 不能顺手改 milestone；这已经超出变更范围，转 operator")
+        # 两种理由共用冻结门：scope amend 同样不许删/改已派发、已受理任务（AC-44）。
+        accepted_freeze(prior, block, frozen, findings)
+        record = scope_delta(prior, block, frozen, findings)
+        if not record["added_refs"] and not record["removed_refs"]:
+            add(findings, "E_SCOPE_FROZEN", "/scope",
+                "--reason scope 必须真的增删 scope；只是修描述请用 --reason repair")
+    findings.extend(
+        _full_findings(block, root, events, strict=strict)
+    )
+    # repair 只写 reason；范围记录是 scope 变更的审计载体（REQ-35/38）。
+    return findings, (record if reason == "scope" else None)
+
+
+def amend_file(
+    path: str | Path,
+    *,
+    reason: str,
+    of: Any,
+    root: str | Path = ".",
+    strict: bool = True,
+) -> list[dict[str, str]]:
+    """``codist.drawing amend``：差集门在账本锁内先跑；通过后一次提交新 revision。
+
+    提交顺序是“临时产物 + 临时 registry → 事件 → 两个原子替换”，失败语义分两段：
+    **提交前失败**（序列化 / 临时文件 / registry 合并 / 事件 append）时磁盘上三个持久化
+    点一个字节都不变；**替换阶段失败**（append 之后）事件已在链里，产物或索引可能落后，
+    重跑同一条 amend 会按 ``drawing.validated`` 幂等重建两个派生物，不会重复落事件。
+    """
+    block, parse_findings = read_document(path)
+    if block is None or parse_findings:
+        return parse_findings
+    ledger = Ledger(root)
+    with ledger.locked():
+        events = ledger.verified_events()
+        findings, record = amend_findings(
+            block, reason=reason, of=of, root=root, events=events, strict=strict
+        )
+        if is_blocking(findings):
+            return findings
+        _amend_commit(root, block, ledger=ledger, reason=reason, scope_change=record)
+    return findings
+
+
+def _amend_commit(
+    root: str | Path,
+    block: dict[str, Any],
+    *,
+    ledger: Ledger,
+    reason: str,
+    scope_change: dict[str, Any] | None,
+) -> None:
+    """amend 的原子提交：临时文件先写好，事件最后追加，再原子替换两个派生物。
+
+    失败语义分两段，测试分别锁住（``CommitAtomicityTest``）：
+
+    - **提交前失败**（序列化 / 临时文件写 / registry 合并 / 事件 append）：磁盘上三个
+      持久化点一个字节都不变，临时文件被清理；
+    - **替换阶段失败**（append 之后的两次 ``os.replace``）：事件已经进链，产物或索引
+      可能落后；重跑同一条 amend 会按 ``drawing.validated`` 幂等重建两个派生物
+      （不会重复追加事件），这是“事件是唯一真值”的恢复方向。
+    """
+    data = artifact_bytes(block)
+    payload = _validated_payload(
+        block, sha256_hex(data), reason=reason, scope_change=scope_change
+    )
+    artifact = Path(root) / "drawings" / f"{payload['drawing_id']}.rev{payload['revision']}.json"
+    registry = Path(root) / REGISTRY_PATH
+    artifact_tmp = artifact.with_name(artifact.name + ".tmp")
+    registry_tmp = registry.with_name(registry.name + ".tmp")
+    try:
+        verified = ledger.verified_events()
+        matching = [
+            item
+            for item in verified
+            if is_dict(item)
+            and item.get("type") == "drawing.validated"
+            and is_dict(item.get("payload"))
+            and item["payload"].get("drawing_id") == payload["drawing_id"]
+            and item["payload"].get("revision") == payload["revision"]
+            and item["payload"].get("drawing_hash") == payload["drawing_hash"]
+        ]
+        at = matching[0]["at"] if matching else utc_now_ms()
+        entry = _registry_entry(block, payload, at)
+        merged = merged_registry(load_registry(root), entry)
+        artifact.parent.mkdir(parents=True, exist_ok=True)
+        artifact_tmp.write_bytes(data)
+        registry_tmp.write_bytes(registry_bytes(merged))
+        if not matching:
+            ledger.append(
+                "drawing.validated",
+                {"role": "validator", "id": "codist.drawing"},
+                {
+                    "kind": "drawing",
+                    "id": payload["drawing_id"],
+                    "rev": payload["revision"],
+                },
+                payload,
+                locked=True,
+                at=at,
+            )
+        os.replace(artifact_tmp, artifact)
+        os.replace(registry_tmp, registry)
+        write_owners(block, root=root)
+    finally:
+        for temporary in (artifact_tmp, registry_tmp):
+            try:
+                temporary.unlink()
+            except OSError:
+                pass
 
 
 class _ArgumentParser(argparse.ArgumentParser):
@@ -1232,6 +1627,31 @@ def main(argv: Sequence[str] | None = None) -> int:
     reopen.add_argument("--scope", action="append", required=True, dest="scope",
                         help="本次重开范围（任务号或路径，至少 1 条，可重复）")
     reopen.add_argument("--root", default=".", help="项目根目录（账本相对它定位）")
+    amend = subcommands.add_parser(
+        "amend",
+        help="按差集门升一张已注册图的 revision（--reason repair / scope）",
+    )
+    amend.add_argument("file", help="候选图纸路径，如 drawings/DRW-0001.md")
+    amend.add_argument(
+        "--reason",
+        required=True,
+        choices=AMEND_REASONS,
+        help="repair = 只加 repair/fix-only 任务；scope = scope 增删留痕",
+    )
+    amend.add_argument(
+        "--of",
+        required=True,
+        type=int,
+        help="上一版 revision；必须正好是候选块的 revision - 1",
+    )
+    amend.add_argument("--json", action="store_true", dest="as_json", help="输出 findings JSON")
+    amend.add_argument("--root", default=".", help="项目根目录（registry / 账本相对它定位）")
+    amend.add_argument(
+        "--strict",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="REQ-64 严格门：PRD 里不可达的 AC 默认 block；--no-strict 关掉",
+    )
 
     try:
         args = parser.parse_args(argv)
@@ -1308,6 +1728,30 @@ def main(argv: Sequence[str] | None = None) -> int:
             f"rev{payload.get('revision')} seq={event.get('seq')}"
         )
         return 0
+
+    if args.command == "amend":
+        try:
+            findings = amend_file(
+                args.file,
+                reason=args.reason,
+                of=args.of,
+                root=args.root,
+                strict=args.strict,
+            )
+        except LedgerBusy as exc:
+            print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+            return 4
+        except LedgerError as exc:
+            print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+            return 2
+        except OSError as exc:
+            print(f"E_INPUT: {exc}", file=sys.stderr)
+            return 3
+        except (ValueError, RuntimeError) as exc:
+            print(f"E_INTERNAL: {exc}", file=sys.stderr)
+            return 3
+        _print_findings(findings, args.as_json)
+        return 2 if is_blocking(findings) else 0
 
     try:
         findings = check_file(

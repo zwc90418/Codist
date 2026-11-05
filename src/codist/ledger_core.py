@@ -63,6 +63,7 @@ EVENT_TYPES = frozenset(
         "task.blocked",
         "task.unblocked",
         "task.skipped",
+        "task.resumed",
         "review.requested",
         "review.received",
         "finding.resolved",
@@ -121,6 +122,7 @@ _CAPABILITIES: dict[str, frozenset[str]] = {
     "task.blocked": frozenset({"supervisor"}),
     "task.unblocked": frozenset({"supervisor"}),
     "task.skipped": frozenset({"supervisor"}),
+    "task.resumed": frozenset({"supervisor"}),
     "review.requested": frozenset({"supervisor"}),
     "dispatch.requested": frozenset({"supervisor"}),
     "dispatch.ended": frozenset({"supervisor"}),
@@ -207,6 +209,9 @@ def validate_payload(event_type: str, payload: Any) -> None:
     if event_type == "drawing.validated":
         _validate_drawing_payload(payload)
         return
+    if event_type in ("task.skipped", "task.resumed"):
+        _validate_skip_payload(event_type, payload)
+        return
     if event_type == "milestone.closed":
         _validate_milestone_payload(payload)
         return
@@ -254,9 +259,17 @@ def _validate_milestone_payload(payload: dict[str, Any]) -> None:
 
 
 def _validate_drawing_payload(payload: dict[str, Any]) -> None:
-    """``drawing.validated``：图纸 id、版本、两个哈希、PRD 引用与任务清单。"""
+    """``drawing.validated``：图纸 id、版本、两个哈希、PRD 引用与任务清单。
+
+    ``@6`` 起多三个**可选**键（REQ-35/38，字段闭集不变）：``reason``（``repair`` /
+    ``scope``）、``scope_change{added_refs[],removed_refs[]}`` 与 ``milestone``。
+    前两个是 amend 的范围记录；``milestone`` 是下一版做差集的**可信比较面**
+    （账本封装 hash 覆盖它，旧事件没有就 fail-closed，不拿未核验的 registry 猜）。
+    旧事件没有它们，字节与幂等键都不变；未知键仍然拒绝。
+    """
     required = {"drawing_id", "revision", "drawing_hash", "json_hash", "prd", "task_ids"}
-    if set(payload) != required:
+    optional = {"reason", "scope_change", "milestone"}
+    if not required <= set(payload) or set(payload) - required - optional:
         raise LedgerError("drawing.validated payload 字段不匹配")
     if not isinstance(payload["drawing_id"], str) or not payload["drawing_id"]:
         raise LedgerError("drawing.validated.drawing_id 必须是非空字符串")
@@ -276,6 +289,75 @@ def _validate_drawing_payload(payload: dict[str, Any]) -> None:
     task_ids = payload["task_ids"]
     if not isinstance(task_ids, list) or any(not isinstance(item, str) for item in task_ids):
         raise LedgerError("drawing.validated.task_ids 必须是字符串数组")
+    if "reason" in payload:
+        if payload["reason"] not in ("repair", "scope"):
+            raise LedgerError("drawing.validated.reason 只能是 repair / scope")
+    if "milestone" in payload:
+        milestone = payload["milestone"]
+        if not isinstance(milestone, str) or re.fullmatch(r"M[0-9]{1,2}", milestone) is None:
+            raise LedgerError("drawing.validated.milestone 必须是 M1 / M12 形式")
+    if "scope_change" in payload:
+        _validate_scope_change(payload["scope_change"])
+
+
+#: ``drawing.validated.scope_change.removed_refs[]`` 的四段去向（REQ-35）。
+REMOVED_REF_KEYS = frozenset({"ref", "to", "approved_by", "at"})
+
+
+def _validate_scope_change(value: Any) -> None:
+    """范围记录：``added_refs[]`` 与带四段去向的 ``removed_refs[]``，缺一段即拒。"""
+    if not isinstance(value, dict) or set(value) != {"added_refs", "removed_refs"}:
+        raise LedgerError("drawing.validated.scope_change 必须是 {added_refs,removed_refs}")
+    added = value["added_refs"]
+    if not isinstance(added, list) or any(not isinstance(item, str) or not item for item in added):
+        raise LedgerError("scope_change.added_refs 必须是非空字符串数组")
+    removed = value["removed_refs"]
+    if not isinstance(removed, list):
+        raise LedgerError("scope_change.removed_refs 必须是数组")
+    for entry in removed:
+        if not isinstance(entry, dict) or set(entry) != REMOVED_REF_KEYS:
+            raise LedgerError("scope_change.removed_refs 每条必须是 {ref,to,approved_by,at}")
+        for key in sorted(REMOVED_REF_KEYS):
+            if not isinstance(entry[key], str) or not entry[key].strip():
+                raise LedgerError(f"scope_change.removed_refs.{key} 必须是非空字符串")
+
+
+#: ``task.skipped`` / ``task.resumed`` 的 payload 形状（REQ-40）。
+SKIP_PAYLOAD_REQUIRED = frozenset({"task_id", "capability_ref", "reason"})
+SKIP_PAYLOAD_KEYS = SKIP_PAYLOAD_REQUIRED | {"drawing_id", "kind", "superseded_by"}
+SKIP_KINDS = frozenset({"superseded", "deferred"})
+
+
+def _validate_skip_payload(event_type: str, payload: dict[str, Any]) -> None:
+    """skip/resume 的授权字段与 superseded_by 形状；状态语义（只许复活 deferred）在 fold 层。
+
+    ``task.skipped`` 必带 ``kind``；``superseded`` 必带 ``superseded_by``。
+    ``task.resumed`` 不带 ``kind``（复活的是哪一类由 fold 按账本里的 skip 记录判）。
+    """
+    if not SKIP_PAYLOAD_REQUIRED <= set(payload) or set(payload) - SKIP_PAYLOAD_KEYS:
+        raise LedgerError(f"{event_type} payload 字段不匹配")
+    if not isinstance(payload["task_id"], str) or not payload["task_id"]:
+        raise LedgerError(f"{event_type}.task_id 必须是非空字符串")
+    for key in ("capability_ref", "reason"):
+        if not isinstance(payload[key], str) or not payload[key].strip():
+            raise LedgerError(f"{event_type}.{key} 必须是非空字符串（谁授权、为什么）")
+    if "drawing_id" in payload and (
+        not isinstance(payload["drawing_id"], str) or not payload["drawing_id"]
+    ):
+        raise LedgerError(f"{event_type}.drawing_id 必须是非空字符串")
+    if event_type == "task.resumed":
+        if "kind" in payload or "superseded_by" in payload:
+            raise LedgerError("task.resumed 不带 kind / superseded_by；复活对象由账本里的 skip 记录判")
+        return
+    kind = payload.get("kind")
+    if kind not in SKIP_KINDS:
+        raise LedgerError("task.skipped.kind 只能是 superseded / deferred")
+    if kind == "superseded":
+        replacement = payload.get("superseded_by")
+        if not isinstance(replacement, str) or not replacement.strip():
+            raise LedgerError("task.skipped 是 superseded，必须带 superseded_by 指向接手任务")
+    elif "superseded_by" in payload:
+        raise LedgerError("task.skipped 是 deferred，不该带 superseded_by")
 
 
 def envelope_report(events: Iterable[dict[str, Any]]) -> dict[str, int]:

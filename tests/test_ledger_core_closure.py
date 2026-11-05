@@ -150,13 +150,14 @@ class MilestoneClosedContractTest(unittest.TestCase):
         self.assertEqual(report["event_count"], 1)
 
     # 断言 6（codex P2）：31 类历史基线不许被删，也不许悄悄多出别的类型。
-    # 这不是把 32 写死：新增第 33 类时，必须同时改这份历史基线与能力表。
+    # 这不是把 32 写死：新增类型时，必须同时改这份历史基线与能力表。
     def test_only_milestone_closed_was_added_to_the_legacy_set(self) -> None:
         self.assertEqual(
             set(EVENT_TYPES) - {"milestone.closed", "arch.registered",
-                                "drawing.closed", "drawing.reopened"},
+                                "drawing.closed", "drawing.reopened",
+                                "task.resumed"},
             LEGACY_EVENT_TYPES,
-            "除 M2 新增的四类事件外，事件闭集必须与 31 类历史基线完全一致",
+            "除 M2 新增的四类与 M3 的 task.resumed 外，事件闭集必须与 31 类历史基线完全一致",
         )
 
 

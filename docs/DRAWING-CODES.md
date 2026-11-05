@@ -258,6 +258,24 @@
 
 退出码与 `check` 一致：0 没有 block 级 finding / 2 有 / 3 输入或内部错误。
 
+## 8.18 变更与依赖（REQ-34/35/36/38/40）
+
+图纸升 revision、`drawing amend`、跨图依赖与 skip/resume 共用这一组码。判定分两层：**差集门**只在 full（以及 `amend`）里跑，比较对象是**上一版已注册、账本核得过的内容**：任务取自 `drawings/<id>.rev<n-1>.json`（字节 `sha256` 与 `drawing_hash` 都要对上该 `(id, rev)` 的 `drawing.validated`），scope 由上一版任务的 traces 反推（注册过的图两个方向都成立：scope 全覆盖、traces 不越界），milestone 只认同版本事件的 `payload.milestone`（封装 hash 覆盖它）；旧事件没有 `milestone` 时退回 `drawing_hash` 对得上的已注册正文（当前 md / 历史快照），再没有就 fail-closed——不拿当前工作树的同名块或未经核验的 registry 字段冒充上一版。重放**不补写事件**（真账本不因校验长胖）；旧 revision 想继续 amend，先用普通 `check` 升一版，新事件自带 milestone。
+
+- **冻结（REQ-34 / AC-44）**：上一版里已被 `task.activated` / `task.completed` / `task.accepted` / `dispatch.requested` 触达的任务，在新 revision 里必须还在，且 `traces` / `expected` / `done_when.evidence` 逐字不变——删掉、换 id、改这三处都报 `E_REVISION_DROPS_ACCEPTED`。没被派发的任务可自由增删改。
+- **scope 增删（REQ-35 / AC-52）**：scope 仍只有 `req_refs` / `ac_refs` 两键；缩减时顶层 `scope_change.removed_refs[]` 必须为每个被移出的条目写全 `ref` / `to` / `approved_by` / `at`（缺一段、少一条、多一条都报 `E_AMEND_OUT_OF_SCOPE`）。被移出的条目若仍被冻结任务的 `traces` 引用，报 `E_SCOPE_FROZEN`。`amend --reason scope` 把 `added_refs` / `removed_refs`（含四段去向）写进 `drawing.validated` 的 `scope_change`；**普通升 revision 只要 scope 真有增删也照样写**（`reason:"scope"`）——REQ-35 的“每次变更留一条范围记录”不区分入口。`scope_change` 是审计记录，不参与 `scope` 覆盖计算。
+- **跨图依赖（REQ-36 / AC-53）**：`depends_on` 每项写 `Txx`（本图）或 `DRW-xxxx/Txx`（另一张图）。目标图必须已注册、目标任务必须存在，否则 `E_DEPEND_UNKNOWN_DRAWING`；跨图写法指向本图、或形状不是这两种之一，同样拒绝。跨图边参与全局环判定（`E_DEPENDS_CYCLE`），排序只看 `depends_on`，图号不参与。
+- **amend（REQ-38 / AC-50 / AC-51）**：`--reason repair` 只允许新增 `kind=repair` / `kind=fix-only` 的任务，且新任务的 `traces` 必须在 scope 内（越界报 `E_AMEND_OUT_OF_SCOPE`）；动 scope 或 milestone 报 `E_SCOPE_FROZEN` 并提示转操作员；已派发/已受理任务的变化仍按冻结报 `E_REVISION_DROPS_ACCEPTED`。通过后写 rev n+1、REGISTRY 与 `drawing.validated{reason:"repair"}`，旧 revision 的产物与事件字节不动。
+- **skip/resume（REQ-40 / AC-56）**：`task.skipped` 带 `kind`（`superseded` / `deferred`）、`capability_ref`、`reason`，`superseded` 还要带 `superseded_by`；只有 `deferred` 能被 `task.resumed` 复活（换 `pending`，id 不变，顺序仍由 `depends_on` 定）。任何 revision 的依赖指向 skipped 任务都报 `E_DEPEND_SKIPPED`；`superseded` 的边按 `superseded_by` 自动改指，改指得到真实任务就不算违规。skip/resume 事件 fold 不了（复活 superseded、缺 `superseded_by`）同样报 `E_DEPEND_SKIPPED`。
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_REVISION_DROPS_ACCEPTED` | 8.18 变更与依赖（REQ-34/35/36/38/40） | 把上一版已派发/已受理的任务原样留在新 revision 里：id、traces、expected、done_when.evidence 都不改；确实要删就另开一张图，别用升 revision 绕过冻结 | T01 |
+| `E_SCOPE_FROZEN` | 8.18 变更与依赖（REQ-34/35/36/38/40） | scope / milestone / 已派发任务的改动不能靠 amend 顺带完成：先把这些字段恢复成上一版，要改就由 operator 授权重开或另开图（amend 只允许 repair/fix-only 的新增任务） | T04 |
+| `E_AMEND_OUT_OF_SCOPE` | 8.18 变更与依赖（REQ-34/35/36/38/40） | repair 新增任务的 traces 只能落在本图 scope 内；scope 缩减必须写全 scope_change.removed_refs 里每条的 ref/to/approved_by/at，且旧任务不得再认领已移出的条目 | T04 |
+| `E_DEPEND_UNKNOWN_DRAWING` | 8.18 变更与依赖（REQ-34/35/36/38/40） | 把 DRW-xxxx/Txx 改成已注册图纸里真实存在的任务，或改用本图的 Txx；跨图依赖不能指向本图，也不能指向未注册的图/任务 | T03 |
+| `E_DEPEND_SKIPPED` | 8.18 变更与依赖（REQ-34/35/36/38/40） | 把 depends_on 改成 skipped 任务的接手任务（superseded_by），或删掉这条边；superseded 不会复活，deferred 未 resume 前不是已清账的依赖；skip/resume 事件本身 fold 不了（复活 superseded、缺授权字段）也报这个码 | T05 |
+
 ## 9.1 账本
 
 | 码 | 组 | fix | 归属任务 |

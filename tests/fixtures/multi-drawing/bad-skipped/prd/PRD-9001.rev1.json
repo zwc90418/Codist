@@ -1,0 +1,116 @@
+{
+  "digest": "39fb9e42cee079ec4abe9aba286b2c73b47ad295816e7d1e12df51608ca37d17",
+  "machine": {
+    "acceptance": [
+      {
+        "ac_id": "AC-01",
+        "criterion": "夹具验收一：文件存在。",
+        "verify": {
+          "contains": "fixture",
+          "kind": "file",
+          "path": "docs/notes.md"
+        }
+      },
+      {
+        "ac_id": "AC-02",
+        "criterion": "夹具验收二：人工观察。",
+        "verify": {
+          "kind": "manual",
+          "steps": [
+            "看一眼"
+          ]
+        }
+      }
+    ],
+    "confirmation": {
+      "at": "2026-11-05T00:00:00.000Z",
+      "by": "operator",
+      "digest": "39fb9e42cee079ec4abe9aba286b2c73b47ad295816e7d1e12df51608ca37d17",
+      "projection": {
+        "acceptance": [
+          {
+            "ac_id": "AC-01",
+            "criterion": "夹具验收一：文件存在。",
+            "verify": {
+              "contains": "fixture",
+              "kind": "file",
+              "path": "docs/notes.md"
+            }
+          },
+          {
+            "ac_id": "AC-02",
+            "criterion": "夹具验收二：人工观察。",
+            "verify": {
+              "kind": "manual",
+              "steps": [
+                "看一眼"
+              ]
+            }
+          }
+        ],
+        "requirements": [
+          {
+            "acceptance": [
+              "AC-01"
+            ],
+            "origin": "user",
+            "req_id": "REQ-01",
+            "source_refs": [
+              "fixture/codist#01"
+            ],
+            "statement": "夹具需求一：变更与依赖的基础行为。"
+          },
+          {
+            "acceptance": [
+              "AC-02"
+            ],
+            "origin": "user",
+            "req_id": "REQ-02",
+            "source_refs": [
+              "fixture/codist#02"
+            ],
+            "statement": "夹具需求二：scope 增删与跨图依赖的对照面。"
+          }
+        ]
+      }
+    },
+    "constraints": [],
+    "goal": "给 amend / scope / 跨图 / skip-resume 的夹具提供可注册的追溯对象。",
+    "open_questions": [],
+    "out_of_scope": [],
+    "prd_id": "PRD-9001",
+    "requirements": [
+      {
+        "acceptance": [
+          "AC-01"
+        ],
+        "origin": "user",
+        "req_id": "REQ-01",
+        "source_refs": [
+          "fixture/codist#01"
+        ],
+        "statement": "夹具需求一：变更与依赖的基础行为。"
+      },
+      {
+        "acceptance": [
+          "AC-02"
+        ],
+        "origin": "user",
+        "req_id": "REQ-02",
+        "source_refs": [
+          "fixture/codist#02"
+        ],
+        "statement": "夹具需求二：scope 增删与跨图依赖的对照面。"
+      }
+    ],
+    "revision": 1,
+    "schema": "codist/prd@2",
+    "sources": [],
+    "title": "DRW-0012 变更与依赖夹具 PRD",
+    "undecided": []
+  },
+  "prd_hash": "3b3c6d1a7292eb3b798259a23e44924fc66cd4dde4f39f745d08d16078676766",
+  "prd_id": "PRD-9001",
+  "revision": 1,
+  "schema": "codist/prd-artifact@1"
+}

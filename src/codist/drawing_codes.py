@@ -295,6 +295,29 @@ DRAWING_CODES: dict[str, Code] = {
         "（to_drawing=本图）并留一条 operator.override"
         "（scope={drawing_id, module}，含 reason/capability_ref），只写图内 capability_ref 不算批准"
     ),
+    # §8.18 变更与依赖（REQ-34/35/36/38/40）
+    "E_REVISION_DROPS_ACCEPTED": Code(
+        "把上一版已派发/已受理的任务原样留在新 revision 里：id、traces、expected、"
+        "done_when.evidence 都不改；确实要删就另开一张图，别用升 revision 绕过冻结"
+    ),
+    "E_SCOPE_FROZEN": Code(
+        "scope / milestone / 已派发任务的改动不能靠 amend 顺带完成：先把这些字段恢复成上一版，"
+        "要改就由 operator 授权重开或另开图（amend 只允许 repair/fix-only 的新增任务）"
+    ),
+    "E_AMEND_OUT_OF_SCOPE": Code(
+        "repair 新增任务的 traces 只能落在本图 scope 内；scope 缩减必须写全 "
+        "scope_change.removed_refs 里每条的 ref/to/approved_by/at，"
+        "且旧任务不得再认领已移出的条目"
+    ),
+    "E_DEPEND_UNKNOWN_DRAWING": Code(
+        "把 DRW-xxxx/Txx 改成已注册图纸里真实存在的任务，或改用本图的 Txx；"
+        "跨图依赖不能指向本图，也不能指向未注册的图/任务"
+    ),
+    "E_DEPEND_SKIPPED": Code(
+        "把 depends_on 改成 skipped 任务的接手任务（superseded_by），或删掉这条边；"
+        "superseded 不会复活，deferred 未 resume 前不是已清账的依赖；"
+        "skip/resume 事件本身 fold 不了（复活 superseded、缺授权字段）也报这个码"
+    ),
 }
 
 # 码表九组（存量 8.1–8.9 与 DRW-0002 的 8.10–8.15）；顺序即文档顺序。
@@ -345,6 +368,9 @@ _GROUPED_CODES: tuple[tuple[str, tuple[str, ...]], ...] = (
                        "E_TRACE_WITHOUT_ARTIFACT", "W_ORDER_DECLARED_ONLY")),
     ("8.16.1 重开（REQ-74）", ("E_REOPEN_TASK_KIND", "E_REOPEN_ACCEPTED_CHANGED",
                               "E_REOPEN_OWNER_RECLAIM")),
+    ("8.18 变更与依赖（REQ-34/35/36/38/40）",
+     ("E_REVISION_DROPS_ACCEPTED", "E_SCOPE_FROZEN", "E_AMEND_OUT_OF_SCOPE",
+      "E_DEPEND_UNKNOWN_DRAWING", "E_DEPEND_SKIPPED")),
 )
 CODE_GROUPS: dict[str, str] = {
     code: group for group, codes in _GROUPED_CODES for code in codes
@@ -358,12 +384,22 @@ _OWNER_BY_GROUP = {
     "8.15 关系与干跑": "T07",
     "8.16 严判与自证": "DRW-0005",
     "8.16.1 重开（REQ-74）": "DRW-0004",
+    "8.18 变更与依赖（REQ-34/35/36/38/40）": "DRW-0012",
 }
 # 归属任务：存量码记交付它的那张图，本图新码记具体任务。
 CODE_OWNERS: dict[str, str] = {
     code: _OWNER_BY_GROUP.get(group, "DRW-0001（存量）")
     for code, group in CODE_GROUPS.items()
 }
+# DRW-0012 的五个新码按交付它们的任务归属（DRW-0012 机器块 D-05）。
+for _code, _task in (
+    ("E_REVISION_DROPS_ACCEPTED", "T01"),
+    ("E_SCOPE_FROZEN", "T04"),
+    ("E_AMEND_OUT_OF_SCOPE", "T04"),
+    ("E_DEPEND_UNKNOWN_DRAWING", "T03"),
+    ("E_DEPEND_SKIPPED", "T05"),
+):
+    CODE_OWNERS[_code] = _task
 # A5 新增的 @6 门（REQ-82 / AC-101）；它们服务 B1 的 M3 图纸，不属于某张存量图。
 for _code in (
     "E_ARCH_PIN_UNKNOWN",

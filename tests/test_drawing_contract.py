@@ -133,12 +133,15 @@ class ContractValidationTest(unittest.TestCase):
             payload = event["payload"]
             self.assertEqual(
                 set(payload),
-                {"drawing_id", "revision", "drawing_hash", "json_hash", "prd", "task_ids"},
+                {"drawing_id", "revision", "drawing_hash", "json_hash", "prd",
+                 "task_ids", "milestone"},
+                "REQ-34/35：milestone 是可核验的差集比较面，随事件一起进链",
             )
             self.assertEqual(payload["drawing_hash"], drawing_hash(at3_signed()))
             self.assertEqual(payload["json_hash"], sha256_hex(expected))
             self.assertEqual(payload["task_ids"], ["T01"])
             self.assertEqual(payload["prd"], at3_signed()["prd"])
+            self.assertEqual(payload["milestone"], at3_signed()["milestone"])
 
             registry = json.loads((root / "drawings" / "REGISTRY.json").read_text(encoding="utf-8"))
             self.assertEqual(registry["schema"], "codist/drawing-registry@1")
