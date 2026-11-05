@@ -1,12 +1,14 @@
 # M4.2 施工报告（设计链架构门）
 
-> 施工会话（worker）→ 督导。基线：`main` @ `eafb6cf`，真实账本 **170** 条。
-> **未提交 Git、未写真实账本、未改已注册产物**（`prd/**`、`drawings/**`、`arch/ARCH-0001.md` rev3、
-> `docs/plan.milestones.json` rev9、`docs/MILESTONES.draft.md` 字节未动）。
+> 施工会话（worker）→ 督导。交付基线：`main` @ `eafb6cf`（我的改动由督导提交为 `9340847`）。
+> **我在 A2 期间未提交 Git、未写真实账本（交付时 170）、未改已注册产物**
+> （`prd/**`、`drawings/**`、`arch/ARCH-0001.md` rev3、`docs/plan.milestones.json` rev9、
+> `docs/MILESTONES.draft.md` 字节未动）。
 > 结论：**能交**。`arch@3` / `plan-milestones@2` / `impact@1` / `placeholder@1` 四个契约与四个阻塞点已落地，
-> 临时副本演练 19 组门禁全 0（副本 170 → 172），真实仓库 `arch check` 在候选上 0、在 rev3 上仍然红
-> （`E_ARCH_SCHEMA`，符合预期：rev3 是 `@2`），真实账本仍 170。
-> codex 只读评审 **5 轮**，最后一轮 **P0=0 / P1=0**；前四轮 26 条发现全部修完并补了测试。
+> 临时副本演练 19 组门禁全 0（副本 170 → 172）。
+> codex 只读评审 **6 次调用**，收口轮 **`ACCEPT` / `P0=0 / P1=0`**；此前 5 次调用共 27 条发现全部修完并补了测试。
+> **督导复核后已注册**：`arch.registered` rev4（seq171）、`milestones.confirmed` rev10（seq172），
+> 真实账本现为 **172**（这 +2 不是我写的，见 §6）；注册后 §6.1 的十条门禁全 0。
 
 ## 1. 交付物
 
@@ -124,13 +126,23 @@ OK
 「升版沿用旧 pin 同时命中 `E_ARCH_STALE` 与 `E_IMPACT_HOLD`」。没有整张图的返工：
 12 张存量图在临时副本里全部 `--stage list` 0。
 
-## 6. 真实仓库未动
+## 6. 真实账本：交付时 170，督导注册后 172（+2 不是我写的）
 
 ```
+# 交付时（A2 全程核对）
 $ (Get-Content ledger/current.jsonl | Measure-Object -Line).Lines
 170
-$ git status --porcelain
- M dispatch/M4/dispatch.md            ← 督导写的（+11 行），不是本轮
+
+# 督导复核后（2026-11-06T02:55，commit 9340847）
+171  arch.registered       ARCH-0001 rev4   arch_hash=14a5004f…
+172  milestones.confirmed  rev10            payload 带 arch + scale_hint
+$ (Get-Content ledger/current.jsonl | Measure-Object -Line).Lines
+172
+```
+
+交付时的 `git status`（供对账；这之后督导已把 A2 的改动提交为 `9340847`）：
+
+```
  M docs/DRAWING-CODES.md              ← 本轮
  M docs/capability-baseline.json      ← 本轮
  M reviews/PRD-0001.rev19.placeholder.json  ← 本轮（校正到 placeholder@1）
@@ -139,9 +151,6 @@ $ git status --porcelain
 ?? arch/ARCH-0001.rev3.md             ← 本轮（物化 rev3 快照，内容 hash 对账本 rev3 事件）
 ?? arch/impacts/                      ← 本轮（影响面记录 + 复验债务表）
 ?? dispatch/M4/A2/                    ← 本轮（另含督导的 verify/rehearse.py）
-?? dispatch/M4/ROADMAP.md             ← 督导写的，不是本轮
-?? dispatch/M4/operator-auth.md       ← 督导写的，不是本轮
-?? dispatch/M4/A3/ dispatch/M4/A4/ dispatch/M4/A5/   ← 督导写的（后续轮派工），不是本轮
 ?? reviews/ARCH-0001.rev4.placeholder.json   ← 本轮
 ?? reviews/MILESTONES.rev10.placeholder.json ← 本轮
 ?? reviews/REVIEW-DEBT.json          ← 本轮
@@ -149,13 +158,32 @@ $ git status --porcelain
 ?? tests/*.py (17 个)                 ← 本轮（16 个 AC 模块 + design_chain_support）
 ```
 
-受保护文件核对：`git diff --stat prd/ drawings/ arch/ARCH-0001.md docs/plan.milestones.json docs/MILESTONES.draft.md tests/fixtures/`
-→ **空**；`closure check` **未跑**（避免写脏一次性夹具）。
+受保护文件：交付时 `git diff --stat prd/ drawings/ arch/ARCH-0001.md docs/plan.milestones.json
+docs/MILESTONES.draft.md tests/fixtures/` → **空**；`closure check` **未跑**（避免写脏一次性夹具）。
+注册后 `arch/ARCH-0001.md` 与 `docs/plan.milestones.json` 由**督导**提升为 rev4 / rev10（`9340847`）。
 
-外来改动（**不是本轮**，请督导按自己的会话核对）：`dispatch/M4/dispatch.md` 的 +11 行、
-`dispatch/M4/ROADMAP.md`、`dispatch/M4/operator-auth.md`、`dispatch/M4/A2/verify/rehearse.py`、
-`dispatch/M4/{A3,A4,A5}/`。本轮对外的授权引用只有一个：
+外来改动（**不是本轮**）：`dispatch/M4/dispatch.md` 的 +11 行、`dispatch/M4/ROADMAP.md`、
+`dispatch/M4/operator-auth.md`、`dispatch/M4/A2/verify/rehearse.py`、`dispatch/M4/{A3,A4,A5}/`、
+`dispatch/DRW-0014/`、`tests/test_artifact_review.py`。本轮对外的授权引用只有一个：
 `operator@2026-11-05T23:52+08:00:authorize-M4.2#arch-rev4`。
+
+### 6.1 注册后的对账（只读，2026-11-06T03:2x）
+
+| 命令 | exit | 关键输出 |
+|---|---|---|
+| `codist.arch check arch/ARCH-0001.md`（真实正文 = rev4） | 0 | — |
+| `codist.milestones check` | 0 | — |
+| `codist.plan --check` | 0 | `PROGRESS.md 与派生结果一致` |
+| `codist.prd_revision scan` | 0 | `pass` |
+| `codist.claims check --strict` | 0 | — |
+| `codist.sources check` / `--prd prd/PRD-0001.md` | 0 / 0 | `全部章节都有判定` |
+| `codist.ledger verify --full`（**172** 条） | 0 | — |
+| `codist.impact status` | 0 | 生效点 seq=171；`(PRD-0001.rev19 × ARCH-0001.rev4)` 判 `minor`（自举，不参与阻塞） |
+| `codist.review_debt check` | 0 | 14 条，未清 14 条 |
+| 12 张图 `codist.drawing check --stage list` | 12 × 0 | 含 6 张 `@6` 旧图（生效点豁免） |
+
+全量测试：交付收据 **2018 tests OK**；现在工作树里有 A4 的并发新增（`tests/test_artifact_review.py` 等），
+当前 `discover` 是 2031 OK —— **那不是 A2 的数字**，A2 的收据是 `9340847` 时的 2018。
 
 ## 7. codex 轮次
 
@@ -169,7 +197,7 @@ $ git status --porcelain
 | 3 | 3 | 1 | 1 | 5 条全部修完并补测试（§7.3） |
 | 4 | 1 | 0 | 1 | 2 条修完（四个阻塞点改读**验证过**的事件；`_drawing_modules` 统一 fail-closed 口径）（§7.4） |
 | 5 | 0 | 0 | 1 | 唯一 P2 按"记账 + owner + 到期"处置（§7.5） |
-| **6（收口）** | **待回** | | | 复评调用 2 的 6 条 + 全量对抗；**结果出来前 DONE 保持 in-progress**（§7.6） |
+| **6（收口）** | **0** | **0** | 1 | **`ACCEPT`**：复评调用 2 的 6 条全部闭合；唯一 P2 同上，记账处置（§7.6） |
 
 ### 7.1 第 1 次调用逐条处置
 
@@ -198,7 +226,19 @@ $ git status --porcelain
 | P0-5 | 物化快照没有 hash 绑定 | `compute_diff(events=…)` 核两侧内容 hash；`rebuild` 核 legacy 物化正文 | `arch_impact.compute_diff` / `arch_snapshot.registry_document` |
 | P1-1 | 回滚没核注册关系 | `revert_of` 必须是已注册 revision；记录要绑最新 PRD | `verify_revert` |
 | P1-2 | 接线测试只测 major | 补 minor + 模块级接线用例 | `WiringTest` |
-| P2 | 缺失的对抗用例 | 补 5 条（坏账本、同版本改写、缺正文、篡改物化正文、未注册回滚） | 各模块 |
+| P2 | 缺失的对抗用例 | 补 6 条（见下表） | 见下表 |
+
+P2 要求的 6 条对抗 → 实际测试名（全部走真实入口，`tests/` 里可逐个跑）：
+
+| 对抗 | 测试 |
+|---|---|
+| 损坏账本时派工拒绝 | `test_impact_matrix.py::WiringTest::test_broken_ledger_refuses_dispatch`、`::test_tampered_ledger_cannot_erase_the_adoption_point` |
+| 损坏账本时收口拒绝（真实入口） | `test_impact_matrix.py::WiringTest::test_broken_ledger_refuses_milestone_close_entry` |
+| 同 revision 不同 hash 拒绝 | `test_arch_register.py::RegisterTest::test_same_revision_with_a_different_hash_is_refused` |
+| 已注册旧 revision 缺正文 → `E_IMPACT_EVIDENCE` | `test_arch_impact_diff.py::ContentRecheckTest::test_registered_history_without_body_is_refused` |
+| 无事件引用的物化正文被篡改 → 拒 | `test_arch_impact_diff.py::ContentRecheckTest::test_tampered_legacy_body_makes_the_diff_unverifiable`、`test_arch_snapshot.py::SnapshotTest::test_tampered_legacy_body_is_refused`、`::test_empty_legacy_body_is_refused` |
+| 回滚指向未注册 revision → 拒 | `test_arch_unblock.py::ChannelTest::test_revert_of_an_unregistered_revision_is_refused` |
+| 真实派工 `minor + affected.modules` 不漏挡 | `test_impact_matrix.py::WiringTest::test_dispatch_minor_blocks_on_the_drawing_modules`、`::test_dispatch_refuses_a_malformed_module_declaration` |
 
 ### 7.3 第 3 次调用逐条处置
 
@@ -229,15 +269,30 @@ $ git status --porcelain
 - 与它同源的派工侧已 fail-closed（`modules=None` 在 minor 下挡住，见 §7.3 P0-1），
   图纸侧一旦结构门放宽要同步收紧——这条已写进 §8 风险清单。
 
-### 7.6 第 6 次调用（收口）
+### 7.6 第 6 次调用（收口）—— `ACCEPT`
 
 督导复核时指出：**第 2 次调用（返回于 01:24）我是在写完 DONE 之后才读到的**，因此"delivered"
-当时不成立——已把 `DONE.md` 改成 `in-progress`，并把该轮的 6 条逐条重开、核对闭合证据（见 `DONE.md` §2）。
-这一轮（第 6 次调用）是收口：复评那 6 条 + 全量对抗。
+当时不成立——已把 `DONE.md` 改成 `in-progress`，把该轮 6 条逐条重开并给出闭合证据（`DONE.md` §2），
+然后跑了收口轮（`codex-task.md` 复评这 6 条 + 全量对抗）。
 
-**结果：待回。** 返回后这里写实际输出行（`P0=<n> P1=<n> P2=<n>`），`DONE.md` 才可能改回 delivered。
+**收口轮结果（`codex.md` 原文，2026-11-06T03:12）：**
 
-历史轮存档：`codex-round1.md` … `codex-round5.md`；`codex.md` 是最近一轮。
+```
+结论：按判据 **ACCEPT**。6 条修复均已闭合；唯一残留为只读扫描口径的 P2。
+### P0
+无。
+### P1
+无。
+P0=0 P1=0 P2=1
+```
+
+**唯一 P2**（与第 5 次同一条，codex 明确"不构成放行缺陷"）：图纸 `architecture.modules` 声明畸形时，
+只读 `prd_revision scan` 可能漏报 `E_ARCH_STALE`（`_drawing_modules()` 返回 `None` 后被 `or ()` 折成空集）。
+处置：**记账 + owner=supervisor + 到期=M5**——注册/升版主路径先过 `drawing_schema` 的结构门
+（`ARCH_REQUIRED` 含 `modules`，结构错短路），畸形块到不了影响面门；派工侧已 fail-closed。
+若要现在收掉：在 `_stale_applies` 里把"`modules is None` 且 `affected.modules` 非空"判成 stale 即可（1 行）。
+
+历史轮存档：`codex-round1.md` … `codex-round6.md`；`codex.md` 是最近一轮（收口轮）。
 
 ## 8. 未完成 / 风险 / 给督导的注册步骤
 
@@ -297,6 +352,9 @@ foreach ($d in (Get-ChildItem drawings/DRW-*.md)) { py -3 -m codist.drawing chec
 
 ## 9. 明确声明
 
-**未提交 Git、未写真实账本（仍 170）、未改已注册产物**（`prd/**`、`drawings/**`、`arch/ARCH-0001.md`、
-`docs/plan.milestones.json`、`docs/MILESTONES.draft.md`）；未碰三组一次性夹具；未跑 `closure check`；
-未新增事件类型（`EVENT_TYPES` 仍 36）；占位只回当前会话（不新增 DSH 发送）。
+**我在 A2 期间未提交 Git、未写真实账本（交付时仍 170）、未改已注册产物**（`prd/**`、`drawings/**`、
+`arch/ARCH-0001.md`、`docs/plan.milestones.json`、`docs/MILESTONES.draft.md`）；未碰三组一次性夹具；
+未跑 `closure check`；未新增事件类型（`EVENT_TYPES` 仍 36）；占位只回当前会话（不新增 DSH 发送）。
+
+**账本 172 的 +2 是督导复核后的注册**（`9340847`：`arch.registered` rev4 seq171、
+`milestones.confirmed` rev10 seq172），与我副本演练里的 seq 完全一致；不是本会话写的。

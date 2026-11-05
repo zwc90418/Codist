@@ -436,4 +436,10 @@ fail-closed 的共同落点：**任何一处「拿不到判据」都算不通过
 `DispatchError("io")`、收口退 2）；`active_grants(root, None)` 在存在授权时按"不可用"处理
 （没有时钟就不放行），不再抛异常。
 
+**已知残留（P2，owner=supervisor / 到期=M5）**：`drawing_arch_pin._stale_applies` 把
+"`_drawing_modules()` 返回 `None`"折成空集，只读 `prd_revision scan` 在"图纸模块声明畸形"时
+可能漏报 `E_ARCH_STALE`。注册/升版主路径先过 `drawing_schema` 的 `ARCH_REQUIRED` 结构门
+（畸形块到不了影响面门），派工侧已 fail-closed；收口方式是把"`modules is None` 且
+`affected.modules` 非空"判成 stale（1 行改动），到期在 M5 与结构门是否放宽一起决定。
+
 
