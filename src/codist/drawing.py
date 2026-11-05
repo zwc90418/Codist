@@ -1041,22 +1041,91 @@ def _commit(
 
 # ---------------------------------------------------------------- 差集门与 amend（REQ-34/35/38）
 
+#: 真实派工事件（B3 ``codist.dispatch`` 的 producer）：任务号在 ``payload.target``。
+DISPATCH_EVENTS = ("dispatch.requested", "dispatch.ended")
+
 #: 台账里算“已派发/已受理”的事件类型（REQ-34 的冻结集合）。
-FROZEN_EVENTS = ("task.activated", "task.completed", "task.accepted", "dispatch.requested")
+#: 派工的两半都在集合里：requested 直接带 target；ended 的 target 靠配对表回查。
+FROZEN_EVENTS = ("task.activated", "task.completed", "task.accepted", *DISPATCH_EVENTS)
+
+
+def _dispatch_targets(events: Iterable[dict[str, Any]]) -> dict[str, str]:
+    """``dispatch_id → 任务号``：只从真实 ``dispatch.requested`` 的 ``payload.target`` 建表。
+
+    ``dispatch.ended`` 的 payload 按 B3 契约没有 target（只有 outcome / exit_code /
+    error_class / excerpt / tier / blocked_code），要靠 ``dispatch_id`` 配对回查；
+    ``object.id`` 是 dispatch_id，永远不能拿它当任务号。
+    """
+    targets: dict[str, str] = {}
+    for event in events:
+        if not is_dict(event) or event.get("type") != "dispatch.requested":
+            continue
+        payload = event.get("payload") if is_dict(event.get("payload")) else {}
+        obj = event.get("object") if is_dict(event.get("object")) else {}
+        if obj.get("kind") != "dispatch":
+            continue
+        dispatch_id, target = payload.get("dispatch_id"), payload.get("target")
+        if is_str(dispatch_id) and is_str(target) and target:
+            targets.setdefault(dispatch_id, target)
+    return targets
+
+
+def _frozen_task_id(
+    event: dict[str, Any], dispatch_targets: Mapping[str, str]
+) -> str | None:
+    """一条冻结相关事件指向的任务号——**任务号字段只在这里解析**。
+
+    两种 producer 口径并存，按以下顺序解析（都只认非空字符串）：
+
+    1. **真实派工事件**（``codist.dispatch`` 的 B3 producer）：``type`` 是
+       ``dispatch.requested`` / ``dispatch.ended`` 且 ``object.kind == "dispatch"``；
+       任务号是 ``payload.target``。``dispatch.ended`` 的 payload 没有 target，
+       按 payload（或 object）里的 ``dispatch_id`` 从 :func:`_dispatch_targets`
+       的配对表回查 requested 半对。
+    2. **旧口径 / 任务事件**：``payload.task_id``（``task.activated`` /
+       ``task.completed`` / ``task.accepted``，以及历史上把任务号写进 dispatch
+       payload 的夹具）；payload 缺字段时退回 ``object.kind == "task"`` 的 ``object.id``。
+
+    两条都不命中返回 ``None``（该事件不冻结任何任务）。dispatch 事件的
+    ``object.id`` 是 dispatch_id，不是任务号，不能当任务号用。
+    """
+    payload = event.get("payload") if is_dict(event.get("payload")) else {}
+    obj = event.get("object") if is_dict(event.get("object")) else {}
+    if event.get("type") in DISPATCH_EVENTS and obj.get("kind") == "dispatch":
+        target = payload.get("target")
+        if is_str(target) and target:
+            return target
+        dispatch_id = payload.get("dispatch_id")
+        if not is_str(dispatch_id):
+            dispatch_id = obj.get("id")
+        paired = dispatch_targets.get(dispatch_id) if is_str(dispatch_id) else None
+        if is_str(paired) and paired:
+            return paired
+    task_id = payload.get("task_id")
+    if is_str(task_id) and task_id:
+        return task_id
+    if obj.get("kind") == "task":
+        fallback = obj.get("id")
+        if is_str(fallback) and fallback:
+            return fallback
+    return None
 
 
 def _frozen_tasks(events: Iterable[dict[str, Any]], drawing_id: str) -> set[str]:
-    """上一版被冻结任务号：已被派发/激活/受理/派工请求触达过的 task_id。"""
+    """上一版被冻结任务号：已被派发/激活/受理/派工请求触达过的 task_id。
+
+    任务号字段的两种口径在 :func:`_frozen_task_id` 一处解析；这里只做 drawing
+    归属过滤。派工事件不带 ``drawing_id``，其 target 按任务号**全局冻结**：
+    宁可多冻一个同名任务，也不能让真实派工漏出冻结集。
+    """
+    events = list(events)
+    dispatch_targets = _dispatch_targets(events)
     frozen: set[str] = set()
     for event in events:
         if not is_dict(event) or event.get("type") not in FROZEN_EVENTS:
             continue
         payload = event.get("payload") if is_dict(event.get("payload")) else {}
-        task_id = payload.get("task_id")
-        if not is_str(task_id):
-            obj = event.get("object")
-            if is_dict(obj) and obj.get("kind") == "task":
-                task_id = obj.get("id")
+        task_id = _frozen_task_id(event, dispatch_targets)
         owner = payload.get("drawing_id")
         if is_str(task_id) and owner in (None, drawing_id):
             frozen.add(task_id)

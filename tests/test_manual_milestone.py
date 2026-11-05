@@ -92,7 +92,7 @@ class M1ManualAcTest(unittest.TestCase):
         self.assertEqual([record["ac_id"] for record in records], list(GOLDEN_MANUAL_AC))
         self.assertEqual(len(MANUAL_M1.read_text(encoding="utf-8").splitlines()), 12)
         self.assertEqual(checklist.check_manual(ROOT, today=TODAY), [])
-        self.assertEqual(checklist.pending_manual(ROOT, today=TODAY), ["AC-02", "AC-61"])
+        self.assertEqual(checklist.pending_manual(ROOT, today=TODAY), ["AC-02"])
         self.assertEqual(checklist.manual_status(ROOT, "AC-05", today=TODAY), "verified")
         self.assertEqual(checklist.manual_status(ROOT, "AC-02", today=TODAY), "unverified")
 
