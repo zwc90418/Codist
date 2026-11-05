@@ -9,7 +9,15 @@
 
 > **pre-M4 清账轮（2026-11-05）**：逐条 triage 全部 **56** 条 `- [ ]`（`dispatch/PRE-M4/todo-triage.md`），勾掉 **25** 条有只读证据的旧账（含 REQ-36/37/40/74、`drawing amend`、码表 5 码 + `BLOCK_AMEND_BUDGET`、`E_ENTRY_RELABELED` 家族、claims 条款级），留 **29** 条仍开、**2** 条不做。本轮施工 **0 条账本事件**；督导随后补 `milestones.confirmed` rev17（**seq166**，1 条），复跑 M3 收口 `event_digest_matches` 仍 `true`（digest 未变），**未重收口**（0 条）。证据/决定见 `dispatch/PRE-M4/{report,todo-triage,design-notes}.md`。下一棒交接（接手时状态、M3 全轮次、遗留与 M4 第一轮建议）见 `dispatch/M4/KICKOFF.md`；**没有“pre-M4 债务”类别了：要么已关闭，要么在 M3 表与本表里**。
 
-## M4 状态（2026-11-05，M4.1：设计链契约落地）
+## M4 状态（2026-11-06，已收口）
+
+> 事实：`PRD-0001` rev19（101 REQ / 125 AC）；`ARCH-0001` **rev4**（`@3`，`arch.registered` **seq171**，hash `14a5004f…`）；`docs/plan.milestones.json` **rev10**（`@2`，`milestones.confirmed` **seq172**）；`DRW-0014` rev1（`drawing.validated` **seq173**，M4 唯一新图，12 REQ / 17 AC）；M4 收口 `milestone.closed` **seq174**，账本 **174**。`closure check --milestone M4` → `closed:true / gaps:[] / event_digest_matches:true`（42 条任务证据）；全量 **2035 tests OK**；13 张图 `--stage list` 全 0；`arch check` / `milestones check` / `plan --check` / `prd_revision scan` / `claims --strict` / `sources` / `ledger verify --full` 全 0。
+>
+> 评审形态：M4 按 REQ-100 用占位（PRD rev19 / ARCH rev4 / DRW-0014）；PRD rev19 的“首图评审门”用**过渡豁免**（仅 adoption 前注册的 PRD 版本 + 匹配占位；`src/codist/prd_revision.py::_m4_placeholder_waiver`，4 例测试），不冒充正式评审。`reviews/REVIEW-DEBT.json` **15 条**（13 图 + PRD + ARCH）；正式评审留 M5。
+>
+> 遗留：**A3 未做**（夹具隔离 + `#39` 通用判据）；M5 评审机器化/裁决；M1–M3 的 `event_digest_matches:false` 按 append-only 预期不重收口。M4 收口提交 `8b4ce6d`。
+
+### M4.1 历史（2026-11-05，设计链契约落地）
 
 > 事实：`PRD-0001` **rev19**（`8cca728b…`，**101 REQ / 125 AC**）；账本 **170**（seq167 = PRD rev18、seq168 = plan rev8、seq169 = PRD rev19、seq170 = plan rev9）；`docs/plan.milestones.json` plan **rev9**：M4 = REQ-72 + 91–101（新增）、M5 = REQ-08/11/19 + 12–18/57（评审机器化移入）；claims **1203** 条（新增 74 条：13 节判 `prd`、3 节 `out_of_scope`）；`claims check --strict` / `sources check` / `sources check --prd` / `milestones check` / `plan --check` / `prd_revision scan` / `ledger verify --full` 全 0；12 张图 `--stage list` 全 0。
 >

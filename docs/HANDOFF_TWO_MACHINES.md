@@ -1,11 +1,19 @@
 # 双机交接（codist）
 
-> 更新时间：**2026-11-05（M3 收口后 / pre-M4 清账轮后）**。分支 `main`；交接 HEAD 一律以 `git rev-parse HEAD` 为准（§1 的 hash 只是本文写入时的快照）。
+> 更新时间：**2026-11-06（M4 收口后）**。分支 `main`；交接 HEAD 一律以 `git rev-parse HEAD` 为准（§1 的 hash 只是本文写入时的快照）。
 > 本文写"换机后怎么继续"，以及**当前哪些事没做完、为什么**。旧的设计史看 `docs/HANDOFF.md`；派工与评审判据看 `docs/HANDOFF-SUPERVISOR.md`；未关闭项看 `dispatch/M1-CLOSE/issue-inventory.md`。
 > 仓库内不写机器路径、主机名、凭据：本文一律用 `{python}`、`<仓库根>`、`$DSH_HOME` 这类占位。
 > **下一棒督导先读 `dispatch/M4/KICKOFF.md`**（接手时状态、本轮做完什么、遗留全部转入 M4、第一轮建议）。
 
-## M4 进行中（2026-11-05，M4.1：设计链契约落地）
+## M4 已收口（2026-11-06）
+
+- M4 = REQ-72 + 91–101；`ARCH-0001` **rev4**（`arch.registered` **seq171**）、plan **rev10**（`milestones.confirmed` **seq172**）、`DRW-0014` rev1（`drawing.validated` **seq173**）、M4 收口 `milestone.closed` **seq174**；账本 **174**。
+- `closure check --milestone M4` → `closed:true / gaps:[] / event_digest_matches:true`（12 REQ / 17 AC / 42 条任务证据）；全量 **2035 tests OK**；13 张图 `--stage list` 全 0；`arch check` / `milestones check` / `plan --check` / `prd_revision scan` / `claims --strict` / `sources` / `ledger verify --full` 全 0。
+- 评审：M4 按 REQ-100 用占位（PRD rev19 / ARCH rev4 / DRW-0014），`reviews/REVIEW-DEBT.json` **15 条**；PRD rev19 的“首图评审门”用 adoption 前 + 匹配占位的**过渡豁免**（`src/codist/prd_revision.py::_m4_placeholder_waiver`，4 例测试），不是正式评审，M5 补。
+- 遗留：**A3 未做**（夹具隔离 + `#39` 通用判据）；M5 评审机器化/裁决；M1–M3 的 `event_digest_matches:false` 不重收口。提交 `8b4ce6d`。
+- 下一棒：先读 `dispatch/M4/ROADMAP.md`、`dispatch/M4/A6/plan.md`、`dispatch/M4/A2/report.md`；A3 任务书在 `dispatch/M4/A3/prompt.md`。
+
+## M4.1 历史（2026-11-05，设计链契约落地）
 
 - `PRD-0001` **rev19**（`8cca728b…`，**101 REQ / 125 AC**）；账本 **170**（seq167 = PRD rev18、seq168 = plan rev8、seq169 = PRD rev19、seq170 = plan rev9）；`docs/plan.milestones.json` **plan rev9**：**M4 = REQ-72 + 91–101**，**M5 = REQ-08/11/19 + 12–18/57**（评审机器化移入 M5）；claims **1203** 条。
 - 门禁：`claims check --strict` / `sources check` / `sources check --prd` / `milestones check` / `plan --check` / `prd_revision scan` / `ledger verify --full` / 12 张图 `--stage list` 全 0。
