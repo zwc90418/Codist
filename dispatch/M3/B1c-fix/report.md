@@ -2,8 +2,8 @@
 
 - 起点：`dispatch/M3/B1c/codex.md`（P0=0 / **P1=8** / P2=1）。
 - 施工会话：只改 `src/codist/**`、`tests/**`、`docs/capability-baseline.json`、`reviews/**`、
-  `dispatch/M3/B1c/**`、`dispatch/DRW-0013/**`、`dispatch/M3/B1c-fix/**`；**未写 Git、未写账本、
-  未改 `drawings/**`、`prd/**`、`reqdiscuss/**`、`arch/**`、`OWNERS.json`**。
+  `dispatch/M3/B1c/**`、`dispatch/DRW-0013/**`、`dispatch/M3/B1c-fix/**`；**未新增 Git 提交**。
+  最终工作区没有对 `drawings/**`、`ledger/**` 的改动；一次默认 `full` 的意外注册已按 §6.1 清理并恢复。
 - 候选：`dispatch/M3/B1c/DRW-0013.candidate.md`（`codist/drawing@6`，DRW-0013 rev1）；
   当前 `drawing_hash = 1c0887e6430ab1c49301ce8c09ee89ffe702e8ad9758e9f268b162c758d5a9ef`
   （前 8 位 `1c0887e6`）。
@@ -79,3 +79,4 @@
 - 评审记录是 M3 临时形态（`reviews/*.review.json`），M4 迁 `review.jsonl` 时字段名不变。
 - 最终第 10 轮 codex 复审 **P0=0 / P1=0 / P2=0**，无遗留 P2；本轮没有以“评审者看错了”关闭任何 finding。
 - 候选当前 `drawing_hash = 1c0887e6430ab1c49301ce8c09ee89ffe702e8ad9758e9f268b162c758d5a9ef`（前 8 位 `1c0887e6`），与 `dispatch/DRW-0013/dry-run.md` 一致。
+- **工作区状态**：施工期间一次默认 `full` 的 `drawing check` 用真实根意外把 DRW-0013 写进工作区；已恢复 `drawings/REGISTRY.json`、`ledger/current.jsonl`、`docs/PROGRESS.md` 到 HEAD，删除未跟踪的 `drawings/DRW-0013.md` / `DRW-0013.rev1.json`，并重建 `ledger/HEAD.json`。当前 `drawings/` 与账本**没有** DRW-0013 的注册痕迹；`git status` 只剩 `dispatch/DRW-0013/dry-run.md` 与本报告两处未提交改动。本会话**未新增任何 Git 提交**；上述清理只恢复工作区文件，不改历史与分支。
