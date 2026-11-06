@@ -53,6 +53,8 @@
 - DSH session：`session-80e7953b-ed04-43ce-b04b-bbd6b0cb8c15`（2026-11-06T19:2x 派工）。
 - 后续轮（本轮不做）：A5b 补 `dispatch/DRW-0014/T0*/receipt.md` 8 份；TODO 表的 M4 欠账重 triage。
 - 边界：不写真实账本、不提交、不改已注册产物；注册/提交由督导做。
+- 结果（2026-11-06T19:59）：`16d479b` 提交；夹具 158 文件哈希两次不变、账本当时仍 174；
+  13 图全 0、全量 2104、codex 2 轮最终 0/0/0；见 `dispatch/M4/A3/report.md`。
 
 ## A5b（M4 欠账清理续，2026-11-06T20:2x+08:00）
 
@@ -65,7 +67,17 @@
 - 结果（2026-11-06T21:1x）：8 份收据 + 42 条 evidence 全部复跑 exit 0；`check_receipts.py` PASS（42/42）；
   C-14 全量 hash 差异已在 `8b4ce6d` 干净克隆复现定位（+69 个进度点 = A3 新增 69 测试，无 finding 差异）；
   `REVIEW-DEBT` 16 条、`review_debt check` 0；TODO 三处（#39/G-1 关闭、G-2 转 M5）；
-  codex 5 轮最终 **P0=0/P1=0/P2=0 ACCEPT**（`dispatch/M4/A5/codex-round5.md`）；账本仍 174。
+  codex 5 轮最终 **P0=0/P1=0/P2=0 ACCEPT**（`dispatch/M4/A5/codex-round5.md`）；账本当时仍 174。
+
+## M4 重收口（2026-11-06T21:32+08:00）
+
+- 触发：A3 的 +69 条测试改变 M4 的 T08/C-14 全量输出，`closure check --milestone M4` 返回
+  `ok:true / gaps:[] / event_digest_matches:false`（旧 digest `23e55e45…`，新 `837da70d…`）。
+- 处置：`closure confirm --milestone M4` 追加 `milestone.closed` **seq175**
+  （`evidence_digest=837da70d…`、`content_digest=68644a96…`），旧 seq174 保留为历史；
+  `docs/closure/M4.json` 同步（`ledger_seq=175`）；账本 **175**。
+- 复跑：`closure check --milestone M4` → `closed:true / gaps:[] / event_digest_matches:true`
+  （12 REQ / 17 AC / 42 条任务证据）；0 图纸/PRD/ARCH 改动。
 
 ## 交接会话（onboarding，不动工）
 

@@ -1,8 +1,8 @@
 {
   "ac_deferred": [],
-  "at": "2026-11-05T20:04:04.472Z",
+  "at": "2026-11-06T13:32:09.774Z",
   "by": "codist.closure",
-  "content_digest": "7fecada783f69c7327f984adbb932fd7e322e5a2a5f3eab81ffedb8b2f7d9a23",
+  "content_digest": "68644a962b6a8ee7665f3ec5db8d9c9adeb4b3305e480daffb3b782843af699e",
   "deferred": [],
   "evidence": [
     {
@@ -488,12 +488,12 @@
     {
       "actual_exit": 0,
       "cmd": "{python} -m unittest discover -s tests -t .",
-      "content_sha256": "a7c7311aaa04fdf7048c5ccc0b0207030bd0c4b670b0fb6ade8f0696858f33d9",
+      "content_sha256": "573769d0f8f4b2333f6a9bdc8acb6c072f7637bba5a8529fb0135db5584388d7",
       "drawing": "DRW-0014",
       "expect_exit": 0,
       "id": "C-14",
       "kind": "command",
-      "output_sha256": "8e79b0ff8057060df2886f5f91ce3eca8c2f1760c0dc0ce430d6c8cf41f3616a",
+      "output_sha256": "a6d7f5e0bfdcca542e7bfa4b3818e58446f3a3abc068f83319948202c495f506",
       "scope": "task",
       "task": "T08"
     },
@@ -680,8 +680,8 @@
       "scope": "ac"
     }
   ],
-  "evidence_digest": "23e55e4525e4e658707f8fd8268ad0c71865dee8af25d08c7c7dc812d1a1ad66",
-  "ledger_seq": 174,
+  "evidence_digest": "837da70dff738df7f2231d8de4e420b2fa0866d4f0e3a11c38c1b5730f5407a8",
+  "ledger_seq": 175,
   "milestone": "M4",
   "not_an_event": false,
   "note": "事件级收口：事件是权威，本文件是投影。",

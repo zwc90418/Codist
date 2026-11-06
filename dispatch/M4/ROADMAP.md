@@ -27,7 +27,7 @@
 | **A5** | M4 任务施工/证据：逐任务跑 `expected` 命令、写 receipt、修缺口；codex 评审 | `dispatch/DRW-0014/T0*/receipt.md`、`dispatch/M4/A5/**` | 0（图纸不动） | 已完成（`aec724d`；8 份收据，42/42 exit 0） |
 | **A6** | M4 收口：`closure check` 修 gap → `closure confirm M4`；codex 复核；文档同步；提交 | `dispatch/M4/A6/**`、`docs/closure/M4.json`、`docs/{TODO,HANDOFF_TWO_MACHINES}.md` | **+1**（`milestone.closed`；若需重收口另计） | 已完成（`8b4ce6d`；seq174） |
 
-预估总账本：170（现）+ 2（A2）+ 1..2（A4）+ 1（A6）≈ **174–176**；每轮开工前按实测重报。
+实际总账本：**175**（170 + A2 的 2 + A4 的 1 + A6 的 1 + A3 后证据漂移重收口 1）；每轮开工前按实测重报。
 
 ## 2 轮次交接约定（每轮都适用）
 
@@ -50,7 +50,7 @@
 
 | 项 | 收口实测（2026-11-06） |
 |---|---|
-| 账本 | **174**（seq171 ARCH rev4、seq172 plan rev10、seq173 DRW-0014、seq174 `milestone.closed`） |
+| 账本 | **175**（seq171 ARCH rev4、seq172 plan rev10、seq173 DRW-0014、seq174 `milestone.closed`、seq175 重收口） |
 | PRD | rev19（101 REQ / 125 AC） |
 | 计划 | rev10（`@2`） |
 | ARCH | rev4（`@3`，pin PRD rev19） |

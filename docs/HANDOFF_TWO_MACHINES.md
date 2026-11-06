@@ -7,10 +7,10 @@
 
 ## M4 已收口（2026-11-06）
 
-- M4 = REQ-72 + 91–101；`ARCH-0001` **rev4**（`arch.registered` **seq171**）、plan **rev10**（`milestones.confirmed` **seq172**）、`DRW-0014` rev1（`drawing.validated` **seq173**）、M4 收口 `milestone.closed` **seq174**；账本 **174**。
+- M4 = REQ-72 + 91–101；`ARCH-0001` **rev4**（`arch.registered` **seq171**）、plan **rev10**（`milestones.confirmed` **seq172**）、`DRW-0014` rev1（`drawing.validated` **seq173**）、M4 收口 `milestone.closed` **seq174**；A3 的 +69 测试使全量证据漂移，同日**重收口** `milestone.closed` **seq175**（`evidence_digest=837da70d…`），账本 **175**。
 - `closure check --milestone M4` → `closed:true / gaps:[] / event_digest_matches:true`（12 REQ / 17 AC / 42 条任务证据）；全量 **2104 tests OK**（A3 后）；13 张图 `--stage list` 全 0；`arch check` / `milestones check` / `plan --check` / `prd_revision scan` / `claims --strict` / `sources` / `ledger verify --full` 全 0。
 - 评审：M4 按 REQ-100 用占位（PRD rev19 / ARCH rev4 / DRW-0014），`reviews/REVIEW-DEBT.json` **16 条**（含 ARCH rev4）；PRD rev19 的“首图评审门”用 adoption 前 + 匹配占位的**过渡豁免**（`src/codist/prd_revision.py::_m4_placeholder_waiver`，4 例测试），不是正式评审，M5 补。
-- 遗留：**A3 / A5b 已清（2026-11-06）**——`16d479b`（夹具隔离 b + `#39` + `drawings/RUN-DEBT.json` 3 条枚举豁免 + 2104 tests）、`aec724d`（8 份 `dispatch/DRW-0014/T0x/receipt.md` + ARCH rev4 债务 + TODO 对账；C-14 全量 hash 差异已在干净克隆复现定位为 +69 测试进度点）；M5 评审机器化/裁决；M1–M3 的 `event_digest_matches:false` 不重收口。M4 收口提交 `8b4ce6d`。
+- 遗留：**A3 / A5b 已清（2026-11-06）**——`16d479b`（夹具隔离 b + `#39` + `drawings/RUN-DEBT.json` 3 条枚举豁免 + 2104 tests）、`aec724d`（8 份 `dispatch/DRW-0014/T0x/receipt.md` + ARCH rev4 债务 + TODO 对账；C-14 全量 hash 差异已在干净克隆复现定位为 +69 测试进度点）；同日 `closure confirm` 重收口 seq175，旧 seq174 保留为历史；M5 评审机器化/裁决；M1–M3 的 `event_digest_matches:false` 不重收口。M4 首次收口提交 `8b4ce6d`。
 - 下一棒：先读 `dispatch/M4/A3/report.md`、`dispatch/M4/A5/report.md`、`dispatch/M4/A6/plan.md`；M5 起点是评审机器（`review.jsonl`、17 码、p0–p3、accepted）。
 
 ## M4.1 历史（2026-11-05，设计链契约落地）
