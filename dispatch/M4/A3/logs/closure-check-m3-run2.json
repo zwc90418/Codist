@@ -1,0 +1,30 @@
+{
+  "appended": false,
+  "closed": true,
+  "command": "check",
+  "content_digest": "3dcc480efaaf07c4ca184d02f35edc4968d1bca0a578eed7be33aa8a1e5e82a3",
+  "counts": {
+    "ac_evidence": 19,
+    "acs": 19,
+    "reqs": 17,
+    "task_evidence": 64
+  },
+  "deferred": {
+    "acs": [],
+    "reqs": []
+  },
+  "digest": "eb628d845e8f0087350e20cc856067e1568730083cd40ea9a697a6effbb06164",
+  "event": {
+    "at": "2026-11-05T06:47:54.634Z",
+    "evidence_digest": "eb628d845e8f0087350e20cc856067e1568730083cd40ea9a697a6effbb06164",
+    "seq": 165
+  },
+  "event_digest_matches": true,
+  "findings": [],
+  "gaps": [],
+  "idempotent": false,
+  "milestone": "M3",
+  "ok": true,
+  "red_control_flipped": [],
+  "self_skipped": []
+}

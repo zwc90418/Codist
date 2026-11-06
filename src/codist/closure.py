@@ -232,12 +232,107 @@ def _is_closure_run(argv: Sequence[str]) -> bool:
     return False
 
 
-def _needs_isolation(argv: Sequence[str]) -> bool:
+_DRAWING_MUTATORS = frozenset({"amend", "close", "reopen"})
+
+
+def _root_argument(argv: Sequence[str]) -> str | None:
+    """取 ``--root`` 的最后一个值（argparse 以最后一次为准）。
+
+    同时接受 ``--root PATH`` 与 ``--root=PATH``；没有 ``--root``、或 ``--root``
+    后面没有值时返回 ``None``（按“不隔离”处理，fail-closed）。
+    """
+    value: str | None = None
+    for index, token in enumerate(argv):
+        if token == "--root":
+            if index + 1 < len(argv):
+                value = argv[index + 1]
+        elif token.startswith("--root="):
+            value = token.split("=", 1)[1]
+    return value
+
+
+def _under_fixtures(path: str, base: Path) -> bool:
+    """``path`` 解析后是否严格落在 ``<base>/tests/fixtures`` 之下。
+
+    判的是**真实路径**（``resolve()`` 会展开 ``..``、符号链接并规范盘符）；
+    相对路径按 ``base``（仓库根，即子进程 cwd）解析，不是按评审进程的 cwd。
+    再用 ``normcase`` 做大小写归一（Windows）。解析失败（非法字符、跨盘、
+    权限）一律返回 ``False``：宁可少隔离，也不误把外部路径搬进临时副本。
+    """
+    try:
+        candidate = Path(path)
+        if not candidate.is_absolute():
+            # 子进程的 cwd 是仓库根（``_run_command`` 用 ``run_root``），所以相对
+            # ``--root`` 也必须按仓库根解析，不能按 closure 进程自己的 cwd。
+            candidate = base / candidate
+        candidate = candidate.resolve()
+        fixtures = (base / "tests" / "fixtures").resolve()
+        candidate_key = os.path.normcase(str(candidate))
+        fixtures_key = os.path.normcase(str(fixtures))
+        if candidate_key == fixtures_key:
+            return False
+        return os.path.commonpath([candidate_key, fixtures_key]) == fixtures_key
+    except (OSError, ValueError, RuntimeError):
+        return False
+
+
+def _drawing_root_is_fixture(argv: Sequence[str], base: Path) -> bool:
+    if len(argv) < 5 or argv[2] != "codist.drawing" or argv[3] not in _DRAWING_MUTATORS:
+        return False
+    value = _root_argument(argv)
+    if value is None:
+        return False
+    return _under_fixtures(value, base)
+
+
+def _needs_isolation(argv: Sequence[str], root: str | Path | None = None) -> bool:
+    """这条证据命令会不会改工作树；会就放到整仓临时副本里跑。
+
+    既有行为不变：``ledger rotate``（无 ``--root``）与任何带 ``--write`` 的命令
+    都在副本里跑。PRE-M4 决策 (b) 追加：``drawing amend|close|reopen`` 带
+    ``--root`` 且解析后落在 ``tests/fixtures/`` 下时也隔离——否则图纸步骤会把
+    真实夹具写脏。``root`` 是解析相对 ``--root`` 的基准；不传则用进程 cwd
+    （CLI 从仓库根运行时两者相同）。
+    """
     if len(argv) < 4 or argv[0] != sys.executable or argv[1] != "-m":
         return False
     if argv[2] == "codist.ledger" and argv[3] == "rotate" and "--root" not in argv:
         return True
-    return "--write" in argv
+    if "--write" in argv:
+        return True
+    base = Path(root) if root is not None else Path.cwd()
+    return _drawing_root_is_fixture(argv, base)
+
+
+def _map_path_token(token: str, root: Path, run_root: Path) -> str:
+    """把指向原仓库的绝对路径改到临时副本；其他 token 原样返回。
+
+    只映射**绝对路径**：相对路径本来就跟着子进程 cwd（副本）走。这样
+    ``--root <绝对路径>``、绝对图纸路径都不会在隔离时回头写真实工作树。
+    """
+    try:
+        candidate = Path(token)
+        if not candidate.is_absolute():
+            return token
+        resolved = candidate.resolve()
+        relative = resolved.relative_to(root.resolve())
+        return str(run_root / relative)
+    except (OSError, ValueError, RuntimeError):
+        return token
+
+
+def _remap_isolated_argv(
+    argv: Sequence[str], root: Path, run_root: Path
+) -> list[str]:
+    """隔离执行前把 argv 里的原仓库绝对路径映射到副本。"""
+    result: list[str] = []
+    for token in argv:
+        if token.startswith("--root="):
+            value = token.split("=", 1)[1]
+            result.append("--root=" + _map_path_token(value, root, run_root))
+        else:
+            result.append(_map_path_token(token, root, run_root))
+    return result
 
 
 def _isolated_root(root: Path, state: dict[str, Any]) -> Path:
@@ -332,8 +427,11 @@ def _run_command(item: Mapping[str, Any], root: Path, state: dict[str, Any],
         if cache is not None and key is not None:
             cache[key] = result
         return result
-    isolated = _needs_isolation(argv)
+    isolated = _needs_isolation(argv, root)
     run_root = _isolated_root(root, state) if isolated else root
+    if isolated:
+        # 只切 cwd 不够：绝对 --root / 绝对图纸路径仍会指回真实工作树。
+        argv = _remap_isolated_argv(argv, root, run_root)
     # 不用 PIPE：证据命令会再 spawn 子孙进程，子孙继承写端会让 communicate() 等不到 EOF。
     # 用临时文件接输出，父进程只等直接子进程退出。
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:

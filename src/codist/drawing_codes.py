@@ -447,6 +447,19 @@ DRAWING_CODES: dict[str, Code] = {
     "E_REVIEW_DEBT_COVERAGE": Code(
         "清账前不许删条目：每张已注册图、至少一条 PRD 与 ARCH 都要在债务清单里"
     ),
+    # §8.20 运行断言与存量债务（M4.3）
+    "E_MACHINE_RUN_NOT_ASSERTING": Code(
+        "把该 run 换成能证明断言的命令：{python} -m unittest <测试> 或 "
+        "{python} -m codist.<module> <子命令>；不要只跑 --help / -h / --version 或裸模块"
+    ),
+    "E_RUN_DEBT_EXPIRED": Code(
+        "债务已到期：把该 run 改成可断言的检查器命令；确需延期的由 owner 重新评估并更新 "
+        "drawings/RUN-DEBT.json 的 due，不许靠改 cmd 漂移继续放行"
+    ),
+    "E_RUN_DEBT_MALFORMED": Code(
+        "按 codist/run-debt@1 修：schema/owner/due/items 齐全，每条带 "
+        "drawing/rev/task/run/expected/cmd/reason/target_milestone，且 cmd 与图内实际 run 逐字一致"
+    ),
 }
 
 # 码表九组（存量 8.1–8.9 与 DRW-0002 的 8.10–8.15）；顺序即文档顺序。
@@ -517,6 +530,8 @@ _GROUPED_CODES: tuple[tuple[str, tuple[str, ...]], ...] = (
       "E_PLACEHOLDER_MISSING", "E_PLACEHOLDER_SHAPE", "E_PLACEHOLDER_CREATOR",
       "E_REVIEW_RECORD_STALE",
       "E_REVIEW_DEBT_SHAPE", "E_REVIEW_DEBT_UNKNOWN", "E_REVIEW_DEBT_COVERAGE")),
+    ("8.20 运行断言与存量债务（M4.3）",
+     ("E_MACHINE_RUN_NOT_ASSERTING", "E_RUN_DEBT_EXPIRED", "E_RUN_DEBT_MALFORMED")),
 )
 CODE_GROUPS: dict[str, str] = {
     code: group for group, codes in _GROUPED_CODES for code in codes
@@ -532,6 +547,7 @@ _OWNER_BY_GROUP = {
     "8.16.1 重开（REQ-74）": "DRW-0004",
     "8.18 变更与依赖（REQ-34/35/36/38/40）": "DRW-0012",
     "8.19 设计链（M4.2）": "M4.2（A2）",
+    "8.20 运行断言与存量债务（M4.3）": "M4.3（A3）",
 }
 # 归属任务：存量码记交付它的那张图，本图新码记具体任务。
 CODE_OWNERS: dict[str, str] = {

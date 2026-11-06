@@ -1,5 +1,5 @@
 {
-  "frozen_at": "2026-11-05",
+  "frozen_at": "2026-11-06",
   "items": [
     {
       "capability": "cli:codist.arch",
@@ -1752,6 +1752,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "code:E_MACHINE_RUN_NOT_ASSERTING",
+      "claimed_by": "REQ-23",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
       "capability": "code:E_MILESTONE_NOT_READY",
       "claimed_by": "REQ-56",
       "due": "M4",
@@ -2046,6 +2053,20 @@
       "owner": "supervisor"
     },
     {
+      "capability": "code:E_RUN_DEBT_EXPIRED",
+      "claimed_by": "REQ-23",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_RUN_DEBT_MALFORMED",
+      "claimed_by": "REQ-25",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
       "capability": "code:E_SCHEMA_UNKNOWN",
       "claimed_by": "REQ-22",
       "due": "M4",
@@ -2222,7 +2243,7 @@
     }
   ],
   "ratchet": {
-    "total": 317
+    "total": 320
   },
   "schema": "codist/capability-baseline@1"
 }

@@ -1,0 +1,37 @@
+{
+  "schema": "codist/run-debt@1",
+  "owner": "supervisor",
+  "due": "2026-12-31",
+  "items": [
+    {
+      "drawing": "DRW-0005",
+      "rev": 5,
+      "task": "T05",
+      "run": "C-03",
+      "expected": "X-03",
+      "cmd": "{python} -m codist.closure --help",
+      "reason": "存量 help-flag：只打印用法，不校验收口；图纸本轮不改，M5 换成可断言的检查子命令",
+      "target_milestone": "M5"
+    },
+    {
+      "drawing": "DRW-0005",
+      "rev": 5,
+      "task": "T05",
+      "run": "C-05",
+      "expected": "X-05",
+      "cmd": "{python} -m codist.doctor",
+      "reason": "存量裸模块：doctor 无参数即体检并退出 0，但输出没有可解析的断言段；M5 加 --json 断言",
+      "target_milestone": "M5"
+    },
+    {
+      "drawing": "DRW-0007",
+      "rev": 3,
+      "task": "T07",
+      "run": "C-02",
+      "expected": "X-02",
+      "cmd": "{python} -m codist.claims --help",
+      "reason": "存量 help-flag：只打印用法，不校验声明；图纸本轮不改，M5 换成可断言的检查子命令",
+      "target_milestone": "M5"
+    }
+  ]
+}

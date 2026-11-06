@@ -50,6 +50,7 @@
   `DRW-0007 rev3 T07/X-02 (C-02 --help)`。除这 3 条外任何图变红 → worker 停并报 blocked。
 - 任务书：`dispatch/M4/A3/prompt.md`；预计交付 `run_debt.py` + `tests/test_run_debt.py` +
   `test_closure_isolation.py` + `test_machine_run_assert.py` + 收据。
+- DSH session：`session-80e7953b-ed04-43ce-b04b-bbd6b0cb8c15`（2026-11-06T19:2x 派工）。
 - 后续轮（本轮不做）：A5b 补 `dispatch/DRW-0014/T0*/receipt.md` 8 份；TODO 表的 M4 欠账重 triage。
 - 边界：不写真实账本、不提交、不改已注册产物；注册/提交由督导做。
 

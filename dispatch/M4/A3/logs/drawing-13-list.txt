@@ -1,0 +1,31 @@
+﻿# 13 张已注册图 list 回归（2026-11-06，最终代码）
+## DRW-0001 exit=0
+pass
+## DRW-0002 exit=0
+pass
+## DRW-0003 exit=0
+pass
+## DRW-0004 exit=0
+pass
+## DRW-0005 exit=0
+pass
+advisory: RUN-DEBT DRW-0005 rev5 T05/C-03: ���� help-flag��ֻ��ӡ�÷�����У���տڣ�ͼֽ���ֲ��ģ�M5 ���ɿɶ��Եļ�������� (owner=supervisor, due=2026-12-31, target=M5)
+advisory: RUN-DEBT DRW-0005 rev5 T05/C-05: ������ģ�飺doctor �޲�������첢�˳� 0�������û�пɽ����Ķ��ԶΣ�M5 �� --json ���� (owner=supervisor, due=2026-12-31, target=M5)
+## DRW-0007 exit=0
+pass
+advisory: RUN-DEBT DRW-0007 rev3 T07/C-02: ���� help-flag��ֻ��ӡ�÷�����У��������ͼֽ���ֲ��ģ�M5 ���ɿɶ��Եļ�������� (owner=supervisor, due=2026-12-31, target=M5)
+## DRW-0008 exit=0
+pass
+## DRW-0009 exit=0
+pass
+## DRW-0010 exit=0
+pass
+## DRW-0011 exit=0
+pass
+## DRW-0012 exit=0
+pass
+## DRW-0013 exit=0
+pass
+## DRW-0014 exit=0
+pass
+# failures=0

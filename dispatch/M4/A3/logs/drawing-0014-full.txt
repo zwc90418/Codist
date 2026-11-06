@@ -1,0 +1,3 @@
+﻿# DRW-0014 --stage full（2026-11-06，最终代码）
+exit=0
+pass

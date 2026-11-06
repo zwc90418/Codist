@@ -84,6 +84,7 @@ def run_checks(
     as_if_version: int | None = None,
     resolve_target: Callable[[str], Any] | None = None,
     root: str | Path = ".",
+    advisories: list[str] | None = None,
 ) -> None:
     """按“图 → 追溯 → 架构 → 接线 → 步骤”顺序执行全部语义检查。
 
@@ -96,6 +97,9 @@ def run_checks(
     块本身（含 ``schema`` 与 ``drawing_hash``）一字不动。``ledger_events`` 是已校验
     事件；重开后只许 repair/fix-only、已受理任务的 traces/断言不可改（REQ-74）这条
     判据只读它，``None`` 表示“没有可核验事件”，规则不猜。
+
+    ``root`` 是仓库根；RUN-DEBT 只从它定位。``advisories`` 收集
+    ``drawing check`` 的豁免提示行（stdout 提示，不是 finding，不改退出码）。
     """
     check_graph(block, findings)
     # REQ-36 / AC-53：跨图依赖的目标图/任务存在性与全局环；REQ-40 / AC-56：skipped 依赖。
@@ -105,7 +109,13 @@ def run_checks(
     check_architecture(block, findings)
     check_wiring(block, findings)
     check_steps(block, findings)
-    check_task_contracts(block, findings, as_if_version=as_if_version)
+    check_task_contracts(
+        block,
+        findings,
+        as_if_version=as_if_version,
+        root=root,
+        advisories=advisories,
+    )
     version = (
         as_if_version if as_if_version is not None else schema_version(block.get("schema"))
     )

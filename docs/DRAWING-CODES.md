@@ -328,6 +328,25 @@ hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四
 | `E_REVIEW_DEBT_UNKNOWN` | 8.19 设计链（M4.2） | 债务条目指向的制品不存在：改成真实已注册的 (kind,id,rev) | M4.2（A2） |
 | `E_REVIEW_DEBT_COVERAGE` | 8.19 设计链（M4.2） | 清账前不许删条目：每张已注册图、至少一条 PRD 与 ARCH 都要在债务清单里 | M4.2（A2） |
 
+## 8.20 运行断言与存量债务（M4.3）
+
+`#39`：只判 `expected[].kind == "machine"` 且绑定的 run `expect_exit == 0` 的证据。允许
+`-m unittest` / `-m pytest`（断言在测试里）或 `-m codist.<module> <参数>`（断言在检查器输出里，
+参数只要不是 `--help` / `-h` / `--version`）；裸模块、只打用法/版本、解析不了的 argv 一律拒。
+`expect_exit != 0` 的负例不判。
+
+存量例外只走 `drawings/RUN-DEBT.json` 的显式枚举：豁免必须 `(drawing, rev, task, run, cmd)`
+逐字段全等（无通配符，图升版即失效），且在 `drawing check --stage list/full` 打一行
+`advisory: RUN-DEBT ...`（stdout，非 finding，不改退出码；`--json` 时改走 stderr，
+保证 stdout 仍是单个 JSON 数组）。`today > due` 后改报
+`E_RUN_DEBT_EXPIRED`；债务文件自身坏形状报 `E_RUN_DEBT_MALFORMED`，坏条目不会放行。
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_MACHINE_RUN_NOT_ASSERTING` | 8.20 运行断言与存量债务（M4.3） | 把该 run 换成能证明断言的命令：{python} -m unittest <测试> 或 {python} -m codist.<module> <子命令>；不要只跑 --help / -h / --version 或裸模块 | M4.3（A3） |
+| `E_RUN_DEBT_EXPIRED` | 8.20 运行断言与存量债务（M4.3） | 债务已到期：把该 run 改成可断言的检查器命令；确需延期的由 owner 重新评估并更新 drawings/RUN-DEBT.json 的 due，不许靠改 cmd 漂移继续放行 | M4.3（A3） |
+| `E_RUN_DEBT_MALFORMED` | 8.20 运行断言与存量债务（M4.3） | 按 codist/run-debt@1 修：schema/owner/due/items 齐全，每条带 drawing/rev/task/run/expected/cmd/reason/target_milestone，且 cmd 与图内实际 run 逐字一致 | M4.3（A3） |
+
 ## 9.1 账本
 
 | 码 | 组 | fix | 归属任务 |

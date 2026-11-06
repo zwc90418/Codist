@@ -663,6 +663,7 @@ def validate_machine(
     missing_checkers: list[str] | None = None,
     root: str | Path = ".",
     strict: bool = True,
+    advisories: list[str] | None = None,
 ) -> list[dict[str, str]]:
     """校验机器块。
 
@@ -714,6 +715,7 @@ def validate_machine(
         cross_drawings=cross_drawings,
         resolve_target=test_target_resolver(root),
         root=root,
+        advisories=advisories,
     )
     if strict:
         findings.extend(_unreachable_ac_findings(block, prd_block, root))
@@ -851,10 +853,12 @@ def check_file(
     root: str | Path = ".",
     require_checks: bool = False,
     strict: bool = True,
+    advisories: list[str] | None = None,
 ) -> list[dict[str, str]]:
     """读一份图纸并校验；full 通过后在写者锁内落事件、产物与 registry。
 
     ``strict`` 直接传给 :func:`validate_machine`（REQ-64 的严格门，默认开）。
+    ``advisories`` 收集 RUN-DEBT 豁免提示行（stdout 提示，不是 finding）。
     """
     block, parse_findings = read_document(path)
     if block is None or parse_findings:
@@ -881,6 +885,7 @@ def check_file(
             cross_drawings=load_cross_drawings(root, events),
             root=root,
             strict=strict,
+            advisories=advisories,
         )
 
     prd_block, prd_findings = read_prd_block(root, block)
@@ -911,6 +916,7 @@ def check_file(
             missing_checkers=missing,
             root=root,
             strict=strict,
+            advisories=advisories,
         )
         findings = prd_findings + findings
         # 差集门只对“新 revision”判：同一 (id, rev, hash) 的重复校验是幂等重放，
@@ -1823,9 +1829,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2 if is_blocking(findings) else 0
 
     try:
+        advisories: list[str] = []
         findings = check_file(
             args.file, stage=args.stage, root=args.root,
             require_checks=args.require_checks, strict=args.strict,
+            advisories=advisories,
         )
     except LedgerBusy as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
@@ -1841,6 +1849,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 3
 
     _print_findings(findings, args.as_json)
+    # 豁免提示不进 findings、不改退出码；--json 时走 stderr，别把 stdout 的
+    # JSON 数组弄坏。
+    for line in advisories:
+        print(line, file=sys.stderr if args.as_json else sys.stdout)
     return 2 if is_blocking(findings) else 0
 
 
