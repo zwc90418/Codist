@@ -11,11 +11,11 @@
 
 ## M4 状态（2026-11-06，已收口）
 
-> 事实：`PRD-0001` rev19（101 REQ / 125 AC）；`ARCH-0001` **rev4**（`@3`，`arch.registered` **seq171**，hash `14a5004f…`）；`docs/plan.milestones.json` **rev10**（`@2`，`milestones.confirmed` **seq172**）；`DRW-0014` rev1（`drawing.validated` **seq173**，M4 唯一新图，12 REQ / 17 AC）；M4 收口 `milestone.closed` **seq174**，账本 **174**。`closure check --milestone M4` → `closed:true / gaps:[] / event_digest_matches:true`（42 条任务证据）；全量 **2035 tests OK**；13 张图 `--stage list` 全 0；`arch check` / `milestones check` / `plan --check` / `prd_revision scan` / `claims --strict` / `sources` / `ledger verify --full` 全 0。
+> 事实：`PRD-0001` rev19（101 REQ / 125 AC）；`ARCH-0001` **rev4**（`@3`，`arch.registered` **seq171**，hash `14a5004f…`）；`docs/plan.milestones.json` **rev10**（`@2`，`milestones.confirmed` **seq172**）；`DRW-0014` rev1（`drawing.validated` **seq173**，M4 唯一新图，12 REQ / 17 AC）；M4 收口 `milestone.closed` **seq174**，账本 **174**。`closure check --milestone M4` → `closed:true / gaps:[] / event_digest_matches:true`（42 条任务证据）；全量 **2104 tests OK**（A3 后）；13 张图 `--stage list` 全 0；`arch check` / `milestones check` / `plan --check` / `prd_revision scan` / `claims --strict` / `sources` / `ledger verify --full` 全 0。
 >
-> 评审形态：M4 按 REQ-100 用占位（PRD rev19 / ARCH rev4 / DRW-0014）；PRD rev19 的“首图评审门”用**过渡豁免**（仅 adoption 前注册的 PRD 版本 + 匹配占位；`src/codist/prd_revision.py::_m4_placeholder_waiver`，4 例测试），不冒充正式评审。`reviews/REVIEW-DEBT.json` **15 条**（13 图 + PRD + ARCH）；正式评审留 M5。
+> 评审形态：M4 按 REQ-100 用占位（PRD rev19 / ARCH rev4 / DRW-0014）；PRD rev19 的“首图评审门”用**过渡豁免**（仅 adoption 前注册的 PRD 版本 + 匹配占位；`src/codist/prd_revision.py::_m4_placeholder_waiver`，4 例测试），不冒充正式评审。`reviews/REVIEW-DEBT.json` **16 条**（13 图 + PRD rev19 + ARCH rev3 + ARCH rev4）；正式评审留 M5。
 >
-> 遗留：**A3 未做**（夹具隔离 + `#39` 通用判据）；M5 评审机器化/裁决；M1–M3 的 `event_digest_matches:false` 按 append-only 预期不重收口。M4 收口提交 `8b4ce6d`。
+> 遗留：**A3 与 A5b 已清**（2026-11-06：`16d479b` 夹具隔离 + `#39` + 3 条 RUN-DEBT 豁免；`aec724d` 8 份收据 + ARCH rev4 债务 + TODO 对账）；M5 评审机器化/裁决；M1–M3 的 `event_digest_matches:false` 按 append-only 预期不重收口。M4 收口提交 `8b4ce6d`。
 
 ### M4.1 历史（2026-11-05，设计链契约落地）
 
@@ -218,7 +218,7 @@
 | 写图 skill 接入 DSH | supervisor | M6 |
 | 图纸负例的“作弊开关”惯例 | supervisor | M4 |
 | AC-68 / AC-69 只能证明退出 0 | supervisor | M4 |
-| 校验器缺两条码（`machine` run 的断言面） | supervisor | M4（需口径 + 检查器） |
+| 校验器缺两条码（`machine` run 的断言面） | supervisor | 已关闭（A3，2026-11-06，`16d479b`） |
 | 旧图的整仓 `discover` 证据 | supervisor | M5 |
 | L1.5 的四条欠账 | supervisor | M4 |
 | 引用链的 cap 与失败方向 | supervisor | 下一张链式引用图注册前 |

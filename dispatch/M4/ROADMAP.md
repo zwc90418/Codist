@@ -21,11 +21,11 @@
 
 | 轮 | 内容 | 交付物 | 账本预算 | 状态 |
 |---|---|---|---|---|
-| **A2** | M4.2 设计链契约：`arch@3`/`plan-milestones@2`/`impact@1`/`placeholder@1`；ARCH rev4 候选；影响面/占位/债务记录；16 个 AC 测试 | `dispatch/M4/A2/**`、`src/**`、`tests/**`、`arch/impacts/**`、`reviews/**` | 施工侧 0；督导 **+2**（`arch.registered` rev4、`milestones.confirmed` rev10） | 施工中 |
-| **A3** | 欠账清理：夹具隔离 (b)（扩 `closure._needs_isolation`）+ `#39` 通用判据（machine run 不得只绑 `--help`/裸模块）+ 变异测试；**0 事件** | `src/codist/{closure,drawing_task,drawing_codes}.py`、`docs/DRAWING-CODES.md`、测试 | 0 | 待 |
-| **A4** | M4 图纸 1–2 张（`@6`，pin ARCH rev4），覆盖 12 REQ/17 AC；用 `baseline` 任务记录 A2 已交付行为，另设集成/收口任务；`docs/closure/M4.json` 草案；补 `tests/test_artifact_review.py`（AC-91） | `drawings/DRW-001{4,5}.md`、`dispatch/M4/A4/**`、`docs/closure/M4.json` | 督导 **+1..2**（每图 `drawing.validated`） | 待 |
-| **A5** | M4 任务施工/证据：逐任务跑 `expected` 命令、写 receipt、修缺口；codex 评审 | `dispatch/DRW-001*/T0*/receipt.md`、`dispatch/M4/A5/**` | 0（图纸不动） | 待 |
-| **A6** | M4 收口：`closure check` 修 gap → `closure confirm M4`；codex 复核；文档同步；提交 | `dispatch/M4/A6/**`、`docs/closure/M4.json`、`docs/{TODO,HANDOFF_TWO_MACHINES}.md` | **+1**（`milestone.closed`；若需重收口另计） | 待 |
+| **A2** | M4.2 设计链契约：`arch@3`/`plan-milestones@2`/`impact@1`/`placeholder@1`；ARCH rev4 候选；影响面/占位/债务记录；16 个 AC 测试 | `dispatch/M4/A2/**`、`src/**`、`tests/**`、`arch/impacts/**`、`reviews/**` | 施工侧 0；督导 **+2**（`arch.registered` rev4、`milestones.confirmed` rev10） | 已完成（`9340847`） |
+| **A3** | 欠账清理：夹具隔离 (b)（扩 `closure._needs_isolation`）+ `#39` 通用判据（machine run 不得只绑 `--help`/裸模块）+ 3 条存量枚举豁免（`drawings/RUN-DEBT.json`）；**0 事件** | `src/codist/{closure,drawing_task,drawing_codes,drawing_checks,drawing,run_debt}.py`、`docs/DRAWING-CODES.md`、测试 | 0 | 已完成（`16d479b`；2104 tests） |
+| **A4** | M4 图纸 1–2 张（`@6`，pin ARCH rev4），覆盖 12 REQ/17 AC；用 `baseline` 任务记录 A2 已交付行为，另设集成/收口任务；`docs/closure/M4.json` 草案；补 `tests/test_artifact_review.py`（AC-91） | `drawings/DRW-001{4,5}.md`、`dispatch/M4/A4/**`、`docs/closure/M4.json` | 督导 **+1..2**（每图 `drawing.validated`） | 已完成（`8b4ce6d`；DRW-0014 seq173） |
+| **A5** | M4 任务施工/证据：逐任务跑 `expected` 命令、写 receipt、修缺口；codex 评审 | `dispatch/DRW-0014/T0*/receipt.md`、`dispatch/M4/A5/**` | 0（图纸不动） | 已完成（`aec724d`；8 份收据，42/42 exit 0） |
+| **A6** | M4 收口：`closure check` 修 gap → `closure confirm M4`；codex 复核；文档同步；提交 | `dispatch/M4/A6/**`、`docs/closure/M4.json`、`docs/{TODO,HANDOFF_TWO_MACHINES}.md` | **+1**（`milestone.closed`；若需重收口另计） | 已完成（`8b4ce6d`；seq174） |
 
 预估总账本：170（现）+ 2（A2）+ 1..2（A4）+ 1（A6）≈ **174–176**；每轮开工前按实测重报。
 
@@ -48,11 +48,11 @@
 
 ## 4 数字基线（每轮更新）
 
-| 项 | 当前 | 更新点 |
-|---|---|---|
-| 账本 | 170 | A2 后 172 |
-| PRD | rev19（101 REQ / 125 AC） | 不变 |
-| 计划 | rev9（@1） | A2 后 rev10（@2） |
-| ARCH | rev3（pin PRD rev17） | A2 后 rev4（pin rev19） |
-| 测试 | 1809 | A2 后 ≥1900 |
-| 图 | 12 张（6 张 @6） | A4 后 +1..2 |
+| 项 | 收口实测（2026-11-06） |
+|---|---|
+| 账本 | **174**（seq171 ARCH rev4、seq172 plan rev10、seq173 DRW-0014、seq174 `milestone.closed`） |
+| PRD | rev19（101 REQ / 125 AC） |
+| 计划 | rev10（`@2`） |
+| ARCH | rev4（`@3`，pin PRD rev19） |
+| 测试 | **2104**（A3 后；A5b 复跑同为 2104） |
+| 图 | **13 张**（7 张 `@6`：DRW-0001/0002/0003/0011/0012/0013/0014） |
