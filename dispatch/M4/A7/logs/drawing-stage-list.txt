@@ -1,0 +1,15 @@
+﻿
+DRW-0001.md: exit=0
+DRW-0002.md: exit=0
+DRW-0003.md: exit=0
+DRW-0004.md: exit=0
+DRW-0005.md: exit=0
+DRW-0007.md: exit=0
+DRW-0008.md: exit=0
+DRW-0009.md: exit=0
+DRW-0010.md: exit=0
+DRW-0011.md: exit=0
+DRW-0012.md: exit=0
+DRW-0013.md: exit=0
+DRW-0014.md: exit=0
+全部 13 图 --stage list 失败数=0

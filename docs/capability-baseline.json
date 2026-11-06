@@ -212,6 +212,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.drawing#opt:--check",
+      "claimed_by": "REQ-86",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.drawing#opt:--json",
       "claimed_by": "REQ-24",
       "due": "M4",
@@ -263,6 +270,20 @@
     {
       "capability": "cli:codist.drawing#opt:--strict",
       "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#rebuild",
+      "claimed_by": "REQ-86",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#registry",
+      "claimed_by": "REQ-86",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
@@ -823,6 +844,13 @@
     {
       "capability": "cli:codist.prd#check",
       "claimed_by": "REQ-20",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd#opt:--fail-on",
+      "claimed_by": "AC-68",
       "due": "M4",
       "kind": "cli",
       "owner": "supervisor"
@@ -2243,7 +2271,7 @@
     }
   ],
   "ratchet": {
-    "total": 320
+    "total": 324
   },
   "schema": "codist/capability-baseline@1"
 }

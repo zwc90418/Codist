@@ -97,7 +97,7 @@ class PlanSegmentsTest(unittest.TestCase):
         self.assertTrue(self.ledger.rotate())
         current = self.ledger.append(
             "loop.started", {"role": "supervisor", "id": "test"},
-            {"kind": "system", "id": "loop"}, {},
+            {"kind": "system", "id": "loop"}, {"degraded": False},
         )
         self.assertEqual(
             load_events(self.root), archived + [current],

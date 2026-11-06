@@ -81,7 +81,10 @@ class GateTest(unittest.TestCase):
         support.write_impact(self.root, level="major", arch_rev=4)
         Ledger(self.root).append(
             "drawing.closed", {"role": "validator", "id": "codist.drawing"},
-            {"kind": "drawing", "id": "DRW-0009"}, {"drawing_id": "DRW-0009"})
+            {"kind": "drawing", "id": "DRW-0009"},
+            {"drawing_id": "DRW-0009", "revision": 1, "drawing_hash": "a" * 64,
+             "reason": "夹具：已收口", "capability_ref": "op@fixture#close",
+             "scope": [], "handover": []})
         events = support.events(self.root)
         self.assertEqual(arch_impact.closed_drawings(events), {"DRW-0009"})
         self.assertEqual(arch_impact.check_hold(
@@ -89,7 +92,10 @@ class GateTest(unittest.TestCase):
             arch_rev=4, prd_rev=19, drawing_id="DRW-0009", drawing_closed=True), [])
         Ledger(self.root).append(
             "drawing.reopened", {"role": "supervisor", "id": "codist.dispatch"},
-            {"kind": "drawing", "id": "DRW-0009"}, {"drawing_id": "DRW-0009"})
+            {"kind": "drawing", "id": "DRW-0009"},
+            {"drawing_id": "DRW-0009", "revision": 1, "reason": "夹具：重开",
+             "approved_by": "operator", "capability_ref": "op@fixture#reopen",
+             "scope": []})
         events = support.events(self.root)
         self.assertEqual(arch_impact.closed_drawings(events), set())
         self.assertIn("E_IMPACT_HOLD", codes(arch_impact.check_hold(

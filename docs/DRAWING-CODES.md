@@ -380,3 +380,17 @@ hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四
 | `E_SCOPE_DRIFT` | 9.4 越界 | 把改动限制在声明覆盖的路径与行区间；越界改动要先改声明 | T02 |
 | `E_SCOPE_DECL_INVALID` | 9.4 越界 | 按声明的形状修正：路径用仓库相对 POSIX、目录条目以 / 结尾、目标不得在禁区 | T02 |
 
+## 9.5 图纸索引重建（M4.5 A7）
+
+`codist.drawing registry rebuild` 的终态码只由重建入口发出，不进 8.x 的校验器闭集；
+它们同样各有一条可执行 fix（实现见 `drawing_registry.REBUILD_FIXES`）：
+
+- `E_REGISTRY_ARTIFACT`：账本事件指向的 `drawings/<id>.rev<n>.json` 缺失或被改过
+  （字节 `sha256`、`drawing_hash`、`prd.hash` 任一与事件不一致）。先恢复原字节或按
+  该事件重新生成产物，再重建索引；重建不伪造产物。
+- `E_REGISTRY_ORPHAN`：`REGISTRY.json` 里有账本没有的孤儿条目（崩溃窗口留下的半成品）。
+  先查它是否对应一次未落账的写入；确认无事件后由 operator 授权的动作删除，重建不静默删。
+- `E_REGISTRY_DRIFT`：条目与账本事件的值不一致（或账本有事件、索引缺条目）。
+  值不同时以账本为准但**不静默覆盖**，先查差异原因；缺条目可由重建安全补齐。
+
+

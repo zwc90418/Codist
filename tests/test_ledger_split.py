@@ -117,7 +117,7 @@ class SplitTest(unittest.TestCase):
         self.store.rotate(self.root)
         event = self.store.Ledger(self.root).append(
             "loop.started", {"role": "supervisor", "id": "sup"},
-            {"kind": "system", "id": "loop"}, {},
+            {"kind": "system", "id": "loop"}, {"degraded": False},
         )
         self.assertEqual(event["seq"], 4)
         self.assertEqual(event["prev_hash"], expected[-1]["hash"])
@@ -145,7 +145,7 @@ class SplitTest(unittest.TestCase):
                 if first_seq == 1:
                     expected.append(ledger.append(
                         "loop.started", {"role": "supervisor", "id": "sup"},
-                        {"kind": "system", "id": "loop"}, {},
+                        {"kind": "system", "id": "loop"}, {"degraded": False},
                     ))
 
     def test_segment_local_head_first_seq_is_rebuilt_as_global(self) -> None:
@@ -178,7 +178,7 @@ class SplitTest(unittest.TestCase):
         })
         event = ledger.append(
             "loop.started", {"role": "supervisor", "id": "sup"},
-            {"kind": "system", "id": "loop"}, {},
+            {"kind": "system", "id": "loop"}, {"degraded": False},
         )
         self.assertEqual(event["seq"], 5)
         self.assertEqual(event["prev_hash"], expected[-1]["hash"])
@@ -223,7 +223,7 @@ class SplitTest(unittest.TestCase):
         (directory / "HEAD.json").write_bytes(canonical_bytes(stale) + b"\n")
         event = self.store.Ledger(self.root).append(
             "loop.started", {"role": "supervisor", "id": "sup"},
-            {"kind": "system", "id": "loop"}, {},
+            {"kind": "system", "id": "loop"}, {"degraded": False},
         )
         self.assertEqual(event["seq"], 1)
         head = json.loads((directory / "HEAD.json").read_bytes())

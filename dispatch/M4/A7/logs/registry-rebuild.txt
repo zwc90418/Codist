@@ -1,0 +1,2 @@
+﻿drawings/REGISTRY.json 已一致：95 条
+exit=0

@@ -1,0 +1,2 @@
+﻿E_FAIL_ON_UNKNOWN: 未登记的校验码 'E_NOPE'；--fail-on 只接受码表里的码（如 E_AC_UNREACHABLE）
+exit=2

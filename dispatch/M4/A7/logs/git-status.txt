@@ -1,0 +1,31 @@
+﻿ M docs/DRAWING-CODES.md
+ M docs/capability-baseline.json
+ M src/codist/drawing.py
+ M src/codist/drawing_registry.py
+ M src/codist/ledger_core.py
+ M src/codist/prd.py
+ M tests/test_arch_impact_gate.py
+ M tests/test_closed_milestones.py
+ M tests/test_code_capability_trace.py
+ M tests/test_layers.py
+ M tests/test_ledger.py
+ M tests/test_ledger_codes.py
+ M tests/test_ledger_read.py
+ M tests/test_ledger_split.py
+ M tests/test_milestone_frozen.py
+ M tests/test_plan_segments.py
+ M tests/test_task_freeze.py
+ M tests/test_watermark.py
+?? dispatch/M4/A7/DONE.md
+?? dispatch/M4/A7/codex-round1.md
+?? dispatch/M4/A7/codex-round2.md
+?? dispatch/M4/A7/codex-task-round2.md
+?? dispatch/M4/A7/codex-task.md
+?? dispatch/M4/A7/codex.md
+?? dispatch/M4/A7/logs/
+?? dispatch/M4/A7/report.md
+?? src/codist/ledger_shapes.py
+?? tests/test_drawing_registry_rebuild.py
+?? tests/test_event_payload_shapes.py
+?? tests/test_ledger_lock_process.py
+?? tests/test_prd_fail_on.py

@@ -42,7 +42,8 @@ class LedgerCodesTest(unittest.TestCase):
             ledger = Ledger(tmp)
             event = ledger.append(
                 "system.recovered", {"role": "validator", "id": "codist.ledger"},
-                {"kind": "system", "id": "ledger"}, {},
+                {"kind": "system", "id": "ledger"},
+                {"head_seq": 3, "head_last_hash": "f" * 64, "chain_len": 3},
             )
             self.assertEqual(event["type"], "system.recovered")
             self.assertEqual(ledger.last(), event)

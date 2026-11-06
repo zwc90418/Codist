@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable
 
+from . import ledger_shapes
 from .canonical import canonical_bytes, sha256_hex
 from .ledger_codes import spec
 
@@ -165,6 +166,20 @@ class LedgerBusy(LedgerError):
         super().__init__(detail, code="E_LEDGER_BUSY")
 
 
+class PayloadSchemaError(LedgerError):
+    """payload 形状/深校验拒绝：是**输入错误**，不是链被改。
+
+    码仍沿用既有链拒绝码 ``E_SEGMENT_TAMPERED``（``ledger_codes`` 闭集本轮不改），
+    但消费者可以用类型或 ``error_class`` 结构化区分「事件 payload 不合法」与
+    「段字节被改」，不需要从文案猜（R6）。``validate_payload`` 只抛这个子类型。
+    """
+
+    error_class = "payload_schema"
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail, code="E_SEGMENT_TAMPERED")
+
+
 ENVELOPE_CODES = frozenset({"E_LEDGER_SCHEMA", "E_PAYLOAD_TOO_LARGE"})
 
 
@@ -203,9 +218,29 @@ def _is_hex64(value: Any) -> bool:
 
 
 def validate_payload(event_type: str, payload: Any) -> None:
-    """按事件类型校验 payload 形状；未登记的 payload 形状暂不约束。"""
-    if not isinstance(payload, dict):
-        raise LedgerError("payload 必须是 JSON 对象")
+    """按事件类型校验 payload 形状；所有拒绝都抛 :class:`PayloadSchemaError`。
+
+    入口先过 :mod:`codist.ledger_shapes` 的顶层表（36 类全覆盖、未知键一律拒、
+    精确类型），再跑六组历史的**深校验**（``drawing.validated`` /
+    ``task.skipped``+``task.resumed`` / ``milestone.closed`` / ``arch.registered`` /
+    ``milestones.confirmed`` / ``prd.registered``）。表里没有的类型不是「放行」，
+    而是拒绝——新增事件类型必须同时登记形状。
+    """
+    problems = ledger_shapes.violations(event_type, payload)
+    if problems:
+        raise PayloadSchemaError(ledger_shapes.shape_message(event_type, problems))
+    try:
+        _validate_payload_deep(event_type, payload)
+    except LedgerError as exc:
+        if isinstance(exc, PayloadSchemaError):
+            raise
+        # 深校验的拒绝同样是「payload 不合法」（输入错误），不是链损坏；
+        # 统一成 PayloadSchemaError，消费者可用类型/error_class 区分。
+        raise PayloadSchemaError(exc.detail) from exc
+
+
+def _validate_payload_deep(event_type: str, payload: dict[str, Any]) -> None:
+    """原有六组深校验（只由 :func:`validate_payload` 调用）。"""
     if event_type == "drawing.validated":
         _validate_drawing_payload(payload)
         return

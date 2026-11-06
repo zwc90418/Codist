@@ -13,7 +13,8 @@
 ``reqdiscuss/<project>/``，锚点没判完、或者某条 REQ 没回指认领它的锚点，
 就拒绝注册（``E_SRC_COVERAGE_OPEN``）。已注册的同版本重放不受影响。
 
-退出码：0 pass / 2 reject / 3 内部或调用错误 / 4 账本被占用（可重试）。
+退出码：0 pass / 2 reject（含用法错误与未知的 ``--fail-on`` 码）/
+3 ``--fail-on`` 点名码命中或内部/调用错误 / 4 账本被占用（可重试）。
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ from pathlib import Path
 from typing import Any, Iterable, Sequence
 
 from .canonical import prd_digest, prd_hash
-from .codes import finding
+from .codes import CODES, finding
 from .ledger_store import Ledger, LedgerBusy, LedgerError
 from .prd_checks import check_consistency, check_glossary, check_semantics
 from .prd_consistency import check_requirement_refs
@@ -312,6 +313,36 @@ def _display_path(path: Path, root: str | Path) -> str:
         return path.as_posix()
 
 
+def _parse_fail_on(values: Sequence[str]) -> tuple[list[str], str | None]:
+    """把重复/逗号分隔的 ``--fail-on`` 解析成码表；空码与未知码不静默忽略。
+
+    返回 ``(codes, error)``：``error`` 非空时调用方必须直接拒绝（退出 2），
+    不得继续用残缺的码表跑校验。
+    """
+    codes: list[str] = []
+    for value in values:
+        for token in value.split(","):
+            code = token.strip()
+            if not code:
+                return [], "E_FAIL_ON_EMPTY: --fail-on 不接受空码（可重复或逗号分隔）"
+            if code not in CODES:
+                return [], (
+                    f"E_FAIL_ON_UNKNOWN: 未登记的校验码 {code!r}；"
+                    f"--fail-on 只接受码表里的码（如 E_AC_UNREACHABLE）"
+                )
+            if code not in codes:
+                codes.append(code)
+    return codes, None
+
+
+def _fail_on_hits(
+    findings: Iterable[dict[str, str]], codes: Iterable[str]
+) -> list[dict[str, str]]:
+    """只把**指定码**升为 blocking；其余 warning 保持原样（不顺手全升）。"""
+    wanted = set(codes)
+    return [item for item in findings if item.get("code") in wanted]
+
+
 class _ArgumentParser(argparse.ArgumentParser):
     """用法错误返回 3，不占用 2（2 表示校验拒绝）。"""
 
@@ -332,6 +363,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="list = 确认前自检；full = 正式校验（含 registry 与确认摘要）",
     )
     check.add_argument("--root", default=".", help="项目根目录（registry 相对它定位）")
+    check.add_argument(
+        "--fail-on",
+        action="append",
+        default=[],
+        metavar="CODE",
+        help="把指定码当 blocking：命中即以 3 退出（可重复，也可逗号分隔）",
+    )
     check.add_argument("--strict", action="store_true", help="有 warning 即以 2 退出")
 
     register = subcommands.add_parser("register", help="校验通过后注册 PRD")
@@ -347,10 +385,18 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         if args.command == "check":
+            fail_on, fail_on_error = _parse_fail_on(args.fail_on)
+            if fail_on_error is not None:
+                print(fail_on_error, file=sys.stderr)
+                return 2
             findings = check_file(args.file, stage=args.stage, root=args.root, include_warnings=True)
             print(json.dumps(findings, ensure_ascii=False, indent=2))
-            if args.strict and findings:
-                return 2
+            # ``--strict`` 是「所有 warning 升 error」的既有开关，语义与退出码不动；
+            # ``--fail-on`` 只收紧点名的码：命中即以 3 退出，未点名的 warning 仍不阻断。
+            if args.strict:
+                return 2 if findings else 0
+            if _fail_on_hits(findings, fail_on):
+                return 3
             return 0 if all(f.get("severity") == "warn" for f in findings) else 2
 
         result = register_file(args.file, root=args.root)

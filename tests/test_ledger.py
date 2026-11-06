@@ -53,8 +53,8 @@ class AppendTest(unittest.TestCase):
     def test_second_event_links_previous(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             ledger = Ledger(tmp)
-            first = ledger.append("loop.started", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {})
-            second = ledger.append("loop.stopped", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {})
+            first = ledger.append("loop.started", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {"degraded": False})
+            second = ledger.append("loop.stopped", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {"reason": "测试停止"})
             self.assertEqual(second["seq"], 2)
             self.assertEqual(second["prev_hash"], first["hash"])
             self.assertEqual(verify_events(ledger.events()), 2)
@@ -77,7 +77,7 @@ class AppendTest(unittest.TestCase):
     def test_tampered_line_detected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             ledger = Ledger(tmp)
-            ledger.append("loop.started", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {})
+            ledger.append("loop.started", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {"degraded": False})
             path = Path(tmp) / "ledger" / "current.jsonl"
             lines = path.read_text(encoding="utf-8").splitlines()
             event = json.loads(lines[0])
@@ -90,9 +90,9 @@ class AppendTest(unittest.TestCase):
     def test_missing_head_is_cold_start_not_corruption(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             ledger = Ledger(tmp)
-            ledger.append("loop.started", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {})
+            ledger.append("loop.started", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {"degraded": False})
             (Path(tmp) / "ledger" / "HEAD.json").unlink()
-            second = ledger.append("loop.stopped", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {})
+            second = ledger.append("loop.stopped", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {"reason": "测试停止"})
             self.assertEqual(second["seq"], 2)
             head = json.loads((Path(tmp) / "ledger" / "HEAD.json").read_text(encoding="utf-8"))
             self.assertEqual(head["last_seq"], 2)
@@ -132,12 +132,12 @@ class AppendTest(unittest.TestCase):
     def test_stale_head_is_rebuilt(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             ledger = Ledger(tmp)
-            ledger.append("loop.started", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {})
+            ledger.append("loop.started", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {"degraded": False})
             head_path = Path(tmp) / "ledger" / "HEAD.json"
             head = json.loads(head_path.read_text(encoding="utf-8"))
             head["last_seq"] = 99
             head_path.write_text(json.dumps(head), encoding="utf-8")
-            third = ledger.append("loop.stopped", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {})
+            third = ledger.append("loop.stopped", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {"reason": "测试停止"})
             self.assertEqual(third["seq"], 2)
             self.assertEqual(verify_events(ledger.events()), 2)
             rebuilt = json.loads(head_path.read_text(encoding="utf-8"))
@@ -146,8 +146,21 @@ class AppendTest(unittest.TestCase):
     def test_middle_tamper_is_caught_by_full_verify(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             ledger = Ledger(tmp)
+            loop_payloads = {
+                "loop.started": {"degraded": False},
+                "escalation.raised": {
+                    "reason": "channels_degraded",
+                    "object": {"kind": "system", "id": "loop"},
+                    "detail": "夹具：一条普通事件",
+                    "suggested_action": "忽略",
+                },
+                "loop.stopped": {"reason": "测试停止"},
+            }
             for event_type in ("loop.started", "escalation.raised", "loop.stopped"):
-                ledger.append(event_type, {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {})
+                ledger.append(
+                    event_type, {"role": "supervisor", "id": "sup"},
+                    {"kind": "system", "id": "loop"}, loop_payloads[event_type],
+                )
             path = Path(tmp) / "ledger" / "current.jsonl"
             lines = path.read_text(encoding="utf-8").splitlines()
             first = json.loads(lines[0])
@@ -155,7 +168,7 @@ class AppendTest(unittest.TestCase):
             lines[0] = json.dumps(first, ensure_ascii=False)
             path.write_text("\n".join(lines) + "\n", encoding="utf-8")
             # 快路径信任 HEAD + 尾条，append 不会发现中间被改；全量校验才会。
-            ledger.append("loop.started", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {})
+            ledger.append("loop.started", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {"degraded": False})
             with self.assertRaises(LedgerError):
                 ledger.verified_events()
 

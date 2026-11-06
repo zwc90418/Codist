@@ -18,6 +18,7 @@ from unittest import mock
 
 from codist import drawing, prd
 from codist.drawing_schema import drawing_hash
+from codist.ledger_core import LedgerError
 from codist.ledger_store import Ledger
 
 from tests.drawing_support import drawing_markdown, signed_compliant
@@ -167,7 +168,19 @@ class FrozenGateTest(unittest.TestCase):
                     path = prepare_root(root)
                     self.assertEqual(full_check(path, root), [])
                     close_milestone(root)
-                    record_override(root, payload)
+                    try:
+                        record_override(root, payload)
+                    except LedgerError:
+                        # 缺必填键在 append 前就被 payload 形状表拒了；账本没写入，
+                        # 冻结当然仍在——与“写了条残缺 override 也放行不了”同一结论。
+                        self.assertNotIn(
+                            "operator.override",
+                            [event["type"] for event in Ledger(root).events()],
+                        )
+                        self.assertFalse(
+                            (root / "drawings" / "DRW-0001.rev2.json").exists()
+                        )
+                        continue
                     write_revision(path, 2)
                     findings = full_check(path, root)
                     self.assertEqual(findings[0]["code"], "E_MILESTONE_NOT_READY")

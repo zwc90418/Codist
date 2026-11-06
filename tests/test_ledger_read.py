@@ -24,7 +24,7 @@ class LedgerReadTest(unittest.TestCase):
             self.assertTrue(prd.register_file(path, root=root)["ok"])
             ledger = Ledger(root)
             for _ in range(2):
-                ledger.append("loop.started", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {})
+                ledger.append("loop.started", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {"degraded": False})
 
             def consume() -> bytes:
                 return canonical_bytes({

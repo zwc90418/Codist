@@ -51,7 +51,8 @@ class MissingEventTest(unittest.TestCase):
                 "note.recorded",
                 {"role": "worker", "id": "codist.worker"},
                 {"kind": "note", "id": "N-001"},
-                {"note": "只记录，不收口"},
+                {"note_id": "N-001", "kind": "risk", "affects_current": False,
+                 "text": "只记录，不收口"},
             )
             # 落盘投影写着已收口也不算数：事件才是权威，消费者不许读它。
             projection = root / "docs" / "closure" / "M1.json"

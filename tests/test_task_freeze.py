@@ -8,7 +8,8 @@
 B6.5 接缝：``DispatchProducerSeamTest`` 不手搓事件，用 B3 的真实 producer
 （``dispatch.parse_spec`` + ``dispatch.request`` / ``dispatch.end``）在临时根写
 派工事件，再走 ``drawing.amend_file`` / ``drawing.check_file``；真实
-``payload.target`` 必须冻住任务，旧 ``payload.task_id`` 口径仍兼容。
+``payload.target`` 必须冻住任务。旧 ``payload.task_id`` 口径只在只读解析层兼容
+（M4.5 的 payload 形状表已禁止把它写进新账本）。
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from pathlib import Path
 
 from codist import dispatch, drawing
 from codist.drawing_schema import accepted_freeze
+from codist.ledger_core import LedgerError
 from codist.ledger_store import Ledger
 
 from tests import change_support as support
@@ -413,18 +415,30 @@ class DispatchProducerSeamTest(unittest.TestCase):
         self.assertTrue((self.root / "drawings" / "DRW-9023.rev2.json").is_file())
 
     def test_legacy_task_id_payload_still_freezes(self) -> None:
-        """旧口径：dispatch 事件 payload 里写 ``task_id`` 而不是 ``target``。"""
+        """旧口径：dispatch payload 里写 ``task_id`` 而不是 ``target``。
+
+        M4.5 起 ``payload`` 形状表只收真实 producer 的键，这种旧形状**不能再写进
+        新账本**；但只读解析层（``drawing._frozen_task_id``）仍认它，历史/夹具事件
+        不会因为收紧写入面而读不出来。
+        """
         rev1 = support.build_root(self.root, drawing_id="DRW-9024")
-        Ledger(self.root).append(
-            "dispatch.requested",
-            {"role": "supervisor", "id": "tests.legacy"},
-            {"kind": "dispatch", "id": "D-LEGACY-0001"},
-            {"task_id": "T01", "drawing_id": "DRW-9024"},
-        )
-        findings = self.amend_repair(
-            rev1, lambda block: edit_expected(block, "T01", "旧口径仍要冻")
-        )
-        self.assertIn("E_REVISION_DROPS_ACCEPTED", codes(findings))
+        legacy = {
+            "type": "dispatch.requested",
+            "object": {"kind": "dispatch", "id": "D-LEGACY-0001"},
+            "payload": {"task_id": "T01", "drawing_id": "DRW-9024"},
+        }
+        self.assertEqual(drawing._frozen_task_id(legacy, {}), "T01")
+        self.assertEqual(drawing._frozen_tasks([legacy], "DRW-9024"), {"T01"})
+        # 收紧写入面：旧 payload 缺 producer 的必填键，append 必须拒绝。
+        with self.assertRaises(LedgerError):
+            Ledger(self.root).append(
+                "dispatch.requested",
+                {"role": "supervisor", "id": "tests.legacy"},
+                {"kind": "dispatch", "id": "D-LEGACY-0001"},
+                {"task_id": "T01", "drawing_id": "DRW-9024"},
+            )
+        self.assertTrue((self.root / "drawings" / "DRW-9024.rev1.json").is_file())
+        self.assertEqual(rev1["drawing_id"], "DRW-9024")
 
 
 if __name__ == "__main__":  # pragma: no cover

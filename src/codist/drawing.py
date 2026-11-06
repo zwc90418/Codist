@@ -33,11 +33,15 @@ from .drawing_registry import (
     REGISTRY_PATH,
     append_registry,
     artifact_bytes,
+    byte_drift_finding,
     load_registry,
     merged_registry,
     prior_revision,
+    rebuild_entries,
     registry_bytes,
+    registry_differences,
     write_artifact,
+    write_registry,
 )
 from .drawing_selfproof import TargetFile, TargetResolver
 from .drawing_schema import (
@@ -1643,6 +1647,96 @@ def reopen_drawing(
         )
 
 
+def _print_registry_finding(item: dict[str, str]) -> None:
+    print(f"{item['code']} {item['path']}: {item['message']}")
+
+
+def _registry_rebuild(args: argparse.Namespace) -> int:
+    """``drawing registry rebuild``：真值 = 账本事件 + 产物字节，registry 只是索引。
+
+    ``--check`` 只读：有漂移（孤儿 / 值不同 / 产物坏 / 缺条目）逐条打印并以 3 退出。
+    默认写回：只要出现任何 fail-closed finding 就不写盘（不静默删孤儿、不静默覆盖
+    已有值）；只有「账本有事件、registry 缺条目」这类可安全补齐的漂移会写。
+    """
+    root = args.root
+    ledger = Ledger(root)
+    # 默认写回必须在**同一把写者锁**内完成「读事件 → 核产物 → 比对 → 写回」：
+    # 否则检查完到写回之间若有新注册落账，重建会拿旧快照把新条目静默删掉。
+    # ``--check`` 只读，不抢锁（不阻塞写者）。
+    guard = nullcontext() if args.check else ledger.locked()
+    try:
+        with guard:
+            existing = load_registry(root)
+            events = ledger.verified_events()
+            entries, findings = rebuild_entries(root, events)
+            # ``rebuild_entries`` 的 findings 是 fail-closed 项（孤儿 / 值不同 /
+            # 产物坏）：默认模式遇到它们不写盘。缺条目只是「账本有、索引没有」，
+            # 可以安全补齐，所以只在 ``--check`` 的差异清单里出现。
+            blocking = list(findings)
+            if args.check:
+                path = Path(root) / REGISTRY_PATH
+                same_bytes = path.is_file() and path.read_bytes() == registry_bytes(entries)
+                report_findings = blocking + registry_differences(existing, entries)
+                if not same_bytes and not any(
+                    item.get("code") == "E_REGISTRY_DRIFT" for item in report_findings
+                ):
+                    # 没有逐条差异能解释（例如只差空白/顺序）：仍要给共同 findings，
+                    # 文本与 JSON 两种输出都必须能看到原因。
+                    report_findings.append(byte_drift_finding())
+                report: dict[str, Any] = {
+                    "command": "rebuild",
+                    "check": True,
+                    "entries": len(entries),
+                    "findings": report_findings,
+                    "changed": False,
+                    "ok": not report_findings and same_bytes,
+                }
+                if args.as_json:
+                    print(json.dumps(report, ensure_ascii=False, indent=2))
+                else:
+                    for item in report_findings:
+                        _print_registry_finding(item)
+                    if report["ok"]:
+                        print(f"drawings/REGISTRY.json 与账本一致：{len(entries)} 条")
+                return 0 if report["ok"] else 3
+
+            report = {
+                "command": "rebuild",
+                "check": False,
+                "entries": len(entries),
+                "findings": blocking,
+                "changed": False,
+                "ok": False,
+            }
+            if blocking:
+                if args.as_json:
+                    print(json.dumps(report, ensure_ascii=False, indent=2))
+                else:
+                    for item in blocking:
+                        _print_registry_finding(item)
+                return 3
+            changed = write_registry(root, entries)
+            report.update(ok=True, changed=changed)
+            if args.as_json:
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+            else:
+                state = "已重建" if changed else "已一致"
+                print(f"drawings/REGISTRY.json {state}：{len(entries)} 条")
+            return 0
+    except LedgerBusy as exc:
+        print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+        return 4
+    except LedgerError as exc:
+        print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+        return 2
+    except OSError as exc:
+        print(f"E_INPUT: {exc}", file=sys.stderr)
+        return 3
+    except RuntimeError as exc:
+        print(f"E_REGISTRY_ARTIFACT: {exc}", file=sys.stderr)
+        return 3
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _ArgumentParser(prog="{python} -m codist.drawing")
     subcommands = parser.add_subparsers(dest="command", required=True)
@@ -1728,12 +1822,30 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="REQ-64 严格门：PRD 里不可达的 AC 默认 block；--no-strict 关掉",
     )
 
+    registry = subcommands.add_parser(
+        "registry", help="图纸索引：从账本事件重建 drawings/REGISTRY.json"
+    )
+    registry_commands = registry.add_subparsers(dest="registry_command", required=True)
+    rebuild = registry_commands.add_parser(
+        "rebuild", help="按 drawing.validated 事件 + 产物字节重建索引（可 --check 只读）"
+    )
+    rebuild.add_argument(
+        "--check",
+        action="store_true",
+        help="只对比不写：有漂移逐条打印并以 3 退出",
+    )
+    rebuild.add_argument("--json", action="store_true", dest="as_json")
+    rebuild.add_argument("--root", default=".", help="项目根目录（drawings / 账本相对它定位）")
+
     try:
         args = parser.parse_args(argv)
     except ValueError as exc:
         parser.print_usage(sys.stderr)
         print(f"codist.drawing: {exc}", file=sys.stderr)
         return 3
+
+    if args.command == "registry":
+        return _registry_rebuild(args)
 
     if args.command == "audit":
         from .drawing_audit import audit_drawing, audit_exit_code, print_report

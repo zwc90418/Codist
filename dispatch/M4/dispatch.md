@@ -88,6 +88,10 @@
   ④ 真两进程跨进程锁测试（杀死不死锁）。
 - 边界：不写账本、不提交、不改已注册产物；真实仓库 registry rebuild 必须零字节变化。
 - 任务书：`dispatch/M4/A7/prompt.md`。
+- 结果（2026-11-06T23:0x）：4 件全部落地；全量 **2147 tests OK**（+43）；账本仍 **175**；
+  codex 2 轮（第 1 轮 P0=0/P1=3/P2=1 → 修锁内重建、重复事件 prd.hash、payload 错误结构化、
+  纯字节漂移 → 第 2 轮 **0/0/0 ACCEPT**）；`prd --fail-on E_AC_UNREACHABLE` 退 3、
+  `registry rebuild --check` 0（95 条、无 diff）、`ledger verify --full` 0、13 图全 0。
 - 后续轮：全链覆盖收据（M5 前最后一轮），然后把 4 项 TODO 状态收口。
 
 ## 交接会话（onboarding，不动工）

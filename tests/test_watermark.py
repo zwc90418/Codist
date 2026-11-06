@@ -16,13 +16,18 @@ from codist.ledger_store import HEAD_SCHEMA, Ledger
 from tests.test_ledger_split import write_events
 
 
+def note_payload(text: str = "") -> dict:
+    """水位测试只关心事件字节数：``note.closed`` 的 ``reason`` 可放任意长度填充。"""
+    return {"note_seq": 1, "disposition": "fixed", "reason": text}
+
+
 def small_event(seq: int, previous: str, payload: dict | None = None) -> dict:
     event = {
         "v": 1, "seq": seq, "event_id": f"fixed-{seq}",
-        "at": "2026-10-20T00:00:00.000Z", "type": "loop.started",
+        "at": "2026-10-20T00:00:00.000Z", "type": "note.closed",
         "actor": {"role": "supervisor", "id": "sup"},
-        "object": {"kind": "system", "id": "loop"}, "cause_seq": None,
-        "payload": payload or {}, "prev_hash": previous,
+        "object": {"kind": "note", "id": "N-W1"}, "cause_seq": None,
+        "payload": payload or note_payload(), "prev_hash": previous,
     }
     event["hash"] = envelope_hash(event)
     return event
@@ -39,8 +44,8 @@ def install(root: Path, events: list[dict]) -> Ledger:
 
 
 def sized_event(target: int) -> dict:
-    event = small_event(1, ZERO_HASH, {"text": ""})
-    event["payload"]["text"] = "x" * (target - len(canonical_bytes(event)) - 1)
+    event = small_event(1, ZERO_HASH, note_payload())
+    event["payload"]["reason"] = "x" * (target - len(canonical_bytes(event)) - 1)
     event["hash"] = envelope_hash(event)
     assert len(canonical_bytes(event)) + 1 == target
     return event
@@ -48,8 +53,8 @@ def sized_event(target: int) -> dict:
 
 def append(ledger: Ledger, payload: dict | None = None) -> dict:
     return ledger.append(
-        "loop.started", {"role": "supervisor", "id": "sup"},
-        {"kind": "system", "id": "loop"}, payload or {},
+        "note.closed", {"role": "supervisor", "id": "sup"},
+        {"kind": "note", "id": "N-W1"}, payload or note_payload(),
     )
 
 
@@ -109,7 +114,7 @@ class WatermarkTest(unittest.TestCase):
             root = Path(tmp)
             limit = (MAX_SEGMENT_BYTES * HIGH_WATER_PERCENT + 99) // 100
             ledger = install(root, [sized_event(limit - 1)])
-            payload = {"text": "完整事件" + "y" * (1024 * 1024)}
+            payload = note_payload("完整事件" + "y" * (1024 * 1024))
             event = append(ledger, payload)
             self.assertGreater(ledger.path.stat().st_size, MAX_SEGMENT_BYTES)
             self.assertFalse((root / "ledger/archive").exists())
