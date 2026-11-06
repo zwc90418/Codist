@@ -1,0 +1,5 @@
+cmd: {python} -m codist.claims check --strict
+exit: 0
+timed_out: False
+--- stdout ---
+--- stderr ---

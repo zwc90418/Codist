@@ -1,0 +1,6 @@
+cmd: {python} -m codist.review_debt check
+exit: 0
+timed_out: False
+--- stdout ---
+评审债务清单可用：16 条，未清 16 条
+--- stderr ---

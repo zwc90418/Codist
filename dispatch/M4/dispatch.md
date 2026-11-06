@@ -78,6 +78,10 @@
   `docs/closure/M4.json` 同步（`ledger_seq=175`）；账本 **175**。
 - 复跑：`closure check --milestone M4` → `closed:true / gaps:[] / event_digest_matches:true`
   （12 REQ / 17 AC / 42 条任务证据）；0 图纸/PRD/ARCH 改动。
+- 第二次重收口（2026-11-06T23:47+08:00）：A7 的 +43 条测试再次改变 C-14 全量输出，
+  `closure confirm` 追加 **seq176**（`evidence_digest=b5e51ec8…`、`content_digest=d34f5447…`），
+  账本 **176**；`closure check --milestone M4` 再次 `event_digest_matches:true`。
+  以后 M5 新增测试造成的漂移按 append-only 记历史，不再重收口。
 
 ## A7 / M4.5 链完整性（2026-11-06T22:1x+08:00）
 

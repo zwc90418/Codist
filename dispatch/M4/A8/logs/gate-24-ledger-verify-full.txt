@@ -1,0 +1,5 @@
+cmd: {python} -m codist.ledger verify --full
+exit: 0
+timed_out: False
+--- stdout ---
+--- stderr ---

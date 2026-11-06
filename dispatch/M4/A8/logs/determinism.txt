@@ -1,0 +1,6 @@
+# coverage.json 可重复性实测（同一 HEAD、同一命令、两次默认运行）
+# run1 = 第一次运行后 coverage.json 的副本；run2 = 紧接着的第二次默认运行
+# 归一化：把 "generated_at": "..." 替换为 "generated_at": "X" 后逐字节比较
+identical bytes (timestamp normalized): True
+generated_at: 2026-11-06T15:43:53+00:00 / 2026-11-06T15:43:59+00:00
+structural equal (sans generated_at): True

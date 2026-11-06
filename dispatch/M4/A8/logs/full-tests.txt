@@ -1,0 +1,5 @@
+# 开工基线：全量 unittest（本会话实测，尾部摘要）
+# cmd: {python} -m unittest discover -s tests -t .
+# 说明：本文件保存该次运行打印的尾部摘要；中间为 unittest 进度点，未落库。
+Ran 2147 tests in 162.649s
+OK

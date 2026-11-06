@@ -11,11 +11,11 @@
 
 ## M4 状态（2026-11-06，已收口）
 
-> 事实：`PRD-0001` rev19（101 REQ / 125 AC）；`ARCH-0001` **rev4**（`@3`，`arch.registered` **seq171**，hash `14a5004f…`）；`docs/plan.milestones.json` **rev10**（`@2`，`milestones.confirmed` **seq172**）；`DRW-0014` rev1（`drawing.validated` **seq173**，M4 唯一新图，12 REQ / 17 AC）；M4 收口 `milestone.closed` **seq174**；A3 新增 69 条测试使全量证据漂移，同日**重收口** `milestone.closed` **seq175**（`evidence_digest=837da70d…`、`content_digest=68644a96…`），账本 **175**。`closure check --milestone M4` → `closed:true / gaps:[] / event_digest_matches:true`（12 REQ / 17 AC / 42 条任务证据）；全量 **2104 tests OK**（A3 后）；13 张图 `--stage list` 全 0；`arch check` / `milestones check` / `plan --check` / `prd_revision scan` / `claims --strict` / `sources` / `ledger verify --full` 全 0。
+> 事实：`PRD-0001` rev19（101 REQ / 125 AC）；`ARCH-0001` **rev4**（`@3`，`arch.registered` **seq171**，hash `14a5004f…`）；`docs/plan.milestones.json` **rev10**（`@2`，`milestones.confirmed` **seq172**）；`DRW-0014` rev1（`drawing.validated` **seq173**，M4 唯一新图，12 REQ / 17 AC）；M4 收口 `milestone.closed` **seq174**；A3 的 +69 与 A7 的 +43 条测试使全量证据两次漂移，同日两次重收口 **seq175** / **seq176**（最新 `evidence_digest=b5e51ec8…`、`content_digest=d34f5447…`），账本 **176**。`closure check --milestone M4` → `closed:true / gaps:[] / event_digest_matches:true`（12 REQ / 17 AC / 42 条任务证据）；全量 **2147 tests OK**；13 张图 `--stage list` 全 0；`arch check` / `milestones check` / `plan --check` / `prd_revision scan` / `claims --strict` / `sources` / `ledger verify --full` 全 0。
 >
 > 评审形态：M4 按 REQ-100 用占位（PRD rev19 / ARCH rev4 / DRW-0014）；PRD rev19 的“首图评审门”用**过渡豁免**（仅 adoption 前注册的 PRD 版本 + 匹配占位；`src/codist/prd_revision.py::_m4_placeholder_waiver`，4 例测试），不冒充正式评审。`reviews/REVIEW-DEBT.json` **16 条**（13 图 + PRD rev19 + ARCH rev3 + ARCH rev4）；正式评审留 M5。
 >
-> 遗留：**A3 与 A5b 已清**（2026-11-06：`16d479b` 夹具隔离 + `#39` + 3 条 RUN-DEBT 豁免；`aec724d` 8 份收据 + ARCH rev4 债务 + TODO 对账）；A3 的 +69 测试使 M4 全量证据漂移，已用 **`closure confirm` 重收口 seq175**（旧 seq174 保留为历史）；M5 评审机器化/裁决；M1–M3 的 `event_digest_matches:false` 按 append-only 预期不重收口。M4 首次收口提交 `8b4ce6d`。
+> 遗留：**A3、A5b、A7、A8 已清**（2026-11-06：`16d479b` 夹具隔离 + `#39` + 3 条 RUN-DEBT 豁免；`aec724d` 8 份收据 + ARCH rev4 债务 + TODO 对账；`98302f7` M4.5 链完整性四件；A8 全链覆盖收据）；测试增长导致 M4 全量证据两次漂移，已用 **`closure confirm` 重收口 seq175（A3 后）与 seq176（A7 后）**，旧事件保留为历史；M5 评审机器化/裁决；M1–M3 的 `event_digest_matches:false` 按 append-only 预期不重收口。M4 首次收口提交 `8b4ce6d`。
 
 ### M4.1 历史（2026-11-05，设计链契约落地）
 

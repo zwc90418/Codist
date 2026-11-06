@@ -1,0 +1,7 @@
+cmd: {python} -m codist.drawing check --stage list drawings/DRW-0007.md
+exit: 0
+timed_out: False
+--- stdout ---
+pass
+advisory: RUN-DEBT DRW-0007 rev3 T07/C-02: 存量 help-flag：只打印用法，不校验声明；图纸本轮不改，M5 换成可断言的检查子命令 (owner=supervisor, due=2026-12-31, target=M5)
+--- stderr ---

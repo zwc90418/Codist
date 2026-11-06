@@ -1,0 +1,6 @@
+cmd: {python} -m codist.plan --check
+exit: 0
+timed_out: False
+--- stdout ---
+docs\PROGRESS.md 与派生结果一致
+--- stderr ---

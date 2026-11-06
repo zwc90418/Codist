@@ -1,0 +1,16 @@
+cmd: {python} -m codist.impact status
+exit: 0
+timed_out: False
+--- stdout ---
+生效点 seq=171
+当前对 PRD-0001.rev19__ARCH-0001.rev4：等级 minor（自举，不参与阻塞）
+  affected.components: —
+  affected.modules: ['arch_impact', 'arch_snapshot', 'impact', 'review_debt', 'review_placeholder']
+  affected.milestones: ['M4', 'M5']
+  affected.drawings: —
+hold=False  记录=arch/impacts/PRD-0001.rev19__ARCH-0001.rev4.json
+  通道① 新 PRD + 新 ARCH 均注册且判定非 major：不可用（当前对 PRD-0001.rev19__ARCH-0001.rev4 判定 minor）
+  通道② PRD 回滚（新 revision + revert_of）：不可用（revert_of=None（该 rev 的语义内容必须等于当前 PRD 的内容））
+  通道③ 再升版后判定非 major：不可用（PRD rev19 再判 minor）
+  通道④ operator 授权的独立任务：不可用（0 条未过期授权（只放行授权项，不清除全局 hold））
+--- stderr ---

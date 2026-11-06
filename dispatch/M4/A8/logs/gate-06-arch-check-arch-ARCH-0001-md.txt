@@ -1,0 +1,5 @@
+cmd: {python} -m codist.arch check arch/ARCH-0001.md
+exit: 0
+timed_out: False
+--- stdout ---
+--- stderr ---
