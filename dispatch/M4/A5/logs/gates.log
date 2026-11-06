@@ -1,0 +1,82 @@
+﻿# A5 收口门禁（post-hoc，2026-11-06） started 2026-11-06T20:25:19+08:00
+# HEAD 8b05603
+# 捕获口径：PYTHONIOENCODING=utf-8 + Console.OutputEncoding=UTF-8（中文不再乱码）
+
+=== drawings/DRW-0001.md ===
+cmd : py -3 -m codist.drawing check --stage list drawings/DRW-0001.md
+exit: 0
+pass
+
+=== drawings/DRW-0002.md ===
+cmd : py -3 -m codist.drawing check --stage list drawings/DRW-0002.md
+exit: 0
+pass
+
+=== drawings/DRW-0003.md ===
+cmd : py -3 -m codist.drawing check --stage list drawings/DRW-0003.md
+exit: 0
+pass
+
+=== drawings/DRW-0004.md ===
+cmd : py -3 -m codist.drawing check --stage list drawings/DRW-0004.md
+exit: 0
+pass
+
+=== drawings/DRW-0005.md ===
+cmd : py -3 -m codist.drawing check --stage list drawings/DRW-0005.md
+exit: 0
+pass
+advisory: RUN-DEBT DRW-0005 rev5 T05/C-03: 存量 help-flag：只打印用法，不校验收口；图纸本轮不改，M5 换成可断言的检查子命令 (owner=supervisor, due=2026-12-31, target=M5)
+advisory: RUN-DEBT DRW-0005 rev5 T05/C-05: 存量裸模块：doctor 无参数即体检并退出 0，但输出没有可解析的断言段；M5 加 --json 断言 (owner=supervisor, due=2026-12-31, target=M5)
+
+=== drawings/DRW-0007.md ===
+cmd : py -3 -m codist.drawing check --stage list drawings/DRW-0007.md
+exit: 0
+pass
+advisory: RUN-DEBT DRW-0007 rev3 T07/C-02: 存量 help-flag：只打印用法，不校验声明；图纸本轮不改，M5 换成可断言的检查子命令 (owner=supervisor, due=2026-12-31, target=M5)
+
+=== drawings/DRW-0008.md ===
+cmd : py -3 -m codist.drawing check --stage list drawings/DRW-0008.md
+exit: 0
+pass
+
+=== drawings/DRW-0009.md ===
+cmd : py -3 -m codist.drawing check --stage list drawings/DRW-0009.md
+exit: 0
+pass
+
+=== drawings/DRW-0010.md ===
+cmd : py -3 -m codist.drawing check --stage list drawings/DRW-0010.md
+exit: 0
+pass
+
+=== drawings/DRW-0011.md ===
+cmd : py -3 -m codist.drawing check --stage list drawings/DRW-0011.md
+exit: 0
+pass
+
+=== drawings/DRW-0012.md ===
+cmd : py -3 -m codist.drawing check --stage list drawings/DRW-0012.md
+exit: 0
+pass
+
+=== drawings/DRW-0013.md ===
+cmd : py -3 -m codist.drawing check --stage list drawings/DRW-0013.md
+exit: 0
+pass
+
+=== drawings/DRW-0014.md ===
+cmd : py -3 -m codist.drawing check --stage list drawings/DRW-0014.md
+exit: 0
+pass
+
+=== drawings/DRW-0014.md (stage full) ===
+cmd : py -3 -m codist.drawing check --stage full drawings/DRW-0014.md
+exit: 0
+pass
+
+=== sources check --prd prd/PRD-0001.md ===
+cmd : py -3 -m codist.sources check --prd prd/PRD-0001.md
+exit: 0
+codist：全部章节都有判定
+

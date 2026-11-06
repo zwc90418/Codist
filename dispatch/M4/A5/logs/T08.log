@@ -1,0 +1,315 @@
+# A5 补记复跑（post-hoc，2026-11-06） T08
+# 仓库 F:\codist   HEAD 8b05603   started 2026-11-06T20:09:04+0800
+# 工作树起始状态：?? dispatch/M4/A5/rerun_evidence.py
+# 逐条 started_at 是该条命令的实际启动时刻（同一次运行，未重跑）。
+
+
+=== T08 C-01 ===
+cmd         : {python} -m unittest tests.test_impact_matrix
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m unittest tests.test_impact_matrix
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 2.0s
+started_at  : 2026-11-06T20:09:19+0800
+closure.output_sha256  : f3a7f2e2b6065225efb043bb5313fdb703398fb1454b33297f18ed9e7f51501a
+rerun  .output_sha256  : f3a7f2e2b6065225efb043bb5313fdb703398fb1454b33297f18ed9e7f51501a   [MATCH]
+closure.content_sha256 : 0b782f3eea1cd19272bbee26cc1de73d88ba63fe91b8f9f9f88b7f0208a92f5a
+rerun  .content_sha256 : 0b782f3eea1cd19272bbee26cc1de73d88ba63fe91b8f9f9f88b7f0208a92f5a   [MATCH]
+raw stdout sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw stderr sha256      : 8b469e3f9d2889c9c96a990a40b5acef0852286733bb783191c867f98afed794 (289 B)
+raw combined sha256    : bbd1699581a20089d77df3044a39d1a8120a6f77aeae163dceac7a6e784b16d5
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+  | ...............E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  | ..
+  | ----------------------------------------------------------------------
+tail:
+  | ----------------------------------------------------------------------
+  | Ran 17 tests in 1.778s
+  | OK
+
+=== T08 C-02 ===
+cmd         : {python} -m codist.arch check arch/ARCH-0001.md
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m codist.arch check arch/ARCH-0001.md
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.21s
+started_at  : 2026-11-06T20:09:21+0800
+closure.output_sha256  : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8
+rerun  .output_sha256  : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8   [MATCH]
+closure.content_sha256 : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8
+rerun  .content_sha256 : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8   [MATCH]
+raw stdout sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw stderr sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw combined sha256    : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+tail:
+
+=== T08 C-03 ===
+cmd         : {python} -m codist.arch rebuild
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m codist.arch rebuild
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.18s
+started_at  : 2026-11-06T20:09:22+0800
+closure.output_sha256  : cbe7353af0a2131384bce6be715af9de2e46b408d3caea08fcdee7a70640b4f3
+rerun  .output_sha256  : cbe7353af0a2131384bce6be715af9de2e46b408d3caea08fcdee7a70640b4f3   [MATCH]
+closure.content_sha256 : e3c0233daa6b35030ef7df21db3df1292165ebe4d14d144f0be5cb3893f9bae0
+rerun  .content_sha256 : e3c0233daa6b35030ef7df21db3df1292165ebe4d14d144f0be5cb3893f9bae0   [MATCH]
+raw stdout sha256      : 8b88247fe9582d4b490bd3337c4dfd0f8515cc7ca0f8b5418c9bcf3a60cba85c (76 B)
+raw stderr sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw combined sha256    : 886879c3429fd9047a8c3ab3fdfa3aed94f122db0efa58b68b695dba12fcc07a
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+  | 已写 arch/REGISTRY.json：2 个 revision，0 个孤儿快照（不删）
+tail:
+  | 已写 arch/REGISTRY.json：2 个 revision，0 个孤儿快照（不删）
+
+=== T08 C-04 ===
+cmd         : {python} -m codist.milestones check
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m codist.milestones check
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.18s
+started_at  : 2026-11-06T20:09:22+0800
+closure.output_sha256  : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8
+rerun  .output_sha256  : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8   [MATCH]
+closure.content_sha256 : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8
+rerun  .content_sha256 : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8   [MATCH]
+raw stdout sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw stderr sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw combined sha256    : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+tail:
+
+=== T08 C-05 ===
+cmd         : {python} -m codist.plan --check
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m codist.plan --check
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.19s
+started_at  : 2026-11-06T20:09:22+0800
+closure.output_sha256  : 8924caf6a60dd77e19023563e1b8228cb30298299d8fb553013fa3b6ed205470
+rerun  .output_sha256  : 8924caf6a60dd77e19023563e1b8228cb30298299d8fb553013fa3b6ed205470   [MATCH]
+closure.content_sha256 : 8924caf6a60dd77e19023563e1b8228cb30298299d8fb553013fa3b6ed205470
+rerun  .content_sha256 : 8924caf6a60dd77e19023563e1b8228cb30298299d8fb553013fa3b6ed205470   [MATCH]
+raw stdout sha256      : 07c32765d121cf8a24fdccce555354e793512db6fb5d0d883ed33d826e7d03b7 (40 B)
+raw stderr sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw combined sha256    : 626fd8df5da754b9312665393aed2ce5502d6f87f74b14175af488ffee4d5f61
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+  | docs\PROGRESS.md 与派生结果一致
+tail:
+  | docs\PROGRESS.md 与派生结果一致
+
+=== T08 C-06 ===
+cmd         : {python} -m codist.impact status
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m codist.impact status
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.27s
+started_at  : 2026-11-06T20:09:22+0800
+closure.output_sha256  : 1b33083f209519baf53a15bb25f8d4e9988912ae325b6d0a920a30f5d552a05a
+rerun  .output_sha256  : 1b33083f209519baf53a15bb25f8d4e9988912ae325b6d0a920a30f5d552a05a   [MATCH]
+closure.content_sha256 : b7b1e637ada0a4e369f8c2441a9017a76310e9bb5117606d84e0e1f2d211b85c
+rerun  .content_sha256 : b7b1e637ada0a4e369f8c2441a9017a76310e9bb5117606d84e0e1f2d211b85c   [MATCH]
+raw stdout sha256      : 3b0eb28f6395479efa3dccea26c4d5644655b6e52e0652110abd2f484200d13c (855 B)
+raw stderr sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw combined sha256    : f0d0e93d903d1a6ac1df2791c6903c35c83662750f11855a7b26af7a80d19ba7
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+  | 生效点 seq=171
+  | 当前对 PRD-0001.rev19__ARCH-0001.rev4：等级 minor（自举，不参与阻塞）
+  |   affected.components: —
+tail:
+  |   通道② PRD 回滚（新 revision + revert_of）：不可用（revert_of=None（该 rev 的语义内容必须等于当前 PRD 的内容））
+  |   通道③ 再升版后判定非 major：不可用（PRD rev19 再判 minor）
+  |   通道④ operator 授权的独立任务：不可用（0 条未过期授权（只放行授权项，不清除全局 hold））
+
+=== T08 C-07 ===
+cmd         : {python} -m codist.prd_revision scan
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m codist.prd_revision scan
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.43s
+started_at  : 2026-11-06T20:09:23+0800
+closure.output_sha256  : 2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34
+rerun  .output_sha256  : 2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34   [MATCH]
+closure.content_sha256 : 2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34
+rerun  .content_sha256 : 2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34   [MATCH]
+raw stdout sha256      : e0ba8b72f361b6f4f71dc78a0b7a570475bdd44e176caad604ba134208475403 (6 B)
+raw stderr sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw combined sha256    : 7208a9d98dc21ba0642256dbf6ae46579139a7ec3b1f7dc68c8190e9bb293eb5
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+  | pass
+tail:
+  | pass
+
+=== T08 C-08 ===
+cmd         : {python} -m codist.claims check --strict
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m codist.claims check --strict
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.21s
+started_at  : 2026-11-06T20:09:23+0800
+closure.output_sha256  : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8
+rerun  .output_sha256  : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8   [MATCH]
+closure.content_sha256 : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8
+rerun  .content_sha256 : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8   [MATCH]
+raw stdout sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw stderr sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw combined sha256    : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+tail:
+
+=== T08 C-09 ===
+cmd         : {python} -m codist.sources check
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m codist.sources check
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.21s
+started_at  : 2026-11-06T20:09:23+0800
+closure.output_sha256  : 9ce27850406442dad0d3569ad3c689578373570969777195209167c8e151eb09
+rerun  .output_sha256  : 9ce27850406442dad0d3569ad3c689578373570969777195209167c8e151eb09   [MATCH]
+closure.content_sha256 : 9ce27850406442dad0d3569ad3c689578373570969777195209167c8e151eb09
+rerun  .content_sha256 : 9ce27850406442dad0d3569ad3c689578373570969777195209167c8e151eb09   [MATCH]
+raw stdout sha256      : d09659b8d4e53ac535ec2c4046483cc7344e33a706a5cb79ea499206c912fe49 (35 B)
+raw stderr sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw combined sha256    : b7a24b62193e9bab038447eb2e963f6064a2de3afeb877ce59249911ce970642
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+  | codist：全部章节都有判定
+tail:
+  | codist：全部章节都有判定
+
+=== T08 C-10 ===
+cmd         : {python} -m codist.ledger verify --full
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m codist.ledger verify --full
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.12s
+started_at  : 2026-11-06T20:09:24+0800
+closure.output_sha256  : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8
+rerun  .output_sha256  : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8   [MATCH]
+closure.content_sha256 : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8
+rerun  .content_sha256 : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8   [MATCH]
+raw stdout sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw stderr sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw combined sha256    : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+tail:
+
+=== T08 C-11 ===
+cmd         : {python} -m codist.drawing check --stage list drawings/DRW-0014.md
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m codist.drawing check --stage list drawings/DRW-0014.md
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.28s
+started_at  : 2026-11-06T20:09:24+0800
+closure.output_sha256  : 2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34
+rerun  .output_sha256  : 2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34   [MATCH]
+closure.content_sha256 : 2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34
+rerun  .content_sha256 : 2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34   [MATCH]
+raw stdout sha256      : e0ba8b72f361b6f4f71dc78a0b7a570475bdd44e176caad604ba134208475403 (6 B)
+raw stderr sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw combined sha256    : 7208a9d98dc21ba0642256dbf6ae46579139a7ec3b1f7dc68c8190e9bb293eb5
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+  | pass
+tail:
+  | pass
+
+=== T08 C-12 ===
+cmd         : {python} -m codist.review_placeholder show reviews/ARCH-0001.rev4.placeholder.json
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m codist.review_placeholder show reviews/ARCH-0001.rev4.placeholder.json
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.14s
+started_at  : 2026-11-06T20:09:24+0800
+closure.output_sha256  : 51d26df1c528ffeac305cd47eead8b365bf0805bc04add1ef5ba2bfdb6d80962
+rerun  .output_sha256  : 51d26df1c528ffeac305cd47eead8b365bf0805bc04add1ef5ba2bfdb6d80962   [MATCH]
+closure.content_sha256 : d2f3886fa8cc950cacb21015c346c14691f6178cc822f30b362fc661b86f7c51
+rerun  .content_sha256 : d2f3886fa8cc950cacb21015c346c14691f6178cc822f30b362fc661b86f7c51   [MATCH]
+raw stdout sha256      : e987384a427706fe65dd773d6c290788bd0298fe8626f2e47c837b1277f94809 (219 B)
+raw stderr sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw combined sha256    : 5328e370e993c662125bba77201b8c9bb5aaca686090871fdfa732ada53ec1b0
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+  | 此处待开发：ARCH ARCH-0001 rev4 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev4.review.json，或在后续里程碑由机器化评审替代。
+tail:
+  | 此处待开发：ARCH ARCH-0001 rev4 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev4.review.json，或在后续里程碑由机器化评审替代。
+
+=== T08 C-13 ===
+cmd         : {python} -m codist.review_debt check
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m codist.review_debt check
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.17s
+started_at  : 2026-11-06T20:09:24+0800
+closure.output_sha256  : 7c5090851ce6e3032c740f8676e00e9ce3dca7e4b589d706076c8863b0743a31
+rerun  .output_sha256  : 7c5090851ce6e3032c740f8676e00e9ce3dca7e4b589d706076c8863b0743a31   [MATCH]
+closure.content_sha256 : 16c6557b39f71d97619c7d3e71483f53b2bda364dfe79c3e9f66453c9f2edb6f
+rerun  .content_sha256 : 16c6557b39f71d97619c7d3e71483f53b2bda364dfe79c3e9f66453c9f2edb6f   [MATCH]
+raw stdout sha256      : 13b8e6a3f13227b6f8d9d5d36c031d983fd013490c2cde538784720aa6612682 (51 B)
+raw stderr sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw combined sha256    : a6f85447b1d7038ffb0525b8718320a3e21bbf454ed224ffda3e95ecf946fec0
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+  | 评审债务清单可用：15 条，未清 15 条
+tail:
+  | 评审债务清单可用：15 条，未清 15 条
+
+=== T08 C-14 ===
+cmd         : {python} -m unittest discover -s tests -t .
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m unittest discover -s tests -t .
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 166.53s
+started_at  : 2026-11-06T20:09:25+0800
+closure.output_sha256  : 8e79b0ff8057060df2886f5f91ce3eca8c2f1760c0dc0ce430d6c8cf41f3616a
+rerun  .output_sha256  : a6d7f5e0bfdcca542e7bfa4b3818e58446f3a3abc068f83319948202c495f506   [DIFF]
+closure.content_sha256 : a7c7311aaa04fdf7048c5ccc0b0207030bd0c4b670b0fb6ade8f0696858f33d9
+rerun  .content_sha256 : 573769d0f8f4b2333f6a9bdc8acb6c072f7637bba5a8529fb0135db5584388d7   [DIFF]
+raw stdout sha256      : e52584e0471234d1093d60949886cb44f9cf193da52ff3934503d037fd109b7d (4207 B)
+raw stderr sha256      : 081de272154a0d2a2b4d58fe38b39f40233122de919db51290ea725fe329c17b (2821 B)
+raw combined sha256    : 3eea2e80bb1e18916dea2f1f1b71a93a061774d38d47d00ccfd0403c21bf0e88
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+  | pass
+  | E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）
+  |   fix: 把 revision 改成 drawings/REGISTRY.json 里最大 revision + 1
+tail:
+  | ----------------------------------------------------------------------
+  | Ran 2104 tests in 165.830s
+  | OK
+
+=== T08 C-15 ===
+cmd         : {python} -m codist.prd check prd/PRD-0001.md
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m codist.prd check prd/PRD-0001.md
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.25s
+started_at  : 2026-11-06T20:12:11+0800
+closure.output_sha256  : ed3d3b5bbd699dc40e04821b50465d98746e243c656562f4f200200ce7e74c49
+rerun  .output_sha256  : ed3d3b5bbd699dc40e04821b50465d98746e243c656562f4f200200ce7e74c49   [MATCH]
+closure.content_sha256 : c3ebc2499b07acf13823b61580b7af761e4db9343dffa7a43e83b49143d2204c
+rerun  .content_sha256 : c3ebc2499b07acf13823b61580b7af761e4db9343dffa7a43e83b49143d2204c   [MATCH]
+raw stdout sha256      : 533010eca0aba14947391f49ccb9cdef1f7dd33788f9eed98eb2b038262f0af0 (2228 B)
+raw stderr sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw combined sha256    : 6157b99ef3d086cfda01560b55b93de5d08384f259227f943d2cbd106e2f51ea
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+  | [
+  |   {
+  |     "code": "E_AC_UNREACHABLE",
+tail:
+  |     "message": "AC-73 的 unittest 目标 tests.test_review_closure 解析不到对应的测试模块或文件"
+  |   }
+  | ]
+
+汇总：15 条；exit 与 closure 一致 15/15；归一化 output hash 一致 14/15；content hash 一致 14/15；工作树变动 0 条。

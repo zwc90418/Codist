@@ -104,7 +104,7 @@
 - [x] **`system.recovered` 的发起者未定义**：AC-07 只说"HEAD 与链不符才写"，没说谁写、用哪个能力。代码里 `system.recovered` 不在能力表，默认只有 supervisor 能发，实施时必然写不进去。PRD rev2 要写清"发起者 + 能力 + 幂等键"。（已关闭：REQ-48 / AC-64：validator 发起、幂等键 `(type,last_hash)`、worker 写入被拒。）
 - [x] **环境谓词缺失**：`prerequisite` 闭集只有 `prd_registered` / `task_accepted` / `milestone_confirmed`。干净 checkout 上 `python -m codist.ledger` 会 `ModuleNotFoundError`，图纸没有任何合法方式表达"先装好路径"。二选一：补 `env(K=V)` 谓词，或提供 `bin/codist` 启动器。（已关闭：REQ-49 选 `pip install -e .` + `package_installed(<name>)`，`src/codist/checklist.py` 已实现，`test_prerequisite_package_installed_two_states` 锁住；不搞启动器。）
 - [x] **空段轮转语义**：rev4 图纸定义为幂等空操作（退出 0、不产生新段），PRD 应当认领这条，否则下一张图会重新猜。（已关闭：REQ-50 / AC-66：空 current 上 `rotate --force` 幂等空操作，exit 0、不产生新段。）
-- [ ] **校验器缺两条码**：`intent=red` 时 `expect_exit` 不得为 0（这轮三路评审里四处独立发现同一类错误，全被 46 码放过）；以及 `expected[].kind=machine` 的 run 必须指向会断言内容的测试，而不是只比退出码。（仍开：前半已落地——`E_RED_EXPECT_ZERO` / `E_RED_NO_EXPECT` 在 `drawing_codes.py` 8.7 组并有 fix，`tests/test_drawing_checks.py` 变异锁住；**后半未落地**——`drawing_task.py` 只核 `run` 存在/列入 evidence，不判“断言内容”。owner：supervisor；到期：M4（需口径 + 检查器）。）
+- [x] **校验器缺两条码**：`intent=red` 时 `expect_exit` 不得为 0（这轮三路评审里四处独立发现同一类错误，全被 46 码放过）；以及 `expected[].kind=machine` 的 run 必须指向会断言内容的测试，而不是只比退出码。（已关闭：前半已落地——`E_RED_EXPECT_ZERO` / `E_RED_NO_EXPECT` 在 `drawing_codes.py` 8.7 组并有 fix，`tests/test_drawing_checks.py` 变异锁住；后半（#39 machine run 断言面）已由 A3 于 2026-11-06 落地——`src/codist/drawing_task.py::machine_cmd_verdict` 判 `run` 是否指向会断言内容的命令，`src/codist/run_debt.py` 管存量豁免与到期，`tests/test_machine_run_assert.py` / `tests/test_run_debt.py` 锁住正反例，`drawings/RUN-DEBT.json` 登记 3 条 legacy 豁免，`docs/DRAWING-CODES.md` §8.20 登记 `E_MACHINE_RUN_NOT_ASSERTING` / `E_RUN_DEBT_*` 与 fix；提交 `16d479b`。owner：supervisor。）
 
 ## 越界判定的口径缺口（rev5 之后）
 
@@ -186,8 +186,8 @@
 ## A4 复核发现（2026-11-05）
 
 - [x] **单图 `drawing check` 会重写全局 `OWNERS.json`**：**已解（A5）**——`ownership.write_owners` 恒为“读现有全局表 → 按 path 用本图条目覆盖 → 只增不减”，删除单块重建的 `merge=False` 路径；`tests/test_check_registry.py` 锁住“单图 check 前后 OWNERS 条目数不减少”。
-- [ ] **`arch_register` 无内容快照/索引（A4 G-1）**：事件只有 `arch_hash`，ARCH 内容只能从 git 正文取；A5 的 pin 门要按“读当前 ARCH 正文 + 对事件 hash”实现，不能从事件直接重建。（pre-M4 决定：留 M4+，见 `dispatch/PRE-M4/design-notes.md` §3；到期 M4 设计轮。）
-- [ ] **`arch check` 未接线 drivers/layers/ADR/棘轮（A4 G-2）**：`arch check` 目前只做 schema/映射/证据；这些数据人工可复核，不是机器门。到期=下一张引用 ARCH 的图注册前评估。（pre-M4 决定：督导定“不接”；到期点改为 M4 首图注册前评估一次，仍不做则转 M5；见 `dispatch/PRE-M4/design-notes.md` §2。）
+- [x] **`arch_register` 无内容快照/索引（A4 G-1）**：事件只有 `arch_hash`，ARCH 内容只能从 git 正文取；A5 的 pin 门要按“读当前 ARCH 正文 + 对事件 hash”实现，不能从事件直接重建。（已由 A2 关闭（2026-11-06）：`src/codist/arch_snapshot.py` 落整份内容快照与 `snapshot{path,sha256}` 校验，`arch/ARCH-0001.rev3.md` / `rev4.md` 是快照正文，`arch rebuild` 只凭事件+快照离线重建 `arch/REGISTRY.json`（缺快照/篡改即拒），`tests/test_arch_snapshot.py` 锁住；账本 seq171 是 rev4 注册事件，其 `snapshot.sha256 = 6ed8ee07…` 即 `arch/ARCH-0001.rev4.md` 的真实 hash。）
+- [ ] **`arch check` 未接线 drivers/layers/ADR/棘轮（A4 G-2）**：`arch check` 目前只做 schema/映射/证据；这些数据人工可复核，不是机器门。**现状（A5b 复核，2026-11-06）**：layers 已接线（`arch_layers.check`），技术选型与造买已接线（A2 的 `arch_schema.check_technology` / `check_build_buy`）；**仍未接**的是 `drivers`、ADR 与棘轮——`arch@3` 里没有这三类对象，接不上。到期=**M5 / ARCH rev5 评估**（先决定要不要给 `arch@3` 加对象，再谈接线）。（pre-M4 决定：督导定“不接”；见 `dispatch/PRE-M4/design-notes.md` §2。）
 
 ## pre-M4 triage 的 owner 与到期（2026-11-05）
 
@@ -224,7 +224,7 @@
 | 引用链的 cap 与失败方向 | supervisor | 下一张链式引用图注册前 |
 | 引用依赖边语义 | supervisor | 下一个引用既有入口的图注册前 |
 | DRW-0002 T11 的 `declarations.created[0].reason` | supervisor | DRW-0002 下次 revision |
-| `arch_register` 无内容快照（G-1） | supervisor | M4 设计轮 |
-| `arch check` 未接线 G-2 | supervisor | M4 首图注册前评估；仍不做转 M5 |
+| `arch_register` 无内容快照（G-1） | supervisor | 已关闭（A2，2026-11-06） |
+| `arch check` 未接线 G-2 | supervisor | M5 / ARCH rev5 评估 |
 | 启动器与解释器解析（**不做**，REQ-49） | supervisor | 不做 |
 | 事件闭集计数（**不做**，REQ-52） | supervisor | 不做 |

@@ -62,6 +62,10 @@
   ARCH rev4（15→16）；③ `docs/TODO.md` 三处对账（#39 关闭、G-1 关闭、G-2 转 M5）。
 - 边界：不写账本、不提交、不改已注册产物；0 账本事件。
 - 任务书：`dispatch/M4/A5/prompt.md`。
+- 结果（2026-11-06T21:1x）：8 份收据 + 42 条 evidence 全部复跑 exit 0；`check_receipts.py` PASS（42/42）；
+  C-14 全量 hash 差异已在 `8b4ce6d` 干净克隆复现定位（+69 个进度点 = A3 新增 69 测试，无 finding 差异）；
+  `REVIEW-DEBT` 16 条、`review_debt check` 0；TODO 三处（#39/G-1 关闭、G-2 转 M5）；
+  codex 5 轮最终 **P0=0/P1=0/P2=0 ACCEPT**（`dispatch/M4/A5/codex-round5.md`）；账本仍 174。
 
 ## 交接会话（onboarding，不动工）
 

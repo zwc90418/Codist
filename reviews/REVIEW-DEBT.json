@@ -15,6 +15,19 @@
     },
     {
       "artifact": {
+        "hash": "14a5004f16b1823f39a6639d379a67d1697aa3755af0d1b0f3d02124044422a0",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 4
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev4 只有占位（reviews/ARCH-0001.rev4.placeholder.json），正式评审归 M5；架构快照 arch/ARCH-0001.rev4.md 的 sha256=6ed8ee07e1aedc2f60f28ac59c47eef95c94acc69b83b885899eda8474f3613f（arch/REGISTRY.json 与账本 seq171 同值）。",
+      "status": "placeholder",
+      "target_milestone": "M5"
+    },
+    {
+      "artifact": {
         "hash": "a7f24df236422f44681ee3cf36de80c044b091be14fde2acd9165dd14e26bc90",
         "id": "DRW-0001",
         "kind": "drawing",
@@ -196,8 +209,8 @@
       "target_milestone": "M4"
     }
   ],
-  "note": "M1–M3 的 13 张图与 ARCH 从未评审；PRD rev19 只有占位。本清单可枚举条数，清账前不许删条目（E_REVIEW_DEBT_COVERAGE）。ARCH-0001 rev4 的占位已落，注册后由督导补一条债务。",
+  "note": "M1–M3 的 13 张图与 ARCH 从未评审；PRD rev19 只有占位。本清单可枚举条数，清账前不许删条目（E_REVIEW_DEBT_COVERAGE）。ARCH-0001 rev4 的占位已落，债务已补（2026-11-06）。",
   "owner": "supervisor",
   "schema": "codist/review-debt@1",
-  "updated_at": "2026-11-06T03:47:00+08:00"
+  "updated_at": "2026-11-06T20:14:42+08:00"
 }

@@ -1,0 +1,52 @@
+# C-14 全量复跑 hash 差异分析（A5b，2026-11-06）
+
+## 8b4ce6d(2035)
+
+- 归一化 output_sha256 = `8e79b0ff8057060df2886f5f91ce3eca8c2f1760c0dc0ce430d6c8cf41f3616a`
+- 归一化 content_sha256 = `a7c7311aaa04fdf7048c5ccc0b0207030bd0c4b670b0fb6ade8f0696858f33d9`
+- Ran 2035 tests in 198.241s
+- 归一化行数 = 69
+
+## current(2104)#1
+
+- 归一化 output_sha256 = `a6d7f5e0bfdcca542e7bfa4b3818e58446f3a3abc068f83319948202c495f506`
+- 归一化 content_sha256 = `573769d0f8f4b2333f6a9bdc8acb6c072f7637bba5a8529fb0135db5584388d7`
+- Ran 2104 tests in 198.993s
+- 归一化行数 = 69
+
+## current(2104)#2
+
+- 归一化 output_sha256 = `a6d7f5e0bfdcca542e7bfa4b3818e58446f3a3abc068f83319948202c495f506`
+- 归一化 content_sha256 = `573769d0f8f4b2333f6a9bdc8acb6c072f7637bba5a8529fb0135db5584388d7`
+- Ran 2104 tests in 196.818s
+- 归一化行数 = 69
+
+## closure 记录（M4 收口）
+
+- output_sha256 = `8e79b0ff8057060df2886f5f91ce3eca8c2f1760c0dc0ce430d6c8cf41f3616a`
+- content_sha256 = `a7c7311aaa04fdf7048c5ccc0b0207030bd0c4b670b0fb6ade8f0696858f33d9`
+
+## 同一棵树连跑两次
+
+- hash：`a6d7f5e0bfdcca542e7bfa4b3818e58446f3a3abc068f83319948202c495f506` vs `a6d7f5e0bfdcca542e7bfa4b3818e58446f3a3abc068f83319948202c495f506`
+- 相同：**True**
+- 仅 #1 有的归一化行 0 条，仅 #2 有的 0 条
+
+## 8b4ce6d(2035) 与当前(2104) 的归一化差异
+
+- 仅 2035 有 3 条，仅 2104 有 3 条
+- 2035 的 hash（本次干净捕获）= `8e79b0ff8057060df2886f5f91ce3eca8c2f1760c0dc0ce430d6c8cf41f3616a`
+
+  - 仅 2035：点数 675，消息尾巴 `usage: {python} -m codist.drawing [-h] {check,audit,close,reopen,amend} ...`
+  - 仅 2035：点数 310，消息尾巴 `E_PROGRESS_MISSING: docs\PROGRESS.md 不存在；先跑 --write`
+  - 仅 2035：点数 492，消息尾巴 `reqdiscuss/ 下没有项目目录：nope`
+  - 仅 2104：点数 701，消息尾巴 `usage: {python} -m codist.drawing [-h] {check,audit,close,reopen,amend} ...`
+  - 仅 2104：点数 333，消息尾巴 `E_PROGRESS_MISSING: docs\PROGRESS.md 不存在；先跑 --write`
+  - 仅 2104：点数 512，消息尾巴 `reqdiscuss/ 下没有项目目录：nope`
+
+## 结论
+
+1. 在 `8b4ce6d`（M4 收口提交）的干净克隆里复跑 2035 条：exit 0，归一化 hash 与 closure 记录**逐字相同**（`8e79b0ff…` / `a7c7311a…`）。
+2. 当前树（2104 条，A3 在 `16d479b` 新增 69 条）连跑两次归一化 hash 相同（`a6d7f5e0…` / `573769d0…`）。
+3. 两次的归一化输出**只差 3 行**：都是“进度点串 + 固定消息”的行，点串分别多 26 / 23 / 20 个点（合计 **+69**，正好等于新增用例数），消息尾巴逐字相同（`usage: {python} -m codist.drawing …`、`E_PROGRESS_MISSING …`、`reqdiscuss/ 下没有项目目录：nope`）。
+4. 所以 C-14 的 hash 差异**完全由新增 69 条测试的进度点**解释，没有任何 finding 行差异，也不是环境噪声；判据仍是 exit 0 / OK。
