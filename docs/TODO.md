@@ -87,8 +87,8 @@
 
 ## 工具性小项
 
-- [ ] **`prd confirm` 辅助命令**：自动把当前 req/ac 写入 `projection`、重算 digest，减少手改出错。
-- [ ] **`register` 的 `--json` 输出**：目前成功/失败都是 JSON，但人类可读版（差异、下一步）还没做。
+- [ ] **`prd confirm` 辅助命令**：自动把当前 req/ac 写入 `projection`、重算 digest，减少手改出错。（M4.5 决定：归 M6，作者体验，不阻塞主链。）
+- [ ] **`register` 的 `--json` 输出**：目前成功/失败都是 JSON，但人类可读版（差异、下一步）还没做。（M4.5 决定：归 M6，同上。）
 - [ ] **写图 skill 完整化（等开发进度到位、需要实测时）**：`skills/codist-drawing/SKILL.md` 目前是草稿，frontmatter、触发条件、输入输出、完整示例和失败案例都要补；验收方式是让一个没有上下文的 agent 只凭 skill + PRD 写出一张能通过 `codist.drawing check` 的图，并记录卡点。未完成前不得当作正式 skill 发布。
 - [ ] **写图 skill 接入 DSH**：`skills/codist-drawing/SKILL.md` 已是仓库内 agent 说明，但还没注册进 DSH 技能目录；封装时把 frontmatter 与触发条件接到技能清单。
 - [x] **`sources check --prd` 在 claims 有 finding 时崩溃**：`src/codist/sources.py:292` 用 `item["anchor"]` 取位置，而 `claims_check` 的 finding 只有 `path`；claims 全绿时是潜伏 bug，任何项目只要有一条 claim 未判定就会 `KeyError: 'anchor'`。owner=supervisor；到期=M4（与 PRD rev18 同轮或之前）。（已关闭 2026-11-05：打印改用 `.get()`；`tests/test_sources.py::CommandTest::test_claims_findings_are_printed_not_crashing` 锁住；`sources check --prd` 在 PRD rev19 上实测 exit 0。）
@@ -96,7 +96,7 @@
 
 - [x] **PRD rev2 要写清"切段对消费者透明"**：REQ-04 里的"运行期只读最新段"与"派生视图必须看到全量"目前互相拉扯。rev3 图纸用 T04 落地了行为（读取面收到账本一处），但需求文字还没认领；下次升版补一条 REQ，否则同类接缝还会再漏。（已关闭：REQ-47/AC-63 已认领“段边界对调用方不可见、读取面按 seq 拼接全部段”，AC-63 的 verify 为 `tests.test_ledger_read`。）
 - [ ] **事件闭集计数**：PRD 写 31 类，代码 30 类（已含 `milestones.confirmed`），补上 `supervisor.handover` / `task.resumed` 后应为 32，随 PRD rev2 一起改准。（不做：REQ-52 规定闭集规模以代码常量为唯一事实、PRD 不重复声明数字；REQ-25 同口径。当前 `ledger_core.EVENT_TYPES` 为 36 类，不再维护 31/30/32 字面量。）
-- [ ] **图纸负例的"作弊开关"惯例**：rev2 起改用 `--root tests/fixtures/...` 这类真实输入，不再写 `--tamper head` 这种不存在的旗标；后续图纸沿用。
+- [ ] **图纸负例的"作弊开关"惯例**：rev2 起改用 `--root tests/fixtures/...` 这类真实输入，不再写 `--tamper head` 这种不存在的旗标；后续图纸沿用。（M4.5 决定：归 M6，写图口径。）
 
 ## 三路评审（rev3 → rev4）带出来的需求级缺口
 
@@ -120,7 +120,7 @@
 - [x] **import 行迁移**：REQ-51 / AC-67（`declarations.import_only`，越界判定算已声明）
 - [x] **`import_only` 的判定器**：REQ-51 在 DRW-0001 rev12 从 T01 摘成独立任务 T05（`src/codist/scope_drift.py`、EP-05、W-11），T01 只留 `declarations.import_only` 清单；T05 等 T01 收口后开工（已关闭：`src/codist/scope_drift.py` 的 `import_only` 判定已实现，`tests/test_scope_drift.py` 覆盖正/反例与 CLI；`DRW-0001` T05 已在 rev28 注册。）
 - [x] **DRW-0001 重钉 PRD**：rev12 钉 rev5（`656547e8…`）；REQ-47/48/50/51 都在图上
-- [ ] **AC-68 / AC-69 只能证明退出 0**：`prd check` 的 17 条 `E_AC_UNREACHABLE` 是"需求先于实现"的合法状态，`--strict` 会把它们全算成失败。要真正闭合需要 `prd check --fail-on E_REQ_REF_UNKNOWN` 这类按码收紧的开关；现在缺的不是实现，是口径
+- [x] **AC-68 / AC-69 只能证明退出 0**：`prd check` 的 17 条 `E_AC_UNREACHABLE` 是"需求先于实现"的合法状态，`--strict` 会把它们全算成失败。要真正闭合需要 `prd check --fail-on E_REQ_REF_UNKNOWN` 这类按码收紧的开关；现在缺的不是实现，是口径。（已关闭（A7，2026-11-06，`98302f7`）：`prd check --fail-on <CODE>`（可重复/逗号）只把指定码升为 blocking，命中退 **3**；默认与 `--strict` 语义不变；未知码退 2；`tests/test_prd_fail_on.py` 锁住；真实 PRD 上 `--fail-on E_AC_UNREACHABLE` 实测退 3。）
 
 ## M2 补做（2026-11-03）
 
@@ -132,7 +132,7 @@
 - [x] **claims 的条款级细判**：本轮按节判定回填（每条绑摘要），没有对节内每条重新做语义判断；`claims.json` 约 222 KB，后续按需细化。（已关闭：A2 已把正式 `reqdiscuss/codist/claims.json` 换成 `codist/source-claims@2`，1129 条中 738 条 `basis=clause`；`py -m codist.claims check --strict` exit 0；`tests/test_claims_strict.py` 47 条；记录 `dispatch/M3/A2/report.md`。）
 - [x] **DRW-0005 的认领与步骤不一致**：rev3 已注册（`drawing.validated` seq 112，`operator.override` seq 111，`drawing_hash=df168b59…`），T02/T03/T04 认领的 AC 与 steps 实际命令已对齐。**注册后 codex round5d 抓到 P1**：EP-05 的 `invoke` 与 DRW-0002 已登记入口相同，只是把 `created_by` 记成 T03，仍是既有入口换属主；且它实际跑 `prd_checks.check_consistency`，不是 REQ-62 的交付物追溯。**rev4 已处置**：删除 EP-05；REQ-62 的交付物与 AC-81 移到 T02，入口面接 EP-04 → `drawing_selfproof#check_deliverable_trace`；记录见 `reviews/DRW-0005.rev4.md`。
 - [x] **`test_artifact_closure` 是假收据**：已改成真断言（2026-11-03 第 5 轮 R1）。`src/codist/drawing_artifact.py` 实现 REQ-71 的 L1.5：显式 `produces/consumes` + 入口 / authority 隐式生产者 + 步骤派生消费者，六个判定码；01/03 夹具用全阶段 CLI 精确断言。口径见 `docs/M2-EXECUTABILITY-DESIGN.md` §3.8。
-- [ ] **L1.5 的四条欠账**（同 §3.8.5）：① 隐式 `module` 生产者的 ref 是模块 id（`模块id#符号` 左半），与 `-m codist.xxx` 的命令模块名不做 path_prefix 映射，派生消费常匹配不到；② 同一产物多个显式生产者只要求“有一个在闭包 / 有一个更早 step”，不判重复生产歧义；③ `W_ORDER_DECLARED_ONLY` 只覆盖声明了 `produces/consumes` 的任务，存量任务仍靠 `depends_on` 自证；④ 删除 `produces` 声明会让派生消费静默（01 的删除变体可过），本层只判“已声明产物”，不臆造外部/应产边界；回归用例已锁该边界，下一张 `@3` 图或 REQ-71 后续评估是否要求每个被步骤消费的测试/模块都有本图生产者声明。
+- [ ] **L1.5 的四条欠账**（同 §3.8.5）：① 隐式 `module` 生产者的 ref 是模块 id（`模块id#符号` 左半），与 `-m codist.xxx` 的命令模块名不做 path_prefix 映射，派生消费常匹配不到；② 同一产物多个显式生产者只要求“有一个在闭包 / 有一个更早 step”，不判重复生产歧义；③ `W_ORDER_DECLARED_ONLY` 只覆盖声明了 `produces/consumes` 的任务，存量任务仍靠 `depends_on` 自证；④ 删除 `produces` 声明会让派生消费静默（01 的删除变体可过），本层只判“已声明产物”，不臆造外部/应产边界；回归用例已锁该边界，下一张 `@3` 图或 REQ-71 后续评估是否要求每个被步骤消费的测试/模块都有本图生产者声明。（M4.5 决定：归 M6，设计边界。）
 - [x] **`@3` 图的真实注册对象**：DRW-0005 rev3（seq 112）是第一张真实注册的 `@3` 图；rev4（seq 114，`drawing_hash=682704d1…`）是注册后按 codex P1 修出的第二版，`drawing check --stage full --require-checks` 0 findings。记录见 `reviews/DRW-0005.rev3.md`、`reviews/DRW-0005.rev4.md`。
 - [x] **DRW-0005 rev3 注册后 codex P1（EP-05）**：rev4 已删除 EP-05（`codist.prd check` 是 DRW-0002 EP-08 / DRW-0004 EP-02 的既有入口，本图不再登记）；REQ-62 的交付物追溯改由 T02 的 `drawing_selfproof.check_deliverable_trace` 承载，`REQ-62`/`AC-81` 与步骤 C-03 一起移到 T02，入口面由 W-05（EP-04 → `drawing_selfproof#check_deliverable_trace`）承载；`prd_checks.py` 退为 T03 的 infrastructure 交付物。授权：`operator@2026-11-03T16:37+08:00:authorize-DRW-0005-rev4`。
 - [x] **`drawing_selfproof.py` 的交付物归属**：rev4 由 T02 D-03 认领（`req_refs=["REQ-62","REQ-69"]`），并补 `architecture.modules.drawing_selfproof` 与 W-05 接线。
@@ -204,23 +204,23 @@
 | FLOW 心跳口径 | supervisor | M6 |
 | L1 条款级锚点 | supervisor | M5 |
 | L2 双盲抽取 | supervisor | M6 |
-| 任务断言不写死产物版本 | supervisor | M4 |
-| DRAWING 样例补齐 | supervisor | M4 |
-| registry 与账本缺事件 | supervisor | M4 |
-| 跨进程锁测试 | supervisor | M4 |
-| 剩余事件 payload 形状校验 | supervisor | M4 |
+| 任务断言不写死产物版本 | supervisor | M6（M4.5 决定：作者口径，不阻塞主链） |
+| DRAWING 样例补齐 | supervisor | M6（同上） |
+| registry 与账本缺事件 | supervisor | 已关闭（A7，2026-11-06，`98302f7`：`drawing registry rebuild`，锁内重建、fail-closed、真实仓库零字节变化） |
+| 跨进程锁测试 | supervisor | 已关闭（A7，2026-11-06，`98302f7`：`tests/test_ledger_lock_process.py`，真两进程 + terminate 后不死锁） |
+| 剩余事件 payload 形状校验 | supervisor | 已关闭（A7，2026-11-06，`98302f7`：36 类全表 + 175 条真实事件全过 + totality） |
 | 分段轮转与归档 | supervisor | M5 |
 | PRD 产物体积 | supervisor | 数据量 |
 | snapshot 生成 | supervisor | 数据量（归档轮转时） |
-| `prd confirm` 辅助命令 | supervisor | M4 |
-| `register` 的 `--json` 输出 | supervisor | M4 |
+| `prd confirm` 辅助命令 | supervisor | M6（M4.5 决定：作者体验） |
+| `register` 的 `--json` 输出 | supervisor | M6（同上） |
 | 写图 skill 完整化 | supervisor | M6 |
 | 写图 skill 接入 DSH | supervisor | M6 |
-| 图纸负例的“作弊开关”惯例 | supervisor | M4 |
-| AC-68 / AC-69 只能证明退出 0 | supervisor | M4 |
+| 图纸负例的“作弊开关”惯例 | supervisor | M6（M4.5 决定：写图口径） |
+| AC-68 / AC-69 只能证明退出 0 | supervisor | 已关闭（A7，2026-11-06，`98302f7`：`prd check --fail-on`） |
 | 校验器缺两条码（`machine` run 的断言面） | supervisor | 已关闭（A3，2026-11-06，`16d479b`） |
 | 旧图的整仓 `discover` 证据 | supervisor | M5 |
-| L1.5 的四条欠账 | supervisor | M4 |
+| L1.5 的四条欠账 | supervisor | M6（M4.5 决定：设计边界，不阻塞主链） |
 | 引用链的 cap 与失败方向 | supervisor | 下一张链式引用图注册前 |
 | 引用依赖边语义 | supervisor | 下一个引用既有入口的图注册前 |
 | DRW-0002 T11 的 `declarations.created[0].reason` | supervisor | DRW-0002 下次 revision |
