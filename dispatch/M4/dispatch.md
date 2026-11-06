@@ -39,6 +39,20 @@
 - 提交：`9340847`（A2）、`9ae4667`（A2 终稿）、`d202ea0`（A6 计划）、`8b4ce6d`（M4 收口）、`113ae5e`（文档）。
 - 遗留：**A3 未做**（夹具隔离 + `#39` 通用判据，任务书 `dispatch/M4/A3/prompt.md`）；M5 评审机器化/裁决。
 
+## A3（M4.2 欠账清理，2026-11-06T19:2x+08:00）
+
+- 开工基线：HEAD `ebc8ab1`、账本 **174**、全量 **2035**、工作树干净、13 张已注册图。
+- 范围：① 夹具隔离 (b)（`closure._needs_isolation` 扩 `drawing amend|close|reopen --root tests/fixtures/...`）；
+  ② `#39` 判据（green `machine` run 不得只绑 `--help`/`--version`/裸模块）+ **存量 3 条枚举豁免**
+  （`drawings/RUN-DEBT.json`，due 2026-12-31，过期即红，checker 打 advisory）；**0 账本事件**。
+- 豁免清单（督导预检 `dispatch/M4/A3/precheck_39.py` / `enumerate_39.py`）：
+  `DRW-0005 rev5 T05/X-03 (C-03 --help)`、`DRW-0005 rev5 T05/X-05 (C-05 裸 doctor)`、
+  `DRW-0007 rev3 T07/X-02 (C-02 --help)`。除这 3 条外任何图变红 → worker 停并报 blocked。
+- 任务书：`dispatch/M4/A3/prompt.md`；预计交付 `run_debt.py` + `tests/test_run_debt.py` +
+  `test_closure_isolation.py` + `test_machine_run_assert.py` + 收据。
+- 后续轮（本轮不做）：A5b 补 `dispatch/DRW-0014/T0*/receipt.md` 8 份；TODO 表的 M4 欠账重 triage。
+- 边界：不写真实账本、不提交、不改已注册产物；注册/提交由督导做。
+
 ## 交接会话（onboarding，不动工）
 
 - 时间：2026-11-05T22:1x+08:00
