@@ -228,3 +228,15 @@
 | `arch check` 未接线 G-2 | supervisor | M5 / ARCH rev5 评估 |
 | 启动器与解释器解析（**不做**，REQ-49） | supervisor | 不做 |
 | 事件闭集计数（**不做**，REQ-52） | supervisor | 不做 |
+
+## 冷启动实验暴露的缺口（2026-11-07，**M5 开工前必须关闭**）
+
+> 来源：`E:\codist_test` 插件封装 + codex 真会话验证（模型能看到 `codist:codist-flow`）。
+> 这三条不是体验优化，是 agent 在**没有人工口授**时能不能自己开工的前提。
+> 过渡办法（仅实验用，不算修复）：`tool\bin\codist.cmd` 转发 `python -m codist.<module>`。
+
+| 条目 | 现象 | 到期 | 验收方式 |
+|---|---|---|---|
+| **统一入口命令** | `pyproject.toml` 无 `[project.scripts]`；REQ-49 只要求 `pip install -e .` 后 `python -m codist.*` 能跑，实机从未验证；agent 必须逐条背模块名 | M5 开工前 | 加 `codist` 入口（子命令转发到现有各 `main`），干净 venv 里 `pip install -e .` 后从任意目录 `codist prd check` 退 0；补入口级测试 |
+| **`codist init`** | 空目录开不了工：`prd/ arch/ drawings/ docs/ reviews/ ledger/ reqdiscuss/<项目>/` 与 `OWNERS.json` 全靠手搓 | M5 开工前 | `codist init <项目名>` 造空骨架（不造内容、不写账本事件），干跑收据 + 测试 |
+| **`doctor` 只认工具仓库** | `codist doctor` 检查 cwd 有 `src/`，施工项目里必报 `E_DOCTOR_MISSING: repository: src/`，agent 会误判成环境坏了 | M5 开工前 | 改成只判工具可用性（解释器/包/凭据）；仓库布局检查降级为可选；在施工项目里退 0 |
