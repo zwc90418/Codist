@@ -54,6 +54,15 @@
 - 后续轮（本轮不做）：A5b 补 `dispatch/DRW-0014/T0*/receipt.md` 8 份；TODO 表的 M4 欠账重 triage。
 - 边界：不写真实账本、不提交、不改已注册产物；注册/提交由督导做。
 
+## A5b（M4 欠账清理续，2026-11-06T20:2x+08:00）
+
+- 开工基线：HEAD `16d479b`（A3 已提交）、账本 174、全量 2104、13 图全 0。
+- 范围：① 补 `dispatch/DRW-0014/T01…T08/receipt.md` 8 份（post-hoc，逐条复跑
+  `docs/closure/M4.json` 的 42 条 task evidence）；② `reviews/REVIEW-DEBT.json` 追加
+  ARCH rev4（15→16）；③ `docs/TODO.md` 三处对账（#39 关闭、G-1 关闭、G-2 转 M5）。
+- 边界：不写账本、不提交、不改已注册产物；0 账本事件。
+- 任务书：`dispatch/M4/A5/prompt.md`。
+
 ## 交接会话（onboarding，不动工）
 
 - 时间：2026-11-05T22:1x+08:00
