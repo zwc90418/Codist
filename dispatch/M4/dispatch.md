@@ -79,6 +79,17 @@
 - 复跑：`closure check --milestone M4` → `closed:true / gaps:[] / event_digest_matches:true`
   （12 REQ / 17 AC / 42 条任务证据）；0 图纸/PRD/ARCH 改动。
 
+## A7 / M4.5 链完整性（2026-11-06T22:1x+08:00）
+
+- 开工基线：HEAD `745e9a3`、账本 **175**、全量 **2104**、工作树干净。
+- 范围（4 件，0 账本事件）：① `prd check --fail-on <CODE>`（AC-68/69 按码收紧）；
+  ② `drawing registry rebuild [--check]`（账本事件→registry 的修复面，fail-closed）；
+  ③ 36 类事件 payload 形状全表 + totality（历史 175 条必须全过）；
+  ④ 真两进程跨进程锁测试（杀死不死锁）。
+- 边界：不写账本、不提交、不改已注册产物；真实仓库 registry rebuild 必须零字节变化。
+- 任务书：`dispatch/M4/A7/prompt.md`。
+- 后续轮：全链覆盖收据（M5 前最后一轮），然后把 4 项 TODO 状态收口。
+
 ## 交接会话（onboarding，不动工）
 
 - 时间：2026-11-05T22:1x+08:00
