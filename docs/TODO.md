@@ -58,13 +58,40 @@
 
 | M5 复核期新增欠账（M6） | 内容 | 到期 | 验收方式 |
 |---|---|---|---|
-| **能力基线第二入口** | `src/codist/checklist.py::M5_DERIVED_CAPABILITIES` 是冻结 `docs/capability-baseline.json` 之外的显式增量清单（施工边界不许改 `docs/**`）。M5 接受，但冻结快照事实上"变相增长"且无账本事件 | M6 | 迁回 `docs/capability-baseline.json` 并升 `frozen_at` + 账本留痕；迁移后删掉 `checklist.py` 的清单，棘轮测试保持"未列出的新能力被拒" |
+| **能力基线第二入口** | `src/codist/checklist.py::M5_DERIVED_CAPABILITIES` 是冻结 `docs/capability-baseline.json` 之外的显式增量清单（施工边界不许改 `docs/**`） | **已关闭（PRE-M6 W3，`361d8ec`）**：8 项进基线文件、`frozen_at=2026-11-07`、派生清单已删；棘轮对真实 332 项仍 0、伪造能力仍逐条拒 | `tests/test_capability_claim_binding.py` 两条 + 督导探针 |
 | **75 条 REQ 建议拆分** | `reviews/PRD-0001.rev22.review.json` 的 atomicity 判定里 75 条 `split`（owner supervisor、due M6），27 条 `keep` | M6 | 按 M6 评审机器化一并裁决；拆分要落成 PRD 下一版，不得只留在评审记录里 |
+
+## PRE-M6 清账轮（2026-11-07，已提交 `361d8ec`）
+
+> 目的：M6 开工前把「现在就能清」的账清掉。范围裁定 `dispatch/PRE-M6/scope.md`，任务书 `prompt.md`，
+> 收据 `dispatch/PRE-M6/receipts/W1…W4.md`，报告 `report.md`；督导独立复跑 `dispatch/PRE-M6/supervisor-probe.txt`。
+> 本轮**未写账本、未注册**，账本仍 **189** 条。
+
+| 项 | 结果 |
+|---|---|
+| W1 影响面 hold 自锁 | `minor` 在 `milestone_confirm` 不再自锁；受影响的里程碑仍由 `milestone_close` 挡；`impact status` 与 `check_hold` 改成同一个判定面（`evaluate_state`） |
+| W2 豁免到期 | 过期降级为 `E_PORT_EXEMPTION_EXPIRED` finding（退 2，不静默、被豁免路径重新扫描）；坏表仍退 3 |
+| W3 能力基线 | 8 项进 `docs/capability-baseline.json`（332 项，`frozen_at=2026-11-07`），删掉 `checklist.M5_DERIVED_CAPABILITIES`；棘轮仍 0/拒伪造 |
+| W4 `claims --reset` | 确认值必须 `operator@<时间或决定号>:<理由>`；坏值退 2 且 claims.json 字节不变 |
+| B1 跨进程锁测试 | **早已存在**（`test_ledger_busy_real.py` 真实第二进程 + `test_ledger_lock_process.py`），原 TODO 记录过时，已勾掉 |
+| B2 FLOW 心跳 | 口径定死：tick 2 s 节拍 + 心跳「距上次 ≥5 s 才写」节流；实现随 supervisor 落地 |
+| B3 `test_cli_install` 文档串 | M5.3 已改（代码是 `fail`，文档串不再说 skip） |
+
+**复核中发现的真问题（记一笔）**：M5 收口提交 `f9343a0` **带着 3 条红测试**——`closure confirm` 把真实根状态
+推进到 M6 之后，`test_next_stage` 的两条「真实根 = M5 派工」与 `test_contract_e2e` 的「未就绪里程碑」负例
+构不出来。PRE-M6 用 `git archive HEAD` 复现后按事实钉住（换成合成事实 / 最新已收口里程碑），未放宽判据。
+**教训（写进流程）**：收口事件本身会改真实根状态，收口后必须**再跑一次全量**才能提交，不能沿用收口前的绿。
+
+**本轮不清**（见 `scope.md` §2）：六处 AC 收紧（要 PRD 升版 + 评审 + 重钉 4 图，W1 清完这条路才通）、
+17 条评审债与评审机器化、75 条 REQ 拆分（M6 本体）、L1 条款级锚点、28 类事件 payload、
+分段轮转归档、skill 五片/规则块模板/DSH 接入、`prd confirm` 辅助与 `register --json`、
+DRW-0002 T11 文案、`DRAWING.draft.md` 样例、引用链 cap 与引用边语义、`arch check` 接 drivers/ADR。
+
 
 | M5 期间发现的新缺口（不在 rev20 里，M5 修） | 现象 | 到期 | 验收方式 |
 |---|---|---|---|
-| **影响面 hold 自锁** | 记录判 `minor` 且 `affected.milestones` 非空时，`milestones confirm` 被自己挡住：`check_hold` 不看四条通道，通道① 只在 `impact status` 里显示「可用」；通道④ 在 confirm 点位拿不到 milestone，永远匹配不上。任何 `minor` 改动都无法重确认里程碑 | M5 | 回归：`minor` + 受影响里程碑时 `milestones confirm` 必须能确认，受影响里程碑改由 `milestone_close` 挡；`impact status` 的通道可用性与 `check_hold` 同源；补测试 |
-| **豁免到期 = 输入不可用** | 9 条 `docs/PORTABILITY-EXEMPTIONS.json` 在 2026-11-06 到期后，`portability check --all` 退 3「输入不可用」，连带 4 条测试红——报的是「表坏了」而不是「这些路径不再被豁免」 | M5 | 过期豁免降级为 finding（或改成按目录的永久白名单 + 目录级理由），补测试；本轮只把到期日续到 2027-06-30 止血 |
+| **影响面 hold 自锁** | 记录判 `minor` 且 `affected.milestones` 非空时，`milestones confirm` 被自己挡住：`check_hold` 不看四条通道，通道① 只在 `impact status` 里显示「可用」；通道④ 在 confirm 点位拿不到 milestone，永远匹配不上。任何 `minor` 改动都无法重确认里程碑 | **已关闭（PRE-M6 W1，`361d8ec`）**：`minor` 在 `milestone_confirm` 不再自锁；受影响里程碑改由 `milestone_close` 挡；`status`/`check_hold` 同一判定面 | 回归：`tests/test_milestone_hold.py` 11 条 + `test_arch_impact_gate` 正反例；督导探针见 `dispatch/PRE-M6/supervisor-probe.txt` |
+| **豁免到期 = 输入不可用** | 9 条 `docs/PORTABILITY-EXEMPTIONS.json` 在 2026-11-06 到期后，`portability check --all` 退 3「输入不可用」，连带 4 条测试红——报的是「表坏了」而不是「这些路径不再被豁免」 | **已关闭（PRE-M6 W2，`361d8ec`）**：过期降级为 finding `E_PORT_EXEMPTION_EXPIRED`（退 2、不静默、真命中照报）；坏表仍退 3 | `tests/test_portability.py` 新用例 + `test_drawing_codes_have_fix`；码表 `DRAWING-CODES` §9.2 |
 
 ### 随 M5 一起落的六处 AC 收紧（rev21 撤回，不在 PRD 里先改）
 
@@ -132,7 +159,7 @@
 - [ ] **五片 skill 一个都还没写**：`skills/` 下只有 `codist-drawing` 草稿，它现在只是"出图"那片的一部分；路由片、记需求、出 PRD、评审、督导四片都还是空的。`codist.doctor --skills` 与 `codist.next` 也没有。
 - [ ] **规则块模板还没有落成文件**：REQ-29 要求"整块复制追加到尾部"，但模板本身（版本、digest、块标记、四种目标文件的检测表）还没写。
 - [ ] **争议流程补一步「回发证据要求自查」**：确认第二步执行者（裁判 or 直接问人）之后加进 `FLOW`。
-- [ ] **FLOW 的心跳自相矛盾**：§4.1 说心跳 5 s，§5 的 tick 第 6 步是"写心跳"，而 tick 间隔 2 s —— 等于每 2 s 写一次。要么改成节流（距上次 ≥5 s 才写），要么把 §4.1 改成 2 s。
+- [x] **FLOW 的心跳自相矛盾**：§4.1 说心跳 5 s，§5 的 tick 第 6 步是「写心跳」，而 tick 间隔 2 s。**口径已定（PRE-M6 B2）**：tick 2 s 是节拍，心跳按「距上次 ≥5 s 才写」节流，两者都不是唤醒机制；实现随 `codist.supervisor` 落地（M6），届时 `tests/` 里锁「2 秒内两次 tick 只写一次心跳」。
 - [x] **进度报告是"已实现但没被图纸认领"的债**：代码在（`codist.plan`），但按新规则它要被第一个里程碑图纸的 `scope` 覆盖、被任务引用，否则账本上等于没人认领。（已关闭：`drawings/DRW-0001.md` rev28 的 architecture 模块含 `plan`/`plan_model`，并 handover 到 `DRW-0004`；`DRW-0004` 的 `codist.plan --stdout`/`--check` 入口与步骤认领。）
 - [ ] **L1 条款级锚点（约 500 条）**：章节级判完再定；L1 才能抓"节内某句话被丢"。
 - [ ] **L2 双盲抽取**：已定要进第一个里程碑（⑧）。L0/L1 拿同一批文档比同一批产物，有共同盲区；只有独立抽一遍才能碰到。
@@ -143,7 +170,7 @@
 
 - [ ] **DRAWING 样例补齐**：`reqdiscuss/codist/DRAWING.draft.md` §10 的样例还缺 `milestone` / `scope` 与每个任务的 `deliverables` / `expected` / `must_not`，且 `traces.prd.hash` 是 `prd@1` 时的旧值；图纸格式下次变动时一起重算（样例的 `drawing_hash` 目前由测试锁定）。
 - [ ] **图纸 registry 与账本缺事件**：若 registry 有条目但账本没有 `drawing.validated` 事件，当前会在 commit 时补事件（把账本当派生物）；这与"账本是主判据"相反。M2 前要么拒绝并给重建命令，要么明确 registry 可作为冷启动缓存。
-- [ ] **跨进程锁测试**：用独立进程持锁，验证第二个写者收到 `LedgerBusy`、CLI 返回 4。当前测试只覆盖单进程与 mock。
+- [x] **跨进程锁测试**：用独立进程持锁，验证第二个写者收到 `LedgerBusy`、CLI 返回 4。**已有**：`tests/test_ledger_busy_real.py`（真实 `Popen` 持锁，两条用例断言退 4 / 首行码）与 `tests/test_ledger_lock_process.py`；本条原记录过时，按证据勾掉。
 - [ ] **启动器与解释器解析**：`REQUIREMENTS` 约定的 `bin/codist` / `bin/codist.cmd` 与 `CODIST_PYTHON` 尚未实现；新机器目前靠 `PYTHONPATH=src` 或 `pip install -e .`。实现后 `{python}` 由启动器一处解析。（不做：REQ-49 已定“不搞启动器，用 `pip install -e .` + `package_installed`”；`CODIST_PYTHON` 一并不做。）
 - [ ] **剩余 28 类事件的 payload 形状校验**：`ledger.validate_payload` 目前只约束 `prd.registered` 与 `drawing.validated`；事件生产者落地时逐类补。
 - [x] **账本 `verify` 命令**：**已实现**——`ledger verify --full / --schema / --payload-limit` 均可用（2026-11-04 实测 `--full` exit 0）；`--refs-committed` 不在当前 CLI（如仍需要，另开条目）。
@@ -266,19 +293,19 @@
 
 | 条目 | owner | 到期 |
 |---|---|---|
-| M1 图纸的缺口（轮转归档等） | supervisor | 需督导判定（M4 定范围；轮转归档随 M5） |
+| M1 图纸的缺口（轮转归档等） | supervisor | M6（原写 M4 前，M5 再顺延：要新图认领，不能在旧图上补） |
 | 五片 skill | supervisor | M6 |
 | 规则块模板 | supervisor | M6 |
 | 争议流程「回发证据要求自查」 | supervisor | M6 |
-| FLOW 心跳口径 | supervisor | M6 |
-| L1 条款级锚点 | supervisor | M5 |
+| FLOW 心跳口径 | supervisor | 口径已定（PRE-M6 B2）；实现随 `codist.supervisor` 落地（M6） |
+| L1 条款级锚点 | supervisor | M6+（约 500 条；等 M6 评审机器化的条款级判定一起做，单独做会返工） |
 | L2 双盲抽取 | supervisor | M6 |
 | 任务断言不写死产物版本 | supervisor | M6（M4.5 决定：作者口径，不阻塞主链） |
 | DRAWING 样例补齐 | supervisor | M6（同上） |
 | registry 与账本缺事件 | supervisor | 已关闭（A7，2026-11-06，`98302f7`：`drawing registry rebuild`，锁内重建、fail-closed、真实仓库零字节变化） |
 | 跨进程锁测试 | supervisor | 已关闭（A7，2026-11-06，`98302f7`：`tests/test_ledger_lock_process.py`，真两进程 + terminate 后不死锁） |
 | 剩余事件 payload 形状校验 | supervisor | 已关闭（A7，2026-11-06，`98302f7`：36 类全表 + 175 条真实事件全过 + totality） |
-| 分段轮转与归档 | supervisor | M5 |
+| 分段轮转归档 | supervisor | M6（REQ-04 的实现缺口：8 MiB/20000 条、HEAD 段边界、归档不可变；要有图认领） |
 | PRD 产物体积 | supervisor | 数据量 |
 | snapshot 生成 | supervisor | 数据量（归档轮转时） |
 | `prd confirm` 辅助命令 | supervisor | M6（M4.5 决定：作者体验） |
@@ -288,13 +315,13 @@
 | 图纸负例的“作弊开关”惯例 | supervisor | M6（M4.5 决定：写图口径） |
 | AC-68 / AC-69 只能证明退出 0 | supervisor | 已关闭（A7，2026-11-06，`98302f7`：`prd check --fail-on`） |
 | 校验器缺两条码（`machine` run 的断言面） | supervisor | 已关闭（A3，2026-11-06，`16d479b`） |
-| 旧图的整仓 `discover` 证据 | supervisor | M5 |
+| 旧图整仓 `discover` 证据 | supervisor | 保持现状（存量图不改；新图已按目标测试模块写，见 DRW-0015） |
 | L1.5 的四条欠账 | supervisor | M6（M4.5 决定：设计边界，不阻塞主链） |
 | 引用链的 cap 与失败方向 | supervisor | 下一张链式引用图注册前 |
 | 引用依赖边语义 | supervisor | 下一个引用既有入口的图注册前 |
 | DRW-0002 T11 的 `declarations.created[0].reason` | supervisor | DRW-0002 下次 revision |
 | `arch_register` 无内容快照（G-1） | supervisor | 已关闭（A2，2026-11-06） |
-| `arch check` 未接线 G-2 | supervisor | M5 / ARCH rev5 评估 |
+| `arch check` 未接线 G-2 | supervisor | 不做（pre-M4 决定「不接」；`arch@3` 没有 drivers/ADR/棘轮对象，要接先补契约） |
 | 启动器与解释器解析（**不做**，REQ-49） | supervisor | 不做 |
 | 事件闭集计数（**不做**，REQ-52） | supervisor | 不做 |
 
