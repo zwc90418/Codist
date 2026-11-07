@@ -7,11 +7,107 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any, Iterable
 
 from .canonical import prd_hash
-from .prd_schema import add, is_int
+from .prd_parse import FENCE_CLOSE, FENCE_OPEN, parse_document
+from .prd_schema import add, confirmation_hash, is_int
+
+
+class ConfirmationMismatch(ValueError):
+    """已有 confirmation.digest 与正文重算值不符：拒绝签入不一致的摘要。"""
+
+    def __init__(self, stored: str | None, computed: str) -> None:
+        self.stored = stored
+        self.computed = computed
+        super().__init__(
+            f"已有 confirmation.digest={stored!r} 与正文重算值 {computed} 不符；"
+            "拒绝签入不一致的摘要（先升 revision 再确认）"
+        )
+
+
+def _replace_machine_block(text: str, block: dict[str, Any]) -> str:
+    """只替换围栏内的 JSON，围栏外正文逐字保留。"""
+    lines = text.splitlines(keepends=True)
+    opening = next(
+        (index for index, line in enumerate(lines) if line.strip() == FENCE_OPEN),
+        None,
+    )
+    if opening is None:
+        raise ValueError(f"找不到 {FENCE_OPEN} 围栏")
+    closing = next(
+        (
+            index
+            for index in range(opening + 1, len(lines))
+            if lines[index].strip() == FENCE_CLOSE
+        ),
+        None,
+    )
+    if closing is None:
+        raise ValueError(f"{FENCE_OPEN} 围栏没有闭合")
+    body = json.dumps(block, ensure_ascii=False, indent=2) + "\n"
+    return "".join(lines[: opening + 1]) + body + "".join(lines[closing:])
+
+
+def write_confirmation(
+    path: str | Path,
+    *,
+    by: str = "operator",
+    at: str,
+) -> dict[str, Any]:
+    """重算摘要并写 ``confirmation``；已确认且摘要一致时一个字节都不改。
+
+    - 只重算 ``requirements + acceptance``，要求正文机器块逐字不变；
+    - 已有摘要与重算值不符 → :class:`ConfirmationMismatch`，不写盘；
+    - 原子替换，失败时原文件不变。
+    """
+    target = Path(path)
+    raw = target.read_bytes()
+    text = raw.decode("utf-8")
+    block, findings = parse_document(text)
+    if block is None or findings:
+        raise ValueError("PRD 机器块不可用；先跑 codist.prd check --stage list")
+    digest = confirmation_hash(block)
+    existing = block.get("confirmation")
+    if isinstance(existing, dict):
+        stored = existing.get("digest")
+        if stored == digest:
+            return {
+                "ok": True,
+                "already": True,
+                "digest": digest,
+                "prd_hash": prd_hash(block),
+                "prd_id": block.get("prd_id"),
+                "revision": block.get("revision"),
+                "wrote": False,
+            }
+        raise ConfirmationMismatch(
+            stored if isinstance(stored, str) else None, digest
+        )
+
+    updated = dict(block)
+    updated["confirmation"] = {"by": by, "at": at, "digest": digest}
+    new_text = _replace_machine_block(text, updated)
+    new_block, new_findings = parse_document(new_text)
+    if new_block is None or new_findings:
+        raise ValueError("写入后的机器块不可解析；拒绝落盘")
+    if prd_hash(new_block) != prd_hash(block):
+        raise ValueError("写 confirmation 改变了 prd_hash；拒绝落盘")
+
+    temp = target.with_name(target.name + ".tmp")
+    temp.write_bytes(new_text.encode("utf-8"))
+    os.replace(temp, target)
+    return {
+        "ok": True,
+        "already": False,
+        "digest": digest,
+        "prd_hash": prd_hash(new_block),
+        "prd_id": new_block.get("prd_id"),
+        "revision": new_block.get("revision"),
+        "wrote": True,
+    }
 
 
 def check_registry(

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from . import claims_check, claims_store, prd_parse
@@ -20,6 +21,49 @@ def _requirements(path: str) -> dict[str, list[str]]:
     }
 
 
+def init_merge(
+    directory: str | Path,
+    target: str | Path,
+    *,
+    write: bool,
+    reset: bool = False,
+    operator_confirm: str = "",
+) -> dict[str, object]:
+    """``init`` 的增量合并：既有 verdict/摘要原样保留，只为新条款生成骨架。
+
+    ``reset=True`` 必须同时给非空 ``operator_confirm``（操作员能力引用）；重建会丢弃
+    不在当前文档里的旧条款，这是唯一允许清空既有判定的路径。
+    """
+    source = Path(directory)
+    destination = Path(target)
+    documents = claims_store.document_claims(source)
+    existing = claims_store.load(destination) if destination.is_file() else None
+
+    if reset:
+        if not isinstance(operator_confirm, str) or not operator_confirm.strip():
+            raise PermissionError("--reset 需要操作员确认：给 --operator-confirm <capability_ref>")
+        data = claims_store.rebuild(documents)
+        added = sorted(data["claims"])
+        kept = 0
+    else:
+        data, added = claims_store.merge(existing, documents)
+        kept = len(data["claims"]) - len(added)
+
+    changed = existing is None or data != existing
+    if write and changed:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        claims_store.save(destination, data)
+    return {
+        "target": destination.as_posix(),
+        "total": len(data["claims"]),
+        "added": len(added),
+        "kept": kept,
+        "changed": changed,
+        "written": bool(write and changed),
+        "reset": reset,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m codist.claims")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -31,28 +75,53 @@ def main(argv: list[str] | None = None) -> int:
     check.add_argument("--strict", action="store_true",
                        help="条款级严判：拒 merged/waived、空/多 target、摘要漂移、未判定与 REQ 无人认领")
     check.add_argument("--json", action="store_true")
-    init = sub.add_parser("init", help="按文档切出的条款生成 claims.json 骨架")
+    init = sub.add_parser("init", help="按文档切出的条款增量合并 claims.json（只为新条款建骨架）")
     init.add_argument("--project", default="reqdiscuss/codist")
     init.add_argument("--claims", default=None)
     init.add_argument("--write", action="store_true")
+    init.add_argument(
+        "--reset",
+        nargs="?",
+        const="",
+        default=None,
+        metavar="CAPABILITY_REF",
+        help="重建：丢弃不在当前文档里的旧条款；值写操作员确认的能力引用，缺值即拒绝",
+    )
     args = parser.parse_args(argv)
 
     if args.command == "init":
         directory = Path(args.project)
         target = Path(args.claims) if args.claims else directory / "claims.json"
-        data = {
-            "schema": claims_store.SCHEMA,
-            "claims": {
-                item["id"]: {"verdict": "undecided", "digest": item["digest"],
-                             "anchor": item["anchor"]}
-                for item in claims_store.document_claims(directory)
-            },
-        }
+        try:
+            result = init_merge(
+                directory,
+                target,
+                write=args.write,
+                reset=args.reset is not None,
+                operator_confirm=args.reset or "",
+            )
+        except PermissionError as exc:
+            print(f"E_CONFIRM_REQUIRED: {exc}", file=sys.stderr)
+            return 2
+        except (OSError, UnicodeDecodeError, ValueError) as exc:
+            print(f"E_INPUT: {exc}", file=sys.stderr)
+            return 2
         if not args.write:
-            print(f"将生成 {target}：{len(data['claims'])} 条条款；加 --write 落盘")
+            print(
+                f"将生成 {result['target']}：新增 {result['added']} 条，"
+                f"保留 {result['kept']} 条；加 --write 落盘"
+            )
             return 0
-        claims_store.save(target, data)
-        print(f"{target}：{len(data['claims'])} 条条款，全部 undecided")
+        if not result["written"]:
+            print(
+                f"{result['target']}：未改动（新增 0 条，保留 {result['kept']} 条，"
+                f"共 {result['total']} 条）"
+            )
+            return 0
+        print(
+            f"{result['target']}：已写（新增 {result['added']} 条，"
+            f"保留 {result['kept']} 条，共 {result['total']} 条）"
+        )
         return 0
 
     try:

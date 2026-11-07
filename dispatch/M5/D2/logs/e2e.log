@@ -1,0 +1,60 @@
+﻿### T08/C-01
+$ py -3 -m codist.next
+exit=0
+阶段: dispatch
+建议动作: 派工 DRW-0015/T01「next 阶段判定与唯一建议动作」
+skill: codist-supervisor
+阻塞原因:
+- DRW-0015/T01 尚未受理（账本缺 task.completed / task.accepted 事件）
+
+### T08/C-02
+$ py -3 -m codist next --preflight --json
+exit=0
+{
+  "action": "派工 DRW-0015/T01「next 阶段判定与唯一建议动作」",
+  "blocked_by": [
+    "DRW-0015/T01 尚未受理（账本缺 task.completed / task.accepted 事件）"
+  ],
+  "missing": [],
+  "schema": "codist/next-preflight@1",
+  "skill": "codist-supervisor",
+
+### T08/C-03
+$ py -3 -m codist init demo
+exit=0
+已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已创建
+
+### T08/C-04
+$ py -3 -m codist --help
+exit=0
+usage: codist [-h]
+              {init,next,prd,claims,impact,drawing,arch,milestones,plan,ledger,sources,prd_revision,review_debt,portability,doctor}
+              ...
+
+施工链工具统一入口；与 python -m codist.<module> 同语义同退出码。
+
+positional arguments:
+  {init,next,prd,claims,impact,drawing,arch,milestones,plan,ledger,sources,prd_revision,review_debt,portability,doctor}
+
+### T08/C-05
+$ py -3 -m codist prd confirm prd/PRD-0001.md
+exit=0
+PRD-0001 rev22 已确认（未改动）：digest=1fd5189e1f133ed4d28775bf921b7a51b4d7f43452c446be0efa243281cf9d74 prd_hash=82003cb6fdc931402b3ea2f7d29ce8431cd28e5fc82e1197a854c4171216e1de
+
+### T08/C-06
+$ py -3 -m codist.claims init --write
+exit=0
+reqdiscuss/codist/claims.json：未改动（新增 0 条，保留 1217 条，共 1217 条）
+
+### T08/C-07
+$ py -3 -m codist.impact prd-candidates prd/PRD-0001.md
+exit=0
+PRD 候选集：requirements=0 acceptance=0
+  requirements: added=[] removed=[] changed=[]
+  acceptance: added=[] removed=[] changed=[]
+  drawings: []
+  modules: []
+  components: []
+两版 PRD 的 REQ/AC 无变化
+

@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any, Sequence
 
+from .canonical import prd_digest
 from .codes import finding
 
 SCHEMA = "codist/prd@2"
@@ -365,6 +366,15 @@ def _check_projection(
     if isinstance(item.get("acceptance"), list):
         for i, ac in enumerate(item["acceptance"]):
             _check_acceptance(ac, f"{path}/acceptance/{i}", findings)
+
+
+def confirmation_hash(block: dict[str, Any]) -> str:
+    """要写进 ``confirmation.digest`` 的摘要：只投影 requirements + acceptance。
+
+    它**不是** ``prd_hash``（后者覆盖整个机器块）；确认签名只对“需求与验收”
+    这段内容负责，改标题或改目标不改变已确认摘要。
+    """
+    return prd_digest(block.get("requirements"), block.get("acceptance"))
 
 
 def check_ids(block: dict[str, Any], findings: list[dict[str, str]]) -> None:

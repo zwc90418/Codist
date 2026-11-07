@@ -23,6 +23,7 @@ import argparse
 import json
 import sys
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
@@ -32,7 +33,7 @@ from .ledger_store import Ledger, LedgerBusy, LedgerError
 from .prd_checks import check_consistency, check_glossary, check_semantics
 from .prd_consistency import check_requirement_refs
 from .prd_parse import parse_document
-from .prd_registration import check_registry
+from .prd_registration import ConfirmationMismatch, check_registry, write_confirmation
 from .prd_registry import append_registry, load_registry, write_artifact
 from .prd_schema import check_ids, check_structure
 from .sources_model import gate_findings
@@ -313,6 +314,18 @@ def _display_path(path: Path, root: str | Path) -> str:
         return path.as_posix()
 
 
+def confirm(
+    path: str | Path, *, by: str = "operator", at: str | None = None
+) -> dict[str, Any]:
+    """重算 requirements + acceptance 摘要并写 confirmation；不改正文。"""
+    stamp = at or datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+    return write_confirmation(path, by=by, at=stamp)
+
+
+#: 旧调用面的兼容别名；图纸 produces 的符号是 ``prd#confirm``。
+confirm_file = confirm
+
+
 def _parse_fail_on(values: Sequence[str]) -> tuple[list[str], str | None]:
     """把重复/逗号分隔的 ``--fail-on`` 解析成码表；空码与未知码不静默忽略。
 
@@ -376,11 +389,27 @@ def main(argv: Sequence[str] | None = None) -> int:
     register.add_argument("file", help="PRD 路径，如 prd/PRD-0001.md")
     register.add_argument("--root", default=".", help="项目根目录（registry 相对它定位）")
 
+    confirm_parser = subcommands.add_parser(
+        "confirm", help="重算 content digest 并写 confirmation（不改正文）"
+    )
+    confirm_parser.add_argument("file", help="PRD 路径，如 prd/PRD-0001.md")
+
+    values = list(sys.argv[1:] if argv is None else argv)
     try:
-        args = parser.parse_args(argv)
+        args = parser.parse_args(values)
     except ValueError as exc:
         parser.print_usage(sys.stderr)
         print(f"codist.prd: {exc}", file=sys.stderr)
+        message = str(exc)
+        known = {"check", "register", "confirm"}
+        # T04/C-05：未知子命令、缺子命令、缺必需参数退 2；已有子命令的
+        # “选项值非法”（如 `--stage bogus`）保留既有的 3，不混为一类。
+        if not values or values[0] not in known:
+            return 2
+        if "the following arguments are required" in message:
+            return 2
+        if "unrecognized arguments" in message:
+            return 2
         return 3
 
     try:
@@ -399,7 +428,19 @@ def main(argv: Sequence[str] | None = None) -> int:
                 return 3
             return 0 if all(f.get("severity") == "warn" for f in findings) else 2
 
+        if args.command == "confirm":
+            result = confirm(args.file)
+            state = "已确认（未改动）" if result["already"] else "已写 confirmation"
+            print(
+                f"{result['prd_id']} rev{result['revision']} {state}："
+                f"digest={result['digest']} prd_hash={result['prd_hash']}"
+            )
+            return 0
+
         result = register_file(args.file, root=args.root)
+    except ConfirmationMismatch as exc:
+        print(f"E_CONFIRMATION_MISMATCH: {exc}", file=sys.stderr)
+        return 2
     except LedgerBusy as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
         return 4
@@ -408,7 +449,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
     except OSError as exc:
         print(f"E_INPUT: {exc}", file=sys.stderr)
-        return 3
+        return 2 if args.command == "confirm" else 3
+    except ValueError as exc:
+        if args.command == "confirm":
+            print(f"E_INPUT: {exc}", file=sys.stderr)
+            return 2
+        raise
     except RuntimeError as exc:
         print(f"E_INTERNAL: {exc}", file=sys.stderr)
         return 3

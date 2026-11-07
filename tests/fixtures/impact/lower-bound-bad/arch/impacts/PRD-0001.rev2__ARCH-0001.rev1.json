@@ -1,0 +1,50 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [],
+    "modules": []
+  },
+  "at": "2026-11-07T00:00:00+08:00",
+  "decided_by": "operator",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "d49e971fe5d4174c29e09dad3fe7723dc256246074ad0de4bba4b2e1eb554284",
+        "revision": 1
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "d49e971fe5d4174c29e09dad3fe7723dc256246074ad0de4bba4b2e1eb554284",
+        "revision": 1
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "e5b23e6b443389d1842d59acf14ed088d8ceb0d2ad1c6f81c5b6d867d7851626",
+    "summary": "fixture: ARCH diff empty",
+    "verified_content": false
+  },
+  "level": "none",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 1,
+    "prd_id": "PRD-0001",
+    "prd_rev": 2
+  },
+  "rationale": "fixture：PRD 候选下限坏例",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}
