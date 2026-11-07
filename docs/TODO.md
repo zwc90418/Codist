@@ -17,19 +17,23 @@
 >
 > 遗留：**A3、A5b、A7、A8 已清**（2026-11-06：`16d479b` 夹具隔离 + `#39` + 3 条 RUN-DEBT 豁免；`aec724d` 8 份收据 + ARCH rev4 债务 + TODO 对账；`98302f7` M4.5 链完整性四件；A8 全链覆盖收据）；测试增长导致 M4 全量证据两次漂移，已用 **`closure confirm` 重收口 seq175（A3 后）与 seq176（A7 后）**，旧事件保留为历史；评审机器化/裁决按 D4 顺延 M6；M1–M3 的 `event_digest_matches:false` 按 append-only 预期不重收口。M4 首次收口提交 `8b4ce6d`。
 
-## M5 开工状态（2026-11-07，PRD rev21 / plan rev12）
+## M5 开工状态（2026-11-07，PRD rev22 / plan rev13 / DRW-0015 rev2）
 
-> 事实：`PRD-0001` **rev21**（`e3570cc6…`，**107 REQ / 131 AC**，`prd.registered` **seq180**；rev20 的 `ed135ca5…` 保留在 registry 与账本里）；`ARCH-0001` **rev6**（`@3`，只改 PRD pin，`arch.registered` **seq181**，hash `be5747d8…`）；`docs/plan.milestones.json` **rev12**（`milestones.confirmed` **seq182**）；账本 **182**；claims **1217**、coverage **307**（新增 11 锚点，既有 296 条判定零变化）、`docs/anchors.baseline.json` 307。
+> 事实：`PRD-0001` **rev22**（`82003cb6…`，**107 REQ / 131 AC**，`prd.registered` **seq184**；rev22 与 rev21 的机器块逐字相同，只改 `revision`/`confirmation`，`digest` 仍是 `1fd5189e…`）；`ARCH-0001` **rev8**（`@3`，只跟 PRD pin，`arch.registered` **seq185**，hash `07b8869f…`）；`docs/plan.milestones.json` **plan rev13**（`milestones.confirmed` **seq186**）；**`DRW-0015` rev2 已注册**（`drawing.validated` **seq188**，hash `3a2117ba…`，M5 第一张图：REQ-32 + 102…107 / AC-49 + 126…131 / 8 任务）；账本 **188**。
+>
+> **为什么有 rev22**：REQ-81 要求 PRD 首图的独立评审记录**早于该 PRD 版本注册**；rev21（seq180）注册时只有占位（评审机器化按 D4 顺延 M6），事后补的记录时间关系不成立。rev22 是零内容改动的重落版，用来把「评审 → 注册」按合法顺序重做一次；评审记录 `reviews/PRD-0001.rev22.review.json`（codex，0 findings，盲抽取 9 处差异，`at=2026-11-07T18:45:22+08:00`）先落、rev22 后注册。
+>
+> **DRW-0015 的严格门豁免**：AC-49 的目标模块 `src/codist/next.py` 尚未实现（本图正是要施工它），注册用了一次 `--no-strict` + 留痕豁免（`dispatch/M5/D1/strict-waiver.md`，授权 `operator@2026-11-07:choose-A`）。收口条件：施工 T01 交付后默认 strict 必须 0；AC-69 收紧（目标暂不存在 → 只 warning）落成后此例外作废。
 >
 > 里程碑重排（D4）：原 M5「评审闭环与裁决」整段（REQ-08/11/12–19/57）顺延 **M6**；新 **M5 = REQ-32 + REQ-102…107**（7 条，冷启动缺口修复），**M6 = 15 条**（评审机器化 + 接入汇报）；全表 107 条。REQ-32（`codist.next`）与 REQ-102 是同一件事实，提前到 M5 与 REQ-102 共用一次实现。
 >
-> **rev21 只做减法**：撤回 rev20 对六条既有验收的改写。那六处会让 DRW-0001/0002/0005/0014 按 REQ-66 判失效，而那四张已收口的图没有实现新判据——重钉等于让它们声称尚未证明的验收。六条改为随 M5 实现一起落，见下文「随 M5 一起落的六处 AC 收紧」。因此 rev21 与 rev19 一样：**新增需求照落，既有 125 条验收一字不动**。
+> 影响面：`(PRD rev22, ARCH rev8)` 判 **none**（`arch/impacts/PRD-0001.rev22__ARCH-0001.rev8.json`）；`(PRD rev22, ARCH rev7)` 的模块登记见 rev7 的 M5 记录。
 >
-> 影响面：`(PRD rev21, ARCH rev6)` 判 **none**（`arch/impacts/PRD-0001.rev21__ARCH-0001.rev6.json`）。判 none 的依据是「没有已注册制品要响应」——ARCH diff 为空、13 张图没有一张认领新需求，rev21 又把会命中四张图的六处改写撤掉了；M5/M6 需求清单的重排写在 plan rev12 本身。**不等于「PRD 没改」**：那 6 条新需求就是 M5 的全部工作量。
+> 门禁：`prd check` 0、`prd_revision scan` 0、`sources check --prd` 0、`claims check --prd` 0、`arch check` 0、`milestones check` 0、`plan --check` 0、`portability check --all` 0、`ledger verify --full` 0、`review_debt check` 0。
 >
-> 门禁：`prd check` 0、`prd_revision scan` 0、`sources check --prd` 0、`claims check --prd` 0、`arch check` 0、`milestones check` 0、`plan --check` 0、`portability check --all` 0、`ledger verify --full` 0。新 6 条 AC 在 M5 实现前必红，属「需求先于实现」，不是门禁噪音。
+> 评审形态：PRD rev22 有真评审记录；ARCH rev5–rev8、plan rev11–rev13 仍是占位（评审机器化按 D4 归 M6，不冒充已评审）；`DRW-0015` rev2 占位 + `REVIEW-DEBT` 第 17 条。
 >
-> 评审形态：PRD rev20/rev21、ARCH rev5/rev6、plan rev11/rev12 各落一条 REQ-100 占位（`reviews/*.placeholder.json`），评审机器化按 D4 归 M6，不冒充已评审。
+> 下一步：施工轮 D2（DSH 新会话施工 + codex `gpt-6-astra`/high 评审）按 `DRW-0015` 的 T01–T08 施工；施工第一条是 AC-69 分级，用来收掉上面的严格门豁免。
 
 | M5 期间发现的新缺口（不在 rev20 里，M5 修） | 现象 | 到期 | 验收方式 |
 |---|---|---|---|

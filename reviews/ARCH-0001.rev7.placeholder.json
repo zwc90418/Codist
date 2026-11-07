@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "3765bdeeeaacd6d1beb246882a4bd4cc896587f54deb8b816e8697d5aaf81ff1",
+    "id": "ARCH-0001",
+    "kind": "arch",
+    "rev": 7
+  },
+  "at": "2026-11-07T16:42:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev7 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev7.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "rev7 只登记 M5 要落地的新模块（next / next_model / bootstrap / impact_prd / __main__），不改组件、层规则、ADR、技术选型与 PRD pin；评审机器化按 D4 归 M6，本版按占位处理，不冒充已评审。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M6"
+}

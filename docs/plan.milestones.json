@@ -1,8 +1,8 @@
 {
   "arch": {
-    "hash": "be5747d80b94d882bcf529984bca7cc469552a57d19671695646fc11b17e01c7",
+    "hash": "07b8869f80ce68d4242e98669f4c981d0f5a4319224fc14ecd96f96e85d9db06",
     "id": "ARCH-0001",
-    "rev": 6
+    "rev": 8
   },
   "milestones": [
     {
@@ -59,9 +59,9 @@
     }
   ],
   "prd": {
-    "hash": "e3570cc6ad51c21d0fc42e71cf8c67be9a988e142dae2a3c6d063f32d85ec4a5",
+    "hash": "82003cb6fdc931402b3ea2f7d29ce8431cd28e5fc82e1197a854c4171216e1de",
     "id": "PRD-0001",
-    "rev": 21
+    "rev": 22
   },
   "requirement_milestone": {
     "REQ-01": "M1",

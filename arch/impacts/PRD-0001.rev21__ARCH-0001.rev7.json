@@ -1,0 +1,67 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [
+      "M5"
+    ],
+    "modules": [
+      "__main__",
+      "bootstrap",
+      "impact_prd",
+      "next",
+      "next_model"
+    ]
+  },
+  "at": "2026-11-07T16:48:00+08:00",
+  "capability_ref": "operator@2026-11-07:dispatch-M5-drawing#arch-rev7",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "be5747d80b94d882bcf529984bca7cc469552a57d19671695646fc11b17e01c7",
+        "revision": 6
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "3765bdeeeaacd6d1beb246882a4bd4cc896587f54deb8b816e8697d5aaf81ff1",
+        "revision": 7
+      },
+      "modules": {
+        "added": [
+          "__main__",
+          "bootstrap",
+          "impact_prd",
+          "next",
+          "next_model"
+        ],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "305e8784f7f7f6b07be6608988e4eb4b2e6f5144c8f70b0e6c8e2d7ac8bef101",
+    "summary": "rev6→rev7 只加 5 个模块（__main__ / next / next_model / bootstrap / impact_prd），组件、层、ADR、技术选型、PRD pin 全不动。",
+    "verified_content": true
+  },
+  "level": "none",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 7,
+    "prd_id": "PRD-0001",
+    "prd_rev": 21
+  },
+  "rationale": "等级判 none 的依据是「有没有已注册制品要响应」：这五个模块是新增归属，13 张存量图没有一张声明或引用它们，没有制品需要重钉或作废。affected 仍按候选集写全（新增模块 + 唯一会用到它们的 M5），不拿空的 affected 冒充无影响；若后续 M5 图要改这五个模块的既有行为而不是新建，需另记一条。",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

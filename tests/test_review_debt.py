@@ -41,7 +41,7 @@ class RealRepositoryDebtTest(unittest.TestCase):
         rows = review_debt.rows(ROOT)
         drawings = {row["artifact"]["id"] for row in rows
                     if row["artifact"]["kind"] == "drawing"}
-        self.assertEqual(len(drawings), 13)
+        self.assertEqual(len(drawings), 14)
         self.assertIn("ARCH-0001", {row["artifact"]["id"] for row in rows
                                     if row["artifact"]["kind"] == "arch"})
         self.assertIn("PRD-0001", {row["artifact"]["id"] for row in rows

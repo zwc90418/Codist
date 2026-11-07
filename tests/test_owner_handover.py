@@ -94,11 +94,12 @@ class OwnerHandoverTest(unittest.TestCase):
                                  (1, target_drawing, target_task))
                 self.assertEqual(from_first, from_second)
                 # 自持视图：DRW-0014 注册后按 handover 收归 prd / ledger_core（M4.3），
-                # 其余四条仍归 0002；这是当前注册产物的快照，移交再变时同步改这里。
+                # DRW-0015 rev2 再按 handover 收归 prd（M5 的 prd confirm）；其余仍归 0002。
+                # 这是当前注册产物的快照，移交再变时同步改这里。
                 self.assertEqual(
                     HANDOVER[module],
                     {"drawing": ("DRW-0012", "T04"),
-                     "prd": ("DRW-0014", "T06"),
+                     "prd": ("DRW-0015", "T05"),
                      "ledger_core": ("DRW-0014", "T07")}.get(module, ("DRW-0002", task)),
                 )
 

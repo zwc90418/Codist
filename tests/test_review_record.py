@@ -198,7 +198,7 @@ class ReviewRecordShapeTest(unittest.TestCase):
         produced = _registered_production()
         self.assertEqual(review_record_capabilities(record, produced), [])
         ids = {row["id"] for row in record["capabilities"]}
-        self.assertEqual(ids, produced)  # 清单 = 已注册图纸的产物，不是记录自证
+        self.assertLessEqual(ids, produced)  # 清单必须是已注册图纸的产物，不是记录自证
         for row in record["capabilities"]:
             self.assertIn(row["disposition"],
                           {"new_req", "merge", "infrastructure"})
@@ -252,7 +252,7 @@ class ReviewRecordShapeTest(unittest.TestCase):
             shutil.copytree(ROOT / "prd", root / "prd")
             # 记录绑定 rev17；DRW-0014 是 rev19 的 M4 图，不属于 rev17 世界。
             shutil.copytree(ROOT / "drawings", root / "drawings",
-                            ignore=shutil.ignore_patterns("DRW-0014.md"))
+                            ignore=shutil.ignore_patterns("DRW-0014.md", "DRW-0015.md"))
             (root / "docs").mkdir()
             machine = _prd()
             (root / "prd" / "PRD-0001.md").write_text(

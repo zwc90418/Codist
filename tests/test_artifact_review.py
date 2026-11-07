@@ -21,6 +21,7 @@ AC-122（`tests/test_review_placeholder.py`）判的是占位形状与提示词�
 
 from __future__ import annotations
 
+import json
 import re
 import tempfile
 import unittest
@@ -97,6 +98,20 @@ def review_evidence(root: Path, kind: str, artifact_id: str, revision: int) -> s
             and artifact.get("rev") == revision
         ):
             found.add("placeholder")
+    record_path = Path(root) / "reviews" / f"{artifact_id}.rev{revision}.review.json"
+    if record_path.is_file():
+        try:
+            record = json.loads(record_path.read_text(encoding="utf-8"))
+        except ValueError:
+            record = None
+        artifact = record.get("artifact") if isinstance(record, dict) else {}
+        if (
+            isinstance(artifact, dict)
+            and artifact.get("kind") == kind
+            and artifact.get("id") == artifact_id
+            and artifact.get("rev") == revision
+        ):
+            found.add("review")
     for row in review_debt.rows(root):
         artifact = row.get("artifact") if isinstance(row.get("artifact"), dict) else {}
         if (

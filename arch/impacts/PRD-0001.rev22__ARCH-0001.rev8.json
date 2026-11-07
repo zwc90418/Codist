@@ -1,0 +1,51 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [],
+    "modules": []
+  },
+  "at": "2026-11-07T19:12:00+08:00",
+  "capability_ref": "operator@2026-11-07:choose-A#prd-rev22",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "3765bdeeeaacd6d1beb246882a4bd4cc896587f54deb8b816e8697d5aaf81ff1",
+        "revision": 7
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "07b8869f80ce68d4242e98669f4c981d0f5a4319224fc14ecd96f96e85d9db06",
+        "revision": 8
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "b9c0095e8d9b3aabb975e83b448da512ff9780c4ada8ee9277fc94ce64381e96",
+    "summary": "rev7→rev8 只把 PRD pin 从 rev21 跟到 rev22（`82003cb6…`）；rev22 机器块与 rev21 逐字相同，`confirmation.digest` 未变；ARCH 的组件/模块/层/ADR/选型 diff 为空。",
+    "verified_content": true
+  },
+  "level": "none",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 8,
+    "prd_id": "PRD-0001",
+    "prd_rev": 22
+  },
+  "rationale": "判 none 的依据：这一对没有已注册制品要响应。rev22 是零内容改动的重落版（只改 revision 与 confirmation），13 张存量图没有一张需要重钉或作废；M5 的图会在 rev22 注册之后按新 pin 注册。",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}
