@@ -77,3 +77,15 @@
   四条校验缺一不加、未列出的新能力照常被棘轮拒），并把"迁回 `docs/capability-baseline.json` 并升
   `frozen_at`"记为 M6 欠账（owner supervisor，due M6）。
 
+## M5 收口（2026-11-07T21:3x+08:00，督导）
+
+- `closure check --milestone M5` → `ok:true` / `gaps:[]` / `findings:[]`；L0 **7 REQ / 7 AC**，
+  L1 **38 条任务证据 / 7 条 AC 证据**；`content_digest=de9440f4…`（`logs/closure-m5.json`）。
+- `closure confirm --milestone M5` → **`milestone.closed` seq189**，`evidence_digest=b7975824…`；
+  账本 **189** 条，`ledger verify --full` 0。
+- 复核后 `codist next` 从"阶段 dispatch / 派工 T01"推进到 **"阶段 drawing / 写 M6 第一张图"**——
+  这正好验了 codex 第 3 轮 P1（上一里程碑收口后无法推进）在真实仓库上的行为。
+- 收口时全量 **2264 tests OK / 0 skip**；11 条整轮门禁 0；`portability check --all` 0；严格图纸门 0。
+- 开工时那次 `--no-strict` 豁免的收口条件 ①（T01 交付后 strict 必须 0）**已满足**；条件 ②
+  （AC-69 分级落地后例外作废）随六处 AC 收紧顺延 M6，豁免文件保留为历史。
+
