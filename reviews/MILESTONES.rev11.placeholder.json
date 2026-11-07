@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "b4a4f6c371196f5c3129cbdbc7404e0db63a7b3340d4f980b66da96dc43f4c00",
+    "id": "MILESTONES",
+    "kind": "milestones",
+    "rev": 11
+  },
+  "at": "2026-11-07T12:06:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：里程碑计划 MILESTONES rev11 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/MILESTONES.rev11.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "里程碑计划 rev11：M5 按 D4 换成冷启动缺口修复、原评审闭环整段顺延 M6、REQ-32 提前到 M5；评审机器化按 D4 顺延到 M6，本版按占位处理，不冒充已评审。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M6"
+}

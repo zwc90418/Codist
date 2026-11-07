@@ -732,6 +732,114 @@
       "target": "",
       "verdict": "out_of_scope"
     },
+    "codist/2026-11-05-architecture-milestones#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-05-architecture-milestones#02": {
+      "target": "REQ-91",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#03": {
+      "target": "REQ-92",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#04": {
+      "target": "REQ-93",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#05": {
+      "target": "REQ-94",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#06": {
+      "target": "REQ-95",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#07": {
+      "target": "REQ-96",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#08": {
+      "target": "REQ-97",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#09": {
+      "target": "REQ-98",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#10": {
+      "target": "REQ-91",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#11": {
+      "target": "REQ-99",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#12": {
+      "target": "REQ-100",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#13": {
+      "target": "REQ-101",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#14": {
+      "target": "REQ-101",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#15": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-05-architecture-milestones#16": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-07-coldstart-gaps#01": {
+      "target": "REQ-102",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#02": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-07-coldstart-gaps#03": {
+      "target": "REQ-102",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#04": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-07-coldstart-gaps#05": {
+      "target": "REQ-17",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#06": {
+      "target": "REQ-107",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#07": {
+      "target": "REQ-106",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#08": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-07-coldstart-gaps#09": {
+      "target": "REQ-103",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#10": {
+      "target": "REQ-104",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#11": {
+      "target": "REQ-105",
+      "verdict": "prd"
+    },
     "codist/DRAWING.draft#01": {
       "target": "REQ-21",
       "verdict": "prd"

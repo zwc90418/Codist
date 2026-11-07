@@ -1,0 +1,51 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [],
+    "modules": []
+  },
+  "at": "2026-11-07T14:55:00+08:00",
+  "capability_ref": "operator@2026-11-07:choose-A#prd-rev21-arch-rev6",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "143157c100b65707176dd4c0dbbb276623e92fe33278ba0d27b93da34ecec7bc",
+        "revision": 5
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "be5747d80b94d882bcf529984bca7cc469552a57d19671695646fc11b17e01c7",
+        "revision": 6
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "188db0f59f6d2cc163271de6a0088919c0de4dc39aabe7f63f6a5e938c658a71",
+    "summary": "rev5→rev6 只改 PRD pin（rev20→rev21）；ARCH 空 diff。rev21 只做减法：撤销 rev20 的六处 AC 收紧，因此四张已收口图（DRW-0001/0002/0005/0014）不再被判失效。",
+    "verified_content": true
+  },
+  "level": "none",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 6,
+    "prd_id": "PRD-0001",
+    "prd_rev": 21
+  },
+  "rationale": "判 none 的依据是「有没有已注册制品要响应」：rev21 撤销了会命中那四张图的六处 AC 改写，13 张图的 scope 与 PRD 之间重新一致；ARCH diff 为空；REQ-102…107 是新增需求，没有图认领。所以没有任何已注册制品需要重钉或作废。判 none 不等于「这一轮什么都没改」：rev21 的全部变化是「撤回 rev20 的六处收紧」，那六条改为随 M5 实现一起落（docs/TODO.md）。",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

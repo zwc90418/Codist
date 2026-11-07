@@ -1,8 +1,8 @@
 {
   "arch": {
-    "hash": "14a5004f16b1823f39a6639d379a67d1697aa3755af0d1b0f3d02124044422a0",
+    "hash": "be5747d80b94d882bcf529984bca7cc469552a57d19671695646fc11b17e01c7",
     "id": "ARCH-0001",
-    "rev": 4
+    "rev": 6
   },
   "milestones": [
     {
@@ -43,25 +43,25 @@
       "after": [
         "M4"
       ],
-      "from_state": "评审仍是人工占位",
+      "from_state": "有工具链，但从空目录开不了工，下一步只能撞门禁去试",
       "id": "M5",
-      "scope": "评审闭环与裁决",
-      "to_state": "同一任务被评审收口到 accepted，评审记录机器化，争议按三段走完"
+      "scope": "冷启动缺口修复",
+      "to_state": "空目录 → PRD → 架构 → 里程碑 → 第一张图全程不撞门禁跑通；next/init/统一入口/prd confirm/claims 增量合并/PRD 侧影响候选可用"
     },
     {
       "after": [
         "M5"
       ],
-      "from_state": "只有源码，没有交付形态",
+      "from_state": "评审仍是人工占位，只有源码没有交付形态",
       "id": "M6",
-      "scope": "接入与汇报",
-      "to_state": "新项目只凭 skill 就能接入并跑完整个流程"
+      "scope": "评审机器化与接入汇报",
+      "to_state": "同一任务被评审收口到 accepted，争议按三段走完；新项目只凭 skill 就能接入并跑完整个流程"
     }
   ],
   "prd": {
-    "hash": "8cca728b31a0fecb08fd4f937350571430bb69eb4e004ed33e2e774d5b55ea41",
+    "hash": "e3570cc6ad51c21d0fc42e71cf8c67be9a988e142dae2a3c6d063f32d85ec4a5",
     "id": "PRD-0001",
-    "rev": 19
+    "rev": 21
   },
   "requirement_milestone": {
     "REQ-01": "M1",
@@ -71,20 +71,26 @@
     "REQ-05": "M1",
     "REQ-06": "M3",
     "REQ-07": "M3",
-    "REQ-08": "M5",
+    "REQ-08": "M6",
     "REQ-09": "M3",
     "REQ-10": "M3",
     "REQ-100": "M4",
     "REQ-101": "M4",
-    "REQ-11": "M5",
-    "REQ-12": "M5",
-    "REQ-13": "M5",
-    "REQ-14": "M5",
-    "REQ-15": "M5",
-    "REQ-16": "M5",
-    "REQ-17": "M5",
-    "REQ-18": "M5",
-    "REQ-19": "M5",
+    "REQ-102": "M5",
+    "REQ-103": "M5",
+    "REQ-104": "M5",
+    "REQ-105": "M5",
+    "REQ-106": "M5",
+    "REQ-107": "M5",
+    "REQ-11": "M6",
+    "REQ-12": "M6",
+    "REQ-13": "M6",
+    "REQ-14": "M6",
+    "REQ-15": "M6",
+    "REQ-16": "M6",
+    "REQ-17": "M6",
+    "REQ-18": "M6",
+    "REQ-19": "M6",
     "REQ-20": "M1",
     "REQ-21": "M1",
     "REQ-22": "M1",
@@ -97,7 +103,7 @@
     "REQ-29": "M6",
     "REQ-30": "M6",
     "REQ-31": "M6",
-    "REQ-32": "M6",
+    "REQ-32": "M5",
     "REQ-33": "M6",
     "REQ-34": "M3",
     "REQ-35": "M3",
@@ -122,7 +128,7 @@
     "REQ-54": "M1",
     "REQ-55": "M1",
     "REQ-56": "M2",
-    "REQ-57": "M5",
+    "REQ-57": "M6",
     "REQ-58": "M2",
     "REQ-59": "M2",
     "REQ-60": "M1",
@@ -171,7 +177,7 @@
     "derived_count": 6,
     "mode": "percent",
     "percent": 17,
-    "rationale": "101 条 REQ 按平均 17% 推导出 6 个里程碑（ceil(100/17)=6）；X% 只用于推导个数，不是每个里程碑的硬指标：实际切成 M1 32 / M2 24 / M3 17 / M4 12 / M5 11 / M6 5 条。"
+    "rationale": "107 条 REQ 按平均 17% 推导出 6 个里程碑（ceil(100/17)=6）；X% 只用于推导个数，不是每个里程碑的硬指标：实际切成 M1 32 / M2 24 / M3 17 / M4 12 / M5 7 / M6 15 条。"
   },
   "schema": "codist/plan-milestones@2"
 }
