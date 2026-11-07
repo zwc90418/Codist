@@ -286,6 +286,19 @@ class DoctorTest(unittest.TestCase):
         self.assertEqual(credential_state(NO_RECORD), "unset")
         self.assertEqual(credential_state(MISSING), "unset")
 
+    def test_refs_section_does_not_change_the_verdict(self) -> None:
+        """顶层 ``refs:`` 是被截断/跨行的别的凭据，不该把整份判成 unparsable。"""
+        text = SET_FILE.read_text(encoding="utf-8")
+        for tail in ('refs:\n  SOME_ACCOUNT:\n    value: "{"\n',
+                     'refs:\n  SOME_ACCOUNT:\n    value: {\n      "https://a": 1\n    }\n  li"}\'\n'):
+            with self.subTest(tail=tail.splitlines()[-1]):
+                with tempfile.TemporaryDirectory() as temporary:
+                    target = Path(temporary) / ".credentials.yaml"
+                    target.write_text(text + tail, encoding="utf-8")
+                    code, out, _ = run("--json", env={"DSH_HOME": temporary})
+                    self.assertEqual(code, 0)
+                    self.assertEqual(json.loads(out)["credentials"], "set")
+
     def test_dsh_home_is_used_only_when_no_explicit_path(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             home = Path(temporary)

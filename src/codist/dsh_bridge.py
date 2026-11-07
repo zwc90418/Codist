@@ -16,6 +16,8 @@ import re
 import sys
 import time
 import uuid
+
+from . import host_selfcheck
 from http.client import HTTPException
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -163,7 +165,8 @@ def _record_keys(fields: dict) -> list[str]:
 
 
 def _read_secret(path: Path) -> bytes:
-    fields = dict(_yaml_fields(path.read_text(encoding="utf-8")))
+    fields = dict(_yaml_fields(host_selfcheck.records_section(
+        path.read_text(encoding="utf-8"))))
     candidates = _record_keys(fields)
     if len(candidates) != 1:
         raise ValueError("missing or ambiguous browser-session record")
@@ -196,6 +199,7 @@ def _credential_state_text(text: str) -> str:
     are unquoted first; any line whose indentation prefix contains a tab is out.
     ``_record_keys`` is kept only for the old ``records/@<index>`` array form.
     """
+    text = host_selfcheck.records_section(text)
     try:
         fields = dict(_yaml_fields(text))
     except (ValueError, RecursionError):

@@ -19,9 +19,32 @@ from typing import Any, Mapping
 STATUSES = ("ok", "skipped", "missing")
 
 
+def records_section(text: str) -> str:
+    """只留顶层 ``records:`` 段，丢掉顶层 ``refs:`` 段（第 3 次出现同类修法）。
+
+    ``refs`` 记的是**别的**凭据引用（环境变量名 → JSON 值），DSH 写出来的值可能
+    跨行、也可能只是被截断的残片；按行判定会把整份凭据判成"形状不对"，于是明明
+    ``records`` 完好也读不到 browser-session。codist 只消费 ``records``，其余顶层段
+    一律不参与形状与字段判定 —— 丢的是**判定范围**，不是用户的凭据数据。
+    """
+    kept: list[str] = []
+    skipping = False
+    for line in text.splitlines():
+        if not skipping and line.startswith("refs:"):
+            skipping = True
+            continue
+        if skipping:
+            if line.strip() and not line[0].isspace():
+                skipping = False
+                kept.append(line)
+            continue
+        kept.append(line)
+    return "\n".join(kept)
+
+
 def mapping_shape(text: str) -> bool:
-    """凭据文件应是 mapping/sequence：每个非注释行带 ``:`` 或以 ``-`` 开头。"""
-    for raw in text.splitlines():
+    """凭据文件的 ``records`` 段应是 mapping/sequence：非注释行带 ``:`` 或以 ``-`` 开头。"""
+    for raw in records_section(text).splitlines():
         line = raw.strip()
         if not line or line.startswith("#"):
             continue

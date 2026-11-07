@@ -337,3 +337,25 @@ DRW-0002 T11 文案、`DRAWING.draft.md` 样例、引用链 cap 与引用边语�
 | **统一入口命令** | `pyproject.toml` 无 `[project.scripts]`；REQ-49 只要求 `pip install -e .` 后 `python -m codist.*` 能跑，实机从未验证；agent 必须逐条背模块名 | M5 开工前 | 加 `codist` 入口（子命令转发到现有各 `main`），干净 venv 里 `pip install -e .` 后从任意目录 `codist prd check` 退 0；补入口级测试 |
 | **`codist init`** | 空目录开不了工：`prd/ arch/ drawings/ docs/ reviews/ ledger/ reqdiscuss/<项目>/` 与 `OWNERS.json` 全靠手搓 | M5 开工前 | `codist init <项目名>` 造空骨架（不造内容、不写账本事件），干跑收据 + 测试 |
 | **`doctor` 只认工具仓库** | `codist doctor` 检查 cwd 有 `src/`，施工项目里必报 `E_DOCTOR_MISSING: repository: src/`，agent 会误判成环境坏了 | M5 开工前 | 改成只判工具可用性（解释器/包/凭据）；仓库布局检查降级为可选；在施工项目里退 0 |
+
+## DSH 凭据读法（2026-11-08 修正，已关闭）
+
+> 现象：`codist doctor` 与 `dsh_bridge new` 在任何目录都报 `credentials: shape (unparsable)` /
+> `E_DSH_AUTH: DSH credentials unavailable`，于是 AC-08 的证据命令跑不过、每次派 DSH 都要临时
+> 拆一份最小凭据文件。
+>
+> 根因不是"文件坏了"这一条：`records` 段一直完好，坏的是**读取范围**——DSH 在 `.credentials.yaml`
+> 顶层还有 `refs:` 段（环境变量名 → 别的凭据的 JSON 值），其值会跨行、也可能只是被截断的残片；
+> `_yaml_fields` 与 `host_selfcheck.mapping_shape` 都按"整份文件是块映射子集"判定，于是一条坏
+> 引用把整份凭据判死。
+>
+> 修法：`host_selfcheck.records_section()` 只保留顶层 `records:` 段，`_read_secret` /
+> `_credential_state_text` / `mapping_shape` 都走它——丢的是**判定范围**，不是用户的数据；
+> `refs` 段一行没动。锁住：`tests/test_dsh_bridge.py::test_top_level_refs_are_not_parsed`、
+> `tests/test_doctor.py::test_refs_section_does_not_change_the_verdict`。修后 `codist doctor`
+> 在工具仓库退 0（`credentials: set` / `host: ok`）。
+>
+> 仍开着：`doctor` 在**施工项目**里还是因 `repository: src/` 退 2（上表第三行，属 M5 缺口，
+> 本次不动）；DSh 自己那条被截断的 `refs` 值（`GEMINI_ACCOUNT_*` 一项与末行 9 字符残片）
+> 属 DSH 的数据，未经操作员确认不删。
+
