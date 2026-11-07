@@ -313,36 +313,6 @@ def _check_prerequisites(block, findings, root) -> None:
 BASELINE_PATH = "docs/capability-baseline.json"
 BASELINE_SCHEMA = "codist/capability-baseline@1"
 
-#: 冻结快照之后由**已注册图纸**引入、且有真实 REQ/AC 认领的增量能力。
-#: 这是一张显式清单，不随 ``enumerate_inventory()`` 自动增长；未列出的新能力
-#: 仍会被 ``unclaimed_capabilities`` 拒绝（例如凭空加一个 ``next#check``）。
-#: ``task`` 必须是该图真实存在的任务，``module`` 必须在图的 architecture.modules 里。
-M5_DERIVED_CAPABILITIES: dict[str, dict[str, str]] = {
-    "cli:codist.__main__": {
-        "claimed_by": "AC-128", "drawing": "DRW-0015", "task": "T04", "module": "__main__",
-    },
-    "cli:codist.__main__#init": {
-        "claimed_by": "AC-127", "drawing": "DRW-0015", "task": "T03", "module": "__main__",
-    },
-    "cli:codist.next": {
-        "claimed_by": "AC-49", "drawing": "DRW-0015", "task": "T01", "module": "next",
-    },
-    "cli:codist.next#opt:--preflight": {
-        "claimed_by": "AC-126", "drawing": "DRW-0015", "task": "T02", "module": "next",
-    },
-    "cli:codist.next#opt:--json": {
-        "claimed_by": "AC-126", "drawing": "DRW-0015", "task": "T02", "module": "next",
-    },
-    "cli:codist.prd#confirm": {
-        "claimed_by": "AC-129", "drawing": "DRW-0015", "task": "T05", "module": "prd",
-    },
-    "cli:codist.claims#opt:--reset": {
-        "claimed_by": "AC-130", "drawing": "DRW-0015", "task": "T06", "module": "claims",
-    },
-    "cli:codist.impact#prd-candidates": {
-        "claimed_by": "AC-131", "drawing": "DRW-0015", "task": "T07", "module": "impact",
-    },
-}
 #: 同一 owner 的 infrastructure 条目上限（REQ-63）。
 OWNER_BUDGET = 10
 CODIST_SRC = Path(__file__).resolve().parents[1]
@@ -352,7 +322,9 @@ MODULE_TOKEN = re.compile(r"-m\s+codist\.([a-z_][a-z0-9_.]*)")
 def load_baseline(root: str | Path = ".") -> tuple[list[dict[str, Any]] | None, str]:
     """读 ``docs/capability-baseline.json``；缺失/坏 JSON 返回 ``(None, 原因)``。
 
-    基线缺失不是“空基线”：调用方按“尚未启用棘轮”跳过，绝不静默放行新增能力。
+    这是**只读文件**的单一入口：不再追加任何派生条目（M5 的 8 项已在
+    M6 前迁回基线文件本身）。基线缺失不是“空基线”：调用方按“尚未启用棘轮”
+    跳过，绝不静默放行新增能力。
     """
     path = Path(root) / BASELINE_PATH
     try:
@@ -379,81 +351,7 @@ def load_baseline(root: str | Path = ".") -> tuple[list[dict[str, Any]] | None, 
                 return None, f"{BASELINE_PATH} {capability} 缺 {key}"
         seen.add(capability)
         result.append(dict(item))
-    return _with_derived_items(root, result), ""
-
-
-def _with_derived_items(
-    root: str | Path, result: list[dict[str, Any]]
-) -> list[dict[str, Any]]:
-    """冻结快照之外、已由**显式清单**登记的增量能力（不随枚举自动增长）。
-
-    ``docs/capability-baseline.json`` 是 M3 结束时的冻结快照；M5 的图新增了
-    ``codist`` 统一入口与几条 CLI。施工轮不允许改 ``docs/**``，因此这里按
-    :data:`M5_DERIVED_CAPABILITIES` 的固定清单追加**派生条目**（不落盘）：
-
-    - 能力必须真实出现在当前 ``enumerate_inventory()`` 里；
-    - ``claimed_by`` 必须是真实 PRD 的 AC/REQ，且通过 ``capability_claim_issues``；
-    - ``drawing/task`` 必须是已注册图纸里真实存在的任务，且该模块在图的
-      ``architecture.modules`` 里。
-
-    清单是唯一的入口；凭空多出来的 ``next#check`` 不会被追加，棘轮照常拒绝。
-    """
-    inventory = set(enumerate_inventory(root))
-    known = {_text(item.get("capability")) for item in result}
-    missing = sorted(inventory - known)
-    if not missing:
-        return result
-    try:
-        prd = load_prd(Path(root))
-    except (OSError, ValueError):
-        prd = None
-    drawings = {drawing_id: block for drawing_id, block in registered_drawings(root)}
-    derived: list[dict[str, Any]] = []
-    for capability in missing:
-        spec = M5_DERIVED_CAPABILITIES.get(capability)
-        if spec is None or prd is None:
-            continue
-        drawing = drawings.get(spec["drawing"])
-        if drawing is None:
-            continue
-        module = spec["module"]
-        module_ids = {
-            item.get("id")
-            for item in (drawing.get("architecture") or {}).get("modules") or []
-            if isinstance(item, dict)
-        }
-        if module not in module_ids:
-            continue
-        task = next(
-            (
-                row for row in drawing.get("tasks") or []
-                if isinstance(row, dict) and row.get("task_id") == spec["task"]
-            ),
-            None,
-        )
-        if task is None:
-            continue
-        traces = task.get("traces") if isinstance(task.get("traces"), dict) else {}
-        claimed_by = spec["claimed_by"]
-        if claimed_by.startswith("AC-") and claimed_by not in set(
-            item for item in traces.get("ac_refs") or [] if isinstance(item, str)
-        ):
-            continue
-        if claimed_by.startswith("REQ-") and claimed_by not in set(
-            item for item in traces.get("req_refs") or [] if isinstance(item, str)
-        ):
-            continue
-        item = {
-            "capability": capability,
-            "claimed_by": spec["claimed_by"],
-            "due": "M5",
-            "kind": "cli",
-            "owner": "supervisor",
-        }
-        if capability_claim_issues([item], prd, list(drawings.items())):
-            continue
-        derived.append(item)
-    return result + derived
+    return result, ""
 
 
 def _cli_modules(root: str | Path | None = None) -> list[Path]:

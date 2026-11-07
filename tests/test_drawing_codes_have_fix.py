@@ -102,6 +102,14 @@ class DrawingCodesHaveFixTest(unittest.TestCase):
         self.assertIn("E_REGISTRY_MISMATCH", DRAWING_CODES)
         self.assertIn("E_REGISTRY_MISMATCH", document_rows())
 
+    def test_expired_portability_exemption_code_has_fix_and_a_row(self) -> None:
+        """W2：过期豁免的码与 E_PORT_* 同处登记，且带可执行 fix。"""
+        code = "E_PORT_EXEMPTION_EXPIRED"
+        self.assertIn(code, terminal_rows())
+        self.assertTrue(terminal_rows()[code]["fix"].strip())
+        self.assertEqual(document_rows()[code], terminal_rows()[code])
+        self.assertEqual(terminal_rows()[code]["owner"], "T06")
+
     def test_unknown_code_rejected(self) -> None:
         with self.assertRaises(KeyError):
             drawing_finding("E_MADE_UP", "/", "x")

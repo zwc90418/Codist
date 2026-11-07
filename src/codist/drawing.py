@@ -897,7 +897,10 @@ def check_file(
     with ledger.locked():
         events = ledger.verified_events()
         if _milestone_frozen(block, events):
-            return [drawing_finding("E_MILESTONE_NOT_READY", "/milestone", _FROZEN_MESSAGE)]
+            return [drawing_finding(
+                "E_MILESTONE_NOT_READY", "/milestone",
+                f"{block.get('milestone')}：{_FROZEN_MESSAGE}",
+            )]
         if drawing_closed(block, events):
             return [drawing_finding("E_SCOPE_FROZEN", "/drawing_id",
                                     "图已收口；要改先 operator 授权重开（drawing.reopened）")]
@@ -1299,7 +1302,8 @@ def amend_findings(
             "图已收口；要 amend 先由 operator 授权重开（drawing.reopened）")
         return findings, None
     if _milestone_frozen(block, events):
-        add(findings, "E_MILESTONE_NOT_READY", "/milestone", _FROZEN_MESSAGE)
+        add(findings, "E_MILESTONE_NOT_READY", "/milestone",
+            f"{block.get('milestone')}：{_FROZEN_MESSAGE}")
         return findings, None
     frozen = _frozen_tasks(events, drawing_id)
     if reason == "repair":

@@ -1,6 +1,20 @@
 {
-  "frozen_at": "2026-11-06",
+  "frozen_at": "2026-11-07",
   "items": [
+    {
+      "capability": "cli:codist.__main__",
+      "claimed_by": "AC-128",
+      "due": "M5",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.__main__#init",
+      "claimed_by": "AC-127",
+      "due": "M5",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
     {
       "capability": "cli:codist.arch",
       "claimed_by": "REQ-82",
@@ -96,6 +110,13 @@
       "capability": "cli:codist.claims#opt:--project",
       "claimed_by": "REQ-76",
       "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.claims#opt:--reset",
+      "claimed_by": "AC-130",
+      "due": "M5",
       "kind": "cli",
       "owner": "supervisor"
     },
@@ -653,6 +674,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.impact#prd-candidates",
+      "claimed_by": "AC-131",
+      "due": "M5",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.impact#record",
       "claimed_by": "AC-117",
       "due": "M4",
@@ -765,6 +793,27 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.next",
+      "claimed_by": "AC-49",
+      "due": "M5",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.next#opt:--json",
+      "claimed_by": "AC-126",
+      "due": "M5",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.next#opt:--preflight",
+      "claimed_by": "AC-126",
+      "due": "M5",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.plan",
       "claimed_by": "REQ-33",
       "due": "M4",
@@ -845,6 +894,13 @@
       "capability": "cli:codist.prd#check",
       "claimed_by": "REQ-20",
       "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd#confirm",
+      "claimed_by": "AC-129",
+      "due": "M5",
       "kind": "cli",
       "owner": "supervisor"
     },
@@ -2271,7 +2327,7 @@
     }
   ],
   "ratchet": {
-    "total": 324
+    "total": 332
   },
   "schema": "codist/capability-baseline@1"
 }

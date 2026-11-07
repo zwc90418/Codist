@@ -957,6 +957,245 @@ def grant_allows(
 # 四个阻塞点
 # --------------------------------------------------------------------------- #
 
+# --------------------------------------------------------------------------- #
+# 单一判定：等级 + 四条通道 + 四个阻塞点
+# --------------------------------------------------------------------------- #
+
+def pair_history(
+    events: Iterable[Mapping[str, Any]], prd_id: str, arch_id: str
+) -> list[tuple[int, int]]:
+    """账本里 ``(prd_rev, arch_rev)`` 的**实际**组合序列（按事件顺序、相邻去重）。
+
+    通道①②③要回答的是"这一次相对上一次已注册的对变了哪一侧"，参照是**上一对**，
+    不是固定的自举对：``(22,8) → (23,8)`` 是单边再升版（③），不能因为两侧都大于
+    ``(19,4)`` 就误判成①。只读事件，不看文件系统。
+    """
+    current_prd: int | None = None
+    current_arch: int | None = None
+    history: list[tuple[int, int]] = []
+    for event in events:
+        if not isinstance(event, Mapping):
+            continue
+        payload = event.get("payload")
+        if not isinstance(payload, Mapping):
+            continue
+        kind = event.get("type")
+        if kind == "prd.registered" and payload.get("prd_id") == prd_id:
+            revision = payload.get("revision")
+            if _is_int(revision) and revision >= 1:
+                current_prd = int(revision)
+        elif kind == "arch.registered" and payload.get("arch_id") == arch_id:
+            revision = payload.get("revision")
+            if _is_int(revision) and revision >= 1:
+                current_arch = int(revision)
+        else:
+            continue
+        if current_prd is not None and current_arch is not None:
+            value = (current_prd, current_arch)
+            if not history or history[-1] != value:
+                history.append(value)
+    return history
+
+
+def held_pair(
+    root: str | Path,
+    events: Iterable[Mapping[str, Any]],
+    value: Mapping[str, Any],
+    *,
+    prd_id: str = _DEFAULT_PRD,
+    arch_id: str = _DEFAULT_ARCH,
+) -> dict[str, Any]:
+    """被判定对的**参照对**：账本历史里它之前最近一条**有影响记录**的组合。
+
+    "被 hold 的对"是上一份影响记录绑定的对，不是文件系统里最后一个瞬时组合：
+    PRD 与 ARCH 分开注册时会出现 ``(20,4)`` 这种中间态，若拿它当参照，一次
+    "PRD+ARCH 都升"会被误判成单边升版。没有更早的记录时退回自举对。
+    """
+    history = pair_history(events, prd_id, arch_id)
+    target = (int(value["prd_rev"]), int(value["arch_rev"]))
+    fallback = (int(BOOTSTRAP_PAIR["prd_rev"]), int(BOOTSTRAP_PAIR["arch_rev"]))
+    if target in history:
+        prior = history[:history.index(target)]
+    else:
+        prior = [item for item in history
+                 if item[0] <= target[0] and item[1] <= target[1] and item != target]
+    recorded: set[tuple[int, int]] = set()
+    for record in load_records(root):
+        record_pair = record.get("pair") if isinstance(record.get("pair"), dict) else {}
+        if record_pair.get("prd_id") != prd_id or record_pair.get("arch_id") != arch_id:
+            continue
+        prd_rev, arch_rev = record_pair.get("prd_rev"), record_pair.get("arch_rev")
+        if _is_int(prd_rev) and _is_int(arch_rev):
+            recorded.add((int(prd_rev), int(arch_rev)))
+    candidates = [item for item in prior if item in recorded]
+    previous = candidates[-1] if candidates else fallback
+    return pair(prd_id, previous[0], arch_id, previous[1])
+
+
+def _channel_table(
+    root: str | Path,
+    events: Iterable[Mapping[str, Any]],
+    value: Mapping[str, Any],
+    state: Mapping[str, Any],
+    *,
+    target: Mapping[str, Any],
+    now: str | None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, str]]]:
+    """四条通道的可用性：``check_hold`` 与 ``impact status`` 的**同一份**判据。
+
+    - ① 相对上一对两侧都升、且该对判定非 major：解除 ``milestone_confirm``
+      （确认是对新对的合法响应；受影响图/里程碑仍要走各自的门）。
+    - ② PRD 回滚（``revert_of`` 可机器核验，且整条记录无形状/证据问题）：四个点全放行。
+    - ③ 相对上一对只有一侧升（PRD 再升版或 ARCH 回滚成新 revision）且判定非 major：
+      四个点全放行。
+    - ④ operator 授权的独立任务：只放行授权 scope 命中的那一项，不清除全局 hold。
+    """
+    level = state["level"]
+    missing = bool(state.get("missing"))
+    problems = list(state.get("problems") or [])
+    newer_prd = value["prd_rev"] > int(target.get("prd_rev", 0))
+    newer_arch = value["arch_rev"] > int(target.get("arch_rev", 0))
+    record = state.get("record") if isinstance(state.get("record"), dict) else {}
+    revert = record.get("revert_of")
+    # 形状/证据有问题的记录已被 level_state 降为 major；回滚通道不能替它放行。
+    revert_ok = bool(
+        not problems and not missing and _is_int(revert)
+        and not verify_revert(root, record, events)
+    )
+    grants, grant_findings = active_grants(root, now)
+    channels = [
+        {"id": "①", "name": "相对上一对新 PRD + 新 ARCH 均注册且判定非 major",
+         "available": bool(newer_prd and newer_arch and level != "major" and not missing),
+         "detail": f"当前对 {pair_key(value)} 判定 {level}"},
+        {"id": "②", "name": "PRD 回滚（新 revision + revert_of）",
+         "available": revert_ok,
+         "detail": f"revert_of={revert}（该 rev 的语义内容必须等于当前 PRD，且记录本身有效）"},
+        {"id": "③", "name": "单边再升版（PRD 再升版或 ARCH 回滚）且判定非 major",
+         "available": bool(newer_prd != newer_arch and level != "major" and not missing),
+         "detail": f"PRD rev{value['prd_rev']} / ARCH rev{value['arch_rev']} 判定 {level}"},
+        {"id": "④", "name": "operator 授权的独立任务",
+         "available": bool(grants),
+         "detail": f"{len(grants)} 条未过期授权（只放行授权项，不清除全局 hold）"},
+    ]
+    return channels, grants, grant_findings
+
+
+def evaluate_state(
+    root: str | Path,
+    events: Iterable[Mapping[str, Any]] | None,
+    *,
+    prd_id: str = _DEFAULT_PRD,
+    prd_rev: int | None = None,
+    arch_id: str = _DEFAULT_ARCH,
+    arch_rev: int | None = None,
+    held: Mapping[str, Any] | None = None,
+    now: str | None = None,
+) -> dict[str, Any] | None:
+    """当前（或显式指定）对的**唯一**状态：等级、记录、四条通道、未过期授权。
+
+    返回 ``None`` 表示账本里没有可判定的 ``(prd, arch)``。``check_hold`` 与
+    ``channel_states`` / ``status`` 都从这里取数，不再各算一套。
+    """
+    events = list(events or ())
+    resolved_prd = prd_rev if prd_rev is not None else latest_prd_rev(events, prd_id)
+    resolved_arch = arch_rev if arch_rev is not None else latest_arch_rev(events, arch_id)
+    if resolved_prd is None or resolved_arch is None:
+        return None
+    value = pair(prd_id, resolved_prd, arch_id, resolved_arch)
+    # 参照对：显式 held 优先；否则取账本里这一对之前的实际组合。查询与阻塞判定
+    # 都用这一个参照，避免「status 按自举对说可用、check_hold 按自举对又挡住」。
+    target = held or held_pair(
+        root, events, value, prd_id=prd_id, arch_id=arch_id
+    )
+    state = level_state(root, events, value)
+    channels, grants, grant_findings = _channel_table(
+        root, events, value, state, target=target, now=now
+    )
+    return {
+        "pair": value,
+        "state": state,
+        "channels": channels,
+        "grants": grants,
+        "grant_findings": grant_findings,
+        "held": target,
+    }
+
+
+def _channel_available(decision: Mapping[str, Any], *ids: str) -> bool:
+    return any(
+        item.get("available") for item in decision["channels"] if item.get("id") in ids
+    )
+
+
+def _point_hold(
+    decision: Mapping[str, Any],
+    point: str,
+    *,
+    modules: Iterable[str] | None = (),
+    drawing_id: str | None = None,
+    drawing_closed: bool = False,
+    milestone: str | None = None,
+    task: str | None = None,
+) -> str | None:
+    """某个阻塞点是否被 hold；返回 ``None`` 表示放行，否则返回理由。
+
+    通道①②③④与各点的基础规则都在这里合并：``check_hold`` 只负责把它变成
+    finding，``channel_states`` 只负责展示同一份通道表。
+    """
+    state = decision["state"]
+    if state.get("bootstrap"):
+        return None
+    level = state["level"]
+    if level == "none":
+        return None
+    # ②/③ 是整对解除：四个点都放行。
+    if _channel_available(decision, "②", "③"):
+        return None
+    # ① 只解除里程碑确认：确认后受影响项仍由 close / 图纸门挡。
+    if point == "milestone_confirm" and _channel_available(decision, "①"):
+        return None
+    if grant_allows(
+        decision["grants"], task=task, drawing_id=drawing_id, milestone=milestone
+    ) is not None:
+        return None
+    record = state.get("record") if isinstance(state.get("record"), dict) else {}
+    affected = record.get("affected") if isinstance(record.get("affected"), dict) else {}
+    if level == "minor":
+        if point == "milestone_confirm":
+            # 确认里程碑是对新 (prd, arch) 对的合法响应，不再因受影响集合自锁。
+            return None
+        if point == "milestone_close":
+            if milestone is not None and milestone in (affected.get("milestones") or []):
+                return f"里程碑 {milestone} 受影响，先重新确认再收口"
+            return None
+        if point in ("drawing_register", "dispatch_request"):
+            if point == "dispatch_request" and drawing_id is None and (
+                affected.get("drawings") or affected.get("modules")
+            ):
+                return (
+                    "派工目标定位不到受影响集合（target 请写 DRW-xxxx 或 DRW-xxxx/Txx），"
+                    "无法证明它不受影响"
+                )
+            if modules is None and (
+                affected.get("drawings") or affected.get("modules")
+            ):
+                return (
+                    "读不到本图声明的模块集合（drawings/<id>.md 缺失或机器块不合法），"
+                    "无法证明它不受影响"
+                )
+            touched = sorted(set(modules or ()) & set(affected.get("modules") or []))
+            if drawing_id is not None and drawing_id in (affected.get("drawings") or []):
+                return f"图纸 {drawing_id} 受影响，必须升版重钉"
+            if touched:
+                return f"这些模块受影响：{touched}（本图引用了它们）"
+            return None
+        return None
+    # major：除已完工图纸外全挡。
+    if point in ("drawing_register", "dispatch_request") and drawing_closed:
+        return None
+    return "major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行"
+
+
 def check_hold(
     root: str | Path,
     point: str,
@@ -976,8 +1215,9 @@ def check_hold(
     """阻塞点判定：返回 ``E_IMPACT_HOLD``（block）或空列表。
 
     - 生效点之前（没有任何 ``@3`` 事件）整段不判；
-    - ``none`` 不挡；``minor`` 只挡受影响集合；``major`` 全挡（已完工图纸豁免）；
-    - 通道④的独立任务授权只放行它点名的那一项；
+    - ``none`` 不挡；``minor`` 只挡受影响集合（``milestone_confirm`` 除外：
+      确认是对新对的合法响应）；``major`` 全挡（已完工图纸豁免）；
+    - 四条通道与 ``impact status`` 同源（:func:`evaluate_state`）；
     - ``modules=None`` 表示"读不到本图的模块集合"：minor 且受影响集合非空时按挡住处理。
     """
     if point not in POINTS:
@@ -988,61 +1228,23 @@ def check_hold(
         events = list(_Ledger(root).verified_events())
     if adoption_seq(events) is None:
         return []
-    resolved_prd = prd_rev if prd_rev is not None else latest_prd_rev(events, prd_id)
-    resolved_arch = arch_rev if arch_rev is not None else latest_arch_rev(events, arch_id)
-    if resolved_prd is None or resolved_arch is None:
+    decision = evaluate_state(
+        root, events, prd_id=prd_id, prd_rev=prd_rev,
+        arch_id=arch_id, arch_rev=arch_rev, now=now,
+    )
+    if decision is None:
         return [finding("E_IMPACT_HOLD", "/", "拿不到当前 (prd, arch) 对：影响面无法判定，按阻塞处理")]
-    value = pair(prd_id, resolved_prd, arch_id, resolved_arch)
-    state = level_state(root, events, value)
-    if state["bootstrap"]:
+    why = _point_hold(
+        decision, point, modules=modules, drawing_id=drawing_id,
+        drawing_closed=drawing_closed, milestone=milestone, task=task,
+    )
+    if why is None:
         return []
-    level = state["level"]
-    if level == "none":
-        return []
-    record = state["record"] if isinstance(state.get("record"), dict) else {}
-    affected = record.get("affected") if isinstance(record.get("affected"), dict) else {}
-    grants, _grant_findings = active_grants(root, now)
-    if grant_allows(grants, task=task, drawing_id=drawing_id, milestone=milestone) is not None:
-        return []
-
-    def blocked(why: str) -> list[dict[str, str]]:
-        return [finding("E_IMPACT_HOLD", f"/{point}", f"{pair_key(value)} 的影响面是 {level}：{why}")]
-
-    if level == "minor":
-        if point in ("milestone_confirm",):
-            if affected.get("milestones"):
-                return blocked(f"受影响里程碑 {affected.get('milestones')} 必须重新确认")
-            return []
-        if point == "milestone_close":
-            if milestone is not None and milestone in (affected.get("milestones") or []):
-                return blocked(f"里程碑 {milestone} 受影响，先重新确认再收口")
-            return []
-        if point in ("drawing_register", "dispatch_request"):
-            if point == "dispatch_request" and drawing_id is None and (
-                affected.get("drawings") or affected.get("modules")
-            ):
-                return blocked(
-                    "派工目标定位不到受影响集合（target 请写 DRW-xxxx 或 DRW-xxxx/Txx），"
-                    "无法证明它不受影响"
-                )
-            if modules is None and (
-                affected.get("drawings") or affected.get("modules")
-            ):
-                return blocked(
-                    "读不到本图声明的模块集合（drawings/<id>.md 缺失或机器块不合法），"
-                    "无法证明它不受影响"
-                )
-            touched = sorted(set(modules or ()) & set(affected.get("modules") or []))
-            if drawing_id is not None and drawing_id in (affected.get("drawings") or []):
-                return blocked(f"图纸 {drawing_id} 受影响，必须升版重钉")
-            if touched:
-                return blocked(f"这些模块受影响：{touched}（本图引用了它们）")
-            return []
-        return []
-    # major：除已完工图纸外全挡。
-    if point in ("drawing_register", "dispatch_request") and drawing_closed:
-        return []
-    return blocked("major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行")
+    level = decision["state"]["level"]
+    return [finding(
+        "E_IMPACT_HOLD", f"/{point}",
+        f"{pair_key(decision['pair'])} 的影响面是 {level}：{why}",
+    )]
 
 
 def closed_drawings(events: Iterable[Mapping[str, Any]] | None) -> set[str]:
@@ -1132,39 +1334,20 @@ def channel_states(
     held: Mapping[str, Any] | None = None,
     now: str | None = None,
 ) -> list[dict[str, Any]]:
-    """四条合法解除通道各自是否成立（可查询；不放行未经记录的口头豁免）。"""
-    events = list(events or ())
-    target = held or BOOTSTRAP_PAIR
-    current_prd = latest_prd_rev(events, prd_id)
-    current_arch = latest_arch_rev(events, arch_id)
-    if current_prd is None or current_arch is None:
+    """四条合法解除通道各自是否成立（可查询；不放行未经记录的口头豁免）。
+
+    与 :func:`check_hold` 同源：两者都从 :func:`evaluate_state` 取通道表。通道
+    「可用」表示它确实能放行它负责的那一项（① 里程碑确认；②/③ 四个点；④ 授权项）。
+    """
+    decision = evaluate_state(
+        root, events, prd_id=prd_id, arch_id=arch_id, held=held, now=now
+    )
+    if decision is None:
         return [
             {"id": channel, "available": False, "detail": "账本没有可判定的 (prd, arch) 对"}
             for channel in ("①", "②", "③", "④")
         ]
-    value = pair(prd_id, current_prd, arch_id, current_arch)
-    state = level_state(root, events, value)
-    level = state["level"]
-    newer_prd = current_prd > int(target.get("prd_rev", 0))
-    newer_arch = current_arch > int(target.get("arch_rev", 0))
-    record = state.get("record") if isinstance(state.get("record"), dict) else {}
-    revert = record.get("revert_of")
-    revert_ok = _is_int(revert) and not verify_revert(root, record, events)
-    grants, _grant_findings = active_grants(root, now)
-    return [
-        {"id": "①", "name": "新 PRD + 新 ARCH 均注册且判定非 major",
-         "available": newer_prd and newer_arch and level != "major" and not state["missing"],
-         "detail": f"当前对 {pair_key(value)} 判定 {level}"},
-        {"id": "②", "name": "PRD 回滚（新 revision + revert_of）",
-         "available": revert_ok,
-         "detail": f"revert_of={revert}（该 rev 的语义内容必须等于当前 PRD 的内容）"},
-        {"id": "③", "name": "再升版后判定非 major",
-         "available": newer_prd and not newer_arch and level != "major" and not state["missing"],
-         "detail": f"PRD rev{current_prd} 再判 {level}"},
-        {"id": "④", "name": "operator 授权的独立任务",
-         "available": bool(grants),
-         "detail": f"{len(grants)} 条未过期授权（只放行授权项，不清除全局 hold）"},
-    ]
+    return decision["channels"]
 
 
 def status(root: str | Path, *, now: str | None = None) -> dict[str, Any]:
@@ -1197,11 +1380,11 @@ def status(root: str | Path, *, now: str | None = None) -> dict[str, Any]:
         document["level"] = None
         document["note"] = "生效点之前（账本里还没有 @3 的 arch.registered）：影响面规则不判"
         return document
-    value = pair(_DEFAULT_PRD, prd_rev, _DEFAULT_ARCH, arch_rev)
-    state = level_state(root, events, value)
+    decision = evaluate_state(root, events, now=now)
+    assert decision is not None           # prd_rev/arch_rev 已判过非空
+    value, state = decision["pair"], decision["state"]
     record = state.get("record") if isinstance(state.get("record"), dict) else {}
     affected = record.get("affected") if isinstance(record.get("affected"), dict) else {}
-    grants, grant_findings = active_grants(root, now)
     document.update({
         "pair": value,
         "level": state["level"],
@@ -1209,14 +1392,14 @@ def status(root: str | Path, *, now: str | None = None) -> dict[str, Any]:
         "affected": {key: list(affected.get(key) or []) for key in AFFECTED_KEYS},
         "hold": state["level"] in ("minor", "major") and not state["bootstrap"],
         "record": state.get("path"),
-        "channels": channel_states(root, events, now=now),
+        "channels": decision["channels"],
         "grants": [
             {"grant_id": grant.get("grant_id"), "task": grant.get("task"),
              "scope": grant.get("scope"), "expires_at": grant.get("expires_at")}
-            for grant in grants
+            for grant in decision["grants"]
         ],
         "findings": list(state.get("problems") or state.get("findings") or [])
-        + list(grant_findings),
+        + list(decision["grant_findings"]),
     })
     return document
 

@@ -207,9 +207,31 @@ class StageBoundaryTest(unittest.TestCase):
         self.assertTrue(any(item["object"] == "里程碑→PRD" for item in gaps))
 
     def test_ready_task_respects_depends_on(self) -> None:
-        facts = next_cli.collect_facts(ROOT)
-        facts["task_states"] = dict(facts.get("task_states") or {})
-        facts["task_states"]["T01"] = "accepted"
+        """可派工任务必须等依赖受理：T01 受理后只放行 T04，T02/T03 仍被拦住。
+
+        用 DRW-0015 的真实任务图作**合成事实**：M5 收口后真实根已经推进到 M6，
+        不能再拿真实根的当前阶段当 M5 派工夹具（HEAD 上这条用例已因状态漂移而红）。
+        """
+        tasks = [
+            {"task_id": "T01", "kind": "build", "depends_on": []},
+            {"task_id": "T02", "kind": "build", "depends_on": ["T04"]},
+            {"task_id": "T03", "kind": "build", "depends_on": ["T04"]},
+            {"task_id": "T04", "kind": "build", "depends_on": ["T01"]},
+            {"task_id": "T05", "kind": "build", "depends_on": ["T04"]},
+            {"task_id": "T06", "kind": "build", "depends_on": ["T04"]},
+            {"task_id": "T07", "kind": "build", "depends_on": ["T04"]},
+            {"task_id": "T08", "kind": "integration",
+             "depends_on": ["T01", "T02", "T03", "T04", "T05", "T06", "T07"]},
+        ]
+        facts = _facts(
+            prd={"id": "PRD-0001", "revision": 19},
+            arch={"id": "ARCH-0001", "revision": 4},
+            milestones={"prd_rev": 19, "arch": {"id": "ARCH-0001", "rev": 4}},
+            drawing={"id": "DRW-0015", "revision": 2, "milestone": "M5",
+                     "tasks": tasks},
+            milestone="M5",
+            task_states={"T01": "accepted"},
+        )
         self.assertEqual(next_model.select_stage(facts), "dispatch")
         self.assertEqual(next_cli._local_stage(facts), "dispatch")
         action = next_model.unique_action("dispatch", facts)
@@ -219,12 +241,13 @@ class StageBoundaryTest(unittest.TestCase):
         self.assertNotIn("T02", action)
         self.assertNotIn("T02", local_action)
 
-    def test_real_root_reports_dispatch_and_names_current_task(self) -> None:
+    def test_real_root_reports_the_next_milestone_as_drawing(self) -> None:
+        """M5 收口后真实根推进到 M6：先出 M6 的第一张图纸，而不是继续派 M5。"""
         facts = next_cli.collect_facts(ROOT)
-        self.assertEqual(next_model.select_stage(facts), "dispatch")
-        self.assertEqual(next_cli._local_stage(facts), "dispatch")
+        self.assertEqual(next_model.select_stage(facts), "drawing")
+        self.assertEqual(next_cli._local_stage(facts), "drawing")
         document = next_model.preflight_document(facts)
-        self.assertIn("DRW-0015/T01", document["action"])
+        self.assertIn("M6", document["action"])
         self.assertTrue(document["blocked_by"])
 
 

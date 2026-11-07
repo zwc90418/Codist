@@ -49,8 +49,8 @@ class GateTest(unittest.TestCase):
     def test_minor_blocks_only_the_affected_set(self) -> None:
         support.write_impact(self.root, level="minor", arch_rev=4,
                              affected=MINOR_AFFECTED)
-        # 里程碑确认是计划级的：受影响里程碑非空即挡。
-        self.assertIn("E_IMPACT_HOLD", codes(self.hold("milestone_confirm")))
+        # 里程碑确认是对新对的合法响应：minor 不再在这里自锁。
+        self.assertEqual(self.hold("milestone_confirm"), [])
         # 收口：只挡受影响的那个里程碑。
         self.assertIn("E_IMPACT_HOLD", codes(self.hold("milestone_close", milestone="M4")))
         self.assertEqual(self.hold("milestone_close", milestone="M5"), [])

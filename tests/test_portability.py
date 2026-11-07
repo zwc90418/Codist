@@ -137,8 +137,74 @@ class PortabilityTest(unittest.TestCase):
     def test_exemption_without_due_is_rejected(self) -> None:
         self._check_bad_exemption([entry("notes.txt", due=None)], "due")
 
-    def test_expired_exemption_is_rejected(self) -> None:
-        self._check_bad_exemption([entry("notes.txt", due="2000-01-01")], "expired")
+    def test_expired_exemption_is_a_finding_and_the_path_is_scanned_again(self) -> None:
+        """过期豁免不能让整张表不可用：退 2、报码、路径重新参与扫描并命中。"""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "notes.txt").write_text("C:\\work\\repo\n", encoding="utf-8")
+            write_exemptions(root, [entry("notes.txt", due="2000-01-01")])
+            table = write_table(root, ["notes.txt"])
+            code, out, err = run("check", "--paths-from", str(table), "--root", str(root))
+        self.assertEqual(code, 2, err)
+        self.assertIn("E_PORT_EXEMPTION_EXPIRED", out)
+        self.assertIn("notes.txt", out)
+        self.assertIn("2000-01-01", out)
+        self.assertIn("E_PORT_PATH notes.txt:1", out)
+        self.assertIn("清理 1 处，冻结 0 处", out)
+
+    def test_valid_and_expired_exemptions_coexist(self) -> None:
+        """只有过期的那条不生效；未过期的仍计入 frozen。"""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "notes.txt").write_text("C:\\work\\repo\n", encoding="utf-8")
+            (root / "keep.txt").write_text("C:\\work\\repo\n", encoding="utf-8")
+            write_exemptions(root, [
+                entry("notes.txt", due="2000-01-01"),
+                entry("keep.txt", due="2099-12-31"),
+            ])
+            table = write_table(root, ["notes.txt", "keep.txt"])
+            code, out, err = run("check", "--paths-from", str(table), "--root", str(root))
+        self.assertEqual(code, 2, err)
+        self.assertIn("E_PORT_PATH notes.txt:1", out)
+        self.assertNotIn("E_PORT_PATH keep.txt", out)
+        self.assertIn("清理 1 处，冻结 1 处", out)
+
+    def test_expired_exemption_without_a_hit_still_exits_2(self) -> None:
+        """过期本身就是一个 finding：即使被它豁免的路径已经干净，也不许静默。"""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "notes.txt").write_text("clean\n", encoding="utf-8")
+            write_exemptions(root, [entry("notes.txt", due="2000-01-01")])
+            table = write_table(root, ["notes.txt"])
+            code, out, err = run("check", "--paths-from", str(table), "--root", str(root))
+        self.assertEqual(code, 2, err)
+        self.assertIn("E_PORT_EXEMPTION_EXPIRED", out)
+        self.assertIn("清理 0 处，冻结 0 处", out)
+
+    def test_invalid_exemption_json_is_still_an_input_error(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "notes.txt").write_text("clean\n", encoding="utf-8")
+            docs = root / "docs"
+            docs.mkdir()
+            (docs / "PORTABILITY-EXEMPTIONS.json").write_text("{not json", encoding="utf-8")
+            table = write_table(root, ["notes.txt"])
+            code, _, err = run("check", "--paths-from", str(table), "--root", str(root))
+        self.assertEqual(code, 3)
+        self.assertIn("not valid JSON", err)
+
+    def test_wrong_exemption_schema_is_still_an_input_error(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "notes.txt").write_text("clean\n", encoding="utf-8")
+            docs = root / "docs"
+            docs.mkdir()
+            (docs / "PORTABILITY-EXEMPTIONS.json").write_text(
+                json.dumps({"schema": "codist/other@9", "entries": []}), encoding="utf-8")
+            table = write_table(root, ["notes.txt"])
+            code, _, err = run("check", "--paths-from", str(table), "--root", str(root))
+        self.assertEqual(code, 3)
+        self.assertIn("schema", err)
 
     def test_duplicate_exemption_is_rejected(self) -> None:
         self._check_bad_exemption([entry("notes.txt"), entry("notes.txt")], "duplicate")
@@ -310,16 +376,17 @@ class PortabilityTest(unittest.TestCase):
         self.assertIn("清理 0 处", out)
         self.assertIn("冻结 1 处", out)
 
-    def test_exemption_due_yesterday_is_rejected(self) -> None:
+    def test_exemption_due_yesterday_is_a_finding_not_an_input_error(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / "notes.txt").write_text("C:\\work\\repo\n", encoding="utf-8")
             write_exemptions(root, [entry("notes.txt", due=date.fromordinal(
                 date.today().toordinal() - 1).isoformat())])
             table = write_table(root, ["notes.txt"])
-            code, _, err = run("check", "--paths-from", str(table), "--root", str(root))
-        self.assertEqual(code, 3)
-        self.assertIn("expired", err)
+            code, out, err = run("check", "--paths-from", str(table), "--root", str(root))
+        self.assertEqual(code, 2, err)
+        self.assertIn("E_PORT_EXEMPTION_EXPIRED", out)
+        self.assertIn("E_PORT_PATH notes.txt:1", out)
 
     def test_paths_from_resolves_under_root(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

@@ -73,12 +73,12 @@ EXPECTED: dict[tuple[str, str], tuple[bool, bool]] = {
     (NONE, "②"): (False, False),
     (NONE, "③"): (False, False),
     (NONE, "④"): (False, False),
-    (MINOR, "∅"): (True, True),
+    (MINOR, "∅"): (False, True),
     (MINOR, "①"): (False, False),
     (MINOR, "②"): (False, False),
     (MINOR, "③"): (False, False),
-    # 通道④ 只放行授权项：图纸放行，里程碑确认仍被挡（不清除全局 hold）。
-    (MINOR, "④"): (True, False),
+    # 通道④ 只放行授权项：图纸放行；里程碑确认本身不再因 minor 被挡。
+    (MINOR, "④"): (False, False),
     (MAJOR, "∅"): (True, True),
     (MAJOR, "①"): (False, False),
     (MAJOR, "②"): (False, False),

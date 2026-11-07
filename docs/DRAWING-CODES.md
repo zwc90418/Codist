@@ -361,6 +361,7 @@ hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四
 | `E_PORT_PATH` | 9.2 可移植性 | 改成仓库相对 POSIX 路径 | T06 |
 | `E_PORT_HOSTNAME` | 9.2 可移植性 | 主机名只放运行时配置，不进仓库 | T06 |
 | `E_PORT_SECRET` | 9.2 可移植性 | 删掉明文凭据，改用 DSH_HOME 下的凭据文件 | T06 |
+| `E_PORT_EXEMPTION_EXPIRED` | 9.2 可移植性 | 续期或删除该豁免；过期的条目不生效，被豁免的路径重新参与扫描 | T06 |
 | `E_DOCTOR_MISSING` | 9.2 可移植性 | 按 doctor 摘要补缺失项（解释器/包/布局/凭据） | T06 |
 
 ## 9.3 PRD 侧

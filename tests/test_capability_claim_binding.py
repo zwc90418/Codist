@@ -30,5 +30,46 @@ class SubcommandClaimBindingTest(unittest.TestCase):
                 self.assertIn(ref, claims[capability]["refs"])
 
 
+class MigratedBaselineRatchetTest(unittest.TestCase):
+    """W3：8 项迁回基线文件后，棘轮对真实清单仍为 0，凭空注入仍逐条拒绝。"""
+
+    def test_real_inventory_of_332_has_no_unclaimed_capability(self) -> None:
+        items, error = checklist.load_baseline(ROOT)
+        self.assertEqual(error, "")
+        assert items is not None
+        inventory = checklist.enumerate_inventory(ROOT)
+        baseline = [item["capability"] for item in items]
+        self.assertEqual(len(inventory), 332)
+        self.assertEqual(len(baseline), 332)
+        claims = checklist.repo_capability_claims(ROOT)
+        self.assertEqual(
+            checklist.unclaimed_capabilities(inventory, baseline, claims), []
+        )
+
+    def test_injected_capabilities_each_report_no_req(self) -> None:
+        probes = [
+            "cli:codist.next#check",
+            "cli:codist.__main__#frobnicate",
+            "cli:codist.next_extra",
+        ]
+        items, error = checklist.load_baseline(ROOT)
+        self.assertEqual(error, "")
+        assert items is not None
+        baseline = [item["capability"] for item in items]
+        inventory = checklist.enumerate_inventory(ROOT)
+        with mock.patch.object(
+            checklist, "enumerate_inventory", return_value=inventory + probes
+        ):
+            claims = checklist.repo_capability_claims(ROOT)
+        findings = checklist.unclaimed_capabilities(
+            inventory + probes, baseline, claims
+        )
+        self.assertEqual(len(findings), len(probes), findings)
+        self.assertEqual({item["code"] for item in findings},
+                         {"E_DELIVERABLE_NO_REQ"})
+        self.assertEqual({item["path"] for item in findings},
+                         {f"/capability/{probe}" for probe in probes})
+
+
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

@@ -1,4 +1,9 @@
-"""AC-130 / T06：``--reset`` 需操作员确认；拒收时 claims.json 字节不变。"""
+"""AC-130 / T06：``--reset`` 需**可核**的操作员确认；拒收时 claims.json 字节不变。
+
+确认值不是任意非空串：必须是仓库既有的 ``operator@<时间或决定号>:<理由>`` 形式
+（``codist.claims.OPERATOR_CONFIRM``）。不匹配退 2、stderr 首行 ``E_CONFIRM_REQUIRED:``；
+匹配才重建，并把确认值回显到 stdout 留痕。
+"""
 
 from __future__ import annotations
 
@@ -19,6 +24,7 @@ DOC = """# demo
 
 - 必须记录每个判定。
 """
+VALID = "operator@2026-11-07:choose-A"
 
 
 def _existing() -> dict:
@@ -53,23 +59,15 @@ class ResetGateTest(unittest.TestCase):
             newline="\n",
         )
 
-    def test_reset_without_operator_confirmation_raises_and_keeps_bytes(self) -> None:
-        before = self.target.read_bytes()
-        with self.assertRaises(PermissionError):
-            claims.init_merge(self.directory, self.target, write=True, reset=True)
-        self.assertEqual(self.target.read_bytes(), before)
-
-    def test_cli_reset_without_confirmation_exits_two_and_keeps_bytes(self) -> None:
-        before = self.target.read_bytes()
+    def _cli(self, *extra: str) -> subprocess.CompletedProcess[str]:
         env = os.environ.copy()
         env["PYTHONPATH"] = str(ROOT / "src")
         env["PYTHONIOENCODING"] = "utf-8"
-        result = subprocess.run(
+        return subprocess.run(
             [
                 sys.executable, "-m", "codist.claims", "init",
                 "--project", str(self.directory),
-                "--reset",
-                "--write",
+                *extra,
             ],
             cwd=ROOT,
             env=env,
@@ -80,8 +78,39 @@ class ResetGateTest(unittest.TestCase):
             timeout=60,
             check=False,
         )
+
+    def test_reset_without_operator_confirmation_raises_and_keeps_bytes(self) -> None:
+        before = self.target.read_bytes()
+        with self.assertRaises(PermissionError):
+            claims.init_merge(self.directory, self.target, write=True, reset=True)
+        self.assertEqual(self.target.read_bytes(), before)
+
+    def test_reset_with_a_malformed_confirmation_is_rejected(self) -> None:
+        before = self.target.read_bytes()
+        for value in ("x", "operator", "operator@", "operator@2026-11-07",
+                      "operator@2026-11-07:", "Operator@2026-11-07:reason",
+                      "operator@ 2026-11-07:reason",
+                      " operator@2026-11-07:choose-A",
+                      "operator@2026-11-07: choose-A",
+                      "operator@2026-11-07:choose-A\n"):
+            with self.subTest(value=value):
+                with self.assertRaises(PermissionError):
+                    claims.init_merge(self.directory, self.target, write=True,
+                                      reset=True, operator_confirm=value)
+                self.assertEqual(self.target.read_bytes(), before)
+
+    def test_cli_reset_without_confirmation_exits_two_and_keeps_bytes(self) -> None:
+        before = self.target.read_bytes()
+        result = self._cli("--reset", "--write")
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-        self.assertIn("E_CONFIRM_REQUIRED", result.stderr)
+        self.assertTrue(result.stderr.splitlines()[0].startswith("E_CONFIRM_REQUIRED:"))
+        self.assertEqual(self.target.read_bytes(), before)
+
+    def test_cli_reset_with_a_malformed_confirmation_exits_two_and_keeps_bytes(self) -> None:
+        before = self.target.read_bytes()
+        result = self._cli("--reset", "maybe", "--write")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertTrue(result.stderr.splitlines()[0].startswith("E_CONFIRM_REQUIRED:"))
         self.assertEqual(self.target.read_bytes(), before)
 
     def test_reset_with_operator_confirmation_rebuilds(self) -> None:
@@ -90,12 +119,18 @@ class ResetGateTest(unittest.TestCase):
             self.target,
             write=True,
             reset=True,
-            operator_confirm="operator@2026-11-07:test-reset",
+            operator_confirm=VALID,
         )
         self.assertTrue(result["written"])
+        self.assertEqual(result["operator_confirm"], VALID)
         data = json.loads(self.target.read_text(encoding="utf-8"))
         self.assertEqual(set(data["claims"]), {"demo/doc#01#c01"})
         self.assertEqual(data["claims"]["demo/doc#01#c01"]["verdict"], "undecided")
+
+    def test_cli_reset_with_operator_confirmation_echoes_the_value(self) -> None:
+        result = self._cli("--reset", VALID, "--write")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(VALID, result.stdout)
 
 
 if __name__ == "__main__":  # pragma: no cover

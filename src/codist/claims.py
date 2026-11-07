@@ -4,10 +4,33 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
 from . import claims_check, claims_store, prd_parse
+
+#: ``--reset`` 的操作员确认：仓库既有的 ``operator@<时间或决定号>:<理由>`` 形式。
+#: 时间/决定号部分不含冒号与空白；理由部分非空（允许其后出现冒号，例如时间戳里的冒号）。
+OPERATOR_CONFIRM = re.compile(r"^operator@[^:\s]+:\S.*$")
+
+CONFIRM_FORM = "operator@<时间或决定号>:<理由>"
+
+
+def _operator_confirm(value: object) -> str:
+    """校验并返回 ``--reset`` 的确认值；空白、缺失或格式不符都抛 ``PermissionError``。
+
+    直接校验**原始字符串**：先 ``strip()`` 会把前导空白/尾随换行“洗掉”，让不匹配
+    正则的值也通过。回显的也是原值。
+    """
+    text = value if isinstance(value, str) else ""
+    if not text:
+        raise PermissionError(f"--reset 需要操作员确认：--reset {CONFIRM_FORM}")
+    if OPERATOR_CONFIRM.fullmatch(text) is None:
+        raise PermissionError(
+            f"--reset 的操作员确认必须是 {CONFIRM_FORM} 形式；实际是 {text!r}"
+        )
+    return text
 
 
 def _requirements(path: str) -> dict[str, list[str]]:
@@ -31,17 +54,18 @@ def init_merge(
 ) -> dict[str, object]:
     """``init`` 的增量合并：既有 verdict/摘要原样保留，只为新条款生成骨架。
 
-    ``reset=True`` 必须同时给非空 ``operator_confirm``（操作员能力引用）；重建会丢弃
-    不在当前文档里的旧条款，这是唯一允许清空既有判定的路径。
+    ``reset=True`` 必须同时给符合 :data:`OPERATOR_CONFIRM` 的 ``operator_confirm``
+    （操作员能力引用）；重建会丢弃不在当前文档里的旧条款，这是唯一允许清空既有判定的路径。
+    确认值会回显在结果里，由 CLI 打到 stdout 留痕。
     """
     source = Path(directory)
     destination = Path(target)
     documents = claims_store.document_claims(source)
     existing = claims_store.load(destination) if destination.is_file() else None
+    confirmation = ""
 
     if reset:
-        if not isinstance(operator_confirm, str) or not operator_confirm.strip():
-            raise PermissionError("--reset 需要操作员确认：给 --operator-confirm <capability_ref>")
+        confirmation = _operator_confirm(operator_confirm)
         data = claims_store.rebuild(documents)
         added = sorted(data["claims"])
         kept = 0
@@ -61,6 +85,7 @@ def init_merge(
         "changed": changed,
         "written": bool(write and changed),
         "reset": reset,
+        "operator_confirm": confirmation,
     }
 
 
@@ -85,7 +110,8 @@ def main(argv: list[str] | None = None) -> int:
         const="",
         default=None,
         metavar="CAPABILITY_REF",
-        help="重建：丢弃不在当前文档里的旧条款；值写操作员确认的能力引用，缺值即拒绝",
+        help=(f"重建：丢弃不在当前文档里的旧条款；值必须是 {CONFIRM_FORM}，"
+              "缺值或格式不符即拒绝"),
     )
     args = parser.parse_args(argv)
 
@@ -106,6 +132,8 @@ def main(argv: list[str] | None = None) -> int:
         except (OSError, UnicodeDecodeError, ValueError) as exc:
             print(f"E_INPUT: {exc}", file=sys.stderr)
             return 2
+        if result["operator_confirm"]:
+            print(f"操作员确认：{result['operator_confirm']}")
         if not args.write:
             print(
                 f"将生成 {result['target']}：新增 {result['added']} 条，"

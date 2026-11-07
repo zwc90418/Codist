@@ -149,15 +149,20 @@ def closed_milestones(root: Path) -> set[str]:
     return closed
 
 
-def unready_milestone(root: Path) -> str:
-    """plan 里第一个“前置还没收口”的里程碑：M1 未收口时是 M2，收口后顺延到 M3。"""
+def frozen_milestone(root: Path) -> str:
+    """副本账本里**最新一个已收口**的里程碑：图纸入口必须拒绝再改它。
+
+    早先这里找的是「前置还没收口」的里程碑；M5 收口后计划只剩 M6，而 M6 的前置
+    （M5）已收口，构造不出该形态（HEAD 上已复现为红）。图纸入口的
+    ``E_MILESTONE_NOT_READY`` 实际判据是「该里程碑已收口（冻结）」，所以负例改成
+    最新的已收口里程碑。
+    """
     plan = json.loads((root / "docs" / "plan.milestones.json").read_text(encoding="utf-8"))
     closed = closed_milestones(root)
-    for item in plan["milestones"]:
-        after = item.get("after") if isinstance(item.get("after"), list) else []
-        if after and any(prerequisite not in closed for prerequisite in after):
+    for item in reversed(plan["milestones"]):
+        if isinstance(item, dict) and item.get("id") in closed:
             return item["id"]
-    raise AssertionError("plan 里所有里程碑的前置都已收口，构不出“未就绪”负例")
+    raise AssertionError("副本账本里没有已收口的里程碑，构不出冻结负例")
 
 
 def broken_drawing(root: Path, mutate) -> dict:
@@ -290,9 +295,9 @@ class EightEntrypointsE2ETest(unittest.TestCase):
         return run(self.copy, ("-m", "codist.drawing", "check",
                                path.relative_to(self.copy).as_posix()))
 
-    def test_milestone_not_ready_is_rejected(self) -> None:
-        """未就绪里程碑：前置里程碑还没收口，图纸入口必须退 2。"""
-        milestone = unready_milestone(self.copy)
+    def test_frozen_milestone_is_rejected(self) -> None:
+        """已收口里程碑冻结：图纸入口必须退 2 并报 E_MILESTONE_NOT_READY。"""
+        milestone = frozen_milestone(self.copy)
 
         def mutate(block: dict) -> None:
             block["milestone"] = milestone

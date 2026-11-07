@@ -595,6 +595,10 @@ OTHER_CODES: dict[str, dict[str, str]] = {
         "group": "9.2 可移植性", "owner": "T06",
         "fix": "删掉明文凭据，改用 DSH_HOME 下的凭据文件",
     },
+    "E_PORT_EXEMPTION_EXPIRED": {
+        "group": "9.2 可移植性", "owner": "T06",
+        "fix": "续期或删除该豁免；过期的条目不生效，被豁免的路径重新参与扫描",
+    },
     "E_DOCTOR_MISSING": {
         "group": "9.2 可移植性", "owner": "T06",
         "fix": "按 doctor 摘要补缺失项（解释器/包/布局/凭据）",
