@@ -305,5 +305,22 @@ class ExistingIsolationBehaviourTest(unittest.TestCase):
         )
 
 
+class InitIsolationTest(unittest.TestCase):
+    """AC-127 的 ``codist init`` 会建目录：证据轮在真实仓库里跑会留下空目录，
+    ``sources check`` 随后按新项目报 306 个问题。"""
+
+    def test_unified_init_is_isolated(self) -> None:
+        self.assertTrue(
+            closure._needs_isolation(
+                [sys.executable, "-m", "codist", "init", "demo"], ROOT
+            )
+        )
+
+    def test_read_only_next_is_not_isolated(self) -> None:
+        self.assertFalse(
+            closure._needs_isolation([sys.executable, "-m", "codist", "next"], ROOT)
+        )
+
+
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

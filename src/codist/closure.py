@@ -298,6 +298,10 @@ def _needs_isolation(argv: Sequence[str], root: str | Path | None = None) -> boo
         return False
     if argv[2] == "codist.ledger" and argv[3] == "rotate" and "--root" not in argv:
         return True
+    if argv[2] in ("codist", "codist.__main__") and argv[3] == "init":
+        # AC-127 的验收命令 `codist init demo` 会建目录与 OWNERS.json；在真实仓库里
+        # 跑会留下空目录（git 看不见），让 `sources check` 按新项目报 306 个问题。
+        return True
     if "--write" in argv:
         return True
     base = Path(root) if root is not None else Path.cwd()

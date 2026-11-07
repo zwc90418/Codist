@@ -41,3 +41,39 @@
   `test_owner_handover` 的 `prd` 移交改指 `DRW-0015/T05`、`test_artifact_review` 把
   `reviews/<id>.rev<n>.review.json` 认作评审证据。
 
+## D2（按图施工 T01…T08，2026-11-07T19:05→20:46）
+
+- DSH session：`session-8be37c4d-0332-448e-a049-4f4891ccf814`；prompt `dispatch/M5/D2/prompt.md`
+  （图纸 rev2 `3a2117ba…`，基线 `8e8a6ed`/账本 188，顺序 T01→T04→T02→T03→T05→T06→T07→T08，codex high）
+- 产物：`src/codist/{next,next_model,bootstrap,impact_prd,__main__}.py` 5 个新模块、
+  `prd/claims/claims_store/impact/checklist/prd_registration/prd_schema` 7 个既有模块扩展、
+  `pyproject.toml` 加 `[project.scripts] codist`、40 个新测试文件、
+  `dispatch/DRW-0015/T01…T08/receipt.md`、`dispatch/M5/D2/{report.md,DONE.md,codex-r1..r4,r4-verify.md}`
+- 收据：7 条 AC 的 `steps[].run` 全部实跑 0 退出（`logs/tasks-final.log`、T08 见 `logs/e2e.log`）；
+  全量 `Ran 2260 tests … OK` 无 skip；12 条整轮门禁 0；`drawing check --stage list` **严格门 2→0**；
+  `reqdiscuss/codist/claims.json` sha256 前后 `875a35f4…` 未变。
+- codex：P1 5→3→2→1、P2 3/3/3/2，逐条修复；第 4 轮后定点复核 `codex-r4-verify.md` 为 **0/0/0**。
+  第 1 轮的 P1 是**真棘轮绕过**（`load_baseline` 曾把派生能力整批放行），已改成 8 条显式清单，
+  并要求"真实 AC + 已注册图纸 task + 图内模块 + `capability_claim_issues`"四条同时成立。
+
+## D2 督导复核（2026-11-07T21:0x→21:2x，督导）
+
+- 独立复跑（不信报告）：12 条门禁全 0（`prd/arch` 需带文件参数）；全量 **2260 tests OK、0 skip**；
+  `drawing check --stage list drawings/DRW-0015.md` = 0（严格）；`claims.json` sha256 仍 `875a35f4…`；
+  `git diff --exit-code` 对 `prd arch drawings docs reviews reqdiscuss ledger` 全 0。
+- 棘轮反证（我自己写的探针，不借 worker 的测试）：清单 8 项在基线内；凭空注入
+  `cli:codist.next#check` / `cli:codist.__main__#frobnicate` / `cli:codist.next_extra` 三项，
+  `unclaimed_capabilities` 逐条拒（`E_DELIVERABLE_NO_REQ`），真实 332 项未认领 **0**。
+- 复核中**自己踩到两个真缺陷**（都不是 worker 的施工范围，但都在"冷启动"主题上）：
+  1. `closure check --milestone M5` 会**在真实仓库根**跑 AC-127 的 `codist init demo` 证据命令，
+     留下空目录 `reqdiscuss/demo/`（git 看不见，`sources check` 随后按新项目报 306 个问题，
+     `test_contract_e2e` 两个用例因此转红）。修：`_needs_isolation` 把 `-m codist init` 判为会写工作树
+     → 进整仓临时副本跑；补 `test_closure_isolation.InitIsolationTest`。
+  2. `codist init demo` 之后 `next` 直接报 `E_LEDGER`（退 3）：`init` 按 AC-127 不写事件，
+     而 `next._events` 把"目录在、当前段不在"当成损坏。修：无 `current.jsonl`/`HEAD.json`/`archive/`
+     的空骨架按"零事件"处理，真空损坏（段里不是合法 JSON）仍退 3；补两条测试。
+- 待裁决（worker 在 `report.md` §7 提出）：`checklist.py` 的 `M5_DERIVED_CAPABILITIES` 8 项显式清单
+  是冻结基线之外的第二条入口。裁定：**M5 接受**（施工边界不许改 `docs/**`；清单不随枚举增长、
+  四条校验缺一不加、未列出的新能力照常被棘轮拒），并把"迁回 `docs/capability-baseline.json` 并升
+  `frozen_at`"记为 M6 欠账（owner supervisor，due M6）。
+

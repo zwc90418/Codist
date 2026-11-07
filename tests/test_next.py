@@ -13,6 +13,7 @@ from io import StringIO
 from pathlib import Path
 
 from codist import next as next_cli
+from codist.ledger_store import Ledger
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -92,6 +93,44 @@ class NextCliTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("阶段: prd", result.stdout)
             self.assertIn("阻塞原因:", result.stdout)
+
+    def test_init_skeleton_with_empty_ledger_still_reports_prd_stage(self) -> None:
+        # AC-127 的骨架不写账本事件（ledger/ 目录在、当前段不在）。
+        # 空骨架必须被当成"还没有事件"，而不是"账本损坏"。
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            env = os.environ.copy()
+            env["PYTHONPATH"] = str(ROOT / "src")
+            env["PYTHONIOENCODING"] = "utf-8"
+            env["PYTHONUTF8"] = "1"
+            created = subprocess.run(
+                [sys.executable, "-m", "codist", "init", "demo"],
+                cwd=root,
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=60,
+                check=False,
+            )
+            self.assertEqual(created.returncode, 0, created.stderr)
+            self.assertTrue((root / "ledger").is_dir())
+            self.assertFalse(Ledger(root).path.exists())
+
+            result = _run((), cwd=root)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("阶段: prd", result.stdout)
+
+    def test_corrupt_ledger_still_exits_three(self) -> None:
+        # 修复"空骨架"不得顺手放过真损坏：段里不是合法 JSON 必须退 3。
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            (root / "ledger").mkdir()
+            Ledger(root).path.write_text("{not json}\n", encoding="utf-8")
+            result = _run((), cwd=root)
+            self.assertEqual(result.returncode, 3, result.stdout)
+            self.assertIn("E_LEDGER", result.stderr)
 
     def test_main_returns_zero_and_writes_nothing(self) -> None:
         buffer = StringIO()

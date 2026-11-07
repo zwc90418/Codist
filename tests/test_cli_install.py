@@ -4,8 +4,8 @@
 来自宿主解释器（venv 用 ``--system-site-packages``）。安装后清空 ``PYTHONPATH``、
 离开仓库根，比较 ``codist --help`` 与 ``python -m codist --help`` 的首行与退出码。
 
-如果宿主 venv 里没有 setuptools（离线环境装不出构建后端），测试只能 skip；那表示
-“未证明”，不是通过。
+如果宿主 venv 里没有 setuptools（离线环境装不出构建后端），测试按失败处理：
+"未证明"不能冒充通过，也不能以 skip 换绿。
 """
 
 from __future__ import annotations

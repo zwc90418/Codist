@@ -415,6 +415,22 @@ class Ledger:
 def events(root: str | Path = ".") -> list[dict[str, Any]]:
     return Ledger(root).events()
 
+
+def empty_skeleton(root: str | Path = ".") -> bool:
+    """``codist init`` 建的空骨架：``ledger/`` 在，但一条事件都没写过（AC-127）。
+
+    只读消费者（如 ``codist.next``）要能把这种骨架当成"零事件"，而不是当成
+    "当前段缺失"的损坏账本；有 ``HEAD``、归档段或当前段时一律不算空骨架，
+    交回 :class:`Ledger` 按损坏拒绝。
+    """
+    directory = Path(root) / "ledger"
+    return (
+        directory.is_dir()
+        and not (directory / "current.jsonl").is_file()
+        and not (directory / "HEAD.json").exists()
+        and not (directory / "archive").exists()
+    )
+
 def last(root: str | Path = ".") -> dict[str, Any] | None:
     return Ledger(root).last()
 

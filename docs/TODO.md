@@ -35,6 +35,32 @@
 >
 > 下一步：施工轮 D2（DSH 新会话施工 + codex `gpt-6-astra`/high 评审）按 `DRW-0015` 的 T01–T08 施工；施工第一条是 AC-69 分级，用来收掉上面的严格门豁免。
 
+## M5 施工结果（2026-11-07，D2 完成 + 督导复核，已提交）
+
+> D2 session `session-8be37c4d-0332-448e-a049-4f4891ccf814`，按 `DRW-0015` rev2 施工 T01–T08。
+> 新增 5 个模块（`next`/`next_model`/`bootstrap`/`impact_prd`/`__main__`），扩 7 个既有模块，`pyproject.toml` 加
+> `[project.scripts] codist`；7 条 AC 的 `steps[].run` 全部实跑 0；收据 `dispatch/DRW-0015/T01…T08/receipt.md`。
+>
+> 督导独立复跑：全量 **2260 tests OK / 0 skip**；12 条门禁全 0；`drawing check --stage list drawings/DRW-0015.md`
+> **严格门 0**（`--no-strict` 豁免的自然收口条件已满足，见 `dispatch/M5/D1/strict-waiver.md`）；
+> `claims.json` sha256 `875a35f4…` 未变；`git diff` 对 `prd/arch/drawings/docs/reviews/reqdiscuss/ledger` 全 0。
+> 提交 **`182822c`**（D2 内容）+ **M5.3**（督导修的两处缺陷，见下）。
+>
+> codex 四轮 P1 5→3→2→1、P2 3/3/3/2，第 4 轮后定点复核 0/0/0。第 1 轮那条 P1 是真棘轮绕过
+> （`load_baseline` 曾把派生能力整批放行），已改成 8 条显式清单 + 四重校验；督导另用自写探针反证
+> （注入 `next#check` 等三项均被 `E_DELIVERABLE_NO_REQ` 拒，真实 332 项未认领 0）。
+>
+> 复核中督导自己踩到并修掉两个缺陷（都在"冷启动"主题上，非 worker 范围）：
+> ① `closure check` 在真实仓库根跑 AC-127 的 `codist init demo`，留下 `reqdiscuss/demo/` 空目录，
+> 让 `sources check` 变红（`test_contract_e2e` 两个用例）→ `_needs_isolation` 判 `-m codist init` 隔离；
+> ② `init` 之后 `next` 报 `E_LEDGER` 退 3（`init` 按 AC-127 不写事件）→ 空骨架按"零事件"处理，
+> 真损坏（段里非 JSON）仍退 3。
+
+| M5 复核期新增欠账（M6） | 内容 | 到期 | 验收方式 |
+|---|---|---|---|
+| **能力基线第二入口** | `src/codist/checklist.py::M5_DERIVED_CAPABILITIES` 是冻结 `docs/capability-baseline.json` 之外的显式增量清单（施工边界不许改 `docs/**`）。M5 接受，但冻结快照事实上"变相增长"且无账本事件 | M6 | 迁回 `docs/capability-baseline.json` 并升 `frozen_at` + 账本留痕；迁移后删掉 `checklist.py` 的清单，棘轮测试保持"未列出的新能力被拒" |
+| **75 条 REQ 建议拆分** | `reviews/PRD-0001.rev22.review.json` 的 atomicity 判定里 75 条 `split`（owner supervisor、due M6），27 条 `keep` | M6 | 按 M6 评审机器化一并裁决；拆分要落成 PRD 下一版，不得只留在评审记录里 |
+
 | M5 期间发现的新缺口（不在 rev20 里，M5 修） | 现象 | 到期 | 验收方式 |
 |---|---|---|---|
 | **影响面 hold 自锁** | 记录判 `minor` 且 `affected.milestones` 非空时，`milestones confirm` 被自己挡住：`check_hold` 不看四条通道，通道① 只在 `impact status` 里显示「可用」；通道④ 在 confirm 点位拿不到 milestone，永远匹配不上。任何 `minor` 改动都无法重确认里程碑 | M5 | 回归：`minor` + 受影响里程碑时 `milestones confirm` 必须能确认，受影响里程碑改由 `milestone_close` 挡；`impact status` 的通道可用性与 `check_hold` 同源；补测试 |
@@ -44,7 +70,9 @@
 
 > 为什么不在 PRD 里先改：这六处改写会让四张**已收口**的图按 REQ-66 判失效（`prd_revision scan`
 > 报 `E_PRD_HASH_MISMATCH`），而那四张图并没有实现新判据——重钉等于让它们声称尚未证明的验收。
-> 正确顺序是：M5 先实现新行为 → 再改对应 AC → 再重钉被命中的图，届时它们真能证明。
+> 正确顺序是：先实现新行为 → 再改对应 AC → 再重钉被命中的图，届时它们真能证明。
+> **落点顺延 M6**（2026-11-07 督导裁定）：D2 只按 `DRW-0015` 施工，六处收紧不在其 7 条 AC 内；
+> 改 AC 要重新走「评审 → PRD 注册 → 重钉图」，与 M6 评审机器化同一批做，避免二次重落版。
 > 撤回记录：PRD rev21（`e3570cc6…`）只做减法，rev20 的六条新需求与锚点判定不变。
 
 | AC | 现在的判据 | M5 要收紧成 | 落的时候要重钉的图 |

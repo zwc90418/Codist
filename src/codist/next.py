@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
-from . import drawing_parse, prd_parse, review_placeholder
+from . import drawing_parse, ledger_store, prd_parse, review_placeholder
 from .arch_schema import parse as parse_arch
 from .drawing_schema import drawing_hash
 from .ledger_core import LedgerError
@@ -38,6 +38,10 @@ class NextError(RuntimeError):
 
 
 def _events(root: Path) -> list[dict[str, Any]]:
+    # ``codist init`` 建的空骨架不写账本事件（AC-127）：按"零事件"处理，
+    # 只有真损坏（有 HEAD/归档段却缺当前段、段里非 JSON）才拒绝。
+    if ledger_store.empty_skeleton(root):
+        return []
     try:
         return list(Ledger(root).verified_events())
     except (LedgerError, OSError, ValueError) as exc:
