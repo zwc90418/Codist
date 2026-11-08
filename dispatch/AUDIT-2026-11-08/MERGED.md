@@ -90,3 +90,16 @@ D1（入口补全并加"与 python -m 等价"的测试）、D2（运行器白名
 - 每条都要有"抽掉判据函数后该码消失"的变异测试；
 - 批 1 完成后，用**同一套 27 份讨论 + 禁用工具源码**重跑一次冷启动（run3），验收标准：四件产物注册，且**独立评审能给出 pass 或 pass-with-notes**；
 - 在此之前，"能用"这个词不许出现在任何汇报里。
+## 附录：修复轮开工时当场撞到的三条（2026-11-08）
+
+不是新审查，是本轮施工亲手复现的，补进批 1 的清单：
+
+| 编号 | 现象 | 证据 |
+|---|---|---|
+| **N1** | `major` 判定下，通道④（operator 授权）在 `milestone_confirm` **不可达**：`grant_allows` 只在给了 `milestone` 时才匹配，而 `milestones.confirm` 调 `check_hold` 时没传里程碑 → 授权写了也白写 | 写 `arch/grants/GRANT-001.json`（scope.milestones=[M6]）后 `impact status` 仍报「0 条未过期授权」；`grant_allows(grants)` 返回 None，`grant_allows(grants, milestone="M6")` 返回记录 |
+| **B3 复现** | PRD 内容一改，`prd confirm` 直接 `ConfirmationMismatch`，只能删掉 confirmation 块再重签 | 本轮 rev22→rev23 就是删块 + 重新 `prd confirm` 才过 |
+| **A2 复现** | 校验器硬性要求 `confirmation.by == "operator"`，非操作员的签署**无法表达** | 先写 `by: supervisor` → `E_FIELD_OUT_OF_RANGE /confirmation/by: PRD 只能由 operator 确认` |
+
+因此本轮的影响面等级按「无任何下游制品受影响（affected 全空）」判为 `minor`（major 的前提是"未完工制品必须重钉"，
+本对没有任何未完工制品）；机器给的 major 是缺记录时的 fail-closed 默认，不是事实。该判断与理由写进了
+`arch/impacts/PRD-0001.rev23__ARCH-0001.rev9.json`。
