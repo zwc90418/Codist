@@ -1,0 +1,51 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [],
+    "modules": []
+  },
+  "at": "2026-11-08T11:02:08+08:00",
+  "capability_ref": "dispatch/AUDIT-2026-11-08/impact-authorization.md#授权来源",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "07b8869f80ce68d4242e98669f4c981d0f5a4319224fc14ecd96f96e85d9db06",
+        "revision": 8
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "3254721276086dc0114df0cc8bb7d4e88457a9878a095e89f8b9804b9efda436",
+        "revision": 9
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "bf1a653ac4373ed6eafcbf9db95fa737fec73665b4ed761acead038fbaeadf4d",
+    "summary": "PRD rev23 + ARCH rev9：新增 7 条需求/7 条验收；无任何已注册图纸或模块承载它们，affected 为空",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 9,
+    "prd_id": "PRD-0001",
+    "prd_rev": 23
+  },
+  "rationale": "按三档定义：没有下游制品需要重钉（affected 全空），既有 REQ/AC 语义未变，ARCH 只改 pin。定为 minor 而不是 major：major 的前提是『未完工制品必须重钉』，本对没有任何未完工制品。等级是人的判断，机器的 major 是缺记录时的 fail-closed 默认。",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

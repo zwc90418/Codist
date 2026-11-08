@@ -7203,6 +7203,139 @@
       "text": "本轮确认 `codist prd confirm` 是升版重签的唯一路径：必须重算当前需求与验收的内容摘要并写入 confirmation，不改被确认内容；同一内容重复确认必须幂等；摘要与待确认内容不符时必须拒绝，不得签入不一致的摘要。",
       "verdict": "prd"
     },
+    "codist/2026-11-08-audit-gaps#01#c01": {
+      "anchor": "codist/2026-11-08-audit-gaps#01",
+      "digest": "8b076f91b877bba9",
+      "note": "审查来源与判定过程，不是需求",
+      "reason": "审查来源与判定过程，不是需求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-audit-gaps#02#c01": {
+      "anchor": "codist/2026-11-08-audit-gaps#02",
+      "digest": "77820d4ad0f2b7b0",
+      "note": "评审记录可核（可核的一半）",
+      "target": "REQ-108",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#02#c02": {
+      "anchor": "codist/2026-11-08-audit-gaps#02",
+      "digest": "2498f1c0f5893597",
+      "note": "评审记录可核（可核的一半）",
+      "target": "REQ-108",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#03#c01": {
+      "anchor": "codist/2026-11-08-audit-gaps#03",
+      "digest": "2bc318979545cab1",
+      "note": "签名身份绑定",
+      "target": "REQ-109",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#03#c02": {
+      "anchor": "codist/2026-11-08-audit-gaps#03",
+      "digest": "621c139319852c9b",
+      "note": "签名身份绑定",
+      "target": "REQ-109",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#03#c03": {
+      "anchor": "codist/2026-11-08-audit-gaps#03",
+      "digest": "710b11db287dddc9",
+      "note": "签名身份绑定",
+      "target": "REQ-109",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#04#c01": {
+      "anchor": "codist/2026-11-08-audit-gaps#04",
+      "digest": "e2e1c45d97c0d5fe",
+      "note": "豁免与授权入账",
+      "target": "REQ-110",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#05#c01": {
+      "anchor": "codist/2026-11-08-audit-gaps#05",
+      "digest": "caa3c59221dd21db",
+      "note": "升版重签可用",
+      "target": "REQ-111",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#05#c02": {
+      "anchor": "codist/2026-11-08-audit-gaps#05",
+      "digest": "87009ec510409b17",
+      "note": "升版重签可用",
+      "target": "REQ-111",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#05#c03": {
+      "anchor": "codist/2026-11-08-audit-gaps#05",
+      "digest": "446efcc50bf9cd46",
+      "note": "升版重签可用",
+      "target": "REQ-111",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#06#c01": {
+      "anchor": "codist/2026-11-08-audit-gaps#06",
+      "digest": "4692d0cf34bf74a0",
+      "note": "AC 可解析门 fail-closed",
+      "target": "REQ-112",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#07#c01": {
+      "anchor": "codist/2026-11-08-audit-gaps#07",
+      "digest": "3f1d2a241ed0bc3e",
+      "note": "入口必须有生产者",
+      "target": "REQ-113",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#07#c02": {
+      "anchor": "codist/2026-11-08-audit-gaps#07",
+      "digest": "c497dc4b31554b3e",
+      "note": "入口必须有生产者",
+      "target": "REQ-113",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#08#c01": {
+      "anchor": "codist/2026-11-08-audit-gaps#08",
+      "digest": "291cb644708b4bbf",
+      "note": "上游只认已注册版本",
+      "target": "REQ-114",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#09#c01": {
+      "anchor": "codist/2026-11-08-audit-gaps#09",
+      "digest": "15b79763daf30e67",
+      "note": "本轮不做：评审细节留 M6，批 2/批 3 顺延",
+      "reason": "本轮不做：评审细节留 M6，批 2/批 3 顺延",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-audit-gaps#09#c02": {
+      "anchor": "codist/2026-11-08-audit-gaps#09",
+      "digest": "36f623a1fb4b3886",
+      "note": "本轮不做：评审细节留 M6，批 2/批 3 顺延",
+      "reason": "本轮不做：评审细节留 M6，批 2/批 3 顺延",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-audit-gaps#09#c03": {
+      "anchor": "codist/2026-11-08-audit-gaps#09",
+      "digest": "195edc4e0c4eb182",
+      "note": "本轮不做：评审细节留 M6，批 2/批 3 顺延",
+      "reason": "本轮不做：评审细节留 M6，批 2/批 3 顺延",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-audit-gaps#09#c04": {
+      "anchor": "codist/2026-11-08-audit-gaps#09",
+      "digest": "c1a8562688ec012f",
+      "note": "本轮不做：评审细节留 M6，批 2/批 3 顺延",
+      "reason": "本轮不做：评审细节留 M6，批 2/批 3 顺延",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-audit-gaps#09#c05": {
+      "anchor": "codist/2026-11-08-audit-gaps#09",
+      "digest": "44695d3403351296",
+      "note": "本轮不做：评审细节留 M6，批 2/批 3 顺延",
+      "reason": "本轮不做：评审细节留 M6，批 2/批 3 顺延",
+      "verdict": "out_of_scope"
+    },
     "codist/DRAWING.draft#01#c01": {
       "anchor": "codist/DRAWING.draft#01",
       "basis": "section",

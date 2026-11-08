@@ -1058,6 +1058,51 @@
       "title": "升版重签：prd confirm 重算摘要",
       "verdict": "prd"
     },
+    "codist/2026-11-08-audit-gaps#01": {
+      "reason": "背景与判定过程：说明三路审查与操作员的取舍，本身不是需求",
+      "title": "审查来源与判定",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-audit-gaps#02": {
+      "target": "REQ-108",
+      "title": "评审记录必须可核",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#03": {
+      "target": "REQ-109",
+      "title": "签名身份必须绑定",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#04": {
+      "target": "REQ-110",
+      "title": "豁免与占位必须入账",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#05": {
+      "target": "REQ-111",
+      "title": "升版重签必须可用",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#06": {
+      "target": "REQ-112",
+      "title": "AC 可解析门不得因缺源码树关闭",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#07": {
+      "target": "REQ-113",
+      "title": "入口必须有生产者",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#08": {
+      "target": "REQ-114",
+      "title": "上游事实只认已注册版本",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#09": {
+      "reason": "明确取舍：评审细节能力留 M6 重新设计；批 2/批 3 条目本轮不做，理由见正文",
+      "title": "本轮不做",
+      "verdict": "out_of_scope"
+    },
     "codist/DRAWING.draft#01": {
       "group": "G21",
       "target": "REQ-21",

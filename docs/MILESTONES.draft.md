@@ -11,7 +11,7 @@
 | M3 | 施工闭环 | 任务都还停在 pending | 一个任务能走到 completed（假 worker）；PRD 评审的语义结论可复核 | 17 |
 | M4 | 设计链闭环与评审占位 | 任务到 completed 就停住，架构与里程碑还没有门 | PRD、架构、里程碑与图纸四段在架构约束下闭环；注册前有可枚举的评审占位；整轮离线可复跑 | 12 |
 | M5 | 冷启动缺口修复 | 有工具链，但从空目录开不了工，下一步只能撞门禁去试 | 空目录 → PRD → 架构 → 里程碑 → 第一张图全程不撞门禁跑通；`next`/`init`/统一入口/`prd confirm`/`claims` 增量合并/PRD 侧影响候选可用 | 7 |
-| M6 | 评审机器化与接入汇报 | 评审仍是人工占位，只有源码没有交付形态 | 同一任务被评审收口到 accepted，争议按三段走完；新项目只凭 skill 就能接入并跑完整个流程 | 15 |
+| M6 | 评审机器化与接入汇报（含 2026-11-08 审查的 7 条 P0） | 评审仍是人工占位，只有源码没有交付形态 | 同一任务被评审收口到 accepted，争议按三段走完；新项目只凭 skill 就能接入并跑完整个流程 | 15 |
 
 划分是图纸的输入：确认之后由校验器写 `docs/plan.milestones.json`，图纸的 `milestone`
 只能是这里面已确认的一个。
@@ -46,8 +46,8 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
   "schema": "codist/milestones@2",
   "prd": {
     "id": "PRD-0001",
-    "rev": 22,
-    "hash": "82003cb6fdc931402b3ea2f7d29ce8431cd28e5fc82e1197a854c4171216e1de"
+    "rev": 23,
+    "hash": "e5ee2b5ae44c22ebccffa20342119360e9e20b47e14b5cec81a6a33e65e7fa5b"
   },
   "milestones": [
     {
@@ -218,14 +218,21 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
         "REQ-30",
         "REQ-31",
         "REQ-33",
-        "REQ-57"
+        "REQ-57",
+        "REQ-108",
+        "REQ-109",
+        "REQ-110",
+        "REQ-111",
+        "REQ-112",
+        "REQ-113",
+        "REQ-114"
       ]
     }
   ],
   "arch": {
     "id": "ARCH-0001",
-    "rev": 8,
-    "hash": "07b8869f80ce68d4242e98669f4c981d0f5a4319224fc14ecd96f96e85d9db06"
+    "rev": 9,
+    "hash": "3254721276086dc0114df0cc8bb7d4e88457a9878a095e89f8b9804b9efda436"
   },
   "scale_hint": {
     "mode": "percent",
@@ -234,5 +241,4 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
     "derived_count": 6,
     "rationale": "107 条 REQ 按平均 17% 推导出 6 个里程碑（ceil(100/17)=6）；X% 只用于推导个数，不是每个里程碑的硬指标：实际切成 M1 32 / M2 24 / M3 17 / M4 12 / M5 7 / M6 15 条。"
   }
-}
-```
+}```

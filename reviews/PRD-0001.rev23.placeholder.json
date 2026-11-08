@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "e5ee2b5ae44c22ebccffa20342119360e9e20b47e14b5cec81a6a33e65e7fa5b",
+    "id": "PRD-0001",
+    "kind": "prd",
+    "rev": 23
+  },
+  "at": "2026-11-08T10:59:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：PRD PRD-0001 rev23 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/PRD-0001.rev23.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "rev23 落的是 2026-11-08 三路审查的 P0 修复需求（评审记录可核、签名身份、豁免入账、升版重签、AC 可解析门、入口生产者、上游事实）；评审细节能力仍留 M6，本版按占位处理，不冒充已评审。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M6"
+}

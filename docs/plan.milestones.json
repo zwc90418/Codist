@@ -1,8 +1,8 @@
 {
   "arch": {
-    "hash": "07b8869f80ce68d4242e98669f4c981d0f5a4319224fc14ecd96f96e85d9db06",
+    "hash": "3254721276086dc0114df0cc8bb7d4e88457a9878a095e89f8b9804b9efda436",
     "id": "ARCH-0001",
-    "rev": 8
+    "rev": 9
   },
   "milestones": [
     {
@@ -59,9 +59,9 @@
     }
   ],
   "prd": {
-    "hash": "82003cb6fdc931402b3ea2f7d29ce8431cd28e5fc82e1197a854c4171216e1de",
+    "hash": "e5ee2b5ae44c22ebccffa20342119360e9e20b47e14b5cec81a6a33e65e7fa5b",
     "id": "PRD-0001",
-    "rev": 22
+    "rev": 23
   },
   "requirement_milestone": {
     "REQ-01": "M1",
@@ -82,7 +82,14 @@
     "REQ-105": "M5",
     "REQ-106": "M5",
     "REQ-107": "M5",
+    "REQ-108": "M6",
+    "REQ-109": "M6",
     "REQ-11": "M6",
+    "REQ-110": "M6",
+    "REQ-111": "M6",
+    "REQ-112": "M6",
+    "REQ-113": "M6",
+    "REQ-114": "M6",
     "REQ-12": "M6",
     "REQ-13": "M6",
     "REQ-14": "M6",
