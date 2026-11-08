@@ -1,0 +1,204 @@
+---
+name: codist-flow
+description: 用 codist 施工链把需求讨论做成一整条可执行链（init 骨架 → PRD → 注册 → 架构 → 注册 → 里程碑 → 确认 → 施工图纸），每一步都过机器门禁。当用户要求「把需求文档做成 PRD」「生成架构设计」「划分里程碑」「写施工图纸」「跑一遍 codist 流程」时使用。
+---
+
+# codist 施工链
+
+这条链的目的：让「需求」变成**可施工、可验证、可收口**的东西。
+每个阶段的产出都必须**注册**；下游只认已注册的上游。没注册的东西等于不存在。
+
+## 三条铁律
+
+1. **账本只由工具写**：`ledger/current.jsonl` 一行都不许手改、不许手写事件。
+2. **注册表只由校验器写**：`prd/REGISTRY.json`、`drawings/REGISTRY.json`、`docs/plan.milestones.json` 都是命令的产物。
+3. **不跳步**：上一阶段没注册成功，不进下一阶段。想绕过门禁就停下来问用户。
+
+## 现在到哪了：`codist next`
+
+任何时候都可以问工具「我在哪、下一步做什么、被什么挡住」：
+
+```bat
+codist next
+```
+
+它只读账本与注册事实，输出当前阶段、唯一建议动作、该加载的 skill、以及该阶段还缺的制品（一次列全，不是撞一个报一个）。
+它不写账本、不猜阶段。卡住时先跑它。
+
+## 开工前（空目录）
+
+```bat
+codist init <项目名>
+codist sources init --project <项目名>
+```
+
+- `init` 造骨架：`prd/ arch/ drawings/ docs/ reviews/ dispatch/ ledger/ reqdiscuss/<项目名>/` 与 `OWNERS.json`。幂等，重复执行不改已有文件，不写账本事件。
+- `sources init` 在 `reqdiscuss/<项目名>/coverage.json` 生成锚点骨架：需求文档里每个 `##` 小节就是一个锚点。
+
+> `codist doctor` 是**工具仓库自检**，它要求当前目录有 `src/`。在施工项目里跑会报
+> `E_DOCTOR_MISSING: repository: src/` —— 这是预期的，不是你的问题，忽略即可。
+
+## 阶段 1：PRD
+
+**输入**：`reqdiscuss/<项目名>/*.md`（唯一输入源）
+**产出**：`prd/PRD-0001.md`，正文后面跟一个 ` ```json ` 机器块，`"schema": "codist/prd@2"`
+
+步骤：
+
+1. 逐条读需求文档，把每个锚点判定成三种之一，写进 `coverage.json`：
+   - `"verdict": "prd"` —— 要落成需求
+   - `"verdict": "to_prd"` —— 留待后续补成需求（必须写 `target`）
+   - `"verdict": "out_of_scope"` —— 明确不做（**必须写理由**，没记录的取舍下一轮会被当成漏掉）
+2. 写 PRD 机器块：`requirements[]`（每条含 `source_refs` 回指锚点）、`acceptance[]`（每条含可执行的 `verify`）、`out_of_scope[]`。
+3. 过门禁：
+
+```bat
+codist sources baseline --write
+codist sources check --prd prd/PRD-0001.md
+codist prd check prd/PRD-0001.md
+codist prd register prd/PRD-0001.md
+```
+
+**通过判据**：两条命令都 exit 0。`E_SRC_COVERAGE_OPEN` = 还有锚点没判定，回去补 `coverage.json`，**不要**改 PRD 迁就门禁。
+
+**改了内容之后重签**：PRD 的 `confirmation` 绑的是需求与验收的内容摘要，正文一改摘要就失效。重签用：
+
+```bat
+codist prd confirm prd/PRD-0001.md
+```
+
+它只重算摘要并写 `confirmation`，**不改**被确认的内容；同一内容重复确认幂等。（已注册版本要改内容，仍然要走升版与影响面，不是只重签。）
+
+## 阶段 2：架构设计
+
+**输入**：已注册的 PRD
+**产出**：`arch/ARCH-0001.md`，机器块 `"schema": "codist/arch@3"`
+
+架构必须回答六件事（缺一条就会被评审打回）：
+
+| 设计点 | 写什么 |
+|---|---|
+| 语言与运行时 | 选什么、为什么、版本底线 |
+| 复用 | 用哪些成熟框架/开源件；**不重复造轮子，能复用的绝不自行开发** |
+| 前后端边界 | 谁渲染、谁持有状态、接口在哪 |
+| API 框架 | 协议、路由风格、错误模型 |
+| 扩展点 | 新能力接进来时改哪里、不改哪里 |
+| 分层 | 每层的职责与依赖方向（不得成环） |
+
+```bat
+codist arch check arch/ARCH-0001.md
+codist arch register arch/ARCH-0001.md
+```
+
+**通过判据**：exit 0。架构一旦注册，后续图纸必须钉住它的 `rev` 与 `hash`。
+
+## 阶段 3：里程碑
+
+**输入**：PRD + 已注册的 ARCH
+**产出**：`docs/MILESTONES.draft.md` → `docs/plan.milestones.json`
+
+1. 写草案：每个里程碑一段，写清归它负责的 REQ 集合、为什么这么切、收口时要证明什么。
+2. 草案里每个 REQ 只能归属一个里程碑，且**全部 REQ 都要有归属**（数量按你手上 PRD 的实际数）。
+
+```bat
+codist milestones check --root .
+codist milestones confirm --root .
+codist plan --write
+codist plan --check
+```
+
+**通过判据**：四条都 exit 0。
+
+## 阶段 4：施工图纸
+
+**输入**：已注册的 PRD + ARCH + 已确认的里程碑表
+**产出**：`drawings/DRW-0001.md`，机器块 `"schema": "codist/drawing@6"`
+
+一张图只回答：**怎么接、交付什么、怎么证明**。不写业务解释，不写"计划做"。
+
+必写字段（顺序就是写作顺序）：
+
+1. `scope`：本图认领的 REQ / AC（不要在一张图里假装覆盖整份 PRD）
+2. `layers` / `modules`：哪几层、谁负责什么；`path_prefix` 只是模块→路径映射
+3. `tasks` / `depends_on`：先画拓扑，`entry` 是唯一无依赖任务
+4. 每个任务三件套：`deliverables`（交付物）、`expected`（可判定断言）、`must_not`（语义禁区）
+5. `steps`：每步一条 `run{id, cmd, expect_exit}`，先写能红的测试再写实现
+6. `done_when.evidence`：收集步骤；`fail` 写"看着绿但不算过"的反例
+7. `entrypoints` / `wiring`：每条接线要有 e2e + 反例
+8. `arch` pin：写 `{"id": "ARCH-0001", "revision": <已注册 rev>, "hash": "<已注册 hash>"}`
+
+```bat
+codist drawing check drawings/DRW-0001.md --stage list
+codist drawing check drawings/DRW-0001.md
+```
+
+**通过判据**：全部 exit 0。`--stage list` 只做结构校验（不写盘、不要求签名），`full` 会跑证据命令并通过后才落产物。
+
+## 退出码的含义
+
+| 码 | 意思 | 你该做的 |
+|---|---|---|
+| 0 | 通过 | 进下一步 |
+| 2 | 判据拒绝 / 输入不合法 | 读 **stderr 首行**的 `E_*` 码，按码改产物，重跑 |
+| 3 | 用法错误 | 命令写错了，看 `--help` |
+
+## 卡住怎么办
+
+- 同一个错误码连撞 **3 次**：停下，写 `docs/blocked.md`（命令、原始报错、已试过的三条改法），然后报告用户。
+- 门禁要求某种字段但需求文档里没说：**不要编**。记进 `docs/blocked.md` 的「需求缺口」一节，报告用户。
+- 任何时候都不许：改账本、手写 REGISTRY、`--force` 绕过、把门禁命令从证据里删掉。
+
+## 每阶段结束时汇报三行
+
+```
+阶段：<PRD/ARCH/里程碑/图纸>  状态：<注册成功/卡住>
+命令：<最后一条命令>  退出码：<0/2/3>
+下一步：<继续/等用户决定的事>
+```
+
+## 验收要写成「正反两例」（2026-11 起）
+
+一条验收只允许三种形态：`command`（只读命令 + 期望退出码）、`file`（路径 + 包含串）、
+`manual`（真判不了时才用，且要写清谁判、何时判）。**要表达「合法必须过、非法必须拒」时，
+用 `cases`**：
+
+```json
+{"kind": "cases",
+ "setup": ["{python} -m codist.<准备夹具的命令>"],
+ "cases": [
+   {"id": "c1", "cmd": "{python} -m unittest tests.<正例>", "expect_exit": 0},
+   {"id": "c2", "cmd": "{python} -m unittest tests.<反例>", "expect_exit": 0}
+ ]}
+```
+
+硬规则：
+- `setup` 写在**验收级**（不写在 case 里），只跑一次，**必须先于全部 case**；setup 退出码非 0 就不跑任何 case。
+- 每个 case 有唯一编号（`c1`、`c2`…），`criterion` 必须**逐字点名全部编号**，少一个即被拒。
+- 一条验收不得用「单条写命令的退出码」冒充两个判据。
+- **一条验收只能被一个任务整条认领**；认领它的任务，其步骤必须覆盖该验收的**每一个 case**，少一个即「缺覆盖」。
+
+## 注册前的评审记录
+
+四个注册门（PRD / ARCH / 里程碑 / 图纸）在注册前都要求 `reviews/<ID>.rev<n>.placeholder.json`
+或 `reviews/<ID>.rev<n>.review.json`：
+
+- **占位**（placeholder）是债务：允许你先把版本登记进账本，但它不是「评审过」。
+- **评审记录**必须含四事实：`conclusion`（`pass` / `pass-with-notes` / `fail`）、`reviewer`（身份 + 独立性声明）、
+  `at`（带时区）、`scope`（被评对象的 REQ/AC 范围摘要）。缺一项或结论不是 pass 系 → 不得放行。
+- 图纸的**终审**目前还没进派工门（待派工里程碑重做），本轮实验不要假装它已经存在。
+
+## 签名与升版
+
+- `codist prd confirm <file>` 默认签署者是 `agent`；写 `operator` 必须带显式授权来源
+  （`--authorized-by`），否则拒。
+- 内容改过要换签名：用 `prd confirm --resign`（重算摘要、保留旧签名历史、同内容幂等），
+  **不要**手改机器块里的 `confirmation`。
+- 账本里 `confirmed_by`（签署者）与 `validator`（执行写入的工具模块）是两个字段，缺一即拒。
+
+## 图纸声明要说真话
+
+- 每个任务写 `scope.modules` / `scope.path_prefix`、`created`（本任务新建的文件或目录）、`touches`（触发器）。
+- **交付物必须被某个任务的 `created` 覆盖**：夹具、测试、脚本都算交付物；没声明的会被判范围漂移。
+- 证据命令用 `{python} -m ...`（点号模块形态），不许出现盘符、绝对路径、裸 `python`。
+- `steps[].run` 与 `done_when.evidence[]` 要能真的判住 AC，不是「跑绿了就行」。
+
