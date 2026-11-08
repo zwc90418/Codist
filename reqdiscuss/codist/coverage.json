@@ -1133,6 +1133,66 @@
       "title": "本轮不做",
       "verdict": "out_of_scope"
     },
+    "codist/2026-11-09-review-reqs#01": {
+      "reason": "来源与用法说明，不是需求",
+      "title": "来源与用法（不是需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#02": {
+      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+      "title": "验收必须用 cases 表达成对判据",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#03": {
+      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+      "title": "图纸的每一步必须写清红绿意图",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#04": {
+      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+      "title": "组件必须标出它承载的需求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#05": {
+      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+      "title": "图纸必须给出每条中间能力的生产索引",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#06": {
+      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+      "title": "评审必须早于它放行的那个版本注册",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#07": {
+      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+      "title": "步骤不能引用比它更晚才存在的文件",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#08": {
+      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+      "title": "图纸的技术选型不得超出架构已定的范围",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#09": {
+      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+      "title": "同一常量只能有一个权威",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#10": {
+      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+      "title": "被引用的测试与夹具必须有生产者",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#11": {
+      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+      "title": "接线图必须能从入口走到端口",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#12": {
+      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+      "title": "任务的触发器必须如实写",
+      "verdict": "out_of_scope"
+    },
     "codist/DRAWING.draft#01": {
       "group": "G21",
       "target": "REQ-21",
