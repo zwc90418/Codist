@@ -80,7 +80,7 @@ class OwnerHandoverTest(unittest.TestCase):
         self.assertEqual(self.first["drawing_id"], "DRW-0001")
         self.assertEqual(self.second["drawing_id"], "DRW-0002")
 
-    def test_six_shared_modules_resolve_to_0002(self) -> None:
+    def test_six_shared_modules_follow_the_handover_chain(self) -> None:
         second_modules = {module["id"]: module["path_prefix"]
                           for module in self.second["architecture"]["modules"]}
         for module, task in EXPECTED.items():
@@ -94,14 +94,37 @@ class OwnerHandoverTest(unittest.TestCase):
                                  (1, target_drawing, target_task))
                 self.assertEqual(from_first, from_second)
                 # 自持视图：DRW-0014 注册后按 handover 收归 prd / ledger_core（M4.3），
-                # DRW-0015 rev2 再按 handover 收归 prd（M5 的 prd confirm）；其余仍归 0002。
-                # 这是当前注册产物的快照，移交再变时同步改这里。
+                # DRW-0015 rev2 再按 handover 收归 prd（M5 的 prd confirm）；
+                # DRW-0016 注册后 drawing/prd/ledger_core 三个模块整体归 M6 的
+                # T04/T02/T03。这是当前注册产物的快照，移交再变时同步改这里。
+                # 同号任务不串图：承接方读的是 (承接图, 承接任务) 对。
                 self.assertEqual(
                     HANDOVER[module],
-                    {"drawing": ("DRW-0012", "T04"),
-                     "prd": ("DRW-0015", "T05"),
-                     "ledger_core": ("DRW-0014", "T07")}.get(module, ("DRW-0002", task)),
+                    {"drawing": ("DRW-0016", "T04"),
+                     "prd": ("DRW-0016", "T02"),
+                     "ledger_core": ("DRW-0016", "T03")}.get(module, ("DRW-0002", task)),
                 )
+
+    def test_later_registered_handover_wins_on_colliding_task_ids(self) -> None:
+        """同号任务跨图解析必须确定：按注册顺序后写的移交覆盖先写的，任务要和图成对读。
+
+        DRW-0016 的 T02/T03/T04 与 DRW-0015/DRW-0014 的 T02/T05/T04 撞号。若只按
+        task id 解析、或“先注册先赢”，同一个模块会落到不确定的任务上。这里用两条
+        合成移交锁住规则：承接方是 (to_drawing, to_task) 对，注册序最后的图胜出。
+        """
+        first = {"drawing_id": "DRW-0015", "handover": [{
+            "module": "shared", "to_drawing": "DRW-0015", "to_task": "T02",
+            "capability_ref": "synthetic:first"}]}
+        second = {"drawing_id": "DRW-0016", "handover": [{
+            "module": "shared", "to_drawing": "DRW-0016", "to_task": "T02",
+            "capability_ref": "synthetic:second"}]}
+        resolved = handover_map([first, second])["shared"]
+        self.assertEqual((resolved.to_drawing, resolved.to_task), ("DRW-0016", "T02"))
+        self.assertEqual(resolved.capability_ref, "synthetic:second")
+        # 输入顺序就是注册顺序；倒序是确定的另一条结果，不是随机或按 task id 猜。
+        reversed_resolved = handover_map([second, first])["shared"]
+        self.assertEqual((reversed_resolved.to_drawing, reversed_resolved.to_task),
+                         ("DRW-0015", "T02"))
 
     def test_no_module_is_owned_by_both_drawings(self) -> None:
         declaring: dict[str, set[str]] = {}

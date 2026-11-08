@@ -33,14 +33,16 @@ class SubcommandClaimBindingTest(unittest.TestCase):
 class MigratedBaselineRatchetTest(unittest.TestCase):
     """W3：8 项迁回基线文件后，棘轮对真实清单仍为 0，凭空注入仍逐条拒绝。"""
 
-    def test_real_inventory_of_332_has_no_unclaimed_capability(self) -> None:
+    def test_real_inventory_of_337_has_no_unclaimed_capability(self) -> None:
         items, error = checklist.load_baseline(ROOT)
         self.assertEqual(error, "")
         assert items is not None
         inventory = checklist.enumerate_inventory(ROOT)
         baseline = [item["capability"] for item in items]
-        self.assertEqual(len(inventory), 332)
-        self.assertEqual(len(baseline), 332)
+        # DRW-0016 T02/T03 新增 4 个 prd confirm 开关（--by/--authorized-by/--at/--resign），
+        # 已逐条登记进冻结基线；总数与清单都必须跟着涨，不能只改一边。
+        self.assertEqual(len(inventory), 337)
+        self.assertEqual(len(baseline), 337)
         claims = checklist.repo_capability_claims(ROOT)
         self.assertEqual(
             checklist.unclaimed_capabilities(inventory, baseline, claims), []

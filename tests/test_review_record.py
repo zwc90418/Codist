@@ -250,9 +250,11 @@ class ReviewRecordShapeTest(unittest.TestCase):
             root = Path(tmp) / "repo"
             root.mkdir()
             shutil.copytree(ROOT / "prd", root / "prd")
-            # 记录绑定 rev17；DRW-0014 是 rev19 的 M4 图，不属于 rev17 世界。
+            # 记录绑定 rev17；DRW-0014（rev19）、DRW-0015（rev22）、DRW-0016（rev28）
+            # 都是 rev17 之后的世界，钉住的 PRD 版本在临时根里读不到。
             shutil.copytree(ROOT / "drawings", root / "drawings",
-                            ignore=shutil.ignore_patterns("DRW-0014.md", "DRW-0015.md"))
+                            ignore=shutil.ignore_patterns(
+                                "DRW-0014.md", "DRW-0015.md", "DRW-0016.md"))
             (root / "docs").mkdir()
             machine = _prd()
             (root / "prd" / "PRD-0001.md").write_text(

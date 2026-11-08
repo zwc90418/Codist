@@ -1,4 +1,4 @@
-﻿"""AC-82 / REQ-63：公共能力覆盖棘轮（DRW-0013 T01）。
+"""AC-82 / REQ-63：公共能力覆盖棘轮（DRW-0013 T01）。
 
 断言全部离线、确定性：
 
@@ -41,7 +41,7 @@ from tests.support import ROOT
 FIXTURES = ROOT / "tests" / "fixtures" / "capability-trace"
 #: 冻结快照：任何条目的增删改（含 claimed_by/owner/due）都必须同时改这个常量。
 #: 这样“新增能力 + 同步追加基线”不可能悄悄通过，至少会在测试 diff 里留下第二处修改。
-FROZEN_BASELINE_DIGEST = "40a86c7b42f004476ae12b00ad00ddf9ceab401a467aa9bb6cc0783f809d1aae"
+FROZEN_BASELINE_DIGEST = "6e3cac7ed2b73c98430722c7e3608264e0b0f0b9117c46f57418bba224b32dbd"
 
 
 def _json(path: Path) -> dict:

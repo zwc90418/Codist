@@ -905,9 +905,37 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.prd#opt:--at",
+      "claimed_by": "AC-133",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd#opt:--authorized-by",
+      "claimed_by": "AC-133",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd#opt:--by",
+      "claimed_by": "AC-133",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.prd#opt:--fail-on",
       "claimed_by": "AC-68",
       "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd#opt:--resign",
+      "claimed_by": "AC-135",
+      "due": "M6",
       "kind": "cli",
       "owner": "supervisor"
     },
@@ -2334,7 +2362,7 @@
     }
   ],
   "ratchet": {
-    "total": 333
+    "total": 337
   },
   "schema": "codist/capability-baseline@1"
 }
