@@ -259,6 +259,95 @@ def _task_findings(
                 "L1", subject, f"{subject} 实际退出 {actual}，期望 {expect}"))
 
 
+def case_results(ac: Mapping[str, Any], result: Any) -> dict[str, Any]:
+    """REQ-116：一条 ``cases`` 验收的声明 + 执行事实 → 逐条收据与缺口。
+
+    ``ac`` 只含声明（``ac_id`` / ``setup`` / ``cases``）；``result`` 是 io 层跑出来的
+    事实，形如 ``{"setup": [{"cmd", "actual_exit", "output_sha256"}, ...],
+    "cases": {"c1": {"actual_exit", "output_sha256"}, ...}}``。
+
+    判据是 fail-closed 的：setup 任一条非 0 → **一条 case 都不算执行**（收据里每条
+    case 记 ``executed: false``，整体只报一条点名全部未执行 case 的缺口）；setup 全 0
+    时逐条比对退出码，未执行（无退出码）或退出码不符都各报一条缺口并点名是哪个
+    ``case_id``。``ac_deferred`` 的验收由调用方在进入本函数之前拦下，不会走到这里。
+
+    纯函数：不读盘、不跑子进程、不取墙钟；收据按声明顺序输出（同一输入逐字相同），
+    不按结果字典的迭代顺序重排。
+    """
+    ac_id = _text(ac.get("ac_id"))
+    setup = [step for step in _items(ac.get("setup")) if isinstance(step, str)]
+    cases = [case for case in _items(ac.get("cases")) if isinstance(case, Mapping)]
+    raw = result if isinstance(result, Mapping) else {}
+    setup_raw = _items(raw.get("setup"))
+    case_raw = raw.get("cases") if isinstance(raw.get("cases"), Mapping) else {}
+
+    entries: list[dict[str, Any]] = []
+    findings: list[dict[str, Any]] = []
+    failed_setup: str | None = None
+    for index, cmd in enumerate(setup):
+        executed = setup_raw[index] if index < len(setup_raw) else None
+        executed = executed if isinstance(executed, Mapping) else None
+        actual = executed.get("actual_exit") if executed is not None else None
+        ok = _is_int(actual) and actual == 0
+        entries.append({
+            "kind": "setup", "scope": "ac", "ac": ac_id,
+            "id": f"{ac_id}/setup#{index + 1}", "cmd": cmd, "expect_exit": 0,
+            "actual_exit": actual, "executed": _is_int(actual), "ok": ok,
+            "output_sha256": executed.get("output_sha256") if executed is not None else None,
+        })
+        if not ok:
+            failed_setup = f"{ac_id}/setup#{index + 1}"
+            findings.append(_gap(
+                "L1", failed_setup,
+                f"{failed_setup} 实际退出 {actual!r}，期望 0；setup 失败，一条 case 都不执行，"
+                f"{ac_id} 不通过",
+            ))
+            break
+
+    blocked = failed_setup is not None
+    unexecuted: list[str] = []
+    for position, case in enumerate(cases):
+        case_id = _text(case.get("id"))
+        name = case_id or f"#{position + 1}"
+        label = f"{ac_id}/{name}"
+        cmd, expect = _text(case.get("cmd")), case.get("expect_exit")
+        executed = case_raw.get(case_id) if case_id else None
+        executed = executed if isinstance(executed, Mapping) else None
+        actual = executed.get("actual_exit") if executed is not None else None
+        # “执行过”必须有真实退出码：自指跳过/超时/空命令的结果里 actual_exit 是 None，
+        # 它们只是“收口拒绝执行”，不得记成 executed。
+        ran = _is_int(actual)
+        ok = not blocked and ran and _is_int(expect) and actual == expect
+        entries.append({
+            "kind": "case", "scope": "ac", "ac": ac_id, "id": label, "cmd": cmd,
+            "expect_exit": expect, "actual_exit": actual,
+            "executed": (not blocked) and ran, "ok": ok,
+            "output_sha256": executed.get("output_sha256") if executed is not None else None,
+        })
+        if blocked:
+            unexecuted.append(name)
+            continue
+        if not _is_int(expect):
+            findings.append(_gap(
+                "L1", label, f"{label} 的 expect_exit 不是整数，无法判定；{ac_id} 不通过"))
+        elif not _is_int(actual):
+            findings.append(_gap(
+                "L1", label,
+                f"case {name} 未执行或结果缺失（无退出码）；{ac_id} 不通过，不得默认算过"))
+        elif actual != expect:
+            findings.append(_gap(
+                "L1", label,
+                f"case {name} 实际退出 {actual}，期望 {expect}；{ac_id} 不通过"))
+
+    if blocked:
+        findings.append(_gap(
+            "L1", f"{ac_id}/cases",
+            f"setup 失败：{'、'.join(unexecuted) or '无'} 一条 case 都没有执行；{ac_id} 不通过"))
+    elif not cases:
+        findings.append(_gap("L1", ac_id, f"{ac_id} 的 cases 声明为空，无法逐条执行"))
+    return {"entries": entries, "findings": findings}
+
+
 def _ac_findings(
     ac: Mapping[str, Any],
     results: Mapping[str, Any],
@@ -269,7 +358,9 @@ def _ac_findings(
         findings.append(_deferred("L1", ac_id, ac, "ac"))
         return
     kind = _text(ac.get("kind"))
-    if kind == "command":
+    if kind == "cases":
+        findings.extend(case_results(ac, results.get(ac_id))["findings"])
+    elif kind == "command":
         cmd, expect = _text(ac.get("cmd")), ac.get("expect_exit")
         if not cmd or not _is_int(expect):
             findings.append(_gap("L1", ac_id, f"{ac_id} 的 command 证据缺少 cmd/expect_exit"))
@@ -360,7 +451,10 @@ def evidence_entries(
                 "destination": ac.get("destination"),
             })
             continue
-        if ac.get("kind") == "command":
+        if ac.get("kind") == "cases":
+            # REQ-116：逐条 case 的编号、实际/期望退出码与结论都进收据，setup 也进。
+            entries.extend(case_results(ac, (ac_results or {}).get(ac_id))["entries"])
+        elif ac.get("kind") == "command":
             result = (ac_results or {}).get(ac_id) or {}
             entry = {
                 "kind": "command", "scope": "ac", "id": ac_id, "cmd": ac.get("cmd"),

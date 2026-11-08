@@ -127,6 +127,16 @@ class CasesShapeTest(unittest.TestCase):
             _paths(findings, "E_CMD_NOT_PORTABLE"),
         )
 
+    def test_setup_null_is_rejected(self) -> None:
+        """``setup: null`` 不是“0 条命令”（0 条是 ``[]``）；判不了类型即拒。"""
+        block = _block([_case("c1")], criterion="c1 通过。")
+        block["acceptance"][0]["verify"]["setup"] = None
+        findings = _validate(block)
+        self.assertIn("E_AC_UNVERIFIABLE", codes_of(findings))
+        self.assertIn(
+            "/acceptance/0/verify/setup", _paths(findings, "E_AC_UNVERIFIABLE")
+        )
+
     def test_setup_rejects_nested_object(self) -> None:
         block = _block(
             [_case("c1")],

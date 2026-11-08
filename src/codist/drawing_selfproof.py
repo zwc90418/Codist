@@ -445,12 +445,101 @@ def _ac_index(prd_block: Any) -> dict[str, dict[str, Any]]:
     return result
 
 
-def _ac_command(ac: dict[str, Any]) -> str | None:
+def _ac_commands(ac: dict[str, Any]) -> list[tuple[str | None, str]]:
+    """一条 AC 要逐个被步骤执行的命令：``(case_id, cmd)``；command 型的 ``case_id`` 是 ``None``。
+
+    ``cases`` 型（REQ-115）返回**每条 case 各一条**，出图侧只做静态覆盖判定，
+    不执行任何 case；``setup`` 的可解析性归 ``prd_consistency.unreachable_acs``。
+    """
     verify = ac.get("verify") if is_dict(ac.get("verify")) else {}
-    if verify.get("kind") != "command":
-        return None
-    cmd = verify.get("cmd")
-    return cmd if is_str(cmd) and cmd.strip() else None
+    kind = verify.get("kind")
+    if kind == "command":
+        cmd = verify.get("cmd")
+        return [(None, cmd)] if is_str(cmd) and cmd.strip() else []
+    if kind != "cases":
+        return []
+    result: list[tuple[str | None, str]] = []
+    for case in items(verify.get("cases")):
+        if not is_dict(case):
+            continue
+        cmd, case_id = case.get("cmd"), case.get("id")
+        if is_str(cmd) and cmd.strip():
+            result.append((case_id if is_str(case_id) else None, cmd))
+    return result
+
+
+def _target_within(step_name: str, target_name: str) -> bool:
+    """``unittest`` 目标 ``step_name`` 是否包含 ``target_name``（模块/类跑其下用例）。
+
+    ``unittest tests.test_x.Case`` 会把 ``Case.test_c1`` 全部跑掉；反过来
+    ``unittest tests.test_x.Case.test_c1`` 不会跑 ``test_c2``——只认“父包含子”。
+    """
+    return target_name == step_name or target_name.startswith(step_name + ".")
+
+
+def _case_covers(
+    step: _CommandKey,
+    target: _CommandKey,
+    resolver: TargetResolver | None = None,
+) -> bool:
+    """步骤是否执行了 case 的命令：先按既有精确口径，再认 unittest 的父目标包含。
+
+    ``unittest`` 的模块/类目标会执行其下全部用例，所以 ``...CasesContract`` 覆盖
+    ``...CasesContract.test_c1`` 是**真实执行**，不是字符串像；反方向（只跑子用例却
+    声称覆盖父目标）不认。选项（``-k``/``-f``/``-s`` 等）仍必须逐项相同：
+    带收窄选项的步骤只跑了子集，不能算覆盖。
+    """
+    if _covers(step, target, resolver):
+        return True
+    if step[0] != "unittest" or target[0] != "unittest":
+        return False
+    if _discover_marked(step) or _discover_marked(target) or step[2] != target[2]:
+        return False
+    if any(value == _MISSING_VALUE for _option, value in step[2]) or any(
+        value == _MISSING_VALUE for _option, value in target[2]
+    ):
+        return False
+    if len(target[1]) != 1:
+        return False
+    return any(_target_within(name, target[1][0]) for name in step[1])
+
+
+def check_cases_static(
+    block: dict[str, Any],
+    prd_block: Any,
+    findings: list[dict[str, str]],
+    *,
+    resolve_target: TargetResolver | None = None,
+) -> None:
+    """REQ-116 的**出图静态面**：cases 验收的每条 case 必须被某条步骤执行入口覆盖。
+
+    只判声明与静态关系，**绝不执行 case**（执行归 ``codist.closure``）；命令的可解析性
+    归 ``prd_consistency.unreachable_acs``。覆盖按整张图的步骤并集判：一条 case 只要有
+    某条步骤真的会跑到它就够（``closure`` 收到的就是这条命令）；缺哪条就点名哪个
+    ``case_id``，并把认领它的任务写进 path，避免“多数覆盖”被当成整条已执行。
+    """
+    ac_index = _ac_index(prd_block)
+    all_steps = [key for task in tasks_of(block) for key in _step_keys(task)]
+    for position, task in enumerate(tasks_of(block)):
+        task_id = task.get("task_id") if is_str(task.get("task_id")) else f"#{position}"
+        for offset, ac_id in enumerate(_traced(task, "ac_refs")):
+            ac = ac_index.get(ac_id)
+            if ac is None:
+                continue  # E_TRACE_UNKNOWN 已报，避免重复
+            verify = ac.get("verify") if is_dict(ac.get("verify")) else {}
+            if verify.get("kind") != "cases":
+                continue  # command 型由“本任务步骤”判定，不在这里重复报
+            for case_id, cmd in _ac_commands(ac):
+                target = command_key(cmd)
+                if any(_case_covers(key, target, resolve_target) for key in all_steps):
+                    continue
+                where = f"case {case_id} 的验收命令 {cmd}" if case_id else f"验收命令 {cmd}"
+                add(
+                    findings,
+                    "E_AC_NOT_EXECUTED",
+                    f"/tasks/{position}/traces/ac_refs/{offset}",
+                    f"任务 {task_id} 认领了 {ac_id}，但没有任何步骤执行它的{where}",
+                )
 
 
 def _traced(task: dict[str, Any], key: str) -> list[str]:
@@ -534,18 +623,22 @@ def check_deliverable_trace(
             ac = ac_index.get(ac_id)
             if ac is None:
                 continue  # E_TRACE_UNKNOWN 已报，避免重复
-            cmd = _ac_command(ac)
-            if cmd is None:
-                continue
-            target = command_key(cmd)
-            if any(_covers(key, target, resolve_target) for key in keys):
-                continue
-            add(
-                findings,
-                "E_AC_NOT_EXECUTED",
-                f"/tasks/{position}/traces/ac_refs/{offset}",
-                f"任务 {task_id} 认领了 {ac_id}，但没有任何步骤执行它的验收命令 {cmd}",
-            )
+            for case_id, cmd in _ac_commands(ac):
+                if case_id is not None:
+                    # cases 型：整条 AC 的逐 case 覆盖归 ``check_cases_static``（整图步骤
+                    # 并集判），这里只判 command 型的“本任务步骤执行了它”。
+                    continue
+                target = command_key(cmd)
+                if any(_covers(key, target, resolve_target) for key in keys):
+                    continue
+                add(
+                    findings,
+                    "E_AC_NOT_EXECUTED",
+                    f"/tasks/{position}/traces/ac_refs/{offset}",
+                    f"任务 {task_id} 认领了 {ac_id}，但没有任何步骤执行它的验收命令 {cmd}",
+                )
+    # REQ-116 最后一句：认领 cases 验收时，每个 case 必须被某条步骤覆盖。
+    check_cases_static(block, prd_block, findings, resolve_target=resolve_target)
 
 
 def _authority_owners(tasks: dict[str, dict[str, Any]]) -> dict[str, str]:

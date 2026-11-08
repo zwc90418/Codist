@@ -411,7 +411,8 @@ def _check_verify(
 
 #: case id 只允许 ``c1`` / ``c2`` 这种稳定形状（不许 ``c0``、``c01``、``x1``）。
 _CASE_ID = re.compile(r"c[1-9][0-9]*")
-#: case 对象的字段闭集；``setup`` 可选，其余三个必填。
+#: case 对象的字段闭集：``id`` / ``cmd`` / ``expect_exit`` 三个必填且只有这三个；
+#: ``setup`` 只写在验收级（``verify.setup``），留在 case 里按 ``E_AC_UNVERIFIABLE`` 点名。
 _CASE_KEYS = frozenset({"id", "cmd", "expect_exit"})
 _NOT_PORTABLE = "命令必须以 {python} 开头，且不含绝对路径、盘符或 ~"
 
@@ -424,8 +425,8 @@ def _check_cases(
 ) -> None:
     """``cases`` 验收：每条 case 各自有 id / cmd / expect_exit，criterion 必须逐条点名。
 
-    - ``cases`` 必须是非空数组，每项是字段闭集为
-      ``{id, cmd, expect_exit, setup}`` 的对象；
+    - ``cases`` 必须是非空数组，每项是字段闭集为 ``{id, cmd, expect_exit}`` 的对象；
+      ``setup`` 只能写在验收级（``verify.setup``），写在 case 里被点名拒绝；
     - ``id`` 形如 ``c1`` 且本 AC 内唯一；``cmd`` 与 ``setup[*]`` 都必须是
       ``is_portable_command()`` 认可的机器无关命令；
     - ``criterion`` 必须按整词逐个出现每个合法 case id，缺一个报一条
@@ -502,7 +503,9 @@ def _check_cases(
             )
 
     setup = verify.get("setup")
-    if setup is not None:
+    if "setup" in verify:
+        # 显式 ``setup: null`` 不是“0 条命令”：0 条是 ``[]``。null 判不了类型，
+        # 按 fail-closed 拒绝（audit reviewer5 的 setup_null_observation）。
         _check_case_setup(setup, f"{path}/setup", findings)
 
     _check_case_binding(criterion, valid_ids, path, findings)

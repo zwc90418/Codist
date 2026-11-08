@@ -207,6 +207,18 @@ def _l1_inputs(
                          for key in ("owner", "due_milestone", "destination")})
         elif item["kind"] == "command":
             item.update({"cmd": verify.get("cmd"), "expect_exit": verify.get("expect_exit")})
+        elif item["kind"] == "cases":
+            # REQ-116：声明原样带进 L1（按声明顺序），执行事实由 ``_run_cases`` 收集。
+            setup = verify.get("setup")
+            item["setup"] = [step for step in setup if isinstance(step, str)] \
+                if isinstance(setup, list) else []
+            cases = verify.get("cases")
+            item["cases"] = [
+                {"id": case.get("id"), "cmd": case.get("cmd"),
+                 "expect_exit": case.get("expect_exit")}
+                for case in (cases if isinstance(cases, list) else [])
+                if isinstance(case, Mapping)
+            ]
         elif item["kind"] == "manual":
             item["manual_status"] = checklist.manual_status(root, ac_id, milestone)
         elif item["kind"] == "file":
@@ -476,6 +488,34 @@ def _run_file(item: Mapping[str, Any], root: Path) -> dict[str, Any]:
             "output_sha256": sha256_hex(data)}
 
 
+def _run_cases(ac: Mapping[str, Any], root: Path, state: dict[str, Any]) -> dict[str, Any]:
+    """REQ-116：先跑验收级 setup（每条一次、按声明顺序），全 0 才逐条跑 case。
+
+    setup 的每条结果与每条 case 的结果都原样带回（``actual_exit`` 可为 ``None``：
+    超时/空命令/自指未执行）；判据不在这里做，交给 :func:`closure_model.case_results`。
+    case 命令**不走缓存**：一条 case 就是一次独立执行，不能被前面同命令的执行结果顶替。
+    """
+    setup_results: list[dict[str, Any]] = []
+    blocked = False
+    for cmd in ac.get("setup") or []:
+        result = _run_command({"cmd": cmd}, root, state)
+        setup_results.append({"cmd": cmd, "actual_exit": result.get("actual_exit"),
+                              "output_sha256": result.get("output_sha256")})
+        if result.get("actual_exit") != 0:
+            blocked = True
+            break
+    case_results: dict[str, dict[str, Any]] = {}
+    if not blocked:
+        for case in ac.get("cases") or []:
+            case_id = case.get("id")
+            if not isinstance(case_id, str):
+                continue
+            result = _run_command({"cmd": case.get("cmd")}, root, state)
+            case_results[case_id] = {"actual_exit": result.get("actual_exit"),
+                                     "output_sha256": result.get("output_sha256")}
+    return {"setup": setup_results, "cases": case_results, "setup_failed": blocked}
+
+
 def _run_evidence(inputs: Mapping[str, Any], root: Path) -> dict[str, dict[str, Any]]:
     results: dict[str, dict[str, Any]] = {"tasks": {}, "acs": {}}
     state: dict[str, Any] = {"temporary": None, "root": None}
@@ -490,6 +530,8 @@ def _run_evidence(inputs: Mapping[str, Any], root: Path) -> dict[str, dict[str, 
                 continue
             if ac["kind"] == "command":
                 results["acs"][ac["ac_id"]] = _run_command(ac, root, state, cache)
+            elif ac["kind"] == "cases":
+                results["acs"][ac["ac_id"]] = _run_cases(ac, root, state)
             elif ac["kind"] == "file":
                 results["acs"][ac["ac_id"]] = _run_file(ac, root)
     finally:
@@ -540,7 +582,13 @@ def _collect(root: Path, milestone: str, *, strict: bool = True) -> dict[str, An
         "self_skipped": self_skipped,
         "counts": {"reqs": len(req_ids), "acs": len(ac_ids),
                    "task_evidence": sum(len(t["evidence"]) for t in inputs["tasks"]),
-                   "ac_evidence": len(ac_ids)},
+                   "ac_evidence": len(ac_ids),
+                   "case_evidence": sum(
+                       len(ac.get("cases") or []) for ac in inputs["acs"]
+                       if not ac.get("deferred") and ac.get("kind") == "cases"),
+                   "setup_evidence": sum(
+                       len(ac.get("setup") or []) for ac in inputs["acs"]
+                       if not ac.get("deferred") and ac.get("kind") == "cases")},
     }
 
 
@@ -563,6 +611,8 @@ def _public(data: Mapping[str, Any], command: str, *, appended: bool = False,
                 data["deferred"], "ac_deferred", "ac_id"))},
         "counts": data["counts"], "red_control_flipped": data["red_control_flipped"],
         "self_skipped": list(data.get("self_skipped") or []),
+        # REQ-116：收据本体——逐条命令/证据（cases 的 setup 与每条 case 都在里面）。
+        "evidence": list(data.get("entries") or []),
         "appended": appended, "idempotent": idempotent,
     }
 
@@ -590,6 +640,17 @@ def _print_text(data: Mapping[str, Any], command: str, *, appended: bool = False
         print(f"自指跳过 {len(skipped)} 条（未执行，不算已验证）：")
         for subject in skipped:
             print(f"- {subject}: closure 不能把自己的收口当证据复跑")
+    cases = [entry for entry in data.get("evidence") or []
+             if isinstance(entry, Mapping) and entry.get("kind") in ("setup", "case")]
+    if cases:
+        print(f"逐条执行（setup {sum(1 for entry in cases if entry.get('kind') == 'setup')} 条 / "
+              f"case {sum(1 for entry in cases if entry.get('kind') == 'case')} 条）：")
+        for entry in cases:
+            verdict = "通过" if entry.get("ok") else "未通过"
+            if not entry.get("executed") and entry.get("kind") == "case":
+                verdict = "未执行"
+            print(f"- {entry.get('id')}: 实际 {entry.get('actual_exit')} "
+                  f"期望 {entry.get('expect_exit')} → {verdict}")
     for flip in data["red_control_flipped"]:
         print(f"红转绿控制（不算缺口）：{flip['subject']} expect={flip['expect']} "
               f"actual={flip['actual']} pair={flip['pair_id']}")
