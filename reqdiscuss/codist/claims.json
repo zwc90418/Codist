@@ -7203,6 +7203,83 @@
       "text": "本轮确认 `codist prd confirm` 是升版重签的唯一路径：必须重算当前需求与验收的内容摘要并写入 confirmation，不改被确认内容；同一内容重复确认必须幂等；摘要与待确认内容不符时必须拒绝，不得签入不一致的摘要。",
       "verdict": "prd"
     },
+    "codist/2026-11-08-ac-contract#01#c01": {
+      "anchor": "codist/2026-11-08-ac-contract#01",
+      "digest": "97a6c85124e33b09",
+      "note": "第二轮评审 8 项的病因归并，是背景不是需求",
+      "reason": "第二轮评审 8 项的病因归并，是背景不是需求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-ac-contract#01#c02": {
+      "anchor": "codist/2026-11-08-ac-contract#01",
+      "digest": "ad5b8cd85b8f9041",
+      "note": "同上：把 8 项归成两类病因的判定过程",
+      "reason": "同上：把 8 项归成两类病因的判定过程",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-ac-contract#02#c01": {
+      "anchor": "codist/2026-11-08-ac-contract#02",
+      "digest": "43183ccf172c37f6",
+      "note": "验收契约支持 cases：setup + 多条各自有期望的 case",
+      "target": "REQ-115",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#02#c02": {
+      "anchor": "codist/2026-11-08-ac-contract#02",
+      "digest": "659ee82465ef2138",
+      "note": "criterion 必须逐字点名每个 case 编号",
+      "target": "REQ-115",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#02#c03": {
+      "anchor": "codist/2026-11-08-ac-contract#02",
+      "digest": "5d324109d6c915a3",
+      "note": "一条验收不得用单条写命令的退出码冒充成对判据",
+      "target": "REQ-115",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#03#c01": {
+      "anchor": "codist/2026-11-08-ac-contract#03",
+      "digest": "59453c9ed87c7522",
+      "note": "收口按 case 逐条执行并逐条留痕",
+      "target": "REQ-116",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#03#c02": {
+      "anchor": "codist/2026-11-08-ac-contract#03",
+      "digest": "f0a79b70ec34c782",
+      "note": "任何一条 case 未执行或结果缺失即不通过；重复收口确定",
+      "target": "REQ-116",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#04#c01": {
+      "anchor": "codist/2026-11-08-ac-contract#04",
+      "digest": "33f141c9864d840e",
+      "note": "下游认它自己引用的那一版注册登记，与 REQ-37 兼容",
+      "target": "REQ-114",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#04#c02": {
+      "anchor": "codist/2026-11-08-ac-contract#04",
+      "digest": "db1de38905786a22",
+      "note": "只禁止把未注册工作稿当上游事实",
+      "target": "REQ-114",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#05#c01": {
+      "anchor": "codist/2026-11-08-ac-contract#05",
+      "digest": "9d07133c53aae339",
+      "note": "评分、p0–p3 与 accepted 状态机留 M6 重新设计",
+      "reason": "评分、p0–p3 与 accepted 状态机留 M6 重新设计",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-ac-contract#06#c01": {
+      "anchor": "codist/2026-11-08-ac-contract#06",
+      "digest": "510f79c48f4e4fd4",
+      "note": "不引入 pytest 或其它第三方 runner",
+      "reason": "不引入 pytest 或其它第三方 runner",
+      "verdict": "out_of_scope"
+    },
     "codist/2026-11-08-audit-gaps#01#c01": {
       "anchor": "codist/2026-11-08-audit-gaps#01",
       "digest": "8b076f91b877bba9",

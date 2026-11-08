@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "64c01360fc2400956f6edb022452e95e6cb77f0eefdbe89b63afa93c1902a068",
+    "id": "PRD-0001",
+    "kind": "prd",
+    "rev": 25
+  },
+  "at": "2026-11-08T18:50:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：PRD PRD-0001 rev25 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/PRD-0001.rev25.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "rev25 只换验收表达方式（cases）并收掉 REQ-114 与 REQ-37 的冲突：新增 REQ-115/REQ-116，AC-132…AC-138 改写成带 case 编号的双向判据，补 AC-139/AC-140。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M6"
+}

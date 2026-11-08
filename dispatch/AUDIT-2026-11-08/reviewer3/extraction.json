@@ -1,0 +1,26 @@
+{
+  "at": "2026-11-08T17:53:37+08:00",
+  "phase": "blind-before-prd",
+  "independence_declared": true,
+  "read_prd": false,
+  "read_first_extraction": false,
+  "sources": ["reqdiscuss/codist/2026-11-08-ac-contract.md", "reqdiscuss/codist/2026-11-08-audit-gaps.md", "dispatch/AUDIT-2026-11-08/MERGED.md"],
+  "prior_exposure": "已读用户给出的 rev25 变更摘要及 RV-11…18 列表；未读 PRD、作者提取或旧评审正文。以下由指定三份来源提取，编号为本评审临时编号。",
+  "expected_requirements": [
+    {"id":"X01","requirement":"评审记录可核且结论必须 pass 才放行注册","criteria":["真实注册路径接受完整独立 pass 记录","stub、非 pass、缺身份/独立性/时点/范围摘要被拒；不得只测不调用评审门的 check"]},
+    {"id":"X02","requirement":"签署身份绑定真实主体并区分签署、授权代签、validator 写账本和只读校验","criteria":["真实签署与有权代签可表达","默认不冒称 operator；自填身份、自授授权和越权代签拒绝且留痕","validator 的写入者身份不能被误当成人工签署身份；只读校验不要求有权签署"]},
+    {"id":"X03","requirement":"占位与授权产生可核账本事件","criteria":["实际创建 waiver 和 grant 后各出现事件，含对象、版本、理由、到期、授权来源","只读账本可区分评审通过和豁免；不得仅校验既有事件字段"]},
+    {"id":"X04","requirement":"升版重签可用、保留历史且同内容幂等","criteria":["改内容并升版后不手改机器块即可重签","新摘要对应新内容；旧签名仍在历史；重复同内容重签不产生额外变化"]},
+    {"id":"X05","requirement":"冷启动没有源码树时仍按声明判 AC 可解析性","criteria":["没有 src 且声明不足时明确拒绝","没有 src 但模块与路径声明足够时接受"]},
+    {"id":"X06","requirement":"入口同时有模块声明及生产任务覆盖，新文件也核属主","criteria":["声明和覆盖齐全通过","声明有但覆盖无拒绝；覆盖有但声明无拒绝","is_new 不豁免属主"]},
+    {"id":"X07","requirement":"下游读取自己引用版本的注册事实，历史图纸按 pin 取 hash；新 PRD 注册核锚点单调性","criteria":["工作稿假冒已注册事实拒绝；里程碑确认核 PRD/ARCH/计划三方 pin","合法已注册引用通过；PRD 后续升版不使旧图纸失效","新 PRD 允许注册新版本，但历史锚点删除或判定降级拒绝"]},
+    {"id":"X08","requirement":"verify 增加 cases，保留 command/manual 边界","criteria":["cases 非空，每条有唯一 id、可移植且可解析 cmd、整数 expect_exit","可选 setup 是命令列表，适用相同可移植和解析门","criterion 逐字绑定每个 case id，漏一个报 E_AC_CASE_UNBOUND","正反判据独立 case；每 case 只判一事，能定位失败","manual 只用于机器当下无法判且写明谁在何时判的事项"]},
+    {"id":"X09","requirement":"收口先 setup 再依序执行每个 case 并逐条留痕","criteria":["每条记录 id、实际退出码、期望退出码、结论","任一未执行、结果缺失或退出码不符则 AC 不通过","同成品重复执行结论一致，除时间戳外收据逐字相同","需明确 setup 失败及共享状态处置；不能把退出 0 本身等同于业务断言已成立"]},
+    {"id":"X10","requirement":"可复核施工证据及独立检查","criteria":["每条修复有抽掉判据函数使对应错误码消失的变异检查","批 1 后以原讨论和禁用源码方式重跑 run3 并独立评审","未实现的红测试可以作为施工输入，但绿测试必须能证明 criterion；测试名不是证明"]}
+  ],
+  "scope_decisions": [
+    "评分、p0-p3、accepted 状态机留 M6；批 2 和批 3 的其它事项不自动扩入本轮。",
+    "ac-contract 新讨论明确本轮只用标准库 unittest；覆盖此前未记录此限制的缺口，不应把旧来源的 pytest 建议误作本轮已接受范围。",
+    "先提取来源，再读取 PRD。未要求本轮实现生产代码；红夹具本身不等于验收完成。"
+  ]
+}

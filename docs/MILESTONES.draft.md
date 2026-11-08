@@ -46,8 +46,8 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
   "schema": "codist/milestones@2",
   "prd": {
     "id": "PRD-0001",
-    "rev": 24,
-    "hash": "c49bb2aa0e73013c31ba6ca7c07b102bc9951ce38c87c05f4acf92c7c02fbb79"
+    "rev": 27,
+    "hash": "7b6cda073dbb4f1e0bc72891fb942e5edecd142f4ae010f2c8dc5df5cbea93c4"
   },
   "milestones": [
     {
@@ -225,14 +225,16 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
         "REQ-111",
         "REQ-112",
         "REQ-113",
-        "REQ-114"
+        "REQ-114",
+        "REQ-115",
+        "REQ-116"
       ]
     }
   ],
   "arch": {
     "id": "ARCH-0001",
-    "rev": 10,
-    "hash": "563f5c1176b607d37d1c062fa7b4e49533370e5d40f1fd58c47484875ae7a0a2"
+    "rev": 13,
+    "hash": "a5482b66781028a05618c78ad045aca1226bf56719a7fd2916139173e02c1741"
   },
   "scale_hint": {
     "mode": "percent",
@@ -241,4 +243,6 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
     "derived_count": 6,
     "rationale": "107 条 REQ 按平均 17% 推导出 6 个里程碑（ceil(100/17)=6）；X% 只用于推导个数，不是每个里程碑的硬指标：实际切成 M1 32 / M2 24 / M3 17 / M4 12 / M5 7 / M6 15 条。"
   }
-}```
+}
+
+```

@@ -1,0 +1,35 @@
+{
+  "schema": "independent-requirement-extraction-v1",
+  "at": "2026-11-08T18:14:47+08:00",
+  "reviewer_id": "codex-gpt-6-astra-r5",
+  "independence_declared": true,
+  "read_prd": false,
+  "read_first_extraction": false,
+  "context_disclosure": "已看到委托中对 rev26 两处改动及上一轮结论的摘要；本快照提取时未读取 PRD、上一轮评审原文或任何其他提取稿。盲提取并非对委托摘要的信息隔离。",
+  "sources": [
+    "reqdiscuss/codist/2026-11-08-ac-contract.md",
+    "reqdiscuss/codist/2026-11-08-audit-gaps.md",
+    "dispatch/AUDIT-2026-11-08/MERGED.md"
+  ],
+  "requirements": [
+    {"id":"X01","source":"2026-11-08-ac-contract.md#AC 契约增加 cases","requirement":"verify.kind 增加 cases；可选 setup 为零条以上可移植命令；每个 case 含唯一 id、可移植 cmd、整数 expect_exit。criterion 逐字绑定全部 case id，否则 E_AC_CASE_UNBOUND；setup 和 case 命令沿用 command 可移植性及可解析性检查。"},
+    {"id":"X02","source":"2026-11-08-ac-contract.md#AC 契约增加 cases","requirement":"一条 case 只判一件事；正反向、多种判据必须分别表达，不得用一个退出码代表两项判据；manual 仅允许机器当下无法判且明确谁何时判的事项。"},
+    {"id":"X03","source":"2026-11-08-ac-contract.md#收口与出图按 case 逐条执行，逐条留痕","requirement":"先运行 setup，再按声明顺序运行全部 case，逐一比较退出码；收据逐 case 记录 id、实际码、期望码及结论；任一未执行、缺结果或不匹配使整条 AC 不通过。"},
+    {"id":"X04","source":"2026-11-08-ac-contract.md#收口与出图按 case 逐条执行，逐条留痕","requirement":"同一成品重复收口的 case 顺序及结论稳定；除时间戳外收据逐字相同。来源没有明确写 setup 成功时也逐命令入收据，没有明确写任务 traces.ac_refs 必须认领整条 AC；两者不能伪称盲提取原文。"},
+    {"id":"X05","source":"2026-11-08-audit-gaps.md#评审记录必须可核；MERGED.md#批 1","requirement":"评审记录核身份及独立性、时点、对象版本、范围摘要、结论；非 pass 不得放行注册，只能登记债务；作者不得自发通过；不做评分、p0–p3、accepted 状态机。"},
+    {"id":"X06","source":"2026-11-08-audit-gaps.md#签名身份必须绑定；MERGED.md#A2/A3","requirement":"签署者与真实写入者身份绑定；不得默认冒称 operator；operator 只能由本人以人工步骤或令牌签；越权拒绝并留痕。"},
+    {"id":"X07","source":"2026-11-08-audit-gaps.md#豁免与占位必须入账","requirement":"waiver 与 grant 各有可核账本事件，包含对象、版本、理由、到期与授权来源；账本能区分正常评审与豁免放行。"},
+    {"id":"X08","source":"2026-11-08-audit-gaps.md#升版重签必须可用","requirement":"升版后通过命令重算摘要及签名，保留旧签名历史，同内容幂等，不要求手改机器块。"},
+    {"id":"X09","source":"2026-11-08-audit-gaps.md#AC 可解析门不得因缺源码树关闭","requirement":"缺 src 的冷启动仍按图中模块和路径前缀检查可解析性，判不了就拒。"},
+    {"id":"X10","source":"2026-11-08-audit-gaps.md#入口必须有生产者","requirement":"CLI 入口模块既由本图 modules 声明，又由任务 created/authority 覆盖；is_new 不得免掉属主检查。"},
+    {"id":"X11","source":"2026-11-08-ac-contract.md#与 REQ-37 的冲突收口","requirement":"下游按自己引用的已注册版本核 hash；历史图纸与新派工/收口按图纸 pin，不强迫等于最新版本；PRD 自身升版注册检查历史锚点单调性，不得删锚点、降级或在无法判断时放行。此较新明确口径收窄 audit-gaps 中下游核已注册版本的宽表述。"},
+    {"id":"X12","source":"2026-11-08-ac-contract.md#本轮不做：不引入 pytest 或其它第三方 runner","requirement":"本轮明确保持 unittest、离线及标准库，不引入第三方 runner；此新讨论补齐 MERGED 中标准库缺乏需求来源的旧缺口。"},
+    {"id":"X13","source":"2026-11-08-audit-gaps.md#本轮不做；MERGED.md#批 2、批 3","requirement":"计划快照、自举例外、前向生产闭包、负例/证据执行、next 状态、ARCH 并发、派生声明、强制 owners/checklist、结构化 fail 留批 2；入口/退出码/文案留批 3；不应把这些延期项默认为本轮必做。"},
+    {"id":"X14","source":"MERGED.md#每批的收据","requirement":"修复完成须有撤除判据的变异测试；批 1 完成后同套讨论、禁用工具源码重跑 run3，四制品注册且独立评审 pass 或 pass-with-notes；此为施工完成证据要求，不等于 PRD 评审时已实现。"}
+  ],
+  "explicit_source_limits": [
+    "指定来源未写出 setup 失败后的完整执行与收据字段合同，应在 PRD 中核对其是否补全。",
+    "指定来源未给出任务整条 AC 认领的机器字段，后续须与既有 L0 对照。",
+    "MERGED 附录记录授权 scope.milestones 在 milestone_confirm 路径不可达；需核对 PRD 的 grant 验收是否走真正消费路径。"
+  ]
+}

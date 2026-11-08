@@ -44,6 +44,9 @@ CODES: dict[str, Code] = {
         "按 verify 形状重写：command{cmd,expect_exit} / file{path,contains} / manual{steps}"
     ),
     "E_CMD_NOT_PORTABLE": Code("命令以 {python} 开头，去掉绝对路径、盘符与 ~"),
+    "E_AC_CASE_UNBOUND": Code(
+        "在 criterion 里按整词逐个点名每个 case id（如 c1、c2）；没被点名的 case 删掉或补进 criterion"
+    ),
     "E_OUT_OF_SCOPE_EMPTY": Code("至少写一条不做什么（item + reason）"),
     "E_OPEN_QUESTION_BLOCKING": Code("先解决该 blocking 问题，或改成 blocking:false 并写清理由"),
     # 一致性

@@ -1157,6 +1157,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "code:E_AC_CASE_UNBOUND",
+      "claimed_by": "AC-139",
+      "due": "M6",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
       "capability": "code:E_AC_NOT_EXECUTED",
       "claimed_by": "REQ-53",
       "due": "M4",
@@ -2327,7 +2334,7 @@
     }
   ],
   "ratchet": {
-    "total": 332
+    "total": 333
   },
   "schema": "codist/capability-baseline@1"
 }

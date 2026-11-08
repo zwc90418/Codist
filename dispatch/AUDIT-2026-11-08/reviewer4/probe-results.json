@@ -1,0 +1,332 @@
+{
+  "python": "3.12.9",
+  "artifact_hash": "64c01360fc2400956f6edb022452e95e6cb77f0eefdbe89b63afa93c1902a068",
+  "expected_hash": "64c01360fc2400956f6edb022452e95e6cb77f0eefdbe89b63afa93c1902a068",
+  "file_sha256": "c8985881a9c00826e29129006bfc927fd5a392985f1ef6428dbd7822757b4b5e",
+  "revision": 25,
+  "source_hashes": {
+    "src/codist/prd_checks.py": "4b9edb185f3daa3d4a34f5e56558dac746e4cfc4ac013f3ee9595cec3a00ee6a",
+    "src/codist/prd_consistency.py": "97bf795ffda3b6c78d066e1d0c71474342649f5fa32be21f41e90c162f560c0a",
+    "src/codist/drawing_selfproof.py": "96d82e0ed5a6a7c280b76b8d2426cf170ef5a4c05030ba9f14af631c546d6f82",
+    "src/codist/closure_model.py": "fb2b4429611630bb8b50b7fbe9cb346b5b0a2406425c428618e4db5d8856800f",
+    "src/codist/closure.py": "763ee9f368d308e1af109a40fa9d4eaa70ab40bfdf21e73fbbd5ea41a68c6cd9",
+    "tests/test_audit_fixes.py": "ca3af513a4deab96e4f2f0293bc0af11707e5a0736fa01617a4e8db18e608ac9",
+    "reqdiscuss/codist/2026-11-08-ac-contract.md": "fa5d0512599175334a861fb64e0ee4ed7c9b8e8096ac4ac7fc9f41904e02f030",
+    "reqdiscuss/codist/2026-11-08-audit-gaps.md": "3c53d5034d02b8e05ecb0cffe7129a16722d0dc037b326bf85930d17c25c3e31",
+    "dispatch/AUDIT-2026-11-08/MERGED.md": "3d11d1bf62270493f9ad432d82090a892690edc226e743439e8f7b24340ba0f2"
+  },
+  "shape_probes": {
+    "omitted_setup": [],
+    "verify_setup_empty": [],
+    "verify_setup_valid": [],
+    "verify_setup_null": [],
+    "verify_setup_object": [
+      {
+        "code": "E_AC_UNVERIFIABLE",
+        "severity": "block",
+        "path": "/acceptance/0/verify/setup",
+        "message": "setup 必须是数组"
+      }
+    ],
+    "verify_setup_nonportable": [
+      {
+        "code": "E_CMD_NOT_PORTABLE",
+        "severity": "block",
+        "path": "/acceptance/0/verify/setup/0",
+        "message": "命令必须以 {python} 开头，且不含绝对路径、盘符或 ~"
+      }
+    ],
+    "case_setup_rejected": [
+      {
+        "code": "E_AC_UNVERIFIABLE",
+        "severity": "block",
+        "path": "/acceptance/0/verify/cases/0/setup",
+        "message": "cases 验收不接受字段 setup"
+      },
+      {
+        "code": "E_AC_UNVERIFIABLE",
+        "severity": "block",
+        "path": "/acceptance/0/verify/cases/0/setup",
+        "message": "setup 写在验收级（verify.setup），不写在 case 里"
+      }
+    ]
+  },
+  "null_setup_public_validation": [],
+  "setup_resolution": [
+    {
+      "ac_id": "AC-139",
+      "path": "/acceptance/0/verify/setup/0",
+      "message": "AC-139 的 `-m codist.no_such_setup_module` 解析不到 src/codist/no_such_setup_module.py"
+    }
+  ],
+  "static_step_coverage": {
+    "command": [
+      {
+        "code": "E_AC_NOT_EXECUTED",
+        "severity": "block",
+        "path": "/tasks/0/traces/ac_refs/0",
+        "message": "任务 T01 认领了 AC-01，但没有任何步骤执行它的验收命令 {python} -m unittest tests.test_audit_fixes.CasesExecution.test_c1_all_cases_pass"
+      }
+    ],
+    "cases": []
+  },
+  "closure_cases_current_implementation": [
+    {
+      "level": "L1",
+      "gap": true,
+      "code": "E_MILESTONE_NOT_READY",
+      "subject": "AC-01",
+      "detail": "AC-01 的证据种类 'cases' 不可判定"
+    }
+  ],
+  "deferred_cases_current_implementation": [
+    {
+      "level": "L1",
+      "gap": false,
+      "deferred": true,
+      "kind": "ac",
+      "subject": "AC-01",
+      "owner": "operator",
+      "due_milestone": "M9",
+      "destination": "M9",
+      "detail": "AC-01 由 ac_deferred 计入覆盖，未验证"
+    }
+  ],
+  "red_fixture": {
+    "tests_run": 38,
+    "errors": 38,
+    "failures": 0,
+    "skipped": 0,
+    "all_errors_not_implemented": true
+  },
+  "case_method_mapping": [
+    {
+      "ac_id": "AC-132",
+      "case_id": "c1",
+      "target": "tests.test_audit_fixes.ReviewRecord.test_c1_complete_record_accepted",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-132",
+      "case_id": "c2",
+      "target": "tests.test_audit_fixes.ReviewRecord.test_c2_stub_record_rejected",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-132",
+      "case_id": "c3",
+      "target": "tests.test_audit_fixes.ReviewRecord.test_c3_fail_conclusion_not_releasing",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-132",
+      "case_id": "c4",
+      "target": "tests.test_audit_fixes.ReviewRecord.test_c4_naive_timestamp_rejected",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-133",
+      "case_id": "c1",
+      "target": "tests.test_audit_fixes.SignIdentity.test_c1_default_by_agent",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-133",
+      "case_id": "c2",
+      "target": "tests.test_audit_fixes.SignIdentity.test_c2_no_impersonation",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-133",
+      "case_id": "c3",
+      "target": "tests.test_audit_fixes.SignIdentity.test_c3_unauthorized_substitution_rejected",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-133",
+      "case_id": "c4",
+      "target": "tests.test_audit_fixes.SignIdentity.test_c4_delegated_with_grant",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-133",
+      "case_id": "c5",
+      "target": "tests.test_audit_fixes.SignIdentity.test_c5_readonly_verifiable",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-134",
+      "case_id": "c1",
+      "target": "tests.test_audit_fixes.WaiverGrant.test_c1_waiver_event",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-134",
+      "case_id": "c2",
+      "target": "tests.test_audit_fixes.WaiverGrant.test_c2_grant_event",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-134",
+      "case_id": "c3",
+      "target": "tests.test_audit_fixes.WaiverGrant.test_c3_ledger_distinguishes",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-135",
+      "case_id": "c1",
+      "target": "tests.test_audit_fixes.Resign.test_c1_resign_updates_digest",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-135",
+      "case_id": "c2",
+      "target": "tests.test_audit_fixes.Resign.test_c2_history_kept",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-135",
+      "case_id": "c3",
+      "target": "tests.test_audit_fixes.Resign.test_c3_idempotent",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-135",
+      "case_id": "c4",
+      "target": "tests.test_audit_fixes.Resign.test_c4_no_manual_edit",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-136",
+      "case_id": "c1",
+      "target": "tests.test_audit_fixes.AcResolvability.test_c1_declared_module_suffices",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-136",
+      "case_id": "c2",
+      "target": "tests.test_audit_fixes.AcResolvability.test_c2_unresolvable_rejected",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-137",
+      "case_id": "c1",
+      "target": "tests.test_audit_fixes.EntryProducer.test_c1_declared_owner_ok",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-137",
+      "case_id": "c2",
+      "target": "tests.test_audit_fixes.EntryProducer.test_c2_covered_but_not_declared",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-137",
+      "case_id": "c3",
+      "target": "tests.test_audit_fixes.EntryProducer.test_c3_declared_but_not_covered",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-137",
+      "case_id": "c4",
+      "target": "tests.test_audit_fixes.EntryProducer.test_c4_is_new_not_bypass",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-138",
+      "case_id": "c1",
+      "target": "tests.test_audit_fixes.UpstreamPin.test_c1_pinned_revision_accepted",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-138",
+      "case_id": "c2",
+      "target": "tests.test_audit_fixes.UpstreamPin.test_c2_draft_mismatch_rejected",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-138",
+      "case_id": "c3",
+      "target": "tests.test_audit_fixes.UpstreamPin.test_c3_historical_drawing_pin",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-138",
+      "case_id": "c4",
+      "target": "tests.test_audit_fixes.UpstreamPin.test_c4_anchor_baseline_enforced",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-138",
+      "case_id": "c5",
+      "target": "tests.test_audit_fixes.UpstreamPin.test_c5_milestone_confirm_reads_pin",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-138",
+      "case_id": "c6",
+      "target": "tests.test_audit_fixes.UpstreamPin.test_c6_three_way_pin_mismatch",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-139",
+      "case_id": "c1",
+      "target": "tests.test_audit_fixes.CasesContract.test_c1_valid_cases_accepted",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-139",
+      "case_id": "c2",
+      "target": "tests.test_audit_fixes.CasesContract.test_c2_missing_case_id_rejected",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-139",
+      "case_id": "c3",
+      "target": "tests.test_audit_fixes.CasesContract.test_c3_duplicate_id_rejected",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-139",
+      "case_id": "c4",
+      "target": "tests.test_audit_fixes.CasesContract.test_c4_nonportable_cmd_rejected",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-139",
+      "case_id": "c5",
+      "target": "tests.test_audit_fixes.CasesContract.test_c5_setup_must_be_verify_level",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-140",
+      "case_id": "c1",
+      "target": "tests.test_audit_fixes.CasesExecution.test_c1_all_cases_pass",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-140",
+      "case_id": "c2",
+      "target": "tests.test_audit_fixes.CasesExecution.test_c2_unexecuted_case_rejected",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-140",
+      "case_id": "c3",
+      "target": "tests.test_audit_fixes.CasesExecution.test_c3_mismatched_exit_rejected",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-140",
+      "case_id": "c4",
+      "target": "tests.test_audit_fixes.CasesExecution.test_c4_receipt_deterministic",
+      "exists": true
+    },
+    {
+      "ac_id": "AC-140",
+      "case_id": "c5",
+      "target": "tests.test_audit_fixes.CasesExecution.test_c5_setup_failure_blocks_cases",
+      "exists": true
+    }
+  ]
+}

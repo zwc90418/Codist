@@ -35,37 +35,81 @@ def check_requirement_refs(body: Any, root: str | Path, findings: list[dict[str,
 
 
 def unreachable_acs(body: Any, root: str | Path) -> list[dict[str, str]]:
-    """AC 的 ``verify.cmd`` 解析不到目标的条目（REQ-53 / REQ-64）。
+    """AC 的可执行命令解析不到目标的条目（REQ-53 / REQ-64）。
 
-    返回 ``[{ac_id, path, message}]``：注册侧把它当 warning（需求先于实现是常态），
+    既扫单条 ``verify.cmd``，也扫 ``verify.cases[*].cmd`` 与验收级的
+    ``verify.setup[*]``（setup 先于全部 case 执行一次，见 REQ-116）；每条命令复用
+    :func:`_scan_command`，返回的 ``path`` 指到具体的 case 字段
+    （如 ``/acceptance/3/verify/cases/2/cmd``、``/acceptance/3/verify/setup/0``）。
+    ``[{ac_id, path, message}]``：注册侧把它当 warning（需求先于实现是常态），
     出图校验与收口把它当 block，并必须点名是哪条 AC。
     """
     if not isinstance(body, dict):
         return []
     items: list[dict[str, str]] = []
+    base = Path(root)
     for index, ac in enumerate(body.get("acceptance") or []):
         verify = ac.get("verify") if isinstance(ac, dict) else None
-        command = verify.get("cmd") if isinstance(verify, dict) else None
-        if not isinstance(command, str):
+        if not isinstance(verify, dict):
             continue
         ac_id = ac.get("ac_id") if isinstance(ac.get("ac_id"), str) else f"#{index + 1}"
-        path = f"/acceptance/{index}/verify/cmd"
-        for module in MODULE_RE.findall(command):
-            target = Path(root) / "src" / "codist" / (module.replace(".", "/") + ".py")
-            if not target.exists():
-                items.append({
-                    "ac_id": ac_id,
-                    "path": path,
-                    "message": f"{ac_id} 的 `-m codist.{module}` 解析不到 src/codist/{module}.py",
-                })
-        for test in _unittest_targets(command):
-            if not test.startswith("tests.") or _test_module_exists(Path(root), test):
+        command = verify.get("cmd")
+        if isinstance(command, str):
+            items.extend(
+                _scan_command(command, ac_id, f"/acceptance/{index}/verify/cmd", base)
+            )
+        cases = verify.get("cases")
+        if not isinstance(cases, list):
+            cases = []
+        for case_index, case in enumerate(cases):
+            if not isinstance(case, dict):
                 continue
+            case_cmd = case.get("cmd")
+            if isinstance(case_cmd, str):
+                items.extend(_scan_command(
+                    case_cmd,
+                    ac_id,
+                    f"/acceptance/{index}/verify/cases/{case_index}/cmd",
+                    base,
+                ))
+        setup = verify.get("setup")
+        if isinstance(setup, list):
+            for step_index, step in enumerate(setup):
+                if isinstance(step, str):
+                    items.extend(_scan_command(
+                        step,
+                        ac_id,
+                        f"/acceptance/{index}/verify/setup/{step_index}",
+                        base,
+                    ))
+    return items
+
+
+def _scan_command(
+    command: str, ac_id: str, path: str, root: Path
+) -> list[dict[str, str]]:
+    """扫一条命令：``-m codist.<module>`` 与 ``-m unittest`` 目标都必须解析得到。
+
+    单条 command 与 cases 的 ``cmd`` / ``setup`` 共用这一处逻辑，避免两条路径的
+    可解析性判定悄悄分叉。
+    """
+    items: list[dict[str, str]] = []
+    for module in MODULE_RE.findall(command):
+        target = root / "src" / "codist" / (module.replace(".", "/") + ".py")
+        if not target.exists():
             items.append({
                 "ac_id": ac_id,
                 "path": path,
-                "message": f"{ac_id} 的 unittest 目标 {test} 解析不到对应的测试模块或文件",
+                "message": f"{ac_id} 的 `-m codist.{module}` 解析不到 src/codist/{module}.py",
             })
+    for test in _unittest_targets(command):
+        if not test.startswith("tests.") or _test_module_exists(root, test):
+            continue
+        items.append({
+            "ac_id": ac_id,
+            "path": path,
+            "message": f"{ac_id} 的 unittest 目标 {test} 解析不到对应的测试模块或文件",
+        })
     return items
 
 

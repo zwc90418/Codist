@@ -421,7 +421,8 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 | 语义 | `E_REQ_INFERRED_NO_RATIONALE` | `origin:"inferred"` 但 `rationale` 为空 |
 | 语义 | `E_REQ_NO_AC` | 某条 req 的 `acceptance` 为空 |
 | 语义 | `E_AC_ORPHAN` | 某条 AC 没有被任何 req 引用 |
-| 语义 | `E_AC_UNVERIFIABLE` | `verify` 形状不合法（kind 未知 / command 缺 `cmd` 或 `expect_exit` / file 缺 `path` / manual 缺 `steps`） |
+| 语义 | `E_AC_UNVERIFIABLE` | `verify` 形状不合法（kind 未知 / command 缺 `cmd` 或 `expect_exit` / file 缺 `path` / manual 缺 `steps` / cases 缺 `cases` 或某条 case 缺 `id`/`cmd`/`expect_exit` / `id` 不是 `cN` 或重复 / `setup` 不是可移植命令数组） |
+| 语义 | `E_AC_CASE_UNBOUND` | `verify.kind:"cases"` 的验收：`criterion` 没有逐字点名某个 case 的编号（整词匹配，`c1` 不会误匹配 `c10`） |
 | 语义 | `E_CMD_NOT_PORTABLE` | 命令含绝对路径、盘符、`~`，或用了裸 `python`/`pytest` 而不是 `{python}` |
 | 语义 | `E_OUT_OF_SCOPE_EMPTY` | `out_of_scope` 为空 |
 | 语义 | `E_OPEN_QUESTION_BLOCKING` | 存在 `blocking:true` 的问题 |

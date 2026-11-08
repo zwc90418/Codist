@@ -1058,6 +1058,36 @@
       "title": "升版重签：prd confirm 重算摘要",
       "verdict": "prd"
     },
+    "codist/2026-11-08-ac-contract#01": {
+      "reason": "背景与病因归并：说明第二轮评审 8 项的归并结论，本身不是需求",
+      "title": "第二轮独立评审的事实",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-ac-contract#02": {
+      "target": "REQ-115",
+      "title": "AC 契约增加 cases：一条 AC 由若干条各自有期望的 case 组成",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#03": {
+      "target": "REQ-116",
+      "title": "收口与出图按 case 逐条执行，逐条留痕",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#04": {
+      "target": "REQ-114",
+      "title": "与 REQ-37 的冲突收口：下游认的是「它自己钉住的那一版」",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#05": {
+      "reason": "明确不做：评分、p0–p3 分级与 accepted 状态机留到 M6 重新设计",
+      "title": "本轮不做：评分、p0–p3 与 accepted 状态机",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-ac-contract#06": {
+      "reason": "明确不做：不引入 pytest 或其它第三方 runner，验收的可执行面只用标准库",
+      "title": "本轮不做：不引入 pytest 或其它第三方 runner",
+      "verdict": "out_of_scope"
+    },
     "codist/2026-11-08-audit-gaps#01": {
       "reason": "背景与判定过程：说明三路审查与操作员的取舍，本身不是需求",
       "title": "审查来源与判定",

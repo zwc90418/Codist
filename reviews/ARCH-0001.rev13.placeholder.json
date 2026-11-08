@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "a5482b66781028a05618c78ad045aca1226bf56719a7fd2916139173e02c1741",
+    "id": "ARCH-0001",
+    "kind": "arch",
+    "rev": 13
+  },
+  "at": "2026-11-08T19:55:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev13 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev13.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "rev13 只跟随 PRD rev27 重钉；组件、层、维度与既有条目未改。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M6"
+}

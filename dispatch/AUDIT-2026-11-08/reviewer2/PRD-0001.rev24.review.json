@@ -1,0 +1,556 @@
+{
+  "artifact": {
+    "kind": "prd",
+    "id": "PRD-0001",
+    "rev": 24,
+    "hash": "c49bb2aa0e73013c31ba6ca7c07b102bc9951ce38c87c05f4acf92c7c02fbb79"
+  },
+  "reviewer": {
+    "id": "codex-gpt-6-astra-r2",
+    "read_prd": false,
+    "read_first_extraction": false,
+    "flags_phase": "两个 false 描述独立抽取前的阅读状态；保存 extraction.json 后才读取 PRD 与 rev23 评审记录。",
+    "read_prd_during_review": true,
+    "independence_declared": true,
+    "independence_note": "未参与 PRD 编写；未读取作者或上一轮评审者的 extraction.json；本次独立提取与判断由本评审者完成。"
+  },
+  "review": {
+    "role": "independent-reviewer",
+    "at": "2026-11-08T09:33:13+00:00",
+    "conclusion": "fail",
+    "unresolved_count": 8,
+    "severity_counts": {
+      "p0": 0,
+      "p1": 8,
+      "p2": 0
+    },
+    "summary": "上一轮 9 项中 RV-01、RV-09 关闭；RV-02 至 RV-08 部分修订但未闭合。新增一项 REQ-114 与历史钉版/影响面合同的冲突。显式角色名称、正例退出码或夹具根的局部修正，不足以证明完整需求可判定。",
+    "scope": {
+      "requirements": [
+        "REQ-108",
+        "REQ-109",
+        "REQ-110",
+        "REQ-111",
+        "REQ-112",
+        "REQ-113",
+        "REQ-114"
+      ],
+      "acceptance": [
+        "AC-132",
+        "AC-133",
+        "AC-134",
+        "AC-135",
+        "AC-136",
+        "AC-137",
+        "AC-138"
+      ],
+      "comparisons": [
+        "rev23 注册快照",
+        "rev22 的既有 107 REQ / 131 AC",
+        "ARCH-0001 rev10",
+        "docs/DRAWING-CODES.md",
+        "相关 CLI 合同与消费者测试"
+      ]
+    }
+  },
+  "blind_extraction": {
+    "at": "2026-11-08T17:26:27+08:00",
+    "independence_declared": true,
+    "snapshot": "extraction.json",
+    "snapshot_sha256": "be002c3e041d5b75dd27148fa71541df5bb0851718f9b14fe15b8144f5a4c713",
+    "sequence": [
+      "先且只读需求讨论 2026-11-08-audit-gaps.md 与 MERGED.md 全文（含附录）。",
+      "形成 X01–X07、正反例判据、范围排除与两处源材料歧义，保存 extraction.json。",
+      "随后读取 rev24、rev23 评审、注册快照、ARCH rev10、码表及相关源码/测试；未回改独立抽取内容。"
+    ],
+    "diff": [
+      {
+        "kind": "misread",
+        "target": "REQ-109 / AC-133",
+        "note": "X02 要真实身份与授权可追溯。rev24 虽列出四角色，却同时把实际签署者定义为作出决定的人、要求 by 写实际签署者、允许 operator 由显式授权产生；授权代理实际签署该写谁仍不唯一，AC 又无条件拒绝实际签署者非操作员的 operator 记录。",
+        "disposition": "未关闭，RV-11；须区分决定者与执行代签者并给有效代签正例。"
+      },
+      {
+        "kind": "missed",
+        "target": "REQ-108 / AC-132",
+        "note": "X01 的完整 pass 放行有了文字正例，但 verify 改成 prd check，该路径不消费评审记录；注册拒绝的正反例仍不能由此证明。",
+        "disposition": "未关闭，RV-12。"
+      },
+      {
+        "kind": "missed",
+        "target": "REQ-110 / AC-134",
+        "note": "X03 要真实产生两类事件并从账本识别评审/豁免；AC 仍只有预填账本 schema 校验，把事件生产泛称为本图交付物断言，没有形成生产与消费的可执行观察。",
+        "disposition": "未关闭，RV-13。"
+      },
+      {
+        "kind": "missed",
+        "target": "REQ-111 / AC-135",
+        "note": "X04 的历史与幂等已进入 criterion，但单次 --resign 的退出码不能观察摘要、第二次字节和历史；合法升版与同版改写分支仍未验。",
+        "disposition": "未关闭，RV-14；文案要求已排除，原 RV-09 关闭。"
+      },
+      {
+        "kind": "missed",
+        "target": "REQ-112 / AC-136",
+        "note": "X05 的显式冷启动根已补；无 src 且声明足够时应通过的分支仍遗漏。",
+        "disposition": "未关闭，RV-15。"
+      },
+      {
+        "kind": "missed",
+        "target": "REQ-113 / AC-137",
+        "note": "X06 的两种半满足负例已写入 criterion，但合法入口正例和 is_new 无属主的独立反例仍缺失。",
+        "disposition": "未关闭，RV-16；不因半满足没有放在同一 cmd 就单独判错。"
+      },
+      {
+        "kind": "missed",
+        "target": "REQ-114 / AC-138",
+        "note": "X07 对新 PRD 注册与下游消费的区分已采用，循环消除；但 AC 仍调用 check 而非 confirm，也没有锚点删除/降级注册反例、ARCH pin 独立漂移反例。",
+        "disposition": "原 RV-01 关闭；验收遗漏仍为 RV-17。"
+      },
+      {
+        "kind": "extra",
+        "target": "REQ-114",
+        "note": "X07 只拒绝把未注册工作稿当上游事实。rev24 把派工/收口纳入后仍一概要求工作稿与被引用注册版本一致，未保留历史图纸依 REQ-37 使用旧快照的合法路径。",
+        "disposition": "新增 RV-18；按制品 pin 与影响面判定，不能以当前工作稿替代生效范围。"
+      },
+      {
+        "kind": "missed",
+        "target": "REQ-98 / REQ-101（MERGED 附录 N1）",
+        "note": "盲提取已注意 N1 被附录补入批 1；新增七条没有单列 major 下 milestone_confirm 的授权匹配。既有 REQ-98 已涵盖授权通道、REQ-101 已要求矩阵，因此不应重复新增 REQ。",
+        "disposition": "归既有需求的批 1 实施/回归范围；要求后续施工显式绑定 N1 正反例，不作为 rev24 新增缺陷重复计数。"
+      },
+      {
+        "kind": "extra",
+        "target": "constraints[0]",
+        "note": "讨论明确没有建立只用标准库这一新硬约束，PRD 仍含该约束；与 rev22、rev23 比较确认它是存量且本轮未改，ARCH rev10 的技术选型也沿用该值。",
+        "disposition": "登记存量来源差异，本轮不把它冒报成 rev24 新问题；不得据此否定外部主项目采用 pytest。"
+      },
+      {
+        "kind": "missed",
+        "target": "批 1 整批验收",
+        "note": "MERGED 要求每条判据的变异测试与 run3 冷启动收据。REQ-101 已承载新门的变异测试；run3 属整批交付收据，七条新增 AC 没有替代它。",
+        "disposition": "本次不声明实现或整批验收完成；保留为施工收据义务，不增设重复 REQ。"
+      }
+    ]
+  },
+  "prior_issue_disposition": [
+    {
+      "id": "RV-01",
+      "status": "closed",
+      "target": "REQ-114",
+      "reason": "明确区分下游消费已注册版本与 PRD 新版本注册核锚点单调基线；不再要求待注册版本预先注册或已被 ARCH 钉住。新引入的历史版本冲突另计 RV-18，不把旧循环继续记为未关。"
+    },
+    {
+      "id": "RV-02",
+      "status": "partially_resolved",
+      "target": "REQ-109 / AC-133",
+      "resolved": "validator 与只读校验者已明确分开；AC 不再以运行 check 的人的身份直接判伪造。",
+      "remaining": "决定者与代签执行者的字段映射、默认 agent 的可注册资格、授权 operator 记录与 AC 的冲突、PRD/图纸的真实签署正例和拒绝留痕仍缺。",
+      "current_issue": "RV-11"
+    },
+    {
+      "id": "RV-03",
+      "status": "partially_resolved",
+      "target": "AC-132",
+      "resolved": "正例已限定 conclusion=pass，expect_exit 改为 0，缺项/非 pass 负例已文字声明。",
+      "remaining": "新命令不消费评审记录且缺 --root；没有证明实际注册门使用完整记录并拒绝非 pass。",
+      "current_issue": "RV-12"
+    },
+    {
+      "id": "RV-04",
+      "status": "partially_resolved",
+      "target": "AC-134",
+      "resolved": "承认 schema 校验之外还需要生产者断言。",
+      "remaining": "断言未绑定可执行观察，仍可用预填事件过关，消费区分缺失，删类型语义仍含混。",
+      "current_issue": "RV-13"
+    },
+    {
+      "id": "RV-05",
+      "status": "partially_resolved",
+      "target": "AC-135",
+      "resolved": "增加 rev2/旧签名/内容已改的前置描述，补历史保留的文字判据。",
+      "remaining": "单次 confirm 无法观察重签状态变化、历史与重复幂等；同版改写的拒绝边界未验。",
+      "current_issue": "RV-14"
+    },
+    {
+      "id": "RV-06",
+      "status": "partially_resolved",
+      "target": "AC-136",
+      "resolved": "AC-136 与 AC-137 显式 --root，冷启动根选择错误已修。",
+      "remaining": "无 src 的可解析正例仍缺；AC-132/133 仍缺各自根（分别并入 RV-12/RV-11）。",
+      "current_issue": "RV-15"
+    },
+    {
+      "id": "RV-07",
+      "status": "partially_resolved",
+      "target": "AC-137",
+      "resolved": "criterion 明确了两个半满足负例；加 --root。",
+      "remaining": "is_new 属主规则无验收、合法完整入口正例缺失；负例应在图纸中有明确输入/判据/证据绑定。",
+      "current_issue": "RV-16"
+    },
+    {
+      "id": "RV-08",
+      "status": "open",
+      "target": "AC-138",
+      "resolved": "criterion 把动作称为下游确认。",
+      "remaining": "verify 仍是 milestones check；未触及实际确认、PRD 注册的单调门与 ARCH pin 独立漂移。",
+      "current_issue": "RV-17"
+    },
+    {
+      "id": "RV-09",
+      "status": "closed",
+      "target": "REQ-111",
+      "reason": "已明确拒绝文案措辞不在本条、归批 3；与讨论范围一致。"
+    }
+  ],
+  "issues": [
+    {
+      "id": "RV-11",
+      "severity": "p1",
+      "target": "REQ-109",
+      "related_targets": [
+        "AC-133",
+        "REQ-22",
+        "REQ-27",
+        "REQ-72",
+        "REQ-95"
+      ],
+      "previous_issue": "RV-02",
+      "status": "open",
+      "note": "列出四角色没有完成身份合同：实际签署者被定义为作出确认决定的人，同时又要求 confirmation.by 记实际签署者，并允许 operator 由显式授权产生。operator 授权 supervisor 执行签署时，by 到底记 operator 还是 supervisor 没有唯一答案；若记 operator，AC-133 又一概拒绝实际签署者非操作员的记录。默认 agent 是未确认标记还是合格签名也未说明，与 PRD 每版 operator 确认及图纸 operator/supervisor 闭集未协调。",
+      "counterexample": "操作员真实批准某版 PRD，supervisor 经显式授权执行签署：按不同句子可得 by=operator 或 by=supervisor 两种结果；当前 AC 只有一个 check 退 2，无法区分合法代签与冒名，也不观察越权拒绝事件。",
+      "evidence": [
+        "prd/PRD-0001.md:1393、2753、977",
+        "docs/DRAWING-CODES.md:108、294–296",
+        "arch/ARCH-0001.rev10.md:76–77（supervisor 代签保留来源）"
+      ],
+      "rule": [
+        "R4",
+        "R5",
+        "R20",
+        "R15"
+      ],
+      "remediation": "明确决定主体、执行签署主体、授权来源、validator actor 的字段对应；默认 agent 是否未批准应写清。保留 PRD 当版批准边界。给 operator 真签、有效代签、真签由第三人只读复核三类正例，以及伪造/越权拒绝并留痕的反例；PRD 与图纸分别覆盖，显式隔离 root。"
+    },
+    {
+      "id": "RV-12",
+      "severity": "p1",
+      "target": "AC-132",
+      "related_targets": [
+        "REQ-108"
+      ],
+      "previous_issue": "RV-03",
+      "status": "open",
+      "note": "改成正例退 0 是进步，但 verify 改成 prd check；现有 check_file/_full 不调用评审门，_review_gate 只在 register_file 的新版本注册分支调用。因此合法 PRD 即使没有完整评审也可能通过本命令，正例无法证实 REQ-108。命令仍缺 --root，读取的是 cwd 的账本/registry。缺项与非 pass 交给本图负例步骤，尚不能修复正例未触达消费者的问题。",
+      "counterexample": "实现保留只认 artifact 四字段的 require_record，或完全不读评审；合法 PRD 的 check 仍退 0。即使另有负例夹具错误退 2，也未证明注册依赖正确评审。",
+      "evidence": [
+        "prd/PRD-0001.md:2744",
+        "src/codist/prd.py:95–123、221–242、245–290、378"
+      ],
+      "rule": [
+        "R15",
+        "M1"
+      ],
+      "remediation": "验收实际注册消费点，或由测试入口调用该注册路径并断言事件/产物。使用隔离 root，完整且匹配对象的 pass 通过；逐项缺失/非法、完整 fail、完整 pass-with-notes 均因评审门被拒。允许负例分列图纸步骤，但必须绑定明确条件与拒绝原因，不让其它门代替本门。"
+    },
+    {
+      "id": "RV-13",
+      "severity": "p1",
+      "target": "AC-134",
+      "related_targets": [
+        "REQ-110"
+      ],
+      "previous_issue": "RV-04",
+      "status": "open",
+      "note": "唯一命令仍是对已有账本做 --schema。新增的事件是否真的被写入由本图交付物断言没有指定生产动作、事件增量或消费观察；原来的生产者缺失问题没有被验收判住。criterion 仍没有要求从账本区别评审与豁免，删掉类型也未说明删闭集成员还是删账本事件。",
+      "counterexample": "waiver/grant 入口不写任何事件，夹具预填两条合法事件，schema 命令照样退 0；删除一条事件并重建合法链也不会让剩余合法事件变成未知类型。",
+      "evidence": [
+        "prd/PRD-0001.md:1404、2762",
+        "docs/DRAWING-CODES.md:320、323–325（授权/占位的现有文件形状不等于事件生产证据）"
+      ],
+      "rule": [
+        "R15",
+        "R7",
+        "M1"
+      ],
+      "remediation": "在隔离账本实际创建 waiver、grant，各断言新增事件的对象/版本/理由/到期/来源，再由正式读取面证明评审与豁免可区分；将这些观察绑定测试或具体图纸断言。若验闭集，用合法链中的未知 type 明确作为独立反例。"
+    },
+    {
+      "id": "RV-14",
+      "severity": "p1",
+      "target": "AC-135",
+      "related_targets": [
+        "REQ-111",
+        "REQ-105",
+        "AC-129"
+      ],
+      "previous_issue": "RV-05",
+      "status": "open",
+      "note": "rev2 前置、历史与重复幂等现已写入 criterion，但 verify 仍只执行一次 confirm --resign 并检查 exit 0，没有读取新摘要/旧历史，也没有第二次执行或字节比较。它既能接受空操作，又能接受每次覆盖历史的实现，不能证明修复了只能签一次的死路。",
+      "counterexample": "--resign 无条件 return 0、不改旧摘要；或重写签名并删除旧历史，仍满足命令层唯一断言。第二次是否改字节根本没有被执行。",
+      "evidence": [
+        "prd/PRD-0001.md:2771、1415",
+        "REQ-105 / AC-129 普通 confirm 仍拒绝摘要不符",
+        "docs/HANDOFF_TWO_MACHINES.md 的夹具隔离历史：写静态夹具不是可重复验收"
+      ],
+      "rule": [
+        "R7",
+        "R15",
+        "R22",
+        "M1"
+      ],
+      "remediation": "用可重复的临时根建立首签→改内容并升版→重签→重复重签序列，检查新 digest、正文不变、旧历史可查、第二次字节与事件数不变；另验同版改写不能借 --resign 绕过，并保留普通 confirm 的拒绝语义。可用测试命令或绑定的图纸断言，不必限定测试框架。"
+    },
+    {
+      "id": "RV-15",
+      "severity": "p1",
+      "target": "AC-136",
+      "related_targets": [
+        "REQ-112"
+      ],
+      "previous_issue": "RV-06",
+      "status": "open",
+      "note": "--root 已正确补上；仍只有无 src 且不可解析的失败分支，缺少无 src 但模块/path_prefix 声明足以解析的正例。需求要求按声明判定，验收却不能区分按声明拒绝和无 src 一律拒绝。仅 expect_exit=2 也不能确认拒绝来自解析门。",
+      "counterexample": "把旧的无 src 直接放行改成无 src 直接拒绝所有图纸，即可满足当前 AC，却仍使合法冷启动不可用。",
+      "evidence": [
+        "prd/PRD-0001.md:1426、2780",
+        "docs/DRAWING-CODES.md:177、374",
+        "REQ-53 / REQ-64 区分 PRD warning 与出图严格门"
+      ],
+      "rule": [
+        "R15",
+        "M1"
+      ],
+      "remediation": "配对两个隔离无 src 根：声明足以解析的图纸退 0；只改变解析目标使其不可映射的图纸因解析门退 2。匹配正式拒绝码或等价结构化 finding，并确认其它门合法。"
+    },
+    {
+      "id": "RV-16",
+      "severity": "p1",
+      "target": "AC-137",
+      "related_targets": [
+        "REQ-113"
+      ],
+      "previous_issue": "RV-07",
+      "status": "open",
+      "note": "半满足两分支现在被显式要求，接受在图纸负例步骤实现它们；但 REQ-113 的 is_new 不绕过属主依然没有进入 AC，且没有声明与生产者齐全时的合法正例。入口检查完全不影响无 CLI 的新文件，不能用半满足入口负例替代属主验收。",
+      "counterexample": "入口条件正确实现为 AND，但 ownership 对 is_new 继续无条件放行；当前入口三种负例全部通过，REQ-113 最后一句仍被违反。无条件拒绝入口也可通过所有负例。",
+      "evidence": [
+        "prd/PRD-0001.md:1437、2789",
+        "docs/DRAWING-CODES.md:124、164–177、208–225"
+      ],
+      "rule": [
+        "R15",
+        "REQ-78",
+        "M1"
+      ],
+      "remediation": "为 is_new 加独立子验收（无属主拒、合法属主过），保留两种半满足负例并加入完整创建入口正例。创建与 ref 纯消费分开，合法引用从已注册目标核生产者，不要求消费图重新拥有 CLI 模块。"
+    },
+    {
+      "id": "RV-17",
+      "severity": "p1",
+      "target": "AC-138",
+      "related_targets": [
+        "REQ-114"
+      ],
+      "previous_issue": "RV-08",
+      "status": "open",
+      "note": "criterion 改称下游确认，命令却仍是 milestones check。该入口合同明确不读账本；计划与 PRD 工作稿一起改成自洽的未注册内容，check 无法发现差别。若通过让计划与工作稿本身不一致来获得退 2，验到的只是旧 pin 门。该命令也完全不触及 PRD 新版注册的锚点单调门。",
+      "counterexample": "保持旧 check 实现，计划与工作稿 pin 不一致的夹具退 2 即满足 verify；同时真实 confirm 仍可消费未注册工作稿，PRD register 仍允许历史锚点丢失。",
+      "evidence": [
+        "prd/PRD-0001.md:2798",
+        "src/codist/milestones.py:498–518、554–579",
+        "tests/test_cli_exit.py:133（显式 mock Ledger，禁止 check 读账本）",
+        "docs/DRAWING-CODES.md:303–307、371"
+      ],
+      "rule": [
+        "R3",
+        "R12",
+        "R15"
+      ],
+      "remediation": "在临时根实际验 milestones confirm：计划/工作稿一致但偏离注册事实时拒，ARCH pin 独立漂移时拒，合法注册 pin 通过；拒绝不能产生确认事件/计划产物。另通过 PRD register 验锚点删除/降级拒绝与合法追加新版通过。不得默改 check 的不读账本合同。"
+    },
+    {
+      "id": "RV-18",
+      "severity": "p1",
+      "target": "REQ-114",
+      "related_targets": [
+        "REQ-37",
+        "REQ-66",
+        "REQ-98",
+        "AC-138"
+      ],
+      "status": "open",
+      "introduced_in_rev": 24,
+      "note": "rev24 把下游消费点扩大到派工、收口，并保留无条件的工作稿与已注册版本不一致即拒。REQ-37 明确历史图纸按自己钉住的注册版本取 hash，不要求磁盘 PRD 同版；REQ-66/98 只按影响面让相关图纸失效。新条文若要求每次派工/收口都拿当前工作稿匹配所钉旧版，会让本来不受影响的历史图纸被工作稿或无关升版阻断。若并非此意，必须写出比较对象与适用范围，否则两种互斥实现均有条文支持。",
+      "counterexample": "图 D 已注册、钉 PRD rev22，尚未完工；rev24 只加不在 D.scope 的需求，影响面 none。工作树现为合法 rev24。REQ-37/98 允许 D 沿用 rev22 派工/收口，REQ-114 的工作稿必须等于所用注册版却要求拒绝；新建一个未注册 rev25 草稿又可让所有旧图停摆。",
+      "evidence": [
+        "prd/PRD-0001.md:1448（rev24 新增派工、收口）",
+        "prd/PRD-0001.md:565、REQ-66、1267",
+        "arch/ARCH-0001.rev10.md:1357–1366（stale 按内容 hash、生效点、影响面）",
+        "docs/DRAWING-CODES.md:171（历史引用逐跳按已注册版本证明）"
+      ],
+      "rule": [
+        "R3",
+        "R11",
+        "R12"
+      ],
+      "remediation": "明确下游用自己合法 pin 对应的事件与不可变快照核事实；新确认/新图注册若消费当前工作稿，应核它与目标注册版一致；历史图派工/收口按钉版与影响面处理，工作稿不是历史版本的额外门。补不受影响旧图在新 PRD/ARCH 下继续执行的正例。"
+    }
+  ],
+  "contract_assessment": [
+    {
+      "target": "既有 107 REQ / 131 AC",
+      "assessment": "逐 JSON 对象比较 rev22 注册快照与 rev24，旧需求、验收和其余合同字段均未改；存在的是新增文字与旧合同的语义接缝，不能凭未改字节就判兼容。"
+    },
+    {
+      "target": "REQ-108 / REQ-100 / ARCH rev10 ADR-016",
+      "assessment": "新讨论明确要求收紧评审记录分支，不能拿 ARCH current_state 仍描述旧实现当永久禁止。独立授权且入账的 waiver 可与只有 pass 评审能直接放行并存；不能把 fail 记录自动当 waiver。未将该现状差异另计缺陷。"
+    },
+    {
+      "target": "REQ-109 / ARCH rev10 / 码表签署闭集",
+      "assessment": "validator 与签名主体的分离合理；operator/supervisor 的授权边界及默认 agent 尚未协调，计入 RV-11。"
+    },
+    {
+      "target": "REQ-110 / REQ-02 / ARCH rev10 current_state",
+      "assessment": "current_state 中事件闭集不扩、占位不入账是旧现状，不是不可变禁令。实现新增事件须声明唯一写者、能力表、幂等与兼容；到期表示若使用 payload.expires_at 时间戳须显式协调 REQ-02，或使用不违背其约束的到期表示。需求尚未指定字段，因此不把可能的未来实现错误记成已发生冲突。"
+    },
+    {
+      "target": "REQ-111 / REQ-105",
+      "assessment": "显式 --resign 可作为合法升版的分支，不要求改写既有普通 confirm 的拒绝语义；缺的是分支验收，计 RV-14。文案移出本轮正确。"
+    },
+    {
+      "target": "REQ-112 / REQ-53/64 / E_AC_UNREACHABLE",
+      "assessment": "PRD 阶段 warning 与图纸阶段按声明严格解析可兼容；码表现有 fix 偏向已存在文件，实施时应给冷启动合法声明路径，不能一律先交付源码。缺正例计 RV-15，不要求未来源码现在已存在。"
+    },
+    {
+      "target": "REQ-113 / 码表 §8.16 ref",
+      "assessment": "直接带 invoke 的创建入口与不带 invoke 的 ref 可作不同分支，未证明必然冲突，故不单独列新问题；合法 ref 不应强求消费图重新生产入口。"
+    },
+    {
+      "target": "REQ-114 / ARCH rev10 pin",
+      "assessment": "ARCH rev10 机器块确实钉 PRD rev24 与本次核验 hash；不再存在 PRD 注册依赖同版 ARCH 的循环。新引入的工作稿一致性范围与历史 pin 冲突计 RV-18。"
+    },
+    {
+      "target": "PRD 正文与 ARCH 正文",
+      "assessment": "PRD 导读仍停在 102–107，ARCH 正文保留 rev8 等历史说明而机器块为 rev10；属于既有导读滞后，机器块 revision/pin 清晰，未作为本轮新增阻断项。"
+    }
+  ],
+  "atomicity_assessment": [
+    {
+      "target": "REQ-108",
+      "decision": "保留",
+      "reason": "必要字段与结论共同定义一份可放行的评审凭据；逐项验收缺口见 RV-12。"
+    },
+    {
+      "target": "REQ-109",
+      "decision": "澄清主体后保留",
+      "reason": "跨 PRD/图纸共享身份不变量合理，但角色列名不等于字段映射；见 RV-11。"
+    },
+    {
+      "target": "REQ-110",
+      "decision": "至少拆成两个可独立关闭的子验收",
+      "reason": "waiver 与 grant 可各自遗漏；共用事件基础设施不代表一项 schema 测试能证明两种生产动作，见 RV-13。"
+    },
+    {
+      "target": "REQ-111",
+      "decision": "保留",
+      "reason": "摘要、历史和幂等是同一重签转换的后置条件；文案已分离。"
+    },
+    {
+      "target": "REQ-112",
+      "decision": "保留",
+      "reason": "单一解析门的冷启动适用性，补正反例即可。"
+    },
+    {
+      "target": "REQ-113",
+      "decision": "分开入口生产者与 is_new 属主的子需求/验收",
+      "reason": "无 CLI 新文件仍可违反属主规则，两者能独立失败；见 RV-16。"
+    },
+    {
+      "target": "REQ-114",
+      "decision": "分开下游钉版与 PRD 锚点单调两个子验收",
+      "reason": "触发入口与数据源不同；正文已分清位置，但唯一 AC 仍未覆盖两条门，见 RV-17；历史边界见 RV-18。"
+    }
+  ],
+  "intermediate_capabilities": [
+    {
+      "capability": "可信身份/授权读取与签名主体映射",
+      "home": "REQ-109，复用 REQ-03 能力表；图纸须给唯一权威入口，不新增第二套角色规则"
+    },
+    {
+      "capability": "waiver/grant 事件生产、读取与幂等",
+      "home": "REQ-110 + REQ-01/03/47/87/101"
+    },
+    {
+      "capability": "确认历史保存与重签转换",
+      "home": "REQ-111 + REQ-86；普通 confirm 与 --resign 分支须共享摘要算法"
+    },
+    {
+      "capability": "无源码时基于模块/path_prefix 的解析",
+      "home": "REQ-112 + REQ-64/69"
+    },
+    {
+      "capability": "入口生产者与文件属主查询",
+      "home": "REQ-113 + REQ-58/61/71/90；ref 从原注册图追溯"
+    },
+    {
+      "capability": "已注册上游快照读取与锚点基线接入注册",
+      "home": "REQ-114 + REQ-37/60/70/86；两种入口分开验收"
+    },
+    {
+      "capability": "隔离根与固定输入的多步骤验收夹具",
+      "home": "上述 AC 的测试交付物，按 REQ-23/62/71/80 登记；无需新增用户功能"
+    }
+  ],
+  "verification": {
+    "method": "静态合同复核；独立重算 hash、对比注册快照与当前机器块、核对相关 CLI 源码与消费者测试。未执行写注册事实、签名或账本的命令。",
+    "artifact_hash_recomputed": true,
+    "hash_method": "按 canonical.py：移除 confirmation，递归按 ordinal 键排序，紧凑 JSON、Unicode 原文、UTF-8、SHA-256；结果与指定值相同。",
+    "artifact_hash": "c49bb2aa0e73013c31ba6ca7c07b102bc9951ce38c87c05f4acf92c7c02fbb79",
+    "baselines": [
+      {
+        "path": "prd/PRD-0001.rev22.json",
+        "requirements_before": 107,
+        "requirements_after": 114,
+        "acceptance_before": 131,
+        "acceptance_after": 138,
+        "changed_existing_requirements": [],
+        "changed_existing_acceptance": [],
+        "changed_other_contract_fields_excluding_revision_confirmation": []
+      },
+      {
+        "path": "prd/PRD-0001.rev23.json",
+        "requirements_before": 114,
+        "requirements_after": 114,
+        "acceptance_before": 138,
+        "acceptance_after": 138,
+        "changed_requirements": [
+          "REQ-109",
+          "REQ-111",
+          "REQ-114"
+        ],
+        "changed_acceptance": [
+          "AC-132",
+          "AC-133",
+          "AC-134",
+          "AC-135",
+          "AC-136",
+          "AC-137",
+          "AC-138"
+        ],
+        "changed_other_contract_fields_excluding_revision_confirmation": []
+      }
+    ],
+    "limitations": [
+      "没有把未来夹具、--resign 或新校验器尚未实现列为缺陷。",
+      "未复跑 MERGED 的历史探针，也未对既有 107 条实现重新验收。",
+      "未运行业务测试；本次证据是文本、源码合同与已存在的测试断言，不能宣称运行测试通过。",
+      "允许正反例分布在图纸步骤；本评审不强制所有负例塞入一个 verify.cmd，要求的是每个需求有明确可执行的观察与接缝。",
+      "ARCH rev10 的机器块/pin 已读取核对；未尝试重新注册或重验证其账本事实。"
+    ]
+  },
+  "follow_up": {
+    "required_before_pass": "先处理 RV-11 至 RV-18；将修订后的多步骤验收绑定实际消费者、输入与观察结果。保留 RV-01/RV-09 的关闭结论，重新评审增量。",
+    "write_scope": "只写本评审目录下 extraction.json 与 PRD-0001.rev24.review.json。",
+    "repository_todos": "本任务禁止写主仓，故不更新主仓 TODO/缺口清单、不提交 Git；本文件保存全部未决项与可执行修订方向，由主仓负责人同步。"
+  }
+}

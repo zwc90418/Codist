@@ -1,0 +1,200 @@
+{
+  "python": "3.12.9 (tags/v3.12.9:fdb8142, Feb  4 2025, 15:27:58) [MSC v.1942 64 bit (AMD64)]",
+  "artifact_hash": "3414a819f410b6d9e897625400792b069e535849e86d4ea63c33a53fcef6a000",
+  "expected_hash_matches": true,
+  "extraction_sha256": "3b87cf5839582fd6f06783f4362b1cf055d821e2ab95258d1d9f0288a9bca7b8",
+  "delta": {
+    "requirements": {
+      "old_count": 116,
+      "new_count": 116,
+      "unchanged_count": 115,
+      "added": [],
+      "removed": [],
+      "changed": {
+        "REQ-115": {
+          "before": {
+            "acceptance": [
+              "AC-139"
+            ],
+            "origin": "user",
+            "req_id": "REQ-115",
+            "source_refs": [
+              "codist/2026-11-08-ac-contract#02"
+            ],
+            "statement": "验收契约必须能表达成对判据：验收增加 cases 形态——setup 写在验收级（可选，0 条以上可移植命令，先于全部 case 执行一次），加若干条 case，每条有唯一编号（cN）、可移植 cmd 与整数 expect_exit；判据文字必须逐字点名每个 case 编号，缺一条即拒；setup 退出码必须是 0，失败则不执行任何 case。一条验收不得用单条写命令的退出码冒充「正例过 + 反例拒」。manual 只用于机器判不了、且写明谁判何时判的条目，不得用来规避逐条执行。"
+          },
+          "after": {
+            "acceptance": [
+              "AC-139"
+            ],
+            "origin": "user",
+            "req_id": "REQ-115",
+            "source_refs": [
+              "codist/2026-11-08-ac-contract#02"
+            ],
+            "statement": "验收契约必须能表达成对判据：验收增加 cases 形态——setup 写在验收级（可选，0 条以上可移植命令，先于全部 case 执行一次），加若干条 case，每条有唯一编号（cN）、可移植 cmd 与整数 expect_exit；判据文字必须逐字点名每个 case 编号，缺一条即拒；setup 退出码必须是 0，失败则不执行任何 case。一条验收不得用单条写命令的退出码冒充「正例过 + 反例拒」。manual 只用于机器判不了、且写明谁判何时判的条目，不得用来规避逐条执行；**cases 验收必须由任务整条认领**（认领整条 AC，不得只认其中一条 case）。"
+          }
+        }
+      }
+    },
+    "acceptance": {
+      "old_count": 140,
+      "new_count": 140,
+      "unchanged_count": 139,
+      "added": [],
+      "removed": [],
+      "changed": {
+        "AC-140": {
+          "before": {
+            "ac_id": "AC-140",
+            "criterion": "收口按 case 逐条执行并逐条留痕：c1 全部 case 符合期望时通过且收据逐条有记录；c2 有 case 没被执行、收据里没有它时不通过；c3 有 case 退出码不符时不通过且失败点名是哪条；c4 同一成品两次收口的收据除时间字段外逐字相同；c5 setup 失败时不执行任何 case 且该验收不通过。",
+            "verify": {
+              "cases": [
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c1_all_cases_pass",
+                  "expect_exit": 0,
+                  "id": "c1"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c2_unexecuted_case_rejected",
+                  "expect_exit": 0,
+                  "id": "c2"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c3_mismatched_exit_rejected",
+                  "expect_exit": 0,
+                  "id": "c3"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c4_receipt_deterministic",
+                  "expect_exit": 0,
+                  "id": "c4"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c5_setup_failure_blocks_cases",
+                  "expect_exit": 0,
+                  "id": "c5"
+                }
+              ],
+              "kind": "cases"
+            }
+          },
+          "after": {
+            "ac_id": "AC-140",
+            "criterion": "收口按 case 逐条执行并逐条留痕：c1 全部 case 符合期望时通过且收据逐条有记录；c2 有 case 没被执行、收据里没有它时不通过；c3 有 case 退出码不符时不通过且失败点名是哪条；c4 同一成品两次收口的收据除时间字段外逐字相同；c5 setup 失败时不执行任何 case 且该验收不通过；c6 setup 成功时它的每条命令与其退出码也进收据；c7 任务只认领其中一条 case 时被判缺覆盖（整条验收没有认领人）。",
+            "verify": {
+              "cases": [
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c1_all_cases_pass",
+                  "expect_exit": 0,
+                  "id": "c1"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c2_unexecuted_case_rejected",
+                  "expect_exit": 0,
+                  "id": "c2"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c3_mismatched_exit_rejected",
+                  "expect_exit": 0,
+                  "id": "c3"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c4_receipt_deterministic",
+                  "expect_exit": 0,
+                  "id": "c4"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c5_setup_failure_blocks_cases",
+                  "expect_exit": 0,
+                  "id": "c5"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c6_setup_result_in_receipt",
+                  "expect_exit": 0,
+                  "id": "c6"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c7_task_must_claim_whole_ac",
+                  "expect_exit": 0,
+                  "id": "c7"
+                }
+              ],
+              "kind": "cases"
+            }
+          }
+        }
+      }
+    },
+    "other_machine_fields_changed": [
+      "confirmation",
+      "revision"
+    ]
+  },
+  "coverage_probes": [
+    {
+      "name": "only_case_reference",
+      "ac_refs": [
+        "AC-01/c1"
+      ],
+      "step_count": 1,
+      "l0": [
+        {
+          "level": "L0",
+          "gap": true,
+          "code": "E_MILESTONE_NOT_READY",
+          "subject": "AC-01",
+          "detail": "AC-01 没有被任何已注册图的任务 traces.ac_refs 认领"
+        }
+      ],
+      "static_trace_checker": []
+    },
+    {
+      "name": "whole_ac_reference_only_c1_step",
+      "ac_refs": [
+        "AC-01"
+      ],
+      "step_count": 1,
+      "l0": [],
+      "static_trace_checker": []
+    },
+    {
+      "name": "whole_ac_reference_no_steps",
+      "ac_refs": [
+        "AC-01"
+      ],
+      "step_count": 0,
+      "l0": [],
+      "static_trace_checker": []
+    }
+  ],
+  "command_control_unrelated_step": [
+    {
+      "code": "E_AC_NOT_EXECUTED",
+      "severity": "block",
+      "path": "/tasks/0/traces/ac_refs/0",
+      "message": "任务 T01 认领了 AC-01，但没有任何步骤执行它的验收命令 {python} -m unittest tests.test_two"
+    }
+  ],
+  "coverage_probe_limits": "Pure consumers receive an assumed registered drawing; no registration performed. AC-01/c1 is an illustrative string, not a claim that case-level refs are valid drawing syntax. No all-gates-pass claim.",
+  "setup_null_local_checker": [],
+  "red_fixture": {
+    "target_count": 40,
+    "missing_targets": [],
+    "tests_run": 40,
+    "errors": 40,
+    "failures": 0,
+    "skipped": 0,
+    "all_errors_not_implemented": true
+  },
+  "source_hashes": {
+    "reqdiscuss/codist/2026-11-08-ac-contract.md": "fa5d0512599175334a861fb64e0ee4ed7c9b8e8096ac4ac7fc9f41904e02f030",
+    "reqdiscuss/codist/2026-11-08-audit-gaps.md": "3c53d5034d02b8e05ecb0cffe7129a16722d0dc037b326bf85930d17c25c3e31",
+    "dispatch/AUDIT-2026-11-08/MERGED.md": "3d11d1bf62270493f9ad432d82090a892690edc226e743439e8f7b24340ba0f2",
+    "prd/PRD-0001.rev25.json": "422d8af4230f01197df4628a859a9a4847ed616d46c89e8bf3c6316befd3fb38",
+    "prd/PRD-0001.rev26.json": "d96d84ff10daf5eeb609025f4cef96575718edc8ca1d835e887063837d408178",
+    "tests/test_audit_fixes.py": "916135acbb5d05996ffa06b7cbed07ad10895e82e05b05e4b4b9a8357ad288fe",
+    "src/codist/closure_model.py": "fb2b4429611630bb8b50b7fbe9cb346b5b0a2406425c428618e4db5d8856800f",
+    "src/codist/drawing_selfproof.py": "96d82e0ed5a6a7c280b76b8d2426cf170ef5a4c05030ba9f14af631c546d6f82"
+  }
+}
