@@ -323,21 +323,57 @@ def _check_arch_shape(block: dict[str, Any]) -> list[dict[str, str]]:
     return findings
 
 
+def _plan_milestone_ids(block: dict[str, Any]) -> list[str]:
+    """被确认 plan 里声明的里程碑 id（排序去重）：里程碑确认一次覆盖整份 plan。"""
+    items = block.get("milestones") if isinstance(block, dict) else None
+    ids: set[str] = set()
+    for item in items or []:
+        if isinstance(item, dict) and isinstance(item.get("id"), str):
+            ids.add(item["id"])
+    return sorted(ids)
+
+
 def arch_gate(
     block: dict[str, Any],
     root: str | Path = ".",
     events: list[dict[str, Any]] | None = None,
     *,
     now: str | None = None,
+    milestones: list[str] | None = None,
 ) -> list[dict[str, str]]:
-    """确认门（REQ-91 / AC-110）：已注册、已签字、hash 最新、无未解除 hold。"""
+    """确认门（REQ-91 / AC-110）：已注册、已签字、hash 最新、无未解除 hold。
+
+    兼容旧的 ``findings`` 返回面；需要「被什么放行」的留痕时用
+    :func:`arch_gate_report`（两者同一份判定）。
+    """
+    findings, _gate = arch_gate_report(
+        block, root, events, now=now, milestones=milestones
+    )
+    return findings
+
+
+def arch_gate_report(
+    block: dict[str, Any],
+    root: str | Path = ".",
+    events: list[dict[str, Any]] | None = None,
+    *,
+    now: str | None = None,
+    milestones: list[str] | None = None,
+) -> tuple[list[dict[str, str]], dict[str, Any] | None]:
+    """确认门 + 放行来源：``(findings, gate)``。
+
+    ``gate.kind == "grant"`` 表示影响面 hold 是被操作员授权（通道④）放行的，带
+    ``grant_id`` / 授权来源（``capability_ref``）/ 到期；它不是「影响面为 none」。
+    里程碑上下文取自**被确认的 plan**：``milestones`` 显式给时用它，否则取
+    ``block["milestones"][].id``。
+    """
     findings: list[dict[str, str]] = []
     arch = block.get("arch")
     if not isinstance(arch, dict):
-        return [_finding("E_MS_ARCH_MISSING", "/arch", "arch 必须是 {id,rev,hash}")]
+        return [_finding("E_MS_ARCH_MISSING", "/arch", "arch 必须是 {id,rev,hash}")], None
     arch_id, revision = arch.get("id"), arch.get("rev")
     if not isinstance(arch_id, str) or not _is_int(revision):
-        return [_finding("E_MS_ARCH_MISSING", "/arch", "arch 必须写全 id 与 rev")]
+        return [_finding("E_MS_ARCH_MISSING", "/arch", "arch 必须写全 id 与 rev")], None
     if events is None:
         from .ledger_store import Ledger as _Ledger
         events = list(_Ledger(root).verified_events())
@@ -348,7 +384,7 @@ def arch_gate(
             "E_MS_ARCH_UNKNOWN", "/arch/rev",
             f"账本没有 {arch_id} rev{revision} 的 arch.registered；先 arch register",
         ))
-        return findings
+        return findings, None
     if payload.get("arch_hash") != arch.get("hash"):
         findings.append(_finding(
             "E_MS_ARCH_HASH", "/arch/hash",
@@ -375,15 +411,26 @@ def arch_gate(
             "supervisor 代签必须带 capability_ref 与非空理由",
         ))
     prd = block.get("prd") if isinstance(block.get("prd"), dict) else {}
-    hold = arch_impact.check_hold(
-        root, "milestone_confirm", events=events,
-        prd_id=str(prd.get("id") or arch_impact.pair()["prd_id"]),
-        prd_rev=prd.get("rev") if _is_int(prd.get("rev")) else None,
-        arch_id=arch_id, arch_rev=revision, now=now,
-    )
+    target_milestones = list(milestones) if milestones is not None else _plan_milestone_ids(block)
+    gate_args: dict[str, Any] = {
+        "events": events,
+        "prd_id": str(prd.get("id") or arch_impact.pair()["prd_id"]),
+        "prd_rev": prd.get("rev") if _is_int(prd.get("rev")) else None,
+        "arch_id": arch_id,
+        "arch_rev": revision,
+        "milestones": target_milestones,
+        "now": now,
+    }
+    hold = arch_impact.check_hold(root, "milestone_confirm", **gate_args)
     for item in hold:
         findings.append(_finding("E_MS_ARCH_HOLD", "/arch", item["message"]))
-    return findings
+    gate: dict[str, Any] | None = None
+    if not hold:
+        # hold 已经放行：再从**同一份判定**取「被什么放行」的标签（point_verdict 与
+        # check_hold 共用 _point_hold，不各写一套规则）。
+        gate = arch_impact.point_verdict(root, "milestone_confirm", **gate_args)["gate"]
+    return findings, gate
+
 
 
 def _review_gate(
@@ -516,6 +563,37 @@ def _prd_context(root: Path, prd_path: str = "") -> tuple[dict[str, Any], list[s
     return block, requirements, []
 
 
+def gate_line(gate: dict[str, Any] | None) -> str:
+    """确认成功时「影响面是被什么放行的」那一行留痕（机器可读前缀 ``gate=``）。
+
+    授权命中时只写 ``gate=grant`` + ``grant_id`` / 授权来源 / 到期，**不写**
+    「影响面为 none」——授权放行时影响面等级往往就是 major/minor。
+    """
+    if not isinstance(gate, dict):
+        return ""
+    kind = gate.get("kind")
+    if kind == "grant":
+        return (
+            f"影响面 gate=grant（影响面等级 {gate.get('impact')}）"
+            f" grant_id={gate.get('grant_id')}"
+            f" 授权来源={gate.get('source')}"
+            f" 到期={gate.get('expires_at')}"
+            f" 命中里程碑={gate.get('milestones')}"
+            f" task={gate.get('task')}"
+        )
+    if kind == "channel":
+        return f"影响面 gate=channel{gate.get('channel')}（通道{gate.get('channel')}解除，等级 {gate.get('impact')}）"
+    if kind == "none":
+        return "影响面 gate=none（影响面等级 none，不需要授权）"
+    if kind == "bootstrap":
+        return "影响面 gate=bootstrap（自举对不参与阻塞）"
+    if kind == "impact":
+        return f"影响面 gate=impact（等级 {gate.get('impact')}，按基础规则放行）"
+    if kind == "closed":
+        return f"影响面 gate=closed（已完工图纸豁免，等级 {gate.get('impact')}）"
+    return f"影响面 gate={kind}"
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="codist.milestones", description="里程碑划分")
     parser.add_argument("command", choices=("propose", "check", "confirm"))
@@ -565,6 +643,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  fix: {item['fix']}")
         return 2 if findings else 0
 
+    gate: dict[str, Any] | None = None
     try:
         ledger = Ledger(root)
         # 先拿锁再判：锁被占用时退 4（不是先判内容再抢锁），读账本失败退 2。
@@ -578,7 +657,9 @@ def main(argv: list[str] | None = None) -> int:
             if not findings and isinstance(block, dict) and block.get("schema") == SCHEMA:
                 # 确认门（REQ-91 / REQ-100）：ARCH 已注册/已签字/hash 最新/无 hold，
                 # 且本次 plan 有占位或评审记录。
-                findings = arch_gate(block, root, events, now=args.now or None)
+                findings, gate = arch_gate_report(
+                    block, root, events, now=args.now or None
+                )
                 if not findings:
                     findings = _review_gate(root, block, next_rev(events))
             if findings:
@@ -625,8 +706,17 @@ def main(argv: list[str] | None = None) -> int:
     except RuntimeError as exc:
         print(f"E_INTERNAL: {exc}", file=sys.stderr)
         return 3
-    print(f"已写 {PLAN_PATH}：{len(plan['milestones'])} 个里程碑，{len(plan['requirement_milestone'])} 条需求")
-    print(f"账本事件 {event['type']} seq={event['seq']}")
+    if args.json:
+        print(json.dumps(
+            {"gate": gate, "plan": plan, "event": event},
+            ensure_ascii=False, indent=2, sort_keys=True,
+        ))
+    else:
+        line = gate_line(gate)
+        if line:
+            print(line)
+        print(f"已写 {PLAN_PATH}：{len(plan['milestones'])} 个里程碑，{len(plan['requirement_milestone'])} 条需求")
+        print(f"账本事件 {event['type']} seq={event['seq']}")
     return 0
 
 

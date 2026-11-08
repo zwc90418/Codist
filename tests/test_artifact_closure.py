@@ -445,6 +445,20 @@ class FullStageCliTest(unittest.TestCase):
         cls.prd_block["confirmation"]["digest"] = prd_digest(
             cls.prd_block["requirements"], cls.prd_block["acceptance"]
         )
+        # REQ-109：operator 签名必须带显式授权来源；夹具补上，测的仍是闭包而不是身份。
+        cls.prd_block["confirmation"]["authorization"] = (
+            "operator@2026-10-19T13:52:00Z:夹具操作员确认（DRW-0001 闭包测试）"
+        )
+
+    def materialize_ac_target(self, root: Path) -> None:
+        """REQ-112：AC-01 的 ``tests.test_demo`` 必须在根里真的解析得到。
+
+        旧实现靠 ``root/src`` 不存在整段短路；现在缺目录不再等于通过，所以夹具根
+        要么有解析目标、要么按声明判——这两条收据要证明的是产物闭包，不是 AC 门，
+        因此把 AC 的测试目标建出来。
+        """
+        (root / "tests").mkdir(exist_ok=True)
+        (root / "tests" / "test_demo.py").write_text("# 夹具\n", encoding="utf-8")
 
     def make_root(self, directory: str) -> Path:
         root = Path(directory) / "repo"
@@ -503,6 +517,7 @@ class FullStageCliTest(unittest.TestCase):
         item = fixture("01-missing-producer")
         with tempfile.TemporaryDirectory() as tmp:
             root = self.make_root(tmp)
+            self.materialize_ac_target(root)
             self.register_prd(root)
             code, findings = self.run_fixture(root, "01-missing-producer")
         self.assertEqual(code, 2, findings)
@@ -515,6 +530,7 @@ class FullStageCliTest(unittest.TestCase):
         item = fixture("03-unused-deliverable")
         with tempfile.TemporaryDirectory() as tmp:
             root = self.make_root(tmp)
+            self.materialize_ac_target(root)
             self.register_prd(root)
             code, findings = self.run_fixture(root, "03-unused-deliverable")
         self.assertEqual(code, 2, findings)
@@ -533,6 +549,7 @@ class FullStageCliTest(unittest.TestCase):
         ))
         with tempfile.TemporaryDirectory() as tmp:
             root = self.make_root(tmp)
+            self.materialize_ac_target(root)
             self.register_prd(root)
             code, findings = self.run_block(root, block)
             artifact = root / "drawings" / "DRW-0001.rev1.json"

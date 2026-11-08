@@ -736,6 +736,40 @@ def validate_machine(
     return findings
 
 
+def _declared_source_paths(block: dict[str, Any]) -> list[str]:
+    """本图自己写下的源码/产物路径（REQ-112 的判定面）。
+
+    三处都是图纸对“要交付什么”的声明：``architecture.modules[].path_prefix``（模块）、
+    ``tasks[].deliverables[].name``（交付物）、``tasks[].declarations.created[].path``
+    （新建路径）。冷启动项目还没有 ``src/`` 时，可解析性只能按这些声明判；
+    一条声明都没有才是“判不了”。
+    """
+    result: list[str] = []
+
+    def remember(value: Any) -> None:
+        if is_str(value) and value.strip() and value not in result:
+            result.append(value)
+
+    architecture = block.get("architecture")
+    if is_dict(architecture):
+        for module in _dict_items(architecture.get("modules")):
+            remember(module.get("path_prefix"))
+    for task in block.get("tasks") or []:
+        if not is_dict(task):
+            continue
+        for deliverable in _dict_items(task.get("deliverables")):
+            remember(deliverable.get("name"))
+        declarations = task.get("declarations")
+        if not is_dict(declarations):
+            continue
+        for item in declarations.get("created") or []:
+            if is_dict(item):
+                remember(item.get("path"))
+            else:
+                remember(item)
+    return result
+
+
 def _unreachable_ac_findings(
     block: dict[str, Any], prd_block: Any, root: str | Path
 ) -> list[dict[str, str]]:
@@ -743,12 +777,12 @@ def _unreachable_ac_findings(
 
     只看本图 scope 里的 AC：整份 PRD 里还有别的里程碑的 AC 尚未实现，那是它们的
     里程碑收口时的事，不是本图的缺口。
+
+    REQ-112：**不得**用“``root/src`` 不存在”短路整段判定。可解析性按磁盘事实
+    **或**本图声明（``_declared_source_paths``）判——冷启动项目正是没有 ``src/``
+    的项目，缺目录不等于通过，声明不足以判定就必须拒（fail-closed）。
     """
     if not is_dict(prd_block):
-        return []
-    if not (Path(root) / "src").is_dir():
-        # 最小夹具根（只有 prd/ drawings/ docs/）压根没有源码树；真项目根有 src/，
-        # 若 src/codist 缺了就应当判"模块解析不到"，不能靠目录不存在逃过严格门。
         return []
     scope = block.get("scope") if is_dict(block.get("scope")) else {}
     mine = set(strings(scope.get("ac_refs")))
@@ -756,10 +790,11 @@ def _unreachable_ac_findings(
         mine = {ref for task in block.get("tasks") or [] if is_dict(task)
                 for ref in strings(
                     (task.get("traces") if is_dict(task.get("traces")) else {}).get("ac_refs"))}
+    declared = _declared_source_paths(block)
     return [
         {"code": "E_AC_UNREACHABLE", "severity": "block",
          "path": item["path"], "message": item["message"]}
-        for item in unreachable_acs(prd_block, root)
+        for item in unreachable_acs(prd_block, root, declared=declared)
         if item["ac_id"] in mine
     ]
 

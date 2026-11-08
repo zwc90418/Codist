@@ -258,18 +258,39 @@ def _validate_payload_deep(event_type: str, payload: dict[str, Any]) -> None:
         return
     if event_type != "prd.registered":
         return
-    required = {
-        "prd_id",
-        "revision",
-        "prd_hash",
-        "digest",
-        "title",
-        "req_count",
-        "ac_count",
-        "confirmed_by",
-        "confirmed_at",
-    }
-    if set(payload) != required:
+    _validate_prd_registered_payload(payload)
+
+
+#: ``prd.registered`` 的必填面（历史事件）与新格式可选键（REQ-109 / ``@2``）。
+PRD_PAYLOAD_REQUIRED = frozenset({
+    "prd_id",
+    "revision",
+    "prd_hash",
+    "digest",
+    "title",
+    "req_count",
+    "ac_count",
+    "confirmed_by",
+    "confirmed_at",
+})
+PRD_PAYLOAD_OPTIONAL = frozenset({"schema", "validator", "authorization"})
+PRD_SCHEMA_V2 = "codist/prd@2"
+
+
+def _validate_prd_registered_payload(payload: dict[str, Any]) -> None:
+    """``prd.registered`` 深校验：历史必填面不动，新格式事件必须带完整身份（REQ-109）。
+
+    ``@2`` 事件（payload 带 ``schema`` 标记）多两条判据：
+
+    - ``confirmed_by``（实际签署者）与 ``validator``（执行写入的工具）**都必须在**，
+      且是两个不同字段：缺一即拒、互相顶替即拒；
+    - ``confirmed_by == "operator"`` 必须带 ``authorization``，且形如
+      ``operator@<时点或决定号>:<理由>``：没有显式授权时任何路径都不得写出 operator。
+
+    历史事件没有 ``schema`` 标记，只按原必填面校验（存量按 ratchet，不追溯判红）。
+    """
+    required = PRD_PAYLOAD_REQUIRED
+    if not required <= set(payload) or set(payload) - required - PRD_PAYLOAD_OPTIONAL:
         raise LedgerError("prd.registered payload 字段不匹配")
     if not isinstance(payload["prd_id"], str) or not payload["prd_id"]:
         raise LedgerError("prd.registered.prd_id 必须是非空字符串")
@@ -285,6 +306,47 @@ def _validate_payload_deep(event_type: str, payload: dict[str, Any]) -> None:
         payload["confirmed_at"], str
     ):
         raise LedgerError("prd.registered 的确认人与确认时间必须是字符串")
+    if "schema" in payload and payload["schema"] != PRD_SCHEMA_V2:
+        raise LedgerError(f"prd.registered.schema 只能是 {PRD_SCHEMA_V2}")
+    if "authorization" in payload and not isinstance(payload["authorization"], str):
+        raise LedgerError("prd.registered.authorization 必须是字符串")
+    validator = payload.get("validator")
+    if validator is not None:
+        if not isinstance(validator, str) or not PRD_VALIDATOR.fullmatch(validator):
+            raise LedgerError(
+                f"prd.registered.validator 必须是 codist.<module>，实际 {validator!r}"
+            )
+        if validator == payload["confirmed_by"]:
+            raise LedgerError(
+                "prd.registered 的 confirmed_by 与 validator 不得是同一个值："
+                "签署者与执行工具是两个字段"
+            )
+    if payload.get("schema") == PRD_SCHEMA_V2:
+        if validator is None:
+            raise LedgerError(
+                "codist/prd@2 事件缺 validator：读不出哪个工具执行的写入"
+            )
+        authorization = payload.get("authorization")
+        confirmed_by = payload["confirmed_by"]
+        if confirmed_by not in ("agent", "operator"):
+            raise LedgerError(
+                f"prd.registered.confirmed_by 只能是 agent 或 operator，实际 {confirmed_by!r}"
+            )
+        if authorization is not None and not PRD_AUTHORIZATION.fullmatch(authorization):
+            raise LedgerError(
+                "prd.registered.authorization 必须是 operator@<时点或决定号>:<理由>"
+            )
+        if confirmed_by == "operator" and authorization is None:
+            raise LedgerError(
+                "prd.registered 的 operator 签名没有授权来源："
+                "没有显式授权时不得写 confirmed_by=operator"
+            )
+
+
+#: 执行写入的工具模块（REQ-109）：仍是 ``codist.<module>``。
+PRD_VALIDATOR = re.compile(r"codist\.[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*\Z")
+#: 操作员授权来源沿用仓库既有形式 ``operator@<时点或决定号>:<理由>``。
+PRD_AUTHORIZATION = re.compile(r"operator@[^:\s]+:\S.*\Z")
 
 
 def _validate_milestone_payload(payload: dict[str, Any]) -> None:

@@ -15,6 +15,7 @@ from tests.support import sample_block, sample_markdown
 
 ROOT = Path(__file__).resolve().parents[1]
 AT = "2026-11-07T00:00:00+08:00"
+AUTHORIZATION = "operator@2026-11-07T00:00:00+08:00:操作员确认本轮 PRD（夹具）"
 
 
 class IdempotentTest(unittest.TestCase):
@@ -27,10 +28,12 @@ class IdempotentTest(unittest.TestCase):
         self.path.write_text(sample_markdown(block), encoding="utf-8", newline="\n")
 
     def test_second_confirm_changes_no_bytes(self) -> None:
-        first = prd.confirm_file(self.path, by="operator", at=AT)
+        first = prd.confirm_file(self.path, by="operator", at=AT,
+                                 authorization=AUTHORIZATION)
         self.assertTrue(first["wrote"])
         after_first = self.path.read_bytes()
-        second = prd.confirm_file(self.path, by="operator", at="2027-01-01T00:00:00+08:00")
+        second = prd.confirm_file(self.path, by="operator", at="2027-01-01T00:00:00+08:00",
+                                  authorization=AUTHORIZATION)
         self.assertTrue(second["already"])
         self.assertFalse(second["wrote"])
         self.assertEqual(self.path.read_bytes(), after_first)

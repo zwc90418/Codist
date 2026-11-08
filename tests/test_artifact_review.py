@@ -337,11 +337,16 @@ class ReviewGateWiringTest(unittest.TestCase):
         """被驳回的产物若改了内容，旧评审记录不再算数（注册被拒）。"""
         path = review_placeholder.review_path(self.root, "DRW-0014", 1)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(
-            '{"schema": "codist/prd-review@1", "artifact": {"kind": "drawing", '
-            '"id": "DRW-0014", "rev": 1, "hash": "' + "a" * 64 + '"}}',
-            encoding="utf-8",
-        )
+        path.write_text(json.dumps({
+            "schema": "codist/prd-review@1",
+            "artifact": {"kind": "drawing", "id": "DRW-0014", "rev": 1,
+                         "hash": "a" * 64},
+            "conclusion": "pass",
+            "reviewer": {"id": "codex-independent-r8", "role": "independent-reviewer",
+                         "independence_declared": True},
+            "at": "2026-11-08T19:00:00+08:00",
+            "scope": {"requirements": ["REQ-01"], "acceptance": ["AC-01"]},
+        }), encoding="utf-8")
         self.assertEqual(
             review_placeholder.require_record(
                 self.root, kind="drawing", artifact_id="DRW-0014", revision=1,

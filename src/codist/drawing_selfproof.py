@@ -701,6 +701,166 @@ def _resolves(
     return any(key[0] == name or key[0].startswith(name + ".") for name in modules)
 
 
+#: REQ-113 的入口生产者码。入口是图纸产物的一种（``drawing_artifact`` 里每个入口
+#: 隐式生产 ``{kind:"entrypoint"}``），所以“入口没人生产”沿用既有的
+#: ``E_ARTIFACT_UNPRODUCED``——码表闭集里没有第二个更贴切的码，也不在本图写权内新增。
+PRODUCER_CODE = "E_ARTIFACT_UNPRODUCED"
+
+
+def _declarations_of(task: dict[str, Any]) -> dict[str, Any]:
+    declarations = task.get("declarations")
+    return declarations if is_dict(declarations) else {}
+
+
+def _symbol_module(symbol: Any) -> str | None:
+    """authority 符号 ``模块id#符号`` 的左半；没有 ``#`` 或为空返回 ``None``。"""
+    if not is_str(symbol) or "#" not in symbol:
+        return None
+    module = symbol.split("#", 1)[0].strip()
+    return module or None
+
+
+def _declaration_paths(task: dict[str, Any], name: str) -> list[str]:
+    """``declarations.<name>`` 里的路径条目（``{path,...}`` 或裸字符串）。"""
+    result: list[str] = []
+    raw = _declarations_of(task).get(name)
+    for item in raw if is_list(raw) else []:
+        value = item.get("path") if is_dict(item) else item
+        if is_str(value) and value.strip():
+            text = value.strip().replace("\\", "/").strip("/")
+            if text:
+                result.append(text)
+    return result
+
+
+def _declared_module_index(block: dict[str, Any]) -> dict[str, str]:
+    """``architecture.modules[].id`` → ``path_prefix`` 映射出的点号模块名。"""
+    index: dict[str, str] = {}
+    for module in items(arch_of(block).get("modules")):
+        module_id = module.get("id")
+        name = _module_name_of(module.get("path_prefix"))
+        if is_str(module_id) and name is not None:
+            index.setdefault(module_id, name)
+    return index
+
+
+def _wiring_symbols(entry_id: str, wiring: Iterable[dict[str, Any]]) -> list[str]:
+    """本入口 ``wiring`` 的落点符号（``from: entrypoint:<id>`` 的 ``to``）。"""
+    return [
+        edge.get("to") for edge in wiring
+        if is_dict(edge) and edge.get("from") == f"entrypoint:{entry_id}"
+    ]
+
+
+def _produced_modules(block: dict[str, Any]) -> set[str]:
+    """被某个任务的 ``declarations.created`` / ``authority_of`` 覆盖的模块名。
+
+    两种声明各按自己的形状取值：``authority_of`` 是 ``模块id#符号``，经
+    ``path_prefix`` 映射成点号模块名；``created`` 是路径，只有 ``src/`` 下的条目
+    才映射成模块（``tests/fixtures/...`` 这类目录不是模块，不参与判定）。
+    由「有任务覆盖」给出，不看入口自身——这正是 B2 要堵的自证口。
+    """
+    index = _declared_module_index(block)
+    covered: set[str] = set()
+    for task in tasks_of(block):
+        declarations = _declarations_of(task)
+        symbols = declarations.get("authority_of")
+        for symbol in symbols if is_list(symbols) else []:
+            module = _symbol_module(symbol)
+            if module is not None:
+                covered.add(index.get(module, module))
+        for path in _declaration_paths(task, "created"):
+            if path != "src" and not path.startswith("src/"):
+                continue
+            name = _module_name_of(path)
+            if name is not None:
+                covered.add(name)
+    return covered
+
+
+def _entry_module_candidates(
+    entry: dict[str, Any],
+    entry_id: str,
+    wiring: Iterable[dict[str, Any]],
+    index: dict[str, str],
+) -> list[str]:
+    """入口可归属的模块候选：``-m`` 点名的模块优先，其后是 wiring 落点的已声明模块。
+
+    CLI 常常是薄壳（``codist.ledger`` 包着 ``ledger_core`` 的实现）：invoke 的模块
+    未必就是生产能力的模块，所以 wiring 落点的模块 id 也作为承载模块候选——但它
+    同样必须出现在 ``architecture.modules`` 里，未声明一样拒。
+    """
+    result: list[str] = []
+    module = _cli_module_of(entry)
+    if module is not None:
+        result.append(module)
+    for symbol in _wiring_symbols(entry_id, wiring):
+        module_id = _symbol_module(symbol)
+        if module_id is not None and module_id in index:
+            name = index[module_id]
+            if name not in result:
+                result.append(name)
+    return result
+
+
+def check_entry_producers(
+    block: dict[str, Any],
+    findings: list[dict[str, str]],
+    *,
+    as_if_version: int | None = None,
+) -> None:
+    """REQ-113：入口必须有生产者（``@6`` 起；新规则不回溯旧图）。
+
+    两个方向都判，缺任一半即拒：
+    1. **本图声明**：入口的模块在 ``architecture.modules`` 里（``path_prefix`` 映射到
+       它或其子模块）；
+    2. **任务覆盖**：某个任务的 ``declarations.created`` / ``authority_of`` 真的覆盖
+       了该模块。
+
+    引用形式（``ref``）不判：它没有自己的 ``invoke``，生产者从被引用图的已注册入口
+    读；要求消费图重新认领模块会把合法的纯消费引用判红（RV-16 的边界）。
+    """
+    version = (
+        as_if_version if as_if_version is not None else schema_version(block.get("schema"))
+    )
+    if version is None or version < 6:
+        return
+    architecture = arch_of(block)
+    wiring = items(architecture.get("wiring"))
+    index = _declared_module_index(block)
+    declared_names = set(index.values())
+    produced = _produced_modules(block)
+    for position, entry in enumerate(items(architecture.get("entrypoints"))):
+        if not is_dict(entry) or _is_reference(entry):
+            continue
+        entry_id = entry.get("id") if is_str(entry.get("id")) else f"#{position}"
+        candidates = _entry_module_candidates(entry, entry_id, wiring, index)
+        if not candidates:
+            continue  # 不是 ``{python} -m <module>`` 形态，不归这条判据
+        declared = next(
+            (name for name in candidates if _module_declared(name, declared_names)), None
+        )
+        path = f"/architecture/entrypoints/{position}/invoke"
+        if declared is None:
+            add(
+                findings,
+                PRODUCER_CODE,
+                path,
+                f"入口 {entry_id} 的 invoke 模块 {candidates[0]} 没有被本图 "
+                "architecture.modules 声明（也没有已声明的承载模块）：入口必须有生产者，"
+                "把该模块（或它所在的承载模块）声明进本图",
+            )
+            continue
+        if not _module_declared(declared, produced):
+            add(
+                findings,
+                PRODUCER_CODE,
+                path,
+                f"入口 {entry_id} 的模块 {declared} 在本图声明了，但没有任何任务的 "
+                "declarations.created / authority_of 覆盖它：本图声明不等于有人交付",
+            )
+
+
 def _walked(
     creator: str,
     invoke: _CommandKey,
@@ -1747,3 +1907,5 @@ def check_selfproof(
             f"wiring {edge.get('id')} 从入口 {source} 出发，但创建者 {creator} 及其下游"
             "没有任何步骤执行该入口的 invoke",
         )
+    # REQ-113：入口的 CLI 模块既要有本图声明，又要有任务真的覆盖它（缺任一半即拒）。
+    check_entry_producers(block, findings, as_if_version=as_if_version)

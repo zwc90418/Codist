@@ -91,8 +91,24 @@ class RegisterGateTest(unittest.TestCase):
         path.write_text(json.dumps({
             "schema": "codist/prd-review@1",
             "artifact": {"kind": "arch", "id": "ARCH-0001", "rev": 4, "hash": "a" * 64},
+            "conclusion": "pass",
+            "reviewer": {"id": "codex-independent-r8", "role": "independent-reviewer",
+                         "independence_declared": True},
+            "at": "2026-11-08T19:00:00+08:00",
+            "scope": {"requirements": ["REQ-01"], "acceptance": ["AC-01"]},
         }), encoding="utf-8")
         self.assertEqual(self.require(), [])
+
+    def test_stub_review_record_is_refused(self) -> None:
+        """A1：只写结论的 stub 不得再被当成评审放行依据（REQ-108 / AC-132）。"""
+        path = review_placeholder.review_path(self.root, "ARCH-0001", 4)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({
+            "schema": "codist/prd-review@1",
+            "artifact": {"kind": "arch", "id": "ARCH-0001", "rev": 4, "hash": "a" * 64},
+            "conclusion": "pass",
+        }), encoding="utf-8")
+        self.assertIn("E_REVIEW_RECORD_INCOMPLETE", codes(self.require()))
 
     def test_stale_review_record_is_refused(self) -> None:
         path = review_placeholder.review_path(self.root, "ARCH-0001", 4)

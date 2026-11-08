@@ -1,4 +1,4 @@
-"""评审占位 `codist/placeholder@1` 与注册门 helper（REQ-100 / AC-122）。
+"""评审占位 `codist/placeholder@1` 与注册门 helper（REQ-100 / AC-122 / REQ-108 / AC-132）。
 
 制品注册时若尚未评审，必须落一条**可枚举**的占位记录：
 
@@ -7,12 +7,25 @@
      artifact: {kind, id, rev, hash},
      reason, target_milestone, prompt, created_by, at}
 
-注册门只判「**占位或评审记录**二者之一存在且形状合法」，**不判评审质量**：
+注册门判「**占位或评审记录**二者之一存在且可核」：
 
-- 占位：本模块 :func:`validate_placeholder`；
-- 评审记录：``reviews/<artifact_id>.rev<rev>.review.json``（M1–M3 已有这个形状，
-  ``artifact{kind,id,rev,hash}`` 必须与本次注册一致；不符即 ``E_REVIEW_RECORD_STALE``，
-  不能拿旧版本的评审记录冒充本版本的）。
+- 占位（**未评审 → 登记为债务**的路径）：本模块 :func:`validate_placeholder`；
+- 评审记录：``reviews/<artifact_id>.rev<rev>.review.json``。``artifact{kind,id,rev,hash}``
+  必须与本次注册一致（不符即 ``E_REVIEW_RECORD_STALE``），**且**必须含四项可核事实
+  （REQ-108 / AC-132）::
+
+      conclusion   pass | pass-with-notes | fail
+      reviewer     身份（id/by）**且**有独立性声明
+      at           带时区的 ISO-8601 评审时点
+      scope        被评对象的 REQ/AC 范围摘要（非空对象或字符串）
+
+  四项可写在记录顶层，也可写在 ``review`` 子对象里（历史记录把结论/时点/范围放在
+  ``review`` 下）；缺任一项 → ``E_REVIEW_RECORD_INCOMPLETE``，``at`` 不带时区 →
+  ``E_REVIEW_TIMESTAMP``。**只有 ``conclusion == "pass"`` 的记录可作放行依据**；
+  ``pass-with-notes`` / ``fail`` 只能登记为债务（``E_REVIEW_NOT_PASSING``），不得放行
+  （REQ-108 的原文是「结论不是 pass 的记录不得作为放行依据」）。
+
+判据只有这一份：PRD / ARCH / 图纸 / 里程碑四个注册门都走 :func:`require_record`。
 
 提示词是**固定模板**（:data:`PROMPT_TEMPLATE`）：``show`` 打到 stdout 返回当前会话，
 ``wake`` 额外写一条 ``kind=review`` / ``affects_current=true`` 的 note 唤醒督导。
@@ -24,6 +37,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +53,17 @@ PLACEHOLDER_KEYS = frozenset(
     {"schema", "artifact", "reason", "target_milestone", "prompt", "created_by", "at"}
 )
 ARTIFACT_KEYS = frozenset({"kind", "id", "rev", "hash"})
+#: 评审结论闭集（REQ-108）：只有 ``pass`` 可作放行依据。
+CONCLUSIONS = ("pass", "pass-with-notes", "fail")
+RELEASING_CONCLUSIONS = frozenset({"pass"})
+#: 四项可核事实（REQ-108 / AC-132）。
+REVIEW_FACTS = ("conclusion", "reviewer", "at", "scope")
+#: 独立性声明可接受的取值键（身份之后还要声明“我不站在作者一边”）。
+INDEPENDENCE_KEYS = ("independence_declared", "independent")
+#: ``scope`` 里认作“被评对象的 REQ/AC 范围摘要”的键。
+SCOPE_KEYS = frozenset(
+    {"requirements", "acceptance", "req_refs", "ac_refs", "artifacts", "summary", "refs"}
+)
 PROMPT_TEMPLATE = (
     "此处待开发：{label} {artifact_id} rev{rev} 尚未评审。当前为占位，需要一次人工评审，"
     "由督导组织；评审结论落 reviews/{artifact_id}.rev{rev}.review.json，或在后续里程碑"
@@ -185,6 +210,170 @@ def load_review(root: str | Path, artifact_id: str, revision: int) -> dict[str, 
     return data if isinstance(data, dict) else None
 
 
+def review_facts(data: Any) -> dict[str, Any]:
+    """把四项事实从记录顶层或 ``review`` 子对象里取出来（顶层优先，缺了再看子对象）。"""
+    if not isinstance(data, dict):
+        return {}
+    nested = data.get("review")
+    facts: dict[str, Any] = {}
+    for key in REVIEW_FACTS:
+        if key in data:
+            facts[key] = data[key]
+        elif isinstance(nested, dict) and key in nested:
+            facts[key] = nested[key]
+    return facts
+
+
+def _timezone_stamp(value: Any) -> str | None:
+    """`at` 可解析且带时区时返回空串，否则返回原因（没有时区就无法与注册时刻比较）。"""
+    if not isinstance(value, str) or not value.strip():
+        return "at 必须是非空的 ISO-8601 时点"
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return f"at={value!r} 不是可解析的 ISO-8601 时点"
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        return f"at={value!r} 不带时区：没有时区就无法与注册时刻比较，判不了即拒"
+    return ""
+
+
+def reviewer_problem(value: Any) -> str:
+    """``reviewer`` 必须是“身份 + 独立性声明”，只写一个名字不算可核。"""
+    if isinstance(value, str):
+        return "reviewer 只写了名字，缺独立性声明（身份与独立性是两项事实）"
+    if not isinstance(value, dict):
+        return "reviewer 必须是含身份与独立性声明的对象"
+    identity = next(
+        (value.get(key) for key in ("id", "by", "name")
+         if isinstance(value.get(key), str) and value.get(key).strip()),
+        None,
+    )
+    if identity is None:
+        return "reviewer 缺身份（id / by 必须有一个非空字符串）"
+    declared = any(value.get(key) is True for key in INDEPENDENCE_KEYS)
+    role = value.get("role")
+    if not declared and not (isinstance(role, str) and "independent" in role.lower()):
+        return "reviewer 缺独立性声明（independence_declared: true 或 role: independent-reviewer）"
+    return ""
+
+
+def scope_problem(value: Any) -> str:
+    """``scope`` 是被评对象的 REQ/AC 范围摘要：空对象/空串都不算。"""
+    if isinstance(value, str):
+        return "" if value.strip() else "scope 不能是空字符串"
+    if not isinstance(value, dict):
+        return "scope 必须是对象（REQ/AC 范围摘要）或非空字符串"
+    if not value:
+        return "scope 是空对象：必须写清被评对象的 REQ/AC 范围"
+    for key in SCOPE_KEYS:
+        item = value.get(key)
+        if isinstance(item, str) and item.strip():
+            return ""
+        if isinstance(item, (list, tuple)) and item:
+            return ""
+    return f"scope 至少要有一项非空的 {sorted(SCOPE_KEYS)}（或通用摘要）"
+
+
+def validate_review_record(
+    data: Any, *, expect: dict[str, Any] | None = None
+) -> list[dict[str, str]]:
+    """评审记录的可核性判定（REQ-108 / AC-132）；空列表表示可作放行依据。
+
+    ``expect`` 给出本次注册的 ``{kind,id,rev,hash}``：不一致即 ``E_REVIEW_RECORD_STALE``。
+    断言面是退出码/拒绝码，不依赖文案：三个码分别是
+    ``E_REVIEW_RECORD_INCOMPLETE``（四项不全）/ ``E_REVIEW_TIMESTAMP``（时点判不了）/
+    ``E_REVIEW_NOT_PASSING``（结论不是 pass，只能登记为债务）。
+    """
+    findings: list[dict[str, str]] = []
+    if not isinstance(data, dict):
+        return [finding("E_REVIEW_RECORD_INCOMPLETE", "/", "评审记录必须是 JSON 对象")]
+    schema = data.get("schema")
+    if not isinstance(schema, str) or "review" not in schema:
+        findings.append(finding(
+            "E_REVIEW_RECORD_INCOMPLETE", "/schema",
+            f"schema 必须是评审记录（*review@1），实际 {schema!r}",
+        ))
+    artifact = data.get("artifact")
+    if not isinstance(artifact, dict) or set(artifact) != ARTIFACT_KEYS:
+        findings.append(finding(
+            "E_REVIEW_RECORD_INCOMPLETE", "/artifact",
+            f"artifact 必须恰好是 {sorted(ARTIFACT_KEYS)}",
+        ))
+    elif expect:
+        mismatch = [key for key in sorted(ARTIFACT_KEYS) if artifact.get(key) != expect.get(key)]
+        if mismatch:
+            findings.append(finding(
+                "E_REVIEW_RECORD_STALE", "/artifact",
+                f"记录指向的 {mismatch} 与本次注册不一致；补本版本的评审或占位",
+            ))
+    facts = review_facts(data)
+    missing = [key for key in REVIEW_FACTS if key not in facts]
+    if missing:
+        findings.append(finding(
+            "E_REVIEW_RECORD_INCOMPLETE", "/",
+            f"评审记录缺 {missing}：四项（conclusion/reviewer/at/scope）缺一不可核，不能放行",
+        ))
+    conclusion = facts.get("conclusion")
+    if "conclusion" in facts and conclusion not in CONCLUSIONS:
+        findings.append(finding(
+            "E_REVIEW_RECORD_INCOMPLETE", "/conclusion",
+            f"conclusion 必须是 {list(CONCLUSIONS)} 之一，实际 {conclusion!r}",
+        ))
+    if "reviewer" in facts:
+        problem = reviewer_problem(facts["reviewer"])
+        if problem:
+            findings.append(finding("E_REVIEW_RECORD_INCOMPLETE", "/reviewer", problem))
+    if "at" in facts:
+        problem = _timezone_stamp(facts["at"])
+        if problem:
+            findings.append(finding("E_REVIEW_TIMESTAMP", "/at", problem))
+    if "scope" in facts:
+        problem = scope_problem(facts["scope"])
+        if problem:
+            findings.append(finding("E_REVIEW_RECORD_INCOMPLETE", "/scope", problem))
+    if not findings and conclusion not in RELEASING_CONCLUSIONS:
+        findings.append(finding(
+            "E_REVIEW_NOT_PASSING", "/conclusion",
+            f"conclusion={conclusion!r}：只有 pass 可作放行依据，"
+            "这份记录只能登记为债务（review.debt_row 可生成债务条目）",
+        ))
+    return findings
+
+
+def is_releasing(data: Any, *, expect: dict[str, Any] | None = None) -> bool:
+    """这份评审记录能否作为放行依据（四项齐全且结论为 pass）。"""
+    return not validate_review_record(data, expect=expect)
+
+
+def debt_row(
+    kind: str,
+    artifact_id: str,
+    revision: int,
+    digest: str,
+    *,
+    conclusion: str,
+    reviewer: str,
+    at: str,
+    owner: str,
+    due: str,
+    target_milestone: str,
+    reason: str = "",
+) -> dict[str, Any]:
+    """把一份不可放行的评审记录落成 ``codist/review-debt@1`` 条目（形状同 review_debt）。"""
+    note = reason.strip() or (
+        f"评审结论是 {conclusion}（reviewer={reviewer}, at={at}）；"
+        "记录不得作为放行依据，只能登记为债务"
+    )
+    return {
+        "artifact": {"kind": kind, "id": artifact_id, "rev": revision, "hash": digest},
+        "status": "reviewed",
+        "owner": owner,
+        "due": due,
+        "target_milestone": target_milestone,
+        "reason": note,
+    }
+
+
 def require_record(
     root: str | Path,
     *,
@@ -193,7 +382,11 @@ def require_record(
     revision: int,
     digest: str,
 ) -> list[dict[str, str]]:
-    """注册门 helper：占位或评审记录二者之一必须存在且指向本次注册。"""
+    """注册门 helper：占位或**可核的**评审记录二者之一必须存在且指向本次注册。
+
+    占位 = 未评审，登记为债务后放行（REQ-100 的既有口径）；评审记录要放行必须四项齐全
+    且 ``conclusion == "pass"``（REQ-108 / AC-132）。两者都没有、或记录不可核，一律拒。
+    """
     expect = {"kind": kind, "id": artifact_id, "rev": revision, "hash": digest}
     placeholder_file = placeholder_path(root, artifact_id, revision)
     review_file = review_path(root, artifact_id, revision)
@@ -208,19 +401,9 @@ def require_record(
                         f"{placeholder_file.name} 不是合法 JSON 对象")]
     review = load_review(root, artifact_id, revision)
     if review is not None:
-        artifact = review.get("artifact")
-        if not isinstance(artifact, dict):
-            return [finding("E_REVIEW_RECORD_STALE", "/artifact",
-                            f"{review_file.name} 缺 artifact{{kind,id,rev,hash}}，不能当评审结论")]
-        mismatch = [key for key in sorted(ARTIFACT_KEYS) if artifact.get(key) != expect.get(key)]
-        if mismatch:
-            return [finding(
-                "E_REVIEW_RECORD_STALE", "/artifact",
-                f"{review_file.name} 的 {mismatch} 与本次注册不一致；补本版本的评审或占位",
-            )]
-        return []
+        return validate_review_record(review, expect=expect)
     if review_file.exists():
-        return [finding("E_REVIEW_RECORD_STALE", "/artifact",
+        return [finding("E_REVIEW_RECORD_INCOMPLETE", "/",
                         f"{review_file.name} 不是合法 JSON 对象，不能当评审结论")]
     return [finding(
         "E_PLACEHOLDER_MISSING", "/",

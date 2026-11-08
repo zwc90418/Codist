@@ -341,10 +341,16 @@ def _check_confirmation(
     item: dict[str, Any], path: str, findings: list[dict[str, str]]
 ) -> None:
     _required(item, ("by", "at", "digest"), path, findings)
-    _unknown(item, frozenset({"by", "at", "digest", "projection"}), path, findings)
+    _unknown(item, frozenset({"by", "at", "digest", "projection", "authorization"}),
+             path, findings)
     _typed(item, "by", is_str, "字符串", findings, path)
     _typed(item, "at", is_str, "字符串", findings, path)
     _typed(item, "digest", is_str, "字符串", findings, path)
+    # REQ-109：``authorization`` 是“代签的授权来源”（operator@<时点或决定号>:<理由>）。
+    # 形状在这里只判类型；格式与“operator 必须带授权”的判定归 prd_registration 的
+    # 身份校验（一处判据，写盘与校验共用）。
+    if "authorization" in item:
+        _typed(item, "authorization", is_str, "字符串", findings, path)
     projection = item.get("projection")
     if "projection" in item and not isinstance(projection, dict):
         add(findings, "E_TYPE_MISMATCH", f"{path}/projection", "projection 必须是对象")

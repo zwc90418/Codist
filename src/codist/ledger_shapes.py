@@ -53,6 +53,9 @@ SHAPES: dict[str, Shape] = {
     # ---------------------------------------------------------------- 交付
     "prd.registered": Shape(
         # ``prd._registered_payload``；``docs/PRD.draft.md`` §6.1。
+        # @2（REQ-109）起多三个**可选**键：``schema`` 是新格式标记，``validator`` 记执行
+        # 写入的工具模块，``authorization`` 记代签的授权来源。历史事件没有它们，
+        # 必填面不动（ratchet）；新格式事件的完整性由 ``ledger_core`` 的深校验锁住。
         required=_requires(
             prd_id=str,
             revision=int,
@@ -64,6 +67,7 @@ SHAPES: dict[str, Shape] = {
             confirmed_by=str,
             confirmed_at=str,
         ),
+        optional=_optional(schema=str, validator=str, authorization=str),
     ),
     "drawing.validated": Shape(
         # ``drawing._validated_payload``；@6 起多三个可选键（REQ-35/38）。

@@ -889,56 +889,29 @@ def _coverage(task: dict[str, Any], path: str, file: Any) -> Issue | None:
     return None
 
 
-def judge_file(file: Any, path: str, block: dict[str, Any], task: dict[str, Any], *,
-               owners: Sequence[OwnerEntry] = (),
-               baseline: frozenset[str] | None = None,
-               repo: RepoIndex | None = None,
-               blocks: Sequence[dict[str, Any]] | None = None) -> Issue | None:
-    """单个被改路径的有序判定（forbidden → 删除 → 声明 → 派生属主）。
+def _claimed_issue(
+    file: Any,
+    path: str,
+    line: int,
+    block: dict[str, Any],
+    task: dict[str, Any],
+    owners: Sequence["OwnerEntry"],
+    repo: "RepoIndex | None",
+    changes: Sequence[Any],
+    *,
+    is_new: bool,
+) -> Issue | None:
+    """声明与派生属主的有序判定：模块 → 模块测试 → 任务产物 → OWNERS → 兜底。
 
-    ``blocks`` 给定时先按全局属主判：旧图任务改已移交模块必须红（F2）。纯
-    ``import_only`` 的单行改动是旧图的迁移通道，仍按局部声明放行。
+    ``is_new`` 不是另一条路：新建文件同样走这六条。差别只在最后一格——真正没有
+    任何判据指到属主的新路径是“旧图规则①（新路径）”，按 ``repo`` 事实判
+    （``repo`` 说没有属主就是 ``E_OWNER_UNKNOWN``）；非新建文件在没有 ``repo``
+    时退 ``E_SCOPE_DRIFT``。REQ-113「新建文件不得绕过属主判定」落在这里。
     """
-    changes = getattr(file, "changes", ())
-    line = min((change.line for change in changes), default=1)
-    patterns = block.get("forbidden")
-    forbidden = [item for item in patterns if isinstance(item, str)] if isinstance(patterns, list) else []
-    if is_forbidden(path, forbidden):
-        return _drift(path, line, "文件命中 forbidden", changes)
-    if getattr(file, "is_deleted", False):
-        return _drift(path, line, "删除文件不属于声明放行范围", changes)
-
     label = task_label(block, task)
-    writes = _declared(task, "writes")
     modified = _declared(task, "modified")
     generated = _declared(task, "generated")
     materialized = _declared(task, "materialized")
-    imports = _declared(task, "import_only")
-
-    if any(matches(entry, path) for entry in writes):
-        return None
-    if getattr(file, "is_new", False):
-        if baseline is not None and (path in baseline or any(
-                entry.endswith("/") and path.startswith(entry) for entry in baseline)):
-            return _drift(path, line, "基线里已存在的路径不能当新增", changes)
-        if path == "prd" or path.startswith("prd/"):
-            return _drift(path, line, "prd 下新增文件不得放行", changes)
-        # 新增也过全局属主：落在别人模块前缀里的新文件不许放行（F4 / ruling-r2）。
-        global_drift = _global_owner_drift(path, line, block, task, blocks, owners, changes)
-        if global_drift is not None:
-            return global_drift
-        return None
-    if any(matches(entry, path) for entry in imports):
-        bad = [change.line for change in changes if not _single_import(change.text)]
-        if changes and not bad:
-            return None
-        return _drift(path, min(bad, default=line),
-                      "已声明 import_only 却改了实现行；必须能证明每处变更都是完整单行 import", changes)
-
-    global_drift = _global_owner_drift(path, line, block, task, blocks, owners, changes)
-    if global_drift is not None:
-        return global_drift
-
     modules = modules_of(block)
     best: tuple[str, int] | None = None
     for module, prefix in modules.items():
@@ -953,7 +926,10 @@ def judge_file(file: Any, path: str, block: dict[str, Any], task: dict[str, Any]
         if _mine(block, task, test_module):
             return None
         return _drift(path, line, "该模块测试的属主是别的任务", changes)
-
+    if is_new and any(matches(entry, path) for entry in _declared(task, "created")):
+        # ``created`` 是新建路径的显式声明（规则⑥）：命中的是本任务的声明就放行
+        # （“该路径属于别人”的情况已由全局属主与 ``_check_created_global`` 判过）。
+        return None
     if any(matches(entry, path) for entry in generated):
         return None
     entries = [entry for entry in owners if matches(entry.path, path)]
@@ -962,7 +938,7 @@ def judge_file(file: Any, path: str, block: dict[str, Any], task: dict[str, Any]
             return _drift(path, line, "该路径在 OWNERS 表里属于别的任务", changes)
         if any(matches(entry, path) for entry in modified):
             return _coverage(task, path, file)
-        if any(matches(entry, path) for entry in writes):
+        if any(matches(entry, path) for entry in _declared(task, "writes")):
             return None
         return _drift(path, line, "OWNERS 路径的改动必须用 writes 或 modified 声明", changes)
     if any(matches(entry, path) for entry in materialized):
@@ -972,6 +948,55 @@ def judge_file(file: Any, path: str, block: dict[str, Any], task: dict[str, Any]
     if repo is not None and not repo.owns(path):
         return _drift(path, line, "路径不属于任何已声明属主", changes, code="E_OWNER_UNKNOWN")
     return _drift(path, line, "文件未被本任务声明或派生属主认领", changes)
+
+
+def judge_file(file: Any, path: str, block: dict[str, Any], task: dict[str, Any], *,
+               owners: Sequence[OwnerEntry] = (),
+               baseline: frozenset[str] | None = None,
+               repo: RepoIndex | None = None,
+               blocks: Sequence[dict[str, Any]] | None = None) -> Issue | None:
+    """单个被改路径的有序判定（forbidden → 删除 → 声明 → 派生属主）。
+
+    ``blocks`` 给定时先按全局属主判：旧图任务改已移交模块必须红（F2）。纯
+    ``import_only`` 的单行改动是旧图的迁移通道，仍按局部声明放行。
+
+    ``is_new`` **不再整段放行**（REQ-113 / B2）：新建文件只省掉“基线已有 / prd 下
+    新增”这两条不该成立的检查，属主派生照走（见 :func:`_claimed_issue`）。
+    """
+    changes = getattr(file, "changes", ())
+    line = min((change.line for change in changes), default=1)
+    patterns = block.get("forbidden")
+    forbidden = [item for item in patterns if isinstance(item, str)] if isinstance(patterns, list) else []
+    if is_forbidden(path, forbidden):
+        return _drift(path, line, "文件命中 forbidden", changes)
+    if getattr(file, "is_deleted", False):
+        return _drift(path, line, "删除文件不属于声明放行范围", changes)
+
+    is_new = bool(getattr(file, "is_new", False))
+    writes = _declared(task, "writes")
+    imports = _declared(task, "import_only")
+
+    if any(matches(entry, path) for entry in writes):
+        return None
+    if is_new:
+        if baseline is not None and (path in baseline or any(
+                entry.endswith("/") and path.startswith(entry) for entry in baseline)):
+            return _drift(path, line, "基线里已存在的路径不能当新增", changes)
+        if path == "prd" or path.startswith("prd/"):
+            return _drift(path, line, "prd 下新增文件不得放行", changes)
+    elif any(matches(entry, path) for entry in imports):
+        bad = [change.line for change in changes if not _single_import(change.text)]
+        if changes and not bad:
+            return None
+        return _drift(path, min(bad, default=line),
+                      "已声明 import_only 却改了实现行；必须能证明每处变更都是完整单行 import", changes)
+
+    # 新增也过全局属主：落在别人模块前缀里的新文件不许放行（F4 / ruling-r2）。
+    global_drift = _global_owner_drift(path, line, block, task, blocks, owners, changes)
+    if global_drift is not None:
+        return global_drift
+    return _claimed_issue(
+        file, path, line, block, task, owners, repo, changes, is_new=is_new)
 
 
 # ------------------------------------------------------------ 注册与物化

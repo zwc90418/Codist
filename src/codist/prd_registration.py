@@ -8,12 +8,25 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any, Iterable
 
 from .canonical import prd_hash
 from .prd_parse import FENCE_CLOSE, FENCE_OPEN, parse_document
 from .prd_schema import add, confirmation_hash, is_int
+
+#: REQ-109：没有显式授权时，签名者只能是 ``agent``；``operator`` 只能由操作员本人
+#: 或其显式授权产生。``supervisor`` 之类「非本人」的身份不得签 PRD。
+SIGNERS = frozenset({"agent", "operator"})
+DEFAULT_SIGNER = "agent"
+#: 授权来源沿用仓库既有的 ``operator@<时点或决定号>:<理由>`` 形式（见 claims.py）。
+AUTHORIZATION_PATTERN = re.compile(r"^operator@[^:\s]+:\S.*$")
+#: 执行写入的工具模块：账本 payload 的 ``validator`` 字段（REQ-109）。
+VALIDATOR = "codist.prd"
+VALIDATOR_PATTERN = re.compile(r"^codist\.[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*$")
+#: 新格式 ``prd.registered`` payload 的 schema 标记：带 ``validator`` 等身份字段。
+REGISTRATION_SCHEMA = "codist/prd@2"
 
 
 class ConfirmationMismatch(ValueError):
@@ -26,6 +39,123 @@ class ConfirmationMismatch(ValueError):
             f"已有 confirmation.digest={stored!r} 与正文重算值 {computed} 不符；"
             "拒绝签入不一致的摘要（先升 revision 再确认）"
         )
+
+
+class IdentityError(ValueError):
+    """签署身份不可核：越权代签 / 冒称 operator / 缺授权来源（REQ-109 / AC-133）。"""
+
+    def __init__(self, problems: list[dict[str, str]]) -> None:
+        self.problems = [item["message"] for item in problems]
+        self.code = "E_IDENTITY_UNAUTHORIZED"
+        super().__init__("；".join(self.problems))
+
+
+def signature_problems(by: Any, authorization: Any = None) -> list[dict[str, str]]:
+    """签署身份的合法性（纯函数）：返回问题清单，空列表表示可签。
+
+    两个字段是两件事实，不许互相顶替：``confirmed_by`` 是**实际签署者**，
+    ``authorization`` 是**操作员的授权来源**（仅代签时出现）。``kind`` 让调用方
+    按判据去重（``signer`` / ``authorization`` / ``operator``），不靠文案猜。
+    """
+    problems: list[dict[str, str]] = []
+    if not isinstance(by, str) or by not in SIGNERS:
+        problems.append({"kind": "signer", "message": (
+            f"签署者只能是 {sorted(SIGNERS)} 之一（默认 {DEFAULT_SIGNER}），实际 {by!r}；"
+            "PRD 只能由操作员本人签，或 agent 经显式授权代签"
+        )})
+    if authorization is not None and (
+        not isinstance(authorization, str)
+        or AUTHORIZATION_PATTERN.fullmatch(authorization) is None
+    ):
+        problems.append({"kind": "authorization", "message": (
+            f"授权来源必须是 operator@<时点或决定号>:<理由>，实际 {authorization!r}"
+        )})
+    elif by == "operator" and not authorization:
+        problems.append({"kind": "operator", "message": (
+            "operator 签名没有授权来源：没有显式授权时不得写 confirmed_by=operator"
+            "（代签请用 --by agent --authorized-by operator@<时点或决定号>:<理由>）"
+        )})
+    return problems
+
+
+def confirmation_identity(confirmation: Any) -> tuple[Any, Any]:
+    """从 confirmation 里取 ``(实际签署者, 授权来源)``；缺失按 ``None`` 处理。"""
+    if not isinstance(confirmation, dict):
+        return None, None
+    return confirmation.get("by"), confirmation.get("authorization")
+
+
+def identity_findings(
+    confirmation: Any,
+    *,
+    payload: dict[str, Any] | None = None,
+) -> list[dict[str, str]]:
+    """同一事实里 ``confirmed_by`` 与 ``validator`` 必须分开且可对上（REQ-109）。
+
+    - 两个字段都在：``confirmed_by`` 记签署者、``validator`` 记执行工具，缺一即拒；
+    - 给了 ``payload``（账本事件）时，``confirmed_by`` 必须等于 confirmation 的签署者，
+      授权来源也必须同值：账本与实际签署者不一致即拒；
+    - 新格式事件（payload 带 ``schema``）必须带 ``validator``；历史事件没有它，
+      按 ratchet 不追溯判红。
+    """
+    findings: list[dict[str, str]] = []
+    by, authorization = confirmation_identity(confirmation)
+    if payload is None:
+        # 还没写进账本的新签名：内容级严格判（operator 必须带授权来源）。
+        for problem in signature_problems(by, authorization):
+            findings.append({"code": "E_IDENTITY_UNAUTHORIZED",
+                             "severity": "block", "path": "/confirmation/by",
+                             "message": problem["message"]})
+        return findings
+    if not isinstance(payload, dict):
+        return [{"code": "E_IDENTITY_MISSING", "severity": "block", "path": "/payload",
+                 "message": "账本 payload 必须是对象"}]
+    confirmed_by = payload.get("confirmed_by")
+    validator = payload.get("validator")
+    # 新格式事件（带 schema 标记）必须两个字段都在；历史事件没有 validator，
+    # 按 ratchet 不追溯判红，但“已有却写错/混用”照样拒。
+    if payload.get("schema") == REGISTRATION_SCHEMA:
+        if not isinstance(confirmed_by, str) or not confirmed_by.strip():
+            findings.append({"code": "E_IDENTITY_MISSING",
+                             "path": "/payload/confirmed_by",
+                             "severity": "block",
+                             "message": "账本缺 confirmed_by：读不出谁签的字"})
+        if not isinstance(validator, str) or not validator.strip():
+            findings.append({"code": "E_IDENTITY_MISSING",
+                             "path": "/payload/validator",
+                             "severity": "block",
+                             "message": "账本缺 validator：读不出哪个工具执行的写入"})
+    if isinstance(validator, str) and validator.strip():
+        if VALIDATOR_PATTERN.fullmatch(validator) is None:
+            findings.append({"code": "E_IDENTITY_MIXED",
+                             "path": "/payload/validator",
+                             "severity": "block",
+                             "message": f"validator 必须是 codist.<module>，实际 {validator!r}："
+                                        "执行工具不是签署者"})
+        elif validator == confirmed_by:
+            findings.append({"code": "E_IDENTITY_MIXED",
+                             "path": "/payload",
+                             "severity": "block",
+                             "message": "confirmed_by 与 validator 是同一个值："
+                                        "签署者与执行工具被混用一个字段"})
+    if isinstance(confirmed_by, str) and isinstance(by, str) and confirmed_by != by:
+        findings.append({"code": "E_IDENTITY_MISMATCH",
+                         "path": "/payload/confirmed_by",
+                         "severity": "block",
+                         "message": f"账本 confirmed_by={confirmed_by!r} 与 confirmation.by={by!r} "
+                                    "不一致：账本与实际签署者对不上"})
+    recorded_authorization = payload.get("authorization")
+    if authorization is not None and recorded_authorization != authorization:
+        findings.append({"code": "E_IDENTITY_MISMATCH",
+                         "path": "/payload/authorization",
+                         "severity": "block",
+                         "message": "账本的授权来源与 confirmation.authorization 不一致"})
+    if payload.get("schema") == REGISTRATION_SCHEMA:
+        for problem in signature_problems(confirmed_by, recorded_authorization):
+            findings.append({"code": "E_IDENTITY_UNAUTHORIZED",
+                             "path": "/payload/confirmed_by",
+                             "severity": "block", "message": problem["message"]})
+    return findings
 
 
 def _replace_machine_block(text: str, block: dict[str, Any]) -> str:
@@ -54,15 +184,21 @@ def _replace_machine_block(text: str, block: dict[str, Any]) -> str:
 def write_confirmation(
     path: str | Path,
     *,
-    by: str = "operator",
+    by: str = DEFAULT_SIGNER,
     at: str,
+    authorization: str | None = None,
 ) -> dict[str, Any]:
     """重算摘要并写 ``confirmation``；已确认且摘要一致时一个字节都不改。
 
+    - 身份（REQ-109）：``by`` 默认 ``agent``；``operator`` 必须带 ``authorization``，
+      否则 :class:`IdentityError`，不写盘——**工具不代填 operator**；
     - 只重算 ``requirements + acceptance``，要求正文机器块逐字不变；
     - 已有摘要与重算值不符 → :class:`ConfirmationMismatch`，不写盘；
     - 原子替换，失败时原文件不变。
     """
+    problems = signature_problems(by, authorization)
+    if problems:
+        raise IdentityError(problems)
     target = Path(path)
     raw = target.read_bytes()
     text = raw.decode("utf-8")
@@ -88,7 +224,10 @@ def write_confirmation(
         )
 
     updated = dict(block)
-    updated["confirmation"] = {"by": by, "at": at, "digest": digest}
+    confirmation: dict[str, Any] = {"by": by, "at": at, "digest": digest}
+    if authorization is not None:
+        confirmation["authorization"] = authorization
+    updated["confirmation"] = confirmation
     new_text = _replace_machine_block(text, updated)
     new_block, new_findings = parse_document(new_text)
     if new_block is None or new_findings:

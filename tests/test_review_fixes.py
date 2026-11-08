@@ -283,7 +283,7 @@ class F6RootTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / "repo"
             root.mkdir()
-            for name in ("drawings", "ledger", "prd", "docs", "arch"):
+            for name in ("drawings", "ledger", "prd", "docs", "arch", "src", "tests"):
                 shutil.copytree(ROOT / name, root / name,
                                 ignore=shutil.ignore_patterns("__pycache__", "*.tmp"))
             environment = dict(os.environ, PYTHONPATH=str(ROOT / "src"),

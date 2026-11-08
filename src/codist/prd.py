@@ -33,7 +33,16 @@ from .ledger_store import Ledger, LedgerBusy, LedgerError
 from .prd_checks import check_consistency, check_glossary, check_semantics
 from .prd_consistency import check_requirement_refs
 from .prd_parse import parse_document
-from .prd_registration import ConfirmationMismatch, check_registry, write_confirmation
+from . import prd_registration
+from .prd_registration import (
+    REGISTRATION_SCHEMA,
+    ConfirmationMismatch,
+    IdentityError,
+    check_registry,
+    identity_findings,
+    signature_problems,
+    write_confirmation,
+)
 from .prd_registry import append_registry, load_registry, write_artifact
 from .prd_schema import check_ids, check_structure
 from .sources_model import gate_findings
@@ -104,11 +113,102 @@ def check_file(
     if block is None or parse_findings:
         return parse_findings
     findings = validate_machine(block, stage="list") if stage == "list" else _full(block, root)
+    check_signature_identity(block, root, findings, stage=stage)
     check_glossary(block, findings, text)
     check_requirement_refs(block, root, findings)
     if not include_warnings:
         findings = [f for f in findings if f.get("severity") != "warn"]
     return findings
+
+
+def _registered_event(root: str | Path, block: dict[str, Any]) -> dict[str, Any] | None:
+    """账本里与这份正文同一版本的事件 payload（``prd_id`` / ``revision`` / ``prd_hash`` 同值）。"""
+    prd_id, revision = block.get("prd_id"), block.get("revision")
+    if not isinstance(prd_id, str) or not isinstance(revision, int):
+        return None
+    content_hash = prd_hash(block)
+    try:
+        for event in Ledger(root).events():
+            payload = event.get("payload") if isinstance(event, dict) else None
+            if (
+                isinstance(event, dict)
+                and event.get("type") == "prd.registered"
+                and isinstance(payload, dict)
+                and payload.get("prd_id") == prd_id
+                and payload.get("revision") == revision
+                and payload.get("prd_hash") == content_hash
+            ):
+                return payload
+    except (LedgerError, OSError):
+        return None
+    return None
+
+
+def _identity_code(code: str) -> str:
+    """把身份判定的内部码映射到已登记的 PRD 码（R4：不临时发明新码）。"""
+    return "E_FIELD_OUT_OF_RANGE" if code == "E_IDENTITY_UNAUTHORIZED" else "E_REGISTRY_MISMATCH"
+
+
+def check_signature_identity(
+    block: dict[str, Any],
+    root: str | Path,
+    findings: list[dict[str, str]],
+    *,
+    stage: str = "full",
+) -> None:
+    """REQ-109 / AC-133：签名身份必须与实际签署者、账本事实对得上。
+
+    - 新签名（账本里还没有这一版）：``operator`` 必须带 ``authorization``；没有显式授权
+      的任何路径都不得写出 ``confirmed_by: "operator"``；
+    - 已注册版本：历史内容不追溯（``prd`` 侧 ratchet），但账本 ``confirmed_by`` 与
+      ``confirmation.by`` 不一致即拒；新格式事件（带 ``validator``）缺字段即拒。
+
+    码只用已登记的 PRD 码：取值越界归 ``E_FIELD_OUT_OF_RANGE``（签名者/授权来源），
+    账本与正文对不上归 ``E_REGISTRY_MISMATCH``。``full`` 阶段里「签名者不在闭集」
+    由 ``check_consistency`` 报，这里不重复报同一条。
+    """
+    confirmation = block.get("confirmation")
+    if not isinstance(confirmation, dict):
+        return  # 缺 confirmation 由 check_consistency 报（list 阶段不判签名）
+    payload = _registered_event(root, block)
+    if payload is None:
+        by, authorization = confirmation.get("by"), confirmation.get("authorization")
+        problems = signature_problems(by, authorization)
+        if stage == "full":
+            # 闭集之外的身份由 check_consistency 统一报，避免同一条两次。
+            problems = [item for item in problems if item["kind"] != "signer"]
+        for problem in problems:
+            findings.append(finding(
+                "E_FIELD_OUT_OF_RANGE", "/confirmation/by", problem["message"]))
+        return
+    for item in identity_findings(confirmation, payload=payload):
+        findings.append(finding(_identity_code(item["code"]), item["path"], item["message"]))
+
+
+def _record_identity_denial(
+    root: str | Path, path: str | Path, problems: list[str], attempted_by: Any
+) -> None:
+    """越权代签被拒时留痕（``capability.denied``）：拒绝本身也要能从账本读出来。"""
+    try:
+        block, _ = read_document(path)
+    except (OSError, ValueError, UnicodeError):
+        block = None
+    prd_id = block.get("prd_id") if isinstance(block, dict) else None
+    role = "operator" if attempted_by == "operator" else "worker"
+    try:
+        Ledger(root).append(
+            "capability.denied",
+            {"role": "validator", "id": "codist.prd"},
+            {"kind": "prd", "id": prd_id if isinstance(prd_id, str) else "unknown"},
+            {
+                "attempted_type": "prd.confirm",
+                "actor_role": role,
+                "actor_id": str(attempted_by),
+                "reason": "签署身份不可核：" + "；".join(problems),
+            },
+        )
+    except (LedgerError, OSError):
+        return
 
 
 def _full(block: dict, root: str | Path) -> list[dict[str, str]]:
@@ -126,8 +226,15 @@ def _full(block: dict, root: str | Path) -> list[dict[str, str]]:
 def _registered_payload(
     block: dict[str, Any], content_hash: str, digest: str
 ) -> dict[str, Any]:
+    """``prd.registered`` payload：签署者与执行工具是两个字段（REQ-109）。
+
+    ``confirmed_by`` 记**实际签署者**（默认 agent），``validator`` 记**执行写入的工具**；
+    代签时另记 ``authorization``（操作员的授权来源）。``schema`` 是新格式标记，
+    让账本读得出「这条事件带完整身份」，历史事件按 ratchet 不追溯。
+    """
     confirmation = block["confirmation"]
-    return {
+    payload = {
+        "schema": REGISTRATION_SCHEMA,
         "prd_id": block["prd_id"],
         "revision": block["revision"],
         "prd_hash": content_hash,
@@ -137,7 +244,11 @@ def _registered_payload(
         "ac_count": len(block["acceptance"]),
         "confirmed_by": confirmation["by"],
         "confirmed_at": confirmation["at"],
+        "validator": prd_registration.VALIDATOR,
     }
+    if isinstance(confirmation.get("authorization"), str):
+        payload["authorization"] = confirmation["authorization"]
+    return payload
 
 
 def _ensure_event(
@@ -280,6 +391,17 @@ def register_file(path: str | Path, *, root: str | Path = ".") -> dict[str, Any]
         replay = ledger.find_event(
             "prd.registered", prd_id=prd_id, revision=revision, prd_hash=content_hash
         )
+        identity = (
+            identity_findings(block["confirmation"], payload=replay["payload"])
+            if replay is not None
+            else identity_findings(block["confirmation"])
+        )
+        if identity:
+            return {"ok": False, "findings": [
+                {"code": _identity_code(item["code"]), "severity": "block",
+                 "path": item["path"], "message": item["message"]}
+                for item in identity
+            ]}
         if replay is None:
             gate = gate_findings(Path(root), block)
             if gate:
@@ -315,11 +437,18 @@ def _display_path(path: Path, root: str | Path) -> str:
 
 
 def confirm(
-    path: str | Path, *, by: str = "operator", at: str | None = None
+    path: str | Path,
+    *,
+    by: str = prd_registration.DEFAULT_SIGNER,
+    at: str | None = None,
+    authorization: str | None = None,
 ) -> dict[str, Any]:
-    """重算 requirements + acceptance 摘要并写 confirmation；不改正文。"""
+    """重算 requirements + acceptance 摘要并写 confirmation；不改正文。
+
+    ``by`` 默认 ``agent``（REQ-109）：没有显式授权时任何路径都不得写出 operator。
+    """
     stamp = at or datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
-    return write_confirmation(path, by=by, at=stamp)
+    return write_confirmation(path, by=by, at=stamp, authorization=authorization)
 
 
 #: 旧调用面的兼容别名；图纸 produces 的符号是 ``prd#confirm``。
@@ -393,6 +522,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         "confirm", help="重算 content digest 并写 confirmation（不改正文）"
     )
     confirm_parser.add_argument("file", help="PRD 路径，如 prd/PRD-0001.md")
+    confirm_parser.add_argument(
+        "--by",
+        default=prd_registration.DEFAULT_SIGNER,
+        help="实际签署者：agent（默认）或 operator；operator 必须同时给 --authorized-by",
+    )
+    confirm_parser.add_argument(
+        "--authorized-by",
+        default="",
+        metavar="operator@<时点或决定号>:<理由>",
+        help="操作员的显式授权来源（代签时记进 confirmation.authorization 与账本）",
+    )
+    confirm_parser.add_argument(
+        "--at", default="", help="注入时钟（ISO-8601 带时区）；缺省取当前时间"
+    )
+    confirm_parser.add_argument("--root", default=".", help="项目根目录（越权留痕写这里的账本）")
 
     values = list(sys.argv[1:] if argv is None else argv)
     try:
@@ -429,7 +573,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0 if all(f.get("severity") == "warn" for f in findings) else 2
 
         if args.command == "confirm":
-            result = confirm(args.file)
+            result = confirm(
+                args.file,
+                by=args.by,
+                at=args.at or None,
+                authorization=args.authorized_by or None,
+            )
             state = "已确认（未改动）" if result["already"] else "已写 confirmation"
             print(
                 f"{result['prd_id']} rev{result['revision']} {state}："
@@ -440,6 +589,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         result = register_file(args.file, root=args.root)
     except ConfirmationMismatch as exc:
         print(f"E_CONFIRMATION_MISMATCH: {exc}", file=sys.stderr)
+        return 2
+    except IdentityError as exc:
+        if args.command == "confirm":
+            _record_identity_denial(args.root, args.file, exc.problems, args.by)
+        print(f"{exc.code}: {exc}", file=sys.stderr)
         return 2
     except LedgerBusy as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)

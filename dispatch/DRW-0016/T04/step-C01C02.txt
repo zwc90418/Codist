@@ -1,0 +1,11 @@
+test_c1_declared_module_suffices (tests.test_audit_fixes.AcResolvability.test_c1_declared_module_suffices) ... ok
+test_c2_unresolvable_rejected (tests.test_audit_fixes.AcResolvability.test_c2_unresolvable_rejected) ... ok
+test_c1_declared_owner_ok (tests.test_audit_fixes.EntryProducer.test_c1_declared_owner_ok) ... ok
+test_c2_covered_but_not_declared (tests.test_audit_fixes.EntryProducer.test_c2_covered_but_not_declared) ... ok
+test_c3_declared_but_not_covered (tests.test_audit_fixes.EntryProducer.test_c3_declared_but_not_covered) ... ok
+test_c4_is_new_not_bypass (tests.test_audit_fixes.EntryProducer.test_c4_is_new_not_bypass) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.823s
+
+OK

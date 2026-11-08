@@ -17,6 +17,9 @@ from tests.support import sample_block, sample_markdown
 
 ROOT = Path(__file__).resolve().parents[1]
 AT = "2026-11-07T00:00:00+08:00"
+#: REQ-109：operator 签名必须带显式授权来源；没有授权的 operator 会被拒（另见
+#: ``tests/test_audit_fixes.py::SignIdentity``）。
+AUTHORIZATION = "operator@2026-11-07T00:00:00+08:00:操作员确认本轮 PRD（夹具）"
 
 
 def _fresh_block() -> dict:
@@ -49,7 +52,8 @@ class ConfirmTest(unittest.TestCase):
         before_requirements = copy.deepcopy(self.block["requirements"])
         before_acceptance = copy.deepcopy(self.block["acceptance"])
 
-        result = prd.confirm_file(self.path, by="operator", at=AT)
+        result = prd.confirm_file(self.path, by="operator", at=AT,
+                                  authorization=AUTHORIZATION)
         self.assertTrue(result["wrote"])
         self.assertFalse(result["already"])
 
@@ -65,7 +69,8 @@ class ConfirmTest(unittest.TestCase):
 
     def test_writer_helper_exists_and_is_used_by_prd_confirm(self) -> None:
         self.assertTrue(callable(prd_registration.write_confirmation))
-        result = prd_registration.write_confirmation(self.path, by="operator", at=AT)
+        result = prd_registration.write_confirmation(
+            self.path, by="operator", at=AT, authorization=AUTHORIZATION)
         self.assertEqual(result["digest"], prd_schema.confirmation_hash(self.block))
 
     def test_cli_confirm_exits_zero(self) -> None:

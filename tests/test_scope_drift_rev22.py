@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import copy
 import unittest
 from pathlib import Path
 
@@ -38,9 +39,25 @@ class NewFileModeTest(unittest.TestCase):
         parsed, = parse_diff(text)
         self.assertTrue(parsed.is_new)
 
-    def test_empty_new_file_outside_prd_is_allowed(self) -> None:
+    def test_empty_new_file_outside_prd_is_refused(self) -> None:
+        """REQ-113 / B2：新建（含空文件）不再免检——无属主的新路径同样按规则⑦拒。
+
+        旧行为是“新文件直接 return None”（AUDIT-2026-11-08 B2）；现在只省掉
+        “基线已有 / prd 下新增”两条，属主派生照走，没有判据指得到属主就拒。
+        """
         findings = judge(parse_diff(empty_new("tests/fixtures/no-ledger/.gitkeep")),
                          self.drawing, self.tasks["T01"])
+        self.assertEqual(len(findings), 1, findings)
+        self.assertEqual(findings[0]["code"], "E_SCOPE_DRIFT")
+        self.assertEqual(findings[0]["path"], "tests/fixtures/no-ledger/.gitkeep")
+
+    def test_empty_new_file_with_a_created_declaration_is_allowed(self) -> None:
+        """拒绝不是一刀切：同一份空新文件，被本任务 ``created`` 声明后放行。"""
+        task = copy.deepcopy(self.tasks["T01"])
+        task["declarations"]["created"] = [
+            {"path": "tests/fixtures/no-ledger/.gitkeep", "reason": "夹具目录占位"}]
+        findings = judge(parse_diff(empty_new("tests/fixtures/no-ledger/.gitkeep")),
+                         self.drawing, task)
         self.assertEqual(findings, [])
 
     def test_empty_new_file_under_prd_is_refused(self) -> None:

@@ -34,8 +34,13 @@ def check_requirement_refs(body: Any, root: str | Path, findings: list[dict[str,
     _check_acceptance(body, Path(root), findings)
 
 
-def unreachable_acs(body: Any, root: str | Path) -> list[dict[str, str]]:
-    """AC 的可执行命令解析不到目标的条目（REQ-53 / REQ-64）。
+def unreachable_acs(
+    body: Any,
+    root: str | Path,
+    *,
+    declared: Iterable[str] | None = None,
+) -> list[dict[str, str]]:
+    """AC 的可执行命令解析不到目标的条目（REQ-53 / REQ-64 / REQ-112）。
 
     既扫单条 ``verify.cmd``，也扫 ``verify.cases[*].cmd`` 与验收级的
     ``verify.setup[*]``（setup 先于全部 case 执行一次，见 REQ-116）；每条命令复用
@@ -43,11 +48,18 @@ def unreachable_acs(body: Any, root: str | Path) -> list[dict[str, str]]:
     （如 ``/acceptance/3/verify/cases/2/cmd``、``/acceptance/3/verify/setup/0``）。
     ``[{ac_id, path, message}]``：注册侧把它当 warning（需求先于实现是常态），
     出图校验与收口把它当 block，并必须点名是哪条 AC。
+
+    ``declared`` 是**读取层给出的已声明路径**（图纸 ``modules[].path_prefix``、
+    ``deliverables[].name``、``declarations.created[].path``）。传了它，判定就从
+    “文件在磁盘上存在”扩成“存在**或**被本图声明”：REQ-112 要求按声明判可解析性，
+    冷启动项目（还没有 ``src/``）正是靠声明过门，而不是靠目录不存在整段跳过。
+    不传时只看磁盘（注册口没有图纸可读，语义不变）。
     """
     if not isinstance(body, dict):
         return []
     items: list[dict[str, str]] = []
     base = Path(root)
+    declared_paths = _declared_paths(declared)
     for index, ac in enumerate(body.get("acceptance") or []):
         verify = ac.get("verify") if isinstance(ac, dict) else None
         if not isinstance(verify, dict):
@@ -55,9 +67,8 @@ def unreachable_acs(body: Any, root: str | Path) -> list[dict[str, str]]:
         ac_id = ac.get("ac_id") if isinstance(ac.get("ac_id"), str) else f"#{index + 1}"
         command = verify.get("cmd")
         if isinstance(command, str):
-            items.extend(
-                _scan_command(command, ac_id, f"/acceptance/{index}/verify/cmd", base)
-            )
+            items.extend(_scan_command(
+                command, ac_id, f"/acceptance/{index}/verify/cmd", base, declared_paths))
         cases = verify.get("cases")
         if not isinstance(cases, list):
             cases = []
@@ -71,6 +82,7 @@ def unreachable_acs(body: Any, root: str | Path) -> list[dict[str, str]]:
                     ac_id,
                     f"/acceptance/{index}/verify/cases/{case_index}/cmd",
                     base,
+                    declared_paths,
                 ))
         setup = verify.get("setup")
         if isinstance(setup, list):
@@ -81,34 +93,71 @@ def unreachable_acs(body: Any, root: str | Path) -> list[dict[str, str]]:
                         ac_id,
                         f"/acceptance/{index}/verify/setup/{step_index}",
                         base,
+                        declared_paths,
                     ))
     return items
 
 
+def _declared_paths(declared: Iterable[str] | None) -> tuple[str, ...]:
+    """读取层给的声明路径 → 规范化成仓库相对 POSIX（去重、保持声明序）。"""
+    result: list[str] = []
+    for entry in declared or ():
+        if not isinstance(entry, str):
+            continue
+        text = entry.strip().replace("\\", "/").strip("/")
+        if text and text not in result:
+            result.append(text)
+    return tuple(result)
+
+
+def _covered_by_declared(path: str, declared: tuple[str, ...]) -> bool:
+    """``path`` 是否落在某条声明路径上（文件本身、文件所在目录、或目录前缀）。
+
+    ``path_prefix`` 既可以是单文件（``src/codist/plan.py``），也可以是包目录
+    （``src/codist/demo`` → 覆盖 ``src/codist/demo.py`` 与 ``src/codist/demo/**``）；
+    与 ``drawing_selfproof._module_name_of`` 的口径一致，不另立一套。
+    """
+    probe = path.strip("/")
+    if not probe:
+        return False
+    for entry in declared:
+        base = entry.rstrip("/")
+        if probe == base or probe.startswith(base + "/"):
+            return True
+        if not base.endswith(".py") and probe == base + ".py":
+            return True
+    return False
+
+
 def _scan_command(
-    command: str, ac_id: str, path: str, root: Path
+    command: str, ac_id: str, path: str, root: Path, declared: tuple[str, ...] = ()
 ) -> list[dict[str, str]]:
     """扫一条命令：``-m codist.<module>`` 与 ``-m unittest`` 目标都必须解析得到。
 
     单条 command 与 cases 的 ``cmd`` / ``setup`` 共用这一处逻辑，避免两条路径的
-    可解析性判定悄悄分叉。
+    可解析性判定悄悄分叉。REQ-112 的 fail-closed 口径是“存在**或**声明到”：
+    目录不存在不再是放行理由，声明足以判定时也不强求磁盘上已有文件。
     """
     items: list[dict[str, str]] = []
     for module in MODULE_RE.findall(command):
-        target = root / "src" / "codist" / (module.replace(".", "/") + ".py")
-        if not target.exists():
-            items.append({
-                "ac_id": ac_id,
-                "path": path,
-                "message": f"{ac_id} 的 `-m codist.{module}` 解析不到 src/codist/{module}.py",
-            })
-    for test in _unittest_targets(command):
-        if not test.startswith("tests.") or _test_module_exists(root, test):
+        relative = f"src/codist/{module.replace('.', '/')}.py"
+        if (root / relative).exists() or _covered_by_declared(relative, declared):
             continue
+        hint = "，本图也没有声明该模块" if declared else ""
         items.append({
             "ac_id": ac_id,
             "path": path,
-            "message": f"{ac_id} 的 unittest 目标 {test} 解析不到对应的测试模块或文件",
+            "message": f"{ac_id} 的 `-m codist.{module}` 解析不到 "
+                       f"src/codist/{module}.py{hint}",
+        })
+    for test in _unittest_targets(command):
+        if not test.startswith("tests.") or _test_target_resolved(root, test, declared):
+            continue
+        hint = "，本图也没有声明它" if declared else ""
+        items.append({
+            "ac_id": ac_id,
+            "path": path,
+            "message": f"{ac_id} 的 unittest 目标 {test} 解析不到对应的测试模块或文件{hint}",
         })
     return items
 
@@ -226,6 +275,27 @@ def _test_module_exists(root: Path, target: str) -> bool:
             return True
         if end == len(parts) and (stem / "__init__.py").is_file():
             return True
+    return False
+
+
+def _test_target_resolved(root: Path, target: str, declared: tuple[str, ...]) -> bool:
+    """unittest 目标是否可解析：磁盘上存在，**或**被本图声明的测试路径覆盖。
+
+    REQ-112 的“声明足以判定”同样适用于测试目标：冷启动项目还没有 ``tests/``，
+    但图纸的 ``deliverables[].name`` / ``declarations.created[].path`` 已经写清它
+    要交付哪个测试文件，那时按声明放行；两者都没有才是“判不了”。
+    """
+    if _test_module_exists(root, target):
+        return True
+    if not declared:
+        return False
+    parts = [part for part in target.split(".") if part]
+    for end in range(len(parts), 1, -1):
+        stem = "/".join(parts[:end])
+        if _covered_by_declared(stem + ".py", declared):
+            return True
+        if end == len(parts) and _covered_by_declared(stem, declared):
+            return True  # 目标是包本身（声明到目录即可）
     return False
 
 

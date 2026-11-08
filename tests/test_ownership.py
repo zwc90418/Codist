@@ -256,14 +256,44 @@ class CreatedModifiedTest(unittest.TestCase):
             judge_file(new_file, "src/codist/alpha.py", block, task, blocks=[block])
         )
 
-    def test_new_file_without_any_owner_is_allowed(self) -> None:
-        """F4 的正例：真正的新路径仍按旧图规则①放行。"""
+    def test_new_file_without_any_owner_is_refused(self) -> None:
+        """REQ-113 / B2：``is_new`` 不再免检；无属主的新路径同样按规则⑦拒。
+
+        旧实现对新文件整段 ``return None``（AUDIT-2026-11-08 B2：
+        ``ownership.py`` 对 ``is_new`` 直接放行），于是“新建”成了绕过属主判定的口子。
+        现在新建只免掉“基线已有 / prd 下新增”两条，属主派生照走：
+        没有判据指得到属主就是 ``E_OWNER_UNKNOWN``（给了 ``repo``）/ ``E_SCOPE_DRIFT``。
+        """
         task = make_task("T02")
         block = make_block({"alpha": "src/codist/alpha.py"},
                            [make_task("T01", ("alpha#run",)), task])
         new_file = FileDiff("notes/scratch.txt", (ChangedLine(1, "+", "x"),), is_new=True)
+        finding = judge_file(new_file, "notes/scratch.txt", block, task, blocks=[block])
+        self.assertEqual(finding.code, "E_SCOPE_DRIFT", finding)
+        self.assertIn("未被本任务声明", finding.detail)
+        repo = ownership.RepoIndex(paths=frozenset({"src/codist/alpha.py"}))
+        owned = judge_file(new_file, "notes/scratch.txt", block, task,
+                           repo=repo, blocks=[block])
+        self.assertEqual(owned.code, "E_OWNER_UNKNOWN", owned)
+
+    def test_new_file_owned_by_the_task_is_allowed(self) -> None:
+        """反例的另一半：合法属主的新文件仍放行（拒绝不是一刀切）。"""
+        block = make_block({"pkg": "src/codist/pkg/"},
+                           [make_task("T01", ("pkg#run",))])
+        task = block["tasks"][0]
+        new_module = FileDiff("src/codist/pkg/new.py",
+                              (ChangedLine(1, "+", "x = 1"),), is_new=True)
         self.assertIsNone(
-            judge_file(new_file, "notes/scratch.txt", block, task, blocks=[block])
+            judge_file(new_module, "src/codist/pkg/new.py", block, task, blocks=[block])
+        )
+        declared = make_task("T02", created=[{"path": "tests/fixtures/t04/new.json",
+                                              "reason": "新夹具"}])
+        block2 = make_block({"alpha": "src/codist/alpha.py"},
+                            [make_task("T01", ("alpha#run",)), declared])
+        new_fixture = FileDiff("tests/fixtures/t04/new.json",
+                               (ChangedLine(1, "+", "{}"),), is_new=True)
+        self.assertIsNone(
+            judge_file(new_fixture, "tests/fixtures/t04/new.json", block2, declared)
         )
 
     def test_modified_needs_a_line_range_or_field(self) -> None:

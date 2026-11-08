@@ -14,6 +14,10 @@ from codist.ledger_store import Ledger
 ROOT = Path(__file__).resolve().parents[1]
 PRD_DOC = ROOT / "docs" / "PRD.draft.md"
 
+#: REQ-109：操作员签名的显式授权来源。样例 PRD 来自 docs（历史格式，没有这个字段）；
+#: 测试支持补上它，让“operator 必须带授权来源”的新判据不会把所有既有夹具判红。
+SAMPLE_AUTHORIZATION = "operator@2026-10-20T00:00:00Z:样例 PRD 的操作员确认（docs/PRD.draft.md §4.2）"
+
 
 def sample_block() -> dict:
     """取 ``docs/PRD.draft.md`` §4.2 的机器块（深拷贝，可随意改）。"""
@@ -21,7 +25,11 @@ def sample_block() -> dict:
     block, findings = prd.parse_document(text)
     assert findings == [], findings
     assert block is not None
-    return copy.deepcopy(block)
+    sample = copy.deepcopy(block)
+    confirmation = sample.get("confirmation")
+    if isinstance(confirmation, dict) and confirmation.get("by") == "operator":
+        confirmation.setdefault("authorization", SAMPLE_AUTHORIZATION)
+    return sample
 
 
 def sample_markdown(block: dict | None = None) -> str:
@@ -38,6 +46,7 @@ def signed_sample(at: str = "2026-10-20T00:00:00.000Z") -> dict:
         "by": "operator",
         "at": at,
         "digest": prd_digest(block["requirements"], block["acceptance"]),
+        "authorization": SAMPLE_AUTHORIZATION,
         "projection": {
             "requirements": copy.deepcopy(block["requirements"]),
             "acceptance": copy.deepcopy(block["acceptance"]),
@@ -84,7 +93,16 @@ def write_review_record(
             "rev": prd_block["revision"],
             "hash": prd_hash(prd_block),
         },
-        "reviewer": {"by": "codex", "read_prd": False, "read_first_extraction": False},
+        # REQ-108：四项可核事实缺一不可；测试根用它过注册门，所以四项都写全。
+        "conclusion": "pass",
+        "at": at,
+        "scope": {
+            "requirements": [row["req_id"] for row in requirements],
+            "acceptance": list(prd_block.get("acceptance") or []),
+        },
+        "reviewer": {"by": "codex", "role": "independent-reviewer",
+                     "read_prd": False, "read_first_extraction": False,
+                     "independence_declared": True},
         "atomicity": {"candidates": candidates},
         "architecture": {"verdicts": verdicts},
         "capabilities": [],

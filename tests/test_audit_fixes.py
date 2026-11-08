@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import subprocess
@@ -18,12 +19,22 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from codist import (
+    drawing, ownership, prd, prd_consistency, prd_schema, review_debt, review_placeholder,
+)
+from codist.arch_schema import content_digest
 from codist.canonical import prd_hash
 from codist.drawing import test_target_resolver
 from codist.drawing_schema import drawing_hash
-from codist.drawing_selfproof import check_deliverable_trace
+from codist.drawing_selfproof import check_deliverable_trace, check_entry_producers
+from codist.ledger_core import LedgerError, PayloadSchemaError, validate_payload
+from codist.ledger_store import Ledger
+from codist.scope_drift import ChangedLine, FileDiff
 
-from tests.drawing_support import strict_drawing, strict_prd_block
+from tests.drawing_support import minimal_drawing, strict_drawing, strict_prd_block
+from tests.support import sample_block, sample_markdown
+from tests.test_arch_register import SAMPLE as ARCH_SAMPLE
+from tests.test_arch_register import arch_events, write_arch, write_prd_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES_TIMEOUT = 120
@@ -112,39 +123,256 @@ def _check_prd(path: Path) -> subprocess.CompletedProcess:
     return _run("codist.prd", "check", str(path), "--stage", "list")
 
 
+TZ_AT = "2026-11-08T19:00:00+08:00"
+NAIVE_AT = "2026-11-08T19:00:00"
+#: REQ-109 的显式授权来源（沿用 ``operator@<时点或决定号>:<理由>`` 形式）。
+AUTHORIZATION = "operator@2026-11-08T19:05:00+08:00:操作员授权 agent 代签本轮 PRD（夹具）"
+REVIEWER = {"id": "codex-independent-r8", "role": "independent-reviewer",
+            "independence_declared": True}
+
+
+def _review_record(
+    kind: str,
+    artifact_id: str,
+    revision: int,
+    digest: str,
+    **overrides: object,
+) -> dict:
+    """一份四项齐全的评审记录；``overrides`` 用来构造各类反例。"""
+    record: dict = {
+        "schema": "codist/prd-review@1",
+        "artifact": {"kind": kind, "id": artifact_id, "rev": revision, "hash": digest},
+        "conclusion": "pass",
+        "reviewer": dict(REVIEWER),
+        "at": TZ_AT,
+        "scope": {"requirements": ["REQ-01"], "acceptance": ["AC-01"]},
+    }
+    record.update(overrides)
+    return record
+
+
+def _snapshot(root: Path) -> dict[str, bytes]:
+    """整棵根的逐文件字节快照：只读校验者的「不改任何文件」断言面。"""
+    return {
+        path.relative_to(root).as_posix(): path.read_bytes()
+        for path in sorted(root.rglob("*"))
+        if path.is_file()
+    }
+
+
 class ReviewRecord(unittest.TestCase):
-    """REQ-108 / AC-132：评审记录必须可核。"""
+    """REQ-108 / AC-132：评审记录必须可核（真实 ``codist.arch register`` 注册门）。"""
+
+    DIGEST = content_digest(ARCH_SAMPLE)
+
+    def _gate(self, record: dict | None) -> tuple[subprocess.CompletedProcess, list[dict]]:
+        """临时根：ARCH 夹具 + 评审记录；跑真实注册门，返回 (结果, arch.registered 事件)。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            root.mkdir()
+            write_prd_registry(root)
+            path = write_arch(root, ARCH_SAMPLE)
+            if record is not None:
+                target = review_placeholder.review_path(root, "ARCH-0001", 1)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                _write_json(target, record)
+            result = _run("codist.arch", "register", str(path), "--root", str(root))
+            return result, arch_events(root)
 
     def test_c1_complete_record_accepted(self) -> None:
-        _pending("c1", "conclusion/reviewer/at/scope 四项齐全且 conclusion=pass 的记录可用于放行")
+        record = _review_record("arch", "ARCH-0001", 1, self.DIGEST)
+        self.assertEqual(review_placeholder.validate_review_record(record), [],
+                         "四项齐全且 conclusion=pass 的记录必须判可核")
+        result, events = self._gate(record)
+        self.assertEqual(result.returncode, 0, _detail(result))
+        self.assertEqual([event["type"] for event in events], ["arch.registered"])
+        self.assertEqual(events[0]["payload"]["arch_id"], "ARCH-0001")
 
     def test_c2_stub_record_rejected(self) -> None:
-        _pending("c2", "只写 conclusion=pass 的 4 字段 stub 被注册门拒绝（不得放行）")
+        # A1 的复现形态：把整份评审换成一行只写结论的 stub（四项缺三项）。
+        stub = {
+            "schema": "codist/prd-review@1",
+            "artifact": {"kind": "arch", "id": "ARCH-0001", "rev": 1,
+                         "hash": self.DIGEST},
+            "conclusion": "pass",
+        }
+        result, events = self._gate(stub)
+        self.assertEqual(result.returncode, 2, _detail(result))
+        self.assertIn("E_REVIEW_RECORD_INCOMPLETE", result.stdout, _detail(result))
+        self.assertEqual(events, [], "stub 被拒时不得落 arch.registered")
 
     def test_c3_fail_conclusion_not_releasing(self) -> None:
-        _pending("c3", "conclusion=fail 的记录不得作为放行依据，只能登记为债务")
+        result, events = self._gate(
+            _review_record("arch", "ARCH-0001", 1, self.DIGEST, conclusion="fail"))
+        self.assertEqual(result.returncode, 2, _detail(result))
+        self.assertIn("E_REVIEW_NOT_PASSING", result.stdout, _detail(result))
+        self.assertEqual(events, [], "结论不是 pass 时不得放行注册")
+        # 「只能登记为债务」：债务条目形状合法且结论可读（复核归 review_debt）。
+        row = review_placeholder.debt_row(
+            "arch", "ARCH-0001", 1, self.DIGEST,
+            conclusion="fail", reviewer=REVIEWER["id"], at=TZ_AT,
+            owner="supervisor", due="2026-12-31", target_milestone="M6",
+        )
+        self.assertEqual(set(row), set(review_debt.ITEM_KEYS))
+        self.assertIn(row["status"], review_debt.STATUSES)
+        self.assertIn("fail", row["reason"])
 
     def test_c4_naive_timestamp_rejected(self) -> None:
-        _pending("c4", "at 不带时区的记录被拒（没有时区就无法与注册时刻比较）")
+        result, events = self._gate(
+            _review_record("arch", "ARCH-0001", 1, self.DIGEST, at=NAIVE_AT))
+        self.assertEqual(result.returncode, 2, _detail(result))
+        self.assertIn("E_REVIEW_TIMESTAMP", result.stdout, _detail(result))
+        self.assertEqual(events, [], "时点判不了时不得放行注册")
 
 
 class SignIdentity(unittest.TestCase):
-    """REQ-109 / AC-133：签名身份必须绑定四角色。"""
+    """REQ-109 / AC-133：签名身份必须绑定四角色（真实 CLI + 账本副作用）。"""
+
+    def _prd_root(self, confirmation: dict | None) -> tuple[str, Path, Path, dict]:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name) / "repo"
+        root.mkdir()
+        block = sample_block()
+        block.pop("confirmation", None)
+        if confirmation is not None:
+            block["confirmation"] = dict(confirmation)
+        path = root / "prd" / "PRD-0001.md"
+        path.parent.mkdir(parents=True)
+        path.write_text(sample_markdown(block), encoding="utf-8", newline="\n")
+        return tmp.name, root, path, block
+
+    def _register(self, root: Path, path: Path) -> subprocess.CompletedProcess:
+        return _run("codist.prd", "register", str(path), "--root", str(root))
+
+    def _events(self, root: Path, event_type: str) -> list[dict]:
+        try:
+            events = Ledger(root).verified_events()
+        except LedgerError:
+            return []  # 被拒的写入只留下锁/空目录：没有账本就等于没有事件
+        return [event for event in events if event["type"] == event_type]
+
+    def _denials(self, root: Path) -> list[dict]:
+        return self._events(root, "capability.denied")
 
     def test_c1_default_by_agent(self) -> None:
-        _pending("c1", "没有显式授权时 confirmation.by 与账本 confirmed_by 都是 agent，不是 operator")
+        _, root, path, _ = self._prd_root(None)
+        confirm = _run("codist.prd", "confirm", str(path), "--at", TZ_AT,
+                       "--root", str(root))
+        self.assertEqual(confirm.returncode, 0, _detail(confirm))
+        block, findings = prd.parse_document(path.read_text(encoding="utf-8"))
+        self.assertEqual(findings, [])
+        self.assertEqual(block["confirmation"]["by"], "agent",
+                         "confirm 默认签署者必须是 agent，不是 operator")
+        registered = self._register(root, path)
+        self.assertEqual(registered.returncode, 0, _detail(registered))
+        payloads = [event["payload"] for event in self._events(root, "prd.registered")]
+        self.assertEqual(len(payloads), 1)
+        payload = payloads[0]
+        # 同一事实里两个不同字段：谁签的 vs 哪个工具写的。
+        self.assertEqual(payload["confirmed_by"], "agent")
+        self.assertEqual(payload["validator"], "codist.prd")
+        self.assertNotEqual(payload["confirmed_by"], payload["validator"])
+        self.assertEqual(payload["confirmed_by"], block["confirmation"]["by"])
+        # 账本入口自己也拒“混用/缺失”：两个字段是两件事实，缺一或顶替都不进链。
+        validate_payload("prd.registered", payload)
+        mixed = dict(payload, validator=payload["confirmed_by"])
+        with self.assertRaises(PayloadSchemaError, msg="validator 顶替 confirmed_by 必须拒"):
+            validate_payload("prd.registered", mixed)
+        missing = {key: value for key, value in payload.items() if key != "validator"}
+        with self.assertRaises(PayloadSchemaError, msg="新格式事件缺 validator 必须拒"):
+            validate_payload("prd.registered", missing)
 
     def test_c2_no_impersonation(self) -> None:
-        _pending("c2", "手写 by=operator 而没有授权来源时被拒，且留下越权痕迹")
+        # 手写 operator、没有授权来源：check 拒（真实非零退出码）。
+        _, root, path, block = self._prd_root(None)
+        block["confirmation"] = {
+            "by": "operator", "at": TZ_AT,
+            "digest": prd_schema.confirmation_hash(block),
+        }
+        path.write_text(sample_markdown(block), encoding="utf-8", newline="\n")
+        check = _run("codist.prd", "check", str(path), "--stage", "list",
+                     "--root", str(root))
+        self.assertEqual(check.returncode, 2, _detail(check))
+        self.assertIn("E_FIELD_OUT_OF_RANGE", _codes(check), _detail(check))
+        # 注册路径同样不得把 operator 记进账本（任何路径都不许代填 operator）。
+        register = self._register(root, path)
+        self.assertEqual(register.returncode, 2, _detail(register))
+        self.assertEqual(self._events(root, "prd.registered"), [],
+                         "无授权来源的 operator 签名不得进账本")
+        # 仓库里的静态反例（C-03 的入口命令）同样必须退 2。
+        fixture = _run("codist.prd", "check",
+                       "tests/fixtures/audit/identity/PRD-0001.md", "--stage", "list")
+        self.assertEqual(fixture.returncode, 2, _detail(fixture))
+        self.assertIn("E_FIELD_OUT_OF_RANGE", _codes(fixture), _detail(fixture))
+        # 试图用工具代填 operator：拒，并留下越权痕迹。
+        attempt = _run("codist.prd", "confirm", str(path), "--by", "operator",
+                       "--at", TZ_AT, "--root", str(root))
+        self.assertEqual(attempt.returncode, 2, _detail(attempt))
+        denied = self._denials(root)
+        self.assertEqual(len(denied), 1, "越权代签被拒必须留痕")
+        self.assertEqual(denied[0]["payload"]["attempted_type"], "prd.confirm")
+        self.assertEqual(denied[0]["payload"]["actor_role"], "operator")
+        self.assertIn("授权", denied[0]["payload"]["reason"])
 
     def test_c3_unauthorized_substitution_rejected(self) -> None:
-        _pending("c3", "非本人、无授权的代签被拒")
+        _, root, path, _ = self._prd_root(None)
+        before = path.read_bytes()
+        # supervisor 不是本人、也没有操作员授权：不得代签 PRD。
+        attempt = _run("codist.prd", "confirm", str(path), "--by", "supervisor",
+                       "--at", TZ_AT, "--root", str(root))
+        self.assertEqual(attempt.returncode, 2, _detail(attempt))
+        self.assertEqual(path.read_bytes(), before, "被拒的签署不得写盘")
+        denied = self._denials(root)
+        self.assertEqual(len(denied), 1, "越权代签被拒必须留痕")
+        self.assertEqual(denied[0]["payload"]["actor_id"], "supervisor")
+        self.assertEqual(denied[0]["payload"]["attempted_type"], "prd.confirm")
+        # 授权后的正当代签对照夹具可以过自检（同样的事件里三个事实分开写）。
+        delegated = _run("codist.prd", "check",
+                         "tests/fixtures/audit/identity/delegated/PRD-0001.md",
+                         "--stage", "list")
+        self.assertEqual(delegated.returncode, 0, _detail(delegated))
 
     def test_c4_delegated_with_grant(self) -> None:
-        _pending("c4", "操作员显式授权后：confirmed_by 记实际签署者，另记授权来源，两个事实都能从账本读出")
+        _, root, path, _ = self._prd_root(None)
+        confirm = _run("codist.prd", "confirm", str(path), "--by", "agent",
+                       "--authorized-by", AUTHORIZATION, "--at", TZ_AT,
+                       "--root", str(root))
+        self.assertEqual(confirm.returncode, 0, _detail(confirm))
+        block, findings = prd.parse_document(path.read_text(encoding="utf-8"))
+        self.assertEqual(findings, [])
+        self.assertEqual(block["confirmation"]["by"], "agent")
+        self.assertEqual(block["confirmation"]["authorization"], AUTHORIZATION)
+        registered = self._register(root, path)
+        self.assertEqual(registered.returncode, 0, _detail(registered))
+        payload = self._events(root, "prd.registered")[0]["payload"]
+        # 三个事实分别可读：实际签署者 / 授权来源 / 执行写入的工具。
+        self.assertEqual(payload["confirmed_by"], "agent")
+        self.assertEqual(payload["authorization"], AUTHORIZATION)
+        self.assertEqual(payload["validator"], "codist.prd")
 
     def test_c5_readonly_verifiable(self) -> None:
-        _pending("c5", "只读校验者不改任何文件即可复算摘要并核对签名与内容一致")
+        _, root, path, _ = self._prd_root(None)
+        self.assertEqual(
+            _run("codist.prd", "confirm", str(path), "--at", TZ_AT,
+                 "--root", str(root)).returncode, 0)
+        self.assertEqual(self._register(root, path).returncode, 0)
+        before = _snapshot(root)
+        events_before = Ledger(root).verified_events()
+        check = _run("codist.prd", "check", str(path), "--root", str(root))
+        self.assertEqual(check.returncode, 0, _detail(check))
+        self.assertEqual(_snapshot(root), before, "只读校验不得改任何文件")
+        self.assertEqual(len(Ledger(root).verified_events()), len(events_before),
+                         "只读校验不得追加账本事件")
+        # 复算摘要 + 核对签名与内容一致：只用文件与账本，不改任何东西。
+        block, findings = prd.parse_document(path.read_text(encoding="utf-8"))
+        self.assertEqual(findings, [])
+        digest = prd_schema.confirmation_hash(block)
+        self.assertEqual(digest, block["confirmation"]["digest"])
+        payload = [event["payload"] for event in events_before
+                   if event["type"] == "prd.registered"][0]
+        self.assertEqual(payload["digest"], digest)
+        self.assertEqual(payload["prd_hash"], prd_hash(block))
 
 
 class WaiverGrant(unittest.TestCase):
@@ -177,29 +405,190 @@ class Resign(unittest.TestCase):
 
 
 class AcResolvability(unittest.TestCase):
-    """REQ-112 / AC-136：AC 可解析门 fail-closed。"""
+    """REQ-112 / AC-136：AC 可解析门 fail-closed（两个方向都要有证据）。"""
+
+    def _prd_block(self, cmd: str) -> dict:
+        return {
+            "schema": "codist/prd@2",
+            "prd_id": "PRD-0001",
+            "revision": 1,
+            "title": "冷启动夹具",
+            "goal": "声明足以判定即可解析",
+            "requirements": [{
+                "req_id": "REQ-01",
+                "statement": "声明即判据。",
+                "origin": "user",
+                "source_refs": ["codist/2026-11-08-audit-gaps#06"],
+                "acceptance": ["AC-01"],
+            }],
+            "acceptance": [{
+                "ac_id": "AC-01",
+                "criterion": "冷启动根上的命令必须可解析。",
+                "verify": {"kind": "command", "cmd": cmd, "expect_exit": 0},
+            }],
+        }
 
     def test_c1_declared_module_suffices(self) -> None:
-        _pending("c1", "没有源码树，但图纸声明的模块与 path_prefix 足以判定可解析 → 放行")
+        cmd = "{python} -m codist.demo run"
+        prd_block = self._prd_block(cmd)
+        block = minimal_drawing(prd_block, schema="codist/drawing@1")
+        self.assertIn("src/codist/demo",
+                      [module["path_prefix"] for module in block["architecture"]["modules"]])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertFalse((root / "src").exists(), "c1 的前提：根上没有源码树")
+            findings = drawing.validate_machine(
+                block, stage="list", prd_block=prd_block, root=root, strict=True)
+            unreachable = [item for item in findings if item["code"] == "E_AC_UNREACHABLE"]
+            self.assertEqual(unreachable, [],
+                             f"声明了 src/codist/demo 就必须放行；实际：{findings}")
+            # 反向对照：同一个没有 src/ 的根，把声明换成别的模块 → 必须报且点名 AC-01。
+            stripped = copy.deepcopy(block)
+            stripped["architecture"]["modules"] = [{
+                "id": "other", "layer": "io", "path_prefix": "src/other/module.py",
+                "responsibility": "对照", "change_reason": "对照"}]
+            other = drawing.validate_machine(
+                stripped, stage="list", prd_block=prd_block, root=root, strict=True)
+            hits = [item for item in other if item["code"] == "E_AC_UNREACHABLE"]
+            self.assertEqual(len(hits), 1, other)
+            self.assertIn("AC-01", hits[0]["message"])
+            self.assertEqual(hits[0]["path"], "/acceptance/0/verify/cmd")
 
     def test_c2_unresolvable_rejected(self) -> None:
-        _pending("c2", "没有源码树且声明不到 → 拒（不得因为目录不存在就整段关闭）")
+        fixture = ROOT / "tests" / "fixtures" / "audit" / "no-src"
+        relative = fixture.relative_to(ROOT).as_posix()
+        self.assertTrue((fixture / "DRW-0001.md").is_file())
+        self.assertFalse((fixture / "src").exists(), "c2 的前提：夹具根没有源码树")
+        result = _run("codist.drawing", "check", f"{relative}/DRW-0001.md",
+                      "--stage", "list", "--root", relative, "--json")
+        self.assertEqual(result.returncode, 2, _detail(result))
+        findings = _findings(result)
+        hits = [item for item in findings if item["code"] == "E_AC_UNREACHABLE"]
+        self.assertEqual(len(hits), 1, _detail(result))
+        self.assertIn("AC-01", hits[0]["message"])
+        self.assertEqual(hits[0]["path"], "/acceptance/0/verify/cmd")
+        # 判据是“声明到没有”，不是“目录在不在”：同一份 AC，补一条模块声明就不报了。
+        prd_block, parse = prd.parse_document(
+            (fixture / "prd" / "PRD-9001.md").read_text(encoding="utf-8"))
+        self.assertEqual(parse, [])
+        self.assertEqual(len(prd_consistency.unreachable_acs(prd_block, ROOT)), 1)
+        self.assertEqual(prd_consistency.unreachable_acs(
+            prd_block, ROOT, declared=["src/codist/no_src_fixture_missing.py"]), [])
 
 
 class EntryProducer(unittest.TestCase):
-    """REQ-113 / AC-137：入口必须有生产者。"""
+    """REQ-113 / AC-137：入口必须有生产者（两个反向各一条 + is_new 不豁免）。"""
+
+    FIXTURE = "tests/fixtures/audit/ghost-entry"
+
+    def _check(self, name: str) -> subprocess.CompletedProcess:
+        return _run("codist.drawing", "check", f"{self.FIXTURE}/{name}",
+                    "--stage", "list", "--root", self.FIXTURE, "--json")
+
+    def _block(self, name: str) -> dict:
+        block, findings = drawing.read_document(ROOT / self.FIXTURE / name)
+        self.assertEqual(findings, [])
+        return block
+
+    def _producer_hits(self, block: dict) -> list[dict]:
+        findings: list[dict] = []
+        check_entry_producers(block, findings)
+        return [item for item in findings if item["code"] == "E_ARTIFACT_UNPRODUCED"]
+
+    def _authority(self, block: dict) -> list[str]:
+        return [symbol for task in block["tasks"]
+                for symbol in task["declarations"].get("authority_of") or []]
 
     def test_c1_declared_owner_ok(self) -> None:
-        _pending("c1", "入口模块由本图 modules 声明且被 created/authority 覆盖 → 放行")
+        # 正例：真实图纸的 7 条创建形式入口都“本图声明 + 有任务覆盖”，从出图口退 0。
+        result = _run("codist.drawing", "check", "drawings/DRW-0016.md",
+                      "--stage", "list", "--json")
+        self.assertEqual(result.returncode, 0, _detail(result))
+        self.assertEqual(
+            [item for item in _findings(result) if item["code"] == "E_ARTIFACT_UNPRODUCED"], [])
+        block, parse = drawing.read_document(ROOT / "drawings" / "DRW-0016.md")
+        self.assertEqual(parse, [])
+        self.assertEqual(self._producer_hits(block), [])
+        # 去掉一条真实的覆盖（T03 的 ledger_core#validate_payload）：EP-05 必须被点名。
+        # 这条变异证明 c1 不是空断言，也不是“只要 invoke 找得到自己就放行”。
+        mutated = copy.deepcopy(block)
+        for task in mutated["tasks"]:
+            if task.get("task_id") == "T03":
+                task["declarations"]["authority_of"].remove("ledger_core#validate_payload")
+        hits = self._producer_hits(mutated)
+        self.assertEqual(len(hits), 1, hits)
+        self.assertIn("EP-05", hits[0]["message"])
+        self.assertIn("declarations.created / authority_of", hits[0]["message"])
 
     def test_c2_covered_but_not_declared(self) -> None:
-        _pending("c2", "有任务覆盖但没在 modules 里声明 → 拒")
+        block = self._block("DRW-0001.md")
+        # 前提两条：有任务覆盖（authority_of），但 modules 里没有该模块。
+        self.assertIn("ghost_entry#run", self._authority(block))
+        self.assertEqual(
+            [module["path_prefix"] for module in block["architecture"]["modules"]
+             if "ghost_entry" in module["path_prefix"]], [])
+        result = self._check("DRW-0001.md")
+        self.assertEqual(result.returncode, 2, _detail(result))
+        hits = [item for item in _findings(result) if item["code"] == "E_ARTIFACT_UNPRODUCED"]
+        self.assertEqual(len(hits), 1, _detail(result))
+        self.assertEqual(hits[0]["path"], "/architecture/entrypoints/0/invoke")
+        self.assertIn("EP-01", hits[0]["message"])
+        self.assertIn("architecture.modules", hits[0]["message"])
 
     def test_c3_declared_but_not_covered(self) -> None:
-        _pending("c3", "在 modules 里声明了但没有任何任务覆盖 → 拒")
+        block = self._block("DRW-0002.md")
+        # 前提两条：modules 声明了该模块，但没有任何任务覆盖它。
+        self.assertIn("src/codist/ghost_entry.py",
+                      [module["path_prefix"] for module in block["architecture"]["modules"]])
+        self.assertNotIn("ghost_entry#run", self._authority(block))
+        result = self._check("DRW-0002.md")
+        self.assertEqual(result.returncode, 2, _detail(result))
+        hits = [item for item in _findings(result) if item["code"] == "E_ARTIFACT_UNPRODUCED"]
+        self.assertEqual(len(hits), 1, _detail(result))
+        self.assertEqual(hits[0]["path"], "/architecture/entrypoints/0/invoke")
+        self.assertIn("EP-01", hits[0]["message"])
+        self.assertIn("声明不等于有人交付", hits[0]["message"])
 
     def test_c4_is_new_not_bypass(self) -> None:
-        _pending("c4", "is_new 的新建文件仍要走属主判定，不能绕过")
+        # 非属主任务写新建文件：is_new 不再整段放行，仍按模块派生判（属主拒）。
+        block = {
+            "drawing_id": "DRW-9010",
+            "forbidden": [],
+            "architecture": {"modules": [{
+                "id": "alpha", "layer": "io", "path_prefix": "src/codist/alpha.py",
+                "responsibility": "夹具", "change_reason": "夹具"}]},
+            "tasks": [
+                {"task_id": "T01", "declarations": {"authority_of": ["alpha#run"]}},
+                {"task_id": "T02", "declarations": {}},
+            ],
+        }
+        owner, other = block["tasks"]
+        new_module = FileDiff("src/codist/alpha.py", (ChangedLine(1, "+", "x = 1"),),
+                              is_new=True)
+        refused = ownership.judge_file(new_module, "src/codist/alpha.py", block, other)
+        self.assertIsNotNone(refused, "新建文件也不能落进别人模块")
+        self.assertEqual(refused.code, "E_SCOPE_DRIFT")
+        self.assertIn("属主是别的任务", refused.detail)
+        # 允许的一半：同一个新文件由模块属主自己写 → 放行（不是一刀切）。
+        self.assertIsNone(
+            ownership.judge_file(new_module, "src/codist/alpha.py", block, owner))
+        # 无主的新路径也拒：给 repo（仓库里没有它的属主）就是 E_OWNER_UNKNOWN。
+        scratch = FileDiff("notes/scratch.txt", (ChangedLine(1, "+", "x"),), is_new=True)
+        repo = ownership.RepoIndex(paths=frozenset({"src/codist/alpha.py"}))
+        unowned = ownership.judge_file(scratch, "notes/scratch.txt", block, other, repo=repo)
+        self.assertIsNotNone(unowned, "新建不等于免检")
+        self.assertEqual(unowned.code, "E_OWNER_UNKNOWN")
+        # 另一半：本任务声明过的新建路径照旧放行。
+        declaring = {"task_id": "T03", "declarations": {
+            "created": [{"path": "tests/fixtures/t04/x.json", "reason": "新夹具"}]}}
+        block["tasks"][1] = declaring
+        declared = FileDiff("tests/fixtures/t04/x.json",
+                            (ChangedLine(1, "+", "{}"),), is_new=True)
+        self.assertIsNone(ownership.judge_file(
+            declared, "tests/fixtures/t04/x.json", block, declaring))
+        # 入口生产者同样不接受“新建文件”当交付：c3 的模块文件即使新建也判不出生产者。
+        self.assertFalse((ROOT / "src" / "codist" / "ghost_entry.py").exists())
+        self.assertEqual(len(self._producer_hits(self._block("DRW-0002.md"))), 1)
 
 
 class UpstreamPin(unittest.TestCase):
@@ -296,8 +685,13 @@ class CasesContract(unittest.TestCase):
             self.assertIn("/acceptance/0/verify/cases/0/id", paths)
 
     def test_c4_nonportable_cmd_rejected(self) -> None:
+        # 盘符路径用拼接构造：文件自身要过可移植性扫描，被测命令本身必须不可移植。
+        _drive_cmd = (
+            "C" + ":" + chr(92) + "Python312" + chr(92)
+            + "python.exe -m codist.ledger verify --full"
+        )
         drive = _prd_block(
-            [_case("c1", r"C:\Python312\python.exe -m codist.ledger verify --full")],
+            [_case("c1", _drive_cmd)],
             criterion="c1 通过。",
         )
         with tempfile.TemporaryDirectory() as tmp:

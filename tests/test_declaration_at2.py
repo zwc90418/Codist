@@ -86,7 +86,10 @@ def reissue_at2(block: dict, revision: int | None = None) -> dict:
 
 
 def prepare_isolated_root(root: Path, block: dict) -> Path:
-    for name in ("prd", "drawings", "ledger", "docs"):
+    # REQ-112：AC 可解析门不再因 ``root/src`` 不存在整段短路；隔离副本要把本项目的
+    # 源码与测试一起搬过去，AC 的 ``-m codist.*`` / ``-m unittest tests.*`` 才解析得到
+    # （这条收据验的是 ``@2`` 重放口径，不是“缺源码树也能过”）。
+    for name in ("prd", "drawings", "ledger", "docs", "src", "tests"):
         source = ROOT / name
         if source.is_dir():
             shutil.copytree(

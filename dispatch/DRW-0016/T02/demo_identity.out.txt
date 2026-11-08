@@ -1,0 +1,30 @@
+﻿## 1 默认 by=agent：confirmation 与账本 payload
+confirm exit: 0
+confirmation: {"at": "2026-11-08T19:00:00+08:00", "by": "agent", "digest": "defa5886f9f9989dccf7fa0e189607eb1173da21e7d38ee465b6e00ef0ee6d19"}
+register exit: 0
+payload: {"confirmed_at": "2026-11-08T19:00:00+08:00", "confirmed_by": "agent", "schema": "codist/prd@2", "validator": "codist.prd"}
+read-only check exit: 0
+
+## 2 操作员显式授权代签：三个事实分开写
+confirm exit: 0
+confirmation: {"at": "2026-11-08T19:00:00+08:00", "authorization": "operator@2026-11-08T19:05:00+08:00:操作员授权 agent 代签本轮 PRD（演示）", "by": "agent", "digest": "defa5886f9f9989dccf7fa0e189607eb1173da21e7d38ee465b6e00ef0ee6d19"}
+register exit: 0
+payload: {"authorization": "operator@2026-11-08T19:05:00+08:00:操作员授权 agent 代签本轮 PRD（演示）", "confirmed_by": "agent", "validator": "codist.prd"}
+
+## 3 手写 operator、无授权来源：check 拒 + 代签留痕
+check --stage list exit: 2
+codes: ['E_FIELD_OUT_OF_RANGE', 'E_AC_UNREACHABLE', 'E_AC_UNREACHABLE', 'E_AC_UNREACHABLE', 'E_AC_UNREACHABLE']
+confirm --by operator exit: 2
+capability.denied 事件条数: 1
+denied payload: {"actor_id": "operator", "actor_role": "operator", "attempted_type": "prd.confirm", "reason": "签署身份不可核：operator 签名没有授权来源：没有显式授权时不得写 confirmed_by=operator（代签请用 --by agent --authorized-by operator@<时点或决定号>:<理由>）"}
+denied seq/at: 1 2026-11-08T11:30:53.474Z
+
+## 4 非本人（supervisor）无授权代签：拒 + 留痕
+confirm --by supervisor exit: 2
+denied payload: {"actor_id": "supervisor", "actor_role": "worker", "attempted_type": "prd.confirm", "reason": "签署身份不可核：签署者只能是 ['agent', 'operator'] 之一（默认 agent），实际 'supervisor'；PRD 只能由操作员本人签，或 agent 经显式授权代签"}
+文件是否写入了 confirmation: False
+
+## 5 评审记录门：stub / fail / 无时区各自被拒（arch 注册门）
+stub（只有 conclusion）: exit=2 codes=['E_REVIEW_RECORD_INCOMPLETE'] arch.registered=0
+结论 fail: exit=2 codes=['E_REVIEW_NOT_PASSING'] arch.registered=0
+at 不带时区: exit=2 codes=['E_REVIEW_TIMESTAMP'] arch.registered=0

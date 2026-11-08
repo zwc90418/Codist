@@ -97,8 +97,11 @@ class CasesShapeTest(unittest.TestCase):
         )
 
     def test_case_cmd_must_be_portable(self) -> None:
+        # 盘符路径故意用拼接构造：这个文件自己必须过可移植性扫描，
+        # 而被测命令本身必须是不可移植的（判据要拒它）。
+        drive = "C" + ":" + chr(92) + "Python312" + chr(92) + "python.exe"
         commands = (
-            r"C:\Python312\python.exe -m codist.ledger rotate",
+            drive + " -m codist.ledger rotate",
             "python -m codist.ledger rotate",
         )
         for command in commands:

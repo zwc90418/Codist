@@ -921,19 +921,42 @@ def active_grants(
     return active, findings
 
 
+def _milestone_context(
+    milestone: str | None, milestones: Iterable[str] | None
+) -> list[str]:
+    """本次判定的里程碑上下文：一个 ``milestone`` 加一组 ``milestones``，排序去重。
+
+    ``milestone_confirm`` 确认的是整份 plan，一次覆盖 plan 里声明的所有里程碑，
+    所以点位需要能传一组 id；收口/派工仍然传单个 ``milestone``。
+    """
+    wanted: set[str] = set()
+    if milestone is not None:
+        wanted.add(milestone)
+    for item in milestones or ():
+        if item is not None:
+            wanted.add(item)
+    return sorted(wanted)
+
+
 def grant_allows(
     grants: Iterable[Mapping[str, Any]],
     *,
     task: str | None = None,
     drawing_id: str | None = None,
     milestone: str | None = None,
+    milestones: Iterable[str] | None = None,
 ) -> dict[str, Any] | None:
     """授权只放行它点名的那一项，不清除全局 hold。
 
     给了 ``task`` 就**只认这一个任务**：同一张图里的另一个任务（``DRW-0009/T02`` 之于
     授权 ``DRW-0009/T01``）不算命中，否则"独立任务授权"会扩成整张图。没给 task 时
     才退回图/里程碑范围（图纸注册、里程碑收口这两个点位拿不到任务号）。
+
+    ``milestones`` 是里程碑上下文（``milestone_confirm`` 一次覆盖整份 plan）：
+    ``scope.milestones`` 与它**相交**才算命中，交集为空、过期、形状不合法都不算。
     """
+    wanted = _milestone_context(milestone, milestones)
+    wanted_set = set(wanted)
     for grant in grants:
         scope = grant.get("scope") if isinstance(grant.get("scope"), dict) else {}
         scoped_drawings = scope.get("drawings") or []
@@ -943,14 +966,83 @@ def grant_allows(
                 continue
             if drawing_id is not None and scoped_drawings and drawing_id not in scoped_drawings:
                 continue
-            if milestone is not None and scoped_milestones and milestone not in scoped_milestones:
+            if wanted and scoped_milestones and not (wanted_set & set(scoped_milestones)):
                 continue
             return grant
         if drawing_id is not None and drawing_id in scoped_drawings:
             return grant
-        if milestone is not None and milestone in scoped_milestones:
+        if wanted and (wanted_set & set(scoped_milestones)):
             return grant
     return None
+
+
+def _grant_miss_reason(
+    grant: Mapping[str, Any],
+    *,
+    wanted: Iterable[str],
+    task: str | None,
+    drawing_id: str | None,
+    now: str | None,
+) -> str:
+    """一条授权为什么没命中的可读原因（过期 / 形状坏 / 范围不覆盖 / 对象不符）。"""
+    gid = str(grant.get("grant_id") or "<无 grant_id>")
+    problems = validate_grant(grant)
+    if problems:
+        return f"{gid} 形状不合法（{problems[0]['message']}）"
+    if now is None:
+        return f"{gid} 未注入时钟，过期不可判定（授权按不可用处理）"
+    try:
+        expires = datetime.fromisoformat(str(grant.get("expires_at")))
+        current = datetime.fromisoformat(now)
+    except (TypeError, ValueError):
+        return f"{gid} 的 expires_at 无法解析"
+    if expires <= current:
+        return f"{gid} 已于 {grant.get('expires_at')} 到期"
+    scope = grant.get("scope") if isinstance(grant.get("scope"), dict) else {}
+    scoped_drawings = scope.get("drawings") or []
+    scoped_milestones = scope.get("milestones") or []
+    if task is not None and grant.get("task") != task:
+        return f"{gid} 授权的是 {grant.get('task')}，不是 {task}"
+    if drawing_id is not None and scoped_drawings and drawing_id not in scoped_drawings:
+        return f"{gid} 的 scope.drawings={scoped_drawings} 不含 {drawing_id}"
+    if wanted and scoped_milestones and not (set(wanted) & set(scoped_milestones)):
+        return f"{gid} 的 scope.milestones={scoped_milestones} 不覆盖 {sorted(set(wanted))}"
+    return (
+        f"{gid} 的 task={grant.get('task')}、scope.milestones={scoped_milestones}、"
+        f"scope.drawings={scoped_drawings} 都不覆盖本次目标"
+    )
+
+
+def _grant_miss_findings(
+    root: str | Path,
+    *,
+    wanted: Iterable[str],
+    task: str | None,
+    drawing_id: str | None,
+    now: str | None,
+) -> list[dict[str, str]]:
+    """**有**授权但没命中时单列一条：把「授权没命中」与「没有授权」分开报。
+
+    只在存在授权文件（``arch/grants/*.json``）时出现；没有任何授权文件时保持
+    原来的 ``E_IMPACT_HOLD`` 一条，不额外制造噪音。
+    """
+    wanted_list = sorted(set(wanted))
+    if not wanted_list:
+        return []
+    grants = load_grants(root)
+    if not grants:
+        return []
+    reasons = [
+        _grant_miss_reason(
+            grant, wanted=wanted_list, task=task, drawing_id=drawing_id, now=now
+        )
+        for grant in grants
+    ]
+    return [finding(
+        "E_IMPACT_GRANT_MISS", "/milestone_confirm",
+        f"授权未命中（不是「没有授权」）：目标里程碑 {wanted_list} 没有一条授权覆盖它 —— "
+        + "；".join(reasons),
+    )]
 
 
 # --------------------------------------------------------------------------- #
@@ -1135,6 +1227,7 @@ def _point_hold(
     drawing_id: str | None = None,
     drawing_closed: bool = False,
     milestone: str | None = None,
+    milestones: Iterable[str] | None = (),
     task: str | None = None,
 ) -> str | None:
     """某个阻塞点是否被 hold；返回 ``None`` 表示放行，否则返回理由。
@@ -1155,7 +1248,8 @@ def _point_hold(
     if point == "milestone_confirm" and _channel_available(decision, "①"):
         return None
     if grant_allows(
-        decision["grants"], task=task, drawing_id=drawing_id, milestone=milestone
+        decision["grants"], task=task, drawing_id=drawing_id,
+        milestone=milestone, milestones=milestones,
     ) is not None:
         return None
     record = state.get("record") if isinstance(state.get("record"), dict) else {}
@@ -1196,6 +1290,124 @@ def _point_hold(
     return "major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行"
 
 
+def _gate_of(
+    decision: Mapping[str, Any],
+    point: str,
+    allowed: bool,
+    *,
+    grant: Mapping[str, Any] | None,
+    drawing_closed: bool,
+    wanted: Iterable[str],
+) -> dict[str, Any] | None:
+    """「这一点是被什么放行的」：与 ``_point_hold`` 同一份判定，只负责贴标签。
+
+    ``kind=grant`` 时带上 ``grant_id`` / 授权来源（``capability_ref``）/ 到期，
+    并显式带上当时的 ``impact`` 等级——授权放行不等于「影响面为 none」。
+    """
+    state = decision["state"]
+    if state.get("bootstrap"):
+        return {"kind": "bootstrap"}
+    level = state["level"]
+    if level == "none":
+        return {"kind": "none", "impact": "none"}
+    if not allowed:
+        return None
+    for channel in ("②", "③"):
+        if _channel_available(decision, channel):
+            return {"kind": "channel", "channel": channel, "impact": level}
+    if point == "milestone_confirm" and _channel_available(decision, "①"):
+        return {"kind": "channel", "channel": "①", "impact": level}
+    if grant is not None:
+        scope = grant.get("scope") if isinstance(grant.get("scope"), dict) else {}
+        hit = sorted(set(wanted) & set(scope.get("milestones") or []))
+        return {
+            "kind": "grant",
+            "impact": level,
+            "grant_id": grant.get("grant_id"),
+            "task": grant.get("task"),
+            "owner": grant.get("owner"),
+            "source": grant.get("capability_ref"),
+            "expires_at": grant.get("expires_at"),
+            "milestones": hit,
+        }
+    if point in ("drawing_register", "dispatch_request") and drawing_closed:
+        return {"kind": "closed", "impact": level}
+    return {"kind": "impact", "impact": level}
+
+
+def point_verdict(
+    root: str | Path,
+    point: str,
+    *,
+    events: Iterable[Mapping[str, Any]] | None = None,
+    prd_id: str = _DEFAULT_PRD,
+    prd_rev: int | None = None,
+    arch_id: str = _DEFAULT_ARCH,
+    arch_rev: int | None = None,
+    modules: Iterable[str] | None = (),
+    drawing_id: str | None = None,
+    drawing_closed: bool = False,
+    milestone: str | None = None,
+    milestones: Iterable[str] | None = None,
+    task: str | None = None,
+    now: str | None = None,
+) -> dict[str, Any]:
+    """一个阻塞点的**唯一**判定：``hold``（findings）+ ``gate``（被什么放行）。
+
+    ``check_hold`` 只是它的 ``["hold"]``；里程碑确认需要把「授权命中」这件事实
+    留痕（``gate.kind == "grant"``），所以判定与展示从同一个函数派生，不各写一套。
+    """
+    if point not in POINTS:
+        raise ValueError(f"未知阻塞点：{point}（闭集 {list(POINTS)}）")
+    if events is None:
+        from .ledger_store import Ledger as _Ledger
+        # 只验 seq 的读取面会让篡改过的 arch.registered 抹掉生效点：这里用验证过的读取面。
+        events = list(_Ledger(root).verified_events())
+    wanted = _milestone_context(milestone, milestones)
+    if adoption_seq(events) is None:
+        return {"hold": [], "gate": {"kind": "bootstrap"}, "grant": None,
+                "level": None, "milestones": wanted}
+    decision = evaluate_state(
+        root, events, prd_id=prd_id, prd_rev=prd_rev,
+        arch_id=arch_id, arch_rev=arch_rev, now=now,
+    )
+    if decision is None:
+        return {
+            "hold": [finding("E_IMPACT_HOLD", "/",
+                             "拿不到当前 (prd, arch) 对：影响面无法判定，按阻塞处理")],
+            "gate": None, "grant": None, "level": None, "milestones": wanted,
+        }
+    why = _point_hold(
+        decision, point, modules=modules, drawing_id=drawing_id,
+        drawing_closed=drawing_closed, milestone=milestone, milestones=wanted,
+        task=task,
+    )
+    level = decision["state"]["level"]
+    grant = None
+    if why is None and level != "none" and not decision["state"].get("bootstrap"):
+        grant = grant_allows(
+            decision["grants"], task=task, drawing_id=drawing_id,
+            milestone=milestone, milestones=wanted,
+        )
+    gate = _gate_of(
+        decision, point, why is None, grant=grant,
+        drawing_closed=drawing_closed, wanted=wanted,
+    )
+    hold: list[dict[str, str]] = []
+    if why is not None:
+        hold.append(finding(
+            "E_IMPACT_HOLD", f"/{point}",
+            f"{pair_key(decision['pair'])} 的影响面是 {level}：{why}",
+        ))
+        if point == "milestone_confirm":
+            # 有授权但没命中：与「没有授权」分开报，否则操作员会去重写一条已有的授权。
+            hold.extend(_grant_miss_findings(
+                root, wanted=wanted, task=task, drawing_id=drawing_id, now=now,
+            ))
+    return {"hold": hold, "gate": gate, "grant": grant, "level": level,
+            "milestones": wanted}
+
+
 def check_hold(
     root: str | Path,
     point: str,
@@ -1209,6 +1421,7 @@ def check_hold(
     drawing_id: str | None = None,
     drawing_closed: bool = False,
     milestone: str | None = None,
+    milestones: Iterable[str] | None = None,
     task: str | None = None,
     now: str | None = None,
 ) -> list[dict[str, str]]:
@@ -1218,33 +1431,17 @@ def check_hold(
     - ``none`` 不挡；``minor`` 只挡受影响集合（``milestone_confirm`` 除外：
       确认是对新对的合法响应）；``major`` 全挡（已完工图纸豁免）；
     - 四条通道与 ``impact status`` 同源（:func:`evaluate_state`）；
+    - ``milestones`` 是里程碑上下文（``milestone_confirm`` 传被确认 plan 里的 id），
+      通道④只放行 ``scope.milestones`` 与它相交的授权；
     - ``modules=None`` 表示"读不到本图的模块集合"：minor 且受影响集合非空时按挡住处理。
     """
-    if point not in POINTS:
-        raise ValueError(f"未知阻塞点：{point}（闭集 {list(POINTS)}）")
-    if events is None:
-        from .ledger_store import Ledger as _Ledger
-        # 只验 seq 的读取面会让篡改过的 arch.registered 抹掉生效点：这里用验证过的读取面。
-        events = list(_Ledger(root).verified_events())
-    if adoption_seq(events) is None:
-        return []
-    decision = evaluate_state(
-        root, events, prd_id=prd_id, prd_rev=prd_rev,
-        arch_id=arch_id, arch_rev=arch_rev, now=now,
-    )
-    if decision is None:
-        return [finding("E_IMPACT_HOLD", "/", "拿不到当前 (prd, arch) 对：影响面无法判定，按阻塞处理")]
-    why = _point_hold(
-        decision, point, modules=modules, drawing_id=drawing_id,
-        drawing_closed=drawing_closed, milestone=milestone, task=task,
-    )
-    if why is None:
-        return []
-    level = decision["state"]["level"]
-    return [finding(
-        "E_IMPACT_HOLD", f"/{point}",
-        f"{pair_key(decision['pair'])} 的影响面是 {level}：{why}",
-    )]
+    return point_verdict(
+        root, point, events=events, prd_id=prd_id, prd_rev=prd_rev,
+        arch_id=arch_id, arch_rev=arch_rev, modules=modules,
+        drawing_id=drawing_id, drawing_closed=drawing_closed,
+        milestone=milestone, milestones=milestones, task=task, now=now,
+    )["hold"]
+
 
 
 def closed_drawings(events: Iterable[Mapping[str, Any]] | None) -> set[str]:

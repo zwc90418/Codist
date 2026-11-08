@@ -15,6 +15,7 @@ from tests.support import sample_block, sample_markdown
 
 ROOT = Path(__file__).resolve().parents[1]
 AT = "2026-11-07T00:00:00+08:00"
+AUTHORIZATION = "operator@2026-11-07T00:00:00+08:00:操作员确认本轮 PRD（夹具）"
 
 
 class MismatchTest(unittest.TestCase):
@@ -33,7 +34,8 @@ class MismatchTest(unittest.TestCase):
     def test_write_confirmation_raises_and_keeps_bytes(self) -> None:
         before = self.path.read_bytes()
         with self.assertRaises(prd_registration.ConfirmationMismatch):
-            prd_registration.write_confirmation(self.path, by="operator", at=AT)
+            prd_registration.write_confirmation(
+                self.path, by="operator", at=AT, authorization=AUTHORIZATION)
         self.assertEqual(self.path.read_bytes(), before)
 
     def test_confirm_file_raises_and_keeps_bytes(self) -> None:

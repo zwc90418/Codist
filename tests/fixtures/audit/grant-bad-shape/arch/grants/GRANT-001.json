@@ -1,0 +1,14 @@
+{
+  "schema": "codist/impact-grant@1",
+  "grant_id": "G-0001",
+  "task": "M6/T01",
+  "scope": {
+    "drawings": [],
+    "milestones": [
+      "M6"
+    ]
+  },
+  "capability_ref": "operator@2026-11-08:authorize-DRW-0016#independent-task",
+  "at": "2026-11-08T20:00:00+08:00",
+  "reason": "N1 回归夹具：缺 owner 与 expires_at，形状校验必须先拒"
+}

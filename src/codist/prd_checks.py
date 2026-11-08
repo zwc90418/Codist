@@ -602,12 +602,14 @@ def check_consistency(block: dict[str, Any], findings: list[dict[str, str]]) -> 
             "正式校验必须带操作员确认",
         )
         return
-    if confirmation.get("by") != "operator":
+    if confirmation.get("by") not in ("agent", "operator"):
         add(
             findings,
             "E_FIELD_OUT_OF_RANGE",
             "/confirmation/by",
-            "PRD 只能由 operator 确认（图纸才可由 supervisor 代签）",
+            "PRD 只能由 operator 本人签（须带 authorization 授权来源），"
+            "或 agent 经显式授权代签（--by agent --authorized-by operator@…）；"
+            "supervisor 之类非本人身份不得签 PRD",
         )
     digest = confirmation.get("digest")
     if not isinstance(digest, str):
