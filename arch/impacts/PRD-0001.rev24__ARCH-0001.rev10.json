@@ -1,0 +1,51 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [],
+    "modules": []
+  },
+  "at": "2026-11-08T17:25:10+08:00",
+  "capability_ref": "dispatch/AUDIT-2026-11-08/impact-authorization.md#授权来源",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "3254721276086dc0114df0cc8bb7d4e88457a9878a095e89f8b9804b9efda436",
+        "revision": 9
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "563f5c1176b607d37d1c062fa7b4e49533370e5d40f1fd58c47484875ae7a0a2",
+        "revision": 10
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "d3812f0d5cf23be6b9437072286614e0e7d27c15e2230c516a262081eca0e2fc",
+    "summary": "PRD rev24 + ARCH rev10：按独立评审 RV-01…RV-09 修需求文本与六条验收判据",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 10,
+    "prd_id": "PRD-0001",
+    "prd_rev": 24
+  },
+  "rationale": "只改需求文本与验收命令，不改任何模块、层或既有需求语义；没有任何已注册图纸承载这些 REQ（affected 全空），major 的前提『未完工制品必须重钉』不成立。",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

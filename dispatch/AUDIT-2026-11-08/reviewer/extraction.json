@@ -1,0 +1,77 @@
+{
+  "at": "2026-11-08T11:25:30+08:00",
+  "independence_declared": true,
+  "read_prd": false,
+  "read_first_extraction": false,
+  "inputs": [
+    "reqdiscuss/codist/2026-11-08-audit-gaps.md (全文，9 个锚点)",
+    "dispatch/AUDIT-2026-11-08/MERGED.md (§A、§B，仅这两段)"
+  ],
+  "method": "在读取 PRD rev23、作者抽取结果或其它合同前完成并保存；以下编号是本评审独立归纳，不借用待评 PRD 编号。审查现状是报告中的证据陈述，尚未据源码独立复跑。",
+  "expected_requirements": [
+    {
+      "id": "BE-01",
+      "anchor": "codist/2026-11-08-audit-gaps#02",
+      "evidence": ["A1"],
+      "requirement": "评审记录可核对对象版本、评审者身份及独立性声明、带时间语义的评审时点、对象范围摘要与闭集结论；注册只接受 pass，pass-with-notes 与 fail 只能登记债务。",
+      "acceptance": ["完整且绑定正确对象的 pass 可通过", "空壳或缺任一必要字段被拒", "pass-with-notes、fail 不能放行注册", "记录与对象版本不匹配被拒"],
+      "atomicity": "记录完整性与结论门禁可作一个评审放行契约，但验收要分别覆盖。"
+    },
+    {
+      "id": "BE-02",
+      "anchor": "codist/2026-11-08-audit-gaps#03",
+      "evidence": ["A2", "A3"],
+      "requirement": "PRD 与图纸的签名身份绑定实际签署者；默认不冒称 operator；confirmed_by 与写入者身份可对上，否则拒绝；operator 由本人经人工步骤或令牌签署；越权代签拒绝且留痕，作者自填授权文件不能自证权限。",
+      "acceptance": ["缺失身份不隐式变成 operator", "伪造 operator、写入者不匹配或自授权被拒且可核对审计事件", "有效授权签署可通过", "PRD 与图纸两个入口均覆盖"],
+      "atomicity": "两个入口共享同一个身份与授权不变量，可合并，但不能仅验 PRD。"
+    },
+    {
+      "id": "BE-03",
+      "anchor": "codist/2026-11-08-audit-gaps#04",
+      "evidence": ["A4"],
+      "requirement": "waiver 与 grant 各有可核账本事件，包含对象、版本、理由、到期及授权来源；仅依据账本可区分评审通过与豁免放行。",
+      "acceptance": ["两种事件分别落账且必要字段齐全", "账本查询可区分评审通过与豁免", "缺事件的磁盘文件不能单独充当可核豁免或授权事实"],
+      "atomicity": "同一个授权可追溯契约下的两类事件，可合并；验收应覆盖两类。"
+    },
+    {
+      "id": "BE-04",
+      "anchor": "codist/2026-11-08-audit-gaps#05",
+      "evidence": ["B3"],
+      "requirement": "合法升版后可以通过命令重算摘要并重签，旧签名历史保留，同内容幂等，不要求人工改机器块。",
+      "acceptance": ["首签后改内容并升版，命令重签成功", "新摘要及签名与新版一致", "旧签名仍可查", "重复签署相同内容不产生重复效果"],
+      "atomicity": "一个版本签署状态转换及其历史、幂等不变量，可合并。"
+    },
+    {
+      "id": "BE-05",
+      "anchor": "codist/2026-11-08-audit-gaps#06",
+      "evidence": ["B1"],
+      "requirement": "没有 src 的冷启动项目仍执行 AC 可解析门；依声明模块与路径前缀判定，无法判定即拒绝。",
+      "acceptance": ["无 src 且命令不能映射声明模块或路径前缀时拒绝", "无 src 但由图纸可证明可解析的命令可通过", "不把尚未施工产生的测试文件不存在直接等同于不可解析"],
+      "atomicity": "单一 fail-closed 可解析性门禁。"
+    },
+    {
+      "id": "BE-06",
+      "anchor": "codist/2026-11-08-audit-gaps#07",
+      "evidence": ["B2"],
+      "requirement": "入口 invoke 的 CLI 模块须由本图 modules 声明且有任务 created/authority 覆盖；新文件同样执行属主判定，is_new 不是豁免。",
+      "acceptance": ["模块未声明或无任务生产者分别拒绝", "完整声明且任务覆盖可通过", "is_new 且无属主仍拒绝"],
+      "atomicity": "入口生产者覆盖与所有新文件属主约束是可独立失败的两项规则；宜拆分，或保留同一需求但分别设置明确子验收。"
+    },
+    {
+      "id": "BE-07",
+      "anchor": "codist/2026-11-08-audit-gaps#08",
+      "evidence": ["B4", "B5"],
+      "requirement": "下游确认与注册以账本已注册上游版本为准；工作稿与注册版本不一致即拒；同时应核对 ARCH 所钉 PRD hash 与采用的注册事实一致。",
+      "acceptance": ["仅改未注册 PRD 工作稿不能供下游确认或注册使用", "ARCH pin 与已注册 PRD 不一致被拒", "各版本与 hash 一致可通过"],
+      "source_ambiguity": "本锚点现状还指出 B4 历史锚点删除可注册，但要求段未逐字重述单调门；既有单调约束至少不得被削弱，并应检查此次是否真正覆盖 B4。B4/B5 在合并报告中属 P1；不能仅凭本轮口号把其证据改写成 P0 事实。",
+      "atomicity": "已注册版本一致性是一项跨入口不变量；历史锚点单调是独立不变量，应另列或明确由已有契约承担。"
+    }
+  ],
+  "scope_exclusions": [
+    "打分、p0–p3、accepted 状态机和争议三段留 M6。",
+    "计划快照入事件、自举特例、next 状态机、ARCH 注册并发、declarations 派生、owners/checklist 强制、fail 结构化、negative/证据强制执行留批 2。",
+    "统一入口、运行器白名单、退出码与文案留批 3。",
+    "本轮不引入只用标准库的约束。"
+  ],
+  "review_boundary": "未来 fixture 路径不存在不是缺陷；须审查命令能否表达并区分上述正负场景及可观察后置条件。"
+}

@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "7ea6708e28a4bbf78175d6e30cd187187267772ce6fd7595717e67a19ceea655",
+    "id": "MILESTONES",
+    "kind": "milestones",
+    "rev": 15
+  },
+  "at": "2026-11-08T17:25:20+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：里程碑计划 MILESTONES rev15 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/MILESTONES.rev15.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "plan rev15 重钉 PRD rev24 / ARCH rev10。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M6"
+}

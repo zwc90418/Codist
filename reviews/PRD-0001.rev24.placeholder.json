@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "c49bb2aa0e73013c31ba6ca7c07b102bc9951ce38c87c05f4acf92c7c02fbb79",
+    "id": "PRD-0001",
+    "kind": "prd",
+    "rev": 24
+  },
+  "at": "2026-11-08T17:24:51+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：PRD PRD-0001 rev24 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/PRD-0001.rev24.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "rev24 按独立评审 RV-01…RV-09 修正需求文本与六条验收；评审细节能力仍留 M6。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M6"
+}
