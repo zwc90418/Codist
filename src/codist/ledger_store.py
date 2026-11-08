@@ -16,7 +16,8 @@ from typing import Any, Iterator
 from ._ledger_recover import _recover
 from .canonical import canonical_bytes
 from .ledger_core import (
-    EVENT_TYPES, OBJECT_KINDS, ZERO_HASH, CapabilityError, LedgerBusy, LedgerError,
+    EVENT_TYPES, GRANT_RECORDED, OBJECT_KINDS, REVIEW_WAIVED, ZERO_HASH,
+    CapabilityError, LedgerBusy, LedgerError,
     allowed_roles, envelope_hash, should_rotate, validate_payload, verify_chain,
 )
 
@@ -344,6 +345,54 @@ class Ledger:
                 "last_seq": event["seq"], "last_hash": event["hash"],
             })
             return event
+
+    def record_waiver(
+        self,
+        payload: dict[str, Any],
+        *,
+        actor: dict[str, str],
+        at: str | None = None,
+    ) -> tuple[dict[str, Any], bool]:
+        """把一条占位放行（``review.waived``）写进账本；同键重放不追加第二条。
+
+        幂等键是 ``(type, object.id, object.revision)``（REQ-110）：同一对象同一
+        版本重复登记不会产生第二条事件，也不会改既有事件。payload 的五个必填事实
+        由 :func:`codist.ledger_core.validate_payload` 判——缺理由/到期/授权来源在
+        **任何磁盘写入之前**就被拒（fail-closed）。
+        """
+        return self._record_review_fact(REVIEW_WAIVED, payload, actor=actor, at=at)
+
+    def record_grant(
+        self,
+        payload: dict[str, Any],
+        *,
+        actor: dict[str, str],
+        at: str | None = None,
+    ) -> tuple[dict[str, Any], bool]:
+        """把一条授权（``grant.recorded``）写进账本；语义与幂等键同 :meth:`record_waiver`。"""
+        return self._record_review_fact(GRANT_RECORDED, payload, actor=actor, at=at)
+
+    def _record_review_fact(
+        self, event_type: str, payload: dict[str, Any], *, actor: dict[str, str], at: str | None
+    ) -> tuple[dict[str, Any], bool]:
+        """豁免/授权共用的写入口：先判 payload 与能力，再按 ``(type, 对象, 版本)`` 去重。
+
+        能力判定在去重**之前**：越权的重放不能因为「这条事件已经存在」而被静默放行。
+        """
+        # 先判形状再碰盘：缺字段的 payload 不留下任何账本目录或事件。
+        validate_payload(event_type, payload)
+        identity = payload["object"]
+        obj = {"kind": identity["kind"], "id": identity["id"], "rev": identity["revision"]}
+        role = actor.get("role")
+        if role not in allowed_roles(event_type):
+            # 与 ``append`` 同一份能力表，拒绝本身同样留痕（AC-05）。
+            self._record_denial(event_type, actor, obj, "role not allowed")
+            raise CapabilityError(f"{role} 无权产生 {event_type}")
+        with self.locked():
+            existing = self.find_event(event_type, object=identity)
+            if existing is not None:
+                return existing, False
+            return self.append(event_type, actor, obj, payload, at=at, locked=True), True
 
     def _record_denial(
         self, event_type: str, actor: dict[str, str], obj: dict[str, Any], reason: str,

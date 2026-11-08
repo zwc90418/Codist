@@ -253,6 +253,23 @@ class RegisterTest(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
+            # REQ-114 后半句：注册门还要核锚点单调基线，所以绿路径必须带上基线。
+            (root / "docs").mkdir(parents=True, exist_ok=True)
+            (root / "docs" / "anchors.baseline.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "codist/anchors-baseline@1",
+                        "anchors": {
+                            "demo/sample#01": {
+                                "verdict": "prd",
+                                "target": "REQ-01",
+                            }
+                        },
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
             block = signed_sample()
             block["requirements"] = [
                 item for item in block["requirements"] if item["req_id"] == "REQ-01"

@@ -13,6 +13,17 @@
 
 ``codist-milestones@1`` 的草案仍可 ``check``（只读兼容），但 ``confirm`` 只接受 ``@2``：
 引入新门的那一轮不许拿旧契约混过去（fail-closed）。
+
+**上游 pin 只认账本里已注册的那一版**（REQ-114 / AC-138）：
+
+- ``check`` 只读，但**必须读账本**：计划钉的 ``prd{id,rev,hash}`` 要与
+  ``prd.registered`` 里那一版逐字一致；账本读不到时按不可证拒，不回退工作稿；
+- Markdown 工作稿只用于提出新版本：它与自己引用的已注册版本不一致即拒；
+- ARCH 的 ``arch.registered`` payload 里的 ``prd`` pin 与 PRD 账本、与计划逐对核对，
+  三方任一侧不一致或缺失即拒（不是取其中之一了事）；
+- 计划只核「它自己引用的那一版」：钉的版本必须在账本里注册过，且工作稿必须就是
+  那一版（同 revision、同 hash）。历史图纸钉住的旧版本按 REQ-37 原样有效，
+  不因 PRD 升版要求重钉——那是图纸侧的门，不在本模块。
 """
 
 from __future__ import annotations
@@ -433,6 +444,138 @@ def arch_gate_report(
 
 
 
+# --------------------------------------------------------------------------- #
+# 上游 pin：只认账本里已注册的那一版（REQ-114 / AC-138）
+# --------------------------------------------------------------------------- #
+
+def registered_prd(
+    events: list[dict[str, Any]], prd_id: str
+) -> dict[int, dict[str, Any]]:
+    """账本里该 PRD 的 ``{revision: payload}``；同一版本以最后一条为准。
+
+    **上游事实只认这里**：计划里的 ``prd{id,rev,hash}`` 是「它自己引用的那一版」，
+    能不能成立由账本回答（REQ-114）。工作稿只用于提出新版本。
+    """
+    registered: dict[int, dict[str, Any]] = {}
+    for event in events:
+        if not isinstance(event, dict) or event.get("type") != "prd.registered":
+            continue
+        payload = event.get("payload")
+        if not isinstance(payload, dict) or payload.get("prd_id") != prd_id:
+            continue
+        revision = payload.get("revision")
+        if _is_int(revision):
+            registered[revision] = payload
+    return registered
+
+
+def upstream_pin_findings(
+    block: dict[str, Any],
+    prd_block: dict[str, Any],
+    events: list[dict[str, Any]],
+) -> list[dict[str, str]]:
+    """计划 / PRD 账本 / ARCH 账本三方 pin 逐对核对（AC-138 c1/c2/c5/c6）。
+
+    - 计划钉的版本在账本里找不到、或 hash 与账本不符 → 拒（c5：读账本里的 pin）；
+    - PRD 工作稿与它引用的已注册版本不一致 → 拒（c2：工作稿只能用于提出新版本）；
+    - ARCH 注册事件里的 ``prd`` pin 与 PRD 账本不一致 → 拒（c6：不是取其中之一了事）；
+    - 任一侧读不到（无注册 / ARCH 事件没有 prd pin）→ 按不可证拒，**不回退工作稿**。
+    """
+    pin = block.get("prd") if isinstance(block.get("prd"), dict) else {}
+    prd_id, revision, digest = pin.get("id"), pin.get("rev"), pin.get("hash")
+    if not isinstance(prd_id, str) or not _is_int(revision):
+        return []  # 形状错误由 validate() 报，这里不重复
+    registered = registered_prd(events, prd_id)
+    if not registered:
+        return [_finding(
+            "E_MS_PRD_MISMATCH", "/prd",
+            f"账本里没有 {prd_id} 的任何 prd.registered：上游不可证，"
+            "不得把 PRD 工作稿当成已注册事实（先 {python} -m codist.prd register）",
+        )]
+    payload = registered.get(revision)
+    if payload is None:
+        return [_finding(
+            "E_MS_PRD_MISMATCH", "/prd/rev",
+            f"{prd_id} rev{revision} 不在账本已注册版本 {sorted(registered)} 里："
+            "计划只能钉已注册的那一版",
+        )]
+    recorded = payload.get("prd_hash")
+    findings: list[dict[str, str]] = []
+    if recorded != digest:
+        findings.append(_finding(
+            "E_MS_PRD_MISMATCH", "/prd/hash",
+            f"计划钉的 prd.hash={digest} 与账本 prd.registered rev{revision} 的 "
+            f"prd_hash={recorded} 不一致",
+        ))
+    findings.extend(_working_draft_findings(prd_block, prd_id, revision, recorded))
+    findings.extend(_arch_pin_findings(block, events, prd_id, revision, recorded))
+    return findings
+
+
+def _working_draft_findings(
+    prd_block: dict[str, Any], prd_id: str, revision: int, recorded: Any
+) -> list[dict[str, str]]:
+    """工作稿只用于提出新版本：与它引用的已注册版本逐字不一致即拒（B5 / c2）。"""
+    if not isinstance(prd_block, dict) or not prd_block:
+        return []  # 读不到工作稿已由 ``_prd_context`` 报，不重复
+    draft_revision = prd_block.get("revision")
+    if draft_revision != revision:
+        return [_finding(
+            "E_MS_PRD_MISMATCH", "/prd/rev",
+            f"PRD 工作稿是 {prd_id} rev{draft_revision}，计划钉的是 rev{revision}："
+            "先注册新版本并重钉，或把工作稿退回已注册的那一版",
+        )]
+    draft_hash = prd_hash(prd_block)
+    if draft_hash != recorded:
+        return [_finding(
+            "E_MS_PRD_MISMATCH", "/prd/hash",
+            f"PRD 工作稿与已注册的 rev{revision} 不一致（工作稿 {draft_hash[:12]}…，"
+            f"账本 {str(recorded)[:12]}…）：改内容必须先升版注册，工作稿不是上游事实",
+        )]
+    return []
+
+
+def _arch_pin_findings(
+    block: dict[str, Any],
+    events: list[dict[str, Any]],
+    prd_id: str,
+    revision: int,
+    recorded: Any,
+) -> list[dict[str, str]]:
+    """ARCH 侧 pin：``arch.registered`` payload 里的 ``prd{id,rev,hash}`` 必须与账本一致。"""
+    arch = block.get("arch")
+    if not isinstance(arch, dict):
+        return []  # ``@1`` 草案没有 arch；``@2`` 缺 arch 由 validate() / arch_gate 报
+    arch_id, arch_rev = arch.get("id"), arch.get("rev")
+    if not isinstance(arch_id, str) or not _is_int(arch_rev):
+        return []
+    payload = arch_impact.registered_arch(events, arch_id).get(arch_rev)
+    if not isinstance(payload, dict):
+        return []  # ARCH 未注册由 arch_gate 报 E_MS_ARCH_UNKNOWN
+    arch_prd = payload.get("prd")
+    if not isinstance(arch_prd, dict):
+        return [_finding(
+            "E_MS_PRD_MISMATCH", "/arch",
+            f"{arch_id} rev{arch_rev} 的注册事件没有 prd pin：三方 pin 核不出（判不了即拒）",
+        )]
+    a_id, a_rev, a_hash = arch_prd.get("id"), arch_prd.get("rev"), arch_prd.get("hash")
+    if (a_id, a_rev, a_hash) == (prd_id, revision, recorded):
+        return []  # 三方一致：ARCH 侧钉的就是账本里那一版
+    own = registered_prd(events, str(a_id)).get(a_rev) if _is_int(a_rev) else None
+    if own is None:
+        note = "；该版本在账本里没有注册"
+    elif own.get("prd_hash") != a_hash:
+        note = f"；账本里该版本的 prd_hash={str(own.get('prd_hash'))[:12]}…"
+    else:
+        note = ""
+    return [_finding(
+        "E_MS_PRD_MISMATCH", "/arch",
+        f"三方 pin 不一致：PRD 账本已注册 {prd_id} rev{revision}"
+        f"（{str(recorded)[:12]}…），ARCH 注册事件钉的是 {a_id} rev{a_rev}"
+        f"（{str(a_hash)[:12]}…）{note}",
+    )]
+
+
 def _review_gate(
     root: Path, block: dict[str, Any], revision: int
 ) -> list[dict[str, str]]:
@@ -631,10 +774,21 @@ def main(argv: list[str] | None = None) -> int:
     block, parse_findings = parse_document(path.read_text(encoding="utf-8"))
     registering = args.command == "confirm"
     if args.command == "check":
-        # ``check`` 是纯函数：不读账本（``tests/test_cli_exit`` 锁住这条不变量）。
+        # ``check`` 只读，但**必须读账本**：上游 pin 的权威在账本里（REQ-114 / AC-138 c5），
+        # 账本读不到时按不可证拒，不回退到 Markdown 工作稿（fail-closed）。
         findings = parse_findings or check(
             block or {}, prd_block, requirements, registering=False
         ) + prd_findings
+        if not findings:
+            try:
+                events = Ledger(root).verified_events()
+            except LedgerError as exc:
+                print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+                return 2
+            except OSError as exc:
+                print(f"E_INPUT: {exc}", file=sys.stderr)
+                return 3
+            findings = upstream_pin_findings(block or {}, prd_block, events)
         if args.json:
             print(json.dumps(findings, ensure_ascii=False, indent=2))
         else:
@@ -654,6 +808,9 @@ def main(argv: list[str] | None = None) -> int:
             findings = parse_findings or check(
                 block or {}, prd_block, requirements, registering=True
             ) + prd_findings
+            if not findings:
+                # 上游 pin（REQ-114）：确认从账本读 pin，并与 ARCH 登记、工作稿三方核对。
+                findings = upstream_pin_findings(block or {}, prd_block, events)
             if not findings and isinstance(block, dict) and block.get("schema") == SCHEMA:
                 # 确认门（REQ-91 / REQ-100）：ARCH 已注册/已签字/hash 最新/无 hold，
                 # 且本次 plan 有占位或评审记录。

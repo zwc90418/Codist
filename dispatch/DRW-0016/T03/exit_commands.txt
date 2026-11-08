@@ -1,0 +1,110 @@
+# DRW-0016 / T03 四条退出命令的原始输出（run_exit_commands.py 生成）
+
+python: 3.12.9  (python.exe)
+root: F:\codist
+
+## CMD1: py -3 -m unittest tests.test_audit_fixes.WaiverGrant tests.test_audit_fixes.Resign -v
+EXIT=0
+--- stdout ---
+
+--- stderr ---
+test_c1_waiver_event (tests.test_audit_fixes.WaiverGrant.test_c1_waiver_event) ... ok
+test_c2_grant_event (tests.test_audit_fixes.WaiverGrant.test_c2_grant_event) ... ok
+test_c3_ledger_distinguishes (tests.test_audit_fixes.WaiverGrant.test_c3_ledger_distinguishes) ... ok
+test_c1_resign_updates_digest (tests.test_audit_fixes.Resign.test_c1_resign_updates_digest) ... ok
+test_c2_history_kept (tests.test_audit_fixes.Resign.test_c2_history_kept) ... ok
+test_c3_idempotent (tests.test_audit_fixes.Resign.test_c3_idempotent) ... ok
+test_c4_no_manual_edit (tests.test_audit_fixes.Resign.test_c4_no_manual_edit) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.898s
+
+OK
+
+## CMD2: py -3 -m unittest tests.test_ledger_core tests.test_prd_revision tests.test_prd_consistency
+EXIT=0
+--- stdout ---
+
+--- stderr ---
+.......................................................................................
+----------------------------------------------------------------------
+Ran 87 tests in 17.252s
+
+OK
+
+## CMD3: py -3 -m codist.ledger verify --full
+EXIT=0
+--- stdout ---
+
+--- stderr ---
+
+
+## CMD4: py -3 -m codist.prd check prd/PRD-0001.md
+EXIT=0
+--- stdout ---
+[
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/12/verify/cmd",
+    "message": "AC-13 的 `-m codist.supervisor` 解析不到 src/codist/supervisor.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/15/verify/cmd",
+    "message": "AC-16 的 unittest 目标 tests.test_supervisor_judge 解析不到对应的测试模块或文件"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/17/verify/cmd",
+    "message": "AC-18 的 `-m codist.review` 解析不到 src/codist/review.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/20/verify/cmd",
+    "message": "AC-21 的 `-m codist.review` 解析不到 src/codist/review.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/22/verify/cmd",
+    "message": "AC-23 的 `-m codist.review` 解析不到 src/codist/review.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/23/verify/cmd",
+    "message": "AC-24 的 unittest 目标 tests.test_review_codes_have_fix 解析不到对应的测试模块或文件"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/25/verify/cmd",
+    "message": "AC-26 的 `-m codist.findings` 解析不到 src/codist/findings.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/27/verify/cmd",
+    "message": "AC-28 的 `-m codist.review` 解析不到 src/codist/review.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/40/verify/cmd",
+    "message": "AC-41 的 `-m codist.rules` 解析不到 src/codist/rules.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/72/verify/cmd",
+    "message": "AC-73 的 unittest 目标 tests.test_review_closure 解析不到对应的测试模块或文件"
+  }
+]
+--- stderr ---
+
+
+# 汇总：4/4 条退 0

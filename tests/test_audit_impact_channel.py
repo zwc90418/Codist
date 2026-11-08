@@ -73,11 +73,21 @@ class GrantChannelBase(unittest.TestCase):
             digest=content_hash(milestones.plan_document(self.plan)),
         )
 
-    def confirm(self) -> tuple[int, str]:
+    def confirm(self, *extra: str) -> tuple[int, str]:
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = milestones.main(["confirm", "--root", str(self.root), "--now", NOW])
+            code = milestones.main(
+                ["confirm", "--root", str(self.root), "--now", NOW, *extra]
+            )
         return code, out.getvalue() + err.getvalue()
+
+    def confirm_stdout(self, *extra: str) -> tuple[int, str]:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = milestones.main(
+                ["confirm", "--root", str(self.root), "--now", NOW, *extra]
+            )
+        return code, out.getvalue()
 
     def events(self):
         return support.events(self.root)
@@ -115,6 +125,22 @@ class GrantHitTest(GrantChannelBase):
         # 授权放行时影响面仍是 major：不得把它记成「影响面为 none」。
         self.assertIn("影响面等级 major", text)
         self.assertNotIn("gate=none", text)
+
+    def test_json_confirmation_carries_the_gate_facts(self) -> None:
+        """``--json`` 的确认报告里，``gate`` 是机器可读的留痕：kind/grant_id/来源/到期。"""
+        self.draft_plan()
+        self.install_grant("grant-channel")
+        code, text = self.confirm_stdout("--json")
+        self.assertEqual(code, 0, text)
+        document = json.loads(text)
+        self.assertEqual(document["gate"]["kind"], "grant")
+        self.assertEqual(document["gate"]["grant_id"], "G-0001")
+        self.assertEqual(document["gate"]["source"],
+                         "operator@2026-11-08:authorize-DRW-0016#independent-task")
+        self.assertEqual(document["gate"]["expires_at"], "2026-12-31T23:59:59+08:00")
+        self.assertEqual(document["gate"]["impact"], "major")
+        self.assertEqual(document["gate"]["milestones"], ["M6"])
+        self.assertEqual(document["event"]["type"], "milestones.confirmed")
 
         plan = json.loads(self.plan_path().read_text(encoding="utf-8"))
         self.assertEqual([item["id"] for item in plan["milestones"]], ["M6"])
@@ -177,6 +203,22 @@ class BadShapeGrantTest(GrantChannelBase):
         self.assertEqual(code, 2, text)
         self.assertIn("E_MS_ARCH_HOLD", text)
         self.assertIn("形状不合法", text)
+        self.assertFalse(self.plan_path().exists())
+
+
+class InjectedClockTest(GrantChannelBase):
+    def test_naive_clock_is_refused_instead_of_crashing(self) -> None:
+        """``--now`` 不是带时区的 ISO-8601：判不了过期就拒，且不抛 traceback。"""
+        self.draft_plan()
+        self.install_grant("grant-channel")
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = milestones.main(
+                ["confirm", "--root", str(self.root), "--now", "2026-11-08T21:00:00"]
+            )
+        text = out.getvalue() + err.getvalue()
+        self.assertEqual(code, 2, text)
+        self.assertIn("不是带时区的 ISO-8601", text)
         self.assertFalse(self.plan_path().exists())
 
 

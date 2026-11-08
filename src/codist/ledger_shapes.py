@@ -4,7 +4,8 @@
 ----------------
 ``ledger_core.validate_payload`` 过去只深校验六类事件，其余类型只要求「是 JSON
 对象」。于是任何拼错的键、漏掉的字段、把字符串写成整数的事件都能进链，直到某个
-消费者读不到字段才暴露。这里把 36 类事件的 **必填 / 可选键与每键类型** 一次写死：
+消费者读不到字段才暴露。这里把事件闭集里**每一类**的 **必填 / 可选键与每键类型**
+一次写死：
 
 - **未知键一律拒**：不猜默认值、不忽略拼写错误；
 - 类型是**精确类型**（``bool`` 不冒充 ``int``），``None`` 只出现在生产者明确允许
@@ -48,7 +49,7 @@ def _optional(**fields: FieldType) -> dict[str, FieldType]:
     return dict(fields)
 
 
-#: 36 类事件的 payload 形状。键序即文档顺序，便于人读。
+#: 事件闭集（``ledger_core.EVENT_TYPES``）的 payload 形状表。键序即文档顺序，便于人读。
 SHAPES: dict[str, Shape] = {
     # ---------------------------------------------------------------- 交付
     "prd.registered": Shape(
@@ -68,6 +69,21 @@ SHAPES: dict[str, Shape] = {
             confirmed_at=str,
         ),
         optional=_optional(schema=str, validator=str, authorization=str),
+    ),
+    "prd.resigned": Shape(
+        # 升版重签（REQ-111）：新签名 + 被取代的旧签名 ``{digest,at,by}``。
+        # 旧签名只进历史、不覆盖；历史从账本按 (prd_id, revision) 读前后两条。
+        required=_requires(
+            prd_id=str,
+            revision=int,
+            prd_hash=str,
+            digest=str,
+            confirmed_by=str,
+            confirmed_at=str,
+            superseded=dict,
+            validator=str,
+        ),
+        optional=_optional(schema=str, authorization=str),
     ),
     "drawing.validated": Shape(
         # ``drawing._validated_payload``；@6 起多三个可选键（REQ-35/38）。
@@ -173,6 +189,11 @@ SHAPES: dict[str, Shape] = {
             report=dict,
         ),
     ),
+    "review.waived": Shape(
+        # 占位放行（REQ-110 / A4）：五事实 = 对象（含版本）/ 理由 / 到期 / 授权来源。
+        # 深校验在 ``ledger_core._validate_review_fact_payload``。
+        required=_requires(object=dict, reason=str, expires_at=str, authorization=str),
+    ),
     "finding.resolved": Shape(
         # 评审 finding 的稳定 id 是 ``fid``（REVIEW.draft.md §3）。
         required=_requires(fid=str, reason=str),
@@ -248,6 +269,11 @@ SHAPES: dict[str, Shape] = {
     ),
     "grant.revoked": Shape(
         required=_requires(grant_id=str, reason=str, capability_ref=str),
+    ),
+    "grant.recorded": Shape(
+        # operator 授权的入账形态（REQ-110）：与 ``grant.issued``（能力签发）是两件事。
+        # 五事实与 ``review.waived`` 同形，深校验同一份。
+        required=_requires(object=dict, reason=str, expires_at=str, authorization=str),
     ),
     "operator.override": Shape(
         # 真实 26 条：``scope{drawing_id, revision}``；重开回收模块时写 ``scope.module``。

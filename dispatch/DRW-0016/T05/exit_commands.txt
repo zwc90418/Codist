@@ -1,0 +1,179 @@
+### C-01 AC-138 c1…c6
+$ py -3 -m unittest tests.test_audit_fixes.UpstreamPin -v
+# 期望 exit=0  实际 exit=0  PASS
+--- stderr ---
+test_c1_pinned_revision_accepted (tests.test_audit_fixes.UpstreamPin.test_c1_pinned_revision_accepted) ... ok
+test_c2_draft_mismatch_rejected (tests.test_audit_fixes.UpstreamPin.test_c2_draft_mismatch_rejected) ... ok
+test_c3_historical_drawing_pin (tests.test_audit_fixes.UpstreamPin.test_c3_historical_drawing_pin)
+REQ-37 / REQ-114 前半句：历史图纸钉住的旧版本仍可取 hash、仍可校验。 ... ok
+test_c4_anchor_baseline_enforced (tests.test_audit_fixes.UpstreamPin.test_c4_anchor_baseline_enforced)
+PRD 新版本注册核锚点单调基线：删锚点或降级被拒，判不了即拒。 ... ok
+test_c5_milestone_confirm_reads_pin (tests.test_audit_fixes.UpstreamPin.test_c5_milestone_confirm_reads_pin) ... ok
+test_c6_three_way_pin_mismatch (tests.test_audit_fixes.UpstreamPin.test_c6_three_way_pin_mismatch) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 2.566s
+
+OK
+
+### 退出条件②：三组离线套件
+$ py -3 -m unittest tests.test_milestones_confirm tests.test_anchor_baseline tests.test_prd_registration
+# 期望 exit=0  实际 exit=0  PASS
+--- stderr ---
+...........................................................
+----------------------------------------------------------------------
+Ran 59 tests in 1.639s
+
+OK
+
+### 退出条件③：真实仓库里程碑校验
+$ py -3 -m codist.milestones check --root .
+# 期望 exit=0  实际 exit=0  PASS
+
+### 退出条件④：真实 PRD 校验
+$ py -3 -m codist.prd check prd/PRD-0001.md
+# 期望 exit=0  实际 exit=0  PASS
+--- stdout ---
+[
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/12/verify/cmd",
+    "message": "AC-13 的 `-m codist.supervisor` 解析不到 src/codist/supervisor.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/15/verify/cmd",
+    "message": "AC-16 的 unittest 目标 tests.test_supervisor_judge 解析不到对应的测试模块或文件"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/17/verify/cmd",
+    "message": "AC-18 的 `-m codist.review` 解析不到 src/codist/review.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/20/verify/cmd",
+    "message": "AC-21 的 `-m codist.review` 解析不到 src/codist/review.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/22/verify/cmd",
+    "message": "AC-23 的 `-m codist.review` 解析不到 src/codist/review.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/23/verify/cmd",
+    "message": "AC-24 的 unittest 目标 tests.test_review_codes_have_fix 解析不到对应的测试模块或文件"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/25/verify/cmd",
+    "message": "AC-26 的 `-m codist.findings` 解析不到 src/codist/findings.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/27/verify/cmd",
+    "message": "AC-28 的 `-m codist.review` 解析不到 src/codist/review.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/40/verify/cmd",
+    "message": "AC-41 的 `-m codist.rules` 解析不到 src/codist/rules.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/72/verify/cmd",
+    "message": "AC-73 的 unittest 目标 tests.test_review_closure 解析不到对应的测试模块或文件"
+  }
+]
+
+### C-02 计划 pin 与账本不一致
+$ py -3 -m codist.milestones check --root tests/fixtures/audit/stale-prd
+# 期望 exit=2  实际 exit=2  PASS
+--- stdout ---
+E_MS_PRD_MISMATCH /prd/rev: PRD-0001 rev2 不在账本已注册版本 [1] 里：计划只能钉已注册的那一版
+  fix: prd 的 id / rev / hash 必须与已注册的 PRD 一致
+
+### C-02 变体：账本不可读
+$ py -3 -m codist.milestones check --root tests/fixtures/audit/stale-prd-ledger-broken
+# 期望 exit=2  实际 exit=2  PASS
+--- stderr ---
+E_SEGMENT_TAMPERED: current.jsonl seq=1: 当前段缺失
+
+### 回归：既有里程碑/注册/来源门
+$ py -3 -m unittest tests.test_milestones tests.test_prd_register tests.test_sources tests.test_milestone_arch_gate tests.test_milestone_hold tests.test_audit_impact_channel
+# 期望 exit=0  实际 exit=0  PASS
+--- stdout ---
+E_MS_ARCH_HOLD /arch: PRD-0001.rev1__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=4
+C:\Users\cui\AppData\Local\Temp\tmpygn3zgpe\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpdlmta9rh\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmprv1jwokf\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：3 个章节锚点
+
+| 锚点 | 行 | 标题 |
+|---|---|---|
+| demo/sample#01 | 3 | 背景 |
+| demo/sample#02 | 7 | 待确认 |
+| demo/sample#03 | 15 | 讨论结论 |
+C:\Users\cui\AppData\Local\Temp\tmpfp5r9fg2\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：3 个问题
+  E_SRC_NO_DISPOSITION  demo/sample#01  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#02  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#03  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+C:\Users\cui\AppData\Local\Temp\tmp6yybvtyz\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpjt79zcw0\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpetu3gsab\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：1 个问题
+  E_SRC_BACKREF_MISSING  demo/sample#01  锚点 demo/sample#01 判定为 prd 指向 REQ-01，但 REQ-01 没回指它
+      → 给该需求的 source_refs 补上这个锚点 id（两个方向都要有）
+C:\Users\cui\AppData\Local\Temp\tmpyajqv14n\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+alpha：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmp1cf1xbw7\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmp05gufyn0\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpiug60k24\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmp01p31kqy\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpzq_ym_er\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpwje5iezw\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+E_MS_SCHEMA_NOT_REGISTERABLE /schema: confirm 必须 codist/milestones@2；codist/milestones@1 只能 check（补齐 arch 与 scale_hint）
+  fix: confirm 只接受 "codist/milestones@2"：补 arch 与 scale_hint 后重跑
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，2 条需求
+账本事件 milestones.confirmed seq=3
+E_MS_ARCH_HOLD /arch: PRD-0001.rev19__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+--- stderr ---
+............................................................reqdiscuss/ 下没有项目目录：nope
+.PRD 机器块不可用：E_BLOCK_MISSING；先跑 codist.prd check --stage list
+........................................................
+----------------------------------------------------------------------
+Ran 117 tests in 7.031s
+
+OK
+

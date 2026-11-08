@@ -19,7 +19,13 @@ def _report(args: argparse.Namespace) -> int:
     ledger = ledger_store.Ledger(args.root)
     # 与 --full 同口径：账本或当前段缺失是 E_LEDGER_MISSING，不是"零事件通过"。
     ledger._require_current()
-    report = ledger_core.envelope_report(ledger.events())
+    events = ledger.events()
+    # 按账本顺序逐条判：封套 → payload。第一条坏事件先报，拒绝才点名得出具体字段
+    # （REQ-110：封套过了不等于 payload 可核，``--schema`` 也要过形状表）。
+    for event in events:
+        ledger_core.envelope_report([event])
+        ledger_core.payload_report([event])
+    report = ledger_core.envelope_report(events)
     line = (
         f"封套 {report['field_count']} 字段 / "
         f"{report['type_count']} 类 / {report['event_count']} 事件"

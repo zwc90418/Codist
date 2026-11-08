@@ -437,6 +437,66 @@ def write_prd_registry(
     return path
 
 
+def write_prd_block(root: str | Path, block: dict[str, Any]) -> Path:
+    """把**给定**的 PRD 机器块写进 ``prd/PRD-0001.md``（REQ-114 的夹具用它改 revision）。"""
+    path = Path(root) / "prd" / "PRD-0001.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("# 夹具 PRD\n\n```codist-prd\n"
+                    + json.dumps(block, ensure_ascii=False, indent=2) + "\n```\n",
+                    encoding="utf-8", newline="\n")
+    return path
+
+
+def milestones_confirm_root(
+    root: str | Path,
+    *,
+    arch_rev: int = 1,
+    level: str = "none",
+    groups: list[list[str]] | None = None,
+) -> dict[str, Any]:
+    """一套「可确认的 plan」夹具根：注册 PRD rev19 + ARCH、写影响面、写 plan 草案。
+
+    三方 pin 默认**一致**（计划 = PRD 账本 = ARCH 注册事件）；反例由调用方改其中一侧，
+    这样「三方核对」的每条反例都只动一个事实。返回的 ``plan`` 就是草案块本身。
+    """
+    base = Path(root)
+    prd = prd_block()
+    path = write_prd_block(base, prd)
+    digest = prd_hash(prd)
+    installed = append_arch(
+        base, dict(arch_block(revision=arch_rev),
+                   prd={"id": "PRD-0001", "rev": 19, "hash": digest})
+    )
+    append_prd(base, 19, digest=digest)
+    write_impact(base, level=level, arch_rev=arch_rev)
+    plan = milestones_block(
+        {"id": "ARCH-0001", "rev": arch_rev, "hash": installed["digest"]},
+        {"hash": digest},
+        groups=groups,
+    )
+    write_plan_draft(base, plan)
+    return {"root": base, "prd": prd, "prd_path": path, "digest": digest,
+            "arch": installed, "plan": plan}
+
+
+def write_plan_draft(root: str | Path, block: dict[str, Any]) -> Path:
+    """把里程碑草案写进 ``docs/MILESTONES.draft.md``（``milestones check/confirm`` 的输入）。"""
+    path = Path(root) / "docs" / "MILESTONES.draft.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(milestones_markdown(block), encoding="utf-8", newline="\n")
+    return path
+
+
+def write_plan_placeholder(root: str | Path, block: dict[str, Any]) -> Path:
+    """给这份草案写一份占位（``milestones confirm`` 的评审门要求二者之一）。"""
+    from codist import milestones
+
+    return write_placeholder(
+        root, kind="milestones", artifact_id="MILESTONES", revision=1,
+        digest=content_hash(milestones.plan_document(block)),
+    )
+
+
 def events(root: str | Path) -> list[dict[str, Any]]:
     return Ledger(root).verified_events()
 
@@ -456,12 +516,16 @@ __all__ = [
     "empty_diff",
     "events",
     "milestones_block",
+    "milestones_confirm_root",
     "milestones_markdown",
     "prd_block",
     "write_debt",
     "write_grant",
     "write_impact",
     "write_placeholder",
+    "write_plan_draft",
+    "write_plan_placeholder",
+    "write_prd_block",
     "write_prd_doc",
     "write_prd_history",
     "write_prd_registry",

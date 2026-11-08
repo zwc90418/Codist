@@ -1,8 +1,16 @@
-"""账本领域合同：封套、权限与纯函数链校验。"""
+"""账本领域合同：封套、权限与纯函数链校验。
+
+除封套/权限/链校验外，本模块还拥有两类**可核事实**的判定（REQ-110）：豁免
+（``review.waived``，占位放行）与授权（``grant.recorded``）各写一条事件，payload
+五事实（对象含版本 / 理由 / 到期 / 授权来源）缺一即拒；:func:`fold_review_states`
+把事件流水折成「评审过 / 豁免放行 / 没有记录」三态，豁免放行不得被读成评审过。
+升版重签的旧签名历史由 ``prd.resigned`` 承载（REQ-111），同样在这里登记形状。
+"""
 
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from typing import Any, Iterable
 
 from . import ledger_shapes
@@ -47,12 +55,13 @@ ROLES = frozenset(
     {"operator", "supervisor", "worker", "reviewer", "dispatch", "validator", "system"}
 )
 OBJECT_KINDS = frozenset(
-    {"task", "prd", "drawing", "review", "dispatch", "proposal", "grant", "note", "milestone", "system", "arch"}
+    {"task", "prd", "drawing", "review", "dispatch", "proposal", "grant", "note", "milestone", "system", "arch", "ac"}
 )
 
 EVENT_TYPES = frozenset(
     {
         "prd.registered",
+        "prd.resigned",
         "drawing.validated",
         "drawing.rejected",
         "drawing.closed",
@@ -67,6 +76,7 @@ EVENT_TYPES = frozenset(
         "task.resumed",
         "review.requested",
         "review.received",
+        "review.waived",
         "finding.resolved",
         "finding.disputed",
         "finding.adjudicated",
@@ -77,6 +87,7 @@ EVENT_TYPES = frozenset(
         "note.recorded",
         "note.closed",
         "grant.issued",
+        "grant.recorded",
         "grant.revoked",
         "operator.override",
         "system.recovered",
@@ -98,6 +109,7 @@ _NOBODY = frozenset()
 # 其余 supervisor 写流程状态；未登记的类型一律空集，不许默认放给任何人。
 _CAPABILITIES: dict[str, frozenset[str]] = {
     "prd.registered": frozenset({"validator"}),
+    "prd.resigned": frozenset({"validator"}),
     "drawing.validated": frozenset({"validator"}),
     "drawing.rejected": frozenset({"validator"}),
     "drawing.closed": frozenset({"validator"}),
@@ -111,6 +123,7 @@ _CAPABILITIES: dict[str, frozenset[str]] = {
     "note.recorded": frozenset({"worker"}),
     "finding.disputed": frozenset({"worker"}),
     "review.received": frozenset({"reviewer"}),
+    "review.waived": frozenset({"supervisor"}),
     "finding.resolved": frozenset({"reviewer"}),
     "finding.adjudicated": frozenset({"reviewer"}),
     "note.closed": frozenset({"supervisor"}),
@@ -129,6 +142,7 @@ _CAPABILITIES: dict[str, frozenset[str]] = {
     "dispatch.ended": frozenset({"supervisor"}),
     "proposal.decided": frozenset({"supervisor"}),
     "grant.issued": frozenset({"supervisor"}),
+    "grant.recorded": frozenset({"supervisor"}),
     "grant.revoked": frozenset({"supervisor"}),
     "operator.override": frozenset({"supervisor"}),
     "escalation.raised": frozenset({"supervisor"}),
@@ -220,11 +234,11 @@ def _is_hex64(value: Any) -> bool:
 def validate_payload(event_type: str, payload: Any) -> None:
     """按事件类型校验 payload 形状；所有拒绝都抛 :class:`PayloadSchemaError`。
 
-    入口先过 :mod:`codist.ledger_shapes` 的顶层表（36 类全覆盖、未知键一律拒、
-    精确类型），再跑六组历史的**深校验**（``drawing.validated`` /
-    ``task.skipped``+``task.resumed`` / ``milestone.closed`` / ``arch.registered`` /
-    ``milestones.confirmed`` / ``prd.registered``）。表里没有的类型不是「放行」，
-    而是拒绝——新增事件类型必须同时登记形状。
+    入口先过 :mod:`codist.ledger_shapes` 的顶层表（闭集全覆盖、未知键一律拒、
+    精确类型），再跑**深校验**（``drawing.validated`` / ``task.skipped``+``task.resumed`` /
+    ``milestone.closed`` / ``arch.registered`` / ``milestones.confirmed`` /
+    ``prd.registered`` / ``prd.resigned`` / ``review.waived``+``grant.recorded``）。
+    表里没有的类型不是「放行」，而是拒绝——新增事件类型必须同时登记形状。
     """
     problems = ledger_shapes.violations(event_type, payload)
     if problems:
@@ -240,7 +254,7 @@ def validate_payload(event_type: str, payload: Any) -> None:
 
 
 def _validate_payload_deep(event_type: str, payload: dict[str, Any]) -> None:
-    """原有六组深校验（只由 :func:`validate_payload` 调用）。"""
+    """原有深校验 + REQ-110/REQ-111 的三类新事实（只由 :func:`validate_payload` 调用）。"""
     if event_type == "drawing.validated":
         _validate_drawing_payload(payload)
         return
@@ -255,6 +269,12 @@ def _validate_payload_deep(event_type: str, payload: dict[str, Any]) -> None:
         return
     if event_type == "milestones.confirmed":
         _validate_plan_payload(payload)
+        return
+    if event_type in (REVIEW_WAIVED, GRANT_RECORDED):
+        _validate_review_fact_payload(event_type, payload)
+        return
+    if event_type == PRD_RESIGNED:
+        _validate_prd_resigned_payload(payload)
         return
     if event_type != "prd.registered":
         return
@@ -347,6 +367,215 @@ def _validate_prd_registered_payload(payload: dict[str, Any]) -> None:
 PRD_VALIDATOR = re.compile(r"codist\.[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*\Z")
 #: 操作员授权来源沿用仓库既有形式 ``operator@<时点或决定号>:<理由>``。
 PRD_AUTHORIZATION = re.compile(r"operator@[^:\s]+:\S.*\Z")
+
+
+# ---------------------------------------------------------------- 豁免与授权（REQ-110）
+#: 占位放行（waiver）：A4 的「占位文件零事件」补在这里。
+REVIEW_WAIVED = "review.waived"
+#: 授权（grant）：operator 授权的入账形态（与 ``grant.issued`` 的能力签发是两件事）。
+GRANT_RECORDED = "grant.recorded"
+#: 升版重签（REQ-111）：新签名 + 被取代的旧签名（旧签名只进历史，不覆盖）。
+PRD_RESIGNED = "prd.resigned"
+
+#: 两条豁免/授权事件共用的**五事实**：对象（含版本）、理由、到期、授权来源。
+#: ``object`` 里同时承载「对象」与「版本」，缺 ``revision`` 即缺版本。
+REVIEW_FACT_KEYS = frozenset({"object", "reason", "expires_at", "authorization"})
+#: 可被豁免/授权的对象种类：需求验收项、图纸、任务、PRD、架构、里程碑。
+REVIEW_FACT_OBJECT_KINDS = frozenset({"ac", "drawing", "task", "prd", "arch", "milestone"})
+
+#: fold 的三种状态（REQ-110）：评审过 / 豁免放行 / 没有记录。
+REVIEWED = "reviewed"
+WAIVED = "waived"
+UNRECORDED = "unrecorded"
+REVIEW_STATES = (REVIEWED, WAIVED, UNRECORDED)
+#: 只有 ``pass`` 的评审事件才算「评审过」（与 REQ-108 的放行口径同一份判据）。
+PASSING_VERDICTS = frozenset({"pass"})
+
+
+def _is_offset_time(value: Any) -> bool:
+    """带时区的 ISO-8601：没有时区就判不了到期，按不可核处理（fail-closed）。"""
+    if not isinstance(value, str) or not value.strip():
+        return False
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return parsed.tzinfo is not None and parsed.utcoffset() is not None
+
+
+def review_fact_payload(
+    *,
+    object_kind: str,
+    object_id: str,
+    revision: int,
+    reason: str,
+    expires_at: str,
+    authorization: str,
+) -> dict[str, Any]:
+    """构造一条豁免/授权 payload（五事实）；形状与必填面由 :func:`validate_payload` 判。
+
+    构造与判定放在同一处（R3/R4）：调用方拿不到「少写一个字段」的构造入口，
+    但手写的 payload 仍会被账本入口逐字段拒绝。
+    """
+    return {
+        "object": {"kind": object_kind, "id": object_id, "revision": revision},
+        "reason": reason,
+        "expires_at": expires_at,
+        "authorization": authorization,
+    }
+
+
+def _validate_review_fact_payload(event_type: str, payload: dict[str, Any]) -> None:
+    """``review.waived`` / ``grant.recorded`` 深校验：五事实逐项可核（缺一即拒）。"""
+    identity = payload["object"]
+    if not isinstance(identity, dict) or set(identity) != {"kind", "id", "revision"}:
+        raise LedgerError(
+            f"{event_type}.object 必须是 {{kind,id,revision}}（对象与版本在同一处）"
+        )
+    kind, object_id, revision = identity["kind"], identity["id"], identity["revision"]
+    if not isinstance(kind, str) or kind not in REVIEW_FACT_OBJECT_KINDS:
+        raise LedgerError(
+            f"{event_type}.object.kind 必须是 {sorted(REVIEW_FACT_OBJECT_KINDS)} 之一，"
+            f"实际 {kind!r}"
+        )
+    if not isinstance(object_id, str) or not object_id.strip():
+        raise LedgerError(f"{event_type}.object.id 必须是非空字符串（AC / 图纸 / 任务 id）")
+    if not _is_int(revision) or revision < 1:
+        raise LedgerError(f"{event_type}.object.revision 必须是 ≥1 的整数")
+    if not isinstance(payload["reason"], str) or not payload["reason"].strip():
+        raise LedgerError(f"{event_type}.reason 必须是非空字符串（为什么放行/授权）")
+    if not _is_offset_time(payload["expires_at"]):
+        raise LedgerError(
+            f"{event_type}.expires_at 必须是带时区的 ISO-8601（到期判不了就不许入账）"
+        )
+    if not isinstance(payload["authorization"], str) or PRD_AUTHORIZATION.fullmatch(
+        payload["authorization"]
+    ) is None:
+        raise LedgerError(
+            f"{event_type}.authorization 必须是 operator@<时点或决定号>:<理由>（授权来源）"
+        )
+
+
+def _validate_prd_resigned_payload(payload: dict[str, Any]) -> None:
+    """``prd.resigned``：新签名可核，且旧签名历史（``superseded``）逐字段可读。
+
+    ``superseded`` 必须与 ``digest`` 不同：重签的定义就是「摘要被重算过」，
+    摘要没变的重放走幂等分支，不该产生一条重签事件。
+    """
+    if not isinstance(payload["prd_id"], str) or not payload["prd_id"]:
+        raise LedgerError("prd.resigned.prd_id 必须是非空字符串")
+    if not _is_int(payload["revision"]) or payload["revision"] < 1:
+        raise LedgerError("prd.resigned.revision 必须是 ≥1 的整数")
+    for key in ("prd_hash", "digest"):
+        if not _is_hex64(payload[key]):
+            raise LedgerError(f"prd.resigned.{key} 必须是 64 位十六进制")
+    if not isinstance(payload["confirmed_by"], str) or not payload["confirmed_by"]:
+        raise LedgerError("prd.resigned.confirmed_by 必须是非空字符串")
+    if not isinstance(payload["confirmed_at"], str) or not payload["confirmed_at"].strip():
+        raise LedgerError("prd.resigned.confirmed_at 必须是非空字符串")
+    superseded = payload["superseded"]
+    if not isinstance(superseded, dict) or set(superseded) != {"digest", "at"}:
+        raise LedgerError("prd.resigned.superseded 必须是 {digest,at}（旧签名前后两条）")
+    if not _is_hex64(superseded["digest"]):
+        raise LedgerError("prd.resigned.superseded.digest 必须是 64 位十六进制")
+    if not isinstance(superseded["at"], str) or not superseded["at"].strip():
+        raise LedgerError("prd.resigned.superseded.at 必须是非空字符串")
+    if superseded["digest"] == payload["digest"]:
+        raise LedgerError(
+            "prd.resigned.superseded.digest 与 digest 相同：摘要没被重算，不算重签"
+        )
+    validator = payload["validator"]
+    if not isinstance(validator, str) or PRD_VALIDATOR.fullmatch(validator) is None:
+        raise LedgerError(f"prd.resigned.validator 必须是 codist.<module>，实际 {validator!r}")
+    if validator == payload["confirmed_by"]:
+        raise LedgerError(
+            "prd.resigned 的 confirmed_by 与 validator 不得是同一个值：签署者与执行工具是两个字段"
+        )
+    if payload["confirmed_by"] not in ("agent", "operator"):
+        raise LedgerError("prd.resigned.confirmed_by 只能是 agent 或 operator")
+    authorization = payload.get("authorization")
+    if payload["confirmed_by"] == "operator" and authorization is None:
+        raise LedgerError(
+            "prd.resigned 的 operator 签名没有授权来源：没有显式授权时不得写 confirmed_by=operator"
+        )
+    if authorization is not None and (
+        not isinstance(authorization, str) or PRD_AUTHORIZATION.fullmatch(authorization) is None
+    ):
+        raise LedgerError("prd.resigned.authorization 必须是 operator@<时点或决定号>:<理由>")
+
+
+def _object_key(identity: Any) -> str | None:
+    """对象身份 → fold 的键 ``"<kind>/<id>@<revision>"``；认不出就返回 ``None``。"""
+    if not isinstance(identity, dict):
+        return None
+    kind, object_id = identity.get("kind"), identity.get("id")
+    if not isinstance(kind, str) or not isinstance(object_id, str):
+        return None
+    revision = identity.get("rev", identity.get("revision"))
+    return f"{kind}/{object_id}@{revision}"
+
+
+def fold_review_states(events: Iterable[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """把事件流水折成「每个对象版本的评审状态」（REQ-110 / AC-134 c3）。
+
+    三种状态互斥且可区分：
+
+    - ``reviewed``：该对象版本有 ``review.received`` 且 ``verdict`` 属于
+      :data:`PASSING_VERDICTS`（**评审过**）；
+    - ``waived``：该对象版本有 ``review.waived``（**豁免放行**）；
+    - 其它（包括压根没有事件的对象）：:data:`UNRECORDED`（**没有记录**）。
+
+    豁免放行**优先且不得被读成评审过**：同一对象既有评审事件又有豁免事件时按
+    ``waived`` 读（保守读法——豁免的存在说明放行不是评审给的）。对象身份对
+    ``review.waived`` 取 payload 里已校验过的 ``object``（含版本），对
+    ``review.received`` 取封套 ``object``（该事件“关于哪个对象”）。纯函数：只读传入
+    的事件，不读盘、不取墙钟。
+    """
+    folded: dict[str, dict[str, Any]] = {}
+    for event in events:
+        if not isinstance(event, dict):
+            continue
+        event_type = event.get("type")
+        if event_type not in (REVIEW_WAIVED, "review.received"):
+            continue
+        payload = event.get("payload")
+        payload = payload if isinstance(payload, dict) else {}
+        identity = payload.get("object") if event_type == REVIEW_WAIVED else event.get("object")
+        key = _object_key(identity)
+        if key is None:
+            continue
+        entry = folded.setdefault(
+            key, {"state": UNRECORDED, "object": dict(identity), "reviews": [], "waivers": []}
+        )
+        if event_type == REVIEW_WAIVED:
+            entry["state"] = WAIVED
+            entry["waivers"].append({
+                "seq": event.get("seq"),
+                "at": event.get("at"),
+                "reason": payload.get("reason"),
+                "expires_at": payload.get("expires_at"),
+                "authorization": payload.get("authorization"),
+            })
+            continue
+        if payload.get("verdict") not in PASSING_VERDICTS:
+            continue
+        entry["reviews"].append({
+            "seq": event.get("seq"),
+            "at": event.get("at"),
+            "verdict": payload.get("verdict"),
+        })
+        if entry["state"] != WAIVED:
+            entry["state"] = REVIEWED
+    return folded
+
+
+def review_state(
+    events: Iterable[dict[str, Any]], *, object_kind: str, object_id: str, revision: int
+) -> str:
+    """单个对象版本的评审状态；没有记录时返回 :data:`UNRECORDED`（不返回 ``None``）。"""
+    key = _object_key({"kind": object_kind, "id": object_id, "rev": revision})
+    entry = fold_review_states(events).get(key or "")
+    return entry["state"] if entry else UNRECORDED
 
 
 def _validate_milestone_payload(payload: dict[str, Any]) -> None:
@@ -617,6 +846,29 @@ def envelope_report(events: Iterable[dict[str, Any]]) -> dict[str, int]:
         "type_count": len(EVENT_TYPES),
         "event_count": count,
     }
+
+
+def payload_report(events: Iterable[dict[str, Any]]) -> int:
+    """逐条按形状表校验 payload，返回条数；拒绝一律是 ``E_LEDGER_SCHEMA``。
+
+    ``--schema`` 只查封套时，一条“类型在闭集里、payload 缺 expires_at”的事件仍能过门
+    （REQ-110 的反面）。这个入口把 ``validate_payload`` 接到只读模式上：判据仍只有
+    一份（形状表 + 深校验），拒绝码沿用封套子模式的 ``E_LEDGER_SCHEMA``，文案点名
+    事件类型与缺/坏的字段。纯函数：不读盘、不依赖 cwd。
+    """
+    count = 0
+    for index, event in enumerate(events, start=1):
+        if not isinstance(event, dict):
+            raise EnvelopeError(f"第 {index} 条事件不是 JSON 对象", code="E_LEDGER_SCHEMA")
+        try:
+            validate_payload(event.get("type"), event.get("payload"))
+        except LedgerError as exc:
+            raise EnvelopeError(
+                f"第 {index} 条事件（{event.get('type')}）的 payload 不合形状：{exc.detail}",
+                code="E_LEDGER_SCHEMA",
+            ) from exc
+        count += 1
+    return count
 
 
 def verify_chain(

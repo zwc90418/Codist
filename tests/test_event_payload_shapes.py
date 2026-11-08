@@ -1,4 +1,4 @@
-"""36 类事件 payload 形状的收据（M4.5 A7）。
+"""事件闭集每一类 payload 形状的收据（M4.5 A7；M6/DRW-0016/T03 增三类）。
 
 三条硬断言：
 
@@ -9,6 +9,9 @@
 3. **历史必须全过**：真实账本（基线 175 条）逐条 ``validate_payload`` 通过，
    ``ledger verify --full`` 退 0；变异测试把某类从表里拿掉后，它的正例也必须被拒——
    证明「表里没有 ≠ 只查对象」。
+
+规模不抄字面量：``set(GOOD) == set(EVENT_TYPES)``，新增/删除事件类型必须同步改这里
+（M6 新增的三类是 ``review.waived`` / ``grant.recorded`` / ``prd.resigned``，REQ-110 / REQ-111）。
 """
 
 from __future__ import annotations
@@ -33,9 +36,10 @@ from codist.ledger_store import Ledger
 
 from tests.support import ROOT
 
-#: 36 类的最小合法 payload。键集合必须与 ``SHAPES`` 的 required 对齐；
-#: 六类深校验（drawing.validated / task.skipped / task.resumed / milestone.closed /
-#: arch.registered / milestones.confirmed / prd.registered）在形状之后还要过一遍。
+#: 每一类的最小合法 payload。键集合必须与 ``SHAPES`` 的 required 对齐；
+#: 深校验（drawing.validated / task.skipped / task.resumed / milestone.closed /
+#: arch.registered / milestones.confirmed / prd.registered / prd.resigned /
+#: review.waived / grant.recorded）在形状之后还要过一遍。
 GOOD: dict[str, dict] = {
     "prd.registered": {
         "prd_id": "PRD-0001",
@@ -47,6 +51,16 @@ GOOD: dict[str, dict] = {
         "ac_count": 1,
         "confirmed_by": "operator",
         "confirmed_at": "2026-10-20T00:00:00.000Z",
+    },
+    "prd.resigned": {
+        "prd_id": "PRD-0001",
+        "revision": 2,
+        "prd_hash": "a" * 64,
+        "digest": "b" * 64,
+        "confirmed_by": "agent",
+        "confirmed_at": "2026-11-08T19:00:00+08:00",
+        "superseded": {"digest": "c" * 64, "at": "2026-11-07T00:00:00+08:00"},
+        "validator": "codist.prd",
     },
     "drawing.validated": {
         "drawing_id": "DRW-0001",
@@ -121,6 +135,12 @@ GOOD: dict[str, dict] = {
         "findings": [],
         "report": {"path": "reviews/RV-0001/review.json", "sha256": "f" * 64},
     },
+    "review.waived": {
+        "object": {"kind": "ac", "id": "AC-134", "revision": 28},
+        "reason": "占位放行：M6 首轮未评审，登记为债务",
+        "expires_at": "2026-12-31T00:00:00+08:00",
+        "authorization": "operator@2026-11-08T19:05:00+08:00:操作员同意占位放行（夹具）",
+    },
     "finding.resolved": {"fid": "F-01", "reason": "已修"},
     "finding.disputed": {"fid": "F-01", "reason": "证据有异议"},
     "finding.adjudicated": {"fid": "F-01", "verdict": "upheld", "reason": "证据充分"},
@@ -172,6 +192,12 @@ GOOD: dict[str, dict] = {
         "grant_id": "G-0001",
         "reason": "到期",
         "capability_ref": "operator@2026-11-06#revoke",
+    },
+    "grant.recorded": {
+        "object": {"kind": "task", "id": "T03", "revision": 1},
+        "reason": "operator 授权本轮任务扩权",
+        "expires_at": "2026-12-01T00:00:00+08:00",
+        "authorization": "operator@2026-11-06#grant:扩权（夹具）",
     },
     "operator.override": {
         "capability_ref": "operator@2026-11-06#override",
@@ -259,7 +285,10 @@ class ShapeTableTotalityTest(unittest.TestCase):
 
 class PerTypeShapeTest(unittest.TestCase):
     def test_every_type_has_a_positive_example(self) -> None:
-        self.assertEqual(set(GOOD), set(EVENT_TYPES), "36 类必须各有一条正例")
+        self.assertEqual(
+            set(GOOD), set(EVENT_TYPES),
+            "事件闭集每一类都必须各有一条正例（规模由常量派生，不抄字面量）",
+        )
         for name in sorted(GOOD):
             with self.subTest(event_type=name):
                 validate_payload(name, copy.deepcopy(GOOD[name]))

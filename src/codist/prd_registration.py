@@ -10,7 +10,7 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 from .canonical import prd_hash
 from .prd_parse import FENCE_CLOSE, FENCE_OPEN, parse_document
@@ -37,7 +37,8 @@ class ConfirmationMismatch(ValueError):
         self.computed = computed
         super().__init__(
             f"已有 confirmation.digest={stored!r} 与正文重算值 {computed} 不符；"
-            "拒绝签入不一致的摘要（先升 revision 再确认）"
+            "拒绝签入不一致的摘要。升版后重签用 ``prd confirm --resign``："
+            "它会重算摘要、写新签名，并把旧签名送进账本历史（不必删机器块）"
         )
 
 
@@ -181,19 +182,43 @@ def _replace_machine_block(text: str, block: dict[str, Any]) -> str:
     return "".join(lines[: opening + 1]) + body + "".join(lines[closing:])
 
 
+def _superseded_signature(existing: Any) -> dict[str, str]:
+    """旧签名的可读事实（``digest`` + ``at``）；读不出就拒签，不猜。
+
+    REQ-111 要的是「旧签名进历史，至少能读出 digest 与 at 的前后两条」。旧签名
+    缺任一项就无法从账本读出前后两条，所以这里 fail-closed——但它不要求人手动
+    改机器块：这两项本来就是 ``prd check`` 的必填面，能过校验的确认必然齐全。
+    """
+    if not isinstance(existing, dict):
+        raise ValueError("旧 confirmation 不是对象：读不出被取代的签名")
+    digest, at = existing.get("digest"), existing.get("at")
+    if not isinstance(digest, str) or not digest.strip():
+        raise ValueError("旧 confirmation 缺 digest：读不出被取代的签名，拒绝重签")
+    if not isinstance(at, str) or not at.strip():
+        raise ValueError("旧 confirmation 缺 at：读不出被取代的签名时点，拒绝重签")
+    return {"digest": digest, "at": at}
+
+
 def write_confirmation(
     path: str | Path,
     *,
     by: str = DEFAULT_SIGNER,
     at: str,
     authorization: str | None = None,
+    resign: bool = False,
+    record: Callable[[dict[str, Any], dict[str, str], str], None] | None = None,
 ) -> dict[str, Any]:
     """重算摘要并写 ``confirmation``；已确认且摘要一致时一个字节都不改。
 
     - 身份（REQ-109）：``by`` 默认 ``agent``；``operator`` 必须带 ``authorization``，
       否则 :class:`IdentityError`，不写盘——**工具不代填 operator**；
     - 只重算 ``requirements + acceptance``，要求正文机器块逐字不变；
-    - 已有摘要与重算值不符 → :class:`ConfirmationMismatch`，不写盘；
+    - 已有摘要与重算值不符且**没有** ``resign=True`` → :class:`ConfirmationMismatch`，
+      不写盘（首次签名与升版重签是两条不同的路，默认不替人做决定）；
+    - ``resign=True`` **且**已有摘要不符（REQ-111）：新签名覆盖 ``confirmation``，
+      旧签名的 ``digest`` + ``at`` 经 ``record(block, superseded, digest)`` 交给调用方
+      **先写进账本历史**，然后才落盘——写账本失败时文件不变，不会出现「签名换了但
+      历史丢了」；已经同摘要的重放走幂等分支（字节不变、不产生事件）；
     - 原子替换，失败时原文件不变。
     """
     problems = signature_problems(by, authorization)
@@ -207,6 +232,7 @@ def write_confirmation(
         raise ValueError("PRD 机器块不可用；先跑 codist.prd check --stage list")
     digest = confirmation_hash(block)
     existing = block.get("confirmation")
+    superseded: dict[str, str] | None = None
     if isinstance(existing, dict):
         stored = existing.get("digest")
         if stored == digest:
@@ -218,9 +244,20 @@ def write_confirmation(
                 "prd_id": block.get("prd_id"),
                 "revision": block.get("revision"),
                 "wrote": False,
+                "superseded": None,
             }
-        raise ConfirmationMismatch(
-            stored if isinstance(stored, str) else None, digest
+        if not resign:
+            raise ConfirmationMismatch(
+                stored if isinstance(stored, str) else None, digest
+            )
+        superseded = _superseded_signature(existing)
+        if record is not None:
+            # 账本先写：旧签名是唯一一份历史，先落账再改文件，失败时文件不动。
+            record(block, superseded, digest)
+    elif resign:
+        raise ValueError(
+            "--resign 需要已有 confirmation：这是首次签名，用 ``prd confirm``；"
+            "升版后摘要不符时才用 ``prd confirm --resign``"
         )
 
     updated = dict(block)
@@ -246,6 +283,7 @@ def write_confirmation(
         "prd_id": new_block.get("prd_id"),
         "revision": new_block.get("revision"),
         "wrote": True,
+        "superseded": superseded,
     }
 
 

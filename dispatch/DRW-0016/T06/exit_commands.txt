@@ -1,0 +1,63 @@
+=== CMD1 ===
+$ py -3 -m unittest discover -s tests -p test_arch_impact*.py -t .
+.....................................................
+----------------------------------------------------------------------
+Ran 53 tests in 0.912s
+
+OK
+CMD1_EXIT=0
+
+=== CMD2 ===
+$ py -3 -m unittest discover -s tests -p test_milestone*.py -t .
+E_MS_SCHEMA_NOT_REGISTERABLE /schema: confirm 必须 codist/milestones@2；codist/milestones@1 只能 check（补齐 arch 与 scale_hint）
+  fix: confirm 只接受 "codist/milestones@2"：补 arch 与 scale_hint 后重跑
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，2 条需求
+账本事件 milestones.confirmed seq=3
+E_MS_ARCH_HOLD /arch: PRD-0001.rev19__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+E_MS_ARCH_HOLD /arch: PRD-0001.rev1__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=4
+........................................................................................................
+----------------------------------------------------------------------
+Ran 104 tests in 4.295s
+
+OK
+CMD2_EXIT=0
+
+=== CMD3 ===
+$ py -3 -m unittest discover -s tests -p test_impact*.py -t .
+.......................E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+...............
+----------------------------------------------------------------------
+Ran 38 tests in 2.448s
+
+OK
+CMD3_EXIT=0
+
+=== CMD4 ===
+$ py -3 -m codist.impact check --root . --now 2026-11-08T21:00:00+08:00
+记录可用：arch/impacts/PRD-0001.rev28__ARCH-0001.rev14.json（等级 minor）
+CMD4_EXIT=0
+
+=== CMD5 ===
+$ py -3 -m codist.milestones check --root .
+CMD5_EXIT=0
+
+=== CMD6 ===
+$ py -3 -m unittest tests.test_audit_impact_channel tests.test_audit_impact_grant_gate
+.................
+----------------------------------------------------------------------
+Ran 17 tests in 0.769s
+
+OK
+CMD6_EXIT=0

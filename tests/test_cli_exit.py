@@ -18,17 +18,18 @@ from codist.ledger_store import Ledger
 
 
 ROOT = Path(__file__).resolve().parents[1]
-#: 只读命令：干净副本上必须退 0（``milestones check`` 不读账本，所以进这一组）。
+#: 只读命令：干净副本上必须退 0（``milestones check`` 只读，但**读账本**取上游 pin）。
 COMMANDS = (
     ("codist.prd", "check", "prd/PRD-0001.md"),
     ("codist.drawing", "check", "drawings/DRW-0001.md"),
     ("codist.milestones", "check", "docs/MILESTONES.draft.md"),
     ("codist.plan", "--check"),
 )
-#: 会读账本的写命令：半账本上必须给出带码拒绝（不读账本的 check 不进这一组）。
+#: 会读账本的命令：半账本上必须给出带码拒绝（REQ-114 起 milestones check 也在这一组）。
 LEDGER_COMMANDS = (
     COMMANDS[0],
     COMMANDS[1],
+    COMMANDS[2],
     ("codist.plan", "--check"),
     ("codist.milestones", "confirm", "docs/MILESTONES.draft.md"),
 )
@@ -130,17 +131,24 @@ class CliExitTest(unittest.TestCase):
         self.assertFalse(target.exists(), "拒绝不得留下新的里程碑产物")
         self.assertEqual(self.snapshot(root), before)
 
-    def test_milestones_check_does_not_read_ledger(self) -> None:
+    def test_milestones_check_reads_the_registered_pin(self) -> None:
+        """REQ-114：``check`` 只读但**必须读账本**——上游 pin 的权威在账本里。
+
+        半账本按不可证拒（带码，不改写产物），而不是绕过账本直接看 Markdown 工作稿。
+        """
         root = self.copy_root()
         self.half_ledger(root)
         before = self.snapshot(root)
         result = self.cli(root, ("codist.milestones", "check", "docs/MILESTONES.draft.md"))
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertNotIn("Traceback", result.stderr)
-        with mock.patch.object(milestones, "Ledger", side_effect=AssertionError("check 不得读账本")):
-            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                self.assertEqual(milestones.main(["check", "--root", str(root)]), 0)
+        self.assert_refusal(result)
         self.assertEqual(self.snapshot(root), before, "check 必须全程只读")
+        with mock.patch.object(
+            milestones, "Ledger", side_effect=AssertionError("check 必须读账本取上游 pin")
+        ):
+            with self.assertRaises(AssertionError):
+                with contextlib.redirect_stdout(io.StringIO()), \
+                        contextlib.redirect_stderr(io.StringIO()):
+                    milestones.main(["check", "--root", str(root)])
 
     def test_confirm_on_current_draft_refuses_until_arch_is_pinned(self) -> None:
         """M4.2 起 ``milestones confirm`` 必须有 ``@2`` 草案 + 已注册 ARCH（REQ-91）。"""

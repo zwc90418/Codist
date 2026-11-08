@@ -1,0 +1,60 @@
+python: 3.12.9  root: F:\codist
+==============================================================================
+1 豁免（占位放行）与授权各写一条可核事件（REQ-110 / AC-134 c1/c2）
+==============================================================================
+review.waived created: true
+review.waived payload: {"authorization": "operator@2026-11-08T19:05:00+08:00:操作员同意本轮占位/授权（演示）", "expires_at": "2026-12-31T00:00:00+08:00", "object": {"id": "AC-134", "kind": "ac", "revision": 28}, "reason": "占位放行：本轮未评审，登记为豁免"}
+grant.recorded created: true
+grant.recorded payload: {"authorization": "operator@2026-11-08T19:05:00+08:00:操作员同意本轮占位/授权（演示）", "expires_at": "2026-12-31T00:00:00+08:00", "object": {"id": "T03", "kind": "task", "revision": 1}, "reason": "operator 授权 T03 在 M6 内扩权"}
+事件类型: ['review.waived', 'grant.recorded']
+链校验: 2 条
+同键重放: created=False seq=1 事件数=2（不得追加第二条）
+
+缺字段 / 坏值必须拒写（fail-closed）：
+  缺 reason: 拒 —— grant.recorded payload 形状不合（E_PAYLOAD_SCHEMA）：缺必填键 ['reason']
+    事件数 2 → 2（拒写不留事件）
+  缺 expires_at: 拒 —— grant.recorded payload 形状不合（E_PAYLOAD_SCHEMA）：缺必填键 ['expires_at']
+    事件数 2 → 2（拒写不留事件）
+  缺 authorization: 拒 —— grant.recorded payload 形状不合（E_PAYLOAD_SCHEMA）：缺必填键 ['authorization']
+    事件数 2 → 2（拒写不留事件）
+  到期不带时区: 拒 —— grant.recorded.expires_at 必须是带时区的 ISO-8601（到期判不了就不许入账）
+    事件数 2 → 2（拒写不留事件）
+  来源不是 operator@: 拒 —— grant.recorded.authorization 必须是 operator@<时点或决定号>:<理由>（授权来源）
+    事件数 2 → 2（拒写不留事件）
+
+越权写（worker 不得登记豁免）:
+  拒 —— E_CAPABILITY: worker 无权产生 grant.recorded
+  留痕: ['review.waived', 'grant.recorded', 'capability.denied']
+
+==============================================================================
+2 账本 fold 三种状态：评审过 / 豁免放行 / 没有记录（REQ-110 / AC-134 c3）
+==============================================================================
+  drawing/DRW-0001@1 → reviewed
+  ac/AC-134@28 → waived
+  drawing/DRW-0002@1 → unrecorded（没有记录）
+  三态集合: ['reviewed', 'waived', 'unrecorded']；豁免放行是否等于评审过: False
+
+==============================================================================
+3 升版后的重签（REQ-111 / AC-135 c1…c4）
+==============================================================================
+旧签名 digest=defa5886f9f9989dccf7fa0e189607eb1173da21e7d38ee465b6e00ef0ee6d19 at=2026-11-07T00:00:00+08:00
+旧 confirmation 仍在机器块里: True
+不带 --resign 的 confirm: exit=2 E_CONFIRMATION_MISMATCH: 已有 confirmation.digest='defa5886f9f9989dccf7fa0e189607eb1173da21e7d38ee465b6e00ef0ee6d19' 与正文重算值 0414e9975c635d029cd117571c7e9b5a435dc6316a1ea247cefb62b880f95646 不符；拒绝签入不一致的摘要。升版后重签用 ``prd confirm --resign``：它会重算摘要、写新签名，并把旧签名送进账本历史（不必删机器块）
+confirm --resign: exit=0
+  stdout: PRD-0001 rev1 已写 confirmation：digest=0414e9975c635d029cd117571c7e9b5a435dc6316a1ea247cefb62b880f95646 prd_hash=42a7a07f7e8ae885b8800bae844f9c0339e072bc37e31ef913e571db411f4cb6
+旧签名入账本历史：digest=defa5886f9f9989dccf7fa0e189607eb1173da21e7d38ee465b6e00ef0ee6d19 at=2026-11-07T00:00:00+08:00
+新签名 digest=0414e9975c635d029cd117571c7e9b5a435dc6316a1ea247cefb62b880f95646 at=2026-11-08T19:00:00+08:00（与重算一致: True）
+账本历史（前后两条）：
+  [旧] digest=defa5886f9f9989dccf7fa0e189607eb1173da21e7d38ee465b6e00ef0ee6d19 at=2026-11-07T00:00:00+08:00
+  [新] digest=0414e9975c635d029cd117571c7e9b5a435dc6316a1ea247cefb62b880f95646 at=2026-11-08T19:00:00+08:00
+同内容重放: exit=0 字节不变=True 事件数=1
+  stdout: PRD-0001 rev1 已确认（未改动）：digest=0414e9975c635d029cd117571c7e9b5a435dc6316a1ea247cefb62b880f95646 prd_hash=42a7a07f7e8ae885b8800bae844f9c0339e072bc37e31ef913e571db411f4cb6
+没有旧签名时 --resign: exit=2 E_INPUT: --resign 需要已有 confirmation：这是首次签名，用 ``prd confirm``；升版后摘要不符时才用 ``prd confirm --resign``
+
+==============================================================================
+4 入口：--schema 过事件闭集与 payload 形状（EP-05）
+==============================================================================
+tests/fixtures/audit/waived: exit=0
+  stdout: 封套 11 字段 / 39 类 / 2 事件
+tests/fixtures/audit/waived-bad: exit=2
+  stderr: E_LEDGER_SCHEMA: 第 1 条事件（grant.recorded）的 payload 不合形状：grant.recorded payload 形状不合（E_PAYLOAD_SCHEMA）：缺必填键 ['expires_at']

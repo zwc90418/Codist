@@ -67,6 +67,26 @@ def _recorded_verdict(entry: Any) -> str:
     return verdict if isinstance(verdict, str) and verdict in VERDICTS else "pending"
 
 
+#: 判定强度：只许升不许降（REQ-60 / REQ-114）。``prd`` > ``to_prd`` >
+#: ``merged`` / ``out_of_scope`` / ``retired`` > 未决（``undecided`` / ``pending``）。
+#: ``retired`` 与 ``out_of_scope`` 同级：两者都是**带记录的决定**（retired 还要四段），
+#: 不是「未决」；真正要拒的是 ``prd``/``to_prd`` 落到更弱的一档。
+VERDICT_RANK: dict[str, int] = {
+    "prd": 3,
+    "to_prd": 2,
+    "merged": 1,
+    "out_of_scope": 1,
+    "retired": 1,
+    "undecided": 0,
+    "pending": 0,
+}
+
+
+def _rank(verdict: Any) -> int:
+    """判定强度；基线里没有 verdict 的旧条目按“无约束”处理（-1）。"""
+    return VERDICT_RANK.get(verdict, -1) if isinstance(verdict, str) else -1
+
+
 def check_baseline(
     baseline: Mapping[str, Any],
     anchors: Sequence[dict[str, Any]],
@@ -74,12 +94,13 @@ def check_baseline(
     *,
     project: str | None = None,
 ) -> list[dict[str, str]]:
-    """单调性：旧基线里的锚点不许消失，prd/to_prd 不许降级。
+    """单调性：旧基线里的锚点不许消失，判定不许降级。
 
     - 旧基线有、当前 reqdiscuss 没有 → 拒（除非当前判定 retired 且 retired[] 四段齐全）；
-    - 旧基线 prd/to_prd、当前 undecided/pending（含 coverage 缺条目 / 缺 verdict /
-      verdict 非法）→ 拒并写明降级；
-    - 新增锚点、target 换 REQ、其余判定变更 → 放行（PRD 升版会移动 target）。
+    - 旧基线 ``prd`` / ``to_prd``，当前落到更强的未决面（``undecided`` / ``pending``，
+      含 coverage 缺条目 / 缺 verdict / verdict 非法）或换成更弱的判定
+      （``out_of_scope`` / ``merged`` 之类）→ 拒并写明降级（REQ-114 后半句 / AC-138 c4）；
+    - 新增锚点、target 换 REQ、判定升级 → 放行（PRD 升版会移动 target）。
     - ``project`` 给定时只比较该项目的锚点（id 前缀 ``<project>/``），用于
       ``sources check --project``，不把别的项目的锚点误报成消失。
     """
@@ -104,11 +125,7 @@ def check_baseline(
                 )
             )
             continue
-        if (
-            isinstance(old_verdict, str)
-            and old_verdict in {"prd", "to_prd"}
-            and new_verdict in {"undecided", "pending"}
-        ):
+        if _rank(new_verdict) < _rank(old_verdict):
             findings.append(
                 _baseline_finding(
                     "E_ANCHOR_MISSING",
@@ -201,6 +218,44 @@ def _baseline_write(root: Path, targets: Sequence[Path]) -> int:
     os.replace(temporary, path)
     print(f"{BASELINE_NAME}：{len(anchors)} 个锚点，已写入")
     return 0
+
+
+def registration_baseline(root: str | Path) -> list[dict[str, str]]:
+    """PRD 新版本注册前的锚点单调基线核（REQ-114 后半句 / B4 / AC-138 c4）。
+
+    注册门与 ``sources check --prd`` 用**同一个** ``check_baseline``：不许两条路两套判据。
+
+    - 项目没有 ``reqdiscuss/<project>/``：未采用，返回空（与 :func:`gate_findings` 同口径）；
+    - 基线文件不存在 → 拒（判不了即拒，不静默跳过）；
+    - 基线不可读 / schema 不对 → 拒；
+    - 历史锚点消失、判定降级 → 拒。
+    """
+    base = Path(root)
+    directories = project_dirs(base)
+    if not directories:
+        return []
+    path = base / BASELINE_NAME
+    if not path.is_file():
+        return [
+            _baseline_finding(
+                "E_ANCHOR_MISSING",
+                BASELINE_NAME,
+                f"锚点基线不存在：{BASELINE_NAME}；新版本注册前先跑 "
+                "{{python}} -m codist.sources baseline --write（判不了即拒）",
+            )
+        ]
+    try:
+        old = _read_baseline(path)
+    except SourcesError as exc:
+        return [
+            _baseline_finding(
+                "E_ANCHOR_MISSING",
+                BASELINE_NAME,
+                f"锚点基线不可读，单调性判不了：{exc}（判不了即拒）",
+            )
+        ]
+    anchors, coverage = _merged(directories)
+    return check_baseline(old, anchors, coverage)
 
 
 def _parser() -> argparse.ArgumentParser:

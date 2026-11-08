@@ -13,6 +13,11 @@
 ``reqdiscuss/<project>/``，锚点没判完、或者某条 REQ 没回指认领它的锚点，
 就拒绝注册（``E_SRC_COVERAGE_OPEN``）。已注册的同版本重放不受影响。
 
+同一道门上还有**锚点单调基线**（REQ-114 后半句）：新版本注册时历史锚点不得消失、
+判定不得降级（``prd`` → ``to_prd`` / ``out_of_scope`` 之类），基线缺失或不可读
+按「判不了即拒」处理（``E_ANCHOR_MISSING``）。判据与 ``codist.sources`` 是同一个
+函数，注册门与 ``sources check`` 不许分叉。
+
 退出码：0 pass / 2 reject（含用法错误与未知的 ``--fail-on`` 码）/
 3 ``--fail-on`` 点名码命中或内部/调用错误 / 4 账本被占用（可重试）。
 """
@@ -406,6 +411,13 @@ def register_file(path: str | Path, *, root: str | Path = ".") -> dict[str, Any]
             gate = gate_findings(Path(root), block)
             if gate:
                 return {"ok": False, "findings": [_coverage_open(gate)]}
+            # REQ-114 后半句：新版本注册自身核的是**锚点单调基线**——历史锚点不得消失、
+            # 判定不得降级，判不了即拒（B4：这条以前不在注册链上）。
+            from .sources import registration_baseline
+
+            baseline = registration_baseline(root)
+            if baseline:
+                return {"ok": False, "findings": baseline}
             review = _review_gate(root, block, content_hash)
             if review:
                 return {"ok": False, "findings": review}
@@ -436,19 +448,81 @@ def _display_path(path: Path, root: str | Path) -> str:
         return path.as_posix()
 
 
+def _ensure_resign_event(
+    root: str | Path,
+    block: dict[str, Any],
+    superseded: dict[str, str],
+    digest: str,
+    *,
+    signed_at: str,
+    by: str,
+    authorization: str | None,
+) -> dict[str, Any]:
+    """把一次重签写进账本：新签名 + 被取代的旧签名（REQ-111）。
+
+    幂等键是 ``(type, prd_id, revision, digest)``：同内容重复重签不追加第二条事件；
+    若上一次在「账本已写、文件未落」之间中断，重跑命中同键事件后照常补写文件。
+    旧签名只进历史、不覆盖——``superseded`` 里的 ``digest``/``at`` 就是前后两条。
+    """
+    ledger = Ledger(root)
+    existing = ledger.find_event(
+        "prd.resigned",
+        prd_id=block["prd_id"],
+        revision=block["revision"],
+        digest=digest,
+    )
+    if existing is not None:
+        return existing
+    payload: dict[str, Any] = {
+        "prd_id": block["prd_id"],
+        "revision": block["revision"],
+        "prd_hash": prd_hash(block),
+        "digest": digest,
+        "confirmed_by": by,
+        "confirmed_at": signed_at,
+        "superseded": dict(superseded),
+        "validator": prd_registration.VALIDATOR,
+    }
+    if authorization is not None:
+        payload["authorization"] = authorization
+    return ledger.append(
+        "prd.resigned",
+        {"role": "validator", "id": prd_registration.VALIDATOR},
+        {"kind": "prd", "id": block["prd_id"], "rev": block["revision"]},
+        payload,
+        at=signed_at,
+    )
+
+
 def confirm(
     path: str | Path,
     *,
     by: str = prd_registration.DEFAULT_SIGNER,
     at: str | None = None,
     authorization: str | None = None,
+    resign: bool = False,
+    root: str | Path = ".",
 ) -> dict[str, Any]:
     """重算 requirements + acceptance 摘要并写 confirmation；不改正文。
 
     ``by`` 默认 ``agent``（REQ-109）：没有显式授权时任何路径都不得写出 operator。
+    ``resign=True`` 是**升版后的重签**（REQ-111）：摘要不符时不再抛
+    :class:`ConfirmationMismatch`，而是把旧签名（``digest`` + ``at``）追加成一条
+    ``prd.resigned`` 事件后再写新签名；同内容重放幂等（字节不变、不新增事件）。
     """
     stamp = at or datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
-    return write_confirmation(path, by=by, at=stamp, authorization=authorization)
+
+    def record(block: dict[str, Any], superseded: dict[str, str], digest: str) -> None:
+        # 只有重签分支会调用；写账本失败时上层不会落盘（旧签名历史先于文件）。
+        _ensure_resign_event(
+            root, block, superseded, digest,
+            signed_at=stamp, by=by, authorization=authorization,
+        )
+
+    return write_confirmation(
+        path, by=by, at=stamp, authorization=authorization,
+        resign=resign, record=record if resign else None,
+    )
 
 
 #: 旧调用面的兼容别名；图纸 produces 的符号是 ``prd#confirm``。
@@ -536,7 +610,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     confirm_parser.add_argument(
         "--at", default="", help="注入时钟（ISO-8601 带时区）；缺省取当前时间"
     )
-    confirm_parser.add_argument("--root", default=".", help="项目根目录（越权留痕写这里的账本）")
+    confirm_parser.add_argument(
+        "--resign",
+        action="store_true",
+        help="升版后重签：重算摘要、写新签名，旧签名（digest/at）进账本历史；同内容幂等",
+    )
+    confirm_parser.add_argument("--root", default=".", help="项目根目录（越权留痕与重签历史写这里的账本）")
 
     values = list(sys.argv[1:] if argv is None else argv)
     try:
@@ -578,12 +657,21 @@ def main(argv: Sequence[str] | None = None) -> int:
                 by=args.by,
                 at=args.at or None,
                 authorization=args.authorized_by or None,
+                resign=args.resign,
+                root=args.root,
             )
             state = "已确认（未改动）" if result["already"] else "已写 confirmation"
             print(
                 f"{result['prd_id']} rev{result['revision']} {state}："
                 f"digest={result['digest']} prd_hash={result['prd_hash']}"
             )
+            superseded = result.get("superseded")
+            if isinstance(superseded, dict):
+                # 旧签名不覆盖：把被取代的那一条读回来给操作员看（前后两条都在账本里）。
+                print(
+                    "旧签名入账本历史："
+                    f"digest={superseded.get('digest')} at={superseded.get('at')}"
+                )
             return 0
 
         result = register_file(args.file, root=args.root)

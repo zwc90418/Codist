@@ -1,0 +1,530 @@
+﻿py : ..................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+...........F..............................FF...........................................................................
+............................................................F..........................................................
+...F...........F.FF..............................................................F.....................................
+..............................................................................................................usage: 
+{python} -m codist.drawing [-h]
+所在位置 行:1 字符: 231
++ ... ; cd F:\codist; py -3 -m unittest discover -s tests -t . 2>&1 | Out-F ...
++                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (..................st.drawing [-h]:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+                                  {check,audit,close,reopen,amend,registry}
+                                  ...
+codist.drawing: argument --reason: invalid choice: 'build' (choose from repair, scope)
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+......................................................E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 
+的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+pass
+E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）
+  fix: 把 revision 改成 drawings/REGISTRY.json 里最大 revision + 1
+已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已创建
+已存在（未改动） demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已存在（未改动）
+E_MS_SCHEMA_NOT_REGISTERABLE /schema: confirm 必须 codist/milestones@2；codist/milestones@1 只能 check（补齐 arch 与 scale_hint）
+  fix: confirm 只接受 "codist/milestones@2"：补 arch 与 scale_hint 后重跑
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，2 条需求
+账本事件 milestones.confirmed seq=3
+E_MS_ARCH_HOLD /arch: PRD-0001.rev19__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+E_MS_PRD_MISMATCH /prd: 账本里没有 PRD-0001 的任何 prd.registered：上游不可证，不得把 PRD 工作稿当成已注册事实（先 {python} -m codist.prd register）
+  fix: prd 的 id / rev / hash 必须与已注册的 PRD 一致
+E_MS_PRD_MISMATCH /prd: 账本里没有 PRD-0001 的任何 prd.registered：上游不可证，不得把 PRD 工作稿当成已注册事实（先 {python} -m codist.prd register）
+  fix: prd 的 id / rev / hash 必须与已注册的 PRD 一致
+E_MS_PRD_MISMATCH /prd: 账本里没有 PRD-0001 的任何 prd.registered：上游不可证，不得把 PRD 工作稿当成已注册事实（先 {python} -m codist.prd register）
+  fix: prd 的 id / rev / hash 必须与已注册的 PRD 一致
+E_MS_PRD_MISMATCH /prd: 账本里没有 PRD-0001 的任何 prd.registered：上游不可证，不得把 PRD 工作稿当成已注册事实（先 {python} -m codist.prd register）
+  fix: prd 的 id / rev / hash 必须与已注册的 PRD 一致
+...................FF.....E............................................................................................
+..............................................F........F...............................................................
+.........................................F.FF.........................................................................F
+........................................FFF..............................................E_PROGRESS_MISSING: 
+docs\PROGRESS.md 不存在；先跑 --write
+已写入 docs\PROGRESS.md
+.E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致；跑 --write 重新生成
+已写入 docs\PROGRESS.md
+docs\PROGRESS.md 与派生结果一致
+C:\Users\cui\AppData\Local\Temp\tmpap_zzyas\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpk8q8hvgf\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpndjstdiz\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：3 个章节锚点
+
+| 锚点 | 行 | 标题 |
+|---|---|---|
+| demo/sample#01 | 3 | 背景 |
+| demo/sample#02 | 7 | 待确认 |
+| demo/sample#03 | 15 | 讨论结论 |
+C:\Users\cui\AppData\Local\Temp\tmpxami66jw\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：3 个问题
+  E_SRC_NO_DISPOSITION  demo/sample#01  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#02  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#03  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+C:\Users\cui\AppData\Local\Temp\tmpy5m8pc70\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmp0xthvnix\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmp3zvfrxhi\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：1 个问题
+  E_SRC_BACKREF_MISSING  demo/sample#01  锚点 demo/sample#01 判定为 prd 指向 REQ-01，但 REQ-01 没回指它
+      → 给该需求的 source_refs 补上这个锚点 id（两个方向都要有）
+C:\Users\cui\AppData\Local\Temp\tmpth1t2fy_\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+alpha：全部章节都有判定
+........................F..............................................................................................
+...................................................................................F...................................
+......................................................................................................................F
+................................................F......................................................................
+...........................FFF............................................................reqdiscuss/ 下没有项目目录：nope
+C:\Users\cui\AppData\Local\Temp\tmpjzua09mq\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.PRD 机器块不可用：E_BLOCK_MISSING；先跑 codist.prd check --stage list
+C:\Users\cui\AppData\Local\Temp\tmp3ryiz7p3\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmph0kxn9cm\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpr3mbbiix\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpovv5h39u\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.................................................................
+======================================================================
+ERROR: test_no_module_imports_ledger_cli (tests.test_layers.LayersTest.test_no_module_imports_ledger_cli) 
+(path=WindowsPath('tests/test_code_capability_trace.py'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_layers.py", line 36, in test_no_module_imports_ledger_cli
+    self.assertFalse({"ledger", "codist.ledger"} & imports(path))
+                                                   ^^^^^^^^^^^^^
+  File "F:\codist\tests\test_layers.py", line 22, in imports
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\ast.py", line 52, in parse
+    return compile(source, filename, mode, flags,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<unknown>", line 1
+    ﻿"""AC-82 / REQ-63：公共能力覆盖棘轮（DRW-0013 T01）。
+    ^
+SyntaxError: invalid non-printable character U+FEFF
+
+======================================================================
+FAIL: test_baseline_ids_are_present_and_pass 
+(tests.test_baseline_gate.BaselineGateTest.test_baseline_ids_are_present_and_pass)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_baseline_gate.py", line 61, in test_baseline_ids_are_present_and_pass
+    resolved = compare_ids(ids, inventory, renames)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_baseline_gate.py", line 40, in compare_ids
+    raise AssertionError("发现重复用例 id")
+AssertionError: 发现重复用例 id
+
+======================================================================
+FAIL: test_injected_capabilities_each_report_no_req 
+(tests.test_capability_claim_binding.MigratedBaselineRatchetTest.test_injected_capabilities_each_report_no_req)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_capability_claim_binding.py", line 67, in test_injected_capabilities_each_report_no_req
+    self.assertEqual(len(findings), len(probes), findings)
+AssertionError: 6 != 3 : [{'code': 'E_DELIVERABLE_NO_REQ', 'path': '/capability/cli:codist.__main__#frobnicate', 
+'message': 'REQ-63：新增能力 cli:codist.__main__#frobnicate 没有 REQ/AC 认领，也没有任何已注册图把它登记成 infrastructure'}, {'code': 
+'E_DELIVERABLE_NO_REQ', 'path': '/capability/cli:codist.next#check', 'message': 'REQ-63：新增能力 cli:codist.next#check 没有 
+REQ/AC 认领，也没有任何已注册图把它登记成 infrastructure'}, {'code': 'E_DELIVERABLE_NO_REQ', 'path': 
+'/capability/cli:codist.next_extra', 'message': 'REQ-63：新增能力 cli:codist.next_extra 没有 REQ/AC 认领，也没有任何已注册图把它登记成 
+infrastructure'}, {'code': 'E_DELIVERABLE_NO_REQ', 'path': '/capability/cli:codist.prd#opt:--at', 'message': 
+'REQ-63：新增能力 cli:codist.prd#opt:--at 没有 REQ/AC 认领，也没有任何已注册图把它登记成 infrastructure'}, {'code': 'E_DELIVERABLE_NO_REQ', 
+'path': '/capability/cli:codist.prd#opt:--authorized-by', 'message': 'REQ-63：新增能力 cli:codist.prd#opt:--authorized-by 
+没有 REQ/AC 认领，也没有任何已注册图把它登记成 infrastructure'}, {'code': 'E_DELIVERABLE_NO_REQ', 'path': 
+'/capability/cli:codist.prd#opt:--by', 'message': 'REQ-63：新增能力 cli:codist.prd#opt:--by 没有 REQ/AC 认领，也没有任何已注册图把它登记成 
+infrastructure'}]
+
+======================================================================
+FAIL: test_real_inventory_of_332_has_no_unclaimed_capability (tests.test_capability_claim_binding.MigratedBaselineRatch
+etTest.test_real_inventory_of_332_has_no_unclaimed_capability)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_capability_claim_binding.py", line 42, in 
+test_real_inventory_of_332_has_no_unclaimed_capability
+    self.assertEqual(len(inventory), 332)
+AssertionError: 337 != 332
+
+======================================================================
+FAIL: test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) 
+(command=('codist.plan', '--check'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_cli_exit.py", line 93, in test_clean_copy_commands_succeed
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_baseline_is_exactly_the_current_inventory 
+(tests.test_code_capability_trace.BaselineMatchesEnumerationTest.test_baseline_is_exactly_the_current_inventory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_code_capability_trace.py", line 74, in test_baseline_is_exactly_the_current_inventory
+    self.assertEqual(baseline, current, "基线必须与当前枚举逐条相等，不能随手加条目洗掉新能力")
+AssertionError: Items in the second set but not the first:
+'cli:codist.prd#opt:--resign'
+'cli:codist.prd#opt:--by'
+'cli:codist.prd#opt:--authorized-by'
+'cli:codist.prd#opt:--at' : 基线必须与当前枚举逐条相等，不能随手加条目洗掉新能力
+
+======================================================================
+FAIL: test_new_code_without_a_real_claim_is_rejected 
+(tests.test_code_capability_trace.RepoLevelRatchetTest.test_new_code_without_a_real_claim_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_code_capability_trace.py", line 152, in test_new_code_without_a_real_claim_is_rejected
+    self.assertEqual(_codes(findings), ["E_DELIVERABLE_NO_REQ"])
+AssertionError: Lists differ: ['E_D[13 chars]_REQ', 'E_DELIVERABLE_NO_REQ', 'E_DELIVERABLE_[27 chars]REQ'] != ['E_D[13 
+chars]_REQ']
+
+First list contains 3 additional elements.
+First extra element 1:
+'E_DELIVERABLE_NO_REQ'
+
+- ['E_DELIVERABLE_NO_REQ',
+?                        ^
+
++ ['E_DELIVERABLE_NO_REQ']
+?                        ^
+
+-  'E_DELIVERABLE_NO_REQ',
+-  'E_DELIVERABLE_NO_REQ',
+-  'E_DELIVERABLE_NO_REQ']
+
+======================================================================
+FAIL: test_real_claims_leave_the_frozen_baseline_green 
+(tests.test_code_capability_trace.RepoLevelRatchetTest.test_real_claims_leave_the_frozen_baseline_green)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_code_capability_trace.py", line 146, in test_real_claims_leave_the_frozen_baseline_green
+    self.assertEqual(findings, [])
+AssertionError: Lists differ: [{'code': 'E_DELIVERABLE_NO_REQ', 'path': [497 chars]re'}] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+{'code': 'E_DELIVERABLE_NO_REQ', 'path': '/capability/cli:codist.prd#opt:--at', 'message': 'REQ-63：新增能力 
+cli:codist.prd#opt:--at 没有 REQ/AC 认领，也没有任何已注册图把它登记成 infrastructure'}
+
++ []
+- [{'code': 'E_DELIVERABLE_NO_REQ',
+-   'message': 'REQ-63：新增能力 cli:codist.prd#opt:--at 没有 REQ/AC 认领，也没有任何已注册图把它登记成 '
+-              'infrastructure',
+-   'path': '/capability/cli:codist.prd#opt:--at'},
+-  {'code': 'E_DELIVERABLE_NO_REQ',
+-   'message': 'REQ-63：新增能力 cli:codist.prd#opt:--authorized-by 没有 REQ/AC '
+-              '认领，也没有任何已注册图把它登记成 infrastructure',
+-   'path': '/capability/cli:codist.prd#opt:--authorized-by'},
+-  {'code': 'E_DELIVERABLE_NO_REQ',
+-   'message': 'REQ-63：新增能力 cli:codist.prd#opt:--by 没有 REQ/AC 认领，也没有任何已注册图把它登记成 '
+-              'infrastructure',
+-   'path': '/capability/cli:codist.prd#opt:--by'}]
+
+======================================================================
+FAIL: test_real_req_claim_makes_a_removed_baseline_item_pass 
+(tests.test_code_capability_trace.RepoLevelRatchetTest.test_real_req_claim_makes_a_removed_baseline_item_pass)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_code_capability_trace.py", line 162, in 
+test_real_req_claim_makes_a_removed_baseline_item_pass
+    self.assertEqual(findings, [], claimed)
+AssertionError: Lists differ: [{'code': 'E_DELIVERABLE_NO_REQ', 'path': [497 chars]re'}] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+{'code': 'E_DELIVERABLE_NO_REQ', 'path': '/capability/cli:codist.prd#opt:--at', 'message': 'REQ-63：新增能力 
+cli:codist.prd#opt:--at 没有 REQ/AC 认领，也没有任何已注册图把它登记成 infrastructure'}
+
++ []
+- [{'code': 'E_DELIVERABLE_NO_REQ',
+-   'message': 'REQ-63：新增能力 cli:codist.prd#opt:--at 没有 REQ/AC 认领，也没有任何已注册图把它登记成 '
+-              'infrastructure',
+-   'path': '/capability/cli:codist.prd#opt:--at'},
+-  {'code': 'E_DELIVERABLE_NO_REQ',
+-   'message': 'REQ-63：新增能力 cli:codist.prd#opt:--authorized-by 没有 REQ/AC '
+-              '认领，也没有任何已注册图把它登记成 infrastructure',
+-   'path': '/capability/cli:codist.prd#opt:--authorized-by'},
+-  {'code': 'E_DELIVERABLE_NO_REQ',
+-   'message': 'REQ-63：新增能力 cli:codist.prd#opt:--by 没有 REQ/AC 认领，也没有任何已注册图把它登记成 '
+-              'infrastructure',
+-   'path': '/capability/cli:codist.prd#opt:--by'}] : cli:codist.__main__#init
+
+======================================================================
+FAIL: test_plan_check_is_green (tests.test_contract_e2e.RealRepoE2ETest.test_plan_check_is_green)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_contract_e2e.py", line 357, in test_plan_check_is_green
+    self.assertEqual(result.returncode, 0, self.detail("plan --check"))
+AssertionError: 2 != 0 : plan --check exit=2
+stdout:
+
+stderr:
+E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_editable_install_then_plan_write_and_check 
+(tests.test_install_clean_env.CleanEnvironmentInstallTest.test_editable_install_then_plan_write_and_check)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_install_clean_env.py", line 110, in test_editable_install_then_plan_write_and_check
+    self.assertEqual(generated.read_bytes(),
+AssertionError: b'# \[1343 chars]\x8c 101 \xe6\x9d\xa1\xe5\xb7\xb2\xe8\xa2\xab [188503 chars] |\n' != b'# \[1343 
+chars]\x8c 92 \xe6\x9d\xa1\xe5\xb7\xb2\xe8\xa2\xab M[188114 chars] |\n'
+
+======================================================================
+FAIL: test_plan_check_is_green (tests.test_install_clean_env.RealRepoPlanCheckTest.test_plan_check_is_green)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_install_clean_env.py", line 64, in test_plan_check_is_green
+    self.assertEqual(result.returncode, 0, result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_plan_check (tests.test_m5_gates.GatesTest.test_plan_check)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_m5_gates.py", line 47, in test_plan_check
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_write_then_check_matches_real_progress 
+(tests.test_m5_progress.ProgressRegenerationTest.test_write_then_check_matches_real_progress)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_m5_progress.py", line 65, in test_write_then_check_matches_real_progress
+    self.assertEqual(generated.read_bytes(), (ROOT / "docs" / "PROGRESS.md").read_bytes())
+AssertionError: b'# \[1343 chars]\x8c 101 \xe6\x9d\xa1\xe5\xb7\xb2\xe8\xa2\xab [188503 chars] |\n' != b'# \[1343 
+chars]\x8c 92 \xe6\x9d\xa1\xe5\xb7\xb2\xe8\xa2\xab M[188114 chars] |\n'
+
+======================================================================
+FAIL: test_check_passes_on_valid_proposal (tests.test_milestones.CommandTest.test_check_passes_on_valid_proposal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_milestones.py", line 256, in test_check_passes_on_valid_proposal
+    {"prd_id": "PRD-0001", "revision": 1, "prd_hash": ph(PRD_BLOCK),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0
+
+======================================================================
+FAIL: test_confirm_writes_plan_and_event (tests.test_milestones.CommandTest.test_confirm_writes_plan_and_event)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_milestones.py", line 275, in test_confirm_writes_plan_and_event
+    data = block2()
+AssertionError: 2 != 0
+
+======================================================================
+FAIL: test_consecutive_confirms_increment_rev 
+(tests.test_milestones.CommandTest.test_consecutive_confirms_increment_rev)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_milestones.py", line 290, in test_consecutive_confirms_increment_rev
+    self.assertEqual(len(plan["milestones"]), 2)
+AssertionError: 2 != 0
+
+======================================================================
+FAIL: test_real_root_reports_the_next_milestone_as_drawing 
+(tests.test_next_stage.StageBoundaryTest.test_real_root_reports_the_next_milestone_as_drawing)
+M5 收口后真实根推进到 M6：先出 M6 的第一张图纸，而不是继续派 M5。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_next_stage.py", line 247, in test_real_root_reports_the_next_milestone_as_drawing
+    self.assertEqual(next_model.select_stage(facts), "drawing")
+AssertionError: 'dispatch' != 'drawing'
+- dispatch
++ drawing
+
+
+======================================================================
+FAIL: test_six_shared_modules_resolve_to_0002 
+(tests.test_owner_handover.OwnerHandoverTest.test_six_shared_modules_resolve_to_0002) (module='drawing')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_owner_handover.py", line 99, in test_six_shared_modules_resolve_to_0002
+    self.assertEqual(
+AssertionError: Tuples differ: ('DRW-0016', 'T04') != ('DRW-0012', 'T04')
+
+First differing element 0:
+'DRW-0016'
+'DRW-0012'
+
+- ('DRW-0016', 'T04')
+?          ^
+
++ ('DRW-0012', 'T04')
+?          ^
+
+
+======================================================================
+FAIL: test_six_shared_modules_resolve_to_0002 
+(tests.test_owner_handover.OwnerHandoverTest.test_six_shared_modules_resolve_to_0002) (module='prd')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_owner_handover.py", line 99, in test_six_shared_modules_resolve_to_0002
+    self.assertEqual(
+AssertionError: Tuples differ: ('DRW-0016', 'T02') != ('DRW-0015', 'T05')
+
+First differing element 0:
+'DRW-0016'
+'DRW-0015'
+
+- ('DRW-0016', 'T02')
+?          ^      ^
+
++ ('DRW-0015', 'T05')
+?          ^      ^
+
+
+======================================================================
+FAIL: test_six_shared_modules_resolve_to_0002 
+(tests.test_owner_handover.OwnerHandoverTest.test_six_shared_modules_resolve_to_0002) (module='ledger_core')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_owner_handover.py", line 99, in test_six_shared_modules_resolve_to_0002
+    self.assertEqual(
+AssertionError: Tuples differ: ('DRW-0016', 'T03') != ('DRW-0014', 'T07')
+
+First differing element 0:
+'DRW-0016'
+'DRW-0014'
+
+- ('DRW-0016', 'T03')
+?          ^      ^
+
++ ('DRW-0014', 'T07')
+?          ^      ^
+
+
+======================================================================
+FAIL: test_current_segment_references_have_explicit_repository_allowlist 
+(tests.test_plan_segments.PlanSegmentsTest.test_current_segment_references_have_explicit_repository_allowlist)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_plan_segments.py", line 206, in 
+test_current_segment_references_have_explicit_repository_allowlist
+    self.assertEqual(unexpected, [], "未登记的 current.jsonl 代码引用")
+AssertionError: Lists differ: ['tests/test_prd_registration.py:106: path[139 chars]l")'] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+'tests/test_prd_registration.py:106: path = self.root / "ledger" / "current.jsonl"'
+
++ []
+- ['tests/test_prd_registration.py:106: path = self.root / "ledger" / '
+-  '"current.jsonl"',
+-  'tests/test_prd_registration.py:117: for relative in ("prd/REGISTRY.json", '
+-  '"ledger/current.jsonl")'] : 未登记的 current.jsonl 代码引用
+
+======================================================================
+FAIL: test_coverage_gate_passes_when_ledger_is_green 
+(tests.test_prd_register.RegisterTest.test_coverage_gate_passes_when_ledger_is_green)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_prd_register.py", line 274, in test_coverage_gate_passes_when_ledger_is_green
+    block["requirements"] = [
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_real_debt_document_is_valid (tests.test_review_debt.RealRepositoryDebtTest.test_real_debt_document_is_valid)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_debt.py", line 38, in test_real_debt_document_is_valid
+    self.assertEqual(review_debt.check(ROOT), [])
+AssertionError: Lists differ: [{'code': 'E_REVIEW_DEBT_COVERAGE', 'sever[80 chars]评审'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_REVIEW_DEBT_COVERAGE', 'severity': 'block', 'path': '/items', 'message': '已注册图纸 DRW-0016 
+不在债务清单里：要么登记债务，要么写明已评审'}
+
++ []
+- [{'code': 'E_REVIEW_DEBT_COVERAGE',
+-   'message': '已注册图纸 DRW-0016 不在债务清单里：要么登记债务，要么写明已评审',
+-   'path': '/items',
+-   'severity': 'block'}]
+
+======================================================================
+FAIL: test_real_root_with_real_record_has_zero_findings 
+(tests.test_review_record.ReviewRecordShapeTest.test_real_root_with_real_record_has_zero_findings)
+真实记录 + 它绑定的那一版 PRD（rev17）跑全链：0 finding、机器 8/8、pending 为空。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_record.py", line 269, in test_real_root_with_real_record_has_zero_findings
+    self.assertEqual(report["machine"]["failed"], 0)
+AssertionError: 1 != 0
+
+======================================================================
+FAIL: test_every_commit_is_within_scope (tests.test_scope_reverse.Rev22CommitsTest.test_every_commit_is_within_scope) 
+(sha='87f6734', task='T01')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_scope_reverse.py", line 95, in test_every_commit_is_within_scope
+    self.assertEqual(findings, [], f"{sha} 被判越界")
+AssertionError: Lists differ: [{'code': 'E_SCOPE_DRIFT', 'path': 'tests/[153 chars]纸。'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_SCOPE_DRIFT', 'path': 'tests/test_capability_table.py', 'line': 1, 'detail': 
+'文件未被本任务声明或派生属主认领；该行："""REQ-03 的能力表闭集：31 个事件类型逐个登记发起者，未登记类型为空集。"""', 'fix': '将改动收回任务声明范围；需扩权时申请修订声明，不自行改图纸。'}
+
++ []
+- [{'code': 'E_SCOPE_DRIFT',
+C:\Users\cui\AppData\Local\Temp\tmp6tuy2_c3\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+-   'detail': '文件未被本任务声明或派生属主认领；该行："""REQ-03 的能力表闭集：31 个事件类型逐个登记发起者，未登记类型为空集。"""',
+-   'fix': '将改动收回任务声明范围；需扩权时申请修订声明，不自行改图纸。',
+-   'line': 1,
+-   'path': 'tests/test_capability_table.py'}] : 87f6734 被判越界
+
+======================================================================
+FAIL: test_every_commit_is_within_scope (tests.test_scope_reverse.Rev22CommitsTest.test_every_commit_is_within_scope) 
+(sha='9621f38', task='T07')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_scope_reverse.py", line 95, in test_every_commit_is_within_scope
+    self.assertEqual(findings, [], f"{sha} 被判越界")
+AssertionError: Lists differ: [{'code': 'E_SCOPE_DRIFT', 'path': 'tests/[179 chars]纸。'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_SCOPE_DRIFT', 'path': 'tests/fixtures/dsh/credentials-grant.yaml', 'line': 1, 'detail': 
+'文件未被本任务声明或派生属主认领；该行：# Public test key: bytes(range(32)); never use for a real DS', 'fix': 
+'将改动收回任务声明范围；需扩权时申请修订声明，不自行改图纸。'}
+
++ []
+- [{'code': 'E_SCOPE_DRIFT',
+-   'detail': '文件未被本任务声明或派生属主认领；该行：# Public test key: bytes(range(32)); never '
+-             'use for a real DS',
+-   'fix': '将改动收回任务声明范围；需扩权时申请修订声明，不自行改图纸。',
+-   'line': 1,
+-   'path': 'tests/fixtures/dsh/credentials-grant.yaml'}] : 9621f38 被判越界
+
+======================================================================
+FAIL: test_history_out_of_scope_is_still_named 
+(tests.test_scope_reverse.Rev22CommitsTest.test_history_out_of_scope_is_still_named)
+rev21 的 T02 提交改了 ledger.py（属主 T01）。这是历史事实：图纸不改写它。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_scope_reverse.py", line 110, in test_history_out_of_scope_is_still_named
+    self.assertEqual(findings[0]["path"], "src/codist/ledger.py")
+AssertionError: 'dispatch/DRW-0001/T02/r1/README.md' != 'src/codist/ledger.py'
+- dispatch/DRW-0001/T02/r1/README.md
++ src/codist/ledger.py
+
+
+----------------------------------------------------------------------
+Ran 2425 tests in 204.826s
+
+FAILED (failures=27, errors=1)

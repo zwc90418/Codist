@@ -20,17 +20,24 @@ import unittest
 from pathlib import Path
 
 from codist import (
-    drawing, ownership, prd, prd_consistency, prd_schema, review_debt, review_placeholder,
+    arch_impact, drawing, ledger_shapes, ownership, prd, prd_consistency, prd_schema,
+    review_debt, review_placeholder,
 )
 from codist.arch_schema import content_digest
 from codist.canonical import prd_hash
 from codist.drawing import test_target_resolver
 from codist.drawing_schema import drawing_hash
 from codist.drawing_selfproof import check_deliverable_trace, check_entry_producers
-from codist.ledger_core import LedgerError, PayloadSchemaError, validate_payload
+from codist.ledger_core import (
+    REVIEWED, REVIEW_STATES, UNRECORDED, WAIVED,
+    LedgerError, PayloadSchemaError, fold_review_states, review_fact_payload,
+    review_state, validate_payload,
+)
 from codist.ledger_store import Ledger
 from codist.scope_drift import ChangedLine, FileDiff
 
+from tests import design_chain_support
+from tests import test_prd_registration as registration
 from tests.drawing_support import minimal_drawing, strict_drawing, strict_prd_block
 from tests.support import sample_block, sample_markdown
 from tests.test_arch_register import SAMPLE as ARCH_SAMPLE
@@ -376,32 +383,310 @@ class SignIdentity(unittest.TestCase):
 
 
 class WaiverGrant(unittest.TestCase):
-    """REQ-110 / AC-134：豁免与授权入账。"""
+    """REQ-110 / AC-134：豁免与授权入账（真实 Ledger 写入 + fold 三态）。
+
+    断言对象是**账本副作用**：写入的事件类型与 payload、同键重放的条数、缺字段时
+    有没有落盘，以及 fold 出来的状态。不靠文案，也不接受「只写一个磁盘文件」。
+    """
+
+    SUPERVISOR = {"role": "supervisor", "id": "supervisor"}
+    EXPIRES = "2026-12-31T00:00:00+08:00"
+
+    def _payload(self, **overrides: object) -> dict:
+        facts = {
+            "object_kind": "ac",
+            "object_id": "AC-134",
+            "revision": 28,
+            "reason": "占位放行：本轮先登记豁免，评审债务由督导跟",
+            "expires_at": self.EXPIRES,
+            "authorization": AUTHORIZATION,
+        }
+        facts.update(overrides)
+        return review_fact_payload(**facts)  # type: ignore[arg-type]
+
+    def _root(self) -> Path:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name) / "repo"
+        root.mkdir()
+        return root
+
+    def _events(self, root: Path) -> list[dict]:
+        return Ledger(root).events()
 
     def test_c1_waiver_event(self) -> None:
-        _pending("c1", "占位放行写出一条含对象/版本/理由/到期/来源的事件")
+        root = self._root()
+        ledger = Ledger(root)
+        payload = self._payload()
+        # 前提：五事实齐全（对象+版本 / 理由 / 到期 / 授权来源）。
+        self.assertEqual(set(payload), set(ledger_shapes.SHAPES["review.waived"].required))
+        self.assertEqual(payload["object"], {"kind": "ac", "id": "AC-134", "revision": 28})
+        event, created = ledger.record_waiver(payload, actor=self.SUPERVISOR, at=TZ_AT)
+        self.assertTrue(created, "第一次登记必须真的写入")
+        self.assertEqual(event["type"], "review.waived")
+        self.assertEqual(event["payload"], payload)
+        self.assertEqual(event["object"], {"kind": "ac", "id": "AC-134", "rev": 28})
+        self.assertEqual(event["at"], TZ_AT, "到期与签署时点由命令行注入，不读墙钟")
+        self.assertEqual(len(self._events(root)), 1, "占位放行必须恰好写一条事件")
+        self.assertEqual(ledger.verify(), 1, "合法事件必须过链校验")
+        # 同一键重放：不追加第二条、也不改既有事件。
+        again, created_again = ledger.record_waiver(payload, actor=self.SUPERVISOR, at=TZ_AT)
+        self.assertFalse(created_again)
+        self.assertEqual(again["seq"], event["seq"])
+        self.assertEqual(len(self._events(root)), 1, "同一 (type, 对象, 版本) 只许一条")
+        # 缺理由 / 缺到期 / 缺来源：三条反例各拒一次，且账本一条都不多。
+        for missing in ("reason", "expires_at", "authorization"):
+            broken = dict(payload)
+            del broken[missing]
+            with self.subTest(missing=missing):
+                with self.assertRaises(PayloadSchemaError) as caught:
+                    ledger.record_waiver(broken, actor=self.SUPERVISOR, at=TZ_AT)
+                self.assertIn(missing, str(caught.exception),
+                              "拒绝必须点名缺的字段，不许静默放过")
+                self.assertEqual(len(self._events(root)), 1, "被拒的 payload 不得进账本")
+        # 值层面的反例同样 fail-closed：理由空白、到期不带时区、来源不是 operator@。
+        for bad in (
+            self._payload(reason="   "),
+            self._payload(expires_at="2026-12-31T00:00:00"),
+            self._payload(authorization="supervisor 说可以"),
+        ):
+            with self.subTest(payload=bad):
+                with self.assertRaises(PayloadSchemaError):
+                    ledger.record_waiver(bad, actor=self.SUPERVISOR, at=TZ_AT)
+        self.assertEqual(len(self._events(root)), 1)
 
     def test_c2_grant_event(self) -> None:
-        _pending("c2", "授权写出一条含对象/版本/理由/到期/授权来源的事件")
+        root = self._root()
+        ledger = Ledger(root)
+        ledger.record_waiver(self._payload(), actor=self.SUPERVISOR, at=TZ_AT)
+        payload = self._payload(
+            object_kind="task", object_id="T03", revision=1,
+            reason="operator 授权本轮任务扩权",
+        )
+        event, created = ledger.record_grant(payload, actor=self.SUPERVISOR, at=TZ_AT)
+        self.assertTrue(created)
+        self.assertEqual(event["type"], "grant.recorded")
+        self.assertEqual(event["payload"], payload)
+        self.assertEqual(event["payload"]["authorization"], AUTHORIZATION)
+        self.assertEqual(event["payload"]["expires_at"], self.EXPIRES)
+        self.assertEqual(
+            [item["type"] for item in self._events(root)],
+            ["review.waived", "grant.recorded"], "占位与授权各写恰好一条事件")
+        self.assertEqual(ledger.verify(), 2)
+        # 幂等键只看 (type, 对象, 版本)：换理由重放也不产生第二条。
+        again, created_again = ledger.record_grant(payload, actor=self.SUPERVISOR, at=TZ_AT)
+        self.assertFalse(created_again)
+        self.assertEqual(again["seq"], event["seq"])
+        self.assertEqual(len(self._events(root)), 2)
+        for missing in ("reason", "expires_at", "authorization"):
+            broken = dict(payload)
+            del broken[missing]
+            with self.subTest(missing=missing):
+                with self.assertRaises(PayloadSchemaError):
+                    ledger.record_grant(broken, actor=self.SUPERVISOR, at=TZ_AT)
+        self.assertEqual(len(self._events(root)), 2, "被拒的授权不得进账本")
+        # 越权写：worker 不得登记豁免（能力表闭集），拒绝本身留 capability.denied。
+        with self.assertRaises(LedgerError) as caught:
+            Ledger(root).record_grant(payload, actor={"role": "worker", "id": "w-01"}, at=TZ_AT)
+        self.assertEqual(caught.exception.code, "E_CAPABILITY")
+        self.assertEqual(
+            [item["type"] for item in self._events(root)],
+            ["review.waived", "grant.recorded", "capability.denied"])
 
     def test_c3_ledger_distinguishes(self) -> None:
-        _pending("c3", "账本能区分「评审过」与「豁免放行」（两者的 fold 结果不同）")
+        root = self._root()
+        ledger = Ledger(root)
+        # ① 评审过：review.received（verdict=pass）指向 (drawing, DRW-0001, rev1)。
+        ledger.append(
+            "review.received",
+            {"role": "reviewer", "id": "codex-independent-r8"},
+            {"kind": "drawing", "id": "DRW-0001", "rev": 1},
+            {"review_id": "RV-0001", "dispatch_id": "D-0001", "verdict": "pass",
+             "counts": {"p0": 0, "p1": 0}, "findings": [], "report": {}},
+            at=TZ_AT,
+        )
+        # ② 豁免放行：review.waived 指向 (ac, AC-134, rev28)。
+        ledger.record_waiver(self._payload(), actor=self.SUPERVISOR, at=TZ_AT)
+        # ③ 没有记录：(drawing, DRW-0002, rev1) 一条事件都没有。
+        events = self._events(root)
+        folded = fold_review_states(events)
+        reviewed = folded["drawing/DRW-0001@1"]["state"]
+        waived = folded["ac/AC-134@28"]["state"]
+        unrecorded = review_state(
+            events, object_kind="drawing", object_id="DRW-0002", revision=1)
+        self.assertEqual(reviewed, REVIEWED)
+        self.assertEqual(waived, WAIVED)
+        self.assertEqual(unrecorded, UNRECORDED)
+        # 三态互不相等：豁免放行不得被读成评审过。
+        self.assertEqual({reviewed, waived, unrecorded}, set(REVIEW_STATES))
+        self.assertNotEqual(reviewed, waived)
+        self.assertNotEqual(waived, unrecorded)
+        self.assertNotIn(WAIVED, {REVIEWED})
+        self.assertEqual(
+            [item["verdict"] for item in folded["drawing/DRW-0001@1"]["reviews"]], ["pass"])
+        # 同对象既有评审又有豁免：仍按豁免放行读（不得用评审事件冒充评审过）；
+        # 反向：verdict != pass 的评审事件不算评审过。
+        ledger.append(
+            "review.received",
+            {"role": "reviewer", "id": "codex-independent-r8"},
+            {"kind": "ac", "id": "AC-134", "rev": 28},
+            {"review_id": "RV-0002", "dispatch_id": "D-0002", "verdict": "pass",
+             "counts": {"p0": 0}, "findings": [], "report": {}},
+            at=TZ_AT,
+        )
+        ledger.append(
+            "review.received",
+            {"role": "reviewer", "id": "codex-independent-r8"},
+            {"kind": "drawing", "id": "DRW-0003", "rev": 1},
+            {"review_id": "RV-0003", "dispatch_id": "D-0003", "verdict": "fail",
+             "counts": {"p0": 1}, "findings": [], "report": {}},
+            at=TZ_AT,
+        )
+        events = self._events(root)
+        mixed = fold_review_states(events)["ac/AC-134@28"]
+        self.assertEqual(mixed["state"], WAIVED, "豁免放行优先，且不得冒充评审过")
+        self.assertEqual(len(mixed["reviews"]), 1, "评审事件本身仍可读，但不改状态")
+        self.assertEqual(
+            review_state(events, object_kind="drawing", object_id="DRW-0003", revision=1),
+            UNRECORDED, "结论不是 pass 的评审不构成放行依据")
 
 
 class Resign(unittest.TestCase):
-    """REQ-111 / AC-135：升版后的重签。"""
+    """REQ-111 / AC-135：升版后的重签（真实 CLI + 账本历史 + 字节幂等）。"""
+
+    OLD_AT = "2026-11-07T00:00:00+08:00"
+
+    def _root(self, *, signed: bool = True) -> tuple[Path, Path, dict, str]:
+        """临时根 + 一份「正文已改、旧签名摘要不符」的 PRD；返回旧摘要。"""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name) / "repo"
+        root.mkdir()
+        block = copy.deepcopy(sample_block())
+        block.pop("confirmation", None)
+        stale_digest = prd_schema.confirmation_hash(block)
+        if signed:
+            block["confirmation"] = {
+                "by": "operator",
+                "at": self.OLD_AT,
+                "digest": stale_digest,
+                "authorization": AUTHORIZATION,
+            }
+        # 升版：改的是 confirmation_hash 覆盖的那段（requirements / acceptance）。
+        block["requirements"][0]["statement"] += "（升版后已改，旧签名摘要不再相符）"
+        path = root / "prd" / "PRD-0001.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(sample_markdown(block), encoding="utf-8", newline="\n")
+        return root, path, block, stale_digest
+
+    def _block(self, path: Path) -> dict:
+        block, findings = prd.parse_document(path.read_text(encoding="utf-8"))
+        self.assertEqual(findings, [])
+        return block
+
+    def _resigned(self, root: Path) -> list[dict]:
+        return [event for event in Ledger(root).events() if event["type"] == "prd.resigned"]
 
     def test_c1_resign_updates_digest(self) -> None:
-        _pending("c1", "prd confirm --resign 重算摘要并写入新签名，摘要与机器块内容一致")
+        root, path, block, stale_digest = self._root()
+        self.assertNotEqual(
+            stale_digest, prd_schema.confirmation_hash(block),
+            "前提：旧签名摘要已与正文不符（B3 的复现形态）")
+        result = _run("codist.prd", "confirm", "--resign", str(path),
+                      "--at", TZ_AT, "--root", str(root))
+        self.assertEqual(result.returncode, 0, _detail(result))
+        updated = self._block(path)
+        digest = prd_schema.confirmation_hash(updated)
+        self.assertEqual(updated["confirmation"]["digest"], digest,
+                         "重签必须重算摘要，且摘要与机器块内容一致")
+        self.assertNotEqual(digest, stale_digest)
+        self.assertEqual(updated["confirmation"]["at"], TZ_AT)
+        self.assertEqual(updated["confirmation"]["by"], "agent", "默认签署者仍是 agent")
+        events = self._resigned(root)
+        self.assertEqual(len(events), 1, "重签写一条 prd.resigned")
+        payload = events[0]["payload"]
+        self.assertEqual(payload["digest"], digest)
+        self.assertEqual(payload["confirmed_at"], TZ_AT)
+        self.assertEqual(payload["validator"], "codist.prd")
+        self.assertEqual(payload["superseded"]["digest"], stale_digest,
+                         "旧签名（被取代的那条）必须记在事件里")
+        self.assertEqual(payload["superseded"]["at"], self.OLD_AT)
+        self.assertEqual(Ledger(root).verify(), 1)
 
     def test_c2_history_kept(self) -> None:
-        _pending("c2", "旧签名不被覆盖，历史签名仍可读出")
+        root, path, _, stale_digest = self._root()
+        self.assertEqual(
+            _run("codist.prd", "confirm", "--resign", str(path),
+                 "--at", TZ_AT, "--root", str(root)).returncode, 0)
+        updated = self._block(path)
+        events = self._resigned(root)
+        self.assertEqual(len(events), 1)
+        payload = events[0]["payload"]
+        # 账本里读得出前后两条：旧签名（被取代）在前，当前签名在后。
+        chain = [
+            {"digest": payload["superseded"]["digest"], "at": payload["superseded"]["at"]},
+            {"digest": payload["digest"], "at": payload["confirmed_at"]},
+        ]
+        self.assertEqual(len(chain), 2)
+        self.assertEqual(chain[0]["digest"], stale_digest)
+        self.assertNotEqual(chain[0]["digest"], chain[1]["digest"])
+        self.assertEqual(chain[0]["at"], self.OLD_AT)
+        self.assertEqual(chain[1]["at"], TZ_AT)
+        self.assertEqual(chain[1]["digest"], updated["confirmation"]["digest"])
+        # 旧签名没有被「吃掉」：它只存在于历史里，当前签名是新的那一条。
+        self.assertNotEqual(updated["confirmation"]["digest"], stale_digest)
+        # 旧签名不是从文件里读的（文件里只剩当前签名），只能从账本读出。
+        self.assertNotIn(stale_digest, path.read_text(encoding="utf-8"))
 
     def test_c3_idempotent(self) -> None:
-        _pending("c3", "同内容重复重签：文件字节不变且不新增事件")
+        root, path, _, _ = self._root()
+        first = _run("codist.prd", "confirm", "--resign", str(path),
+                     "--at", TZ_AT, "--root", str(root))
+        self.assertEqual(first.returncode, 0, _detail(first))
+        after_first = path.read_bytes()
+        events_after_first = Ledger(root).events()
+        second = _run("codist.prd", "confirm", "--resign", str(path),
+                      "--at", TZ_AT, "--root", str(root))
+        self.assertEqual(second.returncode, 0, _detail(second))
+        self.assertEqual(path.read_bytes(), after_first, "同内容重复重签不得改文件字节")
+        self.assertEqual(len(Ledger(root).events()), len(events_after_first),
+                         "同内容重复重签不得新增事件")
+        self.assertEqual(len(self._resigned(root)), 1)
+        # 第三次换成普通 confirm：同样幂等（幂等键不取决于用哪个开关）。
+        third = _run("codist.prd", "confirm", str(path), "--at", TZ_AT,
+                     "--root", str(root))
+        self.assertEqual(third.returncode, 0, _detail(third))
+        self.assertEqual(path.read_bytes(), after_first)
+        self.assertEqual(len(Ledger(root).events()), len(events_after_first))
 
     def test_c4_no_manual_edit(self) -> None:
-        _pending("c4", "整个重签过程不需要人手改机器块（无需删 confirmation 段）")
+        root, path, _, stale_digest = self._root()
+        before = path.read_text(encoding="utf-8")
+        # 前提：机器块里**还留着**旧的 confirmation 段，摘要是不符的。
+        stale_block = self._block(path)
+        self.assertEqual(stale_block["confirmation"]["digest"], stale_digest)
+        self.assertIn('"confirmation"', before)
+        # 旧的唯一出路（先删 confirmation 段再 confirm）不再是必要条件：
+        # 不删、不手填摘要，直接 --resign 就能签上。
+        result = _run("codist.prd", "confirm", "--resign", str(path),
+                      "--at", TZ_AT, "--root", str(root))
+        self.assertEqual(result.returncode, 0, _detail(result))
+        updated = self._block(path)
+        self.assertEqual(updated["confirmation"]["digest"],
+                         prd_schema.confirmation_hash(updated))
+        # 正文没有被改：requirements / acceptance 逐字保留（只是确认段换了）。
+        self.assertEqual(updated["requirements"], stale_block["requirements"])
+        self.assertEqual(updated["acceptance"], stale_block["acceptance"])
+        # 反向对照：没有旧签名时 --resign 不是「凭空重签」的借口，必须 exit 2，
+        # 且不写盘、不落事件（W-10 的负例口径）。
+        unsigned_root, unsigned_path, _, _ = self._root(signed=False)
+        unsigned_before = unsigned_path.read_bytes()
+        rejected = _run("codist.prd", "confirm", "--resign", str(unsigned_path),
+                        "--at", TZ_AT, "--root", str(unsigned_root))
+        self.assertEqual(rejected.returncode, 2, _detail(rejected))
+        self.assertIn("E_INPUT", rejected.stderr, _detail(rejected))
+        self.assertEqual(unsigned_path.read_bytes(), unsigned_before)
+        self.assertFalse((unsigned_root / "ledger").exists(), "被拒的重签不得落账本")
 
 
 class AcResolvability(unittest.TestCase):
@@ -592,25 +877,205 @@ class EntryProducer(unittest.TestCase):
 
 
 class UpstreamPin(unittest.TestCase):
-    """REQ-114 / AC-138：上游事实只认已注册版本。"""
+    """REQ-114 / AC-138：上游事实只认已注册版本（c1…c6，每条都是可复跑的事实）。"""
 
+    # ------------------------------------------------------------------ 夹具
+    def _milestone_root(self) -> tuple[tempfile.TemporaryDirectory, Path, dict]:
+        """一套「可确认的 plan」临时根：三方 pin 默认一致（PRD rev19 / ARCH rev1）。"""
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        root = Path(holder.name)
+        fixture = design_chain_support.milestones_confirm_root(root)
+        return holder, root, fixture
+
+    def _prd_draft(self, root: Path) -> dict:
+        block, findings = prd.parse_document(
+            (root / "prd" / "PRD-0001.md").read_text(encoding="utf-8"))
+        self.assertEqual(findings, [], "前提：工作稿机器块可解析")
+        return block
+
+    def _events(self, root: Path) -> list[dict]:
+        return Ledger(root).verified_events()
+
+    # ------------------------------------------------------------------ c1
     def test_c1_pinned_revision_accepted(self) -> None:
-        _pending("c1", "下游引用的版本与账本里已注册的那一版一致 → 放行")
+        _, root, fixture = self._milestone_root()
+        # 前提：计划钉的版本 == 账本已注册版本 == 工作稿内容。
+        registered = [
+            event["payload"] for event in self._events(root)
+            if event["type"] == "prd.registered"
+        ]
+        self.assertEqual(len(registered), 1)
+        self.assertEqual(registered[0]["revision"], fixture["plan"]["prd"]["rev"])
+        self.assertEqual(registered[0]["prd_hash"], fixture["plan"]["prd"]["hash"])
+        self.assertEqual(prd_hash(self._prd_draft(root)), fixture["digest"])
+        result = _run("codist.milestones", "check",
+                      "docs/MILESTONES.draft.md", "--root", str(root), "--json")
+        self.assertEqual(result.returncode, 0, _detail(result))
+        self.assertNotIn("E_MS_PRD_MISMATCH", result.stdout)
+        self.assertFalse((root / "docs" / "plan.milestones.json").exists(), "check 只读")
 
+    # ------------------------------------------------------------------ c2
     def test_c2_draft_mismatch_rejected(self) -> None:
-        _pending("c2", "Markdown 工作稿与已注册版本不一致 → 拒")
+        _, root, fixture = self._milestone_root()
+        drifted = self._prd_draft(root)
+        drifted["goal"] = "工作稿擅自改了目标，但没有升版"
+        design_chain_support.write_prd_block(root, drifted)
+        drifted_hash = prd_hash(drifted)
+        # 取值面变了：工作稿确实不同了。
+        self.assertNotEqual(drifted_hash, fixture["digest"])
+        # (a) 计划仍钉已注册版本、工作稿漂移 → 拒。
+        first = _run("codist.milestones", "check",
+                     "docs/MILESTONES.draft.md", "--root", str(root), "--json")
+        self.assertEqual(first.returncode, 2, _detail(first))
+        self.assertIn("E_MS_PRD_MISMATCH", first.stdout)
+        # (b) 把计划重钉到漂移后的工作稿（计划与工作稿互相吻合）→ 仍然拒：
+        #     只有账本能说「这一版没注册」，这条才是 c2 的判据所在。
+        repinned = copy.deepcopy(fixture["plan"])
+        repinned["prd"]["hash"] = drifted_hash
+        design_chain_support.write_plan_draft(root, repinned)
+        second = _run("codist.milestones", "check",
+                      "docs/MILESTONES.draft.md", "--root", str(root), "--json")
+        self.assertEqual(second.returncode, 2, _detail(second))
+        mismatches = [item for item in json.loads(second.stdout)
+                      if item["code"] == "E_MS_PRD_MISMATCH"]
+        self.assertTrue(mismatches, _detail(second))
+        notes = "；".join(item["message"] for item in mismatches)
+        self.assertIn("工作稿", notes)
+        self.assertIn("已注册", notes)
+        self.assertEqual(mismatches[0]["path"], "/prd/hash")
 
+    # ------------------------------------------------------------------ c3
     def test_c3_historical_drawing_pin(self) -> None:
-        _pending("c3", "按 REQ-37：历史图纸钉住旧版本仍可取 hash，不因 PRD 升版而失效")
+        """REQ-37 / REQ-114 前半句：历史图纸钉住的旧版本仍可取 hash、仍可校验。"""
+        drawing_path = ROOT / "drawings" / "DRW-0015.md"
+        drawing_block, findings = drawing.read_document(drawing_path)
+        self.assertEqual(findings, [])
+        pinned_rev = drawing_block["prd"]["rev"]
+        pinned_hash = drawing_block["prd"]["hash"]
+        events = Ledger(ROOT).verified_events()
+        latest = arch_impact.latest_prd_rev(events, "PRD-0001")
+        self.assertIsNotNone(latest)
+        # 前提：这张图钉的不是最新版（否则证明不了「不因升版失效」）。
+        self.assertLess(pinned_rev, latest)
+        # 旧版本仍可取 hash：账本与注册产物两侧都在。
+        self.assertEqual(arch_impact.prd_hash_of(events, pinned_rev, "PRD-0001"),
+                         pinned_hash)
+        artifact = json.loads((ROOT / "prd" / f"PRD-0001.rev{pinned_rev}.json")
+                              .read_text(encoding="utf-8"))
+        self.assertEqual(artifact["prd_hash"], pinned_hash)
+        self.assertEqual(prd_hash(artifact["machine"]), pinned_hash)
+        # 仍可校验：历史图纸从出图口退 0，不需要重钉新版本。
+        result = _run("codist.drawing", "check",
+                      f"drawings/{drawing_path.name}", "--stage", "list")
+        self.assertEqual(result.returncode, 0, _detail(result))
 
+    # ------------------------------------------------------------------ c4
     def test_c4_anchor_baseline_enforced(self) -> None:
-        _pending("c4", "PRD 新版本注册：删锚点或把判定降级 → 拒；锚点单调基线生效")
+        """PRD 新版本注册核锚点单调基线：删锚点或降级被拒，判不了即拒。"""
+        holders: list[tempfile.TemporaryDirectory] = []
+        self.addCleanup(lambda: [holder.cleanup() for holder in holders])
 
+        def registration_root(*, baseline: dict | None, coverage: dict,
+                              titles: list[str], refs: tuple[str, ...]) -> tuple[Path, Path]:
+            holder = tempfile.TemporaryDirectory()
+            holders.append(holder)
+            repo = registration.RegistrationRoot(Path(holder.name))
+            repo.write_discussion(titles=titles, coverage=coverage)
+            if baseline is not None:
+                repo.write_baseline(baseline)
+            return repo.root, repo.write_prd(registration.prd_block(refs=refs))
+
+        def register(root: Path, path: Path) -> subprocess.CompletedProcess:
+            return _run("codist.prd", "register", str(path), "--root", str(root))
+
+        one = registration.ONE_ANCHOR_BASELINE
+        # 绿路径：基线 = 当前判定 → 注册成功，事件落账。
+        root, path = registration_root(
+            baseline=one, coverage=registration.ONE_ANCHOR_COVERAGE,
+            titles=["背景"], refs=(registration.ANCHOR,))
+        good = register(root, path)
+        self.assertEqual(good.returncode, 0, _detail(good))
+        self.assertTrue((root / "prd" / "REGISTRY.json").is_file())
+        # ① 删锚点：基线里有 SECOND 的判定，正文与账本里没了 → 拒。
+        root, path = registration_root(
+            baseline={**one, registration.SECOND: {"verdict": "prd", "target": "REQ-01"}},
+            coverage=registration.ONE_ANCHOR_COVERAGE,
+            titles=["背景"], refs=(registration.ANCHOR,))
+        dropped = register(root, path)
+        self.assertEqual(dropped.returncode, 2, _detail(dropped))
+        self.assertIn("E_ANCHOR_MISSING", dropped.stdout)
+        self.assertIn(registration.SECOND, dropped.stdout)
+        self.assertFalse((root / "prd" / "REGISTRY.json").exists())
+        # ② 判定降级：ANCHOR 从 prd 改成 out_of_scope（正文还在）→ 拒并写明降级。
+        root, path = registration_root(
+            baseline={registration.ANCHOR: {"verdict": "prd", "target": "REQ-01"},
+                      registration.SECOND: {"verdict": "prd", "target": "REQ-01"}},
+            coverage={
+                registration.ANCHOR: {"title": "背景", "verdict": "out_of_scope",
+                                      "reason": "改主意了"},
+                registration.SECOND: {"title": "讨论结论", "verdict": "prd",
+                                      "target": "REQ-01"},
+            },
+            titles=["背景", "讨论结论"], refs=(registration.SECOND,))
+        downgraded = register(root, path)
+        self.assertEqual(downgraded.returncode, 2, _detail(downgraded))
+        self.assertIn("E_ANCHOR_MISSING", downgraded.stdout)
+        self.assertIn("降级", downgraded.stdout)
+        # ③ 判不了即拒：基线缺失，不得静默跳过。
+        root, path = registration_root(
+            baseline=None, coverage=registration.ONE_ANCHOR_COVERAGE,
+            titles=["背景"], refs=(registration.ANCHOR,))
+        missing = register(root, path)
+        self.assertEqual(missing.returncode, 2, _detail(missing))
+        self.assertIn("E_ANCHOR_MISSING", missing.stdout)
+        self.assertIn("判不了", missing.stdout)
+
+    # ------------------------------------------------------------------ c5
     def test_c5_milestone_confirm_reads_pin(self) -> None:
-        _pending("c5", "里程碑确认从账本读 pin；计划工作稿的 pin 与账本不一致 → 拒")
+        _, root, fixture = self._milestone_root()
+        # 计划与工作稿互相吻合（旧判据会放行），但账本登记的是另一份内容 → 拒。
+        design_chain_support.append_prd(root, fixture["plan"]["prd"]["rev"],
+                                        digest="a" * 64)
+        result = _run("codist.milestones", "check",
+                      "docs/MILESTONES.draft.md", "--root", str(root), "--json")
+        self.assertEqual(result.returncode, 2, _detail(result))
+        mismatches = [item for item in json.loads(result.stdout)
+                      if item["code"] == "E_MS_PRD_MISMATCH"]
+        self.assertTrue(mismatches, _detail(result))
+        self.assertEqual(mismatches[0]["path"], "/prd/hash")
+        self.assertIn("prd.registered", mismatches[0]["message"])
+        # confirm 走同一套判定：pin 不一致时一条事件都不追加。
+        before = len(self._events(root))
+        confirmed = _run("codist.milestones", "confirm",
+                         "docs/MILESTONES.draft.md", "--root", str(root))
+        self.assertEqual(confirmed.returncode, 2, _detail(confirmed))
+        self.assertEqual(len(self._events(root)), before)
+        self.assertFalse((root / "docs" / "plan.milestones.json").exists())
 
+    # ------------------------------------------------------------------ c6
     def test_c6_three_way_pin_mismatch(self) -> None:
-        _pending("c6", "PRD、ARCH、计划三方 pin 各自有登记但互不一致 → 拒")
+        _, root, fixture = self._milestone_root()
+        # PRD 账本与计划一致；ARCH 注册事件钉的是另一份 PRD hash → 三方不一致即拒
+        # （不是取其中之一了事）。
+        installed = design_chain_support.append_arch(
+            root,
+            dict(design_chain_support.arch_block(revision=2),
+                 prd={"id": "PRD-0001", "rev": 19, "hash": "f" * 64}),
+        )
+        plan = copy.deepcopy(fixture["plan"])
+        plan["arch"] = {"id": "ARCH-0001", "rev": 2, "hash": installed["digest"]}
+        design_chain_support.write_plan_draft(root, plan)
+        result = _run("codist.milestones", "check",
+                      "docs/MILESTONES.draft.md", "--root", str(root), "--json")
+        self.assertEqual(result.returncode, 2, _detail(result))
+        mismatches = [item for item in json.loads(result.stdout)
+                      if item["code"] == "E_MS_PRD_MISMATCH"]
+        self.assertTrue(mismatches, _detail(result))
+        self.assertEqual([item["path"] for item in mismatches], ["/arch"])
+        self.assertIn("三方 pin 不一致", mismatches[0]["message"])
+        self.assertIn("ARCH", mismatches[0]["message"])
+        self.assertIn("PRD", mismatches[0]["message"])
 
 
 def _findings(result: subprocess.CompletedProcess) -> list[dict]:

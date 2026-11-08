@@ -828,19 +828,47 @@ def level_state(
 # 独立任务授权（通道④）
 # --------------------------------------------------------------------------- #
 
-def load_grants(root: str | Path) -> list[dict[str, Any]]:
+def load_grants_with_problems(
+    root: str | Path,
+) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
+    """读 ``arch/grants/*.json``；**读不动或 schema 不对的文件报成 findings，不静默跳过**。
+
+    跳过等于把它当成"没有授权"（``E_IMPACT_HOLD`` 一条，看不出授权写过）：N1 要求
+    「授权没命中」与「没有授权」两种失败可区分，所以坏文件必须自己冒出来。
+    """
     directory = Path(root) / GRANT_DIR
     if not directory.is_dir():
-        return []
+        return [], []
     grants: list[dict[str, Any]] = []
+    problems: list[dict[str, str]] = []
     for path in sorted(directory.glob("*.json")):
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError, UnicodeError):
+        except (OSError, ValueError, UnicodeError) as exc:
+            problems.append(finding(
+                "E_IMPACT_GRANT_SHAPE", "/",
+                f"{path.name} 读不动（{exc}）：坏授权不能当成没有授权",
+            ))
             continue
-        if isinstance(data, dict) and data.get("schema") == GRANT_SCHEMA:
-            grants.append(data)
-    return grants
+        if not isinstance(data, dict):
+            problems.append(finding(
+                "E_IMPACT_GRANT_SHAPE", "/",
+                f"{path.name} 不是 JSON 对象：坏授权不能当成没有授权",
+            ))
+            continue
+        if data.get("schema") != GRANT_SCHEMA:
+            problems.append(finding(
+                "E_IMPACT_GRANT_SHAPE", "/schema",
+                f"{path.name} 的 schema={data.get('schema')!r} 不是 {GRANT_SCHEMA}："
+                "坏授权不能当成没有授权",
+            ))
+            continue
+        grants.append(data)
+    return grants, problems
+
+
+def load_grants(root: str | Path) -> list[dict[str, Any]]:
+    return load_grants_with_problems(root)[0]
 
 
 def validate_grant(grant: Any) -> list[dict[str, str]]:
@@ -892,23 +920,30 @@ def active_grants(
 
     没有授权文件时不需要时钟；一旦有授权却没有注入 ``now``，**授权按不可用处理**
     （fail-closed：没有时钟就不放行），并报一条 findings，不抛异常把整条门打崩。
+    注入了但注入的时钟不是带时区的 ISO-8601 时同理：判不了过期就不放行（不读真实时钟）。
     """
     findings: list[dict[str, str]] = []
-    grants = load_grants(root)
-    if not grants:
+    grants, problems = load_grants_with_problems(root)
+    if not grants and not problems:
         return [], []
+    findings.extend(problems)
     if now is None:
-        return [], [finding(
+        return [], findings + [finding(
             "E_IMPACT_GRANT_SHAPE", "/expires_at",
             "存在独立任务授权但没有注入时钟：过期判定不可做，授权按不可用处理",
+        )]
+    if not is_iso_at(now):
+        return [], findings + [finding(
+            "E_IMPACT_GRANT_SHAPE", "/now",
+            f"注入的时钟 {now!r} 不是带时区的 ISO-8601：过期判定不可做，授权按不可用处理",
         )]
     clock = _now(now)
     current = datetime.fromisoformat(clock)
     active: list[dict[str, Any]] = []
     for grant in grants:
-        problems = validate_grant(grant)
-        if problems:
-            findings.extend(problems)
+        grant_problems = validate_grant(grant)
+        if grant_problems:
+            findings.extend(grant_problems)
             continue
         expires = datetime.fromisoformat(str(grant["expires_at"]))
         if expires <= current:
@@ -991,6 +1026,8 @@ def _grant_miss_reason(
         return f"{gid} 形状不合法（{problems[0]['message']}）"
     if now is None:
         return f"{gid} 未注入时钟，过期不可判定（授权按不可用处理）"
+    if not is_iso_at(now):
+        return f"{gid} 的注入时钟 {now!r} 不可判定（不是带时区的 ISO-8601）"
     try:
         expires = datetime.fromisoformat(str(grant.get("expires_at")))
         current = datetime.fromisoformat(now)
@@ -1023,16 +1060,18 @@ def _grant_miss_findings(
 ) -> list[dict[str, str]]:
     """**有**授权但没命中时单列一条：把「授权没命中」与「没有授权」分开报。
 
-    只在存在授权文件（``arch/grants/*.json``）时出现；没有任何授权文件时保持
-    原来的 ``E_IMPACT_HOLD`` 一条，不额外制造噪音。
+    只在存在授权文件（``arch/grants/*.json``）时出现：包括**坏授权文件**（读不动 /
+    schema 不对）——它也占着"授权写过"这个事实，不能退化成「没有授权」。一条授权文件
+    都没有时保持原来的 ``E_IMPACT_HOLD`` 一条，不额外制造噪音。
     """
     wanted_list = sorted(set(wanted))
     if not wanted_list:
         return []
-    grants = load_grants(root)
-    if not grants:
+    grants, problems = load_grants_with_problems(root)
+    if not grants and not problems:
         return []
-    reasons = [
+    reasons = [item["message"] for item in problems]
+    reasons += [
         _grant_miss_reason(
             grant, wanted=wanted_list, task=task, drawing_id=drawing_id, now=now
         )

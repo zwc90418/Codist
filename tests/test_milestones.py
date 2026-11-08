@@ -236,6 +236,9 @@ class DeriveRevTest(unittest.TestCase):
 
 class CommandTest(unittest.TestCase):
     def setUp(self) -> None:
+        from codist.canonical import prd_hash as ph
+        from codist.ledger_store import Ledger
+
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         (self.root / "prd").mkdir(parents=True)
@@ -245,6 +248,15 @@ class CommandTest(unittest.TestCase):
             encoding="utf-8",
         )
         (self.root / "docs" / "MILESTONES.draft.md").write_text(proposal(block()), encoding="utf-8")
+        # REQ-114：上游 pin 只认账本里已注册的那一版，所以夹具根必须真有一份注册事件。
+        Ledger(self.root).append(
+            "prd.registered",
+            {"role": "validator", "id": "codist.prd"},
+            {"kind": "prd", "id": "PRD-0001", "rev": 1},
+            {"prd_id": "PRD-0001", "revision": 1, "prd_hash": ph(PRD_BLOCK),
+             "digest": ph(PRD_BLOCK), "title": "样例", "req_count": 3, "ac_count": 3,
+             "confirmed_by": "agent", "confirmed_at": "2026-11-05T00:00:00+08:00"},
+        )
 
     def tearDown(self) -> None:
         self.tmp.cleanup()
@@ -295,7 +307,9 @@ class CommandTest(unittest.TestCase):
         ]
         # 现有语义不是幂等的：每次 confirm 都追加一条事件，rev 由账本最大值 +1 推导。
         self.assertEqual([event["object"]["rev"] for event in confirmed], [1, 2])
-        self.assertEqual([event["seq"] for event in confirmed], [2, 3])
+        # seq 连续递增即可（夹具在 setUp 里已经写过一条 prd.registered）。
+        sequences = [event["seq"] for event in confirmed]
+        self.assertEqual(sequences, [sequences[0], sequences[0] + 1])
 
     def test_confirm_without_placeholder_is_refused(self) -> None:
         from codist.canonical import prd_hash as ph
