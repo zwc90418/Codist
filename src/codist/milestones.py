@@ -50,7 +50,7 @@ PLAN_SCHEMA = "codist/plan-milestones@2"
 #: 只读兼容的历史产物 schema。
 PLAN_LEGACY_SCHEMAS = frozenset({"codist/plan-milestones@1"})
 PLAN_PATH = Path("docs") / "plan.milestones.json"
-MILESTONE_ID = r"M\d{1,2}"
+MILESTONE_ID = r"M\d{1,2}[A-Z]?"
 TOP_REQUIRED = ("schema", "prd", "milestones")
 MILESTONE_REQUIRED = ("id", "title", "after", "from_state", "to_state", "req_refs")
 MILESTONE_KEYS = frozenset(MILESTONE_REQUIRED) | {"status"}

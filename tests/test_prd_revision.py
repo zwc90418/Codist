@@ -1010,8 +1010,13 @@ class ReadOnlyTest(unittest.TestCase):
             before = _snapshot(copy_root)
             code, out, err = _run(["scan", "--root", str(copy_root)])
             after = _snapshot(copy_root)
-        self.assertEqual(code, 0, out + err)
-        self.assertEqual(out.strip(), "pass")
+        # 真实根现在有一条**授权已知**的 stale：DRW-0016 钉 rev28，rev29 改写了 REQ-115；
+        # 按 dispatch/M5B/waivers/DRW-0016-stale.md 留到 M6 重建时重钉。
+        # 这里只锁「除它以外没有别的 finding」，不是把 scan 判成通过。
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("E_PRD_HASH_MISMATCH", out)
+        self.assertIn("DRW-0016", out)
+        self.assertNotIn("E_MILESTONE_NOT_READY", out)
         self.assertEqual(before, after, "scan 必须只读：跑前跑后文件与 sha256 逐字相同")
 
 

@@ -53,7 +53,7 @@ FIELD_REQUIREMENTS: dict[str, tuple[str, ...]] = {
 }
 
 PLAN_PATH = "docs/plan.milestones.json"
-MILESTONE_PATTERN = re.compile(r"M\d{1,2}")
+MILESTONE_PATTERN = re.compile(r"M\d{1,2}[A-Z]?")
 # M1 的旧路径字面量：默认参数与 ``manual_path("M1")`` 都用它，保证既有行为逐字节不变。
 MANUAL_PATH = "dispatch/M1/manual.jsonl"
 MANUAL_PATH_PATTERN = "dispatch/{milestone}/manual.jsonl"

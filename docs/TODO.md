@@ -403,3 +403,22 @@ DRW-0002 T11 文案、`DRAWING.draft.md` 样例、引用链 cap 与引用边语�
 
 > 18 条评审发现的归责（哪些机器判 / 哪些归评审 / 哪些归开工终审）见
 > `dispatch/RUN3/findings-triage.md`。
+
+## M5B 修复轮与 M6（2026-11-09 定）
+
+> 操作员裁定：① **M6 收口按 B**——不补历史事件，等新派工里程碑落地后重派 DRW-0016 六任务再收口；
+> ② **M5–M6 之间新增独立里程碑 M5B（修复轮）**，只装 run3 实验发现的**非 review** 机器判据；
+> **M6 = review 端**，REQ 由操作员另行构思。`#06` 评审时序与 A3 签名权威移 M6，不进 rev29。
+> 全路线（R0 备料 → R1 rev29 建 M5B → R2 施工 → R3 收口 → R4 M6 → R5 M7 → R6 收口）、
+> rev29 需求清单与生效点见 `dispatch/M5B/PLAN.md`；本轮不改 PRD/账本。
+> **R0 已完成（2026-11-09）**：探针 `dispatch/M5B/probe/report.md`（15 图 × 8 判据）、
+> rev29 输入清单 `dispatch/M5B/rev29-inputs.md`；裁定：`#02` 走 A（扩 REQ-115 + AC-141，DRW-0016
+> 按特例等到 M6 重钉）、`#04` 承载缺口 = warning、探针已跑、施工由督导派 DSH 会话 + codex
+> `gpt-6-astra`/high 评审。下一步 R1（rev29 注册）。
+> **R1 已完成（2026-11-09）**：PRD rev29（seq214，prd_hash `be5724e2…`，123 REQ / 148 AC）、
+> ARCH rev15（seq215）、plan rev20（seq216，7 里程碑 / 123 REQ，新增 M5B）。
+> codex 四轮评审：v1 fail 7p1 → v2 fail 4p1 → v3 fail 1p1 → **v4 pass**；9 条并 7 条、`#09` 延 M6、
+> REQ-81 操作员豁免。全量 **2418 tests OK**；九道门 0；`claims --strict` 的 3 stale + 1 shape 是 HEAD
+> 存量（非本条改动）；`prd_revision scan` 剩 1 条授权已知 stale（DRW-0016，见 waivers）。
+> 报告：`dispatch/M5B/R1/report.md`。下一步 R2（按 DRW-0017 派工）。
+> 

@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "17218212b86b5331cd31f7e003da79a3f3972ca0f07848ef446015ed99237b0d",
+    "id": "MILESTONES",
+    "kind": "milestones",
+    "rev": 20
+  },
+  "at": "2026-11-09T20:16:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：里程碑计划 MILESTONES rev20 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/MILESTONES.rev20.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "rev20 新增 M5B 修复轮（REQ-117…123）、PRD rev29 / ARCH rev15 重钉；M6 的 review 范围未改。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M5B"
+}

@@ -53,7 +53,7 @@ ARCH_PIN_KEYS = frozenset(ARCH_PIN_REQUIRED)
 ARCH_PIN_SCHEMA_MESSAGE = "arch 是 codist/drawing@6 的 ARCH pin 字段，@1–@5 不接受"
 
 DRAWING_ID_PATTERN = r"DRW-\d{4}"
-MILESTONE_PATTERN = r"M\d{1,2}"
+MILESTONE_PATTERN = r"M\d{1,2}[A-Z]?"
 TASK_ID_PATTERN = r"T\d{2}"
 #: 跨图依赖写法 ``DRW-0002/T01``（REQ-36）。
 CROSS_DEPENDENCY_PATTERN = re.compile(r"^(DRW-\d{4})/(T\d{2})$")

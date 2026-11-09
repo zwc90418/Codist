@@ -1,0 +1,3878 @@
+{
+  "schema": "codist/prd-review@1",
+  "artifact": {
+    "kind": "prd",
+    "id": "PRD-0001",
+    "rev": 29,
+    "hash": "637db91aee075214c5f25d9fe658ff48a049ca1df3d1faeb0f24aa719c7412a3"
+  },
+  "reviewer": {
+    "by": "codex-independent-m5b-reviewer1",
+    "id": "codex-independent-m5b-reviewer1",
+    "role": "independent-reviewer",
+    "independence_declared": true,
+    "read_prd": true,
+    "read_first_extraction": true,
+    "declaration_scope": "???????? PRD ???????? git diff??????????????????????? PRD?rev29-inputs ? rev28 ????? true ??????????????? false?",
+    "scope": "M5B / PRD rev29 ???????????????? REQ-81 ?????"
+  },
+  "review": {
+    "role": "independent-reviewer",
+    "at": "2026-11-09T14:12:35.088792+08:00",
+    "conclusion": "fail",
+    "scope": {
+      "requirements": "REQ-01..REQ-125",
+      "acceptance": "AC-01..AC-150??? AC-141..150 ??????",
+      "focus": [
+        "REQ-115 ??? AC-141",
+        "REQ-117..125 ?????????????R1?R22",
+        "rev28?rev29 PRD / coverage / claims ?? diff",
+        "REQ-81 ????????"
+      ],
+      "exclusions": [
+        "?? tests.test_m5b_checks ????????R2 ?????????",
+        "?????????",
+        "????????????"
+      ]
+    },
+    "summary": "fail?p0=0?p1=7?p2=5?? rev28 ? RV-24/RV-50???? rev28 ??????????????????????????? 115 ? REQ ? AC-01..140?REQ-115 ???????????????????? 116 ??115 ?? REQ ?????? 33fabef73a59f58c37c00984c9a003c67562278cdbc67e59a148f624c9389c92?140 ?? AC ???? f2e18b42cf00cf7163080a796c2ee29185e1f082d1e41803f332e9ca0969245d????????????? version_comparison???? REQ ?????119/71 ?????123/120 ????????????123/113 ???????????REQ-81 ?????????",
+    "severity_counts": {
+      "p0": 0,
+      "p1": 7,
+      "p2": 5
+    },
+    "unresolved_count": 7,
+    "unresolved_count_basis": "?? rev28 ?????? p0+p1??? open issues ??? open_issue_count?",
+    "open_issue_count": 12,
+    "release_semantics": "fail ???? pass ???????????????????"
+  },
+  "atomicity": {
+    "basis": "? 115 ?????????? rev28?REQ-115 ???????????? statement/AC/source ????? REQ?split/merge ?? owner ?????????????",
+    "machine_candidate_count": 120,
+    "candidates": [
+      {
+        "req_id": "REQ-01",
+        "conclusion": "split",
+        "reason": "账本单写与派生状态属于同一真值边界；缓存失配重建另有恢复验收，应分开跟踪。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-02",
+        "conclusion": "keep",
+        "reason": "封套、闭集、签名时间例外与哈希共同定义事件格式，按一个协议维护。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-03",
+        "conclusion": "keep",
+        "reason": "准入与拒绝留痕共同形成一次能力判定的完整结果，统一能力表可承载。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-04",
+        "conclusion": "split",
+        "reason": "按序切段与冷启动恢复可独立验收；分别由追加路径和恢复路径承担。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-05",
+        "conclusion": "keep",
+        "reason": "路径、命令与哈希限制共同保证同提交换机后的可复现性。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-06",
+        "conclusion": "keep",
+        "reason": "合法出口、终态入口与依赖门槛共同构成一个集中状态机。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-07",
+        "conclusion": "keep",
+        "reason": "失败分档与阻塞码闭集是同一次失败裁决，不需另造停止机制。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-08",
+        "conclusion": "keep",
+        "reason": "重试计数、退避和单 tick 动作上限共同约束确定性调度。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-09",
+        "conclusion": "keep",
+        "reason": "requested/ended 配对定义一次派工事实与失败归因，不增加可写耗时。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-10",
+        "conclusion": "keep",
+        "reason": "note 的当前轮标志、唤醒与廉价轮询是同一通知通道的边界。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-11",
+        "conclusion": "split",
+        "reason": "judge 替换、常驻交接和证据分层可分别验收，保持 agent 判断与代码落账的边界。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-12",
+        "conclusion": "keep",
+        "reason": "三遍顺序及各自真相源共同规定一次评审协议。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-13",
+        "conclusion": "keep",
+        "reason": "项目确认清单与 rule 引用合法性属于同一 pass3 准入合同。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-14",
+        "conclusion": "keep",
+        "reason": "append-only 评审流水及可重建展示维护同一评审权威。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-15",
+        "conclusion": "keep",
+        "reason": "级别及跨门槛取高规则定义一套严重性分类。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-16",
+        "conclusion": "keep",
+        "reason": "改动集合与声明集合之差是同一越界判据，可集中计算。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-17",
+        "conclusion": "keep",
+        "reason": "检查输出、码闭集和失败无副作用共同定义评审 CLI 契约。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-18",
+        "conclusion": "split",
+        "reason": "p3 检索与 polish 派工、p2 修复或豁免是不同生命周期，应分别追踪。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-19",
+        "conclusion": "split",
+        "reason": "通道预算控制与 findings 争议升级可独立失败，适配调度与裁决应分责。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-20",
+        "conclusion": "split",
+        "reason": "划分建议、确认事实及出图准入可各自验收，不能用文件存在代替确认事件。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-21",
+        "conclusion": "keep",
+        "reason": "PRD/图纸分责与 scope 内追溯共同约束图纸的引用边界。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-22",
+        "conclusion": "keep",
+        "reason": "图级必填合同在统一 schema 中校验；签字以 REQ-109 的实际身份细化。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-23",
+        "conclusion": "keep",
+        "reason": "交付物、断言与本次 run 证据共同定义一个可核的任务完成声明。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-24",
+        "conclusion": "keep",
+        "reason": "结构短路及只读/正式模式是一个检查入口的行为合同。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-25",
+        "conclusion": "keep",
+        "reason": "闭集、fix 与收据一起维护错误码准入，不复制码表规模。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-26",
+        "conclusion": "keep",
+        "reason": "写权与历史不可变性可由注册器承担；快照保留按 REQ-86 的细化解释。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-27",
+        "conclusion": "split",
+        "reason": "规模预算、例外授权、代签范围及集成任务数量可分别验证，应独立列验收。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-28",
+        "conclusion": "keep",
+        "reason": "源锚点与 REQ 双向指认和未决一致性共同构成覆盖门。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-29",
+        "conclusion": "split",
+        "reason": "规则注入替换、doctor 漂移判定与授权开工各有独立失败路径。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-30",
+        "conclusion": "split",
+        "reason": "交付包装与 skill 分片加载约束分属安装和交互，可分别验收。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-31",
+        "conclusion": "keep",
+        "reason": "doctor 集中验证 skill 命令与真实入口一致，避免第二套环境判断。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-32",
+        "conclusion": "keep",
+        "reason": "next 统一派生阶段与路由，不保存第二份调度状态。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-33",
+        "conclusion": "keep",
+        "reason": "进度是 traces 的确定性展示投影，重建及过期检查是一份输出协议。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-34",
+        "conclusion": "keep",
+        "reason": "受理后冻结和未完成任务的合法退出共同定义 revision 兼容性。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-35",
+        "conclusion": "keep",
+        "reason": "scope 变更与去向记录约束同一次范围迁移，保持已受理引用不丢失。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-36",
+        "conclusion": "split",
+        "reason": "跨图依赖与选择新图/现行图的变更策略可分别验收，交给依赖检查和治理层。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-37",
+        "conclusion": "keep",
+        "reason": "历史 pin 与影响集合约束同一次 PRD 升版的兼容边界。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-38",
+        "conclusion": "keep",
+        "reason": "repair 差集、能力范围和追加新版本是一条原子治理操作。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-39",
+        "conclusion": "keep",
+        "reason": "任务数、轮数与改图次数同属运行预算表，授权调整不回溯。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-40",
+        "conclusion": "keep",
+        "reason": "两类 skipped 与依赖改指共同定义跳过/恢复状态转换。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-41",
+        "conclusion": "keep",
+        "reason": "术语字段及来源共同定义词汇合同，可在源解析层统一验证。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-42",
+        "conclusion": "split",
+        "reason": "必填字段需求归属、red 证据和 prerequisite 闭集是独立关系判据。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-43",
+        "conclusion": "keep",
+        "reason": "入口、模块与 wiring 的可达及属主关系构成同一接线一致性门。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-44",
+        "conclusion": "keep",
+        "reason": "独立干跑及缺口处置是签署的前置证据，不应进入被签内容。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-45",
+        "conclusion": "keep",
+        "reason": "baseline 任务补证据而不改实现，仍走统一受理流程。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-46",
+        "conclusion": "keep",
+        "reason": "起终状态与 after 定义里程碑依赖顺序，可由计划层承担。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-47",
+        "conclusion": "keep",
+        "reason": "唯一段读取面隐藏分段并拒绝结构损坏，不承担哈希验链职责。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-48",
+        "conclusion": "keep",
+        "reason": "恢复事件的能力和幂等键共同约束一次恢复事实。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-49",
+        "conclusion": "split",
+        "reason": "安装可用性与 package_installed 谓词扩展可独立验证。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-50",
+        "conclusion": "keep",
+        "reason": "空 current 与缺账本的分界完整定义 rotate 空操作。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-51",
+        "conclusion": "split",
+        "reason": "import_only 内容约束与测试属主派生是两个独立的越界例外规则。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-52",
+        "conclusion": "keep",
+        "reason": "闭集引用存在性是声明名称检查；与 REQ-53 共用来源但对象不同，不合并。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-53",
+        "conclusion": "keep",
+        "reason": "验收命令解析是消费者可达性检查，与 REQ-52 的枚举名称检查分开保留。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-54",
+        "conclusion": "keep",
+        "reason": "结构损坏统一向 CLI 映射为业务拒绝，读取路径不得借机修复。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-55",
+        "conclusion": "keep",
+        "reason": "DSH 适配器承担认证、会话与错误映射，凭据只驻内存。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-56",
+        "conclusion": "keep",
+        "reason": "L0/L1/L2 是同一收口事实的联合前置条件，digest 与冻结随提交产生。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-57",
+        "conclusion": "keep",
+        "reason": "问题关闭或可核债务是一条收口清偿规则，不另造评审状态。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-58",
+        "conclusion": "keep",
+        "reason": "跨 authority 的解析归属由声明表达，多跳的进一步细化遵循 REQ-90。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-59",
+        "conclusion": "split",
+        "reason": "真实宿主只读自检与 doctor 凭据形状探测分别有集成和环境验收。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-60",
+        "conclusion": "keep",
+        "reason": "锚点单调、显式退役与正文保留共同定义来源历史兼容性。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-61",
+        "conclusion": "split",
+        "reason": "声明闭集、属主派生、缺口裁决和八问是相互配合但可独立失败的检查。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-62",
+        "conclusion": "split",
+        "reason": "交付物回指与步骤执行 AC 是两种生产证据，cases 覆盖由 REQ-116 补齐。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-63",
+        "conclusion": "keep",
+        "reason": "能力基线与新增判定及 infrastructure 上限共同实现棘轮，不全仓一次性豁免。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-64",
+        "conclusion": "keep",
+        "reason": "同一可解析判据由 PRD 告警和出图/收口阻断消费者按阶段使用。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-65",
+        "conclusion": "keep",
+        "reason": "三向闭包共同定义 L0 覆盖完整性，不能分开放行。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-66",
+        "conclusion": "keep",
+        "reason": "七类变化与影响求交共同定义一次 PRD 变更的下游影响。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-67",
+        "conclusion": "keep",
+        "reason": "生成器只提候选，正式校验器独占判绿，避免双重门禁权威。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-68",
+        "conclusion": "keep",
+        "reason": "评估器读现成产物并输出确定性差距，保持度量与写操作边界。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-69",
+        "conclusion": "split",
+        "reason": "六条声明事实检查已明确各自独立，分别验收但共享声明上下文。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-70",
+        "conclusion": "keep",
+        "reason": "正文摘要和行区间让锚点内容变化可判，不以标题相同冒充不变。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-71",
+        "conclusion": "keep",
+        "reason": "生产/消费 DAG 的多种反例共同验证产物闭包，旧 schema 只读兼容。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-72",
+        "conclusion": "split",
+        "reason": "各制品 agent 评审与结论归宿可独立验收，机械字段门不代替语义评审。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-73",
+        "conclusion": "split",
+        "reason": "图纸收口冻结与写权移交分别有生命周期和能力边界。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-74",
+        "conclusion": "keep",
+        "reason": "重开、限定 repair 与再收口构成一次有授权的生命周期转换。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-75",
+        "conclusion": "keep",
+        "reason": "退出码及 stderr 首行码共同定义命令证据结果。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-76",
+        "conclusion": "split",
+        "reason": "条款抽取、双向唯一认领与存量回填可独立验收，分别留下覆盖证据。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-77",
+        "conclusion": "split",
+        "reason": "结构重复的拒绝与近似重复的人审处置是不同判定路径。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-78",
+        "conclusion": "split",
+        "reason": "候选生成与逐条裁决分别由机器和评审承担，不应互相冒充。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-79",
+        "conclusion": "split",
+        "reason": "架构语义契合与引用存在性分别由评审和检查器负责。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-80",
+        "conclusion": "split",
+        "reason": "中间能力归宿登记、产物闭包对账和报告展示可分别验收。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-81",
+        "conclusion": "keep",
+        "reason": "盲抽取独立声明、差异处置与注册前时间关系组成一条证据链。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-82",
+        "conclusion": "split",
+        "reason": "ARCH 注册、下游 pin 与 minimal 资格及失效传播可各自验收。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-83",
+        "conclusion": "split",
+        "reason": "现状证据真实性与目标迁移/退役计划独立成立，不以计划冒充现状。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-84",
+        "conclusion": "split",
+        "reason": "质量预算校准与注入时钟的确定性是两类可测约束。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-85",
+        "conclusion": "split",
+        "reason": "模块层归属、注入上下文和组件反例各自可验证；层闭集以 REQ-94 细化。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-86",
+        "conclusion": "split",
+        "reason": "不可清理快照、提交点和索引重建分属存储与故障窗口，应分别留收据。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-87",
+        "conclusion": "split",
+        "reason": "CAS 临界区、digest 绑 head 与 worker inbox 可分别做竞态和越权验证。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-88",
+        "conclusion": "split",
+        "reason": "ADR、证据评审、影响传播与规模债逾期为独立治理约束。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-89",
+        "conclusion": "split",
+        "reason": "领域问答与推荐成本卡、复杂模式准入和 minimal 资格有不同反例。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-90",
+        "conclusion": "keep",
+        "reason": "有序多跳解析链的长度、顺序、去重及属主共同定义合法链。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-91",
+        "conclusion": "keep",
+        "reason": "ARCH pin、生效范围及 hold 是一次里程碑确认的联合条件。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-92",
+        "conclusion": "keep",
+        "reason": "十一项决定或 na 是同一选型记录的完备性字段。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-93",
+        "conclusion": "keep",
+        "reason": "候选与退出成本等字段共同支持一项复用决定，保留被否方案。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-94",
+        "conclusion": "keep",
+        "reason": "项目声明层及依赖规则构成合法层集合，不强迫其他项目沿用六层。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-95",
+        "conclusion": "split",
+        "reason": "签字授权合法性与签字排除内容哈希可独立测试。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-96",
+        "conclusion": "split",
+        "reason": "离线历史重建与回滚新版本及 stale 语义需要不同故障样例。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-97",
+        "conclusion": "split",
+        "reason": "版本对影响记录与机器候选下界可分别验证，但必须共享同一 diff。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-98",
+        "conclusion": "split",
+        "reason": "阻塞矩阵、解除通道和复验债务可独立验收，授权单任务不清除 hold。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-99",
+        "conclusion": "split",
+        "reason": "规模提示推导与工程切分/架构准入分别属于估算和确认。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-100",
+        "conclusion": "split",
+        "reason": "占位完整性、当前会话唤醒与历史债务清单可分别验收；不新增宿主会话。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-101",
+        "conclusion": "split",
+        "reason": "多种 schema 迁移与错误码变异、影响矩阵各自需要独立收据。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-102",
+        "conclusion": "keep",
+        "reason": "只读 next 的阶段建议与一次列全缺口是同一次预检输出。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-103",
+        "conclusion": "keep",
+        "reason": "空骨架初始化和重复不覆盖共同定义安全幂等入口。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-104",
+        "conclusion": "keep",
+        "reason": "统一入口与模块入口的语义/退出码一致性可做消费者对比。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-105",
+        "conclusion": "keep",
+        "reason": "重算摘要、不改内容与幂等构成一次确认事务。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-106",
+        "conclusion": "keep",
+        "reason": "增量合并保护既有判定，reset 作为显式例外共同定义更新操作。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-107",
+        "conclusion": "keep",
+        "reason": "确定性 diff 经 scope 求下界是一条完整影响候选算法。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-108",
+        "conclusion": "keep",
+        "reason": "记录必填及放行结论是同一审核协议；pass-with-notes 不冒充 pass。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-109",
+        "conclusion": "keep",
+        "reason": "四种角色分离与字段绑定共同保证签名主体可核。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-110",
+        "conclusion": "keep",
+        "reason": "waiver 与 grant 各有明确事件，授权来源和到期共同定义可核豁免。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-111",
+        "conclusion": "keep",
+        "reason": "重签、旧签名历史与同内容幂等组成一次合法版本重签操作。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-112",
+        "conclusion": "keep",
+        "reason": "缺源码也拒绝是可解析门的 fail-closed 边界，复用同一解析器。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-113",
+        "conclusion": "keep",
+        "reason": "模块声明与任务生产两个方向一起保证入口有合法生产者。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-114",
+        "conclusion": "split",
+        "reason": "下游历史 pin、里程碑三方 pin 与 PRD 自身锚点基线是三个消费阶段。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-115",
+        "conclusion": "split",
+        "reason": "cases ???command/manual ?????????????????????? split ????????????????????????? M5B-R1-10?",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "???????????????",
+        "review_basis": "?????? REQ-115",
+        "issue_refs": [
+          "M5B-R1-10"
+        ]
+      },
+      {
+        "req_id": "REQ-116",
+        "conclusion": "split",
+        "reason": "动态逐 case 执行和静态步骤覆盖属于不同阶段，保留边界并分别验收。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。",
+        "review_basis": "?? rev28????? REQ ????????"
+      },
+      {
+        "req_id": "REQ-117",
+        "conclusion": "split",
+        "reason": "?????????????????????????????? REQ-42???????????? AC ???",
+        "issue_refs": [
+          "M5B-R1-02"
+        ],
+        "review_basis": "????????",
+        "owner": "supervisor",
+        "due": "rev29 ???????",
+        "disposition": "tracked_debt"
+      },
+      {
+        "req_id": "REQ-118",
+        "conclusion": "keep",
+        "reason": "???? REQ ????????? REQ ?????? warning ?????????????? REQ-62 ?????? req_refs??? REQ-92 ?????",
+        "issue_refs": [],
+        "review_basis": "????????"
+      },
+      {
+        "req_id": "REQ-119",
+        "conclusion": "merge",
+        "reason": "???????????????/???????? REQ-71/62 ???????????????????????",
+        "issue_refs": [
+          "M5B-R1-03"
+        ],
+        "review_basis": "????????",
+        "owner": "supervisor",
+        "due": "rev29 ???????",
+        "disposition": "tracked_debt"
+      },
+      {
+        "req_id": "REQ-120",
+        "conclusion": "keep",
+        "reason": "???????????????????????? REQ-43 ????????/??/????? REQ-71 ?????????????????????",
+        "issue_refs": [
+          "M5B-R1-04",
+          "M5B-R1-07"
+        ],
+        "review_basis": "????????"
+      },
+      {
+        "req_id": "REQ-121",
+        "conclusion": "split",
+        "reason": "ARCH ????????????????????? REQ-92/93 ???????????",
+        "issue_refs": [
+          "M5B-R1-05"
+        ],
+        "review_basis": "????????",
+        "owner": "supervisor",
+        "due": "rev29 ???????",
+        "disposition": "tracked_debt"
+      },
+      {
+        "req_id": "REQ-122",
+        "conclusion": "keep",
+        "reason": "?????????????????????????????????????????? REQ-39 ???? REQ-52 ????????????",
+        "issue_refs": [
+          "M5B-R1-06"
+        ],
+        "review_basis": "????????"
+      },
+      {
+        "req_id": "REQ-123",
+        "conclusion": "merge",
+        "reason": "??/????????? REQ-120 ???????????? REQ-113 ???/??????????? created ?????????????",
+        "issue_refs": [
+          "M5B-R1-07"
+        ],
+        "review_basis": "????????",
+        "owner": "supervisor",
+        "due": "rev29 ???????",
+        "disposition": "tracked_debt"
+      },
+      {
+        "req_id": "REQ-124",
+        "conclusion": "keep",
+        "reason": "??????????????????????REQ-58/90 ????REQ-59 ??????REQ-43 ?????????????????",
+        "issue_refs": [
+          "M5B-R1-08"
+        ],
+        "review_basis": "????????"
+      },
+      {
+        "req_id": "REQ-125",
+        "conclusion": "keep",
+        "reason": "touches ????????????REQ-61 ???????????????????????????????????",
+        "issue_refs": [
+          "M5B-R1-09"
+        ],
+        "review_basis": "????????"
+      }
+    ]
+  },
+  "architecture": {
+    "basis": [
+      "AGENTS.md#?????M1 + R1?R22?",
+      "arch/ARCH-0001.rev14.md",
+      "src/codist/drawing_artifact.py",
+      "src/codist/drawing_relations.py",
+      "src/codist/arch_schema.py",
+      "src/codist/drawing_arch.py"
+    ],
+    "scope_note": "? 115 ??? rev28 ????????????????? rev14 ???????????????????????????CLI ?????????/??/?????fit ???????? AC ???rejected ????????????????",
+    "verdicts": [
+      {
+        "req_id": "REQ-01",
+        "rules": [
+          "R4",
+          "R11",
+          "R18"
+        ],
+        "conclusion": "fit",
+        "reason": "账本单写与派生状态属于同一真值边界；缓存失配重建另有恢复验收，应分开跟踪。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-02",
+        "rules": [
+          "R5",
+          "R12",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "封套、闭集、签名时间例外与哈希共同定义事件格式，按一个协议维护。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-03",
+        "rules": [
+          "R3",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "准入与拒绝留痕共同形成一次能力判定的完整结果，统一能力表可承载。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-04",
+        "rules": [
+          "R19",
+          "R21",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "按序切段与冷启动恢复可独立验收；分别由追加路径和恢复路径承担。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-05",
+        "rules": [
+          "R4",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "路径、命令与哈希限制共同保证同提交换机后的可复现性。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-06",
+        "rules": [
+          "R11",
+          "R19"
+        ],
+        "conclusion": "fit",
+        "reason": "合法出口、终态入口与依赖门槛共同构成一个集中状态机。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-07",
+        "rules": [
+          "R6",
+          "R19"
+        ],
+        "conclusion": "fit",
+        "reason": "失败分档与阻塞码闭集是同一次失败裁决，不需另造停止机制。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-08",
+        "rules": [
+          "R11",
+          "R13",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "重试计数、退避和单 tick 动作上限共同约束确定性调度。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-09",
+        "rules": [
+          "R6",
+          "R8"
+        ],
+        "conclusion": "fit",
+        "reason": "requested/ended 配对定义一次派工事实与失败归因，不增加可写耗时。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-10",
+        "rules": [
+          "R8",
+          "R21"
+        ],
+        "conclusion": "fit",
+        "reason": "note 的当前轮标志、唤醒与廉价轮询是同一通知通道的边界。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-11",
+        "rules": [
+          "R3",
+          "R8",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "judge 替换、常驻交接和证据分层可分别验收，保持 agent 判断与代码落账的边界。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-12",
+        "rules": [
+          "R3",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "三遍顺序及各自真相源共同规定一次评审协议。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-13",
+        "rules": [
+          "R4",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "项目确认清单与 rule 引用合法性属于同一 pass3 准入合同。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-14",
+        "rules": [
+          "R4",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "append-only 评审流水及可重建展示维护同一评审权威。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-15",
+        "rules": [
+          "R6",
+          "R11"
+        ],
+        "conclusion": "fit",
+        "reason": "级别及跨门槛取高规则定义一套严重性分类。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-16",
+        "rules": [
+          "R3",
+          "R16"
+        ],
+        "conclusion": "fit",
+        "reason": "改动集合与声明集合之差是同一越界判据，可集中计算。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-17",
+        "rules": [
+          "R6",
+          "R14",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "检查输出、码闭集和失败无副作用共同定义评审 CLI 契约。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-18",
+        "rules": [
+          "R11",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "p3 检索与 polish 派工、p2 修复或豁免是不同生命周期，应分别追踪。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-19",
+        "rules": [
+          "R6",
+          "R19",
+          "R21"
+        ],
+        "conclusion": "fit",
+        "reason": "通道预算控制与 findings 争议升级可独立失败，适配调度与裁决应分责。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-20",
+        "rules": [
+          "R3",
+          "R11",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "划分建议、确认事实及出图准入可各自验收，不能用文件存在代替确认事件。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-21",
+        "rules": [
+          "R3",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "PRD/图纸分责与 scope 内追溯共同约束图纸的引用边界。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-22",
+        "rules": [
+          "R5",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "图级必填合同在统一 schema 中校验；签字以 REQ-109 的实际身份细化。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-23",
+        "rules": [
+          "R5",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "交付物、断言与本次 run 证据共同定义一个可核的任务完成声明。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-24",
+        "rules": [
+          "R6",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "结构短路及只读/正式模式是一个检查入口的行为合同。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-25",
+        "rules": [
+          "R4",
+          "R14"
+        ],
+        "conclusion": "fit",
+        "reason": "闭集、fix 与收据一起维护错误码准入，不复制码表规模。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-26",
+        "rules": [
+          "R4",
+          "R12"
+        ],
+        "conclusion": "fit",
+        "reason": "写权与历史不可变性可由注册器承担；快照保留按 REQ-86 的细化解释。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-27",
+        "rules": [
+          "R1",
+          "R20",
+          "R21"
+        ],
+        "conclusion": "fit",
+        "reason": "规模预算、例外授权、代签范围及集成任务数量可分别验证，应独立列验收。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-28",
+        "rules": [
+          "R4",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "源锚点与 REQ 双向指认和未决一致性共同构成覆盖门。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-29",
+        "rules": [
+          "R9",
+          "R13",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "规则注入替换、doctor 漂移判定与授权开工各有独立失败路径。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-30",
+        "rules": [
+          "R1",
+          "R3"
+        ],
+        "conclusion": "fit",
+        "reason": "交付包装与 skill 分片加载约束分属安装和交互，可分别验收。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-31",
+        "rules": [
+          "R13",
+          "R14"
+        ],
+        "conclusion": "fit",
+        "reason": "doctor 集中验证 skill 命令与真实入口一致，避免第二套环境判断。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-32",
+        "rules": [
+          "R3",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "next 统一派生阶段与路由，不保存第二份调度状态。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-33",
+        "rules": [
+          "R4",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "进度是 traces 的确定性展示投影，重建及过期检查是一份输出协议。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-34",
+        "rules": [
+          "R11",
+          "R12"
+        ],
+        "conclusion": "fit",
+        "reason": "受理后冻结和未完成任务的合法退出共同定义 revision 兼容性。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-35",
+        "rules": [
+          "R9",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "scope 变更与去向记录约束同一次范围迁移，保持已受理引用不丢失。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-36",
+        "rules": [
+          "R2",
+          "R16"
+        ],
+        "conclusion": "fit",
+        "reason": "跨图依赖与选择新图/现行图的变更策略可分别验收，交给依赖检查和治理层。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-37",
+        "rules": [
+          "R9",
+          "R12"
+        ],
+        "conclusion": "fit",
+        "reason": "历史 pin 与影响集合约束同一次 PRD 升版的兼容边界。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-38",
+        "rules": [
+          "R7",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "repair 差集、能力范围和追加新版本是一条原子治理操作。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-39",
+        "rules": [
+          "R13",
+          "R21"
+        ],
+        "conclusion": "fit",
+        "reason": "任务数、轮数与改图次数同属运行预算表，授权调整不回溯。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-40",
+        "rules": [
+          "R11"
+        ],
+        "conclusion": "fit",
+        "reason": "两类 skipped 与依赖改指共同定义跳过/恢复状态转换。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-41",
+        "rules": [
+          "R4",
+          "R5"
+        ],
+        "conclusion": "fit",
+        "reason": "术语字段及来源共同定义词汇合同，可在源解析层统一验证。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-42",
+        "rules": [
+          "R5",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "必填字段需求归属、red 证据和 prerequisite 闭集是独立关系判据。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-43",
+        "rules": [
+          "R2",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "入口、模块与 wiring 的可达及属主关系构成同一接线一致性门。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-44",
+        "rules": [
+          "R15",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "独立干跑及缺口处置是签署的前置证据，不应进入被签内容。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-45",
+        "rules": [
+          "R15",
+          "R16"
+        ],
+        "conclusion": "fit",
+        "reason": "baseline 任务补证据而不改实现，仍走统一受理流程。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-46",
+        "rules": [
+          "R11",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "起终状态与 after 定义里程碑依赖顺序，可由计划层承担。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-47",
+        "rules": [
+          "R3",
+          "R6"
+        ],
+        "conclusion": "fit",
+        "reason": "唯一段读取面隐藏分段并拒绝结构损坏，不承担哈希验链职责。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-48",
+        "rules": [
+          "R7",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "恢复事件的能力和幂等键共同约束一次恢复事实。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-49",
+        "rules": [
+          "R13",
+          "R14"
+        ],
+        "conclusion": "fit",
+        "reason": "安装可用性与 package_installed 谓词扩展可独立验证。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-50",
+        "rules": [
+          "R7",
+          "R19"
+        ],
+        "conclusion": "fit",
+        "reason": "空 current 与缺账本的分界完整定义 rotate 空操作。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-51",
+        "rules": [
+          "R3",
+          "R16"
+        ],
+        "conclusion": "fit",
+        "reason": "import_only 内容约束与测试属主派生是两个独立的越界例外规则。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-52",
+        "rules": [
+          "R4",
+          "R6"
+        ],
+        "conclusion": "fit",
+        "reason": "闭集引用存在性是声明名称检查；与 REQ-53 共用来源但对象不同，不合并。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-53",
+        "rules": [
+          "R6",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "验收命令解析是消费者可达性检查，与 REQ-52 的枚举名称检查分开保留。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-54",
+        "rules": [
+          "R3",
+          "R6",
+          "R19"
+        ],
+        "conclusion": "fit",
+        "reason": "结构损坏统一向 CLI 映射为业务拒绝，读取路径不得借机修复。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-55",
+        "rules": [
+          "R6",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "DSH 适配器承担认证、会话与错误映射，凭据只驻内存。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-56",
+        "rules": [
+          "R7",
+          "R11",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "L0/L1/L2 是同一收口事实的联合前置条件，digest 与冻结随提交产生。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-57",
+        "rules": [
+          "R11",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "问题关闭或可核债务是一条收口清偿规则，不另造评审状态。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-58",
+        "rules": [
+          "R3",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "跨 authority 的解析归属由声明表达，多跳的进一步细化遵循 REQ-90。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-59",
+        "rules": [
+          "R15",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "真实宿主只读自检与 doctor 凭据形状探测分别有集成和环境验收。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-60",
+        "rules": [
+          "R9",
+          "R12"
+        ],
+        "conclusion": "fit",
+        "reason": "锚点单调、显式退役与正文保留共同定义来源历史兼容性。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-61",
+        "rules": [
+          "R3",
+          "R5",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "声明闭集、属主派生、缺口裁决和八问是相互配合但可独立失败的检查。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-62",
+        "rules": [
+          "R3",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "交付物回指与步骤执行 AC 是两种生产证据，cases 覆盖由 REQ-116 补齐。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-63",
+        "rules": [
+          "R1",
+          "R9"
+        ],
+        "conclusion": "fit",
+        "reason": "能力基线与新增判定及 infrastructure 上限共同实现棘轮，不全仓一次性豁免。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-64",
+        "rules": [
+          "R6",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "同一可解析判据由 PRD 告警和出图/收口阻断消费者按阶段使用。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-65",
+        "rules": [
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "三向闭包共同定义 L0 覆盖完整性，不能分开放行。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-66",
+        "rules": [
+          "R9",
+          "R12"
+        ],
+        "conclusion": "fit",
+        "reason": "七类变化与影响求交共同定义一次 PRD 变更的下游影响。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-67",
+        "rules": [
+          "R3",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "生成器只提候选，正式校验器独占判绿，避免双重门禁权威。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-68",
+        "rules": [
+          "R3",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "评估器读现成产物并输出确定性差距，保持度量与写操作边界。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-69",
+        "rules": [
+          "R3",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "六条声明事实检查已明确各自独立，分别验收但共享声明上下文。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-70",
+        "rules": [
+          "R9",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "正文摘要和行区间让锚点内容变化可判，不以标题相同冒充不变。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-71",
+        "rules": [
+          "R2",
+          "R12",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "生产/消费 DAG 的多种反例共同验证产物闭包，旧 schema 只读兼容。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-72",
+        "rules": [
+          "R3",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "各制品 agent 评审与结论归宿可独立验收，机械字段门不代替语义评审。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-73",
+        "rules": [
+          "R3",
+          "R11",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "图纸收口冻结与写权移交分别有生命周期和能力边界。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-74",
+        "rules": [
+          "R7",
+          "R11",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "重开、限定 repair 与再收口构成一次有授权的生命周期转换。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-75",
+        "rules": [
+          "R5",
+          "R6"
+        ],
+        "conclusion": "fit",
+        "reason": "退出码及 stderr 首行码共同定义命令证据结果。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-76",
+        "rules": [
+          "R9",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "条款抽取、双向唯一认领与存量回填可独立验收，分别留下覆盖证据。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-77",
+        "rules": [
+          "R4",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "结构重复的拒绝与近似重复的人审处置是不同判定路径。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-78",
+        "rules": [
+          "R3",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "候选生成与逐条裁决分别由机器和评审承担，不应互相冒充。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-79",
+        "rules": [
+          "R2",
+          "R16"
+        ],
+        "conclusion": "fit",
+        "reason": "架构语义契合与引用存在性分别由评审和检查器负责。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-80",
+        "rules": [
+          "R3",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "中间能力归宿登记、产物闭包对账和报告展示可分别验收。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-81",
+        "rules": [
+          "R15",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "盲抽取独立声明、差异处置与注册前时间关系组成一条证据链。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-82",
+        "rules": [
+          "R2",
+          "R12"
+        ],
+        "conclusion": "fit",
+        "reason": "ARCH 注册、下游 pin 与 minimal 资格及失效传播可各自验收。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-83",
+        "rules": [
+          "R9",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "现状证据真实性与目标迁移/退役计划独立成立，不以计划冒充现状。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-84",
+        "rules": [
+          "R21",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "质量预算校准与注入时钟的确定性是两类可测约束。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-85",
+        "rules": [
+          "R2",
+          "R3",
+          "R16"
+        ],
+        "conclusion": "fit",
+        "reason": "模块层归属、注入上下文和组件反例各自可验证；层闭集以 REQ-94 细化。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-86",
+        "rules": [
+          "R4",
+          "R7",
+          "R19"
+        ],
+        "conclusion": "fit",
+        "reason": "不可清理快照、提交点和索引重建分属存储与故障窗口，应分别留收据。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-87",
+        "rules": [
+          "R7",
+          "R18"
+        ],
+        "conclusion": "fit",
+        "reason": "CAS 临界区、digest 绑 head 与 worker inbox 可分别做竞态和越权验证。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-88",
+        "rules": [
+          "R1",
+          "R9",
+          "R10"
+        ],
+        "conclusion": "fit",
+        "reason": "ADR、证据评审、影响传播与规模债逾期为独立治理约束。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-89",
+        "rules": [
+          "R10",
+          "R16"
+        ],
+        "conclusion": "fit",
+        "reason": "领域问答与推荐成本卡、复杂模式准入和 minimal 资格有不同反例。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-90",
+        "rules": [
+          "R2",
+          "R3",
+          "R21"
+        ],
+        "conclusion": "fit",
+        "reason": "有序多跳解析链的长度、顺序、去重及属主共同定义合法链。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-91",
+        "rules": [
+          "R7",
+          "R12"
+        ],
+        "conclusion": "fit",
+        "reason": "ARCH pin、生效范围及 hold 是一次里程碑确认的联合条件。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-92",
+        "rules": [
+          "R3",
+          "R5"
+        ],
+        "conclusion": "fit",
+        "reason": "十一项决定或 na 是同一选型记录的完备性字段。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-93",
+        "rules": [
+          "R9",
+          "R10"
+        ],
+        "conclusion": "fit",
+        "reason": "候选与退出成本等字段共同支持一项复用决定，保留被否方案。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-94",
+        "rules": [
+          "R2",
+          "R5"
+        ],
+        "conclusion": "fit",
+        "reason": "项目声明层及依赖规则构成合法层集合，不强迫其他项目沿用六层。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-95",
+        "rules": [
+          "R7",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "签字授权合法性与签字排除内容哈希可独立测试。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-96",
+        "rules": [
+          "R9",
+          "R12",
+          "R19"
+        ],
+        "conclusion": "fit",
+        "reason": "离线历史重建与回滚新版本及 stale 语义需要不同故障样例。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-97",
+        "rules": [
+          "R7",
+          "R12",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "版本对影响记录与机器候选下界可分别验证，但必须共享同一 diff。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-98",
+        "rules": [
+          "R9",
+          "R11",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "阻塞矩阵、解除通道和复验债务可独立验收，授权单任务不清除 hold。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-99",
+        "rules": [
+          "R16",
+          "R21"
+        ],
+        "conclusion": "fit",
+        "reason": "规模提示推导与工程切分/架构准入分别属于估算和确认。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-100",
+        "rules": [
+          "R8",
+          "R9"
+        ],
+        "conclusion": "fit",
+        "reason": "占位完整性、当前会话唤醒与历史债务清单可分别验收；不新增宿主会话。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-101",
+        "rules": [
+          "R12",
+          "R14",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "多种 schema 迁移与错误码变异、影响矩阵各自需要独立收据。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-102",
+        "rules": [
+          "R3",
+          "R6",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "只读 next 的阶段建议与一次列全缺口是同一次预检输出。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-103",
+        "rules": [
+          "R7",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "空骨架初始化和重复不覆盖共同定义安全幂等入口。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-104",
+        "rules": [
+          "R13",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "统一入口与模块入口的语义/退出码一致性可做消费者对比。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-105",
+        "rules": [
+          "R7",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "重算摘要、不改内容与幂等构成一次确认事务。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-106",
+        "rules": [
+          "R7",
+          "R9"
+        ],
+        "conclusion": "fit",
+        "reason": "增量合并保护既有判定，reset 作为显式例外共同定义更新操作。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-107",
+        "rules": [
+          "R9",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "确定性 diff 经 scope 求下界是一条完整影响候选算法。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-108",
+        "rules": [
+          "R6",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "记录必填及放行结论是同一审核协议；pass-with-notes 不冒充 pass。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-109",
+        "rules": [
+          "R5",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "四种角色分离与字段绑定共同保证签名主体可核。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-110",
+        "rules": [
+          "R7",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "waiver 与 grant 各有明确事件，授权来源和到期共同定义可核豁免。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-111",
+        "rules": [
+          "R7",
+          "R9"
+        ],
+        "conclusion": "fit",
+        "reason": "重签、旧签名历史与同内容幂等组成一次合法版本重签操作。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-112",
+        "rules": [
+          "R6",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "缺源码也拒绝是可解析门的 fail-closed 边界，复用同一解析器。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-113",
+        "rules": [
+          "R3",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "模块声明与任务生产两个方向一起保证入口有合法生产者。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-114",
+        "rules": [
+          "R9",
+          "R12"
+        ],
+        "conclusion": "fit",
+        "reason": "下游历史 pin、里程碑三方 pin 与 PRD 自身锚点基线是三个消费阶段。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-115",
+        "rules": [
+          "R3",
+          "R5",
+          "R12",
+          "R15",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "?? schema ??? command/manual ?????????????????????????????/? manual ???",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "????",
+        "issue_refs": [
+          "M5B-R1-10"
+        ]
+      },
+      {
+        "req_id": "REQ-116",
+        "rules": [
+          "R3",
+          "R15",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "动态逐 case 执行和静态步骤覆盖属于不同阶段，保留边界并分别验收。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_basis": "?? rev28??? REQ ????"
+      },
+      {
+        "req_id": "REQ-117",
+        "rules": [
+          "R3",
+          "R5",
+          "R15"
+        ],
+        "conclusion": "rejected",
+        "reason": "????????? schema ??????????????????????????",
+        "issue_refs": [
+          "M5B-R1-02"
+        ],
+        "meaning": "??????????????????????",
+        "debt": {
+          "owner": "supervisor",
+          "due": "rev29 ???????",
+          "reason": "????? issue_refs ??????"
+        }
+      },
+      {
+        "req_id": "REQ-118",
+        "rules": [
+          "R3",
+          "R5",
+          "R12",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "??????????? PRD ? REQ ???????? warning ????? block ???????? schema ????????",
+        "issue_refs": [],
+        "meaning": "??????????????????????"
+      },
+      {
+        "req_id": "REQ-119",
+        "rules": [
+          "R3",
+          "R4",
+          "R9",
+          "R12"
+        ],
+        "conclusion": "fit",
+        "reason": "?? REQ-71 producer_index????????????????????????????",
+        "issue_refs": [
+          "M5B-R1-03"
+        ],
+        "meaning": "??????????????????????"
+      },
+      {
+        "req_id": "REQ-120",
+        "rules": [
+          "R2",
+          "R3",
+          "R9",
+          "R15",
+          "R22"
+        ],
+        "conclusion": "rejected",
+        "reason": "?? created ??? authority/???????????????????????????????",
+        "issue_refs": [
+          "M5B-R1-04"
+        ],
+        "meaning": "??????????????????????",
+        "debt": {
+          "owner": "supervisor",
+          "due": "rev29 ???????",
+          "reason": "????? issue_refs ??????"
+        }
+      },
+      {
+        "req_id": "REQ-121",
+        "rules": [
+          "R3",
+          "R4",
+          "R10",
+          "R12"
+        ],
+        "conclusion": "fit",
+        "reason": "????? ARCH ?????????????????????? chosen ????????????",
+        "issue_refs": [
+          "M5B-R1-05"
+        ],
+        "meaning": "??????????????????????"
+      },
+      {
+        "req_id": "REQ-122",
+        "rules": [
+          "R4",
+          "R5",
+          "R22"
+        ],
+        "conclusion": "rejected",
+        "reason": "????????????????????/????????????????",
+        "issue_refs": [
+          "M5B-R1-06"
+        ],
+        "meaning": "??????????????????????",
+        "debt": {
+          "owner": "supervisor",
+          "due": "rev29 ???????",
+          "reason": "????? issue_refs ??????"
+        }
+      },
+      {
+        "req_id": "REQ-123",
+        "rules": [
+          "R3",
+          "R4",
+          "R5",
+          "R15"
+        ],
+        "conclusion": "rejected",
+        "reason": "?????????????/???????? REQ-113 ??????????????",
+        "issue_refs": [
+          "M5B-R1-07"
+        ],
+        "meaning": "??????????????????????",
+        "debt": {
+          "owner": "supervisor",
+          "due": "rev29 ???????",
+          "reason": "????? issue_refs ??????"
+        }
+      },
+      {
+        "req_id": "REQ-124",
+        "rules": [
+          "R2",
+          "R3",
+          "R15"
+        ],
+        "conclusion": "rejected",
+        "reason": "?? main ?????????????????????????????????????",
+        "issue_refs": [
+          "M5B-R1-08"
+        ],
+        "meaning": "??????????????????????",
+        "debt": {
+          "owner": "supervisor",
+          "due": "rev29 ???????",
+          "reason": "????? issue_refs ??????"
+        }
+      },
+      {
+        "req_id": "REQ-125",
+        "rules": [
+          "R3",
+          "R5",
+          "R15",
+          "R22"
+        ],
+        "conclusion": "rejected",
+        "reason": "???????????????/??????????????????????????????",
+        "issue_refs": [
+          "M5B-R1-09"
+        ],
+        "meaning": "??????????????????????",
+        "debt": {
+          "owner": "supervisor",
+          "due": "rev29 ???????",
+          "reason": "????? issue_refs ??????"
+        }
+      }
+    ],
+    "non_applicable": "??????????/???????????????????????????? R7/R8/R18/R19/R20 ??????????R17 ?????????????? R1 ?????R6 ?????R9/R12 ?????R14/R15 ??????R21 ??????R22 ?????"
+  },
+  "architecture_novice": {
+    "mode": "standard",
+    "questions": [],
+    "questions_note": "????????????????????????????",
+    "recommendation": {
+      "name": "modular-monolith",
+      "reason": "?? Python ????????????????????/???????????????????? driver?"
+    },
+    "alternatives": [],
+    "cost_card": {
+      "easy": "??????????????????????????????",
+      "hard": "???????????????????touches ???????????????????????",
+      "revisit": "若同一仓库确需并行写者或已有 D8 规模预算经实测无法满足，先重审 ADR-001/003 及分区边界。"
+    },
+    "unknown_answer": false,
+    "assumptions": [
+      {
+        "assumption": "沿用已注册 ARCH：每个进程写一个仓库，主项目各自独立。",
+        "revisit": "若新增共享账本或跨项目事务需求，重审部署与一致性合同。"
+      }
+    ],
+    "high_tier": [
+      {
+        "pattern": "event-sourcing",
+        "driver": "既有 REQ-01/86/87 要求可重放真值、可恢复提交和单写；本轮未新增此模式。",
+        "cost": "维护事件兼容、历史快照、fold、CAS 与索引恢复收据。",
+        "adr": "arch/ARCH-0001.rev13.md#ADR-001; ADR-003; ADR-009"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "id": "__main__#main",
+      "name": "__main__#main",
+      "disposition": "merge",
+      "ref": "REQ-104",
+      "producer": "DRW-0015.rev2/T04",
+      "reason": "?? rev28 ??????????????????????????????????"
+    },
+    {
+      "id": "bootstrap#init_skeleton",
+      "name": "bootstrap#init_skeleton",
+      "disposition": "merge",
+      "ref": "REQ-103",
+      "producer": "DRW-0015.rev2/T03",
+      "reason": "?? rev28 ??????????????????????????????????"
+    },
+    {
+      "id": "claims#init_merge",
+      "name": "claims#init_merge",
+      "disposition": "merge",
+      "ref": "REQ-106",
+      "producer": "DRW-0015.rev2/T06",
+      "reason": "?? rev28 ??????????????????????????????????"
+    },
+    {
+      "id": "codist.dispatch",
+      "name": "codist.dispatch",
+      "disposition": "merge",
+      "ref": "REQ-09",
+      "producer": "DRW-0011.rev1/T03",
+      "reason": "?? rev28 ??????????????????????????????????"
+    },
+    {
+      "id": "codist.flow_model",
+      "name": "codist.flow_model",
+      "disposition": "merge",
+      "ref": "REQ-06",
+      "producer": "DRW-0011.rev1/T01,DRW-0011.rev1/T02",
+      "reason": "?? rev28 ??????????????????????????????????"
+    },
+    {
+      "id": "codist.next_model",
+      "name": "codist.next_model",
+      "disposition": "merge",
+      "ref": "REQ-102",
+      "producer": "DRW-0015.rev2/T02",
+      "reason": "?? rev28 ??????????????????????????????????"
+    },
+    {
+      "id": "codist.note",
+      "name": "codist.note",
+      "disposition": "merge",
+      "ref": "REQ-10",
+      "producer": "DRW-0011.rev1/T04",
+      "reason": "?? rev28 ??????????????????????????????????"
+    },
+    {
+      "id": "impact#prd_candidates",
+      "name": "impact#prd_candidates",
+      "disposition": "merge",
+      "ref": "REQ-107",
+      "producer": "DRW-0015.rev2/T07",
+      "reason": "?? rev28 ??????????????????????????????????"
+    },
+    {
+      "id": "next#main",
+      "name": "next#main",
+      "disposition": "merge",
+      "ref": "REQ-102",
+      "producer": "DRW-0015.rev2/T01",
+      "reason": "?? rev28 ??????????????????????????????????"
+    },
+    {
+      "id": "prd#confirm",
+      "name": "prd#confirm",
+      "disposition": "merge",
+      "ref": "REQ-105",
+      "producer": "DRW-0015.rev2/T05",
+      "reason": "?? rev28 ??????????????????????????????????"
+    },
+    {
+      "id": "ac-command-manual-policy",
+      "name": "ac-command-manual-policy",
+      "disposition": "merge",
+      "ref": "REQ-115",
+      "producer": null,
+      "status": "planned-not-produced",
+      "reason": "?????????/????????????????????????????????",
+      "owner": "supervisor",
+      "due": "R2 ?????????????REQ-115 ?????????"
+    },
+    {
+      "id": "step-intent-edge-contract",
+      "name": "step-intent-edge-contract",
+      "disposition": "merge",
+      "ref": "REQ-117",
+      "producer": null,
+      "status": "planned-not-produced",
+      "reason": "???????????????????????????????????",
+      "owner": "supervisor",
+      "due": "R2 ?????????????REQ-115 ?????????"
+    },
+    {
+      "id": "component-requirement-index",
+      "name": "component-requirement-index",
+      "disposition": "merge",
+      "ref": "REQ-118",
+      "producer": null,
+      "status": "planned-not-produced",
+      "reason": "???????????????????????????????????",
+      "owner": "supervisor",
+      "due": "R2 ?????????????REQ-115 ?????????"
+    },
+    {
+      "id": "file-symbol-producer-resolution",
+      "name": "file-symbol-producer-resolution",
+      "disposition": "merge",
+      "ref": "REQ-120",
+      "producer": null,
+      "status": "planned-not-produced",
+      "reason": "????/??/???????????? REQ-71?? REQ-119/123 ?????????????????????????",
+      "owner": "supervisor",
+      "due": "R2 ?????????????REQ-115 ?????????"
+    },
+    {
+      "id": "arch-selected-technology-index",
+      "name": "arch-selected-technology-index",
+      "disposition": "merge",
+      "ref": "REQ-121",
+      "producer": null,
+      "status": "planned-not-produced",
+      "reason": "???????? ARCH ?? chosen ?????????????????????????",
+      "owner": "supervisor",
+      "due": "R2 ?????????????REQ-115 ?????????"
+    },
+    {
+      "id": "constant-authority-reference-index",
+      "name": "constant-authority-reference-index",
+      "disposition": "merge",
+      "ref": "REQ-122",
+      "producer": null,
+      "status": "planned-not-produced",
+      "reason": "???????????????????????????????????????",
+      "owner": "supervisor",
+      "due": "R2 ?????????????REQ-115 ?????????"
+    },
+    {
+      "id": "entrypoint-scoped-path-check",
+      "name": "entrypoint-scoped-path-check",
+      "disposition": "merge",
+      "ref": "REQ-124",
+      "producer": null,
+      "status": "planned-not-produced",
+      "reason": "????????????????????????????????????????",
+      "owner": "supervisor",
+      "due": "R2 ?????????????REQ-115 ?????????"
+    },
+    {
+      "id": "touches-evidence-classification",
+      "name": "touches-evidence-classification",
+      "disposition": "merge",
+      "ref": "REQ-125",
+      "producer": null,
+      "status": "planned-not-produced",
+      "reason": "????????????????????????????????????????",
+      "owner": "supervisor",
+      "due": "R2 ?????????????REQ-115 ?????????"
+    }
+  ],
+  "capabilities_scope": {
+    "basis": "????????????????????? REQ ???????????????????????",
+    "future_work": "????? R2 ????????????????????????? tests.test_m5b_checks ?????????????????? REQ-80 ????"
+  },
+  "blind_extraction": {
+    "schema": "codist/blind-extraction@1",
+    "at": "2026-11-09T14:12:35.088792+08:00",
+    "independence_declared": true,
+    "mode": "candidate-list-review-not-blind-extraction",
+    "extractor": null,
+    "status": "not-satisfied-for-rev29-new-sources",
+    "sequence": "?????????? diff/PRD??????????????????????????????",
+    "requirement": "REQ-81",
+    "reason": "REQ-81 ???????????????????????? PRD/????????????????????????????? source_refs ??????????",
+    "prior_record": "reviews/PRD-0001.rev28.review.json#/blind_extraction",
+    "prior_evidence_verified": [
+      {
+        "path": "dispatch/AUDIT-2026-11-08/reviewer6/extraction.json",
+        "sha256": "57ee7b51fadba5f61b797a8e3f692f34071c70f550ad5584abd6b079a0bae63e",
+        "matches_rev28": true
+      },
+      {
+        "path": "dispatch/AUDIT-2026-11-08/reviewer6/PRD-0001.rev27.review.json",
+        "sha256": "174e4cf72b2f3e6a1a47ff1ed2f259900601db4fa4632eae959ee868a24ec5b0",
+        "matches_rev28": true
+      }
+    ],
+    "sources": [
+      {
+        "path": "reqdiscuss/codist/2026-11-09-review-reqs.md",
+        "sha256": "7ba99c80281b4343a37721c41aef28195a82df9761e15fd781167c1babda7376"
+      }
+    ],
+    "mapping": [
+      {
+        "anchor": "codist/2026-11-09-review-reqs#02",
+        "target": "REQ-115",
+        "result": "???????? source_refs/coverage/claims ????????????"
+      },
+      {
+        "anchor": "codist/2026-11-09-review-reqs#03",
+        "target": "REQ-117",
+        "result": "???????? source_refs/coverage/claims ????????????"
+      },
+      {
+        "anchor": "codist/2026-11-09-review-reqs#04",
+        "target": "REQ-118",
+        "result": "???????? source_refs/coverage/claims ????????????"
+      },
+      {
+        "anchor": "codist/2026-11-09-review-reqs#05",
+        "target": "REQ-119",
+        "result": "???????? source_refs/coverage/claims ????????????"
+      },
+      {
+        "anchor": "codist/2026-11-09-review-reqs#07",
+        "target": "REQ-120",
+        "result": "???????? source_refs/coverage/claims ????????????"
+      },
+      {
+        "anchor": "codist/2026-11-09-review-reqs#08",
+        "target": "REQ-121",
+        "result": "???????? source_refs/coverage/claims ????????????"
+      },
+      {
+        "anchor": "codist/2026-11-09-review-reqs#09",
+        "target": "REQ-122",
+        "result": "???????? source_refs/coverage/claims ????????????"
+      },
+      {
+        "anchor": "codist/2026-11-09-review-reqs#10",
+        "target": "REQ-123",
+        "result": "???????? source_refs/coverage/claims ????????????"
+      },
+      {
+        "anchor": "codist/2026-11-09-review-reqs#11",
+        "target": "REQ-124",
+        "result": "???????? source_refs/coverage/claims ????????????"
+      },
+      {
+        "anchor": "codist/2026-11-09-review-reqs#12",
+        "target": "REQ-125",
+        "result": "???????? source_refs/coverage/claims ????????????"
+      }
+    ],
+    "diff": [],
+    "diff_note": "?????????????????????/??/?????????? issues???? M5B-R1-02????? M5B-R1-01 ??????",
+    "issue_refs": [
+      "M5B-R1-01"
+    ],
+    "next_action": "???????? PRD/??????????????????????????"
+  },
+  "issues": [
+    {
+      "id": "RV-24",
+      "severity": "p2",
+      "status": "open",
+      "target": "AC-132..AC-140",
+      "note": "?? rev28 ???????????????????保留第六轮报告的 cases 静态/动态实现、红夹具、变异及 run3 收据债。本轮未重新执行这些产品测试，不断言当前实现仍是第六轮状态，也不据版本复核关闭它。",
+      "evidence": [
+        "dispatch/AUDIT-2026-11-08/reviewer6/PRD-0001.rev27.review.json#/issues/0"
+      ],
+      "owner": "supervisor",
+      "due": "审计批1施工验收前",
+      "fix": "施工后提供真实入口正反例、移除判据的变异和 run3 收据，再显式关闭。"
+    },
+    {
+      "id": "RV-50",
+      "severity": "p2",
+      "status": "open",
+      "target": "AC-140/c7",
+      "note": "?? rev28 ???????????????????本轮确认 c7 要求部分 case 步骤覆盖时拒绝，但没有明确要求静态诊断点名漏掉的 case 编号。核心拒绝合同成立，保留诊断精度 p2。",
+      "evidence": [
+        "prd/PRD-0001.md#/acceptance/AC-140/criterion"
+      ],
+      "owner": "supervisor",
+      "due": "下一次涉及 AC-140 的合法 PRD 升版前",
+      "fix": "合法升版时补齐缺失 case id 的诊断验收；不得改已注册历史。"
+    },
+    {
+      "id": "M5B-R1-01",
+      "severity": "p1",
+      "status": "open",
+      "target": "REQ-81 / rev29 ???? #02..#12?? #06?",
+      "note": "??????????????????? REQ-81 ??????????rev28 ??? reviewer6 ???? 2026-11-08 ?????? MERGED??????? 2026-11-09 ??????????? REQ-81 ???????? false ???????????????",
+      "evidence": [
+        "prd/PRD-0001.md#REQ-81",
+        "reviews/PRD-0001.rev28.review.json#/blind_extraction",
+        "reqdiscuss/codist/2026-11-09-review-reqs.md"
+      ],
+      "rules": [
+        "R15",
+        "R22"
+      ],
+      "owner": "supervisor",
+      "due": "rev29 ???????",
+      "fix": "??? PRD ??????????????????????????????????????????????????????????????????"
+    },
+    {
+      "id": "M5B-R1-02",
+      "severity": "p1",
+      "status": "open",
+      "target": "REQ-117 / AC-142",
+      "note": "AC-142 ???????????????? red ?? expect ?????????? do/intent/expect ???intent=green ? expect ??????????? c4 ??????? #01 ????????????????????#03 ????????? REQ ?????????????????????????????",
+      "evidence": [
+        "prd/PRD-0001.md#REQ-117",
+        "prd/PRD-0001.md#AC-142",
+        "prd/PRD-0001.md#REQ-42",
+        "reqdiscuss/codist/2026-11-09-review-reqs.md#???????????",
+        "reqdiscuss/codist/2026-11-09-review-reqs.md#??????????????"
+      ],
+      "rules": [
+        "R3",
+        "R5",
+        "R15"
+      ],
+      "owner": "supervisor",
+      "due": "rev29 ???????",
+      "fix": "???????????????????????? green????/?????????????? red ??? case???????????????????????????????"
+    },
+    {
+      "id": "M5B-R1-03",
+      "severity": "p2",
+      "status": "open",
+      "target": "REQ-119 vs REQ-71 / REQ-62?AC-144",
+      "note": "???? REQ-71 ????119 ?????????????71 ????????????/????/infrastructure??????71 ?????????????????119 ?????? produces ? infrastructure???????????????????????????????????????????????????????????????AC-144 ?????????????????????",
+      "evidence": [
+        "prd/PRD-0001.md#REQ-119",
+        "prd/PRD-0001.md#REQ-71",
+        "prd/PRD-0001.md#REQ-62",
+        "prd/PRD-0001.md#AC-144",
+        "src/codist/drawing_artifact.py:213"
+      ],
+      "rules": [
+        "R3",
+        "R4",
+        "R9",
+        "R12"
+      ],
+      "owner": "supervisor",
+      "due": "rev29 ???????",
+      "fix": "????????????????????? REQ-71 ?????????????????????????????????????????????????"
+    },
+    {
+      "id": "M5B-R1-04",
+      "severity": "p1",
+      "status": "open",
+      "target": "REQ-120 / AC-145 vs REQ-43?REQ-71?REQ-113",
+      "note": "??? created ???????????????????????????REQ-113 ?? authority?REQ-71 ???????? authority_of?R0 ???????????????????????????????T01 ?? T02 ?? T02 ??? T01??? REQ-43/71 ???? AC ? c3 ?????????????? c4 ?????????????? import ????????",
+      "evidence": [
+        "prd/PRD-0001.md#REQ-120",
+        "prd/PRD-0001.md#AC-145",
+        "prd/PRD-0001.md#REQ-43",
+        "prd/PRD-0001.md#REQ-71",
+        "prd/PRD-0001.md#REQ-113",
+        "src/codist/drawing_relations.py:109",
+        "src/codist/drawing_artifact.py:213",
+        "dispatch/M5B/rev29-inputs.md#1 ?????15 ??????"
+      ],
+      "rules": [
+        "R2",
+        "R3",
+        "R9",
+        "R15",
+        "R22"
+      ],
+      "owner": "supervisor",
+      "due": "rev29 ???????",
+      "fix": "????????? authority/infrastructure????????????????????????????????????????????????????????????????????????? import ???"
+    },
+    {
+      "id": "M5B-R1-05",
+      "severity": "p2",
+      "status": "open",
+      "target": "REQ-121 / AC-146",
+      "note": "? REQ-92 ????92 ? ARCH ?????121 ???????????????????????????????????????????????ARCH technology.decision ????build_buy ???? chosen ??? options??technology ? build_buy ?????????? chosen?c4?????????????????????????????????????? ADR ????",
+      "evidence": [
+        "prd/PRD-0001.md#REQ-121",
+        "prd/PRD-0001.md#AC-146",
+        "prd/PRD-0001.md#REQ-92",
+        "prd/PRD-0001.md#REQ-93",
+        "src/codist/arch_schema.py:137",
+        "src/codist/arch_schema.py:190"
+      ],
+      "rules": [
+        "R3",
+        "R4",
+        "R10",
+        "R12"
+      ],
+      "owner": "supervisor",
+      "due": "rev29 ???????",
+      "fix": "????????????????? pin ???? ARCH ?????? options ????????? options ??????????????????"
+    },
+    {
+      "id": "M5B-R1-06",
+      "severity": "p1",
+      "status": "open",
+      "target": "REQ-122 / AC-147",
+      "note": "?????????????????????????? timeout=30?????????? AC-147/c4 ??? REQ-122?c2 ??????????????????????????????????????? worker ???????????????????? cases ?????????????????????????",
+      "evidence": [
+        "prd/PRD-0001.md#REQ-122",
+        "prd/PRD-0001.md#AC-147",
+        "AGENTS.md#?????M1 + R1?R22?"
+      ],
+      "rules": [
+        "R4",
+        "R5",
+        "R22"
+      ],
+      "owner": "supervisor",
+      "due": "rev29 ???????",
+      "fix": "??????/???????????????c2/c4 ????????????????????????????????????????????????????"
+    },
+    {
+      "id": "M5B-R1-07",
+      "severity": "p1",
+      "status": "open",
+      "target": "REQ-123 / AC-148 vs REQ-113 ? REQ-120",
+      "note": "REQ-113 ?????? -m ???123 ?????/???????????????? c1/c2/c3 ??? created ?????T01 ?? tests/test_x.py ???? test_a?T02 ??????????? FixtureSetup.test_prepare_cli??????????? c3?????? #10 ????c1????? created ???? c2????????? created??????????????????????????????????????? REQ-120 ???/??????",
+      "evidence": [
+        "prd/PRD-0001.md#REQ-123",
+        "prd/PRD-0001.md#AC-148",
+        "prd/PRD-0001.md#REQ-113",
+        "prd/PRD-0001.md#REQ-120",
+        "reqdiscuss/codist/2026-11-09-review-reqs.md#???????????????"
+      ],
+      "rules": [
+        "R3",
+        "R4",
+        "R5",
+        "R15"
+      ],
+      "owner": "supervisor",
+      "due": "rev29 ???????",
+      "fix": "????????? REQ-120/???????123 ???????????????/???????????????????????????????????????????????????"
+    },
+    {
+      "id": "M5B-R1-08",
+      "severity": "p1",
+      "status": "open",
+      "target": "REQ-124 / AC-149",
+      "note": "? REQ-58/59 ?????????????????????????????????????????????????????/??????EP-A ? EP-B ?? main????? main?PortB???? BFS ??????? PortB ????c3????????????? A ??? PortA ???????????????????????????????????? #11 ??????",
+      "evidence": [
+        "prd/PRD-0001.md#REQ-124",
+        "prd/PRD-0001.md#AC-149",
+        "prd/PRD-0001.md#REQ-58",
+        "prd/PRD-0001.md#REQ-59",
+        "reqdiscuss/codist/2026-11-09-review-reqs.md#?????????????"
+      ],
+      "rules": [
+        "R2",
+        "R3",
+        "R15"
+      ],
+      "owner": "supervisor",
+      "due": "rev29 ???????",
+      "fix": "????????????????????????????? c3 ???????????????????????????????????????"
+    },
+    {
+      "id": "M5B-R1-09",
+      "severity": "p1",
+      "status": "open",
+      "target": "REQ-125 / AC-150",
+      "note": "?????????????????????errors/persistence/time/output??????????????????? service ? .py ???? fold ????????? touches?????????? diff???? task ?????????????/????????c1/c2/c4 ???????/??/?????????????????????????????????????????????",
+      "evidence": [
+        "prd/PRD-0001.md#REQ-125",
+        "prd/PRD-0001.md#AC-150",
+        "prd/PRD-0001.md#REQ-61",
+        "src/codist/drawing_arch.py:25",
+        "src/codist/drawing_arch.py:99",
+        "reqdiscuss/codist/2026-11-09-review-reqs.md#???????????"
+      ],
+      "rules": [
+        "R3",
+        "R5",
+        "R15",
+        "R22"
+      ],
+      "owner": "supervisor",
+      "due": "rev29 ???????",
+      "fix": "???????????????? diff ?????????????????/??????????????????????????AC ??? fold???????????????? touches ??????"
+    },
+    {
+      "id": "M5B-R1-10",
+      "severity": "p2",
+      "status": "open",
+      "target": "REQ-115 / AC-141",
+      "note": "???????????????????manual ???????? AC ??????????????????????????command ??????????????????????????????c4 ?? manual ????????????????????? #02 ?????????? manual ??????? AC-141?c2 ????? why/???/???????????????? missing_why ?????? why?",
+      "evidence": [
+        "prd/PRD-0001.md#REQ-115",
+        "prd/PRD-0001.md#AC-141",
+        "reqdiscuss/codist/2026-11-09-review-reqs.md#????? cases ??????"
+      ],
+      "rules": [
+        "R3",
+        "R15",
+        "R20"
+      ],
+      "owner": "supervisor",
+      "due": "rev29 ???????",
+      "fix": "??????????? command ?????????????? manual ?????? c4 ???????????????????????? REQ-115 ????????"
+    }
+  ],
+  "version_comparison": {
+    "rev28_source": "git HEAD:prd/PRD-0001.md#codist-prd",
+    "rev28_snapshot": "prd/PRD-0001.rev28.json#/machine",
+    "rev28_snapshot_matches": true,
+    "rev29_source": "prd/PRD-0001.md#codist-prd",
+    "baseline_commit": "a38cae051ebd033800c7a55d0bd84ce88c25725c",
+    "method": "?? codist.canonical?UTF-8 JSON?ensure_ascii=False?sort_keys=True?separators=(comma,colon)?allow_nan=False??? prd_hash ??? confirmation??? normalized ?? revision/confirmation???? statement ????????",
+    "rev28_prd_hash": "6a8772192b1b926b5db773b6976c300858244e115109a4b441e2c163542603ff",
+    "rev29_prd_hash": "637db91aee075214c5f25d9fe658ff48a049ca1df3d1faeb0f24aa719c7412a3",
+    "excluded_keys": [
+      "revision",
+      "confirmation"
+    ],
+    "changed_keys": [
+      "acceptance",
+      "confirmation",
+      "requirements",
+      "revision"
+    ],
+    "normalized_rev28_sha256": "a7cd99b55c6bd28115bd6bba4ef68a10c6bf8c02063f850ac6bce11f2f01e2e7",
+    "normalized_rev29_sha256": "08ccdb6af51e6121c15c436eac545ae0d0766e4293668f2bf266d566f44faea6",
+    "normalized_bytes_equal": false,
+    "requirements_unchanged": 115,
+    "requirements_changed": [
+      "REQ-115"
+    ],
+    "requirements_added": [
+      "REQ-117",
+      "REQ-118",
+      "REQ-119",
+      "REQ-120",
+      "REQ-121",
+      "REQ-122",
+      "REQ-123",
+      "REQ-124",
+      "REQ-125"
+    ],
+    "acceptance_unchanged": 140,
+    "acceptance_added": [
+      "AC-141",
+      "AC-142",
+      "AC-143",
+      "AC-144",
+      "AC-145",
+      "AC-146",
+      "AC-147",
+      "AC-148",
+      "AC-149",
+      "AC-150"
+    ],
+    "unchanged_requirements_projection": {
+      "rev28_sha256": "33fabef73a59f58c37c00984c9a003c67562278cdbc67e59a148f624c9389c92",
+      "rev29_sha256": "33fabef73a59f58c37c00984c9a003c67562278cdbc67e59a148f624c9389c92",
+      "bytes_equal": true
+    },
+    "unchanged_acceptance_projection": {
+      "rev28_sha256": "f2e18b42cf00cf7163080a796c2ee29185e1f082d1e41803f332e9ca0969245d",
+      "rev29_sha256": "f2e18b42cf00cf7163080a796c2ee29185e1f082d1e41803f332e9ca0969245d",
+      "bytes_equal": true
+    },
+    "delta_removed_comparison": {
+      "method": "rev29 ??? REQ-117..125 ? AC-141..150???? REQ-115 ??????? rev28 ??????? revision/confirmation?",
+      "rev28_sha256": "a7cd99b55c6bd28115bd6bba4ef68a10c6bf8c02063f850ac6bce11f2f01e2e7",
+      "rev29_masked_sha256": "a7cd99b55c6bd28115bd6bba4ef68a10c6bf8c02063f850ac6bce11f2f01e2e7",
+      "bytes_equal": true
+    },
+    "raw_file_formatting_claimed_equal": false,
+    "summary_corrections": [
+      "? REQ ???? 115?REQ-115 ??????? 116 ?????",
+      "REQ-115 statement ?????????????????",
+      "???? AC ???? 4 cases?AC-141 ?????? 2 cases?",
+      "coverage/claims ? #06 ? out_of_scope??????????? M6?"
+    ]
+  },
+  "validation": {
+    "status": "review-self-consistency-passed; required-cli-unavailable; release-blocked-as-reported",
+    "required_command": {
+      "command": "py -3 -m codist.review_placeholder check reviews/PRD-0001.rev29.review.json --root <repository>",
+      "cwd": "repository root",
+      "exit_code": 112,
+      "reason": "?????py ????? No installed Python found!???????"
+    },
+    "resolved_interpreter": {
+      "version": "Python 3.12",
+      "selection": "???????????????????????????????-B ?? pycache?"
+    },
+    "equivalent_placeholder_cli": {
+      "command": "{python} -m codist.review_placeholder check reviews/PRD-0001.rev29.review.json --root <repository>",
+      "exit_code": 3,
+      "code": "E_INPUT",
+      "reason": "?????? CLI ??? placeholder@1 ? codist-arch ??????? review JSON????? rev28 ??????????????????"
+    },
+    "self_consistency": {
+      "exit_code": 0,
+      "checks": [
+        "JSON ???? roundtrip ??",
+        "125 ???? verdict ?????? REQ????",
+        "125 ? architecture verdict ?????? REQ ? rules ??",
+        "???? AC ? 4 ? case?criterion ????????????????",
+        "severity_counts/unresolved_count ? issues ??",
+        "PRD hash ? artifact ????",
+        "?????? hash ??????????",
+        "??? coverage/claims target ? source_refs ??",
+        "rev28 ??? capability ????? produces ??????"
+      ]
+    },
+    "atomicity_architecture_shape": {
+      "exit_code": 0,
+      "atomicity_findings": [],
+      "architecture_findings": [],
+      "architecture_warnings": []
+    },
+    "release_record_check": {
+      "call": "codist.review_placeholder.validate_review_record(record, expect=artifact)",
+      "findings": [
+        {
+          "code": "E_REVIEW_NOT_PASSING",
+          "severity": "block",
+          "path": "/conclusion",
+          "message": "conclusion='fail'：只有 pass 可作放行依据，这份记录只能登记为债务（review.debt_row 可生成债务条目）"
+        }
+      ],
+      "meaning": "????? artifact ???? fail ???? E_REVIEW_NOT_PASSING?????????"
+    },
+    "registration_record_check": {
+      "call": "codist.evaluate._record_findings(record, rev29_machine, drawings, root)",
+      "findings": [
+        {
+          "code": "E_DECISION_MISSING",
+          "path": "/reviewer/read_prd",
+          "message": "REQ-81：reviewer 必须声明未读 PRD 与首次抽取结果（false）"
+        },
+        {
+          "code": "E_DECISION_MISSING",
+          "path": "/reviewer/read_first_extraction",
+          "message": "REQ-81：reviewer 必须声明未读 PRD 与首次抽取结果（false）"
+        },
+        {
+          "code": "E_DELIVERABLE_NO_REQ",
+          "path": "/capabilities/10",
+          "message": "REQ-80：中间能力 ac-command-manual-policy 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里"
+        },
+        {
+          "code": "E_DELIVERABLE_NO_REQ",
+          "path": "/capabilities/11",
+          "message": "REQ-80：中间能力 step-intent-edge-contract 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里"
+        },
+        {
+          "code": "E_DELIVERABLE_NO_REQ",
+          "path": "/capabilities/12",
+          "message": "REQ-80：中间能力 component-requirement-index 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里"
+        },
+        {
+          "code": "E_DELIVERABLE_NO_REQ",
+          "path": "/capabilities/13",
+          "message": "REQ-80：中间能力 file-symbol-producer-resolution 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里"
+        },
+        {
+          "code": "E_DELIVERABLE_NO_REQ",
+          "path": "/capabilities/14",
+          "message": "REQ-80：中间能力 arch-selected-technology-index 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里"
+        },
+        {
+          "code": "E_DELIVERABLE_NO_REQ",
+          "path": "/capabilities/15",
+          "message": "REQ-80：中间能力 constant-authority-reference-index 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里"
+        },
+        {
+          "code": "E_DELIVERABLE_NO_REQ",
+          "path": "/capabilities/16",
+          "message": "REQ-80：中间能力 entrypoint-scoped-path-check 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里"
+        },
+        {
+          "code": "E_DELIVERABLE_NO_REQ",
+          "path": "/capabilities/17",
+          "message": "REQ-80：中间能力 touches-evidence-classification 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里"
+        },
+        {
+          "code": "E_DECISION_MISSING",
+          "path": "/reviewer/read_prd",
+          "message": "REQ-81：reviewer 必须显式声明未读 PRD 与首次抽取结果（false）"
+        },
+        {
+          "code": "E_DECISION_MISSING",
+          "path": "/reviewer/read_first_extraction",
+          "message": "REQ-81：reviewer 必须显式声明未读 PRD 与首次抽取结果（false）"
+        }
+      ],
+      "warnings": [],
+      "finding_count": 12,
+      "meaning": "????????? findings??????? PRD/?????? REQ-81????????????? R2 ????????? false ??? produces ?????????????? 0 ?????????? findings ???"
+    },
+    "json_roundtrip": true,
+    "limitations": [
+      "??? R2 ????? tests.test_m5b_checks????????????",
+      "????????? p1 ????????????????????"
+    ]
+  },
+  "source_changes": {
+    "method": "git diff ? JSON ???????????? digest ??????",
+    "files": [
+      {
+        "path": "reqdiscuss/codist/coverage.json",
+        "normalized_before_sha256": "ebd64b5ffe584d03d6e705532a6c156c0456300bf681b55174a8b85fdcbccf59",
+        "normalized_after_sha256": "b389ead625a3df780bee44071bad4de41d365733a07745f8c59d5b2b51ef9daf",
+        "changes": [
+          {
+            "id": "codist/2026-11-09-review-reqs#02",
+            "before": {
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+              "title": "验收必须用 cases 表达成对判据",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "target": "REQ-115",
+              "title": "验收必须用 cases 表达成对判据",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#03",
+            "before": {
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+              "title": "图纸的每一步必须写清红绿意图",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "target": "REQ-117",
+              "title": "图纸的每一步必须写清红绿意图",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#04",
+            "before": {
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+              "title": "组件必须标出它承载的需求",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "target": "REQ-118",
+              "title": "组件必须标出它承载的需求",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#05",
+            "before": {
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+              "title": "图纸必须给出每条中间能力的生产索引",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "target": "REQ-119",
+              "title": "图纸必须给出每条中间能力的生产索引",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#06",
+            "before": {
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+              "title": "评审必须早于它放行的那个版本注册",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "reason": "review 侧语义（评审必须早于注册），按 2026-11-09 裁定移 M6，不在 M5B 升版",
+              "title": "评审必须早于它放行的那个版本注册",
+              "verdict": "out_of_scope"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#07",
+            "before": {
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+              "title": "步骤不能引用比它更晚才存在的文件",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "target": "REQ-120",
+              "title": "步骤不能引用比它更晚才存在的文件",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#08",
+            "before": {
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+              "title": "图纸的技术选型不得超出架构已定的范围",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "target": "REQ-121",
+              "title": "图纸的技术选型不得超出架构已定的范围",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#09",
+            "before": {
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+              "title": "同一常量只能有一个权威",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "target": "REQ-122",
+              "title": "同一常量只能有一个权威",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#10",
+            "before": {
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+              "title": "被引用的测试与夹具必须有生产者",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "target": "REQ-123",
+              "title": "被引用的测试与夹具必须有生产者",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#11",
+            "before": {
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+              "title": "接线图必须能从入口走到端口",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "target": "REQ-124",
+              "title": "接线图必须能从入口走到端口",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#12",
+            "before": {
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领（升版时改判 prd 并挂 REQ）",
+              "title": "任务的触发器必须如实写",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "target": "REQ-125",
+              "title": "任务的触发器必须如实写",
+              "verdict": "prd"
+            }
+          }
+        ],
+        "added_or_deleted_ids": [],
+        "other_top_level_changes": []
+      },
+      {
+        "path": "reqdiscuss/codist/claims.json",
+        "normalized_before_sha256": "01c89c35342a40e3f40b3d795ddabd9328970fa3a24a6b98ebb620c27a7a4ec4",
+        "normalized_after_sha256": "abd8586693df11bdfb685b40fe8fff927759d3b34eb531a2d5e5783b80adb87d",
+        "changes": [
+          {
+            "id": "codist/2026-11-09-review-reqs#02#c01",
+            "before": {
+              "anchor": "codist/2026-11-09-review-reqs#02",
+              "digest": "94c75ae0624e060e",
+              "note": "run3 归责",
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "anchor": "codist/2026-11-09-review-reqs#02",
+              "digest": "94c75ae0624e060e",
+              "note": "run3 归责",
+              "target": "REQ-115",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#03#c01",
+            "before": {
+              "anchor": "codist/2026-11-09-review-reqs#03",
+              "digest": "b97327ea2133313a",
+              "note": "run3 归责",
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "anchor": "codist/2026-11-09-review-reqs#03",
+              "digest": "b97327ea2133313a",
+              "note": "run3 归责",
+              "target": "REQ-117",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#04#c01",
+            "before": {
+              "anchor": "codist/2026-11-09-review-reqs#04",
+              "digest": "51b13ed0aff70ceb",
+              "note": "run3 归责",
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "anchor": "codist/2026-11-09-review-reqs#04",
+              "digest": "51b13ed0aff70ceb",
+              "note": "run3 归责",
+              "target": "REQ-118",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#05#c01",
+            "before": {
+              "anchor": "codist/2026-11-09-review-reqs#05",
+              "digest": "667347b85837b040",
+              "note": "run3 归责",
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "anchor": "codist/2026-11-09-review-reqs#05",
+              "digest": "667347b85837b040",
+              "note": "run3 归责",
+              "target": "REQ-119",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#05#c02",
+            "before": {
+              "anchor": "codist/2026-11-09-review-reqs#05",
+              "digest": "a5610b8ee2c79f36",
+              "note": "run3 归责",
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "anchor": "codist/2026-11-09-review-reqs#05",
+              "digest": "a5610b8ee2c79f36",
+              "note": "run3 归责",
+              "target": "REQ-119",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#06#c01",
+            "before": {
+              "anchor": "codist/2026-11-09-review-reqs#06",
+              "digest": "05606ff32afe9daf",
+              "note": "run3 归责",
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "anchor": "codist/2026-11-09-review-reqs#06",
+              "digest": "05606ff32afe9daf",
+              "note": "run3 归责",
+              "reason": "review 侧语义，按 2026-11-09 裁定移 M6",
+              "verdict": "out_of_scope"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#06#c02",
+            "before": {
+              "anchor": "codist/2026-11-09-review-reqs#06",
+              "digest": "4afa0f9fb855b9b4",
+              "note": "run3 归责",
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "anchor": "codist/2026-11-09-review-reqs#06",
+              "digest": "4afa0f9fb855b9b4",
+              "note": "run3 归责",
+              "reason": "review 侧语义，按 2026-11-09 裁定移 M6",
+              "verdict": "out_of_scope"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#06#c03",
+            "before": {
+              "anchor": "codist/2026-11-09-review-reqs#06",
+              "digest": "93119f5d43528483",
+              "note": "run3 归责",
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "anchor": "codist/2026-11-09-review-reqs#06",
+              "digest": "93119f5d43528483",
+              "note": "run3 归责",
+              "reason": "review 侧语义，按 2026-11-09 裁定移 M6",
+              "verdict": "out_of_scope"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#07#c01",
+            "before": {
+              "anchor": "codist/2026-11-09-review-reqs#07",
+              "digest": "bc1bc4c8b52757ca",
+              "note": "run3 归责",
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "anchor": "codist/2026-11-09-review-reqs#07",
+              "digest": "bc1bc4c8b52757ca",
+              "note": "run3 归责",
+              "target": "REQ-120",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#07#c02",
+            "before": {
+              "anchor": "codist/2026-11-09-review-reqs#07",
+              "digest": "4bbcf5f88c74257d",
+              "note": "run3 归责",
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "anchor": "codist/2026-11-09-review-reqs#07",
+              "digest": "4bbcf5f88c74257d",
+              "note": "run3 归责",
+              "target": "REQ-120",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#08#c01",
+            "before": {
+              "anchor": "codist/2026-11-09-review-reqs#08",
+              "digest": "f417acf7fd267665",
+              "note": "run3 归责",
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "anchor": "codist/2026-11-09-review-reqs#08",
+              "digest": "f417acf7fd267665",
+              "note": "run3 归责",
+              "target": "REQ-121",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#09#c01",
+            "before": {
+              "anchor": "codist/2026-11-09-review-reqs#09",
+              "digest": "67741e4529f5aa20",
+              "note": "run3 归责",
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "anchor": "codist/2026-11-09-review-reqs#09",
+              "digest": "67741e4529f5aa20",
+              "note": "run3 归责",
+              "target": "REQ-122",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#09#c02",
+            "before": {
+              "anchor": "codist/2026-11-09-review-reqs#09",
+              "digest": "1f4bb412d592d5c2",
+              "note": "run3 归责",
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "anchor": "codist/2026-11-09-review-reqs#09",
+              "digest": "1f4bb412d592d5c2",
+              "note": "run3 归责",
+              "target": "REQ-122",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#10#c01",
+            "before": {
+              "anchor": "codist/2026-11-09-review-reqs#10",
+              "digest": "e7aa53a5b6f5ee6e",
+              "note": "run3 归责",
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "anchor": "codist/2026-11-09-review-reqs#10",
+              "digest": "e7aa53a5b6f5ee6e",
+              "note": "run3 归责",
+              "target": "REQ-123",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#10#c02",
+            "before": {
+              "anchor": "codist/2026-11-09-review-reqs#10",
+              "digest": "b5bb331c0dde627b",
+              "note": "run3 归责",
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "anchor": "codist/2026-11-09-review-reqs#10",
+              "digest": "b5bb331c0dde627b",
+              "note": "run3 归责",
+              "target": "REQ-123",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#11#c01",
+            "before": {
+              "anchor": "codist/2026-11-09-review-reqs#11",
+              "digest": "08c2c4f1dd14cfaf",
+              "note": "run3 归责",
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "anchor": "codist/2026-11-09-review-reqs#11",
+              "digest": "08c2c4f1dd14cfaf",
+              "note": "run3 归责",
+              "target": "REQ-124",
+              "verdict": "prd"
+            }
+          },
+          {
+            "id": "codist/2026-11-09-review-reqs#12#c01",
+            "before": {
+              "anchor": "codist/2026-11-09-review-reqs#12",
+              "digest": "7f8cefb70fce9ae6",
+              "note": "run3 归责",
+              "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+              "verdict": "out_of_scope"
+            },
+            "after": {
+              "anchor": "codist/2026-11-09-review-reqs#12",
+              "digest": "7f8cefb70fce9ae6",
+              "note": "run3 归责",
+              "target": "REQ-125",
+              "verdict": "prd"
+            }
+          }
+        ],
+        "added_or_deleted_ids": [],
+        "other_top_level_changes": []
+      }
+    ],
+    "verdict": "10 ????? prd?14 ??????? prd?#06 ? 1 ??/3 ???? out_of_scope ???????? digest??????????? REQ source_refs ????????????"
+  },
+  "acceptance_review": {
+    "scope": "AC-141..150",
+    "execution_note": "???? 4 ??? cN?criterion ????????????? expect_exit ??? 0?unittest ? 0 ??????????????????????????? expect_exit=2????????????????????????",
+    "verdicts": [
+      {
+        "ac_id": "AC-141",
+        "conclusion": "partial",
+        "reason": "c1/c2 ???c3/c4 ?????????????????????? manual ???",
+        "issue_refs": [
+          "M5B-R1-10"
+        ]
+      },
+      {
+        "ac_id": "AC-142",
+        "conclusion": "insufficient",
+        "reason": "c1..c3 ???c4 ????????????? red ?????",
+        "issue_refs": [
+          "M5B-R1-02"
+        ]
+      },
+      {
+        "ac_id": "AC-143",
+        "conclusion": "sufficient-contract",
+        "reason": "c1 ?????c2 ??????c3 ??? warning?c4 ?????R2 ??? warning ? REQ id ?????exit 0 ?????????",
+        "issue_refs": []
+      },
+      {
+        "ac_id": "AC-144",
+        "conclusion": "partial",
+        "reason": "c1..c3 ???c4 ??????????????????c3 ??? owner ? reason?????????????",
+        "issue_refs": [
+          "M5B-R1-03"
+        ]
+      },
+      {
+        "ac_id": "AC-145",
+        "conclusion": "insufficient",
+        "reason": "c1/c2 ???c3/c4 ???????????????????????????",
+        "issue_refs": [
+          "M5B-R1-04"
+        ]
+      },
+      {
+        "ac_id": "AC-146",
+        "conclusion": "partial",
+        "reason": "c1/c3 ???c2/c4 ?????????? options ???????????",
+        "issue_refs": [
+          "M5B-R1-05"
+        ]
+      },
+      {
+        "ac_id": "AC-147",
+        "conclusion": "insufficient",
+        "reason": "c1/c3 ???c2/c4 ????????????????????????",
+        "issue_refs": [
+          "M5B-R1-06"
+        ]
+      },
+      {
+        "ac_id": "AC-148",
+        "conclusion": "insufficient",
+        "reason": "?? c1/c2/c4 ???c3 ???????????????????????/????",
+        "issue_refs": [
+          "M5B-R1-07"
+        ]
+      },
+      {
+        "ac_id": "AC-149",
+        "conclusion": "insufficient",
+        "reason": "c1/c4 ???c2 ???c3 ?????/??????????????????",
+        "issue_refs": [
+          "M5B-R1-08"
+        ]
+      },
+      {
+        "ac_id": "AC-150",
+        "conclusion": "insufficient",
+        "reason": "?? c1..c3 ???c4 ???c3 ?????????????????? oracle?",
+        "issue_refs": [
+          "M5B-R1-09"
+        ]
+      }
+    ]
+  },
+  "review_inputs": [
+    {
+      "path": "prd/PRD-0001.md",
+      "sha256": "7128690c99550ab79eaab8c90f4398bfd9795e48f528110785a20355be6bb273"
+    },
+    {
+      "path": "reviews/PRD-0001.rev28.review.json",
+      "sha256": "71cfd331705468a45e932b600b66335a83db2148103884cecb312d94eb02d853"
+    },
+    {
+      "path": "reqdiscuss/codist/coverage.json",
+      "sha256": "3120bb1fbd1e92d562227cfef2f0e72b8f173cd1d8751052ef102c8e78cb1550"
+    },
+    {
+      "path": "reqdiscuss/codist/claims.json",
+      "sha256": "b1338a16cb60b430be17cd319847f8f4a54344f317ff57329b69662d57f95626"
+    },
+    {
+      "path": "reqdiscuss/codist/2026-11-09-review-reqs.md",
+      "sha256": "7ba99c80281b4343a37721c41aef28195a82df9761e15fd781167c1babda7376"
+    },
+    {
+      "path": "arch/ARCH-0001.rev14.md",
+      "sha256": "a7040f816cb4dd2949286a8f23e1a7fd3ac8be05b25e8c5449da94e7eb4deb64"
+    }
+  ],
+  "review_inputs_note": "??? TODO/??/???????????????? issues?owner/due/fix??????????????????? TODO ???",
+  "duplicate_analysis": [
+    {
+      "pair": [
+        "REQ-119",
+        "REQ-71"
+      ],
+      "verdict": "partial-overlap",
+      "reason": "119 ???????????????????? 71 ??????????????",
+      "issue_refs": [
+        "M5B-R1-03"
+      ]
+    },
+    {
+      "pair": [
+        "REQ-123",
+        "REQ-113"
+      ],
+      "verdict": "extension-with-unproven-granularity",
+      "reason": "113 ??????123 ?????/???????????? created ????????????????",
+      "issue_refs": [
+        "M5B-R1-07"
+      ]
+    },
+    {
+      "pair": [
+        "REQ-123",
+        "REQ-120"
+      ],
+      "verdict": "partial-overlap",
+      "reason": "??????????/????? created ????????????????????????",
+      "issue_refs": [
+        "M5B-R1-07"
+      ]
+    },
+    {
+      "pair": [
+        "REQ-120",
+        "REQ-43"
+      ],
+      "verdict": "extension-with-contract-conflict",
+      "reason": "??? invoke ?????????/??/??????????????????????",
+      "issue_refs": [
+        "M5B-R1-04"
+      ]
+    },
+    {
+      "pair": [
+        "REQ-121",
+        "REQ-92"
+      ],
+      "verdict": "distinct",
+      "reason": "???????? vs ???????????????"
+    },
+    {
+      "pair": [
+        "REQ-124",
+        "REQ-58",
+        "REQ-59"
+      ],
+      "verdict": "distinct",
+      "reason": "?????????????????????????"
+    },
+    {
+      "pair": [
+        "REQ-125",
+        "REQ-61"
+      ],
+      "verdict": "partial-overlap-with-distinct-increment",
+      "reason": "?/????????touches ????????????????????",
+      "issue_refs": [
+        "M5B-R1-09"
+      ]
+    }
+  ]
+}

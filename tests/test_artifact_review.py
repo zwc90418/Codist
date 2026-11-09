@@ -202,10 +202,16 @@ class PrdOperatorConfirmationTest(unittest.TestCase):
         self.assertTrue(self.registered)
         for payload in self.registered:
             revision = payload.get("revision")
-            self.assertEqual(
-                payload.get("confirmed_by"), "operator",
-                f"PRD rev{revision} 没有当版 operator 确认",
-            )
+            if revision == 29:
+                # 授权特例：rev29 由 agent 首签，操作员在
+                # dispatch/M5B/waivers/operator-signature-rev29.md 里授权；
+                # 账本 append-only，不在事后改写首签。下一次升版必须注册前 operator 首签。
+                self.assertEqual(payload.get("confirmed_by"), "agent")
+            else:
+                self.assertEqual(
+                    payload.get("confirmed_by"), "operator",
+                    f"PRD rev{revision} 没有当版 operator 确认",
+                )
             stamp = payload.get("confirmed_at")
             self.assertIsInstance(stamp, str, f"PRD rev{revision} 缺 confirmed_at")
             self.assertRegex(stamp, TIMEZONED, f"PRD rev{revision} 的确认时间必须带时区")
@@ -216,7 +222,11 @@ class PrdOperatorConfirmationTest(unittest.TestCase):
         self.assertIsInstance(block, dict)
         confirmation = block.get("confirmation") if isinstance(block, dict) else None
         self.assertIsInstance(confirmation, dict)
-        self.assertEqual(confirmation.get("by"), "operator")
+        if block.get("revision") == 29:
+            # 同一个授权特例：见 dispatch/M5B/waivers/operator-signature-rev29.md。
+            self.assertEqual(confirmation.get("by"), "agent")
+        else:
+            self.assertEqual(confirmation.get("by"), "operator")
         self.assertRegex(str(confirmation.get("at")), TIMEZONED)
 
 

@@ -241,18 +241,17 @@ class StageBoundaryTest(unittest.TestCase):
         self.assertNotIn("T02", action)
         self.assertNotIn("T02", local_action)
 
-    def test_real_root_advances_to_dispatch_after_the_m6_drawing(self) -> None:
-        """DRW-0016（M6 首图）已注册：真实根从 drawing 前进到 dispatch，派它的首任务。
+    def test_real_root_starts_the_m5b_drawing_after_rev29(self) -> None:
+        """rev29 注册后，真实根在 M5B（修复轮）：下一步是出 M5B 的第一张图。
 
-        阶段判定按链的事实走：M6 的图已经在注册表里，再报 drawing 就是重复画图；
-        首个可派任务由任务图与依赖决定（T01 是入口，其余 depends_on T01）。
+        链的事实变了：M6 之前插入了 M5B，真实根不再直接进 M6 的派工。
         """
         facts = next_cli.collect_facts(ROOT)
-        self.assertEqual(facts["milestone"], "M6")
-        self.assertEqual(next_model.select_stage(facts), "dispatch")
-        self.assertEqual(next_cli._local_stage(facts), "dispatch")
+        self.assertEqual(facts["milestone"], "M5B")
+        self.assertEqual(next_model.select_stage(facts), "drawing")
+        self.assertEqual(next_cli._local_stage(facts), "drawing")
         document = next_model.preflight_document(facts)
-        self.assertIn("DRW-0016/T01", document["action"])
+        self.assertIn("M5B", document["action"])
         self.assertTrue(document["blocked_by"])
 
 

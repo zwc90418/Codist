@@ -7424,120 +7424,122 @@
       "anchor": "codist/2026-11-09-review-reqs#02",
       "digest": "94c75ae0624e060e",
       "note": "run3 归责",
-      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
-      "verdict": "out_of_scope"
+      "target": "REQ-115",
+      "verdict": "prd"
     },
     "codist/2026-11-09-review-reqs#03#c01": {
       "anchor": "codist/2026-11-09-review-reqs#03",
       "digest": "b97327ea2133313a",
       "note": "run3 归责",
-      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
-      "verdict": "out_of_scope"
+      "target": "REQ-117",
+      "verdict": "prd"
     },
     "codist/2026-11-09-review-reqs#04#c01": {
       "anchor": "codist/2026-11-09-review-reqs#04",
       "digest": "51b13ed0aff70ceb",
       "note": "run3 归责",
-      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
-      "verdict": "out_of_scope"
+      "target": "REQ-118",
+      "verdict": "prd"
     },
     "codist/2026-11-09-review-reqs#05#c01": {
       "anchor": "codist/2026-11-09-review-reqs#05",
       "digest": "667347b85837b040",
       "note": "run3 归责",
-      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
-      "verdict": "out_of_scope"
+      "target": "REQ-119",
+      "verdict": "prd"
     },
     "codist/2026-11-09-review-reqs#05#c02": {
       "anchor": "codist/2026-11-09-review-reqs#05",
       "digest": "a5610b8ee2c79f36",
       "note": "run3 归责",
-      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
-      "verdict": "out_of_scope"
+      "target": "REQ-119",
+      "verdict": "prd"
     },
     "codist/2026-11-09-review-reqs#06#c01": {
       "anchor": "codist/2026-11-09-review-reqs#06",
       "digest": "05606ff32afe9daf",
       "note": "run3 归责",
-      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+      "reason": "review 侧语义，按 2026-11-09 裁定移 M6",
       "verdict": "out_of_scope"
     },
     "codist/2026-11-09-review-reqs#06#c02": {
       "anchor": "codist/2026-11-09-review-reqs#06",
       "digest": "4afa0f9fb855b9b4",
       "note": "run3 归责",
-      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+      "reason": "review 侧语义，按 2026-11-09 裁定移 M6",
       "verdict": "out_of_scope"
     },
     "codist/2026-11-09-review-reqs#06#c03": {
       "anchor": "codist/2026-11-09-review-reqs#06",
       "digest": "93119f5d43528483",
       "note": "run3 归责",
-      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+      "reason": "review 侧语义，按 2026-11-09 裁定移 M6",
       "verdict": "out_of_scope"
     },
     "codist/2026-11-09-review-reqs#07#c01": {
       "anchor": "codist/2026-11-09-review-reqs#07",
       "digest": "bc1bc4c8b52757ca",
       "note": "run3 归责",
-      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
-      "verdict": "out_of_scope"
+      "target": "REQ-120",
+      "verdict": "prd"
     },
     "codist/2026-11-09-review-reqs#07#c02": {
       "anchor": "codist/2026-11-09-review-reqs#07",
       "digest": "4bbcf5f88c74257d",
       "note": "run3 归责",
-      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
-      "verdict": "out_of_scope"
+      "target": "REQ-120",
+      "verdict": "prd"
     },
     "codist/2026-11-09-review-reqs#08#c01": {
       "anchor": "codist/2026-11-09-review-reqs#08",
       "digest": "f417acf7fd267665",
       "note": "run3 归责",
-      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
-      "verdict": "out_of_scope"
+      "target": "REQ-121",
+      "verdict": "prd"
     },
     "codist/2026-11-09-review-reqs#09#c01": {
       "anchor": "codist/2026-11-09-review-reqs#09",
       "digest": "67741e4529f5aa20",
       "note": "run3 归责",
-      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+      "reason": "常量权威需要 arch@4 常量表；rev29 不含它，归 M6",
+      "target": "REQ-122",
       "verdict": "out_of_scope"
     },
     "codist/2026-11-09-review-reqs#09#c02": {
       "anchor": "codist/2026-11-09-review-reqs#09",
       "digest": "1f4bb412d592d5c2",
       "note": "run3 归责",
-      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
+      "reason": "常量权威需要 arch@4 常量表；rev29 不含它，归 M6",
+      "target": "REQ-122",
       "verdict": "out_of_scope"
     },
     "codist/2026-11-09-review-reqs#10#c01": {
       "anchor": "codist/2026-11-09-review-reqs#10",
       "digest": "e7aa53a5b6f5ee6e",
       "note": "run3 归责",
-      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
-      "verdict": "out_of_scope"
+      "target": "REQ-120",
+      "verdict": "prd"
     },
     "codist/2026-11-09-review-reqs#10#c02": {
       "anchor": "codist/2026-11-09-review-reqs#10",
       "digest": "b5bb331c0dde627b",
       "note": "run3 归责",
-      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
-      "verdict": "out_of_scope"
+      "target": "REQ-120",
+      "verdict": "prd"
     },
     "codist/2026-11-09-review-reqs#11#c01": {
       "anchor": "codist/2026-11-09-review-reqs#11",
       "digest": "08c2c4f1dd14cfaf",
       "note": "run3 归责",
-      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
-      "verdict": "out_of_scope"
+      "target": "REQ-122",
+      "verdict": "prd"
     },
     "codist/2026-11-09-review-reqs#12#c01": {
       "anchor": "codist/2026-11-09-review-reqs#12",
       "digest": "7f8cefb70fce9ae6",
       "note": "run3 归责",
-      "reason": "升版候选：等 review 端 REQ 一起进 PRD，本轮 PRD 不认领",
-      "verdict": "out_of_scope"
+      "target": "REQ-123",
+      "verdict": "prd"
     },
     "codist/DRAWING.draft#01#c01": {
       "anchor": "codist/DRAWING.draft#01",

@@ -46,8 +46,8 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
   "schema": "codist/milestones@2",
   "prd": {
     "id": "PRD-0001",
-    "rev": 28,
-    "hash": "6a8772192b1b926b5db773b6976c300858244e115109a4b441e2c163542603ff"
+    "rev": 29,
+    "hash": "be5724e2fc2ac48bf4f40b84b541bd27590620fa42d3c799bd2a41e063c796c0"
   },
   "milestones": [
     {
@@ -196,10 +196,28 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
       ]
     },
     {
+      "id": "M5B",
+      "title": "修复轮：图纸静态检查与契约格式",
+      "after": [
+        "M5"
+      ],
+      "from_state": "图纸静态判据薄弱：8 条评审发现本该机器挡，却要靠人抓",
+      "to_state": "7 条图纸/架构判据落地；存量图按生效点只读兼容，不被回溯打红",
+      "req_refs": [
+        "REQ-117",
+        "REQ-118",
+        "REQ-119",
+        "REQ-120",
+        "REQ-121",
+        "REQ-122",
+        "REQ-123"
+      ]
+    },
+    {
       "id": "M6",
       "title": "评审机器化与接入汇报",
       "after": [
-        "M5"
+        "M5B"
       ],
       "from_state": "评审仍是人工占位，只有源码没有交付形态",
       "to_state": "同一任务被评审收口到 accepted，争议按三段走完；新项目只凭 skill 就能接入并跑完整个流程",
@@ -233,16 +251,15 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
   ],
   "arch": {
     "id": "ARCH-0001",
-    "rev": 14,
-    "hash": "95b368277f247de1aa86a8e26c782bcef71dd830fce4fc486a714e98a2441667"
+    "rev": 15,
+    "hash": "7493a4dbd4fc6001aaa042a911ec36ee2c624a263eedb7cdfa27f0245de71659"
   },
   "scale_hint": {
     "mode": "percent",
-    "percent": 17,
+    "percent": 15,
     "base": "req_ac_count",
-    "derived_count": 6,
-    "rationale": "107 条 REQ 按平均 17% 推导出 6 个里程碑（ceil(100/17)=6）；X% 只用于推导个数，不是每个里程碑的硬指标：实际切成 M1 32 / M2 24 / M3 17 / M4 12 / M5 7 / M6 15 条。"
+    "derived_count": 7,
+    "rationale": "123 条 REQ 按平均 15% 推导出 7 个里程碑（ceil(100/15)=7）；实际切成 M1 32 / M2 24 / M3 17 / M4 12 / M5 7 / M5B 7 / M6 24 条。"
   }
 }
-
 ```

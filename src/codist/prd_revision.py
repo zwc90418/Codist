@@ -512,7 +512,13 @@ def _already_registered(block: dict[str, Any], root: str | Path) -> bool:
 def check_milestone(
     block: dict[str, Any], findings: list[dict[str, str]], root: str | Path = "."
 ) -> None:
-    """里程碑门：plan 可读 → milestone 存在 → 前置收口（含例外）→ 钉最新。"""
+    """里程碑门：plan 可读 → milestone 存在 → 前置收口（含例外）→ 钉最新。
+
+    已注册的历史版本不追溯（REQ-37 同一口径）：计划后面插入的新前置里程碑
+    不得把先前已注册的图判成「不可开工」。只有新 revision 才走前置收口门。
+    """
+    if _already_registered(block, root):
+        return
     milestones, error = _load_plan(root)
     if milestones is None:
         findings.append(
