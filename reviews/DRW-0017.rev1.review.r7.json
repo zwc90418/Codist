@@ -1,0 +1,32 @@
+{
+  "schema": "codist/review@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0017",
+    "rev": 1,
+    "hash": "fb9ca2444421746df4b1ebfe6677b6779ffac50aee652dd12acbcd83dcf6af9c"
+  },
+  "reviewer": {
+    "model": "gpt-6-astra",
+    "effort": "high",
+    "independent": true
+  },
+  "at": "2026-11-10T00:59:14+08:00",
+  "conclusion": "pass",
+  "counts": {
+    "p0": 0,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0
+  },
+  "findings": [],
+  "verdict_reason": "RV-17 fixed；未发现新 p0/p1。RV-03 至 RV-16 的既有 fixed 不重开。根 tests 边界锚定于已解析项目根，根链接与子目录链接拒例、三类普通正例均经真实 full/direct 独立验证。专项 51 tests / 1.100s / OK / exit 0；drawing full 与 arch check 均 0 block / exit 0。本轮独立全量约 180 秒后被外部中断，无最终摘要或子进程退出码记录，未重跑；全量 2471 tests / 489.124s / OK / EXIT=0 来自督导 full-suite.log 及 full-suite-exit.txt，另核对 full-suite-final.log 的 2471 tests / 234.368s / OK，明确不冒充本轮独立全量成功。沙箱 py 不可用，独立执行使用已核实的 Python 3.12.9。与 r6 比较，测试仅新增一条 RV-17 方法，原有测试 AST 完全相同，无删例、无放宽；豁免表字节相同。原工作区仅写 r7 JSON/MD，未 commit。可进入 M5B 收口。",
+  "previous": "reviews/DRW-0017.rev1.review.r6.json",
+  "dispositions": [
+    {
+      "id": "RV-17",
+      "state": "fixed",
+      "evidence": "真实 Windows junction tests 指向 src/codist，ref=tests/test_future.py，created 覆盖该 ref。相同图纸与链接分别在目标不存在、已存在时，真实 drawing.check_file(stage='full') 与直接 check_deliverable_index(version=7) 均仅返回 E_DELIVERABLE_INDEX，severity=block，path=/tasks/0/deliverables/0/produces/0/ref。RV-16 子目录 junction 在两种存在状态下仍同样拒绝。真实 tests 目录的 future-created、真实文件与真实方法、dotted tests.test_demo 三类正例均 full/direct=[]。共 7 场景、14 次入口检查；最小复现见 r7.md。"
+    }
+  ]
+}

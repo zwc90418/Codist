@@ -1,0 +1,89 @@
+{
+  "schema": "codist/review@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0017",
+    "rev": 1,
+    "hash": "fb9ca2444421746df4b1ebfe6677b6779ffac50aee652dd12acbcd83dcf6af9c"
+  },
+  "reviewer": {
+    "model": "gpt-6-astra",
+    "effort": "high",
+    "independent": true
+  },
+  "at": "2026-11-09T23:10:40+08:00",
+  "conclusion": "fail",
+  "counts": {
+    "p0": 2,
+    "p1": 0,
+    "p2": 1,
+    "p3": 0
+  },
+  "findings": [
+    {
+      "id": "RV-05",
+      "severity": "p0",
+      "path": "src/codist/drawing_checks.py:335",
+      "requirement": "REQ-117 / decision3 / 本轮 RV-05 验收",
+      "summary": "普通空话与注释反例已拒，但反引号空话仍通过；red 零退出未报要求的 E_STEP_INTENT",
+      "evidence": "独立探针在 _clean_at7_root 的完整 @7 图上调用真实 drawing.check_file(stage='full')，未替换任何检查器：green expect='maybe' 报 E_STEP_INTENT /tasks/0/steps/0/expect；保留原两步 green 并追加第三步 red，注释命令报 E_STEP_INTENT /tasks/0/steps/2/expect，真实入口负例与完整 green/red 均 0 finding。但将第一步 expect 改为反引号包裹的 ok，full=[]、直接 check_steps(version=7)=[]；反引号包裹的 maybe 也无 E_STEP_INTENT（full 只有 E_TECH_SUBSET）。_observable_expect 第 354–357 行仍把任意含字母、无空格的反引号片段当产物。第三步 red 的 expect_exit 改为 0 时，两入口都只报 E_RED_EXPECT_ZERO /tasks/0/steps/2/run/expect_exit，没有本轮要求的 E_STEP_INTENT。修复应约束真实可定位结果，且在 @7 的 red 零退出场景补齐意图码；既有码可保留。"
+    },
+    {
+      "id": "RV-06",
+      "severity": "p0",
+      "path": "src/codist/drawing_checks.py:645",
+      "requirement": "REQ-119 / REQ-120 / decision3 RV-06 第四条",
+      "summary": "created 与现有方法校验已正确，但 kind=test 仍放行未被 created 覆盖的现有 src/ 文件",
+      "evidence": "独立临时 root 四组对照：created 覆盖尚不存在的 tests/test_future.py → []；撤掉 created → E_DELIVERABLE_INDEX；已存在 tests/test_present.py 且同时有 created，ref::DemoTest.test_gone → E_DELIVERABLE_INDEX；改成真实 test_present → []。所以不是 created 无条件豁免，原方法问题已修。但 _test_target_ok 允许 tests/ 或 src/ 前缀，并只用 exists or created 判归宿：建立 src/codist/demo.py，created 只含 tests/test_demo.py，produces={kind:test,ref:src/codist/demo.py,step:C-01}，用同交付物的 consumes 绑定该 ref 后，真实 check_file(stage='full')=[]，直接 check_deliverable_index=[]。该 ref 既非存在的 tests/ 文件，也不在 created 覆盖内，违反本轮明确第四条。应只允许 existing tests/ 或 created 路径，并保留现有文件的方法 AST 校验。"
+    },
+    {
+      "id": "RV-14",
+      "severity": "p2",
+      "path": "docs/PORTABILITY-EXEMPTIONS.json:48",
+      "requirement": "DRW-0017 forbidden / dispatch/M5B/R2/T01/prompt.md §1、§6 / decision1–3 授权边界",
+      "summary": "工作树并非仅含获授权改动：旧评审标题与扫描豁免仍待督导裁决",
+      "evidence": "git diff 显示 PORTABILITY-EXEMPTIONS 新增 review.r2.json 的整文件豁免（due=2027-06-30）；receipt §2.5 明说超出码表/基线授权、先做并披露，并自报给 review.r1.md 增补首行。原图 forbidden 含 reviews/**，decision1–3 未授权修改既有评审或该豁免表。恢复首行测试并不自动授权改旧评审。未发现因此削弱 test_artifact_review 的断言；豁免理由属于反例转义误报，故按治理 P2 跟踪，不推断评审正文遭篡改。旧评审为未跟踪文件，缺 r2 时字节快照，只能确认收据披露和当前状态。督导需显式批准精确差异，或撤回后交评审方修正格式；不能用披露代替授权。",
+      "owner": "M5B R2 supervisor",
+      "due": "2026-11-10T23:59:59+08:00（且早于 T01 关闭）"
+    }
+  ],
+  "verdict_reason": "本轮指定七条中 5 fixed、2 partially_fixed。RV-05 仍可用反引号 ok 绕过真实完整入口，且 red 零退出缺 E_STEP_INTENT；RV-06 仍放行未由 created 覆盖的现有 src/ 测试交付物。另记授权边界 P2 RV-14（带 owner/due）。有 P0，故 fail。独立完整工作树副本复跑：Python 3.12.9，2464 tests OK（242.399s），退出 0；评审期间四处非行为文案更新已逐一核对并补跑 111 tests OK（11.763s），drawing check --stage full / arch check 均退出 0。最初不完整副本的 Git/缓存/解释器依赖失败已查明并完整重跑，不记为实现失败。原仓库仅写本轮 JSON/MD；未提交。详细复现、范围核对及验证限制见同名 MD。",
+  "previous": "reviews/DRW-0017.rev1.review.r2.json",
+  "dispositions": [
+    {
+      "id": "RV-05",
+      "state": "partially_fixed",
+      "evidence": "真实入口与直接调用对普通 maybe、red 注释伪造边均拒，完整 green/red 均 0 finding；但反引号 ok full=[]，red expect_exit=0 只给 E_RED_EXPECT_ZERO，缺 E_STEP_INTENT。见本轮 RV-05 与 MD 可复跑探针。"
+    },
+    {
+      "id": "RV-06",
+      "state": "partially_fixed",
+      "evidence": "按督导裁决验收：future tests 文件有 created 通过；现有文件缺方法即使有 created 也拒；无文件无 created 拒；现有真实方法通过。第四条仍漏现有 src/ 且无 created 的 kind=test，完整入口可 0 finding。并非把 created 当无条件豁免，见 RV-06。"
+    },
+    {
+      "id": "RV-03",
+      "state": "fixed",
+      "evidence": "临时 root 的真实坏账本行 {seq:1} + 未注册 SAMPLE ARCH：check_file 报 E_ARCH_REQ_UNREADABLE /ledger severity=block，arch.main(check) 退出 2；已注册 ARCH-0001 rev15 check_file=[]，CLI 退出 0。新增坏账本测试在定向复跑中通过。"
+    },
+    {
+      "id": "RV-08",
+      "state": "fixed",
+      "evidence": "真实 ARCH-0001 rev15 作为选型输入，codist.arch_register、unittest --verbose、concurrent.futures、json/pathlib/subprocess/unittest 全部 0 E_TECH_SUBSET；未登记 pip install requests / import requests / -m uvicorn 分别报 E_TECH_SUBSET /tasks/0/steps/0/do。相关测试覆盖 do/run.cmd。"
+    },
+    {
+      "id": "RV-12",
+      "state": "fixed",
+      "evidence": "相对 HEAD 的 test_artifact_review.py diff 仅扩展文件名正则的可选 .review.r<数字> 段；首行仍直接 assertIn('评审', text.splitlines()[0])，没有前 N 行替代。13 项用例未删，定向复跑通过；旧评审标题的授权问题另记 RV-14。"
+    },
+    {
+      "id": "RV-11",
+      "state": "fixed",
+      "evidence": "StepIntent c4 第 237 行通过 _clean_at7_root 真注册 PRD/ARCH，补 milestone/dry-run，直接 drawing.check_file(stage='full') 并断言 blocks==[]；无 fake_checkers，独立调用实际 0 finding。c6 构造真实 red 和边；DeliverableIndex c3 分别断言 owner/reason；TechSubset c3 断言两种实现、c4 真注册带 requests decision 的 ARCH。定向复跑全过。"
+    },
+    {
+      "id": "RV-13",
+      "state": "fixed",
+      "evidence": "W_ARCH_REQ_UNCOVERED 已在 DRAWING_CODES（warn）、docs/DRAWING-CODES.md、terminal_rows、enumerate_inventory 和能力基线。176 行码表逐字一致；基线/inventory/ratchet.total=346，冻结摘要 925bec57b229850d1cb64d8900167bdb54d4b1893ba624f4c59ff576d4a8ca8f。新增 warning 登记测试结合 baseline==inventory 测试固定 warning 也入基线；两条新 ARCH E_* 同样登记，severity=block、owner/fix/认领均齐。"
+    }
+  ]
+}

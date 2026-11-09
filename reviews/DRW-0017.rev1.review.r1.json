@@ -1,0 +1,97 @@
+{
+  "schema": "codist/review@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0017",
+    "rev": 1,
+    "hash": "fb9ca2444421746df4b1ebfe6677b6779ffac50aee652dd12acbcd83dcf6af9c"
+  },
+  "reviewer": {
+    "model": "gpt-6-astra",
+    "effort": "high",
+    "independent": true
+  },
+  "at": "2026-11-09T21:57:37+08:00",
+  "conclusion": "fail",
+  "counts": {
+    "p0": 6,
+    "p1": 1,
+    "p2": 2,
+    "p3": 0
+  },
+  "findings": [
+    {
+      "id": "RV-03",
+      "severity": "p0",
+      "path": "src/codist/arch_register.py:66",
+      "requirement": "REQ-118",
+      "summary": "PRD 正文不可读时整条组件规则被静默关闭",
+      "evidence": "未注册且 _prd_block 为 None 时，load 调用不带 registered=False 的 validate，连不依赖 PRD 的 req_refs 必填也不检查。真实 ARCH rev15 只在内存升 rev16，组件仍全部缺 req_refs；仅令 prd/PRD-0001.md 读取抛 FileNotFoundError，registry 和账本保持真实值：check_file=[]，arch check 退出 0。arch_evidence.check_prd_pin 仅读 registry，没有接住正文缺失，收据所谓交回 pin/evidence 门不成立。"
+    },
+    {
+      "id": "RV-04",
+      "severity": "p0",
+      "path": "src/codist/arch_register.py:91",
+      "requirement": "REQ-118",
+      "summary": "组件引用使用未钉版的工作树 PRD，未注册 REQ 可被当作有效",
+      "evidence": "_prd_block 只按 id 读当前 md，不验证正文 revision/hash 与 ARCH.prd 一致。候选仍 pin 真实 rev29，但内存 PRD 正文改 rev30 并加入 REQ-999，组件认领既有全部 REQ 和 REQ-999：check_file=[]。registry 门验证的仍是 rev29，因此未知需求检查与 pin 各用一套事实。应从已钉版本取得并核验需求集合。"
+    },
+    {
+      "id": "RV-05",
+      "severity": "p0",
+      "path": "src/codist/drawing_checks.py:307",
+      "requirement": "REQ-117",
+      "summary": "负例和可观察结果被弱化为非空文字、退出码和节点名",
+      "evidence": "check_steps 对 do=nothing、intent=red、expect=entrypoint:EP-01、run.cmd={python} -c \"raise SystemExit(2)\"、expect_exit=2 返回 []：没有负例，也不调用所点名入口。intent=green、expect=maybe、expect_exit=0 同样无 E_STEP_INTENT。_check_step_intent 未建立负例/调用边绑定，也不判断 expect 是否给出可观察结果；旧 _check_red_step 只补非零退出和非空 expect。真实 validate_machine 同样漏新码，但该夹具另有旧门阻塞，本项不声称整张图可注册。"
+    },
+    {
+      "id": "RV-06",
+      "severity": "p0",
+      "path": "src/codist/drawing_checks.py:505",
+      "requirement": "REQ-119",
+      "summary": "生产索引存在非空即放行的旁路，没有核对本图真实归宿",
+      "evidence": "_deliverable_ref_ok 对 kind=error_code 直接 bool(ref.strip())；590–606 行 infrastructure 只要求 owner/reason 非空。使用本轮 _deliverable_block，produces=[{kind:error_code,ref:FAKE_CODE}] 或 infrastructure={owner:no_such_module,reason:x} 均无 E_DELIVERABLE_INDEX，均未指向本图 modules/authority_of 的符号或路径。kind=test 也可凭任意存在路径或 created 放行。空名/无名由旧 check_task_contracts 报 E_FIELD_MISSING，不属于全局漏判。"
+    },
+    {
+      "id": "RV-07",
+      "severity": "p0",
+      "path": "src/codist/drawing_checks.py:815",
+      "requirement": "REQ-121",
+      "summary": "未登记技术去掉反引号或放进 run 就不检查",
+      "evidence": "_tech_mentions 只读取 steps.do/expect 与 deliverables.shape 中的反引号片段，无 mentions 在 861 行直接返回。_tech_arch 仅登记 Python 3.12 时，do=\"use requests for HTTP\" 返回 []，加反引号后才报 E_TECH_SUBSET；do=\"install HTTP client\"、run.cmd=\"{python} -m pip install requests\" 也返回 []。PRD 没有授权依靠排版或这三个字段缩小技术选型判定面。"
+    },
+    {
+      "id": "RV-08",
+      "severity": "p1",
+      "path": "src/codist/drawing_checks.py:903",
+      "requirement": "REQ-121",
+      "summary": "所有反引号片段都当作技术名，正常测试命令被误拒",
+      "evidence": "使用真实 ARCH-0001 rev15，do=\"run `{python} -m unittest tests.test_m5b_checks`\" 报 E_TECH_SUBSET /tasks/0/steps/0/do，整条命令被当作方案。真实 ARCH 下单独 `unittest`、`json`、`pathlib` 都通过，不能声称这三个在本仓一律误拒；但本轮 _tech_arch（decision=Python 3.12，reason=本仓只用标准库）下三者均被误判为未登记。缺少技术选型与普通代码/命令引用的边界。"
+    },
+    {
+      "id": "RV-09",
+      "severity": "p0",
+      "path": "src/codist/drawing_checks.py:660",
+      "requirement": "REQ-120",
+      "summary": "AST 全树同名查找使错误作用域的测试目标假绿",
+      "evidence": "class_name=None 时 _ast_has_method 使用 ast.walk(tree)，会把类方法当模块级函数。对现存 tests/test_m5b_checks.py 设置同任务 created，并引用 tests.test_m5b_checks.test_no_creator_rejected，check_created_coverage=[]；该方法实际在 CreatedCoverage 类里。真实执行 -m unittest tests.test_m5b_checks.test_no_creator_rejected 退出 1，AttributeError: module has no attribute test_no_creator_rejected。必须按完整目标作用域解析 AST。"
+    },
+    {
+      "id": "RV-10",
+      "severity": "p2",
+      "path": "src/codist/drawing_checks.py:1038",
+      "requirement": "REQ-122",
+      "summary": "声明节点全集是否包含 modules 无接线项仍缺证据",
+      "evidence": "required 仅来自 wiring.from/to 的 known_paths。modules=[m1,m2]、唯一边 entrypoint:EP-01 -> m1#a 时返回 []，未接线的 m2 不参与判定。若每个声明节点包括 modules 声明项即漏判；若仅指 wiring 端点，则现有算法覆盖该集合。合同未给机器节点全集定义，case 也仅测端点，故此处判不了，不猜为已满足。owner=supervisor（澄清范围）及 DRW-0017/T01 worker（补证据）；due=本轮第 2 次评审前。"
+    },
+    {
+      "id": "RV-11",
+      "severity": "p2",
+      "path": "tests/test_m5b_checks.py:129",
+      "requirement": "AC-142/AC-144/AC-146",
+      "summary": "正例入口并未真正通过，若干 case 不能区分所声称判据",
+      "evidence": "35 条名称完全一致且拒例主体含 code+path，但 StepIntent c4 只排除 NEW_CODES；_validate_at7(_full_at7()) 实际有 E_MILESTONE_UNKNOWN、E_AC_NOT_EXECUTED、E_WIRING_UNWALKED、E_AC_UNREACHABLE、E_PRD_HASH_MISMATCH。c6 没构造坏参数或绑定实际调用边；DeliverableIndex c3 只删 owner 未测 reason；TechSubset c3 是已选+未选，与未登记规则重合，不能独立证明双实现；c4 只造快照正文，不证明注册/决定记录有效。owner=DRW-0017/T01 worker；due=本轮第 2 次评审前，补区分上述缺陷的反例和至少一个真正无 block 的完整入口正例。"
+    }
+  ],
+  "verdict_reason": "最终工作树仍有 6 条 p0、1 条 p1：组件规则可因缺失或未钉版 PRD 失真，步骤意图/生产索引/技术扫描/AST 存在可复现漏洞。先前发现的 warning 短路和注册误阻塞已在最终源码中修复并复核，不计入开放 findings。81 条相关测试通过，补验 50 条 M5B/ARCH 测试通过；施工方最终全量日志与收据为 2458 tests OK / EXIT=0。另 2 条 p2 已给 owner/due。"
+}
