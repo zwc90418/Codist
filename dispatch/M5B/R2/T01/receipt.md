@@ -1,10 +1,12 @@
 # T01 施工收据（DRW-0017 / M5B R2）
 
 > 结论先行：六条 `@7` 图纸规则、ARCH 组件 `req_refs` 规则、九个新码（八个 block + 一个 warning）
-> 与 `@7` 版本登记已落实现；`tests/test_m5b_checks.py` **51 条**用例全绿；
-> **C-09 全量回归 2472 tests OK、退出 0**；C-01…C-11 全绿；
-> 第 1–6 轮评审（r1–r6）的 findings 均已按条处置，**第 7 轮 `reviews/DRW-0017.rev1.review.r7.json`
-> 结论 pass（p0=p1=p2=0）**；自主评审轮次见 §2.10。
+> 与 `@7` 版本登记已落实现；`tests/test_m5b_checks.py` **52 条**用例全绿；
+> 第 1–7 轮评审（r1–r7）的 findings 均已按条处置，r7 曾结论 pass（p0=p1=p2=0）；
+> **第 8 轮（r8）复验 RV-17 路径链修法：RV-17 fixed、RV-18（畸形 ref）已修；**
+> **但 r8 同时暴露 RV-19（p1）：M5B 关闭提交 `05de1ff` 后 `tests/test_next_stage.py` 仍断言
+> 里程碑为 M5B，当前全量为 2474 tests / 1 failure。该文件不在 T01 授权范围，已按硬规矩 2
+> 写 `propose-repair.md` 停住等授权。** 自主评审轮次见 §2.10、§2.11。
 > 按督导裁决做了 `@6` 过渡注册口与授权扩围，未 commit。
 
 ## 0 督导裁决（第 1 轮评审前，2026-11-09）
@@ -33,13 +35,13 @@
 |---|---|---|---|
 | C-01 | `py -m unittest tests.test_m5b_checks.StepIntent` | 0 | `Ran 10 tests ... OK` |
 | C-02 | `py -m unittest tests.test_m5b_checks.ComponentReqRefs` | 0 | `Ran 4 tests ... OK` |
-| C-03 | `py -m unittest tests.test_m5b_checks.DeliverableIndex` | 0 | `Ran 11 tests ... OK` |
+| C-03 | `py -m unittest tests.test_m5b_checks.DeliverableIndex` | 0 | `Ran 12 tests ... OK` |
 | C-04 | `py -m unittest tests.test_m5b_checks.CreatedCoverage` | 0 | `Ran 7 tests ... OK` |
 | C-05 | `py -m unittest tests.test_m5b_checks.TechSubset` | 0 | `Ran 5 tests ... OK` |
 | C-06 | `py -m unittest tests.test_m5b_checks.WiringReachability` | 0 | `Ran 5 tests ... OK` |
 | C-07 | `py -m unittest tests.test_m5b_checks.Triggers` | 0 | `Ran 4 tests ... OK` |
 | C-08 | `py -m unittest tests.test_m5b_checks.Legacy` | 0 | `Ran 5 tests ... OK`（16 张最新 `.rev*.json`，新码 0） |
-| C-09 | `py -m unittest` | 0 | `Ran 2472 tests ... OK` |
+| C-09 | `py -m unittest discover -s tests -p test_*.py -t .` | **1** | `Ran 2474 tests ... FAILED (failures=1)`；唯一失败 = RV-19（`tests/test_next_stage.py:251` 断言 M5B，实际 M6；不在 T01 授权范围，已写 `propose-repair.md`） |
 | C-10 | `py -m codist.drawing check --stage full drawings/DRW-0017.md` | 0 | `pass` |
 | C-11 | `py -m codist.arch check arch/ARCH-0001.md` | 0 | 无输出（0 finding） |
 
@@ -71,14 +73,17 @@ Legacy                Ran 5 tests   OK
 ### C-09 全量
 
 ```text
-Ran 2472 tests in 338.083s
+py -m unittest discover -s tests -p test_*.py -t .
+FAIL: test_real_root_starts_the_m5b_drawing_after_rev29
+  AssertionError: 'M6' != 'M5B'
+Ran 2474 tests in 501.431s
 
-OK
-EXIT=0
+FAILED (failures=1)
 ```
 
-（历史：第 2 轮 2464、第 3 轮 2467、第 4 轮 2469、第 5 轮 2470、第 6 轮 2471 → 终值 2472；
-`tests/test_m5b_checks.py` 由 40 增至 51。）
+（历史：r7 时点 HEAD `d1154df` 下 2472 OK；M5B 关闭提交 `05de1ff` 后真实根进入 M6，
+`tests/test_next_stage.py:251` 未同步，故当前 1 failure。该文件不在 T01 授权范围。
+`tests/test_m5b_checks.py` 自身 52 条全绿。）
 
 ## 2 本轮改动（含督导授权扩围）
 
@@ -91,7 +96,7 @@ EXIT=0
 | `src/codist/declarations.py` | `SCHEMA_VERSIONS` 加 `codist/drawing@7`；`LATEST_SCHEMA=7`；新增 `MIN_REGISTERABLE_SCHEMA=6` 过渡下限并改 `register_check` 的首次注册门 |
 | `src/codist/arch_schema.py` | 组件 `req_refs`：缺失/未知 REQ 报 block，未承载 REQ 报 `W_ARCH_REQ_UNCOVERED`；只在 `registered=False` 时判 |
 | `src/codist/drawing_codes.py` | 九个新码（六条规则 + `E_ARCH_REQ_UNREADABLE` / `E_ARCH_PRD_MISMATCH` + `W_ARCH_REQ_UNCOVERED`）+ 新组 `8.21` + owner `DRW-0017/T01`；更新 `E_CHECK_MISSING` 的 fix 文案 |
-| `tests/test_m5b_checks.py` | 7 个类 35 条 AC case + 16 条补充/生效点，共 51 条（第 2 轮 +4、第 3 轮 +3、第 4–6 轮 +5） |
+| `tests/test_m5b_checks.py` | 7 个类 35 条 AC case + 17 条补充/生效点，共 52 条（第 2 轮 +4、第 3 轮 +3、第 4–6 轮 +5、第 8 轮 +1） |
 
 ### 2.2 督导授权扩围的文件
 
@@ -241,6 +246,20 @@ RV-14 按督导裁决处置完毕，不再重开。逐条处置：
   （`codex7.log` 为第二次成功运行的日志）。
 - 所有轮次均未改 `prd/`、`arch/`、`drawings/`、`ledger/`、`reqdiscuss/`；未新增 portability 豁免；
   `docs/PORTABILITY-EXEMPTIONS.json` 字节未变（RV-14 由督导保留）。
+
+### 2.11 第 8 轮评审处置（RV-17 路径链强化 / RV-18 / RV-19）
+
+评审结论：`reviews/DRW-0017.rev1.review.r8.json`（0 p0 / **1 p1** / 1 p2）。
+
+| 项 | 严重度 | 改了什么 / 事实 | 复跑证据 |
+|---|---|---|---|
+| RV-17 强化（督导要求） | — | `_test_target_ok` 在解析前新增 `_has_link_in_chain(root, ref)`：从项目根逐段检查 `tests`、中间目录与末段文件，任一组件是符号链接/junction 就直接拒（不跟随链接的 realpath 比较）；保留“解析后必须位于已解析项目根的 `tests/` 下”的第二道检查；`kind=test` 的具体拒绝原因写入 finding message | r8 复验：`tests` 根 junction 指向 `src/`，目标存在/不存在两态 × full/direct 共 14 次检查全拒且 message 含“链接”；RV-16 子目录 junction 两种状态同样拒；三类普通正例 full/direct 均为 `[]` |
+| RV-18 | p2 | 新增的非空/类型守卫：`ref` 为 `None`/数字/对象/缺键时返回 `E_DELIVERABLE_INDEX`，不再把畸形值传进 `_test_ref_parts` 抛 `AttributeError`/traceback | 新增 `test_test_ref_malformed_rejected`（`None`/`123`/`{}`/缺键 direct + `None` 的 full）；`tests/test_m5b_checks` **52** 条 OK；drawing `pass`、arch 0 finding |
+| RV-19 | **p1** | **不在 T01 授权范围，未改**：M5B 关闭提交 `05de1ff`（seq218）把真实根推进到 M6，但 `tests/test_next_stage.py:251` 仍断言 `facts["milestone"] == "M5B"` | `py -m unittest discover -s tests -p test_*.py -t .` → `Ran 2474 tests in 501.431s` / `FAILED (failures=1)`；唯一失败即该断言（`'M6' != 'M5B'`），文件与 HEAD 字节一致 |
+
+处置：按硬规矩 2（worker 只申请、不自裁）写 `dispatch/M5B/R2/T01/propose-repair.md`，给出三个
+方案（A 一行改成 M6；B 固定账本夹具；C 督导豁免），**停在这里等授权**。未改 `tests/test_next_stage.py`、
+未动 `ledger/`/`plan`。
 
 ## 3 第一轮失败的历史与处置（不粉饰）
 

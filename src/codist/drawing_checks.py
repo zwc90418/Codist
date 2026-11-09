@@ -756,6 +756,13 @@ def _test_target_ok(
 
     返回 ``None`` 表示通过，否则返回 ``(path_text, message)``。
     """
+    if not isinstance(ref, str) or not ref.strip():
+        # 与 ``_deliverable_ref_ok`` 的 ``nonempty(ref)`` 同口径：畸形 ref 必须
+        # 结构化拒绝，不能把 None / 123 / {} 传进 ``_test_ref_parts`` 抛异常（RV-18）。
+        return (
+            "E_DELIVERABLE_INDEX",
+            f"kind=test 的 ref 必须是非空字符串：{ref!r}",
+        )
     parts = _test_ref_parts(ref)
     if parts is None:
         return (

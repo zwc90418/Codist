@@ -722,6 +722,59 @@ class DeliverableIndex(unittest.TestCase):
                 codes_of(_run(check_deliverable_index, block, version=7, root=root)),
             )
 
+    def test_test_ref_malformed_rejected(self) -> None:
+        """RV-18：非字符串 / 缺失 ref 必须结构化拒绝，不能抛 AttributeError。
+
+        ``None``、数字、对象与缺 ``ref`` 键四种畸形输入，直接调用都要返回
+        ``E_DELIVERABLE_INDEX /tasks/0/deliverables/0/produces/0/ref``；真实完整入口
+        对 ``None`` 同样返回该码（不再 traceback / exit 1）。
+        """
+        for ref in (None, 123, {}):
+            with self.subTest(ref=ref), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                block = _deliverable_block(
+                    {
+                        "id": "D-01",
+                        "kind": "artifact",
+                        "name": "demo",
+                        "shape": "x",
+                        "produces": [{"kind": "test", "ref": ref}],
+                    }
+                )
+                self.assertIn(
+                    "/tasks/0/deliverables/0/produces/0/ref",
+                    _paths(
+                        _run(check_deliverable_index, block, version=7, root=root),
+                        "E_DELIVERABLE_INDEX",
+                    ),
+                )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            block = _deliverable_block(
+                {
+                    "id": "D-01",
+                    "kind": "artifact",
+                    "name": "demo",
+                    "shape": "x",
+                    "produces": [{"kind": "test"}],
+                }
+            )
+            self.assertIn(
+                "/tasks/0/deliverables/0/produces/0/ref",
+                _paths(
+                    _run(check_deliverable_index, block, version=7, root=root),
+                    "E_DELIVERABLE_INDEX",
+                ),
+            )
+        with _clean_at7_root() as (root, path):
+            block = _at7_block_of(path)
+            deliverable = block["tasks"][0]["deliverables"][0]
+            deliverable.pop("infrastructure", None)
+            deliverable["produces"] = [{"kind": "test", "ref": None}]
+            _rewrite_at7(root, path, block)
+            findings = drawing.check_file(path, stage="full", root=root)
+        self.assertIn("E_DELIVERABLE_INDEX", codes_of(findings))
+
     def test_test_ref_through_directory_link_rejected(self) -> None:
         """RV-16：``tests/alias`` 目录链接指向 ``src/``，目标文件尚不存在也不能放行。
 

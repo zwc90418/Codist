@@ -1,0 +1,39 @@
+{
+  "schema": "codist/review@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0017",
+    "rev": 1,
+    "hash": "fb9ca2444421746df4b1ebfe6677b6779ffac50aee652dd12acbcd83dcf6af9c"
+  },
+  "reviewer": {
+    "model": "gpt-6-astra",
+    "effort": "high",
+    "independent": true
+  },
+  "at": "2026-11-10T03:18:20+08:00",
+  "conclusion": "pass",
+  "counts": {
+    "p0": 0,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0
+  },
+  "findings": [],
+  "verdict_reason": "RV-18 与 RV-19 均 fixed；未发现新 p0/p1。RV-18 的 _test_target_ok 现在在调用 _test_ref_parts 前拒绝非字符串或空 ref，并由 check_deliverable_index 的直接入口与 drawing.check_file 的 full 入口统一产生 E_DELIVERABLE_INDEX；原有 RV-15/16/17 路径链检查代码与测试未被削弱。RV-19 的真实根阶段断言已与 seq218 的 M5B 收口状态一致，仍保留 dispatch、blocked_by 与动作断言；收口后全量日志记录 2474 tests / OK。",
+  "previous": "reviews/DRW-0017.rev1.review.r8.json",
+  "dispositions": [
+    {
+      "id": "RV-18",
+      "state": "fixed",
+      "evidence": "src/codist/drawing_checks.py 的 _test_target_ok 在 _test_ref_parts 前增加 isinstance(ref, str) 与 ref.strip() 检查，None、123、{}、缺失 ref 和空字符串都返回 E_DELIVERABLE_INDEX 的结构化问题，不会进入 ref.strip() 的解析路径。tests/test_m5b_checks.py 的 RV-18 用例覆盖直接 check_deliverable_index 入口的 None、数字、对象与缺失键，并覆盖真实 drawing.check_file(stage='full') 入口；断言均定位到 /tasks/0/deliverables/0/produces/0/ref。随后既有 _has_link_in_chain、resolve 边界和 AST 方法检查保持原样，RV-15/16/17 的拒例与正例测试未被删除或放宽。",
+      "requirement": "R6 错误分类、REQ-119；畸形 kind=test ref 只能结构化拒绝，不得抛异常"
+    },
+    {
+      "id": "RV-19",
+      "state": "fixed",
+      "evidence": "tests/test_next_stage.py 的真实根测试将收口后的 milestone 改为 M6，将动作改为 DRW-0016/T01，同时保留 select_stage 为 dispatch、_local_stage 为 dispatch 及 blocked_by 为真等行为断言；没有删除断言或放宽匹配。dispatch/M5B/R2/T01/full-suite-postclosure.log 记录 Ran 2474 tests … OK，证明收口后回归基线与该真实状态一致。",
+      "requirement": "R14 门禁基础设施、R22 确定性；M5B seq218 收口后的真实根阶段必须可回归"
+    }
+  ]
+}

@@ -46,3 +46,13 @@ ARCH pin `ARCH-0001` rev15 / `7493a4db…`。`drawing check --stage list` 与 `-
   r7 改为一轮“只读证据、不跑套件”的评审后通过。M5B 收口复跑时也遇到一次瞬时失败，
   复跑即 0 缺口——两次都留了日志，没有隐藏。
 
+## 收口后（r8 / r9，2026-11-10）
+
+- M5B 收口（seq218）后 worker 又跑了一轮 r8：发现 **RV-18**（畸形 `kind=test` ref 抛
+  `AttributeError`）与 **RV-19**（`tests/test_next_stage.py` 仍断言 M5B，收口后全量回归红）。
+- 督导处置：`_test_target_ok` 增加非字符串/空 ref 的结构化拒绝（RV-18）；
+  `test_next_stage` 改为断言 M5B 收口后的真实阶段 M6 + `DRW-0016/T01`（RV-19）。
+- 证据：`full-suite-postclosure.log` = **Ran 2474 tests … OK**；r9 复核通过。
+- 这两条是**收口后的维护**，不改 M5B 的收口判据与七条规则语义；收口事件 seq218 仍是权威。
+
+
