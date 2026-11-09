@@ -1,0 +1,11 @@
+﻿codist run4 sandbox
+frozen_at: 2026-11-10T01:31:57.4407888+08:00
+tool_source_commit: 05de1ff
+tool_src_files: 86
+tool_src_tree_sha256: 0e77f0cf10cf1341616ac9ec7e49e8745349d266419ddec24a553ac4b493b8d7
+plugin_files: 5
+plugin_tree_sha256: bc9d38d3a43b2ce716d06f9182e0fa655410d88d060c7b0d7c13027151c486b9
+plugin_version: 0.4.0
+reqdiscuss_md_files: 30
+judgment_files_shipped: none
+template: E:\codist_test
