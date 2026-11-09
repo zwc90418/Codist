@@ -584,8 +584,8 @@ def _validate_milestone_payload(payload: dict[str, Any]) -> None:
     if set(payload) != required:
         raise LedgerError("milestone.closed payload 字段不匹配")
     milestone_id = payload["milestone_id"]
-    if not isinstance(milestone_id, str) or re.fullmatch(r"M[0-9]+", milestone_id) is None:
-        raise LedgerError("milestone.closed.milestone_id 必须是 M<数字> 形式的非空字符串")
+    if not isinstance(milestone_id, str) or re.fullmatch(r"M[0-9]{1,2}[A-Z]?", milestone_id) is None:
+        raise LedgerError("milestone.closed.milestone_id 必须是 M<数字>[字母] 形式的非空字符串")
     if not _is_hex64(payload["evidence_digest"]):
         raise LedgerError("milestone.closed.evidence_digest 必须是 64 位十六进制")
 

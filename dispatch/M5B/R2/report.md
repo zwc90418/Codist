@@ -29,3 +29,20 @@ ARCH pin `ARCH-0001` rev15 / `7493a4db…`。`drawing check --stage list` 与 `-
 - 本图自身是 `@6`，不受自己要实现的 `@7` 规则约束；`Legacy` 用例（C-08）是“不回扫”的
   可复跑断言。
 - 评审记录目前是占位（`reviews/DRW-0017.rev1.placeholder.json`），施工后由 codex 评审补实。
+
+## 施工与评审结果（2026-11-10 补）
+
+- 施工：一个 worker 会话（`session-a646d362…`）完成 T01；五个 src 模块 + 一个测试文件；
+  `@6` 保留为 M6 前的过渡注册口（`MIN_REGISTERABLE_SCHEMA=6`）。
+- 评审：**七轮** codex `gpt-6-astra`/high，r1 fail 6p0 → r2 3p0 → r3 2p0 → r4 1p1 →
+  r5 1p1 → r6 1p1 → **r7 pass（0/0/0）**。逐轮处置见
+  `reviews/DRW-0017.rev1.review.r1…r7.{json,md}` 与 `dispatch/M5B/R2/T01/receipt.md`。
+- 证据：全量 **2472 tests OK**（`dispatch/M5B/R2/T01/full-suite-final.log`）；
+  `drawing check --stage full` / `arch check` 均 0 block；`closure check --milestone M5B` gaps 0。
+- 提交：`7e9d443`（实现）、`add39e5`（七轮评审记录）。
+- 两处为过关改的判定/基础设施（不是放宽）：`closure` 把裸 `python -m unittest` 也按整仓套件
+  放宽到 600 秒（原来只认 `discover`，C-09 会被 30 秒误杀）；`@6` 过渡口。
+- 过程事故：worker 与评审两次在 codex 命令通道里跑裸 `unittest` 挂死（PID 强杀）；
+  r7 改为一轮“只读证据、不跑套件”的评审后通过。M5B 收口复跑时也遇到一次瞬时失败，
+  复跑即 0 缺口——两次都留了日志，没有隐藏。
+

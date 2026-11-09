@@ -382,6 +382,18 @@ class MutationTest(unittest.TestCase):
                 {"milestone_id": "M1", "evidence_digest": "not-hex"},
             )
 
+    def test_milestone_id_accepts_the_m5b_suffix(self) -> None:
+        """M5B 是真实里程碑 id：``milestone.closed`` 的深校验必须接受字母后缀。"""
+        validate_payload(
+            "milestone.closed",
+            {"milestone_id": "M5B", "evidence_digest": "0" * 64},
+        )
+        with self.assertRaises(PayloadSchemaError):
+            validate_payload(
+                "milestone.closed",
+                {"milestone_id": "M5B2", "evidence_digest": "0" * 64},
+            )
+
     def test_append_input_error_and_chain_corruption_are_distinguishable(self) -> None:
         """两条读路径：``append`` 的坏 payload 是 PayloadSchemaError；
         段被改则是普通 ``LedgerError``（``E_SEGMENT_TAMPERED``），不需要解析文案。"""

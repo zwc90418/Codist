@@ -421,4 +421,11 @@ DRW-0002 T11 文案、`DRAWING.draft.md` 样例、引用链 cap 与引用边语�
 > REQ-81 操作员豁免。全量 **2418 tests OK**；九道门 0；`claims --strict` 的 3 stale + 1 shape 是 HEAD
 > 存量（非本条改动）；`prd_revision scan` 剩 1 条授权已知 stale（DRW-0016，见 waivers）。
 > 报告：`dispatch/M5B/R1/report.md`。下一步 R2（按 DRW-0017 派工）。
+> **R2 已完成（2026-11-10）**：DRW-0017 rev1（seq217）单任务 T01；七条 `@7` 静态规则 +
+> ARCH 组件 `req_refs`；`@6` 保留为 M6 前的过渡注册口。codex 七轮评审 r1 fail 6p0 →
+> **r7 pass 0/0/0**；全量 **2472 tests OK**。提交 `7e9d443`（实现）/ `add39e5`（评审记录）。
+> 两处收口设施：`closure` 对裸 `python -m unittest` 也给 600 秒；账本 `milestone.closed.milestone_id`
+> 允许 `M5B` 后缀。下一步 R3（`closure check --milestone M5B` → confirm）。
+> **R3 已完成（2026-11-10）**：`closure check` gaps 0，**M5B 已收口**（`milestone.closed` seq218，
+> 投影 `docs/closure/M5B.json`）。下一步 R4（M6，范围等操作员构思）。
 > 
