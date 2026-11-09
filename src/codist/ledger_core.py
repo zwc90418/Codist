@@ -626,8 +626,8 @@ def _validate_drawing_payload(payload: dict[str, Any]) -> None:
             raise LedgerError("drawing.validated.reason 只能是 repair / scope")
     if "milestone" in payload:
         milestone = payload["milestone"]
-        if not isinstance(milestone, str) or re.fullmatch(r"M[0-9]{1,2}", milestone) is None:
-            raise LedgerError("drawing.validated.milestone 必须是 M1 / M12 形式")
+        if not isinstance(milestone, str) or re.fullmatch(r"M[0-9]{1,2}[A-Z]?", milestone) is None:
+            raise LedgerError("drawing.validated.milestone 必须是 M1 / M12 / M5B 形式")
     if "scope_change" in payload:
         _validate_scope_change(payload["scope_change"])
 

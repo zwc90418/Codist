@@ -210,16 +210,16 @@
     },
     {
       "artifact": {
-        "kind": "drawing",
+        "hash": "3a2117ba349e10a8de46c9fb2ced27e3424ad421646b2c9028c8efac37b1b975",
         "id": "DRW-0015",
-        "rev": 2,
-        "hash": "3a2117ba349e10a8de46c9fb2ced27e3424ad421646b2c9028c8efac37b1b975"
+        "kind": "drawing",
+        "rev": 2
       },
-      "status": "placeholder",
-      "owner": "supervisor",
       "due": "2026-12-31",
-      "target_milestone": "M5",
-      "reason": "M5 首图 rev2 只有占位（reviews/DRW-0015.rev2.placeholder.json），评审机器化按 D4 归 M6；rev1 的严格门豁免见 dispatch/M5/D1/strict-waiver.md。"
+      "owner": "supervisor",
+      "reason": "M5 首图 rev2 只有占位（reviews/DRW-0015.rev2.placeholder.json），评审机器化按 D4 归 M6；rev1 的严格门豁免见 dispatch/M5/D1/strict-waiver.md。",
+      "status": "placeholder",
+      "target_milestone": "M5"
     },
     {
       "artifact": {
@@ -233,10 +233,23 @@
       "reason": "M6 首图注册时只有占位（reviews/DRW-0016.rev1.placeholder.json）；正式评审归 M6 补审（REQ-100 / AC-123）。",
       "status": "placeholder",
       "target_milestone": "M6"
+    },
+    {
+      "artifact": {
+        "hash": "fb9ca2444421746df4b1ebfe6677b6779ffac50aee652dd12acbcd83dcf6af9c",
+        "id": "DRW-0017",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "M5B 修复轮图纸注册时只有占位（reviews/DRW-0017.rev1.placeholder.json），评审随施工由 codex gpt-6-astra/high 补实（REQ-100 / AC-123）",
+      "status": "placeholder",
+      "target_milestone": "M5B"
     }
   ],
   "note": "M1–M3 的 13 张图与 ARCH 从未评审；PRD rev19 只有占位。DRW-0016 rev1 以占位注册（reviews/DRW-0016.rev1.placeholder.json）。本清单可枚举条数，清账前不许删条目（E_REVIEW_DEBT_COVERAGE）。ARCH-0001 rev4 的占位已落，债务已补（2026-11-06）。",
   "owner": "supervisor",
   "schema": "codist/review-debt@1",
-  "updated_at": "2026-11-08T20:30:00+08:00"
+  "updated_at": "2026-11-09T20:56:00+08:00"
 }
