@@ -122,7 +122,8 @@ DRAWING_CODES: dict[str, Code] = {
         "以账本为准：删掉或重建 drawings/REGISTRY.json 的冲突条目，必要时恢复账本事件对应的内容"
     ),
     "E_CHECK_MISSING": Code(
-        "首次注册必须 @6 且六项检查模块齐全；补齐 message 点名的模块或版本后重跑"
+        "首次注册必须 codist/drawing@7（过渡期接受 @6）且六项检查模块齐全；"
+        "补齐 message 点名的模块或版本后重跑"
     ),
     # §8.11 属主（T02）
     "E_OWNER_UNKNOWN": Code(
@@ -460,6 +461,47 @@ DRAWING_CODES: dict[str, Code] = {
         "按 codist/run-debt@1 修：schema/owner/due/items 齐全，每条带 "
         "drawing/rev/task/run/expected/cmd/reason/target_milestone，且 cmd 与图内实际 run 逐字一致"
     ),
+    # §8.21 M5B 静态规则（REQ-117…123，@7 起）
+    "E_STEP_INTENT": Code(
+        "每一步补 do / intent=red 或 green / expect；red 的 run.expect_exit 必须非 0，"
+        "expect 必须点名一条真实调用边（入口或 wiring 节点）；green 的 expect_exit 必须是 0，"
+        "expect 必须落到可观察 token（路径/退出码/断言），反引号里不能只写 ok/maybe 这类词"
+    ),
+    "E_DELIVERABLE_INDEX": Code(
+        "给交付物补 produces（kind+ref 指向本图 modules / authority_of / 入口）"
+        "或 infrastructure{owner,reason}；kind=test 的 ref 只认 tests/ 归宿"
+        "（存在的测试文件、本图 created 覆盖的 tests/ 路径或 dotted 目标），src/ 不算；"
+        "空名、无名、指向不存在符号都拒"
+    ),
+    "E_CREATED_COVERAGE": Code(
+        "被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，"
+        "或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在"
+    ),
+    "E_TECH_SUBSET": Code(
+        "图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 "
+        "build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录"
+    ),
+    "E_WIRING_UNREACHABLE": Code(
+        "每个声明节点都要能从某个入口经至少一条真实边到达，且每个入口至少一条出边；"
+        "补上缺的 wiring 边或删掉没有入口的节点"
+    ),
+    "E_TRIGGER_UNKNOWN": Code(
+        "touches 只写闭集词：errors/persistence/time/config/state/output/typing/"
+        "contract/retire/concurrency；模块名不是触发器"
+    ),
+    "E_ARCH_REQ_UNREADABLE": Code(
+        "未注册 ARCH 必须能读到钉住版本的 PRD 正文、且账本可验证：补 prd/<id>.md 或 "
+        "prd/<id>.rev<rev>.json 并让 prd_hash 与 ARCH.prd.hash 一致，或先修好 ledger"
+    ),
+    "E_ARCH_PRD_MISMATCH": Code(
+        "PRD 正文/快照的 prd_hash 必须等于 ARCH.prd.hash 与 prd/REGISTRY.json 的登记；"
+        "先 prd register 钉住版本再 arch register/check"
+    ),
+    "W_ARCH_REQ_UNCOVERED": Code(
+        "钉住的 PRD 里有 REQ 没有被任何组件的 req_refs 认领：在承载它的组件 req_refs "
+        "里补上该 REQ，或在评审里说明为何无组件承载",
+        severity="warn",
+    ),
 }
 
 # 码表九组（存量 8.1–8.9 与 DRW-0002 的 8.10–8.15）；顺序即文档顺序。
@@ -532,6 +574,10 @@ _GROUPED_CODES: tuple[tuple[str, tuple[str, ...]], ...] = (
       "E_REVIEW_DEBT_SHAPE", "E_REVIEW_DEBT_UNKNOWN", "E_REVIEW_DEBT_COVERAGE")),
     ("8.20 运行断言与存量债务（M4.3）",
      ("E_MACHINE_RUN_NOT_ASSERTING", "E_RUN_DEBT_EXPIRED", "E_RUN_DEBT_MALFORMED")),
+    ("8.21 M5B 静态规则（REQ-117…123，@7 起）",
+     ("E_STEP_INTENT", "E_DELIVERABLE_INDEX", "E_CREATED_COVERAGE",
+      "E_TECH_SUBSET", "E_WIRING_UNREACHABLE", "E_TRIGGER_UNKNOWN",
+      "E_ARCH_REQ_UNREADABLE", "E_ARCH_PRD_MISMATCH", "W_ARCH_REQ_UNCOVERED")),
 )
 CODE_GROUPS: dict[str, str] = {
     code: group for group, codes in _GROUPED_CODES for code in codes
@@ -548,6 +594,7 @@ _OWNER_BY_GROUP = {
     "8.18 变更与依赖（REQ-34/35/36/38/40）": "DRW-0012",
     "8.19 设计链（M4.2）": "M4.2（A2）",
     "8.20 运行断言与存量债务（M4.3）": "M4.3（A3）",
+    "8.21 M5B 静态规则（REQ-117…123，@7 起）": "DRW-0017/T01",
 }
 # 归属任务：存量码记交付它的那张图，本图新码记具体任务。
 CODE_OWNERS: dict[str, str] = {

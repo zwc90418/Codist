@@ -141,6 +141,11 @@ class ClosureIdempotentTest(unittest.TestCase):
         self.assertEqual(closure._evidence_timeout(argv), closure.SUITE_TIMEOUT)
         self.assertGreater(closure.SUITE_TIMEOUT, closure.EVIDENCE_TIMEOUT)
 
+    def test_bare_unittest_gets_the_suite_timeout(self) -> None:
+        """裸 ``python -m unittest`` 等价 discover（M5B 收口 C-09 的真实证据命令）。"""
+        argv = [sys.executable, "-m", "unittest"]
+        self.assertEqual(closure._evidence_timeout(argv), closure.SUITE_TIMEOUT)
+
     def test_regular_command_keeps_the_short_timeout(self) -> None:
         argv = [sys.executable, "-m", "unittest", "tests.test_ledger"]
         self.assertEqual(closure._evidence_timeout(argv), closure.EVIDENCE_TIMEOUT)

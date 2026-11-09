@@ -1325,9 +1325,23 @@
       "owner": "supervisor"
     },
     {
+      "capability": "code:E_ARCH_PRD_MISMATCH",
+      "claimed_by": "REQ-118",
+      "due": "M5B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
       "capability": "code:E_ARCH_REF_UNKNOWN",
       "claimed_by": "REQ-82",
       "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_REQ_UNREADABLE",
+      "claimed_by": "REQ-118",
+      "due": "M5B",
       "kind": "code",
       "owner": "supervisor"
     },
@@ -1500,6 +1514,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "code:E_CREATED_COVERAGE",
+      "claimed_by": "REQ-120",
+      "due": "M5B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
       "capability": "code:E_DECISION_INCOMPLETE",
       "claimed_by": "REQ-61",
       "due": "M4",
@@ -1531,6 +1552,13 @@
       "capability": "code:E_DECL_UNKNOWN",
       "claimed_by": "REQ-22",
       "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_DELIVERABLE_INDEX",
+      "claimed_by": "REQ-119",
+      "due": "M5B",
       "kind": "code",
       "owner": "supervisor"
     },
@@ -2235,6 +2263,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "code:E_STEP_INTENT",
+      "claimed_by": "REQ-117",
+      "due": "M5B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
       "capability": "code:E_STEP_NON_CONTIGUOUS",
       "claimed_by": "REQ-43",
       "due": "M4",
@@ -2252,6 +2287,13 @@
       "capability": "code:E_STEP_USES_LATER_ENTRYPOINT",
       "claimed_by": "REQ-43",
       "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_TECH_SUBSET",
+      "claimed_by": "REQ-121",
+      "due": "M5B",
       "kind": "code",
       "owner": "supervisor"
     },
@@ -2312,6 +2354,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "code:E_TRIGGER_UNKNOWN",
+      "claimed_by": "REQ-123",
+      "due": "M5B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
       "capability": "code:E_TYPE_MISMATCH",
       "claimed_by": "REQ-23",
       "due": "M4",
@@ -2340,6 +2389,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "code:E_WIRING_UNREACHABLE",
+      "claimed_by": "REQ-122",
+      "due": "M5B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
       "capability": "code:E_WIRING_UNWALKED",
       "claimed_by": "REQ-43",
       "due": "M4",
@@ -2359,10 +2415,17 @@
       "due": "M4",
       "kind": "code",
       "owner": "supervisor"
+    },
+    {
+      "capability": "code:W_ARCH_REQ_UNCOVERED",
+      "claimed_by": "REQ-118",
+      "due": "M5B",
+      "kind": "code",
+      "owner": "supervisor"
     }
   ],
   "ratchet": {
-    "total": 337
+    "total": 346
   },
   "schema": "codist/capability-baseline@1"
 }

@@ -27,8 +27,11 @@ def arch_block(**overrides: Any) -> dict[str, Any]:
         "arch_id": "ARCH-0001",
         "revision": 1,
         "title": "夹具架构",
-        "prd": {"id": "PRD-0001", "rev": 19, "hash": "f" * 64},
-        "components": [{"id": "core"}, {"id": "review"}],
+        "prd": {"id": "PRD-0001", "rev": 19, "hash": PRD_HASH},
+        "components": [
+            {"id": "core", "req_refs": ["REQ-01"]},
+            {"id": "review", "req_refs": ["REQ-02"]},
+        ],
         "layers": [
             {"id": "domain", "role": "domain", "definition": "领域规则", "depends_on": [],
              "rejects": ["含 I/O 的模块"]},
@@ -273,6 +276,9 @@ def prd_block(requirements: tuple[str, ...] = ("REQ-01", "REQ-02")) -> dict[str,
     }
 
 
+PRD_HASH = prd_hash(prd_block())
+
+
 def write_prd_doc(
     root: str | Path, requirements: tuple[str, ...] = ("REQ-01", "REQ-02")
 ) -> dict[str, Any]:
@@ -425,15 +431,16 @@ def write_prd_history(
 
 
 def write_prd_registry(
-    root: str | Path, *, revision: int = 19, prd_hash: str = "f" * 64
+    root: str | Path, *, revision: int = 19, prd_hash: str = PRD_HASH
 ) -> Path:
-    """``prd/REGISTRY.json``：ARCH 的 prd pin 与 ARCH 引用块都要在这里对得上。"""
+    """写 ``prd/REGISTRY.json`` 与钉住版本的 PRD 正文（RV-03/04 的夹具前提）。"""
     path = Path(root) / "prd" / "REGISTRY.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({
         "schema": "codist/prd-registry@1",
         "entries": [{"prd_id": "PRD-0001", "revision": revision, "prd_hash": prd_hash}],
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    write_prd_doc(root)
     return path
 
 

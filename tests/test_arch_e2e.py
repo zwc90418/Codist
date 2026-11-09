@@ -10,10 +10,11 @@ from pathlib import Path
 from codist import arch_cas, arch_register, arch_review, arch_schema, arch_truth
 from codist.ledger_store import Ledger
 
-PRD_HASH = "f" * 64
+from tests.test_arch_register import PRD_HASH, write_prd_registry
+
 BLOCK = {
     "schema": "codist/arch@3", "arch_id": "ARCH-0002", "revision": 1, "title": "e2e",
-    "components": [{"id": "core"}],
+    "components": [{"id": "core", "req_refs": ["REQ-01"]}],
     "layers": [{"id": "domain", "role": "domain", "definition": "领域规则",
                 "depends_on": [], "rejects": ["含 I/O 的模块"]},
                {"id": "cli", "role": "delivery", "definition": "交付入口",
@@ -38,11 +39,7 @@ class E2ETest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "x.py").write_text("x\n", encoding="utf-8")
-            (root / "prd").mkdir()
-            (root / "prd/REGISTRY.json").write_text(json.dumps({
-                "schema": "codist/prd-registry@1",
-                "entries": [{"prd_id": "PRD-0001", "revision": 17, "prd_hash": PRD_HASH}],
-            }), encoding="utf-8")
+            write_prd_registry(root)
             path = root / "ARCH-0002.md"
             text = "```codist-arch\n" + json.dumps(BLOCK) + "\n```\n"
             path.write_text(text, encoding="utf-8")

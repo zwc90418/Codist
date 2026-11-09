@@ -296,8 +296,114 @@ def content_digest(block: dict[str, Any]) -> str:
     return content_hash({key: value for key, value in block.items() if key != "confirmation"})
 
 
-def validate(block: dict[str, Any], *, allow_legacy: bool = False) -> list[dict[str, str]]:
-    """当前 schema 的注册/检查校验；``allow_legacy`` 只给只读入口用。"""
+#: 组件需求覆盖（REQ-118）：组件必须带 ``req_refs``；未被任何组件承载的 REQ 只告警。
+COMPONENT_REQ_CODE = "E_ARCH_REF_UNKNOWN"
+COMPONENT_REQ_MISSING_CODE = "E_ARCH_FIELD_MISSING"
+COMPONENT_REQ_WARNING = "W_ARCH_REQ_UNCOVERED"
+
+
+def warning(code: str, path: str, message: str) -> dict[str, str]:
+    """ARCH 侧的 warning finding：只提醒，不单独改变拒绝/放行口径。"""
+    return {"code": code, "severity": "warn", "path": path, "message": message}
+
+
+def check_component_reqs(
+    block: dict[str, Any],
+    prd_block: dict[str, Any] | None = None,
+    *,
+    registered: bool = False,
+    prd_problem: dict[str, str] | None = None,
+) -> list[dict[str, str]]:
+    """REQ-118：组件 ``req_refs`` 必填、未知 REQ 拒、未承载 REQ 告警。
+
+    **生效点**：只判**未注册**的新 ARCH 版本（``registered=False``）；已注册版本
+    （``ARCH-0001`` rev15）不回扫，``arch check`` 必须仍是 0 block。
+
+    ``prd_block`` 必须是**钉住版本**的 PRD 机器块（调用方按 ``ARCH.prd.rev/hash``
+    从注册快照核验）。``prd_block is None`` 时不再静默通过：``prd_problem`` 给出
+    具体原因（正文不可读 / 哈希不符），否则报 ``E_ARCH_REQ_UNREADABLE``；同时
+    “缺 req_refs”仍照判，只有“未知 REQ / 未承载 REQ”因事实不足不猜。
+    """
+    if registered:
+        return []
+    if block.get("schema") != SCHEMA:
+        return []
+    components = block.get("components")
+    if not isinstance(components, list):
+        return [finding(COMPONENT_REQ_MISSING_CODE, "/components", "components 必须是数组")]
+    known: set[str] | None = None
+    if isinstance(prd_block, dict):
+        requirements = prd_block.get("requirements")
+        if isinstance(requirements, list):
+            known = {
+                item.get("req_id")
+                for item in requirements
+                if isinstance(item, dict) and _nonempty(item.get("req_id"))
+            }
+    findings: list[dict[str, str]] = []
+    if prd_block is None:
+        if prd_problem is not None:
+            findings.append(dict(prd_problem))
+        else:
+            pinned = block.get("prd") if isinstance(block.get("prd"), dict) else {}
+            prd_id = pinned.get("id") if _nonempty(pinned.get("id")) else "PRD-????"
+            revision = pinned.get("rev")
+            findings.append(finding(
+                "E_ARCH_REQ_UNREADABLE",
+                "/prd",
+                f"读不到钉住的 PRD {prd_id} rev{revision}；未注册 ARCH 不能跳过组件需求覆盖",
+            ))
+    covered: set[str] = set()
+    for index, component in enumerate(components):
+        if not isinstance(component, dict):
+            continue
+        refs = component.get("req_refs")
+        if not isinstance(refs, list) or not refs:
+            findings.append(finding(
+                COMPONENT_REQ_MISSING_CODE,
+                f"/components/{index}/req_refs",
+                "每个组件必须带非空 req_refs（该组件承载的 REQ 编号）",
+            ))
+            continue
+        for offset, ref in enumerate(refs):
+            if not _nonempty(ref):
+                findings.append(finding(
+                    COMPONENT_REQ_CODE,
+                    f"/components/{index}/req_refs/{offset}",
+                    "req_refs 的每一项必须是非空 REQ-xx 字符串",
+                ))
+                continue
+            covered.add(ref)
+            if known is not None and ref not in known:
+                findings.append(finding(
+                    COMPONENT_REQ_CODE,
+                    f"/components/{index}/req_refs/{offset}",
+                    f"{ref} 不在 PRD 的 requirements 里",
+                ))
+    if known is not None:
+        for ref in sorted(known - covered):
+            findings.append(warning(
+                COMPONENT_REQ_WARNING,
+                "/components",
+                f"REQ {ref} 没有被任何组件承载；先在某个组件的 req_refs 里认领它",
+            ))
+    return findings
+
+
+def validate(
+    block: dict[str, Any],
+    *,
+    allow_legacy: bool = False,
+    prd_block: dict[str, Any] | None = None,
+    registered: bool | None = None,
+    prd_problem: dict[str, str] | None = None,
+) -> list[dict[str, str]]:
+    """当前 schema 的注册/检查校验；``allow_legacy`` 只给只读入口用。
+
+    ``registered`` 是组件 ``req_refs`` 的生效点开关：``None``（默认）不判、
+    ``False`` 判未注册的新版本、``True`` 跳过已注册版本。``arch check`` 目前
+    不传它，因此已注册的 rev15 不会因缺 ``req_refs`` 新增 block（C-11）。
+    """
     findings: list[dict[str, str]] = []
     schema = block.get("schema")
     for key in BASE_REQUIRED:
@@ -313,6 +419,10 @@ def validate(block: dict[str, Any], *, allow_legacy: bool = False) -> list[dict[
         findings.extend(check_build_buy(block))
         findings.extend(check_confirmation(block))
         findings.extend(check_rollback(block))
+        if registered is False:
+            findings.extend(check_component_reqs(
+                block, prd_block, registered=False, prd_problem=prd_problem
+            ))
     elif schema in LEGACY_SCHEMAS:
         if allow_legacy:
             # 只读兼容：老块没有 @3 的必填项，不按 @3 追加；其余结构仍校验。

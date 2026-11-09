@@ -48,7 +48,9 @@ from tests.support import ROOT
 
 REVIEWS = ROOT / "reviews"
 TIMEZONED = re.compile(r"(Z|[+-]\d{2}:?\d{2})$")
-REVIEW_NAME = re.compile(r"^(?P<id>[A-Z0-9-]+)\.rev(?P<rev>\d+)(?:\.[a-z]+)?\.md$")
+REVIEW_NAME = re.compile(
+    r"^(?P<id>[A-Z0-9-]+)\.rev(?P<rev>\d+)(?:\.[a-z]+)?(?:\.review\.r\d+)?\.md$"
+)
 
 
 def codes(findings: list[dict[str, str]]) -> list[str]:

@@ -14,7 +14,7 @@ import argparse
 import json
 
 from . import arch_register
-from .drawing_codes import DRAWING_CODES
+from .drawing_codes import DRAWING_CODES, is_blocking
 
 
 def _print_findings(findings: list[dict[str, str]]) -> None:
@@ -77,7 +77,8 @@ def main(argv: list[str] | None = None) -> int:
             _dump_findings(findings)
         else:
             _print_findings(findings)
-        return 0 if not findings else 2
+        # warning（如 W_ARCH_REQ_UNCOVERED）只提醒，不改变退出码。
+        return 0 if not is_blocking(findings) else 2
 
     result = arch_register.register_file(
         args.file, args.root, require_review_record=not args.no_placeholder
@@ -92,6 +93,8 @@ def main(argv: list[str] | None = None) -> int:
               f"hash={result['arch_hash']} seq={result['event_seq']}")
         snapshot = result.get("snapshot") or {}
         print(f"快照 {snapshot.get('path')} sha256={snapshot.get('sha256')}")
+        # 注册成功但仍有 warning：照实打印，不许静默吞掉。
+        _print_findings(result.get("findings") or [])
     return 0 if result["ok"] else 2
 
 

@@ -52,6 +52,15 @@ ARCH_PIN_REQUIRED = ("arch_id", "revision", "hash")
 ARCH_PIN_KEYS = frozenset(ARCH_PIN_REQUIRED)
 ARCH_PIN_SCHEMA_MESSAGE = "arch 是 codist/drawing@6 的 ARCH pin 字段，@1–@5 不接受"
 
+#: ``@7`` 新增的步骤字段 ``do``（REQ-117）。``intent`` / ``expect`` 在 @7 之前就是
+#: red 步骤的既有可选字段，历史 @6 图里真实存在；因此不能把它们当“@7 新字段”回扫
+#: 拒绝，否则已注册图会出现新 finding。真正新增、@6 及以下不认识的只有 ``do``。
+STEP_DO_SCHEMA_MESSAGE = "do 是 codist/drawing@7 的步骤字段，@1–@6 不接受"
+#: ``@7`` 交付物必须二选一的生产索引（REQ-119）；``produces`` 由 @3 登记，
+#: ``infrastructure`` 由 REQ-62 登记，@7 只是把“二者必居其一”变成强制。
+DELIVERABLE_INDEX_KEYS = frozenset({"produces", "infrastructure"})
+INFRASTRUCTURE_KEYS = frozenset({"owner", "reason"})
+
 DRAWING_ID_PATTERN = r"DRW-\d{4}"
 MILESTONE_PATTERN = r"M\d{1,2}[A-Z]?"
 TASK_ID_PATTERN = r"T\d{2}"
@@ -108,6 +117,11 @@ def tasks_of(block: dict[str, Any]) -> list[dict[str, Any]]:
 
 def arch_of(block: dict[str, Any]) -> dict[str, Any]:
     return block["architecture"] if is_dict(block.get("architecture")) else {}
+
+
+def has_deliverable_index(deliverable: dict[str, Any]) -> bool:
+    """REQ-119 的索引存在性：``produces`` 或 ``infrastructure`` 至少一个键。"""
+    return any(key in deliverable for key in DELIVERABLE_INDEX_KEYS)
 
 
 def e2e_ok(value: Any) -> bool:
@@ -526,6 +540,19 @@ def _check_task(
     _required(item, TASK_REQUIRED, path, findings)
     _unknown(item, TASK_KEYS, path, findings)
     _typed(item, _TASK_TYPES, path, findings)
+    # REQ-117 的 @7 生效点：``do`` 是真正的新键，@1–@6 出现即 E_FIELD_UNKNOWN。
+    # ``intent`` / ``expect`` 不在这里拒绝：它们是 @6 图里已有的 red 步骤字段。
+    if version is None or version < 7:
+        steps = item.get("steps")
+        if is_list(steps):
+            for position, step in enumerate(steps):
+                if is_dict(step) and "do" in step:
+                    add(
+                        findings,
+                        "E_FIELD_UNKNOWN",
+                        f"{path}/steps/{position}/do",
+                        STEP_DO_SCHEMA_MESSAGE,
+                    )
     if is_str(item.get("kind")) and item["kind"] not in TASK_KINDS:
         add(
             findings,

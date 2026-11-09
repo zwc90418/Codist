@@ -114,6 +114,24 @@ class DrawingCodesHaveFixTest(unittest.TestCase):
         with self.assertRaises(KeyError):
             drawing_finding("E_MADE_UP", "/", "x")
 
+    def test_arch_req_uncovered_is_a_registered_warning(self) -> None:
+        """RV-13：真实 emit 的 ``W_ARCH_REQ_UNCOVERED`` 必须与其它码同口径登记。
+
+        它进 ``DRAWING_CODES``（severity=warn）、码表文档与 ``terminal_rows()``；
+        能力基线只收**码名**，不按 severity 分流——warning 码同样登记（本仓既有
+        ``W_ARTIFACT_UNUSED_EXEMPT`` / ``W_ORDER_DECLARED_ONLY`` 就是基线条目）。
+        """
+        from codist.checklist import enumerate_inventory
+
+        code = "W_ARCH_REQ_UNCOVERED"
+        self.assertIn(code, DRAWING_CODES)
+        self.assertEqual(DRAWING_CODES[code].severity, "warn")
+        self.assertTrue(DRAWING_CODES[code].fix.strip())
+        self.assertIn(code, terminal_rows())
+        self.assertEqual(document_rows()[code], terminal_rows()[code])
+        self.assertEqual(terminal_rows()[code]["owner"], "DRW-0017/T01")
+        self.assertIn(f"code:{code}", enumerate_inventory())
+
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

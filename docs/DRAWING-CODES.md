@@ -115,7 +115,7 @@
 | `E_DECL_UNKNOWN` | 8.10 声明与版本 | 删掉未登记的声明键，或按三件套（REQ/AC + 可复跑收据 + schema 版本升位）先登记它 | T01 |
 | `E_DECL_NOT_REGISTERED` | 8.10 声明与版本 | 补齐三件套：一条 REQ/AC、一条可复跑收据、一次 schema 版本升位 | T01 |
 | `E_REGISTRY_MISMATCH` | 8.10 声明与版本 | 以账本为准：删掉或重建 drawings/REGISTRY.json 的冲突条目，必要时恢复账本事件对应的内容 | T01 |
-| `E_CHECK_MISSING` | 8.10 声明与版本 | 首次注册必须 @6 且六项检查模块齐全；补齐 message 点名的模块或版本后重跑 | T01 |
+| `E_CHECK_MISSING` | 8.10 声明与版本 | 首次注册必须 codist/drawing@7（过渡期接受 @6）且六项检查模块齐全；补齐 message 点名的模块或版本后重跑 | T01 |
 
 ## 8.11 属主
 
@@ -346,6 +346,23 @@ hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四
 | `E_MACHINE_RUN_NOT_ASSERTING` | 8.20 运行断言与存量债务（M4.3） | 把该 run 换成能证明断言的命令：{python} -m unittest <测试> 或 {python} -m codist.<module> <子命令>；不要只跑 --help / -h / --version 或裸模块 | M4.3（A3） |
 | `E_RUN_DEBT_EXPIRED` | 8.20 运行断言与存量债务（M4.3） | 债务已到期：把该 run 改成可断言的检查器命令；确需延期的由 owner 重新评估并更新 drawings/RUN-DEBT.json 的 due，不许靠改 cmd 漂移继续放行 | M4.3（A3） |
 | `E_RUN_DEBT_MALFORMED` | 8.20 运行断言与存量债务（M4.3） | 按 codist/run-debt@1 修：schema/owner/due/items 齐全，每条带 drawing/rev/task/run/expected/cmd/reason/target_milestone，且 cmd 与图内实际 run 逐字一致 | M4.3（A3） |
+
+## 8.21 M5B 静态规则（REQ-117…123，@7 起）
+
+> [!NOTE]
+> 六条图纸规则只对 `codist/drawing@7` 生效；`@1`–`@6` 只读兼容、不回扫。`W_ARCH_REQ_UNCOVERED` 是 warning 码（severity=warn）：只提示“钉住 PRD 里有 REQ 没有被任何组件承载”，不改变 `arch check` 的退出码；它与其他 ARCH 块码一样由 `drawing_codes.DRAWING_CODES` 登记，并逐行投影到本表与 `docs/capability-baseline.json`。
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_STEP_INTENT` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | 每一步补 do / intent=red 或 green / expect；red 的 run.expect_exit 必须非 0，expect 必须点名一条真实调用边（入口或 wiring 节点）；green 的 expect_exit 必须是 0，expect 必须落到可观察 token（路径/退出码/断言），反引号里不能只写 ok/maybe 这类词 | DRW-0017/T01 |
+| `E_DELIVERABLE_INDEX` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | 给交付物补 produces（kind+ref 指向本图 modules / authority_of / 入口）或 infrastructure{owner,reason}；kind=test 的 ref 只认 tests/ 归宿（存在的测试文件、本图 created 覆盖的 tests/ 路径或 dotted 目标），src/ 不算；空名、无名、指向不存在符号都拒 | DRW-0017/T01 |
+| `E_CREATED_COVERAGE` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在 | DRW-0017/T01 |
+| `E_TECH_SUBSET` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录 | DRW-0017/T01 |
+| `E_WIRING_UNREACHABLE` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | 每个声明节点都要能从某个入口经至少一条真实边到达，且每个入口至少一条出边；补上缺的 wiring 边或删掉没有入口的节点 | DRW-0017/T01 |
+| `E_TRIGGER_UNKNOWN` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | touches 只写闭集词：errors/persistence/time/config/state/output/typing/contract/retire/concurrency；模块名不是触发器 | DRW-0017/T01 |
+| `E_ARCH_REQ_UNREADABLE` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | 未注册 ARCH 必须能读到钉住版本的 PRD 正文、且账本可验证：补 prd/<id>.md 或 prd/<id>.rev<rev>.json 并让 prd_hash 与 ARCH.prd.hash 一致，或先修好 ledger | DRW-0017/T01 |
+| `E_ARCH_PRD_MISMATCH` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | PRD 正文/快照的 prd_hash 必须等于 ARCH.prd.hash 与 prd/REGISTRY.json 的登记；先 prd register 钉住版本再 arch register/check | DRW-0017/T01 |
+| `W_ARCH_REQ_UNCOVERED` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | 钉住的 PRD 里有 REQ 没有被任何组件的 req_refs 认领：在承载它的组件 req_refs 里补上该 REQ，或在评审里说明为何无组件承载 | DRW-0017/T01 |
 
 ## 9.1 账本
 

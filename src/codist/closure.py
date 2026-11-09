@@ -38,13 +38,15 @@ SUITE_TIMEOUT = 600
 def _evidence_timeout(argv: Sequence[str]) -> int:
     """整仓套件命令用 ``SUITE_TIMEOUT``；其余证据命令保持 30 秒。
 
-    只认 ``python -m unittest discover ...``：``discover`` 必须是 ``-m unittest``
-    后第一个参数（Python 自己也是这么解析的；``-v discover`` 会被当成测试名，
-    ``-k discover`` 里的 discover 只是筛选词）。
+    认两种整仓命令：``python -m unittest discover ...`` 与裸 ``python -m unittest``
+    （后者在本仓等价于 discover：它跑当前目录下发现到的全部用例）。其他形式
+    仍按 30 秒判超时。
     """
-    if (len(argv) < 4 or argv[0] != sys.executable
+    if (len(argv) < 3 or argv[0] != sys.executable
             or argv[1] != "-m" or argv[2] != "unittest"):
         return EVIDENCE_TIMEOUT
+    if len(argv) == 3:
+        return SUITE_TIMEOUT
     return SUITE_TIMEOUT if argv[3] == "discover" else EVIDENCE_TIMEOUT
 CLOSURE_SCHEMA = "codist/closure@1"
 PLAN_PATH = "docs/plan.milestones.json"

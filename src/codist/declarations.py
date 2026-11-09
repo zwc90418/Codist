@@ -5,12 +5,13 @@
 - ``DECLARATION_KEYS``：``declarations`` 的键是 21 键闭集。未登记键报
   ``E_DECL_UNKNOWN``；新增一类声明必须同时交出 REQ/AC、可复跑收据与一次
   schema 版本升位，缺一件报 ``E_DECL_NOT_REGISTERED``。
-- ``SCHEMA_VERSIONS``：``@1`` 只读兼容（不判闭集），``@2`` 起判闭集；``@6`` 是
-  当前可注册版本（ARCH pin，REQ-82/AC-101）。未知值报 ``E_SCHEMA_UNSUPPORTED``。
+- ``SCHEMA_VERSIONS``：``@1`` 只读兼容（不判闭集），``@2`` 起判闭集；``@7`` 是
+  最新可注册版本（六条 @7 静态规则），过渡期 ``@6`` 仍可首次注册（M6 前）。
+  未知值报 ``E_SCHEMA_UNSUPPORTED``。
 - ``register_check``：门禁只对**首次注册**生效：已注册 = 有效账本链里有同
   ``(drawing_id, revision)`` 且 hash 匹配的 ``drawing.validated`` 事件；
   ``REGISTRY`` 只是索引，冲突报 ``E_REGISTRY_MISMATCH``（以账本为准）。首次
-  注册必须 ``@6`` 且六项齐全，缺一项报 ``E_CHECK_MISSING``；``--require-checks``
+  注册必须 ``>= @6`` 且六项齐全，缺一项报 ``E_CHECK_MISSING``；``--require-checks``
   不看注册表，任何 full 都要求六项齐全。六项的模块表与延迟导入在 CLI 层的
   ``drawing.py``（``CHECK_MODULES``），domain 不依赖 io。
 
@@ -26,7 +27,10 @@ from typing import Any, Iterable
 from .canonical import content_hash
 from .drawing_codes import drawing_finding
 
-LATEST_SCHEMA = 6
+LATEST_SCHEMA = 7
+#: 首次注册的下限：``@6`` 是 M6 前的过渡口（既有图与既有测试夹具都用它注册）；
+#: ``@7`` 起六条新静态规则生效。M6 开工时把这里改成 ``7`` 是一行改动。
+MIN_REGISTERABLE_SCHEMA = 6
 SCHEMA_VERSIONS: dict[str, int] = {
     "codist/drawing@1": 1,
     "codist/drawing@2": 2,
@@ -48,6 +52,12 @@ SCHEMA_VERSIONS: dict[str, int] = {
     # 且模块/层集合必须落在该 ARCH 内。@1–@5 缺 pin 仍按声明版本只读兼容；
     # @5 出现 arch 仍按 E_FIELD_UNKNOWN 拒（R12 / C-1），旧语义不扩。
     "codist/drawing@6": 6,
+    # @7 加「施工步骤红绿意图 / 交付物生产索引 / 创建覆盖 / 技术选型子集 /
+    # 接线可达 / 触发器闭集」六条静态规则（REQ-117…123）：步骤必须写
+    # do / intent(red|green) / expect，交付物必须有 produces 或
+    # infrastructure{owner,reason}。六条规则只对 @7 生效，@1–@6 只读兼容、
+    # 不回扫（探针实测 15 张图 418 步里 0 步带这三键，回溯会让全部旧图失效）。
+    "codist/drawing@7": 7,
 }
 
 
@@ -268,12 +278,16 @@ def register_check(
                 )
         return
 
-    if schema_version(block.get("schema")) != LATEST_SCHEMA:
+    if (
+        schema_version(block.get("schema")) is None
+        or schema_version(block.get("schema")) < MIN_REGISTERABLE_SCHEMA
+    ):
         findings.append(
             drawing_finding(
                 "E_CHECK_MISSING",
                 "/schema",
-                f"首次注册必须是 codist/drawing@{LATEST_SCHEMA}；更早版本只读兼容，不用于新注册",
+                f"首次注册必须是 codist/drawing@{LATEST_SCHEMA}（过渡期接受 "
+                f"@{MIN_REGISTERABLE_SCHEMA}）；@5 及以下只读兼容，不用于新注册",
             )
         )
     for module in absent:

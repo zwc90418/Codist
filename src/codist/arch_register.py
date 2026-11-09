@@ -20,7 +20,10 @@ from pathlib import Path
 from typing import Any
 
 from . import arch_evidence, arch_layers, arch_model, arch_schema, arch_snapshot
+from .canonical import prd_hash
+from .drawing_codes import is_blocking
 from .ledger_store import Ledger
+from .prd_parse import parse_document as parse_prd
 from .review_placeholder import require_record
 
 
@@ -37,12 +40,165 @@ def _dedupe(findings: list[dict[str, str]]) -> list[dict[str, str]]:
     return result
 
 
-def load(path: str | Path) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
+def load(
+    path: str | Path, root: str | Path = "."
+) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
+    """读 ARCH 正文并做结构 + 组件 ``req_refs`` 校验。
+
+    组件规则的生效点：只在**未注册**的新版本上判（REQ-118）；已注册版本
+    （``ARCH-0001`` rev15）不回扫。PRD requirements 从 ``prd/<id>.md`` 读；
+    读不到时不能判“未知/未覆盖 REQ”，整段交回 ``pin``/``evidence`` 门，
+    不在这里凭空判红（临时 root 的注册夹具只有 registry、没有 PRD 正文）。
+
+    账本不可读/不可验证时（``LedgerError`` 等）**不能**退回“没有组件规则”的
+    旧路径：判不了“是否已注册”就等于判不了“组件需求是否被覆盖”，按
+    ``E_ARCH_REQ_UNREADABLE`` 拒，path 点名 ledger。只有已注册版本才继续走
+    只读兼容（``validate(registered=True)``），不回扫已注册内容。
+    """
     text = Path(path).read_text(encoding="utf-8")
     block, findings = arch_schema.parse(text)
     if block is None or findings:
         return block, findings
-    return block, arch_schema.validate(block)
+    if block.get("schema") != arch_schema.SCHEMA:
+        return block, arch_schema.validate(block)
+    try:
+        events: list[dict[str, Any]] | None = Ledger(root).verified_events()
+    except (OSError, RuntimeError, ValueError) as exc:
+        return block, [arch_schema.finding(
+            "E_ARCH_REQ_UNREADABLE",
+            "/ledger",
+            f"账本不可读/不可验证（{exc}）：判不了该版本是否已注册，"
+            "也就判不了组件需求是否被覆盖；先修 ledger 再接续 arch check/register",
+        )]
+    registered = _is_registered(block, events)
+    if registered:
+        return block, arch_schema.validate(block, registered=True)
+    prd_block, prd_problem = _prd_block(root, block)
+    return block, arch_schema.validate(
+        block,
+        prd_block=prd_block,
+        registered=False,
+        prd_problem=prd_problem,
+    )
+
+
+def _is_registered(block: dict[str, Any], events: list[dict[str, Any]]) -> bool:
+    """``(arch_id, revision, arch_hash)`` 是否已有一条 ``arch.registered``。"""
+    arch_id, revision = block.get("arch_id"), block.get("revision")
+    digest = arch_schema.content_digest(block)
+    for event in events:
+        if not isinstance(event, dict) or event.get("type") != "arch.registered":
+            continue
+        payload = event.get("payload")
+        if not isinstance(payload, dict):
+            continue
+        if (
+            payload.get("arch_id") == arch_id
+            and payload.get("revision") == revision
+            and payload.get("arch_hash") == digest
+        ):
+            return True
+    return False
+
+
+def _prd_block(
+    root: str | Path, block: dict[str, Any]
+) -> tuple[dict[str, Any] | None, dict[str, str] | None]:
+    """取 **ARCH.prd 钉住版本** 的 PRD 机器块，并核验正文/快照哈希。
+
+    事实链：``ARCH.prd.rev`` → ``prd/REGISTRY.json`` 的 ``prd_hash`` →
+    当前 ``prd/<id>.md`` 重算 ``prd_hash`` 相等；若存在
+    ``prd/<id>.rev<rev>.json`` 快照，快照的 ``prd_hash`` 与 ``machine`` 也必须
+    相等。任何一环缺失/不符都返回 block finding，不拿未钉版工作稿当需求集合。
+    """
+    pinned = block.get("prd")
+    if (
+        not isinstance(pinned, dict)
+        or not isinstance(pinned.get("id"), str)
+        or not isinstance(pinned.get("rev"), int)
+        or not isinstance(pinned.get("hash"), str)
+    ):
+        return None, arch_schema.finding(
+            "E_ARCH_PRD_MISMATCH", "/prd", "ARCH.prd 缺可核验的 {id,rev,hash}"
+        )
+    prd_id, revision, digest = pinned["id"], pinned["rev"], pinned["hash"]
+    registry_path = Path(root) / "prd" / "REGISTRY.json"
+    try:
+        registry = json.loads(registry_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, ValueError):
+        return None, arch_schema.finding(
+            "E_ARCH_PRD_MISMATCH",
+            "/prd",
+            f"读不到 prd/REGISTRY.json，无法核验 {prd_id} rev{revision} 的 prd_hash",
+        )
+    entries = registry.get("entries") if isinstance(registry, dict) else None
+    entry = next(
+        (
+            item
+            for item in (entries or [])
+            if isinstance(item, dict)
+            and item.get("prd_id") == prd_id
+            and item.get("revision") == revision
+        ),
+        None,
+    )
+    if entry is None:
+        return None, arch_schema.finding(
+            "E_ARCH_PRD_MISMATCH",
+            "/prd/rev",
+            f"prd/REGISTRY.json 没有 {prd_id} rev{revision} 的登记",
+        )
+    if entry.get("prd_hash") != digest:
+        return None, arch_schema.finding(
+            "E_ARCH_PRD_HASH",
+            "/prd/hash",
+            f"{prd_id} rev{revision} 登记的 prd_hash 与 ARCH.prd.hash 不符",
+        )
+    path = Path(root) / "prd" / f"{prd_id}.md"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return None, arch_schema.finding(
+            "E_ARCH_REQ_UNREADABLE",
+            "/prd",
+            f"读不到钉住的 PRD {prd_id} rev{revision} 正文；未注册 ARCH 不能跳过需求覆盖",
+        )
+    machine, problems = parse_prd(text)
+    if machine is None or problems:
+        return None, arch_schema.finding(
+            "E_ARCH_REQ_UNREADABLE",
+            "/prd",
+            f"钉住的 PRD {prd_id} rev{revision} 正文不是可解析的 codist-prd 机器块",
+        )
+    if prd_hash(machine) != digest:
+        return None, arch_schema.finding(
+            "E_ARCH_PRD_MISMATCH",
+            "/prd/hash",
+            f"当前 PRD 正文重算 hash 与钉住的 {prd_id} rev{revision} 不符；"
+            "先 prd register 再 arch register/check",
+        )
+    snapshot = Path(root) / "prd" / f"{prd_id}.rev{revision}.json"
+    if snapshot.is_file():
+        try:
+            payload = json.loads(snapshot.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, ValueError):
+            return None, arch_schema.finding(
+                "E_ARCH_PRD_MISMATCH",
+                "/prd/hash",
+                f"{snapshot.name} 不是合法 JSON，不能作为钉住版本的快照",
+            )
+        machine_snapshot = payload.get("machine") if isinstance(payload, dict) else None
+        if (
+            not isinstance(machine_snapshot, dict)
+            or payload.get("prd_hash") != digest
+            or prd_hash(machine_snapshot) != digest
+        ):
+            return None, arch_schema.finding(
+                "E_ARCH_PRD_MISMATCH",
+                "/prd/hash",
+                f"{snapshot.name} 的 prd_hash/machine 与钉住的 {prd_id} rev{revision} 不符",
+            )
+    return machine, None
 
 
 def check_block(
@@ -59,10 +215,10 @@ def check_block(
 def check_file(
     path: str | Path, root: str | Path = ".", *, require_review_record: bool = False
 ) -> list[dict[str, str]]:
-    block, findings = load(path)
-    if block is None or findings:
+    block, findings = load(path, root)
+    if block is None or is_blocking(findings):
         return findings
-    findings = check_block(block, root)
+    findings.extend(check_block(block, root))
     if require_review_record:
         findings.extend(_placeholder_findings(block, root))
     return findings
@@ -86,13 +242,13 @@ def _placeholder_findings(
 def register_file(
     path: str | Path, root: str | Path = ".", *, require_review_record: bool = True
 ) -> dict[str, Any]:
-    block, findings = load(path)
-    if block is None or findings:
+    block, findings = load(path, root)
+    if block is None or is_blocking(findings):
         return {"ok": False, "findings": findings}
-    findings = check_block(block, root)
+    findings.extend(check_block(block, root))
     if require_review_record:
         findings.extend(_placeholder_findings(block, root))
-    if findings:
+    if is_blocking(findings):
         return {"ok": False, "findings": findings}
 
     text = Path(path).read_text(encoding="utf-8")
@@ -134,7 +290,7 @@ def register_file(
             return {"ok": False, "findings": problems, "already": True}
         return {"ok": True, "arch_id": arch_id, "revision": revision, "arch_hash": digest,
                 "snapshot": existing["payload"].get("snapshot"), "event_seq": existing["seq"],
-                "already": True}
+                "already": True, "findings": findings}
     # ① 快照先行：事件是提交点，写入之前必须有一份不可清理的内容。
     snapshot = arch_snapshot.write_snapshot(root, arch_id, revision, text)
 
@@ -160,7 +316,8 @@ def register_file(
         payload,
     )
     return {"ok": True, "arch_id": arch_id, "revision": revision, "arch_hash": digest,
-            "snapshot": snapshot, "event_seq": event["seq"], "already": False}
+            "snapshot": snapshot, "event_seq": event["seq"], "already": False,
+            "findings": findings}
 
 
 def rebuild_file(root: str | Path = ".", *, dry_run: bool = False) -> dict[str, Any]:
