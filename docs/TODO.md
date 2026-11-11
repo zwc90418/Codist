@@ -428,4 +428,11 @@ DRW-0002 T11 文案、`DRAWING.draft.md` 样例、引用链 cap 与引用边语�
 > 允许 `M5B` 后缀。下一步 R3（`closure check --milestone M5B` → confirm）。
 > **R3 已完成（2026-11-10）**：`closure check` gaps 0，**M5B 已收口**（`milestone.closed` seq218，
 > 投影 `docs/closure/M5B.json`）。下一步 R4（M6，范围等操作员构思）。
-> 
+
+## M6 review 需求梳理（2026-11-11，非正式，待拍板）
+
+> 来源：`C:\Users\cui\Desktop\review_REQ.txt` 草稿 + session-f29a7d13 / fa1293d9。
+> **不进 reqdiscuss、不产锚点、不进 PRD**；只作拍板用。文档：`docs/M6-REVIEW-REQUIREMENTS.md`。
+> 结论：M6 = 四类制品评审（PRD/ARCH/里程碑/图纸），代码三遍评审整组移 **M8**、督导运行时移 **M7**；
+> 现有 M6 的 24 条按 `docs/M6-REVIEW-REQUIREMENTS.md` §2 切成 17 条（含 4 条改语义）。
+> **待操作员拍板 9 件（D1–D9）后**，才动 `plan.milestones.json` rev21 与 PRD 升版；本文件不预占 REQ 编号。
