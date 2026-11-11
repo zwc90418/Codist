@@ -447,3 +447,21 @@ DRW-0002 T11 文案、`DRAWING.draft.md` 样例、引用链 cap 与引用边语�
 >   与 `E_CREATED_COVERAGE` 79 条（本图创建、尚未存在的 tests 方法也要求 AST）把图判死。
 > - M6 需要先裁决这两条判据的语义（显式 tech 声明；created 文件的 method 级判据推迟到实现门），
 >   再改 `MIN_REGISTERABLE_SCHEMA=7` 并迁 `@6` 夹具（16 个测试文件 / 27 处字面量）。
+
+## M5C 收尾与 M6 开工就绪（2026-11-12 夜班，已提交）
+
+> 完整记录：`docs/PRE-M6-READINESS.md`。结论：**M5C 判据齐、证据齐、只差一条操作员授权即可收口；
+> M6 图纸可派工（list/full 均 pass）**。
+
+- 已清：全量唯一失败测试（rev17 夹具，`e55671b`）、RUN6 暴露的 `REF_TOKEN` 位宽缺陷与
+  skill 的 `full` 语义（`b1005ec`）、claims 条款级欠账（`strict` 171 → 0，verdict 不变，`59608f3`）、
+  RUN6 冷启动复跑（`29ce64d`，REQ-126 收据）。
+- 阻塞：`closure confirm --milestone M5C` 被 `E_IMPACT_HOLD` 挡住——PRD rev30 / ARCH rev16 的
+  minor 影响面覆盖 M5C 与 M6，按 REQ-98 需要通道④ grant（`arch/grants/<id>.json`），只能由操作员
+  授权。模板与命令见 `docs/PRE-M6-READINESS.md` §4.1。
+- 记录在案（不阻塞派工，M6 收口前必须处置）：PRD rev30 的 6 条开放 P2（RV-11…16，其中 RV-15/RV-13
+  的实质判据已成立，只差 AC 文字）、21 条制品评审债务（due 2026-12-31）、RUN6 暴露的 2 条合同缺口
+  （red 的表达力、wiring 负例的可证性）与 4 类教程/能力缺口（`resolution_by` 排序、`tech` 子集、
+  `triggers` 闭集、task 级 `scope` 字段）。
+- 结构事实：本仓自建从未写 `task.*` 事件，`codist.next` 永远报「DRW-0018/T01 尚未受理」；
+  里程碑状态以 `closure` 的收据判据为准。M6 若要恢复任务走账本，从 M6 第一轮开始记，不追认旧任务。
