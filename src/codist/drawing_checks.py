@@ -1110,12 +1110,16 @@ def check_created_coverage(
     version: int | None = None,
     root: str | Path = ".",
 ) -> None:
-    """REQ-120：步骤引用的 ``src/`` / ``tests/`` 路径必须有生产者。
+    """REQ-120 / REQ-125：步骤引用的 ``src/`` / ``tests/`` 路径必须有生产者。
 
     - 只认 ``declarations.created``（``authority_of`` 只是行为归属，不算创建）；
     - 创建者任务不得晚于引用任务（同一任务内不判步骤先后）；
     - 没有 created 时，只有“本图声明且工作树已存在”的既有文件才免创建；
-    - 引用测试方法时按 AST 判它在被引用文件里真实存在，文件存在不能代替方法。
+    - 文件级判据两向都查：无 created 且不存在 → 拒；由更晚任务创建 → 拒；
+    - 引用测试方法时按 AST 判它在被引用文件里真实存在，但**只对已存在的文件生效**：
+      本图 ``created`` 覆盖、尚未创建的文件只判路径归属与创建顺序，方法级证据留给
+      实现阶段（REQ-125 修正 REQ-120；与 ``_test_target_ok`` 的交付物口径一致）；
+      豁免只认“明确不存在”，存在但非文件或存在性无法确认都不豁免。
     只在 ``codist/drawing@7`` 生效。
     """
     if not _needs_v7(block, version):
@@ -1145,14 +1149,35 @@ def check_created_coverage(
                 if method is None:
                     continue
                 target = Path(root) / ref
-                if not target.is_file():
+                try:
+                    os.lstat(target)
+                except (FileNotFoundError, NotADirectoryError):
+                    # REQ-125：本图 created 覆盖、尚未创建的文件只判路径归属与创建
+                    # 顺序（上面两条文件级判据已两向判过），不在这里补方法级拒绝。
+                    # 只对“明确不存在”（含父路径不是目录）豁免；断链链接用 lstat
+                    # 仍能看见，不会被当成未创建（r2 评审 P2）。
+                    continue
+                except OSError:
+                    # 存在性无法确认（权限、链接循环等）：不豁免，结构化拒绝，
+                    # 不能把“探测失败”当成“尚未创建”（r3 评审 P2）。
                     add(
                         findings,
                         "E_CREATED_COVERAGE",
                         field_path,
-                        f"被引用的测试方法 {method} 无法证明：{ref} 不存在",
+                        f"被引用的测试方法 {method} 无法证明：{ref} 的存在性无法确认",
                     )
-                elif not _ast_has_method(target, class_name, method):
+                    continue
+                if not target.is_file():
+                    # 路径存在但不是普通文件（目录、断链符号链接/junction 等）：
+                    # 不是“尚未创建”，保留方法级拒绝，避免既有非文件吞掉方法引用。
+                    add(
+                        findings,
+                        "E_CREATED_COVERAGE",
+                        field_path,
+                        f"被引用的测试方法 {method} 无法证明：{ref} 存在但不是文件",
+                    )
+                    continue
+                if not _ast_has_method(target, class_name, method):
                     add(
                         findings,
                         "E_CREATED_COVERAGE",

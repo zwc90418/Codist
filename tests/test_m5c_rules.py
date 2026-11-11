@@ -1,19 +1,26 @@
-"""M5C / DRW-0018 T01：技术选型的判据只认显式声明（REQ-124 / AC-149）。
+"""M5C / DRW-0018：新静态规则的 case 夹具。
 
-四个 case 逐条对应 AC-149 的 c1…c4：判据入口是
-``drawing_checks.check_tech_subset``；声明的形状（字符串数组、``@7`` 字段）
-另由 ``drawing_schema.check_structure`` 兜住（D-08 / W-04）。
-只断言码、路径与关键语义词，不断言整句中文文案。
+T01：技术选型的判据只认显式声明（REQ-124 / AC-149）。
+T02：本图创建的测试文件免方法级 AST（REQ-125 / AC-150）。
+
+四个 case 逐条对应 AC 的 c1…c4：判据入口分别是
+``drawing_checks.check_tech_subset`` 与 ``drawing_checks.check_created_coverage``；
+声明的形状（字符串数组、``@7`` 字段）另由 ``drawing_schema.check_structure`` 兜住
+（D-08 / W-04）。只断言码、路径与关键语义词，不断言整句中文文案。
 """
 
 from __future__ import annotations
 
+import errno
+import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from codist import drawing
-from codist.drawing_checks import check_tech_subset
+from codist.drawing_checks import check_created_coverage, check_tech_subset
 from codist.drawing_schema import check_structure
 from codist.ledger_store import Ledger
 
@@ -209,9 +216,13 @@ class TechSubset(unittest.TestCase):
                 "reason": "只用标准库",
             }
         ]
-        self.assertEqual(
-            _check(_block(task_tech=["json"]), arch=_arch(decisions=decisions)), []
-        )
+        # 逐项断言四个名字：只验 json 会在“解析在第二项后提前停止”时仍然通过。
+        for name in ("argparse", "json", "pathlib", "unittest"):
+            with self.subTest(name=name):
+                self.assertEqual(
+                    _check(_block(task_tech=[name]), arch=_arch(decisions=decisions)),
+                    [],
+                )
 
         # 词法合同：`+` 默认是分隔符（有无空格都一样成立），只有 `++` 结尾属于名字。
         for decision in ("argparse+json", "argparse+ json", "argparse +json"):
@@ -348,6 +359,245 @@ class TechSubset(unittest.TestCase):
                 root=root,
             )
         self.assertEqual(_paths(findings), ["/tasks/0/tech/0"])
+
+
+# --------------------------------------------------------------------------- #
+# AC-150：本图创建的测试文件免方法级 AST（REQ-125，修正 REQ-120）
+# --------------------------------------------------------------------------- #
+
+
+def _created(path: str) -> list[dict]:
+    return [{"path": path, "reason": "测试夹具"}]
+
+
+def _coverage_task(
+    task_id: str,
+    cmd: str,
+    *,
+    created: list[dict] | None = None,
+    authority: list[str] | None = None,
+) -> dict:
+    return {
+        "task_id": task_id,
+        "steps": [
+            {
+                "n": 1,
+                "do": f"{task_id} 的步骤",
+                "run": {"id": f"C-{task_id[1:]}", "cmd": cmd, "expect_exit": 0},
+            }
+        ],
+        "declarations": {
+            "created": created or [],
+            "authority_of": authority or [],
+        },
+    }
+
+
+def _coverage_block(*tasks: dict, modules: list[dict] | None = None) -> dict:
+    return {
+        "schema": "codist/drawing@7",
+        "architecture": {
+            "modules": modules or [{"id": "demo", "path_prefix": "src/codist/demo.py"}],
+            "entrypoints": [],
+            "wiring": [],
+        },
+        "tasks": list(tasks),
+    }
+
+
+class CreatedCoverage(unittest.TestCase):
+    """REQ-125：方法级 AST 只对**已存在的测试文件**生效。
+
+    文件级判据保持两向都查：无 ``created`` 覆盖且文件不存在 → 拒；由更晚的任务
+    创建 → 拒。由 ``created`` 覆盖、尚未创建的文件只判路径与创建顺序。
+    """
+
+    def _check(self, block: dict, root: Path) -> list[dict[str, str]]:
+        findings: list[dict[str, str]] = []
+        check_created_coverage(block, findings, version=7, root=root)
+        return findings
+
+    def test_c1(self) -> None:
+        """c1：引用的测试方法在其文件里已存在 → 放行。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tests").mkdir()
+            (root / "tests" / "test_demo.py").write_text(
+                "import unittest\n\n"
+                "class DemoCase(unittest.TestCase):\n"
+                "    def test_present(self):\n"
+                "        pass\n",
+                encoding="utf-8",
+            )
+            block = _coverage_block(
+                _coverage_task(
+                    "T01",
+                    "{python} -m unittest tests.test_demo.DemoCase.test_present",
+                    created=_created("tests/test_demo.py"),
+                )
+            )
+            self.assertEqual(self._check(block, root), [])
+
+            # 反面证据：文件已存在时方法级 AST 仍在跑，文件存在不能代替方法存在。
+            block = _coverage_block(
+                _coverage_task(
+                    "T01",
+                    "{python} -m unittest tests.test_demo.DemoCase.test_missing",
+                    created=_created("tests/test_demo.py"),
+                )
+            )
+            findings = self._check(block, root)
+            self.assertEqual(
+                _paths(findings, "E_CREATED_COVERAGE"), ["/tasks/0/steps/0/run/cmd"]
+            )
+            self.assertIn("test_missing", findings[0]["message"])
+
+    def test_existing_non_file_target_rejected(self) -> None:
+        """边界：路径存在但不是文件，不属于 REQ-125 的“尚未创建”，仍拒。
+
+        反例：本图 module 声明一个真实存在的目录（如 ``tests/fixtures``）后，步骤引用
+        ``tests/fixtures::DemoCase.test_missing``；若把“不是文件”也当成未创建，方法级
+        拒绝会被跳过，既有目录就能吞掉方法引用（r1 评审 P2）。
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tests" / "fixtures").mkdir(parents=True)
+            block = _coverage_block(
+                _coverage_task(
+                    "T01",
+                    "{python} -m unittest tests/fixtures::DemoCase.test_missing",
+                ),
+                modules=[{"id": "fixtures", "path_prefix": "tests/fixtures"}],
+            )
+            findings = self._check(block, root)
+            self.assertEqual(
+                _paths(findings, "E_CREATED_COVERAGE"), ["/tasks/0/steps/0/run/cmd"]
+            )
+            self.assertIn("不是文件", findings[0]["message"])
+
+    def test_broken_link_target_rejected(self) -> None:
+        """边界：断链符号链接/junction 不算“尚未创建”，仍拒（r2 评审 P2）。
+
+        ``Path.exists()`` 会跟随链接并返回假，必须用不跟随链接的 ``os.lstat`` 判
+        “路径自身存在”。Windows 用目录 junction（不需要符号链接权限），POSIX 用
+        悬空 symlink，复现同一种“存在但不是文件”的路径。
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tests").mkdir()
+            link = root / "tests" / "test_future.py"
+            target = root / "tests" / "missing"
+            if os.name == "nt":
+                done = subprocess.run(
+                    ["cmd", "/c", "mklink", "/J", str(link), str(target)],
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            else:
+                link.symlink_to(target, target_is_directory=True)
+            self.assertFalse(link.exists())
+            self.assertTrue(os.path.lexists(link))
+            block = _coverage_block(
+                _coverage_task(
+                    "T01",
+                    "{python} -m unittest tests.test_future.FutureCase.test_new",
+                    created=_created("tests/test_future.py"),
+                )
+            )
+            findings = self._check(block, root)
+            self.assertEqual(
+                _paths(findings, "E_CREATED_COVERAGE"), ["/tasks/0/steps/0/run/cmd"]
+            )
+            self.assertIn("不是文件", findings[0]["message"])
+
+    def test_unconfirmed_existence_rejected(self) -> None:
+        """边界：存在性探测失败不按“尚未创建”豁免（r3 评审 P2）。
+
+        ``os.lstat`` 的 ``PermissionError`` / ``ELOOP`` 不是“文件不存在”；
+        若把它们当成未创建，``created`` 覆盖就会吞掉方法级拒绝。
+        """
+        block = _coverage_block(
+            _coverage_task(
+                "T01",
+                "{python} -m unittest tests.test_future.FutureCase.test_new",
+                created=_created("tests/test_future.py"),
+            )
+        )
+        for error in (
+            PermissionError(errno.EACCES, "denied"),
+            OSError(errno.ELOOP, "loop"),
+        ):
+            with (
+                self.subTest(error=type(error).__name__),
+                tempfile.TemporaryDirectory() as tmp,
+                mock.patch("codist.drawing_checks.os.lstat", side_effect=error),
+            ):
+                findings = self._check(block, Path(tmp))
+            self.assertEqual(
+                _paths(findings, "E_CREATED_COVERAGE"),
+                ["/tasks/0/steps/0/run/cmd"],
+            )
+            self.assertIn("存在性无法确认", findings[0]["message"])
+
+    def test_c2(self) -> None:
+        """c2：文件由本图 created 覆盖但尚未创建 → 放行（只判路径与创建顺序）。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            block = _coverage_block(
+                _coverage_task(
+                    "T01",
+                    "{python} -m codist.demo run",
+                    created=_created("tests/test_future.py"),
+                ),
+                _coverage_task(
+                    "T02",
+                    "{python} -m unittest tests.test_future.FutureCase.test_new",
+                ),
+            )
+            # 事实前提：文件确实尚未创建；被引用的方法也尚不存在。
+            self.assertFalse((root / "tests" / "test_future.py").exists())
+            self.assertEqual(self._check(block, root), [])
+
+    def test_c3(self) -> None:
+        """c3：引用方法、文件既不存在也无 created 覆盖 → 拒。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            block = _coverage_block(
+                _coverage_task(
+                    "T01",
+                    "{python} -m unittest tests.test_none.NoneCase.test_x",
+                )
+            )
+            findings = self._check(block, root)
+            self.assertEqual(
+                _paths(findings, "E_CREATED_COVERAGE"), ["/tasks/0/steps/0/run/cmd"]
+            )
+            self.assertIn("tests/test_none.py", findings[0]["message"])
+            # 方法级不补第二条：文件不存在时按 REQ-125 不再要求 AST。
+            self.assertEqual(len(findings), 1)
+
+    def test_c4(self) -> None:
+        """c4：引用方法、由更晚的任务创建 → 拒。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            block = _coverage_block(
+                _coverage_task(
+                    "T01",
+                    "{python} -m unittest tests.test_late.LateCase.test_x",
+                ),
+                _coverage_task(
+                    "T02",
+                    "{python} -m codist.demo run",
+                    created=_created("tests/test_late.py"),
+                ),
+            )
+            findings = self._check(block, root)
+            self.assertEqual(
+                _paths(findings, "E_CREATED_COVERAGE"), ["/tasks/0/steps/0/run/cmd"]
+            )
+            self.assertIn("更晚", findings[0]["message"])
+            self.assertEqual(len(findings), 1)
 
 
 if __name__ == "__main__":  # pragma: no cover

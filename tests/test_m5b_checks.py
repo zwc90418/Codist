@@ -1035,6 +1035,13 @@ def _coverage_block(*tasks: dict, modules: list[dict] | None = None) -> dict:
 
 
 class CreatedCoverage(unittest.TestCase):
+    """REQ-120 的创建覆盖；方法级判据按 REQ-125 只对已存在的测试文件生效。
+
+    AC-145 的七条 case 保持原方法名与语义（文件级判据两向都查）；新增
+    ``test_created_future_test_method_accepted`` 锁定 REQ-125 的修正：
+    本图 ``created`` 覆盖、尚未创建的文件只判路径与创建顺序，不补方法级拒绝。
+    """
+
     def _check(self, block: dict, root: Path) -> list[dict[str, str]]:
         return _run(check_created_coverage, block, version=7, root=root)
 
@@ -1093,6 +1100,24 @@ class CreatedCoverage(unittest.TestCase):
             )
             findings = self._check(block, root)
             self.assertNotIn("E_CREATED_COVERAGE", codes_of(findings))
+
+    def test_created_future_test_method_accepted(self) -> None:
+        # REQ-125：created 覆盖但尚未创建的文件，引用方法只判路径与创建顺序。
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            block = _coverage_block(
+                _coverage_task(
+                    "T01",
+                    "{python} -m codist.demo run",
+                    created=[{"path": "tests/test_future.py", "reason": "T01 创建"}],
+                ),
+                _coverage_task(
+                    "T02",
+                    "{python} -m unittest tests.test_future.FutureCase.test_new",
+                ),
+            )
+            self.assertFalse((root / "tests" / "test_future.py").exists())
+            self.assertNotIn("E_CREATED_COVERAGE", codes_of(self._check(block, root)))
 
     def test_authority_only_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

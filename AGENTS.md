@@ -75,6 +75,26 @@ codist 是施工链工具（需求 → 图纸 → 账本 → 督导 → 派工 �
 ## 运行
 
 - 不重启、不停 DSH 服务；新建会话是纯 API 操作。配方见 `docs/DSH-BRIDGE.md`：用 `$DSH_HOME/.credentials.yaml` 里 `client-connection/browser-session` 的密钥本地签 `dsh-auth-<authority>` cookie，再 POST `/api/session/create`。**密钥只放内存**，不进文件、日志、prompt、账本；`?token=` 那条路 agent 用不了（token 只在进程内存里）。
+
+### DSH 通道派工（施工 worker 一律走独立会话）
+
+- **施工 worker 必须是新建的独立 DSH 会话，不用子代理**：子代理没有自己的派发能力，worker 会丧失再派工/再评审的手段。
+- 派工命令（固定入口，不要每次手写一次性脚本）：
+
+  ```
+  py scripts/dispatch_session.py new --title "<任务名>" --prompt-file <prompt.md> --workspace-path .
+  py scripts/dispatch_session.py wait --session-id <sid> --until-file <report.md>   # 后台任务等回执
+  ```
+
+- **模型与供应商（默认值，别选错）**：`provider = deepseek-account`、`model = deepseek-flash`、
+  `reasoningEffort = high`，GUI 里显示为「DeepSeek 账号 / DeepSeek-V4.1-Flash」。
+  - `deepseek-official` 是 V4 路由，不是 V4.1，**不要用**；`workbuddy-global`/`our-free-model` 只在评审通道用 codex。
+  - 新建会话默认不吃 `agent-default-model`，**必须显式 `session/selectModel` 钉模型**，否则会落到 V4。
+  - 不写 `max`/`xhigh`：本仓默认 `high`。
+- worker 的合同写在 `dispatch/<图纸>/<任务>/prompt.md`：硬规矩、要读的文件、证据命令、自评审流程、收据与 `report.md` 格式。
+- 评审由 **worker 自己发起**：`codex exec -m gpt-6-astra -c model_reasoning_effort="high" -s read-only -C <repo> -o <out.md> -`，
+  提示从 stdin 传入；评审者只读、不许跑测试套件（会挂死）。P0/P1/P2 修完再复审。
+- 督导只做两件事：派工、按 `report.md` + 证据文件验收；不在施工轮里代改代码，也不替 worker 发起评审。
 - 常驻进程必须有心跳、健康状态与优雅停机；轮询按 `mtime/size` 廉价判断，不整文件解析大 JSON。
 - 越权动作一律拒绝并留痕；权限是一份能力清单，只在一处判定。
 - 仓库内不写机器路径、主机名或凭据；环境是否达标只在 `codist.doctor` 一处判定；缓存缺失按冷启动处理，不算损坏。
