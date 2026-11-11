@@ -77,6 +77,28 @@ def _codes(findings: list[dict[str, str]]) -> list[str]:
     return [item["code"] for item in findings]
 
 
+def _ignore_drawings_after_rev17(directory: str, names: list[str]) -> set[str]:
+    """临时根只放 rev17 当时存在的图：钉住更高 PRD 版本的图属于之后的世界。
+
+    记录绑定 rev17，``prd/PRD-0001.md`` 也换回 rev17 快照；之后新增的图即使仍能
+    解析，也会因为认领 rev17 里不存在的 REQ/AC 而被判悬空。按图自己的 pin 过滤是
+    事实判据，不随“又出了一张新图”继续往文件名列表里追加。
+    """
+    ignored: set[str] = set()
+    for name in names:
+        if not (name.startswith("DRW-") and name.endswith(".md")):
+            continue
+        path = Path(directory) / name
+        if not path.is_file():
+            continue
+        block, findings = parse_document(path.read_text(encoding="utf-8"))
+        pin = block.get("prd") if block is not None and not findings else None
+        rev = pin.get("rev") if isinstance(pin, dict) else None
+        if isinstance(rev, int) and rev > 17:
+            ignored.add(name)
+    return ignored
+
+
 class ReviewRecordShapeTest(unittest.TestCase):
     def test_artifact_matches_rev17(self) -> None:
         prd = _prd()
@@ -250,12 +272,9 @@ class ReviewRecordShapeTest(unittest.TestCase):
             root = Path(tmp) / "repo"
             root.mkdir()
             shutil.copytree(ROOT / "prd", root / "prd")
-            # 记录绑定 rev17；DRW-0014（rev19）、DRW-0015（rev22）、DRW-0016（rev28）、
-            # DRW-0017（rev29）都是 rev17 之后的世界，钉住的 PRD 版本在临时根里读不到。
+            # 记录绑定 rev17；只保留 pin 的 prd.rev <= 17 的图（DRW-0014 起都是之后的世界）。
             shutil.copytree(ROOT / "drawings", root / "drawings",
-                            ignore=shutil.ignore_patterns(
-                                "DRW-0014.md", "DRW-0015.md", "DRW-0016.md",
-                                "DRW-0017.md"))
+                            ignore=_ignore_drawings_after_rev17)
             (root / "docs").mkdir()
             machine = _prd()
             (root / "prd" / "PRD-0001.md").write_text(
