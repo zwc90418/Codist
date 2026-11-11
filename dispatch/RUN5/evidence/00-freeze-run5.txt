@@ -1,0 +1,12 @@
+codist run5 sandbox (04-only, drawing schema @7)
+derived_from: E:\codist_run4 prefix, ledger seq1-4, last_hash 214263b9dcb295f2b5cca742065df9ae99acd6d0b3a488cd837e72438bb664a8
+prd/arch/milestones: byte-identical to run4 (registered facts, seq2-4)
+difference_vs_run4: drawing schema @7 + 04 prompt addendum + skill steps line
+tool_src_files: 86
+tool_src_tree_sha256: 0e77f0cf10cf1341616ac9ec7e49e8745349d266419ddec24a553ac4b493b8d7
+plugin_files: 5
+plugin_tree_sha256: 209229ab5b505855c726e790720779060f9c950784c16bcdba0fce264a3e3da8
+plugin_version: 0.4.1
+docs_files: 40
+docs_tree_sha256: ccce9a2947094289548b08c4e1903b78a78c91de6d80c5fc4ff5acb1913d761a
+docs_added: DRAWING-CODES.md (repo copy, §8.21 @7 codes)

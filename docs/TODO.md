@@ -436,3 +436,14 @@ DRW-0002 T11 文案、`DRAWING.draft.md` 样例、引用链 cap 与引用边语�
 > 结论：M6 = 四类制品评审（PRD/ARCH/里程碑/图纸），代码三遍评审整组移 **M8**、督导运行时移 **M7**；
 > 现有 M6 的 24 条按 `docs/M6-REVIEW-REQUIREMENTS.md` §2 切成 17 条（含 4 条改语义）。
 > **待操作员拍板 9 件（D1–D9）后**，才动 `plan.milestones.json` rev21 与 PRD 升版；本文件不预占 REQ 编号。
+
+## M6 开工前的 RUN5 结论（2026-11-11，已提交）
+
+> 实验：`dispatch/RUN5/report.md`。沙箱 `E:\codist_run5` 由 run4 的 seq1–4 前缀派生，工具字节不变，
+> 唯一变量是图纸 schema `@7` + 04 提示词/skill 的字段要求。结论：**不提前翻闸**。
+> - `@7` 现在就可注册（`@5` 拒、`@6`/`@7` 收）；run4 空转的根因是 04 提示词写死 `@6`。
+> - 真实冷启动图上四条新规则一次通过（`E_STEP_INTENT`/`E_DELIVERABLE_INDEX`/`E_WIRING_UNREACHABLE`/
+>   `E_TRIGGER_UNKNOWN` 均 0），但 `E_TECH_SUBSET` 143 条（把 `do` 散文里的 current/index/seq… 当技术选型）
+>   与 `E_CREATED_COVERAGE` 79 条（本图创建、尚未存在的 tests 方法也要求 AST）把图判死。
+> - M6 需要先裁决这两条判据的语义（显式 tech 声明；created 文件的 method 级判据推迟到实现门），
+>   再改 `MIN_REGISTERABLE_SCHEMA=7` 并迁 `@6` 夹具（16 个测试文件 / 27 处字面量）。

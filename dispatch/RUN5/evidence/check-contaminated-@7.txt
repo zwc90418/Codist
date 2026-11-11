@@ -1,0 +1,820 @@
+E_DECISION_INCOMPLETE /architecture/verdicts/0/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/1/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/2/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/3/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/4/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/5/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/6/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/7/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/8/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/9/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/10/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/11/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/12/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/13/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/14/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/15/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/16/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/17/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/18/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/19/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/20/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/21/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/22/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/23/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/24/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/25/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/26/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/27/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/28/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/29/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/30/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/31/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/32/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/33/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/34/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/35/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/36/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/37/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/38/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/39/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/40/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/41/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/42/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/43/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/44/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/45/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/46/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/47/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/48/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/49/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/50/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/51/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/52/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/53/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/54/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/55/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/56/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/57/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/58/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/59/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/60/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/61/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/62/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/63/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/64/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/65/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/66/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/67/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/68/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/69/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/70/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/71/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/72/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/73/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/74/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/75/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/76/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/77/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/78/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/79/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/80/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/81/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/82/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/83/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/84/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/85/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/86/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/87/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/88/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/89/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/90/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/91/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/92/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/93/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/94/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/95/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/96/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/97/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/98/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/99/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/100/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/101/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/102/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/103/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_INCOMPLETE /architecture/verdicts/104/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22）
+  fix: 补全五段 gap / options / decision / owner / revisit；缺哪段补哪段
+E_DECISION_MISSING /architecture_novice: REQ-89：评审记录缺非专家问答段
+  fix: 给每个未被声明覆盖的缺口补一条 DEC-nn 记录，并让 decision_refs 指到它
+E_DELIVERABLE_NO_REQ /capabilities/0: REQ-80：中间能力 canonical#content_hash 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/1: REQ-80：中间能力 ledger_shapes#validate_shape 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/2: REQ-80：中间能力 ledger_core#verify_chain 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/3: REQ-80：中间能力 ledger_core#authorize 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/4: REQ-80：中间能力 ledger_codes#lookup 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/5: REQ-80：中间能力 artifact_io#verify_reference 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/6: REQ-80：中间能力 flow_model#fold 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/7: REQ-80：中间能力 ledger_store#events 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/8: REQ-80：中间能力 ledger_store#append 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/9: REQ-80：中间能力 ledger_store#rotate 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/10: REQ-80：中间能力 os_file_lock 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/11: REQ-80：中间能力 _ledger_recover#recover 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/12: REQ-80：中间能力 ledger#main 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/13: REQ-80：中间能力 readonly_query_projection 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/14: REQ-80：中间能力 m1_fixture_lifecycle 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/15: REQ-80：中间能力 immutable_registered_content 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/16: REQ-80：中间能力 source_claim_incremental_store 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/17: REQ-80：中间能力 registered_pin_loader 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/18: REQ-80：中间能力 expected_head_cas 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/19: REQ-80：中间能力 atomic_worker_inbox 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/20: REQ-80：中间能力 portable_case_runner 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/21: REQ-80：中间能力 runtime_configuration 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/22: REQ-80：中间能力 judge_session_port 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/23: REQ-80：中间能力 review_fact_and_debt 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/24: REQ-80：中间能力 scope_impact_candidates 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DELIVERABLE_NO_REQ /capabilities/25: REQ-80：中间能力 module_ownership_transfer 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DECISION_MISSING /reviewer/read_prd: REQ-81：reviewer 必须显式声明未读 PRD 与首次抽取结果（false）
+  fix: 给每个未被声明覆盖的缺口补一条 DEC-nn 记录，并让 decision_refs 指到它
+E_DECISION_MISSING /reviewer/read_first_extraction: REQ-81：reviewer 必须显式声明未读 PRD 与首次抽取结果（false）
+  fix: 给每个未被声明覆盖的缺口补一条 DEC-nn 记录，并让 decision_refs 指到它
+E_DECISION_MISSING /blind_extraction/at: REQ-81：复核必须早于该 PRD 版本注册（复核 at 不早于 registration_at）
+  fix: 给每个未被声明覆盖的缺口补一条 DEC-nn 记录，并让 decision_refs 指到它
+E_CREATED_COVERAGE /tasks/0/steps/0/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_portable_hashes.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/0/steps/0/run/cmd: 被引用的测试方法 canonical 无法证明：tests/test_contract_portable_hashes.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/0/steps/0/run/cmd: 被引用的测试方法 content_hash 无法证明：tests/test_contract_portable_hashes.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/0/steps/1/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_portable_hashes.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/0/steps/1/run/cmd: 被引用的测试方法 canonical 无法证明：tests/test_contract_portable_hashes.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/0/steps/1/run/cmd: 被引用的测试方法 content_hash 无法证明：tests/test_contract_portable_hashes.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/0/steps/2/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_signature_time_exception.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/0/steps/2/run/cmd: 被引用的测试方法 ledger_shapes 无法证明：tests/test_contract_signature_time_exception.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/0/steps/2/run/cmd: 被引用的测试方法 validate_shape 无法证明：tests/test_contract_signature_time_exception.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/0/steps/3/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_signature_time_exception.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/0/steps/3/run/cmd: 被引用的测试方法 ledger_shapes 无法证明：tests/test_contract_signature_time_exception.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/0/steps/3/run/cmd: 被引用的测试方法 validate_shape 无法证明：tests/test_contract_signature_time_exception.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/0/steps/4/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_portable_hashes.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/0/steps/5/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_portable_hashes.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/0/steps/6/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_signature_time_exception.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/0/steps/7/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_signature_time_exception.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/1/steps/0/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_event_envelope.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/1/steps/0/run/cmd: 被引用的测试方法 ledger_core 无法证明：tests/test_contract_event_envelope.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/1/steps/0/run/cmd: 被引用的测试方法 verify_chain 无法证明：tests/test_contract_event_envelope.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/1/steps/1/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_event_envelope.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/1/steps/1/run/cmd: 被引用的测试方法 ledger_core 无法证明：tests/test_contract_event_envelope.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/1/steps/1/run/cmd: 被引用的测试方法 verify_chain 无法证明：tests/test_contract_event_envelope.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/1/steps/2/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_event_authority.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/1/steps/2/run/cmd: 被引用的测试方法 ledger_core 无法证明：tests/test_contract_event_authority.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/1/steps/2/run/cmd: 被引用的测试方法 authorize 无法证明：tests/test_contract_event_authority.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/1/steps/3/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_event_authority.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/1/steps/3/run/cmd: 被引用的测试方法 ledger_core 无法证明：tests/test_contract_event_authority.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/1/steps/3/run/cmd: 被引用的测试方法 authorize 无法证明：tests/test_contract_event_authority.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/1/steps/4/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_event_envelope.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/1/steps/5/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_event_envelope.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/1/steps/6/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_event_authority.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/1/steps/7/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_event_authority.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/2/steps/0/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_external_evidence.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/2/steps/0/run/cmd: 被引用的测试方法 artifact_io 无法证明：tests/test_contract_external_evidence.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/2/steps/0/run/cmd: 被引用的测试方法 verify_reference 无法证明：tests/test_contract_external_evidence.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/2/steps/1/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_external_evidence.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/2/steps/1/run/cmd: 被引用的测试方法 artifact_io 无法证明：tests/test_contract_external_evidence.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/2/steps/1/run/cmd: 被引用的测试方法 verify_reference 无法证明：tests/test_contract_external_evidence.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/2/steps/2/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_external_evidence.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/2/steps/3/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_external_evidence.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/3/steps/0/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_event_truth.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/3/steps/0/run/cmd: 被引用的测试方法 flow_model 无法证明：tests/test_contract_event_truth.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/3/steps/0/run/cmd: 被引用的测试方法 fold 无法证明：tests/test_contract_event_truth.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/3/steps/1/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_event_truth.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/3/steps/1/run/cmd: 被引用的测试方法 flow_model 无法证明：tests/test_contract_event_truth.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/3/steps/1/run/cmd: 被引用的测试方法 fold 无法证明：tests/test_contract_event_truth.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/3/steps/2/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_event_truth.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/3/steps/3/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_event_truth.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/0/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_ledger_rotation.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/0/run/cmd: 被引用的测试方法 ledger_store 无法证明：tests/test_contract_ledger_rotation.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/0/run/cmd: 被引用的测试方法 rotate 无法证明：tests/test_contract_ledger_rotation.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/1/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_ledger_rotation.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/1/run/cmd: 被引用的测试方法 ledger_store 无法证明：tests/test_contract_ledger_rotation.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/1/run/cmd: 被引用的测试方法 rotate 无法证明：tests/test_contract_ledger_rotation.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/2/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_rotation_after_crossing.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/2/run/cmd: 被引用的测试方法 ledger_store 无法证明：tests/test_contract_rotation_after_crossing.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/2/run/cmd: 被引用的测试方法 append 无法证明：tests/test_contract_rotation_after_crossing.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/3/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_rotation_after_crossing.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/3/run/cmd: 被引用的测试方法 ledger_store 无法证明：tests/test_contract_rotation_after_crossing.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/3/run/cmd: 被引用的测试方法 append 无法证明：tests/test_contract_rotation_after_crossing.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/4/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_os_write_lock.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/4/run/cmd: 被引用的测试方法 ledger_store 无法证明：tests/test_contract_os_write_lock.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/4/run/cmd: 被引用的测试方法 append 无法证明：tests/test_contract_os_write_lock.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/5/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_os_write_lock.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/5/run/cmd: 被引用的测试方法 ledger_store 无法证明：tests/test_contract_os_write_lock.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/5/run/cmd: 被引用的测试方法 append 无法证明：tests/test_contract_os_write_lock.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/6/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_ledger_rotation.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/7/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_ledger_rotation.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/8/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_rotation_after_crossing.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/9/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_rotation_after_crossing.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/10/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_os_write_lock.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/4/steps/11/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_os_write_lock.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/5/steps/0/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_cache_recovery.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/5/steps/0/run/cmd: 被引用的测试方法 _ledger_recover 无法证明：tests/test_contract_cache_recovery.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/5/steps/0/run/cmd: 被引用的测试方法 recover 无法证明：tests/test_contract_cache_recovery.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/5/steps/1/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_cache_recovery.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/5/steps/1/run/cmd: 被引用的测试方法 _ledger_recover 无法证明：tests/test_contract_cache_recovery.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/5/steps/1/run/cmd: 被引用的测试方法 recover 无法证明：tests/test_contract_cache_recovery.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/5/steps/2/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_recovery_idempotency.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/5/steps/2/run/cmd: 被引用的测试方法 _ledger_recover 无法证明：tests/test_contract_recovery_idempotency.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/5/steps/2/run/cmd: 被引用的测试方法 recover 无法证明：tests/test_contract_recovery_idempotency.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/5/steps/3/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_recovery_idempotency.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/5/steps/3/run/cmd: 被引用的测试方法 _ledger_recover 无法证明：tests/test_contract_recovery_idempotency.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/5/steps/3/run/cmd: 被引用的测试方法 recover 无法证明：tests/test_contract_recovery_idempotency.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/5/steps/4/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_cache_recovery.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/5/steps/5/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_cache_recovery.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/5/steps/6/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_recovery_idempotency.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/5/steps/7/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_recovery_idempotency.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/6/steps/0/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_ledger_read_surface.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/6/steps/0/run/cmd: 被引用的测试方法 ledger 无法证明：tests/test_contract_ledger_read_surface.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/6/steps/0/run/cmd: 被引用的测试方法 main 无法证明：tests/test_contract_ledger_read_surface.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/6/steps/1/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_ledger_read_surface.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/6/steps/1/run/cmd: 被引用的测试方法 ledger 无法证明：tests/test_contract_ledger_read_surface.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/6/steps/1/run/cmd: 被引用的测试方法 main 无法证明：tests/test_contract_ledger_read_surface.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/6/steps/2/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_ledger_read_surface.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/6/steps/3/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_ledger_read_surface.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/0/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_readonly_queries.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/0/run/cmd: 被引用的测试方法 ledger 无法证明：tests/test_contract_readonly_queries.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/0/run/cmd: 被引用的测试方法 main 无法证明：tests/test_contract_readonly_queries.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/1/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_readonly_queries.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/1/run/cmd: 被引用的测试方法 ledger 无法证明：tests/test_contract_readonly_queries.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/1/run/cmd: 被引用的测试方法 main 无法证明：tests/test_contract_readonly_queries.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/2/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_readonly_queries.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/3/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_readonly_queries.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/4/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_event_truth.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/5/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_event_truth.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/6/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_event_envelope.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/7/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_event_envelope.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/8/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_event_authority.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/9/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_event_authority.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/10/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_external_evidence.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/11/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_external_evidence.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/12/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_ledger_rotation.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/13/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_ledger_rotation.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/14/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_cache_recovery.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/15/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_cache_recovery.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/16/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_ledger_read_surface.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/17/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_ledger_read_surface.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/18/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_portable_hashes.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/19/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_portable_hashes.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/20/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_os_write_lock.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/21/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_os_write_lock.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/22/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_signature_time_exception.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/23/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_signature_time_exception.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/24/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_rotation_after_crossing.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/25/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_rotation_after_crossing.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/26/run/cmd: 被引用的测试方法 test_valid 无法证明：tests/test_contract_recovery_idempotency.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/27/run/cmd: 被引用的测试方法 test_invalid_rejected 无法证明：tests/test_contract_recovery_idempotency.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/28/run/cmd: 被引用的测试方法 test_prepare_fixtures 无法证明：tests/test_m1_wiring.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/39/run/cmd: 被引用的测试方法 test_all_edges_valid 无法证明：tests/test_m1_wiring.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_CREATED_COVERAGE /tasks/7/steps/40/run/cmd: 被引用的测试方法 test_each_edge_rejects_bypass 无法证明：tests/test_m1_wiring.py 不存在
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在
+E_TECH_SUBSET /tasks/0/steps/0/do: confirmation 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/0/steps/0/do: confirmed_at 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/0/steps/1/do: confirmation 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/0/steps/1/do: confirmed_at 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/0/steps/2/do: confirmation 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/0/steps/2/do: confirmed_at 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/0/steps/3/do: confirmation 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/0/steps/3/do: confirmed_at 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/0/steps/4/do: confirmation 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/0/steps/4/do: confirmed_at 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/0/steps/5/do: confirmation 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/0/steps/5/do: confirmed_at 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/0/steps/6/do: confirmation 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/0/steps/6/do: confirmed_at 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/0/steps/6/expect: confirmed_at 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/0/steps/6/expect: payload 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/0/steps/7/do: confirmation 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/0/steps/7/do: confirmed_at 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/0/steps/7/expect: confirmed_at 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/0/steps/7/expect: payload 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/0/deliverables/1/shape: payload 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/1/steps/0/do: seq 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/1/steps/1/do: seq 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/1/steps/2/do: seq 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/1/steps/3/do: seq 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/1/steps/4/do: seq 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/1/steps/5/do: seq 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/1/steps/6/do: seq 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/1/steps/7/do: seq 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/2/steps/0/do: diff：同一能力出现两种实现（已选方案与未选方案并存）
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/2/steps/0/do: payload 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/2/steps/0/do: sha256 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/2/steps/0/do: show 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/2/steps/1/do: diff：同一能力出现两种实现（已选方案与未选方案并存）
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/2/steps/1/do: payload 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/2/steps/1/do: sha256 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/2/steps/1/do: show 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/2/steps/2/do: diff：同一能力出现两种实现（已选方案与未选方案并存）
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/2/steps/2/do: payload 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/2/steps/2/do: sha256 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/2/steps/2/do: show 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/2/steps/3/do: diff：同一能力出现两种实现（已选方案与未选方案并存）
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/2/steps/3/do: payload 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/2/steps/3/do: sha256 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/2/steps/3/do: show 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/3/steps/0/do: current 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/3/steps/1/do: current 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/3/steps/2/do: current 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/3/steps/2/expect: current 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/3/steps/3/do: current 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/3/steps/3/expect: current 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/0/do: current 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/0/do: index 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/1/do: current 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/1/do: index 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/2/do: current 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/2/do: index 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/3/do: current 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/3/do: index 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/4/do: current 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/4/do: index 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/5/do: current 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/5/do: index 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/6/do: current 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/6/do: index 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/7/do: current 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/7/do: index 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/8/do: current 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/8/do: index 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/9/do: current 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/9/do: index 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/10/do: current 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/10/do: index 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/10/expect: pid：同一能力出现两种实现（已选方案与未选方案并存）
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/11/do: current 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/11/do: index 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/4/steps/11/expect: pid：同一能力出现两种实现（已选方案与未选方案并存）
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/0/do: last_hash 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/0/do: snapshot 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/0/do: system.recovered 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/1/do: last_hash 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/1/do: snapshot 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/1/do: system.recovered 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/2/do: last_hash 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/2/do: snapshot 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/2/do: system.recovered 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/3/do: last_hash 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/3/do: snapshot 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/3/do: system.recovered 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/4/do: last_hash 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/4/do: snapshot 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/4/do: system.recovered 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/5/do: last_hash 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/5/do: snapshot 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/5/do: system.recovered 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/6/do: last_hash 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/6/do: snapshot 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/6/do: system.recovered 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/6/expect: last_hash 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/6/expect: system.recovered 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/7/do: last_hash 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/7/do: snapshot 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/7/do: system.recovered 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/7/expect: last_hash 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/5/steps/7/expect: system.recovered 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/6/steps/0/do: join 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/6/steps/0/do: memory：同一能力出现两种实现（已选方案与未选方案并存）
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/6/steps/0/do: table 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/6/steps/1/do: join 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/6/steps/1/do: memory：同一能力出现两种实现（已选方案与未选方案并存）
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/6/steps/1/do: table 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/6/steps/2/do: join 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/6/steps/2/do: memory：同一能力出现两种实现（已选方案与未选方案并存）
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/6/steps/2/do: table 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/6/steps/2/expect: seq 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/6/steps/3/do: join 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/6/steps/3/do: memory：同一能力出现两种实现（已选方案与未选方案并存）
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/6/steps/3/do: table 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/6/steps/3/expect: seq 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/steps/0/do: closed 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/steps/0/do: e2e 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/steps/1/do: closed 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/steps/1/do: e2e 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/steps/2/do: closed 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/steps/2/do: e2e 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/steps/3/do: closed 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/steps/3/do: e2e 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/steps/29/run/cmd: valid 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/steps/30/run/cmd: rotation 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/steps/31/run/cmd: recovery 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/steps/32/run/cmd: valid 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/steps/33/run/cmd: valid 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/steps/34/run/cmd: corrupt 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/steps/35/run/cmd: missing 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/steps/36/run/cmd: corrupt 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/steps/37/run/cmd: corrupt 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/steps/38/run/cmd: status 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/steps/38/run/cmd: valid 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/deliverables/1/shape: spies 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/deliverables/2/shape: corrupt 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/deliverables/2/shape: missing 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/deliverables/2/shape: recovery 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/deliverables/2/shape: rotation 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
+E_TECH_SUBSET /tasks/7/deliverables/2/shape: valid 没有命中 ARCH technology[].decision 或 build_buy[].chosen
+  fix: 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录
