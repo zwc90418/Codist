@@ -13,7 +13,7 @@
 - **今晚没有留到明天的清理项**：上面五项都在本班做完；剩下的都是「按到期日登记在案」的账（§3）。
 - **登记不在今晚修**：PRD rev30 的 6 条开放 P2、21 条制品评审债务、RUN6 暴露的 2 条合同缺口与
   4 类教程/能力缺口、`codist.next` 的结构性偏差。
-- **M6 开工的机械检查已过**：`drawing check drawings/DRW-0016.md` 的 `list` 与 `full` 均 `pass`；
+- **M6 图纸静态检查过、但范围不够**：`drawing check drawings/DRW-0016.md` 的 `list` 与 `full` 均 `pass`，但 rev1 只认领 REQ-108…116、pin 在 PRD rev28/ARCH rev14；M6 需要 rev2（`@7` + REQ-127…139），见 §4.2；
   `plan --check` 与派生一致；`review_debt check` exit 0。
 
 ## 1 今晚的提交
@@ -103,12 +103,14 @@ RV-13 要求的 RUN6 收据已落地（`dispatch/RUN6/`，strict 0 blocker）。
 
 ## 4 M6 开工清单
 
-- [x] `drawing check drawings/DRW-0016.md --stage list` / `full` → `pass`（M6 图纸可派工）
+- [x] `drawing check drawings/DRW-0016.md --stage list` / `full` → `pass`（**但 rev1 范围不够，见 §4.2**）
 - [x] `plan --check` 与派生一致；`review_debt check` exit 0；`claims check`（含 `--strict`）exit 0
 - [x] 全量套件 0 失败（2497）
 - [x] claims 条款级归零（`59608f3`）
 - [ ] `closure confirm --milestone M5C` —— **被 `E_IMPACT_HOLD` 挡住**，需要一条 impact grant（见 §4.1）
-- [ ] M6 第一条任务书（`dispatch/DRW-0016/T01/prompt.md`）——同样受 hold 约束（DRW-0016 引用 review* 模块）
+- [ ] DRW-0016 rev2：`@7` 迁移 + 认领 REQ-127…139（见 §4.2）——**它也在 impact hold 之内**，
+      所以要等 grant 先落地；本轮只交了切分建议与硬约束，没有动图纸
+- [ ] M6 第一条任务书（`dispatch/DRW-0016/T01/prompt.md`）——按 rev2 的 `entry` 派工
 
 ### 4.1 唯一剩下的外部依赖：一条 impact grant（需要操作员授权）
 
@@ -154,6 +156,45 @@ py -m codist.plan --write             # PROGRESS.md 里 M5C 变「已收口」
 
 **这不是「欠账没清」**：M5C 的判据、证据、收据都已齐（`closure check` 缺口 0），差的只是一条
 只能由操作员给出的授权；授权到位后收口是一条命令的事。
+
+### 4.2 M6 图纸的范围缺口（比 grant 更实质的一件事）
+
+核 DRW-0016 rev1 的机器块时发现：它 pin 的是 **PRD rev28 / ARCH rev14**，scope 只认领
+`REQ-108…116`（9 条）；而 `docs/plan.milestones.json`（rev21，seq225 已确认）把 **30 条 REQ**
+划给 M6，其中 `REQ-127…139`（13 条，AC-152…164）是 PRD rev30 新写的**评审工具本体**
+（`codist.review` 入口、报告 @2 契约与三轴、输入绑定与 stale、PRD/ARCH/里程碑/图纸四类评审、
+P0–P3 门、argue 与争议三段、历史记录与债）。
+
+| 事实 | 值 |
+|---|---|
+| DRW-0016 rev1 pin | PRD rev28 / ARCH rev14（当前 rev30 / rev16） |
+| rev1 scope | 9 条 REQ（108–116） |
+| plan rev21 给 M6 的 REQ | 30 条（含 127–139） |
+| 缺口 | 13 条评审工具 REQ + 8 条横切 REQ（REQ-15/18/19/29/30/31/33/57） |
+| 结论 | **rev1 不能直接派工**；需要 DRW-0016 rev2（`amend --reason scope --of 1`） |
+
+rev2 的硬约束（不是可选项）：
+
+1. **必须是 `@7`**：T03 之后，任何未注册的 `(id, rev)` 用 @6 首次注册都会被 `E_CHECK_MISSING /schema` 拒；
+   rev2 属新 revision，所以要给 6 个既有任务的每一步补 `do`/`intent`/`expect`（约 30 步），
+   并按 `@7` 写交付物的 `produces|infrastructure`。
+2. **重钉 pin**：PRD rev30 / ARCH rev16（`E_ARCH_STALE` 只在首次注册时判，rev1 已注册才没红）。
+3. **13 条 AC 各由一个任务整条认领**（AC-152…164）。
+
+建议的任务切分（供操作员拍板，或授权督导按此起草 rev2）：
+
+| 新任务 | 覆盖 | 交付物（要点） |
+|---|---|---|
+| T07 | REQ-127 / AC-152 | `codist.review` 唯一入口（run/check/status/request/tick/argue/waive）+ type 闭集 + 能力表 |
+| T08 | REQ-128、REQ-130 / AC-153、AC-155 | 报告三轴（type/mode/stage 由机器算）+ `codist/review@2` 契约（≤64 KB、≤40 findings、≤600 字、稳定排序、逐字节可复现） |
+| T09 | REQ-129 / AC-154 | 报告绑定制品字节/上游 pin/rubric/材料哈希 + coverage + 制品变动即 stale |
+| T10 | REQ-132、REQ-133 / AC-157、AC-158 | PRD 评审：baseline 六问固定码 + delta 档位与合法出口 |
+| T11 | REQ-134、REQ-135、REQ-136 / AC-159…161 | ARCH 双线（macro/micro）+ 里程碑四反模式 + 图纸四问（weak/unverifiable 要替代验证） |
+| T12 | REQ-131、REQ-137、REQ-138、REQ-139 / AC-156、AC-162…164 | P0–P3 门与收口债 + argue 事件 + 争议三段（机械筛→督导判→仍反驳才问人）+ 历史记录只读 |
+
+**需要操作员定的一件事**：`REQ-15/18/19/29/30/31/33/57` 这 8 条横切需求（P0–P3 语义、预算、能力表等）
+是否也由 rev2 认领。认领 → 图纸更大但 M6 覆盖完整；不认领 → 需要在 `plan.milestones.json` 里说明它们
+由其它里程碑承接，否则 M6 收口时 `closure` 会报覆盖缺口。
 
 ## 5 给操作员的三个选项（都可在 M6 开工前选）
 
