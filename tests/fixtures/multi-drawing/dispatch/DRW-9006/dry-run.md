@@ -1,7 +1,7 @@
 # DRW-9006 rev1 干跑记录
 
-- 稿别：rev1；drawing_hash 前缀 `fcad3769`
-- 依据：夹具 PRD-9001 rev1；测试 ARCH-9001 rev1；`codist/drawing@6`
+- 稿别：rev1；drawing_hash 前缀 `042d0cf6`
+- 依据：夹具 PRD-9001 rev1；测试 ARCH-9001 rev1；`codist/drawing@7`
 
 ## 缺口
 

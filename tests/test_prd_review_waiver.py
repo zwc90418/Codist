@@ -14,7 +14,7 @@ from tests import design_chain_support as support
 
 def _block(revision: int = 19, digest: str = "a" * 64) -> dict:
     return {
-        "schema": "codist/drawing@6",
+        "schema": "codist/drawing@7",
         "drawing_id": "DRW-0014",
         "revision": 1,
         "prd": {"id": "PRD-0001", "rev": revision, "hash": digest},

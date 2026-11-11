@@ -25,6 +25,7 @@ from tests.drawing_support import (
     minimal_drawing,
     signed_compliant,
     signed_drawing,
+    upgrade_to_v7,
 )
 from tests.support import ROOT, codes_of, sample_block, sample_markdown, signed_sample
 from tests import arch_support
@@ -50,9 +51,10 @@ def fake_checkers():
 
 
 def at3_signed(prd_block: dict | None = None) -> dict:
-    """``@6`` 起首次注册要过严判层与 ARCH pin：用能过两者的最小图纸。"""
+    """``@7`` 起首次注册要过严判层、ARCH pin 与三条 @7 规则：用能过全部的最小图纸。"""
     block = signed_compliant(prd_block)
     arch_support.pin(block)
+    upgrade_to_v7(block)
     block["confirmation"]["drawing_hash"] = drawing_hash(block)
     return block
 
@@ -73,7 +75,7 @@ def validate(block: dict, *, stage: str = "list", entries=None, prd_block=None, 
 
 
 def prepare_root(root: Path) -> Path:
-    """注册样例 PRD 与测试 ARCH，再写一份已签名的 @6 最小图纸。"""
+    """注册样例 PRD 与测试 ARCH，再写一份已签名的 ``@7`` 最小图纸。"""
     (root / "prd").mkdir()
     (root / "prd" / "PRD-0001.md").write_text(sample_markdown(signed_sample()), encoding="utf-8")
     assert prd.register_file(root / "prd" / "PRD-0001.md", root=root)["ok"]
@@ -189,6 +191,9 @@ class ContractValidationTest(unittest.TestCase):
             block = at3_signed()
             block["schema"] = "codist/drawing@3"
             block["architecture"].pop("arch", None)  # 真实的 @3 块没有 @6 的 pin
+            for task in block["tasks"]:
+                for step in task["steps"]:
+                    step.pop("do", None)  # ``do`` 是 @7 才登记的新键
             block["confirmation"]["drawing_hash"] = drawing_hash(block)
             path.write_text(drawing_markdown(block), encoding="utf-8")
 

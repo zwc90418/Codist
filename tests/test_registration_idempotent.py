@@ -1,6 +1,6 @@
 """X-03：注册幂等——同 rev 重复校验前后账本事件数相等（+0）。
 
-首次注册 +1 只在隔离夹具里证：临时 root 里一份 ``@2`` 新图、六项检查器齐全
+首次注册 +1 只在隔离夹具里证：临时 root 里一份 ``@7`` 新图、六项检查器齐全
 （五项用空实现占位），先 full 一次 +1，再 full 一次 +0，产物与 registry 字节不变。
 """
 
@@ -15,7 +15,7 @@ from codist import drawing, prd_parse
 from codist.declarations import drawing_hash
 from codist.ledger_store import Ledger
 
-from tests.drawing_support import compliant_drawing
+from tests.drawing_support import compliant_drawing, upgrade_to_v7
 from tests.support import ROOT
 from tests.test_check_registry import all_checkers, make_root, write_block
 from tests import arch_support
@@ -34,6 +34,7 @@ def fresh_block() -> dict:
     block["revision"] = 1
     block["tasks"][0]["prerequisite"] = ["prd_registered(PRD-0001,11)"]
     arch_support.pin(block)
+    upgrade_to_v7(block)
     block.pop("confirmation", None)
     block["confirmation"] = {
         "by": "operator",

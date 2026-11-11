@@ -110,7 +110,7 @@ DRAWING_CODES: dict[str, Code] = {
     ),
     # §8.10 声明与版本（DRW-0002 / T01）
     "E_SCHEMA_UNSUPPORTED": Code(
-        "把 schema 改成已登记版本：@1–@5 只读兼容，@6 用于新注册；未知版本不猜"
+        "把 schema 改成已登记版本：@1–@6 只读兼容，新图首次注册必须 @7；未知版本不猜"
     ),
     "E_DECL_UNKNOWN": Code(
         "删掉未登记的声明键，或按三件套（REQ/AC + 可复跑收据 + schema 版本升位）先登记它"
@@ -122,8 +122,8 @@ DRAWING_CODES: dict[str, Code] = {
         "以账本为准：删掉或重建 drawings/REGISTRY.json 的冲突条目，必要时恢复账本事件对应的内容"
     ),
     "E_CHECK_MISSING": Code(
-        "首次注册必须 codist/drawing@7（过渡期接受 @6）且六项检查模块齐全；"
-        "补齐 message 点名的模块或版本后重跑"
+        "首次注册必须 codist/drawing@7 且六项检查模块齐全；已注册的 @6 及以下只读兼容，"
+        "不用于新注册；补齐 message 点名的模块或版本后重跑"
     ),
     # §8.11 属主（T02）
     "E_OWNER_UNKNOWN": Code(

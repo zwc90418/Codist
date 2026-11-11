@@ -199,7 +199,7 @@ class WiringTest(unittest.TestCase):
         (root / "drawings").mkdir(exist_ok=True)
         (root / "drawings" / "DRW-0009.md").write_text(
             "# 图\n\n```codist-drawing\n" + json.dumps({
-                "schema": "codist/drawing@6", "drawing_id": "DRW-0009", "revision": 1,
+                "schema": "codist/drawing@7", "drawing_id": "DRW-0009", "revision": 1,
                 "prd": {"id": "PRD-0001", "rev": 19, "hash": "a" * 64},
                 "architecture": {"modules": [{"id": "core_rule", "component": "core",
                                               "layer": "domain"}], "layers": []},
@@ -237,7 +237,7 @@ class WiringTest(unittest.TestCase):
                 (root / "drawings").mkdir(exist_ok=True)
                 (root / "drawings" / "DRW-0009.md").write_text(
                     "# 图\n\n```codist-drawing\n" + json.dumps({
-                        "schema": "codist/drawing@6", "drawing_id": "DRW-0009",
+                        "schema": "codist/drawing@7", "drawing_id": "DRW-0009",
                         "revision": 1,
                         "prd": {"id": "PRD-0001", "rev": 19, "hash": "a" * 64},
                         "architecture": architecture,
@@ -317,7 +317,7 @@ class WiringTest(unittest.TestCase):
 
         root = self.root_with_major()
         block = {
-            "schema": "codist/drawing@6",
+            "schema": "codist/drawing@7",
             "drawing_id": "DRW-0001",
             "revision": 2,
             "milestone": "M4",

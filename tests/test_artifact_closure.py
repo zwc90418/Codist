@@ -22,7 +22,7 @@ from codist.canonical import prd_digest
 from codist.drawing_checks import run_checks
 from codist.drawing_schema import check_structure, drawing_hash
 
-from tests.drawing_support import strict_drawing, two_task_drawing
+from tests.drawing_support import strict_drawing, two_task_drawing, upgrade_to_v7
 from tests import arch_support
 from tests.support import write_review_record
 
@@ -543,8 +543,10 @@ class FullStageCliTest(unittest.TestCase):
         """豁免生效：只有 W_ 警告，图仍然注册/落盘，CLI 退 0。"""
         block = strict_drawing()
         arch_support.pin(block)
+        upgrade_to_v7(block)
         block["tasks"][0]["deliverables"].append(deliverable(
-            produces=[{"kind": "error_code", "ref": "E_UNUSED_DEMO"}],
+            # @7 起 produces 的 error_code 必须是已登记码：用真码，产物仍无人消费。
+            produces=[{"kind": "error_code", "ref": "E_TECH_SUBSET"}],
             not_consumed={"owner": "T01", "reason": "诊断码由下一张图消费"},
         ))
         with tempfile.TemporaryDirectory() as tmp:

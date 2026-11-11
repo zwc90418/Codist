@@ -157,6 +157,145 @@ def signed_drawing(prd_block: dict | None = None, *, schema: str = "codist/drawi
     return block
 
 
+def _v7_reachable(architecture: dict) -> set[str]:
+    """从每个入口按 wiring 做 BFS，返回可达节点与 ``module#symbol`` 的模块名。"""
+    wiring = [edge for edge in architecture.get("wiring") or [] if isinstance(edge, dict)]
+    adjacency: dict[str, list[str]] = {}
+    for edge in wiring:
+        source, target = edge.get("from"), edge.get("to")
+        if isinstance(source, str) and isinstance(target, str):
+            adjacency.setdefault(source, []).append(target)
+    reached: set[str] = set()
+    for entrypoint in architecture.get("entrypoints") or []:
+        if not isinstance(entrypoint, dict) or not entrypoint.get("id"):
+            continue
+        queue = [entrypoint["id"], f"entrypoint:{entrypoint['id']}"]
+        seen: set[str] = set()
+        while queue:
+            for target in adjacency.get(queue.pop(), []):
+                if target not in seen:
+                    seen.add(target)
+                    queue.append(target)
+        reached |= seen
+    module_names = {node.split("#", 1)[0] for node in reached if "#" in node}
+    return reached | module_names
+
+
+def next_wiring_id(wiring: list[dict]) -> str:
+    """下一个未占用的 ``W-xx`` 编号（夹具补 @7 可达边时用）。"""
+    used = {edge.get("id") for edge in wiring if isinstance(edge, dict)}
+    number = 1
+    while f"W-{number:02d}" in used:
+        number += 1
+    return f"W-{number:02d}"
+
+
+def upgrade_to_v7(block: dict, *, test_path: str = "tests/test_demo.py") -> dict:
+    """把 ``@6`` 夹具升级成 ``@7`` 可注册形状（REQ-126 的夹具迁移）。
+
+    只补 ``@7`` 强制、且与测试语义无关的东西：每步 ``do/intent/expect``、
+    交付物 ``produces`` 或 ``infrastructure``、首个任务对夹具测试文件的
+    ``created`` 覆盖，以及 ``@7`` 接线可达性（声明模块必须被入口走到）。
+    已有值一律不覆盖，测试可以按需先写自己的值。
+    """
+    block["schema"] = "codist/drawing@7"
+    tasks = [task for task in block.get("tasks") or [] if isinstance(task, dict)]
+    for task in tasks:
+        for step in task.get("steps") or []:
+            if not isinstance(step, dict):
+                continue
+            step.setdefault("do", step.get("action") or "按图纸实现")
+            step.setdefault("intent", "green")
+            step.setdefault("expect", "run 退出 0")
+        for deliverable in task.get("deliverables") or []:
+            if not isinstance(deliverable, dict):
+                continue
+            if "produces" not in deliverable and "infrastructure" not in deliverable:
+                deliverable["infrastructure"] = {
+                    "owner": task.get("task_id"),
+                    "reason": "夹具交付物由该任务装配",
+                }
+    if tasks:
+        declarations = tasks[0].setdefault("declarations", {})
+        created = declarations.setdefault("created", [])
+        if not any(
+            isinstance(item, dict) and item.get("path") == test_path for item in created
+        ):
+            created.append({"path": test_path, "reason": "夹具测试文件，由首个任务创建"})
+
+    architecture = block.get("architecture")
+    if isinstance(architecture, dict):
+        wiring = [
+            edge for edge in architecture.get("wiring") or [] if isinstance(edge, dict)
+        ]
+        modules = [
+            item for item in architecture.get("modules") or [] if isinstance(item, dict)
+        ]
+        module_ids = {item.get("id") for item in modules}
+        # 接线节点 ``module#symbol`` 的模块必须在本图声明，否则 @7 判不可解析。
+        for edge in wiring:
+            for side in ("from", "to"):
+                node = edge.get(side)
+                if not isinstance(node, str) or "#" not in node:
+                    continue
+                module_id = node.split("#", 1)[0]
+                if not module_id or module_id in module_ids:
+                    continue
+                modules.append(
+                    {
+                        "id": module_id,
+                        "layer": "domain",
+                        "path_prefix": f"src/codist/{module_id.split('.')[-1]}",
+                        "responsibility": "夹具模块",
+                        "change_reason": "夹具",
+                    }
+                )
+                module_ids.add(module_id)
+        architecture["modules"] = modules
+        architecture["wiring"] = wiring
+        entrypoints = [
+            item
+            for item in architecture.get("entrypoints") or []
+            if isinstance(item, dict) and item.get("id")
+        ]
+        if entrypoints:
+            reached = _v7_reachable(architecture)
+            first = tasks[0] if tasks else None
+            declarations = first.setdefault("declarations", {}) if first else {}
+            authorities = declarations.setdefault("authority_of", [])
+            known_authorities: set[str] = set()
+            for task in tasks:
+                declared = task.get("declarations")
+                if not isinstance(declared, dict):
+                    continue
+                known_authorities.update(
+                    value
+                    for value in declared.get("authority_of") or []
+                    if isinstance(value, str)
+                )
+            for module in modules:
+                module_id = module.get("id")
+                if not module_id or module_id in reached:
+                    continue
+                authority = f"{module_id}#run"
+                if authority not in known_authorities:
+                    authorities.append(authority)
+                    known_authorities.add(authority)
+                entrypoint = entrypoints[0]
+                invoke = entrypoint.get("invoke") or "{python} -m codist.demo run"
+                wiring.append(
+                    {
+                        "id": next_wiring_id(wiring),
+                        "from": f"entrypoint:{entrypoint['id']}",
+                        "to": authority,
+                        "negative_case": "坏参数返回 2",
+                        "e2e": {"cmd": invoke, "expect_exit": 0},
+                        "negative": {"cmd": f"{invoke} --bad", "expect_exit": 2},
+                    }
+                )
+    return block
+
+
 def drawing_markdown(block: dict) -> str:
     body = json.dumps(block, ensure_ascii=False, indent=2)
     return f"# 最小图纸\n\n正文只解释，不是契约。\n\n```codist-drawing\n{body}\n```\n"

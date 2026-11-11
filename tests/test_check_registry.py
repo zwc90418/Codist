@@ -31,7 +31,7 @@ from codist.declarations import drawing_hash
 from codist.drawing_registry import append_registry, artifact_bytes
 from codist.ledger_store import Ledger
 
-from tests.drawing_support import compliant_drawing
+from tests.drawing_support import compliant_drawing, upgrade_to_v7
 from tests.support import ROOT, codes_of, drop_closed_milestone
 from tests import arch_support
 
@@ -100,6 +100,7 @@ def registered_block(*, revision: int = 1) -> dict:
     block["revision"] = revision
     block["tasks"][0]["prerequisite"] = ["prd_registered(PRD-0001,11)"]
     arch_support.pin(block)
+    upgrade_to_v7(block)
     block.pop("confirmation", None)
     block["confirmation"] = {
         "by": "operator",
@@ -121,7 +122,7 @@ def make_root(directory: Path) -> Path:
         )
     # T04 的冻结门会拦住 M1 已收口后的新注册；这组夹具要验证的是收口前的注册语义。
     drop_closed_milestone(root)
-    # @6 首次注册要核 ARCH pin；测试 ARCH 覆盖夹具模块，事件写进同一临时账本。
+    # @7 首次注册要核 ARCH pin；测试 ARCH 覆盖夹具模块，事件写进同一临时账本。
     arch_support.install(root)
     (root / "drawings").mkdir()
     return root

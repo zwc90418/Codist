@@ -228,29 +228,21 @@ class SchemaGateTest(unittest.TestCase):
         self.assertEqual(codes_of(findings), ["E_TYPE_MISMATCH"])
 
     def test_first_registration_must_be_latest(self) -> None:
-        findings: list[dict[str, str]] = []
-        register_check(
-            minimal_drawing(sample_block(), schema="codist/drawing@4"),
-            events=[],
-            entries=[],
-            missing=[],
-            require_checks=False,
-            findings=findings,
-        )
-        self.assertEqual(codes_of(findings), ["E_CHECK_MISSING"])
+        for schema in ("codist/drawing@4", "codist/drawing@5", "codist/drawing@6"):
+            with self.subTest(schema=schema):
+                findings: list[dict[str, str]] = []
+                register_check(
+                    minimal_drawing(sample_block(), schema=schema),
+                    events=[],
+                    entries=[],
+                    missing=[],
+                    require_checks=False,
+                    findings=findings,
+                )
+                self.assertEqual(codes_of(findings), ["E_CHECK_MISSING"])
         findings = []
         register_check(
-            minimal_drawing(sample_block(), schema="codist/drawing@5"),
-            events=[],
-            entries=[],
-            missing=[],
-            require_checks=False,
-            findings=findings,
-        )
-        self.assertEqual(codes_of(findings), ["E_CHECK_MISSING"])
-        findings = []
-        register_check(
-            minimal_drawing(sample_block(), schema="codist/drawing@6"),
+            minimal_drawing(sample_block(), schema="codist/drawing@7"),
             events=[],
             entries=[],
             missing=[],

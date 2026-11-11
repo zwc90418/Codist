@@ -228,7 +228,7 @@ class DrawingRatchetTest(unittest.TestCase):
 
     def test_baseline_entries_do_not_block_registration(self) -> None:
         block = {
-            "schema": "codist/drawing@6",
+            "schema": "codist/drawing@7",
             "tasks": [
                 {
                     "task_id": "T01",

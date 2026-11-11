@@ -21,7 +21,7 @@ from codist.drawing_schema import drawing_hash
 from codist.ledger_core import LedgerError
 from codist.ledger_store import Ledger
 
-from tests.drawing_support import drawing_markdown, signed_compliant
+from tests.drawing_support import drawing_markdown, signed_compliant, upgrade_to_v7
 from tests.support import codes_of, sample_markdown, signed_sample
 from tests import arch_support
 
@@ -46,10 +46,11 @@ def fake_checkers():
 
 
 def signed(revision: int = 1) -> dict:
-    """最小 @6 图纸 + operator 签名；revision 改完再按当前块重算哈希。"""
+    """最小 ``@7`` 图纸 + operator 签名；revision 改完再按当前块重算哈希。"""
     block = signed_compliant()
     block["revision"] = revision
     arch_support.pin(block)
+    upgrade_to_v7(block)
     block["confirmation"] = {
         "by": "operator",
         "at": "2026-10-20T00:00:00.000Z",

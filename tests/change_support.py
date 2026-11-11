@@ -27,7 +27,7 @@ from codist.declarations import drawing_hash
 from codist.ledger_store import Ledger
 
 from tests import arch_support
-from tests.drawing_support import compliant_drawing
+from tests.drawing_support import compliant_drawing, next_wiring_id, upgrade_to_v7
 from tests.support import write_review_record
 
 PRD_ID = "PRD-9001"
@@ -122,7 +122,7 @@ def write_dry_run(root: Path, block: dict) -> Path:
     text = (
         f"# {block['drawing_id']} rev{block['revision']} 干跑记录\n\n"
         f"- 稿别：rev{block['revision']}；drawing_hash 前缀 `{prefix}`\n"
-        "- 依据：夹具 PRD-9001 rev1；测试 ARCH-9001 rev1；`codist/drawing@6`\n\n"
+        "- 依据：夹具 PRD-9001 rev1；测试 ARCH-9001 rev1；`codist/drawing@7`\n\n"
         "## 缺口\n\n"
         "1. 夹具缺口：临时根没有 src/ 源码树。\n\n"
         "## 处置\n\n"
@@ -200,7 +200,7 @@ def seed_project(root: Path, *, prd: dict | None = None) -> dict:
 
 
 def base_block(prd: dict, *, drawing_id: str = DRAWING_ID, revision: int = 1) -> dict:
-    """能过 ``@6`` full 注册的最小图纸块（compliant_drawing + ARCH pin + 签名）。"""
+    """能过 ``@7`` full 注册的最小图纸块（compliant_drawing + ARCH pin + 签名）。"""
     block = compliant_drawing(prd)
     block["drawing_id"] = drawing_id
     block["revision"] = revision
@@ -212,6 +212,7 @@ def base_block(prd: dict, *, drawing_id: str = DRAWING_ID, revision: int = 1) ->
             f"milestone_confirmed({MILESTONE})",
         ]
     arch_support.pin(block)
+    upgrade_to_v7(block)
     block.pop("confirmation", None)
     block["confirmation"] = {
         "by": "operator",
@@ -303,7 +304,7 @@ def _add_entry(block: dict, *, entry_id: str, task_id: str, authority: str,
         "e2e": {"cmd": invoke, "expect_exit": 0},
     })
     architecture["wiring"].append({
-        "id": f"W-{int(entry_id.split('-')[1]):02d}",
+        "id": next_wiring_id(architecture["wiring"]),
         "from": f"entrypoint:{entry_id}",
         "to": authority,
         "negative_case": "坏参数返回 2",
@@ -322,6 +323,7 @@ def repair_candidate(rev1: dict, *, task_id: str = "T02", revision: int = 2) -> 
     block["tasks"].append(task)
     _add_entry(block, entry_id="EP-02", task_id=task_id, authority="demo.late#run",
                invoke=invoke)
+    upgrade_to_v7(block)
     return _resign(block)
 
 
@@ -344,6 +346,7 @@ def scope_candidate(rev1: dict, *, revision: int = 2) -> dict:
     }
     _add_entry(block, entry_id="EP-02", task_id="T02", authority="demo.late#run",
                invoke=invoke)
+    upgrade_to_v7(block)
     return _resign(block)
 
 
@@ -362,6 +365,11 @@ def scope_reduction_candidate(
     architecture["wiring"] = [
         item for item in architecture["wiring"]
         if item.get("to") != "demo.late#run"
+    ]
+    # T02 是 demo.late 的唯一属主：任务与边都撤掉后，模块声明也必须撤掉，
+    # 否则 @7 的可达性判据会报“声明模块没有任何节点可达”。
+    architecture["modules"] = [
+        item for item in architecture["modules"] if item.get("id") != "demo.late"
     ]
     block["scope"] = {
         "req_refs": [ref for ref in block["scope"]["req_refs"] if ref != "REQ-02"],
@@ -402,6 +410,7 @@ def two_task_rev1(root: Path, *, drawing_id: str = "DRW-9004") -> dict:
     block["scope"] = {"req_refs": ["REQ-01", "REQ-02"], "ac_refs": ["AC-01", "AC-02"]}
     _add_entry(block, entry_id="EP-02", task_id="T02", authority="demo.late#run",
                invoke=invoke)
+    upgrade_to_v7(block)
     _resign(block)
     register(root, block)
     return block
@@ -447,6 +456,9 @@ def foreign_block(
     wiring["to"] = authority
     wiring["e2e"] = {"cmd": command, "expect_exit": 0}
     wiring["negative"] = {"cmd": command + " --bad", "expect_exit": 2}
+    # 换模块后只保留这一条边：base_block 为 demo.cli 补的可达边在这里已无意义。
+    architecture["wiring"] = [wiring]
+    upgrade_to_v7(block)
     return _resign(block)
 
 

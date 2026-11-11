@@ -157,7 +157,7 @@ class UpgradedDrawingTest(unittest.TestCase):
                 if event["type"] == "arch.registered"
                 and event["payload"].get("revision") == 4][0]
         return {
-            "schema": "codist/drawing@6",
+            "schema": "codist/drawing@7",
             "drawing_id": "DRW-0001",
             "revision": revision,
             "prd": {"id": "PRD-0001", "rev": 19, "hash": "a" * 64},

@@ -2,7 +2,7 @@
 
 ```codist-drawing
 {
-  "schema": "codist/drawing@6",
+  "schema": "codist/drawing@7",
   "drawing_id": "DRW-9010",
   "revision": 2,
   "title": "DRW-9010 变更与依赖夹具",
@@ -63,6 +63,13 @@
         "path_prefix": "src/codist/demo",
         "responsibility": "入口",
         "change_reason": "命令面变化"
+      },
+      {
+        "id": "demo.late",
+        "layer": "domain",
+        "path_prefix": "src/codist/late",
+        "responsibility": "夹具模块",
+        "change_reason": "夹具"
       }
     ],
     "forbidden_edges": [
@@ -124,6 +131,20 @@
       },
       {
         "id": "W-02",
+        "from": "entrypoint:EP-01",
+        "to": "demo.cli#run",
+        "negative_case": "坏参数返回 2",
+        "e2e": {
+          "cmd": "{python} -m codist.demo run",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m codist.demo run --bad",
+          "expect_exit": 2
+        }
+      },
+      {
+        "id": "W-03",
         "from": "entrypoint:EP-02",
         "to": "demo.late#run",
         "negative_case": "坏参数返回 2",
@@ -161,7 +182,10 @@
             "id": "C-01",
             "cmd": "{python} -m unittest tests.test_demo",
             "expect_exit": 0
-          }
+          },
+          "do": "写测试并实现",
+          "intent": "green",
+          "expect": "run 退出 0"
         },
         {
           "n": 2,
@@ -170,7 +194,10 @@
             "id": "C-02",
             "cmd": "{python} -m codist.demo run",
             "expect_exit": 0
-          }
+          },
+          "do": "跑入口",
+          "intent": "green",
+          "expect": "run 退出 0"
         }
       ],
       "done_when": {
@@ -189,7 +216,11 @@
           "shape": "run(args) -> int；非法参数返回 2",
           "req_refs": [
             "REQ-01"
-          ]
+          ],
+          "infrastructure": {
+            "owner": "T01",
+            "reason": "夹具交付物由该任务装配"
+          }
         }
       ],
       "expected": [
@@ -219,7 +250,14 @@
       "touches": [],
       "declarations": {
         "authority_of": [
-          "demo.domain#run"
+          "demo.domain#run",
+          "demo.cli#run"
+        ],
+        "created": [
+          {
+            "path": "tests/test_demo.py",
+            "reason": "夹具测试文件，由首个任务创建"
+          }
         ]
       }
     },
@@ -242,7 +280,10 @@
             "id": "C-01",
             "cmd": "{python} -m unittest tests.test_demo",
             "expect_exit": 0
-          }
+          },
+          "do": "写测试并实现",
+          "intent": "green",
+          "expect": "run 退出 0"
         },
         {
           "n": 2,
@@ -251,7 +292,10 @@
             "id": "C-02",
             "cmd": "{python} -m codist.demo repair",
             "expect_exit": 0
-          }
+          },
+          "do": "跑 T02 的入口",
+          "intent": "green",
+          "expect": "run 退出 0"
         }
       ],
       "done_when": {
@@ -271,7 +315,11 @@
           "shape": "run(args) -> int；非法参数返回 2",
           "req_refs": [
             "REQ-01"
-          ]
+          ],
+          "infrastructure": {
+            "owner": "T01",
+            "reason": "夹具交付物由该任务装配"
+          }
         }
       ],
       "expected": [
@@ -312,7 +360,7 @@
   "confirmation": {
     "by": "operator",
     "at": "2026-11-05T00:00:00.000Z",
-    "drawing_hash": "66cf4a40e7f9bc1324cb7eaf63451b57ea63a8d163620f74e9e1370425ae3728"
+    "drawing_hash": "f6077357ec3313a1c05e786f4f2e60db27a9050617d3d3050fdd8e058d0459a1"
   }
 }
 ```

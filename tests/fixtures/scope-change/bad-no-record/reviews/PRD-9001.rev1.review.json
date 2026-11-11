@@ -44,6 +44,7 @@
     "kind": "prd",
     "rev": 1
   },
+  "at": "2026-01-01T00:00:00Z",
   "atomicity": {
     "candidates": []
   },
@@ -53,10 +54,40 @@
     "independence_declared": true
   },
   "capabilities": [],
+  "conclusion": "pass",
   "reviewer": {
     "by": "codex",
+    "independence_declared": true,
     "read_first_extraction": false,
-    "read_prd": false
+    "read_prd": false,
+    "role": "independent-reviewer"
   },
-  "schema": "codist/prd-review@1"
+  "schema": "codist/prd-review@1",
+  "scope": {
+    "acceptance": [
+      {
+        "ac_id": "AC-01",
+        "criterion": "夹具验收一：文件存在。",
+        "verify": {
+          "contains": "fixture",
+          "kind": "file",
+          "path": "docs/notes.md"
+        }
+      },
+      {
+        "ac_id": "AC-02",
+        "criterion": "夹具验收二：人工观察。",
+        "verify": {
+          "kind": "manual",
+          "steps": [
+            "看一眼"
+          ]
+        }
+      }
+    ],
+    "requirements": [
+      "REQ-01",
+      "REQ-02"
+    ]
+  }
 }

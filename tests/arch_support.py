@@ -1,4 +1,4 @@
-"""``@6`` 测试夹具：一份可验证的测试 ARCH + 临时 root 的安装器。
+"""``@7`` 首次注册的测试夹具：一份可验证的测试 ARCH + 临时 root 的安装器。
 
 真实 ``ARCH-0001`` 只用于 ``tests/test_drawing_arch_pin.py`` 的“真正文”正例；
 其余注册用例的图纸模块与真实 ARCH 无关，所以用一份模块集合覆盖夹具的测试
@@ -70,8 +70,7 @@ def pin(
     revision: int = TEST_ARCH_REVISION,
     digest: str = TEST_ARCH_HASH,
 ) -> dict:
-    """把图纸改成 ``@6`` 并钉到测试 ARCH；不改其它字段。"""
-    block["schema"] = "codist/drawing@6"
+    """把图纸钉到测试 ARCH；不改 schema（``@7`` 由调用方或 ``upgrade_to_v7`` 写）。"""
     block.setdefault("architecture", {})["arch"] = {
         "arch_id": arch_id,
         "revision": revision,

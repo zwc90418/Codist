@@ -77,7 +77,7 @@ class RollbackStaleTest(unittest.TestCase):
 
     def _pin(self, revision: int, digest: str) -> dict:
         return {
-            "schema": "codist/drawing@6",
+            "schema": "codist/drawing@7",
             "drawing_id": "DRW-9001",
             "revision": 1,
             "prd": {"id": "PRD-0001", "rev": 19, "hash": "f" * 64},

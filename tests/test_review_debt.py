@@ -57,7 +57,7 @@ class DebtShapeTest(unittest.TestCase):
         path = self.root / "drawings" / "DRW-0001.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("# 图\n\n```codist-drawing\n"
-                        + json.dumps({"schema": "codist/drawing@6", "drawing_id": "DRW-0001",
+                        + json.dumps({"schema": "codist/drawing@7", "drawing_id": "DRW-0001",
                                       "revision": 1, "prd": {"id": "PRD-0001", "rev": 19,
                                                              "hash": "f" * 64},
                                       "milestone": "M1"}) + "\n```\n", encoding="utf-8")

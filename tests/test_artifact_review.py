@@ -270,7 +270,7 @@ class ReviewGateWiringTest(unittest.TestCase):
 
     def _drawing_block(self) -> dict:
         return {
-            "schema": "codist/drawing@6",
+            "schema": "codist/drawing@7",
             "drawing_id": "DRW-0014",
             "revision": 1,
             "prd": {"id": "PRD-0001", "rev": 19, "hash": "a" * 64},

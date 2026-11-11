@@ -2,15 +2,19 @@
 
 T01：技术选型的判据只认显式声明（REQ-124 / AC-149）。
 T02：本图创建的测试文件免方法级 AST（REQ-125 / AC-150）。
+T03：``@7`` 升为首次注册的唯一版本（REQ-126 / AC-151）。
 
 四个 case 逐条对应 AC 的 c1…c4：判据入口分别是
 ``drawing_checks.check_tech_subset`` 与 ``drawing_checks.check_created_coverage``；
 声明的形状（字符串数组、``@7`` 字段）另由 ``drawing_schema.check_structure`` 兜住
-（D-08 / W-04）。只断言码、路径与关键语义词，不断言整句中文文案。
+（D-08 / W-04）。``SchemaPromotion`` 的 c1…c5 对应 AC-151，判据入口是
+``declarations.register_check`` 与 ``drawing_checks.check_steps``。只断言码、路径与
+关键语义词，不断言整句中文文案。
 """
 
 from __future__ import annotations
 
+import copy
 import errno
 import os
 import subprocess
@@ -20,12 +24,13 @@ from pathlib import Path
 from unittest import mock
 
 from codist import drawing
-from codist.drawing_checks import check_created_coverage, check_tech_subset
+from codist.declarations import drawing_hash, register_check
+from codist.drawing_checks import check_created_coverage, check_steps, check_tech_subset
 from codist.drawing_schema import check_structure
 from codist.ledger_store import Ledger
 
 from tests import arch_support
-from tests.drawing_support import minimal_drawing
+from tests.drawing_support import drawing_markdown, minimal_drawing, upgrade_to_v7
 from tests.support import sample_block
 
 
@@ -598,6 +603,162 @@ class CreatedCoverage(unittest.TestCase):
             )
             self.assertIn("更晚", findings[0]["message"])
             self.assertEqual(len(findings), 1)
+
+
+# --------------------------------------------------------------------------- #
+# AC-151：``@7`` 升为首次注册的唯一版本（REQ-126）
+# --------------------------------------------------------------------------- #
+
+
+def _validated(block: dict) -> dict:
+    """一条与 ``block`` 内容匹配的 ``drawing.validated`` 事件（注册事实）。"""
+    return {
+        "type": "drawing.validated",
+        "payload": {
+            "drawing_id": block["drawing_id"],
+            "revision": block["revision"],
+            "drawing_hash": drawing_hash(block),
+        },
+    }
+
+
+def _registry_entry(block: dict) -> dict:
+    return {
+        "drawing_id": block["drawing_id"],
+        "revision": block["revision"],
+        "drawing_hash": drawing_hash(block),
+    }
+
+
+def _promotion_block(schema: str) -> dict:
+    """同一 ``(drawing_id, revision)`` 的 ``@6`` / ``@7`` 块；只差 schema 与内容哈希。"""
+    return minimal_drawing(sample_block(), schema=schema)
+
+
+class SchemaPromotion(unittest.TestCase):
+    """REQ-126：未注册的 ``(drawing_id, revision)`` 首次注册必须 ``@7``。
+
+    ``@6`` 及以下只读兼容：**已注册**的旧版本不因本条判红，但同一个
+    ``(drawing_id, revision)`` 不能以 ``@6`` 重新注册。
+    """
+
+    def _register(self, block: dict, *, events=(), entries=()) -> list[dict[str, str]]:
+        findings: list[dict[str, str]] = []
+        register_check(
+            block,
+            events=list(events),
+            entries=list(entries),
+            missing=[],
+            require_checks=False,
+            findings=findings,
+        )
+        return findings
+
+    def test_c1(self) -> None:
+        """c1：新图 ``@6`` 首次注册 → 拒（``E_CHECK_MISSING /schema``）。"""
+        findings = self._register(_promotion_block("codist/drawing@6"))
+        self.assertEqual(
+            [(item["code"], item["path"]) for item in findings],
+            [("E_CHECK_MISSING", "/schema")],
+        )
+        self.assertIn("@7", findings[0]["message"])
+        # ``@5`` 及以下同样拒，不只是 @6 这一档。
+        for schema in ("codist/drawing@1", "codist/drawing@5"):
+            with self.subTest(schema=schema):
+                self.assertEqual(
+                    [item["code"] for item in self._register(_promotion_block(schema))],
+                    ["E_CHECK_MISSING"],
+                )
+
+    def test_c2(self) -> None:
+        """c2：新图 ``@7`` 首次注册 → 放行（六项齐全时 0 finding）。"""
+        block = _promotion_block("codist/drawing@7")
+        self.assertEqual(self._register(block), [])
+        # 反面证据：放行的不是“任何 schema”，同一份块换成 @6 仍拒（c1 的对照）。
+        self.assertNotEqual(self._register(_promotion_block("codist/drawing@6")), [])
+
+    def test_c3(self) -> None:
+        """c3：已注册的 ``@6`` 图不因本条变红（无 E_CHECK_MISSING /schema）。"""
+        block = _promotion_block("codist/drawing@6")
+        self.assertEqual(
+            self._register(block, events=[_validated(block)], entries=[_registry_entry(block)]),
+            [],
+        )
+        # 真实全链：已注册 @6 版本走 ``drawing.check_file``（含 register_check 与六项
+        # 真实检查器，不替换任何模块），且幂等重放不追加注册事件。
+        from tests import change_support
+        from tests.test_check_registry import add_event, add_registry
+        from tests.test_m5b_checks import _at7_block_of, _clean_at7_root
+
+        with _clean_at7_root() as (root, path):
+            legacy = _at7_block_of(path)
+            legacy["schema"] = "codist/drawing@6"
+            for task in legacy["tasks"]:
+                for step in task["steps"]:
+                    step.pop("do", None)  # ``do`` 是 @7 才登记的新键，@6 图里不能有
+            legacy["confirmation"]["drawing_hash"] = drawing_hash(legacy)
+            add_event(root, legacy)
+            add_registry(root, legacy)
+            path.write_text(drawing_markdown(legacy), encoding="utf-8")
+            change_support.write_dry_run(root, legacy)
+            before = len(Ledger(root).verified_events())
+            self.assertEqual(drawing.check_file(path, root=root), [])
+            self.assertEqual(
+                len(Ledger(root).verified_events()),
+                before,
+                "已注册 @6 重放不得追加注册事件",
+            )
+
+    def test_c4(self) -> None:
+        """c4：``@7`` 图缺少 ``do`` / ``intent`` / ``expect`` → 拒（``E_STEP_INTENT``）。"""
+        base = upgrade_to_v7(minimal_drawing(sample_block(), schema="codist/drawing@7"))
+        arch_support.pin(base)  # @7 结构门要求 ARCH pin，否则 validate_machine 结构短路
+        for field in ("do", "intent", "expect"):
+            with self.subTest(field=field):
+                candidate = copy.deepcopy(base)
+                candidate["tasks"][0]["steps"][0].pop(field)
+                findings: list[dict[str, str]] = []
+                check_steps(candidate, findings, version=7)
+                self.assertEqual(
+                    [item["path"] for item in findings if item["code"] == "E_STEP_INTENT"],
+                    [f"/tasks/0/steps/0/{field}"],
+                )
+        # 入口证据：``drawing.validate_machine`` 的 @7 链真的跑到这条判据。
+        broken = copy.deepcopy(base)
+        broken["tasks"][0]["steps"][0].pop("do")
+        findings = drawing.validate_machine(broken, stage="list", prd_block=sample_block())
+        self.assertIn(
+            "/tasks/0/steps/0/do",
+            [item["path"] for item in findings if item["code"] == "E_STEP_INTENT"],
+        )
+
+    def test_c5(self) -> None:
+        """c5：已注册的 ``(drawing_id, revision)`` 以 ``@6`` 重新注册 → 拒。"""
+        registered = _promotion_block("codist/drawing@7")
+        candidate = _promotion_block("codist/drawing@6")
+        self.assertEqual(
+            (candidate["drawing_id"], candidate["revision"]),
+            (registered["drawing_id"], registered["revision"]),
+        )
+        self.assertNotEqual(drawing_hash(candidate), drawing_hash(registered))
+        findings = self._register(
+            candidate,
+            events=[_validated(registered)],
+            entries=[_registry_entry(registered)],
+        )
+        self.assertEqual(
+            [(item["code"], item["path"]) for item in findings],
+            [("E_CHECK_MISSING", "/schema")],
+        )
+        # 精确重放已注册内容不是“重新注册”：同块重放仍放行（幂等）。
+        self.assertEqual(
+            self._register(
+                registered,
+                events=[_validated(registered)],
+                entries=[_registry_entry(registered)],
+            ),
+            [],
+        )
 
 
 if __name__ == "__main__":  # pragma: no cover

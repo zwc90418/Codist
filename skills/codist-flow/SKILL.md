@@ -112,7 +112,11 @@ codist plan --check
 ## 阶段 4：施工图纸
 
 **输入**：已注册的 PRD + ARCH + 已确认的里程碑表
-**产出**：`drawings/DRW-0001.md`，机器块 `"schema": "codist/drawing@6"`
+**产出**：`drawings/DRW-0001.md`，机器块 `"schema": "codist/drawing@7"`
+
+> `@7` 是**首次注册的唯一版本**（REQ-126）：未注册的 `(drawing_id, revision)` 用 `@6`
+> 及以下会被 `E_CHECK_MISSING /schema` 拒。已注册的旧图仍可读、可审计、可收口，
+> 不回溯判红；同一个 `(drawing_id, revision)` 也不能回头用 `@6` 重新注册。
 
 一张图只回答：**怎么接、交付什么、怎么证明**。不写业务解释，不写"计划做"。
 
@@ -121,8 +125,12 @@ codist plan --check
 1. `scope`：本图认领的 REQ / AC（不要在一张图里假装覆盖整份 PRD）
 2. `layers` / `modules`：哪几层、谁负责什么；`path_prefix` 只是模块→路径映射
 3. `tasks` / `depends_on`：先画拓扑，`entry` 是唯一无依赖任务
-4. 每个任务三件套：`deliverables`（交付物）、`expected`（可判定断言）、`must_not`（语义禁区）
-5. `steps`：每步一条 `run{id, cmd, expect_exit}`，先写能红的测试再写实现
+4. 每个任务三件套：`deliverables`（交付物）、`expected`（可判定断言）、`must_not`（语义禁区）。
+   每件交付物必须 **`produces` 与 `infrastructure{owner,reason}` 二选一**：前者指向本图真实
+   的模块 / `authority_of` 符号 / 入口 / 命令 / `tests/` 路径；后者写清装配它的属主与理由
+5. `steps`：每步写 `do`（这一步做什么）+ `intent`（`red` | `green`）+ `expect`（做完能观察到
+   什么），再配一条 `run{id, cmd, expect_exit}`；先写能红的测试（`intent=red`、`expect_exit`
+   非 0），再写实现（`intent=green`、`expect_exit=0`）
 6. `done_when.evidence`：收集步骤；`fail` 写"看着绿但不算过"的反例
 7. `entrypoints` / `wiring`：每条接线要有 e2e + 反例
 8. `arch` pin：写 `{"id": "ARCH-0001", "revision": <已注册 rev>, "hash": "<已注册 hash>"}`
@@ -199,6 +207,8 @@ codist drawing check drawings/DRW-0001.md
 
 - 每个任务写 `scope.modules` / `scope.path_prefix`、`created`（本任务新建的文件或目录）、`touches`（触发器）。
 - **交付物必须被某个任务的 `created` 覆盖**：夹具、测试、脚本都算交付物；没声明的会被判范围漂移。
+- **每件交付物写 `produces` 或 `infrastructure`（二选一，不是二选零）**：`produces` 的 `kind+ref`
+  要能在本图落地；纯装配/运维类交付物写 `infrastructure{owner,reason}`。
 - 证据命令用 `{python} -m ...`（点号模块形态），不许出现盘符、绝对路径、裸 `python`。
 - `steps[].run` 与 `done_when.evidence[]` 要能真的判住 AC，不是「跑绿了就行」。
 

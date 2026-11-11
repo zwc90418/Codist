@@ -6,14 +6,15 @@
   ``E_DECL_UNKNOWN``；新增一类声明必须同时交出 REQ/AC、可复跑收据与一次
   schema 版本升位，缺一件报 ``E_DECL_NOT_REGISTERED``。
 - ``SCHEMA_VERSIONS``：``@1`` 只读兼容（不判闭集），``@2`` 起判闭集；``@7`` 是
-  最新可注册版本（六条 @7 静态规则），过渡期 ``@6`` 仍可首次注册（M6 前）。
-  未知值报 ``E_SCHEMA_UNSUPPORTED``。
+  最新可注册版本（六条 @7 静态规则），也是**首次注册的唯一版本**（REQ-126）；
+  ``@6`` 及以下只读兼容。未知值报 ``E_SCHEMA_UNSUPPORTED``。
 - ``register_check``：门禁只对**首次注册**生效：已注册 = 有效账本链里有同
   ``(drawing_id, revision)`` 且 hash 匹配的 ``drawing.validated`` 事件；
   ``REGISTRY`` 只是索引，冲突报 ``E_REGISTRY_MISMATCH``（以账本为准）。首次
-  注册必须 ``>= @6`` 且六项齐全，缺一项报 ``E_CHECK_MISSING``；``--require-checks``
-  不看注册表，任何 full 都要求六项齐全。六项的模块表与延迟导入在 CLI 层的
-  ``drawing.py``（``CHECK_MODULES``），domain 不依赖 io。
+  注册必须 ``@7`` 且六项齐全，缺一项报 ``E_CHECK_MISSING``；已注册的 ``@6``
+  图只读、可审计、可收口，不追溯判红。``--require-checks`` 不看注册表，任何
+  full 都要求六项齐全。六项的模块表与延迟导入在 CLI 层的 ``drawing.py``
+  （``CHECK_MODULES``），domain 不依赖 io。
 
 本模块是 domain 层纯函数：不读文件、不碰账本；调用方把事件、registry 条目与
 缺件清单传进来。
@@ -28,9 +29,10 @@ from .canonical import content_hash
 from .drawing_codes import drawing_finding
 
 LATEST_SCHEMA = 7
-#: 首次注册的下限：``@6`` 是 M6 前的过渡口（既有图与既有测试夹具都用它注册）；
-#: ``@7`` 起六条新静态规则生效。M6 开工时把这里改成 ``7`` 是一行改动。
-MIN_REGISTERABLE_SCHEMA = 6
+#: 首次注册的下限：``@7`` 是唯一可首次注册的版本（REQ-126 / AC-151）。
+#: ``@6`` 及以下只读兼容——已注册的旧版本仍可读、可审计、可收口，不追溯判红；
+#: 未注册的 ``(drawing_id, revision)`` 用 ``@6`` 首次注册一律拒。
+MIN_REGISTERABLE_SCHEMA = 7
 SCHEMA_VERSIONS: dict[str, int] = {
     "codist/drawing@1": 1,
     "codist/drawing@2": 2,
@@ -286,8 +288,8 @@ def register_check(
             drawing_finding(
                 "E_CHECK_MISSING",
                 "/schema",
-                f"首次注册必须是 codist/drawing@{LATEST_SCHEMA}（过渡期接受 "
-                f"@{MIN_REGISTERABLE_SCHEMA}）；@5 及以下只读兼容，不用于新注册",
+                f"首次注册必须是 codist/drawing@{LATEST_SCHEMA}；"
+                f"@{MIN_REGISTERABLE_SCHEMA - 1} 及以下只读兼容，不用于新注册",
             )
         )
     for module in absent:
