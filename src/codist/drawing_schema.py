@@ -22,7 +22,7 @@ TOP_REQUIRED = (
 SCOPE_CHANGE_KEYS = frozenset({"removed_refs"})
 REMOVED_REF_REQUIRED = ("ref", "to", "approved_by", "at")
 SCOPE_CHANGE_SCHEMA_MESSAGE = "scope_change 是 codist/drawing@6 的范围记录字段，@1–@5 不接受"
-TOP_KEYS = frozenset(TOP_REQUIRED) | {"confirmation", "handover", "scope_change"}
+TOP_KEYS = frozenset(TOP_REQUIRED) | {"confirmation", "handover", "scope_change", "tech"}
 ARCH_REQUIRED = ("layers", "modules", "forbidden_edges", "ceilings", "entrypoints", "wiring")
 ARCH_KEYS = frozenset(ARCH_REQUIRED) | {"resident", "adr"}
 TASK_REQUIRED = (
@@ -30,7 +30,7 @@ TASK_REQUIRED = (
     "steps", "done_when", "deliverables", "expected", "must_not",
     "traces", "touches", "declarations",
 )
-TASK_KEYS = frozenset(TASK_REQUIRED) | {"order_reason"}
+TASK_KEYS = frozenset(TASK_REQUIRED) | {"order_reason", "tech"}
 TASK_KINDS = frozenset(
     {"build", "fix", "integration", "baseline", "repair", "fix-only"}
 )
@@ -56,6 +56,11 @@ ARCH_PIN_SCHEMA_MESSAGE = "arch 是 codist/drawing@6 的 ARCH pin 字段，@1–
 #: red 步骤的既有可选字段，历史 @6 图里真实存在；因此不能把它们当“@7 新字段”回扫
 #: 拒绝，否则已注册图会出现新 finding。真正新增、@6 及以下不认识的只有 ``do``。
 STEP_DO_SCHEMA_MESSAGE = "do 是 codist/drawing@7 的步骤字段，@1–@6 不接受"
+#: ``@7`` 新增的显式技术选型字段 ``tech``（REQ-124）：图纸层与任务层同形，
+#: 都是字符串数组。它是**声明**，不从 ``do`` / ``expect`` / ``criterion`` 等
+#: 自然语言文本抽词；未声明不判此条。
+TECH_SCHEMA_MESSAGE = "tech 是 codist/drawing@7 的显式技术选型字段，@1–@6 不接受"
+TECH_TYPE_MESSAGE = "tech 必须是字符串数组（显式声明库名，不从散文抽词）"
 #: ``@7`` 交付物必须二选一的生产索引（REQ-119）；``produces`` 由 @3 登记，
 #: ``infrastructure`` 由 REQ-62 登记，@7 只是把“二者必居其一”变成强制。
 DELIVERABLE_INDEX_KEYS = frozenset({"produces", "infrastructure"})
@@ -220,6 +225,8 @@ def check_structure(
     if is_str(block.get("schema")):
         declared = check_schema(block, findings)
     version = as_if_version if as_if_version is not None else declared
+    if "tech" in block:
+        _check_tech(block["tech"], "/tech", version, findings)
     title = block.get("title")
     if is_str(title) and not 1 <= len(title) <= MAX_TITLE:
         add(findings, "E_FIELD_OUT_OF_RANGE", "/title", f"title 长度必须在 1–{MAX_TITLE} 字之间")
@@ -528,6 +535,35 @@ def _check_arch_pin_shape(
         )
 
 
+def _check_tech(
+    value: Any,
+    path: str,
+    version: int | None,
+    findings: list[dict[str, str]],
+) -> None:
+    """``@7`` 的 ``tech`` 声明：字符串数组；``@6`` 及以下不认识，未声明不判。
+
+    图纸层与任务层的形状相同。非数组、非字符串、空白条目都在结构层拒绝——
+    “声明了但形状不对”不能悄悄退化成“没声明”。
+    """
+    if version is None or version < 7:
+        add(findings, "E_FIELD_UNKNOWN", path, TECH_SCHEMA_MESSAGE)
+        return
+    if not is_list(value):
+        add(findings, "E_TYPE_MISMATCH", path, TECH_TYPE_MESSAGE)
+        return
+    for index, entry in enumerate(value):
+        if not is_str(entry):
+            add(findings, "E_TYPE_MISMATCH", f"{path}/{index}", "tech 条目必须是字符串")
+        elif not entry.strip():
+            add(
+                findings,
+                "E_FIELD_OUT_OF_RANGE",
+                f"{path}/{index}",
+                "tech 条目不能是空字符串",
+            )
+
+
 def _check_task(
     item: Any,
     path: str,
@@ -540,6 +576,8 @@ def _check_task(
     _required(item, TASK_REQUIRED, path, findings)
     _unknown(item, TASK_KEYS, path, findings)
     _typed(item, _TASK_TYPES, path, findings)
+    if "tech" in item:
+        _check_tech(item["tech"], f"{path}/tech", version, findings)
     # REQ-117 的 @7 生效点：``do`` 是真正的新键，@1–@6 出现即 E_FIELD_UNKNOWN。
     # ``intent`` / ``expect`` 不在这里拒绝：它们是 @6 图里已有的 red 步骤字段。
     if version is None or version < 7:

@@ -1,0 +1,354 @@
+"""M5C / DRW-0018 T01：技术选型的判据只认显式声明（REQ-124 / AC-149）。
+
+四个 case 逐条对应 AC-149 的 c1…c4：判据入口是
+``drawing_checks.check_tech_subset``；声明的形状（字符串数组、``@7`` 字段）
+另由 ``drawing_schema.check_structure`` 兜住（D-08 / W-04）。
+只断言码、路径与关键语义词，不断言整句中文文案。
+"""
+
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from codist import drawing
+from codist.drawing_checks import check_tech_subset
+from codist.drawing_schema import check_structure
+from codist.ledger_store import Ledger
+
+from tests import arch_support
+from tests.drawing_support import minimal_drawing
+from tests.support import sample_block
+
+
+def _paths(findings: list[dict[str, str]], code: str = "E_TECH_SUBSET") -> list[str]:
+    return [item["path"] for item in findings if item["code"] == code]
+
+
+def _codes(findings: list[dict[str, str]]) -> list[str]:
+    return [item["code"] for item in findings]
+
+
+def _check(
+    block: dict,
+    *,
+    version: int = 7,
+    arch: dict | None = None,
+) -> list[dict[str, str]]:
+    findings: list[dict[str, str]] = []
+    check_tech_subset(block, findings, version=version, arch_block=arch)
+    return findings
+
+
+def _block(
+    *,
+    tech: list[str] | None = None,
+    task_tech: list[str] | None = None,
+    do: str = "按图纸实现",
+    schema: str = "codist/drawing@7",
+) -> dict:
+    task: dict = {
+        "task_id": "T01",
+        "steps": [{"n": 1, "do": do, "intent": "green", "expect": "测试退出 0"}],
+    }
+    if task_tech is not None:
+        task["tech"] = list(task_tech)
+    block: dict = {"schema": schema, "tasks": [task]}
+    if tech is not None:
+        block["tech"] = list(tech)
+    return block
+
+
+def _arch(
+    *,
+    decisions: list[dict] | None = None,
+    rows: list[dict] | None = None,
+) -> dict:
+    """最小 ARCH 已选面：一条 language_runtime 决定 + 可选的 build_buy 行。"""
+    return {
+        "technology": [
+            {
+                "point": "language_runtime",
+                "decision": "Python 3.12",
+                "reason": "本仓只用标准库",
+            }
+        ]
+        + list(decisions or []),
+        "build_buy": list(rows or []),
+    }
+
+
+def _schema_block() -> dict:
+    """能过结构门的 ``@7`` 图纸，只用来验 tech 字段的形状。"""
+    return {
+        "schema": "codist/drawing@7",
+        "drawing_id": "DRW-0001",
+        "revision": 1,
+        "title": "tech 形状夹具",
+        "milestone": "M5C",
+        "prd": {"id": "PRD-0001", "rev": 1, "hash": "0" * 64},
+        "scope": {"req_refs": ["REQ-124"], "ac_refs": ["AC-149"]},
+        "entry": "T01",
+        "architecture": {
+            "arch": {"arch_id": "ARCH-0001", "revision": 1, "hash": "a" * 64},
+            "layers": [],
+            "modules": [],
+            "forbidden_edges": [],
+            "ceilings": {},
+            "entrypoints": [],
+            "wiring": [],
+        },
+        "tasks": [
+            {
+                "task_id": "T01",
+                "title": "任务",
+                "kind": "build",
+                "depends_on": [],
+                "order_reason": "无",
+                "prerequisite": [],
+                "steps": [{"n": 1, "do": "实现", "intent": "green", "expect": "退出 0"}],
+                "done_when": {"evidence": []},
+                "deliverables": [],
+                "expected": [],
+                "must_not": [],
+                "traces": {},
+                "touches": [],
+                "declarations": {},
+            }
+        ],
+        "forbidden": [],
+    }
+
+
+class TechSubset(unittest.TestCase):
+    def test_c1(self) -> None:
+        """c1：散文里有 current/index 等普通词、tech 为空 → 放行，0 finding。"""
+        prose = "把 current 下标挪到 index 的下一个 seq，payload 带 confirmed_at，e2e 再看"
+        block = _block(tech=[], task_tech=[], do=prose)
+        self.assertEqual(_check(block, arch=None), [])
+
+        # “tech 为空”也包括两处都没声明：未声明不判，且不因读不到 ARCH 而拒。
+        self.assertEqual(_check(_block(do=prose), arch=None), [])
+
+        # 已注册的 @6 图不回溯：即使写了未登记库，@6 的判据也不运行。
+        legacy = _block(tech=["requests"], schema="codist/drawing@6")
+        self.assertEqual(_check(legacy, version=6, arch=None), [])
+
+    def test_c2(self) -> None:
+        """c2：声明未登记的第三方库 → E_TECH_SUBSET，path 指向声明处。"""
+        block = _block(task_tech=["requests"], do="这里只有散文，不该被抽词")
+        findings = _check(block, arch=_arch())
+        self.assertEqual(_codes(findings), ["E_TECH_SUBSET"])
+        self.assertEqual(_paths(findings), ["/tasks/0/tech/0"])
+
+        # 图纸层声明同样点名声明处（不是 do，也不是 run.cmd）。
+        top_level = _block(tech=["orjson"], do="这里只有散文")
+        self.assertEqual(_paths(_check(top_level, arch=_arch())), ["/tech/0"])
+
+        # options 里的未选项且该行没有 chosen：仍是“未登记为已选”。
+        rows = [{"need": "JSON 解析", "options": ["json", "orjson"], "chosen": None}]
+        option_only = _block(task_tech=["orjson"])
+        findings = _check(option_only, arch=_arch(rows=rows))
+        self.assertEqual(_paths(findings), ["/tasks/0/tech/0"])
+
+        # ARCH 的说明性散文/否定项不产生“已登记”：决定里提到但被排除的词仍算未登记。
+        decisions = [
+            {
+                "point": "http_client",
+                "decision": "Python 3.12（不引入 requests）",
+                "reason": "只用标准库",
+            }
+        ]
+        findings = _check(_block(task_tech=["requests"]), arch=_arch(decisions=decisions))
+        self.assertEqual(_paths(findings), ["/tasks/0/tech/0"])
+
+        # 说明性尾巴同理：决定正文里的普通拉丁词不是已选名字。
+        decisions = [
+            {
+                "point": "storage",
+                "decision": "sidecar 快照；rebuild 只重建投影",
+                "reason": "快照可重放",
+            }
+        ]
+        findings = _check(_block(task_tech=["rebuild"]), arch=_arch(decisions=decisions))
+        self.assertEqual(_paths(findings), ["/tasks/0/tech/0"])
+
+        # D-08 / W-04：tech 必须是字符串数组；形状不对在结构层拒。
+        malformed = _schema_block()
+        malformed["tasks"][0]["tech"] = "requests"
+        findings = []
+        check_structure(malformed, "list", findings)
+        self.assertIn("/tasks/0/tech", _paths(findings, "E_TYPE_MISMATCH"))
+
+        malformed = _schema_block()
+        malformed["tasks"][0]["tech"] = ["requests", 3]
+        findings = []
+        check_structure(malformed, "list", findings)
+        self.assertIn("/tasks/0/tech/1", _paths(findings, "E_TYPE_MISMATCH"))
+
+        # tech 是 @7 字段：@6 图出现即 E_FIELD_UNKNOWN，不静默接受。
+        at6 = _schema_block()
+        at6["schema"] = "codist/drawing@6"
+        at6["tech"] = ["requests"]
+        findings = []
+        check_structure(at6, "list", findings)
+        self.assertIn("/tech", _paths(findings, "E_FIELD_UNKNOWN"))
+
+    def test_c3(self) -> None:
+        """c3：声明了 ARCH technology[].decision 里的库 → 放行。"""
+        # decision 以名字开头（Python 3.12）：取开头的名字，大小写不敏感。
+        block = _block(tech=["Python"])
+        self.assertEqual(_check(block, arch=_arch()), [])
+
+        # 决定里用 + / , 、 显式列出多个名字时，每个名字都算已选。
+        decisions = [
+            {
+                "point": "runtime",
+                "decision": "argparse + json + pathlib + unittest（全部标准库）",
+                "reason": "只用标准库",
+            }
+        ]
+        self.assertEqual(
+            _check(_block(task_tech=["json"]), arch=_arch(decisions=decisions)), []
+        )
+
+        # 词法合同：`+` 默认是分隔符（有无空格都一样成立），只有 `++` 结尾属于名字。
+        for decision in ("argparse+json", "argparse+ json", "argparse +json"):
+            with self.subTest(decision=decision):
+                decisions = [
+                    {"point": "runtime", "decision": decision, "reason": "只用标准库"}
+                ]
+                self.assertEqual(
+                    _check(_block(task_tech=["json"]), arch=_arch(decisions=decisions)),
+                    [],
+                )
+        cpp = [{"point": "tools", "decision": "C++ + Python（工具链）", "reason": "示例"}]
+        self.assertEqual(
+            _check(_block(task_tech=["C++"]), arch=_arch(decisions=cpp)), []
+        )
+
+        # build_buy[].chosen（对象形式 chosen.id）里的库同样放行。
+        rows = [
+            {
+                "need": "跨平台文件锁",
+                "options": ["portalocker", "flock"],
+                "chosen": {"id": "portalocker", "why": "跨平台"},
+            }
+        ]
+        block = _block(task_tech=["portalocker"])
+        self.assertEqual(_check(block, arch=_arch(rows=rows)), [])
+
+        # 字符串数组形状正确：图纸层与任务层同时声明，结构层放行。
+        shape = _schema_block()
+        shape["tech"] = ["Python"]
+        shape["tasks"][0]["tech"] = ["portalocker"]
+        findings = []
+        check_structure(shape, "list", findings)
+        self.assertEqual(
+            [
+                item
+                for item in findings
+                if item["path"].startswith(("/tech", "/tasks/0/tech"))
+            ],
+            [],
+        )
+
+    def test_c4(self) -> None:
+        """c4：同一能力双实现 → 拒；该能力已在 ARCH 登记为已选 → 放行。"""
+        # 该行已有 chosen（决定记录），图纸又声明了未选项 → 两种实现。
+        rows = [
+            {
+                "need": "跨平台文件锁",
+                "options": ["portalocker", "flock"],
+                "chosen": "portalocker",
+                "rejected_reason": "flock 不跨平台",
+            }
+        ]
+        findings = _check(_block(task_tech=["flock"]), arch=_arch(rows=rows))
+        self.assertEqual(_paths(findings), ["/tasks/0/tech/0"])
+        self.assertIn("两种实现", findings[0]["message"])
+
+        # 已登记为已选（chosen 就是决定记录）→ 放行，不再报双实现。
+        self.assertEqual(
+            _check(_block(task_tech=["portalocker"]), arch=_arch(rows=rows)), []
+        )
+        self.assertEqual(_check(_block(tech=["Python"]), arch=_arch(rows=rows)), [])
+
+        # 已登记的值与同一行的未选项共享散文 token 时仍按“已登记”放行：
+        # chosen="pytest 7"、options 里还有 "pytest 8"，声明 "pytest" 不能误报双实现。
+        version_rows = [
+            {
+                "need": "测试框架",
+                "options": ["pytest 7", "pytest 8"],
+                "chosen": "pytest 7",
+                "rejected_reason": "pytest 8 未采用",
+            }
+        ]
+        self.assertEqual(
+            _check(_block(task_tech=["pytest"]), arch=_arch(rows=version_rows)), []
+        )
+
+        # 该能力在 technology[].decision 里明确登记了两种实现 → 已登记，放行。
+        # `+` 有无空格都按分隔符处理（词法合同：只有 `++` 结尾属于名字）。
+        for decision in (
+            "portalocker + flock（不同平台各用一种，决定记录）",
+            "portalocker+flock（不同平台各用一种，决定记录）",
+        ):
+            with self.subTest(decision=decision):
+                decisions = [
+                    {
+                        "point": "file_lock",
+                        "decision": decision,
+                        "reason": "决定记录",
+                    }
+                ]
+                self.assertEqual(
+                    _check(
+                        _block(task_tech=["flock"]),
+                        arch=_arch(decisions=decisions, rows=rows),
+                    ),
+                    [],
+                )
+
+        # 否定性决定不产生已登记：说明性散文里的“不采用 flock”不能把 flock 洗白。
+        for decision in (
+            "采用 portalocker，不采用 flock",
+            "portalocker，不采用 flock",
+        ):
+            with self.subTest(decision=decision):
+                negative = [
+                    {
+                        "point": "file_lock",
+                        "decision": decision,
+                        "reason": "只选 portalocker",
+                    }
+                ]
+                findings = _check(
+                    _block(task_tech=["flock"]),
+                    arch=_arch(decisions=negative, rows=rows),
+                )
+                self.assertEqual(_paths(findings), ["/tasks/0/tech/0"])
+                self.assertIn("两种实现", findings[0]["message"])
+
+    def test_entry_wiring(self) -> None:
+        """补充证据（W-01）：``drawing.validate_machine`` 真的跑到这条判据。"""
+        block = minimal_drawing(sample_block(), schema="codist/drawing@7")
+        arch_support.pin(block)
+        block["schema"] = "codist/drawing@7"
+        block["tasks"][0]["tech"] = ["requests"]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            arch_support.install(root)
+            findings = drawing.validate_machine(
+                block,
+                stage="list",
+                prd_block=sample_block(),
+                ledger_events=Ledger(root).verified_events(),
+                root=root,
+            )
+        self.assertEqual(_paths(findings), ["/tasks/0/tech/0"])
+
+
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()

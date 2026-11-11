@@ -1,0 +1,79 @@
+# DRW-0018 / T01 证据（r1 起点；r2 起追加 TechSubset 类命令）
+
+$ py -m unittest tests.test_m5c_rules.TechSubset.test_c1
+EXIT=0
+.
+
+----------------------------------------------------------------------
+
+Ran 1 test in 0.000s
+
+
+
+OK
+
+$ py -m unittest tests.test_m5c_rules.TechSubset.test_c2
+EXIT=0
+.
+
+----------------------------------------------------------------------
+
+Ran 1 test in 0.000s
+
+
+
+OK
+
+$ py -m unittest tests.test_m5c_rules.TechSubset.test_c3
+EXIT=0
+.
+
+----------------------------------------------------------------------
+
+Ran 1 test in 0.000s
+
+
+
+OK
+
+$ py -m unittest tests.test_m5c_rules.TechSubset.test_c4
+EXIT=0
+.
+
+----------------------------------------------------------------------
+
+Ran 1 test in 0.000s
+
+
+
+OK
+
+$ py -m codist.drawing check drawings/DRW-0018.md --stage list
+EXIT=0
+pass
+
+$ py -m unittest tests.test_m5b_checks
+EXIT=0
+....................................................
+
+----------------------------------------------------------------------
+
+Ran 52 tests in 2.057s
+
+
+
+OK
+
+$ py -m unittest tests.test_m5c_rules.TechSubset
+EXIT=0
+.....
+
+----------------------------------------------------------------------
+
+Ran 5 tests in 0.039s
+
+
+
+OK
+
+EXIT_CODES=0,0,0,0,0,0,0

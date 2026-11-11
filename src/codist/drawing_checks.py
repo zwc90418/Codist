@@ -1164,18 +1164,41 @@ def check_created_coverage(
 
 
 # --------------------------------------------------------------------------- #
-# REQ-121：技术选型必须是 ARCH 已选集合的子集
+# REQ-124：技术选型只比对显式声明的 tech 集合
 # --------------------------------------------------------------------------- #
 
-_LATIN_TOKEN = re.compile(r"[A-Za-z][A-Za-z0-9_.+-]*")
+_HEAD_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_.-]*(?:\+\+)?")
+_HEAD_SEPARATOR = re.compile(r"\s*[+/、,，]\s*")
 
 
-def _latin_tokens(text: str) -> set[str]:
-    return {
-        token.lower()
-        for token in _LATIN_TOKEN.findall(text)
-        if len(token) >= 2
-    }
+def _arch_names(text: str) -> set[str]:
+    """ARCH 决定 / 已选 / 选项里的**名字面**（显式、可复核的提取合同）。
+
+    名字 = 字母开头的拉丁标识符（可含数字、``_``、``.``、``-``；只允许 ``++``
+    作为名字结尾，用来保留 ``C++`` 这类名字）。``+`` 默认是分隔符，所以
+    ``argparse+json`` 与 ``argparse + json`` 都给出两个名字。
+
+    名字面只认字符串开头的名字，以及用 ``+`` / ``/`` / ``,`` / ``、`` 显式连接的
+    后继名字：``Python 3.12（只用标准库）`` → ``python``；``portalocker，不采用
+    flock`` → 只有 ``portalocker``。说明性散文（否定、理由、括号里的排除项）
+    不进入已选面，不做整句分词。
+    """
+    stripped = text.strip()
+    first = _HEAD_NAME.match(stripped)
+    if first is None:
+        return set()
+    names = {first.group().lower()}
+    position = first.end()
+    while True:
+        separator = _HEAD_SEPARATOR.match(stripped, position)
+        if separator is None:
+            break
+        following = _HEAD_NAME.match(stripped, separator.end())
+        if following is None:
+            break
+        names.add(following.group().lower())
+        position = following.end()
+    return names
 
 
 def _load_pinned_arch(block: dict[str, Any], root: str | Path) -> dict[str, Any] | None:
@@ -1194,257 +1217,67 @@ def _load_pinned_arch(block: dict[str, Any], root: str | Path) -> dict[str, Any]
     return parsed
 
 
-#: REQ-121 的边界：标准库/工具/命令词/测试命令不是“技术选型”。
-#: 标准库名（``concurrent``/``futures`` 这类子包也算）与 ``codist.*`` 一律不判；
-#: 这是“本仓自己的运行时”，不是需要 ARCH 选型的第三方依赖。
-STDLIB_MODULES = frozenset(
-    {
-        "abc", "argparse", "array", "ast", "asyncio", "base64", "bisect", "builtins",
-        "bz2", "calendar", "collections", "concurrent", "configparser", "contextlib",
-        "copy", "csv", "ctypes", "dataclasses", "datetime", "decimal", "difflib",
-        "dis", "email", "encodings", "enum", "errno", "faulthandler", "filecmp",
-        "fileinput", "fnmatch", "fractions", "functools", "gc", "getpass", "glob",
-        "gzip", "hashlib", "heapq", "hmac", "html", "http", "importlib", "inspect",
-        "io", "ipaddress", "itertools", "json", "keyword", "linecache", "locale",
-        "logging", "lzma", "math", "mimetypes", "multiprocessing", "operator", "os",
-        "pathlib", "pickle", "pkgutil", "platform", "plistlib", "pprint", "profile",
-        "queue", "random", "re", "reprlib", "secrets", "selectors", "shelve", "shlex",
-        "shutil", "signal", "site", "socket", "socketserver", "sqlite3", "ssl",
-        "stat", "statistics", "string", "struct", "subprocess", "sys", "sysconfig",
-        "tarfile", "tempfile", "textwrap", "threading", "time", "timeit", "token",
-        "tokenize", "traceback", "types", "typing", "unittest", "urllib", "uuid",
-        "venv", "warnings", "weakref", "xml", "zipfile", "zlib",
-        # 标准库子包/子名字：``concurrent.futures`` 按整名与末段都要过。
-        "futures", "mock", "path", "posixpath", "ntpath", "gettext",
-    }
-)
-#: 命令/流程词：出现在 do/expect 里不等于第三方库。
-TECH_COMMON_WORDS = frozenset(
-    {
-        "add", "api", "assert", "build", "check", "client", "code", "command",
-        "commit", "contract", "create", "data", "debug", "do", "entry", "error",
-        "exit", "expect", "file", "fix", "green", "intent", "line", "make", "mock",
-        "module", "path", "pass", "pip", "py", "pytest", "python", "red", "run",
-        "server", "src", "step", "symbol", "test", "tests", "todo", "update",
-        "use", "using", "value", "write",
-        "entrypoint", "entrypoints", "authority", "wiring", "task", "tasks",
-        "codist", "demo", "fixture", "fixtures", "checker", "checkers",
-        "for", "the", "and", "with", "from", "to", "of", "in", "on", "at", "by",
-        "as", "not", "true", "false", "http", "https", "run", "runs", "exit",
-        "install", "installs", "require", "requires", "dependency", "dependencies",
-        "library", "libraries", "package", "packages", "framework", "frameworks",
-        "adopt", "switch", "migrate", "replace", "import",
-        "args", "arg", "int", "str", "bool", "dict", "list", "float", "bytes",
-        "object", "callable", "iterable", "sequence", "mapping", "optional",
-        "none", "return", "yield", "raise", "class", "def", "self", "lambda",
-        "if", "else", "for", "while", "try", "except", "finally", "assert",
-        "print", "len", "range", "enumerate", "zip", "map", "filter", "sorted",
-        "sum", "min", "max", "any", "all", "open", "read", "write", "close",
-        "start", "stop", "new", "old", "end", "begin", "first", "last", "next",
-        "prev", "key", "value", "name", "type", "kind", "id", "ref", "path",
-        "file", "dir", "line", "item", "items", "data", "text", "result",
-        "input", "output", "params", "param", "options", "option", "flags",
-        "flag", "handler", "main", "util", "utils", "helper", "base", "core",
-        "true", "false", "none", "null", "ok", "error", "errors",
-    }
-)
-#: 包名/方案名常出现在这些上下文词之后（中英文）。
-_TECH_CONTEXT_EN = re.compile(
-    r"\b(?:use|using|install|require|dependency|dependencies|library|libraries|"
-    r"package|packages|framework|frameworks|adopt|switch|migrate|replace|"
-    r"import|from)\s+([A-Za-z][A-Za-z0-9_.-]*)",
-    re.I,
-)
-_TECH_CONTEXT_ZH = re.compile(
-    r"(?:使用|采用|引入|依赖|安装|换成|迁移|用)\s*([A-Za-z][A-Za-z0-9_.-]*)"
-)
-_PIP_INSTALL = re.compile(
-    r"\bpip3?\s+install\s+(?:-e\s+)?([A-Za-z][A-Za-z0-9_.-]*)", re.I
-)
-_MODULE_FLAG = re.compile(r"(?:^|\s)-m\s+([A-Za-z][A-Za-z0-9_.]*)")
-_IMPORT = re.compile(r"\b(?:from|import)\s+([A-Za-z][A-Za-z0-9_.]*)", re.I)
-#: 裸 token 只在**不在**旗标里时才是候选：``--verbose`` 整个被排除，不因子串判。
-_TOKEN = re.compile(r"(?<![\w.-])[A-Za-z][A-Za-z0-9_.-]*")
-_FILE_SUFFIXES = (".py", ".md", ".json", ".jsonl", ".yaml", ".yml", ".toml", ".txt", ".log")
+def _tech_declarations(block: dict[str, Any]) -> list[tuple[str, str]]:
+    """显式声明面：图纸层 ``/tech`` 与任务层 ``/tasks/N/tech``。
 
-
-def _package_shaped(token: str) -> bool:
-    """“包名形状”：小写字母开头，只含小写字母/数字/``-``/``_``，长度 ≥ 3，可 dotted。
-
-    大写字母、``:``、``/``、``#``、``{`` 与 ``-`` 开头的 token 都**不是**包名：
-    CLI 选项（``--verbose``）、代码、ID、路径、命令模板都不在这里被判。
+    返回 ``(声明路径, 值)``。没有声明就返回空列表——“未声明不判此条”，
+    不是默认拒绝。结构层已保证字符串数组；这里对直接调用仍做防御性判型，
+    形状错误归 ``drawing_schema.check_structure``，语义层不重复报。
     """
-    return re.fullmatch(r"[a-z][a-z0-9_-]{2,}(?:\.[a-z][a-z0-9_-]*)*", token) is not None
-
-
-def _tech_candidate_ok(token: str) -> bool:
-    """一个 token 是否进入“技术选型”判定面（边界见 check_tech_subset docstring）。
-
-    判 **整名**，不拆 dotted 段：``concurrent.futures`` 作为整体检查，首段或末段
-    命中标准库即整名不判；``codist.*`` / ``tests.*`` 一律不判。
-    """
-    text = token.strip()
-    if not _package_shaped(text):
-        return False
-    lower = text.lower()
-    head = lower.split(".", 1)[0]
-    tail = lower.rsplit(".", 1)[-1]
-    if lower in STDLIB_MODULES or head in STDLIB_MODULES or tail in STDLIB_MODULES:
-        return False
-    if lower in TECH_COMMON_WORDS or head in TECH_COMMON_WORDS:
-        return False
-    if head in {"codist", "tests", "test", "python", "python3", "py", "pip", "pip3"}:
-        return False
-    if head.startswith("test_") or lower.endswith(_FILE_SUFFIXES):
-        return False
-    return True
-
-
-def _tech_from_command(text: str) -> set[str]:
-    """从命令/文字里抽**显式第三方**形态：pip install / import / -m / 上下文词。
-
-    只认这四类上下文，不做“出现就算”的普通 token 扫描；``--verbose`` 这类旗标
-    既不是命中目标，也不满足包名形状。
-    """
-    code = _command_code(text)
-    found: set[str] = set()
-    for pattern in (_PIP_INSTALL, _TECH_CONTEXT_EN, _TECH_CONTEXT_ZH, _IMPORT, _MODULE_FLAG):
-        for token in pattern.findall(code):
-            if _tech_candidate_ok(token):
-                found.add(token)
-    return found
-
-
-def _tech_from_text(text: str, selected_tokens: set[str] | None = None) -> set[str]:
-    """从普通文字/命令里抽技术候选：上下文形态 + 反引号整名 + 包名形状整名。
-
-    dotted 模块按整名判、只报整名：``import a.b`` 只报 ``a.b``，不再拆出 ``a`` / ``b``。
-    同一段文本里既作为整名候选、又只作为它某一段出现的 token，只保留整名那一条。
-    """
-    selected = selected_tokens or set()
-    code = _command_code(text)
-    found = _tech_from_command(text)
-    for span in TECH_SPAN_RE.findall(code):
-        value = span.strip()
-        if not value:
-            continue
-        if re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]*", value):
-            if value.lower() in selected or _tech_candidate_ok(value):
-                found.add(value)
-        else:
-            found |= _tech_from_command(value)
-    # 包名形状的普通 token：小写开头、>=3；ARCH 已选/未选词由调用方补入。
-    for token in _TOKEN.findall(code):
-        if token.lower() in selected or _tech_candidate_ok(token):
-            found.add(token)
-    dotted_segments = {
-        part.lower()
-        for value in found
-        if "." in value
-        for part in value.split(".")
-    }
-    return {
-        value for value in found
-        if value.lower() in selected or "." in value
-        or value.lower() not in dotted_segments
-    }
-
-
-def _tech_ignored_names(block: dict[str, Any]) -> set[str]:
-    """本图自己的模块/入口/任务名不是第三方技术选型。"""
-    ignored: set[str] = set()
-    architecture = arch_of(block)
-    for module in items(architecture.get("modules")):
-        module_id = module.get("id")
-        if nonempty(module_id):
-            ignored.add(module_id.lower())
-        prefix = module.get("path_prefix")
-        if nonempty(prefix):
-            ignored.add(Path(prefix).stem.lower())
-            if prefix.startswith("src/") and prefix.endswith(".py"):
-                dotted = prefix[len("src/"):-len(".py")].replace("/", ".")
-                ignored.add(dotted.lower())
-                ignored.add(dotted.split(".", 1)[0].lower())
-    for entrypoint in items(architecture.get("entrypoints")):
-        entrypoint_id = entrypoint.get("id")
-        if nonempty(entrypoint_id):
-            ignored.add(entrypoint_id.lower())
-        invoke = entrypoint.get("invoke")
-        if nonempty(invoke):
-            for token in invoke.split():
-                if token and not token.startswith(("-", "{")):
-                    ignored.add(token.strip("[]").lower())
-    for task in tasks_of(block):
-        task_id = task.get("task_id")
-        if nonempty(task_id):
-            ignored.add(task_id.lower())
-    for edge in items(architecture.get("wiring")):
-        for side in ("from", "to"):
-            node = edge.get(side)
-            if nonempty(node) and "#" in node:
-                module, symbol = node.split("#", 1)
-                ignored.add(module.lower())
-                ignored.add(symbol.lower())
-    return ignored
-
-
-def _tech_mentions(
-    block: dict[str, Any],
-    *,
-    selected_tokens: set[str] | None = None,
-) -> list[tuple[str, str]]:
-    """@7 的技术选型判定面。
-
-    边界（写进契约并由测试锁定）：
-
-    - 扫描 ``steps[].do`` / ``steps[].expect`` / ``step.run.cmd`` /
-      ``deliverables[].shape``；
-    - 技术候选来自：``pip install <pkg>``、``import <pkg>`` / ``from <pkg>``、
-      ``-m <module>``、``use/install/dependency/... <name>``（中英文上下文）、
-      反引号里的单标识符；
-    - **不是**技术选型：标准库（``unittest``/``json``/``pathlib``/``subprocess`` 等）、
-      本仓 ``codist.*``、``{python}`` 模板、测试模块/路径、命令旗标、代码/ID、
-      普通命令词；这些即使出现在 ``do``/``run.cmd`` 里也不判。
-    """
-    selected = selected_tokens or set()
-    ignored = _tech_ignored_names(block)
-    mentions: list[tuple[str, str]] = []
-    seen: set[tuple[str, str]] = set()
-
-    def remember(path: str, value: str) -> None:
-        norm = value.strip()
-        if not norm:
-            return
-        if norm.lower() in ignored and norm.lower() not in selected:
-            return
-        key = (path, norm.lower())
-        if key in seen:
-            return
-        seen.add(key)
-        mentions.append((path, norm))
-
+    layers: list[tuple[str, Any]] = [("/tech", block.get("tech"))]
     for position, task in enumerate(tasks_of(block)):
-        for offset, step in enumerate(items(task.get("steps"))):
-            for key in ("do", "expect"):
-                text = step.get(key)
-                if not is_str(text):
-                    continue
-                for value in sorted(_tech_from_text(text, selected)):
-                    if value.lower() in selected or _tech_candidate_ok(value):
-                        remember(f"/tasks/{position}/steps/{offset}/{key}", value)
-            run = step.get("run")
-            if is_dict(run) and is_str(run.get("cmd")):
-                for value in sorted(_tech_from_text(run["cmd"], selected)):
-                    if value.lower() in selected or _tech_candidate_ok(value):
-                        remember(f"/tasks/{position}/steps/{offset}/run/cmd", value)
-        for offset, deliverable in enumerate(items(task.get("deliverables"))):
-            shape = deliverable.get("shape")
-            if not is_str(shape):
+        layers.append((f"/tasks/{position}/tech", task.get("tech")))
+    declarations: list[tuple[str, str]] = []
+    for path, value in layers:
+        for index, entry in enumerate(value if is_list(value) else []):
+            if is_str(entry) and entry.strip():
+                declarations.append((f"{path}/{index}", entry.strip()))
+    return declarations
+
+
+def _tech_selected_sets(
+    arch: dict[str, Any],
+) -> tuple[
+    set[str],
+    set[str],
+    list[tuple[int, str, list[tuple[str, frozenset[str]]]]],
+]:
+    """ARCH 的已选面：``technology[].decision`` 与 ``build_buy[]`` 的 chosen / options。
+
+    返回 ``(整名字符串, 名字, 行)``；行是 ``(序号, chosen, [(未选项, 名字)])``。
+    “名字”由 :func:`_arch_names` 提取（决定开头的名字 + 显式 `+`/`/` 列表），
+    说明性散文里的词不算已选。``options`` 里与 ``chosen`` 相同的那一项不算“未选项”。
+    """
+    selected_strings: set[str] = set()
+    selected_names: set[str] = set()
+    for item in items(arch.get("technology")):
+        decision = item.get("decision")
+        if nonempty(decision):
+            selected_strings.add(decision.strip().lower())
+            selected_names.update(_arch_names(decision))
+    rows: list[tuple[int, str, list[tuple[str, frozenset[str]]]]] = []
+    for index, row in enumerate(items(arch.get("build_buy"))):
+        chosen = row.get("chosen")
+        if is_str(chosen):
+            chosen_text = chosen.strip()
+        elif is_dict(chosen) and is_str(chosen.get("id")):
+            chosen_text = chosen["id"].strip()
+        else:
+            chosen_text = ""
+        chosen_norm = chosen_text.lower()
+        if chosen_text:
+            selected_strings.add(chosen_norm)
+            selected_names.update(_arch_names(chosen_text))
+        options: list[tuple[str, frozenset[str]]] = []
+        for option in row.get("options") if is_list(row.get("options")) else []:
+            if not nonempty(option):
                 continue
-            for value in sorted(_tech_from_text(shape, selected)):
-                if value.lower() in selected or _tech_candidate_ok(value):
-                    remember(f"/tasks/{position}/deliverables/{offset}/shape", value)
-    return mentions
+            option_norm = option.strip().lower()
+            if chosen_norm and option_norm == chosen_norm:
+                continue
+            options.append((option_norm, frozenset(_arch_names(option))))
+        rows.append((index, chosen_norm, options))
+    return selected_strings, selected_names, rows
 
 
 def check_tech_subset(
@@ -1455,97 +1288,60 @@ def check_tech_subset(
     root: str | Path = ".",
     arch_block: dict[str, Any] | None = None,
 ) -> None:
-    """REQ-121：图纸的技术选型必须命中已注册 ARCH 的已选项。
+    """REQ-124：``tech`` 的显式声明必须是已注册 ARCH 已选集合的子集。
 
-    判定面（边界由 :func:`_tech_mentions` 与测试锁定）：``steps[].do`` /
-    ``steps[].expect`` / ``step.run.cmd`` / ``deliverables[].shape``。技术候选来自
-    ``pip install <pkg>``、``import/from <pkg>``、``-m <module>``、
-    ``use/install/dependency/... <name>``（中英文上下文）与反引号单标识符；
-    标准库、本仓 ``codist.*``、``{python}`` 模板、测试模块/路径、命令词不判。
-    已选集合 = ``technology[].decision``（含拉丁 token）与 ``build_buy[].chosen``
-    （字符串自身 / 对象 ``chosen.id``）；``options`` 未选项是未登记反例；
-    同一能力已选+未选并存报“两种实现”。只对 @7 生效。
+    判定面只有声明：图纸层 ``tech`` 与任务层 ``tasks[].tech``，path 是
+    ``/tech/N`` 与 ``/tasks/N/tech/M``。**不读** ``do`` / ``expect`` /
+    ``criterion`` / ``run.cmd`` 等自然语言文本；未声明 ``tech`` 的图纸不判此条。
+
+    已选集合 = ``technology[].decision`` 与 ``build_buy[].chosen``（整名字符串，
+    或 :func:`_arch_names` 从决定开头提取的名字面：开头名字 + 用 ``+`` / ``/`` /
+    ``,`` / ``、`` 显式连接的名字；说明性散文与否定项不算已选）。已登记的值直接
+    放行；未登记的值若命中 ``build_buy[].options`` 的未选项、且同一行已有
+    ``chosen`` → “同一能力出现两种实现”，其余未命中 → 未登记。拒绝码沿用
+    ``E_TECH_SUBSET``。只对 ``@7`` 生效（``@6`` 及以下不回溯）。
     """
     if not _needs_v7(block, version):
+        return
+    declarations = _tech_declarations(block)
+    if not declarations:
         return
     if arch_block is not None:
         arch = arch_block
     else:
         arch = _load_pinned_arch(block, root)
         if arch is None:
-            if _tech_mentions(block):
-                add(
-                    findings,
-                    "E_TECH_SUBSET",
-                    "/architecture/arch",
-                    "读不到本图钉住的 ARCH 选型，无法判定技术选型是否越出已选集合",
-                )
+            add(
+                findings,
+                "E_TECH_SUBSET",
+                "/architecture/arch",
+                "读不到本图钉住的 ARCH 选型，无法判定显式声明的 tech 是否越出已选集合",
+            )
             return
-    selected_strings: set[str] = set()
-    selected_tokens: set[str] = set()
-    for item in items(arch.get("technology")):
-        decision = item.get("decision")
-        if not nonempty(decision):
+    selected_strings, selected_names, rows = _tech_selected_sets(arch)
+    for path, value in declarations:
+        norm = value.lower()
+        # 已登记的值先放行：同一个库可能同时出现在某行的 chosen 与另一行的
+        # options 里，不能因为“某行的未选项也含这个名字”把已登记的技术误判成双实现。
+        if norm in selected_strings or norm in selected_names:
             continue
-        selected_strings.add(decision.strip().lower())
-        selected_tokens.update(_latin_tokens(decision))
-    rows: list[tuple[int, str, set[str], list[tuple[str, set[str]]]]] = []
-    for index, row in enumerate(items(arch.get("build_buy"))):
-        chosen = row.get("chosen")
-        if is_str(chosen):
-            chosen_text = chosen
-        elif is_dict(chosen) and is_str(chosen.get("id")):
-            chosen_text = chosen["id"]
-        else:
-            chosen_text = ""
-        if chosen_text.strip():
-            selected_strings.add(chosen_text.strip().lower())
-            selected_tokens.update(_latin_tokens(chosen_text))
-        options: list[tuple[str, set[str]]] = []
-        for option in row.get("options") if is_list(row.get("options")) else []:
-            if not is_str(option) or not option.strip():
-                continue
-            if chosen_text.strip() and option.strip().lower() == chosen_text.strip().lower():
-                continue
-            options.append((option.strip().lower(), _latin_tokens(option)))
-        rows.append((index, chosen_text.strip().lower(), _latin_tokens(chosen_text), options))
-
-    mentions = _tech_mentions(block, selected_tokens=selected_tokens)
-    if not mentions:
-        return
-
-    analysed: list[tuple[str, str, set[int], set[int], bool]] = []
-    chosen_rows: set[int] = set()
-    for path, value in mentions:
-        norm = value.strip().lower()
-        sel_rows = {
+        dual_rows = {
             index
-            for index, chosen, chosen_tokens, _options in rows
-            if chosen and (norm == chosen or norm in chosen_tokens)
-        }
-        unsel_rows = {
-            index
-            for index, _chosen, _chosen_tokens, options in rows
-            if any(
-                norm == option or norm in option_tokens
-                for option, option_tokens in options
+            for index, chosen, options in rows
+            if chosen
+            and any(
+                norm == option or norm in option_names
+                for option, option_names in options
             )
         }
-        selected = (
-            norm in selected_strings
-            or norm in selected_tokens
-            or bool(sel_rows)
-        )
-        analysed.append((path, value, sel_rows, unsel_rows, selected))
-        chosen_rows.update(sel_rows)
-
-    for path, value, _sel_rows, unsel_rows, selected in analysed:
-        if unsel_rows and not selected:
-            message = "技术选型未登记为已选方案"
-            if unsel_rows & chosen_rows:
-                message = "同一能力出现两种实现（已选方案与未选方案并存）"
-            add(findings, "E_TECH_SUBSET", path, f"{value}：{message}")
-        elif not selected:
+        if dual_rows:
+            add(
+                findings,
+                "E_TECH_SUBSET",
+                path,
+                f"{value}：同一能力出现两种实现（已选方案与未选方案并存）",
+            )
+        else:
             add(
                 findings,
                 "E_TECH_SUBSET",

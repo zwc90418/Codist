@@ -1,9 +1,10 @@
 """M5B R2 / DRW-0017 T01：七条新静态规则的验收夹具（AC-142…148 + C-08）。
 
-七个类的方法名与 PRD AC-142…148 的 cases 逐字一致；``Legacy`` 把“@7 之前的
-已注册图不回扫”变成可复跑断言。所有拒/过都真的走检查函数、``drawing.validate_machine``
-或**不替换检查器**的 ``drawing.check_file``（RV-05/RV-11 的真实全链），
-不断言整句中文文案。
+AC-142…148 的 case 类方法名与 PRD 逐字一致；``TechSubset`` 按 REQ-124
+（AC-149）迁到显式 ``tech`` 声明口径，四条件在 ``tests/test_m5c_rules.py``；
+``Legacy`` 把“@7 之前的已注册图不回扫”变成可复跑断言。所有拒/过都真的走检查函数、
+``drawing.validate_machine`` 或**不替换检查器**的 ``drawing.check_file``
+（RV-05/RV-11 的真实全链），不断言整句中文文案。
 """
 
 from __future__ import annotations
@@ -1181,7 +1182,7 @@ class CreatedCoverage(unittest.TestCase):
 
 
 # --------------------------------------------------------------------------- #
-# AC-146：技术选型子集
+# AC-149：技术选型只认显式声明（REQ-124；原 AC-146 文本抽词口径已废）
 # --------------------------------------------------------------------------- #
 
 
@@ -1203,129 +1204,82 @@ def _tech_arch(
     }
 
 
-def _tech_block(do: str) -> dict:
-    return {
-        "schema": "codist/drawing@7",
-        "tasks": [
+def _tech_block(
+    do: str = "按图纸实现",
+    *,
+    tech: list[str] | None = None,
+    task_tech: list[str] | None = None,
+) -> dict:
+    task = {
+        "task_id": "T01",
+        "steps": [
             {
-                "task_id": "T01",
-                "steps": [
-                    {
-                        "n": 1,
-                        "do": do,
-                        "run": {
-                            "id": "C-01",
-                            "cmd": "{python} -m unittest tests.test_demo",
-                            "expect_exit": 0,
-                        },
-                    }
-                ],
+                "n": 1,
+                "do": do,
+                "run": {
+                    "id": "C-01",
+                    "cmd": "{python} -m unittest tests.test_demo",
+                    "expect_exit": 0,
+                },
             }
         ],
     }
+    if task_tech is not None:
+        task["tech"] = list(task_tech)
+    block = {"schema": "codist/drawing@7", "tasks": [task]}
+    if tech is not None:
+        block["tech"] = list(tech)
+    return block
 
 
 class TechSubset(unittest.TestCase):
+    """REQ-124：只判显式 ``tech`` 声明，不再从 ``do`` / ``run.cmd`` 抽词。"""
+
     def test_unregistered_library_rejected(self) -> None:
-        block = _tech_block("使用 `requests` 发请求")
+        # 任务层声明未登记库：path 指向声明处，不是散文里的 do。
+        block = _tech_block("这里只有散文", task_tech=["requests"])
         findings = _run(
             check_tech_subset, block, version=7, arch_block=_tech_arch()
         )
         self.assertIn("E_TECH_SUBSET", codes_of(findings))
-        self.assertIn(
-            "/tasks/0/steps/0/do", _paths(findings, "E_TECH_SUBSET")
-        )
-        # 评审口径：只在 build_buy.options 里的未选方案同样是“未登记为已选”。
-        options_only = _tech_block("用 `orjson` 序列化")
-        arch = _tech_arch(
-            rows=[
-                {
-                    "need": "JSON 解析",
-                    "options": ["json", "orjson"],
-                    "chosen": "json",
-                    "license": "n/a",
-                    "maintenance": "n/a",
-                    "exit_cost": "n/a",
-                    "rejected_reason": "已选标准库",
-                }
-            ]
-        )
-        self.assertIn(
-            "E_TECH_SUBSET",
-            codes_of(
-                _run(
-                    check_tech_subset,
-                    options_only,
-                    version=7,
-                    arch_block=arch,
-                )
-            ),
-        )
-        # RV-07：不打反引号的普通文字与 run.cmd 里的 pip 安装同样要判。
-        plain = _run(
-            check_tech_subset,
-            _tech_block("use requests for HTTP"),
-            version=7,
-            arch_block=_tech_arch(),
-        )
-        self.assertIn("/tasks/0/steps/0/do", _paths(plain, "E_TECH_SUBSET"))
-        pip_block = _tech_block("安装依赖")
-        pip_block["tasks"][0]["steps"][0]["run"]["cmd"] = (
-            "{python} -m pip install requests"
-        )
-        self.assertIn(
-            "/tasks/0/steps/0/run/cmd",
+        self.assertIn("/tasks/0/tech/0", _paths(findings, "E_TECH_SUBSET"))
+
+        # 图纸层声明同样点名 /tech/N。
+        top_level = _tech_block(tech=["orjson"])
+        self.assertEqual(
             _paths(
                 _run(
                     check_tech_subset,
-                    pip_block,
+                    top_level,
                     version=7,
                     arch_block=_tech_arch(),
                 ),
                 "E_TECH_SUBSET",
             ),
+            ["/tech/0"],
         )
-        # RV-08 r2：显式第三方形态的其余三种（import / -m / pip）同样要拒。
-        for text in ("import requests", "{python} -m uvicorn app:app", "pip install requests"):
-            with self.subTest(text=text):
-                self.assertIn(
-                    "E_TECH_SUBSET",
-                    codes_of(
-                        _run(
-                            check_tech_subset,
-                            _tech_block(text),
-                            version=7,
-                            arch_block=_tech_arch(),
-                        )
-                    ),
-                )
 
     def test_registered_decision_accepted(self) -> None:
-        block = _tech_block("使用 `Python` 实现")
+        block = _tech_block(task_tech=["Python"])
         findings = _run(
             check_tech_subset, block, version=7, arch_block=_tech_arch()
         )
         self.assertNotIn("E_TECH_SUBSET", codes_of(findings))
-        # RV-08：标准库/本仓命令/测试命令不能被当成技术选型。
-        for command in (
+        # REQ-124 的核心回归：do / run.cmd 里的普通英文词不再进判据面。
+        for prose in (
             "run `{python} -m unittest tests.test_m5b_checks`",
-            "run `unittest`",
-            "run `json`",
-            "run `pathlib`",
-            "run `subprocess`",
-            # r2：本仓 `codist.*`、CLI 选项、dotted 标准库按整名都不判。
-            "run `{python} -m codist.arch_register`",
-            "run `{python} -m unittest tests.test_m5b_checks --verbose`",
             "import concurrent.futures",
-            "run `typing`/`dataclasses`/`hashlib`",
+            "current / index / seq / payload / e2e",
+            "use requests for HTTP",
+            "pip install requests",
         ):
-            with self.subTest(command=command):
+            with self.subTest(prose=prose):
                 self.assertNotIn(
                     "E_TECH_SUBSET",
                     codes_of(
                         _run(
                             check_tech_subset,
-                            _tech_block(command),
+                            _tech_block(prose),
                             version=7,
                             arch_block=_tech_arch(),
                         )
@@ -1333,7 +1287,7 @@ class TechSubset(unittest.TestCase):
                 )
 
     def test_two_implementations_rejected(self) -> None:
-        block = _tech_block("用 `portalocker` 和 `flock` 加锁")
+        block = _tech_block(task_tech=["flock"])
         arch = _tech_arch(
             rows=[
                 {
@@ -1349,7 +1303,7 @@ class TechSubset(unittest.TestCase):
         )
         findings = _run(check_tech_subset, block, version=7, arch_block=arch)
         self.assertIn(
-            "/tasks/0/steps/0/do", _paths(findings, "E_TECH_SUBSET")
+            "/tasks/0/tech/0", _paths(findings, "E_TECH_SUBSET")
         )
         self.assertIn(
             "两种实现",
@@ -1375,7 +1329,7 @@ class TechSubset(unittest.TestCase):
                 write_arch(root, arch), root, require_review_record=False
             )
             self.assertTrue(result["ok"], result)
-            block = _tech_block("使用 `requests` 发请求")
+            block = _tech_block(task_tech=["requests"])
             block["architecture"] = {
                 "arch": {
                     "arch_id": "ARCH-0001",
@@ -1387,7 +1341,7 @@ class TechSubset(unittest.TestCase):
         self.assertNotIn("E_TECH_SUBSET", codes_of(findings))
 
     def test_chosen_object_id_accepted(self) -> None:
-        block = _tech_block("用 `portalocker` 加锁")
+        block = _tech_block(task_tech=["portalocker"])
         arch = _tech_arch(
             rows=[
                 {
