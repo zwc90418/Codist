@@ -6,7 +6,7 @@
 > 将来要进 PRD，必须重新切成带锚点的 `##` 小节再走覆盖门 —— 不能把本文件直接当输入。
 
 日期：2026-11-11
-输入：`C:\Users\cui\Desktop\review_REQ.txt`（草稿）、桌面两张图 `review_REQ-mindmap.png` /
+输入：`（操作员机器）\Users\cui\Desktop\review_REQ.txt`（草稿）、桌面两张图 `review_REQ-mindmap.png` /
 `review_REQ-blocking.png`（上一轮梳理，本稿在其基础上细化）、session-f29a7d13、
 session-fa1293d9（M5B/M6 上下文与实验结论）、`prd/PRD-0001.md` rev29、
 `docs/MILESTONES.draft.md`（M6 段）、`docs/TODO.md`、`reviews/` 现状、`src/codist` 现状。

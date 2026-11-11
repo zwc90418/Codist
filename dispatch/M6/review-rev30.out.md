@@ -1,0 +1,1 @@
+结论：pass-with-notes，RV-07 已 resolved；未解决 p0=0、p1=0、p2=6，已写入 [review-rev30.codex.json](/F:/codist/dispatch/M6/review-rev30.codex.json)。

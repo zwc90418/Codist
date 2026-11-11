@@ -53,9 +53,10 @@ PLACEHOLDER_KEYS = frozenset(
     {"schema", "artifact", "reason", "target_milestone", "prompt", "created_by", "at"}
 )
 ARTIFACT_KEYS = frozenset({"kind", "id", "rev", "hash"})
-#: 评审结论闭集（REQ-108）：只有 ``pass`` 可作放行依据。
+#: 评审结论闭集（REQ-108 rev30）：pass 与 pass-with-notes 可放行；
+#: pass-with-notes 只允许在没有任何未关闭 P0/P1 时放行，P2/P3 记收口债。
 CONCLUSIONS = ("pass", "pass-with-notes", "fail")
-RELEASING_CONCLUSIONS = frozenset({"pass"})
+RELEASING_CONCLUSIONS = frozenset({"pass", "pass-with-notes"})
 #: 四项可核事实（REQ-108 / AC-132）。
 REVIEW_FACTS = ("conclusion", "reviewer", "at", "scope")
 #: 独立性声明可接受的取值键（身份之后还要声明“我不站在作者一边”）。
@@ -337,7 +338,28 @@ def validate_review_record(
             f"conclusion={conclusion!r}：只有 pass 可作放行依据，"
             "这份记录只能登记为债务（review.debt_row 可生成债务条目）",
         ))
+    elif not findings and conclusion == "pass-with-notes":
+        blocking = _open_blocking_issue(data)
+        if blocking is not None:
+            findings.append(finding(
+                "E_REVIEW_NOT_PASSING", "/conclusion",
+                f"pass-with-notes 仍有未关闭的 {blocking.get('severity')}"
+                f"（{blocking.get('id')}）；P0/P1 未清不得放行，P2/P3 才能记收口债",
+            ))
     return findings
+
+
+def _open_blocking_issue(data: Any) -> dict[str, Any] | None:
+    """``pass-with-notes`` 的放行条件：没有任何未关闭的 P0/P1（REQ-108 rev30）。"""
+    issues = data.get("issues") if isinstance(data, dict) else None
+    for item in issues if isinstance(issues, list) else []:
+        if not isinstance(item, dict):
+            continue
+        if item.get("severity") in ("p0", "p1") and item.get("status") not in (
+            "resolved", "closed", "waived",
+        ):
+            return item
+    return None
 
 
 def is_releasing(data: Any, *, expect: dict[str, Any] | None = None) -> bool:

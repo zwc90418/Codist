@@ -46,8 +46,8 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
   "schema": "codist/milestones@2",
   "prd": {
     "id": "PRD-0001",
-    "rev": 29,
-    "hash": "be5724e2fc2ac48bf4f40b84b541bd27590620fa42d3c799bd2a41e063c796c0"
+    "rev": 30,
+    "hash": "c2b9b9bbdfa1f46efc98dc698394f85736c6a842be850d9dfe85dfba4c6a9458"
   },
   "milestones": [
     {
@@ -214,22 +214,29 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
       ]
     },
     {
-      "id": "M6",
-      "title": "评审机器化与接入汇报",
+      "id": "M5C",
+      "title": "图纸契约提升：两条误报规则与 @7 生效点",
       "after": [
         "M5B"
       ],
-      "from_state": "评审仍是人工占位，只有源码没有交付形态",
-      "to_state": "同一任务被评审收口到 accepted，争议按三段走完；新项目只凭 skill 就能接入并跑完整个流程",
+      "from_state": "@7 可注册但两条静态规则误报（RUN5 实测 143+79 条），冷启动图纸被判死",
+      "to_state": "技术选型只认显式声明、created 文件免方法级 AST；首次注册强制 @7 且存量不回溯；RUN6 收据证明规则可用",
       "req_refs": [
-        "REQ-08",
-        "REQ-11",
-        "REQ-12",
-        "REQ-13",
-        "REQ-14",
+        "REQ-124",
+        "REQ-125",
+        "REQ-126"
+      ]
+    },
+    {
+      "id": "M6",
+      "title": "四类制品评审：工具、契约、门禁与通道",
+      "after": [
+        "M5C"
+      ],
+      "from_state": "评审仍是人工占位与手工 codex 会话，四类制品没有统一评审契约",
+      "to_state": "PRD/ARCH/里程碑/图纸各有 baseline+delta 通路；P0/P1 挡派工、P2 记收口债；argue 只占位；全局通道与探针可用",
+      "req_refs": [
         "REQ-15",
-        "REQ-16",
-        "REQ-17",
         "REQ-18",
         "REQ-19",
         "REQ-29",
@@ -245,21 +252,63 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
         "REQ-113",
         "REQ-114",
         "REQ-115",
-        "REQ-116"
+        "REQ-116",
+        "REQ-127",
+        "REQ-128",
+        "REQ-129",
+        "REQ-130",
+        "REQ-131",
+        "REQ-132",
+        "REQ-133",
+        "REQ-134",
+        "REQ-135",
+        "REQ-136",
+        "REQ-137",
+        "REQ-138",
+        "REQ-139"
+      ]
+    },
+    {
+      "id": "M7",
+      "title": "督导运行时：tick、预算、裁决与 repair",
+      "after": [
+        "M6"
+      ],
+      "from_state": "评审能挡，但没有当班督导执行裁决、重试与 repair 插入",
+      "to_state": "REQ-08/11 落地：tick 调度、重试预算、findings 裁决、repair 插入与会话交接可离线跑通",
+      "req_refs": [
+        "REQ-08",
+        "REQ-11"
+      ]
+    },
+    {
+      "id": "M8",
+      "title": "代码三遍评审：复用制品评审骨架",
+      "after": [
+        "M7"
+      ],
+      "from_state": "只有制品评审，代码改动没有评审通路",
+      "to_state": "REQ-12/13/14/16/17 的三遍代码评审复用 M6 的类型/通道/报告骨架并接上真实 diff 与运行证据",
+      "req_refs": [
+        "REQ-12",
+        "REQ-13",
+        "REQ-14",
+        "REQ-16",
+        "REQ-17"
       ]
     }
   ],
   "arch": {
     "id": "ARCH-0001",
-    "rev": 15,
-    "hash": "7493a4dbd4fc6001aaa042a911ec36ee2c624a263eedb7cdfa27f0245de71659"
+    "rev": 16,
+    "hash": "68dbb6234694166da8610796688039aba2cad3d1a8fc05123a70a0e91f1f4fcd"
   },
   "scale_hint": {
-    "mode": "percent",
-    "percent": 15,
     "base": "req_ac_count",
-    "derived_count": 7,
-    "rationale": "123 条 REQ 按平均 15% 推导出 7 个里程碑（ceil(100/15)=7）；实际切成 M1 32 / M2 24 / M3 17 / M4 12 / M5 7 / M5B 7 / M6 24 条。"
+    "derived_count": 10,
+    "mode": "percent",
+    "percent": 10,
+    "rationale": "139 条 REQ 按 10% 推导 10 个里程碑；M5B、M5C 是插入的修复轮，M7/M8 由评审拆分产生，均计入推导口径。"
   }
 }
 ```

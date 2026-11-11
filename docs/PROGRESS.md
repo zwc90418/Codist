@@ -5,19 +5,22 @@
 
 ## 1. 一句话现状
 
-M1 已出图并注册（DRW-0001 rev28），7 个任务全部未开工，当前任务是 **T01「跨段读取面、切段与 HEAD」**。123 条需求里 108 条已被 M1 图纸覆盖，40 条正在实施，其余 15 条只有 PRD、还没有图纸。
+M1 已出图并注册（DRW-0001 rev28），7 个任务全部未开工，当前任务是 **T01「跨段读取面、切段与 HEAD」**。139 条需求里 108 条已被 M1 图纸覆盖，40 条正在实施，其余 31 条只有 PRD、还没有图纸。
 
 ## 2. 里程碑总览
 
 | 里程碑 | 交付范围 | 图纸 | 覆盖需求 | 覆盖验收 | 状态 |
 |---|---|---|---|---|---|
-| M1 | 地基与契约 | DRW-0001 rev28 | 32 / 123 | 41 / 148 | 当前实施 |
-| M2 | 可执行性与收口 | DRW-0003 rev16 | 24 / 123 | 24 / 148 | 已注册 |
-| M3 | 施工闭环 | DRW-0011 rev1 | 17 / 123 | 19 / 148 | 已注册 |
-| M4 | 设计链闭环与评审占位 | DRW-0014 rev1 | 12 / 123 | 17 / 148 | 已注册 |
-| M5 | 冷启动缺口修复 | DRW-0015 rev2 | 7 / 123 | 7 / 148 | 已注册 |
-| M5B | 修复轮：图纸静态检查与契约格式 | DRW-0017 rev1 | 7 / 123 | 7 / 148 | 已注册 |
-| M6 | 评审机器化与接入汇报 | DRW-0016 rev1 | 24 / 123 | 33 / 148 | 已注册 |
+| M1 | 地基与契约 | DRW-0001 rev28 | 32 / 139 | 41 / 164 | 当前实施 |
+| M2 | 可执行性与收口 | DRW-0003 rev16 | 24 / 139 | 24 / 164 | 已注册 |
+| M3 | 施工闭环 | DRW-0011 rev1 | 17 / 139 | 19 / 164 | 已注册 |
+| M4 | 设计链闭环与评审占位 | DRW-0014 rev1 | 12 / 139 | 17 / 164 | 已注册 |
+| M5 | 冷启动缺口修复 | DRW-0015 rev2 | 7 / 139 | 7 / 164 | 已注册 |
+| M5B | 修复轮：图纸静态检查与契约格式 | DRW-0017 rev1 | 7 / 139 | 7 / 164 | 已注册 |
+| M5C | 图纸契约提升：两条误报规则与 @7 生效点 | 无 | 3 / 139 | 3 / 164 | 未出图 |
+| M6 | 四类制品评审：工具、契约、门禁与通道 | DRW-0016 rev1 | 30 / 139 | 35 / 164 | 已注册 |
+| M7 | 督导运行时：tick、预算、裁决与 repair | 无 | 2 / 139 | 4 / 164 | 未出图 |
+| M8 | 代码三遍评审：复用制品评审骨架 | 无 | 5 / 139 | 7 / 164 | 未出图 |
 
 M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，最终口径仍是 PRD 的 acceptance。
 
@@ -32,18 +35,18 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-05 | 同一 commit 加达标环境即可在任意机器继续，机器之间不传状态文件。内容哈希的输入不得出现绝对路径、盘符、主机名、用户名、时间戳或换行风格；路径一律仓库相对 POSIX；命令一律 {python} -m ...；解释器只在启动器一处解析。 | 用户 | M1 | 当前实施图纸 | T06 T10 |
 | REQ-06 | 施工串联不并行：worker 派工 → completed → review 派工 → accepted；有 findings 则 repairing → completed → 再评审。依赖门槛是 accepted。worker 只认 current，不自己挑任务。六个非终态各有至少一条合法出口；accepted 与 skipped 两个终态的合法性由进入条件保证，不由出口保证。skipped 分 superseded 与 deferred 两种，见 REQ-40。 | 用户 | M3 | 当前任务 | T01 T05 |
 | REQ-07 | 失败分四档：重试换道、用声明默认值推进、降级加通知、阻塞。档 1–3 永不停，只有档 4 停。blocked 不是失败，是「向你提一个必须人答的问题」，且只允许 8 个码，码外即校验拒绝。 | 用户 | M3 | 当前实施图纸 | T02 T05 |
-| REQ-08 | 重试与预算全部在 fold 里算，不新增可写字段：attempts 数本轮 dispatch.ended，next_retry_at 由退避表与最后一次 ended 的时间推。tick 至少每 2 s 跑一轮；退避与超时不得引入第二套重试机制；一个 tick 最多推进一个动作。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-08 | 重试与预算全部在 fold 里算，不新增可写字段：attempts 数本轮 dispatch.ended，next_retry_at 由退避表与最后一次 ended 的时间推。tick 至少每 2 s 跑一轮；退避与超时不得引入第二套重试机制；一个 tick 最多推进一个动作。 | 用户 | M7 | PRD 已注册 | — |
 | REQ-09 | dispatch 是「一次 agent 启动」：requested 记录 kind、target、runner（通道/供应商/模型）、timeout_s 与提示词的 path+sha256；ended 记录 outcome、退出码、错误分类与截断摘录。耗时由两条事件的 at 派生，不落盘。一次重派就是一条新 dispatch。 | 用户 | M3 | 当前实施图纸 | T03 T05 |
 | REQ-10 | note 用于 worker 报告矛盾、歧义、风险与改进，不是阻塞也不是申请。affects_current 为真时唤醒督导（目标 ≤5 s 接手），worker 不因此停轮；为假时不进本轮处理也不排队。督导按 mtime/size 轮询 inbox，零 token。 | 用户 | M3 | 当前实施图纸 | T04 T05 |
-| REQ-11 | 督导由常驻当班 agent 会话加 Python 确定性循环构成。判断归 agent（判 findings 真假、插 repair、叫停、选通道、图纸代签、升级）；落账归代码，agent 只能申请动作。tick 调度、账本读写、校验、状态派生、能力清单判定不交给 agent。判断抽成可替换的 judge 接口，离线可用假实现。会话交接发 supervisor.handover（from / to / reason），循环不停；判断落账分三层：事件只写摘要，快照记当时的账本段位与序号、图纸 id 与 revision、任务 id 与状态，证据留在外部只记 path 与 sha256。 | 用户 | M6 | PRD 已注册 | — |
-| REQ-12 | 评审是同一 worker 同一次派发内 biz → break → arch 三遍串行，每遍恰好一次 pass.start/end，顺序固定。三遍依据不同真相源：biz 看 req/ac 与 e2e 实际输出，break 看完整 diff 与相邻模块，arch 看本项目已确认的架构纪律。 | 用户 | M6 | PRD 已注册 | — |
-| REQ-13 | 架构纪律由每个项目自己确认，工具不替项目决定。开工前 skill 要求 agent 向用户确认清单；用户不懂时以内置 22 条加 M1 元规矩作推荐基线。清单缺失或未确认则不开 pass 3，报 BLOCK_CONFIRM_REQUIRED。机器只校验 finding 引用的 rule 编号存在于已确认清单。 | 用户 | M6 | PRD 已注册 | — |
-| REQ-14 | 评审真值是 reviews/<id>/review.jsonl，append-only，一行一条，seq 从 1 连续。人类可读的 review.md 由校验器派生，删了可再生，评审者不手写 md。 | 用户 | M6 | PRD 已注册 | — |
-| REQ-15 | findings 按 p0–p3 分级，口径原文写进评审提示词：p0/p1 阻塞 accepted，p2 记收口债务，p3 是「改了更好但不改也对」。不确定时按跨门槛原则判高：p0/p1 取 p0，p1/p2 取 p1，p2/p3 取 p2。 | 用户 | M6 | PRD 已注册 | — |
-| REQ-16 | 越界改动按可计算口径判定：changed 减去 declared（本任务 authority 模块与有 wiring 关系的模块的 path_prefix）得到 undeclared。undeclared 非空时 pass 2 必须至少一条 finding 覆盖它，否则校验器报 E_REVIEW_BLAST_UNREPORTED。 | 用户 | M6 | PRD 已注册 | — |
-| REQ-17 | 评审校验器 {python} -m codist.review check 逐行校验 review.jsonl，输出确定性 json（按 fid 排序、无时间戳、LF、无 BOM），失败不写产物。码表 17 个全部 block，每个码带可执行 fix；finding code 闭集 12 个，闭集外一律拒绝。 | 用户 | M6 | PRD 已注册 | — |
-| REQ-18 | p3 记录但不阻塞 accepted，归档可检索，可用 polish.requested 派工处理。p2 是收口债务清单，只能被修或被 operator.override 显式豁免，没有自动降级成 p3 的路径。 | 用户 | M6 | PRD 已注册 | — |
-| REQ-19 | 三通道是回退链不是投票：按通道优先级与组内优先级串行尝试，总预算优先于组合数（评审 ≤6 次或 15 分钟，worker ≤3 次或 90 分钟）。findings 争议走机械筛 → 督导 agent 判（建议通道不同于 findings 来源）→ 争议方仍反驳则 BLOCK_VERDICT_CONFLICT 问人；督导可发回证据要求自查，那是一次重派。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-11 | 督导由常驻当班 agent 会话加 Python 确定性循环构成。判断归 agent（判 findings 真假、插 repair、叫停、选通道、图纸代签、升级）；落账归代码，agent 只能申请动作。tick 调度、账本读写、校验、状态派生、能力清单判定不交给 agent。判断抽成可替换的 judge 接口，离线可用假实现。会话交接发 supervisor.handover（from / to / reason），循环不停；判断落账分三层：事件只写摘要，快照记当时的账本段位与序号、图纸 id 与 revision、任务 id 与状态，证据留在外部只记 path 与 sha256。 | 用户 | M7 | PRD 已注册 | — |
+| REQ-12 | 评审是同一 worker 同一次派发内 biz → break → arch 三遍串行，每遍恰好一次 pass.start/end，顺序固定。三遍依据不同真相源：biz 看 req/ac 与 e2e 实际输出，break 看完整 diff 与相邻模块，arch 看本项目已确认的架构纪律。 | 用户 | M8 | PRD 已注册 | — |
+| REQ-13 | 架构纪律由每个项目自己确认，工具不替项目决定。开工前 skill 要求 agent 向用户确认清单；用户不懂时以内置 22 条加 M1 元规矩作推荐基线。清单缺失或未确认则不开 pass 3，报 BLOCK_CONFIRM_REQUIRED。机器只校验 finding 引用的 rule 编号存在于已确认清单。 | 用户 | M8 | PRD 已注册 | — |
+| REQ-14 | 评审真值是 reviews/<id>/review.jsonl，append-only，一行一条，seq 从 1 连续。人类可读的 review.md 由校验器派生，删了可再生，评审者不手写 md。 | 用户 | M8 | PRD 已注册 | — |
+| REQ-15 | findings 分 P0–P3，口径原文写进评审提示词：P0/P1 阻塞继续派工；P2 不阻塞派工、记收口债，收口时必须清零；P3 改了更好但不改也对。不确定时按跨门槛取高：P0/P1 取 P0，P1/P2 取 P1，P2/P3 取 P2。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-16 | 越界改动按可计算口径判定：changed 减去 declared（本任务 authority 模块与有 wiring 关系的模块的 path_prefix）得到 undeclared。undeclared 非空时 pass 2 必须至少一条 finding 覆盖它，否则校验器报 E_REVIEW_BLAST_UNREPORTED。 | 用户 | M8 | PRD 已注册 | — |
+| REQ-17 | 评审校验器 {python} -m codist.review check 逐行校验 review.jsonl，输出确定性 json（按 fid 排序、无时间戳、LF、无 BOM），失败不写产物。码表 17 个全部 block，每个码带可执行 fix；finding code 闭集 12 个，闭集外一律拒绝。 | 用户 | M8 | PRD 已注册 | — |
+| REQ-18 | P3 记录但不阻塞任何门，归档可检索，可用 polish.requested 派工处理；P3 要挂账必须转成有 owner 与到期条件的欠账记录，否则收口拒绝（与 REQ-57 同一归宿）。P2 是收口债务清单：不阻塞继续派工，收口必须清零，只能被修或被 operator.override 显式豁免，没有自动降级成 P3 的路径。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-19 | reviewer 通道是全局配置：1–5 组（通道 × 供应商 × 模型）按优先级串行探针，第一个成功即用；单次评审预算 ≤6 次或 15 分钟，worker ≤3 次或 90 分钟；全失败按 15 分钟 / 1 小时 / 3 小时退避，退避只产生 retry_after；全失败落 review.failed、不放行；报告记录实际组与提示词哈希。争议裁决合同独立成条（REQ-139，M7 实现），M8 复用同一配置与探针。 | 用户 | M6 | PRD 已注册 | — |
 | REQ-20 | PRD 注册后由 agent 出具建议里程碑划分，与用户沟通并拿到确认后才由校验器写 docs/plan.milestones.json（它是产物，手改无效）；确认落账为一条事件，文件存在不算证据。里程碑 id 为 M 加数字（M1、M2……，按数字排序），图纸的 milestone 只存这个 id。里程碑是图纸的输入：划分未确认不出图，图纸的 milestone 必须是已确认划分里的一个。PRD 只管要什么，排期归里程碑，改划分不重签 PRD。 | 用户 | M1 | 当前实施图纸 | T03 T05 |
 | REQ-21 | 图纸说「怎么接」，PRD 说「要什么」。图纸不复制需求正文，只用 traces.req_refs / ac_refs 引用；任务有依赖边、steps、deliverables 与断言；任务只能引用本图 scope 内的需求，越界即 E_TRACE_OUT_OF_SCOPE。 | 用户 | M1 | 当前任务 | T01 |
 | REQ-22 | 图级字段含 architecture（层与模块、依赖方向）、confirmation（operator 或 supervisor 代签）、scope（本图覆盖的 REQ 列表）与 milestone（已确认划分里的 id，只存 M1 / M2 形式的字符串）。覆盖只在 scope 内判定，整份 PRD 与按里程碑切图由此兼容。 | 用户 | M1 | 当前任务 | T01 |
@@ -81,7 +84,7 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-54 | 账本读取面遇到结构损坏（seq 空洞、段重名、段缺失）时抛出带码的拒绝；读账本的每条命令（prd、drawing、milestones、plan）必须把它转成自己的退出 2 与首行 {code}: {detail}，不许漏成 3「内部错误」或 traceback，也不许在读取路径重建。空账本夹具一律删整个 ledger/：只删一段按篡改处理。缓存缺失仍按 REQ-04 重建，两条不冲突。 | 用户 | M1 | 当前任务 | T01 T04 T06 T03 |
 | REQ-55 | 工具能自己新建 DSH 会话并投递提示：用 DSH_HOME 下 .credentials.yaml 的 client-connection/browser-session 密钥本地签 dsh-auth-<authority> cookie，再 POST /api/session/{create,prompt}。密钥只在内存，不进日志、prompt、账本；cookie 绑 authority。失败分 E_DSH_AUTH、E_DSH_UNREACHABLE、E_DSH_CREATE_REJECTED、E_DSH_PROMPT_REJECTED 四类，不许重启或另起 DSH 服务。 | 用户 | M1 | 当前实施图纸 | T07 T03 |
 | REQ-56 | 里程碑的「完成」只有一个权威：validator 追加一条里程碑收口事件（事件闭集扩一类，新增 milestone.closed），写入后该里程碑内的图纸冻结。判据分 L0 覆盖闭包、L1 执行闭包、L2 收口三层，全绿才允许收口；事件带可重算的 evidence_digest，同一证据只收口一次。三层判据与六组变异见 AC-72。 | 用户 | M2 | 当前任务 | T01 T02 T03 T04 T05 T06 T07 |
-| REQ-57 | 图纸进入收口时，p1 与 p2 未关闭即不得收口；p3 要挂账必须转成有 owner 与到期条件的欠账记录。「记在 review.md 里」不算归宿：评审结论只有两种结局——关闭，或立一条可复核的欠账记录。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-57 | 任何制品进入收口时，P1 与 P2 未关闭即不得收口；P3 要挂账必须转成有 owner 与到期条件的欠账记录。评审结论只有两种结局：关闭，或立一条可复核的欠账记录。 | 用户 | M6 | PRD 已注册 | — |
 | REQ-58 | 一个入口的调用链不允许穿过别的任务 authority 的符号，除非图纸显式声明双属主（解析归 A、行为归 B）。按最小可判形态落地：禁穿越 + 双属主声明是图纸里一条可读字段。created_by 仍表示创建者；整条链的解析归属另用可选的 resolution_by 记录（纯增量，判据仍按符号判，缺省按 created_by 推）。 | 用户 | M2 | 当前实施图纸 | T04 T05 |
 | REQ-59 | 凡对接外部宿主的模块，验收里必须有一条只读、对当前宿主的自检；可以跳过，但跳过要留痕，不许静默不跑。离线夹具仍然要有，但不能是唯一证据。codist.doctor 增加凭据可读探测：按记录键读，只报 set / unset / 形状不符 三态，不打印值、不联网。 | 用户 | M2 | 当前实施图纸 | T04 T05 |
 | REQ-60 | 需求沟通记录是追加式账本：只许追加锚点、修订正文措辞；不许删除已存在的锚点，不许把已判定（prd / to_prd）降级为 undecided，不许整份替换文件。确需作废的锚点写进 retired[]（id、reason、by、at），判定改 retired，正文保留并标注。sources check 以一份提交进仓库的锚点基线为准：锚点消失或判定降级一律拒绝注册。 | 用户 | M1 | 图纸已注册 | T08 |
@@ -132,7 +135,7 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-105 | `codist prd confirm` 重算当前需求与验收的内容摘要并写入 confirmation，不修改被确认内容；同一内容重复确认幂等；待确认内容与已有摘要不符即拒绝，不得签入与内容不一致的摘要。 | 用户 | M5 | 当前实施图纸 | T05 |
 | REQ-106 | `claims init --write` 必须增量合并：只为新条款生成判定骨架，既有条款的 verdict 与摘要原样保留，不得覆盖或清空；同一输入重复执行幂等，只有显式 `--reset` 才能重建并要求操作员确认。 | 用户 | M5 | 当前实施图纸 | T06 |
 | REQ-107 | PRD 侧影响候选：对两版 PRD 的 REQ/AC 增删改做确定性 diff，经已注册图纸 scope 映射到模块与组件生成候选集；影响记录的 affected 不得低于该候选集；无图纸可映射时必须显式写「无图纸可映射」，不得留空冒充无影响。 | 用户 | M5 | 当前实施图纸 | T07 |
-| REQ-108 | 评审记录必须可核：注册门只接受含 conclusion（pass / pass-with-notes / fail）、reviewer（身份与独立性声明）、at（带时区的评审时点）、scope（被评对象的 REQ/AC 范围摘要）四项的评审记录；缺项或结论不是 pass 的记录不得作为放行依据，只能登记为债务。本轮不做评分、p0–p3 与 accepted 状态机。 | 用户 | M6 | 当前实施图纸 | T02 |
+| REQ-108 | 评审记录必须可核：注册门接受含 conclusion（pass / pass-with-notes / fail）、reviewer（身份与独立性）、at（带时区）、scope（REQ/AC 范围摘要）四项的记录；pass-with-notes 可注册，其 P2 findings 转收口债；缺项或 fail 只能登记为债务。记录按 codist/review@2 带 type / mode / stage 与 P0–P3。 | 用户 | M6 | 当前实施图纸 | T02 |
 | REQ-109 | 签名身份必须绑定，区分四种角色：实际签署者、经操作员授权的代签者、写账本的 validator（仍是 codist.<module>，只证明工具执行了写入）、只读校验者。confirmation.by 必须写实际签署者，默认 agent，不得冒称 operator；operator 只能由操作员本人或其显式授权产生。confirmed_by 记签署者、validator 记执行工具，两者在同一事实里是两个字段，混用或缺失即拒；账本与实际签署者不一致即拒，越权代签必须留痕。 | 用户 | M6 | 当前实施图纸 | T02 |
 | REQ-110 | 豁免与授权入账：占位（waiver）与授权（grant）各写一条可核事件，含对象、版本、理由、到期与授权来源；账本据此能区分「评审过」与「豁免放行」。 | 用户 | M6 | 当前实施图纸 | T03 T06 |
 | REQ-111 | 升版后的重签必须可用：prd confirm --resign 重算摘要、写入新签名、保留旧签名历史、同内容幂等；任何路径都不得要求人手改机器块。（拒绝文案的措辞要求不在本条：归批 3。） | 用户 | M6 | 当前实施图纸 | T03 |
@@ -148,6 +151,22 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-121 | 图纸出现的技术选型（第三方库、锁方案、UUID 策略等）必须命中 ARCH `technology[].decision` 字符串，或 `build_buy[].chosen` 的 `id`（`chosen` 为字符串时取自身）；出现未登记的库或方案即拒；同一能力出现两种实现即拒，除非架构先改并留下决定记录。 | 用户 | M5B | 当前任务 | T01 |
 | REQ-122 | 图纸的 wiring 必须让每个声明节点由某个入口经至少一条边到达（入口自身不计入可达），每个入口必须至少有一条出边；声明了不在 `entrypoints` 或 `modules` 里的节点即拒。多个入口共用一条边时按各自的 BFS 路径判，不能以全图连通代替。 | 用户 | M5B | 当前任务 | T01 |
 | REQ-123 | 任务声明的 `touches` 只能是闭集词（errors/persistence/time/config/state/output/typing/contract/retire/concurrency）；写了闭集外的词（含模块名）即拒；空 `touches` 允许（如纯文档任务）。「改动面是否匹配」与「是否照抄」的语义判断归评审，本条不判。 | 用户 | M5B | 当前任务 | T01 |
+| REQ-124 | 图纸的技术选型只比对显式声明：图纸层或任务层的 tech 集合必须是已注册 ARCH technology[].decision 或 build_buy[].chosen 的子集。判据不得从 do / expect / criterion 等自然语言文本抽词；未声明 tech 的图纸不判此条。拒绝码沿用 E_TECH_SUBSET。 | 用户 | M5C | PRD 已注册 | — |
+| REQ-125 | 本条修正 REQ-120 的方法级判据，冲突时以本条为准：方法级 AST 只对已存在的测试文件生效；由本图 created 覆盖、尚未创建的文件只判路径归属与创建者不晚于引用者，方法级证据留给实现阶段。 | 用户 | M5C | PRD 已注册 | — |
+| REQ-126 | 对任一未注册的 (drawing_id, revision)，首次注册必须是 codist/drawing@7，@6 及以下一律拒；已注册的旧版本只读、可审计、可收口，不重判；已注册的 (id, revision) 不得以 @6 重新注册。配套迁移测试夹具与 skill 教学，并附 RUN6 收据。 | 用户 | M5C | PRD 已注册 | — |
+| REQ-127 | 提供唯一的评审入口 codist.review（run / check / status / request / tick / argue / waive），type 闭集为 prd|arch|milestones|drawing，custom 只留字段位且运行时明确不支持。评审只读：不得改制品或账本；命令面与 skill 一致，doctor 无漂移。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-128 | 评审报告必须带 type、mode（baseline / delta）、stage 三轴；mode 与 stage 由机器从注册事实与账本算出，与报告声明不符即拒。没有上一版时不得声明 delta。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-129 | 报告必须绑定输入的哈希（制品字节、上游 pin、rubric 版本、材料清单）并声明 coverage（覆盖的锚点 / REQ / AC / task）；制品改动后结论 stale、不得放行；coverage 缺 scope 里任一项即拒。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-130 | 报告契约为 codist/review@2：单份 ≤64 KB、findings ≤40 条、brief ≤600 字；排序稳定、同一输入逐字节可复现；@1 只读，不得作为放行依据。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-131 | findings 分 P0–P3：P0/P1 阻塞继续派工；P2 不阻塞派工、转收口债，收口时必须清零；P3 不阻塞任何门。注册门接受评审记录或占位，pass-with-notes 可注册；P2 债必须有 owner 与到期，不得自动降级。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-132 | PRD 无上一版可比时走 baseline 全量评审，覆盖六问：锚点误读、未澄清写入、隐含遗漏、该合该拆或重复、前后矛盾、不可验证；每问有固定码，证据必须指到锚点或 REQ。有上一版时按 REQ-128 走 delta，不得以「大重构」绕开机器对 mode 的判定。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-133 | PRD 升版评审 delta：只审 diff（锚点→REQ 的增删改）与影响面；机器先算档位（仅架构 / 里程碑已确认 / 已出图未开工 / 已开工 / 已完工）再给合法出口；删除或废除 REQ 必须回答图纸、已实现代码、ARCH 组件三处下游处置。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-134 | ARCH 评审分 macro / micro 双线独立判，coverage 必须两条都有；机器先给遗漏候选（REQ 无组件、组件无层、技术项缺决定、入口无生产者）；架构根本性不成立走 fail + fundamental，禁止降成 P2 债。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-135 | 里程碑评审：baseline 判四类反模式（不该一起实现、顺序反、无递进逻辑、导致返工）；delta 给结构化 drawing_advice[] 与最小改动建议；to_state 必须能被 closure check 证明；插入或重排要给理由、重写 after、下游重确认。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-136 | 图纸评审判四问：遵循 milestone 与 ARCH、任务能解决需求且接线可验证、逐 AC 可验证性（weak / unverifiable 必须给替代验证）、任务划分合理；无实现沙箱只判声明完整性与可解析性，不得要求 AST 或运行证据；存量 @6 记债不回溯判红。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-137 | worker 可不接受 finding 并发起 argue：写一条可核事件、附理由与证据引用，finding 状态转 argued；有 argue 必须转交督导会话。M6 只写事件与唤醒提示词、超期转债，不唤醒、不裁决。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-138 | 历史评审记录（@1 与 prd-review@1）只读可查、不得作为放行依据；存量占位与评审债必须有 owner 与到期；PRD 评审的 atomicity 拆分建议必须先裁决，再进 M6 收口。 | 用户 | M6 | PRD 已注册 | — |
+| REQ-139 | findings 争议按三段处理：机械筛 → 督导判（通道不同于 findings 来源）→ 争议方仍反驳才 BLOCK_VERDICT_CONFLICT 问人；督导可发回证据自查并计一次重派；裁决前任务状态不得改变，裁决后按结论推进。M6 只保留合同与验收，裁决实现归 M7。 | 用户 | M6 | PRD 已注册 | — |
 
 ## 4. 图纸
 
@@ -309,8 +328,24 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-121 | AC-146 | 1 / 1 | T01 | — |
 | REQ-122 | AC-147 | 1 / 1 | T01 | — |
 | REQ-123 | AC-148 | 1 / 1 | T01 | — |
+| REQ-124 | AC-149 | 0 / 1 | — | AC-149 |
+| REQ-125 | AC-150 | 0 / 1 | — | AC-150 |
+| REQ-126 | AC-151 | 0 / 1 | — | AC-151 |
+| REQ-127 | AC-152 | 0 / 1 | — | AC-152 |
+| REQ-128 | AC-153 | 0 / 1 | — | AC-153 |
+| REQ-129 | AC-154 | 0 / 1 | — | AC-154 |
+| REQ-130 | AC-155 | 0 / 1 | — | AC-155 |
+| REQ-131 | AC-156 | 0 / 1 | — | AC-156 |
+| REQ-132 | AC-157 | 0 / 1 | — | AC-157 |
+| REQ-133 | AC-158 | 0 / 1 | — | AC-158 |
+| REQ-134 | AC-159 | 0 / 1 | — | AC-159 |
+| REQ-135 | AC-160 | 0 / 1 | — | AC-160 |
+| REQ-136 | AC-161 | 0 / 1 | — | AC-161 |
+| REQ-137 | AC-162 | 0 / 1 | — | AC-162 |
+| REQ-138 | AC-163 | 0 / 1 | — | AC-163 |
+| REQ-139 | AC-164 | 0 / 1 | — | AC-164 |
 
-合计：148 条验收，124 条已由任务认领，24 条待出图。
+合计：164 条验收，124 条已由任务认领，40 条待出图。
 
 ## 7. 底层支撑与实现缺口
 

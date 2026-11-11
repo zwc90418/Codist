@@ -431,7 +431,7 @@ DRW-0002 T11 文案、`DRAWING.draft.md` 样例、引用链 cap 与引用边语�
 
 ## M6 review 需求梳理（2026-11-11，非正式，待拍板）
 
-> 来源：`C:\Users\cui\Desktop\review_REQ.txt` 草稿 + session-f29a7d13 / fa1293d9。
+> 来源：`（操作员机器）\Users\cui\Desktop\review_REQ.txt` 草稿 + session-f29a7d13 / fa1293d9。
 > **不进 reqdiscuss、不产锚点、不进 PRD**；只作拍板用。文档：`docs/M6-REVIEW-REQUIREMENTS.md`。
 > 结论：M6 = 四类制品评审（PRD/ARCH/里程碑/图纸），代码三遍评审整组移 **M8**、督导运行时移 **M7**；
 > 现有 M6 的 24 条按 `docs/M6-REVIEW-REQUIREMENTS.md` §2 切成 17 条（含 4 条改语义）。
@@ -439,7 +439,7 @@ DRW-0002 T11 文案、`DRAWING.draft.md` 样例、引用链 cap 与引用边语�
 
 ## M6 开工前的 RUN5 结论（2026-11-11，已提交）
 
-> 实验：`dispatch/RUN5/report.md`。沙箱 `E:\codist_run5` 由 run4 的 seq1–4 前缀派生，工具字节不变，
+> 实验：`dispatch/RUN5/report.md`。沙箱 `（仓库外 RUN5 沙箱）` 由 run4 的 seq1–4 前缀派生，工具字节不变，
 > 唯一变量是图纸 schema `@7` + 04 提示词/skill 的字段要求。结论：**不提前翻闸**。
 > - `@7` 现在就可注册（`@5` 拒、`@6`/`@7` 收）；run4 空转的根因是 04 提示词写死 `@6`。
 > - 真实冷启动图上四条新规则一次通过（`E_STEP_INTENT`/`E_DELIVERABLE_INDEX`/`E_WIRING_UNREACHABLE`/

@@ -99,6 +99,41 @@ class RegisterGateTest(unittest.TestCase):
         }), encoding="utf-8")
         self.assertEqual(self.require(), [])
 
+    def test_pass_with_notes_with_only_p2_is_releasing(self) -> None:
+        """REQ-108 rev30：pass-with-notes 在只剩 P2/P3 时可放行（P2 记收口债）。"""
+        path = review_placeholder.review_path(self.root, "ARCH-0001", 4)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({
+            "schema": "codist/prd-review@1",
+            "artifact": {"kind": "arch", "id": "ARCH-0001", "rev": 4, "hash": "a" * 64},
+            "conclusion": "pass-with-notes",
+            "reviewer": {"id": "codex-independent-r8", "role": "independent-reviewer",
+                         "independence_declared": True},
+            "at": "2026-11-08T19:00:00+08:00",
+            "scope": {"requirements": ["REQ-01"], "acceptance": ["AC-01"]},
+            "issues": [
+                {"id": "RV-01", "severity": "p1", "status": "resolved"},
+                {"id": "RV-02", "severity": "p2", "status": "open"},
+            ],
+        }), encoding="utf-8")
+        self.assertEqual(self.require(), [])
+
+    def test_pass_with_notes_with_open_p1_is_refused(self) -> None:
+        """P0/P1 未清时 pass-with-notes 不得放行。"""
+        path = review_placeholder.review_path(self.root, "ARCH-0001", 4)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({
+            "schema": "codist/prd-review@1",
+            "artifact": {"kind": "arch", "id": "ARCH-0001", "rev": 4, "hash": "a" * 64},
+            "conclusion": "pass-with-notes",
+            "reviewer": {"id": "codex-independent-r8", "role": "independent-reviewer",
+                         "independence_declared": True},
+            "at": "2026-11-08T19:00:00+08:00",
+            "scope": {"requirements": ["REQ-01"], "acceptance": ["AC-01"]},
+            "issues": [{"id": "RV-03", "severity": "p1", "status": "open"}],
+        }), encoding="utf-8")
+        self.assertIn("E_REVIEW_NOT_PASSING", codes(self.require()))
+
     def test_stub_review_record_is_refused(self) -> None:
         """A1：只写结论的 stub 不得再被当成评审放行依据（REQ-108 / AC-132）。"""
         path = review_placeholder.review_path(self.root, "ARCH-0001", 4)

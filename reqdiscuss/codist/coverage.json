@@ -1745,6 +1745,101 @@
       "reason": "文档自身的变更历史",
       "title": "9. 变更记录",
       "verdict": "out_of_scope"
+    },
+    "codist/2026-11-11-m5c-drawing-contract#01": {
+      "title": "来源与不做的部分（不是需求）",
+      "verdict": "out_of_scope",
+      "reason": "来源说明与边界，不是需求"
+    },
+    "codist/2026-11-11-m5c-drawing-contract#02": {
+      "title": "图纸技术选型的判据只认显式声明",
+      "verdict": "prd",
+      "target": "REQ-124"
+    },
+    "codist/2026-11-11-m5c-drawing-contract#03": {
+      "title": "本图创建的测试文件不做方法级 AST",
+      "verdict": "prd",
+      "target": "REQ-125"
+    },
+    "codist/2026-11-11-m5c-drawing-contract#04": {
+      "title": "`@7` 的生效点提升为强制注册",
+      "verdict": "prd",
+      "target": "REQ-126"
+    },
+    "codist/2026-11-11-m6-review#01": {
+      "title": "来源、拆分与不做的部分（不是需求）",
+      "verdict": "out_of_scope",
+      "reason": "来源说明与里程碑拆分，不是需求"
+    },
+    "codist/2026-11-11-m6-review#02": {
+      "title": "评审工具与类型闭集",
+      "verdict": "prd",
+      "target": "REQ-127"
+    },
+    "codist/2026-11-11-m6-review#03": {
+      "title": "三轴：类型 × 模式 × 档位由机器判定",
+      "verdict": "prd",
+      "target": "REQ-128"
+    },
+    "codist/2026-11-11-m6-review#04": {
+      "title": "输入包、哈希绑定与覆盖声明",
+      "verdict": "prd",
+      "target": "REQ-129"
+    },
+    "codist/2026-11-11-m6-review#05": {
+      "title": "报告契约 `codist/review@2`",
+      "verdict": "prd",
+      "target": "REQ-130"
+    },
+    "codist/2026-11-11-m6-review#06": {
+      "title": "findings 分级 P0–P3 与三道门",
+      "verdict": "prd",
+      "target": "REQ-131"
+    },
+    "codist/2026-11-11-m6-review#07": {
+      "title": "PRD 评审：baseline 六问",
+      "verdict": "prd",
+      "target": "REQ-132"
+    },
+    "codist/2026-11-11-m6-review#08": {
+      "title": "PRD 评审：delta、影响面与档位出口",
+      "verdict": "prd",
+      "target": "REQ-133"
+    },
+    "codist/2026-11-11-m6-review#09": {
+      "title": "ARCH 评审：宏观与微观双线",
+      "verdict": "prd",
+      "target": "REQ-134"
+    },
+    "codist/2026-11-11-m6-review#10": {
+      "title": "里程碑评审：反模式与图纸最小改动",
+      "verdict": "prd",
+      "target": "REQ-135"
+    },
+    "codist/2026-11-11-m6-review#11": {
+      "title": "图纸评审：四问与逐 AC 可验证性",
+      "verdict": "prd",
+      "target": "REQ-136"
+    },
+    "codist/2026-11-11-m6-review#12": {
+      "title": "argue 占位：写事件、给提示词、不裁决",
+      "verdict": "prd",
+      "target": "REQ-137"
+    },
+    "codist/2026-11-11-m6-review#13": {
+      "title": "全局 reviewer 通道：1–5 组、探针、退避",
+      "verdict": "prd",
+      "target": "REQ-19"
+    },
+    "codist/2026-11-11-m6-review#14": {
+      "title": "历史评审记录与债务归属",
+      "verdict": "prd",
+      "target": "REQ-138"
+    },
+    "codist/2026-11-11-m6-review#15": {
+      "title": "争议裁决合同（M6 只落合同，M7 实现）",
+      "verdict": "prd",
+      "target": "REQ-139"
     }
   },
   "schema": "codist/source-coverage@1"
