@@ -31,14 +31,17 @@ from .drawing_codes import drawing_finding
 from .drawing_parse import parse_document as parse_drawing_document
 from .drawing_schema import drawing_hash
 from .plan_model import load_prd
+from .prd_schema import AC_ID_PATTERN as AC_ID_SOURCE, REQ_ID_PATTERN
 
 QUESTIONS: tuple[str, ...] = ("属主", "错误码", "顺序", "幂等", "锁", "配置", "确定性", "证据")
 INTENTS: tuple[str, ...] = ("red", "green")
 PREREQUISITES: tuple[str, ...] = ("prd_registered", "task_accepted", "milestone_confirmed", "package_installed")
 PREDICATE_PATTERN = re.compile(r"^\s*([a-z_]+)\s*\((.*)\)\s*$")
 PACKAGE_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$")
-AC_ID_PATTERN = re.compile(r"AC-\d{2}")
-REF_TOKEN = re.compile(r"(?:REQ|AC|DEC)-\d{2}")
+# 编号位宽与 prd_schema 同口径（R4）：AC 直接复用那一个字符串，REQ 复用 REQ 模式；
+# DEC 没有独立 schema 常量，沿用同样的 2–3 位。旧 2 位编号仍全部匹配。
+AC_ID_PATTERN = re.compile(AC_ID_SOURCE)
+REF_TOKEN = re.compile(rf"(?:{REQ_ID_PATTERN}|{AC_ID_SOURCE}|DEC-\d{{2,3}})")
 REF_SEPARATOR = re.compile(r"[/,，;；、\s]+")
 CLAIMS_CONTRACT = "codist/checklist"
 
@@ -1175,7 +1178,7 @@ def _manual_issue(record: dict[str, Any], where: str, today: date) -> list[dict[
             _add(findings, "E_FIELD_UNKNOWN", f"{where}/{field}", f"未定义的 manual 字段 {field}")
     ac_id = record.get("ac_id")
     if "ac_id" in record and not (isinstance(ac_id, str) and AC_ID_PATTERN.fullmatch(ac_id)):
-        _add(findings, "E_ID_FORMAT", f"{where}/ac_id", "ac_id 必须是 AC-02 形式")
+        _add(findings, "E_ID_FORMAT", f"{where}/ac_id", "ac_id 必须是 AC-02 或 AC-101 形式")
     if "owner" in record and not _text(record.get("owner")):
         _add(findings, "E_FIELD_MISSING", f"{where}/owner", "owner 不能为空")
     due = _parse_day(record.get("due")) if "due" in record else None

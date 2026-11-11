@@ -140,7 +140,7 @@ codist drawing check drawings/DRW-0001.md --stage list
 codist drawing check drawings/DRW-0001.md
 ```
 
-**通过判据**：全部 exit 0。`--stage list` 只做结构校验（不写盘、不要求签名），`full` 会跑证据命令并通过后才落产物。
+**通过判据**：全部 exit 0。`--stage list` 只做结构校验（不写盘、不要求签名）；`full` 校验结构、签名、六项检查器与注册门通过后落产物，但**不执行证据命令**——证据命令的执行与逐 case 留痕属于收口。
 
 ## 退出码的含义
 

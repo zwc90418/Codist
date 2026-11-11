@@ -182,6 +182,31 @@ class EightQuestionsTest(unittest.TestCase):
                 self.assertEqual(codes(findings), ["E_CHECKLIST_DANGLING"])
                 self.assertIn(token, findings[0]["message"])
 
+    def test_three_digit_refs_resolve_without_dangling(self) -> None:
+        """A2：编号与 prd_schema 同口径；AC-101 / REQ-100 / DEC-16 能解析就不报悬空。"""
+        block = copy.deepcopy(block_0002())
+        block["scope"]["req_refs"].append("REQ-100")
+        block["scope"]["ac_refs"].append("AC-101")
+        task_of(block, "T04")["declarations"]["checklist"][0]["ref"] = (
+            "AC-101 / REQ-100 / DEC-16"
+        )
+        self.assertEqual(check(block), [])
+
+    def test_malformed_refs_are_still_rejected(self) -> None:
+        """位宽只放到 3 位：即使编号写进 scope，AC-1 / AC-1234 / AC-abc 仍判悬空。
+
+        把非法编号也放进 scope，才能区分“token 形状被拒”和“形状合法但解析不到”：
+        若正则退化成 ``AC-\\d+``，AC-1234 会解析成功，本用例立刻红。
+        """
+        for token in ("AC-1", "AC-1234", "AC-abc"):
+            with self.subTest(ref=token):
+                block = copy.deepcopy(block_0002())
+                block["scope"]["ac_refs"].append(token)
+                task_of(block, "T04")["declarations"]["checklist"][0]["ref"] = token
+                findings = check(block)
+                self.assertEqual(codes(findings), ["E_CHECKLIST_DANGLING"])
+                self.assertIn(token, findings[0]["message"])
+
 
 class FieldClaimTest(unittest.TestCase):
     def test_field_without_requirement_is_rejected(self) -> None:
@@ -381,6 +406,16 @@ class ManualRecordTest(unittest.TestCase):
             root = Path(tmp)
             write_manual(root, lines)
             self.assertIn("E_ID_DUPLICATE", codes_of(checklist.check_manual(root, today=TODAY)))
+
+    def test_three_digit_manual_ac_id_is_valid(self) -> None:
+        """A2：manual 的 ac_id 与 prd_schema 同口径，AC-101 合法。"""
+        records = [json.loads(line) for line in manual_lines()]
+        records[0]["ac_id"] = "AC-101"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_manual(root, [json.dumps(item, ensure_ascii=False) for item in records])
+            self.assertEqual(checklist.check_manual(root, today=TODAY), [])
+            self.assertEqual(checklist.manual_status(root, "AC-101", today=TODAY), "unverified")
 
     def test_overdue_verified_record_is_still_rejected(self) -> None:
         """F11：due 过期对任何 status 都判；DEC-16 的"过期即拒"没有 verified 例外。"""
