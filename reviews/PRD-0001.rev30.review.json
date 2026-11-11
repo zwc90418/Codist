@@ -2876,7 +2876,7 @@
   "capabilities_scope": "沿用 rev28 十项已登记生产能力；新规则的承载性见 architecture.verdicts，不虚构生产者或施工收据。",
   "blind_extraction": {
     "schema": "codist/blind-extraction@1",
-    "at": "2026-11-11T20:58:16Z",
+    "at": "2026-11-11T12:58:16Z",
     "independence_declared": true,
     "mode": "delta-review-inherits-rev29-extraction",
     "extractor": "codex-gpt-6-astra",
@@ -2891,7 +2891,8 @@
       "scope": "PRD rev30 的 delta 评审（REQ-124..139、五条改写、两份新需求文档）",
       "reason": "本轮是 delta 评审，未重做盲抽取；沿用 rev29 已完成的独立抽取与既有豁免，抽取差异清单为空。",
       "authority_source": "操作员 2026-11-11 会话明确授权代签与按 M5C→M6 方案推进；本豁免仅覆盖 rev30 增量。"
-    }
+    },
+    "at_note": "原值 20:58:16Z 是本地时间误标 Z；此处按真实 UTC 修正，语义未变。"
   },
   "issues": [
     {

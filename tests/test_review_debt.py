@@ -32,7 +32,7 @@ def item(artifact: dict, **overrides) -> dict:
 
 
 class RealRepositoryDebtTest(unittest.TestCase):
-    """真实仓库的清单必须自洽：16 张已注册图纸 + PRD + ARCH，条数可枚举。"""
+    """真实仓库的清单必须自洽：17 张已注册图纸 + PRD + ARCH，条数可枚举。"""
 
     def test_real_debt_document_is_valid(self) -> None:
         self.assertEqual(review_debt.check(ROOT), [])
@@ -41,7 +41,7 @@ class RealRepositoryDebtTest(unittest.TestCase):
         rows = review_debt.rows(ROOT)
         drawings = {row["artifact"]["id"] for row in rows
                     if row["artifact"]["kind"] == "drawing"}
-        self.assertEqual(len(drawings), 16)
+        self.assertEqual(len(drawings), 17)
         self.assertIn("ARCH-0001", {row["artifact"]["id"] for row in rows
                                     if row["artifact"]["kind"] == "arch"})
         self.assertIn("PRD-0001", {row["artifact"]["id"] for row in rows

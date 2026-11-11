@@ -246,10 +246,36 @@
       "reason": "M5B 修复轮图纸注册时只有占位（reviews/DRW-0017.rev1.placeholder.json），评审随施工由 codex gpt-6-astra/high 补实（REQ-100 / AC-123）",
       "status": "placeholder",
       "target_milestone": "M5B"
+    },
+    {
+      "artifact": {
+        "kind": "arch",
+        "id": "ARCH-0001",
+        "rev": 16,
+        "hash": "68dbb6234694166da8610796688039aba2cad3d1a8fc05123a70a0e91f1f4fcd"
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "status": "placeholder",
+      "reason": "M6 评审机器化之前，ARCH rev16 按 REQ-100 落占位；重钉 PRD rev30、补 req_refs、加 7 个评审模块。",
+      "target_milestone": "M6"
+    },
+    {
+      "artifact": {
+        "kind": "drawing",
+        "id": "DRW-0018",
+        "rev": 1,
+        "hash": "f11ca9a553cea49214d1c48c62b1e72dbd2d3a721be32b00fc151f9c138a14b6"
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "status": "placeholder",
+      "reason": "M5C 过渡图（最后一张 @6）：T01/T02 修判据、T03 翻 @7；评审机器化前落占位。",
+      "target_milestone": "M5C"
     }
   ],
   "note": "M1–M3 的 13 张图与 ARCH 从未评审；PRD rev19 只有占位。DRW-0016 rev1 以占位注册（reviews/DRW-0016.rev1.placeholder.json）。本清单可枚举条数，清账前不许删条目（E_REVIEW_DEBT_COVERAGE）。ARCH-0001 rev4 的占位已落，债务已补（2026-11-06）。",
   "owner": "supervisor",
   "schema": "codist/review-debt@1",
-  "updated_at": "2026-11-09T20:56:00+08:00"
+  "updated_at": "2026-11-11"
 }

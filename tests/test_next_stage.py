@@ -242,17 +242,13 @@ class StageBoundaryTest(unittest.TestCase):
         self.assertNotIn("T02", local_action)
 
     def test_real_root_starts_the_m5c_drawing_after_rev30(self) -> None:
-        """M5C 插入（plan rev21，seq225）后，真实根进入 M5C，下一步是出图而不是派工。
-
-        链的事实：M5B 收口后根在 M6；rev30 把 M5C 插在 M5C→M6 之间，M5C 还没有图纸，
-        所以 router 报 drawing 阶段，并要求先写 M5C 的第一张图。
-        """
+        """M5C 图纸已注册（seq226）后，真实根进入派工：DRW-0018/T01。"""
         facts = next_cli.collect_facts(ROOT)
         self.assertEqual(facts["milestone"], "M5C")
-        self.assertEqual(next_model.select_stage(facts), "drawing")
-        self.assertEqual(next_cli._local_stage(facts), "drawing")
+        self.assertEqual(next_model.select_stage(facts), "dispatch")
+        self.assertEqual(next_cli._local_stage(facts), "dispatch")
         document = next_model.preflight_document(facts)
-        self.assertIn("M5C", document["action"])
+        self.assertIn("DRW-0018/T01", document["action"])
         self.assertTrue(document["blocked_by"])
 
 
