@@ -1,0 +1,9 @@
+codist run6 sandbox (04 开工态；自变量=工具与 skill 换 HEAD)
+derived_from: codist_run5 04-prefix, ledger seq1-4, last_hash 214263b9dcb295f2b5cca742065df9ae99acd6d0b3a488cd837e72438bb664a8
+prd/arch/reqdiscuss/plan: 与 run5 字节一致（输入冻结）
+difference_vs_run5: tool/src=HEAD(T01-T03) + skill=HEAD + DRAWING-CODES=HEAD + plugin 0.5.0
+decontaminated: docs/blocked.md, docs/drawing-run5-result.md, docs/drawing-run5-audit.json, docs/drawing-run5-gates.jsonl, docs/drawing-run5-statistics.json, docs/build-drawing-run5.cjs, docs/finalize-drawing-run5.cjs, docs/drawing-stage4-result.md, docs/drawing-stage4-audit.json, docs/drawing-stage4-gates.jsonl, docs/drawing-stage4-statistics.json, docs/drawing-stage4-gate.py, docs/build-drawing-stage4.py, docs/finalize-drawing-stage4.py, run/04-drawing.log, run/04-drawing.out.md, run/01-prd.log, run/02-arch.log, run/03-milestones.log, docs/progress.md#run5-tail, drawings/DRW-0001.md, reviews/DRW-0001.rev1.placeholder.json
+tool_src_files: 86
+tool_src_tree_sha256: 3a8e0456f281a4961a47a5fb40dc221d38e116ff4026372ce3548ce10ed01cf6
+plugin_files: 6
+plugin_tree_sha256: 472b1f91b3eb951bc38d9e253cf29e4aa48b2c20c6d8656475541ccc37a571cf
