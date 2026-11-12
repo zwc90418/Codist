@@ -1,0 +1,10 @@
+﻿220 prd.resigned {"authorization": "operator@2026-11-11T20:20+08:00:M5C 与 M6 需求及计划由督导代签（操作员本会话明确授权）", "confirmed_at": "2026-11-11T20:44:37+08:00", "confirmed_by": "operator", "digest": "b620df27b56f904f51a071cacdf6cdc
+221 prd.resigned {"authorization": "operator@2026-11-11T20:20+08:00:M5C 与 M6 需求及计划由督导代签（操作员本会话明确授权）", "confirmed_at": "2026-11-11T20:49:29+08:00", "confirmed_by": "operator", "digest": "41e6cfbeb181fc03a506f20b47ed48d
+222 prd.resigned {"authorization": "operator@2026-11-11T20:20+08:00:M5C 与 M6 需求及计划由督导代签（操作员本会话明确授权）", "confirmed_at": "2026-11-11T20:53:32+08:00", "confirmed_by": "operator", "digest": "42f9111da9ba67e3e213e036663686a
+223 prd.registered {"ac_count": 164, "authorization": "operator@2026-11-11T20:20+08:00:M5C 与 M6 需求及计划由督导代签（操作员本会话明确授权）", "confirmed_at": "2026-11-11T20:53:32+08:00", "confirmed_by": "operator", "digest": "42f9111da9ba67
+224 arch.registered {"arch_hash": "68dbb6234694166da8610796688039aba2cad3d1a8fc05123a70a0e91f1f4fcd", "arch_id": "ARCH-0001", "component_count": 13, "confirmation": {"at": "2026-11-11T21:10:00+08:00", "by": "supervisor",
+225 milestones.confirmed {"arch": {"hash": "68dbb6234694166da8610796688039aba2cad3d1a8fc05123a70a0e91f1f4fcd", "id": "ARCH-0001", "rev": 16}, "milestone_count": 10, "prd_id": "PRD-0001", "prd_rev": 30, "requirement_count": 13
+226 drawing.validated {"drawing_hash": "f11ca9a553cea49214d1c48c62b1e72dbd2d3a721be32b00fc151f9c138a14b6", "drawing_id": "DRW-0018", "json_hash": "870b86c629cecc43b38089eb698f61782fe88fc872295554d13244835ccf0786", "milesto
+227 drawing.validated {"drawing_hash": "3b5383404d67ee31dbf85c15609e23a3d53406d346735b5abb2562ee55ed708a", "drawing_id": "DRW-0018", "json_hash": "92cb9aba6fff9847a9cb59057eeb116071d0aa707c8f38474b31c22eb6da1054", "milesto
+228 drawing.validated {"drawing_hash": "48d897b7e6fe29855f8eea157afbee2432ec9551eb3247070c49053ed5619c3a", "drawing_id": "DRW-0018", "json_hash": "9a68420e91ba3dac787386adb3bc72a5811e7ad8135aea61483bd378d1a6b29a", "milesto
+229 milestone.closed {"evidence_digest": "655e28a39ce5222bffef92e866080ecf975ee8695e356124d3f03e66dfb248d3", "milestone_id": "M5C"}

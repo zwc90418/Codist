@@ -1,12 +1,15 @@
 """把 codex 的 rev31 delta 评审组装成 reviews/PRD-0001.rev31.review.json。
 
 形状照 rev30 记录：沿用 139 条需求 / 164 条验收的既有判定，只覆盖本轮 delta。
-RV-11/RV-12 的措辞部分 resolved；RV-13/14/15/16 与两条 AC 覆盖增强作为
-``residuals`` 记债（owner/due），不计本轮新增 issues。
+status 默认透传 codex 机读块的 ``prior_issue_dispositions``；RV-11/RV-12 的主体
+措辞已解决，但剩余覆盖部分仍记 ``residuals``。只有显式
+``--mark-resolved <id>=<理由>`` 才把 open 写成 resolved，并在条目里留下
+``status_override.reason``。
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import pathlib
@@ -21,15 +24,17 @@ CODEX = ROOT / "dispatch" / "PRD-REV31" / "review-rev31.codex.json"
 PRD = ROOT / "prd" / "PRD-0001.md"
 OUT = ROOT / "reviews" / "PRD-0001.rev31.review.json"
 
-#: RV-11 / RV-12 的措辞已解决；原条目附带的 AC 覆盖增强受冻结约束，转入 residuals。
+#: RV-11 / RV-12 的主体措辞已解决；原条目附带的 AC 覆盖增强受冻结约束，转入 residuals。
 RV11_NOTE = (
-    "措辞已解决（RV-11）：prd/PRD-0001.md REQ-127 已写清评审者只读、worker 不直接写账本、"
+    "主体措辞已解决（RV-11），剩余部分见 residuals[RV-11-residual]："
+    "prd/PRD-0001.md REQ-127 已写清评审者只读、worker 不直接写账本、"
     "request/tick/argue/waive 由督导经同一张能力表（REQ-03）落账；与 REQ-137（worker 经 argue 申请）"
     "与 AC-152 c3（评审只写报告）相容，未新增能力。原条目附带的 AC-152 账本写权限成对断言"
     "受本轮 AC-152…AC-164 冻结约束，登记为 residual，不计本轮新增。"
 )
 RV12_NOTE = (
-    "措辞已解决（RV-12）：prd/PRD-0001.md REQ-130 已把确定性限定为「给定同一份输入快照"
+    "主体措辞已解决（RV-12），剩余部分见 residuals[RV-12-residual]："
+    "prd/PRD-0001.md REQ-130 已把确定性限定为「给定同一份输入快照"
     "（制品字节 + 上游 pin + rubric + 材料哈希）与同一份报告内容时的校验与序列化结果」，"
     "明确不承诺重新评审或跨快照的字节相同；AC-155 c3 据此可读成同一快照/同一报告内容的重放。"
     "原条目附带的 brief >600 字反例受 AC-155 冻结约束，登记为 residual，不计本轮新增。"
@@ -102,10 +107,56 @@ RESIDUALS = [
             "M6 报告契约实现。"
         ),
     },
+    {
+        "id": "RV-17",
+        "severity": "p2",
+        "target": "/process/review-record-transcription",
+        "owner": "supervisor",
+        "due": "M6 收口前",
+        "why_not_this_round": (
+            "本轮记录把评审者机读块中的 status: open 转写成 resolved（RV-11/RV-12）；"
+            "本轮改正字段并让转换脚本默认透传评审者 status，后续记录需按机读块逐条核对"
+            " status、残债与计数。"
+        ),
+    },
 ]
 
+REVIEWER_STATUSES = frozenset({"open", "resolved"})
 
-def main() -> None:
+
+def parse_mark_resolved(values: list[str]) -> dict[str, str]:
+    """解析 ``--mark-resolved RV-11=理由``；缺理由或重复 ID 一律拒绝。"""
+    overrides: dict[str, str] = {}
+    for value in values:
+        issue_id, separator, reason = value.partition("=")
+        issue_id, reason = issue_id.strip(), reason.strip()
+        if not separator or not issue_id or not reason:
+            raise SystemExit(f"--mark-resolved 需要 <id>=<理由>，收到 {value!r}")
+        if not re.fullmatch(r"RV-\d{2}", issue_id):
+            raise SystemExit(f"--mark-resolved 的 id 形状不对：{issue_id!r}")
+        if issue_id in overrides:
+            raise SystemExit(f"--mark-resolved 重复指定 {issue_id}")
+        overrides[issue_id] = reason
+    return overrides
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(
+        description="把 codex rev31 delta 评审组装成正式评审记录",
+    )
+    parser.add_argument(
+        "--mark-resolved",
+        action="append",
+        default=[],
+        metavar="RV-ID=理由",
+        help=(
+            "显式把评审者标为 open 的既有问题写成 resolved；"
+            "理由会写入该条目的 status_override.reason"
+        ),
+    )
+    args = parser.parse_args(argv)
+    overrides = parse_mark_resolved(args.mark_resolved)
+
     base = json.loads(BASE.read_text(encoding="utf-8"))
     codex = json.loads(CODEX.read_text(encoding="utf-8"))
     text = PRD.read_text(encoding="utf-8")
@@ -122,6 +173,27 @@ def main() -> None:
     p0 = sum(1 for item in new_issues if item.get("severity") == "p0")
     p1 = sum(1 for item in new_issues if item.get("severity") == "p1")
     p2 = sum(1 for item in new_issues if item.get("severity") == "p2")
+    dispositions = {
+        item["id"]: item
+        for item in codex.get("prior_issue_dispositions") or []
+        if isinstance(item, dict) and isinstance(item.get("id"), str)
+    }
+    inherited_ids = ("RV-11", "RV-12", "RV-13", "RV-14", "RV-15", "RV-16")
+    override_ids = [issue_id for issue_id in inherited_ids if issue_id in overrides]
+    if override_ids:
+        final_status = "/".join(
+            "resolved"
+            if issue_id in overrides
+            else dispositions.get(issue_id, {}).get("status", "open")
+            for issue_id in ("RV-11", "RV-12")
+        )
+        rv_status_text = (
+            f"评审者 status 为 open，最终 status={final_status}"
+            f"（{'、'.join(override_ids)} 由显式 --mark-resolved 改为 resolved，"
+            "理由见 status_override.reason）"
+        )
+    else:
+        rv_status_text = "status 按评审者机读块保留 open"
     at = datetime.now().astimezone().isoformat(timespec="seconds")
     record["review"].update({
         "at": at,
@@ -133,8 +205,10 @@ def main() -> None:
             "（test_c6_pass_with_notes_registrable），criterion 逐字点名 c1…c6 且未放宽；"
             "REQ-127 写清评审者只读 / 督导写账本 / worker 只 propose 的主体边界；"
             "REQ-130 把逐字节可复现限定为同一输入快照与同一报告内容的校验与序列化。"
-            "RV-11/RV-12 的措辞部分 resolved；RV-13/14/15/16 与两条 AC 覆盖增强为既有收口债，"
-            "列 residuals，不计本轮新增。评审只读，未运行测试套件。"
+            f"RV-11/RV-12 主体措辞已解决，{rv_status_text}"
+            "（剩余部分见 residuals[RV-11-residual]/[RV-12-residual]）；"
+            "RV-13/14/15/16 与两条 AC 覆盖增强为既有收口债，列 residuals，不计本轮新增；"
+            "RV-17 是本轮记录转写过程债。评审只读，未运行测试套件。"
         ),
         "scope": {
             "requirements": "REQ-01..REQ-139",
@@ -145,7 +219,7 @@ def main() -> None:
                 "REQ-130",
                 "顶部 rev31 版本记录与 revision 31",
             ],
-            "inherited": "其余 137 条需求与 163 条验收沿用 rev30 判定；RV-13/14/15/16 为 rev30 已披露的 P2 收口债",
+            "inherited": "其余 137 条需求与 163 条验收沿用 rev30 判定；RV-11…RV-16 为 rev30 已披露的 P2 收口债",
             "exclusions": [
                 "实现代码评审",
                 "测试套件执行（评审者只读、未跑套件）",
@@ -155,20 +229,25 @@ def main() -> None:
         },
         "severity_counts": {"p0": p0, "p1": p1, "p2": p2},
         "severity_counts_basis": (
-            "只统计本轮新增 issues；RV-13/14/15/16 及两条 AC 覆盖增强是 rev30 已披露的收口债，"
-            "列在 residuals，不计新增。"
+            "只统计本轮新增 issues；RV-11…RV-16 及两条 AC 覆盖增强是 rev30 已披露的收口债"
+            "（残余覆盖另列 residuals），RV-17 是本轮记录转写过程债，均不计新增。"
         ),
         "unresolved_count": 0,
-        "unresolved_count_basis": "本轮新增 issues 为 0；既有收口债见 residuals（不阻塞注册门）。",
+        "unresolved_count_basis": (
+            "本轮新增 issues 为 0；RV-11…RV-16 的继承状态与 residuals（含 RV-17）"
+            "是既有或本轮登记的债务，不阻塞注册门；unresolved_count 只计本轮新增 issues。"
+        ),
         "new_open_p2_count": 0,
-        "inherited_open_debt_count": len(RESIDUALS),
+        "new_open_p2_basis": (
+            "只计本轮新增 issues；RV-17 是记录转写过程债，列 residuals，不计新增 open p2。"
+        ),
         "pass_rule": (
             "新增 p0+p1=0 且无新增 open p2 才可 pass / pass-with-notes；"
             "注册门只拒未清 P0/P1，既有 residuals 带 owner/due 保留。"
         ),
         "operator_authorizations": {
             "req81_waiver": "operator@2026-11-09:authorize-blind-extraction-waiver#dispatch/M5B/PLAN.md",
-            "p2_policy": "P2 必须处置：不得留下新的 open p2；既有 RV-13/14/15/16 等收口债可保留并写 owner/due。",
+            "p2_policy": "P2 必须处置：不得留下新的 open p2；既有 RV-11…RV-16 等收口债可保留并写 owner/due。",
             "conclusion_policy": "结论：新增 p0+p1=0 且无新增 open p2 才可 pass / pass-with-notes。",
         },
     })
@@ -196,26 +275,111 @@ def main() -> None:
     }
 
     issues = {item["id"]: item for item in record["issues"]}
-    dispositions = {item["id"]: item for item in codex.get("prior_issue_dispositions") or []}
-    for issue_id, note in (("RV-11", RV11_NOTE), ("RV-12", RV12_NOTE)):
+    unknown_overrides = sorted(set(overrides) - set(inherited_ids))
+    if unknown_overrides:
+        raise SystemExit(
+            f"--mark-resolved 指向未知或非既有问题：{', '.join(unknown_overrides)}"
+        )
+    for issue_id in inherited_ids:
         item = issues[issue_id]
-        item["status"] = "resolved"
+        disposition = dispositions.get(issue_id)
+        if not isinstance(disposition, dict):
+            raise SystemExit(
+                f"评审者机读块缺少 {issue_id} 的 prior_issue_dispositions；"
+                "不自行推断 status，也不把'措辞已解决'推成 resolved"
+            )
+        reviewer_status = disposition.get("status")
+        if reviewer_status not in REVIEWER_STATUSES:
+            raise SystemExit(
+                f"评审者对 {issue_id} 的 status={reviewer_status!r} 不在 "
+                f"{sorted(REVIEWER_STATUSES)} 内"
+            )
+        item["status"] = reviewer_status
+        if issue_id in ("RV-11", "RV-12") or issue_id in overrides:
+            item["reviewer_status"] = reviewer_status
         item["disposition"] = "accept"
-        item["fix"] = "prd/PRD-0001.md 的 REQ-127 / REQ-130 文本已按措辞澄清修订并注册于 rev31"
-        item["note"] = note
-        item["owner"] = "supervisor"
-        item["due"] = "M6 权限契约定稿前" if issue_id == "RV-11" else "M6 报告契约验收前"
+        item["owner"] = disposition.get("owner") or "supervisor"
+        item["due"] = disposition.get("due") or (
+            "M6 权限契约定稿前"
+            if issue_id == "RV-11"
+            else "M6 报告契约验收前"
+            if issue_id == "RV-12"
+            else "M6 收口前"
+        )
+        item["note"] = {
+            "RV-11": RV11_NOTE,
+            "RV-12": RV12_NOTE,
+        }.get(issue_id, disposition.get("note") or item.get("note", ""))
+        if issue_id in ("RV-11", "RV-12"):
+            item["fix"] = (
+                "prd/PRD-0001.md 的 REQ-127 / REQ-130 文本已按措辞澄清修订并注册于 rev31"
+            )
         item["review_round"] = 2
         item["previous_status"] = "open"
-    for issue_id in ("RV-13", "RV-14", "RV-15", "RV-16"):
-        item = issues[issue_id]
-        item["status"] = "open"
-        item["owner"] = "supervisor"
-        item["due"] = "M6 收口前"
-        item["note"] = dispositions.get(issue_id, {}).get("note", item.get("note", ""))
-        item["review_round"] = 2
-        item["previous_status"] = "open"
-    record["issues"] = [issues[key] for key in sorted(issues, key=lambda value: int(value.split("-")[1]))]
+        if issue_id in overrides:
+            if reviewer_status == "resolved":
+                raise SystemExit(
+                    f"评审者对 {issue_id} 已给 resolved，不需要 --mark-resolved"
+                )
+            item["status"] = "resolved"
+            item["status_override"] = {
+                "source": "--mark-resolved",
+                "reason": overrides[issue_id],
+            }
+    record["issues"] = [
+        issues[key]
+        for key in sorted(issues, key=lambda value: int(value.split("-")[1]))
+    ]
+
+    open_inherited_ids = [
+        issue_id for issue_id in inherited_ids if issues[issue_id]["status"] == "open"
+    ]
+    inherited_override_ids = [
+        issue_id for issue_id in inherited_ids if "status_override" in issues[issue_id]
+    ]
+    record["review"]["inherited_open_debt_count"] = len(open_inherited_ids)
+    record["review"]["inherited_open_debt_ids"] = open_inherited_ids
+    if not inherited_override_ids:
+        inherited_open_text = "RV-11…RV-16 均按评审者机读块保持 open"
+    else:
+        inherited_open_text = (
+            "评审者机读块对 RV-11…RV-16 均为 open；最终记录中 open 的是 "
+            f"{', '.join(open_inherited_ids) or '无'}，由显式 --mark-resolved 改为 resolved 的是 "
+            f"{', '.join(inherited_override_ids)}（理由见 status_override.reason）"
+        )
+    record["review"]["inherited_open_debt_basis"] = (
+        f"rev30 继承的 {inherited_open_text}；"
+        "RV-11/RV-12 的主体措辞已解决，剩余覆盖部分单列 "
+        "residuals[RV-11-residual]/[RV-12-residual]；"
+        "RV-17 是本轮新增过程债，不计入 inherited。"
+    )
+    record["review"]["all_issue_counts"] = {
+        "p0": sum(1 for item in record["issues"] if item.get("severity") == "p0"),
+        "p1": sum(1 for item in record["issues"] if item.get("severity") == "p1"),
+        "p2": sum(1 for item in record["issues"] if item.get("severity") == "p2"),
+    }
+    open_p2 = [
+        item["id"]
+        for item in record["issues"]
+        if item.get("severity") == "p2" and item.get("status") == "open"
+    ]
+    if open_p2 == list(inherited_ids):
+        open_p2_text = "RV-11…RV-16 按评审者机读块保持 open"
+        p2_override_text = ""
+    else:
+        open_p2_text = f"{', '.join(open_p2) or '无'} 按最终 status 为 open"
+        p2_override_text = (
+            f"；{', '.join(inherited_override_ids)} 由 --mark-resolved 改为 resolved"
+            "（评审者原为 open）"
+            if inherited_override_ids
+            else ""
+        )
+    record["review"]["all_issue_counts_basis"] = (
+        "issues 数组含 rev30 继承的 RV-01…RV-16：p1 全部 resolved，"
+        f"p2 的 {open_p2_text}{p2_override_text}"
+        "（RV-11/RV-12 主体措辞已解决，剩余部分见 residuals）；"
+        "RV-17 是本轮新增转写过程债、列 residuals；severity_counts 只计本轮新增。"
+    )
 
     for verdict in record["architecture"]["verdicts"]:
         if verdict["req_id"] == "REQ-127":

@@ -38,7 +38,7 @@
         "REQ-130",
         "顶部 rev31 版本记录与 revision 31"
       ],
-      "inherited": "其余 137 条需求与 163 条验收沿用 rev30 判定；RV-13/14/15/16 为 rev30 已披露的 P2 收口债",
+      "inherited": "其余 137 条需求与 163 条验收沿用 rev30 判定；RV-11…RV-16 为 rev30 已披露的 P2 收口债",
       "exclusions": [
         "实现代码评审",
         "测试套件执行（评审者只读、未跑套件）",
@@ -46,20 +46,21 @@
         "RV-13/RV-14/RV-15/RV-16 的 case 集合变更"
       ]
     },
-    "summary": "rev31 delta 评审：新增 p0=0、p1=0、p2=0。AC-132 的 c5 已改为「缺 type/mode/stage 任一轴的 @1 必须拒」（test_c5_incomplete_axes_rejected），c6 独立保留「合法 @2、pass-with-notes 必须可注册」（test_c6_pass_with_notes_registrable），criterion 逐字点名 c1…c6 且未放宽；REQ-127 写清评审者只读 / 督导写账本 / worker 只 propose 的主体边界；REQ-130 把逐字节可复现限定为同一输入快照与同一报告内容的校验与序列化。RV-11/RV-12 的措辞部分 resolved；RV-13/14/15/16 与两条 AC 覆盖增强为既有收口债，列 residuals，不计本轮新增。评审只读，未运行测试套件。",
+    "summary": "rev31 delta 评审：新增 p0=0、p1=0、p2=0。AC-132 的 c5 已改为「缺 type/mode/stage 任一轴的 @1 必须拒」（test_c5_incomplete_axes_rejected），c6 独立保留「合法 @2、pass-with-notes 必须可注册」（test_c6_pass_with_notes_registrable），criterion 逐字点名 c1…c6 且未放宽；REQ-127 写清评审者只读 / 督导写账本 / worker 只 propose 的主体边界；REQ-130 把逐字节可复现限定为同一输入快照与同一报告内容的校验与序列化。RV-11/RV-12 主体措辞已解决，status 按评审者机读块保留 open（剩余部分见 residuals[RV-11-residual]/[RV-12-residual]）；RV-13/14/15/16 与两条 AC 覆盖增强为既有收口债，列 residuals，不计本轮新增；RV-17 是本轮记录转写过程债。评审只读，未运行测试套件。",
     "severity_counts": {
       "p0": 0,
       "p1": 0,
       "p2": 0
     },
     "unresolved_count": 0,
-    "severity_counts_basis": "只统计本轮新增 issues；RV-13/14/15/16 及两条 AC 覆盖增强是 rev30 已披露的收口债，列在 residuals，不计新增。",
-    "unresolved_count_basis": "本轮新增 issues 为 0；既有收口债见 residuals（不阻塞注册门）。",
+    "severity_counts_basis": "只统计本轮新增 issues；RV-11…RV-16 及两条 AC 覆盖增强是 rev30 已披露的收口债（残余覆盖另列 residuals），RV-17 是本轮记录转写过程债，均不计新增。",
+    "unresolved_count_basis": "本轮新增 issues 为 0；RV-11…RV-16 的继承状态与 residuals（含 RV-17）是既有或本轮登记的债务，不阻塞注册门；unresolved_count 只计本轮新增 issues。",
     "new_open_p2_count": 0,
+    "new_open_p2_basis": "只计本轮新增 issues；RV-17 是记录转写过程债，列 residuals，不计新增 open p2。",
     "pass_rule": "新增 p0+p1=0 且无新增 open p2 才可 pass / pass-with-notes；注册门只拒未清 P0/P1，既有 residuals 带 owner/due 保留。",
     "operator_authorizations": {
       "req81_waiver": "operator@2026-11-09:authorize-blind-extraction-waiver#dispatch/M5B/PLAN.md",
-      "p2_policy": "P2 必须处置：不得留下新的 open p2；既有 RV-13/14/15/16 等收口债可保留并写 owner/due。",
+      "p2_policy": "P2 必须处置：不得留下新的 open p2；既有 RV-11…RV-16 等收口债可保留并写 owner/due。",
       "conclusion_policy": "结论：新增 p0+p1=0 且无新增 open p2 才可 pass / pass-with-notes。"
     },
     "inherited_open_debt_count": 6,
@@ -69,14 +70,15 @@
       "p2": 6
     },
     "inherited_open_debt_ids": [
+      "RV-11",
+      "RV-12",
       "RV-13",
       "RV-14",
       "RV-15",
-      "RV-16",
-      "RV-11-residual",
-      "RV-12-residual"
+      "RV-16"
     ],
-    "all_issue_counts_basis": "issues 数组含 rev30 继承的 RV-01…RV-16：p1 全部 resolved，p2 中 RV-13/14/15/16 仍 open（见 residuals）；severity_counts 只计本轮新增。"
+    "inherited_open_debt_basis": "rev30 继承的 RV-11…RV-16 均按评审者机读块保持 open；RV-11/RV-12 的主体措辞已解决，剩余覆盖部分单列 residuals[RV-11-residual]/[RV-12-residual]；RV-17 是本轮新增过程债，不计入 inherited。",
+    "all_issue_counts_basis": "issues 数组含 rev30 继承的 RV-01…RV-16：p1 全部 resolved，p2 的 RV-11…RV-16 按评审者机读块保持 open（RV-11/RV-12 主体措辞已解决，剩余部分见 residuals）；RV-17 是本轮新增转写过程债、列 residuals；severity_counts 只计本轮新增。"
   },
   "atomicity": {
     "basis": "115 条未变需求沿用 rev28，依据 version_comparison 的逐项比较与投影哈希；REQ-115 和七条新增需求重新判断。keep 仅表示不要求继续拆分，不表示内容已经可通过。",
@@ -3066,10 +3068,11 @@
     {
       "id": "RV-11",
       "severity": "p2",
-      "status": "resolved",
+      "status": "open",
+      "reviewer_status": "open",
       "disposition": "accept",
       "target": "/requirements/REQ-127",
-      "note": "措辞已解决（RV-11）：prd/PRD-0001.md REQ-127 已写清评审者只读、worker 不直接写账本、request/tick/argue/waive 由督导经同一张能力表（REQ-03）落账；与 REQ-137（worker 经 argue 申请）与 AC-152 c3（评审只写报告）相容，未新增能力。原条目附带的 AC-152 账本写权限成对断言受本轮 AC-152…AC-164 冻结约束，登记为 residual，不计本轮新增。",
+      "note": "主体措辞已解决（RV-11），剩余部分见 residuals[RV-11-residual]：prd/PRD-0001.md REQ-127 已写清评审者只读、worker 不直接写账本、request/tick/argue/waive 由督导经同一张能力表（REQ-03）落账；与 REQ-137（worker 经 argue 申请）与 AC-152 c3（评审只写报告）相容，未新增能力。原条目附带的 AC-152 账本写权限成对断言受本轮 AC-152…AC-164 冻结约束，登记为 residual，不计本轮新增。",
       "fix": "prd/PRD-0001.md 的 REQ-127 / REQ-130 文本已按措辞澄清修订并注册于 rev31",
       "evidence": [],
       "rules": [],
@@ -3082,10 +3085,11 @@
     {
       "id": "RV-12",
       "severity": "p2",
-      "status": "resolved",
+      "status": "open",
+      "reviewer_status": "open",
       "disposition": "accept",
       "target": "/requirements/REQ-130",
-      "note": "措辞已解决（RV-12）：prd/PRD-0001.md REQ-130 已把确定性限定为「给定同一份输入快照（制品字节 + 上游 pin + rubric + 材料哈希）与同一份报告内容时的校验与序列化结果」，明确不承诺重新评审或跨快照的字节相同；AC-155 c3 据此可读成同一快照/同一报告内容的重放。原条目附带的 brief >600 字反例受 AC-155 冻结约束，登记为 residual，不计本轮新增。",
+      "note": "主体措辞已解决（RV-12），剩余部分见 residuals[RV-12-residual]：prd/PRD-0001.md REQ-130 已把确定性限定为「给定同一份输入快照（制品字节 + 上游 pin + rubric + 材料哈希）与同一份报告内容时的校验与序列化结果」，明确不承诺重新评审或跨快照的字节相同；AC-155 c3 据此可读成同一快照/同一报告内容的重放。原条目附带的 brief >600 字反例受 AC-155 冻结约束，登记为 residual，不计本轮新增。",
       "fix": "prd/PRD-0001.md 的 REQ-127 / REQ-130 文本已按措辞澄清修订并注册于 rev31",
       "evidence": [],
       "rules": [],
@@ -3530,6 +3534,14 @@
       "owner": "supervisor",
       "due": "M6 报告契约验收前",
       "why_not_this_round": "AC-155 在本轮冻结区；REQ-130 已澄清确定性对象，brief >600 字反例与同快照重放留给M6 报告契约实现。"
+    },
+    {
+      "id": "RV-17",
+      "severity": "p2",
+      "target": "/process/review-record-transcription",
+      "owner": "supervisor",
+      "due": "M6 收口前",
+      "why_not_this_round": "本轮记录把评审者机读块中的 status: open 转写成 resolved（RV-11/RV-12）；本轮改正字段并让转换脚本默认透传评审者 status，后续记录需按机读块逐条核对 status、残债与计数。"
     }
   ]
 }
