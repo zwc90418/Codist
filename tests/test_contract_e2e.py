@@ -236,21 +236,17 @@ class EightEntrypointsE2ETest(unittest.TestCase):
         for name, _ in EIGHT_ENTRYPOINTS:
             with self.subTest(entrypoint=name):
                 result = self.results[name]
-                if name == "EP-02":
-                    # 授权已知：DRW-0016 钉 rev28，rev29 改写 REQ-115；按
-                    # dispatch/M5B/waivers/DRW-0016-stale.md 留到 M6 重建时重钉。
-                    # 只允许这一条 finding，不是把 scan 判成通过。
-                    self.assertEqual(result.returncode, 2, self.detail(name))
-                    self.assertIn("E_PRD_HASH_MISMATCH", result.stdout)
-                    self.assertIn("DRW-0016", result.stdout)
-                else:
-                    self.assertEqual(result.returncode, 0, self.detail(name))
+                # EP-02 曾因 DRW-0016 钉 PRD rev28 而退 2；那条 M5B 授权豁免
+                # （dispatch/M5B/waivers/DRW-0016-stale.md）已由 DRW-0016 rev2
+                # （seq230）重钉 PRD rev30 消解，真仓库 scan 现在首行报 pass。
+                # stale 判据的覆盖仍在 tests/test_prd_revision.py 的单测里，
+                # 不靠这条 e2e 撑；这里只锁入口退出码。
+                self.assertEqual(result.returncode, 0, self.detail(name))
                 self.assertNotIn("Traceback", result.stderr)
 
     def test_first_line_matches_entrypoint(self) -> None:
         self.assertEqual(first_line(self.results["EP-01"].stdout), "pass")
-        self.assertTrue(first_line(self.results["EP-02"].stdout).startswith(
-            "E_PRD_HASH_MISMATCH"), first_line(self.results["EP-02"].stdout))
+        self.assertEqual(first_line(self.results["EP-02"].stdout), "pass")
         self.assertEqual(first_line(self.results["EP-03"].stdout), "")
         self.assertIn("OK", self.results["EP-03"].stderr)
         self.assertRegex(first_line(self.results["EP-04"].stdout),

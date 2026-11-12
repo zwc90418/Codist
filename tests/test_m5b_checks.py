@@ -1667,6 +1667,7 @@ class Legacy(unittest.TestCase):
                 artifacts[drawing_id] = json.loads(path.read_text(encoding="utf-8"))
         self.assertGreaterEqual(len(latest), 15)
         checked: set[str] = set()
+        at7: set[str] = set()
         probe_triggered = False
         for drawing_id in sorted(latest):
             block, parse_findings = parse_document(
@@ -1684,7 +1685,13 @@ class Legacy(unittest.TestCase):
             version = declarations.schema_version(block.get("schema"))
             self.assertIsNotNone(version)
             assert version is not None
-            self.assertLess(version, 7, f"{drawing_id} 必须是 @7 之前的图")
+            # DRW-0016 rev2 是仓库第一张真实 @7 图：@7 图本来就要被 @7 判据判，
+            # 不属于“回溯”。这里只对 @7 之前的最新已注册图断言不被新规则回扫。
+            if version >= 7:
+                at7.add(drawing_id)
+                checked.add(drawing_id)
+                continue
+            checked.add(drawing_id)
             findings: list[dict[str, str]] = []
             check_steps(block, findings, version=version)
             check_deliverable_index(block, findings, version=version, root=ROOT)
@@ -1701,6 +1708,7 @@ class Legacy(unittest.TestCase):
                 self.assertIn("E_STEP_INTENT", codes_of(forced))
                 probe_triggered = True
         self.assertEqual(checked, set(latest))
+        self.assertTrue(checked - at7, "至少要检查一张 @7 之前的最新已注册图")
         self.assertTrue(probe_triggered)
 
 

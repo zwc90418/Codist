@@ -996,6 +996,26 @@ def _snapshot(root: Path) -> dict[str, str]:
     }
 
 
+def _make_stale(root: Path, name: str = "DRW-0018.md") -> None:
+    """在副本里造一张真正失效的图：pin 回退到 rev28，并写错 ``prd.hash``。
+
+    scan 的 stale 判据按 ``prd.rev`` 与最新已注册版本求交，不读 ``prd.hash``；
+    只改 hash 实测不会产生 ``E_PRD_HASH_MISMATCH``。这里把 pin 回退到 rev28
+    （rev28→rev30 的变更命中 DRW-0018 的 scope），同时把 ``prd.hash`` 写成错值。
+    只动 ``root`` 下的副本，不碰真仓库。
+    """
+    path = root / "drawings" / name
+    text = path.read_text(encoding="utf-8")
+    opening = "```codist-drawing\n"
+    start = text.index(opening) + len(opening)
+    end = text.index("\n```", start)
+    block = json.loads(text[start:end])
+    block["prd"]["rev"] = 28
+    block["prd"]["hash"] = "0" * 64
+    body = json.dumps(block, ensure_ascii=False, indent=2)
+    path.write_text(text[:start] + body + text[end:], encoding="utf-8")
+
+
 class ReadOnlyTest(unittest.TestCase):
     def test_scan_does_not_touch_the_repository_copy(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -1007,15 +1027,16 @@ class ReadOnlyTest(unittest.TestCase):
                     "__pycache__", "*.pyc", ".git", ".lock", "*.tmp"
                 ),
             )
+            # 真仓库现在没有 stale（DRW-0016 rev2 已重钉）；副本自己造一张，
+            # 这样这条测试仍能覆盖「有 findings 时 scan 也只读」的路径。
+            _make_stale(copy_root)
             before = _snapshot(copy_root)
             code, out, err = _run(["scan", "--root", str(copy_root)])
             after = _snapshot(copy_root)
-        # 真实根现在有一条**授权已知**的 stale：DRW-0016 钉 rev28，rev29 改写了 REQ-115；
-        # 按 dispatch/M5B/waivers/DRW-0016-stale.md 留到 M6 重建时重钉。
-        # 这里只锁「除它以外没有别的 finding」，不是把 scan 判成通过。
         self.assertEqual(code, 2, out + err)
         self.assertIn("E_PRD_HASH_MISMATCH", out)
-        self.assertIn("DRW-0016", out)
+        self.assertTrue(
+            out.splitlines()[0].startswith("E_PRD_HASH_MISMATCH /prd:"), out)
         self.assertNotIn("E_MILESTONE_NOT_READY", out)
         self.assertEqual(before, after, "scan 必须只读：跑前跑后文件与 sha256 逐字相同")
 

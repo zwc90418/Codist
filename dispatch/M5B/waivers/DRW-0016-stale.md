@@ -23,3 +23,5 @@
 
 - 不许为了让 scan 变绿而把 DRW-0016 的 scope 里的 REQ-115 摘掉（那是改合同，不是修事实）。
 - 不许把这条 finding 记成「已豁免即通过」；它是**已知债**，不是通过。
+
+> 2026-11-12 resolved：DRW-0016 rev2（seq230）重钉 PRD rev30 / ARCH rev16，stale 消失。
