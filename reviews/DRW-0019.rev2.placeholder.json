@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "9bb5fdb74fbb207c56609f7b2c14c8c88c948618b2ae53fe1e98c93438606a93",
+    "id": "DRW-0019",
+    "kind": "drawing",
+    "rev": 2
+  },
+  "at": "2026-11-12T23:30:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：图纸 DRW-0019 rev2 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0019.rev2.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "M6 第二张图：承接 12 条横切 AC（REQ-15/18/19/29/30/31/33/57），P0–P3 债务、通道探针、规则注入与进度报告；只做图纸侧，施工与收口留待派工。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M6"
+}

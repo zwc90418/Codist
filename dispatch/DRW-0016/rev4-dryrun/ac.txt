@@ -1,0 +1,24 @@
+﻿== AC-139 cases
+  criterion: 验收契约能表达成对判据：c1 合法的 cases 验收通过；c2 判据文字漏掉某个 case 的编号时拒绝并点名缺的那个编号；c3 两条 case 用同一个编号、或编号不是 cN 形式时拒绝；c4 case 的命令不可移植（带盘符或绝对路径）时拒绝；c5 setup 写在验收级才被接受，写进 case 里被拒绝。
+    c1 {python} -m unittest tests.test_audit_fixes.CasesContract.test_c1_valid_cases_accepted exit 0
+    c2 {python} -m unittest tests.test_audit_fixes.CasesContract.test_c2_missing_case_id_rejected exit 0
+    c3 {python} -m unittest tests.test_audit_fixes.CasesContract.test_c3_duplicate_id_rejected exit 0
+    c4 {python} -m unittest tests.test_audit_fixes.CasesContract.test_c4_nonportable_cmd_rejected exit 0
+    c5 {python} -m unittest tests.test_audit_fixes.CasesContract.test_c5_setup_must_be_verify_level exit 0
+== AC-140 cases
+  criterion: 收口按 case 逐条执行并逐条留痕：c1 全部 case 符合期望时通过且收据逐条有记录；c2 有 case 没被执行、收据里没有它时不通过；c3 有 case 退出码不符时不通过且失败点名是哪条；c4 同一成品两次收口的收据除时间字段外逐字相同；c5 setup 失败时不执行任何 case 且该验收不通过；c6 setup 成功时它的每条命令与其退出码也进收据；c7 任务步骤只覆盖部分 case 时被判缺覆盖；c8 setup 只执行一次且在所有 case 之前，收据里的 case 顺序与声明一致。
+    c1 {python} -m unittest tests.test_audit_fixes.CasesExecution.test_c1_all_cases_pass exit 0
+    c2 {python} -m unittest tests.test_audit_fixes.CasesExecution.test_c2_unexecuted_case_rejected exit 0
+    c3 {python} -m unittest tests.test_audit_fixes.CasesExecution.test_c3_mismatched_exit_rejected exit 0
+    c4 {python} -m unittest tests.test_audit_fixes.CasesExecution.test_c4_receipt_deterministic exit 0
+    c5 {python} -m unittest tests.test_audit_fixes.CasesExecution.test_c5_setup_failure_blocks_cases exit 0
+    c6 {python} -m unittest tests.test_audit_fixes.CasesExecution.test_c6_setup_result_in_receipt exit 0
+    c7 {python} -m unittest tests.test_audit_fixes.CasesExecution.test_c7_partial_case_coverage_rejected exit 0
+    c8 {python} -m unittest tests.test_audit_fixes.CasesExecution.test_c8_setup_once_before_cases exit 0
+== AC-141 cases
+  criterion: 验收契约的 command 与 manual 边界：c1 一条命令承载两个判据（合法通过 + 非法拒绝）时拒绝并点名；c2 manual 缺「为什么机器判不了」时拒绝；c3 manual 缺判定者或到期时拒绝；c4 只承载单条只读判据的 command 通过；c5 为什么判不了/判定者/到期齐全的 manual 通过。
+    c1 {python} -m unittest tests.test_m5b_checks.ManualPolicy.test_two_criteria_rejected exit 0
+    c2 {python} -m unittest tests.test_m5b_checks.ManualPolicy.test_missing_why_rejected exit 0
+    c3 {python} -m unittest tests.test_m5b_checks.ManualPolicy.test_missing_judge_or_due_rejected exit 0
+    c4 {python} -m unittest tests.test_m5b_checks.ManualPolicy.test_single_readonly_command_accepted exit 0
+    c5 {python} -m unittest tests.test_m5b_checks.ManualPolicy.test_complete_manual_accepted exit 0

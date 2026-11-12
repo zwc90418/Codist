@@ -1,0 +1,15 @@
+﻿import pathlib
+p=pathlib.Path('drawings/DRW-0016.md')
+lines=p.read_text(encoding='utf-8').splitlines()
+def allidx(n): return [i+1 for i,l in enumerate(lines) if n in l]
+print('AC-141 all',allidx('"AC-141"'))
+print('T01 must_not block',allidx('"must_not": ['))
+print('T01 fail AC141',allidx('把「合法通过」与「非法拒绝」塞进同一条 command'))
+print('T01 evidence',allidx('"C-05"'))
+print('T02 X01',allidx('AC-132/c5 缺 type/mode/stage'))
+print('T02 fail',allidx('缺 type/mode/stage 任一轴的 @1 报告仍被放行'))
+print('T07 mustnot lines',[i for i,l in enumerate(lines,1) if '不得让评审者改制品' in l or '不得让 worker 绕过' in l])
+print('T08 D02',allidx('codist/review@2 形状'))
+print('T08 D04',allidx('同一输入快照下两次生成的字节对照'))
+print('sec5 lines 81-115')
+for i in range(80,116): print(i+1,lines[i][:120])
