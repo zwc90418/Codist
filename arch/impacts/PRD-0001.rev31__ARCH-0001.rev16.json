@@ -1,0 +1,100 @@
+{
+  "affected": {
+    "components": [
+      "adapters",
+      "closure",
+      "dispatch",
+      "gates",
+      "ledger",
+      "ownership",
+      "review",
+      "spec-arch",
+      "spec-drawing",
+      "spec-prd"
+    ],
+    "drawings": [
+      "DRW-0016"
+    ],
+    "milestones": [
+      "M5C",
+      "M6"
+    ],
+    "modules": [
+      "arch_impact",
+      "closure",
+      "closure_model",
+      "declarations",
+      "dispatch",
+      "drawing",
+      "drawing_checks",
+      "drawing_schema",
+      "drawing_selfproof",
+      "ledger_core",
+      "milestones",
+      "prd",
+      "prd_registration",
+      "prd_schema",
+      "review",
+      "review_channel",
+      "review_checks",
+      "review_model",
+      "review_placeholder",
+      "review_rubric",
+      "review_schema",
+      "review_store"
+    ]
+  },
+  "at": "2026-11-12T22:05:00+08:00",
+  "capability_ref": "operator@2026-11-12T21:55+08:00:PRD rev31（AC-132/c5 判据与命令对齐、RV-11/RV-12 措辞）由督导代签（操作员本会话明确授权：第一件，你代我签）",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "7493a4dbd4fc6001aaa042a911ec36ee2c624a263eedb7cdfa27f0245de71659",
+        "revision": 15
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "68dbb6234694166da8610796688039aba2cad3d1a8fc05123a70a0e91f1f4fcd",
+        "revision": 16
+      },
+      "modules": {
+        "added": [
+          "review",
+          "review_channel",
+          "review_checks",
+          "review_model",
+          "review_rubric",
+          "review_schema",
+          "review_store"
+        ],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "b424dcf3665470a059e01ffbe27375d61b19e56cf180b283ac1cb595870a970a",
+    "summary": "PRD rev31 只对齐 AC-132/c5+c6 与 REQ-127/REQ-130 措辞；ARCH 未变，不新增能力或模块",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 16,
+    "prd_id": "PRD-0001",
+    "prd_rev": 31
+  },
+  "rationale": "只改三条需求/验收的判据与命令措辞；affected 沿用 rev30 r2 的保守集合（只加宽不缩），保留 review 模块、M5C/M6 与 DRW-0016；无删除/换层/组件增删，等级 minor。",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

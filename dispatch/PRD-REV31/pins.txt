@@ -1,0 +1,8 @@
+﻿ARCH revision: 16
+ARCH prd pin: {"id": "PRD-0001", "rev": 30, "hash": "c2b9b9bbdfa1f46efc98dc698394f85736c6a842be850d9dfe85dfba4c6a9458"}
+ARCH confirmation: {"by": "supervisor", "at": "2026-11-11T21:10:00+08:00", "capability_ref": "operator@2026-11-11T20:20+08:00:M5C 与 M6 需求及计划由督导代签（操作员本会话明确授权）", "reason": "重钉 PRD rev30；按 REQ-118 给 13 个组件补 req_refs；按 REQ-127..139 加 7 个评审模块；组件集合、层与既有 ADR 不变。"}
+
+MS revision: None keys: ['schema', 'prd', 'milestones', 'arch', 'scale_hint']
+MS prd: {"id": "PRD-0001", "rev": 30, "hash": "c2b9b9bbdfa1f46efc98dc698394f85736c6a842be850d9dfe85dfba4c6a9458"}
+MS arch: {"id": "ARCH-0001", "rev": 16, "hash": "68dbb6234694166da8610796688039aba2cad3d1a8fc05123a70a0e91f1f4fcd"}
+MS confirmation: null

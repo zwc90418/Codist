@@ -1,0 +1,4 @@
+﻿230 drawing.validated {"drawing_hash": "7eae97166b601a0bb06b485320b0758ae135763dfe31abc24d1c56895b6a5ea9", "drawing_id": "DRW-0016", "json_hash": "7a650934f51118c91f75de6190f4d41a682
+231 drawing.validated {"drawing_hash": "32c4859231b8cef36dd0f9d5b84ca9a0a5a426afcd4c177589b0b623546d3447", "drawing_id": "DRW-0016", "json_hash": "527ea680d6ea874986b8c59e3b0f45b7264
+232 prd.resigned {"authorization": "operator@2026-11-12T21:55+08:00:PRD rev31（AC-132/c5 判据与命令对齐、RV-11/RV-12 措辞）由督导代签（操作员本会话明确授权：第一件，你代我签）", "confirmed_at": "2026-11-12T22:02:19+
+233 prd.registered {"ac_count": 164, "authorization": "operator@2026-11-12T21:55+08:00:PRD rev31（AC-132/c5 判据与命令对齐、RV-11/RV-12 措辞）由督导代签（操作员本会话明确授权：第一件，你代我签）", "confirmed_at": "202

@@ -439,7 +439,13 @@ class WidenedRepoRecordTest(unittest.TestCase):
                    for record in arch_impact.records_for(ROOT, value)}
         self.assertEqual(sorted(records), [1, 2])
         first, second = records[1], records[2]
-        candidates = impact._candidates_for_current(ROOT)
+        # 这条回归锁的是 rev30 的 r2 记录；候选集必须按 rev30 算，不能跟着
+        # 当前 PRD 版本漂移（PRD 升版后 _candidates_for_current 换成新 diff，
+        # 会让 rev30 的历史记录看起来“多出”模块）。
+        rev30 = json.loads(
+            (ROOT / "prd" / "PRD-0001.rev30.json").read_text(encoding="utf-8")
+        )["machine"]
+        candidates = impact._candidates_for(ROOT, rev30, 30, "PRD-0001")
         for key in arch_impact.AFFECTED_KEYS:
             self.assertEqual(
                 second["affected"][key],
