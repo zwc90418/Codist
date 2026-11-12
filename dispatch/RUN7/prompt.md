@@ -10,6 +10,8 @@
 1. **只在沙箱里工作**。不要读 `F:\codist` 的 `prd/`、`arch/`、`drawings/`、`dispatch/`
    （唯一例外：把 `worker-report.md`、`receipt.md`、评审原文写进 `F:\codist\dispatch\RUN7\`）。
    不要改工具、不要改 skill、不要改码表：工具和 skill 是**被测对象**，不是你要修的代码。
+   **你的会话默认工作区是 `F:\codist`，但除 `dispatch\RUN7\` 之外，不要在 F:\codist 里写任何文件**；
+   每条命令先 `cd E:\codist_run7`，产物只落在沙箱里。
 2. **不写实现代码、不写测试**。沙箱里没有 `src/`、没有 `tests/`，这是设计，不是缺件。
 3. **不伪造证据**：不编造命令输出、不手改 `run/gates.log`、不手改 `ledger/`、不手改
    `prd/` 与 `arch/`。`drawings/DRW-0001.md` 是你唯一的新产物。
