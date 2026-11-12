@@ -46,8 +46,8 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
   "schema": "codist/milestones@2",
   "prd": {
     "id": "PRD-0001",
-    "rev": 30,
-    "hash": "c2b9b9bbdfa1f46efc98dc698394f85736c6a842be850d9dfe85dfba4c6a9458"
+    "rev": 31,
+    "hash": "f90f4a5efb589ede30259b73a1ad150a4f7af4aca9a497dffe167d11129f450d"
   },
   "milestones": [
     {
@@ -300,8 +300,8 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
   ],
   "arch": {
     "id": "ARCH-0001",
-    "rev": 16,
-    "hash": "68dbb6234694166da8610796688039aba2cad3d1a8fc05123a70a0e91f1f4fcd"
+    "rev": 17,
+    "hash": "aa524085d37d896457b625e6fc216997b15d43037e122ab08119eb0eceffa77c"
   },
   "scale_hint": {
     "base": "req_ac_count",

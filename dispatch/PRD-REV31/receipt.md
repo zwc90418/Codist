@@ -102,7 +102,6 @@
 | `test_m5_gates.GatesTest.test_milestones_check` | `E_MS_PRD_MISMATCH` | `docs/MILESTONES.draft.md` |
 | `test_m5_gates.GatesTest.test_plan_check` | `E_PROGRESS_STALE` | `docs/PROGRESS.md` |
 | `test_m5_progress.ProgressRegenerationTest.test_write_then_check_matches_real_progress` | 生成 PROGRESS 与仓库文件不等 | `docs/PROGRESS.md` |
-| `test_contract_e2e` 之外的其余条目见 `full-suite.log` | — | — |
 
 没有改 `src/codist/` 的任何判据；没有删/放宽断言。
 

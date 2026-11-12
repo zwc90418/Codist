@@ -154,10 +154,10 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-124 | 图纸的技术选型只比对显式声明：图纸层或任务层的 tech 集合必须是已注册 ARCH technology[].decision 或 build_buy[].chosen 的子集。判据不得从 do / expect / criterion 等自然语言文本抽词；未声明 tech 的图纸不判此条。拒绝码沿用 E_TECH_SUBSET。 | 用户 | M5C | 当前任务 | T01 |
 | REQ-125 | 本条修正 REQ-120 的方法级判据，冲突时以本条为准：方法级 AST 只对已存在的测试文件生效；由本图 created 覆盖、尚未创建的文件只判路径归属与创建者不晚于引用者，方法级证据留给实现阶段。 | 用户 | M5C | 当前实施图纸 | T02 |
 | REQ-126 | 对任一未注册的 (drawing_id, revision)，首次注册必须是 codist/drawing@7，@6 及以下一律拒；已注册的旧版本只读、可审计、可收口，不重判；已注册的 (id, revision) 不得以 @6 重新注册。配套迁移测试夹具与 skill 教学，并附 RUN6 收据。 | 用户 | M5C | 当前实施图纸 | T03 |
-| REQ-127 | 提供唯一的评审入口 codist.review（run / check / status / request / tick / argue / waive），type 闭集为 prd|arch|milestones|drawing，custom 只留字段位且运行时明确不支持。评审只读：不得改制品或账本；命令面与 skill 一致，doctor 无漂移。 | 用户 | M6 | 当前实施图纸 | T07 |
+| REQ-127 | 提供唯一评审入口 codist.review（run / check / status / request / tick / argue / waive），type 闭集为 prd|arch|milestones|drawing，custom 只留字段位且运行时明确不支持。评审者只读：不得改制品或账本，只写报告文件；worker 不直接写账本，只能 propose 或经 argue 入口申请；request / tick / argue / waive 等事件由督导经 codist.review 按同一张能力表（REQ-03）落账。命令面与 skill 一致，doctor 无漂移。 | 用户 | M6 | 当前实施图纸 | T07 |
 | REQ-128 | 评审报告必须带 type、mode（baseline / delta）、stage 三轴；mode 与 stage 由机器从注册事实与账本算出，与报告声明不符即拒。没有上一版时不得声明 delta。 | 用户 | M6 | 图纸已注册 | T08 |
 | REQ-129 | 报告必须绑定输入的哈希（制品字节、上游 pin、rubric 版本、材料清单）并声明 coverage（覆盖的锚点 / REQ / AC / task）；制品改动后结论 stale、不得放行；coverage 缺 scope 里任一项即拒。 | 用户 | M6 | 图纸已注册 | T09 |
-| REQ-130 | 报告契约为 codist/review@2：单份 ≤64 KB、findings ≤40 条、brief ≤600 字；排序稳定、同一输入逐字节可复现；@1 只读，不得作为放行依据。 | 用户 | M6 | 图纸已注册 | T08 |
+| REQ-130 | 报告契约为 codist/review@2：单份 ≤64 KB、findings ≤40 条、brief ≤600 字；排序稳定。确定性只约束报告本身：给定同一份输入快照（制品字节 + 上游 pin + rubric + 材料哈希）与同一份报告内容，校验与序列化结果逐字节可复现；不承诺重新评审或跨快照的字节相同。@1 只读，不得作为放行依据。 | 用户 | M6 | 图纸已注册 | T08 |
 | REQ-131 | findings 分 P0–P3：P0/P1 阻塞继续派工；P2 不阻塞派工、转收口债，收口时必须清零；P3 不阻塞任何门。注册门接受评审记录或占位，pass-with-notes 可注册；P2 债必须有 owner 与到期，不得自动降级。 | 用户 | M6 | 图纸已注册 | T12 |
 | REQ-132 | PRD 无上一版可比时走 baseline 全量评审，覆盖六问：锚点误读、未澄清写入、隐含遗漏、该合该拆或重复、前后矛盾、不可验证；每问有固定码，证据必须指到锚点或 REQ。有上一版时按 REQ-128 走 delta，不得以「大重构」绕开机器对 mode 的判定。 | 用户 | M6 | 图纸已注册 | T10 |
 | REQ-133 | PRD 升版评审 delta：只审 diff（锚点→REQ 的增删改）与影响面；机器先算档位（仅架构 / 里程碑已确认 / 已出图未开工 / 已开工 / 已完工）再给合法出口；删除或废除 REQ 必须回答图纸、已实现代码、ARCH 组件三处下游处置。 | 用户 | M6 | 图纸已注册 | T10 |
@@ -186,7 +186,6 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | DRW-0013 | M3 | rev1 | 已注册（账本 seq 163） | REQ-63 … REQ-89 | 7 个，全部未开工 | T01 |
 | DRW-0014 | M4 | rev1 | 已注册（账本 seq 173） | REQ-95 … REQ-101 | 8 个，全部未开工 | T01 |
 | DRW-0015 | M5 | rev2 | 已注册（账本 seq 188） | REQ-32 … REQ-107 | 8 个，全部未开工 | T01 |
-| DRW-0016 | M6 | rev3 | 已注册（账本 seq 231） | REQ-115 … REQ-139 | 12 个，全部未开工 | T01 |
 | DRW-0016 | M6 | rev3 | 已注册（账本 seq 231） | REQ-115 … REQ-139 | 12 个，全部未开工 | T01 |
 | DRW-0017 | M5B | rev1 | 已注册（账本 seq 217） | REQ-117 … REQ-123 | 1 个，全部未开工 | T01 |
 | DRW-0018 | M5C | rev3 | 已注册（账本 seq 228） | REQ-124 REQ-125 REQ-126 | 3 个，全部未开工 | T01 |
