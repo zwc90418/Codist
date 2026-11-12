@@ -1,4 +1,4 @@
-﻿# M6 开工就绪清单（2026-11-12 23:55，督导核验）
+# M6 开工就绪清单（2026-11-12 23:55，督导核验）
 
 **结论：M6 可以开工，但本轮不派工。** 判据、图纸、覆盖、门禁、授权五项都已就位；
 `closure check --milestone M6` 的 186 条缺口**全部是"还没施工"**，没有一条是"没规划／没认领／
@@ -16,7 +16,7 @@
 | 图纸 A | DRW-0016 **rev4**，`17433b5f…`，seq236，12 任务 / 44 步 / **23 AC** | `drawing check … --stage list` = pass |
 | 图纸 B | DRW-0019 **rev3**，`4216a19c…`，seq237-239，3 任务 / 27 步 / **12 AC** | `drawing check … --stage list` = pass |
 | 覆盖 | 35 / 35 AC、30 / 30 REQ 都有图认领 | `closure check -m M6` → 「没有图认领」= **0** |
-| 缺口 | 186 = 114 条 case 证据 + 22 条步骤证据（全是未施工） | `dispatch/DRW-0016/rev3/m6-gaps-after19.txt` |
+| 缺口 | 186 = 114 条步骤/case 证据「实际退出 1」+ 67 条 AC 的 unittest 目标还不存在（`E_AC_UNREACHABLE`）+ 5 条 AC 判据（`prompts/review.md` 缺、4 条人工记录缺）——全是未施工 | `dispatch/DRW-0016/rev3/m6-gaps-after19.txt` |
 | 测试 | 全量 **2530 tests OK**（含此前两条 EP-02 红） | `dispatch/DRW-0016/rev4/verify-sup-full.log` |
 | 其他门禁 | `plan --check`／`review_debt check`／`claims check`／`doctor`／`registry rebuild --check`（108 条与账本一致）全 exit 0 | 各自命令 |
 | 评审债 | `REVIEW-DEBT.json` 21 条未清 + PRD rev31 的 6 条 open（RV-11…RV-16，含 RV-17 流程债） | `review_debt check` |
