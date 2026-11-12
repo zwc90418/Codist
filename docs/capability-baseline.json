@@ -1206,6 +1206,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "code:E_AC_CASE_UNPROVEN",
+      "claimed_by": "REQ-116",
+      "due": "M6",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
       "capability": "code:E_AC_NOT_EXECUTED",
       "claimed_by": "REQ-53",
       "due": "M4",
@@ -2263,6 +2270,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "code:E_STEP_CASE_UNKNOWN",
+      "claimed_by": "REQ-116",
+      "due": "M6",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
       "capability": "code:E_STEP_CMD_UNRESOLVED",
       "claimed_by": "REQ-43",
       "due": "M4",
@@ -2294,6 +2308,13 @@
       "capability": "code:E_STEP_NO_RUN",
       "claimed_by": "REQ-43",
       "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_STEP_RED_NOT_TEST",
+      "claimed_by": "REQ-117",
+      "due": "M6",
       "kind": "code",
       "owner": "supervisor"
     },
@@ -2389,6 +2410,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "code:E_WIRING_NEGATIVE_CODE_UNKNOWN",
+      "claimed_by": "REQ-43",
+      "due": "M6",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
       "capability": "code:E_WIRING_NO_E2E",
       "claimed_by": "REQ-43",
       "due": "M4",
@@ -2399,6 +2427,13 @@
       "capability": "code:E_WIRING_NO_NEGATIVE",
       "claimed_by": "REQ-43",
       "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_WIRING_NO_NEGATIVE_CODE",
+      "claimed_by": "REQ-43",
+      "due": "M6",
       "kind": "code",
       "owner": "supervisor"
     },
@@ -2436,10 +2471,17 @@
       "due": "M5B",
       "kind": "code",
       "owner": "supervisor"
+    },
+    {
+      "capability": "code:W_WIRING_NEGATIVE_REUSED",
+      "claimed_by": "REQ-43",
+      "due": "M6",
+      "kind": "code",
+      "owner": "supervisor"
     }
   ],
   "ratchet": {
-    "total": 348
+    "total": 354
   },
   "schema": "codist/capability-baseline@1"
 }

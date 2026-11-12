@@ -309,7 +309,11 @@ def _add_entry(block: dict, *, entry_id: str, task_id: str, authority: str,
         "to": authority,
         "negative_case": "坏参数返回 2",
         "e2e": {"cmd": invoke, "expect_exit": 0},
-        "negative": {"cmd": invoke + " --bad", "expect_exit": 2},
+        "negative": {
+            "cmd": invoke + " --bad",
+            "expect_exit": 2,
+            "error_code": "E_CMD_NOT_PORTABLE",
+        },
     })
 
 
@@ -455,7 +459,11 @@ def foreign_block(
     wiring = architecture["wiring"][0]
     wiring["to"] = authority
     wiring["e2e"] = {"cmd": command, "expect_exit": 0}
-    wiring["negative"] = {"cmd": command + " --bad", "expect_exit": 2}
+    wiring["negative"] = {
+        "cmd": command + " --bad",
+        "expect_exit": 2,
+        "error_code": "E_CMD_NOT_PORTABLE",
+    }
     # 换模块后只保留这一条边：base_block 为 demo.cli 补的可达边在这里已无意义。
     architecture["wiring"] = [wiring]
     upgrade_to_v7(block)

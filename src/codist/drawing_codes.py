@@ -502,6 +502,37 @@ DRAWING_CODES: dict[str, Code] = {
         "里补上该 REQ，或在评审里说明为何无组件承载",
         severity="warn",
     ),
+    # §8.22 M6 判据增量（@7 起）
+    "E_STEP_RED_NOT_TEST": Code(
+        "把 red 步改成真测试：run.cmd 用 {python} -m unittest <测试> 或 tests/ 探针，"
+        "expect_exit 非 0，expect 点名 AssertionError / assert / self.assert / "
+        "test_* 方法名之一；跑一次 CLI 看退出码不算红。"
+        "本条只约束形式：命令里的目标是否存在由 E_CREATED_COVERAGE 与收口执行判"
+    ),
+    "E_WIRING_NO_NEGATIVE_CODE": Code(
+        "给每条 wiring 的 negative 补 error_code：写这条负例真实返回、"
+        "且在 DRAWING_CODES 闭集里的拒绝码；只判码在闭集里，"
+        "不执行命令证明它真返回这个码"
+    ),
+    "E_WIRING_NEGATIVE_CODE_UNKNOWN": Code(
+        "把 negative.error_code 改成 DRAWING_CODES 闭集里的码；"
+        "闭集外的码不算绑定，先登记码或改回真实返回的码"
+        "（只判码在闭集里，不执行命令证明它真返回这个码）"
+    ),
+    "W_WIRING_NEGATIVE_REUSED": Code(
+        "两条 to 不同的 wiring 不要复用同一条 negative.cmd：换一条能区分这两条边的输入；"
+        "确实只能共用时在 negative_case 里写「同一条命令」或 shared-by-design 说明理由",
+        severity="warn",
+    ),
+    "E_AC_CASE_UNPROVEN": Code(
+        "在证明该 case 的步骤 expect 里点名 `AC-xx/cN`（/ 或空格分隔，大小写不敏感）；"
+        "每个 cases 型 AC 的每个 case 都要有本任务某一步点名。"
+        "本条只判 expect 是否点名，该步是否真的执行这条 case 由收口执行与 E_AC_NOT_EXECUTED 判"
+    ),
+    "E_STEP_CASE_UNKNOWN": Code(
+        "expect 里点名的 case 必须属于本任务 traces.ac_refs 认领的 AC 且真实存在；"
+        "改成本任务认领的 case，或把该 AC 加进本任务 traces"
+    ),
 }
 
 # 码表九组（存量 8.1–8.9 与 DRW-0002 的 8.10–8.15）；顺序即文档顺序。
@@ -578,6 +609,10 @@ _GROUPED_CODES: tuple[tuple[str, tuple[str, ...]], ...] = (
      ("E_STEP_INTENT", "E_DELIVERABLE_INDEX", "E_CREATED_COVERAGE",
       "E_TECH_SUBSET", "E_WIRING_UNREACHABLE", "E_TRIGGER_UNKNOWN",
       "E_ARCH_REQ_UNREADABLE", "E_ARCH_PRD_MISMATCH", "W_ARCH_REQ_UNCOVERED")),
+    ("8.22 M6 判据增量（@7 起）",
+     ("E_STEP_RED_NOT_TEST", "E_WIRING_NO_NEGATIVE_CODE",
+      "E_WIRING_NEGATIVE_CODE_UNKNOWN", "W_WIRING_NEGATIVE_REUSED",
+      "E_AC_CASE_UNPROVEN", "E_STEP_CASE_UNKNOWN")),
 )
 CODE_GROUPS: dict[str, str] = {
     code: group for group, codes in _GROUPED_CODES for code in codes
@@ -595,6 +630,7 @@ _OWNER_BY_GROUP = {
     "8.19 设计链（M4.2）": "M4.2（A2）",
     "8.20 运行断言与存量债务（M4.3）": "M4.3（A3）",
     "8.21 M5B 静态规则（REQ-117…123，@7 起）": "DRW-0017/T01",
+    "8.22 M6 判据增量（@7 起）": "M6（A+B）",
 }
 # 归属任务：存量码记交付它的那张图，本图新码记具体任务。
 CODE_OWNERS: dict[str, str] = {

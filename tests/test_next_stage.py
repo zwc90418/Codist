@@ -241,14 +241,14 @@ class StageBoundaryTest(unittest.TestCase):
         self.assertNotIn("T02", action)
         self.assertNotIn("T02", local_action)
 
-    def test_real_root_starts_the_m5c_drawing_after_rev30(self) -> None:
-        """M5C 图纸已注册（seq226）后，真实根进入派工：DRW-0018/T01。"""
+    def test_real_root_starts_the_m6_drawing_after_m5c_closed(self) -> None:
+        """M5C 收口（seq229）后，真实根进入 M6 派工：DRW-0016/T01。"""
         facts = next_cli.collect_facts(ROOT)
-        self.assertEqual(facts["milestone"], "M5C")
+        self.assertEqual(facts["milestone"], "M6")
         self.assertEqual(next_model.select_stage(facts), "dispatch")
         self.assertEqual(next_cli._local_stage(facts), "dispatch")
         document = next_model.preflight_document(facts)
-        self.assertIn("DRW-0018/T01", document["action"])
+        self.assertIn("DRW-0016/T01", document["action"])
         self.assertTrue(document["blocked_by"])
 
 

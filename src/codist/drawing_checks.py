@@ -63,6 +63,7 @@ from .ownership import handover_entries, modules_of, registered_ids
 from .plan_model import SkipStateError, fold_skips
 
 __all__ = [
+    "check_ac_case_coverage",
     "check_all",
     "check_architecture",
     "check_artifacts",
@@ -76,6 +77,7 @@ __all__ = [
     "check_traces",
     "check_triggers",
     "check_wiring",
+    "check_wiring_negative_codes",
     "check_wiring_reachable",
     "run_checks",
 ]
@@ -116,7 +118,11 @@ def run_checks(
 
     ``@7`` 起再加六条静态规则（REQ-117…123）：步骤红绿意图、交付物生产索引、
     创建覆盖、技术选型子集、接线可达、触发器闭集。六条都只在 ``@7`` 生效，
-    ``@1``–``@6`` 只读兼容、不回溯判已注册图。
+    ``@1``–``@6`` 只读兼容、不回溯判已注册图。M6 再叠加三条 @7 增量：
+    red 必须是真测试（``E_STEP_RED_NOT_TEST``）、wiring 负例必须绑错误码
+    （``E_WIRING_NO_NEGATIVE_CODE`` / ``E_WIRING_NEGATIVE_CODE_UNKNOWN`` /
+    ``W_WIRING_NEGATIVE_REUSED``）、每条 AC 的每个 case 必须被本任务某步点名
+    （``E_AC_CASE_UNPROVEN`` / ``E_STEP_CASE_UNKNOWN``）。
     """
     version = (
         as_if_version if as_if_version is not None else schema_version(block.get("schema"))
@@ -136,6 +142,9 @@ def run_checks(
     check_tech_subset(block, findings, version=version, root=root)
     check_wiring_reachable(block, findings, version=version)
     check_triggers(block, findings, version=version)
+    # M6 的 @7 增量：wiring 负例绑错误码；每条 AC 的每个 case 必须被本任务某步点名。
+    check_wiring_negative_codes(block, findings, version=version)
+    check_ac_case_coverage(block, prd_block, findings, version=version)
     check_task_contracts(
         block,
         findings,
@@ -258,6 +267,8 @@ def check_steps(
             run_ids.add(run["id"])
             _check_portable(run.get("cmd"), f"/tasks/{position}/steps/{offset}/run/cmd", findings)
             _check_red_step(step, run, position, offset, findings)
+            if resolved is not None and resolved >= 7:
+                _check_red_is_test(step, run, position, offset, findings)
         _check_done_when(task.get("done_when"), run_ids, position, findings)
     _check_commands(block, findings)
     _check_forbidden(block.get("forbidden"), findings)
@@ -1546,6 +1557,213 @@ def check_triggers(
             )
 
 
+# --------------------------------------------------------------------------- #
+# M6 判据（@7 起）：wiring 负例绑错误码；每条 AC case 必须被步骤点名
+# --------------------------------------------------------------------------- #
+
+#: 复用同一条 ``negative.cmd`` 时允许的显式说明字样（只认字面，不做语义判定）。
+NEGATIVE_REUSE_MARKERS = ("同一条命令", "shared-by-design")
+
+#: ``expect`` 里点名 case 的形态：``AC-149/c2`` 或 ``AC-149 c2``，大小写不敏感。
+#: case id 只认 ``cN``（PRD 的 ``verify.cases[].id`` 就是 ``c1``、``c2``…），
+#: 这样 ``AC-149 has ...`` 这类散文不会被误读成“点了一条 case”。
+#: 边界用**ASCII 标识符**而不是 ``\b``：``证明AC-149/c1`` / ``AC-149/c1通过`` 里
+#: 中文字符也是 Unicode 单词字符，``\b`` 会把这两种合法点名挡掉。
+_CASE_MENTION_RE = re.compile(
+    r"(?<![A-Za-z0-9_])(AC-\d+)\s*(?:/|\s)\s*(c\d+)(?![A-Za-z0-9_])",
+    re.IGNORECASE,
+)
+
+
+def _case_mentions(text: Any) -> list[tuple[str, str]]:
+    """``expect`` 文本 → ``[(AC-xx, cN)]``（AC 大写、case 小写，便于比对）。"""
+    if not is_str(text):
+        return []
+    return [
+        (ac_id.upper(), case_id.lower())
+        for ac_id, case_id in _CASE_MENTION_RE.findall(text)
+    ]
+
+
+def _reuse_explained(edge: dict[str, Any]) -> bool:
+    """``negative_case`` 是否显式说明“同一条命令能证明两条边”。"""
+    text = edge.get("negative_case")
+    return is_str(text) and any(marker in text for marker in NEGATIVE_REUSE_MARKERS)
+
+
+def check_wiring_negative_codes(
+    block: dict[str, Any],
+    findings: list[dict[str, str]],
+    *,
+    version: int | None = None,
+) -> None:
+    """M6：每条 wiring 的 ``negative`` 必须绑一个码表闭集里的 ``error_code``。
+
+    ``negative.cmd`` 只证明“某个坏输入被拒”，不证明它打到哪条边。绑 ``error_code``
+    后，负例才能与拒绝码对上；两条 ``to`` 不同的 wiring 复用**完全相同**的
+    ``negative.cmd`` 时给一条 ``W_WIRING_NEGATIVE_REUSED``（warning，不 block），
+    在任一条的 ``negative_case`` 里写「同一条命令」或 ``shared-by-design`` 即消警告。
+    缺 ``negative`` 整体仍由 ``E_WIRING_NO_NEGATIVE`` 报，本条不重复。只对 @7 生效。
+    """
+    if not _needs_v7(block, version):
+        return
+    groups: dict[str, list[tuple[int, dict[str, Any]]]] = {}
+    for index, edge in enumerate(items(arch_of(block).get("wiring"))):
+        negative = edge.get("negative")
+        if not is_dict(negative):
+            continue
+        path = f"/architecture/wiring/{index}/negative/error_code"
+        code = negative.get("error_code")
+        if not nonempty(code):
+            add(
+                findings,
+                "E_WIRING_NO_NEGATIVE_CODE",
+                path,
+                "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码",
+            )
+        elif code.strip() not in DRAWING_CODES:
+            add(
+                findings,
+                "E_WIRING_NEGATIVE_CODE_UNKNOWN",
+                path,
+                f"negative.error_code={code.strip()!r} 不在 DRAWING_CODES 闭集里；"
+                "写本图真实会返回的码",
+            )
+        command = negative.get("cmd")
+        if nonempty(command):
+            groups.setdefault(command.strip(), []).append((index, edge))
+    for command, members in groups.items():
+        if len({edge.get("to") for _index, edge in members}) < 2:
+            continue
+        if any(_reuse_explained(edge) for _index, edge in members):
+            continue
+        first = members[0][0]
+        indexes = [index for index, _edge in members]
+        add(
+            findings,
+            "W_WIRING_NEGATIVE_REUSED",
+            f"/architecture/wiring/{first}/negative/cmd",
+            f"wiring {indexes} 的 to 不同却复用同一条 negative.cmd（{command}）；"
+            "换一条能区分这两条边的输入，或在 negative_case 里写「同一条命令」/"
+            "shared-by-design 说明为什么这一条命令能同时证明两条边",
+        )
+
+
+def _ac_index(prd_block: Any) -> dict[str, dict[str, Any]]:
+    """``AC-xx``（大写）→ PRD 验收条目；重复 id 只取第一条。"""
+    result: dict[str, dict[str, Any]] = {}
+    if not is_dict(prd_block):
+        return result
+    for item in items(prd_block.get("acceptance")):
+        ac_id = item.get("ac_id")
+        if is_str(ac_id) and ac_id.upper() not in result:
+            result[ac_id.upper()] = item
+    return result
+
+
+def _verify_kind(ac: dict[str, Any]) -> Any:
+    verify = ac.get("verify")
+    return verify.get("kind") if is_dict(verify) else None
+
+
+def _case_ids(ac: dict[str, Any]) -> list[str]:
+    """``verify.kind=cases`` 的 case id 列表；非 cases 形态返回空。"""
+    if _verify_kind(ac) != "cases":
+        return []
+    verify = ac.get("verify")
+    verify = verify if is_dict(verify) else {}
+    return [
+        case["id"]
+        for case in items(verify.get("cases"))
+        if is_str(case.get("id"))
+    ]
+
+
+def _claimed_acs(task: dict[str, Any]) -> list[str]:
+    traces = task.get("traces")
+    values = traces.get("ac_refs") if is_dict(traces) else None
+    return [value for value in values if is_str(value)] if is_list(values) else []
+
+
+def _case_unknown_reason(
+    ac_norm: str,
+    case_norm: str,
+    claimed: set[str],
+    ac_index: dict[str, dict[str, Any]],
+) -> str | None:
+    """点名 ``AC-xx/cN`` 为什么不属于本任务；``None`` 表示合法或整条跳过。"""
+    ac = ac_index.get(ac_norm)
+    if ac is not None and _verify_kind(ac) == "manual":
+        return None  # manual 没有 cases：整条跳过，不判、不报
+    if ac_norm not in claimed:
+        return f"{ac_norm} 不是本任务认领的 AC（case 可能属于别的任务）"
+    if ac is None:
+        return f"{ac_norm} 在 PRD 里不存在"
+    if _verify_kind(ac) != "cases":
+        return f"{ac_norm} 的 verify.kind 不是 cases，没有 case {case_norm}"
+    known = {case_id.lower() for case_id in _case_ids(ac)}
+    if case_norm not in known:
+        return f"{ac_norm} 没有 case {case_norm}"
+    return None
+
+
+def check_ac_case_coverage(
+    block: dict[str, Any],
+    prd_block: Any,
+    findings: list[dict[str, str]],
+    *,
+    version: int | None = None,
+) -> None:
+    """M6：任务认领的每条 cases 型 AC，每个 case 都要被**本任务某一步的 expect** 点名。
+
+    正向：``traces.ac_refs`` 里的每条 AC，其 ``verify.kind=cases`` 的每个
+    ``cases[].id`` 必须出现在该任务某步的 ``expect`` 里，形态 ``AC-149/c2`` 或
+    ``AC-149 c2``（大小写不敏感）。缺哪条报 ``E_AC_CASE_UNPROVEN``，path 指到
+    ``/tasks/<i>/traces/ac_refs/<j>``。
+    反向：某步 ``expect`` 点名的 case 必须属于该任务认领的 AC 且真实存在，否则报
+    ``E_STEP_CASE_UNKNOWN``，path 指到该步 ``expect``。
+    ``verify.kind=manual``（没有 cases）的 AC 整条跳过：不判、不报。只对 @7 生效。
+    """
+    if not _needs_v7(block, version):
+        return
+    ac_index = _ac_index(prd_block)
+    for position, task in enumerate(tasks_of(block)):
+        task_id = task.get("task_id") if is_str(task.get("task_id")) else f"#{position}"
+        claimed = _claimed_acs(task)
+        claimed_norm = {ac_id.upper() for ac_id in claimed}
+        mentioned: set[tuple[str, str]] = set()
+        for offset, step in enumerate(items(task.get("steps"))):
+            for ac_norm, case_norm in _case_mentions(step.get("expect")):
+                mentioned.add((ac_norm, case_norm))
+                reason = _case_unknown_reason(ac_norm, case_norm, claimed_norm, ac_index)
+                if reason is None:
+                    continue
+                add(
+                    findings,
+                    "E_STEP_CASE_UNKNOWN",
+                    f"/tasks/{position}/steps/{offset}/expect",
+                    f"任务 {task_id} 的这步点名了 {ac_norm}/{case_norm}，但{reason}；"
+                    "expect 只能点名本任务认领且真实存在的 case",
+                )
+        for offset, ac_id in enumerate(claimed):
+            ac_norm = ac_id.upper()
+            ac = ac_index.get(ac_norm)
+            if ac is None:
+                continue  # E_TRACE_UNKNOWN 已报，这里不重复
+            if _verify_kind(ac) == "manual":
+                continue  # manual 整条跳过
+            for case_id in _case_ids(ac):
+                if (ac_norm, case_id.lower()) in mentioned:
+                    continue
+                add(
+                    findings,
+                    "E_AC_CASE_UNPROVEN",
+                    f"/tasks/{position}/traces/ac_refs/{offset}",
+                    f"任务 {task_id} 认领的 {ac_id} 的 case {case_id} 没有任何一步 expect 点名；"
+                    f"在证明它的步骤 expect 里写 `{ac_id}/{case_id}`",
+                )
+
+
 def _check_red_step(
     step: Any,
     run: dict[str, Any],
@@ -1570,6 +1788,53 @@ def _check_red_step(
             f"/tasks/{position}/steps/{offset}/expect",
             "intent=red 必须写 expect 说明失败原因，否则证明不了“原因匹配”",
         )
+
+
+#: REQ-117 的补充判据：red 必须是**测试命令**，不是“跑一次 CLI 看退出码”。
+#: 只认两种形态：``-m unittest``（含 ``tests.test_x.Case``）与 ``tests/``/``tests.``
+#: 开头的测试探针路径。这是**形式约束**：命令里写了 ``unittest`` 不代表目标存在或
+#: 真的断言了代码——目标可解析性由 ``E_CREATED_COVERAGE`` / 收口执行分别兜住。
+_RED_TEST_CMD_RE = re.compile(r"-m\s+unittest\b|(?:^|[\s=])tests[./]")
+#: red 的 ``expect`` 必须点名一条断言：``AssertionError`` / ``assert`` /
+#: ``self.assert*`` / 一个 ``test_*`` 方法名，四者之一。同样是形式约束。
+_RED_ASSERTION_RE = re.compile(r"assert|test_[A-Za-z0-9_]+", re.IGNORECASE)
+
+
+def _check_red_is_test(
+    step: Any,
+    run: dict[str, Any],
+    position: int,
+    offset: int,
+    findings: list[dict[str, str]],
+) -> None:
+    """``@7`` 起：``intent=red`` 必须是真红（测试命令 + 点名断言），不是入口负例。
+
+    入口负例（``{python} -m codist.ledger append --dry-run --event 坏夹具``）
+    只能证明 CLI 拒绝了一个坏输入；它不证明任何被测行为，不能当 red 收据。
+    本判据只看**形式**：``run.cmd`` 含 ``-m unittest`` 或 ``tests/``/``tests.``
+    探针路径，``expect`` 含 ``AssertionError``/``assert``/``test_*`` 之一。
+    目标是否真实存在、断言是否成立由 ``E_CREATED_COVERAGE`` 与收口执行负责。
+    """
+    if not is_dict(step) or step.get("intent") != "red":
+        return
+    path = f"/tasks/{position}/steps/{offset}/run"
+    problems: list[str] = []
+    raw = run.get("cmd")
+    # 去掉 shell 注释后再判：``{python} -m codist.foo # -m unittest`` 里的注释不执行。
+    command = _command_code(raw) if nonempty(raw) else ""
+    if not command or _RED_TEST_CMD_RE.search(command) is None:
+        problems.append(
+            "run.cmd 不是测试命令：必须含 `-m unittest` 或 `tests/`/`tests.` "
+            "测试探针；跑一次 CLI 看退出码不算红"
+        )
+    expect = step.get("expect")
+    if nonempty(expect) and _RED_ASSERTION_RE.search(expect) is None:
+        problems.append(
+            "expect 没有点名断言：必须含 AssertionError / assert / self.assert / "
+            "test_* 方法名之一，只写退出码不算证明"
+        )
+    if problems:
+        add(findings, "E_STEP_RED_NOT_TEST", path, "；".join(problems))
 
 
 def _check_done_when(

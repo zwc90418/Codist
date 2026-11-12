@@ -364,6 +364,20 @@ hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四
 | `E_ARCH_PRD_MISMATCH` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | PRD 正文/快照的 prd_hash 必须等于 ARCH.prd.hash 与 prd/REGISTRY.json 的登记；先 prd register 钉住版本再 arch register/check | DRW-0017/T01 |
 | `W_ARCH_REQ_UNCOVERED` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | 钉住的 PRD 里有 REQ 没有被任何组件的 req_refs 认领：在承载它的组件 req_refs 里补上该 REQ，或在评审里说明为何无组件承载 | DRW-0017/T01 |
 
+## 8.22 M6 判据增量（@7 起）
+
+> [!NOTE]
+> 三条增量只对 `codist/drawing@7` 生效；`@1`–`@6` 只读兼容、不回扫。它们把“刚好过门的最小图”堵住：red 必须是真测试、wiring 负例必须绑码表闭集里的拒绝码、每条 AC 的每个 case 必须被本任务某一步点名。`W_WIRING_NEGATIVE_REUSED` 是 warning 码（severity=warn），不改变退出码。
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_STEP_RED_NOT_TEST` | 8.22 M6 判据增量（@7 起） | 把 red 步改成真测试：run.cmd 用 {python} -m unittest <测试> 或 tests/ 探针，expect_exit 非 0，expect 点名 AssertionError / assert / self.assert / test_* 方法名之一；跑一次 CLI 看退出码不算红。本条只约束形式：命令里的目标是否存在由 E_CREATED_COVERAGE 与收口执行判 | M6（A+B） |
+| `E_WIRING_NO_NEGATIVE_CODE` | 8.22 M6 判据增量（@7 起） | 给每条 wiring 的 negative 补 error_code：写这条负例真实返回、且在 DRAWING_CODES 闭集里的拒绝码；只判码在闭集里，不执行命令证明它真返回这个码 | M6（A+B） |
+| `E_WIRING_NEGATIVE_CODE_UNKNOWN` | 8.22 M6 判据增量（@7 起） | 把 negative.error_code 改成 DRAWING_CODES 闭集里的码；闭集外的码不算绑定，先登记码或改回真实返回的码（只判码在闭集里，不执行命令证明它真返回这个码） | M6（A+B） |
+| `W_WIRING_NEGATIVE_REUSED` | 8.22 M6 判据增量（@7 起） | 两条 to 不同的 wiring 不要复用同一条 negative.cmd：换一条能区分这两条边的输入；确实只能共用时在 negative_case 里写「同一条命令」或 shared-by-design 说明理由 | M6（A+B） |
+| `E_AC_CASE_UNPROVEN` | 8.22 M6 判据增量（@7 起） | 在证明该 case 的步骤 expect 里点名 `AC-xx/cN`（/ 或空格分隔，大小写不敏感）；每个 cases 型 AC 的每个 case 都要有本任务某一步点名。本条只判 expect 是否点名，该步是否真的执行这条 case 由收口执行与 E_AC_NOT_EXECUTED 判 | M6（A+B） |
+| `E_STEP_CASE_UNKNOWN` | 8.22 M6 判据增量（@7 起） | expect 里点名的 case 必须属于本任务 traces.ac_refs 认领的 AC 且真实存在；改成本任务认领的 case，或把该 AC 加进本任务 traces | M6（A+B） |
+
 ## 9.1 账本
 
 | 码 | 组 | fix | 归属任务 |

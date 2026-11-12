@@ -137,7 +137,11 @@ def minimal_drawing(prd_block: dict | None = None, *, schema: str = "codist/draw
                     "to": DEMO_AUTHORITY,
                     "negative_case": "坏参数返回 2",
                     "e2e": {"cmd": "{python} -m codist.demo run", "expect_exit": 0},
-                    "negative": {"cmd": "{python} -m codist.demo run --bad", "expect_exit": 2},
+                    "negative": {
+                        "cmd": "{python} -m codist.demo run --bad",
+                        "expect_exit": 2,
+                        "error_code": "E_CMD_NOT_PORTABLE",
+                    },
                 }
             ],
         },
@@ -288,9 +292,15 @@ def upgrade_to_v7(block: dict, *, test_path: str = "tests/test_demo.py") -> dict
                         "id": next_wiring_id(wiring),
                         "from": f"entrypoint:{entrypoint['id']}",
                         "to": authority,
-                        "negative_case": "坏参数返回 2",
+                        "negative_case": f"只打到 {authority} 的坏输入返回 2",
                         "e2e": {"cmd": invoke, "expect_exit": 0},
-                        "negative": {"cmd": f"{invoke} --bad", "expect_exit": 2},
+                        "negative": {
+                            # 每条边的负例必须用能区分这条边的输入（M6）：同一个
+                            # ``--bad`` 不能既证明 CLI 边又证明 domain 边。
+                            "cmd": f"{invoke} --bad {module_id}",
+                            "expect_exit": 2,
+                            "error_code": "E_CMD_NOT_PORTABLE",
+                        },
                     }
                 )
     return block
@@ -428,6 +438,10 @@ def two_task_drawing(prd_block: dict | None = None) -> dict:
         "to": "demo.late#run",
         "negative_case": "坏参数返回 2",
         "e2e": {"cmd": STRICT_ENTRY2_CMD, "expect_exit": 0},
-        "negative": {"cmd": "{python} -m codist.late run --bad", "expect_exit": 2},
+        "negative": {
+            "cmd": "{python} -m codist.late run --bad",
+            "expect_exit": 2,
+            "error_code": "E_CMD_NOT_PORTABLE",
+        },
     })
     return block

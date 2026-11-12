@@ -126,21 +126,23 @@
         },
         "negative": {
           "cmd": "{python} -m codist.demo run --bad",
-          "expect_exit": 2
+          "expect_exit": 2,
+          "error_code": "E_CMD_NOT_PORTABLE"
         }
       },
       {
         "id": "W-02",
         "from": "entrypoint:EP-01",
         "to": "demo.cli#run",
-        "negative_case": "坏参数返回 2",
+        "negative_case": "只打到 demo.cli#run 的坏输入返回 2",
         "e2e": {
           "cmd": "{python} -m codist.demo run",
           "expect_exit": 0
         },
         "negative": {
-          "cmd": "{python} -m codist.demo run --bad",
-          "expect_exit": 2
+          "cmd": "{python} -m codist.demo run --bad demo.cli",
+          "expect_exit": 2,
+          "error_code": "E_CMD_NOT_PORTABLE"
         }
       },
       {
@@ -154,7 +156,8 @@
         },
         "negative": {
           "cmd": "{python} -m codist.demo repair --bad",
-          "expect_exit": 2
+          "expect_exit": 2,
+          "error_code": "E_CMD_NOT_PORTABLE"
         }
       }
     ],
@@ -361,7 +364,7 @@
   "confirmation": {
     "by": "operator",
     "at": "2026-11-05T00:00:00.000Z",
-    "drawing_hash": "72e951f76a98fe31745818614701e6612b0969df660b20b63d3cfc94e837a25f"
+    "drawing_hash": "e09b7779bfc8dd25191d8a444e419cf0517dfb4f701baa03250bd9bc51bf6682"
   }
 }
 ```

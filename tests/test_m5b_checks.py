@@ -152,9 +152,13 @@ def _clean_at7_block() -> dict:
             "id": "W-02",
             "from": "demo.cli#run",
             "to": DEMO_AUTHORITY,
-            "negative_case": "坏参数返回 2",
+            "negative_case": "只打到 domain 的坏输入返回 2",
             "e2e": {"cmd": "{python} -m codist.demo run", "expect_exit": 0},
-            "negative": {"cmd": "{python} -m codist.demo run --bad", "expect_exit": 2},
+            "negative": {
+                "cmd": "{python} -m codist.demo run --value bad",
+                "expect_exit": 2,
+                "error_code": "E_CMD_NOT_PORTABLE",
+            },
         }
     )
     block["confirmation"]["drawing_hash"] = drawing_hash(block)

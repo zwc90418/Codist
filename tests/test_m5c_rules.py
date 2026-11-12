@@ -25,7 +25,14 @@ from unittest import mock
 
 from codist import drawing
 from codist.declarations import drawing_hash, register_check
-from codist.drawing_checks import check_created_coverage, check_steps, check_tech_subset
+from codist.drawing_checks import (
+    check_ac_case_coverage,
+    check_created_coverage,
+    check_steps,
+    check_tech_subset,
+    check_wiring_negative_codes,
+    run_checks,
+)
 from codist.drawing_schema import check_structure
 from codist.ledger_store import Ledger
 
@@ -759,6 +766,451 @@ class SchemaPromotion(unittest.TestCase):
             ),
             [],
         )
+
+
+# --------------------------------------------------------------------------- #
+# M6 判据增量：red 真测试 / wiring 负例绑码 / AC case 证据（只对 @7 生效）
+# --------------------------------------------------------------------------- #
+
+
+def _evidence_step(
+    n: int,
+    cmd: str,
+    *,
+    intent: str = "green",
+    expect: str = "tests.test_demo 退出 0",
+    expect_exit: int = 0,
+) -> dict:
+    return {
+        "n": n,
+        "do": f"第 {n} 步",
+        "intent": intent,
+        "expect": expect,
+        "run": {"id": f"C-{n:02d}", "cmd": cmd, "expect_exit": expect_exit},
+    }
+
+
+def _steps_block(steps: list[dict], *, version: int = 7) -> dict:
+    return {
+        "schema": f"codist/drawing@{version}",
+        "tasks": [
+            {
+                "task_id": "T01",
+                "steps": steps,
+                "done_when": {
+                    "evidence": [step["run"]["id"] for step in steps],
+                    "fail": ["退出 0 但没有断言"],
+                },
+            }
+        ],
+    }
+
+
+def _step_code(
+    steps: list[dict], *, version: int = 7, code: str = "E_STEP_RED_NOT_TEST"
+) -> list[dict[str, str]]:
+    findings: list[dict[str, str]] = []
+    check_steps(_steps_block(steps, version=version), findings, version=version)
+    return [item for item in findings if item["code"] == code]
+
+
+def _wiring_edge(
+    index: int,
+    to: str,
+    cmd: str,
+    *,
+    error_code: str | None = "E_CMD_NOT_PORTABLE",
+    negative_case: str = "坏参数返回 2",
+) -> dict:
+    negative: dict = {"cmd": cmd, "expect_exit": 2}
+    if error_code is not None:
+        negative["error_code"] = error_code
+    return {
+        "id": f"W-{index:02d}",
+        "from": "entrypoint:EP-01",
+        "to": to,
+        "negative_case": negative_case,
+        "e2e": {"cmd": cmd.split(" --bad")[0], "expect_exit": 0},
+        "negative": negative,
+    }
+
+
+def _wiring_code(
+    wiring: list[dict], *, version: int = 7, code: str
+) -> list[dict[str, str]]:
+    block = {
+        "schema": f"codist/drawing@{version}",
+        "architecture": {"wiring": wiring},
+    }
+    findings: list[dict[str, str]] = []
+    check_wiring_negative_codes(block, findings, version=version)
+    return [item for item in findings if item["code"] == code]
+
+
+def _ac(ac_id: str, cases: tuple[str, ...] = ("c1", "c2"), *, kind: str = "cases") -> dict:
+    verify: dict = {"kind": kind}
+    if kind == "cases":
+        verify["cases"] = [
+            {
+                "id": case_id,
+                "cmd": f"{{python}} -m unittest tests.test_x.Case.test_{case_id}",
+            }
+            for case_id in cases
+        ]
+    return {"ac_id": ac_id, "verify": verify}
+
+
+def _ac_task(
+    expects: list[str], *, ac_refs: tuple[str, ...] = ("AC-149",), task_id: str = "T01"
+) -> dict:
+    return {
+        "task_id": task_id,
+        "steps": [
+            _evidence_step(index + 1, "{python} -m unittest tests.test_x", expect=text)
+            for index, text in enumerate(expects)
+        ],
+        "traces": {"ac_refs": list(ac_refs)},
+    }
+
+
+def _case_code(
+    tasks: list[dict],
+    acceptance: list[dict],
+    *,
+    version: int = 7,
+    code: str,
+) -> list[dict[str, str]]:
+    block = {"schema": f"codist/drawing@{version}", "tasks": tasks}
+    findings: list[dict[str, str]] = []
+    check_ac_case_coverage(
+        block, {"acceptance": acceptance}, findings, version=version
+    )
+    return [item for item in findings if item["code"] == code]
+
+
+class StepEvidenceContract(unittest.TestCase):
+    """M6 三条增量：只对 ``@7`` 生效；每条都有能证明“回退实现就红”的反例。"""
+
+    # ---- 判据一：red 必须是真测试 -----------------------------------------
+    def test_red_cli_negative_rejected(self) -> None:
+        """反例：跑一次 CLI、只等 exit 2 的“red”不是红。"""
+        findings = _step_code(
+            [
+                _evidence_step(
+                    1,
+                    "{python} -m codist.ledger append --dry-run --event bad.json",
+                    intent="red",
+                    expect="退出 2 且首行是 E_LEDGER_MISSING",
+                    expect_exit=2,
+                )
+            ]
+        )
+        self.assertEqual(
+            [item["path"] for item in findings], ["/tasks/0/steps/0/run"]
+        )
+        self.assertIn("测试命令", findings[0]["message"])
+
+    def test_red_unittest_with_assertion_accepted(self) -> None:
+        """正例：``-m unittest`` + ``AssertionError`` 的 red 放行；``tests/`` 探针也认。"""
+        accepted = [
+            _evidence_step(
+                1,
+                "{python} -m unittest tests.test_demo.DemoCase.test_c1",
+                intent="red",
+                expect="AssertionError: test_c1 尚未实现",
+                expect_exit=1,
+            ),
+            _evidence_step(
+                2,
+                "{python} tests/red/t01/probe.py",
+                intent="red",
+                expect="self.assert 失败：assert 0 == 1",
+                expect_exit=1,
+            ),
+        ]
+        self.assertEqual(_step_code(accepted), [])
+
+    def test_red_without_assertion_rejected(self) -> None:
+        """反例：命令是 unittest、但 ``expect`` 只写退出码，也不算点名了断言。"""
+        findings = _step_code(
+            [
+                _evidence_step(
+                    1,
+                    "{python} -m unittest tests.test_demo",
+                    intent="red",
+                    expect="退出 1",
+                    expect_exit=1,
+                )
+            ]
+        )
+        self.assertEqual(
+            [item["path"] for item in findings], ["/tasks/0/steps/0/run"]
+        )
+        self.assertIn("断言", findings[0]["message"])
+
+    def test_red_rule_is_v7_only(self) -> None:
+        """``@6`` 的同一块不判（``@7`` 的判据不能回扫已注册图）。"""
+        legacy = [
+            _evidence_step(
+                1,
+                "{python} -m codist.ledger append --dry-run --event bad.json",
+                intent="red",
+                expect="退出 2",
+                expect_exit=2,
+            )
+        ]
+        self.assertEqual(_step_code(legacy, version=6), [])
+        # 不显式传 version 时也必须从 schema 推出 @6：门控不能只挂在调用方参数上。
+        derived: list[dict[str, str]] = []
+        check_steps(_steps_block(legacy, version=6), derived)
+        self.assertNotIn(
+            "E_STEP_RED_NOT_TEST", [item["code"] for item in derived]
+        )
+
+    # ---- 判据二：wiring 负例必须绑错误码 ---------------------------------
+    def test_wiring_negative_requires_error_code(self) -> None:
+        """反例：负例缺 ``error_code`` → ``E_WIRING_NO_NEGATIVE_CODE``。"""
+        findings = _wiring_code(
+            [_wiring_edge(1, "demo#a", "{python} -m codist.demo run --bad", error_code=None)],
+            code="E_WIRING_NO_NEGATIVE_CODE",
+        )
+        self.assertEqual(
+            [item["path"] for item in findings],
+            ["/architecture/wiring/0/negative/error_code"],
+        )
+
+    def test_wiring_negative_unknown_code_rejected(self) -> None:
+        """反例：``error_code`` 不在 ``DRAWING_CODES`` 闭集里 → 未知码。"""
+        findings = _wiring_code(
+            [
+                _wiring_edge(
+                    1,
+                    "demo#a",
+                    "{python} -m codist.demo run --bad",
+                    error_code="E_MADE_UP",
+                )
+            ],
+            code="E_WIRING_NEGATIVE_CODE_UNKNOWN",
+        )
+        self.assertEqual(
+            [item["path"] for item in findings],
+            ["/architecture/wiring/0/negative/error_code"],
+        )
+        self.assertIn("E_MADE_UP", findings[0]["message"])
+
+    def test_wiring_negative_reuse_warns_then_explanation_silences(self) -> None:
+        """不同 ``to`` 复用同一条 ``negative.cmd`` → 一条 warning；说明后消失。"""
+        command = "{python} -m codist.demo run --bad"
+        wiring = [
+            _wiring_edge(1, "demo#a", command),
+            _wiring_edge(2, "demo#b", command),
+        ]
+        findings = _wiring_code(wiring, code="W_WIRING_NEGATIVE_REUSED")
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["severity"], "warn")
+        self.assertEqual(
+            findings[0]["path"], "/architecture/wiring/0/negative/cmd"
+        )
+
+        wiring[0]["negative_case"] = "同一条命令：两条边在同一个 CLI 解析器前被拒"
+        self.assertEqual(
+            _wiring_code(wiring, code="W_WIRING_NEGATIVE_REUSED"), []
+        )
+        wiring[0]["negative_case"] = "shared-by-design：两条边共用同一解析器"
+        self.assertEqual(
+            _wiring_code(wiring, code="W_WIRING_NEGATIVE_REUSED"), []
+        )
+
+        # 不是“复用”：同 to，或换了能区分两条边的输入，都不告警。
+        self.assertEqual(
+            _wiring_code(
+                [
+                    _wiring_edge(1, "demo#a", command),
+                    _wiring_edge(2, "demo#a", command),
+                ],
+                code="W_WIRING_NEGATIVE_REUSED",
+            ),
+            [],
+        )
+        self.assertEqual(
+            _wiring_code(
+                [
+                    _wiring_edge(1, "demo#a", command),
+                    _wiring_edge(
+                        2, "demo#b", "{python} -m codist.demo other --bad"
+                    ),
+                ],
+                code="W_WIRING_NEGATIVE_REUSED",
+            ),
+            [],
+        )
+
+    def test_wiring_negative_rule_is_v7_only(self) -> None:
+        """``@6`` 同块不判：缺 ``error_code`` 也不报。"""
+        edge = _wiring_edge(
+            1, "demo#a", "{python} -m codist.demo run --bad", error_code=None
+        )
+        self.assertEqual(
+            _wiring_code(
+                [edge], version=6, code="E_WIRING_NO_NEGATIVE_CODE"
+            ),
+            [],
+        )
+        # 不显式传 version 时从 schema 推出版本，同样是 @6 → 不判。
+        derived: list[dict[str, str]] = []
+        check_wiring_negative_codes(
+            {
+                "schema": "codist/drawing@6",
+                "architecture": {"wiring": [edge]},
+            },
+            derived,
+        )
+        self.assertEqual(derived, [])
+
+    def test_wiring_negative_valid_code_accepted(self) -> None:
+        """正例：闭集内的码不报缺码、也不报未知码。"""
+        edge = _wiring_edge(1, "demo#a", "{python} -m codist.demo run --bad")
+        for code in (
+            "E_WIRING_NO_NEGATIVE_CODE",
+            "E_WIRING_NEGATIVE_CODE_UNKNOWN",
+            "W_WIRING_NEGATIVE_REUSED",
+        ):
+            with self.subTest(code=code):
+                self.assertEqual(_wiring_code([edge], code=code), [])
+
+    # ---- 判据三：每条 AC 的每个 case 都要有一步点名 ----------------------
+    def test_ac_case_unproven_rejected(self) -> None:
+        """反例：认领了 cases 型 AC，却没有任何一步点名它的 case。"""
+        findings = _case_code(
+            [_ac_task(["tests.test_x 退出 0"])],
+            [_ac("AC-149", ("c1", "c2"))],
+            code="E_AC_CASE_UNPROVEN",
+        )
+        self.assertEqual(
+            [item["path"] for item in findings],
+            ["/tasks/0/traces/ac_refs/0", "/tasks/0/traces/ac_refs/0"],
+        )
+        joined = "\n".join(item["message"] for item in findings)
+        self.assertIn("c1", joined)
+        self.assertIn("c2", joined)
+
+    def test_ac_case_named_by_step_accepted(self) -> None:
+        """正例：``/`` 与空格两种分隔、大小写不敏感都算点名。"""
+        findings = _case_code(
+            [_ac_task(["ac-149/C1 断言通过", "AC-149 c2 断言通过"])],
+            [_ac("AC-149", ("c1", "c2"))],
+            code="E_AC_CASE_UNPROVEN",
+        )
+        self.assertEqual(findings, [])
+
+    def test_ac_case_mention_ascii_boundary_accepts_chinese_adjacent(self) -> None:
+        """中文紧邻也认：``证明AC-149/c1`` / ``AC-149/c2通过`` 不能被 ``\\b`` 挡掉。"""
+        findings = _case_code(
+            [_ac_task(["证明AC-149/c1", "退出 0；AC-149/c2通过"])],
+            [_ac("AC-149", ("c1", "c2"))],
+            code="E_AC_CASE_UNPROVEN",
+        )
+        self.assertEqual(findings, [])
+        # 反向也要认：紧邻中文的未知 case 不能漏报。
+        unknown = _case_code(
+            [_ac_task(["退出 0；AC-149/c9不存在"])],
+            [_ac("AC-149", ("c1",))],
+            code="E_STEP_CASE_UNKNOWN",
+        )
+        self.assertEqual(len(unknown), 1)
+
+    def test_step_cannot_name_other_task_case(self) -> None:
+        """反例：步骤点名别的任务认领的 case → ``E_STEP_CASE_UNKNOWN``。"""
+        findings = _case_code(
+            [
+                _ac_task(["AC-150/c1 通过"], ac_refs=("AC-149",)),
+                _ac_task(["AC-150/c1 通过"], ac_refs=("AC-150",), task_id="T02"),
+            ],
+            [_ac("AC-149", ("c1", "c2")), _ac("AC-150", ("c1",))],
+            code="E_STEP_CASE_UNKNOWN",
+        )
+        self.assertEqual(
+            [item["path"] for item in findings],
+            ["/tasks/0/steps/0/expect"],
+        )
+        self.assertIn("AC-150", findings[0]["message"])
+
+    def test_step_cannot_name_unknown_case(self) -> None:
+        """反例：点名一条不存在的 case（或 AC）→ ``E_STEP_CASE_UNKNOWN``。"""
+        findings = _case_code(
+            [_ac_task(["AC-149/c9 通过", "AC-999/c1 通过"])],
+            [_ac("AC-149", ("c1", "c2"))],
+            code="E_STEP_CASE_UNKNOWN",
+        )
+        self.assertEqual(
+            [item["path"] for item in findings],
+            ["/tasks/0/steps/0/expect", "/tasks/0/steps/1/expect"],
+        )
+        self.assertIn("c9", findings[0]["message"])
+
+    def test_manual_ac_is_skipped(self) -> None:
+        """manual 形态（没有 cases）整条跳过：不判、不报；点名也不报。"""
+        manual = _ac("AC-149", kind="manual")
+        self.assertEqual(
+            _case_code(
+                [_ac_task(["AC-149/c1 通过"])],
+                [manual],
+                code="E_STEP_CASE_UNKNOWN",
+            ),
+            [],
+        )
+        self.assertEqual(
+            _case_code(
+                [_ac_task(["人工核对完成"])],
+                [manual],
+                code="E_AC_CASE_UNPROVEN",
+            ),
+            [],
+        )
+
+    def test_ac_case_rule_is_v7_only(self) -> None:
+        """``@6`` 同块不判：缺 case 点名也不报。"""
+        self.assertEqual(
+            _case_code(
+                [_ac_task(["tests.test_x 退出 0"])],
+                [_ac("AC-149", ("c1", "c2"))],
+                version=6,
+                code="E_AC_CASE_UNPROVEN",
+            ),
+            [],
+        )
+        # 不显式传 version 时从 schema 推出 @6 → 同样不判。
+        derived: list[dict[str, str]] = []
+        check_ac_case_coverage(
+            {
+                "schema": "codist/drawing@6",
+                "tasks": [_ac_task(["tests.test_x 退出 0"])],
+            },
+            {"acceptance": [_ac("AC-149", ("c1", "c2"))]},
+            derived,
+        )
+        self.assertEqual(derived, [])
+
+    def test_run_checks_reaches_wiring_and_case_checks(self) -> None:
+        """接入口证据：删掉 ``run_checks`` 里的两个调用，这条测试会红。"""
+        edge = {
+            "id": "W-01",
+            "from": "entrypoint:EP-01",
+            "to": "demo#run",
+            "negative_case": "坏参数返回 2",
+            "e2e": {"cmd": "{python} -m codist.demo run", "expect_exit": 0},
+            "negative": {"cmd": "{python} -m codist.demo run --bad", "expect_exit": 2},
+        }
+        block = {
+            "schema": "codist/drawing@7",
+            "architecture": {"wiring": [edge]},
+            "tasks": [_ac_task(["tests.test_x 退出 0"])],
+        }
+        findings: list[dict[str, str]] = []
+        run_checks(block, {"acceptance": [_ac("AC-149", ("c1",))]}, findings)
+        codes = {item["code"] for item in findings}
+        self.assertIn("E_WIRING_NO_NEGATIVE_CODE", codes)
+        self.assertIn("E_AC_CASE_UNPROVEN", codes)
 
 
 if __name__ == "__main__":  # pragma: no cover

@@ -135,6 +135,49 @@ codist plan --check
 7. `entrypoints` / `wiring`：每条接线要有 e2e + 反例
 8. `arch` pin：写 `{"id": "ARCH-0001", "revision": <已注册 rev>, "hash": "<已注册 hash>"}`
 
+### 写证据：red / wiring 负例 / case 点名（`@7` 起）
+
+三条机器判据会把「刚好过门的最小图」堵住：red 与 wiring 码、case 点名写错会被拒，复用只给 warning。
+
+- **red 必须是真测试**：先写会失败的测试或探针，`run.cmd` 含 `-m unittest`（或 `tests/` 探针），
+  `expect_exit` 非 0，`expect` 点名一条断言（`AssertionError` / `assert` / `self.assert` /
+  `test_*` 方法名）。拿 CLI 的「坏输入退出 2」当 red 会被 `E_STEP_RED_NOT_TEST` 拒：它只证明
+  CLI 拒绝了坏参数，不证明任何被测行为；`expect` 只写退出码也不算点名断言。
+- **wiring 负例要绑错误码**：每条 `negative` 写 `error_code`，值必须是 `DRAWING_CODES` 闭集里的码
+  （`E_WIRING_NO_NEGATIVE_CODE` / `E_WIRING_NEGATIVE_CODE_UNKNOWN`）；要用**能区分这条边**的输入，
+  两条 `to` 不同的边复用同一条 `negative.cmd` 会报 `W_WIRING_NEGATIVE_REUSED`（只是 warning，不阻断；
+  确实只能共用时，在 `negative_case` 里写「同一条命令」或 `shared-by-design` 说明理由）。
+- **每个 case 至少被本任务一步 `expect` 点名**：任务 `traces.ac_refs` 认领的每条
+  `verify.kind == "cases"` 的 AC，它的每个 `cases[].id` 都要被本任务某一步 `expect` 以
+  `AC-149/c2`（或 `AC-149 c2`，大小写不敏感）点名，否则报 `E_AC_CASE_UNPROVEN`；
+  点名的 case 必须属于本任务认领的 AC，否则 `E_STEP_CASE_UNKNOWN`。`manual` 型 AC（没有 cases）
+  整条跳过，不判、不报。
+
+正例（red + green 各一步，`expect` 点名真实调用边与 case 编号）：
+
+```json
+{"n": 1, "do": "先写红灯测试", "intent": "red",
+ "expect": "AssertionError: entrypoint:EP-01 的 AC-149/c2 坏输入被接受",
+ "run": {"id": "C-01", "cmd": "{python} -m unittest tests.test_x.Case.test_c2", "expect_exit": 1}}
+{"n": 2, "do": "实现后同一 case 转绿", "intent": "green",
+ "expect": "entrypoint:EP-01 的 AC-149/c2 通过，退出 0",
+ "run": {"id": "C-02", "cmd": "{python} -m unittest tests.test_x.Case.test_c2", "expect_exit": 0}}
+```
+
+（示例假设 `EP-01` 的 `invoke` 是 `{python} -m unittest tests.test_x.Case`；red 还要点名它打到的
+真实调用边（REQ-117），测试命令与入口必须是同一条边，不能各写各的。）
+
+反例（RUN6 那种最小图里的「red」）：
+
+```json
+{"n": 1, "do": "跑一次 CLI", "intent": "red", "expect": "退出 2",
+ "run": {"id": "C-01", "cmd": "{python} -m codist.ledger append --dry-run --event bad.json", "expect_exit": 2}}
+```
+
+→ `E_STEP_RED_NOT_TEST`：CLI 负例不是测试（不是 `unittest`/`tests/` 探针），`expect` 只写退出码
+也没点名断言；这条「red」不能证明 `AC-149/c2` 的任何行为（若没有其他步骤覆盖该 case，还会同时
+报 `E_AC_CASE_UNPROVEN`），所以那张图里 26 个 case 一个都没被证明。
+
 ```bat
 codist drawing check drawings/DRW-0001.md --stage list
 codist drawing check drawings/DRW-0001.md
