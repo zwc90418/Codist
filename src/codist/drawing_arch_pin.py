@@ -532,7 +532,17 @@ def check_impact_gate(
         drawing_closed=closed,
         now=now,
     ):
-        add(findings, "E_IMPACT_HOLD", "/architecture/arch", item["message"])
+        # 主 hold 统一映射到图纸路径；授权不可用的诊断（过期/坏形状/缺时钟）
+        # 保留原始 code 与 path，否则机器无法区分「授权过期」与「影响面本身」。
+        if item.get("code") == "E_IMPACT_HOLD":
+            add(findings, "E_IMPACT_HOLD", "/architecture/arch", item["message"])
+        else:
+            add(
+                findings,
+                item.get("code") or "E_IMPACT_HOLD",
+                item.get("path") or "/architecture/arch",
+                item["message"],
+            )
     if is_str(drawing_id) and is_int(revision):
         for item in review_placeholder.require_record(
             root,

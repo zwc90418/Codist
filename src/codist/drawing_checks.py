@@ -97,6 +97,7 @@ def run_checks(
     resolve_target: Callable[[str], Any] | None = None,
     root: str | Path = ".",
     advisories: list[str] | None = None,
+    now: str | None = None,
 ) -> None:
     """按“图 → 追溯 → 架构 → 接线 → 步骤”顺序执行全部语义检查。
 
@@ -148,7 +149,8 @@ def run_checks(
     )
     # REQ-98 / REQ-100：影响面 hold、评审占位、复验债务（只在生效点之后判）。
     check_impact_gate(
-        block, findings, root=root, events=ledger_events, as_if_version=version
+        block, findings, root=root, events=ledger_events, as_if_version=version,
+        now=now,
     )
     if version is not None and version >= 3:
         check_deliverable_trace(block, prd_block, findings, resolve_target=resolve_target)

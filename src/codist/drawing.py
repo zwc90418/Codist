@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
+from .arch_impact import clock_arg, now_iso
 from .canonical import sha256_hex
 from .declarations import register_check
 from .drawing_checks import reopen_state, run_checks
@@ -668,6 +669,7 @@ def validate_machine(
     root: str | Path = ".",
     strict: bool = True,
     advisories: list[str] | None = None,
+    now: str | None = None,
 ) -> list[dict[str, str]]:
     """校验机器块。
 
@@ -720,6 +722,7 @@ def validate_machine(
         resolve_target=test_target_resolver(root),
         root=root,
         advisories=advisories,
+        now=now,
     )
     if strict:
         findings.extend(_unreachable_ac_findings(block, prd_block, root))
@@ -893,11 +896,14 @@ def check_file(
     require_checks: bool = False,
     strict: bool = True,
     advisories: list[str] | None = None,
+    now: str | None = None,
 ) -> list[dict[str, str]]:
     """读一份图纸并校验；full 通过后在写者锁内落事件、产物与 registry。
 
     ``strict`` 直接传给 :func:`validate_machine`（REQ-64 的严格门，默认开）。
     ``advisories`` 收集 RUN-DEBT 豁免提示行（stdout 提示，不是 finding）。
+    ``now`` 是判定入口注入的时钟（``drawing check --now``；CLI 缺省取系统时钟），
+    沿 ``validate_machine → run_checks → check_impact_gate → check_hold`` 传下去。
     """
     block, parse_findings = read_document(path)
     if block is None or parse_findings:
@@ -925,6 +931,7 @@ def check_file(
             root=root,
             strict=strict,
             advisories=advisories,
+            now=now,
         )
 
     prd_block, prd_findings = read_prd_block(root, block)
@@ -959,6 +966,7 @@ def check_file(
             root=root,
             strict=strict,
             advisories=advisories,
+            now=now,
         )
         findings = prd_findings + findings
         # 差集门只对“新 revision”判：同一 (id, rev, hash) 的重复校验是幂等重放，
@@ -1796,6 +1804,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     check.add_argument("--root", default=".", help="项目根目录（registry / 产物相对它定位）")
     check.add_argument(
+        "--now", default=None, type=clock_arg,
+        help="判定时钟（带时区 ISO-8601）；缺省取系统时钟",
+    )
+    check.add_argument(
         "--strict",
         action=argparse.BooleanOptionalAction,
         default=True,
@@ -1985,6 +1997,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.file, stage=args.stage, root=args.root,
             require_checks=args.require_checks, strict=args.strict,
             advisories=advisories,
+            now=args.now if args.now is not None else now_iso(),
         )
     except LedgerBusy as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)

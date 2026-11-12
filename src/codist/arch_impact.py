@@ -80,6 +80,21 @@ def is_iso_at(value: Any) -> bool:
     return parsed.tzinfo is not None
 
 
+def now_iso() -> str:
+    """判定入口的**唯一**缺省时钟：带时区的系统时间。
+
+    只由 CLI 在调用判定入口前取一次；domain 不自行读系统时钟（R22 / REQ-98）。
+    """
+    return datetime.now().astimezone().isoformat()
+
+
+def clock_arg(value: str) -> str:
+    """CLI ``--now`` 的解析器：非法值直接报 usage 错误，不静默回退系统时钟。"""
+    if not is_iso_at(value):
+        raise ValueError(f"--now {value!r} 不是带时区的 ISO-8601 时间串")
+    return value
+
+
 # --------------------------------------------------------------------------- #
 # 记录：路径、加载、"最新一条"
 # --------------------------------------------------------------------------- #
@@ -1443,6 +1458,10 @@ def point_verdict(
             hold.extend(_grant_miss_findings(
                 root, wanted=wanted, task=task, drawing_id=drawing_id, now=now,
             ))
+        else:
+            # 被挡住时把「授权为什么用不了」（过期/坏形状/缺时钟）一并报出：
+            # 它只解释这次 hold，不放行任何东西。
+            hold.extend(decision["grant_findings"])
     return {"hold": hold, "gate": gate, "grant": grant, "level": level,
             "milestones": wanted}
 

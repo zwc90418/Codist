@@ -26,6 +26,13 @@ from .canonical import prd_digest, prd_hash
 from .drawing_schema import drawing_hash
 
 
+class _Parser(argparse.ArgumentParser):
+    """用法错误返回 3（与 ``check`` 的判据缺口 2 区分）。"""
+
+    def error(self, message: str) -> None:
+        raise ValueError(message)
+
+
 def _split(value: str) -> list[str]:
     return [item.strip() for item in value.split(",") if item.strip()] if value else []
 
@@ -416,12 +423,12 @@ def _render_candidates(document: dict) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m codist.impact", description="影响面判定")
+    parser = _Parser(prog="python -m codist.impact", description="影响面判定")
     sub = parser.add_subparsers(dest="command", required=True)
 
     status = sub.add_parser("status", help="只读：当前对、等级、受影响集合、通道、hold")
     status.add_argument("--root", default=".")
-    status.add_argument("--now", default="")
+    status.add_argument("--now", default=None, type=arch_impact.clock_arg)
     status.add_argument("--json", action="store_true")
 
     diff = sub.add_parser("diff", help="两版 ARCH 的确定性 diff")
@@ -456,7 +463,7 @@ def main(argv: list[str] | None = None) -> int:
 
     check_parser = sub.add_parser("check", help="校验当前对的影响面记录")
     check_parser.add_argument("--root", default=".")
-    check_parser.add_argument("--now", default="")
+    check_parser.add_argument("--now", default=None, type=arch_impact.clock_arg)
     check_parser.add_argument("--json", action="store_true")
 
     candidates = sub.add_parser(
@@ -466,7 +473,12 @@ def main(argv: list[str] | None = None) -> int:
     candidates.add_argument("--root", default=".")
     candidates.add_argument("--json", action="store_true")
 
-    args = parser.parse_args(argv)
+    try:
+        args = parser.parse_args(argv)
+    except ValueError as exc:
+        parser.print_usage(sys.stderr)
+        print(f"E_USAGE: {exc}", file=sys.stderr)
+        return 3
     try:
         sys.stdout.reconfigure(encoding="utf-8")
     except (AttributeError, ValueError):
@@ -488,7 +500,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2 if problems else 0
 
     if args.command == "status":
-        document = arch_impact.status(root, now=args.now or None)
+        now = args.now if args.now is not None else arch_impact.now_iso()
+        document = arch_impact.status(root, now=now)
         if args.json:
             print(json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True))
             return 0
@@ -525,7 +538,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "check":
-        document, findings = check(root, now=args.now or None)
+        now = args.now if args.now is not None else arch_impact.now_iso()
+        document, findings = check(root, now=now)
         if args.json:
             print(json.dumps(findings, ensure_ascii=False, indent=2))
         else:

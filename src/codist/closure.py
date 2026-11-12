@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from . import (
-    checklist, closure_model, ledger_core, ledger_codes, ledger_store, ownership,
+    arch_impact, checklist, closure_model, ledger_core, ledger_codes, ledger_store, ownership,
     plan_model, prd_consistency,
 )
 from .canonical import sha256_hex
@@ -679,8 +679,18 @@ def _print_text(data: Mapping[str, Any], command: str, *, appended: bool = False
             print("未追加事件")
 
 
-def check(milestone: str, root: Path, as_json: bool = False) -> int:
-    data = _collect(Path(root).resolve(), milestone)
+def check(milestone: str, root: Path, as_json: bool = False,
+          now: str | None = None) -> int:
+    root = Path(root).resolve()
+    data = _collect(root, milestone)
+    # REQ-98 的「里程碑收口」阻塞点与 confirm 同源：check 也必须在报告里看到
+    # 影响面 hold；hold 只作为缺口出现，不进入证据摘要（check 与 confirm 的
+    # evidence_digest 仍按同一条口径计算）。
+    hold = _impact_hold_findings(root, milestone, now=now)
+    if hold:
+        rows = _hold_gap_rows(hold)
+        data["findings"] = list(data["findings"]) + rows
+        data["gaps"] = list(data["gaps"]) + rows
     if as_json:
         print(json.dumps(_public(data, "check"), ensure_ascii=False, indent=2, sort_keys=True))
     else:
@@ -724,14 +734,15 @@ def _report(data: Mapping[str, Any], command: str, as_json: bool, *,
         _print_text(data, command, appended=appended, idempotent=idempotent)
 
 
-def _impact_hold_findings(root: Path, milestone: str) -> list[dict[str, str]]:
+def _impact_hold_findings(
+    root: Path, milestone: str, now: str | None = None
+) -> list[dict[str, str]]:
     """REQ-98 的「里程碑收口」阻塞点：影响面 hold 挡住就不收口。
 
     只在生效点（账本里第一条 ``@3`` 的 ``arch.registered``）之后判；**账本读不了直接拒**
-    （把"读不到"当成"没生效"会让损坏账本一路放行）。
+    （把"读不到"当成"没生效"会让损坏账本一路放行）。``now`` 是判定入口注入的时钟
+    （CLI 缺省取系统时钟）；``None`` 时通道④的授权按不可用处理（fail-closed）。
     """
-    from . import arch_impact
-
     try:
         # 只验 seq 的读取面会让篡改过的 arch.registered 把"生效点"抹掉：用验证过的读取面。
         events = ledger_store.Ledger(root).verified_events()
@@ -741,11 +752,21 @@ def _impact_hold_findings(root: Path, milestone: str) -> list[dict[str, str]]:
         return [{"code": code, "severity": "block", "path": "/ledger",
                  "message": f"账本不可读（{detail}）：影响面无法判定，拒绝收口"}]
     return arch_impact.check_hold(
-        root, "milestone_close", events=events, milestone=milestone
+        root, "milestone_close", events=events, milestone=milestone, now=now
     )
 
 
-def confirm(milestone: str, root: Path, as_json: bool = False) -> int:
+def _hold_gap_rows(findings: Sequence[Mapping[str, str]]) -> list[dict[str, Any]]:
+    """把影响面 findings 投影成收口缺口行（只影响展示与退出码，不进证据摘要）。"""
+    return [
+        {"level": "L0", "gap": True, "code": item.get("code") or "E_IMPACT_HOLD",
+         "subject": "impact", "detail": item.get("message") or ""}
+        for item in findings
+    ]
+
+
+def confirm(milestone: str, root: Path, as_json: bool = False,
+            now: str | None = None) -> int:
     """收口：证据不变时幂等；证据变了就**追加**一条新 ``milestone.closed``。
 
     ``milestone.closed`` 是 append-only 历史：同一里程碑可以有多条，``check`` 只拿
@@ -753,7 +774,7 @@ def confirm(milestone: str, root: Path, as_json: bool = False) -> int:
     这样重收口（图升版/证据变化后）不必删旧事件，也不会把历史改写成“当前”。
     """
     root = Path(root).resolve()
-    hold = _impact_hold_findings(root, milestone)
+    hold = _impact_hold_findings(root, milestone, now=now)
     if hold:
         for item in hold:
             print(f"{item['code']} {item['path']}: {item['message']}", file=sys.stderr)
@@ -805,6 +826,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         command = subcommands.add_parser(name)
         command.add_argument("--milestone", required=True)
         command.add_argument("--root", default=".")
+        command.add_argument(
+            "--now", default=None, type=arch_impact.clock_arg,
+            help="判定时钟（带时区 ISO-8601）；缺省取系统时钟",
+        )
         command.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
@@ -817,10 +842,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if os.environ.get("CODIST_CLOSURE_NESTED") == "1":
         print("closure nested guard：证据复跑不递归收口")
         return 0
+    # 时钟只在判定入口取一次；domain 不读系统时钟。非法 --now 已在 argparse 里退 3。
+    now = args.now if args.now is not None else arch_impact.now_iso()
     try:
         if args.command == "check":
-            return check(args.milestone, Path(args.root), args.json)
-        return confirm(args.milestone, Path(args.root), args.json)
+            return check(args.milestone, Path(args.root), args.json, now=now)
+        return confirm(args.milestone, Path(args.root), args.json, now=now)
     except InputError as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
         _print_fix(exc.code, exc.detail)

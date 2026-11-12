@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from codist import arch_impact
+from codist import arch_impact, closure, drawing, impact
 
 from tests import design_chain_support as support
+from tests.support import ROOT
+from tests.test_m5b_checks import _at7_block_of, _clean_at7_root, _rewrite_at7
 
 NOW = "2026-11-06T00:00:00+08:00"
+EXPIRED = "2027-01-01T00:00:00+08:00"
 
 
 def codes(findings):
@@ -174,6 +180,281 @@ class ChannelTest(unittest.TestCase):
         grants, findings = arch_impact.active_grants(self.root, None)
         self.assertEqual(grants, [])
         self.assertIn("E_IMPACT_GRANT_SHAPE", codes(findings))
+
+
+def _closure_data(milestone: str = "M4") -> dict:
+    """``closure check`` 的最小可序列化数据；本组测试只验证影响面 hold 的接线。"""
+    return {
+        "milestone": milestone,
+        "findings": [],
+        "gaps": [],
+        "entries": [],
+        "digest": "0" * 64,
+        "content_digest": None,
+        "event": None,
+        "previous": {},
+        "deferred": {},
+        "red_control_flipped": [],
+        "self_skipped": [],
+        "counts": {"reqs": 0, "acs": 0, "task_evidence": 0, "ac_evidence": 0,
+                   "case_evidence": 0, "setup_evidence": 0},
+    }
+
+
+class ClockInjectionTest(unittest.TestCase):
+    """REQ-98 通道④：CLI 的 ``--now`` 必须真的传到 ``check_hold``。
+
+    判定入口缺省取系统时钟；domain 不自行读钟。``--now`` 非法是 usage 错误。
+    """
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        support.write_prd_history(self.root, revisions=(19,))
+        support.append_arch(self.root, support.arch_block(revision=4))
+        support.write_impact(self.root, level="minor", arch_rev=4,
+                             affected={"components": [], "modules": [],
+                                       "milestones": ["M4"], "drawings": []})
+
+    def closure_check(self, now: str) -> tuple[int, dict]:
+        output = io.StringIO()
+        with mock.patch.object(closure, "_collect", lambda *_a, **_k: _closure_data()):
+            with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+                code = closure.main(["check", "--milestone", "M4", "--root",
+                                     str(self.root), "--now", now, "--json"])
+        return code, json.loads(output.getvalue())
+
+    def closure_codes(self, now: str) -> set[str]:
+        code, document = self.closure_check(now)
+        if document.get("gaps") is None:  # pragma: no cover - 解析失败时直接暴露
+            self.fail(f"closure check 没有给出 JSON：code={code}")
+        return {item["code"] for item in document["gaps"]}
+
+    def test_unexpired_grant_removes_the_close_hold(self) -> None:
+        support.write_grant(self.root, milestones=["M4"])
+        code, document = self.closure_check(NOW)
+        self.assertEqual(code, 0, document)
+        self.assertEqual(document["gaps"], [])
+
+    def test_expired_grant_still_holds(self) -> None:
+        support.write_grant(self.root, milestones=["M4"])
+        codes = self.closure_codes(EXPIRED)
+        self.assertIn("E_IMPACT_HOLD", codes)
+        self.assertIn("E_IMPACT_GRANT_EXPIRED", codes)
+
+    def test_bad_grant_shape_still_holds_and_is_reported(self) -> None:
+        support.write_grant(self.root, capability_ref="", milestones=["M4"])
+        codes = self.closure_codes(NOW)
+        self.assertIn("E_IMPACT_HOLD", codes)
+        self.assertIn("E_IMPACT_GRANT_SHAPE", codes)
+
+    def test_no_grant_directory_keeps_the_old_verdict(self) -> None:
+        """没有 ``arch/grants/``：注入时钟不得放宽任何既有判据。"""
+        self.assertFalse((self.root / arch_impact.GRANT_DIR).exists())
+        with_now = arch_impact.check_hold(
+            self.root, "milestone_close", events=support.events(self.root),
+            milestone="M4", now=NOW,
+        )
+        without = arch_impact.check_hold(
+            self.root, "milestone_close", events=support.events(self.root),
+            milestone="M4",
+        )
+        self.assertEqual(support.codes(with_now), ["E_IMPACT_HOLD"])
+        self.assertEqual(support.codes(with_now), support.codes(without))
+        self.assertEqual(self.closure_codes(NOW), {"E_IMPACT_HOLD"})
+
+    def test_invalid_now_is_a_usage_error(self) -> None:
+        error = io.StringIO()
+        with contextlib.redirect_stderr(error):
+            code = closure.main(["check", "--milestone", "M4", "--now", "not-a-time"])
+        self.assertEqual(code, 3, error.getvalue())
+        self.assertIn("E_USAGE", error.getvalue())
+        self.assertFalse((self.root / arch_impact.GRANT_DIR).exists())
+
+    def test_check_and_confirm_take_the_default_clock_once(self) -> None:
+        support.write_grant(self.root, milestones=["M4"])
+        with mock.patch.object(arch_impact, "now_iso", return_value=NOW) as clock:
+            with mock.patch.object(closure, "_collect",
+                                   lambda *_a, **_k: _closure_data()), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(
+                    closure.main(["check", "--milestone", "M4", "--root",
+                                  str(self.root)]), 0)
+            self.assertEqual(clock.call_count, 1)
+        with mock.patch.object(arch_impact, "now_iso", return_value=NOW) as clock:
+            with mock.patch.object(closure, "_collect",
+                                   lambda *_a, **_k: _closure_data()), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(
+                    closure.main(["confirm", "--milestone", "M4", "--root",
+                                  str(self.root)]), 0)
+            self.assertEqual(clock.call_count, 1)
+
+    def test_confirm_blocks_before_collecting_evidence_when_expired(self) -> None:
+        support.write_grant(self.root, milestones=["M4"])
+        with mock.patch.object(closure, "_collect",
+                               side_effect=AssertionError("hold 必须在证据收集之前判")), \
+                contextlib.redirect_stderr(io.StringIO()):
+            code = closure.main(["confirm", "--milestone", "M4", "--root",
+                                 str(self.root), "--now", EXPIRED])
+        self.assertEqual(code, 2)
+
+    def test_impact_status_uses_the_default_clock(self) -> None:
+        support.write_grant(self.root, milestones=["M4"])
+        output = io.StringIO()
+        with mock.patch.object(arch_impact, "now_iso", return_value=NOW) as clock:
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(
+                    impact.main(["status", "--root", str(self.root), "--json"]), 0)
+            self.assertEqual(clock.call_count, 1)
+        document = json.loads(output.getvalue())
+        self.assertEqual([item["grant_id"] for item in document["grants"]], ["G-0001"])
+        self.assertTrue(next(item for item in document["channels"]
+                             if item["id"] == "④")["available"])
+
+    def test_impact_check_uses_default_and_explicit_clock(self) -> None:
+        support.write_grant(self.root, milestones=["M4"])
+        with mock.patch.object(arch_impact, "now_iso", return_value=NOW) as clock:
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(
+                    impact.main(["check", "--root", str(self.root), "--json"]), 0)
+            self.assertEqual(clock.call_count, 1)
+        # 显式有效时钟：不读系统时钟，授权仍可用。
+        with mock.patch.object(arch_impact, "now_iso", return_value=EXPIRED) as clock:
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(
+                    impact.main(["check", "--root", str(self.root), "--now", NOW,
+                                 "--json"]), 0)
+            self.assertEqual(clock.call_count, 0)
+        # 显式过期时钟：不读系统时钟，授权按过期处理。
+        output = io.StringIO()
+        with mock.patch.object(arch_impact, "now_iso", return_value=NOW) as clock:
+            with contextlib.redirect_stdout(output):
+                code = impact.main(["check", "--root", str(self.root),
+                                    "--now", EXPIRED, "--json"])
+            self.assertEqual(clock.call_count, 0)
+        self.assertEqual(code, 2)
+        self.assertIn("E_IMPACT_GRANT_EXPIRED",
+                      {item["code"] for item in json.loads(output.getvalue())})
+
+
+class DrawingClockInjectionTest(unittest.TestCase):
+    """图纸注册路径：``drawing check --now`` 同样传到 ``check_impact_gate``。"""
+
+    MODULES = (
+        {"id": "demo.domain", "layer": "domain", "path_prefix": "src/codist/demo",
+         "responsibility": "纯函数", "change_reason": "夹具模块"},
+        {"id": "demo.cli", "layer": "cli", "path_prefix": "src/codist/demo",
+         "responsibility": "入口", "change_reason": "夹具模块"},
+    )
+
+    def setUp(self) -> None:
+        self._root = _clean_at7_root()
+        self.root, self.path = self._root.__enter__()
+        self.addCleanup(lambda: self._root.__exit__(None, None, None))
+        arch = support.arch_block(revision=4,
+                                  modules=[dict(item) for item in self.MODULES])
+        installed = support.append_arch(self.root, arch)
+        block = _at7_block_of(self.path)
+        block["architecture"]["modules"] = [dict(item) for item in self.MODULES]
+        block["architecture"]["arch"] = {
+            "arch_id": "ARCH-0001", "revision": 4, "hash": installed["digest"],
+        }
+        _rewrite_at7(self.root, self.path, block)
+        support.write_impact(
+            self.root, level="minor", prd_rev=1, arch_rev=4,
+            affected={"components": [], "modules": ["demo.domain"],
+                      "milestones": ["M1"], "drawings": []},
+        )
+
+    def check_codes(self, now: str) -> list[str]:
+        findings = drawing.check_file(self.path, stage="list", root=self.root, now=now)
+        return support.codes(findings)
+
+    def cli_codes(self, stage: str, now: str) -> list[str]:
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(io.StringIO()):
+            drawing.main(["check", str(self.path), "--stage", stage, "--root",
+                          str(self.root), "--now", now, "--json"])
+        return support.codes(json.loads(output.getvalue()))
+
+    def test_grant_removes_the_drawing_hold_until_it_expires(self) -> None:
+        support.write_grant(self.root, drawings=["DRW-0001"], milestones=["M1"])
+        self.assertNotIn("E_IMPACT_HOLD", self.check_codes(NOW))
+        expired = self.check_codes(EXPIRED)
+        self.assertIn("E_IMPACT_HOLD", expired)
+        self.assertIn("E_IMPACT_GRANT_EXPIRED", expired)
+
+    def test_bad_grant_shape_keeps_the_hold_and_its_code(self) -> None:
+        support.write_grant(self.root, drawings=["DRW-0001"], milestones=["M1"],
+                            capability_ref="")
+        codes = self.check_codes(NOW)
+        self.assertIn("E_IMPACT_HOLD", codes)
+        self.assertIn("E_IMPACT_GRANT_SHAPE", codes)
+
+    def test_cli_list_and_full_branches_both_inject_the_clock(self) -> None:
+        support.write_grant(self.root, drawings=["DRW-0001"], milestones=["M1"])
+        for stage in ("list", "full"):
+            with self.subTest(stage=stage):
+                self.assertNotIn("E_IMPACT_HOLD", self.cli_codes(stage, NOW))
+                codes = self.cli_codes(stage, EXPIRED)
+                self.assertIn("E_IMPACT_HOLD", codes)
+                self.assertIn("E_IMPACT_GRANT_EXPIRED", codes)
+
+    def test_default_clock_is_taken_once_and_explicit_now_skips_it(self) -> None:
+        with mock.patch.object(drawing, "now_iso", return_value=NOW) as clock:
+            self.cli_codes("list", NOW)  # 显式 --now：不读系统时钟
+            self.assertEqual(clock.call_count, 0)
+        output = io.StringIO()
+        with mock.patch.object(drawing, "now_iso", return_value=NOW) as clock:
+            with contextlib.redirect_stdout(output), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                drawing.main(["check", str(self.path), "--stage", "list",
+                              "--root", str(self.root), "--json"])
+            self.assertEqual(clock.call_count, 1)
+
+    def test_invalid_now_is_a_usage_error(self) -> None:
+        error = io.StringIO()
+        with contextlib.redirect_stderr(error):
+            code = drawing.main(["check", str(self.path), "--root", str(self.root),
+                                 "--now", "not-a-time"])
+        self.assertEqual(code, 3, error.getvalue())
+
+
+class ImpactClockInjectionTest(unittest.TestCase):
+    def test_invalid_now_is_a_usage_error(self) -> None:
+        error = io.StringIO()
+        with contextlib.redirect_stderr(error):
+            code = impact.main(["check", "--now", "not-a-time"])
+        self.assertEqual(code, 3, error.getvalue())
+
+
+class WidenedRepoRecordTest(unittest.TestCase):
+    """G1 的数据修复本身要有回归保护：r2 = r1 ∪ PRD 候选集，且仍是 minor。"""
+
+    def test_g1_record_is_the_union_of_r1_and_prd_candidates(self) -> None:
+        value = arch_impact.pair("PRD-0001", 30, "ARCH-0001", 16)
+        records = {record["revision"]: record
+                   for record in arch_impact.records_for(ROOT, value)}
+        self.assertEqual(sorted(records), [1, 2])
+        first, second = records[1], records[2]
+        candidates = impact._candidates_for_current(ROOT)
+        for key in arch_impact.AFFECTED_KEYS:
+            self.assertEqual(
+                second["affected"][key],
+                sorted(set(first["affected"][key]) | set(candidates.get(key) or [])),
+                key,
+            )
+        self.assertEqual(second["level"], "minor")
+        self.assertEqual(second["decided_by"], "supervisor")
+        self.assertEqual(second["capability_ref"], first["capability_ref"])
+        self.assertTrue(arch_impact.is_iso_at(second["at"]))
+        self.assertEqual(arch_impact.validate_record(second, value=value), [])
+        self.assertEqual(arch_impact.validate_against_record(second), [])
+        self.assertEqual(
+            arch_impact.verify_content(ROOT, second, support.events(ROOT)), []
+        )
 
 
 class UnblockMutationTest(unittest.TestCase):

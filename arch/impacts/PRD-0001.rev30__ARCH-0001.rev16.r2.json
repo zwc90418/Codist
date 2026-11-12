@@ -1,0 +1,100 @@
+{
+  "affected": {
+    "components": [
+      "adapters",
+      "closure",
+      "dispatch",
+      "gates",
+      "ledger",
+      "ownership",
+      "review",
+      "spec-arch",
+      "spec-drawing",
+      "spec-prd"
+    ],
+    "drawings": [
+      "DRW-0016",
+      "DRW-0018"
+    ],
+    "milestones": [
+      "M5C",
+      "M6"
+    ],
+    "modules": [
+      "arch_impact",
+      "closure",
+      "closure_model",
+      "declarations",
+      "drawing",
+      "drawing_checks",
+      "drawing_schema",
+      "drawing_selfproof",
+      "ledger_core",
+      "milestones",
+      "prd",
+      "prd_registration",
+      "prd_schema",
+      "review",
+      "review_channel",
+      "review_checks",
+      "review_model",
+      "review_placeholder",
+      "review_rubric",
+      "review_schema",
+      "review_store"
+    ]
+  },
+  "at": "2026-11-12T18:19:15.699707+08:00",
+  "capability_ref": "operator@2026-11-11T20:20+08:00:M5C 与 M6 需求及计划由督导代签（操作员本会话明确授权）",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "7493a4dbd4fc6001aaa042a911ec36ee2c624a263eedb7cdfa27f0245de71659",
+        "revision": 15
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "68dbb6234694166da8610796688039aba2cad3d1a8fc05123a70a0e91f1f4fcd",
+        "revision": 16
+      },
+      "modules": {
+        "added": [
+          "review",
+          "review_channel",
+          "review_checks",
+          "review_model",
+          "review_rubric",
+          "review_schema",
+          "review_store"
+        ],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "b424dcf3665470a059e01ffbe27375d61b19e56cf180b283ac1cb595870a970a",
+    "summary": "PRD rev30 新增 REQ-124..139 并改写 REQ-15/18/19/57/108；ARCH rev16 重钉并加 7 个评审模块，组件集合不变",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 16,
+    "prd_id": "PRD-0001",
+    "prd_rev": 30
+  },
+  "rationale": "按 PRD 候选集加宽 affected（现有集合 ∪ PRD 候选集，只加宽不缩）；ARCH diff 无删除/换层/组件增删、只有新增模块，level 仍为 minor（工具未改等级口径）",
+  "revision": 2,
+  "schema": "codist/impact@1"
+}
