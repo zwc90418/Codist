@@ -1,0 +1,21 @@
+﻿T02/C-03: {python} -m unittest tests.prd.check_file.negative.probe
+T04/C-03: {python} -m unittest tests.drawing.check_file.no_src.probe
+T04/C-04: {python} -m unittest tests.drawing_selfproof.check_selfproof.ghost.probe
+T05/C-02: {python} -m unittest tests.milestones.check.stale_pin.probe
+T06/C-02: {python} -m codist.impact status --root tests/fixtures/audit/grant-channel
+T07/C-02: {python} -m unittest tests.test_m6_review.ReviewEntry
+T07/C-03: {python} -m codist.review check --type drawing --root tests/fixtures/review/drawing
+T08/C-02: {python} -m unittest tests.test_m6_review.ReviewAxes
+T08/C-03: {python} -m unittest tests.test_m6_review.ReviewReport
+T09/C-02: {python} -m unittest tests.test_m6_review.ReviewInput
+T10/C-02: {python} -m unittest tests.test_m6_review.PrdBaseline
+T10/C-03: {python} -m unittest tests.test_m6_review.PrdDelta
+T11/C-02: {python} -m unittest tests.test_m6_review.ArchReview
+T11/C-03: {python} -m unittest tests.test_m6_review.MilestoneReview
+T11/C-04: {python} -m unittest tests.test_m6_review.DrawingReview
+T12/C-02: {python} -m unittest tests.test_m6_review.ReviewGates
+T12/C-03: {python} -m unittest tests.test_m6_review.ReviewArgue
+T12/C-04: {python} -m unittest tests.test_m6_review.ReviewHistory
+T12/C-05: {python} -m unittest tests.test_dispute_contract.Dispute
+T12/C-06: {python} -m unittest tests.test_m6_review.ReviewGatesConsumers
+T12/C-07: {python} -m unittest tests.test_dispute_contract.DisputeFilter

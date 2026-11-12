@@ -203,3 +203,53 @@ rev2 的硬约束（不是可选项）：
 | A | 先给 §4.1 的 grant，然后直接开 M6（`DRW-0016/T01`） | 6 条 RV 与 21 条评审债继续挂账，M6 收口前必须还 | 最快进入施工，风险已登记 |
 | B | 先做 PRD rev31（RV-11…16 的措辞与 AC case） | 一轮 PRD 注册 + 一轮独立评审（多半天） | 把「验收合同」的洞先补齐，M6 少返工 |
 | C | 先补四条关键评审债（DRW-0018 rev3 / DRW-0017 rev1 / ARCH rev16 / MILESTONES rev21） | 4 轮只读评审 | 最近三个里程碑的合同有了独立评审事实 |
+
+## 6 rev3 注册后的实测缺口（2026-11-12 21:50，督导核验）
+
+`py -m codist.closure check --milestone M6` → 189 条缺口（`E_MILESTONE_NOT_READY` 122 /
+`E_AC_UNREACHABLE` 67）。按归属分成三桶，每条都可复跑（脚本 `dispatch/DRW-0016/rev3/summ_gaps.py`、
+输出 `gaps-buckets.txt`）：
+
+| 桶 | 缺口 | 内容 |
+|---|---|---|
+| 已认领未建 | 113 | AC-152…AC-164（T07–T12，12 条 AC）+ AC-132/c5；`src/codist/{review,review_checks,review_channel,rules}.py` 与 `tests/test_m6_review.py`、`tests/test_dispute_contract.py` 均不存在 |
+| 计划给 M6 但无图认领 | 54 | 8 条横切 REQ（REQ-15/18/19/29/30/31/33/57）+ 13 条 AC（AC-22/26/27/28/40/41/42/43/46/47/48/73/141）；AC-41 要 `codist.rules`、AC-27/28 要 `tests/test_review_channel.py`、AC-73 要 `tests/test_review_closure.py`、AC-141 要 `tests.test_m5b_checks.ManualPolicy`，这四个目标**当前都不存在** |
+| 图内步骤证据 | 22 | 见下三条 |
+
+### 6.1 rev3 自带的两处缺陷（必须 rev4 修，否则 M6 永远收不了口）
+
+1. **T01/C-01 自指**：这一步的命令是 `{python} -m codist.closure check --milestone M6`，
+   而它正是 M6 收口本身。`closure check` 把它记为 `self_skipped` 并同时落一条缺口
+   「该步命令（closure 不能把自己的收口当证据复跑）不得当作证据」→ **收口时永远缺一条**。
+   rev4 应把它改成沙箱/已收口里程碑（例如在临时 root 里造一个已收口里程碑），保留「case 逐条执行」
+   的语义而不自指。
+2. **T06/C-02 夹具不全**：`codist.impact status --root tests/fixtures/audit/grant-channel` 退 2
+   （`E_IMPACT_MISSING /level: 账本没有 (prd, arch) 对可判定`），而这一步期望 0。
+   G1 轮只造了 grant 形状，没造被判定所需的 prd/arch 账本事实。
+
+### 6.2 其余步骤证据缺口（rev2/rev3 把 CLI 负例改写成探针后的欠交付）
+
+| 步骤 | 缺的东西 |
+|---|---|
+| T02/C-03 | `tests.prd.check_file.negative.probe`（PRD 署名为 operator 而无所依授权时拒绝） |
+| T04/C-03、C-04 | `tests.drawing.check_file.no_src.probe`、`tests.drawing_selfproof.check_selfproof.ghost.probe` |
+| T05/C-02 | `tests.milestones.check.stale_pin.probe`（上游 pin 过期必须拒绝） |
+| T07…T12 的 16 条 | 全部属 §6 第一桶，随施工轮补齐 |
+
+### 6.3 AC-132/c5 的上游冲突（codex r1 唯一 P2，非 rev3 引入）
+
+`prd/PRD-0001.md:3064` 的 criterion 是「缺 type/mode/stage 三轴的 @1 报告不得放行」，
+`3090` 行绑的命令却是 `tests.test_audit_fixes.ReviewRecord.test_c5_pass_with_notes_registrable`
+——名字来自 rev25 的旧语义（pass-with-notes 可注册），而且**该方法当前不存在**（实测
+`AttributeError: module 'tests.test_audit_fixes' has no attribute ...`）。
+图纸 §5 已如实披露，但披露不能代替一致：照旧名补一个正向测试，等于用一条**测反面**的测试
+把 AC-132/c5 标成已证明。处置只能是 PRD rev31（criterion 与 command 一致，保留 @1 拒绝与
+@2 带债注册两类断言），再同步图纸 pin。
+
+### 6.4 因此 M6 开工前的必做项（按顺序）
+
+1. **PRD rev31**（worker 一轮 + 独立评审 + 注册）：§6.3 的 AC-132/c5，顺带 RV-13/RV-15 的 AC case
+   与 RV-11/RV-12 的措辞（§3.1）。
+2. **图纸 rev4**（worker 一轮 + 评审 + 注册）：§6.1 的两处，加 pin rev30 → rev31，
+   加「13 条 AC 谁认领」的裁决结果。
+3. 之后才是施工：T07–T12（12 条 AC 的新模块）+ §6.2 的四条探针 + T06 夹具。
