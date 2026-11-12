@@ -45,6 +45,12 @@
 5. **仍未建**：`ManualPolicy`（AC-141/c1…c5）、`ReviewRecord` c5/c6（AC-132）、四条探针
    （T02/C-03、T04/C-03C-04、T05/C-02）、T06 的 grant-channel 夹具、以及 DRW-0019 的 12 条 AC。
 6. **`task.*` 事件从未写过**：M6 的收口证据靠 closure 的执行收据；任务走账本从 M7 运行时重开。
+7. **RUN7 冷启动实验的两条 P1（`dispatch/RUN7/verdict.md`）**：① `negative.error_code` 闭集用
+   `DRAWING_CODES`，不含 `ledger_codes` 的 `E_SEGMENT_TAMPERED`/`E_HEAD_MISMATCH`/`E_CAPABILITY`，
+   账本类负例只能统一填 `E_FIELD_MISSING`——M6 的 T01/T04/T05 负例同样受影响，等于负例只能证
+   "闭集允许"而不是"真实返回"；② `e2e == invoke` 加「red 必须是 unittest」把入口挤成离线测试套件
+   （RUN7 的 13 个 EP 全是 `-m unittest tests.test_contract_*`）。这两条**不阻塞开工**，但决定
+   M6 的负例与入口证据可不可信；建议开工前先按 verdict §5 选项 A 修判据（随后跑 RUN8 复验）。
 
 ## 4 这一份不能证明什么
 
