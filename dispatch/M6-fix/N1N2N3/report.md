@@ -43,6 +43,11 @@ STATUS: done
 
 ## 2 N2：`e2e.covers` 出口（督导 steer-4：字符串相等、零命令解析）
 
+> 决策痕迹：`steer-1.md` 曾要求“unittest + pytest 两种白名单形状”，但同一目录后续的
+> `steer-3.md` / `steer-4.md` 已把它进一步收窄为“只支持 unittest + target + 逐字节规范
+> 命令、删掉 pytest 分支与所有解析”。本轮以**最新的 steer-4** 为准；steer-1 的 pytest
+> 形状不再实现。
+
 `src/codist/drawing_selfproof.py`：
 
 - `e2e_covers_invoke()` 只判四条：
@@ -70,7 +75,7 @@ severity=warn）；`docs/DRAWING-CODES.md` 加行并给 `E_E2E_MISMATCH` 补出�
   `cmd="{python} -m unittest <target>"` + `covers="codist.ledger"` →
   `W_E2E_COVERS_DECLARED`（普通入口 + 引用入口 + 多跳最终 invoke）。
 - 仍拒侧：wrong/prefix/空 covers、缺 target、target 带空格/引号/方括号/`::`/`-` 开头、
-  cmd 带 `-v`/`--help`/`-V`/`[--help]`/第二个目标/pytest（`-m pytest ...`）、产品命令 →
+  cmd 带 `-v`/`--`/`--help`/`-V`/`[--help]`/第二个目标/pytest（`-m pytest ...`）、产品命令 →
   `E_E2E_MISMATCH`。
 - 旧写法：同签名过、不同签名拒，不带 covers 时行为不变。
 
@@ -95,6 +100,30 @@ severity=warn）；`docs/DRAWING-CODES.md` 加行并给 `E_E2E_MISMATCH` 补出�
 | `tests/test_arch_unblock.py` 用当前 ARCH 重算历史候选（1 条） | 冻结 r2 记录 `affected` 的逐键值并在注释写明“历史记录不随上游升版重算”；整字典精确比较，未改成子集 |
 | `tests/test_review_debt.py` 固定 17 张图（收口副作用） | 改为与 `review_debt.known_artifacts(ROOT)["drawing"]` 集合精确相等 |
 
+### 漂移收口（steer-2 四条 + r6 计数）
+
+四条已按顺序做完并留证：
+
+1. `py -m codist.plan --write` → `已写入 docs\PROGRESS.md`；随后 `py -m codist.plan --check`
+   → `docs\PROGRESS.md 与派生结果一致`，exit 0。
+2. `reviews/REVIEW-DEBT.json` 只追加 DRW-0019 rev3（hash `4216a19c…` 取自
+   `drawings/REGISTRY.json`，status=placeholder，owner=supervisor，target_milestone=M6，
+   reason 为“DRW-0019 自评审 3 轮，无独立正式评审（占位）”）；`py -m codist.review_debt check`
+   → `评审债务清单可用：22 条，未清 22 条`，exit 0。**due 必须用 `2026-12-31`**：
+   `E_REVIEW_DEBT_SHAPE` 只接受 `YYYY-MM-DD`，“M6 收口前”会被形状校验拒绝。
+3. `tests/test_next_stage.py` 已改为 `next_model._ready_task(collect_facts(ROOT))` 派生
+   `drawing_id/task_id`；没有把字面量换成 DRW-0019/T01。
+4. `tests/test_arch_unblock.py` 采用 steer-2 允许的第二种做法：把 r2 记录的 `affected`
+   冻结为记录值，整字典精确比较，并在注释写明“历史记录不随上游升版重算”；未改成子集。
+
+结果：全量从改动前 `2530 tests / 9 failures`（`.baseline-m6fix.log`）变为
+`2560 tests / 0 failures`（`.m6fix-full-final4.log`）。
+
+**r6 计数**：`codex-r6.md` 已落盘（2026-11-13 20:21，3636 bytes），原结论为
+**P0=0 / P1=1 / P2=0**；P1 是 pytest 别名（`--collectonly` 等）。随后按督导
+steer-3/steer-4 删除 pytest 分支、改为 target + 逐字节 unittest 命令，r10 复审为
+**P0=0 / P1=0 / P2=0**（其唯一 P2 是定向日志串用旧实现，已重跑覆盖并改准计数）。
+
 ## 5 证据命令与结果
 
 ```bat
@@ -115,7 +144,7 @@ py -m codist.plan --check                                      :: 一致, exit 0
 py -m codist.review_debt check                                 :: 22 条, exit 0
 ```
 
-日志：`.m6fix-targeted.log`、`.m6fix-full-final4.log`；基线对照 `.baseline-m6fix.log`
+日志：`.m6fix-targeted.log`、`.m6fix-full-final5.log`；基线对照 `.baseline-m6fix.log`
 （改动前 HEAD `bb87533` 为 2530 tests / 9 failures）。
 
 ## 6 自评审（10 轮）

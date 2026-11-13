@@ -499,11 +499,13 @@ class ReferenceCheckTest(unittest.TestCase):
         e2e["covers"] = "codist.ledger"
         for command in (
             "{python} -m unittest tests.test_ledger_rotate -v",
+            "{python} -m unittest tests.test_ledger_rotate --",
             "{python} -m unittest tests.test_ledger_rotate [--help]",
             "{python} -m unittest tests.test_ledger_rotate --help",
             "{python} -m unittest tests.test_ledger_rotate -V",
             "{python} -m unittest tests.test_ledger_rotate tests.test_other",
             "{python} -m pytest tests/test_ledger_rotate.py",
+            "{python} -m pytest @args.txt",
             "{python} unittest tests.test_ledger_rotate",
         ):
             with self.subTest(command=command):

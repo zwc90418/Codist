@@ -19,6 +19,8 @@
   `E_CREATED_COVERAGE` 的 fix 文案；8.16 分组。
 - `src/codist/drawing_selfproof.py`：`e2e_covers_invoke()`（target + 逐字节规范 unittest
   命令）；`judge_e2e_edge()`；普通入口与引用入口共用；covers 出口零命令解析。
+  （督导 `steer-1` 的 pytest 两形状已被后续 `steer-3`/`steer-4` 取代，按最新 steer-4
+  只支持 unittest。）
 - `tests/test_drawing_selfproof.py`、`tests/test_entrypoint_reference.py`：N2 两向 +
   边界（covers 命中/指错/空/前缀边界/产品命令/旧写法/无 `-m`/选项/`--`/引号/第二个目标/
   pytest 参数化节点/多跳）。
@@ -67,7 +69,7 @@ py -m unittest tests.test_drawing_checks tests.test_drawing_selfproof tests.test
 py -m unittest discover -s tests -t .
 ```
 
-结果：**2560 tests ... OK，0 failures**（`.m6fix-full-final4.log`）。
+结果：**2560 tests ... OK，0 failures**（`.m6fix-full-final5.log`）。
 
 ```bat
 py -m codist.plan --write     :: 已写入 docs\PROGRESS.md, exit 0
