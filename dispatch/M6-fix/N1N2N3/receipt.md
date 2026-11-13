@@ -69,7 +69,7 @@ py -m unittest tests.test_drawing_checks tests.test_drawing_selfproof tests.test
 py -m unittest discover -s tests -t .
 ```
 
-结果：**2560 tests ... OK，0 failures**（`.m6fix-full-final5.log`）。
+结果：**2560 tests ... OK，0 failures**（`.m6fix-full-final6.log`）。
 
 ```bat
 py -m codist.plan --write     :: 已写入 docs\PROGRESS.md, exit 0

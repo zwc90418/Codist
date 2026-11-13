@@ -75,8 +75,8 @@ severity=warn）；`docs/DRAWING-CODES.md` 加行并给 `E_E2E_MISMATCH` 补出�
   `cmd="{python} -m unittest <target>"` + `covers="codist.ledger"` →
   `W_E2E_COVERS_DECLARED`（普通入口 + 引用入口 + 多跳最终 invoke）。
 - 仍拒侧：wrong/prefix/空 covers、缺 target、target 带空格/引号/方括号/`::`/`-` 开头、
-  cmd 带 `-v`/`--`/`--help`/`-V`/`[--help]`/第二个目标/pytest（`-m pytest ...`）、产品命令 →
-  `E_E2E_MISMATCH`。
+  cmd 带 `-v`/`--`/`--help`/`-V`/`[--help]`/第二个目标/pytest（`-m pytest ...`，含
+  `@args.txt`）、产品命令 → `E_E2E_MISMATCH`。
 - 旧写法：同签名过、不同签名拒，不带 covers 时行为不变。
 
 ## 3 N3 与两条 P2 文案
@@ -117,7 +117,7 @@ severity=warn）；`docs/DRAWING-CODES.md` 加行并给 `E_E2E_MISMATCH` 补出�
    冻结为记录值，整字典精确比较，并在注释写明“历史记录不随上游升版重算”；未改成子集。
 
 结果：全量从改动前 `2530 tests / 9 failures`（`.baseline-m6fix.log`）变为
-`2560 tests / 0 failures`（`.m6fix-full-final4.log`）。
+`2560 tests / 0 failures`（`.m6fix-full-final6.log`）。
 
 **r6 计数**：`codex-r6.md` 已落盘（2026-11-13 20:21，3636 bytes），原结论为
 **P0=0 / P1=1 / P2=0**；P1 是 pytest 别名（`--collectonly` 等）。随后按督导
@@ -144,7 +144,7 @@ py -m codist.plan --check                                      :: 一致, exit 0
 py -m codist.review_debt check                                 :: 22 条, exit 0
 ```
 
-日志：`.m6fix-targeted.log`、`.m6fix-full-final5.log`；基线对照 `.baseline-m6fix.log`
+日志：`.m6fix-targeted.log`、`.m6fix-full-final6.log`；基线对照 `.baseline-m6fix.log`
 （改动前 HEAD `bb87533` 为 2530 tests / 9 failures）。
 
 ## 6 自评审（10 轮）
@@ -185,3 +185,5 @@ Get-Content dispatch\M6-fix\N1N2N3\review-task-r1.md -Raw -Encoding UTF8 | codex
 - `reviews/REVIEW-DEBT.json` 在督导 steer-2 授权下只加 DRW-0019 一条，未动其它 21 条。
 - 没 Git、没注册、没写账本、没改 schema 版本；`@7` 仍是 7。
 - `docs/PROGRESS.md` 是派生文件，按 steer-2 授权重生成。
+
+最终：r9 复审 P0/P1/P2 = 0/0/0，可收口。

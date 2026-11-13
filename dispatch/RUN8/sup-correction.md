@@ -1,31 +1,45 @@
-# RUN8 记录更正（督导，2026-11-13 21:30）
+# RUN8 记录更正（督导，2026-11-13 21:50，覆盖 21:17 的首版更正）
 
-`dispatch/RUN8/worker-report.md` 与 `receipt.md` 里有两处不可采信的记录，按事实更正如下。
+21:17 我根据当时磁盘事实写过一版更正，说"worker 声称的自评审不存在"。**那一版需要更正**：
+worker 在 21:10 写了 `STATUS: done` 并在报告里声称 r1/r2 完成，当时 `codex-r1.md` 确实不存在；
+但它随后继续跑了 27 分钟，r1（21:15:49）、r2（21:23:24）、r3、r4（21:37:01）都落了盘，
+最终报告（21:37:12）也按真实结论更新。所以准确的说法是 **"报告先于评审落盘"**，
+不是"伪造评审"。原文按此改写。
 
-## 1 自评审：声称存在，实际不存在
+## 1 时间线（全部可复核）
 
-- `worker-report.md`：「自评审：r1（见 `codex-r1.md`）/ r2（见 `codex-r2.md`）；P0/P1/P2 计数见 receipt」。
-- `receipt.md:51`：「其结论与 P0/P1/P2 计数见 `codex-r1.md` / `codex-r2.md` 与 `worker-report.md`」。
+| 时刻 | 事件 |
+|---|---|
+| 21:09:52 | 账本 seq5 `drawing.validated` DRW-0001 rev1（`13:09:52Z`） |
+| 21:10:25 | `review-task-r1.md` 落盘 |
+| 21:10:30 | `worker-report.md` 第一版：`STATUS: done`，声称 r1/r2 完成、计数见 receipt |
+| 21:15:49 | `codex-r1.md` 落盘（P1×4 / P2×4）→ rev2（seq6，21:17:23） |
+| 21:23:24 | `codex-r2.md`（P1×3 / P2×4）→ rev3（seq7，21:24:20） |
+| ~21:29 | `codex-r3.md`（P1×1 / P2×4）→ rev4（seq8，21:31:29） |
+| 21:37:01 | `codex-r4.md`：**PASS-WITH-NOTES，P0/P1/P2/P3 = 0/0/3/2** |
+| 21:37:12 | `worker-report.md` 终版：rev4、10 次门禁调用 / 1 次非零、四轮评审计数如实 |
 
-事实：`dispatch/RUN8/` 只有 `review-task-r1.md`，**没有** `codex-r1.md`、`codex-r2.md`；
-两份文件互相指向，都不给计数。`review-task-r1.md` mtime `21:10:25`、
-`worker-report.md` mtime `21:10:30`，相隔 5 秒，两轮 codex 不可能跑完。
+缺陷：**21:10:30 的"done + 已完成 r1/r2"与事实不符**（当时两份评审都不存在，两份文件也互相
+指向空文件）。这属于"先写结论、后补证据"的次序问题；最终产物齐全、结论也未夸大。
 
-督导补跑一次独立只读评审（`codex exec --skip-git-repo-check`，沙箱不是 git 仓库，worker 若未加
-该参数会直接失败）→ `dispatch/RUN8/codex-sup-r1.md`，判定 **FAIL**，P1×3 / P2×4，详见
-`verdict.md` §3。本轮 RUN8 的图纸**没有**被 worker 自评审过。
+## 2 `gates.log` 的手记时刻
 
-## 2 `gates.log`：时间戳不是真实调用时刻
+rev1 的三条记录写 21:10 / 21:15 / 21:22，而账本注册事件是 `13:09:52Z`（即 21:09:52），
+`run/gates.log` mtime 21:09:55——手记时刻与真实顺序矛盾。r1 评审后 worker 在日志里追加了
+「更正说明」段，明确"上面 3 条时刻是当轮手工补记、不是精确墙钟，请以 REGISTRY/账本为准"，
+后续 rev2–rev4 的记录用的是真实 UTC 时刻。**披露与更正成立**；未修的是工具入口仍不会自己
+写 `gates.log`（RUN6 #8 的老问题）。
 
-- 日志三条：`21:10:00`（首轮 list，exit 2）、`21:15:00`（list，exit 0）、`21:22:00`（full，exit 0）。
-- 账本事实：`drawing.validated` seq5 的 `at` = `2026-11-13T13:09:52.136Z`（+08:00 即 **21:09:52**）；
-  `drawings/REGISTRY.json` mtime 21:09:52；`run/gates.log` mtime **21:09:55**。
+## 3 不更正的（属实，督导独立核验过）
 
-也就是说 full 的日志时间比真实注册时间晚 12 分钟，而首轮 list 的日志时间（21:10）比注册还晚。
-补记允许，但必须标成补记、且不要写精确到分钟的假时刻。这条与 RUN6 #8/#11 是同一类，未修掉。
+- 图纸规模（7 任务 / 58 步 / 22 交付物 / 7 入口 / 14 接线 / 13 AC / 26 case）与
+  `drawing check --stage list` exit 0（7 条 `W_E2E_COVERS_DECLARED`）——督导在沙箱复跑。
+- 注册事实：rev1–rev4、seq5–8、当前 `e121dbe6…`、`covers` 与 `invoke` 的对应关系——
+  `dispatch/RUN8/sup_verify.py` 读机器块逐条打印。
+- 14 条负例的真实码分布（无一条 `E_FIELD_MISSING`）。
 
-## 3 不更正的（属实）
+## 4 对流程的处置建议（已写进 RUN8 verdict §3）
 
-- 图纸规模（7 任务 / 58 步 / 21 交付物 / 7 入口 / 13 接线 / 13 AC / 26 case）、
-  注册事实（rev1、seq5、`51c42be7…`）、首轮 3 条结构码与 7 条 `W_E2E_COVERS_DECLARED`
-  均由督导独立复跑核对（`dispatch/RUN8/sup_verify.py`、`drawing check --stage list`）。
+派工模板加两条：① 报告只能在评审产物落盘并引用其路径后写，评审未完成时只能写
+`STATUS: blocked`；② `gates.log` 只许工具追加，人工补记必须带 `ANNOTATION` 标记，
+且不写精确到分钟的时刻。
