@@ -45,12 +45,13 @@
 5. **仍未建**：`ManualPolicy`（AC-141/c1…c5）、`ReviewRecord` c5/c6（AC-132）、四条探针
    （T02/C-03、T04/C-03C-04、T05/C-02）、T06 的 grant-channel 夹具、以及 DRW-0019 的 12 条 AC。
 6. **`task.*` 事件从未写过**：M6 的收口证据靠 closure 的执行收据；任务走账本从 M7 运行时重开。
-7. **RUN7 冷启动实验的两条 P1（`dispatch/RUN7/verdict.md`）**：① `negative.error_code` 闭集用
-   `DRAWING_CODES`，不含 `ledger_codes` 的 `E_SEGMENT_TAMPERED`/`E_HEAD_MISMATCH`/`E_CAPABILITY`，
-   账本类负例只能统一填 `E_FIELD_MISSING`——M6 的 T01/T04/T05 负例同样受影响，等于负例只能证
-   "闭集允许"而不是"真实返回"；② `e2e == invoke` 加「red 必须是 unittest」把入口挤成离线测试套件
-   （RUN7 的 13 个 EP 全是 `-m unittest tests.test_contract_*`）。这两条**不阻塞开工**，但决定
-   M6 的负例与入口证据可不可信；建议开工前先按 verdict §5 选项 A 修判据（随后跑 RUN8 复验）。
+7. **RUN7 → RUN8 的判据修复已生效（`dispatch/RUN7/verdict.md`、`dispatch/RUN8/verdict.md`）**：
+   RUN7 的两条 P1 已修好——负例码闭集改成全仓错误码（RUN8 的 13 条负例各写真实账本码，无一条
+   `E_FIELD_MISSING`），`e2e.covers` 出口让入口回到真实 CLI（RUN8 的 7 个 EP 全是
+   `codist.ledger …`，不再是 13 个测试套件）。首轮结构失败 39 → 3。**仍欠两处教程修正**（我上一轮
+   写进 skill 的）：`consumes` 不能写空数组（实现报 `E_FIELD_OUT_OF_RANGE`）、red 示例必须点名
+   真实入口/wiring 边（否则 `E_STEP_INTENT`）；另欠 §3 的 `resolution_by`/`created`/豁免/闭包码
+   四处文案。这些**不阻塞开工**，但下一张冷启动图会照错教程写；建议开工前用一轮小修解决。
 
 ## 4 这一份不能证明什么
 
