@@ -135,11 +135,19 @@ class RealPrdFailOnTest(unittest.TestCase):
 
     REAL = ROOT / "prd" / "PRD-0001.md"
 
-    def test_real_prd_default_exit_zero(self) -> None:
+    def test_real_prd_default_exit_two_manual_conflict(self) -> None:
+        """已知冲突：PRD rev31 的 manual AC 缺 why/judge/due，默认门禁必须红。
+
+        这不是“修好”的判据，而是把真实状态写进测试：等督导用 PRD 新 revision
+        补齐 manual 字段后，本方法应恢复为断言 exit 0。
+        """
         code, stdout, stderr = _run(
             ["check", str(self.REAL), "--root", str(ROOT)]
         )
-        self.assertEqual(code, 0, stderr)
+        self.assertEqual(code, 2, stderr)
+        self.assertIn("E_AC_UNVERIFIABLE", stdout)
+        self.assertIn("AC-40", stdout)
+        self.assertIn("manual 验收缺", stdout)
         self.assertIn("E_AC_UNREACHABLE", stdout)
 
     def test_real_prd_fail_on_unreachable_exits_three(self) -> None:

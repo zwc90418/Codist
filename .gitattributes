@@ -1,1 +1,6 @@
 * text=auto eol=lf
+
+# 派工证据必须逐字节入库：gates.log 里记的 sha256 是命令输出文件的原始字节，
+# 一旦做行尾规范化，签出后的哈希就对不上（会被误判成"证据对不上"）。
+dispatch/**/*.out -text
+dispatch/**/gates.log -text

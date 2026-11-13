@@ -9,7 +9,7 @@ from .canonical import canonical_bytes, prd_digest
 from .codes import CODES
 from .ledger_core import EVENT_TYPES
 from .prd_parse import parse_document
-from .prd_schema import add, is_int
+from .prd_schema import add, check_cases_contract, is_int
 
 VERIFY_FIELDS: dict[str, tuple[str, ...]] = {
     "command": ("cmd", "expect_exit"),
@@ -19,9 +19,12 @@ VERIFY_FIELDS: dict[str, tuple[str, ...]] = {
 }
 
 #: 每种 ``kind`` 允许出现的**可选**字段：``cases`` 的 ``setup`` 写在验收级，
-#: 先于全部 case 执行一次（REQ-116）。它不在 ``VERIFY_FIELDS`` 里，避免被当作必填。
+#: 先于全部 case 执行一次（REQ-116）。``manual`` 的 ``why`` / ``judge`` / ``due``
+#: 是 REQ-115 / AC-141 要求的“为什么判不了、谁判、何时判”，形状由
+#: ``closure_model.case_and_manual_policy`` 判，这里只允许它们出现。
 VERIFY_OPTIONAL: dict[str, tuple[str, ...]] = {
     "cases": ("setup",),
+    "manual": ("why", "judge", "due"),
 }
 
 
@@ -349,6 +352,9 @@ def _check_acceptance_refs(
             findings,
             criterion=item.get("criterion"),
         )
+        # AC-141：command/manual 边界与 verify 形状在同一遍遍历里判，避免“测试里调了、
+        # 默认门禁没调”的第二套判据。
+        check_cases_contract(item, f"/acceptance/{i}/verify", findings)
 
 
 def _check_verify(

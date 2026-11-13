@@ -18,7 +18,7 @@ import unittest
 from pathlib import Path
 
 from codist import drawing, prd
-from codist.canonical import prd_digest
+from codist.canonical import prd_digest, prd_hash
 from codist.drawing_checks import run_checks
 from codist.drawing_schema import check_structure, drawing_hash
 
@@ -485,6 +485,17 @@ class FullStageCliTest(unittest.TestCase):
         self, root: Path, block: dict, *, as_json: bool = True
     ) -> tuple[int, object]:
         block = copy.deepcopy(block)
+        # PRD 夹具补了 manual 的 why/judge/due（REQ-115/AC-141），旧 pin 的 hash
+        # 必然过期；按当前 PRD 内容重算，判的仍是产物闭包而不是一个过期 pin。
+        block["prd"] = {
+            "id": self.prd_block["prd_id"],
+            "rev": self.prd_block["revision"],
+            "hash": prd_hash(self.prd_block),
+        }
+        for task in block.get("tasks") or []:
+            traces = task.get("traces") if isinstance(task, dict) else None
+            if isinstance(traces, dict) and "prd" in traces:
+                traces["prd"] = copy.deepcopy(block["prd"])
         block["confirmation"] = {
             "by": "operator",
             "at": "2026-11-03T00:00:00.000Z",

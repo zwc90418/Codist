@@ -20,16 +20,18 @@ from codist.ledger_store import Ledger
 ROOT = Path(__file__).resolve().parents[1]
 #: 只读命令：干净副本上必须退 0（``milestones check`` 只读，但**读账本**取上游 pin）。
 COMMANDS = (
-    ("codist.prd", "check", "prd/PRD-0001.md"),
     ("codist.drawing", "check", "drawings/DRW-0001.md"),
     ("codist.milestones", "check", "docs/MILESTONES.draft.md"),
     ("codist.plan", "--check"),
 )
+#: 已知冲突：PRD rev31 的 manual AC 缺 why/judge/due，默认门禁必须红并点名；
+#: 等督导用 PRD 新 revision 补齐后，这条命令应回到 ``COMMANDS`` 并恢复 exit 0。
+PRD_CHECK = ("codist.prd", "check", "prd/PRD-0001.md")
 #: 会读账本的命令：半账本上必须给出带码拒绝（REQ-114 起 milestones check 也在这一组）。
 LEDGER_COMMANDS = (
+    PRD_CHECK,
     COMMANDS[0],
     COMMANDS[1],
-    COMMANDS[2],
     ("codist.plan", "--check"),
     ("codist.milestones", "confirm", "docs/MILESTONES.draft.md"),
 )
@@ -92,6 +94,15 @@ class CliExitTest(unittest.TestCase):
                 result = self.cli(root, command)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
+
+    def test_clean_copy_prd_check_reports_manual_conflict(self) -> None:
+        """已知冲突：PRD rev31 的 manual AC 缺 why/judge/due，干净副本上也必须红。"""
+        root = self.copy_root()
+        result = self.cli(root, PRD_CHECK)
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("E_AC_UNVERIFIABLE", result.stdout)
+        self.assertIn("manual 验收缺", result.stdout)
+        self.assertNotIn("Traceback", result.stderr)
 
     def test_half_ledger_commands_have_coded_refusal(self) -> None:
         for command in LEDGER_COMMANDS:

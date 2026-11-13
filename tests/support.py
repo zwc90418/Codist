@@ -19,8 +19,14 @@ PRD_DOC = ROOT / "docs" / "PRD.draft.md"
 SAMPLE_AUTHORIZATION = "operator@2026-10-20T00:00:00Z:样例 PRD 的操作员确认（docs/PRD.draft.md §4.2）"
 
 
-def sample_block() -> dict:
-    """取 ``docs/PRD.draft.md`` §4.2 的机器块（深拷贝，可随意改）。"""
+def sample_block(*, compliant: bool = True) -> dict:
+    """取 ``docs/PRD.draft.md`` §4.2 的机器块（深拷贝，可随意改）。
+
+    ``compliant=True``（默认）时给 ``manual`` 验收补上 REQ-115 / AC-141 要求的
+    ``why`` / ``judge`` / ``due``，并重算确认摘要：``docs/PRD.draft.md`` 的样例
+    早于这条契约，而本轮不能改 ``docs/``，所以由测试夹具补成当前契约下的合法形状。
+    要核对与文档逐字一致的原文（黄金哈希/摘要）时传 ``compliant=False``。
+    """
     text = PRD_DOC.read_text(encoding="utf-8")
     block, findings = prd.parse_document(text)
     assert findings == [], findings
@@ -29,7 +35,72 @@ def sample_block() -> dict:
     confirmation = sample.get("confirmation")
     if isinstance(confirmation, dict) and confirmation.get("by") == "operator":
         confirmation.setdefault("authorization", SAMPLE_AUTHORIZATION)
+    if compliant:
+        _fill_manual_policy(sample)
+        _fill_readonly_commands(sample)
     return sample
+
+
+#: 样例 manual AC 的补齐值：照 AC 原文写“人工观察账本/文档状态”，不编需求。
+SAMPLE_MANUAL_POLICY = {
+    "why": "该验收依赖人工观察账本事件与文档状态，单条只读命令判不了",
+    "judge": "operator",
+    "due": "2026-12-31",
+}
+
+
+def _fill_manual_policy(block: dict) -> None:
+    """把样例里缺 ``why`` / ``judge`` / ``due`` 的 manual 补成当前契约的合法形状。"""
+    changed = False
+    for acceptance in block.get("acceptance") or []:
+        if not isinstance(acceptance, dict):
+            continue
+        verify = acceptance.get("verify")
+        if not isinstance(verify, dict) or verify.get("kind") != "manual":
+            continue
+        for key, value in SAMPLE_MANUAL_POLICY.items():
+            if not isinstance(verify.get(key), str) or not verify[key].strip():
+                verify[key] = value
+                changed = True
+    confirmation = block.get("confirmation")
+    if changed and isinstance(confirmation, dict) and isinstance(
+        confirmation.get("digest"), str
+    ):
+        confirmation["digest"] = prd_digest(block["requirements"], block["acceptance"])
+
+
+#: 样例里早于 REQ-115、且命令本身会写仓库或不在只读能力表里的 command AC。
+#: ``compliant=True`` 时换成只读命令（账本 verify / 既有只读测试），让样例满足
+#: “command 只承载单条只读判据”。要看与 docs 逐字一致的原文用 ``compliant=False``。
+_SAMPLE_WRITE_COMMANDS = {
+    "AC-01": "{python} -m codist.ledger verify --full",
+    "AC-02": "{python} -m codist.ledger verify --full",
+    "AC-04": "{python} -m codist.ledger verify --full",
+    "AC-05": "{python} -m unittest tests.test_ledger_read",
+}
+
+
+def _fill_readonly_commands(block: dict) -> None:
+    """把样例里会写仓库的 command 换成只读命令，并重算确认摘要。"""
+    changed = False
+    for acceptance in block.get("acceptance") or []:
+        if not isinstance(acceptance, dict):
+            continue
+        ac_id = acceptance.get("ac_id")
+        replacement = _SAMPLE_WRITE_COMMANDS.get(ac_id)
+        verify = acceptance.get("verify")
+        if replacement is None or not isinstance(verify, dict):
+            continue
+        if verify.get("kind") != "command":
+            continue
+        if verify.get("cmd") != replacement:
+            verify["cmd"] = replacement
+            changed = True
+    confirmation = block.get("confirmation")
+    if changed and isinstance(confirmation, dict) and isinstance(
+        confirmation.get("digest"), str
+    ):
+        confirmation["digest"] = prd_digest(block["requirements"], block["acceptance"])
 
 
 def sample_markdown(block: dict | None = None) -> str:

@@ -20,11 +20,70 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, Iterable, Mapping, Sequence
 
 from .canonical import canonical_bytes, sha256_hex
+from .codes import finding
 
 E_MILESTONE_NOT_READY = "E_MILESTONE_NOT_READY"
+#: AC-141 的拒绝码：``verify`` 的形状/边界不合法，属于已登记的 PRD 语义码。
+E_AC_UNVERIFIABLE = "E_AC_UNVERIFIABLE"
+#: ``manual`` 必须写清的三个字段：为什么机器判不了 / 谁判 / 何时判（到期）。
+MANUAL_POLICY_FIELDS: tuple[str, ...] = ("why", "judge", "due")
+MANUAL_POLICY_LABELS: dict[str, str] = {
+    "why": "为什么机器判不了",
+    "judge": "谁判",
+    "due": "何时判/到期",
+}
+#: criterion 里点名的 unittest 目标；同一个 ``command`` 验收点名两个以上目标时，
+#: 一条命令实际只能跑其中一个，等于让一条命令承载两个判据（AC-141/c1）。
+_TEST_TARGET = re.compile(r"tests\.[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*")
+#: AC-141/c1 的“两个判据”文字标记：一条 criterion 同时出现“合法通过”与“非法拒绝”
+#: 的措辞时，即使只点名一个测试入口，也已经是两个判据（一个测试方法内部可以同时
+#: 断言正反两面，但 contract 要求每个判据各自有 case 与退出码）。
+_POSITIVE_MARKERS: tuple[str, ...] = ("通过", "成功", "合法", "放行")
+_NEGATIVE_MARKERS: tuple[str, ...] = (
+    "不通过", "未通过", "不合法", "拒绝", "被拒", "失败", "非法",
+)
+#: AC-141/c4：已登记为只读的 CLI 入口。key 是模块，value 是允许的子命令集合；
+#: ``None`` 表示该模块全部子命令只读。**未登记 = 无法证明只读 → 拒（fail-closed）**，
+#: 不再用“没命中写 token”当放行理由。只读是能力表，不是关键词猜测。
+_READONLY_CLI: dict[str, frozenset[str] | None] = {
+    "codist.doctor": None,
+    "codist.next": None,
+    "codist.evaluate": None,
+    "codist.portability": frozenset({"check"}),
+    "codist.flow": frozenset({"check"}),
+    "codist.sources": frozenset({"check", "index"}),
+    "codist.milestones": frozenset({"check", "propose"}),
+    "codist.prd": frozenset({"check"}),
+    "codist.ledger": frozenset({"verify"}),
+    "codist.drawing": frozenset({"check", "audit", "registry"}),
+    "codist.arch": frozenset({"check", "rebuild"}),
+    "codist.review_debt": frozenset({"check"}),
+    "codist.prd_revision": frozenset({"scan"}),
+    "codist.claims": frozenset({"check"}),
+    "codist.scope_drift": frozenset({"check"}),
+    "codist.impact": frozenset({"status", "diff", "check", "prd-candidates"}),
+}
+
+
+def _criterion_markers(criterion: str) -> tuple[list[str], list[str]]:
+    """把 criterion 拆成正/反标记；先去掉否定词组，避免“不通过”同时命中“通过”。
+
+    “输入校验不通过”只有一个否定结论，不能因为子串里有“通过”就被判成两个判据。
+    否定词组按长度倒序移除（``不通过`` 先于 ``通过``、``不合法`` 先于 ``合法``），
+    剩余文本里再找正向标记。
+    """
+    remaining = criterion
+    negative: list[str] = []
+    for word in sorted(_NEGATIVE_MARKERS, key=len, reverse=True):
+        if word in remaining:
+            negative.append(word)
+            remaining = remaining.replace(word, " ")
+    positive = [word for word in _POSITIVE_MARKERS if word in remaining]
+    return positive, negative
 
 
 def _text(value: Any) -> str:
@@ -346,6 +405,241 @@ def case_results(ac: Mapping[str, Any], result: Any) -> dict[str, Any]:
     elif not cases:
         findings.append(_gap("L1", ac_id, f"{ac_id} 的 cases 声明为空，无法逐条执行"))
     return {"entries": entries, "findings": findings}
+
+
+def _policy_finding(path: str, message: str) -> dict[str, Any]:
+    return finding(E_AC_UNVERIFIABLE, path, message)
+
+
+def _policy_ac(
+    ac: Mapping[str, Any],
+) -> tuple[str, str, Mapping[str, Any]]:
+    """取 ``(ac_id, criterion, verify)``；也接受直接传 ``verify`` 字典。"""
+    if not isinstance(ac, Mapping):
+        return "", "", {}
+    verify = ac.get("verify")
+    criterion = _text(ac.get("criterion"))
+    if isinstance(verify, Mapping):
+        return _text(ac.get("ac_id")), criterion, verify
+    if "kind" in ac:
+        return _text(ac.get("ac_id")), criterion, ac
+    return _text(ac.get("ac_id")), criterion, {}
+
+
+def _abbreviated(args: list[str], full: str) -> bool:
+    """argparse 允许长选项缩写；只读判定不猜缩写，缩写一律按“判不了”拒。"""
+    return any(
+        token.split("=", 1)[0].startswith("--")
+        and token.split("=", 1)[0] != full
+        and full.startswith(token.split("=", 1)[0])
+        for token in args
+    )
+
+
+def _readonly_violation(cmd: str) -> str | None:
+    """AC-141/c4：返回“不能证明只读”的具体原因；只读命令返回 ``None``。
+
+    判定是**只读能力表**，不是写 token 黑名单：``unittest`` 与
+    :data:`_READONLY_CLI` 登记的模块/子命令才放行；其余（含 argparse 缩写、
+    ``-c`` 任意代码、未登记模块）一律按 fail-closed 拒。显式只读开关：
+    ``plan --check``、``drawing check --stage list``（取最后一个
+    ``--stage``/``--stage=``）、``drawing registry rebuild --check``、
+    ``arch rebuild --dry-run``、``review render --check``。
+    """
+    tokens = cmd.split()
+    if len(tokens) < 3 or tokens[0] != "{python}" or tokens[1] != "-m":
+        return "命令不是 {python} -m <module> … 形式，无法证明只读"
+    module = tokens[2]
+    args = tokens[3:]
+    if module == "codist" and args and not args[0].startswith("-"):
+        module = f"codist.{args[0]}"
+        args = args[1:]
+    if module == "unittest":
+        return None
+    if module == "codist":
+        if args in (["--help"], ["-h"]):
+            return None
+        return "codist（未登记为只读入口）"
+    if module not in _READONLY_CLI:
+        return f"{module}（未登记为只读入口）"
+    allowed = _READONLY_CLI[module]
+    subcommand = args[0] if args and not args[0].startswith("-") else ""
+    if allowed is not None and subcommand not in allowed:
+        return f"{module} {subcommand or '（无子命令）'}（未登记为只读入口）"
+    if module == "codist.drawing" and subcommand == "check":
+        if _abbreviated(args, "--stage"):
+            return "codist.drawing check（--stage 缩写不可判）"
+        stage = None
+        for position, token in enumerate(args):
+            if token == "--stage" and position + 1 < len(args):
+                stage = args[position + 1]
+            elif token.startswith("--stage="):
+                stage = token.split("=", 1)[1]
+        if stage != "list":
+            return "codist.drawing check（缺 --stage list）"
+    if module == "codist.drawing" and subcommand == "registry":
+        if _abbreviated(args, "--check"):
+            return "codist.drawing registry rebuild（--check 缩写不可判）"
+        action = args[1] if len(args) > 1 and not args[1].startswith("-") else ""
+        if action != "rebuild":
+            return "codist.drawing registry（只登记 rebuild --check）"
+        if "--check" not in args:
+            return "codist.drawing registry rebuild（缺 --check）"
+    if module == "codist.arch" and subcommand == "rebuild":
+        if _abbreviated(args, "--dry-run"):
+            return "codist.arch rebuild（--dry-run 缩写不可判）"
+        if "--dry-run" not in args:
+            return "codist.arch rebuild（缺 --dry-run）"
+    if module == "codist.review" and subcommand == "render":
+        if _abbreviated(args, "--check"):
+            return "codist.review render（--check 缩写不可判）"
+        if "--check" not in args:
+            return "codist.review render（缺 --check）"
+    return None
+
+
+def _two_criteria_findings(
+    ac_id: str, criterion: str, verify: Mapping[str, Any], path: str
+) -> list[dict[str, Any]]:
+    """AC-141/c1：一条命令承载「合法通过 + 非法拒绝」两个判据时拒绝并点名。
+
+    机器可证的形式（不是语义理解，是契约可核的结构）：
+
+    - ``kind=command`` 的 criterion 点名了两个以上不同的 ``tests.…`` 目标，但
+      ``verify`` 只有一条命令：这条命令最多只能跑其中一个目标，另一个判据没有
+      执行入口；
+    - ``kind=command`` 的 criterion 同时出现“合法通过”与“非法拒绝”的措辞：即使
+      只点名一个测试入口，这也是两个判据；一个测试方法内部可以同时断言正反两面，
+      但契约要求每个判据各自有 case 与退出码；
+    - ``kind=cases`` 里同一条 ``cmd`` 同时被声明成 ``expect_exit=0``（合法通过）
+      与 ``expect_exit≠0``（非法拒绝）：同一个命令被要求同时给出两种结论。
+
+    两层都点名 AC、命令/目标与 case 编号，避免只报“有一条验收不合法”。
+    """
+    label = ac_id or "该验收"
+    findings: list[dict[str, Any]] = []
+    kind = _text(verify.get("kind"))
+    if kind == "command":
+        targets = _unique(_TEST_TARGET.findall(criterion))
+        positive, negative = _criterion_markers(criterion)
+        if len(targets) >= 2:
+            findings.append(_policy_finding(
+                f"{path}/cmd",
+                f"{label} 是单条 command 验收，但 criterion 点名了两个以上不同的测试目标"
+                f"（{'、'.join(targets)}）；一条命令只能承载单条只读判据。"
+                "要同时判「合法通过」与「非法拒绝」，请改用 cases：每条 case 一条命令、"
+                "各自有 id 与 expect_exit",
+            ))
+        elif positive and negative:
+            findings.append(_policy_finding(
+                f"{path}/cmd",
+                f"{label} 是单条 command 验收，但 criterion 同时写了"
+                f"「合法通过」（{'、'.join(positive)}）与「非法拒绝」（{'、'.join(negative)}）"
+                "两个判据；一条命令只能承载单条只读判据。"
+                "要同时判正反两面，请改用 cases：每条 case 一条命令、各自有 id 与 expect_exit",
+            ))
+        return findings
+    if kind != "cases":
+        return findings
+    groups: dict[str, list[tuple[int, str, Any]]] = {}
+    for index, case in enumerate(_items(verify.get("cases"))):
+        if not isinstance(case, Mapping):
+            continue
+        cmd = _text(case.get("cmd"))
+        if not cmd:
+            continue
+        groups.setdefault(cmd, []).append(
+            (index, _text(case.get("id")), case.get("expect_exit"))
+        )
+    for cmd, entries in groups.items():
+        passed = [entry for entry in entries if entry[2] == 0]
+        rejected = [
+            entry for entry in entries if _is_int(entry[2]) and entry[2] != 0
+        ]
+        if not (passed and rejected):
+            continue
+        names = "、".join(name or f"#{index + 1}" for index, name, _ in entries)
+        expectations = "、".join(
+            f"{name or '#' + str(index + 1)}={value!r}"
+            for index, name, value in entries
+        )
+        findings.append(_policy_finding(
+            f"{path}/cases/{rejected[0][0]}/cmd",
+            f"{label} 的 case {names} 共用同一条命令 {cmd!r}，同时承载"
+            f"「合法通过」（expect 0）与「非法拒绝」（expect {rejected[0][2]!r}）"
+            f"两个判据（{expectations}）；一条命令只能承载单条只读判据，"
+            "请拆成两条独立命令，或让每个判据各有一条自己的 case",
+        ))
+    return findings
+
+
+def _manual_policy_findings(
+    ac_id: str, verify: Mapping[str, Any], path: str
+) -> list[dict[str, Any]]:
+    """AC-141/c2–c3：manual 缺 why / judge / due 逐项拒绝并点名。"""
+    label = ac_id or "该验收"
+    findings: list[dict[str, Any]] = []
+    for field in MANUAL_POLICY_FIELDS:
+        value = verify.get(field)
+        if isinstance(value, str) and value.strip():
+            continue
+        findings.append(_policy_finding(
+            f"{path}/{field}",
+            f"{label} 的 manual 验收缺 {field}（{MANUAL_POLICY_LABELS[field]}）；"
+            "manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、"
+            "何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases",
+        ))
+    return findings
+
+
+def _readonly_findings(
+    ac_id: str, verify: Mapping[str, Any], path: str
+) -> list[dict[str, Any]]:
+    """AC-141/c4：``command`` 只承载单条**只读**判据；写操作一律拒并点名 token。"""
+    cmd = _text(verify.get("cmd"))
+    if not cmd:
+        return []  # 缺 cmd 由 prd_checks 的形状检查报，不在这里重复
+    token = _readonly_violation(cmd)
+    if token is None:
+        return []
+    label = ac_id or "该验收"
+    return [_policy_finding(
+        f"{path}/cmd",
+        f"{label} 的 command 不能证明只读：{token}（{cmd!r}）；"
+        "command 只承载单条只读判据。把写操作/未登记入口放进 setup 或夹具，"
+        "验收命令改成 verify/check/list 这类已登记只读命令",
+    )]
+
+
+def case_and_manual_policy(
+    ac: Mapping[str, Any], path: str = "/verify"
+) -> list[dict[str, Any]]:
+    """AC-141 的 command / manual 边界：纯判定，不读盘、不跑命令、不取墙钟。
+
+    ``ac`` 是 PRD 的验收条目（``{ac_id, criterion, verify}``），也接受直接传
+    ``verify`` 字典。返回 PRD finding 列表：空列表即通过。
+
+    - c1 一条命令承载两个判据（合法通过 + 非法拒绝）→ 拒并点名是哪条
+      （见 :func:`_two_criteria_findings` 的两种机器可证形式）；
+    - c2 ``manual`` 缺 ``why`` → 拒；
+    - c3 ``manual`` 缺 ``judge`` 或 ``due`` → 逐项拒；
+    - c4 只承载单条只读判据的 ``command`` → 通过；未登记为只读的入口或写操作
+      → 拒（见 :func:`_readonly_violation`；可移植性仍归 ``prd_checks``）；
+    - c5 ``why`` / ``judge`` / ``due`` 齐全的 ``manual`` → 通过。
+
+    判定只有一份：``prd_schema.check_cases_contract`` 在 ``prd check`` 的每次
+    遍历里调用本函数，测试与生产走同一条路径；这里不做“存量 AC 豁免/降级”。
+    """
+    ac_id, criterion, verify = _policy_ac(ac)
+    if not verify:
+        return []
+    findings = _two_criteria_findings(ac_id, criterion, verify, path)
+    kind = _text(verify.get("kind"))
+    if kind == "command":
+        findings.extend(_readonly_findings(ac_id, verify, path))
+    if kind == "manual":
+        findings.extend(_manual_policy_findings(ac_id, verify, path))
+    return findings
 
 
 def _ac_findings(

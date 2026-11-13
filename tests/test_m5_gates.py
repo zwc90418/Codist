@@ -31,8 +31,13 @@ def _run(args: tuple[str, ...]) -> subprocess.CompletedProcess[str]:
 
 class GatesTest(unittest.TestCase):
     def test_prd_check(self) -> None:
+        # 已知冲突：PRD rev31 的 manual AC 只有 steps，缺 REQ-115/AC-141 要求的
+        # why/judge/due；默认门禁必须红并点名这些 AC。生产代码没有豁免，
+        # 督导用 PRD 新 revision 补齐后本断言应恢复 exit 0。
         result = _run(("-m", "codist.prd", "check", "prd/PRD-0001.md"))
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("E_AC_UNVERIFIABLE", result.stdout)
+        self.assertIn("manual 验收缺", result.stdout)
 
     def test_arch_check(self) -> None:
         result = _run(("-m", "codist.arch", "check", "arch/ARCH-0001.md"))

@@ -151,7 +151,14 @@ class PlanSegmentsTest(unittest.TestCase):
         check_ids(block, findings)
         check_semantics(block, "full", findings)
         check_consistency(block, findings)
-        self.assertEqual(findings, [])
+        # AC-01 的 ``plan --check`` 会取账本锁（AC-141/c4 的已知冲突：锁文件
+        # 缺失/为空时会写 `ledger/.lock`），所以它现在是 policy block。本测试只钉
+        # PRD 结构与注册事件；把这一条已知 policy block 单独断言，不吞掉其他 finding。
+        policy = [item for item in findings if item["code"] == "E_AC_UNVERIFIABLE"]
+        self.assertEqual([item["path"] for item in policy],
+                         ["/acceptance/0/verify/cmd"])
+        self.assertEqual([item for item in findings
+                          if item["code"] != "E_AC_UNVERIFIABLE"], [])
         events = load_events(STALE_PLAN)
         self.assertEqual(len(events), 1)
         self.assertEqual(verify_chain(events), 1)

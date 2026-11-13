@@ -1,0 +1,10 @@
+test_complete_manual_accepted (tests.test_m5b_checks.ManualPolicy.test_complete_manual_accepted) ... ok
+test_missing_judge_or_due_rejected (tests.test_m5b_checks.ManualPolicy.test_missing_judge_or_due_rejected) ... ok
+test_missing_why_rejected (tests.test_m5b_checks.ManualPolicy.test_missing_why_rejected) ... ok
+test_single_readonly_command_accepted (tests.test_m5b_checks.ManualPolicy.test_single_readonly_command_accepted) ... ok
+test_two_criteria_rejected (tests.test_m5b_checks.ManualPolicy.test_two_criteria_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK

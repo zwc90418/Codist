@@ -41,7 +41,8 @@ CODES: dict[str, Code] = {
     "E_REQ_NO_AC": Code("给该需求至少挂一个验收条目"),
     "E_AC_ORPHAN": Code("把该验收挂到至少一条需求上，或删掉它"),
     "E_AC_UNVERIFIABLE": Code(
-        "按 verify 形状重写：command{cmd,expect_exit} / file{path,contains} / manual{steps}"
+        "按 verify 形状重写：command{cmd,expect_exit} / file{path,contains} / "
+        "manual{steps,why,judge,due} / cases{cases,setup?}"
     ),
     "E_CMD_NOT_PORTABLE": Code("命令以 {python} 开头，去掉绝对路径、盘符与 ~"),
     "E_AC_CASE_UNBOUND": Code(

@@ -10,6 +10,7 @@ import re
 from typing import Any, Sequence
 
 from .canonical import prd_digest
+from .closure_model import case_and_manual_policy
 from .codes import finding
 
 SCHEMA = "codist/prd@2"
@@ -183,6 +184,18 @@ def check_structure(
             _check_glossary_entry(item, f"/glossary/{i}", seen_terms, findings)
     if isinstance(block.get("confirmation"), dict):
         _check_confirmation(block["confirmation"], "/confirmation", findings)
+
+
+def check_cases_contract(
+    ac: dict[str, Any], path: str, findings: list[dict[str, str]]
+) -> None:
+    """AC-141：``command`` / ``manual`` 边界；与 ``closure_model`` 共用同一份判据。
+
+    ``path`` 是该验收 ``verify`` 的路径（如 ``/acceptance/0/verify``）。判定本身在
+    :func:`codist.closure_model.case_and_manual_policy`：``prd check`` 的每次遍历
+    都走这里，测试也直接调同一个函数，不存在“只在测试里判、默认门禁不判”的第二套。
+    """
+    findings.extend(case_and_manual_policy(ac, path))
 
 
 def _check_requirement(item: Any, path: str, findings: list[dict[str, str]]) -> None:

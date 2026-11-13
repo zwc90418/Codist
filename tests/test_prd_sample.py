@@ -25,7 +25,7 @@ class SampleVectorTest(unittest.TestCase):
         self.assertIsInstance(block, dict)
 
     def test_digest_matches_document(self) -> None:
-        block = sample_block()
+        block = sample_block(compliant=False)
         self.assertEqual(
             prd_digest(block["requirements"], block["acceptance"]),
             block["confirmation"]["digest"],
@@ -33,7 +33,7 @@ class SampleVectorTest(unittest.TestCase):
         self.assertEqual(block["confirmation"]["digest"], DIGEST)
 
     def test_prd_hash_matches_document(self) -> None:
-        self.assertEqual(prd_hash(sample_block()), PRD_HASH)
+        self.assertEqual(prd_hash(sample_block(compliant=False)), PRD_HASH)
 
     def test_full_check_passes(self) -> None:
         self.assertEqual(prd.validate_machine(sample_block(), stage="full"), [])

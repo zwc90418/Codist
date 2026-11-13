@@ -105,16 +105,18 @@ class RealLockTest(unittest.TestCase):
                                 f"{name} 的 stderr 首行不是 E_LEDGER_BUSY：{err[:200]}")
 
     def test_read_only_entries_do_not_take_the_lock(self) -> None:
-        """实测口径：已注册版重复校验与 verify 是只读面，不吃锁（所以 0 才是对的）。"""
+        """只读面不吃锁：``prd check`` 现在因 PRD rev31 的 manual 契约缺口退 2，
+        但**不能**因此退 4 或报 ``E_LEDGER_BUSY``；``ledger verify --full`` 仍必须 0。
+        """
         self.start_holder()
-        for name, args in {
-            "prd-check": ("codist.prd", "check", "prd/PRD-0001.md"),
-            "ledger-verify": ("codist.ledger", "verify", "--full"),
-        }.items():
-            with self.subTest(entry=name):
-                code, _out, err = self.run_cli(*args)
-                self.assertEqual(code, 0, f"{name}: {err[:200]}")
-                self.assertNotIn("E_LEDGER_BUSY", err, name)
+        code, out, err = self.run_cli("codist.prd", "check", "prd/PRD-0001.md")
+        self.assertEqual(code, 2, err[:200])
+        self.assertIn("E_AC_UNVERIFIABLE", out)
+        self.assertIn("manual 验收缺", out)
+        self.assertNotIn("E_LEDGER_BUSY", err)
+        code, _out, err = self.run_cli("codist.ledger", "verify", "--full")
+        self.assertEqual(code, 0, err[:200])
+        self.assertNotIn("E_LEDGER_BUSY", err)
 
     def test_ledger_rotate_exits_2_with_the_code(self) -> None:
         self.start_holder()

@@ -1,0 +1,40 @@
+[
+  {
+    "code": "E_AC_UNVERIFIABLE",
+    "severity": "block",
+    "path": "/acceptance/1/verify/why",
+    "message": "AC-02 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_AC_UNVERIFIABLE",
+    "severity": "block",
+    "path": "/acceptance/1/verify/judge",
+    "message": "AC-02 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_AC_UNVERIFIABLE",
+    "severity": "block",
+    "path": "/acceptance/1/verify/due",
+    "message": "AC-02 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_AC_UNVERIFIABLE",
+    "severity": "block",
+    "path": "/acceptance/4/verify/why",
+    "message": "AC-05 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_AC_UNVERIFIABLE",
+    "severity": "block",
+    "path": "/acceptance/4/verify/judge",
+    "message": "AC-05 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_AC_UNVERIFIABLE",
+    "severity": "block",
+    "path": "/acceptance/4/verify/due",
+    "message": "AC-05 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_AC_UNVERIFIABLE",
+    "severity": "block",

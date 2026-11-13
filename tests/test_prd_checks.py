@@ -686,8 +686,10 @@ class ReceiptBehaviorTest(unittest.TestCase):
         self.assertTrue(all(item["severity"] == "warn" for item in findings))
         self.assertIn("E_REQ_REF_UNKNOWN", codes_of(findings))
 
-    def test_unreachable_module_is_only_a_warning(self) -> None:
+    def test_unreachable_module_is_warn_plus_policy_block(self) -> None:
         block = sample_block()
+        # 未登记为只读的模块：unreachable 仍是 warning，但 AC-141/c4 的只读能力表
+        # 会另报 block（fail-closed）。本测试同时钉住两件事，避免把 block 吞掉。
         block["acceptance"][0]["verify"] = {
             "kind": "command",
             "cmd": "{python} -m codist.no_such_module",
@@ -697,9 +699,11 @@ class ReceiptBehaviorTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = self._write(Path(tmp), block)
             code, findings = self._run(["check", str(path), "--root", tmp])
-        self.assertEqual(code, 0)
-        self.assertTrue(all(item["severity"] == "warn" for item in findings))
-        self.assertIn("E_AC_UNREACHABLE", codes_of(findings))
+        self.assertEqual(code, 2)
+        unreachable = [item for item in findings if item["code"] == "E_AC_UNREACHABLE"]
+        self.assertTrue(unreachable)
+        self.assertTrue(all(item["severity"] == "warn" for item in unreachable))
+        self.assertIn("E_AC_UNVERIFIABLE", codes_of(findings))
 
     def test_unreachable_test_module_is_only_a_warning(self) -> None:
         block = sample_block()

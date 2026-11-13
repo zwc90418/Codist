@@ -22,6 +22,7 @@ from pathlib import Path
 from codist import arch_schema, declarations, drawing
 from codist import arch, arch_register, prd
 from codist.canonical import prd_hash
+from codist.closure_model import case_and_manual_policy
 from codist.drawing_schema import drawing_hash
 from codist.drawing_checks import (
     check_created_coverage,
@@ -1710,6 +1711,289 @@ class Legacy(unittest.TestCase):
         self.assertEqual(checked, set(latest))
         self.assertTrue(checked - at7, "至少要检查一张 @7 之前的最新已注册图")
         self.assertTrue(probe_triggered)
+
+
+# --------------------------------------------------------------------------- #
+# AC-141 / REQ-115：command 与 manual 的边界
+# --------------------------------------------------------------------------- #
+
+
+def _policy_ac(verify: dict, *, criterion: str = "c1 通过。") -> dict:
+    return {"ac_id": "AC-141", "criterion": criterion, "verify": verify}
+
+
+def _live_policy_findings(ac: dict) -> list[dict[str, str]]:
+    """走 ``prd.validate_machine``：证明判定真的接在 ``prd check`` 的活路径上。
+
+    只断言 AC-141 同一份判据产出的码与路径；其余结构/语义检查若产生噪音，
+    用 ``code == E_AC_UNVERIFIABLE`` 过滤，不把“别处也报错”当成这条判据通过。
+    """
+    block = {
+        "schema": "codist/prd@2",
+        "prd_id": "PRD-0001",
+        "revision": 1,
+        "title": "AC-141 判定夹具",
+        "goal": "验证 command/manual 边界接进了 prd check",
+        "requirements": [{
+            "req_id": "REQ-01",
+            "statement": "验收的 command 与 manual 边界可判。",
+            "origin": "user",
+            "source_refs": ["codist/2026-11-09-review-reqs#02"],
+            "acceptance": [ac["ac_id"]],
+        }],
+        "acceptance": [ac],
+    }
+    return prd.validate_machine(block, stage="list")
+
+
+class ManualPolicy(unittest.TestCase):
+    """REQ-115 / AC-141：一条命令不得承载两个判据；manual 必须写 why/judge/due。"""
+
+    def test_two_criteria_rejected(self) -> None:
+        # 形式一：单条 command 的 criterion 点名两个测试目标，但 verify 只有一条命令。
+        command = _policy_ac(
+            {
+                "kind": "command",
+                "cmd": "{python} -m unittest tests.test_demo.Demo.test_ok",
+                "expect_exit": 0,
+            },
+            criterion=(
+                "tests.test_demo.Demo.test_ok 合法输入必须通过；"
+                "tests.test_demo.Demo.test_bad 非法输入必须被拒。"
+            ),
+        )
+        findings = case_and_manual_policy(command, "/acceptance/0/verify")
+        self.assertEqual([item["code"] for item in findings], ["E_AC_UNVERIFIABLE"])
+        message = findings[0]["message"]
+        self.assertIn("AC-141", message)
+        self.assertIn("tests.test_demo.Demo.test_ok", message)
+        self.assertIn("tests.test_demo.Demo.test_bad", message)
+        self.assertIn("两个以上", message)
+        live = _live_policy_findings(command)
+        self.assertEqual([item["code"] for item in live], ["E_AC_UNVERIFIABLE"], live)
+        self.assertIn("tests.test_demo.Demo.test_bad", live[0]["message"])
+
+        # 形式一b：只点名一个测试入口，但 criterion 用中文同时写了合法通过/非法拒绝。
+        # 这是评审 r1 点名的缺口：不能靠“测试目标数量”代替“判据数量”。
+        plain = _policy_ac(
+            {
+                "kind": "command",
+                "cmd": "{python} -m unittest tests.test_demo",
+                "expect_exit": 0,
+            },
+            criterion="合法输入通过；非法输入被拒。",
+        )
+        findings = case_and_manual_policy(plain, "/acceptance/0/verify")
+        self.assertEqual([item["code"] for item in findings], ["E_AC_UNVERIFIABLE"])
+        self.assertEqual(findings[0]["path"], "/acceptance/0/verify/cmd")
+        for expected in ("AC-141", "合法", "非法", "两个判据"):
+            self.assertIn(expected, findings[0]["message"])
+        live = _live_policy_findings(plain)
+        self.assertEqual([item["code"] for item in live], ["E_AC_UNVERIFIABLE"], live)
+
+        # 单一否定 / 单一肯定不能被“通过”子串误判成两个判据。
+        for criterion in ("输入校验不通过时拒绝。", "合法输入通过。", "非法输入被拒。"):
+            with self.subTest(criterion=criterion):
+                single = _policy_ac(
+                    {
+                        "kind": "command",
+                        "cmd": "{python} -m unittest tests.test_demo",
+                        "expect_exit": 0,
+                    },
+                    criterion=criterion,
+                )
+                self.assertEqual(
+                    case_and_manual_policy(single, "/acceptance/0/verify"), []
+                )
+
+        # 形式二：两条 case 共用同一条命令，却一条期望通过、一条期望拒绝。
+        shared = "{python} -m unittest tests.test_demo.Demo"
+        cases = _policy_ac(
+            {
+                "kind": "cases",
+                "cases": [
+                    {"id": "c1", "cmd": shared, "expect_exit": 0},
+                    {"id": "c2", "cmd": shared, "expect_exit": 2},
+                ],
+            },
+            criterion="c1 合法输入通过；c2 非法输入被拒。",
+        )
+        findings = case_and_manual_policy(cases, "/acceptance/0/verify")
+        self.assertEqual(len(findings), 1, findings)
+        self.assertEqual(findings[0]["code"], "E_AC_UNVERIFIABLE")
+        self.assertEqual(findings[0]["path"], "/acceptance/0/verify/cases/1/cmd")
+        for expected in ("AC-141", shared, "c1", "c2", "合法通过", "非法拒绝"):
+            self.assertIn(expected, findings[0]["message"])
+        live = _live_policy_findings(cases)
+        self.assertEqual([item["code"] for item in live], ["E_AC_UNVERIFIABLE"], live)
+        self.assertEqual(live[0]["path"], "/acceptance/0/verify/cases/1/cmd")
+
+    def test_missing_why_rejected(self) -> None:
+        manual = _policy_ac({
+            "kind": "manual",
+            "steps": ["打开 docs/PROGRESS.md，确认表格没有代码围栏"],
+            "judge": "operator",
+            "due": "2026-12-31",
+        })
+        findings = case_and_manual_policy(manual, "/acceptance/0/verify")
+        self.assertEqual([item["code"] for item in findings], ["E_AC_UNVERIFIABLE"])
+        self.assertEqual(findings[0]["path"], "/acceptance/0/verify/why")
+        self.assertIn("AC-141", findings[0]["message"])
+        self.assertIn("why", findings[0]["message"])
+        self.assertNotIn("judge", findings[0]["path"])
+        live = _live_policy_findings(manual)
+        self.assertEqual([item["code"] for item in live], ["E_AC_UNVERIFIABLE"], live)
+        self.assertEqual(live[0]["path"], "/acceptance/0/verify/why")
+
+    def test_missing_judge_or_due_rejected(self) -> None:
+        # 缺 judge：只报 judge，不把 why/due 一起算缺。
+        no_judge = _policy_ac({
+            "kind": "manual",
+            "steps": ["人工核对账本事件"],
+            "why": "要人判断账本事件与重放结果是否等价，单条只读命令判不了",
+            "due": "2026-12-31",
+        })
+        findings = case_and_manual_policy(no_judge, "/acceptance/0/verify")
+        self.assertEqual([item["path"] for item in findings],
+                         ["/acceptance/0/verify/judge"])
+        self.assertIn("judge", findings[0]["message"])
+        self.assertIn("AC-141", findings[0]["message"])
+
+        # 缺 judge 与 due：两条各自点名。
+        no_both = _policy_ac({
+            "kind": "manual",
+            "steps": ["人工核对账本事件"],
+            "why": "要人判断账本事件与重放结果是否等价，单条只读命令判不了",
+        })
+        findings = case_and_manual_policy(no_both, "/acceptance/0/verify")
+        self.assertEqual(
+            {item["path"] for item in findings},
+            {"/acceptance/0/verify/judge", "/acceptance/0/verify/due"},
+        )
+        messages = {item["path"]: item["message"] for item in findings}
+        self.assertIn("judge", messages["/acceptance/0/verify/judge"])
+        self.assertIn("due", messages["/acceptance/0/verify/due"])
+        live = _live_policy_findings(no_both)
+        self.assertEqual(
+            {item["path"] for item in live if item["code"] == "E_AC_UNVERIFIABLE"},
+            {"/acceptance/0/verify/judge", "/acceptance/0/verify/due"},
+            live,
+        )
+
+    def test_single_readonly_command_accepted(self) -> None:
+        command = _policy_ac(
+            {
+                "kind": "command",
+                "cmd": "{python} -m codist.ledger verify --full",
+                "expect_exit": 0,
+            },
+            criterion=(
+                "tests.test_audit_fixes.CasesContract.test_c1_valid_cases_accepted "
+                "退出 0。"
+            ),
+        )
+        self.assertEqual(case_and_manual_policy(command, "/acceptance/0/verify"), [])
+        self.assertEqual(_live_policy_findings(command), [])
+
+        # c4 的反面：已知写操作不是只读判据，必须拒并点名写 token（评审 r1 的
+        # “只读限制没有实现”）。切段是仓库里有明确副作用的命令。
+        write = _policy_ac(
+            {
+                "kind": "command",
+                "cmd": "{python} -m codist.ledger rotate --force",
+                "expect_exit": 0,
+            },
+            criterion="切段成功。",
+        )
+        findings = case_and_manual_policy(write, "/acceptance/0/verify")
+        self.assertEqual([item["code"] for item in findings], ["E_AC_UNVERIFIABLE"])
+        self.assertEqual(findings[0]["path"], "/acceptance/0/verify/cmd")
+        self.assertIn("rotate", findings[0]["message"])
+        self.assertIn("只读", findings[0]["message"])
+        live = _live_policy_findings(write)
+        self.assertEqual([item["code"] for item in live], ["E_AC_UNVERIFIABLE"], live)
+
+        # r2/r3/r4 的点名反例：统一入口、重复/缩写 --stage、registry rebuild、
+        # arch rebuild、未登记只读入口（review_placeholder / dsh_bridge /
+        # sources baseline --wr）。它们都不能因为“没命中写 token”被放行。
+        rejected_commands = (
+            "{python} -m codist plan",
+            "{python} -m codist.plan --check",
+            "{python} -m codist.drawing check drawings/DRW-0001.md --stage list --stage full",
+            "{python} -m codist.drawing check drawings/DRW-0001.md --stage list --stage=full",
+            "{python} -m codist drawing check drawings/DRW-0001.md --stage list --stage=full",
+            "{python} -m codist.drawing check drawings/DRW-0001.md --stage=full",
+            "{python} -m codist.drawing check drawings/DRW-0001.md --sta=full",
+            "{python} -m codist.drawing check drawings/DRW-0001.md --stage list --sta=full",
+            "{python} -m codist.plan --che",
+            "{python} -m codist.drawing registry rebuild",
+            "{python} -m codist.drawing registry bogus",
+            "{python} -m codist.flow inbox",
+            "{python} -m codist.arch diff --base a --head b",
+            "{python} -m codist.arch rebuild",
+            "{python} -m codist arch rebuild",
+            "{python} -c open('readonly-probe.txt','w').close() -m codist.doctor",
+            "{python} -m codist.review check reviews/RV-0007",
+            "{python} -m codist.findings --severity p2 --open",
+            "{python} -m codist.rules check",
+            "{python} -m codist.sources baseline --wr",
+            "{python} -m codist sources baseline --wr",
+            "{python} -m codist.review_placeholder wake "
+            "tests/fixtures/impact/lower-bound-bad/arch/ARCH-0001.md "
+            "--at 2026-11-14T00:00:00Z",
+            "{python} -m codist.dsh_bridge new --title audit "
+            "--prompt-file dispatch/DRW-0016/T01/prompt.md --workspace demo",
+        )
+        for cmd in rejected_commands:
+            with self.subTest(cmd=cmd):
+                rejected = _policy_ac(
+                    {"kind": "command", "cmd": cmd, "expect_exit": 0},
+                    criterion="只读检查。",
+                )
+                findings = case_and_manual_policy(rejected, "/acceptance/0/verify")
+                self.assertEqual([item["code"] for item in findings],
+                                 ["E_AC_UNVERIFIABLE"], findings)
+                self.assertEqual(findings[0]["path"], "/acceptance/0/verify/cmd")
+                self.assertIn("只读", findings[0]["message"])
+        arch = _policy_ac(
+            {"kind": "command", "cmd": "{python} -m codist.arch rebuild",
+             "expect_exit": 0},
+            criterion="只读检查。",
+        )
+        self.assertIn(
+            "缺 --dry-run",
+            case_and_manual_policy(arch, "/acceptance/0/verify")[0]["message"],
+        )
+
+        # 显式只读开关与“最后值为 list”仍然通过。
+        accepted_commands = (
+            "{python} -m codist.drawing registry rebuild --check",
+            "{python} -m codist.arch rebuild --dry-run",
+            "{python} -m codist.drawing check drawings/DRW-0001.md --stage=full --stage list",
+            "{python} -m codist drawing check drawings/DRW-0001.md --stage list",
+        )
+        for cmd in accepted_commands:
+            with self.subTest(cmd=cmd):
+                accepted_registry = _policy_ac(
+                    {"kind": "command", "cmd": cmd, "expect_exit": 0},
+                    criterion="注册表与账本一致。",
+                )
+                self.assertEqual(
+                    case_and_manual_policy(accepted_registry, "/acceptance/0/verify"), []
+                )
+
+    def test_complete_manual_accepted(self) -> None:
+        manual = _policy_ac({
+            "kind": "manual",
+            "steps": ["打开 docs/PROGRESS.md，确认表格没有代码围栏"],
+            "why": "文档观感只能由人看一眼判断，单条只读命令判不了",
+            "judge": "operator",
+            "due": "2026-12-31",
+        })
+        self.assertEqual(case_and_manual_policy(manual, "/acceptance/0/verify"), [])
+        # 走 prd check 的活路径也通过：顺带证明 why/judge/due 是 manual 的可选字段，
+        # 不会被 E_FIELD_UNKNOWN 当成未知字段。
+        self.assertEqual(_live_policy_findings(manual), [])
 
 
 if __name__ == "__main__":  # pragma: no cover

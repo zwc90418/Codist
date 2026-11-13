@@ -232,7 +232,7 @@ class EightEntrypointsE2ETest(unittest.TestCase):
         return (f"{name} exit={result.returncode}\n"
                 f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}")
 
-    def test_each_entrypoint_exits_zero(self) -> None:
+    def test_each_entrypoint_exits_expected(self) -> None:
         for name, _ in EIGHT_ENTRYPOINTS:
             with self.subTest(entrypoint=name):
                 result = self.results[name]
@@ -241,7 +241,13 @@ class EightEntrypointsE2ETest(unittest.TestCase):
                 # （seq230）重钉 PRD rev30 消解，真仓库 scan 现在首行报 pass。
                 # stale 判据的覆盖仍在 tests/test_prd_revision.py 的单测里，
                 # 不靠这条 e2e 撑；这里只锁入口退出码。
-                self.assertEqual(result.returncode, 0, self.detail(name))
+                if name == "EP-08":
+                    # 已知冲突：PRD rev31 的 manual AC 只有 steps，缺 REQ-115 /
+                    # AC-141 的 why/judge/due；默认门禁必须红并点名，不允许豁免。
+                    self.assertEqual(result.returncode, 2, self.detail(name))
+                    self.assertIn("E_AC_UNVERIFIABLE", result.stdout)
+                else:
+                    self.assertEqual(result.returncode, 0, self.detail(name))
                 self.assertNotIn("Traceback", result.stderr)
 
     def test_first_line_matches_entrypoint(self) -> None:
@@ -369,13 +375,27 @@ class RealRepoE2ETest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, self.detail(name))
                 self.assertEqual(first_line(result.stdout), "pass")
 
-    def test_prd_check_is_warning_only(self) -> None:
+    def test_prd_check_warns_but_reports_policy_conflict(self) -> None:
+        """真实 PRD 的 unreachable 仍是 warning；block 只来自已知的 AC-141 契约缺口。"""
         result = self.results["prd check"]
-        self.assertEqual(result.returncode, 0, self.detail("prd check"))
+        self.assertEqual(result.returncode, 2, self.detail("prd check"))
         findings = json.loads(result.stdout)
         self.assertIsInstance(findings, list)
-        for item in findings:
-            self.assertIn(item["severity"], {"warn", "info"}, item)
+        blocked = [item for item in findings if item["severity"] == "block"]
+        self.assertEqual({item["code"] for item in blocked}, {"E_AC_UNVERIFIABLE"})
+        self.assertTrue(blocked)
+        self.assertTrue(
+            all(
+                ("manual 验收缺" in item["message"])
+                or ("command 含写操作" in item["message"])
+                or ("不能证明只读" in item["message"])
+                or ("单条 command 验收" in item["message"])
+                for item in blocked
+            ),
+            blocked,
+        )
+        warnings = [item for item in findings if item["severity"] == "warn"]
+        self.assertTrue(warnings, "E_AC_UNREACHABLE 的 warn 仍在，不得被 block 盖掉")
         self.assertEqual(result.stderr, "")
 
     def test_sources_check_is_green(self) -> None:
