@@ -120,60 +120,75 @@ codist plan --check
 
 一张图只回答：**怎么接、交付什么、怎么证明**。不写业务解释，不写"计划做"。
 
+> 下文每条判据后括号里的 `E_*` 与「§x.y」是**工具实际会报**的码与码表小节（权威：
+> `src/codist/drawing_codes.py` 的 `DRAWING_CODES` 与 `docs/DRAWING-CODES.md`）。**没有码的
+> 句子是写作建议，不是门禁保证**——不要把「工具会做的事」写成「教程保证的事」。
+
 必写字段（顺序就是写作顺序）：
 
-1. `scope`：本图认领的 REQ / AC（不要在一张图里假装覆盖整份 PRD）
-2. `layers` / `modules`：哪几层、谁负责什么；`path_prefix` 只是模块→路径映射
-3. `tasks` / `depends_on`：先画拓扑，`entry` 是唯一无依赖任务
+1. `scope`：本图认领的 REQ / AC（不要在一张图里假装覆盖整份 PRD）；空 scope 报 `E_SCOPE_EMPTY`（§8.1），引用不存在的 REQ/AC 报 `E_TRACE_UNKNOWN`（§8.4）
+2. `layers` / `modules`：哪几层、谁负责什么；`path_prefix` 只是模块→路径映射；层 / 模块不在已注册 ARCH 里报 `E_ARCH_LAYER_UNKNOWN` / `E_ARCH_MODULE_UNKNOWN`（§8.5）
+3. `tasks` / `depends_on`：先画拓扑，`entry` 是唯一无依赖任务；依赖指向不存在的任务报 `E_DEPENDS_UNKNOWN`、成环报 `E_DEPENDS_CYCLE`、`entry` 不唯一报 `E_ENTRY_UNREACHABLE`（§8.3）
 4. 每个任务三件套：`deliverables`（交付物）、`expected`（可判定断言）、`must_not`（语义禁区）。
-   每件交付物必须 **`produces` 与 `infrastructure{owner,reason}` 二选一**：前者指向本图真实
-   的模块 / `authority_of` 符号 / 入口 / 命令 / `tests/` 路径；后者写清装配它的属主与理由
+   每件交付物**至少写一个**：`produces` 或 `infrastructure{owner,reason}`（两个都写时分别校验）：前者指向本图真实
+   的模块 / `authority_of` 符号 / 入口 / 命令 / `tests/` 路径；后者写清装配它的属主与理由；缺索引报 `E_DELIVERABLE_INDEX`（§8.21）
 5. `steps`：每步写 `do`（这一步做什么）+ `intent`（`red` | `green`）+ `expect`（做完能观察到
    什么），再配一条 `run{id, cmd, expect_exit}`；先写能红的测试（`intent=red`、`expect_exit`
-   非 0），再写实现（`intent=green`、`expect_exit=0`）
-6. `done_when.evidence`：收集步骤；`fail` 写"看着绿但不算过"的反例
-7. `entrypoints` / `wiring`：每条接线要有 e2e + 反例
+   非 0），再写实现（`intent=green`、`expect_exit=0`）；三件套缺失 / red 绿了 / green 空话报 `E_STEP_INTENT`（§8.21），red 单独的形状错还会报 `E_RED_EXPECT_ZERO` / `E_RED_NO_EXPECT`（§8.7）
+6. `done_when.evidence`：收集步骤；`fail` 写"看着绿但不算过"的反例；缺 `fail` 报 `E_DONE_WHEN_NO_FAIL`（§8.7），`evidence` 引用不存在的 `run.id` 报 `E_EVIDENCE_UNKNOWN`（§8.8）
+7. `entrypoints` / `wiring`：每条接线要有 e2e + 反例；缺 e2e / negative 报 `E_ENTRYPOINT_NO_E2E` / `E_WIRING_NO_E2E` / `E_WIRING_NO_NEGATIVE`（§8.6）
    入口的 `e2e` 默认与 `invoke` 同签名；真实 CLI 入口允许用测试证据 + `covers` 声明覆盖面：
    `"e2e": {"target": "tests.test_ledger_rotate", "cmd": "{python} -m unittest tests.test_ledger_rotate", "expect_exit": 0, "covers": "codist.ledger"}`
    `covers` 必须等于 `invoke` 的模块名或以它加 `.` 开头；`e2e.target` 必须是 `tests.x[.Case[.method]]`（只允许字母数字下划线点），`e2e.cmd` 必须逐字节等于 `{python} -m unittest <target>`；不做命令解析，pytest/选项/引号/方括号一律因不相等报 `E_E2E_MISMATCH`，满足时给 `W_E2E_COVERS_DECLARED`。
-8. `architecture.arch` 的 ARCH pin：写 `{"arch_id": "ARCH-0001", "revision": <已注册 rev>, "hash": "<已注册 hash>"}`（位置是 `architecture.arch`，键是 `arch_id`）
+   创建形式的入口若调用链会穿过别的任务拥有的符号，写 `resolution_by`（见下节）。
+8. `architecture.arch` 的 ARCH pin：写 `{"arch_id": "ARCH-0001", "revision": <已注册 rev>, "hash": "<已注册 hash>"}`（位置是 `architecture.arch`，键是 `arch_id`）；pin 指向未注册版本报 `E_ARCH_PIN_UNKNOWN`、三方 hash 不符报 `E_ARCH_PIN_HASH`（§8.5）。`E_ARCH_STALE` **不是单纯版本号驱动**：pin 与最新已注册版本的**语义内容相同**（回滚回同一内容）不报；内容不同时，还要本图在生效点之后注册/升版、且影响面要求本图调整（`none` 不触发、`minor` 只对受影响集合、`major` 未完工图）两条也成立才报（`drawing_arch_pin.py:199-234`，§8.5）
+
+### 入口解析归属：`resolution_by`（`@5` 起）
+
+入口的调用链从 `entrypoint:<id>` 沿 `wiring[].from → to` 走到头；链上每个 `模块#符号` 的属主由
+`declarations.authority_of` 决定，必须等于入口的 `created_by`，否则报 `E_ENTRY_CROSS_AUTHORITY`
+（`entry_authority.py:118-150`，§8.16）。确需多属主时，在入口上写 `resolution_by`：
+
+- **形状**：多跳必须写**有序字符串数组**（如 `["T03","T05"]`）；**单跳仍接受字符串**（`@4` 兼容），`@1–@4` 不接受数组（`drawing_schema.py:462-478`）。新图统一用数组。
+- **顺序**：第 i 项 = 从入口出发**首次触达**的第 i 个**外部属主**；按触达顺序写，不是按任务号、不是
+  按集合。**去重**，并**排除 `created_by`**（创建者不写进数组）。
+- **覆盖优先于排序**：数组漏掉链上真实属主时，工具先报 `E_ENTRY_CROSS_AUTHORITY`（覆盖检查在排序前跑，
+  `entry_authority.py:190-192`）；数组覆盖全、但**多了凑数项或顺序不对**才报 `E_RESOLUTION_ORDER`
+  （`entry_authority.py:233-257`，§8.16）。
+- **上限与无环**：外部属主最多**八跳**（`MAX_RESOLUTION_HOPS = 8`），入口可达链**无环**；超限、重复、
+  未知 task_id、写了 `created_by`、成环都报 `E_RESOLUTION_CHAIN`（`entry_authority.py:194-232`，§8.16）。
+- **引用形式的入口**（`ref`）：纯消费引用可以省略 `resolution_by`；**填了就照判**（类型、未知任务、
+  重复、凑数都查，`drawing_selfproof.py:1549-1560`），且只能写真实认领本入口 `wiring.to` 的本图任务，
+  否则报 `E_ENTRY_REF_RESOLUTION` / `E_ENTRY_REF_CONFLICT`（§8.16）。
+
+```json
+"created_by": "T01",
+"resolution_by": ["T03", "T05"]
+```
+
+（两行含义：链上第 1 个外部属主是 T03、第 2 个是 T05；`created_by` 的 T01 自己不写进数组。）
 
 ### 写证据：red / wiring 负例 / case 点名（`@7` 起）
 
 三条机器判据会把「刚好过门的最小图」堵住：red 与 wiring 码、case 点名写错会被拒，复用只给 warning。
+下面每条判据后的码都是工具实际会报的（§8.7 / §8.16 / §8.21 / §8.22）。
 
 **先排步骤三件套，再写产物顺序**（RUN7 首轮 39 条结构码都出在这里）：
 
-- 每步先写 `do` / `intent`（`red`|`green`）/ `expect`；任务级 `done_when` 写 `evidence`（收集 `run.id`）与 `fail`（看着绿但不算过的反例），缺 `fail` 报 `E_DONE_WHEN_NO_FAIL`。
-- `consumes`（交付物/入口级，可为空数组）只能引用**更早**的步骤/task 已 `produce` 的产物：同任务内按 `steps[].n` 顺序，跨任务按 `prerequisites` / `depends_on` 顺序，否则报 `E_STEP_CONSUMES_BEFORE_PRODUCE`。
-- red 步必须 `-m unittest` 且 `expect` 断言“预期失败的那条”，green 步用同一条命令证明它转绿；**先写 `do` / `done_when` / `expect`，再排 `consumes` 与 `produces[].step`，不要边写边凑**。
+- 每步先写 `do` / `intent`（`red`|`green`）/ `expect`；任务级 `done_when` 写 `evidence`（收集 `run.id`）与 `fail`（看着绿但不算过的反例），缺 `fail` 报 `E_DONE_WHEN_NO_FAIL`（§8.7）。
+- **`consumes` / `produces` 都是可选键：没有产物就整键省略，不要写空数组**——空数组报 `E_FIELD_OUT_OF_RANGE`（`drawing_artifact.py:117-124`，§8.1）。
+- 先后关系由工具的产物闭包判（`drawing_artifact.py:390-459`）。**每个消费事实只需要一个可用生产者**：
+  闭包内其他任务的生产者 → 通过；否则本任务有合规 `produces[].step` 证据 → 通过；两者都没有才报错：
+  - **同一任务内**按 `steps[].n`：步骤消费要求 `produces[].step`（填 `run.id`）**严格早于**消费步骤，同一步既生产又消费不算证据；交付物级 `consumes` 没有步骤号，要求本任务有**任意** `produces[].step` 证据。只有本任务生产者、又没有合规 step 证据时报 `E_STEP_CONSUMES_BEFORE_PRODUCE`（§8.16）——它专指「同任务内先消费后生产 / 缺 step 证据」。
+  - **跨任务**只看 `depends_on` 的**传递闭包**（`drawing_artifact.py:181-191`）：闭包内没有可用生产者、但闭包外有生产者时报 `E_CONSUME_OUTSIDE_DEPENDENCY`（§8.16）——把生产者任务加进 `depends_on`（传递闭包内即可）。**步骤编号的先后不修复跨任务判定**：把消费步骤写在生产者步骤之后但没加依赖边，仍报这个码。`prerequisite: ["task_accepted(Txx)"]` 不扩展这个闭包：它自己必须落在同一个 `depends_on` 闭包里，否则报 `E_PREREQUISITE_UNKNOWN`（`drawing_selfproof.py:1788-1805`，§8.13）。
+  - 显式 `consumes` 指向的产物在图里**完全没有生产者**报 `E_ARTIFACT_UNPRODUCED`（§8.16）；从 `run.cmd` 派生的消费找不到生产者时**不报**（`drawing_artifact.py:417`）。
+  - 显式 `produces` 的产物没有任何消费者报 `E_ARTIFACT_UNUSED`；确实没有消费者时，在该交付物上写 `not_consumed{owner,reason}` 豁免，工具降为 warning `W_ARTIFACT_UNUSED_EXEMPT`（`drawing_artifact.py:462-502`，§8.16）。**豁免只覆盖「这件交付物的产物无人消费」这一件事**：它不豁免 `E_ARTIFACT_UNPRODUCED`，不豁免 `E_CONSUME_OUTSIDE_DEPENDENCY` / `E_STEP_CONSUMES_BEFORE_PRODUCE`，也不替代交付物的 REQ 回指（`E_DELIVERABLE_NO_REQ`，§8.16）。
+- red 步必须是**真测试**（`-m unittest` 或 `tests/` 探针）且 `expect` 断言“预期失败的那条”，green 步用同一条命令证明它转绿；**先写 `do` / `done_when` / `expect`，再排 `consumes` 与 `produces[].step`，不要边写边凑**。
+
+正例（red + green 各一步，`expect` 点名真实入口与 case 编号，两步是同一条命令）：
 
 ```json
-{"n": 1, "do": "先写红灯测试", "intent": "red", "expect": "AssertionError: AC-149/c2 坏输入被接受",
- "run": {"id": "C-01", "cmd": "{python} -m unittest tests.test_x", "expect_exit": 1}}
-{"n": 2, "do": "实现后同一 case 转绿", "intent": "green", "expect": "tests.test_x 退出 0，AC-149/c2 通过",
- "run": {"id": "C-02", "cmd": "{python} -m unittest tests.test_x", "expect_exit": 0}}
-```
-
-- **red 必须是真测试**：先写会失败的测试或探针，`run.cmd` 含 `-m unittest`（或 `tests/` 探针），
-  `expect_exit` 非 0，`expect` 点名一条断言（`AssertionError` / `assert` / `self.assert` /
-  `test_*` 方法名）。拿 CLI 的「坏输入退出 2」当 red 会被 `E_STEP_RED_NOT_TEST` 拒：它只证明
-  CLI 拒绝了坏参数，不证明任何被测行为；`expect` 只写退出码也不算点名断言。
-- **wiring 负例要绑错误码**：每条 `negative` 写 `error_code`，值必须是全仓错误码闭集里的码
-  （drawing / prd / ledger / closure，如 `E_CMD_NOT_PORTABLE`、`E_SEGMENT_TAMPERED`；
-  `E_WIRING_NO_NEGATIVE_CODE` / `E_WIRING_NEGATIVE_CODE_UNKNOWN`）；要用**能区分这条边**的输入，
-  两条 `to` 不同的边复用同一条 `negative.cmd` 会报 `W_WIRING_NEGATIVE_REUSED`（只是 warning，不阻断；
-  确实只能共用时，在 `negative_case` 里写「同一条命令」或 `shared-by-design` 说明理由）。
-- **每个 case 至少被本任务一步 `expect` 点名**：任务 `traces.ac_refs` 认领的每条
-  `verify.kind == "cases"` 的 AC，它的每个 `cases[].id` 都要被本任务某一步 `expect` 以
-  `AC-149/c2`（或 `AC-149 c2`，大小写不敏感）点名，否则报 `E_AC_CASE_UNPROVEN`；
-  点名的 case 必须属于本任务认领的 AC，否则 `E_STEP_CASE_UNKNOWN`。`manual` 型 AC（没有 cases）
-  整条跳过，不判、不报。
-
-正例（red + green 各一步，`expect` 点名真实调用边与 case 编号）：
-
-```json
-{"n": 1, "do": "先写红灯测试", "intent": "red",
+{"n": 1, "do": "先写红灯测试 tests.test_x.Case.test_c2", "intent": "red",
  "expect": "AssertionError: entrypoint:EP-01 的 AC-149/c2 坏输入被接受",
  "run": {"id": "C-01", "cmd": "{python} -m unittest tests.test_x.Case.test_c2", "expect_exit": 1}}
 {"n": 2, "do": "实现后同一 case 转绿", "intent": "green",
@@ -181,8 +196,26 @@ codist plan --check
  "run": {"id": "C-02", "cmd": "{python} -m unittest tests.test_x.Case.test_c2", "expect_exit": 0}}
 ```
 
-（示例假设 `EP-01` 的 `invoke` 是 `{python} -m unittest tests.test_x.Case`；red 还要点名它打到的
-真实调用边（REQ-117），测试命令与入口必须是同一条边，不能各写各的。）
+说明：`EP-01` 必须真实写在本图 `architecture.entrypoints` 里，且它的 `invoke`（或 `e2e.cmd`）与本步
+`run.cmd` 是**同一条边**（`drawing_checks.py:404-442`）——测试命令与入口不能各写各的。**red 的** `expect`
+点名不到任何入口 / wiring 节点报 `E_STEP_INTENT`（`drawing_checks.py:510-520`，§8.21）；red 的
+`expect_exit` 为 0、或 green 的 `expect` 只写「ok / 通过」这类空话，同样报 `E_STEP_INTENT`
+（`drawing_checks.py:484-500`，green 不要求点名入口，但必须落到可观察 token）。
+
+- **red 必须是真测试**：先写会失败的测试或探针，`run.cmd` 含 `-m unittest`（或 `tests/` 探针），
+  `expect_exit` 非 0，`expect` 点名一条断言（`AssertionError` / `assert` / `self.assert` /
+  `test_*` 方法名）。拿 CLI 的「坏输入退出 2」当 red 会被 `E_STEP_RED_NOT_TEST` 拒（§8.22）：它只证明
+  CLI 拒绝了坏参数，不证明任何被测行为；`expect` 只写退出码也不算点名断言。
+- **wiring 负例要绑错误码**：每条 `negative` 写 `error_code`，值必须是全仓错误码闭集里的码
+  （drawing / prd / ledger / closure，如 `E_CMD_NOT_PORTABLE`、`E_SEGMENT_TAMPERED`；
+  `E_WIRING_NO_NEGATIVE_CODE` / `E_WIRING_NEGATIVE_CODE_UNKNOWN`，§8.22）；要用**能区分这条边**的输入，
+  两条 `to` 不同的边复用同一条 `negative.cmd` 会报 `W_WIRING_NEGATIVE_REUSED`（只是 warning，不阻断；
+  确实只能共用时，在 `negative_case` 里写「同一条命令」或 `shared-by-design` 说明理由）。
+- **每个 case 至少被本任务一步 `expect` 点名**：任务 `traces.ac_refs` 认领的每条
+  `verify.kind == "cases"` 的 AC，它的每个 `cases[].id` 都要被本任务某一步 `expect` 以
+  `AC-149/c2`（或 `AC-149 c2`，大小写不敏感）点名，否则报 `E_AC_CASE_UNPROVEN`；
+  点名的 case 必须属于本任务认领的 AC，否则 `E_STEP_CASE_UNKNOWN`（§8.22）。`manual` 型 AC（没有 cases）
+  整条跳过，不判、不报。
 
 反例（RUN6 那种最小图里的「red」）：
 
@@ -191,7 +224,7 @@ codist plan --check
  "run": {"id": "C-01", "cmd": "{python} -m codist.ledger append --dry-run --event bad.json", "expect_exit": 2}}
 ```
 
-→ `E_STEP_RED_NOT_TEST`：CLI 负例不是测试（不是 `unittest`/`tests/` 探针），`expect` 只写退出码
+→ `E_STEP_RED_NOT_TEST`（§8.22）：CLI 负例不是测试（不是 `unittest`/`tests/` 探针），`expect` 只写退出码
 也没点名断言；这条「red」不能证明 `AC-149/c2` 的任何行为（若没有其他步骤覆盖该 case，还会同时
 报 `E_AC_CASE_UNPROVEN`），所以那张图里 26 个 case 一个都没被证明。
 
@@ -265,10 +298,13 @@ codist drawing check drawings/DRW-0001.md
 
 ## 图纸声明要说真话
 
-- 每个任务写 `declarations`（schema 的任务闭集里**没有**任务级 `scope`；`scope` 只在图顶层写 REQ/AC）：`declarations.created[{path,reason}]` 登记本任务新建的文件或目录，`touches` 写触发器。
-- **交付物必须被某个任务的 `created` 覆盖**：夹具、测试、脚本都算交付物；没声明的会被判范围漂移。
-- **每件交付物写 `produces` 或 `infrastructure`（二选一，不是二选零）**：`produces` 的 `kind+ref`
-  要能在本图落地；纯装配/运维类交付物写 `infrastructure{owner,reason}`。
-- 证据命令用 `{python} -m ...`（点号模块形态），不许出现盘符、绝对路径、裸 `python`。
-- `steps[].run` 与 `done_when.evidence[]` 要能真的判住 AC，不是「跑绿了就行」。
+- 每个任务写 `declarations`（schema 的任务闭集里**没有**任务级 `scope`；`scope` 只在图顶层写 REQ/AC）：`declarations.created[{path,reason}]` 登记本任务新建的文件或目录，`touches` 写触发器（触发器是闭集，写模块名报 `E_TRIGGER_UNKNOWN`，§8.21）。
+- **步骤里引用的 `src/`、`tests/` 路径必须被「不晚于该任务」的 `created` 覆盖，或属于本图声明且工作树里已存在的既有文件**（`drawing_checks.py:1120-1202`，`E_CREATED_COVERAGE`，§8.21）。三条例外：
+  1. **创建不得晚于引用**：由更晚的任务创建就拒；安装、脚手架、依赖落地这类任务必须排在引用它们的任务之前。同一任务内不判步骤先后（`drawing_checks.py:1148-1155`）。
+  2. **既有文件例外**：文件已存在、且属于本图声明（模块 `path_prefix` 覆盖它，或某个交付物的 `name` 写了该路径）时，**不需要 `created`**（`drawing_checks.py:1073-1087`、`:1156-1162`）。这类不由本图创建的既有文件用 `infrastructure{owner,reason}` 登记交付物归宿，不要伪造成 `produces` / `created`。
+  3. **已声明未创建的文件，方法级 AST 暂缓**：引用 `tests/x.py::Case.method` 时，只有**文件已存在**才按 AST 核该方法真实存在；本图 `created` 覆盖、尚未创建的文件只判路径归属与创建顺序，方法级证据留到实现阶段（`drawing_checks.py:1163-1173`）。文件存在但不是普通文件、或存在性无法确认，仍拒。
+- **每件交付物至少写一个**：`produces` 或 `infrastructure{owner,reason}`（两个都写时分别校验；缺两者报 `E_DELIVERABLE_INDEX`，§8.21）：`produces` 的 `kind+ref` 要能在本图落地；纯装配/运维类交付物写 `infrastructure{owner,reason}`。
+- `authority_of` 只算行为归属，**不算创建**（§8.21 的 `E_CREATED_COVERAGE` fix）；别再拿它顶 `created`。
+- 证据命令用 `{python} -m ...`（点号模块形态），不许出现盘符、绝对路径、裸 `python`（`E_CMD_NOT_PORTABLE`，§8.7）。
+- `steps[].run` 与 `done_when.evidence[]` 要能真的判住 AC，不是「跑绿了就行」（`E_AC_NOT_EXECUTED`，§8.16）。
 

@@ -1,0 +1,127 @@
+# 派工模板（dispatch prompt）
+
+复制下面整段到 `dispatch/<图纸>/<任务>/prompt.md`，把 `<>` 填掉即可。配套规则见
+`AGENTS.md`「DSH 通道派工」；RUN8 暴露的两条流程事故（报告先于评审落盘、`gates.log`
+手记时刻被当成真实调用时刻）见 `dispatch/RUN8/sup-correction.md`。
+
+## 模板
+
+````markdown
+# <任务名>：<一句话目标>
+
+你是本仓施工 worker。这一轮只做 `<范围>`，不碰 `<禁区>`、不 Git。
+
+## 事实（可复核，写 file:line 或命令输出）
+
+- `<file:line>` 说 `<现状>`；`<file:line>` 给出 `<正确口径>`。
+
+## 要做的事
+
+1. ...
+2. ...
+
+## 硬规矩（违反任何一条本轮作废）
+
+1. **只在范围内工作**：只写 `<允许路径>`；不碰 `prd/ arch/ drawings/ ledger/ reviews/`（按本轮调整）；不 Git。
+2. **不伪造证据**：不编造命令输出，不手改账本 / REGISTRY / 图纸机器块，不把没跑的测试写成已跑。
+3. **报告只能在评审产物落盘后写**：`codex-r*.md` 存在且被报告引用前，状态只能写
+   `STATUS: blocked`（写进 `blocked.md`；不要提前创建 `report.md`）。`report.md` 只在全部被引用的
+   `codex-r*.md` 都存在后写成：首行 `STATUS: done`，逐份引用评审文件路径，评审轮次与
+   P0/P1/P2 计数必须与落盘文件逐条对得上。
+4. **`gates.log` 只许工具/命令追加**：人工补记必须带 `ANNOTATION` 标记，且**不写精确时刻**
+   （写「补记于第 N 条命令之后」，或直接省略时间）；工具行不得事后改写。派工方写的
+   `run/baseline.md` 只读，不改不删。
+5. **验收不可删**：不许为了过门删步骤 / 删交付物 / 删 AC case / 把 red 改成 green；
+   卡住就写 `blocked.md` 的 `STATUS: blocked` + 卡点。
+
+## 要读的文件
+
+- `AGENTS.md`、`skills/codist-flow/SKILL.md`、`docs/DRAWING-CODES.md` 的相关小节。
+- 本任务引用的实现：`<file>`。
+
+## 证据（命令 + 退出码 + 原始输出）
+
+```bat
+set PYTHONPATH=src
+py -m unittest <新测试> -v   > run/01-unittest-new.out 2>&1
+py -m unittest discover -s tests -t .   > run/02-unittest-all.out 2>&1
+<门禁命令>   > run/03-gate.out 2>&1
+```
+
+每条调用按硬规矩 4 的格式追加到 `run/gates.log`，并保留上面这些 `.out` 原始输出。
+
+## 自评审（必须，评审未落盘不得写 done）
+
+题目写 `dispatch/<图纸>/<任务>/review-task-r1.md`，只读、不跑测试套件：
+
+```bat
+Get-Content dispatch/<图纸>/<任务>/review-task-r1.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort="high" -s read-only -C <repo> -o dispatch/<图纸>/<任务>/codex-r1.md -
+```
+
+`--skip-git-repo-check` 不能省（仓库不在 codex trusted 列表时会直接失败）。
+P0/P1/P2 修完再复审一轮（`codex-r2.md`），P3 记录。
+
+## 回执
+
+`report.md`（首行 `STATUS: done`）+ `receipt.md`：改了哪些行、每条改动对应的实现 `file:line`、
+测试通过情况、全量套件结果（tests/失败数）、评审计数、明确没碰的目录与「没 Git」。
+评审未完成时只写 `blocked.md`（首行 `STATUS: blocked`），不写 `report.md`。
+````
+
+## 硬规矩 3：报告只能在评审产物落盘后写
+
+**文件级可判事实（这些能查、可以写进验收）**：
+
+1. 被引用的每一份 `codex-r*.md` 真实存在；报告里的轮次数 = 文件份数。
+2. 报告的 P0/P1/P2 计数与每个评审文件里**逐字写出**的计数一致；评审文件没给计数时按原文摘录，
+   不许自己补。
+3. 评审未跑完时只能有 `blocked.md`（`STATUS: blocked`）。若 `report.md` 在评审落盘前就已存在，
+   无论内容如何，直接判流程违规——这就是 RUN8 的形状（21:10:30 写 done，`codex-r1.md` 21:15:49 才出现）。
+
+**文件级判据证不了什么（不要冒充）**：文件存在、mtime、"我最后写的"都不能证明报告**只写一次**，
+也不能证明写入发生在**评审完成之后**（而不是评审文件创建之前）。这些属于下节的「可验收事实清单」。
+
+## 硬规矩 4：`gates.log` 只许工具/命令追加
+
+**文件级可判事实（这些能查、可以写进验收）**：
+
+1. 每个非 `ANNOTATION` 行都带 `out=run/<seq>-<slug>.out` 与 64 位 sha256；该文件存在且哈希一致。
+2. `ANNOTATION` 行不带精确时刻：不写 `HH:MM[:SS]`，不写 `YYYY-MM-DDTHH:MM`；只写
+   「补记于第 N 条命令之后」或省略时间。需要时间基准时引用账本/REGISTRY 里工具写入的 UTC 事件时间。
+3. 旧行不得改写：要更正就另起 `ANNOTATION` 行。
+
+**文件级判据证不了什么（不要冒充）**：`.out` + sha256 只证明字节一致，不能证明它来自这条命令、
+同一次调用或该退出码；日志本身也不能证明"是工具写的、之后只追加"。这些属于下节的事实清单。
+
+## 可验收事实清单（现场拿不到 → 不能声称已核验）
+
+| # | 需要的事实 | 从哪来 | 拿不到时 |
+|---|---|---|---|
+| F1 | 每轮评审的**完成时间**（评审进程 exit），不是文件创建时间 | 会话事件 / 工具日志 | 不得用 mtime 代替 |
+| F2 | `report.md` 的**写入次数与各次时间**（应为 1 次且晚于 F1） | 会话的文件写入事件 | 不得声称「只写一次 / 写在评审后」 |
+| F3 | `gates.log` 每一**非 `ANNOTATION` 行**的**调用 ID**（同一次命令执行） | 命令 wrapper / 会话事件 | 不得声称「同次调用」 |
+| F4 | `gates.log` 的**非 `ANNOTATION` 行**是否由**工具/命令自己写入**；所有行（含 `ANNOTATION`）之后是否只追加 | 工具入口 / 会话事件 | 不得声称硬规矩 4 已成立 |
+
+派工方在派工时写 `run/baseline.md`：`report.md` / `blocked.md` / `codex-r*.md` 是否存在、
+`gates.log` 行数；worker 只读。基线能证明「派工时没有这些文件」，**不能**证明「之后没有短暂写过」。
+
+## 做不到就写不可验收
+
+- F1–F4 任一条现场拿不到（F3/F4 只针对非 `ANNOTATION` 行；`ANNOTATION` 只需满足只追加、不写
+  精确时刻）：**不许写「已核验 / 已证明」**；只写 `blocked.md`（首行 `STATUS: blocked`），在
+  `blocked.md` 里点名缺的是哪条事实、缺在哪一步。**不要创建 `report.md`**——评审已完成但事实
+  拿不到时也一样，否则会与「报告只写一次、写在评审之后」冲突。
+- 不得用文件存在、mtime、sha256、`Get-FileHash` 的通过结果冒充 F1–F4。
+- 只有督导明确授权收口时，才允许把这类缺口写进报告的「已知边界」一节并写 `STATUS: done`；
+  `report.md` 此时才创建（同样只写一次），正文必须逐条列出未证事实与影响，不能写成
+  「顺序已证明 / 来源已证明」。
+
+## 收尾检查（派发前自查）
+
+- [ ] 范围与禁区写成了路径，不写「相关文件」这类模糊词。
+- [ ] 证据命令给出原始输出重定向（`> run/NN-*.out 2>&1`）与全量套件命令。
+- [ ] 自评审命令带 `--skip-git-repo-check`、read-only、`-o <out.md>`。
+- [ ] 回执区分 `blocked.md` 与 `report.md`，评审计数与落盘文件的对应关系写清了。
+- [ ] 可验收事实清单（F1–F4）里拿不到的事实，是否已写进 `blocked.md` 并点名，或按督导授权写进
+      报告「已知边界」（`ANNOTATION` 行不套用 F3/F4）。
+- [ ] 没有把「工具会做的事」写成「worker 保证的事」。
