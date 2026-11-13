@@ -187,6 +187,30 @@ def reference_codes(block: dict, data: dict | None, registry: list | None = REGI
     return [item["code"] for item in findings]
 
 
+E2E_CODES = frozenset({"E_E2E_MISMATCH", "W_E2E_COVERS_DECLARED"})
+
+
+def selfproof_e2e_codes(block: dict, data: dict) -> list[str]:
+    """只取 e2e 判据的两条码；引用侧别的 finding 不参与本组断言。"""
+    findings: list[dict[str, str]] = []
+    check_selfproof(block, PRD_BLOCK, findings, referenced=data)
+    return [item["code"] for item in findings if item["code"] in E2E_CODES]
+
+
+def ledger_reference() -> tuple[dict, dict]:
+    """引用链最终 invoke 是真实 CLI（ledger rotate），本图 e2e 是规范 unittest 证据。"""
+    final = referenced_drawing(
+        entry_overrides={"invoke": "{python} -m codist.ledger rotate"}
+    )
+    block = memory_block()
+    block["architecture"]["entrypoints"][0]["e2e"] = {
+        "target": "tests.test_ledger_rotate",
+        "cmd": "{python} -m unittest tests.test_ledger_rotate",
+        "expect_exit": 0,
+    }
+    return block, references(final)
+
+
 class ReferenceFixtureCliTest(unittest.TestCase):
     """B：静态夹具过真 CLI（``--root .`` 跑真仓库），每条只报一个目标码。"""
 
@@ -400,6 +424,118 @@ class ReferenceCheckTest(unittest.TestCase):
         findings: list[dict[str, str]] = []
         check_selfproof(block, PRD_BLOCK, findings, referenced=references())
         self.assertEqual([item["code"] for item in findings], ["E_E2E_MISMATCH"])
+
+    def test_reference_e2e_old_spelling_without_covers_is_unchanged(self) -> None:
+        """不带 covers 的旧写法：不同签名仍拒；同签名过。"""
+        block, data = ledger_reference()
+        self.assertEqual(selfproof_e2e_codes(block, data), ["E_E2E_MISMATCH"])
+        block["architecture"]["entrypoints"][0]["e2e"] = {
+            "cmd": "{python} -m codist.ledger rotate", "expect_exit": 0,
+        }
+        self.assertEqual(selfproof_e2e_codes(block, data), [])
+
+    def test_reference_e2e_covers_declared_module_is_accepted_with_warning(self) -> None:
+        block, data = ledger_reference()
+        block["architecture"]["entrypoints"][0]["e2e"]["covers"] = "codist.ledger"
+        self.assertEqual(selfproof_e2e_codes(block, data), ["W_E2E_COVERS_DECLARED"])
+
+    def test_reference_e2e_covers_accepts_dotted_class_and_method_targets(self) -> None:
+        block, data = ledger_reference()
+        e2e = block["architecture"]["entrypoints"][0]["e2e"]
+        e2e["covers"] = "codist.ledger"
+        for target in (
+            "tests.test_ledger_rotate.Case",
+            "tests.test_ledger_rotate.Case.test_rotate",
+        ):
+            with self.subTest(target=target):
+                e2e["target"] = target
+                e2e["cmd"] = f"{{python}} -m unittest {target}"
+                self.assertEqual(selfproof_e2e_codes(block, data), ["W_E2E_COVERS_DECLARED"])
+
+    def test_reference_e2e_covers_must_point_at_the_final_invoke_module(self) -> None:
+        block, data = ledger_reference()
+        block["architecture"]["entrypoints"][0]["e2e"]["covers"] = "codist.doctor"
+        self.assertEqual(selfproof_e2e_codes(block, data), ["E_E2E_MISMATCH"])
+
+    def test_reference_e2e_covers_is_a_module_boundary_not_a_prefix(self) -> None:
+        block, data = ledger_reference()
+        block["architecture"]["entrypoints"][0]["e2e"]["covers"] = "codist.ledgerX"
+        self.assertEqual(selfproof_e2e_codes(block, data), ["E_E2E_MISMATCH"])
+
+    def test_reference_e2e_blank_covers_is_not_a_declaration(self) -> None:
+        block, data = ledger_reference()
+        block["architecture"]["entrypoints"][0]["e2e"]["covers"] = "  "
+        self.assertEqual(selfproof_e2e_codes(block, data), ["E_E2E_MISMATCH"])
+
+    def test_reference_e2e_target_is_required(self) -> None:
+        block, data = ledger_reference()
+        e2e = block["architecture"]["entrypoints"][0]["e2e"]
+        e2e["covers"] = "codist.ledger"
+        e2e.pop("target")
+        self.assertEqual(selfproof_e2e_codes(block, data), ["E_E2E_MISMATCH"])
+
+    def test_reference_e2e_target_shape_is_dotted_only(self) -> None:
+        block, data = ledger_reference()
+        e2e = block["architecture"]["entrypoints"][0]["e2e"]
+        e2e["covers"] = "codist.ledger"
+        for target in (
+            "tests.test_x -v",
+            "tests.test_x[--help]",
+            "tests.test_x::case",
+            'tests.test_x"',
+            "-tests.x",
+            "tests.",
+            "tests..x",
+            "x.tests",
+        ):
+            with self.subTest(target=target):
+                e2e["target"] = target
+                e2e["cmd"] = f"{{python}} -m unittest {target}"
+                self.assertEqual(selfproof_e2e_codes(block, data), ["E_E2E_MISMATCH"])
+
+    def test_reference_e2e_cmd_must_byte_equal_canonical_unittest_command(self) -> None:
+        block, data = ledger_reference()
+        e2e = block["architecture"]["entrypoints"][0]["e2e"]
+        e2e["covers"] = "codist.ledger"
+        for command in (
+            "{python} -m unittest tests.test_ledger_rotate -v",
+            "{python} -m unittest tests.test_ledger_rotate [--help]",
+            "{python} -m unittest tests.test_ledger_rotate --help",
+            "{python} -m unittest tests.test_ledger_rotate -V",
+            "{python} -m unittest tests.test_ledger_rotate tests.test_other",
+            "{python} -m pytest tests/test_ledger_rotate.py",
+            "{python} unittest tests.test_ledger_rotate",
+        ):
+            with self.subTest(command=command):
+                e2e["cmd"] = command
+                self.assertEqual(selfproof_e2e_codes(block, data), ["E_E2E_MISMATCH"])
+
+    def test_reference_e2e_covers_uses_the_final_chain_invoke(self) -> None:
+        """多跳引用：covers 比的是链上**最终** invoke，不是中间图的 invoke。"""
+        middle = chain_references()["DRW-0002@1"]
+        final = referenced_drawing(
+            drawing_id="DRW-0003",
+            entry_overrides={"invoke": "{python} -m codist.ledger rotate"},
+        )
+        data = {"DRW-0002@1": middle, "DRW-0003@1": final}
+        block = memory_block()
+        entry = block["architecture"]["entrypoints"][0]
+        entry["e2e"] = {
+            "target": "tests.test_ledger_rotate",
+            "cmd": "{python} -m unittest tests.test_ledger_rotate",
+            "expect_exit": 0,
+            "covers": "codist.ledger",
+        }
+        self.assertEqual(selfproof_e2e_codes(block, data), ["W_E2E_COVERS_DECLARED"])
+        entry["e2e"]["covers"] = "codist.doctor"
+        self.assertEqual(selfproof_e2e_codes(block, data), ["E_E2E_MISMATCH"])
+
+    def test_reference_e2e_covers_does_not_turn_a_product_command_into_a_test(self) -> None:
+        block, data = ledger_reference()
+        e2e = block["architecture"]["entrypoints"][0]["e2e"]
+        e2e["cmd"] = "{python} -m codist.doctor run"
+        e2e["covers"] = "codist.ledger"
+        self.assertEqual(selfproof_e2e_codes(block, data), ["E_E2E_MISMATCH"])
 
     def test_ref_is_unknown_before_at4(self) -> None:
         block = minimal_drawing(schema="codist/drawing@2")

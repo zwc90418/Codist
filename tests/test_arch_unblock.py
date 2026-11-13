@@ -431,27 +431,35 @@ class ImpactClockInjectionTest(unittest.TestCase):
 
 
 class WidenedRepoRecordTest(unittest.TestCase):
-    """G1 的数据修复本身要有回归保护：r2 = r1 ∪ PRD 候选集，且仍是 minor。"""
+    """G1 的数据修复要有回归保护：r2 仍是 minor，且历史记录不随上游升版重算。"""
 
-    def test_g1_record_is_the_union_of_r1_and_prd_candidates(self) -> None:
+    def test_g1_record_is_frozen_against_later_upstream_versions(self) -> None:
         value = arch_impact.pair("PRD-0001", 30, "ARCH-0001", 16)
         records = {record["revision"]: record
                    for record in arch_impact.records_for(ROOT, value)}
         self.assertEqual(sorted(records), [1, 2])
         first, second = records[1], records[2]
-        # 这条回归锁的是 rev30 的 r2 记录；候选集必须按 rev30 算，不能跟着
-        # 当前 PRD 版本漂移（PRD 升版后 _candidates_for_current 换成新 diff，
-        # 会让 rev30 的历史记录看起来“多出”模块）。
-        rev30 = json.loads(
-            (ROOT / "prd" / "PRD-0001.rev30.json").read_text(encoding="utf-8")
-        )["machine"]
-        candidates = impact._candidates_for(ROOT, rev30, 30, "PRD-0001")
-        for key in arch_impact.AFFECTED_KEYS:
-            self.assertEqual(
-                second["affected"][key],
-                sorted(set(first["affected"][key]) | set(candidates.get(key) or [])),
-                key,
-            )
+        # 历史记录不随上游升版重算：r2 的 affected 是 2026-11-11 按当时的
+        # PRD rev30 候选集 + 当时的 ARCH（rev16）与已注册图（≤DRW-0018）算出的。
+        # 现在 ARCH rev17 多了 plan/tooling、DRW-0019 注册后候选集又多出
+        # doctor/review_debt 等模块；用今天的上游重算历史记录会永远漂移，所以
+        # 这里冻结记录值（仍逐键精确比较，不放宽成子集）。
+        expected_affected = {
+            "components": [
+                "adapters", "closure", "dispatch", "gates", "ledger", "ownership",
+                "review", "spec-arch", "spec-drawing", "spec-prd",
+            ],
+            "drawings": ["DRW-0016", "DRW-0018"],
+            "milestones": ["M5C", "M6"],
+            "modules": [
+                "arch_impact", "closure", "closure_model", "declarations", "dispatch",
+                "drawing", "drawing_checks", "drawing_schema", "drawing_selfproof",
+                "ledger_core", "milestones", "prd", "prd_registration", "prd_schema",
+                "review", "review_channel", "review_checks", "review_model",
+                "review_placeholder", "review_rubric", "review_schema", "review_store",
+            ],
+        }
+        self.assertEqual(second["affected"], expected_affected)
         self.assertEqual(second["level"], "minor")
         self.assertEqual(second["decided_by"], "supervisor")
         self.assertEqual(second["capability_ref"], first["capability_ref"])

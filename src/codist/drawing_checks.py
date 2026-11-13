@@ -24,6 +24,7 @@ from typing import Any, Callable, Iterable, Mapping
 
 from . import arch_schema, arch_snapshot
 from .canonical import sha256_hex
+from .code_registry import is_known_reject_code
 from .drawing_arch import DECL_TRIGGERS, check_architecture, check_wiring
 from .drawing_arch_pin import check_arch_pin, check_impact_gate
 from .drawing_artifact import check_artifacts
@@ -1597,10 +1598,12 @@ def check_wiring_negative_codes(
     *,
     version: int | None = None,
 ) -> None:
-    """M6：每条 wiring 的 ``negative`` 必须绑一个码表闭集里的 ``error_code``。
+    """M6：每条 wiring 的 ``negative`` 必须绑一个全仓错误码闭集里的 ``error_code``。
 
     ``negative.cmd`` 只证明“某个坏输入被拒”，不证明它打到哪条边。绑 ``error_code``
-    后，负例才能与拒绝码对上；两条 ``to`` 不同的 wiring 复用**完全相同**的
+    后，负例才能与拒绝码对上；允许集合 = ``code_registry.KNOWN_REJECT_CODES``
+    （drawing / prd / ledger / closure 等既有码表的并集），不再只限图纸码。
+    两条 ``to`` 不同的 wiring 复用**完全相同**的
     ``negative.cmd`` 时给一条 ``W_WIRING_NEGATIVE_REUSED``（warning，不 block），
     在任一条的 ``negative_case`` 里写「同一条命令」或 ``shared-by-design`` 即消警告。
     缺 ``negative`` 整体仍由 ``E_WIRING_NO_NEGATIVE`` 报，本条不重复。只对 @7 生效。
@@ -1621,13 +1624,13 @@ def check_wiring_negative_codes(
                 path,
                 "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码",
             )
-        elif code.strip() not in DRAWING_CODES:
+        elif not is_known_reject_code(code.strip()):
             add(
                 findings,
                 "E_WIRING_NEGATIVE_CODE_UNKNOWN",
                 path,
-                f"negative.error_code={code.strip()!r} 不在 DRAWING_CODES 闭集里；"
-                "写本图真实会返回的码",
+                f"negative.error_code={code.strip()!r} 不在全仓错误码闭集"
+                "（drawing / prd / ledger / closure）里；写本图真实会返回的码",
             )
         command = negative.get("cmd")
         if nonempty(command):

@@ -216,7 +216,15 @@ DRAWING_CODES: dict[str, Code] = {
         "在创建者或其下游任务的步骤里跑该入口的 invoke，或删掉这条没人走的 wiring"
     ),
     "E_E2E_MISMATCH": Code(
-        "把 e2e.cmd 改成与 invoke 同一个命令（可带 [-flag] 可选段）；e2e 必须证明入口本身"
+        "把 e2e.cmd 改成与 invoke 同一个命令（可带 [-flag] 可选段）；"
+        "或写 e2e.target=tests.x[.Case[.method]]、e2e.cmd 逐字节等于 "
+        "{python} -m unittest <target>、e2e.covers=<invoke 指向的模块>；"
+        "否则 e2e 证明不了入口本身"
+    ),
+    "W_E2E_COVERS_DECLARED": Code(
+        "e2e 用 target + 逐字节规范 unittest 命令声明了它证明的模块；"
+        "确认 covers 正是 invoke 指向的模块、且这条测试真的覆盖它；能同签名时优先同签名",
+        severity="warn",
     ),
     # §8.16 引用既有入口（DRW-0005 rev5，@4 起）
     "E_ENTRY_REF_SELF": Code(
@@ -476,6 +484,7 @@ DRAWING_CODES: dict[str, Code] = {
     "E_CREATED_COVERAGE": Code(
         "被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，"
         "或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在"
+        "（已 created 声明但尚未创建的文件留到实现阶段再验方法）"
     ),
     "E_TECH_SUBSET": Code(
         "图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 "
@@ -511,11 +520,11 @@ DRAWING_CODES: dict[str, Code] = {
     ),
     "E_WIRING_NO_NEGATIVE_CODE": Code(
         "给每条 wiring 的 negative 补 error_code：写这条负例真实返回、"
-        "且在 DRAWING_CODES 闭集里的拒绝码；只判码在闭集里，"
+        "且在全仓错误码闭集（drawing / prd / ledger / closure）里的拒绝码；只判码在闭集里，"
         "不执行命令证明它真返回这个码"
     ),
     "E_WIRING_NEGATIVE_CODE_UNKNOWN": Code(
-        "把 negative.error_code 改成 DRAWING_CODES 闭集里的码；"
+        "把 negative.error_code 改成全仓错误码闭集（drawing / prd / ledger / closure）里的码；"
         "闭集外的码不算绑定，先登记码或改回真实返回的码"
         "（只判码在闭集里，不执行命令证明它真返回这个码）"
     ),
@@ -571,7 +580,7 @@ _GROUPED_CODES: tuple[tuple[str, tuple[str, ...]], ...] = (
                        "E_ENTRY_CREATOR_UNKNOWN", "E_ENTRY_CREATOR_NOT_AUTHORITY",
                        "E_ENTRY_CROSS_AUTHORITY", "E_RESOLUTION_ORDER",
                        "E_RESOLUTION_CHAIN", "E_STEP_CMD_UNRESOLVED", "E_WIRING_UNWALKED",
-                       "E_E2E_MISMATCH",
+                       "E_E2E_MISMATCH", "W_E2E_COVERS_DECLARED",
                        "E_ENTRY_REF_SELF", "E_ENTRY_REF_UNKNOWN_DRAWING",
                        "E_ENTRY_REF_UNKNOWN_REVISION", "E_ENTRY_REF_UNKNOWN_ENTRY",
                        "E_ENTRY_REF_CREATOR_UNKNOWN", "E_ENTRY_REF_NO_DEPENDENCY",

@@ -2478,10 +2478,17 @@
       "due": "M6",
       "kind": "code",
       "owner": "supervisor"
+    },
+    {
+      "capability": "code:W_E2E_COVERS_DECLARED",
+      "claimed_by": "REQ-24",
+      "due": "M6",
+      "kind": "code",
+      "owner": "supervisor"
     }
   ],
   "ratchet": {
-    "total": 354
+    "total": 355
   },
   "schema": "codist/capability-baseline@1"
 }

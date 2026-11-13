@@ -172,6 +172,8 @@
 
 **消费既有命令不等于创建入口（`E_ENTRY_RELABELED`）**：某个创建形式的入口与**另一张已注册图**里的入口**同属一个 CLI 家族**（同一个显式 `{python} -m <module>` 的模块根；参数/子命令可以不同，剥掉 `[...]` 可选段），而本图既没有声明或接收该 CLI 模块（`architecture.modules[].path_prefix` 映射到该模块或其子模块，或本图 `handover` 里有一条 `{module,to_drawing=本图}`，其 `module` 经 `path_prefix` 映射后与入口模块是**同一个完整模块名**）、这条入口也没有本图 wiring 时，唯一的作用就是让既有步骤命令通过 `E_STEP_CMD_UNRESOLVED`——这必须写成 `ref`（`created_by` 从原图读），写成 `created_by` 就是给既有入口换属主。判据是“同 CLI 家族”（A6a，operator 2026-11-04 选“扩”）：逐字同签名（同模块 + 同参数）是家族的特例；同一 CLI 的**不同**子命令/旗标（`--write` 与 `--check`、`--stdout`、`--help`）同属家族，不再留给评审兜底。家族只在**显式 `{python} -m <module>`** 上成立：裸可执行命令（`rm -rf x`）的首 token 不是本仓 CLI 模块、`unittest` 是运行器白名单、模块根不同（如 `codist.plan` 与 `codist.plan_model`）的入口，都不进家族索引。反过来，同一张图内的不同子命令、模块根不同的入口、以及本图已声明模块 / 已接收 `handover`（`to_drawing=本图`）/ 有 wiring 的入口都不算“重贴标签”。豁免只认形状完整且能精确对上的证据：`ref` 不是字典或缺 `drawing_id/revision/entrypoint`、`handover` 缺/错 `to_drawing` 或 `module` 未声明/映射不出完整模块名（basename 相同不算）、wiring 的 `from` 不是 `entrypoint:<本入口 id>` 时都不豁免本码（形状问题由各自的 `E_ENTRY_REF_*` / 结构码另报）。`@5`/`@6` 都判，`check` 与 `audit` 共用 `run_checks`（对照表由 `drawing.load_registered_entrypoints` 提供，只收已注册且可信的图）。`tests/test_entry_relabel.py` 锁住正例（ref、本图声明模块、handover 接收、wiring、不同模块、同图不同子命令）与反例（同签名或同模块不同子命令 + `created_by` 被拒；裸命令、`unittest`、`codist.plan`/`codist.plan_model` 不同族；malformed `ref`/handover/wiring 不豁免），以及 `--help`/`--stdout` 形态的边界。
 
+**`e2e` 的两条出路（M6 N2）**：`e2e.cmd` 与 `invoke` 同签名 → 直接放行；入口是真实 CLI 时，只认**一种 covers 形状**：`e2e.target` 是 `tests.x[.Case[.method]]`（只允许字母、数字、下划线、点；不许空白/引号/方括号/`::`/`-` 开头），`e2e.cmd.strip()` **逐字节等于** `{python} -m unittest <target>`，且 `e2e.covers` 等于 invoke 模块或以“模块.”开头；三条都成立才放行并给一条 `W_E2E_COVERS_DECLARED`（warning，不 block）。**不做任何命令解析**：pytest、`-v`、`--help`、`-V`、`--`、引号、方括号、`@文件`、第二个 token 都因与规范命令不相等而报 `E_E2E_MISMATCH`；covers 出口不承诺支持 pytest，想用 pytest 的图纸写同签名 e2e 或改 unittest 入口。旧图不带 covers 时行为不变（同签名过、不同签名拒）。`covers` 只声明这条测试证明哪个模块，不证明测试内容真的覆盖它——这句由 warning 留给人看。**这条门禁只校验受支持的显式命令形状**：收口必须核对实际执行记录，确认目标用例真的执行，不能只凭退出码 0、收集数量或“全跳过”结果验收；模块覆盖关系仍需评审确认。
+
 `W_` 开头的是 warning 码（只提醒，不单独改变拒绝/放行口径），单独列在下面的 warning 表。
 
 “已声明模块”的解析口径（`E_STEP_CMD_UNRESOLVED`）：`architecture.modules[].path_prefix` 既可以是包目录（`src/codist/demo` → `codist.demo`），也可以是单文件（`src/codist/plan.py` → `codist.plan`）；两种都按点号模块名参与判定。判定实现只做“`src` 前缀剥离 + 目录拼接 + `.py` 后缀剥离”，不做 `path_prefix` 的最长前缀归属判定（写权仍由 `ownership` 单独判）。`tests/test_drawing_selfproof.py::ModuleResolutionTest` 锁住文件/目录前缀都解析、未声明模块仍拒。
@@ -212,7 +214,7 @@
 | `E_RESOLUTION_CHAIN` | 8.16 严判与自证 | resolution_by 只能是本图真实 task_id、不重复、不含 created_by、不超过 8 跳，且入口可达链不得成环；先断开回边再声明 | DRW-0005 |
 | `E_STEP_CMD_UNRESOLVED` | 8.16 严判与自证 | 把步骤命令改成某入口的 invoke、已声明模块 path_prefix 下的模块，或 unittest 运行器；新增命令先登记入口或模块 | DRW-0005 |
 | `E_WIRING_UNWALKED` | 8.16 严判与自证 | 在创建者或其下游任务的步骤里跑该入口的 invoke，或删掉这条没人走的 wiring | DRW-0005 |
-| `E_E2E_MISMATCH` | 8.16 严判与自证 | 把 e2e.cmd 改成与 invoke 同一个命令（可带 [-flag] 可选段）；e2e 必须证明入口本身 | DRW-0005 |
+| `E_E2E_MISMATCH` | 8.16 严判与自证 | 把 e2e.cmd 改成与 invoke 同一个命令（可带 [-flag] 可选段）；或写 e2e.target=tests.x[.Case[.method]]、e2e.cmd 逐字节等于 {python} -m unittest <target>、e2e.covers=<invoke 指向的模块>；否则 e2e 证明不了入口本身 | DRW-0005 |
 | `E_ENTRY_REF_SELF` | 8.16 严判与自证 | 把 ref.drawing_id 改成别的已注册图纸；本图不能引用自己的入口 | DRW-0005 |
 | `E_ENTRY_REF_UNKNOWN_DRAWING` | 8.16 严判与自证 | 把 ref.drawing_id 改成 drawings/REGISTRY.json 里已注册的图，或先把被引用图注册 | DRW-0005 |
 | `E_ENTRY_REF_UNKNOWN_REVISION` | 8.16 严判与自证 | 把 ref.revision 改成该图已登记且产物可读的 revision；产物缺失先重跑被引用图的 check | DRW-0005 |
@@ -235,6 +237,7 @@
 |---|---|---|---|
 | `W_ARTIFACT_UNUSED_EXEMPT` | 8.16 严判与自证 | 豁免已记录：确认 owner 与 reason 仍然成立；产物有消费者后删掉 not_consumed | DRW-0005 |
 | `W_ORDER_DECLARED_ONLY` | 8.16 严判与自证 | 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序 | DRW-0005 |
+| `W_E2E_COVERS_DECLARED` | 8.16 严判与自证 | e2e 用 target + 逐字节规范 unittest 命令声明了它证明的模块；确认 covers 正是 invoke 指向的模块、且这条测试真的覆盖它；能同签名时优先同签名 | DRW-0005 |
 
 ## 8.16.1 重开（REQ-74）
 
@@ -351,12 +354,14 @@ hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四
 
 > [!NOTE]
 > 六条图纸规则只对 `codist/drawing@7` 生效；`@1`–`@6` 只读兼容、不回扫。`W_ARCH_REQ_UNCOVERED` 是 warning 码（severity=warn）：只提示“钉住 PRD 里有 REQ 没有被任何组件承载”，不改变 `arch check` 的退出码；它与其他 ARCH 块码一样由 `drawing_codes.DRAWING_CODES` 登记，并逐行投影到本表与 `docs/capability-baseline.json`。
+>
+> **AST 口径（`E_CREATED_COVERAGE`）**：测试方法必须在文件里按 AST 真实存在；**已 `created` 声明但尚未创建的文件**留到实现阶段再验方法（与 `drawing_checks.py` 的既有实现一致），静态层不把“将来才创建”当成缺覆盖。
 
 | 码 | 组 | fix | 归属任务 |
 |---|---|---|---|
 | `E_STEP_INTENT` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | 每一步补 do / intent=red 或 green / expect；red 的 run.expect_exit 必须非 0，expect 必须点名一条真实调用边（入口或 wiring 节点）；green 的 expect_exit 必须是 0，expect 必须落到可观察 token（路径/退出码/断言），反引号里不能只写 ok/maybe 这类词 | DRW-0017/T01 |
 | `E_DELIVERABLE_INDEX` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | 给交付物补 produces（kind+ref 指向本图 modules / authority_of / 入口）或 infrastructure{owner,reason}；kind=test 的 ref 只认 tests/ 归宿（存在的测试文件、本图 created 覆盖的 tests/ 路径或 dotted 目标），src/ 不算；空名、无名、指向不存在符号都拒 | DRW-0017/T01 |
-| `E_CREATED_COVERAGE` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在 | DRW-0017/T01 |
+| `E_CREATED_COVERAGE` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法） | DRW-0017/T01 |
 | `E_TECH_SUBSET` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录 | DRW-0017/T01 |
 | `E_WIRING_UNREACHABLE` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | 每个声明节点都要能从某个入口经至少一条真实边到达，且每个入口至少一条出边；补上缺的 wiring 边或删掉没有入口的节点 | DRW-0017/T01 |
 | `E_TRIGGER_UNKNOWN` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | touches 只写闭集词：errors/persistence/time/config/state/output/typing/contract/retire/concurrency；模块名不是触发器 | DRW-0017/T01 |
@@ -367,13 +372,13 @@ hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四
 ## 8.22 M6 判据增量（@7 起）
 
 > [!NOTE]
-> 三条增量只对 `codist/drawing@7` 生效；`@1`–`@6` 只读兼容、不回扫。它们把“刚好过门的最小图”堵住：red 必须是真测试、wiring 负例必须绑码表闭集里的拒绝码、每条 AC 的每个 case 必须被本任务某一步点名。`W_WIRING_NEGATIVE_REUSED` 是 warning 码（severity=warn），不改变退出码。
+> 三条增量只对 `codist/drawing@7` 生效；`@1`–`@6` 只读兼容、不回扫。它们把“刚好过门的最小图”堵住：red 必须是真测试、wiring 负例必须绑码表闭集里的拒绝码、每条 AC 的每个 case 必须被本任务某一步点名。**负例 `error_code` 的允许集合 = 全仓错误码（drawing / prd / ledger / closure 等既有码表的并集，另含 sources / milestones 的既有码表），不再只限图纸码**：账本码（`E_SEGMENT_TAMPERED` / `E_HEAD_MISMATCH` / `E_CAPABILITY`）、PRD 码、来源账本码与里程碑码同样可作负例绑定。`W_WIRING_NEGATIVE_REUSED` / `W_E2E_COVERS_DECLARED` 是 warning 码（severity=warn），不改变退出码。
 
 | 码 | 组 | fix | 归属任务 |
 |---|---|---|---|
 | `E_STEP_RED_NOT_TEST` | 8.22 M6 判据增量（@7 起） | 把 red 步改成真测试：run.cmd 用 {python} -m unittest <测试> 或 tests/ 探针，expect_exit 非 0，expect 点名 AssertionError / assert / self.assert / test_* 方法名之一；跑一次 CLI 看退出码不算红。本条只约束形式：命令里的目标是否存在由 E_CREATED_COVERAGE 与收口执行判 | M6（A+B） |
-| `E_WIRING_NO_NEGATIVE_CODE` | 8.22 M6 判据增量（@7 起） | 给每条 wiring 的 negative 补 error_code：写这条负例真实返回、且在 DRAWING_CODES 闭集里的拒绝码；只判码在闭集里，不执行命令证明它真返回这个码 | M6（A+B） |
-| `E_WIRING_NEGATIVE_CODE_UNKNOWN` | 8.22 M6 判据增量（@7 起） | 把 negative.error_code 改成 DRAWING_CODES 闭集里的码；闭集外的码不算绑定，先登记码或改回真实返回的码（只判码在闭集里，不执行命令证明它真返回这个码） | M6（A+B） |
+| `E_WIRING_NO_NEGATIVE_CODE` | 8.22 M6 判据增量（@7 起） | 给每条 wiring 的 negative 补 error_code：写这条负例真实返回、且在全仓错误码闭集（drawing / prd / ledger / closure）里的拒绝码；只判码在闭集里，不执行命令证明它真返回这个码 | M6（A+B） |
+| `E_WIRING_NEGATIVE_CODE_UNKNOWN` | 8.22 M6 判据增量（@7 起） | 把 negative.error_code 改成全仓错误码闭集（drawing / prd / ledger / closure）里的码；闭集外的码不算绑定，先登记码或改回真实返回的码（只判码在闭集里，不执行命令证明它真返回这个码） | M6（A+B） |
 | `W_WIRING_NEGATIVE_REUSED` | 8.22 M6 判据增量（@7 起） | 两条 to 不同的 wiring 不要复用同一条 negative.cmd：换一条能区分这两条边的输入；确实只能共用时在 negative_case 里写「同一条命令」或 shared-by-design 说明理由 | M6（A+B） |
 | `E_AC_CASE_UNPROVEN` | 8.22 M6 判据增量（@7 起） | 在证明该 case 的步骤 expect 里点名 `AC-xx/cN`（/ 或空格分隔，大小写不敏感）；每个 cases 型 AC 的每个 case 都要有本任务某一步点名。本条只判 expect 是否点名，该步是否真的执行这条 case 由收口执行与 E_AC_NOT_EXECUTED 判 | M6（A+B） |
 | `E_STEP_CASE_UNKNOWN` | 8.22 M6 判据增量（@7 起） | expect 里点名的 case 必须属于本任务 traces.ac_refs 认领的 AC 且真实存在；改成本任务认领的 case，或把该 AC 加进本任务 traces | M6（A+B） |

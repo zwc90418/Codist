@@ -10,7 +10,8 @@
   属主或显式 ``resolution_by``；``task_accepted(X)`` 的 X 在 ``depends_on``
   闭包里且不是自己；``prd_registered(PRD, N)`` 的版本真实；每条步骤命令能解析
   到入口 invoke、已声明模块或运行器白名单；每条 wiring 的 from 入口被创建者
-  下游步骤走到；``e2e.cmd`` 与 ``invoke`` 同一签名。
+  下游步骤走到；``e2e.cmd`` 与 ``invoke`` 同一签名（或以测试命令 +
+  ``e2e.covers`` 声明它证明的就是 invoke 指向的模块，见 :func:`e2e_covers_invoke`）。
 
 只判输入（机器块 + PRD 块 + 显式版本表），不读工作树；``@2`` 及更早版本只读
 兼容，不跑这一层（C-1：新规则不回溯旧图）。
@@ -317,6 +318,100 @@ def command_key(command: Any, *, declared: bool = False) -> _CommandKey:
         targets, options = _unittest_key(tokens[1:])
         return (module, targets, options)
     return (module, tuple(tokens[1:]), ())
+
+
+#: ``e2e.covers`` 出口只做**字符串相等**，不做任何命令解析（督导 steer-4）：
+#: e2e 必须有 ``target``（``tests.x[.Case[.method]]``），且 ``cmd`` 逐字节等于
+#: ``{python} -m unittest <target>``。选项、引号、方括号、非 unittest 运行器都不认识，
+#: 因不相等被拒；运行时是否真的跑用例留给收口核对（边界写进 DRAWING-CODES）。
+_TARGET_CHARS = frozenset(
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_."
+)
+
+
+def _valid_test_target(target: Any) -> bool:
+    """``tests.x`` / ``tests.x.Case`` / ``tests.x.Case.method``：只允许字母数字下划线点。"""
+    if not is_str(target) or not target.startswith("tests."):
+        return False
+    if target.endswith(".") or ".." in target:
+        return False
+    return all(char in _TARGET_CHARS for char in target)
+
+
+def e2e_covers_invoke(e2e: Any, invoke_module: str | None) -> bool:
+    """``e2e.covers`` 出口（M6 N2）：声明“这条 unittest 证明的是哪个模块”。
+
+    四条同时成立才放行（否则调用方仍报 ``E_E2E_MISMATCH``）：
+
+    1. ``e2e.covers`` 是非空字符串，且命中 ``invoke`` 指向的模块（等于它或以
+       ``模块.`` 开头）；
+    2. ``e2e.target`` 是 ``tests.x[.Case[.method]]`` 形态（只允许字母数字下划线点，
+       不许空白/引号/方括号/``::``/``-`` 开头）；
+    3. ``e2e.cmd.strip()`` 逐字节等于 ``{python} -m unittest <target>``；
+    4. 运行器只支持 unittest；其它运行器想用 covers 出口就必须改写成 unittest
+       入口，或走同签名 e2e。
+
+    只判声明形状，不保证运行时真的执行了用例——放行时给
+    ``W_E2E_COVERS_DECLARED`` 留给人看；配置/插件/全跳过/真实覆盖由收口核对。
+    """
+    if not is_dict(e2e):
+        return False
+    covers = e2e.get("covers")
+    target = e2e.get("target")
+    command = e2e.get("cmd")
+    if not is_str(covers) or not covers.strip() or not invoke_module:
+        return False
+    if not _valid_test_target(target):
+        return False
+    if not is_str(command):
+        return False
+    if command.strip() != "{python} -m unittest " + target:
+        return False
+    declared = covers.strip()
+    return declared == invoke_module or declared.startswith(invoke_module + ".")
+
+
+def judge_e2e_edge(
+    findings: list[dict[str, str]],
+    *,
+    position: int,
+    entry_id: Any,
+    e2e: dict[str, Any],
+    invoke: _CommandKey,
+    invoke_text: Any,
+    label: str,
+) -> None:
+    """判一条入口的 ``e2e`` 是否与 ``invoke`` 同一条边（普通入口与引用入口共用）。
+
+    同签名 → 放行（旧行为不变）。不同签名 → 满足 ``e2e.covers`` 出口时放行并给
+    ``W_E2E_COVERS_DECLARED``（warning，不 block）；否则 ``E_E2E_MISMATCH``，
+    message 写清两条出路。``label`` 只改文案（引用入口比的是链上最终 invoke）。
+    """
+    if not (e2e and is_str(e2e.get("cmd")) and invoke):
+        return
+    if command_key(e2e.get("cmd"), declared=True) == invoke:
+        return
+    covers = e2e.get("covers")
+    if e2e_covers_invoke(e2e, invoke[0]):
+        add(
+            findings,
+            "W_E2E_COVERS_DECLARED",
+            f"/architecture/entrypoints/{position}/e2e/covers",
+            f"入口 {entry_id} 的 e2e 是测试命令 {e2e.get('cmd')}，与{label} invoke "
+            f"{invoke_text} 不同签名；按 e2e.covers={covers!r} 声明它证明的是 {invoke[0]} "
+            "（warning，不 block）——确认这条测试真的覆盖该模块，能同签名时优先同签名",
+        )
+        return
+    add(
+        findings,
+        "E_E2E_MISMATCH",
+        f"/architecture/entrypoints/{position}/e2e/cmd",
+        f"入口 {entry_id} 的 e2e 命令与{label} invoke 不是同一个签名："
+        f"{e2e.get('cmd')} != {invoke_text}；要么改成与 invoke 同签名，"
+        "要么用 e2e.covers 声明这条测试证明的是哪个模块"
+        "（covers 必须等于 invoke 指向的模块或以“模块.”开头；covers 出口只认 "
+        "e2e.target + 逐字节等于 {python} -m unittest <target> 的 cmd）",
+    )
 
 
 def _covers(
@@ -1748,17 +1843,15 @@ def check_selfproof(
                 continue  # 引用不可解析，由 E_ENTRY_REF_* 报，不级联
             final_entry, _final_view, _chain = resolved
             invoke = command_key(final_entry.get("invoke"), declared=True)
-            if (
-                e2e and is_str(e2e.get("cmd")) and invoke
-                and command_key(e2e.get("cmd"), declared=True) != invoke
-            ):
-                add(
-                    findings,
-                    "E_E2E_MISMATCH",
-                    f"/architecture/entrypoints/{position}/e2e/cmd",
-                    f"入口 {entry_id} 的 e2e 命令与引用链最终入口的 invoke 不是同一个签名："
-                    f"{e2e.get('cmd')} != {final_entry.get('invoke')}",
-                )
+            judge_e2e_edge(
+                findings,
+                position=position,
+                entry_id=entry_id,
+                e2e=e2e,
+                invoke=invoke,
+                invoke_text=final_entry.get("invoke"),
+                label="引用链最终入口的",
+            )
             continue
         creator = entry.get("created_by")
         resolution = entry.get("resolution_by")
@@ -1836,14 +1929,15 @@ def check_selfproof(
             ):
                 add(findings, item["code"], item["path"], item["message"])
         invoke = command_key(entry.get("invoke"), declared=True)
-        if e2e and is_str(e2e.get("cmd")) and invoke and command_key(e2e.get("cmd"), declared=True) != invoke:
-            add(
-                findings,
-                "E_E2E_MISMATCH",
-                f"/architecture/entrypoints/{position}/e2e/cmd",
-                f"入口 {entry_id} 的 e2e 命令与 invoke 不是同一个签名："
-                f"{e2e.get('cmd')} != {entry.get('invoke')}",
-            )
+        judge_e2e_edge(
+            findings,
+            position=position,
+            entry_id=entry_id,
+            e2e=e2e,
+            invoke=invoke,
+            invoke_text=entry.get("invoke"),
+            label="",
+        )
 
     for position, task in enumerate(tasks_of(block)):
         task_id = task.get("task_id") if is_str(task.get("task_id")) else f"#{position}"

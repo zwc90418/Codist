@@ -39,6 +39,7 @@ STRICT_CODES = frozenset({
     "E_STEP_CMD_UNRESOLVED",
     "E_WIRING_UNWALKED",
     "E_E2E_MISMATCH",
+    "W_E2E_COVERS_DECLARED",
     "E_STEP_USES_LATER_ENTRYPOINT",
     "E_DEPENDS_CYCLE",
     "E_PREREQUISITE_UNKNOWN",
@@ -92,6 +93,30 @@ def fixture_codes(block: dict, plan: dict | None = None) -> list[str]:
 
 def fixture(name: str) -> dict:
     return json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))
+
+
+E2E_CODES = frozenset({"E_E2E_MISMATCH", "W_E2E_COVERS_DECLARED"})
+
+
+def _e2e_codes(block: dict) -> list[str]:
+    """只取 e2e 判据的两条码；其余层的 finding 不参与本组断言。"""
+    findings: list[dict[str, str]] = []
+    check_selfproof(block, PRD, findings)
+    return [item["code"] for item in findings if item["code"] in E2E_CODES]
+
+
+def _ledger_entry_drawing(covers: str) -> dict:
+    """真实 CLI 入口（ledger rotate）+ 规范 unittest 证据（target + 逐字节 cmd）。"""
+    block = strict_drawing()
+    entry = block["architecture"]["entrypoints"][0]
+    entry["invoke"] = "{python} -m codist.ledger rotate"
+    entry["e2e"] = {
+        "target": "tests.test_ledger_rotate",
+        "cmd": "{python} -m unittest tests.test_ledger_rotate",
+        "expect_exit": 0,
+        "covers": covers,
+    }
+    return block
 
 
 class ExecutabilityFixtureTest(unittest.TestCase):
@@ -154,6 +179,102 @@ class ExecutabilityFixtureTest(unittest.TestCase):
         block = strict_drawing()
         block["architecture"]["entrypoints"][0]["e2e"]["cmd"] = STRICT_ENTRY2_CMD
         self.assertEqual(fixture_codes(block), ["E_E2E_MISMATCH"])
+
+    def test_e2e_old_spelling_without_covers_is_unchanged(self) -> None:
+        """不带 covers 的旧写法：同签名过、不同签名仍拒（行为不变）。"""
+        block = strict_drawing()
+        entry = block["architecture"]["entrypoints"][0]
+        entry["invoke"] = "{python} -m codist.ledger rotate"
+        entry["e2e"] = {"cmd": "{python} -m unittest tests.test_ledger_rotate",
+                        "expect_exit": 0}
+        self.assertEqual(_e2e_codes(block), ["E_E2E_MISMATCH"])
+        entry["e2e"] = {"cmd": "{python} -m codist.ledger rotate", "expect_exit": 0}
+        self.assertEqual(_e2e_codes(block), [])
+
+    def test_e2e_covers_declared_module_is_accepted_with_warning(self) -> None:
+        """N2 出口：target + 逐字节规范 unittest 命令 + covers 命中 → warning。"""
+        block = _ledger_entry_drawing("codist.ledger")
+        findings: list[dict[str, str]] = []
+        check_selfproof(block, PRD, findings)
+        hits = [item for item in findings if item["code"] in E2E_CODES]
+        self.assertEqual([item["code"] for item in hits], ["W_E2E_COVERS_DECLARED"])
+        self.assertEqual(hits[0]["severity"], "warn", "出口必须是 warning，不是 block")
+
+    def test_e2e_covers_accepts_dotted_class_and_method_targets(self) -> None:
+        block = _ledger_entry_drawing("codist.ledger")
+        e2e = block["architecture"]["entrypoints"][0]["e2e"]
+        for target in (
+            "tests.test_ledger_rotate.Case",
+            "tests.test_ledger_rotate.Case.test_rotate",
+        ):
+            with self.subTest(target=target):
+                e2e["target"] = target
+                e2e["cmd"] = f"{{python}} -m unittest {target}"
+                self.assertEqual(_e2e_codes(block), ["W_E2E_COVERS_DECLARED"])
+
+    def test_e2e_covers_may_name_a_child_module(self) -> None:
+        block = _ledger_entry_drawing("codist.ledger.rotate")
+        self.assertEqual(_e2e_codes(block), ["W_E2E_COVERS_DECLARED"])
+
+    def test_e2e_covers_must_point_at_the_invoke_module(self) -> None:
+        block = _ledger_entry_drawing("codist.doctor")
+        self.assertEqual(_e2e_codes(block), ["E_E2E_MISMATCH"])
+
+    def test_e2e_covers_is_a_module_boundary_not_a_prefix(self) -> None:
+        """``codist.ledgerX`` 不是 ``codist.ledger`` 的子模块。"""
+        block = _ledger_entry_drawing("codist.ledgerX")
+        self.assertEqual(_e2e_codes(block), ["E_E2E_MISMATCH"])
+
+    def test_e2e_blank_covers_is_not_a_declaration(self) -> None:
+        block = _ledger_entry_drawing("   ")
+        self.assertEqual(_e2e_codes(block), ["E_E2E_MISMATCH"])
+
+    def test_e2e_target_is_required(self) -> None:
+        block = _ledger_entry_drawing("codist.ledger")
+        block["architecture"]["entrypoints"][0]["e2e"].pop("target")
+        self.assertEqual(_e2e_codes(block), ["E_E2E_MISMATCH"])
+
+    def test_e2e_target_shape_is_dotted_only(self) -> None:
+        """target 只允许字母数字下划线点，且必须以 ``tests.`` 开头。"""
+        block = _ledger_entry_drawing("codist.ledger")
+        e2e = block["architecture"]["entrypoints"][0]["e2e"]
+        for target in (
+            "tests.test_x -v",
+            "tests.test_x[--help]",
+            "tests.test_x::case",
+            'tests.test_x"',
+            "-tests.x",
+            "tests.",
+            "tests..x",
+            "x.tests",
+        ):
+            with self.subTest(target=target):
+                e2e["target"] = target
+                e2e["cmd"] = f"{{python}} -m unittest {target}"
+                self.assertEqual(_e2e_codes(block), ["E_E2E_MISMATCH"])
+
+    def test_e2e_cmd_must_byte_equal_canonical_unittest_command(self) -> None:
+        block = _ledger_entry_drawing("codist.ledger")
+        e2e = block["architecture"]["entrypoints"][0]["e2e"]
+        for command in (
+            "{python} -m unittest tests.test_ledger_rotate -v",
+            "{python} -m unittest tests.test_ledger_rotate [--help]",
+            "{python} -m unittest tests.test_ledger_rotate --help",
+            "{python} -m unittest tests.test_ledger_rotate -V",
+            "{python} -m unittest tests.test_ledger_rotate tests.test_other",
+            "{python} -m pytest tests/test_ledger_rotate.py",
+            "{python} unittest tests.test_ledger_rotate",
+        ):
+            with self.subTest(command=command):
+                e2e["cmd"] = command
+                self.assertEqual(_e2e_codes(block), ["E_E2E_MISMATCH"])
+
+    def test_e2e_covers_does_not_turn_a_product_command_into_a_test(self) -> None:
+        """有 covers 也不够：e2e 必须是测试命令，产品命令仍拒。"""
+        block = _ledger_entry_drawing("codist.ledger")
+        entry = block["architecture"]["entrypoints"][0]
+        entry["e2e"]["cmd"] = "{python} -m codist.doctor run"
+        self.assertEqual(_e2e_codes(block), ["E_E2E_MISMATCH"])
 
     def test_public_validator_runs_the_strict_layer(self) -> None:
         """证明判定接进了 ``validate_machine``，不是只存在于测试辅助函数里。"""

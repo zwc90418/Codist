@@ -133,18 +133,35 @@ codist plan --check
    非 0），再写实现（`intent=green`、`expect_exit=0`）
 6. `done_when.evidence`：收集步骤；`fail` 写"看着绿但不算过"的反例
 7. `entrypoints` / `wiring`：每条接线要有 e2e + 反例
-8. `arch` pin：写 `{"id": "ARCH-0001", "revision": <已注册 rev>, "hash": "<已注册 hash>"}`
+   入口的 `e2e` 默认与 `invoke` 同签名；真实 CLI 入口允许用测试证据 + `covers` 声明覆盖面：
+   `"e2e": {"target": "tests.test_ledger_rotate", "cmd": "{python} -m unittest tests.test_ledger_rotate", "expect_exit": 0, "covers": "codist.ledger"}`
+   `covers` 必须等于 `invoke` 的模块名或以它加 `.` 开头；`e2e.target` 必须是 `tests.x[.Case[.method]]`（只允许字母数字下划线点），`e2e.cmd` 必须逐字节等于 `{python} -m unittest <target>`；不做命令解析，pytest/选项/引号/方括号一律因不相等报 `E_E2E_MISMATCH`，满足时给 `W_E2E_COVERS_DECLARED`。
+8. `architecture.arch` 的 ARCH pin：写 `{"arch_id": "ARCH-0001", "revision": <已注册 rev>, "hash": "<已注册 hash>"}`（位置是 `architecture.arch`，键是 `arch_id`）
 
 ### 写证据：red / wiring 负例 / case 点名（`@7` 起）
 
 三条机器判据会把「刚好过门的最小图」堵住：red 与 wiring 码、case 点名写错会被拒，复用只给 warning。
 
+**先排步骤三件套，再写产物顺序**（RUN7 首轮 39 条结构码都出在这里）：
+
+- 每步先写 `do` / `intent`（`red`|`green`）/ `expect`；任务级 `done_when` 写 `evidence`（收集 `run.id`）与 `fail`（看着绿但不算过的反例），缺 `fail` 报 `E_DONE_WHEN_NO_FAIL`。
+- `consumes`（交付物/入口级，可为空数组）只能引用**更早**的步骤/task 已 `produce` 的产物：同任务内按 `steps[].n` 顺序，跨任务按 `prerequisites` / `depends_on` 顺序，否则报 `E_STEP_CONSUMES_BEFORE_PRODUCE`。
+- red 步必须 `-m unittest` 且 `expect` 断言“预期失败的那条”，green 步用同一条命令证明它转绿；**先写 `do` / `done_when` / `expect`，再排 `consumes` 与 `produces[].step`，不要边写边凑**。
+
+```json
+{"n": 1, "do": "先写红灯测试", "intent": "red", "expect": "AssertionError: AC-149/c2 坏输入被接受",
+ "run": {"id": "C-01", "cmd": "{python} -m unittest tests.test_x", "expect_exit": 1}}
+{"n": 2, "do": "实现后同一 case 转绿", "intent": "green", "expect": "tests.test_x 退出 0，AC-149/c2 通过",
+ "run": {"id": "C-02", "cmd": "{python} -m unittest tests.test_x", "expect_exit": 0}}
+```
+
 - **red 必须是真测试**：先写会失败的测试或探针，`run.cmd` 含 `-m unittest`（或 `tests/` 探针），
   `expect_exit` 非 0，`expect` 点名一条断言（`AssertionError` / `assert` / `self.assert` /
   `test_*` 方法名）。拿 CLI 的「坏输入退出 2」当 red 会被 `E_STEP_RED_NOT_TEST` 拒：它只证明
   CLI 拒绝了坏参数，不证明任何被测行为；`expect` 只写退出码也不算点名断言。
-- **wiring 负例要绑错误码**：每条 `negative` 写 `error_code`，值必须是 `DRAWING_CODES` 闭集里的码
-  （`E_WIRING_NO_NEGATIVE_CODE` / `E_WIRING_NEGATIVE_CODE_UNKNOWN`）；要用**能区分这条边**的输入，
+- **wiring 负例要绑错误码**：每条 `negative` 写 `error_code`，值必须是全仓错误码闭集里的码
+  （drawing / prd / ledger / closure，如 `E_CMD_NOT_PORTABLE`、`E_SEGMENT_TAMPERED`；
+  `E_WIRING_NO_NEGATIVE_CODE` / `E_WIRING_NEGATIVE_CODE_UNKNOWN`）；要用**能区分这条边**的输入，
   两条 `to` 不同的边复用同一条 `negative.cmd` 会报 `W_WIRING_NEGATIVE_REUSED`（只是 warning，不阻断；
   确实只能共用时，在 `negative_case` 里写「同一条命令」或 `shared-by-design` 说明理由）。
 - **每个 case 至少被本任务一步 `expect` 点名**：任务 `traces.ac_refs` 认领的每条
@@ -248,7 +265,7 @@ codist drawing check drawings/DRW-0001.md
 
 ## 图纸声明要说真话
 
-- 每个任务写 `scope.modules` / `scope.path_prefix`、`created`（本任务新建的文件或目录）、`touches`（触发器）。
+- 每个任务写 `declarations`（schema 的任务闭集里**没有**任务级 `scope`；`scope` 只在图顶层写 REQ/AC）：`declarations.created[{path,reason}]` 登记本任务新建的文件或目录，`touches` 写触发器。
 - **交付物必须被某个任务的 `created` 覆盖**：夹具、测试、脚本都算交付物；没声明的会被判范围漂移。
 - **每件交付物写 `produces` 或 `infrastructure`（二选一，不是二选零）**：`produces` 的 `kind+ref`
   要能在本图落地；纯装配/运维类交付物写 `infrastructure{owner,reason}`。

@@ -272,10 +272,23 @@
       "status": "placeholder",
       "reason": "M5C 过渡图（最后一张 @6）rev3：统一测试文件命名、补 tech 声明字段与旧口径测试迁移交付；评审机器化前落占位。",
       "target_milestone": "M5C"
+    },
+    {
+      "artifact": {
+        "kind": "drawing",
+        "id": "DRW-0019",
+        "rev": 3,
+        "hash": "4216a19c7d3aef2e886d8ccbcc3c7d2cb48fd3abf28cf797dd5e4558f08ea725"
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "status": "placeholder",
+      "reason": "DRW-0019 自评审 3 轮，无独立正式评审（占位）",
+      "target_milestone": "M6"
     }
   ],
   "note": "M1–M3 的 13 张图与 ARCH 从未评审；PRD rev19 只有占位。DRW-0016 rev1 以占位注册（reviews/DRW-0016.rev1.placeholder.json）。本清单可枚举条数，清账前不许删条目（E_REVIEW_DEBT_COVERAGE）。ARCH-0001 rev4 的占位已落，债务已补（2026-11-06）。",
   "owner": "supervisor",
   "schema": "codist/review-debt@1",
-  "updated_at": "2026-11-11"
+  "updated_at": "2026-11-13"
 }
