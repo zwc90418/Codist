@@ -1,13 +1,20 @@
 """施工进度：把 PRD、图纸与账本派生成 ``docs/PROGRESS.md``。
 
 只读派生，不写账本、不改 PRD 或图纸。``--check`` 用于在 CI 或提交前发现
-生成物过期。
+生成物过期（REQ-33 / AC-42 / AC-43）：
+
+- 生成物必须是**纯 markdown 表格**：``--check`` 见到代码围栏就拒，不把它当“未过期”；
+- 编码族拒绝走 ``E_DOC_BOM``（它的 fix 就是“以 UTF-8 无 BOM 重新保存文件”）：
+  UTF-8 BOM 与非法 UTF-8 都不可判定；
+- 复算按**字节**比对，不按文本比对：换行/尾随空白的差异同样算过期；
+- 生成器不取墙钟，同一输入两次生成逐字节相同。
 """
 
 from __future__ import annotations
 
 import argparse
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 from .ledger_core import LedgerBusy, LedgerError
@@ -16,9 +23,73 @@ from .plan_model import derive, load_events
 from .plan_render import render
 
 TARGET = Path("docs") / "PROGRESS.md"
+BOM = b"\xef\xbb\xbf"
+FENCE = "```"
+#: 报告的状态（``--check`` 的判定面）；``code`` 非空即拒绝。
+PROGRESS_STATES = ("OK", "MISSING", "BOM", "FENCE", "STALE")
 
 
-def _parser() -> argparse.ArgumentParser:
+@dataclass(frozen=True, slots=True)
+class ProgressStatus:
+    """一次 ``plan --check`` 判定的结果；``code`` 非空即退出 2。"""
+
+    state: str
+    code: str = ""
+    detail: str = ""
+
+
+def _encoding_status(target: Path) -> ProgressStatus | None:
+    """编码与形状的**前置**拒绝：不需要派生结果就能判。
+
+    放在输入校验之前是有意的：BOM / 代码围栏是文件自身的事实，缺 PRD 或账本
+    不该掩盖它。文件不存在返回 ``None``，交给后面的输入校验与 MISSING 分支。
+    """
+    if not target.is_file():
+        return None
+    try:
+        raw = target.read_bytes()
+    except OSError:
+        return None
+    if raw.startswith(BOM):
+        return ProgressStatus(
+            "BOM", "E_DOC_BOM", f"{TARGET} 以 UTF-8 BOM 开头；坏编码不能当成“未过期”放行"
+        )
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return ProgressStatus(
+            "BOM", "E_DOC_BOM", f"{TARGET} 不是合法 UTF-8；以 UTF-8 无 BOM 重新保存"
+        )
+    if FENCE in text:
+        return ProgressStatus(
+            "FENCE",
+            "E_PROGRESS_STALE",
+            f"{TARGET} 里出现了代码围栏；进度报告必须是纯 markdown 表格（不含代码块）",
+        )
+    return None
+
+
+def check_progress(root: str | Path = ".", expected: str | None = None) -> ProgressStatus:
+    """复算并逐字节比对 ``docs/PROGRESS.md``；``expected`` 省略时现场派生。"""
+    base = Path(root)
+    target = base / TARGET
+    pre = _encoding_status(target)
+    if pre is not None:
+        return pre
+    if not target.is_file():
+        return ProgressStatus("MISSING", "E_PROGRESS_MISSING", f"{TARGET} 不存在；先跑 --write")
+    if expected is None:
+        expected = render(derive(base))
+    if target.read_bytes() != expected.encode("utf-8"):
+        return ProgressStatus(
+            "STALE",
+            "E_PROGRESS_STALE",
+            f"{TARGET} 与派生结果不一致（逐字节比对）；跑 --write 重新生成",
+        )
+    return ProgressStatus("OK", "", f"{TARGET} 与派生结果逐字节一致")
+
+
+def _parser():
     parser = argparse.ArgumentParser(prog="codist.plan", description="生成施工进度表")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--write", action="store_true", help="写入 docs/PROGRESS.md")
@@ -35,6 +106,13 @@ def main(argv: list[str] | None = None) -> int:
     except (AttributeError, ValueError):
         pass
     root = Path(args.root)
+    target = root / TARGET
+    if args.check:
+        # 编码 / 围栏先判：它们是文件自身的事实，不能因为输入缺失就被掩盖。
+        pre = _encoding_status(target)
+        if pre is not None:
+            print(f"{pre.code}: {pre.detail}", file=sys.stderr)
+            return 2
     missing = [
         str(path)
         for path in (root / "docs" / "plan.milestones.json",)
@@ -65,17 +143,23 @@ def main(argv: list[str] | None = None) -> int:
     except LedgerError as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
         return 2
-    target = root / TARGET
 
     if args.stdout:
-        sys.stdout.write(text)
+        # 逐字节预览：写原始 UTF-8 字节，避免 Windows 文本模式的换行翻译
+        # 让 stdout 与 --write 的产物不一致（AC-42 的“同一输入逐字节相同”）。
+        data = text.encode("utf-8")
+        buffer = getattr(sys.stdout, "buffer", None)
+        if buffer is not None:
+            sys.stdout.flush()
+            buffer.write(data)
+            buffer.flush()
+        else:  # pragma: no cover - 测试里 redirect_stdout 到 StringIO
+            sys.stdout.write(text)
         return 0
     if args.check:
-        if not target.exists():
-            print(f"E_PROGRESS_MISSING: {TARGET} 不存在；先跑 --write", file=sys.stderr)
-            return 2
-        if target.read_text(encoding="utf-8") != text:
-            print(f"E_PROGRESS_STALE: {TARGET} 与派生结果不一致；跑 --write 重新生成", file=sys.stderr)
+        status = check_progress(root, text)
+        if status.code:
+            print(f"{status.code}: {status.detail}", file=sys.stderr)
             return 2
         print(f"{TARGET} 与派生结果一致")
         return 0

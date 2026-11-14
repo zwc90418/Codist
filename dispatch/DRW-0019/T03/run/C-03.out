@@ -1,0 +1,4 @@
+规则块状态: MISSING
+规则文件: AGENTS.md
+说明: AGENTS.md 里没有 codist 规则块（未注入）；唯一检测到的规则文件：AGENTS.md
+提示: 规则块还没注入；开工前必须写进实际在用的规则文件并请项目方确认（BLOCK_CONFIRM_REQUIRED）。

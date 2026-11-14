@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_c1_byte_equal (tests.plan.check.Probe.test_c1_byte_equal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\plan\check.py", line 37, in test_c1_byte_equal
+    self.fail(
+AssertionError: test_c1_byte_equal 期待 plan#check 的复算结果与文件一致，AC-42
+
+----------------------------------------------------------------------
+Ran 1 test in 0.007s
+
+FAILED (failures=1)

@@ -2513,10 +2513,59 @@
       "due": "M6",
       "kind": "code",
       "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.rules",
+      "claimed_by": "AC-41",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.rules#check",
+      "claimed_by": "AC-41",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.rules#opt:--root",
+      "claimed_by": "AC-41",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.doctor#opt:--root",
+      "claimed_by": "AC-48",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.doctor#opt:--skills",
+      "claimed_by": "AC-48",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.doctor#opt:--rules",
+      "claimed_by": "AC-40",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.doctor#opt:--confirmed",
+      "claimed_by": "AC-40",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
     }
   ],
   "ratchet": {
-    "total": 359
+    "total": 366
   },
   "schema": "codist/capability-baseline@1"
 }

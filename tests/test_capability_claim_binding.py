@@ -33,7 +33,7 @@ class SubcommandClaimBindingTest(unittest.TestCase):
 class MigratedBaselineRatchetTest(unittest.TestCase):
     """W3：8 项迁回基线文件后，棘轮对真实清单仍为 0，凭空注入仍逐条拒绝。"""
 
-    def test_real_inventory_of_359_has_no_unclaimed_capability(self) -> None:
+    def test_real_inventory_of_366_has_no_unclaimed_capability(self) -> None:
         items, error = checklist.load_baseline(ROOT)
         self.assertEqual(error, "")
         assert items is not None
@@ -46,8 +46,10 @@ class MigratedBaselineRatchetTest(unittest.TestCase):
         # M6（A+B）再加 8.22 的六个码（red 真测试 / wiring 负例绑码 / AC case 证据）。
         # M6-fix N2 再加 W_E2E_COVERS_DECLARED（e2e.covers 出口的 warning）。
         # DRW-0019 T01 再加 codist.findings 的模块入口与 --open/--root/--severity（AC-26）。
-        self.assertEqual(len(inventory), 359)
-        self.assertEqual(len(baseline), 359)
+        # DRW-0019 T03 再加 codist.rules 的模块/check/--root（AC-41）与 doctor 的
+        # --skills/--rules/--confirmed/--root（AC-47/48、AC-40），共 7 条。
+        self.assertEqual(len(inventory), 366)
+        self.assertEqual(len(baseline), 366)
         claims = checklist.repo_capability_claims(ROOT)
         self.assertEqual(
             checklist.unclaimed_capabilities(inventory, baseline, claims), []

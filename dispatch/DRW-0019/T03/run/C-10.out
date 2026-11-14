@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_c1_skill_drift (tests.doctor.skills_check.Probe.test_c1_skill_drift)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\doctor\skills_check.py", line 34, in test_c1_skill_drift
+    self.fail(
+AssertionError: test_c1_skill_drift 期待 doctor#skills_check 对不支持的命令报SKILL_DRIFT 并阻塞，AC-48
+
+----------------------------------------------------------------------
+Ran 1 test in 0.013s
+
+FAILED (failures=1)
