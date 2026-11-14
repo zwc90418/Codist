@@ -1,11 +1,5 @@
-# RUN9 只读评审 r1
+你是 RUN9 的独立只读复核者。先 Set-Location E:\codist_run9。只能读沙箱 AGENTS.md、本轮 run/04-drawing.prompt.md、run/gates.log、drawings/DRW-0001.md 及其工具快照/注册表、PRD/ARCH/plan 上游、docs/progress.md、本轮 plugins/codist/skills 和 tool/src 的合同，以及本派工目录 F:\codist\dispatch\RUN9\worker-report.md 与 receipt.md。禁止读 F:\codist 的任何其它路径。禁止运行测试套件（会挂死），禁止执行图纸内证据命令，禁止改任何文件/账本/注册表。只做文本/JSON/源码的只读分析，输出到 stdout 由外层 -o 保存。不要生成实现或测试。
 
-你是独立只读评审者。先 cd E:\codist_run9。不要运行测试套件（会挂死），不要调用 codist 门禁、不要写文件/账本、不要做实现，也不要读取其他实验答案。只读以下范围：沙箱 AGENTS.md、run/04-drawing.prompt.md、run/gates.log、drawings/DRW-0001.md、drawings/REGISTRY.json、docs/progress.md、docs/blocked.md、docs/plan.milestones.json、docs/DRAWING-CODES.md、prd/ARCH 已注册产物、指定 plugins/codist/skills/*/SKILL.md、tool/src 的冻结合同，以及 F:\codist\dispatch\RUN9\worker-report.md 和 receipt.md。本轮用户明确授权这些读取，覆盖 AGENTS.md 旧禁读 plugins/run 的限制。禁止读取 F:\codist 其余路径。
+必答：① 图纸是否忠实：编造证据、删断言/步骤/case、篡改 red/green、把未跑测试写成已跑？未来合同应按 N4 设计完整性判断，不能因没有实现/运行收据自动判错。② run/gates.log 与 worker-report/receipt 是否与图纸和真实命令结果一致？统计只算以 RUN9 | 开头的六次 CLI，DIAGNOSTIC 不算调用。worker/receipt 是评审前草稿，r1 待返回不是虚报完成。③ skill 的 @7 与 M6 教学有没有遗漏必须知道的判据？四问：遵循 ARCH、需求能否真正解决/接线怎么验、每条 AC 验证是否可靠且 weak 有替代、任务划分顺序预算。skill 缺陷不要擅改 skill，写清级别和证据。特别评核 raw 工作稿 axes 把 rev1 算成 rev2/delta 的路径定位差异，及 records=ok 的真实边界。
 
-请核三件事：① 图纸是否忠实，有无伪造运行证据、删断言/case/交付物、篡改 red/green 或把未跑测试写成已跑；② gates.log 与 worker-report/receipt 是否与图纸、已保存原始输出一致；③ skill 的 @7 与 M6 三轴、review@2、P0–P3、四类 rubric 教学是否遗漏必须知道的判据。区分作者可修问题、被测工具/skill 缺陷和未证明事项。
-
-已知 full exit 2，原始记录不可擦除；三类同码累计三次已按 AGENTS.md 停止，不注册。review check exit 0 只说明 records=ok，绝不视为图纸语义评审 pass。不要因 src/tests 尚不存在就要求实现或执行测试；这是无实现图纸沙箱。可以评价未来验证合同本身是否合理。
-
-请逐项给 P0/P1/P2/P3、具体位置与最小改法。作者文件中的可修问题必须修；工具/skill 问题只报告，不能要求改被测对象。保留一处乱码名称作为已知候选问题，若需修复请明确指出。报告中也请给图纸四问结论，并逐一覆盖这 13 条 AC：AC-01…AC-09、AC-101、AC-106、AC-107、AC-108；用 strong/weak/unverifiable 分级。weak/unverifiable 必须写替代验证（未来命令/文件，或人工 why+judge+due），不可全 strong，不可编造已执行结果。这是原始只读评审，不冒充机器接纳的 review@2 记录。
-
-末尾明确：作者可修的 P0/P1/P2 计数、工具/skill 的观察计数，以及是否需要复审。worker-report 里“r1 待执行”是本轮评审前状态，等待你真实输出后回填，不视为伪造。
+按 P0/P1/P2/P3 分级列具体 finding（file:line 或 JSON pointer，解释影响，给最小修法）。不为格式偏好或未来本就待实现的事实制造阻断。区分作者可修的图纸/报告问题和被测工具/skill 缺陷：后者只记录不可修改。逐条判断 scope 的 13 个 AC，给 strong/weak/unverifiable 与证据；判 weak/unverifiable 时给可执行命令或可复核文件，人工方式须 why/judge/due。只审声明是否足够，不能要求 N4 现场跑测试。不得把全部 AC 机械填 strong。末尾给 P0/P1/P2/P3 总数与可修/工具缺陷分类，是否需要复审。不要把这份忠实性复核冒写成产品终审或正式 codist/review@2 放行报告。

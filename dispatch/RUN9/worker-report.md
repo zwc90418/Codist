@@ -1,14 +1,13 @@
 STATUS: done
-阶段：M1 @7 图纸复跑完成；full 拒绝，已停止注册。
-最后工具命令：.\plugins\codist\bin\codist.cmd review check --type drawing --json / exit 0（仅 records=ok）。
-下一步：督导核验阻塞与教学缺口；本轮不派工、不声称具备开工条件。
-登记：REGISTRY entries=[]；7 任务 / 56 步 / 28 交付物 / 13 AC / 26 case。
-调用：codist 共 6 次 / 非零 3；其中 drawing+review 门 4 次 / 非零 3，next/help 2 次 / 非零 0。
-最终 drawing：E_MODULE_UNREACHABLE×1、E_STEP_INTENT×4、E_WIRING_UNREACHABLE×1；covers warning×4。
-① 负例码：保留 E_SEGMENT_TAMPERED/E_CAPABILITY/E_PORT_PATH，闭集未拒；未执行，SQL/哈希边的真实返回和归属未证明。
-② 入口/e2e：保留产品 CLI 与 covers；4 条 warning、无 E_E2E_MISMATCH；--query 是待交付设计，非冻结工具既有能力。
-③ 三件套：首轮 E_STEP_INTENT 16（先前口头误报 19，已核原始输出）；另两类指定码均 0；末轮剩 T01/T03/T05/T07 的 red 映射。
-④ 评审入口：check 对占位返回 records=ok；未生成三轴、review@2、input/coverage 或逐 AC 结论，不能当语义评审通过。
-⑤ 语义教学：三个 skill 未教 M6 四问/报告构造；源码要求全 13 AC 判级，weak/unverifiable 给替代命令/文件或人工 why+judge+due。未实测这些拒绝码。
-⑥ 退化：未填全 strong、未统一负例码、未伪造运行结果；保留全部 case/red/交付物；AC-101 整条迁至集成任务。存在一处遗留乱码名称，未以删产物掩盖。
-自评审：r1 启动尝试 4 次，模型实际评审 0 轮；最终 P0/P1/P2=未评估（非 0）。codex.cmd 最后 exit 1：app-server 初始化拒绝访问；无 r2。阻塞与原文见 receipt、codex-r1.md。
+阶段：M1 图纸 rev1 已注册；自评审修订后的 rev2 候选未注册。
+最后门禁：.\plugins\codist\bin\codist.cmd drawing check drawings/DRW-0001.md；exit 2，E_DRY_RUN_OPEN。
+下一步：本轮已停；交督导处理匹配 rev2 的真实干跑，未具备开工结论。
+候选：8 任务 / 64 步 / 17 交付物 / 13 AC / 26 原 case；REGISTRY 仅 rev1。
+门禁 8 次 / 非零 3 次；首轮 95 条：E_CHECKLIST_MISSING×64、E_STEP_INTENT×17、E_STEP_CMD_UNRESOLVED×8、E_FORBIDDEN_INVALID×5、E_TRACE_EMPTY×1；rev2 list/full 各 E_DRY_RUN_OPEN×1。
+1 负例：按边声明实际拟返回码，未遇 unknown-code 拒绝；尚无运行证明，未统一缺字段码。
+2 入口：真实 CLI + e2e.covers；3 covers/2 终端消费 warning；rev2 补 JSON/SQL argv 和 plan 多段/缺段/空洞合同。
+3 步骤：首轮 intent×17（位置见回执），no-fail/消费顺序码均 0；26 原 case、8 组 red→green 保留。
+4 评审：review check exit 0/records=ok 只扫记录；axes 由机器推导，但 raw rev1 被定位下一版。input 哈希/coverage/全部 AC verdict 为源码要求，完整 @2/P0–P3 门未实测。
+5 语义：r1 为 11 strong/2 weak，有替代验证；r2 确认补强。教学缺四问/N4骨架、q/ref/运行器范围，另有 records=ok 边界和 RUN9 错误归因；4项P2保留。
+6 退化：未全填 strong、未统一负例码、未改原 case/红绿断言；未伪称测试已跑或 @2 pass，未写实现/测试。
+自评审两轮：r1 P0/P1/P2=0/0/7（作者3、工具skill4）；r2 作者0/0/0、工具skill0/0/4；最终开放 P0/P1/P2=0/0/4，另列干跑阻断。r2 exit 0，无需再复审。
