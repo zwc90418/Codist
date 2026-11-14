@@ -29,6 +29,7 @@ FORWARD = {
     "sources": ("codist.sources", "需求讨论覆盖门"),
     "prd_revision": ("codist.prd_revision", "PRD 升版影响面扫描"),
     "review_debt": ("codist.review_debt", "评审债务清单"),
+    "review": ("codist.review", "评审唯一入口（run/check/status/request/tick/argue/waive）"),
     "findings": ("codist.findings", "P0–P3 评审债清单"),
     "portability": ("codist.portability", "可移植性检查"),
     "doctor": ("codist.doctor", "环境自检"),

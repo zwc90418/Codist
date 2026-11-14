@@ -1,0 +1,89 @@
+FFFFFF
+======================================================================
+FAIL: test_c1_custom_is_rejected_and_names_the_unsupported_type (tests.review.main.probe.Probe.test_c1_custom_is_rejected_and_names_the_unsupported_type)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\review\main\probe.py", line 42, in test_c1_custom_is_rejected_and_names_the_unsupported_type
+    code, _out, err = _call([
+                      ^^^^^^^
+  File "F:\codist\tests\review\main\probe.py", line 36, in _call
+    code = _review().main(argv)
+           ^^^^^^^^^
+  File "F:\codist\tests\review\main\probe.py", line 27, in _review
+    raise AssertionError(
+AssertionError: AssertionError: test_c1 期待 custom 被拒，review#main 尚未实现，AC-152/c1
+
+======================================================================
+FAIL: test_c2_four_types_enter_the_check (tests.review.main.probe.Probe.test_c2_four_types_enter_the_check) (type='prd')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\review\main\probe.py", line 52, in test_c2_four_types_enter_the_check
+    code, _out, err = _call([
+                      ^^^^^^^
+  File "F:\codist\tests\review\main\probe.py", line 36, in _call
+    code = _review().main(argv)
+           ^^^^^^^^^
+  File "F:\codist\tests\review\main\probe.py", line 27, in _review
+    raise AssertionError(
+AssertionError: AssertionError: test_c1 期待 custom 被拒，review#main 尚未实现，AC-152/c1
+
+======================================================================
+FAIL: test_c2_four_types_enter_the_check (tests.review.main.probe.Probe.test_c2_four_types_enter_the_check) (type='arch')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\review\main\probe.py", line 52, in test_c2_four_types_enter_the_check
+    code, _out, err = _call([
+                      ^^^^^^^
+  File "F:\codist\tests\review\main\probe.py", line 36, in _call
+    code = _review().main(argv)
+           ^^^^^^^^^
+  File "F:\codist\tests\review\main\probe.py", line 27, in _review
+    raise AssertionError(
+AssertionError: AssertionError: test_c1 期待 custom 被拒，review#main 尚未实现，AC-152/c1
+
+======================================================================
+FAIL: test_c2_four_types_enter_the_check (tests.review.main.probe.Probe.test_c2_four_types_enter_the_check) (type='milestones')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\review\main\probe.py", line 52, in test_c2_four_types_enter_the_check
+    code, _out, err = _call([
+                      ^^^^^^^
+  File "F:\codist\tests\review\main\probe.py", line 36, in _call
+    code = _review().main(argv)
+           ^^^^^^^^^
+  File "F:\codist\tests\review\main\probe.py", line 27, in _review
+    raise AssertionError(
+AssertionError: AssertionError: test_c1 期待 custom 被拒，review#main 尚未实现，AC-152/c1
+
+======================================================================
+FAIL: test_c2_four_types_enter_the_check (tests.review.main.probe.Probe.test_c2_four_types_enter_the_check) (type='drawing')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\review\main\probe.py", line 52, in test_c2_four_types_enter_the_check
+    code, _out, err = _call([
+                      ^^^^^^^
+  File "F:\codist\tests\review\main\probe.py", line 36, in _call
+    code = _review().main(argv)
+           ^^^^^^^^^
+  File "F:\codist\tests\review\main\probe.py", line 27, in _review
+    raise AssertionError(
+AssertionError: AssertionError: test_c1 期待 custom 被拒，review#main 尚未实现，AC-152/c1
+
+======================================================================
+FAIL: test_c3_writing_the_artifact_is_refused (tests.review.main.probe.Probe.test_c3_writing_the_artifact_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\review\main\probe.py", line 61, in test_c3_writing_the_artifact_is_refused
+    code, _out, err = _call([
+                      ^^^^^^^
+  File "F:\codist\tests\review\main\probe.py", line 36, in _call
+    code = _review().main(argv)
+           ^^^^^^^^^
+  File "F:\codist\tests\review\main\probe.py", line 27, in _review
+    raise AssertionError(
+AssertionError: AssertionError: test_c1 期待 custom 被拒，review#main 尚未实现，AC-152/c1
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+FAILED (failures=6)

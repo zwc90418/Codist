@@ -1,0 +1,17 @@
+﻿ANNOTATION base=dispatch/DRW-0016/T07; out paths below are relative to base; env PYTHONPATH=src PYTHONIOENCODING=utf-8
+ANNOTATION append-only: every non-ANNOTATION line is written by run/_gate.py with the process exit code and the sha256 of the output file
+01 red-probe exit=1 out=run/01-red-probe.out sha256=7f61379fefdc55ec18aa328fd304807f7d6ea1ec0dfdb3209e6ad3a8cd611487 cmd=py unittest tests.review.main.probe
+ANNOTATION 01 的 cmd 标签漏了 `-m`（工具显示 bug，实际命令是 py -m unittest …）；下面 01b 是修工具后的同一条红收据。旧行保留不改写。
+01b red-probe exit=1 out=run/01-red-probe.out sha256=e216925bcbe0fd527114bc863dd988663487230c15200cb547ec6d572c37bb6a cmd=py -m unittest tests.review.main.probe
+02 review-entry exit=0 out=run/02-review-entry.out sha256=8e938f67ec949046e0d406490afaaf0f4ced0ddb6f051db04c2dbcd8d2e9105a cmd=py -m unittest tests.test_m6_review.ReviewEntry -v
+03 check-drawing exit=0 out=run/03-check-drawing.out sha256=3a09c002257d03bdf71da6ec396ed54d3420888d0e51a0fa395e08eb6cc9e232 cmd=py -m codist.review check --type drawing --root tests/fixtures/review/drawing
+04 check-custom exit=2 out=run/04-check-custom.out sha256=7e2bbdefcd0912d86f0ee213890d3c964625bc3f8d53c96a4b49f9c02b2b55db cmd=py -m codist.review check --type custom --root tests/fixtures/review/custom
+05 status exit=0 out=run/05-status.out sha256=77315a27e1a96e8326fe279e1676dd29bc6f7c5a0ae0fe7756e0e0e4acf47c4a cmd=py -m codist.review status --root tests/fixtures/review/drawing
+06 skills exit=0 out=run/06-skills.out sha256=7ce186686c14033011b0eaf97ce8780786dfb4f87c4371a8a6a85b1150f7247d cmd=py -m codist.doctor --skills
+07 drawing16 exit=0 out=run/07-drawing16.out sha256=9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2 cmd=py -m codist.drawing check drawings/DRW-0016.md --stage list
+08 drawing19 exit=0 out=run/08-drawing19.out sha256=9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2 cmd=py -m codist.drawing check drawings/DRW-0019.md --stage list
+09 prd exit=0 out=run/09-prd.out sha256=623acac4b034d81d037c21c1b21d4556d683e945124be348abb77c05ddfa6fa2 cmd=py -m codist.prd check prd/PRD-0001.md
+10 plan exit=0 out=run/10-plan.out sha256=684c17438316d28aa2febc78956ebfdaa24c11051793f7e0b94807805fbd683c cmd=py -m codist.plan --check
+11 claims exit=0 out=run/11-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+12 registry exit=0 out=run/12-registry.out sha256=ef091cbba6fa89ccd7fdda7423190858df6c33cf4bca0cea62e7429fbda62ba2 cmd=py -m codist.drawing registry rebuild --check
+13 unittest-all exit=0 out=run/13-unittest-all.out sha256=2064a1b76445773e902aa867d71fd3040f8b4477bd913ad36af0ac8dbc91e736 cmd=py -m unittest discover -s tests -t .

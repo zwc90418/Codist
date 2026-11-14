@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_c1_custom_is_rejected (tests.review.main.probe.Probe.test_c1_custom_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\review\main\probe.py", line 82, in test_c1_custom_is_rejected
+    self.fail(RECEIPT)
+AssertionError: test_c1 期待 custom 被拒，review#main 尚未实现，AC-152/c1
+
+----------------------------------------------------------------------
+Ran 1 test in 0.035s
+
+FAILED (failures=1)
