@@ -16,6 +16,23 @@ description: codist 施工链的「评审」片：只读评审的 P0–P3 口径
 评审者**只读**：不跑测试套件、不写账本、不改产物。评审的结论归下一个 tick，
 不进同步判据。
 
+## M6 评审：能做什么 / 不能做什么
+
+- `{python} -m codist.review check --type drawing` **只核已有评审记录**（占位/记录文件的
+  形状），不生成报告、不判语义结论。RUN9 里它只回 `records=ok`，冷启动 agent 把它当成
+  “评审过了”——**别把 `check` 的 `records=ok` 当成放行**：它只说明记录没坏，不代表有人
+  判过内容。
+- 要**生成** `codist/review@2` 报告得走 `review run`；它需要 reviewer 通道，离线沙箱
+  没有通道，必然走不通。在线 `run` 成功写出的也只是运行记录（空 coverage、未声明
+  独立性），不能放行：语义结论始终由**评审者本人**完成。离线时报告更只能由评审者写
+  （`reviews/` 下的评审产物），工具只负责校验与门禁；写不出结论就说“评审没发生”，
+  不是“过了”。
+- 报告必须带 `input`（制品字节哈希 + 上游 pin + rubric 版本）、`coverage`（锚点/REQ/AC/task
+  四个面）、`findings[]`、`conclusion`、`brief`；图纸评审还要在 `rubric` 段写 `ac_verdicts`，
+  覆盖 scope 里的**全部 AC**。判 `weak` / `unverifiable` 的必须给替代验证（可执行命令或
+  可复核文件；人工判定写清 why/judge/due）。其余必填字段与精确形状以
+  `src/codist/review_schema.py` 的 `REPORT_FIELDS` 与校验器输出为准——本片不复制字段表。
+
 ## P0–P3 是四档，不是形容词
 
 - **P0 / P1 阻塞**：先修再继续派工；P1 没清完不许收口。

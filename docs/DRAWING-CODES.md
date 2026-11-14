@@ -159,6 +159,30 @@
 | `E_DRY_RUN_OPEN` | 8.15 关系与干跑 | 把 dry-run.md 里每条缺口标成已处置（有落点或 DEC） | T07 |
 | `E_BASELINE_MUST_NOT` | 8.15 关系与干跑 | baseline 任务的 must_not 必须写「不得改实现」 | T07 |
 
+### 包初始化不是模块（`E_MODULE_UNREACHABLE` / `E_WIRING_UNREACHABLE`）
+
+`architecture.modules[].id` 不是“目录里有这个文件”的清单，而是**必须被 wiring 的
+`module#attr` 端点触达**的模块：`E_MODULE_UNREACHABLE` 看有没有任何一条 wiring 的
+`from`/`to` 写成 `该 id#...`；`E_WIRING_UNREACHABLE` 再从每个入口做 BFS，要求每个
+声明模块至少有一个节点（`id#...` 或裸 `id`）被某个入口走到。两条合起来只说明一件事：
+先有可接线的符号，才配一条模块声明（`drawing_relations` 对同 `path_prefix` 的旧图有
+兼容分支；新图不要依赖它）。
+
+`__init__` 是包的初始化文件，正常没有可接线的 `module#attr` 端点。RUN9 的
+`id="__init__"`（`path_prefix` 指向 `src/codist/__init__.py`）没有任何 wiring，
+于是同时丢了 `E_MODULE_UNREACHABLE` 与 `E_WIRING_UNREACHABLE`。判定代码没有
+“`__init__` 特殊禁令”：给它编一条 `__init__#...`（或裸 `__init__`）边可能让
+finding 消失（同 `path_prefix` 的旧图兼容分支也可能兜住），但那只是把 finding
+藏起来，不是包初始化真的有了可接线能力。
+
+- 包的实际能力按**文件级模块 id** 声明：`ledger`（`src/codist/ledger.py`）、
+  `review_checks`（`src/codist/review_checks.py`）……每个 id 都要能接上
+  `ledger#main` / `review_checks#bind_inputs` 这样的端点。
+- 包初始化只在 `modules[].path_prefix` 里体现：如果确实要登记包目录，用包目录
+  （形如 `src/<pkg>`）作为承载模块的 `path_prefix`，不要让 `__init__.py` 单独占一条
+  `id=__init__`。
+- 找不到 wiring 端点的模块，删掉这条模块声明；不要为了让 check 变绿补一条假边。
+
 ## 8.16 严判与自证
 
 `@3` 起生效（REQ-62 / REQ-69 / REQ-71）：交付物必须回指 REQ，认领的 command 型 AC 必须被本任务步骤实际执行；图纸声明必须与事实一致；显式声明的产物必须有人生产、有人消费、顺序成立。`@4` 起 `architecture.entrypoints[]` 可以用 `ref` 引用别的已注册图纸里已登记的入口：被引用入口必须真实、可读、未被改写，本图与被引用图之间必须有依赖边，引用链不得回到本图。`@5` 起创建形式的入口用 `resolution_by` **有序字符串数组**声明多跳解析链（REQ-90 / AC-109）：第 i 项必须是入口可达链上第 i 个外部属主（首次触达、去重、去掉 `created_by`），最多 8 跳，顺序不符/漏跳/多跳/重复/未知任务/成环都拒；`@1–@4` 仍是单字符串，只读兼容。
@@ -356,6 +380,65 @@ hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四
 > 六条图纸规则只对 `codist/drawing@7` 生效；`@1`–`@6` 只读兼容、不回扫。`W_ARCH_REQ_UNCOVERED` 是 warning 码（severity=warn）：只提示“钉住 PRD 里有 REQ 没有被任何组件承载”，不改变 `arch check` 的退出码；它与其他 ARCH 块码一样由 `drawing_codes.DRAWING_CODES` 登记，并逐行投影到本表与 `docs/capability-baseline.json`。
 >
 > **AST 口径（`E_CREATED_COVERAGE`）**：测试方法必须在文件里按 AST 真实存在；**已 `created` 声明但尚未创建的文件**留到实现阶段再验方法（与 `drawing_checks.py` 的既有实现一致），静态层不把“将来才创建”当成缺覆盖。
+
+### 怎么让 run.cmd 走到点名的边（`E_STEP_INTENT`）
+
+对 `intent: red` 的步骤，`expect` 负责点名一条边，`run.cmd` 负责真的走到它；对不上
+就报 `E_STEP_INTENT`（`/tasks/<i>/steps/<j>/expect`）。green 步不判边匹配：它判
+`expect_exit` 为 0 与 `expect` 里的可观察 token（见本表该行的 fix）。判定只看
+**去掉 shell 注释后**的命令文本：
+
+- **入口边**（`entrypoints[].id` / `entrypoint:EP-xx`）：命令必须与 `invoke` 或
+  `e2e.cmd` **命令前缀一致**——取候选命令去掉 `{python}` 与开头旗标后、遇到下一个旗标或
+  可选段 `[...]` 之前的前两个 token（`{python} -m codist.ledger verify --full` 的前缀是
+  `codist.ledger verify`）。去注释后的命令里这两个 token 都要作为独立词出现；整条命令
+  相同当然也算。
+- **wiring 节点**（`module#symbol`）：去注释后的命令必须**同时出现模块名与符号名**；
+  两个名字各按独立词匹配，`#` 不必写进命令。
+
+反例（都不算走到它点名的边）：
+
+- `{python} -m unittest tests.test_ledger_main` **不算**走到 `ledger#main`：命令里没有
+  `ledger` 与 `main` 两个 token——`test_ledger_main` 被下划线粘成一个词。
+- `{python} -c "…" # codist.demo run` **也不算**：`#` 之后是注释，不执行；去掉注释后
+  命令里没有入口，也没有 `codist.demo` 这个节点。
+
+两条可直接照抄的样板（red 还必须是测试命令，见 §8.22 的 `E_STEP_RED_NOT_TEST`）：
+
+```json
+{
+  "n": 2,
+  "do": "先写会红的入口负例测试",
+  "intent": "red",
+  "expect": "AssertionError: test_invalid_rejected 期待坏事件被拒，entrypoint:EP-01 的行为尚未满足",
+  "run": {
+    "id": "C-02-02",
+    "cmd": "{python} -m unittest tests.test_contract_event_envelope",
+    "expect_exit": 1
+  }
+}
+```
+
+这条入口边的 `e2e.cmd` 就是这条 unittest 命令，所以 `run.cmd` 与它逐字相同
+（入口没有 unittest 形态的 `e2e.cmd` 时，改用带同样前缀的测试探针命令）。
+
+```json
+{
+  "n": 2,
+  "do": "先写会红的 ledger#main 探针",
+  "intent": "red",
+  "expect": "AssertionError: test_c1 期待坏参数被 ledger#main 拒绝，AC-02/c1",
+  "run": {
+    "id": "C-02-03",
+    "cmd": "{python} -m unittest tests.ledger.main.probe",
+    "expect_exit": 1
+  }
+}
+```
+
+`tests.ledger.main.probe` 的模块路径把 `ledger` 与 `main` 都带成了独立词
+（本仓已注册图惯用 `tests/<module>/<symbol>/probe.py`）；`expect` 里点名的
+`ledger#main` 必须是 wiring 里真实存在的 `from`/`to`，写一个长得像的名字不算。
 
 | 码 | 组 | fix | 归属任务 |
 |---|---|---|---|
