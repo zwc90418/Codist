@@ -73,3 +73,19 @@ rev3 只修 r2 的两条声明形状与收口接缝，不动 scope / milestone /
 - r2 的负例码残留写进 `report.md` 的未证明事项，不新增码、不把判据改弱。
 
 rev1 / rev2 的事件与占位都保留。
+
+## rev4 干跑（2026-11-14）
+
+本稿 **rev4** 的完整干跑记录在 `dispatch/DRW-0019/rev4/dry-run.md`，绑定 `drawing_hash`
+前 8 位 **`6ad86773`**（全值 `6ad867735236f3cdfc03efefc25f201e8b5aa1ed2db272af8b8d7dec091b5272`）。rev4 只改入口 / 接线 / 步骤：
+入口 16 → 7、接线/负例 16 → 8，`invoke` / `e2e.cmd` / `negative.cmd` 的 `-m unittest`
+计数为 0。上面 1–6 号缺口按 rev4 口径重述如下（不覆盖 rev1 的原始处置）：
+
+| 编号 | 处置 |
+|---|---|
+| 1 | 已登记（rev4）：12 条 AC 仍未实现，red 探针保持失败；本图不声称任何 case 已通过 |
+| 2 | 已登记（rev4）：`review_channel` 仍与 DRW-0016 T12 同文件，本图只认领 `probe`/`backoff`/`reuse`，不改 `argue_event` |
+| 3 | 已登记（rev4）：AC-40/43/46/47 是 manual，本图不挂入口；人工记录仍由督导在 M6 收口前填 |
+| 4 | 已登记（rev4）：`E_IMPACT_HOLD` 预期仍在，注册按 `amend --no-strict` 的既有口径；不绕过 grant |
+| 5 | 已登记（rev4）：负例按已登记码绑定，`E_PROGRESS_STALE`/`E_SKILL_DRIFT`/`E_RULE_STALE` 未登记写进 report，不新造码 |
+| 6 | 已登记（rev4）：占位已落 `reviews/DRW-0019.rev4.placeholder.json`，注册由 `amend --of 3` 完成 |

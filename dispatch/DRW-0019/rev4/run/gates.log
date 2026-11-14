@@ -1,0 +1,11 @@
+﻿# DRW-0019 rev4 gates (tool-appended; actual execution order)
+| 01 | check --stage list | 0 | 01-stage-list.out | 1044 ms |
+| 02 | audit | 0 | 02-audit.out | 1028 ms |
+| 04 | amend --reason repair --of 3 --no-strict | 0 | 04-amend.out | 1031 ms |
+| 03 | check (full, replay after 04) | 0 | 03-full.out | 1035 ms |
+| 05 | registry rebuild --check | 0 | 05-registry.out | 1023 ms |
+| 06 | DRW-0016 check --stage list | 0 | 06-drw0016.out | 1037 ms |
+| 07 | prd check | 0 | 07-prd.out | 1034 ms |
+| 09 | claims check | 0 | 09-claims.out | 1039 ms |
+| 08 | plan --check（plan --write 重生成后重跑） | 0 | 08-plan.out | 1044 ms |
+| 10 | unittest discover -s tests -t . | 0 | 10-unittest-all.out | 2604 tests OK |
