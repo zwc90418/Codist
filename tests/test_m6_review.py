@@ -32,12 +32,13 @@ from pathlib import Path
 from unittest import mock
 
 from codist import (
-    arch_schema, doctor, review, review_checks, review_model, review_rubric,
-    review_schema, review_store,
+    arch_schema, closure, dispatch, doctor, milestones, prd_registration, review,
+    review_checks, review_debt, review_model, review_rubric, review_schema,
+    review_store,
 )
-from codist.canonical import canonical_bytes, prd_hash
+from codist.canonical import canonical_bytes, prd_hash, sha256_hex
 from codist.ledger_store import Ledger
-from tests.support import ROOT
+from tests.support import ROOT, sample_block, sample_markdown
 
 FIXTURES = ROOT / "tests" / "fixtures" / "review"
 DRAWING_ARTIFACT = "tests/fixtures/review/drawing/DRW-9901.md"
@@ -3012,6 +3013,905 @@ class DrawingReview(unittest.TestCase):
         self.assertTrue(review_checks.check_drawing_review(
             restored, _drawing_block(), arch=_arch_for_drawing(),
         )["ok"])
+
+
+# --------------------------------------------------------------------------- #
+# T12：P0–P3 三道门、argue 占位、历史只读、三个真实消费者（AC-156/162/163）
+# --------------------------------------------------------------------------- #
+
+_AT = "2026-11-14T00:00:00+08:00"
+
+
+def _temp_root(test: unittest.TestCase, prefix: str) -> Path:
+    temporary = tempfile.TemporaryDirectory(prefix=prefix)
+    test.addCleanup(temporary.cleanup)
+    return Path(temporary.name) / "repo"
+
+
+def _gate_debt(item_id: str, severity: str, status: str = "open", **over: object) -> dict:
+    row = {
+        "id": item_id, "severity": severity, "status": status,
+        "owner": "DRW-0016/T12", "due": "2026-12-31",
+        "artifact": "src/codist/review_checks.py", "summary": f"{item_id} 夹具",
+    }
+    row.update(over)
+    return row
+
+
+def _write_p2(root: Path, items: list[dict]) -> None:
+    _write_json(root / "reviews" / "P2-DEBT.json", {
+        "schema": "codist/p2-debt@1", "items": items,
+    })
+
+
+def _gate_artifact(root: Path, kind: str = "prd", artifact_id: str = "DRW-9901",
+                   revision: int = 1, scope: dict | None = None) -> dict:
+    """在夹具根里写一份**真实字节**的被签对象；gate 要按盘上字节核 sha/len。"""
+    relative = f"{kind}/{artifact_id}.rev{revision}.json"
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = b'{"fixture": true}\n'
+    path.write_bytes(data)
+    return {
+        "kind": kind, "id": artifact_id, "rev": revision,
+        "label": relative, "sha256": _sha(data), "bytes_len": len(data),
+        "path": relative,
+        "scope": scope or {
+            "anchors": ["a"], "req_refs": [], "ac_refs": [], "tasks": [],
+        },
+    }
+
+
+def _gate_material(root: Path) -> dict[str, str]:
+    relative = "docs/gate-material.md"
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = b"material for gate fixture\n"
+    path.write_bytes(data)
+    return {relative: _sha(data)}
+
+
+def _prd_artifact(root: Path, block: dict, path: Path) -> dict:
+    """PRD 注册门用的真实绑定：字节 + 独立 scope（REQ/AC 集合）。"""
+    raw = path.read_bytes()
+    requirements = [
+        item["req_id"] for item in block.get("requirements") or []
+        if isinstance(item, dict) and isinstance(item.get("req_id"), str)
+    ]
+    acceptance = [
+        item["ac_id"] for item in block.get("acceptance") or []
+        if isinstance(item, dict) and isinstance(item.get("ac_id"), str)
+    ]
+    relative = path.relative_to(root).as_posix()
+    return {
+        "kind": "prd", "id": block["prd_id"], "rev": block["revision"],
+        "label": path.name, "sha256": _sha(raw), "bytes_len": len(raw),
+        "path": relative,
+        "scope": {"anchors": [], "req_refs": requirements,
+                  "ac_refs": acceptance, "tasks": []},
+    }
+
+
+def _gate_report(
+    root: Path, conclusion: str = "pass", findings: list[dict] | None = None,
+    *, artifact: dict | None = None, include_conclusion: bool = True,
+) -> dict:
+    artifact = artifact or _gate_artifact(root)
+    scope = artifact.get("scope") if isinstance(artifact, dict) else {}
+    coverage = {
+        field: list(scope.get(field) or []) for field in review_schema.COVERAGE_FIELDS
+    }
+    if not any(coverage.values()):
+        coverage["anchors"] = ["a"]
+    document = {
+        "schema": review_schema.SCHEMA, "type": "drawing", "mode": "baseline",
+        "stage": "已出图未开工",
+        "input": {
+            "artifact": artifact,
+            "pins": [], "rubric": review.RUBRIC,
+            "materials": _gate_material(root),
+        },
+        "coverage": coverage,
+        "findings": list(findings or []),
+        "exits": [],
+        "reviewer": {"by": "codex", "role": "independent-reviewer",
+                     "independence_declared": True},
+        "at": _AT,
+        "brief": "T12 门夹具",
+    }
+    if include_conclusion:
+        document["conclusion"] = conclusion
+    return document
+
+
+def _plan_root(test: unittest.TestCase, *, with_digest: bool) -> tuple[Path, dict]:
+    """计划 + 确认事件（可选择带 ``plan_digest``），用于计划绑定两条路径。"""
+    root = _temp_root(test, "codist-plan-binding-")
+    data = {
+        "schema": "codist/plan-milestones@2",
+        "prd": {"id": "PRD-0001", "rev": 1, "hash": "a" * 64},
+        "milestones": [{
+            "id": "M1", "title": "夹具里程碑", "after": [],
+            "from_state": "无架构", "to_state": "架构完成", "req_refs": ["REQ-1"],
+        }],
+        "requirement_milestone": {"M1": ["REQ-1"]},
+    }
+    _write_json(root / "docs" / "plan.milestones.json", data)
+    payload = {
+        "prd_id": "PRD-0001", "prd_rev": 1,
+        "milestone_count": 1, "requirement_count": 1,
+    }
+    if with_digest:
+        payload["plan_digest"] = sha256_hex(canonical_bytes(data))
+    _ledger_event(root, "milestones.confirmed", payload, object_rev=1)
+    return root, data
+
+
+class ReviewGates(unittest.TestCase):
+    """AC-156：P0–P3 分级与三道门读同一张表。"""
+
+    def test_c1(self) -> None:
+        """c1：有 P1 未清 → 派工拒；P1 不被降级成 P2。"""
+        root = _temp_root(self, "codist-gates-c1-")
+        _write_p2(root, [_gate_debt("P1-0001", "p1")])
+        result = review_checks.gates(root)
+        self.assertEqual(result["dispatch"]["verdict"], "fail")
+        self.assertEqual(
+            [item["code"] for item in result["dispatch"]["findings"]],
+            ["E_MILESTONE_NOT_READY"],
+        )
+        self.assertIn("P1-0001", result["dispatch"]["findings"][0]["message"])
+        # P1 同样挡注册（pass 报告也不行），且档位效果来自同一张表。
+        registered = review_checks.gates(
+            root, report=_gate_report(root, "pass"),
+            artifact=_gate_artifact(root),
+        )
+        self.assertEqual(registered["registration"]["verdict"], "fail")
+        self.assertTrue(any(
+            item["code"] == "E_MILESTONE_NOT_READY"
+            for item in registered["registration"]["findings"]
+        ))
+        self.assertTrue(review_debt.gate_effects("p1")["registration"])
+        self.assertTrue(review_debt.gate_effects("p1")["dispatch"])
+        self.assertFalse(review_debt.gate_effects("p2")["dispatch"])
+
+    def test_c2(self) -> None:
+        """c2：P2 未清 → 派工放行、收口被拒；P2 核销后收口放行。"""
+        root = _temp_root(self, "codist-gates-c2-")
+        _write_p2(root, [_gate_debt("P2-0001", "p2")])
+        result = review_checks.gates(root)
+        self.assertEqual(result["dispatch"]["verdict"], "pass")
+        self.assertEqual(result["closure"]["verdict"], "fail")
+        self.assertIn("P2-0001", " ".join(
+            item["message"] for item in result["closure"]["findings"]))
+        self.assertEqual(result["closure"]["findings"][0]["code"],
+                         "E_MILESTONE_NOT_READY")
+        self.assertIsNotNone(review_debt.close_p2(root, "P2-0001"))
+        after = review_checks.gates(root)
+        self.assertEqual(after["dispatch"]["verdict"], "pass")
+        self.assertEqual(after["closure"]["verdict"], "pass")
+        self.assertEqual(review_debt.open_p2(root), [])
+        self.assertEqual(after["table"]["count"], 1)  # 核销条目仍在清单里
+
+    def test_c3(self) -> None:
+        """c3：pass-with-notes + 带 owner/到期的 P2 债可注册；缺 owner/到期即拒。"""
+        root = _temp_root(self, "codist-gates-c3-")
+        finding = {"severity": "P2", "code": "E_FIELD_MISSING", "path": "/a",
+                   "message": "可记账的 P2", "owner": "DRW-0016/T12",
+                   "due": "2026-12-31"}
+        report = _gate_report(root, "pass-with-notes", [finding])
+        result = review_checks.gates(
+            root, report=report, artifact=_gate_artifact(root), due="2026-12-31",
+        )
+        self.assertEqual(result["registration"]["verdict"], "pass-with-notes")
+        self.assertEqual(len(result["registration"]["debt"]), 1)
+        debt = result["registration"]["debt"][0]
+        self.assertEqual((debt["severity"], debt["owner"], debt["due"]),
+                         ("p2", "DRW-0016/T12", "2026-12-31"))
+        written = review_debt.add_rows(root, result["registration"]["debt"])
+        self.assertEqual(len(written), 1)
+        self.assertEqual([row["id"] for row in review_debt.open_p2(root)], [debt["id"]])
+        self.assertTrue(review_debt.closure_gate(root))
+        # 缺 owner/到期：债不可入账，pass-with-notes 也不得注册。
+        bare_root = _temp_root(self, "codist-gates-c3-bare-")
+        bare = {"severity": "P2", "code": "E_FIELD_MISSING", "path": "/b",
+                "message": "没有归属的 P2"}
+        refused = review_checks.gates(
+            bare_root, report=_gate_report(bare_root, "pass-with-notes", [bare]),
+            artifact=_gate_artifact(bare_root),
+        )
+        self.assertEqual(refused["registration"]["verdict"], "fail")
+        self.assertIn("owner", " ".join(
+            item["message"] for item in refused["registration"]["findings"]
+            if item["code"] == "E_FIELD_MISSING"))
+
+    def test_c4(self) -> None:
+        """c4：fail 或缺项只能登记为债，不得注册。"""
+        root = _temp_root(self, "codist-gates-c4-")
+        finding = {"severity": "P1", "code": "E_FIELD_MISSING", "path": "/x",
+                   "message": "必须修的 P1", "owner": "DRW-0016/T12",
+                   "due": "2026-12-31"}
+        failed = review_checks.gates(
+            root, report=_gate_report(root, "fail", [finding]),
+            artifact=_gate_artifact(root), due="2026-12-31",
+        )
+        self.assertEqual(failed["registration"]["verdict"], "fail")
+        self.assertEqual([row["severity"] for row in failed["registration"]["debt"]],
+                         ["p1"])
+        review_debt.add_rows(root, failed["registration"]["debt"])
+        self.assertEqual(review_checks.gates(root)["dispatch"]["verdict"], "fail")
+        # 缺 conclusion = 缺项：同样只能登记为债。
+        missing_root = _temp_root(self, "codist-gates-c4-missing-")
+        missing = review_checks.gates(
+            missing_root,
+            report=_gate_report(missing_root, include_conclusion=False),
+            artifact=_gate_artifact(missing_root),
+        )
+        self.assertEqual(missing["registration"]["verdict"], "fail")
+        self.assertEqual(missing["registration"]["findings"][0]["code"],
+                         "E_FIELD_MISSING")
+        # fail 且没有 finding 也不是“可注册的空失败”。
+        bare_fail_root = _temp_root(self, "codist-gates-c4-fail-")
+        bare_fail = review_checks.gates(
+            bare_fail_root, report=_gate_report(bare_fail_root, "fail", []),
+            artifact=_gate_artifact(bare_fail_root),
+        )
+        self.assertEqual(bare_fail["registration"]["verdict"], "fail")
+        self.assertEqual(bare_fail["registration"]["findings"][0]["code"],
+                         "E_FIELD_OUT_OF_RANGE")
+        # 裸 conclusion 不能当注册依据：没有报告就没有缺项豁免。
+        naked = review_checks.gates(
+            _temp_root(self, "codist-gates-c4-naked-"), conclusion="pass",
+        )
+        self.assertEqual(naked["registration"]["verdict"], "fail")
+        self.assertEqual(naked["registration"]["findings"][0]["code"],
+                         "E_FIELD_MISSING")
+
+    def test_c5_plan_digest_tamper_is_stale(self) -> None:
+        """P1 修复：有 plan_digest 时，同计数改 after/to_state 被判 stale。"""
+        root, data = _plan_root(self, with_digest=True)
+        healthy = review_store.binding(root, "milestones", "PLAN", 1)
+        self.assertTrue(healthy["ok"], healthy)
+        self.assertEqual(healthy["degraded"], [])
+        data["milestones"][0]["after"] = ["M0"]
+        _write_json(root / "docs" / "plan.milestones.json", data)
+        tampered = review_store.binding(root, "milestones", "PLAN", 1)
+        self.assertFalse(tampered["ok"], tampered)
+        self.assertEqual(tampered["code"], "E_REVIEW_RECORD_STALE")
+        # 计数没变：旧的 pin+计数对账发现不了，只有摘要能发现。
+        self.assertEqual(tampered["message"].count("摘要"), 1)
+
+    def test_c6_plan_digest_missing_is_visible_degradation(self) -> None:
+        """历史事件缺 plan_digest：可见降级 + P2 债，而不是静默放行或硬拒。"""
+        root, data = _plan_root(self, with_digest=False)
+        binding = review_store.binding(root, "milestones", "PLAN", 1)
+        self.assertTrue(binding["ok"], binding)
+        self.assertEqual(binding["degraded"], ["milestones.plan_digest"])
+        self.assertEqual(len(binding["debt"]), 1)
+        debt = binding["debt"][0]
+        self.assertEqual((debt["severity"], debt["status"]), ("p2", "open"))
+        self.assertTrue(debt["owner"] and review_debt.valid_due(debt["due"]))
+        # 同计数改 to_state：无摘要时发现不了（这正是降级要写清楚的事）。
+        data["milestones"][0]["to_state"] = "已完工"
+        _write_json(root / "docs" / "plan.milestones.json", data)
+        degraded = review_store.binding(root, "milestones", "PLAN", 1)
+        self.assertTrue(degraded["ok"], degraded)
+        self.assertEqual(degraded["degraded"], ["milestones.plan_digest"])
+        # 降级进入 gates 的真实结果（不是测试自己拼的投影），但不把历史事件变成收口拒绝。
+        merged = review_checks.gates(
+            root, artifact={"kind": "milestones", "id": "PLAN", "rev": 1},
+            due="2026-12-31",
+        )
+        self.assertIn("milestones.plan_digest", merged["binding"]["degraded"])
+        self.assertIn("P2-PLAN-DIGEST",
+                      [row["id"] for row in merged["registration"]["debt"]])
+        self.assertEqual(merged["closure"]["verdict"], "pass")
+
+    def test_c9_repeat_registration_cannot_lower_severity(self) -> None:
+        """同 ID 重复登记只能取高：P2 不能被后来的 P3 行降级。"""
+        root = _temp_root(self, "codist-gates-escalate-")
+        review_debt.add_rows(root, [_gate_debt("P2-0001", "p2")])
+        review_debt.add_rows(root, [_gate_debt("P2-0001", "p3", "debt")])
+        row = review_debt.rows_by_severity(root, "p2")[0]
+        self.assertEqual((row["id"], row["severity"]), ("P2-0001", "p2"))
+        self.assertEqual(review_checks.gates(root)["closure"]["verdict"], "fail")
+
+    def test_c11_plan_arch_pin_deleted_is_rejected(self) -> None:
+        """确认事件带 ARCH pin 时，计划删掉 ARCH 不能被“跳过比较”放行。"""
+        root = _temp_root(self, "codist-plan-arch-")
+        arch = {"id": "ARCH-0001", "rev": 1, "hash": "b" * 64}
+        data = {
+            "schema": "codist/plan-milestones@2",
+            "prd": {"id": "PRD-0001", "rev": 1, "hash": "a" * 64},
+            "arch": dict(arch),
+            "milestones": [{
+                "id": "M1", "title": "夹具", "after": [],
+                "from_state": "无架构", "to_state": "架构完成", "req_refs": ["REQ-1"],
+            }],
+            "requirement_milestone": {"M1": ["REQ-1"]},
+        }
+        _write_json(root / "docs" / "plan.milestones.json", data)
+        _ledger_event(root, "milestones.confirmed", {
+            "prd_id": "PRD-0001", "prd_rev": 1,
+            "milestone_count": 1, "requirement_count": 1, "arch": arch,
+        }, object_rev=1)
+        self.assertTrue(review_store.binding(root, "milestones", "PLAN", 1)["ok"])
+        del data["arch"]
+        _write_json(root / "docs" / "plan.milestones.json", data)
+        broken = review_store.binding(root, "milestones", "PLAN", 1)
+        self.assertFalse(broken["ok"], broken)
+        self.assertEqual(broken["code"], "E_FIELD_MISSING")
+        self.assertIn("ARCH", broken["message"])
+
+    def test_c12_required_pins_cannot_be_omitted(self) -> None:
+        """必需上游 pin 由已注册制品决定：报告不写 pins 不能跳过上游检查。"""
+        root = _temp_root(self, "codist-gates-pins-")
+        bindings = _seed_registries(
+            root, prd_revisions=(1,), arch_revisions=(1,), drawing_revisions=(1,),
+        )
+        artifact = dict(bindings["drawing:1"])
+        artifact.update({
+            "kind": "drawing", "id": "DRW-0001", "rev": 1,
+            "scope": {"anchors": ["a"], "req_refs": ["REQ-1"],
+                      "ac_refs": ["AC-1"], "tasks": []},
+        })
+        report = _gate_report(root, "pass", artifact=artifact)
+        missing = review_checks.gates(root, report=report, artifact=artifact)
+        self.assertEqual(missing["registration"]["verdict"], "fail")
+        self.assertTrue(any(
+            item["path"] == "/input/pins" and "不在报告的 pins 里" in item["message"]
+            for item in missing["registration"]["findings"]
+        ), missing["registration"]["findings"])
+        # 必需 pin 写全后同一份制品可注册。
+        report["input"]["pins"] = review_store.registered_upstream_pins(
+            root, "drawing", "DRW-0001", 1,
+        )
+        complete = review_checks.gates(root, report=report, artifact=artifact)
+        self.assertEqual(complete["registration"]["verdict"], "pass",
+                         complete["registration"]["findings"])
+
+    def test_c10_claimed_binding_is_checked(self) -> None:
+        """注册门核实际绑定：改盘上字节判 stale；coverage 漏 scope 项即拒。"""
+        root = _temp_root(self, "codist-gates-binding-")
+        artifact = _gate_artifact(root)
+        report = _gate_report(root, "pass", artifact=artifact)
+        (root / artifact["path"]).write_bytes(b'{"fixture": false}\n')
+        tampered = review_checks.gates(root, report=report, artifact=artifact)
+        self.assertEqual(tampered["registration"]["verdict"], "fail")
+        self.assertIn("E_REVIEW_RECORD_STALE",
+                      [item["code"] for item in tampered["registration"]["findings"]])
+        scope_root = _temp_root(self, "codist-gates-coverage-")
+        scope = {"anchors": ["a", "b"], "req_refs": [], "ac_refs": [], "tasks": []}
+        scope_artifact = _gate_artifact(scope_root, scope=scope)
+        scope_report = _gate_report(scope_root, "pass", artifact=scope_artifact)
+        scope_report["coverage"]["anchors"] = ["a"]
+        missed = review_checks.gates(
+            scope_root, report=scope_report, artifact=scope_artifact,
+        )
+        self.assertEqual(missed["registration"]["verdict"], "fail")
+        self.assertTrue(any(
+            item["code"] == "E_FIELD_MISSING" and item["path"] == "/coverage/anchors"
+            for item in missed["registration"]["findings"]
+        ), missed["registration"]["findings"])
+        # 省略 artifact 也不能过：没有独立事实就判不了绑定。
+        no_artifact_root = _temp_root(self, "codist-gates-noartifact-")
+        no_artifact = review_checks.gates(
+            no_artifact_root,
+            report=_gate_report(no_artifact_root, "pass"),
+        )
+        self.assertEqual(no_artifact["registration"]["verdict"], "fail")
+        self.assertTrue(any(item["path"] == "/artifact"
+                            for item in no_artifact["registration"]["findings"]))
+        # scope 里的坏项不能静默过滤成“空范围通过”。
+        bad_scope_root = _temp_root(self, "codist-gates-badscope-")
+        good = _gate_artifact(bad_scope_root)
+        bad_report = _gate_report(bad_scope_root, "pass", artifact=good)
+        bad_artifact = dict(good)
+        bad_artifact["scope"] = {"anchors": [123], "req_refs": [],
+                                 "ac_refs": [], "tasks": []}
+        bad_scope = review_checks.gates(
+            bad_scope_root, report=bad_report, artifact=bad_artifact,
+        )
+        self.assertEqual(bad_scope["registration"]["verdict"], "fail")
+        self.assertTrue(any(item["path"] == "/scope/anchors"
+                            for item in bad_scope["registration"]["findings"]),
+                        bad_scope["registration"]["findings"])
+
+    def test_c7_confirm_appends_plan_digest(self) -> None:
+        """生产侧：``milestones confirm`` 真的把计划正文摘要写进确认事件。"""
+        from tests import design_chain_support as support
+
+        root = _temp_root(self, "codist-plan-confirm-")
+        fixture = support.milestones_confirm_root(root)
+        support.write_plan_placeholder(root, fixture["plan"])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = milestones.main(["confirm", "--root", str(root)])
+        self.assertEqual(code, 0, out.getvalue())
+        plan = json.loads(
+            (root / "docs" / "plan.milestones.json").read_text(encoding="utf-8"))
+        event = Ledger(root).verified_events()[-1]
+        self.assertEqual(event["type"], "milestones.confirmed")
+        self.assertEqual(event["payload"]["plan_digest"],
+                         sha256_hex(canonical_bytes(plan)))
+        binding = review_store.binding(
+            root, "milestones", "PLAN", event["object"]["rev"])
+        self.assertTrue(binding["ok"], binding)
+        self.assertEqual(binding["degraded"], [])
+
+    def test_c8_operator_waiver_clears_closure(self) -> None:
+        """operator 显式豁免入账是收口门的唯一豁免出口；无授权/到期即拒。"""
+        root = _temp_root(self, "codist-gates-waiver-")
+        now = "2026-11-14T00:00:00+08:00"
+        _write_p2(root, [_gate_debt("P2-0001", "p2", "waived", waiver={
+            "authorization": "operator@2026-11-14:T12 豁免夹具",
+            "expires_at": "2026-12-31T00:00:00+08:00",
+        })])
+        self.assertEqual(review_checks.gates(root, now=now)["closure"]["verdict"], "pass")
+        self.assertEqual(review_checks.gates(root, now=now)["dispatch"]["verdict"], "pass")
+        # 到期判不了（没注入 now）或已过期，都不能拿豁免放行。
+        self.assertEqual(review_checks.gates(root)["closure"]["verdict"], "fail")
+        self.assertEqual(
+            review_checks.gates(root, now="2027-01-01T00:00:00+08:00")["closure"]["verdict"],
+            "fail",
+        )
+        _write_p2(root, [_gate_debt("P2-0001", "p2", "waived", waiver={
+            "authorization": "督导自己批的", "expires_at": "2026-12-31",
+        })])
+        refused = review_checks.gates(root, now=now)["closure"]
+        self.assertEqual(refused["verdict"], "fail")
+        self.assertEqual(refused["findings"][0]["code"], "E_REVIEW_DEBT_SHAPE")
+        # 三道门对 waived 的解释一致：有效豁免的 P1 也不挡派工，过期/判不了则照挡。
+        _write_p2(root, [_gate_debt("P1-0001", "p1", "waived", waiver={
+            "authorization": "operator@2026-11-14:T12 豁免夹具",
+            "expires_at": "2026-12-31T00:00:00+08:00",
+        })])
+        self.assertEqual(review_checks.gates(root, now=now)["dispatch"]["verdict"], "pass")
+        self.assertEqual(
+            review_checks.gates(root, now="2027-01-01T00:00:00+08:00")["dispatch"]["verdict"],
+            "fail",
+        )
+        self.assertEqual(review_checks.gates(root)["dispatch"]["verdict"], "fail")
+        self.assertTrue(review.counts_as_cleared(root, "P1-0001", now=now))
+        self.assertFalse(review.counts_as_cleared(root, "P1-0001"))
+        self.assertEqual(review_debt.open_severity(root, "p1", now=now), [])
+        # 真实派工也接同一个 now：有效豁免的 P1 派工放行；过期则拒。
+        (root / "prompt.md").write_text("prompt body\n", encoding="utf-8")
+        spec = dispatch.DispatchSpec(
+            "D-T12-WAIVE", "worker", "DRW-9901/T01",
+            dispatch.Runner("local", "test", "local"), 30, "prompt.md",
+            _sha(b"prompt body\n"),
+        )
+        result = dispatch.once(
+            root, spec=spec,
+            runner=lambda spec, root: dispatch.RawResult(0, ""),
+            now=lambda: now,
+        )
+        self.assertEqual(result.status, "recorded")
+        expired_root = _temp_root(self, "codist-gates-waiver-expired-")
+        _write_p2(expired_root, [_gate_debt("P1-0001", "p1", "waived", waiver={
+            "authorization": "operator@2026-11-14:T12 豁免夹具",
+            "expires_at": "2026-12-31T00:00:00+08:00",
+        })])
+        (expired_root / "prompt.md").write_text("prompt body\n", encoding="utf-8")
+        expired_spec = dispatch.DispatchSpec(
+            "D-T12-WAIVE2", "worker", "DRW-9901/T01",
+            dispatch.Runner("local", "test", "local"), 30, "prompt.md",
+            _sha(b"prompt body\n"),
+        )
+        with self.assertRaises(dispatch.DispatchError):
+            dispatch.once(
+                expired_root, spec=expired_spec,
+                runner=lambda spec, root: dispatch.RawResult(0, ""),
+                now=lambda: "2027-01-01T00:00:00+08:00",
+            )
+
+
+class ReviewArgue(unittest.TestCase):
+    """AC-162：argue 只改状态、不改变结论、不裁决、不唤醒。"""
+
+    def _root(self, items: list[dict]) -> Path:
+        root = _temp_root(self, "codist-argue-")
+        _write_p2(root, items)
+        return root
+
+    def test_c1(self) -> None:
+        """c1：缺理由或缺证据引用即拒，且不写事件、不改状态。"""
+        root = self._root([_gate_debt("P1-0001", "p1")])
+        for reason, evidence in (("", ["reviews/x.md"]), ("理由充分", [])):
+            with self.subTest(reason=reason, evidence=evidence):
+                with self.assertRaises(review.ArgueError) as caught:
+                    review.argue(root, fid="P1-0001", review_id="RV",
+                                 reason=reason, evidence=evidence)
+                self.assertEqual(caught.exception.code, "E_FIELD_MISSING")
+        self.assertEqual(review.argue_state(root, "P1-0001"), "open")
+        self.assertEqual(
+            [event for event in Ledger(root).verified_events()
+             if event["type"] == "finding.disputed"], [],
+        )
+
+    def test_c2(self) -> None:
+        """c2：argue 后仍按未清处理（派工/收口都还挡），核销后才算已清。"""
+        root = self._root([_gate_debt("P1-0001", "p1")])
+        result = review.argue(
+            root, fid="P1-0001", review_id="RV", reason="证据不成立",
+            evidence=["reviews/RV/argue/f-01.md"],
+        )
+        self.assertEqual(result["status"], "argued")
+        self.assertFalse(result["cleared"])
+        self.assertEqual(review.argue_state(root, "P1-0001"), "argued")
+        self.assertFalse(review.counts_as_cleared(root, "P1-0001"))
+        self.assertEqual(review_checks.gates(root)["dispatch"]["verdict"], "fail")
+        self.assertEqual(review_checks.gates(root)["closure"]["verdict"], "fail")
+        self.assertTrue(review_debt.open_severity(root, "p1"))
+        # 裁决前直接核销 = 把 argue 洗成已清：必须被拒（AC-162/c2）。
+        with self.assertRaises(ValueError) as caught:
+            review_debt.close_p2(root, "P1-0001")
+        self.assertIn("E_DECISION_MISSING", str(caught.exception))
+        # M7 落裁决事件后才允许核销；M6 自己不写 finding.adjudicated。
+        Ledger(root).append(
+            "finding.adjudicated",
+            {"role": "reviewer", "id": "M7"},
+            {"kind": "review", "id": "RV", "rev": 1},
+            {"fid": "P1-0001", "verdict": "rejected", "reason": "复核后维持原判",
+             "review_id": "RV"},
+        )
+        review_debt.close_p2(root, "P1-0001")
+        self.assertTrue(review.counts_as_cleared(root, "P1-0001"))
+        self.assertEqual(review_checks.gates(root)["closure"]["verdict"], "pass")
+
+    def test_c3(self) -> None:
+        """c3：超期未裁决只转收口债：保留原 severity / owner / 到期，不计已清。"""
+        root = self._root([_gate_debt("P1-0001", "p1")])
+        review.argue(
+            root, fid="P1-0001", review_id="RV", reason="等复核",
+            evidence=["reviews/RV/argue/f-01.md"],
+            at="2026-01-01T00:00:00+08:00",
+        )
+        self.assertEqual(review.argue_overdue(
+            root, now="2026-01-03T00:00:00+08:00"), [])
+        converted = review.argue_overdue(
+            root, now="2026-01-10T00:00:00+08:00")
+        self.assertEqual(len(converted), 1)
+        row = converted[0]
+        self.assertEqual((row["id"], row["severity"], row["status"]),
+                         ("P1-0001", "p1", "open"))
+        self.assertEqual((row["owner"], row["due"]),
+                         ("DRW-0016/T12", "2026-12-31"))
+        self.assertFalse(review.counts_as_cleared(root, "P1-0001"))
+        self.assertEqual(review_checks.gates(root)["dispatch"]["verdict"], "fail")
+        # 超期把状态改回 open 不是“可核销”：账本里仍有未裁决的 finding.disputed。
+        with self.assertRaises(ValueError) as caught:
+            review_debt.close_p2(root, "P1-0001")
+        self.assertIn("E_DECISION_MISSING", str(caught.exception))
+        # 重复登记也不能把它写成 closed：合并入口同样要看未裁决争议。
+        review_debt.add_rows(root, [_gate_debt("P1-0001", "p1", "closed")])
+        self.assertNotEqual(
+            review_debt.p2_rows(root)[0]["status"], "closed",
+            "未裁决的 argue 不得靠重复登记洗成已清",
+        )
+        self.assertEqual(review.argue_overdue(
+            root, now="2026-01-10T00:00:00+08:00"), [])
+
+    def test_c4(self) -> None:
+        """c4：M6 尝试唤醒或裁决 → 越权拒绝；argue 只落 finding.disputed。"""
+        root = self._root([_gate_debt("P2-0001", "p2")])
+        for call in (review.adjudicate, review.wake):
+            with self.subTest(call=call.__name__):
+                with self.assertRaises(review.ArgueError) as caught:
+                    call(root)
+                self.assertEqual(caught.exception.code, "E_CAPABILITY")
+                self.assertIn("M6", caught.exception.message)
+        review.argue(
+            root, fid="P2-0001", review_id="RV", reason="证据不成立",
+            evidence=["reviews/RV/argue/f-01.md"],
+        )
+        types = [event["type"] for event in Ledger(root).verified_events()]
+        self.assertEqual(types, ["finding.disputed"])
+
+    def test_cli_requires_evidence_ref(self) -> None:
+        """已登记 finding 经 T07 子命令 argue 时，理由里必须带证据引用（不加新参数）。"""
+        from tests.test_ledger_split import seed
+
+        root = self._root([_gate_debt("P1-0001", "p1")])
+        seed(root)
+        code, _out, err = _call([
+            "argue", "--fid", "P1-0001", "--reason", "我不同意",
+            "--root", str(root),
+        ])
+        self.assertEqual(code, 2, err)
+        self.assertTrue(err.splitlines()[0].startswith("E_FIELD_MISSING: "), err)
+        self.assertIn("证据引用", err)
+        self.assertEqual(review.argue_state(root, "P1-0001"), "open")
+        code, out, err = _call([
+            "argue", "--fid", "P1-0001",
+            "--reason", "我不同意，证据 reviews/RV/argue/f-01.md",
+            "--root", str(root),
+        ])
+        self.assertEqual(code, 0, err)
+        self.assertIn("status=argued", out)
+        self.assertEqual(review.argue_state(root, "P1-0001"), "argued")
+        self.assertFalse(review.counts_as_cleared(root, "P1-0001"))
+
+
+class ReviewHistory(unittest.TestCase):
+    """AC-163：历史只读、存量债归属、拆分建议裁决。"""
+
+    def _legacy_root(self) -> Path:
+        root = _temp_root(self, "codist-history-")
+        _write_json(root / "reviews" / "PRD-9999.rev1.review.json", {
+            "schema": "codist/prd-review@1",
+            "artifact": {"kind": "prd", "id": "PRD-9999", "rev": 1, "hash": "a" * 64},
+            "review": {"conclusion": "pass", "at": _AT, "reviewer": "old"},
+            "atomicity": {"candidates": [
+                {"req_id": "REQ-01", "conclusion": "split"},
+                {"req_id": "REQ-02", "conclusion": "split"},
+                {"req_id": "REQ-03", "conclusion": "keep"},
+            ]},
+        })
+        return root
+
+    def test_c1(self) -> None:
+        """c1：@1 记录不得作为注册依据（能读、能查，不能放行）。"""
+        root = self._legacy_root()
+        record = json.loads(
+            (root / "reviews" / "PRD-9999.rev1.review.json").read_text("utf-8"))
+        problems = review_schema.validate_report(record)
+        self.assertTrue(problems)
+        verdict = review_checks.gates(
+            root, report=record, artifact={
+                "kind": "prd", "id": "PRD-9999", "rev": 1, "label": "PRD-9999.md"},
+        )
+        self.assertEqual(verdict["registration"]["verdict"], "fail")
+        self.assertIn("AC-163/c1", verdict["registration"]["findings"][0]["message"])
+
+    def test_c2(self) -> None:
+        """c2：存量债缺 owner 或到期即拒（收口门 fail）。"""
+        root = _temp_root(self, "codist-legacy-debt-")
+        _write_json(root / "reviews" / "REVIEW-DEBT.json", {
+            "schema": "codist/review-debt@1", "owner": "supervisor",
+            "updated_at": _AT,
+            "items": [{"due": "2026-12-31"}, {"owner": "supervisor"}],
+        })
+        problems = review_debt.legacy_debt_problems(root)
+        paths = [item["path"] for item in problems]
+        self.assertIn("/items/0/owner", paths)
+        self.assertIn("/items/1/due", paths)
+        self.assertEqual(review_checks.gates(root)["closure"]["verdict"], "fail")
+        _write_json(root / "reviews" / "REVIEW-DEBT.json", {
+            "schema": "codist/review-debt@1", "owner": "supervisor",
+            "updated_at": _AT,
+            "items": [{"owner": "supervisor", "due": "2026-12-31"}],
+        })
+        self.assertEqual(review_debt.legacy_debt_problems(root), [])
+        self.assertEqual(review_checks.gates(root)["closure"]["verdict"], "pass")
+
+    def test_c3(self) -> None:
+        """c3：拆分建议未裁决挡收口；accept/reject/defer 后才放行，旧版建议不被抹掉。"""
+        root = self._legacy_root()
+        # 新一版评审只重报了 REQ-02：REQ-01 是上一版尚未裁决的建议，不能因此消失。
+        _write_json(root / "reviews" / "PRD-9999.rev2.review.json", {
+            "schema": "codist/prd-review@1",
+            "artifact": {"kind": "prd", "id": "PRD-9999", "rev": 2, "hash": "b" * 64},
+            "review": {"conclusion": "pass", "at": _AT, "reviewer": "old"},
+            "atomicity": {"candidates": [
+                {"req_id": "REQ-02", "conclusion": "split"},
+            ]},
+        })
+        problems = review_store.split_decision_problems(root)
+        self.assertEqual([item["path"] for item in problems],
+                         ["/atomicity/candidates/PRD-9999/REQ-01",
+                          "/atomicity/candidates/PRD-9999/REQ-02"])
+        self.assertTrue(all(item["code"] == "E_DECISION_MISSING"
+                            for item in problems))
+        self.assertEqual(review_checks.gates(root)["closure"]["verdict"], "fail")
+        _write_json(root / "reviews" / "PRD-9999.split-decisions.json", {
+            "schema": "codist/split-decisions@1",
+            "items": [
+                {"req_id": "REQ-01", "decision": "accept"},
+                {"req_id": "REQ-02", "decision": "defer"},
+            ],
+        })
+        self.assertEqual(review_store.split_decision_problems(root), [])
+        self.assertEqual(review_checks.gates(root)["closure"]["verdict"], "pass")
+
+    def test_c4(self) -> None:
+        """c4：历史记录仍可读，且不冒充许可。"""
+        root = self._legacy_root()
+        entries = review_store.history(root)
+        self.assertEqual(len(entries), 1)
+        entry = entries[0]
+        self.assertTrue(entry["readable"])
+        self.assertFalse(entry["release_bearing"])
+        self.assertEqual(entry["schema"], "codist/prd-review@1")
+        self.assertEqual(entry["artifact"]["id"], "PRD-9999")
+        # 被注册门拒了以后仍然可读：只读记录不会因为不能放行而消失。
+        review_checks.gates(
+            root, report=json.loads(
+                (root / "reviews" / "PRD-9999.rev1.review.json").read_text("utf-8")),
+            artifact={"kind": "prd", "id": "PRD-9999", "rev": 1,
+                      "label": "PRD-9999.md"},
+        )
+        self.assertEqual(review_store.history(root), entries)
+        self.assertFalse(review_schema.is_release_bearing(
+            json.loads((root / "reviews" / "PRD-9999.rev1.review.json").read_text("utf-8"))
+        ))
+
+
+class ReviewGatesConsumers(unittest.TestCase):
+    """AC-156：三个真实消费面都接同一处门判定（不伪造 CLI）。"""
+
+    def _dispatch_root(self, items: list[dict]) -> tuple[Path, dispatch.DispatchSpec]:
+        root = _temp_root(self, "codist-consumer-dispatch-")
+        _write_p2(root, items)
+        (root / "prompt.md").write_text("prompt body\n", encoding="utf-8")
+        spec = dispatch.DispatchSpec(
+            "D-T12-0001", "worker", "DRW-9901/T01",
+            dispatch.Runner("local", "test", "local"), 30, "prompt.md",
+            _sha(b"prompt body\n"),
+        )
+        return root, spec
+
+    def test_c1(self) -> None:
+        """dispatch.once：P1 未清拒派工且不写 requested；P2 未清照常派工。"""
+        blocked_root, spec = self._dispatch_root([_gate_debt("P1-0001", "p1")])
+        calls: list[object] = []
+
+        def fake_runner(spec: object, root: Path) -> dispatch.RawResult:
+            calls.append(spec)
+            return dispatch.RawResult(0, "")
+
+        with self.assertRaises(dispatch.DispatchError) as caught:
+            dispatch.once(blocked_root, spec=spec, runner=fake_runner)
+        self.assertEqual(caught.exception.kind, "conflict")
+        self.assertIn("派工门", caught.exception.detail)
+        self.assertEqual(calls, [])
+        self.assertEqual(
+            [event for event in Ledger(blocked_root).verified_events()
+             if event["type"] == "dispatch.requested"], [],
+        )
+        allowed_root, spec2 = self._dispatch_root([_gate_debt("P2-0001", "p2")])
+        result = dispatch.once(allowed_root, spec=spec2, runner=fake_runner)
+        self.assertEqual(result.status, "recorded")
+        self.assertEqual(
+            len([event for event in Ledger(allowed_root).verified_events()
+                 if event["type"] == "dispatch.requested"]), 1,
+        )
+
+    def test_c2(self) -> None:
+        """prd_registration.write_confirmation：pass-with-notes 注册并落债；fail 拒。"""
+        root = _temp_root(self, "codist-consumer-registration-")
+        block = sample_block()
+        block.pop("confirmation", None)
+        path = root / "prd" / "PRD-0001.md"
+        path.parent.mkdir(parents=True)
+        path.write_text(sample_markdown(block), encoding="utf-8", newline="\n")
+        artifact = _prd_artifact(root, block, path)
+        passing = _gate_report(root, "pass-with-notes", [{
+            "id": "P2-0001", "severity": "P2", "code": "E_FIELD_MISSING",
+            "path": "/a", "message": "可记账的 P2", "owner": "DRW-0016/T12",
+            "due": "2026-12-31",
+        }], artifact=artifact)
+        result = prd_registration.write_confirmation(
+            path, by="agent", at=_AT, root=root, review=passing,
+            owner="DRW-0016/T12", due="2026-12-31",
+        )
+        self.assertTrue(result["wrote"])
+        self.assertEqual(result["registration"]["verdict"], "pass-with-notes")
+        self.assertEqual([row["id"] for row in review_debt.open_p2(root)], ["P2-0001"])
+        # 用一个**尚未签过**的 PRD 走失败路径：已签文件的同摘要重放走幂等分支，
+        # 不产生第二次注册，因此不在重放上重复判门。
+        fail_root = _temp_root(self, "codist-consumer-registration-fail-")
+        fail_path = fail_root / "prd" / "PRD-0001.md"
+        fail_path.parent.mkdir(parents=True)
+        fail_block = sample_block()
+        fail_block.pop("confirmation", None)
+        fail_path.write_text(sample_markdown(fail_block), encoding="utf-8", newline="\n")
+        before = fail_path.read_bytes()
+        failing = _gate_report(fail_root, "fail", [_gate_debt(
+            "P1-0001", "P1", owner="DRW-0016/T12", due="2026-12-31")],
+            artifact=_prd_artifact(fail_root, fail_block, fail_path))
+        with self.assertRaises(prd_registration.RegistrationRefused) as caught:
+            prd_registration.write_confirmation(
+                fail_path, by="agent", at=_AT, root=fail_root, review=failing,
+                owner="DRW-0016/T12", due="2026-12-31",
+            )
+        self.assertIn("E_MILESTONE_NOT_READY",
+                      [item["code"] for item in caught.exception.findings])
+        self.assertEqual(fail_path.read_bytes(), before, "注册被拒不得改 PRD")
+        self.assertIn("P1-0001", [row["id"] for row in review_debt.open_severity(
+            fail_root, "p1")])
+
+    def test_c2b_missing_review_in_review_aware_root_is_refused(self) -> None:
+        """review-aware 根里没有本次对象的评审记录 = 缺项：不得直接写 confirmation。"""
+        root = _temp_root(self, "codist-consumer-registration-norev-")
+        (root / "reviews").mkdir(parents=True)
+        block = sample_block()
+        block.pop("confirmation", None)
+        path = root / "prd" / "PRD-0001.md"
+        path.parent.mkdir(parents=True)
+        path.write_text(sample_markdown(block), encoding="utf-8", newline="\n")
+        before = path.read_bytes()
+        with self.assertRaises(prd_registration.RegistrationRefused) as caught:
+            prd_registration.write_confirmation(
+                path, by="agent", at=_AT, root=root,
+            )
+        self.assertEqual(caught.exception.findings[0]["code"], "E_FIELD_MISSING")
+        self.assertEqual(path.read_bytes(), before)
+        # 纯 T05 直签夹具根（没有 reviews/）仍保持旧路径。
+        legacy_root = _temp_root(self, "codist-consumer-registration-legacy-")
+        legacy_root.mkdir(parents=True)
+        legacy_path = legacy_root / "PRD-0001.md"
+        legacy_path.write_text(sample_markdown(block), encoding="utf-8", newline="\n")
+        legacy = prd_registration.write_confirmation(
+            legacy_path, by="agent", at=_AT, root=legacy_root,
+        )
+        self.assertTrue(legacy["wrote"])
+
+    def test_c3(self) -> None:
+        """closure.run_cases：P2 未清时先判门后跑证据（执行器零调用）。"""
+        root = _temp_root(self, "codist-consumer-closure-")
+        _write_p2(root, [_gate_debt("P2-0001", "p2")])
+        ac = {"setup": [], "cases": [{
+            "id": "c1", "cmd": "{python} evidence/ok.py", "expect_exit": 0,
+        }]}
+        calls: list[str] = []
+
+        def fake_executor(item, root, state, cache=None):
+            calls.append(str(item.get("cmd")))
+            return {"actual_exit": 0, "output_sha256": "0" * 64}
+
+        with mock.patch.object(closure, "_run_command", fake_executor):
+            refused = closure.run_cases(ac, root)
+        self.assertTrue(refused["setup_failed"])
+        self.assertEqual(refused["cases"], {})
+        self.assertEqual(calls, [])
+        self.assertIn("P2-0001", " ".join(
+            item["message"] for item in refused["refused"]))
+        review_debt.close_p2(root, "P2-0001")
+        with mock.patch.object(closure, "_run_command", fake_executor):
+            allowed = closure.run_cases(ac, root)
+        self.assertEqual(allowed["cases"]["c1"]["actual_exit"], 0)
+        self.assertEqual(calls, ["{python} evidence/ok.py"])
+
+    def test_c4(self) -> None:
+        """三个消费者都调用 review_checks.gates（没有第二套判定）。"""
+        from codist import review_checks as checks
+
+        root = _temp_root(self, "codist-consumer-shared-")
+        _write_p2(root, [])
+        (root / "prompt.md").write_text("prompt body\n", encoding="utf-8")
+        spec = dispatch.DispatchSpec(
+            "D-T12-0002", "worker", "DRW-9901/T01",
+            dispatch.Runner("local", "test", "local"), 30, "prompt.md",
+            _sha(b"prompt body\n"),
+        )
+        block = sample_block()
+        block.pop("confirmation", None)
+        path = root / "prd" / "PRD-0001.md"
+        path.parent.mkdir(parents=True)
+        path.write_text(sample_markdown(block), encoding="utf-8", newline="\n")
+        artifact = _prd_artifact(root, block, path)
+        report = _gate_report(root, "pass", [], artifact=artifact)
+        seen: list[dict] = []
+        original = checks.gates
+
+        def counting(*args, **kwargs):
+            seen.append(dict(kwargs))
+            return original(*args, **kwargs)
+
+        ac = {"setup": [], "cases": []}
+        with mock.patch.object(checks, "gates", side_effect=counting):
+            dispatch.once(root, spec=spec,
+                          runner=lambda spec, root: dispatch.RawResult(0, ""))
+            prd_registration.write_confirmation(
+                path, by="agent", at=_AT, root=root, review=report,
+                owner="DRW-0016/T12", due="2026-12-31",
+            )
+            closure.run_cases(ac, root)
+        self.assertEqual(len(seen), 3, seen)
+        # 收口面仍然只有一处判据来源：closure_gate 是 gates 内部调用的。
+        self.assertTrue(callable(review_debt.closure_gate))
 
 
 if __name__ == "__main__":  # pragma: no cover

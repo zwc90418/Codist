@@ -433,6 +433,25 @@ def impact_gate(root: str | Path, spec: DispatchSpec, *, now: str | None = None)
         raise DispatchError("conflict", f"派工被影响面 hold 挡住：{detail}")
 
 
+def review_gate(root: str | Path, *, now: str | None = None) -> None:
+    """REQ-131 派工门：**只认 P0/P1 已清**（P2 债不阻塞派工）。
+
+    判据只有 :func:`codist.review_checks.gates` 一处；这里只负责把拒绝转成
+    :class:`DispatchError`。被拒时**一条 ``dispatch.requested`` 都不写**。
+    ``now`` 是派工请求时点：operator 豁免是否过期由它判（不读墙钟）。
+    """
+    from . import review_checks
+
+    result = review_checks.gates(root, now=now)["dispatch"]
+    if result["verdict"] != "fail":
+        return
+    detail = "；".join(
+        f"{item['code']} {item['path']}: {item['message']}"
+        for item in result["findings"]
+    )
+    raise DispatchError("conflict", f"派工门拒绝：{detail}")
+
+
 def once(
     root: str | Path,
     *,
@@ -455,10 +474,13 @@ def once(
     existing = _check_existing(store, spec)
     if existing is not None:
         return existing
+    started = clock()
+    # 派工门在 runner 之前判：P0/P1 未清时既不跑命令，也不写 requested。
+    # 用 requested.at 同一个时点判豁免到期（不多消耗一次时钟调用）。
+    review_gate(root, now=started)
     run = runner or (_command_runner if spec.command else None)
     if run is None:
         raise DispatchError("invalid_input", "spec 没有 command；离线测试请注入 runner")
-    started = clock()
     # 阻塞点在"请求"这一步判，用的时钟就是 requested.at（不额外消耗一次时钟调用）。
     impact_gate(root, spec, now=started)
     raw = run(spec, root)

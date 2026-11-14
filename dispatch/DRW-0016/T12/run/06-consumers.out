@@ -1,0 +1,15 @@
+test_c1 (tests.test_m6_review.ReviewGatesConsumers.test_c1)
+dispatch.once：P1 未清拒派工且不写 requested；P2 未清照常派工。 ... ok
+test_c2 (tests.test_m6_review.ReviewGatesConsumers.test_c2)
+prd_registration.write_confirmation：pass-with-notes 注册并落债；fail 拒。 ... ok
+test_c2b_missing_review_in_review_aware_root_is_refused (tests.test_m6_review.ReviewGatesConsumers.test_c2b_missing_review_in_review_aware_root_is_refused)
+review-aware 根里没有本次对象的评审记录 = 缺项：不得直接写 confirmation。 ... ok
+test_c3 (tests.test_m6_review.ReviewGatesConsumers.test_c3)
+closure.run_cases：P2 未清时先判门后跑证据（执行器零调用）。 ... ok
+test_c4 (tests.test_m6_review.ReviewGatesConsumers.test_c4)
+三个消费者都调用 review_checks.gates（没有第二套判定）。 ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.216s
+
+OK

@@ -30,8 +30,8 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 from . import (
-    arch_schema, closure_model, drawing_registry, review_model, review_rubric,
-    review_schema, review_store,
+    arch_schema, closure_model, drawing_registry, review_debt, review_model,
+    review_rubric, review_schema, review_store,
 )
 from .canonical import sha256_hex
 from .ledger_store import Ledger
@@ -1093,3 +1093,479 @@ def check_drawing_review(
         report, drawing_block, ac_refs=drawing_ac_refs(drawing_block),
         sandbox=sandbox, arch=arch,
     )
+
+# --------------------------------------------------------------------------- #
+# P0–P3 三道门（AC-156 / REQ-131）：**一处判定**
+#
+# 注册门 / 派工门 / 收口门都从这里取结论；``review#gates`` 只做参数与退出码，
+# ``dispatch.once`` / ``prd_registration.write_confirmation`` / ``closure.run_cases``
+# 直接 import 本函数。谁都不许再写第二份 severity 判定：
+# 档位口径在 :mod:`codist.review_debt` 的 ``SEVERITY_POLICY``，收口判据是
+# ``review_debt.closure_gate``，本模块只负责把它们组织成三道门。
+# --------------------------------------------------------------------------- #
+
+#: 门判定结果的 schema（只读投影，不落盘）。
+GATES_SCHEMA = "codist/review-gates@1"
+#: 报告里的“已修”状态写法统一折成 ``closed``；``review_debt.cleared`` 是唯一判据。
+_FIXED_STATUSES = frozenset({"resolved", "closed", "fixed", "cleared"})
+
+
+def _gate_finding(code: str, path: str, message: str) -> dict[str, str]:
+    """门判定只返回既有码表里的码（``review_debt.GATE_CODES``）。"""
+    if code not in review_debt.GATE_CODES:
+        raise ValueError(f"review_checks#gates 不许返回未登记的码：{code}")
+    return {"code": code, "severity": "block", "path": path, "message": message}
+
+
+def _entry_view(item: Any) -> dict[str, Any] | None:
+    """把报告 finding / 债务行归一成 ``{severity,status,code,path,message,...}``。
+
+    severity 用 ``review_debt.severity_of``（``P2``/``p2`` 同源），不另立档位。
+    """
+    if not isinstance(item, Mapping):
+        return None
+    try:
+        severity = review_debt.severity_of(item.get("severity"))
+    except ValueError:
+        return None
+    status = item.get("status")
+    status = status if isinstance(status, str) else "open"
+    if status in _FIXED_STATUSES:
+        status = "closed"
+    view: dict[str, Any] = {
+        "severity": severity,
+        "status": status,
+        "code": str(item.get("code") or ""),
+        "path": str(item.get("path") or ""),
+        "message": str(item.get("message") or item.get("summary") or ""),
+        "id": str(item.get("id") or ""),
+        "owner": str(item.get("owner") or ""),
+        "due": str(item.get("due") or ""),
+        "artifact": str(item.get("artifact") or ""),
+    }
+    waiver = item.get("waiver")
+    if isinstance(waiver, Mapping):
+        view["waiver"] = dict(waiver)
+    return view
+
+
+def _report_entries(report: Any) -> list[dict[str, Any]]:
+    """报告里的 findings 与历史记录里的 issues 都按同一套档位读。"""
+    if not isinstance(report, Mapping):
+        return []
+    entries: list[dict[str, Any]] = []
+    for key in ("findings", "issues"):
+        value = report.get(key)
+        for item in value if isinstance(value, list) else []:
+            view = _entry_view(item)
+            if view is not None:
+                entries.append(view)
+    return entries
+
+
+def _table_entries(root: Path) -> list[dict[str, Any]]:
+    entries: list[dict[str, Any]] = []
+    for row in review_debt.p2_rows(root):
+        view = _entry_view(row)
+        if view is not None:
+            entries.append(view)
+    return entries
+
+
+def _open(entry: Mapping[str, Any], *, now: str | None = None) -> bool:
+    """未清：唯一判据是 :func:`review_debt.cleared`（closed 永真、waived 看有效期）。
+
+    ``argued`` **不在**已清里：argue 只改状态、不改变结论（AC-162/c2）。
+    """
+    return not review_debt.cleared(entry, now=now)
+
+
+def _blocking(
+    entries: Iterable[Mapping[str, Any]], gate: str, *, now: str | None = None,
+) -> list[dict[str, Any]]:
+    return [
+        dict(entry) for entry in entries
+        if _open(entry, now=now) and review_debt.gate_effects(str(entry["severity"]))[gate]
+    ]
+
+
+def _ids(entries: Iterable[Mapping[str, Any]]) -> str:
+    return "、".join(
+        str(entry.get("id") or entry.get("path") or entry.get("code") or "?")
+        for entry in entries
+    )
+
+
+def _gate_result(name: str) -> dict[str, Any]:
+    return {"gate": name, "verdict": "pass", "findings": [], "blocking": [], "debt": []}
+
+
+def _debt_rows(
+    entries: Iterable[Mapping[str, Any]], *, owner: str, due: str, artifact: str,
+    now: str | None = None,
+) -> list[dict[str, Any]]:
+    """把 P2/P3（以及 fail 时的全部 finding）转成共享债务表的条目。"""
+    rows: list[dict[str, Any]] = []
+    for entry in entries:
+        if not _open(entry, now=now):
+            continue
+        try:
+            row = review_debt.debt_row_from_finding(dict(entry), owner=owner, due=due,
+                                                    artifact=artifact)
+        except ValueError:
+            continue
+        rows.append(row)
+    return rows
+
+
+def gates(
+    root: str | Path,
+    *,
+    report: Any = None,
+    findings: Any = None,
+    conclusion: str | None = None,
+    artifact: Any = None,
+    owner: str = "supervisor",
+    due: str = "",
+    now: str | None = None,
+) -> dict[str, Any]:
+    """**唯一的门判定**：读同一张 P0–P3 表，产出注册 / 派工 / 收口三处结论。
+
+    输入（都只读）：
+
+    - ``report``：``codist/review@2`` 报告（或历史 ``@1`` 记录，只读兼容）；
+    - ``findings`` / ``conclusion``：没有报告时由调用方直接给（argue、债务导入）；
+    - ``root``：共享债务表 ``reviews/P2-DEBT.json`` 与存量债的读取基。
+
+    输出::
+
+        {"schema": ..., "table": {...},
+         "registration": {"verdict", "findings", "blocking", "debt", ...},
+         "dispatch":     {"verdict", "findings", "blocking", ...},
+         "closure":      {"verdict", "findings", "blocking", ...}}
+
+    - **注册门**：``pass`` / ``pass-with-notes``（P2 债带 owner+到期）可注册；
+      ``fail`` 或没有结论（缺项）只能登记为债；
+    - **派工门**：只认 P0/P1 已清；P2 债不阻塞派工；
+    - **收口门**：``review_debt.closure_gate`` 是唯一判据来源；另加存量债归属与
+      拆分建议裁决两项（AC-163）。
+    """
+    root_path = Path(root)
+    entries: list[dict[str, Any]] = []
+    legacy = isinstance(report, Mapping) and report.get("schema") in review_schema.LEGACY_SCHEMAS
+    if isinstance(report, Mapping):
+        entries.extend(_report_entries(report))
+        if conclusion is None:
+            value = report.get("conclusion")
+            conclusion = value if isinstance(value, str) else None
+    for item in findings if isinstance(findings, (list, tuple)) else []:
+        view = _entry_view(item)
+        if view is not None:
+            entries.append(view)
+    table_entries = _table_entries(root_path)
+    combined = entries + table_entries
+    table_state = review_debt.p2_state(root_path)
+    table_problems: list[dict[str, str]] = []
+    if table_state["state"] == "malformed":
+        table_problems.append(_gate_finding(
+            "E_REVIEW_DEBT_SHAPE", "/items",
+            f"{review_debt.P2_PATH.as_posix()} 存在但形状不成立："
+            "读不出来不能当成“没有债务”",
+        ))
+    elif table_state["present"]:
+        table_problems.extend(review_debt.validate_p2(review_debt.p2_document(root_path)))
+
+    # ---------------- 注册门 ----------------
+    registration = _gate_result("registration")
+    if isinstance(report, Mapping) and isinstance(artifact, Mapping) and not legacy:
+        problems = _artifact_mismatch(report, artifact)
+        if problems:
+            registration["findings"].extend(problems)
+        _check_claimed_binding(root_path, report, artifact, registration["findings"])
+    if legacy:
+        registration["findings"].append(_gate_finding(
+            "E_FIELD_OUT_OF_RANGE", "/schema",
+            f"schema={report.get('schema')} 只读兼容：能读、能查，"
+            f"但不得作为注册依据；放行必须用 {review_schema.SCHEMA}（AC-163/c1）",
+        ))
+    elif isinstance(report, Mapping) and not isinstance(artifact, Mapping):
+        # 注册放行必须有**独立**的 artifact/scope：省略它就能拿一份自说自话的报告
+        # 过门（虚构 sha256/coverage 无法被盘上事实推翻）。
+        registration["findings"].append(_gate_finding(
+            "E_FIELD_MISSING", "/artifact",
+            "注册门必须提供独立 artifact（含 path/sha256/bytes_len/scope）："
+            "没有独立事实就不能核对实际绑定",
+        ))
+    elif report is None:
+        # 注册门必须由**评审报告**驱动：裸 conclusion/findings 只用于债务导入/展示，
+        # 不能当注册依据（否则 `gates(conclusion="pass")` 就是一个绕过口）。
+        registration["findings"].append(_gate_finding(
+            "E_FIELD_MISSING", "/report",
+            "没有评审报告：缺项只能登记为债，不得注册",
+        ))
+    elif conclusion is None:
+        registration["findings"].append(_gate_finding(
+            "E_FIELD_MISSING", "/conclusion",
+            "评审记录缺 conclusion：缺项只能登记为债，不得注册",
+        ))
+    elif conclusion not in review_schema.PASSING_CONCLUSIONS:
+        registration["findings"].append(_gate_finding(
+            "E_FIELD_OUT_OF_RANGE", "/conclusion",
+            f"conclusion={conclusion!r} 不能注册：fail 只能登记为债",
+        ))
+    elif isinstance(report, Mapping):
+        # 放行依据的**同一份**判据（结论可放行、绑定字节、覆盖 scope、声明独立性、
+        # 时点带时区）：门里不再写第二套条件。
+        registration["findings"].extend(review_schema.check_release_basis(report))
+    blocking = _blocking(combined, "registration", now=now)
+    if blocking:
+        registration["blocking"] = blocking
+        registration["findings"].append(_gate_finding(
+            "E_MILESTONE_NOT_READY", "/findings",
+            "有未清 P0/P1（" + _ids(blocking) + "）：注册门拒绝；"
+            "P0/P1 未清不得注册，只能登记为债",
+        ))
+    registration["debt"] = _debt_rows(
+        combined, owner=owner, due=due,
+        artifact=str(artifact.get("label") or "") if isinstance(artifact, Mapping) else "",
+        now=now,
+    )
+    # 计划绑定的降级面（P1 修复）：真实门结果里带 degraded 与带 owner/到期 的 P2 债。
+    binding = binding_report(root_path, artifact, owner=owner, due=due or "2026-12-31")
+    if isinstance(artifact, Mapping):
+        if binding.get("degraded"):
+            for row in binding.get("debt") or []:
+                if isinstance(row, Mapping):
+                    registration["debt"].append(dict(row))
+        if binding.get("code"):
+            registration["findings"].append(_gate_finding(
+                str(binding.get("code") or "E_FIELD_MISSING"), "/binding",
+                str(binding.get("message") or "计划绑定不成立"),
+            ))
+    if registration["findings"]:
+        registration["verdict"] = "fail"
+    elif registration["debt"] or conclusion == "pass-with-notes":
+        registration["verdict"] = "pass-with-notes"
+    else:
+        registration["verdict"] = "pass"
+    if registration["verdict"] == "pass-with-notes":
+        unready = [
+            row for row in registration["debt"]
+            if not row["owner"].strip() or not review_debt.valid_due(row["due"])
+        ]
+        if unready:
+            registration["verdict"] = "fail"
+            registration["findings"].append(_gate_finding(
+                "E_FIELD_MISSING", "/findings",
+                "pass-with-notes 的 P2 债必须带 owner 与到期："
+                f"缺项的条目是 {[row['id'] for row in unready]}",
+            ))
+    if table_problems:
+        registration["findings"].extend(table_problems)
+        registration["verdict"] = "fail"
+    registration["table"] = table_state
+
+    # ---------------- 派工门 ----------------
+    dispatch = _gate_result("dispatch")
+    if legacy:
+        dispatch["findings"].append(_gate_finding(
+            "E_FIELD_OUT_OF_RANGE", "/schema",
+            f"schema={report.get('schema')} 只读兼容：历史记录不得作为派工依据",
+        ))
+    open_p0p1 = _blocking(combined, "dispatch", now=now)
+    if open_p0p1:
+        dispatch["blocking"] = open_p0p1
+        dispatch["findings"].append(_gate_finding(
+            "E_MILESTONE_NOT_READY", "/findings",
+            "有未清 P0/P1（" + _ids(open_p0p1) + "）：派工门拒绝；P2 才不挡派工",
+        ))
+    dispatch["findings"].extend(table_problems)
+    dispatch["verdict"] = "fail" if dispatch["findings"] else "pass"
+    dispatch["table"] = table_state
+
+    # ---------------- 收口门 ----------------
+    closure = _gate_result("closure")
+    closure["findings"].extend(table_problems)
+    closure["findings"].extend(review_debt.closure_gate(root_path, now=now))
+    closure["findings"].extend(review_debt.legacy_debt_problems(root_path))
+    closure["findings"].extend(review_store.split_decision_problems(root_path))
+    closure["blocking"] = _blocking(table_entries, "closure", now=now)
+    closure["verdict"] = "fail" if closure["findings"] else "pass"
+    closure["table"] = table_state
+
+    return {
+        "schema": GATES_SCHEMA,
+        "table": table_state,
+        "gate_table": review_debt.gate_table(),
+        "registration": registration,
+        "dispatch": dispatch,
+        "closure": closure,
+        "binding": binding,
+    }
+
+
+def _artifact_mismatch(report: Any, artifact: Mapping[str, Any]) -> list[dict[str, str]]:
+    """报告绑定的制品必须就是本次注册/收口的制品（身份三项缺一即拒）。"""
+    input_value = report.get("input") if isinstance(report, Mapping) else None
+    declared = input_value.get("artifact") if isinstance(input_value, Mapping) else None
+    if not isinstance(declared, Mapping):
+        return [_gate_finding(
+            "E_FIELD_MISSING", "/input/artifact",
+            "报告缺 input.artifact：注册门无法核对被签对象",
+        )]
+    mismatch = [
+        key for key in ("kind", "id", "rev")
+        if key not in artifact or key not in declared
+        or declared.get(key) != artifact.get(key)
+    ]
+    if not mismatch:
+        return []
+    return [_gate_finding(
+        "E_REVIEW_RECORD_STALE", "/input/artifact",
+        f"报告绑定的 {mismatch} 缺失或与本次对象不一致："
+        "拿别的版本/自说自话的报告注册不成立",
+    )]
+
+
+def _claimed_path(artifact: Mapping[str, Any]) -> str:
+    """独立 artifact 的路径：**只**认调用方给的 ``artifact.path``，不回退报告声明。"""
+    value = artifact.get("path")
+    if isinstance(value, str) and value.strip():
+        relative = value.replace("\\", "/")
+        if (
+            not relative.startswith("/") and ":" not in relative
+            and ".." not in relative.split("/")
+        ):
+            return relative
+    return ""
+
+
+#: 注册门要求独立 artifact 必带的字段；缺任何一个都判不了“签的是哪份字节”。
+ARTIFACT_REQUIRED = ("kind", "id", "rev", "path", "sha256", "bytes_len", "scope")
+
+
+def _check_claimed_binding(
+    root: Path, report: Mapping[str, Any], artifact: Mapping[str, Any],
+    findings: list[dict[str, str]],
+) -> None:
+    """注册门的**实际绑定**：报告声明要与盘上字节、材料、上游 pin、独立 scope 对得上。
+
+    ``review_schema.check_release_basis`` 只判形状；同版本换内容、虚构 sha256/材料、
+    或 coverage 不覆盖实际范围都能过形状。这里复用输入绑定已有的复核器（材料哈希、
+    上游 pin、coverage 逐项）并额外把 ``input.artifact`` 的字节哈希钉到目标文件。
+    """
+    input_value = report.get("input")
+    if not isinstance(input_value, Mapping):
+        findings.append(_gate_finding(
+            "E_FIELD_MISSING", "/input", "报告缺 input：注册门无法核对实际绑定",
+        ))
+        return
+    missing = [key for key in ARTIFACT_REQUIRED if key not in artifact]
+    if missing:
+        findings.append(_gate_finding(
+            "E_FIELD_MISSING", "/artifact",
+            f"独立 artifact 缺 {missing}：注册门要求 "
+            f"{list(ARTIFACT_REQUIRED)}，缺一项就判不了签的是哪份字节",
+        ))
+        return
+    declared = input_value.get("artifact")
+    if not isinstance(declared, Mapping):
+        findings.append(_gate_finding(
+            "E_FIELD_MISSING", "/input/artifact",
+            "报告缺 input.artifact：注册门无法核对实际绑定",
+        ))
+        return
+    relative = _claimed_path(artifact)
+    if not relative:
+        findings.append(_gate_finding(
+            "E_FIELD_MISSING", "/input/artifact/path",
+            "拿不到被签对象的仓库相对路径：字节哈希无从复核",
+        ))
+    else:
+        try:
+            data = (root / relative).read_bytes()
+        except OSError as exc:
+            findings.append(_gate_finding(
+                "E_FIELD_MISSING", "/input/artifact/path",
+                f"读不到被签对象 {relative}（{exc}）：字节哈希不能由报告自证",
+            ))
+        else:
+            digest = sha256_hex(data)
+            if declared.get("sha256") != digest:
+                findings.append(_gate_finding(
+                    "E_REVIEW_RECORD_STALE", "/input/artifact/sha256",
+                    f"报告绑定 sha256={declared.get('sha256')}，"
+                    f"{relative} 当前是 {digest}：内容在评审后改过，结论作废",
+                ))
+            if declared.get("bytes_len") != len(data):
+                findings.append(_gate_finding(
+                    "E_REVIEW_RECORD_STALE", "/input/artifact/bytes_len",
+                    f"报告绑定 bytes_len={declared.get('bytes_len')}，"
+                    f"{relative} 当前是 {len(data)}",
+                ))
+            for key in ("sha256", "bytes_len"):
+                if key in artifact and artifact.get(key) != declared.get(key):
+                    findings.append(_gate_finding(
+                        "E_REVIEW_RECORD_STALE", f"/input/artifact/{key}",
+                        f"本次注册声明的 {key}={artifact.get(key)} 与报告的 "
+                        f"{declared.get(key)} 不一致",
+                    ))
+    if input_value.get("rubric") != review_schema.RUBRIC:
+        findings.append(_gate_finding(
+            "E_FIELD_OUT_OF_RANGE", "/input/rubric",
+            f"rubric 版本必须是 {review_schema.RUBRIC}，"
+            f"实际 {input_value.get('rubric')!r}",
+        ))
+    _check_materials(root, input_value.get("materials"), findings)
+    _check_pins(root, input_value.get("pins"), findings)
+    # 必需 pin 集合由**制品自己**声明：报告少写/不写 pin 不能绕过上游检查。
+    # PRD 没有上游 pin；其余 kind 必须能读出已注册制品的必需集合。
+    kind = declared.get("kind")
+    identifier, revision = declared.get("id"), declared.get("rev")
+    if kind != "prd":
+        try:
+            required = review_store.registered_upstream_pins(
+                root, str(kind), str(identifier), int(revision or 0),
+            )
+        except (review_store.StoreError, KeyError, TypeError, ValueError) as exc:
+            findings.append(_gate_finding(
+                "E_FIELD_MISSING", "/input/pins",
+                f"读不出 {kind} {identifier} rev{revision} 的必需上游 pin"
+                f"（{getattr(exc, 'detail', exc)}）：先注册该版本再评审",
+            ))
+        else:
+            for pin in required:
+                _required_pin_missing(pin, input_value.get("pins"), findings)
+    scope_view, scope_problems = _scope_view(artifact.get("scope"))
+    if scope_problems:
+        findings.extend(scope_problems)
+        return
+    if scope_view is None or not any(scope_view.values()):
+        findings.append(_gate_finding(
+            "E_FIELD_MISSING", "/artifact/scope",
+            "注册门需要**独立于报告**的 scope（anchors/req_refs/ac_refs/tasks）："
+            "不拿报告的 coverage 自证覆盖；空范围不算覆盖",
+        ))
+        return
+    _check_coverage(scope_view, _coverage_view(report.get("coverage")), findings)
+
+
+def binding_report(
+    root: str | Path, artifact: Any, *, owner: str = "supervisor", due: str = "2026-12-31",
+) -> dict[str, Any]:
+    """读制品绑定的降级面（``milestones`` 的计划摘要缺失时可见降级）。
+
+    返回 :func:`codist.review_store.binding` 的原样结构；不是里程碑制品时返回空报告。
+    降级不是拒绝：调用方把它放进 ``gates(...)["binding"]`` 与登记回执，**不**让
+    历史事件挡住 M6 自己的收口（M6 的 confirm 事件会带 ``plan_digest``）。
+    """
+    if not isinstance(artifact, Mapping):
+        return {"degraded": [], "debt": []}
+    if artifact.get("kind") != "milestones":
+        return {"ok": True, "code": "", "message": "", "input": None,
+                "degraded": [], "debt": []}
+    revision = artifact.get("rev")
+    if not isinstance(revision, int):
+        return {"degraded": [], "debt": []}
+    return review_store.binding(root, "milestones", str(artifact.get("id") or "PLAN"),
+                                revision, owner=owner, due=due)

@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_c1_p1_blocks_dispatch (tests.review.gates.probe.Probe.test_c1_p1_blocks_dispatch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\review\gates\probe.py", line 61, in test_c1_p1_blocks_dispatch
+    self.fail(RECEIPT)
+AssertionError: test_c1 期待 P1 未清时派工被拒，review#gates 尚未实现，AC-156/c1
+
+----------------------------------------------------------------------
+Ran 1 test in 0.015s
+
+FAILED (failures=1)

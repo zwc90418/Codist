@@ -201,7 +201,8 @@ SHAPES: dict[str, Shape] = {
     ),
     "finding.disputed": Shape(
         required=_requires(fid=str, reason=str),
-        optional=_optional(review_id=str, capability_ref=str),
+        # ``evidence`` 是 T12 的 argue 合同：可核证据引用（可空，历史事件没有）。
+        optional=_optional(review_id=str, capability_ref=str, evidence=list),
     ),
     "finding.adjudicated": Shape(
         required=_requires(fid=str, verdict=str, reason=str),
@@ -304,13 +305,14 @@ SHAPES: dict[str, Shape] = {
     # ---------------------------------------------------------------- 里程碑与架构
     "milestones.confirmed": Shape(
         # ``milestones`` 的确认事件；@2 起多两个可选键（ARCH 引用与规模提示）。
+        # T12 追加可选 ``plan_digest``：计划正文摘要（加性、向后兼容；历史事件没有）。
         required=_requires(
             prd_id=str,
             prd_rev=int,
             milestone_count=int,
             requirement_count=int,
         ),
-        optional=_optional(arch=dict, scale_hint=dict),
+        optional=_optional(arch=dict, scale_hint=dict, plan_digest=str),
     ),
     "milestone.closed": Shape(
         required=_requires(milestone_id=str, evidence_digest=str),

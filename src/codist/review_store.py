@@ -59,7 +59,10 @@ def _is_hex64(value: Any) -> bool:
     return isinstance(value, str) and _HEX64.fullmatch(value) is not None
 
 #: 本模块会返回的拒绝码（都在既有码表里登记）。
-CODES = frozenset({"E_FIELD_MISSING", "E_FIELD_OUT_OF_RANGE", "E_TYPE_MISMATCH"})
+CODES = frozenset({
+    "E_FIELD_MISSING", "E_FIELD_OUT_OF_RANGE", "E_REVIEW_RECORD_STALE",
+    "E_TYPE_MISMATCH",
+})
 
 
 class StoreError(Exception):
@@ -650,62 +653,80 @@ def _milestone_content_hash(root: str | Path, revision: int) -> str:
             path="/input/artifact",
         )
     payload = payloads[-1]
+    # ``plan_digest``（T12 的 P1 修复）：confirm 路径追加的正文摘要。有摘要时按它
+    # 判计划绑定——同计数但改 after/to_state 的篡改会被判 stale；没有摘要的是历史
+    # 事件，不能让历史事件变成硬红，但**必须可见降级**（由 :func:`binding` 报
+    # ``degraded=["milestones.plan_digest"]`` 并给一条 P2 债）。
+    recorded_digest = payload.get("plan_digest")
+    if recorded_digest is not None:
+        from .canonical import canonical_bytes
+
+        actual_digest = sha256_hex(canonical_bytes(data))
+        if recorded_digest != actual_digest:
+            raise StoreError(
+                "E_REVIEW_RECORD_STALE",
+                f"{PLAN_LABEL} 的正文摘要 {actual_digest} 与 milestones.confirmed 记的 "
+                f"{recorded_digest} 不符：计划在确认后被改过（pin/计数相同也不成立）",
+                path="/input/artifact",
+            )
+
+    problem = _plan_pin_count_problem(data, payload)
+    if problem is not None:
+        raise StoreError("E_FIELD_MISSING", problem, path="/input/artifact")
+    return sha256_hex(canonical_bytes(data))
+
+
+def _plan_pin_count_problem(data: dict[str, Any], payload: dict[str, Any]) -> str | None:
+    """计划正文的 prd/arch pin 与两个计数必须与确认事件一致；不一致返回说明。
+
+    有/没有 ``plan_digest`` 都要跑这一层：摘要是额外的事实，不是替代品。
+    """
     plan_prd = _content_pin(data.get("prd"), "prd")
     if plan_prd is None or (
         payload.get("prd_id") != plan_prd["id"]
         or payload.get("prd_rev") != plan_prd["rev"]
     ):
-        raise StoreError(
-            "E_FIELD_MISSING",
+        return (
             f"{PLAN_LABEL} 的 prd pin 与 milestones.confirmed 的 "
-            f"(prd_id={payload.get('prd_id')}, prd_rev={payload.get('prd_rev')}) 不符",
-            path="/input/artifact",
+            f"(prd_id={payload.get('prd_id')}, prd_rev={payload.get('prd_rev')}) 不符"
         )
     plan_arch = _content_pin(data.get("arch"), "arch")
-    if isinstance(payload.get("arch"), dict) and plan_arch is not None:
+    if isinstance(payload.get("arch"), dict):
+        # 事件声明了 ARCH：计划里删掉/写坏 ARCH pin 不能被“跳过比较”放行。
+        if plan_arch is None:
+            return (
+                f"milestones.confirmed 带 ARCH pin，但 {PLAN_LABEL} 缺可解析的 "
+                "arch{id,rev,hash}：上游 pin 不完整"
+            )
         if (
             payload["arch"].get("id") != plan_arch["id"]
             or payload["arch"].get("rev") != plan_arch["rev"]
             or payload["arch"].get("hash") != plan_arch["hash"]
         ):
-            raise StoreError(
-                "E_FIELD_MISSING",
-                f"{PLAN_LABEL} 的 arch pin 与 milestones.confirmed 不符",
-                path="/input/artifact",
-            )
-    # 计划没有独立的正文摘要（账本不记 plan hash）；用确认事件的计数把正文
-    # 钉到注册事实上：改正文而不改 pin/计数仍可被这里的计数对账发现。
+            return f"{PLAN_LABEL} 的 arch pin 与 milestones.confirmed 不符"
     milestones = data.get("milestones")
+    if not isinstance(milestones, list):
+        return f"{PLAN_LABEL} 缺 milestones 数组"
     if payload.get("milestone_count") != len(milestones):
-        raise StoreError(
-            "E_FIELD_MISSING",
+        return (
             f"{PLAN_LABEL} 有 {len(milestones)} 个里程碑，"
             f"milestones.confirmed 记的是 {payload.get('milestone_count')}："
-            "计划正文与确认事件不一致",
-            path="/input/artifact",
+            "计划正文与确认事件不一致"
         )
     requirement_milestone = data.get("requirement_milestone")
-    if isinstance(requirement_milestone, dict):
-        actual_requirements = len(requirement_milestone)
-    elif isinstance(requirement_milestone, list):
+    if isinstance(requirement_milestone, (dict, list)):
         actual_requirements = len(requirement_milestone)
     elif requirement_milestone is None:
         actual_requirements = 0
     else:
-        raise StoreError(
-            "E_FIELD_MISSING",
-            f"{PLAN_LABEL}.requirement_milestone 必须是对象/数组",
-            path="/input/artifact",
-        )
+        return f"{PLAN_LABEL}.requirement_milestone 必须是对象/数组"
     if payload.get("requirement_count") != actual_requirements:
-        raise StoreError(
-            "E_FIELD_MISSING",
+        return (
             f"{PLAN_LABEL} 的需求分配有 {actual_requirements} 条，"
             f"milestones.confirmed 记的是 {payload.get('requirement_count')}："
-            "计划正文与确认事件不一致",
-            path="/input/artifact",
+            "计划正文与确认事件不一致"
         )
-    return sha256_hex(canonical_bytes(data))
+    return None
 
 
 def _verify_content(
@@ -1038,15 +1059,236 @@ def latest_revision(root: str | Path, kind: str, artifact_id: str) -> int | None
     return max(revisions) if revisions else None
 
 
-def binding(root: str | Path, kind: str, artifact_id: str, revision: int) -> dict[str, Any]:
+def plan_binding(
+    root: str | Path, revision: int, *,
+    owner: str = "supervisor", due: str = "2026-12-31",
+) -> dict[str, Any]:
+    """里程碑计划的绑定报告（REQ-138 的 P1 修复：``plan_digest`` 有/无两条路径）。
+
+    - **有** ``plan_digest``：按正文摘要判绑定；摘要不符 → ``E_REVIEW_RECORD_STALE``；
+    - **没有**（历史事件）：不静默放行，返回 ``degraded=["milestones.plan_digest"]``
+      与一条带 owner/到期 的 **P2 债**（不是 P3、不是 warning）；调用方负责把这条债
+      登记进共享表。
+
+    返回 ``{ok, code, message, digest, degraded, debt}``；不抛异常给 CLI。
+    """
+    result: dict[str, Any] = {
+        "ok": False, "code": "", "message": "", "digest": None,
+        "degraded": [], "debt": [],
+    }
+    try:
+        data = json.loads((Path(root) / PLAN_LABEL).read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or not isinstance(data.get("milestones"), list):
+            raise StoreError(
+                "E_FIELD_MISSING", f"{PLAN_LABEL} 不是计划对象（缺 milestones 数组）",
+                path="/input/artifact",
+            )
+        from .canonical import canonical_bytes
+        from .ledger_store import Ledger
+
+        events = Ledger(root).verified_events()
+    except StoreError as exc:
+        result.update(code=exc.code, message=exc.detail)
+        return result
+    except (OSError, UnicodeError, ValueError, RuntimeError) as exc:
+        result.update(code="E_FIELD_MISSING",
+                      message=f"计划绑定读不了（{type(exc).__name__}: {exc}）")
+        return result
+    digest = sha256_hex(canonical_bytes(data))
+    payloads = [
+        event["payload"] for event in events
+        if event.get("type") == "milestones.confirmed"
+        and isinstance(event.get("object"), dict)
+        and event["object"].get("rev") == revision
+        and isinstance(event.get("payload"), dict)
+    ]
+    if not payloads:
+        result.update(
+            code="E_FIELD_MISSING",
+            message=f"账本没有 plan rev{revision} 的 milestones.confirmed",
+        )
+        return result
+    payload = payloads[-1]
+    # pin 与两个计数在**有/没有摘要时都要核**：摘要是额外事实，不是替代品。
+    fact_problem = _plan_pin_count_problem(data, payload)
+    if fact_problem is not None:
+        result.update(code="E_FIELD_MISSING", message=fact_problem)
+        return result
+    recorded = payload.get("plan_digest")
+    if recorded is not None:
+        if recorded != digest:
+            result.update(
+                code="E_REVIEW_RECORD_STALE",
+                message=(
+                    f"{PLAN_LABEL} 的正文摘要 {digest} 与 milestones.confirmed 记的 "
+                    f"{recorded} 不符：计划在确认后被改过（pin/计数相同也不成立）"
+                ),
+            )
+            return result
+    else:
+        result["degraded"] = ["milestones.plan_digest"]
+        result["debt"] = [{
+            "id": "P2-PLAN-DIGEST",
+            "severity": "p2",
+            "status": "open",
+            "owner": owner,
+            "due": due,
+            "artifact": PLAN_LABEL,
+            "summary": (
+                f"历史 milestones.confirmed（plan rev{revision}）缺计划正文摘要："
+                "计划绑定降级为 pin + 两个计数，同计数改 after/to_state 无法发现"
+            ),
+        }]
+    result.update(ok=not result["code"], digest=digest)
+    return result
+
+
+#: 历史评审记录 schema：只读可查，但不得作为注册/派工依据。
+HISTORY_SCHEMAS = frozenset({"codist/review@1", "codist/prd-review@1"})
+#: 拆分建议的裁决闭集（REQ-138）。
+SPLIT_DECISIONS = frozenset({"accept", "reject", "defer"})
+SPLIT_DECISIONS_SCHEMA = "codist/split-decisions@1"
+
+
+def history(root: str | Path, *, kind: str | None = None) -> list[dict[str, Any]]:
+    """列出 ``reviews/`` 下只读兼容的历史记录（``@1`` / ``prd-review@1``）。
+
+    每条都带 ``readable=True`` 与 ``release_bearing=False``：能读、能查，**不冒充**
+    注册/派工许可（AC-163/c4）。``kind`` 过滤 ``prd`` / ``arch`` / ``drawing`` /
+    ``milestones``；未知 kind 返回 ``[]``（不让调用方拿名字猜）。
+    """
+    directory = Path(root) / "reviews"
+    entries: list[dict[str, Any]] = []
+    for path in sorted(directory.glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, ValueError):
+            continue
+        if not isinstance(data, dict) or data.get("schema") not in HISTORY_SCHEMAS:
+            continue
+        artifact = data.get("artifact") if isinstance(data.get("artifact"), dict) else {}
+        artifact_kind = artifact.get("kind") if isinstance(artifact.get("kind"), str) else ""
+        if kind is not None and artifact_kind != kind:
+            continue
+        nested = data.get("review") if isinstance(data.get("review"), dict) else {}
+        conclusion = data.get("conclusion", nested.get("conclusion"))
+        entries.append({
+            "path": path.relative_to(Path(root)).as_posix(),
+            "schema": data.get("schema"),
+            "readable": True,
+            "release_bearing": False,
+            "artifact": {
+                "kind": artifact_kind,
+                "id": artifact.get("id") if isinstance(artifact.get("id"), str) else "",
+                "rev": artifact.get("rev") if isinstance(artifact.get("rev"), int) else None,
+            },
+            "conclusion": conclusion if isinstance(conclusion, str) else None,
+        })
+    return entries
+
+
+def _split_decisions(root: Path) -> dict[tuple[str, str], str]:
+    """读 ``reviews/<PRD>.split-decisions.json``；键是 ``(prd_id, req_id)``。
+
+    裁决按 PRD 隔离：PRD-A 对 ``REQ-01`` 的裁决不得解除 PRD-B 的同编号建议。
+    """
+    decisions: dict[tuple[str, str], str] = {}
+    suffix = ".split-decisions.json"
+    for path in sorted((root / "reviews").glob(f"*{suffix}")):
+        prd_id = path.name[: -len(suffix)]
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, ValueError):
+            continue
+        if not isinstance(data, dict) or data.get("schema") != SPLIT_DECISIONS_SCHEMA:
+            continue
+        for item in data.get("items") or []:
+            if not isinstance(item, dict):
+                continue
+            req_id, decision = item.get("req_id"), item.get("decision")
+            if isinstance(req_id, str) and decision in SPLIT_DECISIONS:
+                decisions[(prd_id, req_id)] = str(decision)
+    return decisions
+
+
+def _finding(code: str, path: str, message: str) -> dict[str, str]:
+    """债务/裁决类拒绝的构造器；码来自既有码表（``review_schema.finding`` 的闭集
+    只覆盖报告形状，不含 ``E_DECISION_MISSING``）。"""
+    return {"code": code, "severity": "block", "path": path, "message": message}
+
+
+def split_decision_problems(root: str | Path) -> list[dict[str, str]]:
+    """PRD 评审里的 ``split`` 建议必须先裁决（accept/reject/defer）才进 M6 收口。
+
+    机器候选集来自 ``reviews/PRD-*.rev*.review.json`` 的 ``atomicity.candidates``；
+    裁决来自 ``reviews/<PRD>.split-decisions.json``（``codist/split-decisions@1``）。
+    未裁决的每一条都是 ``E_DECISION_MISSING``，挡收口（AC-163/c3），不是 warning。
+    """
+    path_root = Path(root)
+    decisions = _split_decisions(path_root)
+    # 累计**所有**历史评审记录的 split 候选（按 (prd_id, req_id) 去重）：新一版评审
+    # 不能把上一版尚未裁决的建议悄悄丢掉（rev29 的 REQ-18、rev30 的 REQ-130 都曾
+    # 在更新的记录里消失）。
+    candidates: dict[tuple[str, str], Path] = {}
+    for path in sorted((path_root / "reviews").glob("*.review.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, ValueError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        artifact = data.get("artifact") if isinstance(data.get("artifact"), dict) else {}
+        prd_id = artifact.get("id") if isinstance(artifact.get("id"), str) else path.stem
+        atomicity = data.get("atomicity")
+        items = atomicity.get("candidates") if isinstance(atomicity, dict) else None
+        for item in items if isinstance(items, list) else []:
+            if not isinstance(item, dict) or item.get("conclusion") != "split":
+                continue
+            req_id = item.get("req_id")
+            if not isinstance(req_id, str) or not req_id.strip():
+                continue
+            candidates.setdefault((prd_id, req_id), path)
+    problems: list[dict[str, str]] = []
+    for (prd_id, req_id), _path in sorted(candidates.items()):
+        if decisions.get((prd_id, req_id)) in SPLIT_DECISIONS:
+            continue
+        problems.append(_finding(
+            "E_DECISION_MISSING",
+            f"/atomicity/candidates/{prd_id}/{req_id}",
+            f"拆分建议 {prd_id} {req_id} 未裁决（accept/reject/defer）："
+            "未裁决不进 M6 收口（AC-163/c3）；补 "
+            f"reviews/{prd_id}.split-decisions.json",
+        ))
+    return problems
+
+
+def binding(
+    root: str | Path, kind: str, artifact_id: str, revision: int, *,
+    owner: str = "supervisor", due: str = "2026-12-31",
+) -> dict[str, Any]:
     """:func:`read_registered` 的“可断言”包装：失败也返回结构，不抛给 CLI。
 
-    返回 ``{ok, code, message, input}``；``ok=True`` 时 ``input`` 就是
-    ``{label, sha256, bytes_len, path}``。这个形状供 ``review_checks`` 与三道门
-    直接复用（一处判定，不在 CLI 层重写）。
+    返回 ``{ok, code, message, input, degraded, debt}``；``ok=True`` 时 ``input``
+    就是 ``{label, sha256, bytes_len, path}``。``milestones`` 额外带计划绑定报告：
+    历史事件缺 ``plan_digest`` 时 ``degraded=["milestones.plan_digest"]`` 且
+    ``debt`` 非空（P2，带 owner/到期），不静默放行。
     """
+    result: dict[str, Any] = {
+        "ok": False, "code": "", "message": "", "input": None,
+        "degraded": [], "debt": [],
+    }
+    if kind == "milestones":
+        report = plan_binding(root, revision, owner=owner, due=due)
+        result["degraded"] = list(report["degraded"])
+        result["debt"] = [dict(item) for item in report["debt"]]
+        if not report["ok"]:
+            result.update(code=report["code"], message=report["message"])
+            return result
     try:
         payload = read_registered(root, kind, artifact_id, revision)
     except StoreError as exc:
-        return {"ok": False, "code": exc.code, "message": exc.detail, "input": None}
-    return {"ok": True, "code": "", "message": "", "input": payload}
+        result.update(code=exc.code, message=exc.detail)
+        return result
+    result.update(ok=True, input=payload)
+    return result
+

@@ -38,7 +38,7 @@ from typing import Any
 
 from . import arch_impact
 from .arch_schema import CONFIRM_BY
-from .canonical import content_hash, prd_hash
+from .canonical import canonical_bytes, content_hash, prd_hash, sha256_hex
 from .ledger_store import Ledger, LedgerBusy, LedgerError
 from .prd_parse import parse_document as parse_prd
 
@@ -833,6 +833,10 @@ def main(argv: list[str] | None = None) -> int:
                 "prd_rev": plan["prd"]["rev"],
                 "milestone_count": len(plan["milestones"]),
                 "requirement_count": len(plan["requirement_milestone"]),
+                # T12 的 P1 修复（加性、向后兼容）：确认事件带计划正文摘要。
+                # 有摘要时 review_store 按它判计划绑定（同计数改 after/to_state 会
+                # 被判 stale）；历史事件没有这个键，按可见降级处理（P2 债）。
+                "plan_digest": sha256_hex(canonical_bytes(plan)),
             }
             if isinstance(plan.get("arch"), dict):
                 payload["arch"] = plan["arch"]

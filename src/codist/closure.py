@@ -679,15 +679,48 @@ def _print_text(data: Mapping[str, Any], command: str, *, appended: bool = False
             print("未追加事件")
 
 
-def _review_debt_gate(root: Path) -> int | None:
-    """REQ-57 / AC-73：p1/p2 未关闭或 P3 未转欠账时，收口在跑证据前就被拒。
+def run_cases(
+    ac: Mapping[str, Any], root: str | Path, state: dict[str, Any] | None = None,
+    *, now: str | None = None,
+) -> dict[str, Any]:
+    """公开的「跑一条 AC 的 setup + cases」入口（T12 的第三个消费面）。
 
-    判据只在 :func:`review_debt.closure_gate` 一处；这里只负责把 findings 打到
-    stderr（首行是拒绝码）并给出退出码 2。**先判门、后跑证据**：p1/p2 未关闭时
-    一条证据命令都不会执行（``tests/test_review_closure.py`` 的接缝用例用假执行器
-    证明这一点），避免用“跑完了但拒收”掩盖债务。
+    **先判门、后跑证据**：任何一条证据命令执行之前，先用
+    :func:`codist.review_checks.gates` 的收口门判一次；P0/P1/P2 未清（或存量债、
+    拆分建议未裁决）时返回 ``refused``（``setup_failed=True``、``cases={}``），
+    ``_run_command`` 一次都不会被调用。
+
+    签名：``run_cases(ac, root, state=None)``；``ac`` 是 AC 的机器块
+    （``{"setup": [...], "cases": [{"id","cmd"}...]}``），``state`` 是
+    :func:`_run_cases` 使用的临时根状态（缺省新建）。返回值与 :func:`_run_cases`
+    同形，另加 ``refused`` 列表（空表示放行）。
     """
-    findings = review_debt.closure_gate(root)
+    from . import review_checks
+
+    root_path = Path(root)
+    verdict = review_checks.gates(root_path, now=now)["closure"]
+    if verdict["verdict"] == "fail":
+        return {
+            "setup": [], "cases": {}, "setup_failed": True,
+            "refused": list(verdict["findings"]),
+        }
+    result = _run_cases(ac, root_path, state or {"temporary": None, "root": None})
+    result["refused"] = []
+    return result
+
+
+def _review_debt_gate(root: Path, *, now: str | None = None) -> int | None:
+    """REQ-57 / AC-73 + REQ-131：收口门未过时，收口在跑证据前就被拒。
+
+    判据只有 :func:`codist.review_checks.gates` 一处（其收口面直接消费
+    :func:`codist.review_debt.closure_gate`）；这里只负责把 findings 打到 stderr
+    （首行是拒绝码）并给出退出码 2。**先判门、后跑证据**：未过门时一条证据命令
+    都不会执行（``tests/test_review_closure.py`` 的接缝用例用假执行器证明这一点），
+    避免用“跑完了但拒收”掩盖债务。
+    """
+    from . import review_checks
+
+    findings = review_checks.gates(root, now=now)["closure"]["findings"]
     if not findings:
         return None
     for item in findings:
@@ -706,10 +739,11 @@ def _review_debt_gate(root: Path) -> int | None:
     return 2
 
 
+
 def check(milestone: str, root: Path, as_json: bool = False,
           now: str | None = None) -> int:
     root = Path(root).resolve()
-    blocked = _review_debt_gate(root)
+    blocked = _review_debt_gate(root, now=now)
     if blocked is not None:
         return blocked
     data = _collect(root, milestone)
@@ -804,7 +838,7 @@ def confirm(milestone: str, root: Path, as_json: bool = False,
     这样重收口（图升版/证据变化后）不必删旧事件，也不会把历史改写成“当前”。
     """
     root = Path(root).resolve()
-    blocked = _review_debt_gate(root)
+    blocked = _review_debt_gate(root, now=now)
     if blocked is not None:
         return blocked
     hold = _impact_hold_findings(root, milestone, now=now)

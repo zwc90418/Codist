@@ -713,7 +713,12 @@ PLAN_PAYLOAD_REQUIRED = frozenset(
     {"prd_id", "prd_rev", "milestone_count", "requirement_count"}
 )
 #: ``plan-milestones@2`` 起新增的可选键：ARCH 引用块与规模提示摘要。
-PLAN_PAYLOAD_OPTIONAL = frozenset({"arch", "scale_hint"})
+#: 可选键的**唯一来源**是 :mod:`codist.ledger_shapes` 的同一行；这里只把深校验
+#: 额外需要的两个键名并进来，避免第二张表与顶层表漂移（T12 的 ``plan_digest``
+#: 就是加在这里的可选键）。
+PLAN_PAYLOAD_OPTIONAL = frozenset({"arch", "scale_hint"}) | frozenset(
+    ledger_shapes.SHAPES["milestones.confirmed"].optional
+)
 
 
 def _validate_plan_payload(payload: dict[str, Any]) -> None:
@@ -747,6 +752,8 @@ def _validate_plan_payload(payload: dict[str, Any]) -> None:
             raise LedgerError("milestones.confirmed.scale_hint.mode 只能是 percent / target_count / na")
         if not _is_int(hint["derived_count"]) or hint["derived_count"] < 1:
             raise LedgerError("milestones.confirmed.scale_hint.derived_count 必须是正整数")
+    if "plan_digest" in payload and not _is_hex64(payload["plan_digest"]):
+        raise LedgerError("milestones.confirmed.plan_digest 必须是 64 位十六进制")
 
 
 #: ``task.skipped`` / ``task.resumed`` 的 payload 形状（REQ-40）。

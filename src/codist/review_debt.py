@@ -42,12 +42,14 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Iterable, Mapping
 
 from .arch_schema import parse as parse_arch
+from .canonical import canonical_bytes, sha256_hex
 from .drawing_parse import parse_document as parse_drawing
 
 SCHEMA = "codist/review-debt@1"
@@ -104,13 +106,39 @@ PROMPT_PATH = Path("src") / "codist" / "prompts" / "review.md"
 
 P2_SCHEMA = "codist/p2-debt@1"
 P2_PATH = Path("reviews") / "P2-DEBT.json"
-#: open / closed / debt 三态；``debt`` 只对 P3 有意义（P3 挂账）。
-DEBT_STATUSES = frozenset({"open", "closed", "debt"})
+#: open / closed / debt / argued / waived 五态：
+#:
+#: - ``debt`` 只对 P3 有意义（P3 挂账）；
+#: - ``argued`` 是 argue 占位（REQ-137）：状态改了但**不算已清**（AC-162/c2）；
+#: - ``waived`` 是 operator 显式豁免入账（closure_gate 的唯一豁免出口）。
+DEBT_STATUSES = frozenset({"open", "closed", "debt", "argued", "waived"})
 #: 唯一表示“已清”的状态字面量；查询、核销、收口门都用它，不在各处重写。
+#: ``argued`` **不在**这里：argue 只改状态、不改变结论，裁决前不得当已清。
 CLOSED_STATUS = "closed"
+#: 视为已解除阻塞的状态：closed 是修复，waived 是 operator 显式豁免入账。
+CLEARED_STATUSES = frozenset({CLOSED_STATUS, "waived"})
 DEBT_ITEM_KEYS = frozenset(
     {"id", "severity", "status", "owner", "due", "artifact", "summary"}
 )
+#: ``waived`` 必须带的豁免事实：授权来源 + 到期（带时区）。缺一即形状不成立。
+DEBT_ITEM_OPTIONAL = frozenset({"waiver"})
+WAIVER_AUTHORIZATION = re.compile(r"operator@[^:\s]+:\S.*\Z")
+
+#: 三道门闭集（REQ-131）。
+GATES = ("registration", "dispatch", "closure")
+#: 每道门只会给这三种结论：pass / pass-with-notes / fail。
+GATE_VERDICTS = ("pass", "pass-with-notes", "fail")
+#: 门判定里会用到的码（都是既有码表里登记过的；闸门不发明新码）。
+GATE_CODES = frozenset({
+    "E_DECISION_MISSING",
+    "E_FIELD_MISSING",
+    "E_FIELD_OUT_OF_RANGE",
+    "E_MILESTONE_NOT_READY",
+    "E_PLACEHOLDER_MISSING",
+    "E_REVIEW_DEBT_SHAPE",
+    "E_REVIEW_RECORD_STALE",
+    "E_TYPE_MISMATCH",
+})
 
 
 def escalate(left: str, right: str) -> str:
@@ -408,7 +436,7 @@ def validate_p2(document: Any) -> list[dict[str, str]]:
                                     "欠账条目必须是对象"))
             continue
         missing = sorted(DEBT_ITEM_KEYS - set(item))
-        extra = sorted(set(item) - DEBT_ITEM_KEYS)
+        extra = sorted(set(item) - DEBT_ITEM_KEYS - DEBT_ITEM_OPTIONAL)
         if missing or extra:
             findings.append(finding("E_REVIEW_DEBT_SHAPE", path,
                                     f"字段不匹配：缺 {missing}，多 {extra}"))
@@ -437,7 +465,130 @@ def validate_p2(document: Any) -> list[dict[str, str]]:
             if not isinstance(value, str) or not value.strip():
                 findings.append(finding("E_REVIEW_DEBT_SHAPE", f"{path}/{key}",
                                         f"{key} 必须是非空字符串"))
+        waived = item.get("waiver")
+        if status == "waived":
+            problem = _waiver_problem(waived)
+            if problem:
+                findings.append(finding("E_REVIEW_DEBT_SHAPE", f"{path}/waiver",
+                                        problem))
+        elif "waiver" in item:
+            findings.append(finding(
+                "E_REVIEW_DEBT_SHAPE", f"{path}/waiver",
+                "只有 status=waived 的条目才能带 waiver：豁免入账不是普通备注",
+            ))
     return findings
+
+
+def _offset_time(value: Any) -> bool:
+    """带时区的 ISO-8601；没有时区就判不了豁免何时到期（fail-closed）。"""
+    if not isinstance(value, str) or not value.strip():
+        return False
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return parsed.tzinfo is not None and parsed.utcoffset() is not None
+
+
+def _waiver_problem(value: Any) -> str:
+    """``status=waived`` 的豁免事实：operator 授权来源 + 带时区到期。"""
+    if not isinstance(value, dict):
+        return "status=waived 必须带 waiver={authorization,expires_at}"
+    extra = sorted(set(value) - {"authorization", "expires_at", "reason"})
+    if extra:
+        return f"waiver 多出未登记字段 {extra}"
+    authorization = value.get("authorization")
+    if not isinstance(authorization, str) or WAIVER_AUTHORIZATION.fullmatch(authorization) is None:
+        return "waiver.authorization 必须是 operator@<时点或决定号>:<理由>"
+    if not _offset_time(value.get("expires_at")):
+        return "waiver.expires_at 必须是带时区的 ISO-8601（到期判不了就不许入账）"
+    return ""
+
+
+def waiver_active(item: Mapping[str, Any], *, now: str | None) -> bool:
+    """``status=waived`` 是否仍在有效期内；判不了到期就**不算**解除阻塞。
+
+    ``now`` 由判定入口注入（不读墙钟，R22）；缺 ``now`` 时 fail-closed：到期判不了，
+    不能拿一条也许已经过期的豁免去放行收口/派工。
+    """
+    if not isinstance(item, Mapping) or item.get("status") != "waived":
+        return False
+    if now is None:
+        return False
+    current = _parse_moment(now)
+    waiver = item.get("waiver")
+    if current is None or not isinstance(waiver, Mapping):
+        return False
+    expires = _parse_moment(waiver.get("expires_at"))
+    if expires is None:
+        return False
+    return current < expires
+
+
+def cleared(item: Mapping[str, Any], *, now: str | None = None) -> bool:
+    """条目是否已解除阻塞：``closed`` 永真；``waived`` 只在豁免未过期时为真。"""
+    if not isinstance(item, Mapping):
+        return False
+    status = item.get("status")
+    if status == CLOSED_STATUS:
+        return True
+    if status == "waived":
+        return waiver_active(item, now=now)
+    return False
+
+
+def _parse_moment(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else None
+
+
+def adjudicated_ids(root: str | Path) -> set[str] | None:
+    """账本里已有 ``finding.adjudicated`` 的 fid 集合（裁决归 M7）。读不了返回 ``None``。"""
+    try:
+        from .ledger_store import Ledger
+
+        events = Ledger(root).verified_events()
+    except (OSError, RuntimeError, ValueError, TypeError):
+        return None
+    found: set[str] = set()
+    for event in events:
+        if event.get("type") != "finding.adjudicated":
+            continue
+        payload = event.get("payload")
+        if isinstance(payload, dict) and isinstance(payload.get("fid"), str):
+            found.add(payload["fid"].strip().casefold())
+    return found
+
+
+def unadjudicated_dispute_ids(root: str | Path) -> set[str] | None:
+    """有过 ``finding.disputed`` 但还没有裁决的 fid（不论当前 status）。
+
+    argue 超期会把 status 改回 ``open``，所以“裁决前不得核销”不能只看
+    ``status == argued``：必须看账本里有没有未裁决的争议。
+    **账本读不了返回 ``None``**（判不了裁决状态，调用方必须拒绝核销，不能当成空集）。
+    """
+    try:
+        from .ledger_store import Ledger
+
+        events = Ledger(root).verified_events()
+    except (OSError, RuntimeError, ValueError, TypeError):
+        return None
+    disputed: set[str] = set()
+    for event in events:
+        if event.get("type") != "finding.disputed":
+            continue
+        payload = event.get("payload")
+        if isinstance(payload, dict) and isinstance(payload.get("fid"), str):
+            disputed.add(payload["fid"].strip().casefold())
+    adjudicated = adjudicated_ids(root)
+    if adjudicated is None:
+        return None
+    return disputed - adjudicated
 
 
 def p2_problems(root: str | Path) -> tuple[list[dict[str, str]], bool]:
@@ -458,24 +609,27 @@ def rows_by_severity(root: str | Path, severity: str) -> list[dict[str, Any]]:
     )
 
 
-def open_severity(root: str | Path, severity: str) -> list[dict[str, Any]]:
-    """按 severity 列未关闭条目；``open`` 的唯一判据在 :data:`DEBT_STATUSES`。
+def open_severity(
+    root: str | Path, severity: str, *, now: str | None = None,
+) -> list[dict[str, Any]]:
+    """按 severity 列未关闭条目；``open`` 的唯一判据是 :func:`cleared`。
 
-    ``status != closed`` 即未关闭；``debt`` 是 P3 的挂账态，仍算未关闭（清单里
-    看得到），是否阻塞收口由 :func:`closure_gate` 按 severity 判，不在查询里判。
+    ``cleared`` 的 ``waived`` 分支看 ``now``（缺 ``now`` 时到期判不了，按未清处理）；
+    ``debt`` 是 P3 的挂账态，``argued`` 是被 argue 但尚未裁决的 finding——两者都仍算
+    未关闭（清单里看得到），是否阻塞收口由 :func:`closure_gate` 按 severity 判。
     """
     if severity not in SEVERITY_SET:
         raise ValueError(f"severity {severity!r} 不在闭集 {list(SEVERITIES)}")
     return sorted(
         (row for row in p2_rows(root)
-         if row.get("severity") == severity and row.get("status") != CLOSED_STATUS),
+         if row.get("severity") == severity and not cleared(row, now=now)),
         key=lambda row: str(row.get("id")),
     )
 
 
-def open_p2(root: str | Path) -> list[dict[str, Any]]:
-    """未关闭的 p2 债；按 id 排序（确定性输出）。"""
-    return open_severity(root, "p2")
+def open_p2(root: str | Path, *, now: str | None = None) -> list[dict[str, Any]]:
+    """未关闭的 p2 债；按 id 排序（确定性输出）。``now`` 用于判断豁免是否过期。"""
+    return open_severity(root, "p2", now=now)
 
 
 def _write_p2(root: str | Path, document: Any) -> None:
@@ -504,6 +658,17 @@ def close_p2(root: str | Path, item_id: str) -> dict[str, Any] | None:
     for item in document["items"]:
         if item.get("id") != item_id:
             continue
+        disputes = unadjudicated_dispute_ids(root)
+        if disputes is None:
+            raise ValueError(
+                "E_LEDGER_BUSY: 账本不可读，裁决状态判不了；拒绝核销"
+                "（读不到不等于没有未裁决争议）"
+            )
+        if str(item.get("id", "")).strip().casefold() in disputes:
+            raise ValueError(
+                "E_DECISION_MISSING: 有未裁决的 argue（finding.disputed 后没有 "
+                "finding.adjudicated）的 finding 不得核销；M6 不裁决，裁决归 M7"
+            )
         if item.get("status") != CLOSED_STATUS:
             item["status"] = CLOSED_STATUS
             _write_p2(root, document)
@@ -511,7 +676,7 @@ def close_p2(root: str | Path, item_id: str) -> dict[str, Any] | None:
     return None
 
 
-def closure_gate(root: str | Path) -> list[dict[str, str]]:
+def closure_gate(root: str | Path, *, now: str | None = None) -> list[dict[str, str]]:
     """REQ-57 / AC-73 的收口门：p1/p2 未关闭、P3 未转欠账 → 拒。
 
     判据只有一条来源（``reviews/P2-DEBT.json``）：
@@ -519,6 +684,8 @@ def closure_gate(root: str | Path) -> list[dict[str, str]]:
     - 形状不成立 → :func:`validate_p2` 的 ``E_REVIEW_DEBT_SHAPE``（W-02 的负例）；
     - 没有清单 → 没有登记 p2 债务，放行（空清单不是“已清账”的声明，只是没欠账）；
     - ``status != closed`` 的 P0/P1/P2 → ``E_MILESTONE_NOT_READY`` 业务拒绝；
+    - ``status == waived`` 只在 operator 豁免**未过期**时放行；``now`` 缺失或已过期
+      都按未解除阻塞处理（到期判不了就不许放行）；
     - ``status == open`` 的 P3 → 必须转成 ``status=debt`` 的欠账记录（owner + due
       由形状判据强制）；只在 ``review.md`` 里写过不算。
 
@@ -535,13 +702,19 @@ def closure_gate(root: str | Path) -> list[dict[str, str]]:
     for index, item in enumerate(document["items"]):
         status, severity = item["status"], item["severity"]
         item_id = item["id"]
-        if status == CLOSED_STATUS:
+        # closed = 已修复；waived = operator 显式豁免且仍在有效期内。两者才不阻塞。
+        if cleared(item, now=now):
             continue
         if severity in BLOCKING_SEVERITIES or severity in CLOSURE_DEBT_SEVERITIES:
+            extra = ""
+            if status == "waived":
+                extra = "（waiver 已过期或 now 未注入：到期判不了就不放行）"
+            elif status == "argued":
+                extra = "（argue 未裁决：裁决前不得当已清）"
             findings.append(finding(
                 "E_MILESTONE_NOT_READY", f"/items/{index}",
-                f"{item_id}（{severity.upper()}）未关闭：P0/P1/P2 未关闭即不得收口"
-                f"（REQ-57）；只能修复或 operator.override 显式豁免",
+                f"{item_id}（{severity.upper()}）未关闭{extra}：P0/P1/P2 未关闭即不得收口"
+                f"（REQ-57）；只能修复、operator.override 入账或裁决后核销",
             ))
         elif severity in NON_BLOCKING_SEVERITIES and status != "debt":
             findings.append(finding(
@@ -551,6 +724,281 @@ def closure_gate(root: str | Path) -> list[dict[str, str]]:
                 "里写过不算归宿",
             ))
     return findings
+
+
+def severity_of(value: Any) -> str:
+    """把 ``P2`` / ``p2`` 统一成闭集里的 ``p2``；越界抛 ``ValueError``。
+
+    报告里的 severity 是 ``P0…P3``（review_schema），债务表里是 ``p0…p3``。
+    唯一的口径仍是 :data:`SEVERITIES`，这里只做大小写归一，不另立档位。
+    """
+    text = value.lower() if isinstance(value, str) else ""
+    if text not in SEVERITY_SET:
+        raise ValueError(f"severity {value!r} 不在闭集 {list(SEVERITIES)}")
+    return text
+
+
+def gate_effects(severity: str) -> dict[str, bool]:
+    """一道 severity 对三道门的效果，从既有常量派生（**没有第二张表**）。
+
+    - P0/P1（:data:`BLOCKING_SEVERITIES`）拦注册与派工，也拦收口；
+    - P2（:data:`CLOSURE_DEBT_SEVERITIES`）只拦收口，不拦注册/派工；
+    - P3 的 ``debt`` 是挂账，不拦任何门（形状/状态判据在 :func:`closure_gate`）。
+    """
+    if severity not in SEVERITY_SET:
+        raise ValueError(f"severity {severity!r} 不在闭集 {list(SEVERITIES)}")
+    blocking = severity in BLOCKING_SEVERITIES
+    return {
+        "registration": blocking,
+        "dispatch": blocking,
+        "closure": blocking or severity in CLOSURE_DEBT_SEVERITIES,
+    }
+
+
+def gate_table() -> dict[str, dict[str, Any]]:
+    """一张可打印的表：档位 → 标签 / 三道门是否拦 / 口径原文。"""
+    return {
+        severity: {
+            "label": SEVERITY_POLICY[severity]["label"],
+            "effects": gate_effects(severity),
+            "statement": SEVERITY_POLICY[severity]["statement"],
+        }
+        for severity in SEVERITIES
+    }
+
+
+def finding_id(item: Any) -> str:
+    """finding 的稳定债务 id：有 ``id`` 用它，否则由内容摘要派生（幂等）。"""
+    if isinstance(item, dict):
+        explicit = item.get("id")
+        if isinstance(explicit, str) and explicit.strip():
+            return explicit.strip()
+        try:
+            severity = severity_of(item.get("severity"))
+        except ValueError:
+            severity = "p2"
+        seed = {
+            "severity": severity,
+            "code": str(item.get("code", "")),
+            "path": str(item.get("path", "")),
+            "message": str(item.get("message", "")),
+        }
+        return f"{severity.upper()}-{sha256_hex(canonical_bytes(seed))[:16]}"
+    return "P2-" + sha256_hex(canonical_bytes({"item": str(item)}))[:16]
+
+
+def debt_row_from_finding(
+    item: dict[str, Any], *, owner: str = "supervisor", due: str = "",
+    artifact: str = "",
+) -> dict[str, Any]:
+    """把一条 finding 落成 ``codist/p2-debt@1`` 条目（形状只在这里组装）。
+
+    ``owner`` / ``due`` 可由 finding 自己带（``item["owner"]`` / ``item["due"]``），
+    缺了就用调用方给的默认值；两者都缺时仍返回条目，但调用方必须按形状拒
+    （不替人编到期日）。
+    """
+    try:
+        severity = severity_of(item.get("severity"))
+    except ValueError as exc:
+        raise ValueError(str(exc)) from exc
+    status = item.get("status")
+    if status in ("resolved", "closed", "fixed", "cleared"):
+        status = CLOSED_STATUS
+    elif status in ("argued", "waived", "debt"):
+        status = str(status)
+    else:
+        status = "open"
+    row: dict[str, Any] = {
+        "id": finding_id(item),
+        "severity": severity,
+        "status": status,
+        "owner": str(item.get("owner") or owner or ""),
+        "due": str(item.get("due") or due or ""),
+        "artifact": str(item.get("artifact") or artifact or item.get("path") or ""),
+        "summary": str(item.get("message") or item.get("summary") or item.get("code") or ""),
+    }
+    waiver = item.get("waiver")
+    if isinstance(waiver, dict):
+        row["waiver"] = dict(waiver)
+    elif status == "waived":
+        # 没有可核豁免事实的 waived 不能落成 waived：降回 open（仍按未清处理）。
+        row["status"] = "open"
+    return row
+
+
+def p2_state(root: str | Path) -> dict[str, Any]:
+    """区分「没有文件」与「空仓」；收口报告必须把这件事显式写出来。
+
+    - ``absent``：``reviews/P2-DEBT.json`` 不存在（不是“已清账”）；
+    - ``empty``：文件存在且 ``items == []``（空仓，合法）；
+    - ``items``：文件存在且有条目；
+    - ``malformed``：文件存在但读不出/形状不成立。
+    """
+    document, present = _read_p2(root)
+    if not present:
+        return {"state": "absent", "present": False, "count": 0}
+    if not isinstance(document, dict) or not isinstance(document.get("items"), list):
+        return {"state": "malformed", "present": True, "count": 0}
+    count = len([item for item in document["items"] if isinstance(item, dict)])
+    state = "empty" if count == 0 else "items"
+    return {"state": state, "present": True, "count": count}
+
+
+def add_rows(
+    root: str | Path, rows: Iterable[dict[str, Any]], *, merge: bool = True
+) -> list[dict[str, Any]]:
+    """把 findings 生成的债务条目写进 ``reviews/P2-DEBT.json``（幂等）。
+
+    - 只按 ``id`` 幂等：同一条 finding 重复登记不产生第二条；
+    - **不重开已清条目**：既有 ``closed``/``waived`` 保持原状（修复不能被记录动作抹掉）；
+    - ``argued`` 不被普通登记覆盖回 ``open``（argue 状态也是事实）；
+    - 写盘前整份文档重过 :func:`validate_p2`，形状不成立就不写。
+    """
+    document, present = _read_p2(root)
+    if present:
+        problems = validate_p2(document)
+        if problems:
+            raise ValueError(problems[0]["code"] + ": " + problems[0]["message"])
+    else:
+        document = {"schema": P2_SCHEMA, "items": []}
+    items: list[dict[str, Any]] = document["items"]
+    index = {
+        item.get("id"): position for position, item in enumerate(items)
+        if isinstance(item, dict)
+    }
+    added: list[dict[str, Any]] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        item_id = row.get("id")
+        if not isinstance(item_id, str) or not item_id.strip():
+            raise ValueError("债务条目的 id 必须是非空字符串")
+        if item_id in index:
+            position = index[item_id]
+            existing = items[position]
+            if merge and existing.get("status") not in CLEARED_STATUSES | {"argued"}:
+                merged = dict(row)
+                # 同 ID 的重复登记只能**取高**（escalate），不能把 P2 降成 P3；
+                # 已 closed/waived 的条目保持原状，已 argued 的保持 argued。
+                try:
+                    merged["severity"] = escalate(
+                        str(existing.get("severity")), str(row.get("severity"))
+                    )
+                except ValueError:
+                    merged["severity"] = existing.get("severity")
+                merged["status"] = (
+                    "argued" if existing.get("status") == "argued" else row.get("status")
+                )
+                # 未裁决 argue 的 finding 不能靠一次重复登记变成已清。
+                if merged.get("status") in ("closed", "waived"):
+                    disputes = unadjudicated_dispute_ids(root)
+                    if disputes is None:
+                        raise ValueError(
+                            "E_LEDGER_BUSY: 账本不可读，裁决状态判不了；"
+                            "拒绝把债务登记成已清"
+                        )
+                    if item_id.strip().casefold() in disputes:
+                        merged["status"] = existing.get("status")
+                items[position] = merged
+                added.append(dict(merged))
+            continue
+        index[item_id] = len(items)
+        if row.get("status") in ("closed", "waived"):
+            disputes = unadjudicated_dispute_ids(root)
+            if disputes is None:
+                raise ValueError(
+                    "E_LEDGER_BUSY: 账本不可读，裁决状态判不了；拒绝登记已清条目"
+                )
+            if item_id.strip().casefold() in disputes:
+                row = dict(row)
+                row["status"] = "open"
+        items.append(dict(row))
+        added.append(dict(row))
+    problems = validate_p2(document)
+    if problems:
+        raise ValueError(problems[0]["code"] + ": " + problems[0]["message"])
+    if added or not present:
+        _write_p2(root, document)
+    return added
+
+
+def set_status(root: str | Path, item_id: str, status: str) -> dict[str, Any] | None:
+    """改一条债务条目的状态（argue / 超期转债都用它）；找不到返回 ``None``。
+
+    ``closed`` / ``waived`` 是终态：这里**不**把已解除的条目改回未清；
+    ``argued`` 只能落在仍未清的条目上，保证 argue 不会把 P0/P1 洗成已清。
+    """
+    if status not in DEBT_STATUSES:
+        raise ValueError(f"status {status!r} 不在闭集 {sorted(DEBT_STATUSES)}")
+    document, present = _read_p2(root)
+    problems = validate_p2(document) if present else [
+        finding("E_REVIEW_DEBT_SHAPE", "/", f"{P2_PATH.as_posix()} 缺失")
+    ]
+    if problems:
+        raise ValueError(problems[0]["code"] + ": " + problems[0]["message"])
+    for item in document["items"]:
+        if item.get("id") != item_id:
+            continue
+        if item.get("status") in CLEARED_STATUSES:
+            return dict(item)
+        if status in ("closed", "waived"):
+            disputes = unadjudicated_dispute_ids(root)
+            if disputes is None:
+                raise ValueError(
+                    "E_LEDGER_BUSY: 账本不可读，裁决状态判不了；拒绝改判"
+                )
+            if str(item.get("id", "")).strip().casefold() in disputes:
+                raise ValueError(
+                    "E_DECISION_MISSING: 有未裁决 argue 的 finding 不得改判为 "
+                    f"{status}（先由 M7 落 finding.adjudicated）"
+                )
+        item["status"] = status
+        validate_after = validate_p2(document)
+        if validate_after:
+            raise ValueError(validate_after[0]["code"] + ": " + validate_after[0]["message"])
+        _write_p2(root, document)
+        return dict(item)
+    return None
+
+
+def valid_due(value: Any) -> bool:
+    """到期是否是可解析的 ``YYYY-MM-DD``（P2 债必须带到期）。"""
+    return _parse_date(value)
+
+
+def legacy_debt_problems(root: str | Path) -> list[dict[str, str]]:
+    """存量评审债（``reviews/REVIEW-DEBT.json``）的归属判据：缺 owner/到期即拒。
+
+    没有文件 = 没有登记存量债（``[]``）；文件存在但读不出按形状拒，不静默放行。
+    """
+    path = Path(root) / PATH
+    if not path.exists():
+        return []
+    document = load(root)
+    if document is None:
+        return [finding("E_REVIEW_DEBT_SHAPE", "/",
+                        f"{PATH.as_posix()} 读不出或不是 JSON 对象")]
+    items = document.get("items")
+    if not isinstance(items, list):
+        return [finding("E_REVIEW_DEBT_SHAPE", "/items", "items 必须是数组")]
+    problems: list[dict[str, str]] = []
+    for index, item in enumerate(items):
+        if not isinstance(item, dict):
+            problems.append(finding("E_REVIEW_DEBT_SHAPE", f"/items/{index}",
+                                    "债务条目必须是对象"))
+            continue
+        owner = item.get("owner")
+        if not isinstance(owner, str) or not owner.strip():
+            problems.append(finding(
+                "E_REVIEW_DEBT_SHAPE", f"/items/{index}/owner",
+                "存量债缺 owner：没有归属的债务不算登记（AC-163/c2）",
+            ))
+        if not _parse_date(item.get("due")):
+            problems.append(finding(
+                "E_REVIEW_DEBT_SHAPE", f"/items/{index}/due",
+                "存量债缺到期或 due 不是 YYYY-MM-DD：到期判不了就不算登记（AC-163/c2）",
+            ))
+    return problems
 
 
 def _rows_for_cli(root: str | Path) -> Iterable[dict[str, Any]]:

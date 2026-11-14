@@ -1,0 +1,29 @@
+test_c1 (tests.test_m6_review.ReviewGates.test_c1)
+c1：有 P1 未清 → 派工拒；P1 不被降级成 P2。 ... ok
+test_c10_claimed_binding_is_checked (tests.test_m6_review.ReviewGates.test_c10_claimed_binding_is_checked)
+注册门核实际绑定：改盘上字节判 stale；coverage 漏 scope 项即拒。 ... ok
+test_c11_plan_arch_pin_deleted_is_rejected (tests.test_m6_review.ReviewGates.test_c11_plan_arch_pin_deleted_is_rejected)
+确认事件带 ARCH pin 时，计划删掉 ARCH 不能被“跳过比较”放行。 ... ok
+test_c12_required_pins_cannot_be_omitted (tests.test_m6_review.ReviewGates.test_c12_required_pins_cannot_be_omitted)
+必需上游 pin 由已注册制品决定：报告不写 pins 不能跳过上游检查。 ... ok
+test_c2 (tests.test_m6_review.ReviewGates.test_c2)
+c2：P2 未清 → 派工放行、收口被拒；P2 核销后收口放行。 ... ok
+test_c3 (tests.test_m6_review.ReviewGates.test_c3)
+c3：pass-with-notes + 带 owner/到期的 P2 债可注册；缺 owner/到期即拒。 ... ok
+test_c4 (tests.test_m6_review.ReviewGates.test_c4)
+c4：fail 或缺项只能登记为债，不得注册。 ... ok
+test_c5_plan_digest_tamper_is_stale (tests.test_m6_review.ReviewGates.test_c5_plan_digest_tamper_is_stale)
+P1 修复：有 plan_digest 时，同计数改 after/to_state 被判 stale。 ... ok
+test_c6_plan_digest_missing_is_visible_degradation (tests.test_m6_review.ReviewGates.test_c6_plan_digest_missing_is_visible_degradation)
+历史事件缺 plan_digest：可见降级 + P2 债，而不是静默放行或硬拒。 ... ok
+test_c7_confirm_appends_plan_digest (tests.test_m6_review.ReviewGates.test_c7_confirm_appends_plan_digest)
+生产侧：``milestones confirm`` 真的把计划正文摘要写进确认事件。 ... ok
+test_c8_operator_waiver_clears_closure (tests.test_m6_review.ReviewGates.test_c8_operator_waiver_clears_closure)
+operator 显式豁免入账是收口门的唯一豁免出口；无授权/到期即拒。 ... ok
+test_c9_repeat_registration_cannot_lower_severity (tests.test_m6_review.ReviewGates.test_c9_repeat_registration_cannot_lower_severity)
+同 ID 重复登记只能取高：P2 不能被后来的 P3 行降级。 ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.326s
+
+OK

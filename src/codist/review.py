@@ -45,6 +45,7 @@ import os
 import re
 import stat
 import sys
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Sequence
@@ -1119,6 +1120,18 @@ def command_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def gates(root: str | Path = ".", **kwargs: Any) -> dict[str, Any]:
+    """``review#gates`` 的 service 入口：**一行**转交 ``review_checks#gates``。
+
+    命令面不新增子命令/参数（REQ-63 的 390 项能力基线是冻结的），CLI 只保留
+    既有七个子命令；三道门的判定与退出码由 ``review_checks#gates`` 一处给出，
+    消费者（dispatch / registration / closure）直接 import 它。
+    """
+    from . import review_checks
+
+    return review_checks.gates(root, **kwargs)
+
+
 def _file_kind(path: Path) -> str:
     data, error = _load_json(path)
     if error or data is None:
@@ -1264,6 +1277,25 @@ def command_argue(args: argparse.Namespace) -> int:
             findings.append(review_schema.finding(
                 "E_FIELD_OUT_OF_RANGE", f"/{label}", problem,
             ))
+    # AC-162/c1：已登记的 finding 必须带证据引用；理由里必须出现仓库相对路径式的
+    # 引用（例如 ``reviews/RV/argue/f-01.md``）。不新增 CLI 参数：REQ-63 的 390 项
+    # 能力基线是冻结的，证据引用写在已经存在的 --reason 里。
+    registered = _find_finding(args.root, args.fid) if not findings else None
+    evidence = _reason_evidence(args.reason)
+    if registered is not None and not evidence:
+        findings.append(review_schema.finding(
+            "E_FIELD_MISSING", "/reason",
+            f"{args.fid} 是已登记的 finding：argue 必须在理由里带证据引用"
+            "（仓库相对路径，如 reviews/RV/argue/f-01.md），只写理由不算可核申请"
+            "（AC-162/c1）",
+        ))
+    if registered is not None and str(registered.get("status")) in (
+        "closed", "waived",
+    ):
+        findings.append(review_schema.finding(
+            "E_FIELD_OUT_OF_RANGE", "/fid",
+            f"{args.fid} 已是 {registered.get('status')}：已清的 finding 不能再 argue",
+        ))
     findings.extend(check_reviews_container(args.root))
     if findings:
         return _emit(findings, as_json=args.json)
@@ -1321,11 +1353,16 @@ def command_argue(args: argparse.Namespace) -> int:
                     str(recorded.get("reason") or args.reason),
                 )
             else:
+                payload: dict[str, Any] = {
+                    "fid": args.fid, "reason": args.reason, "review_id": review_id,
+                }
+                if evidence:
+                    payload["evidence"] = evidence
                 appended = ledger.append(
                     event or "",
                     {"role": actor, "id": "codist.review"},
                     {"kind": "review", "id": review_id, "rev": 1},
-                    {"fid": args.fid, "reason": args.reason, "review_id": review_id},
+                    payload,
                     at=args.at or None,
                     locked=True,
                 )
@@ -1392,10 +1429,22 @@ def command_argue(args: argparse.Namespace) -> int:
     except Exception as exc:  # noqa: BLE001 - 非账本异常统一走 E_INTERNAL/3
         return _ledger_refusal(exc, as_json=args.json)
     output = {"fid": args.fid, "seq": sequence, "evidence": target.name}
+    if registered is not None:
+        # argue 只改状态、不改变结论：状态 = argued，仍按未清处理（AC-162/c2）。
+        try:
+            from . import review_debt
+
+            review_debt.set_status(args.root, str(registered["id"]), "argued")
+        except ValueError as exc:
+            return _internal(f"argue 状态落不进共享表：{exc}", as_json=args.json)
+        output["status"] = "argued"
+        output["cleared"] = False
     if args.json:
         print(json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True))
     else:
-        print(f"review argue: fid={args.fid} seq={sequence} evidence={target.name}")
+        suffix = " status=argued" if registered is not None else ""
+        print(f"review argue: fid={args.fid} seq={sequence} "
+              f"evidence={target.name}{suffix}")
     return 0
 
 
@@ -1535,5 +1584,388 @@ def main(argv: Sequence[str] | None = None) -> int:
     return handler(args)
 
 
+# --------------------------------------------------------------------------- #
+# argue 占位（AC-162 / REQ-137）：写可核事件、改状态、**不裁决、不唤醒**
+#
+# M6 只做三件事：缺理由/证据即拒；状态 open/fixing → argued（不算已清）；
+# 超期未裁决转收口债（P2-DEBT 条目，保留原 severity / owner / 到期）。
+# 裁决与唤醒是 M7 的职责：这里显式拒绝，越权即拒。
+# --------------------------------------------------------------------------- #
+
+#: 能被 argue 的起始状态；``argued`` 本身是幂等目标。
+ARGUE_FROM = frozenset({"open", "fixing"})
+#: argue 超期（天）：超过即转收口债；不读墙钟，``now`` 由调用方注入。
+ARGUE_DEADLINE_DAYS = 3
+#: 理由里的证据引用形态：仓库相对路径（可带 ``#锚点``）；只认这种可复核的引用。
+_EVIDENCE_REF = re.compile(
+    r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+(?:#[0-9]+)?\Z"
+)
+
+
+def _reason_evidence(reason: Any) -> list[str]:
+    """从 ``--reason`` 文本里取出证据引用（路径式 token），去重保序。"""
+    if not isinstance(reason, str):
+        return []
+    seen: list[str] = []
+    for token in re.split(r"[\s，；、,;]+", reason):
+        token = token.strip("。.：:（）()[]")
+        if token and _EVIDENCE_REF.fullmatch(token) and token not in seen:
+            seen.append(token)
+    return seen
+
+
+class ArgueError(ValueError):
+    """argue 合同拒绝；``code`` 用既有码表的码。"""
+
+    def __init__(self, code: str, message: str) -> None:
+        self.code = code
+        self.message = message
+        super().__init__(f"{code}: {message}")
+
+
+def _argue_problems(reason: Any, evidence: Any) -> list[str]:
+    """缺理由 / 缺证据引用：两者都是可核事实，缺一即拒（AC-162/c1）。"""
+    problems: list[str] = []
+    if not isinstance(reason, str) or not reason.strip():
+        problems.append("argue 必须带反驳理由（只写“我不同意”不算可核申请）")
+    if not isinstance(evidence, (list, tuple)) or not evidence:
+        problems.append("argue 必须带证据引用（至少一条可复核的路径/锚点）")
+    else:
+        bad = [item for item in evidence
+               if not isinstance(item, str) or not item.strip()]
+        if bad:
+            problems.append(f"证据引用含空项/非字符串 {bad!r}：不可复核的引用不算证据")
+    return problems
+
+
+def _find_finding(root: str | Path, fid: str) -> dict[str, Any] | None:
+    from . import review_debt
+
+    wanted = fid.strip()
+    for row in review_debt.p2_rows(root):
+        if str(row.get("id")) == wanted:
+            return row
+    # 规范化别名：大小写/首尾空白不制造第二条 finding。
+    lowered = wanted.casefold()
+    for row in review_debt.p2_rows(root):
+        if str(row.get("id", "")).strip().casefold() == lowered:
+            return row
+    return None
+
+
+def _argue_events(root: str | Path, fid: str) -> list[dict[str, Any]]:
+    from .ledger_store import Ledger
+
+    wanted = fid.strip().casefold()
+    events = []
+    for event in Ledger(root).verified_events():
+        if event.get("type") != "finding.disputed":
+            continue
+        payload = event.get("payload") or {}
+        if str(payload.get("fid", "")).strip().casefold() == wanted:
+            events.append(event)
+    return events
+
+
+def argue(
+    root: str | Path,
+    *,
+    fid: str,
+    review_id: str,
+    reason: str,
+    evidence: Sequence[str],
+    at: str | None = None,
+    ledger: Any = None,
+) -> dict[str, Any]:
+    """**argue 占位**：把一条已登记的 finding 从 open/fixing 改成 argued。
+
+    - 缺理由或证据引用 → :class:`ArgueError`（``E_FIELD_MISSING``），不写事件；
+    - finding 不在共享债务表里 → 拒（argue 的是登记过的 finding，不是任意字符串）；
+    - 已清（closed/waived）→ 拒；已 argued → 幂等，不追加第二条事件；
+    - 落一条可核 ``finding.disputed`` 事件（payload 带 evidence），**不**发唤醒、
+      **不**写裁决事件；被 argue 的 finding 在裁决前仍按未清处理（AC-162/c2）。
+    """
+    from . import review_debt
+
+    problems = _argue_problems(reason, evidence)
+    if problems:
+        raise ArgueError("E_FIELD_MISSING", "；".join(problems))
+    row = _find_finding(root, fid)
+    if row is None:
+        raise ArgueError(
+            "E_FIELD_MISSING",
+            f"{fid!r} 不在 {review_debt.P2_PATH.as_posix()}：先登记 finding 再 argue",
+        )
+    status = str(row.get("status"))
+    if status in review_debt.CLEARED_STATUSES:
+        raise ArgueError(
+            "E_FIELD_OUT_OF_RANGE",
+            f"{fid} 已是 {status}：已清的 finding 不能再 argue",
+        )
+    clean_evidence = [item.strip() for item in evidence]
+    events = _argue_events(root, fid)
+    existing = events[-1] if events else None
+    review_value = review_id or "argue"
+    if existing is None:
+        if ledger is None:
+            from .ledger_store import Ledger
+
+            ledger = Ledger(root)
+        appended = ledger.append(
+            "finding.disputed",
+            {"role": "worker", "id": "codist.review"},
+            {"kind": "review", "id": review_value, "rev": 1},
+            {"fid": fid, "reason": reason, "review_id": review_value,
+             "evidence": clean_evidence},
+            at=at or None,
+        )
+    else:
+        appended = existing
+    review_debt.set_status(root, str(row["id"]), "argued")
+    return {
+        "fid": fid,
+        "review_id": review_value,
+        "status": "argued",
+        "severity": row.get("severity"),
+        "owner": row.get("owner"),
+        "due": row.get("due"),
+        "evidence": list((appended.get("payload") or {}).get("evidence") or clean_evidence),
+        "event_seq": int(appended["seq"]),
+        "cleared": False,
+    }
+
+
+def argue_state(root: str | Path, fid: str) -> str:
+    """finding 的当前状态（``adjudicated`` 只可能来自 M7 的裁决事件）。"""
+    from . import review_debt
+
+    adjudicated = review_debt.adjudicated_ids(root)
+    if adjudicated is not None and fid.strip().casefold() in adjudicated:
+        return "adjudicated"
+    row = _find_finding(root, fid)
+    return str(row.get("status")) if row is not None else "unknown"
+
+
+def counts_as_cleared(
+    root: str | Path, fid: str, *, now: str | None = None,
+) -> bool:
+    """裁决前**不得**把 argued 当已清：唯一“已清”判据是 ``review_debt.cleared``。
+
+    ``waived`` 只在 ``now < expires_at`` 时为已清；缺 ``now`` 时到期判不了，按未清。
+    """
+    from . import review_debt
+
+    row = _find_finding(root, fid)
+    if row is None:
+        return False
+    return review_debt.cleared(row, now=now)
+
+
+def _parse_moment(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else None
+
+
+def argue_overdue(
+    root: str | Path, *, now: str, deadline_days: int = ARGUE_DEADLINE_DAYS,
+) -> list[dict[str, Any]]:
+    """超期未裁决的 argue → 收口债（保留原 severity / owner / 到期，不计已清）。
+
+    判据：``finding.disputed`` 事件的时点 + 注入的 ``now``；不读墙钟。同一条 finding
+    重复调用幂等（第二次已不是 ``argued``，返回空列表）。
+    """
+    from . import review_debt
+
+    moment = _parse_moment(now)
+    if moment is None:
+        raise ArgueError("E_FIELD_OUT_OF_RANGE", f"now={now!r} 必须是带时区 ISO-8601")
+    converted: list[dict[str, Any]] = []
+    for row in review_debt.p2_rows(root):
+        if row.get("status") != "argued":
+            continue
+        events = _argue_events(root, str(row.get("id")))
+        moments = [parsed for parsed in (_parse_moment(event.get("at")) for event in events)
+                   if parsed is not None]
+        if not moments:
+            continue
+        if (moment - max(moments)).days < deadline_days:
+            continue
+        converted.append(review_debt.set_status(root, str(row["id"]), "open") or dict(row))
+    return converted
+
+
+def adjudicate(root: str | Path, **kwargs: Any) -> dict[str, Any]:
+    """M6 **不裁决**（裁决归 M7）：任何裁决请求都越权拒绝。"""
+    raise ArgueError(
+        "E_CAPABILITY",
+        "M6 只落 argue 占位，不实现裁决：finding.adjudicated 与任务推进归 M7",
+    )
+
+
+def wake(root: str | Path, **kwargs: Any) -> dict[str, Any]:
+    """M6 **不唤醒会话**：只写事件与超期转债，唤醒提示词归 M7 的调度。"""
+    raise ArgueError(
+        "E_CAPABILITY",
+        "M6 不许唤醒会话：argue 只落可核事件并转交督导；唤醒由 M7 的调度执行",
+    )
+
+
+# --------------------------------------------------------------------------- #
+# 争议裁决合同（AC-164 / REQ-139，M6 只落合同，M7 实现）
+#
+# 三段：机械筛 → 督导判（通道不同于 findings 来源）→ **只有争议方仍反驳**才
+# BLOCK_VERDICT_CONFLICT 问人。裁决前任务状态不得改变；发回证据自查算一次重派。
+# 本模块只给纯函数合同：不落账、不发唤醒、不推进真实任务状态。
+# --------------------------------------------------------------------------- #
+
+#: 合同阶段。
+DISPUTE_STAGES = ("mechanical", "supervisor", "conflict", "closed")
+#: 督导结论闭集。
+DISPUTE_VERDICTS = ("accepted", "rejected", "evidence-required")
+#: 只有这个码会让流程停下来问人。
+CONFLICT_CODE = "BLOCK_VERDICT_CONFLICT"
+
+
+class DisputeError(ValueError):
+    """争议合同拒绝；``code`` 用既有码表的码。"""
+
+    def __init__(self, code: str, message: str) -> None:
+        self.code = code
+        self.message = message
+        super().__init__(f"{code}: {message}")
+
+
+@dataclass
+class DisputeCase:
+    """一次争议的**合同状态**（内存对象；不落盘、不代表真实任务状态）。"""
+
+    case_id: str
+    finding: dict[str, Any]
+    findings_channel: str
+    stage: str = "mechanical"
+    verdict: str | None = None
+    adjudicator_channel: str | None = None
+    redispatches: int = 0
+    status: str = "open"
+    evidence: list[str] = field(default_factory=list)
+
+
+def mechanical_filter(
+    finding: Any, *, evidence: Any, known_codes: Sequence[str] | None = None,
+) -> dict[str, Any]:
+    """机械筛（先于督导判）：可核事实不成立就不进督导通道。
+
+    判定项：severity 在闭集、finding 未被标成已清、证据引用非空且是字符串、
+    （可选）code 在已知码表里。返回 ``{passed, code, message}``。
+    """
+    if not isinstance(finding, dict):
+        return {"passed": False, "code": "E_TYPE_MISMATCH",
+                "message": "争议对象必须是 finding 对象"}
+    try:
+        from . import review_debt
+
+        review_debt.severity_of(finding.get("severity"))
+    except ValueError as exc:
+        return {"passed": False, "code": "E_FIELD_OUT_OF_RANGE", "message": str(exc)}
+    if finding.get("status") in ("cleared", "closed", "resolved", "fixed"):
+        return {"passed": False, "code": "E_FIELD_OUT_OF_RANGE",
+                "message": "finding 已清：没有可争议的对象"}
+    problems = _argue_problems(finding.get("message") or "反驳", evidence)
+    if problems:
+        return {"passed": False, "code": "E_FIELD_MISSING",
+                "message": "；".join(problems)}
+    if known_codes is not None and finding.get("code") not in known_codes:
+        return {"passed": False, "code": "E_FIELD_OUT_OF_RANGE",
+                "message": f"finding.code={finding.get('code')!r} 不在已知码表里"}
+    return {"passed": True, "code": "", "message": ""}
+
+
+def open_dispute(
+    case_id: str, finding: dict[str, Any], *, findings_channel: str,
+    evidence: Sequence[str], known_codes: Sequence[str] | None = None,
+) -> DisputeCase:
+    """开案：机械筛不过 → 拒；过了才进入督导判阶段。"""
+    filtered = mechanical_filter(finding, evidence=evidence, known_codes=known_codes)
+    if not filtered["passed"]:
+        raise DisputeError(filtered["code"], filtered["message"])
+    return DisputeCase(
+        case_id=case_id, finding=dict(finding), findings_channel=findings_channel,
+        stage="supervisor", evidence=[str(item) for item in evidence],
+    )
+
+
+def supervisor_judge(
+    case: DisputeCase, *, verdict: str, channel: str,
+) -> dict[str, Any]:
+    """督导判：机械筛之后；通道不得与 findings 来源同源；发回自查 = 一次重派。"""
+    if case.stage != "supervisor":
+        raise DisputeError(
+            "E_FIELD_OUT_OF_RANGE",
+            f"当前阶段是 {case.stage}：机械筛先于督导判，未过筛不进督导通道",
+        )
+    if not isinstance(channel, str) or not channel.strip():
+        raise DisputeError("E_FIELD_MISSING", "督导通道必须写明（哪个会话/角色判的）")
+    if channel == case.findings_channel:
+        raise DisputeError(
+            "E_CAPABILITY",
+            f"督导通道 {channel!r} 与 findings 来源同源：裁决者不得是提出者（AC-164/c2）",
+        )
+    if verdict not in DISPUTE_VERDICTS:
+        raise DisputeError(
+            "E_FIELD_OUT_OF_RANGE",
+            f"verdict 必须是 {list(DISPUTE_VERDICTS)} 之一，实际 {verdict!r}",
+        )
+    case.adjudicator_channel = channel
+    if verdict == "evidence-required":
+        # 发回证据要求自查：算**一次**重派，仍停在督导判阶段。
+        case.redispatches += 1
+        case.verdict = None
+        return {"stage": "supervisor", "verdict": None,
+                "redispatches": case.redispatches, "code": ""}
+    case.verdict = verdict
+    case.stage = "conflict"
+    return {"stage": "conflict", "verdict": verdict,
+            "redispatches": case.redispatches, "code": ""}
+
+
+def conflict_decision(case: DisputeCase, *, still_objecting: bool) -> dict[str, Any]:
+    """争议三段最后一段：**只有争议方仍反驳**才问人（BLOCK_VERDICT_CONFLICT）。"""
+    if case.stage != "conflict" or case.verdict is None:
+        raise DisputeError(
+            "E_DECISION_MISSING",
+            "督导尚未裁决：没有裁决就没有“仍反驳”可言",
+        )
+    if still_objecting:
+        case.status = "conflict"
+        return {"code": CONFLICT_CODE, "ask_human": True,
+                "verdict": case.verdict, "stage": case.stage}
+    case.status = "closed"
+    case.stage = "closed"
+    return {"code": "", "ask_human": False,
+            "verdict": case.verdict, "stage": case.stage}
+
+
+def apply_outcome(case: DisputeCase, *, task_state: str) -> str:
+    """裁决前任务状态不得改变；裁决后按结论推进（纯函数，无写盘）。"""
+    if case.verdict is None or case.stage == "conflict":
+        raise DisputeError(
+            "E_DECISION_MISSING",
+            "未经督导裁决（或争议未收口）不得改变任务状态（AC-164/c3）",
+        )
+    if case.status != "closed":
+        raise DisputeError(
+            "E_DECISION_MISSING", "争议仍在进行：先由 conflict_decision 收口",
+        )
+    if case.verdict == "accepted":
+        return "finding-cleared"
+    return "dispatching"
+
+
 if __name__ == "__main__":  # pragma: no cover
     raise SystemExit(main())
+

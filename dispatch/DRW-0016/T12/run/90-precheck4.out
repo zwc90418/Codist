@@ -1,0 +1,78 @@
+...................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................usage: {python} -m codist.drawing [-h]
+                                  {check,audit,close,reopen,amend,registry}
+                                  ...
+codist.drawing: argument --reason: invalid choice: 'build' (choose from repair, scope)
+............................................................................................................................................................................................................................................................................................................................................................................................................................................................................pass
+E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）
+  fix: 把 revision 改成 drawings/REGISTRY.json 里最大 revision + 1
+.............................................................................................................E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+...................................................................................................................................................................................................................................................................................................................................................................................已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已创建
+已存在（未改动） demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已存在（未改动）
+.E_MS_SCHEMA_NOT_REGISTERABLE /schema: confirm 必须 codist/milestones@2；codist/milestones@1 只能 check（补齐 arch 与 scale_hint）
+  fix: confirm 只接受 "codist/milestones@2"：补 arch 与 scale_hint 后重跑
+.......影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，2 条需求
+账本事件 milestones.confirmed seq=3
+........................................................E_MS_ARCH_HOLD /arch: PRD-0001.rev19__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+..E_MS_ARCH_HOLD /arch: PRD-0001.rev1__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+.影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+...................................................................................................................................................................影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=4
+E_PROGRESS_MISSING: docs\PROGRESS.md 不存在；先跑 --write
+.已写入 docs\PROGRESS.md
+E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+...已写入 docs\PROGRESS.md
+........................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................docs\PROGRESS.md 与派生结果一致
+C:\Users\cui\AppData\Local\Temp\tmp5c8wt4wu\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpfsffa1z_\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：全部章节都有判定
+.C:\Users\cui\AppData\Local\Temp\tmpddxm_pby\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：3 个章节锚点
+
+| 锚点 | 行 | 标题 |
+|---|---|---|
+| demo/sample#01 | 3 | 背景 |
+| demo/sample#02 | 7 | 待确认 |
+| demo/sample#03 | 15 | 讨论结论 |
+C:\Users\cui\AppData\Local\Temp\tmpcisbbji8\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：3 个问题
+  E_SRC_NO_DISPOSITION  demo/sample#01  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#02  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#03  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+C:\Users\cui\AppData\Local\Temp\tmpiayrm588\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：全部章节都有判定
+.C:\Users\cui\AppData\Local\Temp\tmp9ydqtu0e\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmp_rncojuo\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：1 个问题
+  E_SRC_BACKREF_MISSING  demo/sample#01  锚点 demo/sample#01 判定为 prd 指向 REQ-01，但 REQ-01 没回指它
+      → 给该需求的 source_refs 补上这个锚点 id（两个方向都要有）
+C:\Users\cui\AppData\Local\Temp\tmpbq4p8buj\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：全部章节都有判定
+.alpha：全部章节都有判定
+reqdiscuss/ 下没有项目目录：nope
+.C:\Users\cui\AppData\Local\Temp\tmp0uhkeatf\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+PRD 机器块不可用：E_BLOCK_MISSING；先跑 codist.prd check --stage list
+....................C:\Users\cui\AppData\Local\Temp\tmpr5gj38ug\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.C:\Users\cui\AppData\Local\Temp\tmpuiag9b8t\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+...C:\Users\cui\AppData\Local\Temp\tmpvb4kc6vz\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.C:\Users\cui\AppData\Local\Temp\tmpytakgorv\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+........................................
+----------------------------------------------------------------------
+Ran 2845 tests in 360.022s
+
+OK
+C:\Users\cui\AppData\Local\Temp\tmpedvo3dbb\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定

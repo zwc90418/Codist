@@ -1,0 +1,15 @@
+test_c1 (tests.test_m6_review.ReviewArgue.test_c1)
+c1：缺理由或缺证据引用即拒，且不写事件、不改状态。 ... ok
+test_c2 (tests.test_m6_review.ReviewArgue.test_c2)
+c2：argue 后仍按未清处理（派工/收口都还挡），核销后才算已清。 ... ok
+test_c3 (tests.test_m6_review.ReviewArgue.test_c3)
+c3：超期未裁决只转收口债：保留原 severity / owner / 到期，不计已清。 ... ok
+test_c4 (tests.test_m6_review.ReviewArgue.test_c4)
+c4：M6 尝试唤醒或裁决 → 越权拒绝；argue 只落 finding.disputed。 ... ok
+test_cli_requires_evidence_ref (tests.test_m6_review.ReviewArgue.test_cli_requires_evidence_ref)
+已登记 finding 经 T07 子命令 argue 时，理由里必须带证据引用（不加新参数）。 ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.199s
+
+OK
