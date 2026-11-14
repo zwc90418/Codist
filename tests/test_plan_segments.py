@@ -151,9 +151,10 @@ class PlanSegmentsTest(unittest.TestCase):
         check_ids(block, findings)
         check_semantics(block, "full", findings)
         check_consistency(block, findings)
-        # AC-01 的 ``plan --check`` 会取账本锁（AC-141/c4 的已知冲突：锁文件
-        # 缺失/为空时会写 `ledger/.lock`），所以它现在是 policy block。本测试只钉
-        # PRD 结构与注册事件；把这一条已知 policy block 单独断言，不吞掉其他 finding。
+        # AC-01 的 ``plan --check`` 会取账本写锁（``Ledger.locked`` 用
+        # ``os.open(..., O_CREAT)`` 创建 ledger/.lock，见 ledger_store.py:435），
+        # 因此不能按“只读命令”放行；这仍是 AC-141/c4 的 policy block。
+        # 本测试只钉 PRD 结构与注册事件，把这一条单独断言，不吞掉其他 finding。
         policy = [item for item in findings if item["code"] == "E_AC_UNVERIFIABLE"]
         self.assertEqual([item["path"] for item in policy],
                          ["/acceptance/0/verify/cmd"])

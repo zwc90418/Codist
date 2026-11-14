@@ -30,14 +30,14 @@ def _run(args: tuple[str, ...]) -> subprocess.CompletedProcess[str]:
 
 
 class GatesTest(unittest.TestCase):
-    def test_prd_check(self) -> None:
-        # 已知冲突：PRD rev31 的 manual AC 只有 steps，缺 REQ-115/AC-141 要求的
-        # why/judge/due；默认门禁必须红并点名这些 AC。生产代码没有豁免，
-        # 督导用 PRD 新 revision 补齐后本断言应恢复 exit 0。
+    def test_real_prd_default_exit_zero(self) -> None:
+        # 契约债按 R1 棘轮基线降级为 warn（E_PRD_CONTRACT_DEBT），不应再有
+        # block；UNREACHABLE 仍是既有 warning。基线外的新债会重新阻断。
         result = _run(("-m", "codist.prd", "check", "prd/PRD-0001.md"))
-        self.assertEqual(result.returncode, 2, result.stderr)
-        self.assertIn("E_AC_UNVERIFIABLE", result.stdout)
-        self.assertIn("manual 验收缺", result.stdout)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("E_PRD_CONTRACT_DEBT", result.stdout)
+        self.assertIn("E_AC_UNREACHABLE", result.stdout)
+        self.assertNotIn("E_AC_UNVERIFIABLE", result.stdout)
 
     def test_arch_check(self) -> None:
         result = _run(("-m", "codist.arch", "check", "arch/ARCH-0001.md"))

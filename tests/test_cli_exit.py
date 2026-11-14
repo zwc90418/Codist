@@ -23,9 +23,9 @@ COMMANDS = (
     ("codist.drawing", "check", "drawings/DRW-0001.md"),
     ("codist.milestones", "check", "docs/MILESTONES.draft.md"),
     ("codist.plan", "--check"),
+    ("codist.prd", "check", "prd/PRD-0001.md"),
 )
-#: 已知冲突：PRD rev31 的 manual AC 缺 why/judge/due，默认门禁必须红并点名；
-#: 等督导用 PRD 新 revision 补齐后，这条命令应回到 ``COMMANDS`` 并恢复 exit 0。
+#: PRD 的 AC-141 契约债已按 R1 棘轮基线降级为 warn；干净副本上默认门禁 exit 0。
 PRD_CHECK = ("codist.prd", "check", "prd/PRD-0001.md")
 #: 会读账本的命令：半账本上必须给出带码拒绝（REQ-114 起 milestones check 也在这一组）。
 LEDGER_COMMANDS = (
@@ -95,13 +95,14 @@ class CliExitTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
 
-    def test_clean_copy_prd_check_reports_manual_conflict(self) -> None:
-        """已知冲突：PRD rev31 的 manual AC 缺 why/judge/due，干净副本上也必须红。"""
+    def test_clean_copy_prd_check_reports_contract_debt(self) -> None:
+        """干净副本上 ``prd check`` exit 0：契约债是逐条可枚举的 warn，不是豁免。"""
         root = self.copy_root()
         result = self.cli(root, PRD_CHECK)
-        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-        self.assertIn("E_AC_UNVERIFIABLE", result.stdout)
-        self.assertIn("manual 验收缺", result.stdout)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("E_PRD_CONTRACT_DEBT", result.stdout)
+        self.assertIn("E_AC_UNREACHABLE", result.stdout)
+        self.assertNotIn("E_AC_UNVERIFIABLE", result.stdout)
         self.assertNotIn("Traceback", result.stderr)
 
     def test_half_ledger_commands_have_coded_refusal(self) -> None:

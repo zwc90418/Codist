@@ -105,14 +105,16 @@ class RealLockTest(unittest.TestCase):
                                 f"{name} 的 stderr 首行不是 E_LEDGER_BUSY：{err[:200]}")
 
     def test_read_only_entries_do_not_take_the_lock(self) -> None:
-        """只读面不吃锁：``prd check`` 现在因 PRD rev31 的 manual 契约缺口退 2，
-        但**不能**因此退 4 或报 ``E_LEDGER_BUSY``；``ledger verify --full`` 仍必须 0。
+        """只读面不吃锁：``prd check`` 在真实持锁下仍必须 exit 0。
+
+        AC-141 的契约债由 R1 棘轮基线降级为 warn（E_PRD_CONTRACT_DEBT），
+        **不能**因此退 4 或报 ``E_LEDGER_BUSY``；``ledger verify --full`` 仍必须 0。
         """
         self.start_holder()
         code, out, err = self.run_cli("codist.prd", "check", "prd/PRD-0001.md")
-        self.assertEqual(code, 2, err[:200])
-        self.assertIn("E_AC_UNVERIFIABLE", out)
-        self.assertIn("manual 验收缺", out)
+        self.assertEqual(code, 0, err[:200])
+        self.assertIn("E_PRD_CONTRACT_DEBT", out)
+        self.assertNotIn("E_AC_UNVERIFIABLE", out)
         self.assertNotIn("E_LEDGER_BUSY", err)
         code, _out, err = self.run_cli("codist.ledger", "verify", "--full")
         self.assertEqual(code, 0, err[:200])

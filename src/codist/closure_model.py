@@ -31,6 +31,12 @@ E_MILESTONE_NOT_READY = "E_MILESTONE_NOT_READY"
 E_AC_UNVERIFIABLE = "E_AC_UNVERIFIABLE"
 #: ``manual`` 必须写清的三个字段：为什么机器判不了 / 谁判 / 何时判（到期）。
 MANUAL_POLICY_FIELDS: tuple[str, ...] = ("why", "judge", "due")
+#: AC-141 的三条契约规则名（R1 棘轮基线的 ``rule`` 闭集，见
+#: :mod:`codist.prd_contract_baseline`）。判据在这里产出规则名，基线模块只消费
+#: 它——基线不靠解析中文 message 反推规则。
+RULE_MANUAL_FIELDS = "manual_fields"
+RULE_TWO_CRITERIA = "two_criteria"
+RULE_READONLY_COMMAND = "readonly_command"
 MANUAL_POLICY_LABELS: dict[str, str] = {
     "why": "为什么机器判不了",
     "judge": "谁判",
@@ -407,8 +413,16 @@ def case_results(ac: Mapping[str, Any], result: Any) -> dict[str, Any]:
     return {"entries": entries, "findings": findings}
 
 
-def _policy_finding(path: str, message: str) -> dict[str, Any]:
-    return finding(E_AC_UNVERIFIABLE, path, message)
+def _policy_finding(rule: str, path: str, message: str) -> dict[str, Any]:
+    """构造一条 AC-141 policy finding，并带上稳定的 ``rule`` 名。
+
+    ``rule`` 是 R1 棘轮基线匹配 ``(ac_id, rule)`` 的唯一依据：它由判据自己产出，
+    基线模块不解析 message 文本。finding 的四个契约字段不变，``rule`` 是附加的
+    机器定位信息。
+    """
+    item = finding(E_AC_UNVERIFIABLE, path, message)
+    item["rule"] = rule
+    return item
 
 
 def _policy_ac(
@@ -524,6 +538,7 @@ def _two_criteria_findings(
         positive, negative = _criterion_markers(criterion)
         if len(targets) >= 2:
             findings.append(_policy_finding(
+                RULE_TWO_CRITERIA,
                 f"{path}/cmd",
                 f"{label} 是单条 command 验收，但 criterion 点名了两个以上不同的测试目标"
                 f"（{'、'.join(targets)}）；一条命令只能承载单条只读判据。"
@@ -532,6 +547,7 @@ def _two_criteria_findings(
             ))
         elif positive and negative:
             findings.append(_policy_finding(
+                RULE_TWO_CRITERIA,
                 f"{path}/cmd",
                 f"{label} 是单条 command 验收，但 criterion 同时写了"
                 f"「合法通过」（{'、'.join(positive)}）与「非法拒绝」（{'、'.join(negative)}）"
@@ -564,6 +580,7 @@ def _two_criteria_findings(
             for index, name, value in entries
         )
         findings.append(_policy_finding(
+            RULE_TWO_CRITERIA,
             f"{path}/cases/{rejected[0][0]}/cmd",
             f"{label} 的 case {names} 共用同一条命令 {cmd!r}，同时承载"
             f"「合法通过」（expect 0）与「非法拒绝」（expect {rejected[0][2]!r}）"
@@ -584,6 +601,7 @@ def _manual_policy_findings(
         if isinstance(value, str) and value.strip():
             continue
         findings.append(_policy_finding(
+            RULE_MANUAL_FIELDS,
             f"{path}/{field}",
             f"{label} 的 manual 验收缺 {field}（{MANUAL_POLICY_LABELS[field]}）；"
             "manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、"
@@ -604,6 +622,7 @@ def _readonly_findings(
         return []
     label = ac_id or "该验收"
     return [_policy_finding(
+        RULE_READONLY_COMMAND,
         f"{path}/cmd",
         f"{label} 的 command 不能证明只读：{token}（{cmd!r}）；"
         "command 只承载单条只读判据。把写操作/未登记入口放进 setup 或夹具，"

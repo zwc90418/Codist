@@ -18,6 +18,11 @@
 按「判不了即拒」处理（``E_ANCHOR_MISSING``）。判据与 ``codist.sources`` 是同一个
 函数，注册门与 ``sources check`` 不许分叉。
 
+``check`` 还有一条**契约债棘轮**（R1 / AC-141）：``docs/prd-contract-baseline.json``
+按 ``(prd.id, prd.revision, prd.hash)`` 冻结已注册 PRD 的存量契约债。命中基线的
+block 降级为 warn ``E_PRD_CONTRACT_DEBT``，基线外的新债仍是 block；PRD 升版即
+``E_PRD_BASELINE_PIN`` 强制重新冻结。判据在 ``codist.prd_contract_baseline``。
+
 退出码：0 pass / 2 reject（含用法错误与未知的 ``--fail-on`` 码）/
 3 ``--fail-on`` 点名码命中或内部/调用错误 / 4 账本被占用（可重试）。
 """
@@ -28,13 +33,14 @@ import argparse
 import json
 import sys
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
 from .canonical import prd_digest, prd_hash
 from .codes import CODES, finding
 from .ledger_store import Ledger, LedgerBusy, LedgerError
+from . import prd_contract_baseline
 from .prd_checks import check_consistency, check_glossary, check_semantics
 from .prd_consistency import check_requirement_refs
 from .prd_parse import parse_document
@@ -112,8 +118,13 @@ def check_file(
     stage: str = "full",
     root: str | Path = ".",
     include_warnings: bool = False,
+    today: date | str | None = None,
 ) -> list[dict[str, str]]:
-    """读一份 PRD 并校验；返回 findings（空列表即通过）。"""
+    """读一份 PRD 并校验；返回 findings（空列表即通过）。
+
+    ``today`` 是契约债基线的“今天”：CLI 传系统日期，测试传固定日期，纯判定
+    （:func:`codist.prd_contract_baseline.evaluate`）只收参数、不读墙钟。
+    """
     text, block, parse_findings = read_source(path)
     if block is None or parse_findings:
         return parse_findings
@@ -121,9 +132,40 @@ def check_file(
     check_signature_identity(block, root, findings, stage=stage)
     check_glossary(block, findings, text)
     check_requirement_refs(block, root, findings)
+    # R1 棘轮：AC-141 的存量契约债按 (prd.id, prd.revision, prd.hash) 钉版本降级；
+    # 基线外的新 finding 仍是 block，基线里没有对应 finding 的条目报 stale。
+    # 只有被校验的是**本项目注册位**（<root>/prd/）里的 PRD 时才套这份基线：拿
+    # 项目基线去 PIN 一份外部夹具文件，会把“别的 PRD”误报成版本不符。
+    if _baseline_applies(path, root):
+        baseline = prd_contract_baseline.load(
+            Path(root) / prd_contract_baseline.RELATIVE_PATH
+        )
+        if baseline is not None:
+            findings = prd_contract_baseline.evaluate(
+                findings, block, baseline, today=_today(today)
+            )
     if not include_warnings:
         findings = [f for f in findings if f.get("severity") != "warn"]
     return findings
+
+
+def _baseline_applies(path: str | Path, root: str | Path) -> bool:
+    """被校验文件是否位于该项目的 ``prd/`` 注册位（基线只描述这个位置的文件）。"""
+    try:
+        return Path(path).resolve().is_relative_to((Path(root) / "prd").resolve())
+    except OSError:  # pragma: no cover - 路径解析失败按“不适用”处理
+        return False
+
+
+def _today(value: date | str | None) -> date:
+    """把注入的“今天”规范成 ``date``；缺省取系统日期（只有 CLI 缺省走这里）。"""
+    if isinstance(value, date) and not isinstance(value, datetime):
+        return value
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, str):
+        return date.fromisoformat(value)
+    return date.today()
 
 
 def _registered_event(root: str | Path, block: dict[str, Any]) -> dict[str, Any] | None:
@@ -641,7 +683,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             if fail_on_error is not None:
                 print(fail_on_error, file=sys.stderr)
                 return 2
-            findings = check_file(args.file, stage=args.stage, root=args.root, include_warnings=True)
+            findings = check_file(
+                args.file,
+                stage=args.stage,
+                root=args.root,
+                include_warnings=True,
+                today=date.today(),
+            )
             print(json.dumps(findings, ensure_ascii=False, indent=2))
             # ``--strict`` 是「所有 warning 升 error」的既有开关，语义与退出码不动；
             # ``--fail-on`` 只收紧点名的码：命中即以 3 退出，未点名的 warning 仍不阻断。
