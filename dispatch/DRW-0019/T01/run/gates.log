@@ -1,0 +1,25 @@
+﻿ANNOTATION DRW-0019/T01 全量证据由命令追加；out= 与 sha256 对应当前 run/ 文件。
+01 tests exit=0 out=run/01-tests.out sha256=ffa1653b275e55779bac0bed43ed4ba7d24b93123d2460dc44834e4a00940c4f cmd=py -m unittest tests.test_findings tests.test_review_policy tests.test_review_closure -v
+02 red-probes exit=1 out=run/02-red-probes.out sha256=54d12f132e30d2cc313b07810edd8effb70eb865bdd55db9707b348cafd7d64d cmd=py -m unittest tests.review_debt.open_p2 tests.review_debt.closure_gate -v
+03 findings exit=0 out=run/03-findings.out sha256=6737c73f29de45183a2f73221bc07b7b4d1a8eab732299e91de3c5c75d87926c cmd=py -m codist.findings --severity p2 --open
+04 findings-neg exit=2 out=run/04-findings-neg.out sha256=f9e06baaafdd4effd1b50cf1d329733c0b2917aff13ad9a5c72c501bcb24546e cmd=py -m codist.findings --severity p9 --open
+05 closure-closed exit=0 out=run/05-closure-closed.out sha256=c44ca9f773bfaefc9e070db6740ac2c6f831ba4d2d257568efeab65594b61e05 cmd=py -m codist.closure check --milestone M6 --root tests/fixtures/review/p2-debt/closed
+06 closure-malformed exit=2 out=run/06-closure-malformed.out sha256=77e90517e0920decc90ca321f6cbb0b5108a3a728d29c315dbdf6f1dfc55fdc9 cmd=py -m codist.closure check --milestone M6 --root tests/fixtures/review/p2-debt/p2-malformed
+07 drawing19 exit=0 out=run/07-drawing19.out sha256=e0ba8b72f361b6f4f71dc78a0b7a570475bdd44e176caad604ba134208475403 cmd=py -m codist.drawing check drawings/DRW-0019.md --stage list
+08 drawing16 exit=0 out=run/08-drawing16.out sha256=e0ba8b72f361b6f4f71dc78a0b7a570475bdd44e176caad604ba134208475403 cmd=py -m codist.drawing check drawings/DRW-0016.md --stage list
+09 prd exit=0 out=run/09-prd.out sha256=046f4e9e3f0cb7800ac307e0e26eb4412f6ccb5301c451de140b1cf0f265f1cd cmd=py -m codist.prd check prd/PRD-0001.md
+10 plan exit=0 out=run/10-plan.out sha256=07c32765d121cf8a24fdccce555354e793512db6fb5d0d883ed33d826e7d03b7 cmd=py -m codist.plan --check
+11 claims exit=0 out=run/11-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+12 registry exit=0 out=run/12-registry.out sha256=9c429deb0465a117c08c91fe8ca5be6373709949dced239115fe2b72fec495ff cmd=py -m codist.drawing registry rebuild --check
+13 debt exit=0 out=run/13-debt.out sha256=baf70a299bfaae72a5ae280c935bdf489cfe694bebafc3165b082ab458a0a2cd cmd=py -m codist.review_debt check
+14 unittest-all exit=0 out=run/14-unittest-all.out sha256=8ed5a4a77c653dfe596c0f4d001b412847f5f181bf6aa50a5286b8cc700c530a cmd=py -m unittest discover -s tests -t .
+C-01 red-open-p2 exit=1 out=run/C-01.out sha256=09a9df60c332eaef5a1aaf58b19e2cf6b7fe205ab97ae3f5cc2174c3346ffab6 cmd=py -m unittest tests.review_debt.open_p2.Probe.test_c1_list_open -v
+C-02 p2debt exit=0 out=run/C-02.out sha256=788fe815590bcfd1d2db6aeaa13fe4439e17dcf4f010d9426798fb2eb7351cae cmd=py -m unittest tests.test_findings.P2Debt -v
+C-03 findings-e2e exit=0 out=run/C-03.out sha256=6737c73f29de45183a2f73221bc07b7b4d1a8eab732299e91de3c5c75d87926c cmd=py -m codist.findings --severity p2 --open
+C-04 review-prompt exit=0 out=run/C-04.out sha256=b207c115c889f73632045c470ba6193e76ebcdcc5dcafe9067a8712336d78ca2 cmd=py -m unittest tests.test_review_policy.ReviewPrompt -v
+C-05 red-closure-gate exit=1 out=run/C-05.out sha256=740e3ee8d55feefb795ad7e6cd0b8ed6370243a48eac8391cfc05a2f14336991 cmd=py -m unittest tests.review_debt.closure_gate.Probe.test_c1_p2_open_rejected -v
+C-06 review-closure exit=0 out=run/C-06.out sha256=ce642e5f7e6c7a0213a619c23eab988633acd8ca87573b438670fd3feef9e403 cmd=py -m unittest tests.test_review_closure -v
+C-07 closure-closed exit=0 out=run/C-07.out sha256=c44ca9f773bfaefc9e070db6740ac2c6f831ba4d2d257568efeab65594b61e05 cmd=py -m codist.closure check --milestone M6 --root tests/fixtures/review/p2-debt/closed
+15 p2-before exit=0 out=run/15-p2-before.out sha256=5d9a11794450df533e3830a72b0920faf9a73760f4fe5ae3ebf35e4f22175e7c cmd=py -m codist.findings --severity p2 --open --root tests/fixtures/review/p2-debt/p2-open
+16 p2-after exit=0 out=run/16-p2-after.out sha256=6737c73f29de45183a2f73221bc07b7b4d1a8eab732299e91de3c5c75d87926c cmd=py -m codist.findings --severity p2 --open --root tests/fixtures/review/p2-debt/p2-closed
+17 gate-states exit=0 out=run/17-gate-states.out sha256=4e09e1167d7423c42a0e0338e6cd1a64cc3e14f04286de99a0301e860afb948b cmd=py dispatch/DRW-0019/T01/run/check_gate_states.py

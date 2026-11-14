@@ -1,0 +1,14 @@
+test_c1_p2_open_rejected (tests.review_debt.closure_gate.Probe.test_c1_p2_open_rejected) ... FAIL
+
+======================================================================
+FAIL: test_c1_p2_open_rejected (tests.review_debt.closure_gate.Probe.test_c1_p2_open_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\review_debt\closure_gate.py", line 38, in test_c1_p2_open_rejected
+    self.fail(
+AssertionError: test_c1_p2_open_rejected 期待 review_debt#closure_gate 拒绝未关闭的 p2，收口门尚未实现
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (failures=1)

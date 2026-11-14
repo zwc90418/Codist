@@ -1,0 +1,8 @@
+test_c1_p0_p3_prompt (tests.test_review_policy.ReviewPrompt.test_c1_p0_p3_prompt) ... ok
+test_c2_prompt_is_the_only_severity_surface (tests.test_review_policy.ReviewPrompt.test_c2_prompt_is_the_only_severity_surface)
+提示词是常量投影：四档顺序与闭集必须与 review_debt 完全一致。 ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.000s
+
+OK

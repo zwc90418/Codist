@@ -24,7 +24,7 @@ from typing import Any, Mapping, Sequence
 
 from . import (
     arch_impact, checklist, closure_model, ledger_core, ledger_codes, ledger_store, ownership,
-    plan_model, prd_consistency,
+    plan_model, prd_consistency, review_debt,
 )
 from .canonical import sha256_hex
 from .drawing_codes import DRAWING_CODES
@@ -679,9 +679,39 @@ def _print_text(data: Mapping[str, Any], command: str, *, appended: bool = False
             print("未追加事件")
 
 
+def _review_debt_gate(root: Path) -> int | None:
+    """REQ-57 / AC-73：p1/p2 未关闭或 P3 未转欠账时，收口在跑证据前就被拒。
+
+    判据只在 :func:`review_debt.closure_gate` 一处；这里只负责把 findings 打到
+    stderr（首行是拒绝码）并给出退出码 2。**先判门、后跑证据**：p1/p2 未关闭时
+    一条证据命令都不会执行（``tests/test_review_closure.py`` 的接缝用例用假执行器
+    证明这一点），避免用“跑完了但拒收”掩盖债务。
+    """
+    findings = review_debt.closure_gate(root)
+    if not findings:
+        return None
+    for item in findings:
+        code = item.get("code") or "E_MILESTONE_NOT_READY"
+        print(f"{code}: {item.get('path')}: {item.get('message')}", file=sys.stderr)
+        if code == "E_REVIEW_DEBT_SHAPE":
+            print(
+                "fix: 按 codist/p2-debt@1 修：items[] 每条带 "
+                "id/severity/status/owner/due/artifact/summary",
+                file=sys.stderr,
+            )
+            continue
+        registered = DRAWING_CODES.get(code)
+        if registered is not None:
+            print(f"fix: {registered.fix}", file=sys.stderr)
+    return 2
+
+
 def check(milestone: str, root: Path, as_json: bool = False,
           now: str | None = None) -> int:
     root = Path(root).resolve()
+    blocked = _review_debt_gate(root)
+    if blocked is not None:
+        return blocked
     data = _collect(root, milestone)
     # REQ-98 的「里程碑收口」阻塞点与 confirm 同源：check 也必须在报告里看到
     # 影响面 hold；hold 只作为缺口出现，不进入证据摘要（check 与 confirm 的
@@ -774,6 +804,9 @@ def confirm(milestone: str, root: Path, as_json: bool = False,
     这样重收口（图升版/证据变化后）不必删旧事件，也不会把历史改写成“当前”。
     """
     root = Path(root).resolve()
+    blocked = _review_debt_gate(root)
+    if blocked is not None:
+        return blocked
     hold = _impact_hold_findings(root, milestone, now=now)
     if hold:
         for item in hold:

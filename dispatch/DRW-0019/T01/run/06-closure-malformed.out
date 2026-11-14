@@ -1,0 +1,6 @@
+E_REVIEW_DEBT_SHAPE: /items/0: 字段不匹配：缺 ['due', 'owner']，多 []
+fix: 按 codist/p2-debt@1 修：items[] 每条带 id/severity/status/owner/due/artifact/summary
+E_REVIEW_DEBT_SHAPE: /items/0/due: due 必须是 YYYY-MM-DD 形式的日期
+fix: 按 codist/p2-debt@1 修：items[] 每条带 id/severity/status/owner/due/artifact/summary
+E_REVIEW_DEBT_SHAPE: /items/0/owner: owner 必须是非空字符串
+fix: 按 codist/p2-debt@1 修：items[] 每条带 id/severity/status/owner/due/artifact/summary

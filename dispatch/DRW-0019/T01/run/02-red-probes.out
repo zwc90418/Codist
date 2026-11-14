@@ -1,0 +1,23 @@
+test_c1_list_open (tests.review_debt.open_p2.Probe.test_c1_list_open) ... FAIL
+test_c1_p2_open_rejected (tests.review_debt.closure_gate.Probe.test_c1_p2_open_rejected) ... FAIL
+
+======================================================================
+FAIL: test_c1_list_open (tests.review_debt.open_p2.Probe.test_c1_list_open)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\review_debt\open_p2.py", line 36, in test_c1_list_open
+    self.fail(
+AssertionError: test_c1_list_open 期待 review_debt#open_p2 列出 p2 债并拒绝降级，清单查询尚未实现
+
+======================================================================
+FAIL: test_c1_p2_open_rejected (tests.review_debt.closure_gate.Probe.test_c1_p2_open_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\review_debt\closure_gate.py", line 38, in test_c1_p2_open_rejected
+    self.fail(
+AssertionError: test_c1_p2_open_rejected 期待 review_debt#closure_gate 拒绝未关闭的 p2，收口门尚未实现
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+FAILED (failures=2)

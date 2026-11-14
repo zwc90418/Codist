@@ -1,0 +1,10 @@
+p2-open: findings=1 codes=['E_MILESTONE_NOT_READY']
+  E_MILESTONE_NOT_READY /items/0: P2-0001（P2）未关闭：P0/P1/P2 未关闭即不得收口（REQ-57）；只能修复或 operator.override 显式豁免
+p2-closed: findings=0 codes=[]
+p3-prose-only: findings=1 codes=['E_MILESTONE_NOT_READY']
+  E_MILESTONE_NOT_READY /items/0: P3-0001（P3）在 reviews/P2-DEBT.json 里仍是 open：P3 要挂账必须转成 status=debt 且有 owner 与到期条件的欠账记录；只在 review.md 里写过不算归宿
+p2-malformed: findings=3 codes=['E_REVIEW_DEBT_SHAPE']
+  E_REVIEW_DEBT_SHAPE /items/0: 字段不匹配：缺 ['due', 'owner']，多 []
+  E_REVIEW_DEBT_SHAPE /items/0/due: due 必须是 YYYY-MM-DD 形式的日期
+  E_REVIEW_DEBT_SHAPE /items/0/owner: owner 必须是非空字符串
+closed: findings=0 codes=[]

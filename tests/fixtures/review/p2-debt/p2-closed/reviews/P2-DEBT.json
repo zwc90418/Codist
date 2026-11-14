@@ -1,0 +1,14 @@
+{
+  "schema": "codist/p2-debt@1",
+  "items": [
+    {
+      "id": "P2-0001",
+      "severity": "p2",
+      "status": "closed",
+      "owner": "DRW-0019/T01",
+      "due": "2026-12-31",
+      "artifact": "src/codist/findings.py",
+      "summary": "findings 薄 CLI 的 severity 闭集已修，p2 已核销"
+    }
+  ]
+}

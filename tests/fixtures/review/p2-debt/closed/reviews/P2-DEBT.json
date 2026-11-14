@@ -1,0 +1,23 @@
+{
+  "items": [
+    {
+      "artifact": "src/codist/findings.py",
+      "due": "2026-12-31",
+      "id": "P2-9901",
+      "owner": "DRW-0019/T01",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "p2 已核销：债务清零，收口可过"
+    },
+    {
+      "artifact": "src/codist/prompts/review.md",
+      "due": "2026-12-31",
+      "id": "P3-9901",
+      "owner": "DRW-0019/T01",
+      "severity": "p3",
+      "status": "debt",
+      "summary": "p3 已转 owner + 到期的欠账记录，不阻塞收口"
+    }
+  ],
+  "schema": "codist/p2-debt@1"
+}

@@ -1,0 +1,19 @@
+test_c1_p2_open_is_rejected (tests.test_review_closure.ClosureGate.test_c1_p2_open_is_rejected) ... ok
+test_c2_p1_open_is_rejected (tests.test_review_closure.ClosureGate.test_c2_p1_open_is_rejected) ... ok
+test_c3_p3_only_in_review_md_is_rejected (tests.test_review_closure.ClosureGate.test_c3_p3_only_in_review_md_is_rejected)
+review.md 里写了 owner/due 也不算：清单条目仍是 open。 ... ok
+test_c4_p3_debt_with_owner_and_due_allows_closure (tests.test_review_closure.ClosureGate.test_c4_p3_debt_with_owner_and_due_allows_closure) ... ok
+test_c5_closed_fixture_passes_the_real_closure_command (tests.test_review_closure.ClosureGate.test_c5_closed_fixture_passes_the_real_closure_command) ... ok
+test_c6_malformed_record_is_a_shape_rejection (tests.test_review_closure.ClosureGate.test_c6_malformed_record_is_a_shape_rejection) ... ok
+test_c7_cli_reports_the_shape_code_on_stderr_first (tests.test_review_closure.ClosureGate.test_c7_cli_reports_the_shape_code_on_stderr_first) ... ok
+test_c8_missing_ledger_means_no_recorded_debt (tests.test_review_closure.ClosureGate.test_c8_missing_ledger_means_no_recorded_debt) ... ok
+test_c1_executor_never_runs_when_p2_is_open (tests.test_review_closure.P2OpenBlocks.test_c1_executor_never_runs_when_p2_is_open) ... ok
+test_c2_real_run_cases_seam_would_execute (tests.test_review_closure.P2OpenBlocks.test_c2_real_run_cases_seam_would_execute)
+同一个 seam（``_run_cases``）在 gate 放行时确实会调执行器。 ... ok
+test_c3_closed_fixture_runs_its_evidence (tests.test_review_closure.P2OpenBlocks.test_c3_closed_fixture_runs_its_evidence)
+放行时下游执行器真的跑：closed 夹具的证据命令产出固定输出摘要。 ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.121s
+
+OK

@@ -1,0 +1,14 @@
+{
+  "schema": "codist/p2-debt@1",
+  "items": [
+    {
+      "id": "P3-0001",
+      "severity": "p3",
+      "status": "open",
+      "owner": "DRW-0019/T01",
+      "due": "2026-12-31",
+      "artifact": "src/codist/prompts/review.md",
+      "summary": "P3 仅写在 review.md 里，欠账清单仍是 open"
+    }
+  ]
+}

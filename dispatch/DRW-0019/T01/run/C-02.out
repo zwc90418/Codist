@@ -1,0 +1,19 @@
+test_c10_directory_named_like_the_ledger_is_a_shape_error (tests.test_findings.P2Debt.test_c10_directory_named_like_the_ledger_is_a_shape_error)
+存在但不是文件（目录）不能当成“没有欠账”放行。 ... ok
+test_c1_list_open_p2_only (tests.test_findings.P2Debt.test_c1_list_open_p2_only) ... ok
+test_c2_close_p2_removes_it_from_the_open_list (tests.test_findings.P2Debt.test_c2_close_p2_removes_it_from_the_open_list) ... ok
+test_c3_closed_fixture_has_no_open_p2 (tests.test_findings.P2Debt.test_c3_closed_fixture_has_no_open_p2) ... ok
+test_c4_cli_lists_open_p2_from_the_same_ledger (tests.test_findings.P2Debt.test_c4_cli_lists_open_p2_from_the_same_ledger) ... ok
+test_c5_cli_severity_out_of_range_exits_2_with_the_code (tests.test_findings.P2Debt.test_c5_cli_severity_out_of_range_exits_2_with_the_code) ... ok
+test_c6_cli_negative_is_a_real_process_exit (tests.test_findings.P2Debt.test_c6_cli_negative_is_a_real_process_exit)
+W-01 的字面证明：真子进程退 2，stderr 首行就是拒绝码。 ... ok
+test_c7_missing_ledger_is_zero_debt_not_an_error (tests.test_findings.P2Debt.test_c7_missing_ledger_is_zero_debt_not_an_error)
+真实仓库没有 P2-DEBT.json：EP-01 仍须退 0（空清单不是“已清账”声明）。 ... ok
+test_c8_cli_delegates_the_open_filter_to_review_debt (tests.test_findings.P2Debt.test_c8_cli_delegates_the_open_filter_to_review_debt)
+--open 的唯一判据在 review_debt.open_severity，CLI 不再自己过滤。 ... ok
+test_c9_cli_rejects_out_of_range_before_reading_the_ledger (tests.test_findings.P2Debt.test_c9_cli_rejects_out_of_range_before_reading_the_ledger) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.205s
+
+OK
