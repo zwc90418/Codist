@@ -1,0 +1,16 @@
+test_bad_shape_grant_is_refused (tests.test_audit_impact_channel.BadShapeGrantTest.test_bad_shape_grant_is_refused) ... ok
+test_expired_grant_is_refused_as_a_miss (tests.test_audit_impact_channel.ExpiredGrantTest.test_expired_grant_is_refused_as_a_miss) ... ok
+test_single_milestone_and_milestone_list_are_equivalent (tests.test_audit_impact_channel.GrantAllowsApiTest.test_single_milestone_and_milestone_list_are_equivalent) ... ok
+test_grant_hit_confirms_and_records_the_grant (tests.test_audit_impact_channel.GrantHitTest.test_grant_hit_confirms_and_records_the_grant) ... ok
+test_json_confirmation_carries_the_gate_facts (tests.test_audit_impact_channel.GrantHitTest.test_json_confirmation_carries_the_gate_facts)
+``--json`` 的确认报告里，``gate`` 是机器可读的留痕：kind/grant_id/来源/到期。 ... ok
+test_naive_clock_is_refused_instead_of_crashing (tests.test_audit_impact_channel.InjectedClockTest.test_naive_clock_is_refused_instead_of_crashing)
+``--now`` 不是带时区的 ISO-8601：判不了过期就拒，且不抛 traceback。 ... ok
+test_grant_for_another_milestone_is_refused (tests.test_audit_impact_channel.MilestoneMismatchTest.test_grant_for_another_milestone_is_refused) ... ok
+test_matching_grant_and_mismatched_grant_differ (tests.test_audit_impact_channel.MilestoneMismatchTest.test_matching_grant_and_mismatched_grant_differ)
+同一份授权：上下文命中才放行，换一个不命中的里程碑仍挡（scope 不放水）。 ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.433s
+
+OK

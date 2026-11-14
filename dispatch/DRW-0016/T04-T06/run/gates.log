@@ -1,0 +1,10 @@
+﻿ANNOTATION base=dispatch/DRW-0016/T04-T06; out paths below are relative to base; env PYTHONPATH=src PYTHONIOENCODING=utf-8
+ANNOTATION append-only: every non-ANNOTATION line is written by run_gates.ps1 with the process exit code and the sha256 of the output file
+90 unittest-all exit=0 out=run/90-unittest-all.out sha256=bb9290e52b2340467f650a579ac4d3619e96477ed0ddd266f1160d0125def1ce cmd=py -m unittest discover -s tests -t .
+91 plan exit=0 out=run/91-plan.out sha256=07c32765d121cf8a24fdccce555354e793512db6fb5d0d883ed33d826e7d03b7 cmd=py -m codist.plan --check
+92 claims exit=0 out=run/92-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+93 registry exit=0 out=run/93-registry.out sha256=9c429deb0465a117c08c91fe8ca5be6373709949dced239115fe2b72fec495ff cmd=py -m codist.drawing registry rebuild --check
+94 drawing16 exit=0 out=run/94-drawing16.out sha256=e0ba8b72f361b6f4f71dc78a0b7a570475bdd44e176caad604ba134208475403 cmd=py -m codist.drawing check drawings/DRW-0016.md
+95 prd exit=0 out=run/95-prd.out sha256=cbc9ead8b7905b6a5ce04edb8b4e62ca6516ec99abff80d5fe75f8ed1efa2156 cmd=py -m codist.prd check prd/PRD-0001.md
+96 review-debt exit=0 out=run/96-review-debt.out sha256=baf70a299bfaae72a5ae280c935bdf489cfe694bebafc3165b082ab458a0a2cd cmd=py -m codist.review_debt check
+97 doctor exit=0 out=run/97-doctor.out sha256=29fc981176f9e311d38ae6be676f6bf0eb06a6c6e29da94a586f22fa14692613 cmd=py -m codist.doctor

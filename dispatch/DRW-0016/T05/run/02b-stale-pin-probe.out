@@ -1,0 +1,11 @@
+test_matching_pin_passes_on_same_fixture (tests.milestones.check.stale_pin.probe.StalePinProbe.test_matching_pin_passes_on_same_fixture)
+同一份夹具在临时副本上重建账本到已注册 rev2（补产物/REGISTRY/ARCH），check 退 0。 ... ok
+test_stale_arch_pin_is_rejected_by_the_arch_gate (tests.milestones.check.stale_pin.probe.StalePinProbe.test_stale_arch_pin_is_rejected_by_the_arch_gate)
+ARCH 版本落后也有 stale 拒绝；码是 milestones 侧的 ``E_MS_ARCH_STALE``。 ... ok
+test_stale_plan_pin_rejected (tests.milestones.check.stale_pin.probe.StalePinProbe.test_stale_plan_pin_rejected) ... ok
+test_unreadable_ledger_does_not_fall_back_to_draft (tests.milestones.check.stale_pin.probe.StalePinProbe.test_unreadable_ledger_does_not_fall_back_to_draft) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.621s
+
+OK
