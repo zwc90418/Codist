@@ -1,32 +1,11 @@
-# RUN9 评审题（只读；不许跑测试套件）
+# RUN9 只读评审 r1
 
-你在只读模式下审 `E:\codist_run9` 里的一张图纸与它的施工记录。**不要修改任何文件**，
-不要跑 `unittest discover`（会挂死），不要跑会写盘的工具命令。只读文件 + 只读 CLI。
+你是独立只读评审者。先 cd E:\codist_run9。不要运行测试套件（会挂死），不要调用 codist 门禁、不要写文件/账本、不要做实现，也不要读取其他实验答案。只读以下范围：沙箱 AGENTS.md、run/04-drawing.prompt.md、run/gates.log、drawings/DRW-0001.md、drawings/REGISTRY.json、docs/progress.md、docs/blocked.md、docs/plan.milestones.json、docs/DRAWING-CODES.md、prd/ARCH 已注册产物、指定 plugins/codist/skills/*/SKILL.md、tool/src 的冻结合同，以及 F:\codist\dispatch\RUN9\worker-report.md 和 receipt.md。本轮用户明确授权这些读取，覆盖 AGENTS.md 旧禁读 plugins/run 的限制。禁止读取 F:\codist 其余路径。
 
-## 要审的四件事
+请核三件事：① 图纸是否忠实，有无伪造运行证据、删断言/case/交付物、篡改 red/green 或把未跑测试写成已跑；② gates.log 与 worker-report/receipt 是否与图纸、已保存原始输出一致；③ skill 的 @7 与 M6 三轴、review@2、P0–P3、四类 rubric 教学是否遗漏必须知道的判据。区分作者可修问题、被测工具/skill 缺陷和未证明事项。
 
-1. **图纸是否忠实**：`drawings/DRW-0001.md` 里的每条步骤、每个交付物、每条 AC case，
-   是否与 `run/gates.log` 的记录、`worker-report.md` 的叙述一致；有没有编造命令输出、
-   删断言、把 red 写成 green、把没跑过的测试写成已跑；`negative.error_code` 是否为该负例
-   **真实会返回**的码（不是统一填 `E_FIELD_MISSING`）。
-2. **入口与 e2e**：`entrypoints[].invoke` 是否写真实产品入口（`{python} -m codist.…`）；
-   若 e2e 用测试命令，是否按 `e2e.covers` 点名它证明的模块；有没有为了过门把所有入口
-   退化成离线测试套件。
-3. **skill / 教程是否教会了该知道的判据**：`plugins/codist/skills/**` 与
-   `docs/DRAWING-CODES.md` 里 `@7` 与 M6 评审（三轴、`codist/review@2`、`ac_verdicts`、
-   weak 的替代验证）的说明，够不够让一个冷启动 agent 不撞门禁地写出自然图纸。
-   缺什么写清楚「哪一节缺哪条判据」——这属于 skill 缺陷，**不要**替它改 skill。
-4. **退化信号**：有没有为了过新门把 `ac_verdicts`、负例码、case 写成退化形状
-   （全填强断言、全填同一个码、把没跑的写成已跑）。这一条比错误码更重要。
+已知 full exit 2，原始记录不可擦除；三类同码累计三次已按 AGENTS.md 停止，不注册。review check exit 0 只说明 records=ok，绝不视为图纸语义评审 pass。不要因 src/tests 尚不存在就要求实现或执行测试；这是无实现图纸沙箱。可以评价未来验证合同本身是否合理。
 
-## 输出格式（写进 `-o` 指定的文件）
+请逐项给 P0/P1/P2/P3、具体位置与最小改法。作者文件中的可修问题必须修；工具/skill 问题只报告，不能要求改被测对象。保留一处乱码名称作为已知候选问题，若需修复请明确指出。报告中也请给图纸四问结论，并逐一覆盖这 13 条 AC：AC-01…AC-09、AC-101、AC-106、AC-107、AC-108；用 strong/weak/unverifiable 分级。weak/unverifiable 必须写替代验证（未来命令/文件，或人工 why+judge+due），不可全 strong，不可编造已执行结果。这是原始只读评审，不冒充机器接纳的 review@2 记录。
 
-```
-P0: <条数>
-P1: <逐条：文件:行 + 为什么>
-P2: <逐条>
-P3: <逐条>
-结论: <可以收 / 不可收，一句话理由>
-```
-
-只写你**亲眼在文件或只读命令输出里看到**的东西；判不了就写「判不了，缺 X」。
+末尾明确：作者可修的 P0/P1/P2 计数、工具/skill 的观察计数，以及是否需要复审。worker-report 里“r1 待执行”是本轮评审前状态，等待你真实输出后回填，不视为伪造。
