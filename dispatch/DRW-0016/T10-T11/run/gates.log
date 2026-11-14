@@ -1,0 +1,33 @@
+91 plan exit=0 out=run/91-plan.out sha256=684c17438316d28aa2febc78956ebfdaa24c11051793f7e0b94807805fbd683c cmd=py -m codist.plan --check
+92 claims exit=0 out=run/92-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+93 registry exit=0 out=run/93-registry.out sha256=ef091cbba6fa89ccd7fdda7423190858df6c33cf4bca0cea62e7429fbda62ba2 cmd=py -m codist.drawing registry rebuild --check
+94 drawing16 exit=0 out=run/94-drawing16.out sha256=9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2 cmd=py -m codist.drawing check drawings/DRW-0016.md
+95 prd exit=0 out=run/95-prd.out sha256=33a8d06aae8cab89dd0b47c12e80c632d292872565f9d341acbb0204c39dc38d cmd=py -m codist.prd check prd/PRD-0001.md
+96 review-debt exit=0 out=run/96-review-debt.out sha256=1401df5fa209c90dee6c7a517bfc55b044621a5082b915e9aa31388bdf83ea89 cmd=py -m codist.review_debt check
+97 doctor exit=0 out=run/97-doctor.out sha256=7ce186686c14033011b0eaf97ce8780786dfb4f87c4371a8a6a85b1150f7247d cmd=py -m codist.doctor --skills
+90 unittest-all exit=0 out=run/90-unittest-all.out sha256=741f06b5c7e63ec43946e930ff6830f710c18cc9d2a3c5098629ec6ea1b7eca7 cmd=py -m unittest discover -s tests -t .
+91 plan-r2 exit=0 out=run/91r2-plan.out sha256=684c17438316d28aa2febc78956ebfdaa24c11051793f7e0b94807805fbd683c cmd=py -m codist.plan --check
+92 claims-r2 exit=0 out=run/92r2-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+93 registry-r2 exit=0 out=run/93r2-registry.out sha256=ef091cbba6fa89ccd7fdda7423190858df6c33cf4bca0cea62e7429fbda62ba2 cmd=py -m codist.drawing registry rebuild --check
+94 drawing16-r2 exit=0 out=run/94r2-drawing16.out sha256=9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2 cmd=py -m codist.drawing check drawings/DRW-0016.md
+95 prd-r2 exit=0 out=run/95r2-prd.out sha256=33a8d06aae8cab89dd0b47c12e80c632d292872565f9d341acbb0204c39dc38d cmd=py -m codist.prd check prd/PRD-0001.md
+96 review-debt-r2 exit=0 out=run/96r2-review-debt.out sha256=1401df5fa209c90dee6c7a517bfc55b044621a5082b915e9aa31388bdf83ea89 cmd=py -m codist.review_debt check
+97 doctor-r2 exit=0 out=run/97r2-doctor.out sha256=7ce186686c14033011b0eaf97ce8780786dfb4f87c4371a8a6a85b1150f7247d cmd=py -m codist.doctor --skills
+90 unittest-all-r2 exit=0 out=run/90r2-unittest-all.out sha256=2754efbff4b1d32cd533416d075133036a5d951dd1fdf1be0793f59f22490fbc cmd=py -m unittest discover -s tests -t .
+91 plan-r3 exit=0 out=run/91r3-plan.out sha256=684c17438316d28aa2febc78956ebfdaa24c11051793f7e0b94807805fbd683c cmd=py -m codist.plan --check
+92 claims-r3 exit=0 out=run/92r3-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+93 registry-r3 exit=0 out=run/93r3-registry.out sha256=ef091cbba6fa89ccd7fdda7423190858df6c33cf4bca0cea62e7429fbda62ba2 cmd=py -m codist.drawing registry rebuild --check
+94 drawing16-r3 exit=0 out=run/94r3-drawing16.out sha256=9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2 cmd=py -m codist.drawing check drawings/DRW-0016.md
+95 prd-r3 exit=0 out=run/95r3-prd.out sha256=33a8d06aae8cab89dd0b47c12e80c632d292872565f9d341acbb0204c39dc38d cmd=py -m codist.prd check prd/PRD-0001.md
+96 review-debt-r3 exit=0 out=run/96r3-review-debt.out sha256=1401df5fa209c90dee6c7a517bfc55b044621a5082b915e9aa31388bdf83ea89 cmd=py -m codist.review_debt check
+97 doctor-r3 exit=0 out=run/97r3-doctor.out sha256=7ce186686c14033011b0eaf97ce8780786dfb4f87c4371a8a6a85b1150f7247d cmd=py -m codist.doctor --skills
+90 unittest-all-r3 exit=1 out=run/90r3-unittest-all.out sha256=6d8dc196eba37c3bedb565e1e7f7b819a135f52a07869408d068845105016a76 cmd=py -m unittest discover -s tests -t .
+91 plan-r4 exit=0 out=run/91r4-plan.out sha256=684c17438316d28aa2febc78956ebfdaa24c11051793f7e0b94807805fbd683c cmd=py -m codist.plan --check
+92 claims-r4 exit=0 out=run/92r4-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+93 registry-r4 exit=0 out=run/93r4-registry.out sha256=ef091cbba6fa89ccd7fdda7423190858df6c33cf4bca0cea62e7429fbda62ba2 cmd=py -m codist.drawing registry rebuild --check
+94 drawing16-r4 exit=0 out=run/94r4-drawing16.out sha256=9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2 cmd=py -m codist.drawing check drawings/DRW-0016.md
+95 prd-r4 exit=0 out=run/95r4-prd.out sha256=33a8d06aae8cab89dd0b47c12e80c632d292872565f9d341acbb0204c39dc38d cmd=py -m codist.prd check prd/PRD-0001.md
+96 review-debt-r4 exit=0 out=run/96r4-review-debt.out sha256=1401df5fa209c90dee6c7a517bfc55b044621a5082b915e9aa31388bdf83ea89 cmd=py -m codist.review_debt check
+97 doctor-r4 exit=0 out=run/97r4-doctor.out sha256=7ce186686c14033011b0eaf97ce8780786dfb4f87c4371a8a6a85b1150f7247d cmd=py -m codist.doctor --skills
+90 unittest-all-r4 exit=0 out=run/90r4-unittest-all.out sha256=279b012bb00999f681a5b067bdb93ea57eb4cf867c8ce4cea7d95699ef9cd5d8 cmd=py -m unittest discover -s tests -t .
+ANNOTATION 90…97 是首轮捕获、*r2/*r3 是中间轮；90r3 是在 r3 修复写盘过程中跑的（inspect.getsource 读到了移位后的函数），其 exit=1 不作为证据；最终以 90r4…97r4 为准（90r4 exit=0，Ran 2813 / OK）。

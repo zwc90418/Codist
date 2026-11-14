@@ -304,6 +304,11 @@ REPORT_FIELDS = (
     "schema", "type", "mode", "stage", "input", "coverage", "findings",
     "exits", "conclusion", "reviewer", "at", "brief",
 )
+#: 可选的题面段（T10/T11）：缺省不出现；出现时形状由本模块只做**容器级**校验，
+#: 逐题判定归 ``review_rubric``（码表也只有那一处）。加字段不破坏 ``@2`` 既有报告。
+OPTIONAL_REPORT_FIELDS = ("rubric",)
+#: ``coverage.lines`` 的闭集（ARCH 双线，REQ-134）：出现时必须两条都有。
+COVERAGE_LINES = ("macro", "micro")
 #: ``input`` 的字段闭集（REQ-129）：制品字节、上游 pin、rubric 版本、材料清单哈希。
 INPUT_FIELDS = ("artifact", "pins", "rubric", "materials")
 #: ``input.artifact`` 的字段闭集。
@@ -396,14 +401,65 @@ def _exit_key(item: Any) -> tuple[str, str]:
 
 
 def _coverage_view(value: Any) -> dict[str, list[Any]]:
-    """``coverage`` 的四个面：其余键原样保留，四个面各自稳定排序。"""
+    """``coverage`` 的四个面：其余键原样保留，四个面各自稳定排序。
+
+    ``coverage.lines``（ARCH 双线，T11）也稳定排序：``focus`` / ``evidence`` 是
+    集合语义的声明，同一份声明换序不得改变写盘字节。
+    """
     coverage = dict(value) if isinstance(value, dict) else {}
     for field in COVERAGE_FIELDS:
         items = coverage.get(field)
         coverage[field] = (
             sorted(items, key=_exit_key) if isinstance(items, list) else items
         )
+    lines = coverage.get("lines")
+    if isinstance(lines, dict):
+        view = dict(lines)
+        for line in COVERAGE_LINES:
+            item = view.get(line)
+            if not isinstance(item, dict):
+                continue
+            entry = dict(item)
+            for key in ("focus", "evidence"):
+                values = entry.get(key)
+                if isinstance(values, list):
+                    entry[key] = sorted(values, key=_exit_key)
+            view[line] = entry
+        coverage["lines"] = view
     return coverage
+
+
+#: 题面段里**集合语义**的列表：只有这些键做稳定排序。
+#: ``delta.exits``（``conflict_first`` 必须排第一）与 ``questions.*.tasks`` /
+#: ``after`` / ``downstream_reconfirmed`` 是**有序**声明，排序会改变判定。
+RUBRIC_SET_LISTS = {
+    "omissions", "drawing_advice",
+}
+
+
+def _rubric_view(value: dict[str, Any]) -> dict[str, Any]:
+    """题面段（``rubric``）的稳定视图：只排序集合语义的列表。
+
+    对象的键序由 canonical JSON（``sort_keys=True``）固定，不需要在这里重排；
+    有序列表（出口优先级、任务顺序、after 边、下游重确认）**原样保留**。
+    ``delta`` / ``milestone`` 里的集合语义列表按同一份名单排序。
+    """
+    view = dict(value)
+    for key in sorted(RUBRIC_SET_LISTS):
+        items = view.get(key)
+        if isinstance(items, list):
+            view[key] = sorted(items, key=_exit_key)
+    for key in ("delta", "milestone"):
+        section = view.get(key)
+        if not isinstance(section, dict):
+            continue
+        section_view = dict(section)
+        for name in sorted(RUBRIC_SET_LISTS):
+            items = section_view.get(name)
+            if isinstance(items, list):
+                section_view[name] = sorted(items, key=_exit_key)
+        view[key] = section_view
+    return view
 
 
 def normalize_report(report: Mapping[str, Any]) -> dict[str, Any]:
@@ -441,6 +497,8 @@ def normalize_report(report: Mapping[str, Any]) -> dict[str, Any]:
         normalized["input"] = view
     if isinstance(normalized.get("coverage"), dict):
         normalized["coverage"] = _coverage_view(normalized["coverage"])
+    if isinstance(normalized.get("rubric"), dict):
+        normalized["rubric"] = _rubric_view(normalized["rubric"])
     if isinstance(normalized.get("reviewer"), dict):
         normalized["reviewer"] = {
             key: normalized["reviewer"][key] for key in sorted(normalized["reviewer"])
@@ -542,6 +600,39 @@ def _validate_materials(value: Any) -> list[dict[str, str]]:
     return problems
 
 
+def _validate_rubric(value: Any) -> list[dict[str, str]]:
+    """可选题面段的**容器级**形状；逐题判定与码表归 ``review_rubric``。
+
+    只判“这个容器能不能解析”：题面段必须是对象，``questions``/``delta``/
+    ``milestone``/``ac_verdicts``/``lines_disagreement`` 是对象，``omissions``/
+    ``drawing_advice`` 是数组。容器对了但字段语义不对，由 rubric 用自己的码拒。
+    """
+    if not isinstance(value, dict):
+        return [finding(
+            "E_TYPE_MISMATCH", "/rubric",
+            "rubric 必须是对象（题面段：questions/delta/milestone/…）",
+        )]
+    problems: list[dict[str, str]] = []
+    for key in ("questions", "delta", "milestone", "ac_verdicts", "lines_disagreement"):
+        if key in value and not isinstance(value[key], dict):
+            problems.append(finding(
+                "E_TYPE_MISMATCH", f"/rubric/{key}",
+                f"rubric.{key} 必须是对象（容器级形状；逐项语义归 review_rubric）",
+            ))
+    for key in ("omissions", "drawing_advice"):
+        if key in value and not isinstance(value[key], list):
+            problems.append(finding(
+                "E_TYPE_MISMATCH", f"/rubric/{key}",
+                f"rubric.{key} 必须是数组",
+            ))
+    if "fundamental" in value and not isinstance(value["fundamental"], bool):
+        problems.append(finding(
+            "E_TYPE_MISMATCH", "/rubric/fundamental",
+            "rubric.fundamental 必须是布尔：fundamental 是声明出来的可核事实",
+        ))
+    return problems
+
+
 def _validate_input(value: Any) -> list[dict[str, str]]:
     if not isinstance(value, dict):
         return [finding(
@@ -590,6 +681,63 @@ def _validate_coverage(value: Any) -> list[dict[str, str]]:
             problems.append(finding(
                 "E_TYPE_MISMATCH", f"/coverage/{field}",
                 f"coverage.{field} 必须是非空字符串数组（没有也写 []）",
+            ))
+    if "lines" in value:
+        problems.extend(_validate_coverage_lines(value["lines"]))
+    return problems
+
+
+def _validate_coverage_lines(value: Any) -> list[dict[str, str]]:
+    """``coverage.lines`` 的容器级形状（ARCH 双线，REQ-134）。
+
+    逐题判定（结论是否一致、候选是否判级、fundamental 是否降级）归
+    ``review_rubric``；这里只保证“两条线都在、字段形状可解析”，让同一份报告先
+    过契约再进题面。
+    """
+    if not isinstance(value, dict):
+        return [finding(
+            "E_TYPE_MISMATCH", "/coverage/lines",
+            "coverage.lines 必须是对象（macro/micro 双线）",
+        )]
+    problems: list[dict[str, str]] = []
+    unknown = sorted(set(value) - set(COVERAGE_LINES))
+    if unknown:
+        problems.append(finding(
+            "E_FIELD_OUT_OF_RANGE", "/coverage/lines",
+            f"出现未登记的双线 {unknown}：闭集是 {list(COVERAGE_LINES)}",
+        ))
+    for line in COVERAGE_LINES:
+        item = value.get(line)
+        path = f"/coverage/lines/{line}"
+        if not isinstance(item, dict):
+            problems.append(finding(
+                "E_FIELD_MISSING", path,
+                f"coverage.lines 缺 {line} 线：ARCH 双线必须两条都有（AC-159/c1）",
+            ))
+            continue
+        conclusion = item.get("conclusion")
+        if not isinstance(conclusion, str) or not conclusion.strip():
+            problems.append(finding(
+                "E_FIELD_MISSING", f"{path}/conclusion",
+                f"{line} 线必须写 conclusion（{'|'.join(CONCLUSIONS)}）",
+            ))
+        evidence = item.get("evidence")
+        if (
+            not isinstance(evidence, list) or not evidence
+            or any(not isinstance(entry, str) or not entry.strip() for entry in evidence)
+        ):
+            problems.append(finding(
+                "E_FIELD_MISSING", f"{path}/evidence",
+                f"{line} 线的证据必须是非空字符串数组（锚点/REQ）",
+            ))
+        focus = item.get("focus")
+        if focus is not None and (
+            not isinstance(focus, list)
+            or any(not isinstance(entry, str) or not entry.strip() for entry in focus)
+        ):
+            problems.append(finding(
+                "E_TYPE_MISMATCH", f"{path}/focus",
+                f"{line} 线的 focus 必须是字符串数组（该线的固定关注点）",
             ))
     return problems
 
@@ -683,11 +831,12 @@ def validate_report(report: Any) -> tuple[list[dict[str, str]], bytes]:
             "E_FIELD_OUT_OF_RANGE", "/schema",
             f"schema 必须是 {SCHEMA}，实际 {schema!r}",
         )], b""
-    unknown = sorted(set(report) - set(REPORT_FIELDS))
+    unknown = sorted(set(report) - set(REPORT_FIELDS) - set(OPTIONAL_REPORT_FIELDS))
     if unknown:
         problems.append(finding(
             "E_FIELD_OUT_OF_RANGE", "/",
-            f"出现未登记字段 {unknown}：报告字段闭集是 {list(REPORT_FIELDS)}",
+            f"出现未登记字段 {unknown}：报告字段闭集是 "
+            f"{list(REPORT_FIELDS)} + 可选 {list(OPTIONAL_REPORT_FIELDS)}",
         ))
     missing = [field for field in REPORT_FIELDS if field not in report]
     for field in missing:
@@ -695,6 +844,8 @@ def validate_report(report: Any) -> tuple[list[dict[str, str]], bytes]:
             "E_FIELD_MISSING", f"/{field}",
             f"报告缺必填字段 {field}：codist/review@2 的字段闭集是 {list(REPORT_FIELDS)}",
         ))
+    if "rubric" in report:
+        problems.extend(_validate_rubric(report["rubric"]))
     if "type" in report:
         problems.extend(check_type(report["type"]))
     if "mode" in report and report["mode"] not in MODES:

@@ -32,7 +32,8 @@ from pathlib import Path
 from unittest import mock
 
 from codist import (
-    arch_schema, doctor, review, review_checks, review_model, review_schema, review_store,
+    arch_schema, doctor, review, review_checks, review_model, review_rubric,
+    review_schema, review_store,
 )
 from codist.canonical import canonical_bytes, prd_hash
 from codist.ledger_store import Ledger
@@ -1748,6 +1749,1269 @@ class ReviewInput(unittest.TestCase):
 
 def _messages(result: dict) -> str:
     return "\n".join(item["message"] for item in result["findings"])
+
+
+# --------------------------------------------------------------------------- #
+# T10/T11 的题面夹具：报告骨架 + 机器事实（全部在 tempfile 里生成，跑完即删）
+# --------------------------------------------------------------------------- #
+
+_ANCHOR_PRD = "codist/2026-11-11-m6-review#07"
+_ANCHOR_ARCH = "codist/2026-11-11-m6-review#09"
+_ANCHOR_DRAW = "codist/2026-11-11-m6-review#11"
+
+
+def _rubric_report(report_type: str, **overrides: object) -> dict:
+    """一份最小 ``@2`` 报告骨架：题面段与 findings 由各用例覆盖。"""
+    report = _valid_report()
+    report.update({"type": report_type, "findings": [], "rubric": {}})
+    report.update(overrides)
+    return report
+
+
+def _six_answers(**overrides: object) -> dict:
+    """PRD 六问的齐全答案：默认全部 clear，每问都带可解析锚点。"""
+    answers: dict = {
+        question.id: {"verdict": "clear", "evidence": [_ANCHOR_PRD]}
+        for question in review_rubric.PRD_BASELINE_QUESTIONS
+    }
+    answers.update(overrides)
+    return answers
+
+
+def _stage_root(
+    testcase: unittest.TestCase, stage: str, *,
+    drawing_id: str = "DRW-0007",
+    req_refs: tuple[str, ...] = ("REQ-140",),
+    ac_refs: tuple[str, ...] = ("AC-157",),
+) -> Path:
+    """按 stage 铺账本 + 注册表 + 图纸快照（scope 是影响面与 AC 覆盖的事实来源）。"""
+    temporary = tempfile.TemporaryDirectory()
+    testcase.addCleanup(temporary.cleanup)
+    root = Path(temporary.name) / "repo"
+    root.mkdir()
+    _seed_stage(root, stage, drawing_id=drawing_id)
+    _seed_registries(
+        root, prd_revisions=(1,), arch_revisions=(1,), drawing_revisions=(1,),
+        drawing_id=drawing_id,
+    )
+    _write_json(root / "drawings" / f"{drawing_id}.rev1.json", {
+        "schema": "codist/drawing-json@1", "drawing_id": drawing_id, "revision": 1,
+        "scope": {"req_refs": list(req_refs), "ac_refs": list(ac_refs)},
+        "tasks": [{"task_id": "T01", "traces": {"ac_refs": list(ac_refs)}}],
+        "architecture": {"entrypoints": []},
+    })
+    _write_json(root / "docs" / "plan.milestones.json", {
+        "schema": "codist/plan-milestones@2",
+        "prd": {"id": "PRD-0001", "rev": 1, "hash": "a" * 64},
+        "arch": {"id": "ARCH-0001", "rev": 1, "hash": "b" * 64},
+        "milestones": [{"id": "M1", "after": [], "title": "夹具"}],
+        "requirement_milestone": {req: "M1" for req in req_refs},
+    })
+    return root
+
+
+def _delta_report(level: str, delta: dict, **overrides: object) -> dict:
+    report = _rubric_report("prd", mode="delta")
+    report["conclusion"] = "pass"
+    report["input"]["artifact"]["path"] = "prd/PRD-0001.md"
+    report["rubric"] = {"delta": delta}
+    report.update(overrides)
+    report["rubric"] = {"delta": delta}
+    return report
+
+
+def _arch_facts() -> tuple[dict, dict]:
+    """ARCH 机器块与图纸机器块（四类候选都能从它们算出来）。"""
+    arch = {
+        "schema": "codist/arch@3", "arch_id": "ARCH-0001", "revision": 1,
+        "prd": {"id": "PRD-0001", "rev": 1, "hash": "a" * 64},
+        "components": [
+            {"id": "alpha", "req_refs": ["REQ-140"]},
+            {"id": "beta", "req_refs": []},
+        ],
+        "layers": [{"id": "domain"}, {"id": "service"}],
+        "modules": [{"id": "m1", "component": "alpha", "layer": "domain"}],
+        "technology": [
+            {"point": "storage", "reason": "还没定"},
+            {"point": "transport", "reason": "定了", "decision": "http"},
+        ],
+    }
+    drawing = {
+        "schema": "codist/drawing-json@1", "drawing_id": "DRW-0007", "revision": 1,
+        "scope": {"req_refs": ["REQ-140"], "ac_refs": ["AC-157"]},
+        "tasks": [],
+        "architecture": {"entrypoints": [
+            {"id": "EP-01", "kind": "cli",
+             "invoke": "{python} -m codist.zzz check"},
+        ]},
+    }
+    return arch, drawing
+
+
+def _arch_root(testcase: unittest.TestCase) -> Path:
+    """注册事实夹具：计划 pin + 已注册 PRD/ARCH/图纸快照。"""
+    temporary = tempfile.TemporaryDirectory()
+    testcase.addCleanup(temporary.cleanup)
+    root = Path(temporary.name) / "repo"
+    root.mkdir()
+    _seed_registries(
+        root, prd_revisions=(1,), arch_revisions=(1,), drawing_revisions=(1,),
+        drawing_id="DRW-0007",
+    )
+    arch, drawing = _arch_facts()
+    prd = {
+        "prd_id": "PRD-0001", "revision": 1,
+        "requirements": [
+            {"req_id": "REQ-140", "acceptance": ["AC-157"]},
+            {"req_id": "REQ-141", "acceptance": ["AC-158"]},
+        ],
+        "acceptance": [],
+    }
+    _write_json(root / "prd" / "PRD-0001.rev1.json", {
+        "schema": "codist/prd-artifact@1", "prd_id": "PRD-0001", "revision": 1,
+        "prd_hash": "a" * 64, "digest": "a" * 64, "machine": prd,
+    })
+    body = json.dumps(arch, ensure_ascii=False, indent=2)
+    (root / "arch" / "ARCH-0001.rev1.md").write_text(
+        f"# ARCH-0001 rev1\n\n```codist-arch\n{body}\n```\n", encoding="utf-8",
+    )
+    _write_json(root / "drawings" / "DRW-0007.rev1.json", drawing)
+    _write_json(root / "docs" / "plan.milestones.json", {
+        "schema": "codist/plan-milestones@2",
+        "prd": {"id": "PRD-0001", "rev": 1, "hash": "a" * 64},
+        "arch": {"id": "ARCH-0001", "rev": 1, "hash": "b" * 64},
+        "milestones": [{"id": "M1", "after": [], "title": "夹具"}],
+        "requirement_milestone": {"REQ-140": "M1"},
+    })
+    return root
+
+
+def _arch_report(
+    lines: dict, findings: list | None = None, rubric: dict | None = None,
+    conclusion: str = "pass",
+) -> dict:
+    report = _rubric_report("arch", conclusion=conclusion)
+    report["coverage"] = {
+        "anchors": [_ANCHOR_ARCH], "req_refs": ["REQ-134"],
+        "ac_refs": ["AC-159"], "tasks": [], "lines": lines,
+    }
+    report["findings"] = list(findings or [])
+    report["rubric"] = rubric if rubric is not None else {"omissions": []}
+    return report
+
+
+def _arch_line(name: str, conclusion: str = "pass") -> dict:
+    return {
+        "conclusion": conclusion,
+        "focus": list(review_rubric.ARCH_LINE_FOCUS[name]),
+        "evidence": [_ANCHOR_ARCH],
+    }
+
+
+def _arch_candidates() -> list[dict]:
+    arch, drawing = _arch_facts()
+    prd = {
+        "requirements": [
+            {"req_id": "REQ-140", "acceptance": ["AC-157"]},
+            {"req_id": "REQ-141", "acceptance": ["AC-158"]},
+        ],
+    }
+    return review_checks.arch_omission_candidates(prd, arch, [drawing])
+
+
+def _judged_candidates(candidates: list[dict]) -> list[dict]:
+    return [
+        {
+            "kind": item["kind"], "subject": item["subject"],
+            "severity": "P1", "evidence": [_ANCHOR_ARCH],
+        }
+        for item in candidates
+    ]
+
+
+def _milestone_facts() -> tuple[dict, dict, list[dict]]:
+    """里程碑计划 + PRD 机器块 + 已注册图纸快照（l0 覆盖评估的输入）。"""
+    plan = {
+        "milestone": "M6",
+        "prd": {"id": "PRD-0001", "rev": 1, "hash": "a" * 64},
+        "arch": {"id": "ARCH-0001", "rev": 1, "hash": "b" * 64},
+        "requirement_milestone": {"REQ-132": "M6"},
+    }
+    prd = {"requirements": [
+        {"req_id": "REQ-132", "acceptance": ["AC-157"]},
+    ]}
+    drawings = [{
+        "drawing_id": "DRW-0007",
+        "scope": {"req_refs": ["REQ-132"], "ac_refs": ["AC-157"]},
+        "tasks": [{"task_id": "T10", "traces": {"ac_refs": ["AC-157"]}}],
+    }]
+    return plan, prd, drawings
+
+
+def _milestone_report(
+    mode: str, *, patterns: dict | None = None, delta: dict | None = None,
+    findings: list | None = None,
+) -> dict:
+    report = _rubric_report("milestones", mode=mode)
+    report["conclusion"] = "pass"
+    milestone: dict = {}
+    if patterns is not None:
+        milestone["patterns"] = patterns
+    if delta is not None:
+        milestone["delta"] = delta
+    report["rubric"] = {"milestone": milestone}
+    report["findings"] = list(findings or [])
+    return report
+
+
+def _pattern_answers(**overrides: object) -> dict:
+    answers = {
+        pattern.id: {"hit": False, "evidence": [_ANCHOR_DRAW]}
+        for pattern in review_rubric.MILESTONE_PATTERNS
+    }
+    answers.update(overrides)
+    return answers
+
+
+def _milestone_delta(**overrides: object) -> dict:
+    delta = {
+        "to_state": "M6 收口：评审四类题面可复跑",
+        "drawing_advice": [{
+            "drawing": "DRW-0016", "task": "T11", "action": "升版到 rev5",
+            "reason": "最小改动：只补 T11 的题面交付物",
+        }],
+    }
+    delta.update(overrides)
+    return delta
+
+
+def _drawing_block(schema: str = "codist/drawing@7") -> dict:
+    return {
+        "schema": schema, "drawing_id": "DRW-0007",
+        "scope": {"req_refs": ["REQ-136"], "ac_refs": ["AC-160", "AC-161"]},
+        "architecture": {
+            "modules": [{"id": "review_rubric", "layer": "domain"}],
+            "entrypoints": [{
+                "id": "EP-01", "kind": "cli",
+                "invoke": "{python} -m codist.review_rubric check",
+            }],
+        },
+        "tasks": [{"task_id": "T11"}],
+    }
+
+
+def _arch_for_drawing() -> dict:
+    return {
+        "modules": [{"id": "review_rubric", "layer": "domain", "component": "alpha"}],
+        "layers": [{"id": "domain"}, {"id": "service"}],
+    }
+
+
+def _drawing_report(
+    ac_verdicts: dict, findings: list | None = None,
+) -> dict:
+    answers = {
+        question.id: {"verdict": "clear", "evidence": [_ANCHOR_DRAW]}
+        for question in review_rubric.DRAWING_QUESTIONS
+    }
+    answers["drawing-four#2"]["wiring"] = "EP-08 e2e 真跑 review check"
+    answers["drawing-four#4"]["tasks"] = ["T10", "T11"]
+    report = _rubric_report("drawing", conclusion="pass")
+    report["coverage"] = {
+        "anchors": [_ANCHOR_DRAW], "req_refs": ["REQ-136"],
+        "ac_refs": ["AC-160", "AC-161"], "tasks": ["DRW-0007/T11"],
+    }
+    report["findings"] = list(findings or [])
+    report["rubric"] = {"questions": answers, "ac_verdicts": ac_verdicts}
+    return report
+
+
+def _strong_ac(*refs: str) -> dict:
+    return {
+        ref: {"verdict": "strong", "evidence": [ref]} for ref in refs
+    }
+
+
+class PrdBaseline(unittest.TestCase):
+    """AC-157：PRD baseline 六问，固定码 + 锚点/REQ 证据。"""
+
+    def test_c1(self) -> None:
+        """c1：六问缺一问被拒，且点名缺的题面与固定码。"""
+        answers = _six_answers()
+        missing = review_rubric.PRD_BASELINE_QUESTIONS[-1]
+        del answers[missing.id]
+        report = _rubric_report("prd", conclusion="pass")
+        report["rubric"] = {"questions": answers}
+        result = review_checks.prd_baseline(ROOT, report, omissions=[])
+        self.assertFalse(result["ok"], result)
+        codes = [item["code"] for item in result["findings"]]
+        self.assertIn("E_RUBRIC_QUESTION_MISSING", codes)
+        finding = next(
+            item for item in result["findings"]
+            if item["path"] == f"/rubric/questions/{missing.id}"
+        )
+        self.assertIn(missing.code, finding["message"])
+        self.assertIn("证据", finding["message"])
+        self.assertTrue(finding["fix"].strip(), "每个码都必须带可执行 fix")
+
+        # 六问齐全（同一形状）时放行：拒绝点是缺题面，不是“PRD 一律拒”。
+        full = _rubric_report("prd", conclusion="pass")
+        full["rubric"] = {"questions": _six_answers()}
+        self.assertTrue(
+            review_checks.prd_baseline(ROOT, full, omissions=[])["ok"],
+        )
+        # 六问的固定码互不相同，且都能在唯一码表里找到。
+        question_codes = [q.code for q in review_rubric.PRD_BASELINE_QUESTIONS]
+        self.assertEqual(len(set(question_codes)), 6)
+        for code in question_codes:
+            self.assertIn(code, review_rubric.RULES)
+            self.assertTrue(review_rubric.RULES[code].fix.strip())
+
+    def test_c2(self) -> None:
+        """c2：finding 无锚点/REQ 证据被拒（答案证据同样要可解析）。"""
+        report = _rubric_report("prd", conclusion="pass")
+        report["findings"] = [{
+            "code": "E_RUBRIC_PRD_ANCHOR", "severity": "P1",
+            "path": "/requirements/REQ-132", "message": "锚点读错了",
+        }]
+        report["rubric"] = {"questions": _six_answers(**{
+            "prd-baseline#1": {"verdict": "finding", "evidence": [_ANCHOR_PRD]},
+        })}
+        result = review_checks.prd_baseline(ROOT, report, omissions=[])
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(
+            [item["code"] for item in result["findings"]],
+            ["E_RUBRIC_EVIDENCE_MISSING"],
+        )
+        self.assertEqual(result["findings"][0]["path"], "/findings/0/evidence")
+        self.assertIn("锚点", result["findings"][0]["message"])
+
+        # 答案里写一句“见讨论”不算证据：解析不到锚点/REQ 就拒。
+        bad_answer = _rubric_report("prd", conclusion="pass")
+        bad_answer["rubric"] = {"questions": _six_answers(**{
+            "prd-baseline#2": {"verdict": "clear", "evidence": ["见讨论"]},
+        })}
+        result = review_checks.prd_baseline(ROOT, bad_answer, omissions=[])
+        self.assertFalse(result["ok"])
+        self.assertEqual(
+            result["findings"][0]["path"], "/rubric/questions/prd-baseline#2/evidence",
+        )
+        # 判为 finding 却没有同码 finding：判级与 finding 只能有一处。
+        unbound = _rubric_report("prd", conclusion="pass")
+        unbound["rubric"] = {"questions": _six_answers(**{
+            "prd-baseline#5": {"verdict": "finding", "evidence": ["REQ-132"]},
+        })}
+        result = review_checks.prd_baseline(ROOT, unbound, omissions=[])
+        self.assertFalse(result["ok"])
+        self.assertIn("E_RUBRIC_ANSWER_UNBOUND", [i["code"] for i in result["findings"]])
+
+        # 带 REQ 证据的 finding 与答案同码时通过。
+        good = _rubric_report("prd", conclusion="pass")
+        good["findings"] = [{
+            "code": "E_RUBRIC_PRD_ANCHOR", "severity": "P1",
+            "path": "/requirements/REQ-132", "message": "锚点读错了",
+            "evidence": [_ANCHOR_PRD, "REQ-132"],
+        }]
+        good["rubric"] = {"questions": _six_answers(**{
+            "prd-baseline#1": {"verdict": "finding", "evidence": [_ANCHOR_PRD]},
+        })}
+        self.assertTrue(review_checks.prd_baseline(ROOT, good, omissions=[])["ok"])
+
+    def test_c3(self) -> None:
+        """c3：声称遗漏但机器候选集里没有 → 降级 P2；在候选集里 → 真缺口。"""
+        claim = {
+            "code": "E_RUBRIC_PRD_OMITTED", "severity": "P1",
+            "path": "/omissions/REQ-999", "message": "这里少了一条需求",
+            "subject": "REQ-999", "evidence": [_ANCHOR_PRD],
+        }
+        report = _rubric_report("prd", conclusion="pass")
+        report["findings"] = [dict(claim)]
+        report["rubric"] = {"questions": _six_answers(**{
+            "prd-baseline#3": {"verdict": "finding", "evidence": [_ANCHOR_PRD]},
+        })}
+        result = review_checks.prd_baseline(
+            ROOT, report, omissions=[{"req": "REQ-140", "anchor": _ANCHOR_PRD}],
+        )
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(
+            [(item["code"], item["severity"]) for item in result["findings"]],
+            [("E_RUBRIC_OMISSION_UNGROUNDED", "P2")],
+        )
+        self.assertIn("候选集", result["findings"][0]["message"])
+        self.assertEqual(result["payload"]["downgraded"], ["REQ-999"])
+
+        # 候选集内的遗漏是真缺口：不降级（严重级由报告自己的 finding 承载）。
+        grounded = _rubric_report("prd", conclusion="pass")
+        grounded["findings"] = [dict(claim, subject="REQ-140")]
+        grounded["rubric"] = dict(report["rubric"])
+        result = review_checks.prd_baseline(
+            ROOT, grounded, omissions=[{"req": "REQ-140"}],
+        )
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["findings"], [])
+        self.assertEqual(result["payload"]["grounded"], ["REQ-140"])
+
+        # 机器候选集真的从注册事实算：锚点判 prd 但注册 PRD 里没有那条 REQ。
+        root = _arch_root(self)
+        (root / "reqdiscuss" / "codist").mkdir(parents=True)
+        _write_json(root / "reqdiscuss" / "codist" / "coverage.json", {
+            "anchors": {
+                _ANCHOR_PRD: {"title": "夹具", "verdict": "prd", "target": "REQ-142"},
+                "codist/2026-11-11-m6-review#08": {
+                    "title": "已有", "verdict": "prd", "target": "REQ-140",
+                },
+            },
+        })
+        candidates, problems = review_checks.prd_omission_candidates(root)
+        self.assertEqual(problems, [], "候选集读取不应有缺口")
+        self.assertEqual([item["req"] for item in candidates], ["REQ-142"])
+        self.assertEqual(candidates[0]["anchor"], _ANCHOR_PRD)
+
+    def test_c4(self) -> None:
+        """c4：六问齐全且证据可解析 → 放行（题面段仍是合法 @2 报告）。"""
+        answers = _six_answers()
+        report = _rubric_report("prd", conclusion="pass")
+        report["rubric"] = {"questions": answers}
+        result = review_checks.prd_baseline(ROOT, report, omissions=[])
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["findings"], [])
+        self.assertEqual(result["code"], "")
+        self.assertEqual(
+            result["payload"]["questions"],
+            [question.id for question in review_rubric.PRD_BASELINE_QUESTIONS],
+        )
+        # 六问齐全的报告仍是合法的 codist/review@2（题面段是可选字段）。
+        problems, data = review_schema.validate_report(report)
+        self.assertEqual(problems, [])
+        self.assertTrue(data)
+        # 同一份报告反复校验逐字节相同（R22）：题面段也参与稳定序列化。
+        self.assertEqual(review_schema.validate_report(report)[1], data)
+        # 未登记字段仍然拒：可选题面段不是“什么键都能进”。
+        broken = dict(report, extra_section={})
+        self.assertTrue(review_schema.validate_report(broken)[0])
+        # 题面段是对象：null/字符串/数组/数字都不能借白名单混进来。
+        for bad_rubric in (None, "题面", [], 1):
+            with self.subTest(rubric=bad_rubric):
+                bad = dict(report)
+                bad["rubric"] = bad_rubric
+                self.assertTrue(review_schema.validate_report(bad)[0])
+
+
+class PrdDelta(unittest.TestCase):
+    """AC-158：PRD delta 只审 diff；档位由机器算；出口按档位校验。"""
+
+    def test_c1(self) -> None:
+        """c1：delta 报告缺 diff 段被拒。"""
+        root = _stage_root(self, "已出图未开工")
+        delta = {
+            "level": "已出图未开工", "exits": ["drawing_revise"],
+        }
+        result = review_checks.check_prd_delta(root, _delta_report("已出图未开工", delta))
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(
+            [item["code"] for item in result["findings"]],
+            ["E_RUBRIC_DELTA_DIFF_MISSING"],
+        )
+        self.assertEqual(result["findings"][0]["path"], "/rubric/delta/diff")
+
+        # 畸形 diff 不能“洗成没有变更”：未知分段、坏条目都按输入错误拒。
+        malformed = {
+            "diff": {"unexpected": 1}, "level": "已出图未开工",
+            "exits": ["drawing_revise"],
+        }
+        result = review_checks.check_prd_delta(
+            root, _delta_report("已出图未开工", malformed),
+        )
+        self.assertFalse(result["ok"], result)
+        self.assertIn("未登记分段", _messages(result))
+        # removed 里塞对象不能被静默过滤（否则可绕开三处下游处置）。
+        sneaky = {
+            "diff": {"requirements": {"removed": [{"id": "REQ-140"}]}},
+            "level": "已出图未开工", "exits": ["drawing_revise"],
+        }
+        result = review_checks.check_prd_delta(
+            root, _delta_report("已出图未开工", sneaky),
+        )
+        self.assertFalse(result["ok"])
+        self.assertIn("非 REQ id", _messages(result))
+
+        # 显式 null 不是“没写这段”：字段存在就必须是数组，不能按空变更放过。
+        null_diff = {
+            "diff": {"requirements": {"removed": None, "changed": None}},
+            "level": "已出图未开工", "exits": ["drawing_revise"],
+        }
+        result = review_checks.check_prd_delta(
+            root, _delta_report("已出图未开工", null_diff),
+        )
+        self.assertFalse(result["ok"], result)
+        self.assertIn("显式 null", _messages(result))
+
+    def test_c2(self) -> None:
+        """c2：删除 REQ 未给图纸/代码/ARCH 三处下游处置被拒。"""
+        root = _stage_root(self, "已完工")
+        delta = {
+            "diff": {"requirements": {"added": [], "removed": ["REQ-140"],
+                                      "changed": []}},
+            "level": "已完工",
+            "exits": ["conflict_first", "milestone_adjust", "drawing_revise"],
+            "dispositions": {"REQ-140": {"drawing": "DRW-0007"}},
+        }
+        result = review_checks.check_prd_delta(root, _delta_report("已完工", delta))
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(
+            [item["code"] for item in result["findings"]],
+            ["E_RUBRIC_DELTA_DISPOSITION"],
+        )
+        message = result["findings"][0]["message"]
+        self.assertIn("code", message)
+        self.assertIn("arch", message)
+        self.assertEqual(result["payload"]["impact"]["drawings"], ["DRW-0007"])
+        self.assertTrue(result["payload"]["impact"]["implemented_code"])
+
+        # 三处齐全但图纸处置没点名真实下游图纸 → 仍拒。
+        named_wrong = {
+            "diff": delta["diff"], "level": delta["level"],
+            "exits": delta["exits"],
+            "dispositions": {"REQ-140": {
+                "drawing": "DRW-9999", "code": "删实现", "arch": "删组件",
+            }},
+        }
+        result = review_checks.check_prd_delta(
+            root, _delta_report("已完工", named_wrong),
+        )
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(result["findings"][0]["code"], "E_RUBRIC_DELTA_DISPOSITION")
+        self.assertIn("DRW-0007", result["findings"][0]["message"])
+
+        # 三处处置都点名真实下游 → 通过。
+        legal = {
+            "diff": delta["diff"], "level": delta["level"],
+            "exits": delta["exits"],
+            "dispositions": {"REQ-140": {
+                "drawing": "DRW-0007 升版到 rev2", "code": "删 src/codist/x.py 的实现",
+                "arch": "删 ARCH 组件 alpha",
+            }},
+        }
+        result = review_checks.check_prd_delta(root, _delta_report("已完工", legal))
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["findings"], [])
+
+    def test_c3(self) -> None:
+        """c3：报告声明的档位与账本事实不符被拒。"""
+        root = _stage_root(self, "已出图未开工")
+        delta = {
+            "diff": {"requirements": {"added": ["REQ-141"], "removed": [],
+                                      "changed": []}},
+            "level": "已完工",
+            "exits": ["drawing_revise"],
+        }
+        result = review_checks.check_prd_delta(root, _delta_report("已完工", delta))
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(result["findings"][0]["code"], "E_RUBRIC_DELTA_LEVEL")
+        self.assertIn("已完工", result["findings"][0]["message"])
+        self.assertIn("已出图未开工", result["findings"][0]["message"])
+        self.assertEqual(result["payload"]["level"], "已出图未开工")
+
+        # 影响面读不到（注册表坏）必须拒：不能把“读失败”当成“没有影响”。
+        broken = _stage_root(self, "已出图未开工")
+        (broken / "drawings" / "REGISTRY.json").write_text(
+            "{not json\n", encoding="utf-8", newline="\n",
+        )
+        result = review_checks.check_prd_delta(
+            broken, _delta_report("已出图未开工", delta),
+        )
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(result["code"], "E_RUBRIC_FACTS_UNREADABLE")
+        self.assertIn("注册表读不了", _messages(result))
+        # 合并读取缺口时不能丢掉题面结论的 payload（level / required_exits 仍可核）。
+        self.assertEqual(result["payload"]["level"], "已出图未开工")
+        self.assertIn("required_exits", result["payload"])
+        self.assertIn("impact", result["payload"])
+
+        # 计划缺 arch pin：ARCH 组件影响面算不出 → fail-closed，不按“无影响”判。
+        no_arch = _stage_root(self, "已出图未开工")
+        plan_path = no_arch / "docs" / "plan.milestones.json"
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan.pop("arch", None)
+        _write_json(plan_path, plan)
+        result = review_checks.check_prd_delta(
+            no_arch, _delta_report("已出图未开工", delta),
+        )
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(result["code"], "E_RUBRIC_FACTS_UNREADABLE")
+        self.assertIn("arch pin", _messages(result))
+
+        # 注册投影只保留旧 revision（账本已 rev2、注册表还 rev1）：旧版会掩盖新版
+        # 新增的影响面，同样必须拒，而不是按 rev1 的 scope 算“无影响”。
+        stale = _stage_root(self, "已出图未开工")
+        _ledger_event(stale, "drawing.validated", {
+            "drawing_id": "DRW-0007", "revision": 2,
+            "drawing_hash": _HEX, "json_hash": _HEX,
+            "prd": {"id": "PRD-0001", "rev": 1, "hash": _HEX},
+            "task_ids": ["T01"], "milestone": "M1",
+        })
+        result = review_checks.check_prd_delta(
+            stale, _delta_report("已出图未开工", delta),
+        )
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(result["code"], "E_RUBRIC_FACTS_UNREADABLE")
+        self.assertIn("rev2", _messages(result))
+        self.assertIn("注册投影", _messages(result))
+
+    def test_c4(self) -> None:
+        """c4：出口与档位不匹配（已开工却只给“改架构”）被拒。"""
+        root = _stage_root(self, "已开工")
+        delta = {
+            "diff": {"requirements": {"added": ["REQ-141"], "removed": [],
+                                      "changed": []}},
+            "level": "已开工",
+            "exits": ["arch_amend"],
+        }
+        result = review_checks.check_prd_delta(root, _delta_report("已开工", delta))
+        self.assertFalse(result["ok"], result)
+        codes = [item["code"] for item in result["findings"]]
+        self.assertTrue(codes and set(codes) == {"E_RUBRIC_DELTA_EXIT"}, codes)
+        message = _messages(result)
+        self.assertIn("milestone_adjust", message)
+        self.assertIn("drawing_revise", message)
+        self.assertEqual(
+            review_rubric.required_exits("已开工", {}),
+            ("milestone_adjust", "drawing_revise"),
+        )
+
+    def test_c5(self) -> None:
+        """c5：合法 delta（有上一版、档位与出口匹配）通过。"""
+        root = _stage_root(self, "已出图未开工")
+        legal = {
+            "diff": {"requirements": {
+                "added": [], "removed": [],
+                "changed": [{"id": "REQ-140", "from": "旧说法", "to": "新说法"}],
+            }},
+            "level": "已出图未开工",
+            "exits": ["milestone_adjust", "drawing_revise"],
+        }
+        result = review_checks.check_prd_delta(
+            root, _delta_report("已出图未开工", legal),
+        )
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["findings"], [])
+        self.assertEqual(result["payload"]["level"], "已出图未开工")
+        self.assertEqual(
+            result["payload"]["required_exits"],
+            ["milestone_adjust", "drawing_revise"],
+        )
+        # 出口由“档位地板 ∪ 影响面”算：图纸与里程碑都受影响，两个都要有。
+        legal["exits"] = ["drawing_revise"]
+        missing = review_checks.check_prd_delta(
+            root, _delta_report("已出图未开工", legal),
+        )
+        self.assertFalse(missing["ok"])
+        self.assertIn("milestone_adjust", _messages(missing))
+        self.assertEqual(result["payload"]["impact"]["drawings"], ["DRW-0007"])
+        # 五档闭集与折档规则：六档 stage 的“架构完成”折成五档的“仅架构完成”。
+        self.assertEqual(len(review_rubric.PRD_DELTA_LEVELS), 5)
+        self.assertEqual(review_rubric.delta_level("架构完成"), "仅架构完成")
+        self.assertEqual(review_rubric.delta_level("仅架构"), "仅架构完成")
+        self.assertEqual(review_rubric.delta_level("无架构"), "")
+        # 已完工代码受影响 → conflict_first 必须排第一。
+        self.assertEqual(
+            review_rubric.required_exits("已完工", {"implemented_code": True})[0],
+            "conflict_first",
+        )
+
+        # 序列化不得改变判定：出口优先级是有序声明，写盘再读回必须仍是同一顺序。
+        ordered = _delta_report("已完工", {
+            "diff": {"requirements": {"changed": [{"id": "REQ-140"}]}},
+            "level": "已完工",
+            "exits": ["conflict_first", "milestone_adjust", "drawing_revise"],
+        })
+        problems, data = review_schema.validate_report(ordered)
+        self.assertEqual(problems, [])
+        restored = json.loads(data.decode("utf-8"))
+        self.assertEqual(
+            restored["rubric"]["delta"]["exits"],
+            ["conflict_first", "milestone_adjust", "drawing_revise"],
+        )
+        self.assertTrue(review_rubric.prd_delta(
+            restored, level="已完工",
+            impact={"implemented_code": True, "drawings": ["DRW-0007"]},
+        )["ok"])
+        self.assertEqual(
+            review_schema.serialize_report(restored), data + b"\n",
+        )
+
+
+class ArchReview(unittest.TestCase):
+    """AC-159：ARCH 双线独立判、候选集逐条判级、fundamental 禁止降级。"""
+
+    def test_c1(self) -> None:
+        """c1：coverage 缺 macro 或 micro 被拒；两条线各自独立入口。"""
+        only_macro = _arch_report({"macro": _arch_line("macro")})
+        result = review_checks.check_arch_review(_arch_root(self), only_macro)
+        self.assertFalse(result["ok"], result)
+        self.assertTrue(
+            any(item["code"] == "E_RUBRIC_ARCH_LINE_MISSING"
+                for item in result["findings"]),
+            result["findings"],
+        )
+        self.assertIn(
+            "/coverage/lines/micro",
+            [item["path"] for item in result["findings"]],
+        )
+        # 双线独立判：只判 macro 的入口对“缺 micro”不负责，但 arch_micro 必须拒。
+        self.assertTrue(review_rubric.arch_macro(only_macro)["ok"])
+        self.assertFalse(review_rubric.arch_micro(only_macro)["ok"])
+        self.assertFalse(review_rubric.arch_review(only_macro)["ok"])
+
+    def test_c2(self) -> None:
+        """c2：双线结论不一致却给单一结论被拒。"""
+        report = _arch_report({
+            "macro": _arch_line("macro", "pass"),
+            "micro": _arch_line("micro", "fail"),
+        }, conclusion="pass")
+        result = review_rubric.arch_review(report)
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(
+            [item["code"] for item in result["findings"]],
+            ["E_RUBRIC_ARCH_SINGLE_CONCLUSION"],
+        )
+        # 题面段仍是合法 @2：coverage.lines 只过容器级形状。
+        self.assertEqual(review_schema.validate_report(report)[0], [])
+
+        # 写清 operator 裁决（两条结论 + 谁裁决 + 怎么解决）后不再拒该条。
+        resolved = _arch_report({
+            "macro": _arch_line("macro", "pass"),
+            "micro": _arch_line("micro", "fail"),
+        }, conclusion="fail", rubric={
+            "omissions": [],
+            "lines_disagreement": {
+                "macro": "pass", "micro": "fail", "decided_by": "operator",
+                "resolution": "按 micro 的缺口开 P1，macro 的选型保留",
+            },
+        })
+        result = review_rubric.arch_review(resolved)
+        self.assertTrue(result["ok"], result)
+        # 裁决者不是 operator 仍然拒：评审者不能自己拍板。
+        self_who = _arch_report({
+            "macro": _arch_line("macro", "pass"),
+            "micro": _arch_line("micro", "fail"),
+        }, conclusion="fail", rubric={
+            "omissions": [],
+            "lines_disagreement": {
+                "macro": "pass", "micro": "fail", "decided_by": "reviewer",
+                "resolution": "我自己定了",
+            },
+        })
+        self.assertFalse(review_rubric.arch_review(self_who)["ok"])
+
+    def test_c3(self) -> None:
+        """c3：候选集里的缺口未逐条判级被拒（机器先算，评审逐条判）。"""
+        candidates = _arch_candidates()
+        self.assertEqual(
+            [(item["kind"], item["subject"]) for item in candidates],
+            [
+                ("component_without_layer", "beta"),
+                ("entrypoint_without_producer", "EP-01@DRW-0007"),
+                ("req_without_component", "REQ-141"),
+                ("tech_without_decision", "storage"),
+            ],
+        )
+        report = _arch_report(
+            {"macro": _arch_line("macro"), "micro": _arch_line("micro")},
+        )
+        result = review_checks.check_arch_review(_arch_root(self), report)
+        self.assertFalse(result["ok"], result)
+        unjudged = [
+            item for item in result["findings"]
+            if item["code"] == "E_RUBRIC_ARCH_CANDIDATE_UNJUDGED"
+        ]
+        self.assertEqual(len(unjudged), len(candidates), unjudged)
+        self.assertIn("REQ-141", _messages(result))
+        self.assertIn("入口无生产者", _messages(result))
+
+        # 逐条判级（P0–P3 + 证据）后放行。
+        judged = _arch_report(
+            {"macro": _arch_line("macro"), "micro": _arch_line("micro")},
+            rubric={"omissions": _judged_candidates(candidates)},
+        )
+        result = review_checks.check_arch_review(_arch_root(self), judged)
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["payload"]["judged"], [
+            "EP-01@DRW-0007", "REQ-141", "beta", "storage",
+        ])
+        # 候选集外的“遗漏”只能降级 P2，不得判红。
+        extra = _arch_report(
+            {"macro": _arch_line("macro"), "micro": _arch_line("micro")},
+            rubric={"omissions": _judged_candidates(candidates) + [{
+                "kind": "req_without_component", "subject": "REQ-999",
+                "severity": "P1", "evidence": [_ANCHOR_ARCH],
+            }]},
+        )
+        result = review_checks.check_arch_review(_arch_root(self), extra)
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["findings"][0]["code"], "E_RUBRIC_OMISSION_UNGROUNDED")
+        self.assertEqual(result["findings"][0]["severity"], "P2")
+
+    def test_c4(self) -> None:
+        """c4：fundamental 被降成 P2 债被拒；必须 fail + P0 + operator 决策。"""
+        downgraded = _arch_report(
+            {"macro": _arch_line("macro"), "micro": _arch_line("micro")},
+            findings=[{
+                "code": review_rubric.FUNDAMENTAL_CODE, "severity": "P2",
+                "path": "/architecture/layers", "message": "架构不成立，先记债",
+                "fundamental": True, "evidence": [_ANCHOR_ARCH],
+            }],
+            rubric={"omissions": [], "fundamental": True},
+            conclusion="pass-with-notes",
+        )
+        result = review_rubric.arch_review(downgraded)
+        self.assertFalse(result["ok"], result)
+        codes = [item["code"] for item in result["findings"]]
+        self.assertIn("E_RUBRIC_ARCH_FUNDAMENTAL_DOWNGRADED", codes)
+        message = _messages(result)
+        self.assertIn("P2", message)
+        self.assertIn("operator", message)
+        self.assertTrue(result["payload"]["fundamental"])
+
+        # 合法出口：fail + P0 finding + fundamental:true + operator 决策。
+        legal = _arch_report(
+            {"macro": _arch_line("macro", "fail"), "micro": _arch_line("micro", "fail")},
+            findings=[{
+                "code": review_rubric.FUNDAMENTAL_CODE, "severity": "P0",
+                "path": "/architecture/layers", "message": "分层方向反了",
+                "fundamental": True, "evidence": [_ANCHOR_ARCH],
+            }],
+            rubric={
+                "omissions": [], "fundamental": True,
+                "operator_decision": "operator@2026-11-14：先改 ARCH 再谈图纸",
+            },
+            conclusion="fail",
+        )
+        result = review_rubric.arch_review(legal)
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["findings"], [])
+        # fundamental 也是唯一码表里的码（不能游离于 RULES 之外）。
+        self.assertIn(review_rubric.FUNDAMENTAL_CODE, review_rubric.RULES)
+        self.assertTrue(review_rubric.RULES[review_rubric.FUNDAMENTAL_CODE].fix.strip())
+        # 码对了但没写 ``fundamental: true``：四项强制合同缺一，仍拒。
+        unmarked = _arch_report(
+            {"macro": _arch_line("macro", "fail"), "micro": _arch_line("micro", "fail")},
+            findings=[{
+                "code": review_rubric.FUNDAMENTAL_CODE, "severity": "P0",
+                "path": "/architecture/layers", "message": "分层方向反了",
+                "evidence": [_ANCHOR_ARCH],
+            }],
+            rubric={
+                "omissions": [], "fundamental": True,
+                "operator_decision": "operator@2026-11-14：先改 ARCH",
+            },
+            conclusion="fail",
+        )
+        result = review_rubric.arch_review(unmarked)
+        self.assertFalse(result["ok"], result)
+        self.assertIn("fundamental: true", _messages(result))
+
+    def test_c5(self) -> None:
+        """c5：双线齐全且候选集逐条判级时通过。"""
+        candidates = _arch_candidates()
+        report = _arch_report(
+            {"macro": _arch_line("macro"), "micro": _arch_line("micro")},
+            rubric={"omissions": _judged_candidates(candidates)},
+        )
+        result = review_checks.check_arch_review(_arch_root(self), report)
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["findings"], [])
+        self.assertEqual(result["payload"]["lines"], {"macro": "pass", "micro": "pass"})
+        self.assertEqual(len(result["payload"]["machine_candidates"]), 4)
+        # 双线在 coverage 里各自独立：删任一条都拒，且拒的是缺的那条。
+        for line in review_rubric.ARCH_LINES:
+            with self.subTest(line=line):
+                lines = {
+                    "macro": _arch_line("macro"), "micro": _arch_line("micro"),
+                }
+                del lines[line]
+                broken = _arch_report(lines)
+                result = review_rubric.arch_review(broken, candidates)
+                self.assertFalse(result["ok"])
+                self.assertIn(
+                    f"/coverage/lines/{line}",
+                    [item["path"] for item in result["findings"]],
+                )
+
+
+class MilestoneReview(unittest.TestCase):
+    """AC-160：里程碑四反模式、to_state 可证性、drawing_advice 与插入路径。"""
+
+    def test_c1(self) -> None:
+        """c1：to_state 无法被收口证明被拒（只读评估，不跑收口命令）。"""
+        plan, prd, drawings = _milestone_facts()
+        provable = review_checks.milestone_to_state(plan, prd, drawings)
+        self.assertTrue(provable["provable"], provable)
+        unprovable = review_checks.milestone_to_state(plan, prd, [])
+        self.assertFalse(unprovable["provable"])
+        self.assertTrue(unprovable["blocking"])
+        report = _milestone_report("delta", delta=_milestone_delta())
+        result = review_rubric.milestone_delta(
+            report, provable=False, gaps=unprovable["blocking"],
+        )
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(result["findings"][0]["code"], "E_RUBRIC_MILESTONE_TO_STATE")
+        self.assertIn("收口证明", result["findings"][0]["message"])
+        self.assertIn("REQ-132", _messages(result))
+        # 只读：判定路径没有任何子进程/命令执行入口。
+        source = inspect.getsource(review_checks)
+        self.assertNotIn("subprocess", source)
+        self.assertNotIn("os.system", source)
+        self.assertIn("l0_closure", inspect.getsource(review_checks.milestone_to_state))
+        # 可证时同一份 delta 放行（拒绝点是 to_state，不是 delta 一律拒）。
+        self.assertTrue(
+            review_rubric.milestone_delta(report, provable=True)["ok"],
+        )
+        # 从注册事实读：计划读不了必须保留结构化缺口（code/path/fix），不是只有一句 detail。
+        empty = _stage_root(self, "已出图未开工")
+        (empty / "docs" / "plan.milestones.json").write_text(
+            "{bad json\n", encoding="utf-8", newline="\n",
+        )
+        failed = review_checks.milestone_to_state_from_root(empty)
+        self.assertFalse(failed["provable"])
+        self.assertTrue(failed["problems"])
+        self.assertEqual(
+            failed["problems"][0]["code"], "E_RUBRIC_FACTS_UNREADABLE",
+        )
+        self.assertIn("fix", failed["problems"][0])
+        self.assertIn("计划读不了", failed["problems"][0]["message"])
+
+    def test_c2(self) -> None:
+        """c2：delta 缺结构化 drawing_advice 被拒。"""
+        plan, prd, drawings = _milestone_facts()
+        provable = review_checks.milestone_to_state(plan, prd, drawings)["provable"]
+        report = _milestone_report("delta", delta=_milestone_delta(drawing_advice=[]))
+        result = review_rubric.milestone_delta(report, provable=provable)
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(result["findings"][0]["code"], "E_RUBRIC_MILESTONE_ADVICE")
+        # 缺字段（图 id / task / 动作 / 理由）一样拒并点名缺哪个。
+        report = _milestone_report("delta", delta=_milestone_delta(drawing_advice=[{
+            "drawing": "DRW-0016", "task": "T11", "action": "升版",
+        }]))
+        result = review_rubric.milestone_delta(report, provable=provable)
+        self.assertFalse(result["ok"])
+        self.assertIn("reason", result["findings"][0]["message"])
+        self.assertEqual(
+            review_rubric.milestone_delta(
+                _milestone_report("delta", delta=_milestone_delta()),
+                provable=provable,
+            )["payload"]["drawing_advice"],
+            ["DRW-0016/T11:升版到 rev5"],
+        )
+
+    def test_c3(self) -> None:
+        """c3：插入未重写 after 或未下游重确认被拒；下游有图要落 impact。"""
+        plan, prd, drawings = _milestone_facts()
+        provable = review_checks.milestone_to_state(plan, prd, drawings)["provable"]
+        no_after = _milestone_report("delta", delta=_milestone_delta(inserted=[{
+            "id": "M5C", "reason": "要先有入口", "downstream_reconfirmed": ["M6"],
+        }]))
+        result = review_rubric.milestone_delta(no_after, provable=provable)
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(result["findings"][0]["code"], "E_RUBRIC_MILESTONE_INSERT")
+        self.assertIn("after", result["findings"][0]["message"])
+
+        no_impact = _milestone_report("delta", delta=_milestone_delta(inserted=[{
+            "id": "M5C", "reason": "要先有入口", "after": ["M5"],
+            "downstream_reconfirmed": ["M6"],
+        }]))
+        result = review_rubric.milestone_delta(
+            no_impact, provable=provable, downstream_drawings=["DRW-0016"],
+        )
+        self.assertFalse(result["ok"])
+        self.assertIn("impact_record", result["findings"][0]["path"])
+        self.assertIn("下游有图纸", result["findings"][0]["message"])
+
+        # 理由 + after + 下游重确认 + impact 记录齐全 → 放行。
+        legal = _milestone_report("delta", delta=_milestone_delta(inserted=[{
+            "id": "M5C", "reason": "要先有入口", "after": ["M5"],
+            "downstream_reconfirmed": ["M6"],
+            "impact_record": "arch/impacts/IMP-0002.json",
+        }]))
+        result = review_rubric.milestone_delta(
+            legal, provable=provable, downstream_drawings=["DRW-0016"],
+        )
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["payload"]["inserted"], ["M5C"])
+
+    def test_c4(self) -> None:
+        """c4：反模式命中却无对应码被拒；未命中却出现该码也拒。"""
+        report = _milestone_report("baseline", patterns=_pattern_answers(**{
+            "milestone-pattern#1": {
+                "hit": True, "evidence": [_ANCHOR_DRAW],
+            },
+        }))
+        result = review_rubric.milestone_baseline(report)
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(result["findings"][0]["code"], "E_RUBRIC_MILESTONE_PATTERN_CODE")
+        self.assertIn("E_RUBRIC_MILESTONE_BUNDLED", result["findings"][0]["message"])
+
+        # 命中 + 同码 finding → 放行（四类反模式各给固定码）。
+        hit = _milestone_report(
+            "baseline", patterns=_pattern_answers(**{
+                "milestone-pattern#1": {"hit": True, "evidence": [_ANCHOR_DRAW]},
+            }),
+            findings=[{
+                "code": "E_RUBRIC_MILESTONE_BUNDLED", "severity": "P1",
+                "path": "/milestones/M6", "message": "两个可独立收口的目标塞在一起",
+                "evidence": [_ANCHOR_DRAW],
+            }],
+        )
+        result = review_rubric.milestone_baseline(hit)
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["payload"]["hit"], ["milestone-pattern#1"])
+
+        # 未命中却在 findings 里写完 → 判级与 finding 只能有一处。
+        contradictory = _milestone_report(
+            "baseline", patterns=_pattern_answers(),
+            findings=[{
+                "code": "E_RUBRIC_MILESTONE_ORDER", "severity": "P1",
+                "path": "/milestones/M6", "message": "顺序反了",
+                "evidence": [_ANCHOR_DRAW],
+            }],
+        )
+        self.assertFalse(review_rubric.milestone_baseline(contradictory)["ok"])
+        # 四反模式各一个码，互不相同。
+        pattern_codes = [p.code for p in review_rubric.MILESTONE_PATTERNS]
+        self.assertEqual(len(set(pattern_codes)), 4)
+
+    def test_c5(self) -> None:
+        """c5：to_state 可证且 delta 带 drawing_advice 时通过。"""
+        plan, prd, drawings = _milestone_facts()
+        provable = review_checks.milestone_to_state(plan, prd, drawings)
+        self.assertTrue(provable["provable"])
+        report = _milestone_report("delta", delta=_milestone_delta())
+        result = review_rubric.milestone_delta(
+            report, provable=True, downstream_drawings=["DRW-0016"],
+        )
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["findings"], [])
+        self.assertEqual(result["payload"]["to_state"], "M6 收口：评审四类题面可复跑")
+        # baseline 四反模式全 clear → 通过。
+        baseline = _milestone_report("baseline", patterns=_pattern_answers())
+        self.assertTrue(review_rubric.milestone_baseline(baseline)["ok"])
+        # 计划缺 requirement_milestone 时 to_state 不可证（不默认通过）。
+        broken = review_checks.milestone_to_state(
+            {"milestone": "M6"}, prd, drawings,
+        )
+        self.assertFalse(broken["provable"])
+
+
+class DrawingReview(unittest.TestCase):
+    """AC-161：图纸四问、逐 AC 覆盖、替代验证、N4 边界、@6 记债。"""
+
+    def test_c1(self) -> None:
+        """c1：AC 未被 ac_verdicts 覆盖被拒（AC 集合从图纸 scope 读）。"""
+        drawing = _drawing_block()
+        report = _drawing_report(_strong_ac("AC-160"))
+        result = review_checks.check_drawing_review(
+            report, drawing, arch=_arch_for_drawing(),
+        )
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(result["findings"][0]["code"], "E_RUBRIC_DRAWING_AC_UNCOVERED")
+        self.assertIn("AC-161", result["findings"][0]["message"])
+        self.assertEqual(result["payload"]["ac_refs"], ["AC-160", "AC-161"])
+        # 补上缺失的 AC 后该条消失。
+        self.assertEqual(
+            review_checks.check_drawing_review(
+                _drawing_report(_strong_ac("AC-160", "AC-161")), drawing,
+                arch=_arch_for_drawing(),
+            )["findings"],
+            [],
+        )
+
+    def test_c2(self) -> None:
+        """c2：weak/unverifiable 没有替代验证被拒。"""
+        verdicts = _strong_ac("AC-160")
+        verdicts["AC-161"] = {"verdict": "weak", "evidence": ["AC-161"]}
+        report = _drawing_report(verdicts)
+        result = review_checks.check_drawing_review(
+            report, _drawing_block(), arch=_arch_for_drawing(),
+        )
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(
+            [item["code"] for item in result["findings"]],
+            ["E_RUBRIC_DRAWING_AC_ALTERNATIVE"],
+        )
+        self.assertIn("替代验证", result["findings"][0]["message"])
+        # manual 三件套（why/judge/due）是合法替代验证。
+        verdicts["AC-161"] = {
+            "verdict": "unverifiable", "evidence": ["AC-161"],
+            "alternative": "manual：why=需人工看图纸；judge=operator；due=M6 收口",
+        }
+        result = review_checks.check_drawing_review(
+            _drawing_report(verdicts), _drawing_block(), arch=_arch_for_drawing(),
+        )
+        self.assertTrue(result["ok"], result)
+        # verdict 不在闭集 → 拒。
+        verdicts["AC-160"] = {"verdict": "strong-ish", "evidence": ["AC-160"]}
+        self.assertFalse(review_checks.check_drawing_review(
+            _drawing_report(verdicts), _drawing_block(), arch=_arch_for_drawing(),
+        )["ok"])
+
+    def test_c3(self) -> None:
+        """c3：无实现沙箱（N4）却要求 AST/运行证据被拒。"""
+        base = _drawing_report(_strong_ac("AC-160", "AC-161"))
+        base["findings"] = [{
+            "code": "E_RUBRIC_EVIDENCE_MISSING", "severity": "P1",
+            "path": "/ac/AC-160", "message": "必须给 AST 解析结果",
+            "evidence": ["AC-160"],
+        }]
+        result = review_checks.check_drawing_review(
+            base, _drawing_block(), arch=_arch_for_drawing(), sandbox=False,
+        )
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(
+            [item["code"] for item in result["findings"]],
+            ["E_RUBRIC_DRAWING_N4_EVIDENCE"],
+        )
+        self.assertIn("N4", result["findings"][0]["message"])
+        # 显式 requires=runtime 与措辞“运行证据”都算越界。
+        runtime = _drawing_report(_strong_ac("AC-160", "AC-161"))
+        runtime["findings"] = [{
+            "code": "E_RUBRIC_EVIDENCE_MISSING", "severity": "P1",
+            "path": "/ac/AC-160", "message": "要运行证据",
+            "requires": "runtime", "evidence": ["AC-160"],
+        }]
+        result = review_checks.check_drawing_review(
+            runtime, _drawing_block(), arch=_arch_for_drawing(), sandbox=False,
+        )
+        self.assertEqual(result["findings"][0]["code"], "E_RUBRIC_DRAWING_N4_EVIDENCE")
+        # 有沙箱时同一份报告不触发 N4（那是沙箱该给的证据）。
+        self.assertTrue(review_checks.check_drawing_review(
+            runtime, _drawing_block(), arch=_arch_for_drawing(), sandbox=True,
+        )["ok"])
+
+    def test_c4(self) -> None:
+        """c4：违背 ARCH 组件或分层被拒。"""
+        drawing = _drawing_block()
+        drawing["architecture"]["modules"] = [{"id": "ghost", "layer": "domain"}]
+        result = review_checks.check_drawing_review(
+            _drawing_report(_strong_ac("AC-160", "AC-161")), drawing,
+            arch=_arch_for_drawing(),
+        )
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(result["findings"][0]["code"], "E_RUBRIC_DRAWING_ARCH")
+        self.assertIn("ghost", result["findings"][0]["message"])
+
+        layer = _drawing_block()
+        layer["architecture"]["modules"] = [{"id": "review_rubric", "layer": "agent"}]
+        result = review_checks.check_drawing_review(
+            _drawing_report(_strong_ac("AC-160", "AC-161")), layer,
+            arch=_arch_for_drawing(),
+        )
+        self.assertFalse(result["ok"])
+        self.assertIn("agent", result["findings"][0]["message"])
+
+        # 层名合法但归属错（ARCH 说 domain，图纸写 service）同样违背 ARCH。
+        misattributed = _drawing_block()
+        misattributed["architecture"]["modules"] = [
+            {"id": "review_rubric", "layer": "service"},
+        ]
+        result = review_checks.check_drawing_review(
+            _drawing_report(_strong_ac("AC-160", "AC-161")), misattributed,
+            arch=_arch_for_drawing(),
+        )
+        self.assertFalse(result["ok"], result)
+        self.assertIn("层归属", result["findings"][0]["message"])
+        # 组件归属与 ARCH 不一致也拒。
+        wrong_component = _drawing_block()
+        wrong_component["architecture"]["modules"] = [
+            {"id": "review_rubric", "layer": "domain", "component": "beta"},
+        ]
+        result = review_checks.check_drawing_review(
+            _drawing_report(_strong_ac("AC-160", "AC-161")), wrong_component,
+            arch=_arch_for_drawing(),
+        )
+        self.assertFalse(result["ok"])
+        self.assertIn("组件归属", result["findings"][0]["message"])
+        # 模块与分层都在 ARCH 里 → 该条不出现。
+        self.assertTrue(review_checks.check_drawing_review(
+            _drawing_report(_strong_ac("AC-160", "AC-161")), _drawing_block(),
+            arch=_arch_for_drawing(),
+        )["ok"])
+
+    def test_c5(self) -> None:
+        """c5：声明完整、AC 全覆盖且替代验证齐全时通过；@6 只记债。"""
+        verdicts = _strong_ac("AC-160")
+        verdicts["AC-161"] = {
+            "verdict": "weak", "evidence": ["AC-161"],
+            "alternative": "人工复核：why=判不了机器；judge=operator；due=M6",
+        }
+        report = _drawing_report(verdicts)
+        result = review_checks.check_drawing_review(
+            report, _drawing_block(), arch=_arch_for_drawing(),
+        )
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["findings"], [])
+        self.assertEqual(result["payload"]["covered"], ["AC-160", "AC-161"])
+        self.assertEqual(result["payload"]["alternatives"], ["AC-161"])
+        self.assertFalse(result["payload"]["legacy"])
+
+        # 存量 @6 图：同一份题面只记 P2 债，不回溯判红。
+        legacy = review_checks.check_drawing_review(
+            report, _drawing_block("codist/drawing@6"), arch=_arch_for_drawing(),
+        )
+        self.assertTrue(legacy["ok"], legacy)
+        self.assertTrue(legacy["payload"]["legacy"])
+        self.assertTrue(
+            all(item["severity"] == "P2" for item in legacy["findings"]),
+            legacy["findings"],
+        )
+        self.assertIn(
+            "E_RUBRIC_DRAWING_LEGACY",
+            [item["code"] for item in legacy["findings"]],
+        )
+        # 四问各一个固定码，且题面 id 稳定。
+        self.assertEqual(
+            [question.id for question in review_rubric.DRAWING_QUESTIONS],
+            ["drawing-four#1", "drawing-four#2", "drawing-four#3", "drawing-four#4"],
+        )
+        # 注册产物 schema（codist/drawing-json@1）不是原图契约版本：版本不可确定
+        # 必须 fail-closed，不能错误享受 @6 存量豁免。
+        product = review_checks.check_drawing_review(
+            report, _drawing_block("codist/drawing-json@1"), arch=_arch_for_drawing(),
+        )
+        self.assertFalse(product["ok"], product)
+        self.assertIn(
+            "E_RUBRIC_FACTS_UNREADABLE",
+            [item["code"] for item in product["findings"]],
+        )
+        self.assertIn("版本不可确定", _messages(product))
+        self.assertFalse(product["payload"]["legacy"])
+
+        # 题面判 finding 却没有同码 finding：判级与 finding 只能有一处。
+        unbound = _drawing_report(verdicts)
+        unbound["rubric"]["questions"]["drawing-four#1"] = {
+            "verdict": "finding", "evidence": [_ANCHOR_DRAW],
+        }
+        result = review_checks.check_drawing_review(
+            unbound, _drawing_block(), arch=_arch_for_drawing(),
+        )
+        self.assertFalse(result["ok"], result)
+        self.assertIn(
+            "E_RUBRIC_ANSWER_UNBOUND",
+            [item["code"] for item in result["findings"]],
+        )
+
+        # 序列化不得重排第四问的任务顺序（有序声明，不是集合）。
+        ordered = _drawing_report(verdicts)
+        ordered["rubric"]["questions"]["drawing-four#4"]["tasks"] = ["T11", "T10"]
+        problems, data = review_schema.validate_report(ordered)
+        self.assertEqual(problems, [])
+        restored = json.loads(data.decode("utf-8"))
+        self.assertEqual(
+            restored["rubric"]["questions"]["drawing-four#4"]["tasks"],
+            ["T11", "T10"],
+        )
+        self.assertTrue(review_checks.check_drawing_review(
+            restored, _drawing_block(), arch=_arch_for_drawing(),
+        )["ok"])
 
 
 if __name__ == "__main__":  # pragma: no cover

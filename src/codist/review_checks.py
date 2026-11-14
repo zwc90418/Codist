@@ -27,10 +27,15 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Iterable, Mapping
 
-from . import review_schema, review_store
+from . import (
+    arch_schema, closure_model, drawing_registry, review_model, review_rubric,
+    review_schema, review_store,
+)
 from .canonical import sha256_hex
+from .ledger_store import Ledger
+from .milestones import PLAN_PATH
 
 #: 本模块会返回的拒绝码（都在既有码表里登记）。
 CODES = frozenset({
@@ -395,3 +400,696 @@ def bind_inputs(root: str | Path, report: Any, scope: Any = None) -> dict[str, A
         "coverage": coverage,
     })
     return result
+
+
+# --------------------------------------------------------------------------- #
+# T10/T11：评审题面需要的机器事实（REQ-132…REQ-136）
+#
+# 分工只有一处：**机器事实**（档位、影响面、候选集、to_state 可证性）在这里从
+# 注册表/账本/计划读出来；**题面判定**（六问/双线/四反模式/四问、码与 fix）全在
+# :mod:`codist.review_rubric`，本模块不写第二份码表，也不重新解释题面。
+# 所有读取都是只读；不取墙钟（时钟由调用方注入，本层根本不用时钟）。
+# --------------------------------------------------------------------------- #
+
+#: 报告里题面段的容器键（与 ``review_schema.OPTIONAL_REPORT_FIELDS`` 同一处）。
+RUBRIC_FIELD = "rubric"
+
+
+def _read_json(path: Path) -> dict[str, Any] | None:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _plan(root: str | Path) -> dict[str, Any]:
+    data = _read_json(Path(root) / PLAN_PATH)
+    return data or {}
+
+
+def _plan_pin(plan: Mapping[str, Any], key: str) -> tuple[str, int] | None:
+    value = plan.get(key)
+    if not isinstance(value, Mapping):
+        return None
+    identifier, revision = value.get("id"), value.get("rev")
+    if isinstance(identifier, str) and isinstance(revision, int):
+        return identifier, revision
+    return None
+
+
+def _prd_machine(root: str | Path, prd_id: str, revision: int) -> dict[str, Any] | None:
+    """已注册 PRD 快照里的机器块（``machine``）；读不到返回 ``None``。"""
+    data = _read_json(Path(root) / "prd" / f"{prd_id}.rev{revision}.json")
+    machine = data.get("machine") if data is not None else None
+    return machine if isinstance(machine, dict) else None
+
+
+def _arch_block(root: str | Path, arch_id: str, revision: int) -> dict[str, Any] | None:
+    """已注册 ARCH 快照的机器块；读不到或解析不了返回 ``None``。"""
+    path = Path(root) / "arch" / f"{arch_id}.rev{revision}.md"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return None
+    block, _findings = arch_schema.parse(text)
+    return block
+
+
+def _facts_problem(path: str, message: str) -> dict[str, str]:
+    """机器事实读不了的统一拒绝（fail-closed，不把读取失败当成空集合）。"""
+    return review_rubric.finding("E_RUBRIC_FACTS_UNREADABLE", path, message)
+
+
+def _latest_drawings(
+    root: str | Path,
+) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
+    """每张图纸的**最新**已注册快照 + 读取缺口。
+
+    最新版本以**账本**的 ``drawing.validated`` 为准：注册投影落后（同 id 只保留旧
+    rev、或最新 rev 的快照缺失）都会缩小影响面，因此一律 ``E_RUBRIC_FACTS_UNREADABLE``；
+    读不到时**不**返回空集合当事实。
+    """
+    try:
+        entries = drawing_registry.load_registry(Path(root))
+    except (RuntimeError, OSError, ValueError) as exc:
+        return [], [_facts_problem(
+            "drawings/REGISTRY.json",
+            f"图纸注册表读不了（{type(exc).__name__}: {exc}）："
+            "影响面与 ARCH 候选集算不出，不得按“没有图纸”放行",
+        )]
+    problems: list[dict[str, str]] = []
+    registered: dict[str, int] = {}
+    for entry in entries:
+        if not isinstance(entry, Mapping):
+            problems.append(_facts_problem(
+                "drawings/REGISTRY.json", f"注册条目不是对象：{entry!r}",
+            ))
+            continue
+        drawing_id, revision = entry.get("drawing_id"), entry.get("revision")
+        if (
+            not isinstance(drawing_id, str) or not drawing_id
+            or not isinstance(revision, int) or isinstance(revision, bool)
+        ):
+            problems.append(_facts_problem(
+                "drawings/REGISTRY.json",
+                f"注册条目形状坏（drawing_id/revision）：{entry!r}",
+            ))
+            continue
+        if revision > registered.get(drawing_id, -1):
+            registered[drawing_id] = revision
+    # 账本的 drawing.validated 是“已注册过哪一版”的事实：按它确定每张图纸的最新 rev，
+    # 再要求注册投影与之一致（否则旧 rev 会掩盖新 rev 的缺失）。
+    try:
+        events = Ledger(Path(root)).verified_events()
+    except (OSError, RuntimeError, ValueError, TypeError) as exc:
+        problems.append(_facts_problem(
+            "ledger/",
+            f"账本读不了（{type(exc).__name__}: {exc}）：图纸最新版本无法与 "
+            "drawing.validated 核对，影响面不可信",
+        ))
+        events = []
+    validated: dict[str, int] = {}
+    for event in events:
+        if event.get("type") != "drawing.validated":
+            continue
+        payload = event.get("payload")
+        if not isinstance(payload, Mapping):
+            continue
+        drawing_id, revision = payload.get("drawing_id"), payload.get("revision")
+        if (
+            isinstance(drawing_id, str) and drawing_id
+            and isinstance(revision, int) and not isinstance(revision, bool)
+            and revision > validated.get(drawing_id, -1)
+        ):
+            validated[drawing_id] = revision
+    for drawing_id, revision in sorted(validated.items()):
+        projected = registered.get(drawing_id)
+        if projected is None:
+            problems.append(_facts_problem(
+                "drawings/REGISTRY.json",
+                f"账本有 {drawing_id} rev{revision} 的 drawing.validated，"
+                "但注册表没有它的任何已注册版本：影响面会被缩小",
+            ))
+        elif projected != revision:
+            problems.append(_facts_problem(
+                "drawings/REGISTRY.json",
+                f"{drawing_id} 账本最新是 rev{revision}，注册投影最新却是 rev{projected}："
+                "注册投影落后/不一致，影响面会被旧版掩盖",
+            ))
+    blocks: list[dict[str, Any]] = []
+    for drawing_id, revision in sorted(registered.items()):
+        label = f"drawings/{drawing_id}.rev{revision}.json"
+        data = _read_json(Path(root) / label)
+        if data is None:
+            problems.append(_facts_problem(
+                label,
+                f"已注册图纸 {drawing_id} rev{revision} 的快照读不了/不是对象："
+                "影响面不能漏算，候选集也不能缺项",
+            ))
+            continue
+        blocks.append(data)
+    return blocks, problems
+
+
+# --------------------------------------------------------------------------- #
+# 证据解析（委托 review_rubric 的唯一实现）
+# --------------------------------------------------------------------------- #
+
+
+def evidence_refs(items: Any) -> dict[str, list[str]]:
+    """把 finding 的 ``evidence`` 解析成锚点/REQ/AC/task 引用。
+
+    **解析器只有一份**（``review_rubric.parse_evidence``）：本函数只是 service 层
+    的稳定入口，供 CLI / 门 / 测试共用，避免出现第二套证据格式。
+    """
+    return review_rubric.parse_evidence(items)
+
+
+def evidence_problems(
+    report: Any, allowed: Iterable[str] = ("anchor", "req"),
+) -> list[dict[str, str]]:
+    """报告里每条 finding 的证据是否可解析；返回评审域 findings（空表即通过）。"""
+    problems: list[dict[str, str]] = []
+    items = report.get("findings") if isinstance(report, Mapping) else None
+    if not isinstance(items, list):
+        return problems
+    for index, item in enumerate(items):
+        if not isinstance(item, Mapping):
+            continue
+        review_rubric.check_evidence(
+            problems, f"/findings/{index}/evidence", item.get("evidence"), allowed,
+        )
+    return problems
+
+
+def _candidate_reqs(candidates: Iterable[Any]) -> list[str]:
+    result: set[str] = set()
+    for item in candidates or ():
+        value = item.get("req") if isinstance(item, Mapping) else item
+        if isinstance(value, str) and review_rubric.is_req_id(value):
+            result.add(value.strip())
+    return sorted(result)
+
+
+# --------------------------------------------------------------------------- #
+# PRD：baseline 候选集、delta 档位与影响面
+# --------------------------------------------------------------------------- #
+
+
+def prd_omission_candidates(
+    root: str | Path,
+) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
+    """机器候选集 + 读取缺口：锚点判 ``prd`` 但注册 PRD 里没有对应 REQ。
+
+    读的是 ``reqdiscuss/<project>/coverage.json``（锚点判定）与**已注册** PRD 快照
+    （``prd/<id>.rev<n>.json`` 的 ``machine``）；不猜、不凭模型生成。读不到事实时
+    返回缺口（``E_RUBRIC_FACTS_UNREADABLE``），不把“读失败”当成“没有候选”。
+    """
+    pin = _plan_pin(_plan(root), "prd")
+    if pin is None:
+        return [], [_facts_problem(
+            str(PLAN_PATH),
+            "计划缺 prd pin：读不到已注册 PRD，候选集算不出（不能按没有遗漏放行）",
+        )]
+    machine = _prd_machine(root, *pin)
+    if machine is None:
+        return [], [_facts_problem(
+            f"prd/{pin[0]}.rev{pin[1]}.json",
+            f"已注册 PRD {pin[0]} rev{pin[1]} 读不到：候选集算不出",
+        )]
+    existing = {
+        item.get("req_id") for item in machine.get("requirements") or []
+        if isinstance(item, Mapping) and isinstance(item.get("req_id"), str)
+    }
+    candidates: list[dict[str, Any]] = []
+    problems: list[dict[str, str]] = []
+    for path in sorted((Path(root) / "reqdiscuss").glob("*/coverage.json")):
+        data = _read_json(path)
+        if data is None:
+            problems.append(_facts_problem(
+                path.relative_to(Path(root)).as_posix(),
+                "锚点判定文件读不了：覆盖判定不可核，候选集缺项",
+            ))
+            continue
+        anchors = data.get("anchors")
+        if not isinstance(anchors, Mapping):
+            problems.append(_facts_problem(
+                path.relative_to(Path(root)).as_posix(),
+                "锚点判定文件缺 anchors 对象：候选集不可核",
+            ))
+            continue
+        for anchor, entry in sorted(anchors.items()):
+            if not isinstance(entry, Mapping) or entry.get("verdict") != "prd":
+                continue
+            target = entry.get("target")
+            if not isinstance(target, str) or not review_rubric.is_req_id(target):
+                continue
+            if target in existing:
+                continue
+            candidates.append({
+                "kind": "prd_anchor_without_req",
+                "anchor": anchor,
+                "req": target,
+                "detail": f"锚点判为 prd ⇒ {target}，但注册 PRD 里没有这条 REQ",
+            })
+    return candidates, problems
+
+
+def prd_baseline(
+    root: str | Path, report: Any, omissions: Iterable[Any] | None = None,
+) -> dict[str, Any]:
+    """PRD baseline 的 service 入口：候选集从机器事实算，六问判定在 rubric。"""
+    problems: list[dict[str, str]] = []
+    if omissions is None:
+        candidates, problems = prd_omission_candidates(root)
+    else:
+        candidates = list(omissions)
+    result = review_rubric.prd_baseline(report, candidates)
+    result["payload"]["machine_candidates"] = candidates
+    return _merge_problems(result, problems)
+
+
+def prd_delta_level(root: str | Path, artifact: str) -> str:
+    """机器档位：PRD delta 的五档（从账本 stage 折出来；无架构返回 ``""``）。"""
+    stage = review_model.stage(root, "prd", artifact)
+    return review_rubric.delta_level(stage)
+
+
+def _artifact_path(report: Any) -> str:
+    value = report.get("input") if isinstance(report, Mapping) else None
+    artifact = value.get("artifact") if isinstance(value, Mapping) else None
+    path = artifact.get("path") if isinstance(artifact, Mapping) else None
+    return path if isinstance(path, str) else ""
+
+
+def prd_delta_impact(
+    root: str | Path, changed_reqs: Iterable[str], removed_reqs: Iterable[str],
+    level: str,
+) -> dict[str, Any]:
+    """delta 的影响面：影响的图纸 / 里程碑 / ARCH 组件与已实现代码。
+
+    全部从**注册事实**读：已注册图纸快照的 ``scope.req_refs``、计划的
+    ``requirement_milestone``、已注册 ARCH 的 ``components[].req_refs``。
+    读不到事实时把缺口放进 ``problems``（``E_RUBRIC_FACTS_UNREADABLE``）：
+    读取失败不得被解释成“没有影响”。
+    """
+    targets = {
+        item for item in (*changed_reqs, *removed_reqs)
+        if isinstance(item, str) and item
+    }
+    problems: list[dict[str, str]] = []
+    drawing_for_req: dict[str, list[str]] = {}
+    blocks, drawing_problems = _latest_drawings(root)
+    problems.extend(drawing_problems)
+    for block in blocks:
+        drawing_id = block.get("drawing_id")
+        scope = block.get("scope")
+        refs = scope.get("req_refs") if isinstance(scope, Mapping) else None
+        if not isinstance(drawing_id, str) or not isinstance(refs, list):
+            problems.append(_facts_problem(
+                "drawings/",
+                f"图纸快照缺 drawing_id 或 scope.req_refs：{block!r} 的影响面不可核",
+            ))
+            continue
+        for req in sorted(targets & {item for item in refs if isinstance(item, str)}):
+            drawing_for_req.setdefault(req, []).append(drawing_id)
+    drawings = sorted({item for values in drawing_for_req.values() for item in values})
+    plan = _plan(root)
+    if not plan:
+        problems.append(_facts_problem(
+            str(PLAN_PATH),
+            "计划读不了：里程碑影响面与 ARCH pin 算不出",
+        ))
+    else:
+        for key in ("prd", "arch"):
+            if _plan_pin(plan, key) is None:
+                problems.append(_facts_problem(
+                    str(PLAN_PATH),
+                    f"计划缺 {key} pin（或形状坏）：下游影响面不完整，不能按无影响判",
+                ))
+        if not isinstance(plan.get("milestones"), list):
+            problems.append(_facts_problem(
+                str(PLAN_PATH),
+                "计划缺 milestones 数组：里程碑影响面不可核",
+            ))
+    mapping = plan.get("requirement_milestone")
+    if plan and not isinstance(mapping, Mapping):
+        problems.append(_facts_problem(
+            str(PLAN_PATH),
+            "计划缺 requirement_milestone 对象：里程碑影响面算不出",
+        ))
+        mapping = {}
+    milestones = sorted({
+        value for req in targets
+        for value in [mapping.get(req) if isinstance(mapping, Mapping) else None]
+        if isinstance(value, str)
+    })
+    components: list[str] = []
+    pin = _plan_pin(plan, "arch")
+    if pin is not None:
+        block = _arch_block(root, *pin)
+        if block is None:
+            problems.append(_facts_problem(
+                f"arch/{pin[0]}.rev{pin[1]}.md",
+                f"已注册 ARCH {pin[0]} rev{pin[1]} 读不到：组件影响面算不出",
+            ))
+            block = {}
+        for component in block.get("components") or []:
+            if not isinstance(component, Mapping):
+                continue
+            refs = component.get("req_refs")
+            if isinstance(refs, list) and targets & {item for item in refs if isinstance(item, str)}:
+                identifier = component.get("id")
+                if isinstance(identifier, str):
+                    components.append(identifier)
+    return {
+        "arch": sorted(set(components)),
+        "milestones": milestones,
+        "drawings": drawings,
+        "implemented_code": bool(drawings) and level == "已完工",
+        "drawing_for_req": {
+            req: sorted(set(ids)) for req, ids in sorted(drawing_for_req.items())
+        },
+        "problems": problems,
+    }
+
+
+def check_prd_delta(
+    root: str | Path, report: Any, artifact: str | None = None,
+) -> dict[str, Any]:
+    """PRD delta 的 service 入口：档位读账本、影响面读注册事实，判定在 rubric。"""
+    artifact = artifact if artifact is not None else _artifact_path(report)
+    try:
+        level = prd_delta_level(root, artifact)
+    except review_model.AxisError as exc:
+        return _rubric_result([review_rubric.finding(
+            "E_RUBRIC_FACTS_UNREADABLE", "/ledger",
+            f"账本/注册表读不了（{exc.code}: {exc.detail}）：算不出档位，"
+            "delta 不得放行",
+        )])
+    delta = report.get("rubric") if isinstance(report, Mapping) else None
+    delta = delta.get("delta") if isinstance(delta, Mapping) else None
+    diff = delta.get("diff") if isinstance(delta, Mapping) else None
+    added, removed, changed = review_rubric.diff_requirements(diff)
+    impact = prd_delta_impact(root, changed, removed, level)
+    problems = [
+        item for item in impact.get("problems") or [] if isinstance(item, Mapping)
+    ]
+    impact = {key: value for key, value in impact.items() if key != "problems"}
+    result = review_rubric.prd_delta(report, level=level, impact=impact)
+    result = _merge_problems(result, problems)
+    result["payload"].update({"impact": impact, "diff_added": added})
+    return result
+
+
+def _rubric_result(findings: list[dict[str, str]]) -> dict[str, Any]:
+    blocking = [item for item in findings if item["severity"] == "block"]
+    return {
+        "ok": not blocking,
+        "code": blocking[0]["code"] if blocking else "",
+        "findings": findings,
+        "payload": {},
+    }
+
+
+def _merge_problems(
+    result: Mapping[str, Any], problems: Iterable[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """把机器事实的读取缺口并进题面结果：**保留原 payload**，错误码排最前。"""
+    extra = [dict(item) for item in problems if isinstance(item, Mapping)]
+    if not extra:
+        return dict(result)
+    merged = extra + list(result.get("findings") or [])
+    blocking = [item for item in merged if item["severity"] == "block"]
+    return {
+        "ok": not blocking,
+        "code": blocking[0]["code"] if blocking else "",
+        "findings": merged,
+        "payload": dict(result.get("payload") or {}),
+    }
+
+
+# --------------------------------------------------------------------------- #
+# ARCH：四类遗漏候选（机器先算）
+# --------------------------------------------------------------------------- #
+
+
+def _entry_module(invoke: Any) -> str | None:
+    """入口 ``invoke`` 里的 ``codist.<module>`` 模块名；不是这种命令返回 ``None``。"""
+    if not isinstance(invoke, str):
+        return None
+    tokens = invoke.split()
+    if len(tokens) < 3 or tokens[0] != "{python}" or tokens[1] != "-m":
+        return None
+    module = tokens[2]
+    if not module.startswith("codist."):
+        return None
+    return module.rsplit(".", 1)[-1]
+
+
+def _produced(block: Mapping[str, Any], module: str) -> bool:
+    """图纸里是否有任务声明生产 ``src/codist/<module>.py``（入口生产者）。"""
+    target = f"src/codist/{module}.py"
+    for task in block.get("tasks") or []:
+        if not isinstance(task, Mapping):
+            continue
+        declarations = task.get("declarations")
+        created = declarations.get("created") if isinstance(declarations, Mapping) else None
+        for item in created or []:
+            if isinstance(item, Mapping):
+                path = item.get("path")
+                if isinstance(path, str) and path.replace("\\", "/") == target:
+                    return True
+        for item in task.get("deliverables") or []:
+            if isinstance(item, Mapping):
+                name = item.get("name")
+                if isinstance(name, str) and name.replace("\\", "/") == target:
+                    return True
+    return False
+
+
+def arch_omission_candidates(
+    prd_block: Any, arch_block: Any, drawings: Iterable[Any] = (),
+) -> list[dict[str, Any]]:
+    """ARCH 的四类遗漏候选：REQ 无组件 / 组件无层 / 技术项缺决定 / 入口无生产者。"""
+    candidates: list[dict[str, Any]] = []
+    prd_block = prd_block if isinstance(prd_block, Mapping) else {}
+    arch_block = arch_block if isinstance(arch_block, Mapping) else {}
+    req_ids = sorted({
+        item.get("req_id") for item in prd_block.get("requirements") or []
+        if isinstance(item, Mapping) and isinstance(item.get("req_id"), str)
+    })
+    components = [
+        item for item in arch_block.get("components") or [] if isinstance(item, Mapping)
+    ]
+    covered: set[str] = set()
+    for component in components:
+        for req in component.get("req_refs") or []:
+            if isinstance(req, str):
+                covered.add(req)
+    for req in req_ids:
+        if req not in covered:
+            candidates.append({
+                "kind": "req_without_component",
+                "subject": req,
+                "detail": f"{req} 没有被任何 ARCH 组件承载",
+            })
+    modules = [
+        item for item in arch_block.get("modules") or [] if isinstance(item, Mapping)
+    ]
+    served = {module.get("component") for module in modules}
+    for component in components:
+        identifier = component.get("id")
+        if isinstance(identifier, str) and identifier not in served:
+            candidates.append({
+                "kind": "component_without_layer",
+                "subject": identifier,
+                "detail": f"组件 {identifier} 没有任何模块落层（无层归属）",
+            })
+    for item in arch_block.get("technology") or []:
+        if not isinstance(item, Mapping) or item.get("na") is True:
+            continue
+        decision = item.get("decision")
+        point = item.get("point")
+        if isinstance(point, str) and (
+            not isinstance(decision, str) or not decision.strip()
+        ):
+            candidates.append({
+                "kind": "tech_without_decision",
+                "subject": point,
+                "detail": f"技术项 {point} 既没有 decision 也没有 na:true",
+            })
+    for block in drawings or ():
+        if not isinstance(block, Mapping):
+            continue
+        drawing_id = block.get("drawing_id")
+        architecture = block.get("architecture")
+        entrypoints = (
+            architecture.get("entrypoints") if isinstance(architecture, Mapping) else None
+        )
+        for entry in entrypoints or []:
+            if not isinstance(entry, Mapping):
+                continue
+            if entry.get("kind") not in (None, "cli"):
+                continue
+            module = _entry_module(entry.get("invoke"))
+            if module is None or _produced(block, module):
+                continue
+            identifier = entry.get("id") if isinstance(entry.get("id"), str) else "?"
+            candidates.append({
+                "kind": "entrypoint_without_producer",
+                "subject": f"{identifier}@{drawing_id}",
+                "detail": f"入口 {identifier} 的模块 codist.{module} 没有任务生产",
+            })
+    return sorted(candidates, key=lambda item: (item["kind"], item["subject"]))
+
+
+def arch_candidates(root: str | Path) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
+    """从注册事实算 ARCH 候选集；读不到事实时返回读取缺口（fail-closed）。"""
+    plan = _plan(root)
+    prd_pin = _plan_pin(plan, "prd")
+    arch_pin = _plan_pin(plan, "arch")
+    if prd_pin is None or arch_pin is None:
+        return [], [review_rubric.finding(
+            "E_RUBRIC_FACTS_UNREADABLE", str(PLAN_PATH),
+            "计划缺 prd/arch pin：算不出 ARCH 遗漏候选，不得凭模型编造",
+        )]
+    prd_block = _prd_machine(root, *prd_pin)
+    arch_block = _arch_block(root, *arch_pin)
+    if prd_block is None or arch_block is None:
+        return [], [review_rubric.finding(
+            "E_RUBRIC_FACTS_UNREADABLE", "arch/",
+            f"已注册 PRD {prd_pin[0]} rev{prd_pin[1]} 或 ARCH {arch_pin[0]} "
+            f"rev{arch_pin[1]} 读不到：候选集无法计算",
+        )]
+    drawings, drawing_problems = _latest_drawings(root)
+    if drawing_problems:
+        return [], drawing_problems
+    candidates = arch_omission_candidates(prd_block, arch_block, drawings)
+    return candidates, []
+
+
+def check_arch_review(root: str | Path, report: Any) -> dict[str, Any]:
+    """ARCH 评审的 service 入口：候选集机器先算，双线/判级/fundamental 在 rubric。"""
+    candidates, problems = arch_candidates(root)
+    result = review_rubric.arch_review(report, candidates)
+    result["payload"]["machine_candidates"] = candidates
+    return _merge_problems(result, problems)
+
+
+# --------------------------------------------------------------------------- #
+# 里程碑：to_state 可证性（只读评估，不跑 codist.closure check）
+# --------------------------------------------------------------------------- #
+
+
+def milestone_to_state(
+    plan: Mapping[str, Any], prd: Any, drawings: Iterable[Any],
+    milestone: str | None = None, deferred: Any = None,
+) -> dict[str, Any]:
+    """``to_state`` 可证性：用 :func:`codist.closure_model.l0_closure` 只读算 gap。
+
+    **不跑** ``codist.closure check``（那会写真实账本，见 DRW-0016 §5）。
+    """
+    value = milestone if isinstance(milestone, str) and milestone else plan.get("milestone")
+    mapping = plan.get("requirement_milestone")
+    if not isinstance(value, str) or not value:
+        return {
+            "provable": False, "milestone": value, "problems": [],
+            "gaps": [{"gap": True, "detail": "计划里没有 milestone：to_state 无从证明"}],
+            "blocking": [{"gap": True, "detail": "计划里没有 milestone"}],
+        }
+    if not isinstance(mapping, Mapping):
+        return {
+            "provable": False, "milestone": value, "problems": [],
+            "gaps": [{"gap": True, "detail": "计划缺 requirement_milestone"}],
+            "blocking": [{"gap": True, "detail": "计划缺 requirement_milestone"}],
+        }
+    plan_view = {"milestone": value, "requirement_milestone": mapping}
+    try:
+        gaps = closure_model.l0_closure(
+            plan_view, prd if isinstance(prd, Mapping) else {},
+            [item for item in drawings or () if isinstance(item, Mapping)],
+            deferred if isinstance(deferred, Mapping) else {},
+        )
+    except (ValueError, TypeError) as exc:
+        return {
+            "provable": False, "milestone": value, "problems": [],
+            "gaps": [{"gap": True, "detail": f"覆盖评估失败：{exc}"}],
+            "blocking": [{"gap": True, "detail": f"覆盖评估失败：{exc}"}],
+        }
+    blocking = [item for item in gaps if item.get("gap")]
+    return {
+        "provable": not blocking,
+        "milestone": value,
+        "gaps": gaps,
+        "blocking": blocking,
+        "problems": [],
+    }
+
+
+def _unprovable(
+    problems: Iterable[Mapping[str, Any]], milestone: str | None,
+) -> dict[str, Any]:
+    """事实读不到时的统一形状：``problems`` 保留结构化码/路径/fix，gap 只是投影。"""
+    items = [dict(item) for item in problems if isinstance(item, Mapping)]
+    gaps = [
+        {"gap": True, "detail": str(item.get("message", ""))} for item in items
+    ]
+    return {
+        "provable": False, "milestone": milestone,
+        "gaps": gaps, "blocking": gaps, "problems": items,
+    }
+
+
+def milestone_to_state_from_root(
+    root: str | Path, milestone: str | None = None,
+) -> dict[str, Any]:
+    """从注册事实（计划 + 已注册 PRD 快照 + 已注册图纸快照）算 to_state 可证性。"""
+    plan = _plan(root)
+    if not plan:
+        return _unprovable([_facts_problem(
+            str(PLAN_PATH), "计划读不了：to_state 无从证明",
+        )], milestone)
+    pin = _plan_pin(plan, "prd")
+    if pin is None:
+        return _unprovable([_facts_problem(
+            str(PLAN_PATH), "计划缺 prd pin：读不到已注册 PRD",
+        )], milestone)
+    if not isinstance(plan.get("requirement_milestone"), Mapping):
+        return _unprovable([_facts_problem(
+            str(PLAN_PATH), "计划缺 requirement_milestone 对象：覆盖评估算不出",
+        )], milestone)
+    prd_block = _prd_machine(root, *pin)
+    if prd_block is None:
+        return _unprovable([_facts_problem(
+            f"prd/{pin[0]}.rev{pin[1]}.json",
+            f"已注册 PRD {pin[0]} rev{pin[1]} 读不到",
+        )], milestone)
+    drawings, problems = _latest_drawings(root)
+    if problems:
+        return _unprovable(problems, milestone)
+    return milestone_to_state(plan, prd_block, drawings, milestone)
+
+
+# --------------------------------------------------------------------------- #
+# 图纸：scope 的 AC 与四问接线
+# --------------------------------------------------------------------------- #
+
+
+def drawing_ac_refs(drawing_block: Any) -> list[str]:
+    """图纸 ``scope.ac_refs``（评审必须逐条覆盖的 AC 集合）。"""
+    scope = drawing_block.get("scope") if isinstance(drawing_block, Mapping) else None
+    refs = scope.get("ac_refs") if isinstance(scope, Mapping) else None
+    return sorted({item for item in refs or [] if isinstance(item, str)})
+
+
+def check_drawing_review(
+    report: Any, drawing_block: Any = None, *,
+    arch: Any = None, sandbox: bool = False,
+) -> dict[str, Any]:
+    """图纸四问的 service 入口：AC 集合从图纸 scope 读，判定在 rubric。"""
+    return review_rubric.drawing_four(
+        report, drawing_block, ac_refs=drawing_ac_refs(drawing_block),
+        sandbox=sandbox, arch=arch,
+    )

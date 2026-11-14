@@ -1,0 +1,15 @@
+test_c1 (tests.test_m6_review.PrdDelta.test_c1)
+c1：delta 报告缺 diff 段被拒。 ... ok
+test_c2 (tests.test_m6_review.PrdDelta.test_c2)
+c2：删除 REQ 未给图纸/代码/ARCH 三处下游处置被拒。 ... ok
+test_c3 (tests.test_m6_review.PrdDelta.test_c3)
+c3：报告声明的档位与账本事实不符被拒。 ... ok
+test_c4 (tests.test_m6_review.PrdDelta.test_c4)
+c4：出口与档位不匹配（已开工却只给“改架构”）被拒。 ... ok
+test_c5 (tests.test_m6_review.PrdDelta.test_c5)
+c5：合法 delta（有上一版、档位与出口匹配）通过。 ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.538s
+
+OK
