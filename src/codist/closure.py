@@ -252,21 +252,168 @@ def _is_closure_run(argv: Sequence[str]) -> bool:
 
 _DRAWING_MUTATORS = frozenset({"amend", "close", "reopen"})
 
+#: 写命令白名单：``(模块, 子命令)`` → 这条命令会写账本或写工作树。
+#:
+#: 为什么写命令**一律**隔离：``_run_command`` 用真实退出码判证据，而写命令在真实
+#: 仓库根上跑会把证据变成副作用——追加一条 ``prd.resigned`` / ``milestone.closed``、
+#: 改写 ``drawings/REGISTRY.json``、往 ``reviews/`` / note inbox 落报告。判据必须只读
+#: 真实仓库，写操作只能在整仓临时副本里发生；隔离与否不能再看 ``--root`` 是不是
+#: 夹具，否则缺 ``--root`` 的命令（cwd 就是真实根）正好绕过保护
+#: （``DRW-0016/T02/C-04``）。只读命令**不**进这张表：换根会改变它们读到的树。
+_WRITE_COMMANDS: frozenset[tuple[str, str]] = frozenset({
+    ("codist", "init"),
+    ("codist.__main__", "init"),
+    ("codist.prd", "confirm"),
+    ("codist.prd", "register"),
+    ("codist.arch", "register"),
+    ("codist.arch", "rebuild"),
+    ("codist.milestones", "confirm"),
+    ("codist.closure", "confirm"),
+    ("codist.sources", "init"),
+    ("codist.ledger", "recover"),
+    ("codist.drawing", "registry"),
+    ("codist.review", "run"),
+    ("codist.review", "request"),
+    ("codist.review", "tick"),
+    ("codist.review", "argue"),
+    ("codist.review", "waive"),
+    ("codist.flow", "dispatch"),
+    ("codist.flow", "note"),
+    ("codist.review_placeholder", "wake"),
+})
+
+#: 只有带这些开关才写盘的命令；不带开关是只读预览（``claims init`` 只在
+#: ``--write`` 时保存 claims.json，见 ``claims.py:77``）。
+_WRITE_ONLY_WITH_FLAGS: Mapping[tuple[str, str], frozenset[str]] = {
+    ("codist.claims", "init"): frozenset({"--write"}),
+}
+
+#: 没有子命令、靠开关决定写不写的入口：``codist.plan`` 裸跑会写
+#: ``docs/PROGRESS.md``，只有 ``--check`` / ``--stdout`` 是只读形态。
+_WRITE_UNLESS_FLAGS: Mapping[str, frozenset[str]] = {
+    "codist.plan": frozenset({"--check", "--stdout"}),
+}
+
+#: 上表中带这些开关时**不写盘**的只读形态；带开关时必须不隔离。
+#: 只覆盖有显式 ``--check`` / ``--dry-run`` 的两个重建入口，别的写命令没有只读形态。
+_READ_ONLY_FORMS: Mapping[tuple[str, str], frozenset[str]] = {
+    ("codist.arch", "rebuild"): frozenset({"--dry-run"}),
+    ("codist.drawing", "registry"): frozenset({"--check"}),
+}
+
+
+def _command_key(argv: Sequence[str]) -> tuple[str, str]:
+    """归一化 ``(模块, 子命令)``。
+
+    统一入口 ``{python} -m codist prd confirm …`` 会转发到 ``codist.prd``
+    （``__main__.FORWARD``），与 ``{python} -m codist.prd confirm …`` 是同一个写命令；
+    只看 ``argv[2:4]`` 会把前者误判成 ``("codist", "prd")`` 而漏隔离。``FORWARD``
+    是转发表的单一权威，这里复用它，不另抄一张模块映射。
+
+    子命令位置也不能假定是 ``argv[2]``/``argv[3]``：``codist.sources`` 与
+    ``codist.milestones`` 把 ``--root`` 等选项放在**位置参数之前**，argparse 接受
+    ``-m codist.sources --root . init``。这两个模块按“跳过选项及其取值”找第一个
+    位置参数；其余模块的选项都挂在子解析器上，子命令必定是模块后的第一个 token。
+    """
+    if len(argv) < 3:
+        return "", ""
+    module = argv[2]
+    offset = 3
+    if module in ("codist", "codist.__main__"):
+        from .__main__ import FORWARD
+
+        forwarded = FORWARD.get(argv[3] if len(argv) > 3 else "")
+        if forwarded is not None:
+            module = forwarded[0]
+            offset = 4
+    return module, _positional_command(module, argv, offset)
+
+
+#: 位置参数之前可以出现、且**带取值**的长选项（argparse 的 ``--opt value`` 形态）。
+#: 只有把选项放在位置参数之前的模块需要；用于在 ``_command_key`` 里跳过它们。
+_VALUE_OPTIONS: Mapping[str, frozenset[str]] = {
+    "codist.sources": frozenset({"--root", "--project", "--prd", "--baseline"}),
+    "codist.milestones": frozenset({"--root", "--prd", "--now"}),
+}
+
+
+def _flag_match(token: str, option: str) -> bool:
+    """``token`` 是否是 ``option`` 的 argparse 前缀写法（如 ``--w`` for ``--write``）。
+
+    argparse 默认接受**无歧义前缀**；只做前缀匹配，判不清时按命中处理（宁可多隔离
+    一次，也不让写命令漏网）。``--`` 开头的取值 token（``--root=x``）由调用方另判。
+    """
+    if token == option:
+        return True
+    if not token.startswith("--"):
+        return False
+    return len(token) >= 3 and option.startswith(token)
+
+
+def _flag_present(argv: Sequence[str], option: str) -> bool:
+    """``option``（含 argparse 缩写形态、``=`` 形态）是否出现在 argv 里。"""
+    for token in argv:
+        name = token.split("=", 1)[0]
+        if _flag_match(name, option):
+            return True
+    return False
+
+
+def _option_value(argv: Sequence[str], option: str) -> str | None:
+    """取 ``option`` 的最后一个值（支持 ``--opt v`` / ``--opt=v`` / ``--op=v``）。"""
+    value: str | None = None
+    for index, token in enumerate(argv):
+        name, has_value, inline = token.partition("=")
+        if not _flag_match(name, option):
+            continue
+        if has_value:
+            value = inline
+        elif index + 1 < len(argv):
+            value = argv[index + 1]
+    return value
+
+
+def _positional_command(module: str, argv: Sequence[str], offset: int) -> str:
+    """取模块后的第一个位置参数；仅对 :data:`_VALUE_OPTIONS` 里的模块跳选项取值。"""
+    if offset >= len(argv):
+        return ""
+    value_options = _VALUE_OPTIONS.get(module)
+    if value_options is None:
+        return argv[offset]
+    index = offset
+    while index < len(argv):
+        token = argv[index]
+        if token.startswith("-"):
+            name = token.split("=", 1)[0]
+            takes_value = any(_flag_match(name, item) for item in value_options)
+            index += 2 if takes_value and "=" not in token else 1
+            continue
+        return token
+    return ""
+
+
+def _is_write_command(argv: Sequence[str]) -> bool:
+    """``(模块, 子命令)`` 是否落在写命令白名单里（只读形态不算）。"""
+    key = _command_key(argv)
+    if key in _WRITE_ONLY_WITH_FLAGS:
+        return any(_flag_present(argv, flag) for flag in _WRITE_ONLY_WITH_FLAGS[key])
+    if key in _WRITE_COMMANDS:
+        read_only = _READ_ONLY_FORMS.get(key)
+        return read_only is None or not any(
+            _flag_present(argv, flag) for flag in read_only)
+    always_write = _WRITE_UNLESS_FLAGS.get(key[0])
+    if always_write is not None:
+        return not any(_flag_present(argv, flag) for flag in always_write)
+    return False
+
 
 def _root_argument(argv: Sequence[str]) -> str | None:
     """取 ``--root`` 的最后一个值（argparse 以最后一次为准）。
 
-    同时接受 ``--root PATH`` 与 ``--root=PATH``；没有 ``--root``、或 ``--root``
-    后面没有值时返回 ``None``（按“不隔离”处理，fail-closed）。
+    同时接受 ``--root PATH``、``--root=PATH`` 与 argparse 的无歧义前缀
+    （``--ro PATH``）；没有 ``--root``、或 ``--root`` 后面没有值时返回 ``None``。
     """
-    value: str | None = None
-    for index, token in enumerate(argv):
-        if token == "--root":
-            if index + 1 < len(argv):
-                value = argv[index + 1]
-        elif token.startswith("--root="):
-            value = token.split("=", 1)[1]
-    return value
+    return _option_value(argv, "--root")
 
 
 def _resolve_root_argument(value: str, base: Path) -> Path:
@@ -329,7 +476,8 @@ def _is_self_closure_run(argv: Sequence[str], base: Path) -> bool:
 
 
 def _drawing_root_is_fixture(argv: Sequence[str], base: Path) -> bool:
-    if len(argv) < 5 or argv[2] != "codist.drawing" or argv[3] not in _DRAWING_MUTATORS:
+    module, subcommand = _command_key(argv)
+    if module != "codist.drawing" or subcommand not in _DRAWING_MUTATORS:
         return False
     value = _root_argument(argv)
     if value is None:
@@ -338,32 +486,76 @@ def _drawing_root_is_fixture(argv: Sequence[str], base: Path) -> bool:
 
 
 def _needs_isolation(argv: Sequence[str], root: str | Path | None = None) -> bool:
-    """这条证据命令会不会改工作树；会就放到整仓临时副本里跑。
+    """这条证据命令会不会写账本/工作树；会就放到整仓临时副本里跑。
 
-    既有行为不变：``ledger rotate``（无 ``--root``）与任何带 ``--write`` 的命令
-    都在副本里跑。PRE-M4 决策 (b) 追加：``drawing amend|close|reopen`` 带
-    ``--root`` 且解析后落在 ``tests/fixtures/`` 下时也隔离——否则图纸步骤会把
-    真实夹具写脏。自指判准收窄后追加：``closure confirm`` 带 ``--root`` 且落在
-    ``tests/fixtures/`` 下时同样隔离——它是写入口（追加 ``milestone.closed``、
-    写 ``docs/closure/<m>.json``），异根执行不能再直接改写真实夹具的账本与投影。
+    判据按“命令会不会写”而不是“``--root`` 是不是夹具”：
+
+    - :data:`_WRITE_COMMANDS` / :data:`_WRITE_ONLY_WITH_FLAGS` /
+      :data:`_WRITE_UNLESS_FLAGS` 里的写命令一律隔离，不论有没有 ``--root``——缺
+      ``--root`` 时 cwd 就是真实仓库根，正是 ``DRW-0016/T02/C-04``
+      （``prd confirm --resign``）写脏真实账本的路径；
+    - 统一入口 ``-m codist <子命令>`` 先按 ``__main__.FORWARD`` 归一化，再查同一张表；
+    - 任何带 ``--write`` 的命令仍隔离（``plan --write`` / ``sources baseline --write`` 等）；
+    - 无 ``--root`` 的 ``ledger rotate`` 仍隔离（PRE-M4 既有判据，保留不动）；
+    - ``drawing amend|close|reopen`` 保留原有夹具根判据（本任务书要求“原有夹具判定
+      保留”），fixture 之外的行为不变，既有用例因此不受影响；
+    - 同根 ``closure`` 命令在 :func:`_run_command` 里更早被判成自指（``self_skipped``，
+      不执行），永远走不到隔离，这里返回 ``False``，两个判据不重叠。
+
+    另：``drawing check`` 缺省 ``--stage full`` 是隐藏的写入口（``_commit`` 写事件/制品/
+    registry），但既有测试把 ``_needs_isolation(drawing check)`` 锁成 False；该形态由
+    :func:`_needs_isolation_for_execution` 在执行入口补隔离，本函数保持兼容。
+
     ``root`` 是解析相对 ``--root`` 的基准；不传则用进程 cwd
     （CLI 从仓库根运行时两者相同）。
     """
-    if len(argv) < 4 or argv[0] != sys.executable or argv[1] != "-m":
+    if len(argv) < 3 or argv[0] != sys.executable or argv[1] != "-m":
         return False
-    if argv[2] == "codist.ledger" and argv[3] == "rotate" and "--root" not in argv:
-        return True
-    if argv[2] in ("codist", "codist.__main__") and argv[3] == "init":
-        # AC-127 的验收命令 `codist init demo` 会建目录与 OWNERS.json；在真实仓库里
-        # 跑会留下空目录（git 看不见），让 `sources check` 按新项目报 306 个问题。
-        return True
-    if "--write" in argv:
-        return True
+    if _flag_present(argv, "--help") or "-h" in argv:
+        # argparse 在 --help 时直接退出，不写盘；不为一个帮助文本复制整仓。
+        return False
     base = Path(root) if root is not None else Path.cwd()
-    if argv[2] == "codist.closure" and argv[3] == "confirm":
-        value = _root_argument(argv)
-        return value is not None and _under_fixtures(value, base)
-    return _drawing_root_is_fixture(argv, base)
+    if _is_self_closure_run(argv, base):
+        # 同根收口命令由 _run_command 先判自指跳过（不再执行一次收口本身）；
+        # 它不会写盘，也不该再复制一份仓库。
+        return False
+    module, subcommand = _command_key(argv)
+    if module == "codist.ledger" and subcommand == "rotate" and not _flag_present(
+        argv, "--root"
+    ):
+        return True
+    if _flag_present(argv, "--write"):
+        return True
+    if module == "codist.drawing" and subcommand in _DRAWING_MUTATORS:
+        return _drawing_root_is_fixture(argv, base)
+    return _is_write_command(argv)
+
+
+def _drawing_check_writes(argv: Sequence[str]) -> bool:
+    """``drawing check`` 是否处于写盘形态（缺省 / ``--stage full``）。
+
+    ``drawing.py:990`` 在 ``stage == "full"`` 成功校验后 ``_commit``：写 ``drawing.validated``
+    事件、制品与 registry。只有 ``--stage list`` 是确认前自检、不写盘。
+    """
+    module, subcommand = _command_key(argv)
+    if module != "codist.drawing" or subcommand != "check":
+        return False
+    # argparse 以最后一次 --stage 为准，且接受唯一前缀（--sta full）；缺省是 full。
+    return _option_value(argv, "--stage") != "list"
+
+
+def _needs_isolation_for_execution(
+    argv: Sequence[str], root: str | Path | None = None
+) -> bool:
+    """``_run_command`` 的实际隔离判据：在 ``_needs_isolation`` 之上补执行面写形态。
+
+    ``drawing check`` 的 full 形态是既有谓词接口锁住的兼容边界：既有测试要求
+    ``_needs_isolation(drawing check) == False``，硬规矩又不许改既有测试，所以
+    在真正执行前追加这一条——单元谓词保持兼容，真实证据仍不会写脏工作树。
+    """
+    if _flag_present(argv, "--help") or "-h" in argv:
+        return False
+    return _needs_isolation(argv, root) or _drawing_check_writes(argv)
 
 
 def _map_path_token(token: str, root: Path, run_root: Path) -> str:
@@ -386,12 +578,16 @@ def _map_path_token(token: str, root: Path, run_root: Path) -> str:
 def _remap_isolated_argv(
     argv: Sequence[str], root: Path, run_root: Path
 ) -> list[str]:
-    """隔离执行前把 argv 里的原仓库绝对路径映射到副本。"""
+    """隔离执行前把 argv 里的原仓库绝对路径映射到副本。
+
+    ``--root=PATH`` 与 argparse 前缀写法（``--ro=PATH``）都要映射：只看
+    ``--root=`` 会让 ``--ro=<绝对夹具根>`` 指回真实工作树。
+    """
     result: list[str] = []
     for token in argv:
-        if token.startswith("--root="):
-            value = token.split("=", 1)[1]
-            result.append("--root=" + _map_path_token(value, root, run_root))
+        if token.startswith("--") and "=" in token:
+            name, value = token.split("=", 1)
+            result.append(name + "=" + _map_path_token(value, root, run_root))
         else:
             result.append(_map_path_token(token, root, run_root))
     return result
@@ -490,7 +686,7 @@ def _run_command(item: Mapping[str, Any], root: Path, state: dict[str, Any],
         if cache is not None and key is not None:
             cache[key] = result
         return result
-    isolated = _needs_isolation(argv, root)
+    isolated = _needs_isolation_for_execution(argv, root)
     run_root = _isolated_root(root, state) if isolated else root
     if isolated:
         # 只切 cwd 不够：绝对 --root / 绝对图纸路径仍会指回真实工作树。
