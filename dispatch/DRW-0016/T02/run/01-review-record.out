@@ -1,0 +1,13 @@
+test_c1_complete_record_accepted (tests.test_audit_fixes.ReviewRecord.test_c1_complete_record_accepted) ... ok
+test_c2_stub_record_rejected (tests.test_audit_fixes.ReviewRecord.test_c2_stub_record_rejected) ... ok
+test_c3_fail_conclusion_not_releasing (tests.test_audit_fixes.ReviewRecord.test_c3_fail_conclusion_not_releasing) ... ok
+test_c4_naive_timestamp_rejected (tests.test_audit_fixes.ReviewRecord.test_c4_naive_timestamp_rejected) ... ok
+test_c5_incomplete_axes_rejected (tests.test_audit_fixes.ReviewRecord.test_c5_incomplete_axes_rejected)
+AC-132/c5：缺 type/mode/stage 任一轴的 ``@1`` 报告不得放行。 ... ok
+test_c6_pass_with_notes_registrable (tests.test_audit_fixes.ReviewRecord.test_c6_pass_with_notes_registrable)
+AC-132/c6：合法 ``@2``（三轴、input 绑定、coverage 齐全且未 stale）的 ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.441s
+
+OK

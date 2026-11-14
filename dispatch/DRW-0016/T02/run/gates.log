@@ -1,0 +1,20 @@
+ANNOTATION base=dispatch/DRW-0016/T02; out paths below are relative to base; env PYTHONPATH=src PYTHONIOENCODING=utf-8 PYTHONUTF8=1
+ANNOTATION append-only: every non-ANNOTATION line is written by run_gates.py with the process exit code and the sha256 of the output file
+ANNOTATION C-04（11 行）只在仓库副本里跑：它会往账本追加 prd.resigned 并改写夹具；复制时排除 .git 与 __pycache__，路径相对副本根，等价同一条命令
+01 review-record exit=0 out=run/01-review-record.out sha256=c6fda378dce85b03941d67bb09ce0fbeca8b69c1d96d2e2f7a1559165982a0aa cmd=py -m unittest tests.test_audit_fixes.ReviewRecord -v
+02 sign-identity exit=0 out=run/02-sign-identity.out sha256=b9a17af188c761516653df568d23957c0bb8118c737b6661907085c477e2c9a2 cmd=py -m unittest tests.test_audit_fixes.SignIdentity -v
+03 probe exit=0 out=run/03-probe.out sha256=420c1faa0524e694954f2ae302429759db3820ccd51a2b90fa15eaabad092fd3 cmd=py -m unittest tests.prd.check_file.negative.probe -v
+04 prd-stage-list exit=0 out=run/04-prd-stage-list.out sha256=63fb15286a8504fbe8910efc59ad15d11d9d8b4eeb0e1ec362669a8571c0b6f5 cmd=py -m codist.prd check prd/PRD-0001.md --stage list
+05 unittest-all exit=0 out=run/05-unittest-all.out sha256=e990a87259d24419e2154da87429672eb35ca017bc7aede628f4074325392b95 cmd=py -m unittest discover -s tests -t .
+06 drawing16 exit=0 out=run/06-drawing16.out sha256=e0ba8b72f361b6f4f71dc78a0b7a570475bdd44e176caad604ba134208475403 cmd=py -m codist.drawing check drawings/DRW-0016.md --stage list
+07 prd exit=0 out=run/07-prd.out sha256=63fb15286a8504fbe8910efc59ad15d11d9d8b4eeb0e1ec362669a8571c0b6f5 cmd=py -m codist.prd check prd/PRD-0001.md
+08 plan exit=0 out=run/08-plan.out sha256=07c32765d121cf8a24fdccce555354e793512db6fb5d0d883ed33d826e7d03b7 cmd=py -m codist.plan --check
+09 claims exit=0 out=run/09-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+10 registry exit=0 out=run/10-registry.out sha256=9c429deb0465a117c08c91fe8ca5be6373709949dced239115fe2b72fec495ff cmd=py -m codist.drawing registry rebuild --check
+11 resign-copy exit=0 out=run/11-resign-copy.out sha256=2bca91281ceb675d5178bff4d6039e4310330f6fb242a692d01605daf1e71876 cwd_copy=C:\Users\cui\AppData\Local\Temp\t02-copy cmd=py -m codist.prd confirm --resign tests/fixtures/audit/resign/PRD-0001.md
+ANNOTATION 11 行是在已经跑过一次 --resign 的副本上产生的（输出为幂等重放「已确认（未改动）」）；11b 是**新鲜副本**上的首次重签，11b 行与 run/11-resign-copy.out 的文件 sha256 以本行为准
+11b resign-copy exit=0 out=run/11-resign-copy.out sha256=f73a949299e145d90a3793c255f3760285bb0b0000d162d1a16db854982ec2b0 cwd_copy=C:\Users\cui\AppData\Local\Temp\t02-copy cmd=py -m codist.prd confirm --resign tests/fixtures/audit/resign/PRD-0001.md
+11idem resign-copy exit=0 out=run/11-resign-copy.idempotent.out sha256=2bca91281ceb675d5178bff4d6039e4310330f6fb242a692d01605daf1e71876 cwd_copy=C:\Users\cui\AppData\Local\Temp\t02-copy cmd=py -m codist.prd confirm --resign tests/fixtures/audit/resign/PRD-0001.md
+ANNOTATION 评审 r1 后：c6 补 P2 债清单持久化断言（validate_p2 + open_p2），重跑 01/05；01/05 以本行之后的记录为准。11 行所指输出已被 11b 覆盖，同一条命令在同一副本上的幂等重放保存在 run/11-resign-copy.idempotent.out（sha256=2bca91…，与 11 行相同），11 行据此可复核；C-04 的收据以 11b 为准
+01 review-record exit=0 out=run/01-review-record.out sha256=1baf2de25280dc53230b244ac4f9c1996016767e499025b6a39a1f865858b510 cmd=py -m unittest tests.test_audit_fixes.ReviewRecord -v
+05 unittest-all exit=0 out=run/05-unittest-all.out sha256=180f290f5045525acad030d01f598100f80a3d0d38fe302215adf9d616a5c243 cmd=py -m unittest discover -s tests -t .

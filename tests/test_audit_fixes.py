@@ -231,6 +231,160 @@ class ReviewRecord(unittest.TestCase):
         self.assertIn("E_REVIEW_TIMESTAMP", result.stdout, _detail(result))
         self.assertEqual(events, [], "时点判不了时不得放行注册")
 
+    #: 历史 ``codist/review@1`` 报告的真实形状（``reviews/DRW-0017.rev1.review.r1.json``）：
+    #: 10 个字段，**没有** type/mode/stage 三轴，``reviewer`` 只有 model/effort/independent
+    #: （没有身份），也没有被评对象的 ``scope`` 摘要。三轴与 input/coverage 是
+    #: ``codist/review@2`` 才要求的报告契约（REQ-130）。
+    def _v1_report(self, **overrides: object) -> dict:
+        record: dict = {
+            "schema": "codist/review@1",
+            "artifact": {"kind": "arch", "id": "ARCH-0001", "rev": 1,
+                         "hash": self.DIGEST},
+            "conclusion": "pass",
+            "reviewer": {"model": "gpt-6-astra", "effort": "high",
+                         "independent": True},
+            "at": TZ_AT,
+            "verdict_reason": "历史报告：只有结论，没有三轴与范围摘要",
+            "counts": {"p0": 0, "p1": 0, "p2": 0, "p3": 0},
+            "findings": [],
+        }
+        record.update(overrides)
+        return record
+
+    def test_c5_incomplete_axes_rejected(self) -> None:
+        """AC-132/c5：缺 type/mode/stage 任一轴的 ``@1`` 报告不得放行。
+
+        断言面与 c1…c4 同一处——真实 ``codist.arch register`` 注册门（``require_record``）：
+
+        - ``codist/review@1`` 的历史报告没有任何三轴（也没有 ``scope`` / reviewer 身份），
+          必须被拒、点名拒绝码 ``E_REVIEW_RECORD_INCOMPLETE``，且不落 ``arch.registered``；
+        - 把三轴逐字补上（``type`` / ``mode`` / ``stage`` 各给合法值）**也不能**把一份
+          ``@1`` 报告变成放行依据：仍然退 2、仍然没有事件。这正是 c5 要否掉的
+          「缺轴 / 只补声明就能过」两条捷径。
+
+        边界（收据「未证明事项」同文）：三轴**字段级**校验（机器算出的 mode/stage 与报告声明
+        比对、``@2`` 缺轴即拒）属 ``codist/review@2`` 报告契约，落在 T08 的
+        ``review_schema``/``review_checks``；本方法锁的是注册门当下可判的那一半——
+        ``@1`` 报告不得放行。不得把本方法读成「@2 缺轴已被实现拒绝」。
+        """
+        legacy = self._v1_report()
+        for axis in ("type", "mode", "stage"):
+            self.assertNotIn(axis, legacy, f"@1 报告的夹具本身不得带 {axis} 轴")
+
+        result, events = self._gate(legacy)
+        self.assertEqual(result.returncode, 2, _detail(result))
+        self.assertIn("E_REVIEW_RECORD_INCOMPLETE", result.stdout, _detail(result))
+        self.assertEqual(events, [], "@1 报告不得作为放行依据")
+
+        # 直接走同一判据：三轴缺失的 @1 记录不可核（不是靠文案判的）。
+        direct = review_placeholder.validate_review_record(legacy)
+        self.assertTrue(direct, "缺三轴的 @1 报告必须判不可核")
+        self.assertIn("E_REVIEW_RECORD_INCOMPLETE",
+                      [item["code"] for item in direct])
+
+        # 只补三轴声明不改结果：@1 报告仍不得放行（缺项不是只有三轴这一项）。
+        signed = self._v1_report(type="arch", mode="baseline", stage="S3")
+        self.assertEqual((signed["type"], signed["mode"], signed["stage"]),
+                         ("arch", "baseline", "S3"))
+        result2, events2 = self._gate(signed)
+        self.assertEqual(result2.returncode, 2, _detail(result2))
+        self.assertIn("E_REVIEW_RECORD_INCOMPLETE", result2.stdout, _detail(result2))
+        self.assertEqual(events2, [], "给 @1 报告补三轴声明不得变成放行依据")
+
+    def test_c6_pass_with_notes_registrable(self) -> None:
+        """AC-132/c6：合法 ``@2``（三轴、input 绑定、coverage 齐全且未 stale）的
+        ``pass-with-notes`` 必须可注册，其 P2 findings 转收口债。
+
+        用同一处真实注册门断言四件事：
+
+        1. 合法 @2 的 ``pass-with-notes`` 能过门：退出 0，并落一条 ``arch.registered``；
+        2. 记录只要还有**未关闭的 P1**，同一份 ``pass-with-notes`` 就不得放行
+           （``E_REVIEW_NOT_PASSING``，无事件）——「合法」包含「阻塞项已清」；
+        3. P2 finding 能落成 ``codist/review-debt@1`` 条目（形状过 ``review_debt`` 的
+           键集与状态闭集，owner/due 随条目带出），即 P2 转收口债而不是无债放行；
+        4. 断言的是账本副作用（``arch.registered`` 事件），不是文案。
+        """
+        p2 = {
+            "id": "F-01",
+            "fid": "1a2b3c4d",
+            "severity": "p2",
+            "status": "open",
+            "code": "E_REVIEW_NOTE",
+            "object": {"kind": "arch", "id": "ARCH-0001"},
+            "locus": {"section": "modules"},
+            "message": "review_placeholder 的模块职责描述与 ARCH 的层级表述不一致",
+            "evidence": "ARCH-0001 modules[review_placeholder].layer = service",
+        }
+
+        def v2(issues: list[dict]) -> dict:
+            """一份合法 ``codist/review@2`` 报告（三轴 + input 绑定 + coverage）。"""
+            record = _review_record(
+                "arch", "ARCH-0001", 1, self.DIGEST, conclusion="pass-with-notes")
+            record.update({
+                "schema": "codist/review@2",
+                "review_id": "ARCH-0001.rev1.r1",
+                "type": "arch",
+                "mode": "baseline",
+                "stage": "S3",
+                "round": 1,
+                "input": {"combined_sha256": "a" * 64, "materials": []},
+                "coverage": {"anchors": [], "reqs": ["REQ-01"], "acs": ["AC-01"],
+                             "tasks": [], "machine": [], "lines": []},
+                "findings": list(issues),
+                # ``_open_blocking_issue`` 读的是 ``issues``（现有判据的字段名）；
+                # @2 契约里同一批条目叫 ``findings``，两处同值。
+                "issues": list(issues),
+            })
+            return record
+
+        record = v2([p2])
+        self.assertEqual(review_placeholder.validate_review_record(record), [],
+                         "合法 @2 的 pass-with-notes 必须判可核（未 stale、无 P0/P1）")
+
+        result, events = self._gate(record)
+        self.assertEqual(result.returncode, 0, _detail(result))
+        self.assertEqual([event["type"] for event in events], ["arch.registered"],
+                         "@2 的 pass-with-notes 必须可注册，且只落一条 arch.registered")
+        self.assertEqual(events[0]["payload"]["arch_id"], "ARCH-0001")
+
+        # 合法 = 没有未关闭的 P0/P1：同样的 @2 报告带一条 open p1 时必须拒。
+        blocking = dict(p2, id="F-02", fid="9f8e7d6c", severity="p1")
+        result_block, events_block = self._gate(v2([blocking]))
+        self.assertEqual(result_block.returncode, 2, _detail(result_block))
+        self.assertIn("E_REVIEW_NOT_PASSING", result_block.stdout, _detail(result_block))
+        self.assertEqual(events_block, [], "P1 未清时 pass-with-notes 不得放行注册")
+
+        # P2 findings 转收口债：每条 P2 都落成 review_debt 认得的条目。
+        self.assertEqual([item["severity"] for item in record["findings"]], ["p2"])
+        row = review_placeholder.debt_row(
+            "arch", "ARCH-0001", 1, self.DIGEST,
+            conclusion=record["conclusion"], reviewer=REVIEWER["id"], at=TZ_AT,
+            owner="supervisor", due="2026-12-31", target_milestone="M6",
+            reason=(f"{p2['fid']} {p2['locus']['section']}: {p2['message']}；"
+                    "记录结论是 pass-with-notes，P2 转收口债"),
+        )
+        self.assertEqual(set(row), set(review_debt.ITEM_KEYS))
+        self.assertIn(row["status"], review_debt.STATUSES)
+        self.assertEqual(row["owner"], "supervisor")
+        self.assertEqual(row["due"], "2026-12-31")
+        self.assertEqual(row["artifact"], record["artifact"])
+        self.assertIn("pass-with-notes", row["reason"])
+        self.assertIn(p2["fid"], row["reason"])
+
+        # 收口债清单（reviews/P2-DEBT.json）要能被真实消费者读回：P2 finding 不是只拼了个形状。
+        item = {
+            "id": p2["fid"], "severity": "p2", "status": "open",
+            "owner": "supervisor", "due": "2026-12-31",
+            "artifact": "ARCH-0001.rev1", "summary": p2["message"],
+        }
+        document = {"schema": review_debt.P2_SCHEMA, "items": [item]}
+        self.assertEqual(review_debt.validate_p2(document), [],
+                         "P2 收口债条目必须过 codist/p2-debt@1 的形状判据")
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_json(Path(tmp) / "reviews" / "P2-DEBT.json", document)
+            self.assertEqual(review_debt.open_p2(tmp), [item],
+                             "P2 债必须能被 open_p2 读回（仍未关闭）")
+
 
 class SignIdentity(unittest.TestCase):
     """REQ-109 / AC-133：签名身份必须绑定四角色（真实 CLI + 账本副作用）。"""

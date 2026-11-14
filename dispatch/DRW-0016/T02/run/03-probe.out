@@ -1,0 +1,9 @@
+test_delegated_signature_with_authorization_accepted (tests.prd.check_file.negative.probe.CheckFileNegativeProbe.test_delegated_signature_with_authorization_accepted) ... ok
+test_operator_without_authorization_is_the_only_defect (tests.prd.check_file.negative.probe.CheckFileNegativeProbe.test_operator_without_authorization_is_the_only_defect)
+同一份夹具补上授权来源后即通过：证明拒绝来自身份判据，不是别处连带报错。 ... ok
+test_unauthorized_operator_signature_rejected (tests.prd.check_file.negative.probe.CheckFileNegativeProbe.test_unauthorized_operator_signature_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.356s
+
+OK
