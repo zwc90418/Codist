@@ -1,0 +1,13 @@
+test_c1 (tests.test_m6_review.ReviewEntry.test_c1)
+c1：type=custom 报不支持并非零退出；未知值也不落到默认 type。 ... ok
+test_c2 (tests.test_m6_review.ReviewEntry.test_c2)
+c2：prd / arch / milestones / drawing 四个合法 type 都进入检查。 ... ok
+test_c3 (tests.test_m6_review.ReviewEntry.test_c3)
+c3：评审只读——写制品/账本被拒，越权角色被拒，能力表只有一张。 ... ok
+test_c4 (tests.test_m6_review.ReviewEntry.test_c4)
+c4：skill 里出现的每个命令都真实存在（doctor 无漂移），七个子命令可解析。 ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.605s
+
+OK

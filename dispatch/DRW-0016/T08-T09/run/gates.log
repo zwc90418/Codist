@@ -1,0 +1,71 @@
+91 plan-check exit=1 out=run/91-plan.out sha256=8d765c98e317bef0ce665ac788e03caa523a916fcf7c9e7521ee008ea7a72cb4 cmd=py -m plan --check
+92 claims-check exit=1 out=run/92-claims.out sha256=75b4701db0167d614a8de38512941dc47d44a363985f60413be36553612c3e34 cmd=py -m claims check
+91b plan-check exit=0 out=run/91b-plan.out sha256=684c17438316d28aa2febc78956ebfdaa24c11051793f7e0b94807805fbd683c cmd=py -m codist.plan --check
+92b claims-check exit=0 out=run/92b-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+93 registry-rebuild exit=0 out=run/93-registry.out sha256=ef091cbba6fa89ccd7fdda7423190858df6c33cf4bca0cea62e7429fbda62ba2 cmd=py -m codist.drawing registry rebuild --check
+94 drawing16 exit=0 out=run/94-drawing16.out sha256=9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2 cmd=py -m codist.drawing check drawings/DRW-0016.md
+95 prd-check exit=0 out=run/95-prd.out sha256=33a8d06aae8cab89dd0b47c12e80c632d292872565f9d341acbb0204c39dc38d cmd=py -m codist.prd check prd/PRD-0001.md
+96 review-debt exit=0 out=run/96-review-debt.out sha256=1401df5fa209c90dee6c7a517bfc55b044621a5082b915e9aa31388bdf83ea89 cmd=py -m codist.review_debt check
+97 doctor exit=0 out=run/97-doctor.out sha256=7ce186686c14033011b0eaf97ce8780786dfb4f87c4371a8a6a85b1150f7247d cmd=py -m codist.doctor --skills
+ANNOTATION 91/92 是参数写错的捕获（漏了 codist. 前缀，实际跑成 `py -m plan` / `py -m claims`）；91b/92b 是同一条命令的正确收据，报告以 91b/92b 为准。旧行与旧 .out 保留不改写。
+90 unittest-all exit=0 out=run/90-unittest-all.out sha256=73097d980baae60168ed13289b0eecc338e5e1520ae6add111d8be2ab0a8e3aa cmd=py -m unittest discover -s tests -t .
+98f review-channel exit=0 out=run/98f-review-channel.out sha256=faab301948ac4406dbe63b21cd8c350d956355f0ef26f5c709d0696344fcd41e cmd=py -m unittest tests.test_review_channel
+91f plan-check exit=0 out=run/91f-plan.out sha256=684c17438316d28aa2febc78956ebfdaa24c11051793f7e0b94807805fbd683c cmd=py -m codist.plan --check
+92f claims-check exit=0 out=run/92f-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+93f registry-rebuild exit=0 out=run/93f-registry.out sha256=ef091cbba6fa89ccd7fdda7423190858df6c33cf4bca0cea62e7429fbda62ba2 cmd=py -m codist.drawing registry rebuild --check
+94f drawing16 exit=0 out=run/94f-drawing16.out sha256=9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2 cmd=py -m codist.drawing check drawings/DRW-0016.md
+95f prd-check exit=0 out=run/95f-prd.out sha256=33a8d06aae8cab89dd0b47c12e80c632d292872565f9d341acbb0204c39dc38d cmd=py -m codist.prd check prd/PRD-0001.md
+96f review-debt exit=0 out=run/96f-review-debt.out sha256=1401df5fa209c90dee6c7a517bfc55b044621a5082b915e9aa31388bdf83ea89 cmd=py -m codist.review_debt check
+97f doctor exit=0 out=run/97f-doctor.out sha256=7ce186686c14033011b0eaf97ce8780786dfb4f87c4371a8a6a85b1150f7247d cmd=py -m codist.doctor --skills
+ANNOTATION 90…97 是 r1 自评审前的捕获；代码按 P0/P1/P2 修过后以 90f…98f 为准（98f 是新增的 T02 兼容证据）。旧行与旧 .out 保留不改写。
+90f unittest-all-final exit=0 out=run/90f-unittest-all.out sha256=b45ef57128a66bc410bb7f65f8b593e88dab4424b3944a6f7e05cb4b1c4aee5d cmd=py -m unittest discover -s tests -t .
+91g plan-check exit=0 out=run/91g-plan.out sha256=684c17438316d28aa2febc78956ebfdaa24c11051793f7e0b94807805fbd683c cmd=py -m codist.plan --check
+92g claims-check exit=0 out=run/92g-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+93g registry-rebuild exit=0 out=run/93g-registry.out sha256=ef091cbba6fa89ccd7fdda7423190858df6c33cf4bca0cea62e7429fbda62ba2 cmd=py -m codist.drawing registry rebuild --check
+94g drawing16 exit=0 out=run/94g-drawing16.out sha256=9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2 cmd=py -m codist.drawing check drawings/DRW-0016.md
+95g prd-check exit=0 out=run/95g-prd.out sha256=33a8d06aae8cab89dd0b47c12e80c632d292872565f9d341acbb0204c39dc38d cmd=py -m codist.prd check prd/PRD-0001.md
+96g review-debt exit=0 out=run/96g-review-debt.out sha256=1401df5fa209c90dee6c7a517bfc55b044621a5082b915e9aa31388bdf83ea89 cmd=py -m codist.review_debt check
+97g doctor exit=0 out=run/97g-doctor.out sha256=7ce186686c14033011b0eaf97ce8780786dfb4f87c4371a8a6a85b1150f7247d cmd=py -m codist.doctor --skills
+98g review-channel exit=0 out=run/98g-review-channel.out sha256=fe9a1cabc15725ec5b5cfbf0f427c84d306c0cc3c36f2f236ec258cb526604f9 cmd=py -m unittest tests.test_review_channel
+ANNOTATION 90f…98f 是 r2 复审前的捕获；r2 的 P1/P2 修完后以 90g…98g 为准。旧行与旧 .out 保留不改写。
+90g unittest-all-g exit=0 out=run/90g-unittest-all.out sha256=170725b6f926d60be872a73e4e65510c66767312bbddc1e7809ab0a5da7137c3 cmd=py -m unittest discover -s tests -t .
+91h plan-check exit=0 out=run/91h-plan.out sha256=684c17438316d28aa2febc78956ebfdaa24c11051793f7e0b94807805fbd683c cmd=py -m codist.plan --check
+92h claims-check exit=0 out=run/92h-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+93h registry-rebuild exit=0 out=run/93h-registry.out sha256=ef091cbba6fa89ccd7fdda7423190858df6c33cf4bca0cea62e7429fbda62ba2 cmd=py -m codist.drawing registry rebuild --check
+94h drawing16 exit=0 out=run/94h-drawing16.out sha256=9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2 cmd=py -m codist.drawing check drawings/DRW-0016.md
+95h prd-check exit=0 out=run/95h-prd.out sha256=33a8d06aae8cab89dd0b47c12e80c632d292872565f9d341acbb0204c39dc38d cmd=py -m codist.prd check prd/PRD-0001.md
+96h review-debt exit=0 out=run/96h-review-debt.out sha256=1401df5fa209c90dee6c7a517bfc55b044621a5082b915e9aa31388bdf83ea89 cmd=py -m codist.review_debt check
+97h doctor exit=0 out=run/97h-doctor.out sha256=7ce186686c14033011b0eaf97ce8780786dfb4f87c4371a8a6a85b1150f7247d cmd=py -m codist.doctor --skills
+98h review-channel exit=0 out=run/98h-review-channel.out sha256=64199618f321329d23219f762fb572289ee7d7777e0c7c92bf8be14ede0e3131 cmd=py -m unittest tests.test_review_channel
+ANNOTATION 90g…98g 是 r3 复审前的捕获；r3 的 P1/P2 修完后以 90h…98h 为准。旧行与旧 .out 保留不改写。
+90h unittest-all-h exit=0 out=run/90h-unittest-all.out sha256=036b8a859ec63a56f64be56f18d1ab72389dd1419351be6adc3a28efe143a9b6 cmd=py -m unittest discover -s tests -t .
+91i plan-check exit=0 out=run/91i-plan.out sha256=684c17438316d28aa2febc78956ebfdaa24c11051793f7e0b94807805fbd683c cmd=py -m codist.plan --check
+92i claims-check exit=0 out=run/92i-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+93i registry-rebuild exit=0 out=run/93i-registry.out sha256=ef091cbba6fa89ccd7fdda7423190858df6c33cf4bca0cea62e7429fbda62ba2 cmd=py -m codist.drawing registry rebuild --check
+94i drawing16 exit=0 out=run/94i-drawing16.out sha256=9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2 cmd=py -m codist.drawing check drawings/DRW-0016.md
+95i prd-check exit=0 out=run/95i-prd.out sha256=33a8d06aae8cab89dd0b47c12e80c632d292872565f9d341acbb0204c39dc38d cmd=py -m codist.prd check prd/PRD-0001.md
+96i review-debt exit=0 out=run/96i-review-debt.out sha256=1401df5fa209c90dee6c7a517bfc55b044621a5082b915e9aa31388bdf83ea89 cmd=py -m codist.review_debt check
+97i doctor exit=0 out=run/97i-doctor.out sha256=7ce186686c14033011b0eaf97ce8780786dfb4f87c4371a8a6a85b1150f7247d cmd=py -m codist.doctor --skills
+98i review-channel exit=0 out=run/98i-review-channel.out sha256=2cbb11c888fce4e8dbabc967c95f31004865ca1801f8caf249d3e079316ce6a6 cmd=py -m unittest tests.test_review_channel
+ANNOTATION 90h…98h 是 r4 复审前的捕获；r4 的 P1/P2 修完后以 90i…98i 为准。旧行与旧 .out 保留不改写。
+90i unittest-all-i exit=0 out=run/90i-unittest-all.out sha256=4f1a2f600ef541ba096ee741a0f74c8513d0013e7a71317b428275064c92260a cmd=py -m unittest discover -s tests -t .
+91j plan-check exit=0 out=run/91j-plan.out sha256=684c17438316d28aa2febc78956ebfdaa24c11051793f7e0b94807805fbd683c cmd=py -m codist.plan --check
+92j claims-check exit=0 out=run/92j-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+93j registry-rebuild exit=0 out=run/93j-registry.out sha256=ef091cbba6fa89ccd7fdda7423190858df6c33cf4bca0cea62e7429fbda62ba2 cmd=py -m codist.drawing registry rebuild --check
+94j drawing16 exit=0 out=run/94j-drawing16.out sha256=9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2 cmd=py -m codist.drawing check drawings/DRW-0016.md
+95j prd-check exit=0 out=run/95j-prd.out sha256=33a8d06aae8cab89dd0b47c12e80c632d292872565f9d341acbb0204c39dc38d cmd=py -m codist.prd check prd/PRD-0001.md
+96j review-debt exit=0 out=run/96j-review-debt.out sha256=1401df5fa209c90dee6c7a517bfc55b044621a5082b915e9aa31388bdf83ea89 cmd=py -m codist.review_debt check
+97j doctor exit=0 out=run/97j-doctor.out sha256=7ce186686c14033011b0eaf97ce8780786dfb4f87c4371a8a6a85b1150f7247d cmd=py -m codist.doctor --skills
+98j review-channel exit=0 out=run/98j-review-channel.out sha256=d34b93afbb09e13f750323c0dfdd7bd99b1b67a3b7683a937ccc8ba2df507e79 cmd=py -m unittest tests.test_review_channel
+ANNOTATION 90i…98i 是 r5 复审前的捕获；r5 的 P1/P2 修完后以 90j…98j 为准。旧行与旧 .out 保留不改写。
+90j unittest-all-j exit=0 out=run/90j-unittest-all.out sha256=b96d1989924d77a00262ff5849a80a2bff3b1503f9638b4fde643e2971f8d84c cmd=py -m unittest discover -s tests -t .
+91k plan-check exit=0 out=run/91k-plan.out sha256=684c17438316d28aa2febc78956ebfdaa24c11051793f7e0b94807805fbd683c cmd=py -m codist.plan --check
+92k claims-check exit=0 out=run/92k-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+93k registry-rebuild exit=0 out=run/93k-registry.out sha256=ef091cbba6fa89ccd7fdda7423190858df6c33cf4bca0cea62e7429fbda62ba2 cmd=py -m codist.drawing registry rebuild --check
+94k drawing16 exit=0 out=run/94k-drawing16.out sha256=9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2 cmd=py -m codist.drawing check drawings/DRW-0016.md
+95k prd-check exit=0 out=run/95k-prd.out sha256=33a8d06aae8cab89dd0b47c12e80c632d292872565f9d341acbb0204c39dc38d cmd=py -m codist.prd check prd/PRD-0001.md
+96k review-debt exit=0 out=run/96k-review-debt.out sha256=1401df5fa209c90dee6c7a517bfc55b044621a5082b915e9aa31388bdf83ea89 cmd=py -m codist.review_debt check
+97k doctor exit=0 out=run/97k-doctor.out sha256=7ce186686c14033011b0eaf97ce8780786dfb4f87c4371a8a6a85b1150f7247d cmd=py -m codist.doctor --skills
+98k review-channel exit=0 out=run/98k-review-channel.out sha256=1124209b63ac3526e1f4906d4d6569d3baac3fa5e056fa8760651d1f7d0a40ad cmd=py -m unittest tests.test_review_channel
+ANNOTATION 90j…98j 是 r6 复审前的捕获；r6 的 P1/P2 修完后以 90k…98k 为准。旧行与旧 .out 保留不改写。
+90k unittest-all-k exit=0 out=run/90k-unittest-all.out sha256=937a848451974517b712c7d9bb5b8d955469fe83faa61a9611b594c9c657ba6a cmd=py -m unittest discover -s tests -t .

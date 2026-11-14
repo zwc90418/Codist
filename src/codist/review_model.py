@@ -1,0 +1,423 @@
+"""评审三轴：``type`` × ``mode`` × ``stage`` 由机器从注册事实与账本算出（REQ-128 / T08）。
+
+**一处判定**（``review_model#axes`` / ``#check_axes``）：报告里声明的 ``mode`` /
+``stage`` 永远只是**被核对的声明**，不是判据。机器值只从这些既有入口读：
+
+- ``prd/REGISTRY.json``（``codist.prd_registry.load_registry``）；
+- ``arch/REGISTRY.json``（``codist.arch_snapshot.load_registry``：ARCH 注册投影的
+  既有读取面，仓库里没有单独的 ``arch_registry`` 模块）；
+- ``drawings/REGISTRY.json``（``codist.drawing_registry.load_registry``）；
+- ``docs/plan.milestones.json`` 的 ``milestones[].id`` 顺序（``milestones.PLAN_PATH``）；
+- 账本事件（``codist.ledger_store.Ledger.verified_events``）。
+
+**不新增事件类型**：``mode`` 只看「该制品有没有已注册的上一版」，``stage`` 只按
+``arch.registered`` / ``milestones.confirmed`` / ``drawing.validated`` /
+``task.*`` / ``milestone.closed`` / ``drawing.closed`` 的既有事实推进。
+
+判据函数签名是 ``(root, type, artifact)``：不读墙钟、不写盘、不接受报告里的
+``mode``/``stage`` 作为输入；时钟根本不需要（三轴是注册事实的函数）。
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any, Mapping
+
+from . import review_schema, review_store
+from .ledger_store import Ledger
+from .milestones import PLAN_PATH
+
+#: ``mode`` / ``stage`` 闭集只在 :mod:`codist.review_schema` 定义一次。
+MODES = review_schema.MODES
+STAGES = review_schema.STAGES
+
+#: 本模块会返回的拒绝码（都已在既有码表里登记）。
+CODES = frozenset({
+    "E_FIELD_MISSING",
+    "E_FIELD_OUT_OF_RANGE",
+    "E_SEGMENT_TAMPERED",
+    "E_TYPE_MISMATCH",
+})
+
+#: 评审 type → 制品 kind（``milestones`` 的制品是单文件计划）。
+_KIND_BY_TYPE = {"prd": "prd", "arch": "arch", "drawing": "drawing", "milestones": "milestones"}
+#: 里程碑计划的稳定 id 与 review_store 同一口径。
+PLAN_ID = "PLAN"
+#: 从工作稿/快照路径里认出 ``(kind, id, rev?)``。
+_ARTIFACT_NAME = re.compile(
+    r"(?P<prefix>PRD|ARCH|DRW)-(?P<digits>[0-9]{4,})(?:\.rev(?P<rev>[0-9]+))?\.(?:md|json)\Z"
+)
+#: 每个前缀只对应一种 kind：``prd/`` 里的 ARCH 不会被当成 PRD。
+_PREFIX_KIND = {"PRD": "prd", "ARCH": "arch", "DRW": "drawing"}
+#: 表示“已开工”的既有任务事件（不新增事件类型）。
+_TASK_EVENTS = (
+    "task.activated",
+    "task.completed",
+    "task.accepted",
+    "task.repairing",
+    "task.blocked",
+    "task.unblocked",
+    "task.skipped",
+    "task.resumed",
+)
+
+
+class AxisError(Exception):
+    """三轴算不出来（注册表/账本读不了，或 artifact 认不出 id）。
+
+    ``code`` 必须是已登记的拒绝码；调用方（:func:`check_axes`）原样转成 finding，
+    不把异常抛给 CLI，也**不**退化成“默认 baseline”。
+    """
+
+    def __init__(self, code: str, message: str, *, path: str = "/axes") -> None:
+        if code not in CODES:
+            raise ValueError(f"review_model 不许返回未登记的码：{code}")
+        self.code = code
+        self.path = path
+        self.detail = message
+        super().__init__(message)
+
+
+def _finding(code: str, path: str, message: str) -> dict[str, str]:
+    return review_schema.finding(code, path, message)
+
+
+def identify(artifact_type: Any, artifact: Any) -> tuple[str, str, int | None] | None:
+    """从 ``--artifact`` 路径认出 ``(kind, id, rev)``；认不出返回 ``None``。
+
+    ``rev`` 只在路径本身是 ``.rev<n>.json`` / ``.rev<n>.md`` 快照时给出；工作稿
+    （``drawings/DRW-0016.md``）的 ``rev`` 是 ``None``，由注册表推目标版本。
+    """
+    kind = _KIND_BY_TYPE.get(artifact_type)
+    if kind is None or not isinstance(artifact, str) or not artifact.strip():
+        return None
+    if kind == "milestones":
+        return kind, PLAN_ID, None
+    name = artifact.replace("\\", "/").rsplit("/", 1)[-1]
+    match = _ARTIFACT_NAME.fullmatch(name)
+    if match is None:
+        return None
+    if _PREFIX_KIND[match.group("prefix")] != kind:
+        return None
+    revision = int(match.group("rev")) if match.group("rev") is not None else None
+    return kind, f"{match.group('prefix')}-{match.group('digits')}", revision
+
+
+def _fallback_id(artifact: Any) -> str:
+    """认不出 ``<ID>-<digits>`` 时的稳定标签：取文件名 stem，不用空串。
+
+    它只是报告里的**标签**：``review_store`` 按真实 id 形状判，读不到已注册字节
+    就拒——所以这个回落值不会把未注册工作稿洗成已注册制品。
+    """
+    if not isinstance(artifact, str) or not artifact.strip():
+        return "unknown"
+    name = artifact.replace("\\", "/").rsplit("/", 1)[-1]
+    stem = name.rsplit(".", 1)[0]
+    return stem or "unknown"
+
+
+def _registered_revisions(root: str | Path, kind: str, artifact_id: str) -> list[int]:
+    """该制品已注册的 revision 集合（稳定升序）；注册表读不了就拒。
+
+    读取面是 :func:`codist.review_store.registered_revisions`（严格读，注册表存在
+    但坏掉时抛，不把读取失败当成“没有上一版”）。
+    """
+    try:
+        return review_store.registered_revisions(root, kind, artifact_id)
+    except review_store.StoreError as exc:
+        raise AxisError(
+            exc.code,
+            f"{kind} 注册表读不了（{exc.detail}）："
+            "算不出有没有上一版，不能把 delta 当成默认值",
+            path="/registry",
+        ) from exc
+
+
+def _events(root: str | Path) -> list[dict[str, Any]]:
+    """已校验的账本事件；没有账本返回空表，账本坏了按 ``E_SEGMENT_TAMPERED`` 拒。"""
+    try:
+        return Ledger(root).verified_events()
+    except (OSError, RuntimeError, ValueError, TypeError) as exc:
+        raise AxisError(
+            "E_SEGMENT_TAMPERED",
+            f"账本不可读/不可验证（{type(exc).__name__}: {exc}）：stage 是账本事实的函数",
+            path="/ledger",
+        ) from exc
+
+
+def _plan_milestone_ids(root: str | Path) -> list[str]:
+    """计划的里程碑顺序；文件缺失/坏掉返回空表（stage 回落到账本事实）。"""
+    try:
+        data = json.loads((Path(root) / PLAN_PATH).read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeError):
+        return []
+    rows = data.get("milestones") if isinstance(data, dict) else None
+    return [
+        row["id"] for row in (rows or [])
+        if isinstance(row, dict) and isinstance(row.get("id"), str)
+    ]
+
+
+def previous_revisions(root: str | Path, artifact_type: str, artifact: str) -> list[int]:
+    """该制品在**评审目标版本之前**已注册的 revision（升序）。
+
+    - 快照路径（``....rev<n>.json``）：只看 ``< n`` 的已注册版本；
+    - 工作稿（无 ``.rev``）：目标是「下一个 revision」，已注册版本全是上一版；
+    - ``milestones``：计划没有文件名版本，用 ``milestones.confirmed`` 的条数表示
+      已确认过几版（第 2 条起才有上一版）。
+
+    没有上一版 → ``[]``，``mode`` 只能是 ``baseline``。
+    """
+    if artifact_type not in review_schema.TYPES:
+        raise AxisError("E_FIELD_OUT_OF_RANGE", f"未知 type {artifact_type!r}")
+    if artifact_type == "milestones":
+        revisions = _registered_revisions(root, "milestones", PLAN_ID)
+        target = max(revisions) if revisions else 1
+        return [item for item in revisions if item < target]
+    ident = identify(artifact_type, artifact)
+    if ident is None:
+        # 认不出 (kind,id,rev) 就**不允许** delta：没有可核对的上一版，baseline 是
+        # 更严的那一侧；这里不猜目录/文件系统顺序，也不因此报错（stage 仍可算）。
+        return []
+    kind, artifact_id, revision = ident
+    revisions = _registered_revisions(root, kind, artifact_id)
+    target = revision if revision is not None else (max(revisions) + 1 if revisions else 1)
+    return [item for item in revisions if item < target]
+
+
+def target_revision(root: str | Path, artifact_type: str, artifact: str) -> int:
+    """评审目标版本：快照用路径里的 rev，工作稿用「最新已注册 + 1」。"""
+    if artifact_type == "milestones":
+        revisions = _registered_revisions(root, "milestones", PLAN_ID)
+        return max(revisions) if revisions else 1
+    ident = identify(artifact_type, artifact)
+    if ident is None:
+        return 1
+    kind, artifact_id, revision = ident
+    if revision is not None:
+        return revision
+    revisions = _registered_revisions(root, kind, artifact_id)
+    return max(revisions) + 1 if revisions else 1
+
+
+def _scoped_drawings(
+    artifact_type: str, artifact: str, validated: list[dict[str, Any]]
+) -> set[str]:
+    """stage 的任务/收口只看与本次评审相关的图纸；非图纸评审看全部已出图。"""
+    if artifact_type == "drawing":
+        ident = identify(artifact_type, artifact)
+        if ident is not None:
+            return {ident[1]}
+    return {
+        payload["drawing_id"] for payload in validated
+        if isinstance(payload.get("drawing_id"), str)
+    }
+
+
+def _payload(event: Mapping[str, Any]) -> dict[str, Any]:
+    payload = event.get("payload")
+    return payload if isinstance(payload, dict) else {}
+
+
+def stage(root: str | Path, artifact_type: str, artifact: str) -> str:
+    """下游推进到哪：闭集六档，全部从账本既有事件读。"""
+    events = _events(root)
+    if not any(event.get("type") == "arch.registered" for event in events):
+        return "无架构"
+    if not any(event.get("type") == "milestones.confirmed" for event in events):
+        return "架构完成"
+    validated = [
+        _payload(event) for event in events if event.get("type") == "drawing.validated"
+    ]
+    if not validated:
+        return "里程碑已确认"
+    scoped = _scoped_drawings(artifact_type, artifact, validated)
+    # 先认已有收口：账本里可能没有 task.* 事件（本仓真实账本就没有），但
+    # milestone.closed / drawing.closed 本身就是“已开工并完工”的事实。
+    strict_scope = artifact_type == "drawing"
+    closed_seq, reopened_seq = _closure(events, scoped, validated, strict_scope)
+    if closed_seq >= 0 and closed_seq > reopened_seq:
+        return "已完工"
+    # 图纸评审只认**能归属到本图纸**的进度：没有 drawing_id 的任务事件不解释成
+    # “匹配全部”；其它 type 是全局阶段，无归属事件仍算推进。
+    # 收口过就说明已经施工过：后来的重开撤销“完工”，但不抹掉“已开工”。
+    started = closed_seq >= 0
+    if not started:
+        for event in events:
+            if event.get("type") not in _TASK_EVENTS:
+                continue
+            drawing_id = _payload(event).get("drawing_id")
+            if drawing_id is None:
+                if strict_scope:
+                    continue
+                started = True
+                break
+            if drawing_id in scoped:
+                started = True
+                break
+    if not started:
+        return "已出图未开工"
+    return "已开工"
+
+
+def _closure(
+    events: list[dict[str, Any]],
+    scoped: set[str],
+    validated: list[dict[str, Any]],
+    strict_scope: bool,
+) -> tuple[int, int]:
+    """按事件顺序折叠“收口 / 重开”，返回 ``(最后收口 seq, 最后重开 seq)``。
+
+    图纸评审只接受**归属得上**的收口：``milestone.closed`` 的 id 必须出现在被评
+    图纸的 ``drawing.validated.milestone`` 里；归属不上时按“未完工”处理（更严），
+    不把别的里程碑收口算成本图纸的完工。``drawing.reopened`` 会撤销此前的收口，
+    “收口 → 重开 → 再收口”以最后一次收口为准。
+    """
+    scoped_milestones = {
+        payload["milestone"] for payload in validated
+        if isinstance(payload.get("milestone"), str)
+        and payload.get("drawing_id") in scoped
+    }
+    closed_seq = -1
+    reopened_seq = -1
+    for event in events:
+        kind = event.get("type")
+        payload = _payload(event)
+        seq = event.get("seq") if isinstance(event.get("seq"), int) else -1
+        if kind == "milestone.closed":
+            attributable = (
+                payload.get("milestone_id") in scoped_milestones
+                if strict_scope
+                else (not scoped_milestones or payload.get("milestone_id") in scoped_milestones)
+            )
+            if attributable:
+                closed_seq = max(closed_seq, seq)
+        elif kind == "drawing.closed" and payload.get("drawing_id") in scoped:
+            closed_seq = max(closed_seq, seq)
+        elif kind == "drawing.reopened" and payload.get("drawing_id") in scoped:
+            reopened_seq = max(reopened_seq, seq)
+    return closed_seq, reopened_seq
+
+
+def axes(root: str | Path, type: str, artifact: str) -> dict[str, Any]:
+    """机器算出的三轴（``type`` / ``mode`` / ``stage``）与推导证据。
+
+    签名就是 ``(root, type, artifact)``：**不接收报告**，也没有 ``declared`` 参数，
+    报告里的 ``mode``/``stage`` 只能拿 :func:`check_axes` 来核对，无法覆盖机器值。
+
+    返回::
+
+        {"type", "mode", "stage", "kind", "artifact_id", "revision",
+         "previous_revisions", "evidence": {...}}
+
+    ``mode`` 的判据只有一条：有已注册上一版 → ``delta``，否则 ``baseline``。
+    """
+    artifact_type = type
+    if artifact_type not in review_schema.TYPES:
+        raise AxisError(
+            "E_FIELD_OUT_OF_RANGE", f"未知 type {artifact_type!r}：闭集是 {review_schema.TYPES}",
+        )
+    ident = identify(artifact_type, artifact)
+    previous = previous_revisions(root, artifact_type, artifact)
+    kind, artifact_id, revision = (
+        ident if ident is not None else (artifact_type, _fallback_id(artifact), None)
+    )
+    resolved = target_revision(root, artifact_type, artifact)
+    events = _events(root)
+    counts: dict[str, int] = {}
+    for event in events:
+        name = event.get("type")
+        if isinstance(name, str):
+            counts[name] = counts.get(name, 0) + 1
+    return {
+        "type": artifact_type,
+        "mode": "delta" if previous else "baseline",
+        "stage": stage(root, artifact_type, artifact),
+        "kind": kind,
+        "artifact_id": artifact_id,
+        "revision": resolved if revision is None else revision,
+        "previous_revisions": previous,
+        "evidence": {
+            "registered_revisions": (
+                _registered_revisions(root, kind, artifact_id)
+                if kind in ("prd", "arch", "drawing") and artifact_id else []
+            ),
+            "ledger_event_types": sorted(counts),
+            "ledger_event_counts": counts,
+            "plan_milestones": _plan_milestone_ids(root),
+        },
+    }
+
+
+def check_axes(
+    root: str | Path, type: str, artifact: str, declared: Any
+) -> list[dict[str, str]]:
+    """核对报告声明的 ``type`` / ``mode`` / ``stage`` 与机器值。
+
+    - 缺 ``mode`` 或 ``stage`` → ``E_FIELD_MISSING``（AC-153/c4）；
+    - 没有上一版却声明 ``delta`` → ``E_FIELD_OUT_OF_RANGE``（AC-153/c1）；
+    - ``stage`` 与账本不符 → ``E_FIELD_OUT_OF_RANGE``（AC-153/c2）；
+    - 三轴一致 → ``[]``（AC-153/c3）。
+
+    报告**没有**任何入口能覆盖机器值：``declared`` 只被比较，从不被采纳。
+    """
+    artifact_type = type
+    if not isinstance(declared, Mapping):
+        return [_finding(
+            "E_TYPE_MISMATCH", "/report",
+            f"报告声明必须是对象（含 type/mode/stage），实际 {declared.__class__.__name__}",
+        )]
+    try:
+        machine = axes(root, artifact_type, artifact)
+    except AxisError as exc:
+        return [_finding(exc.code, exc.path, exc.detail)]
+    problems: list[dict[str, str]] = []
+    if "type" in declared and declared["type"] != artifact_type:
+        problems.append(_finding(
+            "E_TYPE_MISMATCH", "/type",
+            f"报告 type={declared['type']!r} 与被评 type={artifact_type!r} 不一致",
+        ))
+    mode = declared.get("mode")
+    if mode is None or mode == "":
+        problems.append(_finding(
+            "E_FIELD_MISSING", "/mode",
+            f"缺 mode：三轴由机器从注册事实算出（本次 {machine['mode']!r}），报告必须声明",
+        ))
+    elif mode not in MODES:
+        problems.append(_finding(
+            "E_FIELD_OUT_OF_RANGE", "/mode",
+            f"mode 必须是 {'|'.join(MODES)} 之一，实际 {mode!r}",
+        ))
+    elif mode != machine["mode"]:
+        if mode == "delta" and not machine["previous_revisions"]:
+            problems.append(_finding(
+                "E_FIELD_OUT_OF_RANGE", "/mode",
+                "声明 mode=delta，但机器算出没有上一版：首版必须是 baseline，"
+                "不许用「大重构」绕开 baseline 判定（AC-153/c1）",
+            ))
+        else:
+            problems.append(_finding(
+                "E_FIELD_OUT_OF_RANGE", "/mode",
+                f"mode 声明 {mode!r} 与机器值 {machine['mode']!r} 不符："
+                f"已注册上一版 {machine['previous_revisions']}，mode 由机器判定",
+            ))
+    stage = declared.get("stage")
+    if stage is None or stage == "":
+        problems.append(_finding(
+            "E_FIELD_MISSING", "/stage",
+            f"缺 stage：六档由账本算出（本次 {machine['stage']!r}），报告必须声明",
+        ))
+    elif stage not in STAGES:
+        problems.append(_finding(
+            "E_FIELD_OUT_OF_RANGE", "/stage",
+            f"stage 必须是 {'|'.join(STAGES)} 之一，实际 {stage!r}",
+        ))
+    elif stage != machine["stage"]:
+        problems.append(_finding(
+            "E_FIELD_OUT_OF_RANGE", "/stage",
+            f"stage 声明 {stage!r} 与账本事实 {machine['stage']!r} 不符："
+            "档位由机器算，报告不能自证（AC-153/c2）",
+        ))
+    return problems

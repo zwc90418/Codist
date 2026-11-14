@@ -1,0 +1,13 @@
+test_c1 (tests.test_m6_review.ReviewReport.test_c1)
+c1：41 条 findings 或超过 64 KB → 拒，且不许删条目/截断。 ... ok
+test_c2 (tests.test_m6_review.ReviewReport.test_c2)
+c2：缺 brief 或 brief 超 600 字 → 拒（不截断）。 ... ok
+test_c3 (tests.test_m6_review.ReviewReport.test_c3)
+c3：同一输入快照下校验与序列化逐字节可复现（含列表排序）。 ... ok
+test_c4 (tests.test_m6_review.ReviewReport.test_c4)
+c4：``@1`` 能读能查，但不得作为注册/派工/放行依据。 ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.004s
+
+OK

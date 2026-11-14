@@ -1,0 +1,42 @@
+01 axes-probe exit=1 out=run/01-axes-probe.out sha256=8a4cca32e322f61d4c80311ff9c287d9bbe8a1bc62a75d9bff39cc0750a614b3 cmd=py -m unittest tests.review_model.axes.probe
+02 review-axes exit=0 out=run/02-review-axes.out sha256=5102d0f444a8eada52c057e9119d1ba64a9a60a54f0ccc737dc78caefdf43917 cmd=py -m unittest tests.test_m6_review.ReviewAxes -v
+03 review-report exit=0 out=run/03-review-report.out sha256=f3f3a749a7e4bde804878e57f6e2ab7514c06649156146f5705b98dee3fc07ea cmd=py -m unittest tests.test_m6_review.ReviewReport -v
+04 review-entry-regress exit=0 out=run/04-review-entry-regress.out sha256=993e469d852e3fbb1dc634f1b84948ece9bcff6cf70aad713a2f3899c3898083 cmd=py -m unittest tests.test_m6_review.ReviewEntry -v
+05 report-repro exit=0 out=run/05-report-repro.out sha256=40950c5633f695120fa388040209b595a767eba2aa4d3a4ebe39731687497fd6 cmd=py py dispatch/DRW-0016/T08/run/_repro.py
+ANNOTATION 05 的 cmd= 前缀因为 _gate.py 对非 --module 命令默认加 "py "，实际执行的是 `py dispatch/DRW-0016/T08/run/_repro.py`（退出 0，.out 见 run/05-report-repro.out）。
+01f axes-probe-final exit=1 out=run/01f-axes-probe.out sha256=9582beb613d1eab21fae0c410ff901cb2a68d0b9cdb552ed67e93824a842a486 cmd=py -m unittest tests.review_model.axes.probe
+02f review-axes-final exit=0 out=run/02f-review-axes.out sha256=54191f5f8d121f7759d9986a901cc64cbc899c55eca688225300db0b865dacdb cmd=py -m unittest tests.test_m6_review.ReviewAxes -v
+03f review-report-final exit=0 out=run/03f-review-report.out sha256=f3f3a749a7e4bde804878e57f6e2ab7514c06649156146f5705b98dee3fc07ea cmd=py -m unittest tests.test_m6_review.ReviewReport -v
+04f review-entry-final exit=0 out=run/04f-review-entry-regress.out sha256=c80a4327a0d857f9c292708c1683f0b610531357ba4101ce74e495d10b092f33 cmd=py -m unittest tests.test_m6_review.ReviewEntry -v
+05f report-repro-final exit=0 out=run/05f-report-repro.out sha256=40950c5633f695120fa388040209b595a767eba2aa4d3a4ebe39731687497fd6 cmd=py py dispatch/DRW-0016/T08/run/_repro.py
+ANNOTATION 01…05 是 r1 自评审前的捕获；代码按 P0/P1/P2 修过，最终证据以 01f…05f 为准。旧行与旧 .out 保留不改写。
+01g axes-probe-g exit=1 out=run/01g-axes-probe.out sha256=1a1f6a085837b6048297a8cfd3cdfbc483cf98f2b48cddf46252bf4436dbce04 cmd=py -m unittest tests.review_model.axes.probe
+02g review-axes-g exit=0 out=run/02g-review-axes.out sha256=f95920c31d17f38a31ffd15dcfd22ac9421968a032f05d5acf0652369db9072b cmd=py -m unittest tests.test_m6_review.ReviewAxes -v
+03g review-report-g exit=0 out=run/03g-review-report.out sha256=13c35b1eef18cacc3702ef35f127e0e336a709ffe0141b02a54340f51e329821 cmd=py -m unittest tests.test_m6_review.ReviewReport -v
+04g review-entry-g exit=0 out=run/04g-review-entry.out sha256=d2897c7d508af6a155560028550f5a9845962ae9293609565693be924fe1fbf0 cmd=py -m unittest tests.test_m6_review.ReviewEntry -v
+05g report-repro-g exit=0 out=run/05g-report-repro.out sha256=40950c5633f695120fa388040209b595a767eba2aa4d3a4ebe39731687497fd6 cmd=py py dispatch/DRW-0016/T08/run/_repro.py
+ANNOTATION 01f…05f 是 r2 复审前的捕获；r2 的 P1/P2 修完后以 01g…05g 为准。旧行与旧 .out 保留不改写。
+01h axes-probe-h exit=1 out=run/01h-axes-probe.out sha256=d85c98264aa01117d3b0d37ad30fb58827f9c741272e453aeaa295eda36e1bbe cmd=py -m unittest tests.review_model.axes.probe
+02h review-axes-h exit=0 out=run/02h-review-axes.out sha256=4ff005829b321db74fa49a41ae1d146b984003fcb36561c18c7dee901545e5fa cmd=py -m unittest tests.test_m6_review.ReviewAxes -v
+03h review-report-h exit=0 out=run/03h-review-report.out sha256=561e42aa5b7d1644163f2b7b13361de05ea9aefa82da5ad603bae67640feab06 cmd=py -m unittest tests.test_m6_review.ReviewReport -v
+04h review-entry-h exit=0 out=run/04h-review-entry.out sha256=0ac539798889cb24d38a81d9392b1a3f8e8cb4b72d22df90b57ccc566ac2cab4 cmd=py -m unittest tests.test_m6_review.ReviewEntry -v
+05h report-repro-h exit=0 out=run/05h-report-repro.out sha256=40950c5633f695120fa388040209b595a767eba2aa4d3a4ebe39731687497fd6 cmd=py py dispatch/DRW-0016/T08/run/_repro.py
+ANNOTATION 01g…05g 是 r3 复审前的捕获；r3 的 P1/P2 修完后以 01h…05h 为准。旧行与旧 .out 保留不改写。
+01i axes-probe-i exit=1 out=run/01i-axes-probe.out sha256=271c602592088c967c5e361f7630c66e4fa3d85ebfeff559ea7131acee7b172f cmd=py -m unittest tests.review_model.axes.probe
+02i review-axes-i exit=0 out=run/02i-review-axes.out sha256=e236dfc38a1499779a1fb98725a6d76e83abd65dc75d662c8487ebc44e9b5dff cmd=py -m unittest tests.test_m6_review.ReviewAxes -v
+03i review-report-i exit=0 out=run/03i-review-report.out sha256=f3f3a749a7e4bde804878e57f6e2ab7514c06649156146f5705b98dee3fc07ea cmd=py -m unittest tests.test_m6_review.ReviewReport -v
+04i review-entry-i exit=0 out=run/04i-review-entry.out sha256=69c80ef5ac65c05e70cd5307021fbf59808dc5bff38a3930af636fd99c792f5c cmd=py -m unittest tests.test_m6_review.ReviewEntry -v
+05i report-repro-i exit=0 out=run/05i-report-repro.out sha256=40950c5633f695120fa388040209b595a767eba2aa4d3a4ebe39731687497fd6 cmd=py dispatch/DRW-0016/T08/run/_repro.py
+ANNOTATION 01h…05h 是 r4 复审前的捕获；r4 的 P1/P2 修完后以 01i…05i 为准（_gate.py 的 cmd= 前缀也改为按实际 argv 记录，05i 起不再出现 `py py`）。旧行与旧 .out 保留不改写。
+01j axes-probe-j exit=1 out=run/01j-axes-probe.out sha256=f9ca333b5da82f27d5110adec84c03e687cbf77354b1af175cbd048fadc2f6ff cmd=py -m unittest tests.review_model.axes.probe
+02j review-axes-j exit=0 out=run/02j-review-axes.out sha256=f5a78d4e21bd5ca644a2b6ec1ef360513c04eae475c101dba86970c4ea3fb073 cmd=py -m unittest tests.test_m6_review.ReviewAxes -v
+03j review-report-j exit=0 out=run/03j-review-report.out sha256=13c35b1eef18cacc3702ef35f127e0e336a709ffe0141b02a54340f51e329821 cmd=py -m unittest tests.test_m6_review.ReviewReport -v
+04j review-entry-j exit=0 out=run/04j-review-entry.out sha256=dc11169a016da80ed5948ec909421efdb390742b325f326983939fd14166d4be cmd=py -m unittest tests.test_m6_review.ReviewEntry -v
+05j report-repro-j exit=0 out=run/05j-report-repro.out sha256=40950c5633f695120fa388040209b595a767eba2aa4d3a4ebe39731687497fd6 cmd=py dispatch/DRW-0016/T08/run/_repro.py
+ANNOTATION 01i…05i 是 r5 复审前的捕获；r5 的 P1/P2 修完后以 01j…05j 为准。旧行与旧 .out 保留不改写。
+01k axes-probe-k exit=1 out=run/01k-axes-probe.out sha256=5ef8ef021af02d761de77195d52b985f1a47d71df12aa840c219d77c373962c8 cmd=py -m unittest tests.review_model.axes.probe
+02k review-axes-k exit=0 out=run/02k-review-axes.out sha256=3f77f3c0b0dbe72837d9dc2958a6540866dd0340b540e612fec0c237b0c00515 cmd=py -m unittest tests.test_m6_review.ReviewAxes -v
+03k review-report-k exit=0 out=run/03k-review-report.out sha256=f3f3a749a7e4bde804878e57f6e2ab7514c06649156146f5705b98dee3fc07ea cmd=py -m unittest tests.test_m6_review.ReviewReport -v
+04k review-entry-k exit=0 out=run/04k-review-entry.out sha256=ad53cd0e24ff3915527bba32167ee9ef6cf959d9adc9cda463e13add8e84390b cmd=py -m unittest tests.test_m6_review.ReviewEntry -v
+05k report-repro-k exit=0 out=run/05k-report-repro.out sha256=40950c5633f695120fa388040209b595a767eba2aa4d3a4ebe39731687497fd6 cmd=py dispatch/DRW-0016/T08/run/_repro.py
+ANNOTATION 01j…05j 是 r6 复审前的捕获；r6 的 P1/P2 修完后以 01k…05k 为准。旧行与旧 .out 保留不改写。

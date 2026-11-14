@@ -1,0 +1,13 @@
+test_c1 (tests.test_m6_review.ReviewAxes.test_c1)
+c1：没有已注册上一版却声明 mode=delta → 拒（首版必须 baseline）。 ... ok
+test_c2 (tests.test_m6_review.ReviewAxes.test_c2)
+c2：声明的 stage 与账本不符 → 拒（机器值不被报告覆盖）。 ... ok
+test_c3 (tests.test_m6_review.ReviewAxes.test_c3)
+c3：机器算出的三轴与报告声明一致 → 放行（mode=delta 由上一版决定）。 ... ok
+test_c4 (tests.test_m6_review.ReviewAxes.test_c4)
+c4：报告缺 mode 或 stage → 拒（不能靠默认值补齐）。 ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.637s
+
+OK

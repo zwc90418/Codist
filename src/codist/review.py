@@ -53,8 +53,8 @@ from . import review_schema
 from .ledger_core import PRD_AUTHORIZATION, review_fact_payload
 
 REPORT_DIR = "reviews"
-#: 报告里记的 rubric 版本（T08 会把它升成 ``codist/review@2`` 的机器字段）。
-RUBRIC = "codist/review-rubric@1"
+#: 报告里记的 rubric 版本；常量只在 :mod:`codist.review_schema` 定义一次。
+RUBRIC = review_schema.RUBRIC
 #: 子命令 → 落账事件的必要角色由 review_schema 从 REQ-03 能力表取；这里只放事件。
 _CHANNEL_NAMES = ("probe", "reuse", "backoff")
 #: 惰性导入接口的签名合同（写进 receipt，T02 按这个形状实现）。
@@ -827,7 +827,10 @@ def command_run(args: argparse.Namespace) -> int:
         "probe": probe.get("payload") or {},
         "reuse": reuse.get("payload") or {},
     }
-    body = _render_report(args, digest, channel)
+    document, problems = _run_report(args, digest, channel)
+    if problems:
+        return _emit(problems, as_json=args.json)
+    body = _render_report(args, digest, channel, document)
     suffix = "" if args.report else hashlib.sha256(body.encode("utf-8")).hexdigest()[:12]
     target = report_path(args.root, args.artifact, args.report, suffix)
     problems = check_report_target(
@@ -899,20 +902,110 @@ def command_run(args: argparse.Namespace) -> int:
     return 0
 
 
-def _render_report(args: argparse.Namespace, digest: str, channel: dict[str, Any]) -> str:
-    """确定性报告（不读墙钟）：同一输入快照 + 同一参数 → 同一字节。"""
+def _run_report(
+    args: argparse.Namespace, digest: str, channel: dict[str, Any]
+) -> tuple[dict[str, Any], list[dict[str, str]]]:
+    """把一次 ``run`` 落成 ``codist/review@2`` 文档（写报告路径的唯一入口）。
+
+    三轴（``mode`` / ``stage``）来自 :func:`codist.review_model.axes`——**机器算**，
+    不是命令行声明。报告随后过 :func:`codist.review_schema.validate_report`（上限/
+    排序/形状只在那一处），因此 ``review.py`` 不复制任何上限常量。
+
+    这样产生的运行记录**不是放行依据**：``coverage`` 为空、``reviewer`` 没有声明
+    独立性、``at`` 在未注入时钟时是 :data:`review_schema.AT_UNSPECIFIED`；
+    :func:`review_schema.check_release_basis` 会拒绝它。真实评审结论由后续
+    rubric 任务写进 ``reviews/*.review.json``。
+    """
+    from . import review_model
+
+    try:
+        machine = review_model.axes(args.root, args.type, args.artifact)
+    except review_model.AxisError as exc:
+        return {}, [review_schema.finding(exc.code, exc.path, exc.detail)]
+    try:
+        size = len(artifact_bytes(args.artifact))
+    except OSError as exc:
+        return {}, [review_schema.finding(
+            "E_FIELD_MISSING", "/artifact", f"读不到 --artifact={args.artifact!r}：{exc}",
+        )]
+    document: dict[str, Any] = {
+        "schema": review_schema.SCHEMA,
+        "type": args.type,
+        "mode": machine["mode"],
+        "stage": machine["stage"],
+        "input": {
+            "artifact": {
+                "kind": machine["kind"],
+                "id": machine["artifact_id"],
+                "rev": machine["revision"],
+                "label": args.artifact,
+                "sha256": digest,
+                "bytes_len": size,
+                "path": args.artifact,
+            },
+            "pins": [],
+            "rubric": RUBRIC,
+            "materials": {
+                "channel": hashlib.sha256(
+                    review_schema.canonical_bytes(channel)
+                ).hexdigest(),
+            },
+        },
+        "coverage": {field: [] for field in review_schema.COVERAGE_FIELDS},
+        "findings": [],
+        "exits": [],
+        "conclusion": "pass-with-notes",
+        "reviewer": {
+            "by": "codist.review",
+            "role": "reviewer",
+            "independence_declared": False,
+        },
+        "at": args.at or review_schema.AT_UNSPECIFIED,
+        "brief": (
+            f"{args.type} 评审运行记录：mode={machine['mode']} "
+            f"stage={machine['stage']}；本轮只完成通道探针与报告落盘，"
+            "rubric 结论由后续评审任务产生；coverage 为空、未声明独立性，"
+            "本报告不作为放行依据。"
+        ),
+    }
+    problems, _canonical = review_schema.validate_report(document)
+    return document, problems
+
+
+def _render_report(
+    args: argparse.Namespace, digest: str, channel: dict[str, Any],
+    document: dict[str, Any],
+) -> str:
+    """确定性报告（不读墙钟）：同一输入快照 + 同一参数 → 同一字节。
+
+    人读部分是头部 + 通道 JSON 围栏（T02 的消费者按 `` ```json `` 解析）；
+    机器面是第二段围栏里的 ``codist/review@2`` 报告本身。
+    """
     header = [
         f"# 评审报告：{args.artifact}",
         "",
-        f"- type: {args.type}",
+        f"- schema: {document['schema']}",
+        f"- type: {document['type']}",
+        f"- mode: {document['mode']}",
+        f"- stage: {document['stage']}",
         f"- artifact: {args.artifact}",
         f"- artifact_sha256: {digest}",
         f"- root: {args.root}",
-        f"- at: {args.at or 'unspecified'}",
+        f"- at: {document['at']}",
         f"- rubric: {RUBRIC}",
+        f"- conclusion: {document['conclusion']}",
+        "",
+        f"brief: {document['brief']}",
         "",
         "```json",
         json.dumps(channel, ensure_ascii=False, indent=2, sort_keys=True),
+        "```",
+        "",
+        f"```{review_schema.SCHEMA}",
+        json.dumps(
+            review_schema.normalize_report(document),
+            ensure_ascii=False, indent=2, sort_keys=True,
+        ),
         "```",
         "",
     ]

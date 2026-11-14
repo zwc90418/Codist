@@ -1,4 +1,4 @@
-"""``codist.review`` 的 type 闭集与子命令能力表（REQ-127 / AC-152，DRW-0016/T07）。
+"""``codist.review`` 的 type 闭集、子命令能力表与报告契约（REQ-127/128/130）。
 
 **唯一权威**（``review_schema#check_type`` / ``review_schema#check_capability``）：
 
@@ -10,14 +10,30 @@
 - 评审者只读：任何能力都不许写制品（:func:`check_write_target` 对 ``artifact``
   一律拒）；``ledger`` / ``argue`` / ``waiver`` 也按能力表逐项判定。
 
-本模块是纯判定：不读盘、不写盘、不看墙钟；拒绝码只用已登记的
-``E_FIELD_OUT_OF_RANGE`` / ``E_FIELD_MISSING`` / ``E_CAPABILITY``。
+报告契约 ``codist/review@2``（REQ-130 / T08）也在这里判定一次：
+
+- 形状由 :data:`REPORT_FIELDS` 等闭集定义，上限是 :data:`MAX_REPORT_BYTES`
+  （64 KB）/ :data:`MAX_FINDINGS`（40 条）/ :data:`MAX_BRIEF_CHARS`（600 字）；
+  **超限即拒，不删 findings、不截断 brief**。
+- :func:`validate_report` 返回 ``(findings, canonical_bytes)``：同一份报告内容
+  （含同一输入快照）反复校验与序列化，字节完全相同（列表先排序，键序固定）。
+- ``@1`` 只读兼容：:func:`parse_report` 能读、能查，:func:`validate_report` 与
+  :func:`check_release_basis` 都**拒绝**把 ``@1`` 当放行依据。
+
+本模块是纯判定：不读盘、不写盘、不看墙钟；拒绝码只用已登记的码
+（``E_FIELD_OUT_OF_RANGE`` / ``E_FIELD_MISSING`` / ``E_CAPABILITY`` /
+``E_TYPE_MISMATCH`` / ``E_REVIEW_RECORD_STALE`` / ``E_SEGMENT_TAMPERED``）。
 """
 
 from __future__ import annotations
 
+import json
+import re
 from dataclasses import dataclass
-from typing import Any
+from datetime import datetime
+from typing import Any, Mapping
+
+from .canonical import canonical_bytes
 
 from .drawing_codes import DRAWING_CODES
 from .ledger_codes import LEDGER_CODES
@@ -51,6 +67,8 @@ CODES = frozenset({
     "E_FIELD_OUT_OF_RANGE",
     "E_LEDGER_MISSING",
     "E_PLACEHOLDER_SHAPE",
+    "E_REVIEW_RECORD_STALE",
+    "E_SEGMENT_TAMPERED",
     "E_TYPE_MISMATCH",
 })
 #: 账本角色表之外的码表并集，只用于导入时自查，不复制码的定义。
@@ -251,3 +269,539 @@ def ledger_event(name: str) -> str | None:
 def actor_for(name: str, override: str = "") -> str:
     """显式 ``--actor`` 优先，否则用每条子命令的默认执行者。"""
     return override or DEFAULT_ACTOR.get(name, "")
+
+
+# --------------------------------------------------------------------------- #
+# codist/review@2 报告契约（REQ-130 / AC-155，DRW-0016/T08）
+# --------------------------------------------------------------------------- #
+
+#: 当前报告契约；``@1`` 只读兼容，不得作为放行依据。
+SCHEMA = "codist/review@2"
+#: 报告里记的 rubric 版本（唯一常量；``review.py`` 从这里取，不另写一份）。
+RUBRIC = "codist/review-rubric@1"
+#: 只读兼容的历史 schema：能读、能查，但不参与注册/派工/放行判定。
+LEGACY_SCHEMAS = frozenset({"codist/review@1", "codist/prd-review@1"})
+#: mode 闭集（REQ-128）：首版 baseline，有已注册上一版才允许 delta。
+MODES = ("baseline", "delta")
+#: stage 闭集（REQ-128）：无架构 / 架构完成 / 里程碑已确认 / 已出图未开工 / 已开工 / 已完工。
+STAGES = ("无架构", "架构完成", "里程碑已确认", "已出图未开工", "已开工", "已完工")
+#: 结论闭集。
+CONCLUSIONS = ("pass", "pass-with-notes", "fail")
+#: 可放行的结论（``fail`` 只能登记成债）。
+PASSING_CONCLUSIONS = frozenset({"pass", "pass-with-notes"})
+#: findings 分级闭集（REQ-131）。
+SEVERITIES = ("P0", "P1", "P2", "P3")
+#: 单份报告的上限（最终写盘字节：canonical JSON + 行尾换行）。
+MAX_REPORT_BYTES = 64 * 1024
+#: findings 条数上限；超限即拒，不许删条目。
+MAX_FINDINGS = 40
+#: brief 字数上限（Unicode 码点）；超限即拒，不许截断。
+MAX_BRIEF_CHARS = 600
+#: 未注入时钟时的显式标记。它**不是**放行依据（见 :func:`is_release_bearing`）。
+AT_UNSPECIFIED = "unspecified"
+#: 报告的顶层字段闭集（缺一即拒；未登记键也拒）。
+REPORT_FIELDS = (
+    "schema", "type", "mode", "stage", "input", "coverage", "findings",
+    "exits", "conclusion", "reviewer", "at", "brief",
+)
+#: ``input`` 的字段闭集（REQ-129）：制品字节、上游 pin、rubric 版本、材料清单哈希。
+INPUT_FIELDS = ("artifact", "pins", "rubric", "materials")
+#: ``input.artifact`` 的字段闭集。
+ARTIFACT_FIELDS = ("kind", "id", "rev", "label", "sha256", "bytes_len", "path")
+#: 上游 pin 的字段闭集。
+PIN_FIELDS = ("kind", "id", "rev", "hash")
+#: ``coverage`` 的四个面（REQ-129）：锚点 / REQ / AC / task。
+COVERAGE_FIELDS = ("anchors", "req_refs", "ac_refs", "tasks")
+#: ``reviewer`` 的必填面：身份 + 独立性声明。
+REVIEWER_FIELDS = ("by", "role", "independence_declared")
+#: ``review.input.artifact.kind`` 闭集；与 :data:`TYPES` 同名（里程碑计划是单文件）。
+ARTIFACT_KINDS = ("prd", "arch", "drawing", "milestones")
+
+_HEX64 = re.compile(r"[0-9a-f]{64}\Z")
+
+
+def _is_hex64(value: Any) -> bool:
+    return isinstance(value, str) and _HEX64.fullmatch(value) is not None
+
+
+def is_offset_time(value: Any) -> bool:
+    """带时区的 ISO-8601；没有时区就判不了时点，按不可核处理（fail-closed）。"""
+    if not isinstance(value, str) or not value.strip():
+        return False
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return parsed.tzinfo is not None and parsed.utcoffset() is not None
+
+
+def parse_report(value: Any) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
+    """只做“能不能读”的解析：``@1`` 与 ``@2`` 都读得出来，不判放行。
+
+    ``@1`` 是只读兼容面：读出来只用于展示/查询；是否可作为注册或派工依据由
+    :func:`validate_report` / :func:`check_release_basis` 判。
+    """
+    if isinstance(value, (bytes, bytearray)):
+        try:
+            value = json.loads(bytes(value).decode("utf-8"))
+        except (UnicodeError, ValueError) as exc:
+            return None, [finding("E_TYPE_MISMATCH", "/", f"报告不是合法 UTF-8 JSON：{exc}")]
+    elif isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError as exc:
+            return None, [finding("E_TYPE_MISMATCH", "/", f"报告不是合法 JSON：{exc}")]
+    if not isinstance(value, dict):
+        return None, [finding("E_TYPE_MISMATCH", "/", "报告必须是 JSON 对象")]
+    schema = value.get("schema")
+    if schema not in (SCHEMA, *LEGACY_SCHEMAS):
+        return None, [finding(
+            "E_FIELD_OUT_OF_RANGE", "/schema",
+            f"报告的 schema 必须是 {SCHEMA}（只读兼容 "
+            f"{'|'.join(sorted(LEGACY_SCHEMAS))}），实际 {schema!r}",
+        )]
+    return dict(value), []
+
+
+def _canonical_text(value: Any) -> str:
+    """任意 JSON 值的稳定文本；只用于排序键，失败时退回 ``str``。"""
+    try:
+        return canonical_bytes(value).decode("utf-8")
+    except (TypeError, ValueError):
+        return str(value)
+
+
+def _finding_key(item: Any) -> tuple[str, str, str, str, str, str]:
+    """findings 的稳定排序键：先分级（P0 在前），再按路径/码/文案，最后比整条内容。
+
+    最后的 canonical 文本是必要的：两条 finding 的核心字段可以完全相同而 extra
+    字段不同；只比核心字段会保留输入顺序，反序输入就得到不同字节。
+    """
+    if not isinstance(item, dict):
+        return ("", "", "", "", "", str(item))
+    severity = str(item.get("severity", ""))
+    rank = SEVERITIES.index(severity) if severity in SEVERITIES else len(SEVERITIES)
+    return (
+        f"{rank:02d}", str(item.get("id", "")), str(item.get("path", "")),
+        str(item.get("code", "")), str(item.get("message", "")),
+        _canonical_text(item),
+    )
+
+
+def _exit_key(item: Any) -> tuple[str, str]:
+    """exits 的稳定排序键：用类型标签区分字符串与对象（``"{}"`` ≠ ``{}``）。"""
+    if isinstance(item, str):
+        return ("s", item)
+    return ("j", _canonical_text(item))
+
+
+def _coverage_view(value: Any) -> dict[str, list[Any]]:
+    """``coverage`` 的四个面：其余键原样保留，四个面各自稳定排序。"""
+    coverage = dict(value) if isinstance(value, dict) else {}
+    for field in COVERAGE_FIELDS:
+        items = coverage.get(field)
+        coverage[field] = (
+            sorted(items, key=_exit_key) if isinstance(items, list) else items
+        )
+    return coverage
+
+
+def normalize_report(report: Mapping[str, Any]) -> dict[str, Any]:
+    """把报告整理成**唯一**的序列化视图：列表稳定排序、键序固定。
+
+    只调整顺序/去重，不改任何值：同一份输入快照下，两份只有列表顺序不同的报告
+    会得到同一串字节；反过来，任何内容差异都会让字节不同。
+    """
+    normalized = dict(report)
+    findings = normalized.get("findings")
+    if isinstance(findings, list):
+        normalized["findings"] = sorted(findings, key=_finding_key)
+    exits = normalized.get("exits")
+    if isinstance(exits, list):
+        normalized["exits"] = sorted(exits, key=_exit_key)
+    input_value = normalized.get("input")
+    if isinstance(input_value, dict):
+        view = dict(input_value)
+        pins = view.get("pins")
+        if isinstance(pins, list):
+            view["pins"] = sorted(
+                pins,
+                key=lambda item: (
+                    (
+                        str(item.get("kind", "")), str(item.get("id", "")),
+                        item.get("rev") if isinstance(item.get("rev"), int) else -1,
+                        str(item.get("hash", "")), _canonical_text(item),
+                    ) if isinstance(item, dict)
+                    else ("", str(item), -1, "", str(item))
+                ),
+            )
+        materials = view.get("materials")
+        if isinstance(materials, dict):
+            view["materials"] = {key: materials[key] for key in sorted(materials)}
+        normalized["input"] = view
+    if isinstance(normalized.get("coverage"), dict):
+        normalized["coverage"] = _coverage_view(normalized["coverage"])
+    if isinstance(normalized.get("reviewer"), dict):
+        normalized["reviewer"] = {
+            key: normalized["reviewer"][key] for key in sorted(normalized["reviewer"])
+        }
+    return normalized
+
+
+def _validate_artifact(value: Any) -> list[dict[str, str]]:
+    if not isinstance(value, dict):
+        return [finding("E_TYPE_MISMATCH", "/input/artifact", "input.artifact 必须是对象")]
+    problems: list[dict[str, str]] = []
+    missing = [key for key in ARTIFACT_FIELDS if key not in value]
+    if missing:
+        problems.append(finding(
+            "E_FIELD_MISSING", "/input/artifact",
+            f"input.artifact 缺 {missing}：制品绑定必须带 (kind,id,rev) 与字节哈希"
+            "（AC-154/c1）",
+        ))
+        return problems
+    if value["kind"] not in ARTIFACT_KINDS:
+        problems.append(finding(
+            "E_FIELD_OUT_OF_RANGE", "/input/artifact/kind",
+            f"kind 必须是 {'|'.join(ARTIFACT_KINDS)} 之一，实际 {value['kind']!r}",
+        ))
+    if not isinstance(value["id"], str) or not value["id"].strip():
+        problems.append(finding("E_FIELD_MISSING", "/input/artifact/id", "id 必须是非空字符串"))
+    if not isinstance(value["rev"], int) or isinstance(value["rev"], bool) or value["rev"] < 1:
+        problems.append(finding(
+            "E_FIELD_OUT_OF_RANGE", "/input/artifact/rev", "rev 必须是 ≥1 的整数",
+        ))
+    if not _is_hex64(value["sha256"]):
+        problems.append(finding(
+            "E_FIELD_OUT_OF_RANGE", "/input/artifact/sha256",
+            "sha256 必须是 64 位小写十六进制：缺字节哈希的报告不得进入放行路径（AC-154/c1）",
+        ))
+    if not isinstance(value["bytes_len"], int) or isinstance(value["bytes_len"], bool) or value["bytes_len"] < 0:
+        problems.append(finding(
+            "E_FIELD_OUT_OF_RANGE", "/input/artifact/bytes_len", "bytes_len 必须是非负整数",
+        ))
+    for key in ("label", "path"):
+        if not isinstance(value[key], str) or not value[key].strip():
+            problems.append(finding(
+                "E_FIELD_MISSING", f"/input/artifact/{key}", f"{key} 必须是非空字符串",
+            ))
+    return problems
+
+
+def _validate_pins(value: Any) -> list[dict[str, str]]:
+    if not isinstance(value, list):
+        return [finding("E_TYPE_MISMATCH", "/input/pins", "input.pins 必须是数组（无上游也要写 []）")]
+    problems: list[dict[str, str]] = []
+    for index, pin in enumerate(value):
+        path = f"/input/pins/{index}"
+        if not isinstance(pin, dict):
+            problems.append(finding("E_TYPE_MISMATCH", path, "每条 pin 必须是对象"))
+            continue
+        missing = [key for key in PIN_FIELDS if key not in pin]
+        if missing:
+            problems.append(finding(
+                "E_FIELD_MISSING", path,
+                f"pin 缺 {missing}：上游绑定必须是 (kind,id,rev,hash)",
+            ))
+            continue
+        if pin["kind"] not in ARTIFACT_KINDS:
+            problems.append(finding(
+                "E_FIELD_OUT_OF_RANGE", f"{path}/kind",
+                f"pin.kind 必须是 {'|'.join(ARTIFACT_KINDS)} 之一，实际 {pin['kind']!r}",
+            ))
+        if not isinstance(pin["id"], str) or not pin["id"].strip():
+            problems.append(finding("E_FIELD_MISSING", f"{path}/id", "pin.id 必须是非空字符串"))
+        if not isinstance(pin["rev"], int) or isinstance(pin["rev"], bool) or pin["rev"] < 1:
+            problems.append(finding(
+                "E_FIELD_OUT_OF_RANGE", f"{path}/rev", "pin.rev 必须是 ≥1 的整数",
+            ))
+        if not _is_hex64(pin["hash"]):
+            problems.append(finding(
+                "E_FIELD_OUT_OF_RANGE", f"{path}/hash",
+                "pin.hash 必须是 64 位小写十六进制",
+            ))
+    return problems
+
+
+def _validate_materials(value: Any) -> list[dict[str, str]]:
+    if not isinstance(value, dict) or not value:
+        return [finding(
+            "E_FIELD_MISSING", "/input/materials",
+            "input.materials 必须是非空对象（材料清单的 label→sha256）",
+        )]
+    problems: list[dict[str, str]] = []
+    for label in sorted(value):
+        if not isinstance(label, str) or not label.strip():
+            problems.append(finding("E_FIELD_MISSING", "/input/materials", "材料 label 必须是非空字符串"))
+            continue
+        if not _is_hex64(value[label]):
+            problems.append(finding(
+                "E_FIELD_OUT_OF_RANGE", f"/input/materials/{label}",
+                "材料哈希必须是 64 位小写十六进制",
+            ))
+    return problems
+
+
+def _validate_input(value: Any) -> list[dict[str, str]]:
+    if not isinstance(value, dict):
+        return [finding(
+            "E_FIELD_MISSING", "/input",
+            "缺 input 哈希：报告必须绑定制品字节、上游 pin、rubric 版本与材料清单（AC-154/c1）",
+        )]
+    problems: list[dict[str, str]] = []
+    missing = [key for key in INPUT_FIELDS if key not in value]
+    if missing:
+        problems.append(finding(
+            "E_FIELD_MISSING", "/input",
+            f"input 缺 {missing}：制品字节 / 上游 pin / rubric / 材料清单缺一即拒",
+        ))
+    if "artifact" in value:
+        problems.extend(_validate_artifact(value["artifact"]))
+    if "pins" in value:
+        problems.extend(_validate_pins(value["pins"]))
+    if "rubric" in value:
+        if not isinstance(value["rubric"], str) or not value["rubric"].strip():
+            problems.append(finding(
+                "E_FIELD_MISSING", "/input/rubric", "rubric 版本必须是非空字符串",
+            ))
+    if "materials" in value:
+        problems.extend(_validate_materials(value["materials"]))
+    return problems
+
+
+def _validate_coverage(value: Any) -> list[dict[str, str]]:
+    if not isinstance(value, dict):
+        return [finding(
+            "E_FIELD_MISSING", "/coverage",
+            "缺 coverage：报告必须声明看了哪些锚点/REQ/AC/task（AC-154/c3）",
+        )]
+    problems: list[dict[str, str]] = []
+    for field in COVERAGE_FIELDS:
+        if field not in value:
+            problems.append(finding(
+                "E_FIELD_MISSING", f"/coverage/{field}",
+                f"coverage 缺 {field}：四个面（锚点/REQ/AC/task）都要写，没有也写 []",
+            ))
+            continue
+        items = value[field]
+        if not isinstance(items, list) or any(
+            not isinstance(item, str) or not item.strip() for item in items
+        ):
+            problems.append(finding(
+                "E_TYPE_MISMATCH", f"/coverage/{field}",
+                f"coverage.{field} 必须是非空字符串数组（没有也写 []）",
+            ))
+    return problems
+
+
+def _validate_findings(value: Any) -> list[dict[str, str]]:
+    if not isinstance(value, list):
+        return [finding("E_TYPE_MISMATCH", "/findings", "findings 必须是数组")]
+    if len(value) > MAX_FINDINGS:
+        return [finding(
+            "E_FIELD_OUT_OF_RANGE", "/findings",
+            f"findings 有 {len(value)} 条，超过上限 {MAX_FINDINGS}："
+            "超限即拒；不许为过上限删 findings，也不许把 P0/P1 合并成一条",
+        )]
+    problems: list[dict[str, str]] = []
+    for index, item in enumerate(value):
+        path = f"/findings/{index}"
+        if not isinstance(item, dict):
+            problems.append(finding("E_TYPE_MISMATCH", path, "每条 finding 必须是对象"))
+            continue
+        for key in ("severity", "code", "path", "message"):
+            if key not in item:
+                problems.append(finding("E_FIELD_MISSING", path, f"finding 缺 {key}"))
+        if "severity" in item and item["severity"] not in SEVERITIES:
+            problems.append(finding(
+                "E_FIELD_OUT_OF_RANGE", f"{path}/severity",
+                f"severity 必须是 {'|'.join(SEVERITIES)} 之一，实际 {item['severity']!r}",
+            ))
+        for key in ("code", "path", "message"):
+            if key in item and (not isinstance(item[key], str) or not item[key].strip()):
+                problems.append(finding(
+                    "E_FIELD_MISSING", f"{path}/{key}", f"{key} 必须是非空字符串",
+                ))
+    return problems
+
+
+def _validate_exits(value: Any) -> list[dict[str, str]]:
+    if not isinstance(value, list):
+        return [finding("E_TYPE_MISMATCH", "/exits", "exits 必须是数组（没有出口也写 []）")]
+    problems: list[dict[str, str]] = []
+    for index, item in enumerate(value):
+        if not isinstance(item, (str, dict)):
+            problems.append(finding(
+                "E_TYPE_MISMATCH", f"/exits/{index}", "每条 exit 必须是字符串或对象",
+            ))
+        elif isinstance(item, str) and not item.strip():
+            problems.append(finding("E_FIELD_MISSING", f"/exits/{index}", "exit 不能是空字符串"))
+    return problems
+
+
+def _validate_reviewer(value: Any) -> list[dict[str, str]]:
+    if not isinstance(value, dict):
+        return [finding("E_FIELD_MISSING", "/reviewer", "缺 reviewer：必须写身份与独立性声明")]
+    problems: list[dict[str, str]] = []
+    for key in REVIEWER_FIELDS:
+        if key not in value:
+            problems.append(finding(
+                "E_FIELD_MISSING", f"/reviewer/{key}", f"reviewer 缺 {key}（身份 + 独立性声明）",
+            ))
+    for key in ("by", "role"):
+        if key in value and (not isinstance(value[key], str) or not value[key].strip()):
+            problems.append(finding(
+                "E_FIELD_MISSING", f"/reviewer/{key}", f"reviewer.{key} 必须是非空字符串",
+            ))
+    if "independence_declared" in value and not isinstance(value["independence_declared"], bool):
+        problems.append(finding(
+            "E_TYPE_MISMATCH", "/reviewer/independence_declared",
+            "independence_declared 必须是布尔：独立性是声明出来的可核事实",
+        ))
+    return problems
+
+
+def validate_report(report: Any) -> tuple[list[dict[str, str]], bytes]:
+    """校验 ``codist/review@2``；返回 ``(findings, canonical_bytes)``。
+
+    - 有 findings 时 ``canonical_bytes`` 是 ``b""``：不给出可被误用的序列化结果；
+    - 无 findings 时返回**稳定排序后**的 canonical JSON 字节（键序固定、列表排序、
+    不带墙钟），同一份内容重复调用逐字节相同。
+    """
+    problems: list[dict[str, str]] = []
+    if not isinstance(report, dict):
+        return [finding("E_TYPE_MISMATCH", "/", "报告必须是 JSON 对象")], b""
+    schema = report.get("schema")
+    if schema in LEGACY_SCHEMAS:
+        return [finding(
+            "E_FIELD_OUT_OF_RANGE", "/schema",
+            f"schema={schema} 只读兼容：能读、能查，但不得作为注册/派工/放行依据；"
+            f"放行必须用 {SCHEMA}（AC-155/c4）",
+        )], b""
+    if schema != SCHEMA:
+        return [finding(
+            "E_FIELD_OUT_OF_RANGE", "/schema",
+            f"schema 必须是 {SCHEMA}，实际 {schema!r}",
+        )], b""
+    unknown = sorted(set(report) - set(REPORT_FIELDS))
+    if unknown:
+        problems.append(finding(
+            "E_FIELD_OUT_OF_RANGE", "/",
+            f"出现未登记字段 {unknown}：报告字段闭集是 {list(REPORT_FIELDS)}",
+        ))
+    missing = [field for field in REPORT_FIELDS if field not in report]
+    for field in missing:
+        problems.append(finding(
+            "E_FIELD_MISSING", f"/{field}",
+            f"报告缺必填字段 {field}：codist/review@2 的字段闭集是 {list(REPORT_FIELDS)}",
+        ))
+    if "type" in report:
+        problems.extend(check_type(report["type"]))
+    if "mode" in report and report["mode"] not in MODES:
+        problems.append(finding(
+            "E_FIELD_OUT_OF_RANGE", "/mode",
+            f"mode 必须是 {'|'.join(MODES)} 之一，实际 {report['mode']!r}",
+        ))
+    if "stage" in report and report["stage"] not in STAGES:
+        problems.append(finding(
+            "E_FIELD_OUT_OF_RANGE", "/stage",
+            f"stage 必须是 {'|'.join(STAGES)} 之一，实际 {report['stage']!r}",
+        ))
+    if "input" in report:
+        problems.extend(_validate_input(report["input"]))
+    if "coverage" in report:
+        problems.extend(_validate_coverage(report["coverage"]))
+    if "findings" in report:
+        problems.extend(_validate_findings(report["findings"]))
+    if "exits" in report:
+        problems.extend(_validate_exits(report["exits"]))
+    if "conclusion" in report and report["conclusion"] not in CONCLUSIONS:
+        problems.append(finding(
+            "E_FIELD_OUT_OF_RANGE", "/conclusion",
+            f"conclusion 必须是 {'|'.join(CONCLUSIONS)} 之一，实际 {report['conclusion']!r}",
+        ))
+    if "reviewer" in report:
+        problems.extend(_validate_reviewer(report["reviewer"]))
+    if "at" in report:
+        value = report["at"]
+        if value != AT_UNSPECIFIED and not is_offset_time(value):
+            problems.append(finding(
+                "E_FIELD_OUT_OF_RANGE", "/at",
+                f"at={value!r} 必须是带时区的 ISO-8601（时点判不了就不许当作已评审）",
+            ))
+    if "brief" in report:
+        brief = report["brief"]
+        if not isinstance(brief, str) or not brief.strip():
+            problems.append(finding("E_FIELD_MISSING", "/brief", "brief 必须是非空字符串"))
+        elif len(brief) > MAX_BRIEF_CHARS:
+            problems.append(finding(
+                "E_FIELD_OUT_OF_RANGE", "/brief",
+                f"brief 有 {len(brief)} 字，超过上限 {MAX_BRIEF_CHARS}："
+                "超限即拒；不许截断 brief",
+            ))
+    if problems:
+        return problems, b""
+    data = canonical_bytes(normalize_report(report))
+    final_bytes = len(data) + 1  # serialize_report 固定加一个行尾换行
+    if final_bytes > MAX_REPORT_BYTES:
+        return [finding(
+            "E_FIELD_OUT_OF_RANGE", "/",
+            f"报告最终有 {final_bytes} 字节（canonical + 行尾换行），超过上限 "
+            f"{MAX_REPORT_BYTES}：超限即拒；不许为过上限删 findings 或截断 brief",
+        )], b""
+    return [], data
+
+
+def serialize_report(report: Any) -> bytes:
+    """写盘用的唯一序列化：校验通过后返回 canonical 字节 + 行尾换行。
+
+    校验不过时返回 ``b""``（调用方必须按 findings 拒，不得落盘）。
+    """
+    problems, data = validate_report(report)
+    if problems:
+        return b""
+    return data + b"\n"
+
+
+def is_release_bearing(report: Any) -> bool:
+    """一份报告能不能当放行依据。唯一判据是 :func:`check_release_basis`。
+
+    单独暴露布尔入口只是给调用方省一次展开；它**不维护第二套条件**，所以缺三轴、
+    缺 brief、超限、``@1`` 都会在这里得到 ``False``。
+    """
+    return not check_release_basis(report)
+
+
+def check_release_basis(report: Any) -> list[dict[str, str]]:
+    """注册/派工门用的“能不能放行”判定；与 :func:`validate_report` 同一份上限。
+
+    先过完整形状（含 ``@2``/上限），再要求放行所需的事实：结论可放行、绑定了制品
+    字节、覆盖了 scope、声明了独立性、时点带时区。``@1`` 在读入处就被拒。
+    """
+    problems, _data = validate_report(report)
+    if problems:
+        return problems
+    assert isinstance(report, dict)
+    extra: list[dict[str, str]] = []
+    if report["conclusion"] not in PASSING_CONCLUSIONS:
+        extra.append(finding(
+            "E_FIELD_OUT_OF_RANGE", "/conclusion",
+            f"conclusion={report['conclusion']!r} 不能作为放行依据："
+            "fail 只能登记为债，pass/pass-with-notes 才可放行",
+        ))
+    if not any(report["coverage"].get(field) for field in COVERAGE_FIELDS):
+        extra.append(finding(
+            "E_FIELD_MISSING", "/coverage",
+            "coverage 四个面全空：没有覆盖任何锚点/REQ/AC/task 的报告不能放行",
+        ))
+    if report["reviewer"].get("independence_declared") is not True:
+        extra.append(finding(
+            "E_CAPABILITY", "/reviewer/independence_declared",
+            "没有声明独立性的报告不能作为放行依据",
+        ))
+    if not is_offset_time(report["at"]):
+        extra.append(finding(
+            "E_FIELD_OUT_OF_RANGE", "/at",
+            f"at={report['at']!r} 不是带时区时点（{AT_UNSPECIFIED} 只是运行记录）：不能放行",
+        ))
+    return extra

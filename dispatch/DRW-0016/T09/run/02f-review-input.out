@@ -1,0 +1,13 @@
+test_c1 (tests.test_m6_review.ReviewInput.test_c1)
+c1：报告缺 input 哈希（或缺字节哈希）→ 拒。 ... ok
+test_c2 (tests.test_m6_review.ReviewInput.test_c2)
+c2：评审后改制品/上游 → stale 且拒，不降级成 warning。 ... ok
+test_c3 (tests.test_m6_review.ReviewInput.test_c3)
+c3：coverage 缺 scope 里的一条 AC → 拒（不用报告自证覆盖）。 ... ok
+test_c4 (tests.test_m6_review.ReviewInput.test_c4)
+c4：coverage 完整覆盖 scope → 放行（且哈希与当前注册版本一致）。 ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.047s
+
+OK

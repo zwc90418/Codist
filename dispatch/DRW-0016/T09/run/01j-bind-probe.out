@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_c1 (tests.review_checks.bind_inputs.probe.Probe.test_c1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\review_checks\bind_inputs\probe.py", line 68, in test_c1
+    self.fail(RECEIPT)
+AssertionError: test_c1 期待缺 input 哈希被拒，review_checks#bind_inputs 尚未实现，AC-154/c1
+
+----------------------------------------------------------------------
+Ran 1 test in 0.019s
+
+FAILED (failures=1)
