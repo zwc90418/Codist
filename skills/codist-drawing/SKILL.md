@@ -38,6 +38,9 @@ description: 写或修改 codist 施工图纸时使用。从已注册 PRD 拆任
 5. **steps**：先写能红的测试，再写实现，再跑验证；每步一条命令 + 期望退出码。
 6. **done_when**：收口证据收集步骤，`fail` 写“看着绿但不算过”的反例。
 7. **entrypoints / wiring**：每条边都要 e2e + negative；authority 必须被 `to` 引用。
+   - **声明了 wiring 边就得有人走**：每个入口都要在它的 `created_by`（或经 wiring 可达的下游）
+     任务里有一条步骤真的执行该入口的 `invoke`，否则 `E_WIRING_UNWALKED`——先画边、再补步，
+     或者干脆删掉没人走的边。
    - red 步的 `run.cmd` 要真的走到 `expect` 点名的那条边（`E_STEP_INTENT`）；怎么算走到、反例与可照抄样板见 `docs/DRAWING-CODES.md` 的「怎么让 run.cmd 走到点名的边」。
    - `modules[].id` 用文件级模块；包初始化不要单列 `id=__init__`，原因与替代写法见同文档的「包初始化不是模块」。
 8. **check 循环**：`--stage list` 到 0，再交给操作员确认；full 通过后由校验器落产物。
