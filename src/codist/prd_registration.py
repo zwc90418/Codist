@@ -265,7 +265,9 @@ def write_confirmation(
       :class:`RegistrationRefused`，且把 findings 作为 P2/P3 债登记进
       ``reviews/P2-DEBT.json``（fail / 缺项只能登记为债，不得注册）。
       ``review`` 缺省时按 ``reviews/<id>.rev<rev>.review.json`` 找；找不到就沿用
-      历史直签调用面（T05 的 ``prd confirm`` 兼容路径）；
+      历史直签调用面（T05 的 ``prd confirm`` 兼容路径）。**``resign=True`` 时整条
+      注册门不适用**：resign 不注册新版本，注册门（AC-156）跳过，但函数入口的身份/
+      授权校验照旧执行；
     - 只重算 ``requirements + acceptance``，要求正文机器块逐字不变；
     - 已有摘要与重算值不符且**没有** ``resign=True`` → :class:`ConfirmationMismatch`，
       不写盘（首次签名与升版重签是两条不同的路，默认不替人做决定）；
@@ -317,80 +319,86 @@ def write_confirmation(
         )
 
     # ---------------- 注册门（一处判定：review_checks#gates） ----------------
-    from . import review_checks, review_debt
-
-    gate_root = Path(root) if root is not None else _discover_root(target)
-    review_value = review if review is not None else _discover_review(
-        gate_root, block.get("prd_id"), block.get("revision")
-    )
     registration: dict[str, Any] | None = None
     debt: list[dict[str, Any]] = []
-    # 待签对象的**实际**绑定：路径、字节、独立 scope（PRD 的 REQ/AC 集合）。
-    try:
-        relative = target.resolve().relative_to(gate_root.resolve()).as_posix()
-    except ValueError:
-        relative = target.name
-    requirements = [
-        item.get("req_id") for item in block.get("requirements") or []
-        if isinstance(item, dict) and isinstance(item.get("req_id"), str)
-    ]
-    acceptance = [
-        item.get("ac_id") for item in block.get("acceptance") or []
-        if isinstance(item, dict) and isinstance(item.get("ac_id"), str)
-    ]
-    artifact = {
-        "kind": "prd",
-        "id": block.get("prd_id"),
-        "rev": block.get("revision"),
-        "label": target.name,
-        "path": relative,
-        "sha256": hashlib.sha256(raw).hexdigest(),
-        "bytes_len": len(raw),
-        "scope": {"anchors": [], "req_refs": requirements,
-                  "ac_refs": acceptance, "tasks": []},
-    }
-    # 注册门无条件判：即使没有报告，表里的未清 P0/P1 与形状问题也必须挡住签署。
-    # 没有 ``reviews/`` 的纯 T05 直签夹具根按 legacy 兼容（没有可核评审事实可比），
-    # 但只要该根是 review-aware（存在 reviews/ 目录），缺报告就是“缺项”，拒绝。
-    review_aware = (gate_root / "reviews").is_dir()
-    if review_value is not None:
-        verdict = review_checks.gates(
-            gate_root, report=review_value, artifact=artifact,
-            owner=owner, due=due, now=at,
-        )["registration"]
-        registration = verdict
-        if verdict["debt"]:
-            try:
-                debt = review_debt.add_rows(gate_root, verdict["debt"])
-            except ValueError as exc:
-                raise RegistrationRefused(
-                    verdict["findings"] + [{
-                        "code": "E_REVIEW_DEBT_SHAPE", "severity": "block",
-                        "path": "/debt", "message": f"债务条目写不进共享表：{exc}",
-                    }],
-                    [],
-                ) from exc
-        if verdict["verdict"] == "fail":
-            raise RegistrationRefused(verdict["findings"], debt)
-    elif review_aware:
-        raise RegistrationRefused([{
-            "code": "E_FIELD_MISSING", "severity": "block", "path": "/review",
-            "message": (
-                "review-aware 根里没有本次对象的评审记录：缺项只能登记为债，"
-                "不得注册（AC-156/c4）"
-            ),
-        }], [])
-    else:
-        # 纯 T05 直签调用面（没有 reviews/ 目录）：没有可核评审事实，保持旧路径；
-        # 但**只要**共享债表有未清 P0/P1 或形状问题，仍必须拒绝。
-        table = review_checks.gates(gate_root)["registration"]
-        registration = table
-        blocking = [
-            item for item in table["findings"]
-            if item["code"] in ("E_MILESTONE_NOT_READY", "E_REVIEW_DEBT_SHAPE")
+    # ``resign`` 不注册新版本（REQ-111）：它只重算摘要、写新签名，把旧签名
+    # （digest/at）送进 ``prd.resigned`` 历史。AC-156 约束的对象是**注册**，
+    # 所以升版重签不适用注册门——这里显式跳过 ``review_checks#gates``。
+    # 跳过的是注册门，不是身份门：``signature_problems`` 已在函数入口照旧执行，
+    # operator 授权/越权校验仍然生效，不得借这条捷径放宽。
+    if not resign:
+        from . import review_checks, review_debt
+
+        gate_root = Path(root) if root is not None else _discover_root(target)
+        review_value = review if review is not None else _discover_review(
+            gate_root, block.get("prd_id"), block.get("revision")
+        )
+        # 待签对象的**实际**绑定：路径、字节、独立 scope（PRD 的 REQ/AC 集合）。
+        try:
+            relative = target.resolve().relative_to(gate_root.resolve()).as_posix()
+        except ValueError:
+            relative = target.name
+        requirements = [
+            item.get("req_id") for item in block.get("requirements") or []
+            if isinstance(item, dict) and isinstance(item.get("req_id"), str)
         ]
-        if blocking:
-            raise RegistrationRefused(blocking, [])
+        acceptance = [
+            item.get("ac_id") for item in block.get("acceptance") or []
+            if isinstance(item, dict) and isinstance(item.get("ac_id"), str)
+        ]
+        artifact = {
+            "kind": "prd",
+            "id": block.get("prd_id"),
+            "rev": block.get("revision"),
+            "label": target.name,
+            "path": relative,
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "bytes_len": len(raw),
+            "scope": {"anchors": [], "req_refs": requirements,
+                      "ac_refs": acceptance, "tasks": []},
+        }
+        # 注册门无条件判：即使没有报告，表里的未清 P0/P1 与形状问题也必须挡住签署。
+        # 没有 ``reviews/`` 的纯 T05 直签夹具根按 legacy 兼容（没有可核评审事实可比），
+        # 但只要该根是 review-aware（存在 reviews/ 目录），缺报告就是“缺项”，拒绝。
+        review_aware = (gate_root / "reviews").is_dir()
+        if review_value is not None:
+            verdict = review_checks.gates(
+                gate_root, report=review_value, artifact=artifact,
+                owner=owner, due=due, now=at,
+            )["registration"]
+            registration = verdict
+            if verdict["debt"]:
+                try:
+                    debt = review_debt.add_rows(gate_root, verdict["debt"])
+                except ValueError as exc:
+                    raise RegistrationRefused(
+                        verdict["findings"] + [{
+                            "code": "E_REVIEW_DEBT_SHAPE", "severity": "block",
+                            "path": "/debt", "message": f"债务条目写不进共享表：{exc}",
+                        }],
+                        [],
+                    ) from exc
+            if verdict["verdict"] == "fail":
+                raise RegistrationRefused(verdict["findings"], debt)
+        elif review_aware:
+            raise RegistrationRefused([{
+                "code": "E_FIELD_MISSING", "severity": "block", "path": "/review",
+                "message": (
+                    "review-aware 根里没有本次对象的评审记录：缺项只能登记为债，"
+                    "不得注册（AC-156/c4）"
+                ),
+            }], [])
+        else:
+            # 纯 T05 直签调用面（没有 reviews/ 目录）：没有可核评审事实，保持旧路径；
+            # 但**只要**共享债表有未清 P0/P1 或形状问题，仍必须拒绝。
+            table = review_checks.gates(gate_root)["registration"]
+            registration = table
+            blocking = [
+                item for item in table["findings"]
+                if item["code"] in ("E_MILESTONE_NOT_READY", "E_REVIEW_DEBT_SHAPE")
+            ]
+            if blocking:
+                raise RegistrationRefused(blocking, [])
 
     updated = dict(block)
     confirmation: dict[str, Any] = {"by": by, "at": at, "digest": digest}

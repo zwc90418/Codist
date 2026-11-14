@@ -239,7 +239,11 @@ def _argv(cmd: Any) -> list[str] | None:
 
 
 def _is_closure_run(argv: Sequence[str]) -> bool:
-    """是不是真的 ``python -m codist.closure ...``（不是 argv 里恰好出现这个字符串）。"""
+    """是不是真的 ``python -m codist.closure ...``（不是 argv 里恰好出现这个字符串）。
+
+    这里只判**模块调用**；“这条命令是不是在复跑本次收口自己的根”由
+    :func:`_is_self_closure_run` 判，两者不是一回事（夹具根收口必须照常执行）。
+    """
     for index, token in enumerate(argv[:-1]):
         if token == "-m" and argv[index + 1] == "codist.closure":
             return True
@@ -265,6 +269,18 @@ def _root_argument(argv: Sequence[str]) -> str | None:
     return value
 
 
+def _resolve_root_argument(value: str, base: Path) -> Path:
+    """把 ``--root`` 的值解析成真实路径；相对路径按 ``base``（子进程 cwd）解析。
+
+    子进程的 cwd 是仓库根（``_run_command`` 用 ``run_root``），所以相对
+    ``--root`` 也必须按 ``base`` 解析，不能按 closure 进程自己的 cwd。
+    """
+    candidate = Path(value)
+    if not candidate.is_absolute():
+        candidate = base / candidate
+    return candidate.resolve()
+
+
 def _under_fixtures(path: str, base: Path) -> bool:
     """``path`` 解析后是否严格落在 ``<base>/tests/fixtures`` 之下。
 
@@ -274,12 +290,7 @@ def _under_fixtures(path: str, base: Path) -> bool:
     权限）一律返回 ``False``：宁可少隔离，也不误把外部路径搬进临时副本。
     """
     try:
-        candidate = Path(path)
-        if not candidate.is_absolute():
-            # 子进程的 cwd 是仓库根（``_run_command`` 用 ``run_root``），所以相对
-            # ``--root`` 也必须按仓库根解析，不能按 closure 进程自己的 cwd。
-            candidate = base / candidate
-        candidate = candidate.resolve()
+        candidate = _resolve_root_argument(path, base)
         fixtures = (base / "tests" / "fixtures").resolve()
         candidate_key = os.path.normcase(str(candidate))
         fixtures_key = os.path.normcase(str(fixtures))
@@ -288,6 +299,33 @@ def _under_fixtures(path: str, base: Path) -> bool:
         return os.path.commonpath([candidate_key, fixtures_key]) == fixtures_key
     except (OSError, ValueError, RuntimeError):
         return False
+
+
+def _is_self_closure_run(argv: Sequence[str], base: Path) -> bool:
+    """这条证据是不是在证明**本次收口自己的根**（同根自指）。
+
+    自指的实质不是“命令里出现 ``codist.closure``”，而是“拿本次收口的根再跑一遍
+    自己”：旧判据只看模块名，把 ``--root tests/fixtures/...`` 的夹具根收口也一起
+    跳过，AC-73 的 CLI 面因此永远没有证据。收窄后的判准：
+
+    - 缺 ``--root``：子进程 cwd（``base``）就是本次根 → 自指；
+    - ``--root`` 解析后就是本次收口的根 → 自指；
+    - 其他根（例如 ``tests/fixtures/**`` 的夹具根）**不是**自指，必须照常执行。
+
+    ``--help`` 只走 argparse，不算证据复跑。解析失败（非法路径/跨盘/权限）按自指
+    处理（fail-closed）：判不清是不是自己的根时，不递归复跑。
+    """
+    if not _is_closure_run(argv) or ({"--help", "-h"} & set(argv)):
+        return False
+    value = _root_argument(argv)
+    if value is None:
+        return True
+    try:
+        target = _resolve_root_argument(value, base)
+        own = Path(base).resolve()
+    except (OSError, ValueError, RuntimeError):
+        return True
+    return os.path.normcase(str(target)) == os.path.normcase(str(own))
 
 
 def _drawing_root_is_fixture(argv: Sequence[str], base: Path) -> bool:
@@ -305,7 +343,10 @@ def _needs_isolation(argv: Sequence[str], root: str | Path | None = None) -> boo
     既有行为不变：``ledger rotate``（无 ``--root``）与任何带 ``--write`` 的命令
     都在副本里跑。PRE-M4 决策 (b) 追加：``drawing amend|close|reopen`` 带
     ``--root`` 且解析后落在 ``tests/fixtures/`` 下时也隔离——否则图纸步骤会把
-    真实夹具写脏。``root`` 是解析相对 ``--root`` 的基准；不传则用进程 cwd
+    真实夹具写脏。自指判准收窄后追加：``closure confirm`` 带 ``--root`` 且落在
+    ``tests/fixtures/`` 下时同样隔离——它是写入口（追加 ``milestone.closed``、
+    写 ``docs/closure/<m>.json``），异根执行不能再直接改写真实夹具的账本与投影。
+    ``root`` 是解析相对 ``--root`` 的基准；不传则用进程 cwd
     （CLI 从仓库根运行时两者相同）。
     """
     if len(argv) < 4 or argv[0] != sys.executable or argv[1] != "-m":
@@ -319,6 +360,9 @@ def _needs_isolation(argv: Sequence[str], root: str | Path | None = None) -> boo
     if "--write" in argv:
         return True
     base = Path(root) if root is not None else Path.cwd()
+    if argv[2] == "codist.closure" and argv[3] == "confirm":
+        value = _root_argument(argv)
+        return value is not None and _under_fixtures(value, base)
     return _drawing_root_is_fixture(argv, base)
 
 
@@ -435,11 +479,12 @@ def _run_command(item: Mapping[str, Any], root: Path, state: dict[str, Any],
     if argv is None:
         return {"actual_exit": None, "output_sha256": None,
                 "content_sha256": None, "error": "命令为空"}
-    if _is_closure_run(argv) and not ({"--help", "-h"} & set(argv)):
-        # 证据里再跑 closure 不是“另一条证据”，而是把整份收口证据重跑一遍（M1 的
-        # 186 条里还有整仓 unittest discover），等价于把收口变成递归。这里显式记
-        # “未执行”，并在 finding/证据里带 self_skipped 标记——它是**缺口**，不是通过
-        # （旧规则按名字跳过并记 actual_exit=0，等于把没跑伪装成跑过，codex P1）。
+    if _is_self_closure_run(argv, root):
+        # 证据里再跑**本次收口的根**不是“另一条证据”，而是把整份收口证据重跑一遍
+        # （M1 的 186 条里还有整仓 unittest discover），等价于把收口变成递归。这里
+        # 显式记“未执行”，并在 finding/证据里带 self_skipped 标记——它是**缺口**，
+        # 不是通过（旧规则按名字跳过并记 actual_exit=0，等于把没跑伪装成跑过，
+        # codex P1）。``--root`` 指向夹具根的命令不是自指，照常执行并按退出码判定。
         result = {"actual_exit": None, "isolated": False, "self_skipped": True,
                   "output_sha256": None, "content_sha256": None}
         if cache is not None and key is not None:
