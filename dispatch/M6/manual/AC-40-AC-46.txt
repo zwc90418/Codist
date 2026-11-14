@@ -1,0 +1,50 @@
+DRW-0016/T12 后的人工验收证据 · AC-40（首次接入请用户确认）与 AC-46（写进实际在用的文件、不留第二份）
+签署人：supervisor（督导）  时点：2026-11-14T22:50+08:00
+夹具：%TEMP% 下一个只含 CLAUDE.md 的空项目（不触真实仓库）
+
+## 1 首次注入但不带确认（AC-40：未确认不开工）
+py -m codist.doctor --rules --root <tmp>
+exit=2
+py.exe : BLOCK_CONFIRM_REQUIRED: 首次把规则块写进 CLAUDE.md（唯一检测到的规则文件：CLAUDE.md）：需要项目方确认后才落盘；确认后带 --confirmed 重跑
+所在位置 行:4 字符: 8
++ $o1 = (& py -m codist.doctor --rules --root $tmp 2>&1 | Out-String);  ...
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (BLOCK_CONFIRM_R... --confirmed 重跑:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+## 2 确认后注入（AC-46：写进实际在用的文件）
+py -m codist.doctor --rules --root <tmp> --confirmed
+exit=0
+规则文件: CLAUDE.md（唯一检测到的规则文件：CLAUDE.md）
+动作: appended；状态: MISSING -> OK
+版本: 1
+digest: 4d7b3299fa6d9ed94461f627f52b3b2c956bd8e713de50d94131084d7b4b8471
+注入后：CLAUDE.md 内规则块标记数=1；AGENTS.md 是否被创建=False
+
+## 3 再跑一次注入（AC-46：不留第二份）
+py -m codist.doctor --rules --root <tmp> --confirmed
+exit=0
+规则文件: CLAUDE.md（唯一检测到的规则文件：CLAUDE.md）
+动作: replaced；状态: OK -> OK
+版本: 1
+digest: 4d7b3299fa6d9ed94461f627f52b3b2c956bd8e713de50d94131084d7b4b8471
+注入后：CLAUDE.md 内规则块标记数=1；AGENTS.md 是否被创建=False；CLAUDE.md 字节数=847
+
+## 4 四态查询
+py -m codist.rules check --root <tmp>
+exit=0
+规则块状态: OK
+规则文件: CLAUDE.md
+版本: 1（工具 1）
+digest: 4d7b3299fa6d9ed94461f627f52b3b2c956bd8e713de50d94131084d7b4b8471（工具 4d7b3299fa6d9ed94461f627f52b3b2c956bd8e713de50d94131084d7b4b8471）
+说明: 规则块与工具当前版本一致
+
+## 5 判定
+- AC-40：未带 --confirmed 时退 2 且拒绝落盘，错误行点名目标文件并给出确认路径 → 「请用户确认、未确认不开工」成立。
+- AC-46：规则块写进**唯一检测到的** CLAUDE.md（没有创建 AGENTS.md），第二次注入是 replace 而非 append，
+  标记数恒为 1 → 「写进实际在用的文件、不留第二份」成立。
+- doctor 的输出逐次写明「规则文件: CLAUDE.md（唯一检测到的规则文件：CLAUDE.md）」，即「写到哪个文件、依据是什么」。
+
+## 6 相关回归
+py -m unittest discover -s tests -p "test_rules*.py" -t .  → Ran 25 tests / OK
+py -m unittest discover -s tests -p "test_doctor*.py" -t . → Ran 23 tests / OK

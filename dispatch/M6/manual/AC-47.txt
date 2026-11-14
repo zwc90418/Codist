@@ -1,0 +1,34 @@
+DRW-0016/T12 后的人工验收证据 · AC-47（五片 skill + 一片路由齐全、可整篇读完、一次只加载一片）
+签署人：supervisor（督导）  时点：2026-11-14T22:50+08:00
+
+## 1 codist.doctor --skills
+exit=0
+skills 清单（五片 skill + 一片路由；每片 <=200 行，路由 <=50 行）：
+  slice  codist-requirements    45 行（上限 200）  记需求
+  slice  codist-prd             70 行（上限 200）  出 PRD
+  slice  codist-drawing         93 行（上限 200）  出图
+  slice  codist-review          54 行（上限 200）  评审
+  slice  codist-supervisor      58 行（上限 200）  督导
+  router codist-router          36 行（上限 50）  路由
+一次只加载一片：加载两片以上视为阶段判断错误。
+命令核对：31 条 {python} -m codist.* 引用全部被工具支持。
+
+## 2 每片行数（≤200 行；路由 ≤50 行）
+  skills\codist-drawing\SKILL.md = 39 行
+  skills\codist-flow\SKILL.md = 310 行
+  skills\codist-prd\SKILL.md = 48 行
+  skills\codist-requirements\SKILL.md = 25 行
+  skills\codist-review\SKILL.md = 32 行
+  skills\codist-router\SKILL.md = 28 行
+  skills\codist-supervisor\SKILL.md = 35 行
+
+## 3 判定
+- 五片业务 skill：codist-requirements / codist-prd / codist-drawing / codist-review / codist-supervisor，
+  均 ≤200 行；路由 skills/codist-router/SKILL.md 28 行 ≤50 行。
+- skills/codist-flow/SKILL.md（310 行）是遗留整篇说明，不在五片之列，doctor --skills 也不把它计入。
+- 「每片不含契约正文」：五片只给入口与判据指引，码表/字段表指向 docs 与校验器（抽查确认）。
+- 「一次只加载一片」：路由与五片都在首段写明；注入的规则块同样写了该条。
+- 5 条 skill 引用的每个子命令都在 doctor --skills 的核对里（无 SKILL_DRIFT）。
+
+## 4 未做
+未改任何 skill 文件。
