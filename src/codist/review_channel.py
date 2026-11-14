@@ -1,0 +1,1376 @@
+"""reviewer 通道：1–5 组串行探针、三段退避、代码评审复用（DRW-0019/T02）。
+
+本模块是 ``review_channel#probe`` / ``#backoff`` / ``#reuse`` 三个符号的唯一权威。
+``codist.review``（DRW-0016/T07）在 ``run`` / ``tick`` 里**惰性导入**本模块，合同是::
+
+    probe(*, root: str, type: str, artifact: str, artifact_hash: str) -> dict
+    reuse(*, root: str, type: str, artifact: str, artifact_hash: str) -> dict
+    backoff(*, root: str, at: str = "") -> dict
+
+三个接口的返回结构相同::
+
+    {"ok": bool, "code": "E_...", "message": "单行", "payload": {}}
+
+``ok=False`` 时 ``code`` 只从 :data:`CODES` 取，且每个码都在
+``codist.code_registry.KNOWN_REJECT_CODES`` 里登记；``ok=True`` 时 ``backoff`` 的
+``payload.due`` 是数组、``payload.retry_after`` 恰好三段非负整数秒（15m / 1h / 3h）。
+
+判定口径（REQ-19 / AC-27 / AC-28）
+----------------------------------
+
+- **1–5 组**：``<root>/reviewers.json`` 的 ``channels`` 数组；0 组或 6 组在探针之前
+  就以 ``E_FIELD_OUT_OF_RANGE`` 拒绝（W-03）。
+- **串行探针、首个成功即用**：按 ``priority`` 升序逐组探针，第一个 ``ok`` 的组即
+  ``actual_group``；它之后的组不再探。探针失败不是评审失败，直接试下一组。
+- **全失败不放行**：所有组都失败时写一份 ``review.failed`` 记录（见下）并返回
+  ``ok=False``；``review run`` 原样以该码退 2，不写报告。
+- **三段退避**：:data:`RETRY_AFTER` = ``(900, 3600, 10800)``。全失败只产生
+  ``retry_after`` 与一份失败记录，不造常驻调度器；``review tick`` 到期后按记录重试
+  （真正的调度归 M7）。
+- **未到点重复发起被拒**：``probe`` 先读同一 ``(config, artifact, artifact_hash)`` 的
+  失败记录；退避窗口未到即 ``E_FIELD_OUT_OF_RANGE``，不跑探针、不写第二条。
+- **代码评审复用**（M8）：``type="code"`` 不在 ``review TYPE_CHOICES`` 里（那是
+  ``review_schema`` 的闭集），但通道判定必须能证明它**不另写配置**：``<root>/
+  review-reuse.json`` 的 ``code`` 复用声明必须指向本树 ``reviewers.json`` 的
+  ``config_sha256`` 与探针计划 ``probe_sha256``；两份合法配置之间漂移即拒绝
+  （``E_FIELD_OUT_OF_RANGE``）。字段类型不符（``channels`` 不是数组、``priority``
+  不是整数）由本模块的严格配置校验报 ``E_TYPE_MISMATCH``（W-04）。
+
+时钟与网络（可注入、离线）
+--------------------------
+
+- 本模块**不读墙钟**：``backoff(at=...)`` 用命令行注入的 ISO-8601；``probe`` 没有
+  ``at`` 形参（T07 的合同写死），它的时点只来自 ``<root>/review-clock.json``（夹具/
+  operator 写入的注入时钟，schema ``codist/review-clock@1``）。没有注入时钟时，
+  不能判定退避窗口就 fail-closed（``E_FIELD_MISSING``），不猜“现在”。
+- 探针传输是可注入接缝 :data:`TRANSPORT`（``(channel, *, timeout_s) -> dict``）。
+  默认实现只认通道里的离线夹具声明 ``{"probe": {"transport": "fixture",
+  "ok": true|false}}``，**不做任何真实网络调用**；其它通道返回
+  ``transport_unavailable``，全失败即不放行。真实通道（M7/M8）只需替换这个接缝。
+
+``review.failed`` 的归宿
+------------------------
+
+``review.failed`` 目前**不是** ``ledger_core.EVENT_TYPES`` 里登记的事件（账本 owner
+尚未登记，见 ``docs/M6-REVIEW-REQUIREMENTS.md`` §4.3）；本任务无权改
+``ledger_core`` / ``ledger_shapes``。所以全失败把 ``review.failed`` 落成
+``<root>/reviews/<stem>.<artifact_hash[:12]>.<config_hash[:12]>.review.failed.json``
+（形状取自 §4.3，含 ``reason`` / ``attempts`` / ``retry_after`` / ``at`` /
+``released: false``），并由 ``ok=False`` 保证不放行。事件登记另提
+``dispatch/DRW-0019/T02/propose.md`` 的 ``propose(repair)``。
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import stat
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any, Callable
+
+from .code_registry import is_known_reject_code
+
+#: 通道配置与旁路文件的固定名字；``root`` 是命令行原样传入的树根。
+CONFIG_NAME = "reviewers.json"
+REUSE_NAME = "review-reuse.json"
+CLOCK_NAME = "review-clock.json"
+REPORT_DIR = "reviews"
+FAILED_SUFFIX = ".review.failed.json"
+
+CONFIG_SCHEMA = "codist/reviewers@1"
+REUSE_SCHEMA = "codist/review-reuse@1"
+CLOCK_SCHEMA = "codist/review-clock@1"
+FAILED_SCHEMA = "codist/review.failed@1"
+PROBE_PLAN_SCHEMA = "codist/review-probe@1"
+
+#: REQ-19 / AC-27：组数闭集。越界在探针之前拒绝（W-03）。
+MIN_GROUPS = 1
+MAX_GROUPS = 5
+#: REQ-19 / AC-28：全失败后的三段退避（秒）；顺序即重试轮次。
+RETRY_AFTER: tuple[int, int, int] = (900, 3600, 10800)
+#: REQ-19：单次评审预算上限（本模块只校验配置，M6 不睡眠、不造调度器）。
+MAX_ATTEMPTS = 6
+MAX_WALL_S = 900
+#: 评审提示词；报告必须记录它的哈希（AC-27/c4）。仓库相对路径，与 ``--artifact``
+#: 同一口径（不从 ``--root`` 解析）。
+DEFAULT_PROMPT = "src/codist/prompts/review.md"
+#: ``review.failed.reason`` 的闭集（``docs/M6-REVIEW-REQUIREMENTS.md`` §4.3）。
+REASONS = ("no_channel", "timeout", "malformed_report", "input_incomplete", "aborted")
+#: 本模块会返回的拒绝码；导入时逐个核对 ``code_registry``，不手写第二份码表。
+CODES = frozenset(
+    {"E_DOC_BOM", "E_FIELD_MISSING", "E_FIELD_OUT_OF_RANGE", "E_SCHEMA_UNKNOWN",
+     "E_SEGMENT_TAMPERED", "E_TYPE_MISMATCH"}
+)
+assert all(is_known_reject_code(code) for code in CODES), (
+    f"review_channel 用了未登记的码：{sorted(code for code in CODES if not is_known_reject_code(code))}"
+)
+_HEX64 = re.compile(r"[0-9a-f]{64}\Z")
+_SAFE_ID = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+# --------------------------------------------------------------------------- #
+# 返回结构与通用校验
+# --------------------------------------------------------------------------- #
+
+
+def _one_line(message: Any) -> str:
+    """首行协议：拒绝/说明必须是单行（``codist.review`` 原样打到 stderr）。"""
+    return " ".join(str(message).split())
+
+
+def _result(ok: bool, *, code: str = "", message: str = "", payload: dict[str, Any] | None = None) -> dict:
+    """三个接口共用的返回结构；``ok=False`` 的码必须是登记码。"""
+    if not ok and code not in CODES:
+        raise ValueError(f"review_channel 拒绝码不在本模块闭集：{code!r}")
+    if not ok and not is_known_reject_code(code):  # pragma: no cover - 导入期断言之外的兜底
+        raise ValueError(f"review_channel 拒绝码未登记：{code!r}")
+    return {
+        "ok": bool(ok),
+        "code": str(code),
+        "message": _one_line(message),
+        "payload": payload if isinstance(payload, dict) else {},
+    }
+
+
+def _refuse(code: str, message: str, payload: dict[str, Any] | None = None) -> dict:
+    return _result(False, code=code, message=message, payload=payload)
+
+
+def _finding(code: str, path: str, message: str) -> dict[str, str]:
+    return {"code": code, "path": path, "message": _one_line(message)}
+
+
+def _findings_refusal(findings: list[dict[str, str]], *, payload: dict[str, Any] | None = None) -> dict:
+    """把第一条 finding 的码原样返回；其余说明拼进同一行（不丢信息）。"""
+    first = findings[0]
+    extra = [f"{item['path']} {item['message']}" for item in findings[1:]]
+    message = f"{first['path']} {first['message']}"
+    if extra:
+        message += "；" + "；".join(extra)
+    return _refuse(first["code"], message, payload)
+
+
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _is_hex64(value: Any) -> bool:
+    return isinstance(value, str) and _HEX64.fullmatch(value) is not None
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _canonical(data: Any) -> str:
+    return json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _is_reparse_link(path: Path) -> bool:
+    """符号链接 / Windows junction / 其它 reparse point：写入边界一律不跟随。"""
+    try:
+        if path.is_symlink():
+            return True
+    except OSError:
+        return True
+    if os.name != "nt":
+        return False
+    try:
+        attributes = path.lstat().st_file_attributes
+    except (OSError, AttributeError):
+        return False
+    return bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
+
+
+def _dir_identity(path: Path) -> tuple[int, int] | None:
+    try:
+        info = path.stat(follow_symlinks=False)
+    except OSError:
+        return None
+    return (info.st_dev, info.st_ino)
+
+
+def _dir_changed(path: Path, identity: tuple[int, int] | None) -> bool:
+    return identity is None or _dir_identity(path) != identity
+
+
+def _bind_directory(path: Path) -> tuple[tuple[int, int] | None, str]:
+    """把写入绑定到一个**已验真实目录**；链接/junction/替换一律拒。"""
+    if _is_reparse_link(path):
+        return None, f"{path} 是符号链接/junction：失败记录不得写进链接目标"
+    try:
+        info = path.stat(follow_symlinks=False)
+    except OSError as exc:
+        return None, f"{path} 无法 stat：{exc}"
+    if not stat.S_ISDIR(info.st_mode):
+        return None, f"{path} 不是目录"
+    identity = (info.st_dev, info.st_ino)
+    if _is_reparse_link(path):
+        return None, f"{path} 在绑定期间变成符号链接/junction"
+    if _dir_changed(path, identity):
+        return None, f"{path} 在绑定期间被替换"
+    return identity, ""
+
+
+class _DirectoryLease:
+    """目录租约：Windows 上以“不共享删除”的句柄阻止目录在写入期间被替换。
+
+    Windows 没有 ``dir_fd``；``CreateFileW`` 打开目录并**不**授予
+    ``FILE_SHARE_DELETE``，rename/删除/换 junction 都会失败。POSIX 用
+    ``O_DIRECTORY`` fd 配合 ``dir_fd`` 绑定后续 ``os.open``。
+    """
+
+    def __init__(
+        self, *, handle: int | None = None, fd: int | None = None,
+        identity: tuple[int, int] | None = None,
+    ) -> None:
+        self.handle = handle
+        self.fd = fd
+        self.identity = identity
+
+    def open_target(self, container: Path, name: str, flags: int, mode: int = 0o644) -> int:
+        if self.fd is not None:
+            return os.open(name, flags, mode, dir_fd=self.fd)
+        return os.open(container / name, flags, mode)
+
+    def close(self) -> None:
+        if self.handle is not None:
+            import ctypes
+
+            ctypes.windll.kernel32.CloseHandle(self.handle)
+            self.handle = None
+        if self.fd is not None:
+            os.close(self.fd)
+            self.fd = None
+
+
+def _lease_directory(path: Path) -> tuple[_DirectoryLease | None, str]:
+    """打开并持有目录租约；打不开就 fail-closed（不猜“写的时候还没被换”）。"""
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        create = kernel32.CreateFileW
+        create.argtypes = [
+            wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID,
+            wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE,
+        ]
+        create.restype = wintypes.HANDLE
+        # GENERIC_READ；只共享读写、不共享删除（后者会允许 rename/junction 替换）。
+        handle = create(
+            str(path), 0x80000000, 0x00000001 | 0x00000002, None, 3, 0x02000000, None,
+        )
+        if handle is None or handle == ctypes.c_void_p(-1).value:
+            return None, f"无法打开目录句柄：{ctypes.get_last_error()}"
+        return _DirectoryLease(handle=handle), ""
+    try:
+        flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+        fd = os.open(path, flags)
+    except OSError as exc:
+        return None, f"无法打开目录：{exc}"
+    try:
+        info = os.fstat(fd)
+    except OSError as exc:
+        os.close(fd)
+        return None, f"无法核对目录身份：{exc}"
+    return _DirectoryLease(fd=fd, identity=(info.st_dev, info.st_ino)), ""
+
+
+
+def _parse_offset(value: Any) -> datetime | None:
+    """带时区的 ISO-8601；没有时区就判不了窗口（fail-closed）。"""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        return None
+    return parsed
+
+
+def _read_json(path: Path) -> tuple[Any, tuple[str, str] | None]:
+    """读 UTF-8 JSON；BOM/坏编码/非对象都在这里给出拒绝码，不抛裸异常。"""
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        return None, ("E_FIELD_MISSING", f"读不到 {path.name}：{exc.__class__.__name__}: {exc}")
+    if raw.startswith(b"\xef\xbb\xbf"):
+        return None, ("E_DOC_BOM", f"{path.name} 带 UTF-8 BOM：机器文件必须无 BOM")
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeError as exc:
+        return None, ("E_TYPE_MISMATCH", f"{path.name} 不是 UTF-8：{exc}")
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        return None, ("E_TYPE_MISMATCH", f"{path.name} 不是合法 JSON：{exc}")
+    if not isinstance(data, dict):
+        return None, (
+            "E_TYPE_MISMATCH",
+            f"{path.name} 顶层必须是 JSON 对象，实际 {data.__class__.__name__}",
+        )
+    return data, None
+
+
+def _schema_problem(data: dict[str, Any], expected: str) -> tuple[str, str] | None:
+    if "schema" not in data:
+        return "E_FIELD_MISSING", f"缺 schema（必须是 {expected}）"
+    if data.get("schema") != expected:
+        return "E_SCHEMA_UNKNOWN", f"schema={data.get('schema')!r} 不是 {expected}"
+    return None
+
+
+# --------------------------------------------------------------------------- #
+# 配置：严格校验（reuse 的 W-04 面）与探针用的宽松读取
+# --------------------------------------------------------------------------- #
+
+
+def _channel_findings(channel: Any, path: str) -> list[dict[str, str]]:
+    findings: list[dict[str, str]] = []
+    if not isinstance(channel, dict):
+        return [_finding("E_TYPE_MISMATCH", path, f"通道必须是对象，实际 {channel.__class__.__name__}")]
+    for key in ("name", "kind", "model", "effort"):
+        if key not in channel:
+            findings.append(_finding("E_FIELD_MISSING", f"{path}/{key}", f"通道缺必填字段 {key}"))
+        elif not isinstance(channel[key], str) or not channel[key].strip():
+            findings.append(_finding("E_TYPE_MISMATCH", f"{path}/{key}", f"{key} 必须是非空字符串"))
+    if "provider" in channel and (
+        not isinstance(channel["provider"], str) or not channel["provider"].strip()
+    ):
+        findings.append(_finding("E_TYPE_MISMATCH", f"{path}/provider", "provider 必须是非空字符串"))
+    if "timeout_s" not in channel:
+        findings.append(_finding("E_FIELD_MISSING", f"{path}/timeout_s", "通道缺必填字段 timeout_s"))
+    elif not _is_int(channel["timeout_s"]):
+        findings.append(_finding("E_TYPE_MISMATCH", f"{path}/timeout_s", "timeout_s 必须是整数秒"))
+    elif channel["timeout_s"] < 1:
+        findings.append(_finding("E_FIELD_OUT_OF_RANGE", f"{path}/timeout_s", "timeout_s 必须 ≥1 秒"))
+    if "priority" not in channel:
+        findings.append(_finding("E_FIELD_MISSING", f"{path}/priority", "通道缺必填字段 priority"))
+    elif not _is_int(channel["priority"]):
+        # W-04 的字段级类型错：priority 期望整数。
+        findings.append(_finding(
+            "E_TYPE_MISMATCH", f"{path}/priority",
+            f"priority 期望整数（越小越先探），实际 {channel['priority']!r}",
+        ))
+    elif channel["priority"] < 1:
+        findings.append(_finding("E_FIELD_OUT_OF_RANGE", f"{path}/priority", "priority 必须 ≥1"))
+    spec = channel.get("probe")
+    if spec is not None:
+        if not isinstance(spec, dict):
+            findings.append(_finding("E_TYPE_MISMATCH", f"{path}/probe", "通道 probe 声明必须是对象"))
+        else:
+            if "ok" in spec and not isinstance(spec["ok"], bool):
+                findings.append(_finding("E_TYPE_MISMATCH", f"{path}/probe/ok", "probe.ok 必须是布尔"))
+            if "transport" in spec and not isinstance(spec["transport"], str):
+                findings.append(_finding(
+                    "E_TYPE_MISMATCH", f"{path}/probe/transport", "probe.transport 必须是字符串",
+                ))
+            if "latency_ms" in spec and (
+                not _is_int(spec["latency_ms"]) or spec["latency_ms"] < 0
+            ):
+                findings.append(_finding(
+                    "E_FIELD_OUT_OF_RANGE", f"{path}/probe/latency_ms",
+                    "probe.latency_ms 必须是非负整数毫秒",
+                ))
+    return findings
+
+
+def config_findings(data: dict[str, Any]) -> list[dict[str, str]]:
+    """``reviewers.json`` 的严格形状（``reuse`` 使用；类型错报 ``E_TYPE_MISMATCH``）。"""
+    findings: list[dict[str, str]] = []
+    problem = _schema_problem(data, CONFIG_SCHEMA)
+    if problem:
+        findings.append(_finding(problem[0], "/schema", problem[1]))
+    channels = data.get("channels")
+    if "channels" not in data:
+        findings.append(_finding("E_FIELD_MISSING", "/channels", "缺 channels 数组"))
+    elif not isinstance(channels, list):
+        findings.append(_finding(
+            "E_TYPE_MISMATCH", "/channels",
+            f"channels 期望数组，实际 {channels.__class__.__name__}",
+        ))
+    else:
+        if not (MIN_GROUPS <= len(channels) <= MAX_GROUPS):
+            findings.append(_finding(
+                "E_FIELD_OUT_OF_RANGE", "/channels",
+                f"通道必须是 {MIN_GROUPS}–{MAX_GROUPS} 组，实际 {len(channels)} 组",
+            ))
+        priorities: set[int] = set()
+        for index, channel in enumerate(channels):
+            path = f"/channels/{index}"
+            findings.extend(_channel_findings(channel, path))
+            if isinstance(channel, dict) and _is_int(channel.get("priority")):
+                priority = channel["priority"]
+                if priority in priorities:
+                    findings.append(_finding(
+                        "E_FIELD_OUT_OF_RANGE", f"{path}/priority",
+                        f"priority={priority} 重复：1–5 组的优先级必须唯一",
+                    ))
+                priorities.add(priority)
+    probe = data.get("probe")
+    if probe is not None:
+        if not isinstance(probe, dict):
+            findings.append(_finding("E_TYPE_MISMATCH", "/probe", "probe 配置必须是对象"))
+        else:
+            for key, low, high in (("timeout_s", 1, MAX_WALL_S), ("cache_s", 0, 86400)):
+                if key not in probe:
+                    continue
+                if not _is_int(probe[key]):
+                    findings.append(_finding("E_TYPE_MISMATCH", f"/probe/{key}", f"{key} 必须是整数"))
+                elif not (low <= probe[key] <= high):
+                    findings.append(_finding(
+                        "E_FIELD_OUT_OF_RANGE", f"/probe/{key}",
+                        f"{key} 必须在 {low}–{high} 之间",
+                    ))
+    budget = data.get("budget")
+    if budget is not None:
+        if not isinstance(budget, dict):
+            findings.append(_finding("E_TYPE_MISMATCH", "/budget", "budget 配置必须是对象"))
+        else:
+            for key, low, high in (
+                ("max_attempts", 1, MAX_ATTEMPTS), ("max_wall_s", 1, MAX_WALL_S),
+            ):
+                if key not in budget:
+                    continue
+                if not _is_int(budget[key]):
+                    findings.append(_finding("E_TYPE_MISMATCH", f"/budget/{key}", f"{key} 必须是整数"))
+                elif not (low <= budget[key] <= high):
+                    findings.append(_finding(
+                        "E_FIELD_OUT_OF_RANGE", f"/budget/{key}",
+                        f"{key} 必须在 {low}–{high} 之间（REQ-19 的单次预算）",
+                    ))
+    prompt = data.get("prompt")
+    if prompt is not None:
+        if not isinstance(prompt, str) or not prompt.strip():
+            findings.append(_finding("E_TYPE_MISMATCH", "/prompt", "prompt 必须是非空字符串"))
+        elif "\\" in prompt or Path(prompt).is_absolute():
+            findings.append(_finding(
+                "E_FIELD_OUT_OF_RANGE", "/prompt", "prompt 必须是仓库相对 POSIX 路径",
+            ))
+    return findings
+
+
+def _ordered_channels(channels: list[Any]) -> list[dict[str, Any]]:
+    """按 ``priority`` 升序；类型不合法时保持声明顺序（严格校验在 ``reuse``）。"""
+    indexed = list(enumerate(channels))
+    if channels and all(
+        isinstance(channel, dict) and _is_int(channel.get("priority")) for channel in channels
+    ):
+        indexed.sort(key=lambda pair: (
+            pair[1]["priority"], str(pair[1].get("name", "")), pair[0],
+        ))
+    return [channel for _index, channel in indexed if isinstance(channel, dict)]
+
+
+def _channel_view(channel: dict[str, Any], index: int) -> dict[str, Any]:
+    """报告里记录的“实际组”：kind/provider/model/effort + priority/timeout。"""
+    return {
+        "name": str(channel.get("name") or f"group-{index + 1}"),
+        "kind": str(channel.get("kind") or ""),
+        "provider": str(channel.get("provider") or ""),
+        "model": str(channel.get("model") or ""),
+        "effort": str(channel.get("effort") or ""),
+        "priority": channel.get("priority"),
+        "timeout_s": channel.get("timeout_s"),
+    }
+
+
+def plan_digest(data: dict[str, Any]) -> str:
+    """探针计划的稳定摘要：代码评审的复用声明必须指向同一份。
+
+    只取判定相关字段（顺序、身份、超时、预算、提示词），不取 ``probe`` 的夹具
+    结果：同一份配置与探针计划在任何时候都得同一个摘要。
+    """
+    channels = data.get("channels")
+    normalized = [
+        {
+            key: channel.get(key)
+            for key in ("name", "kind", "provider", "model", "effort", "priority", "timeout_s")
+        }
+        for channel in _ordered_channels(channels if isinstance(channels, list) else [])
+    ]
+    probe = data.get("probe") if isinstance(data.get("probe"), dict) else {}
+    budget = data.get("budget") if isinstance(data.get("budget"), dict) else {}
+    plan = {
+        "schema": PROBE_PLAN_SCHEMA,
+        "channels": normalized,
+        "probe": {key: probe.get(key) for key in ("timeout_s", "cache_s")},
+        "budget": {key: budget.get(key) for key in ("max_attempts", "max_wall_s")},
+        "prompt": str(data.get("prompt") or DEFAULT_PROMPT),
+    }
+    return _sha256(_canonical(plan).encode("utf-8"))
+
+
+def _prompt_digest(data: dict[str, Any]) -> tuple[str, Path, tuple[str, str] | None]:
+    value = data.get("prompt")
+    prompt = DEFAULT_PROMPT if value is None else str(value)
+    path = Path(prompt)
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        return "", path, (
+            "E_FIELD_MISSING",
+            f"读不到评审提示词 {prompt}：{exc.__class__.__name__}: {exc}；报告必须记录提示词哈希",
+        )
+    return _sha256(raw), path, None
+
+
+# --------------------------------------------------------------------------- #
+# 注入时钟：命令行 ``at`` 优先；``probe`` 没有 ``at`` 形参，只读树根里的时钟文件
+# --------------------------------------------------------------------------- #
+
+
+def _clock(root: str) -> tuple[str, datetime | None, tuple[str, str] | None]:
+    """返回 ``(at 原文, 解析值, problem)``；没有时钟文件时 ``("", None, None)``。"""
+    path = Path(root) / CLOCK_NAME
+    if not path.exists():
+        return "", None, None
+    data, problem = _read_json(path)
+    if problem:
+        return "", None, problem
+    assert data is not None
+    schema_problem = _schema_problem(data, CLOCK_SCHEMA)
+    if schema_problem:
+        return "", None, schema_problem
+    value = data.get("at")
+    if "at" not in data:
+        return "", None, ("E_FIELD_MISSING", f"{CLOCK_NAME} 缺 at（带时区 ISO-8601）")
+    parsed = _parse_offset(value)
+    if parsed is None:
+        return "", None, (
+            "E_FIELD_OUT_OF_RANGE",
+            f"{CLOCK_NAME}.at={value!r} 必须是带时区的 ISO-8601；不读墙钟",
+        )
+    return str(value), parsed, None
+
+
+# --------------------------------------------------------------------------- #
+# 探针传输（可注入；默认离线，不做真实网络）
+# --------------------------------------------------------------------------- #
+
+
+def default_transport(channel: dict[str, Any], *, timeout_s: int) -> dict[str, Any]:
+    """默认探针传输：只认配置里的离线夹具声明，**不做任何真实网络调用**。
+
+    真实通道（M7/M8）替换 :data:`TRANSPORT` 即可；未替换时 fail-closed。
+    """
+    spec = channel.get("probe")
+    if not isinstance(spec, dict) or spec.get("transport") != "fixture":
+        return {"ok": False, "reason": "transport_unavailable", "latency_ms": 0}
+    ok = spec.get("ok") is True
+    latency = spec.get("latency_ms", 0)
+    return {
+        "ok": ok,
+        "reason": "" if ok else str(spec.get("reason") or "probe_failed"),
+        "latency_ms": latency if _is_int(latency) and latency >= 0 else 0,
+    }
+
+
+#: 探针传输接缝：测试与真实通道都只替换它，不复制探针循环。
+TRANSPORT: Callable[..., dict[str, Any]] = default_transport
+
+
+def _invoke_transport(channel: dict[str, Any], *, timeout_s: int) -> dict[str, Any]:
+    try:
+        result = TRANSPORT(channel, timeout_s=timeout_s)
+    except Exception as exc:  # noqa: BLE001 - 传输实现坏了也只是该组探针失败
+        return {"ok": False, "reason": f"transport_error:{exc.__class__.__name__}", "latency_ms": 0}
+    if not isinstance(result, dict):
+        return {"ok": False, "reason": "transport_shape", "latency_ms": 0}
+    latency = result.get("latency_ms", 0)
+    return {
+        "ok": result.get("ok") is True,
+        "reason": "" if result.get("ok") is True else str(result.get("reason") or "probe_failed"),
+        "latency_ms": latency if _is_int(latency) and latency >= 0 else 0,
+    }
+
+
+# --------------------------------------------------------------------------- #
+# review.failed 记录（落盘 + 读取 + 三段退避）
+# --------------------------------------------------------------------------- #
+
+
+def _safe_id(value: str) -> str:
+    cleaned = _SAFE_ID.sub("_", value).strip("._")
+    return cleaned or "review"
+
+
+def review_id(artifact: str, artifact_hash: str) -> str:
+    """失败记录/重试任务的稳定标识：包含完整制品路径与内容哈希。
+
+    只取 stem 会让 ``a/drawing.md`` 与 ``b/drawing.md`` 退化成同一个 ``review_id``，
+    ``tick`` 的 due 去重就把两个独立任务合并成一个；这里把 ``(artifact,
+    artifact_hash)`` 一起编码，保证不同制品/不同 revision 是不同任务。
+    """
+    stem = _safe_id(Path(artifact).stem or "review")
+    key = _sha256(
+        (str(artifact) + "\0" + str(artifact_hash)).encode("utf-8")
+    )[:12]
+    return f"{stem}.{key}"
+
+
+def dispatch_review_id(data: dict[str, Any]) -> str:
+    """某一轮失败记录派发到 ``tick`` 的标识：``<review_id>.<config>.a<attempt>``。
+
+    请求事件只带 ``review_id`` 一个键，所以配置身份与 attempt 必须编进这个值：
+    配置 A 的 ``.a1`` 不会吞掉配置 B 的 ``.a1``；旧一轮的请求也不会吞掉下一轮
+    （10:15 的请求与 10:15 失败的 attempt 2 是两个不同的 id）。
+    """
+    config = str(data.get("config_sha256", ""))[:12]
+    return f"{data.get('review_id', '')}.{config}.a{data.get('attempt', '')}"
+
+
+def failure_name(
+    artifact: str, artifact_hash: str, config_sha: str, attempt: int = 1,
+) -> str:
+    """失败的幂等键 = ``(config, artifact, artifact_hash, attempt)``。
+
+    每次全失败是**一份新记录**（文件名带 attempt），发布用 ``O_EXCL`` 创建：
+    不覆盖既有目标、不需要 ``os.replace``/临时文件清理。重放同一轮同内容则幂等
+    返回 ``same``；不同内容拒绝覆盖。
+    """
+    key = _sha256(_canonical({
+        "config_sha256": config_sha,
+        "artifact": artifact,
+        "artifact_sha256": artifact_hash,
+    }).encode("utf-8"))[:16]
+    return f"{review_id(artifact, artifact_hash)}.{key}.a{attempt}{FAILED_SUFFIX}"
+
+
+def _failure_records(root: str) -> list[tuple[Path, dict[str, Any]]]:
+    directory = Path(root) / REPORT_DIR
+    if not directory.is_dir():
+        return []
+    records: list[tuple[Path, dict[str, Any]]] = []
+    for path in sorted(directory.glob("*" + FAILED_SUFFIX)):
+        data, problem = _read_json(path)
+        if problem:
+            records.append((path, {"__problem__": problem}))
+        elif data is not None:
+            records.append((path, data))
+    return records
+
+
+def _failure_findings(data: dict[str, Any]) -> list[dict[str, str]]:
+    """``review.failed`` 记录的形状；缺 ``retry_after`` 三段即 ``E_FIELD_MISSING``（W-05）。"""
+    findings: list[dict[str, str]] = []
+    problem = _schema_problem(data, FAILED_SCHEMA)
+    if problem:
+        findings.append(_finding(problem[0], "/schema", problem[1]))
+    if "type" not in data:
+        findings.append(_finding("E_FIELD_MISSING", "/type", "缺 type=review.failed"))
+    elif data.get("type") != "review.failed":
+        findings.append(_finding(
+            "E_FIELD_OUT_OF_RANGE", "/type", f"type 必须是 review.failed，实际 {data.get('type')!r}",
+        ))
+    for key in ("review_id", "artifact", "artifact_sha256", "config_sha256"):
+        if key not in data:
+            findings.append(_finding("E_FIELD_MISSING", f"/{key}", f"缺 {key}"))
+        elif key.endswith("sha256"):
+            if not _is_hex64(data[key]):
+                findings.append(_finding("E_TYPE_MISMATCH", f"/{key}", f"{key} 必须是 64 位十六进制"))
+        elif not isinstance(data[key], str) or not data[key].strip():
+            findings.append(_finding("E_FIELD_MISSING", f"/{key}", f"{key} 必须是非空字符串"))
+    if "reason" not in data:
+        findings.append(_finding("E_FIELD_MISSING", "/reason", "缺 reason（no_channel 等）"))
+    elif data.get("reason") not in REASONS:
+        findings.append(_finding(
+            "E_FIELD_OUT_OF_RANGE", "/reason", f"reason 必须是 {list(REASONS)} 之一",
+        ))
+    if "retry_after" not in data:
+        findings.append(_finding("E_FIELD_MISSING", "/retry_after", "缺 retry_after 三段（15m/1h/3h）"))
+    else:
+        retry = data["retry_after"]
+        if not isinstance(retry, list):
+            findings.append(_finding("E_TYPE_MISMATCH", "/retry_after", "retry_after 必须是数组"))
+        elif len(retry) < 3:
+            findings.append(_finding(
+                "E_FIELD_MISSING", "/retry_after",
+                f"retry_after 缺段：必须恰好三段（15m/1h/3h），实际 {retry!r}",
+            ))
+        elif len(retry) > 3:
+            findings.append(_finding(
+                "E_FIELD_OUT_OF_RANGE", "/retry_after", "retry_after 必须恰好三段",
+            ))
+        else:
+            typed = True
+            for index, value in enumerate(retry):
+                if not _is_int(value):
+                    findings.append(_finding(
+                        "E_TYPE_MISMATCH", f"/retry_after/{index}", "退避秒数必须是整数",
+                    ))
+                    typed = False
+                elif value < 0:
+                    findings.append(_finding(
+                        "E_FIELD_OUT_OF_RANGE", f"/retry_after/{index}", "退避秒数必须 ≥0",
+                    ))
+                    typed = False
+            if typed and list(retry) != list(RETRY_AFTER):
+                findings.append(_finding(
+                    "E_FIELD_OUT_OF_RANGE", "/retry_after",
+                    f"retry_after 必须恰好是 {list(RETRY_AFTER)}（15m/1h/3h），"
+                    "不得用 0 或其它间隔缩短冷却窗口",
+                ))
+    if "attempt" not in data:
+        findings.append(_finding("E_FIELD_MISSING", "/attempt", "缺 attempt（1 起）"))
+    elif not _is_int(data["attempt"]):
+        findings.append(_finding("E_TYPE_MISMATCH", "/attempt", "attempt 必须是整数"))
+    elif not (1 <= data["attempt"] <= len(RETRY_AFTER) + 1):
+        findings.append(_finding("E_FIELD_OUT_OF_RANGE", "/attempt", "attempt 必须在 1–4"))
+    if "at" not in data:
+        findings.append(_finding("E_FIELD_MISSING", "/at", "缺 at（带时区 ISO-8601）"))
+    elif _parse_offset(data["at"]) is None:
+        findings.append(_finding(
+            "E_FIELD_OUT_OF_RANGE", "/at", "at 必须是带时区的 ISO-8601；不读墙钟",
+        ))
+    if "released" not in data:
+        findings.append(_finding("E_FIELD_MISSING", "/released", "缺 released（全失败必须 false）"))
+    elif data.get("released") is not False:
+        findings.append(_finding(
+            "E_FIELD_OUT_OF_RANGE", "/released", "review.failed 记录不得放行（released 必须是 false）",
+        ))
+    if "attempts" not in data:
+        findings.append(_finding("E_FIELD_MISSING", "/attempts", "缺 attempts 数组"))
+    elif not isinstance(data["attempts"], list):
+        findings.append(_finding("E_TYPE_MISMATCH", "/attempts", "attempts 必须是数组"))
+    return findings
+
+
+def _matching_failures(
+    root: str, artifact: str, artifact_hash: str, config_sha: str
+) -> tuple[list[tuple[Path, dict[str, Any]]], tuple[str, str] | None]:
+    """同一 ``(config, artifact, artifact_hash)`` 的失败记录；坏记录 fail-closed。"""
+    matched: list[tuple[Path, dict[str, Any]]] = []
+    for path, data in _failure_records(root):
+        if "__problem__" in data:
+            return [], data["__problem__"]
+        findings = _failure_findings(data)
+        if findings:
+            first = findings[0]
+            return [], (first["code"], f"{path.name}：{first['path']} {first['message']}")
+        if (
+            data.get("artifact") == artifact
+            and data.get("artifact_sha256") == artifact_hash
+            and data.get("config_sha256") == config_sha
+        ):
+            matched.append((path, data))
+    return matched, None
+
+
+def _latest_record(records: list[tuple[Path, dict[str, Any]]]) -> dict[str, Any] | None:
+    latest: dict[str, Any] | None = None
+    latest_key: tuple[datetime, int] | None = None
+    for _path, data in records:
+        parsed = _parse_offset(data.get("at"))
+        if parsed is None:  # 已由 _failure_findings 拒绝；防御性跳过
+            continue
+        key = (parsed, int(data.get("attempt", 0)))
+        if latest_key is None or key > latest_key:
+            latest, latest_key = data, key
+    return latest
+
+
+def _next_due(data: dict[str, Any]) -> datetime | None:
+    """``at + RETRY_AFTER[attempt-1]``；attempt 超过三段即退避轮次用尽。
+
+    退避秒数取模块常量而不是记录里的值：即使记录被改写成 ``[0,0,0]``（形状层会拒），
+    这里也不会把冷却窗口缩成 0。
+    """
+    attempt = int(data.get("attempt", 0))
+    if not (1 <= attempt <= len(RETRY_AFTER)):
+        return None
+    base = _parse_offset(data.get("at"))
+    if base is None:
+        return None
+    return base + timedelta(seconds=RETRY_AFTER[attempt - 1])
+
+
+def _write_failure(
+    root: str,
+    *,
+    artifact: str,
+    artifact_hash: str,
+    config_sha: str,
+    attempts: list[dict[str, Any]],
+    previous: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """写一份 ``review.failed`` 记录；每次全失败是一份**新**记录（文件名带 attempt）。
+
+    写入边界（不覆盖、不删除、不替换）：
+
+    - ``reviews/`` 必须是 root 内真实目录（拒链接/junction），写入前后比较
+      ``(st_dev, st_ino)``；
+    - 目标用 ``O_EXCL`` 直接创建：目标已存在（并发/重放）时只接受同字节，
+      不同字节一律拒绝，从不 ``os.replace`` 覆盖；
+    - 目录被替换时不通过旧路径清理任何文件（没有临时文件），只把结果标记为
+      不可信，交人工确认。
+    """
+    at, _parsed, clock_problem = _clock(root)
+    if clock_problem:
+        return {"path": "", "written": False, "problem": f"{clock_problem[0]}: {clock_problem[1]}"}
+    if at == "":
+        return {
+            "path": "", "written": False,
+            "problem": "没有注入时钟：不写 at 为空的 review.failed 记录（判不了退避）",
+        }
+    attempt = 1 if previous is None else min(int(previous.get("attempt", 1)) + 1, 4)
+    record = {
+        "schema": FAILED_SCHEMA,
+        "type": "review.failed",
+        "review_id": review_id(artifact, artifact_hash),
+        "artifact": artifact,
+        "artifact_sha256": artifact_hash,
+        "config_sha256": config_sha,
+        "reason": "no_channel",
+        "attempts": attempts,
+        "retry_after": list(RETRY_AFTER),
+        "attempt": attempt,
+        "at": at,
+        "released": False,
+    }
+    body = json.dumps(record, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    body_bytes = body.encode("utf-8")
+    name = failure_name(artifact, artifact_hash, config_sha, attempt)
+    relative = f"{REPORT_DIR}/{name}"
+    container = Path(root) / REPORT_DIR
+    try:
+        container.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        return {
+            "path": relative, "written": False,
+            "problem": f"建 {REPORT_DIR}/ 失败：{exc.__class__.__name__}: {exc}",
+        }
+    try:
+        expected = Path(root).resolve() / REPORT_DIR
+        if container.resolve() != expected:
+            return {"path": relative, "written": False, "problem": f"{REPORT_DIR}/ 解析后逃逸出 root"}
+    except OSError as exc:
+        return {"path": relative, "written": False, "problem": f"{REPORT_DIR}/ 无法解析：{exc}"}
+    identity, problem = _bind_directory(container)
+    if identity is None:
+        return {"path": relative, "written": False, "problem": f"无法绑定 {REPORT_DIR}/：{problem}"}
+    lease, lease_problem = _lease_directory(container)
+    if lease is None:
+        return {"path": relative, "written": False, "problem": f"无法租用 {REPORT_DIR}/：{lease_problem}"}
+    try:
+        if lease.identity is not None and lease.identity != identity:
+            return {
+                "path": relative, "written": False,
+                "problem": f"{REPORT_DIR}/ 租约绑定的目录身份与 _bind_directory 不一致",
+            }
+        if (
+            _is_reparse_link(container)
+            or container.resolve() != expected
+            or _dir_changed(container, identity)
+        ):
+            return {
+                "path": relative, "written": False,
+                "problem": f"{REPORT_DIR}/ 在写入前被替换：不创建失败记录",
+            }
+        target = container / name
+        if target.exists() or target.is_symlink():
+            if _is_reparse_link(target) or not target.is_file():
+                return {"path": relative, "written": False, "problem": "既有失败记录不是普通文件"}
+            try:
+                if target.stat().st_nlink > 1:
+                    return {
+                        "path": relative, "written": False,
+                        "problem": "既有失败记录有多个硬链接：不得借共享 inode 覆盖其它文件",
+                    }
+                if target.read_bytes() == body_bytes:
+                    return {"path": relative, "written": False, "attempt": attempt, "same": True}
+            except OSError as exc:
+                return {"path": relative, "written": False, "problem": f"读既有失败记录失败：{exc}"}
+            return {
+                "path": relative, "written": False,
+                "problem": "既有失败记录内容不同：不覆盖、不追加第二条",
+            }
+        try:
+            descriptor = lease.open_target(
+                container, name, os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+            )
+        except FileExistsError:
+            try:
+                if (
+                    target.is_file()
+                    and not _is_reparse_link(target)
+                    and target.read_bytes() == body_bytes
+                ):
+                    return {"path": relative, "written": False, "attempt": attempt, "same": True}
+            except OSError:
+                pass
+            return {
+                "path": relative, "written": False,
+                "problem": "目标在发布时已出现且内容不同：不覆盖",
+            }
+        except OSError as exc:
+            return {"path": relative, "written": False, "problem": f"建失败记录失败：{exc}"}
+        try:
+            with os.fdopen(descriptor, "wb") as handle:
+                handle.write(body_bytes)
+                handle.flush()
+                os.fsync(handle.fileno())
+        except OSError as exc:
+            return {"path": relative, "written": False, "problem": f"写 review.failed 失败：{exc}"}
+        if container.resolve() != expected or _dir_changed(container, identity):
+            # 写入完成但目录身份变化：不删除已写文件（可能不在预期目录），只报告不可信。
+            return {
+                "path": relative, "written": True,
+                "problem": f"{REPORT_DIR}/ 在发布后被替换：结果不可信，请人工确认",
+            }
+        return {"path": relative, "written": True, "attempt": attempt}
+    finally:
+        lease.close()
+
+
+# --------------------------------------------------------------------------- #
+# probe：1–5 组串行探针、首个成功即用、全失败不放行
+# --------------------------------------------------------------------------- #
+
+
+def _artifact_problem(type_value: Any, artifact: Any, artifact_hash: Any) -> tuple[str, str] | None:
+    if not isinstance(type_value, str) or not type_value.strip():
+        return "E_FIELD_MISSING", "缺 type：通道判定必须点名评审类型"
+    if not isinstance(artifact, str) or not artifact.strip():
+        return "E_FIELD_MISSING", "缺 artifact：必须是仓库相对 POSIX 路径"
+    if "\\" in artifact or ":" in artifact or Path(artifact).is_absolute():
+        return "E_FIELD_OUT_OF_RANGE", f"artifact={artifact!r} 必须是仓库相对 POSIX 路径"
+    if not _is_hex64(artifact_hash):
+        return "E_TYPE_MISMATCH", "artifact_hash 必须是 64 位小写十六进制 sha256"
+    return None
+
+
+def _channels_problem(data: dict[str, Any]) -> tuple[str, str] | None:
+    if "channels" not in data:
+        return "E_FIELD_MISSING", f"{CONFIG_NAME} 缺 channels 数组"
+    channels = data["channels"]
+    if not isinstance(channels, list):
+        return "E_TYPE_MISMATCH", (
+            f"channels 期望数组，实际 {channels.__class__.__name__}"
+        )
+    if not (MIN_GROUPS <= len(channels) <= MAX_GROUPS):
+        return "E_FIELD_OUT_OF_RANGE", (
+            f"通道必须是 {MIN_GROUPS}–{MAX_GROUPS} 组（REQ-19），实际 {len(channels)} 组；"
+            "条数越界在探针与发起之前拒绝"
+        )
+    if any(not isinstance(channel, dict) for channel in channels):
+        return "E_TYPE_MISMATCH", "channels 的每一项都必须是对象"
+    return None
+
+
+def _timeout(channel: dict[str, Any], global_probe: Any) -> int:
+    value = channel.get("timeout_s")
+    if _is_int(value) and value >= 1:
+        return value
+    if isinstance(global_probe, dict) and _is_int(global_probe.get("timeout_s")) \
+            and global_probe["timeout_s"] >= 1:
+        return global_probe["timeout_s"]
+    return 10
+
+
+def probe(*, root: str, type: str, artifact: str, artifact_hash: str) -> dict:
+    """跑一轮通道探针；第一个成功即用，全失败落 ``review.failed`` 并拒绝放行。
+
+    这是 AC-27 的 c1–c4 与 AC-28/c4 的产品面：``codist.review run`` 在写任何报告
+    之前调用它；``ok=False`` 时 CLI 原样以 ``code`` 退 2（不发起评审）。
+    """
+    type_value = type
+    problem = _artifact_problem(type_value, artifact, artifact_hash)
+    if problem:
+        return _refuse(problem[0], problem[1])
+    path = Path(root) / CONFIG_NAME
+    data, read_problem = _read_json(path)
+    if read_problem:
+        return _refuse(read_problem[0], read_problem[1])
+    assert data is not None
+    schema_problem = _schema_problem(data, CONFIG_SCHEMA)
+    if schema_problem:
+        return _refuse(schema_problem[0], schema_problem[1])
+    channels_problem = _channels_problem(data)
+    if channels_problem:
+        return _refuse(channels_problem[0], channels_problem[1])
+    channels: list[dict[str, Any]] = list(data["channels"])
+
+    prompt_sha, prompt_path, prompt_problem = _prompt_digest(data)
+    if prompt_problem:
+        return _refuse(prompt_problem[0], prompt_problem[1])
+    try:
+        config_sha = _sha256(path.read_bytes())
+    except OSError as exc:
+        return _refuse(
+            "E_FIELD_MISSING", f"读不到 {CONFIG_NAME}：{exc.__class__.__name__}: {exc}",
+        )
+    plan_sha = plan_digest(data)
+
+    # 未到点的重复发起先拒：不跑探针、不写第二条失败记录（AC-28/c2）。
+    matched, match_problem = _matching_failures(root, artifact, artifact_hash, config_sha)
+    if match_problem:
+        return _refuse(match_problem[0], match_problem[1])
+    previous = _latest_record(matched)
+    if previous is not None:
+        _at, now, clock_problem = _clock(root)
+        if clock_problem:
+            return _refuse(clock_problem[0], clock_problem[1])
+        if now is None:
+            return _refuse(
+                "E_FIELD_MISSING",
+                f"有 {previous.get('review_id')} 的 review.failed 记录，但没有注入时钟"
+                f"（--at 或 {CLOCK_NAME}）：判不了退避窗口就不重复发起",
+            )
+        next_due = _next_due(previous)
+        if next_due is None:
+            return _refuse(
+                "E_FIELD_OUT_OF_RANGE",
+                f"{previous.get('review_id')} 的三段退避（15m/1h/3h）已用尽："
+                "先修通道或 operator 显式豁免，不静默重试",
+                {"attempt": previous.get("attempt"), "retry_after": list(RETRY_AFTER)},
+            )
+        if now < next_due:
+            return _refuse(
+                "E_FIELD_OUT_OF_RANGE",
+                f"{previous.get('review_id')} 的退避未到点（next_due_at={next_due.isoformat()}，"
+                f"now={now.isoformat()}）：重复发起被拒，不跑探针",
+                {
+                    "attempt": previous.get("attempt"),
+                    "next_due_at": next_due.isoformat(),
+                    "retry_after": list(RETRY_AFTER),
+                },
+            )
+
+    ordered = _ordered_channels(channels)
+    attempts: list[dict[str, Any]] = []
+    actual: dict[str, Any] | None = None
+    actual_index = -1
+    global_probe = data.get("probe")
+    for index, channel in enumerate(ordered):
+        result = _invoke_transport(channel, timeout_s=_timeout(channel, global_probe))
+        attempts.append({
+            "index": index,
+            "name": str(channel.get("name") or f"group-{index + 1}"),
+            "ok": result["ok"],
+            "latency_ms": result["latency_ms"],
+            "reason": result["reason"],
+        })
+        if result["ok"]:
+            actual, actual_index = channel, index
+            break
+
+    if actual is None:
+        # 全失败：落 review.failed（不放行），只产生 retry_after；不造常驻调度器。
+        # 没有注入时钟就不写 at 为空的记录：那不是可重试的退避事实。
+        clock_at, _now, clock_problem = _clock(root)
+        if clock_problem:
+            return _refuse(clock_problem[0], clock_problem[1])
+        if clock_at == "":
+            return _refuse(
+                "E_FIELD_MISSING",
+                f"全部 {len(ordered)} 组探针失败（no_channel），但没有注入时钟"
+                f"（--at 或 {CLOCK_NAME}）：不写 at 为空的 review.failed 记录，不放行",
+                {
+                    "reason": "no_channel",
+                    "attempts": attempts,
+                    "retry_after": list(RETRY_AFTER),
+                    "actual_group": None,
+                    "released": False,
+                },
+            )
+        written = _write_failure(
+            root, artifact=artifact, artifact_hash=artifact_hash, config_sha=config_sha,
+            attempts=attempts, previous=previous,
+        )
+        payload = {
+            "reason": "no_channel",
+            "groups": len(channels),
+            "attempts": attempts,
+            "retry_after": list(RETRY_AFTER),
+            "attempt": written.get("attempt", 1),
+            "failed_record": written.get("path", ""),
+            "config_sha256": config_sha,
+            "probe_sha256": plan_sha,
+            "prompt_sha256": prompt_sha,
+            "actual_group": None,
+            "released": False,
+        }
+        if written.get("problem"):
+            payload["failed_record_problem"] = written["problem"]
+        return _refuse(
+            "E_FIELD_MISSING",
+            f"全部 {len(ordered)} 组探针失败（no_channel）：已落 review.failed 且不放行；"
+            f"retry_after={list(RETRY_AFTER)} 秒（15m/1h/3h）",
+            payload,
+        )
+
+    clock_at, _now, _clock_problem = _clock(root)
+    payload = {
+        "groups": len(channels),
+        "actual_group": _channel_view(actual, actual_index),
+        "actual_group_index": actual_index,
+        "attempts": attempts,
+        "prompt_sha256": prompt_sha,
+        "prompt_path": prompt_path.as_posix(),
+        "config_sha256": config_sha,
+        "probe_sha256": plan_sha,
+        "probed_at": clock_at,
+    }
+    return _result(True, payload=payload)
+
+
+# --------------------------------------------------------------------------- #
+# reuse：严格配置校验 + 代码评审（M8）复用声明
+# --------------------------------------------------------------------------- #
+
+
+def _load_declaration(root: str, type_value: str) -> tuple[dict[str, Any] | None, tuple[str, str] | None]:
+    path = Path(root) / REUSE_NAME
+    if not path.exists():
+        return None, None
+    data, problem = _read_json(path)
+    if problem:
+        return None, problem
+    assert data is not None
+    schema_problem = _schema_problem(data, REUSE_SCHEMA)
+    if schema_problem:
+        return None, schema_problem
+    declarations = data.get("declarations")
+    if not isinstance(declarations, dict):
+        return None, ("E_TYPE_MISMATCH", f"{REUSE_NAME}.declarations 必须是对象")
+    entry = declarations.get(type_value)
+    if entry is None:
+        return None, None
+    if not isinstance(entry, dict) or set(entry) != {"config_sha256", "probe_sha256"}:
+        return None, (
+            "E_TYPE_MISMATCH",
+            f"{REUSE_NAME}.declarations.{type_value} 必须恰好有 config_sha256 / probe_sha256",
+        )
+    for key in ("config_sha256", "probe_sha256"):
+        if not _is_hex64(entry.get(key)):
+            return None, (
+                "E_TYPE_MISMATCH",
+                f"{REUSE_NAME}.declarations.{type_value}.{key} 必须是 64 位十六进制",
+            )
+    return entry, None
+
+
+def reuse(*, root: str, type: str, artifact: str, artifact_hash: str) -> dict:
+    """配置复用判定：一份 ``reviewers.json`` 同时服务制品评审与 M8 的代码评审。
+
+    - 严格校验配置字段类型（W-04：``channels`` 不是数组 / ``priority`` 不是整数
+      → ``E_TYPE_MISMATCH``）；
+    - 计算 ``config_sha256``（配置文件字节）与 ``probe_sha256``（探针计划）；
+    - ``type="code"`` 必须有一份指向这两个摘要的复用声明；任何类型的声明与实际
+      摘要不可比即 ``E_FIELD_OUT_OF_RANGE``（两份合法配置之间的漂移）。
+    """
+    type_value = type
+    problem = _artifact_problem(type_value, artifact, artifact_hash)
+    if problem:
+        return _refuse(problem[0], problem[1])
+    path = Path(root) / CONFIG_NAME
+    data, read_problem = _read_json(path)
+    if read_problem:
+        return _refuse(read_problem[0], read_problem[1])
+    assert data is not None
+    findings = config_findings(data)
+    if findings:
+        return _findings_refusal(findings)
+    try:
+        config_sha = _sha256(path.read_bytes())
+    except OSError as exc:
+        return _refuse(
+            "E_FIELD_MISSING", f"读不到 {CONFIG_NAME}：{exc.__class__.__name__}: {exc}",
+        )
+    plan_sha = plan_digest(data)
+    prompt_sha, _prompt_path, prompt_problem = _prompt_digest(data)
+    if prompt_problem:
+        return _refuse(prompt_problem[0], prompt_problem[1])
+    declaration, declaration_problem = _load_declaration(root, type_value)
+    if declaration_problem:
+        return _refuse(declaration_problem[0], declaration_problem[1])
+    if type_value == "code" and declaration is None:
+        return _refuse(
+            "E_FIELD_MISSING",
+            f"代码评审（M8）必须复用同一份配置与探针：{REUSE_NAME} 缺 code 复用声明，"
+            "不许另写一份配置",
+        )
+    if declaration is not None:
+        for key, actual in (("config_sha256", config_sha), ("probe_sha256", plan_sha)):
+            if declaration[key] != actual:
+                return _refuse(
+                    "E_FIELD_OUT_OF_RANGE",
+                    f"复用声明 {REUSE_NAME}.declarations.{type_value}.{key}="
+                    f"{declaration[key]} 与本树实际 {actual} 不可比：两份配置之间漂移；"
+                    "代码评审不得另写配置/探针",
+                    {
+                        "declared": declaration[key],
+                        "actual": actual,
+                        "config_sha256": config_sha,
+                        "probe_sha256": plan_sha,
+                    },
+                )
+    channels: list[Any] = list(data["channels"])
+    payload = {
+        "type": type_value,
+        "groups": len(channels),
+        "config_sha256": config_sha,
+        "probe_sha256": plan_sha,
+        "prompt_sha256": prompt_sha,
+        "dedicated_config": False,
+        "shared": True,
+        "declaration": declaration,
+    }
+    return _result(True, payload=payload)
+
+
+# --------------------------------------------------------------------------- #
+# backoff：全失败后的 15m / 1h / 3h 三段；只产生 retry_after，不调度
+# --------------------------------------------------------------------------- #
+
+
+def _already_dispatched(root: str, data: dict[str, Any]) -> tuple[bool | None, tuple[str, str] | None]:
+    """该失败记录的这一轮是否已经有 ``review.requested``（避免同一轮重复 tick）。
+
+    ``tick`` 在 ``backoff`` 之后才落账，所以这里只能读账本事实。请求只带
+    ``review_id`` 一个键，因此用 :func:`dispatch_review_id`（含 attempt）做精确
+    匹配：``<review_id>.a2`` 不会被上一轮 ``<review_id>.a1`` 的请求吞掉。
+    账本读不了时 fail-closed（返回登记码），不猜“没派发”。
+    """
+    target_id = dispatch_review_id(data)
+    try:
+        from .ledger_store import Ledger
+
+        events = Ledger(root).verified_events()
+    except Exception as exc:  # noqa: BLE001 - 读不了账本就不能判“没派发”
+        return None, (
+            "E_SEGMENT_TAMPERED",
+            f"读账本失败，判不了 {target_id} 是否已派发：{exc.__class__.__name__}: {exc}",
+        )
+    for event in events:
+        if event.get("type") != "review.requested":
+            continue
+        payload = event.get("payload")
+        if isinstance(payload, dict) and payload.get("review_id") == target_id:
+            return True, None
+    return False, None
+
+
+def backoff(*, root: str, at: str = "") -> dict:
+    """读 ``review.failed`` 记录并算到期：``due`` 交给 ``tick`` 重试，未到点只等待。
+
+    - 记录缺 ``retry_after`` 任意一段 → ``E_FIELD_MISSING``（W-05），不继续发起；
+    - ``at`` 是命令行注入的带时区 ISO-8601；缺省时读 ``<root>/review-clock.json``，
+      两者都没有就 fail-closed（不读墙钟）；
+    - 同一 ``(review_id, artifact, artifact_sha256)`` 只按**最新**记录算，旧记录不重放；
+    - ``payload.retry_after`` 恒为恰好三段非负整数秒（T07 的严格合同）。
+    """
+    if not isinstance(root, str) or not root.strip():
+        return _refuse("E_FIELD_MISSING", "缺 root：配置/账本/报告的唯一读取基必须存在")
+    now: datetime | None = None
+    clock_source = "at"
+    if at != "":
+        if not isinstance(at, str):
+            return _refuse("E_TYPE_MISMATCH", "at 必须是带时区的 ISO-8601 字符串")
+        now = _parse_offset(at)
+        if now is None:
+            return _refuse(
+                "E_FIELD_OUT_OF_RANGE", f"at={at!r} 必须是带时区的 ISO-8601；不读墙钟",
+            )
+    records: list[tuple[Path, dict[str, Any]]] = []
+    for path, data in _failure_records(root):
+        if "__problem__" in data:
+            return _refuse(data["__problem__"][0], data["__problem__"][1])
+        findings = _failure_findings(data)
+        if findings:
+            first = findings[0]
+            return _refuse(
+                first["code"],
+                f"{path.name}：{first['path']} {first['message']}",
+                {"record": path.name},
+            )
+        records.append((path, data))
+    if not records:
+        return _result(True, payload={
+            "due": [], "waiting": [], "exhausted": [], "dispatched": [],
+            "retry_after": list(RETRY_AFTER), "records": 0,
+            "clock": at if isinstance(at, str) else "",
+            "clock_source": "at" if at != "" else "",
+        })
+    if now is None:
+        clock_at, parsed, clock_problem = _clock(root)
+        if clock_problem:
+            return _refuse(clock_problem[0], clock_problem[1])
+        if parsed is None:
+            return _refuse(
+                "E_FIELD_MISSING",
+                f"有退避记录但没有注入时钟（--at 或 {CLOCK_NAME}）：判不了是否到点，"
+                "不继续发起",
+            )
+        now = parsed
+        clock_source = CLOCK_NAME
+
+    latest: dict[tuple[str, str, str, str], dict[str, Any]] = {}
+    latest_at: dict[tuple[str, str, str, str], datetime] = {}
+    for _path, data in records:
+        key = (
+            str(data.get("review_id", "")),
+            str(data.get("artifact", "")),
+            str(data.get("artifact_sha256", "")),
+            str(data.get("config_sha256", "")),
+        )
+        parsed = _parse_offset(data.get("at"))
+        if parsed is None:  # pragma: no cover - _failure_findings 已拒绝
+            continue
+        if key not in latest or parsed >= latest_at[key]:
+            latest[key] = data
+            latest_at[key] = parsed
+    due: list[str] = []
+    waiting: list[dict[str, Any]] = []
+    exhausted: list[dict[str, Any]] = []
+    dispatched: list[dict[str, Any]] = []
+    for key in sorted(latest):
+        data = latest[key]
+        attempt = int(data["attempt"])
+        dispatch_id = dispatch_review_id(data)
+        next_due = _next_due(data)
+        if next_due is None:
+            exhausted.append({
+                "review_id": dispatch_id,
+                "attempt": attempt,
+                "retry_after": list(data["retry_after"]),
+                "reason": "退避三段（15m/1h/3h）已用尽",
+            })
+            continue
+        already, dispatch_problem = _already_dispatched(root, data)
+        if dispatch_problem:
+            return _refuse(dispatch_problem[0], dispatch_problem[1], {"record": key[0]})
+        if already:
+            dispatched.append({
+                "review_id": dispatch_id,
+                "attempt": attempt,
+                "retry_after": list(data["retry_after"]),
+            })
+            continue
+        if now >= next_due:
+            if dispatch_id not in due:
+                due.append(dispatch_id)
+        else:
+            waiting.append({
+                "review_id": dispatch_id,
+                "attempt": attempt,
+                "next_due_at": next_due.isoformat(),
+                "retry_after": list(data["retry_after"]),
+            })
+    return _result(True, payload={
+        "due": sorted(due),
+        "waiting": waiting,
+        "exhausted": exhausted,
+        "dispatched": dispatched,
+        "retry_after": list(RETRY_AFTER),
+        "records": len(records),
+        "clock": now.isoformat(),
+        "clock_source": clock_source,
+    })

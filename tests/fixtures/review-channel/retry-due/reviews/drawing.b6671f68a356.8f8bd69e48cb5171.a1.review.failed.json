@@ -1,0 +1,26 @@
+{
+  "artifact": "tests/fixtures/review-channel/drawing.md",
+  "artifact_sha256": "a557c6d1b70b78be614ec967633a6e8ff8cc50943eca2bc41a72cddf2db5aa1a",
+  "at": "2026-11-14T10:00:00+08:00",
+  "attempt": 1,
+  "attempts": [
+    {
+      "index": 0,
+      "latency_ms": 10,
+      "name": "c1",
+      "ok": false,
+      "reason": "probe_timeout"
+    }
+  ],
+  "config_sha256": "dc97a0f25e01666e78f67daffd880e80738d8c3e600a8326fd82ba1bec555ca1",
+  "reason": "no_channel",
+  "released": false,
+  "retry_after": [
+    900,
+    3600,
+    10800
+  ],
+  "review_id": "drawing.b6671f68a356",
+  "schema": "codist/review.failed@1",
+  "type": "review.failed"
+}

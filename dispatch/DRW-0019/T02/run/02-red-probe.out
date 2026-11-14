@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_c1_group_bounds (tests.review_channel.probe.Probe.test_c1_group_bounds)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\review_channel\probe.py", line 43, in test_c1_group_bounds
+    self.fail(
+AssertionError: test_c1_group_bounds 期待 review_channel#probe 拒绝 0 组与 6 组，探针尚未实现，AC-27/c1
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)

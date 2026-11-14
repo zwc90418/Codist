@@ -1,0 +1,41 @@
+{
+  "schema": "codist/reviewers@1",
+  "channels": [
+    {
+      "name": "c1",
+      "kind": "fixture",
+      "provider": "offline",
+      "model": "fake-1",
+      "effort": "high",
+      "timeout_s": 10,
+      "priority": 1,
+      "probe": {
+        "transport": "fixture",
+        "ok": true,
+        "latency_ms": 11
+      }
+    },
+    {
+      "name": "c2",
+      "kind": "fixture",
+      "provider": "offline",
+      "model": "fake-2-drift",
+      "effort": "high",
+      "timeout_s": 10,
+      "priority": 2,
+      "probe": {
+        "transport": "fixture",
+        "ok": true,
+        "latency_ms": 12
+      }
+    }
+  ],
+  "probe": {
+    "timeout_s": 10,
+    "cache_s": 600
+  },
+  "budget": {
+    "max_attempts": 6,
+    "max_wall_s": 900
+  }
+}

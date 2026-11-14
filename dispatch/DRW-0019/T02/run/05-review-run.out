@@ -1,0 +1,1 @@
+review run: type=drawing artifact=tests/fixtures/review-channel/drawing.md sha256=a557c6d1b70b78be614ec967633a6e8ff8cc50943eca2bc41a72cddf2db5aa1a report=drawing.6b23bd2f4323.report.md

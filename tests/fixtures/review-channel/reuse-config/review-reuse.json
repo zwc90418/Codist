@@ -1,0 +1,9 @@
+{
+  "declarations": {
+    "code": {
+      "config_sha256": "d82abf223a0955d2eed737d79874c14c39ce3f09cc35d8daf39291ae0af0d145",
+      "probe_sha256": "ac52f2ad491cd411788a37668ac4c6e214dce2fa5773d869b08c8ec307620316"
+    }
+  },
+  "schema": "codist/review-reuse@1"
+}

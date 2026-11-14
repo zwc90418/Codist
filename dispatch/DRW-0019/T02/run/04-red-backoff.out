@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_c1_retry_after (tests.review_channel.backoff.Probe.test_c1_retry_after)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\review_channel\backoff.py", line 61, in test_c1_retry_after
+    self.fail(
+AssertionError: test_c1_retry_after 期待 review_channel#backoff 写三段 retry_after，AC-28/c1
+
+----------------------------------------------------------------------
+Ran 1 test in 0.020s
+
+FAILED (failures=1)
