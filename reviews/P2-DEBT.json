@@ -1,4 +1,50 @@
 {
   "schema": "codist/p2-debt@1",
-  "items": []
+  "items": [
+    {
+      "id": "RUN9-P2-04",
+      "severity": "p2",
+      "status": "open",
+      "owner": "supervisor",
+      "due": "2026-12-31",
+      "artifact": "dispatch/RUN9/codex-r1.md",
+      "summary": "工具缺陷：raw 工作稿路径被定位成「下一版」，没有核对其机器块 revision（RUN9 复审第 4 项，作者不可修，工具侧修）"
+    },
+    {
+      "id": "RUN9-P2-05",
+      "severity": "p2",
+      "status": "open",
+      "owner": "supervisor",
+      "due": "2026-12-31",
+      "artifact": "skills/codist-flow/SKILL.md",
+      "summary": "教学缺陷：M6 教学遗漏四问题面、专属字段与 N4 边界（RUN9 复审第 5 项）"
+    },
+    {
+      "id": "RUN9-P2-06",
+      "severity": "p2",
+      "status": "open",
+      "owner": "supervisor",
+      "due": "2026-12-31",
+      "artifact": "skills/codist-flow/SKILL.md",
+      "summary": "教学缺陷：@7 冷启动教学遗漏八问形状与步骤命令解析范围（RUN9 复审第 6 项）"
+    },
+    {
+      "id": "RUN9-P2-07",
+      "severity": "p2",
+      "status": "open",
+      "owner": "supervisor",
+      "due": "2026-12-31",
+      "artifact": "skills/codist-flow/SKILL.md",
+      "summary": "教学缺陷：records=ok 的教学边界过宽，并错写 RUN9 行为（RUN9 复审第 7 项）"
+    },
+    {
+      "id": "HIST-P2-01",
+      "severity": "p2",
+      "status": "open",
+      "owner": "supervisor",
+      "due": "2026-12-31",
+      "artifact": "src/codist/review_checks.py",
+      "summary": "已注册历史版本的补审记录无法通过注册门：_check_pins 只接受当前最新已注册版本的 pin，历史图注册快照钉的是旧 PRD/ARCH。影响仅限人工查阅，不被任何门消费；要修需让「补审」成为独立的记录类别，而不是复用注册门"
+    }
+  ]
 }

@@ -1,0 +1,149 @@
+{
+  "schema": "codist/review@2",
+  "type": "drawing",
+  "mode": "delta",
+  "stage": "已完工",
+  "input": {
+    "artifact": {
+      "kind": "drawing",
+      "id": "DRW-0019",
+      "rev": 4,
+      "label": "M6 横切 AC：P0–P3 债务、通道探针、规则注入与进度报告",
+      "sha256": "8e0acff6d609771ca17902d2b4ca68dfff07fb874368be7f9613b43e41935895",
+      "bytes_len": 90632,
+      "path": "drawings/DRW-0019.md"
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 32,
+        "hash": "ce1a577a3623609536b749c899088957d0ac68cfba977a96a9d339e2cde0076a"
+      },
+      {
+        "kind": "arch",
+        "id": "ARCH-0001",
+        "rev": 17,
+        "hash": "aa524085d37d896457b625e6fc216997b15d43037e122ab08119eb0eceffa77c"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "drawings/DRW-0019.md": "8e0acff6d609771ca17902d2b4ca68dfff07fb874368be7f9613b43e41935895",
+      "arch/ARCH-0001.rev17.md": "eac6f6e419e06dd3e5a574fb93aec4d282efd0d1a2abef46d1381158e30028b8",
+      "prd/PRD-0001.md": "5384d56b4d263c2d0567cb18ec827922fb407e1991cbb6c53a986e814214ff15",
+      "prd/PRD-0001.rev32.json": "4b7c7b8935c9d5d59e580ec7443035bbbac537439691feca8e7693efaf912556",
+      "dispatch/DEBT-REVIEW-B/prompts/DRW-0019.r1.md": "5bc179d1eb09a2bc41add689c2f1c18c9500c95a415cb41703972db58ac3e95e"
+    }
+  },
+  "coverage": {
+    "anchors": [
+      "codist/2026-10-21-decisions#04",
+      "codist/2026-10-21-delivery#02",
+      "codist/2026-10-21-delivery#04",
+      "codist/2026-10-21-progress-report#04",
+      "codist/2026-10-21-rule-injection#04",
+      "codist/2026-10-21-rule-injection#05",
+      "codist/2026-10-21-rulings#07",
+      "codist/2026-10-21-rulings#08",
+      "codist/2026-10-21-rulings#09",
+      "codist/2026-10-21-rulings#10",
+      "codist/2026-10-21-rulings#12",
+      "codist/2026-10-23-closure#10",
+      "codist/2026-11-11-m6-review#13",
+      "codist/REQUIREMENTS.draft#17",
+      "codist/REQUIREMENTS.draft#18",
+      "codist/REQUIREMENTS.draft#19",
+      "codist/REQUIREMENTS.draft#20",
+      "codist/REQUIREMENTS.draft#21",
+      "codist/REVIEW.draft#10",
+      "codist/REVIEW.draft#17"
+    ],
+    "req_refs": [
+      "REQ-15",
+      "REQ-18",
+      "REQ-57",
+      "REQ-19",
+      "REQ-29",
+      "REQ-30",
+      "REQ-31",
+      "REQ-33"
+    ],
+    "ac_refs": [
+      "AC-22",
+      "AC-26",
+      "AC-73",
+      "AC-27",
+      "AC-28",
+      "AC-40",
+      "AC-41",
+      "AC-42",
+      "AC-43",
+      "AC-46",
+      "AC-47",
+      "AC-48"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03"
+    ]
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "P1",
+      "code": "D_TRACE",
+      "path": "drawings/DRW-0019.md:1792",
+      "message": "skill 交付缺少现行提交与权限合同的验收：- 类型：当前需求一致性、验收缺口。 - 证据：T03 的 C-11、X-07/X-13 只检查片数、长度、契约引用和单片加载，未检查角色与提交顺序。实际交付的 `skills/codist-prd/SKILL.md:23` 直接从检查进入注册，未要求提交草稿、报告、findings、收据及督导签署；评审片也未说明 P2 必须由督导接收落账。这与 `prd/PRD-0001.md:1769`、`:1780` 的 REQ-142/143 不一致，而现有验收无法发现。 - 修复：在 T03 增加教学内容对照与反例验收，覆盖提交材料、签署权限、P2 移交、未裁决 argue、waive 权限及 type/worker_type 匹配。这里要求修正本图交付的教学内容，不是把全部 M7 实现纳入本图。",
+      "summary": "skill 交付缺少现行提交与权限合同的验收"
+    },
+    {
+      "id": "F2",
+      "severity": "P1",
+      "code": "D_TRACE",
+      "path": "drawings/DRW-0019.md:247",
+      "message": "以旧 type 闭集排除 code，削弱复用验收：- 类型：当前需求冲突。 - 证据：正文明确以“REQ-127 的 type 闭集里没有 code”为由，将 AC-28/c3 限于复用声明。当前 `prd/PRD-0001.md:1604` 已规定统一入口支持 `code`；T02 C-04 对应的 `tests/test_review_channel.py:460` 仅比较直接调用 `reuse()` 的摘要，没有证明代码评审入口消费同一配置与探针。 - 修复：更新消费前置和验收，增加经统一入口的代码评审复用接缝证据；若 DRW-0016 的入口尚不支持，明确由其 repair，并阻止将“摘要相同”当作完整复用证明。",
+      "summary": "以旧 type 闭集排除 code，削弱复用验收"
+    },
+    {
+      "id": "F3",
+      "severity": "P1",
+      "code": "D_TRACE",
+      "path": "drawings/DRW-0019.md:1362",
+      "message": "评审预算只有声明，没有执行与拒绝证据：- 类型：范围内需求漏验。 - 证据：REQ-19 要求单次评审最多 6 次或 15 分钟，worker 重试最多 3 次、累计 90 分钟。图纸只在配置 `default` 中列出这些值；T02 的步骤、交付物测试形状、expected 和 fail 均没有预算耗尽判据。即使实现忽略预算，仍可满足本图列出的验收。PRD rev32 的 REQ-146 又明确区分单轮预算与重试预算。 - 修复：补充可注入时间和尝试次数的边界证据，断言达到任一上限后不再尝试；属于 worker 侧的部分须指明可核对的消费任务与交接条件。",
+      "summary": "评审预算只有声明，没有执行与拒绝证据"
+    },
+    {
+      "id": "F4",
+      "severity": "P2",
+      "code": "D_MODULE",
+      "path": "drawings/DRW-0019.md:1239",
+      "message": "CLI 拒绝测试未进入必跑证据：- 类型：证据链不完整。 - 证据：D-02 声明交付 `Negatives`，但 T02 必跑命令只选择 `Channel`、`Reuse`、`Backoff` 和两个正向 CLI。`tests/test_review_channel.py:506` 起的 W-03/W-04/W-05 CLI 拒绝测试不在其中。wiring 中写有负例命令，并不等于它们进入 `done_when.evidence`。 - 修复：增加运行这些 CLI 拒绝测试的步骤并纳入 evidence，检查退出码和首行错误码，避免仅凭内部函数测试接受命令层行为。",
+      "summary": "CLI 拒绝测试未进入必跑证据"
+    },
+    {
+      "id": "F5",
+      "severity": "P2",
+      "code": "D_EVIDENCE",
+      "path": "drawings/DRW-0019.md:1162",
+      "message": "tick 证据直接消费可变夹具，复跑可能空转通过：- 类型：证据可复现性。 - 证据：C-08 直接对仓库内 `retry-due` 根运行 tick，没有复制或初始化步骤。`src/codist/review.py:1203` 会追加请求事件；再次执行时已派发项被排除，仍退出 0。`tests/test_review_channel.py:334` 明确验证了这一 `due=0` 行为，因此重复收据不能仅凭退出码证明“到点重试”。 - 修复：每次证据执行使用独立夹具副本，并断言预期请求确实新增；另设第二次调用验证幂等。不要让正向重试证明依赖夹具此前是否被执行过。",
+      "summary": "tick 证据直接消费可变夹具，复跑可能空转通过"
+    }
+  ],
+  "exits": [
+    {
+      "cmd": "Get-Content dispatch/DEBT-REVIEW-B/prompts/DRW-0019.r1.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C F:\\codist -o dispatch/DEBT-REVIEW-B/reviews/DRW-0019.rev4.r1.md -",
+      "exit": 0,
+      "report": "dispatch/DEBT-REVIEW-B/reviews/DRW-0019.rev4.r1.md"
+    }
+  ],
+  "conclusion": "fail",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "role": "独立评审",
+    "independence_declared": true
+  },
+  "at": "2026-11-16T01:33:02+08:00",
+  "brief": "codex gpt-6-astra（reasoning high，-s read-only，exit 0）对 DRW-0019 rev4 的一次只读独立评审：结论 fail，计数 P0 0 / P1 3 / P2 2 / P3 0。评审时 ARCH 已注册版本为 rev17（材料绑不可变快照 arch/ARCH-0001.rev17.md；工作稿 arch/ARCH-0001.md 评审期间被并发会话改写为 rev18 候选，rev18 未注册），pins 按 PRD rev32 / ARCH rev17 填；图纸自身钉 PRD rev31 / ARCH rev17，属历史口径。该图只读：findings 只登记不修，本轮不改图纸、不注册、不 Git。"
+}

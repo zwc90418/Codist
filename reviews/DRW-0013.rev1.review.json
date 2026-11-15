@@ -1,0 +1,129 @@
+{
+  "schema": "codist/review@2",
+  "type": "drawing",
+  "mode": "baseline",
+  "stage": "已出图未开工",
+  "input": {
+    "artifact": {
+      "kind": "drawing",
+      "id": "DRW-0013",
+      "rev": 1,
+      "label": "DRW-0013 M3 治理与评审判据：能力棘轮、升版影响面、评估器与评审门",
+      "sha256": "1059522037703bbb93ee39c68ed08bacb5e86679378b0f07441c6208fc12c807",
+      "bytes_len": 74925,
+      "path": "drawings/DRW-0013.md"
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 32,
+        "hash": "ce1a577a3623609536b749c899088957d0ac68cfba977a96a9d339e2cde0076a"
+      },
+      {
+        "kind": "arch",
+        "id": "ARCH-0001",
+        "rev": 17,
+        "hash": "aa524085d37d896457b625e6fc216997b15d43037e122ab08119eb0eceffa77c"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "drawings/DRW-0013.md": "1059522037703bbb93ee39c68ed08bacb5e86679378b0f07441c6208fc12c807",
+      "arch/ARCH-0001.rev17.md": "eac6f6e419e06dd3e5a574fb93aec4d282efd0d1a2abef46d1381158e30028b8",
+      "prd/PRD-0001.md": "5384d56b4d263c2d0567cb18ec827922fb407e1991cbb6c53a986e814214ff15",
+      "prd/PRD-0001.rev32.json": "4b7c7b8935c9d5d59e580ec7443035bbbac537439691feca8e7693efaf912556",
+      "dispatch/DEBT-REVIEW-B/prompts/DRW-0013.r1.md": "39916ae50c3c79b13d4af3c218bb9ca761b8e04a51e1ba000af8f6e55efe0c22"
+    }
+  },
+  "coverage": {
+    "anchors": [
+      "codist/2026-11-01-m2-executability#02",
+      "codist/2026-11-01-m2-executability#05",
+      "codist/2026-11-01-m2-executability#07",
+      "codist/2026-11-02-architecture#10",
+      "codist/2026-11-02-prd-validation#06",
+      "codist/2026-11-02-prd-validation#07",
+      "codist/2026-11-02-prd-validation#08",
+      "codist/2026-11-02-prd-validation#09"
+    ],
+    "req_refs": [
+      "REQ-63",
+      "REQ-66",
+      "REQ-68",
+      "REQ-78",
+      "REQ-79",
+      "REQ-80",
+      "REQ-81",
+      "REQ-89"
+    ],
+    "ac_refs": [
+      "AC-82",
+      "AC-85",
+      "AC-87",
+      "AC-97",
+      "AC-98",
+      "AC-99",
+      "AC-100",
+      "AC-108"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06",
+      "T07"
+    ]
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "P1",
+      "code": "D_TRACE",
+      "path": "drawings/DRW-0013.md:1132",
+      "message": "T04 的交付超出其模块写权：- 类别：任务可执行性。 - 证据：T04 D-08 要求修改 `prd_revision.py`、实现 `review_gate`，但其 `authority_of` 没有任何 `prd_revision#…` 声明，也没有对应 `writes`。该模块仅由 T02 声明；属主判定 会拒绝 T04 的修改，返回 `E_SCOPE_DRIFT`。交付物名称本身不授予写权。 - 建议：为 T04 补齐该模块的符号声明，或调整任务归属及依赖，确保 REQ-78/79 的注册阻断路径能在权限合同内完成。",
+      "summary": "T04 的交付超出其模块写权"
+    },
+    {
+      "id": "F2",
+      "severity": "P1",
+      "code": "D_TRACE",
+      "path": "drawings/DRW-0013.md:503",
+      "message": "将应报告的能力缺口当成坏输入，阻断评估报告：- 类别：需求语义冲突。 - 证据：W-13 要求能力缺口反例退出 2；该夹具 的 `queue` 已有合法 infrastructure 归宿，问题是没有生产者。这属于 REQ-68/80 要求呈现在报告中的差距。实现 将 validator findings 全部转为 `InputError`，在构造 JSON 和 `review.pending[]` 前退出；验收测试 还明确要求这一行为。 - 建议：区分不可解析输入与可报告的业务缺口。后者输出失败项及 pending、退出 0；注册消费者仍据同一 findings 拒绝注册。同步修订 W-13/W-14 与验收断言。",
+      "summary": "将应报告的能力缺口当成坏输入，阻断评估报告"
+    },
+    {
+      "id": "F3",
+      "severity": "P1",
+      "code": "D_DOC",
+      "path": "drawings/DRW-0013.md:1675",
+      "message": "T07 指定收据没有提供合同要求的独立 PRD 评审：- 类别：交付证据对象不符。 - 证据：D-04 明确要求“对 PRD rev17”的独立评审，并与候选图纸评审分开；X-07 将它列为收口条件。但指定收据 自述内容是候选图纸复审及收据复核，第二部分 的对象也是 `receipt.md`。这些结论不能替代对 PRD 原子性、架构承载、中间能力及独立抽取的评审证据。 - 建议：补入明确绑定 PRD rev17/hash 的独立评审原始输出及逐条结论，再验收 X-07。本项针对具体收据错配，不重复登记已有补审债务。",
+      "summary": "T07 指定收据没有提供合同要求的独立 PRD 评审"
+    },
+    {
+      "id": "F4",
+      "severity": "P2",
+      "code": "D_TRACE",
+      "path": "drawings/DRW-0013.md:406",
+      "message": "W-06/W-07 的反例未到达所验证的调用：- 类别：接线验证不足。 - 证据：W-06/W-07 都用 `tests/fixtures/evaluate/bad` 退出 2 作为反例。该目录只有 PRD，缺少 drawings；因此在读取图纸 时就抛错，尚未调用 `machine_pass_rate` 或 `report_json`。即使目标调用被删，该反例仍满足退出码要求，不能证明图纸所述的断线效果。 - 建议：改用完整输入上的针对性断言，确保汇总调用或 JSON 输出调用缺失时验证失败；缺目录反例只用于输入校验。 核对通过：指定图纸文件哈希一致；八组 REQ/AC 与 source_refs 均可对应，rev17→rev32 内容未变；任务 evidence/run 引用无悬空；五个模块 ID、层归属均存在于 ARCH rev17。未将旧 pin 或 rev18 草稿本身列为缺陷。",
+      "summary": "W-06/W-07 的反例未到达所验证的调用"
+    }
+  ],
+  "exits": [
+    {
+      "cmd": "Get-Content dispatch/DEBT-REVIEW-B/prompts/DRW-0013.r1.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C F:\\codist -o dispatch/DEBT-REVIEW-B/reviews/DRW-0013.rev1.r1.md -",
+      "exit": 0,
+      "report": "dispatch/DEBT-REVIEW-B/reviews/DRW-0013.rev1.r1.md"
+    }
+  ],
+  "conclusion": "fail",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "role": "独立评审",
+    "independence_declared": true
+  },
+  "at": "2026-11-16T01:33:02+08:00",
+  "brief": "codex gpt-6-astra（reasoning high，-s read-only，exit 0）对 DRW-0013 rev1 的一次只读独立评审：结论 fail，计数 P0 0 / P1 3 / P2 1 / P3 0。评审时 ARCH 已注册版本为 rev17（材料绑不可变快照 arch/ARCH-0001.rev17.md；工作稿 arch/ARCH-0001.md 评审期间被并发会话改写为 rev18 候选，rev18 未注册），pins 按 PRD rev32 / ARCH rev17 填；图纸自身钉 PRD rev17 / ARCH rev3，属历史口径。该图只读：findings 只登记不修，本轮不改图纸、不注册、不 Git。"
+}

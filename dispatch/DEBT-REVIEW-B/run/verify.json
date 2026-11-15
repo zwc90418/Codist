@@ -1,0 +1,494 @@
+[
+  {
+    "id": "DRW-0013",
+    "rev": 1,
+    "record": "reviews/DRW-0013.rev1.review.json",
+    "record_sha256": "1b10ad122f29520d9b3db591a85d7637c615bfc28846906c087d3529905eb1a0",
+    "schema_problems": [],
+    "artifact_sha256": "1059522037703bbb93ee39c68ed08bacb5e86679378b0f07441c6208fc12c807",
+    "drawing_bytes_sha256_now": "1059522037703bbb93ee39c68ed08bacb5e86679378b0f07441c6208fc12c807",
+    "artifact_sha256_matches_drawing_bytes": true,
+    "materials_match": {
+      "drawings/DRW-0013.md": true,
+      "arch/ARCH-0001.rev17.md": true,
+      "prd/PRD-0001.md": true,
+      "prd/PRD-0001.rev32.json": true,
+      "dispatch/DEBT-REVIEW-B/prompts/DRW-0013.r1.md": true
+    },
+    "materials_detail": {
+      "drawings/DRW-0013.md": {
+        "match": true,
+        "actual": "1059522037703bbb93ee39c68ed08bacb5e86679378b0f07441c6208fc12c807"
+      },
+      "arch/ARCH-0001.rev17.md": {
+        "match": true,
+        "actual": "eac6f6e419e06dd3e5a574fb93aec4d282efd0d1a2abef46d1381158e30028b8"
+      },
+      "prd/PRD-0001.md": {
+        "match": true,
+        "actual": "5384d56b4d263c2d0567cb18ec827922fb407e1991cbb6c53a986e814214ff15"
+      },
+      "prd/PRD-0001.rev32.json": {
+        "match": true,
+        "actual": "4b7c7b8935c9d5d59e580ec7443035bbbac537439691feca8e7693efaf912556"
+      },
+      "dispatch/DEBT-REVIEW-B/prompts/DRW-0013.r1.md": {
+        "match": true,
+        "actual": "39916ae50c3c79b13d4af3c218bb9ca761b8e04a51e1ba000af8f6e55efe0c22"
+      }
+    },
+    "report_declared_counts": {
+      "p0": 0,
+      "p1": 3,
+      "p2": 1,
+      "p3": 0
+    },
+    "record_counts_from_findings": {
+      "p0": 0,
+      "p1": 3,
+      "p2": 1,
+      "p3": 0
+    },
+    "counts_agree": true,
+    "report_declared_conclusion": "fail",
+    "record_conclusion": "fail",
+    "conclusion_agrees": true,
+    "registration": "fail",
+    "registration_findings": [
+      {
+        "code": "E_FIELD_MISSING",
+        "severity": "block",
+        "path": "/input/pins",
+        "message": "上游 pin 缺失或被改：已注册制品声明的 PRD-0001 rev17（fbf195483a3acf31a07f2e26c83204926a7fa480eea503932d7ba02649b1c447）不在报告的 pins 里；删 pin 不能绕过上游 stale（AC-154/c2）"
+      },
+      {
+        "code": "E_FIELD_MISSING",
+        "severity": "block",
+        "path": "/input/pins",
+        "message": "上游 pin 缺失或被改：已注册制品声明的 ARCH-0001 rev3（42e3bd4fedbabed54f88930ecc1fb9856e445ee4866349c7a27f9e3fa9d3eeab）不在报告的 pins 里；删 pin 不能绕过上游 stale（AC-154/c2）"
+      },
+      {
+        "code": "E_FIELD_OUT_OF_RANGE",
+        "severity": "block",
+        "path": "/conclusion",
+        "message": "conclusion='fail' 不能注册：fail 只能登记为债"
+      },
+      {
+        "code": "E_MILESTONE_NOT_READY",
+        "severity": "block",
+        "path": "/findings",
+        "message": "有未清 P0/P1（F1、F2、F3）：注册门拒绝；P0/P1 未清不得注册，只能登记为债"
+      }
+    ],
+    "dispatch_gate": "fail",
+    "closure_gate": "fail",
+    "at": "2026-11-16T01:33:02+08:00",
+    "brief_len": 329
+  },
+  {
+    "id": "DRW-0014",
+    "rev": 1,
+    "record": "reviews/DRW-0014.rev1.review.json",
+    "record_sha256": "d37876b2a3a5e5df50534def3b7a200c864a688ab356f521bfd4456a8b92fe9e",
+    "schema_problems": [],
+    "artifact_sha256": "08bf7224bfe77aafd5c9b8ee1a85394a3158f63d192fce85c0fbddc0d78c0f23",
+    "drawing_bytes_sha256_now": "08bf7224bfe77aafd5c9b8ee1a85394a3158f63d192fce85c0fbddc0d78c0f23",
+    "artifact_sha256_matches_drawing_bytes": true,
+    "materials_match": {
+      "drawings/DRW-0014.md": true,
+      "arch/ARCH-0001.rev17.md": true,
+      "prd/PRD-0001.md": true,
+      "prd/PRD-0001.rev32.json": true,
+      "dispatch/DEBT-REVIEW-B/prompts/DRW-0014.r1.md": true
+    },
+    "materials_detail": {
+      "drawings/DRW-0014.md": {
+        "match": true,
+        "actual": "08bf7224bfe77aafd5c9b8ee1a85394a3158f63d192fce85c0fbddc0d78c0f23"
+      },
+      "arch/ARCH-0001.rev17.md": {
+        "match": true,
+        "actual": "eac6f6e419e06dd3e5a574fb93aec4d282efd0d1a2abef46d1381158e30028b8"
+      },
+      "prd/PRD-0001.md": {
+        "match": true,
+        "actual": "5384d56b4d263c2d0567cb18ec827922fb407e1991cbb6c53a986e814214ff15"
+      },
+      "prd/PRD-0001.rev32.json": {
+        "match": true,
+        "actual": "4b7c7b8935c9d5d59e580ec7443035bbbac537439691feca8e7693efaf912556"
+      },
+      "dispatch/DEBT-REVIEW-B/prompts/DRW-0014.r1.md": {
+        "match": true,
+        "actual": "4c05a01dcde24a3b4ee3862bae2830d3e94c56a77fd2a0f176fc96dcf320d817"
+      }
+    },
+    "report_declared_counts": {
+      "p0": 0,
+      "p1": 2,
+      "p2": 2,
+      "p3": 0
+    },
+    "record_counts_from_findings": {
+      "p0": 0,
+      "p1": 2,
+      "p2": 2,
+      "p3": 0
+    },
+    "counts_agree": true,
+    "report_declared_conclusion": "fail",
+    "record_conclusion": "fail",
+    "conclusion_agrees": true,
+    "registration": "fail",
+    "registration_findings": [
+      {
+        "code": "E_FIELD_MISSING",
+        "severity": "block",
+        "path": "/input/pins",
+        "message": "上游 pin 缺失或被改：已注册制品声明的 PRD-0001 rev19（8cca728b31a0fecb08fd4f937350571430bb69eb4e004ed33e2e774d5b55ea41）不在报告的 pins 里；删 pin 不能绕过上游 stale（AC-154/c2）"
+      },
+      {
+        "code": "E_FIELD_MISSING",
+        "severity": "block",
+        "path": "/input/pins",
+        "message": "上游 pin 缺失或被改：已注册制品声明的 ARCH-0001 rev4（14a5004f16b1823f39a6639d379a67d1697aa3755af0d1b0f3d02124044422a0）不在报告的 pins 里；删 pin 不能绕过上游 stale（AC-154/c2）"
+      },
+      {
+        "code": "E_FIELD_OUT_OF_RANGE",
+        "severity": "block",
+        "path": "/conclusion",
+        "message": "conclusion='fail' 不能注册：fail 只能登记为债"
+      },
+      {
+        "code": "E_MILESTONE_NOT_READY",
+        "severity": "block",
+        "path": "/findings",
+        "message": "有未清 P0/P1（F1、F2）：注册门拒绝；P0/P1 未清不得注册，只能登记为债"
+      }
+    ],
+    "dispatch_gate": "fail",
+    "closure_gate": "fail",
+    "at": "2026-11-16T01:33:02+08:00",
+    "brief_len": 329
+  },
+  {
+    "id": "DRW-0015",
+    "rev": 2,
+    "record": "reviews/DRW-0015.rev2.review.json",
+    "record_sha256": "3ae79c7e4f21860ad31b629f5b8f6fe57ff686db7104588004b8ee5068391854",
+    "schema_problems": [],
+    "artifact_sha256": "e3e81f18977f643724a1423eb40788645d07dc1e7b0d6853b4e3356bb5a7a072",
+    "drawing_bytes_sha256_now": "e3e81f18977f643724a1423eb40788645d07dc1e7b0d6853b4e3356bb5a7a072",
+    "artifact_sha256_matches_drawing_bytes": true,
+    "materials_match": {
+      "drawings/DRW-0015.md": true,
+      "arch/ARCH-0001.rev17.md": true,
+      "prd/PRD-0001.md": true,
+      "prd/PRD-0001.rev32.json": true,
+      "dispatch/DEBT-REVIEW-B/prompts/DRW-0015.r1.md": true
+    },
+    "materials_detail": {
+      "drawings/DRW-0015.md": {
+        "match": true,
+        "actual": "e3e81f18977f643724a1423eb40788645d07dc1e7b0d6853b4e3356bb5a7a072"
+      },
+      "arch/ARCH-0001.rev17.md": {
+        "match": true,
+        "actual": "eac6f6e419e06dd3e5a574fb93aec4d282efd0d1a2abef46d1381158e30028b8"
+      },
+      "prd/PRD-0001.md": {
+        "match": true,
+        "actual": "5384d56b4d263c2d0567cb18ec827922fb407e1991cbb6c53a986e814214ff15"
+      },
+      "prd/PRD-0001.rev32.json": {
+        "match": true,
+        "actual": "4b7c7b8935c9d5d59e580ec7443035bbbac537439691feca8e7693efaf912556"
+      },
+      "dispatch/DEBT-REVIEW-B/prompts/DRW-0015.r1.md": {
+        "match": true,
+        "actual": "9fa6708d369fc048a3d6bec18adcebaba31ac930faf48bac0b2138057f247bf9"
+      }
+    },
+    "report_declared_counts": {
+      "p0": 0,
+      "p1": 2,
+      "p2": 1,
+      "p3": 0
+    },
+    "record_counts_from_findings": {
+      "p0": 0,
+      "p1": 2,
+      "p2": 1,
+      "p3": 0
+    },
+    "counts_agree": true,
+    "report_declared_conclusion": "fail",
+    "record_conclusion": "fail",
+    "conclusion_agrees": true,
+    "registration": "fail",
+    "registration_findings": [
+      {
+        "code": "E_FIELD_MISSING",
+        "severity": "block",
+        "path": "/input/pins",
+        "message": "上游 pin 缺失或被改：已注册制品声明的 PRD-0001 rev22（82003cb6fdc931402b3ea2f7d29ce8431cd28e5fc82e1197a854c4171216e1de）不在报告的 pins 里；删 pin 不能绕过上游 stale（AC-154/c2）"
+      },
+      {
+        "code": "E_FIELD_MISSING",
+        "severity": "block",
+        "path": "/input/pins",
+        "message": "上游 pin 缺失或被改：已注册制品声明的 ARCH-0001 rev8（07b8869f80ce68d4242e98669f4c981d0f5a4319224fc14ecd96f96e85d9db06）不在报告的 pins 里；删 pin 不能绕过上游 stale（AC-154/c2）"
+      },
+      {
+        "code": "E_FIELD_OUT_OF_RANGE",
+        "severity": "block",
+        "path": "/conclusion",
+        "message": "conclusion='fail' 不能注册：fail 只能登记为债"
+      },
+      {
+        "code": "E_MILESTONE_NOT_READY",
+        "severity": "block",
+        "path": "/findings",
+        "message": "有未清 P0/P1（F1、F2）：注册门拒绝；P0/P1 未清不得注册，只能登记为债"
+      }
+    ],
+    "dispatch_gate": "fail",
+    "closure_gate": "fail",
+    "at": "2026-11-16T01:33:02+08:00",
+    "brief_len": 329
+  },
+  {
+    "id": "DRW-0016",
+    "rev": 4,
+    "record": "reviews/DRW-0016.rev4.review.json",
+    "record_sha256": "49e09643c2d963017d19307433639834d31a8c121c61ae117d0e2babaddafa85",
+    "schema_problems": [],
+    "artifact_sha256": "ccede0be85e43a58e11bd9885820ab673a6e0675661da73e18ff001805f00173",
+    "drawing_bytes_sha256_now": "ccede0be85e43a58e11bd9885820ab673a6e0675661da73e18ff001805f00173",
+    "artifact_sha256_matches_drawing_bytes": true,
+    "materials_match": {
+      "drawings/DRW-0016.md": true,
+      "arch/ARCH-0001.rev17.md": true,
+      "prd/PRD-0001.md": true,
+      "prd/PRD-0001.rev32.json": true,
+      "dispatch/DEBT-REVIEW-B/prompts/DRW-0016.r1.md": true
+    },
+    "materials_detail": {
+      "drawings/DRW-0016.md": {
+        "match": true,
+        "actual": "ccede0be85e43a58e11bd9885820ab673a6e0675661da73e18ff001805f00173"
+      },
+      "arch/ARCH-0001.rev17.md": {
+        "match": true,
+        "actual": "eac6f6e419e06dd3e5a574fb93aec4d282efd0d1a2abef46d1381158e30028b8"
+      },
+      "prd/PRD-0001.md": {
+        "match": true,
+        "actual": "5384d56b4d263c2d0567cb18ec827922fb407e1991cbb6c53a986e814214ff15"
+      },
+      "prd/PRD-0001.rev32.json": {
+        "match": true,
+        "actual": "4b7c7b8935c9d5d59e580ec7443035bbbac537439691feca8e7693efaf912556"
+      },
+      "dispatch/DEBT-REVIEW-B/prompts/DRW-0016.r1.md": {
+        "match": true,
+        "actual": "ab37578e7bcb8125d62463ac53f9b4931db37391b5bb674b798d695d59583191"
+      }
+    },
+    "report_declared_counts": {
+      "p0": 0,
+      "p1": 3,
+      "p2": 2,
+      "p3": 0
+    },
+    "record_counts_from_findings": {
+      "p0": 0,
+      "p1": 3,
+      "p2": 2,
+      "p3": 0
+    },
+    "counts_agree": true,
+    "report_declared_conclusion": "fail",
+    "record_conclusion": "fail",
+    "conclusion_agrees": true,
+    "registration": "fail",
+    "registration_findings": [
+      {
+        "code": "E_FIELD_MISSING",
+        "severity": "block",
+        "path": "/input/pins",
+        "message": "上游 pin 缺失或被改：已注册制品声明的 PRD-0001 rev31（f90f4a5efb589ede30259b73a1ad150a4f7af4aca9a497dffe167d11129f450d）不在报告的 pins 里；删 pin 不能绕过上游 stale（AC-154/c2）"
+      },
+      {
+        "code": "E_FIELD_OUT_OF_RANGE",
+        "severity": "block",
+        "path": "/conclusion",
+        "message": "conclusion='fail' 不能注册：fail 只能登记为债"
+      },
+      {
+        "code": "E_MILESTONE_NOT_READY",
+        "severity": "block",
+        "path": "/findings",
+        "message": "有未清 P0/P1（F1、F2、F3）：注册门拒绝；P0/P1 未清不得注册，只能登记为债"
+      }
+    ],
+    "dispatch_gate": "fail",
+    "closure_gate": "fail",
+    "at": "2026-11-16T01:33:02+08:00",
+    "brief_len": 330
+  },
+  {
+    "id": "DRW-0018",
+    "rev": 3,
+    "record": "reviews/DRW-0018.rev3.review.json",
+    "record_sha256": "a419457f554a5639ea571b1a65e70e9b77faa362dca8efb4032328fcda955380",
+    "schema_problems": [],
+    "artifact_sha256": "179073ed6cb07f858eb99e3191952a407765cf85b5ba7ac3620de60330b7094a",
+    "drawing_bytes_sha256_now": "179073ed6cb07f858eb99e3191952a407765cf85b5ba7ac3620de60330b7094a",
+    "artifact_sha256_matches_drawing_bytes": true,
+    "materials_match": {
+      "drawings/DRW-0018.md": true,
+      "arch/ARCH-0001.rev17.md": true,
+      "prd/PRD-0001.md": true,
+      "prd/PRD-0001.rev32.json": true,
+      "dispatch/DEBT-REVIEW-B/prompts/DRW-0018.r1.md": true
+    },
+    "materials_detail": {
+      "drawings/DRW-0018.md": {
+        "match": true,
+        "actual": "179073ed6cb07f858eb99e3191952a407765cf85b5ba7ac3620de60330b7094a"
+      },
+      "arch/ARCH-0001.rev17.md": {
+        "match": true,
+        "actual": "eac6f6e419e06dd3e5a574fb93aec4d282efd0d1a2abef46d1381158e30028b8"
+      },
+      "prd/PRD-0001.md": {
+        "match": true,
+        "actual": "5384d56b4d263c2d0567cb18ec827922fb407e1991cbb6c53a986e814214ff15"
+      },
+      "prd/PRD-0001.rev32.json": {
+        "match": true,
+        "actual": "4b7c7b8935c9d5d59e580ec7443035bbbac537439691feca8e7693efaf912556"
+      },
+      "dispatch/DEBT-REVIEW-B/prompts/DRW-0018.r1.md": {
+        "match": true,
+        "actual": "354467b2f031919190e6461d3bac29a28dfd928d5fdf6dd5613dfd168bb9a613"
+      }
+    },
+    "report_declared_counts": {
+      "p0": 0,
+      "p1": 0,
+      "p2": 3,
+      "p3": 0
+    },
+    "record_counts_from_findings": {
+      "p0": 0,
+      "p1": 0,
+      "p2": 3,
+      "p3": 0
+    },
+    "counts_agree": true,
+    "report_declared_conclusion": "pass-with-notes",
+    "record_conclusion": "pass-with-notes",
+    "conclusion_agrees": true,
+    "registration": "fail",
+    "registration_findings": [
+      {
+        "code": "E_FIELD_MISSING",
+        "severity": "block",
+        "path": "/input/pins",
+        "message": "上游 pin 缺失或被改：已注册制品声明的 PRD-0001 rev30（c2b9b9bbdfa1f46efc98dc698394f85736c6a842be850d9dfe85dfba4c6a9458）不在报告的 pins 里；删 pin 不能绕过上游 stale（AC-154/c2）"
+      },
+      {
+        "code": "E_FIELD_MISSING",
+        "severity": "block",
+        "path": "/input/pins",
+        "message": "上游 pin 缺失或被改：已注册制品声明的 ARCH-0001 rev16（68dbb6234694166da8610796688039aba2cad3d1a8fc05123a70a0e91f1f4fcd）不在报告的 pins 里；删 pin 不能绕过上游 stale（AC-154/c2）"
+      }
+    ],
+    "dispatch_gate": "pass",
+    "closure_gate": "fail",
+    "at": "2026-11-16T01:33:02+08:00",
+    "brief_len": 341
+  },
+  {
+    "id": "DRW-0019",
+    "rev": 4,
+    "record": "reviews/DRW-0019.rev4.review.json",
+    "record_sha256": "8a1f82f1c9837f0ff13f98cf483015b6bf53e699406edaab773b94aabd50891c",
+    "schema_problems": [],
+    "artifact_sha256": "8e0acff6d609771ca17902d2b4ca68dfff07fb874368be7f9613b43e41935895",
+    "drawing_bytes_sha256_now": "8e0acff6d609771ca17902d2b4ca68dfff07fb874368be7f9613b43e41935895",
+    "artifact_sha256_matches_drawing_bytes": true,
+    "materials_match": {
+      "drawings/DRW-0019.md": true,
+      "arch/ARCH-0001.rev17.md": true,
+      "prd/PRD-0001.md": true,
+      "prd/PRD-0001.rev32.json": true,
+      "dispatch/DEBT-REVIEW-B/prompts/DRW-0019.r1.md": true
+    },
+    "materials_detail": {
+      "drawings/DRW-0019.md": {
+        "match": true,
+        "actual": "8e0acff6d609771ca17902d2b4ca68dfff07fb874368be7f9613b43e41935895"
+      },
+      "arch/ARCH-0001.rev17.md": {
+        "match": true,
+        "actual": "eac6f6e419e06dd3e5a574fb93aec4d282efd0d1a2abef46d1381158e30028b8"
+      },
+      "prd/PRD-0001.md": {
+        "match": true,
+        "actual": "5384d56b4d263c2d0567cb18ec827922fb407e1991cbb6c53a986e814214ff15"
+      },
+      "prd/PRD-0001.rev32.json": {
+        "match": true,
+        "actual": "4b7c7b8935c9d5d59e580ec7443035bbbac537439691feca8e7693efaf912556"
+      },
+      "dispatch/DEBT-REVIEW-B/prompts/DRW-0019.r1.md": {
+        "match": true,
+        "actual": "5bc179d1eb09a2bc41add689c2f1c18c9500c95a415cb41703972db58ac3e95e"
+      }
+    },
+    "report_declared_counts": {
+      "p0": 0,
+      "p1": 3,
+      "p2": 2,
+      "p3": 0
+    },
+    "record_counts_from_findings": {
+      "p0": 0,
+      "p1": 3,
+      "p2": 2,
+      "p3": 0
+    },
+    "counts_agree": true,
+    "report_declared_conclusion": "fail",
+    "record_conclusion": "fail",
+    "conclusion_agrees": true,
+    "registration": "fail",
+    "registration_findings": [
+      {
+        "code": "E_FIELD_MISSING",
+        "severity": "block",
+        "path": "/input/pins",
+        "message": "上游 pin 缺失或被改：已注册制品声明的 PRD-0001 rev31（f90f4a5efb589ede30259b73a1ad150a4f7af4aca9a497dffe167d11129f450d）不在报告的 pins 里；删 pin 不能绕过上游 stale（AC-154/c2）"
+      },
+      {
+        "code": "E_FIELD_OUT_OF_RANGE",
+        "severity": "block",
+        "path": "/conclusion",
+        "message": "conclusion='fail' 不能注册：fail 只能登记为债"
+      },
+      {
+        "code": "E_MILESTONE_NOT_READY",
+        "severity": "block",
+        "path": "/findings",
+        "message": "有未清 P0/P1（F1、F2、F3）：注册门拒绝；P0/P1 未清不得注册，只能登记为债"
+      }
+    ],
+    "dispatch_gate": "fail",
+    "closure_gate": "fail",
+    "at": "2026-11-16T01:33:02+08:00",
+    "brief_len": 330
+  }
+]

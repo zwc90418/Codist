@@ -1,0 +1,17 @@
+﻿py : E_TYPE_MISMATCH: reviews/ARCH-0001.rev18.review.json: ARCH-0001.rev18.review.json 缺 artifact{kind,id,rev,hash}
+所在位置 行:1 字符: 287
++ ... NG="utf-8"; py -m codist.review check --type arch > run/08-review-che ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (E_TYPE_MISMATCH...nd,id,rev,hash}:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+E_TYPE_MISMATCH: reviews/DRW-0003.rev16.review.json: DRW-0003.rev16.review.json 缺 artifact{kind,id,rev,hash}
+E_TYPE_MISMATCH: reviews/DRW-0004.rev5.review.json: DRW-0004.rev5.review.json 缺 artifact{kind,id,rev,hash}
+E_TYPE_MISMATCH: reviews/DRW-0011.rev1.review.json: DRW-0011.rev1.review.json 缺 artifact{kind,id,rev,hash}
+E_TYPE_MISMATCH: reviews/DRW-0013.rev1.review.json: DRW-0013.rev1.review.json 缺 artifact{kind,id,rev,hash}
+E_TYPE_MISMATCH: reviews/DRW-0014.rev1.review.json: DRW-0014.rev1.review.json 缺 artifact{kind,id,rev,hash}
+E_TYPE_MISMATCH: reviews/DRW-0015.rev2.review.json: DRW-0015.rev2.review.json 缺 artifact{kind,id,rev,hash}
+E_TYPE_MISMATCH: reviews/DRW-0016.rev4.review.json: DRW-0016.rev4.review.json 缺 artifact{kind,id,rev,hash}
+E_TYPE_MISMATCH: reviews/DRW-0018.rev3.review.json: DRW-0018.rev3.review.json 缺 artifact{kind,id,rev,hash}
+E_TYPE_MISMATCH: reviews/DRW-0019.rev4.review.json: DRW-0019.rev4.review.json 缺 artifact{kind,id,rev,hash}
+E_TYPE_MISMATCH: reviews/PRD-0001.rev32.review.json: PRD-0001.rev32.review.json 缺 artifact{kind,id,rev,hash}

@@ -465,3 +465,43 @@ DRW-0002 T11 文案、`DRAWING.draft.md` 样例、引用链 cap 与引用边语�
   `triggers` 闭集、task 级 `scope` 字段）。
 - 结构事实：本仓自建从未写 `task.*` 事件，`codist.next` 永远报「DRW-0018/T01 尚未受理」；
   里程碑状态以 `closure` 的收据判据为准。M6 若要恢复任务走账本，从 M6 第一轮开始记，不追认旧任务。
+
+---
+
+## 2026-11-16 历史补审 findings（M7 开工前清账轮）
+
+> 背景：`reviews/REVIEW-DEBT.json` 的 22 条历史评审债在 2026-11-16 夜间清零。清零方式：12 张图各自补一次独立
+> codex `gpt-6-astra` / `reasoning_effort=high` 评审（`codist/review@2` 记录），4 条由后继版本或既有评审链代偿，
+> 1 条补登既有 `@1` 评审链，5 条补登注册前的评审记录。**条目一条未删**，只把 status 改成 `reviewed`。
+>
+> 补审结论：**12 张图里 11 张 `fail`、1 张 `pass-with-notes`；合计 P0 0 / P1 33 / P2 26 / P3 1**。
+> 逐条 findings 在各自记录里（`reviews/<ID>.rev<N>.review.json` 的 `findings[]`），汇总在
+> `dispatch/DEBT-REVIEW-A/findings.json` 与 `dispatch/DEBT-REVIEW-B/findings.json`。
+>
+> 为什么没修：这些图**已收口且只读**（A5 决策 D4：旧图永久只读、不重开）。补审的作用是把真实缺陷记下来，
+> 不是把它们改成绿。**需要操作员裁决**：是重开这些图逐条修（会改动已收口的制品与它们的 pin），
+> 还是按「历史文档漂移，实现与当前契约一致」接受现状并把每条的处置写进下一次 PRD/ARCH 升版说明。
+> 在此之前，任何新图不得引用这些 fail 记录当作「已评审通过」。
+
+### 逐图计数
+
+| 图纸 | rev | 记录 | 结论 | P0 | P1 | P2 | P3 |
+|---|---|---:|---|---:|---:|---:|---:|
+| DRW-0001 | 28 | `reviews/DRW-0001.rev28.review.json` | fail | 0 | 4 | 2 | 0 |
+| DRW-0002 | 25 | `reviews/DRW-0002.rev25.review.json` | fail | 0 | 3 | 3 | 0 |
+| DRW-0003 | 16 | `reviews/DRW-0003.rev16.review.json` | fail | 0 | 4 | 4 | 0 |
+| DRW-0004 | 5 | `reviews/DRW-0004.rev5.review.json` | fail | 0 | 4 | 1 | 0 |
+| DRW-0011 | 1 | `reviews/DRW-0011.rev1.review.json` | fail | 0 | 2 | 3 | 0 |
+| DRW-0012 | 1 | `reviews/DRW-0012.rev1.review.json` | fail | 0 | 3 | 2 | 1 |
+| DRW-0013 | 1 | `reviews/DRW-0013.rev1.review.json` | fail | 0 | 3 | 1 | 0 |
+| DRW-0014 | 1 | `reviews/DRW-0014.rev1.review.json` | fail | 0 | 2 | 2 | 0 |
+| DRW-0015 | 2 | `reviews/DRW-0015.rev2.review.json` | fail | 0 | 2 | 1 | 0 |
+| DRW-0016 | 4 | `reviews/DRW-0016.rev4.review.json` | fail | 0 | 3 | 2 | 0 |
+| DRW-0018 | 3 | `reviews/DRW-0018.rev3.review.json` | pass-with-notes | 0 | 0 | 3 | 0 |
+| DRW-0019 | 4 | `reviews/DRW-0019.rev4.review.json` | fail | 0 | 3 | 2 | 0 |
+
+### 已知工具口径缺口（登记为 `reviews/P2-DEBT.json` 的 HIST-P2-01）
+
+已注册历史版本的补审记录无法通过注册门：`_check_pins` 只接受「当前最新已注册版本」的 pin，而这些图的注册快照钉的是
+PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要注册的新版本」，对历史补审语义上不适用。
+影响：历史 fail 记录不会被任何门消费（不会被当成放行依据），只在人工查阅时可见。

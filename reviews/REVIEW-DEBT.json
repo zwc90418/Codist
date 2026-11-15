@@ -9,8 +9,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "ARCH 从未过评审；M4.2 的 rev4 候选另有占位，注册后由督导补一条债务。",
-      "status": "unreviewed",
+      "reason": "由 ARCH-0001 rev18 的独立评审代偿（reviews/ARCH-0001.rev18.review.json，pass，0 findings）；rev3 是只读历史版本，不重开。",
+      "status": "reviewed",
       "target_milestone": "M5"
     },
     {
@@ -22,8 +22,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "rev4 只有占位（reviews/ARCH-0001.rev4.placeholder.json），正式评审归 M5；架构快照 arch/ARCH-0001.rev4.md 的 sha256=6ed8ee07e1aedc2f60f28ac59c47eef95c94acc69b83b885899eda8474f3613f（arch/REGISTRY.json 与账本 seq171 同值）。",
-      "status": "placeholder",
+      "reason": "由 ARCH-0001 rev18 的独立评审代偿（reviews/ARCH-0001.rev18.review.json，pass）；rev4 是只读历史版本，不重开。",
+      "status": "reviewed",
       "target_milestone": "M5"
     },
     {
@@ -35,8 +35,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M1–M3 注册，从未过评审；登记债务，由 M5 补审（REQ-100 / AC-123）。",
-      "status": "unreviewed",
+      "reason": "补审：reviews/DRW-0001.rev28.review.json（codex gpt-6-astra/high，fail：P1 4 / P2 2，findings 见记录）。图纸只读，findings 只登记不修（A5 D4）。",
+      "status": "reviewed",
       "target_milestone": "M5"
     },
     {
@@ -48,8 +48,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M1–M3 注册，从未过评审；登记债务，由 M5 补审（REQ-100 / AC-123）。",
-      "status": "unreviewed",
+      "reason": "补审：reviews/DRW-0002.rev25.review.json（fail：P1 3 / P2 3）。图纸只读，findings 只登记不修（A5 D4）。",
+      "status": "reviewed",
       "target_milestone": "M5"
     },
     {
@@ -61,8 +61,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M1–M3 注册，从未过评审；登记债务，由 M5 补审（REQ-100 / AC-123）。",
-      "status": "unreviewed",
+      "reason": "补审：reviews/DRW-0003.rev16.review.json（fail：P1 4 / P2 4）。图纸只读，findings 只登记不修（A5 D4）。",
+      "status": "reviewed",
       "target_milestone": "M5"
     },
     {
@@ -74,8 +74,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M1–M3 注册，从未过评审；登记债务，由 M5 补审（REQ-100 / AC-123）。",
-      "status": "unreviewed",
+      "reason": "补审：reviews/DRW-0004.rev5.review.json（fail：P1 4 / P2 1）。图纸只读，findings 只登记不修（A5 D4）。",
+      "status": "reviewed",
       "target_milestone": "M5"
     },
     {
@@ -87,8 +87,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M1–M3 注册，从未过评审；登记债务，由 M5 补审（REQ-100 / AC-123）。",
-      "status": "unreviewed",
+      "reason": "注册前已有独立评审：记录 reviews/DRW-0005.rev5.md（REQ-72/AC-91，上游 codex round6 证据在仓库外 codist-review-evidence/round6-codex.md，operator 授权一条 override）；本条目按「有过独立评审」关闭，未新造机器记录。",
+      "status": "reviewed",
       "target_milestone": "M5"
     },
     {
@@ -100,8 +100,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M1–M3 注册，从未过评审；登记债务，由 M5 补审（REQ-100 / AC-123）。",
-      "status": "unreviewed",
+      "reason": "注册前已有独立评审：记录 reviews/DRW-0007.rev3.md（上游第 9 轮 fix-round-2026-11-04b，operator 授权一条 override）；按「有过独立评审」关闭，未新造机器记录。",
+      "status": "reviewed",
       "target_milestone": "M5"
     },
     {
@@ -113,8 +113,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M1–M3 注册，从未过评审；登记债务，由 M5 补审（REQ-100 / AC-123）。",
-      "status": "unreviewed",
+      "reason": "注册前已有独立评审：记录 reviews/DRW-0008.rev4.md（上游第 9 轮 closure check 的 L1 gap，operator 授权一条 override）；按「有过独立评审」关闭。",
+      "status": "reviewed",
       "target_milestone": "M5"
     },
     {
@@ -126,8 +126,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M1–M3 注册，从未过评审；登记债务，由 M5 补审（REQ-100 / AC-123）。",
-      "status": "unreviewed",
+      "reason": "注册前已有独立评审：记录 reviews/DRW-0009.rev2.md（上游第 8 轮 fix-round-2026-11-04a，operator 授权一条 override）；按「有过独立评审」关闭。",
+      "status": "reviewed",
       "target_milestone": "M5"
     },
     {
@@ -139,8 +139,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M1–M3 注册，从未过评审；登记债务，由 M5 补审（REQ-100 / AC-123）。",
-      "status": "unreviewed",
+      "reason": "注册前已有独立评审：记录 reviews/DRW-0010.rev3.md（上游第 9 轮 fix-round-2026-11-04b，operator 授权一条 override）；按「有过独立评审」关闭。",
+      "status": "reviewed",
       "target_milestone": "M5"
     },
     {
@@ -152,8 +152,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M1–M3 注册，从未过评审；登记债务，由 M5 补审（REQ-100 / AC-123）。",
-      "status": "unreviewed",
+      "reason": "补审：reviews/DRW-0011.rev1.review.json（fail：P1 2 / P2 3）。图纸只读，findings 只登记不修（A5 D4）。",
+      "status": "reviewed",
       "target_milestone": "M5"
     },
     {
@@ -165,8 +165,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M1–M3 注册，从未过评审；登记债务，由 M5 补审（REQ-100 / AC-123）。",
-      "status": "unreviewed",
+      "reason": "补审：reviews/DRW-0012.rev1.review.json（fail：P1 3 / P2 2 / P3 1）。图纸只读，findings 只登记不修（A5 D4）。",
+      "status": "reviewed",
       "target_milestone": "M5"
     },
     {
@@ -178,8 +178,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M1–M3 注册，从未过评审；登记债务，由 M5 补审（REQ-100 / AC-123）。",
-      "status": "unreviewed",
+      "reason": "补审：reviews/DRW-0013.rev1.review.json（fail：P1 3 / P2 1）。图纸只读，findings 只登记不修（A5 D4）。",
+      "status": "reviewed",
       "target_milestone": "M5"
     },
     {
@@ -191,8 +191,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M4.3 注册；首图评审门以占位替代正式评审，M5 补审（REQ-100 / AC-123）。",
-      "status": "placeholder",
+      "reason": "补审：reviews/DRW-0014.rev1.review.json（fail：P1 2 / P2 2）。图纸只读，findings 只登记不修（A5 D4）。",
+      "status": "reviewed",
       "target_milestone": "M4"
     },
     {
@@ -204,8 +204,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "rev19 只有占位（reviews/PRD-0001.rev19.placeholder.json），未冒充已评审。",
-      "status": "placeholder",
+      "reason": "由 PRD-0001 rev32 的独立评审代偿（reviews/PRD-0001.rev32.review.json，pass，0 findings）。",
+      "status": "reviewed",
       "target_milestone": "M4"
     },
     {
@@ -217,8 +217,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M5 首图 rev2 只有占位（reviews/DRW-0015.rev2.placeholder.json），评审机器化按 D4 归 M6；rev1 的严格门豁免见 dispatch/M5/D1/strict-waiver.md。",
-      "status": "placeholder",
+      "reason": "补审：reviews/DRW-0015.rev2.review.json（fail：P1 2 / P2 1）。图纸只读，findings 只登记不修（A5 D4）。",
+      "status": "reviewed",
       "target_milestone": "M5"
     },
     {
@@ -230,8 +230,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M6 首图注册时只有占位（reviews/DRW-0016.rev1.placeholder.json）；正式评审归 M6 补审（REQ-100 / AC-123）。",
-      "status": "placeholder",
+      "reason": "已被 rev4 取代；rev4 的补审记录 reviews/DRW-0016.rev4.review.json（fail：P1 3 / P2 2，findings 见记录）。rev1 只读，不重开。",
+      "status": "reviewed",
       "target_milestone": "M6"
     },
     {
@@ -243,8 +243,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M5B 修复轮图纸注册时只有占位（reviews/DRW-0017.rev1.placeholder.json），评审随施工由 codex gpt-6-astra/high 补实（REQ-100 / AC-123）",
-      "status": "placeholder",
+      "reason": "已有独立评审链 reviews/DRW-0017.rev1.review.r1..r9.json（codist/review@1，末轮 r9：pass，P0–P3 = 0）；原条目登记的「只有占位」与盘上记录不符，按实际关闭。",
+      "status": "reviewed",
       "target_milestone": "M5B"
     },
     {
@@ -256,8 +256,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "status": "placeholder",
-      "reason": "M6 评审机器化之前，ARCH rev16 按 REQ-100 落占位；重钉 PRD rev30、补 req_refs、加 7 个评审模块。",
+      "status": "reviewed",
+      "reason": "由 ARCH-0001 rev18 的独立评审代偿（reviews/ARCH-0001.rev18.review.json，pass）；rev16 是只读历史版本，不重开。",
       "target_milestone": "M6"
     },
     {
@@ -269,8 +269,8 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "status": "placeholder",
-      "reason": "M5C 过渡图（最后一张 @6）rev3：统一测试文件命名、补 tech 声明字段与旧口径测试迁移交付；评审机器化前落占位。",
+      "status": "reviewed",
+      "reason": "补审：reviews/DRW-0018.rev3.review.json（pass-with-notes：P2 3）。图纸只读，findings 只登记不修（A5 D4）。",
       "target_milestone": "M5C"
     },
     {
@@ -282,13 +282,13 @@
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "status": "placeholder",
-      "reason": "DRW-0019 自评审 3 轮，无独立正式评审（占位）",
+      "status": "reviewed",
+      "reason": "已被 rev4 取代；rev4 的补审记录 reviews/DRW-0019.rev4.review.json（fail：P1 3 / P2 2，findings 见记录）。rev3 只读，不重开。",
       "target_milestone": "M6"
     }
   ],
-  "note": "M1–M3 的 13 张图与 ARCH 从未评审；PRD rev19 只有占位。DRW-0016 rev1 以占位注册（reviews/DRW-0016.rev1.placeholder.json）。本清单可枚举条数，清账前不许删条目（E_REVIEW_DEBT_COVERAGE）。ARCH-0001 rev4 的占位已落，债务已补（2026-11-06）。",
+  "note": "M1–M6 的图纸与 ARCH 在 M6 评审机器化之前以占位/未评审注册，2026-11-16 夜间补审清零：12 张图由独立 codex gpt-6-astra/high 出具 codist/review@2 记录（reviews/<ID>.rev<N>.review.json），4 条由后继版本或既有评审链代偿（ARCH rev3/4/16 → rev18；PRD rev19 → rev32；DRW-0016 rev1 / DRW-0019 rev3 → rev4），DRW-0017 rev1 补登既有 @1 评审链，DRW-0005/0007/0008/0009/0010 补登注册前评审记录。补审发现的 P1/P2 findings 一律留在各自评审记录的 findings[] 里，未降级、未删除；历史只读图按 A5 D4 不重开，处置裁决与清单见 docs/TODO.md 的「历史补审 findings」一节。本清单条目一条未删（E_REVIEW_DEBT_COVERAGE），只把 status 从 placeholder/unreviewed 改成 reviewed。",
   "owner": "supervisor",
   "schema": "codist/review-debt@1",
-  "updated_at": "2026-11-13"
+  "updated_at": "2026-11-16"
 }
