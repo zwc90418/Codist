@@ -4,7 +4,7 @@ STATUS: done
 
 ## 结论（真实数字）
 
-- 全量：`py -m unittest discover -s tests -t .` → **Ran 2941 tests，FAILED (failures=2)**（`run/01-full.out`，359.987s）。
+- 全量：`py -m unittest discover -s tests -t .` → **Ran 2941 tests，FAILED (failures=2)**（`run/01-full.out`，366.379s）。
 - 两条红就是督导要求保留的产品/数据缺口：
   1. `tests.test_portability.PortabilityTest.test_all_is_clean_and_frozen_count_is_not_zero`
   2. `tests.test_t12fix2_write_isolation.MilestoneCheckOnCopyTest.test_m6_check_adds_no_prd_resigned_to_copy_ledger`

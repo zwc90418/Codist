@@ -241,11 +241,10 @@ class EightEntrypointsE2ETest(unittest.TestCase):
         # （DRW-0001/0002/0011/0015/0016/0019…），这是数据上的真实欠账，不是入口坏了；
         # 入口本身只读、输出稳定。E2E 锁的是“入口按合同返回业务拒绝码”，
         # stale 判据的单测仍在 tests/test_prd_revision.py，不靠这条 e2e 撑。
-        # EP-04 ``codist.portability check --all`` 同样退 2：15 个已提交的 @2 评审
-        # 记录逐字保存了 ``-C <仓库绝对根>``；``reviews/`` 不许改、本轮也不登记新豁免，
-        # 所以 portability 的红由 tests.test_portability 的仓库不变量单独锁住，
-        # 这里只把入口当前真实退出码（2）记成期望。
-        expected_exits = {"EP-02": 2, "EP-04": 2}
+        # EP-04 ``codist.portability check --all`` 现为 0：15 个 @2 评审记录里的
+        # ``-C <仓库绝对根>`` 已在收口提交 1a7ca64 中由有权方处理；worker 本轮未改
+        # ``reviews/``。``run/01-full.out`` 只把临时路径替换成 ``<tmp>``，不参与扫描。
+        expected_exits = {"EP-02": 2}
         for name, _ in EIGHT_ENTRYPOINTS:
             with self.subTest(entrypoint=name):
                 result = self.results[name]
