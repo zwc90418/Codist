@@ -1,8 +1,8 @@
 {
   "arch": {
-    "hash": "aa524085d37d896457b625e6fc216997b15d43037e122ab08119eb0eceffa77c",
+    "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d",
     "id": "ARCH-0001",
-    "rev": 17
+    "rev": 19
   },
   "milestones": [
     {
@@ -79,25 +79,34 @@
       "after": [
         "M6"
       ],
-      "from_state": "评审能挡，但没有当班督导执行裁决、重试与 repair 插入",
+      "from_state": "M6 已有全局评审通道与探针，codist.next 也能判阶段；缺的是派发合同的强制约束：没有类型映射、没有提交门、没有机器收据 schema",
       "id": "M7",
-      "scope": "督导运行时：tick、预算、裁决与 repair",
-      "to_state": "REQ-08/11 落地：tick 调度、重试预算、findings 裁决、repair 插入与会话交接可离线跑通"
+      "scope": "worker 运行时：四类 worker、三轴派发、提交门与收据",
+      "to_state": "REQ-140…152 落地：四类 worker 与类型 md 注入、三轴派发且 stage 由工具给、提交合同与提交门（只关制品类）、只读干跑成功路径、激活前置与幂等、按类型 agent 通道与优先级探针及 dispatch.deferred、三层预算、收据契约与配置决定的自评审边界、worker 只申请不自裁、教学门，全部离线可跑通"
     },
     {
       "after": [
         "M7"
       ],
-      "from_state": "只有制品评审，代码改动没有评审通路",
+      "from_state": "评审能挡，但没有当班督导执行裁决、重试与 repair 插入",
       "id": "M8",
+      "scope": "督导运行时：tick、预算、裁决与 repair",
+      "to_state": "REQ-08/11 落地：tick 调度、重试预算、findings 裁决、repair 插入与会话交接可离线跑通"
+    },
+    {
+      "after": [
+        "M8"
+      ],
+      "from_state": "只有制品评审，代码改动没有评审通路",
+      "id": "M9",
       "scope": "代码三遍评审：复用制品评审骨架",
       "to_state": "REQ-12/13/14/16/17 的三遍代码评审复用 M6 的类型/通道/报告骨架并接上真实 diff 与运行证据"
     }
   ],
   "prd": {
-    "hash": "f90f4a5efb589ede30259b73a1ad150a4f7af4aca9a497dffe167d11129f450d",
+    "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5",
     "id": "PRD-0001",
-    "rev": 31
+    "rev": 33
   },
   "requirement_milestone": {
     "REQ-01": "M1",
@@ -107,7 +116,7 @@
     "REQ-05": "M1",
     "REQ-06": "M3",
     "REQ-07": "M3",
-    "REQ-08": "M7",
+    "REQ-08": "M8",
     "REQ-09": "M3",
     "REQ-10": "M3",
     "REQ-100": "M4",
@@ -120,7 +129,7 @@
     "REQ-107": "M5",
     "REQ-108": "M6",
     "REQ-109": "M6",
-    "REQ-11": "M7",
+    "REQ-11": "M8",
     "REQ-110": "M6",
     "REQ-111": "M6",
     "REQ-112": "M6",
@@ -131,7 +140,7 @@
     "REQ-117": "M5B",
     "REQ-118": "M5B",
     "REQ-119": "M5B",
-    "REQ-12": "M8",
+    "REQ-12": "M9",
     "REQ-120": "M5B",
     "REQ-121": "M5B",
     "REQ-122": "M5B",
@@ -142,7 +151,7 @@
     "REQ-127": "M6",
     "REQ-128": "M6",
     "REQ-129": "M6",
-    "REQ-13": "M8",
+    "REQ-13": "M9",
     "REQ-130": "M6",
     "REQ-131": "M6",
     "REQ-132": "M6",
@@ -153,10 +162,23 @@
     "REQ-137": "M6",
     "REQ-138": "M6",
     "REQ-139": "M6",
-    "REQ-14": "M8",
+    "REQ-14": "M9",
+    "REQ-140": "M7",
+    "REQ-141": "M7",
+    "REQ-142": "M7",
+    "REQ-143": "M7",
+    "REQ-144": "M7",
+    "REQ-145": "M7",
+    "REQ-146": "M7",
+    "REQ-147": "M7",
+    "REQ-148": "M7",
+    "REQ-149": "M7",
     "REQ-15": "M6",
-    "REQ-16": "M8",
-    "REQ-17": "M8",
+    "REQ-150": "M7",
+    "REQ-151": "M7",
+    "REQ-152": "M7",
+    "REQ-16": "M9",
+    "REQ-17": "M9",
     "REQ-18": "M6",
     "REQ-19": "M6",
     "REQ-20": "M1",
@@ -241,11 +263,10 @@
     "REQ-99": "M4"
   },
   "scale_hint": {
-    "base": "req_ac_count",
-    "derived_count": 10,
-    "mode": "percent",
-    "percent": 10,
-    "rationale": "139 条 REQ 按 10% 推导 10 个里程碑；M5B、M5C 是插入的修复轮，M7/M8 由评审拆分产生，均计入推导口径。"
+    "derived_count": 11,
+    "mode": "target_count",
+    "rationale": "152 条 REQ / 178 条 AC 的规模，加上操作员 2026-11-16 把 M7/M8/M9 按 3 个拆分的决定：原 percent=10 口径 ceil(100/10)=10 只推出 10 个，与实际 11 个不符，故改用目标个数口径；不为迁就 percent 而合并里程碑（合并会把督导运行时或代码评审塞回M7，正是这次拆分要去掉的耦合）。",
+    "target": 11
   },
   "schema": "codist/plan-milestones@2"
 }

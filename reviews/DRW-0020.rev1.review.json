@@ -1,0 +1,93 @@
+{
+  "at": "2026-11-16T02:58:00+08:00",
+  "brief": "7 条 REQ / 7 条 AC / 31 个 case 全被 6 个任务认领并逐条点名；未带入 DRW-0021 的 6 条 REQ。判据可红可绿：每任务一条 red 探针 + 类级 green，business 与 shape 两条负例分开绑定拒绝码。模块三层（worker_config io / worker_receipt domain / worker_runtime service）均在 ARCH rev19 内，7 入口 + 15 条 wiring 全部接在本图 authority 符号上。跨图五处改动各有任务、交付物、验收命令与 sha256；提交门两条接口的归属写在 §5.3。上游 pin 在施工中途由 rev32/rev18 换到 rev33/rev19（内容逐条相同），理由与证据在 §2。r7 判 pass。",
+  "conclusion": "pass",
+  "coverage": {
+    "ac_refs": [
+      "AC-165",
+      "AC-166",
+      "AC-171",
+      "AC-172",
+      "AC-173",
+      "AC-174",
+      "AC-176"
+    ],
+    "anchors": [
+      "codist/2026-11-15-m7-worker#03",
+      "codist/2026-11-15-m7-worker#04",
+      "codist/2026-11-15-m7-worker#09",
+      "codist/2026-11-15-m7-worker#10",
+      "codist/2026-11-15-m7-worker#11",
+      "codist/2026-11-15-m7-worker#12",
+      "codist/2026-11-15-m7-worker#15"
+    ],
+    "req_refs": [
+      "REQ-140",
+      "REQ-141",
+      "REQ-146",
+      "REQ-147",
+      "REQ-148",
+      "REQ-149",
+      "REQ-151"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06"
+    ]
+  },
+  "exits": [
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=\"high\" -s read-only -C F:/codist -o dispatch/DRW-0020/codex-r7.md -",
+      "expect_exit": 0,
+      "result": "VERDICT: pass（无 P0/P1/P2；仅 1 条 P3：§2 的 hash 复核示例参数 18 → 已改为 19）",
+      "round": "r7"
+    }
+  ],
+  "findings": [],
+  "input": {
+    "artifact": {
+      "bytes_len": 108915,
+      "id": "DRW-0020",
+      "kind": "drawing",
+      "label": "M7 worker 运行时基础：类型映射 / 三轴 / 预算 / 收据 / 权限边界",
+      "path": "drawings/DRW-0020.md",
+      "rev": 1,
+      "sha256": "7ac6a3a62c49d84781fa7d6990fe438cd3d763da43f15e5f511e61581c4bb174"
+    },
+    "materials": {
+      "arch/ARCH-0001.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "dispatch/DRW-0020/review-task-r7.md": "bd54ddf2c250b4fe78d534443ed3084d2ddd51ae2d324cd5a63e161ea53b8bb5",
+      "dispatch/DRW-0020/run/build_drawing.py": "f1ee601426c8f83ed82e07581e5eb6c603771ff2fd756171e43e7a536dd1e6da",
+      "drawings/DRW-0020.md": "7ac6a3a62c49d84781fa7d6990fe438cd3d763da43f15e5f511e61581c4bb174",
+      "prd/PRD-0001.md": "ea7a8fc25d0b3092e3106545f5501ebc1e5350d50a3ae52ee5156951bc458532"
+    },
+    "pins": [
+      {
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 33
+      },
+      {
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 19
+      }
+    ],
+    "rubric": "codist/review-rubric@1"
+  },
+  "mode": "baseline",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "independence_declared": true,
+    "role": "独立评审"
+  },
+  "schema": "codist/review@2",
+  "stage": "已出图未开工",
+  "type": "drawing"
+}

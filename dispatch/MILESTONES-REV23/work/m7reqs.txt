@@ -1,0 +1,25 @@
+REQ-140 | worker 分四类闭集：需求、架构设计、工程管理、代码；类型到 {artifact_kind, 写权} 的映射表是唯一权威（需求：reqdiscuss 文档与 PRD 草稿；架构设计：ARCH 草稿；工程管理：MILESTONES 或图纸草稿，一次一个；代码：已激活图纸的 current 任务内代码），扩类必须走 PRD 升版；映射表、worker/ 配置目录与 skill 描述三者不一致即 doctor 报漂移。 | ACC=AC-165 | SRC=codist/2026-11-15-m7-worker#03
+
+REQ-141 | 派发的三根轴各自独立：worker_type（谁干）、artifact_kind（对什么干）、stage（什么阶段）；stage 一律由工具给（codist.next 或派发命令的必填参数），worker 只校验不判断，不符即 BLOCK_ROUTE_MISMATCH 且不写 dispatch.started；一次派发只产出一个制品，多制品拆多次派发。派发只能由督导发起；operator 直接发 CLI 被拒并留 capability.denied。 | ACC=AC-166 | SRC=codist/2026-11-15-m7-worker#04
+
+REQ-142 | 每类 worker 的阶段序列固定，越级即拒：需求 讨论→PRD；架构 单阶段；工程管理 milestones/drawing 并列；代码 施工（已激活图 current）。「提交」：制品类 = 草稿、评审报告、findings 清单、收据；代码 = 代码与收据，报告与 findings 在 reviewing 补齐后 accepted；讨论阶段收据记 not_applicable。提交 → 督导按授权签署 → 注册；签署只改 confirmation、不参与评审内容绑定。提交进 reviewing，通过进 accepted；注册/签署/激活/确认的执行归督导，授权与确认归 operator。 | ACC=AC-167 | SRC=codist/2026-11-15-m7-worker#05
+
+REQ-143 | 提交门只关制品类 worker：需评审的阶段没有 codist/review@2 报告（或报告与内容哈希不符）不得提交，讨论阶段豁免（review=not_applicable）。findings 条件：P0/P1 归零、P2 列出完整申请并由督导接收落账（owner/到期归督导）、argue 未裁决视为未达成、waive 只有督导能发；代码 worker 不走提交门，但 reviewing 结束前必须有 code 报告，缺则不得 accepted。评审 type 与 worker_type 匹配（需求→prd、架构→arch、工程管理→milestones|drawing、代码→code）。 | ACC=AC-168 | SRC=codist/2026-11-15-m7-worker#06
+
+REQ-144 | 图纸签署前必须干跑：由代码 worker 在只读 runner 执行，干跑豁免「必须已激活」与 current 任务前置，回报任务边界、判据映射与缺口，记录落 dispatch/<图>/dry-run.md，必须早于该图注册时间；干跑不得写仓库。干跑走同一三轴（artifact_kind=drawing、stage=已出图未开工、runner 只读）；输出由督导或工具落盘到 dispatch/<图>/dry-run.md，绑定图纸内容哈希与 at。干跑不提交、不进提交门，review 记 not_applicable；未注册图纸从派发到只读执行再到回报被接收是完整成功路径。 | ACC=AC-169 | SRC=codist/2026-11-15-m7-worker#07
+
+REQ-145 | agent 通道按类型各自一份（可继承全局默认），每组 = 供应商 + 模型 + 思考强度 + 通道；派发前按优先级串行探针，第一个通过即用；全失败落 dispatch.deferred（不写 started/ended），退避由 fold 从 deferred.at 推算，不增加 attempts、不消耗预算；报告与收据记录实际组与提示词哈希，worker 不能改配置、不能选组。与 REQ-19 同一实现，不新增第二套机制。 | ACC=AC-170 | SRC=codist/2026-11-15-m7-worker#08
+
+REQ-146 | 预算三层且互不抵扣：单轮 = dispatch.started → dispatch.ended 的墙钟（分钟、按类型配置），requested→started 的排队与探针不计入；重试预算见 REQ-08，REQ-19 的「3 次、累计 90 分钟」是重试预算上限（不替代单轮预算）；变更预算另算；没有 started 的 ended 一律拒，历史两事件记录按 requested→ended 兼容、不追溯。以已登记契约版本为界：rev32 起新派发必须三事件（缺 started 即拒），更早记录按两事件回放、不追溯。 | ACC=AC-171 | SRC=codist/2026-11-15-m7-worker#09
+
+REQ-147 | 类型 md（worker/<type>.md）可选：有则整段内联进派发提示词，sha256 记入 dispatch.requested 并由收据回指，不依赖 worker 自觉阅读；优先级为硬约束 > 项目规则 > 类型 md > skill 教学；没有 md 时记录 none，不报错。 | ACC=AC-172 | SRC=codist/2026-11-15-m7-worker#10
+
+REQ-148 | 收据契约 codist/worker-receipt@1：schema、worker_type、artifact（kind/id/rev/hash）、stage、review（完整报告=哈希/结论/计数/移交；not_applicable=讨论；pending=代码首次提交，accepted 前补齐）、gates[]（命令/退出码/输出哈希）、propose[]、config（组/提示词/md 哈希）、budget（started/ended 的 at 与消耗）、at、by；时间只取事件 at；排序稳定、同输入逐字节可复现；缺字段或与 requested 配置摘要不一致即拒，没有收据不得提交。 | ACC=AC-173 | SRC=codist/2026-11-15-m7-worker#11
+
+REQ-149 | worker 只做三件事：按派发干活、propose(repair|fix-only|continue)、note；不自裁、不改已注册制品与图纸（草稿写权见 REQ-140）、不挑任务、不选通道、不改评审报告、不 waive；代码 worker 只认已激活图纸的 current 任务。需求 worker 的讨论提交必须含锚点候选判定；coverage 最终判定只归督导/人类。 | ACC=AC-174 | SRC=codist/2026-11-15-m7-worker#12
+
+REQ-150 | 图纸注册后由督导发 drawing.activated，激活绑定 (drawing id, revision) 并以该二元组为幂等键：同版本重复激活只留一条有效，旧版本激活不能放行新版本图纸，未激活图纸不得派代码 worker 施工（干跑除外）。触发器可换（手工命令或 tick），事件与门不变。 | ACC=AC-175 | SRC=codist/2026-11-15-m7-worker#14
+
+REQ-151 | 自评审由 worker 触发，但通道、模型与 rubric 由配置决定（REQ-145），报告只读、与内容哈希绑定；worker 不得选组、不得改报告、不得 waive；豁免只有督导能发（REQ-143）。 | ACC=AC-176 | SRC=codist/2026-11-15-m7-worker#15,codist/2026-11-15-m7-worker#12
+
+REQ-152 | 里程碑收口必须附教学增量与冷启动复跑证据：本轮踩坑清单逐条对应到哪个 skill/文档的哪几行、改了哪几行、复跑（如 RUN10）的撞墙次数与上轮对比；缺一项收口拒绝。教学债与 P2 债同等处理：有 owner 与到期，收口时清零。适用范围自 M7 起每个里程碑；首个里程碑以本次冷启动复跑为基线；本轮零踩坑时写明「无新增踩坑」与复查过的文档行即可。 | ACC=AC-177 | SRC=codist/2026-11-15-m7-worker#13,codist/2026-11-15-m7-worker#01

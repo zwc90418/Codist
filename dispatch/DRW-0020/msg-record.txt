@@ -1,0 +1,27 @@
+督导中途补充（现场变了 + 一条新增交付，按这条继续，不要重来）：
+
+## 1. pin 变了
+
+PRD 已升 **rev33**（2026-11-16T02:52，账本 seq244，`prd_hash=133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5`；内容与 rev32 逐字相同，只改 revision/confirmation）。所以本图机器块的上游 pin 用：
+
+- `prd = {id:"PRD-0001", rev:33, hash:"133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5"}`
+- `architecture.arch = {arch_id:"ARCH-0001", revision:18, hash:"fed7b623684d4364120008a86bd2ecce82fcc261815e078742d5bf58adf4bd5a"}`（ARCH rev18 仍是最新）
+
+以运行时打印为准：`PYTHONPATH=src py -c "from codist import review_store; print(review_store.registered_content_hash('.','prd','PRD-0001',33)); print(review_store.registered_content_hash('.','arch','ARCH-0001',18))"`。
+
+## 2. 新增交付：本图必须落一份 `codist/review@2` 评审记录
+
+图纸注册门现在认 `@2` 报告（`reviews/<ID>.rev1.review.json`）；没有它注册不了，也不会再用占位。所以在 codex 复审归零之后，写 `reviews/DRW-00XX.rev1.review.json`（XX = 你的图号），形状照 `reviews/PRD-0001.rev33.review.json`：
+
+- `schema:"codist/review@2"`、`type:"drawing"`、`mode`/`stage` 用 `PYTHONPATH=src py -c "from codist import review_model; print(review_model.axes('.', 'drawing', 'drawings/DRW-00XX.md'))"` 的**实际值**；
+- `input.artifact = {kind:"drawing", id:"DRW-00XX", rev:1, label:<图标题>, path:"drawings/DRW-00XX.md", sha256:<该文件当前字节>, bytes_len}`；
+- `input.pins = [<上面的 prd pin>, {kind:"arch", id:"ARCH-0001", rev:18, hash:<上面的 arch hash>}]`；
+- `input.rubric = "codist/review-rubric@1"`；`input.materials` 至少含图纸本身、`prd/PRD-0001.md`、`arch/ARCH-0001.md`、你的评审题目；
+- `coverage = {anchors:[...], req_refs:[本图 traces 的全部 REQ], ac_refs:[本图 traces 的全部 AC], tasks:[全部 task_id]}`——**逐项全覆盖**，注册门会逐项核；
+- `findings` 用最后一轮 codex 的逐条结果（归零就是 `[]`）、`exits` 记 codex 调用与退出码、`conclusion:"pass"`（有 P0/P1 就 `fail`，不许改）；
+- `reviewer:{by:"codex-gpt-6-astra", role:"独立评审", independence_declared:true}`、`at` 真实时间带 `+08:00`、`brief` ≤600 字。
+- 落盘后自检：`PYTHONPATH=src py -c "import json;from codist import review_schema;print(review_schema.validate_report(json.load(open('reviews/DRW-00XX.rev1.review.json',encoding='utf-8'))))"` 必须是空列表；再确认记录里的 `sha256` 等于图纸当前字节（**记录必须是图纸定稿之后写的**）。
+
+## 3. 干跑不用你做
+
+`dispatch/DRW-00XX/dry-run.md` 是 REQ-144 的只读干跑记录，由督导另行派只读 runner 写；你不要创建或改写它（DRW-0020 已有的那份会被覆盖，别去动）。

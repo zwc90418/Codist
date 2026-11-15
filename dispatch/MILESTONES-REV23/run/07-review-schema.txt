@@ -1,0 +1,7 @@
+validate_report problems=[]
+check_release_basis problems=[]
+stage 在闭集内=True
+reviewer={"by": "codex-gpt-6-astra-rev23-repin-r3", "role": "independent-reviewer", "independence_declared": true}
+input.pins=[{"kind": "prd", "id": "PRD-0001", "rev": 33, "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5"}, {"kind": "arch", "id": "ARCH-0001", "rev": 19, "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d"}]
+input.materials={"docs/MILESTONES.draft.md": "2580a737570149d76508b384236705693200bd7d023b9a91200786a1131182bb", "prd/PRD-0001.md": "ea7a8fc25d0b3092e3106545f5501ebc1e5350d50a3ae52ee5156951bc458532", "arch/ARCH-0001.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f", "reqdiscuss/codist/2026-11-15-m7-worker.md": "0eb5408f1ed55042438a072b9cea870c7bd4ddf69300b4a9a32ce4c22b325a1d"}
+input.artifact={"kind": "milestones", "id": "MILESTONES", "rev": 23, "label": "MILESTONES.draft.md", "sha256": "2580a737570149d76508b384236705693200bd7d023b9a91200786a1131182bb", "bytes_len": 17833, "path": "docs/MILESTONES.draft.md"}

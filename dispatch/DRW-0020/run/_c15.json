@@ -1,0 +1,14 @@
+﻿[
+  {
+    "code": "E_ORPHAN_AUTHORITY",
+    "severity": "block",
+    "path": "/tasks/3/declarations/authority_of",
+    "message": "worker_receipt#require_receipt_for_submit û���κ� wiring �� to ����"
+  },
+  {
+    "code": "E_PLACEHOLDER_MISSING",
+    "severity": "block",
+    "path": "/",
+    "message": "DRW-0020 rev1 ��û��ռλ��DRW-0020.rev1.placeholder.json��Ҳû�������¼��DRW-0020.rev1.review.json����ע��ǰ������һ��"
+  }
+]

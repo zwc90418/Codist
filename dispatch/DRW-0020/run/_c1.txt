@@ -1,0 +1,44 @@
+﻿E_DRY_RUN_MISSING dispatch\DRW-0020\dry-run.md: û�и��ܼ�¼ dispatch\DRW-0020\dry-run.md���״�ע������ȸ��ܲ���������ȱ��
+  fix: ��д dispatch/<ͼֽ>/dry-run.md ���״�ע��
+E_DECISION_INCOMPLETE /review/artifact: REQ-78/79/80/81�������¼ȱ artifact{kind,id,rev,hash}
+  fix: ��ȫ��� gap / options / decision / owner / revisit��ȱ�Ķβ��Ķ�
+E_DECISION_MISSING /atomicity: REQ-78�������¼ȱ atomicity ��
+  fix: ��ÿ��δ���������ǵ�ȱ�ڲ�һ�� DEC-nn ��¼������ decision_refs ָ����
+E_DECISION_MISSING /architecture: REQ-79�������¼ȱ architecture ��
+  fix: ��ÿ��δ���������ǵ�ȱ�ڲ�һ�� DEC-nn ��¼������ decision_refs ָ����
+E_DECISION_MISSING /architecture_novice: REQ-89�������¼ȱ��ר���ʴ��
+  fix: ��ÿ��δ���������ǵ�ȱ�ڲ�һ�� DEC-nn ��¼������ decision_refs ָ����
+E_DECISION_MISSING /capabilities: REQ-80�������¼�����г� capabilities[]
+  fix: ��ÿ��δ���������ǵ�ȱ�ڲ�һ�� DEC-nn ��¼������ decision_refs ָ����
+E_DECISION_MISSING /reviewer/read_prd: REQ-81��reviewer ������ʽ����δ�� PRD ���״γ�ȡ�����false��
+  fix: ��ÿ��δ���������ǵ�ȱ�ڲ�һ�� DEC-nn ��¼������ decision_refs ָ����
+E_DECISION_MISSING /reviewer/read_first_extraction: REQ-81��reviewer ������ʽ����δ�� PRD ���״γ�ȡ�����false��
+  fix: ��ÿ��δ���������ǵ�ȱ�ڲ�һ�� DEC-nn ��¼������ decision_refs ָ����
+E_DECISION_MISSING /blind_extraction: REQ-81��ȱ blind_extraction ��
+  fix: ��ÿ��δ���������ǵ�ȱ�ڲ�һ�� DEC-nn ��¼������ decision_refs ָ����
+E_ARCH_DECL_MISSING /tasks/0/declarations/config: touches �� config����ȱ�� config ����
+  fix: �� declarations ���� message �����ļ������� ��5 �ı�дȫ��״
+E_ARCH_DECL_MISSING /tasks/0/declarations/contracts: touches �� contract����ȱ�� contracts ����
+  fix: �� declarations ���� message �����ļ������� ��5 �ı�дȫ��״
+E_ARCH_DECL_MISSING /tasks/1/declarations/contracts: touches �� contract����ȱ�� contracts ����
+  fix: �� declarations ���� message �����ļ������� ��5 �ı�дȫ��״
+E_ARCH_DECL_MISSING /tasks/1/declarations/states: states ��״���ԣ��� ��5 �ı��ȫ�ֶ�
+  fix: �� declarations ���� message �����ļ������� ��5 �ı�дȫ��״
+E_ARCH_DECL_MISSING /tasks/2/declarations/states: touches �� state����ȱ�� states ����
+  fix: �� declarations ���� message �����ļ������� ��5 �ı�дȫ��״
+E_ARCH_DECL_MISSING /tasks/3/declarations/contracts: contracts ��״���ԣ��� ��5 �ı��ȫ�ֶ�
+  fix: �� declarations ���� message �����ļ������� ��5 �ı�дȫ��״
+E_ARCH_DECL_MISSING /tasks/3/declarations/new_types: touches �� typing����ȱ�� new_types ����
+  fix: �� declarations ���� message �����ļ������� ��5 �ı�дȫ��״
+E_ARCH_DECL_MISSING /tasks/4/declarations/contracts: touches �� contract����ȱ�� contracts ����
+  fix: �� declarations ���� message �����ļ������� ��5 �ı�дȫ��״
+E_ARCH_DECL_MISSING /tasks/4/declarations/states: states ��״���ԣ��� ��5 �ı��ȫ�ֶ�
+  fix: �� declarations ���� message �����ļ������� ��5 �ı�дȫ��״
+E_ARCH_DECL_MISSING /tasks/5/declarations/contracts: touches �� contract����ȱ�� contracts ����
+  fix: �� declarations ���� message �����ļ������� ��5 �ı�дȫ��״
+E_ARCH_DECL_MISSING /tasks/5/declarations/time: touches �� time����ȱ�� time ����
+  fix: �� declarations ���� message �����ļ������� ��5 �ı�дȫ��״
+E_IMPACT_HOLD /architecture/arch: PRD-0001.rev32__ARCH-0001.rev18 ��Ӱ������ major��major �ж���δ�깤��Ʒ�����ض�/��ȷ�ϣ�������һ�ɲ�����
+  fix: Ӱ���� hold ��ס�������㣺������ͨ��֮һ����ȸö��ж�Ϊ�� major
+E_PLACEHOLDER_MISSING /: DRW-0020 rev1 ��û��ռλ��DRW-0020.rev1.placeholder.json��Ҳû�������¼��DRW-0020.rev1.review.json����ע��ǰ������һ��
+  fix: д reviews/<id>.rev<n>.placeholder.json���� codist.review_placeholder�����򲹸ð汾�������¼

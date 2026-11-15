@@ -1,0 +1,51 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [],
+    "modules": []
+  },
+  "at": "2026-11-16T03:12:00+08:00",
+  "capability_ref": "operator@2026-11-15T23:40+08:00:夜间授权（签各类文档包括 PRD、签图纸/里程碑/架构、按最优方式代决）",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "fed7b623684d4364120008a86bd2ecce82fcc261815e078742d5bf58adf4bd5a",
+        "revision": 18
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d",
+        "revision": 19
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "9d7c14f5dbfecc2f66f283e42338c8af8136b6e823c4dbcce28f4ea085676ea2",
+    "summary": "PRD rev33 与 rev32 内容零变更（只改 revision/confirmation）；ARCH rev19 只重钉 pin，组件/模块/层/ADR 与 rev18 逐字相同",
+    "verified_content": true
+  },
+  "level": "none",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 19,
+    "prd_id": "PRD-0001",
+    "prd_rev": 33
+  },
+  "rationale": "两版之间没有任何 REQ/AC/组件/模块/层/ADR 的内容差异：affected 集合为空，按 none 判定，不是豁免",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

@@ -1,0 +1,27 @@
+﻿E_DECISION_INCOMPLETE /review/artifact: REQ-78/79/80/81�������¼ȱ artifact{kind,id,rev,hash}
+  fix: ��ȫ��� gap / options / decision / owner / revisit��ȱ�Ķβ��Ķ�
+E_DECISION_MISSING /atomicity: REQ-78�������¼ȱ atomicity ��
+  fix: ��ÿ��δ���������ǵ�ȱ�ڲ�һ�� DEC-nn ��¼������ decision_refs ָ����
+E_DECISION_MISSING /architecture: REQ-79�������¼ȱ architecture ��
+  fix: ��ÿ��δ���������ǵ�ȱ�ڲ�һ�� DEC-nn ��¼������ decision_refs ָ����
+E_DECISION_MISSING /architecture_novice: REQ-89�������¼ȱ��ר���ʴ��
+  fix: ��ÿ��δ���������ǵ�ȱ�ڲ�һ�� DEC-nn ��¼������ decision_refs ָ����
+E_DECISION_MISSING /capabilities: REQ-80�������¼�����г� capabilities[]
+  fix: ��ÿ��δ���������ǵ�ȱ�ڲ�һ�� DEC-nn ��¼������ decision_refs ָ����
+E_DECISION_MISSING /reviewer/read_prd: REQ-81��reviewer ������ʽ����δ�� PRD ���״γ�ȡ�����false��
+  fix: ��ÿ��δ���������ǵ�ȱ�ڲ�һ�� DEC-nn ��¼������ decision_refs ָ����
+E_DECISION_MISSING /reviewer/read_first_extraction: REQ-81��reviewer ������ʽ����δ�� PRD ���״γ�ȡ�����false��
+  fix: ��ÿ��δ���������ǵ�ȱ�ڲ�һ�� DEC-nn ��¼������ decision_refs ָ����
+E_DECISION_MISSING /blind_extraction: REQ-81��ȱ blind_extraction ��
+  fix: ��ÿ��δ���������ǵ�ȱ�ڲ�һ�� DEC-nn ��¼������ decision_refs ָ����
+W_ARTIFACT_UNUSED_EXEMPT /tasks/5/deliverables/0/not_consumed: ������ D-02 �Ĳ������������ѻ��⣺owner=T06��reason=ʩ��ǰ doctor �嵥û�����������ߣ��ع��ɱ����� C-08 ����ִ�У���������ʩ���ֽ��ߣ���ͼֻ�Ǽ�δ����
+  fix: �����Ѽ�¼��ȷ�� owner �� reason ��Ȼ�����������������ߺ�ɾ�� not_consumed
+W_ORDER_DECLARED_ONLY /tasks/1/depends_on/0: ���� T02 ���� T01 ֻд�� depends_on �û�ж�Ӧ�Ĳ������ѹ�ϵ������˳������֤����һ�� consumes ����������˵��
+  fix: �� depends_on �������߲�һ�� consumes�����ѱ���������Ĳ��������������˵��Ϊʲôֻ�ܰ���������
+W_ORDER_DECLARED_ONLY /tasks/2/depends_on/0: ���� T03 ���� T02 ֻд�� depends_on �û�ж�Ӧ�Ĳ������ѹ�ϵ������˳������֤����һ�� consumes ����������˵��
+  fix: �� depends_on �������߲�һ�� consumes�����ѱ���������Ĳ��������������˵��Ϊʲôֻ�ܰ���������
+W_ORDER_DECLARED_ONLY /tasks/3/depends_on/0: ���� T04 ���� T03 ֻд�� depends_on �û�ж�Ӧ�Ĳ������ѹ�ϵ������˳������֤����һ�� consumes ����������˵��
+  fix: �� depends_on �������߲�һ�� consumes�����ѱ���������Ĳ��������������˵��Ϊʲôֻ�ܰ���������
+W_ORDER_DECLARED_ONLY /tasks/4/depends_on/0: ���� T05 ���� T04 ֻд�� depends_on �û�ж�Ӧ�Ĳ������ѹ�ϵ������˳������֤����һ�� consumes ����������˵��
+  fix: �� depends_on �������߲�һ�� consumes�����ѱ���������Ĳ��������������˵��Ϊʲôֻ�ܰ���������
+check_exit=2

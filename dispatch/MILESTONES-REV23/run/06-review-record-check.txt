@@ -1,0 +1,13 @@
+draft sha256=2580a737570149d76508b384236705693200bd7d023b9a91200786a1131182bb
+draft bytes_len=17833
+review artifact.sha256=2580a737570149d76508b384236705693200bd7d023b9a91200786a1131182bb
+review artifact.bytes_len=17833
+sha256 与当前字节一致=True
+bytes_len 与当前字节一致=True
+review 文件字节=8653（上限 65536）
+brief 字数=518（上限 600）
+schema 校验 findings=[]
+release_basis findings=[]
+mode=delta stage=已完工 conclusion=pass-with-notes at=2026-11-16T03:02:37+08:00
+coverage: req_refs=152 ac_refs=178 anchors=15 tasks=[]
+plan.milestones.json 仍为 prd rev31、10 个里程碑（未被本任务改写）
