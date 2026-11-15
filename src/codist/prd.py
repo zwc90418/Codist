@@ -22,6 +22,8 @@
 按 ``(prd.id, prd.revision, prd.hash)`` 冻结已注册 PRD 的存量契约债。命中基线的
 block 降级为 warn ``E_PRD_CONTRACT_DEBT``，基线外的新债仍是 block；PRD 升版即
 ``E_PRD_BASELINE_PIN`` 强制重新冻结。判据在 ``codist.prd_contract_baseline``。
+``register`` 与 ``check`` 共用 :func:`_verdict` 这一个判定面：注册不再绕过基线，
+带已冻结存量债的 PRD 可以升版，基线外的新债照旧拒绝。
 
 退出码：0 pass / 2 reject（含用法错误与未知的 ``--fail-on`` 码）/
 3 ``--fail-on`` 点名码命中或内部/调用错误 / 4 账本被占用（可重试）。
@@ -30,6 +32,7 @@ block 降级为 warn ``E_PRD_CONTRACT_DEBT``，基线外的新债仍是 block；
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from collections import Counter
@@ -125,10 +128,50 @@ def check_file(
     ``today`` 是契约债基线的“今天”：CLI 传系统日期，测试传固定日期，纯判定
     （:func:`codist.prd_contract_baseline.evaluate`）只收参数、不读墙钟。
     """
-    text, block, parse_findings = read_source(path)
+    return _verdict(
+        path,
+        root,
+        stage=stage,
+        include_warnings=include_warnings,
+        today=today,
+    )
+
+
+def _verdict(
+    path: str | Path,
+    root: str | Path = ".",
+    *,
+    stage: str = "full",
+    include_warnings: bool = False,
+    today: date | str | None = None,
+    registry_entries: Iterable[dict[str, Any]] | None = None,
+    source: tuple[str | None, dict[str, Any] | None, list[dict[str, str]]] | None = None,
+) -> list[dict[str, str]]:
+    """``check`` 与 ``register`` 共用的唯一判定面。
+
+    这里依次跑机器块校验、签名身份、术语表、需求引用，再按
+    ``docs/prd-contract-baseline.json`` 做 AC-141 存量债降级，最后按
+    ``include_warnings`` 过滤。基线语义只在这一处实现：注册不能另起一套，
+    否则“带已冻结存量债升版”会在注册这一步失效。
+
+    ``registry_entries`` 只为注册保留原有调用面：注册只拿 registry 判版本唯一性，
+    与 ``check`` 的 ``_full``（额外读账本与产物目录）有别；两者的判定顺序与
+    基线降级完全相同。``source`` 让注册复用同一份已读入的正文，避免锁内二次读盘。
+    """
+    if source is None:
+        text, block, parse_findings = read_source(path)
+    else:
+        text, block, parse_findings = source
     if block is None or parse_findings:
         return parse_findings
-    findings = validate_machine(block, stage="list") if stage == "list" else _full(block, root)
+    if stage == "list":
+        findings = validate_machine(block, stage="list")
+    elif registry_entries is None:
+        findings = _full(block, root)
+    else:
+        findings = validate_machine(
+            block, stage="full", registry_entries=registry_entries
+        )
     check_signature_identity(block, root, findings, stage=stage)
     check_glossary(block, findings, text)
     check_requirement_refs(block, root, findings)
@@ -373,13 +416,29 @@ def _coverage_open(findings: list[dict[str, str]]) -> dict[str, str]:
     )
 
 
-def _review_gate(root: str | Path, block: dict[str, Any], digest: str) -> list[dict[str, str]]:
+def _review_gate(
+    root: str | Path,
+    block: dict[str, Any],
+    digest: str,
+    path: str | Path | None = None,
+    snapshot: bytes | None = None,
+) -> list[dict[str, str]]:
     """REQ-100：新版本注册前必须有占位或评审记录二者之一。
 
     只在生效点（账本里第一条 ``@3`` 的 ``arch.registered``）之后判：引入这条规则的
     那一轮不许反过来把所有历史 PRD 与离线夹具判红。码表归 ``drawing_codes`` §8.19。
+
+    ``codist/review@2`` 报告不再按 legacy 记录的形状读：判定交给
+    :func:`codist.review_checks.gates`（REQ-131 / AC-156），用本次注册对象的独立
+    artifact 核字节绑定、scope 覆盖与 P0/P1；``pass`` / ``pass-with-notes`` 放行，
+    其余原样返回 gate 的 findings。legacy 评审记录与占位仍走
+    :func:`codist.review_placeholder.require_record`，历史注册不因此判红。
+
+    ``snapshot`` 是调用方在锁内**首次读入**的字节：注册提交的机器块与评审门核的
+    字节必须是同一份，不能在门里再读一次盘（两次读之间的替换会让“评过 B 却注册 A”）。
+    直接调用（无快照）时退回读 ``path``，保持三参调用面。
     """
-    from . import arch_impact, review_placeholder
+    from . import arch_impact, review_placeholder, review_schema
 
     try:
         events = Ledger(root).verified_events()
@@ -390,6 +449,9 @@ def _review_gate(root: str | Path, block: dict[str, Any], digest: str) -> list[d
     prd_id, revision = block.get("prd_id"), block.get("revision")
     if not isinstance(prd_id, str) or not isinstance(revision, int):
         return []
+    report = review_placeholder.load_review(root, prd_id, revision)
+    if isinstance(report, dict) and report.get("schema") == review_schema.SCHEMA:
+        return _review_checks_gate(root, block, report, path, snapshot)
     return [
         {"code": item["code"], "severity": "block", "path": item["path"],
          "message": item["message"]}
@@ -399,8 +461,99 @@ def _review_gate(root: str | Path, block: dict[str, Any], digest: str) -> list[d
     ]
 
 
-def register_file(path: str | Path, *, root: str | Path = ".") -> dict[str, Any]:
-    """全量校验通过后注册；整段事务持写者锁，读一次、校验一次、写一次。"""
+def _review_artifact(
+    root: str | Path,
+    block: dict[str, Any],
+    path: str | Path | None,
+    snapshot: bytes | None = None,
+) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
+    """本次注册对象的独立 artifact：路径、字节哈希与自己的 REQ/AC 范围。
+
+    报告里的 ``input.artifact`` 只是声明；门要核的是盘上这份字节。``snapshot``
+    给出时用它（锁内首次读入、即将提交的那份），不再二次读盘；缺快照的直接调用
+    才读 ``path``。读不到就判不了，按 fail-closed 拒（不放行、也不退回把 @2
+    报告当 legacy 记录读）。
+    """
+    prd_id, revision = block["prd_id"], block["revision"]
+    target = Path(path) if path is not None else Path(root) / "prd" / f"{prd_id}.md"
+    raw = snapshot
+    if raw is None:
+        try:
+            raw = target.read_bytes()
+        except OSError as exc:
+            return None, [finding(
+                "E_FIELD_MISSING", "/artifact/path",
+                f"读不到被签对象 {target}（{exc}）：没有独立字节就核对不了 @2 报告，判不了即拒",
+            )]
+    try:
+        relative = target.resolve().relative_to(Path(root).resolve()).as_posix()
+    except (OSError, ValueError):
+        # 根外路径不能回退成 basename：那会让门去核仓库里的同名文件，而不是本次
+        # 注册对象。拿不到仓库相对路径就判不了绑定，fail-closed。
+        return None, [finding(
+            "E_FIELD_MISSING", "/artifact/path",
+            f"被签对象 {target} 不在项目根 {Path(root)} 之内：拿不到仓库相对路径，"
+            "无法把 @2 报告绑到本次注册的字节，判不了即拒",
+        )]
+    requirements = [
+        item.get("req_id") for item in block.get("requirements") or []
+        if isinstance(item, dict) and isinstance(item.get("req_id"), str)
+    ]
+    acceptance = [
+        item.get("ac_id") for item in block.get("acceptance") or []
+        if isinstance(item, dict) and isinstance(item.get("ac_id"), str)
+    ]
+    return {
+        "kind": "prd",
+        "id": prd_id,
+        "rev": revision,
+        "label": target.name,
+        "path": relative,
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "bytes_len": len(raw),
+        "scope": {"anchors": [], "req_refs": requirements,
+                  "ac_refs": acceptance, "tasks": []},
+    }, []
+
+
+def _review_checks_gate(
+    root: str | Path,
+    block: dict[str, Any],
+    report: dict[str, Any],
+    path: str | Path | None,
+    snapshot: bytes | None,
+) -> list[dict[str, str]]:
+    """``@2`` 报告的注册门：判定只有 :func:`codist.review_checks.gates` 一处。
+
+    ``now`` 取 ``confirmation.at``：``prd confirm`` 已按签署时点判过一次豁免有效期，
+    注册再按同一时点复核，避免同一条豁免在 confirm 放行、在 register 变红。
+    """
+    from . import review_checks, review_schema
+
+    artifact, problems = _review_artifact(root, block, path, snapshot)
+    if artifact is None:
+        return problems
+    confirmation = block.get("confirmation")
+    stamp = confirmation.get("at") if isinstance(confirmation, dict) else None
+    verdict = review_checks.gates(
+        root,
+        report=report,
+        artifact=artifact,
+        now=stamp if isinstance(stamp, str) else None,
+    )["registration"]
+    if verdict["verdict"] in review_schema.PASSING_CONCLUSIONS:
+        return []
+    return [dict(item) for item in verdict["findings"]]
+
+
+def register_file(
+    path: str | Path, *, root: str | Path = ".", today: date | str | None = None
+) -> dict[str, Any]:
+    """全量校验（与 ``check`` 共用 :func:`_verdict`，含契约债基线）通过后注册。
+
+    整段事务持写者锁，读一次、校验一次、写一次。``today`` 与 :func:`check_file`
+    同义，供测试注入基线到期判定用的“今天”；CLI 缺省取系统日期。
+    """
     ledger = Ledger(root)
     with ledger.locked():
         text, block, parse_findings = read_source(path)
@@ -411,18 +564,22 @@ def register_file(path: str | Path, *, root: str | Path = ".") -> dict[str, Any]
         revision = block["revision"]
         content_hash = prd_hash(block)
         digest = prd_digest(block["requirements"], block["acceptance"])
-        findings = validate_machine(
-            block, stage="full", registry_entries=load_registry(root)
+        # 与 check 同一判定：基线命中的存量债在这里同样降级为 warn，不再阻断注册；
+        # 基线外的新债仍是 block。失败判据就是“block findings 非空”——warning
+        # （需求引用、无命令可达等）照旧不拒绝，但原样交回调用方，不静默。
+        verdict = _verdict(
+            path,
+            root,
+            stage="full",
+            include_warnings=True,
+            today=today,
+            registry_entries=load_registry(root),
+            source=(text, block, parse_findings),
         )
+        findings = [item for item in verdict if item.get("severity") != "warn"]
         if findings:
             return {"ok": False, "findings": findings}
-        glossary: list[dict[str, str]] = []
-        if text is not None:
-            check_glossary(block, glossary, text)
-        if glossary:
-            return {"ok": False, "findings": glossary}
-        warnings: list[dict[str, str]] = []
-        check_requirement_refs(block, root, warnings)
+        warnings = [item for item in verdict if item.get("severity") == "warn"]
         if _revision_conflict(ledger, prd_id, revision, content_hash):
             return {
                 "ok": False,
@@ -438,17 +595,6 @@ def register_file(path: str | Path, *, root: str | Path = ".") -> dict[str, Any]
         replay = ledger.find_event(
             "prd.registered", prd_id=prd_id, revision=revision, prd_hash=content_hash
         )
-        identity = (
-            identity_findings(block["confirmation"], payload=replay["payload"])
-            if replay is not None
-            else identity_findings(block["confirmation"])
-        )
-        if identity:
-            return {"ok": False, "findings": [
-                {"code": _identity_code(item["code"]), "severity": "block",
-                 "path": item["path"], "message": item["message"]}
-                for item in identity
-            ]}
         if replay is None:
             gate = gate_findings(Path(root), block)
             if gate:
@@ -460,7 +606,12 @@ def register_file(path: str | Path, *, root: str | Path = ".") -> dict[str, Any]
             baseline = registration_baseline(root)
             if baseline:
                 return {"ok": False, "findings": baseline}
-            review = _review_gate(root, block, content_hash)
+            # 同一份锁内读入的字节交给评审门：注册提交的机器块与 @2 报告核的
+            # 字节必须是同一份，不在门里二次读盘（README 的“读一次、校验一次”）。
+            review = _review_gate(
+                root, block, content_hash, path,
+                text.encode("utf-8") if isinstance(text, str) else None,
+            )
             if review:
                 return {"ok": False, "findings": review}
 
@@ -477,7 +628,7 @@ def register_file(path: str | Path, *, root: str | Path = ".") -> dict[str, Any]
             "event_seq": event["seq"],
             "already": not created,
             # 注册不因 warning 拒绝（REQ-52/53），但注册路径也不许静默：
-            # 把 check_requirement_refs 的结果原样交回去，由 CLI 打印。
+            # 判定里的 warn（需求引用、无命令可达、已冻结契约债）原样交回，由 CLI 打印。
             "warnings": warnings,
         }
 

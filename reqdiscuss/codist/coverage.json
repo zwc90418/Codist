@@ -1900,6 +1900,21 @@
       "target": "REQ-149",
       "title": "worker 的权限边界与自评审约束",
       "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#13": {
+      "target": "REQ-152",
+      "title": "教学升级随每个里程碑收口（操作员 2026-11-15 补充）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#14": {
+      "target": "REQ-150",
+      "title": "激活合同与派发前置（2026-11-15 补充）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#15": {
+      "target": "REQ-151",
+      "title": "自评审边界（2026-11-15 补充）",
+      "verdict": "prd"
     }
   },
   "schema": "codist/source-coverage@1"

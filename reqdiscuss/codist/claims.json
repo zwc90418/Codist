@@ -8371,6 +8371,24 @@
       "target": "REQ-149",
       "verdict": "prd"
     },
+    "codist/2026-11-15-m7-worker#13#c01": {
+      "anchor": "codist/2026-11-15-m7-worker#13",
+      "digest": "4e549e5364f733b4",
+      "target": "REQ-152",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#14#c01": {
+      "anchor": "codist/2026-11-15-m7-worker#14",
+      "digest": "36ab3637d5de2200",
+      "target": "REQ-150",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#15#c01": {
+      "anchor": "codist/2026-11-15-m7-worker#15",
+      "digest": "ece24f8676a0523c",
+      "target": "REQ-151",
+      "verdict": "prd"
+    },
     "codist/DRAWING.draft#01#c01": {
       "anchor": "codist/DRAWING.draft#01",
       "basis": "section",
