@@ -1840,6 +1840,66 @@
       "title": "争议裁决合同（M6 只落合同，M7 实现）",
       "verdict": "prd",
       "target": "REQ-139"
+    },
+    "codist/2026-11-15-m7-worker#01": {
+      "reason": "本轮取舍与影响面清单，不是需求",
+      "title": "来源与取舍（不是需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-15-m7-worker#02": {
+      "reason": "操作员 2026-11-15 取消：人类不直接 CLI 发起，避免多角色权限分支",
+      "title": "不做：人类用户绕过督导直接用 CLI 发起 worker",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-15-m7-worker#03": {
+      "target": "REQ-140",
+      "title": "worker 类型闭集与制品映射",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#04": {
+      "target": "REQ-141",
+      "title": "三轴分离：类型、制品、阶段",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#05": {
+      "target": "REQ-142",
+      "title": "每类的生命周期与提交合同",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#06": {
+      "target": "REQ-143",
+      "title": "提交门与评审处理条件",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#07": {
+      "target": "REQ-144",
+      "title": "派工前置门：干跑与图纸激活",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#08": {
+      "target": "REQ-145",
+      "title": "agent 通道：多组优先级、探针与退避",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#09": {
+      "target": "REQ-146",
+      "title": "三层预算口径",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#10": {
+      "target": "REQ-147",
+      "title": "类型 md 注入与提示词优先级",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#11": {
+      "target": "REQ-148",
+      "title": "收据契约 codist/worker-receipt@1",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#12": {
+      "target": "REQ-149",
+      "title": "worker 的权限边界与自评审约束",
+      "verdict": "prd"
     }
   },
   "schema": "codist/source-coverage@1"

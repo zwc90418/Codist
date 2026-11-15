@@ -8197,6 +8197,180 @@
       "text": "裁决前任务状态不得改变，裁决后按结论推进。M6 只保留合同与 cases，不实现裁决。",
       "verdict": "prd"
     },
+    "codist/2026-11-15-m7-worker#01#c01": {
+      "anchor": "codist/2026-11-15-m7-worker#01",
+      "digest": "44880a9c3158a86b",
+      "reason": "本文定位说明，不是需求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-15-m7-worker#01#c02": {
+      "anchor": "codist/2026-11-15-m7-worker#01",
+      "digest": "cdfd0390d506b8ed",
+      "target": "REQ-140",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#01#c03": {
+      "anchor": "codist/2026-11-15-m7-worker#01",
+      "digest": "30f98ff6349bf536",
+      "reason": "本轮改动清单摘要，逐条判定见 #06 / #07 / #11",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-15-m7-worker#01#c04": {
+      "anchor": "codist/2026-11-15-m7-worker#01",
+      "digest": "a12766a717696f6b",
+      "reason": "操作员 2026-11-15 取消，理由见 #02",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-15-m7-worker#01#c05": {
+      "anchor": "codist/2026-11-15-m7-worker#01",
+      "digest": "fc80f32ab82650e8",
+      "target": "REQ-149",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#02#c01": {
+      "anchor": "codist/2026-11-15-m7-worker#02",
+      "digest": "7272cc14eb827650",
+      "reason": "取消项的标题：不给人类单开 CLI 发起路径，避免多角色权限分支",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-15-m7-worker#03#c01": {
+      "anchor": "codist/2026-11-15-m7-worker#03",
+      "digest": "af06188fc8b82ddb",
+      "reason": "表格表头，不承载独立判定",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-15-m7-worker#03#c02": {
+      "anchor": "codist/2026-11-15-m7-worker#03",
+      "digest": "8016dc4b8b7f827b",
+      "target": "REQ-140",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#03#c03": {
+      "anchor": "codist/2026-11-15-m7-worker#03",
+      "digest": "9734d218f76071d3",
+      "target": "REQ-140",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#03#c04": {
+      "anchor": "codist/2026-11-15-m7-worker#03",
+      "digest": "05b5d491fb339778",
+      "target": "REQ-140",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#03#c05": {
+      "anchor": "codist/2026-11-15-m7-worker#03",
+      "digest": "d6f8a21bc33ad2b7",
+      "target": "REQ-140",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#03#c06": {
+      "anchor": "codist/2026-11-15-m7-worker#03",
+      "digest": "047e2b332518fd00",
+      "target": "REQ-140",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#04#c01": {
+      "anchor": "codist/2026-11-15-m7-worker#04",
+      "digest": "2898272a2e91ec90",
+      "target": "REQ-141",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#04#c02": {
+      "anchor": "codist/2026-11-15-m7-worker#04",
+      "digest": "23867fb85b097ab9",
+      "target": "REQ-141",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#05#c01": {
+      "anchor": "codist/2026-11-15-m7-worker#05",
+      "digest": "ead83a3ebb22d400",
+      "reason": "表格表头，不承载独立判定",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-15-m7-worker#05#c02": {
+      "anchor": "codist/2026-11-15-m7-worker#05",
+      "digest": "dc00b6576d3044b6",
+      "target": "REQ-142",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#05#c03": {
+      "anchor": "codist/2026-11-15-m7-worker#05",
+      "digest": "7b4d427c53c3c722",
+      "target": "REQ-142",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#05#c04": {
+      "anchor": "codist/2026-11-15-m7-worker#05",
+      "digest": "a00516ee5cd834b8",
+      "target": "REQ-142",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#05#c05": {
+      "anchor": "codist/2026-11-15-m7-worker#05",
+      "digest": "9498aa631438d207",
+      "target": "REQ-142",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#05#c06": {
+      "anchor": "codist/2026-11-15-m7-worker#05",
+      "digest": "a4c8d50a1f3f8f53",
+      "target": "REQ-142",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#06#c01": {
+      "anchor": "codist/2026-11-15-m7-worker#06",
+      "digest": "500a5fc19b3b7918",
+      "target": "REQ-143",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#07#c01": {
+      "anchor": "codist/2026-11-15-m7-worker#07",
+      "digest": "39cee60ae01001e1",
+      "target": "REQ-144",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#07#c02": {
+      "anchor": "codist/2026-11-15-m7-worker#07",
+      "digest": "91f25b3c322635db",
+      "target": "REQ-144",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#07#c03": {
+      "anchor": "codist/2026-11-15-m7-worker#07",
+      "digest": "6ff77051c7e64607",
+      "target": "REQ-144",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#08#c01": {
+      "anchor": "codist/2026-11-15-m7-worker#08",
+      "digest": "a2e3a7bd65c1ec35",
+      "target": "REQ-145",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#09#c01": {
+      "anchor": "codist/2026-11-15-m7-worker#09",
+      "digest": "d95bdcbf85d55c25",
+      "target": "REQ-146",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#10#c01": {
+      "anchor": "codist/2026-11-15-m7-worker#10",
+      "digest": "80014638120d49db",
+      "target": "REQ-147",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#11#c01": {
+      "anchor": "codist/2026-11-15-m7-worker#11",
+      "digest": "e3226e9ac846c303",
+      "target": "REQ-148",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#12#c01": {
+      "anchor": "codist/2026-11-15-m7-worker#12",
+      "digest": "8c71e5ee77f18462",
+      "target": "REQ-149",
+      "verdict": "prd"
+    },
     "codist/DRAWING.draft#01#c01": {
       "anchor": "codist/DRAWING.draft#01",
       "basis": "section",
