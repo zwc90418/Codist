@@ -28,7 +28,7 @@ import sys
 from pathlib import Path
 from typing import Any, Sequence
 
-from .canonical import canonical_bytes, prd_hash
+from .canonical import canonical_bytes, prd_hash, sha256_hex
 from .declarations import schema_version
 from .drawing_arch_pin import stale_between
 from .arch_impact import adoption_seq
@@ -806,6 +806,304 @@ def _m4_placeholder_waiver(root: str | Path, prd_id: str, revision: int) -> bool
     )
 
 
+def _review_fix_hint(prd_id: str, revision: int) -> str:
+    """首图评审门的两条可执行补法；两种形状缺一都不放行。"""
+    return (
+        f"fix（二选一）：① 补 @2 报告 {REVIEW_DIR}/{prd_id}.rev{revision}.review.json："
+        f"coverage.req_refs / coverage.ac_refs 覆盖 {prd_id} rev{revision} 的全部 REQ/AC，"
+        "conclusion 为 pass 或 pass-with-notes，input.artifact 绑定 "
+        f"prd/{prd_id}.md 的当前字节（sha256 + bytes_len）；"
+        f"② 或补 legacy 记录 {REVIEW_DIR}/{prd_id}.rev{revision}.review.json："
+        "顶层 artifact{kind,id,rev,hash}，且含 atomicity / architecture / "
+        "architecture_novice / capabilities / blind_extraction 段，"
+        "reviewer.read_prd / read_first_extraction 为 false"
+    )
+
+
+def _registration_fault_hint(prd_id: str, revision: int) -> str:
+    """注册事实/快照损坏的恢复路径；补评审记录修不好这类故障。"""
+    return (
+        f"fix：先恢复 {prd_id} rev{revision} 的注册事实——确认 prd/REGISTRY.json 与账本 "
+        f"prd.registered 可读且 prd_hash 一致；若 prd/{prd_id}.rev{revision}.json 损坏，"
+        "从可信注册内容恢复该快照并重算 prd_hash，再重跑门禁。"
+        "评审记录不是这条故障的修法；注册事实恢复后仍按 @2 覆盖或 legacy 记录二选一"
+    )
+
+
+def _registration_missing_hint(prd_id: str, revision: int) -> str:
+    """PRD 版本尚未注册时的修复路径。"""
+    return (
+        f"fix：先注册 {prd_id} rev{revision}（prd register / prd confirm），"
+        "让 prd/REGISTRY.json 与账本 prd.registered 有这一版；注册后仍按 "
+        "@2 覆盖或 legacy 记录二选一"
+    )
+
+
+def _body_fault_hint(prd_id: str) -> str:
+    """工作稿字节读不到时的修复路径。"""
+    return (
+        f"fix：先恢复 prd/{prd_id}.md 的当前字节（或把报告重新绑到现存字节），"
+        "再按 @2 覆盖或 legacy 记录二选一"
+    )
+
+
+def _registered_prd_machine(
+    root: str | Path, prd_id: str, revision: int
+) -> tuple[dict[str, Any] | None, str]:
+    """读 ``prd/<id>.rev<n>.json`` 的已注册机器块；**不退回工作稿**。
+
+    ``@2`` 的 coverage 必须逐项核到「已注册的那一版」：``prd/<id>.md`` 是可改的
+    工作稿，同一路径下的内容随时可能换掉；机器块只认注册产物里的 ``machine``，
+    并用同文件的 ``prd_hash`` 与 :func:`codist.review_store.registered_content_hash`
+    交叉核对——快照自洽但与注册事实不同同样拒绝。
+    """
+    path = Path(root) / "prd" / f"{prd_id}.rev{revision}.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return None, f"读不到已注册 PRD 机器块 {path.name}（{exc}）"
+    machine = data.get("machine") if is_dict(data) else None
+    if not is_dict(machine):
+        return None, f"{path.name} 缺 machine 机器块"
+    if machine.get("prd_id") != prd_id or machine.get("revision") != revision:
+        return None, (
+            f"{path.name} 的 machine 是 {machine.get('prd_id')} "
+            f"rev{machine.get('revision')}，不是 {prd_id} rev{revision}"
+        )
+    digest = prd_hash(machine)
+    declared = data.get("prd_hash")
+    if not is_str(declared) or declared != digest:
+        return None, (
+            f"{path.name} 的 prd_hash={declared!r} 与 machine 重算值 {digest} 不符："
+            "注册产物内容与机器块不一致，不能当覆盖基准"
+        )
+    from . import review_store
+
+    try:
+        registered = review_store.registered_content_hash(
+            root, "prd", prd_id, revision,
+        )
+    except (
+        review_store.StoreError, OSError, RuntimeError, ValueError, TypeError, KeyError,
+    ) as exc:
+        detail = getattr(exc, "detail", str(exc))
+        return None, f"注册事实不可核（{type(exc).__name__}: {detail}）"
+    if registered != digest:
+        return None, (
+            f"{path.name} 的 machine 重算值 {digest} 与注册内容哈希 {registered} 不符："
+            "快照自洽但与注册事实不同，不能当覆盖基准"
+        )
+    return machine, ""
+
+
+def _machine_refs(machine: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """已注册机器块里的全部 REQ / AC id（升序，坏条目跳过）。"""
+    return (
+        sorted(_keyed(machine.get("requirements"), "req_id")),
+        sorted(_keyed(machine.get("acceptance"), "ac_id")),
+    )
+
+
+def _coverage_gap_findings(
+    record: dict[str, Any],
+    prd_id: str,
+    revision: int,
+    req_refs: list[str],
+    ac_refs: list[str],
+) -> list[dict[str, str]]:
+    """``@2`` 的 ``coverage`` 必须逐项覆盖该版本的**全部** REQ/AC。
+
+    这是 legacy ``/blind_extraction`` 的机器等价物：评审者独立列出的覆盖必须完整，
+    缺一项就拒；**不从报告自己的 coverage 反推范围**（范围只来自已注册机器块）。
+    """
+    coverage = record.get("coverage")
+    view = coverage if is_dict(coverage) else {}
+    hint = _review_fix_hint(prd_id, revision)
+    findings: list[dict[str, str]] = []
+    for field, refs, label in (
+        ("req_refs", req_refs, "REQ"),
+        ("ac_refs", ac_refs, "AC"),
+    ):
+        raw = view.get(field)
+        if not isinstance(raw, list):
+            findings.append(drawing_finding(
+                "E_DECISION_INCOMPLETE",
+                f"/review/coverage/{field}",
+                f"REQ-81：coverage.{field} 必须是字符串数组（当前 "
+                f"{type(raw).__name__}），缺这一面的逐项覆盖就不得注册。{hint}",
+            ))
+            continue
+        listed = {item for item in raw if is_str(item)}
+        missing = [ref for ref in refs if ref not in listed]
+        if not missing:
+            continue
+        findings.append(drawing_finding(
+            "E_DECISION_INCOMPLETE",
+            f"/review/coverage/{field}",
+            f"REQ-81：{prd_id} rev{revision} 的 {label} 没有被报告的 "
+            f"coverage.{field} 逐项覆盖，缺 {'、'.join(missing)}；"
+            f"评审者独立列出的覆盖必须完整，缺一项就不得注册。{hint}",
+        ))
+    return findings
+
+
+def _is_gate_coverage_duplicate(item: dict[str, Any]) -> bool:
+    """gate 的“coverage 少一项”与本地逐项覆盖报的是同一事实，只去重这一种。
+
+    不能按 ``/coverage*`` 整片过滤：coverage 的类型/格式错误（例如
+    ``req_refs=1``）必须原样透出，否则拒绝会丢掉具体原因。
+    """
+    path = item.get("path")
+    message = item.get("message")
+    return (
+        item.get("code") == "E_FIELD_MISSING"
+        and path in ("/coverage/req_refs", "/coverage/ac_refs")
+        and is_str(message)
+        and "没有被 coverage 覆盖" in message
+    )
+
+
+def _review2_gate_findings(
+    root: str | Path,
+    prd_id: str,
+    revision: int,
+    record: dict[str, Any],
+) -> list[dict[str, str]]:
+    """``codist/review@2`` 报告的首图评审判定（fail-closed）。
+
+    判定面：
+
+    - ``coverage.req_refs`` / ``coverage.ac_refs`` 逐项覆盖**已注册** PRD 机器块的
+      全部 REQ/AC；
+    - 结论 / 字节绑定 / P0–P3 三道门都走 :func:`codist.review_checks.gates` 这一处
+      判定（``required_pins=[]``：PRD 没有上游 pin）；只接受
+      :data:`codist.review_schema.PASSING_CONCLUSIONS`；
+    - ``artifact`` 的 ``sha256`` / ``bytes_len`` 按当前 ``prd/<id>.md`` 字节核
+      （``@2`` 的绑定口径），不按快照文件字节。
+    """
+    from . import review_checks, review_schema, review_store
+
+    hint = _review_fix_hint(prd_id, revision)
+    findings: list[dict[str, str]] = []
+    try:
+        revisions = review_store.registered_revisions(root, "prd", prd_id)
+    except (
+        review_store.StoreError, OSError, RuntimeError, ValueError, TypeError, KeyError,
+    ) as exc:
+        detail = getattr(exc, "detail", str(exc))
+        findings.append(drawing_finding(
+            "E_DECISION_INCOMPLETE", "/review/artifact",
+            f"REQ-81：PRD 注册事实读取失败（{type(exc).__name__}: {detail}）："
+            f"@2 的 coverage 不能拿不可核的注册事实当覆盖基准。"
+            f"{_registration_fault_hint(prd_id, revision)}",
+        ))
+        return findings
+    if revision not in revisions:
+        findings.append(drawing_finding(
+            "E_DECISION_MISSING", "/review/artifact",
+            f"REQ-81：{prd_id} rev{revision} 没有已注册事实（已注册 {revisions}）；"
+            f"@2 的 coverage 不能拿未注册内容当覆盖基准。"
+            f"{_registration_missing_hint(prd_id, revision)}",
+        ))
+        return findings
+    machine, problem = _registered_prd_machine(root, prd_id, revision)
+    if machine is None:
+        findings.append(drawing_finding(
+            "E_DECISION_INCOMPLETE", "/review/artifact",
+            f"REQ-81：@2 报告的 coverage 只能对**已注册** PRD 机器块逐项核，"
+            f"但{problem}；缺这一版的可核范围就不得注册。"
+            f"{_registration_fault_hint(prd_id, revision)}",
+        ))
+        return findings
+    req_refs, ac_refs = _machine_refs(machine)
+    findings.extend(
+        _coverage_gap_findings(record, prd_id, revision, req_refs, ac_refs)
+    )
+    body_path = Path(root) / "prd" / f"{prd_id}.md"
+    try:
+        data = body_path.read_bytes()
+    except OSError as exc:
+        findings.append(drawing_finding(
+            "E_DECISION_INCOMPLETE", "/review/artifact",
+            f"REQ-81：读不到 prd/{prd_id}.md 的当前字节（{exc}），"
+            f"@2 的 sha256/bytes_len 无从核对。{_body_fault_hint(prd_id)}",
+        ))
+        return findings
+    artifact = {
+        "kind": "prd",
+        "id": prd_id,
+        "rev": revision,
+        "label": f"{prd_id} rev{revision}",
+        "path": f"prd/{prd_id}.md",
+        "sha256": sha256_hex(data),
+        "bytes_len": len(data),
+        "scope": {
+            "anchors": [],
+            "req_refs": req_refs,
+            "ac_refs": ac_refs,
+            "tasks": [],
+        },
+    }
+    try:
+        result = review_checks.gates(
+            root, report=record, artifact=artifact, required_pins=[],
+        )
+    except (OSError, ValueError, TypeError, RuntimeError, KeyError) as exc:
+        findings.append(drawing_finding(
+            "E_DECISION_INCOMPLETE", "/review",
+            f"REQ-81：@2 报告的注册门判定失败（{type(exc).__name__}: {exc}）；"
+            f"判不了即拒。{hint}",
+        ))
+        return findings
+    verdict = result.get("registration") if is_dict(result) else None
+    if not is_dict(verdict) or not is_str(verdict.get("verdict")):
+        actual = verdict.get("verdict") if is_dict(verdict) else None
+        findings.append(drawing_finding(
+            "E_DECISION_INCOMPLETE", "/review",
+            f"REQ-81：@2 报告的注册门没有返回可核结论"
+            f"（verdict={actual!r}）；判不了即拒。{hint}",
+        ))
+        return findings
+    gate_findings = verdict.get("findings")
+    if not isinstance(gate_findings, list):
+        findings.append(drawing_finding(
+            "E_DECISION_INCOMPLETE", "/review",
+            f"REQ-81：@2 报告的注册门 findings 形状坏"
+            f"（{type(gate_findings).__name__}，不是数组）；判不了即拒。{hint}",
+        ))
+        return findings
+    if verdict["verdict"] in review_schema.PASSING_CONCLUSIONS:
+        return findings
+    for item in gate_findings:
+        if not is_dict(item):
+            continue
+        # coverage 缺项已按 E_DECISION_INCOMPLETE 逐项报过；gate 的同一批缺项不重复报，
+        # 避免同一事实出现两种码。类型/格式错误仍原样透出。
+        if _is_gate_coverage_duplicate(item):
+            continue
+        path = item.get("path")
+        code = item.get("code")
+        if not is_str(code) or code not in DRAWING_CODES:
+            code = "E_DECISION_INCOMPLETE"
+        message = item.get("message")
+        if not is_str(message) or not message.strip():
+            message = "@2 报告没有通过注册门"
+        findings.append(drawing_finding(
+            code,
+            path if is_str(path) and path else "/review",
+            f"{message}；{hint}",
+        ))
+    if not findings:
+        # fail 且没有任何可核的拒绝项（coverage 缺项已在上面按逐项覆盖报过）：
+        # 仍要 block，不许把“拒绝”返回成空列表。
+        findings.append(drawing_finding(
+            "E_DECISION_INCOMPLETE", "/review",
+            f"REQ-81：@2 报告没有通过注册门（verdict={verdict.get('verdict')!r}）；"
+            f"判不了即拒。{hint}",
+        ))
+    return findings
+
+
 def review_gate(
     block: dict[str, Any], findings: list[dict[str, str]], root: str | Path = "."
 ) -> None:
@@ -819,9 +1117,21 @@ def review_gate(
       ``reviews/<PRD>.rev<n>.review.json``，缺失即 ``E_DECISION_MISSING``。
 
     这条门 **fail-closed**：容器目录不存在同样按“缺记录”拒绝，不允许用“没有
-    ``reviews/``”把门整扇关掉。三组判定委托 ``evaluate`` 的同一批包装函数，
-    注册口与报告口不会各写一套。``registration_at`` 从 ``prd/REGISTRY.json``
-    （或账本 ``prd.registered``）注入，用来判独立抽取是否早于注册。
+    ``reviews/``”把门整扇关掉。
+
+    记录形状分两条路，各自保持原判定：
+
+    - ``codist/review@2``（:data:`codist.review_schema.SCHEMA`）：走
+      :func:`_review2_gate_findings`——结论 / 字节绑定 / P0–P3 由
+      ``review_checks.gates`` 判，``coverage.req_refs`` / ``coverage.ac_refs``
+      逐项覆盖**已注册** PRD 机器块的全部 REQ/AC（legacy ``/blind_extraction``
+      的机器等价物）；不再要求 legacy 模板段；
+    - legacy 形状（``codist/prd-review@1`` / ``codist/review@1``）：保持原来的
+      顶层 ``artifact`` + ``atomicity`` / ``architecture`` / ``capabilities`` /
+      ``blind_extraction`` 判定（历史 PRD 版本不因此判红）。三组判定委托
+      ``evaluate`` 的同一批包装函数，注册口与报告口不会各写一套。
+      ``registration_at`` 从 ``prd/REGISTRY.json``（或账本 ``prd.registered``）
+      注入，用来判独立抽取是否早于注册。
     """
     prd = block.get("prd")
     if not is_dict(prd) or not is_str(prd.get("id")) or not is_int(prd.get("rev")):
@@ -839,7 +1149,8 @@ def review_gate(
         findings.append(drawing_finding(
             "E_DECISION_MISSING", "/prd",
             f"REQ-78/79/80/81：{prd_id} rev{revision} 还没有任何已注册图钉它，"
-            f"但没有独立评审记录 {REVIEW_DIR}/{path.name}；缺记录不得注册",
+            f"但没有独立评审记录 {REVIEW_DIR}/{path.name}；缺记录不得注册。"
+            f"{_review_fix_hint(prd_id, revision)}",
         ))
         return
     try:
@@ -859,6 +1170,14 @@ def review_gate(
     if not is_dict(record):
         findings.append(drawing_finding(
             "E_TYPE_MISMATCH", "/prd", "评审记录必须是 JSON 对象"))
+        return
+
+    from . import review_schema
+
+    if record.get("schema") == review_schema.SCHEMA:
+        # ``codist/review@2``：不再要求 legacy 模板段；用机器可核的等价判据
+        # （结论 + 逐项 coverage + 字节绑定）走 ``review_checks.gates`` 同一处判定。
+        findings.extend(_review2_gate_findings(root, prd_id, revision, record))
         return
 
     from .evaluate import (
