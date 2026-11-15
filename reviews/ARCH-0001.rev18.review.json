@@ -1,0 +1,121 @@
+{
+  "schema": "codist/review@2",
+  "type": "arch",
+  "mode": "delta",
+  "stage": "已完工",
+  "input": {
+    "artifact": {
+      "kind": "arch",
+      "id": "ARCH-0001",
+      "rev": 18,
+      "label": "ARCH-0001 rev18",
+      "sha256": "246fc920e423f828b35f960ff5befc8cb8256fabe146032849de6165d217f1c6",
+      "bytes_len": 89193,
+      "path": "arch/ARCH-0001.md"
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 32,
+        "hash": "ce1a577a3623609536b749c899088957d0ac68cfba977a96a9d339e2cde0076a"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "dispatch/ARCH-REV18/codex-r1.md": "768b6a46a4e10323895f2dc53c10cbb8f6b80fd83e36a8f2cc12c597546c967e",
+      "dispatch/ARCH-REV18/codex-r2.md": "11aa15a81c25196c7ca19eb25d850147609b33b499923110f2c3684bba7546be",
+      "dispatch/ARCH-REV18/review-task-r1.md": "899638c24d3ba9fa662786ed912f842ce6da2318a44f26a876c072687bdf14fd",
+      "dispatch/ARCH-REV18/review-task-r2.md": "713da6922cdcc02319655431357761ff49b06089fdbaaefce2e960774151b780",
+      "prd/PRD-0001.md": "5384d56b4d263c2d0567cb18ec827922fb407e1991cbb6c53a986e814214ff15",
+      "reqdiscuss/codist/2026-11-15-m7-worker.md": "0eb5408f1ed55042438a072b9cea870c7bd4ddf69300b4a9a32ce4c22b325a1d"
+    }
+  },
+  "coverage": {
+    "anchors": [
+      "codist/2026-11-15-m7-worker#01",
+      "codist/2026-11-15-m7-worker#02",
+      "codist/2026-11-15-m7-worker#03",
+      "codist/2026-11-15-m7-worker#04",
+      "codist/2026-11-15-m7-worker#05",
+      "codist/2026-11-15-m7-worker#06",
+      "codist/2026-11-15-m7-worker#07",
+      "codist/2026-11-15-m7-worker#08",
+      "codist/2026-11-15-m7-worker#09",
+      "codist/2026-11-15-m7-worker#10",
+      "codist/2026-11-15-m7-worker#11",
+      "codist/2026-11-15-m7-worker#12",
+      "codist/2026-11-15-m7-worker#13",
+      "codist/2026-11-15-m7-worker#14",
+      "codist/2026-11-15-m7-worker#15"
+    ],
+    "req_refs": [
+      "REQ-140",
+      "REQ-141",
+      "REQ-142",
+      "REQ-143",
+      "REQ-144",
+      "REQ-145",
+      "REQ-146",
+      "REQ-147",
+      "REQ-148",
+      "REQ-149",
+      "REQ-150",
+      "REQ-151",
+      "REQ-152"
+    ],
+    "ac_refs": [
+      "AC-165",
+      "AC-166",
+      "AC-167",
+      "AC-168",
+      "AC-169",
+      "AC-170",
+      "AC-171",
+      "AC-172",
+      "AC-173",
+      "AC-174",
+      "AC-175",
+      "AC-176",
+      "AC-177",
+      "AC-178"
+    ],
+    "tasks": []
+  },
+  "findings": [],
+  "exits": [
+    {
+      "cmd": "{python} -m codist.arch check arch/ARCH-0001.md",
+      "exit_code": 0
+    },
+    {
+      "cmd": "{python} -m codist.prd check prd/PRD-0001.md",
+      "exit_code": 0
+    },
+    {
+      "cmd": "{python} -m codist.sources check --prd prd/PRD-0001.md",
+      "exit_code": 0
+    },
+    {
+      "cmd": "{python} -m codist.claims check --prd prd/PRD-0001.md",
+      "exit_code": 0
+    },
+    {
+      "cmd": "{python} -m codist.doctor --skills",
+      "exit_code": 0
+    },
+    {
+      "cmd": "{python} -m unittest discover -s tests -t .",
+      "exit_code": 1,
+      "note": "只作参考：33 条失败按文件归属归因于 ARCH/PRD 中间态、并发注册门与既有断言过期，非本版引入；明细见 dispatch/ARCH-REV18/report.md。"
+    }
+  ],
+  "conclusion": "pass",
+  "reviewer": {
+    "by": "codex-gpt-6-astra-rev18",
+    "role": "independent-reviewer",
+    "independence_declared": true
+  },
+  "at": "2026-11-16T01:36:00+08:00",
+  "brief": "两轮只读评审（codex gpt-6-astra，effort=high，read-only）。r1 判 fail 的 4 条 P2（事件版本规则、把 dispatch.ended 错列为未入闭集、D-M7-5/S7-2 到期矛盾、顶部提前宣称验证与回执）全部回改写进正文，未豁免、未降级为已知边界；r2 pass，P0/P1/P2/P3=0。r2 逐项核实：13 条新 REQ 各归一个组件；8 个规划模块在 src/codist 不存在且只标目标态；current_state 与 rev17 完全一致；ADR-017 五段可证伪；PRD pin 全哈希匹配 rev32 注册记录；既有字段与旧小节未删改。全量套件只作参考跑（33 失败按文件归属归因，非本版引入），报告未写成套件通过。"
+}
