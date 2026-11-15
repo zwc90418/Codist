@@ -32,7 +32,6 @@ block 降级为 warn ``E_PRD_CONTRACT_DEBT``，基线外的新债仍是 block；
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import sys
 from collections import Counter
@@ -428,17 +427,16 @@ def _review_gate(
     只在生效点（账本里第一条 ``@3`` 的 ``arch.registered``）之后判：引入这条规则的
     那一轮不许反过来把所有历史 PRD 与离线夹具判红。码表归 ``drawing_codes`` §8.19。
 
-    ``codist/review@2`` 报告不再按 legacy 记录的形状读：判定交给
-    :func:`codist.review_checks.gates`（REQ-131 / AC-156），用本次注册对象的独立
-    artifact 核字节绑定、scope 覆盖与 P0/P1；``pass`` / ``pass-with-notes`` 放行，
-    其余原样返回 gate 的 findings。legacy 评审记录与占位仍走
-    :func:`codist.review_placeholder.require_record`，历史注册不因此判红。
+    ``codist/review@2`` 报告交给共享的 :func:`codist.review_record_gate.gate`
+    （判定只有 :func:`codist.review_checks.gates` 一处，REQ-131 / AC-156）：``pass``
+    / ``pass-with-notes`` 放行，其余原样返回 gate 的 findings。legacy 评审记录与
+    占位仍走 :func:`codist.review_placeholder.require_record`，历史注册不因此判红。
 
     ``snapshot`` 是调用方在锁内**首次读入**的字节：注册提交的机器块与评审门核的
     字节必须是同一份，不能在门里再读一次盘（两次读之间的替换会让“评过 B 却注册 A”）。
     直接调用（无快照）时退回读 ``path``，保持三参调用面。
     """
-    from . import arch_impact, review_placeholder, review_schema
+    from . import arch_impact, review_record_gate
 
     try:
         events = Ledger(root).verified_events()
@@ -449,52 +447,24 @@ def _review_gate(
     prd_id, revision = block.get("prd_id"), block.get("revision")
     if not isinstance(prd_id, str) or not isinstance(revision, int):
         return []
-    report = review_placeholder.load_review(root, prd_id, revision)
-    if isinstance(report, dict) and report.get("schema") == review_schema.SCHEMA:
-        return _review_checks_gate(root, block, report, path, snapshot)
-    return [
-        {"code": item["code"], "severity": "block", "path": item["path"],
-         "message": item["message"]}
-        for item in review_placeholder.require_record(
-            root, kind="prd", artifact_id=prd_id, revision=revision, digest=digest
-        )
-    ]
+    confirmation = block.get("confirmation")
+    stamp = confirmation.get("at") if isinstance(confirmation, dict) else None
+    return review_record_gate.gate(
+        root,
+        kind="prd",
+        artifact_id=prd_id,
+        revision=revision,
+        digest=digest,
+        path=path,
+        snapshot=snapshot,
+        pins=[],
+        scope=_review_scope(block),
+        now=stamp if isinstance(stamp, str) else None,
+    )
 
 
-def _review_artifact(
-    root: str | Path,
-    block: dict[str, Any],
-    path: str | Path | None,
-    snapshot: bytes | None = None,
-) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
-    """本次注册对象的独立 artifact：路径、字节哈希与自己的 REQ/AC 范围。
-
-    报告里的 ``input.artifact`` 只是声明；门要核的是盘上这份字节。``snapshot``
-    给出时用它（锁内首次读入、即将提交的那份），不再二次读盘；缺快照的直接调用
-    才读 ``path``。读不到就判不了，按 fail-closed 拒（不放行、也不退回把 @2
-    报告当 legacy 记录读）。
-    """
-    prd_id, revision = block["prd_id"], block["revision"]
-    target = Path(path) if path is not None else Path(root) / "prd" / f"{prd_id}.md"
-    raw = snapshot
-    if raw is None:
-        try:
-            raw = target.read_bytes()
-        except OSError as exc:
-            return None, [finding(
-                "E_FIELD_MISSING", "/artifact/path",
-                f"读不到被签对象 {target}（{exc}）：没有独立字节就核对不了 @2 报告，判不了即拒",
-            )]
-    try:
-        relative = target.resolve().relative_to(Path(root).resolve()).as_posix()
-    except (OSError, ValueError):
-        # 根外路径不能回退成 basename：那会让门去核仓库里的同名文件，而不是本次
-        # 注册对象。拿不到仓库相对路径就判不了绑定，fail-closed。
-        return None, [finding(
-            "E_FIELD_MISSING", "/artifact/path",
-            f"被签对象 {target} 不在项目根 {Path(root)} 之内：拿不到仓库相对路径，"
-            "无法把 @2 报告绑到本次注册的字节，判不了即拒",
-        )]
+def _review_scope(block: dict[str, Any]) -> dict[str, list[str]]:
+    """本次注册 PRD 的独立范围：自己的 REQ / AC 集合（不由报告 coverage 自证）。"""
     requirements = [
         item.get("req_id") for item in block.get("requirements") or []
         if isinstance(item, dict) and isinstance(item.get("req_id"), str)
@@ -504,46 +474,11 @@ def _review_artifact(
         if isinstance(item, dict) and isinstance(item.get("ac_id"), str)
     ]
     return {
-        "kind": "prd",
-        "id": prd_id,
-        "rev": revision,
-        "label": target.name,
-        "path": relative,
-        "sha256": hashlib.sha256(raw).hexdigest(),
-        "bytes_len": len(raw),
-        "scope": {"anchors": [], "req_refs": requirements,
-                  "ac_refs": acceptance, "tasks": []},
-    }, []
-
-
-def _review_checks_gate(
-    root: str | Path,
-    block: dict[str, Any],
-    report: dict[str, Any],
-    path: str | Path | None,
-    snapshot: bytes | None,
-) -> list[dict[str, str]]:
-    """``@2`` 报告的注册门：判定只有 :func:`codist.review_checks.gates` 一处。
-
-    ``now`` 取 ``confirmation.at``：``prd confirm`` 已按签署时点判过一次豁免有效期，
-    注册再按同一时点复核，避免同一条豁免在 confirm 放行、在 register 变红。
-    """
-    from . import review_checks, review_schema
-
-    artifact, problems = _review_artifact(root, block, path, snapshot)
-    if artifact is None:
-        return problems
-    confirmation = block.get("confirmation")
-    stamp = confirmation.get("at") if isinstance(confirmation, dict) else None
-    verdict = review_checks.gates(
-        root,
-        report=report,
-        artifact=artifact,
-        now=stamp if isinstance(stamp, str) else None,
-    )["registration"]
-    if verdict["verdict"] in review_schema.PASSING_CONCLUSIONS:
-        return []
-    return [dict(item) for item in verdict["findings"]]
+        "anchors": [],
+        "req_refs": requirements,
+        "ac_refs": acceptance,
+        "tasks": [],
+    }
 
 
 def register_file(

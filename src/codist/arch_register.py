@@ -24,6 +24,8 @@ from .canonical import prd_hash
 from .drawing_codes import is_blocking
 from .ledger_store import Ledger
 from .prd_parse import parse_document as parse_prd
+# 模块级别名：四个注册门共用同一份 legacy 判定（``review_record_gate`` 的 legacy
+# 分支把它原样转调）；既有接线测试按这个名字断言“不是各写一份判定”。
 from .review_placeholder import require_record
 
 
@@ -55,7 +57,18 @@ def load(
     ``E_ARCH_REQ_UNREADABLE`` 拒，path 点名 ledger。只有已注册版本才继续走
     只读兼容（``validate(registered=True)``），不回扫已注册内容。
     """
-    text = Path(path).read_text(encoding="utf-8")
+    raw = Path(path).read_bytes()
+    return load_text(raw.decode("utf-8"), root)
+
+
+def load_text(
+    text: str, root: str | Path = "."
+) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
+    """:func:`load` 的**同一次读入**版本：注册入口只读一次盘，门核的字节就是提交的。
+
+    读一次、解析一次、写一次：``register_file`` 把同一份 ``text`` 既交给校验，
+    也交给 ``@2`` 注册门（``snapshot``），避免两次读盘之间换文件造成“评过 B 却注册 A”。
+    """
     block, findings = arch_schema.parse(text)
     if block is None or findings:
         return block, findings
@@ -215,43 +228,162 @@ def check_block(
 def check_file(
     path: str | Path, root: str | Path = ".", *, require_review_record: bool = False
 ) -> list[dict[str, str]]:
-    block, findings = load(path, root)
+    raw = Path(path).read_bytes()
+    block, findings = load_text(raw.decode("utf-8"), root)
     if block is None or is_blocking(findings):
         return findings
     findings.extend(check_block(block, root))
     if require_review_record:
-        findings.extend(_placeholder_findings(block, root))
+        findings.extend(_placeholder_findings(block, root, path=path, snapshot=raw))
     return findings
 
 
 def _placeholder_findings(
-    block: dict[str, Any], root: str | Path
+    block: dict[str, Any],
+    root: str | Path,
+    *,
+    path: str | Path | None = None,
+    snapshot: bytes | str | None = None,
 ) -> list[dict[str, str]]:
+    """注册门：``@2`` 报告走共享判定；legacy 占位/记录保持原样。
+
+    ``pins`` 由本版机器块自己声明的 ``prd`` 算；``scope.req_refs`` 是本版组件
+    ``req_refs`` 的并集**减去上一已注册 revision** 的并集（读
+    ``arch/<id>.rev<prev>.md`` 并解析，读不到由共享门 fail-closed）。两者都是零参
+    函数：legacy 注册不会因为新的读盘失败判红。
+    """
     arch_id, revision = block.get("arch_id"), block.get("revision")
     if not isinstance(arch_id, str) or not isinstance(revision, int):
         return []
-    return require_record(
+    from . import review_record_gate
+
+    raw = snapshot.encode("utf-8") if isinstance(snapshot, str) else snapshot
+    return review_record_gate.gate(
         root,
         kind="arch",
         artifact_id=arch_id,
         revision=revision,
         digest=arch_schema.content_digest(block),
+        path=path,
+        snapshot=raw,
+        pins=_upstream_pins(block),
+        scope=lambda: _review_scope(block, root, arch_id, revision),
     )
+
+
+def _upstream_pins(block: dict[str, Any]) -> list[dict[str, Any]]:
+    """本版声明的必需上游 pin（ARCH 只有 ``prd``）；形状坏也照样交门判缺失。"""
+    pinned = block.get("prd")
+    if not isinstance(pinned, dict):
+        return []
+    return [{
+        "kind": "prd",
+        "id": pinned.get("id"),
+        "rev": pinned.get("rev"),
+        "hash": pinned.get("hash"),
+    }]
+
+
+def _component_reqs(block: dict[str, Any]) -> set[str]:
+    return {
+        req
+        for component in block.get("components") or []
+        if isinstance(component, dict)
+        for req in component.get("req_refs") or []
+        if isinstance(req, str)
+    }
+
+
+def _review_scope(
+    block: dict[str, Any], root: str | Path, arch_id: str, revision: int,
+) -> dict[str, list[str]]:
+    """本版新增的 REQ 范围 = 本版组件并集 − 上一已注册 revision 的组件并集。
+
+    “上一已注册 revision”的事实**只来自已验证账本的 ``arch.registered`` 事件**；
+    ``arch/REGISTRY.json`` 是投影，只能交叉核对，不能凭空补造一个注册版本（否则
+    往投影里加一个没有事件的 rev，就能把本应评审的 REQ 从差集里抹掉）。上一版快照
+    必须能按该事件的内容哈希重算；读不到/不符就抛
+    :class:`review_record_gate.GateInputsUnreadable` 转成拒绝，不把读取失败当成
+    “上一版没有 REQ”（那会把整个 PRD 都算成本版新增）。
+    """
+    from . import review_checks, review_record_gate, review_store
+
+    current = _component_reqs(block)
+    try:
+        facts = review_checks._event_registrations(root, "arch", arch_id)
+    except review_store.StoreError as exc:
+        raise review_record_gate.GateInputsUnreadable([arch_schema.finding(
+            "E_FIELD_MISSING", "/artifact/scope",
+            f"读不出 {arch_id} 的账本注册事实（{exc.detail}）："
+            "算不出上一已注册 revision，判不了即拒",
+        )]) from exc
+    previous = max((item for item in facts if item < revision), default=None)
+    previous_refs: set[str] = set()
+    if previous is not None:
+        label = f"arch/{arch_id}.rev{previous}.md"
+        event_hash = facts[previous]
+        try:
+            # 投影只做交叉核对：账本事件是真值，投影与事件不符按“注册事实矛盾”拒。
+            projected_hash = review_store.registered_content_hash(
+                root, "arch", arch_id, previous,
+            )
+        except review_store.StoreError as exc:
+            raise review_record_gate.GateInputsUnreadable([arch_schema.finding(
+                "E_FIELD_MISSING", "/artifact/scope",
+                f"上一已注册版本 {label} 的注册事实复核失败（{exc.detail}）："
+                "算不出本版新增 REQ 范围，判不了即拒",
+            )]) from exc
+        if projected_hash != event_hash:
+            raise review_record_gate.GateInputsUnreadable([arch_schema.finding(
+                "E_FIELD_MISSING", "/artifact/scope",
+                f"{label} 的注册投影 {projected_hash} 与账本事件 {event_hash} 不符："
+                "注册事实矛盾，算不出可信的本版新增 REQ 范围，判不了即拒",
+            )])
+        try:
+            raw = (Path(root) / label).read_bytes()
+            text = raw.decode("utf-8")
+        except (OSError, UnicodeError) as exc:
+            raise review_record_gate.GateInputsUnreadable([arch_schema.finding(
+                "E_FIELD_MISSING", "/artifact/scope",
+                f"读不到上一已注册版本 {label}（{exc}）：算不出本版新增 REQ 范围，"
+                "判不了即拒",
+            )]) from exc
+        previous_block, problems = arch_schema.parse(text)
+        if previous_block is None or problems:
+            raise review_record_gate.GateInputsUnreadable([arch_schema.finding(
+                "E_FIELD_MISSING", "/artifact/scope",
+                f"{label} 里没有可解析的 codist-arch 机器块："
+                "算不出本版新增 REQ 范围，判不了即拒",
+            )])
+        if arch_schema.content_digest(previous_block) != event_hash:
+            raise review_record_gate.GateInputsUnreadable([arch_schema.finding(
+                "E_FIELD_MISSING", "/artifact/scope",
+                f"{label} 的机器块内容哈希与账本事件 {event_hash} 不符："
+                "旧快照被改过，算不出可信的本版新增 REQ 范围，判不了即拒",
+            )])
+        previous_refs = _component_reqs(previous_block)
+    return {
+        "anchors": [],
+        "req_refs": sorted(current - previous_refs),
+        "ac_refs": [],
+        "tasks": [],
+    }
 
 
 def register_file(
     path: str | Path, root: str | Path = ".", *, require_review_record: bool = True
 ) -> dict[str, Any]:
-    block, findings = load(path, root)
+    raw = Path(path).read_bytes()
+    block, findings = load_text(raw.decode("utf-8"), root)
     if block is None or is_blocking(findings):
         return {"ok": False, "findings": findings}
     findings.extend(check_block(block, root))
     if require_review_record:
-        findings.extend(_placeholder_findings(block, root))
+        findings.extend(_placeholder_findings(block, root, path=path, snapshot=raw))
     if is_blocking(findings):
         return {"ok": False, "findings": findings}
 
-    text = Path(path).read_text(encoding="utf-8")
+    text = raw.decode("utf-8")
     arch_id, revision = block["arch_id"], block["revision"]
     digest = arch_schema.content_digest(block)
     ledger = Ledger(root)

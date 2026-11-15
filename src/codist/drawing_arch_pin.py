@@ -24,7 +24,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Iterable
 
-from . import arch_impact, arch_snapshot, review_placeholder
+from . import arch_impact, arch_snapshot
 from .arch_model import LAYERS as LEGACY_LAYERS
 from .arch_schema import content_digest, parse as parse_arch
 from .declarations import schema_version
@@ -544,16 +544,148 @@ def check_impact_gate(
                 item["message"],
             )
     if is_str(drawing_id) and is_int(revision):
-        for item in review_placeholder.require_record(
-            root,
-            kind="drawing",
-            artifact_id=drawing_id,
-            revision=revision,
-            digest=drawing_hash(block),
+        for item in _review_findings(
+            block, root, drawing_id, revision, now=now,
         ):
             add(findings, item["code"], item["path"], item["message"])
     _check_reverify_debt(block, findings, root, events, arch_id=arch_id,
                          arch_rev=hold_arch_rev)
+
+
+def _review_findings(
+    block: dict[str, Any],
+    root: str | Path,
+    drawing_id: str,
+    revision: int,
+    *,
+    now: str | None = None,
+) -> list[dict[str, str]]:
+    """注册门：``@2`` 报告交给共享判定；legacy 占位/记录保持原样。
+
+    ``pins`` 是本图机器块自己声明的 PRD pin 与 ``architecture.arch`` pin；
+    ``scope`` 是任务 ``traces`` 的 REQ/AC 并集与任务 id 列表。两者都从**本次要注册
+    的机器块**算，不读尚未写出的已注册快照（否则新图纸注册前就拿不到必需 pin）。
+
+    图纸入口（``drawing.check_file``）不把实际路径传进来，本门按注册路径
+    ``drawings/<id>.md`` 取字节；``snapshot`` 传零参函数，**只在 ``@2`` 路径**读该文件
+    并要求它的机器块与本次提交的块内容相同（``drawing_hash``）。否则“评审 A、提交
+    B”会绕过字节绑定；读不到/不一致一律 fail-closed，legacy 路径不读盘。
+    """
+    from . import review_record_gate
+
+    path = Path(root) / "drawings" / f"{drawing_id}.md"
+    return review_record_gate.gate(
+        root,
+        kind="drawing",
+        artifact_id=drawing_id,
+        revision=revision,
+        digest=drawing_hash(block),
+        path=path,
+        snapshot=lambda: _reviewed_drawing_bytes(
+            block, path, drawing_id, revision,
+        ),
+        pins=_review_pins(block),
+        scope=_review_scope(block),
+        now=now,
+    )
+
+
+def _reviewed_drawing_bytes(
+    block: dict[str, Any], path: Path, drawing_id: str, revision: int,
+) -> bytes:
+    """读注册路径的字节并钉到本次提交的机器块；任何不一致都转成失败 findings。"""
+    from . import review_record_gate
+    from .drawing_parse import parse_document
+
+    def refuse(code: str, message: str) -> review_record_gate.GateInputsUnreadable:
+        return review_record_gate.GateInputsUnreadable([{
+            "code": code,
+            "severity": "block",
+            "path": "/artifact/path",
+            "message": message,
+        }])
+
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise refuse(
+            "E_FIELD_MISSING",
+            f"读不到被签图纸 {path}（{exc}）：没有独立字节就核对不了 @2 报告，"
+            "判不了即拒",
+        ) from exc
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise refuse(
+            "E_FIELD_MISSING",
+            f"{path.name} 不是合法 UTF-8（{exc}）：判不了被签字节，即拒",
+        ) from exc
+    document, problems = parse_document(text)
+    if document is None or problems:
+        raise refuse(
+            "E_FIELD_MISSING",
+            f"{path.name} 里没有可解析的 codist-drawing 机器块："
+            "判不了被签对象，即拒",
+        )
+    if (
+        document.get("drawing_id") != drawing_id
+        or document.get("revision") != revision
+    ):
+        raise refuse(
+            "E_REVIEW_RECORD_STALE",
+            f"{path.name} 是 {document.get('drawing_id')} rev"
+            f"{document.get('revision')}，与本次提交的 {drawing_id} rev{revision} "
+            "不符：评审对象与注册对象必须是同一份",
+        )
+    if drawing_hash(document) != drawing_hash(block):
+        raise refuse(
+            "E_REVIEW_RECORD_STALE",
+            f"{path.name} 的机器块内容与本次提交的 {drawing_id} rev{revision} "
+            "不一致：被评字节与要注册的内容不是同一份，结论作废",
+        )
+    return raw
+
+
+def _review_pins(block: dict[str, Any]) -> list[dict[str, Any]]:
+    """本图声明的必需上游 pin：顶层 ``prd`` + ``architecture.arch``。"""
+    pins: list[dict[str, Any]] = []
+    prd = block.get("prd")
+    if is_dict(prd):
+        pins.append({
+            "kind": "prd", "id": prd.get("id"),
+            "rev": prd.get("rev"), "hash": prd.get("hash"),
+        })
+    arch = arch_pin_of(block)
+    if is_dict(arch):
+        pins.append({
+            "kind": "arch",
+            "id": arch.get("arch_id", arch.get("id")),
+            "rev": arch.get("revision", arch.get("rev")),
+            "hash": arch.get("hash"),
+        })
+    return pins
+
+
+def _review_scope(block: dict[str, Any]) -> dict[str, list[str]]:
+    """本图的 scope：任务 ``traces`` 的 REQ/AC 并集 + 任务 id 列表。"""
+    tasks = [item for item in block.get("tasks") or [] if is_dict(item)]
+    req_refs: set[str] = set()
+    ac_refs: set[str] = set()
+    for task in tasks:
+        traces = task.get("traces")
+        if not is_dict(traces):
+            continue
+        req_refs.update(req for req in traces.get("req_refs") or [] if is_str(req))
+        ac_refs.update(ac for ac in traces.get("ac_refs") or [] if is_str(ac))
+    task_ids = {
+        task.get("task_id") for task in tasks if is_str(task.get("task_id"))
+    }
+    return {
+        "anchors": [],
+        "req_refs": sorted(req_refs),
+        "ac_refs": sorted(ac_refs),
+        "tasks": sorted(task_ids),
+    }
 
 
 def _check_reverify_debt(

@@ -1,0 +1,226 @@
+"""统一注册门的 ``codist/review@2`` 判定（一处判定、四处接线）。
+
+四个注册门（PRD / ARCH / 里程碑 / 图纸）原来各自只认
+:func:`codist.review_placeholder.require_record` 的 legacy 形状；``@2`` 报告带着
+``input.artifact{sha256,bytes_len}``、``input.pins`` 与四面包的 ``coverage``，会被
+当成 legacy 的 ``{kind,id,rev,hash}`` 读，于是报 ``artifact 必须恰好是 ...`` /
+``评审记录缺 ['scope']``。本模块把 ``@2`` 分支收成**一处**：
+
+- ``schema == codist/review@2``：用**本次注册对象**的字节与 scope 造一个独立
+  ``artifact``，交给 :func:`codist.review_checks.gates` 的注册门。判定（P0–P3 表、
+  stale、coverage、放行结论）只在 ``review_checks`` 一处；本模块不写第二张表、
+  不写第二种 stale 判定。``pass`` / ``pass-with-notes`` → 放行（返回 ``[]``），
+  其余原样返回该 gate 的 findings（丢掉 ``fix``，与既有调用面形状一致）。
+- 其它（legacy 记录 / ``.placeholder.json`` / 都没有）：原样
+  :func:`codist.review_placeholder.require_record`，历史行为不变。
+
+``pins`` / ``scope`` 由被注册的**机器块自己**算，不读已注册快照、不猜：
+
+- ``pins`` 是本次工件声明的上游 ``[{kind,id,rev,hash}]``。它解开「先评审后注册、
+  先注册后评审」的死锁：``review_checks.gates(required_pins=...)`` 用它替掉
+  ``review_store.registered_upstream_pins``——后者只读**已注册**快照，新版本在注册
+  前永远读不到自己的必需 pin。
+- ``scope`` 是本次工件的四项范围（anchors / req_refs / ac_refs / tasks），门用它
+  逐项核对报告 ``coverage``，不拿报告自己的 coverage 自证。
+
+两者都可以传**零参函数**：函数只在 ``@2`` 路径被调用，legacy 注册不会因为新的读盘
+（例如 ARCH 读上一版快照算差集）而判红，历史行为一字不变。函数读不到事实时抛
+:class:`GateInputsUnreadable`，本模块把它转成失败 findings（fail-closed，不把读取
+失败当成空范围）。
+
+``digest`` 是本次注册的**内容哈希**（``prd_hash`` / ``arch_hash`` /
+``drawing_hash`` / 计划 ``content_hash``）：``@2`` 路径不用它，legacy 路径必须用它
+核对占位/记录指向的是不是这一版；缺了按 ``E_FIELD_MISSING`` 拒，不静默放行。
+"""
+
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+from typing import Any
+
+from . import review_checks, review_placeholder, review_schema
+
+#: ``path`` 未给时，各 kind 的默认工作稿（仍要求落在项目根内、读得到字节）。
+_DEFAULT_PATH = {
+    "prd": "prd/{id}.md",
+    "arch": "arch/{id}.md",
+    "drawing": "drawings/{id}.md",
+    "milestones": "docs/MILESTONES.draft.md",
+}
+
+
+class GateInputsUnreadable(Exception):
+    """``pins`` / ``scope`` 的零参函数读不到事实：转成失败 findings，不猜空集合。"""
+
+    def __init__(self, findings: list[dict[str, str]]) -> None:
+        super().__init__(findings[0]["message"] if findings else "注册门输入读不到")
+        self.findings = findings
+
+
+def _resolve(value: Any) -> Any:
+    """值或零参函数 → 值；``scope`` 的差集要读上一版快照，只在 ``@2`` 路径求值。"""
+    return value() if callable(value) else value
+
+
+def _target_path(
+    root: str | Path, kind: str, artifact_id: str, path: Any,
+) -> Path | None:
+    """被签对象的路径：显式 ``path`` 优先，否则按 kind 的默认工作稿。"""
+    if path is not None:
+        return Path(path)
+    pattern = _DEFAULT_PATH.get(kind)
+    if pattern is None:
+        return None
+    return Path(root) / pattern.format(id=artifact_id)
+
+
+def _artifact(
+    root: str | Path,
+    *,
+    kind: str,
+    artifact_id: str,
+    revision: int,
+    path: Any,
+    snapshot: Any,
+    scope: Any,
+) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
+    """本次注册对象的独立 artifact：字节哈希 + 仓库相对路径 + 机器块 scope。
+
+    ``snapshot`` 是调用方在注册入口**首次读入**的字节：提交的机器块与门核的字节
+    必须是同一份，不在门里再读一次盘。没有快照的直接调用才读 ``path``。它也可以是
+    零参函数（图纸入口拿不到实际路径，用它在 ``@2`` 路径读并核对注册路径字节）。
+    """
+    target = _target_path(root, kind, artifact_id, path)
+    if target is None:
+        return None, [review_schema.finding(
+            "E_FIELD_OUT_OF_RANGE", "/artifact/kind",
+            f"未知制品 kind {kind!r}：没有默认工作稿，拿不到被签对象的字节",
+        )]
+    raw = _resolve(snapshot)
+    if raw is None:
+        try:
+            raw = target.read_bytes()
+        except OSError as exc:
+            return None, [review_schema.finding(
+                "E_FIELD_MISSING", "/artifact/path",
+                f"读不到被签对象 {target}（{exc}）：没有独立字节就核对不了 @2 报告，"
+                "判不了即拒",
+            )]
+    try:
+        relative = target.resolve().relative_to(Path(root).resolve()).as_posix()
+    except (OSError, ValueError):
+        # 根外路径不能回退成 basename：那会让门去核仓库里的同名文件，而不是本次
+        # 注册对象。拿不到仓库相对路径就判不了绑定，fail-closed。
+        return None, [review_schema.finding(
+            "E_FIELD_MISSING", "/artifact/path",
+            f"被签对象 {target} 不在项目根 {Path(root)} 之内：拿不到仓库相对路径，"
+            "无法把 @2 报告绑到本次注册的字节，判不了即拒",
+        )]
+    view: dict[str, Any] = {
+        "kind": kind,
+        "id": artifact_id,
+        "rev": revision,
+        "label": target.name,
+        "path": relative,
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "bytes_len": len(raw),
+    }
+    scope_value = _resolve(scope)
+    if scope_value is not None:
+        view["scope"] = scope_value
+    return view, []
+
+
+def gate(
+    root: str | Path,
+    *,
+    kind: str,
+    artifact_id: str,
+    revision: int,
+    digest: str | None = None,
+    path: str | Path | None = None,
+    snapshot: Any = None,
+    pins: Any = None,
+    scope: Any = None,
+    now: str | None = None,
+    legacy_fix: str = "",
+) -> list[dict[str, str]]:
+    """注册门的唯一入口：``@2`` 走 ``review_checks.gates``，其余走 legacy 记录。
+
+    返回失败 findings 列表；空列表表示放行。``pins`` / ``scope`` 可以是值或零参函数
+    （见模块 docstring）；``now`` 透传给门（豁免有效期用，调用方注入，不取墙钟）。
+    ``legacy_fix`` 只装饰 **legacy** 分支的 findings（里程碑门历来为每条拒绝附
+    ``fix:`` 行）；``@2`` findings 保持 gate 的原样形状，不掺入调用方的 fix。
+    """
+    report = review_placeholder.load_review(root, artifact_id, revision)
+    if not (
+        isinstance(report, dict) and report.get("schema") == review_schema.SCHEMA
+    ):
+        return _legacy(
+            root, kind=kind, artifact_id=artifact_id, revision=revision,
+            digest=digest, legacy_fix=legacy_fix,
+        )
+    try:
+        required_pins = _resolve(pins)
+        artifact, problems = _artifact(
+            root,
+            kind=kind,
+            artifact_id=artifact_id,
+            revision=revision,
+            path=path,
+            snapshot=snapshot,
+            scope=scope,
+        )
+    except GateInputsUnreadable as exc:
+        return [dict(item) for item in exc.findings]
+    if artifact is None:
+        return problems
+    verdict = review_checks.gates(
+        root,
+        report=report,
+        artifact=artifact,
+        required_pins=required_pins,
+        now=now,
+    )["registration"]
+    if verdict["verdict"] in review_schema.PASSING_CONCLUSIONS:
+        return []
+    return [
+        {key: value for key, value in item.items() if key != "fix"}
+        for item in verdict["findings"]
+    ]
+
+
+def _legacy(
+    root: str | Path,
+    *,
+    kind: str,
+    artifact_id: str,
+    revision: int,
+    digest: str | None,
+    legacy_fix: str = "",
+) -> list[dict[str, str]]:
+    """历史路径：占位或 legacy 评审记录，与 ``require_record`` 逐字一致。"""
+    if digest is None:
+        findings = [review_schema.finding(
+            "E_FIELD_MISSING", "/artifact/hash",
+            "legacy 注册门需要本次制品的注册 hash（digest）："
+            "判不了占位/记录指向的是不是这一版，判不了即拒",
+        )]
+    else:
+        findings = [
+            dict(item)
+            for item in review_placeholder.require_record(
+                root,
+                kind=kind,
+                artifact_id=artifact_id,
+                revision=revision,
+                digest=digest,
+            )
+        ]
+    if legacy_fix:
+        return [{**item, "fix": legacy_fix} for item in findings]
+    return findings
+
+
+__all__ = ["GateInputsUnreadable", "gate"]

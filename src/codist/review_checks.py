@@ -26,8 +26,10 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any, Iterable, Mapping
+
 
 from . import (
     arch_schema, closure_model, drawing_registry, review_debt, review_model,
@@ -149,15 +151,105 @@ def _check_artifact(
     return current
 
 
+#: 有账本注册事件的制品 kind；其余 kind（如 milestones）没有 ``*_hash`` 事件口径。
+_EVENT_KINDS = ("prd", "arch", "drawing")
+_HEX64 = re.compile(r"[0-9a-f]{64}\Z")
+
+
+def _event_registrations(
+    root: str | Path, kind: str, artifact_id: str,
+) -> dict[int, str]:
+    """从**已验证账本**取 ``(kind,id)`` 的注册事实：``revision → 内容哈希``。
+
+    注册表（``*/REGISTRY.json``）是投影，不能单独证明一个版本已注册：没有对应
+    ``prd.registered`` / ``arch.registered`` / ``drawing.validated`` 事件的“版本”
+    只是文件与投影互证。同一 revision 出现两个不同 hash 时按注册事实矛盾拒
+    （不可静默按最后一条取胜，否则差集/上游 pin 都可以被造出来）。
+
+    读取/形状问题统一抛 :class:`review_store.StoreError`（码在既有码表里），由调用方
+    转成 findings。
+    """
+    event_type = review_store._EVENT_TYPE.get(kind)
+    id_key = review_store._ID_KEY.get(kind)
+    hash_key = review_store._HASH_KEY.get(kind)
+    if event_type is None or id_key is None or hash_key is None:
+        raise review_store.StoreError(
+            "E_FIELD_OUT_OF_RANGE", f"{kind} 没有账本注册事件口径", path="/input/pins",
+        )
+    try:
+        events = Ledger(Path(root)).verified_events()
+    except (OSError, RuntimeError, ValueError, TypeError) as exc:
+        raise review_store.StoreError(
+            "E_FIELD_MISSING",
+            f"账本不可读/不可验证（{type(exc).__name__}: {exc}）：注册事实无从确认",
+            path="/input/pins",
+        ) from exc
+    facts: dict[int, str] = {}
+    for event in events:
+        if event.get("type") != event_type:
+            continue
+        payload = event.get("payload")
+        if not isinstance(payload, Mapping) or payload.get(id_key) != artifact_id:
+            continue
+        revision = payload.get("revision")
+        digest = payload.get(hash_key)
+        if (
+            not isinstance(revision, int) or isinstance(revision, bool)
+            or revision < 1
+        ):
+            raise review_store.StoreError(
+                "E_FIELD_MISSING",
+                f"账本 {event_type} 的 revision 不合法：{revision!r}",
+                path="/input/pins",
+            )
+        if not isinstance(digest, str) or _HEX64.fullmatch(digest) is None:
+            raise review_store.StoreError(
+                "E_FIELD_MISSING",
+                f"账本 {event_type} 缺 64 位 {hash_key}：注册事实不可核",
+                path="/input/pins",
+            )
+        if revision in facts and facts[revision] != digest:
+            raise review_store.StoreError(
+                "E_FIELD_MISSING",
+                f"账本 {event_type} 对 {artifact_id} rev{revision} 有冲突哈希"
+                f"（{facts[revision]} 与 {digest}）：注册事实矛盾",
+                path="/input/pins",
+            )
+        facts[revision] = digest
+    return facts
+
+
+def _event_kind_present(root: str | Path, kind: str) -> bool:
+    """账本里是否有该 kind 的**任何**注册事件。
+
+    用来区分两种“该 id 没有事件”：①整类制品还没有任何注册事实（离线输入夹具 /
+    冷启动根，保持旧读取面）；②同类别的其它对象已有事件，但这个 id 只有投影——
+    后者是投影补造注册事实，必须拒。
+    """
+    event_type = review_store._EVENT_TYPE.get(kind)
+    if event_type is None:
+        return False
+    events = Ledger(Path(root)).verified_events()
+    return any(
+        isinstance(event, Mapping) and event.get("type") == event_type
+        for event in events
+    )
+
+
 def _check_pins(
-    root: str | Path, pins: Any, findings: list[dict[str, str]]
+    root: str | Path, pins: Any, findings: list[dict[str, str]], *,
+    require_events: bool = False,
 ) -> None:
     """上游 pin 必须是**当前**已注册的那一版：内容哈希与 rev 都要对得上。
 
     pin 的 ``hash`` 是 ``prd_hash`` / ``arch_hash`` / ``drawing_hash`` 这类**内容
     哈希**，不是快照文件的字节 sha256（PRD 快照是带 ``machine`` 的封套、ARCH 快照
-    是 markdown）。内容哈希由 :func:`review_store.registered_content_hash` 从已注册
-    字节重算，并与注册表值交叉核对。
+    是 markdown）。注册事实以**已验证账本的注册事件**为准；``registered_content_hash``
+    再拿快照字节重算并与注册投影交叉核对——投影只能核对，不能补造注册事实。
+
+    ``require_events=True`` 是**注册门**的口径（本次要注册的机器块显式给出了必需
+    pin）：上游必须有对应注册事件；没有事件时投影/快照一律不接受。``bind_inputs``
+    与历史调用面保持 ``False``（离线输入夹具/冷启动根没有账本事件）。
     """
     if not isinstance(pins, list):
         findings.append(_finding(
@@ -177,6 +269,64 @@ def _check_pins(
                 f"pin 缺 {missing}：上游绑定必须是 (kind,id,rev,hash)",
             ))
             continue
+        if pin["kind"] in _EVENT_KINDS:
+            try:
+                facts = _event_registrations(root, pin["kind"], pin["id"])
+            except review_store.StoreError as exc:
+                _stale(
+                    findings, path,
+                    f"{exc.detail}：上游 pin 的事实必须来自账本注册事件，结论作废",
+                )
+                continue
+            if facts:
+                # 账本有该 kind 的注册事件：**账本是真值**，投影不能补造版本或哈希。
+                latest = max(facts)
+                if pin["rev"] != latest:
+                    _stale(
+                        findings, path,
+                        f"pin 钉的是 {pin['id']} rev{pin['rev']}，账本当前注册版本是 "
+                        f"rev{latest}：上游已升版，结论作废（AC-154/c2）",
+                    )
+                    continue
+                event_hash = facts[pin["rev"]]
+                try:
+                    content_hash = review_store.registered_content_hash(
+                        root, pin["kind"], pin["id"], pin["rev"],
+                    )
+                except review_store.StoreError as exc:
+                    _stale(
+                        findings, path,
+                        f"{exc.detail}：上游内容哈希无从复核，结论作废",
+                    )
+                    continue
+                if content_hash != event_hash:
+                    _stale(
+                        findings, path,
+                        f"{pin['kind']} {pin['id']} rev{pin['rev']} 的注册投影 "
+                        f"{content_hash} 与账本事件 {event_hash} 不符：注册事实矛盾",
+                    )
+                    continue
+                if pin["hash"] != event_hash:
+                    _stale(
+                        findings, path,
+                        f"pin.hash={pin['hash']} 与账本 {pin['kind']} {pin['id']} "
+                        f"rev{pin['rev']} 的内容哈希 {event_hash} 不符："
+                        "上游内容变了，结论作废",
+                    )
+                continue
+            if _event_kind_present(root, pin["kind"]) or require_events:
+                # 同类别的其它对象已有注册事件，或本次是注册门：投影/快照不能单独
+                # 证明这个 id 已注册（r3 反例：账本有 PRD-0001，伪造 PRD-0002）。
+                _stale(
+                    findings, path,
+                    f"pin 指向的 {pin['kind']} {pin['id']} 没有账本注册事件，"
+                    "而本次注册门要求上游有事件事实：投影/快照不能单独证明"
+                    "它已注册，评审输入不成立",
+                )
+                continue
+            # 账本里没有任何该 kind 的注册事件：离线输入夹具 / 冷启动根，保持旧读取面
+            # （投影 + 快照）。一旦账本有该 kind 的事实，上面的分支就是唯一口径。
+        # 没有账本注册事件口径的 kind（如 milestones）：保持旧读取面。
         latest = review_store.latest_revision(root, pin["kind"], pin["id"])
         if latest is None:
             _stale(
@@ -225,8 +375,20 @@ def _check_artifact_content(
     """被评制品的内容也要从注册事实复核：**不能**用当前文件字节自证。
 
     否则“改快照 → 同步改报告里的字节哈希 → 删掉被改坏的上游 pin”就能绕过 stale：
-    必需 pin 集合是从当前文件读的，必须先把当前文件钉回注册内容。
+    必需 pin 集合是从当前文件读的，必须先把当前文件钉回注册内容。被评制品自己也要
+    过同一份**事件冲突**检查：同一 revision 两条不同哈希不能按最后一条静默取胜。
     """
+    if artifact.get("kind") in _EVENT_KINDS:
+        try:
+            # 只做冲突/形状检查；返回空表（该类已有事件但本 id 没有）不在这里判，
+            # 因为评审输入允许 registry-only 的离线夹具（与 `_check_pins` 的兼容口径同）。
+            _event_registrations(root, artifact["kind"], artifact["id"])
+        except review_store.StoreError as exc:
+            _stale(
+                findings, "/input/artifact",
+                f"被评制品的注册事实不可核（{exc.detail}）：当前文件不能自证是注册内容",
+            )
+            return
     try:
         review_store.registered_content_hash(
             root, artifact["kind"], artifact["id"], artifact["rev"],
@@ -265,10 +427,13 @@ def _required_pin_missing(
     required: Mapping[str, Any], pins: Any,
     findings: list[dict[str, str]],
 ) -> None:
+    # 报告侧的 pin 是**声明**：只有形状可核的条目才参与匹配；坏形状已被
+    # `_check_pins` 判 stale，这里过滤掉只会让必需 pin 判“缺失”（拒绝），
+    # 不会静默放行，也不会因为 `hash=[]` 这类不可哈希值抛 TypeError。
     declared = {
-        (pin.get("kind"), pin.get("id"), pin.get("rev"), pin.get("hash"))
+        (pin["kind"], pin["id"], pin["rev"], pin["hash"])
         for pin in (pins if isinstance(pins, list) else [])
-        if isinstance(pin, Mapping)
+        if isinstance(pin, Mapping) and _explicit_pin_problem(pin) is None
     }
     key = (required["kind"], required["id"], required["rev"], required["hash"])
     if key not in declared:
@@ -278,6 +443,36 @@ def _required_pin_missing(
             f"rev{required['rev']}（{required['hash']}）不在报告的 pins 里；"
             "删 pin 不能绕过上游 stale（AC-154/c2）",
         ))
+
+
+#: 显式必需 pin 的 ``kind`` 闭集与 hash 形状（与 ``review_schema.PIN_FIELDS`` 同源）。
+_PIN_KINDS = frozenset({"prd", "arch", "drawing", "milestones"})
+_PIN_HASH = re.compile(r"[0-9a-f]{64}\Z")
+
+
+def _explicit_pin_problem(pin: Any) -> str | None:
+    """显式 ``required_pins`` 的形状判定；坏形状给可读原因，不拿它去集合查找。
+
+    ``rev=True`` 会与报告里的 ``rev=1`` 相等、``hash=[]`` 不可哈希——两者都必须在
+    进 ``_required_pin_missing`` 之前拒掉，否则要么放过坏 pin，要么抛 ``TypeError``。
+    """
+    if not isinstance(pin, Mapping):
+        return "每条必需 pin 必须是 {kind,id,rev,hash} 对象"
+    missing = [key for key in ("kind", "id", "rev", "hash") if key not in pin]
+    if missing:
+        return f"必需 pin 缺 {missing}"
+    kind = pin["kind"]
+    if not isinstance(kind, str) or kind not in _PIN_KINDS:
+        return f"必需 pin 的 kind 必须是 {sorted(_PIN_KINDS)}，实际 {kind!r}"
+    if not isinstance(pin["id"], str) or not pin["id"].strip():
+        return "必需 pin 的 id 必须是非空字符串"
+    revision = pin["rev"]
+    if not isinstance(revision, int) or isinstance(revision, bool) or revision < 1:
+        return "必需 pin 的 rev 必须是 ≥1 的整数（布尔不算）"
+    digest = pin["hash"]
+    if not isinstance(digest, str) or _PIN_HASH.fullmatch(digest) is None:
+        return "必需 pin 的 hash 必须是 64 位小写十六进制"
+    return None
 
 
 def _check_materials(
@@ -1225,6 +1420,7 @@ def gates(
     findings: Any = None,
     conclusion: str | None = None,
     artifact: Any = None,
+    required_pins: Any = None,
     owner: str = "supervisor",
     due: str = "",
     now: str | None = None,
@@ -1235,6 +1431,11 @@ def gates(
 
     - ``report``：``codist/review@2`` 报告（或历史 ``@1`` 记录，只读兼容）；
     - ``findings`` / ``conclusion``：没有报告时由调用方直接给（argue、债务导入）；
+    - ``artifact``：本次注册/收口对象的独立字节与 scope；
+    - ``required_pins``：显式必需上游 pin（list）。给了就**不再**读已注册快照
+      （``review_store.registered_upstream_pins``）——注册门的前置态里，本次要注册的
+      版本还没有快照，读快照会把“先注册再评审、先评审再注册”锁死。pin 的事实来源
+      是本次注册的机器块自己声明的上游；
     - ``root``：共享债务表 ``reviews/P2-DEBT.json`` 与存量债的读取基。
 
     输出::
@@ -1281,7 +1482,10 @@ def gates(
         problems = _artifact_mismatch(report, artifact)
         if problems:
             registration["findings"].extend(problems)
-        _check_claimed_binding(root_path, report, artifact, registration["findings"])
+        _check_claimed_binding(
+            root_path, report, artifact, registration["findings"],
+            required_pins=required_pins,
+        )
     if legacy:
         registration["findings"].append(_gate_finding(
             "E_FIELD_OUT_OF_RANGE", "/schema",
@@ -1447,12 +1651,19 @@ ARTIFACT_REQUIRED = ("kind", "id", "rev", "path", "sha256", "bytes_len", "scope"
 def _check_claimed_binding(
     root: Path, report: Mapping[str, Any], artifact: Mapping[str, Any],
     findings: list[dict[str, str]],
+    *,
+    required_pins: Any = None,
 ) -> None:
     """注册门的**实际绑定**：报告声明要与盘上字节、材料、上游 pin、独立 scope 对得上。
 
     ``review_schema.check_release_basis`` 只判形状；同版本换内容、虚构 sha256/材料、
     或 coverage 不覆盖实际范围都能过形状。这里复用输入绑定已有的复核器（材料哈希、
     上游 pin、coverage 逐项）并额外把 ``input.artifact`` 的字节哈希钉到目标文件。
+
+    ``required_pins`` 是调用方从**本次要注册的机器块**算出的必需上游集合（注册门的
+    前置态）；给了就逐条走 ``_required_pin_missing``，不再读已注册快照——后者对
+    尚未注册的新版本读不出来，会把注册与评审互相锁死。没给才保持“读已注册制品”
+    的旧路径（已注册版本/历史调用面）。
     """
     input_value = report.get("input")
     if not isinstance(input_value, Mapping):
@@ -1517,12 +1728,32 @@ def _check_claimed_binding(
             f"实际 {input_value.get('rubric')!r}",
         ))
     _check_materials(root, input_value.get("materials"), findings)
-    _check_pins(root, input_value.get("pins"), findings)
-    # 必需 pin 集合由**制品自己**声明：报告少写/不写 pin 不能绕过上游检查。
-    # PRD 没有上游 pin；其余 kind 必须能读出已注册制品的必需集合。
+    _check_pins(
+        root, input_value.get("pins"), findings,
+        require_events=required_pins is not None,
+    )
+    # 必需 pin 集合：显式给出时用调用方从本次机器块算出的集合（注册门的前置态），
+    # 否则保持“从已注册制品自己声明”的旧口径。PRD 没有上游 pin；其余 kind 在旧口径
+    # 下必须能读出已注册制品的必需集合。
     kind = declared.get("kind")
     identifier, revision = declared.get("id"), declared.get("rev")
-    if kind != "prd":
+    if required_pins is not None:
+        if not isinstance(required_pins, list):
+            findings.append(_gate_finding(
+                "E_FIELD_MISSING", "/input/pins",
+                "required_pins 必须是数组（本次机器块声明的上游 pin 集合）",
+            ))
+        else:
+            for pin in required_pins:
+                problem = _explicit_pin_problem(pin)
+                if problem is not None:
+                    findings.append(_gate_finding(
+                        "E_TYPE_MISMATCH", "/input/pins",
+                        f"显式必需 pin 形状坏：{problem}；上游集合不可核，判不了即拒",
+                    ))
+                    continue
+                _required_pin_missing(pin, input_value.get("pins"), findings)
+    elif kind != "prd":
         try:
             required = review_store.registered_upstream_pins(
                 root, str(kind), str(identifier), int(revision or 0),
@@ -1558,6 +1789,11 @@ def binding_report(
     返回 :func:`codist.review_store.binding` 的原样结构；不是里程碑制品时返回空报告。
     降级不是拒绝：调用方把它放进 ``gates(...)["binding"]`` 与登记回执，**不**让
     历史事件挡住 M6 自己的收口（M6 的 confirm 事件会带 ``plan_digest``）。
+
+    里程碑的**注册前置态**（本次要确认的 ``rev`` 还没有 ``milestones.confirmed``）：
+    计划绑定按定义要读确认事件里的 ``plan_digest``/pin/计数，而这条事件在门之后才
+    写——此时结构上无法核对，跳过绑定（不是“读不到就编”，也不是放宽已注册版本）。
+    已注册版本仍按原样判绑定。
     """
     if not isinstance(artifact, Mapping):
         return {"degraded": [], "debt": []}
@@ -1567,5 +1803,29 @@ def binding_report(
     revision = artifact.get("rev")
     if not isinstance(revision, int):
         return {"degraded": [], "debt": []}
-    return review_store.binding(root, "milestones", str(artifact.get("id") or "PLAN"),
-                                revision, owner=owner, due=due)
+    artifact_id = str(artifact.get("id") or "PLAN")
+    if not _has_plan_confirmation(root, revision):
+        # 本次注册的新版本还没有确认事件：计划绑定无从核对，跳过（fail-open 只对
+        # “尚未注册”这个前置态；已注册版本的绑定检查不受影响）。
+        return {"ok": True, "code": "", "message": "", "input": None,
+                "degraded": [], "debt": []}
+    return review_store.binding(root, "milestones", artifact_id, revision,
+                                owner=owner, due=due)
+
+
+def _has_plan_confirmation(root: str | Path, revision: int) -> bool:
+    """账本里是否已有该 ``rev`` 的 ``milestones.confirmed``；读不了按有处理（fail-closed）。
+
+    读不了时返回 ``True``，让 :func:`review_store.binding` 自己报读取失败——
+    “判不了”不能变成“跳过绑定”。
+    """
+    try:
+        events = Ledger(Path(root)).verified_events()
+    except (OSError, RuntimeError, ValueError, TypeError):
+        return True
+    return any(
+        event.get("type") == "milestones.confirmed"
+        and isinstance(event.get("object"), Mapping)
+        and event["object"].get("rev") == revision
+        for event in events
+    )

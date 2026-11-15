@@ -577,22 +577,75 @@ def _arch_pin_findings(
 
 
 def _review_gate(
-    root: Path, block: dict[str, Any], revision: int
+    root: Path,
+    block: dict[str, Any],
+    revision: int,
+    *,
+    path: str | Path | None = None,
+    snapshot: bytes | str | None = None,
+    now: str | None = None,
 ) -> list[dict[str, str]]:
-    """REQ-100：本次 plan 必须有占位或评审记录（绑在计划内容上，不绑草案措辞）。"""
-    from . import review_placeholder
+    """REQ-100：本次 plan 必须有占位或评审记录（绑在计划内容上，不绑草案措辞）。
 
-    digest = content_hash(plan_document(block))
-    return [
-        {"code": item["code"], "severity": "block", "path": item["path"],
-         "message": item["message"],
-         "fix": "补占位 reviews/MILESTONES.rev<n>.placeholder.json 或本版本的评审记录"
-                "（见 docs/DRAWING-CODES.md §8.19）"}
-        for item in review_placeholder.require_record(
-            root, kind="milestones", artifact_id="MILESTONES", revision=revision,
-            digest=digest,
-        )
-    ]
+    ``@2`` 报告交给 :func:`codist.review_record_gate.gate`（判定只有
+    ``review_checks.gates`` 一处）：必需上游 pin 由**本版计划机器块**的 ``prd`` /
+    ``arch`` 声明算，``scope.req_refs`` 是计划里所有里程碑 ``req_refs`` 的并集
+    （``E_MS_REQ_ORPHAN`` 保证它是 PRD 全集），不再去读尚未写出的已注册快照。
+    legacy 占位/记录仍走 ``review_placeholder.require_record``，历史行为不变。
+
+    ``path`` / ``snapshot`` 是确认入口读入的草案字节：门核的字节与随后落盘的计划
+    来自同一次读入。
+    """
+    from . import review_record_gate
+
+    raw = snapshot.encode("utf-8") if isinstance(snapshot, str) else snapshot
+    return review_record_gate.gate(
+        root,
+        kind="milestones",
+        artifact_id="MILESTONES",
+        revision=revision,
+        digest=content_hash(plan_document(block)),
+        path=path,
+        snapshot=raw,
+        pins=_upstream_pins(block),
+        scope=_review_scope(block),
+        now=now,
+        legacy_fix="补占位 reviews/MILESTONES.rev<n>.placeholder.json 或本版本的"
+                   "评审记录（见 docs/DRAWING-CODES.md §8.19）",
+    )
+
+
+def _upstream_pins(block: dict[str, Any]) -> list[dict[str, Any]]:
+    """本版计划声明的必需上游 pin（``prd`` 与 ``arch``），形状坏也照样交门判缺失。"""
+    pins: list[dict[str, Any]] = []
+    for key, kind in (("prd", "prd"), ("arch", "arch")):
+        value = block.get(key)
+        if not isinstance(value, dict):
+            continue
+        pins.append({
+            "kind": kind,
+            "id": value.get("id"),
+            "rev": value.get("rev"),
+            "hash": value.get("hash"),
+        })
+    return pins
+
+
+def _review_scope(block: dict[str, Any]) -> dict[str, list[str]]:
+    """计划覆盖的 REQ 全集（所有里程碑 ``req_refs`` 的并集）。"""
+    req_refs = {
+        req
+        for item in block.get("milestones") or []
+        if isinstance(item, dict)
+        for req in item.get("req_refs") or []
+        if isinstance(req, str)
+    }
+    return {
+        "anchors": [],
+        "req_refs": sorted(req_refs),
+        "ac_refs": [],
+        "tasks": [],
+    }
 
 
 def check(block: dict[str, Any], prd_block: dict[str, Any], requirements: list[str],
@@ -771,7 +824,9 @@ def main(argv: list[str] | None = None) -> int:
     if not path.exists():
         print(f"E_INPUT: 找不到提案文件：{path}", file=sys.stderr)
         return 3
-    block, parse_findings = parse_document(path.read_text(encoding="utf-8"))
+    raw = path.read_bytes()
+    text = raw.decode("utf-8")
+    block, parse_findings = parse_document(text)
     registering = args.command == "confirm"
     if args.command == "check":
         # ``check`` 只读，但**必须读账本**：上游 pin 的权威在账本里（REQ-114 / AC-138 c5），
@@ -794,7 +849,9 @@ def main(argv: list[str] | None = None) -> int:
         else:
             for item in findings:
                 print(f"{item['code']} {item['path']}: {item['message']}")
-                print(f"  fix: {item['fix']}")
+                fix = item.get("fix")
+                if fix:
+                    print(f"  fix: {fix}")
         return 2 if findings else 0
 
     gate: dict[str, Any] | None = None
@@ -818,14 +875,19 @@ def main(argv: list[str] | None = None) -> int:
                     block, root, events, now=args.now or None
                 )
                 if not findings:
-                    findings = _review_gate(root, block, next_rev(events))
+                    findings = _review_gate(
+                        root, block, next_rev(events),
+                        path=path, snapshot=raw, now=args.now or None,
+                    )
             if findings:
                 if args.json:
                     print(json.dumps(findings, ensure_ascii=False, indent=2))
                 else:
                     for item in findings:
                         print(f"{item['code']} {item['path']}: {item['message']}")
-                        print(f"  fix: {item['fix']}")
+                        fix = item.get("fix")
+                        if fix:
+                            print(f"  fix: {fix}")
                 return 2
             plan = plan_document(block)
             payload: dict[str, Any] = {

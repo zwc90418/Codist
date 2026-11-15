@@ -1,0 +1,57 @@
+督导中途纠偏（不改变任务目标，只补一条已复现的事实与改法）。
+
+## 我刚在真实仓库复现的事实
+
+`py -m codist.arch register arch/ARCH-0001.md`（ARCH rev18，真实 `codist/review@2` 报告已落盘、字节绑定一致）现在被拒，两条：
+
+```
+E_REVIEW_RECORD_INCOMPLETE /artifact: artifact 必须恰好是 ['hash','id','kind','rev']
+E_REVIEW_RECORD_INCOMPLETE /: 评审记录缺 ['scope']
+```
+
+这是**旧 legacy 门**，正是你这一轮要修的。但修完之后还有**第二道结构性问题**，你必须一起解决，否则 `arch` / `milestones` / `drawing` 的「首次注册」永远过不了 `@2` 门：
+
+`review_checks._check_claimed_binding` 里有这段（对 `kind != "prd"`）：
+
+```python
+required = review_store.registered_upstream_pins(root, kind, id, rev)
+except StoreError -> "读不出 {kind} {id} rev{n} 的必需上游 pin（没有注册记录）：先注册该版本再评审"
+```
+
+也就是说：**上游 pin 集合是从「已注册快照」里读的**。而 arch/milestones/drawing 在注册前根本没有该 revision 的快照 → 死循环：要评审先注册、要注册先评审。实测报错：
+
+```
+E_FIELD_MISSING /input/pins: 读不出 arch ARCH-0001 rev18 的必需上游 pin（arch ARCH-0001 rev18 没有注册记录（已注册 [3..17]）：文件名像快照不等于已注册，先注册该版本再评审）
+```
+
+PRD 不受影响，因为 `kind == "prd"` 直接跳过必需 pin（PRD 没有上游）。所以只有 PRD 能「先评审后注册」。
+
+## 你要做的改法（一处判定，三处接线）
+
+1. 共享门入口加一个显式参数：`pins: list[dict] | None = None`（每条 `{kind,id,rev,hash}`）。
+   - 给了 `pins` → **用它作为必需 pin 集合**（逐个走 `_required_pin_missing`），不再读 `registered_upstream_pins`；
+   - 没给 → 保持现在的回退行为（已注册版本走注册快照，历史行为不变）。
+2. 三个调用面把**被注册机器块自己声明的上游**传进来（不是猜、不是读快照）：
+   - arch：`block["prd"]` → `{kind:"prd", id, rev, hash}`；
+   - milestones：`block["prd"]` 与 `block["arch"]`（注意 `arch` 里的 key 是 `hash`）；
+   - drawing：从图纸机器块读它的 PRD pin 与 ARCH pin（字段名以 `drawing_arch_pin.py` 现有读取为准，别自己发明）。
+3. `artifact.scope` 必须非空（`_check_claimed_binding` 有「空范围不算覆盖」的判据）：
+   - arch：`req_refs` 取该机器块 components 里出现过的全部 REQ（去重、排序），`anchors` 取本版正文引用的讨论锚点，`tasks` 空数组；
+   - milestones：`req_refs`/`ac_refs` 取计划里全部里程碑的并集；
+   - drawing：`req_refs`/`ac_refs`/`tasks` 取该图 `traces` 与任务 id。
+4. 还要补一类**目前不可能通过**的测试（这是本轮最关键的一条）：
+
+   - t8：临时根里 **arch rev18 尚未注册** + `@2` 报告 `conclusion=pass` 且 pin 指向已注册 PRD → `arch register` 成功、账本恰好多一条 `arch.registered`；
+   - t9：同上但报告缺该 PRD pin（或 pin 的 hash 不对）→ 拒绝，且拒绝码来自 pin 判定；
+   - t10：arch 的 `artifact.scope` 为空 → 拒绝（`/artifact/scope`）；
+   - t11：milestones 同 t8 形状；t12：drawing 同 t8 形状。
+
+   这五条如果没有，就证明不了「先评审后注册」这条路真的通。
+
+## 不要做的事
+
+- 不要为了绕开这条死循环去改 `review_store.registered_upstream_pins` 的语义（那会把「读不到注册快照就编 pin」变成新漏洞）。
+- 不要用 `--no-placeholder` 或任何跳过门的开关来「验证」。
+- 不要改 `arch/ARCH-0001.md`、`reviews/ARCH-0001.rev18.review.json`（那是我的验收对象）。
+
+改完按原合同跑测试、自评审、写 `report.md`。`arch register` / `milestones confirm` / 图纸注册的真实仓库调用仍由督导跑。
