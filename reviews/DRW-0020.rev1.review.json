@@ -41,7 +41,7 @@
   },
   "exits": [
     {
-      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=\"high\" -s read-only -C F:/codist -o dispatch/DRW-0020/codex-r7.md -",
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=\"high\" -s read-only -C <repo> -o dispatch/DRW-0020/codex-r7.md -",
       "expect_exit": 0,
       "result": "VERDICT: pass（无 P0/P1/P2；仅 1 条 P3：§2 的 hash 复核示例参数 18 → 已改为 19）",
       "round": "r7"

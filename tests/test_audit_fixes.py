@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import os
 import subprocess
@@ -21,7 +22,7 @@ from pathlib import Path
 
 from codist import (
     arch_impact, drawing, ledger_shapes, ownership, prd, prd_consistency, prd_schema,
-    review_debt, review_placeholder,
+    review_debt, review_placeholder, review_schema,
 )
 from codist.arch_schema import content_digest
 from codist.canonical import prd_hash
@@ -40,6 +41,7 @@ from tests import design_chain_support
 from tests import test_prd_registration as registration
 from tests.drawing_support import minimal_drawing, strict_drawing, strict_prd_block
 from tests.support import sample_block, sample_markdown
+from tests.test_arch_register import PRD_BLOCK as ARCH_PRD_BLOCK
 from tests.test_arch_register import SAMPLE as ARCH_SAMPLE
 from tests.test_arch_register import arch_events, write_arch, write_prd_registry
 
@@ -172,13 +174,32 @@ class ReviewRecord(unittest.TestCase):
 
     DIGEST = content_digest(ARCH_SAMPLE)
 
-    def _gate(self, record: dict | None) -> tuple[subprocess.CompletedProcess, list[dict]]:
-        """临时根：ARCH 夹具 + 评审记录；跑真实注册门，返回 (结果, arch.registered 事件)。"""
+    def _gate(
+        self, record: dict | None, *, make_record=None
+    ) -> tuple[subprocess.CompletedProcess, list[dict]]:
+        """临时根：ARCH 夹具 + 评审记录；跑真实注册门，返回 (结果, arch.registered 事件)。
+
+        根里同时落一条真实的 ``prd.registered`` rev17（含 ``prd/PRD-0001.rev17.json``
+        封套）：``@2`` 注册门会按 ``input.pins`` 核对上游 pin 的账本事件与内容哈希，
+        没有这条事件，任何 ``@2`` 报告都过不了——这是夹具缺事实，不是判据放宽。
+        """
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "repo"
             root.mkdir()
             write_prd_registry(root)
+            prd_digest = ARCH_SAMPLE["prd"]["hash"]
+            design_chain_support.append_prd(root, revision=17, digest=prd_digest)
+            _write_json(root / "prd" / "PRD-0001.rev17.json", {
+                "schema": "codist/prd-artifact@1",
+                "prd_id": "PRD-0001",
+                "revision": 17,
+                "prd_hash": prd_digest,
+                "digest": prd_digest,
+                "machine": ARCH_PRD_BLOCK,
+            })
             path = write_arch(root, ARCH_SAMPLE)
+            if make_record is not None:
+                record = make_record(root, path)
             if record is not None:
                 target = review_placeholder.review_path(root, "ARCH-0001", 1)
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -307,67 +328,114 @@ class ReviewRecord(unittest.TestCase):
         p2 = {
             "id": "F-01",
             "fid": "1a2b3c4d",
-            "severity": "p2",
+            "severity": "P2",
             "status": "open",
             "code": "E_REVIEW_NOTE",
+            "path": "/modules",
             "object": {"kind": "arch", "id": "ARCH-0001"},
-            "locus": {"section": "modules"},
             "message": "review_placeholder 的模块职责描述与 ARCH 的层级表述不一致",
             "evidence": "ARCH-0001 modules[review_placeholder].layer = service",
+            "owner": "supervisor",
+            "due": "2026-12-31",
         }
+        req_refs = sorted({
+            req
+            for component in ARCH_SAMPLE["components"]
+            for req in component.get("req_refs", [])
+        })
 
-        def v2(issues: list[dict]) -> dict:
-            """一份合法 ``codist/review@2`` 报告（三轴 + input 绑定 + coverage）。"""
-            record = _review_record(
-                "arch", "ARCH-0001", 1, self.DIGEST, conclusion="pass-with-notes")
-            record.update({
+        def v2(relative: str, raw: bytes, issues: list[dict]) -> dict:
+            """一份真实 ``codist/review@2`` 报告（三轴 + input 绑定 + coverage）。
+
+            ``input.artifact`` 绑的是**这次要注册的字节**（``write_arch`` 写出的
+            ``ARCH-0001.md``）：sha256 与 bytes_len 都从盘上重算；``input.pins``
+            是 ARCH 机器块声明的 PRD rev17；``materials`` / ``coverage`` 也齐全。
+            """
+            digest = hashlib.sha256(raw).hexdigest()
+            return {
                 "schema": "codist/review@2",
-                "review_id": "ARCH-0001.rev1.r1",
                 "type": "arch",
                 "mode": "baseline",
-                "stage": "S3",
-                "round": 1,
-                "input": {"combined_sha256": "a" * 64, "materials": []},
-                "coverage": {"anchors": [], "reqs": ["REQ-01"], "acs": ["AC-01"],
-                             "tasks": [], "machine": [], "lines": []},
+                "stage": "架构完成",
+                "input": {
+                    "artifact": {
+                        "kind": "arch",
+                        "id": "ARCH-0001",
+                        "rev": 1,
+                        "label": relative,
+                        "path": relative,
+                        "sha256": digest,
+                        "bytes_len": len(raw),
+                    },
+                    "pins": [{
+                        "kind": "prd",
+                        "id": "PRD-0001",
+                        "rev": 17,
+                        "hash": ARCH_SAMPLE["prd"]["hash"],
+                    }],
+                    "rubric": review_schema.RUBRIC,
+                    "materials": {relative: digest},
+                },
+                "coverage": {
+                    "anchors": [], "req_refs": list(req_refs),
+                    "ac_refs": [], "tasks": [],
+                },
                 "findings": list(issues),
-                # ``_open_blocking_issue`` 读的是 ``issues``（现有判据的字段名）；
-                # @2 契约里同一批条目叫 ``findings``，两处同值。
-                "issues": list(issues),
-            })
-            return record
+                "exits": [],
+                "conclusion": "pass-with-notes",
+                "reviewer": {
+                    "by": REVIEWER["id"],
+                    "role": REVIEWER["role"],
+                    "independence_declared": True,
+                },
+                "at": TZ_AT,
+                "brief": "ARCH-0001 rev1 基线评审：三轴、字节绑定与 coverage 齐全。",
+            }
 
-        record = v2([p2])
-        self.assertEqual(review_placeholder.validate_review_record(record), [],
+        record = v2("ARCH-0001.md", b"fixture", [p2])
+        # 这里只做形状/放行依据的自检；真实根与字节由下面的注册门核。
+        self.assertEqual(review_schema.check_release_basis(record), [],
                          "合法 @2 的 pass-with-notes 必须判可核（未 stale、无 P0/P1）")
 
-        result, events = self._gate(record)
+        result, events = self._gate(
+            None,
+            make_record=lambda root, path: v2(
+                path.relative_to(root).as_posix(), path.read_bytes(), [p2]),
+        )
         self.assertEqual(result.returncode, 0, _detail(result))
         self.assertEqual([event["type"] for event in events], ["arch.registered"],
                          "@2 的 pass-with-notes 必须可注册，且只落一条 arch.registered")
         self.assertEqual(events[0]["payload"]["arch_id"], "ARCH-0001")
 
         # 合法 = 没有未关闭的 P0/P1：同样的 @2 报告带一条 open p1 时必须拒。
-        blocking = dict(p2, id="F-02", fid="9f8e7d6c", severity="p1")
-        result_block, events_block = self._gate(v2([blocking]))
+        blocking = dict(p2, id="F-02", fid="9f8e7d6c", severity="P1")
+        result_block, events_block = self._gate(
+            None,
+            make_record=lambda root, path: v2(
+                path.relative_to(root).as_posix(), path.read_bytes(), [blocking]),
+        )
         self.assertEqual(result_block.returncode, 2, _detail(result_block))
-        self.assertIn("E_REVIEW_NOT_PASSING", result_block.stdout, _detail(result_block))
+        # @2 注册门对未清 P1 的拒绝码来自同一张 P0–P3 表（review_checks），
+        # 不是 legacy validate_review_record 的 E_REVIEW_NOT_PASSING。
+        self.assertIn("E_MILESTONE_NOT_READY", result_block.stdout, _detail(result_block))
         self.assertEqual(events_block, [], "P1 未清时 pass-with-notes 不得放行注册")
 
         # P2 findings 转收口债：每条 P2 都落成 review_debt 认得的条目。
-        self.assertEqual([item["severity"] for item in record["findings"]], ["p2"])
+        self.assertEqual([item["severity"] for item in record["findings"]], ["P2"])
         row = review_placeholder.debt_row(
             "arch", "ARCH-0001", 1, self.DIGEST,
             conclusion=record["conclusion"], reviewer=REVIEWER["id"], at=TZ_AT,
             owner="supervisor", due="2026-12-31", target_milestone="M6",
-            reason=(f"{p2['fid']} {p2['locus']['section']}: {p2['message']}；"
+            reason=(f"{p2['fid']} {p2['path']}: {p2['message']}；"
                     "记录结论是 pass-with-notes，P2 转收口债"),
         )
         self.assertEqual(set(row), set(review_debt.ITEM_KEYS))
         self.assertIn(row["status"], review_debt.STATUSES)
         self.assertEqual(row["owner"], "supervisor")
         self.assertEqual(row["due"], "2026-12-31")
-        self.assertEqual(row["artifact"], record["artifact"])
+        self.assertEqual(row["artifact"],
+                         {"kind": "arch", "id": "ARCH-0001", "rev": 1,
+                          "hash": self.DIGEST})
         self.assertIn("pass-with-notes", row["reason"])
         self.assertIn(p2["fid"], row["reason"])
 

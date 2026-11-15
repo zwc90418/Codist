@@ -95,14 +95,15 @@ class OwnerHandoverTest(unittest.TestCase):
                 self.assertEqual(from_first, from_second)
                 # 自持视图：DRW-0014 注册后按 handover 收归 prd / ledger_core（M4.3），
                 # DRW-0015 rev2 再按 handover 收归 prd（M5 的 prd confirm）；
-                # DRW-0016 注册后 drawing/prd/ledger_core 三个模块整体归 M6 的
-                # T04/T02/T03。这是当前注册产物的快照，移交再变时同步改这里。
+                # DRW-0016 注册后 drawing/prd 归 M6 的 T04/T02；
+                # DRW-0021 rev1（seq247）的 handover 再把 ledger_core 交给 T06。
+                # 这是当前注册产物的快照，移交再变时同步改这里。
                 # 同号任务不串图：承接方读的是 (承接图, 承接任务) 对。
                 self.assertEqual(
                     HANDOVER[module],
                     {"drawing": ("DRW-0016", "T04"),
                      "prd": ("DRW-0016", "T02"),
-                     "ledger_core": ("DRW-0016", "T03")}.get(module, ("DRW-0002", task)),
+                     "ledger_core": ("DRW-0021", "T06")}.get(module, ("DRW-0002", task)),
                 )
 
     def test_later_registered_handover_wins_on_colliding_task_ids(self) -> None:

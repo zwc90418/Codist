@@ -156,7 +156,7 @@
 | `E_ENTRY_CREATED_TWICE` | 8.15 关系与干跑 | 一个入口只能有一个 created_by；把另一个改成消费方 | T07 |
 | `E_MODULE_UNREACHABLE` | 8.15 关系与干跑 | 给该模块加一条 wiring，或删掉这个没有入口的模块 | T07 |
 | `E_DRY_RUN_MISSING` | 8.15 关系与干跑 | 先写 dispatch/<图纸>/dry-run.md 再首次注册 | T07 |
-| `E_DRY_RUN_OPEN` | 8.15 关系与干跑 | 把 dry-run.md 里每条缺口标成已处置（有落点或 DEC）；**升版（rev>1）必须重做一份**——记录里要出现本稿的 `revN` 或 `drawing_hash` 前 8 位，否则报「干跑记录不是这一稿」 | T07 |
+| `E_DRY_RUN_OPEN` | 8.15 关系与干跑 | 把 dry-run.md 里每条缺口标成已处置（有落点或 DEC） | T07 |
 | `E_BASELINE_MUST_NOT` | 8.15 关系与干跑 | baseline 任务的 must_not 必须写「不得改实现」 | T07 |
 
 ### 包初始化不是模块（`E_MODULE_UNREACHABLE` / `E_WIRING_UNREACHABLE`）

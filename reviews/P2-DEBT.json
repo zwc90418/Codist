@@ -45,6 +45,24 @@
       "due": "2026-12-31",
       "artifact": "src/codist/review_checks.py",
       "summary": "已注册历史版本的补审记录无法通过注册门：_check_pins 只接受当前最新已注册版本的 pin，历史图注册快照钉的是旧 PRD/ARCH。影响仅限人工查阅，不被任何门消费；要修需让「补审」成为独立的记录类别，而不是复用注册门"
+    },
+    {
+      "id": "GAP-AC152-C5",
+      "severity": "p2",
+      "status": "open",
+      "owner": "supervisor",
+      "due": "2026-12-31",
+      "artifact": "src/codist/review_schema.py",
+      "summary": "AC-152/c2/c5 未实现：PRD rev33 要求五个合法 type（含 code）与 code 走同一 @2 报告契约，但 review_schema.TYPES 仍是四类且 check_type(\"code\") 明确拒绝；后果是 M6 收口不能整体重跑绿（code 评审按里程碑归 M9）"
+    },
+    {
+      "id": "GAP-PRD-STALE-CLOSED",
+      "severity": "p2",
+      "status": "open",
+      "owner": "supervisor",
+      "due": "2026-12-31",
+      "artifact": "src/codist/prd_revision.py",
+      "summary": "PRD 升版后，已收口且只读的图纸被 prd_revision scan 判 E_PRD_HASH_MISMATCH（rev17/22/31→rev33 的累计变更命中其 scope），但 REQ-37 明确历史 pin 原样有效、A5 D4 又不许重开旧图：缺一个「已收口图不追溯」的机器出口，EP-02 因此只能如实为 exit 2"
     }
   ]
 }

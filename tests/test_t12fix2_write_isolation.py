@@ -433,6 +433,11 @@ class MilestoneCheckOnCopyTest(unittest.TestCase):
 
     断言的不是“命令退 0”，而是**副本**账本跑前跑后 ``prd.resigned`` 条数不变：
     若 C-04 没被隔离，它会以副本根为 cwd 直接追加一条，条数必然 +1。
+
+    现场（2026-11-16）：M6 收口之后 ``reviews/P2-DEBT.json`` 又补登了 5 条全局
+    P2 债，``closure check --milestone M6`` 会先被全局债务门挡住并退 2；PRD rev33
+    还给 AC-152 加了尚未实现的 c5（code 类型 @2）。因此本条按验收口径**保持红**，
+    成因与「应另派」登记在 ``dispatch/GREEN-SUITE/report.md``；不修改本条断言。
     """
 
     def test_m6_check_adds_no_prd_resigned_to_copy_ledger(self) -> None:
@@ -478,6 +483,72 @@ class MilestoneCheckOnCopyTest(unittest.TestCase):
             isolated_ids = {entry.get("id") for entry in data["evidence"]
                             if entry.get("isolated")}
             self.assertTrue({"C-04", "C-07", "C-08"} <= isolated_ids, isolated_ids)
+
+
+def _isolated_m6_evidence(root: Path) -> list[dict]:
+    """M6 收口记录里声明 ``isolated: true`` 的写命令证据。
+
+    C-04 在记录里有多条同名任务证据，只取 ``prd confirm --resign`` 那一条
+    （它才是会写真账本的 C-04）；C-07/C-08 是 review run / tick。
+    """
+    data = json.loads(
+        (root / "docs" / "closure" / "M6.json").read_text(encoding="utf-8"))
+    isolated = [entry for entry in data["evidence"]
+                if entry.get("isolated") and entry.get("cmd")]
+    chosen = [entry for entry in isolated
+              if "prd confirm --resign" in entry["cmd"]
+              or entry.get("id") in ("C-07", "C-08")]
+    ids = [entry.get("id") for entry in chosen]
+    assert sorted(ids) == ["C-04", "C-07", "C-08"], ids
+    return chosen
+
+
+class MilestoneEvidenceIsolationTest(unittest.TestCase):
+    """端到端：M6 的写命令证据只在 ``%TEMP%`` 副本里执行。
+
+    M6 收口**整体**是否还能重跑绿，受收口之后新增的 AC/债务影响（PRD rev33
+    给 AC-152 加了 c5「code 类型走同一 @2 契约」，而 code 评审归 M9）；那是
+    产品缺口，将写进 ``report.md`` 的「应另派」，不拿它来判写隔离。本用例只判
+    隔离：C-04 的 ``prd confirm --resign`` 与 C-07/C-08 的 review run/tick 在
+    副本里跑，**不**改副本账本、**不**改副本夹具。
+    """
+
+    def test_m6_write_evidence_is_isolated_on_copy(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="codist-t12fix2-e2e-") as directory:
+            copy = Path(directory) / "root"
+            shutil.copytree(
+                ROOT, copy,
+                ignore=shutil.ignore_patterns(".git", "__pycache__", ".lock"),
+            )
+            (copy / E2E_MODULE).unlink(missing_ok=True)
+            evidence = _isolated_m6_evidence(copy)
+            resign_fixture = copy / "tests/fixtures/audit/resign/PRD-0001.md"
+            prd_before = resign_fixture.read_bytes()
+            before = _resigned_count(copy)
+
+            state: dict[str, object] = {}
+            try:
+                results = {
+                    entry["id"]: closure._run_command(
+                        {"cmd": entry["cmd"]}, copy, state)
+                    for entry in evidence
+                }
+            finally:
+                temporary = state.get("temporary")
+                if temporary is not None:
+                    temporary.cleanup()
+
+            after = _resigned_count(copy)
+            self.assertEqual(after, before,
+                             "副本账本新增了 prd.resigned：C-04 没有在隔离副本里执行")
+            self.assertEqual(resign_fixture.read_bytes(), prd_before,
+                             "副本里的 resign 夹具 PRD 被改写：隔离没有重映射路径")
+            for evidence_id, result in results.items():
+                with self.subTest(evidence=evidence_id):
+                    self.assertTrue(result["isolated"],
+                                    f"{evidence_id} 没有走隔离：真实根上执行会写脏真实账本")
+                    self.assertEqual(result["actual_exit"], 0, result)
+            self.assertEqual(sorted(results), ["C-04", "C-07", "C-08"])
 
 
 if __name__ == "__main__":  # pragma: no cover

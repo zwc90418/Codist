@@ -39,32 +39,32 @@
   },
   "exits": [
     {
-      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C F:\\codist -o dispatch/DRW-0021/codex-r1.md -",
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/DRW-0021/codex-r1.md -",
       "exit": 0,
       "out": "dispatch/DRW-0021/codex-r1.md"
     },
     {
-      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C F:\\codist -o dispatch/DRW-0021/codex-r2.md -",
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/DRW-0021/codex-r2.md -",
       "exit": 0,
       "out": "dispatch/DRW-0021/codex-r2.md"
     },
     {
-      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C F:\\codist -o dispatch/DRW-0021/codex-r3.md -",
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/DRW-0021/codex-r3.md -",
       "exit": 0,
       "out": "dispatch/DRW-0021/codex-r3.md"
     },
     {
-      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C F:\\codist -o dispatch/DRW-0021/codex-r4.md -",
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/DRW-0021/codex-r4.md -",
       "exit": 0,
       "out": "dispatch/DRW-0021/codex-r4.md"
     },
     {
-      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C F:\\codist -o dispatch/DRW-0021/codex-r5.md -",
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/DRW-0021/codex-r5.md -",
       "exit": 0,
       "out": "dispatch/DRW-0021/codex-r5.md"
     },
     {
-      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C F:\\codist -o dispatch/DRW-0021/codex-r6.md -",
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/DRW-0021/codex-r6.md -",
       "exit": 0,
       "out": "dispatch/DRW-0021/codex-r6.md"
     }

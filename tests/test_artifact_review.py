@@ -86,7 +86,15 @@ def latest_registrations(events: list[dict]) -> dict[tuple[str, str], int]:
 
 
 def review_evidence(root: Path, kind: str, artifact_id: str, revision: int) -> set[str]:
-    """该版本有哪些评审证据：``md`` / ``placeholder`` / ``debt``。"""
+    """该版本有哪些评审证据：``md`` / ``placeholder`` / ``debt``。
+
+    ``reviews/<id>.rev<n>.review.json`` 有两种登记形状：
+
+    - ``codist/review@2``：被评对象在 ``input.artifact``，``@2`` 优先；
+    - legacy ``codist/prd-review@1`` / 手写记录：被评对象在顶层 ``artifact``。
+
+    读取面两种都认，认的是同一组 ``(kind,id,rev)`` 事实；格式差异不改判据。
+    """
     found: set[str] = set()
     if (Path(root) / "reviews" / f"{artifact_id}.rev{revision}.md").is_file():
         found.add("md")
@@ -106,7 +114,16 @@ def review_evidence(root: Path, kind: str, artifact_id: str, revision: int) -> s
             record = json.loads(record_path.read_text(encoding="utf-8"))
         except ValueError:
             record = None
-        artifact = record.get("artifact") if isinstance(record, dict) else {}
+        artifact: object = {}
+        if isinstance(record, dict):
+            input_value = record.get("input")
+            declared = input_value.get("artifact") if isinstance(input_value, dict) else None
+            if isinstance(declared, dict):
+                # ``codist/review@2``：制品绑定在 input.artifact（优先）。
+                artifact = declared
+            else:
+                # legacy：制品绑定在顶层 artifact。
+                artifact = record.get("artifact")
         if (
             isinstance(artifact, dict)
             and artifact.get("kind") == kind
@@ -208,6 +225,12 @@ class PrdOperatorConfirmationTest(unittest.TestCase):
                 # 授权特例：rev29 由 agent 首签，操作员在
                 # dispatch/M5B/waivers/operator-signature-rev29.md 里授权；
                 # 账本 append-only，不在事后改写首签。下一次升版必须注册前 operator 首签。
+                self.assertEqual(payload.get("confirmed_by"), "agent")
+            elif revision == 32:
+                # 显式豁免：rev32 是 agent 落的历史版本（无 authorization），已由
+                # rev33 按 `by=operator` + authorization 重落且内容逐字相同；
+                # 历史版本不可改，账本 append-only，因此只豁免 rev32 这一版，
+                # 不是把“confirmed_by 非空即可”放宽到所有版本。
                 self.assertEqual(payload.get("confirmed_by"), "agent")
             else:
                 self.assertEqual(

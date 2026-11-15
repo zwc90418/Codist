@@ -104,7 +104,7 @@
   ],
   "exits": [
     {
-      "cmd": "Get-Content dispatch/DEBT-REVIEW-B/prompts/DRW-0015.r1.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C F:\\codist -o dispatch/DEBT-REVIEW-B/reviews/DRW-0015.rev2.r1.md -",
+      "cmd": "Get-Content dispatch/DEBT-REVIEW-B/prompts/DRW-0015.r1.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/DEBT-REVIEW-B/reviews/DRW-0015.rev2.r1.md -",
       "exit": 0,
       "report": "dispatch/DEBT-REVIEW-B/reviews/DRW-0015.rev2.r1.md"
     }

@@ -379,12 +379,12 @@
   "findings": [],
   "exits": [
     {
-      "cmd": "codex exec -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C F:\\codist -o dispatch/PRD-REV33/codex-r1.md -",
+      "cmd": "codex exec -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/PRD-REV33/codex-r1.md -",
       "exit": 0,
       "out": "dispatch/PRD-REV33/codex-r1.md"
     },
     {
-      "cmd": "codex exec -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C F:\\codist -o dispatch/PRD-REV33/codex-r2.md -",
+      "cmd": "codex exec -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/PRD-REV33/codex-r2.md -",
       "exit": 0,
       "out": "dispatch/PRD-REV33/codex-r2.md"
     }

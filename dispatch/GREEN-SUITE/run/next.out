@@ -1,0 +1,6 @@
+﻿阶段: dispatch
+建议动作: 派工 DRW-0021/T01「通道配置与串行探针：按 worker_type 的组、优先级探针、全失败落 dispatch.deferred」
+skill: codist-supervisor
+阻塞原因:
+- DRW-0021/T01 尚未受理（账本缺 task.completed / task.accepted 事件）
+EXIT=0
