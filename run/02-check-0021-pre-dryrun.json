@@ -2,7 +2,7 @@
   {
     "code": "E_DRY_RUN_OPEN",
     "severity": "block",
-    "path": "dispatch\\DRW-0021\\dry-run.md",
+    "path": "dispatch<path>",
     "message": "干跑记录不是这一稿（既没有本块 revision，也没有 drawing_hash 前 8 位）"
   },
   {

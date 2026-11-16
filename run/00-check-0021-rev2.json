@@ -2,7 +2,7 @@
   {
     "code": "E_DRY_RUN_OPEN",
     "severity": "block",
-    "path": "dispatch\\DRW-0021\\dry-run.md",
+    "path": "dispatch<path>",
     "message": "���ܼ�¼������һ�壨��û�б��� revision��Ҳû�� drawing_hash ǰ 8 λ��"
   },
   {

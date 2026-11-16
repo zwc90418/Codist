@@ -304,7 +304,7 @@
         "kind": "drawing",
         "id": "DRW-0020",
         "rev": 1,
-        "hash": "0d308b29e6e0bf334b765a2dd4515e61f5dc852763e643ae52ab213772e98916"
+        "hash": "89312655a8ec83e87ac7ca6f78237b317adc780155d8a91daafcf444c7d0c5dc"
       },
       "status": "reviewed",
       "owner": "supervisor",
@@ -317,7 +317,7 @@
         "kind": "drawing",
         "id": "DRW-0021",
         "rev": 1,
-        "hash": "a3a90d5820de7c2c879d7eef22460baafe209a01eb3ac414473396f1bc6dceca"
+        "hash": "b8846454efb00449e4726335b3f610fa7526ece952866c6e0ce6965b84cc10a2"
       },
       "status": "reviewed",
       "owner": "supervisor",
@@ -329,5 +329,5 @@
   "note": "M1–M6 的图纸与 ARCH 在 M6 评审机器化之前以占位/未评审注册，2026-11-16 夜间补审清零：12 张图由独立 codex gpt-6-astra/high 出具 codist/review@2 记录（reviews/<ID>.rev<N>.review.json），4 条由后继版本或既有评审链代偿（ARCH rev3/4/16 → rev18；PRD rev19 → rev32；DRW-0016 rev1 / DRW-0019 rev3 → rev4），DRW-0017 rev1 补登既有 @1 评审链，DRW-0005/0007/0008/0009/0010 补登注册前评审记录。补审发现的 P1/P2 findings 一律留在各自评审记录的 findings[] 里，未降级、未删除；历史只读图按 A5 D4 不重开，处置裁决与清单见 docs/TODO.md 的「历史补审 findings」一节。本清单条目一条未删（E_REVIEW_DEBT_COVERAGE），只把 status 从 placeholder/unreviewed 改成 reviewed。",
   "owner": "supervisor",
   "schema": "codist/review-debt@1",
-  "updated_at": "2026-11-16"
+  "updated_at": "2026-11-17T02:35:00+08:00"
 }

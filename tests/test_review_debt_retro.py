@@ -23,7 +23,8 @@ from pathlib import Path
 
 from codist import review_debt, review_placeholder
 from codist.arch_schema import content_digest
-from codist.canonical import prd_hash
+from codist.canonical import prd_hash, sha256_hex
+from codist.declarations import drawing_hash as compute_drawing_hash
 from codist.ledger_store import Ledger
 
 from tests import design_chain_support as support
@@ -31,6 +32,7 @@ from tests import design_chain_support as support
 ARCH = "ARCH-0001"
 PRD = "PRD-0001"
 PRD_HASH = support.PRD_HASH
+DRAWING = "DRW-0001"
 
 
 def codes(findings):
@@ -193,6 +195,161 @@ class RetroDebtTest(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(document, ensure_ascii=False, indent=2), encoding="utf-8")
         return path
+
+    # -- 图纸（HIST-P2-02：工作稿升版后的 superseded 绑定） ----------------- #
+
+    def write_drawing(self, revision: int) -> dict:
+        block = {
+            "schema": "codist/drawing@7",
+            "drawing_id": DRAWING,
+            "revision": revision,
+            "milestone": "M7",
+            "prd": {"id": PRD, "rev": 19, "hash": PRD_HASH},
+            "tasks": [{
+                "task_id": "T01",
+                "traces": {"req_refs": ["REQ-01"], "ac_refs": ["AC-01"]},
+            }],
+        }
+        path = self.root / "drawings" / f"{DRAWING}.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            "# 图\n\n```codist-drawing\n"
+            + json.dumps(block, ensure_ascii=False, indent=2) + "\n```\n",
+            encoding="utf-8", newline="\n",
+        )
+        return block
+
+    def register_drawing(self, revision: int, *, drawing_hash: str) -> dict:
+        snapshot = {
+            "drawing_id": DRAWING,
+            "revision": revision,
+            "drawing_hash": drawing_hash,
+            "tasks": [{
+                "task_id": "T01",
+                "traces": {"req_refs": ["REQ-01"], "ac_refs": ["AC-01"]},
+            }],
+        }
+        path = self.root / "drawings" / f"{DRAWING}.rev{revision}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            json.dumps(snapshot, ensure_ascii=False), encoding="utf-8", newline="\n",
+        )
+        Ledger(self.root).append(
+            "drawing.validated",
+            {"role": "validator", "id": "codist.drawing"},
+            {"kind": "drawing", "id": DRAWING, "rev": revision},
+            {
+                "drawing_id": DRAWING,
+                "revision": revision,
+                "drawing_hash": drawing_hash,
+                "json_hash": sha256_hex(path.read_bytes()),
+                "milestone": "M7",
+                "prd": {"id": PRD, "rev": 19, "hash": PRD_HASH},
+                "task_ids": ["T01"],
+            },
+        )
+        return snapshot
+
+    def write_drawing_record(
+        self,
+        revision: int,
+        *,
+        artifact_rev: int | None = None,
+        coverage: dict | None = None,
+        conclusion: str = "pass",
+        sha256: str = "7" * 64,
+        bytes_len: int = 1234,
+    ) -> Path:
+        document = {
+            "schema": "codist/review@2",
+            "type": "drawing",
+            "mode": "baseline" if revision == 1 else "delta",
+            "stage": "已出图未开工",
+            "input": {
+                "artifact": {
+                    "kind": "drawing",
+                    "id": DRAWING,
+                    "rev": revision if artifact_rev is None else artifact_rev,
+                    "label": f"{DRAWING} rev{revision}",
+                    "path": f"drawings/{DRAWING}.md",
+                    "sha256": sha256,
+                    "bytes_len": bytes_len,
+                },
+                "pins": [],
+                "rubric": "codist/review-rubric@1",
+                "materials": {"dispatch/evidence.md": "f" * 64},
+            },
+            "coverage": coverage or {
+                "anchors": [],
+                "req_refs": ["REQ-01"],
+                "ac_refs": ["AC-01"],
+                "tasks": ["T01"],
+            },
+            "findings": [],
+            "exits": [],
+            "conclusion": conclusion,
+            "reviewer": {
+                "by": "codex-test", "role": "independent-reviewer",
+                "independence_declared": True,
+            },
+            "at": support.FIXED_AT,
+            "brief": "夹具图纸补审记录",
+        }
+        path = self.root / "reviews" / f"{DRAWING}.rev{revision}.review.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(document, ensure_ascii=False, indent=2), encoding="utf-8")
+        return path
+
+    def drawing_item(
+        self, revision: int, drawing_hash: str, *, status: str = "reviewed",
+    ) -> dict:
+        return {
+            "artifact": {
+                "kind": "drawing", "id": DRAWING, "rev": revision,
+                "hash": drawing_hash,
+            },
+            "status": status,
+            "owner": "supervisor",
+            "due": "2026-12-31",
+            "target_milestone": "M7",
+            "reason": f"补审：reviews/{DRAWING}.rev{revision}.review.json",
+        }
+
+    def assert_binding(self, drawing: dict, expected: str) -> None:
+        """同一个结论必须在四个出口一致：check / binding_of / binding_report / list。"""
+        import contextlib
+        import io
+
+        self.assertEqual(review_debt.binding_of(self.root, drawing), expected)
+        report = review_debt.binding_report(self.root)
+        rows = review_debt.rows(self.root)
+        index = next(
+            position for position, row in enumerate(rows)
+            if row.get("artifact") == drawing.get("artifact")
+        )
+        self.assertEqual(report.get(index), expected)
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            self.assertEqual(review_debt.main([
+                "list", "--root", str(self.root), "--json",
+            ]), 0)
+        table = json.loads(buffer.getvalue())
+        row = next(
+            item for item in table
+            if item["kind"] == "drawing"
+            and item["id"] == DRAWING
+            and item["rev"] == drawing["artifact"]["rev"]
+        )
+        self.assertEqual(row["binding"], expected)
+
+    def retro_items(self, drawing: dict) -> tuple[dict, dict, dict]:
+        """PRD + ARCH（证据类别）+ 图纸；保证覆盖判据不掩盖图纸判定。"""
+        block, _path = self.write_arch(1)
+        self.append_arch(block, prd_rev=19)
+        arch_item = self.item(
+            1, status="reviewed", reason="由后继版本代偿：dispatch/evidence.md",
+        )
+        return self.prd_item(), arch_item, drawing
 
     def item(self, revision: int, *, status: str = "reviewed", reason: str = "") -> dict:
         return {
@@ -657,6 +814,231 @@ class RetroDebtTest(unittest.TestCase):
         )
         found = review_debt.retro_debt_problems(self.root)
         self.assertIn("E_REVIEW_DEBT_UNKNOWN", {item["code"] for item in found})
+
+    # ------------------------------------------------------------------ #
+    # HIST-P2-02：工作稿升版后的 superseded 绑定
+    # ------------------------------------------------------------------ #
+
+    def test_superseded_binding_consumes_when_draft_moved_on_and_hashes_agree(self) -> None:
+        """工作稿 rev2 + 注册事件/条目块哈希一致 + coverage 覆盖 → superseded 放行。"""
+        digest = "a" * 64
+        self.register_drawing(1, drawing_hash=digest)
+        self.write_drawing(2)
+        self.write_drawing_record(1)
+        drawing = self.drawing_item(1, digest)
+        items = self.retro_items(drawing)
+        self.write_debt(*items)
+        self.assertEqual(review_debt.check(self.root), [])
+        self.assertEqual(
+            review_debt.binding_of(self.root, drawing),
+            review_debt.BINDING_SUPERSEDED,
+        )
+
+    def test_superseded_rejects_item_hash_that_disagrees_with_registration(self) -> None:
+        """条目块哈希与注册事件不符 → 仍拒（fail-closed，不降级成“字节不可核”）。"""
+        self.register_drawing(1, drawing_hash="a" * 64)
+        self.write_drawing(2)
+        self.write_drawing_record(1)
+        drawing = self.drawing_item(1, "b" * 64)
+        self.write_debt(*self.retro_items(drawing))
+        found = review_debt.check(self.root)
+        self.assertIn(review_debt.RETRO_CODE, codes(found))
+        message = next(
+            item["message"] for item in found
+            if item["code"] == review_debt.RETRO_CODE
+        )
+        self.assertIn("artifact.hash", message)
+        self.assertIn(
+            "不符", message,
+        )
+        self.assertEqual(
+            review_debt.binding_of(self.root, drawing),
+            review_debt.BINDING_UNCONSUMED,
+        )
+
+    def test_superseded_rejects_record_revision_mismatch(self) -> None:
+        """记录 input.artifact.rev 与条目 rev 不符 → 拒（即使 superseded 条件成立）。"""
+        digest = "a" * 64
+        self.register_drawing(1, drawing_hash=digest)
+        self.write_drawing(2)
+        self.write_drawing_record(1, artifact_rev=2)
+        drawing = self.drawing_item(1, digest)
+        self.write_debt(*self.retro_items(drawing))
+        found = review_debt.check(self.root)
+        self.assertIn(review_debt.RETRO_CODE, codes(found))
+        message = next(
+            item["message"] for item in found
+            if item["code"] == review_debt.RETRO_CODE
+        )
+        self.assertIn("'rev'", message)
+
+    def test_superseded_still_requires_registration_snapshot_coverage(self) -> None:
+        """coverage 缺注册快照的 scope → 拒，不因 superseded 而放宽。"""
+        digest = "a" * 64
+        self.register_drawing(1, drawing_hash=digest)
+        self.write_drawing(2)
+        self.write_drawing_record(
+            1,
+            coverage={
+                "anchors": [], "req_refs": ["REQ-01"],
+                "ac_refs": [], "tasks": ["T01"],
+            },
+        )
+        drawing = self.drawing_item(1, digest)
+        self.write_debt(*self.retro_items(drawing))
+        found = review_debt.check(self.root)
+        self.assertIn(review_debt.RETRO_CODE, codes(found))
+        message = next(
+            item["message"] for item in found
+            if item["code"] == review_debt.RETRO_CODE
+        )
+        self.assertIn("coverage.ac_refs 缺", message)
+
+    def test_list_json_reports_binding_for_every_debt(self) -> None:
+        """``list --json`` 的每条债务都带 binding；没有 @2 记录的条目为 null。"""
+        import contextlib
+        import io
+
+        digest = "a" * 64
+        self.register_drawing(1, drawing_hash=digest)
+        self.write_drawing(2)
+        self.write_drawing_record(1)
+        drawing = self.drawing_item(1, digest)
+        self.write_debt(*self.retro_items(drawing))
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            exit_code = review_debt.main([
+                "list", "--root", str(self.root), "--json",
+            ])
+        self.assertEqual(exit_code, 0)
+        table = json.loads(buffer.getvalue())
+        bindings = {
+            (row["kind"], row["id"], row["rev"]): row["binding"]
+            for row in table
+        }
+        self.assertEqual(bindings[("drawing", DRAWING, 1)], "superseded")
+        self.assertIsNone(bindings[("arch", ARCH, 1)])
+
+    def test_verified_binding_still_checks_bytes_when_draft_not_bumped(self) -> None:
+        """工作稿仍在条目 rev 时走 verified：字节不符仍拒。"""
+        block = self.write_drawing(1)
+        digest = compute_drawing_hash(block)
+        self.register_drawing(1, drawing_hash=digest)
+        self.write_drawing_record(1, sha256="0" * 64)
+        drawing = self.drawing_item(1, digest)
+        self.write_debt(*self.retro_items(drawing))
+        found = review_debt.check(self.root)
+        self.assertIn(review_debt.RETRO_CODE, codes(found))
+        message = next(
+            item["message"] for item in found
+            if item["code"] == review_debt.RETRO_CODE
+        )
+        self.assertIn("sha256", message)
+        self.assertEqual(
+            review_debt.binding_of(self.root, drawing),
+            review_debt.BINDING_UNCONSUMED,
+        )
+
+    def test_verified_binding_accepts_the_current_working_draft_bytes(self) -> None:
+        """工作稿未升版且字节一致时，原有 verified 路径不受 superseded 影响。"""
+        block = self.write_drawing(1)
+        digest = compute_drawing_hash(block)
+        self.register_drawing(1, drawing_hash=digest)
+        path = self.root / "drawings" / f"{DRAWING}.md"
+        self.write_drawing_record(
+            1, sha256=sha256_hex(path.read_bytes()), bytes_len=len(path.read_bytes()),
+        )
+        drawing = self.drawing_item(1, digest)
+        self.write_debt(*self.retro_items(drawing))
+        self.assertEqual(review_debt.check(self.root), [])
+        self.assertEqual(
+            review_debt.binding_of(self.root, drawing),
+            review_debt.BINDING_VERIFIED,
+        )
+
+    def test_unconsumed_when_working_draft_is_missing(self) -> None:
+        digest = "a" * 64
+        self.register_drawing(1, drawing_hash=digest)
+        # 不写 drawings/DRW-0001.md：工作稿 revision 判不了 -> fail-closed。
+        self.write_drawing_record(1)
+        drawing = self.drawing_item(1, digest)
+        self.write_debt(*self.retro_items(drawing))
+        self.assertIn(review_debt.RETRO_CODE, codes(review_debt.check(self.root)))
+        self.assert_binding(drawing, review_debt.BINDING_UNCONSUMED)
+
+    def test_unconsumed_when_working_draft_revision_is_lower(self) -> None:
+        digest = "b" * 64
+        self.register_drawing(2, drawing_hash=digest)
+        self.write_drawing(1)
+        self.write_drawing_record(2)
+        drawing = self.drawing_item(2, digest)
+        self.write_debt(*self.retro_items(drawing))
+        self.assertIn(review_debt.RETRO_CODE, codes(review_debt.check(self.root)))
+        self.assert_binding(drawing, review_debt.BINDING_UNCONSUMED)
+
+    def test_unconsumed_when_working_draft_identity_does_not_match(self) -> None:
+        digest = "a" * 64
+        self.register_drawing(1, drawing_hash=digest)
+        block = self.write_drawing(2)
+        block["drawing_id"] = "DRW-9999"
+        path = self.root / "drawings" / f"{DRAWING}.md"
+        path.write_text(
+            "# 图\n\n```codist-drawing\n"
+            + json.dumps(block, ensure_ascii=False, indent=2) + "\n```\n",
+            encoding="utf-8", newline="\n",
+        )
+        self.write_drawing_record(1)
+        drawing = self.drawing_item(1, digest)
+        self.write_debt(*self.retro_items(drawing))
+        self.assertIn(review_debt.RETRO_CODE, codes(review_debt.check(self.root)))
+        self.assert_binding(drawing, review_debt.BINDING_UNCONSUMED)
+
+    def test_superseded_rejects_zero_bytes_len(self) -> None:
+        digest = "a" * 64
+        self.register_drawing(1, drawing_hash=digest)
+        self.write_drawing(2)
+        self.write_drawing_record(1, bytes_len=0)
+        drawing = self.drawing_item(1, digest)
+        self.write_debt(*self.retro_items(drawing))
+        found = review_debt.check(self.root)
+        message = next(
+            item["message"] for item in found
+            if item["code"] == review_debt.RETRO_CODE
+        )
+        self.assertIn("bytes_len", message)
+        self.assert_binding(drawing, review_debt.BINDING_UNCONSUMED)
+
+    def test_superseded_rejects_invalid_record_sha256(self) -> None:
+        digest = "a" * 64
+        self.register_drawing(1, drawing_hash=digest)
+        self.write_drawing(2)
+        self.write_drawing_record(1, sha256="z" * 64)
+        drawing = self.drawing_item(1, digest)
+        self.write_debt(*self.retro_items(drawing))
+        found = review_debt.check(self.root)
+        message = next(
+            item["message"] for item in found
+            if item["code"] == review_debt.RETRO_CODE
+        )
+        self.assertIn("形状不成立", message)
+        self.assert_binding(drawing, review_debt.BINDING_UNCONSUMED)
+
+    def test_binding_views_agree_on_the_same_unconsumed_result(self) -> None:
+        """check / binding_of / binding_report / list --json 必须给出同一个结论。"""
+        digest = "a" * 64
+        self.register_drawing(1, drawing_hash=digest)
+        self.write_drawing(2)
+        self.write_drawing_record(1)
+        drawing = self.drawing_item(1, "c" * 64)
+        self.write_debt(*self.retro_items(drawing))
+        found = review_debt.check(self.root)
+        self.assertIn(review_debt.RETRO_CODE, codes(found))
+        self.assertEqual(
+            [item["path"] for item in found
+             if item["code"] == review_debt.RETRO_CODE],
+            ["/items/2"],
+        )
+        self.assert_binding(drawing, review_debt.BINDING_UNCONSUMED)
 
     # ------------------------------------------------------------------ #
     # placeholder 两条

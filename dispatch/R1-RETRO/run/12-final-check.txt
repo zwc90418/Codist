@@ -1,0 +1,16 @@
+== review_debt check ==
+评审债务清单可用：25 条，未清 0 条
+补审绑定：verified 10 条、superseded 3 条、unconsumed 0 条
+check_exit=0
+
+== plan check ==
+docs\PROGRESS.md 与派生结果一致
+plan_exit=0
+
+== targeted tests ==
+....................................................
+----------------------------------------------------------------------
+Ran 52 tests in 2.540s
+System.Management.Automation.RemoteException
+OK
+tests_exit=0

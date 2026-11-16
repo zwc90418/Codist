@@ -2,8 +2,8 @@
   {
     "code": "E_DRY_RUN_MISSING",
     "severity": "block",
-    "path": "dispatch\\DRW-0020\\dry-run.md",
-    "message": "û�и��ܼ�¼ dispatch\\DRW-0020\\dry-run.md���״�ע������ȸ��ܲ���������ȱ��"
+    "path": "dispatch<path>",
+    "message": "û�и��ܼ�¼ dispatch<path>"
   },
   {
     "code": "E_DECISION_INCOMPLETE",

@@ -1,0 +1,29 @@
+item  kind      id          rev  binding       finding
+   0  arch      ARCH-0001     3  None          False
+   1  arch      ARCH-0001     4  None          False
+   2  drawing   DRW-0001     28  verified      False
+   3  drawing   DRW-0002     25  verified      False
+   4  drawing   DRW-0003     16  verified      False
+   5  drawing   DRW-0004      5  verified      False
+   6  drawing   DRW-0005      5  None          False
+   7  drawing   DRW-0007      3  None          False
+   8  drawing   DRW-0008      4  None          False
+   9  drawing   DRW-0009      2  None          False
+  10  drawing   DRW-0010      3  None          False
+  11  drawing   DRW-0011      1  verified      False
+  12  drawing   DRW-0012      1  verified      False
+  13  drawing   DRW-0013      1  verified      False
+  14  drawing   DRW-0014      1  verified      False
+  15  prd       PRD-0001     19  None          False
+  16  drawing   DRW-0015      2  verified      False
+  17  drawing   DRW-0016      1  None          False
+  18  drawing   DRW-0017      1  None          False
+  19  arch      ARCH-0001    16  None          False
+  20  drawing   DRW-0018      3  superseded    False
+  21  drawing   DRW-0019      3  None          False
+  22  arch      ARCH-0001    19  verified      False
+  23  drawing   DRW-0020      1  superseded    False
+  24  drawing   DRW-0021      1  superseded    False
+mismatches []
+retro_findings 0
+exit=0

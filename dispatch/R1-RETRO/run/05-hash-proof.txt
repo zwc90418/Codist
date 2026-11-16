@@ -1,0 +1,19 @@
+item  drawing            rev  item.artifact.hash                                                 ledger.payload.drawing_hash                                    snapshot.drawing_hash                                          match
+  20  DRW-0018             3  48d897b7e6fe29855f8eea157afbee2432ec9551eb3247070c49053ed5619c3a  48d897b7e6fe29855f8eea157afbee2432ec9551eb3247070c49053ed5619c3a  48d897b7e6fe29855f8eea157afbee2432ec9551eb3247070c49053ed5619c3a  YES
+  23  DRW-0020             1  0d308b29e6e0bf334b765a2dd4515e61f5dc852763e643ae52ab213772e98916  89312655a8ec83e87ac7ca6f78237b317adc780155d8a91daafcf444c7d0c5dc  89312655a8ec83e87ac7ca6f78237b317adc780155d8a91daafcf444c7d0c5dc  NO
+  24  DRW-0021             1  a3a90d5820de7c2c879d7eef22460baafe209a01eb3ac414473396f1bc6dceca  b8846454efb00449e4726335b3f610fa7526ece952866c6e0ce6965b84cc10a2  b8846454efb00449e4726335b3f610fa7526ece952866c6e0ce6965b84cc10a2  NO
+
+20 DRW-0018 rev3 record sha256=179073ed6cb07f858eb99e3191952a407765cf85b5ba7ac3620de60330b7094a bytes_len=18719 record_artifact_rev=3
+   working draft revision=4 parse_problems=[]
+   working draft drawing_hash(computed)=98fcdcaca8e9a0e5fd2d597b8c54ed368c9ab34e1df7a5dc16ea8c7346269662
+
+23 DRW-0020 rev1 record sha256=7ac6a3a62c49d84781fa7d6990fe438cd3d763da43f15e5f511e61581c4bb174 bytes_len=108915 record_artifact_rev=1
+   working draft revision=2 parse_problems=[]
+   working draft drawing_hash(computed)=b0fbcd5f0cdf004b33d9ade6aa5a711ea6144b8add95e288040b87271a3daf82
+
+24 DRW-0021 rev1 record sha256=77225459f5ddd5e035fc07afd7893debe7daf072af1dc6190a63e9fca30a204b bytes_len=93852 record_artifact_rev=1
+   working draft revision=2 parse_problems=[]
+   working draft drawing_hash(computed)=d253d48a141104210125149e847d5387ed54c9ce445becc4968cbe40b2417a4a
+
+
+注：本文件是 02:28 的现场（督导修正 reviews/REVIEW-DEBT.json 之前）。02:31 该文件 items[23]/[24] 的 artifact.hash 已由督导侧改为注册值 89312655… / b8846454…；修正后 check exit 0，见 01-check-after.txt 与 02-check-after.json。

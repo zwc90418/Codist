@@ -1,0 +1,20 @@
+[
+  {
+    "code": "E_REVIEW_DEBT_UNCONSUMED",
+    "severity": "block",
+    "path": "/items/20",
+    "message": "@2 记录绑定的 sha256=179073ed6cb07f858eb99e3191952a407765cf85b5ba7ac3620de60330b7094a 与注册工作稿 drawings/DRW-0018.md 的字节 3a37fc9009ea0d2e2f509455ba7cdde4a9105cf0934925c9724d8892c41ba638 不符；@2 记录绑定的 bytes_len=18719 与注册工作稿的 27949 不符；图纸工作稿的 drawing_hash 与注册事件不符：工作稿不是该注册版本的内容"
+  },
+  {
+    "code": "E_REVIEW_DEBT_UNCONSUMED",
+    "severity": "block",
+    "path": "/items/23",
+    "message": "@2 记录绑定的 sha256=7ac6a3a62c49d84781fa7d6990fe438cd3d763da43f15e5f511e61581c4bb174 与注册工作稿 drawings/DRW-0020.md 的字节 c28fccac9f649a9dd0f61c375f7883bd881eed99bd282162b8a19588ff7f067e 不符；@2 记录绑定的 bytes_len=108915 与注册工作稿的 110816 不符；图纸工作稿的 drawing_hash 与注册事件不符：工作稿不是该注册版本的内容"
+  },
+  {
+    "code": "E_REVIEW_DEBT_UNCONSUMED",
+    "severity": "block",
+    "path": "/items/24",
+    "message": "@2 记录绑定的 sha256=77225459f5ddd5e035fc07afd7893debe7daf072af1dc6190a63e9fca30a204b 与注册工作稿 drawings/DRW-0021.md 的字节 3261620b034028e5f1542ab4aa5ed2d55c1beb98382a595aec6f483b9fe53fb0 不符；@2 记录绑定的 bytes_len=93852 与注册工作稿的 96345 不符；图纸工作稿的 drawing_hash 与注册事件不符：工作稿不是该注册版本的内容"
+  }
+]

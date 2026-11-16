@@ -42,10 +42,25 @@ M1–M3 注册的 12 张图纸与 ARCH 从未过评审（只有 ``PRD-0001`` rev
 已注册**历史版本**的补审记录不能复用注册门（注册门只接受当前最新版本的 pin），
 因此这里把它定义成独立的记录类别，用独立判据消费（HIST-P2-01）：
 
-- 若 ``reviews/<id>.rev<n>.review.json`` 是 ``codist/review@2``：必须绑定该版本
-  **注册快照的字节**、``pins`` 必须是该 ``(id,rev)`` **注册事件**里的上游 pin
-  （不是最新 pin）、``coverage`` 必须覆盖该版本注册事件的 scope，且结论必须是
-  ``pass`` / ``pass-with-notes``；任一条不成立 → ``E_REVIEW_DEBT_UNCONSUMED``。
+- 若 ``reviews/<id>.rev<n>.review.json`` 是 ``codist/review@2``：判定分三种绑定状态
+  （HIST-P2-02）：
+
+  - ``verified``：工作稿**仍停在该 revision**。记录必须绑定该版本**注册快照的
+    字节**（drawing 是 ``drawings/<id>.md`` 工作稿字节；arch/prd 是快照字节），
+    ``pins`` 必须是该 ``(id,rev)`` **注册事件**里的上游 pin、``coverage`` 必须覆盖
+    该版本注册事件的 scope，结论必须是 ``pass`` / ``pass-with-notes`` / ``fail``；
+    任一条不成立 → ``E_REVIEW_DEBT_UNCONSUMED``。
+  - ``superseded``：``drawing`` 工作稿已升到**更高 revision**（旧字节不可能再等于
+    记录绑定的字节）。此时降级为「注册快照 + 债务条目记录的机器块哈希」：
+    ① 该 ``(id,rev)`` 的 ``drawing.validated`` 事件存在且 ``payload.drawing_hash``
+    等于条目的 ``artifact.hash``；② 记录 ``input.artifact.rev`` 等于条目 rev；
+    ③ 记录 ``coverage`` 覆盖注册快照（``drawings/<id>.rev<n>.json``）的 scope
+    （全部 traces 的 REQ/AC + 注册事件 ``task_ids``）；④ 结论在闭集内；
+    ⑤ 记录的 ``input.artifact.sha256`` / ``bytes_len`` 存在且形状合法。
+    **字节一致性不再声称已核**；任一条不成立仍是 ``E_REVIEW_DEBT_UNCONSUMED``。
+  - ``unconsumed``：上面两条都不成立（工作稿 revision 读不出、低于条目 revision、
+    哈希不符、coverage 缺项等）→ 仍报 ``E_REVIEW_DEBT_UNCONSUMED``（fail-closed）。
+
 - 若没有 @2 记录：``reason`` 里必须至少有一个真实存在的 ``reviews/`` 或
   ``dispatch/`` 证据路径，否则同样是 ``E_REVIEW_DEBT_UNCONSUMED``。
 - ``status:"placeholder"`` 必须指向一份合法 ``codist/placeholder@1``；
@@ -62,6 +77,7 @@ import json
 import os
 import re
 import sys
+from collections import Counter
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Iterable, Mapping
@@ -86,6 +102,14 @@ RETRO_CODE = "E_REVIEW_DEBT_UNCONSUMED"
 #: 补审记录证明“已评审”，不证明“通过”：三个合法结论都消费债务条目。
 #: **唯一来源**是 :data:`codist.review_schema.CONCLUSIONS`。
 REVIEWED_CONCLUSIONS = frozenset(review_schema.CONCLUSIONS)
+#: 补审绑定状态（HIST-P2-02）。``verified`` 是原有字节强绑定；``superseded`` 是
+#: 工作稿已升版后「注册快照 + 条目机器块哈希」的降级绑定；``unconsumed`` 表示两条
+#: 都不成立，仍是阻塞。**降级只降字节一致性，不降 fail-closed**。
+BINDING_VERIFIED = "verified"
+BINDING_SUPERSEDED = "superseded"
+BINDING_UNCONSUMED = "unconsumed"
+#: 有效消费债务的两种绑定；``unconsumed`` 永远不是合法消费结果。
+BINDINGS = (BINDING_VERIFIED, BINDING_SUPERSEDED)
 #: 已注册快照的路径约定（HIST-P2-01 的判据 ①）。
 SNAPSHOT_LAYOUT = {
     "arch": ("arch", ".md"),
@@ -357,6 +381,96 @@ def _read_object(path: Path) -> dict[str, Any] | None:
     except (OSError, ValueError, UnicodeError):
         return None
     return data if isinstance(data, dict) else None
+
+
+def _is_sha256(value: Any) -> bool:
+    """64 位小写十六进制；补审的块哈希/字节哈希都只认这一种形状。"""
+    return (
+        isinstance(value, str) and len(value) == 64
+        and all(char in "0123456789abcdef" for char in value)
+    )
+
+
+def _working_drawing(
+    root: str | Path, drawing_id: str,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """当前工作稿 ``drawings/<id>.md`` 的机器块；读不出返回 ``(None, 原因)``。"""
+    path = Path(root) / "drawings" / f"{drawing_id}.md"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return None, f"工作稿 {path.name} 读不出"
+    block, problems = parse_drawing(text)
+    if block is None or problems:
+        return None, f"工作稿 {path.name} 的机器块读不出/解析不了"
+    return block, None
+
+
+def _item_revision(item: Mapping[str, Any]) -> int | None:
+    artifact = item.get("artifact")
+    revision = artifact.get("rev") if isinstance(artifact, Mapping) else None
+    if not isinstance(revision, int) or isinstance(revision, bool) or revision < 1:
+        return None
+    return revision
+
+
+def _binding_mode(root: str | Path, item: Mapping[str, Any]) -> str:
+    """该条目应走哪种字节绑定：``verified`` / ``superseded`` / ``unconsumed``。
+
+    - 只有 ``drawing`` 有「工作稿升版」这回事；arch/prd 本来就绑不可变快照，恒为
+      ``verified``。
+    - 工作稿 revision 等于条目 rev → 仍可做原来的字节强绑定。
+    - 工作稿 revision 更高 → 旧字节已不可得，改按注册快照 + 条目块哈希判定。
+    - 读不出、低于条目 rev、形状不成立 → 判不了，按 ``unconsumed`` 拒绝（fail-closed）。
+    """
+    artifact = item.get("artifact")
+    if not isinstance(artifact, Mapping):
+        return BINDING_UNCONSUMED
+    kind, drawing_id = artifact.get("kind"), artifact.get("id")
+    revision = _item_revision(item)
+    if revision is None or not isinstance(drawing_id, str) or not drawing_id:
+        return BINDING_UNCONSUMED
+    if kind != "drawing":
+        return BINDING_VERIFIED
+    block, _problem = _working_drawing(root, drawing_id)
+    if block is None:
+        return BINDING_UNCONSUMED
+    if block.get("drawing_id") != drawing_id:
+        return BINDING_UNCONSUMED
+    current = block.get("revision")
+    if (
+        not isinstance(current, int) or isinstance(current, bool)
+        or current < 1
+    ):
+        return BINDING_UNCONSUMED
+    if current == revision:
+        return BINDING_VERIFIED
+    if current > revision:
+        return BINDING_SUPERSEDED
+    return BINDING_UNCONSUMED
+
+
+def _binding_problem(root: str | Path, item: Mapping[str, Any]) -> str:
+    """``unconsumed`` 的可读理由；说明卡在工作稿的哪一版、哪条规则上。"""
+    artifact = item.get("artifact") if isinstance(item.get("artifact"), Mapping) else {}
+    drawing_id = artifact.get("id")
+    revision = _item_revision(item)
+    if not isinstance(drawing_id, str) or revision is None:
+        return "债务条目 artifact 形状不成立：补审绑定判不了（fail-closed）"
+    block, problem = _working_drawing(root, drawing_id)
+    if block is None:
+        return f"补审绑定判不了：{problem}（fail-closed）"
+    if block.get("drawing_id") != drawing_id:
+        return (
+            f"工作稿 drawings/{drawing_id}.md 的 drawing_id="
+            f"{block.get('drawing_id')!r} 与债务条目 {drawing_id!r} 不符："
+            "补审绑定不成立"
+        )
+    current = block.get("revision")
+    return (
+        f"工作稿 {drawing_id} 的 revision={current!r} 与债务条目 rev{revision} "
+        "既不相等（verified）也不更高（superseded）：补审绑定不成立"
+    )
 
 
 def _event_index(root: str | Path) -> dict[tuple[str, str, int], dict[str, Any]] | None:
@@ -735,14 +849,75 @@ def _has_evidence_path(
     return False
 
 
+def _superseded_binding_problems(
+    item: Mapping[str, Any],
+    record: Mapping[str, Any],
+    payload: Mapping[str, Any] | None,
+) -> list[str]:
+    """``superseded`` 的字节降级判据（HIST-P2-02 ①/⑤）。
+
+    工作稿已升版，旧字节不可得，所以**不再**拿记录的 sha256 去比当前工作稿；
+    改为要求「条目的机器块哈希 == 该 (id,rev) 注册事件的 drawing_hash」，并要求
+    记录仍带形状合法的字节绑定凭据（sha256 / bytes_len）。这里不核快照本身：
+    注册快照的存在性、drawing_hash、json_hash 由 :func:`_retro_scope` 核。
+    """
+    problems: list[str] = []
+    artifact = item.get("artifact") or {}
+    expected_digest = artifact.get("hash")
+    if not _is_sha256(expected_digest):
+        problems.append(
+            f"债务条目 artifact.hash={expected_digest!r} 不是 64 位小写十六进制："
+            "superseded 的块哈希绑定不可核"
+        )
+    if payload is None:
+        problems.append(
+            "找不到该 (kind,id,rev) 的 drawing.validated 注册事件："
+            "superseded 的块哈希绑定不可核"
+        )
+    else:
+        event_digest = payload.get("drawing_hash")
+        if not isinstance(event_digest, str):
+            problems.append("注册事件缺 drawing_hash：superseded 的块哈希绑定不可核")
+        elif _is_sha256(expected_digest) and event_digest != expected_digest:
+            problems.append(
+                f"注册事件 drawing_hash={event_digest} 与债务条目 artifact.hash="
+                f"{expected_digest} 不符：条目指向的不是该注册版本"
+            )
+    input_value = record.get("input")
+    declared = input_value.get("artifact") if isinstance(input_value, Mapping) else None
+    if isinstance(declared, Mapping):
+        if not _is_sha256(declared.get("sha256")):
+            problems.append(
+                "superseded 记录缺合法 input.artifact.sha256（64 位小写十六进制）："
+                "字节绑定形状不成立"
+            )
+        bytes_len = declared.get("bytes_len")
+        if (
+            not isinstance(bytes_len, int) or isinstance(bytes_len, bool)
+            or bytes_len < 1
+        ):
+            problems.append(
+                "superseded 记录缺合法 input.artifact.bytes_len（正整数）："
+                "字节绑定形状不成立"
+            )
+    return problems
+
+
 def _retro_record_problems(
     root: str | Path,
     item: Mapping[str, Any],
     record: Mapping[str, Any],
     payload: Mapping[str, Any] | None,
     index: Mapping[tuple[str, str, int], dict[str, Any]] | None,
+    *,
+    binding: str = BINDING_VERIFIED,
 ) -> list[str]:
-    """@2 补审记录的四条判据；返回空表 = 这份记录消费了该债务。"""
+    """@2 补审记录的判据；返回空表 = 这份记录消费了该债务。
+
+    ``binding`` 决定字节判据走哪条路：``verified`` 仍比工作稿/快照字节；
+    ``superseded`` 只比条目块哈希与注册事件、并要求字节凭据形状合法；
+    ``unconsumed`` 不再做字节判据（调用方已加拒绝理由）。
+    """
     artifact = item.get("artifact") or {}
     kind = str(artifact.get("kind", ""))
     artifact_id = str(artifact.get("id", ""))
@@ -763,58 +938,70 @@ def _retro_record_problems(
     ]
     if mismatch:
         problems.append(f"@2 记录的 input.artifact 与债务条目的 {mismatch} 不一致")
-    path = artifact_bytes_path(root, kind, artifact_id, revision)
-    label = "注册工作稿" if kind == "drawing" else "注册快照"
-    if path is not None:
-        try:
-            raw = path.read_bytes()
-        except OSError:
-            raw = None
-        if raw is None:
-            problems.append(f"{label} {path.as_posix()} 读不出：判不了字节绑定")
-        else:
-            digest = sha256_hex(raw)
-            if declared.get("sha256") != digest:
-                problems.append(
-                    f"@2 记录绑定的 sha256={declared.get('sha256')} 与{label} "
-                    f"{path.as_posix()} 的字节 {digest} 不符"
-                )
-            if isinstance(declared.get("bytes_len"), int) and declared["bytes_len"] != len(raw):
-                problems.append(
-                    f"@2 记录绑定的 bytes_len={declared['bytes_len']} 与{label}的 "
-                    f"{len(raw)} 不符"
-                )
-            if kind == "arch":
-                event_digest = None
-                if isinstance(payload, Mapping):
-                    snapshot = payload.get("snapshot")
-                    if isinstance(snapshot, Mapping) and isinstance(snapshot.get("sha256"), str):
-                        event_digest = snapshot["sha256"]
-                if isinstance(event_digest, str) and event_digest != digest:
+    if binding == BINDING_SUPERSEDED:
+        problems.extend(_superseded_binding_problems(item, record, payload))
+    elif binding == BINDING_VERIFIED:
+        path = artifact_bytes_path(root, kind, artifact_id, revision)
+        label = "注册工作稿" if kind == "drawing" else "注册快照"
+        if path is not None:
+            try:
+                raw = path.read_bytes()
+            except OSError:
+                raw = None
+            if raw is None:
+                problems.append(f"{label} {path.as_posix()} 读不出：判不了字节绑定")
+            else:
+                digest = sha256_hex(raw)
+                if declared.get("sha256") != digest:
                     problems.append(
-                        f"注册事件的快照哈希 {event_digest} 与盘上 {digest} 不符："
-                        "注册事实与快照不是同一份"
+                        f"@2 记录绑定的 sha256={declared.get('sha256')} 与{label} "
+                        f"{path.as_posix()} 的字节 {digest} 不符"
                     )
-            elif kind == "drawing":
-                try:
-                    text = raw.decode("utf-8")
-                except UnicodeError:
-                    text = ""
-                block, drawing_problems = parse_drawing(text)
-                if block is None or drawing_problems:
-                    problems.append("图纸工作稿的机器块读不出/解析不了：内容哈希不可核")
-                else:
-                    content = compute_drawing_hash({
-                        key: value for key, value in block.items() if key != "drawing_hash"
-                    })
-                    expected_content = payload.get("drawing_hash") if payload else None
-                    if not isinstance(expected_content, str):
-                        problems.append("图纸注册事件缺 drawing_hash：内容哈希不可核")
-                    elif content != expected_content:
+                if (
+                    isinstance(declared.get("bytes_len"), int)
+                    and declared["bytes_len"] != len(raw)
+                ):
+                    problems.append(
+                        f"@2 记录绑定的 bytes_len={declared['bytes_len']} 与{label}的 "
+                        f"{len(raw)} 不符"
+                    )
+                if kind == "arch":
+                    event_digest = None
+                    if isinstance(payload, Mapping):
+                        snapshot = payload.get("snapshot")
+                        if (
+                            isinstance(snapshot, Mapping)
+                            and isinstance(snapshot.get("sha256"), str)
+                        ):
+                            event_digest = snapshot["sha256"]
+                    if isinstance(event_digest, str) and event_digest != digest:
                         problems.append(
-                            "图纸工作稿的 drawing_hash 与注册事件不符："
-                            "工作稿不是该注册版本的内容"
+                            f"注册事件的快照哈希 {event_digest} 与盘上 {digest} 不符："
+                            "注册事实与快照不是同一份"
                         )
+                elif kind == "drawing":
+                    try:
+                        text = raw.decode("utf-8")
+                    except UnicodeError:
+                        text = ""
+                    block, drawing_problems = parse_drawing(text)
+                    if block is None or drawing_problems:
+                        problems.append(
+                            "图纸工作稿的机器块读不出/解析不了：内容哈希不可核"
+                        )
+                    else:
+                        content = compute_drawing_hash({
+                            key: value for key, value in block.items()
+                            if key != "drawing_hash"
+                        })
+                        expected_content = payload.get("drawing_hash") if payload else None
+                        if not isinstance(expected_content, str):
+                            problems.append("图纸注册事件缺 drawing_hash：内容哈希不可核")
+                        elif content != expected_content:
+                            problems.append(
+                                "图纸工作稿的 drawing_hash 与注册事件不符："
+                                "工作稿不是该注册版本的内容"
+                            )
     if payload is None:
         problems.append("找不到该 (kind,id,rev) 的注册事件：判不了上游 pin 与 scope")
     else:
@@ -838,9 +1025,16 @@ def _retro_debt_findings(
     item: Mapping[str, Any],
     path: str,
     cache: dict[str, Any],
-) -> list[dict[str, str]]:
-    """一条 REVIEW-DEBT 的补审判定；返回 ``[]`` 或一条 ``E_REVIEW_DEBT_UNCONSUMED``。"""
-    artifact = item.get("artifact") or {}
+) -> tuple[list[dict[str, str]], str | None]:
+    """一条 REVIEW-DEBT 的补审判定。
+
+    返回 ``(findings, binding)``：``binding`` 是该条目的**有效**绑定结果
+    （``verified`` / ``superseded`` / ``unconsumed``）；没有 @2 记录的条目返回
+    ``None``（走占位或 prose 证据类别，不参与字节绑定判定）。
+    """
+    artifact = item.get("artifact")
+    if not isinstance(artifact, Mapping):
+        return [], None
     kind = artifact.get("kind")
     artifact_id = artifact.get("id")
     revision = artifact.get("rev")
@@ -849,7 +1043,7 @@ def _retro_debt_findings(
         or not isinstance(artifact_id, str)
         or not isinstance(revision, int) or isinstance(revision, bool)
     ):
-        return []
+        return [], None
     problems: list[str] = []
     record_path = Path(root) / "reviews" / f"{artifact_id}.rev{revision}.review.json"
     record = _read_object(record_path)
@@ -863,15 +1057,21 @@ def _retro_debt_findings(
     placeholder = _read_object(
         Path(root) / "reviews" / f"{artifact_id}.rev{revision}.placeholder.json"
     )
+    binding: str | None = None
     if is_two:
         assert isinstance(record, dict)
+        binding = _binding_mode(root, item)
         index = _cached_event_index(root, cache)
         if index is None:
             problems.append("账本不可读/不可验证：判不了注册事件里的 pin 与 scope")
             payload = None
         else:
             payload = index.get((kind, artifact_id, revision))
-        problems.extend(_retro_record_problems(root, item, record, payload, index))
+        if binding == BINDING_UNCONSUMED:
+            problems.append(_binding_problem(root, item))
+        problems.extend(_retro_record_problems(
+            root, item, record, payload, index, binding=binding,
+        ))
     if item.get("status") == "placeholder":
         problems.extend(_placeholder_problems(root, item))
     if not is_two:
@@ -890,8 +1090,47 @@ def _retro_debt_findings(
                     "reviews/ 或 dispatch/ 证据路径"
                 )
     if not problems:
-        return []
-    return [finding(RETRO_CODE, path, "；".join(dict.fromkeys(problems)))]
+        return [], binding
+    return (
+        [finding(RETRO_CODE, path, "；".join(dict.fromkeys(problems)))],
+        BINDING_UNCONSUMED if is_two else None,
+    )
+
+
+def binding_of(
+    root: str | Path,
+    item: Mapping[str, Any],
+    *,
+    cache: dict[str, Any] | None = None,
+) -> str | None:
+    """单个债务条目的有效补审绑定；没有 @2 记录返回 ``None``。
+
+    这是 ``--json`` 里 ``binding`` 字段的唯一来源：``verified`` / ``superseded``
+    是消费了债务的两种绑定，``unconsumed`` 是拒绝（fail-closed）。
+    """
+    findings, binding = _retro_debt_findings(
+        root, item, "/", cache if cache is not None else {},
+    )
+    return binding
+
+
+def binding_report(root: str | Path) -> dict[int, str]:
+    """``items`` 下标 → 有效绑定；只包含有 @2 记录的条目（按原顺序确定）。"""
+    document = load(root)
+    items = document.get("items") if isinstance(document, dict) else None
+    if not isinstance(items, list):
+        return {}
+    cache: dict[str, Any] = {}
+    report: dict[int, str] = {}
+    for index, item in enumerate(items):
+        if not isinstance(item, dict):
+            continue
+        _findings, binding = _retro_debt_findings(
+            root, item, f"/items/{index}", cache,
+        )
+        if binding is not None:
+            report[index] = binding
+    return report
 
 
 def _parse_date(value: Any) -> bool:
@@ -981,7 +1220,8 @@ def validate(
             continue
         covered[kind].add(artifact_id)
         if retro:
-            findings.extend(_retro_debt_findings(root, item, path, cache))
+            retro_findings, _binding = _retro_debt_findings(root, item, path, cache)
+            findings.extend(retro_findings)
     for kind in ("prd", "arch"):
         if not covered[kind]:
             findings.append(finding(
@@ -1676,17 +1916,14 @@ def legacy_debt_problems(root: str | Path) -> list[dict[str, str]]:
     return problems
 
 
-def _rows_for_cli(root: str | Path) -> Iterable[dict[str, Any]]:
-    for row in sorted(
-        rows(root),
-        key=lambda item: (
-            str((item.get("artifact") or {}).get("kind")),
-            str((item.get("artifact") or {}).get("id")),
-            int((item.get("artifact") or {}).get("rev") or 0),
-        ),
-    ):
+def _rows_for_cli(root: str | Path) -> list[dict[str, Any]]:
+    """``list`` 的行：``binding`` 是 ``verified``/``superseded``/``unconsumed``，
+    没有 @2 记录的条目为 ``None``（它们走占位或 prose 证据类别）。"""
+    table: list[dict[str, Any]] = []
+    cache: dict[str, Any] = {}
+    for row in rows(root):
         artifact = row.get("artifact") or {}
-        yield {
+        table.append({
             "kind": artifact.get("kind"),
             "id": artifact.get("id"),
             "rev": artifact.get("rev"),
@@ -1694,7 +1931,22 @@ def _rows_for_cli(root: str | Path) -> Iterable[dict[str, Any]]:
             "owner": row.get("owner"),
             "due": row.get("due"),
             "milestone": row.get("target_milestone"),
-        }
+            "binding": binding_of(root, row, cache=cache),
+        })
+    table.sort(key=lambda item: (
+        str(item.get("kind")), str(item.get("id")), int(item.get("rev") or 0),
+    ))
+    return table
+
+
+def _binding_summary(root: str | Path) -> str:
+    """人读的一行补审绑定摘要；只统计有 @2 记录的条目。"""
+    counts = Counter(binding_report(root).values())
+    return (
+        f"补审绑定：verified {counts.get(BINDING_VERIFIED, 0)} 条、"
+        f"superseded {counts.get(BINDING_SUPERSEDED, 0)} 条、"
+        f"unconsumed {counts.get(BINDING_UNCONSUMED, 0)} 条"
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1709,14 +1961,16 @@ def main(argv: list[str] | None = None) -> int:
     except (AttributeError, ValueError):
         pass
     if args.command == "list":
-        table = list(_rows_for_cli(args.root))
+        table = _rows_for_cli(args.root)
         if args.json:
             print(json.dumps(table, ensure_ascii=False, indent=2))
             return 0
         for row in table:
+            binding = row["binding"] if row["binding"] is not None else "-"
             print(f"{row['kind']}\t{row['id']}\trev{row['rev']}\t{row['status']}\t"
-                  f"{row['owner']}\t{row['due']}\t{row['milestone']}")
+                  f"{binding}\t{row['owner']}\t{row['due']}\t{row['milestone']}")
         print(f"共 {len(table)} 条，其中未清 {len(outstanding(args.root))} 条")
+        print(_binding_summary(args.root))
         return 0
     findings = check(args.root)
     if args.json:
@@ -1726,6 +1980,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{item['code']} {item['path']}: {item['message']}")
         if not findings:
             print(f"评审债务清单可用：{len(rows(args.root))} 条，未清 {len(outstanding(args.root))} 条")
+        print(_binding_summary(args.root))
     return 0 if not findings else 2
 
 

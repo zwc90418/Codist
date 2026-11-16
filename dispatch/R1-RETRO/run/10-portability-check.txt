@@ -1,0 +1,8 @@
+清理 6 处，冻结 74 处
+E_PORT_PATH run/00-check-0020-rev2.json:5 UNC path
+E_PORT_PATH run/00-check-0021-rev2.json:5 UNC path
+E_PORT_PATH run/01-check-0020-pre-dryrun.json:5 UNC path
+E_PORT_PATH run/02-check-0021-pre-dryrun.json:5 UNC path
+E_PORT_PATH run/05-dryrun-results.json:2 drive or absolute path
+E_PORT_PATH run/10-codex-0021-r2.md:5 drive or absolute path
+exit=2
