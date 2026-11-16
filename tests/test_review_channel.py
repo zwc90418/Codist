@@ -502,6 +502,167 @@ class Reuse(_TempFixture):
         self.assertFalse(typed["ok"], typed)
         self.assertEqual(typed["code"], "E_TYPE_MISMATCH")
 
+    def test_c3_code_review_via_unified_entry(self) -> None:
+        """AC-28/c3（F2）：经统一入口 `review run --type code` 复用同一配置与探针。
+
+        只比较直接调用 ``reuse()`` 的摘要不算接缝证明：这里真实走 ``review.main``
+        的 ``run``，分别跑 code 与 drawing 两轮，再逐项比较两份报告里的
+        ``channel.probe`` / ``channel.reuse`` 摘要。报告写在临时夹具副本里。
+        """
+        root = self.copy_fixture("reuse-config")
+        reports: dict[str, tuple[Path, dict]] = {}
+        for type_value in ("code", "drawing"):
+            before = set(_reports(root))
+            code, _out, err = _call([
+                "run", "--type", type_value, "--artifact", _artifact_arg(),
+                "--root", str(root),
+            ])
+            self.assertEqual(code, 0, err)
+            # 不按文件名排序取“最后一份”（内容哈希后缀不代表生成顺序）：
+            # 只认本轮新增的那一份，并核它的 type 头，避免两轮比较同一份报告。
+            added = set(_reports(root)) - before
+            self.assertEqual(len(added), 1, (type_value, sorted(added)))
+            path = added.pop()
+            self.assertIn(f"- type: {type_value}", path.read_text(encoding="utf-8"))
+            reports[type_value] = (path, _report_channel(path))
+        self.assertNotEqual(reports["code"][0], reports["drawing"][0])
+        code_report, drawing_report = reports["code"][1], reports["drawing"][1]
+        for left, right in (
+            (code_report["probe"], drawing_report["probe"]),
+            (code_report["reuse"], drawing_report["reuse"]),
+        ):
+            for key in ("config_sha256", "probe_sha256", "prompt_sha256"):
+                self.assertEqual(left[key], right[key])
+        self.assertIs(code_report["reuse"]["shared"], True)
+        self.assertIs(code_report["reuse"]["dedicated_config"], False)
+        self.assertIs(drawing_report["reuse"]["shared"], True)
+
+        # 没有 code 复用声明时，统一入口的代码评审必须拒绝（不许另写配置）。
+        temporary = self.copy_fixture("reuse-config")
+        (temporary / review_channel.REUSE_NAME).unlink()
+        code, _out, err = _call([
+            "run", "--type", "code", "--artifact", _artifact_arg(),
+            "--root", str(temporary),
+        ])
+        self.assertEqual(code, 2)
+        self.assertTrue(err.splitlines()[0].startswith("E_FIELD_MISSING: "), err)
+
+
+class TickEvidence(_TempFixture):
+    """F5：tick 证据必须从独立夹具副本出发，并证明“确实新增”与“第二次幂等”。"""
+
+    def test_c1_fresh_copy_tick_adds_request_then_is_idempotent(self) -> None:
+        root = self.copy_fixture("retry-due")
+        _reset_ledger(root)
+        records = _failed_records(root)
+        self.assertEqual(len(records), 1, records)
+        expected = review_channel.dispatch_review_id(
+            json.loads(records[0].read_text(encoding="utf-8"))
+        )
+        before = [
+            event for event in Ledger(root).verified_events()
+            if event["type"] == "review.requested"
+        ]
+        self.assertEqual(before, [])
+
+        code, out, err = _call([
+            "tick", "--root", str(root), "--at", "2026-11-14T11:00:00+08:00",
+        ])
+        self.assertEqual(code, 0, err)
+        self.assertIn("due=1", out)
+        self.assertIn("landed=1", out)
+        after = [
+            event for event in Ledger(root).verified_events()
+            if event["type"] == "review.requested"
+        ]
+        self.assertEqual(len(after), len(before) + 1, after)
+        self.assertEqual(after[-1]["payload"]["review_id"], expected)
+
+        # 第二次调用必须是幂等的：exit 0，但不新增第二条请求。
+        code, out, err = _call([
+            "tick", "--root", str(root), "--at", "2026-11-14T11:00:00+08:00",
+        ])
+        self.assertEqual(code, 0, err)
+        self.assertIn("due=0", out)
+        again = [
+            event for event in Ledger(root).verified_events()
+            if event["type"] == "review.requested"
+        ]
+        self.assertEqual(again, after)
+
+
+class Budget(_TempFixture):
+    """F3（REQ-19 / REQ-146）：单轮次数上限与重试预算的边界证据。
+
+    - 配置里的 ``budget.max_attempts`` / ``budget.max_wall_s`` 是**闭集**上限；
+    - 重试预算用尽后 ``backoff`` 不再给 ``due``，``probe`` 在调用传输之前就拒绝；
+    - 单轮尝试次数受 1–5 组闭集约束（≤5 < 6）。
+
+    单轮 **wall 上限的运行时拒绝** 由红探针
+    ``tests.review_channel.budget_probe`` 登记为待修合同（T02 repair），本类不冒充。
+    """
+
+    def test_c1_declared_budget_is_closed(self) -> None:
+        for key, value in (("max_attempts", 7), ("max_wall_s", 901)):
+            with self.subTest(key=key):
+                root = self.copy_fixture("ok")
+                data = json.loads(
+                    (root / review_channel.CONFIG_NAME).read_text(encoding="utf-8")
+                )
+                data.setdefault("budget", {})[key] = value
+                _write_json(root / review_channel.CONFIG_NAME, data)
+                refused = _reuse(root)
+                self.assertFalse(refused["ok"], refused)
+                self.assertEqual(refused["code"], "E_FIELD_OUT_OF_RANGE")
+                self.assertIn("budget", refused["message"])
+
+        root = self.copy_fixture("ok")
+        data = json.loads(
+            (root / review_channel.CONFIG_NAME).read_text(encoding="utf-8")
+        )
+        data["budget"] = {"max_attempts": 6, "max_wall_s": 900}
+        _write_json(root / review_channel.CONFIG_NAME, data)
+        self.assertTrue(_reuse(root)["ok"])
+
+    def test_c2_exhausted_retry_budget_stops_before_transport(self) -> None:
+        root = self.copy_fixture("retry-due")
+        _reset_ledger(root)
+        record_path = _failed_records(root)[0]
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        record["attempt"] = 4
+        _write_json(record_path, record)
+        with mock.patch.object(
+            review_channel, "_invoke_transport",
+            side_effect=AssertionError("预算用尽后不得再调用传输"),
+        ) as transport:
+            refused = _probe(root)
+        self.assertFalse(refused["ok"], refused)
+        self.assertEqual(refused["code"], "E_FIELD_OUT_OF_RANGE")
+        self.assertIn("用尽", refused["message"])
+        transport.assert_not_called()
+
+        due = review_channel.backoff(root=str(root), at="2026-11-14T18:00:00+08:00")
+        self.assertTrue(due["ok"], due)
+        self.assertEqual(due["payload"]["due"], [])
+        self.assertEqual(len(due["payload"]["exhausted"]), 1)
+
+    def test_c3_single_round_attempts_stay_below_six(self) -> None:
+        self.assertEqual((review_channel.MIN_GROUPS, review_channel.MAX_GROUPS), (1, 5))
+        self.assertEqual(review_channel.MAX_ATTEMPTS, 6)
+        self.assertLess(review_channel.MAX_GROUPS, review_channel.MAX_ATTEMPTS)
+        root = self.copy_fixture("all-failed")
+        _reset_ledger(root)
+        with mock.patch.object(
+            review_channel, "_invoke_transport",
+            wraps=review_channel._invoke_transport,
+        ) as transport:
+            refused = _probe(root)
+        self.assertFalse(refused["ok"], refused)
+        self.assertEqual(refused["code"], "E_FIELD_MISSING")
+        payload = refused["payload"]
+        self.assertLessEqual(len(payload["attempts"]), review_channel.MAX_GROUPS)
+        self.assertEqual(transport.call_count, len(payload["attempts"]))
+
 
 class Negatives(_TempFixture):
     def test_cli_six_groups_first_line(self) -> None:

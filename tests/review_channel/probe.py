@@ -12,7 +12,11 @@
 from __future__ import annotations
 
 import hashlib
+import json
+import shutil
+import tempfile
 import unittest
+from pathlib import Path
 
 from codist import review_channel
 
@@ -43,6 +47,61 @@ class Probe(unittest.TestCase):
         self.fail(
             "test_c1_group_bounds 期待 review_channel#probe 拒绝 0 组与 6 组，"
             "探针尚未实现，AC-27/c1"
+        )
+
+    def test_c2_single_round_wall_budget(self) -> None:
+        """F3：单轮 900s wall 用尽后不得再探下一组（红合同，转绿归 T02 修复轮）。"""
+        script = Path(tempfile.mkdtemp(prefix="budget-probe-"))
+        self.addCleanup(shutil.rmtree, script, True)
+        root = script / "wall-budget"
+        shutil.copytree(FIXTURES / "all-failed", root)
+        config = json.loads(
+            (root / review_channel.CONFIG_NAME).read_text(encoding="utf-8")
+        )
+        template = config["channels"][0]
+        config["channels"] = []
+        for index in range(5):
+            channel = json.loads(json.dumps(template))
+            channel["name"] = f"c{index + 1}"
+            channel["priority"] = index + 1
+            channel["timeout_s"] = 900
+            channel["probe"] = {
+                "transport": "fixture",
+                "ok": False,
+                "latency_ms": 900_000,
+                "reason": "probe_timeout",
+            }
+            config["channels"].append(channel)
+        config["budget"] = {"max_attempts": 6, "max_wall_s": 900}
+        (root / review_channel.CONFIG_NAME).write_text(
+            json.dumps(config, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        (root / review_channel.CLOCK_NAME).write_text(
+            json.dumps(
+                {"schema": review_channel.CLOCK_SCHEMA,
+                 "at": "2026-11-14T10:00:00+08:00"},
+                ensure_ascii=False, indent=2, sort_keys=True,
+            ) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        result = review_channel.probe(
+            root=str(root), type="drawing", artifact=ARTIFACT,
+            artifact_hash=ARTIFACT_HASH,
+        )
+        self.assertFalse(result["ok"], result)
+        attempts = (result.get("payload") or {}).get("attempts") or []
+        self.assertEqual(review_channel.MAX_WALL_S, 900)
+        self.assertLessEqual(
+            len(attempts), 1,
+            f"单轮 wall 预算 900s 用尽后仍尝试了 {len(attempts)} 组："
+            "review_channel#probe 未执行 budget.max_wall_s",
+        )
+        self.fail(
+            "test_c2_single_round_wall_budget 期待 review_channel#probe 在单轮 "
+            "900s 用尽后不再发起下一次探针，AC-28/c1；当前只校验配置、不执行预算"
         )
 
 

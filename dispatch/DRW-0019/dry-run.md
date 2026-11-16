@@ -89,3 +89,75 @@ rev1 / rev2 的事件与占位都保留。
 | 4 | 已登记（rev4）：`E_IMPACT_HOLD` 预期仍在，注册按 `amend --no-strict` 的既有口径；不绕过 grant |
 | 5 | 已登记（rev4）：负例按已登记码绑定，`E_PROGRESS_STALE`/`E_SKILL_DRIFT`/`E_RULE_STALE` 未登记写进 report，不新造码 |
 | 6 | 已登记（rev4）：占位已落 `reviews/DRW-0019.rev4.placeholder.json`，注册由 `amend --of 3` 完成 |
+
+## rev5 干跑（2026-11-17，补审 5 条 findings 后）
+
+本段绑定 **rev5** 与 `drawing_hash` 前 8 位 **`9deb2cf7`**
+（全值 `9deb2cf71b5fceed452bc1ea7c5e9a0d28b15dcb32cca132517376aae1bccebf`）。
+干跑在 **`%TEMP%\codist-rev5-dryrun` 的仓库副本**里逐任务逐步骤执行；真仓库不跑
+任何会写夹具的命令（C-07/C-08 会写 `tests/fixtures/review-channel/*/reviews/` 与
+夹具账本，只在副本里发生）。`{python}` 按当前解释器展开。
+
+### 逐步骤 cmd / exit / 摘要
+
+| 任务 | 步骤 | cmd | 期望 exit | 实际 exit | 一致 | 首行 / 摘要 |
+|---|---|---|---|---|---|---|
+| T01 | C-01 | `{python} -m unittest tests.review_debt.open_p2.Probe.test_c1_list_open` | 1 | 1 | OK | F |
+| T01 | C-02 | `{python} -m unittest tests.test_findings.P2Debt` | 0 | 0 | OK | .......... |
+| T01 | C-03 | `{python} -m codist.findings --severity p2 --open` | 0 | 0 | OK | p2 共 0 条（只含未关闭） |
+| T01 | C-04 | `{python} -m unittest tests.test_review_policy.ReviewPrompt` | 0 | 0 | OK | .. |
+| T01 | C-05 | `{python} -m unittest tests.review_debt.closure_gate.Probe.test_c1_p2_open_rejected` | 1 | 1 | OK | F |
+| T01 | C-06 | `{python} -m unittest tests.test_review_closure` | 0 | 0 | OK | ........... |
+| T01 | C-07 | `{python} -m codist.closure check --milestone M6 --root tests/fixtures/review/p2-debt/closed` | 0 | 0 | OK | M6 判据：L0 1 REQ / 1 AC；L1 1 任务证据 / 1 AC 证据 |
+| T02 | C-01 | `{python} -m unittest tests.review_channel.probe.Probe.test_c1_group_bounds` | 1 | 1 | OK | F |
+| T02 | C-02 | `{python} -m unittest tests.test_review_channel.Channel` | 0 | 0 | OK | ..... |
+| T02 | C-03 | `{python} -m unittest tests.review_channel.reuse.Probe.test_c1_reuse_digest` | 1 | 1 | OK | F |
+| T02 | C-04 | `{python} -m unittest tests.test_review_channel.Reuse` | 0 | 0 | OK | .. |
+| T02 | C-05 | `{python} -m unittest tests.review_channel.backoff.Probe.test_c1_retry_after` | 1 | 1 | OK | F |
+| T02 | C-06 | `{python} -m unittest tests.test_review_channel.Backoff` | 0 | 0 | OK | .... |
+| T02 | C-07 | `{python} -m codist.review run --type drawing --artifact tests/fixtures/review-channel/drawing.md --root tests/fixtures/review-channel/ok` | 0 | 0 | OK | review run: type=drawing … report=drawing.*.report.md |
+| T02 | C-08 | `{python} -m codist.review tick --root tests/fixtures/review-channel/retry-due` | 0 | 0 | OK | review tick: … due=1 landed=1 ledger=present |
+| T02 | C-09 | `{python} -m unittest tests.test_review_channel.Reuse.test_c3_code_review_via_unified_entry` | 0 | 0 | OK | . |
+| T02 | C-10 | `{python} -m unittest tests.test_review_channel.Negatives` | 0 | 0 | OK | .................. |
+| T02 | C-11 | `{python} -m unittest tests.test_review_channel.TickEvidence` | 0 | 0 | OK | . |
+| T02 | C-12 | `{python} -m unittest tests.review_channel.probe.Probe.test_c2_single_round_wall_budget` | 1 | 1 | OK | F（red：wall 预算尚无执行点） |
+| T02 | C-13 | `{python} -m unittest tests.test_review_channel.Budget` | 0 | 0 | OK | ... |
+| T03 | C-01 | `{python} -m unittest tests.doctor.rules_check.Probe.test_c1_stale_version` | 1 | 1 | OK | F |
+| T03 | C-02 | `{python} -m unittest tests.test_rules_injection.RuleCheck` | 0 | 0 | OK | ......... |
+| T03 | C-03 | `{python} -m codist.rules check` | 0 | 0 | OK | 规则块状态: MISSING |
+| T03 | C-04 | `{python} -m unittest tests.test_rules_injection.RuleBlock` | 0 | 0 | OK | ............. |
+| T03 | C-05 | `{python} -m unittest tests.plan.check.Probe.test_c1_byte_equal` | 1 | 1 | OK | F |
+| T03 | C-06 | `{python} -m unittest tests.test_plan_report.ProgressReport` | 0 | 0 | OK | ....... |
+| T03 | C-07 | `{python} -m codist.plan --check` | 0 | 2 | **不一致** | E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致 |
+| T03 | C-08 | `{python} -m unittest tests.test_plan_report.StaleReport` | 0 | 0 | OK | .... |
+| T03 | C-09 | `{python} -m unittest tests.test_plan_report.ReportShape` | 0 | 0 | OK | ..... |
+| T03 | C-10 | `{python} -m unittest tests.doctor.skills_check.Probe.test_c1_skill_drift` | 1 | 1 | OK | F |
+| T03 | C-11 | `{python} -m unittest tests.test_skills_inventory` | 0 | 0 | OK | 63 tests OK |
+| T03 | C-12 | `{python} -m codist.doctor --skills` | 0 | 0 | OK | skills 清单（五片 + 一片路由…） |
+| T03 | C-13 | `{python} -m unittest tests.test_skills_inventory.SkillTeaching` | 0 | 0 | OK | ... |
+
+### 缺口与逐条处置
+
+编号在 rev5 内唯一；每条都有落点或明确顺延，没有“已读未处置”：
+
+| 编号 | 缺口 | 处置 |
+|---|---|---|
+| G-rev5-01 | T02 C-12 以 exit 1 退出：`review_channel.probe` 只校验 `budget` 配置，未执行单轮 900s wall 上限 | 已登记为 F3 的红合同（C-12 + `tests/review_channel/probe.py::test_c2`）；转绿归 T02 修复轮，本图与 `Budget` 都不声称 wall 半边已通过 |
+| G-rev5-02 | REQ-19 的 worker 侧重试预算「3 次 / 累计 90 分钟」不在本图 | 顺延到 M7 的 DRW-0020/DRW-0021；交接条件见 §7（同一配置、同一 `RETRY_AFTER`、同一返回结构，不复制常量），本图不写 M7 实现 |
+| G-rev5-03 | T03 C-07 `plan --check` exit 2（`E_PROGRESS_STALE`）：仓库 `docs/PROGRESS.md` 落后于派生结果 | 属仓库状态，不是 AC-42 产品失败：C-06 已证逐字节可复现，副本里 `plan --write` 后 `plan --check` 退出 0；本 worker 写集不含 `docs/`，不手改；督导在 rev5 注册后跑 `plan --write` 再以 C-07 收据收口 |
+| G-rev5-04 | T02 C-09 的 `--type code` 依赖 T07 的统一入口支持 `code`（PRD rev33 REQ-127） | 本轮实测支持（C-09 exit 0、C-04 两轮摘要相同）；若后续回归，停住并由 DRW-0016 repair，本图不代改 `review.py` |
+| G-rev5-05 | F1 只改了 `skills/codist-prd/SKILL.md`；评审片 / 督导片的同款措辞未改 | 本图允许写集只含 prd 片；教学合同已由 prd 片承载、C-13 对照进证据；review/supervisor 措辞顺延到 M7 的 skill 整理，不冒充已改 |
+| G-rev5-06 | C-08 的 CLI 仍以仓库相对路径 `tests/fixtures/review-channel/retry-due` 为 root；单独复跑会写夹具 | 证据只在副本根执行（本段即 `%TEMP%` 副本）；“请求确实新增 + 第二次幂等”由 C-11 的独立副本断言，不以 C-08 的 exit 0 冒充 |
+| G-rev5-07 | C-07/C-09 会在被评 root 的 `reviews/` 下落报告（副本里发生） | 真仓库不跑这两条；副本执行后只读摘要，不把副本产物回写仓库 |
+
+### 结论
+
+- 33 条步骤中 **32 条** 的 exit 与图内期望一致：**9 条 red** 按设计 exit 1，
+  **23 条 green** exit 0；另 1 条 green（T03 C-07）exit 2，见下条。
+- 唯一不一致是 G-rev5-03 的仓库状态（T03 C-07 `E_PROGRESS_STALE`）；已在上面给出
+  可执行处置，不手改 `docs/`、不改判据。
+- “red 按设计 exit 1”只表示红合同成立、失败原因与断言一致，**不表示该能力已实现**；
+  C-12 的 wall 预算仍未转绿。
+- 干跑没有向真仓库写任何夹具 / 账本 / `docs/PROGRESS.md`；所有写操作发生在
+  `%TEMP%\codist-rev5-dryrun` 副本内。
+- 本段绑定 rev5 与 `drawing_hash` 前 8 位 `9deb2cf7`；若图纸再改，本段必须重跑。

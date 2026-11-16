@@ -565,5 +565,55 @@ class SkillDrift(unittest.TestCase):
         self.assertIn("SKILL_DRIFT", _problem(command))
 
 
+#: F1（REQ-142/143）：skill 必须教到的六组教学内容；每组内的词都要出现。
+TEACHING_GROUPS: dict[str, tuple[str, ...]] = {
+    "submit_materials": ("草稿", "评审报告", "findings", "收据"),
+    "sign_authority": ("签署", "督导"),
+    "p2_handover": ("P2", "督导", "接收"),
+    "argue_unresolved": ("argue", "未裁决"),
+    "waive_authority": ("waive", "督导"),
+    "type_match": ("type", "worker_type"),
+}
+
+
+def _teaching_findings(text: str) -> list[str]:
+    """缺哪组教学内容；纯函数，供真实 skill 与反例夹具共用同一判据。"""
+    return [
+        name for name, terms in TEACHING_GROUPS.items()
+        if not all(term in text for term in terms)
+    ]
+
+
+class SkillTeaching(unittest.TestCase):
+    """F1：skill 交付必须对照现行的提交与权限合同（REQ-142/143）。
+
+    C-11/AC-47 原来只查片数、长度、契约引用与单片加载，查不出“从检查直接进注册”。
+    这里对 ``skills/codist-prd/SKILL.md`` 做教学内容对照，并用一份缺 P2/waive 的
+    反例夹具证明判据不是恒真。
+    """
+
+    def test_c1_real_prd_slice_teaches_submit_and_permissions(self) -> None:
+        text = (ROOT / "skills" / "codist-prd" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertEqual(_teaching_findings(text), [])
+        # 教学顺序：先提交四件，再签署，最后注册；不许从检查直接进注册。
+        submit = text.index("提交与权限合同")
+        register = text.index("{python} -m codist.prd register")
+        self.assertLess(submit, register)
+        self.assertNotIn("检查通过就注册", text)
+
+    def test_c2_missing_p2_and_waive_is_rejected(self) -> None:
+        broken = (FIXTURES / "teaching-missing" / "SKILL.md").read_text(encoding="utf-8")
+        missing = _teaching_findings(broken)
+        self.assertIn("p2_handover", missing)
+        self.assertIn("waive_authority", missing)
+        self.assertNotIn("submit_materials", missing)
+        self.assertNotIn("type_match", missing)
+
+    def test_c3_no_teaching_terms_at_all_is_rejected(self) -> None:
+        self.assertEqual(
+            sorted(_teaching_findings("")), sorted(TEACHING_GROUPS)
+        )
+
+
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

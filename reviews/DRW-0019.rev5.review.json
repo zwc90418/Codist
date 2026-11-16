@@ -1,0 +1,105 @@
+{
+  "schema": "codist/review@2",
+  "type": "drawing",
+  "mode": "delta",
+  "stage": "已完工",
+  "input": {
+    "artifact": {
+      "kind": "drawing",
+      "id": "DRW-0019",
+      "rev": 5,
+      "label": "M6 横切 AC：P0–P3 债务、通道探针、规则注入与进度报告",
+      "sha256": "26f69c70cd4a08fac4110e41d78c2782ac1dbd599e71b616f39fc6a481c88cce",
+      "bytes_len": 107810,
+      "path": "drawings/DRW-0019.md"
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 33,
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5"
+      },
+      {
+        "kind": "arch",
+        "id": "ARCH-0001",
+        "rev": 19,
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "arch/ARCH-0001.rev19.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "dispatch/A2-DRW-0019/codex-r1.md": "7546eac57be59a786911a85d5545ee01b693c0ef7c48e947e46b253ca7af37f2",
+      "dispatch/A2-DRW-0019/codex-r2.md": "37756364415202df79013a4d48393c5b2e766212f108b8e8b9257854dfd26127",
+      "dispatch/A2-DRW-0019/review-task-r1.md": "b9241ab2a0205224b1fcf4773e270dd623ec2e1cc4d075920b1b21c329b55a4f",
+      "dispatch/A2-DRW-0019/review-task-r2.md": "c00c4574e3050e3773d18c9ffd10073b69a3b728cd0ef1315776c077c29d6c57",
+      "dispatch/DRW-0019/dry-run.md": "341e4284a645e26342037fe6a77d07d52338bf2ac254e63c1358ba90232c8f02",
+      "drawings/DRW-0019.md": "26f69c70cd4a08fac4110e41d78c2782ac1dbd599e71b616f39fc6a481c88cce",
+      "prd/PRD-0001.md": "ea7a8fc25d0b3092e3106545f5501ebc1e5350d50a3ae52ee5156951bc458532",
+      "reviews/DRW-0019.rev4.review.json": "4e9af012c8cede644d8c7ba1ad2fabd6a48950d20c481e8f5f5f0b081906d0ea",
+      "skills/codist-prd/SKILL.md": "cf659de54ae2b9fb2032315f32461eb5f4a543eed1eacea4ef7b4f6661bc53ee",
+      "tests/fixtures/skills/teaching-missing/SKILL.md": "6acd9831f9c06f20ea949634466bfb1b533325f0d4ca076379c0d174770675ac",
+      "tests/review_channel/probe.py": "62689dcae24586ffad91a1bd8cdb476eeb98738b1692e189a0ed05bf4bf02b44",
+      "tests/test_review_channel.py": "e9a22973e09516071b8258d7fdd28842b327c4df979c61bef7e0382d6720d3aa",
+      "tests/test_skills_inventory.py": "ec7433d7bae5ab672695275b4b42b200cd20584b73d5ed63b36530a8f6164f4e"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-15",
+      "REQ-18",
+      "REQ-19",
+      "REQ-29",
+      "REQ-30",
+      "REQ-31",
+      "REQ-33",
+      "REQ-57"
+    ],
+    "ac_refs": [
+      "AC-22",
+      "AC-26",
+      "AC-27",
+      "AC-28",
+      "AC-40",
+      "AC-41",
+      "AC-42",
+      "AC-43",
+      "AC-46",
+      "AC-47",
+      "AC-48",
+      "AC-73"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03"
+    ]
+  },
+  "findings": [],
+  "exits": [
+    {
+      "cmd": "Get-Content dispatch/A2-DRW-0019/review-task-r1.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=\"high\" -s read-only -C <repo> -o dispatch/A2-DRW-0019/codex-r1.md -",
+      "exit": 0,
+      "out": "dispatch/A2-DRW-0019/codex-r1.md",
+      "result": "VERDICT: changes-requested; P0=0 P1=1 P2=2 P3=0",
+      "round": "r1"
+    },
+    {
+      "cmd": "Get-Content dispatch/A2-DRW-0019/review-task-r2.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=\"high\" -s read-only -C <repo> -o dispatch/A2-DRW-0019/codex-r2.md -",
+      "exit": 0,
+      "out": "dispatch/A2-DRW-0019/codex-r2.md",
+      "result": "VERDICT: pass; P0=0 P1=0 P2=0 P3=0",
+      "round": "r2"
+    }
+  ],
+  "conclusion": "pass-with-notes",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "role": "独立评审",
+    "independence_declared": true
+  },
+  "at": "2026-11-17T03:20:00+08:00",
+  "brief": "DRW-0019 rev5（drawing@7，M6）delta 只读评审：重钉 PRD rev33（133accf1…）与 ARCH rev19（9377c816…），confirmation 四键合规、drawing_hash 9deb2cf7… 重算一致。按 rev4 补审 5 条逐条修：F1 T03 C-13 SkillTeaching + prd skill 提交/权限教学 + 反例夹具；F2 经统一入口 review run --type code 的复用接缝（C-09）并删掉旧 type 闭集口径；F3 Budget 绿半边（配置闭集、重试耗尽、次数≤5）+ C-12 wall 上限红合同并顺延 M7 DRW-0020/0021；F4 C-10 Negatives 进证据；F5 TickEvidence 独立副本新增/幂等。33 条干跑 9 red/23 green exit 0、1 条 green exit 2（C-07 仓库 PROGRESS 过期，交督导 --write 后复验）。codex r1 提 1 P1（报告自比较）+2 P2（must_not 删除、干跑计数），修后 r2 pass：P0=0 P1=0 P2=0 P3=0。"
+}

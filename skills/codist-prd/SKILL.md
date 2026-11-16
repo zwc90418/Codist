@@ -20,7 +20,27 @@ description: codist 施工链的「出 PRD」片：写 PRD 机器块并注册，
 2. 写 `prd/PRD-0001.md`：正文后面跟一个 `codist-prd` 机器块（schema 以校验器的
    报错为准，不要抄别的文件里的版本号）。每条需求要有来路，每条验收要有可执行的
    `verify`。
-3. 过门禁并注册：
+
+## 提交与权限合同（所有制品类 worker 共用）
+
+**检查通过不等于可以注册。** 制品类 worker 的**提交**必须齐四件：草稿、
+评审报告、findings 清单、收据；缺一件就是没提交，注册不得开始。提交后由督导
+按 operator 的授权**签署**，再由督导**注册**；worker 不自签、不注册，也不改
+confirmation（签署只改 confirmation，不参与评审内容绑定）。
+
+- **签署权限**：只有督导能代签；授权与确认归 operator，签署与注册的执行归督导。
+- **P2 移交**：P2 不阻塞施工，但必须由督导**接收**并落账（owner/到期归督导）；
+  worker 不得把 P2 自挂成自己的债，也不得自动降级成 P3。
+- **未裁决 argue**：worker 对 finding 发起的 argue 在裁决前视为未达成；有 argue
+  必须转交督导会话，不能把“已 argue”当成已修。
+- **waive 权限**：豁免只有督导能发；worker 不得自行 waive，也不得把豁免写进报告
+  当成通过。
+- **type / worker_type 匹配**：评审的 type 必须与 worker 类型匹配（需求→prd、
+  架构→arch、工程管理→milestones|drawing、代码→code）；不匹配的报告不算提交。
+
+本片只讲合同；命令、事件与字段形状以校验器和账本能力表为准，不在这里复制。
+
+3. 过门禁并注册（提交四件齐全、督导签署之后）：
 
 ```bat
 {python} -m codist.sources baseline --write
