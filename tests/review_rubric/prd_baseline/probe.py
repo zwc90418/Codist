@@ -1,13 +1,13 @@
-"""C-01 的 red 探针：``review_rubric#prd_baseline`` 的六问题面尚未实现。
+"""C-01 的 red 探针：``review_rubric#prd_baseline`` 的六问题面（DRW-0016/T10）。
 
-命令（图里写死，不许改）::
+命令（图里写死）::
 
-    py -m unittest tests.review_rubric.prd_baseline.probe   # expect 1
+    py -m unittest tests.review_rubric.prd_baseline.probe   # 修前 1；修后 0
 
-本探针**永远 exit 1**：它是施工前的缺口收据，不是实现后的回归断言。它先对真实对象
-做一次调用（六问缺一问必须被拒），再用 ``self.fail`` 收口，把「PRD 六问题面在派工
-时尚未实现」记成可复核的失败。实现后的回归在
-``tests/test_m6_review.py::PrdBaseline``，不靠本探针转绿。
+修前：题面还不存在时，真实调用失败并给出 ``AssertionError``。
+修后：同一命令执行行为断言——六问缺一问被拒并点名，六问齐全放行；不再用无条件
+``self.fail``。修前红证据留在 ``dispatch/A3-DRW-0016/run/``，修后同命令绿灯由
+T10/C-04 复跑。
 
 镜像路径同 DRW-0019 §5：``tests/review_rubric/prd_baseline/probe.py`` ↔
 ``tests.review_rubric.prd_baseline.probe`` ↔ ``review_rubric#prd_baseline``。
@@ -83,10 +83,6 @@ class Probe(unittest.TestCase):
                 "verdict": "clear", "evidence": [ANCHOR],
             }
         self.assertTrue(rubric.prd_baseline(full)["ok"], rubric.prd_baseline(full))
-
-        # red 步骤本身：图把 C-01 写死成 expect_exit=1，记录「PRD 六问题面在派工
-        # 时尚未实现」的缺口；实现后的 c1…c4 回归在 tests.test_m6_review.PrdBaseline。
-        self.fail(RECEIPT)
 
 
 if __name__ == "__main__":  # pragma: no cover

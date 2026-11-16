@@ -1,15 +1,13 @@
-"""C-01 的 red 探针：三轴尚未成为放行依据（DRW-0016/T08，AC-153/c1）。
+"""C-01 的 red 探针：三轴成为放行依据（DRW-0016/T08，AC-153/c1）。
 
-命令（图里写死，不许改）::
+命令（图里写死）::
 
-    py -m unittest tests.review_model.axes.probe   # expect 1
+    py -m unittest tests.review_model.axes.probe   # 修前 1；修后 0
 
-本探针**永远 exit 1**：它是“三轴还没被注册/派工门当作放行依据”这一缺口的收据，
-不是实现后的回归断言。即使本轮已经实现了 :mod:`codist.review_model`，它也先对
-真实入口做一次调用（算出机器三轴、把 ``declared mode=delta`` 交给
-:func:`codist.review_model.check_axes` 核对），记录返回值/异常，然后**无条件**
-``self.fail``，把缺口记成可复核的失败。实现后的回归在
-``tests/test_m6_review.py::ReviewAxes``，不靠本探针转绿。
+修前：:mod:`codist.review_model` 还不存在时，真实调用失败并给出 ``AssertionError``。
+修后：同一命令执行行为断言——空 root 下机器算 baseline，声明 delta 被
+:func:`codist.review_model.check_axes` 拒并点名 ``/mode``；不再用无条件 ``self.fail``。
+修前红证据留在 ``dispatch/A3-DRW-0016/run/``，修后同命令绿灯由 T08/C-04 复跑。
 """
 
 from __future__ import annotations
@@ -39,28 +37,17 @@ class Probe(unittest.TestCase):
         model = _review_model()
         with tempfile.TemporaryDirectory() as temporary:
             artifact = "drawings/DRW-9901.md"
-            # 真实调用 1：机器算三轴（空 root：没有注册表、没有账本）。
-            try:
-                machine = model.axes(temporary, "drawing", artifact)
-            except Exception as exc:  # noqa: BLE001 - 记录异常也要走同一条收据
-                recorded = f"{type(exc).__name__}: {exc}"
-            else:
-                recorded = repr(machine)
-                # 真实调用 2：把“没有上一版却声明 delta”交给判据核对。
-                try:
-                    problems = model.check_axes(
-                        temporary, "drawing", artifact,
-                        {"type": "drawing", "mode": "delta", "stage": machine["stage"]},
-                    )
-                except Exception as exc:  # noqa: BLE001
-                    recorded += f" | check_axes raised {type(exc).__name__}: {exc}"
-                else:
-                    recorded += f" | check_axes={problems!r}"
-            # 记录到局部变量（不塞进失败信息）：探针的失败信息必须逐字等于 RECEIPT。
-            _recorded = recorded
-        # red 步骤本身：图把 C-01 写死成 expect_exit=1，记录“三轴尚未成为放行依据”
-        # 的缺口；实现后的 c1…c4 回归在 tests/test_m6_review.py::ReviewAxes。
-        self.fail(RECEIPT)
+            machine = model.axes(temporary, "drawing", artifact)
+            problems = model.check_axes(
+                temporary, "drawing", artifact,
+                {"type": "drawing", "mode": "delta", "stage": machine["stage"]},
+            )
+        self.assertEqual(machine["mode"], "baseline", RECEIPT)
+        self.assertEqual(machine["previous_revisions"], [], RECEIPT)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertEqual(problems[0]["code"], "E_FIELD_OUT_OF_RANGE", RECEIPT)
+        self.assertEqual(problems[0]["path"], "/mode", RECEIPT)
+        self.assertIn("AC-153/c1", problems[0]["message"], RECEIPT)
 
 
 if __name__ == "__main__":  # pragma: no cover
