@@ -1,68 +1,77 @@
 {
-  "schema": "codist/p2-debt@1",
   "items": [
     {
+      "artifact": "dispatch/RUN9/codex-r1.md",
+      "due": "2026-12-31",
       "id": "RUN9-P2-04",
+      "owner": "supervisor",
       "severity": "p2",
       "status": "closed",
-      "owner": "supervisor",
-      "due": "2026-12-31",
-      "artifact": "dispatch/RUN9/codex-r1.md",
       "summary": "已关闭（2026-11-16 夜，RUN9-P2B：dispatch/RUN9-P2B/report.md + codex-r1..r3 0/0/0）：工作稿版本改为按图内机器块声明定位（drawing_id/prd_id/arch_id + revision；review_model.py:158/193/272），读不到声明才回落「最新注册+1」并标 revision_source；已注册版本的改动副本按 E_REVIEW_RECORD_STALE 拒绝并要求先升 revision；报告 input.artifact.rev 取本次 axes 的版本。tests/test_review_model.py 10 条覆盖。"
     },
     {
+      "artifact": "skills/codist-flow/SKILL.md",
+      "due": "2026-12-31",
       "id": "RUN9-P2-05",
+      "owner": "supervisor",
       "severity": "p2",
       "status": "closed",
-      "owner": "supervisor",
-      "due": "2026-12-31",
-      "artifact": "skills/codist-flow/SKILL.md",
       "summary": "已关闭（2026-11-16 夜，RUN9-P2B：dispatch/RUN9-P2B/report.md + codex-r1..r3 0/0/0）：skills/codist-review/SKILL.md 补图纸四问（drawing-four#1..#4 题面、questions 以题号建对象、verdict=clear|finding、第 2 问 wiring、第 4 问 tasks+预算、N4 只判声明完整性）并指向 review_rubric 源码。"
     },
     {
+      "artifact": "skills/codist-flow/SKILL.md",
+      "due": "2026-12-31",
       "id": "RUN9-P2-06",
+      "owner": "supervisor",
       "severity": "p2",
       "status": "closed",
-      "owner": "supervisor",
-      "due": "2026-12-31",
-      "artifact": "skills/codist-flow/SKILL.md",
       "summary": "已关闭（2026-11-16 夜，RUN9-P2B：dispatch/RUN9-P2B/report.md + codex-r1..r3 0/0/0）：skills/codist-drawing/SKILL.md 与 skills/codist-flow/SKILL.md 补 @7 checklist 固定八问 {q,ref}、步骤命令解析范围（入口/声明模块/unittest 运行器）、compileall 被拒的合同说明与合法 scaffold 示例；flow 里不存在的 codist.ledger append 假命令已换成真实 stdlib 负例，并加 FlowSkillContract 测试。"
     },
     {
+      "artifact": "skills/codist-flow/SKILL.md",
+      "due": "2026-12-31",
       "id": "RUN9-P2-07",
+      "owner": "supervisor",
       "severity": "p2",
       "status": "closed",
-      "owner": "supervisor",
-      "due": "2026-12-31",
-      "artifact": "skills/codist-flow/SKILL.md",
       "summary": "已关闭（2026-11-16 夜，RUN9-P2B：dispatch/RUN9-P2B/report.md + codex-r1..r3 0/0/0）：skills/codist-review/SKILL.md 按实现改写 records=ok 边界：只扫描已有文件、placeholder 专用校验、@2 记录走 validate_report、其它只做部分 artifact 检查、不要求记录存在（空集合也 ok），并删除错误的 RUN9 归因。"
     },
     {
-      "id": "HIST-P2-01",
-      "severity": "p2",
-      "status": "open",
-      "owner": "supervisor",
-      "due": "2026-12-31",
       "artifact": "src/codist/review_checks.py",
-      "summary": "已注册历史版本的补审记录无法通过注册门：_check_pins 只接受当前最新已注册版本的 pin，历史图注册快照钉的是旧 PRD/ARCH。影响仅限人工查阅，不被任何门消费；要修需让「补审」成为独立的记录类别，而不是复用注册门"
-    },
-    {
-      "id": "GAP-AC152-C5",
+      "due": "2026-12-31",
+      "id": "HIST-P2-01",
+      "owner": "supervisor",
       "severity": "p2",
       "status": "closed",
-      "owner": "supervisor",
-      "due": "2026-12-31",
+      "summary": "已关闭（2026-11-17 夜，ARCH-REV19：dispatch/ARCH-REV19/report.md + codex r1..r5 0/0/0）：补审已成为独立的记录类别并被门消费。codist.review_debt 增加补审判定：@2 记录必须①绑定该版本注册口径的字节（drawing=drawings/<id>.md 且机器块 drawing_hash 与注册事件一致；arch=<id>.rev<n>.md；prd=<id>.rev<n>.json）；②每个 pin 指向一个真实注册过、hash 一致的上游版本；③coverage 覆盖该版本注册 scope（pin-only 空 scope 合法）；④结论 pass/pass-with-notes/fail 都算已评审。reviews/ARCH-0001.rev19.review.json 是第一条真实补审（pass、0 findings、绑定 90022 字节）。review_debt check 25 条 / 未清 0，12 条历史图纸补审全部消费（9 fail / 1 pass-with-notes / 2 pass）。"
+    },
+    {
       "artifact": "src/codist/review_schema.py",
+      "due": "2026-12-31",
+      "id": "GAP-AC152-C5",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
       "summary": "已关闭（2026-11-16 夜，FIX-P2A：dispatch/FIX-P2A/report.md + reviews/codex-r1..r3 0/0/0）：review_schema.TYPES 五类（prd/arch/milestones/drawing/code）、ARTIFACT_KINDS 加 code，code 走同一 codist/review@2 契约（custom 仍运行时拒绝）；tests/test_worker_contract.py::ReviewEntry.test_c1..c5 五条真测试（AC-152 的 verify.cmd 逐字命中），全量 2953 tests 仅剩已知的 P2 债红。"
     },
     {
+      "artifact": "src/codist/prd_revision.py",
+      "due": "2026-12-31",
       "id": "GAP-PRD-STALE-CLOSED",
+      "owner": "supervisor",
       "severity": "p2",
       "status": "closed",
-      "owner": "supervisor",
-      "due": "2026-12-31",
-      "artifact": "src/codist/prd_revision.py",
       "summary": "已关闭（2026-11-16 夜，FIX-P2A：dispatch/FIX-P2A/report.md + reviews/codex-r1..r3 0/0/0）：prd_revision scan 增加「已收口图不追溯」机器出口：同时认 drawing.closed 精确命中与 milestone.closed（本仓真实账本只有后者），且必须 drawing.validated 精确命中当前块 + prd pin 等于注册时 pin；6 张图进 historical，scan exit 0；未收口/哈希不符/pin 被改写仍 exit 2（tests/test_prd_revision_closed.py 6 条 + tests/test_contract_e2e.py EP-02 断言改为 pass）。"
+    },
+    {
+      "artifact": "dispatch/ARCH-REV19/report.md",
+      "due": "2026-12-31",
+      "id": "ARCH-REV19-P2-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "已修复（2026-11-17 补审裁决轮）：retro_debt_problems / legacy_debt_problems 把 review_debt.check 的全部 E_REVIEW_DEBT_SHAPE / E_REVIEW_DEBT_COVERAGE / E_REVIEW_DEBT_UNKNOWN / E_REVIEW_DEBT_UNCONSUMED 原样传给 closure，不再按 artifact 形状或 items 是否为空过滤；顶层 /schema、artifact 缺失/null/非对象、rev 字符串、非空 items 的 COVERAGE 都有经 review_checks.gates 断言为 fail 的负例。裸 owner/due 占位表保留既有兼容（仅该形态跳过补审传播，owner/due 校验仍跑）。证据：tests/test_review_debt_retro.py 28 tests OK（run/03-retro-tests.out），定向 tests.test_review_debt + tests.test_review_debt_retro 39 tests OK（run/07-targeted-tests.out），review_debt check exit 0（run/02-debt-check.out）。"
     }
-  ]
+  ],
+  "schema": "codist/p2-debt@1"
 }

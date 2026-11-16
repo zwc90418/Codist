@@ -35,6 +35,24 @@ M1–M3 注册的 12 张图纸与 ARCH 从未过评审（只有 ``PRD-0001`` rev
 2. 条目指向**真实存在**的已注册制品（drawing / prd / arch / milestones）；
 3. 覆盖：每张已注册图纸都要有一条、且至少各有一条 PRD 与 ARCH 条目
    （``E_REVIEW_DEBT_COVERAGE``）——否则就是"悄悄把债务删了"。
+
+补审（retro）判定
+------------------
+
+已注册**历史版本**的补审记录不能复用注册门（注册门只接受当前最新版本的 pin），
+因此这里把它定义成独立的记录类别，用独立判据消费（HIST-P2-01）：
+
+- 若 ``reviews/<id>.rev<n>.review.json`` 是 ``codist/review@2``：必须绑定该版本
+  **注册快照的字节**、``pins`` 必须是该 ``(id,rev)`` **注册事件**里的上游 pin
+  （不是最新 pin）、``coverage`` 必须覆盖该版本注册事件的 scope，且结论必须是
+  ``pass`` / ``pass-with-notes``；任一条不成立 → ``E_REVIEW_DEBT_UNCONSUMED``。
+- 若没有 @2 记录：``reason`` 里必须至少有一个真实存在的 ``reviews/`` 或
+  ``dispatch/`` 证据路径，否则同样是 ``E_REVIEW_DEBT_UNCONSUMED``。
+- ``status:"placeholder"`` 必须指向一份合法 ``codist/placeholder@1``；
+  ``status:"reviewed"`` 却只有占位（没有 @2 记录）视为不成立。
+
+补审判定**不**放宽注册门：注册门仍然只接受最新已注册版本的 pin；历史版本走
+本节的独立类别。判不了的（快照/账本/占位读不出）一律按不成立拒绝，不静默放行。
 """
 
 from __future__ import annotations
@@ -48,8 +66,10 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
-from .arch_schema import parse as parse_arch
-from .canonical import canonical_bytes, sha256_hex
+from . import review_schema
+from .arch_schema import content_digest, parse as parse_arch
+from .canonical import canonical_bytes, prd_hash, sha256_hex
+from .declarations import drawing_hash as compute_drawing_hash
 from .drawing_parse import parse_document as parse_drawing
 
 SCHEMA = "codist/review-debt@1"
@@ -60,6 +80,28 @@ ITEM_KEYS = frozenset(
     {"artifact", "status", "owner", "due", "target_milestone", "reason"}
 )
 ARTIFACT_KEYS = frozenset({"kind", "id", "rev", "hash"})
+
+#: 补审记录未被消费的唯一拒绝码（block，不是 warning）。
+RETRO_CODE = "E_REVIEW_DEBT_UNCONSUMED"
+#: 补审记录证明“已评审”，不证明“通过”：三个合法结论都消费债务条目。
+#: **唯一来源**是 :data:`codist.review_schema.CONCLUSIONS`。
+REVIEWED_CONCLUSIONS = frozenset(review_schema.CONCLUSIONS)
+#: 已注册快照的路径约定（HIST-P2-01 的判据 ①）。
+SNAPSHOT_LAYOUT = {
+    "arch": ("arch", ".md"),
+    "prd": ("prd", ".json"),
+    "drawing": ("drawings", ".json"),
+}
+#: ``kind`` → 注册事件类型 / 事件里的 id 键。
+_EVENT_TYPE = {
+    "arch": "arch.registered", "prd": "prd.registered", "drawing": "drawing.validated",
+}
+_EVENT_ID_KEY = {"arch": "arch_id", "prd": "prd_id", "drawing": "drawing_id"}
+_EVENT_HASH_KEY = {
+    "arch": "arch_hash", "prd": "prd_hash", "drawing": "drawing_hash",
+}
+#: ``reason`` 里的证据路径（仓库相对 POSIX）；只认 reviews/ 与 dispatch/。
+_EVIDENCE_PATH = re.compile(r"(?:reviews|dispatch)/[A-Za-z0-9._/\-]+")
 
 # --------------------------------------------------------------------------- #
 # P0–P3 口径（REQ-15 / AC-22）与 p2 收口债（REQ-18 / REQ-57 / AC-26 / AC-73）
@@ -210,7 +252,25 @@ def rows(root: str | Path) -> list[dict[str, Any]]:
 
 
 def outstanding(root: str | Path) -> list[dict[str, Any]]:
-    return [row for row in rows(root) if row.get("status") in ("placeholder", "unreviewed")]
+    """未清债务：``placeholder``/``unreviewed`` **加上**补审未被消费的条目。
+
+    ``status:"reviewed"`` 只说明“写过一份记录”，不说明记录消费了该版本：
+    绑错字节、用最新 pin、coverage 漏 scope、结论 fail 都仍是未清。这里把
+    ``E_REVIEW_DEBT_UNCONSUMED`` 的条目一并算进来，避免“条目状态 reviewed”
+    把真实未清算成已清。
+    """
+    items = rows(root)
+    if not items:
+        return []
+    unconsumed = {
+        item["path"] for item in check(root)
+        if item["code"] == RETRO_CODE
+    }
+    return [
+        row for index, row in enumerate(items)
+        if row.get("status") in ("placeholder", "unreviewed")
+        or f"/items/{index}" in unconsumed
+    ]
 
 
 def known_artifacts(root: str | Path) -> dict[str, set[tuple[str, int]]]:
@@ -268,6 +328,572 @@ def known_artifacts(root: str | Path) -> dict[str, set[tuple[str, int]]]:
     return known
 
 
+# --------------------------------------------------------------------------- #
+# 补审（retro）：已注册历史版本的独立记录类别（HIST-P2-01）
+# --------------------------------------------------------------------------- #
+
+
+def snapshot_path(root: str | Path, kind: str, artifact_id: str, revision: int) -> Path | None:
+    """该 ``(kind,id,rev)`` 的**注册快照**路径；没有快照约定的 kind 返回 ``None``。"""
+    layout = SNAPSHOT_LAYOUT.get(kind)
+    if layout is None:
+        return None
+    directory, suffix = layout
+    return Path(root) / directory / f"{artifact_id}.rev{revision}{suffix}"
+
+
+def artifact_bytes_path(
+    root: str | Path, kind: str, artifact_id: str, revision: int,
+) -> Path | None:
+    """补审记录应绑定的**真实注册字节**：drawing 是工作稿 ``.md``，arch/prd 是快照。"""
+    if kind == "drawing":
+        return Path(root) / "drawings" / f"{artifact_id}.md"
+    return snapshot_path(root, kind, artifact_id, revision)
+
+
+def _read_object(path: Path) -> dict[str, Any] | None:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _event_index(root: str | Path) -> dict[tuple[str, str, int], dict[str, Any]] | None:
+    """``(kind,id,rev) → 注册事件 payload``；账本读不了返回 ``None``（fail-closed）。"""
+    try:
+        from .ledger_store import Ledger
+
+        # 必须用 verified_events：只做结构与连续性检查的 events() 会放过
+        # “seq 连续但哈希链损坏”的账本，注册事实就不再可核。
+        events = Ledger(root).verified_events()
+    except Exception:  # noqa: BLE001 - 读不了/验不了就判不了，调用方按不成立拒绝
+        return None
+    index: dict[tuple[str, str, int], dict[str, Any]] = {}
+    for event in events:
+        if not isinstance(event, dict):
+            continue
+        kind = next(
+            (name for name, event_type in _EVENT_TYPE.items()
+             if event_type == event.get("type")),
+            None,
+        )
+        if kind is None:
+            continue
+        payload = event.get("payload")
+        if not isinstance(payload, dict):
+            continue
+        artifact_id = payload.get(_EVENT_ID_KEY[kind])
+        revision = payload.get("revision")
+        if (
+            not isinstance(artifact_id, str) or not artifact_id
+            or not isinstance(revision, int) or isinstance(revision, bool) or revision < 1
+        ):
+            continue
+        index[(kind, artifact_id, revision)] = payload
+    return index
+
+
+def _cached_event_index(
+    root: str | Path, cache: dict[str, Any],
+) -> dict[tuple[str, str, int], dict[str, Any]] | None:
+    if "event_index" not in cache:
+        cache["event_index"] = _event_index(root)
+    return cache["event_index"]
+
+
+def _content_pin(value: Any, kind: str) -> dict[str, Any] | None:
+    """``{id,rev,hash}`` / 图纸的 ``{arch_id,revision,hash}`` → 统一 pin。"""
+    if not isinstance(value, Mapping):
+        return None
+    if kind == "arch" and set(value) == {"arch_id", "revision", "hash"}:
+        value = {"id": value.get("arch_id"), "rev": value.get("revision"),
+                 "hash": value.get("hash")}
+    if set(value) not in ({"id", "rev", "hash"}, {"kind", "id", "rev", "hash"}):
+        return None
+    digest = value.get("hash")
+    revision = value.get("rev")
+    if (
+        not isinstance(value.get("id"), str) or not value["id"].strip()
+        or not isinstance(revision, int) or isinstance(revision, bool) or revision < 1
+        or not isinstance(digest, str) or len(digest) != 64
+        or any(char not in "0123456789abcdef" for char in digest)
+    ):
+        return None
+    return {"kind": kind, "id": value["id"], "rev": revision, "hash": digest}
+
+
+def _declared_pins(
+    record: Mapping[str, Any],
+) -> tuple[set[tuple[str, str, int, str]], list[str]]:
+    """记录声明的 pin 集合；**形状坏的 pin 不静默丢弃**，逐条报出来。"""
+    input_value = record.get("input")
+    pins = input_value.get("pins") if isinstance(input_value, Mapping) else None
+    declared: set[tuple[str, str, int, str]] = set()
+    problems: list[str] = []
+    if not isinstance(pins, list):
+        return declared, ["input.pins 必须是数组（没有上游也写 []）"]
+    for index, pin in enumerate(pins):
+        if not isinstance(pin, Mapping):
+            problems.append(f"input.pins[{index}] 必须是对象")
+            continue
+        kind = pin.get("kind")
+        if not isinstance(kind, str) or kind not in {"prd", "arch", "drawing", "milestones"}:
+            problems.append(f"input.pins[{index}].kind 不合法：{kind!r}")
+            continue
+        normalized = _content_pin(pin, kind)
+        if normalized is None:
+            problems.append(f"input.pins[{index}] 形状不合法：必须带 id/rev/64 位 hash")
+            continue
+        declared.add((
+            normalized["kind"], normalized["id"],
+            normalized["rev"], normalized["hash"],
+        ))
+    return declared, problems
+
+
+def _pin_problems(
+    declared: set[tuple[str, str, int, str]],
+    index: Mapping[tuple[str, str, int], dict[str, Any]] | None,
+) -> list[str]:
+    """判据 ②：每个 pin 都必须指向**真实注册过**的上游版本，且 hash 与注册事件一致。
+
+    补审是现在做的，评审者看到的是当前已注册的 PRD/ARCH；不再要求回填制品自己
+    注册时的历史 pin（那会强迫伪造阅读对象）。但 pin 也不能乱写：``(kind,id,rev)``
+    必须在已验证账本里有注册事件，``hash`` 必须等于该事件的内容哈希。
+    """
+    problems: list[str] = []
+    for kind, artifact_id, revision, digest in sorted(declared):
+        if kind not in _EVENT_HASH_KEY:
+            problems.append(
+                f"pin 的 kind={kind!r} 没有注册事件口径：只能钉 prd/arch/drawing 的已注册版本"
+            )
+            continue
+        payload = (index or {}).get((kind, artifact_id, revision))
+        if not isinstance(payload, Mapping):
+            problems.append(
+                f"pin 指向的 {kind} {artifact_id} rev{revision} 没有注册事件："
+                "补审不能钉未注册的上游"
+            )
+            continue
+        expected = payload.get(_EVENT_HASH_KEY[kind])
+        if not isinstance(expected, str):
+            problems.append(
+                f"{kind} {artifact_id} rev{revision} 注册事件缺内容哈希：pin 不可核"
+            )
+        elif digest != expected:
+            problems.append(
+                f"pin.hash={digest} 与 {kind} {artifact_id} rev{revision} 注册事件 "
+                f"{expected} 不符：上游内容变了"
+            )
+    return problems
+
+
+def _arch_components(block: Any) -> dict[str, Mapping[str, Any]]:
+    components = block.get("components") if isinstance(block, Mapping) else None
+    return {
+        str(item["id"]): item for item in (components or [])
+        if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+    }
+
+
+def _arch_snapshot(root: str | Path, artifact_id: str, revision: int) -> dict[str, Any] | None:
+    path = snapshot_path(root, "arch", artifact_id, revision)
+    if path is None:
+        return None
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return None
+    block, findings = parse_arch(text)
+    return block if block is not None and not findings else None
+
+
+def _retro_scope(
+    root: str | Path,
+    kind: str,
+    artifact_id: str,
+    revision: int,
+    payload: Mapping[str, Any],
+    index: Mapping[tuple[str, str, int], dict[str, Any]] | None,
+) -> tuple[dict[str, set[str]], list[str]]:
+    """该版本注册事件的 scope；scope 为空 = pin-only（合法）。"""
+    scope: dict[str, set[str]] = {
+        "anchors": set(), "req_refs": set(), "ac_refs": set(), "tasks": set(),
+    }
+    problems: list[str] = []
+    if kind == "arch":
+        current = _arch_snapshot(root, artifact_id, revision)
+        if current is None:
+            return scope, [f"ARCH 注册快照 {artifact_id} rev{revision} 读不出/解析不了"]
+        components = _arch_components(current)
+        count = payload.get("component_count")
+        if isinstance(count, int) and count != len(components):
+            problems.append(
+                f"注册事件 component_count={count} 与快照组件数 {len(components)} 不符"
+            )
+        expected_digest = payload.get("arch_hash")
+        if isinstance(expected_digest, str) and content_digest(current) != expected_digest:
+            problems.append(
+                "ARCH 快照的内容哈希与注册事件 arch_hash 不符："
+                "被改写但仍可解析的快照不能当注册事实"
+            )
+        prior = sorted(
+            item[2] for item in (index or {})
+            if item[0] == "arch" and item[1] == artifact_id and item[2] < revision
+        )
+        previous: dict[str, Mapping[str, Any]] = {}
+        if prior:
+            previous_block = _arch_snapshot(root, artifact_id, prior[-1])
+            previous_payload = (index or {}).get(("arch", artifact_id, prior[-1]))
+            if previous_block is None:
+                problems.append(
+                    f"上一版 ARCH 快照 rev{prior[-1]} 读不出：判不了哪些组件是新增/改动"
+                )
+            elif not isinstance(previous_payload, Mapping):
+                problems.append(
+                    f"上一版 ARCH rev{prior[-1]} 没有注册事件：差分不能当注册事实"
+                )
+            elif content_digest(previous_block) != previous_payload.get("arch_hash"):
+                problems.append(
+                    f"上一版 ARCH 快照 rev{prior[-1]} 的内容哈希与注册事件不符："
+                    "被改写的快照不能当差分基线"
+                )
+            else:
+                previous = _arch_components(previous_block)
+        changed = [
+            component for identifier, component in components.items()
+            if previous.get(identifier) != component
+        ]
+        for component in changed:
+            for requirement in component.get("req_refs") or []:
+                if isinstance(requirement, str) and requirement.strip():
+                    scope["req_refs"].add(requirement)
+    elif kind == "prd":
+        def view(
+            revision: int,
+        ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]] | None:
+            path = snapshot_path(root, "prd", artifact_id, revision)
+            data = _read_object(path) if path is not None else None
+            machine = data.get("machine") if isinstance(data, Mapping) else None
+            if not isinstance(machine, Mapping):
+                return None
+            requirements = {
+                str(item["req_id"]): item
+                for item in machine.get("requirements") or []
+                if isinstance(item, Mapping) and isinstance(item.get("req_id"), str)
+            }
+            acceptance = {
+                str(item["ac_id"]): item
+                for item in machine.get("acceptance") or []
+                if isinstance(item, Mapping) and isinstance(item.get("ac_id"), str)
+            }
+            return machine, requirements, acceptance
+
+        current = view(revision)
+        if current is None:
+            return scope, [
+                f"PRD 注册快照 {artifact_id} rev{revision} 读不出/缺 machine：范围判不了"
+            ]
+        current_machine, current_requirements, current_acceptance = current
+        expected_digest = payload.get("prd_hash")
+        if (
+            isinstance(expected_digest, str)
+            and prd_hash(current_machine) != expected_digest
+        ):
+            problems.append(
+                "PRD 快照的 machine 内容哈希与注册事件 prd_hash 不符："
+                "被改写但仍可解析的快照不能当注册事实"
+            )
+        for req_id in current_requirements:
+            scope["req_refs"].add(req_id)
+        for ac_id in current_acceptance:
+            scope["ac_refs"].add(ac_id)
+    elif kind == "drawing":
+        task_ids = payload.get("task_ids")
+        if not isinstance(task_ids, list):
+            problems.append("注册事件缺 task_ids：图纸 scope 判不了")
+            task_ids = []
+        tasks = {item for item in task_ids if isinstance(item, str) and item.strip()}
+        scope["tasks"] |= tasks
+        path = snapshot_path(root, "drawing", artifact_id, revision)
+        snapshot = _read_object(path) if path is not None else None
+        if snapshot is None:
+            return scope, problems + [
+                f"图纸注册快照 {artifact_id} rev{revision} 读不出：traces 范围判不了"
+            ]
+        expected_digest = payload.get("drawing_hash")
+        if (
+            isinstance(expected_digest, str)
+            and snapshot.get("drawing_hash") != expected_digest
+        ):
+            problems.append(
+                "图纸快照的 drawing_hash 与注册事件不符："
+                "被改写但仍可解析的快照不能当 scope 事实"
+            )
+        expected_bytes = payload.get("json_hash")
+        if isinstance(expected_bytes, str) and path is not None:
+            try:
+                if sha256_hex(path.read_bytes()) != expected_bytes:
+                    problems.append(
+                        "图纸快照的字节 sha256 与注册事件 json_hash 不符："
+                        "注册事实与快照不是同一份"
+                    )
+            except OSError:
+                problems.append("图纸快照读取失败：字节哈希无从复核")
+        seen_tasks: set[str] = set()
+        for task in snapshot.get("tasks") or []:
+            if not isinstance(task, Mapping):
+                continue
+            task_id = task.get("task_id")
+            if not isinstance(task_id, str):
+                continue
+            seen_tasks.add(task_id)
+            traces = task.get("traces")
+            if not isinstance(traces, Mapping):
+                continue
+            for requirement in traces.get("req_refs") or []:
+                if isinstance(requirement, str) and requirement.strip():
+                    scope["req_refs"].add(requirement)
+            for acceptance in traces.get("ac_refs") or []:
+                if isinstance(acceptance, str) and acceptance.strip():
+                    scope["ac_refs"].add(acceptance)
+        missing = tasks - seen_tasks
+        if missing:
+            problems.append(
+                f"图纸快照缺注册事件里的任务 {sorted(missing)}：scope 判不了"
+            )
+    return scope, problems
+
+
+def _coverage_problems(scope: Mapping[str, set[str]], record: Mapping[str, Any]) -> list[str]:
+    coverage = record.get("coverage")
+    coverage = coverage if isinstance(coverage, Mapping) else {}
+    problems: list[str] = []
+    for field in ("anchors", "req_refs", "ac_refs", "tasks"):
+        covered = coverage.get(field)
+        covered_set = {
+            item for item in (covered if isinstance(covered, list) else [])
+            if isinstance(item, str)
+        }
+        missing = sorted(scope.get(field, set()) - covered_set)
+        if missing:
+            problems.append(
+                f"coverage.{field} 缺 {missing}：没有覆盖该版本注册事件的 scope"
+            )
+    return problems
+
+
+def _placeholder_problems(root: str | Path, item: Mapping[str, Any]) -> list[str]:
+    """``status:"placeholder"`` 必须指向一份合法的占位文档。"""
+    from . import review_placeholder
+
+    artifact = item.get("artifact") or {}
+    kind = str(artifact.get("kind", ""))
+    artifact_id = str(artifact.get("id", ""))
+    revision = artifact.get("rev")
+    if not isinstance(revision, int):
+        return ["status=placeholder 但 artifact.rev 不是整数"]
+    path = review_placeholder.placeholder_path(root, artifact_id, revision)
+    data = _read_object(path)
+    if data is None:
+        return [f"status=placeholder 但缺少可读的占位文档 {path.name}"]
+    findings = review_placeholder.validate_placeholder(
+        data,
+        expect={
+            "kind": kind, "id": artifact_id, "rev": revision,
+            "hash": artifact.get("hash"),
+        },
+    )
+    if not findings:
+        return []
+    return [f"占位文档不合法：{findings[0]['code']} {findings[0]['message']}"]
+
+
+def _has_evidence_path(
+    root: str | Path, reason: Any, *, allow_placeholder: bool = True,
+) -> bool:
+    """``reason`` 里至少有一个真实存在的 ``reviews/`` 或 ``dispatch/`` 路径。
+
+    ``allow_placeholder=False`` 用于 ``status:"reviewed"``：占位不是评审，不能拿它
+    证明“已评审”；但 successor 版本的评审记录（补偿）仍算真实证据。
+    """
+    if not isinstance(reason, str):
+        return False
+    for match in _EVIDENCE_PATH.finditer(reason):
+        relative = match.group(0).rstrip(".,;:`")
+        parts = relative.split("/")
+        if any(part in ("", ".", "..") for part in parts):
+            continue
+        if not allow_placeholder and relative.endswith(".placeholder.json"):
+            continue
+        try:
+            if (Path(root) / relative).exists():
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def _retro_record_problems(
+    root: str | Path,
+    item: Mapping[str, Any],
+    record: Mapping[str, Any],
+    payload: Mapping[str, Any] | None,
+    index: Mapping[tuple[str, str, int], dict[str, Any]] | None,
+) -> list[str]:
+    """@2 补审记录的四条判据；返回空表 = 这份记录消费了该债务。"""
+    artifact = item.get("artifact") or {}
+    kind = str(artifact.get("kind", ""))
+    artifact_id = str(artifact.get("id", ""))
+    revision = artifact.get("rev")
+    assert isinstance(revision, int)
+    shape_problems, _canonical = review_schema.validate_report(record)
+    if shape_problems:
+        first = shape_problems[0]
+        return [f"@2 记录形状不成立：{first['code']} {first['path']} {first['message']}"]
+    problems: list[str] = []
+    input_value = record.get("input")
+    declared = input_value.get("artifact") if isinstance(input_value, Mapping) else None
+    if not isinstance(declared, Mapping):
+        return ["@2 记录缺 input.artifact：没有绑定该版本的字节"]
+    mismatch = [
+        key for key in ("kind", "id", "rev")
+        if declared.get(key) != artifact.get(key)
+    ]
+    if mismatch:
+        problems.append(f"@2 记录的 input.artifact 与债务条目的 {mismatch} 不一致")
+    path = artifact_bytes_path(root, kind, artifact_id, revision)
+    label = "注册工作稿" if kind == "drawing" else "注册快照"
+    if path is not None:
+        try:
+            raw = path.read_bytes()
+        except OSError:
+            raw = None
+        if raw is None:
+            problems.append(f"{label} {path.as_posix()} 读不出：判不了字节绑定")
+        else:
+            digest = sha256_hex(raw)
+            if declared.get("sha256") != digest:
+                problems.append(
+                    f"@2 记录绑定的 sha256={declared.get('sha256')} 与{label} "
+                    f"{path.as_posix()} 的字节 {digest} 不符"
+                )
+            if isinstance(declared.get("bytes_len"), int) and declared["bytes_len"] != len(raw):
+                problems.append(
+                    f"@2 记录绑定的 bytes_len={declared['bytes_len']} 与{label}的 "
+                    f"{len(raw)} 不符"
+                )
+            if kind == "arch":
+                event_digest = None
+                if isinstance(payload, Mapping):
+                    snapshot = payload.get("snapshot")
+                    if isinstance(snapshot, Mapping) and isinstance(snapshot.get("sha256"), str):
+                        event_digest = snapshot["sha256"]
+                if isinstance(event_digest, str) and event_digest != digest:
+                    problems.append(
+                        f"注册事件的快照哈希 {event_digest} 与盘上 {digest} 不符："
+                        "注册事实与快照不是同一份"
+                    )
+            elif kind == "drawing":
+                try:
+                    text = raw.decode("utf-8")
+                except UnicodeError:
+                    text = ""
+                block, drawing_problems = parse_drawing(text)
+                if block is None or drawing_problems:
+                    problems.append("图纸工作稿的机器块读不出/解析不了：内容哈希不可核")
+                else:
+                    content = compute_drawing_hash({
+                        key: value for key, value in block.items() if key != "drawing_hash"
+                    })
+                    expected_content = payload.get("drawing_hash") if payload else None
+                    if not isinstance(expected_content, str):
+                        problems.append("图纸注册事件缺 drawing_hash：内容哈希不可核")
+                    elif content != expected_content:
+                        problems.append(
+                            "图纸工作稿的 drawing_hash 与注册事件不符："
+                            "工作稿不是该注册版本的内容"
+                        )
+    if payload is None:
+        problems.append("找不到该 (kind,id,rev) 的注册事件：判不了上游 pin 与 scope")
+    else:
+        declared_pins, pin_shape_problems = _declared_pins(record)
+        problems.extend(pin_shape_problems)
+        problems.extend(_pin_problems(declared_pins, index))
+        scope, scope_problems = _retro_scope(root, kind, artifact_id, revision, payload, index)
+        problems.extend(scope_problems)
+        problems.extend(_coverage_problems(scope, record))
+    conclusion = record.get("conclusion")
+    if conclusion not in REVIEWED_CONCLUSIONS:
+        problems.append(
+            f"conclusion={conclusion!r} 不是已评审结论：闭集是 "
+            f"{sorted(REVIEWED_CONCLUSIONS)}（fail 也是已评审，不是未评审）"
+        )
+    return problems
+
+
+def _retro_debt_findings(
+    root: str | Path,
+    item: Mapping[str, Any],
+    path: str,
+    cache: dict[str, Any],
+) -> list[dict[str, str]]:
+    """一条 REVIEW-DEBT 的补审判定；返回 ``[]`` 或一条 ``E_REVIEW_DEBT_UNCONSUMED``。"""
+    artifact = item.get("artifact") or {}
+    kind = artifact.get("kind")
+    artifact_id = artifact.get("id")
+    revision = artifact.get("rev")
+    if (
+        not isinstance(kind, str) or kind not in KINDS
+        or not isinstance(artifact_id, str)
+        or not isinstance(revision, int) or isinstance(revision, bool)
+    ):
+        return []
+    problems: list[str] = []
+    record_path = Path(root) / "reviews" / f"{artifact_id}.rev{revision}.review.json"
+    record = _read_object(record_path)
+    is_two = isinstance(record, dict) and record.get("schema") == review_schema.SCHEMA
+    is_legacy = (
+        isinstance(record, dict)
+        and record.get("schema") in review_schema.LEGACY_SCHEMAS
+    )
+    if record_path.exists() and not is_two and not is_legacy:
+        problems.append(f"{record_path.name} 存在但不是 {review_schema.SCHEMA} 记录")
+    placeholder = _read_object(
+        Path(root) / "reviews" / f"{artifact_id}.rev{revision}.placeholder.json"
+    )
+    if is_two:
+        assert isinstance(record, dict)
+        index = _cached_event_index(root, cache)
+        if index is None:
+            problems.append("账本不可读/不可验证：判不了注册事件里的 pin 与 scope")
+            payload = None
+        else:
+            payload = index.get((kind, artifact_id, revision))
+        problems.extend(_retro_record_problems(root, item, record, payload, index))
+    if item.get("status") == "placeholder":
+        problems.extend(_placeholder_problems(root, item))
+    if not is_two:
+        allow_placeholder = item.get("status") != "reviewed"
+        if not _has_evidence_path(
+            root, item.get("reason"), allow_placeholder=allow_placeholder,
+        ):
+            if item.get("status") == "reviewed" and placeholder is not None:
+                problems.append(
+                    "status=reviewed 但该版本只有 placeholder、没有 @2 记录："
+                    "指向占位不成立"
+                )
+            else:
+                problems.append(
+                    "没有 @2 记录，且 reason 里没有真实存在的 "
+                    "reviews/ 或 dispatch/ 证据路径"
+                )
+    if not problems:
+        return []
+    return [finding(RETRO_CODE, path, "；".join(dict.fromkeys(problems)))]
+
+
 def _parse_date(value: Any) -> bool:
     if not isinstance(value, str):
         return False
@@ -279,9 +905,17 @@ def _parse_date(value: Any) -> bool:
 
 
 def validate(
-    root: str | Path, document: Any, *, known: dict[str, set[tuple[str, int]]] | None = None
+    root: str | Path,
+    document: Any,
+    *,
+    known: dict[str, set[tuple[str, int]]] | None = None,
+    retro: bool = True,
 ) -> list[dict[str, str]]:
-    """形状 + 引用 + 覆盖三项；返回 findings（空 = 可交）。"""
+    """形状 + 引用 + 覆盖三项，外加补审记录消费判定；返回 findings（空 = 可交）。
+
+    ``retro=False`` 只跳过补审消费判定，用于“清单本身形状/覆盖是否成立”的独立检查；
+    默认 ``True``，CLI 与任何真正的清账判定都必须走默认值。
+    """
     findings: list[dict[str, str]] = []
     if not isinstance(document, dict):
         return [finding("E_REVIEW_DEBT_SHAPE", "/", f"{PATH.as_posix()} 缺失或不是 JSON 对象")]
@@ -301,6 +935,7 @@ def validate(
         return findings
     known = known if known is not None else known_artifacts(root)
     covered: dict[str, set[str]] = {kind: set() for kind in KINDS}
+    cache: dict[str, Any] = {}
     for index, item in enumerate(items):
         path = f"/items/{index}"
         if not isinstance(item, dict):
@@ -345,6 +980,8 @@ def validate(
             ))
             continue
         covered[kind].add(artifact_id)
+        if retro:
+            findings.extend(_retro_debt_findings(root, item, path, cache))
     for kind in ("prd", "arch"):
         if not covered[kind]:
             findings.append(finding(
@@ -360,8 +997,8 @@ def validate(
     return findings
 
 
-def check(root: str | Path) -> list[dict[str, str]]:
-    return validate(root, load(root))
+def check(root: str | Path, *, retro: bool = True) -> list[dict[str, str]]:
+    return validate(root, load(root), retro=retro)
 
 
 # --------------------------------------------------------------------------- #
@@ -966,10 +1603,40 @@ def valid_due(value: Any) -> bool:
     return _parse_date(value)
 
 
+def retro_debt_problems(root: str | Path) -> list[dict[str, str]]:
+    """补审消费判定的拒绝：UNCONSUMED / UNKNOWN / 可认制品条目的 SHAPE / 空清单 COVERAGE。
+
+    这是收口门消费“补审记录”的入口：``review_checks.gates`` 的 closure 已经调用
+    :func:`legacy_debt_problems`，后者把本函数的输出并进去。
+
+    - **``E_REVIEW_DEBT_UNKNOWN`` 必须一起带上**：注册事实（PRD/ARCH/图纸注册表）
+      读不出来时，``validate`` 会先判“不是已注册制品”并跳过补审；只保留
+      ``E_REVIEW_DEBT_UNCONSUMED`` 会让读取失败被收口链过滤成“没有补审问题”。
+    - **可认制品条目的 ``E_REVIEW_DEBT_SHAPE`` 必须传下去**：条目有
+      ``artifact{kind,id,rev}`` 但缺 ``hash`` 等字段时，``validate`` 会先判形状再跳过；
+      不传下去，收口门就看不到这条阻塞。
+    - **空 ``items`` 的 ``E_REVIEW_DEBT_COVERAGE`` 必须传下去**：空清单不是“已清账”。
+    - 完全没有 artifact 的条目由 legacy 的 owner/due 判据负责，不在这里重复。
+    """
+    # 不过滤形状/覆盖错误：CLI 拒绝的每一条阻塞都必须在 closure 上同样可见。
+    # 顶层 /schema、artifact 缺失/非对象、非空 items 的 COVERAGE 都包括在内。
+    return [
+        item for item in check(root)
+        if item["code"] in (
+            RETRO_CODE,
+            "E_REVIEW_DEBT_UNKNOWN",
+            "E_REVIEW_DEBT_SHAPE",
+            "E_REVIEW_DEBT_COVERAGE",
+        )
+    ]
+
+
 def legacy_debt_problems(root: str | Path) -> list[dict[str, str]]:
     """存量评审债（``reviews/REVIEW-DEBT.json``）的归属判据：缺 owner/到期即拒。
 
     没有文件 = 没有登记存量债（``[]``）；文件存在但读不出按形状拒，不静默放行。
+    这里同时并入 :func:`retro_debt_problems`：已注册历史版本的补审记录必须被消费，
+    不能被“有文件就算清账”绕过（HIST-P2-01）。补审拒绝是 block，不是 warning。
     """
     path = Path(root) / PATH
     if not path.exists():
@@ -998,6 +1665,14 @@ def legacy_debt_problems(root: str | Path) -> list[dict[str, str]]:
                 "E_REVIEW_DEBT_SHAPE", f"/items/{index}/due",
                 "存量债缺到期或 due 不是 YYYY-MM-DD：到期判不了就不算登记（AC-163/c2）",
             ))
+    # 历史兼容：只有 {owner,due} 的裸表是“尚未填条目的占位表”，不是对某个
+    # 已注册版本的债务声明；既有测试把它当空表（owner/due 校验仍跑）。真正的
+    # 旧格式条目（带 reason/target_milestone/status/artifact）仍走完整形状传播。
+    bare_stub_table = bool(items) and all(
+        isinstance(item, dict) and set(item) <= {"owner", "due"} for item in items
+    )
+    if not bare_stub_table:
+        problems.extend(retro_debt_problems(root))
     return problems
 
 

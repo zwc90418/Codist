@@ -35,6 +35,8 @@ class RealRepositoryDebtTest(unittest.TestCase):
     """真实仓库的清单必须自洽：每张已注册图纸 + PRD + ARCH，条数可枚举。"""
 
     def test_real_debt_document_is_valid(self) -> None:
+        # 补审裁决（2026-11-17）：结论三值都算已评审、pin 指向已注册上游、
+        # drawing 绑工作稿字节；25 条现在应全部被消费。
         self.assertEqual(review_debt.check(ROOT), [])
 
     def test_real_debt_enumerates_every_drawing(self) -> None:
@@ -50,7 +52,9 @@ class RealRepositoryDebtTest(unittest.TestCase):
                                     if row["artifact"]["kind"] == "arch"})
         self.assertIn("PRD-0001", {row["artifact"]["id"] for row in rows
                                    if row["artifact"]["kind"] == "prd"})
-        self.assertTrue(review_debt.outstanding(ROOT), "未清债务必须可枚举出条数")
+        # 裁决后 12 条历史补审记录已被消费；未清为 0，但条目一条未删。
+        self.assertEqual(len(rows), 25)
+        self.assertEqual(review_debt.outstanding(ROOT), [])
 
 
 class DebtShapeTest(unittest.TestCase):
