@@ -1,0 +1,260 @@
+[
+  {
+    "task": "T01",
+    "n": 1,
+    "run": "C-01",
+    "cmd": "{python} -m unittest tests.test_m5c_rules.TechSubset.test_c1",
+    "expect_exit": 0,
+    "exit": 0,
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 1 test in 0.000s",
+      "OK"
+    ]
+  },
+  {
+    "task": "T01",
+    "n": 2,
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_m5c_rules.TechSubset.test_c2",
+    "expect_exit": 0,
+    "exit": 0,
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 1 test in 0.000s",
+      "OK"
+    ]
+  },
+  {
+    "task": "T01",
+    "n": 3,
+    "run": "C-03",
+    "cmd": "{python} -m unittest tests.test_m5c_rules.TechSubset.test_c3",
+    "expect_exit": 0,
+    "exit": 0,
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 1 test in 0.000s",
+      "OK"
+    ]
+  },
+  {
+    "task": "T01",
+    "n": 4,
+    "run": "C-04",
+    "cmd": "{python} -m unittest tests.test_m5c_rules.TechSubset.test_c4",
+    "expect_exit": 0,
+    "exit": 0,
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 1 test in 0.000s",
+      "OK"
+    ]
+  },
+  {
+    "task": "T01",
+    "n": 5,
+    "run": "C-05",
+    "cmd": "{python} -m codist.drawing check drawings/DRW-0018.md --stage list",
+    "expect_exit": 0,
+    "exit": 0,
+    "tail": [
+      "pass"
+    ]
+  },
+  {
+    "task": "T01",
+    "n": 6,
+    "run": "C-10",
+    "cmd": "{python} -m unittest tests.test_m5c_rules.TechSubset",
+    "expect_exit": 0,
+    "exit": 0,
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 5 tests in 0.043s",
+      "OK"
+    ]
+  },
+  {
+    "task": "T02",
+    "n": 1,
+    "run": "C-06",
+    "cmd": "{python} -m unittest tests.test_m5c_rules.CreatedCoverage.test_c1",
+    "expect_exit": 0,
+    "exit": 0,
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 1 test in 0.008s",
+      "OK"
+    ]
+  },
+  {
+    "task": "T02",
+    "n": 2,
+    "run": "C-07",
+    "cmd": "{python} -m unittest tests.test_m5c_rules.CreatedCoverage.test_c2",
+    "expect_exit": 0,
+    "exit": 0,
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 1 test in 0.005s",
+      "OK"
+    ]
+  },
+  {
+    "task": "T02",
+    "n": 3,
+    "run": "C-08",
+    "cmd": "{python} -m unittest tests.test_m5c_rules.CreatedCoverage.test_c3",
+    "expect_exit": 0,
+    "exit": 0,
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 1 test in 0.008s",
+      "OK"
+    ]
+  },
+  {
+    "task": "T02",
+    "n": 4,
+    "run": "C-09",
+    "cmd": "{python} -m unittest tests.test_m5c_rules.CreatedCoverage.test_c4",
+    "expect_exit": 0,
+    "exit": 0,
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 1 test in 0.005s",
+      "OK"
+    ]
+  },
+  {
+    "task": "T02",
+    "n": 5,
+    "run": "C-16",
+    "cmd": "{python} -m unittest tests.test_m5c_rules.CreatedCoverage",
+    "expect_exit": 0,
+    "exit": 0,
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 7 tests in 0.034s",
+      "OK"
+    ]
+  },
+  {
+    "task": "T02",
+    "n": 6,
+    "run": "C-20",
+    "cmd": "{python} -m unittest dispatch/A1-DRW-0018/run/test_entry_w02.py",
+    "expect_exit": 0,
+    "exit": 0,
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 2 tests in 0.218s",
+      "OK"
+    ]
+  },
+  {
+    "task": "T03",
+    "n": 1,
+    "run": "C-11",
+    "cmd": "{python} -m unittest tests.test_m5c_rules.SchemaPromotion.test_c1",
+    "expect_exit": 0,
+    "exit": 0,
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 1 test in 0.001s",
+      "OK"
+    ]
+  },
+  {
+    "task": "T03",
+    "n": 2,
+    "run": "C-12",
+    "cmd": "{python} -m unittest tests.test_m5c_rules.SchemaPromotion.test_c2",
+    "expect_exit": 0,
+    "exit": 0,
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 1 test in 0.001s",
+      "OK"
+    ]
+  },
+  {
+    "task": "T03",
+    "n": 3,
+    "run": "C-13",
+    "cmd": "{python} -m unittest tests.test_m5c_rules.SchemaPromotion.test_c3",
+    "expect_exit": 0,
+    "exit": 0,
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 1 test in 0.099s",
+      "OK"
+    ]
+  },
+  {
+    "task": "T03",
+    "n": 4,
+    "run": "C-14",
+    "cmd": "{python} -m unittest tests.test_m5c_rules.SchemaPromotion.test_c4",
+    "expect_exit": 0,
+    "exit": 0,
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 1 test in 0.085s",
+      "OK"
+    ]
+  },
+  {
+    "task": "T03",
+    "n": 5,
+    "run": "C-15",
+    "cmd": "{python} -m unittest tests.test_m5c_rules.SchemaPromotion.test_c5",
+    "expect_exit": 0,
+    "exit": 0,
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 1 test in 0.001s",
+      "OK"
+    ]
+  },
+  {
+    "task": "T03",
+    "n": 6,
+    "run": "C-17",
+    "cmd": "{python} -m unittest tests.test_m5c_rules.SchemaPromotion",
+    "expect_exit": 0,
+    "exit": 0,
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 5 tests in 0.220s",
+      "OK"
+    ]
+  },
+  {
+    "task": "T03",
+    "n": 7,
+    "run": "C-18",
+    "cmd": "{python} -m unittest tests.test_skill_tutorial_matches_tool",
+    "expect_exit": 0,
+    "exit": 0,
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 26 tests in 0.018s",
+      "OK"
+    ]
+  },
+  {
+    "task": "T03",
+    "n": 8,
+    "run": "C-19",
+    "cmd": "{python} -m unittest tests.test_m5b_checks.CreatedCoverage tests.test_m5b_checks.TechSubset",
+    "expect_exit": 0,
+    "exit": 0,
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 13 tests in 0.069s",
+      "OK"
+    ]
+  }
+]
