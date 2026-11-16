@@ -1,0 +1,44 @@
+﻿[
+  {
+    "code": "E_DRY_RUN_OPEN",
+    "severity": "block",
+    "path": "dispatch\\DRW-0021\\dry-run.md",
+    "message": "���ܼ�¼������һ�壨��û�б��� revision��Ҳû�� drawing_hash ǰ 8 λ��"
+  },
+  {
+    "code": "E_PLACEHOLDER_MISSING",
+    "severity": "block",
+    "path": "/",
+    "message": "DRW-0021 rev2 ��û��ռλ��DRW-0021.rev2.placeholder.json��Ҳû�������¼��DRW-0021.rev2.review.json����ע��ǰ������һ��"
+  },
+  {
+    "code": "W_ARTIFACT_UNUSED_EXEMPT",
+    "severity": "warn",
+    "path": "/tasks/5/deliverables/0/not_consumed",
+    "message": "������ D-02 �Ĳ������������ѻ��⣺owner=T06��reason=ʩ��ǰ doctor �嵥û�����������ߣ��ع��ɱ����� C-08 ����ִ�У���������ʩ���ֽ��ߣ���ͼֻ�Ǽ�δ����"
+  },
+  {
+    "code": "W_ORDER_DECLARED_ONLY",
+    "severity": "warn",
+    "path": "/tasks/1/depends_on/0",
+    "message": "���� T02 ���� T01 ֻд�� depends_on �û�ж�Ӧ�Ĳ������ѹ�ϵ������˳������֤����һ�� consumes ����������˵��"
+  },
+  {
+    "code": "W_ORDER_DECLARED_ONLY",
+    "severity": "warn",
+    "path": "/tasks/2/depends_on/0",
+    "message": "���� T03 ���� T02 ֻд�� depends_on �û�ж�Ӧ�Ĳ������ѹ�ϵ������˳������֤����һ�� consumes ����������˵��"
+  },
+  {
+    "code": "W_ORDER_DECLARED_ONLY",
+    "severity": "warn",
+    "path": "/tasks/3/depends_on/0",
+    "message": "���� T04 ���� T03 ֻд�� depends_on �û�ж�Ӧ�Ĳ������ѹ�ϵ������˳������֤����һ�� consumes ����������˵��"
+  },
+  {
+    "code": "W_ORDER_DECLARED_ONLY",
+    "severity": "warn",
+    "path": "/tasks/4/depends_on/0",
+    "message": "���� T05 ���� T04 ֻд�� depends_on �û�ж�Ӧ�Ĳ������ѹ�ϵ������˳������֤����һ�� consumes ����������˵��"
+  }
+]

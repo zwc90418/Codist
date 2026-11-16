@@ -552,3 +552,18 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 逐图注册前写 `operator.override`（`scope={drawing_id, revision:N+1}`，reason/capability_ref）解冻；
 **不重新收口**——收口是时点事实，本轮是收口后修复。若操作员要求重新收口，等 12 张全修完再统一做
 （`closure check` 现在被 7 条 P2 债挡着，先清债）。
+
+### 夜间进度（2026-11-17 更新）
+
+| 项 | 状态 | 证据 |
+|---|---|---|
+| D② AC-152 五条验收 + 已收口图不追溯 | 完成 | `dispatch/FIX-P2A/report.md`；commit `21297fc`；全量套件 2991 OK |
+| RUN9-P2-04…07 | 完成 | `dispatch/RUN9-P2B/report.md`；commit `91e03f7` |
+| B① ARCH rev19 补审 + 补审被门消费 | 完成 | `reviews/ARCH-0001.rev19.review.json`；`dispatch/ARCH-REV19/report.md`；commit `c86f704`；`review_debt check` 25 条 / 未清 0 |
+| C② DRW-0020/0021 重出 rev2 | 完成 | 出图 01:04 → 评审 01:18:22 → 干跑 01:18:48 → 督导注册（`drawing.validated` seq250/251）；评审记录 `reviews/DRW-00xx.rev2.review.json` |
+| A① 12 张历史图逐条修 | 进行中 | 先做 `DRW-0018`（M5C，3 条 P2 + 迁 @7）；探针显示迁 @7 需补 42 个 `do`、13 个 AC case 点名、10 个交付物归属、4 条 wiring `error_code` |
+
+**@7 迁移的真实成本**：`MIN_REGISTERABLE_SCHEMA = 7`，新 revision 一律要 `@7`。12 张图里只有
+`DRW-0016`/`DRW-0019` 已是 `@7`（只需钉版 + 修 findings + 干跑 + 评审）；其余 10 张要补
+`handover[]`/`infrastructure`/步骤 `do`，单图 1–2 小时。夜里只可能完成其中少数，
+余下按图逐个派工，不合并成一轮。

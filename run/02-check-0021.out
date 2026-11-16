@@ -1,0 +1,10 @@
+﻿W_ARTIFACT_UNUSED_EXEMPT /tasks/5/deliverables/0/not_consumed: 交付物 D-02 的产物无人消费已豁免：owner=T06，reason=施工前 doctor 清单没有下游消费者：回归由本任务 C-08 步骤执行，消费者在施工轮接线；本图只登记未消费
+  fix: 豁免已记录：确认 owner 与 reason 仍然成立；产物有消费者后删掉 not_consumed
+W_ORDER_DECLARED_ONLY /tasks/1/depends_on/0: 任务 T02 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明
+  fix: 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序
+W_ORDER_DECLARED_ONLY /tasks/2/depends_on/0: 任务 T03 依赖 T02 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明
+  fix: 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序
+W_ORDER_DECLARED_ONLY /tasks/3/depends_on/0: 任务 T04 依赖 T03 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明
+  fix: 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序
+W_ORDER_DECLARED_ONLY /tasks/4/depends_on/0: 任务 T05 依赖 T04 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明
+  fix: 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序

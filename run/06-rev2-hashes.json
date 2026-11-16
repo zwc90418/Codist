@@ -1,0 +1,14 @@
+[
+  {
+    "drawing": "DRW-0020",
+    "drawing_hash": "b0fbcd5f0cdf004b33d9ade6aa5a711ea6144b8add95e288040b87271a3daf82",
+    "file_sha256": "c28fccac9f649a9dd0f61c375f7883bd881eed99bd282162b8a19588ff7f067e",
+    "bytes_len": 110816
+  },
+  {
+    "drawing": "DRW-0021",
+    "drawing_hash": "d253d48a141104210125149e847d5387ed54c9ce445becc4968cbe40b2417a4a",
+    "file_sha256": "3261620b034028e5f1542ab4aa5ed2d55c1beb98382a595aec6f483b9fe53fb0",
+    "bytes_len": 96345
+  }
+]

@@ -1,100 +1,309 @@
-...................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................usage: {python} -m codist.drawing [-h]
+﻿py : ..................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................F...............................................
+.........................................................................................................F.............
+.......................................................................................................................
+.......................usage: {python} -m codist.drawing [-h]
+所在位置 行:1 字符: 183
++ ... OENCODING='utf-8'; py -m unittest discover -s tests -t . 2>&1 | Out-F ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (..................st.drawing [-h]:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
                                   {check,audit,close,reopen,amend,registry}
                                   ...
 codist.drawing: argument --reason: invalid choice: 'build' (choose from repair, scope)
-............................................................................................................................................................................................................................................................................................................................................................................................................................................................................pass
-E_REVISION_NOT_MONOTONIC /revision: --of ±ØÐëÊÇÉÏÒ»°æ rev1£¨ºòÑ¡¿éÉùÃ÷ rev2£¬Êµ¼Ê --of 9£©
-  fix: °Ñ revision ¸Ä³É drawings/REGISTRY.json Àï×î´ó revision + 1
-.............................................................................................................E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 µÄÓ°ÏìÃæÊÇ major£ºmajor ÅÐ¶¨£ºÎ´Íê¹¤ÖÆÆ·±ØÐëÖØ¶¤/ÖØÈ·ÈÏ£¬×èÈûµãÒ»ÂÉ²»·ÅÐÐ
-.....................................................................................................................................................................................................................................................................................................................................................................................å·²åå»º demo éª¨æ¶ï¼prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
-  OWNERS.json: å·²åå»º
-å·²å­å¨ï¼æªæ¹å¨ï¼ demo éª¨æ¶ï¼prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
-  OWNERS.json: å·²å­å¨ï¼æªæ¹å¨ï¼
-.E_MS_SCHEMA_NOT_REGISTERABLE /schema: confirm å¿é¡» codist/milestones@2ï¼codist/milestones@1 åªè½ checkï¼è¡¥é½ arch ä¸ scale_hintï¼
-  fix: confirm åªæ¥å "codist/milestones@2"ï¼è¡¥ arch ä¸ scale_hint åéè·
-.......å½±åé¢ gate=noneï¼å½±åé¢ç­çº§ noneï¼ä¸éè¦ææï¼
-å·²å docs\plan.milestones.jsonï¼2 ä¸ªéç¨ç¢ï¼2 æ¡éæ±
-è´¦æ¬äºä»¶ milestones.confirmed seq=3
-........................................................E_MS_ARCH_HOLD /arch: PRD-0001.rev19__ARCH-0001.rev1 çå½±åé¢æ¯ majorï¼major å¤å®ï¼æªå®å·¥å¶åå¿é¡»éé/éç¡®è®¤ï¼é»å¡ç¹ä¸å¾ä¸æ¾è¡
-  fix: å½å (prd, arch) å¯¹ææªè§£é¤çå½±åé¢ holdï¼èµ°åæ¡ééä¹ä¸åç¡®è®¤
-..E_MS_ARCH_HOLD /arch: PRD-0001.rev1__ARCH-0001.rev1 çå½±åé¢æ¯ majorï¼major å¤å®ï¼æªå®å·¥å¶åå¿é¡»éé/éç¡®è®¤ï¼é»å¡ç¹ä¸å¾ä¸æ¾è¡
-  fix: å½å (prd, arch) å¯¹ææªè§£é¤çå½±åé¢ holdï¼èµ°åæ¡ééä¹ä¸åç¡®è®¤
-.å½±åé¢ gate=noneï¼å½±åé¢ç­çº§ noneï¼ä¸éè¦ææï¼
-å·²å docs\plan.milestones.jsonï¼2 ä¸ªéç¨ç¢ï¼3 æ¡éæ±
-è´¦æ¬äºä»¶ milestones.confirmed seq=3
-å½±åé¢ gate=noneï¼å½±åé¢ç­çº§ noneï¼ä¸éè¦ææï¼
-å·²å docs\plan.milestones.jsonï¼2 ä¸ªéç¨ç¢ï¼3 æ¡éæ±
-è´¦æ¬äºä»¶ milestones.confirmed seq=3
-...................................................................................................................................................................å½±åé¢ gate=noneï¼å½±åé¢ç­çº§ noneï¼ä¸éè¦ææï¼
-å·²å docs\plan.milestones.jsonï¼2 ä¸ªéç¨ç¢ï¼3 æ¡éæ±
-è´¦æ¬äºä»¶ milestones.confirmed seq=4
-E_PROGRESS_MISSING: docs\PROGRESS.md ²»´æÔÚ£»ÏÈÅÜ --write
-.å·²åå¥ docs\PROGRESS.md
-E_PROGRESS_STALE: docs\PROGRESS.md ÓëÅÉÉú½á¹û²»Ò»ÖÂ£¨Öð×Ö½Ú±È¶Ô£©£»ÅÜ --write ÖØÐÂÉú³É
-...å·²åå¥ docs\PROGRESS.md
-......................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................docs\PROGRESS.md ä¸æ´¾çç»æä¸è´
-<path> ä¸ªéç¹ï¼å¶ä¸­ 0 ä¸ªä¿çåå¤å®
-.demoï¼å¨é¨ç« èé½æå¤å®
-<path> ä¸ªéç¹ï¼å¶ä¸­ 0 ä¸ªä¿çåå¤å®
-.demoï¼å¨é¨ç« èé½æå¤å®
-.<path> ä¸ªéç¹ï¼å¶ä¸­ 0 ä¸ªä¿çåå¤å®
-.demoï¼3 ä¸ªç« èéç¹
+pass
+E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）
+  fix: 把 revision 改成 drawings/REGISTRY.json 里最大 revision + 1
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.............................................................................................E_IMPACT_HOLD 
+/milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已创建
+已存在（未改动） demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已存在（未改动）
+E_MS_SCHEMA_NOT_REGISTERABLE /schema: confirm 必须 codist/milestones@2；codist/milestones@1 只能 check（补齐 arch 与 scale_hint）
+  fix: confirm 只接受 "codist/milestones@2"：补 arch 与 scale_hint 后重跑
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，2 条需求
+账本事件 milestones.confirmed seq=3
+E_MS_ARCH_HOLD /arch: PRD-0001.rev19__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+E_MS_ARCH_HOLD /arch: PRD-0001.rev1__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=4
+..............F....FF..................................................................................................
+..............................................F.......FF............................F..................................
+.......................................................................................................................
+.......................................................................................................................
+......................................F.........................................F......................................
+........E_PROGRESS_MISSING: docs\PROGRESS.md 不存在；先跑 --write
+已写入 docs\PROGRESS.md
+.E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+已写入 docs\PROGRESS.md
+docs\PROGRESS.md 与派生结果一致
+<path> 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+<path> 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+<path> 个锚点，其中 0 个保留原判定
+demo：3 个章节锚点
 
-| éç¹ | è¡ | æ é¢ |
+| 锚点 | 行 | 标题 |
 |---|---|---|
-| demo/sample#01 | 3 | èæ¯ |
-| demo/sample#02 | 7 | å¾ç¡®è®¤ |
-| demo/sample#03 | 15 | è®¨è®ºç»è®º |
-<path> ä¸ªéç¹ï¼å¶ä¸­ 0 ä¸ªä¿çåå¤å®
-.demoï¼3 ä¸ªé®é¢
-  E_SRC_NO_DISPOSITION  demo/sample#01  å¤å®ä»æ¯ pending
-      â ç»è¯¥ç« èåä¸ä¸ªå¤å®ï¼prd / to_prd / merged / out_of_scope / undecidedï¼ä¸è¦ç pending
-  E_SRC_NO_DISPOSITION  demo/sample#02  å¤å®ä»æ¯ pending
-      â ç»è¯¥ç« èåä¸ä¸ªå¤å®ï¼prd / to_prd / merged / out_of_scope / undecidedï¼ä¸è¦ç pending
-  E_SRC_NO_DISPOSITION  demo/sample#03  å¤å®ä»æ¯ pending
-      â ç»è¯¥ç« èåä¸ä¸ªå¤å®ï¼prd / to_prd / merged / out_of_scope / undecidedï¼ä¸è¦ç pending
-<path> ä¸ªéç¹ï¼å¶ä¸­ 0 ä¸ªä¿çåå¤å®
-.demoï¼å¨é¨ç« èé½æå¤å®
-.<path> ä¸ªéç¹ï¼å¶ä¸­ 0 ä¸ªä¿çåå¤å®
-<path> ä¸ªéç¹ï¼å¶ä¸­ 0 ä¸ªä¿çåå¤å®
-.demoï¼1 ä¸ªé®é¢
-  E_SRC_BACKREF_MISSING  demo/sample#01  éç¹ demo/sample#01 å¤å®ä¸º prd æå REQ-01ï¼ä½ REQ-01 æ²¡åæå®
-      â ç»è¯¥éæ±ç source_refs è¡¥ä¸è¿ä¸ªéç¹ idï¼ä¸¤ä¸ªæ¹åé½è¦æï¼
-<path> ä¸ªéç¹ï¼å¶ä¸­ 0 ä¸ªä¿çåå¤å®
-.demoï¼å¨é¨ç« èé½æå¤å®
-.alphaï¼å¨é¨ç« èé½æå¤å®
-reqdiscuss/ ÏÂÃ»ÓÐÏîÄ¿Ä¿Â¼£ºnope
-.<path> ä¸ªéç¹ï¼å¶ä¸­ 0 ä¸ªä¿çåå¤å®
-PRD »úÆ÷¿é²»¿ÉÓÃ£ºE_BLOCK_MISSING£»ÏÈÅÜ codist.prd check --stage list
-....................<path> ä¸ªéç¹ï¼å¶ä¸­ 0 ä¸ªä¿çåå¤å®
-.<path> ä¸ªéç¹ï¼å¶ä¸­ 0 ä¸ªä¿çåå¤å®
-...<path> ä¸ªéç¹ï¼å¶ä¸­ 0 ä¸ªä¿çåå¤å®
-.<path> ä¸ªéç¹ï¼å¶ä¸­ 0 ä¸ªä¿çåå¤å®
-......................E_MILESTONE_NOT_READY: /items/0: RUN9-P2-04£¨P2£©Î´¹Ø±Õ£ºP0/P1/P2 Î´¹Ø±Õ¼´²»µÃÊÕ¿Ú£¨REQ-57£©£»Ö»ÄÜÐÞ¸´¡¢operator.override ÈëÕË»ò²Ã¾öºóºËÏú
-fix: ÏÈÊÕ¿ÚÇ°ÖÃÀï³Ì±®£¬»ò°´ DEC-10 µÄÒýµ¼ÆÚÀýÍâµÇ¼ÇÊÕ¿ÚÆ÷Í¼
-E_MILESTONE_NOT_READY: /items/1: RUN9-P2-05£¨P2£©Î´¹Ø±Õ£ºP0/P1/P2 Î´¹Ø±Õ¼´²»µÃÊÕ¿Ú£¨REQ-57£©£»Ö»ÄÜÐÞ¸´¡¢operator.override ÈëÕË»ò²Ã¾öºóºËÏú
-fix: ÏÈÊÕ¿ÚÇ°ÖÃÀï³Ì±®£¬»ò°´ DEC-10 µÄÒýµ¼ÆÚÀýÍâµÇ¼ÇÊÕ¿ÚÆ÷Í¼
-E_MILESTONE_NOT_READY: /items/2: RUN9-P2-06£¨P2£©Î´¹Ø±Õ£ºP0/P1/P2 Î´¹Ø±Õ¼´²»µÃÊÕ¿Ú£¨REQ-57£©£»Ö»ÄÜÐÞ¸´¡¢operator.override ÈëÕË»ò²Ã¾öºóºËÏú
-fix: ÏÈÊÕ¿ÚÇ°ÖÃÀï³Ì±®£¬»ò°´ DEC-10 µÄÒýµ¼ÆÚÀýÍâµÇ¼ÇÊÕ¿ÚÆ÷Í¼
-E_MILESTONE_NOT_READY: /items/3: RUN9-P2-07£¨P2£©Î´¹Ø±Õ£ºP0/P1/P2 Î´¹Ø±Õ¼´²»µÃÊÕ¿Ú£¨REQ-57£©£»Ö»ÄÜÐÞ¸´¡¢operator.override ÈëÕË»ò²Ã¾öºóºËÏú
-fix: ÏÈÊÕ¿ÚÇ°ÖÃÀï³Ì±®£¬»ò°´ DEC-10 µÄÒýµ¼ÆÚÀýÍâµÇ¼ÇÊÕ¿ÚÆ÷Í¼
-E_MILESTONE_NOT_READY: /items/4: HIST-P2-01£¨P2£©Î´¹Ø±Õ£ºP0/P1/P2 Î´¹Ø±Õ¼´²»µÃÊÕ¿Ú£¨REQ-57£©£»Ö»ÄÜÐÞ¸´¡¢operator.override ÈëÕË»ò²Ã¾öºóºËÏú
-fix: ÏÈÊÕ¿ÚÇ°ÖÃÀï³Ì±®£¬»ò°´ DEC-10 µÄÒýµ¼ÆÚÀýÍâµÇ¼ÇÊÕ¿ÚÆ÷Í¼
-E_MILESTONE_NOT_READY: /items/5: GAP-AC152-C5£¨P2£©Î´¹Ø±Õ£ºP0/P1/P2 Î´¹Ø±Õ¼´²»µÃÊÕ¿Ú£¨REQ-57£©£»Ö»ÄÜÐÞ¸´¡¢operator.override ÈëÕË»ò²Ã¾öºóºËÏú
-fix: ÏÈÊÕ¿ÚÇ°ÖÃÀï³Ì±®£¬»ò°´ DEC-10 µÄÒýµ¼ÆÚÀýÍâµÇ¼ÇÊÕ¿ÚÆ÷Í¼
-E_MILESTONE_NOT_READY: /items/6: GAP-PRD-STALE-CLOSED£¨P2£©Î´¹Ø±Õ£ºP0/P1/P2 Î´¹Ø±Õ¼´²»µÃÊÕ¿Ú£¨REQ-57£©£»Ö»ÄÜÐÞ¸´¡¢operator.override ÈëÕË»ò²Ã¾öºóºËÏú
-fix: ÏÈÊÕ¿ÚÇ°ÖÃÀï³Ì±®£¬»ò°´ DEC-10 µÄÒýµ¼ÆÚÀýÍâµÇ¼ÇÊÕ¿ÚÆ÷Í¼
+| demo/sample#01 | 3 | 背景 |
+| demo/sample#02 | 7 | 待确认 |
+| demo/sample#03 | 15 | 讨论结论 |
+<path> 个锚点，其中 0 个保留原判定
+demo：3 个问题
+  E_SRC_NO_DISPOSITION  demo/sample#01  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#02  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#03  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+<path> 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+<path> 个锚点，其中 0 个保留原判定
+<path> 个锚点，其中 0 个保留原判定
+demo：1 个问题
+  E_SRC_BACKREF_MISSING  demo/sample#01  锚点 demo/sample#01 判定为 prd 指向 REQ-01，但 REQ-01 没回指它
+      → 给该需求的 source_refs 补上这个锚点 id（两个方向都要有）
+<path> 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+alpha：全部章节都有判定
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+............................................................................................................FFF........
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+........................reqdiscuss/ 下没有项目目录：nope
+<path> 个锚点，其中 0 个保留原判定
+.PRD 机器块不可用：E_BLOCK_MISSING；先跑 codist.prd check --stage list
+<path> 个锚点，其中 0 个保留原判定
+<path> 个锚点，其中 0 个保留原判定
+<path> 个锚点，其中 0 个保留原判定
+<path> 个锚点，其中 0 个保留原判定
+...............................................E_REVIEW_DEBT_UNCONSUMED: /items/23: @2 记录绑定的 
+sha256=7ac6a3a62c49d84781fa7d6990fe438cd3d763da43f15e5f511e61581c4bb174 与注册工作稿 
+<path> 的字节 
+c28fccac9f649a9dd0f61c375f7883bd881eed99bd282162b8a19588ff7f067e 不符；@2 记录绑定的 bytes_len=108915 与注册工作稿的 110816 不符；图纸工作稿的 
+drawing_hash 与注册事件不符：工作稿不是该注册版本的内容
+E_REVIEW_DEBT_UNCONSUMED: /items/24: @2 记录绑定的 sha256=77225459f5ddd5e035fc07afd7893debe7daf072af1dc6190a63e9fca30a204b 
+与注册工作稿 <path> 的字节 
+3261620b034028e5f1542ab4aa5ed2d55c1beb98382a595aec6f483b9fe53fb0 不符；@2 记录绑定的 bytes_len=93852 与注册工作稿的 96345 不符；图纸工作稿的 
+drawing_hash 与注册事件不符：工作稿不是该注册版本的内容
 F.............................................................
 ======================================================================
-FAIL: test_m6_check_adds_no_prd_resigned_to_copy_ledger (tests.test_t12fix2_write_isolation.MilestoneCheckOnCopyTest.test_m6_check_adds_no_prd_resigned_to_copy_ledger)
+FAIL: test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) 
+(command=('codist.plan', '--check'))
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "<path>", line 460, in test_m6_check_adds_no_prd_resigned_to_copy_ledger
+  File "<path>", line 95, in test_clean_copy_commands_succeed
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_plan_check_is_green (tests.test_contract_e2e.RealRepoE2ETest.test_plan_check_is_green)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 380, in test_plan_check_is_green
+    self.assertEqual(result.returncode, 0, self.detail("plan --check"))
+AssertionError: 2 != 0 : plan --check exit=2
+stdout:
+
+stderr:
+E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_candidates_write_nothing_and_are_deterministic 
+(tests.test_impact_prd_readonly.ReadonlyTest.test_candidates_write_nothing_and_are_deterministic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 55, in test_candidates_write_nothing_and_are_deterministic
+    self.assertEqual(code, 0)
+AssertionError: 2 != 0
+
+======================================================================
+FAIL: test_editable_install_then_plan_write_and_check 
+(tests.test_install_clean_env.CleanEnvironmentInstallTest.test_editable_install_then_plan_write_and_check)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 110, in test_editable_install_then_plan_write_and_check
+    self.assertEqual(generated.read_bytes(),
+AssertionError: b'# \[3977 chars]ae | \xe6\x97\xa0 | 13 / 152 | 13 / 178 | \xe6[241441 chars] |\n' != b'# \[3977 
+chars]ae | DRW-0020 rev1 | 13 / 152 | 13 / 178 | \xe[241554 chars] |\n'
+
+======================================================================
+FAIL: test_plan_check_is_green (tests.test_install_clean_env.RealRepoPlanCheckTest.test_plan_check_is_green)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 64, in test_plan_check_is_green
+    self.assertEqual(result.returncode, 0, result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_plan_check (tests.test_m5_gates.GatesTest.test_plan_check)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 52, in test_plan_check
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_ep07_impact_prd_candidates (tests.test_m5_integration.SevenEntrypointsTest.test_ep07_impact_prd_candidates)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 106, in test_ep07_impact_prd_candidates
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : PRD 候选集：requirements=0 acceptance=0
+  requirements: added=[] removed=[] changed=[]
+  acceptance: added=[] removed=[] changed=[]
+  drawings: []
+  modules: []
+  components: []
+两版 PRD 的 REQ/AC 无变化
+E_IMPACT_PRD_DRAWING drawings/DRW-0020.md: DRW-0020 的正文 revision/drawing_hash 与 registry 不一致：候选集不能拿漂移后的 scope 计算
+E_IMPACT_PRD_DRAWING drawings/DRW-0021.md: DRW-0021 的正文 revision/drawing_hash 与 registry 不一致：候选集不能拿漂移后的 scope 计算
+
+
+======================================================================
+FAIL: test_write_then_check_matches_real_progress 
+(tests.test_m5_progress.ProgressRegenerationTest.test_write_then_check_matches_real_progress)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 65, in test_write_then_check_matches_real_progress
+    self.assertEqual(generated.read_bytes(), (ROOT / "docs" / "PROGRESS.md").read_bytes())
+AssertionError: b'# \[3977 chars]ae | \xe6\x97\xa0 | 13 / 152 | 13 / 178 | \xe6[241441 chars] |\n' != b'# \[3977 
+chars]ae | DRW-0020 rev1 | 13 / 152 | 13 / 178 | \xe[241554 chars] |\n'
+
+======================================================================
+FAIL: test_latest_registered_drawings_are_not_backscanned 
+(tests.test_m5b_checks.Legacy.test_latest_registered_drawings_are_not_backscanned)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 1680, in test_latest_registered_drawings_are_not_backscanned
+    self.assertEqual(block.get("revision"), latest[drawing_id])
+AssertionError: 2 != 1
+
+======================================================================
+FAIL: test_real_root_starts_the_m7_worker_drawing_after_m6_closed 
+(tests.test_next_stage.StageBoundaryTest.test_real_root_starts_the_m7_worker_drawing_after_m6_closed)
+M6 收口（seq241）且 M7 两图注册后，真实根进入 M7 派工。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 261, in test_real_root_starts_the_m7_worker_drawing_after_m6_closed
+    self.assertIn(f"{drawing_id}/{ready['task_id']}", document["action"])
+AssertionError: 'DRW-0021/T01' not found in '修复图纸漂移并重新注册：{python} -m codist.drawing check drawings/DRW-0021.md'
+
+======================================================================
+FAIL: test_six_shared_modules_follow_the_handover_chain 
+(tests.test_owner_handover.OwnerHandoverTest.test_six_shared_modules_follow_the_handover_chain) (module='ledger_core')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 102, in test_six_shared_modules_follow_the_handover_chain
+    self.assertEqual(
+AssertionError: Tuples differ: ('DRW-0016', 'T03') != ('DRW-0021', 'T06')
+
+First differing element 0:
+'DRW-0016'
+'DRW-0021'
+
+- ('DRW-0016', 'T03')
+?          -      ^
+
++ ('DRW-0021', 'T06')
+?         +       ^
+
+
+======================================================================
+FAIL: test_real_debt_document_is_valid (tests.test_review_debt.RealRepositoryDebtTest.test_real_debt_document_is_valid)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 40, in test_real_debt_document_is_valid
+    self.assertEqual(review_debt.check(ROOT), [])
+AssertionError: Lists differ: [{'code': 'E_REVIEW_DEBT_UNCONSUMED', 'sev[693 chars]内容'}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'code': 'E_REVIEW_DEBT_UNCONSUMED', 'severity': 'block', 'path': '/items/23', 'message': '@2 记录绑定的 
+sha256=7ac6a3a62c49d84781fa7d6990fe438cd3d763da43f15e5f511e61581c4bb174 与注册工作稿 <path> 的字节 
+c28fccac9f649a9dd0f61c375f7883bd881eed99bd282162b8a19588ff7f067e 不符；@2 记录绑定的 bytes_len=108915 与注册工作稿的 110816 不符；图纸工作稿的 
+drawing_hash 与注册事件不符：工作稿不是该注册版本的内容'}
+
+Diff is 955 characters long. Set self.maxDiff to None to see it.
+
+<path> 个锚点，其中 0 个保留原判定
+======================================================================
+FAIL: test_real_debt_enumerates_every_drawing 
+(tests.test_review_debt.RealRepositoryDebtTest.test_real_debt_enumerates_every_drawing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 57, in test_real_debt_enumerates_every_drawing
+    self.assertEqual(review_debt.outstanding(ROOT), [])
+AssertionError: Lists differ: [{'artifact': {'kind': 'drawing', 'id': 'D[879 chars]过。'}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'artifact': {'kind': 'drawing', 'id': 'DRW-0020', 'rev': 1, 'hash': 
+'0d308b29e6e0bf334b765a2dd4515e61f5dc852763e643ae52ab213772e98916'}, 'status': 'reviewed', 'owner': 'supervisor', 
+'due': '2026-12-31', 'target_milestone': 'M7', 'reason': '补审：reviews/DRW-0020.rev1.review.json（codex 
+gpt-6-astra/high，pass，0 findings；绑图纸当前字节，pins = PRD rev33 / ARCH rev19）。注：该图 rev1 由施工 worker 自行注册（越过「worker 
+只申请」的边界），且注册时点早于 M7 确认与真实干跑，过程偏差记在 docs/TODO.md；图纸内容本身按真实评审与干跑判定通过。'}
+
+Diff is 1181 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_historical_records_are_consumed_under_the_reviewed_semantics (tests.test_review_debt_retro.RealRepositoryRet
+roGateTest.test_historical_records_are_consumed_under_the_reviewed_semantics)
+2026-11-16 的 12 条历史补审记录：绑工作稿、pin 指向已注册上游、结论可 fail。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 713, in 
+test_historical_records_are_consumed_under_the_reviewed_semantics
+    self.assertEqual(review_debt.check(ROOT), [])
+AssertionError: Lists differ: [{'code': 'E_REVIEW_DEBT_UNCONSUMED', 'sev[693 chars]内容'}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'code': 'E_REVIEW_DEBT_UNCONSUMED', 'severity': 'block', 'path': '/items/23', 'message': '@2 记录绑定的 
+sha256=7ac6a3a62c49d84781fa7d6990fe438cd3d763da43f15e5f511e61581c4bb174 与注册工作稿 <path> 的字节 
+c28fccac9f649a9dd0f61c375f7883bd881eed99bd282162b8a19588ff7f067e 不符；@2 记录绑定的 bytes_len=108915 与注册工作稿的 110816 不符；图纸工作稿的 
+drawing_hash 与注册事件不符：工作稿不是该注册版本的内容'}
+
+Diff is 955 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_m6_check_adds_no_prd_resigned_to_copy_ledger 
+(tests.test_t12fix2_write_isolation.MilestoneCheckOnCopyTest.test_m6_check_adds_no_prd_resigned_to_copy_ledger)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 460, in 
+test_m6_check_adds_no_prd_resigned_to_copy_ledger
     self.assertEqual(code, 0, output.getvalue()[-4000:])
 AssertionError: 2 != 0 : 
 
 ----------------------------------------------------------------------
-Ran 2953 tests in 439.080s
+Ran 2991 tests in 468.629s
 
-FAILED (failures=1)
-<path> ä¸ªéç¹ï¼å¶ä¸­ 0 ä¸ªä¿çåå¤å®
+FAILED (failures=15)

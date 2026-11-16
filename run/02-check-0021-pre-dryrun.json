@@ -1,0 +1,38 @@
+﻿[
+  {
+    "code": "E_DRY_RUN_OPEN",
+    "severity": "block",
+    "path": "dispatch\\DRW-0021\\dry-run.md",
+    "message": "干跑记录不是这一稿（既没有本块 revision，也没有 drawing_hash 前 8 位）"
+  },
+  {
+    "code": "W_ARTIFACT_UNUSED_EXEMPT",
+    "severity": "warn",
+    "path": "/tasks/5/deliverables/0/not_consumed",
+    "message": "交付物 D-02 的产物无人消费已豁免：owner=T06，reason=施工前 doctor 清单没有下游消费者：回归由本任务 C-08 步骤执行，消费者在施工轮接线；本图只登记未消费"
+  },
+  {
+    "code": "W_ORDER_DECLARED_ONLY",
+    "severity": "warn",
+    "path": "/tasks/1/depends_on/0",
+    "message": "任务 T02 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明"
+  },
+  {
+    "code": "W_ORDER_DECLARED_ONLY",
+    "severity": "warn",
+    "path": "/tasks/2/depends_on/0",
+    "message": "任务 T03 依赖 T02 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明"
+  },
+  {
+    "code": "W_ORDER_DECLARED_ONLY",
+    "severity": "warn",
+    "path": "/tasks/3/depends_on/0",
+    "message": "任务 T04 依赖 T03 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明"
+  },
+  {
+    "code": "W_ORDER_DECLARED_ONLY",
+    "severity": "warn",
+    "path": "/tasks/4/depends_on/0",
+    "message": "任务 T05 依赖 T04 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明"
+  }
+]

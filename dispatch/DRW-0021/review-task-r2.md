@@ -1,43 +1,52 @@
-# DRW-0021 rev1 复审（第二轮）
+# DRW-0021 rev2 记录与干跑自评审（r2，只读）
 
-第一轮评审（`dispatch/DRW-0021/codex-r1.md`）判 fail（P0=0 P1=4 P2=6 P3=1）。本轮只改图纸，
-逐条请复审：是否真的修掉了，以及有没有引入新的合同矛盾。**只读：不要跑测试、不要写文件。**
+你是只读评审者。**不要修改任何文件，不要跑完整测试套件**（`python -m unittest discover` 会挂死在这个仓）。
+允许：读文件、`py -m codist.review check --type drawing --root .`、`py -m codist.drawing check --stage list ... --json`
+（**不要**跑 `--stage full`，它会注册）、`py -c` 重算 hash、`git status`（不写）。
 
-## 第一轮的处置（都已落进 `drawings/DRW-0021.md`）
+## 被评对象（本轮不是再评图纸内容，而是评两份记录）
 
-- **P1-1（W-03/W-06 负例绑错码）**：不再把 AC 点名的 `E_STAGE_SKIP` / `E_DRAWING_NOT_ACTIVE`
-  伪装成别的码。W-03 改成 `Lifecycle.test_c4` + `E_REVIEW_RECORD_STALE`；W-06 改成
-  `codist.dispatch activate --drawing …`（缺 `--revision`）+ `E_FIELD_MISSING`；AC 原义保留在
-  `expected`，新码未登记写进 §7.1。
-- **P1-2（激活事件登记排到后继任务）**：`drawing.activated` 的闭集/能力表登记从 T06 搬进 **T03**
-  （D-05 `ledger_core.py`，EP-09 的 `created_by` 也改成 T03）；T06 只做回归。
-- **P1-3（漏 `ledger_shapes` 形状表）**：T03 新增 D-06 `src/codist/ledger_shapes.py` 交付物；
-  该模块不在 ARCH rev18 的模块表里，图不声明它，只登记交付归宿（§6 已写明）。
-- **P1-4（deferred 带「实际组」）**：T01 的 D-02 拆开两种 payload：`started` 带组 id/effort/
-  config_digest/prompt_sha256；`deferred` 只有派发身份 + `tried_groups` + `reason`。
-- **P2-1（W-11 码与字段名）**：改绑 `E_LEDGER_SCHEMA`，字段写 `drawing.rev`。
-- **P2-2（W-01/W-13/W-14 负例）**：W-13 改成非督导 `activate`（与 W-05 同 `to`，共用命令）；
-  W-14 改成「只有旧版激活时派新版本」；W-01 的 `negative_case` 改成「配置内错序」。
-- **P2-3（教学门首次基线）**：T05 D-01 与 X-01 显式区分首次（M7 用冷启动复跑作基线）与后续
-  （与上轮撞墙计数对比）。
-- **P2-4（T02 接缝）**：D-02 明确 Submit 类内另补三条不占 case 编号的接缝测试：review type 不匹配、
-  缺收据、config 摘要与 `dispatch.requested` 不一致。
-- **P2-5（与 REQ-19 同一实现）**：T01 D-01 与 `must_not[0]` 写清 `channel_probe` 是唯一探针实现、
-  `review_channel` 只做调用适配且本图不改它的符号。
-- **P2-6（T06 X-02 绑错证据）**：X-02 改绑 C-10（Regression 类），C-09 只回归既有账本 schema。
-- **P3-1（模块数 10→9）**：正文改成 9 个模块，并说明 `review_checks` / `ledger_shapes` 只被消费或
-  只登记交付归宿，不声明为模块。
+1. `reviews/DRW-0021.rev2.review.json`：rev2 的 `codist/review@2` 记录。
+2. `dispatch/DRW-0021/dry-run.md` 的 `## rev2 干跑` 一节（rev1 记录必须原样保留）。
+3. `drawings/DRW-0021.md` 只作为绑定对象：`artifact.sha256` 应等于它**当前文件字节**，
+   `drawing_hash` 应等于 `confirmation.drawing_hash`。
 
-## 仍然存在的上游阻塞（不是本图能改的，别当新 finding）
+## 固定事实（请自己复核，不要只信转述）
 
-`drawing check` 的 11 条 block finding 全部来自三处**本 worker 无写权**的路径，已写进 §7 与
-`blocked.md`：`reviews/DRW-0021.rev1.placeholder.json` 缺失、`arch/impacts/…rev32__…rev18.json`
-缺失、`prd_revision.review_gate` 读不了 `@2` 形状的 `reviews/PRD-0001.rev32.review.json`。
+- 图纸 rev2：`drawing_hash` 全值 `d253d48a141104210125149e847d5387ed54c9ce445becc4968cbe40b2417a4a`；
+  文件字节 sha256 `3261620b034028e5f1542ab4aa5ed2d55c1beb98382a595aec6f483b9fe53fb0`，96345 字节。
+- rev2 评审记录应已落盘，`type=drawing`、`mode=delta`、`stage=已出图未开工`、`conclusion=pass`、
+  `findings=[]`；`input.artifact.rev=2` 且 sha/bytes 与上面一致；`pins` 为 PRD rev33 / ARCH rev19；
+  `coverage` 覆盖 6 REQ / 6 AC / 6 task。
+- 干跑 `at` 应晚于评审记录 `at`，且账本里**没有** `DRW-0021` rev2 的 `drawing.validated`
+  （干跑在督导注册之前；账本最新应仍是 seq248 的 `milestones.confirmed`）。
+- 干跑记录必须写清 23 条步骤命令的 cmd / exit / 关键输出和“现在能跑到哪”，缺口编号与 rev1 不重复，
+  每个缺口有已处置行，且不出现“待定/未决/未处置/TODO/open”这类词。
 
-## 请回答
+## 必答问题
 
-1. 上面 11 条处置是否逐条成立；有没有「改了字面、判据没落地」的。
-2. 改动是否引入新的矛盾：T03 现在同时交付 `activation` + `ledger_core` + `ledger_shapes`，
-   T06 只做回归与 doctor/docs，`EP-09` 由 T03 创建、T06 执行——顺序、creator、wiring 是否自洽。
-3. 6 条 REQ / 6 条 AC / 36 个 case 的覆盖是否仍然完整（T06 的回归锚是否仍只点名 AC-170/175）。
-4. 输出格式同第一轮：`P? | 位置 | 问题 | 为什么违反合同 | 建议改法`，最后一行给结论与计数。
+1. **评审记录形状与三轴**：`py -m codist.review check --type drawing --root .` 是否退 0？
+   用 `review_model.axes('.', 'drawing', 'drawings/DRW-0021.md')` 复核 `mode=delta` /
+   `stage=已出图未开工` / `revision=2`；记录声明是否与机器值一致？
+2. **字节绑定**：`input.artifact.sha256` / `bytes_len` 是否等于当前 `drawings/DRW-0021.md` 的字节事实？
+   `input.artifact.label` 是否等于机器块 `title`？`confirmation.drawing_hash` 与重算值是否一致？
+3. **coverage / pins**：`coverage` 是否覆盖 scope 的 6 REQ、6 AC 与 6 个 task（T01–T06）？
+   `pins` 是否就是机器块声明的 PRD rev33 / ARCH rev19（含 hash）？
+4. **干跑的顺序证据**：`## rev2 干跑` 的 `at` 是否晚于 `reviews/DRW-0021.rev2.review.json` 的 `at`？
+   账本里是否确实没有 rev2 注册事件？记录是否明写“评审之后、注册之前”？
+5. **干跑内容**：23 条步骤是否逐条有 cmd / exit / 现在能跑到哪？退出码与失败原文是否与
+   `dispatch/DRW-0020-REV2/run/dryrun-results.json` 一致（可抽样核对）？是否明确
+   `review=not_applicable`、不跑 `drawing check`、不写真账本（真实账本 sha 前后相同）？
+6. **缺口与处置**：rev1 的 1–12 是否保留？新增缺口编号是否唯一（应为 13）且逐条有处置行？
+   处置行有没有“待定/未决/未处置/TODO/open”这类未决词？缺口 13 的事实（契约测试文件存在但缺
+   七个类，失败是 AttributeError 而非 AssertionError）是否与命令输出一致？
+7. **没有越界**：记录或干跑是否声称 rev2 已注册、已收口、已通过 AC、或改过任务/AC/判据？
+   是否把 rev1 干跑记录改写了（rev1 部分应原样保留）？
+
+## 输出格式
+
+按 P0 / P1 / P2 / P3 分级列 findings，每条写：
+`[P?] <位置（文件+行/路径/字段）> — <问题> — <可执行的改法>`。
+P0 = 记录不可用/绑定错；P1 = 顺序证据或覆盖漏；P2 = 口径含糊/证据链不自洽；P3 = 文字与建议。
+没有 findings 就写 `P0=0 P1=0 P2=0 P3=0`。最后一行必须是 `VERDICT: pass` 或 `VERDICT: changes-requested`。
+不要评审与本任务无关的其它图纸、PRD/ARCH 或全量测试套件状态。

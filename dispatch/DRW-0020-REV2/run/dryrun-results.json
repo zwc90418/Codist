@@ -1,0 +1,894 @@
+{
+  "temp_root": "C:\\Users\\cui\\AppData\\Local\\Temp\\codist-dryrun-20261117-011832",
+  "at": "2026-11-17T01:18:48+08:00",
+  "ledger": {
+    "before": {
+      "real_ledger": "304c5e25f74cdbe39b2ca852551fdb0be0cf7eee7e7806901c31a0c59338a142",
+      "temp_ledger": "304c5e25f74cdbe39b2ca852551fdb0be0cf7eee7e7806901c31a0c59338a142"
+    },
+    "after": {
+      "real_ledger": "304c5e25f74cdbe39b2ca852551fdb0be0cf7eee7e7806901c31a0c59338a142",
+      "temp_ledger": "304c5e25f74cdbe39b2ca852551fdb0be0cf7eee7e7806901c31a0c59338a142"
+    },
+    "real_unchanged": true
+  },
+  "rows": {
+    "DRW-0020": [
+      {
+        "task": "T01",
+        "kind": "build",
+        "n": 1,
+        "intent": "red",
+        "cmd": "{python} -m unittest tests.worker_config.type_map.probe",
+        "expect": 1,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.worker_config.type_map.probe"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": true,
+        "output": "    module = __import__(module_name)\n             ^^^^^^^^^^^^^^^^^^^^^^^\nModuleNotFoundError: No module named 'tests.worker_config'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:33+08:00"
+      },
+      {
+        "task": "T01",
+        "kind": "build",
+        "n": 2,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Types",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Types"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Types (unittest.loader._FailedTest.Types)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Types'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:33+08:00"
+      },
+      {
+        "task": "T01",
+        "kind": "build",
+        "n": 3,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.PromptDocs",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.PromptDocs"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: PromptDocs (unittest.loader._FailedTest.PromptDocs)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'PromptDocs'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:34+08:00"
+      },
+      {
+        "task": "T02",
+        "kind": "build",
+        "n": 1,
+        "intent": "red",
+        "cmd": "{python} -m unittest tests.worker_runtime.check_axes.probe",
+        "expect": 1,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.worker_runtime.check_axes.probe"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": true,
+        "output": "    module = __import__(module_name)\n             ^^^^^^^^^^^^^^^^^^^^^^^\nModuleNotFoundError: No module named 'tests.worker_runtime'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:34+08:00"
+      },
+      {
+        "task": "T02",
+        "kind": "build",
+        "n": 2,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Stage",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Stage"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Stage (unittest.loader._FailedTest.Stage)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Stage'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:34+08:00"
+      },
+      {
+        "task": "T03",
+        "kind": "build",
+        "n": 1,
+        "intent": "red",
+        "cmd": "{python} -m unittest tests.worker_runtime.round_budget.probe",
+        "expect": 1,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.worker_runtime.round_budget.probe"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": true,
+        "output": "    module = __import__(module_name)\n             ^^^^^^^^^^^^^^^^^^^^^^^\nModuleNotFoundError: No module named 'tests.worker_runtime'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:35+08:00"
+      },
+      {
+        "task": "T03",
+        "kind": "build",
+        "n": 2,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Events",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Events"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Events (unittest.loader._FailedTest.Events)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Events'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:35+08:00"
+      },
+      {
+        "task": "T03",
+        "kind": "build",
+        "n": 3,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Budget",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Budget"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Budget (unittest.loader._FailedTest.Budget)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Budget'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:35+08:00"
+      },
+      {
+        "task": "T04",
+        "kind": "build",
+        "n": 1,
+        "intent": "red",
+        "cmd": "{python} -m unittest tests.worker_receipt.check_receipt.probe",
+        "expect": 1,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.worker_receipt.check_receipt.probe"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": true,
+        "output": "    module = __import__(module_name)\n             ^^^^^^^^^^^^^^^^^^^^^^^\nModuleNotFoundError: No module named 'tests.worker_receipt'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:35+08:00"
+      },
+      {
+        "task": "T04",
+        "kind": "build",
+        "n": 2,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Receipt",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Receipt"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Receipt (unittest.loader._FailedTest.Receipt)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Receipt'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:35+08:00"
+      },
+      {
+        "task": "T05",
+        "kind": "build",
+        "n": 1,
+        "intent": "red",
+        "cmd": "{python} -m unittest tests.worker_runtime.require_role.probe",
+        "expect": 1,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.worker_runtime.require_role.probe"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": true,
+        "output": "    module = __import__(module_name)\n             ^^^^^^^^^^^^^^^^^^^^^^^\nModuleNotFoundError: No module named 'tests.worker_runtime'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:36+08:00"
+      },
+      {
+        "task": "T05",
+        "kind": "build",
+        "n": 2,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Authority",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Authority"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Authority (unittest.loader._FailedTest.Authority)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Authority'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:36+08:00"
+      },
+      {
+        "task": "T05",
+        "kind": "build",
+        "n": 3,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.SelfReview",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.SelfReview"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: SelfReview (unittest.loader._FailedTest.SelfReview)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'SelfReview'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:36+08:00"
+      },
+      {
+        "task": "T06",
+        "kind": "integration",
+        "n": 1,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Types",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Types"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Types (unittest.loader._FailedTest.Types)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Types'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:37+08:00"
+      },
+      {
+        "task": "T06",
+        "kind": "integration",
+        "n": 2,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.PromptDocs",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.PromptDocs"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: PromptDocs (unittest.loader._FailedTest.PromptDocs)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'PromptDocs'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:37+08:00"
+      },
+      {
+        "task": "T06",
+        "kind": "integration",
+        "n": 3,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Stage",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Stage"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Stage (unittest.loader._FailedTest.Stage)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Stage'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:37+08:00"
+      },
+      {
+        "task": "T06",
+        "kind": "integration",
+        "n": 4,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Budget",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Budget"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Budget (unittest.loader._FailedTest.Budget)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Budget'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:37+08:00"
+      },
+      {
+        "task": "T06",
+        "kind": "integration",
+        "n": 5,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Receipt",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Receipt"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Receipt (unittest.loader._FailedTest.Receipt)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Receipt'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:38+08:00"
+      },
+      {
+        "task": "T06",
+        "kind": "integration",
+        "n": 6,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Authority",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Authority"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Authority (unittest.loader._FailedTest.Authority)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Authority'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:38+08:00"
+      },
+      {
+        "task": "T06",
+        "kind": "integration",
+        "n": 7,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.SelfReview",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.SelfReview"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: SelfReview (unittest.loader._FailedTest.SelfReview)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'SelfReview'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:38+08:00"
+      },
+      {
+        "task": "T06",
+        "kind": "integration",
+        "n": 8,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Types tests.test_worker_contract.PromptDocs tests.test_worker_contract.Stage tests.test_worker_contract.Budget tests.test_worker_contract.Events tests.test_worker_contract.Receipt tests.test_worker_contract.Authority tests.test_worker_contract.SelfReview",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Types",
+          "tests.test_worker_contract.PromptDocs",
+          "tests.test_worker_contract.Stage",
+          "tests.test_worker_contract.Budget",
+          "tests.test_worker_contract.Events",
+          "tests.test_worker_contract.Receipt",
+          "tests.test_worker_contract.Authority",
+          "tests.test_worker_contract.SelfReview"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: SelfReview (unittest.loader._FailedTest.SelfReview)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'SelfReview'\n----------------------------------------------------------------------\nRan 8 tests in 0.004s\nFAILED (errors=8)",
+        "started": "2026-11-17T01:18:39+08:00"
+      },
+      {
+        "task": "T06",
+        "kind": "integration",
+        "n": 9,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Docs",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Docs"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Docs (unittest.loader._FailedTest.Docs)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Docs'\n----------------------------------------------------------------------\nRan 1 test in 0.001s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:39+08:00"
+      }
+    ],
+    "DRW-0021": [
+      {
+        "task": "T01",
+        "kind": "build",
+        "n": 1,
+        "intent": "red",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Channels",
+        "expect": 1,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Channels"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": true,
+        "output": "ERROR: Channels (unittest.loader._FailedTest.Channels)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Channels'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:39+08:00"
+      },
+      {
+        "task": "T01",
+        "kind": "build",
+        "n": 2,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Channels",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Channels"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Channels (unittest.loader._FailedTest.Channels)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Channels'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:39+08:00"
+      },
+      {
+        "task": "T02",
+        "kind": "build",
+        "n": 1,
+        "intent": "red",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Lifecycle",
+        "expect": 1,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Lifecycle"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": true,
+        "output": "ERROR: Lifecycle (unittest.loader._FailedTest.Lifecycle)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Lifecycle'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:40+08:00"
+      },
+      {
+        "task": "T02",
+        "kind": "build",
+        "n": 2,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Lifecycle",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Lifecycle"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Lifecycle (unittest.loader._FailedTest.Lifecycle)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Lifecycle'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:40+08:00"
+      },
+      {
+        "task": "T02",
+        "kind": "build",
+        "n": 3,
+        "intent": "red",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Submit",
+        "expect": 1,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Submit"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": true,
+        "output": "ERROR: Submit (unittest.loader._FailedTest.Submit)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Submit'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:40+08:00"
+      },
+      {
+        "task": "T02",
+        "kind": "build",
+        "n": 4,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Submit",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Submit"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Submit (unittest.loader._FailedTest.Submit)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Submit'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:41+08:00"
+      },
+      {
+        "task": "T03",
+        "kind": "build",
+        "n": 1,
+        "intent": "red",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Activation",
+        "expect": 1,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Activation"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": true,
+        "output": "ERROR: Activation (unittest.loader._FailedTest.Activation)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Activation'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:41+08:00"
+      },
+      {
+        "task": "T03",
+        "kind": "build",
+        "n": 2,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Activation",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Activation"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Activation (unittest.loader._FailedTest.Activation)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Activation'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:41+08:00"
+      },
+      {
+        "task": "T04",
+        "kind": "build",
+        "n": 1,
+        "intent": "red",
+        "cmd": "{python} -m unittest tests.test_worker_contract.DryRun",
+        "expect": 1,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.DryRun"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": true,
+        "output": "ERROR: DryRun (unittest.loader._FailedTest.DryRun)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'DryRun'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:42+08:00"
+      },
+      {
+        "task": "T04",
+        "kind": "build",
+        "n": 2,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.DryRun",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.DryRun"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: DryRun (unittest.loader._FailedTest.DryRun)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'DryRun'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:42+08:00"
+      },
+      {
+        "task": "T05",
+        "kind": "build",
+        "n": 1,
+        "intent": "red",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Teaching",
+        "expect": 1,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Teaching"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": true,
+        "output": "ERROR: Teaching (unittest.loader._FailedTest.Teaching)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Teaching'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:42+08:00"
+      },
+      {
+        "task": "T05",
+        "kind": "build",
+        "n": 2,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Teaching",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Teaching"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Teaching (unittest.loader._FailedTest.Teaching)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Teaching'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:42+08:00"
+      },
+      {
+        "task": "T05",
+        "kind": "build",
+        "n": 3,
+        "intent": "green",
+        "cmd": "{python} -m codist.closure check --milestone M6 --root tests/fixtures/review/p2-debt/closed",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "codist.closure",
+          "check",
+          "--milestone",
+          "M6",
+          "--root",
+          "tests/fixtures/review/p2-debt/closed"
+        ],
+        "exit": 0,
+        "expect_met_is_shape": true,
+        "output": "M6 判据：L0 1 REQ / 1 AC；L1 1 任务证据 / 1 AC 证据\n缺口 0\n内容摘要：0f7bb9e8c5f8c31eca2e05866d11ac675641368262a78612b46d44a55fa4b22d\n未收口（判据与事件无关）",
+        "started": "2026-11-17T01:18:43+08:00"
+      },
+      {
+        "task": "T06",
+        "kind": "integration",
+        "n": 1,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Channels",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Channels"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Channels (unittest.loader._FailedTest.Channels)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Channels'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:44+08:00"
+      },
+      {
+        "task": "T06",
+        "kind": "integration",
+        "n": 2,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Lifecycle",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Lifecycle"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Lifecycle (unittest.loader._FailedTest.Lifecycle)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Lifecycle'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:44+08:00"
+      },
+      {
+        "task": "T06",
+        "kind": "integration",
+        "n": 3,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Submit",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Submit"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Submit (unittest.loader._FailedTest.Submit)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Submit'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:44+08:00"
+      },
+      {
+        "task": "T06",
+        "kind": "integration",
+        "n": 4,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Activation",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Activation"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Activation (unittest.loader._FailedTest.Activation)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Activation'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:45+08:00"
+      },
+      {
+        "task": "T06",
+        "kind": "integration",
+        "n": 5,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.DryRun",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.DryRun"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: DryRun (unittest.loader._FailedTest.DryRun)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'DryRun'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:45+08:00"
+      },
+      {
+        "task": "T06",
+        "kind": "integration",
+        "n": 6,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Teaching",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Teaching"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Teaching (unittest.loader._FailedTest.Teaching)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Teaching'\n----------------------------------------------------------------------\nRan 1 test in 0.001s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:45+08:00"
+      },
+      {
+        "task": "T06",
+        "kind": "integration",
+        "n": 7,
+        "intent": "green",
+        "cmd": "{python} -m codist.closure check --milestone M6 --root tests/fixtures/review/p2-debt/closed",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "codist.closure",
+          "check",
+          "--milestone",
+          "M6",
+          "--root",
+          "tests/fixtures/review/p2-debt/closed"
+        ],
+        "exit": 0,
+        "expect_met_is_shape": true,
+        "output": "M6 判据：L0 1 REQ / 1 AC；L1 1 任务证据 / 1 AC 证据\n缺口 0\n内容摘要：0f7bb9e8c5f8c31eca2e05866d11ac675641368262a78612b46d44a55fa4b22d\n未收口（判据与事件无关）",
+        "started": "2026-11-17T01:18:45+08:00"
+      },
+      {
+        "task": "T06",
+        "kind": "integration",
+        "n": 8,
+        "intent": "green",
+        "cmd": "{python} -m codist.doctor --skills",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "codist.doctor",
+          "--skills"
+        ],
+        "exit": 0,
+        "expect_met_is_shape": true,
+        "output": "  slice  codist-drawing        153 行（上限 200）  出图\n  slice  codist-review         124 行（上限 200）  评审\n  slice  codist-supervisor      58 行（上限 200）  督导\n  router codist-router          36 行（上限 50）  路由\n一次只加载一片：加载两片以上视为阶段判断错误。\n命令核对：32 条 {python} -m codist.* 引用全部被工具支持。",
+        "started": "2026-11-17T01:18:46+08:00"
+      },
+      {
+        "task": "T06",
+        "kind": "integration",
+        "n": 9,
+        "intent": "green",
+        "cmd": "{python} -m codist.ledger verify --schema --root tests/fixtures/audit/waived",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "codist.ledger",
+          "verify",
+          "--schema",
+          "--root",
+          "tests/fixtures/audit/waived"
+        ],
+        "exit": 0,
+        "expect_met_is_shape": true,
+        "output": "封套 11 字段 / 39 类 / 2 事件",
+        "started": "2026-11-17T01:18:48+08:00"
+      },
+      {
+        "task": "T06",
+        "kind": "integration",
+        "n": 10,
+        "intent": "green",
+        "cmd": "{python} -m unittest tests.test_worker_contract.Regression",
+        "expect": 0,
+        "argv": [
+          "py",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.test_worker_contract.Regression"
+        ],
+        "exit": 1,
+        "expect_met_is_shape": false,
+        "output": "ERROR: Regression (unittest.loader._FailedTest.Regression)\n----------------------------------------------------------------------\nAttributeError: module 'tests.test_worker_contract' has no attribute 'Regression'\n----------------------------------------------------------------------\nRan 1 test in 0.000s\nFAILED (errors=1)",
+        "started": "2026-11-17T01:18:48+08:00"
+      }
+    ]
+  }
+}
