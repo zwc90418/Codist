@@ -49,20 +49,20 @@
     {
       "id": "GAP-AC152-C5",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "owner": "supervisor",
       "due": "2026-12-31",
       "artifact": "src/codist/review_schema.py",
-      "summary": "AC-152/c2/c5 未实现：PRD rev33 要求五个合法 type（含 code）与 code 走同一 @2 报告契约，但 review_schema.TYPES 仍是四类且 check_type(\"code\") 明确拒绝；后果是 M6 收口不能整体重跑绿（code 评审按里程碑归 M9）"
+      "summary": "已关闭（2026-11-16 夜，FIX-P2A：dispatch/FIX-P2A/report.md + reviews/codex-r1..r3 0/0/0）：review_schema.TYPES 五类（prd/arch/milestones/drawing/code）、ARTIFACT_KINDS 加 code，code 走同一 codist/review@2 契约（custom 仍运行时拒绝）；tests/test_worker_contract.py::ReviewEntry.test_c1..c5 五条真测试（AC-152 的 verify.cmd 逐字命中），全量 2953 tests 仅剩已知的 P2 债红。"
     },
     {
       "id": "GAP-PRD-STALE-CLOSED",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "owner": "supervisor",
       "due": "2026-12-31",
       "artifact": "src/codist/prd_revision.py",
-      "summary": "PRD 升版后，已收口且只读的图纸被 prd_revision scan 判 E_PRD_HASH_MISMATCH（rev17/22/31→rev33 的累计变更命中其 scope），但 REQ-37 明确历史 pin 原样有效、A5 D4 又不许重开旧图：缺一个「已收口图不追溯」的机器出口，EP-02 因此只能如实为 exit 2"
+      "summary": "已关闭（2026-11-16 夜，FIX-P2A：dispatch/FIX-P2A/report.md + reviews/codex-r1..r3 0/0/0）：prd_revision scan 增加「已收口图不追溯」机器出口：同时认 drawing.closed 精确命中与 milestone.closed（本仓真实账本只有后者），且必须 drawing.validated 精确命中当前块 + prd pin 等于注册时 pin；6 张图进 historical，scan exit 0；未收口/哈希不符/pin 被改写仍 exit 2（tests/test_prd_revision_closed.py 6 条 + tests/test_contract_e2e.py EP-02 断言改为 pass）。"
     }
   ]
 }

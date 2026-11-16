@@ -4,7 +4,7 @@
 不带后缀）：
 
 - ``test_c1``：``type=custom`` 报不支持且非零退出，不落到默认 type；
-- ``test_c2``：四个合法 type 都能进入检查，且 ``run``/``tick`` 的消费形状符合
+- ``test_c2``：五个合法 type 都能进入检查（含 ``code``），且 ``run``/``tick`` 的消费形状符合
   DRW-0019 rev4 §4.1（``--type/--artifact/--root``；``--artifact`` 不从 root 解析）；
 - ``test_c3``：评审过程写制品/账本被拒，越权角色被拒，能力表只在一处判定；
 - ``test_c4``：skill 里出现的命令经 doctor 的真实 parser 全部存在（无 ``SKILL_DRIFT``），
@@ -75,7 +75,9 @@ class ReviewEntry(unittest.TestCase):
         self.assertFalse(review_schema.is_supported_type("custom"))
         self.assertTrue(review_schema.check_type("custom"))
         self.assertTrue(review_schema.check_type(""))
-        self.assertTrue(review_schema.check_type("code"))
+        # PRD rev33 的 AC-152/c2 把闭集扩到五类：code 是受支持 type（M6 P2 清账 A）。
+        self.assertTrue(review_schema.is_supported_type("code"))
+        self.assertEqual(review_schema.check_type("code"), [])
         # run 与 check 共用同一条 type 判据：custom 在读制品/导入通道之前就被拒。
         code, _out, err = _call([
             "run", "--type", "custom", "--artifact", DRAWING_ARTIFACT,
@@ -86,9 +88,10 @@ class ReviewEntry(unittest.TestCase):
         self.assertNotIn("review_channel", err)
 
     def test_c2(self) -> None:
-        """c2：prd / arch / milestones / drawing 四个合法 type 都进入检查。"""
-        # 用合同原文的四个字面值驱动验收，再用实现常量交叉核对（不自我循环）。
-        contract_types = ("prd", "arch", "milestones", "drawing")
+        """c2：prd / arch / milestones / drawing / code 五个合法 type 都进入检查。"""
+        # 用合同原文的五个字面值驱动验收，再用实现常量交叉核对（不自我循环）。
+        # PRD rev33 的 AC-152/c2 把闭集从四类扩到五类（新增 code，M6 P2 清账 A）。
+        contract_types = ("prd", "arch", "milestones", "drawing", "code")
         self.assertEqual(contract_types, review_schema.TYPES)
         for artifact_type in contract_types:
             with self.subTest(type=artifact_type):

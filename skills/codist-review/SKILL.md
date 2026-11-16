@@ -19,7 +19,8 @@ description: codist 施工链的「评审」片：只读评审的 P0–P3 口径
 ## M6 评审：能做什么 / 不能做什么
 
 - `{python} -m codist.review check --type drawing` **只核已有评审记录**（占位/记录文件的
-  形状），不生成报告、不判语义结论。RUN9 里它只回 `records=ok`，冷启动 agent 把它当成
+  形状，以及 `review run` 落盘的 `@2` 机器面逐字段），不生成报告、不判语义结论。RUN9 里它只回
+  `records=ok`，冷启动 agent 把它当成
   “评审过了”——**别把 `check` 的 `records=ok` 当成放行**：它只说明记录没坏，不代表有人
   判过内容。
 - 要**生成** `codist/review@2` 报告得走 `review run`；它需要 reviewer 通道，离线沙箱

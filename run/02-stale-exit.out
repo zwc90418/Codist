@@ -1,0 +1,17 @@
+test_closed_milestone_does_not_exempt_a_rewritten_pin (tests.test_prd_revision_closed.ClosedDrawingNotRetroactiveTest.test_closed_milestone_does_not_exempt_a_rewritten_pin)
+里程碑已收口，但磁盘块的 pin 不是注册时的 pin（内容被改写）→ 仍报错。 ... ok
+test_closed_milestone_is_historical_not_a_gap (tests.test_prd_revision_closed.ClosedDrawingNotRetroactiveTest.test_closed_milestone_is_historical_not_a_gap)
+里程碑已收口：图不追溯，列进 historical，findings / stale_drawings 都不出现。 ... ok
+test_closed_with_wrong_hash_still_fails (tests.test_prd_revision_closed.ClosedDrawingNotRetroactiveTest.test_closed_with_wrong_hash_still_fails)
+收口 hash 对不上：不是这条内容的收口事实，照旧报错。 ... ok
+test_explicit_drawing_closed_is_historical (tests.test_prd_revision_closed.ClosedDrawingNotRetroactiveTest.test_explicit_drawing_closed_is_historical)
+显式 drawing.closed 精确命中 (id,rev,hash)：同样不追溯。 ... ok
+test_text_output_lists_historical_section (tests.test_prd_revision_closed.ClosedDrawingNotRetroactiveTest.test_text_output_lists_historical_section)
+人读输出也有 historical 段（与 --json 同一判据），干净时仍是 pass。 ... ok
+test_unclosed_drawing_still_fails (tests.test_prd_revision_closed.ClosedDrawingNotRetroactiveTest.test_unclosed_drawing_still_fails)
+没收口：照旧报 E_PRD_HASH_MISMATCH、退 2，historical 为空。 ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.323s
+
+OK

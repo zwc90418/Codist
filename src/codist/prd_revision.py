@@ -8,6 +8,11 @@
 - :func:`impact_report`：逐类列出受影响的 REQ / AC（只增不减）；
 - :func:`stale_drawings`：图的 scope 与变更求交，非空即失效。**不追溯历史**：
   旧图读它钉的那一版产物（``drawing_prd.read_prd_block``），不重算历史哈希；
+- :func:`scan_report`：只读扫描的完整判定面。**已收口图不追溯**（REQ-37 / A5 D4）：
+  某图 ``(id, rev, drawing_hash)`` 已被收口（显式 ``drawing.closed``，或它所属的
+  ``milestone`` 已收口）且它的 ``prd`` pin 正是注册时（``drawing.validated``）的
+  历史 pin 时，这条 pin 是历史事实，不再报 ``E_PRD_HASH_MISMATCH``，改列进
+  ``historical``；没收口、收口哈希对不上、或 pin 不是注册时的 pin 仍照旧报错。
 - :func:`check_milestone`：``docs/plan.milestones.json`` 可读 → milestone 存在 →
   前置里程碑已收口（收口器 ``DRW-0003`` 的引导期例外，DEC-10）→ 真升版必须钉最新。
 
@@ -44,6 +49,9 @@ from .prd_registry import load_registry as load_prd_registry
 PLAN_PATH = Path("docs") / "plan.milestones.json"
 DRAWING_GLOB = "DRW-*.md"
 CLOSED_EVENT = "milestone.closed"
+#: 图级收口/重开：与 ``drawing.close_drawing`` / ``drawing.reopen_drawing`` 同名事件。
+DRAWING_CLOSED_EVENT = "drawing.closed"
+DRAWING_REOPENED_EVENT = "drawing.reopened"
 #: 收口器图的引导期例外：只跳「前置未收口」，不跳「未知里程碑」与「钉最新」。
 #: 到期 = M1 收口；届时删除整个表（DEC-10）。
 BOOTSTRAP: dict[str, str] = {"DRW-0003": "DEC-10"}
@@ -233,12 +241,140 @@ def iter_drawings(root: str | Path = ".") -> list[tuple[str, dict[str, Any]]]:
     return [(path.stem, _read_drawing(path)) for path in paths]
 
 
-def _stale_findings(
-    root: str | Path, drawing_id: str, block: dict[str, Any]
-) -> list[dict[str, str]]:
-    """单图求交：返回 ``E_PRD_HASH_MISMATCH`` findings（空 = 不失效）。
+def _ledger_events(root: str | Path) -> list[dict[str, Any]]:
+    """只读账本事件；缺失/坏掉返回空表（扫描不因此退 3，也不写盘）。
 
-    ``prd`` / ``scope`` 的形状判不了就退 3（:class:`InputError`），不许静默当成「不失效」。
+    空表意味着「没有可核的收口事实」：已收口豁免不会成立，失效图照旧报错
+    （fail-closed，不把读不到账本当成「已收口」）。
+    """
+    try:
+        return Ledger(root).verified_events()
+    except (LedgerError, OSError, ValueError, RuntimeError):
+        return []
+
+
+def _closed_milestone_ids(events: list[dict[str, Any]]) -> set[str]:
+    """已验证事件里的已收口里程碑 id（与 :func:`closed_milestones` 同一口径）。"""
+    closed: set[str] = set()
+    for event in events:
+        if not is_dict(event) or event.get("type") != CLOSED_EVENT:
+            continue
+        payload = event.get("payload")
+        if is_dict(payload) and is_str(payload.get("milestone_id")):
+            closed.add(payload["milestone_id"])
+    return closed
+
+
+def _registered_prd_pin(
+    events: list[dict[str, Any]], drawing_id: str, revision: Any, digest: str
+) -> dict[str, str] | None:
+    """账本里该图这一版**注册时**的 ``prd`` pin（``drawing.validated`` 的 payload）。
+
+    找不到精确命中的 ``(drawing_id, revision, drawing_hash)`` 就返回 ``None``：
+    当前磁盘块不是那次注册的内容，不能声称它的 pin 是历史事实。
+    """
+    if not is_int(revision):
+        return None
+    for event in events:
+        if not is_dict(event) or event.get("type") != "drawing.validated":
+            continue
+        payload = event.get("payload")
+        if not is_dict(payload):
+            continue
+        if (payload.get("drawing_id"), payload.get("revision"),
+                payload.get("drawing_hash")) != (drawing_id, revision, digest):
+            continue
+        prd = payload.get("prd")
+        if not is_dict(prd):
+            return None
+        prd_id, prd_rev, prd_hash_value = prd.get("id"), prd.get("rev"), prd.get("hash")
+        if not is_str(prd_id) or not is_int(prd_rev) or not is_str(prd_hash_value):
+            return None
+        return {"id": prd_id, "rev": prd_rev, "hash": prd_hash_value}
+    return None
+
+
+def _drawing_closed_source(
+    events: list[dict[str, Any]],
+    drawing_id: str,
+    revision: Any,
+    digest: str,
+    block: dict[str, Any],
+    closed_milestones: set[str],
+) -> str | None:
+    """该图这一版是否已收口；返回收口事实来源，未收口返回 ``None``。
+
+    两种机器事实都认（本仓真实账本只有后者，见 ``drawing._milestone_frozen``）：
+
+    - ``drawing.closed`` 精确命中 ``(drawing_id, revision, drawing_hash)``，且其后
+      没有 ``drawing.reopened``；
+    - 图所属 ``milestone`` 已收口（``milestone.closed``）：里程碑收口即冻结本图，
+      与 ``drawing._milestone_frozen`` 同一口径。
+    """
+    if not is_int(revision):
+        return None
+    last_closed_seq = -1
+    last_reopened_seq = -1
+    matched = False
+    for event in events:
+        if not is_dict(event):
+            continue
+        payload = event.get("payload")
+        if not is_dict(payload) or payload.get("drawing_id") != drawing_id:
+            continue
+        seq = event.get("seq") if isinstance(event.get("seq"), int) else -1
+        if event.get("type") == DRAWING_CLOSED_EVENT:
+            if (payload.get("revision"), payload.get("drawing_hash")) == (revision, digest):
+                matched = True
+                last_closed_seq = max(last_closed_seq, seq)
+        elif event.get("type") == DRAWING_REOPENED_EVENT:
+            last_reopened_seq = max(last_reopened_seq, seq)
+    if matched and last_closed_seq > last_reopened_seq:
+        return DRAWING_CLOSED_EVENT
+    milestone = block.get("milestone")
+    if is_str(milestone) and milestone in closed_milestones:
+        return CLOSED_EVENT
+    return None
+
+
+def _historical_record(
+    *,
+    drawing_id: str,
+    block: dict[str, Any],
+    digest: str,
+    prd_id: str,
+    pinned: int,
+    latest: int,
+    hit: list[str],
+    source: str,
+) -> dict[str, Any]:
+    """一条「已收口图不追溯」的机器记录（只读扫描输出用；不含时间戳）。"""
+    return {
+        "drawing_id": drawing_id,
+        "revision": block.get("revision"),
+        "drawing_hash": digest,
+        "milestone": block.get("milestone"),
+        "prd": {"id": prd_id, "rev": pinned, "hash": block["prd"].get("hash")},
+        "latest_prd_rev": latest,
+        "changed_refs": list(hit),
+        "closure": source,
+        "reason": "已收口图不追溯：注册时的历史 pin 原样有效（REQ-37 / A5 D4）",
+    }
+
+
+def _stale_verdict(
+    root: str | Path,
+    drawing_id: str,
+    block: dict[str, Any],
+    *,
+    events: list[dict[str, Any]],
+    closed_milestones: set[str],
+) -> tuple[list[dict[str, str]], dict[str, Any] | None, dict[str, Any] | None]:
+    """单图求交：返回 ``(findings, historical, stale)``。
+
+    ``findings`` 非空 = 未处置的影响面（``E_PRD_HASH_MISMATCH``）；``historical``
+    非空 = 已收口且 pin 是注册时历史 pin，这条 pin 不再算影响面；``stale`` 是
+    同一条 finding 的结构化记录。``historical`` 与 ``stale`` 互斥。
     """
     prd = block.get("prd")
     scope = block.get("scope")
@@ -269,7 +405,7 @@ def _stale_findings(
         )
     latest, _ = _latest_prd(root, prd_id)
     if pinned == latest:
-        return []
+        return [], None, None
 
     new_block, new_findings = read_prd_block(root, {"prd": {"id": prd_id, "rev": latest}})
     if new_block is None or new_findings:
@@ -280,20 +416,100 @@ def _stale_findings(
     changed = set(change["req_refs"]) | set(change["ac_refs"])
     hit = sorted(scope_refs & changed)
     if not hit:
-        return []
+        return [], None, None
+    try:
+        digest = drawing_hash(block)
+    except (TypeError, ValueError, KeyError):
+        digest = ""
+    if digest:
+        registered = _registered_prd_pin(events, drawing_id, block.get("revision"), digest)
+        pin = {"id": prd_id, "rev": pinned, "hash": prd.get("hash")}
+        if registered == pin:
+            source = _drawing_closed_source(
+                events, drawing_id, block.get("revision"), digest, block, closed_milestones,
+            )
+            if source is not None:
+                return [], _historical_record(
+                    drawing_id=drawing_id, block=block, digest=digest,
+                    prd_id=prd_id, pinned=pinned, latest=latest, hit=hit, source=source,
+                ), None
     message = (
         f"{drawing_id} 钉 {prd_id} rev{pinned}，rev{pinned}→rev{latest} 的变更命中本图 scope："
         f"{'、'.join(hit)}；需升 revision 重钉 rev{latest}"
     )
-    return [drawing_finding("E_PRD_HASH_MISMATCH", "/prd", message)]
+    stale = {
+        "drawing_id": drawing_id,
+        "revision": block.get("revision"),
+        "drawing_hash": digest,
+        "prd": {"id": prd_id, "rev": pinned, "hash": prd.get("hash")},
+        "latest_prd_rev": latest,
+        "changed_refs": list(hit),
+    }
+    return [drawing_finding("E_PRD_HASH_MISMATCH", "/prd", message)], None, stale
+
+
+def _stale_findings(
+    root: str | Path, drawing_id: str, block: dict[str, Any]
+) -> list[dict[str, str]]:
+    """单图求交的 finding 面（兼容旧调用面；收口豁免与 :func:`scan_report` 同一判据）。"""
+    events = _ledger_events(root)
+    findings, _historical, _stale = _stale_verdict(
+        root, drawing_id, block,
+        events=events, closed_milestones=_closed_milestone_ids(events),
+    )
+    return findings
 
 
 def stale_drawings(root: str | Path = ".") -> list[dict[str, str]]:
-    """逐图求交：scope 与变更 REQ/AC 相交即失效；结果按图 id 升序。"""
+    """逐图求交：scope 与变更 REQ/AC 相交即失效；结果按图 id 升序。
+
+    已收口且 pin 是注册时历史 pin 的图不报（列进 :func:`scan_report` 的
+    ``historical``）；这是 REQ-37「不追溯历史图纸」的机器出口。
+    """
+    events = _ledger_events(root)
+    closed = _closed_milestone_ids(events)
     findings: list[dict[str, str]] = []
     for drawing_id, block in iter_drawings(root):
-        findings.extend(_stale_findings(root, drawing_id, block))
+        item, _historical, _stale = _stale_verdict(
+            root, drawing_id, block, events=events, closed_milestones=closed,
+        )
+        findings.extend(item)
     return findings
+
+
+def scan_report(root: str | Path = ".") -> dict[str, Any]:
+    """只读扫描的完整判定面：``findings`` / ``stale_drawings`` / ``historical``。
+
+    ``findings`` 是全部阻断项（里程碑门 → PRD 失效 → ARCH pin 过期）；
+    ``stale_drawings`` 只是 ``E_PRD_HASH_MISMATCH`` 的结构化记录；
+    ``historical`` 是「已收口图不追溯」被豁免掉的图（REQ-37 / A5 D4），
+    它们不出现在 ``findings`` / ``stale_drawings`` 里。三者都按图 id 升序。
+    """
+    findings: list[dict[str, str]] = []
+    stale: list[dict[str, Any]] = []
+    historical: list[dict[str, Any]] = []
+    latest_arch = arch_latest_revisions(root)
+    events = _ledger_events(root)
+    closed = _closed_milestone_ids(events)
+    for drawing_id, block in iter_drawings(root):
+        check_milestone(block, findings, root)
+        item, old, stale_record = _stale_verdict(
+            root, drawing_id, block, events=events, closed_milestones=closed,
+        )
+        findings.extend(item)
+        if stale_record is not None:
+            stale.append(stale_record)
+        if old is not None:
+            historical.append(old)
+        findings.extend(_arch_stale_findings(block, latest_arch, root, events))
+    return {
+        "findings": findings,
+        # ``gaps`` 与 ``findings`` 是同一份阻断项：派工合同按这个名字验收，
+        # 保留两个键是为了让机器消费者与既有 ``scan_findings`` 都不用改口径。
+        "gaps": findings,
+        "stale_drawings": stale,
+        "historical": historical,
+    }
 
 
 def _requirement_milestone(root: str | Path) -> dict[str, str]:
@@ -1244,22 +1460,29 @@ def _print_impact(report: dict[str, Any]) -> None:
 
 
 def scan_findings(root: str | Path = ".") -> list[dict[str, str]]:
-    """只读扫描：同一图内里程碑 findings 在失效 findings 之前，图 id 升序。
+    """只读扫描的阻断项（:func:`scan_report` 的 ``findings``）。
 
-    每个图的顺序：里程碑门 → PRD 失效 → ARCH pin 过期（``@6``）。全部只读，
-    不写账本、不写产物。
+    每个图的顺序：里程碑门 → PRD 失效 → ARCH pin 过期（``@6``）。已收口图的历史
+    pin 不进 findings（见 :func:`scan_report` 的 ``historical``）。全部只读，不写
+    账本、不写产物。
     """
-    findings: list[dict[str, str]] = []
-    latest_arch = arch_latest_revisions(root)
-    try:
-        events: list[dict[str, Any]] = Ledger(root).verified_events()
-    except (LedgerError, OSError, ValueError, RuntimeError):
-        events = []
-    for drawing_id, block in iter_drawings(root):
-        check_milestone(block, findings, root)
-        findings.extend(_stale_findings(root, drawing_id, block))
-        findings.extend(_arch_stale_findings(block, latest_arch, root, events))
-    return findings
+    return scan_report(root)["findings"]
+
+
+def _print_historical(historical: list[dict[str, Any]]) -> None:
+    """人读的 ``historical`` 段；没有豁免时一行都不打印（干净输出仍是 ``pass``）。"""
+    if not historical:
+        return
+    print(f"historical: {len(historical)} 张已收口图不追溯（REQ-37 / A5 D4）")
+    for item in historical:
+        changed = "、".join(item.get("changed_refs") or [])
+        prd = item.get("prd") or {}
+        print(
+            f"  {item.get('drawing_id')} rev{item.get('revision')} "
+            f"钉 {prd.get('id')} rev{prd.get('rev')}（最新 rev{item.get('latest_prd_rev')}）"
+            f" milestone={item.get('milestone')} closure={item.get('closure')} "
+            f"changed={changed or '-'}"
+        )
 
 
 def _print_findings(findings: list[dict[str, str]]) -> None:
@@ -1285,6 +1508,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     scan.add_argument("--root", default=".", help="项目根目录（drawings / prd / docs 相对它定位）")
     scan.add_argument("--impact", action="store_true",
                       help="在既有 findings 之后追加七类升版影响面（REQ-66）")
+    scan.add_argument("--json", action="store_true",
+                      help="机器输出：findings / stale_drawings / historical")
     try:
         args = parser.parse_args(argv)
     except ValueError as exc:
@@ -1298,7 +1523,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         pass
 
     try:
-        findings = scan_findings(args.root)
+        report = scan_report(args.root)
     except InputError as exc:
         print(f"codist.prd_revision: 输入不可用：{exc}", file=sys.stderr)
         return 3
@@ -1310,15 +1535,23 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"codist.prd_revision: 内部错误：{exc}", file=sys.stderr)
         return 3
 
-    _print_findings(findings)
+    findings = report["findings"]
     try:
         impact = scan_impact(args.root)
     except (InputError, UnicodeError, OSError, RuntimeError):
         impact = None
-    if impact is not None:
-        _print_impact(impact)
-    elif args.impact:
-        print("impact: none")
+    if args.json:
+        # 一次调用一份可解析结果：影响面并在同一个对象里。
+        if impact is not None:
+            report["impact"] = impact
+        print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
+    else:
+        _print_findings(findings)
+        _print_historical(report["historical"])
+        if impact is not None:
+            _print_impact(impact)
+        elif args.impact:
+            print("impact: none")
     return 2 if findings else 0
 
 

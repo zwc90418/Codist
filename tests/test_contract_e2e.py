@@ -236,15 +236,14 @@ class EightEntrypointsE2ETest(unittest.TestCase):
                 f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}")
 
     def test_each_entrypoint_exits_expected(self) -> None:
-        # 当前真实输出（2026-11-16，PRD rev33 / MILESTONES rev23 / M7 两图已注册）：
-        # EP-02 ``codist.prd_revision scan`` 退 2 并逐图点名 stale 钉版
-        # （DRW-0001/0002/0011/0015/0016/0019…），这是数据上的真实欠账，不是入口坏了；
-        # 入口本身只读、输出稳定。E2E 锁的是“入口按合同返回业务拒绝码”，
-        # stale 判据的单测仍在 tests/test_prd_revision.py，不靠这条 e2e 撑。
+        # 当前真实输出（2026-11-16 P2 清账 A，PRD rev33 / MILESTONES rev23 / M7 两图已注册）：
+        # EP-02 ``codist.prd_revision scan`` 退 0：6 张钉旧 PRD 的图（DRW-0001/0002/0011/
+        # 0015/0016/0019）都已收口，按 REQ-37 / A5 D4 列进 ``historical``，不再算未处置影响面；
+        # 没收口的图仍由 tests/test_prd_revision_closed.py 锁住“照报 E_PRD_HASH_MISMATCH”。
         # EP-04 ``codist.portability check --all`` 现为 0：15 个 @2 评审记录里的
         # ``-C <仓库绝对根>`` 已在收口提交 1a7ca64 中由有权方处理；worker 本轮未改
         # ``reviews/``。``run/01-full.out`` 只把临时路径替换成 ``<tmp>``，不参与扫描。
-        expected_exits = {"EP-02": 2}
+        expected_exits: dict[str, int] = {}
         for name, _ in EIGHT_ENTRYPOINTS:
             with self.subTest(entrypoint=name):
                 result = self.results[name]
@@ -256,12 +255,16 @@ class EightEntrypointsE2ETest(unittest.TestCase):
 
     def test_first_line_matches_entrypoint(self) -> None:
         self.assertEqual(first_line(self.results["EP-01"].stdout), "pass")
-        # EP-02 当前首个 stale 是 DRW-0001 钉 PRD rev17：rev17→rev33 命中 REQ-03。
-        ep02 = first_line(self.results["EP-02"].stdout)
-        self.assertTrue(ep02.startswith("E_PRD_HASH_MISMATCH /prd: DRW-0001"),
-                        self.detail("EP-02"))
-        self.assertIn("rev17→rev33", ep02)
-        self.assertIn("REQ-03", ep02)
+        # EP-02 已收口的图不追溯：首行 pass，historical 段逐图列出 6 张历史 pin。
+        ep02 = self.results["EP-02"]
+        self.assertEqual(first_line(ep02.stdout), "pass", self.detail("EP-02"))
+        self.assertNotIn("E_PRD_HASH_MISMATCH", ep02.stdout, self.detail("EP-02"))
+        self.assertIn("historical: 6 张已收口图不追溯", ep02.stdout)
+        for drawing_id in (
+            "DRW-0001", "DRW-0002", "DRW-0011",
+            "DRW-0015", "DRW-0016", "DRW-0019",
+        ):
+            self.assertIn(drawing_id, ep02.stdout, self.detail("EP-02"))
         self.assertEqual(first_line(self.results["EP-03"].stdout), "")
         self.assertIn("OK", self.results["EP-03"].stderr)
         self.assertRegex(first_line(self.results["EP-04"].stdout),

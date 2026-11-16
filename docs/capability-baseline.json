@@ -1024,6 +1024,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.prd_revision#opt:--json",
+      "claimed_by": "AC-54",
+      "due": "M1",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.prd_revision#opt:--root",
       "claimed_by": "REQ-66",
       "due": "M4",
@@ -2733,7 +2740,7 @@
     }
   ],
   "ratchet": {
-    "total": 390
+    "total": 391
   },
   "schema": "codist/capability-baseline@1"
 }

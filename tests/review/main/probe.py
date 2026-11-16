@@ -65,8 +65,8 @@ class Probe(unittest.TestCase):
         self.assertIn("custom", err)
         self.assertIn("不支持", err)
 
-        # 真实调用 2：闭集内四个 type 都必须进入检查。
-        for artifact_type in ("prd", "arch", "milestones", "drawing"):
+        # 真实调用 2：闭集内五个 type（含 code，AC-152/c2 rev33）都必须进入检查。
+        for artifact_type in ("prd", "arch", "milestones", "drawing", "code"):
             with self.subTest(type=artifact_type):
                 code, out, err = _call([
                     "check", "--type", artifact_type,

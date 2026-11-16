@@ -49,7 +49,8 @@ session-fa1293d9（M5B/M6 上下文与实验结论）、`prd/PRD-0001.md` rev29�
 
 ### 1.1 进 M6
 
-- 一个评审工具（`codist.review`），四类制品评审：`prd` / `arch` / `milestones` / `drawing`。
+- 一个评审工具（`codist.review`），五类评审：`prd` / `arch` / `milestones` / `drawing` /
+  `code`（`code` 与四类制品共用同一入口与 `@2` 契约；代码评审流程本身归 M8/M9）。
 - 报告契约 `codist/review@2`、校验器、码表、轮次与指纹。
 - 门禁接线：注册门（评审或占位）、开工门（p0–p2 债）、收口门、`codist.next` 的"待评审"动作。
 - 评审通道：配置、探针、回退链、失败降级；离线假通道 + 至少一条真通道。
@@ -121,7 +122,7 @@ M7 收回 2 条（08/11），M8 收回 5 条（12/13/14/16/17）。**新增的�
 
 | 轴 | 取值 | 谁定 | 用途 |
 |---|---|---|---|
-| `type` | `prd` / `arch` / `milestones` / `drawing`（M6）；`code` / `custom`（预留） | 调用方声明，机器校验闭集 | 选 rubric、选码表、选必填的 `coverage` |
+| `type` | `prd` / `arch` / `milestones` / `drawing` / `code`（五类；`custom` 只留字段位、运行时拒） | 调用方声明，机器校验闭集 | 选 rubric、选码表、选必填的 `coverage`（`code` 的逐题 rubric 归 M9） |
 | `mode` | `baseline`（首版）/ `delta`（升版） | **机器**从注册表算 | baseline 全量审；delta 只审 diff + 影响面 |
 | `stage` | `S0`–`S6`（§5.4） | **机器**从账本 + 注册表算 | 决定要不要审架构 / 里程碑 / 图纸 / 已实现代码的影响 |
 
@@ -130,7 +131,7 @@ M7 收回 2 条（08/11），M8 收回 5 条（12/13/14/16/17）。**新增的�
 - **`mode` 不许评审者自己声明**。声明是 `baseline` 但注册表里有上一版 → `E_REVIEW_MODE_MISMATCH`；
   声明是 `delta` 但这是首版 → 同样拒。否则"只看 diff"会变成逃避全量审的后门。
 - **`stage` 必须写进报告**，门禁按档位校验"该审的审了没"（`E_REVIEW_STAGE_MISMATCH`）。
-- **`type` 闭集**。`custom` 只保留字段位，运行时明确报 `E_REVIEW_TYPE_UNSUPPORTED`，不假装支持。
+- **`type` 闭集**。合法值是 `prd` / `arch` / `milestones` / `drawing` / `code`；`custom` 只保留字段位，运行时明确报不支持，不假装支持。
 
 ### 3.2 一次评审的生命周期
 
@@ -916,7 +917,7 @@ M6 收口时至少能出示：
 
 | 组 | 主题 | 一句话 |
 |---|---|---|
-| 工具 | 评审入口与类型闭集 | 四类制品共用一个 `codist review` 入口与一份报告契约；`custom` 只留字段位，运行时明确不支持 |
+| 工具 | 评审入口与类型闭集 | 五类评审（`prd`/`arch`/`milestones`/`drawing`/`code`）共用一个 `codist review` 入口与一份报告契约；`custom` 只留字段位，运行时明确不支持 |
 | 工具 | type×mode×stage | 三轴分离；`mode`/`stage` 由机器从注册表与账本算，声明不符即拒 |
 | 工具 | 输入包与哈希绑定 | 报告必须绑定制品字节、rubric、材料哈希；制品改过即失效，必须重审 |
 | 工具 | coverage 覆盖清单 | 报告声明看了哪些锚点/REQ/AC/task，机器比对 scope，缺项即拒 |

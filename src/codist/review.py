@@ -204,7 +204,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--report", default="", help="报告文件（必须落在 <root>/reviews/）")
 
     check = sub.add_parser("check", parents=[common],
-                           help="只读校验指定 type 的评审记录/占位")
+                           help="只读校验指定 type 的评审记录/占位与 @2 报告")
     check.add_argument("--type", required=True, choices=review_schema.TYPE_CHOICES)
 
     status = sub.add_parser("status", parents=[common], help="只读状态汇总")
@@ -1019,6 +1019,7 @@ def command_check(args: argparse.Namespace) -> int:
     if findings:
         return _emit(findings, as_json=args.json)
     findings = _record_findings(Path(args.root), args.type)
+    findings.extend(_report_findings(Path(args.root), args.type))
     if findings:
         return _emit(findings, as_json=args.json)
     payload = {"type": args.type, "root": args.root, "records": "ok"}
@@ -1027,6 +1028,70 @@ def command_check(args: argparse.Namespace) -> int:
     else:
         print(f"review check: type={args.type} root={args.root} records=ok")
     return 0
+
+
+#: ``*.report.md`` 里有 @2 围栏但机器面不是合法 JSON 对象时的哨兵。
+_BAD_MACHINE = object()
+
+
+def _machine_document(text: str) -> object | None:
+    """取 ``review run`` 写的 ``codist/review@2`` 围栏机器面。
+
+    返回 ``dict``（解析成功）、:data:`_BAD_MACHINE`（有围栏但内容不是 JSON 对象）、
+    ``None``（没有 @2 机器面：人写的报告或旧格式，不归本入口判）。
+    """
+    marker = "```" + review_schema.SCHEMA
+    start = text.find(marker)
+    if start < 0:
+        return None
+    start += len(marker)
+    end = text.find("```", start)
+    if end < 0:
+        return _BAD_MACHINE
+    try:
+        document = json.loads(text[start:end].strip())
+    except ValueError:
+        return _BAD_MACHINE
+    return document if isinstance(document, dict) else _BAD_MACHINE
+
+
+def _report_findings(root: Path, artifact_type: str) -> list[dict[str, str]]:
+    """``review check`` 也校验真实 ``*.report.md`` 的 ``@2`` 机器面。
+
+    AC-152/c2 要求五个合法 type 都进入检查、缺轴/缺 coverage/缺 pins 一样拒；
+    只校验占位/记录 JSON 会漏掉 ``review run`` 落盘的报告。这里读取 run 的产物
+    （``<root>/reviews/*.report.md`` 的第二段围栏），按同一份 ``validate_report``
+    逐字段判；没有 @2 围栏的人写报告不在此列（它们不是 run 的产物）。
+    """
+    findings: list[dict[str, str]] = []
+    directory = root / REPORT_DIR
+    for path in sorted(directory.glob("*.report.md")):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError) as exc:
+            findings.append(review_schema.finding(
+                "E_TYPE_MISMATCH", path.as_posix(),
+                f"{path.name} 读不了（{type(exc).__name__}: {exc}）：@2 机器面无从核对",
+            ))
+            continue
+        machine = _machine_document(text)
+        if machine is None:
+            continue
+        if machine is _BAD_MACHINE:
+            findings.append(review_schema.finding(
+                "E_TYPE_MISMATCH", path.as_posix(),
+                f"{path.name} 的 codist/review@2 机器面不是合法 JSON 对象",
+            ))
+            continue
+        assert isinstance(machine, dict)
+        declared = machine.get("type")
+        # 只有**合法**的其它 type 才按类型过滤；custom / "" / 未知字符串必须交给
+        # validate_report 的 check_type 去拒，不能被五类 check 全部跳过洗白。
+        if review_schema.is_supported_type(declared) and declared != artifact_type:
+            continue
+        problems, _canonical = review_schema.validate_report(machine)
+        findings.extend(_relocate(problems, path))
+    return findings
 
 
 def _record_findings(root: Path, artifact_type: str) -> list[dict[str, str]]:
@@ -1057,6 +1122,14 @@ def _record_findings(root: Path, artifact_type: str) -> list[dict[str, str]]:
             ))
             continue
         assert data is not None
+        if data.get("schema") == review_schema.SCHEMA:
+            # @2 记录：按同一份报告契约逐字段校验；只有合法且不同的 type 才过滤。
+            declared = data.get("type")
+            if review_schema.is_supported_type(declared) and declared != artifact_type:
+                continue
+            problems, _canonical = review_schema.validate_report(data)
+            findings.extend(_relocate(problems, path))
+            continue
         artifact = data.get("artifact")
         if not isinstance(artifact, dict):
             findings.append(review_schema.finding(
@@ -1473,6 +1546,13 @@ def command_waive(args: argparse.Namespace) -> int:
     if args.revision < 1:
         findings.append(review_schema.finding(
             "E_FIELD_OUT_OF_RANGE", "/revision", "revision 必须是 ≥1 的整数",
+        ))
+    if args.type not in WAIVE_KINDS:
+        # code 是合法评审类型（AC-152/c2），但它没有注册版本轴，豁免没有可落的对象。
+        findings.append(review_schema.finding(
+            "E_FIELD_OUT_OF_RANGE", "/type",
+            f"type={args.type} 没有可豁免的注册版本（代码评审对象不进注册表）："
+            f"waive 只对 {'|'.join(WAIVE_KINDS)} 生效",
         ))
     if not args.artifact_id.strip():
         findings.append(review_schema.finding(

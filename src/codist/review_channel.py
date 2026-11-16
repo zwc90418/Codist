@@ -29,12 +29,12 @@
   （真正的调度归 M7）。
 - **未到点重复发起被拒**：``probe`` 先读同一 ``(config, artifact, artifact_hash)`` 的
   失败记录；退避窗口未到即 ``E_FIELD_OUT_OF_RANGE``，不跑探针、不写第二条。
-- **代码评审复用**（M8）：``type="code"`` 不在 ``review TYPE_CHOICES`` 里（那是
-  ``review_schema`` 的闭集），但通道判定必须能证明它**不另写配置**：``<root>/
-  review-reuse.json`` 的 ``code`` 复用声明必须指向本树 ``reviewers.json`` 的
-  ``config_sha256`` 与探针计划 ``probe_sha256``；两份合法配置之间漂移即拒绝
-  （``E_FIELD_OUT_OF_RANGE``）。字段类型不符（``channels`` 不是数组、``priority``
-  不是整数）由本模块的严格配置校验报 ``E_TYPE_MISMATCH``（W-04）。
+- **代码评审复用**（M8）：``type="code"`` 是 ``review_schema`` 闭集里的第五类
+  （AC-152/c2），但它**不另写配置**：``<root>/review-reuse.json`` 的 ``code`` 复用
+  声明必须指向本树 ``reviewers.json`` 的 ``config_sha256`` 与探针计划
+  ``probe_sha256``；两份合法配置之间漂移即拒绝（``E_FIELD_OUT_OF_RANGE``）。字段
+  类型不符（``channels`` 不是数组、``priority`` 不是整数）由本模块的严格配置校验
+  报 ``E_TYPE_MISMATCH``（W-04）。
 
 时钟与网络（可注入、离线）
 --------------------------

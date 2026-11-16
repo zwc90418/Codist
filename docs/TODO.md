@@ -528,3 +528,27 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 4. 工具侧缺口（归 M7 的 REQ-144 任务）：`drawing_relations._check_dry_run` 只判路径存在与
    hash/rev 字样，**判不了「这份记录是不是一次真实干跑」**；`drawing register` 也不校验
    `milestone_confirmed` 与干的先后。这两条要进 M7 施工（DRW-0021/T04）。
+
+## 2026-11-16 夜（二）：操作员裁决与执行顺序
+
+操作员对四项待裁决的答复：**A①、B①、C②、D②**，四项都通过派工处理。
+
+| 项 | 裁决 | 含义 |
+|---|---|---|
+| A | ① | 重开 12 张历史图逐条修（会动已收口制品） |
+| B | ① | 给 ARCH rev19 补真实 `@2` 评审（不承认「机械重钉不评」） |
+| C | ② | DRW-0020/0021 重出 rev2，走「出图 → 评审 → 干跑 → 督导注册」 |
+| D | ② | AC-152（含 code 类型）与「已收口图不追溯」现在补，不推迟到 M9 |
+
+执行顺序（单工作区，worker 串行）：`FIX-P2A`（D）→ `RUN9-P2B`（RUN9 四条 P2）→
+`ARCH-REV19`（B）→ `DRW-0020-REV2`（C）→ A① 逐图。
+
+**A① 的真实成本（执行中发现）**：`MIN_REGISTERABLE_SCHEMA = 7`，任何**新 revision** 都必须
+`@7` 才能注册。12 张历史图里只有 `DRW-0016`/`DRW-0019` 是 `@7`，其余 10 张要迁 `@6`/`@5`→`@7`
+（补 `handover[]`、每个交付物的 `produces|infrastructure`），再修 findings、干跑、评审、注册。
+单图预计 1–2 小时，12 张不可能一夜做完；按里程碑分批，先做 `DRW-0018`（M5C，3 条 P2）验证流水线。
+
+**收口里程碑的处理**：12 张图的里程碑（M1/M2/M3/M4/M5/M5C/M6）都已 `milestone.closed`。
+逐图注册前写 `operator.override`（`scope={drawing_id, revision:N+1}`，reason/capability_ref）解冻；
+**不重新收口**——收口是时点事实，本轮是收口后修复。若操作员要求重新收口，等 12 张全修完再统一做
+（`closure check` 现在被 7 条 P2 债挡着，先清债）。

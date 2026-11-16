@@ -2,8 +2,13 @@
 
 **唯一权威**（``review_schema#check_type`` / ``review_schema#check_capability``）：
 
-- type 闭集是 :data:`TYPES`；``custom`` 只留字段位（``--type custom`` 能解析），
-  运行时由 :func:`check_type` **明确拒绝**，不落到默认 type。
+- type 闭集是 :data:`TYPES`（``prd`` / ``arch`` / ``milestones`` / ``drawing`` /
+  ``code``）；``custom`` 只留字段位（``--type custom`` 能解析），运行时由
+  :func:`check_type` **明确拒绝**，不落到默认 type。
+- ``code`` 与四类制品走**同一份** ``codist/review@2`` 报告契约与同一张能力表：
+  :func:`check_type` 放行、:func:`validate_report` 逐字段判。它的 artifact 是
+  **代码评审对象**（仓库相对路径 + 字节哈希），不引入新的注册表，也没有
+  ``.rev<n>`` 版本轴（语义见 :data:`CODE_ARTIFACT_NOTE`）。
 - 七个子命令 :data:`SUBCOMMANDS` 的允许角色、可写目标、落账事件只在
   :data:`CAPABILITIES` 判定一次。落账类子命令的角色**不在这里另写一份**：它们
   直接取 REQ-03 的账本能力表（``ledger_core.allowed_roles``），导入时校验非空。
@@ -39,8 +44,8 @@ from .drawing_codes import DRAWING_CODES
 from .ledger_codes import LEDGER_CODES
 from .ledger_core import allowed_roles
 
-#: REQ-127 的 type 闭集（顺序即帮助文本顺序）。
-TYPES = ("prd", "arch", "milestones", "drawing")
+#: REQ-127 的 type 闭集（顺序即帮助文本顺序；``code`` 是 AC-152/c2 的第五类）。
+TYPES = ("prd", "arch", "milestones", "drawing", "code")
 #: 只留字段位、运行时明确不支持的 type（REQ-127 / M6-REVIEW §13.3 R3）。
 UNSUPPORTED_TYPE = "custom"
 #: argparse 的 ``choices``：包含 ``custom``，让“不支持”由 :func:`check_type` 给出明确文案，
@@ -320,7 +325,20 @@ COVERAGE_FIELDS = ("anchors", "req_refs", "ac_refs", "tasks")
 #: ``reviewer`` 的必填面：身份 + 独立性声明。
 REVIEWER_FIELDS = ("by", "role", "independence_declared")
 #: ``review.input.artifact.kind`` 闭集；与 :data:`TYPES` 同名（里程碑计划是单文件）。
-ARTIFACT_KINDS = ("prd", "arch", "drawing", "milestones")
+#: ``code`` 是第五类：被评对象是代码评审对象，不引入注册表。
+ARTIFACT_KINDS = ("prd", "arch", "drawing", "milestones", "code")
+#: ``code`` 的 artifact 语义（最小实现，写清取舍）：
+#:
+#: - ``kind=code`` 的 ``id`` 是代码评审对象的稳定标签（通常取文件 stem），
+#:   ``rev`` 固定为 ``1``：代码没有注册版本轴，``mode`` 因此恒为 ``baseline``；
+#: - 绑定凭据是 ``label`` / ``path``（仓库相对 POSIX 路径）与 ``sha256``（被评字节），
+#:   **不**进 ``prd/`` / ``arch/`` / ``drawings/`` 任一注册表，也不参与注册门；
+#: - 上游 ``pins`` 仍只指向已注册制品（``prd`` / ``arch`` / ``milestones`` /
+#:   ``drawing``）；代码评审对象之间不建立 pin 关系。
+CODE_ARTIFACT_NOTE = (
+    "code 的 artifact 是代码评审对象（仓库相对路径 + 字节哈希）；"
+    "id 取文件 stem、rev 固定 1，不引入注册表，mode 恒为 baseline"
+)
 
 _HEX64 = re.compile(r"[0-9a-f]{64}\Z")
 

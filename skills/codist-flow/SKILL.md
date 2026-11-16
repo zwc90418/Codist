@@ -278,6 +278,28 @@ codist drawing check drawings/DRW-0001.md
 - 一条验收不得用「单条写命令的退出码」冒充两个判据。
 - **一条验收只能被一个任务整条认领**；认领它的任务，其步骤必须覆盖该验收的**每一个 case**，少一个即「缺覆盖」。
 
+## 评审入口 `codist.review`
+
+评审只有一个入口，七个子命令：`run` / `check` / `status` / `request` / `tick` /
+`argue` / `waive`。命令面、能力表与参数形状的权威是
+`src/codist/review_schema.py` 与 `codist.review.build_parser()`，本片不复制参数表。
+
+类型闭集是五类：`prd` / `arch` / `milestones` / `drawing` / `code`；`custom` 只留
+字段位，运行时明确不支持。`code` 与四类制品走**同一份** `codist/review@2` 报告契约：
+它的 artifact 是代码评审对象（仓库相对路径 + 字节哈希），不引入新的注册表，也没有
+`.rev<n>` 版本轴。评审者只读：不写制品、不写账本，报告只落 `reviews/` 下。
+`waive` 只对四类有注册版本的制品生效；`code` 没有注册版本轴，不参与豁免。
+
+```bat
+{python} -m codist.review run --type code --artifact src/codist/review_schema.py --root .
+{python} -m codist.review check --type code
+{python} -m codist.review status
+{python} -m codist.review request --type code --artifact src/codist/review_schema.py
+{python} -m codist.review tick
+{python} -m codist.review argue --fid F-01 --reason 反证
+{python} -m codist.review waive --type drawing --artifact-id DRW-0001 --revision 1 --expires-at 2026-12-31T00:00:00+08:00 --authorization operator@2026-11-16#p2a:夹具 --reason 夹具
+```
+
 ## 注册前的评审记录
 
 四个注册门（PRD / ARCH / 里程碑 / 图纸）在注册前都要求 `reviews/<ID>.rev<n>.placeholder.json`

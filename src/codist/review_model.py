@@ -41,8 +41,11 @@ CODES = frozenset({
     "E_TYPE_MISMATCH",
 })
 
-#: 评审 type → 制品 kind（``milestones`` 的制品是单文件计划）。
-_KIND_BY_TYPE = {"prd": "prd", "arch": "arch", "drawing": "drawing", "milestones": "milestones"}
+#: 评审 type → 制品 kind（``milestones`` 的制品是单文件计划；``code`` 无注册表）。
+_KIND_BY_TYPE = {
+    "prd": "prd", "arch": "arch", "drawing": "drawing", "milestones": "milestones",
+    "code": "code",
+}
 #: 里程碑计划的稳定 id 与 review_store 同一口径。
 PLAN_ID = "PLAN"
 #: 从工作稿/快照路径里认出 ``(kind, id, rev?)``。
@@ -95,6 +98,12 @@ def identify(artifact_type: Any, artifact: Any) -> tuple[str, str, int | None] |
         return None
     if kind == "milestones":
         return kind, PLAN_ID, None
+    if kind == "code":
+        # 代码评审对象没有注册版本轴：id 取文件 stem，rev 固定 1（baseline）。
+        # 认不出 stem 时退回 ``unknown``，不把空 id 写进报告。
+        name = artifact.replace("\\", "/").rsplit("/", 1)[-1]
+        stem = name.rsplit(".", 1)[0] or name
+        return kind, stem or "unknown", 1
     name = artifact.replace("\\", "/").rsplit("/", 1)[-1]
     match = _ARTIFACT_NAME.fullmatch(name)
     if match is None:
@@ -172,6 +181,9 @@ def previous_revisions(root: str | Path, artifact_type: str, artifact: str) -> l
     """
     if artifact_type not in review_schema.TYPES:
         raise AxisError("E_FIELD_OUT_OF_RANGE", f"未知 type {artifact_type!r}")
+    if artifact_type == "code":
+        # 代码评审对象没有注册版本轴：永远没有“上一版”，mode 只能是 baseline。
+        return []
     if artifact_type == "milestones":
         revisions = _registered_revisions(root, "milestones", PLAN_ID)
         target = max(revisions) if revisions else 1
@@ -189,6 +201,9 @@ def previous_revisions(root: str | Path, artifact_type: str, artifact: str) -> l
 
 def target_revision(root: str | Path, artifact_type: str, artifact: str) -> int:
     """评审目标版本：快照用路径里的 rev，工作稿用「最新已注册 + 1」。"""
+    if artifact_type == "code":
+        # 代码评审对象没有注册版本轴：目标版本固定 1（与 :func:`identify` 一致）。
+        return 1
     if artifact_type == "milestones":
         revisions = _registered_revisions(root, "milestones", PLAN_ID)
         return max(revisions) if revisions else 1
