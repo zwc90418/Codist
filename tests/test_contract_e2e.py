@@ -237,8 +237,8 @@ class EightEntrypointsE2ETest(unittest.TestCase):
 
     def test_each_entrypoint_exits_expected(self) -> None:
         # 当前真实输出（2026-11-16 P2 清账 A，PRD rev33 / MILESTONES rev23 / M7 两图已注册）：
-        # EP-02 ``codist.prd_revision scan`` 退 0：6 张钉旧 PRD 的图（DRW-0001/0002/0011/
-        # 0015/0016/0019）都已收口，按 REQ-37 / A5 D4 列进 ``historical``，不再算未处置影响面；
+        # EP-02 ``codist.prd_revision scan`` 退 0：仍钉旧 PRD 的已收口图（DRW-0001/0002/0011/
+        # 0015）按 REQ-37 / A5 D4 列进 ``historical``，不再算未处置影响面；
         # 没收口的图仍由 tests/test_prd_revision_closed.py 锁住“照报 E_PRD_HASH_MISMATCH”。
         # EP-04 ``codist.portability check --all`` 现为 0：15 个 @2 评审记录里的
         # ``-C <仓库绝对根>`` 已在收口提交 1a7ca64 中由有权方处理；worker 本轮未改
@@ -255,14 +255,14 @@ class EightEntrypointsE2ETest(unittest.TestCase):
 
     def test_first_line_matches_entrypoint(self) -> None:
         self.assertEqual(first_line(self.results["EP-01"].stdout), "pass")
-        # EP-02 已收口的图不追溯：首行 pass，historical 段逐图列出 6 张历史 pin。
+        # EP-02 已收口的图不追溯：首行 pass，historical 段逐图列出仍钉旧 PRD 的已收口图
+        # （A① 把 DRW-0016/0019 升到 rev5 后已重钉 rev33，故从 6 张降为 4 张）。
         ep02 = self.results["EP-02"]
         self.assertEqual(first_line(ep02.stdout), "pass", self.detail("EP-02"))
         self.assertNotIn("E_PRD_HASH_MISMATCH", ep02.stdout, self.detail("EP-02"))
-        self.assertIn("historical: 6 张已收口图不追溯", ep02.stdout)
+        self.assertIn("historical: 4 张已收口图不追溯", ep02.stdout)
         for drawing_id in (
-            "DRW-0001", "DRW-0002", "DRW-0011",
-            "DRW-0015", "DRW-0016", "DRW-0019",
+            "DRW-0001", "DRW-0002", "DRW-0011", "DRW-0015",
         ):
             self.assertIn(drawing_id, ep02.stdout, self.detail("EP-02"))
         self.assertEqual(first_line(self.results["EP-03"].stdout), "")

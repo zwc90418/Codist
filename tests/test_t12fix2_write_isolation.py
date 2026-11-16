@@ -468,7 +468,7 @@ class MilestoneCheckOnCopyTest(unittest.TestCase):
             self.assertEqual(data["gaps"], [], data["gaps"])
             self.assertEqual(data["counts"]["reqs"], 30)
             self.assertEqual(data["counts"]["acs"], 35)
-            self.assertEqual(data["counts"]["task_evidence"], 71)
+            self.assertEqual(data["counts"]["task_evidence"], 84)
             self.assertEqual(data["counts"]["ac_evidence"], 35)
 
             entries = [entry for entry in data["evidence"]

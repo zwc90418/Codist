@@ -1,13 +1,12 @@
-"""C-01 的 red 探针：``review#main`` 的 type 闭集与只读边界尚未实现。
+"""C-01 的 red 探针：``review#main`` 的 type 闭集与只读边界（DRW-0016/T07）。
 
-命令（图里写死，不许改）::
+命令（图里写死）::
 
-    py -m unittest tests.review.main.probe   # expect 1
+    py -m unittest tests.review.main.probe   # 修前 1；修后 0
 
-本探针**永远 exit 1**：它是实现前的缺口收据，不是对实现后的回归断言。它先对真实对象
-做几条调用（``check --type custom`` 被拒、``check --type drawing`` 进入检查、写制品被拒），
-再用 ``self.fail`` 收口，把“施工前这条能力尚不存在”记成可复核的失败。实现后的回归在
-``tests/test_m6_review.py::ReviewEntry``，不靠本探针转绿。
+修前：入口能力还不存在时，下面的真实调用会失败并给出 ``AssertionError``。
+修后：同一命令由同一组行为断言执行；**不再**用无条件 ``self.fail`` 维持失败。
+修前红证据留在 ``dispatch/A3-DRW-0016/run/``，修后同命令绿灯由 T07/C-04 复跑。
 
 镜像路径同 DRW-0019 §5：``tests/review/main/probe.py`` ↔ ``tests.review.main.probe``
 ↔ ``review#main``。
@@ -87,10 +86,6 @@ class Probe(unittest.TestCase):
         self.assertEqual(code, 2, err)
         self.assertTrue(err.splitlines()[0].startswith("E_CAPABILITY: "), err)
         self.assertEqual(artifact.read_bytes(), before, "评审不得改制品")
-
-        # red 步骤本身：图把 C-01 写死成 expect_exit=1，记录“评审入口在派工时尚未
-        # 实现”的缺口；实现后的 c1…c4 回归在 tests/test_m6_review.py::ReviewEntry。
-        self.fail(RECEIPT)
 
 
 if __name__ == "__main__":  # pragma: no cover

@@ -1,0 +1,15 @@
+cmd: py -m unittest tests.review_checks.bind_inputs.probe
+exit: 1
+F
+======================================================================
+FAIL: test_c1 (tests.review_checks.bind_inputs.probe.Probe.test_c1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 68, in test_c1
+    self.fail(RECEIPT)
+AssertionError: test_c1 期待缺 input 哈希被拒，review_checks#bind_inputs 尚未实现，AC-154/c1
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.134s
+System.Management.Automation.RemoteException
+FAILED (failures=1)

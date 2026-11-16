@@ -1,0 +1,306 @@
+{
+  "at": "2026-11-16T00:00:00+08:00",
+  "brief": "报告上限夹具：41 条 findings，超过 40 条上限。",
+  "conclusion": "pass-with-notes",
+  "coverage": {
+    "ac_refs": [
+      "AC-153"
+    ],
+    "anchors": [
+      "codist/2026-11-11-m6-review#03"
+    ],
+    "req_refs": [
+      "REQ-128"
+    ],
+    "tasks": [
+      "DRW-9901/T01"
+    ]
+  },
+  "exits": [],
+  "findings": [
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f1",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f2",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f3",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f4",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f5",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f6",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f7",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f8",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f9",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f10",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f11",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f12",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f13",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f14",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f15",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f16",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f17",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f18",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f19",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f20",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f21",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f22",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f23",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f24",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f25",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f26",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f27",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f28",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f29",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f30",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f31",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f32",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f33",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f34",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f35",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f36",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f37",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f38",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f39",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f40",
+      "severity": "P3"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "message": "上限夹具",
+      "path": "/f41",
+      "severity": "P3"
+    }
+  ],
+  "input": {
+    "artifact": {
+      "bytes_len": 17,
+      "id": "DRW-9901",
+      "kind": "drawing",
+      "label": "drawings/DRW-9901.rev1.json",
+      "path": "drawings/DRW-9901.rev1.json",
+      "rev": 1,
+      "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "materials": {
+      "docs/material.md": "4444444444444444444444444444444444444444444444444444444444444444"
+    },
+    "pins": [
+      {
+        "hash": "1111111111111111111111111111111111111111111111111111111111111111",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 1
+      },
+      {
+        "hash": "2222222222222222222222222222222222222222222222222222222222222222",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 1
+      }
+    ],
+    "rubric": "codist/review-rubric@1"
+  },
+  "mode": "baseline",
+  "reviewer": {
+    "by": "tests.fixture",
+    "independence_declared": false,
+    "role": "reviewer"
+  },
+  "schema": "codist/review@2",
+  "stage": "已出图未开工",
+  "type": "drawing"
+}

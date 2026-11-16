@@ -567,3 +567,45 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 `DRW-0016`/`DRW-0019` 已是 `@7`（只需钉版 + 修 findings + 干跑 + 评审）；其余 10 张要补
 `handover[]`/`infrastructure`/步骤 `do`，单图 1–2 小时。夜里只可能完成其中少数，
 余下按图逐个派工，不合并成一轮。
+
+**补记（2026-11-17 04:00）**：
+
+- `A①-1 DRW-0018` 已完成并注册：rev3 → rev4（`@7`），3 条 P2 真修 + 74 条迁移缺口清零，
+  `drawing.validated` seq252；补审绑定随之需要「工作稿已升版」的判定，已由 `R1` 修好
+  （`verified` / `superseded` / `unconsumed` 三态，`review_debt check` 25 条 / 未清 0）。
+- `A①-2 DRW-0019` 已完成并注册：rev4 → rev5，3 条 P1 + 2 条 P2 真修（含修正 `codist-prd` skill
+  与统一入口 code 复用接缝），`drawing.validated` seq254。
+- `C2` 后 `DRW-0020/0021` 的 rev2 已注册（seq250/251）；`A①` 两张图与它们共同证明：
+  **升版会让旧补审记录的「工作稿字节绑定」失效**——这是 `R1` 三态判定的由来，不是数据错误。
+- 余下 10 张历史图（`DRW-0001/0002/0003/0004/0011/0012/0013/0014/0015/0016`）仍待逐图派工；
+  其中 `DRW-0016` 正在跑（A①-3），其余 9 张每张 1–2 小时（`@5/@6` 要迁 `@7`）。
+
+**账本事件回滚事故（2026-11-17 03:34）**：
+
+- 现象：`ledger/current.jsonl` 末条为 seq254，但 `HEAD.json` 记 `last_seq=255`；
+  `ledger verify --full` 报 `E_HEAD_MISMATCH`，`ledger recover` 报 `E_SEGMENT_TAMPERED`
+  （HEAD 落在链外，fail-closed）。
+- 事实：seq255 是督导为 `DRW-0016 rev5` 写的 `operator.override`（`append` 先写行、后写 HEAD），
+  行在 03:33:55 写入后于 03:34:08 消失，文件 mtime 恰好等于一次「恢复到已提交版本」的时间。
+  **事件内容未进任何提交**（`git show HEAD:ledger/current.jsonl` 只有 254 条），无法从 Git 找回。
+  原因未查明：最可能是某个进程对 tracked 文件做了 Git 恢复（`checkout/restore/stash` 一类），
+  没有任何工具在 03:34:08 主动截断账本。
+- 处置：按已验证链（254 条、哈希链完整）重建 `ledger/HEAD.json`（`last_seq=254`），
+  `ledger verify --full` 恢复 exit 0；随后**重放**同一条 `operator.override` 为新的 seq255。
+  已给施工会话发硬提醒：本轮不许任何 Git 写操作。
+- 教训：`HEAD.json` 是派生指针，`current.jsonl` 是真值；派生指针领先于真值时，
+  以链重建指针是对的，但**丢的那条事件只能重放**（内容可复述，`event_id`/`at` 不能复原）。
+
+**A①-3 与收口（2026-11-17 05:20）**：
+
+- `DRW-0016` rev4 → rev5（`@7`，M6）已注册：3 条 P1 + 2 条 P2 真修（五类 type 含 code、签署先于评审
+  的绑定合同、红绿证据配对并去掉探针无条件 fail、wiring 负例对齐真实 CLI、expected 按命令拆分）。
+  `drawing.validated` seq256；评审 codex r1 1 条 P2 → r2b 0/0/0。
+- 两处**数据依赖断言**随事实更新（不是放宽）：
+  - `tests/test_contract_e2e.py`：EP-02 的 historical 从 6 张改为 4 张（DRW-0016/0019 已重钉 rev33）；
+  - `tests/test_t12fix2_write_isolation.py`：M6 收口 `task_evidence` 71 → 84（rev5 新增红绿配对证据）。
+- 收口状态：账本 **256** 条；`prd/arch/milestones/impact/plan/review_debt/prd_revision scan` 全 exit 0；
+  全量 **3015 tests OK**。
+- 余下 9 张历史图（`DRW-0001/0002/0003/0004/0011/0012/0013/0014/0015`）未修：11 张里已完成 3 张
+  （0018/0019/0016），每张 1–2 小时；`DRW-0016` 的 F2 证明「整文件字节绑定」在「先签后评」下可行，
+  不必改注册门。下一轮按同一条流水线继续派。

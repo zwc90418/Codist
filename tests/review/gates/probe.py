@@ -1,12 +1,16 @@
-"""``tests/review/gates``：T12 的永久红收据（``review#gates``）。
+"""``tests/review/gates``：T12 的红绿探针（``review#gates``）。
 
 镜像路径同 DRW-0019 §5：``tests/review/gates/probe.py`` ↔
 ``tests.review.gates.probe`` ↔ ``review#gates``。
 
-本探针**永远 exit 1**：它是实现前的缺口收据，不是实现后的回归断言。它先对真实
-对象做一次调用（P1 未清时派工必须被拒），再无条件 ``self.fail`` 收口，把“施工前
-这条能力尚不存在”记成可复核的失败。实现后的回归在
-``tests/test_m6_review.py::ReviewGates`` / ``ReviewGatesConsumers``，不靠本探针转绿。
+命令（图里写死）::
+
+    py -m unittest tests.review.gates.probe   # 修前 1；修后 0
+
+修前：P1 未清时派工还没被共享门拒绝，真实调用失败。
+修后：同一命令执行行为断言——P1 未清时 ``dispatch.once`` 必须拒绝；不再用无条件
+``self.fail``。修前红证据留在 ``dispatch/A3-DRW-0016/run/``，修后同命令绿灯由
+T12/C-08 复跑。
 """
 
 from __future__ import annotations
@@ -56,9 +60,8 @@ class Probe(unittest.TestCase):
         except dispatch.DispatchError:
             observed = "refused"
 
-        # red 步骤本身：图把 C-01 写死成 expect_exit=1，记录“三道门尚未收口”的缺口；
-        # 实现后的 c1…c4 回归在 tests/test_m6_review.py::ReviewGates。
-        self.fail(RECEIPT)
+        self.assertEqual(observed, "refused", RECEIPT)
+        self.assertEqual(verdict["dispatch"]["verdict"], "fail", verdict)
 
 
 if __name__ == "__main__":  # pragma: no cover
