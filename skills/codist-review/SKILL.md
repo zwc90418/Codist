@@ -18,11 +18,18 @@ description: codist 施工链的「评审」片：只读评审的 P0–P3 口径
 
 ## M6 评审：能做什么 / 不能做什么
 
-- `{python} -m codist.review check --type drawing` **只核已有评审记录**（占位/记录文件的
-  形状，以及 `review run` 落盘的 `@2` 机器面逐字段），不生成报告、不判语义结论。RUN9 里它只回
-  `records=ok`，冷启动 agent 把它当成
-  “评审过了”——**别把 `check` 的 `records=ok` 当成放行**：它只说明记录没坏，不代表有人
-  判过内容。
+- `{python} -m codist.review check --type drawing` **只扫描已有文件**（`<root>/reviews/`），
+  不生成报告、不判语义结论：
+  - `*.placeholder.json` 走占位专用校验（`review_placeholder.validate_placeholder`）；
+  - 带 `codist/review@2` 机器面的 `*.report.md` / `*.review.json` 按同一份
+    `validate_report` 做字段形状校验；
+  - 其它 `*.review.json`（历史记录，且要 `artifact.kind` 匹配 `--type`）只查 `artifact`
+    对象存在与 `artifact.id` 非空——**部分 artifact 检查**，不是完整报告校验；
+  - **不要求存在一条记录**：`reviews/` 为空、或没有匹配 `--type` 的文件，也回
+    `records=ok`、退出 0；
+  - 它**不核**完整 `@2` 放行依据（`check_release_basis`）、不把 `sha256` 与真实制品字节
+    绑定、不判 `coverage` 是否覆盖 scope、不判四问，也不判 `conclusion` 能否放行。
+  所以 `records=ok` 只说明“扫到的文件形状没坏”，**不是评审发生，也不是放行**。
 - 要**生成** `codist/review@2` 报告得走 `review run`；它需要 reviewer 通道，离线沙箱
   没有通道，必然走不通。在线 `run` 成功写出的也只是运行记录（空 coverage、未声明
   独立性），不能放行：语义结论始终由**评审者本人**完成。离线时报告更只能由评审者写
@@ -33,6 +40,51 @@ description: codist 施工链的「评审」片：只读评审的 P0–P3 口径
   覆盖 scope 里的**全部 AC**。判 `weak` / `unverifiable` 的必须给替代验证（可执行命令或
   可复核文件；人工判定写清 why/judge/due）。其余必填字段与精确形状以
   `src/codist/review_schema.py` 的 `REPORT_FIELDS` 与校验器输出为准——本片不复制字段表。
+
+### 图纸四问：`rubric.questions` 按题号建对象
+
+权威是 `src/codist/review_rubric.py`：`DRAWING_QUESTIONS` 定题面/固定码/证据种类，
+`_check_question` 判 `verdict` 与证据，`drawing_four` 判第 2/4 问专属字段、N4 与 ARCH 对齐。
+
+四问的题号与题面固定，不得改名/换序：
+
+1. `drawing-four#1`：是否遵循当前 milestone 与 ARCH（不得违背或可能导致架构崩塌）；
+   判 `finding` 时用固定码 `E_RUBRIC_DRAWING_ARCH`。
+2. `drawing-four#2`：任务需求能否真正解决、接线层怎么验证；判 `finding` 时用
+   `E_RUBRIC_DRAWING_SOLVES`；答案**必须有 `wiring`**（入口 invoke / e2e 或真实测试目标）。
+3. `drawing-four#3`：每条 AC 的验证是否可靠、判不了时是否给替代验证；判 `finding` 时用
+   `E_RUBRIC_DRAWING_AC`。
+4. `drawing-four#4`：任务划分（顺序、单任务预算）是否合理；判 `finding` 时用
+   `E_RUBRIC_DRAWING_TASKS`；答案**必须有 `tasks`**（任务 id 顺序），并写出单任务预算判断
+   （机器只校验 `tasks` 非空；预算判断写在同一答案里，示例用 `budget` 承载，不冒充 schema 字段）。
+
+每题 `verdict` 只能是 `clear` 或 `finding`；每题都要给可解析证据（锚点/REQ/AC/task 之一）。
+`verdict=finding` 时报告 `findings[]` 必须带该题固定码，否则报 `E_RUBRIC_ANSWER_UNBOUND`。
+可直接照抄的最小骨架（只替换证据与文字）：
+
+```json
+"rubric": {
+  "questions": {
+    "drawing-four#1": {"verdict": "clear", "evidence": ["codist/2026-11-11-m6-review#03", "REQ-136"]},
+    "drawing-four#2": {"verdict": "clear", "evidence": ["AC-161", "DRW-0016/T11"], "wiring": "EP-01 的 e2e 真跑 {python} -m unittest tests.test_review_model"},
+    "drawing-four#3": {"verdict": "clear", "evidence": ["AC-161", "DRW-0016/T11"]},
+    "drawing-four#4": {"verdict": "clear", "evidence": ["REQ-136", "DRW-0016/T11"], "tasks": ["T01", "T02", "T11"], "budget": "T01–T11 各不超过单任务上限；顺序按 depends_on，不产生返工"}
+  },
+  "ac_verdicts": {
+    "AC-161": {"verdict": "strong", "evidence": ["AC-161", "DRW-0016/T11"]}
+  }
+}
+```
+
+- `ac_verdicts` 必须覆盖 scope 里的**全部 AC**；判 `weak` / `unverifiable` 的条目必须给
+  `alternative`（可执行命令或可复核文件）。
+- **N4（无实现沙箱）只判声明完整性与可解析性**：不要求 AST、运行证据或“实现后再判”。
+  `findings[].requires` 或任一题答案的 `requires` 写 `ast` / `runtime`，或
+  `findings[].message` 出现“AST 解析 / 运行证据 / 运行结果”，都会被
+  `E_RUBRIC_DRAWING_N4_EVIDENCE` 拒。
+  正例是一条声明层 finding：`{"code": "E_RUBRIC_DRAWING_AC", "severity": "P1", "path": "/tasks/0", "message": "AC-161 的替代验证没写成可执行命令", "evidence": ["AC-161", "DRW-0016/T11"]}`；
+  反例是 `{"code": "E_RUBRIC_DRAWING_AC", "severity": "P1", "path": "/tasks/0", "message": "需要运行证据才算过", "evidence": ["AC-161"]}`——
+  它要求实现沙箱，N4 下直接拒。
 
 ## P0–P3 是四档，不是形容词
 

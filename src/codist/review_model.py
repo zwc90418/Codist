@@ -37,6 +37,7 @@ STAGES = review_schema.STAGES
 CODES = frozenset({
     "E_FIELD_MISSING",
     "E_FIELD_OUT_OF_RANGE",
+    "E_REVIEW_RECORD_STALE",
     "E_SEGMENT_TAMPERED",
     "E_TYPE_MISMATCH",
 })
@@ -144,6 +145,154 @@ def _registered_revisions(root: str | Path, kind: str, artifact_id: str) -> list
         ) from exc
 
 
+#: 工作稿机器块里的 id 字段（三种制品各一个）；与注册表的 id 键同名。
+_DECLARED_ID = {"prd": "prd_id", "arch": "arch_id", "drawing": "drawing_id"}
+
+
+def _artifact_path(root: str | Path, artifact: str) -> Path:
+    """``--artifact`` 的仓库相对路径 → 磁盘路径（绝对值原样用）。"""
+    path = Path(artifact)
+    return path if path.is_absolute() else Path(root) / path
+
+
+def _machine_block(root: str | Path, kind: str, artifact: str) -> dict[str, Any] | None:
+    """读工作稿里的机器块；读不到/解析不出返回 ``None``（调用方按“声明不可读”）。
+
+    只负责取块，不判字段：``drawing_parse`` / ``prd_parse`` / ``arch_schema`` 各自是
+    “从 Markdown 切机器块”的唯一实现，这里不另写一套围栏解析。``.json`` 工作稿
+    兼容 ``machine`` / ``block`` 封套（PRD/图纸快照的既有形状）。
+    """
+    try:
+        text = _artifact_path(root, artifact).read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return None
+    if Path(artifact).suffix.lower() == ".json":
+        try:
+            data = json.loads(text)
+        except ValueError:
+            return None
+        if not isinstance(data, dict):
+            return None
+        for key in ("machine", "block"):
+            nested = data.get(key)
+            if isinstance(nested, dict):
+                return nested
+        return data
+    if kind == "drawing":
+        from .drawing_parse import parse_document
+    elif kind == "prd":
+        from .prd_parse import parse_document
+    elif kind == "arch":
+        from .arch_schema import parse as parse_document
+    else:
+        return None
+    block, _findings = parse_document(text)
+    return block if isinstance(block, dict) else None
+
+
+def _declared_revision(
+    root: str | Path, kind: str, artifact_id: str, artifact: str
+) -> int | None:
+    """工作稿机器块声明的 ``revision``；读不到、id 不符或版本非法都返回 ``None``。"""
+    block = _machine_block(root, kind, artifact)
+    if block is None or block.get(_DECLARED_ID[kind]) != artifact_id:
+        return None
+    revision = block.get("revision")
+    if not isinstance(revision, int) or isinstance(revision, bool) or revision < 1:
+        return None
+    return revision
+
+
+def _draft_hash(root: str | Path, kind: str, artifact: str) -> str | None:
+    """工作稿内容哈希（与注册表同一口径）；算不出来返回 ``None``。"""
+    block = _machine_block(root, kind, artifact)
+    if block is None:
+        return None
+    if kind == "drawing":
+        from .declarations import drawing_hash
+
+        # 注册快照是“机器块 + drawing_hash 封套”；工作稿没有这个封套字段，
+        # 若误传快照形状，去掉它再算，不能把封套当内容。
+        return drawing_hash({
+            key: value for key, value in block.items() if key != "drawing_hash"
+        })
+    if kind == "prd":
+        from .canonical import prd_hash
+
+        return prd_hash(block)
+    if kind == "arch":
+        from .arch_schema import content_digest
+
+        return content_digest(block)
+    return None
+
+
+def _registered_hash(
+    root: str | Path, kind: str, artifact_id: str, revision: int
+) -> str:
+    """已注册版本的内容哈希；读不到就拒（不能把“核不了”当成“内容一致”）。"""
+    try:
+        return review_store.registered_content_hash(root, kind, artifact_id, revision)
+    except review_store.StoreError as exc:
+        raise AxisError(
+            exc.code,
+            f"{kind} {artifact_id} rev{revision} 已注册，但注册内容哈希读不到"
+            f"（{exc.detail}）：无法核对工作稿是不是该版本的改动副本",
+            path="/input/artifact/rev",
+        ) from exc
+
+
+def _reject_rewritten(
+    root: str | Path, kind: str, artifact_id: str, artifact: str, revision: int
+) -> None:
+    """声明版本已注册且工作稿内容不同 → 拒；不许静默当成下一版。
+
+    这是“原地改已注册版本”的检测：同 revision 的字节被改过，评审对象就不是该注册
+    版本，而是它的改动副本。修法是先升 revision、重新签署/注册，再评审新版本。
+    """
+    registered = _registered_hash(root, kind, artifact_id, revision)
+    draft = _draft_hash(root, kind, artifact)
+    if draft is None:
+        raise AxisError(
+            "E_FIELD_MISSING",
+            f"{kind} {artifact_id} 声明 revision={revision} 且该版本已注册，"
+            "但工作稿内容哈希算不出来：不能确认它是不是已注册版本的副本",
+            path="/input/artifact/rev",
+        )
+    if draft != registered:
+        raise AxisError(
+            "E_REVIEW_RECORD_STALE",
+            f"目标版本冲突：{kind} {artifact_id} 声明 revision={revision}，但该版本已注册"
+            f"（注册哈希 {registered}），工作稿内容哈希是 {draft}——评审对象是已注册版本"
+            "的改动副本，必须先升 revision（登记新版本）再评审；不许静默当成下一版",
+            path="/input/artifact/rev",
+        )
+
+
+def _resolve_target(
+    root: str | Path,
+    kind: str,
+    artifact_id: str,
+    revision: int | None,
+    artifact: str,
+    revisions: list[int],
+) -> tuple[int, str, int | None]:
+    """评审目标版本与定位来源：``(target, source, declared)``。
+
+    - 快照路径（``.rev<n>``）→ 路径里的 ``n``，来源 ``snapshot``；
+    - 工作稿且声明可读 → **以声明版本为目标**，来源 ``declared``；
+    - 声明不可读 → 最新已注册 + 1，来源 ``fallback-next``（报告里可复核）。
+    """
+    if revision is not None:
+        return revision, "snapshot", None
+    declared = _declared_revision(root, kind, artifact_id, artifact)
+    if declared is None:
+        return (max(revisions) + 1 if revisions else 1), "fallback-next", None
+    if declared in revisions:
+        _reject_rewritten(root, kind, artifact_id, artifact, declared)
+    return declared, "declared", declared
+
+
 def _events(root: str | Path) -> list[dict[str, Any]]:
     """已校验的账本事件；没有账本返回空表，账本坏了按 ``E_SEGMENT_TAMPERED`` 拒。"""
     try:
@@ -173,8 +322,9 @@ def previous_revisions(root: str | Path, artifact_type: str, artifact: str) -> l
     """该制品在**评审目标版本之前**已注册的 revision（升序）。
 
     - 快照路径（``....rev<n>.json``）：只看 ``< n`` 的已注册版本；
-    - 工作稿（无 ``.rev``）：目标是「下一个 revision」，已注册版本全是上一版；
-    - ``milestones``：计划没有文件名版本，用 ``milestones.confirmed`` 的条数表示
+    - 工作稿（无 ``.rev``）：先读图内机器块声明的 ``revision``，以它为目标；
+      读不到声明才退回「最新已注册 + 1」（与 :func:`target_revision` 同一判定）；
+    - ``milestones``：计划没有文件名版本，用 ``milestones.confirmed`` 的版本表示
       已确认过几版（第 2 条起才有上一版）。
 
     没有上一版 → ``[]``，``mode`` 只能是 ``baseline``。
@@ -195,12 +345,19 @@ def previous_revisions(root: str | Path, artifact_type: str, artifact: str) -> l
         return []
     kind, artifact_id, revision = ident
     revisions = _registered_revisions(root, kind, artifact_id)
-    target = revision if revision is not None else (max(revisions) + 1 if revisions else 1)
+    target, _source, _declared = _resolve_target(
+        root, kind, artifact_id, revision, artifact, revisions
+    )
     return [item for item in revisions if item < target]
 
 
 def target_revision(root: str | Path, artifact_type: str, artifact: str) -> int:
-    """评审目标版本：快照用路径里的 rev，工作稿用「最新已注册 + 1」。"""
+    """评审目标版本：快照用路径里的 rev，工作稿以**图内声明的 revision** 为准。
+
+    工作稿读不到声明时才退回「最新已注册 + 1」（``axes`` 的 ``revision_source`` 会
+    标出是 ``declared`` 还是 ``fallback-next``）。声明版本已注册但内容哈希不同 →
+    ``E_REVIEW_RECORD_STALE``，不许静默当成下一版。
+    """
     if artifact_type == "code":
         # 代码评审对象没有注册版本轴：目标版本固定 1（与 :func:`identify` 一致）。
         return 1
@@ -214,7 +371,10 @@ def target_revision(root: str | Path, artifact_type: str, artifact: str) -> int:
     if revision is not None:
         return revision
     revisions = _registered_revisions(root, kind, artifact_id)
-    return max(revisions) + 1 if revisions else 1
+    target, _source, _declared = _resolve_target(
+        root, kind, artifact_id, revision, artifact, revisions
+    )
+    return target
 
 
 def _scoped_drawings(
@@ -325,9 +485,13 @@ def axes(root: str | Path, type: str, artifact: str) -> dict[str, Any]:
     返回::
 
         {"type", "mode", "stage", "kind", "artifact_id", "revision",
-         "previous_revisions", "evidence": {...}}
+         "revision_source", "declared_revision", "previous_revisions",
+         "evidence": {...}}
 
     ``mode`` 的判据只有一条：有已注册上一版 → ``delta``，否则 ``baseline``。
+    ``revision`` 是**本次实际定位到**的目标版本；``revision_source`` 说明它来自
+    路径快照（``snapshot``）、图内声明（``declared``）还是读不到声明时的回落
+    （``fallback-next``），因此报告里的 ``rev`` 可以回到这里复核。
     """
     artifact_type = type
     if artifact_type not in review_schema.TYPES:
@@ -335,11 +499,28 @@ def axes(root: str | Path, type: str, artifact: str) -> dict[str, Any]:
             "E_FIELD_OUT_OF_RANGE", f"未知 type {artifact_type!r}：闭集是 {review_schema.TYPES}",
         )
     ident = identify(artifact_type, artifact)
-    previous = previous_revisions(root, artifact_type, artifact)
-    kind, artifact_id, revision = (
-        ident if ident is not None else (artifact_type, _fallback_id(artifact), None)
-    )
-    resolved = target_revision(root, artifact_type, artifact)
+    if artifact_type == "code":
+        kind, artifact_id, revision = "code", _fallback_id(artifact), 1
+        revisions: list[int] = []
+        resolved, source, declared = 1, "code", None
+    elif artifact_type == "milestones":
+        kind, artifact_id, revision = "milestones", PLAN_ID, None
+        revisions = _registered_revisions(root, "milestones", PLAN_ID)
+        resolved = max(revisions) if revisions else 1
+        source, declared = "milestones", None
+    else:
+        kind, artifact_id, revision = (
+            ident if ident is not None else (artifact_type, _fallback_id(artifact), None)
+        )
+        if ident is None:
+            revisions = []
+            resolved, source, declared = 1, "fallback", None
+        else:
+            revisions = _registered_revisions(root, kind, artifact_id)
+            resolved, source, declared = _resolve_target(
+                root, kind, artifact_id, revision, artifact, revisions
+            )
+    previous = [item for item in revisions if item < resolved]
     events = _events(root)
     counts: dict[str, int] = {}
     for event in events:
@@ -352,13 +533,14 @@ def axes(root: str | Path, type: str, artifact: str) -> dict[str, Any]:
         "stage": stage(root, artifact_type, artifact),
         "kind": kind,
         "artifact_id": artifact_id,
-        "revision": resolved if revision is None else revision,
+        "revision": resolved,
+        "revision_source": source,
+        "declared_revision": declared,
         "previous_revisions": previous,
         "evidence": {
-            "registered_revisions": (
-                _registered_revisions(root, kind, artifact_id)
-                if kind in ("prd", "arch", "drawing") and artifact_id else []
-            ),
+            "registered_revisions": revisions,
+            "revision_source": source,
+            "declared_revision": declared,
             "ledger_event_types": sorted(counts),
             "ledger_event_counts": counts,
             "plan_milestones": _plan_milestone_ids(root),

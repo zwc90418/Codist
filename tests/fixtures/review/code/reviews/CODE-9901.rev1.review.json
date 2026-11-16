@@ -1,0 +1,18 @@
+{
+  "schema": "codist/review-record@1",
+  "artifact": {
+    "kind": "code",
+    "id": "CODE-9901",
+    "rev": 1,
+    "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "conclusion": "pass-with-notes",
+  "reviewer": {
+    "by": "tests.fixture",
+    "role": "reviewer",
+    "independence_declared": false
+  },
+  "at": "2026-11-16T00:00:00+08:00",
+  "scope": "code 类型夹具：证明 review check 会把 code 记录纳入检查面",
+  "note": "最小记录夹具；语义结论与 @2 报告由真实评审任务产生。"
+}

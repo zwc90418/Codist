@@ -1,0 +1,20 @@
+test_prd_and_arch_declarations (tests.test_review_model.DeclarationPerKind.test_prd_and_arch_declarations) ... ok
+test_c1_flow_is_legacy_not_a_slice (tests.test_review_model.FlowSkillContract.test_c1_flow_is_legacy_not_a_slice) ... ok
+test_c2_flow_says_one_slice_at_a_time (tests.test_review_model.FlowSkillContract.test_c2_flow_says_one_slice_at_a_time) ... ok
+test_c3_every_flow_command_is_a_real_entry (tests.test_review_model.FlowSkillContract.test_c3_every_flow_command_is_a_real_entry) ... ok
+test_c4_flow_does_not_copy_contract_bodies (tests.test_review_model.FlowSkillContract.test_c4_flow_does_not_copy_contract_bodies) ... ok
+test_c1_rev1_work_draft_targets_rev1_baseline (tests.test_review_model.TargetRevisionFromDeclaration.test_c1_rev1_work_draft_targets_rev1_baseline)
+c1：rev1 工作稿 → target 1 / baseline（不是最新已注册 + 1）。 ... ok
+test_c2_rev2_candidate_targets_rev2_delta (tests.test_review_model.TargetRevisionFromDeclaration.test_c2_rev2_candidate_targets_rev2_delta)
+c2：最新注册 rev1、工作稿声明 rev2 → target 2 / delta（上一版=[1]）。 ... ok
+test_c3_registered_rev1_rewritten_is_rejected (tests.test_review_model.TargetRevisionFromDeclaration.test_c3_registered_rev1_rewritten_is_rejected)
+c3：已注册 rev1 内容被改、仍声明 rev1 → 拒（不许静默当 rev2）。 ... ok
+test_c4_fallback_marks_its_source (tests.test_review_model.TargetRevisionFromDeclaration.test_c4_fallback_marks_its_source)
+c4：读不到声明才回落「最新已注册 + 1」，并在 axes 里标出来源。 ... ok
+test_c5_registered_rev1_unchanged_stays_baseline (tests.test_review_model.TargetRevisionFromDeclaration.test_c5_registered_rev1_unchanged_stays_baseline)
+c5：已注册 rev1 与工作稿同内容 → target 1 / baseline，报告 rev=1。 ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.167s
+
+OK

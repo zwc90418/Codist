@@ -1,13 +1,13 @@
 test_c1 (tests.test_worker_contract.ReviewEntry.test_c1)
-c1£ºtype=custom ±¨²»Ö§³Ö²¢·ÇÁãÍË³ö£»×Ö¶ÎÎ»»¹ÔÚ£¬Î´ÖªÖµÒ²²»Âäµ½Ä¬ÈÏ type¡£ ... ok
+c1ï¼štype=custom æŠ¥ä¸æ”¯æŒå¹¶éé›¶é€€å‡ºï¼›å­—æ®µä½è¿˜åœ¨ï¼ŒæœªçŸ¥å€¼ä¹Ÿä¸è½åˆ°é»˜è®¤ typeã€‚ ... ok
 test_c2 (tests.test_worker_contract.ReviewEntry.test_c2)
-c2£ºÎå¸öºÏ·¨ type ¶¼ÄÜ½øÈë¼ì²é£¨check_type + @2 + review check£©¡£ ... ok
+c2ï¼šäº”ä¸ªåˆæ³• type éƒ½èƒ½è¿›å…¥æ£€æŸ¥ï¼ˆcheck_type + @2 + review checkï¼‰ã€‚ ... ok
 test_c3 (tests.test_worker_contract.ReviewEntry.test_c3)
-c3£ºÆÀÉó¹ı³ÌÏò artifact Ğ´Èë±»¾Ü£¨ÄÜÁ¦±í + CLI + ÖÆÆ·×Ö½Ú²»±ä£©¡£ ... ok
+c3ï¼šè¯„å®¡è¿‡ç¨‹å‘ artifact å†™å…¥è¢«æ‹’ï¼ˆèƒ½åŠ›è¡¨ + CLI + åˆ¶å“å­—èŠ‚ä¸å˜ï¼‰ã€‚ ... ok
 test_c4 (tests.test_worker_contract.ReviewEntry.test_c4)
-c4£ºskills/codist-flow/SKILL.md ÁĞ³öµÄ codist.review ×ÓÃüÁî¶¼ÕæÊµ´æÔÚ¡£ ... ok
+c4ï¼šskills/codist-flow/SKILL.md åˆ—å‡ºçš„ codist.review å­å‘½ä»¤éƒ½çœŸå®å­˜åœ¨ã€‚ ... ok
 test_c5 (tests.test_worker_contract.ReviewEntry.test_c5)
-c5£ºÍêÕû @2 + type=code Í¨¹ı£»È± mode/stage/coverage/pins µÄ code ¼ÇÂ¼±»¾Ü¡£ ... ok
+c5ï¼šå®Œæ•´ @2 + type=code é€šè¿‡ï¼›ç¼º mode/stage/coverage/pins çš„ code è®°å½•è¢«æ‹’ã€‚ ... ok
 
 ----------------------------------------------------------------------
 Ran 5 tests in 0.239s

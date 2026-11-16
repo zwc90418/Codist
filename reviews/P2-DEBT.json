@@ -4,38 +4,38 @@
     {
       "id": "RUN9-P2-04",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "owner": "supervisor",
       "due": "2026-12-31",
       "artifact": "dispatch/RUN9/codex-r1.md",
-      "summary": "工具缺陷：raw 工作稿路径被定位成「下一版」，没有核对其机器块 revision（RUN9 复审第 4 项，作者不可修，工具侧修）"
+      "summary": "已关闭（2026-11-16 夜，RUN9-P2B：dispatch/RUN9-P2B/report.md + codex-r1..r3 0/0/0）：工作稿版本改为按图内机器块声明定位（drawing_id/prd_id/arch_id + revision；review_model.py:158/193/272），读不到声明才回落「最新注册+1」并标 revision_source；已注册版本的改动副本按 E_REVIEW_RECORD_STALE 拒绝并要求先升 revision；报告 input.artifact.rev 取本次 axes 的版本。tests/test_review_model.py 10 条覆盖。"
     },
     {
       "id": "RUN9-P2-05",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "owner": "supervisor",
       "due": "2026-12-31",
       "artifact": "skills/codist-flow/SKILL.md",
-      "summary": "教学缺陷：M6 教学遗漏四问题面、专属字段与 N4 边界（RUN9 复审第 5 项）"
+      "summary": "已关闭（2026-11-16 夜，RUN9-P2B：dispatch/RUN9-P2B/report.md + codex-r1..r3 0/0/0）：skills/codist-review/SKILL.md 补图纸四问（drawing-four#1..#4 题面、questions 以题号建对象、verdict=clear|finding、第 2 问 wiring、第 4 问 tasks+预算、N4 只判声明完整性）并指向 review_rubric 源码。"
     },
     {
       "id": "RUN9-P2-06",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "owner": "supervisor",
       "due": "2026-12-31",
       "artifact": "skills/codist-flow/SKILL.md",
-      "summary": "教学缺陷：@7 冷启动教学遗漏八问形状与步骤命令解析范围（RUN9 复审第 6 项）"
+      "summary": "已关闭（2026-11-16 夜，RUN9-P2B：dispatch/RUN9-P2B/report.md + codex-r1..r3 0/0/0）：skills/codist-drawing/SKILL.md 与 skills/codist-flow/SKILL.md 补 @7 checklist 固定八问 {q,ref}、步骤命令解析范围（入口/声明模块/unittest 运行器）、compileall 被拒的合同说明与合法 scaffold 示例；flow 里不存在的 codist.ledger append 假命令已换成真实 stdlib 负例，并加 FlowSkillContract 测试。"
     },
     {
       "id": "RUN9-P2-07",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "owner": "supervisor",
       "due": "2026-12-31",
       "artifact": "skills/codist-flow/SKILL.md",
-      "summary": "教学缺陷：records=ok 的教学边界过宽，并错写 RUN9 行为（RUN9 复审第 7 项）"
+      "summary": "已关闭（2026-11-16 夜，RUN9-P2B：dispatch/RUN9-P2B/report.md + codex-r1..r3 0/0/0）：skills/codist-review/SKILL.md 按实现改写 records=ok 边界：只扫描已有文件、placeholder 专用校验、@2 记录走 validate_report、其它只做部分 artifact 检查、不要求记录存在（空集合也 ok），并删除错误的 RUN9 归因。"
     },
     {
       "id": "HIST-P2-01",

@@ -1,15 +1,15 @@
 test_closed_milestone_does_not_exempt_a_rewritten_pin (tests.test_prd_revision_closed.ClosedDrawingNotRetroactiveTest.test_closed_milestone_does_not_exempt_a_rewritten_pin)
-Àï³Ì±®ÒÑÊÕ¿Ú£¬µ«´ÅÅÌ¿éµÄ pin ²»ÊÇ×¢²áÊ±µÄ pin£¨ÄÚÈİ±»¸ÄĞ´£©¡ú ÈÔ±¨´í¡£ ... ok
+é‡Œç¨‹ç¢‘å·²æ”¶å£ï¼Œä½†ç£ç›˜å—çš„ pin ä¸æ˜¯æ³¨å†Œæ—¶çš„ pinï¼ˆå†…å®¹è¢«æ”¹å†™ï¼‰â†’ ä»æŠ¥é”™ã€‚ ... ok
 test_closed_milestone_is_historical_not_a_gap (tests.test_prd_revision_closed.ClosedDrawingNotRetroactiveTest.test_closed_milestone_is_historical_not_a_gap)
-Àï³Ì±®ÒÑÊÕ¿Ú£ºÍ¼²»×·Ëİ£¬ÁĞ½ø historical£¬findings / stale_drawings ¶¼²»³öÏÖ¡£ ... ok
+é‡Œç¨‹ç¢‘å·²æ”¶å£ï¼šå›¾ä¸è¿½æº¯ï¼Œåˆ—è¿› historicalï¼Œfindings / stale_drawings éƒ½ä¸å‡ºç°ã€‚ ... ok
 test_closed_with_wrong_hash_still_fails (tests.test_prd_revision_closed.ClosedDrawingNotRetroactiveTest.test_closed_with_wrong_hash_still_fails)
-ÊÕ¿Ú hash ¶Ô²»ÉÏ£º²»ÊÇÕâÌõÄÚÈİµÄÊÕ¿ÚÊÂÊµ£¬ÕÕ¾É±¨´í¡£ ... ok
+æ”¶å£ hash å¯¹ä¸ä¸Šï¼šä¸æ˜¯è¿™æ¡å†…å®¹çš„æ”¶å£äº‹å®ï¼Œç…§æ—§æŠ¥é”™ã€‚ ... ok
 test_explicit_drawing_closed_is_historical (tests.test_prd_revision_closed.ClosedDrawingNotRetroactiveTest.test_explicit_drawing_closed_is_historical)
-ÏÔÊ½ drawing.closed ¾«È·ÃüÖĞ (id,rev,hash)£ºÍ¬Ñù²»×·Ëİ¡£ ... ok
+æ˜¾å¼ drawing.closed ç²¾ç¡®å‘½ä¸­ (id,rev,hash)ï¼šåŒæ ·ä¸è¿½æº¯ã€‚ ... ok
 test_text_output_lists_historical_section (tests.test_prd_revision_closed.ClosedDrawingNotRetroactiveTest.test_text_output_lists_historical_section)
-ÈË¶ÁÊä³öÒ²ÓĞ historical ¶Î£¨Óë --json Í¬Ò»ÅĞ¾İ£©£¬¸É¾»Ê±ÈÔÊÇ pass¡£ ... ok
+äººè¯»è¾“å‡ºä¹Ÿæœ‰ historical æ®µï¼ˆä¸ --json åŒä¸€åˆ¤æ®ï¼‰ï¼Œå¹²å‡€æ—¶ä»æ˜¯ passã€‚ ... ok
 test_unclosed_drawing_still_fails (tests.test_prd_revision_closed.ClosedDrawingNotRetroactiveTest.test_unclosed_drawing_still_fails)
-Ã»ÊÕ¿Ú£ºÕÕ¾É±¨ E_PRD_HASH_MISMATCH¡¢ÍË 2£¬historical Îª¿Õ¡£ ... ok
+æ²¡æ”¶å£ï¼šç…§æ—§æŠ¥ E_PRD_HASH_MISMATCHã€é€€ 2ï¼Œhistorical ä¸ºç©ºã€‚ ... ok
 
 ----------------------------------------------------------------------
 Ran 6 tests in 0.323s

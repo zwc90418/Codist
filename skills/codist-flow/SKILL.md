@@ -8,6 +8,10 @@ description: 用 codist 施工链把需求讨论做成一整条可执行链（in
 这条链的目的：让「需求」变成**可施工、可验证、可收口**的东西。
 每个阶段的产出都必须**注册**；下游只认已注册的上游。没注册的东西等于不存在。
 
+> **一次只加载一片。** 本文件是遗留的全链教程，不是 REQ-30 的五片 slice；
+> 五片的行数与「不复制契约正文」判据不套用到它（`doctor.SKILL_SLICES` 不含
+> `codist-flow`）。写 PRD / 出图 / 评审的细节各自归对应 slice。
+
 ## 三条铁律
 
 1. **账本只由工具写**：`ledger/current.jsonl` 一行都不许手改、不许手写事件。
@@ -41,7 +45,7 @@ codist sources init --project <项目名>
 ## 阶段 1：PRD
 
 **输入**：`reqdiscuss/<项目名>/*.md`（唯一输入源）
-**产出**：`prd/PRD-0001.md`，正文后面跟一个 ` ```json ` 机器块，`"schema": "codist/prd@2"`
+**产出**：`prd/PRD-0001.md`，正文后面跟一个 ` ```json ` 机器块，机器块 schema 是 `codist/prd@2`
 
 步骤：
 
@@ -72,7 +76,7 @@ codist prd confirm prd/PRD-0001.md
 ## 阶段 2：架构设计
 
 **输入**：已注册的 PRD
-**产出**：`arch/ARCH-0001.md`，机器块 `"schema": "codist/arch@3"`
+**产出**：`arch/ARCH-0001.md`，机器块 schema 是 `codist/arch@3`
 
 架构必须回答六件事（缺一条就会被评审打回）：
 
@@ -112,7 +116,7 @@ codist plan --check
 ## 阶段 4：施工图纸
 
 **输入**：已注册的 PRD + ARCH + 已确认的里程碑表
-**产出**：`drawings/DRW-0001.md`，机器块 `"schema": "codist/drawing@7"`
+**产出**：`drawings/DRW-0001.md`，机器块 schema 是 `codist/drawing@7`
 
 > `@7` 是**首次注册的唯一版本**（REQ-126）：未注册的 `(drawing_id, revision)` 用 `@6`
 > 及以下会被 `E_CHECK_MISSING /schema` 拒。已注册的旧图仍可读、可审计、可收口，
@@ -142,6 +146,27 @@ codist plan --check
    `covers` 必须等于 `invoke` 的模块名或以它加 `.` 开头；`e2e.target` 必须是 `tests.x[.Case[.method]]`（只允许字母数字下划线点），`e2e.cmd` 必须逐字节等于 `{python} -m unittest <target>`；不做命令解析，pytest/选项/引号/方括号一律因不相等报 `E_E2E_MISMATCH`，满足时给 `W_E2E_COVERS_DECLARED`。
    创建形式的入口若调用链会穿过别的任务拥有的符号，写 `resolution_by`（见下节）。
 8. `architecture.arch` 的 ARCH pin：写 `{"arch_id": "ARCH-0001", "revision": <已注册 rev>, "hash": "<已注册 hash>"}`（位置是 `architecture.arch`，键是 `arch_id`）；pin 指向未注册版本报 `E_ARCH_PIN_UNKNOWN`、三方 hash 不符报 `E_ARCH_PIN_HASH`（§8.5）。`E_ARCH_STALE` **不是单纯版本号驱动**：pin 与最新已注册版本的**语义内容相同**（回滚回同一内容）不报；内容不同时，还要本图在生效点之后注册/升版、且影响面要求本图调整（`none` 不触发、`minor` 只对受影响集合、`major` 未完工图）两条也成立才报（`drawing_arch_pin.py:199-234`，§8.5）
+
+### 八问 checklist 与步骤命令解析（`@7` 起）
+
+- **任务的八问**写成 `declarations.checklist`：固定 8 项的 `{"q","ref"}` 对象数组，顺序即位置
+  （`src/codist/checklist.py` 的 `QUESTIONS`）：`属主` / `错误码` / `顺序` / `幂等` / `锁` /
+  `配置` / `确定性` / `证据`。`q` 逐字相等、不能换位；`ref` 的每个 token 必须是本图 scope 里的
+  `REQ-nn` / `AC-nn` 或本图 `decisions[].id` 的 `DEC-nn`。缺项/空答案/顺序错报
+  `E_CHECKLIST_MISSING`，指不到报 `E_CHECKLIST_DANGLING`，第九项报 `E_FIELD_OUT_OF_RANGE`。
+  可照抄形状见 `skills/codist-drawing/SKILL.md` 的「八问」一节。
+- **步骤命令必须落在解析范围内**（`drawing_selfproof.py` 的 `_resolves`）：本图入口的
+  `invoke` 同签名（`e2e.cmd` 默认同签名，解析键以 `invoke` 为准）、本图
+  `architecture.modules[].path_prefix` 映射出的模块名、或运行器白名单（目前只有
+  `unittest`），否则报 `E_STEP_CMD_UNRESOLVED`。
+  `{python} -m compileall tests` 被拒是**合同正确**：`compileall` 不是入口、不是声明模块、
+  也不在白名单；脚手架验收改成合法的 unittest 探针（与入口 `EP-01` 同一条命令）：
+
+```json
+{"n": 1, "do": "先写脚手架测试 tests.test_scaffold.Case.test_import", "intent": "red",
+ "expect": "EP-01 的 test_import 报 ModuleNotFoundError: codist.newmod",
+ "run": {"id": "C-01", "cmd": "{python} -m unittest tests.test_scaffold.Case.test_import", "expect_exit": 1}}
+```
 
 ### 入口解析归属：`resolution_by`（`@5` 起）
 
@@ -221,7 +246,7 @@ codist plan --check
 
 ```json
 {"n": 1, "do": "跑一次 CLI", "intent": "red", "expect": "退出 2",
- "run": {"id": "C-01", "cmd": "{python} -m codist.ledger append --dry-run --event bad.json", "expect_exit": 2}}
+ "run": {"id": "C-01", "cmd": "{python} -m json.tool bad.json", "expect_exit": 2}}
 ```
 
 → `E_STEP_RED_NOT_TEST`（§8.22）：CLI 负例不是测试（不是 `unittest`/`tests/` 探针），`expect` 只写退出码
@@ -260,12 +285,10 @@ codist drawing check drawings/DRW-0001.md
 ## 验收要写成「正反两例」（2026-11 起）
 
 一条验收只允许三种形态：`command`（只读命令 + 期望退出码）、`file`（路径 + 包含串）、
-`manual`（真判不了时才用，且要写清谁判、何时判）。**要表达「合法必须过、非法必须拒」时，
-用 `cases`**：
+`manual`（真判不了时才用，且要写清谁判、何时判）。一条 `kind=cases` 的验收写成 `setup` + `cases[]`：
 
 ```json
-{"kind": "cases",
- "setup": ["{python} -m codist.<准备夹具的命令>"],
+{"setup": ["{python} -m json.tool tests/fixtures/setup.json"],
  "cases": [
    {"id": "c1", "cmd": "{python} -m unittest tests.<正例>", "expect_exit": 0},
    {"id": "c2", "cmd": "{python} -m unittest tests.<反例>", "expect_exit": 0}

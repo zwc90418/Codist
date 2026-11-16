@@ -923,6 +923,9 @@ def _run_report(
         machine = review_model.axes(args.root, args.type, args.artifact)
     except review_model.AxisError as exc:
         return {}, [review_schema.finding(exc.code, exc.path, exc.detail)]
+    # 报告里的 rev 必须是**本次实际定位到**的目标版本：图内声明 / 路径快照 /
+    # 读不到声明时的「最新已注册 + 1」回落。不能用另一套推导覆盖它。
+    resolved_revision = machine["revision"]
     try:
         size = len(artifact_bytes(args.artifact))
     except OSError as exc:
@@ -938,7 +941,7 @@ def _run_report(
             "artifact": {
                 "kind": machine["kind"],
                 "id": machine["artifact_id"],
-                "rev": machine["revision"],
+                "rev": resolved_revision,
                 "label": args.artifact,
                 "sha256": digest,
                 "bytes_len": size,

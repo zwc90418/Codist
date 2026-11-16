@@ -1,0 +1,105 @@
+...................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................usage: {python} -m codist.drawing [-h]
+                                  {check,audit,close,reopen,amend,registry}
+                                  ...
+codist.drawing: argument --reason: invalid choice: 'build' (choose from repair, scope)
+............................................................................................................................................................................................................................................................................................................................................................................................................................................................................pass
+E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）
+  fix: 把 revision 改成 drawings/REGISTRY.json 里最大 revision + 1
+.............................................................................................................E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+.....................................................................................................................................................................................................................................................................................................................................................................................已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已创建
+已存在（未改动） demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已存在（未改动）
+.E_MS_SCHEMA_NOT_REGISTERABLE /schema: confirm 必须 codist/milestones@2；codist/milestones@1 只能 check（补齐 arch 与 scale_hint）
+  fix: confirm 只接受 "codist/milestones@2"：补 arch 与 scale_hint 后重跑
+.......影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，2 条需求
+账本事件 milestones.confirmed seq=3
+........................................................E_MS_ARCH_HOLD /arch: PRD-0001.rev19__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+..E_MS_ARCH_HOLD /arch: PRD-0001.rev1__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+.影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+...................................................................................................................................................................影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=4
+E_PROGRESS_MISSING: docs\PROGRESS.md 不存在；先跑 --write
+.已写入 docs\PROGRESS.md
+E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+...已写入 docs\PROGRESS.md
+................................................F..........................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................docs\PROGRESS.md 与派生结果一致
+C:\Users\cui\AppData\Local\Temp\tmp3n9fz88i\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmps46sng_q\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：全部章节都有判定
+.C:\Users\cui\AppData\Local\Temp\tmpycmsf9zt\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：3 个章节锚点
+
+| 锚点 | 行 | 标题 |
+|---|---|---|
+| demo/sample#01 | 3 | 背景 |
+| demo/sample#02 | 7 | 待确认 |
+| demo/sample#03 | 15 | 讨论结论 |
+C:\Users\cui\AppData\Local\Temp\tmp89vhn7cu\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：3 个问题
+  E_SRC_NO_DISPOSITION  demo/sample#01  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#02  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#03  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+C:\Users\cui\AppData\Local\Temp\tmp166ivop4\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：全部章节都有判定
+.C:\Users\cui\AppData\Local\Temp\tmpm2cto7hi\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmp67maz2pj\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：1 个问题
+  E_SRC_BACKREF_MISSING  demo/sample#01  锚点 demo/sample#01 判定为 prd 指向 REQ-01，但 REQ-01 没回指它
+      → 给该需求的 source_refs 补上这个锚点 id（两个方向都要有）
+C:\Users\cui\AppData\Local\Temp\tmplcg5zlji\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：全部章节都有判定
+.alpha：全部章节都有判定
+reqdiscuss/ 下没有项目目录：nope
+.C:\Users\cui\AppData\Local\Temp\tmpx67gwtjs\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+PRD 机器块不可用：E_BLOCK_MISSING；先跑 codist.prd check --stage list
+....................C:\Users\cui\AppData\Local\Temp\tmpqyngg054\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.C:\Users\cui\AppData\Local\Temp\tmpidp49wax\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+...C:\Users\cui\AppData\Local\Temp\tmp9p31gjcl\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.C:\Users\cui\AppData\Local\Temp\tmpwk91rlg6\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+......................E_MILESTONE_NOT_READY: /items/0: RUN9-P2-04（P2）未关闭：P0/P1/P2 未关闭即不得收口（REQ-57）；只能修复、operator.override 入账或裁决后核销
+fix: 先收口前置里程碑，或按 DEC-10 的引导期例外登记收口器图
+E_MILESTONE_NOT_READY: /items/1: RUN9-P2-05（P2）未关闭：P0/P1/P2 未关闭即不得收口（REQ-57）；只能修复、operator.override 入账或裁决后核销
+fix: 先收口前置里程碑，或按 DEC-10 的引导期例外登记收口器图
+E_MILESTONE_NOT_READY: /items/2: RUN9-P2-06（P2）未关闭：P0/P1/P2 未关闭即不得收口（REQ-57）；只能修复、operator.override 入账或裁决后核销
+fix: 先收口前置里程碑，或按 DEC-10 的引导期例外登记收口器图
+E_MILESTONE_NOT_READY: /items/3: RUN9-P2-07（P2）未关闭：P0/P1/P2 未关闭即不得收口（REQ-57）；只能修复、operator.override 入账或裁决后核销
+fix: 先收口前置里程碑，或按 DEC-10 的引导期例外登记收口器图
+E_MILESTONE_NOT_READY: /items/4: HIST-P2-01（P2）未关闭：P0/P1/P2 未关闭即不得收口（REQ-57）；只能修复、operator.override 入账或裁决后核销
+fix: 先收口前置里程碑，或按 DEC-10 的引导期例外登记收口器图
+F.............................................................
+======================================================================
+FAIL: test_all_is_clean_and_frozen_count_is_not_zero (tests.test_portability.PortabilityTest.test_all_is_clean_and_frozen_count_is_not_zero)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_portability.py", line 66, in test_all_is_clean_and_frozen_count_is_not_zero
+    self.assertEqual(code, 0, err)
+AssertionError: 3 != 0 : codist.portability: 输入不可用：file is not valid UTF-8: run/00-baseline-unittest-all.out
+
+
+======================================================================
+FAIL: test_m6_check_adds_no_prd_resigned_to_copy_ledger (tests.test_t12fix2_write_isolation.MilestoneCheckOnCopyTest.test_m6_check_adds_no_prd_resigned_to_copy_ledger)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_t12fix2_write_isolation.py", line 460, in test_m6_check_adds_no_prd_resigned_to_copy_ledger
+    self.assertEqual(code, 0, output.getvalue()[-4000:])
+AssertionError: 2 != 0 : 
+
+----------------------------------------------------------------------
+Ran 2958 tests in 429.721s
+
+FAILED (failures=2)
+C:\Users\cui\AppData\Local\Temp\tmp8b_dw1b6\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定

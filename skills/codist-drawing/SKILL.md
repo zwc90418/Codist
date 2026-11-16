@@ -45,6 +45,61 @@ description: 写或修改 codist 施工图纸时使用。从已注册 PRD 拆任
    - `modules[].id` 用文件级模块；包初始化不要单列 `id=__init__`，原因与替代写法见同文档的「包初始化不是模块」。
 8. **check 循环**：`--stage list` 到 0，再交给操作员确认；full 通过后由校验器落产物。
 
+### 八问：`declarations.checklist` 必须固定顺序
+
+任务写 `declarations.checklist` 时，它是**固定 8 项**的 `{"q","ref"}` 对象数组，顺序就是
+位置（`src/codist/checklist.py` 的 `QUESTIONS`）：
+`属主` / `错误码` / `顺序` / `幂等` / `锁` / `配置` / `确定性` / `证据`。
+
+- `q` 必须逐字等于这八个名字；顺序参与判定，不能换位、不能只写其中几项。
+- `ref` 至少一个，且每个 token 必须是本图 `scope` 里的 `REQ-nn` / `AC-nn`，或本图某任务
+  `declarations.decisions[].id` 的 `DEC-nn`；指不到报 `E_CHECKLIST_DANGLING`。
+- 缺项 / 空答案 / 顺序错报 `E_CHECKLIST_MISSING`；第九项没有位置，报
+  `E_FIELD_OUT_OF_RANGE`。
+
+可直接照抄的形状（`ref` 换成你图 scope 与 decisions 里真实存在的编号）：
+
+```json
+"declarations": {
+  "checklist": [
+    {"q": "属主", "ref": "REQ-61"},
+    {"q": "错误码", "ref": "REQ-25"},
+    {"q": "顺序", "ref": "REQ-21"},
+    {"q": "幂等", "ref": "REQ-61"},
+    {"q": "锁", "ref": "REQ-101"},
+    {"q": "配置", "ref": "REQ-77"},
+    {"q": "确定性", "ref": "REQ-80"},
+    {"q": "证据", "ref": "AC-80"}
+  ]
+}
+```
+
+### 步骤命令的解析范围（`@7` 起）
+
+`steps[].run.cmd` 不只要“可移植”，还要能解析到下面三类之一，否则报
+`E_STEP_CMD_UNRESOLVED`（`drawing_selfproof.py` 的 `_resolves` / `RUNNER_WHITELIST`）：
+
+1. 本图某个入口的 `invoke` 同签名命令（`e2e.cmd` 默认与 `invoke` 同签名；解析键以
+   `invoke` 为准）；
+2. 本图 `architecture.modules[].path_prefix` 映射出的模块名（`codist.demo` 或它的子模块）；
+3. 运行器白名单：目前只有 `unittest`（`{python} -m unittest ...`）。
+
+`{python} -m compileall tests` 被拒是**合同正确，不是误判**：`compileall` 既不是入口、
+也不是本图声明模块、也不在运行器白名单。脚手架验收要写成合法的 unittest 探针；下面
+两步与入口 `EP-01` 的 `invoke` 逐字同一条命令（`EP-01` 必须真实写在本图里）：
+
+```json
+{"n": 1, "do": "先写脚手架测试 tests.test_scaffold.Case.test_import", "intent": "red",
+ "expect": "EP-01 的 test_import 报 ModuleNotFoundError: codist.newmod",
+ "run": {"id": "C-01", "cmd": "{python} -m unittest tests.test_scaffold.Case.test_import", "expect_exit": 1}}
+{"n": 2, "do": "实现包骨架后同一探针转绿", "intent": "green",
+ "expect": "EP-01 的 test_import 退出 0",
+ "run": {"id": "C-02", "cmd": "{python} -m unittest tests.test_scaffold.Case.test_import", "expect_exit": 0}}
+```
+
+red 的 `expect` 必须点名一条断言（示例里的 `test_import`）；只写“退出 1”会被
+`E_STEP_RED_NOT_TEST` 拒。green 的 `expect` 也要落到可观察 token（测试目标 / 入口 / 退出码）。
+
 ## 交付物是边界，不是步骤
 
 一件交付物描述“任务结束后多出来的那个边界”：符号、命令、产物、收据——能被下一个任务
