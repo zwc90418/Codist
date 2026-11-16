@@ -1,23 +1,2 @@
-﻿清理 21 处，冻结 74 处
-E_PORT_PATH reviews/DRW-0001.rev28.review.json:140 drive or absolute path
-E_PORT_PATH reviews/DRW-0002.rev25.review.json:178 drive or absolute path
-E_PORT_PATH reviews/DRW-0003.rev16.review.json:141 drive or absolute path
-E_PORT_PATH reviews/DRW-0004.rev5.review.json:114 drive or absolute path
-E_PORT_PATH reviews/DRW-0011.rev1.review.json:116 drive or absolute path
-E_PORT_PATH reviews/DRW-0012.rev1.review.json:129 drive or absolute path
-E_PORT_PATH reviews/DRW-0013.rev1.review.json:116 drive or absolute path
-E_PORT_PATH reviews/DRW-0014.rev1.review.json:136 drive or absolute path
-E_PORT_PATH reviews/DRW-0015.rev2.review.json:107 drive or absolute path
-E_PORT_PATH reviews/DRW-0016.rev4.review.json:174 drive or absolute path
-E_PORT_PATH reviews/DRW-0018.rev3.review.json:89 drive or absolute path
-E_PORT_PATH reviews/DRW-0019.rev4.review.json:136 drive or absolute path
-E_PORT_PATH reviews/DRW-0020.rev1.review.json:44 drive or absolute path
-E_PORT_PATH reviews/DRW-0021.rev1.review.json:42 drive or absolute path
-E_PORT_PATH reviews/DRW-0021.rev1.review.json:47 drive or absolute path
-E_PORT_PATH reviews/DRW-0021.rev1.review.json:52 drive or absolute path
-E_PORT_PATH reviews/DRW-0021.rev1.review.json:57 drive or absolute path
-E_PORT_PATH reviews/DRW-0021.rev1.review.json:62 drive or absolute path
-E_PORT_PATH reviews/DRW-0021.rev1.review.json:67 drive or absolute path
-E_PORT_PATH reviews/PRD-0001.rev33.review.json:382 drive or absolute path
-E_PORT_PATH reviews/PRD-0001.rev33.review.json:387 drive or absolute path
-EXIT=2
+﻿清理 0 处，冻结 74 处
+EXIT=0

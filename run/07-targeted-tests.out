@@ -3,7 +3,7 @@ test_drawing_must_be_covered (tests.test_review_debt.DebtShapeTest.test_drawing_
 test_empty_list_claims_clean_books_without_evidence (tests.test_review_debt.DebtShapeTest.test_empty_list_claims_clean_books_without_evidence) ... ok
 test_missing_document_is_refused (tests.test_review_debt.DebtShapeTest.test_missing_document_is_refused) ... ok
 test_older_drawing_revision_stays_a_known_artifact (tests.test_review_debt.DebtShapeTest.test_older_drawing_revision_stays_a_known_artifact)
-Í¼Ö½Éı°æºó£¬¾É revision µÄÕ®ÎñÌõÄ¿ÈÔÈ»³ÉÁ¢£¨Ö»¿´µ±Ç°ÕıÎÄ»áÎóÅĞ³ÉÎ´Öª£©¡£ ... ok
+å›¾çº¸å‡ç‰ˆåï¼Œæ—§ revision çš„å€ºåŠ¡æ¡ç›®ä»ç„¶æˆç«‹ï¼ˆåªçœ‹å½“å‰æ­£æ–‡ä¼šè¯¯åˆ¤æˆæœªçŸ¥ï¼‰ã€‚ ... ok
 test_owner_and_due_are_required (tests.test_review_debt.DebtShapeTest.test_owner_and_due_are_required) ... ok
 test_prd_and_arch_are_required (tests.test_review_debt.DebtShapeTest.test_prd_and_arch_are_required) ... ok
 test_rows_are_enumerable_without_claiming_clean (tests.test_review_debt.DebtShapeTest.test_rows_are_enumerable_without_claiming_clean) ... ok
@@ -11,7 +11,7 @@ test_unknown_artifact_is_refused (tests.test_review_debt.DebtShapeTest.test_unkn
 test_real_debt_document_is_valid (tests.test_review_debt.RealRepositoryDebtTest.test_real_debt_document_is_valid) ... ok
 test_real_debt_enumerates_every_drawing (tests.test_review_debt.RealRepositoryDebtTest.test_real_debt_enumerates_every_drawing) ... ok
 test_historical_records_are_consumed_under_the_reviewed_semantics (tests.test_review_debt_retro.RealRepositoryRetroGateTest.test_historical_records_are_consumed_under_the_reviewed_semantics)
-2026-11-16 µÄ 12 ÌõÀúÊ·²¹Éó¼ÇÂ¼£º°ó¹¤×÷¸å¡¢pin Ö¸ÏòÒÑ×¢²áÉÏÓÎ¡¢½áÂÛ¿É fail¡£ ... ok
+2026-11-16 çš„ 12 æ¡å†å²è¡¥å®¡è®°å½•ï¼šç»‘å·¥ä½œç¨¿ã€pin æŒ‡å‘å·²æ³¨å†Œä¸Šæ¸¸ã€ç»“è®ºå¯ failã€‚ ... ok
 test_correct_pin_plus_unregistered_pin_is_refused (tests.test_review_debt_retro.RetroDebtTest.test_correct_pin_plus_unregistered_pin_is_refused) ... ok
 test_corrupt_ledger_hash_chain_is_refused (tests.test_review_debt_retro.RetroDebtTest.test_corrupt_ledger_hash_chain_is_refused) ... ok
 test_empty_coverage_is_refused_when_scope_is_nonempty (tests.test_review_debt_retro.RetroDebtTest.test_empty_coverage_is_refused_when_scope_is_nonempty) ... ok
@@ -26,7 +26,7 @@ test_non_object_artifact_reference_blocks_closure (tests.test_review_debt_retro.
 test_nonempty_items_coverage_error_blocks_closure (tests.test_review_debt_retro.RetroDebtTest.test_nonempty_items_coverage_error_blocks_closure) ... ok
 test_null_artifact_reference_blocks_closure (tests.test_review_debt_retro.RetroDebtTest.test_null_artifact_reference_blocks_closure) ... ok
 test_pin_may_point_to_another_registered_upstream_version (tests.test_review_debt_retro.RetroDebtTest.test_pin_may_point_to_another_registered_upstream_version)
-²¹ÉóÊÇÏÖÔÚ×öµÄ£ºpin ¿ÉÒÔ¶¤µ±Ç°ÒÑ×¢²á°æ±¾£¬²»ÒªÇó»ØÌî×¢²áÊ± pin¡£ ... ok
+è¡¥å®¡æ˜¯ç°åœ¨åšçš„ï¼špin å¯ä»¥é’‰å½“å‰å·²æ³¨å†Œç‰ˆæœ¬ï¼Œä¸è¦æ±‚å›å¡«æ³¨å†Œæ—¶ pinã€‚ ... ok
 test_pin_must_point_to_a_registered_upstream_version (tests.test_review_debt_retro.RetroDebtTest.test_pin_must_point_to_a_registered_upstream_version) ... ok
 test_pin_only_empty_scope_is_allowed (tests.test_review_debt_retro.RetroDebtTest.test_pin_only_empty_scope_is_allowed) ... ok
 test_placeholder_status_requires_a_valid_placeholder (tests.test_review_debt_retro.RetroDebtTest.test_placeholder_status_requires_a_valid_placeholder) ... ok
