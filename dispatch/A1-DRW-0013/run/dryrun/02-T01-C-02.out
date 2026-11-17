@@ -1,0 +1,5 @@
+CMD: {python} -m codist.drawing check --stage list dispatch/M3/B1c/DRW-0013.candidate.md --root .
+EXIT: 0
+--- output ---
+pass
+

@@ -1,0 +1,9 @@
+CMD: {python} -m unittest tests.test_req_atomicity
+EXIT: 0
+--- output ---
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.105s
+
+OK
+

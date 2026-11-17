@@ -106,3 +106,91 @@
 | 22 | `minimal_mode` 把 `concurrency` / `deployments` 改为必填并校验闭集与类型：无并发只能 `false`/`0`/`single`/`none`，单部署只能 `1`/`single`；补缺字段与类型反例 |
 
 14–22 已全部处置；第二轮 codex 复审的 P0=0 / P1=4 / P2=3 也逐条处置：账本回退改读事件顶层 `at` 并区分“已注册但时刻不可读”；基线加冻结摘要、带 `#` 的 CLI 只认具体 token；W-10/W-12/W-16 增加逐边生产调用测试；正式记录的理由逐条带 REQ 自身验收/锚点并把 REQ-69 判 `split`；盲抽取方向与两次抽取一致；坏记录拆成单缺陷并对目标函数做对照；正式命令去掉 `--no-strict`；干跑 hash 同步为 `1c0887e6`。当前候选 `drawing_hash` 前 8 位 `1c0887e6`，`drawing check --stage list`（strict）exit 0。
+
+## rev2 干跑
+
+- 本稿：`DRW-0013` **rev2**，`codist/drawing@7`，`drawing_hash` 前 8 位 `a695503e`。
+- 上游 pin：`PRD-0001` rev33 `133accf1…c29a5`；`ARCH-0001` rev19 `9377c816…cef2d`。
+- 环境：`PYTHONPATH=src`、`PYTHONIOENCODING=utf-8`，cwd 为仓库根；命令里的 `{python}` 统一以 `py` 执行。
+- 证据：逐条原始输出在 `dispatch/A1-DRW-0013/run/dryrun/*.out`，机器汇总 `run/dryrun/summary.json`；接线负例在 `run/negatives/*.out` 与 `run/negatives/summary.json`。
+
+### 29 步逐条实跑
+
+| # | 任务 | run | 命令 | expect | 实际 | 输出摘要 | 证据 |
+|---|---|---|---|---|---|---|---|
+| 1 | T01 | C-01 | `{python} -m unittest tests.test_code_capability_trace` | 0 | **0** | Ran 18 tests in 16.102s；OK | `run/dryrun/01-T01-C-01.out` |
+| 2 | T01 | C-02 | `{python} -m codist.drawing check --stage list dispatch/M3/B1c/DRW-0013.candidate.md --root .` | 0 | **0** | pass | `run/dryrun/02-T01-C-02.out` |
+| 3 | T02 | C-01 | `{python} -m unittest tests.test_prd_revision_impact` | 0 | **0** | Ran 13 tests in 0.065s；OK | `run/dryrun/03-T02-C-01.out` |
+| 4 | T02 | C-02 | `{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision-impact` | 0 | **0** | out_of_scope: REQ-901, REQ-902, REQ-903；changed_refs: req=REQ-901, REQ-902, REQ-903; ac=AC-904 | `run/dryrun/04-T02-C-02.out` |
+| 5 | T02 | C-03 | `{python} -m unittest tests.test_prd_revision` | 0 | **0** | Ran 52 tests in 99.373s；OK | `run/dryrun/05-T02-C-03.out` |
+| 6 | T03 | C-01 | `{python} -m unittest tests.test_evaluate` | 0 | **0** | Ran 20 tests in 0.076s；OK | `run/dryrun/06-T03-C-01.out` |
+| 7 | T03 | C-02 | `{python} -m codist.evaluate --root tests/fixtures/evaluate --json` | 0 | **0** | "schema": "codist/evaluate@1"；} | `run/dryrun/07-T03-C-02.out` |
+| 8 | T04 | C-01 | `{python} -m unittest tests.test_req_atomicity` | 0 | **0** | Ran 10 tests in 0.210s；OK | `run/dryrun/08-T04-C-01.out` |
+| 9 | T04 | C-02 | `{python} -m unittest tests.test_req_architecture_fit` | 0 | **0** | Ran 13 tests in 0.084s；OK | `run/dryrun/09-T04-C-02.out` |
+| 10 | T04 | C-03 | `{python} -m codist.evaluate --root tests/fixtures/prd-review --record tests/fixtures/prd-review/record.json --json` | 0 | **0** | "schema": "codist/evaluate@1"；} | `run/dryrun/10-T04-C-03.out` |
+| 11 | T05 | C-01 | `{python} -m unittest tests.test_hidden_requirements` | 0 | **0** | Ran 12 tests in 0.128s；OK | `run/dryrun/11-T05-C-01.out` |
+| 12 | T05 | C-02 | `{python} -m unittest tests.test_blind_extraction` | 0 | **0** | Ran 22 tests in 0.173s；OK | `run/dryrun/12-T05-C-02.out` |
+| 13 | T05 | C-03 | `{python} -m codist.evaluate --root tests/fixtures/hidden-review --record tests/fixtures/hidden-review/record.json --json` | 0 | **0** | "schema": "codist/evaluate@1"；} | `run/dryrun/13-T05-C-03.out` |
+| 14 | T06 | C-01 | `{python} -m unittest tests.test_arch_novice` | 0 | **0** | Ran 26 tests in 0.048s；OK | `run/dryrun/14-T06-C-01.out` |
+| 15 | T06 | C-02 | `{python} -m codist.evaluate --root tests/fixtures/arch-novice --record tests/fixtures/arch-novice/record.json --json` | 0 | **0** | "schema": "codist/evaluate@1"；} | `run/dryrun/15-T06-C-02.out` |
+| 16 | T07 | C-01 | `{python} -m codist.drawing check --stage list dispatch/M3/B1c/DRW-0013.candidate.md --root .` | 0 | **0** | pass | `run/dryrun/16-T07-C-01.out` |
+| 17 | T07 | C-02 | `{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision-impact` | 0 | **0** | out_of_scope: REQ-901, REQ-902, REQ-903；changed_refs: req=REQ-901, REQ-902, REQ-903; ac=AC-904 | `run/dryrun/17-T07-C-02.out` |
+| 18 | T07 | C-03 | `{python} -m codist.evaluate --root tests/fixtures/evaluate --json` | 0 | **0** | "schema": "codist/evaluate@1"；} | `run/dryrun/18-T07-C-03.out` |
+| 19 | T07 | C-04 | `{python} -m codist.evaluate --root tests/fixtures/prd-review --record tests/fixtures/prd-review/record.json --json` | 0 | **0** | "schema": "codist/evaluate@1"；} | `run/dryrun/19-T07-C-04.out` |
+| 20 | T07 | C-05 | `{python} -m codist.evaluate --root tests/fixtures/hidden-review --record tests/fixtures/hidden-review/record.json --json` | 0 | **0** | "schema": "codist/evaluate@1"；} | `run/dryrun/20-T07-C-05.out` |
+| 21 | T07 | C-06 | `{python} -m codist.evaluate --root tests/fixtures/arch-novice --record tests/fixtures/arch-novice/record.json --json` | 0 | **0** | "schema": "codist/evaluate@1"；} | `run/dryrun/21-T07-C-06.out` |
+| 22 | T07 | C-07 | `{python} -m unittest tests.test_code_capability_trace` | 0 | **0** | Ran 18 tests in 16.745s；OK | `run/dryrun/22-T07-C-07.out` |
+| 23 | T07 | C-08 | `{python} -m unittest tests.test_prd_revision_impact` | 0 | **0** | Ran 13 tests in 0.050s；OK | `run/dryrun/23-T07-C-08.out` |
+| 24 | T07 | C-09 | `{python} -m unittest tests.test_evaluate` | 0 | **0** | Ran 20 tests in 0.041s；OK | `run/dryrun/24-T07-C-09.out` |
+| 25 | T07 | C-10 | `{python} -m unittest tests.test_req_atomicity` | 0 | **0** | Ran 10 tests in 0.105s；OK | `run/dryrun/25-T07-C-10.out` |
+| 26 | T07 | C-11 | `{python} -m unittest tests.test_req_architecture_fit` | 0 | **0** | Ran 13 tests in 0.088s；OK | `run/dryrun/26-T07-C-11.out` |
+| 27 | T07 | C-12 | `{python} -m unittest tests.test_hidden_requirements` | 0 | **0** | Ran 12 tests in 0.092s；OK | `run/dryrun/27-T07-C-12.out` |
+| 28 | T07 | C-13 | `{python} -m unittest tests.test_blind_extraction` | 0 | **0** | Ran 22 tests in 0.186s；OK | `run/dryrun/28-T07-C-13.out` |
+| 29 | T07 | C-14 | `{python} -m unittest tests.test_arch_novice` | 0 | **0** | Ran 26 tests in 0.052s；OK | `run/dryrun/29-T07-C-14.out` |
+
+- 步数：**29/29** 全跑，`exit` 与 `run.expect_exit` 逐条相等。
+- T02/C-03 的 `tests/test_prd_revision.py` 是**既有测试**：`Test-Path` 为真，命令不需要替换；本轮在 T02 的交货物里以 `infrastructure{owner:T02}` 登记为既有归宿，不改 `created`。
+
+### 20 条 wiring 负例实跑
+
+| edge | to | 命令 | expect | 实际 | 声明码 | 实跑出现的码 | 证据 |
+|---|---|---|---|---|---|---|---|
+| W-01 | `checklist#check_capabilities` | `{python} -m codist.drawing check --stage list tests/fixtures/capability-trace/bad/drawings/DRW-9001.md --root tests/fixtures/capability-trace/bad` | 2 | **2** | E_DELIVERABLE_NO_REQ | E_AC_UNREACHABLE, E_DECISION_MISSING, E_DELIVERABLE_NO_REQ, E_DRY_RUN_MISSING, E_NOT_IN_BASELINE, E_PRD_HASH_MISMATCH | `run/negatives/W-01.out` |
+| W-02 | `checklist#capability_ratchet` | `{python} -m codist.drawing check --stage list tests/fixtures/capability-trace/bad/drawings/DRW-9001.md --root tests/fixtures/capability-trace/bad` | 2 | **2** | E_DELIVERABLE_NO_REQ | E_AC_UNREACHABLE, E_DECISION_MISSING, E_DELIVERABLE_NO_REQ, E_DRY_RUN_MISSING, E_NOT_IN_BASELINE, E_PRD_HASH_MISMATCH | `run/negatives/W-02.out` |
+| W-03 | `prd_revision#scan_impact` | `{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision-impact/bad` | 2 | **2** | E_PRD_HASH_MISMATCH | E_PRD_HASH_MISMATCH | `run/negatives/W-03.out` |
+| W-04 | `prd_revision#impact_report` | `{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision-impact/bad` | 2 | **2** | E_PRD_HASH_MISMATCH | E_PRD_HASH_MISMATCH | `run/negatives/W-04.out` |
+| W-05 | `evaluate#run_chain` | `{python} -m codist.evaluate --root tests/fixtures/prd-review --record tests/fixtures/prd-review/bad/record.json --json` | 2 | **2** | E_DECISION_INCOMPLETE | E_DECISION_INCOMPLETE, E_PRD_HASH_MISMATCH | `run/negatives/W-05.out` |
+| W-06 | `evaluate#machine_pass_rate` | `{python} -m unittest tests.test_evaluate.DeterminismTest.test_report_is_sorted_json_without_timestamps_or_absolute_paths` | 0 | **0** | E_FIELD_MISSING | （测试内部断言，见下方直证） | `run/negatives/W-06.out` |
+| W-07 | `evaluate#report_json` | `{python} -m unittest tests.test_evaluate.DeterminismTest.test_same_input_twice_is_byte_identical` | 0 | **0** | E_TYPE_MISMATCH | （测试内部断言，见下方直证） | `run/negatives/W-07.out` |
+| W-08 | `evaluate#review_gate_atomicity` | `{python} -m codist.evaluate --root tests/fixtures/prd-review/bad --record tests/fixtures/prd-review/bad/record.json --json` | 2 | **2** | E_DECISION_INCOMPLETE | E_DECISION_INCOMPLETE | `run/negatives/W-08.out` |
+| W-09 | `checklist#review_record_atomicity` | `{python} -m codist.evaluate --root tests/fixtures/prd-review/bad --record tests/fixtures/prd-review/bad/record.json --json` | 2 | **2** | E_DECISION_INCOMPLETE | E_DECISION_INCOMPLETE | `run/negatives/W-09.out` |
+| W-10 | `prd_duplicates#atomicity_candidates` | `{python} -m unittest tests.test_req_atomicity.ProductionCallTest.test_wrapper_calls_candidate_generator_and_conclusion_gate` | 0 | **0** | E_DECISION_MISSING | （测试内部断言，见下方直证） | `run/negatives/W-10.out` |
+| W-11 | `checklist#review_record_arch_fit` | `{python} -m codist.evaluate --root tests/fixtures/prd-review/bad --record tests/fixtures/prd-review/bad/arch-fit/record.json --json` | 2 | **2** | E_DECISION_INCOMPLETE | E_DECISION_INCOMPLETE | `run/negatives/W-11.out` |
+| W-12 | `arch_review#fit_findings` | `{python} -m unittest tests.test_req_architecture_fit.ProductionCallTest.test_report_consumes_fit_warnings` | 0 | **0** | E_DECISION_INCOMPLETE | （测试内部断言，见下方直证） | `run/negatives/W-12.out` |
+| W-13 | `evaluate#review_gate_capabilities` | `{python} -m unittest tests.test_hidden_requirements.ProductionCallTest.test_wrapper_calls_capability_and_blind_validators` | 0 | **0** | E_DELIVERABLE_NO_REQ | （测试内部断言，见下方直证） | `run/negatives/W-13.out` |
+| W-14 | `checklist#review_record_capabilities` | `{python} -m unittest tests.test_hidden_requirements.CapabilityRecordTest.test_capability_without_producer_is_rejected` | 0 | **0** | E_DELIVERABLE_NO_REQ | （测试内部断言，见下方直证） | `run/negatives/W-14.out` |
+| W-15 | `checklist#review_record_blind_extraction` | `{python} -m codist.evaluate --root tests/fixtures/hidden-review/bad --record tests/fixtures/hidden-review/bad/blind/record.json --json` | 2 | **2** | E_DECISION_INCOMPLETE | E_DECISION_INCOMPLETE | `run/negatives/W-15.out` |
+| W-16 | `prd_duplicates#extraction_diff` | `{python} -m unittest tests.test_blind_extraction.ExtractionDiffReportTest.test_report_contains_the_wrapper_extraction_diff` | 0 | **0** | E_DECISION_INCOMPLETE | （测试内部断言，见下方直证） | `run/negatives/W-16.out` |
+| W-17 | `evaluate#review_gate_architecture` | `{python} -m codist.evaluate --root tests/fixtures/arch-novice/bad --record tests/fixtures/arch-novice/bad/record.json --json` | 2 | **2** | E_DECISION_MISSING | E_DECISION_MISSING | `run/negatives/W-17.out` |
+| W-18 | `arch_review#novice_choice` | `{python} -m codist.evaluate --root tests/fixtures/arch-novice/bad --record tests/fixtures/arch-novice/bad/novice/record.json --json` | 2 | **2** | E_FIELD_OUT_OF_RANGE | E_FIELD_OUT_OF_RANGE | `run/negatives/W-18.out` |
+| W-19 | `arch_review#minimal_mode` | `{python} -m codist.evaluate --root tests/fixtures/arch-novice/bad --record tests/fixtures/arch-novice/bad/minimal/record.json --json` | 2 | **2** | E_DECISION_MISSING | E_DECISION_MISSING | `run/negatives/W-19.out` |
+| W-20 | `prd_revision#review_gate` | `{python} dispatch/A1-DRW-0013/tools/probe_w20.py --mode disconnected` | 0 | **0** | E_DECISION_MISSING | （disconnected 模式断言该码**消失**；entry 模式见 `W-20.entry.out`） | `run/negatives/W-20.out` |
+
+- **20/20** 条负例的 `exit` 与 `negative.expect_exit` 相等；CLI 型负例在原始输出里能看到声明码；unittest 型负例的码由测试内部断言直证（测试文件行号见 receipt）。
+- W-06/W-07 的“抽掉目标调用后负例必须变红”直证：`run/negatives/W-06.removal-red.out`（把 `machine_pass_rate` 置空 → `TypeError`；删 `report_json` → 测试模块 `ImportError`）。
+- W-20 的入口接线直证：`tools/probe_w20.py` 走真实 `check_file → check_milestone → review_gate` 链；entry 模式必须命中 `E_DECISION_MISSING`，disconnected 模式把 `review_gate` 进程内置为 no-op 后该码必须消失（两份原始输出见 `run/negatives/W-20.entry.out` / `W-20.disconnected.out`）。
+
+### rev2 缺口与处置
+
+| 缺口 | 内容 | 处置 |
+|---|---|---|
+| G-1 | 旧图把 `tests/test_prd_revision.py` 当本图新建；@7 报 `E_CREATED_COVERAGE` | `Test-Path` 为真（46176 字节，既有文件）；不改 `created`，在 T02 加交付物并登记 `infrastructure{owner:T02, reason:既有测试}`；命令保留 `tests.test_prd_revision` |
+| G-2 | W-13/W-14 原把“能力无生产者”当应报告缺口并期望退 2，与报告路径“有差距退 0”冲突 | 已改判：可报告差距（没有记录时的原子性候选与近重复、合法记录里的 new_req/merge 待兑现）进 `review.pending[]` 且退 0；提供的记录缺结论或差异处置不合法按输入坏退 2（W-08/W-09/W-15 的 CLI 负例）；“能力无生产者”是记录与产物集不一致，走输入坏退 2，由 W-13/W-14 的 wrapper/纯函数测试断言 `E_DELIVERABLE_NO_REQ`，注册口用同一 findings 拒绝 |
+| G-3 | W-06/W-07 原负例是 `evaluate/bad` 缺 drawings，未到达 `machine_pass_rate`/`report_json` | 改用 `tests.test_evaluate.DeterminismTest` 的字段/字节断言；抽掉目标调用后两条负例变红，直证 `run/negatives/W-06.removal-red.out` |
+| G-4 | W-05 原负例的输入错不打印任何 `E_*` 码，`error_code` 无从绑定 | 改用坏评审记录（`prd-review/bad/record.json`），实跑打印 `E_DECISION_INCOMPLETE` 并退 2 |
+| G-5 | 三组 `to` 不同的边复用同一条命令，@7 报 `W_WIRING_NEGATIVE_REUSED` | W-02/W-04/W-09 的 `negative_case` 写明“同一条命令”及它能同时证明两条边的原因；其余复用组随 G-2/G-3 换命令后消失 |
+| G-6 | T04 的 D-08 要改 `prd_revision.py`，但 T04 的 `authority_of` 没有该模块符号 | 选“在 declarations 里正当移交”方向：T04 声明 `prd_revision#review_gate`（方向二）；没有把交付物挪到别的模块，因为 `review_gate` 必须留在 service 且由 `check_milestone` 调用；同时新增 W-20（`entrypoint:EP-01` → `prd_revision#review_gate`）消费该声明，EP-01 按有序链写 `resolution_by:["T04"]`；W-20 的证据是 `tools/probe_w20.py`：entry 模式经真实 `check_file → check_milestone` 链断言 `E_DECISION_MISSING` 出现，disconnected 模式进程内把 `review_gate` 置 no-op 后该码消失 |
+| G-7 | T07/D-04 指定的收据只有候选图纸复审，没有独立 PRD 评审 | 交付物改指 `dispatch/A1-DRW-0013/prd-review.md`：绑定被评审的 PRD-0001 rev17/hash `fbf19548…c1c447`，写明本轮 pin 是 rev33/hash `133accf1…c29a5`，转录独立评审者（read_prd=false / read_first_extraction=false）对原子性、架构承载、中间能力、独立抽取四段的逐条结论，并核对本图 8 REQ/8 AC 在 rev17 与 rev33 上逐字相同；X-07 同步点名该路径 |
+| G-8 | 层表只有 domain/service，service 还写 `may_depend_on:[domain,io]`，与 ARCH rev19 机器块冲突 | 六层 `may_depend_on` 逐条按 ARCH rev19 对齐（domain→[]、service→[domain]、io→[domain]、cli→[service,domain,io]、adapter→[io,domain]、agent→[cli,service]），模块层归属不变 |
+
+以上处置均已落进本稿或本轮证据；当前 `drawing_hash` 前 8 位 `a695503e`。

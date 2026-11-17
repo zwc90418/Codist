@@ -1,0 +1,7 @@
+CMD: {python} -m codist.evaluate --root tests/fixtures/hidden-review/bad --record tests/fixtures/hidden-review/bad/record.json --json
+EXIT: 2
+--- stdout ---
+
+--- stderr ---
+codist.evaluate: 输入不可用：评审记录不合法（E_DELIVERABLE_NO_REQ /capabilities/0: REQ-80：中间能力 queue 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里）
+

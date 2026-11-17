@@ -698,3 +698,17 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
   「文件不存在」；实际判据是「本图有没有声明覆盖」。该文案待改（owner=supervisor，与 flow/note
   码表那批一起）。
 - 施工会话产出：`dispatch/A1-DRW-0012/{prompt.md,report.md,receipt.md,codex-r1..r2.md,run/}`。
+
+**A①-10 DRW-0013 rev2（2026-11-18 06:12 注册，seq272）**
+
+- 结果：`DRW-0013` rev1 → rev2（`@7`，M3），`drawing_hash=a695503e…`，`sha256=4e29c3dc…`，93209 B；
+  pin PRD rev33 / ARCH rev19。4 条补审 findings（P1×3 / P2×1）真修；`@7` 的 149 条探针 finding
+  分 6 批清零（3→5→3→2→1→0，中间有回升，属正常收敛）；干跑 29/29 步、20/20 条负例。
+  codex r1 `fail`（P2×2）→ 修 → r2 `pass`（0/0/0）。
+- F1（T04 交付越出模块写权）走的是「在 `declarations` 里正当移交」而不是砍交付物 —— 这是本图
+  唯一一次**扩大写权**的处置，receipt 里记了理由；后续若有人质疑，看 `dispatch/A1-DRW-0013/receipt.md`。
+- F3（T07 收据缺独立 PRD 评审）的修法：新增 `dispatch/A1-DRW-0013/prd-review.md` 作为绑定 rev17 的
+  独立评审收据。**注意**：这是图内自产收据，不是 `reviews/PRD-0001.rev*.review.json` 那种机器记录；
+  下一轮若要机器可判，应把 PRD 评审记录纳入 `review_debt` 口径（owner=supervisor）。
+- 全量 **3038 tests OK**（注册后跑）。
+- 施工会话产出：`dispatch/A1-DRW-0013/{prompt.md,report.md,receipt.md,prd-review.md,codex-r1..r2.md,run/}`。

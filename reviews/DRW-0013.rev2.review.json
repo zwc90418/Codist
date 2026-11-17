@@ -1,0 +1,116 @@
+{
+  "at": "2026-11-18T06:08:27+08:00",
+  "brief": "DRW-0013 rev2 独立评审（codex gpt-6-astra，high，只读）两轮：r1 fail（P2×2）指出F2 报告口径仍与实际分支冲突、W-20 负例未证明入口接线；作者按建议只改图纸/干跑并新增probe_w20.py（check_file→check_milestone→review_gate 的 entry/disconnected 对照）、补 run/git-status.out、修 W-13 的 T03/C-01 与 T04/D-02 的 ARCH rev19；r2 pass，P0/P1/P2/P3 全 0。图纸 93209 字节、sha256 4e29c3dc…、drawing_hash a695503e…；stage=已出图未开工、mode=delta。",
+  "conclusion": "pass",
+  "coverage": {
+    "ac_refs": [
+      "AC-82",
+      "AC-85",
+      "AC-87",
+      "AC-97",
+      "AC-98",
+      "AC-99",
+      "AC-100",
+      "AC-108"
+    ],
+    "anchors": [
+      "codist/2026-11-01-m2-executability#02",
+      "codist/2026-11-01-m2-executability#05",
+      "codist/2026-11-01-m2-executability#07",
+      "codist/2026-11-02-architecture#10",
+      "codist/2026-11-02-prd-validation#06",
+      "codist/2026-11-02-prd-validation#07",
+      "codist/2026-11-02-prd-validation#08",
+      "codist/2026-11-02-prd-validation#09"
+    ],
+    "req_refs": [
+      "REQ-63",
+      "REQ-66",
+      "REQ-68",
+      "REQ-78",
+      "REQ-79",
+      "REQ-80",
+      "REQ-81",
+      "REQ-89"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06",
+      "T07"
+    ]
+  },
+  "exits": [
+    {
+      "cmd": "Get-Content dispatch/A1-DRW-0013/review-task-r1.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0013/codex-r1.md -",
+      "exit": 0,
+      "report": "dispatch/A1-DRW-0013/codex-r1.md"
+    },
+    {
+      "cmd": "Get-Content dispatch/A1-DRW-0013/review-task-r2.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0013/codex-r2.md -",
+      "exit": 0,
+      "report": "dispatch/A1-DRW-0013/codex-r2.md"
+    }
+  ],
+  "findings": [],
+  "input": {
+    "artifact": {
+      "bytes_len": 93209,
+      "id": "DRW-0013",
+      "kind": "drawing",
+      "label": "DRW-0013 M3 治理与评审判据：能力棘轮、升版影响面、评估器与评审门",
+      "path": "drawings/DRW-0013.md",
+      "rev": 2,
+      "sha256": "4e29c3dc0fec54caa8dcf43679d3a0429b4bcac757e35c88ee6eb2e4db76d03e"
+    },
+    "materials": {
+      "arch/ARCH-0001.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "dispatch/A1-DRW-0013/DRW-0013.rev1.md": "1059522037703bbb93ee39c68ed08bacb5e86679378b0f07441c6208fc12c807",
+      "dispatch/A1-DRW-0013/codex-r1.md": "b83d4cd8e13a45e2e142a0f13eceafe05ba019e57a53a79fa7f8cb4ef4375516",
+      "dispatch/A1-DRW-0013/codex-r2.md": "89dd9f1d0e32896f2d62f01cd39fb920f808f136ab01f36deaac39a61f14e115",
+      "dispatch/A1-DRW-0013/prd-review.md": "bae4d36d7d5aa0a1f7f4e4435d378d34fb430e0803043676d435bf83e3b10515",
+      "dispatch/A1-DRW-0013/review-task-r1.md": "ad3b560e8fed9e23ba18142681655af49049b8fb7acf99c546becd0c444e61ce",
+      "dispatch/A1-DRW-0013/review-task-r2.md": "550c263c5eeb50a98b7c1c9444167b104b1836c1f1763af33c8a16ff854138e3",
+      "dispatch/A1-DRW-0013/run/dryrun/summary.json": "8cd6fa2c627b488f08ca540900499a1173e797222bfca253b2d6096816346d26",
+      "dispatch/A1-DRW-0013/run/git-status.out": "794a475eb1194703a04f24e62d52453f5eb872226bb00360e77e1780ef9a224b",
+      "dispatch/A1-DRW-0013/run/negatives/W-06.removal-red.out": "74a563f2aee22ad822b2ea907aa5107d29548c9e514b67e301d1d4ca5a931bf4",
+      "dispatch/A1-DRW-0013/run/negatives/W-20.disconnected.out": "7f2ae86f61eb500c76718a5649f86aa8a4019f71f48f5bceefd27bb06894e178",
+      "dispatch/A1-DRW-0013/run/negatives/W-20.entry.out": "fe286ad0ee8602664bbd9efc6a509efadd64666ba4d7997e601bdf987dd8504a",
+      "dispatch/A1-DRW-0013/run/negatives/summary.json": "a945b0fe4de31663452d875f6dca8be671599af78bcec2bdc81f4d40e2f3229b",
+      "dispatch/A1-DRW-0013/run/prd-scope-equality.out": "434a1f06d644f8d5152f49b2c438a5a23eb40588f7e3d62b7812e4b00910babd",
+      "dispatch/A1-DRW-0013/tools/probe_w20.py": "4f77fa5963561af63d01d24b058a5573f5d6031c8fc8014f6491b97f823fd046",
+      "dispatch/DRW-0013/dry-run.md": "a299fc3386c4e59b47e5a4a2c31acef89d4f5bcab7bc653e56ebd4e6e70c41a5",
+      "drawings/DRW-0013.md": "4e29c3dc0fec54caa8dcf43679d3a0429b4bcac757e35c88ee6eb2e4db76d03e",
+      "prd/PRD-0001.md": "ea7a8fc25d0b3092e3106545f5501ebc1e5350d50a3ae52ee5156951bc458532",
+      "reviews/DRW-0013.rev1.review.json": "8bfb5307d4da65ab8f833491684ac49f06bd8abfc66b9b983369109cd1e31f0b",
+      "reviews/PRD-0001.rev17.review.json": "22ebc2d0d442e4217be151d616189bd6fda7016fe2e12ec7a3ecc56b9172b020"
+    },
+    "pins": [
+      {
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 33
+      },
+      {
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 19
+      }
+    ],
+    "rubric": "codist/review-rubric@1"
+  },
+  "mode": "delta",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "independence_declared": true,
+    "role": "独立评审"
+  },
+  "schema": "codist/review@2",
+  "stage": "已出图未开工",
+  "type": "drawing"
+}

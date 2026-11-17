@@ -1,0 +1,11 @@
+CMD: {python} -m unittest tests.test_req_atomicity.ProductionCallTest.test_wrapper_calls_candidate_generator_and_conclusion_gate
+EXIT: 0
+--- stdout ---
+
+--- stderr ---
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.053s
+
+OK
+
