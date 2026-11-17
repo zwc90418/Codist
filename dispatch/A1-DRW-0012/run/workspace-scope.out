@@ -1,0 +1,18 @@
+﻿本轮写入边界与并发工作树改动（只读采集，2026-11-18T04:57:55.2177764+08:00）
+
+== 本轮写过的路径（git status 里属于我的三处）==
+ M dispatch/DRW-0012/dry-run.md
+ M drawings/DRW-0012.md
+?? dispatch/A1-DRW-0012/
+
+== 非本轮的未跟踪/改动目录（最新 mtime，均早于本轮开始 04:21）==
+dispatch\A1-DRW-0013  最新 mtime=2026-11-18T00:14:45.9080572+08:00
+dispatch\A1-DRW-0014  最新 mtime=2026-11-18T00:14:46.4140624+08:00
+dispatch\A1-DRW-0015  最新 mtime=2026-11-18T00:14:45.1750225+08:00
+dispatch\DRW-0019\T03  最新 mtime=2026-11-14T13:27:56.2476044+08:00
+ledger\current.jsonl  最新 mtime=2026-11-18T04:21:43.1510072+08:00
+
+== 我的文件 mtime（本轮）==
+drawings\DRW-0012.md  最新 mtime=2026-11-18T04:44:34.0782119+08:00
+dispatch\DRW-0012\dry-run.md  最新 mtime=2026-11-18T04:44:38.9146358+08:00
+dispatch\A1-DRW-0012  最新 mtime=2026-11-18T04:57:55.2843302+08:00

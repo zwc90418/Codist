@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_scope_change_log.ScopeRecordTest
+exit=0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.192s
+
+OK

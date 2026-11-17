@@ -1,0 +1,3 @@
+$ {python} -m codist.drawing amend tests/fixtures/scope-change/drawings/DRW-9004.md --reason scope --of 1 --root tests/fixtures/scope-change
+exit=0
+pass

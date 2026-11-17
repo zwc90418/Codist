@@ -1,0 +1,66 @@
+﻿==============================================================================
+tests\test_drawing_close_cli.py
+  CloseCliTest
+    test_close_writes_event_and_exits_zero: 
+    test_close_is_idempotent: 
+    test_close_unregistered_drawing_exits_two_with_code: E_SCOPE_FROZEN
+    test_close_missing_required_flag_exits_three: 
+  ReopenCliTest
+    test_reopen_writes_event_and_exits_zero: 
+    test_reopen_requires_closed_state_and_exits_two: E_SCOPE_FROZEN
+    test_reopen_requires_at_least_one_scope: 
+    test_reopen_budget_exhaustion_exits_two_and_writes_nothing: 
+==============================================================================
+tests\test_drawing_reopen.py
+  ReopenFreezeTest
+    test_reopened_drawing_is_not_frozen: 
+    test_new_close_after_reopen_freezes_again: 
+    test_reopen_for_another_drawing_does_not_unfreeze: 
+    test_reopen_order_uses_seq_when_present: 
+    test_reopen_count_is_visible: 
+  CloseReopenEventTest
+    test_close_records_scope_and_handover_snapshot: 
+    test_close_is_idempotent_on_the_same_revision: 
+    test_close_rejects_unregistered_or_rewritten_content: 
+    test_close_rejects_an_older_revision_than_the_latest: 
+    test_reopen_records_reason_approver_capability_and_scope: 
+    test_reopen_without_reason_approver_or_capability_is_rejected: 
+    test_reopen_requires_currently_closed_matching_revision: 
+    test_reopen_is_idempotent_for_the_same_authorization: 
+    test_reopen_budget_is_three: 
+  ReopenBoundaryTest
+    test_reopened_drawing_rejects_a_new_build_task: E_REOPEN_TASK_KIND
+    test_reopened_drawing_accepts_repair_and_fix_only_tasks: 
+    test_reopened_drawing_rejects_changed_accepted_traces: E_REOPEN_ACCEPTED_CHANGED
+    test_reopened_drawing_rejects_changed_expected_or_done_when: E_REOPEN_ACCEPTED_CHANGED
+    test_reopened_drawing_rejects_changed_accepted_step_command: E_REOPEN_ACCEPTED_CHANGED
+    test_reopened_drawing_rejects_deleted_accepted_task: E_REOPEN_ACCEPTED_CHANGED
+    test_reopened_drawing_allows_untouched_accepted_tasks: 
+    test_reopened_drawing_fails_closed_without_the_closed_artifact: E_REOPEN_ACCEPTED_CHANGED
+    test_reopened_drawing_rejects_module_reclaim: E_REOPEN_OWNER_RECLAIM
+    test_reopened_drawing_rejects_self_handover_after_an_outbound_one: E_REOPEN_OWNER_RECLAIM
+    test_reopened_drawing_allows_self_handover_only_with_override: 
+    test_reopened_drawing_allows_keeping_the_outbound_handover: 
+    test_reopened_drawing_allows_reclaim_with_operator_override: 
+    test_reopened_drawing_rejects_a_reclaim_approved_before_the_reopen: E_REOPEN_OWNER_RECLAIM
+    test_reopened_drawing_rejects_reclaim_without_ledger_override: E_REOPEN_OWNER_RECLAIM
+    test_reopened_drawing_rejects_made_up_operator_approval: E_REOPEN_OWNER_RECLAIM
+    test_reopened_drawing_fails_closed_when_close_has_no_handover_snapshot: E_REOPEN_OWNER_RECLAIM
+    test_reopen_state_uses_max_seq_for_multiple_closes: 
+    test_not_reopened_is_a_noop: 
+    test_events_none_is_a_noop: 
+==============================================================================
+tests\test_ledger_schema.py
+  LedgerSchemaTest
+    test_report_counts_come_from_the_closed_sets: 
+    test_schema_mode_reads_every_segment: 
+    test_missing_envelope_field_is_refused: E_LEDGER_SCHEMA
+    test_unknown_type_is_refused: E_LEDGER_SCHEMA
+    test_hash_that_does_not_recompute_is_refused: E_LEDGER_SCHEMA
+    test_payload_limit_is_measured_in_canonical_utf8_bytes: E_PAYLOAD_TOO_LARGE
+    test_oversize_fixture_is_refused_by_payload_mode: E_PAYLOAD_TOO_LARGE
+    test_infinite_number_is_a_coded_refusal_not_a_crash: E_LEDGER_SCHEMA
+    test_lone_surrogate_is_a_coded_refusal_not_a_crash: E_LEDGER_SCHEMA
+    test_schema_mode_does_not_trust_the_head_cache: E_HEAD_MISMATCH
+    test_report_is_pure_and_takes_only_events: 
+    test_envelope_codes_are_registered_with_owner_t09: E_LEDGER_SCHEMA,E_PAYLOAD_TOO_LARGE

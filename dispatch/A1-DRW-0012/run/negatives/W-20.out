@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_skip_resume.SkipLedgerShapeTest.test_missing_capability_ref_is_refused
+exit=0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.007s
+
+OK

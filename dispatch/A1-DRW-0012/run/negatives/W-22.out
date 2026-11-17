@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_drawing_close_cli.CloseCliTest.test_close_unregistered_drawing_exits_two_with_code
+exit=0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.011s
+
+OK

@@ -1,0 +1,3 @@
+$ {python} -m codist.drawing amend tests/fixtures/amend-cycle/drawings/DRW-9002.md --reason repair --of 1 --root tests/fixtures/amend-cycle
+exit=0
+pass

@@ -1,0 +1,14 @@
+$ {python} -m unittest tests.test_drawing_amend
+exit=0
+pass
+E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）
+  fix: 把 revision 改成 drawings/REGISTRY.json 里最大 revision + 1
+usage: {python} -m codist.drawing [-h]
+                                  {check,audit,close,reopen,amend,registry}
+                                  ...
+codist.drawing: argument --reason: invalid choice: 'build' (choose from repair, scope)
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 3.385s
+
+OK

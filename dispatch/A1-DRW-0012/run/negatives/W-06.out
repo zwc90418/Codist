@@ -1,0 +1,4 @@
+$ {python} -m codist.drawing amend tests/fixtures/amend-cycle/bad-dependency/drawings/DRW-9002.md --reason repair --of 1 --root tests/fixtures/amend-cycle/bad-dependency
+exit=2
+E_ID_FORMAT /tasks/1/depends_on/1: 依赖只能是本图的 T01 或跨图的 DRW-0002/T01
+  fix: 改成 DRW-0001 / T01 / EP-01 / W-01 / ADR-001 / M1 形状

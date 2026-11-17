@@ -1,0 +1,4 @@
+$ {python} -m codist.drawing amend tests/fixtures/scope-change/drawings/DRW-9004.md --reason scope --of 9 --root tests/fixtures/scope-change
+exit=2
+E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）
+  fix: 把 revision 改成 drawings/REGISTRY.json 里最大 revision + 1

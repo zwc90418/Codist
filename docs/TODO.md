@@ -684,3 +684,17 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 - 同一夜 A①-7 会话（DRW-0004）在提交后仍自行起了 r10/r11/r12/r13 四轮评审并改了已提交的报告；
   督导 kill 进程、把 `report.md`/`receipt.md`/`codex-r9.md` 恢复到提交状态、删除 r10–r13 产物。
   教训：**施工会话的“停止令”必须在它空闲时发**，忙碌中的会话会把消息排到下一轮继续干活。
+
+**A①-9 DRW-0012 rev2（2026-11-18 05:02 注册，seq270）**
+
+- 结果：`DRW-0012` rev1 → rev2（`@7`，M3），`drawing_hash=a33906cb…`，`sha256=4da3d335…`，75964 B；
+  pin PRD rev33 / ARCH rev19。6 条补审 findings（P1×3 / P2×2 / P3×1）真修；`@7` 的 118 条探针
+  finding 分 2 批清零；两条不可达入口（EP-03/EP-04）各补一条出边（W-22/W-23），wiring 21 → 23、
+  交付物 26 → 29（既有测试/夹具的覆盖项）。codex r1/r2 均 `pass-with-notes`（P0/P1/P2 = 0）。
+- 干跑：19 步 + 23 条负例全实跑，G-1…G-8 逐条处置；全量 **3038 tests OK**（本图没有触发测试基线
+  变动——`test_contract_e2e` 的 historical 名单在 A①-7/8 之后已经只剩 DRW-0015）。
+- 登记缺口（沿用 A①-8 的处理）：`tests/test_drawing_codes_have_fix.py`、`tests/test_ledger_schema.py`、
+  `tests/fixtures/close-cycle/**` 四个路径**在树里都存在**，`E_CREATED_COVERAGE` 的提示文案容易误读成
+  「文件不存在」；实际判据是「本图有没有声明覆盖」。该文案待改（owner=supervisor，与 flow/note
+  码表那批一起）。
+- 施工会话产出：`dispatch/A1-DRW-0012/{prompt.md,report.md,receipt.md,codex-r1..r2.md,run/}`。

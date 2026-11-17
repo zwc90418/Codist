@@ -1,0 +1,70 @@
+﻿==============================================================================
+tests\test_task_freeze.py
+  AcceptedFreezeUnitTest
+    test_dropped_task: E_REVISION_DROPS_ACCEPTED
+    test_renamed_task_is_a_drop: E_REVISION_DROPS_ACCEPTED
+    test_traces_changed: 
+    test_expected_changed: 
+    test_evidence_changed: 
+    test_undispatched_task_may_change: 
+  FreezeOnRegistrationTest
+    test_dropping_accepted_task_is_refused_without_side_effects: E_REVISION_DROPS_ACCEPTED
+    test_renaming_accepted_task_is_refused: E_REVISION_DROPS_ACCEPTED
+    test_changing_accepted_traces_is_refused: E_REVISION_DROPS_ACCEPTED
+    test_changing_accepted_expected_is_refused: E_REVISION_DROPS_ACCEPTED
+    test_changing_accepted_evidence_is_refused: E_REVISION_DROPS_ACCEPTED
+    test_description_only_change_is_allowed: 
+    test_undispatched_task_may_be_edited: 
+    test_missing_prior_fails_closed: E_REVISION_DROPS_ACCEPTED
+  NoArtifactOnRejectTest
+    test_reject_writes_nothing: E_REVISION_DROPS_ACCEPTED
+  DispatchFreezeContractTest
+    test_real_requested_target_freezes: 
+    test_ended_half_pairs_with_requested: 
+    test_ended_pairing_is_exercised_without_requested_in_the_freeze_loop: 
+    test_ended_only_does_not_use_dispatch_id_as_task: 
+    test_object_id_fallback_requires_task_kind: 
+  DispatchProducerSeamTest
+    test_dispatched_expected_change_is_refused: E_REVISION_DROPS_ACCEPTED
+    test_dispatched_traces_change_is_refused_by_upgrade_check: E_REVISION_DROPS_ACCEPTED
+    test_undispatched_task_in_same_drawing_stays_editable: E_REVISION_DROPS_ACCEPTED
+    test_requested_half_without_ended_still_freezes: E_REVISION_DROPS_ACCEPTED
+    test_unknown_dispatch_target_freezes_no_task: 
+    test_legacy_task_id_payload_still_freezes: 
+==============================================================================
+tests\test_scope_change_log.py
+  ScopeDeltaUnitTest
+    test_pure_addition_records_added_refs: 
+    test_reduction_requires_complete_record: E_AMEND_OUT_OF_SCOPE
+    test_reduction_with_record_keeps_four_fields: 
+    test_record_for_a_ref_outside_the_delta_is_refused: E_AMEND_OUT_OF_SCOPE
+    test_frozen_task_still_claiming_removed_ref: E_SCOPE_FROZEN
+  ScopeAmendTest
+    test_adding_a_requirement_with_a_task_passes: 
+    test_removing_an_unclaimed_requirement_with_destination_passes: 
+    test_reduction_without_removed_refs_is_refused: E_AMEND_OUT_OF_SCOPE
+    test_reduction_missing_approved_by_is_refused: E_FIELD_MISSING,E_AMEND_OUT_OF_SCOPE
+    test_accepted_task_still_claiming_removed_ref_is_refused: E_SCOPE_FROZEN
+    test_plain_revision_bump_dropping_scope_is_refused: E_AMEND_OUT_OF_SCOPE
+    test_scope_amend_without_any_delta_is_refused: E_SCOPE_FROZEN
+    test_scope_amend_cannot_drop_an_accepted_task: E_REVISION_DROPS_ACCEPTED
+    test_plain_revision_bump_records_the_scope_change: 
+    test_bogus_removed_refs_without_a_delta_is_refused: E_AMEND_OUT_OF_SCOPE
+  ScopeRecordTest
+    test_record_lives_in_the_validated_payload: 
+==============================================================================
+tests\test_multi_drawing.py
+  CrossDependencyTest
+    test_cross_dependency_to_a_registered_drawing_passes: 
+    test_unknown_drawing_is_refused: E_DEPEND_UNKNOWN_DRAWING
+    test_unknown_task_is_refused: E_DEPEND_UNKNOWN_DRAWING
+    test_self_reference_is_refused: E_DEPEND_UNKNOWN_DRAWING
+    test_bad_shape_is_refused_at_the_structure_layer: E_ID_FORMAT
+  CrossCycleTest
+    test_cycle_across_drawings_is_reported: E_DEPENDS_CYCLE
+    test_acyclic_cross_graph_is_accepted: 
+    test_cycle_without_this_drawing_is_not_reported_here: 
+  DependencyOrderTest
+    test_dependency_beats_drawing_number: 
+    test_ready_set_is_a_topological_order: 
+    test_accepted_cross_dependency_unblocks: 

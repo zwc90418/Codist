@@ -1,0 +1,435 @@
+{
+  "steps": [
+    {
+      "n": 1,
+      "task": "T01",
+      "run": "C-01",
+      "cmd": "{python} -m unittest tests.test_task_freeze",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": ".........................."
+    },
+    {
+      "n": 2,
+      "task": "T01",
+      "run": "C-02",
+      "cmd": "{python} -m unittest tests.test_task_freeze.NoArtifactOnRejectTest",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": "."
+    },
+    {
+      "n": 3,
+      "task": "T01",
+      "run": "C-03",
+      "cmd": "{python} -m unittest tests.test_drawing_codes_have_fix",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": "............"
+    },
+    {
+      "n": 4,
+      "task": "T02",
+      "run": "C-01",
+      "cmd": "{python} -m unittest tests.test_scope_change_log",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": "................"
+    },
+    {
+      "n": 5,
+      "task": "T02",
+      "run": "C-02",
+      "cmd": "{python} -m unittest tests.test_scope_change_log.ScopeRecordTest",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": "."
+    },
+    {
+      "n": 6,
+      "task": "T03",
+      "run": "C-01",
+      "cmd": "{python} -m unittest tests.test_multi_drawing",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": "..........."
+    },
+    {
+      "n": 7,
+      "task": "T03",
+      "run": "C-02",
+      "cmd": "{python} -m unittest tests.test_multi_drawing.DependencyOrderTest",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": "..."
+    },
+    {
+      "n": 8,
+      "task": "T04",
+      "run": "C-01",
+      "cmd": "{python} -m unittest tests.test_drawing_amend",
+      "expect": 0,
+      "exit": 0,
+      "codes": [
+        "E_REVISION_NOT_MONOTONIC"
+      ],
+      "first": "pass"
+    },
+    {
+      "n": 9,
+      "task": "T04",
+      "run": "C-02",
+      "cmd": "{python} -m codist.drawing amend tests/fixtures/amend-cycle/drawings/DRW-9002.md --reason repair --of 1 --root tests/fixtures/amend-cycle",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": "pass"
+    },
+    {
+      "n": 10,
+      "task": "T04",
+      "run": "C-03",
+      "cmd": "{python} -m unittest tests.test_drawing_amend.AmendRepairTest.test_wrong_of_is_refused tests.test_drawing_amend.CommitAtomicityTest",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": "......"
+    },
+    {
+      "n": 11,
+      "task": "T05",
+      "run": "C-01",
+      "cmd": "{python} -m unittest tests.test_skip_resume",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": "..............................."
+    },
+    {
+      "n": 12,
+      "task": "T05",
+      "run": "C-02",
+      "cmd": "{python} -m unittest tests.test_skip_resume.ResumeOrderTest",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": ".."
+    },
+    {
+      "n": 13,
+      "task": "T05",
+      "run": "C-03",
+      "cmd": "{python} -m unittest tests.test_skip_resume.SkipLedgerShapeTest",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": "........"
+    },
+    {
+      "n": 14,
+      "task": "T06",
+      "run": "C-01",
+      "cmd": "{python} -m unittest tests.test_change_dependency_e2e",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": "......."
+    },
+    {
+      "n": 15,
+      "task": "T06",
+      "run": "C-02",
+      "cmd": "{python} -m codist.drawing amend tests/fixtures/amend-cycle/drawings/DRW-9002.md --reason repair --of 1 --root tests/fixtures/amend-cycle",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": "pass"
+    },
+    {
+      "n": 16,
+      "task": "T06",
+      "run": "C-03",
+      "cmd": "{python} -m codist.drawing check --stage list dispatch/M3/B1b/DRW-0012.candidate.md --root .",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": "pass"
+    },
+    {
+      "n": 17,
+      "task": "T06",
+      "run": "C-04",
+      "cmd": "{python} -m codist.drawing close tests/fixtures/close-cycle/drawings/DRW-9001.md --reason e2e --capability-ref e2e --root tests/fixtures/close-cycle",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": "drawing.closed DRW-9001 rev1 seq=6"
+    },
+    {
+      "n": 18,
+      "task": "T06",
+      "run": "C-05",
+      "cmd": "{python} -m codist.drawing reopen tests/fixtures/close-cycle/drawings/DRW-9001.md --reason e2e --approved-by operator --capability-ref e2e --scope T01 --root tests/fixtures/close-cycle",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": "drawing.reopened DRW-9001 rev1 seq=7"
+    },
+    {
+      "n": 19,
+      "task": "T06",
+      "run": "C-06",
+      "cmd": "{python} -m codist.drawing amend tests/fixtures/scope-change/drawings/DRW-9004.md --reason scope --of 1 --root tests/fixtures/scope-change",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": "pass"
+    }
+  ],
+  "negatives": [
+    {
+      "id": "W-01",
+      "cmd": "{python} -m codist.drawing amend tests/fixtures/amend-cycle/drawings/DRW-9002.md --reason repair --of 9 --root tests/fixtures/amend-cycle",
+      "expect": 2,
+      "exit": 2,
+      "codes": [
+        "E_REVISION_NOT_MONOTONIC"
+      ],
+      "first": "E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）"
+    },
+    {
+      "id": "W-02",
+      "cmd": "{python} -m codist.drawing amend tests/fixtures/amend-cycle/bad-scope/drawings/DRW-9002.md --reason repair --of 1 --root tests/fixtures/amend-cycle/bad-scope",
+      "expect": 2,
+      "exit": 2,
+      "codes": [
+        "E_SCOPE_FROZEN"
+      ],
+      "first": "E_SCOPE_FROZEN /scope: repair 不能改 scope；scope 增删要走 --reason scope，并由 operator 批准"
+    },
+    {
+      "id": "W-03",
+      "cmd": "{python} -m codist.drawing amend tests/fixtures/amend-cycle/bad-accepted/drawings/DRW-9002.md --reason repair --of 1 --root tests/fixtures/amend-cycle/bad-accepted",
+      "expect": 2,
+      "exit": 2,
+      "codes": [
+        "E_REVISION_DROPS_ACCEPTED",
+        "E_ENTRY_UNREACHABLE",
+        "E_DEPENDS_UNKNOWN",
+        "E_DEPEND_SKIPPED",
+        "E_WIRING_DANGLING",
+        "E_DELIVERABLE_INDEX",
+        "E_CREATED_COVERAGE",
+        "E_ENTRY_CREATOR_UNKNOWN",
+        "E_ARTIFACT_UNPRODUCED"
+      ],
+      "first": "E_REVISION_DROPS_ACCEPTED /tasks: 已派发/已受理任务 T01 在新 revision 里消失；冻结任务不能删，也不能换 id 重写"
+    },
+    {
+      "id": "W-04",
+      "cmd": "{python} -m codist.drawing amend tests/fixtures/amend-cycle/drawings/DRW-9002.md --reason repair --of 9 --root tests/fixtures/amend-cycle",
+      "expect": 2,
+      "exit": 2,
+      "codes": [
+        "E_REVISION_NOT_MONOTONIC"
+      ],
+      "first": "E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）"
+    },
+    {
+      "id": "W-05",
+      "cmd": "{python} -m codist.drawing amend tests/fixtures/amend-cycle/bad-missing-refs/drawings/DRW-9002.md --reason repair --of 1 --root tests/fixtures/amend-cycle/bad-missing-refs",
+      "expect": 2,
+      "exit": 2,
+      "codes": [
+        "E_SCOPE_FROZEN"
+      ],
+      "first": "E_SCOPE_FROZEN /scope: repair 不能改 scope；scope 增删要走 --reason scope，并由 operator 批准"
+    },
+    {
+      "id": "W-06",
+      "cmd": "{python} -m codist.drawing amend tests/fixtures/amend-cycle/bad-dependency/drawings/DRW-9002.md --reason repair --of 1 --root tests/fixtures/amend-cycle/bad-dependency",
+      "expect": 2,
+      "exit": 2,
+      "codes": [
+        "E_ID_FORMAT"
+      ],
+      "first": "E_ID_FORMAT /tasks/1/depends_on/1: 依赖只能是本图的 T01 或跨图的 DRW-0002/T01"
+    },
+    {
+      "id": "W-07",
+      "cmd": "{python} -m codist.drawing amend tests/fixtures/amend-cycle/bad-unknown-drawing/drawings/DRW-9002.md --reason repair --of 1 --root tests/fixtures/amend-cycle/bad-unknown-drawing",
+      "expect": 2,
+      "exit": 2,
+      "codes": [
+        "E_DEPEND_UNKNOWN_DRAWING",
+        "E_DEPEND_SKIPPED"
+      ],
+      "first": "E_DEPEND_UNKNOWN_DRAWING /tasks/1/depends_on/1: 依赖了未注册的图：DRW-9999（DRW-9999/T01）；先把那张图注册，或改用已注册的图"
+    },
+    {
+      "id": "W-08",
+      "cmd": "{python} -m codist.drawing amend tests/fixtures/amend-cycle/bad-superseded/drawings/DRW-9002.md --reason repair --of 1 --root tests/fixtures/amend-cycle/bad-superseded",
+      "expect": 2,
+      "exit": 2,
+      "codes": [
+        "E_DEPEND_SKIPPED"
+      ],
+      "first": "E_DEPEND_SKIPPED /tasks/1/depends_on/0: DRW-9002/T01 的承接任务 DRW-9002/T09 不存在；改指必须落到真实任务"
+    },
+    {
+      "id": "W-09",
+      "cmd": "{python} -m codist.drawing amend tests/fixtures/amend-cycle/bad-out-of-scope/drawings/DRW-9002.md --reason repair --of 1 --root tests/fixtures/amend-cycle/bad-out-of-scope",
+      "expect": 2,
+      "exit": 2,
+      "codes": [
+        "E_AMEND_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE"
+      ],
+      "first": "E_AMEND_OUT_OF_SCOPE /tasks/1/traces: repair 任务 T02 的 traces 越出 scope：AC-02；repair 不许悄悄扩大范围"
+    },
+    {
+      "id": "W-10",
+      "cmd": "{python} -m codist.drawing check --stage full tests/fixtures/skip-resume/bad-state/drawings/DRW-9007.md --root tests/fixtures/skip-resume/bad-state",
+      "expect": 2,
+      "exit": 2,
+      "codes": [
+        "E_SEGMENT_TAMPERED",
+        "E_PAYLOAD_SCHEMA"
+      ],
+      "first": "E_SEGMENT_TAMPERED: current.jsonl seq=4: task.skipped payload 形状不合（E_PAYLOAD_SCHEMA）：缺必填键 ['capability_ref', 'reason']"
+    },
+    {
+      "id": "W-11",
+      "cmd": "{python} -m codist.drawing check --stage full tests/fixtures/scope-change/bad-missing/drawings/DRW-9004.md --root tests/fixtures/scope-change/bad-missing",
+      "expect": 2,
+      "exit": 2,
+      "codes": [
+        "E_AMEND_OUT_OF_SCOPE"
+      ],
+      "first": "E_AMEND_OUT_OF_SCOPE /scope_change/removed_refs: scope 移出 AC-02 必须写一条 removed_refs（ref/to/approved_by/at），否则范围记录没有去向"
+    },
+    {
+      "id": "W-12",
+      "cmd": "{python} -m codist.drawing check --stage full tests/fixtures/scope-change/bad-no-record/drawings/DRW-9004.md --root tests/fixtures/scope-change/bad-no-record",
+      "expect": 2,
+      "exit": 2,
+      "codes": [
+        "E_AMEND_OUT_OF_SCOPE"
+      ],
+      "first": "E_AMEND_OUT_OF_SCOPE /scope_change/removed_refs: scope 移出 AC-02 必须写一条 removed_refs（ref/to/approved_by/at），否则范围记录没有去向"
+    },
+    {
+      "id": "W-13",
+      "cmd": "{python} -m codist.drawing check --stage full tests/fixtures/multi-drawing/bad-unknown/drawings/DRW-9005.md --root tests/fixtures/multi-drawing/bad-unknown",
+      "expect": 2,
+      "exit": 2,
+      "codes": [
+        "E_DEPEND_UNKNOWN_DRAWING",
+        "E_DEPEND_SKIPPED"
+      ],
+      "first": "E_DEPEND_UNKNOWN_DRAWING /tasks/1/depends_on/1: 依赖了未注册的图：DRW-9999（DRW-9999/T01）；先把那张图注册，或改用已注册的图"
+    },
+    {
+      "id": "W-14",
+      "cmd": "{python} -m codist.drawing check --stage full tests/fixtures/multi-drawing/bad-skipped/drawings/DRW-9005.md --root tests/fixtures/multi-drawing/bad-skipped",
+      "expect": 2,
+      "exit": 2,
+      "codes": [
+        "E_DEPEND_SKIPPED"
+      ],
+      "first": "E_DEPEND_SKIPPED /tasks/1/depends_on/1: DRW-9006/T01 是 skipped（deferred）；skipped 任务不是已清账的依赖，要等它 resume 或改用承接任务"
+    },
+    {
+      "id": "W-15",
+      "cmd": "{python} -m codist.drawing check --stage full tests/fixtures/skip-resume/bad-fold/drawings/DRW-9007.md --root tests/fixtures/skip-resume/bad-fold",
+      "expect": 2,
+      "exit": 2,
+      "codes": [
+        "E_DEPEND_SKIPPED"
+      ],
+      "first": "E_DEPEND_SKIPPED /ledger: skip/resume 事件无法 fold：DRW-9007/T02 是 superseded，永久不可复活；superseded 只能靠下游改指"
+    },
+    {
+      "id": "W-16",
+      "cmd": "{python} -m codist.drawing amend tests/fixtures/scope-change/bad-missing/drawings/DRW-9004.md --reason scope --of 1 --root tests/fixtures/scope-change/bad-missing",
+      "expect": 2,
+      "exit": 2,
+      "codes": [
+        "E_AMEND_OUT_OF_SCOPE",
+        "E_SCOPE_FROZEN"
+      ],
+      "first": "E_AMEND_OUT_OF_SCOPE /scope_change/removed_refs: scope 移出 AC-02 必须写一条 removed_refs（ref/to/approved_by/at），否则范围记录没有去向"
+    },
+    {
+      "id": "W-17",
+      "cmd": "{python} -m codist.drawing amend tests/fixtures/scope-change/bad-missing/drawings/DRW-9004.md --reason scope --of 1 --root tests/fixtures/scope-change/bad-missing",
+      "expect": 2,
+      "exit": 2,
+      "codes": [
+        "E_AMEND_OUT_OF_SCOPE",
+        "E_SCOPE_FROZEN"
+      ],
+      "first": "E_AMEND_OUT_OF_SCOPE /scope_change/removed_refs: scope 移出 AC-02 必须写一条 removed_refs（ref/to/approved_by/at），否则范围记录没有去向"
+    },
+    {
+      "id": "W-18",
+      "cmd": "{python} -m codist.drawing amend tests/fixtures/scope-change/bad-no-record/drawings/DRW-9004.md --reason scope --of 1 --root tests/fixtures/scope-change/bad-no-record",
+      "expect": 2,
+      "exit": 2,
+      "codes": [
+        "E_AMEND_OUT_OF_SCOPE",
+        "E_SCOPE_FROZEN"
+      ],
+      "first": "E_AMEND_OUT_OF_SCOPE /scope_change/removed_refs: scope 移出 AC-02 必须写一条 removed_refs（ref/to/approved_by/at），否则范围记录没有去向"
+    },
+    {
+      "id": "W-19",
+      "cmd": "{python} -m codist.drawing amend tests/fixtures/scope-change/drawings/DRW-9004.md --reason scope --of 9 --root tests/fixtures/scope-change",
+      "expect": 2,
+      "exit": 2,
+      "codes": [
+        "E_REVISION_NOT_MONOTONIC"
+      ],
+      "first": "E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）"
+    },
+    {
+      "id": "W-20",
+      "cmd": "{python} -m unittest tests.test_skip_resume.SkipLedgerShapeTest.test_missing_capability_ref_is_refused",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": "."
+    },
+    {
+      "id": "W-21",
+      "cmd": "{python} -m unittest tests.test_ledger_schema.LedgerSchemaTest.test_unknown_type_is_refused",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": "."
+    },
+    {
+      "id": "W-22",
+      "cmd": "{python} -m unittest tests.test_drawing_close_cli.CloseCliTest.test_close_unregistered_drawing_exits_two_with_code",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": "."
+    },
+    {
+      "id": "W-23",
+      "cmd": "{python} -m unittest tests.test_drawing_close_cli.ReopenCliTest.test_reopen_requires_closed_state_and_exits_two",
+      "expect": 0,
+      "exit": 0,
+      "codes": [],
+      "first": "."
+    }
+  ]
+}
