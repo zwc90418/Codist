@@ -1,0 +1,108 @@
+{
+  "schema": "codist/review@2",
+  "type": "drawing",
+  "mode": "delta",
+  "stage": "已出图未开工",
+  "input": {
+    "artifact": {
+      "kind": "drawing",
+      "id": "DRW-0004",
+      "rev": 6,
+      "label": "DRW-0004 图生命周期",
+      "sha256": "bf4accdebfb2fa085e105af0b96569ecf9de68cbfff8c762e9bc29c70641c8df",
+      "bytes_len": 41999,
+      "path": "drawings/DRW-0004.md"
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 33,
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5"
+      },
+      {
+        "kind": "arch",
+        "id": "ARCH-0001",
+        "rev": 19,
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "drawings/DRW-0004.md": "bf4accdebfb2fa085e105af0b96569ecf9de68cbfff8c762e9bc29c70641c8df",
+      "prd/PRD-0001.md": "ea7a8fc25d0b3092e3106545f5501ebc1e5350d50a3ae52ee5156951bc458532",
+      "arch/ARCH-0001.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "dispatch/DRW-0004/dry-run.md": "9e93c1665431c64669f6ec093bf36f92f61e3386c7869beb9f446fd2d09cdc67",
+      "dispatch/A1-DRW-0004/review-task-r8.md": "02b39e6db99897d46b937dd8f5e5d4a9fa32f6638cb5a0140f5823f36352ef03",
+      "dispatch/A1-DRW-0004/codex-r8.md": "245602ab4008b97d4b949452782e1eb9e01dda66b6c20ce90411344bd72819c9",
+      "dispatch/A1-DRW-0004/tools/ac92_probe.py": "5a5638347f2b062a8911210ea2483068cd0d70199125615d9584115e90dee6e9",
+      "dispatch/A1-DRW-0004/tools/ac94_probe.py": "8841fa995c88b2e70d6a4b2da7675dbb5a8f9cbeafede9f75cb2bdab92f06013",
+      "dispatch/A1-DRW-0004/tools/build_rev6.py": "b9aaa472f48551a2da6e1a0b06b6f56c8f6b10d02ed1412ddb5e92e0b059fb8a",
+      "reviews/DRW-0004.rev5.review.json": "3263b23f06e56890a7c96ae8e1b6ba3e0dee1dd3d2725d803de720b520dbace6"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-39",
+      "REQ-73",
+      "REQ-74",
+      "REQ-75"
+    ],
+    "ac_refs": [
+      "AC-55",
+      "AC-92",
+      "AC-93",
+      "AC-94"
+    ],
+    "tasks": [
+      "T01",
+      "T03",
+      "T04",
+      "T05"
+    ]
+  },
+  "findings": [],
+  "exits": [
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0004/codex-r1.md -",
+      "exit": 0
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0004/codex-r2.md -",
+      "exit": 0
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0004/codex-r3.md -",
+      "exit": 0
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0004/codex-r4.md -",
+      "exit": 0
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0004/codex-r5.md -",
+      "exit": 0
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0004/codex-r6.md -",
+      "exit": 0
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0004/codex-r7.md -",
+      "exit": 0
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0004/codex-r8.md -",
+      "exit": 0
+    }
+  ],
+  "conclusion": "pass",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "role": "独立评审",
+    "independence_declared": true
+  },
+  "at": "2026-11-18T01:40:00+08:00",
+  "brief": "DRW-0004 rev6 独立评审（codex gpt-6-astra，high，只读）八轮：r1 4、r2 5、r3 2、r4 3、r5 3、r6 1、r7 1 条全部修完；r8 结论 pass，0 findings。5 条 rev5 findings 逐条真修，@7 迁移 21 步 / 交付物索引 / wiring negative.error_code / created 覆盖 / 入口与模块可达；pin PRD rev33 / ARCH rev19；drawing_hash=888d0774…59c9393。生产侧补了收口任务门、派工收口门、expect_code 判定与 scope_drift/ownership 的属主门；全量套件见 report.md。"
+}

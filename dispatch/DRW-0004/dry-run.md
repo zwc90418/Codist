@@ -95,3 +95,130 @@ rev1
 
 复核：`check --stage list dispatch/M3/A3/DRW-0004.rev5.candidate.md --root <仓库根>` → `pass`，exit 0（见 `dispatch/M3/A3/report.md`）。
 
+
+
+## DRW-0004 rev6 干跑（@7 迁移 + 5 findings）
+
+对象：DRW-0004 第 6 稿（
+evision: 6，schema: codist/drawing@7），drawing_hash 前 8 位
+819d0532（完整值由 uild_rev6.py 与 confirmation.drawing_hash 落盘）。
+
+本轮不写账本、不注册；下列命令逐任务逐步骤真跑，原始输出在
+dispatch/A1-DRW-0004/run/dryrun/。
+
+| 任务/步骤 | 命令 | exit | 输出摘要 |
+|---|---|---:|---|
+| T01/C-01 | 	ests.test_task_state_fold | 0 | Ran 3 tests, OK |
+| T01/C-06 | 	ests.test_drawing_lifecycle | 0 | Ran 3 tests, OK（AC-92） |
+| T01/C-15 | 	ests.test_ownership | 0 | Ran 38 tests, OK（E_OWNER_DUPLICATE） |
+| T01/C-16 | c92_probe.py（discover） | 0 | Ran 4 tests, OK（移交/属主/收口后拒派工） |
+| T03/C-01 | 	ests.test_drawing_lifecycle | 0 | Ran 3 tests, OK |
+| T03/C-07 | 	ests.test_drawing_reopen | 0 | Ran 34 tests, OK（AC-93） |
+| T03/C-08 | 	ests.test_drawing_close_cli | 0 | Ran 8 tests, OK |
+| T04/C-01 | 	ests.test_expect_code | 0 | Ran 1 test, OK（AC-94） |
+| T04/C-15 | 	est_half_ledger_commands_have_coded_refusal | 0 | Ran 1 test, OK（四入口半账本退 2 + 首行码） |
+| T04/C-16 | c94_probe.py（discover） | 0 | Ran 3 tests, OK（expect_code 匹配/错码/未声明码） |
+| T05/C-01 | 	ests.test_drawing_lifecycle_e2e | 0 | Ran 1 test, OK |
+| T05/C-03 | codist.prd check prd/PRD-0001.md | 0 | pass（prd/PRD-0001.md） |
+| T05/C-04 | codist.milestones check docs/MILESTONES.draft.md | 0 | pass（M2 草案） |
+| T05/C-05 | codist.plan --stdout | 0 | 输出派生进度（未写 docs/PROGRESS.md） |
+| T05/C-08 | 	ests.test_drawing_lifecycle | 0 | Ran 3 tests, OK |
+| T05/C-09 | 	ests.test_drawing_reopen | 0 | Ran 34 tests, OK |
+| T05/C-10 | 	ests.test_expect_code | 0 | Ran 1 test, OK |
+| T05/C-11 | codist.milestones check | 0 | pass（只读，未写 milestone.closed） |
+| T05/C-12 | codist.drawing close tests/fixtures/.../DRW-9001.md ... | 0 | drawing.closed DRW-9001 rev1 seq=6；映射到临时副本，真夹具未改 |
+| T05/C-13 | codist.drawing reopen tests/fixtures/.../DRW-9001.md ... | 0 | drawing.reopened DRW-9001 rev1 seq=7；同一副本 |
+
+缺口与处置：本轮没有新增编号缺口；上一稿的 1–17 号处置仍按原表有效。
+
+命令映射（只影响干跑环境，不改图纸里的步骤命令）：
+
+| 步骤 | 图纸命令 | 干跑等价命令 | 原因 |
+|---|---|---|---|
+| T05/C-12 | {python} -m codist.drawing close tests/fixtures/close-cycle/drawings/DRW-9001.md ... --root tests/fixtures/close-cycle | 同一命令，路径与 --root 换成 %TEMP% 下的 close-cycle 副本 | 直跑会改写真夹具账本；副本只读进、跑完丢弃 |
+| T05/C-13 | 同上 reopen | 同上，先在同一副本跑一次 C-12 建出收口态 | reopen 需要已收口态 |
+
+T05/C-02（codist.drawing check --stage list drawings/DRW-0004.md）见下一段：真仓库在评审记录落盘前
+没有 rev6 占位，故在带占位的仓库副本上跑；评审记录落盘后真仓库同命令复核。
+
+
+### rev6 / T05-C-02 复核
+
+{python} -m codist.drawing check --stage list drawings/DRW-0004.md 在带 rev6 占位的仓库副本上
+退 0，输出 pass。真仓库此时还没有评审记录，E_PLACEHOLDER_MISSING 是该阶段的预期缺口；
+正式评审记录落盘后，真仓库同一条命令再复核（见 
+eport.md §5）。
+
+映射：真仓库 → %TEMP% 仓库副本；只在副本里补 
+eviews/DRW-0004.rev6.placeholder.json。
+
+
+### rev6 定稿复跑（F-01/F-02/F-03 修后）
+
+最终 drawing_hash = 76b2796330ceaea868184249a621b31e06a6a795a54fa901069245a3b563dafb
+（前 8 位 76b27963）。F-01 把 W-02 的目标改成真实存在的 ledger_core#validate_payload、
+W-01 负例改走 codist.drawing 真入口；F-02 在 	ests.test_drawing_lifecycle 增补
+“收口后 dispatch.once 拒派工”断言并让 c92_probe 覆盖未注册收口/移交/源码常量；
+F-03 在 	ests.test_expect_code 与 c94_probe 改用生产 closure_model 判定 expect_code。
+
+以上 21 个步骤已按最终图纸重跑，逐条 exit 0（原始输出仍在上表同路径，最后写入时间即本次复跑）；
+T05/C-02 也在带 rev6 占位的副本上重跑，exit 0（pass）。
+
+历史输出 dispatch/A1-DRW-0004/run/dryrun/T01-C-14.out 是修 F-02 前的预跑：当时 C-14 跑
+	ests.test_owner_handover，在“rev6 尚未注册、registry 仍是 rev5”的过渡态下 7 个属主断言失败。
+该步骤随后从图纸删除，改用不依赖注册态的 	ests.test_ownership（C-15）与 c92_probe（C-16）；
+文件保留作为失败与处置的原始证据，不参与本稿验收。
+
+
+### rev6 最终定稿（第 2 轮评审后）
+
+最终 drawing_hash = 5c35a5efb87ecea56ff55b75bef2193397908c45975572bbed0adb88db676164
+（前 8 位 5c35a5ef）。第 2 轮改动：W-02 负例改为断言 E_SEGMENT_TAMPERED 的
+	est_missing_required_key_code_is_segment_tampered；T03/T04 增补 dispatch.py、closure.py、
+closure_model.py 的交付物与 REQ 回指；close_drawing 增加“收口任务未受理不得收口”门；
+expect_code 补红转绿绕过与 case 收据 ok 两处反例。21 个步骤与 T05/C-02 已按本稿重跑，全部 exit 0。
+
+
+### rev6 最终定稿（第 3 轮评审后）
+
+最终 drawing_hash = 59377cf1ee3dd8225efd76176d7f8538fc9d0ae1713ef74c51cadaa49b41d413
+（前 8 位 59377cf1）。第 3 轮改动：handover_map / owner_of / check_registration
+按“里程碑已收口或收口任务已 task.accepted”过滤移交；旧格式 	ask.accepted（无 drawing_id）与
+plan_model.task_state 同口径；c92_probe 增加受理前 owner_of 判 E_OWNER_DUPLICATE、
+受理后改指承接图的对照；	ests.test_drawing_lifecycle 增加旧格式受理可收口的回归。
+21 个步骤与 T05/C-02 已按本稿重跑，全部 exit 0。
+
+
+### rev6 最终定稿（第 4 轮评审后）
+
+最终 drawing_hash = 6de2cad78e0d517319cd120ee1852ca8574cb66ec4540a40803221f88491dbb4
+（前 8 位 6de2cad7）。第 4 轮改动：_settled_sources 对“账本存在但不可验证”fail-closed；
+owner_of 的 root 沿 judge_file / declaration_issues / scope_drift.judge 传递，
+不再用 cwd 的账本判目标仓库；T03 增补 src/codist/ownership.py 交付物。
+c92_probe 增加损坏账本与目标 root 两组反例；21 个步骤与 T05/C-02 已按本稿重跑，全部 exit 0。
+
+
+### rev6 最终定稿（第 5 轮评审后）
+
+最终 drawing_hash = 888d07746391f342c3ea6bf27433c18c1d8a4ef114247aac3d0f91d6c59c9393
+（前 8 位 888d0774）。第 5 轮改动：_settled_sources 用 empty_skeleton 覆盖“只剩 archive”的
+账本残留；_global_owner_drift / _check_created_global 把 E_OWNER_DUPLICATE 转成阻断 finding，
+不再吞掉全局属主冲突；T03 增补 src/codist/scope_drift.py 交付物。
+c92_probe 增加 archive-only 账本反例；21 个步骤与 T05/C-02 已按本稿重跑，全部 exit 0。
+
+
+### rev6 收据补强（第 6 轮后，hash 不变）
+
+drawing_hash 仍为 888d07746391f342c3ea6bf27433c18c1d8a4ef114247aac3d0f91d6c59c9393
+（前 8 位 888d0774）。本轮只补收据：c92_probe.py 增加 ScopeDriftConsumerTest，
+经 scope_drift.check 覆盖损坏账本/未收口移交的普通修改、文件 created、目录 created，
+断言 E_OWNER_DUPLICATE；并补“M9 已收口时 handover 改指、判 E_SCOPE_DRIFT 而不是冲突”的对照。
+21 个步骤与 T05/C-02 已重跑，全部 exit 0。
+
+
+### rev6 收据补强（第 7 轮后，hash 不变）
+
+drawing_hash 仍为 888d07746391f342c3ea6bf27433c18c1d8a4ef114247aac3d0f91d6c59c9393。
+本轮只把 created 两个反例收紧到 _check_created_global 的 line=0 finding：文件用例断言
+src/codist/demo/new.py、目录用例断言 baseline 的 src/codist/demo.py，避免被逐文件
+_global_owner_drift 的同码兜底掩盖。21 步与 T05/C-02 已重跑，全部 exit 0。

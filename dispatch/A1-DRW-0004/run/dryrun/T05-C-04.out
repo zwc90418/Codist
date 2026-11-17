@@ -1,0 +1,3 @@
+cmd: {python} -m codist.milestones check docs/MILESTONES.draft.md
+exit: 0
+

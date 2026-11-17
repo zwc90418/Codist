@@ -1,0 +1,5 @@
+cmd: {python} -m codist.drawing check --stage list drawings/DRW-0004.md
+mapped-cwd: C:\Users\cui\AppData\Local\Temp\tmp7qllcjij\repo（仓库副本；仅副本带 rev6 占位）
+exit: 0
+pass
+

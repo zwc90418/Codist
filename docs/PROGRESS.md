@@ -67,7 +67,7 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-36 | 同一里程碑可以有多张图：新需求默认长一张新图，旧图不动。任务依赖可以跨图，写成 DRW-0002/T01；指向不存在的图或任务报 E_DEPEND_UNKNOWN_DRAWING。改现行图只在「这次变动不改变这张图在验收什么」时允许，并且计入预算。 | 用户 | M3 | 当前实施图纸 | T03 T06 |
 | REQ-37 | PRD 升版不追溯历史图纸：图纸钉住它校验时依据的那一版，历史版本的哈希从 registry 与账本里取，不要求磁盘上的 PRD 是同一版；只有新 revision 的图纸必须钉最新已注册版本。PRD 升版后逐图判断新需求是否落在该图 scope 内：落在内则该图失效、需要升 revision；不落在则不受影响。这个判断用 scope 与变更 REQ / AC 求交，可机器做。 | 用户 | M1 | 当前实施图纸 | T05 T10 |
 | REQ-38 | repair 任务有机器入口：图纸 md 由督导改，改动经 codist.drawing amend --reason repair --of <rev> 比对新旧版本差集，过了才写 rev n+1、更新 REGISTRY、发 drawing.validated{reason:repair}；旧 revision 一律保留。默认允许督导在自己的能力范围内直接插，不必每次问人；代签只代表一致与完整。差集触及 scope、milestone 或已派发任务即拒绝（E_SCOPE_FROZEN）并转操作员。 | 用户 | M3 | 当前实施图纸 | T04 T06 |
-| REQ-39 | 预算是一张表，不是散落的魔法数字：每张图任务数 ≤60、同一任务 repair 轮数 ≤K（默认 2）、已动工图的变更次数 ≤3。前两项从出图起生效，第三项从动工起计，且只有产出新 revision 的改动算一次。任何时刻操作员可以调高或调低，调整要签；降上限不回溯。到顶不自动放行，报 BLOCK_AMEND_BUDGET 并阻塞等人答：开新图还是改上限。 | 用户 | M2 | 当前实施图纸 | T03 |
+| REQ-39 | 预算是一张表，不是散落的魔法数字：每张图任务数 ≤60、同一任务 repair 轮数 ≤K（默认 2）、已动工图的变更次数 ≤3。前两项从出图起生效，第三项从动工起计，且只有产出新 revision 的改动算一次。任何时刻操作员可以调高或调低，调整要签；降上限不回溯。到顶不自动放行，报 BLOCK_AMEND_BUDGET 并阻塞等人答：开新图还是改上限。 | 用户 | M2 | 当前实施图纸 | T03 T05 |
 | REQ-40 | 跳过有两种，只有一种能回来。superseded（被取代）永久不可复活，必须带 superseded_by 指向接手任务，依赖它的边自动改指；deferred（暂缓）可用 task.resumed 回到 pending，id 不变，不做断点续做。复活的顺序一律由 depends_on 决定，不插队；要插队就改依赖、走图变更。任何 revision 都不许存在指向 skipped 任务的依赖，违反报 E_DEPEND_SKIPPED。 | 用户 | M3 | 当前实施图纸 | T05 T06 |
 | REQ-41 | PRD 带 glossary：每个专有名词给出定义、谁写、何时写、字段与空态语义。需求文本里出现的术语必须在表内，否则报 E_TERM_UNDEFINED。术语定义本身也要有 source_refs。 | 用户 | M1 | 图纸已注册 | T08 |
 | REQ-42 | 图纸的每个必填字段必须有至少一条 REQ 认领，否则报 E_FIELD_NO_REQUIREMENT。intent 取 red / green：red 的收据是失败且失败原因匹配，不是退出 0。prerequisite 只允许 prd_registered / task_accepted / milestone_confirmed 三种谓词，参数按对象 id 校验，谓词外一律拒绝。 | 用户 | M1 | 当前实施图纸 | T04 |
@@ -189,7 +189,7 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | DRW-0001 | M1 | rev30 | 已注册（账本 seq 263） | REQ-01 … REQ-20 | 7 个，全部未开工 | T01 |
 | DRW-0002 | M1 | rev26 | 已注册（账本 seq 264） | REQ-21 … REQ-02 | 12 个，全部未开工 | T01 |
 | DRW-0003 | M2 | rev17 | 已注册（账本 seq 261） | REQ-56 | 7 个，全部未开工 | T01 |
-| DRW-0004 | M2 | rev5 | 已注册（账本 seq 151） | REQ-73 … REQ-75 | 4 个，全部未开工 | T01 |
+| DRW-0004 | M2 | rev6 | 已注册（账本 seq 266） | REQ-73 … REQ-75 | 4 个，全部未开工 | T01 |
 | DRW-0005 | M2 | rev5 | 已注册（账本 seq 116） | REQ-64 … REQ-59 | 5 个，全部未开工 | T01 |
 | DRW-0007 | M2 | rev3 | 已注册（账本 seq 127） | REQ-76 REQ-77 | 7 个，全部未开工 | T01 |
 | DRW-0008 | M2 | rev4 | 已注册（账本 seq 129） | REQ-82 … REQ-84 | 5 个，全部未开工 | T01 |

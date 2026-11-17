@@ -301,6 +301,17 @@ class PerTypeShapeTest(unittest.TestCase):
                 with self.assertRaises(LedgerError):
                     validate_payload(name, payload)
 
+    def test_missing_required_key_code_is_segment_tampered(self) -> None:
+        """W-02 负例要能证明声明的拒绝码，不只证明“抛了异常”。"""
+        for name, shape in sorted(SHAPES.items()):
+            with self.subTest(event_type=name):
+                payload = copy.deepcopy(GOOD[name])
+                del payload[_first_required(shape)]
+                with self.assertRaises(LedgerError) as caught:
+                    validate_payload(name, payload)
+                self.assertEqual(getattr(caught.exception, "code", None),
+                                 "E_SEGMENT_TAMPERED")
+
     def test_unknown_key_is_refused(self) -> None:
         for name in sorted(SHAPES):
             with self.subTest(event_type=name):

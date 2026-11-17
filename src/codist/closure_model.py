@@ -300,25 +300,38 @@ def _task_findings(
         if not _is_int(actual):
             findings.append(_gap("L1", subject, f"{subject} 未执行或执行失败（无退出码）"))
         elif actual == expect:
-            continue
-        elif expect != 0 and actual == 0:
-            pair = next((
-                other for other in evidence
-                if other is not item and _text(other.get("cmd")) == cmd
-                and other.get("expect_exit") == 0
-            ), None)
-            if pair is None:
+            expected_code = _text(item.get("expect_code"))
+            actual_code = _text(result.get("actual_code")) if isinstance(result, Mapping) else ""
+            if expected_code and actual_code != expected_code:
                 findings.append(_gap(
                     "L1", subject,
-                    f"{subject} 实际退出 {actual}，期望 {expect}；且本任务没有同命令的绿灯配对"))
+                    f"{subject} 的 stderr 首行码是 {actual_code!r}，声明 expect_code="
+                    f"{expected_code!r}；REQ-75 要求码也相等"))
+            continue
+        elif expect != 0 and actual == 0:
+            if _text(item.get("expect_code")):
+                findings.append(_gap(
+                    "L1", subject,
+                    f"{subject} 声明了 expect_code={_text(item.get('expect_code'))!r}，"
+                    f"但实际退出 {actual}（无拒绝码）；声明码的负例不能用红转绿配对跳过码校验"))
             else:
-                findings.append({
-                    "level": "L1", "gap": False, "red_control_flipped": True,
-                    "subject": subject, "expect": expect, "actual": actual,
-                    "pair_id": _text(pair.get("id")),
-                    "detail": (f"红转绿控制：修前 expect={expect}、修后实际 {actual}；"
-                               f"配对绿灯 {_text(pair.get('id'))}"),
-                })
+                pair = next((
+                    other for other in evidence
+                    if other is not item and _text(other.get("cmd")) == cmd
+                    and other.get("expect_exit") == 0
+                ), None)
+                if pair is None:
+                    findings.append(_gap(
+                        "L1", subject,
+                        f"{subject} 实际退出 {actual}，期望 {expect}；且本任务没有同命令的绿灯配对"))
+                else:
+                    findings.append({
+                        "level": "L1", "gap": False, "red_control_flipped": True,
+                        "subject": subject, "expect": expect, "actual": actual,
+                        "pair_id": _text(pair.get("id")),
+                        "detail": (f"红转绿控制：修前 expect={expect}、修后实际 {actual}；"
+                                   f"配对绿灯 {_text(pair.get('id'))}"),
+                    })
         else:
             findings.append(_gap(
                 "L1", subject, f"{subject} 实际退出 {actual}，期望 {expect}"))
@@ -358,6 +371,7 @@ def case_results(ac: Mapping[str, Any], result: Any) -> dict[str, Any]:
             "kind": "setup", "scope": "ac", "ac": ac_id,
             "id": f"{ac_id}/setup#{index + 1}", "cmd": cmd, "expect_exit": 0,
             "actual_exit": actual, "executed": _is_int(actual), "ok": ok,
+            "actual_code": executed.get("actual_code") if executed is not None else None,
             "output_sha256": executed.get("output_sha256") if executed is not None else None,
         })
         if not ok:
@@ -382,13 +396,20 @@ def case_results(ac: Mapping[str, Any], result: Any) -> dict[str, Any]:
         # “执行过”必须有真实退出码：自指跳过/超时/空命令的结果里 actual_exit 是 None，
         # 它们只是“收口拒绝执行”，不得记成 executed。
         ran = _is_int(actual)
-        ok = not blocked and ran and _is_int(expect) and actual == expect
+        expected_code = _text(case.get("expect_code"))
+        actual_code = _text(executed.get("actual_code")) if executed is not None else ""
+        code_ok = not expected_code or actual_code == expected_code
+        ok = not blocked and ran and _is_int(expect) and actual == expect and code_ok
         entries.append({
             "kind": "case", "scope": "ac", "ac": ac_id, "id": label, "cmd": cmd,
-            "expect_exit": expect, "actual_exit": actual,
+            "expect_exit": expect, "expect_code": case.get("expect_code"),
+            "actual_exit": actual, "actual_code":
+                executed.get("actual_code") if executed is not None else None,
             "executed": (not blocked) and ran, "ok": ok,
             "output_sha256": executed.get("output_sha256") if executed is not None else None,
         })
+        if not case.get("expect_code"):
+            entries[-1]["code_undeclared"] = True
         if blocked:
             unexecuted.append(name)
             continue
@@ -403,6 +424,12 @@ def case_results(ac: Mapping[str, Any], result: Any) -> dict[str, Any]:
             findings.append(_gap(
                 "L1", label,
                 f"case {name} 实际退出 {actual}，期望 {expect}；{ac_id} 不通过"))
+        else:
+            if expected_code and actual_code != expected_code:
+                findings.append(_gap(
+                    "L1", label,
+                    f"case {name} 的 stderr 首行码是 {actual_code!r}，声明 expect_code="
+                    f"{expected_code!r}；{ac_id} 不通过"))
 
     if blocked:
         findings.append(_gap(
@@ -687,6 +714,14 @@ def _ac_findings(
             findings.append(_gap("L1", ac_id, f"{ac_id} 未执行或执行失败（无退出码）"))
         elif actual != expect:
             findings.append(_gap("L1", ac_id, f"{ac_id} 实际退出 {actual}，期望 {expect}"))
+        else:
+            expected_code = _text(ac.get("expect_code"))
+            actual_code = _text(result.get("actual_code")) if isinstance(result, Mapping) else ""
+            if expected_code and actual_code != expected_code:
+                findings.append(_gap(
+                    "L1", ac_id,
+                    f"{ac_id} 的 stderr 首行码是 {actual_code!r}，声明 expect_code="
+                    f"{expected_code!r}；REQ-75 要求码也相等"))
     elif kind == "manual":
         if ac.get("manual_status") != "verified":
             findings.append(_gap(
@@ -740,10 +775,14 @@ def evidence_entries(
                 "kind": "command", "scope": "task", "drawing": task.get("drawing"),
                 "task": task.get("task"), "id": item.get("id"), "cmd": item.get("cmd"),
                 "expect_exit": item.get("expect_exit"),
+                "expect_code": item.get("expect_code"),
                 "actual_exit": result.get("actual_exit"),
+                "actual_code": result.get("actual_code"),
                 "output_sha256": result.get("output_sha256"),
                 "content_sha256": result.get("content_sha256"),
             }
+            if not item.get("expect_code"):
+                entry["code_undeclared"] = True
             if result.get("isolated"):
                 entry["isolated"] = True
                 entry["isolation_reason"] = "会改写真账本/生成物；在仓库副本上复跑"
@@ -772,10 +811,14 @@ def evidence_entries(
             entry = {
                 "kind": "command", "scope": "ac", "id": ac_id, "cmd": ac.get("cmd"),
                 "expect_exit": ac.get("expect_exit"),
+                "expect_code": ac.get("expect_code"),
                 "actual_exit": result.get("actual_exit"),
+                "actual_code": result.get("actual_code"),
                 "output_sha256": result.get("output_sha256"),
                 "content_sha256": result.get("content_sha256"),
             }
+            if not ac.get("expect_code"):
+                entry["code_undeclared"] = True
             if result.get("isolated"):
                 entry["isolated"] = True
                 entry["isolation_reason"] = "会改写真账本/生成物；在仓库副本上复跑"

@@ -20,7 +20,7 @@ import sys
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Callable, Sequence
+from typing import Any, Callable, Sequence
 
 from . import flow_model, ledger_store
 from .canonical import content_hash
@@ -452,6 +452,41 @@ def review_gate(root: str | Path, *, now: str | None = None) -> None:
     raise DispatchError("conflict", f"派工门拒绝：{detail}")
 
 
+def _drawing_closed_reason(
+    ledger: "ledger_store.Ledger", spec: DispatchSpec
+) -> str | None:
+    """REQ-73：已收口的图不得再派工（重开后恢复）。
+
+    只看本图 ``drawing.closed`` / ``drawing.reopened`` 的先后；没有收口事件就不拦。
+    事件读取失败按 ``DispatchError`` 向上抛，不把“读不到”当成“未收口”。
+    """
+    drawing_id, _task = _dispatch_target(spec.target)
+    if not drawing_id:
+        return None
+    closed: dict[str, Any] | None = None
+    reopened: dict[str, Any] | None = None
+    for event in ledger.verified_events():
+        if not isinstance(event, dict):
+            continue
+        payload = event.get("payload")
+        if not isinstance(payload, dict) or payload.get("drawing_id") != drawing_id:
+            continue
+        if event.get("type") == "drawing.closed":
+            closed = event
+        elif event.get("type") == "drawing.reopened":
+            reopened = event
+    if closed is None:
+        return None
+    if reopened is not None and isinstance(reopened.get("seq"), int) and isinstance(
+        closed.get("seq"), int
+    ) and reopened["seq"] >= closed["seq"]:
+        return None
+    return (
+        f"E_SCOPE_FROZEN: {drawing_id} 已收口（seq {closed.get('seq')}）；"
+        "收口后不得再派工，要改先走 drawing.reopened 授权重开"
+    )
+
+
 def once(
     root: str | Path,
     *,
@@ -474,6 +509,10 @@ def once(
     existing = _check_existing(store, spec)
     if existing is not None:
         return existing
+    # REQ-73：已收口的图不得再派工；拦在 runner 与 requested 之前。
+    closed_reason = _drawing_closed_reason(store, spec)
+    if closed_reason is not None:
+        raise DispatchError("conflict", closed_reason)
     started = clock()
     # 派工门在 runner 之前判：P0/P1 未清时既不跑命令，也不写 requested。
     # 用 requested.at 同一个时点判豁免到期（不多消耗一次时钟调用）。

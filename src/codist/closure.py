@@ -189,6 +189,7 @@ def _l1_inputs(
                     "id": evidence_id,
                     "cmd": run.get("cmd") if run else None,
                     "expect_exit": run.get("expect_exit") if run else None,
+                    "expect_code": run.get("expect_code") if run else None,
                 })
             tasks.append({"drawing": block.get("drawing_id"),
                           "task": task.get("task_id"), "evidence": evidence,
@@ -208,7 +209,8 @@ def _l1_inputs(
             item.update({key: entry.get(key)
                          for key in ("owner", "due_milestone", "destination")})
         elif item["kind"] == "command":
-            item.update({"cmd": verify.get("cmd"), "expect_exit": verify.get("expect_exit")})
+            item.update({"cmd": verify.get("cmd"), "expect_exit": verify.get("expect_exit"),
+                         "expect_code": verify.get("expect_code")})
         elif item["kind"] == "cases":
             # REQ-116：声明原样带进 L1（按声明顺序），执行事实由 ``_run_cases`` 收集。
             setup = verify.get("setup")
@@ -217,7 +219,8 @@ def _l1_inputs(
             cases = verify.get("cases")
             item["cases"] = [
                 {"id": case.get("id"), "cmd": case.get("cmd"),
-                 "expect_exit": case.get("expect_exit")}
+                 "expect_exit": case.get("expect_exit"),
+                 "expect_code": case.get("expect_code")}
                 for case in (cases if isinstance(cases, list) else [])
                 if isinstance(case, Mapping)
             ]
@@ -665,6 +668,16 @@ def _output_shas(stdout: bytes, stderr: bytes, root: Path) -> tuple[str, str]:
     return sha256_hex(stable.encode("utf-8")), sha256_hex(content.encode("utf-8"))
 
 
+def _stderr_code(raw: bytes) -> str | None:
+    """REQ-75：stderr 首行的拒绝码（``E_*`` / ``W_*``，冒号前）；没有就是 ``None``。"""
+    line = (raw.decode("utf-8", "replace").replace("\r\n", "\n").split("\n") or [""])[0].strip()
+    code, separator, _detail = line.partition(":")
+    code = code.strip()
+    if separator and code.startswith(("E_", "W_")):
+        return code
+    return None
+
+
 def _run_command(item: Mapping[str, Any], root: Path, state: dict[str, Any],
                  cache: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
     cmd = item.get("cmd")
@@ -673,7 +686,7 @@ def _run_command(item: Mapping[str, Any], root: Path, state: dict[str, Any],
         return cache[key]
     argv = _argv(cmd)
     if argv is None:
-        return {"actual_exit": None, "output_sha256": None,
+        return {"actual_exit": None, "output_sha256": None, "actual_code": None,
                 "content_sha256": None, "error": "命令为空"}
     if _is_self_closure_run(argv, root):
         # 证据里再跑**本次收口的根**不是“另一条证据”，而是把整份收口证据重跑一遍
@@ -682,7 +695,7 @@ def _run_command(item: Mapping[str, Any], root: Path, state: dict[str, Any],
         # 不是通过（旧规则按名字跳过并记 actual_exit=0，等于把没跑伪装成跑过，
         # codex P1）。``--root`` 指向夹具根的命令不是自指，照常执行并按退出码判定。
         result = {"actual_exit": None, "isolated": False, "self_skipped": True,
-                  "output_sha256": None, "content_sha256": None}
+                  "output_sha256": None, "actual_code": None, "content_sha256": None}
         if cache is not None and key is not None:
             cache[key] = result
         return result
@@ -703,16 +716,19 @@ def _run_command(item: Mapping[str, Any], root: Path, state: dict[str, Any],
             stdout_bytes, stderr_bytes = out.read(), err.read()
             stable, content = _output_shas(stdout_bytes, stderr_bytes, run_root)
             result = {"actual_exit": done.returncode, "isolated": isolated,
-                      "output_sha256": stable, "content_sha256": content}
+                      "output_sha256": stable, "content_sha256": content,
+                      "actual_code": _stderr_code(stderr_bytes)}
         except subprocess.TimeoutExpired:
             out.seek(0)
             err.seek(0)
-            stable, content = _output_shas(out.read(), err.read(), run_root)
+            stderr_bytes = err.read()
+            stable, content = _output_shas(out.read(), stderr_bytes, run_root)
             result = {"actual_exit": None, "isolated": isolated, "timeout": True,
-                      "output_sha256": stable, "content_sha256": content}
+                      "output_sha256": stable, "content_sha256": content,
+                      "actual_code": _stderr_code(stderr_bytes)}
         except OSError as exc:
             result = {"actual_exit": None, "output_sha256": None, "content_sha256": None,
-                      "isolated": isolated, "error": str(exc)}
+                      "isolated": isolated, "error": str(exc), "actual_code": None}
     if cache is not None and key is not None:
         cache[key] = result
     return result
@@ -743,6 +759,7 @@ def _run_cases(ac: Mapping[str, Any], root: Path, state: dict[str, Any]) -> dict
     for cmd in ac.get("setup") or []:
         result = _run_command({"cmd": cmd}, root, state)
         setup_results.append({"cmd": cmd, "actual_exit": result.get("actual_exit"),
+                              "actual_code": result.get("actual_code"),
                               "output_sha256": result.get("output_sha256")})
         if result.get("actual_exit") != 0:
             blocked = True
@@ -755,6 +772,7 @@ def _run_cases(ac: Mapping[str, Any], root: Path, state: dict[str, Any]) -> dict
                 continue
             result = _run_command({"cmd": case.get("cmd")}, root, state)
             case_results[case_id] = {"actual_exit": result.get("actual_exit"),
+                                     "actual_code": result.get("actual_code"),
                                      "output_sha256": result.get("output_sha256")}
     return {"setup": setup_results, "cases": case_results, "setup_failed": blocked}
 

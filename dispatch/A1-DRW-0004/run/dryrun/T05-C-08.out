@@ -1,0 +1,8 @@
+cmd: {python} -m unittest tests.test_drawing_lifecycle
+exit: 0
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.182s
+
+OK
+

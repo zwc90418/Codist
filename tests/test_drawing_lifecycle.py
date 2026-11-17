@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from codist import drawing
+from codist import dispatch, drawing
 from codist.declarations import drawing_hash
 from codist.ledger_store import Ledger
 
@@ -59,6 +59,57 @@ class LifecycleTest(unittest.TestCase):
                               "drawing_hash": drawing_hash(block)}}
         self.assertFalse(drawing.drawing_closed(block, [closed, replay]))
         self.assertFalse(drawing.drawing_closed({"drawing_id": "DRW-0004"}, []))
+
+
+    def test_closed_drawing_rejects_dispatch_before_runner(self) -> None:
+        """AC-92：收口后的图再被派工 → 拒，runner 不执行、不写 dispatch.requested。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            register(root, BLOCK)
+            drawing.close_drawing(BLOCK, root, reason="完成", capability_ref="op@1#x")
+            spec = dispatch.DispatchSpec(
+                dispatch_id="D-1",
+                kind="worker",
+                target="DRW-0004/T03",
+                runner=dispatch.Runner("local", "test", "test"),
+                timeout_s=60,
+                prompt_path="dispatch/A1-DRW-0004/prompt.md",
+                prompt_sha256="0" * 64,
+            )
+            called: list[int] = []
+
+            def runner(_spec, _root):
+                called.append(1)
+                return dispatch.RawResult(0, "")
+
+            with self.assertRaises(dispatch.DispatchError) as caught:
+                dispatch.once(root, spec=spec, runner=runner)
+            self.assertIn("E_SCOPE_FROZEN", str(caught.exception))
+            self.assertEqual(called, [], "收口后 runner 不得执行")
+            types = [event["type"] for event in Ledger(root).verified_events()]
+            self.assertNotIn("dispatch.requested", types)
+
+
+    def test_legacy_accepted_without_drawing_id_allows_close(self) -> None:
+        """F-09：旧格式 task.accepted 没有 drawing_id，与进度视图同口径算受理。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            block = {
+                "drawing_id": "DRW-0004",
+                "revision": 1,
+                "tasks": [{"task_id": "T05", "kind": "integration"}],
+            }
+            register(root, block)
+            Ledger(root).append(
+                "task.accepted",
+                {"role": "supervisor", "id": "codist.supervisor"},
+                {"kind": "task", "id": "T05"},
+                {"task_id": "T05"},
+            )
+            closed = drawing.close_drawing(
+                block, root, reason="完成", capability_ref="op@1#x"
+            )
+            self.assertEqual(closed["payload"]["drawing_id"], "DRW-0004")
 
 
 if __name__ == "__main__":

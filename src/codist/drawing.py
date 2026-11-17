@@ -1567,6 +1567,35 @@ def _latest_validated_revision(
     return max(revisions) if revisions else None
 
 
+def _closing_task_id(block: dict[str, Any]) -> str | None:
+    """本图的收口任务：最后一个 integration，否则最后一个任务。"""
+    tasks = [
+        task for task in (block.get("tasks") if isinstance(block.get("tasks"), list) else [])
+        if is_dict(task) and is_str(task.get("task_id"))
+    ]
+    if not tasks:
+        return None
+    integrations = [task for task in tasks if task.get("kind") == "integration"]
+    return (integrations[-1] if integrations else tasks[-1]).get("task_id")
+
+
+def _task_is_accepted(
+    events: Iterable[dict[str, Any]], drawing_id: str, task_id: str
+) -> bool:
+    """账本里是否有该图该任务的 ``task.accepted``（object.id 或 payload.drawing_id 归属）。"""
+    for event in events:
+        if not is_dict(event) or event.get("type") != "task.accepted":
+            continue
+        payload = event.get("payload")
+        if not is_dict(payload) or payload.get("task_id") != task_id:
+            continue
+        # 与 plan_model.task_state 同一口径：旧格式缺 drawing_id 时按全局受理，
+        # 不能同一条合法事件在进度视图算 accepted、在收口门算未受理。
+        if payload.get("drawing_id") in (None, drawing_id):
+            return True
+    return False
+
+
 def close_drawing(
     block: dict[str, Any],
     root: str | Path = ".",
@@ -1597,6 +1626,12 @@ def close_drawing(
         latest = _latest_validated_revision(events, drawing_id)
         if latest is not None and revision != latest:
             raise DrawingStateError(f"只能收口最新已注册的 rev{latest}，不是 rev{revision}")
+        closing = _closing_task_id(block)
+        if closing is not None and not _task_is_accepted(events, drawing_id, closing):
+            raise DrawingStateError(
+                f"收口任务 {closing} 尚未受理；先完成并落 task.accepted，"
+                "再写 drawing.closed 与写权去向"
+            )
         state = reopen_state(block, events)
         if state.closed and not state.reopened:
             if state.closed_revision == revision:

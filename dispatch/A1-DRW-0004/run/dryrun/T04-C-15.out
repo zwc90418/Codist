@@ -1,0 +1,8 @@
+cmd: {python} -m unittest tests.test_cli_exit.CliExitTest.test_half_ledger_commands_have_coded_refusal
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 51.478s
+
+OK
+

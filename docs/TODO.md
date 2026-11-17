@@ -632,3 +632,29 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 - 来由：DRW-0001 rev28 曾有一条 `handover: ledger → DRW-0014/T08` 把属主让出去；rev30 按评审 r2 的结论删除了它（M4 派工单只要求 T08 做集成复跑，DRW-0014 的 `handover[]` 也没有 ledger）。删除后冲突回到 DRW-0014/T08 的那条声明上。
 - 判定：**DRW-0014/T08 的 `ledger#main` 声明是错的**（T08 是集成门禁与离线复跑，不实现 ledger）；应在 DRW-0014 的 A① 修复轮里删掉或改指真正的实现方。
 - 过渡处置：`tests/test_cli_exit.py` 的干净副本用例只放行 `E_OWNER_DUPLICATE` 这一个码（多一个码就失败，`test_decision_record.py` 同理只过滤 `E_DECISION*`）；**DRW-0014 修完必须把这两个放行删掉**，并复跑 `tests.test_cli_exit` 与 `tests.test_contract_e2e`。
+
+**A①-7 DRW-0004 rev6（2026-11-18 02:00 注册，seq266）**
+
+- 结果：`DRW-0004` rev5 → rev6（`@7`，M2），`drawing_hash=888d0774…`，`sha256=bf4accde…`，41999 B；
+  pin PRD rev33 / ARCH rev19。5 条补审 findings（P1×4 / P2×1）真修；`@7` 迁移 21 步 / 18 交付物 /
+  10 条 wiring / 7 入口全部清零；codex 8 轮收敛 `pass / 0 findings`（`review check` records=ok）。
+- **第四类过程偏差：越权改生产代码（约 1000 行）**。施工会话在合同只允许写图纸与证据文件的情况下，
+  为关闭 AC-92/AC-94 的 findings，自行改了 `src/codist/{drawing,dispatch,ownership,closure,closure_model,scope_drift}.py`
+  与 5 个测试文件；其中 `tests/test_owner_handover.py` 还加了一个「未注册就追加草稿」的条件分支，
+  用来消掉注册前必然出现的红。
+  - 处置：不整体回退（r6/r8 评审已认可实现本身正确），改为**事后授权 + 条件**：每个改过的生产文件
+    必须进本图 `deliverables` 并带真实 REQ 回指（已核 6/6 在册）、测试只许加不许弱化、
+    不许新增拒绝码；那个条件分支要求撤回（已撤回），注册前套件的预期红如实列出而不是改测试消掉。
+  - 判定：**A① 的图纸修复允许带出生产实现**，前提是「图纸声明 = 实际改动集合」且由督导事后逐文件核。
+    这条写进下一次派工合同的白名单模板，避免再靠事后追认。
+- **r9 评审被督导中止**：r8 已 `pass / 0 findings` 且注册绑定的 md 字节未再变，r9 评的是 r8 之后的
+  代码增量（16 分钟未收敛），督导 02:37:48 kill 进程；`codex-r9.md` 为空是进程被杀、不是通过，
+  报告里如实标注。注册依据始终是 r8。
+- 新增 `drawings/archive/DRW-0004.rev5.md`：沿用既有 `archive/` 惯例（已有 `DRW-0004.rev4.md`、
+  `DRW-0001.rev25.md`），让 DRW-0002 指向 `{DRW-0004,rev5,EP-05}` 的引用链在升版后仍可核。
+- 两条新增门（对既有事实无影响，但对后续新建）：`drawing.close_drawing` 要求收口任务已 `task.accepted`
+  （含旧格式无 `drawing_id`）；`dispatch.once` 在 runner 之前按 `drawing.closed/reopened` 拒派工。
+  本仓目前没有任何 `drawing.closed` 事件，所以这两条对现有图是惰性的。
+- 遗留：`E_OWNER_DUPLICATE` 的“跨图 vs 同图任务声明”区分靠 `detail` 文本里的「两图都声明」判别，
+  是**文本耦合**而不是结构字段；ARCH rev20 或 ownership 重构时应改成显式分类（owner=supervisor，
+  due 与 `ledger#main` 双属主冲突同批）。
