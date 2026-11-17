@@ -1,0 +1,80 @@
+﻿[
+  {
+    "code": "E_DRY_RUN_OPEN",
+    "severity": "block",
+    "path": "dispatch\\DRW-0011\\dry-run.md",
+    "message": "干跑记录不是这一稿（既没有本块 revision，也没有 drawing_hash 前 8 位）"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/tasks/0/traces/prd",
+    "message": "traces.prd 必须与顶层 prd 完全一致（PRD-0001 rev33）"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/tasks/1/traces/prd",
+    "message": "traces.prd 必须与顶层 prd 完全一致（PRD-0001 rev33）"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/tasks/2/traces/prd",
+    "message": "traces.prd 必须与顶层 prd 完全一致（PRD-0001 rev33）"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/tasks/3/traces/prd",
+    "message": "traces.prd 必须与顶层 prd 完全一致（PRD-0001 rev33）"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/tasks/4/traces/prd",
+    "message": "traces.prd 必须与顶层 prd 完全一致（PRD-0001 rev33）"
+  },
+  {
+    "code": "E_TYPE_MISMATCH",
+    "severity": "block",
+    "path": "/tasks/2/deliverables/3/kind",
+    "message": "kind 只能是 api / type / schema / command / artifact / receipt"
+  },
+  {
+    "code": "E_TYPE_MISMATCH",
+    "severity": "block",
+    "path": "/tasks/3/deliverables/3/kind",
+    "message": "kind 只能是 api / type / schema / command / artifact / receipt"
+  },
+  {
+    "code": "E_PLACEHOLDER_MISSING",
+    "severity": "block",
+    "path": "/",
+    "message": "DRW-0011 rev2 既没有占位（DRW-0011.rev2.placeholder.json）也没有评审记录（DRW-0011.rev2.review.json）：注册前必须落一条"
+  },
+  {
+    "code": "E_STEP_CONSUMES_BEFORE_PRODUCE",
+    "severity": "block",
+    "path": "/tasks/0/steps/0/run/cmd",
+    "message": "任务 T01 的步骤 1消费本任务自己生产的 test:tests.test_flow_model：没有早于消费步骤的 produces[].step 证据；先生产再消费，或把该产物交给上游任务生产"
+  },
+  {
+    "code": "E_STEP_CONSUMES_BEFORE_PRODUCE",
+    "severity": "block",
+    "path": "/tasks/1/steps/0/run/cmd",
+    "message": "任务 T02 的步骤 1消费本任务自己生产的 test:tests.test_flow_ladder：没有早于消费步骤的 produces[].step 证据；先生产再消费，或把该产物交给上游任务生产"
+  },
+  {
+    "code": "E_STEP_CONSUMES_BEFORE_PRODUCE",
+    "severity": "block",
+    "path": "/tasks/2/steps/0/run/cmd",
+    "message": "任务 T03 的步骤 1消费本任务自己生产的 test:tests.test_dispatch_events：没有早于消费步骤的 produces[].step 证据；先生产再消费，或把该产物交给上游任务生产"
+  },
+  {
+    "code": "E_STEP_CONSUMES_BEFORE_PRODUCE",
+    "severity": "block",
+    "path": "/tasks/3/steps/0/run/cmd",
+    "message": "任务 T04 的步骤 1消费本任务自己生产的 test:tests.test_note_inbox：没有早于消费步骤的 produces[].step 证据；先生产再消费，或把该产物交给上游任务生产"
+  }
+]

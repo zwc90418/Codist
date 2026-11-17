@@ -313,6 +313,7 @@ class IntegrationTest(_PinRoot):
             "DRW-0001": "codist/drawing@7",
             "DRW-0002": "codist/drawing@7",
             "DRW-0003": "codist/drawing@7",
+            "DRW-0004": "codist/drawing@7",
         }
         for drawing_id in (
             "DRW-0001", "DRW-0002", "DRW-0003", "DRW-0004", "DRW-0005",

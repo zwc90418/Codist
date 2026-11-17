@@ -658,3 +658,29 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 - 遗留：`E_OWNER_DUPLICATE` 的“跨图 vs 同图任务声明”区分靠 `detail` 文本里的「两图都声明」判别，
   是**文本耦合**而不是结构字段；ARCH rev20 或 ownership 重构时应改成显式分类（owner=supervisor，
   due 与 `ledger#main` 双属主冲突同批）。
+
+**A①-8 DRW-0011 rev2（2026-11-18 03:33 注册，seq268）**
+
+- 结果：`DRW-0011` rev1 → rev2（`@7`，M3），`drawing_hash=1d8be3fe…`，`sha256=41d79462…`，48542 B；
+  pin PRD rev33 / ARCH rev19。5 条补审 findings（P1×2 / P2×3）真修；`@7` 的 118 条探针 finding 分 4 批清零；
+  codex r1 `pass-with-notes` → r2 `pass`（0/0/0）。两张不可达入口不再存在。
+- 两条**注册事实带来的测试基线更新**（都不是放宽断言，而是世界变了）：
+  1. `tests/test_contract_e2e.py::test_first_line_matches_entrypoint`：EP-02 的
+     `historical: 2 张已收口图不追溯` → `1 张`，并把 DRW-0011 从 historical 名单断言里移出
+     （rev2 钉 rev33 后它不再算历史图）。这条由**督导**在施工会话卡在自跑套件时改的。
+  2. `tests/test_review_record.py::test_real_root_with_real_record_has_zero_findings`：该用例复刻
+     「PRD rev17 当时的世界」（只拷 pin ≤ rev17 的图），DRW-0011 升 rev2 后从那个世界消失 →
+     REQ-80 的中间能力 `codist.dispatch`/`flow_model`/`note` 没有生产者。修法是新增
+     `drawings/archive/DRW-0011.rev1.md`（rev1 逐字节快照）并在用例里把 rev1 写回临时根。
+     这是补回历史世界，不是放宽判据。
+- **抢锁噪声**：一次全量套件里 `test_plan_check_is_green` 与 `test_milestone_not_ready_is_coded`
+  以 `E_LEDGER_BUSY` 失败——同一个工作区里施工会话正在跑自己的套件。教训：**督导与 worker 不许
+  同时跑全量套件**，抢锁失败不是回归，重跑即绿。
+- **登记缺口（不是 finding）**：`E_FLOW_DEAD_END`/`E_BLOCK_CODE_INVALID` 是 `flow_model` 的真实拒绝码，
+  但不在 `code_registry.KNOWN_REJECT_CODES`；`note.py` 没有 E_* 码表。本轮 6 条负例用行为命令证明边、
+  `error_code` 取已登记同义码、真码写进 `negative_case`。**待办**：把 flow/note 码表并入
+  `code_registry`（owner=supervisor，随 ARCH rev20 那批一起做），否则下一张图的负例还会遇到同一处妥协。
+- 施工会话产出：`dispatch/A1-DRW-0011/{prompt.md,report.md,receipt.md,codex-r1..r2.md,run/}`。
+- 同一夜 A①-7 会话（DRW-0004）在提交后仍自行起了 r10/r11/r12/r13 四轮评审并改了已提交的报告；
+  督导 kill 进程、把 `report.md`/`receipt.md`/`codex-r9.md` 恢复到提交状态、删除 r10–r13 产物。
+  教训：**施工会话的“停止令”必须在它空闲时发**，忙碌中的会话会把消息排到下一轮继续干活。

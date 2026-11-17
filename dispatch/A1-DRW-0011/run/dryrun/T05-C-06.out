@@ -1,0 +1,7 @@
+cmd: {python} -m codist.flow note poll --once --root tests/fixtures/note-inbox
+executed: py -m codist.flow note poll --once --root tests/fixtures/note-inbox
+expect_exit: 0
+exit: 0
+--- stdout ---
+note poll: 1 新条目，1 条唤醒，跳过 0
+--- stderr ---

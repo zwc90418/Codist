@@ -275,6 +275,11 @@ class ReviewRecordShapeTest(unittest.TestCase):
             # 记录绑定 rev17；只保留 pin 的 prd.rev <= 17 的图（DRW-0014 起都是之后的世界）。
             shutil.copytree(ROOT / "drawings", root / "drawings",
                             ignore=_ignore_drawings_after_rev17)
+            archived = ROOT / "drawings" / "archive" / "DRW-0011.rev1.md"
+            if archived.is_file():
+                # A① 把 DRW-0011 升到 rev2 钉 rev33 后，rev17 的世界要用 rev1 快照复原，
+                # 否则 REQ-80 的中间能力 codist.dispatch/flow_model/note 在那个世界里没有生产者。
+                shutil.copyfile(archived, root / "drawings" / "DRW-0011.md")
             (root / "docs").mkdir()
             machine = _prd()
             (root / "prd" / "PRD-0001.md").write_text(

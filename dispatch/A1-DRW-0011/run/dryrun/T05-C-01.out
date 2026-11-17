@@ -1,0 +1,11 @@
+cmd: {python} -m unittest tests.test_flow_integration
+executed: py -m unittest tests.test_flow_integration
+expect_exit: 0
+exit: 0
+--- stdout ---
+--- stderr ---
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.231s
+
+OK

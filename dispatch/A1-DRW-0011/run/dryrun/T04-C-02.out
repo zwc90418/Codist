@@ -1,0 +1,7 @@
+cmd: {python} -m codist.flow note post --affects-current --root tests/fixtures/note-inbox
+executed: py -m codist.flow note post --affects-current --root tests/fixtures/note-inbox
+expect_exit: 0
+exit: 0
+--- stdout ---
+note: posted affects_current=true
+--- stderr ---

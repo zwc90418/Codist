@@ -1,0 +1,7 @@
+cmd: {python} -m codist.flow dispatch --once --root dispatch/A1-DRW-0011/neg/closed-drawing
+expect_exit: 2
+error_code: E_SCOPE_FROZEN
+exit: 2
+--- stdout ---
+--- stderr ---
+dispatch conflict: E_SCOPE_FROZEN: DRW-9999 已收口（seq 1）；收口后不得再派工，要改先走 drawing.reopened 授权重开

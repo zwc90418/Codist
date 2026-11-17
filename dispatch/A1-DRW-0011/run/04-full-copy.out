@@ -1,0 +1,6 @@
+copy: C:\Users\cui\AppData\Local\Temp\codist-drw11-full
+cmd: {python} -m codist.drawing check --stage full drawings/DRW-0011.md --json
+exit: 0
+--- stdout ---
+[]
+--- stderr ---

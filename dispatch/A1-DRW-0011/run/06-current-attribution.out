@@ -1,0 +1,132 @@
+﻿py : test_real_root_with_real_record_has_zero_findings 
+(tests.test_review_record.ReviewRecordShapeTest.test_real_root_with_real_record_has_zero_findings)
+所在位置 行:1 字符: 1100
++ ... drawings_are_not_backscanned'); py -m unittest -v @names 2>&1 | Out-F ...
++                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_real_root_..._zero_findings):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+真实记录 + 它绑定的那一版 PRD（rev17）跑全链：0 finding、机器 8/8、pending 为空。 ... ERROR
+test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) ... ok
+test_infrastructure_claim_must_be_produced_by_that_task (tests.test_code_capability_trace.BaselineMatchesEnumerationTes
+t.test_infrastructure_claim_must_be_produced_by_that_task) ... FAIL
+test_registered_drawing_infrastructure_claim_counts 
+(tests.test_code_capability_trace.RepoLevelRatchetTest.test_registered_drawing_infrastructure_claim_counts) ... FAIL
+test_first_line_matches_entrypoint 
+(tests.test_contract_e2e.EightEntrypointsE2ETest.test_first_line_matches_entrypoint) ... FAIL
+test_plan_check_is_green (tests.test_contract_e2e.RealRepoE2ETest.test_plan_check_is_green) ... ok
+test_registered_drawings_stay_clean (tests.test_drawing_arch_pin.IntegrationTest.test_registered_drawings_stay_clean) 
+... ok
+test_candidates_write_nothing_and_are_deterministic 
+(tests.test_impact_prd_readonly.ReadonlyTest.test_candidates_write_nothing_and_are_deterministic) ... FAIL
+test_ep07_impact_prd_candidates (tests.test_m5_integration.SevenEntrypointsTest.test_ep07_impact_prd_candidates) ... 
+FAIL
+test_latest_registered_drawings_are_not_backscanned 
+(tests.test_m5b_checks.Legacy.test_latest_registered_drawings_are_not_backscanned) ... FAIL
+
+======================================================================
+ERROR: test_real_root_with_real_record_has_zero_findings 
+(tests.test_review_record.ReviewRecordShapeTest.test_real_root_with_real_record_has_zero_findings)
+真实记录 + 它绑定的那一版 PRD（rev17）跑全链：0 finding、机器 8/8、pending 为空。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_record.py", line 290, in test_real_root_with_real_record_has_zero_findings
+    report = run_chain(root, REVIEW_JSON)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\evaluate.py", line 557, in run_chain
+    raise InputError(f"评审记录不合法（{detail}）")
+codist.evaluate.InputError: 评审记录不合法（E_DELIVERABLE_NO_REQ /capabilities/0: REQ-80：中间能力 codist.dispatch 无人生产，也未出现在任何图的 
+produces[] 或 infrastructure 里；E_DELIVERABLE_NO_REQ /capabilities/1: REQ-80：中间能力 codist.flow_model 无人生产，也未出现在任何图的 
+produces[] 或 infrastructure 里；E_DELIVERABLE_NO_REQ /capabilities/2: REQ-80：中间能力 codist.note 无人生产，也未出现在任何图的 produces[] 
+或 infrastructure 里）
+
+======================================================================
+FAIL: test_infrastructure_claim_must_be_produced_by_that_task (tests.test_code_capability_trace.BaselineMatchesEnumerat
+ionTest.test_infrastructure_claim_must_be_produced_by_that_task)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_code_capability_trace.py", line 125, in 
+test_infrastructure_claim_must_be_produced_by_that_task
+    self.assertEqual(capability_claim_issues(ok, _prd(), drawings), [])
+AssertionError: Lists differ: [{'code': 'E_DELIVERABLE_NO_REQ', 'path': [119 chars]图纸'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_DELIVERABLE_NO_REQ', 'path': '/items/0/claimed_by', 'message': 'REQ-63：codist.flow_model 的 claimed_by 
+infrastructure:DRW-0011/T01 指向的 DRW-0011 不是已注册图纸'}
+
++ []
+- [{'code': 'E_DELIVERABLE_NO_REQ',
+-   'message': 'REQ-63：codist.flow_model 的 claimed_by '
+-              'infrastructure:DRW-0011/T01 指向的 DRW-0011 不是已注册图纸',
+-   'path': '/items/0/claimed_by'}]
+
+======================================================================
+FAIL: test_registered_drawing_infrastructure_claim_counts 
+(tests.test_code_capability_trace.RepoLevelRatchetTest.test_registered_drawing_infrastructure_claim_counts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_code_capability_trace.py", line 170, in 
+test_registered_drawing_infrastructure_claim_counts
+    self.assertEqual(
+AssertionError: Lists differ: [{'code': 'E_DELIVERABLE_NO_REQ', 'path': [115 chars]re'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_DELIVERABLE_NO_REQ', 'path': '/capability/codist.flow_model', 'message': 'REQ-63：新增能力 codist.flow_model 没有 
+REQ/AC 认领，也没有任何已注册图把它登记成 infrastructure'}
+
++ []
+- [{'code': 'E_DELIVERABLE_NO_REQ',
+-   'message': 'REQ-63：新增能力 codist.flow_model 没有 REQ/AC 认领，也没有任何已注册图把它登记成 '
+-              'infrastructure',
+-   'path': '/capability/codist.flow_model'}]
+
+======================================================================
+FAIL: test_first_line_matches_entrypoint 
+(tests.test_contract_e2e.EightEntrypointsE2ETest.test_first_line_matches_entrypoint)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_contract_e2e.py", line 288, in test_first_line_matches_entrypoint
+    self.assertIn("historical: 2 张已收口图不追溯", ep02.stdout)
+AssertionError: 'historical: 2 张已收口图不追溯' not found in 'pass\nhistorical: 1 张已收口图不追溯（REQ-37 / A5 D4）\n  DRW-0015 rev2 钉 
+PRD-0001 rev22（最新 rev33） milestone=M5 closure=milestone.closed changed=REQ-103、REQ-32\n'
+
+======================================================================
+FAIL: test_candidates_write_nothing_and_are_deterministic 
+(tests.test_impact_prd_readonly.ReadonlyTest.test_candidates_write_nothing_and_are_deterministic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_impact_prd_readonly.py", line 55, in test_candidates_write_nothing_and_are_deterministic
+    self.assertEqual(code, 0)
+AssertionError: 2 != 0
+
+======================================================================
+FAIL: test_ep07_impact_prd_candidates (tests.test_m5_integration.SevenEntrypointsTest.test_ep07_impact_prd_candidates)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_m5_integration.py", line 106, in test_ep07_impact_prd_candidates
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : PRD 候选集：requirements=0 acceptance=0
+  requirements: added=[] removed=[] changed=[]
+  acceptance: added=[] removed=[] changed=[]
+  drawings: []
+  modules: []
+  components: []
+两版 PRD 的 REQ/AC 无变化
+E_IMPACT_PRD_DRAWING drawings/DRW-0011.md: DRW-0011 的正文 revision/drawing_hash 与 registry 不一致：候选集不能拿漂移后的 scope 计算
+
+
+======================================================================
+FAIL: test_latest_registered_drawings_are_not_backscanned 
+(tests.test_m5b_checks.Legacy.test_latest_registered_drawings_are_not_backscanned)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_m5b_checks.py", line 1680, in test_latest_registered_drawings_are_not_backscanned
+    self.assertEqual(block.get("revision"), latest[drawing_id])
+AssertionError: 2 != 1
+
+----------------------------------------------------------------------
+Ran 10 tests in 56.062s
+
+FAILED (failures=6, errors=1)

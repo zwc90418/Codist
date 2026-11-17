@@ -1,0 +1,145 @@
+[
+  {
+    "id": "W-01",
+    "cmd": "{python} -m codist.flow check --dead-ends --bogus",
+    "expect_exit": 2,
+    "exit": 2,
+    "matches": true,
+    "error_code": "E_USAGE",
+    "code_in_output": true,
+    "stdout_tail": "",
+    "stderr_tail": "E_USAGE: unrecognized arguments: --bogus"
+  },
+  {
+    "id": "W-02",
+    "cmd": "{python} -m unittest tests.test_flow_ladder.FlowCliFailureTest.test_dead_ends_failure_exits_two_with_code_and_detail",
+    "expect_exit": 0,
+    "exit": 0,
+    "matches": true,
+    "error_code": "E_USAGE",
+    "code_in_output": false,
+    "stdout_tail": "",
+    "stderr_tail": "----------------------------------------------------------------------\nRan 1 test in 0.001s\n\nOK"
+  },
+  {
+    "id": "W-03",
+    "cmd": "{python} -m unittest tests.test_flow_model.StateMachineTest.test_duplicate_state_is_detected",
+    "expect_exit": 0,
+    "exit": 0,
+    "matches": true,
+    "error_code": "E_USAGE",
+    "code_in_output": false,
+    "stdout_tail": "",
+    "stderr_tail": "----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK"
+  },
+  {
+    "id": "W-04",
+    "cmd": "{python} -m codist.flow check --ladder --bogus",
+    "expect_exit": 2,
+    "exit": 2,
+    "matches": true,
+    "error_code": "E_USAGE",
+    "code_in_output": true,
+    "stdout_tail": "",
+    "stderr_tail": "E_USAGE: unrecognized arguments: --bogus"
+  },
+  {
+    "id": "W-05",
+    "cmd": "{python} -m unittest tests.test_flow_ladder.FlowCliFailureTest.test_ladder_failure_json_exits_two_and_keeps_machine_shape",
+    "expect_exit": 0,
+    "exit": 0,
+    "matches": true,
+    "error_code": "E_USAGE",
+    "code_in_output": false,
+    "stdout_tail": "",
+    "stderr_tail": "----------------------------------------------------------------------\nRan 1 test in 0.001s\n\nOK"
+  },
+  {
+    "id": "W-06",
+    "cmd": "{python} -m unittest tests.test_flow_model.LadderInjectionTest.test_missing_code_is_rejected",
+    "expect_exit": 0,
+    "exit": 0,
+    "matches": true,
+    "error_code": "E_USAGE",
+    "code_in_output": false,
+    "stdout_tail": "",
+    "stderr_tail": "----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK"
+  },
+  {
+    "id": "W-07",
+    "cmd": "{python} -m codist.flow dispatch --bogus",
+    "expect_exit": 2,
+    "exit": 2,
+    "matches": true,
+    "error_code": "E_USAGE",
+    "code_in_output": true,
+    "stdout_tail": "",
+    "stderr_tail": "E_USAGE: the following arguments are required: --once"
+  },
+  {
+    "id": "W-08",
+    "cmd": "{python} -m codist.flow dispatch --once --root dispatch/A1-DRW-0011/neg/closed-drawing",
+    "expect_exit": 2,
+    "exit": 2,
+    "matches": true,
+    "error_code": "E_SCOPE_FROZEN",
+    "code_in_output": true,
+    "stdout_tail": "",
+    "stderr_tail": "dispatch conflict: E_SCOPE_FROZEN: DRW-9999 已收口（seq 1）；收口后不得再派工，要改先走 drawing.reopened 授权重开"
+  },
+  {
+    "id": "W-09",
+    "cmd": "{python} -m codist.flow dispatch --once --root dispatch/A1-DRW-0011/neg/closed-drawing",
+    "expect_exit": 2,
+    "exit": 2,
+    "matches": true,
+    "error_code": "E_SCOPE_FROZEN",
+    "code_in_output": true,
+    "stdout_tail": "",
+    "stderr_tail": "dispatch conflict: E_SCOPE_FROZEN: DRW-9999 已收口（seq 1）；收口后不得再派工，要改先走 drawing.reopened 授权重开"
+  },
+  {
+    "id": "W-10",
+    "cmd": "{python} -m codist.flow note post --bogus",
+    "expect_exit": 2,
+    "exit": 2,
+    "matches": true,
+    "error_code": "E_USAGE",
+    "code_in_output": true,
+    "stdout_tail": "",
+    "stderr_tail": "E_USAGE: unrecognized arguments: --bogus"
+  },
+  {
+    "id": "W-11",
+    "cmd": "{python} -m codist.flow note post --affects-current --root tests/fixtures/note-inbox --note-id N-20261106T120327511Z-44a6a5 --at 2026-11-18T03:00:00Z --kind risk --text dup",
+    "expect_exit": 2,
+    "exit": 2,
+    "matches": true,
+    "error_code": "E_ID_DUPLICATE",
+    "code_in_output": false,
+    "stdout_tail": "",
+    "stderr_tail": "note: conflict: note 已存在：N-20261106T120327511Z-44a6a5"
+  },
+  {
+    "id": "W-12",
+    "cmd": "{python} -m codist.flow note poll --bogus",
+    "expect_exit": 2,
+    "exit": 2,
+    "matches": true,
+    "error_code": "E_USAGE",
+    "code_in_output": true,
+    "stdout_tail": "",
+    "stderr_tail": "E_USAGE: the following arguments are required: --once"
+  },
+  {
+    "id": "W-13",
+    "cmd": "{python} -m unittest tests.test_note_inbox.NotePollTest.test_bad_max_bytes_is_rejected",
+    "expect_exit": 0,
+    "exit": 0,
+    "matches": true,
+    "error_code": "E_FIELD_OUT_OF_RANGE",
+    "code_in_output": false,
+    "stdout_tail": "",
+    "stderr_tail": "----------------------------------------------------------------------\nRan 1 test in 0.004s\n\nOK"
+  }
+]

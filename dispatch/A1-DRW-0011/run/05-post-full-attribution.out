@@ -1,0 +1,84 @@
+﻿py : test_real_root_with_real_record_has_zero_findings 
+(tests.test_review_record.ReviewRecordShapeTest.test_real_root_with_real_record_has_zero_findings)
+所在位置 行:1 字符: 1120
++ ... drawings_are_not_backscanned'); py -m unittest -v @names 2>&1 | Out-F ...
++                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_real_root_..._zero_findings):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+真实记录 + 它绑定的那一版 PRD（rev17）跑全链：0 finding、机器 8/8、pending 为空。 ... ERROR
+test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) ... 
+  test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) 
+(command=('codist.plan', '--check')) ... FAIL
+test_infrastructure_claim_must_be_produced_by_that_task (tests.test_code_capability_trace.BaselineMatchesEnumerationTes
+t.test_infrastructure_claim_must_be_produced_by_that_task) ... ok
+test_registered_drawing_infrastructure_claim_counts 
+(tests.test_code_capability_trace.RepoLevelRatchetTest.test_registered_drawing_infrastructure_claim_counts) ... ok
+test_first_line_matches_entrypoint 
+(tests.test_contract_e2e.EightEntrypointsE2ETest.test_first_line_matches_entrypoint) ... FAIL
+test_plan_check_is_green (tests.test_contract_e2e.RealRepoE2ETest.test_plan_check_is_green) ... FAIL
+test_registered_drawings_stay_clean (tests.test_drawing_arch_pin.IntegrationTest.test_registered_drawings_stay_clean) 
+... ok
+test_candidates_write_nothing_and_are_deterministic 
+(tests.test_impact_prd_readonly.ReadonlyTest.test_candidates_write_nothing_and_are_deterministic) ... ok
+test_ep07_impact_prd_candidates (tests.test_m5_integration.SevenEntrypointsTest.test_ep07_impact_prd_candidates) ... ok
+test_latest_registered_drawings_are_not_backscanned 
+(tests.test_m5b_checks.Legacy.test_latest_registered_drawings_are_not_backscanned) ... ok
+
+======================================================================
+ERROR: test_real_root_with_real_record_has_zero_findings 
+(tests.test_review_record.ReviewRecordShapeTest.test_real_root_with_real_record_has_zero_findings)
+真实记录 + 它绑定的那一版 PRD（rev17）跑全链：0 finding、机器 8/8、pending 为空。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\codist-drw11-full\tests\test_review_record.py", line 290, in 
+test_real_root_with_real_record_has_zero_findings
+    report = run_chain(root, REVIEW_JSON)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Temp\codist-drw11-full\src\codist\evaluate.py", line 557, in run_chain
+    raise InputError(f"评审记录不合法（{detail}）")
+codist.evaluate.InputError: 评审记录不合法（E_DELIVERABLE_NO_REQ /capabilities/0: REQ-80：中间能力 codist.dispatch 无人生产，也未出现在任何图的 
+produces[] 或 infrastructure 里；E_DELIVERABLE_NO_REQ /capabilities/1: REQ-80：中间能力 codist.flow_model 无人生产，也未出现在任何图的 
+produces[] 或 infrastructure 里；E_DELIVERABLE_NO_REQ /capabilities/2: REQ-80：中间能力 codist.note 无人生产，也未出现在任何图的 produces[] 
+或 infrastructure 里）
+
+======================================================================
+FAIL: test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) 
+(command=('codist.plan', '--check'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\codist-drw11-full\tests\test_cli_exit.py", line 107, in 
+test_clean_copy_commands_succeed
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_first_line_matches_entrypoint 
+(tests.test_contract_e2e.EightEntrypointsE2ETest.test_first_line_matches_entrypoint)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\codist-drw11-full\tests\test_contract_e2e.py", line 288, in 
+test_first_line_matches_entrypoint
+    self.assertIn("historical: 2 张已收口图不追溯", ep02.stdout)
+AssertionError: 'historical: 2 张已收口图不追溯' not found in 'pass\nhistorical: 1 张已收口图不追溯（REQ-37 / A5 D4）\n  DRW-0015 rev2 钉 
+PRD-0001 rev22（最新 rev33） milestone=M5 closure=milestone.closed changed=REQ-103、REQ-32\n'
+
+======================================================================
+FAIL: test_plan_check_is_green (tests.test_contract_e2e.RealRepoE2ETest.test_plan_check_is_green)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\codist-drw11-full\tests\test_contract_e2e.py", line 406, in 
+test_plan_check_is_green
+    self.assertEqual(result.returncode, 0, self.detail("plan --check"))
+AssertionError: 2 != 0 : plan --check exit=2
+stdout:
+
+stderr:
+E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+----------------------------------------------------------------------
+Ran 10 tests in 51.438s
+
+FAILED (failures=3, errors=1)

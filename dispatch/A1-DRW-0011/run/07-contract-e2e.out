@@ -1,0 +1,11 @@
+﻿py : ..............
+所在位置 行:1 字符: 445
++ ... NG="utf-8"; py -m unittest discover -s tests -p "test_contract_e2e.py ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (..............:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+----------------------------------------------------------------------
+Ran 14 tests in 53.085s
+
+OK

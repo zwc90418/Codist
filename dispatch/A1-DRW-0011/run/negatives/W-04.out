@@ -1,0 +1,7 @@
+cmd: {python} -m codist.flow check --ladder --bogus
+expect_exit: 2
+error_code: E_USAGE
+exit: 2
+--- stdout ---
+--- stderr ---
+E_USAGE: unrecognized arguments: --bogus
