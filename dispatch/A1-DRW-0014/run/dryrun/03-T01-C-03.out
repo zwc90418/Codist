@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_arch_snapshot
+[exit 0]
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.487s
+
+OK

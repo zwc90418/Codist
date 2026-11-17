@@ -1,0 +1,3 @@
+$ {python} -m codist.plan --check --root dispatch/A1-DRW-0014/run/plan-fixture
+[exit 0]
+docs\PROGRESS.md 与派生结果一致

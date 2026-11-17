@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_arch_impact_gate.UpgradedDrawingTest.test_old_pin_on_a_new_revision_still_hits_the_current_hold
+[exit 0]
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.184s
+
+OK

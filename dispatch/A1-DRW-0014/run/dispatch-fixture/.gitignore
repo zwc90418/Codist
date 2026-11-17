@@ -1,0 +1,4 @@
+# e2e 运行产物：每次 `flow dispatch --once` 会写 ledger/ 与 dispatch-runs/。
+# 夹具只提交输入（dispatch.json / prompt.md），不提交运行结果。
+ledger/
+dispatch-runs/

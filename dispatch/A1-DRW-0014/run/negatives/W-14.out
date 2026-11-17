@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_arch_confirmation.ConfirmationTest.test_bad_signer_is_rejected
+[exit 0]
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK

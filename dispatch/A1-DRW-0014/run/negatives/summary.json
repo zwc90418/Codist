@@ -1,0 +1,489 @@
+[
+  {
+    "id": "W-01",
+    "cmd": "{python} -m unittest tests.test_arch_snapshot.SnapshotTest.test_missing_snapshot_refuses_to_rebuild",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_ARCH_SNAPSHOT_MISSING",
+    "output": "W-01.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-02",
+    "cmd": "{python} -m unittest tests.test_arch_confirmation.ConfirmationTest.test_missing_signature_is_rejected",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_ARCH_CONFIRMATION_MISSING",
+    "output": "W-02.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-03",
+    "cmd": "{python} -m unittest tests.test_arch_impact.RecordShapeTest.test_level_is_a_closed_set",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_IMPACT_LEVEL",
+    "output": "W-03.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-04",
+    "cmd": "{python} -m unittest tests.test_review_placeholder.PlaceholderShapeTest.test_missing_field_is_rejected",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_PLACEHOLDER_SHAPE",
+    "output": "W-04.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-05",
+    "cmd": "{python} -m unittest tests.test_review_debt.DebtShapeTest.test_drawing_must_be_covered",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_REVIEW_DEBT_COVERAGE",
+    "output": "W-05.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-06",
+    "cmd": "{python} -m unittest tests.test_milestone_arch_gate.GateTest.test_unresolved_hold_blocks_confirmation",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_MS_ARCH_HOLD",
+    "output": "W-06.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-07",
+    "cmd": "{python} -m codist.plan --check --root tests/fixtures/plan/bom",
+    "expected_exit": 2,
+    "exit": 2,
+    "error_code": "E_DOC_BOM",
+    "output": "W-07.out",
+    "tail": [
+      "E_DOC_BOM: docs\\PROGRESS.md 以 UTF-8 BOM 开头；坏编码不能当成“未过期”放行"
+    ]
+  },
+  {
+    "id": "W-08",
+    "cmd": "{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision-impact/bad",
+    "expected_exit": 2,
+    "exit": 2,
+    "error_code": "E_PRD_HASH_MISMATCH",
+    "output": "W-08.out",
+    "tail": [
+      "E_PRD_HASH_MISMATCH /prd: DRW-9002 钉 PRD-9001 rev1，rev1→rev2 的变更命中本图 scope：AC-901、REQ-901；需升 revision 重钉 rev2",
+      "  fix: 重跑 codist prd register / check，把 registry、账本与产物里的 prd_hash 复制进 prd.hash"
+    ]
+  },
+  {
+    "id": "W-09",
+    "cmd": "{python} -m codist.claims check --strict --bogus",
+    "expected_exit": 2,
+    "exit": 2,
+    "error_code": "E_USAGE",
+    "output": "W-09.out",
+    "tail": [
+      "usage: python -m codist.claims [-h] {check,init} ...",
+      "python -m codist.claims: error: unrecognized arguments: --bogus"
+    ]
+  },
+  {
+    "id": "W-10",
+    "cmd": "{python} -m unittest tests.test_sources.CheckTest.test_silence_is_an_error",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_SRC_NO_DISPOSITION",
+    "output": "W-10.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-11",
+    "cmd": "{python} -m codist.ledger verify --full --bogus",
+    "expected_exit": 3,
+    "exit": 3,
+    "error_code": "E_USAGE",
+    "output": "W-11.out",
+    "tail": [
+      "E_USAGE: unrecognized arguments: --bogus"
+    ]
+  },
+  {
+    "id": "W-12",
+    "cmd": "{python} -m codist.drawing check --stage list tests/fixtures/capability-trace/bad/drawings/DRW-9001.md --root tests/fixtures/capability-trace/bad",
+    "expected_exit": 2,
+    "exit": 2,
+    "error_code": "E_DELIVERABLE_NO_REQ",
+    "output": "W-12.out",
+    "tail": [
+      "E_PRD_HASH_MISMATCH /prd: 账本没有 PRD-9000 rev1 的 prd.registered 事件",
+      "  fix: 重跑 codist prd register / check，把 registry、账本与产物里的 prd_hash 复制进 prd.hash"
+    ]
+  },
+  {
+    "id": "W-13",
+    "cmd": "{python} -m unittest tests.test_prd_checks.SemanticTest.test_req_without_ac",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_REQ_NO_AC",
+    "output": "W-13.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-14",
+    "cmd": "{python} -m unittest tests.test_arch_confirmation.ConfirmationTest.test_bad_signer_is_rejected",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_ARCH_CONFIRMATION_BY_INVALID",
+    "output": "W-14.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-15",
+    "cmd": "{python} -m unittest tests.test_arch_snapshot.SnapshotTest.test_tampered_snapshot_refuses_to_rebuild",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_ARCH_SNAPSHOT_HASH",
+    "output": "W-15.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-16",
+    "cmd": "{python} -m unittest tests.test_arch_layers_declared.DeclaredLayersTest.test_module_in_undeclared_layer_is_rejected",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_ARCH_LAYER_UNKNOWN",
+    "output": "W-16.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-17",
+    "cmd": "{python} -m unittest tests.test_arch_layers_declared.DeclaredLayersTest.test_extension_layer_needs_definition_rejects_and_role",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_ARCH_LAYER_DEFINITION",
+    "output": "W-17.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-18",
+    "cmd": "{python} -m unittest tests.test_arch_snapshot.SnapshotTest.test_snapshot_must_be_the_registered_content",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_ARCH_SNAPSHOT_HASH",
+    "output": "W-18.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-19",
+    "cmd": "{python} -m unittest tests.test_arch_selection.SelectionShapeTest.test_missing_point_is_rejected",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_ARCH_TECH_MISSING",
+    "output": "W-19.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-20",
+    "cmd": "{python} -m unittest tests.test_arch_layers_declared.DeclaredLayersTest.test_bad_role_is_rejected",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_ARCH_LAYER_ROLE",
+    "output": "W-20.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-21",
+    "cmd": "{python} -m unittest tests.test_milestone_arch_gate.GateTest.test_stale_arch_is_rejected",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_MS_ARCH_STALE",
+    "output": "W-21.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-22",
+    "cmd": "{python} -m unittest tests.test_milestone_scale.ScaleCheckTest.test_derived_count_must_match_the_actual_count",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_MS_SCALE_MISMATCH",
+    "output": "W-22.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-23",
+    "cmd": "{python} -m unittest tests.test_arch_impact.RecordShapeTest.test_missing_field_is_rejected",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_IMPACT_SHAPE",
+    "output": "W-23.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-24",
+    "cmd": "{python} -m unittest tests.test_arch_impact.RecordShapeTest.test_pair_must_match_the_judged_pair",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_IMPACT_SHAPE",
+    "output": "W-24.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-25",
+    "cmd": "{python} -m unittest tests.test_impact_matrix.WiringTest.test_dispatch_minor_blocks_on_the_drawing_modules",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_IMPACT_HOLD",
+    "output": "W-25.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-26",
+    "cmd": "{python} -m unittest tests.test_milestone_hold.ChannelOneTest.test_channel_one_is_available_and_opens_confirmation_only",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_IMPACT_HOLD",
+    "output": "W-26.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-27",
+    "cmd": "{python} -m unittest tests.test_review_placeholder.RegisterGateTest.test_neither_placeholder_nor_review_is_refused",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_PLACEHOLDER_MISSING",
+    "output": "W-27.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-28",
+    "cmd": "{python} -m unittest tests.test_review_placeholder.RegisterGateTest.test_stale_review_record_is_refused",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_REVIEW_RECORD_STALE",
+    "output": "W-28.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-29",
+    "cmd": "{python} -m unittest tests.test_review_debt.DebtShapeTest.test_prd_and_arch_are_required",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_REVIEW_DEBT_COVERAGE",
+    "output": "W-29.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-30",
+    "cmd": "{python} -m unittest tests.test_sources.CheckTest.test_pending_is_still_silence",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_SRC_NO_DISPOSITION",
+    "output": "W-30.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-31",
+    "cmd": "{python} -m codist.ledger verify --full --root tests/fixtures/tampered",
+    "expected_exit": 2,
+    "exit": 2,
+    "error_code": "E_SEGMENT_TAMPERED",
+    "output": "W-31.out",
+    "tail": [
+      "E_SEGMENT_TAMPERED: archive/segment-000001.jsonl seq=2: 第 2 条事件的 prev_hash 不连续"
+    ]
+  },
+  {
+    "id": "W-32",
+    "cmd": "{python} -m unittest tests.test_arch_rollback.RollbackShapeTest.test_rollback_must_point_at_an_earlier_revision",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_ARCH_ROLLBACK_SHAPE",
+    "output": "W-32.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-33",
+    "cmd": "{python} -m codist.drawing check --stage list tests/fixtures/capability-trace/bad/drawings/DRW-9001.md --root tests/fixtures/capability-trace/bad",
+    "expected_exit": 2,
+    "exit": 2,
+    "error_code": "E_DELIVERABLE_NO_REQ",
+    "output": "W-33.out",
+    "tail": [
+      "E_PRD_HASH_MISMATCH /prd: 账本没有 PRD-9000 rev1 的 prd.registered 事件",
+      "  fix: 重跑 codist prd register / check，把 registry、账本与产物里的 prd_hash 复制进 prd.hash"
+    ]
+  },
+  {
+    "id": "W-34",
+    "cmd": "{python} -m unittest tests.test_impact_matrix.WiringTest.test_drawing_check_runs_the_gate",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_IMPACT_HOLD",
+    "output": "W-34.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-35",
+    "cmd": "{python} -m codist.plan --check --root tests/fixtures/plan/bom",
+    "expected_exit": 2,
+    "exit": 2,
+    "error_code": "E_DOC_BOM",
+    "output": "W-35.out",
+    "tail": [
+      "E_DOC_BOM: docs\\PROGRESS.md 以 UTF-8 BOM 开头；坏编码不能当成“未过期”放行"
+    ]
+  },
+  {
+    "id": "W-36",
+    "cmd": "{python} -m unittest tests.test_prd_revision_impact.FixtureScanTest.test_bad_fixture_marks_the_scope_hit_drawing_stale",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_PRD_HASH_MISMATCH",
+    "output": "W-36.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-37",
+    "cmd": "{python} -m unittest tests.test_arch_impact_gate.UpgradedDrawingTest.test_old_pin_on_a_new_revision_still_hits_the_current_hold",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_ARCH_STALE",
+    "output": "W-37.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-38",
+    "cmd": "{python} -m codist.flow dispatch --once --root dispatch/A1-DRW-0014/run/dispatch-fixture --bogus",
+    "expected_exit": 2,
+    "exit": 2,
+    "error_code": "E_USAGE",
+    "output": "W-38.out",
+    "tail": [
+      "E_USAGE: unrecognized arguments: --bogus"
+    ]
+  },
+  {
+    "id": "W-39",
+    "cmd": "{python} -m unittest tests.test_impact_matrix.WiringTest.test_dispatch_request_is_blocked",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_IMPACT_HOLD",
+    "output": "W-39.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  },
+  {
+    "id": "W-40",
+    "cmd": "{python} -m codist.closure check --milestone M6 --root dispatch/A1-DRW-0014/run/closure-fixture --bogus",
+    "expected_exit": 3,
+    "exit": 3,
+    "error_code": "E_USAGE",
+    "output": "W-40.out",
+    "tail": [
+      "E_USAGE: unrecognized arguments: --bogus",
+      "fix: 用 --milestone M1 --root . 形式调用；只接受 --milestone/--root/--json"
+    ]
+  },
+  {
+    "id": "W-41",
+    "cmd": "{python} -m unittest tests.test_milestone_hold.MainScenarioTest.test_minor_with_affected_milestone_confirms_but_cannot_close",
+    "expected_exit": 0,
+    "exit": 0,
+    "error_code": "E_IMPACT_HOLD",
+    "output": "W-41.out",
+    "tail": [
+      "",
+      "OK"
+    ]
+  }
+]

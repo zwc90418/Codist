@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_arch_impact.RecordShapeTest.test_level_is_a_closed_set
+[exit 0]
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK

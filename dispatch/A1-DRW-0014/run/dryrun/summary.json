@@ -1,0 +1,575 @@
+[
+  {
+    "index": 1,
+    "task": "T01",
+    "run": "C-01",
+    "cmd": "{python} -m unittest tests.test_arch_confirmation",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "01-T01-C-01.out",
+    "tail": [
+      "Ran 10 tests in 0.061s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 2,
+    "task": "T01",
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_arch_rollback",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "02-T01-C-02.out",
+    "tail": [
+      "Ran 9 tests in 0.288s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 3,
+    "task": "T01",
+    "run": "C-03",
+    "cmd": "{python} -m unittest tests.test_arch_snapshot",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "03-T01-C-03.out",
+    "tail": [
+      "Ran 13 tests in 0.487s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 4,
+    "task": "T01",
+    "run": "C-04",
+    "cmd": "{python} -m codist.arch rebuild --dry-run",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "04-T01-C-04.out",
+    "tail": [
+      "dry-run arch/REGISTRY.json：17 个 revision，0 个孤儿快照（不删）"
+    ]
+  },
+  {
+    "index": 5,
+    "task": "T01",
+    "run": "C-05",
+    "cmd": "{python} -m codist.arch check arch/ARCH-0001.rev19.md",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "05-T01-C-05.out",
+    "tail": []
+  },
+  {
+    "index": 6,
+    "task": "T02",
+    "run": "C-01",
+    "cmd": "{python} -m unittest tests.test_arch_selection",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "06-T02-C-01.out",
+    "tail": [
+      "Ran 10 tests in 0.015s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 7,
+    "task": "T02",
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_arch_build_buy",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "07-T02-C-02.out",
+    "tail": [
+      "Ran 8 tests in 0.011s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 8,
+    "task": "T02",
+    "run": "C-03",
+    "cmd": "{python} -m unittest tests.test_arch_layers_declared",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "08-T02-C-03.out",
+    "tail": [
+      "Ran 8 tests in 0.001s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 9,
+    "task": "T02",
+    "run": "C-04",
+    "cmd": "{python} -m codist.arch check arch/ARCH-0001.rev19.md",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "09-T02-C-04.out",
+    "tail": []
+  },
+  {
+    "index": 10,
+    "task": "T03",
+    "run": "C-01",
+    "cmd": "{python} -m unittest tests.test_milestone_arch_gate",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "10-T03-C-01.out",
+    "tail": [
+      "Ran 11 tests in 0.609s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 11,
+    "task": "T03",
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_milestone_scale",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "11-T03-C-02.out",
+    "tail": [
+      "Ran 14 tests in 0.000s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 12,
+    "task": "T03",
+    "run": "C-03",
+    "cmd": "{python} -m codist.milestones check",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "12-T03-C-03.out",
+    "tail": []
+  },
+  {
+    "index": 13,
+    "task": "T03",
+    "run": "C-04",
+    "cmd": "{python} -m codist.plan --check --root dispatch/A1-DRW-0014/run/plan-fixture",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "13-T03-C-04.out",
+    "tail": [
+      "docs\\PROGRESS.md 与派生结果一致"
+    ]
+  },
+  {
+    "index": 14,
+    "task": "T04",
+    "run": "C-01",
+    "cmd": "{python} -m unittest tests.test_arch_impact",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "14-T04-C-01.out",
+    "tail": [
+      "Ran 19 tests in 0.061s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 15,
+    "task": "T04",
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_arch_impact_diff",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "15-T04-C-02.out",
+    "tail": [
+      "Ran 16 tests in 0.247s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 16,
+    "task": "T04",
+    "run": "C-03",
+    "cmd": "{python} -m codist.impact status",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "16-T04-C-03.out",
+    "tail": [
+      "  通道③ 单边再升版（PRD 再升版或 ARCH 回滚）且判定非 major：不可用（PRD rev33 / ARCH rev19 判定 none）",
+      "  通道④ operator 授权的独立任务：可用（1 条未过期授权（只放行授权项，不清除全局 hold））",
+      "  授权 GRANT-M5C-M6-2026-11-12 task=M5C 收口与 M6 首派 scope={'drawings': ['DRW-0016'], 'milestones': ['M5C', 'M6']} 到期=2026-11-30T23:59:59+08:00"
+    ]
+  },
+  {
+    "index": 17,
+    "task": "T05",
+    "run": "C-01",
+    "cmd": "{python} -m unittest tests.test_arch_impact_gate",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "17-T05-C-01.out",
+    "tail": [
+      "Ran 10 tests in 1.013s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 18,
+    "task": "T05",
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_arch_unblock",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "18-T05-C-02.out",
+    "tail": [
+      "Ran 32 tests in 2.320s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 19,
+    "task": "T05",
+    "run": "C-03",
+    "cmd": "{python} -m unittest tests.test_impact_matrix",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "19-T05-C-03.out",
+    "tail": [
+      "Ran 17 tests in 2.224s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 20,
+    "task": "T05",
+    "run": "C-04",
+    "cmd": "{python} -m codist.impact status",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "20-T05-C-04.out",
+    "tail": [
+      "  通道③ 单边再升版（PRD 再升版或 ARCH 回滚）且判定非 major：不可用（PRD rev33 / ARCH rev19 判定 none）",
+      "  通道④ operator 授权的独立任务：可用（1 条未过期授权（只放行授权项，不清除全局 hold））",
+      "  授权 GRANT-M5C-M6-2026-11-12 task=M5C 收口与 M6 首派 scope={'drawings': ['DRW-0016'], 'milestones': ['M5C', 'M6']} 到期=2026-11-30T23:59:59+08:00"
+    ]
+  },
+  {
+    "index": 21,
+    "task": "T06",
+    "run": "C-01",
+    "cmd": "{python} -m unittest tests.test_artifact_review",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "21-T06-C-01.out",
+    "tail": [
+      "Ran 13 tests in 0.209s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 22,
+    "task": "T06",
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_review_placeholder",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "22-T06-C-02.out",
+    "tail": [
+      "Ran 17 tests in 0.080s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 23,
+    "task": "T06",
+    "run": "C-03",
+    "cmd": "{python} -m unittest tests.test_review_debt",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "23-T06-C-03.out",
+    "tail": [
+      "Ran 11 tests in 0.449s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 24,
+    "task": "T06",
+    "run": "C-04",
+    "cmd": "{python} -m codist.review_placeholder show reviews/ARCH-0001.rev4.placeholder.json",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "24-T06-C-04.out",
+    "tail": [
+      "此处待开发：ARCH ARCH-0001 rev4 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev4.review.json，或在后续里程碑由机器化评审替代。"
+    ]
+  },
+  {
+    "index": 25,
+    "task": "T06",
+    "run": "C-05",
+    "cmd": "{python} -m codist.review_debt check",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "25-T06-C-05.out",
+    "tail": [
+      "评审债务清单可用：25 条，未清 0 条",
+      "补审绑定：verified 2 条、superseded 11 条、unconsumed 0 条"
+    ]
+  },
+  {
+    "index": 26,
+    "task": "T07",
+    "run": "C-01",
+    "cmd": "{python} -m unittest tests.test_arch_schema_versions",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "26-T07-C-01.out",
+    "tail": [
+      "Ran 16 tests in 0.001s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 27,
+    "task": "T07",
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_impact_matrix tests.test_prd_registration tests.test_arch_register",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "27-T07-C-02.out",
+    "tail": [
+      "Ran 38 tests in 2.831s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 28,
+    "task": "T08",
+    "run": "C-01",
+    "cmd": "{python} -m unittest tests.test_impact_matrix",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "28-T08-C-01.out",
+    "tail": [
+      "Ran 17 tests in 2.012s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 29,
+    "task": "T08",
+    "run": "C-02",
+    "cmd": "{python} -m codist.arch check arch/ARCH-0001.rev19.md",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "29-T08-C-02.out",
+    "tail": []
+  },
+  {
+    "index": 30,
+    "task": "T08",
+    "run": "C-03",
+    "cmd": "{python} -m codist.arch rebuild --dry-run",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "30-T08-C-03.out",
+    "tail": [
+      "dry-run arch/REGISTRY.json：17 个 revision，0 个孤儿快照（不删）"
+    ]
+  },
+  {
+    "index": 31,
+    "task": "T08",
+    "run": "C-04",
+    "cmd": "{python} -m codist.milestones check",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "31-T08-C-04.out",
+    "tail": []
+  },
+  {
+    "index": 32,
+    "task": "T08",
+    "run": "C-05",
+    "cmd": "{python} -m codist.plan --check --root dispatch/A1-DRW-0014/run/plan-fixture",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "32-T08-C-05.out",
+    "tail": [
+      "docs\\PROGRESS.md 与派生结果一致"
+    ]
+  },
+  {
+    "index": 33,
+    "task": "T08",
+    "run": "C-06",
+    "cmd": "{python} -m codist.impact status",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "33-T08-C-06.out",
+    "tail": [
+      "  通道③ 单边再升版（PRD 再升版或 ARCH 回滚）且判定非 major：不可用（PRD rev33 / ARCH rev19 判定 none）",
+      "  通道④ operator 授权的独立任务：可用（1 条未过期授权（只放行授权项，不清除全局 hold））",
+      "  授权 GRANT-M5C-M6-2026-11-12 task=M5C 收口与 M6 首派 scope={'drawings': ['DRW-0016'], 'milestones': ['M5C', 'M6']} 到期=2026-11-30T23:59:59+08:00"
+    ]
+  },
+  {
+    "index": 34,
+    "task": "T08",
+    "run": "C-07",
+    "cmd": "{python} -m codist.prd_revision scan",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "34-T08-C-07.out",
+    "tail": [
+      "pass",
+      "historical: 1 张已收口图不追溯（REQ-37 / A5 D4）",
+      "  DRW-0015 rev2 钉 PRD-0001 rev22（最新 rev33） milestone=M5 closure=milestone.closed changed=REQ-103、REQ-32"
+    ]
+  },
+  {
+    "index": 35,
+    "task": "T08",
+    "run": "C-08",
+    "cmd": "{python} -m unittest tests.test_claims_strict",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "35-T08-C-08.out",
+    "tail": [
+      "Ran 47 tests in 0.644s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 36,
+    "task": "T08",
+    "run": "C-09",
+    "cmd": "{python} -m codist.sources check",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "36-T08-C-09.out",
+    "tail": [
+      "codist：全部章节都有判定"
+    ]
+  },
+  {
+    "index": 37,
+    "task": "T08",
+    "run": "C-10",
+    "cmd": "{python} -m codist.ledger verify --full",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "37-T08-C-10.out",
+    "tail": []
+  },
+  {
+    "index": 38,
+    "task": "T08",
+    "run": "C-11",
+    "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0014.md",
+    "expected_exit": 0,
+    "exit": 2,
+    "output": "38-T08-C-11.out",
+    "tail": [
+      "E_PLACEHOLDER_MISSING /: DRW-0014 rev2 既没有占位（DRW-0014.rev2.placeholder.json）也没有评审记录（DRW-0014.rev2.review.json）：注册前必须落一条",
+      "  fix: 写 reviews/<id>.rev<n>.placeholder.json（用 codist.review_placeholder），或补该版本的评审记录"
+    ]
+  },
+  {
+    "index": 39,
+    "task": "T08",
+    "run": "C-12",
+    "cmd": "{python} -m codist.review_placeholder show reviews/ARCH-0001.rev4.placeholder.json",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "39-T08-C-12.out",
+    "tail": [
+      "此处待开发：ARCH ARCH-0001 rev4 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev4.review.json，或在后续里程碑由机器化评审替代。"
+    ]
+  },
+  {
+    "index": 40,
+    "task": "T08",
+    "run": "C-13",
+    "cmd": "{python} -m codist.review_debt check",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "40-T08-C-13.out",
+    "tail": [
+      "评审债务清单可用：25 条，未清 0 条",
+      "补审绑定：verified 2 条、superseded 11 条、unconsumed 0 条"
+    ]
+  },
+  {
+    "index": 41,
+    "task": "T08",
+    "run": "C-14",
+    "cmd": "{python} -m unittest tests.test_artifact_review tests.test_milestone_arch_gate tests.test_arch_selection tests.test_arch_build_buy tests.test_arch_layers_declared tests.test_arch_confirmation tests.test_arch_rollback tests.test_arch_snapshot tests.test_arch_impact tests.test_arch_impact_diff tests.test_arch_impact_gate tests.test_arch_unblock tests.test_milestone_scale tests.test_review_placeholder tests.test_review_debt tests.test_arch_schema_versions tests.test_impact_matrix",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "41-T08-C-14.out",
+    "tail": [
+      "Ran 234 tests in 7.756s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "index": 42,
+    "task": "T08",
+    "run": "C-15",
+    "cmd": "{python} -m codist.prd check prd/PRD-0001.md",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "42-T08-C-15.out",
+    "tail": [
+      "    \"message\": \"AC-24 的 unittest 目标 tests.test_review_codes_have_fix 解析不到对应的测试模块或文件\"",
+      "  }",
+      "]"
+    ]
+  },
+  {
+    "index": 43,
+    "task": "T08",
+    "run": "C-16",
+    "cmd": "{python} -m codist.flow dispatch --once --root dispatch/A1-DRW-0014/run/dispatch-fixture",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "43-T08-C-16.out",
+    "tail": [
+      "dispatch D-FIXTURE-0001: duplicate(no-op) outcome=returned tier=- duration=0.016s"
+    ]
+  },
+  {
+    "index": 44,
+    "task": "T08",
+    "run": "C-17",
+    "cmd": "{python} -m codist.closure check --milestone M6 --root dispatch/A1-DRW-0014/run/closure-fixture",
+    "expected_exit": 0,
+    "exit": 0,
+    "output": "44-T08-C-17.out",
+    "tail": [
+      "缺口 0",
+      "内容摘要：0f7bb9e8c5f8c31eca2e05866d11ac675641368262a78612b46d44a55fa4b22d",
+      "未收口（判据与事件无关）"
+    ]
+  }
+]

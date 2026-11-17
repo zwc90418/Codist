@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_impact_matrix.WiringTest.test_drawing_check_runs_the_gate
+[exit 0]
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.125s
+
+OK

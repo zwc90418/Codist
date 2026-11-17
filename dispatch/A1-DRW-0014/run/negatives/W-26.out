@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_milestone_hold.ChannelOneTest.test_channel_one_is_available_and_opens_confirmation_only
+[exit 0]
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.078s
+
+OK

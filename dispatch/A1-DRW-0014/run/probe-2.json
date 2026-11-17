@@ -1,0 +1,212 @@
+﻿[
+  {
+    "code": "E_DRY_RUN_OPEN",
+    "severity": "block",
+    "path": "dispatch\\DRW-0014\\dry-run.md",
+    "message": "干跑记录不是这一稿（既没有本块 revision，也没有 drawing_hash 前 8 位）"
+  },
+  {
+    "code": "E_WIRING_DANGLING",
+    "severity": "block",
+    "path": "/architecture/wiring/33/from",
+    "message": "from=closure#impact_hold 解析不到 entrypoint:EP-xx 或 模块id#符号"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/0/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/1/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/2/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/3/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/4/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/5/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/9/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/12/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/13/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/14/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/15/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/16/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/17/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/18/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/19/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/20/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/21/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/22/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/23/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/24/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/25/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/26/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/27/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/28/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/29/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/31/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/33/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/35/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/36/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_WIRING_UNREACHABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/33/from",
+    "message": "closure#impact_hold 无法从任何入口经至少一条边到达"
+  },
+  {
+    "code": "E_PLACEHOLDER_MISSING",
+    "severity": "block",
+    "path": "/",
+    "message": "DRW-0014 rev2 既没有占位（DRW-0014.rev2.placeholder.json）也没有评审记录（DRW-0014.rev2.review.json）：注册前必须落一条"
+  },
+  {
+    "code": "E_RESOLUTION_ORDER",
+    "severity": "block",
+    "path": "/architecture/entrypoints/11",
+    "message": "入口 EP-12 的 resolution_by 与链上属主不匹配：多了 T07（链上没有它认领的符号）；期望顺序是 （空）"
+  },
+  {
+    "code": "E_ENTRY_CROSS_AUTHORITY",
+    "severity": "block",
+    "path": "/architecture/entrypoints/14",
+    "message": "入口 EP-15 的调用链穿过 drawing_codes#drawing_finding，该符号属主是 T07；允许的属主只有 T05（created_by）。要么改调用，要么在入口上声明 resolution_by"
+  }
+]

@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_sources.CheckTest.test_silence_is_an_error
+[exit 0]
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.007s
+
+OK

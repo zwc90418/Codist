@@ -1,0 +1,1352 @@
+[
+ {
+  "code": "E_REVISION_REWRITTEN",
+  "severity": "block",
+  "path": "/revision",
+  "message": "账本已有 DRW-0014 rev1 且 drawing_hash 不同；同版本不许改写"
+ },
+ {
+  "code": "E_REVISION_REWRITTEN",
+  "severity": "block",
+  "path": "/revision",
+  "message": "DRW-0014 rev1 已存在且 drawing_hash 不同；同版本不许改写"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/0/steps/0/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/0/steps/0/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/0/steps/0/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/0/steps/1/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/0/steps/1/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/0/steps/1/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/0/steps/2/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/0/steps/2/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/0/steps/2/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/0/steps/3/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/0/steps/3/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/0/steps/3/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/0/steps/4/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/0/steps/4/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/0/steps/4/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/1/steps/0/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/1/steps/0/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/1/steps/0/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/1/steps/1/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/1/steps/1/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/1/steps/1/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/1/steps/2/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/1/steps/2/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/1/steps/2/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/1/steps/3/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/1/steps/3/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/1/steps/3/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/2/steps/0/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/2/steps/0/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/2/steps/0/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/2/steps/1/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/2/steps/1/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/2/steps/1/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/2/steps/2/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/2/steps/2/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/2/steps/2/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/2/steps/3/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/2/steps/3/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/2/steps/3/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/3/steps/0/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/3/steps/0/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/3/steps/0/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/3/steps/1/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/3/steps/1/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/3/steps/1/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/3/steps/2/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/3/steps/2/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/3/steps/2/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/4/steps/0/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/4/steps/0/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/4/steps/0/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/4/steps/1/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/4/steps/1/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/4/steps/1/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/4/steps/2/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/4/steps/2/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/4/steps/2/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/4/steps/3/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/4/steps/3/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/4/steps/3/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/5/steps/0/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/5/steps/0/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/5/steps/0/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/5/steps/1/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/5/steps/1/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/5/steps/1/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/5/steps/2/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/5/steps/2/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/5/steps/2/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/5/steps/3/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/5/steps/3/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/5/steps/3/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/5/steps/4/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/5/steps/4/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/5/steps/4/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/6/steps/0/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/6/steps/0/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/6/steps/0/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/6/steps/1/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/6/steps/1/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/6/steps/1/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/0/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/0/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/0/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/1/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/1/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/1/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/2/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/2/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/2/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/3/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/3/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/3/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/4/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/4/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/4/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/5/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/5/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/5/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/6/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/6/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/6/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/7/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/7/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/7/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/8/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/8/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/8/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/9/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/9/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/9/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/10/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/10/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/10/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/11/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/11/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/11/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/12/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/12/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/12/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/13/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/13/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/13/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/14/do",
+  "message": "每一步必须写 do：这一步做什么"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/14/intent",
+  "message": "每一步必须写 intent：red 或 green"
+ },
+ {
+  "code": "E_STEP_INTENT",
+  "severity": "block",
+  "path": "/tasks/7/steps/14/expect",
+  "message": "每一步必须写 expect：做完后能观察到什么"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/0/deliverables/0",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/0/deliverables/1",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/0/deliverables/2",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/0/deliverables/3",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/0/deliverables/4",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/0/deliverables/5",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/0/deliverables/6",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/1/deliverables/0",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/1/deliverables/1",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/1/deliverables/2",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/1/deliverables/3",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/1/deliverables/4",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/1/deliverables/5",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/2/deliverables/0",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/2/deliverables/1",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/2/deliverables/2",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/2/deliverables/3",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/2/deliverables/4",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/3/deliverables/0",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/3/deliverables/1",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/3/deliverables/2",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/3/deliverables/3",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/3/deliverables/4",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/4/deliverables/0",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/4/deliverables/1",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/4/deliverables/2",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/4/deliverables/3",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/4/deliverables/4",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/4/deliverables/5",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/4/deliverables/6",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/4/deliverables/7",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/5/deliverables/0",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/5/deliverables/1",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/5/deliverables/2",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/5/deliverables/3",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/5/deliverables/4",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/5/deliverables/5",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/5/deliverables/6",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/6/deliverables/0",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/6/deliverables/1",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/6/deliverables/2",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/6/deliverables/3",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/6/deliverables/4",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/6/deliverables/5",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_DELIVERABLE_INDEX",
+  "severity": "block",
+  "path": "/tasks/7/deliverables/0",
+  "message": "交付物必须有 produces 或 infrastructure{owner,reason}：既没有生产物也没有归属"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/0/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/1/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/2/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/3/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/4/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/5/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/6/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/7/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/8/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/9/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/10/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/11/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/12/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/13/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/14/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/15/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/16/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/17/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/18/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/19/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/20/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/21/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/22/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/23/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/24/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/25/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/26/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/27/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/28/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/29/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/30/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/31/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/32/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/33/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/34/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/35/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "E_WIRING_NO_NEGATIVE_CODE",
+  "severity": "block",
+  "path": "/architecture/wiring/36/negative/error_code",
+  "message": "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码"
+ },
+ {
+  "code": "W_WIRING_NEGATIVE_REUSED",
+  "severity": "warn",
+  "path": "/architecture/wiring/0/negative/cmd",
+  "message": "wiring [0, 14, 17] 的 to 不同却复用同一条 negative.cmd（{python} -m unittest tests.test_arch_snapshot）；换一条能区分这两条边的输入，或在 negative_case 里写「同一条命令」/shared-by-design 说明为什么这一条命令能同时证明两条边"
+ },
+ {
+  "code": "W_WIRING_NEGATIVE_REUSED",
+  "severity": "warn",
+  "path": "/architecture/wiring/1/negative/cmd",
+  "message": "wiring [1, 13] 的 to 不同却复用同一条 negative.cmd（{python} -m unittest tests.test_arch_confirmation）；换一条能区分这两条边的输入，或在 negative_case 里写「同一条命令」/shared-by-design 说明为什么这一条命令能同时证明两条边"
+ },
+ {
+  "code": "W_WIRING_NEGATIVE_REUSED",
+  "severity": "warn",
+  "path": "/architecture/wiring/2/negative/cmd",
+  "message": "wiring [2, 22, 23] 的 to 不同却复用同一条 negative.cmd（{python} -m unittest tests.test_arch_impact）；换一条能区分这两条边的输入，或在 negative_case 里写「同一条命令」/shared-by-design 说明为什么这一条命令能同时证明两条边"
+ },
+ {
+  "code": "W_WIRING_NEGATIVE_REUSED",
+  "severity": "warn",
+  "path": "/architecture/wiring/3/negative/cmd",
+  "message": "wiring [3, 26, 27] 的 to 不同却复用同一条 negative.cmd（{python} -m unittest tests.test_review_placeholder）；换一条能区分这两条边的输入，或在 negative_case 里写「同一条命令」/shared-by-design 说明为什么这一条命令能同时证明两条边"
+ },
+ {
+  "code": "W_WIRING_NEGATIVE_REUSED",
+  "severity": "warn",
+  "path": "/architecture/wiring/5/negative/cmd",
+  "message": "wiring [5, 20] 的 to 不同却复用同一条 negative.cmd（{python} -m unittest tests.test_milestone_arch_gate）；换一条能区分这两条边的输入，或在 negative_case 里写「同一条命令」/shared-by-design 说明为什么这一条命令能同时证明两条边"
+ },
+ {
+  "code": "W_WIRING_NEGATIVE_REUSED",
+  "severity": "warn",
+  "path": "/architecture/wiring/6/negative/cmd",
+  "message": "wiring [6, 34] 的 to 不同却复用同一条 negative.cmd（{python} -m unittest tests.test_plan）；换一条能区分这两条边的输入，或在 negative_case 里写「同一条命令」/shared-by-design 说明为什么这一条命令能同时证明两条边"
+ },
+ {
+  "code": "W_WIRING_NEGATIVE_REUSED",
+  "severity": "warn",
+  "path": "/architecture/wiring/7/negative/cmd",
+  "message": "wiring [7, 35, 36] 的 to 不同却复用同一条 negative.cmd（{python} -m unittest tests.test_prd_revision_impact）；换一条能区分这两条边的输入，或在 negative_case 里写「同一条命令」/shared-by-design 说明为什么这一条命令能同时证明两条边"
+ },
+ {
+  "code": "W_WIRING_NEGATIVE_REUSED",
+  "severity": "warn",
+  "path": "/architecture/wiring/8/negative/cmd",
+  "message": "wiring [8, 29] 的 to 不同却复用同一条 negative.cmd（{python} -m unittest tests.test_claims_strict）；换一条能区分这两条边的输入，或在 negative_case 里写「同一条命令」/shared-by-design 说明为什么这一条命令能同时证明两条边"
+ },
+ {
+  "code": "W_WIRING_NEGATIVE_REUSED",
+  "severity": "warn",
+  "path": "/architecture/wiring/10/negative/cmd",
+  "message": "wiring [10, 30] 的 to 不同却复用同一条 negative.cmd（{python} -m unittest tests.test_ledger）；换一条能区分这两条边的输入，或在 negative_case 里写「同一条命令」/shared-by-design 说明为什么这一条命令能同时证明两条边"
+ },
+ {
+  "code": "W_WIRING_NEGATIVE_REUSED",
+  "severity": "warn",
+  "path": "/architecture/wiring/11/negative/cmd",
+  "message": "wiring [11, 32] 的 to 不同却复用同一条 negative.cmd（{python} -m codist.drawing check --stage list tests/fixtures/capability-trace/bad/drawings/DRW-9001.md --root tests/fixtures/capability-trace/bad）；换一条能区分这两条边的输入，或在 negative_case 里写「同一条命令」/shared-by-design 说明为什么这一条命令能同时证明两条边"
+ },
+ {
+  "code": "W_WIRING_NEGATIVE_REUSED",
+  "severity": "warn",
+  "path": "/architecture/wiring/15/negative/cmd",
+  "message": "wiring [15, 16, 19] 的 to 不同却复用同一条 negative.cmd（{python} -m unittest tests.test_arch_layers_declared）；换一条能区分这两条边的输入，或在 negative_case 里写「同一条命令」/shared-by-design 说明为什么这一条命令能同时证明两条边"
+ },
+ {
+  "code": "W_WIRING_NEGATIVE_REUSED",
+  "severity": "warn",
+  "path": "/architecture/wiring/25/negative/cmd",
+  "message": "wiring [25, 33] 的 to 不同却复用同一条 negative.cmd（{python} -m unittest tests.test_impact_matrix）；换一条能区分这两条边的输入，或在 negative_case 里写「同一条命令」/shared-by-design 说明为什么这一条命令能同时证明两条边"
+ },
+ {
+  "code": "E_ARCH_PIN_HASH",
+  "severity": "block",
+  "path": "/architecture/arch/hash",
+  "message": "pin.hash=14a5004f16b1823f39a6639d379a67d1697aa3755af0d1b0f3d02124044422a0 与 ARCH-0001 rev5 的 arch_hash=143157c100b65707176dd4c0dbbb276623e92fe33278ba0d27b93da34ecec7bc 不符"
+ },
+ {
+  "code": "E_ARCH_STALE",
+  "severity": "block",
+  "path": "/architecture/arch/revision",
+  "message": "ARCH-0001 已注册到 rev19；本图 pin 的内容 hash 仍是 rev5 的，需升 drawing revision 重钉 rev19"
+ },
+ {
+  "code": "E_REVIEW_RECORD_STALE",
+  "severity": "block",
+  "path": "/artifact/path",
+  "message": "DRW-0014.md 的机器块内容与本次提交的 DRW-0014 rev1 不一致：被评字节与要注册的内容不是同一份，结论作废"
+ }
+]

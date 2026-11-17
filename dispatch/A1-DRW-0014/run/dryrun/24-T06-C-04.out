@@ -1,0 +1,3 @@
+$ {python} -m codist.review_placeholder show reviews/ARCH-0001.rev4.placeholder.json
+[exit 0]
+此处待开发：ARCH ARCH-0001 rev4 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev4.review.json，或在后续里程碑由机器化评审替代。

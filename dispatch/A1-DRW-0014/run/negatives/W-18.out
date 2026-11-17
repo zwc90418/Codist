@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_arch_snapshot.SnapshotTest.test_snapshot_must_be_the_registered_content
+[exit 0]
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.030s
+
+OK

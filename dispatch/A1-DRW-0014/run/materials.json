@@ -1,0 +1,13 @@
+{
+  "drawings/DRW-0014.md": "55e297855b4df34b72eed2a45cd1cdf1d91b4b59ac472d3a1bb279ee772ef267",
+  "arch/ARCH-0001.rev19.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+  "prd/PRD-0001.md": "ea7a8fc25d0b3092e3106545f5501ebc1e5350d50a3ae52ee5156951bc458532",
+  "prd/PRD-0001.rev33.json": "3a9682d7cdc87bf04bf167654e00c73ba6fe6d5d944a0bc66ee2dfc55481f62c",
+  "dispatch/DRW-0014/dry-run.md": "64962b20da0fc9e5417b87b4997bbbccbe9e734c835412eaa2a6e7331c3b754c",
+  "dispatch/A1-DRW-0014/DRW-0014.rev1.md": "08bf7224bfe77aafd5c9b8ee1a85394a3158f63d192fce85c0fbddc0d78c0f23",
+  "dispatch/A1-DRW-0014/run/probe-final.json": "f834a9c8c36d8cb3fd6c640975ad34d49f0050f7cfa29d5c7a65a2a95ebec44f",
+  "dispatch/A1-DRW-0014/run/dryrun/summary.json": "89be00c7252dc96be824237be0ebf2992225f15c5eeab27a0dcdb3fdb3f22f5f",
+  "dispatch/A1-DRW-0014/run/negatives/summary.json": "11585d40f5a6615f12d276718d0e196b529d61f4f34f35c269512fa7eea817bd",
+  "dispatch/A1-DRW-0014/review-task-r1.md": "572805542f71ab2fb412a8820caea3ef9bee94c35a20a14c92e37c9f3746bc95",
+  "reviews/DRW-0014.rev1.review.json": "780409726f32a49894a4e549ef26c1198e376a714116893a5a2041f3dbb0a9e9"
+}

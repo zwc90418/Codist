@@ -712,3 +712,21 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
   下一轮若要机器可判，应把 PRD 评审记录纳入 `review_debt` 口径（owner=supervisor）。
 - 全量 **3038 tests OK**（注册后跑）。
 - 施工会话产出：`dispatch/A1-DRW-0013/{prompt.md,report.md,receipt.md,prd-review.md,codex-r1..r2.md,run/}`。
+
+**A①-11 DRW-0014 rev2（2026-11-18 07:31 注册，seq274）**
+
+- 结果：`DRW-0014` rev1 → rev2（`@7`，M4），`drawing_hash=fa9746bd…`，`sha256=55e29785…`，124242 B；
+  pin PRD rev33 / ARCH rev19。4 条补审 findings（P1×2 / P2×2）真修；`@7` 的 223 条探针 finding
+  分 6 批清零（36→35→2→4→2→1→0）；干跑 44/44 步、41/41 条负例；codex 一轮 `pass`（0 findings）。
+- **`ledger#main` 双属主已解**：T08 的 `authority_of` 声明移除，交给真正交付 `ledger_core.py` 的 T07；
+  副本里 `DRW-0014 --stage full` 与 `DRW-0001 --stage full` 都 exit 0，`E_OWNER_DUPLICATE` 归零。
+  → `tests/test_cli_exit.py` 与 `tests/test_decision_record.py` 里那两处**放行豁免现在可以删掉**了
+  （还没删：删了要复跑，留给下一轮或操作员决定；见下一条）。
+- 待办（owner=supervisor，随下一次改动做）：删掉 `tests/test_cli_exit.py` 的 `E_OWNER_DUPLICATE`
+  放行与 `tests/test_decision_record.py` 的 `E_DECISION*` 过滤，复跑 `tests.test_cli_exit`、
+  `tests.test_contract_e2e`、`tests.test_decision_record`。现在它们只是「不再被触发」的惰性豁免，
+  不影响绿灯，但留着会让下一个读测试的人以为冲突仍在。
+- 一处**评审偏薄**要记录：本图 codex 只有一轮、`codex-r1.md` 只有 48 字节（`pass / 0 findings`）。
+  与其它图 2–8 轮、每条都有表格证据相比，这一轮是"结论无异议"式的短评。注册依据合规（记录绑定字节、
+  `review check` 过），但**这是本轮 12 张里评审厚度最薄的一张**，若后续要复评，优先复评它。
+- 施工会话产出：`dispatch/A1-DRW-0014/{prompt.md,report.md,receipt.md,codex-r1.md,DRW-0014.rev1.md,run/}`。

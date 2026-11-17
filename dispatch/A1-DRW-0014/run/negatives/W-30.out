@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_sources.CheckTest.test_pending_is_still_silence
+[exit 0]
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.009s
+
+OK

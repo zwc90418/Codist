@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_arch_snapshot.SnapshotTest.test_missing_snapshot_refuses_to_rebuild
+[exit 0]
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.058s
+
+OK

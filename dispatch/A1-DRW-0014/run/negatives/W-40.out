@@ -1,0 +1,5 @@
+$ {python} -m codist.closure check --milestone M6 --root dispatch/A1-DRW-0014/run/closure-fixture --bogus
+[exit 3]
+usage: python -m codist.closure [-h] {check,confirm} ...
+E_USAGE: unrecognized arguments: --bogus
+fix: 用 --milestone M1 --root . 形式调用；只接受 --milestone/--root/--json

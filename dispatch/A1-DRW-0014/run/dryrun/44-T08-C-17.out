@@ -1,0 +1,6 @@
+$ {python} -m codist.closure check --milestone M6 --root dispatch/A1-DRW-0014/run/closure-fixture
+[exit 0]
+M6 判据：L0 1 REQ / 1 AC；L1 1 任务证据 / 1 AC 证据
+缺口 0
+内容摘要：0f7bb9e8c5f8c31eca2e05866d11ac675641368262a78612b46d44a55fa4b22d
+未收口（判据与事件无关）

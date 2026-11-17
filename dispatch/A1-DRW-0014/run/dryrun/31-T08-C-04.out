@@ -1,0 +1,2 @@
+$ {python} -m codist.milestones check
+[exit 0]

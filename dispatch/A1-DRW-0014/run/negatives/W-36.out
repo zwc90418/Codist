@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_prd_revision_impact.FixtureScanTest.test_bad_fixture_marks_the_scope_hit_drawing_stale
+[exit 0]
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+OK

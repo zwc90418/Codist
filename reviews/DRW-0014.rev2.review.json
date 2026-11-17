@@ -1,0 +1,123 @@
+{
+  "at": "2026-11-18T07:29:00+08:00",
+  "brief": "DRW-0014 rev2 独立评审（codex gpt-6-astra，reasoning high，-s read-only）：结论 pass，P0/P1/P2/P3 全 0。逐条核实 rev1 的 F1/F2/F3/F4 已真修、ledger#main 从 T08 移交 T07、@7 形状（44 步 / 41 wiring / 15 入口 / 48 交付物）与 PRD rev33 / ARCH rev19 pin 自洽；干跑 44 步、41 条负例均有 exit 与证据。图纸 drawing_hash=fa9746bd…、md sha256 55e29785…、124242 字节；stage=已出图未开工、mode=delta。",
+  "conclusion": "pass",
+  "coverage": {
+    "ac_refs": [
+      "AC-91",
+      "AC-110",
+      "AC-111",
+      "AC-112",
+      "AC-113",
+      "AC-114",
+      "AC-115",
+      "AC-116",
+      "AC-117",
+      "AC-118",
+      "AC-119",
+      "AC-120",
+      "AC-121",
+      "AC-122",
+      "AC-123",
+      "AC-124",
+      "AC-125"
+    ],
+    "anchors": [
+      "codist/2026-11-01-m2-executability#11",
+      "codist/2026-11-05-architecture-milestones#02",
+      "codist/2026-11-05-architecture-milestones#03",
+      "codist/2026-11-05-architecture-milestones#04",
+      "codist/2026-11-05-architecture-milestones#05",
+      "codist/2026-11-05-architecture-milestones#06",
+      "codist/2026-11-05-architecture-milestones#07",
+      "codist/2026-11-05-architecture-milestones#08",
+      "codist/2026-11-05-architecture-milestones#09",
+      "codist/2026-11-05-architecture-milestones#10",
+      "codist/2026-11-05-architecture-milestones#11",
+      "codist/2026-11-05-architecture-milestones#12",
+      "codist/2026-11-05-architecture-milestones#13",
+      "codist/2026-11-05-architecture-milestones#14"
+    ],
+    "req_refs": [
+      "REQ-72",
+      "REQ-91",
+      "REQ-92",
+      "REQ-93",
+      "REQ-94",
+      "REQ-95",
+      "REQ-96",
+      "REQ-97",
+      "REQ-98",
+      "REQ-99",
+      "REQ-100",
+      "REQ-101"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06",
+      "T07",
+      "T08"
+    ]
+  },
+  "exits": [
+    {
+      "cmd": "Get-Content dispatch/A1-DRW-0014/review-task-r1.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0014/codex-r1.md -",
+      "exit": 0,
+      "report": "dispatch/A1-DRW-0014/codex-r1.md"
+    }
+  ],
+  "findings": [],
+  "input": {
+    "artifact": {
+      "bytes_len": 124242,
+      "id": "DRW-0014",
+      "kind": "drawing",
+      "label": "M4 设计链架构门与评审占位（追溯合同）",
+      "path": "drawings/DRW-0014.md",
+      "rev": 2,
+      "sha256": "55e297855b4df34b72eed2a45cd1cdf1d91b4b59ac472d3a1bb279ee772ef267"
+    },
+    "materials": {
+      "arch/ARCH-0001.rev19.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "dispatch/A1-DRW-0014/DRW-0014.rev1.md": "08bf7224bfe77aafd5c9b8ee1a85394a3158f63d192fce85c0fbddc0d78c0f23",
+      "dispatch/A1-DRW-0014/codex-r1.md": "9b8505440907e9307f9ca235e84ad4b1981b1c6c490367fee594f272d4b501b7",
+      "dispatch/A1-DRW-0014/review-task-r1.md": "10c93b94d42fb4129af9e3b10ee23f113f472445206c6b52283350d209a22444",
+      "dispatch/A1-DRW-0014/run/dryrun/summary.json": "89be00c7252dc96be824237be0ebf2992225f15c5eeab27a0dcdb3fdb3f22f5f",
+      "dispatch/A1-DRW-0014/run/negatives/summary.json": "11585d40f5a6615f12d276718d0e196b529d61f4f34f35c269512fa7eea817bd",
+      "dispatch/A1-DRW-0014/run/probe-final.json": "f834a9c8c36d8cb3fd6c640975ad34d49f0050f7cfa29d5c7a65a2a95ebec44f",
+      "dispatch/DRW-0014/dry-run.md": "64962b20da0fc9e5417b87b4997bbbccbe9e734c835412eaa2a6e7331c3b754c",
+      "drawings/DRW-0014.md": "55e297855b4df34b72eed2a45cd1cdf1d91b4b59ac472d3a1bb279ee772ef267",
+      "prd/PRD-0001.md": "ea7a8fc25d0b3092e3106545f5501ebc1e5350d50a3ae52ee5156951bc458532",
+      "prd/PRD-0001.rev33.json": "3a9682d7cdc87bf04bf167654e00c73ba6fe6d5d944a0bc66ee2dfc55481f62c",
+      "reviews/DRW-0014.rev1.review.json": "780409726f32a49894a4e549ef26c1198e376a714116893a5a2041f3dbb0a9e9"
+    },
+    "pins": [
+      {
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 33
+      },
+      {
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 19
+      }
+    ],
+    "rubric": "codist/review-rubric@1"
+  },
+  "mode": "delta",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "independence_declared": true,
+    "role": "独立评审"
+  },
+  "schema": "codist/review@2",
+  "stage": "已出图未开工",
+  "type": "drawing"
+}
