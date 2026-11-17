@@ -42,8 +42,13 @@ def text_of(value: object) -> str:
     return str(value)
 
 
-def kill_tree(proc: subprocess.Popen[object]) -> bool:
-    """Kill the shell and every descendant; return True only if the kill succeeded."""
+def kill_tree(proc: subprocess.Popen[object]) -> str:
+    """Kill the shell and descendants; return a truthful status string.
+
+    `killed` = whole tree confirmed killed.
+    `direct-killed` = only the direct process was killed; descendants may survive.
+    `kill-failed` = neither path confirmed termination.
+    """
     try:
         if WINDOWS:
             done = subprocess.run(
@@ -52,15 +57,18 @@ def kill_tree(proc: subprocess.Popen[object]) -> bool:
                 capture_output=True,
                 timeout=15,
             )
-            return done.returncode == 0
-        os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-        return True
+            if done.returncode == 0:
+                return "killed"
+        else:
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            return "killed"
     except (OSError, subprocess.SubprocessError):
-        try:
-            proc.kill()
-            return True
-        except OSError:
-            return False
+        pass
+    try:
+        proc.kill()
+        return "direct-killed (descendants may survive)"
+    except OSError:
+        return "kill-failed"
 
 
 def run_bounded(cmd: str) -> tuple[object, str, str, float]:
@@ -91,16 +99,13 @@ def run_bounded(cmd: str) -> tuple[object, str, str, float]:
             proc.wait(timeout=TIMEOUT)
             exit_value: object = proc.returncode
         except subprocess.TimeoutExpired:
-            killed = kill_tree(proc)
+            kill_status = kill_tree(proc)
             try:
                 proc.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 pass
             exit_value = "timeout"
-            timeout_note = (
-                f"\n[runner] TIMEOUT after {TIMEOUT}s; "
-                f"process tree {'killed' if killed else 'kill FAILED'}"
-            )
+            timeout_note = f"\n[runner] TIMEOUT after {TIMEOUT}s; process tree {kill_status}"
         stdout_file.seek(0)
         stderr_file.seek(0)
         stdout = stdout_file.read().decode("utf-8", "replace")

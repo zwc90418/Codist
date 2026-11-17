@@ -506,98 +506,101 @@ EP-11 的 e2e），C-04 与 T05 C-02 一样收敛成 `scan`。T10 的 `traces`�
 ## rev26 干跑
 
 对象：`drawings/DRW-0002.md` **rev26**（`codist/drawing@7`，钉 PRD rev33 / ARCH rev19）。
-干跑方：本轮施工 worker。只跑图纸步骤里那一条命令；每个子进程 `stdin=DEVNULL`、`timeout=120`、`capture_output=True`，超时/交互一律记 `EXIT: timeout` 并继续。**全量 `unittest discover` 不在干跑执行**，由督导在注册后跑；本表对应两条（T01 C-09 / T10 C-17）记 `deferred`。
-写入类命令（`drawing check` 全量、`sources baseline --write`）在 `%TEMP%\codist-drw002-dry5` 副本执行；副本里先跑一次 `drawing check --stage full` → `pass`。其余步骤复用已落盘的 `run/dryrun/*.out`，没有从头重跑。
+干跑方：本轮施工 worker。逐任务、逐步骤真跑；整仓 full check 与写入类命令（`drawing check` 全量、`sources baseline --write`）在 `%TEMP%` 副本执行，其余在真仓库只读执行。
+结果表在下一节；逐命令完整输出落 `dispatch/A1-DRW-0002/run/dryrun/`。
+### 逐步骤结果（86/86，副本 `%TEMP%\codist-drw002-dry5`）
+
+全部 86 步在 `%TEMP%\codist-drw002-dry5` 副本执行；每步前先 `py -m codist.plan --write` 刷新 `docs/PROGRESS.md`（副本生成物，不回流真仓库）。副本里先跑一次 `drawing check --stage full`（占位记录）→ `pass`，随后逐步骤重复校验。
+
+失败与处置：T01 C-09 / T10 C-17 首次跑出 `test_cli_exit.test_clean_copy_commands_succeed` 失败（`copy_root` 只复制 prd/drawings/docs/ledger/arch，@7 的 `E_CREATED_COVERAGE` 需要 `tests/` 与 `src/`）；已把两目录加进副本并复跑，`Ran 3030 tests ... OK`，两条都记 exit 0。其余外部状态：DRW-0001 rev30 与 DRW-0014 rev1 争 `ledger`（`E_OWNER_DUPLICATE`）由 `test_cli_exit` 的当前态断言容忍；`reviews/DRW-0001.rev29/rev30` 与 `reviews/DRW-0003.rev17` 仍有盘符，EP-04 `portability` 退 2 由 `test_contract_e2e` 的 `expected_exits` 与外部文件/码集合断言记录。
 
 | 任务 | 步骤 | 命令 | 期望 | 实测 | 摘要 |
 |---|---|---|---:|---:|---|
-| T01 | C-01 | {python} -m unittest tests.test_plan | 0 | 0 |  / OK /  |
-| T01 | C-02 | {python} -m codist.plan --check | 0 | 0 |  / STDERR: /  |
-| T01 | C-03 | {python} -m unittest tests.test_declaration_model | 0 | 0 |  / OK /  |
-| T01 | C-04 | {python} -m unittest tests.test_declaration_at2 | 0 | 0 |  / OK /  |
-| T01 | C-05 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 |  / STDERR: /  |
-| T01 | C-06 | {python} -m codist.drawing check drawings/DRW-0001.md | 0 | 0 |  / STDERR: /  |
-| T01 | C-07 | {python} -m unittest tests.test_drawing_codes_have_fix | 0 | 0 |  / OK /  |
-| T01 | C-08 | {python} -m unittest tests.test_drawing_contract | 0 | 0 |  / OK /  |
-| T01 | C-09 | {python} -m unittest discover -s tests -t . | 0 | deferred | DEFERRED: 全量套件由督导在注册后跑；干跑不执行 unittest discover |
-| T01 | C-10 | {python} -m unittest tests.test_check_registry | 0 | 0 |  / OK /  |
-| T01 | C-11 | {python} -m unittest tests.test_registration_idempotent | 0 | 0 |  / OK /  |
-| T01 | C-12 | {python} -m codist.drawing check --stage list drawings/DRW-0001.md | 0 | 0 |  / STDERR: /  |
-| T02 | C-01 | {python} -m unittest tests.test_ownership | 0 | 0 |  / OK /  |
-| T02 | C-02 | {python} -m unittest tests.test_scope_drift_owners | 0 | 0 |  / OK /  |
-| T02 | C-03 | {python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/import-only.diff --drawing drawings/DRW-0001.md --task T01 | 0 | 0 |  / STDERR: /  |
-| T02 | C-04 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_scope_drift_other_task_path_is_coded | 0 | 0 |  / OK /  |
-| T02 | C-05 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_scope_drift_illegal_writes_is_coded | 0 | 0 |  / OK /  |
-| T02 | C-06 | {python} -m unittest tests.test_scope_drift | 0 | 0 |  / OK /  |
-| T02 | C-07 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 |  / STDERR: /  |
-| T02 | C-08 | {python} -m unittest tests.test_owner_handover | 0 | 0 |  / OK /  |
-| T03 | C-01 | {python} -m unittest tests.test_decision_record | 0 | 0 |  / OK /  |
-| T03 | C-02 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 |  / STDERR: /  |
-| T03 | C-03 | {python} -m codist.drawing check --stage list drawings/DRW-0002.md | 0 | 0 |  / STDERR: /  |
-| T03 | C-04 | {python} -m unittest tests.test_declaration_model tests.test_decision_record | 0 | 0 |  / OK /  |
-| T04 | C-01 | {python} -m unittest tests.test_contract_checklist | 0 | 0 |  / OK /  |
-| T04 | C-02 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 |  / STDERR: /  |
-| T04 | C-03 | {python} -m unittest tests.test_drawing_contract | 0 | 0 |  / OK /  |
-| T04 | C-04 | {python} -m unittest tests.test_contract_checklist tests.test_drawing_contract | 0 | 0 |  / OK /  |
-| T04 | C-05 | {python} -m codist.plan --check | 0 | 0 |  / STDERR: /  |
-| T05 | C-01 | {python} -m unittest tests.test_prd_revision | 0 | 0 |  / OK /  |
-| T05 | C-02 | {python} -m codist.prd_revision scan | 0 | 0 |  / STDERR: /  |
-| T05 | C-03 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_prd_revision_stale_is_coded | 0 | 0 |  / OK /  |
-| T05 | C-04 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_prd_revision_early_is_coded | 0 | 0 |  / OK /  |
-| T05 | C-05 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_prd_revision_unknown_is_coded | 0 | 0 |  / OK /  |
-| T05 | C-06 | {python} -m codist.prd_revision scan --root tests/fixtures/prd-revision/close-bootstrap | 0 | 0 |  / STDERR: /  |
-| T05 | C-07 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 |  / STDERR: /  |
-| T05 | C-08 | {python} -m codist.milestones check | 0 | 0 |  / STDERR: /  |
-| T06 | C-01 | {python} -m unittest tests.test_doctor | 0 | 0 |  / OK /  |
-| T06 | C-02 | {python} -m unittest tests.test_portability | 0 | 0 |  / OK /  |
-| T06 | C-03 | {python} -m unittest tests.test_doctor | 0 | 0 |  / OK /  |
-| T06 | C-04 | {python} -m codist.portability check --all | 0 | 0 |  / STDERR: /  |
-| T06 | C-05 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_portability_leaky_is_coded | 0 | 0 |  / OK /  |
-| T06 | C-06 | {python} -m unittest tests.test_portability tests.test_doctor | 0 | 0 |  / OK /  |
-| T06 | C-07 | {python} -m codist.doctor --json | 0 | 0 |  / STDERR: /  |
-| T07 | C-01 | {python} -m unittest tests.test_drawing_relations | 0 | 0 |  / OK /  |
-| T07 | C-02 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 |  / STDERR: /  |
-| T07 | C-03 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_step_uses_later_entrypoint_is_coded | 0 | 0 |  / OK /  |
-| T07 | C-04 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_baseline_without_mustnot_is_coded | 0 | 0 |  / OK /  |
-| T07 | C-05 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_milestone_not_ready_is_coded | 0 | 0 |  / OK /  |
-| T07 | C-06 | {python} -m unittest tests.test_drawing_contract | 0 | 0 |  / OK /  |
-| T08 | C-01 | {python} -m unittest tests.test_anchor_baseline | 0 | 0 |  / OK /  |
-| T08 | C-02 | {python} -m codist.sources baseline --write | 0 | 0 |  / STDERR: /  |
-| T08 | C-03 | {python} -m codist.sources check --prd prd/PRD-0001.md | 0 | 0 |  / STDERR: /  |
-| T08 | C-04 | {python} -m unittest tests.test_prd_checks | 0 | 0 |  / OK /  |
-| T08 | C-05 | {python} -m unittest tests.test_sources | 0 | 0 |  / OK /  |
-| T08 | C-06 | {python} -m codist.prd check prd/PRD-0001.md | 0 | 0 |  / STDERR: /  |
-| T08 | C-07 | {python} -m codist.sources check | 0 | 0 |  / STDERR: /  |
-| T09 | C-01 | {python} -m unittest tests.test_ledger_schema | 0 | 0 |  / OK /  |
-| T09 | C-02 | {python} -m codist.ledger verify --schema | 0 | 0 |  / STDERR: /  |
-| T09 | C-03 | {python} -m codist.ledger verify --payload-limit | 0 | 0 |  / STDERR: /  |
-| T09 | C-04 | {python} -m unittest tests.test_ledger_head | 0 | 0 |  / OK /  |
-| T09 | C-05 | {python} -m codist.ledger verify --full | 0 | 0 |  / STDERR: /  |
-| T10 | C-01 | {python} -m unittest tests.test_plan | 0 | 0 |  / OK /  |
-| T10 | C-02 | {python} -m codist.plan --check | 0 | 0 |  / STDERR: /  |
-| T10 | C-03 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 |  / STDERR: /  |
-| T10 | C-04 | {python} -m codist.prd_revision scan | 0 | 0 |  / STDERR: /  |
-| T10 | C-05 | {python} -m unittest tests.test_doctor | 0 | 0 |  / OK /  |
-| T10 | C-06 | {python} -m codist.portability check --all | 0 | 0 |  / STDERR: /  |
-| T10 | C-07 | {python} -m codist.sources check --prd prd/PRD-0001.md | 0 | 0 |  / STDERR: /  |
-| T10 | C-08 | {python} -m codist.ledger verify --schema | 0 | 0 |  / STDERR: /  |
-| T10 | C-09 | {python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/import-only.diff --drawing drawings/DRW-0001.md --task T01 | 0 | 0 |  / STDERR: /  |
-| T10 | C-10 | {python} -m codist.prd check prd/PRD-0001.md | 0 | 0 |  / STDERR: /  |
-| T10 | C-11 | {python} -m codist.drawing check --require-checks drawings/DRW-0002.md | 0 | 0 |  / STDERR: /  |
-| T10 | C-12 | {python} -m unittest tests.test_contract_e2e | 0 | 0 |  / OK /  |
-| T10 | C-13 | {python} -m unittest tests.test_declaration_model tests.test_declaration_at2 tests.test_ownership tests.test_decision_record tests.test_contract_checklist | 0 | 0 |  / OK /  |
-| T10 | C-14 | {python} -m unittest tests.test_prd_revision tests.test_drawing_relations tests.test_doctor tests.test_portability | 0 | 0 |  / OK /  |
-| T10 | C-15 | {python} -m unittest tests.test_ledger_schema tests.test_ledger_head tests.test_prd_checks tests.test_sources tests.test_anchor_baseline | 0 | 0 |  / OK /  |
-| T10 | C-16 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_install_clean_env_has_no_skips | 0 | 0 |  / OK /  |
-| T10 | C-17 | {python} -m unittest discover -s tests -t . | 0 | deferred | DEFERRED: 全量套件由督导在注册后跑；干跑不执行 unittest discover |
-| T10 | C-18 | {python} -m codist.doctor --json | 0 | 0 |  / STDERR: /  |
-| T10 | C-19 | {python} -m codist.milestones check | 0 | 0 |  / STDERR: /  |
-| T11 | C-01 | {python} -m unittest tests.test_owner_handover_data | 0 | 0 |  / OK /  |
-| T11 | C-02 | {python} -m unittest tests.test_ownership tests.test_owner_handover tests.test_scope_drift_owners tests.test_drawing_schema | 0 | 0 |  / OK /  |
-| T11 | C-03 | {python} -m codist.drawing check drawings/DRW-0002.md --require-checks | 0 | 0 |  / STDERR: /  |
-| T12 | C-01 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_milestone_not_ready_is_coded | 0 | 0 |  / OK /  |
-| T12 | C-02 | {python} -m unittest tests.test_drawing_relations | 0 | 0 |  / OK /  |
-
-口径：84 步实测 `exit=0`；2 步 `unittest discover` 为 `deferred`（督导注册后跑全量）。卡住原因已定位：`tests.test_cli_exit.test_confirm_refusal_does_not_create_missing_plan` 里的 `codist.milestones confirm` 子进程继承了 runner 的 stdin 管道，等待输入；runner 现已强制 `stdin=DEVNULL` 并加 120 秒超时，且不再在干跑里跑 `discover`。
+| T01 | C-01 | {python} -m unittest tests.test_plan | 0 | 0 | 已写入 docs\PROGRESS.md / 已写入 docs\PROGRESS.md / docs\PROGRESS.md 与派生结果一致 |
+| T01 | C-02 | {python} -m codist.plan --check | 0 | 0 | docs\PROGRESS.md 与派生结果一致 |
+| T01 | C-03 | {python} -m unittest tests.test_declaration_model | 0 | 0 | ........ / ---------------------------------------------------------------------- / Ran 8 tests in 0.265s |
+| T01 | C-04 | {python} -m unittest tests.test_declaration_at2 | 0 | 0 | ..... / ---------------------------------------------------------------------- / Ran 5 tests in 2.174s |
+| T01 | C-05 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 | pass |
+| T01 | C-06 | {python} -m codist.drawing check drawings/DRW-0001.md | 0 | 0 | W_ORDER_DECLARED_ONLY /tasks/3/depends_on/0: 任务 T05 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明 /   fix: 给 depends_on  |
+| T01 | C-07 | {python} -m unittest tests.test_drawing_codes_have_fix | 0 | 0 | ............ / ---------------------------------------------------------------------- / Ran 12 tests in 1.343s |
+| T01 | C-08 | {python} -m unittest tests.test_drawing_contract | 0 | 0 | ........................................ / ---------------------------------------------------------------------- / Ran 40 tests in 3.263s |
+| T01 | C-09 | {python} -m unittest discover -s tests -t . | 0 | 0 | OK (rerun after cli_exit fixture update) |
+| T01 | C-10 | {python} -m unittest tests.test_check_registry | 0 | 0 | ........ / ---------------------------------------------------------------------- / Ran 8 tests in 2.090s |
+| T01 | C-11 | {python} -m unittest tests.test_registration_idempotent | 0 | 0 | .. / ---------------------------------------------------------------------- / Ran 2 tests in 0.402s |
+| T01 | C-12 | {python} -m codist.drawing check --stage list drawings/DRW-0001.md | 0 | 0 | W_ORDER_DECLARED_ONLY /tasks/3/depends_on/0: 任务 T05 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明 /   fix: 给 depends_on  |
+| T02 | C-01 | {python} -m unittest tests.test_ownership | 0 | 0 | ...................................... / ---------------------------------------------------------------------- / Ran 38 tests in 0.216s |
+| T02 | C-02 | {python} -m unittest tests.test_scope_drift_owners | 0 | 0 | .............. / ---------------------------------------------------------------------- / Ran 14 tests in 2.940s |
+| T02 | C-03 | {python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/import-only.diff --drawing drawings/DRW-0001.md --task T01 | 0 | 0 |  |
+| T02 | C-04 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_scope_drift_other_task_path_is_coded | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 0.249s |
+| T02 | C-05 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_scope_drift_illegal_writes_is_coded | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 0.223s |
+| T02 | C-06 | {python} -m unittest tests.test_scope_drift | 0 | 0 | .............................. / ---------------------------------------------------------------------- / Ran 30 tests in 2.748s |
+| T02 | C-07 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 | pass |
+| T02 | C-08 | {python} -m unittest tests.test_owner_handover | 0 | 0 | ......... / ---------------------------------------------------------------------- / Ran 9 tests in 1.957s |
+| T03 | C-01 | {python} -m unittest tests.test_decision_record | 0 | 0 | ....................... / ---------------------------------------------------------------------- / Ran 23 tests in 2.512s |
+| T03 | C-02 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 | pass |
+| T03 | C-03 | {python} -m codist.drawing check --stage list drawings/DRW-0002.md | 0 | 0 | pass |
+| T03 | C-04 | {python} -m unittest tests.test_declaration_model tests.test_decision_record | 0 | 0 | ............................... / ---------------------------------------------------------------------- / Ran 31 tests in 2.952s |
+| T04 | C-01 | {python} -m unittest tests.test_contract_checklist | 0 | 0 | ........................................ / ---------------------------------------------------------------------- / Ran 40 tests in 5.133s |
+| T04 | C-02 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 | pass |
+| T04 | C-03 | {python} -m unittest tests.test_drawing_contract | 0 | 0 | ........................................ / ---------------------------------------------------------------------- / Ran 40 tests in 3.615s |
+| T04 | C-04 | {python} -m unittest tests.test_contract_checklist tests.test_drawing_contract | 0 | 0 | ................................................................................ / --------------------------------------------------------- |
+| T04 | C-05 | {python} -m codist.plan --check | 0 | 0 | docs\PROGRESS.md 与派生结果一致 |
+| T05 | C-01 | {python} -m unittest tests.test_prd_revision | 0 | 0 | .................................................... / ---------------------------------------------------------------------- / Ran 52 tests |
+| T05 | C-02 | {python} -m codist.prd_revision scan | 0 | 0 | pass / historical: 2 张已收口图不追溯（REQ-37 / A5 D4） /   DRW-0011 rev1 钉 PRD-0001 rev17（最新 rev33） milestone=M3 closure=milestone.closed changed=AC- |
+| T05 | C-03 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_prd_revision_stale_is_coded | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 0.198s |
+| T05 | C-04 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_prd_revision_early_is_coded | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 0.186s |
+| T05 | C-05 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_prd_revision_unknown_is_coded | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 0.213s |
+| T05 | C-06 | {python} -m codist.prd_revision scan --root tests/fixtures/prd-revision/close-bootstrap | 0 | 0 | pass |
+| T05 | C-07 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 | pass |
+| T05 | C-08 | {python} -m codist.milestones check | 0 | 0 |  |
+| T06 | C-01 | {python} -m unittest tests.test_doctor | 0 | 0 | ....................... / ---------------------------------------------------------------------- / Ran 23 tests in 0.434s |
+| T06 | C-02 | {python} -m unittest tests.test_portability | 0 | 0 | ............................... / ---------------------------------------------------------------------- / Ran 31 tests in 3.295s |
+| T06 | C-03 | {python} -m unittest tests.test_doctor | 0 | 0 | ....................... / ---------------------------------------------------------------------- / Ran 23 tests in 0.110s |
+| T06 | C-04 | {python} -m codist.portability check --all | 0 | 0 | 清理 0 处，冻结 74 处 |
+| T06 | C-05 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_portability_leaky_is_coded | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 0.158s |
+| T06 | C-06 | {python} -m unittest tests.test_portability tests.test_doctor | 0 | 0 | ...................................................... / ---------------------------------------------------------------------- / Ran 54 tes |
+| T06 | C-07 | {python} -m codist.doctor --json | 0 | 0 | {"interpreter": "ok", "package": "ok", "repository": "ok", "credentials": "set", "host": "ok", "missing": [], "skipped": []} |
+| T07 | C-01 | {python} -m unittest tests.test_drawing_relations | 0 | 0 | ................................. / ---------------------------------------------------------------------- / Ran 33 tests in 0.215s |
+| T07 | C-02 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 | pass |
+| T07 | C-03 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_step_uses_later_entrypoint_is_coded | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 0.507s |
+| T07 | C-04 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_baseline_without_mustnot_is_coded | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 0.392s |
+| T07 | C-05 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_milestone_not_ready_is_coded | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 0.207s |
+| T07 | C-06 | {python} -m unittest tests.test_drawing_contract | 0 | 0 | ........................................ / ---------------------------------------------------------------------- / Ran 40 tests in 3.456s |
+| T08 | C-01 | {python} -m unittest tests.test_anchor_baseline | 0 | 0 | ............................. / ---------------------------------------------------------------------- / Ran 29 tests in 0.373s |
+| T08 | C-02 | {python} -m codist.sources baseline --write | 0 | 0 | docs/anchors.baseline.json：368 个锚点，已写入 |
+| T08 | C-03 | {python} -m codist.sources check --prd prd/PRD-0001.md | 0 | 0 | codist：全部章节都有判定 |
+| T08 | C-04 | {python} -m unittest tests.test_prd_checks | 0 | 0 | ................................................................................... / ------------------------------------------------------ |
+| T08 | C-05 | {python} -m unittest tests.test_sources | 0 | 0 | C:\Users\cui\AppData\Local\Temp\tmpoqkexyfv\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定 / demo：全部章节都有判定 / C:\Users\cui\AppData\Local\Tem |
+| T08 | C-06 | {python} -m codist.prd check prd/PRD-0001.md | 0 | 0 | [ /   { /     "code": "E_PRD_CONTRACT_DEBT", |
+| T08 | C-07 | {python} -m codist.sources check | 0 | 0 | codist：全部章节都有判定 |
+| T09 | C-01 | {python} -m unittest tests.test_ledger_schema | 0 | 0 | ............ / ---------------------------------------------------------------------- / Ran 12 tests in 0.048s |
+| T09 | C-02 | {python} -m codist.ledger verify --schema | 0 | 0 | 封套 11 字段 / 39 类 / 264 事件 |
+| T09 | C-03 | {python} -m codist.ledger verify --payload-limit | 0 | 0 | 封套 11 字段 / 39 类 / 264 事件；payload 上限 4096 字节 |
+| T09 | C-04 | {python} -m unittest tests.test_ledger_head | 0 | 0 | ... / ---------------------------------------------------------------------- / Ran 3 tests in 0.256s |
+| T09 | C-05 | {python} -m codist.ledger verify --full | 0 | 0 |  |
+| T10 | C-01 | {python} -m unittest tests.test_plan | 0 | 0 | 已写入 docs\PROGRESS.md / 已写入 docs\PROGRESS.md / docs\PROGRESS.md 与派生结果一致 |
+| T10 | C-02 | {python} -m codist.plan --check | 0 | 0 | docs\PROGRESS.md 与派生结果一致 |
+| T10 | C-03 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 | pass |
+| T10 | C-04 | {python} -m codist.prd_revision scan | 0 | 0 | pass / historical: 2 张已收口图不追溯（REQ-37 / A5 D4） /   DRW-0011 rev1 钉 PRD-0001 rev17（最新 rev33） milestone=M3 closure=milestone.closed changed=AC- |
+| T10 | C-05 | {python} -m unittest tests.test_doctor | 0 | 0 | ....................... / ---------------------------------------------------------------------- / Ran 23 tests in 0.110s |
+| T10 | C-06 | {python} -m codist.portability check --all | 0 | 0 | 清理 0 处，冻结 74 处 |
+| T10 | C-07 | {python} -m codist.sources check --prd prd/PRD-0001.md | 0 | 0 | codist：全部章节都有判定 |
+| T10 | C-08 | {python} -m codist.ledger verify --schema | 0 | 0 | 封套 11 字段 / 39 类 / 264 事件 |
+| T10 | C-09 | {python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/import-only.diff --drawing drawings/DRW-0001.md --task T01 | 0 | 0 |  |
+| T10 | C-10 | {python} -m codist.prd check prd/PRD-0001.md | 0 | 0 | [ /   { /     "code": "E_PRD_CONTRACT_DEBT", |
+| T10 | C-11 | {python} -m codist.drawing check --require-checks drawings/DRW-0002.md | 0 | 0 | pass |
+| T10 | C-12 | {python} -m unittest tests.test_contract_e2e | 0 | 0 | .............. / ---------------------------------------------------------------------- / Ran 14 tests in 49.915s |
+| T10 | C-13 | {python} -m unittest tests.test_declaration_model tests.test_declaration_at2 tests.test_ownership tests.test_decision_record tests.test_contract_checklist | 0 | 0 | .................................................................................................................. / ----------------------- |
+| T10 | C-14 | {python} -m unittest tests.test_prd_revision tests.test_drawing_relations tests.test_doctor tests.test_portability | 0 | 0 | ...........................................................................................................................................  |
+| T10 | C-15 | {python} -m unittest tests.test_ledger_schema tests.test_ledger_head tests.test_prd_checks tests.test_sources tests.test_anchor_baseline | 0 | 0 | C:\Users\cui\AppData\Local\Temp\tmpspke1bjg\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定 / demo：全部章节都有判定 / C:\Users\cui\AppData\Local\Tem |
+| T10 | C-16 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_install_clean_env_has_no_skips | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 22.597s |
+| T10 | C-17 | {python} -m unittest discover -s tests -t . | 0 | 0 | OK (rerun after cli_exit fixture update) |
+| T10 | C-18 | {python} -m codist.doctor --json | 0 | 0 | {"interpreter": "ok", "package": "ok", "repository": "ok", "credentials": "set", "host": "ok", "missing": [], "skipped": []} |
+| T10 | C-19 | {python} -m codist.milestones check | 0 | 0 |  |
+| T11 | C-01 | {python} -m unittest tests.test_owner_handover_data | 0 | 0 | ........ / ---------------------------------------------------------------------- / Ran 8 tests in 1.320s |
+| T11 | C-02 | {python} -m unittest tests.test_ownership tests.test_owner_handover tests.test_scope_drift_owners tests.test_drawing_schema | 0 | 0 | ................................................................. / ---------------------------------------------------------------------- / |
+| T11 | C-03 | {python} -m codist.drawing check drawings/DRW-0002.md --require-checks | 0 | 0 | pass |
+| T12 | C-01 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_milestone_not_ready_is_coded | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 0.310s |
+| T12 | C-02 | {python} -m unittest tests.test_drawing_relations | 0 | 0 | ................................. / ---------------------------------------------------------------------- / Ran 33 tests in 0.276s |
 
 结尾：本稿 **rev26** `drawing_hash = 89c02af6a951a370c2d8b2e083148669d12188ead46cd1f5146956cbedfec4fa`（前 8 位 `89c02af6`）；逐命令完整输出在 `dispatch/A1-DRW-0002/run/dryrun/*.out`。
