@@ -1,0 +1,13 @@
+CMD: {python} -m unittest tests.test_drawing_contract
+EXIT: 0
+
+STDOUT:
+
+
+STDERR:
+........................................
+----------------------------------------------------------------------
+Ran 40 tests in 3.615s
+
+OK
+

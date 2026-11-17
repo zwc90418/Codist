@@ -1,0 +1,13 @@
+CMD: {python} -m unittest tests.test_contract_checklist tests.test_drawing_contract
+EXIT: 0
+
+STDOUT:
+
+
+STDERR:
+................................................................................
+----------------------------------------------------------------------
+Ran 80 tests in 8.535s
+
+OK
+

@@ -1,0 +1,4 @@
+# NOTE: run in %TEMP%\codist-a1-6-final（含 .git 的副本）
+# cmd: py -m codist.drawing check --stage full drawings/DRW-0003.md
+# exit: 0
+pass

@@ -1,0 +1,8 @@
+$ C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m unittest tests.test_dsh_bridge tests.test_dsh_bridge_rev22
+[exit 0] [0.4s]
+
+......................................
+----------------------------------------------------------------------
+Ran 38 tests in 0.167s
+
+OK

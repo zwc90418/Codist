@@ -1,0 +1,13 @@
+CMD: {python} -m unittest tests.test_prd_revision tests.test_drawing_relations tests.test_doctor tests.test_portability
+EXIT: 0
+
+STDOUT:
+
+
+STDERR:
+...........................................................................................................................................
+----------------------------------------------------------------------
+Ran 139 tests in 86.987s
+
+OK
+

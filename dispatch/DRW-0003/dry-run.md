@@ -241,3 +241,124 @@ rev11 把 T07 的全量 discover 证据改成两个模块级测试，避免收�
 - 最终候选按 `ref.revision=28` 交付；DRW-0001 rev28 注册前，`check --stage list` 会报 `E_ENTRY_REF_UNKNOWN_REVISION`（EP-03）及由此派生的 `E_STEP_CMD_UNRESOLVED`，属预期。
 - 用 `ref.revision=25` 的临时副本（`%TEMP%\a6b\DRW-0003.rev16.ref25.md`）验证其余改动：`check --stage list` → `pass`，exit 0。
 - scope / tasks / steps / wiring / 交付物一条未删；`confirmation` 留空。注册顺序：先 0001 rev28，再本图。
+
+## rev17 干跑
+
+对象：`drawings/DRW-0003.md` rev17，`schema=codist/drawing@7`。
+`drawing_hash`：`fdfe111fb26f4ba517944e49ba13a242b4c4ee4fa6763bf019fc92a74be63342`；`confirmation.at`：`2026-11-17T19:32:21+08:00`。
+环境：`PYTHONPATH=src`、`PYTHONIOENCODING=utf-8`、cwd 仓库根；`{python}` 用当前解释器。
+逐任务逐步骤（24 步）：
+
+| # | 任务/run | 命令 | exit | 输出摘要 |
+|---:|---|---|---:|---|
+| 1 | T01/C-01 | `{python} -m unittest tests.test_ledger_core_closure` | 0 | OK |
+| 2 | T01/C-02 | `{python} -m unittest tests.test_capability_table tests.test_ledger_schema` | 0 | OK |
+| 3 | T01/C-03 | `{python} -m unittest tests.test_milestone_close` | 0 | OK |
+| 4 | T02/C-01 | `{python} -m unittest tests.test_milestone_close` | 0 | OK |
+| 5 | T02/C-02 | `{python} -m unittest tests.test_closure_idempotent` | 0 | OK |
+| 6 | T02/C-03 | `{python} -m unittest tests.test_contract_closure_e2e` | 0 | OK |
+| 7 | T02/C-04 | `{python} -m unittest tests.test_closure_idempotent` | 0 | OK |
+| 8 | T02/C-05 | `{python} -m unittest tests.test_milestone_close` | 0 | OK |
+| 9 | T03/C-01 | `{python} -m unittest discover -s dispatch/A1-DRW-0003/tools -t dispatch/A1-DRW-0003/tools -p test_closure_reject.py` | 0 | OK |
+| 10 | T03/C-02 | `{python} -m unittest tests.test_milestone_close` | 0 | OK |
+| 11 | T04/C-01 | `{python} -m unittest tests.test_milestone_frozen` | 0 | OK |
+| 12 | T04/C-02 | `{python} -m unittest tests.test_milestone_close` | 0 | OK |
+| 13 | T05/C-01 | `{python} -m unittest tests.test_manual_milestone tests.test_contract_checklist` | 1 | FAILED (failures=1) |
+| 14 | T05/C-02 | `{python} -m unittest tests.test_milestone_close` | 0 | OK |
+| 15 | T06/C-01 | `{python} -m unittest tests.test_closed_milestones` | 0 | OK |
+| 16 | T06/C-02 | `{python} -m unittest tests.test_declaration_model tests.test_ledger_schema` | 0 | OK |
+| 17 | T06/C-03 | `{python} -m unittest tests.test_milestone_close` | 0 | OK |
+| 18 | T07/C-01 | `{python} -m unittest tests.test_closure_idempotent` | 0 | OK |
+| 19 | T07/C-02 | `{python} -m unittest tests.test_contract_closure_e2e` | 0 | OK |
+| 20 | T07/C-03 | `{python} -m codist.ledger verify --full` | 0 |  |
+| 21 | T07/C-04 | `{python} -m unittest discover -s tests -t .` | 1 | FAILED (failures=62, errors=5) |
+| 22 | T07/C-05 | `{python} -m unittest discover -s dispatch/A1-DRW-0003/tools -t dispatch/A1-DRW-0003/tools -p test_ledger_unchanged.py` | 0 | OK |
+| 23 | T07/C-06 | `{python} -m codist.closure check --milestone M1` | — | 历史命令，真仓不跑；在 %TEMP% 副本上验证（见下） |
+| 24 | T07/C-07 | `{python} -m codist.closure confirm --milestone M1` | — | 历史命令，真仓不跑；在 %TEMP% 副本上验证（见下） |
+
+### 失败与缺口（如实记录）
+
+- **T05/C-01 exit=1**：`tests.test_manual_milestone` 26 条全绿；`tests.test_contract_checklist` 的 `test_drawing_0001_has_no_checklist_and_is_not_judged` 失败。原因是并发的 `DRW-0001` 工作树已升到 rev29 （`@7` 步骤带 `do` 字段），而该用例把真图降回 `@5` 后仍保留 `do`，触发 `E_FIELD_UNKNOWN`。这不是本图改坏的：同一用例在 rev28（无 `do`）上是绿的；本图写边界不允许改 `tests/` 或 `DRW-0001`。
+- **T07/C-04 exit=1**：`unittest discover -s tests -t .` 跑完 **3018** 条，`failures=62 errors=5`。失败集中在并发的 `DRW-0001` rev29 草稿与 `OWNERS.json`/handover 表漂移（如 `test_owner_handover` 的 `E_OWNER_UNKNOWN tests/test_baseline_gate.py`、`HANDOVER['scope_drift']` KeyError），以及 `DRW-0019/T03/C-07` 等与本图无关的收口链；完整输出见 `dispatch/A1-DRW-0003/run/dryrun/T07-C-04.out`。本图没有改 `src/`、`tests/`、`OWNERS.json` 或其它图纸。
+- **C-06/C-07**：M1 收口时的历史命令，均不在 `done_when.evidence`。C-07 会写 `milestone.closed`，真仓不重放；两者在 `%TEMP%` 副本上验证，结果另段补记。
+
+### 结论
+
+22 步真仓 exit=0；T05/C-01 与 T07/C-04 的 red 均来自并发的上游工作树/OWNERS 漂移，已按写边界留证不改。干跑对象为 rev17；`drawing_hash` 前 8 位 `fdfe111f`。
+
+rev17 / fdfe111f
+
+## rev17 干跑补记（T05/C-01 复跑）
+
+- `T05/C-01` 在 19:43 之后复跑 **exit=0**：`tests.test_manual_milestone` + `tests.test_contract_checklist` 共 56 条 OK。先前 exit=1 是外部 worker 尚未修正 `test_drawing_0001_has_no_checklist_and_is_not_judged` 的 `@7 do` 清理；该测试已在 19:43:36 被外部修正（不在本图写边界）。原始失败输出保留在 `T05-C-01.out`，复跑输出在 `T05-C-01.rerun.out`。
+- `T07/C-04` 仍是外部漂移下的 `3018 tests / 62F / 5E`，未重跑（全量套件会重写 `docs/PROGRESS.md`，且并发 worker 正在改 `DRW-0001`/`DRW-0002`/`OWNERS`）。
+- `T07/C-06`、`T07/C-07` 仍未在真仓跑：C-07 会写 `milestone.closed`，两者留到 `%TEMP%` 副本。
+
+rev17 / fdfe111f
+
+## rev17 干跑补记 2（外部并发回滚的恢复）
+
+- 19:40:42 另一个并发写者把 `drawings/DRW-0003.md` 回滚成 rev16；本图已从 rev16 重新生成 rev17，机器块内容与 `drawing_hash` 仍为 `fdfe111fb26f4ba517944e49ba13a242b4c4ee4fa6763bf019fc92a74be63342`。
+- 上一节写的 `confirmation.at=19:32:21` 已作废；最终 `confirmation.at` 取机器块里的值，并保证晚于本文件 mtime。
+- `T05/C-01` 复跑仍 exit=0（56 tests OK）；`T07/C-04` 的外部漂移 red 与 C-06/C-07 的隔离副本安排不变。
+
+rev17 / fdfe111f
+
+## rev17 第二轮干跑（codex r1 修复后）
+
+对象：同 rev17，`drawing_hash` 更新为 `0801d7619bdf922e4188c120891859a562db3a89b78219669067daf9240103d2`。快速干跑逐步骤结果：
+
+| 任务/run | 命令 | exit | 摘要 |
+|---|---|---:|---|
+| T01/C-01 | `{python} -m unittest tests.test_ledger_core_closure` | 0 | OK |
+| T01/C-02 | `{python} -m unittest tests.test_capability_table tests.test_ledger_schema` | 0 | OK |
+| T01/C-03 | `{python} -m unittest tests.test_milestone_close` | 0 | OK |
+| T02/C-01 | `{python} -m unittest tests.test_milestone_close` | 0 | OK |
+| T02/C-02 | `{python} -m unittest tests.test_closure_idempotent` | 0 | OK |
+| T02/C-03 | `{python} -m unittest tests.test_contract_closure_e2e` | 0 | OK |
+| T02/C-04 | `{python} -m unittest tests.test_closure_idempotent` | — | 第二轮快速干跑未跑；见下 |
+| T02/C-05 | `{python} -m unittest tests.test_milestone_close` | 0 | OK |
+| T03/C-01 | `{python} -m unittest discover -s dispatch/A1-DRW-0003/tools -t dispatch/A1-DRW-0003/tools -p test_closure_reject.py` | 0 | OK |
+| T03/C-02 | `{python} -m unittest tests.test_milestone_close` | 0 | OK |
+| T03/C-03 | `{python} -m unittest tests.test_drawing_codes_have_fix` | 0 | OK |
+| T04/C-01 | `{python} -m unittest tests.test_milestone_frozen` | 0 | OK |
+| T04/C-02 | `{python} -m unittest tests.test_milestone_close` | 0 | OK |
+| T05/C-01 | `{python} -m unittest tests.test_manual_milestone tests.test_contract_checklist` | 0 | OK |
+| T05/C-02 | `{python} -m unittest tests.test_milestone_close` | 0 | OK |
+| T06/C-01 | `{python} -m unittest tests.test_closed_milestones` | 0 | OK |
+| T06/C-02 | `{python} -m unittest tests.test_declaration_model tests.test_ledger_schema` | 0 | OK |
+| T06/C-03 | `{python} -m unittest tests.test_milestone_close` | 0 | OK |
+| T07/C-01 | `{python} -m unittest tests.test_closure_idempotent` | 0 | OK |
+| T07/C-02 | `{python} -m unittest tests.test_contract_closure_e2e` | 0 | OK |
+| T07/C-03 | `{python} -m codist.ledger verify --full` | 0 |  |
+| T07/C-04 | `{python} -m unittest discover -s tests -t .` | — | 第二轮快速干跑未跑；见下 |
+| T07/C-05 | `{python} -m unittest discover -s dispatch/A1-DRW-0003/tools -t dispatch/A1-DRW-0003/tools -p test_ledger_unchanged.py` | 0 | OK |
+| T07/C-06 | `{python} -m codist.closure check --milestone M1` | — | 第二轮快速干跑未跑；见下 |
+| T07/C-07 | `{python} -m codist.closure confirm --milestone M1` | — | 第二轮快速干跑未跑；见下 |
+| T07/C-08 | `{python} -m codist.drawing check --stage list drawings/DRW-0003.md` | — | 第二轮快速干跑未跑；见下 |
+
+未跑与安排：
+- `T02/C-04`：`tests.test_closure_idempotent`，与 T07/C-01 同命令，已在 rev17 首轮 exit=0；第二轮未重复。
+- `T07/C-04`：全量 `discover` 仍是外部漂移 red（3018 tests / 62F / 5E）；等评审记录落地后在固定输入副本上重跑，逐项列外部依据（R17-05）。
+- `T07/C-06`、`T07/C-07`：M1 历史命令，仍在 `%TEMP%` 副本补跑（R17-06）。
+- `T07/C-08`：EP-04 的 e2e，需 rev17 评审记录先落地（否则 `E_PLACEHOLDER_MISSING`）；记录落地后补跑。
+
+rev17 / 0801d761
+
+## rev17 第三轮：干跑更正
+
+- 旧 `T07/C-04` 的 `3018 tests / 62F / 5E` **包含**本图 rev17 的 `E_PLACEHOLDER_MISSING`（`run/dryrun/T07-C-04.out:744`）；此前“全部外部漂移”的归因作废。
+- 评审记录落地后，在固定输入副本重跑全量，逐项列出外部失败；未完成前不声称全绿。
+- `T07/C-06`、`T07/C-07` 在 `%TEMP%` 副本补跑，结果另段记录；`T07/C-08` 需先注册/评审记录，也在副本上验证 full 幂等。
+- 机器块第三轮 `drawing_hash` 更新为 `26e4bb02…`；EP-03/W-14 已移除，EP-04 改回 `--stage full`。
+
+rev17 / 26e4bb02
+
+## rev17 最终干跑状态（第六轮评审前）
+
+- 机器块经 r1–r6 修复后稳定在 `drawing_hash=3f0cdfaffeb411e793c2d1b5a02dd2470a3e62425743da5185937335cb4a43d5`；步骤 26、交付物 24、wiring 13。
+- 第二轮快速干跑 21 项 exit=0（`run/dryrun2/summary.json`）；`T02/C-04` 与 T07/C-01 同命令，首轮 `run/dryrun/T07-C-01.out` exit=0。
+- `T07/C-04` 全量、`T07/C-06`、`T07/C-07`、`T07/C-08` 的收据在评审记录落地后的 `%TEMP%` 副本 self-check 中生成，落在 `dispatch/A1-DRW-0003/run/full/*.out`；**本文件之后不再追加**，以保持 `confirmation.at` 晚于本文件 mtime。
+- codex r6 结论 `pass-with-notes`、`FINDINGS: 0`，见 `dispatch/A1-DRW-0003/codex-r6.md`；后置条件是全量复跑与 C-06/C-07/C-08 收据（报告与 receipt 引用 `run/full/`）。
+
+rev17 / 3f0cdfaf

@@ -1,0 +1,9 @@
+CMD: {python} -m codist.ledger verify --schema
+EXIT: 0
+
+STDOUT:
+封套 11 字段 / 39 类 / 264 事件
+
+
+STDERR:
+

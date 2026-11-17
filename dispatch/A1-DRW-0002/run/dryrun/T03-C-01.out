@@ -1,0 +1,13 @@
+CMD: {python} -m unittest tests.test_decision_record
+EXIT: 0
+
+STDOUT:
+
+
+STDERR:
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 2.512s
+
+OK
+

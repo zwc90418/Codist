@@ -308,5 +308,31 @@ class SplitTest(unittest.TestCase):
             codes.spec("E_USAGE")
 
 
+class LedgerUsageTest(unittest.TestCase):
+    """用法错误是退出 3 且首行 E_USAGE，与校验拒绝的退出 2 区分开（C-09/C-10）。
+
+    rev29 的 ``@7`` 迁移把它们从「CLI 负例步骤」改成真断言：绿灯步骤的
+    ``run.expect_exit`` 必须是 0，负例本身留在 ``architecture.wiring`` 的
+    ``negative``（W-01/W-03 逐条绑 E_USAGE）。
+    """
+
+    def cli(self, argv: list[str]) -> tuple[int, str]:
+        main = importlib.import_module("codist.ledger").main
+        error = io.StringIO()
+        with contextlib.redirect_stderr(error), contextlib.redirect_stdout(io.StringIO()):
+            result = main(argv)
+        return result, error.getvalue()
+
+    def test_missing_subcommand_is_usage_error(self) -> None:
+        result, error = self.cli([])
+        self.assertEqual(result, 3, error)
+        self.assertTrue(error.startswith("E_USAGE:"), error)
+
+    def test_unknown_flag_is_usage_error(self) -> None:
+        result, error = self.cli(["verify", "--full", "--bogus"])
+        self.assertEqual(result, 3, error)
+        self.assertTrue(error.startswith("E_USAGE:"), error)
+
+
 if __name__ == "__main__":
     unittest.main()

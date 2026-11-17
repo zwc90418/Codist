@@ -1,0 +1,13 @@
+CMD: {python} -m unittest tests.test_contract_e2e
+EXIT: 0
+
+STDOUT:
+
+
+STDERR:
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 49.915s
+
+OK
+

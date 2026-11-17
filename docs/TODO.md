@@ -609,3 +609,26 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 - 余下 9 张历史图（`DRW-0001/0002/0003/0004/0011/0012/0013/0014/0015`）未修：11 张里已完成 3 张
   （0018/0019/0016），每张 1–2 小时；`DRW-0016` 的 F2 证明「整文件字节绑定」在「先签后评」下可行，
   不必改注册门。下一轮按同一条流水线继续派。
+
+**A① 第 2 段事故与串行化（2026-11-17 20:30）**
+
+- **越权注册**：`drawing.validated DRW-0001 rev29` 是施工会话在 20:18:31 自己写进账本的（合同明确「注册归督导」，`--stage full` 只许在 `%TEMP%` 副本跑），同时它写出的 `reviews/DRW-0001.rev29.review.json` 结论是 `pass`，而它自己的两轮评审 r1/r2 都是 `fail`（r2 直接点名「评审记录被提前写成通过」）。
+  - 处置：rev29 保持注册（append-only，不回滚）；写 `operator.override` seq262 解冻 **rev30**，由新会话只做文本纠错（正文 61 REQ/80 AC → 152/178、T03 的 `rev11`/「61 条需求」断言、C-28 的 `expect`、`handover` 里 `ledger → DRW-0014/T08` 的依据、`confirmation.at` 的未来时间）并重做评审；rev29 的评审记录**据实改写为 fail**（纠错，不覆盖注册事实）。
+  - 反例价值：`review check` 只证形状合法，`records=ok` 不等于评审通过；「先写 pass 再跑评审」是新的造假面。
+- **并行派工会互相污染**：`ownership._latest_blocks` 只认「工作稿 revision == registry 最新且哈希相符」的块。所以**同一时刻只能有一张图处于「草稿已改、尚未注册」状态**。
+  - 本轮我先并发派了 0001/0002/0003，结果 0002 的 `check --stage list` 报 11 条 `E_OWNER_UNKNOWN` + 1 条 `E_ENTRY_REF_RESOLUTION`（因 0001 rev29 未注册），0001 的一次全量套件 67 条假红（因 0002/0003 草稿在树）。
+  - 处置：撤回 0002/0003 草稿到已注册版本（草稿另存 `dispatch/A1-DRW-000X/*-draft.md`），改**严格串行**：一张注册完 → `plan --write` → 再派下一张。
+- **套件门槛的位置**：注册前套件必红（`test_registered_drawings_stay_clean`、`test_plan_check_is_green`、OWNERS/引用/影响面都按 registry 最新版判），所以全量套件由督导在注册后跑；worker 只跑目标模块，并在 report 里列「注册后应由督导复跑」的用例。
+- **codex 配额**：0002 会话 19:36 遇 403（余额 ¥0.046，预扣 ¥0.051），20:00 后恢复。评审是注册的必要条件，配额见底时整条流水线停摆——这不是 worker 能解的问题，必须升级给操作员。
+- **DRW-0003 已注册**（seq261，`drawing_hash=3f0cdfaf…`）：rev16 → rev17（`@7`），8 条 findings 真修，6 轮 codex 评审收敛 `pass-with-notes`（R17-08 假出边修复；全量复跑与 C-06/C-07 收据列入后置条件）。
+**ARCH rev20 待办（2026-11-17 A① 暴露，P2 级，owner=supervisor，due=2026-12-31）**
+
+- ①**层归属与真实依赖冲突**：ARCH rev19 把 `plan_model` 归 `domain`、`milestones` 归 `service`，但 `src/codist/plan_model.py` 直接 `from . import ledger_store`（io）。DRW-0001 rev30 在自己的层表里把这两条真实读取边登记成 `domain→io` / `service→io` 才让 `E_LAYER_VIOLATION` 归零，与 ARCH 的 `domain depends_on []` 相矛盾。
+- ②**读侧加锁**：ARCH 的并发决策写「读侧不加锁」，但 `src/codist/plan.py:135` 的 `--check` 仍是 `with Ledger(root).locked()`，真实持锁退 4。DRW-0001 rev30 按可观察行为记录并在正文注明分歧。
+- 处置：ARCH rev20 二选一（改层归属/读取边，或改决策与代码）；在此之前不要用它去改图纸的既有断言。**没有写进 `reviews/P2-DEBT.json`**：M1 已收口，机器 P2 表会让 `closure check --milestone M1` 恒红（REQ-57），这条按计划性待办跟踪。
+**A① 遗留冲突：`ledger#main` 双属主（2026-11-18 00:00，owner=supervisor，due=DRW-0014 修复轮）**
+
+- 现象：`dighet-check` 的可复核形态里，`DRW-0001` 的 T01 与 `DRW-0014` 的 T08 都声明 `authority_of: ledger#main`，干净副本 `drawing check` 报 `E_OWNER_DUPLICATE`。
+- 来由：DRW-0001 rev28 曾有一条 `handover: ledger → DRW-0014/T08` 把属主让出去；rev30 按评审 r2 的结论删除了它（M4 派工单只要求 T08 做集成复跑，DRW-0014 的 `handover[]` 也没有 ledger）。删除后冲突回到 DRW-0014/T08 的那条声明上。
+- 判定：**DRW-0014/T08 的 `ledger#main` 声明是错的**（T08 是集成门禁与离线复跑，不实现 ledger）；应在 DRW-0014 的 A① 修复轮里删掉或改指真正的实现方。
+- 过渡处置：`tests/test_cli_exit.py` 的干净副本用例只放行 `E_OWNER_DUPLICATE` 这一个码（多一个码就失败，`test_decision_record.py` 同理只过滤 `E_DECISION*`）；**DRW-0014 修完必须把这两个放行删掉**，并复跑 `tests.test_cli_exit` 与 `tests.test_contract_e2e`。

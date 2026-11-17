@@ -1,0 +1,204 @@
+{
+  "schema": "codist/review@2",
+  "type": "drawing",
+  "mode": "delta",
+  "stage": "已出图未开工",
+  "input": {
+    "artifact": {
+      "kind": "drawing",
+      "id": "DRW-0001",
+      "rev": 29,
+      "label": "M1 地基：跨段读取面、消费者出口与 DSH 会话通道",
+      "sha256": "9b35923f01c3dcab5a4ad34c505733477e75217bde2bcdf76fb0f785291d0cbe",
+      "bytes_len": 194714,
+      "path": "drawings/DRW-0001.md"
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 33,
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5"
+      },
+      {
+        "kind": "arch",
+        "id": "ARCH-0001",
+        "rev": 19,
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "prd/PRD-0001.md": "ea7a8fc25d0b3092e3106545f5501ebc1e5350d50a3ae52ee5156951bc458532",
+      "arch/ARCH-0001.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "drawings/DRW-0001.rev29.json": "23ab073e731bdbc8f524123273ab2d66ecc7b97236a59a4ed3da55e86d98ce5f",
+      "dispatch/DRW-0001/dry-run.md": "6b054b10574fe0f8dac8cb0409d997d992627fae5322d54a894b154478e9b9c3",
+      "dispatch/A1-DRW-0001/review-task-r1.md": "040c8ef8a2cc8beb279499aeacf4a6cbfc31d82ed746cd0af4b6e68b2ca3868e",
+      "dispatch/A1-DRW-0001/review-task-r4.md": "2d5fb41a10c63115db80fd29e8acee7e24f8eb5c979adcf6d1107839fda25830",
+      "dispatch/A1-DRW-0001/codex-r1.md": "9c2b002cff6a619f21f09a2e5d54ca0522373ce686536f9d51a65506d8f167c1",
+      "dispatch/A1-DRW-0001/codex-r2.md": "cffe70da802c477e2eba2ad7c1e1261a7ce1026c4aa6b05de789542b4465e8cc",
+      "dispatch/A1-DRW-0001/codex-r3.md": "430924788473924ac9a82ad293e7190a79677a8b6a00bd72c546f3ce5a72783b",
+      "dispatch/A1-DRW-0001/codex-r4.md": "634bf611d825d3945dfd06e22cc94ee70d89045891535332b92fda2f947b8409",
+      "dispatch/A1-DRW-0001/report.md": "64c8f1ebe1b874aa8b9a26e204597a5d4ea7ed6e1880787589a8353b33f704c1"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-01",
+      "REQ-03",
+      "REQ-04",
+      "REQ-47",
+      "REQ-50",
+      "REQ-51",
+      "REQ-54",
+      "REQ-48",
+      "REQ-55",
+      "REQ-20"
+    ],
+    "ac_refs": [
+      "AC-01",
+      "AC-05",
+      "AC-06",
+      "AC-63",
+      "AC-66",
+      "AC-67",
+      "AC-70",
+      "AC-07",
+      "AC-64",
+      "AC-71",
+      "AC-29"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T04",
+      "T05",
+      "T06",
+      "T07",
+      "T03"
+    ]
+  },
+  "findings": [
+    {
+      "id": "R2-P1",
+      "severity": "P1",
+      "code": "REVIEW-FINDING",
+      "path": "reviews/DRW-0001.rev29.review.json",
+      "status": "resolved",
+      "owner": "supervisor",
+      "due": "rev29",
+      "message": "评审记录曾预填 pass：已改成评审之后生成（materials 重算、exits 记 r1…r5、findings 逐条写）"
+    },
+    {
+      "id": "R2-P2-1",
+      "severity": "P2",
+      "code": "REVIEW-FINDING",
+      "path": "dispatch/DRW-0001/dry-run.md",
+      "status": "resolved",
+      "owner": "supervisor",
+      "due": "rev29",
+      "message": "「等注册再复跑」的前提被真账本推翻（rev29 已注册 seq260）：dry-run 追加注册后复跑段"
+    },
+    {
+      "id": "R2-P2-2",
+      "severity": "P2",
+      "code": "REVIEW-FINDING",
+      "path": "reviews/DRW-0001.rev29.review.json",
+      "status": "resolved",
+      "owner": "supervisor",
+      "due": "rev29",
+      "message": "materials 哈希过期：多次编辑后均按当前字节重算（本版含 r4/r5 的材料）"
+    },
+    {
+      "id": "R3-P1",
+      "severity": "P1",
+      "code": "REVIEW-FINDING",
+      "path": "reviews/DRW-0001.rev29.review.json",
+      "status": "resolved",
+      "owner": "supervisor",
+      "due": "rev29",
+      "message": "r3 复核时记录 findings 为空、materials 未更新：本记录已逐条写处置并重算 materials"
+    },
+    {
+      "id": "R3-P2-1",
+      "severity": "P2",
+      "code": "REVIEW-FINDING",
+      "path": "dispatch/DRW-0001/dry-run.md",
+      "status": "resolved",
+      "owner": "supervisor",
+      "due": "rev29",
+      "message": "注册后复跑缺 .out 证据：复跑结果写进 dry-run 补记表（rev29 时刻的 .out 已被 rev30 编辑覆盖，记录里写明）"
+    },
+    {
+      "id": "R4-P2-1",
+      "severity": "P2",
+      "code": "REVIEW-FINDING",
+      "path": "reviews/DRW-0001.rev29.review.json",
+      "status": "resolved",
+      "owner": "supervisor",
+      "due": "rev29",
+      "message": "materials 里 review-task-r1.md 的哈希失配（督导口径那句话加在算哈希之后）：本版已重算"
+    },
+    {
+      "id": "R4-P3-1",
+      "severity": "P3",
+      "code": "REVIEW-FINDING",
+      "path": "drawings/DRW-0001.rev29.json",
+      "status": "deferred",
+      "owner": "supervisor",
+      "due": "rev30",
+      "message": "T03 的 X-03/X-06 断言与它们绑的 run 不匹配（X-06 绑 C-23 却写 C-09/C-10 的用法错误；X-03 绑 C-06 但写成账本拒绝）。是本次迁移改错对象，rev29/rev30 均冻结，需 rev31 恢复"
+    },
+    {
+      "id": "F-07",
+      "severity": "P2",
+      "code": "REVIEW-FINDING",
+      "path": "drawings/DRW-0001.md",
+      "status": "resolved",
+      "owner": "supervisor",
+      "due": "rev30",
+      "message": "C-20/X-12 的 61 条需求 / rev11：督导 rev30（override seq262）已改成 rev33 / 152 条需求"
+    },
+    {
+      "id": "F-08",
+      "severity": "P2",
+      "code": "REVIEW-FINDING",
+      "path": "drawings/DRW-0001.md",
+      "status": "deferred",
+      "owner": "supervisor",
+      "due": "rev30+",
+      "message": "clean-copy 最小根上的 @7 E_CREATED_COVERAGE：要给任务补 created 覆盖 tests/**，否则 tests.test_cli_exit 的干净副本用例在 @7 下仍红"
+    }
+  ],
+  "exits": [
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C F:\\codist -o dispatch/A1-DRW-0001/codex-r1.md -",
+      "exit": 0
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C F:\\codist -o dispatch/A1-DRW-0001/codex-r2.md -",
+      "exit": 0
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C F:\\codist -o dispatch/A1-DRW-0001/codex-r3.md -",
+      "exit": 0
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C F:\\codist -o dispatch/A1-DRW-0001/codex-r4.md -",
+      "exit": 0
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C F:\\codist -o dispatch/A1-DRW-0001/codex-r5.md -",
+      "exit": 0
+    }
+  ],
+  "conclusion": "pass",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "role": "独立评审",
+    "independence_declared": true
+  },
+  "at": "2026-11-17T21:30:00+08:00",
+  "brief": "DRW-0001 rev29 自评审：r1 fail → r2 fail → r3 fail → r4 fail（只余 1 P2：材料哈希失配）→ r5 pass（11/11 materials 一致，失配 0）。r4 核对六条 findings 全部成立、DSH 模块 29/29 与 scope 关键用例可复跑。保留的 owner/due 项：F-08（clean-copy created，rev30+）、R4-P3-1（T03 X-03/X-06 绑错，rev31 恢复）、引用视图工具缺口、ARCH 矛盾（P2-DEBT）。结论 pass（无未清 P0/P1；P2/P3 已带 owner/due，注册门会按 pass-with-notes 记债）。"
+}

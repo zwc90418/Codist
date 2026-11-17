@@ -1,0 +1,8 @@
+CMD: {python} -m unittest discover -s tests -t .
+EXIT: deferred
+
+STDOUT:
+DEFERRED: 全量套件由督导在注册后跑；干跑不执行 unittest discover
+
+STDERR:
+

@@ -1,0 +1,8 @@
+$ C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m unittest tests.drawing.main.probe
+[exit 0] [0.6s]
+
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.449s
+
+OK

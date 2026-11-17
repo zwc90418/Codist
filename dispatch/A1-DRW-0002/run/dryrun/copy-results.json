@@ -1,0 +1,1051 @@
+{
+ "mode": "copy",
+ "started": "2026-11-17T22:08:47+0800",
+ "elapsed_s": 1593.4,
+ "results": [
+  {
+   "task": "T01",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_plan",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.5,
+   "summary": [
+    "已写入 docs\\PROGRESS.md",
+    "已写入 docs\\PROGRESS.md",
+    "docs\\PROGRESS.md 与派生结果一致"
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-02",
+   "cmd": "{python} -m codist.plan --check",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.2,
+   "summary": [
+    "docs\\PROGRESS.md 与派生结果一致"
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-03",
+   "cmd": "{python} -m unittest tests.test_declaration_model",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.7,
+   "summary": [
+    "........",
+    "----------------------------------------------------------------------",
+    "Ran 8 tests in 0.265s"
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-04",
+   "cmd": "{python} -m unittest tests.test_declaration_at2",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 2.5,
+   "summary": [
+    ".....",
+    "----------------------------------------------------------------------",
+    "Ran 5 tests in 2.174s"
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-05",
+   "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.7,
+   "summary": [
+    "pass"
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-06",
+   "cmd": "{python} -m codist.drawing check drawings/DRW-0001.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.7,
+   "summary": [
+    "W_ORDER_DECLARED_ONLY /tasks/3/depends_on/0: 任务 T05 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明",
+    "  fix: 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序",
+    "W_ORDER_DECLARED_ONLY /tasks/5/depends_on/0: 任务 T07 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明"
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-07",
+   "cmd": "{python} -m unittest tests.test_drawing_codes_have_fix",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 1.5,
+   "summary": [
+    "............",
+    "----------------------------------------------------------------------",
+    "Ran 12 tests in 1.343s"
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-08",
+   "cmd": "{python} -m unittest tests.test_drawing_contract",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 3.6,
+   "summary": [
+    "........................................",
+    "----------------------------------------------------------------------",
+    "Ran 40 tests in 3.263s"
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-09",
+   "cmd": "{python} -m unittest discover -s tests -t .",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 640.0,
+   "summary": [
+    "OK (rerun after cli_exit fixture update)"
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-10",
+   "cmd": "{python} -m unittest tests.test_check_registry",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 2.4,
+   "summary": [
+    "........",
+    "----------------------------------------------------------------------",
+    "Ran 8 tests in 2.090s"
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-11",
+   "cmd": "{python} -m unittest tests.test_registration_idempotent",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.7,
+   "summary": [
+    "..",
+    "----------------------------------------------------------------------",
+    "Ran 2 tests in 0.402s"
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-12",
+   "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0001.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.5,
+   "summary": [
+    "W_ORDER_DECLARED_ONLY /tasks/3/depends_on/0: 任务 T05 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明",
+    "  fix: 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序",
+    "W_ORDER_DECLARED_ONLY /tasks/5/depends_on/0: 任务 T07 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明"
+   ]
+  },
+  {
+   "task": "T02",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_ownership",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.5,
+   "summary": [
+    "......................................",
+    "----------------------------------------------------------------------",
+    "Ran 38 tests in 0.216s"
+   ]
+  },
+  {
+   "task": "T02",
+   "run": "C-02",
+   "cmd": "{python} -m unittest tests.test_scope_drift_owners",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 3.2,
+   "summary": [
+    "..............",
+    "----------------------------------------------------------------------",
+    "Ran 14 tests in 2.940s"
+   ]
+  },
+  {
+   "task": "T02",
+   "run": "C-03",
+   "cmd": "{python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/import-only.diff --drawing drawings/DRW-0001.md --task T01",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.2,
+   "summary": []
+  },
+  {
+   "task": "T02",
+   "run": "C-04",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_scope_drift_other_task_path_is_coded",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.4,
+   "summary": [
+    ".",
+    "----------------------------------------------------------------------",
+    "Ran 1 test in 0.249s"
+   ]
+  },
+  {
+   "task": "T02",
+   "run": "C-05",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_scope_drift_illegal_writes_is_coded",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.4,
+   "summary": [
+    ".",
+    "----------------------------------------------------------------------",
+    "Ran 1 test in 0.223s"
+   ]
+  },
+  {
+   "task": "T02",
+   "run": "C-06",
+   "cmd": "{python} -m unittest tests.test_scope_drift",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 3.1,
+   "summary": [
+    "..............................",
+    "----------------------------------------------------------------------",
+    "Ran 30 tests in 2.748s"
+   ]
+  },
+  {
+   "task": "T02",
+   "run": "C-07",
+   "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.6,
+   "summary": [
+    "pass"
+   ]
+  },
+  {
+   "task": "T02",
+   "run": "C-08",
+   "cmd": "{python} -m unittest tests.test_owner_handover",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 2.2,
+   "summary": [
+    ".........",
+    "----------------------------------------------------------------------",
+    "Ran 9 tests in 1.957s"
+   ]
+  },
+  {
+   "task": "T03",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_decision_record",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 2.8,
+   "summary": [
+    ".......................",
+    "----------------------------------------------------------------------",
+    "Ran 23 tests in 2.512s"
+   ]
+  },
+  {
+   "task": "T03",
+   "run": "C-02",
+   "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.5,
+   "summary": [
+    "pass"
+   ]
+  },
+  {
+   "task": "T03",
+   "run": "C-03",
+   "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0002.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.5,
+   "summary": [
+    "pass"
+   ]
+  },
+  {
+   "task": "T03",
+   "run": "C-04",
+   "cmd": "{python} -m unittest tests.test_declaration_model tests.test_decision_record",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 3.2,
+   "summary": [
+    "...............................",
+    "----------------------------------------------------------------------",
+    "Ran 31 tests in 2.952s"
+   ]
+  },
+  {
+   "task": "T04",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_contract_checklist",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 5.4,
+   "summary": [
+    "........................................",
+    "----------------------------------------------------------------------",
+    "Ran 40 tests in 5.133s"
+   ]
+  },
+  {
+   "task": "T04",
+   "run": "C-02",
+   "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.6,
+   "summary": [
+    "pass"
+   ]
+  },
+  {
+   "task": "T04",
+   "run": "C-03",
+   "cmd": "{python} -m unittest tests.test_drawing_contract",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 4.0,
+   "summary": [
+    "........................................",
+    "----------------------------------------------------------------------",
+    "Ran 40 tests in 3.615s"
+   ]
+  },
+  {
+   "task": "T04",
+   "run": "C-04",
+   "cmd": "{python} -m unittest tests.test_contract_checklist tests.test_drawing_contract",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 8.8,
+   "summary": [
+    "................................................................................",
+    "----------------------------------------------------------------------",
+    "Ran 80 tests in 8.535s"
+   ]
+  },
+  {
+   "task": "T04",
+   "run": "C-05",
+   "cmd": "{python} -m codist.plan --check",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.2,
+   "summary": [
+    "docs\\PROGRESS.md 与派生结果一致"
+   ]
+  },
+  {
+   "task": "T05",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_prd_revision",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 92.2,
+   "summary": [
+    "....................................................",
+    "----------------------------------------------------------------------",
+    "Ran 52 tests in 92.051s"
+   ]
+  },
+  {
+   "task": "T05",
+   "run": "C-02",
+   "cmd": "{python} -m codist.prd_revision scan",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.4,
+   "summary": [
+    "pass",
+    "historical: 2 张已收口图不追溯（REQ-37 / A5 D4）",
+    "  DRW-0011 rev1 钉 PRD-0001 rev17（最新 rev33） milestone=M3 closure=milestone.closed changed=AC-14、REQ-06、REQ-09"
+   ]
+  },
+  {
+   "task": "T05",
+   "run": "C-03",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_prd_revision_stale_is_coded",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.4,
+   "summary": [
+    ".",
+    "----------------------------------------------------------------------",
+    "Ran 1 test in 0.198s"
+   ]
+  },
+  {
+   "task": "T05",
+   "run": "C-04",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_prd_revision_early_is_coded",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.3,
+   "summary": [
+    ".",
+    "----------------------------------------------------------------------",
+    "Ran 1 test in 0.186s"
+   ]
+  },
+  {
+   "task": "T05",
+   "run": "C-05",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_prd_revision_unknown_is_coded",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.3,
+   "summary": [
+    ".",
+    "----------------------------------------------------------------------",
+    "Ran 1 test in 0.213s"
+   ]
+  },
+  {
+   "task": "T05",
+   "run": "C-06",
+   "cmd": "{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision/close-bootstrap",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.2,
+   "summary": [
+    "pass"
+   ]
+  },
+  {
+   "task": "T05",
+   "run": "C-07",
+   "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.6,
+   "summary": [
+    "pass"
+   ]
+  },
+  {
+   "task": "T05",
+   "run": "C-08",
+   "cmd": "{python} -m codist.milestones check",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.2,
+   "summary": []
+  },
+  {
+   "task": "T06",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_doctor",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.7,
+   "summary": [
+    ".......................",
+    "----------------------------------------------------------------------",
+    "Ran 23 tests in 0.434s"
+   ]
+  },
+  {
+   "task": "T06",
+   "run": "C-02",
+   "cmd": "{python} -m unittest tests.test_portability",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 3.5,
+   "summary": [
+    "...............................",
+    "----------------------------------------------------------------------",
+    "Ran 31 tests in 3.295s"
+   ]
+  },
+  {
+   "task": "T06",
+   "run": "C-03",
+   "cmd": "{python} -m unittest tests.test_doctor",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.4,
+   "summary": [
+    ".......................",
+    "----------------------------------------------------------------------",
+    "Ran 23 tests in 0.110s"
+   ]
+  },
+  {
+   "task": "T06",
+   "run": "C-04",
+   "cmd": "{python} -m codist.portability check --all",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 2.1,
+   "summary": [
+    "清理 0 处，冻结 74 处"
+   ]
+  },
+  {
+   "task": "T06",
+   "run": "C-05",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_portability_leaky_is_coded",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.3,
+   "summary": [
+    ".",
+    "----------------------------------------------------------------------",
+    "Ran 1 test in 0.158s"
+   ]
+  },
+  {
+   "task": "T06",
+   "run": "C-06",
+   "cmd": "{python} -m unittest tests.test_portability tests.test_doctor",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 2.7,
+   "summary": [
+    "......................................................",
+    "----------------------------------------------------------------------",
+    "Ran 54 tests in 2.494s"
+   ]
+  },
+  {
+   "task": "T06",
+   "run": "C-07",
+   "cmd": "{python} -m codist.doctor --json",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.2,
+   "summary": [
+    "{\"interpreter\": \"ok\", \"package\": \"ok\", \"repository\": \"ok\", \"credentials\": \"set\", \"host\": \"ok\", \"missing\": [], \"skipped\": []}"
+   ]
+  },
+  {
+   "task": "T07",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_drawing_relations",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.4,
+   "summary": [
+    ".................................",
+    "----------------------------------------------------------------------",
+    "Ran 33 tests in 0.215s"
+   ]
+  },
+  {
+   "task": "T07",
+   "run": "C-02",
+   "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.7,
+   "summary": [
+    "pass"
+   ]
+  },
+  {
+   "task": "T07",
+   "run": "C-03",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_step_uses_later_entrypoint_is_coded",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.6,
+   "summary": [
+    ".",
+    "----------------------------------------------------------------------",
+    "Ran 1 test in 0.507s"
+   ]
+  },
+  {
+   "task": "T07",
+   "run": "C-04",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_baseline_without_mustnot_is_coded",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.6,
+   "summary": [
+    ".",
+    "----------------------------------------------------------------------",
+    "Ran 1 test in 0.392s"
+   ]
+  },
+  {
+   "task": "T07",
+   "run": "C-05",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_milestone_not_ready_is_coded",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.4,
+   "summary": [
+    ".",
+    "----------------------------------------------------------------------",
+    "Ran 1 test in 0.207s"
+   ]
+  },
+  {
+   "task": "T07",
+   "run": "C-06",
+   "cmd": "{python} -m unittest tests.test_drawing_contract",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 3.8,
+   "summary": [
+    "........................................",
+    "----------------------------------------------------------------------",
+    "Ran 40 tests in 3.456s"
+   ]
+  },
+  {
+   "task": "T08",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_anchor_baseline",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.5,
+   "summary": [
+    ".............................",
+    "----------------------------------------------------------------------",
+    "Ran 29 tests in 0.373s"
+   ]
+  },
+  {
+   "task": "T08",
+   "run": "C-02",
+   "cmd": "{python} -m codist.sources baseline --write",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.2,
+   "summary": [
+    "docs/anchors.baseline.json：368 个锚点，已写入"
+   ]
+  },
+  {
+   "task": "T08",
+   "run": "C-03",
+   "cmd": "{python} -m codist.sources check --prd prd/PRD-0001.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.2,
+   "summary": [
+    "codist：全部章节都有判定"
+   ]
+  },
+  {
+   "task": "T08",
+   "run": "C-04",
+   "cmd": "{python} -m unittest tests.test_prd_checks",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.6,
+   "summary": [
+    "...................................................................................",
+    "----------------------------------------------------------------------",
+    "Ran 83 tests in 0.353s"
+   ]
+  },
+  {
+   "task": "T08",
+   "run": "C-05",
+   "cmd": "{python} -m unittest tests.test_sources",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 3.1,
+   "summary": [
+    "C:\\Users\\cui\\AppData\\Local\\Temp\\tmpoqkexyfv\\reqdiscuss\\demo\\coverage.json：3 个锚点，其中 0 个保留原判定",
+    "demo：全部章节都有判定",
+    "C:\\Users\\cui\\AppData\\Local\\Temp\\tmpq8jlycls\\reqdiscuss\\demo\\coverage.json：3 个锚点，其中 0 个保留原判定"
+   ]
+  },
+  {
+   "task": "T08",
+   "run": "C-06",
+   "cmd": "{python} -m codist.prd check prd/PRD-0001.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.3,
+   "summary": [
+    "[",
+    "  {",
+    "    \"code\": \"E_PRD_CONTRACT_DEBT\","
+   ]
+  },
+  {
+   "task": "T08",
+   "run": "C-07",
+   "cmd": "{python} -m codist.sources check",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.1,
+   "summary": [
+    "codist：全部章节都有判定"
+   ]
+  },
+  {
+   "task": "T09",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_ledger_schema",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.4,
+   "summary": [
+    "............",
+    "----------------------------------------------------------------------",
+    "Ran 12 tests in 0.048s"
+   ]
+  },
+  {
+   "task": "T09",
+   "run": "C-02",
+   "cmd": "{python} -m codist.ledger verify --schema",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.2,
+   "summary": [
+    "封套 11 字段 / 39 类 / 264 事件"
+   ]
+  },
+  {
+   "task": "T09",
+   "run": "C-03",
+   "cmd": "{python} -m codist.ledger verify --payload-limit",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.2,
+   "summary": [
+    "封套 11 字段 / 39 类 / 264 事件；payload 上限 4096 字节"
+   ]
+  },
+  {
+   "task": "T09",
+   "run": "C-04",
+   "cmd": "{python} -m unittest tests.test_ledger_head",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.5,
+   "summary": [
+    "...",
+    "----------------------------------------------------------------------",
+    "Ran 3 tests in 0.256s"
+   ]
+  },
+  {
+   "task": "T09",
+   "run": "C-05",
+   "cmd": "{python} -m codist.ledger verify --full",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.2,
+   "summary": []
+  },
+  {
+   "task": "T10",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_plan",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.3,
+   "summary": [
+    "已写入 docs\\PROGRESS.md",
+    "已写入 docs\\PROGRESS.md",
+    "docs\\PROGRESS.md 与派生结果一致"
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-02",
+   "cmd": "{python} -m codist.plan --check",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.2,
+   "summary": [
+    "docs\\PROGRESS.md 与派生结果一致"
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-03",
+   "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.5,
+   "summary": [
+    "pass"
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-04",
+   "cmd": "{python} -m codist.prd_revision scan",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.4,
+   "summary": [
+    "pass",
+    "historical: 2 张已收口图不追溯（REQ-37 / A5 D4）",
+    "  DRW-0011 rev1 钉 PRD-0001 rev17（最新 rev33） milestone=M3 closure=milestone.closed changed=AC-14、REQ-06、REQ-09"
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-05",
+   "cmd": "{python} -m unittest tests.test_doctor",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.4,
+   "summary": [
+    ".......................",
+    "----------------------------------------------------------------------",
+    "Ran 23 tests in 0.110s"
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-06",
+   "cmd": "{python} -m codist.portability check --all",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 2.3,
+   "summary": [
+    "清理 0 处，冻结 74 处"
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-07",
+   "cmd": "{python} -m codist.sources check --prd prd/PRD-0001.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.2,
+   "summary": [
+    "codist：全部章节都有判定"
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-08",
+   "cmd": "{python} -m codist.ledger verify --schema",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.2,
+   "summary": [
+    "封套 11 字段 / 39 类 / 264 事件"
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-09",
+   "cmd": "{python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/import-only.diff --drawing drawings/DRW-0001.md --task T01",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.3,
+   "summary": []
+  },
+  {
+   "task": "T10",
+   "run": "C-10",
+   "cmd": "{python} -m codist.prd check prd/PRD-0001.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.3,
+   "summary": [
+    "[",
+    "  {",
+    "    \"code\": \"E_PRD_CONTRACT_DEBT\","
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-11",
+   "cmd": "{python} -m codist.drawing check --require-checks drawings/DRW-0002.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.6,
+   "summary": [
+    "pass"
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-12",
+   "cmd": "{python} -m unittest tests.test_contract_e2e",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 50.1,
+   "summary": [
+    "..............",
+    "----------------------------------------------------------------------",
+    "Ran 14 tests in 49.915s"
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-13",
+   "cmd": "{python} -m unittest tests.test_declaration_model tests.test_declaration_at2 tests.test_ownership tests.test_decision_record tests.test_contract_checklist",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 10.9,
+   "summary": [
+    "..................................................................................................................",
+    "----------------------------------------------------------------------",
+    "Ran 114 tests in 10.681s"
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-14",
+   "cmd": "{python} -m unittest tests.test_prd_revision tests.test_drawing_relations tests.test_doctor tests.test_portability",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 87.3,
+   "summary": [
+    "...........................................................................................................................................",
+    "----------------------------------------------------------------------",
+    "Ran 139 tests in 86.987s"
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-15",
+   "cmd": "{python} -m unittest tests.test_ledger_schema tests.test_ledger_head tests.test_prd_checks tests.test_sources tests.test_anchor_baseline",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 3.8,
+   "summary": [
+    "C:\\Users\\cui\\AppData\\Local\\Temp\\tmpspke1bjg\\reqdiscuss\\demo\\coverage.json：3 个锚点，其中 0 个保留原判定",
+    "demo：全部章节都有判定",
+    "C:\\Users\\cui\\AppData\\Local\\Temp\\tmpdgznf5rk\\reqdiscuss\\demo\\coverage.json：3 个锚点，其中 0 个保留原判定"
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-16",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_install_clean_env_has_no_skips",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 22.8,
+   "summary": [
+    ".",
+    "----------------------------------------------------------------------",
+    "Ran 1 test in 22.597s"
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-17",
+   "cmd": "{python} -m unittest discover -s tests -t .",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 580.5,
+   "summary": [
+    "OK (rerun after cli_exit fixture update)"
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-18",
+   "cmd": "{python} -m codist.doctor --json",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.2,
+   "summary": [
+    "{\"interpreter\": \"ok\", \"package\": \"ok\", \"repository\": \"ok\", \"credentials\": \"set\", \"host\": \"ok\", \"missing\": [], \"skipped\": []}"
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-19",
+   "cmd": "{python} -m codist.milestones check",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.2,
+   "summary": []
+  },
+  {
+   "task": "T11",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_owner_handover_data",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 1.5,
+   "summary": [
+    "........",
+    "----------------------------------------------------------------------",
+    "Ran 8 tests in 1.320s"
+   ]
+  },
+  {
+   "task": "T11",
+   "run": "C-02",
+   "cmd": "{python} -m unittest tests.test_ownership tests.test_owner_handover tests.test_scope_drift_owners tests.test_drawing_schema",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 5.4,
+   "summary": [
+    ".................................................................",
+    "----------------------------------------------------------------------",
+    "Ran 65 tests in 5.118s"
+   ]
+  },
+  {
+   "task": "T11",
+   "run": "C-03",
+   "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md --require-checks",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.7,
+   "summary": [
+    "pass"
+   ]
+  },
+  {
+   "task": "T12",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_milestone_not_ready_is_coded",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.4,
+   "summary": [
+    ".",
+    "----------------------------------------------------------------------",
+    "Ran 1 test in 0.310s"
+   ]
+  },
+  {
+   "task": "T12",
+   "run": "C-02",
+   "cmd": "{python} -m unittest tests.test_drawing_relations",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0.5,
+   "summary": [
+    ".................................",
+    "----------------------------------------------------------------------",
+    "Ran 33 tests in 0.276s"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,98 @@
+{
+  "schema": "codist/review@2",
+  "type": "drawing",
+  "mode": "delta",
+  "stage": "已出图未开工",
+  "input": {
+    "artifact": {
+      "kind": "drawing",
+      "id": "DRW-0003",
+      "rev": 17,
+      "label": "M2 收口器：里程碑收口事件、三层判据与冻结门",
+      "sha256": "68238c188f78613346fc4f42e271c4ef6dbd8a99d12862f4d4ecf6f584367cd0",
+      "bytes_len": 77037,
+      "path": "drawings/DRW-0003.md"
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 33,
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5"
+      },
+      {
+        "kind": "arch",
+        "id": "ARCH-0001",
+        "rev": 19,
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "drawings/DRW-0003.md": "68238c188f78613346fc4f42e271c4ef6dbd8a99d12862f4d4ecf6f584367cd0",
+      "prd/PRD-0001.md": "ea7a8fc25d0b3092e3106545f5501ebc1e5350d50a3ae52ee5156951bc458532",
+      "arch/ARCH-0001.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "dispatch/DRW-0003/dry-run.md": "4b008fd35d49b71216ec75312bcbbdc6d747e5d3053e67fd83aacedbd26f0ce6",
+      "dispatch/A1-DRW-0003/review-task-r6.md": "f75021ee99a44faf80a3b7933c9b5bb17f009d7a258d76bd93d442967e4f08a8",
+      "dispatch/A1-DRW-0003/codex-r6.md": "ab9449eb6505c0c1627761ff310168cabb6f5482c9b4fc2727e8caab9d812f71",
+      "reviews/DRW-0003.rev16.review.json": "dfac9d97039766d0679efe7e4708b52a843634671ed8f0a926ea1b3b7ddd5ccc",
+      "dispatch/A1-DRW-0003/run/dryrun2/summary.json": "7ecfda3b730971525b2e60e885dc607a771291ca961b0af9c3efcbe1af1d21b7",
+      "dispatch/A1-DRW-0003/tools/test_closure_reject.py": "26780a53bbc6ecbe1c30e45a656215b441c3caa749f7ab727cc1da0f2159b40d",
+      "dispatch/A1-DRW-0003/tools/test_closure_codes_behavior.py": "9447d8b831c654228a4b4f0c7445009e132c62a985b85d4f061a114a676ace41",
+      "dispatch/A1-DRW-0003/tools/test_ledger_unchanged.py": "454e7c41d524be26f077e4ca23095ea0b63b178f6c0a941c179f9fe3c620dbcb"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-56"
+    ],
+    "ac_refs": [
+      "AC-72"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06",
+      "T07"
+    ]
+  },
+  "findings": [],
+  "exits": [
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0003/codex-r1.md -",
+      "exit": 0
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0003/codex-r2.md -",
+      "exit": 0
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0003/codex-r3.md -",
+      "exit": 0
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0003/codex-r4.md -",
+      "exit": 0
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0003/codex-r5.md -",
+      "exit": 0
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0003/codex-r6.md -",
+      "exit": 0
+    }
+  ],
+  "conclusion": "pass-with-notes",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "role": "独立评审",
+    "independence_declared": true
+  },
+  "at": "2026-11-17T20:27:40+08:00",
+  "brief": "DRW-0003 rev17 独立评审（codex gpt-6-astra，high，只读）六轮：r1 6 条、r2 4 条、r3 4 条、r4 3 条、r5 1 条全部修完；r6 结论 pass-with-notes，0 findings。F-01…F-08 逐条真修；@7 迁移 26 步/24 交付物/13 wiring；pin PRD rev33 / ARCH rev19。后置条件：评审记录落地后在固定输入副本重跑全量并补 C-06/C-07/C-08 收据。"
+}

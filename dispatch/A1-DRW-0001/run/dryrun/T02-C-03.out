@@ -1,0 +1,8 @@
+$ C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m unittest tests.test_ledger_recover
+[exit 0] [0.9s]
+
+..............................
+----------------------------------------------------------------------
+Ran 30 tests in 0.704s
+
+OK

@@ -1,0 +1,200 @@
+[
+ {
+  "i": 0,
+  "id": "W-01",
+  "to": "drawing#main",
+  "cmd": "{python} -m codist.drawing check --stage full-x drawings/DRW-0002.md",
+  "expect_exit": 3,
+  "exit": 3,
+  "first": "usage: {python} -m codist.drawing [-h]"
+ },
+ {
+  "i": 1,
+  "id": "W-02",
+  "to": "declarations#check",
+  "cmd": "{python} -m codist.drawing check tests/fixtures/declarations/unknown-key.md",
+  "expect_exit": 2,
+  "exit": 2,
+  "first": "E_MILESTONE_NOT_READY /milestone: M1：该里程碑已收口（冻结），要改先 operator.override 并重新收口"
+ },
+ {
+  "i": 2,
+  "id": "W-03",
+  "to": "drawing_schema#check_structure",
+  "cmd": "{python} -m codist.drawing check tests/fixtures/declarations/missing-scope.md",
+  "expect_exit": 2,
+  "exit": 2,
+  "first": "E_MILESTONE_NOT_READY /milestone: M1：该里程碑已收口（冻结），要改先 operator.override 并重新收口"
+ },
+ {
+  "i": 3,
+  "id": "W-04",
+  "to": "checklist#check",
+  "cmd": "{python} -m codist.drawing check tests/fixtures/declarations/missing-question.md",
+  "expect_exit": 2,
+  "exit": 2,
+  "first": "E_MILESTONE_NOT_READY /milestone: M1：该里程碑已收口（冻结），要改先 operator.override 并重新收口"
+ },
+ {
+  "i": 4,
+  "id": "W-05",
+  "to": "decision#check",
+  "cmd": "{python} -m codist.drawing check tests/fixtures/declarations/decision-incomplete.md",
+  "expect_exit": 2,
+  "exit": 2,
+  "first": "E_MILESTONE_NOT_READY /milestone: M1：该里程碑已收口（冻结），要改先 operator.override 并重新收口"
+ },
+ {
+  "i": 5,
+  "id": "W-06",
+  "to": "prd_revision#check_milestone",
+  "cmd": "{python} -m codist.drawing check tests/fixtures/relations/milestone-not-ready.md",
+  "expect_exit": 2,
+  "exit": 2,
+  "first": "E_MILESTONE_NOT_READY /milestone: M6：该里程碑已收口（冻结），要改先 operator.override 并重新收口"
+ },
+ {
+  "i": 6,
+  "id": "W-07",
+  "to": "drawing_relations#check_relations",
+  "cmd": "{python} -m codist.drawing check tests/fixtures/relations/step-uses-later-entrypoint.md",
+  "expect_exit": 2,
+  "exit": 2,
+  "first": "E_MILESTONE_NOT_READY /milestone: M1：该里程碑已收口（冻结），要改先 operator.override 并重新收口"
+ },
+ {
+  "i": 7,
+  "id": "W-08",
+  "to": "drawing_codes#spec",
+  "cmd": "{python} -m codist.drawing check tests/fixtures/declarations/bad-confirmation.md",
+  "expect_exit": 2,
+  "exit": 2,
+  "first": "E_MILESTONE_NOT_READY /milestone: M1：该里程碑已收口（冻结），要改先 operator.override 并重新收口"
+ },
+ {
+  "i": 8,
+  "id": "W-09",
+  "to": "prd_revision#main",
+  "cmd": "{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision/stale",
+  "expect_exit": 2,
+  "exit": 2,
+  "first": "E_PRD_HASH_MISMATCH /prd: DRW-9999 钉 PRD-9999 rev1，rev1→rev2 的变更命中本图 scope：REQ-42；需升 revision 重钉 rev2"
+ },
+ {
+  "i": 9,
+  "id": "W-10",
+  "to": "prd_revision#stale_drawings",
+  "cmd": "{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision/unknown",
+  "expect_exit": 2,
+  "exit": 2,
+  "first": "E_MILESTONE_UNKNOWN /milestone: milestone 'M9' 不在已确认划分里（M1）"
+ },
+ {
+  "i": 10,
+  "id": "W-11",
+  "to": "scope_drift#check",
+  "cmd": "{python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/owned.diff --drawing tests/fixtures/owners/illegal-writes.md --task T02 --baseline tests/fixtures/owners/head.txt",
+  "expect_exit": 2,
+  "exit": 2,
+  "first": "E_SCOPE_DECL_INVALID src/codist/ownership.py:0 src/ 下的文件必须按模块声明派生，不许用 writes"
+ },
+ {
+  "i": 11,
+  "id": "W-12",
+  "to": "ownership#owner_of",
+  "cmd": "{python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/unknown-owner.diff --drawing drawings/DRW-0002.md --task T02 --baseline tests/fixtures/owners/head.txt",
+  "expect_exit": 2,
+  "exit": 2,
+  "first": "E_OWNER_UNKNOWN notes/scratch.txt:3 路径不属于任何已声明属主；该行：draft = 2"
+ },
+ {
+  "i": 12,
+  "id": "W-13",
+  "to": "decision#check",
+  "cmd": "{python} -m codist.drawing check tests/fixtures/declarations/dangling-decision.md",
+  "expect_exit": 2,
+  "exit": 2,
+  "first": "E_MILESTONE_NOT_READY /milestone: M1：该里程碑已收口（冻结），要改先 operator.override 并重新收口"
+ },
+ {
+  "i": 13,
+  "id": "W-14",
+  "to": "doctor#main",
+  "cmd": "{python} -m codist.doctor --credentials tests/fixtures/dsh/credentials-no-record.yaml --json",
+  "expect_exit": 2,
+  "exit": 2,
+  "first": "{\"interpreter\": \"ok\", \"package\": \"ok\", \"repository\": \"ok\", \"credentials\": \"unset\", \"host\": \"ok\", \"missing\": [\"credentials: record key absent\"], \"skipped\": []}"
+ },
+ {
+  "i": 14,
+  "id": "W-15",
+  "to": "dsh_bridge#credential_state",
+  "cmd": "{python} -m codist.doctor --credentials tests/fixtures/dsh/credentials-no-record.yaml --json",
+  "expect_exit": 2,
+  "exit": 2,
+  "first": "{\"interpreter\": \"ok\", \"package\": \"ok\", \"repository\": \"ok\", \"credentials\": \"unset\", \"host\": \"ok\", \"missing\": [\"credentials: record key absent\"], \"skipped\": []}"
+ },
+ {
+  "i": 15,
+  "id": "W-16",
+  "to": "portability#check",
+  "cmd": "{python} -m codist.portability check --paths-from tests/fixtures/portability/tracked-leaky.txt --root tests/fixtures/portability/leaky",
+  "expect_exit": 2,
+  "exit": 2,
+  "first": "清理 6 处，冻结 0 处"
+ },
+ {
+  "i": 16,
+  "id": "W-17",
+  "to": "sources#check_baseline",
+  "cmd": "{python} -m codist.sources check --prd prd/PRD-0001.md --baseline tests/fixtures/sources/baseline-missing.json",
+  "expect_exit": 2,
+  "exit": 2,
+  "first": "codist：2 个问题"
+ },
+ {
+  "i": 17,
+  "id": "W-18",
+  "to": "ledger#main",
+  "cmd": "{python} -m codist.ledger verify --payload-limit --root tests/fixtures/ledger-payload/oversize",
+  "expect_exit": 2,
+  "exit": 2,
+  "first": "E_PAYLOAD_TOO_LARGE: 第 1 条事件 payload 5011 字节超过上限 4096"
+ },
+ {
+  "i": 18,
+  "id": "W-19",
+  "to": "ledger_core#envelope_report",
+  "cmd": "{python} -m codist.ledger verify --schema --root tests/fixtures/ledger-payload/bad-envelope",
+  "expect_exit": 2,
+  "exit": 2,
+  "first": "E_LEDGER_SCHEMA: 第 1 条事件的封套字段不完整：缺 ['cause_seq']"
+ },
+ {
+  "i": 19,
+  "id": "W-20",
+  "to": "prd#main",
+  "cmd": "{python} -m codist.prd check prd/PRD-9999.md",
+  "expect_exit": 3,
+  "exit": 3,
+  "first": "E_INPUT: [Errno 2] No such file or directory: 'prd\\\\PRD-9999.md'"
+ },
+ {
+  "i": 20,
+  "id": "W-21",
+  "to": "prd_checks#check_glossary",
+  "cmd": "{python} -m codist.prd check tests/fixtures/prd/glossary-missing.md",
+  "expect_exit": 2,
+  "exit": 2,
+  "first": "["
+ },
+ {
+  "i": 21,
+  "id": "W-22",
+  "to": "ownership#owner_of",
+  "cmd": "{python} -m codist.drawing check tests/fixtures/owners/owner-conflict.md",
+  "expect_exit": 2,
+  "exit": 2,
+  "first": "E_MILESTONE_NOT_READY /milestone: M1：该里程碑已收口（冻结），要改先 operator.override 并重新收口"
+ }
+]

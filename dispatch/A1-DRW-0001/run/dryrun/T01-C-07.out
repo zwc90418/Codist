@@ -1,0 +1,8 @@
+$ C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m unittest tests.test_layers tests.test_ledger_read
+[exit 0] [2.0s]
+
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 1.725s
+
+OK

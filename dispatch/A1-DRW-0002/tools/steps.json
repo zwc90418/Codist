@@ -1,0 +1,604 @@
+[
+ {
+  "task": "T01",
+  "run": "C-01",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_plan",
+  "action": "重生成进度表：本图注册后判据已变，先把派生物写新"
+ },
+ {
+  "task": "T01",
+  "run": "C-02",
+  "exit": 0,
+  "cmd": "{python} -m codist.plan --check",
+  "action": "进度表与账本一致"
+ },
+ {
+  "task": "T01",
+  "run": "C-03",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_declaration_model",
+  "action": "实现声明闭集、版本门控与三件套判定，跑 AC-77 的收据"
+ },
+ {
+  "task": "T01",
+  "run": "C-04",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_declaration_at2",
+  "action": "在隔离副本里把本图块改成 @2 跑 full（不动已登记字节）"
+ },
+ {
+  "task": "T01",
+  "run": "C-05",
+  "exit": 0,
+  "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+  "action": "对**本次签署稿（rev13）**做重复 full 校验（账本里已有事件；不追加事件、不触发首次注册门禁）"
+ },
+ {
+  "task": "T01",
+  "run": "C-06",
+  "exit": 0,
+  "cmd": "{python} -m codist.drawing check drawings/DRW-0001.md",
+  "action": "旧图在 @1 下 full check 仍通过（版本门控不是全局强制）"
+ },
+ {
+  "task": "T01",
+  "run": "C-07",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_drawing_codes_have_fix",
+  "action": "终态码进表（含 E_REGISTRY_MISMATCH）、文档移出 reqdiscuss 且各自带 fix"
+ },
+ {
+  "task": "T01",
+  "run": "C-08",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_drawing_contract",
+  "action": "补合同面收据：产物、确认、kind 闭集（字段认领在 T04）"
+ },
+ {
+  "task": "T01",
+  "run": "C-09",
+  "exit": 0,
+  "cmd": "{python} -m unittest discover -s tests -t .",
+  "action": "全量回归（PROGRESS 已写新）"
+ },
+ {
+  "task": "T01",
+  "run": "C-10",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_check_registry",
+  "action": "注册事实来自账本：仅 registry 拒、仅事件放行、冲突、同 rev 改内容、带旗标缺一项各自报码（五条断言）"
+ },
+ {
+  "task": "T01",
+  "run": "C-11",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_registration_idempotent",
+  "action": "注册幂等：前后事件数相等"
+ },
+ {
+  "task": "T01",
+  "run": "C-12",
+  "exit": 0,
+  "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0001.md",
+  "action": "执行 AC-32 的验收命令：只读列一遍 DRW-0001（入口 EP-01 的 --stage list 形态，不写产物）"
+ },
+ {
+  "task": "T02",
+  "run": "C-01",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_ownership",
+  "action": "实现六条派生规则与 OWNERS 表读写，跑 AC-78 的收据"
+ },
+ {
+  "task": "T02",
+  "run": "C-02",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_scope_drift_owners",
+  "action": "把声明判定搬进 ownership，跑五类声明的正反例"
+ },
+ {
+  "task": "T02",
+  "run": "C-03",
+  "exit": 0,
+  "cmd": "{python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/import-only.diff --drawing drawings/DRW-0001.md --task T01",
+  "action": "旧图的 import_only 迁移在新判定下仍放行"
+ },
+ {
+  "task": "T02",
+  "run": "C-04",
+  "exit": 2,
+  "cmd": "{python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/undeclared.diff --drawing drawings/DRW-0001.md --task T01",
+  "action": "未声明路径必须被拒（与上一步成对）"
+ },
+ {
+  "task": "T02",
+  "run": "C-05",
+  "exit": 2,
+  "cmd": "{python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/owned.diff --drawing tests/fixtures/owners/illegal-writes.md --task T02 --baseline tests/fixtures/owners/head.txt",
+  "action": "读含非法 writes 的坏图：必须报 E_SCOPE_DECL_INVALID 且不写任何文件"
+ },
+ {
+  "task": "T02",
+  "run": "C-06",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_scope_drift",
+  "action": "regression：既有越界判定用例仍绿，scope_drift 已拆到 400 行内"
+ },
+ {
+  "task": "T02",
+  "run": "C-07",
+  "exit": 0,
+  "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+  "action": "本图注册时物化 OWNERS.json"
+ },
+ {
+  "task": "T02",
+  "run": "C-08",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_owner_handover",
+  "action": "两图自检：移交表优先 + 模块声明；模拟 rev24 后整条入口链仍归本图"
+ },
+ {
+  "task": "T03",
+  "run": "C-01",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_decision_record",
+  "action": "实现记录校验与引用规则，跑 AC-79 的收据"
+ },
+ {
+  "task": "T03",
+  "run": "C-02",
+  "exit": 0,
+  "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+  "action": "本图 28 条记录过注册口"
+ },
+ {
+  "task": "T03",
+  "run": "C-03",
+  "exit": 0,
+  "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0002.md",
+  "action": "确认前自检不因缺记录而变贵"
+ },
+ {
+  "task": "T03",
+  "run": "C-04",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_declaration_model tests.test_decision_record",
+  "action": "两张合同的收据一起绿"
+ },
+ {
+  "task": "T04",
+  "run": "C-01",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_contract_checklist",
+  "action": "实现八问、字段认领、谓词闭集与 manual 记录形状，跑 AC-80 的收据"
+ },
+ {
+  "task": "T04",
+  "run": "C-02",
+  "exit": 0,
+  "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+  "action": "本图按八问注册"
+ },
+ {
+  "task": "T04",
+  "run": "C-03",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_drawing_contract",
+  "action": "字段认领与确认面的既有收据仍绿"
+ },
+ {
+  "task": "T04",
+  "run": "C-04",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_contract_checklist tests.test_drawing_contract",
+  "action": "八问与合同面的收据一起绿（收窄到本任务相关模块）"
+ },
+ {
+  "task": "T04",
+  "run": "C-05",
+  "exit": 0,
+  "cmd": "{python} -m codist.plan --check",
+  "action": "执行 AC-65 的验收命令：plan --check 证明进度表与已注册事实一致"
+ },
+ {
+  "task": "T05",
+  "run": "C-01",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_prd_revision",
+  "action": "实现版本绑定、求交与里程碑门，跑 AC-54 的收据"
+ },
+ {
+  "task": "T05",
+  "run": "C-02",
+  "exit": 0,
+  "cmd": "{python} -m codist.prd_revision scan",
+  "action": "在真实仓库上跑一次只读扫描"
+ },
+ {
+  "task": "T05",
+  "run": "C-03",
+  "exit": 2,
+  "cmd": "{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision/stale",
+  "action": "拿失效夹具验拒绝路径"
+ },
+ {
+  "task": "T05",
+  "run": "C-04",
+  "exit": 2,
+  "cmd": "{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision/early",
+  "action": "拿前置里程碑未收口的夹具验拒绝路径"
+ },
+ {
+  "task": "T05",
+  "run": "C-05",
+  "exit": 2,
+  "cmd": "{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision/unknown",
+  "action": "拿未知里程碑的夹具验拒绝路径"
+ },
+ {
+  "task": "T05",
+  "run": "C-06",
+  "exit": 0,
+  "cmd": "{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision/close-bootstrap",
+  "action": "拿收口器夹具验引导期例外放行"
+ },
+ {
+  "task": "T05",
+  "run": "C-07",
+  "exit": 0,
+  "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+  "action": "本图在里程碑门下仍能注册"
+ },
+ {
+  "task": "T05",
+  "run": "C-08",
+  "exit": 0,
+  "cmd": "{python} -m codist.milestones check",
+  "action": "AC-30/62 的字面 verify：milestones check 退 0"
+ },
+ {
+  "task": "T06",
+  "run": "C-01",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_doctor",
+  "action": "实现 doctor 与 credential_state，跑 set/unset 收据"
+ },
+ {
+  "task": "T06",
+  "run": "C-02",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_portability",
+  "action": "实现 portability 与豁免表，跑扫描收据"
+ },
+ {
+  "task": "T06",
+  "run": "C-03",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_doctor",
+  "action": "离线跑 doctor 的三态与缺项判定（不碰真实宿主）"
+ },
+ {
+  "task": "T06",
+  "run": "C-04",
+  "exit": 0,
+  "cmd": "{python} -m codist.portability check --all",
+  "action": "清理文档类盘符后整仓扫一次"
+ },
+ {
+  "task": "T06",
+  "run": "C-05",
+  "exit": 2,
+  "cmd": "{python} -m codist.portability check --paths-from tests/fixtures/portability/tracked-leaky.txt --root tests/fixtures/portability/leaky",
+  "action": "拿漏扫夹具验拒绝路径"
+ },
+ {
+  "task": "T06",
+  "run": "C-06",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_portability tests.test_doctor",
+  "action": "两份收据一起绿（收窄到本任务模块）"
+ },
+ {
+  "task": "T06",
+  "run": "C-07",
+  "exit": 0,
+  "cmd": "{python} -m codist.doctor --json",
+  "action": "执行 AC-08 的验收命令：真跑 EP-03 的 invoke（离线夹具判定，不联网、不建会话）"
+ },
+ {
+  "task": "T07",
+  "run": "C-01",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_drawing_relations",
+  "action": "实现三条关系判定、干跑门禁与 baseline 约束，跑 AC-59/AC-60 的收据"
+ },
+ {
+  "task": "T07",
+  "run": "C-02",
+  "exit": 0,
+  "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+  "action": "本图在关系层与干跑门下仍能注册"
+ },
+ {
+  "task": "T07",
+  "run": "C-03",
+  "exit": 2,
+  "cmd": "{python} -m codist.drawing check tests/fixtures/relations/step-uses-later-entrypoint.md",
+  "action": "拿后置入口夹具验拒绝路径"
+ },
+ {
+  "task": "T07",
+  "run": "C-04",
+  "exit": 2,
+  "cmd": "{python} -m codist.drawing check tests/fixtures/relations/baseline-without-mustnot.md",
+  "action": "拿 baseline 缺 must_not 的夹具验拒绝路径"
+ },
+ {
+  "task": "T07",
+  "run": "C-05",
+  "exit": 2,
+  "cmd": "{python} -m codist.drawing check tests/fixtures/relations/milestone-not-ready.md",
+  "action": "拿前置里程碑已知但未收口的坏图：必须报 NOT_READY"
+ },
+ {
+  "task": "T07",
+  "run": "C-06",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_drawing_contract",
+  "action": "kind 闭集的收据仍绿"
+ },
+ {
+  "task": "T08",
+  "run": "C-01",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_anchor_baseline",
+  "action": "实现基线判定与默认加载，并在隔离测试里锁三条：基线含 A、当前缺 A → 拒；拒时旧字节保留；重复执行幂等"
+ },
+ {
+  "task": "T08",
+  "run": "C-02",
+  "exit": 0,
+  "cmd": "{python} -m codist.sources baseline --write",
+  "action": "重建锚点基线：真实文件成功落盘（负例与幂等在 C-01 的隔离测试里）"
+ },
+ {
+  "task": "T08",
+  "run": "C-03",
+  "exit": 0,
+  "cmd": "{python} -m codist.sources check --prd prd/PRD-0001.md",
+  "action": "双向核对在真实需求记录上仍绿"
+ },
+ {
+  "task": "T08",
+  "run": "C-04",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_prd_checks",
+  "action": "术语与闭集名字的收据"
+ },
+ {
+  "task": "T08",
+  "run": "C-05",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_sources",
+  "action": "锚点侧的既有收据仍绿"
+ },
+ {
+  "task": "T08",
+  "run": "C-06",
+  "exit": 0,
+  "cmd": "{python} -m codist.prd check prd/PRD-0001.md",
+  "action": "PRD 校验退出 0：warning 只报不拒"
+ },
+ {
+  "task": "T08",
+  "run": "C-07",
+  "exit": 0,
+  "cmd": "{python} -m codist.sources check",
+  "action": "执行 AC-38 的验收命令：真跑 EP-05 的最短形态（默认锚点基线）"
+ },
+ {
+  "task": "T09",
+  "run": "C-01",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_ledger_schema",
+  "action": "实现封套报告与两个只读子模式，跑 AC-03/AC-04 的收据"
+ },
+ {
+  "task": "T09",
+  "run": "C-02",
+  "exit": 0,
+  "cmd": "{python} -m codist.ledger verify --schema",
+  "action": "在真实账本上跑一次封套子模式"
+ },
+ {
+  "task": "T09",
+  "run": "C-03",
+  "exit": 0,
+  "cmd": "{python} -m codist.ledger verify --payload-limit",
+  "action": "payload 上限子模式跑一次"
+ },
+ {
+  "task": "T09",
+  "run": "C-04",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_ledger_head",
+  "action": "缓存两态等价的收据"
+ },
+ {
+  "task": "T09",
+  "run": "C-05",
+  "exit": 0,
+  "cmd": "{python} -m codist.ledger verify --full",
+  "action": "全量校验不受影响"
+ },
+ {
+  "task": "T10",
+  "run": "C-01",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_plan",
+  "action": "收口前重生成进度表（第一条 C：所有验收之前）"
+ },
+ {
+  "task": "T10",
+  "run": "C-02",
+  "exit": 0,
+  "cmd": "{python} -m codist.plan --check",
+  "action": "进度表与账本一致（在 T10 被接受之前必须绿）"
+ },
+ {
+  "task": "T10",
+  "run": "C-03",
+  "exit": 0,
+  "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+  "action": "入口 EP-01：对本次签署稿（rev13）的重复校验；六项由 C-11 `--require-checks` 重申"
+ },
+ {
+  "task": "T10",
+  "run": "C-04",
+  "exit": 0,
+  "cmd": "{python} -m codist.prd_revision scan",
+  "action": "入口 EP-02：失效扫描"
+ },
+ {
+  "task": "T10",
+  "run": "C-05",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_doctor",
+  "action": "入口 EP-03：离线跑 doctor 判定（与 EP-03 的 e2e 同一条命令）"
+ },
+ {
+  "task": "T10",
+  "run": "C-06",
+  "exit": 0,
+  "cmd": "{python} -m codist.portability check --all",
+  "action": "入口 EP-04：可移植性（清理后 0，冻结项单列）"
+ },
+ {
+  "task": "T10",
+  "run": "C-07",
+  "exit": 0,
+  "cmd": "{python} -m codist.sources check --prd prd/PRD-0001.md",
+  "action": "入口 EP-05：需求记录双向核对"
+ },
+ {
+  "task": "T10",
+  "run": "C-08",
+  "exit": 0,
+  "cmd": "{python} -m codist.ledger verify --schema",
+  "action": "入口 EP-06：账本封套"
+ },
+ {
+  "task": "T10",
+  "run": "C-09",
+  "exit": 0,
+  "cmd": "{python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/import-only.diff --drawing drawings/DRW-0001.md --task T01",
+  "action": "入口 EP-07：越界判定跑一次，只改 import 行的 diff 必须放行"
+ },
+ {
+  "task": "T10",
+  "run": "C-10",
+  "exit": 0,
+  "cmd": "{python} -m codist.prd check prd/PRD-0001.md",
+  "action": "入口 EP-08：PRD 校验单跑一次（warning 不拒）"
+ },
+ {
+  "task": "T10",
+  "run": "C-11",
+  "exit": 0,
+  "cmd": "{python} -m codist.drawing check --require-checks drawings/DRW-0002.md",
+  "action": "--require-checks 不看注册表：任何 full 带旗标都要求六项齐全（正例：六项全在）"
+ },
+ {
+  "task": "T10",
+  "run": "C-12",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_contract_e2e",
+  "action": "把八个入口串成一条 e2e，并跑 EP-07 的负例"
+ },
+ {
+  "task": "T10",
+  "run": "C-13",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_declaration_model tests.test_declaration_at2 tests.test_ownership tests.test_decision_record tests.test_contract_checklist",
+  "action": "三组单元收据之一：闭集与 @2、属主、记录、八问"
+ },
+ {
+  "task": "T10",
+  "run": "C-14",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_prd_revision tests.test_drawing_relations tests.test_doctor tests.test_portability",
+  "action": "三组单元收据之二：版本、关系、环境"
+ },
+ {
+  "task": "T10",
+  "run": "C-15",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_ledger_schema tests.test_ledger_head tests.test_prd_checks tests.test_sources tests.test_anchor_baseline",
+  "action": "三组单元收据之三：账本封套、缓存、PRD 侧、锚点"
+ },
+ {
+  "task": "T10",
+  "run": "C-16",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_install_clean_env",
+  "action": "干净环境复跑（AC-65）：真仓库 check + 仓库外的临时副本 venv（真仓库 + 临时副本各自的作用树）"
+ },
+ {
+  "task": "T10",
+  "run": "C-17",
+  "exit": 0,
+  "cmd": "{python} -m unittest discover -s tests -t .",
+  "action": "全量回归"
+ },
+ {
+  "task": "T10",
+  "run": "C-18",
+  "exit": 0,
+  "cmd": "{python} -m codist.doctor --json",
+  "action": "补跑入口 EP-03 的 e2e（AC-08 的同一命令）：doctor --json 证明环境判定这一条入口本身"
+ },
+ {
+  "task": "T10",
+  "run": "C-19",
+  "exit": 0,
+  "cmd": "{python} -m codist.milestones check",
+  "action": "补跑入口 EP-11 的 e2e：milestones check 证明里程碑门这一条入口本身（AC-30/AC-62 的同一命令）"
+ },
+ {
+  "task": "T11",
+  "run": "C-01",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_owner_handover_data",
+  "action": "写移交数据的派生与校验，并删掉源码常量"
+ },
+ {
+  "task": "T11",
+  "run": "C-02",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_ownership tests.test_owner_handover tests.test_scope_drift_owners tests.test_drawing_schema",
+  "action": "属主与注册侧的回归"
+ },
+ {
+  "task": "T11",
+  "run": "C-03",
+  "exit": 0,
+  "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md --require-checks",
+  "action": "本图 rev17 复验（重复校验，不追加事件）"
+ },
+ {
+  "task": "T12",
+  "run": "C-01",
+  "exit": 2,
+  "cmd": "{python} -m codist.drawing check tests/fixtures/relations/milestone-not-ready.md",
+  "action": "改夹具的 milestone 并跑负例"
+ },
+ {
+  "task": "T12",
+  "run": "C-02",
+  "exit": 0,
+  "cmd": "{python} -m unittest tests.test_drawing_relations",
+  "action": "关系层回归"
+ }
+]

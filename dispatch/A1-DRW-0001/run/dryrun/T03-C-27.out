@@ -1,0 +1,4 @@
+$ C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m codist.dsh_bridge new --title t --prompt-file tests/fixtures/dsh/prompt.txt --workspace W --credentials tests/fixtures/dsh/credentials.yaml --base 127.0.0.1:9
+[exit 2] [2.2s]
+
+E_DSH_UNREACHABLE: DSH connection failed or timed out

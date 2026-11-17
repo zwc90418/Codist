@@ -1,0 +1,25 @@
+$ {python} -m unittest tests.test_manual_milestone tests.test_contract_checklist
+exit=1  seconds=2.9
+--- stdout ---
+
+--- stderr ---
+........................F...............................
+======================================================================
+FAIL: test_drawing_0001_has_no_checklist_and_is_not_judged (tests.test_contract_checklist.EightQuestionsTest.test_drawing_0001_has_no_checklist_and_is_not_judged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_contract_checklist.py", line 103, in test_drawing_0001_has_no_checklist_and_is_not_judged
+    self.assertEqual(drawing.validate_machine(legacy, stage="list"), [])
+AssertionError: Lists differ: [{'code': 'E_FIELD_UNKNOWN', 'severity': '[10620 chars]接受'}] != []
+
+First list contains 80 additional elements.
+First extra element 0:
+{'code': 'E_FIELD_UNKNOWN', 'severity': 'block', 'path': '/tasks/0/steps/0/do', 'message': 'do 是 codist/drawing@7 的步骤字段，@1–@6 不接受'}
+
+Diff is 11872 characters long. Set self.maxDiff to None to see it.
+
+----------------------------------------------------------------------
+Ran 56 tests in 2.676s
+
+FAILED (failures=1)
+

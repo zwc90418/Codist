@@ -1,0 +1,285 @@
+$ C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m unittest tests.test_cli_exit
+[exit 1] [40.0s]
+
+FF.......
+======================================================================
+FAIL: test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) (command=('codist.drawing', 'check', 'drawings/DRW-0001.md'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_cli_exit.py", line 95, in test_clean_copy_commands_succeed
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_DRY_RUN_MISSING C:\Users\cui\AppData\Local\Temp\tmpl14yjdfi\dispatch\DRW-0001\dry-run.md: 没有干跑记录 C:\Users\cui\AppData\Local\Temp\tmpl14yjdfi\dispatch\DRW-0001\dry-run.md；首次注册必须先干跑并逐条处置缺口
+  fix: 先写 dispatch/<图纸>/dry-run.md 再首次注册
+E_CREATED_COVERAGE /tasks/0/steps/0/do: tests/baseline-ids.txt 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/0/expect: tests/baseline-ids.txt 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/0/action: tests/baseline-ids.txt 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/1/run/cmd: tests/ledger_store/events/probe.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/2/expect: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/2/run/cmd: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/3/expect: tests/test_ledger_split.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/3/run/cmd: tests/test_ledger_split.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/4/expect: tests/test_watermark.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/4/run/cmd: tests/test_watermark.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/5/expect: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/5/run/cmd: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/6/expect: tests/test_ledger_read.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/6/run/cmd: tests/test_ledger_read.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/7/expect: tests/test_layers.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/7/expect: tests/test_ledger_read.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/7/run/cmd: tests/test_layers.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/7/run/cmd: tests/test_ledger_read.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/9/expect: tests/test_ledger_split.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/9/run/cmd: tests/test_ledger_split.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/10/expect: tests/test_ledger_split.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/10/run/cmd: tests/test_ledger_split.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/11/expect: tests/test_baseline_gate.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/11/run/cmd: tests/test_baseline_gate.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/12/expect: tests/test_prd_register.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/12/run/cmd: tests/test_prd_register.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/13/expect: tests/test_capability_table.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/13/run/cmd: tests/test_capability_table.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/14/expect: tests/test_ledger_busy.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/14/expect: tests/test_ledger_busy_real.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/14/run/cmd: tests/test_ledger_busy.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/14/run/cmd: tests/test_ledger_busy_real.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/15/expect: tests/test_gitignore_lock_rule.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/15/run/cmd: tests/test_gitignore_lock_rule.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/18/expect: tests/test_scope_drift.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/18/run/cmd: tests/test_scope_drift.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/19/expect: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/19/run/cmd: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/1/steps/0/run/cmd: tests/_ledger_recover/_recover/probe.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/1/steps/1/expect: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/1/steps/1/run/cmd: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/1/steps/2/expect: tests/test_ledger_recover.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/1/steps/2/run/cmd: tests/test_ledger_recover.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/0/run/cmd: tests/plan_model/load_events/probe.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/2/expect: tests/test_plan_segments.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/2/run/cmd: tests/test_plan_segments.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/4/expect: tests/test_plan_segments.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/4/run/cmd: tests/test_plan_segments.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/6/expect: tests/test_plan_segments.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/6/expect: tests/test_ledger_busy_real.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/6/run/cmd: tests/test_plan_segments.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/6/run/cmd: tests/test_ledger_busy_real.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/8/expect: tests/test_ledger_read.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/8/run/cmd: tests/test_ledger_read.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/9/expect: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/9/run/cmd: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/0/run/cmd: tests/scope_drift/check/probe.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/1/run/cmd: tests/fixtures/scope-drift/import-only.diff 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/2/expect: tests/test_scope_drift.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/2/run/cmd: tests/test_scope_drift.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/3/expect: tests/test_scope_drift.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/3/run/cmd: tests/test_scope_drift.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/5/expect: tests/test_scope_drift.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/5/expect: tests/test_scope_drift_rev22.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/5/run/cmd: tests/test_scope_drift.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/5/run/cmd: tests/test_scope_drift_rev22.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/6/run/cmd: tests/test_declaration_tightening.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/6/run/cmd: tests/test_declaration_tightening.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/6/run/cmd: tests/test_declaration_tightening.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/6/run/cmd: tests/test_declaration_at2.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/4/steps/0/run/cmd: tests/drawing/main/probe.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/4/steps/2/expect: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/4/steps/2/run/cmd: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/4/steps/4/expect: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/4/steps/4/expect: tests/test_ledger_busy_real.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/4/steps/4/run/cmd: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/4/steps/4/run/cmd: tests/test_ledger_busy_real.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/5/steps/0/run/cmd: tests/dsh_bridge/main/probe.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/5/steps/1/expect: tests/test_dsh_bridge.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/5/steps/1/run/cmd: tests/test_dsh_bridge.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/5/steps/2/expect: tests/test_dsh_bridge.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/5/steps/2/run/cmd: tests/test_dsh_bridge.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/5/steps/4/expect: tests/test_dsh_bridge.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/5/steps/4/expect: tests/test_dsh_bridge_rev22.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/5/steps/4/run/cmd: tests/test_dsh_bridge.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/5/steps/4/run/cmd: tests/test_dsh_bridge_rev22.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/0/expect: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/0/run/cmd: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/1/expect: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/1/run/cmd: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/2/expect: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/2/run/cmd: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/5/expect: tests/test_ledger_read.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/5/run/cmd: tests/test_ledger_read.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/6/expect: tests/test_ledger_e2e.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/6/run/cmd: tests/test_ledger_e2e.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/7/run/cmd: tests/fixtures/scope-drift/import-only.diff 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/8/expect: tests/test_dsh_bridge.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/8/run/cmd: tests/test_dsh_bridge.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/9/expect: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/9/run/cmd: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/13/expect: tests/test_ledger_e2e.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/13/expect: tests/test_plan_segments.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/13/expect: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/13/run/cmd: tests/test_ledger_e2e.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/13/run/cmd: tests/test_plan_segments.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/13/run/cmd: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/14/expect: tests/test_scope_drift.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/14/run/cmd: tests/test_scope_drift.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/15/expect: tests/test_contract_author.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/15/run/cmd: tests/test_contract_author.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/16/expect: tests/test_ledger_capability_denied.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/16/run/cmd: tests/test_ledger_capability_denied.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/17/expect: tests/test_milestones_propose_prd.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/17/run/cmd: tests/test_milestones_propose_prd.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/18/expect: tests/test_ledger_busy_real.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/18/run/cmd: tests/test_ledger_busy_real.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/19/expect: tests/test_revision_rewritten.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/19/run/cmd: tests/test_revision_rewritten.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/20/expect: tests/test_registration_idempotent.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/20/run/cmd: tests/test_registration_idempotent.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/24/expect: tests/test_dsh_bridge.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/24/run/cmd: tests/fixtures/dsh/prompt.txt 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/24/run/cmd: tests/fixtures/dsh/credentials.yaml 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/26/expect: tests/test_ledger_read.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/26/run/cmd: tests/test_ledger_read.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_PLACEHOLDER_MISSING /: DRW-0001 rev29 既没有占位（DRW-0001.rev29.placeholder.json）也没有评审记录（DRW-0001.rev29.review.json）：注册前必须落一条
+  fix: 写 reviews/<id>.rev<n>.placeholder.json（用 codist.review_placeholder），或补该版本的评审记录
+W_ORDER_DECLARED_ONLY /tasks/3/depends_on/0: 任务 T05 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明
+  fix: 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序
+W_ORDER_DECLARED_ONLY /tasks/5/depends_on/0: 任务 T07 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明
+  fix: 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序
+
+
+======================================================================
+FAIL: test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) (command=('codist.plan', '--check'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_cli_exit.py", line 95, in test_clean_copy_commands_succeed
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+----------------------------------------------------------------------
+Ran 8 tests in 39.814s
+
+FAILED (failures=2)

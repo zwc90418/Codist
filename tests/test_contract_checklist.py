@@ -96,10 +96,18 @@ class EightQuestionsTest(unittest.TestCase):
         self.assertTrue(all("checklist" not in t["declarations"] for t in block["tasks"]))
         self.assertEqual(check(block), [])
         # 八问与 ARCH pin 无关：本用例只证明“没有 checklist 的图不判八问”。
-        # 真图已升 @6，这里降回 @5 并去掉 ARCH pin，避免把 pin 门混进来。
+        # 真图已升 @7，这里降回 @5：@7 才有的步骤/产物字段要一并去掉，
+        # 否则结构层报 E_FIELD_UNKNOWN（与 rev28 降回 @5 时去掉 ARCH pin 同一口径）。
         legacy = copy.deepcopy(block)
         legacy["schema"] = "codist/drawing@5"
         legacy["architecture"].pop("arch", None)
+        for task in legacy["tasks"]:
+            for step in task.get("steps", []):
+                for key in ("do", "intent", "expect"):
+                    step.pop(key, None)
+            for deliverable in task.get("deliverables", []):
+                for key in ("produces", "consumes", "not_consumed"):
+                    deliverable.pop(key, None)
         self.assertEqual(drawing.validate_machine(legacy, stage="list"), [])
 
     def test_missing_question_fixture_is_rejected_with_missing_code(self) -> None:

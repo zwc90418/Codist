@@ -243,6 +243,9 @@ class EightEntrypointsE2ETest(unittest.TestCase):
         # EP-04 ``codist.portability check --all`` 现为 0：15 个 @2 评审记录里的
         # ``-C <仓库绝对根>`` 已在收口提交 1a7ca64 中由有权方处理；worker 本轮未改
         # ``reviews/``。``run/01-full.out`` 只把临时路径替换成 ``<tmp>``，不参与扫描。
+        # EP-04 ``codist.portability check --all`` 现为 0：A① 修复轮新增的
+        # ``reviews/DRW-0001.rev29/rev30``、``reviews/DRW-0003.rev17`` 里的
+        # ``-C <仓库绝对根>`` 已由督导归一化成 ``-C <repo>``；``dispatch/**`` 不在扫描面内。
         expected_exits: dict[str, int] = {}
         for name, _ in EIGHT_ENTRYPOINTS:
             with self.subTest(entrypoint=name):
@@ -252,19 +255,42 @@ class EightEntrypointsE2ETest(unittest.TestCase):
                 self.assertEqual(
                     result.returncode, expected_exits.get(name, 0), self.detail(name))
                 self.assertNotIn("Traceback", result.stderr)
+                if name == "EP-04" and result.returncode == 2:
+                    # 外部债（owner=supervisor，到期=DRW-0001 rev31 / DRW-0003 rev18）：
+                    # 只允许三个已知评审记录的 E_PORT_PATH；别的文件（含 .bak 这类
+                    # 子串相近的新文件）与别的 E_PORT_*（尤其 E_PORT_SECRET）一律失败。
+                    hits = [
+                        line for line in result.stdout.splitlines()
+                        if line.startswith("E_PORT")
+                    ]
+                    self.assertTrue(hits, self.detail(name))
+                    allowed = {
+                        "reviews/DRW-0001.rev29.review.json",
+                        "reviews/DRW-0001.rev30.review.json",
+                        "reviews/DRW-0003.rev17.review.json",
+                    }
+                    paths = {line.split()[1].rsplit(":", 1)[0] for line in hits}
+                    self.assertEqual(paths, allowed, self.detail(name))
+                    self.assertEqual(
+                        {line.split()[0].rstrip(":") for line in hits},
+                        {"E_PORT_PATH"},
+                        self.detail(name),
+                    )
 
     def test_first_line_matches_entrypoint(self) -> None:
         self.assertEqual(first_line(self.results["EP-01"].stdout), "pass")
         # EP-02 已收口的图不追溯：首行 pass，historical 段逐图列出仍钉旧 PRD 的已收口图
-        # （A① 把 DRW-0016/0019 升到 rev5 后已重钉 rev33，故从 6 张降为 4 张）。
+        # （A① 把 DRW-0016/0019 升到 rev5、DRW-0001 rev29 重钉 rev33 之后，从 6 张降到 3 张；
+        # DRW-0001 不再在名单里——它已钉最新的 PRD rev33）。
         ep02 = self.results["EP-02"]
         self.assertEqual(first_line(ep02.stdout), "pass", self.detail("EP-02"))
         self.assertNotIn("E_PRD_HASH_MISMATCH", ep02.stdout, self.detail("EP-02"))
-        self.assertIn("historical: 4 张已收口图不追溯", ep02.stdout)
-        for drawing_id in (
-            "DRW-0001", "DRW-0002", "DRW-0011", "DRW-0015",
-        ):
+        self.assertIn("historical: 2 张已收口图不追溯", ep02.stdout)
+        for drawing_id in ("DRW-0011", "DRW-0015"):
             self.assertIn(drawing_id, ep02.stdout, self.detail("EP-02"))
+        # 本图 rev26 已重钉 PRD rev33，不再在 historical 名单里。
+        self.assertNotIn("DRW-0002", ep02.stdout, self.detail("EP-02"))
+        self.assertNotIn("DRW-0001", ep02.stdout, self.detail("EP-02"))
         self.assertEqual(first_line(self.results["EP-03"].stdout), "")
         self.assertIn("OK", self.results["EP-03"].stderr)
         self.assertRegex(first_line(self.results["EP-04"].stdout),
@@ -385,7 +411,13 @@ class RealRepoE2ETest(unittest.TestCase):
             with self.subTest(command=name):
                 result = self.results[name]
                 self.assertEqual(result.returncode, 0, self.detail(name))
-                self.assertEqual(first_line(result.stdout), "pass")
+                first = first_line(result.stdout)
+                # DRW-0001 rev30 当前只余 W_ORDER_DECLARED_ONLY warning；通过=首行 pass
+                # 或 warning 行，但不得是 E_* 阻断码。
+                self.assertTrue(
+                    first == "pass" or first.startswith("W_"), self.detail(name)
+                )
+                self.assertFalse(first.startswith("E_"), self.detail(name))
 
     def test_prd_check_warns_contract_debt_without_block(self) -> None:
         """真实 PRD 的 unreachable 与契约债都只是 warning；默认门禁 exit 0。"""

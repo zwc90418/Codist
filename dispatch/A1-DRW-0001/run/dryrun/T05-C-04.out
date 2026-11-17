@@ -1,0 +1,8 @@
+$ C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m unittest tests.test_scope_drift.ScopeDriftTest.test_cli_import_implementation_pair_and_undeclared
+[exit 0] [1.1s]
+
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.868s
+
+OK

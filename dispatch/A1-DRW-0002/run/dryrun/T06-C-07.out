@@ -1,0 +1,9 @@
+CMD: {python} -m codist.doctor --json
+EXIT: 0
+
+STDOUT:
+{"interpreter": "ok", "package": "ok", "repository": "ok", "credentials": "set", "host": "ok", "missing": [], "skipped": []}
+
+
+STDERR:
+

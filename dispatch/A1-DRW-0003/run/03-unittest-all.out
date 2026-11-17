@@ -1,0 +1,614 @@
+# NOTE: run in %TEMP%\codist-a1-6-unreg（真仓快照，rev17 尚未注册）
+# cmd: py -m unittest discover -s tests -t .
+# exit: 1
+..............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................F..............................................................................................................................................FF.FF.........FFF.F.....................................................................................................................................................usage: {python} -m codist.drawing [-h]
+                                  {check,audit,close,reopen,amend,registry}
+                                  ...
+codist.drawing: argument --reason: invalid choice: 'build' (choose from repair, scope)
+pass
+E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）
+  fix: 把 revision 改成 drawings/REGISTRY.json 里最大 revision + 1
+.......................FFF....................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已创建
+已存在（未改动） demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已存在（未改动）
+E_MS_SCHEMA_NOT_REGISTERABLE /schema: confirm 必须 codist/milestones@2；codist/milestones@1 只能 check（补齐 arch 与 scale_hint）
+  fix: confirm 只接受 "codist/milestones@2"：补 arch 与 scale_hint 后重跑
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，2 条需求
+账本事件 milestones.confirmed seq=3
+E_MS_ARCH_HOLD /arch: PRD-0001.rev19__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+E_MS_ARCH_HOLD /arch: PRD-0001.rev1__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=4
+..............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................E_PROGRESS_MISSING: docs\PROGRESS.md 不存在；先跑 --write
+已写入 docs\PROGRESS.md
+.E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+已写入 docs\PROGRESS.md
+docs\PROGRESS.md 与派生结果一致
+C:\Users\cui\AppData\Local\Temp\tmp9aq0suj3\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmp8n82yv1c\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpxwtg0yek\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：3 个章节锚点
+
+| 锚点 | 行 | 标题 |
+|---|---|---|
+| demo/sample#01 | 3 | 背景 |
+| demo/sample#02 | 7 | 待确认 |
+| demo/sample#03 | 15 | 讨论结论 |
+C:\Users\cui\AppData\Local\Temp\tmpaz7k0grn\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：3 个问题
+  E_SRC_NO_DISPOSITION  demo/sample#01  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#02  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#03  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+C:\Users\cui\AppData\Local\Temp\tmppb4kdzas\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpjsu_zmqf\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpj3qeu7kn\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：1 个问题
+  E_SRC_BACKREF_MISSING  demo/sample#01  锚点 demo/sample#01 判定为 prd 指向 REQ-01，但 REQ-01 没回指它
+      → 给该需求的 source_refs 补上这个锚点 id（两个方向都要有）
+C:\Users\cui\AppData\Local\Temp\tmpelq_yawn\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+alpha：全部章节都有判定
+..............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................F...............................................................................................................................................................................................................................................................................................................................................................reqdiscuss/ 下没有项目目录：nope
+C:\Users\cui\AppData\Local\Temp\tmpoxmd1lw0\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.PRD 机器块不可用：E_BLOCK_MISSING；先跑 codist.prd check --stage list
+C:\Users\cui\AppData\Local\Temp\tmpo8svym1g\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmp_vyy8yz9\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpx1xbwqrh\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmp07qbw8qf\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+...............................................E_MILESTONE_NOT_READY: /items/8: ARCH-REV19-P2-02（P2）未关闭：P0/P1/P2 未关闭即不得收口（REQ-57）；只能修复、operator.override 入账或裁决后核销
+fix: 先收口前置里程碑，或按 DEC-10 的引导期例外登记收口器图
+F.............................................................
+======================================================================
+FAIL: test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) (command=('codist.drawing', 'check', 'drawings/DRW-0001.md'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\codist-a1-6-unreg\tests\test_cli_exit.py", line 95, in test_clean_copy_commands_succeed
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_CREATED_COVERAGE /tasks/0/steps/0/do: tests/baseline-ids.txt 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/0/expect: tests/baseline-ids.txt 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/0/action: tests/baseline-ids.txt 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/1/run/cmd: tests/ledger_store/events/probe.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/2/expect: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/2/run/cmd: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/3/expect: tests/test_ledger_split.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/3/run/cmd: tests/test_ledger_split.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/4/expect: tests/test_watermark.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/4/run/cmd: tests/test_watermark.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/5/expect: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/5/run/cmd: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/6/expect: tests/test_ledger_read.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/6/run/cmd: tests/test_ledger_read.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/7/expect: tests/test_layers.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/7/expect: tests/test_ledger_read.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/7/run/cmd: tests/test_layers.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/7/run/cmd: tests/test_ledger_read.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/9/expect: tests/test_ledger_split.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/9/run/cmd: tests/test_ledger_split.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/10/expect: tests/test_ledger_split.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/10/run/cmd: tests/test_ledger_split.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/11/expect: tests/test_baseline_gate.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/11/run/cmd: tests/test_baseline_gate.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/12/expect: tests/test_prd_register.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/12/run/cmd: tests/test_prd_register.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/13/expect: tests/test_capability_table.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/13/run/cmd: tests/test_capability_table.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/14/expect: tests/test_ledger_busy.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/14/expect: tests/test_ledger_busy_real.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/14/run/cmd: tests/test_ledger_busy.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/14/run/cmd: tests/test_ledger_busy_real.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/15/expect: tests/test_gitignore_lock_rule.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/15/run/cmd: tests/test_gitignore_lock_rule.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/18/expect: tests/test_scope_drift.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/18/run/cmd: tests/test_scope_drift.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/19/expect: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/0/steps/19/run/cmd: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/1/steps/0/run/cmd: tests/_ledger_recover/_recover/probe.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/1/steps/1/expect: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/1/steps/1/run/cmd: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/1/steps/2/expect: tests/test_ledger_recover.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/1/steps/2/run/cmd: tests/test_ledger_recover.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/0/run/cmd: tests/plan_model/load_events/probe.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/2/expect: tests/test_plan_segments.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/2/run/cmd: tests/test_plan_segments.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/4/expect: tests/test_plan_segments.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/4/run/cmd: tests/test_plan_segments.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/6/expect: tests/test_plan_segments.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/6/expect: tests/test_ledger_busy_real.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/6/run/cmd: tests/test_plan_segments.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/6/run/cmd: tests/test_ledger_busy_real.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/8/expect: tests/test_ledger_read.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/8/run/cmd: tests/test_ledger_read.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/9/expect: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/2/steps/9/run/cmd: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/0/run/cmd: tests/scope_drift/check/probe.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/1/run/cmd: tests/fixtures/scope-drift/import-only.diff 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/2/expect: tests/test_scope_drift.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/2/run/cmd: tests/test_scope_drift.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/3/expect: tests/test_scope_drift.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/3/run/cmd: tests/test_scope_drift.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/5/expect: tests/test_scope_drift.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/5/expect: tests/test_scope_drift_rev22.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/5/run/cmd: tests/test_scope_drift.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/5/run/cmd: tests/test_scope_drift_rev22.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/6/run/cmd: tests/test_declaration_tightening.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/6/run/cmd: tests/test_declaration_tightening.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/6/run/cmd: tests/test_declaration_tightening.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/3/steps/6/run/cmd: tests/test_declaration_at2.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/4/steps/0/run/cmd: tests/drawing/main/probe.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/4/steps/2/expect: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/4/steps/2/run/cmd: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/4/steps/4/expect: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/4/steps/4/expect: tests/test_ledger_busy_real.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/4/steps/4/run/cmd: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/4/steps/4/run/cmd: tests/test_ledger_busy_real.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/5/steps/0/run/cmd: tests/dsh_bridge/main/probe.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/5/steps/1/expect: tests/test_dsh_bridge.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/5/steps/1/run/cmd: tests/test_dsh_bridge.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/5/steps/2/expect: tests/test_dsh_bridge.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/5/steps/2/run/cmd: tests/test_dsh_bridge.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/5/steps/4/expect: tests/test_dsh_bridge.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/5/steps/4/expect: tests/test_dsh_bridge_rev22.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/5/steps/4/run/cmd: tests/test_dsh_bridge.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/5/steps/4/run/cmd: tests/test_dsh_bridge_rev22.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/0/expect: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/0/run/cmd: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/1/expect: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/1/run/cmd: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/2/expect: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/2/run/cmd: tests/fixtures/replay 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/5/expect: tests/test_ledger_read.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/5/run/cmd: tests/test_ledger_read.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/6/expect: tests/test_ledger_e2e.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/6/run/cmd: tests/test_ledger_e2e.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/7/run/cmd: tests/fixtures/scope-drift/import-only.diff 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/8/expect: tests/test_dsh_bridge.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/8/run/cmd: tests/test_dsh_bridge.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/9/expect: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/9/run/cmd: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/13/expect: tests/test_ledger_e2e.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/13/expect: tests/test_plan_segments.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/13/expect: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/13/run/cmd: tests/test_ledger_e2e.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/13/run/cmd: tests/test_plan_segments.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/13/run/cmd: tests/test_cli_exit.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/14/expect: tests/test_scope_drift.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/14/run/cmd: tests/test_scope_drift.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/15/expect: tests/test_contract_author.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/15/run/cmd: tests/test_contract_author.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/16/expect: tests/test_ledger_capability_denied.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/16/run/cmd: tests/test_ledger_capability_denied.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/17/expect: tests/test_milestones_propose_prd.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/17/run/cmd: tests/test_milestones_propose_prd.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/18/expect: tests/test_ledger_busy_real.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/18/run/cmd: tests/test_ledger_busy_real.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/19/expect: tests/test_revision_rewritten.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/19/run/cmd: tests/test_revision_rewritten.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/20/expect: tests/test_registration_idempotent.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/20/run/cmd: tests/test_registration_idempotent.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/24/expect: tests/test_dsh_bridge.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/24/run/cmd: tests/fixtures/dsh/prompt.txt 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/24/run/cmd: tests/fixtures/dsh/credentials.yaml 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/26/expect: tests/test_ledger_read.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+E_CREATED_COVERAGE /tasks/6/steps/26/run/cmd: tests/test_ledger_read.py 没有本图 created 覆盖，且工作树里不存在这个既有文件
+  fix: 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法）
+W_ORDER_DECLARED_ONLY /tasks/3/depends_on/0: 任务 T05 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明
+  fix: 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序
+W_ORDER_DECLARED_ONLY /tasks/5/depends_on/0: 任务 T07 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明
+  fix: 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_each_entrypoint_exits_expected (tests.test_contract_e2e.EightEntrypointsE2ETest.test_each_entrypoint_exits_expected) (entrypoint='EP-01')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\codist-a1-6-unreg\tests\test_contract_e2e.py", line 252, in test_each_entrypoint_exits_expected
+    self.assertEqual(
+AssertionError: 2 != 0 : EP-01 exit=2
+stdout:
+E_ENTRY_REF_RESOLUTION /architecture/entrypoints/8/ref: 引用链最终入口 DRW-0001 rev28/EP-04 的契约版本不可证（可信 view 缺原图 schema/声明序 wiring）；@5 引用不能按未知版本放行
+  fix: resolution_by 只写真实认领本入口 wiring.to 的本图 task_id：去掉重复与凑数、补上缺的属主任务
+E_ENTRY_REF_RESOLUTION /architecture/entrypoints/9/ref: 引用链最终入口 DRW-0001 rev28/EP-04 的契约版本不可证（可信 view 缺原图 schema/声明序 wiring）；@5 引用不能按未知版本放行
+  fix: resolution_by 只写真实认领本入口 wiring.to 的本图 task_id：去掉重复与凑数、补上缺的属主任务
+System.Management.Automation.RemoteException
+stderr:
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_each_entrypoint_exits_expected (tests.test_contract_e2e.EightEntrypointsE2ETest.test_each_entrypoint_exits_expected) (entrypoint='EP-04')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\codist-a1-6-unreg\tests\test_contract_e2e.py", line 252, in test_each_entrypoint_exits_expected
+    self.assertEqual(
+AssertionError: 2 != 0 : EP-04 exit=2
+stdout:
+清理 8 处，冻结 74 处
+E_PORT_PATH reviews/DRW-0001.rev29.review.json:79 drive or absolute path
+E_PORT_PATH reviews/DRW-0001.rev29.review.json:83 drive or absolute path
+E_PORT_PATH reviews/DRW-0003.rev17.review.json:66 drive or absolute path
+E_PORT_PATH reviews/DRW-0003.rev17.review.json:70 drive or absolute path
+E_PORT_PATH reviews/DRW-0003.rev17.review.json:74 drive or absolute path
+E_PORT_PATH reviews/DRW-0003.rev17.review.json:78 drive or absolute path
+E_PORT_PATH reviews/DRW-0003.rev17.review.json:82 drive or absolute path
+E_PORT_PATH reviews/DRW-0003.rev17.review.json:86 drive or absolute path
+System.Management.Automation.RemoteException
+stderr:
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_first_line_matches_entrypoint (tests.test_contract_e2e.EightEntrypointsE2ETest.test_first_line_matches_entrypoint)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\codist-a1-6-unreg\tests\test_contract_e2e.py", line 257, in test_first_line_matches_entrypoint
+    self.assertEqual(first_line(self.results["EP-01"].stdout), "pass")
+AssertionError: 'E_ENTRY_REF_RESOLUTION /architecture/entr[94 chars]版本放行' != 'pass'
+- E_ENTRY_REF_RESOLUTION /architecture/entrypoints/8/ref: 引用链最终入口 DRW-0001 rev28/EP-04 的契约版本不可证（可信 view 缺原图 schema/声明序 wiring）；@5 引用不能按未知版本放行
++ pass
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_frozen_milestone_is_rejected (tests.test_contract_e2e.EightEntrypointsE2ETest.test_frozen_milestone_is_rejected)
+已收口里程碑冻结：图纸入口必须退 2 并报 E_MILESTONE_NOT_READY。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\codist-a1-6-unreg\tests\test_contract_e2e.py", line 333, in test_frozen_milestone_is_rejected
+    self.assertTrue(line.startswith("E_MILESTONE_NOT_READY "), result.stdout)
+AssertionError: False is not true : E_TRACE_OUT_OF_SCOPE /scope/req_refs/0: REQ-01 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/1: REQ-02 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/2: REQ-05 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/3: REQ-20 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/4: REQ-21 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/5: REQ-22 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/6: REQ-23 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/7: REQ-24 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/8: REQ-25 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/9: REQ-26 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/10: REQ-27 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/11: REQ-28 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/12: REQ-37 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/13: REQ-41 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/14: REQ-42 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/15: REQ-43 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/16: REQ-44 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/17: REQ-45 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/18: REQ-46 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/19: REQ-49 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/20: REQ-52 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/21: REQ-53 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/22: REQ-60 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_TRACE_OUT_OF_SCOPE /scope/req_refs/23: REQ-61 属于里程碑 M1，不在本图 milestone M6 的划分里
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸
+E_PLACEHOLDER_MISSING /: DRW-0002 rev26 既没有占位（DRW-0002.rev26.placeholder.json）也没有评审记录（DRW-0002.rev26.review.json）：注册前必须落一条
+  fix: 写 reviews/<id>.rev<n>.placeholder.json（用 codist.review_placeholder），或补该版本的评审记录
+E_ENTRY_REF_RESOLUTION /architecture/entrypoints/8/ref: 引用链最终入口 DRW-0001 rev28/EP-04 的契约版本不可证（可信 view 缺原图 schema/声明序 wiring）；@5 引用不能按未知版本放行
+  fix: resolution_by 只写真实认领本入口 wiring.to 的本图 task_id：去掉重复与凑数、补上缺的属主任务
+E_ENTRY_REF_RESOLUTION /architecture/entrypoints/9/ref: 引用链最终入口 DRW-0001 rev28/EP-04 的契约版本不可证（可信 view 缺原图 schema/声明序 wiring）；@5 引用不能按未知版本放行
+  fix: resolution_by 只写真实认领本入口 wiring.to 的本图 task_id：去掉重复与凑数、补上缺的属主任务
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_two_drawings_pass (tests.test_contract_e2e.RealRepoE2ETest.test_two_drawings_pass) (command='drawing check DRW-0001')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\codist-a1-6-unreg\tests\test_contract_e2e.py", line 390, in test_two_drawings_pass
+    self.assertEqual(first_line(result.stdout), "pass")
+AssertionError: 'W_ORDER_DECLARED_ONLY /tasks/3/depends_on[72 chars]审里说明' != 'pass'
+- W_ORDER_DECLARED_ONLY /tasks/3/depends_on/0: 任务 T05 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明
++ pass
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_two_drawings_pass (tests.test_contract_e2e.RealRepoE2ETest.test_two_drawings_pass) (command='drawing check DRW-0002')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\codist-a1-6-unreg\tests\test_contract_e2e.py", line 389, in test_two_drawings_pass
+    self.assertEqual(result.returncode, 0, self.detail(name))
+AssertionError: 2 != 0 : drawing check DRW-0002 exit=2
+stdout:
+E_ENTRY_REF_RESOLUTION /architecture/entrypoints/8/ref: 引用链最终入口 DRW-0001 rev28/EP-04 的契约版本不可证（可信 view 缺原图 schema/声明序 wiring）；@5 引用不能按未知版本放行
+  fix: resolution_by 只写真实认领本入口 wiring.to 的本图 task_id：去掉重复与凑数、补上缺的属主任务
+E_ENTRY_REF_RESOLUTION /architecture/entrypoints/9/ref: 引用链最终入口 DRW-0001 rev28/EP-04 的契约版本不可证（可信 view 缺原图 schema/声明序 wiring）；@5 引用不能按未知版本放行
+  fix: resolution_by 只写真实认领本入口 wiring.to 的本图 task_id：去掉重复与凑数、补上缺的属主任务
+System.Management.Automation.RemoteException
+stderr:
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_drawing_0001_rev24_has_six_complete_records (tests.test_decision_record.DecisionDrawingReceiptTest.test_drawing_0001_rev24_has_six_complete_records)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\codist-a1-6-unreg\tests\test_decision_record.py", line 258, in test_drawing_0001_rev24_has_six_complete_records
+    self.assertEqual(drawing.check_file(DRAWING_0001, stage="list", root=ROOT), [])
+AssertionError: Lists differ: [{'code': 'W_ORDER_DECLARED_ONLY', 'severi[303 chars]说明'}] != []
+System.Management.Automation.RemoteException
+First list contains 2 additional elements.
+First extra element 0:
+{'code': 'W_ORDER_DECLARED_ONLY', 'severity': 'warn', 'path': '/tasks/3/depends_on/0', 'message': '任务 T05 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明'}
+System.Management.Automation.RemoteException
++ []
+- [{'code': 'W_ORDER_DECLARED_ONLY',
+-   'message': '任务 T05 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes '
+-              '或在评审里说明',
+-   'path': '/tasks/3/depends_on/0',
+-   'severity': 'warn'},
+-  {'code': 'W_ORDER_DECLARED_ONLY',
+-   'message': '任务 T07 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes '
+-              '或在评审里说明',
+-   'path': '/tasks/5/depends_on/0',
+-   'severity': 'warn'}]
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_drawing_0002_has_28_complete_records (tests.test_decision_record.DecisionDrawingReceiptTest.test_drawing_0002_has_28_complete_records)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\codist-a1-6-unreg\tests\test_decision_record.py", line 238, in test_drawing_0002_has_28_complete_records
+    self.assertEqual(
+AssertionError: Lists differ: [{'code': 'E_ENTRY_REF_RESOLUTION', 'sever[349 chars]放行'}] != []
+System.Management.Automation.RemoteException
+First list contains 2 additional elements.
+First extra element 0:
+{'code': 'E_ENTRY_REF_RESOLUTION', 'severity': 'block', 'path': '/architecture/entrypoints/8/ref', 'message': '引用链最终入口 DRW-0001 rev28/EP-04 的契约版本不可证（可信 view 缺原图 schema/声明序 wiring）；@5 引用不能按未知版本放行'}
+System.Management.Automation.RemoteException
++ []
+- [{'code': 'E_ENTRY_REF_RESOLUTION',
+-   'message': '引用链最终入口 DRW-0001 rev28/EP-04 的契约版本不可证（可信 view 缺原图 schema/声明序 '
+-              'wiring）；@5 引用不能按未知版本放行',
+-   'path': '/architecture/entrypoints/8/ref',
+-   'severity': 'block'},
+-  {'code': 'E_ENTRY_REF_RESOLUTION',
+-   'message': '引用链最终入口 DRW-0001 rev28/EP-04 的契约版本不可证（可信 view 缺原图 schema/声明序 '
+-              'wiring）；@5 引用不能按未知版本放行',
+-   'path': '/architecture/entrypoints/9/ref',
+-   'severity': 'block'}]
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_registered_drawings_stay_clean (tests.test_drawing_arch_pin.IntegrationTest.test_registered_drawings_stay_clean) (drawing='DRW-0001')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\codist-a1-6-unreg\tests\test_drawing_arch_pin.py", line 322, in test_registered_drawings_stay_clean
+    self.assertEqual(report["findings"], [])
+AssertionError: Lists differ: [{'code': 'W_ORDER_DECLARED_ONLY', 'severi[303 chars]说明'}] != []
+System.Management.Automation.RemoteException
+First list contains 2 additional elements.
+First extra element 0:
+{'code': 'W_ORDER_DECLARED_ONLY', 'severity': 'warn', 'path': '/tasks/3/depends_on/0', 'message': '任务 T05 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明'}
+System.Management.Automation.RemoteException
++ []
+- [{'code': 'W_ORDER_DECLARED_ONLY',
+-   'message': '任务 T05 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes '
+-              '或在评审里说明',
+-   'path': '/tasks/3/depends_on/0',
+-   'severity': 'warn'},
+-  {'code': 'W_ORDER_DECLARED_ONLY',
+-   'message': '任务 T07 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes '
+C:\Users\cui\AppData\Local\Temp\tmphr3tt4tc\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+-              '或在评审里说明',
+-   'path': '/tasks/5/depends_on/0',
+-   'severity': 'warn'}]
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_registered_drawings_stay_clean (tests.test_drawing_arch_pin.IntegrationTest.test_registered_drawings_stay_clean) (drawing='DRW-0002')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\codist-a1-6-unreg\tests\test_drawing_arch_pin.py", line 322, in test_registered_drawings_stay_clean
+    self.assertEqual(report["findings"], [])
+AssertionError: Lists differ: [{'code': 'E_ENTRY_REF_RESOLUTION', 'sever[349 chars]放行'}] != []
+System.Management.Automation.RemoteException
+First list contains 2 additional elements.
+First extra element 0:
+{'code': 'E_ENTRY_REF_RESOLUTION', 'severity': 'block', 'path': '/architecture/entrypoints/8/ref', 'message': '引用链最终入口 DRW-0001 rev28/EP-04 的契约版本不可证（可信 view 缺原图 schema/声明序 wiring）；@5 引用不能按未知版本放行'}
+System.Management.Automation.RemoteException
++ []
+- [{'code': 'E_ENTRY_REF_RESOLUTION',
+-   'message': '引用链最终入口 DRW-0001 rev28/EP-04 的契约版本不可证（可信 view 缺原图 schema/声明序 '
+-              'wiring）；@5 引用不能按未知版本放行',
+-   'path': '/architecture/entrypoints/8/ref',
+-   'severity': 'block'},
+-  {'code': 'E_ENTRY_REF_RESOLUTION',
+-   'message': '引用链最终入口 DRW-0001 rev28/EP-04 的契约版本不可证（可信 view 缺原图 schema/声明序 '
+-              'wiring）；@5 引用不能按未知版本放行',
+-   'path': '/architecture/entrypoints/9/ref',
+-   'severity': 'block'}]
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_registered_drawings_stay_clean (tests.test_drawing_arch_pin.IntegrationTest.test_registered_drawings_stay_clean) (drawing='DRW-0003')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\codist-a1-6-unreg\tests\test_drawing_arch_pin.py", line 323, in test_registered_drawings_stay_clean
+    self.assertEqual(
+AssertionError: 'codist/drawing@7' != 'codist/drawing@6'
+- codist/drawing@7
+?                ^
++ codist/drawing@6
+?                ^
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_drawing_check_from_foreign_cwd_passes (tests.test_review_fixes.F6RootTest.test_drawing_check_from_foreign_cwd_passes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\codist-a1-6-unreg\tests\test_review_fixes.py", line 297, in test_drawing_check_from_foreign_cwd_passes
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_ENTRY_REF_RESOLUTION /architecture/entrypoints/8/ref: 引用链最终入口 DRW-0001 rev28/EP-04 的契约版本不可证（可信 view 缺原图 schema/声明序 wiring）；@5 引用不能按未知版本放行
+  fix: resolution_by 只写真实认领本入口 wiring.to 的本图 task_id：去掉重复与凑数、补上缺的属主任务
+E_ENTRY_REF_RESOLUTION /architecture/entrypoints/9/ref: 引用链最终入口 DRW-0001 rev28/EP-04 的契约版本不可证（可信 view 缺原图 schema/声明序 wiring）；@5 引用不能按未知版本放行
+  fix: resolution_by 只写真实认领本入口 wiring.to 的本图 task_id：去掉重复与凑数、补上缺的属主任务
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_m6_check_adds_no_prd_resigned_to_copy_ledger (tests.test_t12fix2_write_isolation.MilestoneCheckOnCopyTest.test_m6_check_adds_no_prd_resigned_to_copy_ledger)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\codist-a1-6-unreg\tests\test_t12fix2_write_isolation.py", line 460, in test_m6_check_adds_no_prd_resigned_to_copy_ledger
+    self.assertEqual(code, 0, output.getvalue()[-4000:])
+AssertionError: 2 != 0 : 
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 3018 tests in 539.575s
+System.Management.Automation.RemoteException
+FAILED (failures=14)

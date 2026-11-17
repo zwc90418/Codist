@@ -1,0 +1,56 @@
+﻿[
+  {
+    "code": "E_STEP_CASE_UNKNOWN",
+    "severity": "block",
+    "path": "/tasks/0/steps/2/expect",
+    "message": "任务 T01 的这步点名了 AC-72/c1，但AC-72 的 verify.kind 不是 cases，没有 case c1；expect 只能点名本任务认领且真实存在的 case"
+  },
+  {
+    "code": "E_MACHINE_RUN_NOT_ASSERTING",
+    "severity": "block",
+    "path": "/tasks/2/steps/0/run/cmd",
+    "message": "green machine 断言 X-01 绑定的 run C-01 只证明 unparsed，没有检查器断言：{python} dispatch/A1-DRW-0003/tools/check_closure_reject.py"
+  },
+  {
+    "code": "E_MACHINE_RUN_NOT_ASSERTING",
+    "severity": "block",
+    "path": "/tasks/6/steps/4/run/cmd",
+    "message": "green machine 断言 X-03 绑定的 run C-05 只证明 unparsed，没有检查器断言：{python} dispatch/A1-DRW-0003/tools/ledger_unchanged.py"
+  },
+  {
+    "code": "E_PLACEHOLDER_MISSING",
+    "severity": "block",
+    "path": "/",
+    "message": "DRW-0003 rev17 既没有占位（DRW-0003.rev17.placeholder.json）也没有评审记录（DRW-0003.rev17.review.json）：注册前必须落一条"
+  },
+  {
+    "code": "E_RESOLUTION_ORDER",
+    "severity": "block",
+    "path": "/architecture/entrypoints/0",
+    "message": "入口 EP-01 的 resolution_by 与链上属主不匹配：多了 T04（链上没有它认领的符号）；期望顺序是 T05 → T06 → T03"
+  },
+  {
+    "code": "E_ENTRY_CROSS_AUTHORITY",
+    "severity": "block",
+    "path": "/architecture/entrypoints/1",
+    "message": "入口 EP-02 的调用链穿过 drawing#frozen_guard，该符号属主是 T04；允许的属主只有 T01 / T02（created_by / resolution_by）。要么改调用，要么在入口上声明 resolution_by"
+  },
+  {
+    "code": "E_STEP_CMD_UNRESOLVED",
+    "severity": "block",
+    "path": "/tasks/2/steps/0/run/cmd",
+    "message": "步骤命令 {python} dispatch/A1-DRW-0003/tools/check_closure_reject.py 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+  },
+  {
+    "code": "E_STEP_CMD_UNRESOLVED",
+    "severity": "block",
+    "path": "/tasks/6/steps/4/run/cmd",
+    "message": "步骤命令 {python} dispatch/A1-DRW-0003/tools/ledger_unchanged.py 既不是某入口的 invoke，也不在已声明模块下，也不是运行器白名单里的命令"
+  },
+  {
+    "code": "E_ENTRY_REF_CONFLICT",
+    "severity": "block",
+    "path": "/architecture/entrypoints/2/resolution_by",
+    "message": "引用入口必须写非空的 resolution_by 字符串数组（本图认领解析的任务）"
+  }
+]

@@ -65,9 +65,33 @@ def reissue_at2(block: dict, revision: int | None = None) -> dict:
     # 步骤），语义层（REQ-62/REQ-69/引用）在 ``@3`` 起才跑，所以引用入口在这里整条去掉。
     entries = (copy_block.get("architecture") or {}).get("entrypoints")
     if isinstance(entries, list):
+        removed = {
+            f"entrypoint:{entry.get('id')}"
+            for entry in entries
+            if isinstance(entry.get("ref"), dict) and isinstance(entry.get("id"), str)
+        }
         copy_block["architecture"]["entrypoints"] = [
             entry for entry in entries if not isinstance(entry.get("ref"), dict)
         ]
+        # 引用入口被降级副本删掉后，指向它的 wiring 也不能留：@2 没有 ref 形式。
+        copy_block["architecture"]["wiring"] = [
+            edge for edge in copy_block["architecture"].get("wiring") or []
+            if edge.get("from") not in removed and edge.get("to") not in removed
+        ]
+        # authority_of 里只被删掉 wiring 引用的符号也要一起去掉，否则 @2 重放会报
+        # E_ORPHAN_AUTHORITY（它引用了一个本副本里已不存在的接线端点）。
+        to_nodes = {
+            edge.get("to") for edge in copy_block["architecture"].get("wiring") or []
+        }
+        for task in copy_block.get("tasks") or []:
+            declarations = task.get("declarations")
+            if not isinstance(declarations, dict):
+                continue
+            symbols = declarations.get("authority_of")
+            if isinstance(symbols, list):
+                declarations["authority_of"] = [
+                    symbol for symbol in symbols if symbol in to_nodes
+                ]
     # @5 的 resolution_by 是数组；@2 只接受单字符串。隔离副本是“把现行图按 @2 重放”，
     # 所以要把多跳数组降成单跳字符串（取第一跳），否则结构层会先报 E_TYPE_MISMATCH。
     for entry in (copy_block.get("architecture") or {}).get("entrypoints") or []:
@@ -76,6 +100,11 @@ def reissue_at2(block: dict, revision: int | None = None) -> dict:
             entry["resolution_by"] = resolution[0] if resolution else None
             if entry["resolution_by"] is None:
                 entry.pop("resolution_by", None)
+    # `do` 是 `@7` 的步骤字段：@2 的闭集不认识它，降级副本必须一起去掉。
+    for task in copy_block.get("tasks") or []:
+        for step in task.get("steps") or []:
+            if isinstance(step, dict):
+                step.pop("do", None)
     copy_block.pop("confirmation", None)
     copy_block["confirmation"] = {
         "by": "operator",
@@ -165,7 +194,7 @@ class DeclarationAt2Test(unittest.TestCase):
         reissued = reissue_at2(block, block["revision"] + 1)
         after = hashlib.sha256(path.read_bytes()).hexdigest()
         self.assertEqual(before, after, "读块与重签不得改真仓库文件")
-        self.assertEqual(block["schema"], "codist/drawing@6")
+        self.assertEqual(block["schema"], "codist/drawing@7")
         self.assertGreaterEqual(block["revision"], 22)
         self.assertEqual(reissued["revision"], block["revision"] + 1)
         self.assertNotEqual(drawing_hash(block), drawing_hash(reissued))

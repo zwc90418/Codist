@@ -1,0 +1,13 @@
+CMD: {python} -m unittest tests.test_scope_drift_owners
+EXIT: 0
+
+STDOUT:
+
+
+STDERR:
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 2.940s
+
+OK
+

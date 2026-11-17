@@ -1,0 +1,11 @@
+$ C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m codist.drawing check drawings/DRW-0001.md
+[exit 2] [0.6s]
+
+E_DRY_RUN_OPEN dispatch\DRW-0001\dry-run.md: 干跑记录不是这一稿（既没有本块 revision，也没有 drawing_hash 前 8 位）
+  fix: 把 dry-run.md 里每条缺口标成已处置（有落点或 DEC）
+E_PLACEHOLDER_MISSING /: DRW-0001 rev29 既没有占位（DRW-0001.rev29.placeholder.json）也没有评审记录（DRW-0001.rev29.review.json）：注册前必须落一条
+  fix: 写 reviews/<id>.rev<n>.placeholder.json（用 codist.review_placeholder），或补该版本的评审记录
+W_ORDER_DECLARED_ONLY /tasks/3/depends_on/0: 任务 T05 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明
+  fix: 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序
+W_ORDER_DECLARED_ONLY /tasks/5/depends_on/0: 任务 T07 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明
+  fix: 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序

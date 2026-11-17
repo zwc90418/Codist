@@ -1,0 +1,13 @@
+CMD: {python} -m unittest tests.test_declaration_model tests.test_declaration_at2 tests.test_ownership tests.test_decision_record tests.test_contract_checklist
+EXIT: 0
+
+STDOUT:
+
+
+STDERR:
+..................................................................................................................
+----------------------------------------------------------------------
+Ran 114 tests in 10.681s
+
+OK
+

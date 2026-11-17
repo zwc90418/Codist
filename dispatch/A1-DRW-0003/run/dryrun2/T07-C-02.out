@@ -1,0 +1,11 @@
+$ {python} -m unittest tests.test_contract_closure_e2e
+exit=0  seconds=1.4
+--- stdout ---
+
+--- stderr ---
+.
+----------------------------------------------------------------------
+Ran 1 test in 1.177s
+
+OK
+

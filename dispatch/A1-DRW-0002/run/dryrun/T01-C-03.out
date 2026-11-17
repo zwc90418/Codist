@@ -1,0 +1,13 @@
+CMD: {python} -m unittest tests.test_declaration_model
+EXIT: 0
+
+STDOUT:
+
+
+STDERR:
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.265s
+
+OK
+

@@ -1,0 +1,11 @@
+$ {python} -m unittest tests.test_closed_milestones
+exit=0  seconds=0.4
+--- stdout ---
+
+--- stderr ---
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.132s
+
+OK
+

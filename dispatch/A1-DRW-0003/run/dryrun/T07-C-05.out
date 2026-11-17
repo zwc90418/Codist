@@ -1,0 +1,11 @@
+$ {python} -m unittest discover -s dispatch/A1-DRW-0003/tools -t dispatch/A1-DRW-0003/tools -p test_ledger_unchanged.py
+exit=0  seconds=1.6
+--- stdout ---
+
+--- stderr ---
+.
+----------------------------------------------------------------------
+Ran 1 test in 1.487s
+
+OK
+

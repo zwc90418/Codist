@@ -1,0 +1,8 @@
+$ C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m unittest tests.test_plan_segments.PlanSegmentsTest.test_cli_stale_fixture_reaches_staleness_instead_of_missing_input
+[exit 0] [0.4s]
+
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.169s
+
+OK
