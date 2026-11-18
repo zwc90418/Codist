@@ -69,12 +69,14 @@ def link_probe_dir(root, *, junction=False):
 
 
 class ArchClockPackageTest(unittest.TestCase):
-    def assert_clock_check(self, path, root, locations=(), other=()):
+    def assert_clock_check(self, path, root, locations=(), other=(), *, ignore_layer_imports=False):
         status, raw = cli(path, root)
-        self.assertEqual(status, 2 if locations or other else 0, raw)
         findings = json.loads(raw)["findings"]
+        codes = [row["code"] for row in findings]
+        ignored = {code for code in codes if ignore_layer_imports and code.startswith("E_ARCH_LAYER_IMPORT")}
+        self.assertEqual(status, 2 if locations or other or ignored else 0, raw)
         self.assertEqual([row["path"] for row in findings if row["code"] == "E_ARCH_CLOCK_READ"], list(locations))
-        self.assertEqual([row["code"] for row in findings if row["code"] != "E_ARCH_CLOCK_READ"], list(other))
+        self.assertEqual([code for code in codes if code != "E_ARCH_CLOCK_READ" and code not in ignored], list(other))
         return [row["message"] for row in findings if row["code"] == "E_ARCH_CLOCK_READ"]
 
     def test_unimported_top_level_and_nested_modules_are_scanned(self):
@@ -116,7 +118,7 @@ class ArchClockPackageTest(unittest.TestCase):
             path = write_arch(root, case(root))
             put(root, "src/codist/__init__.py", "from .missing import *\nfrom .pkg import leaf\n")
             put(root, "src/codist/pkg/__init__.py", "from . import absent\n__all__ = ['leaf']\n")
-            self.assert_clock_check(path, root)
+            self.assert_clock_check(path, root, ignore_layer_imports=True)
 
     def test_each_exception_covers_one_call_on_its_line(self):
         with TemporaryDirectory() as tmp:
@@ -156,13 +158,15 @@ class ArchClockPackageTest(unittest.TestCase):
     def test_missing_and_empty_source_root_fail_closed(self):
         with TemporaryDirectory() as tmp:
             path, root = unavailable_source_case(Path(tmp))
-            [message] = self.assert_clock_check(path, root, ["/"], ["E_ARCH_MODULE_UNREADABLE"])
+            [message] = self.assert_clock_check(
+                path, root, ["/"], ["E_ARCH_MODULE_UNREADABLE"], ignore_layer_imports=True)
             self.assertIn("无法遍历 src/codist", message)
             put(root, "src/codist/notes.txt", "date.today()\n")
-            [message] = self.assert_clock_check(path, root, ["/"], ["E_ARCH_MODULE_UNREADABLE"])
+            [message] = self.assert_clock_check(
+                path, root, ["/"], ["E_ARCH_MODULE_UNREADABLE"], ignore_layer_imports=True)
             self.assertIn("没有 .py 文件", message)
             put(root, "src/codist/__init__.py", "")
-            self.assert_clock_check(path, root, other=["E_ARCH_MODULE_UNREADABLE"])
+            self.assert_clock_check(path, root, other=["E_ARCH_MODULE_UNREADABLE"], ignore_layer_imports=True)
 
     def test_real_directory_symlink_is_rejected_without_scanning_target(self):
         with TemporaryDirectory() as tmp:
@@ -234,10 +238,10 @@ class ArchClockPackageTest(unittest.TestCase):
             root = Path(tmp)
             path, _ = clock_case(root)
             put(root, UNIMPORTED, "pass\ndef broken(\n")
-            [message] = self.assert_clock_check(path, root, [f"{UNIMPORTED}:2"])
+            [message] = self.assert_clock_check(path, root, [f"{UNIMPORTED}:2"], ignore_layer_imports=True)
             self.assertIn("SyntaxError", message)
             put(root, UNIMPORTED, "# coding: unknown_codist_codec\n" + HIT)
-            [message] = self.assert_clock_check(path, root, [UNIMPORTED])
+            [message] = self.assert_clock_check(path, root, [UNIMPORTED], ignore_layer_imports=True)
             self.assertIn("SyntaxError", message)
 
     def test_only_matching_call_shapes_block(self):

@@ -267,7 +267,8 @@ def package_r9_cases(root):
         name = f"deleted-{attribute}-no-child"
         yield name, None, (("arch_schema", "pkg"),), *package_import_check(root / name, files, {"pkg": "domain"})
 
-    files = {"arch_schema.py": "class C:\n    from .__tools import value\n", "_C__tools.py": "value = 42\n"}
+    files = {"arch_schema.py": "\n".join(["class C:", "    from .__tools import value", ""]),
+             "_C__tools.py": "value = 42\n"}
     pair = ("arch_schema", "_C__tools")
     yield "class-private-cross-layer", ("E_ARCH_LAYER_IMPORT", " → ".join(pair)), (pair,), *package_import_check(
         root / "class-private-cross-layer", files, {"_C__tools": "cli"})
@@ -280,7 +281,7 @@ def package_r9_cases(root):
     yield name, ("E_ARCH_LAYER_IMPORT", " → ".join(pair)), (pair,), *package_import_check(
         root / name, files, {"_Inner__tools": "cli"})
 
-    files = {"arch_schema.py": "class C:\n    from .pkg import __tools as tools\n",
+    files = {"arch_schema.py": "\n".join(["class C:", "    from .pkg import __tools as tools", ""]),
              "pkg/__init__.py": "_C__tools = 42\n", "pkg/__tools.py": ""}
     pair = ("arch_schema", "pkg.__tools")
     name = "class-private-fromlist"
