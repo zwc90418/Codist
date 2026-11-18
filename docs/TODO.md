@@ -695,8 +695,7 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
   变动——`test_contract_e2e` 的 historical 名单在 A①-7/8 之后已经只剩 DRW-0015）。
 - 登记缺口（沿用 A①-8 的处理）：`tests/test_drawing_codes_have_fix.py`、`tests/test_ledger_schema.py`、
   `tests/fixtures/close-cycle/**` 四个路径**在树里都存在**，`E_CREATED_COVERAGE` 的提示文案容易误读成
-  「文件不存在」；实际判据是「本图有没有声明覆盖」。该文案待改（owner=supervisor，与 flow/note
-  码表那批一起）。
+  「文件不存在」。C3A 已更正：复用既有路径要求本图声明且工作树中存在，仅存在不算覆盖。
 - 施工会话产出：`dispatch/A1-DRW-0012/{prompt.md,report.md,receipt.md,codex-r1..r2.md,run/}`。
 
 **A①-10 DRW-0013 rev2（2026-11-18 06:12 注册，seq272）**
@@ -750,12 +749,44 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
   DRW-0018 rev4（seq252）、DRW-0019 rev5（seq254）、DRW-0016 rev5（seq256）、DRW-0003 rev17（seq261）、
   DRW-0001 rev30（seq263）、DRW-0002 rev26（seq264）、DRW-0004 rev6（seq266）、DRW-0011 rev2（seq268）、
   DRW-0012 rev2（seq270）、DRW-0013 rev2（seq272）、DRW-0014 rev2（seq274）、DRW-0015 rev3（seq276）。
-- **A① 遗留（未派，等排期）**：①两处惰性测试豁免可删（`test_cli_exit`/`test_decision_record`）；
-  ②`E_CREATED_COVERAGE` 提示文案误导；③flow/note 拒绝码并入 `code_registry`；
-  ④DRW-0015 的 F2 记录侧机器判据；⑤DRW-0014 复评（唯一一轮 48 字节评审）；⑥ARCH rev20。
+- **A① 遗留（C3A）**：两处测试豁免已撤，`DRW-0001 rev30` 仍在 T05、T07 依赖 T01 的两条边上报
+  `W_ORDER_DECLARED_ONLY`。待督导核对真实产物消费关系后另行处理（见 `dispatch/C3A/report.md`）。
+  `E_CREATED_COVERAGE` 提示文案已修；流程的两个既有拒绝码已登记，note 无专用拒绝码。
+- **A① 其余遗留（未派，等排期）**：DRW-0015 的 F2 记录侧机器判据；DRW-0014 复评（唯一一轮
+  48 字节评审）；ARCH rev20。
   另有 **A②**：`DRW-0005/0007/0008/0009/0010`（`@4`/`@5`，钉 PRD rev16/rev17）与
   `DRW-0017`（`@6`，钉 rev29）六张老图，没有补审记录，需要迁 `@7` + 补审 + 真评审。
 - **通道切换**：操作员 2026-11-18 09:20 定，后续 worker 与 review 一律走 **codex 通道**：
   worker `codex exec -m gpt-6.2-sol -c model_reasoning_effort=high -s workspace-write`，
   review `codex exec -m gpt-6.2-astra -c model_reasoning_effort=high -s read-only`。
   两个模型的可用性已实测（各 7–8 秒返回，worker 侧的写盘 + shell 执行也实测通过）。
+
+**C3A / C3A2 清三条技术债（2026-11-18 10:00，codex 通道）**
+
+- 通道：本轮起 worker 与 review 都走 codex。worker = `codex exec -m gpt-6.2-sol -c model_reasoning_effort=high
+  -s workspace-write`；review = 同命令换 `-m gpt-6.2-astra -s read-only`。两个模型实测可用（7–8 秒返回），
+  worker 侧的写盘 + shell 执行也实测通过。合同模板已补进 `docs/DISPATCH-TEMPLATE.md`。
+- 三条债清完了：
+  1. **两处惰性测试豁免撤掉**（`tests/test_cli_exit.py`、`tests/test_decision_record.py`）。
+     撤销时暴露出 `DRW-0001 rev30` 的两条**既有** `W_ORDER_DECLARED_ONLY`（`/tasks/3/depends_on/0`、
+     `/tasks/5/depends_on/0`：T05/T07 声明依赖 T01 但没有对应的产物消费边）。它们一直是 warning、
+     不阻断（`check --stage list` exit 0），只是被旧测试的 `E_*` 过滤盖着。
+     现在的断言分层：`E_*` 必须为空，`W_*` 必须**恰好**是这两条（多一条就红）。
+  2. **`E_CREATED_COVERAGE` 文案**改成「既没有本图 created 覆盖，也未满足既有路径的复用条件：
+     由本图声明且在工作树中存在（仅存在不算覆盖）」，判据本身没动；`drawing_codes.py`、
+     `docs/DRAWING-CODES.md` 同步，`tests/test_m5b_checks.py` 的断言跟着加强成
+     「文件不存在 / 文件已存在」两个 subTest + 完整 finding 比对。
+  3. **flow 拒绝码并入 `code_registry`**：`flow_model.FLOW_CODES = {E_FLOW_DEAD_END, E_BLOCK_CODE_INVALID}`
+     并进 `KNOWN_REJECT_CODES`；`note` 实测没有专用 `E_*`（用 `NoteError.kind` 分类），如实登记为「无」。
+     新增 `tests/test_flow_note_codes.py`：正则扫三个模块源码里的 `E_*` 字面量，断言 ⊆ 注册集合。
+- **待办（owner=supervisor）**：`DRW-0001 rev30` 的两条 `W_ORDER_DECLARED_ONLY` 要么在 rev31 补真实
+  `consumes`（T05/T07 真的消费 T01 的产物），要么在评审里说明「只能按声明排序」并让测试接受这条告警；
+  在处置前**不要**要求干净副本零 warning。
+- **codex 通道的三条真实差异**（写进合同了）：① worker **不能自评审**（嵌套 codex 报
+  `failed to initialize in-process app-server client: 拒绝访问`），评审必须由督导另起 astra 进程；
+  ② worker 环境里 `py` 启动器不可用，合同要用 `python`（督导侧仍是 `py`）；
+  ③ PowerShell 抓 stderr 会带 `System.Management.Automation.RemoteException` 前缀，仅观感。
+- 独立审查结论（子代理，与 DSH worker 对照）：**改弱断言=无、越界=无、任务二三=做到、诚实度=好、
+  与 DSH 同等**。唯一教训是它把「无阻断项」写成了「零 warning」，导致两条假红——已返工（C3A2）。
+- 补提交：`tests/test_impact_prd_no_mapping.py` 是 A①-12（DRW-0015 F3）的产出，上一提交漏 stage，
+  本次一并提交。

@@ -93,17 +93,20 @@ class CliExitTest(unittest.TestCase):
             with self.subTest(command=command):
                 root = self.copy_root()
                 result = self.cli(root, command)
-                if command == COMMANDS[0] and result.returncode == 2:
-                    # 外部当前缺陷（owner=supervisor，到期=DRW-0001 rev31）：DRW-0001 rev30
-                    # 与 DRW-0014 rev1 都声明 ledger，干净副本退 2。只允许这一个已知阻断码；
-                    # 同时出现别的 E_* 一律失败，不拿“含 E_OWNER_DUPLICATE”放行整条输出。
+                if command == COMMANDS[0]:
+                    output = result.stdout + result.stderr
                     codes = {
                         line.split()[0].rstrip(":")
-                        for line in (result.stdout + result.stderr).splitlines()
+                        for line in output.splitlines()
                         if line.startswith("E_")
                     }
-                    self.assertEqual(codes, {"E_OWNER_DUPLICATE"}, result.stdout + result.stderr)
-                    continue
+                    self.assertEqual(codes, set(), output)
+                    # DRW-0001 rev30 的 T05/T07 仅声明依赖 T01，没有 consumes；清债见 docs/TODO.md。
+                    warnings = [line.partition(":")[0] for line in output.splitlines() if line.startswith("W_")]
+                    self.assertCountEqual(warnings, [
+                        "W_ORDER_DECLARED_ONLY /tasks/3/depends_on/0",
+                        "W_ORDER_DECLARED_ONLY /tasks/5/depends_on/0",
+                    ], output)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
 

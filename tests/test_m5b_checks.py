@@ -1068,16 +1068,26 @@ class CreatedCoverage(unittest.TestCase):
             )
 
     def test_no_creator_rejected(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            block = _coverage_block(
-                _coverage_task("T01", "{python} -m unittest tests.test_missing")
-            )
-            findings = self._check(block, root)
-            self.assertIn(
-                "/tasks/0/steps/0/run/cmd",
-                _paths(findings, "E_CREATED_COVERAGE"),
-            )
+        for exists in (False, True):
+            with self.subTest(exists=exists), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                if exists:
+                    (root / "tests").mkdir()
+                    (root / "tests" / "test_undeclared.py").write_text("", encoding="utf-8")
+                block = _coverage_block(
+                    _coverage_task("T01", "{python} -m unittest tests.test_undeclared")
+                )
+                findings = self._check(block, root)
+                self.assertIn(
+                    {
+                        "code": "E_CREATED_COVERAGE",
+                        "severity": "block",
+                        "path": "/tasks/0/steps/0/run/cmd",
+                        "message": "tests/test_undeclared.py 既没有本图 created 覆盖，"
+                        "也未满足既有路径的复用条件：由本图声明且在工作树中存在（仅存在不算覆盖）",
+                    },
+                    findings,
+                )
 
     def test_earlier_created_accepted(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

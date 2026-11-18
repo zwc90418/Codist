@@ -125,3 +125,27 @@ P0/P1/P2 修完再复审一轮（`codex-r2.md`），P3 记录。
 - [ ] 可验收事实清单（F1–F4）里拿不到的事实，是否已写进 `blocked.md` 并点名，或按督导授权写进
       报告「已知边界」（`ANNOTATION` 行不套用 F3/F4）。
 - [ ] 没有把「工具会做的事」写成「worker 保证的事」。
+
+## codex 通道（2026-11-18 起，操作员定）
+
+worker 与 review 都走 codex CLI，不再是 DSH 会话。差异与硬约束：
+
+| 项 | worker | review |
+|---|---|---|
+| 命令 | `Get-Content -Raw <prompt.md> \| codex exec --skip-git-repo-check -m gpt-6.2-sol -c model_reasoning_effort="high" -s workspace-write -C <repo> -o <out>.md -` | 同上，但 `-m gpt-6.2-astra`、`-s read-only` |
+| 写权 | 仓库内按合同白名单 | 只能写 `dispatch/<任务>/**` |
+| 自评审 | **不能**：codex worker 里起不了嵌套 codex（`failed to initialize in-process app-server client: 拒绝访问`），评审必须由督导另起一条 astra 命令 | — |
+| 解释器 | worker 侧用 `python`（它环境里 `py` 启动器不可用） | 只读，不需要 |
+| 噪声 | PowerShell 抓 stderr 会带 `System.Management.Automation.RemoteException` 前缀，只是观感，判据看退出码与文件字节 | — |
+
+派工要点：
+
+- 提示从 stdin 传（`-` 作为 PROMPT），`-o` 落最终答复；控制台流重定向到 `dispatch/<任务>/console.log`，
+  它是排障用的，**不是**判据。
+- 合同里写死「不跑全量套件」：codex worker 会自己起 `unittest discover`，那会与督导的复跑抢锁。
+- 合同里写死「不写 Git」：它默认会用 `git` 看状态，但写操作一律禁止。
+- worker 的 `report.md` 用 `STATUS: done | partial | blocked`；`partial` 必须逐项说明没做完的原因
+  与证据路径——C3A 的第一轮就是 `partial`（断言写过头，两条红灯），照实写比写绿灯有用。
+- 评审结论的严重度口径与 DSH 通道一致（P0 不可复现 / P1 假绿假红 / P2 漂移 / P3 文字）。
+- 一轮评审之后若 P0/P1 非空：先起 worker 修，再起新一轮 review；**不要**让同一条 codex 命令
+  既修又评（它无法自我评审）。

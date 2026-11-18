@@ -58,6 +58,7 @@ LOOP_BLOCKED_CODES = frozenset(
 #: ``E_BLOCK_CODE_INVALID``（该文件 §3.3 已点名）。
 DEAD_END = "E_FLOW_DEAD_END"
 BLOCK_CODE_INVALID = "E_BLOCK_CODE_INVALID"
+FLOW_CODES = frozenset({DEAD_END, BLOCK_CODE_INVALID})
 
 
 @dataclass(frozen=True, slots=True)

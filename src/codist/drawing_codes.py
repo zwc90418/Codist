@@ -482,8 +482,9 @@ DRAWING_CODES: dict[str, Code] = {
         "空名、无名、指向不存在符号都拒"
     ),
     "E_CREATED_COVERAGE": Code(
-        "被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，"
-        "或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在"
+        "给被引用的 src/、tests/ 路径补不晚于该任务的 declarations.created 覆盖，"
+        "或在本图声明复用的既有文件/目录（仅在工作树中存在不算覆盖）；"
+        "测试方法必须在文件里按 AST 真实存在"
         "（已 created 声明但尚未创建的文件留到实现阶段再验方法）"
     ),
     "E_TECH_SUBSET": Code(

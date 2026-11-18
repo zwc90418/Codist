@@ -256,11 +256,13 @@ class DecisionDrawingReceiptTest(unittest.TestCase):
                 self.assertTrue(str(record.get(section, "")).strip(), (record["id"], section))
         self.assertEqual(check(block), [])
         findings = drawing.check_file(DRAWING_0001, stage="list", root=ROOT)
-        # DRW-0001 rev30 的 ledger 属主冲突是外部图纸的当前缺陷（DRW-0014 也声明
-        # ledger）；本测试只对裁决记录负责，不替它认领别的阻断项。
-        self.assertEqual(
-            [item for item in findings if item["code"].startswith("E_DECISION")], []
-        )
+        errors = [item for item in findings if item["code"].startswith("E_")]
+        self.assertEqual(errors, [], findings)
+        warnings = [(item["code"], item["path"]) for item in findings if item["code"].startswith("W_")]
+        self.assertCountEqual(warnings, [
+            ("W_ORDER_DECLARED_ONLY", "/tasks/3/depends_on/0"),
+            ("W_ORDER_DECLARED_ONLY", "/tasks/5/depends_on/0"),
+        ], findings)
 
     def test_incomplete_fixture_is_rejected_by_the_registration_cli(self) -> None:
         body = read_block(FIXTURE)

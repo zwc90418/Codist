@@ -444,7 +444,7 @@ hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四
 |---|---|---|---|
 | `E_STEP_INTENT` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | 每一步补 do / intent=red 或 green / expect；red 的 run.expect_exit 必须非 0，expect 必须点名一条真实调用边（入口或 wiring 节点）；green 的 expect_exit 必须是 0，expect 必须落到可观察 token（路径/退出码/断言），反引号里不能只写 ok/maybe 这类词 | DRW-0017/T01 |
 | `E_DELIVERABLE_INDEX` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | 给交付物补 produces（kind+ref 指向本图 modules / authority_of / 入口）或 infrastructure{owner,reason}；kind=test 的 ref 只认 tests/ 归宿（存在的测试文件、本图 created 覆盖的 tests/ 路径或 dotted 目标），src/ 不算；空名、无名、指向不存在符号都拒 | DRW-0017/T01 |
-| `E_CREATED_COVERAGE` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | 被引用的 src/ tests/ 路径必须由不晚于该任务的 declarations.created 覆盖，或属于本图声明且工作树里已存在的文件；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法） | DRW-0017/T01 |
+| `E_CREATED_COVERAGE` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | 给被引用的 src/、tests/ 路径补不晚于该任务的 declarations.created 覆盖，或在本图声明复用的既有文件/目录（仅在工作树中存在不算覆盖）；测试方法必须在文件里按 AST 真实存在（已 created 声明但尚未创建的文件留到实现阶段再验方法） | DRW-0017/T01 |
 | `E_TECH_SUBSET` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | 图纸的技术选型只能命中已注册 ARCH 的 technology[].decision 或 build_buy[].chosen（字符串取自身，对象取 chosen.id）；未登记先改 ARCH 并留决定记录 | DRW-0017/T01 |
 | `E_WIRING_UNREACHABLE` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | 每个声明节点都要能从某个入口经至少一条真实边到达，且每个入口至少一条出边；补上缺的 wiring 边或删掉没有入口的节点 | DRW-0017/T01 |
 | `E_TRIGGER_UNKNOWN` | 8.21 M5B 静态规则（REQ-117…123，@7 起） | touches 只写闭集词：errors/persistence/time/config/state/output/typing/contract/retire/concurrency；模块名不是触发器 | DRW-0017/T01 |

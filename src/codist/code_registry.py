@@ -10,6 +10,7 @@
 - ``codist.codes.CODES``：PRD 校验码；
 - ``codist.drawing_codes.DRAWING_CODES``：图纸码；
 - ``codist.drawing_codes.OTHER_CODES``：其他入口的既有终态码（账本/可移植/PRD 侧/越界）；
+- ``codist.flow_model.FLOW_CODES``：流程死路与失败档位检查的拒绝码；
 - ``codist.ledger_codes.LEDGER_CODES``：账本拒绝码；
 - ``codist.closure.InputError.ALLOWED``：收口入口的输入错误闭集；
 - ``codist.sources_model.SOURCE_CODES``：需求来源账本的拒绝码（``E_SRC_*`` 等）；
@@ -19,7 +20,8 @@
 
 不纳入 ``flow_model.BLOCKED_CODES``：那是流程状态阻塞码（``BLOCK_*``），不是
 校验器返回的拒绝码。``ledger_core.ENVELOPE_CODES`` 是 ``OTHER_CODES`` 的子集，
-重复导入没有新码，故不单列。
+重复导入没有新码，故不单列。``codist.note`` 用 ``NoteError.kind`` 分类，没有自己的
+``E_*`` 拒绝码；flow CLI 的 ``E_USAGE`` 已由 PRD 证据账本码表覆盖。
 
 依赖方向：本模块只依赖码表（``closure`` 只借它的闭集常量），**不依赖**
 ``drawing_checks`` / ``drawing_selfproof`` 等判据层，避免 import 环。
@@ -30,6 +32,7 @@ from __future__ import annotations
 from .closure import InputError
 from .codes import CODES
 from .drawing_codes import DRAWING_CODES, OTHER_CODES
+from .flow_model import FLOW_CODES
 from .ledger_codes import LEDGER_CODES
 from .milestones import CODES as MILESTONE_CODES
 from .prd_consistency import LEDGER_CODES as PRD_EVIDENCE_LEDGER_CODES
@@ -42,6 +45,7 @@ KNOWN_REJECT_CODES: frozenset[str] = frozenset(
     set(CODES)
     | set(DRAWING_CODES)
     | set(OTHER_CODES)
+    | set(FLOW_CODES)
     | set(LEDGER_CODES)
     | set(InputError.ALLOWED)
     | set(SOURCE_CODES)

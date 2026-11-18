@@ -1158,7 +1158,8 @@ def check_created_coverage(
                         findings,
                         "E_CREATED_COVERAGE",
                         field_path,
-                        f"{ref} 没有本图 created 覆盖，且工作树里不存在这个既有文件",
+                        f"{ref} 既没有本图 created 覆盖，也未满足既有路径的复用条件："
+                        "由本图声明且在工作树中存在（仅存在不算覆盖）",
                     )
                 if method is None:
                     continue
