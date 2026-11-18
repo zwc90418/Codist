@@ -1,0 +1,92 @@
+legal: exit=0 findings=none
+unlisted: exit=2 findings=E_ARCH_LAYER_IMPORT
+overdue: exit=2 findings=E_ARCH_LAYER_IMPORT_OVERDUE
+unexpired: exit=0 findings=none
+stale: exit=0 findings=W_ARCH_LAYER_IMPORT_STALE
+relative-package: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg.store] src/codist/arch_schema.py:1：目标层 cli 不在允许层 [] 中；未列入越层允许清单
+absolute-package: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg.store] src/codist/arch_schema.py:1：目标层 cli 不在允许层 [] 中；未列入越层允许清单
+reexport: exit=2 findings=E_ARCH_LAYER_IMPORT [pkg → ledger_store] src/codist/pkg/__init__.py:1：目标层 cli 不在允许层 [] 中；未列入越层允许清单
+distinct-names: exit=2 findings=E_ARCH_LAYER_IMPORT [a.same → sibling] src/codist/a/same.py:1：目标层 cli 不在允许层 [] 中；未列入越层允许清单
+ambiguous: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 导入目标有歧义：src/codist/pkg/store.py 与 src/codist/pkg/store/__init__.py
+undeclared: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [arch_schema → pkg.incoming] src/codist/arch_schema.py:1：模块未在 ARCH 归层：pkg.incoming; E_ARCH_LAYER_IMPORT_INPUT [pkg.outgoing → sibling] src/codist/pkg/outgoing.py:1：模块未在 ARCH 归层：pkg.outgoing
+package-attribute: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg] src/codist/arch_schema.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+shadowed-submodule: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包属性与子模块同名，无法静态判定
+dynamic-package-attribute: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包用 __getattr__ 动态导出
+pure-submodule: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg.store] src/codist/arch_schema.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+for-target-with-child: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包属性与子模块同名，无法静态判定
+for-target-no-child: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg] src/codist/arch_schema.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+with-target: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包属性与子模块同名，无法静态判定
+match-capture: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包属性与子模块同名，无法静态判定
+walrus-target: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包属性与子模块同名，无法静态判定
+nested-global: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包属性与子模块同名，无法静态判定
+globals-write: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包属性与子模块同名，无法静态判定
+external-star: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包属性与子模块同名，无法静态判定
+annotation-only: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg.store] src/codist/arch_schema.py:1：目标层 domain 不在允许层 [] 中；未列入越层允许清单
+deleted-binding: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg.store] src/codist/arch_schema.py:1：目标层 domain 不在允许层 [] 中；未列入越层允许清单
+r5/setattr-alias-with-child: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r5/setattr-alias-no-child: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg] src/codist/arch_schema.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+r5/predefined-no-child: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg] src/codist/arch_schema.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+r5/predefined-with-child: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg] src/codist/arch_schema.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+r5/predefined-opaque: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg] src/codist/arch_schema.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+r5/compile-error: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 无法解析包初始化文件：SyntaxError；初始化器不可编译：'yield' outside function
+r5/decorator-write: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r5/importlib-write: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r5/setattr-direct: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r5/attribute-delete: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r5/subscript-delete: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r5/global-only: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r5/nonlocal-only: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r5/getattr-no-child: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg] src/codist/arch_schema.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+r5/self-binding: exit=0 findings=none; edge=arch_schema → pkg.store
+r5/self-binding-qualified: exit=0 findings=none; edge=arch_schema → pkg.store
+r5/self-binding-opaque: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r5/self-binding-mixed: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包属性与子模块同名，无法静态判定
+r5/self-binding-mixed-aliases: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包属性与子模块同名，无法静态判定
+r5/all-only: exit=0 findings=none; edge=arch_schema → pkg.store
+r5/annotation-only-clean: exit=0 findings=none; edge=arch_schema → pkg.store
+r5/real-initializer-shape: exit=0 findings=none; edge=arch_schema → pkg.store
+r6/read-before-del-no-child: exit=2 findings=E_ARCH_LAYER_IMPORT [pkg.reader → pkg] src/codist/pkg/reader.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+r6/read-before-del-with-child: exit=2 findings=E_ARCH_LAYER_IMPORT [pkg.reader → pkg] src/codist/pkg/reader.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+r6/read-before-del-same-line: exit=2 findings=E_ARCH_LAYER_IMPORT [pkg.reader → pkg] src/codist/pkg/reader.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+r6/read-before-binding-same-line: exit=0 findings=none; edge=pkg.reader → pkg.store
+r6/read-after-del: exit=0 findings=none; edge=pkg.reader → pkg.store
+r6/__annotations__-no-child: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg] src/codist/arch_schema.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+r6/__annotations__-with-child: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg] src/codist/arch_schema.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+r6/__class__-no-child: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg] src/codist/arch_schema.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+r6/__class__-with-child: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg] src/codist/arch_schema.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+r6/__name__-no-child: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg] src/codist/arch_schema.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+r6/__name__-with-child: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg] src/codist/arch_schema.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+r6/rebound-after-del: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包属性与子模块同名，无法静态判定
+r6/decorator-write: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r6/decorator-function: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r6/decorator-async: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r6/decorator-class: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r7/recheck-deleted-binding: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r7/recheck-self-binding: exit=0 findings=none; edge=arch_schema → pkg.store
+r7/recheck-all-only: exit=0 findings=none; edge=arch_schema → pkg.store
+r7/recheck-annotation-only-clean: exit=0 findings=none; edge=arch_schema → pkg.store
+r7/recheck-read-before-del-no-child: exit=2 findings=E_ARCH_LAYER_IMPORT [pkg.reader → pkg] src/codist/pkg/reader.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+r7/recheck-read-before-del-with-child: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r7/recheck-read-before-del-same-line: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r7/recheck-read-before-binding-same-line: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r7/recheck-read-after-del: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r7/recheck-rebound-after-del: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r7/indirect-before-del-no-child: exit=2 findings=E_ARCH_LAYER_IMPORT [pkg.reader → pkg] src/codist/pkg/reader.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+r7/deferred-after-del-with-child: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r7/indirect-deferred-after-del-with-child: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.store] 包初始化器有动态写入，无法判断包属性
+r7/main-submodule: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg.__main__] src/codist/arch_schema.py:1：目标层 cli 不在允许层 [] 中；未列入越层允许清单
+r7/deleted-binding-opaque-for-other-member: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.other] 包初始化器有动态写入，无法判断包属性
+r8/namespace-__cached__: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg.__cached__] src/codist/arch_schema.py:1：目标层 cli 不在允许层 [] 中；未列入越层允许清单
+r8/regular-__cached__: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg] src/codist/arch_schema.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+r8/namespace-__builtins__: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg.__builtins__] src/codist/arch_schema.py:1：目标层 cli 不在允许层 [] 中；未列入越层允许清单
+r8/regular-__builtins__: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg] src/codist/arch_schema.py:1：目标层 io 不在允许层 [] 中；未列入越层允许清单
+r9/deleted-__cached__-with-child: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.__cached__] 包初始化器有动态写入，无法判断包属性
+r9/deleted-__cached__-no-child: exit=0 findings=none; edges=arch_schema → pkg
+r9/deleted-__builtins__-with-child: exit=2 findings=E_ARCH_LAYER_IMPORT_INPUT [pkg.__builtins__] 包初始化器有动态写入，无法判断包属性
+r9/deleted-__builtins__-no-child: exit=0 findings=none; edges=arch_schema → pkg
+r9/class-private-cross-layer: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → _C__tools] src/codist/arch_schema.py:2：目标层 cli 不在允许层 [] 中；未列入越层允许清单; edges=arch_schema → _C__tools
+r9/class-private-same-layer: exit=0 findings=none; edges=arch_schema → _C__tools
+r9/nested-class-private-import: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → _Inner__tools] src/codist/arch_schema.py:3：目标层 cli 不在允许层 [] 中；未列入越层允许清单; edges=arch_schema → _Inner__tools
+r9/class-private-fromlist: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → pkg.__tools] src/codist/arch_schema.py:2：目标层 cli 不在允许层 [] 中；未列入越层允许清单; edges=arch_schema → pkg, arch_schema → pkg.__tools
+r9/namespace-root: exit=2 findings=E_ARCH_LAYER_IMPORT [arch_schema → __init__] src/codist/arch_schema.py:1：目标层 cli 不在允许层 [] 中；未列入越层允许清单; edges=arch_schema → __init__
+r9/regular-root: exit=0 findings=none; edges=none

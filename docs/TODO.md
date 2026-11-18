@@ -900,3 +900,40 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 - 后续：PRD rev34 改 REQ-77 第二分句（「同锚点 + 同一 AC 集合」）→ C5（`prd_duplicates.structural`
   接注册门、`merge_decision` 待处置结论被消费、原子豁免正文漂移、回填清单可复算）→ 回 A② 把
   DRW-0008/0007 等迁 `@7` 并钉 ARCH rev20。
+
+**C6：源码越层增量门（AC-104.4 / `G-ARCH-LAYER-SCAN` 功能关闭）**
+
+- 起因：`DRW-0008` rev5 第二轮又判 blocked——`arch check` 只拒候选**自报**的 `violations[]`，
+  用真实源码新增一条未登记的 `domain → cli` 导入，`arch check` 仍退 0。这就是 ARCH rev20 的
+  `G-ARCH-LAYER-SCAN`（owner=supervisor，retire_at=M3）。
+- 落地：`arch_layers.scan_imports`（AST 解析 `src/codist/**/*.py` 的 `import`/`from ... import`/
+  `from . import x`）+ `forbidden_imports`（按 ARCH 的 `layers[].depends_on` 判越层）；
+  `check_imports` 读基线 `arch/layers-allowlist.json`：未登记即拒（`E_ARCH_LAYER_IMPORT`）、
+  `due < revision` 即拒（`E_ARCH_LAYER_IMPORT_OVERDUE`）、消失只 warn（`W_ARCH_LAYER_IMPORT_STALE`）、
+  坏输入（源码不可扫/基线坏/条目缺字段）`E_ARCH_LAYER_IMPORT_INPUT` 阻塞。接进 `@4` 的 `check_block`。
+- 实测存量越层边 **49 条**（不是三条）：全部进基线，owner=supervisor、due=M3、理由统一；
+  `arch check` 0 阻塞、0 陈旧告警；临时根成对负例五格全过；新增 4 个码全进 `KNOWN_REJECT_CODES`。
+  注意 `M3` 在本门按 **rev20 含**有效，**rev21 起**仍存在的越层边会阻塞——这是有意让下一次 ARCH 升版面对存量。
+- **两处需要后续处理**（已写 `dispatch/C6/supervisor-note.md`）：
+  1. worker 改了已注册的 `arch/ARCH-0001.md`（`G-ARCH-LAYER-SCAN` 措辞），督导已按
+     `arch/ARCH-0001.rev20.md` 逐字节还原——注册稿不可改，改了就 `E_ARCH_PIN_HASH`。
+     该 gap 的措辞与「已接线 + 49 条基线」随 **ARCH rev21**（PRD rev34 重钉那一版）更新。
+  2. `DRW-0008` rev5 现在只剩 AC-104.3（CheckContext 注入，`G-3`/M3）为挂账项；
+     下一轮迁移须把它写成「限期例外 + G-3 挂账」，不得标绿，其余 9 条分句都可指向真门。
+
+**C6 收口（2026-11-19，9 轮 worker + 9 轮 astra 复评）**
+
+- 终态：`dispatch/C6/review-r9.md` = **P0=0 / P1=0**，判「能作为 AC-104.4 的机器门提交」。实现 400 行（上限 400）。
+  收据链：`dispatch/C6/prompt-rN.md` / `report-rN.md` / `review-rN.md` / `run/03-negatives.out`（历史前缀逐字节保留）。
+- 判据现在可三句话讲清：① 按导入所在的最内层类做私有名改写（`class C: from .__x import y` → `_C__x`）；
+  ② 用文件索引区分普通包（有 `__init__.py`）与命名空间包，各自的「自带属性」集合不同，未删除时直接判包边；
+  ③ 其余按 AST 绑定证据解析：同名子模块与包属性都能成立时报 `E_ARCH_LAYER_IMPORT_INPUT`（不猜）。
+  模块级 `del` 已绑定名或预置属性 ⇒ 整包 opaque（只对包内未删除的兄弟名局部放宽）；任何 `Call`/装饰器/
+  属性·下标写入/`global`/星号导入 ⇒ 同样 opaque；初始化器先 `compile()` 再解析。
+- **明确的保守误拒（fail-closed，接受）**：`del` 后整包 opaque；未执行函数体里的 `Call`；
+  `except ... as` 退出后已清除的名字；`import pkg.mod as name` 重导出 —— 都可能让合法子模块导入报 INPUT。
+- **明确的静态边界（不覆盖，交 R3/R15）**：① 运算符/描述符重载在初始化器里产生隐式写入；② C 扩展或导入钩子改包属性；
+  ③ 别的包改写 `sys.modules`；④ `exec`/`eval` 动态生成绑定；⑤ 子模块被导入时反写父包；
+  ⑥ 需要知道「哪条导入在运行期何时执行」的时序问题（间接链、函数内延迟导入、循环导入、并发）。
+  ARCH rev21 更新 `G-ARCH-LAYER-SCAN` 措辞时，把上面两段一并写进正稿；在那之前它们只在本 TODO 与
+  `dispatch/C6/receipt.md`（收口段）里有权威记录。

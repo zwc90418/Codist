@@ -668,8 +668,7 @@ for _code in (
 
 # 其他入口的终态码：不进 drawing_finding 的闭集，但本图一并登记进码表文档。
 OTHER_CODES: dict[str, dict[str, str]] = {
-    **{
-        code: {"group": "8.5 架构", "owner": "C4", "fix": fix}
+    **{code: {"group": "8.5 架构", "owner": "C4", "fix": fix}
         for code, fix in {
             "E_ARCH_MODE": "声明 standard 或 minimal",
             "E_ARCH_MINIMAL_LIMIT": "minimal 最多三个组件、单部署、无并发；否则选 standard",
@@ -683,6 +682,9 @@ OTHER_CODES: dict[str, dict[str, str]] = {
             "E_ARCH_EVIDENCE_UNKNOWN": "引用仓库内实际存在的证据",
             "E_ARCH_GAP_INCOMPLETE": "写全差距的现状、目标、owner 与期限",
             "E_ARCH_GAP_MISSING": "声明现状与目标之间的差距",
+            "E_ARCH_LAYER_IMPORT": "移除未获基线豁免的越层导入，改用已允许的依赖方向",
+            "E_ARCH_LAYER_IMPORT_INPUT": "修复不可扫描的 Python 源码或越层允许清单格式",
+            "E_ARCH_LAYER_IMPORT_OVERDUE": "移除到期例外对应的越层导入",
             "E_ARCH_MIGRATION_ORDER": "按原切片顺序和期限排列迁移步骤",
             "E_ARCH_MIGRATION_STEP": "写全迁移切片及连续步骤",
             "E_ARCH_MODULE": "补齐模块声明",
@@ -691,6 +693,7 @@ OTHER_CODES: dict[str, dict[str, str]] = {
             "E_ARCH_MODULE_MISSING_FILE": "提供源码或将模块声明为 planned 并列入目标态",
             "E_ARCH_MODULE_STATUS": "声明 existing 或 planned",
             "E_ARCH_MODULE_UNMAPPED": "为漏项补 existing 映射",
+            "E_ARCH_MODULE_UNREADABLE": "指向包含可读 src/codist Python 模块的工作区；不能用空目录核验模块映射",
             "E_ARCH_PLAN_ONLY_CLAIM": "以实现或物化产物证明现状，不引用计划代替",
             "E_ARCH_PRD_HASH": "钉到账本登记的 PRD 内容 hash",
             "E_ARCH_PRIORITY": "为架构驱动填写正整数优先级",
@@ -701,12 +704,9 @@ OTHER_CODES: dict[str, dict[str, str]] = {
             "E_ARCH_TARGET_MISSING": "声明目标态及有效的模块和需求引用",
             "E_ARCH_TYPE": "按 ARCH 契约修正字段类型",
             "W_ARCH_BUDGET_UNCALIBRATED": "实测预算后记录校准结果",
+            "W_ARCH_LAYER_IMPORT_STALE": "从越层允许清单删除源码中已不存在的导入边",
             "W_ARCH_RATCHET_APPROVED": "复核本轮审批及棘轮期限",
         }.items()
-    },
-    "E_ARCH_MODULE_UNREADABLE": {
-        "group": "8.5 架构", "owner": "C4",
-        "fix": "指向包含可读 src/codist Python 模块的工作区；不能用空目录核验模块映射",
     },
     "E_LEDGER_SCHEMA": {
         "group": "9.1 账本", "owner": "T09",

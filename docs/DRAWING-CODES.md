@@ -83,6 +83,9 @@
 | `E_ARCH_EVIDENCE_UNKNOWN` | 8.5 架构 | 引用仓库内实际存在的证据 | C4 |
 | `E_ARCH_GAP_INCOMPLETE` | 8.5 架构 | 写全差距的现状、目标、owner 与期限 | C4 |
 | `E_ARCH_GAP_MISSING` | 8.5 架构 | 声明现状与目标之间的差距 | C4 |
+| `E_ARCH_LAYER_IMPORT` | 8.5 架构 | 移除未获基线豁免的越层导入，改用已允许的依赖方向 | C4 |
+| `E_ARCH_LAYER_IMPORT_INPUT` | 8.5 架构 | 修复不可扫描的 Python 源码或越层允许清单格式 | C4 |
+| `E_ARCH_LAYER_IMPORT_OVERDUE` | 8.5 架构 | 移除到期例外对应的越层导入 | C4 |
 | `E_ARCH_MIGRATION_ORDER` | 8.5 架构 | 按原切片顺序和期限排列迁移步骤 | C4 |
 | `E_ARCH_MIGRATION_STEP` | 8.5 架构 | 写全迁移切片及连续步骤 | C4 |
 | `E_ARCH_MODULE` | 8.5 架构 | 补齐模块声明 | C4 |
@@ -101,6 +104,7 @@
 | `E_ARCH_TARGET_MISSING` | 8.5 架构 | 声明目标态及有效的模块和需求引用 | C4 |
 | `E_ARCH_TYPE` | 8.5 架构 | 按 ARCH 契约修正字段类型 | C4 |
 | `W_ARCH_BUDGET_UNCALIBRATED` | 8.5 架构 | 实测预算后记录校准结果 | C4 |
+| `W_ARCH_LAYER_IMPORT_STALE` | 8.5 架构 | 从越层允许清单删除源码中已不存在的导入边 | C4 |
 | `W_ARCH_RATCHET_APPROVED` | 8.5 架构 | 复核本轮审批及棘轮期限 | C4 |
 | `E_ARCH_MODULE_UNREADABLE` | 8.5 架构 | 指向包含可读 src/codist Python 模块的工作区；不能用空目录核验模块映射 | C4 |
 

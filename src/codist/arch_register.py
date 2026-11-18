@@ -228,7 +228,7 @@ def check_block(
         findings.extend(arch_drivers.check(block))
         findings.extend(arch_model.check_completeness(block, root))
         findings.extend(arch_ratchet.check_repository(Path(root), block["revision"]))
-        findings.extend(arch_clock.check(Path(root), block["revision"]))
+        findings += arch_clock.check(Path(root), block["revision"]) + arch_layers.check_imports(block, root)
         if block.get("violations"):
             findings.append(arch_schema.finding("E_ARCH_RATCHET_NEW", "/violations",
                                                 "rev19 无机器违反项；V1–V12 只在 gaps 登记"))
