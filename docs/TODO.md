@@ -834,3 +834,21 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 - 为什么此前会陈旧：注册门与里程碑门都读账本，没有一条判据读这个投影，所以「注册了 ARCH 但忘了 rebuild」
   在系统里是**静默**的。`tests/test_arch_registry_complete.py` 只读比较「账本+快照派生」与「磁盘投影」，
   条数与逐条字段都要相等（含 `legacy`），因此这种静默从此会变红；修复方式就是 `arch rebuild` 并提交 registry。
+
+**A②-1 DRW-0009 rev3（2026-11-18 18:2x 注册，seq280）—— `@4` → `@7` 迁移，顺带补上 REQ-67 没实现的一半**
+
+- 授权：账本 **seq279** `operator.override{DRW-0009, revision:3}`；pin PRD **rev33** / ARCH **rev19**；
+  验收语义逐字段与 rev2 一致（`scope` REQ-67 / AC-86、任务数、`must_not`、`done_when` 全未改，只新增 D-03 登记既有验收测试）。
+- **本轮真正的产出是补上一个既有缺口**：REQ-67 与 `docs/M2-EXECUTABILITY-DESIGN.md:96` 都要求骨架生成器输出「任务/依赖/**交付物**/traces 草稿」，
+  而 `scaffold_model.propose` 从来只产前两者。复评 r1 抓到这条（注册正例的交付物其实来自夹具），本轮按「AC 的 `verify.cmd` →
+  `tests/<module>.py`」的机械规则补上交付物派生，不可推导的进 `deliverable_gaps`（真实 M2：24 个任务 23 个有交付物，唯一缺口 AC-55）。
+- 三轮独立评审（astra / high / read-only，逐条举证）：
+  - r1 `fail` 2 条：生成器不产交付物草稿（P1）、图纸文首/C-01/X-01 与实跑相反（P2）；
+  - r2 `fail` 1 条：修法用 `shlex.split` 会把 `tests\test_x` 的反斜杠吃掉、产出不存在的路径且不报缺口（要求与执行器 `closure._argv` 同语义）；
+  - r3 **`pass`、0 findings**：改为 `command.split()`；引号/反斜杠/`discover`/非四段命令一律进缺口；8 项定向测试；两处反例有测试钉住。
+- 签字顺序：先落全部证据，再签字（`confirmation.at=18:08:18` 晚于最晚证据 `facts.json 18:05:59`），
+  并写 `dispatch/A2-DRW-0009/confirm.md` 绑定干跑/负例/facts 三份摘要；干跑记录 rev1/rev2 的 **867 字节前缀**未变。
+- 门禁：`review check`=0、`ledger verify --full`=0、`plan --check`=0；注册后 `--stage list`=0（评审落盘后复跑记 `run/03-post-review-check.out`）。
+- 教训：A② 不是「把旧图擦亮」，而是**用当前判据重审当年声称过的事**——第一张就翻出一个从没实现的 REQ-67 子句。
+  后面五张（0005/0007/0008/0010/0017）照这个配方走，每张都可能翻出同类缺口。
+- 施工产出：`dispatch/A2-DRW-0009/{prompt*.md,receipt.md,report.md,confirm.md,review-*.md,run/,superseded-r1/}`。

@@ -1,0 +1,12 @@
+[cmd] python -m unittest tests.test_scaffold_gate
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.703s
+
+OK
+AC-86 temporary registration: drawing.validated DRW-9002 rev1 drawing_hash=22aa360141191726f458047c8daef290a9a94b3109d9aedc92e9c3da18186413 json_hash=40e43cb3816ff7210ced129a7d3ebf574d935da8a0ad00275f8a7f776d974665
+AC-86 temporary registration refused: {"code": "E_ENTRY_UNREACHABLE", "message": "T02 也没有依赖；入口只能有一个", "path": "/tasks/1/depends_on", "severity": "block"}
+{"affected_tasks": 23, "missing_dependency": {"code": "E_ENTRY_UNREACHABLE", "message": "T02 也没有依赖；入口只能有一个", "path": "/tasks/1/depends_on", "severity": "block"}, "repaired_graph": []}
+AC-86 M2: stdout sha256=f5af348a85223994d61e998a2939d4b4ac7cf719db48c32808d7e3f356c59dae; checked 234 registered-artifact tree files and plan for byte changes
+AC-86 M2: raw stdout deliverables for REQ-67: tests/test_scaffold_gate.py
+[exit 0]

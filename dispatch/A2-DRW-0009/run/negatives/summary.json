@@ -1,0 +1,18 @@
+{
+  "W-01": {
+    "cmd": "python -m codist.scaffold propose --milestone M2 --prd docs/plan.milestones.json",
+    "exit": 2,
+    "expect_exit": 2,
+    "declared_code": "E_BLOCK_MISSING",
+    "observed_code": "E_BLOCK_MISSING",
+    "ok": true
+  },
+  "W-02": {
+    "cmd": "python -m unittest tests.test_scaffold_gate.ScaffoldTest.test_missing_model_dependency_rejected_by_graph",
+    "exit": 0,
+    "expect_exit": 0,
+    "declared_code": "E_ENTRY_UNREACHABLE",
+    "observed_code": "E_ENTRY_UNREACHABLE",
+    "ok": true
+  }
+}

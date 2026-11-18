@@ -1,0 +1,3 @@
+[cmd] python -m codist.scaffold propose --milestone M2 --prd docs/plan.milestones.json
+[{"code": "E_BLOCK_MISSING", "severity": "block", "path": "/", "message": "找不到 ```codist-prd 围栏"}]
+[exit 2]

@@ -1,0 +1,15 @@
+CONCLUSION: pass  
+FINDINGS: 0
+
+A2-R1-01 的第二轮修法成立：生成器不再把反斜杠或引号消掉后推导出错误路径。A2-R1-02 未回归。当前签字件、签前证据和历史基线均已独立核对；本次只读，未运行测试、未写文件、未执行 Git 写操作。
+
+| 条目 | 裁定 | 复核证据 |
+|---|---|---|
+| A2-R1-01 | 已修复 | [生成器:15](/F:/codist/src/codist/scaffold_model.py:15) 与[执行器:238](/F:/codist/src/codist/closure.py:238) 均按空白切分，不转义、不去引号。含引号、反斜杠、`discover`、不符合四段命令或 `kind != command` 的输入均不产路径，并按 AC 记缺口。[引号用例:74](/F:/codist/tests/test_scaffold_gate.py:74) 在混合任务中核对完整交付物和缺口列表，排除了该 AC；[反斜杠用例:108](/F:/codist/tests/test_scaffold_gate.py:108) 则直接断言整个任务无 `deliverables`，且唯一缺口是该 AC。 |
+| A2-R1-02 | 保持关闭 | [图纸文首:5](/F:/codist/drawings/DRW-0009.md:5)、[X-01:209](/F:/codist/drawings/DRW-0009.md:209)、[C-01:222](/F:/codist/drawings/DRW-0009.md:222) 一致区分：临时根真实注册成功；缺依赖时拒绝且无注册写入；仓库里的 DRW-0009 未执行 full 注册。 |
+
+NOTES:
+- **真实输出与负例。** 独立解析 [C-02.out:2](/F:/codist/dispatch/A2-DRW-0009/run/dryrun/C-02.out:2)：24 个任务，23 个有交付物，23 条路径全部匹配 `tests/<name>.py`；唯一缺口是 T01 的 AC-55。REQ-67 产出 `tests/test_scaffold_gate.py` 并回指 AC-86。[C-01:4](/F:/codist/dispatch/A2-DRW-0009/run/dryrun/C-01.out:4) 与[定向复跑:4](/F:/codist/dispatch/A2-DRW-0009/run/02-target-tests.out:4) 均记录 **8/8 通过**。[W-01:2](/F:/codist/dispatch/A2-DRW-0009/run/negatives/W-01.out:2) 读到错误文档后报 `E_BLOCK_MISSING`，不是参数解析失败；[W-02:7](/F:/codist/dispatch/A2-DRW-0009/run/negatives/W-02.out:7) 的图检查报 `E_ENTRY_UNREACHABLE`，定位 `/tasks/1/depends_on`，退出 0 表示负例断言通过。两码均纳入[拒绝码闭集:48](/F:/codist/src/codist/code_registry.py:48)。
+- **AC-86 四句均有合同证据。** ①、④ [真实 M2 CLI 用例:142](/F:/codist/tests/test_scaffold_gate.py:142) 比较两次原始 stdout 字节，解析其中的骨架，并核对注册产物与里程碑表未变。③ [临时正例:274](/F:/codist/tests/test_scaffold_gate.py:274) 先清空夹具交付物，再逐项使用 CLI 生成值；调用生产入口后，[账本断言:300](/F:/codist/tests/test_scaffold_gate.py:300) 核对恰好新增一条 `drawing.validated`，且 ID、版本、任务、图纸哈希、落盘 JSON 哈希均匹配。② [临时反例:312](/F:/codist/tests/test_scaffold_gate.py:312) 从同一前置状态只删 T02 的依赖，核对唯一拒绝及其路径，并确认无新事件、产物或索引。不是用夹具预填值自证注册成功。
+- **语义与门禁。** 与 Git `HEAD` 的 rev2、归档 r1 签字件逐字段比对：[当前机器块:24](/F:/codist/drawings/DRW-0009.md:24) 的 `scope`、任务数、`task_id`、`kind`、`depends_on`、`must_not` 和整个 `done_when` 均相同。仍为 1 任务、2 步、2 接线；D-01/D-02 未删未改名，较 rev2 仅增 D-03 登记验收测试。顶层与任务均钉实算一致的 PRD rev33，回指 REQ-67 / AC-86。[`propose`:52](/F:/codist/src/codist/scaffold_model.py:52) 原有字段派生未变，新增键只在非空时出现。[list 输出:2](/F:/codist/dispatch/A2-DRW-0009/run/01-check-list.out:2) 唯一 finding 为允许保留的 `E_PLACEHOLDER_MISSING`，不是 list 已通过；[干跑记录:29](/F:/codist/dispatch/DRW-0009/dry-run.md:29) 的 rev1/rev2 前 **867 字节**与 Git 原文完全一致。
+- **签字身份与顺序。** [签字收据:4](/F:/codist/dispatch/A2-DRW-0009/confirm.md:4) 的三份证据摘要均与当前文件逐字节重算一致。`run/` 共 9 个证据文件，最晚为 `facts.json`，落盘时间 **2026-11-18 18:05:59.4976272 +08:00**，早于[签字时间:280](/F:/codist/drawings/DRW-0009.md:280) **18:08:18 +08:00**。当前 Markdown 为 **9468 字节**，SHA-256 为 `f1ff953f2879a7be0e66d4b77eedc80da88f8285806d2fea7ce610d6a81e0ea1`；排除 `confirmation` 后重算 `drawing_hash` 为 `4324391cdfbf59b8df9674e7f8871ad2b926884f3e8e2a0e784bba7a57f62bf6`。[facts.json:9](/F:/codist/dispatch/A2-DRW-0009/run/facts.json:9) 记录的是重签前 Markdown 哈希；仅在内存中还原上一签字时间即可精确复得该值，不是图纸内容漂移。

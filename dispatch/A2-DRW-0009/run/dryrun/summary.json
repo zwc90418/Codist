@@ -1,0 +1,14 @@
+{
+  "C-01": {
+    "cmd": "python -m unittest tests.test_scaffold_gate",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  },
+  "C-02": {
+    "cmd": "python -m codist.scaffold propose --milestone M2",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  }
+}

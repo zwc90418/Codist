@@ -1,0 +1,97 @@
+{
+  "at": "2026-11-18T18:40:00+08:00",
+  "brief": "DRW-0009 由 @4 rev2 迁 @7 rev3（账本 seq279 授权，pin PRD rev33 / ARCH rev19），三轮独立评审（astra / high / read-only）。r1 fail 2 条：REQ-67 要求生成器产出交付物草稿而 scaffold_model 只产任务/依赖/回指，注册正例的交付物来自夹具；且签字稿文字与 C-01 实跑相反。r2 fail 1 条：修法用 shlex.split 会把 `tests\\test_x` 的反斜杠吃掉、产出不存在的路径而不报缺口，要求与执行器同语义。r3 pass：改为 command.split()（与 closure._argv 同语义），引号/反斜杠/不能解析的形态一律进 deliverable_gaps；真实 M2 输出 24 任务 23 个有交付物（全部 tests/*.py），唯一缺口 AC-55；两处反例有测试钉住；语义逐字段与 rev2 一致（scope/任务/must_not/done_when 未改，仅新增 D-03 登记既有验收测试）；签字时间（18:08:18）晚于全部证据落盘（最晚 facts.json 18:05:59）；干跑记录 rev1/rev2 的 867 字节前缀未变。REQ-67 此前缺的『交付物草稿』由本轮补上，属既有实现的真实缺口，不是本次图形改动。",
+  "conclusion": "pass",
+  "coverage": {
+    "ac_refs": [
+      "AC-86"
+    ],
+    "anchors": [
+      "codist/2026-11-01-m2-executability#06"
+    ],
+    "req_refs": [
+      "REQ-67"
+    ],
+    "tasks": [
+      "T01"
+    ]
+  },
+  "exits": [
+    {
+      "cmd": "Get-Content -Raw dispatch/A2-DRW-0009/review-task.md | codex exec --skip-git-repo-check -m gpt-6.2-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A2-DRW-0009/review-r1.md -",
+      "conclusion": "fail",
+      "exit": 0,
+      "report": "dispatch/A2-DRW-0009/review-r1.md"
+    },
+    {
+      "cmd": "Get-Content -Raw dispatch/A2-DRW-0009/review-task-r2.md | codex exec --skip-git-repo-check -m gpt-6.2-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A2-DRW-0009/review-r2.md -",
+      "conclusion": "fail",
+      "exit": 0,
+      "report": "dispatch/A2-DRW-0009/review-r2.md"
+    },
+    {
+      "cmd": "Get-Content -Raw dispatch/A2-DRW-0009/review-task-r3.md | codex exec --skip-git-repo-check -m gpt-6.2-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A2-DRW-0009/review-r3.md -",
+      "conclusion": "pass",
+      "exit": 0,
+      "report": "dispatch/A2-DRW-0009/review-r3.md"
+    }
+  ],
+  "findings": [],
+  "input": {
+    "artifact": {
+      "bytes_len": 9468,
+      "id": "DRW-0009",
+      "kind": "drawing",
+      "label": "图纸骨架生成器",
+      "path": "drawings/DRW-0009.md",
+      "rev": 3,
+      "sha256": "f1ff953f2879a7be0e66d4b77eedc80da88f8285806d2fea7ce610d6a81e0ea1"
+    },
+    "materials": {
+      "arch/ARCH-0001.rev19.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "dispatch/A2-DRW-0009/confirm.md": "7ca77b891910e7ef79f5f9bd6a20de14612cdec394f5a392d684ffbbf1a54c2a",
+      "dispatch/A2-DRW-0009/receipt.md": "b2c34e3205d47e298813bb4a3bd6fc4a318d46382967ebcfb086c9b3a1d92c74",
+      "dispatch/A2-DRW-0009/report.md": "2eea5ad5ace2941ef736846f2b4e00db95c24126cb162566a013777473c23f2b",
+      "dispatch/A2-DRW-0009/review-r1.md": "83627c5266dfb280c68cb2e937f4f4257c59c79da4116273e4f2cc1f812124f8",
+      "dispatch/A2-DRW-0009/review-r2.md": "b49de2e45770529b8d57eff87d0cc90015b77d29063ed5a8505d502ab60a965f",
+      "dispatch/A2-DRW-0009/review-r3.md": "8baa17382b7b513ff2f04c5aa435431e8f5e1d8528c6b6c7ce9bcf0445ca4243",
+      "dispatch/A2-DRW-0009/review-task-r2.md": "ffde2f529fb46786abbe8ea151be098febbf0ff51d6c29d52a1cb2796aa9ae01",
+      "dispatch/A2-DRW-0009/review-task-r3.md": "717e8e3d37f2f3313a687eedb2115a8b1c4f64bd4489b75350212be135c8e155",
+      "dispatch/A2-DRW-0009/review-task.md": "0c7a50553d5583151a34172e4dfb2265a6aeb364754d0f8f9867dc9dbe2d67ac",
+      "dispatch/A2-DRW-0009/run/dryrun/summary.json": "82beb7a9889d80fd249411794874071c87dc4e2fc85cbe949720cea8d6e49f63",
+      "dispatch/A2-DRW-0009/run/facts.json": "b47709cedb6d3ab3ecc6f60ed35a35ad70aeb220a68cc293281b18b13cbb4948",
+      "dispatch/A2-DRW-0009/run/negatives/summary.json": "007df8177195ee75ad714c991ab0c6e03b4528bce8ff53111d96ad1864f7b631",
+      "dispatch/A2-DRW-0009/superseded-r1/DRW-0009.rev3-signed.md": "49a6afad5163dd851d56030c8166a0bcb61449a12217eb6569c338b61b32925f",
+      "dispatch/DRW-0009/dry-run.md": "bd702f1380a4c836413a0545b57e92149237f32be0679089836c14060a5cc7d6",
+      "drawings/DRW-0009.md": "f1ff953f2879a7be0e66d4b77eedc80da88f8285806d2fea7ce610d6a81e0ea1",
+      "prd/PRD-0001.md": "ea7a8fc25d0b3092e3106545f5501ebc1e5350d50a3ae52ee5156951bc458532",
+      "prd/PRD-0001.rev33.json": "3a9682d7cdc87bf04bf167654e00c73ba6fe6d5d944a0bc66ee2dfc55481f62c",
+      "src/codist/scaffold_model.py": "db395fe82bccbb8667b8f590d4b10c256216aed0bb20ca86952cf7dd10b9b0ba",
+      "tests/test_scaffold_gate.py": "185f46e701d8bf9e0012a08fe10f083e58df1b698b48152c716273debe7a5794"
+    },
+    "pins": [
+      {
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 33
+      },
+      {
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 19
+      }
+    ],
+    "rubric": "codist/review-rubric@1"
+  },
+  "mode": "delta",
+  "reviewer": {
+    "by": "codex-gpt-6.2-astra",
+    "independence_declared": true,
+    "role": "独立评审"
+  },
+  "schema": "codist/review@2",
+  "stage": "已出图未开工",
+  "type": "drawing"
+}

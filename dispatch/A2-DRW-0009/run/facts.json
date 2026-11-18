@@ -1,0 +1,13 @@
+{
+  "list_exit": 2,
+  "list_codes": [
+    "E_PLACEHOLDER_MISSING"
+  ],
+  "target_tests_exit": 0,
+  "drawing_hash": "4324391cdfbf59b8df9674e7f8871ad2b926884f3e8e2a0e784bba7a57f62bf6",
+  "md_bytes": 9468,
+  "md_sha256": "28b7cb94f2509c3cfabb1708d0acc5c3f57e889a81394bb56a152660d21340d8",
+  "steps": 2,
+  "wiring": 2,
+  "entrypoints": 1
+}
