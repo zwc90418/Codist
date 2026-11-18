@@ -1,0 +1,404 @@
+[cmd] python -m unittest tests.drw0014_rev3_probes.Evidence.test_rebuild
+[cli] python -m codist.arch rebuild --dry-run --json
+{
+  "ok": true,
+  "findings": [],
+  "registry": {
+    "schema": "codist/arch-registry@1",
+    "archs": [
+      {
+        "arch_id": "ARCH-0001",
+        "revision": 3,
+        "arch_hash": "42e3bd4fedbabed54f88930ecc1fb9856e445ee4866349c7a27f9e3fa9d3eeab",
+        "prd": {
+          "hash": "fbf195483a3acf31a07f2e26c83204926a7fa480eea503932d7ba02649b1c447",
+          "id": "PRD-0001",
+          "rev": 17
+        },
+        "confirmation": null,
+        "rollback_of": null,
+        "seq": 152,
+        "snapshot": null,
+        "legacy": true
+      },
+      {
+        "arch_id": "ARCH-0001",
+        "revision": 4,
+        "arch_hash": "14a5004f16b1823f39a6639d379a67d1697aa3755af0d1b0f3d02124044422a0",
+        "prd": {
+          "hash": "8cca728b31a0fecb08fd4f937350571430bb69eb4e004ed33e2e774d5b55ea41",
+          "id": "PRD-0001",
+          "rev": 19
+        },
+        "confirmation": {
+          "at": "2026-11-05T23:52:00+08:00",
+          "by": "supervisor",
+          "capability_ref": "operator@2026-11-05T23:52+08:00:authorize-M4.2#arch-rev4",
+          "reason": "operator 授权 M4.2（设计链架构门）；内容来自已确认的 reqdiscuss/codist/2026-11-05-architecture-milestones.md §2–§14 与 PRD rev19 的 REQ-91…101，督导按工单 A2 代签，供督导复核后注册。"
+        },
+        "rollback_of": null,
+        "seq": 171,
+        "snapshot": {
+          "path": "arch/ARCH-0001.rev4.md",
+          "sha256": "6ed8ee07e1aedc2f60f28ac59c47eef95c94acc69b83b885899eda8474f3613f"
+        },
+        "legacy": false
+      },
+      {
+        "arch_id": "ARCH-0001",
+        "revision": 5,
+        "arch_hash": "143157c100b65707176dd4c0dbbb276623e92fe33278ba0d27b93da34ecec7bc",
+        "prd": {
+          "hash": "ed135ca59b4036a7fb338a3cd58d8043bd5cfb1dafc09dbf218c7ef2b26489fa",
+          "id": "PRD-0001",
+          "rev": 20
+        },
+        "confirmation": {
+          "at": "2026-11-05T23:52:00+08:00",
+          "by": "supervisor",
+          "capability_ref": "operator@2026-11-05T23:52+08:00:authorize-M4.2#arch-rev4",
+          "reason": "operator 授权 M4.2（设计链架构门）；内容来自已确认的 reqdiscuss/codist/2026-11-05-architecture-milestones.md §2–§14 与 PRD rev19 的 REQ-91…101，督导按工单 A2 代签，供督导复核后注册。"
+        },
+        "rollback_of": null,
+        "seq": 178,
+        "snapshot": {
+          "path": "arch/ARCH-0001.rev5.md",
+          "sha256": "64debbd1d13a211e2fb5792e2c1175b8ae32a9533d5df887036263f982e9a544"
+        },
+        "legacy": false
+      },
+      {
+        "arch_id": "ARCH-0001",
+        "revision": 6,
+        "arch_hash": "be5747d80b94d882bcf529984bca7cc469552a57d19671695646fc11b17e01c7",
+        "prd": {
+          "hash": "e3570cc6ad51c21d0fc42e71cf8c67be9a988e142dae2a3c6d063f32d85ec4a5",
+          "id": "PRD-0001",
+          "rev": 21
+        },
+        "confirmation": {
+          "at": "2026-11-05T23:52:00+08:00",
+          "by": "supervisor",
+          "capability_ref": "operator@2026-11-05T23:52+08:00:authorize-M4.2#arch-rev4",
+          "reason": "operator 授权 M4.2（设计链架构门）；内容来自已确认的 reqdiscuss/codist/2026-11-05-architecture-milestones.md §2–§14 与 PRD rev19 的 REQ-91…101，督导按工单 A2 代签，供督导复核后注册。"
+        },
+        "rollback_of": null,
+        "seq": 181,
+        "snapshot": {
+          "path": "arch/ARCH-0001.rev6.md",
+          "sha256": "900eeafa484a75c9cbfbcf173e9ff22e2db51e51ddc2f27cae29237298d46798"
+        },
+        "legacy": false
+      },
+      {
+        "arch_id": "ARCH-0001",
+        "revision": 7,
+        "arch_hash": "3765bdeeeaacd6d1beb246882a4bd4cc896587f54deb8b816e8697d5aaf81ff1",
+        "prd": {
+          "hash": "e3570cc6ad51c21d0fc42e71cf8c67be9a988e142dae2a3c6d063f32d85ec4a5",
+          "id": "PRD-0001",
+          "rev": 21
+        },
+        "confirmation": {
+          "at": "2026-11-07T16:40:00+08:00",
+          "by": "supervisor",
+          "capability_ref": "operator@2026-11-07:dispatch-M5-drawing#arch-rev7-modules",
+          "reason": "operator 授权直接派 M5 第一张图；本版只登记 M5 要落地的新模块归属（next / next_model / bootstrap / impact_prd / __main__），不改组件、层规则、ADR、技术选型与 PRD pin。督导代签，供复核后注册。"
+        },
+        "rollback_of": null,
+        "seq": 183,
+        "snapshot": {
+          "path": "arch/ARCH-0001.rev7.md",
+          "sha256": "dda0d7dd0a3befaa2bbeecf61936301cd960701fb4f52050cfa8187c79aa1391"
+        },
+        "legacy": false
+      },
+      {
+        "arch_id": "ARCH-0001",
+        "revision": 8,
+        "arch_hash": "07b8869f80ce68d4242e98669f4c981d0f5a4319224fc14ecd96f96e85d9db06",
+        "prd": {
+          "hash": "82003cb6fdc931402b3ea2f7d29ce8431cd28e5fc82e1197a854c4171216e1de",
+          "id": "PRD-0001",
+          "rev": 22
+        },
+        "confirmation": {
+          "at": "2026-11-07T19:10:00+08:00",
+          "by": "supervisor",
+          "capability_ref": "operator@2026-11-07:choose-A#prd-rev22-arch-rev8",
+          "reason": "operator 选 A：为让 REQ-81 的评审记录合法地早于注册，PRD 重落为 rev22（内容与 rev21 逐字相同）。本版只把 ARCH 的 PRD pin 从 rev21 跟到 rev22，模块、组件、层、ADR、选型一律不动；督导代签。"
+        },
+        "rollback_of": null,
+        "seq": 185,
+        "snapshot": {
+          "path": "arch/ARCH-0001.rev8.md",
+          "sha256": "8a7e7ad4a90a21154f6cfa7b46cab3b9edbf0d9d16b08dfe149ab10342350474"
+        },
+        "legacy": false
+      },
+      {
+        "arch_id": "ARCH-0001",
+        "revision": 9,
+        "arch_hash": "3254721276086dc0114df0cc8bb7d4e88457a9878a095e89f8b9804b9efda436",
+        "prd": {
+          "hash": "e5ee2b5ae44c22ebccffa20342119360e9e20b47e14b5cec81a6a33e65e7fa5b",
+          "id": "PRD-0001",
+          "rev": 23
+        },
+        "confirmation": {
+          "at": "2026-11-08T10:59:41+08:00",
+          "by": "supervisor",
+          "capability_ref": "operator@2026-11-08:authorize-batch1#dispatch/AUDIT-2026-11-08/impact-authorization.md#授权来源",
+          "reason": "PRD rev23 只新增约束自身门禁的 REQ-108…114 与 AC-132…138，不动架构决定与模块切分；本版只重钉 prd pin（rev23 / 新 hash）与影响面说明。"
+        },
+        "rollback_of": null,
+        "seq": 191,
+        "snapshot": {
+          "path": "arch/ARCH-0001.rev9.md",
+          "sha256": "36905a8105aea95e73ef368ccb26f5f2448ff2ce553fe26eabae20f3d240620c"
+        },
+        "legacy": false
+      },
+      {
+        "arch_id": "ARCH-0001",
+        "revision": 10,
+        "arch_hash": "563f5c1176b607d37d1c062fa7b4e49533370e5d40f1fd58c47484875ae7a0a2",
+        "prd": {
+          "hash": "c49bb2aa0e73013c31ba6ca7c07b102bc9951ce38c87c05f4acf92c7c02fbb79",
+          "id": "PRD-0001",
+          "rev": 24
+        },
+        "confirmation": {
+          "at": "2026-11-08T17:25:01+08:00",
+          "by": "supervisor",
+          "capability_ref": "operator@2026-11-08:authorize-batch1#dispatch/AUDIT-2026-11-08/impact-authorization.md#授权来源",
+          "reason": "PRD rev24 只按独立评审修需求文本与验收判据，不改架构决定与模块切分；本版只重钉 prd pin。"
+        },
+        "rollback_of": null,
+        "seq": 194,
+        "snapshot": {
+          "path": "arch/ARCH-0001.rev10.md",
+          "sha256": "626c32825ff3a5a8bed50d773eec383efbdea5c1908925e20a50c6e6d7d772e4"
+        },
+        "legacy": false
+      },
+      {
+        "arch_id": "ARCH-0001",
+        "revision": 11,
+        "arch_hash": "3d3b0403c2f2a7fad34b6a2422e7337c84aa38513f733014e554f394660629dc",
+        "prd": {
+          "hash": "64c01360fc2400956f6edb022452e95e6cb77f0eefdbe89b63afa93c1902a068",
+          "id": "PRD-0001",
+          "rev": 25
+        },
+        "confirmation": {
+          "at": "2026-11-08T17:25:01+08:00",
+          "by": "supervisor",
+          "capability_ref": "operator@2026-11-08:authorize-batch1#dispatch/AUDIT-2026-11-08/impact-authorization.md#授权来源",
+          "reason": "PRD rev24 只按独立评审修需求文本与验收判据，不改架构决定与模块切分；本版只重钉 prd pin。"
+        },
+        "rollback_of": null,
+        "seq": 197,
+        "snapshot": {
+          "path": "arch/ARCH-0001.rev11.md",
+          "sha256": "f1cb6c2098c22c363b5ba632065d50bc811a964fa5c457b670f793c3fa808fb8"
+        },
+        "legacy": false
+      },
+      {
+        "arch_id": "ARCH-0001",
+        "revision": 12,
+        "arch_hash": "1dacba01d5577225b9357961f8d146744c60f126e10f8c8473199aacf104f9e7",
+        "prd": {
+          "hash": "3414a819f410b6d9e897625400792b069e535849e86d4ea63c33a53fcef6a000",
+          "id": "PRD-0001",
+          "rev": 26
+        },
+        "confirmation": {
+          "at": "2026-11-08T17:25:01+08:00",
+          "by": "supervisor",
+          "capability_ref": "operator@2026-11-08:authorize-batch1#dispatch/AUDIT-2026-11-08/impact-authorization.md#授权来源",
+          "reason": "PRD rev24 只按独立评审修需求文本与验收判据，不改架构决定与模块切分；本版只重钉 prd pin。"
+        },
+        "rollback_of": null,
+        "seq": 200,
+        "snapshot": {
+          "path": "arch/ARCH-0001.rev12.md",
+          "sha256": "90c543e8dd464c3ddb2f14aaafad02c00cfc0601ccd26750e20cbdfe9b72660d"
+        },
+        "legacy": false
+      },
+      {
+        "arch_id": "ARCH-0001",
+        "revision": 13,
+        "arch_hash": "a5482b66781028a05618c78ad045aca1226bf56719a7fd2916139173e02c1741",
+        "prd": {
+          "hash": "7b6cda073dbb4f1e0bc72891fb942e5edecd142f4ae010f2c8dc5df5cbea93c4",
+          "id": "PRD-0001",
+          "rev": 27
+        },
+        "confirmation": {
+          "at": "2026-11-08T17:25:01+08:00",
+          "by": "supervisor",
+          "capability_ref": "operator@2026-11-08:authorize-batch1#dispatch/AUDIT-2026-11-08/impact-authorization.md#授权来源",
+          "reason": "PRD rev24 只按独立评审修需求文本与验收判据，不改架构决定与模块切分；本版只重钉 prd pin。"
+        },
+        "rollback_of": null,
+        "seq": 203,
+        "snapshot": {
+          "path": "arch/ARCH-0001.rev13.md",
+          "sha256": "dd13b0eeb10f329d194e658a7e887fefaa30f9f5d5b2be855ff159049c835327"
+        },
+        "legacy": false
+      },
+      {
+        "arch_id": "ARCH-0001",
+        "revision": 14,
+        "arch_hash": "95b368277f247de1aa86a8e26c782bcef71dd830fce4fc486a714e98a2441667",
+        "prd": {
+          "hash": "6a8772192b1b926b5db773b6976c300858244e115109a4b441e2c163542603ff",
+          "id": "PRD-0001",
+          "rev": 28
+        },
+        "confirmation": {
+          "at": "2026-11-08T17:25:01+08:00",
+          "by": "supervisor",
+          "capability_ref": "operator@2026-11-08:authorize-batch1#dispatch/AUDIT-2026-11-08/impact-authorization.md#授权来源",
+          "reason": "PRD rev24 只按独立评审修需求文本与验收判据，不改架构决定与模块切分；本版只重钉 prd pin。"
+        },
+        "rollback_of": null,
+        "seq": 206,
+        "snapshot": {
+          "path": "arch/ARCH-0001.rev14.md",
+          "sha256": "a7040f816cb4dd2949286a8f23e1a7fd3ac8be05b25e8c5449da94e7eb4deb64"
+        },
+        "legacy": false
+      },
+      {
+        "arch_id": "ARCH-0001",
+        "revision": 15,
+        "arch_hash": "7493a4dbd4fc6001aaa042a911ec36ee2c624a263eedb7cdfa27f0245de71659",
+        "prd": {
+          "hash": "be5724e2fc2ac48bf4f40b84b541bd27590620fa42d3c799bd2a41e063c796c0",
+          "id": "PRD-0001",
+          "rev": 29
+        },
+        "confirmation": {
+          "at": "2026-11-09T20:05:00+08:00",
+          "by": "supervisor",
+          "capability_ref": "operator@2026-11-09:authorize-M5B-rev29#dispatch/M5B/PLAN.md",
+          "reason": "只跟随 PRD rev29 重钉 pin；组件、层、模块、选型与 ADR 未改。组件 req_refs 待 arch@4 在 M5B 施工落地。"
+        },
+        "rollback_of": null,
+        "seq": 215,
+        "snapshot": {
+          "path": "arch/ARCH-0001.rev15.md",
+          "sha256": "784d6c83e0cb967b77896bfa3c2543bd37b810bf9a4a3bc35e6cd317846eb34f"
+        },
+        "legacy": false
+      },
+      {
+        "arch_id": "ARCH-0001",
+        "revision": 16,
+        "arch_hash": "68dbb6234694166da8610796688039aba2cad3d1a8fc05123a70a0e91f1f4fcd",
+        "prd": {
+          "hash": "c2b9b9bbdfa1f46efc98dc698394f85736c6a842be850d9dfe85dfba4c6a9458",
+          "id": "PRD-0001",
+          "rev": 30
+        },
+        "confirmation": {
+          "at": "2026-11-11T21:10:00+08:00",
+          "by": "supervisor",
+          "capability_ref": "operator@2026-11-11T20:20+08:00:M5C 与 M6 需求及计划由督导代签（操作员本会话明确授权）",
+          "reason": "重钉 PRD rev30；按 REQ-118 给 13 个组件补 req_refs；按 REQ-127..139 加 7 个评审模块；组件集合、层与既有 ADR 不变。"
+        },
+        "rollback_of": null,
+        "seq": 224,
+        "snapshot": {
+          "path": "arch/ARCH-0001.rev16.md",
+          "sha256": "19edc1153c49542ecf53e8bec665c7f3adce8f8b4b0771689eb1e7623ba19d55"
+        },
+        "legacy": false
+      },
+      {
+        "arch_id": "ARCH-0001",
+        "revision": 17,
+        "arch_hash": "aa524085d37d896457b625e6fc216997b15d43037e122ab08119eb0eceffa77c",
+        "prd": {
+          "hash": "f90f4a5efb589ede30259b73a1ad150a4f7af4aca9a497dffe167d11129f450d",
+          "id": "PRD-0001",
+          "rev": 31
+        },
+        "confirmation": {
+          "at": "2026-11-12T22:22:00+08:00",
+          "by": "supervisor",
+          "capability_ref": "operator@2026-11-12T21:55+08:00:PRD rev31（AC-132/c5 判据与命令对齐、RV-11/RV-12 措辞）由督导代签（操作员本会话明确授权：第一件，你代我签）",
+          "reason": "机械重钉：只把上游 pin 从 PRD rev30 换到 rev31；组件、层、依赖、technology、build_buy 与 ADR 不变"
+        },
+        "rollback_of": null,
+        "seq": 234,
+        "snapshot": {
+          "path": "arch/ARCH-0001.rev17.md",
+          "sha256": "eac6f6e419e06dd3e5a574fb93aec4d282efd0d1a2abef46d1381158e30028b8"
+        },
+        "legacy": false
+      },
+      {
+        "arch_id": "ARCH-0001",
+        "revision": 18,
+        "arch_hash": "fed7b623684d4364120008a86bd2ecce82fcc261815e078742d5bf58adf4bd5a",
+        "prd": {
+          "hash": "ce1a577a3623609536b749c899088957d0ac68cfba977a96a9d339e2cde0076a",
+          "id": "PRD-0001",
+          "rev": 32
+        },
+        "confirmation": {
+          "at": "2026-11-16T01:21:00+08:00",
+          "by": "supervisor",
+          "capability_ref": "operator@2026-11-15T23:40+08:00:夜间的这一轮授权（原文要点：签各类文档包括 PRD；签图纸/里程碑/架构；按最优方式代决）——本版 ARCH rev18 由督导代签",
+          "reason": "跟随 PRD rev32 重钉 + 登记三个新组件与八个 M7 规划模块"
+        },
+        "rollback_of": null,
+        "seq": 243,
+        "snapshot": {
+          "path": "arch/ARCH-0001.rev18.md",
+          "sha256": "246fc920e423f828b35f960ff5befc8cb8256fabe146032849de6165d217f1c6"
+        },
+        "legacy": false
+      },
+      {
+        "arch_id": "ARCH-0001",
+        "revision": 19,
+        "arch_hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d",
+        "prd": {
+          "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5",
+          "id": "PRD-0001",
+          "rev": 33
+        },
+        "confirmation": {
+          "at": "2026-11-16T03:08:00+08:00",
+          "by": "supervisor",
+          "capability_ref": "operator@2026-11-15T23:40+08:00:夜间这一轮授权（签各类文档包括 PRD、签图纸/里程碑/架构、按最优方式代决）——本次为机械重钉，督导代签",
+          "reason": "机械重钉：只把上游 pin 从 PRD rev32 换到 rev33（rev33 相对 rev32 内容零变更，只改 revision/confirmation）；组件、模块、层、ADR、technology、build_buy 与 rev18 逐字相同"
+        },
+        "rollback_of": null,
+        "seq": 245,
+        "snapshot": {
+          "path": "arch/ARCH-0001.rev19.md",
+          "sha256": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f"
+        },
+        "legacy": false
+      }
+    ]
+  },
+  "written": false
+}
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.222s
+
+OK
+[cli exit 0]
+rebuildable=17 existing=2 equal=False
+existing projection differences: [('ARCH-0001', 5, '143157c100b65707176dd4c0dbbb276623e92fe33278ba0d27b93da34ecec7bc'), ('ARCH-0001', 6, 'be5747d80b94d882bcf529984bca7cc469552a57d19671695646fc11b17e01c7'), ('ARCH-0001', 7, '3765bdeeeaacd6d1beb246882a4bd4cc896587f54deb8b816e8697d5aaf81ff1'), ('ARCH-0001', 8, '07b8869f80ce68d4242e98669f4c981d0f5a4319224fc14ecd96f96e85d9db06'), ('ARCH-0001', 9, '3254721276086dc0114df0cc8bb7d4e88457a9878a095e89f8b9804b9efda436'), ('ARCH-0001', 10, '563f5c1176b607d37d1c062fa7b4e49533370e5d40f1fd58c47484875ae7a0a2'), ('ARCH-0001', 11, '3d3b0403c2f2a7fad34b6a2422e7337c84aa38513f733014e554f394660629dc'), ('ARCH-0001', 12, '1dacba01d5577225b9357961f8d146744c60f126e10f8c8473199aacf104f9e7'), ('ARCH-0001', 13, 'a5482b66781028a05618c78ad045aca1226bf56719a7fd2916139173e02c1741'), ('ARCH-0001', 14, '95b368277f247de1aa86a8e26c782bcef71dd830fce4fc486a714e98a2441667'), ('ARCH-0001', 15, '7493a4dbd4fc6001aaa042a911ec36ee2c624a263eedb7cdfa27f0245de71659'), ('ARCH-0001', 16, '68dbb6234694166da8610796688039aba2cad3d1a8fc05123a70a0e91f1f4fcd'), ('ARCH-0001', 17, 'aa524085d37d896457b625e6fc216997b15d43037e122ab08119eb0eceffa77c'), ('ARCH-0001', 18, 'fed7b623684d4364120008a86bd2ecce82fcc261815e078742d5bf58adf4bd5a'), ('ARCH-0001', 19, '9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d')] []
+[exit 0]

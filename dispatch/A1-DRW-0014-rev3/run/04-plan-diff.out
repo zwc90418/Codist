@@ -1,0 +1,12 @@
+[cmd] python dispatch/A1-DRW-0014-rev3/run/probe.py plan-diff
+[cli] python -m codist.plan --stdout
+--- docs/PROGRESS.md
++++ plan --stdout
+@@ -17 +17 @@
+-| M4 | 设计链闭环与评审占位 | DRW-0014 rev2 | 12 / 152 | 17 / 178 | 已注册 |
++| M4 | 设计链闭环与评审占位 | 无 | 12 / 152 | 17 / 178 | 未出图 |
+@@ -201 +201 @@
+-| DRW-0014 | M4 | rev2 | 已注册（账本 seq 274） | REQ-95 … REQ-101 | 8 个，全部未开工 | T01 |
++| DRW-0014 | M4 | rev3 | 未注册 | REQ-95 … REQ-101 | 8 个，全部未开工 | T01 |
+[cli exit 0]
+[exit 0]

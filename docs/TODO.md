@@ -790,3 +790,36 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
   与 DSH 同等**。唯一教训是它把「无阻断项」写成了「零 warning」，导致两条假红——已返工（C3A2）。
 - 补提交：`tests/test_impact_prd_no_mapping.py` 是 A①-12（DRW-0015 F3）的产出，上一提交漏 stage，
   本次一并提交。
+
+**A①-11b DRW-0014 rev3（2026-11-18 16:53 注册，seq278）—— 推翻一次薄评审后返工**
+
+- 起因：rev2 的评审只有一轮、`codex-r1.md` 全文 48 字节（`pass` / 0 findings）。监督方按「逐条举证」重下提示复评
+  （`dispatch/C3B/review-r1.md`），结论 `fail`：1 P0 + 9 P1 + 1 P2 —— 旧 F1/F2 未真修、F3 只修箭头、F4 只修 ARCH 一侧，
+  另有「收据以夹具替换真实根命令」「声明码未实际返回」「属主声明不实」「确认早于最终干跑」。
+- 处置：`reviews/DRW-0014.rev2.review.json` 据实改写为 `fail`（注册事实 seq274 不变，纠错不是新评审），
+  账本 **seq277** 写 `operator.override{scope={DRW-0014, revision:3}}` 后重开 rev3；四轮 codex worker
+  （`dispatch/A1-DRW-0014-rev3/prompt.md`、`prompt-r2..r4.md`）逐条修 R01–R11。
+- 两轮独立评审（astra / high / read-only，逐条举证）：
+  - r1 对首次签字件 `fail`：**2 P0 + 2 P1 + 1 P2** —— 新回滚在回滚目标未登记时仍放行；W-23/W-27/W-28 未走声明的生产入口；
+    **W-15/W-18 的 e2e 是裸 `arch rebuild`，照做会把真实 `arch/REGISTRY.json` 从 2 条写成 17 条**；
+    嵌套字段直接 `set()` 抛 `TypeError`；正文与机器块的文件/模块计数不一致。
+  - 按 F01–F05 返工后重签，r2 `pass-with-notes`、0 findings，并独立核了签字身份、双摘要、51 份逐步输出、
+    逐任务差分（51 步 / 35 wiring / 15 入口 / 48 交付物未增删）、真实根 plan 仍 exit 2 且差异恰好两行、受保护 215 路径字节未变。
+- 顺序型红灯的如实表达（本轮确立的口径）：`@7` 不许把 CLI 命令标 `intent: red`（`E_STEP_RED_NOT_TEST`），
+  所以**机制**进临时根真测试（`tests/drw0014_rev3_probes.py::PlanTest`：已注册 rev2 → `plan --check` 0；换未注册 rev3 → 2 且差异恰好两行），
+  **真实根**的 exit 2 + 两行差异留在 `run/04-plan-diff.out` / `run/plan-baseline.json`，注册后由督导复跑并出
+  `dispatch/A1-DRW-0014-rev3/post-register.md`（`plan --check` = 0）。
+- `T08/C-11` 的次序：`drawing check --stage list` 要评审记录落盘才绿，所以评审前标 `pending: review-not-landed`
+  （`ok:false`，实际 exit 2）；评审落盘后督导复跑记 `run/06-post-review-check.out`（`pass`）。这两次结果不混写。
+- 生产代码改动（有测试钉住）：`arch_impact.check_rollback_record`（新回滚必须先验回滚目标已登记、比较基线可核验，
+  缺则 `E_IMPACT_HOLD`、无快照无事件）、`validate_against_record` 的嵌套类型校验（不再抛 `TypeError`）、
+  `claims.CLAIM_SHAPE_CODE` / `plan.PROGRESS_STALE_CODE` 进 `code_registry` 闭集、`claims check --strict` 基线判据。
+- 全量 **3046 tests OK**（注册后跑；顺带把 `tests/drw0014_rev3_probes.py` 登记进
+  `tests/test_plan_segments.py` 的 `DIRECT_ACCESS_ALLOWLIST`——它在临时根布置初态，不碰仓库账本）。
+- 遗留（owner=supervisor）：
+  - **C3E**：`arch/REGISTRY.json` 是陈旧投影（实存 2 条 rev3/rev4，账本有 17 条 rev3…rev19），最后一次更新在 M4.2；
+    rev3 只主张「可重建」，重建 + 完整性测试单独一轮做。
+  - W-24 可能经 `evaluate_state → level_state → verify_content` 间接解析 ARCH，不能说「完全不可达」；
+    W-11 的 `--bogus` 负例被 W-31 的真断链替代，不是同一条负例 —— 下一版若要恢复 `--bogus/E_USAGE` 需另立负例。
+  - rev2 的两条 `W_ORDER_DECLARED_ONLY`（DRW-0001 rev30）仍未处置，见 C3A 那段。
+- 施工会话产出：`dispatch/A1-DRW-0014-rev3/{prompt.md,prompt-r2..r4.md,receipt.md,report.md,confirm.md,post-register.md,run/,superseded-r1/,review-r1.md,review-r2.md,console*.log}`。

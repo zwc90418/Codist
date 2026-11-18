@@ -1,0 +1,7 @@
+[cmd] python -m unittest tests.test_review_placeholder
+.................
+----------------------------------------------------------------------
+Ran 17 tests in 0.070s
+
+OK
+[exit 0]

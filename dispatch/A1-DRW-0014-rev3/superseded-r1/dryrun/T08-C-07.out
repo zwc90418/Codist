@@ -1,0 +1,3 @@
+[cmd] python -m codist.prd_revision scan
+pass
+[exit 0]

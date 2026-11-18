@@ -1,0 +1,10 @@
+[cmd] python dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_arch_snapshot.SnapshotTest.test_snapshot_must_be_the_registered_content
+test_snapshot_must_be_the_registered_content (tests.test_arch_snapshot.SnapshotTest.test_snapshot_must_be_the_registered_content)
+字节一致但内容 hash 对不上：同样是篡改（不是只比 sha256）。 ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.029s
+
+OK
+[asserted actual] E_ARCH_SNAPSHOT_HASH
+[exit 0]

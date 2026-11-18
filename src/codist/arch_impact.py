@@ -489,6 +489,28 @@ def validate_against_record(record: Mapping[str, Any]) -> list[dict[str, str]]:
         findings.append(finding("E_IMPACT_EVIDENCE", "/evidence/diff",
                                 "证据必须内嵌确定性 diff（机器要能复核候选集）"))
         return findings
+    for section, keys in (("components", ("added", "removed")),
+                          ("modules", ("added", "removed", "relayered")),
+                          ("drawings", ("affected",))):
+        group = diff.get(section)
+        if not isinstance(group, dict):
+            findings.append(finding("E_IMPACT_SHAPE", f"/evidence/diff/{section}",
+                                    "diff 分组必须是对象"))
+            continue
+        for key in keys:
+            values = group.get(key)
+            if key == "relayered":
+                valid = isinstance(values, list) and all(
+                    isinstance(item, dict) and isinstance(item.get("id"), str) for item in values)
+                expected_type = "包含字符串 id 的对象数组"
+            else:
+                valid = isinstance(values, list) and all(isinstance(item, str) for item in values)
+                expected_type = "字符串数组"
+            if not valid:
+                findings.append(finding("E_IMPACT_SHAPE", f"/evidence/diff/{section}/{key}",
+                                        f"{section}.{key} 必须是{expected_type}"))
+    if findings:
+        return findings
     expected = diff_digest(diff)
     if evidence.get("diff_sha256") != expected:
         findings.append(finding(
@@ -517,6 +539,7 @@ def validate_against_record(record: Mapping[str, Any]) -> list[dict[str, str]]:
 def compute_diff(
     root: str | Path, *, arch_id: str, from_rev: int, to_rev: int,
     events: Iterable[Mapping[str, Any]] | None = None,
+    candidate: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any] | None, bool]:
     """按内容重算 diff；任一侧内容拿不到 / 与账本 hash 对不上时返回 ``(None, False)``。
 
@@ -524,16 +547,24 @@ def compute_diff(
     的历史正文（例如物化的 rev3 快照）被改过时，diff 不能"自洽地"重新算出来。
     """
     base_text = arch_snapshot.body_for(root, arch_id, from_rev)
-    head_text = arch_snapshot.body_for(root, arch_id, to_rev)
-    if base_text is None or head_text is None:
+    if base_text is None:
         return None, False
     base_block, base_findings = parse_arch(base_text)
-    head_block, head_findings = parse_arch(head_text)
+    if candidate is None:
+        head_text = arch_snapshot.body_for(root, arch_id, to_rev)
+        if head_text is None:
+            return None, False
+        head_block, head_findings = parse_arch(head_text)
+    else:
+        head_block, head_findings = candidate, []
     if base_block is None or base_findings or head_block is None or head_findings:
         return None, False
     if events is not None:
         registered = registered_arch(events, arch_id)
-        for revision, block in ((from_rev, base_block), (to_rev, head_block)):
+        pinned = [(from_rev, base_block)]
+        if candidate is None:
+            pinned.append((to_rev, head_block))
+        for revision, block in pinned:
             payload = registered.get(revision)
             if payload is None:
                 return None, False
@@ -545,6 +576,7 @@ def compute_diff(
 def verify_content(
     root: str | Path, record: Mapping[str, Any],
     events: Iterable[Mapping[str, Any]] | None = None,
+    *, candidate: dict[str, Any] | None = None,
 ) -> list[dict[str, str]]:
     """记录里的 diff 必须等于按内容重算的值；**拿不到内容就拒**（不猜）。
 
@@ -565,7 +597,8 @@ def verify_content(
     if previous is None:
         return []
     recomputed, available = compute_diff(
-        root, arch_id=arch_id, from_rev=previous, to_rev=arch_rev, events=events
+        root, arch_id=arch_id, from_rev=previous, to_rev=arch_rev, events=events,
+        candidate=candidate,
     )
     if not available or recomputed is None:
         return [finding(
@@ -579,6 +612,40 @@ def verify_content(
             "记录里的 diff 与按内容重算的结果不一致：候选集必须由确定性 diff 得到",
         )]
     return []
+
+
+def check_rollback_record(
+    root: str | Path, block: dict[str, Any], events: list[dict[str, Any]],
+) -> list[dict[str, str]]:
+    """Validate the target, comparison history and prospective pair before committing."""
+    prd = block["prd"]
+    arch_id, revision, target = block["arch_id"], block["revision"], block["rollback_of"]
+    value = pair(prd["id"], prd["rev"], arch_id, revision)
+    history = registered_arch(events, arch_id)
+    if target not in history:
+        return [finding("E_IMPACT_HOLD", "/rollback_of",
+                        f"{pair_key(value)}：回滚目标 {arch_id} rev{target} 未在账本注册")]
+    previous = max(item for item in history if item < revision)
+    for historical in dict.fromkeys((target, previous)):
+        payload = history[historical]
+        problems = arch_snapshot.verify_payload(root, payload)
+        if payload.get("snapshot") is None or problems:
+            detail = "；".join(item["message"] for item in problems) or "注册事件缺快照"
+            return [finding("E_IMPACT_HOLD", "/rollback_of",
+                            f"{pair_key(value)}：无法核验 {arch_id} rev{historical}：{detail}")]
+    record, problems = latest_record(root, value)
+    _, unreadable = load_records_with_problems(root)
+    problems.extend(unreadable)
+    if record is not None and not problems:
+        problems = validate_record(record, value=value)
+        if not problems:
+            problems = (validate_against_record(record)
+                        + verify_content(root, record, events, candidate=block)
+                        + verify_revert(root, record, events))
+        if not problems:
+            return []
+    detail = "；".join(item["message"] for item in problems) or "缺少影响面记录"
+    return [finding("E_IMPACT_HOLD", "/rollback_of", f"{pair_key(value)}：{detail}")]
 
 
 def _previous_registered(

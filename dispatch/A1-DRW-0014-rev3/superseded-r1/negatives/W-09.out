@@ -1,0 +1,3 @@
+[cmd] python -m codist.claims check --strict --claims dispatch/A1-DRW-0014-rev3/run/missing-claims.json
+E_CLAIM_SHAPE: dispatch\A1-DRW-0014-rev3\run\missing-claims.json 不存在；先跑 codist.claims init --write
+[exit 2]

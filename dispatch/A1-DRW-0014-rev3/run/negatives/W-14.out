@@ -1,0 +1,9 @@
+[cmd] python dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_arch_confirmation.ConfirmationTest.test_bad_signer_is_rejected
+test_bad_signer_is_rejected (tests.test_arch_confirmation.ConfirmationTest.test_bad_signer_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK
+[asserted actual] E_ARCH_CONFIRMATION_BY_INVALID
+[exit 0]

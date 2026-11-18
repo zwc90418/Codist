@@ -1,0 +1,14 @@
+[cmd] python -m codist.impact status
+生效点 seq=171
+当前对 PRD-0001.rev33__ARCH-0001.rev19：等级 none
+  affected.components: —
+  affected.modules: —
+  affected.milestones: —
+  affected.drawings: —
+hold=False  记录=arch/impacts/PRD-0001.rev33__ARCH-0001.rev19.json
+  通道① 相对上一对新 PRD + 新 ARCH 均注册且判定非 major：可用（当前对 PRD-0001.rev33__ARCH-0001.rev19 判定 none）
+  通道② PRD 回滚（新 revision + revert_of）：不可用（revert_of=None（该 rev 的语义内容必须等于当前 PRD，且记录本身有效））
+  通道③ 单边再升版（PRD 再升版或 ARCH 回滚）且判定非 major：不可用（PRD rev33 / ARCH rev19 判定 none）
+  通道④ operator 授权的独立任务：可用（1 条未过期授权（只放行授权项，不清除全局 hold））
+  授权 GRANT-M5C-M6-2026-11-12 task=M5C 收口与 M6 首派 scope={'drawings': ['DRW-0016'], 'milestones': ['M5C', 'M6']} 到期=2026-11-30T23:59:59+08:00
+[exit 0]

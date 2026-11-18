@@ -17,6 +17,8 @@
 - ``codist.milestones.CODES``：里程碑校验码（``E_MS_*``）；
 - ``codist.prd_consistency.LEDGER_CODES``：PRD 证据里认的账本码（含 ``E_USAGE``）；
 - ``codist.scope_drift.SCOPE_CODES``：越界码（当前是 ``OTHER_CODES`` 的子集）。
+- ``codist.claims.CLAIM_SHAPE_CODE`` / ``codist.plan.PROGRESS_STALE_CODE``：
+  claims 输入与派生进度漂移的既有 CLI 拒绝码。
 
 不纳入 ``flow_model.BLOCKED_CODES``：那是流程状态阻塞码（``BLOCK_*``），不是
 校验器返回的拒绝码。``ledger_core.ENVELOPE_CODES`` 是 ``OTHER_CODES`` 的子集，
@@ -30,11 +32,13 @@
 from __future__ import annotations
 
 from .closure import InputError
+from .claims import CLAIM_SHAPE_CODE
 from .codes import CODES
 from .drawing_codes import DRAWING_CODES, OTHER_CODES
 from .flow_model import FLOW_CODES
 from .ledger_codes import LEDGER_CODES
 from .milestones import CODES as MILESTONE_CODES
+from .plan import PROGRESS_STALE_CODE
 from .prd_consistency import LEDGER_CODES as PRD_EVIDENCE_LEDGER_CODES
 from .scope_drift import SCOPE_CODES
 from .sources_model import SOURCE_CODES
@@ -52,6 +56,7 @@ KNOWN_REJECT_CODES: frozenset[str] = frozenset(
     | set(MILESTONE_CODES)
     | set(PRD_EVIDENCE_LEDGER_CODES)
     | set(SCOPE_CODES)
+    | {CLAIM_SHAPE_CODE, PROGRESS_STALE_CODE}
 )
 
 

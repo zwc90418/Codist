@@ -159,3 +159,9 @@
 | 5 | **G-5**：C-14 改为 17 条 AC 的目标测试模块一次复跑（exit 0）；全量套件由督导在注册后跑 |
 | 6 | **G-6**：C-16/C-17 两条入口走查已实跑（exit 0）；W-38…W-41 负例已实跑（见上表） |
 
+
+## rev3 干跑索引
+
+- 本节新增，以上 rev2 原文逐字保留。
+- 逐步真实输出和实际退出码见 `dispatch/A1-DRW-0014-rev3/run/dryrun/summary.json`；逐边结果见同目录下 `negatives/summary.json`。两份摘要是结果权威。
+- 评审及真实根计划状态见 `dispatch/A1-DRW-0014-rev3/report.md`，本索引不授予放行。

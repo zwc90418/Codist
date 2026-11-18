@@ -23,6 +23,7 @@ from .plan_model import derive, load_events
 from .plan_render import render
 
 TARGET = Path("docs") / "PROGRESS.md"
+PROGRESS_STALE_CODE = "E_PROGRESS_STALE"
 BOM = b"\xef\xbb\xbf"
 FENCE = "```"
 #: 报告的状态（``--check`` 的判定面）；``code`` 非空即拒绝。
@@ -63,7 +64,7 @@ def _encoding_status(target: Path) -> ProgressStatus | None:
     if FENCE in text:
         return ProgressStatus(
             "FENCE",
-            "E_PROGRESS_STALE",
+            PROGRESS_STALE_CODE,
             f"{TARGET} 里出现了代码围栏；进度报告必须是纯 markdown 表格（不含代码块）",
         )
     return None

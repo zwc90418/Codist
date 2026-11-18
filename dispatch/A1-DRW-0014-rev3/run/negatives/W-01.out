@@ -1,0 +1,9 @@
+[cmd] python dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_arch_snapshot.SnapshotTest.test_missing_snapshot_refuses_to_rebuild
+test_missing_snapshot_refuses_to_rebuild (tests.test_arch_snapshot.SnapshotTest.test_missing_snapshot_refuses_to_rebuild) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.043s
+
+OK
+[asserted actual] E_ARCH_SNAPSHOT_MISSING
+[exit 0]

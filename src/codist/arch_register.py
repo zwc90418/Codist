@@ -19,7 +19,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from . import arch_evidence, arch_layers, arch_model, arch_schema, arch_snapshot
+from . import arch_evidence, arch_impact, arch_layers, arch_model, arch_schema, arch_snapshot
 from .canonical import prd_hash
 from .drawing_codes import is_blocking
 from .ledger_store import Ledger
@@ -387,10 +387,11 @@ def register_file(
     arch_id, revision = block["arch_id"], block["revision"]
     digest = arch_schema.content_digest(block)
     ledger = Ledger(root)
+    events = ledger.verified_events()
     # 同一 (arch_id, revision) 不许改写：内容哈希不同就是"同版本换内容"，要升 revision
     # （回滚也要写成新 revision + rollback_of）。否则快照路径相同，旧事件会被打成哈希不符。
     same_revision = [
-        event for event in ledger.verified_events()
+        event for event in events
         if event.get("type") == "arch.registered"
         and isinstance(event.get("payload"), dict)
         and event["payload"].get("arch_id") == arch_id
@@ -423,6 +424,10 @@ def register_file(
         return {"ok": True, "arch_id": arch_id, "revision": revision, "arch_hash": digest,
                 "snapshot": existing["payload"].get("snapshot"), "event_seq": existing["seq"],
                 "already": True, "findings": findings}
+    if "rollback_of" in block:
+        problems = arch_impact.check_rollback_record(root, block, events)
+        if problems:
+            return {"ok": False, "findings": problems}
     # ① 快照先行：事件是提交点，写入之前必须有一份不可清理的内容。
     snapshot = arch_snapshot.write_snapshot(root, arch_id, revision, text)
 

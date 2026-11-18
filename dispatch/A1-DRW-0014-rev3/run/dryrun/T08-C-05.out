@@ -1,0 +1,7 @@
+[cmd] python -m unittest tests.drw0014_rev3_probes.PlanTest.test_rev2_registered_then_rev3_draft
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.030s
+
+OK
+[exit 0]

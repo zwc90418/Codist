@@ -1,0 +1,7 @@
+[cmd] python -m unittest tests.test_arch_rollback
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.451s
+
+OK
+[exit 0]

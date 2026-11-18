@@ -1,0 +1,7 @@
+[cmd] python -m unittest tests.test_arch_impact_diff
+................
+----------------------------------------------------------------------
+Ran 16 tests in 0.195s
+
+OK
+[exit 0]

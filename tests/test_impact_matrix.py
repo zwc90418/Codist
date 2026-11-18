@@ -1,8 +1,7 @@
 """REQ-101 / AC-125：三档 × 四通道 × 四制品类型的矩阵；每个新码都带可执行 fix。
 
 矩阵的行是「影响面等级」，列是「解除通道」，格子里放两个会被阻塞的制品注册
-（里程碑确认 / 图纸注册/升版）；PRD 与 ARCH 自身的注册不受下游阻塞影响，是这一维的
-另外两类制品（机器可验的事实：``arch_impact.POINTS`` 里没有 prd/arch 点位）。
+（里程碑确认 / 图纸注册/升版）；同格另在两个独立根上调用 PRD、ARCH 真注册并核对事件。
 """
 
 from __future__ import annotations
@@ -13,10 +12,16 @@ import unittest
 from pathlib import Path
 from typing import Any
 
-from codist import arch_impact
+from codist import arch_impact, arch_register
+from codist.arch_schema import content_digest
+from codist.canonical import prd_hash
 from codist.drawing_codes import DRAWING_CODES
 
 from tests import design_chain_support as support
+from tests.test_prd_registration import (
+    ONE_ANCHOR_BASELINE, ONE_ANCHOR_COVERAGE, RegistrationRoot, prd_block,
+)
+from tests.support import sample_markdown
 
 NONE, MINOR, MAJOR = "none", "minor", "major"
 AFFECTED = {"components": [], "modules": ["arch_impact"],
@@ -29,19 +34,19 @@ class Fixture:
     def __init__(self, level: str, channel: str) -> None:
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
-        support.write_prd_history(self.root, revisions=(19,))
+        self.prd = support.write_prd_history(self.root, revisions=(19,))
         support.append_arch(self.root, support.arch_block(revision=4))
         support.write_impact(self.root, level=level, arch_rev=4, affected=AFFECTED)
         if channel == "①":
-            support.write_prd_history(self.root, revisions=(19, 20))
+            self.prd = support.write_prd_history(self.root, revisions=(19, 20))
             support.append_arch(self.root, support.arch_block(revision=5))
             support.write_impact(self.root, level=NONE, prd_rev=20, arch_rev=5)
         elif channel == "②":
-            support.write_prd_history(self.root, revisions=(19, 20))
+            self.prd = support.write_prd_history(self.root, revisions=(19, 20))
             support.write_impact(self.root, level=NONE, prd_rev=20, arch_rev=4,
                                  revert_of=19)
         elif channel == "③":
-            support.write_prd_history(self.root, revisions=(19, 20))
+            self.prd = support.write_prd_history(self.root, revisions=(19, 20))
             support.write_impact(self.root, level=NONE, prd_rev=20, arch_rev=4)
         elif channel == "④":
             support.write_grant(self.root, drawings=["DRW-0009"], milestones=[])
@@ -107,6 +112,55 @@ class MatrixTest(unittest.TestCase):
                           "dispatch_request", "milestone_close"})
         self.assertNotIn("prd_register", arch_impact.POINTS)
         self.assertNotIn("arch_register", arch_impact.POINTS)
+
+    def test_real_prd_and_arch_registration_in_every_cell(self) -> None:
+        for (level, channel), expected in EXPECTED.items():
+            for artifact in ("prd", "arch"):
+                with self.subTest(level=level, channel=channel, artifact=artifact):
+                    fixture = Fixture(level, channel)
+                    try:
+                        self.assertEqual((fixture.milestone_blocked(), fixture.drawing_blocked()),
+                                         expected)
+                        before = support.events(fixture.root)
+                        digest = prd_hash(fixture.prd)
+                        pin = {"id": "PRD-0001", "rev": fixture.prd["revision"], "hash": digest}
+                        registry = {"schema": "codist/prd-registry@1", "entries": [{
+                            "prd_id": pin["id"], "revision": pin["rev"], "prd_hash": digest,
+                        }]}
+                        (fixture.root / "prd/REGISTRY.json").write_text(
+                            json.dumps(registry), encoding="utf-8")
+                        if artifact == "prd":
+                            revision = pin["rev"] + 1
+                            repo = RegistrationRoot(fixture.root)
+                            repo.write_discussion(titles=["背景"], coverage=ONE_ANCHOR_COVERAGE)
+                            repo.write_baseline(ONE_ANCHOR_BASELINE)
+                            candidate = prd_block(revision=revision)
+                            path = fixture.root / "prd-candidate.md"
+                            path.write_text(sample_markdown(candidate), encoding="utf-8")
+                            digest = prd_hash(candidate)
+                            support.write_placeholder(fixture.root, kind="prd",
+                                                      artifact_id="PRD-0001", revision=revision,
+                                                      digest=digest)
+                            result = repo.register(path)
+                        else:
+                            revision = 6
+                            candidate = support.arch_block(revision=revision, prd=pin)
+                            path = fixture.root / "ARCH-0001.md"
+                            path.write_text(support.arch_markdown(candidate), encoding="utf-8")
+                            digest = content_digest(candidate)
+                            support.write_placeholder(fixture.root, kind="arch",
+                                                      artifact_id="ARCH-0001", revision=revision,
+                                                      digest=digest)
+                            result = arch_register.register_file(path, fixture.root)
+                        self.assertTrue(result["ok"], result)
+                        self.assertFalse(result["already"], result)
+                        after = support.events(fixture.root)
+                        self.assertEqual(after[:-1], before)
+                        self.assertEqual(after[-1]["type"], f"{artifact}.registered")
+                        self.assertEqual(after[-1]["payload"]["revision"], revision)
+                        self.assertEqual(after[-1]["payload"][f"{artifact}_hash"], digest)
+                    finally:
+                        fixture.close()
 
     def test_four_artifact_types_each_have_a_contract(self) -> None:
         """四类制品的注册面各有一份契约/门：PRD/ARCH 走自身门，里程碑/图纸走 hold。"""

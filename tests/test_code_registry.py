@@ -117,6 +117,8 @@ class KnownRejectCodesUnionTest(unittest.TestCase):
     def test_lookup_helper(self) -> None:
         self.assertTrue(is_known_reject_code("E_SEGMENT_TAMPERED"))
         self.assertTrue(is_known_reject_code("E_FIELD_MISSING"))
+        self.assertTrue(is_known_reject_code("E_CLAIM_SHAPE"))
+        self.assertTrue(is_known_reject_code("E_PROGRESS_STALE"))
         self.assertFalse(is_known_reject_code("E_NOT_A_REAL_CODE"))
         self.assertFalse(is_known_reject_code(""))
 

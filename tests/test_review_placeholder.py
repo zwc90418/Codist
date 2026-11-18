@@ -10,9 +10,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from codist import note, review_placeholder
+from codist import note, prd, review_placeholder
 
 from tests import design_chain_support as support
+from tests.test_prd_registration import RegistrationRoot, prd_block
 
 ARTIFACT = {"kind": "arch", "id": "ARCH-0001", "rev": 4, "hash": "a" * 64}
 
@@ -159,6 +160,41 @@ class RegisterGateTest(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("{not json", encoding="utf-8")
         self.assertIn("E_PLACEHOLDER_SHAPE", codes(self.require()))
+
+
+class PrdRegisterGateTest(unittest.TestCase):
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        support.append_arch(self.root, support.arch_block(revision=4))
+        self.path = RegistrationRoot(self.root).write_prd(prd_block())
+
+    def assert_prd_registration_refused(self, expected_code: str) -> None:
+        before = support.events(self.root)
+        stdout = io.StringIO()
+        with contextlib.redirect_stdout(stdout):
+            exit_code = prd.main(["register", str(self.path), "--root", str(self.root)])
+        self.assertEqual(exit_code, 2)
+        self.assertEqual(codes(json.loads(stdout.getvalue())), [expected_code])
+        self.assertEqual(support.events(self.root), before, "不得新增 prd.registered")
+
+    def test_prd_register_refuses_missing_review(self) -> None:
+        self.assert_prd_registration_refused("E_PLACEHOLDER_MISSING")
+
+    def test_prd_register_refuses_stale_review(self) -> None:
+        path = review_placeholder.review_path(self.root, "PRD-0001", 1)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({
+            "schema": "codist/prd-review@1",
+            "artifact": {"kind": "prd", "id": "PRD-0001", "rev": 1, "hash": "b" * 64},
+            "conclusion": "pass",
+            "reviewer": {"id": "offline-reviewer", "role": "independent-reviewer",
+                         "independence_declared": True},
+            "at": support.FIXED_AT,
+            "scope": {"requirements": ["REQ-01"], "acceptance": ["AC-01"]},
+        }), encoding="utf-8")
+        self.assert_prd_registration_refused("E_REVIEW_RECORD_STALE")
 
 
 class PromptAndWakeTest(unittest.TestCase):

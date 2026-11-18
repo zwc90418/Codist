@@ -1,0 +1,7 @@
+[cmd] python -m unittest tests.test_arch_impact_gate
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.622s
+
+OK
+[exit 0]

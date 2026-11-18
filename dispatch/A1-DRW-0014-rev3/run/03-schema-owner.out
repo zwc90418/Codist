@@ -1,0 +1,7 @@
+[cmd] python -m unittest tests.test_drawing_schema tests.test_ownership tests.test_code_registry
+..................................................
+----------------------------------------------------------------------
+Ran 50 tests in 0.265s
+
+OK
+[exit 0]

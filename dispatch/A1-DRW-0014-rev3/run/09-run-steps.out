@@ -1,0 +1,3 @@
+[cmd] python dispatch/A1-DRW-0014-rev3/run/run_steps.py --pending T08-C-11
+total=51 failed=0 [] pending=['T08-C-11']
+[exit 0]

@@ -1,0 +1,242 @@
+[cmd] python -m unittest tests.drw0014_rev3_probes.Evidence.test_claims_baseline
+[cli] python -m codist.claims check --strict
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#01#c01: kind None 与切分器给出的 'sentence' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#01#c01: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#01#c01: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#01#c02: kind None 与切分器给出的 'bullet' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#01#c02: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#01#c02: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#01#c03: kind None 与切分器给出的 'bullet' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#01#c03: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#01#c03: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#01#c04: kind None 与切分器给出的 'bullet' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#01#c04: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#01#c04: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#01#c05: kind None 与切分器给出的 'bullet' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#01#c05: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#01#c05: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#02#c01: kind None 与切分器给出的 'heading' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#02#c01: 节正文摘要缺失或漂移；标题条款必须同时绑定整节正文
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#02#c01: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#02#c01: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#03#c01: kind None 与切分器给出的 'table_header' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#03#c01: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#03#c01: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#03#c02: kind None 与切分器给出的 'table_row' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#03#c02: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#03#c02: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#03#c03: kind None 与切分器给出的 'table_row' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#03#c03: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#03#c03: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#03#c04: kind None 与切分器给出的 'table_row' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#03#c04: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#03#c04: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#03#c05: kind None 与切分器给出的 'table_row' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#03#c05: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#03#c05: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#03#c06: kind None 与切分器给出的 'sentence' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#03#c06: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#03#c06: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#04#c01: kind None 与切分器给出的 'sentence' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#04#c01: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#04#c01: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#04#c02: kind None 与切分器给出的 'sentence' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#04#c02: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#04#c02: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#05#c01: kind None 与切分器给出的 'table_header' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#05#c01: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#05#c01: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#05#c02: kind None 与切分器给出的 'table_row' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#05#c02: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#05#c02: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#05#c03: kind None 与切分器给出的 'table_row' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#05#c03: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#05#c03: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#05#c04: kind None 与切分器给出的 'table_row' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#05#c04: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#05#c04: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#05#c05: kind None 与切分器给出的 'table_row' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#05#c05: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#05#c05: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#05#c06: kind None 与切分器给出的 'sentence' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#05#c06: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#05#c06: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#06#c01: kind None 与切分器给出的 'sentence' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#06#c01: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#06#c01: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#07#c01: kind None 与切分器给出的 'sentence' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#07#c01: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#07#c01: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#07#c02: kind None 与切分器给出的 'sentence' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#07#c02: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#07#c02: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#07#c03: kind None 与切分器给出的 'sentence' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#07#c03: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#07#c03: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#08#c01: kind None 与切分器给出的 'heading' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#08#c01: 节正文摘要缺失或漂移；标题条款必须同时绑定整节正文
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#08#c01: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#08#c01: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#09#c01: kind None 与切分器给出的 'heading' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#09#c01: 节正文摘要缺失或漂移；标题条款必须同时绑定整节正文
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#09#c01: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#09#c01: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#10#c01: kind None 与切分器给出的 'heading' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#10#c01: 节正文摘要缺失或漂移；标题条款必须同时绑定整节正文
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#10#c01: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#10#c01: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#11#c01: kind None 与切分器给出的 'heading' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#11#c01: 节正文摘要缺失或漂移；标题条款必须同时绑定整节正文
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#11#c01: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#11#c01: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#12#c01: kind None 与切分器给出的 'heading' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#12#c01: 节正文摘要缺失或漂移；标题条款必须同时绑定整节正文
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#12#c01: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#12#c01: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#13#c01: kind None 与切分器给出的 'sentence' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#13#c01: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#13#c01: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#14#c01: kind None 与切分器给出的 'sentence' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#14#c01: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#14#c01: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_SHAPE codist/2026-11-15-m7-worker#15#c01: kind None 与切分器给出的 'heading' 不一致
+  fix: claims.json 必须是 {schema, claims:{条款 id: 判定对象}}；按 codist.claims init 的形状修
+E_CLAIM_STALE codist/2026-11-15-m7-worker#15#c01: 节正文摘要缺失或漂移；标题条款必须同时绑定整节正文
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#15#c01: 条款全文摘要缺失或漂移；续行改动必须使旧判定作废
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_CLAIM_STALE codist/2026-11-15-m7-worker#15#c01: 整节正文摘要缺失或漂移；未切分成条款的段落/代码改动也必须重判
+  fix: 条款正文变了（摘要对不上）：确认内容后重新判定该条款
+E_REQ_NO_CLAIM REQ-140: REQ-140 没有被任何 prd 条款认领；strict 不接受原子节豁免 （source_refs=['codist/2026-11-15-m7-worker#03']）
+  fix: 该 REQ 没有被任何条款认领：给它的来源条款写 prd 判定，或把该节登记为原子节
+E_REQ_NO_CLAIM REQ-141: REQ-141 没有被任何 prd 条款认领；strict 不接受原子节豁免 （source_refs=['codist/2026-11-15-m7-worker#04']）
+  fix: 该 REQ 没有被任何条款认领：给它的来源条款写 prd 判定，或把该节登记为原子节
+E_REQ_NO_CLAIM REQ-142: REQ-142 没有被任何 prd 条款认领；strict 不接受原子节豁免 （source_refs=['codist/2026-11-15-m7-worker#05']）
+  fix: 该 REQ 没有被任何条款认领：给它的来源条款写 prd 判定，或把该节登记为原子节
+E_REQ_NO_CLAIM REQ-143: REQ-143 没有被任何 prd 条款认领；strict 不接受原子节豁免 （source_refs=['codist/2026-11-15-m7-worker#06']）
+  fix: 该 REQ 没有被任何条款认领：给它的来源条款写 prd 判定，或把该节登记为原子节
+E_REQ_NO_CLAIM REQ-144: REQ-144 没有被任何 prd 条款认领；strict 不接受原子节豁免 （source_refs=['codist/2026-11-15-m7-worker#07']）
+  fix: 该 REQ 没有被任何条款认领：给它的来源条款写 prd 判定，或把该节登记为原子节
+E_REQ_NO_CLAIM REQ-145: REQ-145 没有被任何 prd 条款认领；strict 不接受原子节豁免 （source_refs=['codist/2026-11-15-m7-worker#08']）
+  fix: 该 REQ 没有被任何条款认领：给它的来源条款写 prd 判定，或把该节登记为原子节
+E_REQ_NO_CLAIM REQ-146: REQ-146 没有被任何 prd 条款认领；strict 不接受原子节豁免 （source_refs=['codist/2026-11-15-m7-worker#09']）
+  fix: 该 REQ 没有被任何条款认领：给它的来源条款写 prd 判定，或把该节登记为原子节
+E_REQ_NO_CLAIM REQ-147: REQ-147 没有被任何 prd 条款认领；strict 不接受原子节豁免 （source_refs=['codist/2026-11-15-m7-worker#10']）
+  fix: 该 REQ 没有被任何条款认领：给它的来源条款写 prd 判定，或把该节登记为原子节
+E_REQ_NO_CLAIM REQ-148: REQ-148 没有被任何 prd 条款认领；strict 不接受原子节豁免 （source_refs=['codist/2026-11-15-m7-worker#11']）
+  fix: 该 REQ 没有被任何条款认领：给它的来源条款写 prd 判定，或把该节登记为原子节
+E_REQ_NO_CLAIM REQ-149: REQ-149 没有被任何 prd 条款认领；strict 不接受原子节豁免 （source_refs=['codist/2026-11-15-m7-worker#12']）
+  fix: 该 REQ 没有被任何条款认领：给它的来源条款写 prd 判定，或把该节登记为原子节
+E_REQ_NO_CLAIM REQ-150: REQ-150 没有被任何 prd 条款认领；strict 不接受原子节豁免 （source_refs=['codist/2026-11-15-m7-worker#14']）
+  fix: 该 REQ 没有被任何条款认领：给它的来源条款写 prd 判定，或把该节登记为原子节
+E_REQ_NO_CLAIM REQ-151: REQ-151 没有被任何 prd 条款认领；strict 不接受原子节豁免 （source_refs=['codist/2026-11-15-m7-worker#15', 'codist/2026-11-15-m7-worker#12']）
+  fix: 该 REQ 没有被任何条款认领：给它的来源条款写 prd 判定，或把该节登记为原子节
+E_REQ_NO_CLAIM REQ-152: REQ-152 没有被任何 prd 条款认领；strict 不接受原子节豁免 （source_refs=['codist/2026-11-15-m7-worker#13', 'codist/2026-11-15-m7-worker#01']）
+  fix: 该 REQ 没有被任何条款认领：给它的来源条款写 prd 判定，或把该节登记为原子节
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.190s
+
+OK
+[cli exit 2]
+claims baseline: exit=2 codes=['E_CLAIM_SHAPE', 'E_CLAIM_STALE', 'E_REQ_NO_CLAIM'] rows=116
+[exit 0]

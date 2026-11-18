@@ -10,6 +10,8 @@ from pathlib import Path
 
 from . import claims_check, claims_store, prd_parse
 
+CLAIM_SHAPE_CODE = "E_CLAIM_SHAPE"
+
 #: ``--reset`` 的操作员确认：仓库既有的 ``operator@<时间或决定号>:<理由>`` 形式。
 #: 时间/决定号部分不含冒号与空白；理由部分非空（允许其后出现冒号，例如时间戳里的冒号）。
 OPERATOR_CONFIRM = re.compile(r"^operator@[^:\s]+:\S.*$")
@@ -159,12 +161,12 @@ def main(argv: list[str] | None = None) -> int:
         return 3
     claims_path = Path(args.claims)
     if not claims_path.is_file():
-        print(f"E_CLAIM_SHAPE: {claims_path} 不存在；先跑 codist.claims init --write")
+        print(f"{CLAIM_SHAPE_CODE}: {claims_path} 不存在；先跑 codist.claims init --write")
         return 2
     try:
         data = claims_store.load(claims_path)
     except (OSError, UnicodeDecodeError, ValueError) as exc:
-        print(f"E_CLAIM_SHAPE: claims.json 不可用：{exc}")
+        print(f"{CLAIM_SHAPE_CODE}: claims.json 不可用：{exc}")
         return 2
     if args.project:
         directory = Path(args.project)

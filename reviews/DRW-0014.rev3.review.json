@@ -1,0 +1,137 @@
+{
+  "at": "2026-11-18T16:46:00+08:00",
+  "brief": "rev3 返工的两轮独立评审（codex gpt-6.2-astra / high / read-only，逐条举证）。r1 对首次签字件结论 fail：2 P0 + 2 P1 + 1 P2 —— F01 新回滚在回滚目标未登记时仍放行、F02 W-23/W-27/W-28 未走声明的生产入口、F03 W-15/W-18 的 e2e 是裸 arch rebuild 会真写索引、F04 嵌套字段直接 set() 抛 TypeError、F05 正文与机器块不一致。按 F01–F05 返工后重签，r2 结论 pass-with-notes、0 findings：五条逐条判「修好」，并独立核了签字身份、两份摘要与 51 份逐步输出、逐任务差分（51 步 / 35 条 wiring / 15 入口 / 48 交付物未增删）、真实根 plan 仍 exit 2 且差异恰好两行、受保护 215 个路径字节未变。r2 明确不把 T08/C-11（待评审落盘后复跑）与注册后真实根 plan 判绿，两者由督导分别出收据。notes 保留：W-24 可能经 evaluate_state 间接解析 ARCH，不能说完全不可达；W-11 的 --bogus 负例由 W-31 的真断链替代，不是同一条负例；26 步 expect 只观察 exit 0。",
+  "conclusion": "pass-with-notes",
+  "coverage": {
+    "ac_refs": [
+      "AC-91",
+      "AC-110",
+      "AC-111",
+      "AC-112",
+      "AC-113",
+      "AC-114",
+      "AC-115",
+      "AC-116",
+      "AC-117",
+      "AC-118",
+      "AC-119",
+      "AC-120",
+      "AC-121",
+      "AC-122",
+      "AC-123",
+      "AC-124",
+      "AC-125"
+    ],
+    "anchors": [
+      "codist/2026-11-01-m2-executability#11",
+      "codist/2026-11-05-architecture-milestones#02",
+      "codist/2026-11-05-architecture-milestones#03",
+      "codist/2026-11-05-architecture-milestones#04",
+      "codist/2026-11-05-architecture-milestones#05",
+      "codist/2026-11-05-architecture-milestones#06",
+      "codist/2026-11-05-architecture-milestones#07",
+      "codist/2026-11-05-architecture-milestones#08",
+      "codist/2026-11-05-architecture-milestones#09",
+      "codist/2026-11-05-architecture-milestones#10",
+      "codist/2026-11-05-architecture-milestones#11",
+      "codist/2026-11-05-architecture-milestones#12",
+      "codist/2026-11-05-architecture-milestones#13",
+      "codist/2026-11-05-architecture-milestones#14"
+    ],
+    "req_refs": [
+      "REQ-72",
+      "REQ-91",
+      "REQ-92",
+      "REQ-93",
+      "REQ-94",
+      "REQ-95",
+      "REQ-96",
+      "REQ-97",
+      "REQ-98",
+      "REQ-99",
+      "REQ-100",
+      "REQ-101"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06",
+      "T07",
+      "T08"
+    ]
+  },
+  "exits": [
+    {
+      "cmd": "Get-Content -Raw dispatch/A1-DRW-0014-rev3/review-task.md | codex exec --skip-git-repo-check -m gpt-6.2-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0014-rev3/review-r1.md -",
+      "conclusion": "fail",
+      "exit": 0,
+      "report": "dispatch/A1-DRW-0014-rev3/review-r1.md"
+    },
+    {
+      "cmd": "Get-Content -Raw dispatch/A1-DRW-0014-rev3/review-task-r2.md | codex exec --skip-git-repo-check -m gpt-6.2-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0014-rev3/review-r2.md -",
+      "conclusion": "pass-with-notes",
+      "exit": 0,
+      "report": "dispatch/A1-DRW-0014-rev3/review-r2.md"
+    }
+  ],
+  "findings": [],
+  "input": {
+    "artifact": {
+      "bytes_len": 130335,
+      "id": "DRW-0014",
+      "kind": "drawing",
+      "label": "M4 设计链架构门与评审占位（追溯合同）",
+      "path": "drawings/DRW-0014.md",
+      "rev": 3,
+      "sha256": "8eaee14e7eb74aa99ac5428b7f1a70a8b7aa2da236591fecb7c0620bb16dfd52"
+    },
+    "materials": {
+      "arch/ARCH-0001.rev19.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "dispatch/A1-DRW-0014-rev3/DRW-0014.rev2.md": "55e297855b4df34b72eed2a45cd1cdf1d91b4b59ac472d3a1bb279ee772ef267",
+      "dispatch/A1-DRW-0014-rev3/confirm.md": "bf47194e4270f7945b17f36ff769f2df2f1617fbfb5c60ab0889e4912e9550a7",
+      "dispatch/A1-DRW-0014-rev3/receipt.md": "60c928abd01854e986ccb738adb12888ed31b74b7e71737cc65a01af28f6c097",
+      "dispatch/A1-DRW-0014-rev3/report.md": "ada3dd09df9c2492157445d3773f47fdf22feb12a82011afb6b67339377d1eba",
+      "dispatch/A1-DRW-0014-rev3/review-r1.md": "d250a342390ba48e3c7b1a8e91d4ace9cc1ff2e7f0b6d1a2932c2712bbb79f27",
+      "dispatch/A1-DRW-0014-rev3/review-r2.md": "0c9d732b7a16594713f60c088f9c83a1051521d5c45e442e4ac2a3286291ce51",
+      "dispatch/A1-DRW-0014-rev3/review-task-r2.md": "b7fcb88c7421e87af9a34004bcd6e81ae106c2a15c5ab86c5d8c7c2a7a852fe5",
+      "dispatch/A1-DRW-0014-rev3/review-task.md": "92ab002fcdf99b745da8f5e318ceeadcf40c48c6a6f2afac2743d4d2caedb69d",
+      "dispatch/A1-DRW-0014-rev3/run/claims-baseline.json": "60352463f66654ff86a5556c9d5f2948d4c4b32b0b6e69b889c16814ecc38d07",
+      "dispatch/A1-DRW-0014-rev3/run/dryrun/summary.json": "f42437feb3a661d86c6588f3588d454da95ec3a81d6f96058c5d15174ac9cfe8",
+      "dispatch/A1-DRW-0014-rev3/run/negatives/summary.json": "9901b074e43f9ad24c63fa89d59f72f48af847c20110c877f0ad9f083a338761",
+      "dispatch/A1-DRW-0014-rev3/run/plan-baseline.json": "3eff566bd6fb7adcc63b103392e73c7ba5464584a01eb2e02ae31a7ed3cae22b",
+      "dispatch/A1-DRW-0014-rev3/superseded-r1/DRW-0014.rev3-signed.md": "36f53c76bd11d6df0fe1b02d46f8f525891e0cecb9d18cd56a4fcb9611a8cd80",
+      "dispatch/A1-DRW-0014-rev3/superseded-r1/confirm-signed.md": "09563129578c01e7eeec5557121f35aeba61daf9b644767036bbae332018f9ea",
+      "dispatch/C3B/review-r1.md": "134b921f3a1de07a780ca859cec1abafcb4533bf749c81b287e2ac429b3ad1d4",
+      "drawings/DRW-0014.md": "8eaee14e7eb74aa99ac5428b7f1a70a8b7aa2da236591fecb7c0620bb16dfd52",
+      "prd/PRD-0001.md": "ea7a8fc25d0b3092e3106545f5501ebc1e5350d50a3ae52ee5156951bc458532",
+      "prd/PRD-0001.rev33.json": "3a9682d7cdc87bf04bf167654e00c73ba6fe6d5d944a0bc66ee2dfc55481f62c"
+    },
+    "pins": [
+      {
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 33
+      },
+      {
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 19
+      }
+    ],
+    "rubric": "codist/review-rubric@1"
+  },
+  "mode": "delta",
+  "reviewer": {
+    "by": "codex-gpt-6.2-astra",
+    "independence_declared": true,
+    "role": "独立评审"
+  },
+  "schema": "codist/review@2",
+  "stage": "已出图未开工",
+  "type": "drawing"
+}

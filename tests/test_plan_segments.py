@@ -41,6 +41,9 @@ DIRECT_ACCESS_ALLOWLIST = frozenset({
     "tests/test_plan_segments.py",
     "tests/test_prd_register.py",
     "tests/test_watermark.py",
+    # DRW-0014 rev3 的 PlanTest 在临时根里布置初态（已注册 rev2 + 未注册 rev3 草稿），
+    # 直接写该根的 ledger/current.jsonl；不触碰仓库账本。
+    "tests/drw0014_rev3_probes.py",
 })
 # 存量展示文案只按完整行放行；在这两个模块新增直读代码仍会失败。
 DISPLAY_REFERENCES = {

@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from codist import arch_register, arch_schema
+from codist import arch_impact, arch_register, arch_schema
 from codist.drawing_arch_pin import check_arch_pin
 from codist.ledger_core import EVENT_TYPES
 
@@ -52,13 +52,116 @@ class RollbackShapeTest(unittest.TestCase):
         block.pop("confirmation")
         self.assertIn("E_ARCH_CONFIRMATION_MISSING", codes(arch_schema.validate(block)))
 
+    def assert_rollback_rejected(self, root: Path, path: Path, detail: str) -> None:
+        before = support.events(root)
+        result = arch_register.register_file(path, root, require_review_record=False)
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(codes(result["findings"]), ["E_IMPACT_HOLD"])
+        self.assertIn(detail, result["findings"][0]["message"])
+        self.assertEqual(support.events(root), before)
+        self.assertFalse((root / "arch/ARCH-0001.rev4.md").exists())
+
+    def test_first_registration_cannot_be_a_rollback_without_a_target(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            support.write_prd_registry(root)
+            support.append_prd(root)
+            path = root / "ARCH-0001.md"
+            candidate = rollback_block()
+            base = support.arch_block(revision=3)
+            path.write_text(support.arch_markdown(candidate), encoding="utf-8")
+            support.write_impact(root, arch_rev=4, diff=arch_impact.diff_blocks(base, candidate))
+            self.assert_rollback_rejected(root, path, "rev3 未在账本注册")
+
+            support.append_arch(root, base)
+            before = support.events(root)
+            result = arch_register.register_file(path, root, require_review_record=False)
+            self.assertTrue(result["ok"], result)
+            self.assertFalse(result.get("already", False))
+            after = support.events(root)
+            self.assertEqual(after[:-1], before)
+            self.assertEqual(after[-1]["type"], "arch.registered")
+            self.assertEqual(after[-1]["payload"]["rollback_of"], 3)
+            self.assertTrue((root / "arch/ARCH-0001.rev4.md").is_file())
+
+            (root / "arch/ARCH-0001.rev3.md").unlink()
+            replay = arch_register.register_file(path, root, require_review_record=False)
+            self.assertTrue(replay["ok"] and replay["already"], replay)
+            self.assertEqual(replay["event_seq"], result["event_seq"])
+            self.assertEqual(support.events(root), after)
+
+    def test_new_rollback_checks_target_and_comparison_snapshots(self) -> None:
+        for case, detail in (("unregistered target", "rev2 未在账本注册"),
+                             ("missing target snapshot", "无法核验 ARCH-0001 rev2"),
+                             ("corrupt target snapshot", "无法核验 ARCH-0001 rev2"),
+                             ("missing comparison snapshot", "无法核验 ARCH-0001 rev3")):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                support.write_prd_registry(root)
+                target = support.arch_block(revision=2)
+                base = support.arch_block(revision=3)
+                target_path = root / "arch/ARCH-0001.rev2.md"
+                if case != "unregistered target":
+                    support.append_arch(root, target)
+                support.append_arch(root, base)
+                if case == "unregistered target":
+                    target_path.write_text(support.arch_markdown(target), encoding="utf-8")
+                elif case == "missing target snapshot":
+                    target_path.unlink()
+                elif case == "corrupt target snapshot":
+                    target_path.write_text("corrupt snapshot", encoding="utf-8")
+                else:
+                    (root / "arch/ARCH-0001.rev3.md").unlink()
+                candidate = rollback_block(rollback_of=2)
+                path = root / "ARCH-0001.md"
+                path.write_text(support.arch_markdown(candidate), encoding="utf-8")
+                support.write_impact(root, arch_rev=4, diff=arch_impact.diff_blocks(base, candidate))
+                self.assert_rollback_rejected(root, path, detail)
+
+    def test_new_rollback_rejects_an_object_in_a_diff_string_list(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            support.write_prd_registry(root)
+            base = support.arch_block(revision=3)
+            support.append_arch(root, base)
+            path = root / "ARCH-0001.md"
+            candidate = rollback_block()
+            path.write_text(support.arch_markdown(candidate), encoding="utf-8")
+            diff = arch_impact.diff_blocks(base, candidate)
+            diff["components"]["added"] = [{"id": "review"}]
+            support.write_impact(root, arch_rev=4, diff=diff)
+            self.assert_rollback_rejected(root, path, "components.added 必须是字符串数组")
+
     def test_rollback_registers_as_a_new_revision(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             support.write_prd_registry(root)
-            first = support.append_arch(root, support.arch_block(revision=3))
+            base = support.arch_block(revision=3)
+            first = support.append_arch(root, base)
             path = root / "ARCH-0001.md"
-            path.write_text(support.arch_markdown(rollback_block()), encoding="utf-8")
+            candidate = rollback_block()
+            path.write_text(support.arch_markdown(candidate), encoding="utf-8")
+            before = support.events(root)
+            for bad_pair in (None, 3, 4):
+                with self.subTest(bad_pair=bad_pair):
+                    if bad_pair is not None:
+                        support.write_impact(root, arch_rev=bad_pair,
+                                             diff=support.empty_diff(2, bad_pair))
+                    rejected = arch_register.register_file(path, root, require_review_record=False)
+                    self.assertFalse(rejected["ok"], rejected)
+                    self.assertEqual(set(codes(rejected["findings"])), {"E_IMPACT_HOLD"})
+                    self.assertEqual(support.events(root), before)
+                    self.assertFalse((root / "arch/ARCH-0001.rev4.md").exists())
+            support.write_impact(root, arch_rev=4, revision=2,
+                                 diff=arch_impact.diff_blocks(base, candidate))
+            unsigned = dict(candidate)
+            unsigned.pop("confirmation")
+            path.write_text(support.arch_markdown(unsigned), encoding="utf-8")
+            rejected = arch_register.register_file(path, root, require_review_record=False)
+            self.assertFalse(rejected["ok"], rejected)
+            self.assertIn("E_ARCH_CONFIRMATION_MISSING", codes(rejected["findings"]))
+            self.assertEqual(support.events(root), before)
+            path.write_text(support.arch_markdown(candidate), encoding="utf-8")
             result = arch_register.register_file(path, root, require_review_record=False)
             self.assertTrue(result["ok"], result)
             events = [e for e in support.events(root) if e["type"] == "arch.registered"]

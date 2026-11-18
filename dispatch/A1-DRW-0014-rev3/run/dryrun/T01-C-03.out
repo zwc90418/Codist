@@ -1,0 +1,7 @@
+[cmd] python -m unittest tests.test_arch_snapshot
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.302s
+
+OK
+[exit 0]
