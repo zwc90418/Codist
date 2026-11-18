@@ -1,4 +1,14 @@
-# DRW-0008 rev5：阻塞
+# DRW-0008 rev5：第二轮阻塞
+
+`propose(repair)`：先补 REQ-85 / AC-104.4 的源码越层增量门，再继续 `@7` 迁移。seq281 授权升版，不授权本 worker 修改生产代码，也不豁免此分句。图纸与原 dry-run 保持原样。
+
+- 规则：`prd/PRD-0001.md:2963` 要求「allowlist 外新增违反拒」。`arch/ARCH-0001.md:348` 禁止 domain → cli；`arch/ARCH-0001.md:2451` 的 `G-ARCH-LAYER-SCAN`（`supervisor` / `M3`）明确说明现门只拦候选自报项，不比对真实源码越层。
+- 入口：`src/codist/arch_register.py:219` 是 `check` / `register` 共享语义门，`:232` 仅在 `violations` 非空时报 `E_ARCH_RATCHET_NEW`。`src/codist/arch_layers.py:142` 只校验自报项形状。`src/codist/arch_clock.py:110` 的时钟允许清单不是层依赖允许清单。
+- 实测：`python -m dispatch.A2-DRW-0008.tools.probe_layer_gate` 在隔离根走真实 `python -m codist.arch check`。合法 cli → domain 退 0；只改变源码，新加未登记的 domain → cli，ARCH 字节不变，仍退 0 且无 finding；同一坏源码加 `violations` 自报才退 2，报 `E_ARCH_RATCHET_NEW /violations`。见 `run/05-layer-gate.out`。这不能写成 AC-104.4 的拒绝证据。
+- 恢复条件：督导授权并派工，在 ARCH 的共享生产入口比对源码导入、层合同与已确认的 V1–V12 基线。用同一夹具锁住「合法边放行、登记的存量例外按其限期处理、未自报的清单外新增边拒绝并定位源码」，再按确认后的 pin 续做图纸证据。不把 `G-ARCH-LAYER-SCAN` 或自报门当作已验。
+- 单独挂账：AC-104.3 的 CheckContext 注入仍是限期允许清单例外与 `G-3`（`supervisor` / `M3`），V5 原 M2 已逾期。时钟扫描和 ctx builder 测试都不是注入通过；续修图纸时仍须在 `done_when.fail` / `must_not` 点名。
+
+## 第一轮记录（历史）
 
 `propose(repair)`：先授权补齐生产门禁，再继续 `@7` 迁移。seq281 授权升版和重钉，本轮禁止改 `src/`。未改图纸、未追加 rev5 dry-run、未放宽验收。
 

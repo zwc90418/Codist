@@ -1,0 +1,50 @@
+[cmd] python -m dispatch.A2-DRW-0008.tools.probe_layer_gate
+allowed source import: cli -> domain
+[cmd] python -m codist.arch check ARCH-0001.md --root . --json (fixture root)
+{
+
+  "findings": [],
+
+  "warnings": []
+
+}
+
+[exit 0]
+sources: sibling.py(domain):1 -> sample_cli.py(cli); ARCH unchanged; violations empty
+forbidden source import without self-report
+[cmd] python -m codist.arch check ARCH-0001.md --root . --json (fixture root)
+{
+
+  "findings": [],
+
+  "warnings": []
+
+}
+
+[exit 0]
+same forbidden source plus declared violation
+[cmd] python -m codist.arch check ARCH-0001.md --root . --json (fixture root)
+{
+
+  "findings": [
+
+    {
+
+      "code": "E_ARCH_RATCHET_NEW",
+
+      "severity": "block",
+
+      "path": "/violations",
+
+      "message": "rev19 无机器违反项；V1–V12 只在 gaps 登记"
+
+    }
+
+  ],
+
+  "warnings": []
+
+}
+
+[exit 2]
+[exit 0]
