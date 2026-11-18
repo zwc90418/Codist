@@ -937,3 +937,17 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
   ⑥ 需要知道「哪条导入在运行期何时执行」的时序问题（间接链、函数内延迟导入、循环导入、并发）。
   ARCH rev21 更新 `G-ARCH-LAYER-SCAN` 措辞时，把上面两段一并写进正稿；在那之前它们只在本 TODO 与
   `dispatch/C6/receipt.md`（收口段）里有权威记录。
+
+**C7：PRD 升版 → ARCH 重钉的死锁（2026-11-19，已修）**
+
+- 现象：PRD rev34 注册后，`arch check` 只剩 `E_ARCH_PRD_NOT_LATEST`；唯一的修法是 ARCH 新 revision 只换
+  `prd` pin（+ `confirmation`）。但 `arch_register._review_scope` 用「本版组件 REQ 并集 − 上一已注册版并集」
+  算范围，纯重钉为**空范围**，`review_checks.bind_inputs` 原本直接判「空范围不算覆盖」⇒ **PRD 一升版，ARCH 就再也注册不了**。
+- 修法（C7，只改 `src/codist/review_checks.py`）：空范围**只**在「评审记录 `input.pins` 非空，且每条 pin 的
+  `(kind,id,rev,hash)` 都能在账本里按**最新注册版本**复核（内容哈希重算、投影只做交叉核对）」时放行，注册门结论标注
+  `pin-only：覆盖对象是 pin 差集，不是 REQ 差集`；里程碑 pin 还要求 `milestones.confirmed` 事件带 `plan_digest`
+  （缺摘要的历史事件按降级拒）。非空范围路径一条都没放宽；`_review_scope` 语义未改。
+- 仍要守的边界：pin-only 不是「删组件/清空 req_refs 换空范围」的通道——那类修订会在 `arch check` 先撞
+  `W_ARCH_REQ_UNCOVERED`/`E_ARCH_REQ_UNREADABLE`（C7 复评已覆盖这条反例）。
+- 后续：ARCH rev21 用它重钉 PRD rev34，并把 C6 的静态边界写进 `G-ARCH-LAYER-SCAN` 措辞；C5 仍要补
+  `prd_duplicates.structural` 的「同锚点 + 同一 AC 集合」分支与注册门接线（PRD rev34 只改规则文本）。
