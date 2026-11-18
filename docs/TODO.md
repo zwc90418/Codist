@@ -852,3 +852,19 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 - 教训：A② 不是「把旧图擦亮」，而是**用当前判据重审当年声称过的事**——第一张就翻出一个从没实现的 REQ-67 子句。
   后面五张（0005/0007/0008/0010/0017）照这个配方走，每张都可能翻出同类缺口。
 - 施工产出：`dispatch/A2-DRW-0009/{prompt*.md,receipt.md,report.md,confirm.md,review-*.md,run/,superseded-r1/}`。
+
+**A②-2 DRW-0008 / A②-3 DRW-0007：审计翻出「AC 没有机器门」，operator 裁决大修**
+
+- 两张都停在原版（0008 `@5` rev4、0007 `@5` rev3），未签字、未注册。审计与探针：
+  `dispatch/A2-DRW-0008/{audit.md,blocked.md,run/04-audit-probe.out}`、`dispatch/A2-DRW-0007/{audit.md,blocked.md,run/04-audit-probe.out}`。
+- DRW-0008（REQ-82..85 / AC-101..104）6 条缺口：`arch_drivers` 没接进 `check_block`；只读计划写的「现状」不被拒；
+  模块映射没有完整性差集（空映射也过）；检查器 `ctx` 未注入；V1–V12 允许清单不判增量；缺逐组件边界反例。
+- 独立复评（astra / high / read-only）把审计的 10 条判为 **6 成立 / 4 探针构造错**（探针给 `arch@3` 塞了它不认识的字段），
+  并纠正两处事实：ARCH rev19 实际 **97 条模块**（不是 42、不是 67）；「42/42」是 M2 的历史分母，不能当门禁常数。
+- DRW-0007（REQ-76/77 / AC-95/96）4 条缺口：`prd_duplicates.structural` 缺「同锚点 + 同验收命令」分支且没接注册门；
+  `evaluate` 的 `merge_decision` 待处置没有消费者（无「合并/保留」结论也放行）；原子豁免节正文改动后仍放行；
+  存量优先回填清单不可由 PRD 与讨论记录复算。
+- 处置：operator 裁决「连 ARCH schema 一起大修」→ 派 **C4**（`arch@4` + 接门 + `ARCH-0001` rev20），
+  见 `dispatch/C4/prompt.md`；PRD 侧缺口排队为 **C5**（claims / duplicates 接注册门），C4 之后串行。
+- 教训：M2/M3 收口时「检查器存在」被当成了「门已接线」，被测的大多是直调 helper；
+  新判据必须走生产入口成对断言（`check_file` 与 `register_file` 同码、注册不产生事件）。

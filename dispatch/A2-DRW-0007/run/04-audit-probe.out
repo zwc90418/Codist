@@ -1,0 +1,24 @@
+[cmd] python -m dispatch.A2-DRW-0007.tools.probe_audit
+unchanged drawing: {"revision": 3, "schema": "codist/drawing@5", "drawing_hash": "68d02b9c5d2c1f82804ef50ba6d59018073f12a6255b036c2b051f897acae0f6", "md_bytes": 22262, "md_sha256": "8cce38f102d498bb465c24613726893b5d1033de9bcfd3438e473ee35f92cd60", "tasks": 7, "steps": 15, "wiring": 7, "entrypoints": 1}
+AC-95.1 omitted second item: [('E_CLAIM_UNDECIDED', 'demo/doc#01#c02')]
+AC-95.2/3 section-only verdict: [('E_CLAIM_UNDECIDED', 'demo/doc#01#c01'), ('E_CLAIM_UNDECIDED', 'demo/doc#01#c02'), ('E_CLAIM_SHAPE', 'demo/doc#01'), ('E_REQ_NO_CLAIM', 'REQ-1')]
+AC-95.5 waiver with only ['owner']: [('E_CLAIM_UNDECIDED', 'demo/doc#01#c01'), ('E_CLAIM_UNDECIDED', 'demo/doc#01#c02'), ('E_CLAIM_ATOMIC', 'demo/doc#01'), ('E_REQ_NO_CLAIM', 'REQ-1')]
+AC-95.5 waiver with only ['due_milestone']: [('E_CLAIM_UNDECIDED', 'demo/doc#01#c01'), ('E_CLAIM_UNDECIDED', 'demo/doc#01#c02'), ('E_CLAIM_ATOMIC', 'demo/doc#01'), ('E_REQ_NO_CLAIM', 'REQ-1')]
+AC-95.6 repeat bytes: True True
+AC-95.4 verdicts before text edit: []
+AC-95.4 waived section before text edit: []
+AC-95.4 heading and claim id unchanged: True True
+AC-95.4 verdicts after text edit: [('E_CLAIM_STALE', 'demo/doc#01#c01'), ('E_REQ_NO_CLAIM', 'REQ-1')]
+AC-95.4 waived section after text edit: []
+AC-95.7 recomputable inputs: 1335 clauses; 152 unclaimed requirements without using the saved claims ledger; no backfill priority is produced by rebuild/check
+AC-96.1 normalized text, helper: [{'code': 'E_REQ_DUPLICATE', 'severity': 'block', 'path': '/requirements/REQ-922', 'message': '与 REQ-921 结构重复'}]
+AC-96.1 same input, PRD machine list gate: []
+AC-96.1 same anchor and same verify.cmd, helper: []
+AC-96.2/3 shared-anchor near candidate with distinct commands, no review record: [{'id': 'atomicity:REQ-921', 'kind': 'atomicity', 'refs': ['REQ-921'], 'reason': '机器候选信号：overlap；必须由评审给拆分/合并结论'}, {'id': 'atomicity:REQ-922', 'kind': 'atomicity', 'refs': ['REQ-922'], 'reason': '机器候选信号：overlap；必须由评审给拆分/合并结论'}, {'id': 'atomicity:REQ-923', 'kind': 'atomicity', 'refs': ['REQ-923'], 'reason': '机器候选信号：source_refs；必须由评审给拆分/合并结论'}, {'id': 'near-duplicate:REQ-921:REQ-922', 'kind': 'merge_decision', 'refs': ['REQ-921', 'REQ-922'], 'reason': '近似重复必须由评审给「合并/保留」结论，机器不判'}]
+AC-96.2/3 PRD machine list gate (not registration): []
+AC-96.4 disjoint anchor and different AC command, PRD machine list gate: []
+AC-96.4 same disjoint pair still queued: [{'id': 'atomicity:REQ-923', 'kind': 'atomicity', 'refs': ['REQ-923'], 'reason': '机器候选信号：source_refs；必须由评审给拆分/合并结论'}, {'id': 'near-duplicate:REQ-921:REQ-922', 'kind': 'merge_decision', 'refs': ['REQ-921', 'REQ-922'], 'reason': '近似重复必须由评审给「合并/保留」结论，机器不判'}]
+AC-96.5 structural repeat bytes: True, bytes=122
+AC-96.5 pending repeat bytes: True, bytes=647
+
+[exit 0]

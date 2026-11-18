@@ -1,0 +1,8 @@
+[cmd] python -m unittest tests.test_anchor_claims tests.test_claims_store tests.test_claims_check tests.test_duplicate_req tests.test_claims_gate tests.test_claims_backfill tests.test_claims_e2e tests.test_evaluate.PendingReviewTest tests.test_evaluate.DeterminismTest
+.............................................
+----------------------------------------------------------------------
+Ran 45 tests in 0.424s
+
+OK
+
+[exit 0]
