@@ -50,3 +50,18 @@ rev3 钉 PRD-0001 rev17；未删任何 AC/REQ、未改 scope、未动 wiring 的
 
 rev4 钉 PRD-0001 rev17（hash 不变）；未删任何 AC/REQ、未改 scope、未动 wiring 的 from/to 与负例（`tests/fixtures/arch/bad.md`）。
 
+## DRW-0008 rev5 缺口（第三轮，迁 `codist/drawing@7`）
+
+9. `AC-104.3` 的检查器注入仍开口：真实 ARCH CLI 以 `(block, root)` 调用 `arch_evidence.check`，没有 ctx 注入。
+10. 图纸仍钉 PRD rev17 / ARCH rev19，与当前注册的 PRD rev33 / ARCH rev20 不一致。
+11. wiring 与实测调用链不一致：`arch_register#check_report`、`arch_schema#parse` 等符号在 `@7` 的解析规则下悬空。
+
+## DRW-0008 rev5 处置
+
+| # | 缺口 | 处置 |
+|---|---|---|
+| 9 | AC-104.3 注入未实现 | 只在 rev5 的 `must_not` 与 `done_when.fail` 点名 `G-3`（owner=supervisor，retire_at=M3）；不给注入证据，不用时钟扫描或 ctx builder 单测顶替 |
+| 10 | pin 过期 | rev5 重钉 PRD rev33（`133accf1…`）与 ARCH rev20（`77086050…`）；scope 仍为 REQ-82..85 / AC-101..104 |
+| 11 | wiring 悬空 | 按 `dispatch/A2-DRW-0008/run/08-r3-targets.out` 的实测调用链重写 wiring 与入口 e2e；撤下已移交的 `drawing` 模块声明 |
+
+rev5 的 `drawing_hash` 前缀：`8351a14b`。本轮十条分句复跑结果见 `dispatch/A2-DRW-0008/run/03-audit-matrix.out` 的「第三轮」段（9 closed / 1 open，开的是 `G-3`）。

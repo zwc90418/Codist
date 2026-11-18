@@ -1,0 +1,78 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [
+      "M2"
+    ],
+    "modules": [
+      "arch_clock",
+      "arch_contract",
+      "code_registry",
+      "drawing_arch_pin",
+      "findings",
+      "ledger_shapes",
+      "prd_contract_baseline",
+      "review_record_gate",
+      "rules",
+      "run_debt"
+    ]
+  },
+  "at": "2026-11-19T04:40:00+08:00",
+  "capability_ref": "supervisor@2026-11-19T04:40+08:00:C4-arch20-impact#minor",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d",
+        "revision": 19
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [
+        "drivers",
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "77086050a68b881f74882ce34d0a94bc33c2c6adfd41a24aa1b0bbfb29287ddc",
+        "revision": 20
+      },
+      "modules": {
+        "added": [
+          "arch_clock",
+          "arch_contract",
+          "code_registry",
+          "drawing_arch_pin",
+          "findings",
+          "ledger_shapes",
+          "prd_contract_baseline",
+          "review_record_gate",
+          "rules",
+          "run_debt"
+        ],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "8bf0f52c52ecd5459b1f965f58332cfdb81a24671d215378a1f9b19a490a3277",
+    "summary": "ARCH rev20 新增 10 个模块映射（无组件增删、无换层、无删除）；受影响图集合按 diff 为空，受影响里程碑 M2",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 20,
+    "prd_id": "PRD-0001",
+    "prd_rev": 33
+  },
+  "rationale": "rev19→rev20 结构性差异只有 10 个既有源码模块首次被映射；components.added/removed、modules.relayered/removed 均为空。新增 schema 字段（gaps/mode/evidence.kind/target_state 等）只约束新注册的 ARCH 稿，不回扫已注册图。按 minor 记：hold 只挡受影响集合（上述模块与 M2），不影响未引用这些模块的图纸注册；存量图钉 rev19 的失效由 pin 门独立判（E_ARCH_PIN_*），不由影响面水平表达。",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}
