@@ -1,7 +1,7 @@
 {
-  "at": "2026-11-18T07:29:00+08:00",
-  "brief": "DRW-0014 rev2 独立评审（codex gpt-6-astra，reasoning high，-s read-only）：结论 pass，P0/P1/P2/P3 全 0。逐条核实 rev1 的 F1/F2/F3/F4 已真修、ledger#main 从 T08 移交 T07、@7 形状（44 步 / 41 wiring / 15 入口 / 48 交付物）与 PRD rev33 / ARCH rev19 pin 自洽；干跑 44 步、41 条负例均有 exit 与证据。图纸 drawing_hash=fa9746bd…、md sha256 55e29785…、124242 字节；stage=已出图未开工、mode=delta。",
-  "conclusion": "pass",
+  "at": "2026-11-18T14:52:00+08:00",
+  "brief": "纠错记录，不是新评审。rev2 注册时本记录只有一轮 codex（codex-r1.md 全文 48 字节，conclusion=pass、0 findings），监督方按「逐条举证」重下提示由同一通道（codex gpt-6-astra / high / read-only）复评，结论 fail：1 P0 + 9 P1 + 1 P2。注册事实不变（seq274、drawing_hash=fa9746bd…、md sha256 55e29785…、124242 字节）；结论据实改写为 fail，findings 逐条取复评原文（R01–R11），exits 记两次 codex 调用（原始 r1 与本次复评 C3B）。旧 F1–F4 未真修或只修一半，另有收据以夹具替换真实根命令、声明码未实际返回、属主声明不实、确认早于干跑等问题。处置：保留 seq274 与 rev2 历史，以 rev3 修 R01–R11 后复评，见 dispatch/A1-DRW-0014-rev3。",
+  "conclusion": "fail",
   "coverage": {
     "ac_refs": [
       "AC-91",
@@ -65,12 +65,128 @@
   },
   "exits": [
     {
-      "cmd": "Get-Content dispatch/A1-DRW-0014/review-task-r1.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0014/codex-r1.md -",
+      "cmd": "Get-Content dispatch/A1-DRW-0014/review-task-r1.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6.2-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0014/codex-r1.md -",
       "exit": 0,
       "report": "dispatch/A1-DRW-0014/codex-r1.md"
+    },
+    {
+      "cmd": "Get-Content dispatch/C3B/prompt.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6.2-astra -c model_reasoning_effort=high -s read-only -C <repo> -",
+      "exit": 0,
+      "report": "dispatch/C3B/review-r1.md"
     }
   ],
-  "findings": [],
+  "findings": [
+    {
+      "code": "REVIEW-FINDING",
+      "due": "2026-12-31",
+      "id": "R01",
+      "message": "X-16 声称走到影响面门，C-16 却要求 duplicate(no-op)。原始收据确为 duplicate；src/codist/dispatch.py:509 在此分支直接返回，门在第 524 行。夹具 .gitignore 排除了使请求重复的 ledger/。干净检出首次运行不是收据里的分支；有旧账本时虽然绿，却不经过被验函数。修法：首次请求与重复请求分成两个用例，在临时根显式布置初态，分别断言门的结果和 dispatch.requested 数量。",
+      "owner": "supervisor",
+      "path": "drawings/DRW-0014.md:3325",
+      "severity": "P0",
+      "summary": "C-16 声称验影响面门，实际要的是 duplicate(no-op)，夹具 .gitignore 掉了使它重复的 ledger/。"
+    },
+    {
+      "code": "REVIEW-FINDING",
+      "due": "2026-12-31",
+      "id": "R02",
+      "message": "AC-115 明定「回滚缺签字或影响面即拒」。T01/C-02 的 tests/test_arch_rollback.py:55 未写影响面记录，仍断言注册成功且新增 rev4；T05/C-01 真正断言的是 milestone_confirm 返回 E_IMPACT_HOLD；C-03 验矩阵不是回滚注册。有下游拒绝判据，没有回滚注册拒绝判据，X-02 改变了拒绝对象，不能关闭 AC-115。修法：经真实回滚注册入口断言缺记录被拒且 arch.registered 不增加；若需求本意只是挡下游，先修订 PRD（须操作员裁决）。",
+      "owner": "supervisor",
+      "path": "drawings/DRW-0014.md:1591",
+      "severity": "P1",
+      "summary": "旧 F1 未真修：AC-115 要回滚缺记录即拒，C-02 却断言注册成功。"
+    },
+    {
+      "code": "REVIEW-FINDING",
+      "due": "2026-12-31",
+      "id": "R03",
+      "message": "tests/test_impact_matrix.py:91 在三档、四通道及无通道对照下，只检查里程碑确认与图纸注册两个 hold 点；第 103 行对 PRD、ARCH 只查 POINTS；T07/C-02 追加的两个注册测试模块未使用矩阵各格的状态。单独证明「入口能注册」，不能证明「该入口在 major 或指定通道下仍能注册」。修法：在相同矩阵夹具中分别调用真实 PRD、ARCH 注册入口，核对结果和对应注册事件。",
+      "owner": "supervisor",
+      "path": "drawings/DRW-0014.md:3027",
+      "severity": "P1",
+      "summary": "旧 F2 未真修：四类制品矩阵只验了里程碑确认与图纸注册，PRD/ARCH 两类仍缺。"
+    },
+    {
+      "code": "REVIEW-FINDING",
+      "due": "2026-12-31",
+      "id": "R04",
+      "message": "W-25/W-26 的正例仍是 impact status；W-26 负例直接查 hold；W-41 负例实际调用 closure confirm 不是 closure check（tests/test_milestone_hold.py:110）；W-38/W-40 的 --bogus 在参数解析阶段即返回。例如删掉 closure.check 内的 hold 调用，上述负例仍可绿；只有 W-25/W-39 的派工单测确实经过 dispatch.once。修法：各用合法 CLI 参数和实际受阻夹具调用 flow dispatch、closure check，断言 E_IMPACT_HOLD 且无新增业务事件。",
+      "owner": "supervisor",
+      "path": "drawings/DRW-0014.md:1017",
+      "severity": "P1",
+      "summary": "旧 F3 只修了箭头：W-25/W-26/W-41 的负例仍未走到 flow dispatch / closure check。"
+    },
+    {
+      "code": "REVIEW-FINDING",
+      "due": "2026-12-31",
+      "id": "R05",
+      "message": "ARCH 三处已改读 ARCH-0001.rev19.md，其字节 SHA 与 seq245 的 snapshot.sha256 相同。T08/X-15 仍点名 PRD rev33，C-15 却只执行 prd check prd/PRD-0001.md，不比较 revision 或 seq244 的哈希；未来合法正文也可能退出 0，不能作为固定 rev33 的重放断言。修法：对 PRD-0001.rev33.json 核验 seq244 的 revision/hash；若只查工作稿健康，就从该断言移除固定版本主张。",
+      "owner": "supervisor",
+      "path": "drawings/DRW-0014.md:3519",
+      "severity": "P1",
+      "summary": "旧 F4 只修了 ARCH 一侧：X-15 点名 PRD rev33，C-15 却只跑 prd check，不比 revision/hash。"
+    },
+    {
+      "code": "REVIEW-FINDING",
+      "due": "2026-12-31",
+      "id": "R06",
+      "message": "T08 确已移除 ledger#main、T07 确已增列，但 D-02 是 ledger_core.py，main 实现在 src/codist/ledger.py:39。按注册表筛最新同哈希机器块：0001/T01、0002/T09、0014/T07 都声明该符号，有效的 ledger 移交指向 0002/T09（drawings/DRW-0002.md:5475，M1 已收口）。当前不会因这对声明报 E_OWNER_DUPLICATE（ownership.py:1125 对已有有效移交的同名模块不报错），但这不等于 T07 是实现方或写权属主。修法：T07 保留实际交付的 ledger_core 能力，把 ledger#main 记作外部消费；若真要移交，须登记对 ledger 本身生效的授权。",
+      "owner": "supervisor",
+      "path": "drawings/DRW-0014.md:52",
+      "severity": "P1",
+      "summary": "ledger#main 的属主声明仍不实：实现是 ledger.py:39，有效移交指向 DRW-0002/T09。"
+    },
+    {
+      "code": "REVIEW-FINDING",
+      "due": "2026-12-31",
+      "id": "R07",
+      "message": "T03/C-04、T08/C-05 把真实根 plan --check 换成夹具；T08/C-08 把真实 claims check --strict 换成单测；C-14 把全量发现换成 17 个模块。收据明确记录真实根当时存在 plan 过期和 claims 漂移，因此新命令可以在原命令失败时通过。修法：恢复原判据并保留新测试；本轮不可运行的项标为未验，绑定独立收据后再关闭。",
+      "owner": "supervisor",
+      "path": "dispatch/A1-DRW-0014/receipt.md:68",
+      "severity": "P1",
+      "summary": "收据把真实根命令换成夹具/单测：C-04、C-05、C-08、C-14 不是等价替换。"
+    },
+    {
+      "code": "REVIEW-FINDING",
+      "due": "2026-12-31",
+      "id": "R08",
+      "message": "dispatch/A1-DRW-0014/run/negatives/W-09.out:2 只有 exit 2 和 argparse 文案，没有 E_USAGE；run_negatives.py:44 从图纸抄入码，末尾只比退出码。这是「码已登记、实际未返回、汇总仍绿」的直接反例。修法：让负例核对实际结构化码或稳定输出；单测型负例则绑定测试内对该码的断言。",
+      "owner": "supervisor",
+      "path": "drawings/DRW-0014.md:780",
+      "severity": "P1",
+      "summary": "W-09 声明 E_USAGE，实际输出只有 exit 2 与 argparse 文案，没有该码。"
+    },
+    {
+      "code": "REVIEW-FINDING",
+      "due": "2026-12-31",
+      "id": "R09",
+      "message": "W-31 指向 ledger_core#verify_events，实际 ledger.py:68 经 ledger_store.verify 走 verify_chain；W-34 用 drawing 测试证明 closure；W-35 声称 BOM 输入可证明内部派生，但 plan.py:110 在派生前就返回，实际派生函数为 plan_model.derive。这些负例即使通过也不能证明所列接线，W-07/W-35 的共享说明尤其不成立。修法：改为实际调用符号，每条内部边选能走到该调用、并在移除调用后改变结果的输入。",
+      "owner": "supervisor",
+      "path": "drawings/DRW-0014.md:1106",
+      "severity": "P1",
+      "summary": "多条负例指向的符号不是实际调用路径：W-31、W-34、W-35。"
+    },
+    {
+      "code": "REVIEW-FINDING",
+      "due": "2026-12-31",
+      "id": "R10",
+      "message": "T01/C-04、T08/C-03 声称索引一致；src/codist/arch_snapshot.py:225 根据事件和快照生成投影，dry_run 在第 228 行返回，未读现存 arch/REGISTRY.json 作比较。退出 0 能证明可以重建，不能证明现存索引一致。修法：保留只读演练，将派生投影与现存索引作结构化比较；或把断言明确缩为「可重建」。",
+      "owner": "supervisor",
+      "path": "drawings/DRW-0014.md:1667",
+      "severity": "P1",
+      "summary": "索引一致性只证了「可重建」，没比现存索引。"
+    },
+    {
+      "code": "REVIEW-FINDING",
+      "due": "2026-12-31",
+      "id": "R11",
+      "message": "confirmation.at 是 2026-11-18 06:57:00 +08:00；最终干跑记录本机 mtime 是 07:18:04，晚 21 分 04 秒；dispatch/A1-DRW-0014/build_rev2.py:516 将确认时间写成常量。哈希能证明签的是哪版机器块，不能证明签字时已看过这份最终干跑记录。修法：最终干跑落盘后再确认，并把干跑摘要哈希绑定到确认收据，不依赖 mtime 证明历史顺序。",
+      "owner": "supervisor",
+      "path": "drawings/DRW-0014.md:1269",
+      "severity": "P2",
+      "summary": "确认时间早于最终干跑记录 21 分钟，签字未覆盖最终干跑。"
+    }
+  ],
   "input": {
     "artifact": {
       "bytes_len": 124242,
@@ -89,6 +205,8 @@
       "dispatch/A1-DRW-0014/run/dryrun/summary.json": "89be00c7252dc96be824237be0ebf2992225f15c5eeab27a0dcdb3fdb3f22f5f",
       "dispatch/A1-DRW-0014/run/negatives/summary.json": "11585d40f5a6615f12d276718d0e196b529d61f4f34f35c269512fa7eea817bd",
       "dispatch/A1-DRW-0014/run/probe-final.json": "f834a9c8c36d8cb3fd6c640975ad34d49f0050f7cfa29d5c7a65a2a95ebec44f",
+      "dispatch/C3B/prompt.md": "556d4114c5795a21b4573eecaa3ecb117d277c78a09a0cbf632001a10ec574e2",
+      "dispatch/C3B/review-r1.md": "134b921f3a1de07a780ca859cec1abafcb4533bf749c81b287e2ac429b3ad1d4",
       "dispatch/DRW-0014/dry-run.md": "64962b20da0fc9e5417b87b4997bbbccbe9e734c835412eaa2a6e7331c3b754c",
       "drawings/DRW-0014.md": "55e297855b4df34b72eed2a45cd1cdf1d91b4b59ac472d3a1bb279ee772ef267",
       "prd/PRD-0001.md": "ea7a8fc25d0b3092e3106545f5501ebc1e5350d50a3ae52ee5156951bc458532",
