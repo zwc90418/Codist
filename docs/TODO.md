@@ -823,3 +823,14 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
     W-11 的 `--bogus` 负例被 W-31 的真断链替代，不是同一条负例 —— 下一版若要恢复 `--bogus/E_USAGE` 需另立负例。
   - rev2 的两条 `W_ORDER_DECLARED_ONLY`（DRW-0001 rev30）仍未处置，见 C3A 那段。
 - 施工会话产出：`dispatch/A1-DRW-0014-rev3/{prompt.md,prompt-r2..r4.md,receipt.md,report.md,confirm.md,post-register.md,run/,superseded-r1/,review-r1.md,review-r2.md,console*.log}`。
+
+**C3E 闭环**
+
+`arch/REGISTRY.json` 已从 2 条重建为 17 条（rev3…rev19），未删除现有条目；后续注册 ARCH 后运行 `python -m codist.arch rebuild`，由 `tests/test_arch_registry_complete.py` 只读逐条核对投影。
+
+- 复核（督导）：`arch/REGISTRY.json` 现在 rev3…rev19 共 17 条，原 rev3/rev4 两条**逐字段未变**（与 HEAD 比对）；
+  `arch rebuild --dry-run` 写后无差异；`plan --check`、`ledger verify --full`、`portability --all` 仍 0；
+  全量 **3047 tests OK**。
+- 为什么此前会陈旧：注册门与里程碑门都读账本，没有一条判据读这个投影，所以「注册了 ARCH 但忘了 rebuild」
+  在系统里是**静默**的。`tests/test_arch_registry_complete.py` 只读比较「账本+快照派生」与「磁盘投影」，
+  条数与逐条字段都要相等（含 `legacy`），因此这种静默从此会变红；修复方式就是 `arch rebuild` 并提交 registry。

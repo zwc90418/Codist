@@ -1,0 +1,9 @@
+﻿dry-run arch/REGISTRY.json：17 个 revision，0 个孤儿快照（不删）
+existing: 17
+projected: 17
+revisions on disk: ARCH-0001 rev3, ARCH-0001 rev4, ARCH-0001 rev5, ARCH-0001 rev6, ARCH-0001 rev7, ARCH-0001 rev8, ARCH-0001 rev9, ARCH-0001 rev10, ARCH-0001 rev11, ARCH-0001 rev12, ARCH-0001 rev13, ARCH-0001 rev14, ARCH-0001 rev15, ARCH-0001 rev16, ARCH-0001 rev17, ARCH-0001 rev18, ARCH-0001 rev19
+added (0): 
+removed (0): 
+registry sha256 after: BE0609AAFD6AE492DD4DBABE8F470E8162816310D9CA226AC1831C7DF072AFFA
+registry untouched by dry runs: True
+full registry equals dry-run projection: true

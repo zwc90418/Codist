@@ -1,0 +1,2 @@
+﻿command: python -m codist.ledger verify --full
+exit: 0
