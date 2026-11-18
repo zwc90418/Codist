@@ -36,7 +36,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import arch_impact
+from . import arch_impact, arch_snapshot
 from .arch_schema import CONFIRM_BY
 from .canonical import canonical_bytes, content_hash, prd_hash, sha256_hex
 from .ledger_store import Ledger, LedgerBusy, LedgerError
@@ -401,6 +401,7 @@ def arch_gate_report(
             "E_MS_ARCH_HASH", "/arch/hash",
             f"arch_hash={payload.get('arch_hash')} 与计划里的 {arch.get('hash')} 不符",
         ))
+    findings.extend(arch_snapshot.pinned_mode_findings(root, payload))
     latest = max(registered)
     if revision < latest:
         findings.append(_finding(

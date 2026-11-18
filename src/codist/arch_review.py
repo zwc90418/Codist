@@ -269,6 +269,9 @@ def check_review(record: dict[str, Any]) -> list[dict[str, str]]:
     return findings
 
 
+LINE_LIMIT = 400
+
+
 def check_ratchet(entries: list[dict[str, Any]], measured: dict[str, int],
                   current_rev: int) -> list[dict[str, str]]:
     findings: list[dict[str, str]] = []
@@ -278,11 +281,19 @@ def check_ratchet(entries: list[dict[str, Any]], measured: dict[str, int],
         if not isinstance(path, str) or not isinstance(lines, int):
             findings.append(finding("E_ARCH_RATCHET", "/ratchet", "棘轮条目必须写 path 与 lines"))
             continue
-        if path in measured and measured[path] > lines:
-            findings.append(finding("E_ARCH_RATCHET_GROWTH", f"/ratchet/{path}",
-                                    f"{path} 从 {lines} 增到 {measured[path]}；增长即拒"))
+        actual = measured.get(path, 0)
+        if actual > lines:
+            approval = entry.get("approval")
+            if (isinstance(approval, dict) and type(approval.get("lines")) is int
+                    and approval["lines"] >= actual and isinstance(approval.get("capability_ref"), str)
+                    and approval["capability_ref"].strip()):
+                findings.append({"code": "W_ARCH_RATCHET_APPROVED", "severity": "warn", "path": f"/ratchet/{path}",
+                                 "message": f"{path} 从 {lines} 增到 {actual}，审批上限 {approval['lines']}"})
+            else:
+                findings.append(finding("E_ARCH_RATCHET_GROWTH", f"/ratchet/{path}",
+                                        f"{path} 从 {lines} 增到 {actual}，无足额增长审批"))
         due = entry.get("due")
-        if isinstance(due, int) and due < current_rev and not entry.get("overdue_record"):
+        if type(due) is int and due < current_rev and actual > LINE_LIMIT:
             findings.append(finding("E_ARCH_RATCHET_OVERDUE", f"/ratchet/{path}",
-                                    f"到期 rev{due} 未拆且没有逾期记录"))
+                                    f"超过到期 rev{due} 且仍有 {actual} 行（上限 {LINE_LIMIT}）"))
     return findings

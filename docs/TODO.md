@@ -868,3 +868,35 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
   见 `dispatch/C4/prompt.md`；PRD 侧缺口排队为 **C5**（claims / duplicates 接注册门），C4 之后串行。
 - 教训：M2/M3 收口时「检查器存在」被当成了「门已接线」，被测的大多是直调 helper；
   新判据必须走生产入口成对断言（`check_file` 与 `register_file` 同码、注册不产生事件）。
+
+**C4：ARCH `@3` → `@4`（rev20 注册，seq283）——六道门接线 + 14 条未承载 REQ 归位**
+
+- 起因：A② 迁移 DRW-0008 的审计（`dispatch/A2-DRW-0008/audit.md` + `audit-review-r1.md`）证明
+  AC-101/102/103/104 有多条分句**没有机器门**：`arch check` 不调用 `arch_drivers`；`arch@3` 没有
+  目标/差距/迁移字段；模块映射没有文件集完整性判据；检查器读系统时钟没有静态门；V1–V12 允许清单
+  不判增量；缺逐组件边界反例。operator 裁决「连 ARCH schema 一起大修」。
+- 落地（`arch@4`）：新增 `mode`/`minimal_waiver`、`modules[].status`（existing/planned）、
+  `components[].rejects`、`current_state[].evidence[].kind`（路径绑定 code/migration/dependency/artifact）、
+  `target_state`/`gaps`/`migrations`（`retire_at` 可解析、步号连续、期限单调）、`drivers[].calibrated`；
+  `check_block` 接入 `arch_drivers`、`arch_model.check_completeness`（源码文件集双向差集，fail-closed）、
+  `arch_ratchet.check_repository`（基线取变更前 HEAD，增长须显式审批）、`arch_clock.check`（全包静态扫描 +
+  调用形态判 + 允许清单双向计数）、`arch_review` 的组件边界反例；minimal 判定接到里程碑确认与图纸注册。
+- `ARCH-0001` rev20：16 组件 / 107 模块（99 existing + 8 planned）/ `arch_hash` `77086050…`；
+  `gaps` 21 条（V1–V12 原期限、G-2=A5/S2、G-3=M3/S3、三条越层边、ownership 存量规模债、D8 预算只告警）；
+  `migrations` = 正文 §12.2 的 S1–S6。另把 14 条历史 `W_ARCH_REQ_UNCOVERED` 按职责归位
+  （ledger/dispatch/spec-sources/gates/plan/spec-drawing/review），告警 14 → 0。
+- 评审：**十一轮**独立 astra（read-only）——r1 P1=8 → r2 复核剩 4 → r3 剩 2 → r4 剩 2 → r5 剩 1 →
+  r6 剩 1 → r7 剩 1 → r8 剩 2 → r9 剩 2 → r10 **0/0/0 可签字** → r11 复核 14 条归属全部成立。
+  时钟门最终放弃「静态 import 闭包」（连续三轮被击穿：`from . import` 缺件、`from .pkg import *` 配
+  `__all__`、晚绑定别名），改为**扫整个 `src/codist`（100 文件）+ 调用形态判**，从结构上消掉导入边漏洞。
+- 令牌 `reviews/ARCH-0001.rev20.review.json`：`codist/review@2`、`pass`、0 findings、49 份 materials、
+  coverage 18 条 REQ（14 归位 + REQ-82..85），绑定 106835 字节 / sha256 与 `arch_hash 77086050…`。
+- 门禁：`arch check`=0（6 告警）、`arch rebuild` 18 条（dry-run 无差异）、`plan --check`=0、
+  `review check`=0、`review_debt`=0、`portability`=0、`ledger verify --full`=0、全量套件见
+  `dispatch/C4/run/12-full-suite.out`。
+- 仍挂账（都在 `gaps[]`，有 owner 与 `retire_at`）：G-2 通用 ADR 接线 A5；G-3 CheckContext 注入与
+  V5 的 M2 逾期（M3）；三条越层边与两处 domain 读盘（M3）；`ownership.py` 规模债 M8（机器基线 1207）；
+  D8 预算未校准只告警；时钟门合同外边界（动态导入/`getattr`/`eval`/裸重命名/大小写变体）。
+- 后续：PRD rev34 改 REQ-77 第二分句（「同锚点 + 同一 AC 集合」）→ C5（`prd_duplicates.structural`
+  接注册门、`merge_decision` 待处置结论被消费、原子豁免正文漂移、回填清单可复算）→ 回 A② 把
+  DRW-0008/0007 等迁 `@7` 并钉 ARCH rev20。

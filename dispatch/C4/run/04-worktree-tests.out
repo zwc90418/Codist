@@ -1,0 +1,29 @@
+python -B -X utf8 -m unittest -b tests.test_arch_build_buy tests.test_arch_cas tests.test_arch_cli_json tests.test_arch_clock_closure tests.test_arch_confirmation tests.test_arch_drivers tests.test_arch_e2e tests.test_arch_evidence tests.test_arch_impact tests.test_arch_impact_channel tests.test_arch_impact_diff tests.test_arch_impact_gate tests.test_arch_layers tests.test_arch_layers_declared tests.test_arch_models_declared tests.test_arch_novice tests.test_arch_progression tests.test_arch_register tests.test_arch_registry_complete tests.test_arch_review tests.test_arch_rollback tests.test_arch_schema tests.test_arch_schema_versions tests.test_arch_selection tests.test_arch_snapshot tests.test_arch_truth tests.test_arch_unblock tests.test_arch_v4_gates tests.test_milestone_arch_gate tests.test_drawing_arch_pin tests.test_flow_note_codes tests.test_code_registry modules=32 scope=unpatched-worktree
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "F:\_df_agent_home\dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\Lib\unittest\__main__.py", line 18, in <module>
+    main(module=None)
+  File "F:\_df_agent_home\dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\Lib\unittest\main.py", line 104, in __init__
+    self.parseArgs(argv)
+  File "F:\_df_agent_home\dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\Lib\unittest\main.py", line 153, in parseArgs
+    self.createTests()
+  File "F:\_df_agent_home\dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\Lib\unittest\main.py", line 164, in createTests
+    self.test = self.testLoader.loadTestsFromNames(self.testNames,
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\_df_agent_home\dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\Lib\unittest\loader.py", line 207, in loadTestsFromNames
+    suites = [self.loadTestsFromName(name, module) for name in names]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\_df_agent_home\dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\Lib\unittest\loader.py", line 137, in loadTestsFromName
+    module = __import__(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_arch_cli_json.py", line 13, in <module>
+    from tests.test_arch_register import SAMPLE, write_arch, write_prd_registry
+  File "F:\codist\tests\test_arch_register.py", line 36, in <module>
+    + clock_modules("core"),
+      ^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\design_chain_support.py", line 25, in clock_modules
+    for name in arch_clock.seed_modules()]
+                ^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'codist.arch_clock' has no attribute 'seed_modules'
+[exit 1]

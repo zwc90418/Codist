@@ -12,6 +12,7 @@ from pathlib import Path
 from codist import arch, arch_register, arch_schema
 from codist.canonical import prd_hash
 from codist.ledger_store import Ledger, LedgerError
+from tests.design_chain_support import arch_block, clock_modules, write_clock_sources
 
 PRD_BLOCK = {
     "schema": "codist/prd@2",
@@ -21,18 +22,21 @@ PRD_BLOCK = {
     "acceptance": [],
 }
 PRD_HASH = prd_hash(PRD_BLOCK)
-SAMPLE = {
-    "schema": "codist/arch@3",
+SAMPLE = arch_block(**{
+    "schema": arch_schema.SCHEMA,
     "arch_id": "ARCH-0001",
     "revision": 1,
     "title": "样例",
-    "components": [{"id": "core", "req_refs": ["REQ-01"]}],
+    "components": [{"id": "core", "req_refs": ["REQ-01"], "rejects": ["领域内直接读盘"]}],
     "layers": [{"id": "domain", "role": "domain", "definition": "领域规则",
                 "depends_on": [], "rejects": ["含 I/O 的模块"]},
                {"id": "cli", "role": "delivery", "definition": "交付入口",
                 "depends_on": ["domain"], "rejects": ["领域规则"]}],
-    "modules": [{"id": "arch_schema", "component": "core", "layer": "domain"}],
-    "drivers": [{"id": "D1"}],
+    "modules": [{"id": "arch_schema", "component": "core", "layer": "domain", "status": "existing"}]
+               + clock_modules("core"),
+    "target_state": [{"id": "T1", "statement": "补架构门", "modules": ["arch_schema"], "req_refs": ["REQ-01"]}],
+    "drivers": [{"id": "D1", "priority": 1, "scenario": "读档", "budget": "10ms", "calibrated": True}],
+    "conflict_rule": "正确优先",
     "adrs": [{"id": "ADR-001"}],
     "technology": [{"point": point, "na": True, "reason": "样例不涉及"}
                    for point in arch_schema.TECH_POINT_IDS],
@@ -40,8 +44,10 @@ SAMPLE = {
                    "maintenance": "n/a", "exit_cost": "n/a", "rejected_reason": "没有可复用项"}],
     "confirmation": {"by": "operator", "at": "2026-11-05T00:00:00+08:00"},
     "prd": {"id": "PRD-0001", "rev": 17, "hash": PRD_HASH},
-    "current_state": [{"claim": "存在", "evidence": [{"path": "x.py", "line": 1}]}],
-}
+    "current_state": [{"claim": "存在", "evidence": [
+        {"path": "src/codist/arch_schema.py", "line": 1, "kind": "code"},
+    ]}],
+})
 
 
 def write_prd_registry(root: Path, rev: int = 17, prd_hash: str = PRD_HASH) -> None:
@@ -60,7 +66,10 @@ def write_prd_registry(root: Path, rev: int = 17, prd_hash: str = PRD_HASH) -> N
 
 
 def write_arch(root: Path, block: dict) -> Path:
-    (root / "x.py").write_text("x\n", encoding="utf-8")
+    write_clock_sources(root)
+    source = root / "src/codist/arch_schema.py"
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_text("value = 1\n", encoding="utf-8")
     path = root / "ARCH-0001.md"
     path.write_text("# ARCH\n\n```codist-arch\n" + json.dumps(block, ensure_ascii=False) + "\n```\n",
                     encoding="utf-8")
@@ -89,6 +98,10 @@ class RegisterTest(unittest.TestCase):
             self.assertEqual(events[0]["payload"]["confirmation"]["by"], "operator")
             self.assertEqual(events[0]["payload"]["snapshot"]["path"],
                              "arch/ARCH-0001.rev1.md")
+            stored = root / events[0]["payload"]["snapshot"]["path"]
+            snapshot, problems = arch_schema.parse(stored.read_text(encoding="utf-8"))
+            self.assertEqual(problems, [])
+            self.assertEqual(snapshot["schema"], "codist/arch@4")
             second = arch_register.register_file(path, root, require_review_record=False)
             self.assertTrue(second["already"])
             self.assertEqual(len(arch_events(root)), 1)

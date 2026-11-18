@@ -29,8 +29,8 @@ class ReviewTest(unittest.TestCase):
         self.assertIn("E_ARCH_REVIEW_BOUNDARY", found)
 
     def test_ratchet_growth_and_overdue(self) -> None:
-        entries = [{"path": "a.py", "lines": 10, "due": 2}]
-        found = codes(arch_ratchet.check(entries, {"a.py": 12}, 3))
+        entries = [{"path": "baseline.py", "lines": 401, "due": 2}]
+        found = codes(arch_ratchet.check(entries, {"baseline.py": 402}, 3))
         self.assertIn("E_ARCH_RATCHET_GROWTH", found)
         self.assertIn("E_ARCH_RATCHET_OVERDUE", found)
 

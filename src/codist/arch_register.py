@@ -19,7 +19,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from . import arch_evidence, arch_impact, arch_layers, arch_model, arch_schema, arch_snapshot
+from . import arch_clock, arch_drivers, arch_evidence, arch_impact, arch_layers, arch_model
+from . import arch_ratchet, arch_schema, arch_snapshot
 from .canonical import prd_hash
 from .drawing_codes import is_blocking
 from .ledger_store import Ledger
@@ -62,7 +63,7 @@ def load(
 
 
 def load_text(
-    text: str, root: str | Path = "."
+    text: str, root: str | Path = ".", *, require_confirmation: bool = True,
 ) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
     """:func:`load` 的**同一次读入**版本：注册入口只读一次盘，门核的字节就是提交的。
 
@@ -85,13 +86,14 @@ def load_text(
         )]
     registered = _is_registered(block, events)
     if registered:
-        return block, arch_schema.validate(block, registered=True)
+        return block, arch_schema.validate(block, registered=True, require_confirmation=require_confirmation)
     prd_block, prd_problem = _prd_block(root, block)
     return block, arch_schema.validate(
         block,
         prd_block=prd_block,
         registered=False,
         prd_problem=prd_problem,
+        require_confirmation=require_confirmation,
     )
 
 
@@ -217,25 +219,45 @@ def _prd_block(
 def check_block(
     block: dict[str, Any], root: str | Path = "."
 ) -> list[dict[str, str]]:
-    """语义检查（不含占位门）：映射、层声明、证据与 prd pin。"""
+    """结构通过后共享的语义检查与告警，不含评审占位。"""
     findings: list[dict[str, str]] = []
     findings.extend(arch_model.check(block))
     findings.extend(arch_layers.check(block))
     findings.extend(arch_evidence.check(block, root))
+    if block.get("schema") == arch_schema.SCHEMA:
+        findings.extend(arch_drivers.check(block))
+        findings.extend(arch_model.check_completeness(block, root))
+        findings.extend(arch_ratchet.check_repository(Path(root), block["revision"]))
+        findings.extend(arch_clock.check(Path(root), block["revision"]))
+        if block.get("violations"):
+            findings.append(arch_schema.finding("E_ARCH_RATCHET_NEW", "/violations",
+                                                "rev19 无机器违反项；V1–V12 只在 gaps 登记"))
+    findings.extend(arch_drivers.budget_warnings(block))
     return _dedupe(findings)
 
 
 def check_file(
     path: str | Path, root: str | Path = ".", *, require_review_record: bool = False
 ) -> list[dict[str, str]]:
+    report = check_report(path, root, require_review_record=require_review_record)
+    return report["findings"] + report["warnings"]
+
+
+def check_report(
+    path: str | Path, root: str | Path = ".", *, require_review_record: bool = False,
+) -> dict[str, list[dict[str, str]]]:
     raw = Path(path).read_bytes()
-    block, findings = load_text(raw.decode("utf-8"), root)
-    if block is None or is_blocking(findings):
-        return findings
-    findings.extend(check_block(block, root))
-    if require_review_record:
-        findings.extend(_placeholder_findings(block, root, path=path, snapshot=raw))
-    return findings
+    block, findings = load_text(raw.decode("utf-8"), root, require_confirmation=False)
+    if block is not None and not is_blocking(findings):
+        findings.extend(check_block(block, root))
+        if require_review_record:
+            findings.extend(_placeholder_findings(block, root, path=path, snapshot=raw))
+    return _split_findings(findings)
+
+
+def _split_findings(findings: list[dict[str, str]]) -> dict[str, list[dict[str, str]]]:
+    return {"findings": [item for item in findings if item["severity"] != "warn"],
+            "warnings": [item for item in findings if item["severity"] == "warn"]}
 
 
 def _placeholder_findings(
@@ -376,12 +398,13 @@ def register_file(
     raw = Path(path).read_bytes()
     block, findings = load_text(raw.decode("utf-8"), root)
     if block is None or is_blocking(findings):
-        return {"ok": False, "findings": findings}
+        return {"ok": False, **_split_findings(findings)}
     findings.extend(check_block(block, root))
     if require_review_record:
         findings.extend(_placeholder_findings(block, root, path=path, snapshot=raw))
+    report = _split_findings(findings)
     if is_blocking(findings):
-        return {"ok": False, "findings": findings}
+        return {"ok": False, **report}
 
     text = raw.decode("utf-8")
     arch_id, revision = block["arch_id"], block["revision"]
@@ -402,7 +425,7 @@ def register_file(
         if event["payload"].get("arch_hash") != digest
     })
     if other_hashes:
-        return {"ok": False, "findings": [{
+        return {"ok": False, **report, "findings": [{
             "code": "E_ARCH_REVISION_REWRITTEN",
             "severity": "block",
             "path": "/revision",
@@ -420,19 +443,19 @@ def register_file(
         # 覆盖会把旧事件的 snapshot.sha256 打坏。只核对已有快照还在不在。
         problems = arch_snapshot.verify_payload(root, existing["payload"])
         if problems:
-            return {"ok": False, "findings": problems, "already": True}
+            return {"ok": False, **report, "findings": problems, "already": True}
         return {"ok": True, "arch_id": arch_id, "revision": revision, "arch_hash": digest,
                 "snapshot": existing["payload"].get("snapshot"), "event_seq": existing["seq"],
-                "already": True, "findings": findings}
+                "already": True, **report}
     if "rollback_of" in block:
         problems = arch_impact.check_rollback_record(root, block, events)
         if problems:
-            return {"ok": False, "findings": problems}
+            return {"ok": False, **report, "findings": problems}
     # ① 快照先行：事件是提交点，写入之前必须有一份不可清理的内容。
     snapshot = arch_snapshot.write_snapshot(root, arch_id, revision, text)
 
     payload: dict[str, Any] = {
-        "schema": arch_schema.SCHEMA,
+        "schema": arch_schema.SNAPSHOT_EVENT_SCHEMA,
         "arch_id": arch_id,
         "revision": revision,
         "arch_hash": digest,
@@ -454,7 +477,7 @@ def register_file(
     )
     return {"ok": True, "arch_id": arch_id, "revision": revision, "arch_hash": digest,
             "snapshot": snapshot, "event_seq": event["seq"], "already": False,
-            "findings": findings}
+            **report}
 
 
 def rebuild_file(root: str | Path = ".", *, dry_run: bool = False) -> dict[str, Any]:

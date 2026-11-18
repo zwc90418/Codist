@@ -1,0 +1,86 @@
+[
+  {
+    "path": "src/codist/checklist.py",
+    "line": 1209,
+    "owner": "supervisor",
+    "due": 20,
+    "reason": "八问检查的历史默认日期；迁入 CheckContext 后撤销。"
+  },
+  {
+    "path": "src/codist/checklist.py",
+    "line": 1228,
+    "owner": "supervisor",
+    "due": 20,
+    "reason": "八问验证的历史默认日期；迁入 CheckContext 后撤销。"
+  },
+  {
+    "path": "src/codist/drawing_task.py",
+    "line": 61,
+    "owner": "supervisor",
+    "due": 20,
+    "reason": "独立图纸任务检查的默认日期，迁入 CheckContext 后撤销。"
+  },
+  {
+    "path": "src/codist/drawing_task.py",
+    "line": 379,
+    "owner": "supervisor",
+    "due": 20,
+    "reason": "独立图纸任务检查的默认日期，迁入 CheckContext 后撤销。"
+  },
+  {
+    "path": "src/codist/portability.py",
+    "line": 119,
+    "owner": "supervisor",
+    "due": 20,
+    "reason": "可移植性扫描的默认日期；迁入 CheckContext 后撤销。"
+  },
+  {
+    "path": "src/codist/arch_impact.py",
+    "line": 88,
+    "owner": "supervisor",
+    "due": 20,
+    "reason": "CLI 进入判定之前取得默认时间；判定接收显式时间。"
+  },
+  {
+    "path": "src/codist/ledger_store.py",
+    "line": 26,
+    "owner": "supervisor",
+    "due": 20,
+    "reason": "账本写入事件的 UTC 时间戳，不是检查判据。"
+  },
+  {
+    "path": "src/codist/ledger_store.py",
+    "line": 32,
+    "owner": "supervisor",
+    "due": 20,
+    "reason": "账本写入使用的 UUIDv7 时间戳，不是检查判据。"
+  },
+  {
+    "path": "src/codist/prd.py",
+    "line": 210,
+    "owner": "supervisor",
+    "due": 20,
+    "reason": "PRD 检查的历史默认日期；迁入 CheckContext 后撤销。"
+  },
+  {
+    "path": "src/codist/prd.py",
+    "line": 641,
+    "owner": "supervisor",
+    "due": 20,
+    "reason": "写入事件的时间戳，不是检查判据。"
+  },
+  {
+    "path": "src/codist/prd.py",
+    "line": 777,
+    "owner": "supervisor",
+    "due": 20,
+    "reason": "PRD CLI 的历史默认日期；迁入 CheckContext 后撤销。"
+  },
+  {
+    "path": "src/codist/dsh_bridge.py",
+    "line": 81,
+    "owner": "supervisor",
+    "due": 20,
+    "reason": "DSH 桥接签 cookie 的时间戳，非检查判据；迁 CheckContext 时一并撤销"
+  }
+]

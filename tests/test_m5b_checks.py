@@ -402,7 +402,7 @@ class StepIntent(unittest.TestCase):
 
 
 def _components_block(*components: dict) -> dict:
-    return {"schema": "codist/arch@3", "components": list(components)}
+    return {"schema": arch_schema.SCHEMA, "components": list(components)}
 
 
 def _prd_with(*req_ids: str) -> dict:
@@ -1595,7 +1595,6 @@ class Legacy(unittest.TestCase):
             )
             block = json.loads(json.dumps(SAMPLE))
             block["prd"]["hash"] = digest
-            block["components"] = [{"id": "core", "req_refs": ["REQ-01"]}]
             path = write_arch(root, block)
             findings = arch_register.check_file(path, root)
             self.assertIn("W_ARCH_REQ_UNCOVERED", codes_of(findings))
@@ -1611,36 +1610,11 @@ class Legacy(unittest.TestCase):
         """真实 `arch_register.check_file` 路径：未注册新版本的组件规则会触发。"""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "prd").mkdir()
-            (root / "prd" / "PRD-0001.md").write_text(
-                "```codist-prd\n"
-                + json.dumps(
-                    {
-                        "schema": "codist/prd@2",
-                        "prd_id": "PRD-0001",
-                        "revision": 1,
-                        "requirements": [{"req_id": "REQ-01"}],
-                    },
-                    ensure_ascii=False,
-                )
-                + "\n```\n",
-                encoding="utf-8",
-            )
-            arch = {
-                "schema": "codist/arch@3",
-                "arch_id": "ARCH-0001",
-                "revision": 1,
-                "components": [{"id": "core"}],
-                "prd": {"id": "PRD-0001", "rev": 1, "hash": "0" * 64},
-            }
-            path = root / "ARCH-0001.md"
-            path.write_text(
-                "```codist-arch\n"
-                + json.dumps(arch, ensure_ascii=False)
-                + "\n```\n",
-                encoding="utf-8",
-            )
-            findings = arch_register.check_file(path, root)
+            write_prd_registry(root)
+            block = json.loads(json.dumps(SAMPLE))
+            self.assertEqual(arch_register.check_file(write_arch(root, block), root), [])
+            del block["components"][0]["req_refs"]
+            findings = arch_register.check_file(write_arch(root, block), root)
         self.assertIn(
             "/components/0/req_refs",
             _paths(findings, "E_ARCH_FIELD_MISSING"),

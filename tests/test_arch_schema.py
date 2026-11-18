@@ -11,6 +11,7 @@ import json
 import unittest
 
 from codist import arch_model, arch_schema
+from tests.design_chain_support import arch_block
 
 PRD_HASH = "f" * 64
 PRD = {"id": "PRD-0001", "rev": 17, "hash": PRD_HASH}
@@ -21,12 +22,12 @@ def technology() -> list[dict]:
             for point in arch_schema.TECH_POINT_IDS]
 
 
-SAMPLE = {
-    "schema": "codist/arch@3",
+SAMPLE = arch_block(**{
+    "schema": arch_schema.SCHEMA,
     "arch_id": "ARCH-0001",
     "revision": 1,
     "title": "样例",
-    "components": [{"id": "core"}, {"id": "entry"}],
+    "components": [{"id": "core", "rejects": ["直接读盘"]}, {"id": "entry", "rejects": ["领域规则"]}],
     "layers": [
         {"id": "domain", "role": "domain", "definition": "领域规则", "depends_on": [],
          "rejects": ["含 I/O 的模块"]},
@@ -36,17 +37,18 @@ SAMPLE = {
          "rejects": ["领域规则"]},
     ],
     "modules": [
-        {"id": "arch_schema", "component": "core", "layer": "domain"},
-        {"id": "arch", "component": "entry", "layer": "cli"},
+        {"id": "arch_schema", "component": "core", "layer": "domain", "status": "existing"},
+        {"id": "arch", "component": "entry", "layer": "cli", "status": "existing"},
     ],
-    "drivers": [{"id": "D1"}],
+    "drivers": [{"id": "D1", "priority": 1, "scenario": "读取", "budget": "10ms", "calibrated": True}],
+    "conflict_rule": "正确优先",
     "adrs": [{"id": "ADR-001"}],
     "technology": technology(),
     "build_buy": [{"need": "样例", "options": ["自造"], "chosen": "自造", "license": "n/a",
                    "maintenance": "n/a", "exit_cost": "n/a", "rejected_reason": "没有可复用项"}],
     "confirmation": {"by": "operator", "at": "2026-11-05T00:00:00+08:00"},
     "prd": PRD,
-}
+})
 
 LEGACY2 = {key: value for key, value in SAMPLE.items()
            if key not in ("technology", "build_buy", "confirmation")}
@@ -66,7 +68,7 @@ def entries(*pairs):
 
 
 class SchemaTest(unittest.TestCase):
-    def test_parse_and_validate_at3(self) -> None:
+    def test_parse_and_validate_at4(self) -> None:
         text = "# x\n\n```codist-arch\n" + json.dumps(SAMPLE) + "\n```\n"
         block, findings = arch_schema.parse(text)
         self.assertEqual(findings, [])
@@ -111,7 +113,7 @@ class SchemaTest(unittest.TestCase):
         self.assertEqual(arch_schema.validate_read(LEGACY2), [])
 
     def test_unknown_schema_is_rejected(self) -> None:
-        for schema in ("codist/arch@4", "codist/arch@0", ""):
+        for schema in ("codist/arch@5", "codist/arch@0", ""):
             block = dict(SAMPLE)
             block["schema"] = schema
             self.assertIn("E_ARCH_SCHEMA", codes(arch_schema.validate(block)), schema)

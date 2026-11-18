@@ -71,6 +71,38 @@
 | `E_ARCH_STALE` | 8.5 架构 | 该 ARCH 已升版：图纸升 revision，把 architecture.arch.revision/hash 重钉到最新已注册 revision | A5 |
 | `E_ARCH_MODULE_UNKNOWN` | 8.5 架构 | 把 architecture.modules[].id 改成 ARCH 里存在的模块 id，或先在 ARCH 里登记该模块 | A5 |
 | `E_ARCH_LAYER_UNKNOWN` | 8.5 架构 | 把 layers[].id / modules[].layer 改成 ARCH 六层闭集 domain/service/io/cli/adapter/agent 里的层 | A5 |
+| `E_ARCH_MODE` | 8.5 架构 | 声明 standard 或 minimal | C4 |
+| `E_ARCH_MINIMAL_LIMIT` | 8.5 架构 | minimal 最多三个组件、单部署、无并发；否则选 standard | C4 |
+| `E_ARCH_MINIMAL_WAIVER` | 8.5 架构 | 填写 minimal 豁免与非空理由 | C4 |
+| `E_ARCH_BOUNDARY_MISSING` | 8.5 架构 | 为组件补一条边界反例 | C4 |
+| `E_ARCH_CLOCK_READ` | 8.5 架构 | 修复缺失源码；改用注入时钟或登记有效的限期例外 | C4 |
+| `E_ARCH_COMPONENT_UNKNOWN` | 8.5 架构 | 引用已声明的组件 ID | C4 |
+| `E_ARCH_DRIVER` | 8.5 架构 | 声明至少一条驱动，按契约填写场景、优先级和预算 | C4 |
+| `E_ARCH_EVIDENCE_KIND` | 8.5 架构 | 为真实证据声明合法类型 | C4 |
+| `E_ARCH_EVIDENCE_MISSING` | 8.5 架构 | 声明至少一条带证据的现状断言 | C4 |
+| `E_ARCH_EVIDENCE_UNKNOWN` | 8.5 架构 | 引用仓库内实际存在的证据 | C4 |
+| `E_ARCH_GAP_INCOMPLETE` | 8.5 架构 | 写全差距的现状、目标、owner 与期限 | C4 |
+| `E_ARCH_GAP_MISSING` | 8.5 架构 | 声明现状与目标之间的差距 | C4 |
+| `E_ARCH_MIGRATION_ORDER` | 8.5 架构 | 按原切片顺序和期限排列迁移步骤 | C4 |
+| `E_ARCH_MIGRATION_STEP` | 8.5 架构 | 写全迁移切片及连续步骤 | C4 |
+| `E_ARCH_MODULE` | 8.5 架构 | 补齐模块声明 | C4 |
+| `E_ARCH_MODULE_DUPLICATE` | 8.5 架构 | 每个源码模块只映射一次 | C4 |
+| `E_ARCH_MODULE_GHOST` | 8.5 架构 | 将 planned 模块列入目标态 | C4 |
+| `E_ARCH_MODULE_MISSING_FILE` | 8.5 架构 | 提供源码或将模块声明为 planned 并列入目标态 | C4 |
+| `E_ARCH_MODULE_STATUS` | 8.5 架构 | 声明 existing 或 planned | C4 |
+| `E_ARCH_MODULE_UNMAPPED` | 8.5 架构 | 为漏项补 existing 映射 | C4 |
+| `E_ARCH_PLAN_ONLY_CLAIM` | 8.5 架构 | 以实现或物化产物证明现状，不引用计划代替 | C4 |
+| `E_ARCH_PRD_HASH` | 8.5 架构 | 钉到账本登记的 PRD 内容 hash | C4 |
+| `E_ARCH_PRIORITY` | 8.5 架构 | 为架构驱动填写正整数优先级 | C4 |
+| `E_ARCH_RATCHET` | 8.5 架构 | 修复规模基线、源码或不完整的审批 | C4 |
+| `E_ARCH_RATCHET_GROWTH` | 8.5 架构 | 退回基线或提供足额授权 | C4 |
+| `E_ARCH_RATCHET_NEW` | 8.5 架构 | 移除新增违规或将新文件降到行数上限以内 | C4 |
+| `E_ARCH_RATCHET_OVERDUE` | 8.5 架构 | 将逾期文件降到 400 行以内 | C4 |
+| `E_ARCH_TARGET_MISSING` | 8.5 架构 | 声明目标态及有效的模块和需求引用 | C4 |
+| `E_ARCH_TYPE` | 8.5 架构 | 按 ARCH 契约修正字段类型 | C4 |
+| `W_ARCH_BUDGET_UNCALIBRATED` | 8.5 架构 | 实测预算后记录校准结果 | C4 |
+| `W_ARCH_RATCHET_APPROVED` | 8.5 架构 | 复核本轮审批及棘轮期限 | C4 |
+| `E_ARCH_MODULE_UNREADABLE` | 8.5 架构 | 指向包含可读 src/codist Python 模块的工作区；不能用空目录核验模块映射 | C4 |
 
 ## 8.6 接线
 

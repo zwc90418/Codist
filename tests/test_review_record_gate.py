@@ -180,6 +180,7 @@ class ArchRoot:
         self.root = root
         self.revision = revision
         facts = prd_and_arch_root(root)
+        support.write_clock_sources(root)
         self.prd_hash = facts["prd_hash"]
         pinned = {"id": "PRD-0001", "rev": 19, "hash": self.prd_hash}
         first = support.arch_block(revision=1, prd=pinned)

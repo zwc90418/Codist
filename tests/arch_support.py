@@ -29,7 +29,7 @@ TEST_ARCH_MODULES = (
 TEST_ARCH_LAYERS = ("domain", "service", "io", "cli", "adapter", "agent")
 
 
-def _arch_block() -> dict:
+def _legacy_arch_block() -> dict:
     return {
         "schema": "codist/arch@2",
         "arch_id": TEST_ARCH_ID,
@@ -54,7 +54,7 @@ def _arch_block() -> dict:
     }
 
 
-TEST_ARCH_BLOCK = _arch_block()
+TEST_ARCH_BLOCK = _legacy_arch_block()
 TEST_ARCH_HASH = content_hash(TEST_ARCH_BLOCK)
 
 

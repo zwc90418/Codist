@@ -11,16 +11,19 @@ from codist import arch_cas, arch_register, arch_review, arch_schema, arch_truth
 from codist.ledger_store import Ledger
 
 from tests.test_arch_register import PRD_HASH, write_prd_registry
+from tests.design_chain_support import arch_block, clock_modules, write_clock_sources
 
-BLOCK = {
-    "schema": "codist/arch@3", "arch_id": "ARCH-0002", "revision": 1, "title": "e2e",
-    "components": [{"id": "core", "req_refs": ["REQ-01"]}],
+BLOCK = arch_block(**{
+    "schema": arch_schema.SCHEMA, "arch_id": "ARCH-0002", "revision": 1, "title": "e2e",
+    "components": [{"id": "core", "req_refs": ["REQ-01"], "rejects": ["领域内直接读盘"]}],
     "layers": [{"id": "domain", "role": "domain", "definition": "领域规则",
                 "depends_on": [], "rejects": ["含 I/O 的模块"]},
                {"id": "cli", "role": "delivery", "definition": "交付入口",
                 "depends_on": ["domain"], "rejects": ["领域规则"]}],
-    "modules": [{"id": "m", "component": "core", "layer": "domain"}],
-    "drivers": [{"id": "D1", "priority": 1, "scenario": "s", "budget": "b"}],
+    "modules": [{"id": "m", "component": "core", "layer": "domain", "status": "planned"}]
+               + clock_modules("core"),
+    "target_state": [{"id": "T1", "statement": "规划模块", "modules": ["m"], "req_refs": ["REQ-01"]}],
+    "drivers": [{"id": "D1", "priority": 1, "scenario": "s", "budget": "b", "calibrated": True}],
     "conflict_rule": "安全优先",
     "adrs": [{"gap": "g", "options": "o", "decision": "d", "owner": "op",
               "revisit": "当并发 > 100 时重审"}],
@@ -30,15 +33,17 @@ BLOCK = {
                    "maintenance": "n/a", "exit_cost": "n/a", "rejected_reason": "没有可复用项"}],
     "confirmation": {"by": "operator", "at": "2026-11-05T00:00:00+08:00"},
     "prd": {"id": "PRD-0001", "rev": 17, "hash": PRD_HASH},
-    "current_state": [{"claim": "c", "evidence": [{"path": "x.py", "line": 1}]}],
-}
+    "current_state": [{"claim": "c", "evidence": [
+        {"path": "src/codist/declarations.py", "line": 1, "kind": "code"},
+    ]}],
+})
 
 
 class E2ETest(unittest.TestCase):
     def test_register_cas_review_rebuild(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "x.py").write_text("x\n", encoding="utf-8")
+            write_clock_sources(root)
             write_prd_registry(root)
             path = root / "ARCH-0002.md"
             text = "```codist-arch\n" + json.dumps(BLOCK) + "\n```\n"

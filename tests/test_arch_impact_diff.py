@@ -52,8 +52,11 @@ class DiffTest(unittest.TestCase):
     def test_removed_and_relayered_modules_are_candidates(self) -> None:
         head = support.arch_block(revision=4)
         head["modules"] = [
-            {"id": "core_rule", "component": "review", "layer": "domain"},
+            module for module in head["modules"] if module["id"] != "review_placeholder"
         ]
+        for module in head["modules"]:
+            if module["id"] == "core_rule":
+                module["component"] = "review"
         diff = arch_impact.diff_blocks(support.arch_block(revision=3), head)
         self.assertEqual(diff["modules"]["removed"], ["review_placeholder"])
         self.assertEqual(diff["modules"]["relayered"][0]["id"], "core_rule")

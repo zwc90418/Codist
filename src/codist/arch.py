@@ -25,7 +25,7 @@ def _print_findings(findings: list[dict[str, str]]) -> None:
             print(f"  fix: {fix.fix}")
 
 
-def _dump_findings(findings: list[dict[str, str]]) -> None:
+def _json_rows(findings: list[dict[str, str]]) -> list[dict[str, str]]:
     rows = []
     for item in findings:
         row = dict(item)
@@ -33,7 +33,7 @@ def _dump_findings(findings: list[dict[str, str]]) -> None:
         if fix is not None:
             row["fix"] = fix.fix
         rows.append(row)
-    print(json.dumps(rows, ensure_ascii=False, indent=2))
+    return rows
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -70,14 +70,16 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if result["ok"] else 2
 
     if args.command == "check":
-        findings = arch_register.check_file(
+        report = arch_register.check_report(
             args.file, args.root, require_review_record=args.placeholder
         )
+        findings, warnings = report["findings"], report["warnings"]
         if args.json:
-            _dump_findings(findings)
+            print(arch_register.dump({"findings": _json_rows(findings),
+                                      "warnings": _json_rows(warnings)}))
         else:
             _print_findings(findings)
-        # warning（如 W_ARCH_REQ_UNCOVERED）只提醒，不改变退出码。
+            _print_findings(warnings)
         return 0 if not is_blocking(findings) else 2
 
     result = arch_register.register_file(
@@ -93,8 +95,9 @@ def main(argv: list[str] | None = None) -> int:
               f"hash={result['arch_hash']} seq={result['event_seq']}")
         snapshot = result.get("snapshot") or {}
         print(f"快照 {snapshot.get('path')} sha256={snapshot.get('sha256')}")
-        # 注册成功但仍有 warning：照实打印，不许静默吞掉。
         _print_findings(result.get("findings") or [])
+    if not args.json:
+        _print_findings(result["warnings"])
     return 0 if result["ok"] else 2
 
 

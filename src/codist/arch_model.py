@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from .arch_schema import finding
@@ -28,7 +29,8 @@ def _declared(block: dict[str, Any]) -> set[str]:
 def check(block: dict[str, Any]) -> list[dict[str, str]]:
     findings: list[dict[str, str]] = []
     layers = _declared(block)
-    components = {item.get("id") for item in block.get("components") or [] if isinstance(item, dict)}
+    components = {item["id"] for item in block.get("components") or []
+                  if isinstance(item, dict) and isinstance(item.get("id"), str)}
     seen: dict[str, str] = {}
     for index, module in enumerate(block.get("modules") or []):
         if not isinstance(module, dict):
@@ -40,14 +42,46 @@ def check(block: dict[str, Any]) -> list[dict[str, str]]:
         if not isinstance(name, str) or not name:
             findings.append(finding("E_ARCH_MODULE", f"/modules/{index}/id", "模块缺 id"))
             continue
-        if component not in components:
+        if not isinstance(component, str) or component not in components:
             findings.append(finding("E_ARCH_COMPONENT_UNKNOWN", f"/modules/{index}/component",
                                     f"{name} 的组件 {component!r} 不在 components 里"))
-        if layer not in layers:
+        if not isinstance(layer, str) or layer not in layers:
             findings.append(finding("E_ARCH_LAYER_UNKNOWN", f"/modules/{index}/layer",
                                     f"{name} 的层 {layer!r} 不在声明集合 {sorted(layers)} 里"))
         if name in seen:
             findings.append(finding("E_ARCH_MODULE_DUPLICATE", f"/modules/{index}/id",
                                     f"{name} 映射了两次（组件 {seen[name]}）"))
         seen[name] = str(component)
+    return findings
+
+
+def check_completeness(block: dict[str, Any], root: str | Path) -> list[dict[str, str]]:
+    findings: list[dict[str, str]] = []
+    try:
+        files = {path.stem for path in (Path(root) / "src/codist").iterdir()
+                 if path.suffix == ".py" and path.name != "__init__.py" and path.is_file()}
+    except OSError:
+        files = set()
+    if not files:
+        return [finding("E_ARCH_MODULE_UNREADABLE", "/modules", "src/codist 无可确认的 Python 模块")]
+    targets = {name for row in block["target_state"] for name in row["modules"]}
+    existing: set[str] = set()
+    seen: set[str] = set()
+    for index, module in enumerate(block["modules"]):
+        if not isinstance(module, dict) or not isinstance(module.get("id"), str):
+            continue
+        name = module["id"]
+        path = f"/modules/{index}/id"
+        if name in seen:
+            findings.append(finding("E_ARCH_MODULE_DUPLICATE", path, f"{name} 重复映射"))
+        seen.add(name)
+        if module["status"] == "existing":
+            existing.add(name)
+            if name not in files:
+                findings.append(finding("E_ARCH_MODULE_MISSING_FILE", path,
+                                        f"没有 src/codist/{name}.py"))
+        elif name not in targets:
+            findings.append(finding("E_ARCH_MODULE_GHOST", path, f"{name} 未列入 target_state"))
+    for name in sorted(files - existing):
+        findings.append(finding("E_ARCH_MODULE_UNMAPPED", "/modules", f"src/codist/{name}.py 未映射为 existing"))
     return findings

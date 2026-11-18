@@ -1680,16 +1680,33 @@ class ReviewInput(unittest.TestCase):
             ),
             plan_arch["hash"],
         )
-        real_arch_rev = review_store.latest_revision(ROOT, "arch", "ARCH-0001")
-        self.assertEqual(real_arch_rev, plan_arch["rev"])
-        real_pins = review_store.registered_upstream_pins(
-            ROOT, "arch", "ARCH-0001", real_arch_rev,
+        self.assertEqual(
+            review_store.registered_upstream_pins(
+                ROOT, "arch", plan_arch["id"], plan_arch["rev"],
+            ),
+            [{"kind": "prd", **plan["prd"]}],
         )
+        self.assertEqual(
+            review_store.registered_content_hash(
+                ROOT, "prd", plan["prd"]["id"], plan["prd"]["rev"],
+            ),
+            plan["prd"]["hash"],
+        )
+        arch_id = plan_arch["id"]
+        current_arch, findings = arch_schema.parse(
+            (ROOT / "arch" / f"{arch_id}.md").read_text(encoding="utf-8")
+        )
+        self.assertEqual(findings, [])
+        self.assertIsNotNone(current_arch)
+        real_arch_rev = review_store.latest_revision(ROOT, "arch", arch_id)
+        self.assertEqual(real_arch_rev, current_arch["revision"])
+        self.assertEqual(
+            review_store.registered_content_hash(ROOT, "arch", arch_id, real_arch_rev),
+            arch_schema.content_digest(current_arch),
+        )
+        real_pins = review_store.registered_upstream_pins(ROOT, "arch", arch_id, real_arch_rev)
         self.assertTrue(real_pins, "真实 ARCH 没有 prd pin")
-        self.assertEqual(real_pins[0], {
-            "kind": "prd", "id": plan["prd"]["id"], "rev": plan["prd"]["rev"],
-            "hash": plan["prd"]["hash"],
-        })
+        self.assertEqual(real_pins, [{"kind": "prd", **current_arch["prd"]}])
         self.assertEqual(
             review_store.registered_content_hash(
                 ROOT, "prd", real_pins[0]["id"], real_pins[0]["rev"],

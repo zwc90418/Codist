@@ -6,13 +6,13 @@
 
 schema 版本：
 
-- ``@3`` 是当前可注册版本（M4.2 / REQ-101）：在 ``@2`` 的 ``prd`` pin 之上新增
+- ``@4`` 是当前可注册版本，追加状态、证据分类、边界反例、目标、差距与迁移。
+- ``@3``（M4.2 / REQ-101）：在 ``@2`` 的 ``prd`` pin 之上新增
   ``technology``（11 个设计点）、``build_buy``（造/买）、``confirmation``（签字）
   与可选的 ``rollback_of``；``layers`` 升为对象数组（定义/依赖规则/反例/角色）。
   ``confirmation`` **不进** ``arch_hash``：改签字不改变已注册内容。
-- ``@2`` / ``@1`` 只读兼容：历史块经 :func:`validate_read` 读，不报 schema 错，
-  也不按 ``@3`` 追加必填；不得用于新注册 —— ``arch check`` / ``arch register`` 走
-  :func:`validate`，对 ``@2``/``@1`` 报 ``E_ARCH_SCHEMA``。
+- ``@3`` / ``@2`` / ``@1`` 只读兼容：历史块经 :func:`validate_read` 读，
+  不套新必填；不得用于新注册。
 - 其余版本一律拒绝（不猜）。
 """
 
@@ -23,16 +23,19 @@ import re
 from datetime import datetime
 from typing import Any
 
+from .arch_contract import _check_mode, check_v4, finding
 from .canonical import content_hash
 
-SCHEMA = "codist/arch@3"
+SCHEMA = "codist/arch@4"
+SNAPSHOT_EVENT_SCHEMA = "codist/arch@3"
+DECLARED_SCHEMAS = (SNAPSHOT_EVENT_SCHEMA, SCHEMA)
 #: 只读兼容的历史 schema；只给 :func:`validate_read`，不允许新注册。
-LEGACY_SCHEMAS = frozenset({"codist/arch@1", "codist/arch@2"})
+LEGACY_SCHEMAS = frozenset({"codist/arch@1", "codist/arch@2", SNAPSHOT_EVENT_SCHEMA})
 BLOCK = re.compile(r"```codist-arch\s*\n(.*?)\n```", re.S)
 BASE_REQUIRED = ("schema", "arch_id", "revision", "title", "components", "layers", "modules",
                  "drivers", "adrs")
-#: ``@3`` 的完整必填集。
-REQUIRED = BASE_REQUIRED + ("prd", "technology", "build_buy", "confirmation")
+REQUIRED = BASE_REQUIRED + ("prd", "technology", "build_buy", "confirmation",
+                            "target_state", "gaps", "migrations")
 ID = re.compile(r"ARCH-\d{4}")
 PRD_ID = re.compile(r"PRD-\d{4}")
 HASH = re.compile(r"[0-9a-f]{64}")
@@ -70,10 +73,6 @@ LAYER_REQUIRED_ROLES = ("domain", "delivery")
 LAYER_KEYS = frozenset({"id", "role", "definition", "depends_on", "rejects"})
 
 
-def finding(code: str, path: str, message: str) -> dict[str, str]:
-    return {"code": code, "severity": "block", "path": path, "message": message}
-
-
 def parse(text: str) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
     matches = BLOCK.findall(text)
     if not matches:
@@ -91,6 +90,12 @@ def parse(text: str) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
 
 def _is_int(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
+
+
+def progression_mode_findings(block: dict[str, Any]) -> list[dict[str, str]]:
+    if block.get("schema") != SCHEMA:
+        return []
+    return [dict(item, path="/arch") for item in _check_mode(block)]
 
 
 def _nonempty(value: Any) -> bool:
@@ -397,12 +402,13 @@ def validate(
     prd_block: dict[str, Any] | None = None,
     registered: bool | None = None,
     prd_problem: dict[str, str] | None = None,
+    require_confirmation: bool = True,
 ) -> list[dict[str, str]]:
     """当前 schema 的注册/检查校验；``allow_legacy`` 只给只读入口用。
 
     ``registered`` 是组件 ``req_refs`` 的生效点开关：``None``（默认）不判、
-    ``False`` 判未注册的新版本、``True`` 跳过已注册版本。``arch check`` 目前
-    不传它，因此已注册的 rev15 不会因缺 ``req_refs`` 新增 block（C-11）。
+    ``False`` 判未注册的新版本、``True`` 跳过已注册版本。草稿可以不带签字，
+    注册仍必须签；提交了签字就校验。
     """
     findings: list[dict[str, str]] = []
     schema = block.get("schema")
@@ -411,23 +417,24 @@ def validate(
             findings.append(finding("E_ARCH_FIELD_MISSING", f"/{key}", f"缺少字段 {key}"))
     if schema == SCHEMA:
         for key in ("prd", "technology", "build_buy", "confirmation"):
+            if key == "confirmation" and not require_confirmation:
+                continue
             if key not in block:
                 findings.append(finding("E_ARCH_FIELD_MISSING", f"/{key}", f"缺少字段 {key}"))
         if "prd" in block:
             findings.extend(check_prd_shape(block))
         findings.extend(check_technology(block))
         findings.extend(check_build_buy(block))
-        findings.extend(check_confirmation(block))
+        if require_confirmation or "confirmation" in block:
+            findings.extend(check_confirmation(block))
         findings.extend(check_rollback(block))
+        findings.extend(check_v4(block))
         if registered is False:
             findings.extend(check_component_reqs(
                 block, prd_block, registered=False, prd_problem=prd_problem
             ))
-    elif schema in LEGACY_SCHEMAS:
-        if allow_legacy:
-            # 只读兼容：老块没有 @3 的必填项，不按 @3 追加；其余结构仍校验。
-            pass
-        else:
+    elif isinstance(schema, str) and schema in LEGACY_SCHEMAS:
+        if not allow_legacy:
             findings.append(finding(
                 "E_ARCH_SCHEMA", "/schema",
                 f"新注册必须 {SCHEMA}；{schema} 只能经 validate_read 只读",
@@ -454,7 +461,7 @@ def validate_read(block: dict[str, Any]) -> list[dict[str, str]]:
 
 def check_prd(block: dict[str, Any], entries: list[dict[str, Any]]) -> list[dict[str, str]]:
     """按 registry 条目核对 ``prd`` pin：存在、hash 相等、且是已登记的最新 rev。"""
-    if block.get("schema") != SCHEMA:
+    if block.get("schema") not in DECLARED_SCHEMAS:
         return []
     prd = block.get("prd")
     if not isinstance(prd, dict) or check_prd_shape(block):

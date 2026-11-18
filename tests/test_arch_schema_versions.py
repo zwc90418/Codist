@@ -30,8 +30,8 @@ def valid_arch_payload() -> dict:
 
 class SchemaVersionTest(unittest.TestCase):
     def test_current_versions_are_the_m4_2_ones(self) -> None:
-        self.assertEqual(arch_schema.SCHEMA, "codist/arch@3")
-        self.assertEqual(arch_schema.LEGACY_SCHEMAS, {"codist/arch@1", "codist/arch@2"})
+        self.assertEqual(arch_schema.SCHEMA, "codist/arch@4")
+        self.assertEqual(arch_schema.LEGACY_SCHEMAS, {"codist/arch@1", "codist/arch@2", "codist/arch@3"})
         self.assertEqual(milestones.SCHEMA, "codist/milestones@2")
         self.assertEqual(milestones.PLAN_SCHEMA, "codist/plan-milestones@2")
         self.assertEqual(milestones.PLAN_LEGACY_SCHEMAS, {"codist/plan-milestones@1"})
@@ -52,6 +52,17 @@ class SchemaVersionTest(unittest.TestCase):
     def test_unknown_arch_version_is_rejected(self) -> None:
         block = support.arch_block(schema="codist/arch@9")
         self.assertIn("E_ARCH_SCHEMA", support.codes(arch_schema.validate(block)))
+        self.assertIn("E_ARCH_SCHEMA", support.codes(arch_schema.validate_read(block)))
+
+    def test_rev19_snapshot_is_read_only(self) -> None:
+        block, findings = arch_schema.parse((ROOT / "arch/ARCH-0001.rev19.md").read_text(encoding="utf-8"))
+        self.assertEqual(findings, [])
+        self.assertEqual(block["schema"], "codist/arch@3")
+        self.assertEqual(arch_schema.validate_read(block), [])
+        self.assertIn("E_ARCH_SCHEMA", support.codes(arch_schema.validate(block)))
+
+    def test_future_at5_is_rejected(self) -> None:
+        block = support.arch_block(schema="codist/arch@5")
         self.assertIn("E_ARCH_SCHEMA", support.codes(arch_schema.validate_read(block)))
 
     def test_real_arch_rev3_is_read_only_compatible(self) -> None:

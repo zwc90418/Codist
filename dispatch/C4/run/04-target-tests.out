@@ -1,0 +1,58 @@
+python -B -X utf8 -m unittest -b tests.test_arch_build_buy tests.test_arch_cas tests.test_arch_cli_json tests.test_arch_clock_shape tests.test_arch_confirmation tests.test_arch_drivers tests.test_arch_e2e tests.test_arch_evidence tests.test_arch_impact tests.test_arch_impact_channel tests.test_arch_impact_diff tests.test_arch_impact_gate tests.test_arch_layers tests.test_arch_layers_declared tests.test_arch_models_declared tests.test_arch_novice tests.test_arch_progression tests.test_arch_register tests.test_arch_registry_complete tests.test_arch_review tests.test_arch_rollback tests.test_arch_schema tests.test_arch_schema_versions tests.test_arch_selection tests.test_arch_snapshot tests.test_arch_truth tests.test_arch_unblock tests.test_arch_v4_gates tests.test_milestone_arch_gate tests.test_drawing_arch_pin tests.test_flow_note_codes tests.test_code_registry
+modules=32
+scope=worktree
+.............................s.........................................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 327 tests in 19.862s
+
+OK (skipped=1)
+$ python -B -X utf8 -m unittest -v tests.test_arch_clock_shape tests.test_arch_v4_gates tests.test_arch_register
+test_calls_in_nested_code_and_with_arbitrary_receivers (tests.test_arch_clock_shape.ArchClockPackageTest.test_calls_in_nested_code_and_with_arbitrary_receivers) ... ok
+test_declared_unicode_escape_exposes_clock_call (tests.test_arch_clock_shape.ArchClockPackageTest.test_declared_unicode_escape_exposes_clock_call) ... ok
+test_directory_symlink_is_rejected_when_walk_lists_it_as_a_file (tests.test_arch_clock_shape.ArchClockPackageTest.test_directory_symlink_is_rejected_when_walk_lists_it_as_a_file) ... ok
+test_each_exception_covers_one_call_on_its_line (tests.test_arch_clock_shape.ArchClockPackageTest.test_each_exception_covers_one_call_on_its_line) ... ok
+test_expired_exception_blocks_at_call_site (tests.test_arch_clock_shape.ArchClockPackageTest.test_expired_exception_blocks_at_call_site) ... ok
+test_import_statements_do_not_define_scope_or_require_targets (tests.test_arch_clock_shape.ArchClockPackageTest.test_import_statements_do_not_define_scope_or_require_targets) ... ok
+test_missing_and_empty_source_root_fail_closed (tests.test_arch_clock_shape.ArchClockPackageTest.test_missing_and_empty_source_root_fail_closed) ... ok
+test_only_matching_call_shapes_block (tests.test_arch_clock_shape.ArchClockPackageTest.test_only_matching_call_shapes_block) ... ok
+test_plain_probe_directory_reports_call_site (tests.test_arch_clock_shape.ArchClockPackageTest.test_plain_probe_directory_reports_call_site) ... ok
+test_real_directory_junction_is_rejected_without_scanning_target (tests.test_arch_clock_shape.ArchClockPackageTest.test_real_directory_junction_is_rejected_without_scanning_target) ... ok
+test_real_directory_symlink_is_rejected_without_scanning_target (tests.test_arch_clock_shape.ArchClockPackageTest.test_real_directory_symlink_is_rejected_without_scanning_target) ... skipped 'cannot create directory symlink: WinError 1314: 客户端没有所需的特权。'
+test_root_and_nested_initializers_are_scanned_without_imports (tests.test_arch_clock_shape.ArchClockPackageTest.test_root_and_nested_initializers_are_scanned_without_imports) ... ok
+test_root_and_nested_links_fail_closed_without_link_privileges (tests.test_arch_clock_shape.ArchClockPackageTest.test_root_and_nested_links_fail_closed_without_link_privileges) ... ok
+test_twelve_hits_require_twelve_registrations_at_the_same_positions (tests.test_arch_clock_shape.ArchClockPackageTest.test_twelve_hits_require_twelve_registrations_at_the_same_positions) ... ok
+test_unimported_top_level_and_nested_modules_are_scanned (tests.test_arch_clock_shape.ArchClockPackageTest.test_unimported_top_level_and_nested_modules_are_scanned) ... ok
+test_unparseable_source_fails_closed (tests.test_arch_clock_shape.ArchClockPackageTest.test_unparseable_source_fails_closed) ... ok
+test_unused_exceptions_block_at_their_list_indices (tests.test_arch_clock_shape.ArchClockPackageTest.test_unused_exceptions_block_at_their_list_indices) ... ok
+test_utf8_without_encoding_declaration_keeps_call_site (tests.test_arch_clock_shape.ArchClockPackageTest.test_utf8_without_encoding_declaration_keeps_call_site) ... ok
+test_clock_invalid_allowlist_rows_cannot_cover_calls (tests.test_arch_v4_gates.ArchV4GatesTest.test_clock_invalid_allowlist_rows_cannot_cover_calls) ... ok
+test_clock_known_added_expired_and_fixed (tests.test_arch_v4_gates.ArchV4GatesTest.test_clock_known_added_expired_and_fixed) ... ok
+test_errors_and_warnings_identical_at_both_entries_no_event (tests.test_arch_v4_gates.ArchV4GatesTest.test_errors_and_warnings_identical_at_both_entries_no_event) ... ok
+test_minimal_with_waiver_and_materialized_artifact_passes (tests.test_arch_v4_gates.ArchV4GatesTest.test_minimal_with_waiver_and_materialized_artifact_passes) ... ok
+test_original_slice_deadlines_are_ordered_on_one_axis (tests.test_arch_v4_gates.ArchV4GatesTest.test_original_slice_deadlines_are_ordered_on_one_axis) ... ok
+test_ratchet_approval_is_bounded_and_does_not_hide_overdue (tests.test_arch_v4_gates.ArchV4GatesTest.test_ratchet_approval_is_bounded_and_does_not_hide_overdue) ... ok
+test_ratchet_new_growth_overdue_and_paid (tests.test_arch_v4_gates.ArchV4GatesTest.test_ratchet_new_growth_overdue_and_paid) ... ok
+test_single_field_mutations_via_production_check (tests.test_arch_v4_gates.ArchV4GatesTest.test_single_field_mutations_via_production_check) ... ok
+test_uncalibrated_warns_does_not_block_and_cli_is_deterministic (tests.test_arch_v4_gates.ArchV4GatesTest.test_uncalibrated_warns_does_not_block_and_cli_is_deterministic) ... ok
+test_unsigned_draft_checks_but_cannot_register (tests.test_arch_v4_gates.ArchV4GatesTest.test_unsigned_draft_checks_but_cannot_register) ... ok
+test_arch1_cannot_be_registered (tests.test_arch_register.RegisterTest.test_arch1_cannot_be_registered) ... ok
+test_arch2_cannot_be_registered (tests.test_arch_register.RegisterTest.test_arch2_cannot_be_registered) ... ok
+test_bad_mapping_is_rejected_without_event (tests.test_arch_register.RegisterTest.test_bad_mapping_is_rejected_without_event) ... ok
+test_missing_evidence_is_rejected (tests.test_arch_register.RegisterTest.test_missing_evidence_is_rejected) ... ok
+test_register_then_idempotent (tests.test_arch_register.RegisterTest.test_register_then_idempotent) ... ok
+test_registration_requires_review_placeholder (tests.test_arch_register.RegisterTest.test_registration_requires_review_placeholder) ... ok
+test_reregister_does_not_rewrite_the_snapshot (tests.test_arch_register.RegisterTest.test_reregister_does_not_rewrite_the_snapshot)
+幂等重放不重写快照：只改 confirmation 时内容 hash 相同，但字节变了。 ... ok
+test_same_revision_with_a_different_hash_is_refused (tests.test_arch_register.RegisterTest.test_same_revision_with_a_different_hash_is_refused)
+同一 (arch_id, revision) 改内容后不许再注册（快照路径相同，会打坏旧事件）。 ... ok
+test_stale_prd_pin_is_rejected (tests.test_arch_register.RegisterTest.test_stale_prd_pin_is_rejected) ... ok
+test_unreadable_ledger_blocks_unregistered_arch (tests.test_arch_register.RegisterTest.test_unreadable_ledger_blocks_unregistered_arch)
+RV-03 r2：账本不可验证时不许退回“无组件规则”的旧路径。 ... ok
+test_wrong_prd_hash_is_rejected (tests.test_arch_register.RegisterTest.test_wrong_prd_hash_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 39 tests in 1.924s
+
+OK (skipped=1)
+focused_exit=0
+[exit 0]

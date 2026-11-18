@@ -26,7 +26,7 @@ from typing import Any, Iterable
 
 from . import arch_impact, arch_snapshot
 from .arch_model import LAYERS as LEGACY_LAYERS
-from .arch_schema import content_digest, parse as parse_arch
+from .arch_schema import content_digest, parse as parse_arch, progression_mode_findings
 from .declarations import schema_version
 from .drawing_schema import add, arch_of, is_arch_hash, is_dict, is_int, is_str, drawing_hash
 
@@ -408,6 +408,10 @@ def check_arch_pin(
         )
         return
 
+    if pinned_revision == newest:
+        findings.extend(progression_mode_findings(body))
+    else:
+        findings.extend(arch_snapshot.pinned_mode_findings(root, payloads[-1]))
     _check_membership(block, body, findings)
 
 

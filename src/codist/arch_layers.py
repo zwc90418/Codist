@@ -17,7 +17,7 @@ from .arch_schema import (
     LAYER_KEYS,
     LAYER_REQUIRED_ROLES,
     LAYER_ROLES,
-    SCHEMA,
+    DECLARED_SCHEMAS,
     finding,
 )
 
@@ -32,8 +32,8 @@ def declared_layers(block: dict[str, Any]) -> set[str]:
 
 
 def is_declared_schema(block: dict[str, Any]) -> bool:
-    """是否是 ``@3``（按声明集合判的那一版）。"""
-    return block.get("schema") == SCHEMA
+    """是否按项目声明的层集合判。"""
+    return block.get("schema") in DECLARED_SCHEMAS
 
 
 def check(block: dict[str, Any]) -> list[dict[str, str]]:
@@ -127,11 +127,13 @@ def _check_modules(block: dict[str, Any], declared: set[str]) -> list[dict[str, 
         if not isinstance(module, dict):
             continue
         name = module.get("id")
+        if not isinstance(name, str):
+            continue
         if name in seen:
             findings.append(finding("E_ARCH_MODULE_DUPLICATE", f"/modules/{index}/id",
                                     f"{name} 重复"))
         seen.add(name)
-        if module.get("layer") not in declared:
+        if not isinstance(module.get("layer"), str) or module["layer"] not in declared:
             findings.append(finding("E_ARCH_LAYER_UNKNOWN", f"/modules/{index}/layer",
                                     f"{name} 的层 {module.get('layer')!r} 没有声明"))
     return findings

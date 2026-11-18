@@ -26,6 +26,7 @@ class SnapshotTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         support.write_prd_registry(self.root)
+        support.write_clock_sources(self.root)
         self.block = support.arch_block()
         self.text = support.arch_markdown(self.block)
         self.path = self.root / "ARCH-0001.md"
@@ -168,6 +169,7 @@ class SnapshotMutationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             support.write_prd_registry(root)
+            support.write_clock_sources(root)
             path = root / "ARCH-0001.md"
             path.write_text(support.arch_markdown(support.arch_block()), encoding="utf-8")
             result = arch_register.register_file(path, root, require_review_record=False)

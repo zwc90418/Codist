@@ -65,6 +65,7 @@ class RollbackShapeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             support.write_prd_registry(root)
+            support.write_clock_sources(root)
             support.append_prd(root)
             path = root / "ARCH-0001.md"
             candidate = rollback_block()
@@ -98,6 +99,7 @@ class RollbackShapeTest(unittest.TestCase):
             with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 support.write_prd_registry(root)
+                support.write_clock_sources(root)
                 target = support.arch_block(revision=2)
                 base = support.arch_block(revision=3)
                 target_path = root / "arch/ARCH-0001.rev2.md"
@@ -122,6 +124,7 @@ class RollbackShapeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             support.write_prd_registry(root)
+            support.write_clock_sources(root)
             base = support.arch_block(revision=3)
             support.append_arch(root, base)
             path = root / "ARCH-0001.md"
@@ -136,6 +139,7 @@ class RollbackShapeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             support.write_prd_registry(root)
+            support.write_clock_sources(root)
             base = support.arch_block(revision=3)
             first = support.append_arch(root, base)
             path = root / "ARCH-0001.md"

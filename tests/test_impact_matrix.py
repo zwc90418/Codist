@@ -145,6 +145,7 @@ class MatrixTest(unittest.TestCase):
                         else:
                             revision = 6
                             candidate = support.arch_block(revision=revision, prd=pin)
+                            support.write_clock_sources(fixture.root)
                             path = fixture.root / "ARCH-0001.md"
                             path.write_text(support.arch_markdown(candidate), encoding="utf-8")
                             digest = content_digest(candidate)

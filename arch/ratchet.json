@@ -1,0 +1,262 @@
+{
+  "src/codist/arch_impact.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 1770
+  },
+  "src/codist/arch_register.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 470,
+    "approval": {
+      "by": "operator",
+      "at": "2026-11-18T19:35+08:00",
+      "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue#ratchet-growth",
+      "lines": 493
+    }
+  },
+  "src/codist/arch_schema.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 482,
+    "approval": {
+      "by": "operator",
+      "at": "2026-11-18T19:35+08:00",
+      "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue#ratchet-growth",
+      "lines": 489
+    }
+  },
+  "src/codist/checklist.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 1245
+  },
+  "src/codist/closure.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 1208
+  },
+  "src/codist/closure_model.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 906
+  },
+  "src/codist/dispatch.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 540
+  },
+  "src/codist/doctor.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 997
+  },
+  "src/codist/drawing.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 2059
+  },
+  "src/codist/drawing_arch_pin.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 723,
+    "approval": {
+      "by": "operator",
+      "at": "2026-11-18T19:35+08:00",
+      "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue#ratchet-growth",
+      "lines": 727
+    }
+  },
+  "src/codist/drawing_artifact.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 601
+  },
+  "src/codist/drawing_checks.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 2362
+  },
+  "src/codist/drawing_codes.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 768,
+    "approval": {
+      "by": "operator",
+      "at": "2026-11-18T19:35+08:00",
+      "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue#ratchet-growth",
+      "lines": 808
+    }
+  },
+  "src/codist/drawing_graph.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 641
+  },
+  "src/codist/drawing_registry.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 537
+  },
+  "src/codist/drawing_relations.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 403
+  },
+  "src/codist/drawing_schema.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 1011
+  },
+  "src/codist/drawing_selfproof.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 2005
+  },
+  "src/codist/drawing_task.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 546
+  },
+  "src/codist/evaluate.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 644
+  },
+  "src/codist/impact.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 615
+  },
+  "src/codist/ledger_core.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 921
+  },
+  "src/codist/ledger_shapes.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 409
+  },
+  "src/codist/ledger_store.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 493
+  },
+  "src/codist/milestones.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 947,
+    "approval": {
+      "by": "operator",
+      "at": "2026-11-18T19:35+08:00",
+      "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue#ratchet-growth",
+      "lines": 948
+    }
+  },
+  "src/codist/next.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 658
+  },
+  "src/codist/next_model.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 414
+  },
+  "src/codist/ownership.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 1207
+  },
+  "src/codist/plan_model.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 581
+  },
+  "src/codist/prd.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 859
+  },
+  "src/codist/prd_checks.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 694
+  },
+  "src/codist/prd_consistency.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 471
+  },
+  "src/codist/prd_registration.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 616
+  },
+  "src/codist/prd_revision.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 1559
+  },
+  "src/codist/prd_schema.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 427
+  },
+  "src/codist/review.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 2054
+  },
+  "src/codist/review_channel.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 1376
+  },
+  "src/codist/review_checks.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 1831
+  },
+  "src/codist/review_debt.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 1988
+  },
+  "src/codist/review_model.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 620
+  },
+  "src/codist/review_placeholder.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 554
+  },
+  "src/codist/review_rubric.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 1658
+  },
+  "src/codist/review_schema.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 976
+  },
+  "src/codist/review_store.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 1294
+  },
+  "src/codist/sources.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 439
+  },
+  "src/codist/sources_model.py": {
+    "owner": "supervisor",
+    "due": 20,
+    "lines": 472
+  }
+}

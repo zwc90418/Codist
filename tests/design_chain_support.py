@@ -18,19 +18,38 @@ from codist.ledger_store import Ledger
 
 FIXED_AT = "2026-11-05T00:00:00+08:00"
 PROMPT = review_placeholder.PROMPT_TEMPLATE
+FIXTURE_SOURCE_MODULES = (
+    "declarations", "checklist", "decision", "drawing_relations", "prd_revision", "ownership",
+    "drawing_checks", "portability",
+)
+
+
+def clock_modules(component: str) -> list[dict[str, str]]:
+    return [dict(id=name, component=component, layer="domain", status="existing")
+            for name in FIXTURE_SOURCE_MODULES]
+
+
+def write_clock_sources(root: Path) -> None:
+    sources = root / "src/codist"
+    sources.mkdir(parents=True, exist_ok=True)
+    for name in FIXTURE_SOURCE_MODULES:
+        path = sources / f"{name}.py"
+        if not path.exists():
+            path.write_text("pass\n", encoding="utf-8")
 
 
 def arch_block(**overrides: Any) -> dict[str, Any]:
-    """一份能过 ``@3`` 全部门的最小 ARCH（11 点齐全、造买七键、六层对象数组）。"""
+    """一份可检查的 @4 ARCH；需要历史块的用例显式选版本。"""
     block: dict[str, Any] = {
-        "schema": "codist/arch@3",
+        "schema": arch_schema.SCHEMA,
         "arch_id": "ARCH-0001",
         "revision": 1,
         "title": "夹具架构",
+        "mode": "standard",
         "prd": {"id": "PRD-0001", "rev": 19, "hash": PRD_HASH},
         "components": [
-            {"id": "core", "req_refs": ["REQ-01"]},
-            {"id": "review", "req_refs": ["REQ-02"]},
+            {"id": "core", "req_refs": ["REQ-01"], "rejects": ["含 I/O 的核心规则"]},
+            {"id": "review", "req_refs": ["REQ-02"], "rejects": ["无评审记录的提交"]},
         ],
         "layers": [
             {"id": "domain", "role": "domain", "definition": "领域规则", "depends_on": [],
@@ -47,9 +66,9 @@ def arch_block(**overrides: Any) -> dict[str, Any]:
              "depends_on": ["cli"], "rejects": ["领域规则"]},
         ],
         "modules": [
-            {"id": "core_rule", "component": "core", "layer": "domain"},
-            {"id": "review_placeholder", "component": "review", "layer": "service"},
-        ],
+            {"id": "core_rule", "component": "core", "layer": "domain", "status": "planned"},
+            {"id": "review_placeholder", "component": "review", "layer": "service", "status": "planned"},
+        ] + clock_modules("core"),
         "technology": [
             {"point": point, "na": True, "reason": "夹具不涉及"} for point in arch_schema.TECH_POINT_IDS
         ],
@@ -58,9 +77,16 @@ def arch_block(**overrides: Any) -> dict[str, Any]:
              "maintenance": "n/a", "exit_cost": "n/a", "rejected_reason": "没有可复用项"}
         ],
         "confirmation": {"by": "operator", "at": FIXED_AT},
-        "drivers": [],
+        "drivers": [{"id": "D1", "priority": 1, "scenario": "读取夹具", "budget": "10ms", "calibrated": True}],
+        "conflict_rule": "正确性优先",
         "adrs": [],
-        "current_state": [],
+        "current_state": [{"claim": "PRD 已登记", "evidence": [
+            {"path": "prd/REGISTRY.json", "line": 1, "kind": "artifact"},
+        ]}],
+        "target_state": [{"id": "T1", "statement": "核心与评审", "modules": ["core_rule", "review_placeholder"],
+                          "req_refs": ["REQ-01", "REQ-02"]}],
+        "gaps": [{"id": "G1", "from": "手工", "to": "机器检查", "owner": "supervisor", "retire_at": "M3"}],
+        "migrations": [{"id": "T1", "step": 1, "owner": "supervisor", "retire_at": "M3"}],
     }
     block.update(overrides)
     return block

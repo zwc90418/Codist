@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from .canonical import sha256_hex
-from .arch_schema import content_digest, finding, parse as parse_arch
+from .arch_schema import content_digest, finding, parse as parse_arch, progression_mode_findings
 
 ARCH_DIR = Path("arch")
 REGISTRY = ARCH_DIR / "REGISTRY.json"
@@ -82,45 +82,60 @@ def _registered_payloads(
 
 def verify_payload(root: str | Path, payload: dict[str, Any]) -> list[dict[str, str]]:
     """核对一条 ``arch.registered`` 的快照：存在、哈希一致、内容 hash 一致。"""
+    return _verified_block(root, payload)[1]
+
+
+def pinned_mode_findings(root: str | Path, payload: dict[str, Any]) -> list[dict[str, str]]:
+    block, findings = _verified_block(root, payload)
+    if payload.get("snapshot") is None and payload.get("schema") == "codist/arch@3":
+        return [finding("E_ARCH_SNAPSHOT_MISSING", "/arch", "已注册 ARCH 缺少快照")]
+    if block is None:
+        return [dict(item, path="/arch") for item in findings]
+    return progression_mode_findings(block)
+
+
+def _verified_block(
+    root: str | Path, payload: dict[str, Any]
+) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
     arch_id = payload.get("arch_id")
     revision = payload.get("revision")
     snapshot = payload.get("snapshot")
     if snapshot is None:
-        return []
+        return None, []
     if not isinstance(snapshot, dict):
-        return [finding("E_ARCH_SNAPSHOT_MISSING", "/snapshot", "snapshot 必须是 {path,sha256}")]
+        return None, [finding("E_ARCH_SNAPSHOT_MISSING", "/snapshot", "snapshot 必须是 {path,sha256}")]
     path = snapshot.get("path")
     digest = snapshot.get("sha256")
     if not isinstance(path, str) or not isinstance(digest, str) or not HASH.fullmatch(digest):
-        return [finding("E_ARCH_SNAPSHOT_MISSING", "/snapshot",
+        return None, [finding("E_ARCH_SNAPSHOT_MISSING", "/snapshot",
                         "snapshot 必须写全 path 与 64 位小写十六进制 sha256")]
     target = Path(root) / path
     try:
         data = target.read_bytes()
     except OSError:
-        return [finding("E_ARCH_SNAPSHOT_MISSING", "/snapshot/path",
+        return None, [finding("E_ARCH_SNAPSHOT_MISSING", "/snapshot/path",
                         f"快照不存在：{path}；先 arch register 再重建（不猜内容）")]
     findings: list[dict[str, str]] = []
     if sha256_hex(data) != digest:
         findings.append(finding("E_ARCH_SNAPSHOT_HASH", "/snapshot/sha256",
                                 f"{path} 的 sha256 与事件记录不符：快照被改过"))
-        return findings
+        return None, findings
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
-        return [finding("E_ARCH_SNAPSHOT_HASH", "/snapshot/hash", f"{path} 不是合法 UTF-8")]
+        return None, [finding("E_ARCH_SNAPSHOT_HASH", "/snapshot/hash", f"{path} 不是合法 UTF-8")]
     block, parse_findings = parse_arch(text)
     if block is None or parse_findings:
-        return [finding("E_ARCH_SNAPSHOT_HASH", "/snapshot/hash",
+        return None, [finding("E_ARCH_SNAPSHOT_HASH", "/snapshot/hash",
                         f"{path} 里没有可解析的 codist-arch 机器块")]
     if block.get("arch_id") != arch_id or block.get("revision") != revision:
-        return [finding("E_ARCH_SNAPSHOT_HASH", "/snapshot/path",
+        return None, [finding("E_ARCH_SNAPSHOT_HASH", "/snapshot/path",
                         f"{path} 是 {block.get('arch_id')} rev{block.get('revision')}，"
                         f"与事件 {arch_id} rev{revision} 不符")]
     if content_digest(block) != payload.get("arch_hash"):
-        return [finding("E_ARCH_SNAPSHOT_HASH", "/snapshot/hash",
+        return None, [finding("E_ARCH_SNAPSHOT_HASH", "/snapshot/hash",
                         f"{path} 重算的内容 hash 与事件 arch_hash 不符：快照不是注册内容")]
-    return findings
+    return block, findings
 
 
 def registry_document(

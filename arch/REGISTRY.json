@@ -382,6 +382,29 @@
         "path": "arch/ARCH-0001.rev19.md",
         "sha256": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f"
       }
+    },
+    {
+      "arch_hash": "77086050a68b881f74882ce34d0a94bc33c2c6adfd41a24aa1b0bbfb29287ddc",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-18T22:34:41+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue",
+        "reason": "C4：ARCH 升 codist/arch@4（目标/差距/迁移/边界反例/证据 kind/模块 status/mode 与 minimal 豁免），并把驱动、文件集完整性、规模棘轮、静态时钟、组件边界接进 check/register 共享入口；rev20 只补新字段与如实上提 rev19 正文的 V1–V12、G-2/G-3、S1–S6，组件/层/模块/ADR 语义不变。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5",
+        "id": "PRD-0001",
+        "rev": 33
+      },
+      "revision": 20,
+      "rollback_of": null,
+      "seq": 283,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev20.md",
+        "sha256": "2588a2e276753414b0a9a1ecb21975176d901ff9b239b60ca78ff28ab330ad9d"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

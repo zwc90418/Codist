@@ -14,11 +14,12 @@ from __future__ import annotations
 
 import copy
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
-from codist import drawing_audit, prd_revision
+from codist import arch_impact, drawing_audit, prd_revision
 from codist.canonical import content_hash, prd_hash
 from codist.drawing import validate_machine
 from codist.drawing_arch_pin import arch_hash, check_arch_pin
@@ -307,6 +308,11 @@ class IntegrationTest(_PinRoot):
         self.assertIn("E_ARCH_STALE", codes(findings))
 
     def test_registered_drawings_stay_clean(self) -> None:
+        for name in ("arch", "docs", "drawings", "ledger", "prd", "src", "tests"):
+            shutil.copytree(ROOT / name, self.root / name, ignore=shutil.ignore_patterns("__pycache__"))
+        registered = arch_impact.registered_arch(events_of(self.root), "ARCH-0001")
+        snapshot = registered[max(registered)]["snapshot"]["path"]
+        shutil.copyfile(self.root / snapshot, self.root / "arch/ARCH-0001.md")
         expected_schema = {
             # A① 修复轮把 DRW-0001（rev30）与 DRW-0003（rev17）迁到 @7；
             # 这条断言跟当前注册事实走，不是放宽。
@@ -322,7 +328,7 @@ class IntegrationTest(_PinRoot):
             "DRW-0007", "DRW-0008", "DRW-0009", "DRW-0010",
         ):
             with self.subTest(drawing=drawing_id):
-                report = drawing_audit.audit_drawing(ROOT, drawing_id)
+                report = drawing_audit.audit_drawing(self.root, drawing_id)
                 self.assertEqual(
                     [item for item in report["findings"] if item.get("severity") != "warn"], []
                 )

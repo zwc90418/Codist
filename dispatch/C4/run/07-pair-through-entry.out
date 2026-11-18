@@ -1,0 +1,55 @@
+priority: check_file=register_file=E_ARCH_DRIVER@/drivers/0/priority warnings=W_ARCH_BUDGET_UNCALIBRATED@/drivers/0/calibrated events=0 snapshots=0
+conflict-rule: check_file=register_file=E_ARCH_CONFLICT_RULE@/conflict_rule warnings=W_ARCH_BUDGET_UNCALIBRATED@/drivers/0/calibrated events=0 snapshots=0
+empty-drivers-and-no-rule: check_file=register_file=E_ARCH_DRIVER@/drivers warnings=[] events=0 snapshots=0
+bad-priority: check_file=register_file=E_ARCH_PRIORITY@/drivers/0/priority warnings=W_ARCH_BUDGET_UNCALIBRATED@/drivers/0/calibrated events=0 snapshots=0
+empty-budget: check_file=register_file=E_ARCH_BUDGET@/drivers/0/budget warnings=W_ARCH_BUDGET_UNCALIBRATED@/drivers/0/calibrated events=0 snapshots=0
+missing-calibration: check_file=register_file=E_ARCH_DRIVER@/drivers/0/calibrated warnings=[] events=0 snapshots=0
+missing-evidence: check_file=register_file=E_ARCH_EVIDENCE_MISSING@/current_state/0/evidence warnings=W_ARCH_BUDGET_UNCALIBRATED@/drivers/0/calibrated events=0 snapshots=0
+missing-kind: check_file=register_file=E_ARCH_EVIDENCE_KIND@/current_state/0/evidence/0/kind warnings=[] events=0 snapshots=0
+plan-only: check_file=register_file=E_ARCH_PLAN_ONLY_CLAIM@/current_state/0/evidence/0/kind warnings=[] events=0 snapshots=0
+fake-path: check_file=register_file=E_ARCH_EVIDENCE_UNKNOWN@/current_state/0/evidence/0 warnings=W_ARCH_BUDGET_UNCALIBRATED@/drivers/0/calibrated events=0 snapshots=0
+empty-current-state: check_file=register_file=E_ARCH_EVIDENCE_MISSING@/current_state warnings=[] events=0 snapshots=0
+missing-current-state: check_file=register_file=E_ARCH_EVIDENCE_MISSING@/current_state warnings=[] events=0 snapshots=0
+dispatch-as-code: check_file=register_file=E_ARCH_EVIDENCE_KIND@/current_state/0/evidence/0/kind warnings=W_ARCH_BUDGET_UNCALIBRATED@/drivers/0/calibrated events=0 snapshots=0
+uppercase-docs-as-code: check_file=register_file=E_ARCH_EVIDENCE_KIND@/current_state/0/evidence/0/kind warnings=W_ARCH_BUDGET_UNCALIBRATED@/drivers/0/calibrated events=0 snapshots=0
+missing-mode: check_file=register_file=E_ARCH_MODE@/mode warnings=[] events=0 snapshots=0
+minimal-four-components: check_file=register_file=E_ARCH_MINIMAL_LIMIT@/components warnings=[] events=0 snapshots=0
+minimal-missing-reason: check_file=register_file=E_ARCH_MINIMAL_WAIVER@/minimal_waiver/reason warnings=[] events=0 snapshots=0
+minimal-two-deployments: check_file=register_file=E_ARCH_MINIMAL_LIMIT@/minimal_waiver/deployments warnings=[] events=0 snapshots=0
+minimal-concurrent: check_file=register_file=E_ARCH_MINIMAL_LIMIT@/minimal_waiver/concurrency warnings=[] events=0 snapshots=0
+line-out-of-range: check_file=register_file=E_ARCH_EVIDENCE_LINE@/current_state/0/evidence/0/line warnings=W_ARCH_BUDGET_UNCALIBRATED@/drivers/0/calibrated events=0 snapshots=0
+missing-status: check_file=register_file=E_ARCH_MODULE_STATUS@/modules/0/status warnings=[] events=0 snapshots=0
+missing-boundary: check_file=register_file=E_ARCH_BOUNDARY_MISSING@/components/0/rejects warnings=[] events=0 snapshots=0
+missing-target: check_file=register_file=E_ARCH_TARGET_MISSING@/target_state warnings=[] events=0 snapshots=0
+missing-gaps: check_file=register_file=E_ARCH_GAP_MISSING@/gaps warnings=[] events=0 snapshots=0
+missing-owner: check_file=register_file=E_ARCH_GAP_INCOMPLETE@/gaps/0/owner warnings=[] events=0 snapshots=0
+missing-retirement: check_file=register_file=E_ARCH_GAP_INCOMPLETE@/gaps/0/retire_at warnings=[] events=0 snapshots=0
+invalid-date: check_file=register_file=E_ARCH_GAP_INCOMPLETE@/gaps/0/retire_at warnings=[] events=0 snapshots=0
+missing-migrations: check_file=register_file=E_ARCH_MIGRATION_STEP@/migrations warnings=[] events=0 snapshots=0
+migration-step: check_file=register_file=E_ARCH_MIGRATION_STEP@/migrations/0/step warnings=[] events=0 snapshots=0
+migration-order: check_file=register_file=E_ARCH_MIGRATION_ORDER@/migrations/1/retire_at warnings=[] events=0 snapshots=0
+layer-closed-set: check_file=register_file=E_ARCH_LAYER_UNKNOWN@/modules/0/layer,E_ARCH_LAYER_UNKNOWN@/modules/0/layer warnings=W_ARCH_BUDGET_UNCALIBRATED@/drivers/0/calibrated events=0 snapshots=0
+unlisted-violation: check_file=register_file=E_ARCH_RATCHET_NEW@/violations warnings=W_ARCH_BUDGET_UNCALIBRATED@/drivers/0/calibrated events=0 snapshots=0
+unmapped-with-sibling: check_file=register_file=E_ARCH_MODULE_UNMAPPED@/modules warnings=[] events=0 snapshots=0
+missing-source: check_file=register_file=E_ARCH_MODULE_MISSING_FILE@/modules/10/id warnings=[] events=0 snapshots=0
+planned-without-target: check_file=register_file=E_ARCH_MODULE_GHOST@/modules/10/id warnings=[] events=0 snapshots=0
+duplicate: check_file=register_file=E_ARCH_MODULE_DUPLICATE@/modules/11/id,E_ARCH_MODULE_DUPLICATE@/modules/11/id,E_ARCH_MODULE_DUPLICATE@/modules/11/id warnings=[] events=0 snapshots=0
+all-planned-missing-source-root: check_file=register_file=E_ARCH_MODULE_UNREADABLE@/modules,E_ARCH_CLOCK_READ@src/codist/checklist.py,E_ARCH_CLOCK_READ@src/codist/decision.py,E_ARCH_CLOCK_READ@src/codist/declarations.py,E_ARCH_CLOCK_READ@src/codist/drawing_checks.py,E_ARCH_CLOCK_READ@src/codist/drawing_relations.py,E_ARCH_CLOCK_READ@src/codist/ownership.py,E_ARCH_CLOCK_READ@src/codist/portability.py,E_ARCH_CLOCK_READ@src/codist/prd_revision.py warnings=[] events=0 snapshots=0
+all-planned-empty-source-root: check_file=register_file=E_ARCH_MODULE_UNREADABLE@/modules,E_ARCH_CLOCK_READ@src/codist/checklist.py,E_ARCH_CLOCK_READ@src/codist/decision.py,E_ARCH_CLOCK_READ@src/codist/declarations.py,E_ARCH_CLOCK_READ@src/codist/drawing_checks.py,E_ARCH_CLOCK_READ@src/codist/drawing_relations.py,E_ARCH_CLOCK_READ@src/codist/ownership.py,E_ARCH_CLOCK_READ@src/codist/portability.py,E_ARCH_CLOCK_READ@src/codist/prd_revision.py warnings=[] events=0 snapshots=0
+all-planned-initializer-only-source-root: check_file=register_file=E_ARCH_MODULE_UNREADABLE@/modules,E_ARCH_CLOCK_READ@src/codist/checklist.py,E_ARCH_CLOCK_READ@src/codist/decision.py,E_ARCH_CLOCK_READ@src/codist/declarations.py,E_ARCH_CLOCK_READ@src/codist/drawing_checks.py,E_ARCH_CLOCK_READ@src/codist/drawing_relations.py,E_ARCH_CLOCK_READ@src/codist/ownership.py,E_ARCH_CLOCK_READ@src/codist/portability.py,E_ARCH_CLOCK_READ@src/codist/prd_revision.py warnings=[] events=0 snapshots=0
+new-transitive-clock: check_file=register_file=E_ARCH_CLOCK_READ@src/codist/clock_leaf.py:2 warnings=[] events=0 snapshots=0
+expired-transitive-clock: check_file=register_file=E_ARCH_CLOCK_READ@src/codist/clock_leaf.py:2 warnings=[] events=0 snapshots=0
+missing-allowlist-reason: check_file=register_file=E_ARCH_CLOCK_READ@/clock-allowlist/0,E_ARCH_CLOCK_READ@src/codist/clock_leaf.py:2 warnings=[] events=0 snapshots=0
+missing-imported-file: check_file=register_file=E_ARCH_CLOCK_READ@src/codist/clock_leaf.py warnings=[] events=0 snapshots=0
+ratchet-new: check_file=register_file=E_ARCH_RATCHET_NEW@/ratchet/src/codist/sibling.py warnings=[] events=0 snapshots=0
+ratchet-growth: check_file=register_file=E_ARCH_RATCHET_GROWTH@/ratchet/src/codist/sibling.py warnings=[] events=0 snapshots=0
+ratchet-insufficient-approval: check_file=register_file=E_ARCH_RATCHET_GROWTH@/ratchet/src/codist/sibling.py warnings=[] events=0 snapshots=0
+ratchet-blank-capability: check_file=register_file=E_ARCH_RATCHET_GROWTH@/ratchet/src/codist/sibling.py warnings=[] events=0 snapshots=0
+ratchet-overdue: check_file=register_file=E_ARCH_RATCHET_OVERDUE@/ratchet/src/codist/sibling.py warnings=[] events=0 snapshots=0
+ratchet-approved-but-overdue: check_file=register_file=E_ARCH_RATCHET_OVERDUE@/ratchet/src/codist/sibling.py warnings=W_ARCH_RATCHET_APPROVED@/ratchet/src/codist/sibling.py events=0 snapshots=0
+49 ARCH negatives: codes and warnings match; no writes.
+minimal-four-components: milestones confirm exit=2 findings=E_ARCH_MINIMAL_LIMIT@/arch; drawing check exit=2 findings=E_ARCH_MINIMAL_LIMIT@/arch; no event or artifact in either root
+minimal-missing-reason: milestones confirm exit=2 findings=E_ARCH_MINIMAL_WAIVER@/arch; drawing check exit=2 findings=E_ARCH_MINIMAL_WAIVER@/arch; no event or artifact in either root
+mode-missing: milestones confirm exit=2 findings=E_ARCH_MODE@/arch; drawing check exit=2 findings=E_ARCH_MODE@/arch; no event or artifact in either root
+standard-rev20: milestones confirm exit=0 findings=[]; drawing check exit=0 findings=[]; expected fixture artifacts written
+minimal-valid: milestones confirm exit=0 findings=[]; drawing check exit=0 findings=[]; expected fixture artifacts written

@@ -7,11 +7,30 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+import re
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from . import arch_schema, prd_registry
 from .arch_schema import finding
+
+
+ARTIFACT_PATHS = frozenset({"prd/registry.json", "arch/registry.json", "drawings/registry.json",
+                            "docs/plan.milestones.json", "ledger/head.json"})
+
+
+def _evidence_kind(path: PurePosixPath) -> str | None:
+    normalized = PurePosixPath(path.as_posix().casefold())
+    if len(normalized.parts) > 1 and normalized.parts[0] == "src" and normalized.suffix == ".py":
+        return "code"
+    if len(normalized.parts) > 1 and normalized.parts[0] == "migrations":
+        return "migration"
+    name = normalized.as_posix()
+    if name in {"pyproject.toml", "uv.lock", "poetry.lock"} or re.fullmatch(r"requirements[^/]*\.txt", name):
+        return "dependency"
+    if name in ARTIFACT_PATHS or re.fullmatch(r"prd/prd-0001\.rev[0-9]+\.json|arch/arch-0001\.rev[0-9]+\.md", name):
+        return "artifact"
+    return None
 
 
 def check(block: dict[str, Any], root: str | Path = ".") -> list[dict[str, str]]:
@@ -33,6 +52,22 @@ def check(block: dict[str, Any], root: str | Path = ".") -> list[dict[str, str]]
                                         "证据缺 path"))
                 continue
             target = base / path
+            rel = PurePosixPath(path.replace("\\", "/"))
+            if block.get("schema") == arch_schema.SCHEMA:
+                if (not rel.parts or rel.is_absolute() or ".." in rel.parts or ":" in rel.parts[0]
+                        or not target.resolve().is_relative_to(base.resolve())):
+                    findings.append(finding("E_ARCH_EVIDENCE_UNKNOWN", f"/current_state/{index}/evidence/{offset}",
+                                            "证据必须位于仓库内"))
+                    continue
+                if item.get("kind") in ("plan", "docs"):
+                    findings.append(finding("E_ARCH_PLAN_ONLY_CLAIM", f"/current_state/{index}/evidence/{offset}/kind",
+                                            "计划或设计文档不是现状证据"))
+                    continue
+                kind = _evidence_kind(rel)
+                if kind is None or kind != item.get("kind"):
+                    findings.append(finding("E_ARCH_EVIDENCE_KIND", f"/current_state/{index}/evidence/{offset}/kind",
+                                            "证据路径不符合声明的 kind"))
+                    continue
             if not target.is_file():
                 findings.append(finding("E_ARCH_EVIDENCE_UNKNOWN", f"/current_state/{index}/evidence/{offset}",
                                         f"证据文件不存在：{path}"))
@@ -46,7 +81,13 @@ def check(block: dict[str, Any], root: str | Path = ".") -> list[dict[str, str]]
                 findings.append(finding("E_ARCH_EVIDENCE", f"/current_state/{index}/evidence/{offset}/line",
                                         "line 必须是正整数"))
                 continue
-            if line > len(target.read_text(encoding="utf-8").splitlines()):
+            try:
+                lines = target.read_text(encoding="utf-8").splitlines()
+            except (OSError, UnicodeError):
+                findings.append(finding("E_ARCH_EVIDENCE_UNKNOWN", f"/current_state/{index}/evidence/{offset}",
+                                        f"无法读取 UTF-8 证据：{path}"))
+                continue
+            if line > len(lines):
                 findings.append(finding("E_ARCH_EVIDENCE_LINE", f"/current_state/{index}/evidence/{offset}/line",
                                         f"行号越界：{path}:{line}"))
     findings.extend(check_prd_pin(block, base))
@@ -55,7 +96,7 @@ def check(block: dict[str, Any], root: str | Path = ".") -> list[dict[str, str]]
 
 def check_prd_pin(block: dict[str, Any], root: str | Path = ".") -> list[dict[str, str]]:
     """``@2`` 的 prd pin：registry 条目存在、hash 相等、是最新 rev。"""
-    if block.get("schema") != arch_schema.SCHEMA:
+    if block.get("schema") not in arch_schema.DECLARED_SCHEMAS:
         return []
     try:
         entries = prd_registry.load_registry(root)

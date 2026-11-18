@@ -1,0 +1,143 @@
+{
+  "schema": "codist/review@2",
+  "type": "arch",
+  "mode": "delta",
+  "stage": "已完工",
+  "input": {
+    "artifact": {
+      "kind": "arch",
+      "id": "ARCH-0001",
+      "rev": 20,
+      "label": "ARCH-0001 rev20（codist/arch@4 + AC-101..104 门接线）",
+      "path": "arch/ARCH-0001.md",
+      "sha256": "2588a2e276753414b0a9a1ecb21975176d901ff9b239b60ca78ff28ab330ad9d",
+      "bytes_len": 106835
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 33,
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "arch/ARCH-0001.md": "2588a2e276753414b0a9a1ecb21975176d901ff9b239b60ca78ff28ab330ad9d",
+      "arch/ARCH-0001.rev19.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "arch/ratchet.json": "26f76908923c3d3c9c3f90e429485b1edce71ee269fe6ddd9e5892856edfda14",
+      "arch/clock-allowlist.json": "149428cdec4f4dc34d238a869776c163a7a904f45b310ea19034cc261ae9b4b9",
+      "dispatch/C4/review-task.md": "b355b3ba3eaf42f5459ffb14a647db6f771af1098506e42a3105410b0ec5d6a3",
+      "dispatch/C4/review-r1.md": "e359e76297590e333130a1bc7781af03541255e565313541604681901062e501",
+      "dispatch/C4/review-task-r2.md": "058a30452e90b35ff18f4b49e009353bd93cb1e6654beceb9eb8204ffa9d8746",
+      "dispatch/C4/review-r2.md": "7999ae519d01486c01387bdc9800d7cdc6a887a221906b1d60b2a686ea28b7f9",
+      "dispatch/C4/review-task-r3.md": "ad1b82e8f66038c2ee491b085d3e9fd3bd8ff2a41813ab5a375da11f117652a6",
+      "dispatch/C4/review-r3.md": "9ed1673470cee9a51363e55a4c4bb85e2919122c0d8bffe1356fa0527d73083d",
+      "dispatch/C4/review-task-r4.md": "8320609ee63a1a0e901455aeb1f552f933c31fc64a92cd9bce91bd7a968528f7",
+      "dispatch/C4/review-r4.md": "a0457e696961d06c5716c0095b1d304fcad9cc3af4c1e6a478f5f2497b51a20b",
+      "dispatch/C4/review-task-r5.md": "29b09adeae69b79413874f9fe5a97591b39a10d971a157c42fe2bc60a9d42ebc",
+      "dispatch/C4/review-r5.md": "be609deb9aeff7c3bae972dcd61ae2fd84a70f8a039bdff1eba3a7c68082093a",
+      "dispatch/C4/review-task-r6.md": "ad2e823aa48c4f5c28174a7426904db2f563b7cfefcf6abb65085e6111016f7b",
+      "dispatch/C4/review-r6.md": "65901e0e9494a0d14504f701f7e8067f87030c86afb95fab83e9289f2ec88bc1",
+      "dispatch/C4/review-task-r7.md": "2cf02d525b3df5f47e7cfae6bf433855ae1403bbab0b76a44c1ec989795aa178",
+      "dispatch/C4/review-r7.md": "eb46d6dd52f3b67a81e88fb80d38c9541087ab362376da1a67e804a9a30ffe8d",
+      "dispatch/C4/review-task-r8.md": "bb56bb30d9f18eca29a0af5a33f892cab3138f06bbf2329c0fea2e0ab1cf720c",
+      "dispatch/C4/review-r8.md": "5a4c1b149566c0b7b2fcd6f38f6bedbe8fd4bb48f94f1245173a72663a72ce45",
+      "dispatch/C4/review-task-r9.md": "f2c7bc4ab37ce84b2f65de9ccfc04b11572faf7310726e8d45c7953d02d1f7fd",
+      "dispatch/C4/review-r9.md": "858096940d7a635245c12a65d9686dee40f87435a352e5635695a5cfa28a7251",
+      "dispatch/C4/review-task-r10.md": "154b7cc64a2e43e0dc4ab70a5692166535e2639e7cecabf92e6531adce6bae93",
+      "dispatch/C4/review-r10.md": "64e91227997bf5c92304fe11c0ca6ddbb2023d7faac31b5bfec40f16a054f3d0",
+      "dispatch/C4/review-task-r11.md": "f11e5952d2dc2cb0681f185be145eceed827fbb62f8fe00cc968e6571caca0c6",
+      "dispatch/C4/review-r11.md": "4cd03c8b206fa9d463d291f8a35dbab78cc2e42432800e591106886428cf5426",
+      "dispatch/C4/receipt.md": "84e51c5779e8cfebe41eb7a837759c35fb0a4016dc6d340320fa1c8348ec8dc7",
+      "dispatch/C4/report-r4.md": "42424f28ef437b848f38c9df5814ab7ccb917c1904b0a462758f29669ebbfa0f",
+      "dispatch/C4/report-r5.md": "edb913c33bec142324e16d6a5e3509e9476d1bcb2d8c058ee220632128aafe6b",
+      "dispatch/C4/report-r6.md": "78dd31e3ae9a0c8024252c5948baa654497d29538fc7a5573779d89fae2eabff",
+      "dispatch/C4/report-r7.md": "755a02e64a8572cc2cc3dd70472611c9aad7dcfb3810fae0dd5fb816cf8940f8",
+      "dispatch/C4/report-r8.md": "15f45d8ac729722f3a58bc9263857cd7cf6c33b2405dae805708f63dac68e750",
+      "dispatch/C4/report-r9.md": "91eec758e512b16e74589134c01eebd3c83eb6e6db626a6e13da987b0a34ab91",
+      "dispatch/C4/report-r10.md": "2dfbf34bd41629d8b974ab864bdf4d79645b708cd9ed1f1fef3032490f8dcb46",
+      "dispatch/C4/report-r11.md": "0e70868ac3bfe9ffaa0490a396786c3d9d94780362db8f15ac04b6b6194a2825",
+      "dispatch/C4/report-r13.md": "8ee6f3bda044c7c4934c75dc540ba86245c959dfebde26aef7dc7fe7520397cb",
+      "dispatch/C4/report-r14.md": "f5d3f142fc9fac55ba90221daa8b8721ddf604f481d00e2f00680c29fb3b778e",
+      "dispatch/C4/report-r15.md": "0a0f6ee48049c10fb2f8760119d677726f9a76b84946443e481fc13983889103",
+      "dispatch/C4/brief.md": "21125a6ed95fc37c8b8571ee54f08cbb7ca013c4b13193d01ee5070d659155c2",
+      "dispatch/C4/run/02-gate-probes.out": "b19e9aa12f22a0596c386700c8ae81239739bfa5aacfdae9b619252e79c72b28",
+      "dispatch/C4/run/03-arch-check-after.out": "9dfe3b33fdc69770a28a2e5f10c9bdaf4dc9f83587cc144383224f6fb90f6791",
+      "dispatch/C4/run/04-target-tests.out": "ed94301c7dd18636b4248ddd3a4ea6b34fe519e0a0576a02224108f58e50faee",
+      "dispatch/C4/run/05-clock-scan.out": "d69865c44c0bc7ee8567eb5b557953bd13a3f0c724d46cfbc3e73a6939b1dc5f",
+      "dispatch/C4/run/06-module-completeness.out": "0d00de614ca0f4f01830399caad767cd6b9293193ecb17d7a29761eacec9653f",
+      "dispatch/C4/run/07-pair-through-entry.out": "637e011ccf96e9f404bffb3878486358a0651b72f6d50d4d08437a99e735128d",
+      "dispatch/C4/run/08-json-split.out": "8cac339ae90ddde903069269ab0e0badc71db6424c4e99eb05f804bfa321ae77",
+      "dispatch/C4/run/09-target-tests.out": "1ade9192f35fe3920808741b698705572d4eb98e8346854c93f97d11b07bf623",
+      "dispatch/C4/run/10-ratchet-baseline.out": "e58dbd8aa280e69cf16ed1df26f7db9ed67c630be1624248a7d88fd4fc9be859",
+      "dispatch/C4/run/11-code-registry.out": "90099028f7f8acbfee0962767f7f6f75c6d517c5c0fc58cbf105f1bf7455821a"
+    }
+  },
+  "coverage": {
+    "anchors": [
+      "codist/2026-11-02-architecture#03",
+      "codist/2026-11-02-architecture#04",
+      "codist/2026-11-02-architecture#05",
+      "codist/2026-11-02-architecture#06"
+    ],
+    "req_refs": [
+      "REQ-03",
+      "REQ-04",
+      "REQ-07",
+      "REQ-09",
+      "REQ-10",
+      "REQ-28",
+      "REQ-39",
+      "REQ-40",
+      "REQ-42",
+      "REQ-43",
+      "REQ-44",
+      "REQ-46",
+      "REQ-68",
+      "REQ-70",
+      "REQ-82",
+      "REQ-83",
+      "REQ-84",
+      "REQ-85"
+    ],
+    "ac_refs": [
+      "AC-101",
+      "AC-102",
+      "AC-103",
+      "AC-104"
+    ],
+    "tasks": []
+  },
+  "findings": [],
+  "exits": [
+    {
+      "cmd": "python -m codist.arch check arch/ARCH-0001.md",
+      "exit_code": 0,
+      "note": "0 阻塞；warning 走 warnings 分栏，见 run/03-arch-check-after.out"
+    },
+    {
+      "cmd": "python -m codist.arch check arch/ARCH-0001.md --placeholder",
+      "exit_code": 2,
+      "note": "唯一阻塞 E_PLACEHOLDER_MISSING（注册前必须落评审记录；本记录即该前置）"
+    },
+    {
+      "cmd": "python -m unittest tests.test_arch_schema tests.test_arch_schema_versions tests.test_arch_evidence tests.test_arch_drivers tests.test_arch_layers tests.test_arch_layers_declared tests.test_arch_register tests.test_arch_models_declared tests.test_arch_v4_gates tests.test_arch_cli_json tests.test_arch_review tests.test_arch_e2e tests.test_arch_confirmation tests.test_arch_build_buy tests.test_arch_rollback tests.test_arch_snapshot tests.test_arch_selection tests.test_arch_impact_gate tests.test_arch_novice tests.test_milestone_arch_gate tests.test_drawing_arch_pin tests.test_flow_note_codes",
+      "exit_code": 0,
+      "note": "见 run/04-target-tests.out"
+    },
+    {
+      "cmd": "codex exec -m gpt-6.2-astra -c model_reasoning_effort=high -s read-only",
+      "exit_code": 0,
+      "note": "五轮独立只读复评（review-r1…r5）：r1 P1=8/P2=2；r2 复核 4 关 4 未关 + 新 P1；r3 复核 5 关 + 2 新 P1；r4 两条时钟 P1；r5 复核本轮修复"
+    }
+  ],
+  "conclusion": "pass",
+  "reviewer": {
+    "by": "codex-gpt-6.2-astra",
+    "role": "independent-reviewer",
+    "independence_declared": true
+  },
+  "at": "2026-11-18T22:34:45+08:00",
+  "brief": "ARCH-0001 rev20：codist/arch@3→@4。新增 6 道门（驱动完整性、源码文件集双向映射、规模棘轮、调用形态时钟、证据 kind、组件边界反例），drivers/ratchet 接进 check_block；rev20 只补字段并如实上提 rev19 的 V1–V12、G-2/G-3、S1–S6，另把 14 条历史未承载 REQ 按职责归位（W_ARCH_REQ_UNCOVERED 14→0），组件/层/模块/ADR 语义不变（16 组件、107 模块：99 existing + 8 planned）。十一轮独立 astra 复评（r1 P1=8 → r10 0/0/0；r11 复核 14 条归属），每轮 P1 都以临时根成对负例、check/register 同码、零事件零快照收口。仍挂账：G-2/A5、G-3/M3（CheckContext、V5 逾期）、三条越层边与两处 domain 读盘/M3、ownership 规模债/M8、D8 预算只告警。时钟门口径＝全包静态扫描＋形态判＋允许清单双向计数；动态取值、裸重命名调用、大小写变体为已披露边界。arch_hash 77086050…（签字前后不变）。"
+}
