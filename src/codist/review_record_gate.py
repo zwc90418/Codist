@@ -143,6 +143,7 @@ def gate(
     snapshot: Any = None,
     pins: Any = None,
     scope: Any = None,
+    pin_only: bool = False,
     now: str | None = None,
     legacy_fix: str = "",
 ) -> list[dict[str, str]]:
@@ -150,6 +151,7 @@ def gate(
 
     返回失败 findings 列表；空列表表示放行。``pins`` / ``scope`` 可以是值或零参函数
     （见模块 docstring）；``now`` 透传给门（豁免有效期用，调用方注入，不取墙钟）。
+    ``pin_only`` 透传调用方已核实的纯重钉结论。
     ``legacy_fix`` 只装饰 **legacy** 分支的 findings（里程碑门历来为每条拒绝附
     ``fix:`` 行）；``@2`` findings 保持 gate 的原样形状，不掺入调用方的 fix。
     """
@@ -181,6 +183,7 @@ def gate(
         report=report,
         artifact=artifact,
         required_pins=required_pins,
+        pin_only=pin_only,
         now=now,
     )["registration"]
     if verdict["verdict"] in review_schema.PASSING_CONCLUSIONS:

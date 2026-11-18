@@ -239,6 +239,7 @@ def _event_kind_present(root: str | Path, kind: str) -> bool:
 def _check_pins(
     root: str | Path, pins: Any, findings: list[dict[str, str]], *,
     require_events: bool = False,
+    pin_only: bool = False,
 ) -> None:
     """上游 pin 必须是**当前**已注册的那一版：内容哈希与 rev 都要对得上。
 
@@ -250,6 +251,7 @@ def _check_pins(
     ``require_events=True`` 是**注册门**的口径（本次要注册的机器块显式给出了必需
     pin）：上游必须有对应注册事件；没有事件时投影/快照一律不接受。``bind_inputs``
     与历史调用面保持 ``False``（离线输入夹具/冷启动根没有账本事件）。
+    ``pin_only=True`` 还要求计划确认事件带正文摘要，历史降级不能证明 pin 覆盖。
     """
     if not isinstance(pins, list):
         findings.append(_finding(
@@ -257,8 +259,14 @@ def _check_pins(
             "input.pins 必须是数组（没有上游也要写 []）",
         ))
         return
+    if pin_only and not pins:
+        findings.append(_finding("E_FIELD_MISSING", "/input/pins", "pin-only 评审必须提供上游 pin"))
+        return
     for index, pin in enumerate(pins):
         path = f"/input/pins/{index}"
+        if pin_only and (problem := _explicit_pin_problem(pin)) is not None:
+            findings.append(_finding("E_TYPE_MISMATCH", path, problem))
+            continue
         if not isinstance(pin, Mapping):
             findings.append(_finding("E_TYPE_MISMATCH", path, "每条 pin 必须是对象"))
             continue
@@ -269,6 +277,7 @@ def _check_pins(
                 f"pin 缺 {missing}：上游绑定必须是 (kind,id,rev,hash)",
             ))
             continue
+        facts = {}
         if pin["kind"] in _EVENT_KINDS:
             try:
                 facts = _event_registrations(root, pin["kind"], pin["id"])
@@ -278,45 +287,7 @@ def _check_pins(
                     f"{exc.detail}：上游 pin 的事实必须来自账本注册事件，结论作废",
                 )
                 continue
-            if facts:
-                # 账本有该 kind 的注册事件：**账本是真值**，投影不能补造版本或哈希。
-                latest = max(facts)
-                if pin["rev"] != latest:
-                    _stale(
-                        findings, path,
-                        f"pin 钉的是 {pin['id']} rev{pin['rev']}，账本当前注册版本是 "
-                        f"rev{latest}：上游已升版，结论作废（AC-154/c2）",
-                    )
-                    continue
-                event_hash = facts[pin["rev"]]
-                try:
-                    content_hash = review_store.registered_content_hash(
-                        root, pin["kind"], pin["id"], pin["rev"],
-                    )
-                except review_store.StoreError as exc:
-                    _stale(
-                        findings, path,
-                        f"{exc.detail}：上游内容哈希无从复核，结论作废",
-                    )
-                    continue
-                if content_hash != event_hash:
-                    _stale(
-                        findings, path,
-                        f"{pin['kind']} {pin['id']} rev{pin['rev']} 的注册投影 "
-                        f"{content_hash} 与账本事件 {event_hash} 不符：注册事实矛盾",
-                    )
-                    continue
-                if pin["hash"] != event_hash:
-                    _stale(
-                        findings, path,
-                        f"pin.hash={pin['hash']} 与账本 {pin['kind']} {pin['id']} "
-                        f"rev{pin['rev']} 的内容哈希 {event_hash} 不符："
-                        "上游内容变了，结论作废",
-                    )
-                continue
-            if _event_kind_present(root, pin["kind"]) or require_events:
-                # 同类别的其它对象已有注册事件，或本次是注册门：投影/快照不能单独
-                # 证明这个 id 已注册（r3 反例：账本有 PRD-0001，伪造 PRD-0002）。
+            if not facts and (require_events or _event_kind_present(root, pin["kind"])):
                 _stale(
                     findings, path,
                     f"pin 指向的 {pin['kind']} {pin['id']} 没有账本注册事件，"
@@ -324,10 +295,7 @@ def _check_pins(
                     "它已注册，评审输入不成立",
                 )
                 continue
-            # 账本里没有任何该 kind 的注册事件：离线输入夹具 / 冷启动根，保持旧读取面
-            # （投影 + 快照）。一旦账本有该 kind 的事实，上面的分支就是唯一口径。
-        # 没有账本注册事件口径的 kind（如 milestones）：保持旧读取面。
-        latest = review_store.latest_revision(root, pin["kind"], pin["id"])
+        latest = max(facts) if facts else review_store.latest_revision(root, pin["kind"], pin["id"])
         if latest is None:
             _stale(
                 findings, path,
@@ -336,26 +304,37 @@ def _check_pins(
             )
             continue
         if pin["rev"] != latest:
+            source = "账本当前" if facts else "当前"
             _stale(
                 findings, path,
-                f"pin 钉的是 {pin['id']} rev{pin['rev']}，当前注册版本是 rev{latest}："
+                f"pin 钉的是 {pin['id']} rev{pin['rev']}，{source}注册版本是 rev{latest}："
                 "上游已升版，结论作废（AC-154/c2）",
             )
             continue
-        try:
-            content_hash = review_store.registered_content_hash(
-                root, pin["kind"], pin["id"], pin["rev"],
-            )
-        except review_store.StoreError as exc:
+        if pin_only and pin["kind"] == "milestones":
+            binding = review_store.plan_binding(root, latest)
+            if not binding["ok"] or binding["degraded"]:
+                _stale(findings, path, binding["message"] or "计划确认事件缺 plan_digest")
+                continue
+            content_hash = binding["digest"]
+        else:
+            try:
+                content_hash = review_store.registered_content_hash(
+                    root, pin["kind"], pin["id"], pin["rev"],
+                )
+            except review_store.StoreError as exc:
+                _stale(
+                    findings, path,
+                    f"{exc.detail}：上游内容哈希无从复核，结论作废",
+                )
+                continue
+        if facts and content_hash != facts[latest]:
+            _stale(findings, path, f"注册投影 {content_hash} 与账本事件 {facts[latest]} 不符：注册事实矛盾")
+        elif content_hash != pin["hash"]:
+            source = "账本" if facts else "当前"
             _stale(
                 findings, path,
-                f"{exc.detail}：上游内容哈希无从复核，结论作废",
-            )
-            continue
-        if content_hash != pin["hash"]:
-            _stale(
-                findings, path,
-                f"pin.hash={pin['hash']} 与当前 {pin['kind']} {pin['id']} "
+                f"pin.hash={pin['hash']} 与{source} {pin['kind']} {pin['id']} "
                 f"rev{pin['rev']} 的内容哈希 {content_hash} 不符：上游内容变了，结论作废",
             )
 
@@ -1421,6 +1400,7 @@ def gates(
     conclusion: str | None = None,
     artifact: Any = None,
     required_pins: Any = None,
+    pin_only: bool = False,
     owner: str = "supervisor",
     due: str = "",
     now: str | None = None,
@@ -1436,6 +1416,7 @@ def gates(
       （``review_store.registered_upstream_pins``）——注册门的前置态里，本次要注册的
       版本还没有快照，读快照会把“先注册再评审、先评审再注册”锁死。pin 的事实来源
       是本次注册的机器块自己声明的上游；
+    - ``pin_only``：调用方已证明本次只重钉上游，允许以已核实的 pins 覆盖空 scope。
     - ``root``：共享债务表 ``reviews/P2-DEBT.json`` 与存量债的读取基。
 
     输出::
@@ -1478,13 +1459,14 @@ def gates(
 
     # ---------------- 注册门 ----------------
     registration = _gate_result("registration")
+    pin_coverage = False
     if isinstance(report, Mapping) and isinstance(artifact, Mapping) and not legacy:
         problems = _artifact_mismatch(report, artifact)
         if problems:
             registration["findings"].extend(problems)
-        _check_claimed_binding(
+        pin_coverage = _check_claimed_binding(
             root_path, report, artifact, registration["findings"],
-            required_pins=required_pins,
+            required_pins=required_pins, pin_only=pin_only,
         )
     if legacy:
         registration["findings"].append(_gate_finding(
@@ -1520,7 +1502,13 @@ def gates(
     elif isinstance(report, Mapping):
         # 放行依据的**同一份**判据（结论可放行、绑定字节、覆盖 scope、声明独立性、
         # 时点带时区）：门里不再写第二套条件。
-        registration["findings"].extend(review_schema.check_release_basis(report))
+        for problem in review_schema.check_release_basis(report):
+            if (
+                pin_coverage and isinstance(report.get("coverage"), dict)
+                and (problem["code"], problem["path"]) == ("E_FIELD_MISSING", "/coverage")
+            ):
+                continue
+            registration["findings"].append(problem)
     blocking = _blocking(combined, "registration", now=now)
     if blocking:
         registration["blocking"] = blocking
@@ -1567,6 +1555,8 @@ def gates(
     if table_problems:
         registration["findings"].extend(table_problems)
         registration["verdict"] = "fail"
+    if pin_coverage and registration["verdict"] in review_schema.PASSING_CONCLUSIONS:
+        registration["scope_note"] = "pin-only 评审：覆盖对象是 pin 差集，不是 REQ 差集"
     registration["table"] = table_state
 
     # ---------------- 派工门 ----------------
@@ -1653,7 +1643,8 @@ def _check_claimed_binding(
     findings: list[dict[str, str]],
     *,
     required_pins: Any = None,
-) -> None:
+    pin_only: bool = False,
+) -> bool:
     """注册门的**实际绑定**：报告声明要与盘上字节、材料、上游 pin、独立 scope 对得上。
 
     ``review_schema.check_release_basis`` 只判形状；同版本换内容、虚构 sha256/材料、
@@ -1664,13 +1655,14 @@ def _check_claimed_binding(
     前置态）；给了就逐条走 ``_required_pin_missing``，不再读已注册快照——后者对
     尚未注册的新版本读不出来，会把注册与评审互相锁死。没给才保持“读已注册制品”
     的旧路径（已注册版本/历史调用面）。
+    返回是否已逐条核实 pin-only 覆盖，供注册门替代 coverage 的非空要求。
     """
     input_value = report.get("input")
     if not isinstance(input_value, Mapping):
         findings.append(_gate_finding(
             "E_FIELD_MISSING", "/input", "报告缺 input：注册门无法核对实际绑定",
         ))
-        return
+        return False
     missing = [key for key in ARTIFACT_REQUIRED if key not in artifact]
     if missing:
         findings.append(_gate_finding(
@@ -1678,14 +1670,14 @@ def _check_claimed_binding(
             f"独立 artifact 缺 {missing}：注册门要求 "
             f"{list(ARTIFACT_REQUIRED)}，缺一项就判不了签的是哪份字节",
         ))
-        return
+        return False
     declared = input_value.get("artifact")
     if not isinstance(declared, Mapping):
         findings.append(_gate_finding(
             "E_FIELD_MISSING", "/input/artifact",
             "报告缺 input.artifact：注册门无法核对实际绑定",
         ))
-        return
+        return False
     relative = _claimed_path(artifact)
     if not relative:
         findings.append(_gate_finding(
@@ -1728,9 +1720,15 @@ def _check_claimed_binding(
             f"实际 {input_value.get('rubric')!r}",
         ))
     _check_materials(root, input_value.get("materials"), findings)
+    scope_view, scope_problems = _scope_view(artifact.get("scope"))
+    empty_scope = scope_view is not None and not scope_problems and not any(scope_view.values())
+    pins_cover_scope = pin_only is True and empty_scope
+    pins = input_value.get("pins")
+    findings_before_pins = len(findings)
     _check_pins(
-        root, input_value.get("pins"), findings,
-        require_events=required_pins is not None,
+        root, pins, findings,
+        require_events=required_pins is not None or pins_cover_scope,
+        pin_only=pins_cover_scope,
     )
     # 必需 pin 集合：显式给出时用调用方从本次机器块算出的集合（注册门的前置态），
     # 否则保持“从已注册制品自己声明”的旧口径。PRD 没有上游 pin；其余 kind 在旧口径
@@ -1752,7 +1750,7 @@ def _check_claimed_binding(
                         f"显式必需 pin 形状坏：{problem}；上游集合不可核，判不了即拒",
                     ))
                     continue
-                _required_pin_missing(pin, input_value.get("pins"), findings)
+                _required_pin_missing(pin, pins, findings)
     elif kind != "prd":
         try:
             required = review_store.registered_upstream_pins(
@@ -1766,19 +1764,21 @@ def _check_claimed_binding(
             ))
         else:
             for pin in required:
-                _required_pin_missing(pin, input_value.get("pins"), findings)
-    scope_view, scope_problems = _scope_view(artifact.get("scope"))
+                _required_pin_missing(pin, pins, findings)
     if scope_problems:
         findings.extend(scope_problems)
-        return
-    if scope_view is None or not any(scope_view.values()):
+        return False
+    if pins_cover_scope:
+        return len(findings) == findings_before_pins
+    if scope_view is None or empty_scope:
         findings.append(_gate_finding(
             "E_FIELD_MISSING", "/artifact/scope",
             "注册门需要**独立于报告**的 scope（anchors/req_refs/ac_refs/tasks）："
             "不拿报告的 coverage 自证覆盖；空范围不算覆盖",
         ))
-        return
+        return False
     _check_coverage(scope_view, _coverage_view(report.get("coverage")), findings)
+    return False
 
 
 def binding_report(

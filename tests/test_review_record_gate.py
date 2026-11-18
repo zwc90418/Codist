@@ -33,7 +33,7 @@ from pathlib import Path
 from unittest import mock
 
 from codist import (
-    arch_impact, arch_register, arch_schema, drawing_arch_pin, milestones,
+    arch, arch_impact, arch_register, arch_schema, drawing_arch_pin, milestones,
     review_checks, review_placeholder, review_schema,
 )
 from codist.canonical import prd_hash
@@ -168,6 +168,7 @@ def prd_and_arch_root(root: Path) -> dict:
 # --------------------------------------------------------------------------- #
 
 ARCH_SCOPE = {"anchors": [], "req_refs": ["REQ-02"], "ac_refs": [], "tasks": []}
+EMPTY_SCOPE = {field: [] for field in review_schema.COVERAGE_FIELDS}
 
 
 class ArchRoot:
@@ -514,7 +515,8 @@ class ArchRegisterGateTest(unittest.TestCase):
         root = Path(self._tmp.name) / "empty-scope"
         fixture = ArchRoot(root)
         fixture.write_report(
-            scope={"anchors": [], "req_refs": [], "ac_refs": [], "tasks": []},
+            pins=[],
+            scope=EMPTY_SCOPE,
             coverage={"anchors": [], "req_refs": ["REQ-01", "REQ-02"],
                       "ac_refs": [], "tasks": []},
         )
@@ -641,6 +643,137 @@ class ArchRegisterGateTest(unittest.TestCase):
         self.assertEqual(spy.call_count, 1, spy.call_args_list)
 
 
+class PinOnlyRegistrationTest(unittest.TestCase):
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+
+    def repin(self, *, change_reqs: bool = False) -> ArchRoot:
+        fixture = ArchRoot(
+            self.root,
+            rev1_components=[{"id": "core", "req_refs": ["REQ-01"]}]
+            if change_reqs else None,
+        )
+        revision = 20
+        digest = prd_hash({**support.prd_block(), "revision": revision})
+        support.write_prd_registry(self.root, revision=revision, prd_hash=digest)
+        support.write_prd_history(self.root, revisions=(19, revision))
+        fixture.block["prd"] = {"id": "PRD-0001", "rev": revision, "hash": digest}
+        fixture.block["confirmation"] = {"by": "operator", "at": REPORT_AT}
+        write_arch_body(self.root, fixture.block)
+        return fixture
+
+    def register(self, fixture: ArchRoot) -> tuple[int, dict]:
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = arch.main([
+                "register", str(fixture.path), "--root", str(self.root), "--json",
+            ])
+        return code, json.loads(out.getvalue())
+
+    def assert_rejected(self, fixture: ArchRoot, finding_path: str, finding_code: str) -> None:
+        before = events(self.root)
+        code, result = self.register(fixture)
+        self.assertEqual(code, 2, result)
+        self.assertFalse(result["ok"], result)
+        self.assertIn((finding_path, finding_code), {
+            (finding["path"], finding["code"]) for finding in result["findings"]
+        })
+        self.assertEqual(events(self.root), before)
+        self.assertFalse((self.root / "arch/ARCH-0001.rev2.md").exists())
+
+    def test_repin_with_latest_prd_registers(self) -> None:
+        fixture = self.repin()
+        pins = [{"kind": "prd", **fixture.block["prd"]}]
+        fixture.write_report(pins=pins, scope=EMPTY_SCOPE)
+        checked = arch_register.check_report(fixture.path, self.root, require_review_record=True)
+        self.assertEqual(checked["findings"], [])
+        before = events(self.root)
+
+        code, result = self.register(fixture)
+
+        self.assertEqual(code, 0, result)
+        self.assertTrue(result["ok"], result)
+        appended = events(self.root)[len(before):]
+        self.assertEqual([event["type"] for event in appended], ["arch.registered"])
+        self.assertEqual(appended[0]["payload"]["prd"], fixture.block["prd"])
+
+    def test_repin_with_deleted_component_is_refused(self) -> None:
+        fixture = self.repin()
+        fixture.block["components"] = [
+            component for component in fixture.block["components"] if component["id"] != "review"
+        ]
+        for module in fixture.block["modules"]:
+            if module["component"] == "review":
+                module["component"] = "core"
+        write_arch_body(self.root, fixture.block)
+        fixture.write_report(pins=[{"kind": "prd", **fixture.block["prd"]}], scope=EMPTY_SCOPE)
+
+        checked = arch_register.check_report(fixture.path, self.root)
+        self.assertEqual(checked["findings"], [])
+        self.assertIn("W_ARCH_REQ_UNCOVERED", codes(checked["warnings"]))
+        checked = arch_register.check_report(fixture.path, self.root, require_review_record=True)
+        self.assertIn(("/artifact/scope", "E_FIELD_MISSING"), {
+            (finding["path"], finding["code"]) for finding in checked["findings"]
+        })
+        self.assert_rejected(fixture, "/artifact/scope", "E_FIELD_MISSING")
+
+    def test_component_change_without_repin_is_refused(self) -> None:
+        fixture = ArchRoot(self.root)
+        fixture.block["components"][0]["rejects"].append("无审计记录的变更")
+        write_arch_body(self.root, fixture.block)
+        fixture.write_report(scope=EMPTY_SCOPE)
+
+        self.assert_rejected(fixture, "/artifact/scope", "E_FIELD_MISSING")
+
+    def test_revision_bump_without_repin_is_refused(self) -> None:
+        fixture = ArchRoot(self.root)
+        fixture.write_report(scope=EMPTY_SCOPE)
+
+        self.assert_rejected(fixture, "/artifact/scope", "E_FIELD_MISSING")
+
+    def test_repin_with_previous_prd_is_refused(self) -> None:
+        fixture = self.repin()
+        fixture.write_report(pins=fixture.pins, scope=EMPTY_SCOPE)
+        self.assert_rejected(fixture, "/input/pins/0", "E_REVIEW_RECORD_STALE")
+
+    def test_repin_without_pins_is_refused(self) -> None:
+        fixture = self.repin()
+        fixture.write_report(pins=[], scope=EMPTY_SCOPE)
+        self.assert_rejected(fixture, "/input/pins", "E_FIELD_MISSING")
+
+    def test_req_delta_still_needs_coverage(self) -> None:
+        fixture = self.repin(change_reqs=True)
+        fixture.write_report(
+            pins=[{"kind": "prd", **fixture.block["prd"]}], coverage=EMPTY_SCOPE,
+        )
+        self.assert_rejected(fixture, "/coverage/req_refs", "E_FIELD_MISSING")
+
+    def test_pin_only_does_not_waive_report_shape_or_independence(self) -> None:
+        fixture = self.repin()
+        report = fixture.report(pins=[{"kind": "prd", **fixture.block["prd"]}], scope=EMPTY_SCOPE)
+        report["reviewer"]["independence_declared"] = False
+        write_report(self.root, "ARCH-0001", fixture.revision, report)
+        self.assert_rejected(fixture, "/reviewer/independence_declared", "E_CAPABILITY")
+        report["reviewer"]["independence_declared"] = True
+        report["coverage"] = None
+        write_report(self.root, "ARCH-0001", fixture.revision, report)
+        self.assert_rejected(fixture, "/coverage", "E_FIELD_MISSING")
+
+    def test_repin_checks_every_declared_pin(self) -> None:
+        fixture = self.repin()
+        current = {"kind": "prd", **fixture.block["prd"]}
+        for invalid, code in (
+            ({**current, "kind": "unknown"}, "E_TYPE_MISMATCH"),
+            ({**current, "id": "PRD-9999"}, "E_REVIEW_RECORD_STALE"),
+            ({**current, "hash": "0" * 64}, "E_REVIEW_RECORD_STALE"),
+        ):
+            with self.subTest(pin=invalid):
+                fixture.write_report(pins=[current, invalid], scope=EMPTY_SCOPE)
+                self.assert_rejected(fixture, "/input/pins/1", code)
+
+
 # --------------------------------------------------------------------------- #
 # 里程碑
 # --------------------------------------------------------------------------- #
@@ -729,6 +862,27 @@ class MilestonesReviewGateTest(unittest.TestCase):
         self.assertIn("E_REVIEW_RECORD_STALE", out)
         self.assertEqual(self._confirmed(), [])
         self.assertFalse((self.root / "docs" / "plan.milestones.json").exists())
+
+    def test_pin_only_plan_pin_requires_ledger_digest(self) -> None:
+        self.fixture.write_report()
+        code, out, err = self.fixture.confirm()
+        self.assertEqual(code, 0, out + err)
+        confirmed = self._confirmed()[-1]
+        payload = dict(confirmed["payload"])
+        digest = payload.pop("plan_digest")
+        pin = {"kind": "milestones", "id": "PLAN", "rev": 1, "hash": digest}
+        findings: list[dict[str, str]] = []
+        review_checks._check_pins(self.root, [pin], findings, require_events=True, pin_only=True)
+        self.assertEqual(findings, [])
+
+        Ledger(self.root).append(
+            "milestones.confirmed", confirmed["actor"], {**confirmed["object"], "rev": 2}, payload,
+        )
+        review_checks._check_pins(
+            self.root, [{**pin, "rev": 2}], findings, require_events=True, pin_only=True,
+        )
+        self.assertEqual(codes(findings), ["E_REVIEW_RECORD_STALE"])
+        self.assertIn("plan_digest", findings[0]["message"])
 
 
 # --------------------------------------------------------------------------- #

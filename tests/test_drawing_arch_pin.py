@@ -320,6 +320,8 @@ class IntegrationTest(_PinRoot):
             "DRW-0002": "codist/drawing@7",
             "DRW-0003": "codist/drawing@7",
             "DRW-0004": "codist/drawing@7",
+            # A②-1（2026-11-19）把 DRW-0008 rev5 从 @5 迁到 @7 并重钉 ARCH rev20；断言跟注册事实走。
+            "DRW-0008": "codist/drawing@7",
             # A②-1（2026-11-18）把 DRW-0009 rev3 从 @4 迁到 @7；这条断言跟注册事实走。
             "DRW-0009": "codist/drawing@7",
         }
