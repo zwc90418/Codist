@@ -279,19 +279,15 @@ class EightEntrypointsE2ETest(unittest.TestCase):
 
     def test_first_line_matches_entrypoint(self) -> None:
         self.assertEqual(first_line(self.results["EP-01"].stdout), "pass")
-        # EP-02 已收口的图不追溯：首行 pass，historical 段逐图列出仍钉旧 PRD 的已收口图
-        # （A① 把 DRW-0016/0019 升到 rev5、DRW-0001 rev29 重钉 rev33 之后，从 6 张降到 3 张；
-        # DRW-0001 不再在名单里——它已钉最新的 PRD rev33；A① 再把 DRW-0011 升到 rev2 钉 rev33，
-        # 名单从 2 张降到 1 张，只剩 DRW-0015）。
+        # A① 完成后所有已收口图都钉最新 PRD：DRW-0015 也在 rev3 钉了 rev33，最后一张
+        # 历史图退出 historical 名单，EP-02 只剩首行 pass，historical 段不再出现。
         ep02 = self.results["EP-02"]
         self.assertEqual(first_line(ep02.stdout), "pass", self.detail("EP-02"))
         self.assertNotIn("E_PRD_HASH_MISMATCH", ep02.stdout, self.detail("EP-02"))
-        self.assertIn("historical: 1 张已收口图不追溯", ep02.stdout)
-        for drawing_id in ("DRW-0015",):
-            self.assertIn(drawing_id, ep02.stdout, self.detail("EP-02"))
-        # DRW-0011 rev2 已钉 PRD rev33，退出 historical 名单。
+        self.assertNotIn("historical:", ep02.stdout, self.detail("EP-02"))
+        # DRW-0011 rev2 已钉 PRD rev33；DRW-0002 rev26、DRW-0001 rev29/30 也已重钉；
+        # 现在 DRW-0015 rev3 同样钉 rev33，任何已收口图都不再出现在 historical 段。
         self.assertNotIn("DRW-0011", ep02.stdout, self.detail("EP-02"))
-        # 本图 rev26 已重钉 PRD rev33，不再在 historical 名单里。
         self.assertNotIn("DRW-0002", ep02.stdout, self.detail("EP-02"))
         self.assertNotIn("DRW-0001", ep02.stdout, self.detail("EP-02"))
         self.assertEqual(first_line(self.results["EP-03"].stdout), "")

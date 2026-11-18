@@ -730,3 +730,32 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
   与其它图 2–8 轮、每条都有表格证据相比，这一轮是"结论无异议"式的短评。注册依据合规（记录绑定字节、
   `review check` 过），但**这是本轮 12 张里评审厚度最薄的一张**，若后续要复评，优先复评它。
 - 施工会话产出：`dispatch/A1-DRW-0014/{prompt.md,report.md,receipt.md,codex-r1.md,DRW-0014.rev1.md,run/}`。
+
+**A①-12 DRW-0015 rev3（2026-11-18 09:07 注册，seq276）——A① 收口**
+
+- 结果：`DRW-0015` rev2 → rev3（`@7`，M5），`drawing_hash=58b5ecee…`，`sha256=c96d8b73…`，93700 B；
+  pin PRD rev33 / ARCH rev19。3 条补审 findings 处置：F1 补「路由不一致即拒收」的真判据（manual X-03，
+  不误绑 C-03）；F2 的候选侧做成机器收据（`no_drawing_mapping=true` + 两版 PRD 夹具断言），
+  记录侧「缺声明退 2」要改 `impact_prd`/`impact`（写权外）→ 降为 X-05 的 manual 检查点，
+  评审给 **P2 note** 并明确「当前不能宣称记录消费者已被机器证明」；F3 把
+  `tests/test_impact_prd_no_mapping.py` 改成真用两版 PRD 夹具（临时根里注册 rev1 产物、head 走绝对路径、
+  断言 exact diff 与 `no_drawing_mapping`），既有 3 条断言全部保留并加强。
+- `@7` 从探针 176 条清零；干跑 38/38 步；codex 两轮 `pass-with-notes`。
+- 注册后三条测试基线随「最后一张历史图也钉 rev33」更新（都在原会话里改，督导复跑全量）：
+  `test_contract_e2e`：EP-02 的 historical 段整段消失 → 改成 `assertNotIn("historical:")`；
+  `test_audit_fixes::test_c3_historical_drawing_pin`：原来的「当前文件钉旧版」样本没了 →
+  改成用账本里 `DRW-0015 rev2` 那条事件的 `prd{rev:22,hash}` 证明历史版本仍可取 hash（比原来更强）；
+  `test_t12fix2_write_isolation` 的 M6 副本检查（AC-138/c3）随之转绿。全量 **3039 tests OK**。
+- **A① 十二张全部完成**（全部 `@7` + 钉 PRD rev33 + 已注册 + 已提交）：
+  DRW-0018 rev4（seq252）、DRW-0019 rev5（seq254）、DRW-0016 rev5（seq256）、DRW-0003 rev17（seq261）、
+  DRW-0001 rev30（seq263）、DRW-0002 rev26（seq264）、DRW-0004 rev6（seq266）、DRW-0011 rev2（seq268）、
+  DRW-0012 rev2（seq270）、DRW-0013 rev2（seq272）、DRW-0014 rev2（seq274）、DRW-0015 rev3（seq276）。
+- **A① 遗留（未派，等排期）**：①两处惰性测试豁免可删（`test_cli_exit`/`test_decision_record`）；
+  ②`E_CREATED_COVERAGE` 提示文案误导；③flow/note 拒绝码并入 `code_registry`；
+  ④DRW-0015 的 F2 记录侧机器判据；⑤DRW-0014 复评（唯一一轮 48 字节评审）；⑥ARCH rev20。
+  另有 **A②**：`DRW-0005/0007/0008/0009/0010`（`@4`/`@5`，钉 PRD rev16/rev17）与
+  `DRW-0017`（`@6`，钉 rev29）六张老图，没有补审记录，需要迁 `@7` + 补审 + 真评审。
+- **通道切换**：操作员 2026-11-18 09:20 定，后续 worker 与 review 一律走 **codex 通道**：
+  worker `codex exec -m gpt-6.2-sol -c model_reasoning_effort=high -s workspace-write`，
+  review `codex exec -m gpt-6.2-astra -c model_reasoning_effort=high -s read-only`。
+  两个模型的可用性已实测（各 7–8 秒返回，worker 侧的写盘 + shell 执行也实测通过）。

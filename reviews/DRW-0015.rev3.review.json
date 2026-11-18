@@ -1,0 +1,119 @@
+{
+  "at": "2026-11-18T08:56:46+08:00",
+  "brief": "DRW-0015 rev3 独立评审（codex gpt-6-astra，high，只读）两轮：r1 fail（P1=1 F2、P2=1 F1）指出 X-05 把消费者断言绑到 C-05/D-07 却要求改本轮不许改的测试、X-03 仍把不一致分支绑到 C-03；作者把 X-03/X-05 改为 manual 不绑 run，X-05 明确记录侧拒收需改 src、降为 T07 下一施工轮的 manual 检查点，D-07 不再要求改其它测试；r2 pass-with-notes，P0/P1/P3 全 0，余 1 条 P2 note（X-02 交叉描述可再收窄）。F3 已核：两版 PRD 夹具、绝对 head 路径、exact diff、注册索引来源断言，既有断言未删。图纸 93700 字节、sha256 c96d8b73…、drawing_hash 58b5ecee…；stage=已完工、mode=delta。",
+  "conclusion": "pass-with-notes",
+  "coverage": {
+    "ac_refs": [
+      "AC-126",
+      "AC-127",
+      "AC-128",
+      "AC-129",
+      "AC-130",
+      "AC-131",
+      "AC-49"
+    ],
+    "anchors": [
+      "codist/2026-10-21-delivery#05",
+      "codist/2026-11-07-coldstart-gaps#01",
+      "codist/2026-11-07-coldstart-gaps#03",
+      "codist/2026-11-07-coldstart-gaps#06",
+      "codist/2026-11-07-coldstart-gaps#07",
+      "codist/2026-11-07-coldstart-gaps#09",
+      "codist/2026-11-07-coldstart-gaps#10",
+      "codist/2026-11-07-coldstart-gaps#11"
+    ],
+    "req_refs": [
+      "REQ-102",
+      "REQ-103",
+      "REQ-104",
+      "REQ-105",
+      "REQ-106",
+      "REQ-107",
+      "REQ-32"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06",
+      "T07",
+      "T08"
+    ]
+  },
+  "exits": [
+    {
+      "cmd": "Get-Content dispatch/A1-DRW-0015/review-task-r1.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0015/codex-r1.md -",
+      "exit": 0,
+      "report": "dispatch/A1-DRW-0015/codex-r1.md"
+    },
+    {
+      "cmd": "Get-Content dispatch/A1-DRW-0015/review-task-r2.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0015/codex-r2.md -",
+      "exit": 0,
+      "report": "dispatch/A1-DRW-0015/codex-r2.md"
+    }
+  ],
+  "findings": [
+    {
+      "code": "D_TRACE",
+      "due": "2026-12-31",
+      "id": "F2",
+      "message": "候选侧已由 T07/C-03 机器断言 no_drawing_mapping=true、文案、exact diff 与注册索引来源。记录侧缺声明拒收仍未实现，图纸已明确降为 X-05 manual 检查点，并由 D-07 承接下一施工轮；must_not 与 done_when.fail 仍保留该失败条件。X-02 内仍有“记录缺声明即拒收”的交叉描述，建议下一版把它收窄为候选侧事实（note，不阻塞注册）。",
+      "owner": "T07",
+      "path": "drawings/DRW-0015.md:2123",
+      "severity": "P2",
+      "summary": "r1 的 P1 在本轮硬约束下降为 note；当前不能宣称记录消费者已被机器证明"
+    }
+  ],
+  "input": {
+    "artifact": {
+      "bytes_len": 93700,
+      "id": "DRW-0015",
+      "kind": "drawing",
+      "label": "M5 冷启动入口：next/init/统一入口/PRD 确认/claims 合并/影响候选",
+      "path": "drawings/DRW-0015.md",
+      "rev": 3,
+      "sha256": "c96d8b730ea24f58b6493a091415e6811725fa70df387cac46b7189a21cf70ec"
+    },
+    "materials": {
+      "arch/ARCH-0001.rev19.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "dispatch/A1-DRW-0015/DRW-0015.rev2.md": "e3e81f18977f643724a1423eb40788645d07dc1e7b0d6853b4e3356bb5a7a072",
+      "dispatch/A1-DRW-0015/codex-r1.md": "0ec896ae07097384310839c9bd5f6dae35cac3088e7b190745d4527548302abb",
+      "dispatch/A1-DRW-0015/codex-r2.md": "c33e9117689af729181621bdd284ec3dd2eedbf147c31e6e73a3fa17738534ad",
+      "dispatch/A1-DRW-0015/review-task-r1.md": "4eac989b8ac4e7a5912494b52bf6be32db25a0c9d95673c5a1be7916549c3280",
+      "dispatch/A1-DRW-0015/review-task-r2.md": "ae736d810b6d5d446f9b17490439e009637a93f87f2b34dd4a55d7d6c5f5338b",
+      "dispatch/A1-DRW-0015/run/05-impact-test.out": "cd413c0508860b1a2096419a4a6977369b7f5f33df323e1d7833d0932b6dcb8b",
+      "dispatch/A1-DRW-0015/run/dryrun/summary.json": "42ee739983f28a183924bb34632bd846247241b9e24fc366752e71cca2db577b",
+      "dispatch/DRW-0015/dry-run.md": "9f2febd96b5a6581fec5ad4f7985f7fada2eb47a1c916f64adb05e657ee04979",
+      "drawings/DRW-0015.md": "c96d8b730ea24f58b6493a091415e6811725fa70df387cac46b7189a21cf70ec",
+      "prd/PRD-0001.rev33.json": "3a9682d7cdc87bf04bf167654e00c73ba6fe6d5d944a0bc66ee2dfc55481f62c",
+      "reviews/DRW-0015.rev2.review.json": "691df785c363370e9b7a6424da5a24b8a36d6a592eec4f369f0c0b47237a7d6e",
+      "tests/test_impact_prd_no_mapping.py": "f23af08b8f73eb6ac2c09d1f6723ca571bca103b90fac073c3fbb25f533b2f87"
+    },
+    "pins": [
+      {
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 33
+      },
+      {
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 19
+      }
+    ],
+    "rubric": "codist/review-rubric@1"
+  },
+  "mode": "delta",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "independence_declared": true,
+    "role": "独立评审"
+  },
+  "schema": "codist/review@2",
+  "stage": "已完工",
+  "type": "drawing"
+}

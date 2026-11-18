@@ -1169,25 +1169,44 @@ class UpstreamPin(unittest.TestCase):
 
     # ------------------------------------------------------------------ c3
     def test_c3_historical_drawing_pin(self) -> None:
-        """REQ-37 / REQ-114 前半句：历史图纸钉住的旧版本仍可取 hash、仍可校验。"""
+        """REQ-37 / REQ-114 前半句：历史图纸钉住的旧版本仍可取 hash、仍可校验。
+
+        A① 完成后 DRW-0015 已升到 rev3 钉最新 PRD，当前文件不再是“钉旧版”的样本；
+        历史事实改从账本里 DRW-0015 **rev2** 的 ``drawing.validated`` 事件取：
+        该事件声明的 ``payload.prd`` 是 rev22 + hash，断言账本与注册产物两侧都仍能
+        取到同一个 hash、且 ``prd/PRD-0001.rev22.json`` 的 ``prd_hash`` 与 machine
+        重算值都等于它。这比“读当前图纸文件”更强：旧版本即使已被新图取代，也仍可校验。
+        """
         drawing_path = ROOT / "drawings" / "DRW-0015.md"
         drawing_block, findings = drawing.read_document(drawing_path)
         self.assertEqual(findings, [])
-        pinned_rev = drawing_block["prd"]["rev"]
-        pinned_hash = drawing_block["prd"]["hash"]
         events = Ledger(ROOT).verified_events()
         latest = arch_impact.latest_prd_rev(events, "PRD-0001")
         self.assertIsNotNone(latest)
-        # 前提：这张图钉的不是最新版（否则证明不了「不因升版失效」）。
+        # 前提：当前图纸（rev3）已重钉最新 PRD；历史样本来自账本 rev2 事件。
+        self.assertEqual(drawing_block["prd"]["rev"], latest)
+        historical = [
+            event["payload"] for event in events
+            if event.get("type") == "drawing.validated"
+            and isinstance(event.get("payload"), dict)
+            and event["payload"].get("drawing_id") == "DRW-0015"
+            and event["payload"].get("revision") == 2
+        ]
+        self.assertEqual(
+            len(historical), 1, "前提：账本里有 DRW-0015 rev2 的注册事实")
+        pinned = historical[0]["prd"]
+        pinned_rev, pinned_hash = pinned["rev"], pinned["hash"]
+        # 前提：历史 revision 钉的不是最新版（否则证明不了「不因升版失效」）。
         self.assertLess(pinned_rev, latest)
         # 旧版本仍可取 hash：账本与注册产物两侧都在。
-        self.assertEqual(arch_impact.prd_hash_of(events, pinned_rev, "PRD-0001"),
-                         pinned_hash)
-        artifact = json.loads((ROOT / "prd" / f"PRD-0001.rev{pinned_rev}.json")
-                              .read_text(encoding="utf-8"))
+        self.assertEqual(
+            arch_impact.prd_hash_of(events, pinned_rev, "PRD-0001"), pinned_hash)
+        artifact_path = ROOT / "prd" / f"PRD-0001.rev{pinned_rev}.json"
+        self.assertTrue(artifact_path.is_file(), f"缺历史注册产物 {artifact_path}")
+        artifact = json.loads(artifact_path.read_text(encoding="utf-8"))
         self.assertEqual(artifact["prd_hash"], pinned_hash)
         self.assertEqual(prd_hash(artifact["machine"]), pinned_hash)
-        # 仍可校验：历史图纸从出图口退 0，不需要重钉新版本。
+        # 仍可校验：当前图纸（rev3）从出图口退 0——历史图升版不使其失效。
         result = _run("codist.drawing", "check",
                       f"drawings/{drawing_path.name}", "--stage", "list")
         self.assertEqual(result.returncode, 0, _detail(result))
