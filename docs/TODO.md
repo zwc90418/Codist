@@ -951,3 +951,21 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
   `W_ARCH_REQ_UNCOVERED`/`E_ARCH_REQ_UNREADABLE`（C7 复评已覆盖这条反例）。
 - 后续：ARCH rev21 用它重钉 PRD rev34，并把 C6 的静态边界写进 `G-ARCH-LAYER-SCAN` 措辞；C5 仍要补
   `prd_duplicates.structural` 的「同锚点 + 同一 AC 集合」分支与注册门接线（PRD rev34 只改规则文本）。
+**ARCH rev21 卡在 107 条到期例外（2026-11-19，等操作员决定）**
+
+- 现状：PRD rev34 已注册，ARCH rev20 仍钉 rev33，`arch check` 只剩 `E_ARCH_PRD_NOT_LATEST` 一个阻塞。
+  ARCH rev21 的草稿（只换 `revision`/`prd` pin/`confirmation`）已由 worker 写好并逐字节核对过，
+  **未注册**；草稿与证据在 `dispatch/ARCH-REV21/`（`report.md`、`review-r1.md`、`status.md`）。
+- 为什么没注册：rev21 一旦生效，三份「限期例外」全部在 rev20 到期，立刻产生 **107 条阻塞**
+  （46 条规模棘轮 + 12 条读钟 + 49 条越层边）。要注册 rev21 必须先对这批存量做决定：
+  ① 清偿（C8，按模块拆文件 / 读钟改注入 / 越层边收敛，工作量以周计）；
+  ② 顺延（把 `due` 改到下一版，等于把清偿窗口缩到一版）；
+  ③ 逐条申诉其中一部分。
+- **我做过又撤回的一件事**：曾把三份清单的 `due` 一次改到 22（理由写"M3 未收口"）——这个理由是**错的**，
+  M3 已于 2026-11-05 收口（`milestone.closed M3` 在账本里，`docs/closure/M3.json` 也是 closed）。
+  astra 因此判 P1（授权来源不成立、`due=22` 含 rev22 使"rev22 前清偿"落空）。我已把三份清单与 ARCH
+  草稿全部还原到 HEAD，现在仓里只有这一个待决策项。
+- **另有一条限制（rev21 必须知道）**：`G-ARCH-LAYER-SCAN` 的措辞不能随 rev21 改——
+  `_pin_only_proof` 要求除 `revision`/`confirmation`/`prd` 外机器块逐字节相同，改了 gap 文本就不再是
+  纯重钉，而 C6 那条 REQ 差集为空，走不了常规范围评审。C6 的措辞更新要等一个**带真实 REQ 增量**的修订。
+- 需要操作员定：107 条例外是**清偿**还是**顺延**（顺延的话，授权范围按哪一版到期）。
