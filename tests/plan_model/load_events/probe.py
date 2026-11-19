@@ -1,4 +1,4 @@
-"""T04/C-01 的 red 探针：派生视图的读取面（``plan_model#load_events``）。
+"""T04/C-01 的 red 探针：派生视图的读取面（``plan_inputs#load_events``）。
 
 修前 ``load_events`` 只读当前段：切段之后归档里的事件读不到，派生结果在
 切段前后不一致。实现之后同一命令转绿——C-03 是它的绿灯收据。
@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 from codist.ledger_store import Ledger
-from codist.plan_model import load_events
+from codist.plan_inputs import load_events
 
 
 class Probe(unittest.TestCase):

@@ -1,13 +1,7 @@
 """图纸体检（``codist.drawing audit``）：按体检规则版本跑语义检查，只读、不注册。
 
-用途是给已注册的老图出“升级前体检单”：``@1``–``@4`` 的图历史上没跑过严判层，
-直接读它们的现状并不能回答“升到 ``@5`` 还差什么”。所以 ``audit`` 把**版本门**
-按体检规则版本打开（块本身与 ``drawing_hash`` 一字不动）：``@1``–``@4`` 按
-``codist/drawing@5``，``@5`` 按 ``@5``，``@6`` 按 ``@6``（会跑 ARCH pin 门），
-跑结构、标识、装配（声明闭集 / 八问 / 裁决记录 / 关系层）、语义（追溯 / 架构 /
-接线 / 步骤 / 严判 / 产物闭包 / ARCH pin）、PRD 一致性检查。
-
-三条边界：
+给老图提供升级前体检，保留原块与哈希。``@1``–``@5`` 按 ``@5`` 规则，其余按
+声明版本。体检覆盖结构、标识、装配、语义与 PRD 一致性。
 
 - **只读**：不 append 账本事件、不写 ``drawings/<id>.rev<n>.json``、不改
   ``REGISTRY.json``，也不要求签名（``confirmation`` 是注册门，不是规则门）；
@@ -27,24 +21,26 @@
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
-from .drawing import (
-    CheckModule,
-    _unreachable_ac_findings,
+from .declarations import LATEST_SCHEMA, schema_version
+from .drawing_checks import run_checks
+from .drawing_codes import is_blocking
+from .drawing_inputs import (
     load_checker,
     load_milestone_ranks,
     load_referenced_drawings,
     load_registered_entrypoints,
-    read_document,
-    test_target_resolver,
 )
-from .drawing_checks import run_checks
-from .drawing_codes import is_blocking
-from .declarations import LATEST_SCHEMA, schema_version
-from .drawing_prd import check_prd_consistency, read_prd_block
+from .drawing_prd import _unreachable_ac_findings, check_prd_consistency, read_prd_block
+from .drawing_readers import (
+    _display_path,
+    read_document as read_document,
+    test_target_resolver as test_target_resolver,
+)
 from .drawing_registry import load_registry
 from .drawing_schema import check_ids, check_structure
 from .ledger_store import Ledger
@@ -67,6 +63,15 @@ def audit_version(block: Mapping[str, Any]) -> int:
 def audit_schema(block: Mapping[str, Any]) -> str:
     return f"codist/drawing@{audit_version(block)}"
 
+
+@dataclass(frozen=True, slots=True)
+class CheckModule:
+    """注册链上的一个检查器：模块名 + 模块内函数名。"""
+
+    module: str
+    attr: str
+
+
 #: 装配层里**属于图本身**的检查器；注册态的那两个（``prd_revision`` 里程碑门、
 #: ``ownership`` 属主物化）不在体检范围。与 ``drawing.CHECK_MODULES`` 的差集要
 #: 在测试里锁住，避免以后新增检查器时悄悄漏检（codex round8 P1）。
@@ -83,6 +88,7 @@ def audit_block(
     prd_block: Any = None,
     *,
     today: date,
+    known_codes: frozenset[str],
     findings: list[dict[str, str]] | None = None,
     prd_versions: Iterable[int] | None = None,
     referenced: Mapping[str, dict] | None = None,
@@ -129,6 +135,7 @@ def audit_block(
             milestone_ranks=milestone_ranks,
             ledger_events=prd_events,
             as_if_version=version,
+            known_codes=known_codes,
             resolve_target=resolve_target,
             root=root,
             today=today,
@@ -156,15 +163,8 @@ def _resolve_path(root: str | Path, target: str) -> Path:
     return Path(root) / "drawings" / f"{target}.md"
 
 
-def _display_path(path: Path, root: str | Path) -> str:
-    """报告里的路径：仓库内给相对 POSIX，仓库外给绝对 POSIX（不写机器相关分隔符）。"""
-    try:
-        return path.resolve().relative_to(Path(root).resolve()).as_posix()
-    except (OSError, ValueError):
-        return path.as_posix()
-
-
-def audit_drawing(root: str | Path, target: str, *, today: date, strict: bool = True) -> dict[str, Any]:
+def audit_drawing(root: str | Path, target: str, *, today: date,
+                  known_codes: frozenset[str], strict: bool = True) -> dict[str, Any]:
     """读一份已注册图纸并出体检单。
 
     ``target`` 可以是 ``DRW-0001``，也可以是 ``drawings/DRW-0001.md`` 或任意路径。
@@ -193,6 +193,7 @@ def audit_drawing(root: str | Path, target: str, *, today: date, strict: bool = 
         block,
         prd_block,
         today=today,
+        known_codes=known_codes,
         prd_versions=prd_versions,
         referenced=load_referenced_drawings(block, root, events),
         registry_entries=load_registry(root),

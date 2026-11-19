@@ -13,6 +13,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from codist.code_registry import KNOWN_REJECT_CODES
 from codist import arch_impact, arch_register
 from codist.arch_schema import content_digest
 from codist.canonical import prd_hash
@@ -391,6 +392,7 @@ class WiringTest(unittest.TestCase):
         }
         findings: list[dict[str, str]] = []
         run_checks(block, support.prd_block(), findings,
+                   known_codes=KNOWN_REJECT_CODES,
                    ledger_events=Ledger(root).events(), root=root, today=date(2026, 11, 19))
         self.assertIn("E_IMPACT_HOLD", support.codes(findings))
 

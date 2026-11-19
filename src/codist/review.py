@@ -21,13 +21,13 @@ DRW-0019/T02 的消费前置（写死，先核再施工）：
 - ``--root`` 是配置 / 账本 / 报告的唯一读取基（缺省 ``"."``）；``--artifact`` **不**从
   root 解析（同一条命令换 root 只换被读的树，不换被评的字节，见 :func:`artifact_bytes`）。
 
-通道探针 / 退避 / 复用的判定属 ``review_channel``（本轮不存在），这里**惰性导入**：
+通道探针 / 退避 / 复用的判定属 ``review_channel``，这里**惰性导入**：
 
     review_channel.probe(*, root: str, type: str, artifact: str,
-                         artifact_hash: str) -> dict
+                         artifact_hash: str, known_codes: Collection[str]) -> dict
     review_channel.reuse(*, root: str, type: str, artifact: str,
-                         artifact_hash: str) -> dict
-    review_channel.backoff(*, root: str, at: str = "") -> dict
+                         artifact_hash: str, known_codes: Collection[str]) -> dict
+    review_channel.backoff(*, root: str, known_codes: Collection[str], at: str = "") -> dict
 
 返回值合同：``{"ok": bool, "code": str, "message": str, "payload": dict}``；``ok=False``
 时 ``code`` 必须是已登记的拒绝码，CLI 原样以 ``E_<CODE>: …`` 打到 stderr 并退出 2。
@@ -51,6 +51,7 @@ from pathlib import Path
 from typing import Any, Callable, Sequence
 
 from . import review_schema
+from .code_registry import KNOWN_REJECT_CODES, is_known_reject_code
 from .ledger_core import PRD_AUTHORIZATION, review_fact_payload
 
 REPORT_DIR = "reviews"
@@ -60,9 +61,9 @@ RUBRIC = review_schema.RUBRIC
 _CHANNEL_NAMES = ("probe", "reuse", "backoff")
 #: 惰性导入接口的签名合同（写进 receipt，T02 按这个形状实现）。
 CHANNEL_SIGNATURES = {
-    "probe": "probe(*, root: str, type: str, artifact: str, artifact_hash: str) -> dict",
-    "reuse": "reuse(*, root: str, type: str, artifact: str, artifact_hash: str) -> dict",
-    "backoff": 'backoff(*, root: str, at: str = "") -> dict',
+    "probe": "probe(*, root: str, type: str, artifact: str, artifact_hash: str, known_codes: Collection[str]) -> dict",
+    "reuse": "reuse(*, root: str, type: str, artifact: str, artifact_hash: str, known_codes: Collection[str]) -> dict",
+    "backoff": 'backoff(*, root: str, known_codes: Collection[str], at: str = "") -> dict',
 }
 CHANNEL_KEYS = ("ok", "code", "message", "payload")
 #: type → 豁免事件 ``object.kind``（``ledger_core.REVIEW_FACT_OBJECT_KINDS`` 的子集）。
@@ -565,7 +566,7 @@ def _invoke_channel(name: str, **kwargs: Any) -> tuple[dict[str, Any] | None, li
     if problems:
         return None, problems, 2
     try:
-        result = getattr(module, name)(**kwargs)
+        result = getattr(module, name)(known_codes=KNOWN_REJECT_CODES, **kwargs)
     except TypeError as exc:
         return None, [review_schema.finding(
             "E_FIELD_MISSING", f"/channel/{name}",
@@ -663,8 +664,6 @@ def _check_channel_result(name: str, result: Any) -> list[dict[str, str]]:
 
 def _registered_code_problem(code: Any) -> str:
     """通道返回的拒绝码必须是全仓已登记码，且不能带换行（首行协议）。"""
-    from .code_registry import is_known_reject_code
-
     if not isinstance(code, str) or not code or "\n" in code or "\r" in code:
         return "code 必须是非空单行字符串"
     if not is_known_reject_code(code):
@@ -738,7 +737,6 @@ def _append_event(
 
 def _ledger_refusal(exc: Exception, *, as_json: bool = False) -> int:
     """只有既有的账本/封套拒绝错误才映射 2/4；其余异常一律内部故障（3）。"""
-    from .code_registry import is_known_reject_code
     from .ledger_core import EnvelopeError, LedgerError
 
     detail = getattr(exc, "detail", "") or str(exc)

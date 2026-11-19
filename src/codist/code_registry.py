@@ -33,7 +33,7 @@ from __future__ import annotations
 
 from .closure import InputError
 from .claims import CLAIM_SHAPE_CODE
-from .codes import CODES
+from .codes import CODES, is_known as is_known
 from .drawing_codes import DRAWING_CODES, OTHER_CODES
 from .flow_model import FLOW_CODES
 from .ledger_codes import LEDGER_CODES
@@ -66,4 +66,4 @@ def is_known_reject_code(code: str) -> bool:
     只判“这个码存在”，不判调用方会不会真的返回它；负例命令是否真的返回该码仍由
     收口执行证明（与 ``E_WIRING_NEGATIVE_CODE_UNKNOWN`` 的既有口径一致）。
     """
-    return isinstance(code, str) and code in KNOWN_REJECT_CODES
+    return is_known(code, KNOWN_REJECT_CODES)

@@ -12,10 +12,33 @@ from pathlib import Path
 from typing import Any
 
 from .canonical import canonical_bytes
+from .codes import finding
+from .prd_parse import parse_document
 
 REGISTRY_SCHEMA = "codist/prd-registry@1"
 ARTIFACT_SCHEMA = "codist/prd-artifact@1"
 REGISTRY_PATH = Path("prd") / "REGISTRY.json"
+
+
+def read_source(
+    path: str | Path,
+) -> tuple[str | None, dict[str, Any] | None, list[dict[str, str]]]:
+    """读文件并切出机器块；同时返回原文（术语表判定要看正文）。"""
+    raw = Path(path).read_bytes()
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return None, None, [finding("E_BLOCK_NOT_JSON", "/", "文件不是合法 UTF-8，无法解析机器块")]
+    block, findings = parse_document(text)
+    return text, block, findings
+
+
+def read_document(
+    path: str | Path,
+) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
+    """旧调用面的两个返回值；需要正文时用 :func:`read_source`。"""
+    _, block, findings = read_source(path)
+    return block, findings
 
 
 def _write_atomic(path: Path, data: bytes) -> None:

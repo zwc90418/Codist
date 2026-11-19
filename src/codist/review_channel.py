@@ -1,11 +1,10 @@
 """reviewer 通道：1–5 组串行探针、三段退避、代码评审复用（DRW-0019/T02）。
 
-本模块是 ``review_channel#probe`` / ``#backoff`` / ``#reuse`` 三个符号的唯一权威。
-``codist.review``（DRW-0016/T07）在 ``run`` / ``tick`` 里**惰性导入**本模块，合同是::
+``codist.review`` 在 ``run`` / ``tick`` 里惰性导入本模块并传入拒绝码闭集::
 
-    probe(*, root: str, type: str, artifact: str, artifact_hash: str) -> dict
-    reuse(*, root: str, type: str, artifact: str, artifact_hash: str) -> dict
-    backoff(*, root: str, at: str = "") -> dict
+    probe(*, known_codes, root, type, artifact, artifact_hash) -> dict
+    reuse(*, known_codes, root, type, artifact, artifact_hash) -> dict
+    backoff(*, known_codes, root, at="") -> dict
 
 三个接口的返回结构相同::
 
@@ -67,11 +66,12 @@ import json
 import os
 import re
 import stat
+from collections.abc import Collection
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable
 
-from .code_registry import is_known_reject_code
+from .codes import is_known
 
 #: 通道配置与旁路文件的固定名字；``root`` 是命令行原样传入的树根。
 CONFIG_NAME = "reviewers.json"
@@ -104,9 +104,6 @@ CODES = frozenset(
     {"E_DOC_BOM", "E_FIELD_MISSING", "E_FIELD_OUT_OF_RANGE", "E_SCHEMA_UNKNOWN",
      "E_SEGMENT_TAMPERED", "E_TYPE_MISMATCH"}
 )
-assert all(is_known_reject_code(code) for code in CODES), (
-    f"review_channel 用了未登记的码：{sorted(code for code in CODES if not is_known_reject_code(code))}"
-)
 _HEX64 = re.compile(r"[0-9a-f]{64}\Z")
 _SAFE_ID = re.compile(r"[^A-Za-z0-9._-]+")
 
@@ -114,6 +111,11 @@ _SAFE_ID = re.compile(r"[^A-Za-z0-9._-]+")
 # --------------------------------------------------------------------------- #
 # 返回结构与通用校验
 # --------------------------------------------------------------------------- #
+
+
+def _check_reject_codes(known_codes: Collection[str]) -> None:
+    if missing := sorted(code for code in CODES if not is_known(code, known_codes)):
+        raise ValueError(f"review_channel 用了未登记的码：{missing}")
 
 
 def _one_line(message: Any) -> str:
@@ -125,8 +127,6 @@ def _result(ok: bool, *, code: str = "", message: str = "", payload: dict[str, A
     """三个接口共用的返回结构；``ok=False`` 的码必须是登记码。"""
     if not ok and code not in CODES:
         raise ValueError(f"review_channel 拒绝码不在本模块闭集：{code!r}")
-    if not ok and not is_known_reject_code(code):  # pragma: no cover - 导入期断言之外的兜底
-        raise ValueError(f"review_channel 拒绝码未登记：{code!r}")
     return {
         "ok": bool(ok),
         "code": str(code),
@@ -146,11 +146,8 @@ def _finding(code: str, path: str, message: str) -> dict[str, str]:
 def _findings_refusal(findings: list[dict[str, str]], *, payload: dict[str, Any] | None = None) -> dict:
     """把第一条 finding 的码原样返回；其余说明拼进同一行（不丢信息）。"""
     first = findings[0]
-    extra = [f"{item['path']} {item['message']}" for item in findings[1:]]
-    message = f"{first['path']} {first['message']}"
-    if extra:
-        message += "；" + "；".join(extra)
-    return _refuse(first["code"], message, payload)
+    lines = [f"{item['path']} {item['message']}" for item in findings]
+    return _refuse(first["code"], "；".join(lines), payload)
 
 
 def _is_int(value: Any) -> bool:
@@ -974,12 +971,13 @@ def _timeout(channel: dict[str, Any], global_probe: Any) -> int:
     return 10
 
 
-def probe(*, root: str, type: str, artifact: str, artifact_hash: str) -> dict:
+def probe(*, known_codes: Collection[str], root: str, type: str, artifact: str, artifact_hash: str) -> dict:
     """跑一轮通道探针；第一个成功即用，全失败落 ``review.failed`` 并拒绝放行。
 
     这是 AC-27 的 c1–c4 与 AC-28/c4 的产品面：``codist.review run`` 在写任何报告
     之前调用它；``ok=False`` 时 CLI 原样以 ``code`` 退 2（不发起评审）。
     """
+    _check_reject_codes(known_codes)
     type_value = type
     problem = _artifact_problem(type_value, artifact, artifact_hash)
     if problem:
@@ -1157,7 +1155,7 @@ def _load_declaration(root: str, type_value: str) -> tuple[dict[str, Any] | None
     return entry, None
 
 
-def reuse(*, root: str, type: str, artifact: str, artifact_hash: str) -> dict:
+def reuse(*, known_codes: Collection[str], root: str, type: str, artifact: str, artifact_hash: str) -> dict:
     """配置复用判定：一份 ``reviewers.json`` 同时服务制品评审与 M8 的代码评审。
 
     - 严格校验配置字段类型（W-04：``channels`` 不是数组 / ``priority`` 不是整数
@@ -1166,6 +1164,7 @@ def reuse(*, root: str, type: str, artifact: str, artifact_hash: str) -> dict:
     - ``type="code"`` 必须有一份指向这两个摘要的复用声明；任何类型的声明与实际
       摘要不可比即 ``E_FIELD_OUT_OF_RANGE``（两份合法配置之间的漂移）。
     """
+    _check_reject_codes(known_codes)
     type_value = type
     problem = _artifact_problem(type_value, artifact, artifact_hash)
     if problem:
@@ -1258,7 +1257,7 @@ def _already_dispatched(root: str, data: dict[str, Any]) -> tuple[bool | None, t
     return False, None
 
 
-def backoff(*, root: str, at: str = "") -> dict:
+def backoff(*, known_codes: Collection[str], root: str, at: str = "") -> dict:
     """读 ``review.failed`` 记录并算到期：``due`` 交给 ``tick`` 重试，未到点只等待。
 
     - 记录缺 ``retry_after`` 任意一段 → ``E_FIELD_MISSING``（W-05），不继续发起；
@@ -1267,6 +1266,7 @@ def backoff(*, root: str, at: str = "") -> dict:
     - 同一 ``(review_id, artifact, artifact_sha256)`` 只按**最新**记录算，旧记录不重放；
     - ``payload.retry_after`` 恒为恰好三段非负整数秒（T07 的严格合同）。
     """
+    _check_reject_codes(known_codes)
     if not isinstance(root, str) or not root.strip():
         return _refuse("E_FIELD_MISSING", "缺 root：配置/账本/报告的唯一读取基必须存在")
     now: datetime | None = None

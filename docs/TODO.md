@@ -979,3 +979,16 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
   `W_ARCH_RATCHET_APPROVED`；删文件再同名重建也能复用旧额度。**旧门（`due` 还在时）同样成立**，
   不是 C8-A 引入的回归（astra r1 的 P1-3）。修法方向：把基线绑到不可变锚（例如 ARCH 里钉基线哈希），
   或任何 `lines` 上调都必须带 `approval.capability_ref`；两者都要动 schema，单独一轮做。
+- `D-C8-NAIVE-CLOCK-STR`（owner: supervisor，到期：rev22 前）：直接调用 `closure.check/confirm`
+  时，无时区的 `--now` 字符串会被日期分支当成本地时间，而限时豁免会因缺时区被拒。CLI 已拒绝该
+  输入、未发现误放行（C8-C r3 的 P2）。修法：在 `closure` 公共边界统一要求带时区，或明确把
+  无时区输入当 UTC 并写进帮助。
+
+**C8 进度（2026-11-19）**
+
+- C8-A `e3f9ec2`：规模存量不再阻塞（增长仍拒）、读钟收敛到 `clock.py`（字节封印）、评审范围覆盖
+  `layers`/`modules` 与「丢失归属的 REQ」。
+- C8-C `3d4310e`：8 处判定读钟改为入口注入，`arch/clock-allowlist.json` 清零；新增 `verdict_day`。
+- C8-B 进行中：7 条越层边搬代码（含 `plan_model` 拆纯 fold + 读盘入口）。
+- C8-D 待做：ARCH rev21（`service.depends_on` 补 `io`、`clock` 归层、6 个模块改归 `service`、
+  钉 PRD rev34）→ 注册 → 删 17 行越层允许 → 重钉里程碑 → `plan --write`。

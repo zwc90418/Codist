@@ -1,58 +1,13 @@
-"""派生施工进度：读 PRD、图纸、账本与编辑判断，输出可渲染的事实。
-
-只读、不写状态、不取墙钟。事实来自 machine block 与事件流水；里程碑归属、
-缺口与未决项来自 ``docs/plan.*.json``，是编辑判断而非派生值。
-"""
+"""将 PRD、图纸、账本事件与编辑判断折叠为可渲染的施工进度。"""
 
 from __future__ import annotations
 
-import json
 import re
-from pathlib import Path
 from typing import Any
-from . import ledger_store
 
-PRD_PATTERN = re.compile(r"```codist-prd\s*\n(.*?)\n```", re.S)
-DRAWING_PATTERN = re.compile(r"```codist-drawing\s*\n(.*?)\n```", re.S)
+PLAN_SCHEMA = "codist/plan-milestones@2"
 ID_PATTERN = re.compile(r"^(?P<prefix>[A-Za-z]*-?)(?P<number>\d+)$")
 ORIGIN_LABELS = {"user": "用户", "inferred": "推断"}
-
-
-def _machine_block(path: Path, pattern: re.Pattern[str]) -> dict[str, Any] | None:
-    match = pattern.search(path.read_text(encoding="utf-8"))
-    if match is None:
-        return None
-    block = json.loads(match.group(1))
-    return block if isinstance(block, dict) else None
-
-
-def load_prd(root: Path) -> dict[str, Any]:
-    for path in sorted((root / "prd").glob("*.md")):
-        block = _machine_block(path, PRD_PATTERN)
-        if block is not None:
-            return block
-    raise ValueError("prd/ 下没有带 codist-prd 机器块的文件")
-
-
-def load_drawings(root: Path) -> list[dict[str, Any]]:
-    blocks = []
-    for path in sorted((root / "drawings").glob("*.md")):
-        block = _machine_block(path, DRAWING_PATTERN)
-        if block is not None:
-            blocks.append(block)
-    return blocks
-
-
-def load_events(root: Path) -> list[dict[str, Any]]:
-    return ledger_store.events(root)
-
-
-def load_editorial(root: Path) -> tuple[dict[str, Any], dict[str, Any]]:
-    docs = root / "docs"
-    milestones = json.loads((docs / "plan.milestones.json").read_text(encoding="utf-8"))
-    gaps_path = docs / "plan.gaps.json"
-    gaps = json.loads(gaps_path.read_text(encoding="utf-8")) if gaps_path.exists() else {}
-    return milestones, gaps
 
 
 TASK_STATES = {
@@ -532,25 +487,20 @@ def milestone_rows(
     return rows
 
 
-def derive(root: Path) -> dict[str, Any]:
-    prd = load_prd(root)
-    drawings = load_drawings(root)
-    events = load_events(root)
-    editorial, gaps = load_editorial(root)
-
+def fold(
+    events: list[dict[str, Any]], prd: dict[str, Any], drawings: list[dict[str, Any]],
+    editorial_inputs: tuple[dict[str, Any], dict[str, Any]],
+) -> dict[str, Any]:
+    editorial, gaps = editorial_inputs
     prd_ok = (prd.get("prd_id"), prd.get("revision")) in registered_prd(events)
     tables = drawing_table(drawings, registered_drawings(events))
     accepted = task_ids(events, "task.accepted")
     activated = task_ids(events, "task.activated")
-    active = next(
-        (
-            row
-            for row in tables
-            if row["registered"]
-            and any(task.get("task_id") not in accepted for task in row["tasks"])
-        ),
-        None,
+    incomplete = (
+        row for row in tables if row["registered"]
+        and any(task.get("task_id") not in accepted for task in row["tasks"])
     )
+    active = next(incomplete, None)
     current = current_task(active, accepted)
     ac_owner, req_owner = owners(drawings)
     active_tasks = {task.get("task_id") for task in (active["tasks"] if active else [])}

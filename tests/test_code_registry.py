@@ -52,7 +52,7 @@ def _block(error_code: str | None) -> dict:
 
 def _codes(error_code: str | None) -> list[str]:
     findings: list[dict[str, str]] = []
-    check_wiring_negative_codes(_block(error_code), findings)
+    check_wiring_negative_codes(_block(error_code), findings, known_codes=KNOWN_REJECT_CODES)
     return [item["code"] for item in findings]
 
 
@@ -82,7 +82,7 @@ class WiringNegativeCodeRegistryTest(unittest.TestCase):
     def test_fabricated_code_is_still_rejected(self) -> None:
         """③ 编造的码仍报未知码；message 指向全仓闭集。"""
         findings: list[dict[str, str]] = []
-        check_wiring_negative_codes(_block("E_NOT_A_REAL_CODE"), findings)
+        check_wiring_negative_codes(_block("E_NOT_A_REAL_CODE"), findings, known_codes=KNOWN_REJECT_CODES)
         self.assertEqual([item["code"] for item in findings], ["E_WIRING_NEGATIVE_CODE_UNKNOWN"])
         self.assertIn("E_NOT_A_REAL_CODE", findings[0]["message"])
         self.assertIn("全仓错误码闭集", findings[0]["message"])
@@ -113,6 +113,11 @@ class KnownRejectCodesUnionTest(unittest.TestCase):
         floor = len(set(CODES) | set(DRAWING_CODES) | set(LEDGER_CODES) | set(InputError.ALLOWED))
         self.assertGreaterEqual(len(KNOWN_REJECT_CODES), floor)
         self.assertGreater(len(KNOWN_REJECT_CODES), len(DRAWING_CODES), "不能只剩图纸码表")
+
+    def test_wiring_uses_supplied_registry(self) -> None:
+        findings: list[dict[str, str]] = []
+        check_wiring_negative_codes(_block("E_LOCAL"), findings, known_codes=frozenset({"E_LOCAL"}))
+        self.assertEqual(findings, [])
 
     def test_lookup_helper(self) -> None:
         self.assertTrue(is_known_reject_code("E_SEGMENT_TAMPERED"))

@@ -26,6 +26,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 
+from codist.code_registry import KNOWN_REJECT_CODES
 from codist.drawing import load_milestone_ranks
 from codist.drawing_checks import run_checks
 from codist.drawing_selfproof import check_entrypoint_relabels, check_references
@@ -463,6 +464,7 @@ class EntryFamilyRelabelTest(unittest.TestCase):
             block_with(created_entry(invoke="{python} -m codist.demo check")),
             None,
             findings,
+            known_codes=KNOWN_REJECT_CODES,
             registered_entrypoints=SIBLINGS,
             as_if_version=5,
             today=date(2026, 11, 19),

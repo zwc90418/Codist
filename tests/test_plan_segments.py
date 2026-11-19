@@ -12,7 +12,7 @@ from pathlib import Path
 
 from codist.ledger_store import Ledger
 from codist.ledger_core import verify_chain
-from codist.plan_model import derive, load_events, load_prd
+from codist.plan_inputs import derive, load_events, load_prd
 from codist.plan_render import render
 from codist.prd_checks import check_consistency, check_semantics
 from codist.prd_schema import check_ids, check_structure

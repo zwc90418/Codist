@@ -20,6 +20,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 
+from codist.code_registry import KNOWN_REJECT_CODES
 from codist import arch_impact, drawing_audit, prd_revision
 from codist.canonical import content_hash, prd_hash
 from codist.drawing import validate_machine
@@ -263,6 +264,7 @@ class IntegrationTest(_PinRoot):
             good,
             sample_block(),
             findings,
+            known_codes=KNOWN_REJECT_CODES,
             ledger_events=events_of(self.root),
             root=self.root,
             today=date(2026, 11, 19),
@@ -275,6 +277,7 @@ class IntegrationTest(_PinRoot):
             bad,
             sample_block(),
             bad_findings,
+            known_codes=KNOWN_REJECT_CODES,
             ledger_events=events_of(self.root),
             root=self.root,
             today=date(2026, 11, 19),
@@ -305,6 +308,7 @@ class IntegrationTest(_PinRoot):
         drawing_audit.audit_block(
             block,
             sample_block(),
+            known_codes=KNOWN_REJECT_CODES,
             findings=findings,
             prd_events=events_of(self.root),
             root=self.root,
@@ -335,7 +339,7 @@ class IntegrationTest(_PinRoot):
             "DRW-0007", "DRW-0008", "DRW-0009", "DRW-0010",
         ):
             with self.subTest(drawing=drawing_id):
-                report = drawing_audit.audit_drawing(self.root, drawing_id, today=date(2026, 11, 19))
+                report = drawing_audit.audit_drawing(self.root, drawing_id, today=date(2026, 11, 19), known_codes=KNOWN_REJECT_CODES)
                 self.assertEqual(
                     [item for item in report["findings"] if item.get("severity") != "warn"], []
                 )

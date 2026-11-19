@@ -25,10 +25,11 @@ from typing import Any, Mapping, Sequence
 
 from . import (
     arch_impact, checklist, clock, closure_model, ledger_core, ledger_codes, ledger_store, ownership,
-    plan_model, prd_consistency, review_debt,
+    plan_inputs, prd_consistency, review_debt,
 )
 from .canonical import sha256_hex
 from .drawing_codes import DRAWING_CODES
+from .entry_authority import FORWARD
 
 EVIDENCE_TIMEOUT = 30
 #: ``unittest discover`` 跑的是整仓套件，不是单条证据；30 秒必然超时（REQ-64 的
@@ -95,7 +96,7 @@ def _load_plan(root: Path) -> dict[str, Any]:
 
 def _load_prd(root: Path) -> dict[str, Any]:
     try:
-        return plan_model.load_prd(root)
+        return plan_inputs.load_prd(root)
     except (OSError, UnicodeError, ValueError) as exc:
         raise InputError("E_BLOCK_MISSING", "prd/ 下没有可读的 codist-prd 机器块") from exc
 
@@ -324,8 +325,6 @@ def _command_key(argv: Sequence[str]) -> tuple[str, str]:
     module = argv[2]
     offset = 3
     if module in ("codist", "codist.__main__"):
-        from .__main__ import FORWARD
-
         forwarded = FORWARD.get(argv[3] if len(argv) > 3 else "")
         if forwarded is not None:
             module = forwarded[0]

@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from .canonical import sha256_hex
+from .plan_model import PLAN_SCHEMA
 from .review_schema import finding
 
 #: 读取面：``kind`` → 目录。
@@ -844,8 +845,6 @@ def registered_upstream_pins(
     if kind == "prd":
         return []
     if kind == "milestones":
-        from .milestones import PLAN_SCHEMA
-
         try:
             data = json.loads((Path(root) / PLAN_LABEL).read_text(encoding="utf-8"))
         except (OSError, UnicodeError, ValueError) as exc:

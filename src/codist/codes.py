@@ -9,7 +9,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Container
 from dataclasses import dataclass
+
+
+def is_known(code: object, known: Container[str]) -> bool:
+    """判断候选值是否属于调用方提供的拒绝码集合。"""
+    return isinstance(code, str) and code in known
 
 
 @dataclass(frozen=True, slots=True)

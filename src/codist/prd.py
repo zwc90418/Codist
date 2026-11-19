@@ -45,7 +45,7 @@ from .ledger_store import Ledger, LedgerBusy, LedgerError
 from . import arch_impact, clock, prd_contract_baseline
 from .prd_checks import check_consistency, check_glossary, check_semantics
 from .prd_consistency import check_requirement_refs
-from .prd_parse import parse_document
+from .prd_parse import parse_document as parse_document
 from . import prd_registration
 from .prd_registration import (
     REGISTRATION_SCHEMA,
@@ -57,6 +57,7 @@ from .prd_registration import (
     write_confirmation,
 )
 from .prd_registry import append_registry, load_registry, write_artifact
+from .prd_registry import read_document as read_document, read_source as read_source
 from .prd_schema import check_ids, check_structure
 from .sources_model import gate_findings
 
@@ -91,27 +92,6 @@ def validate_machine(
     if stage == "full":
         check_consistency(block, findings)
     return findings
-
-
-def read_source(
-    path: str | Path,
-) -> tuple[str | None, dict[str, Any] | None, list[dict[str, str]]]:
-    """读文件并切出机器块；同时返回原文（术语表判定要看正文）。"""
-    raw = Path(path).read_bytes()
-    try:
-        text = raw.decode("utf-8")
-    except UnicodeDecodeError:
-        return None, None, [finding("E_BLOCK_NOT_JSON", "/", "文件不是合法 UTF-8，无法解析机器块")]
-    block, findings = parse_document(text)
-    return text, block, findings
-
-
-def read_document(
-    path: str | Path,
-) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
-    """旧调用面的两个返回值；需要正文时用 :func:`read_source`。"""
-    _, block, findings = read_source(path)
-    return block, findings
 
 
 def check_file(

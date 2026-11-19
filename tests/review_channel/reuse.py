@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import unittest
 
+from codist.code_registry import KNOWN_REJECT_CODES
 from codist import review_channel
 
 from tests.support import ROOT
@@ -31,6 +32,7 @@ class Probe(unittest.TestCase):
         self.assertTrue(drift_root.is_dir(), "缺复用漂移夹具")
         # 真实调用：同一份配置/探针摘要的声明必须通过。
         valid = review_channel.reuse(
+            known_codes=KNOWN_REJECT_CODES,
             root=str(valid_root), type="code",
             artifact=ARTIFACT, artifact_hash=ARTIFACT_HASH,
         )
@@ -41,6 +43,7 @@ class Probe(unittest.TestCase):
         )
         # 真实调用：声明指向另一份合法配置时，摘要不可比，必须拒绝。
         drift = review_channel.reuse(
+            known_codes=KNOWN_REJECT_CODES,
             root=str(drift_root), type="code",
             artifact=ARTIFACT, artifact_hash=ARTIFACT_HASH,
         )

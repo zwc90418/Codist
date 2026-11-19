@@ -18,6 +18,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from codist.code_registry import KNOWN_REJECT_CODES
 from codist import review_channel
 
 from tests.support import ROOT
@@ -35,6 +36,7 @@ class Probe(unittest.TestCase):
         for name, count in (("zero-groups", 0), ("six-groups", 6)):
             with self.subTest(groups=count):
                 result = review_channel.probe(
+                    known_codes=KNOWN_REJECT_CODES,
                     root=str(FIXTURES / name), type="drawing",
                     artifact=ARTIFACT, artifact_hash=ARTIFACT_HASH,
                 )
@@ -88,6 +90,7 @@ class Probe(unittest.TestCase):
             newline="\n",
         )
         result = review_channel.probe(
+            known_codes=KNOWN_REJECT_CODES,
             root=str(root), type="drawing", artifact=ARTIFACT,
             artifact_hash=ARTIFACT_HASH,
         )

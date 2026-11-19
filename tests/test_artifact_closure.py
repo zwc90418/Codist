@@ -18,6 +18,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 
+from codist.code_registry import KNOWN_REJECT_CODES
 from codist import drawing, prd
 from codist.canonical import prd_digest, prd_hash
 from codist.drawing_checks import run_checks
@@ -49,7 +50,7 @@ def fixture(name: str) -> dict:
 
 def findings_of(block: dict) -> list[dict[str, str]]:
     findings: list[dict[str, str]] = []
-    run_checks(block, PRD, findings, today=date(2026, 11, 19))
+    run_checks(block, PRD, findings, today=date(2026, 11, 19), known_codes=KNOWN_REJECT_CODES)
     return findings
 
 

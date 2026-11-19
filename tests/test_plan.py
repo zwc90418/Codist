@@ -10,7 +10,8 @@ import unittest
 from pathlib import Path
 
 from codist.plan import main
-from codist.plan_model import compress, derive
+from codist.plan_inputs import derive
+from codist.plan_model import compress, fold
 from codist.plan_render import render
 
 PRD = {
@@ -141,6 +142,16 @@ class DeriveTest(unittest.TestCase):
         state = derive(self.root)
         self.assertTrue(state["prd_registered"])
         self.assertEqual(state["active"]["id"], "DRW-9001")
+
+    def test_fold_uses_loaded_facts(self) -> None:
+        events = [
+            _event(1, "prd.registered", {"prd_id": "PRD-9001", "revision": 1}),
+            _event(2, "drawing.validated", {"drawing_id": "DRW-9001", "revision": 1}),
+        ]
+        result = fold(events, PRD, [DRAWING], (MILESTONES, GAPS))
+        self.assertTrue(result["prd_registered"])
+        self.assertEqual(result["current_task"], "T01")
+        self.assertEqual(result["gaps"], GAPS)
 
     def test_current_task_is_first_without_dependencies(self) -> None:
         state = derive(self.root)

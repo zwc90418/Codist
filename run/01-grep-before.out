@@ -1,0 +1,32 @@
+git grep -nE '(^|[[:space:]])(from[[:space:]]+(\.|codist\.)__main__[[:space:]]+import|from[[:space:]]+(\.|codist)[[:space:]]+import[[:space:]]+__main__\b|import[[:space:]]+codist\.__main__\b)' HEAD -- src/codist/closure.py
+HEAD:src/codist/closure.py:327:        from .__main__ import FORWARD
+exit=0
+
+git grep -nE '(^|[[:space:]])(from[[:space:]]+(\.|codist\.)code_registry[[:space:]]+import|from[[:space:]]+(\.|codist)[[:space:]]+import[[:space:]]+code_registry\b|import[[:space:]]+codist\.code_registry\b)' HEAD -- src/codist/review_channel.py
+HEAD:src/codist/review_channel.py:74:from .code_registry import is_known_reject_code
+exit=0
+
+git grep -nE '(^|[[:space:]])(from[[:space:]]+(\.|codist\.)code_registry[[:space:]]+import|from[[:space:]]+(\.|codist)[[:space:]]+import[[:space:]]+code_registry\b|import[[:space:]]+codist\.code_registry\b)' HEAD -- src/codist/drawing_checks.py
+HEAD:src/codist/drawing_checks.py:29:from .code_registry import is_known_reject_code
+exit=0
+
+git grep -nE '(^|[[:space:]])(from[[:space:]]+(\.|codist\.)milestones[[:space:]]+import|from[[:space:]]+(\.|codist)[[:space:]]+import[[:space:]]+milestones\b|import[[:space:]]+codist\.milestones\b)' HEAD -- src/codist/review_store.py
+HEAD:src/codist/review_store.py:847:        from .milestones import PLAN_SCHEMA
+exit=0
+
+git grep -nE '(^|[[:space:]])(from[[:space:]]+(\.|codist\.)prd[[:space:]]+import|from[[:space:]]+(\.|codist)[[:space:]]+import[[:space:]]+prd\b|import[[:space:]]+codist\.prd\b)' HEAD -- src/codist/drawing_prd.py
+HEAD:src/codist/drawing_prd.py:17:from .prd import read_document as read_prd_document
+exit=0
+
+git grep -nE '(^|[[:space:]])(from[[:space:]]+(\.|codist\.)drawing[[:space:]]+import|from[[:space:]]+(\.|codist)[[:space:]]+import[[:space:]]+drawing\b|import[[:space:]]+codist\.drawing\b)' HEAD -- src/codist/drawing_audit.py
+HEAD:src/codist/drawing_audit.py:34:from .drawing import (
+exit=0
+
+git grep -nE '(^|[[:space:]])(from[[:space:]]+(\.|codist\.)ledger_store[[:space:]]+import|from[[:space:]]+(\.|codist)[[:space:]]+import[[:space:]]+ledger_store\b|import[[:space:]]+codist\.ledger_store\b)' HEAD -- src/codist/plan_model.py
+HEAD:src/codist/plan_model.py:13:from . import ledger_store
+exit=0
+
+git grep -nE 'ledger_store|Path\(' HEAD -- src/codist/plan_model.py
+HEAD:src/codist/plan_model.py:13:from . import ledger_store
+HEAD:src/codist/plan_model.py:47:    return ledger_store.events(root)
+exit=0

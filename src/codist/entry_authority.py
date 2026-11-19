@@ -16,6 +16,26 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping
 
+#: 子命令 → 承载模块。这里只登记模块名，参数语义归各模块自己。
+FORWARD = {
+    "next": ("codist.next", "只读阶段判定与阶段预检"),
+    "prd": ("codist.prd", "PRD 校验、注册与确认"),
+    "claims": ("codist.claims", "条款覆盖门与增量合并"),
+    "impact": ("codist.impact", "影响面状态、diff 与 PRD 候选"),
+    "drawing": ("codist.drawing", "图纸校验、amend 与收口"),
+    "arch": ("codist.arch", "ARCH 校验与注册"),
+    "milestones": ("codist.milestones", "里程碑划分、校验与确认"),
+    "plan": ("codist.plan", "进度报告生成与校验"),
+    "ledger": ("codist.ledger", "账本自检与切段"),
+    "sources": ("codist.sources", "需求讨论覆盖门"),
+    "prd_revision": ("codist.prd_revision", "PRD 升版影响面扫描"),
+    "review_debt": ("codist.review_debt", "评审债务清单"),
+    "review": ("codist.review", "评审唯一入口（run/check/status/request/tick/argue/waive）"),
+    "findings": ("codist.findings", "P0–P3 评审债清单"),
+    "portability": ("codist.portability", "可移植性检查"),
+    "doctor": ("codist.doctor", "环境自检"),
+}
+
 CODE = "E_ENTRY_CROSS_AUTHORITY"
 ORDER_CODE = "E_RESOLUTION_ORDER"
 CHAIN_CODE = "E_RESOLUTION_CHAIN"

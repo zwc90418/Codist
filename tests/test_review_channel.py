@@ -26,6 +26,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from codist.code_registry import KNOWN_REJECT_CODES
 from codist import review, review_channel
 from codist.ledger_store import Ledger
 from tests.support import ROOT
@@ -55,12 +56,14 @@ def _artifact_arg() -> str:
 
 def _probe(root: Path) -> dict:
     return review_channel.probe(
+        known_codes=KNOWN_REJECT_CODES,
         root=str(root), type="drawing", artifact=ARTIFACT, artifact_hash=ARTIFACT_HASH,
     )
 
 
 def _reuse(root: Path, type_value: str = "drawing") -> dict:
     return review_channel.reuse(
+        known_codes=KNOWN_REJECT_CODES,
         root=str(root), type=type_value, artifact=ARTIFACT, artifact_hash=ARTIFACT_HASH,
     )
 
@@ -291,11 +294,11 @@ class Backoff(_TempFixture):
                 record["attempt"] = attempt
                 _write_json(record_path, record)
                 dispatch_id = review_channel.dispatch_review_id(record)
-                on_time = review_channel.backoff(root=str(root), at=due_at)
+                on_time = review_channel.backoff(root=str(root), at=due_at, known_codes=KNOWN_REJECT_CODES)
                 self.assertTrue(on_time["ok"], on_time)
                 self.assertEqual(on_time["payload"]["due"], [dispatch_id])
                 self.assertEqual(on_time["payload"]["retry_after"], [900, 3600, 10800])
-                before = review_channel.backoff(root=str(root), at=before_at)
+                before = review_channel.backoff(root=str(root), at=before_at, known_codes=KNOWN_REJECT_CODES)
                 self.assertTrue(before["ok"], before)
                 self.assertEqual(before["payload"]["due"], [])
                 self.assertEqual(before["payload"]["waiting"][0]["next_due_at"], due_at)
@@ -304,6 +307,7 @@ class Backoff(_TempFixture):
         record["attempt"] = 4
         _write_json(record_path, record)
         exhausted = review_channel.backoff(
+            known_codes=KNOWN_REJECT_CODES,
             root=str(root), at="2026-11-14T18:00:00+08:00",
         )
         self.assertTrue(exhausted["ok"], exhausted)
@@ -311,7 +315,7 @@ class Backoff(_TempFixture):
         self.assertEqual(len(exhausted["payload"]["exhausted"]), 1)
 
         _write_json(record_path, json.loads(original.decode("utf-8")))
-        due = review_channel.backoff(root=str(root), at="2026-11-14T11:00:00+08:00")
+        due = review_channel.backoff(root=str(root), at="2026-11-14T11:00:00+08:00", known_codes=KNOWN_REJECT_CODES)
         self.assertTrue(due["ok"], due)
         self.assertEqual(due["payload"]["due"], [initial_dispatch])
         # 重试前/后记录字节不变：backoff 只读，不写第二条 retry_after。
@@ -332,7 +336,7 @@ class Backoff(_TempFixture):
         self.assertEqual(landed[-1]["payload"]["review_id"], initial_dispatch)
         self.assertEqual(_reports(root), [])
         # 同一轮第二次 tick：已派发的记录不再重复发起（C-08 的“不额外发起”）。
-        second = review_channel.backoff(root=str(root), at="2026-11-14T11:00:00+08:00")
+        second = review_channel.backoff(root=str(root), at="2026-11-14T11:00:00+08:00", known_codes=KNOWN_REJECT_CODES)
         self.assertTrue(second["ok"], second)
         self.assertEqual(second["payload"]["due"], [])
         self.assertEqual(
@@ -375,7 +379,7 @@ class Backoff(_TempFixture):
         record["at"] = "2026-11-14T10:15:00+08:00"
         _write_json(record_path, record)
         second_dispatch = review_channel.dispatch_review_id(record)
-        due = review_channel.backoff(root=str(root), at="2026-11-14T11:15:00+08:00")
+        due = review_channel.backoff(root=str(root), at="2026-11-14T11:15:00+08:00", known_codes=KNOWN_REJECT_CODES)
         self.assertTrue(due["ok"], due)
         self.assertEqual(due["payload"]["due"], [second_dispatch])
         self.assertNotEqual(due["payload"]["due"][0], first_dispatch)
@@ -414,7 +418,7 @@ class Backoff(_TempFixture):
         )
         second_dispatch = review_channel.dispatch_review_id(second_record)
         self.assertNotEqual(second_dispatch, first_dispatch)
-        due = review_channel.backoff(root=str(root), at="2026-11-14T10:15:00+08:00")
+        due = review_channel.backoff(root=str(root), at="2026-11-14T10:15:00+08:00", known_codes=KNOWN_REJECT_CODES)
         self.assertTrue(due["ok"], due)
         self.assertIn(second_dispatch, due["payload"]["due"])
 
@@ -430,7 +434,7 @@ class Backoff(_TempFixture):
             if event["type"] == "review.requested"
         ]
 
-        result = review_channel.backoff(root=str(root))
+        result = review_channel.backoff(root=str(root), known_codes=KNOWN_REJECT_CODES)
         self.assertTrue(result["ok"], result)
         self.assertEqual(result["payload"]["due"], [])
         self.assertEqual(
@@ -641,7 +645,7 @@ class Budget(_TempFixture):
         self.assertIn("用尽", refused["message"])
         transport.assert_not_called()
 
-        due = review_channel.backoff(root=str(root), at="2026-11-14T18:00:00+08:00")
+        due = review_channel.backoff(root=str(root), at="2026-11-14T18:00:00+08:00", known_codes=KNOWN_REJECT_CODES)
         self.assertTrue(due["ok"], due)
         self.assertEqual(due["payload"]["due"], [])
         self.assertEqual(len(due["payload"]["exhausted"]), 1)
@@ -726,7 +730,7 @@ class Negatives(_TempFixture):
         record = json.loads(record_path.read_text(encoding="utf-8"))
         record["released"] = True
         _write_json(record_path, record)
-        result = review_channel.backoff(root=str(root), at="2026-11-14T11:00:00+08:00")
+        result = review_channel.backoff(root=str(root), at="2026-11-14T11:00:00+08:00", known_codes=KNOWN_REJECT_CODES)
         self.assertFalse(result["ok"], result)
         self.assertEqual(result["code"], "E_FIELD_OUT_OF_RANGE")
         self.assertIn("released", result["message"])
@@ -738,7 +742,7 @@ class Negatives(_TempFixture):
         record = json.loads(record_path.read_text(encoding="utf-8"))
         record["retry_after"] = [0, 0, 0]
         _write_json(record_path, record)
-        result = review_channel.backoff(root=str(root), at="2026-11-14T11:00:00+08:00")
+        result = review_channel.backoff(root=str(root), at="2026-11-14T11:00:00+08:00", known_codes=KNOWN_REJECT_CODES)
         self.assertFalse(result["ok"], result)
         self.assertEqual(result["code"], "E_FIELD_OUT_OF_RANGE")
         self.assertIn("retry_after", result["message"])
@@ -758,6 +762,7 @@ class Negatives(_TempFixture):
         root = self.copy_fixture("all-failed")
         for artifact in ("a/drawing.md", "b/drawing.md"):
             result = review_channel.probe(
+                known_codes=KNOWN_REJECT_CODES,
                 root=str(root), type="drawing", artifact=artifact,
                 artifact_hash=ARTIFACT_HASH,
             )
@@ -769,7 +774,7 @@ class Negatives(_TempFixture):
         self.assertEqual(artifacts, {"a/drawing.md", "b/drawing.md"})
         # 两个制品是两个独立到期任务，不能在 due 里被 stem 去重合并。
         _set_clock(root, "2026-11-14T11:00:00+08:00")
-        due = review_channel.backoff(root=str(root))
+        due = review_channel.backoff(root=str(root), known_codes=KNOWN_REJECT_CODES)
         self.assertTrue(due["ok"], due)
         self.assertEqual(
             due["payload"]["due"],
@@ -940,6 +945,15 @@ class Negatives(_TempFixture):
         with mock.patch("socket.socket", side_effect=AssertionError("不许真实网络调用")):
             result = _probe(root)
         self.assertTrue(result["ok"], result)
+
+    def test_incomplete_registry_fails_before_io(self) -> None:
+        with mock.patch.object(review_channel, "_read_json") as read_json:
+            with self.assertRaisesRegex(ValueError, "E_DOC_BOM"):
+                review_channel.probe(
+                    root=".", type="drawing", artifact=ARTIFACT, artifact_hash=ARTIFACT_HASH,
+                    known_codes=KNOWN_REJECT_CODES - {"E_DOC_BOM"},
+                )
+        read_json.assert_not_called()
 
     def test_all_reject_codes_registered(self) -> None:
         from codist.code_registry import is_known_reject_code

@@ -15,6 +15,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 
+from codist.code_registry import KNOWN_REJECT_CODES
 from codist import prd_revision
 from codist.drawing import run_attached_checks, validate_machine
 from codist.drawing_checks import run_checks
@@ -87,7 +88,7 @@ def fixture_codes(block: dict, plan: dict | None = None) -> list[str]:
             prd_revision.check_milestone(block, findings, root)
     else:
         run_attached_checks(block, findings, root=FIXTURES)
-        run_checks(block, PRD, findings, today=date(2026, 11, 19))
+        run_checks(block, PRD, findings, today=date(2026, 11, 19), known_codes=KNOWN_REJECT_CODES)
     allowed = STRICT_CODES | MILESTONE_CODES
     return sorted(item["code"] for item in findings if item["code"] in allowed)
 

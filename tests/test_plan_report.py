@@ -20,10 +20,11 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock, patch
 
-from codist import plan
+from codist import plan, plan_inputs, plan_model
 from codist.ledger_store import Ledger
-from codist.plan_model import derive
+from codist.plan_inputs import derive
 from codist.plan_render import render
 
 from tests.support import ROOT
@@ -97,6 +98,21 @@ class _CopyCase(unittest.TestCase):
         })
 
 
+class PlanInputsTest(unittest.TestCase):
+    def test_derive_loads_in_order_then_folds(self):
+        inputs = Mock(wraps=plan_inputs)
+        root = FIXTURES / "clean"
+        expected = derive(root)
+        self.assertIs(plan_inputs.fold, plan_model.fold)
+        with patch.multiple(
+            plan_inputs, load_prd=inputs.load_prd, load_drawings=inputs.load_drawings,
+            load_events=inputs.load_events, load_editorial=inputs.load_editorial, fold=inputs.fold,
+        ):
+            self.assertEqual(derive(root), expected)
+        self.assertEqual([entry[0] for entry in inputs.mock_calls],
+                         ["load_prd", "load_drawings", "load_events", "load_editorial", "fold"])
+
+
 class ProgressReport(_CopyCase):
     """AC-42：同一输入两次生成逐字节相同；--check 与文件逐字节一致。"""
 
@@ -147,7 +163,7 @@ class ProgressReport(_CopyCase):
         self.assertNotIn(b"\r\n", done.stdout)
 
     def test_c6_generator_does_not_read_the_wall_clock(self) -> None:
-        for name in ("plan.py", "plan_model.py", "plan_render.py"):
+        for name in ("plan.py", "plan_inputs.py", "plan_model.py", "plan_render.py"):
             source = (ROOT / "src" / "codist" / name).read_text(encoding="utf-8")
             with self.subTest(module=name):
                 self.assertNotIn("import datetime", source)

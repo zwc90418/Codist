@@ -84,3 +84,12 @@ def parse_document(text: str) -> tuple[dict[str, Any] | None, list[dict[str, str
         findings.append(drawing_finding("E_TYPE_MISMATCH", "/", "机器块必须是 JSON 对象"))
         return None, findings
     return block, findings
+
+
+def parse_document_bytes(raw: bytes) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
+    """按 UTF-8 解码图纸字节，并沿用文本解析的返回契约。"""
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return None, [drawing_finding("E_BLOCK_NOT_JSON", "/", "文件不是合法 UTF-8，无法解析机器块")]
+    return parse_document(text)

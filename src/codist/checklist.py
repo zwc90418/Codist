@@ -30,7 +30,7 @@ from typing import Any
 from .drawing_codes import drawing_finding
 from .drawing_parse import parse_document as parse_drawing_document
 from .drawing_schema import drawing_hash
-from .plan_model import load_prd
+from .plan_inputs import load_prd
 from .prd_schema import AC_ID_PATTERN as AC_ID_SOURCE, REQ_ID_PATTERN
 
 QUESTIONS: tuple[str, ...] = ("属主", "错误码", "顺序", "幂等", "锁", "配置", "确定性", "证据")

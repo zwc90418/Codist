@@ -14,7 +14,7 @@ from __future__ import annotations
 import unittest
 
 from codist import plan
-from codist.plan_model import derive
+from codist.plan_inputs import derive
 from codist.plan_render import render
 
 from tests.support import ROOT

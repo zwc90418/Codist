@@ -3,9 +3,7 @@
 ``check`` 默认 full：先跑全部检查（结构错短路），通过后按“事件 → 产物 →
 registry”顺序落盘；``--stage list`` 跳过 confirmation 与所有写盘，供确认前自检。
 
-拒绝只看 ``severity == "block"`` 的 findings；只有 ``W_*`` warning 时仍注册/落盘，
-CLI 退 0 并打印 warning（豁免与“仅声明顺序”都不能靠 warning 拒图，也不能被吞掉）。
-
+仅 ``severity == "block"`` 会拒绝注册；只有 warning 时仍落盘、打印 warning 并退出 0。
 退出码：0 pass / 2 reject / 3 内部或调用错误 / 4 账本被占用（可重试）。
 契约见 ``reqdiscuss/codist/DRAWING.draft.md``。
 """
@@ -13,13 +11,10 @@ CLI 退 0 并打印 warning（豁免与“仅声明顺序”都不能靠 warning
 from __future__ import annotations
 
 import argparse
-import importlib
 import json
 import os
-import re
 import sys
 from contextlib import nullcontext
-from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
@@ -27,11 +22,31 @@ from typing import Any, Iterable, Mapping, Sequence
 from . import clock
 from .arch_impact import clock_arg, now_iso, verdict_day
 from .canonical import sha256_hex
+from .code_registry import KNOWN_REJECT_CODES
 from .declarations import register_check
+from .drawing_audit import CheckModule as CheckModule, audit_drawing, audit_exit_code, print_report
 from .drawing_checks import reopen_state, run_checks
 from .drawing_codes import drawing_finding, is_blocking, terminal_rows
-from .drawing_parse import parse_document
-from .drawing_prd import check_prd_consistency, read_prd_block
+from .drawing_inputs import (
+    HISTORICAL_DRAWINGS as HISTORICAL_DRAWINGS,
+    MAX_REFERENCED_VIEWS as MAX_REFERENCED_VIEWS,
+    _read_referenced_drawing,
+    _validated_index,
+    load_checker as load_checker,
+    load_milestone_ranks as load_milestone_ranks,
+    load_referenced_drawings as load_referenced_drawings,
+    load_registered_entrypoints as load_registered_entrypoints,
+)
+from .drawing_parse import parse_document as parse_document
+from .drawing_prd import (
+    _unreachable_ac_findings as _unreachable_ac_findings,
+    check_prd_consistency,
+    read_prd_block,
+)
+from .drawing_readers import (
+    TargetFile as TargetFile, TargetResolver as TargetResolver,
+    read_document as read_document, test_target_resolver as test_target_resolver,
+)
 from .drawing_registry import (
     REGISTRY_PATH,
     append_registry,
@@ -46,7 +61,6 @@ from .drawing_registry import (
     write_artifact,
     write_registry,
 )
-from .drawing_selfproof import TargetFile, TargetResolver
 from .drawing_schema import (
     accepted_freeze,
     add,
@@ -58,21 +72,14 @@ from .drawing_schema import (
     drawing_hash,
     is_dict,
     is_str,
+    items,
     scope_delta,
-    strings,
+    strings as strings,
 )
 from .ledger_store import Ledger, LedgerBusy, LedgerError, utc_now_ms
 from .ownership import handover_entries, write_owners
-from .prd_consistency import unreachable_acs
+from .prd_consistency import unreachable_acs as unreachable_acs
 from .prd_registry import load_registry as load_prd_registry
-
-
-@dataclass(frozen=True, slots=True)
-class CheckModule:
-    """注册链上的一个检查器：模块名 + 模块内函数名。"""
-
-    module: str
-    attr: str
 
 
 # 六项：声明闭集、八问、裁决记录、关系层、里程碑门、属主派生。
@@ -84,130 +91,6 @@ CHECK_MODULES: tuple[CheckModule, ...] = (
     CheckModule("prd_revision", "check_milestone"),
     CheckModule("ownership", "check_registration"),
 )
-
-
-def load_checker(spec: CheckModule):
-    """延迟导入一个检查器；模块不存在或不暴露该函数时返回 ``None``。"""
-    try:
-        module = importlib.import_module(f".{spec.module}", __package__)
-    except ModuleNotFoundError as exc:
-        if exc.name in {f"codist.{spec.module}", spec.module}:
-            return None
-        raise
-    function = getattr(module, spec.attr, None)
-    return function if callable(function) else None
-
-
-def test_target_resolver(root: str | Path = ".") -> TargetResolver:
-    """读取层事实：unittest 目标 → 来源文件（导入边界）+ 目录/包/``load_tests`` 事实。
-
-    只认**可证**的一种形态（其余一律不认，宁可不认也不误放行，见 `docs/DRAWING-CODES.md`
-    §8.16）：纯点号模块名、逐段按**真实目录项的大小写**匹配（Windows 的
-    ``Path.is_file`` 大小写不敏感，不能用来证明可导入）、包优先于同名模块、
-    非包目录不可穿、命中 ``.py`` 后**不许再有属性段**（类/方法级目标不认）。
-    目标串必须原样合法：``./``、``/``、``\\``、盘符一律拒。
-
-    ``has_load_tests`` 覆盖整条链（模块 + 途经的每个 ``__init__.py``）：只要源码里
-    出现 ``load_tests`` 字样（函数、赋值、别名都算）就不认——它会改写 collect 集合。
-    ``is_directory`` / ``is_package`` 同样按真实目录项判。
-    """
-    base = Path(root)
-
-    def _entries(directory: Path) -> set[str] | None:
-        try:
-            return set(os.listdir(directory))
-        except OSError:
-            return None
-
-    def _clean(token: str) -> str | None:
-        text = token.strip().replace("\\", "/")
-        while text.startswith("./"):
-            text = text[2:]
-        if not text or text.startswith("/") or re.match(r"[A-Za-z]:", text):
-            return None
-        parts = [part for part in text.split("/") if part]
-        if not parts or any(part in (".", "..") for part in parts):
-            return None
-        return "/".join(parts)
-
-    def resolve(name: str) -> TargetFile | None:
-        token = name.strip()
-        if not token or token.startswith(("./", "/", "\\")) or "/" in token or "\\" in token:
-            return None
-        if token.endswith(".py"):
-            # 路径形式的测试目标由 unittest 再转成模块名导入，真实来源可能被同名
-            # 模块遮蔽；这里不认它（AC 请写点号模块名，否则用显式步骤）。
-            return None
-        dotted = token.split(".")
-        if any(not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", part) for part in dotted):
-            return None
-        current: list[str] = []
-        hook = False
-        for index, part in enumerate(dotted):
-            directory = base.joinpath(*current)
-            entries = _entries(directory)
-            if entries is None:
-                return None
-            package_name = part
-            module_name = f"{part}.py"
-            if package_name in entries:
-                package_dir = directory / package_name
-                if package_dir.is_dir() and (package_dir / "__init__.py").is_file():
-                    current.append(part)
-                    hook = hook or _mentions_load_tests(package_dir / "__init__.py")
-                    continue
-            if module_name in entries:
-                module_file = directory / module_name
-                if index != len(dotted) - 1:
-                    return None  # 后面还有属性段（类/方法）：属性级目标不认
-                relative = "/".join(current + [module_name])
-                return TargetFile(
-                    path=relative,
-                    packages=_package_dirs(base, relative),
-                    has_load_tests=hook or _mentions_load_tests(module_file),
-                )
-            return None
-        return None  # 全是包目录：目标是包本身，没有单一来源文件
-
-    def is_directory(path: str) -> bool:
-        if path.strip() in ("", ".", "./"):
-            return True  # 仓库根本身
-        relative = _clean(path)
-        if relative is None:
-            return False
-        return (base / relative).is_dir()
-
-    def is_package(path: str) -> bool:
-        relative = _clean(path)
-        if relative is None:
-            return False
-        return (base / relative / "__init__.py").is_file()
-
-    return TargetResolver(resolve=resolve, is_directory=is_directory, is_package=is_package)
-
-
-def _package_dirs(base: Path, relative: str) -> frozenset[str]:
-    """``relative`` 的每一层父目录里，哪些含 ``__init__.py``（仓库相对 POSIX）。"""
-    parts = relative.split("/")[:-1]
-    result: list[str] = []
-    for end in range(1, len(parts) + 1):
-        directory = "/".join(parts[:end])
-        if (base / directory / "__init__.py").is_file():
-            result.append(directory)
-    return frozenset(result)
-
-
-def _mentions_load_tests(path: Path) -> bool:
-    """文件里有没有 ``load_tests`` 字样（函数、赋值、别名、导入都算）。
-
-    它会改写/过滤 discover 收集到的用例集合，所以只要提到就不把“被 collect”当成
-    “这条 AC 的测试真跑了”；读不出来也按“有”处理（失败方向安全）。
-    """
-    try:
-        text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeError):
-        return True
-    return "load_tests" in text
 
 
 def run_attached_checks(
@@ -226,172 +109,6 @@ def run_attached_checks(
             continue
         function(block, findings, root)
     return missing
-
-
-#: 一次校验最多加载多少个被引用 view（防止引用链失控）。
-MAX_REFERENCED_VIEWS = 32
-
-
-def load_referenced_drawings(
-    block: dict[str, Any],
-    root: str | Path = ".",
-    events: Iterable[dict[str, Any]] | None = None,
-) -> dict[str, dict[str, Any]]:
-    """``@4`` 引用形式指向的被引用图纸数据（含链式引用的中间图）。
-
-    key 是 ``"DRW-0002@21"``（按 ``(drawing_id, revision)`` 去重）。先从本块
-    ``entrypoints[]`` 的 ``ref`` 直接目标入队，再扫描每个已加载 view 的
-    ``entrypoints[]``，把它们的 ``ref`` 继续入队；最多加载
-    ``MAX_REFERENCED_VIEWS`` 个 view。
-
-    **真实性核验**（``events`` 是账本已校验事件，``None`` 表示没有可核验事件，
-    一律不返回——不拿未注册内容当证据）：
-
-    - 产物 ``drawings/<id>.rev<rev>.json``：原始字节的 ``sha256`` 必须等于该
-      ``(id, rev)`` 的 ``drawing.validated`` 事件 ``payload.json_hash``，且
-      ``payload.drawing_hash`` 与产物里的 ``drawing_hash`` 相同；
-    - 无产物时回退 ``drawings/<id>.md``：要求该块 ``revision == ref.revision`` 且
-      ``drawing_hash`` 与该 ``(id, rev)`` 事件的 ``payload.drawing_hash`` 相同；
-    - ``handover`` 只取**自身已注册**的 md 机器块（同 ``(drawing_id, revision)``
-      事件且 hash 相同），否则当 ``[]``：未注册草稿不能当依赖边证据。
-
-    任何 ``OSError`` / ``UnicodeError`` / JSON 错误都返回缺省（该 view 不进 map，
-    由 ``E_ENTRY_REF_UNKNOWN_*`` 报），检查不因此崩溃。
-    """
-    index = _validated_index(events)
-    pending: list[tuple[str, int]] = []
-    architecture = block.get("architecture") if is_dict(block.get("architecture")) else {}
-    raw = architecture.get("entrypoints")
-    for entrypoint in raw if isinstance(raw, list) else []:
-        target = _ref_target_of(entrypoint)
-        if target is not None:
-            pending.append(target[:2])
-    result: dict[str, dict[str, Any]] = {}
-    seen: set[tuple[str, int]] = set()
-    while pending and len(seen) < MAX_REFERENCED_VIEWS:
-        drawing_id, revision = pending.pop(0)
-        if (drawing_id, revision) in seen:
-            continue
-        seen.add((drawing_id, revision))
-        data = _read_referenced_drawing(Path(root), drawing_id, revision, index)
-        if data is None:
-            continue
-        result[f"{drawing_id}@{revision}"] = data
-        for entrypoint in data.get("entrypoints") or []:
-            target = _ref_target_of(entrypoint)
-            if target is not None and target[:2] not in seen:
-                pending.append(target[:2])
-    return result
-
-
-def load_milestone_ranks(root: str | Path = ".") -> dict[str, int]:
-    """已确认里程碑的先后序号：``docs/plan.milestones.json`` 的 ``after`` 闭包。
-
-    ``@5`` 的 ``ref.reason`` 只允许替代“更早或同里程碑”引用所需的依赖边，所以判据需要
-    “谁在前谁在后”。序号 = 该里程碑的祖先个数（``after`` 的传递闭包）；于是
-    ``rank(目标) < rank(本图)`` 等价于“目标确实是本图的祖先”，相等即同一里程碑。
-
-    读取是**严格**的：文件读不到、不是合法 JSON、``milestones`` 不是非空数组、条目缺
-    ``id``、``id`` 重复、``after`` 不是字符串数组、``after`` 指到未声明的前置、闭包成环、
-    或划分不是**全序**（存在两条互不可比的里程碑）——一律返回空表。空表表示“先后不可证”，
-    调用方据此拒绝；不在非法输入上猜顺序（codex round11b P2：重复 id 曾让两条里程碑
-    拿到相同序号）。
-    """
-    path = Path(root) / "docs" / "plan.milestones.json"
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, json.JSONDecodeError):
-        return {}
-    raw = data.get("milestones") if is_dict(data) else None
-    if not isinstance(raw, list) or not raw:
-        return {}
-    after: dict[str, list[str]] = {}
-    for item in raw:
-        if not is_dict(item) or not is_str(item.get("id")):
-            return {}
-        milestone = item["id"]
-        if not milestone.strip() or milestone in after:
-            return {}
-        dependencies = item.get("after")
-        if not isinstance(dependencies, list):
-            return {}
-        deps: list[str] = []
-        for dep in dependencies:
-            if not is_str(dep) or not dep.strip():
-                return {}
-            deps.append(dep)
-        after[milestone] = deps
-    for deps in after.values():
-        if any(dep not in after for dep in deps):
-            return {}
-    ancestors: dict[str, set[str]] = {}
-    for milestone in after:
-        seen: set[str] = set()
-        pending = list(after[milestone])
-        while pending:
-            dep = pending.pop()
-            if dep in seen:
-                continue
-            seen.add(dep)
-            pending.extend(after.get(dep, []))
-        if milestone in seen:
-            return {}  # 环：先后不可判
-        ancestors[milestone] = seen
-    ordered = list(after)
-    for index, left in enumerate(ordered):
-        for right in ordered[index + 1:]:
-            if right not in ancestors[left] and left not in ancestors[right]:
-                return {}  # 全序不成立（并列里程碑）：先后不可证
-    return {milestone: len(ancestors[milestone]) for milestone in ordered}
-
-
-def load_registered_entrypoints(
-    root: str | Path = ".",
-    events: Iterable[dict[str, Any]] | None = None,
-    *,
-    exclude_drawing_id: str | None = None,
-) -> list[dict[str, Any]]:
-    """已注册图纸**当前已登记版本**的创建形式入口（``E_ENTRY_RELABELED`` 的对照表）。
-
-    每张图取 ``drawings/REGISTRY.json`` 里最大的 revision，只收**已注册且可信**的机器块
-    （``_read_referenced_drawing``：产物字节对账本 ``json_hash``、或 md 机器块自身 hash
-    与账本事件一致）。读不到 / 核不过的图**不进表**——不拿未注册内容当“既有入口”证据。
-    引用形式的入口（``ref``）自己不创建命令，也不进表（创建者读原图）。
-    ``exclude_drawing_id`` 排除本图自己（本图的入口不能当自己的孪生）。
-    """
-    latest: dict[str, int] = {}
-    for entry in load_registry(root):
-        if not is_dict(entry):
-            continue
-        drawing_id, revision = entry.get("drawing_id"), entry.get("revision")
-        if not is_str(drawing_id) or not isinstance(revision, int) or isinstance(revision, bool):
-            continue
-        if drawing_id == exclude_drawing_id:
-            continue
-        if revision > latest.get(drawing_id, -1):
-            latest[drawing_id] = revision
-    index = _validated_index(events)
-    result: list[dict[str, Any]] = []
-    for drawing_id in sorted(latest):
-        revision = latest[drawing_id]
-        data = _read_referenced_drawing(Path(root), drawing_id, revision, index)
-        if data is None:
-            continue
-        for entrypoint in data.get("entrypoints") or []:
-            if not is_dict(entrypoint) or is_dict(entrypoint.get("ref")):
-                continue
-            if not is_str(entrypoint.get("invoke")):
-                continue
-            result.append(
-                {
-                    "drawing_id": drawing_id,
-                    "revision": revision,
-                    "entrypoint": entrypoint.get("id"),
-                    "invoke": entrypoint.get("invoke"),
-                    "created_by": entrypoint.get("created_by"),
-                }
-            )
-    return result
 
 
 def load_cross_drawings(
@@ -422,236 +139,9 @@ def load_cross_drawings(
         result[drawing_id] = {
             "revision": data.get("revision"),
             "drawing_hash": data.get("drawing_hash"),
-            "tasks": _dict_items(data.get("tasks")),
+            "tasks": items(data.get("tasks")),
         }
     return result
-
-
-def _ref_target_of(entry: Any) -> tuple[str, int, str] | None:
-    """入口引用形式的三元组；不是引用形式或形状不全返回 ``None``。"""
-    if not is_dict(entry):
-        return None
-    ref = entry.get("ref")
-    if not is_dict(ref):
-        return None
-    drawing_id, revision, entrypoint = (
-        ref.get("drawing_id"), ref.get("revision"), ref.get("entrypoint"),
-    )
-    if not is_str(drawing_id) or not isinstance(revision, int) or isinstance(revision, bool):
-        return None
-    return drawing_id, revision, entrypoint if is_str(entrypoint) else ""
-
-
-def _validated_index(
-    events: Iterable[dict[str, Any]] | None,
-) -> dict[tuple[str, int], list[dict[str, Any]]]:
-    """``(drawing_id, revision)`` → 它的 ``drawing.validated`` payload 列表。"""
-    index: dict[tuple[str, int], list[dict[str, Any]]] = {}
-    for event in events or ():
-        if not is_dict(event) or event.get("type") != "drawing.validated":
-            continue
-        payload = event.get("payload")
-        if not is_dict(payload):
-            continue
-        drawing_id, revision = payload.get("drawing_id"), payload.get("revision")
-        if not is_str(drawing_id) or not isinstance(revision, int) or isinstance(revision, bool):
-            continue
-        index.setdefault((drawing_id, revision), []).append(payload)
-    return index
-
-
-def _artifact_payloads(
-    index: dict[tuple[str, int], list[dict[str, Any]]], drawing_id: str, revision: int
-) -> list[dict[str, Any]]:
-    return index.get((drawing_id, revision), [])
-
-
-def _read_bytes(path: Path) -> bytes | None:
-    try:
-        return path.read_bytes()
-    except OSError:
-        return None
-
-
-def _read_markdown_block(path: Path) -> dict[str, Any] | None:
-    raw = _read_bytes(path)
-    if raw is None:
-        return None
-    try:
-        text = raw.decode("utf-8")
-    except UnicodeError:
-        return None
-    try:
-        parsed, findings = parse_document(text)
-    except (ValueError, TypeError):
-        return None
-    return parsed if parsed is not None and not findings else None
-
-
-#: 历史 revision 的正文快照目录。主 md 升版后，被引用旧 revision 的原图 schema 与
-#: 声明序 wiring 只能从这个快照拿；快照同样要过 ``drawing_hash`` 与账本事件核对。
-HISTORICAL_DRAWINGS = "drawings/archive"
-
-
-def _read_historical_block(
-    root: Path, drawing_id: str, revision: int
-) -> dict[str, Any] | None:
-    """``drawings/archive/<id>.rev<rev>.md`` 的机器块；不是该 revision 时返回 ``None``。
-
-    只认**恰好**该 revision 的快照：主 md 已升版时用它补回原图契约版本与声明序
-    wiring；快照不存在就不猜（``E_ENTRY_REF_RESOLUTION`` 照旧拒绝不可证的引用）。
-    """
-    block = _read_markdown_block(
-        root / HISTORICAL_DRAWINGS / f"{drawing_id}.rev{revision}.md"
-    )
-    if block is None or block.get("revision") != revision:
-        return None
-    return block
-
-
-def _dict_items(value: Any) -> list[dict[str, Any]]:
-    return [item for item in value if is_dict(item)] if isinstance(value, list) else []
-
-
-def _parse_json(raw: bytes | None) -> Any:
-    if raw is None:
-        return None
-    try:
-        return json.loads(raw.decode("utf-8"))
-    except (UnicodeError, json.JSONDecodeError):
-        return None
-
-
-def _artifact_authentic(
-    artifact: Any, raw: bytes | None, payloads: list[dict[str, Any]]
-) -> bool:
-    """产物字节与账本事件对得上：``json_hash`` 与 ``drawing_hash`` 都必须一致。"""
-    if raw is None or not is_dict(artifact) or not is_str(artifact.get("drawing_hash")):
-        return False
-    digest = sha256_hex(raw)
-    return any(
-        payload.get("json_hash") == digest
-        and payload.get("drawing_hash") == artifact["drawing_hash"]
-        for payload in payloads
-    )
-
-
-def _block_authentic(
-    markdown: dict[str, Any], payloads: list[dict[str, Any]]
-) -> bool:
-    """md 机器块本身已注册：同 ``(id, rev)`` 事件的 ``drawing_hash`` 与重算值相同。"""
-    digest = drawing_hash(markdown)
-    return any(payload.get("drawing_hash") == digest for payload in payloads)
-
-
-def _read_referenced_drawing(
-    root: Path,
-    drawing_id: str,
-    revision: int,
-    index: dict[tuple[str, int], list[dict[str, Any]]],
-) -> dict[str, Any] | None:
-    """一张被引用图的可信内容；产物/正文都核不过时返回 ``None``。
-
-    正文优先取 ``drawings/<id>.md``；主 md 已经升到别的 revision 时，退回
-    ``drawings/archive/<id>.rev<rev>.md`` 的历史正文快照。两条来源都必须通过
-    :func:`_block_authentic`（``drawing_hash`` 等于该 ``(id, rev)`` 事件），
-    所以这不是“拿文本猜契约”，而是同一份已注册内容的可核验副本。
-    """
-    markdown = _read_markdown_block(root / "drawings" / f"{drawing_id}.md")
-    contract = markdown
-    if contract is None or contract.get("revision") != revision:
-        contract = _read_historical_block(root, drawing_id, revision)
-    raw = _read_bytes(root / "drawings" / f"{drawing_id}.rev{revision}.json")
-    artifact = _parse_json(raw)
-    payloads = _artifact_payloads(index, drawing_id, revision)
-    if (
-        is_dict(artifact)
-        and artifact.get("drawing_id") == drawing_id
-        and artifact.get("revision") == revision
-        and _artifact_authentic(artifact, raw, payloads)
-    ):
-        content: dict[str, Any] = {
-            "drawing_id": drawing_id,
-            "revision": revision,
-            "drawing_hash": artifact["drawing_hash"],
-            "tasks": _dict_items(artifact.get("tasks")),
-            "entrypoints": _dict_items(
-                (artifact.get("architecture") if is_dict(artifact.get("architecture")) else {}).get(
-                    "entrypoints"
-                )
-            ),
-        }
-        # 产物是 ``codist/drawing-json@1``，不含原图契约版本，wiring 还按 id 排过序；
-        # 只有同 (id, rev) 的 md 机器块也通过注册核验（字节未改写）时，才把
-        # “原图 schema + 声明序 wiring”带进可信 view，供 @5 引用链整链复核。
-        # md 不可信就**不猜**：宁可不做整链复核（`E_ENTRY_REF_*` 仍照常判）。
-        if (
-            contract is not None
-            and contract.get("drawing_id") == drawing_id
-            and contract.get("revision") == revision
-            and _block_authentic(contract, payloads)
-        ):
-            content["schema"] = contract.get("schema")
-            content["milestone"] = contract.get("milestone")
-            architecture = contract.get("architecture")
-            content["architecture"] = {
-                "wiring": _dict_items(
-                    (architecture if is_dict(architecture) else {}).get("wiring")
-                ),
-                "entrypoints": content["entrypoints"],
-            }
-    elif (
-        contract is not None
-        and contract.get("drawing_id") == drawing_id
-        and contract.get("revision") == revision
-        and _block_authentic(contract, payloads)
-    ):
-        architecture = contract.get("architecture")
-        content = {
-            "drawing_id": drawing_id,
-            "revision": revision,
-            "drawing_hash": drawing_hash(contract),
-            "tasks": _dict_items(contract.get("tasks")),
-            "entrypoints": _dict_items(
-                (architecture if is_dict(architecture) else {}).get("entrypoints")
-            ),
-            # 原图契约版本 + 声明序 wiring：@5 的引用链整链复核要用（codex round9 P1-2）。
-            "schema": contract.get("schema"),
-            "milestone": contract.get("milestone"),
-            "architecture": {
-                "wiring": _dict_items(
-                    (architecture if is_dict(architecture) else {}).get("wiring")
-                ),
-                "entrypoints": _dict_items(
-                    (architecture if is_dict(architecture) else {}).get("entrypoints")
-                ),
-            },
-        }
-    else:
-        return None
-    content["handover"] = _trusted_handover(markdown, index, drawing_id)
-    return content
-
-
-def _trusted_handover(
-    markdown: dict[str, Any] | None,
-    index: dict[tuple[str, int], list[dict[str, Any]]],
-    expected_drawing_id: str,
-) -> list[dict[str, Any]]:
-    """只取“这张被引用图自己的、已注册的”md 机器块里的 ``handover``。
-
-    先要求 ``markdown.drawing_id == expected_drawing_id``（md 身份必须与被引用图
-    绑定：把别的已注册块的正文塞进来也不算），再核它自身 ``(id, rev)`` 的注册事件
-    与 hash；未注册草稿或别人的块一律 ``[]``。
-    """
-    if markdown is None or markdown.get("drawing_id") != expected_drawing_id:
-        return []
-    drawing_id, revision = markdown.get("drawing_id"), markdown.get("revision")
-    if not is_str(drawing_id) or not isinstance(revision, int) or isinstance(revision, bool):
-        return []
-    if not _block_authentic(markdown, _artifact_payloads(index, drawing_id, revision)):
-        return []
-    return _dict_items(markdown.get("handover"))
 
 
 def validate_machine(
@@ -709,7 +199,7 @@ def validate_machine(
         block,
         prd_block,
         findings,
-        prd_versions=prd_versions,
+        known_codes=KNOWN_REJECT_CODES, prd_versions=prd_versions,
         referenced_drawings=referenced_drawings,
         registry_entries=registry_entries,
         registered_entrypoints=registered_entrypoints,
@@ -734,81 +224,6 @@ def validate_machine(
     if stage == "full":
         check_confirmation(block, findings)
     return findings
-
-
-def _declared_source_paths(block: dict[str, Any]) -> list[str]:
-    """本图自己写下的源码/产物路径（REQ-112 的判定面）。
-
-    三处都是图纸对“要交付什么”的声明：``architecture.modules[].path_prefix``（模块）、
-    ``tasks[].deliverables[].name``（交付物）、``tasks[].declarations.created[].path``
-    （新建路径）。冷启动项目还没有 ``src/`` 时，可解析性只能按这些声明判；
-    一条声明都没有才是“判不了”。
-    """
-    result: list[str] = []
-
-    def remember(value: Any) -> None:
-        if is_str(value) and value.strip() and value not in result:
-            result.append(value)
-
-    architecture = block.get("architecture")
-    if is_dict(architecture):
-        for module in _dict_items(architecture.get("modules")):
-            remember(module.get("path_prefix"))
-    for task in block.get("tasks") or []:
-        if not is_dict(task):
-            continue
-        for deliverable in _dict_items(task.get("deliverables")):
-            remember(deliverable.get("name"))
-        declarations = task.get("declarations")
-        if not is_dict(declarations):
-            continue
-        for item in declarations.get("created") or []:
-            if is_dict(item):
-                remember(item.get("path"))
-            else:
-                remember(item)
-    return result
-
-
-def _unreachable_ac_findings(
-    block: dict[str, Any], prd_block: Any, root: str | Path
-) -> list[dict[str, str]]:
-    """出图侧的严格门（REQ-64）：注册侧是 warning，这里升级为 block 并点名 AC。
-
-    只看本图 scope 里的 AC：整份 PRD 里还有别的里程碑的 AC 尚未实现，那是它们的
-    里程碑收口时的事，不是本图的缺口。
-
-    REQ-112：**不得**用“``root/src`` 不存在”短路整段判定。可解析性按磁盘事实
-    **或**本图声明（``_declared_source_paths``）判——冷启动项目正是没有 ``src/``
-    的项目，缺目录不等于通过，声明不足以判定就必须拒（fail-closed）。
-    """
-    if not is_dict(prd_block):
-        return []
-    scope = block.get("scope") if is_dict(block.get("scope")) else {}
-    mine = set(strings(scope.get("ac_refs")))
-    if not mine:
-        mine = {ref for task in block.get("tasks") or [] if is_dict(task)
-                for ref in strings(
-                    (task.get("traces") if is_dict(task.get("traces")) else {}).get("ac_refs"))}
-    declared = _declared_source_paths(block)
-    return [
-        {"code": "E_AC_UNREACHABLE", "severity": "block",
-         "path": item["path"], "message": item["message"]}
-        for item in unreachable_acs(prd_block, root, declared=declared)
-        if item["ac_id"] in mine
-    ]
-
-
-def read_document(
-    path: str | Path,
-) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
-    """读文件并切出机器块；编码错误按解析失败处理。"""
-    raw = Path(path).read_bytes()
-    try:
-        text = raw.decode("utf-8")
-    except UnicodeDecodeError:
-        return None, [drawing_finding("E_BLOCK_NOT_JSON", "/", "文件不是合法 UTF-8，无法解析机器块")]
-    return parse_document(text)
 
 
 def _check_ledger_revision(
@@ -1928,11 +1343,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _registry_rebuild(args)
 
     if args.command == "audit":
-        from .drawing_audit import audit_drawing, audit_exit_code, print_report
-
         try:
             report = audit_drawing(
-                args.root, args.target, strict=args.strict, today=clock.utc_now().astimezone().date()
+                args.root, args.target, known_codes=KNOWN_REJECT_CODES,
+                strict=args.strict, today=clock.utc_now().astimezone().date(),
             )
         except OSError as exc:
             print(f"E_INPUT: {exc}", file=sys.stderr)

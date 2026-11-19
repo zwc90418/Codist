@@ -24,6 +24,7 @@ from datetime import date
 from pathlib import Path
 from unittest import mock
 
+from codist.code_registry import KNOWN_REJECT_CODES
 from codist import drawing
 from codist.declarations import drawing_hash, register_check
 from codist.drawing_checks import (
@@ -845,7 +846,7 @@ def _wiring_code(
         "architecture": {"wiring": wiring},
     }
     findings: list[dict[str, str]] = []
-    check_wiring_negative_codes(block, findings, version=version)
+    check_wiring_negative_codes(block, findings, version=version, known_codes=KNOWN_REJECT_CODES)
     return [item for item in findings if item["code"] == code]
 
 
@@ -1073,6 +1074,7 @@ class StepEvidenceContract(unittest.TestCase):
                 "architecture": {"wiring": [edge]},
             },
             derived,
+            known_codes=KNOWN_REJECT_CODES,
         )
         self.assertEqual(derived, [])
 
@@ -1216,7 +1218,7 @@ class StepEvidenceContract(unittest.TestCase):
             "tasks": [_ac_task(["tests.test_x 退出 0"])],
         }
         findings: list[dict[str, str]] = []
-        run_checks(block, {"acceptance": [_ac("AC-149", ("c1",))]}, findings, today=date(2026, 11, 19))
+        run_checks(block, {"acceptance": [_ac("AC-149", ("c1",))]}, findings, today=date(2026, 11, 19), known_codes=KNOWN_REJECT_CODES)
         codes = {item["code"] for item in findings}
         self.assertIn("E_WIRING_NO_NEGATIVE_CODE", codes)
         self.assertIn("E_AC_CASE_UNPROVEN", codes)

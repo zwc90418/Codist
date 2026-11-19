@@ -12,6 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 from codist import drawing, prd, run_debt
+from codist.code_registry import KNOWN_REJECT_CODES
 from codist.drawing_checks import run_checks
 from codist.drawing_task import check_task_contracts
 
@@ -286,7 +287,7 @@ class CliAdvisoryTest(unittest.TestCase):
         for check, args, kwargs in (
             (drawing.check_file, (self.path,), {"stage": "list"}),
             (drawing.validate_machine, (block,), {"prd_block": prd_block}),
-            (run_checks, (block, prd_block, []), {}),
+            (run_checks, (block, prd_block, []), {"known_codes": KNOWN_REJECT_CODES}),
         ):
             with self.subTest(check=check.__name__):
                 conflict_args = (self.root / "absent.md",) if check is drawing.check_file else args

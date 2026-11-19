@@ -18,6 +18,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from codist.code_registry import KNOWN_REJECT_CODES
 from codist import review_channel
 
 from tests.support import ROOT
@@ -47,7 +48,7 @@ class Probe(unittest.TestCase):
             json.loads(record_path.read_text(encoding="utf-8"))
         )
         # 真实调用一次：注入时钟，绝不读墙钟。
-        result = review_channel.backoff(root=str(root), at=AT)
+        result = review_channel.backoff(root=str(root), at=AT, known_codes=KNOWN_REJECT_CODES)
         self.assertTrue(result["ok"], result)
         payload = result["payload"]
         self.assertEqual(payload["due"], [expected])

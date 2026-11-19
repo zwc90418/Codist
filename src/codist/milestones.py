@@ -40,13 +40,13 @@ from . import arch_impact, arch_snapshot
 from .arch_schema import CONFIRM_BY
 from .canonical import canonical_bytes, content_hash, prd_hash, sha256_hex
 from .ledger_store import Ledger, LedgerBusy, LedgerError
+from .plan_model import PLAN_SCHEMA as PLAN_SCHEMA
 from .prd_parse import parse_document as parse_prd
 
 SCHEMA = "codist/milestones@2"
 #: 只读兼容的历史草案 schema：``check`` 收，``confirm`` 不收。
 LEGACY_SCHEMAS = frozenset({"codist/milestones@1"})
 FENCE = "codist-milestones"
-PLAN_SCHEMA = "codist/plan-milestones@2"
 #: 只读兼容的历史产物 schema。
 PLAN_LEGACY_SCHEMAS = frozenset({"codist/plan-milestones@1"})
 PLAN_PATH = Path("docs") / "plan.milestones.json"

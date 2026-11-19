@@ -12,6 +12,7 @@ import json
 from datetime import date
 import unittest
 
+from codist.code_registry import KNOWN_REJECT_CODES
 from codist.drawing import test_target_resolver
 from codist.drawing_checks import run_checks
 from codist.drawing_selfproof import (
@@ -49,6 +50,7 @@ def codes_of(
         block,
         strict_prd_block() if prd_block is None else prd_block,
         findings,
+        known_codes=KNOWN_REJECT_CODES,
         resolve_target=resolver,
         today=date(2026, 11, 19),
     )
@@ -57,7 +59,7 @@ def codes_of(
 
 def messages_of(block: dict) -> list[str]:
     findings: list[dict[str, str]] = []
-    run_checks(block, strict_prd_block(), findings, today=date(2026, 11, 19))
+    run_checks(block, strict_prd_block(), findings, today=date(2026, 11, 19), known_codes=KNOWN_REJECT_CODES)
     return [item["message"] for item in findings if item["code"] == "E_AC_NOT_EXECUTED"]
 
 

@@ -26,7 +26,7 @@ from typing import Any, Callable, Iterable, Mapping
 from . import arch_schema, arch_snapshot
 from .arch_impact import verdict_day
 from .canonical import sha256_hex
-from .code_registry import is_known_reject_code
+from .codes import is_known
 from .drawing_arch import DECL_TRIGGERS, check_architecture, check_wiring
 from .drawing_arch_pin import check_arch_pin, check_impact_gate
 from .drawing_artifact import check_artifacts
@@ -91,6 +91,7 @@ def run_checks(
     prd_block: Any,
     findings: list[dict[str, str]],
     *,
+    known_codes: frozenset[str],
     prd_versions: set[int] | None = None,
     referenced_drawings: Mapping[str, dict] | None = None,
     registry_entries: Iterable[dict] | None = None,
@@ -142,8 +143,7 @@ def run_checks(
     check_tech_subset(block, findings, version=version, root=root)
     check_wiring_reachable(block, findings, version=version)
     check_triggers(block, findings, version=version)
-    # M6 的 @7 增量：wiring 负例绑错误码；每条 AC 的每个 case 必须被本任务某步点名。
-    check_wiring_negative_codes(block, findings, version=version)
+    check_wiring_negative_codes(block, findings, known_codes=known_codes, version=version)
     check_ac_case_coverage(block, prd_block, findings, version=version)
     check_task_contracts(
         block,
@@ -153,7 +153,6 @@ def run_checks(
         advisories=advisories,
         today=today,
     )
-    # REQ-82 / AC-101：@6 的 ARCH pin 是语义门；@1–@5 没有 pin，整段不判（只读兼容）。
     check_arch_pin(
         block, findings, root=root, events=ledger_events, as_if_version=version
     )
@@ -1597,6 +1596,7 @@ def check_wiring_negative_codes(
     block: dict[str, Any],
     findings: list[dict[str, str]],
     *,
+    known_codes: frozenset[str],
     version: int | None = None,
 ) -> None:
     """M6：每条 wiring 的 ``negative`` 必须绑一个全仓错误码闭集里的 ``error_code``。
@@ -1625,7 +1625,7 @@ def check_wiring_negative_codes(
                 path,
                 "每条 wiring 的 negative 必须写 error_code：这条负例证明哪个拒绝码",
             )
-        elif not is_known_reject_code(code.strip()):
+        elif not is_known(code.strip(), known_codes):
             add(
                 findings,
                 "E_WIRING_NEGATIVE_CODE_UNKNOWN",

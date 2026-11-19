@@ -19,7 +19,7 @@ from pathlib import Path
 
 from .ledger_core import LedgerBusy, LedgerError
 from .ledger_store import Ledger
-from .plan_model import derive, load_events
+from .plan_inputs import derive, load_events
 from .plan_render import render
 
 TARGET = Path("docs") / "PROGRESS.md"

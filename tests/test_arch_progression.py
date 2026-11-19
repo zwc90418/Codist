@@ -137,7 +137,7 @@ class ArchProgressionTest(unittest.TestCase):
                     draft = at3_signed()
                     draft["architecture"]["wiring"][0]["negative"]["error_code"] = findings[0]["code"]
                     wiring_findings = []
-                    check_wiring_negative_codes(draft, wiring_findings)
+                    check_wiring_negative_codes(draft, wiring_findings, known_codes=KNOWN_REJECT_CODES)
                     self.assertEqual(wiring_findings, [])
 
     def test_four_components(self) -> None:
