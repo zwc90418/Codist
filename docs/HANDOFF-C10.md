@@ -8,7 +8,7 @@
 
 ## 0. 一句话现状
 
-`F:\codist` 的工具链已全绿：**五道门 0、全量 3172 tests OK（2 skipped）、`review_debt` 未清 0**；
+`<仓库根>` 的工具链已全绿：**五道门 0、全量 3172 tests OK（2 skipped）、`review_debt` 未清 0**；
 PRD rev34 / ARCH rev21 / 里程碑计划 rev24 已注册并互钉；账本 **287** 条事件；20 张图纸。
 **M7 已在施工中**（不是"待开"）：13 REQ / 13 AC，`closure check --milestone M7` 报 **97 条未完成判据**。
 剩下的"债"只有 7 条，其中 1 条是真的逾期（见 §2 ①）。
@@ -26,7 +26,7 @@ PRD rev34 / ARCH rev21 / 里程碑计划 rev24 已注册并互钉；账本 **287
 | 影响面 | `arch/impacts/PRD-0001.rev34__ARCH-0001.rev21.json`，level **minor** | `python -m codist.impact check` |
 | 图纸 | 20 张，`drawings/REGISTRY.json` 由账本重建 | `python -m codist.drawing registry rebuild --check` |
 | 提交 | 本文写入时 HEAD `051a042`（C8/C9 链：`e3f9ec2` `6a01949` `3d4310e` `7068778` `7408148` `051a042`） | `git log --oneline -8` |
-| 解释器 | `C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe` | DSH 自带 python 缺 setuptools，**不要用** |
+| 解释器 | `{python}` | DSH 自带 python 缺 setuptools，**不要用** |
 
 **工作区纪律**：`dispatch/DRW-0019/T03/run/**` 是别人的未跟踪残渣，**永远不要 stage**。
 其余未跟踪文件若出现，先 `git status` 判定归属再动。
@@ -44,13 +44,16 @@ PRD rev34 / ARCH rev21 / 里程碑计划 rev24 已注册并互钉；账本 **287
 | ② | **ARCH §2.1 编号表停在 rev18**（67 行） | ARCH rev21 变更说明「仍欠」 | 下一版 ARCH | 机器块 103 模块全登记；正文表只补了 4 行归层，缺 36 行。`arch check` 不拦 |
 | ③ | `D-C8-RATCHET-BASELINE`：`arch/ratchet.json` 可在同一次改动里抬 `lines`，绕过增长门 | `docs/TODO.md` C8 段 | **ARCH rev23 前** | 未做。修法：基线绑不可变锚，或任何 `lines` 上调必须带 `approval.capability_ref` |
 | ④ | `D-C8-NAIVE-CLOCK-STR`：直接调 `closure.check/confirm` 时无时区 `--now` 被当本地时间 | `docs/TODO.md` C8 段 | **ARCH rev22 前** | 未做。CLI 已拒绝该输入，未发现误放行 |
-| ⑤ | 引用依赖边取"被引用图最新已注册 md 的 handover"，未钉 revision | `docs/TODO.md:240` | 下一个引用既有入口的图注册前 | 未到期，未做 |
-| ⑥ | `DRW-0002` T11 `declarations.created[0].reason` 仍写"REQ-73 的收据" | `docs/TODO.md:262` | DRW-0002 下次升版 | 纯文案 |
-| ⑦ | 旧图 13 条证据仍跑整仓 `unittest discover`（DRW-0001/0002/0003/0004/0014） | `docs/TODO.md:226` | 无 | 性能，非阻塞 |
+| ⑤ | 引用依赖边取"被引用图最新已注册 md 的 handover"，未钉 revision | `docs/TODO.md:240` | 下一个引用既有入口的图注册前 | **按字面已触发**（DRW-0005 rev5 seq116、DRW-0012 rev2 seq270 都是引用既有入口的图）；修法要先定形态（钉 `ref.revision` + 补 `drawings/archive/DRW-0002.rev21.md`，会新增受跟踪文件），**等操作员拍板** |
+| ⑥ | ~~`DRW-0002` T11 `declarations.created[0].reason` 仍写"REQ-73 的收据"~~ | `docs/TODO.md:262` | — | **已清**：rev26 的 T11 reason 是"REQ-61/AC-78 …"，整块 `REQ-73` 出现 0 次（C10 复核）；TODO:262 改 `[x]` 即可 |
+| ⑦ | 旧图证据仍跑整仓 `unittest discover` | `docs/TODO.md:226` | 无 | 实测**整仓 10 条**（0001 7、0002 2、0003 1）+ **限定目录 4 条**（0003 2、0004 2）；不是 13 条，0014 为 0。性能项，改图时顺手换 |
 
 **明确不算债**：`review_debt` 25 条已全清；`arch/layers-allowlist.json` 与 `arch/clock-allowlist.json` 为空；
 46 条规模存量无到期日（增长仍拒、新文件 >400 行仍拒）；能力基线 393 条全部有 `claimed_by`。
 **M7 的 97 条 gap 是施工项，不是债**。
+
+> 「五道门 0」指**退出码** 0，不是 0 finding：`prd check` 120 条 warn（117 条 `E_PRD_CONTRACT_DEBT` + 3 条 AC
+> 不可达）、`arch check` 6 条 warn（5 条已审批的规模超限 + 1 条预算未校准），都是预期状态，不要当红项。
 
 ---
 
@@ -102,12 +105,12 @@ PRD rev34 / ARCH rev21 / 里程碑计划 rev24 已注册并互钉；账本 **287
 ### 5.1 派 codex worker
 
 ```powershell
-cd F:\codist
-Get-Content -Raw dispatch\C9-A\prompt.md | codex exec -m gpt-6.2-sol -c model_reasoning_effort="high" -s workspace-write -C F:\codist -o dispatch\C9-A\codex-worker.md - 2>&1 | Tee-Object -FilePath dispatch\C9-A\console.log | Select-Object -Last 3
+cd <仓库根>
+Get-Content -Raw dispatch\C9-A\prompt.md | codex exec -m gpt-6.2-sol -c model_reasoning_effort="high" -s workspace-write -C <仓库根> -o dispatch\C9-A\codex-worker.md - 2>&1 | Tee-Object -FilePath dispatch\C9-A\console.log | Select-Object -Last 3
 ```
 
 - 跑成 **managed background job**（工具参数 `run_in_background: true`），拿 job id，不要阻塞。
-- 模型固定 `gpt-6.2-sol`、effort `high`、`-s workspace-write`、`-C F:\codist`；`-` 表示 prompt 从 stdin 读。
+- 模型固定 `gpt-6.2-sol`、effort `high`、`-s workspace-write`、`-C <仓库根>`；`-` 表示 prompt 从 stdin 读。
 - 输出 `codex-worker.md` 是 worker 的最终回话（多半以 `STATUS: done|blocked` 结尾）。
 - 出现 "Model metadata for gpt-6.2-sol not found" 是**无害警告**，不用换模型。
 
@@ -122,7 +125,7 @@ Get-Content -Raw dispatch\C9-A\prompt.md | codex exec -m gpt-6.2-sol -c model_re
 ### 5.2 发 astra review
 
 ```powershell
-Get-Content -Raw dispatch\C9-A\review-task-r1.md | codex exec -m gpt-6.2-astra -c model_reasoning_effort="high" -s read-only -C F:\codist -o dispatch\C9-A\codex-r1.md - 2>&1 | Tee-Object -FilePath dispatch\C9-A\console-review-r1.log | Select-Object -Last 3
+Get-Content -Raw dispatch\C9-A\review-task-r1.md | codex exec -m gpt-6.2-astra -c model_reasoning_effort="high" -s read-only -C <仓库根> -o dispatch\C9-A\codex-r1.md - 2>&1 | Tee-Object -FilePath dispatch\C9-A\console-review-r1.log | Select-Object -Last 3
 ```
 
 - 模型 `gpt-6.2-astra`，`read-only`，输出 `codex-rN.md`；结论自己读（P0/P1/P2 或 pass）。
@@ -188,9 +191,9 @@ git log --oneline -3; git status --short
 ## 7. 验收电池（接手第一轮就跑一遍，别信本文）
 
 ```powershell
-cd F:\codist
+cd <仓库根>
 $env:PYTHONPATH=".;src"
-$py="C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe"
+$py="{python}"
 & $py -m codist.prd check prd/PRD-0001.md
 & $py -m codist.arch check arch/ARCH-0001.md
 & $py -m codist.milestones check docs/MILESTONES.draft.md
