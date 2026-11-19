@@ -229,11 +229,14 @@ class OwnerHandoverTest(unittest.TestCase):
             root = Path(temporary)
             shutil.copytree(ROOT / "drawings", root / "drawings",
                             ignore=shutil.ignore_patterns("__pycache__", "*.tmp"))
-            path = ownership.write_owners(self.second, root=root)
-            self.assertIsNotNone(path)
-            self.assertEqual(path.read_bytes(), (ROOT / "OWNERS.json").read_bytes())
-            self.assertEqual(ownership.write_owners(self.second, root=root).read_bytes(),
-                             path.read_bytes())
+            for block in ownership.registered_blocks(ROOT):
+                ownership.write_owners(block, root=root)
+            path = root / "OWNERS.json"
+            materialized = path.read_bytes()
+            self.assertEqual(materialized, (ROOT / "OWNERS.json").read_bytes())
+            repeated = ownership.write_owners(self.second, root=root)
+            self.assertIsNotNone(repeated)
+            self.assertEqual(repeated.read_bytes(), materialized)
 
 
 if __name__ == "__main__":  # pragma: no cover

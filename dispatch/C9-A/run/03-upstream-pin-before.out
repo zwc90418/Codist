@@ -1,0 +1,9 @@
+﻿PYTHONPATH=.;src
+command: python -m unittest tests.test_audit_fixes.UpstreamPin.test_c3_historical_drawing_pin -v
+exit: 1
+
+test_c3_historical_drawing_pin (tests.test_audit_fixes.UpstreamPin.test_c3_historical_drawing_pin)
+FAIL: test_c3_historical_drawing_pin (tests.test_audit_fixes.UpstreamPin.test_c3_historical_drawing_pin)
+AssertionError: 33 != 34
+Ran 1 test in 0.043s
+FAILED (failures=1)

@@ -1,0 +1,5 @@
+`pass`。本轮未发现 P0/P1/P2，冻结校验未放宽。
+
+- `ratchet.total` 从 391 更新为 393，与实读的 393 个 `items` 一致。C8-C 为 `portability` 和 `prd` 各新增一个 `--now`，两项均由 `REQ-84` 认领。[总数](F:/codist/docs/capability-baseline.json:2757) · [portability](F:/codist/docs/capability-baseline.json:915) · [prd](F:/codist/docs/capability-baseline.json:985)
+- 新硬编码常量与日志记录的实际 `content_hash(items)` 完整一致，注释已注明 C8-C 来源。测试仍断言原始 `items` 的摘要等于该常量，并断言追加 `code:E_SNEAKED` 后的摘要与同一常量不等。[常量与来源](F:/codist/tests/test_code_capability_trace.py:44) · [相等断言](F:/codist/tests/test_code_capability_trace.py:89) · [不等断言](F:/codist/tests/test_code_capability_trace.py:97)
+- 已有测试输出显示，修改前恰有两处失败，分别是旧摘要不匹配和 `391 != 393`；修改后 22 项全部通过。[摘要差异](F:/codist/dispatch/C9-A/run/15-trace-before.out:31) · [计数差异](F:/codist/dispatch/C9-A/run/15-trace-before.out:42) · [通过记录](F:/codist/dispatch/C9-A/run/15-trace-after.out:26)

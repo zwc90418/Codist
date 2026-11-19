@@ -1,0 +1,10 @@
+﻿PYTHONPATH=.;src
+command: python -m unittest tests.test_contract_e2e.EightEntrypointsE2ETest.test_first_line_matches_entrypoint -v
+exit: 1
+
+test_first_line_matches_entrypoint (tests.test_contract_e2e.EightEntrypointsE2ETest.test_first_line_matches_entrypoint) ... FAIL
+FAIL: test_first_line_matches_entrypoint (tests.test_contract_e2e.EightEntrypointsE2ETest.test_first_line_matches_entrypoint)
+AssertionError: 'historical:' unexpectedly found in 'pass\nhistorical: 1 张已收口图不追溯（REQ-37 / A5 D4）\n  DRW-0007 rev3 钉 PRD-0001 rev17（最新 rev34） milestone=M2 closure=milestone.closed changed=REQ-77\n' : EP-02 exit=0
+historical: 1 张已收口图不追溯（REQ-37 / A5 D4）
+Ran 1 test in 62.119s
+FAILED (failures=1)

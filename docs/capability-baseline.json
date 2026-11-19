@@ -912,6 +912,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.portability#opt:--now",
+      "claimed_by": "REQ-84",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.portability#opt:--paths-from",
       "claimed_by": "REQ-49",
       "due": "M4",
@@ -971,6 +978,13 @@
       "capability": "cli:codist.prd#opt:--fail-on",
       "claimed_by": "AC-68",
       "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd#opt:--now",
+      "claimed_by": "REQ-84",
+      "due": "M6",
       "kind": "cli",
       "owner": "supervisor"
     },
@@ -2740,7 +2754,7 @@
     }
   ],
   "ratchet": {
-    "total": 391
+    "total": 393
   },
   "schema": "codist/capability-baseline@1"
 }

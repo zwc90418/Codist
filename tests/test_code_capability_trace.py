@@ -41,7 +41,8 @@ from tests.support import ROOT
 FIXTURES = ROOT / "tests" / "fixtures" / "capability-trace"
 #: 冻结快照：任何条目的增删改（含 claimed_by/owner/due）都必须同时改这个常量。
 #: 这样“新增能力 + 同步追加基线”不可能悄悄通过，至少会在测试 diff 里留下第二处修改。
-FROZEN_BASELINE_DIGEST = "715e76d559004bbbb91efd11dc32e7a9145c8a0feee86f9556868ba0a65fc222"
+#: C8-C 为 portability 和 prd 各追加一个 --now，作为 REQ-84 的时钟注入入口。
+FROZEN_BASELINE_DIGEST = "447a39bde74b24a1c62620fd9c71c78053184e5595ee6a5a38a9dd5da0aa2ffb"
 
 
 def _json(path: Path) -> dict:

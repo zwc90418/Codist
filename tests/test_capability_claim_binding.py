@@ -33,7 +33,7 @@ class SubcommandClaimBindingTest(unittest.TestCase):
 class MigratedBaselineRatchetTest(unittest.TestCase):
     """W3：8 项迁回基线文件后，棘轮对真实清单仍为 0，凭空注入仍逐条拒绝。"""
 
-    def test_real_inventory_of_391_has_no_unclaimed_capability(self) -> None:
+    def test_real_inventory_of_393_has_no_unclaimed_capability(self) -> None:
         items, error = checklist.load_baseline(ROOT)
         self.assertEqual(error, "")
         assert items is not None
@@ -50,8 +50,9 @@ class MigratedBaselineRatchetTest(unittest.TestCase):
         # --skills/--rules/--confirmed/--root（AC-47/48、AC-40），共 7 条。
         # DRW-0016 T07 再加 codist.review 的模块/7 子命令/16 旗标（AC-152），共 24 条。
         # P2 清账 A 再加 codist.prd_revision 的 --json（已收口图不追溯的机器出口，AC-54）。
-        self.assertEqual(len(inventory), 391)
-        self.assertEqual(len(baseline), 391)
+        # C8-C 给 portability/prd 各加 --now（REQ-84 的入口时钟注入），共两条。
+        self.assertEqual(len(inventory), 393)
+        self.assertEqual(len(baseline), 393)
         claims = checklist.repo_capability_claims(ROOT)
         self.assertEqual(
             checklist.unclaimed_capabilities(inventory, baseline, claims), []

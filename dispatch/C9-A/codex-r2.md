@@ -1,0 +1,5 @@
+**pass**。C9-A 第 2 轮只读复审确认，上一轮按 P1 处理的整图回退问题已修复。本轮未发现 P0、P1 或 P2 问题。
+
+- **当前图纸**按账本事件顺序取 `DRW-0015` 最后一条 `drawing.validated`，分别断言图纸 `revision` 和完整 `prd` 对象相等。当前图纸为 rev3，所钉 `PRD-0001` 的 rev33 与完整 hash 均与该事件一致。[当前图纸第 118 行](F:/codist/drawings/DRW-0015.md:118) · [注册事件第 276 行](F:/codist/ledger/current.jsonl:276) · [断言第 1200 行](F:/codist/tests/test_audit_fixes.py:1200)
+- **历史样本**独立取自账本中唯一的图纸 rev2 注册事件，钉住 PRD rev22。测试保留了 `pinned_rev < latest`，并将历史 pin 的 hash 分别与 PRD 注册事件、注册 JSON 的 `prd_hash`、`prd_hash(machine)` 重算值比较。当前图纸的 CLI 检查仍断言退出码为 0。[历史事件第 188 行](F:/codist/ledger/current.jsonl:188) · [历史取样第 1193 行](F:/codist/tests/test_audit_fixes.py:1193) · [哈希与 CLI 断言第 1211 行](F:/codist/tests/test_audit_fixes.py:1211)
+- **既有运行记录**显示修复前后均为 6/6 通过。同进程用 rev2 注册产物替换图纸读取结果时，旧断言通过，新断言在图纸 `revision` 比较处以 `2 != 3` 失败。本轮仅核对记录，未重跑测试。[修复前](F:/codist/dispatch/C9-A/run/14-c3-r2-before.out:7) · [修复后](F:/codist/dispatch/C9-A/run/14-c3-r2-after.out:7) · [旧断言通过](F:/codist/dispatch/C9-A/run/14-c3-r2-rollback-before.out:23) · [新断言拦截回退](F:/codist/dispatch/C9-A/run/14-c3-r2-rollback-after.out:27)

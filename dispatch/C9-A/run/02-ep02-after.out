@@ -1,0 +1,8 @@
+﻿PYTHONPATH=.;src
+command: python -m unittest tests.test_contract_e2e.EightEntrypointsE2ETest.test_first_line_matches_entrypoint -v
+exit: 0
+
+test_first_line_matches_entrypoint (tests.test_contract_e2e.EightEntrypointsE2ETest.test_first_line_matches_entrypoint) ... ok
+----------------------------------------------------------------------
+Ran 1 test in 36.966s
+OK

@@ -996,13 +996,26 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 - 结果：`arch check`、`milestones check`、`impact check`、`plan --check`、`prd check` 全绿；
   三份例外清单 49→0 / 12→0 / 46 条去 `due`。
 
-**C8 之后的扫尾（图纸重钉 + 能力认领，未开工）**
+**C9 收口：全量套件转绿（2026-11-19，已完成）**
 
-- 全量套件仍有 10 项红，两类：
-  ① 能力清单 391→393：C8-C 新增的 `codist.portability#opt:--now` 与 `codist.prd#opt:--now`
-     还没有图纸认领（`tests.test_capability_claim_binding` 5 项）；
-  ② 图纸仍钉 PRD rev33（`test_c3_historical_drawing_pin`、`test_first_line_matches_entrypoint`、
-     `test_materialized_table_matches_the_drawing` 等）。
-- 另有 6 张图受 ARCH rev21 影响（`arch/impacts/PRD-0001.rev34__ARCH-0001.rev21.json` 的 minor
-  集合）：DRW-0002/0003/0005/0007/0013/0016。它们与 ① ② 是同一批工作：图纸按新 pin 重钉、
-  新能力补认领、逐个走评审与注册。owner: supervisor，到期：下一轮开始前。
+- 复现结论：C9 之前的「10 项红」不是 10 个问题，是 4 条根因（`dispatch/C9-A/report.md`）：
+  1. **能力基线 391→393**：`cli:codist.portability#opt:--now`、`cli:codist.prd#opt:--now` 是 C8-C
+     的入口时钟注入面，按 REQ-84 登记（与 `closure`/`drawing` 两条 `--now` 同构，`due: M6`），
+     `ratchet.total` 与 `tests/test_code_capability_trace.py` 的 `FROZEN_BASELINE_DIGEST` 同步。
+  2. **EP-02 的 `historical` 段**：DRW-0007 rev3 是 M2 收口图、注册时钉 PRD rev17；
+     「已收口图不追溯」（REQ-37 / commit `21297fc`）下，`prd_revision scan` 输出那一行是**正确**
+     行为，原来的「historical 必须为空」只是 rev33 时刻的快照。改为断言恰好三条输出、唯一豁免是
+     DRW-0007 rev3 且钉 rev17。
+  3. **`test_c3_historical_drawing_pin` 的前提行**：原断言要求当前图钉最新 PRD，但没有任何门这样要求
+     （DRW-0015 rev33 下 `drawing check --stage full` 仍退 0）。改成「当前 revision 与完整 `prd`
+     pin 必须等于账本最新 `drawing.validated`」——能检出图纸回退（astra r1 的 P1），历史样本仍从
+     rev2 事件取，`rev2 < latest`、两侧 hash、`prd_hash(machine)`、CLI 退 0 全部保留。
+  4. **OWNERS 测试**：原来是拿单张 DRW-0002 的投影（32 条）比仓库级 `OWNERS.json`（33 条）；改为
+     按注册顺序物化全部图纸再逐字节比，并保留 `owner_entries(DRW-0002) == 32` 与幂等断言。
+- **撤回的误判**：上一版 TODO 的「16 张图重钉 + 6 张受影响图」是过度反应——给已收口图强升 revision
+  要消耗 reopen 预算（REQ-39），而门禁并不要求。本轮**没有动任何图纸**，只把三条陈旧测试前提改成
+  更强或等价的断言。
+- 结果：全量 **3172 tests OK（2 skipped）**；`prd check` / `arch check` / `milestones check` /
+  `impact check` / `plan --check` 全 0。
+- 仍留的债：`D-C8-RATCHET-BASELINE`、`D-C8-NAIVE-CLOCK-STR`、5 个 service 模块仍直接读盘
+  （owner: supervisor，到期：M4 收口前，已写进 ARCH rev21 变更说明）。

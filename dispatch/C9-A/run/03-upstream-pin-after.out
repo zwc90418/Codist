@@ -1,0 +1,15 @@
+PYTHONPATH=.;src
+command: python -m unittest tests.test_audit_fixes.UpstreamPin -v
+exit: 0
+
+test_c1_pinned_revision_accepted (tests.test_audit_fixes.UpstreamPin.test_c1_pinned_revision_accepted) ... ok
+test_c2_draft_mismatch_rejected (tests.test_audit_fixes.UpstreamPin.test_c2_draft_mismatch_rejected) ... ok
+test_c3_historical_drawing_pin (tests.test_audit_fixes.UpstreamPin.test_c3_historical_drawing_pin)
+REQ-37 / REQ-114 前半句：历史图纸钉住的旧版本仍可取 hash、仍可校验。 ... ok
+test_c4_anchor_baseline_enforced (tests.test_audit_fixes.UpstreamPin.test_c4_anchor_baseline_enforced)
+PRD 新版本注册核锚点单调基线：删锚点或降级被拒，判不了即拒。 ... ok
+test_c5_milestone_confirm_reads_pin (tests.test_audit_fixes.UpstreamPin.test_c5_milestone_confirm_reads_pin) ... ok
+test_c6_three_way_pin_mismatch (tests.test_audit_fixes.UpstreamPin.test_c6_three_way_pin_mismatch) ... ok
+----------------------------------------------------------------------
+Ran 6 tests in 2.781s
+OK

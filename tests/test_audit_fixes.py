@@ -1172,8 +1172,8 @@ class UpstreamPin(unittest.TestCase):
     def test_c3_historical_drawing_pin(self) -> None:
         """REQ-37 / REQ-114 前半句：历史图纸钉住的旧版本仍可取 hash、仍可校验。
 
-        A① 完成后 DRW-0015 已升到 rev3 钉最新 PRD，当前文件不再是“钉旧版”的样本；
-        历史事实改从账本里 DRW-0015 **rev2** 的 ``drawing.validated`` 事件取：
+        按 REQ-37，当前图纸保留已注册的 pin。历史样本独立取自账本里 DRW-0015
+        **rev2** 的 ``drawing.validated`` 事件：
         该事件声明的 ``payload.prd`` 是 rev22 + hash，断言账本与注册产物两侧都仍能
         取到同一个 hash、且 ``prd/PRD-0001.rev22.json`` 的 ``prd_hash`` 与 machine
         重算值都等于它。这比“读当前图纸文件”更强：旧版本即使已被新图取代，也仍可校验。
@@ -1184,21 +1184,29 @@ class UpstreamPin(unittest.TestCase):
         events = Ledger(ROOT).verified_events()
         latest = arch_impact.latest_prd_rev(events, "PRD-0001")
         self.assertIsNotNone(latest)
-        # 前提：当前图纸（rev3）已重钉最新 PRD；历史样本来自账本 rev2 事件。
-        self.assertEqual(drawing_block["prd"]["rev"], latest)
-        historical = [
+        registrations = [
             event["payload"] for event in events
             if event.get("type") == "drawing.validated"
             and isinstance(event.get("payload"), dict)
             and event["payload"].get("drawing_id") == "DRW-0015"
-            and event["payload"].get("revision") == 2
         ]
+        historical = [payload for payload in registrations if payload.get("revision") == 2]
         self.assertEqual(
             len(historical), 1, "前提：账本里有 DRW-0015 rev2 的注册事实")
         pinned = historical[0]["prd"]
         pinned_rev, pinned_hash = pinned["rev"], pinned["hash"]
         # 前提：历史 revision 钉的不是最新版（否则证明不了「不因升版失效」）。
         self.assertLess(pinned_rev, latest)
+        registered = registrations[-1]
+        self.assertEqual(drawing_block["revision"], registered["revision"],
+                         "当前图纸 revision 须匹配账本最新注册事件")
+        current_pin = drawing_block["prd"]
+        self.assertEqual(current_pin, registered["prd"],
+                         "当前图纸 PRD pin 须匹配账本最新注册事件")
+        self.assertEqual(current_pin["id"], "PRD-0001")
+        current_hash = arch_impact.prd_hash_of(events, current_pin["rev"], current_pin["id"])
+        self.assertIsNotNone(current_hash)
+        self.assertEqual(current_pin["hash"], current_hash)
         # 旧版本仍可取 hash：账本与注册产物两侧都在。
         self.assertEqual(
             arch_impact.prd_hash_of(events, pinned_rev, "PRD-0001"), pinned_hash)

@@ -23,6 +23,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from codist.arch_impact import latest_prd_rev
 from codist.declarations import drawing_hash
 from codist.drawing_parse import parse_document
 from codist.ledger_store import Ledger
@@ -279,17 +280,20 @@ class EightEntrypointsE2ETest(unittest.TestCase):
 
     def test_first_line_matches_entrypoint(self) -> None:
         self.assertEqual(first_line(self.results["EP-01"].stdout), "pass")
-        # A① 完成后所有已收口图都钉最新 PRD：DRW-0015 也在 rev3 钉了 rev33，最后一张
-        # 历史图退出 historical 名单，EP-02 只剩首行 pass，historical 段不再出现。
+        # REQ-37 / A5 D4（21297fc）：已收口的 DRW-0007 rev3 保留注册时的 pin。
         ep02 = self.results["EP-02"]
         self.assertEqual(first_line(ep02.stdout), "pass", self.detail("EP-02"))
         self.assertNotIn("E_PRD_HASH_MISMATCH", ep02.stdout, self.detail("EP-02"))
-        self.assertNotIn("historical:", ep02.stdout, self.detail("EP-02"))
-        # DRW-0011 rev2 已钉 PRD rev33；DRW-0002 rev26、DRW-0001 rev29/30 也已重钉；
-        # 现在 DRW-0015 rev3 同样钉 rev33，任何已收口图都不再出现在 historical 段。
-        self.assertNotIn("DRW-0011", ep02.stdout, self.detail("EP-02"))
-        self.assertNotIn("DRW-0002", ep02.stdout, self.detail("EP-02"))
-        self.assertNotIn("DRW-0001", ep02.stdout, self.detail("EP-02"))
+        lines = ep02.stdout.splitlines()
+        self.assertEqual(len(lines), 3, self.detail("EP-02"))
+        self.assertEqual(lines[1], "historical: 1 张已收口图不追溯（REQ-37 / A5 D4）")
+        latest = latest_prd_rev(Ledger(self.copy).verified_events(), "PRD-0001")
+        self.assertIsNotNone(latest)
+        self.assertRegex(
+            lines[2],
+            rf"^  DRW-0007 rev3 钉 PRD-0001 rev17（最新 rev{latest}）"
+            r" milestone=M2 closure=milestone\.closed changed=\S+$",
+        )
         self.assertEqual(first_line(self.results["EP-03"].stdout), "")
         self.assertIn("OK", self.results["EP-03"].stderr)
         self.assertRegex(first_line(self.results["EP-04"].stdout),
