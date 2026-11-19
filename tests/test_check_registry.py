@@ -22,6 +22,7 @@ import sys
 import tempfile
 import types
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -180,7 +181,7 @@ class CheckRegistryTest(unittest.TestCase):
             add_registry(root, block)
             path = write_block(root, block)
             with all_checkers():
-                findings = drawing.check_file(path, root=root)
+                findings = drawing.check_file(path, root=root, today=date(2026, 11, 19))
             self.assertIn("E_REGISTRY_MISMATCH", codes_of(findings))
             self.assertEqual([item["code"] for item in findings], ["E_REGISTRY_MISMATCH"])
             self.assertFalse((root / "drawings" / "DRW-9999.rev1.json").exists())
@@ -193,7 +194,7 @@ class CheckRegistryTest(unittest.TestCase):
             root = make_root(Path(tmp))
             path = write_block(root, block)
             with write_stub_modules(others_than(target)), hidden_checker(target):
-                findings = drawing.check_file(path, root=root)
+                findings = drawing.check_file(path, root=root, today=date(2026, 11, 19))
             self.assertIn("E_CHECK_MISSING", codes_of(findings))
             reported = missing_names(
                 [item["message"] for item in findings if item["code"] == "E_CHECK_MISSING"]
@@ -218,7 +219,7 @@ class CheckRegistryTest(unittest.TestCase):
             add_event(root, block)
             path = write_block(root, block)
             before = len(Ledger(root).verified_events())
-            self.assertEqual(drawing.check_file(path, root=root), [])
+            self.assertEqual(drawing.check_file(path, root=root, today=date(2026, 11, 19)), [])
             # 重放逐字幂等：旧事件缺 milestone 也不许往账本追加（真账本不能因校验长胖）。
             self.assertEqual(len(Ledger(root).verified_events()), before, "重复校验不追加事件")
             self.assertTrue((root / "drawings" / "DRW-9999.rev1.json").is_file())
@@ -232,7 +233,7 @@ class CheckRegistryTest(unittest.TestCase):
             add_event(root, block)
             add_registry(root, block, hash_value="0" * 64)
             path = write_block(root, block)
-            findings = drawing.check_file(path, root=root)
+            findings = drawing.check_file(path, root=root, today=date(2026, 11, 19))
             self.assertIn("E_REGISTRY_MISMATCH", codes_of(findings))
             self.assertEqual([item["code"] for item in findings], ["E_REGISTRY_MISMATCH"])
 
@@ -242,7 +243,7 @@ class CheckRegistryTest(unittest.TestCase):
             root = make_root(Path(tmp))
             add_event(root, block, hash_value="0" * 64)
             path = write_block(root, block)
-            findings = drawing.check_file(path, root=root)
+            findings = drawing.check_file(path, root=root, today=date(2026, 11, 19))
             self.assertIn("E_REVISION_REWRITTEN", codes_of(findings))
 
     def test_require_checks_rejects_one_missing_checker(self) -> None:
@@ -294,7 +295,7 @@ class CheckRegistryTest(unittest.TestCase):
             )
             before = {entry.path for entry in ownership.load_owners(root)}
             self.assertEqual(len(before), 2)
-            findings = drawing.check_file(path, root=root)
+            findings = drawing.check_file(path, root=root, today=date(2026, 11, 19))
             self.assertEqual(findings, [])
             after = {entry.path: entry.owner for entry in ownership.load_owners(root)}
         self.assertEqual(len(after), 3)

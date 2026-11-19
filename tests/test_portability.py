@@ -9,11 +9,11 @@ import os
 import subprocess
 import tempfile
 import unittest
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from unittest import mock
 
-from codist import portability
+from codist import clock, portability
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "portability"
@@ -21,6 +21,7 @@ LEAKY = FIXTURES / "leaky"
 TRACKED = FIXTURES / "tracked.txt"
 TRACKED_LEAKY = FIXTURES / "tracked-leaky.txt"
 SCHEMA = "codist/portability-exemptions@1"
+TODAY = date(2026, 11, 19)
 
 
 def run(*args: str, cwd: Path | None = None):
@@ -29,7 +30,8 @@ def run(*args: str, cwd: Path | None = None):
     try:
         if cwd is not None:
             os.chdir(cwd)
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        with (mock.patch.object(clock, "utc_now", return_value=datetime(2026, 11, 19, 12).astimezone()),
+              contextlib.redirect_stdout(out), contextlib.redirect_stderr(err)):
             code = portability.main(list(args))
     finally:
         os.chdir(previous)
@@ -369,7 +371,7 @@ class PortabilityTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / "notes.txt").write_text("C:\\work\\repo\n", encoding="utf-8")
-            write_exemptions(root, [entry("notes.txt", due=date.today().isoformat())])
+            write_exemptions(root, [entry("notes.txt", due=TODAY.isoformat())])
             table = write_table(root, ["notes.txt"])
             code, out, err = run("check", "--paths-from", str(table), "--root", str(root))
         self.assertEqual(code, 0, err)
@@ -381,7 +383,7 @@ class PortabilityTest(unittest.TestCase):
             root = Path(temporary)
             (root / "notes.txt").write_text("C:\\work\\repo\n", encoding="utf-8")
             write_exemptions(root, [entry("notes.txt", due=date.fromordinal(
-                date.today().toordinal() - 1).isoformat())])
+                TODAY.toordinal() - 1).isoformat())])
             table = write_table(root, ["notes.txt"])
             code, out, err = run("check", "--paths-from", str(table), "--root", str(root))
         self.assertEqual(code, 2, err)

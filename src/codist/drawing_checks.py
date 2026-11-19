@@ -19,10 +19,12 @@ import json
 import os
 import re
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Iterable, Mapping
 
 from . import arch_schema, arch_snapshot
+from .arch_impact import verdict_day
 from .canonical import sha256_hex
 from .code_registry import is_known_reject_code
 from .drawing_arch import DECL_TRIGGERS, check_architecture, check_wiring
@@ -101,6 +103,7 @@ def run_checks(
     root: str | Path = ".",
     advisories: list[str] | None = None,
     now: str | None = None,
+    today: date | None = None,
 ) -> None:
     """按“图 → 追溯 → 架构 → 接线 → 步骤”顺序执行全部语义检查。
 
@@ -109,13 +112,8 @@ def run_checks(
     可读产物，``registry_entries`` 是 ``drawings/REGISTRY.json`` 的条目；后者为
     ``None`` 时跳过“已注册”核对，表驱动测试用）。
 
-    ``as_if_version`` 只改**版本门**：``audit`` 用它给 ``@2`` 老图按 ``@4`` 规则体检，
-    块本身（含 ``schema`` 与 ``drawing_hash``）一字不动。``ledger_events`` 是已校验
-    事件；重开后只许 repair/fix-only、已受理任务的 traces/断言不可改（REQ-74）这条
-    判据只读它，``None`` 表示“没有可核验事件”，规则不猜。
-
-    ``root`` 是仓库根；RUN-DEBT 只从它定位。``advisories`` 收集
-    ``drawing check`` 的豁免提示行（stdout 提示，不是 finding，不改退出码）。
+    ``as_if_version`` 只改版本门。``ledger_events`` 提供 REQ-74 的已校验事件，
+    ``None`` 表示没有可核验事件。
 
     ``@7`` 起再加六条静态规则（REQ-117…123）：步骤红绿意图、交付物生产索引、
     创建覆盖、技术选型子集、接线可达、触发器闭集。六条都只在 ``@7`` 生效，
@@ -125,6 +123,7 @@ def run_checks(
     ``W_WIRING_NEGATIVE_REUSED``）、每条 AC 的每个 case 必须被本任务某步点名
     （``E_AC_CASE_UNPROVEN`` / ``E_STEP_CASE_UNKNOWN``）。
     """
+    today = verdict_day(now, today)
     version = (
         as_if_version if as_if_version is not None else schema_version(block.get("schema"))
     )
@@ -152,6 +151,7 @@ def run_checks(
         as_if_version=as_if_version,
         root=root,
         advisories=advisories,
+        today=today,
     )
     # REQ-82 / AC-101：@6 的 ARCH pin 是语义门；@1–@5 没有 pin，整段不判（只读兼容）。
     check_arch_pin(

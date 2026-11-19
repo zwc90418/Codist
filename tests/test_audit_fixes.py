@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import (
@@ -945,7 +946,7 @@ class AcResolvability(unittest.TestCase):
             root = Path(tmp)
             self.assertFalse((root / "src").exists(), "c1 的前提：根上没有源码树")
             findings = drawing.validate_machine(
-                block, stage="list", prd_block=prd_block, root=root, strict=True)
+                block, stage="list", prd_block=prd_block, root=root, strict=True, today=date(2026, 11, 19))
             unreachable = [item for item in findings if item["code"] == "E_AC_UNREACHABLE"]
             self.assertEqual(unreachable, [],
                              f"声明了 src/codist/demo 就必须放行；实际：{findings}")
@@ -955,7 +956,7 @@ class AcResolvability(unittest.TestCase):
                 "id": "other", "layer": "io", "path_prefix": "src/other/module.py",
                 "responsibility": "对照", "change_reason": "对照"}]
             other = drawing.validate_machine(
-                stripped, stage="list", prd_block=prd_block, root=root, strict=True)
+                stripped, stage="list", prd_block=prd_block, root=root, strict=True, today=date(2026, 11, 19))
             hits = [item for item in other if item["code"] == "E_AC_UNREACHABLE"]
             self.assertEqual(len(hits), 1, other)
             self.assertIn("AC-01", hits[0]["message"])

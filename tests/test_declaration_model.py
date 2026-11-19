@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import declarations, prd_parse
@@ -53,7 +54,7 @@ def prd_block() -> dict:
 
 
 def validate(block: dict, *, stage: str = "list") -> list[dict[str, str]]:
-    return validate_machine(block, stage=stage, prd_block=prd_block())
+    return validate_machine(block, stage=stage, prd_block=prd_block(), today=date(2026, 11, 19))
 
 
 class DeclarationModelTest(unittest.TestCase):

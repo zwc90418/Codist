@@ -1,20 +1,4 @@
-"""注册门认 ``codist/review@2`` 报告：一处判定（REQ-100 / REQ-131 / AC-156）。
-
-缺陷现场：``prd confirm`` 已经用 ``review_checks.gates`` 判过同一份 ``@2`` 报告，
-但 ``prd register`` 的评审门只拿 ``review_placeholder.require_record`` 的 legacy
-形状去读它，于是 ``input.artifact``（带 label/sha256/bytes_len/path）被当成
-legacy 的 ``{kind,id,rev,hash}``，``scope`` 也被当成缺项。两处判定分叉。
-
-本模块锁死修复后的口径：
-
-- ``@2`` 报告交给 ``review_checks.gates``：``pass`` / ``pass-with-notes`` 放行，
-  P0/P1 未清或 stale 原样返回 gate 的拒绝码；
-- legacy ``prd-review@1`` 记录与 ``.placeholder.json`` 仍走
-  ``review_placeholder.require_record``，历史注册不判红。
-
-所有夹具都在临时根里现造；每个根都先落一条 ``@3`` 的 ``arch.registered``，
-让评审门生效。不碰真实仓库的 ``ledger/``、``prd/REGISTRY.json``、``reviews/``。
-"""
+"""在临时根启用 PRD 评审门，验证 @2 与 legacy 注册路径（REQ-100/131，AC-156）。"""
 
 from __future__ import annotations
 
@@ -23,6 +7,9 @@ import hashlib
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from datetime import date, datetime
+from io import StringIO
 from pathlib import Path
 from unittest import mock
 
@@ -101,13 +88,10 @@ def review_report(
 
 
 class ReviewGateRoot:
-    """临时根：生效点账本 + PRD 正文 + 评审证据。"""
-
     def __init__(self, root: Path) -> None:
         self.root = root
 
     def adopt(self) -> None:
-        """落一条 ``@3`` 的 ``arch.registered``：评审门从这一刻起生效。"""
         support.append_arch(self.root, support.arch_block())
 
     def write_prd(self, block: dict) -> Path:
@@ -169,7 +153,7 @@ class ReviewGateRoot:
         return target
 
     def register(self, path: Path) -> dict:
-        return prd.register_file(path, root=self.root)
+        return prd.register_file(path, root=self.root, today=date(2026, 11, 19))
 
     def registered_events(self) -> list[dict]:
         ledger = Ledger(self.root)
@@ -192,7 +176,6 @@ class PrdRegisterReviewGateTest(unittest.TestCase):
         self.path = self.repo.write_prd(self.block)
 
     def test_t1_review2_pass_registers_and_adds_one_event(self) -> None:
-        """t1：``@2`` pass → 注册成功；账本恰好多一条 ``prd.registered``。"""
         report = self.repo.write_report(self.path, self.block)
         self.assertTrue(report.is_file())
         before = Ledger(self.root).events()
@@ -212,7 +195,6 @@ class PrdRegisterReviewGateTest(unittest.TestCase):
         self.assertEqual(len(registry["entries"]), 1)
 
     def test_t2_review2_open_p1_is_refused_by_the_gate(self) -> None:
-        """t2：``@2`` 带未闭环 P1 → 拒；拒绝码来自 ``gates``，不是 legacy 形状。"""
         self.repo.write_report(
             self.path, self.block,
             findings=[{
@@ -230,10 +212,34 @@ class PrdRegisterReviewGateTest(unittest.TestCase):
         self.assertEqual(self.repo.registered_events(), [])
         self.assertFalse((self.root / "prd" / "REGISTRY.json").exists())
 
-    def test_t3_review2_stale_sha256_is_refused(self) -> None:
-        """t3：``@2`` 绑定的 sha256 与文件字节不符（stale）→ 拒。"""
-        self.repo.write_report(self.path, self.block, sha256="0" * 64)
+    def test_waiver_expires_at_registration_time(self) -> None:
+        day = "2026-11-18"
+        instant = datetime.fromisoformat(f"{day}T16:30:00Z")
+        for signed, expires, at, expected in (
+            ("15:59", "16:00", "16:30", 2),
+            ("16:01", "16:15", None, 2),
+            ("15:59", "16:00", "15:30", 0),
+        ):
+            block = signed_sample(at=f"{day}T{signed}:00Z")
+            path = self.repo.write_prd(block)
+            self.repo.write_report(path, block, findings=[{
+                "severity": "P1", "code": "E_FIELD_MISSING", "path": "/requirements/0",
+                "message": "夹具：有期限的豁免", "status": "waived",
+                "waiver": {"authorization": "operator", "expires_at": f"{day}T{expires}:00Z"},
+            }])
+            argv = ["register", str(path), "--root", str(self.root)]
+            if at is not None:
+                argv.extend(["--now", f"{day}T{at}:00Z"])
+            out = StringIO()
+            with (self.subTest(at=at), redirect_stdout(out),
+                  mock.patch.object(prd, "clock", utc_now=mock.Mock(return_value=instant)) as decision_clock):
+                self.assertEqual(prd.main(argv), expected)
+                self.assertEqual(decision_clock.utc_now.call_count, int(at is None))
+                self.assertEqual(len(self.repo.registered_events()), int(expected == 0))
+                self.assertEqual("E_MILESTONE_NOT_READY" in out.getvalue(), expected == 2)
 
+    def test_t3_review2_stale_sha256_is_refused(self) -> None:
+        self.repo.write_report(self.path, self.block, sha256="0" * 64)
         result = self.repo.register(self.path)
 
         self.assertFalse(result["ok"])
@@ -244,11 +250,8 @@ class PrdRegisterReviewGateTest(unittest.TestCase):
         self.assertFalse((self.root / "prd" / "REGISTRY.json").exists())
 
     def test_t4_placeholder_only_still_uses_the_legacy_path(self) -> None:
-        """t4：只有 ``.placeholder.json`` → 仍按 legacy 路放行（既有行为不变）。"""
         self.assertTrue(self.repo.write_placeholder(self.block).is_file())
-        self.assertFalse(
-            review_placeholder.review_path(self.root, PRD_ID, REVISION).exists()
-        )
+        self.assertFalse(review_placeholder.review_path(self.root, PRD_ID, REVISION).exists())
 
         with mock.patch.object(
             review_checks, "gates",
@@ -268,11 +271,8 @@ class PrdRegisterReviewGateTest(unittest.TestCase):
         )
 
     def test_t5_legacy_prd_review_record_behaves_like_t4(self) -> None:
-        """t5：legacy ``prd-review@1`` 记录 → 与 t4 一致（既有兼容不回归）。"""
         record = self.repo.write_legacy_record(self.block)
-        self.assertFalse(
-            review_placeholder.placeholder_path(self.root, PRD_ID, REVISION).exists()
-        )
+        self.assertFalse(review_placeholder.placeholder_path(self.root, PRD_ID, REVISION).exists())
         self.assertEqual(
             review_placeholder.validate_review_record(
                 json.loads(record.read_text(encoding="utf-8")),

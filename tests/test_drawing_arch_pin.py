@@ -17,6 +17,7 @@ import json
 import shutil
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import arch_impact, drawing_audit, prd_revision
@@ -264,6 +265,7 @@ class IntegrationTest(_PinRoot):
             findings,
             ledger_events=events_of(self.root),
             root=self.root,
+            today=date(2026, 11, 19),
         )
         self.assertFalse([code for code in codes(findings) if code.startswith("E_ARCH_")])
 
@@ -275,6 +277,7 @@ class IntegrationTest(_PinRoot):
             bad_findings,
             ledger_events=events_of(self.root),
             root=self.root,
+            today=date(2026, 11, 19),
         )
         self.assertIn("E_ARCH_PIN_HASH", codes(bad_findings))
 
@@ -287,6 +290,7 @@ class IntegrationTest(_PinRoot):
             prd_block=sample_block(),
             ledger_events=events_of(self.root),
             root=self.root,
+            today=date(2026, 11, 19),
         )
         self.assertIn("E_ARCH_PIN_HASH", codes(findings))
 
@@ -304,6 +308,7 @@ class IntegrationTest(_PinRoot):
             findings=findings,
             prd_events=events_of(self.root),
             root=self.root,
+            today=date(2026, 11, 19),
         )
         self.assertIn("E_ARCH_STALE", codes(findings))
 
@@ -330,7 +335,7 @@ class IntegrationTest(_PinRoot):
             "DRW-0007", "DRW-0008", "DRW-0009", "DRW-0010",
         ):
             with self.subTest(drawing=drawing_id):
-                report = drawing_audit.audit_drawing(self.root, drawing_id)
+                report = drawing_audit.audit_drawing(self.root, drawing_id, today=date(2026, 11, 19))
                 self.assertEqual(
                     [item for item in report["findings"] if item.get("severity") != "warn"], []
                 )

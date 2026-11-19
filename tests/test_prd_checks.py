@@ -8,6 +8,7 @@ import io
 import json
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -326,17 +327,17 @@ class FileTest(unittest.TestCase):
             path = root / "prd" / "PRD-0001.md"
             path.parent.mkdir()
             path.write_text(sample_markdown(), encoding="utf-8")
-            self.assertEqual(prd.check_file(path, root=root), [])
+            self.assertEqual(prd.check_file(path, root=root, today=date(2026, 11, 19)), [])
 
-            result = prd.register_file(path, root=root)
+            result = prd.register_file(path, root=root, today=date(2026, 11, 19))
             self.assertTrue(result["ok"])
-            self.assertEqual(prd.check_file(path, root=root), [])
+            self.assertEqual(prd.check_file(path, root=root, today=date(2026, 11, 19)), [])
 
     def test_check_file_rejects_bom(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "PRD-0001.md"
             path.write_bytes(("\ufeff" + sample_markdown()).encode("utf-8"))
-            findings = prd.check_file(path, root=tmp)
+            findings = prd.check_file(path, root=tmp, today=date(2026, 11, 19))
             self.assertIn("E_DOC_BOM", codes_of(findings))
 
     def test_bad_registry_is_internal_error(self) -> None:
@@ -346,7 +347,7 @@ class FileTest(unittest.TestCase):
             (root / "prd" / "REGISTRY.json").write_text("{broken", encoding="utf-8")
             (root / "prd" / "PRD-0001.md").write_text(sample_markdown(), encoding="utf-8")
             with self.assertRaises(RuntimeError):
-                prd.check_file(root / "prd" / "PRD-0001.md", root=root)
+                prd.check_file(root / "prd" / "PRD-0001.md", root=root, today=date(2026, 11, 19))
 
 
 class CliTest(unittest.TestCase):
@@ -581,7 +582,7 @@ class GlossaryTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "PRD-0001.md"
             path.write_text(text, encoding="utf-8")
-            findings = prd.check_file(path, root=tmp)
+            findings = prd.check_file(path, root=tmp, today=date(2026, 11, 19))
         self.assertIn("E_TERM_UNDEFINED", codes_of(findings))
         self.assertTrue(any(item["path"] == "/requirements/0/statement" for item in findings))
 
@@ -648,14 +649,14 @@ class GlossaryWiringTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "PRD-0001.md"
             path.write_text(sample_markdown(self._block()), encoding="utf-8")
-            findings = prd.check_file(path, stage="list", root=tmp)
+            findings = prd.check_file(path, stage="list", root=tmp, today=date(2026, 11, 19))
         self.assertIn("E_TERM_UNDEFINED", codes_of(findings))
 
     def test_register_runs_block_glossary(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "PRD-0001.md"
             path.write_text(sample_markdown(self._block()), encoding="utf-8")
-            result = prd.register_file(path, root=tmp)
+            result = prd.register_file(path, root=tmp, today=date(2026, 11, 19))
         self.assertFalse(result["ok"])
         self.assertIn("E_TERM_UNDEFINED", codes_of(result["findings"]))
 

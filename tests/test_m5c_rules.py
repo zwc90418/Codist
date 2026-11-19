@@ -20,6 +20,7 @@ import os
 import subprocess
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -369,6 +370,7 @@ class TechSubset(unittest.TestCase):
                 prd_block=sample_block(),
                 ledger_events=Ledger(root).verified_events(),
                 root=root,
+                today=date(2026, 11, 19),
             )
         self.assertEqual(_paths(findings), ["/tasks/0/tech/0"])
 
@@ -709,7 +711,7 @@ class SchemaPromotion(unittest.TestCase):
             path.write_text(drawing_markdown(legacy), encoding="utf-8")
             change_support.write_dry_run(root, legacy)
             before = len(Ledger(root).verified_events())
-            self.assertEqual(drawing.check_file(path, root=root), [])
+            self.assertEqual(drawing.check_file(path, root=root, today=date(2026, 11, 19)), [])
             self.assertEqual(
                 len(Ledger(root).verified_events()),
                 before,
@@ -733,7 +735,7 @@ class SchemaPromotion(unittest.TestCase):
         # 入口证据：``drawing.validate_machine`` 的 @7 链真的跑到这条判据。
         broken = copy.deepcopy(base)
         broken["tasks"][0]["steps"][0].pop("do")
-        findings = drawing.validate_machine(broken, stage="list", prd_block=sample_block())
+        findings = drawing.validate_machine(broken, stage="list", prd_block=sample_block(), today=date(2026, 11, 19))
         self.assertIn(
             "/tasks/0/steps/0/do",
             [item["path"] for item in findings if item["code"] == "E_STEP_INTENT"],
@@ -1214,7 +1216,7 @@ class StepEvidenceContract(unittest.TestCase):
             "tasks": [_ac_task(["tests.test_x 退出 0"])],
         }
         findings: list[dict[str, str]] = []
-        run_checks(block, {"acceptance": [_ac("AC-149", ("c1",))]}, findings)
+        run_checks(block, {"acceptance": [_ac("AC-149", ("c1",))]}, findings, today=date(2026, 11, 19))
         codes = {item["code"] for item in findings}
         self.assertIn("E_WIRING_NO_NEGATIVE_CODE", codes)
         self.assertIn("E_AC_CASE_UNPROVEN", codes)

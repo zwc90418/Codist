@@ -13,6 +13,7 @@ import json
 import shutil
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import drawing
@@ -170,21 +171,21 @@ class DeclarationAt2Test(unittest.TestCase):
             root = Path(tmp) / "repo"
             root.mkdir()
             path = prepare_isolated_root(root, block)
-            self.assertEqual(drawing.check_file(path, root=root), [])
+            self.assertEqual(drawing.check_file(path, root=root, today=date(2026, 11, 19)), [])
             self.assertTrue((root / "drawings" / f"DRW-0002.rev{block['revision']}.json").is_file())
         self.assertEqual(digest_files(ROOT), before, "真仓库字节必须前后不变")
 
     def test_at2_copy_still_judges_forced(self) -> None:
         block = reissue_at2(read_block())
         block["tasks"][0]["declarations"]["forced"] = ["legacy.py"]
-        findings = drawing.validate_machine(block, stage="list")
+        findings = drawing.validate_machine(block, stage="list", today=date(2026, 11, 19))
         self.assertIn("E_DECL_UNKNOWN", codes_of(findings))
 
     def test_same_copy_under_at1_does_not_judge_the_closed_set(self) -> None:
         block = copy.deepcopy(read_block())
         block["schema"] = "codist/drawing@1"  # 现行真图是 @5；这条只测 @1 的兼容
         block["tasks"][0]["declarations"]["forced"] = ["legacy.py"]
-        findings = drawing.validate_machine(block, stage="list")
+        findings = drawing.validate_machine(block, stage="list", today=date(2026, 11, 19))
         self.assertNotIn("E_DECL_UNKNOWN", codes_of(findings))
 
     def test_source_file_is_untouched(self) -> None:

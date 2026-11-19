@@ -10,6 +10,7 @@ import sys
 import tempfile
 import types
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -61,7 +62,7 @@ def at3_signed(prd_block: dict | None = None) -> dict:
 
 def full_check(path: Path, root: Path) -> list[dict[str, str]]:
     with fake_checkers():
-        return drawing.check_file(path, root=root)
+        return drawing.check_file(path, root=root, today=date(2026, 11, 19))
 
 
 def validate(block: dict, *, stage: str = "list", entries=None, prd_block=None, **kwargs):
@@ -71,6 +72,7 @@ def validate(block: dict, *, stage: str = "list", entries=None, prd_block=None, 
         prd_block=sample_block() if prd_block is None else prd_block,
         registry_entries=entries,
         **kwargs,
+        today=date(2026, 11, 19),
     )
 
 
@@ -78,7 +80,7 @@ def prepare_root(root: Path) -> Path:
     """注册样例 PRD 与测试 ARCH，再写一份已签名的 ``@7`` 最小图纸。"""
     (root / "prd").mkdir()
     (root / "prd" / "PRD-0001.md").write_text(sample_markdown(signed_sample()), encoding="utf-8")
-    assert prd.register_file(root / "prd" / "PRD-0001.md", root=root)["ok"]
+    assert prd.register_file(root / "prd" / "PRD-0001.md", root=root, today=date(2026, 11, 19))["ok"]
     arch_support.install(root)
     (root / "drawings").mkdir()
     path = root / "drawings" / "DRW-0001.md"
@@ -106,7 +108,7 @@ class ContractValidationTest(unittest.TestCase):
             (root / "drawings").mkdir()
             path = root / "drawings" / "DRW-0001.md"
             path.write_text(drawing_markdown(minimal_drawing()), encoding="utf-8")
-            findings = drawing.check_file(path, stage="list", root=root)
+            findings = drawing.check_file(path, stage="list", root=root, today=date(2026, 11, 19))
             self.assertIn("E_TRACE_UNKNOWN", codes_of(findings))
 
     def test_full_check_writes_event_artifact_registry(self) -> None:

@@ -12,6 +12,7 @@ import json
 import os
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -55,7 +56,7 @@ class AmendRepairTest(unittest.TestCase):
     def amend(self, candidate: dict, *, of: int = 1, reason: str = "repair",
               root: Path | None = None) -> list[dict[str, str]]:
         path = support.write_candidate(root or self.root, support.resign(candidate))
-        return drawing.amend_file(path, reason=reason, of=of, root=root or self.root)
+        return drawing.amend_file(path, reason=reason, of=of, root=root or self.root, today=date(2026, 11, 19))
 
     def test_repair_produces_a_new_revision(self) -> None:
         findings = self.amend(support.repair_candidate(self.rev1))
@@ -249,14 +250,14 @@ class CommitAtomicityTest(unittest.TestCase):
         before = state(self.root)
         with mock.patch.object(drawing, "artifact_bytes", side_effect=RuntimeError("注入：产物")):
             with self.assertRaises(RuntimeError):
-                drawing.amend_file(self.path, reason="repair", of=1, root=self.root)
+                drawing.amend_file(self.path, reason="repair", of=1, root=self.root, today=date(2026, 11, 19))
         self.assert_untouched(before)
 
     def test_registry_failure_leaves_nothing(self) -> None:
         before = state(self.root)
         with mock.patch.object(drawing, "registry_bytes", side_effect=RuntimeError("注入：registry")):
             with self.assertRaises(RuntimeError):
-                drawing.amend_file(self.path, reason="repair", of=1, root=self.root)
+                drawing.amend_file(self.path, reason="repair", of=1, root=self.root, today=date(2026, 11, 19))
         self.assert_untouched(before)
 
     def test_event_failure_leaves_nothing(self) -> None:
@@ -265,7 +266,7 @@ class CommitAtomicityTest(unittest.TestCase):
             Ledger, "append", side_effect=RuntimeError("注入：事件")
         ):
             with self.assertRaises(RuntimeError):
-                drawing.amend_file(self.path, reason="repair", of=1, root=self.root)
+                drawing.amend_file(self.path, reason="repair", of=1, root=self.root, today=date(2026, 11, 19))
         self.assert_untouched(before)
 
     def test_artifact_replace_failure_is_recoverable_by_rerun(self) -> None:
@@ -280,7 +281,7 @@ class CommitAtomicityTest(unittest.TestCase):
 
         with mock.patch.object(drawing.os, "replace", side_effect=flaky):
             with self.assertRaises(OSError):
-                drawing.amend_file(self.path, reason="repair", of=1, root=self.root)
+                drawing.amend_file(self.path, reason="repair", of=1, root=self.root, today=date(2026, 11, 19))
         after_failure = state(self.root)
         self.assertEqual(after_failure["events"], before["events"] + 1,
                          "事件已经追加（唯一真值），产物还没换上")
@@ -288,7 +289,7 @@ class CommitAtomicityTest(unittest.TestCase):
         self.assertFalse((self.root / "drawings" / "DRW-9002.rev2.json").exists())
         # 重跑：不重复追加事件，补齐产物与 REGISTRY。
         self.assertEqual(
-            drawing.amend_file(self.path, reason="repair", of=1, root=self.root), []
+            drawing.amend_file(self.path, reason="repair", of=1, root=self.root, today=date(2026, 11, 19)), []
         )
         self.assertTrue((self.root / "drawings" / "DRW-9002.rev2.json").is_file())
         self.assertEqual(state(self.root)["events"], after_failure["events"],
@@ -305,13 +306,13 @@ class CommitAtomicityTest(unittest.TestCase):
 
         with mock.patch.object(drawing.os, "replace", side_effect=flaky):
             with self.assertRaises(OSError):
-                drawing.amend_file(self.path, reason="repair", of=1, root=self.root)
+                drawing.amend_file(self.path, reason="repair", of=1, root=self.root, today=date(2026, 11, 19))
         after_failure = state(self.root)
         self.assertEqual(after_failure["events"], before["events"] + 1)
         self.assertEqual(after_failure["temps"], [])
         self.assertEqual(after_failure["registry"], before["registry"], "索引还没换")
         self.assertEqual(
-            drawing.amend_file(self.path, reason="repair", of=1, root=self.root), []
+            drawing.amend_file(self.path, reason="repair", of=1, root=self.root, today=date(2026, 11, 19)), []
         )
         self.assertTrue((self.root / "drawings" / "DRW-9002.rev2.json").is_file())
         self.assertEqual(state(self.root)["events"], after_failure["events"])

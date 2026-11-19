@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import unittest
+from datetime import date
 
 from codist import entry_authority
 from codist.drawing_checks import run_checks
@@ -84,7 +85,7 @@ class ChainTest(unittest.TestCase):
             "negative": {"cmd": "{python} -m codist.demo run --bad", "expect_exit": 2},
         })
         findings: list[dict[str, str]] = []
-        run_checks(block, strict_prd_block(), findings)
+        run_checks(block, strict_prd_block(), findings, today=date(2026, 11, 19))
         self.assertEqual(
             [item["code"] for item in findings if item["code"] == "E_ENTRY_CROSS_AUTHORITY"],
             ["E_ENTRY_CROSS_AUTHORITY"],
@@ -105,7 +106,7 @@ class ChainTest(unittest.TestCase):
         entry["resolution_by"] = ["T02"]  # @5：解析归 T02，行为仍归 T01
         self.assertEqual(entry["created_by"], "T01")
         findings: list[dict[str, str]] = []
-        run_checks(block, strict_prd_block(), findings)
+        run_checks(block, strict_prd_block(), findings, today=date(2026, 11, 19))
         self.assertEqual(findings, [])
 
 

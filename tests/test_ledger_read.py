@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import prd
@@ -21,7 +22,7 @@ class LedgerReadTest(unittest.TestCase):
             path = root / "prd/PRD-0001.md"
             path.parent.mkdir()
             path.write_text(sample_markdown(signed_sample()), encoding="utf-8")
-            self.assertTrue(prd.register_file(path, root=root)["ok"])
+            self.assertTrue(prd.register_file(path, root=root, today=date(2026, 11, 19))["ok"])
             ledger = Ledger(root)
             for _ in range(2):
                 ledger.append("loop.started", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {"degraded": False})
@@ -30,14 +31,14 @@ class LedgerReadTest(unittest.TestCase):
                 return canonical_bytes({
                     "events": ledger.events(),
                     "registered": ledger.find_event("prd.registered", prd_id="PRD-0001", revision=1),
-                    "findings": prd.check_file(path, root=root),
+                    "findings": prd.check_file(path, root=root, today=date(2026, 11, 19)),
                 })
 
-            self.assertEqual(prd.check_file(path, root=root), [])
+            self.assertEqual(prd.check_file(path, root=root, today=date(2026, 11, 19)), [])
             before = consume()
             ledger.rotate()
             self.assertEqual(consume(), before)
-            self.assertTrue(prd.register_file(path, root=root)["already"])
+            self.assertTrue(prd.register_file(path, root=root, today=date(2026, 11, 19))["already"])
             self.assertEqual(consume(), before)
 
     def reject(self, mutate) -> None:

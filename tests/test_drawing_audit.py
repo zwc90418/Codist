@@ -21,6 +21,7 @@ import io
 import json
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist.drawing import (
@@ -72,7 +73,7 @@ def snapshot(root: Path) -> tuple[bytes, bytes, tuple[tuple[str, str], ...], int
 
 class AuditRegisteredAt4Test(unittest.TestCase):
     def test_registered_at4_drawing_is_clean(self) -> None:
-        report = audit_drawing(ROOT, "DRW-0005")
+        report = audit_drawing(ROOT, "DRW-0005", today=date(2026, 11, 19))
         self.assertEqual(report["drawing"], "DRW-0005")
         self.assertEqual(report["schema"], "codist/drawing@4")
         self.assertEqual(report["as_if_schema"], AS_IF_SCHEMA)
@@ -94,12 +95,13 @@ class AuditRegisteredAt4Test(unittest.TestCase):
             referenced_drawings=load_referenced_drawings(block, ROOT, events),
             root=ROOT,
             strict=True,
+            today=date(2026, 11, 19),
         )
         self.assertEqual(expected, [])
-        self.assertEqual(audit_drawing(ROOT, "DRW-0005")["findings"], [])
+        self.assertEqual(audit_drawing(ROOT, "DRW-0005", today=date(2026, 11, 19))["findings"], [])
 
     def test_path_form_is_reported_relative_posix(self) -> None:
-        report = audit_drawing(ROOT, "drawings/DRW-0005.md")
+        report = audit_drawing(ROOT, "drawings/DRW-0005.md", today=date(2026, 11, 19))
         self.assertEqual(report["path"], "drawings/DRW-0005.md")
         self.assertEqual(report["findings"], [])
 
@@ -134,7 +136,7 @@ class AuditAt2AsIfAt4Test(unittest.TestCase):
     def test_at2_block_passes_the_declared_version_but_fails_as_if_at4(self) -> None:
         block = minimal_drawing(schema="codist/drawing@2")
         declared: list[dict[str, str]] = []
-        run_checks(block, self.prd, declared)
+        run_checks(block, self.prd, declared, today=date(2026, 11, 19))
         self.assertEqual(
             [
                 code for code in codes_of(declared)
@@ -142,27 +144,27 @@ class AuditAt2AsIfAt4Test(unittest.TestCase):
             ],
             [],
         )
-        report = audit_drawing(self.root, "DRW-0001")
+        report = audit_drawing(self.root, "DRW-0001", today=date(2026, 11, 19))
         codes = codes_of(report["findings"])
         self.assertIn("E_DELIVERABLE_NO_REQ", codes)
         self.assertIn("E_AC_NOT_EXECUTED", codes)
 
     def test_report_names_the_declared_and_the_as_if_schema(self) -> None:
-        report = audit_drawing(self.root, "DRW-0001")
+        report = audit_drawing(self.root, "DRW-0001", today=date(2026, 11, 19))
         self.assertEqual(report["schema"], "codist/drawing@2")
         self.assertEqual(report["as_if_schema"], AS_IF_SCHEMA)
 
     def test_audit_does_not_mutate_the_block(self) -> None:
         block = minimal_drawing(schema="codist/drawing@2")
         before = copy.deepcopy(block)
-        audit_block(block, self.prd)
+        audit_block(block, self.prd, today=date(2026, 11, 19))
         self.assertEqual(block, before)
 
     def test_unknown_declaration_key_is_reported(self) -> None:
         """codex round8 P1 的复现：audit 不能漏掉装配层的 ``E_DECL_UNKNOWN``。"""
         block = minimal_drawing(schema="codist/drawing@2")
         block["tasks"][0]["declarations"]["round8_unknown"] = True
-        codes = codes_of(audit_block(block, self.prd))
+        codes = codes_of(audit_block(block, self.prd, today=date(2026, 11, 19)))
         self.assertIn("E_DECL_UNKNOWN", codes)
 
     def test_unknown_declaration_key_is_reported_for_at1_too(self) -> None:
@@ -172,7 +174,7 @@ class AuditAt2AsIfAt4Test(unittest.TestCase):
         """
         block = minimal_drawing(schema="codist/drawing@1")
         block["tasks"][0]["declarations"]["round8_unknown"] = True
-        codes = codes_of(audit_block(block, self.prd))
+        codes = codes_of(audit_block(block, self.prd, today=date(2026, 11, 19)))
         self.assertIn("E_DECL_UNKNOWN", codes)
 
     def test_missing_checklist_is_reported(self) -> None:
@@ -180,7 +182,7 @@ class AuditAt2AsIfAt4Test(unittest.TestCase):
         # （删掉整个 declarations 会被结构层短路，测不到 checklist）。
         block = minimal_drawing(schema="codist/drawing@2")
         block["tasks"][0]["declarations"]["checklist"] = []
-        codes = codes_of(audit_block(block, self.prd))
+        codes = codes_of(audit_block(block, self.prd, today=date(2026, 11, 19)))
         self.assertIn("E_CHECKLIST_MISSING", codes)
 
     def test_missing_checker_is_an_error_not_a_clean_report(self) -> None:
@@ -198,7 +200,7 @@ class AuditAt2AsIfAt4Test(unittest.TestCase):
         drawing_audit.load_checker = missing
         try:
             with self.assertRaises(RuntimeError) as caught:
-                audit_block(block, self.prd)
+                audit_block(block, self.prd, today=date(2026, 11, 19))
         finally:
             drawing_audit.load_checker = original
         self.assertIn("checklist", str(caught.exception))
@@ -210,7 +212,7 @@ class AuditAt2AsIfAt4Test(unittest.TestCase):
         deliverable["produces"] = [
             {"kind": "test", "ref": "tests.test_demo", "step": "C-01"}
         ]
-        codes = codes_of(audit_block(block, self.prd))
+        codes = codes_of(audit_block(block, self.prd, today=date(2026, 11, 19)))
         self.assertNotIn("E_FIELD_UNKNOWN", codes)
         self.assertNotIn("E_TYPE_MISMATCH", codes)
 
@@ -221,15 +223,16 @@ class AuditAt2AsIfAt4Test(unittest.TestCase):
         """
         block = minimal_drawing(schema="codist/drawing@2")
         block["tasks"][0]["prerequisite"] = ["prd_registered(PRD-0001,14)"]
-        without = codes_of(audit_block(block, self.prd))
-        with_versions = codes_of(audit_block(block, self.prd, prd_versions={14, 16}))
+        without = codes_of(audit_block(block, self.prd, today=date(2026, 11, 19)))
+        with_versions = codes_of(audit_block(block, self.prd, prd_versions={14, 16}, today=date(2026, 11, 19)))
         self.assertIn("E_PREREQUISITE_UNKNOWN", without)
         self.assertNotIn("E_PREREQUISITE_UNKNOWN", with_versions)
 
     def test_audit_block_appends_into_the_caller_list(self) -> None:
         collected: list[dict[str, str]] = []
         result = audit_block(
-            minimal_drawing(schema="codist/drawing@2"), self.prd, findings=collected
+            minimal_drawing(schema="codist/drawing@2"), self.prd, findings=collected,
+            today=date(2026, 11, 19),
         )
         self.assertEqual(result, collected)
         self.assertTrue(collected)
@@ -238,8 +241,8 @@ class AuditAt2AsIfAt4Test(unittest.TestCase):
 class AuditIsReadOnlyTest(unittest.TestCase):
     def test_audit_does_not_touch_the_ledger_or_the_registry(self) -> None:
         before = snapshot(ROOT)
-        audit_drawing(ROOT, "DRW-0003")
-        audit_drawing(ROOT, "DRW-0001")
+        audit_drawing(ROOT, "DRW-0003", today=date(2026, 11, 19))
+        audit_drawing(ROOT, "DRW-0001", today=date(2026, 11, 19))
         self.assertEqual(snapshot(ROOT), before)
 
     def test_exit_code_follows_blocking_findings(self) -> None:

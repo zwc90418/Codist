@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist.drawing import load_milestone_ranks
@@ -464,6 +465,7 @@ class EntryFamilyRelabelTest(unittest.TestCase):
             findings,
             registered_entrypoints=SIBLINGS,
             as_if_version=5,
+            today=date(2026, 11, 19),
         )
         self.assertIn("E_ENTRY_RELABELED", codes_of(findings))
 

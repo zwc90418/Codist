@@ -1202,14 +1202,14 @@ def _manual_issue(record: dict[str, Any], where: str, today: date) -> list[dict[
 
 
 def check_manual(root: str | Path = ".", milestone: str = "M1",
-                 *, today: date | None = None) -> list[dict[str, str]]:
+                 *, today: date) -> list[dict[str, str]]:
     """校验 manual 记录的形状、过期与重复；缺文件不报错（那是“未验证”）。"""
     path = manual_path(milestone)
     records, findings = load_manual(root, milestone)
-    day, seen = today or date.today(), set()
+    seen: set[str] = set()
     for offset, record in enumerate(records, 1):
         where = f"{path}:{offset}"
-        findings.extend(_manual_issue(record, where, day))
+        findings.extend(_manual_issue(record, where, today))
         identity = _text(record.get("ac_id"))
         if identity in seen:
             _add(findings, "E_ID_DUPLICATE", f"{where}/ac_id", f"ac_id 重复：{identity}")
@@ -1219,23 +1219,22 @@ def check_manual(root: str | Path = ".", milestone: str = "M1",
 
 
 def manual_status(root: str | Path, ac_id: str, milestone: str = "M1",
-                  *, today: date | None = None) -> str:
+                  *, today: date) -> str:
     """一条 manual AC 的判定状态：``verified`` 或 ``unverified``（缺文件即后者）。"""
     path = manual_path(milestone)
     records, findings = load_manual(root, milestone)
     if findings:
         return "unverified"
-    day = today or date.today()
     for offset, record in enumerate(records, 1):
         if record.get("ac_id") == ac_id:
-            if _manual_issue(record, f"{path}:{offset}", day):
+            if _manual_issue(record, f"{path}:{offset}", today):
                 return "unverified"
             return "verified" if record.get("status") == "verified" else "unverified"
     return "unverified"
 
 
 def pending_manual(root: str | Path = ".", milestone: str = "M1",
-                   *, today: date | None = None) -> list[str]:
+                   *, today: date) -> list[str]:
     """还没被判定的 manual AC，按 AC 编号排序（确定性输出）。
 
     ``M1`` 用已受理的 12 条常量（收口即冻结，不随 PRD 升版漂移）；其它里程碑从

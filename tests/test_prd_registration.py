@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import prd
@@ -101,7 +102,7 @@ class RegistrationRoot:
         return path
 
     def register(self, path: Path) -> dict:
-        return prd.register_file(path, root=self.root)
+        return prd.register_file(path, root=self.root, today=date(2026, 11, 19))
 
     def events(self, event_type: str = "prd.registered") -> list[dict]:
         ledger = Ledger(self.root)

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import copy
 import unittest
+from datetime import date
 
 from codist import drawing_audit, entry_authority
 from codist.declarations import register_check
@@ -199,7 +200,7 @@ class SelfproofIntegrationTest(unittest.TestCase):
     def test_at5_block_is_clean_at_list_stage(self) -> None:
         block = multi_hop_drawing()
         self.assertEqual(
-            validate_machine(block, stage="list", prd_block=sample_block()), []
+            validate_machine(block, stage="list", prd_block=sample_block(), today=date(2026, 11, 19)), []
         )
 
 

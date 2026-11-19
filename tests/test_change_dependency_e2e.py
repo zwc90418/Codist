@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import drawing
@@ -148,7 +149,7 @@ class IntegrationChainTest(unittest.TestCase):
                 if task["task_id"] == "T02":
                     task["depends_on"] = ["T01", "DRW-9005/T01"]
             path = support.write_candidate(root, support.resign(candidate))
-            findings = drawing.amend_file(path, reason="repair", of=1, root=root)
+            findings = drawing.amend_file(path, reason="repair", of=1, root=root, today=date(2026, 11, 19))
             self.assertEqual(findings, [])
             self.assertTrue((root / "drawings" / "DRW-9002.rev2.json").is_file())
             # 4. 冻结拒绝：rev3 删掉已受理的 T01（T02 改成无依赖的入口）。
@@ -158,7 +159,8 @@ class IntegrationChainTest(unittest.TestCase):
             blocked["entry"] = "T02"
             blocked = support.resign(blocked)
             findings = drawing.check_file(
-                support.write_candidate(root, blocked), root=root
+                support.write_candidate(root, blocked), root=root,
+                today=date(2026, 11, 19),
             )
             self.assertIn("E_REVISION_DROPS_ACCEPTED", codes(findings))
             self.assertFalse((root / "drawings" / "DRW-9002.rev3.json").exists())
@@ -170,12 +172,13 @@ class IntegrationChainTest(unittest.TestCase):
                     task["depends_on"] = ["T01", "DRW-9005/T01"]
             current = support.resign(current)
             findings = drawing.check_file(
-                support.write_candidate(root, current), root=root
+                support.write_candidate(root, current), root=root,
+                today=date(2026, 11, 19),
             )
             self.assertIn("E_DEPEND_SKIPPED", codes(findings))
             support.mark_resumed(root, "DRW-9005", "T01")
             self.assertEqual(
-                drawing.check_file(support.write_candidate(root, current), root=root), []
+                drawing.check_file(support.write_candidate(root, current), root=root, today=date(2026, 11, 19)), []
             )
 
 

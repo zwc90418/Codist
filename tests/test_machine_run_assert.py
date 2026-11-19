@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import unittest
+from datetime import date
 from unittest import mock
 
 from codist.drawing_task import check_task_contracts, machine_cmd_verdict
@@ -30,14 +31,14 @@ def block_with(cmd: str, *, expect_exit: int = 0) -> dict:
 
 def codes_for(block: dict) -> list[str]:
     findings: list[dict[str, str]] = []
-    check_task_contracts(block, findings)
+    check_task_contracts(block, findings, today=date(2026, 11, 19))
     return [item["code"] for item in findings]
 
 
 class GreenRejectedTest(unittest.TestCase):
     def assertRejected(self, cmd: str) -> None:
         findings: list[dict[str, str]] = []
-        check_task_contracts(block_with(cmd), findings)
+        check_task_contracts(block_with(cmd), findings, today=date(2026, 11, 19))
         codes = [item["code"] for item in findings]
         self.assertIn(NEW_CODE, codes, f"{cmd!r} 应当被拒：{findings}")
         hit = next(item for item in findings if item["code"] == NEW_CODE)

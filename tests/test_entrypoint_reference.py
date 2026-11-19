@@ -20,6 +20,7 @@ import io
 import json
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -269,6 +270,7 @@ class ReferencePositiveTest(unittest.TestCase):
             registry_entries=REGISTRY,
             referenced_drawings=references(),
             root=ROOT,
+            today=date(2026, 11, 19),
         )
         self.assertEqual(findings, [])
 
@@ -546,7 +548,7 @@ class ReferenceCheckTest(unittest.TestCase):
             "revision": 21,
             "entrypoint": "EP-01",
         }
-        findings = validate_machine(block, stage="list", prd_block=PRD_BLOCK)
+        findings = validate_machine(block, stage="list", prd_block=PRD_BLOCK, today=date(2026, 11, 19))
         self.assertEqual([item["code"] for item in findings], ["E_FIELD_UNKNOWN"])
         self.assertIn("ref 是 codist/drawing@4 的引用字段", findings[0]["message"])
 
@@ -561,7 +563,7 @@ class ReferenceCheckTest(unittest.TestCase):
             "resolution_by": ["T01"],
             "e2e": {"cmd": "{python} -m codist.demo run", "expect_exit": 0},
         }
-        findings = validate_machine(block, stage="list", prd_block=PRD_BLOCK)
+        findings = validate_machine(block, stage="list", prd_block=PRD_BLOCK, today=date(2026, 11, 19))
         self.assertEqual(
             [item["path"] for item in findings if item["code"] == "E_ID_FORMAT"],
             [
@@ -577,7 +579,7 @@ class ReferenceCheckTest(unittest.TestCase):
         entry.pop("invoke")
         entry["ref"] = {"drawing_id": "DRW-0002", "entrypoint": "EP-01", "rev": 21}
         entry["resolution_by"] = ["T01"]
-        findings = validate_machine(block, stage="list", prd_block=PRD_BLOCK)
+        findings = validate_machine(block, stage="list", prd_block=PRD_BLOCK, today=date(2026, 11, 19))
         codes = {item["code"] for item in findings}
         self.assertIn("E_FIELD_MISSING", codes)
         self.assertIn("E_FIELD_UNKNOWN", codes)
@@ -768,6 +770,7 @@ class ChainRegistrationTest(unittest.TestCase):
             registry_entries=registry,
             referenced_drawings=loaded,
             root=ROOT,
+            today=date(2026, 11, 19),
         )
         return findings, loaded
 
@@ -809,6 +812,7 @@ class ResolutionSingleCodeTest(unittest.TestCase):
             registry_entries=REGISTRY,
             referenced_drawings=references(),
             root=ROOT,
+            today=date(2026, 11, 19),
         )
         self.assertEqual([item["code"] for item in findings], ["E_ENTRY_REF_RESOLUTION"])
 

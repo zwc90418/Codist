@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import drawing
@@ -44,7 +45,7 @@ class CrossDependencyTest(unittest.TestCase):
 
     def check(self, candidate: dict) -> list[dict[str, str]]:
         path = support.write_candidate(self.root, candidate)
-        return drawing.check_file(path, root=self.root)
+        return drawing.check_file(path, root=self.root, today=date(2026, 11, 19))
 
     def test_cross_dependency_to_a_registered_drawing_passes(self) -> None:
         candidate = with_cross_dependency(

@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import drawing
@@ -111,7 +112,7 @@ class ScopeAmendTest(unittest.TestCase):
 
     def amend(self, candidate: dict, reason: str = "scope") -> list[dict[str, str]]:
         path = support.write_candidate(self.root, support.resign(candidate))
-        return drawing.amend_file(path, reason=reason, of=1, root=self.root)
+        return drawing.amend_file(path, reason=reason, of=1, root=self.root, today=date(2026, 11, 19))
 
     def test_adding_a_requirement_with_a_task_passes(self) -> None:
         rev1 = support.build_root(self.root)
@@ -170,7 +171,8 @@ class ScopeAmendTest(unittest.TestCase):
         candidate.pop("scope_change")
         candidate = support.resign(candidate)
         findings = drawing.check_file(
-            support.write_candidate(self.root, candidate), root=self.root
+            support.write_candidate(self.root, candidate), root=self.root,
+            today=date(2026, 11, 19),
         )
         self.assertIn("E_AMEND_OUT_OF_SCOPE", codes(findings))
         self.assertFalse((self.root / "drawings" / "DRW-9002.rev2.json").exists())
@@ -195,7 +197,8 @@ class ScopeAmendTest(unittest.TestCase):
         rev1 = support.build_root(self.root)
         candidate = support.scope_candidate(rev1)
         findings = drawing.check_file(
-            support.write_candidate(self.root, support.resign(candidate)), root=self.root
+            support.write_candidate(self.root, support.resign(candidate)), root=self.root,
+            today=date(2026, 11, 19),
         )
         self.assertEqual(findings, [])
         payload = [
@@ -233,7 +236,7 @@ class ScopeRecordTest(unittest.TestCase):
             rev1 = support.two_task_rev1(root, drawing_id="DRW-9002")
             path = support.write_candidate(root, support.scope_reduction_candidate(rev1))
             self.assertEqual(
-                drawing.amend_file(path, reason="scope", of=1, root=root), []
+                drawing.amend_file(path, reason="scope", of=1, root=root, today=date(2026, 11, 19)), []
             )
             payload = scope_events(root)[0]
             self.assertEqual(payload["reason"], "scope")

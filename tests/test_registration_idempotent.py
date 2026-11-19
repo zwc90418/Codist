@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import drawing, prd_parse
@@ -52,13 +53,13 @@ class RegistrationIdempotentTest(unittest.TestCase):
             path = write_block(root, block)
             before = len(Ledger(root).verified_events())
             with all_checkers():
-                self.assertEqual(drawing.check_file(path, root=root), [])
+                self.assertEqual(drawing.check_file(path, root=root, today=date(2026, 11, 19)), [])
                 after_first = len(Ledger(root).verified_events())
                 self.assertEqual(after_first, before + 1, "首次注册 +1")
                 artifact = root / "drawings" / "DRW-9999.rev1.json"
                 first = artifact.read_bytes()
                 registry = (root / "drawings" / "REGISTRY.json").read_bytes()
-                self.assertEqual(drawing.check_file(path, root=root), [])
+                self.assertEqual(drawing.check_file(path, root=root, today=date(2026, 11, 19)), [])
             self.assertEqual(len(Ledger(root).verified_events()), after_first, "重复校验 +0")
             self.assertEqual(artifact.read_bytes(), first)
             self.assertEqual((root / "drawings" / "REGISTRY.json").read_bytes(), registry)

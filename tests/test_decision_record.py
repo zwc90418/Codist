@@ -22,6 +22,7 @@ import io
 import json
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import decision, drawing
@@ -236,7 +237,7 @@ class DecisionDrawingReceiptTest(unittest.TestCase):
                 self.assertTrue(str(record.get(section, "")).strip(), (record["id"], section))
         self.assertEqual(check(block), [])
         self.assertEqual(
-            drawing.check_file(DRAWING_0002, stage="list", root=ROOT), []
+            drawing.check_file(DRAWING_0002, stage="list", root=ROOT, today=date(2026, 11, 19)), []
         )
 
     def test_drawing_0001_without_records_is_not_rejected(self) -> None:
@@ -255,7 +256,7 @@ class DecisionDrawingReceiptTest(unittest.TestCase):
             for section in decision.DECISION_SECTIONS:
                 self.assertTrue(str(record.get(section, "")).strip(), (record["id"], section))
         self.assertEqual(check(block), [])
-        findings = drawing.check_file(DRAWING_0001, stage="list", root=ROOT)
+        findings = drawing.check_file(DRAWING_0001, stage="list", root=ROOT, today=date(2026, 11, 19))
         errors = [item for item in findings if item["code"].startswith("E_")]
         self.assertEqual(errors, [], findings)
         warnings = [(item["code"], item["path"]) for item in findings if item["code"].startswith("W_")]

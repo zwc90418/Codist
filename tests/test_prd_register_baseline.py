@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import prd, prd_contract_baseline
@@ -119,7 +120,7 @@ class BaselineAllowsRegisterTest(unittest.TestCase):
             path, root = _write_root(
                 tmp, block, _baseline(block, [_item(ac_id)])
             )
-            result = prd.register_file(path, root=root)
+            result = prd.register_file(path, root=root, today=date(2026, 11, 19))
 
             self.assertTrue(result["ok"], result)
             events = _events(root)
@@ -144,7 +145,7 @@ class BaselineRejectsNewDebtTest(unittest.TestCase):
             path, root = _write_root(
                 tmp, block, _baseline(block, [_item(ac_id)])
             )
-            result = prd.register_file(path, root=root)
+            result = prd.register_file(path, root=root, today=date(2026, 11, 19))
 
             self.assertFalse(result["ok"], result)
             self.assertIn("E_AC_UNVERIFIABLE", codes_of(result["findings"]))
@@ -163,7 +164,7 @@ class BaselinePinRejectsRegisterTest(unittest.TestCase):
         stale = _baseline(block, [_item(ac_id)], revision=block["revision"] - 1)
         with tempfile.TemporaryDirectory() as tmp:
             path, root = _write_root(tmp, block, stale)
-            result = prd.register_file(path, root=root)
+            result = prd.register_file(path, root=root, today=date(2026, 11, 19))
 
             self.assertFalse(result["ok"], result)
             codes = codes_of(result["findings"])
@@ -183,8 +184,8 @@ class VerdictIsSharedTest(unittest.TestCase):
             path, root = _write_root(
                 tmp, block, _baseline(block, [_item(ac_id)])
             )
-            checked = prd.check_file(path, root=root, include_warnings=False)
-            result = prd.register_file(path, root=root)
+            checked = prd.check_file(path, root=root, include_warnings=False, today=date(2026, 11, 19))
+            result = prd.register_file(path, root=root, today=date(2026, 11, 19))
 
             self.assertFalse(result["ok"], result)
             self.assertTrue(checked, "夹具必须真的产生一条 block，否则同源无从验证")

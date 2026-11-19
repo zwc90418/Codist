@@ -22,6 +22,8 @@ from datetime import date
 from pathlib import Path, PurePosixPath
 from typing import Sequence
 
+from . import arch_impact, clock
+
 SCHEMA = "codist/portability-exemptions@1"
 EXEMPTIONS_FILE = "docs/PORTABILITY-EXEMPTIONS.json"
 EXCLUDED_PREFIXES = ("dispatch/", "reqdiscuss/")
@@ -94,7 +96,7 @@ def _relative(value: object, *, what: str) -> str:
 
 
 def load_exemptions(
-    root: str | Path = ".",
+    root: str | Path = ".", *, today: date
 ) -> tuple[tuple[Exemption, ...], tuple[Exemption, ...]]:
     """Read and validate the exemption table; a missing table means "none".
 
@@ -116,7 +118,6 @@ def load_exemptions(
     raw = data.get("entries")
     if not isinstance(raw, list):
         raise InputError("exemption table entries must be an array")
-    today = date.today()
     seen: set[str] = set()
     active: list[Exemption] = []
     expired: list[Exemption] = []
@@ -286,7 +287,7 @@ def _scan(root: Path, name: str) -> list[Finding]:
 
 
 def check(
-    *, all_files: bool = False, root: str | Path = ".", paths_from: str | None = None
+    *, today: date, all_files: bool = False, root: str | Path = ".", paths_from: str | None = None
 ) -> tuple[list[Finding], list[Finding], list[Finding]]:
     """Scan and return ``(to_clean, frozen, expired)``; each list is sorted.
 
@@ -297,7 +298,7 @@ def check(
     base = Path(root)
     if not base.is_dir():
         raise InputError("root is not a directory")
-    exemptions, expired = load_exemptions(base)
+    exemptions, expired = load_exemptions(base, today=today)
     names = _tracked(base) if all_files else _listed(paths_from or "", base)
     findings: list[Finding] = []
     for name in names:
@@ -320,10 +321,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = _Parser(prog="{python} -m codist.portability")
     commands = parser.add_subparsers(dest="command", required=True)
     command = commands.add_parser("check")
-    command.add_argument("--all", action="store_true", dest="all_files",
-                         help="scan the tracked file set (git ls-files)")
+    command.add_argument("--all", action="store_true", dest="all_files", help="scan the tracked file set (git ls-files)")
     command.add_argument("--root", default=".", help="project root")
     command.add_argument("--paths-from", default=None, help="explicit path table")
+    command.add_argument("--now", type=arch_impact.clock_arg, help="判定时钟（带时区 ISO-8601），日期口径为本地日历日")
     try:
         args = parser.parse_args(argv)
     except ValueError:
@@ -339,17 +340,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         pass
 
     try:
-        issues, frozen, expired = check(all_files=args.all_files, root=args.root,
-                                        paths_from=args.paths_from)
+        issues, frozen, expired = check(
+            all_files=args.all_files, root=args.root, paths_from=args.paths_from,
+            today=(args.now or clock.utc_now()).astimezone().date(),
+        )
     except InputError as exc:
         print(f"codist.portability: 输入不可用：{exc}", file=sys.stderr)
         return 3
 
-    # 计数行先出：这是既有入口的首行契约（EP-04）；finding 行紧随其后，仍看得见。
     print(f"清理 {len(issues)} 处，冻结 {len(frozen)} 处")
-    for finding in issues:
-        print(f"{finding.code} {finding.path}:{finding.line} {finding.detail}")
-    for finding in expired:
+    for finding in (*issues, *expired):
         print(f"{finding.code} {finding.path}:{finding.line} {finding.detail}")
     return 2 if issues or expired else 0
 

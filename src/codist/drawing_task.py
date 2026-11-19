@@ -56,16 +56,6 @@ HELP_FLAGS = frozenset({"--help", "-h", "--version"})
 _PY_LAUNCHER_VERSION = re.compile(r"-\d+(?:\.\d+)?")
 
 
-def _today(value: date | str | None) -> date:
-    if value is None:
-        return date.today()
-    if isinstance(value, date):
-        return value
-    if isinstance(value, str):
-        return date.fromisoformat(value)
-    raise TypeError(f"today 必须是 date / YYYY-MM-DD / None：{value!r}")
-
-
 def machine_cmd_verdict(cmd: Any) -> str | None:
     """判一条 run 命令能不能证明 machine 断言。
 
@@ -109,7 +99,7 @@ def check_task_contracts(
     as_if_version: int | None = None,
     root: str | Path | None = None,
     advisories: list[str] | None = None,
-    today: date | str | None = None,
+    today: date,
 ) -> None:
     """逐任务检查三个合同字段；结构缺字段由 drawing_schema 先报。
 
@@ -119,7 +109,7 @@ def check_task_contracts(
 
     ``root`` 是仓库根：``drawings/RUN-DEBT.json`` 只从它定位，不猜进程 cwd。
     ``advisories`` 收集豁免命中行的文本（由 CLI 打到 stdout，不是 finding）。
-    ``today`` 可注入固定日期，测试不依赖真实时钟。
+    ``today`` 由调用方注入，本次任务检查共用同一日期。
     """
     version = (
         as_if_version if as_if_version is not None else schema_version(block.get("schema"))
@@ -136,7 +126,7 @@ def check_task_contracts(
                 run_debt.malformed_message(path, message),
             )
         for item in run_debt.expired_for(
-            debt, block.get("drawing_id"), block.get("revision"), _today(today)
+            debt, block.get("drawing_id"), block.get("revision"), today
         ):
             add(
                 findings,
@@ -153,7 +143,7 @@ def check_task_contracts(
             block=block,
             debt=debt,
             advisories=advisories,
-            today=_today(today),
+            today=today,
         )
         _check_must_not(task, position, findings)
 
@@ -326,7 +316,7 @@ def _check_expected(
     block: Mapping[str, Any] | None = None,
     debt: run_debt.RunDebt | None = None,
     advisories: list[str] | None = None,
-    today: date | None = None,
+    today: date,
 ) -> None:
     path = f"/tasks/{position}/expected"
     value = task.get("expected")
@@ -376,7 +366,7 @@ def _check_expected(
                 findings,
                 debt=debt if debt is not None else run_debt.empty(),
                 advisories=advisories,
-                today=today if today is not None else date.today(),
+                today=today,
             )
         elif kind == "manual" and "run" in item:
             add(

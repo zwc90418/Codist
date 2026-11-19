@@ -20,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import prd, prd_schema
@@ -81,7 +82,7 @@ class CheckFileNegativeProbe(unittest.TestCase):
         return root, path
 
     def _check_file(self, root: Path, path: Path) -> list[dict[str, str]]:
-        return prd.check_file(path, stage="list", root=root)
+        return prd.check_file(path, stage="list", root=root, today=date(2026, 11, 19))
 
     def test_unauthorized_operator_signature_rejected(self) -> None:
         # 手写 operator、没有任何授权来源：这是 AC-133/c2 的复现形态。

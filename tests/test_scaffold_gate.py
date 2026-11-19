@@ -3,6 +3,7 @@
 import io
 import json
 import os
+from datetime import date
 from pathlib import Path
 from shutil import copytree
 import subprocess
@@ -297,7 +298,7 @@ class ScaffoldTest(unittest.TestCase):
             with self.subTest(ac86="补齐后注册成功"):
                 self.assertEqual(candidate["schema"], "codist/drawing@7")
                 path = change_support.write_candidate(root, candidate)
-                self.assertEqual(drawing.check_file(path, root=root), [])
+                self.assertEqual(drawing.check_file(path, root=root, today=date(2026, 11, 19)), [])
                 new_events = ledger.verified_events()[len(before):]
                 self.assertEqual([event["type"] for event in new_events], ["drawing.validated"])
                 validated = new_events[0]["payload"]
@@ -313,7 +314,7 @@ class ScaffoldTest(unittest.TestCase):
                 candidate["tasks"][1]["depends_on"] = []
                 change_support.resign(candidate)
                 path = change_support.write_candidate(rejected_root, candidate)
-                findings = drawing.check_file(path, root=rejected_root)
+                findings = drawing.check_file(path, root=rejected_root, today=date(2026, 11, 19))
                 self.assertEqual([(item["code"], item["path"]) for item in findings],
                                  [("E_ENTRY_UNREACHABLE", "/tasks/1/depends_on")], findings)
                 self.assertEqual(findings[0]["severity"], "block")

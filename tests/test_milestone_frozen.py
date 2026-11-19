@@ -13,6 +13,7 @@ import sys
 import tempfile
 import types
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -63,7 +64,7 @@ def prepare_root(root: Path) -> Path:
     """注册样例 PRD 与测试 ARCH，再写一份 rev1 的已签名最小图纸；返回图纸路径。"""
     (root / "prd").mkdir()
     (root / "prd" / "PRD-0001.md").write_text(sample_markdown(signed_sample()), encoding="utf-8")
-    assert prd.register_file(root / "prd" / "PRD-0001.md", root=root)["ok"]
+    assert prd.register_file(root / "prd" / "PRD-0001.md", root=root, today=date(2026, 11, 19))["ok"]
     arch_support.install(root)
     (root / "drawings").mkdir()
     path = root / "drawings" / "DRW-0001.md"
@@ -73,12 +74,12 @@ def prepare_root(root: Path) -> Path:
 
 def full_check(path: Path, root: Path) -> list[dict[str, str]]:
     with fake_checkers():
-        return drawing.check_file(path, root=root)
+        return drawing.check_file(path, root=root, today=date(2026, 11, 19))
 
 
 def list_check(path: Path, root: Path) -> list[dict[str, str]]:
     with fake_checkers():
-        return drawing.check_file(path, stage="list", root=root)
+        return drawing.check_file(path, stage="list", root=root, today=date(2026, 11, 19))
 
 
 def write_revision(path: Path, revision: int) -> None:

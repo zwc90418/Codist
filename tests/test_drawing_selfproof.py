@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import prd_revision
@@ -86,7 +87,7 @@ def fixture_codes(block: dict, plan: dict | None = None) -> list[str]:
             prd_revision.check_milestone(block, findings, root)
     else:
         run_attached_checks(block, findings, root=FIXTURES)
-        run_checks(block, PRD, findings)
+        run_checks(block, PRD, findings, today=date(2026, 11, 19))
     allowed = STRICT_CODES | MILESTONE_CODES
     return sorted(item["code"] for item in findings if item["code"] in allowed)
 
@@ -282,7 +283,7 @@ class ExecutabilityFixtureTest(unittest.TestCase):
         """证明判定接进了 ``validate_machine``，不是只存在于测试辅助函数里。"""
         block = strict_drawing()
         block["tasks"][0]["steps"][0]["run"]["cmd"] = "{python} -m unittest tests.test_unrelated"
-        findings = validate_machine(block, stage="list", prd_block=PRD, root=FIXTURES)
+        findings = validate_machine(block, stage="list", prd_block=PRD, root=FIXTURES, today=date(2026, 11, 19))
         self.assertIn("E_AC_NOT_EXECUTED", [item["code"] for item in findings])
 
     def test_prd_version_may_come_from_the_registry(self) -> None:

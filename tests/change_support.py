@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import copy
 import json
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -240,7 +241,7 @@ def resign(block: dict) -> dict:
 def register(root: Path, block: dict) -> dict:
     """真注册一个 revision；有 finding 直接炸掉，避免夹具悄悄带病。"""
     path = write_candidate(root, block)
-    findings = drawing.check_file(path, root=root)
+    findings = drawing.check_file(path, root=root, today=date(2026, 11, 19))
     assert findings == [], [f"{item['code']} {item['path']} {item['message']}" for item in findings]
     return block
 

@@ -1,9 +1,4 @@
-"""``drawings/RUN-DEBT.json``：枚举豁免、到期强制与 fail-closed 自校验。
-
-豁免只抑制 ``E_MACHINE_RUN_NOT_ASSERTING``，身份是
-``(drawing, rev, task, run, cmd)`` 逐字段全等；rev/cmd 漂移都不放行。
-``today`` 由调用方注入，测试不读真实时钟。
-"""
+"""RUN-DEBT 豁免、到期与失败关闭。"""
 
 from __future__ import annotations
 
@@ -12,11 +7,12 @@ import io
 import json
 import tempfile
 import unittest
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
 from codist import drawing, prd, run_debt
+from codist.drawing_checks import run_checks
 from codist.drawing_task import check_task_contracts
 
 from tests.drawing_support import drawing_markdown, minimal_drawing
@@ -68,19 +64,10 @@ def write_debt(root: Path, entries: list[dict], **top) -> Path:
 
 
 def prepare_prd(root: Path) -> None:
-    """``read_prd_block`` 在 PRD 不可读时会短路，advisory 就没机会跑。"""
     (root / "prd").mkdir(exist_ok=True)
     path = root / "prd" / "PRD-0001.md"
     path.write_text(sample_markdown(signed_sample()), encoding="utf-8")
-    assert prd.register_file(path, root=root)["ok"]
-
-
-def frozen_clock():
-    """CLI 路径没有 today 参数；测试把它固定在到期当天，避免墙钟翻转。"""
-    return mock.patch(
-        "codist.drawing_task.date",
-        mock.Mock(today=lambda: date(2026, 12, 31)),
-    )
+    assert prd.register_file(path, root=root, today=date(2026, 11, 19))["ok"]
 
 
 def run_check(
@@ -88,9 +75,7 @@ def run_check(
 ) -> tuple[list[dict[str, str]], list[str]]:
     findings: list[dict[str, str]] = []
     advisories: list[str] = []
-    check_task_contracts(
-        block, findings, root=root, advisories=advisories, today=today
-    )
+    check_task_contracts(block, findings, root=root, advisories=advisories, today=today)
     return findings, advisories
 
 
@@ -158,9 +143,7 @@ class ExpiryTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             write_debt(root, [item()])
-            findings, advisories = run_check(
-                debt_block(), root, today=date(2026, 12, 31)
-            )
+            findings, advisories = run_check(debt_block(), root, today=date(2026, 12, 31))
             self.assertEqual(codes(findings), [])
             self.assertEqual(len(advisories), 1)
 
@@ -168,9 +151,7 @@ class ExpiryTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             write_debt(root, [item()])
-            findings, _ = run_check(
-                debt_block(), root, today=date(2027, 1, 1)
-            )
+            findings, _ = run_check(debt_block(), root, today=date(2027, 1, 1))
             self.assertIn("E_RUN_DEBT_EXPIRED", codes(findings))
 
 
@@ -266,39 +247,54 @@ class MalformedTest(unittest.TestCase):
 
 
 class CliAdvisoryTest(unittest.TestCase):
-    def test_check_cli_prints_advisory_on_stdout(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_debt(root, [item()])
-            prepare_prd(root)
-            (root / "drawings").mkdir(exist_ok=True)
-            path = root / "drawings" / "DRW-0005.md"
-            path.write_text(drawing_markdown(debt_block()), encoding="utf-8")
-            out, err = io.StringIO(), io.StringIO()
-            with frozen_clock(), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-                drawing.main(
-                    ["check", str(path), "--stage", "list", "--root", str(root)]
-                )
-            self.assertIn(
-                "advisory: RUN-DEBT DRW-0005 rev5 T01/C-01:",
-                out.getvalue(),
-            )
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        write_debt(self.root, [item()])
+        prepare_prd(self.root)
+        self.path = self.root / "drawings" / "DRW-0005.md"
+        self.path.write_text(drawing_markdown(debt_block()), encoding="utf-8")
+
+    def test_equivalent_clocks_give_same_cli_debt_verdict(self) -> None:
+        instant = datetime.fromisoformat("2026-11-19T16:30:00Z")
+        due = date(2026, 11, 19)
+        argv = ["check", str(self.path), "--stage", "list", "--root", str(self.root)]
+        for deadline in (due, instant.astimezone().date()):
+            write_debt(self.root, [item()], due=deadline.isoformat())
+            expired = instant.astimezone().date() > deadline
+            for now in (None, "2026-11-19T16:30:00Z", "2026-11-20T00:30:00+08:00"):
+                out = io.StringIO()
+                with (self.subTest(now=now, due=deadline), contextlib.redirect_stdout(out),
+                      mock.patch("codist.drawing.clock.utc_now", return_value=instant) as read_clock):
+                    drawing.main(argv if now is None else [*argv, "--now", now])
+                    self.assertEqual(read_clock.call_count, int(now is None))
+                    self.assertEqual("E_RUN_DEBT_EXPIRED" in out.getvalue(), expired)
+                    self.assertEqual("advisory: RUN-DEBT DRW-0005 rev5 T01/C-01:" in out.getvalue(), not expired)
 
     def test_check_file_collects_advisory_without_finding(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_debt(root, [item()])
-            prepare_prd(root)
-            (root / "drawings").mkdir(exist_ok=True)
-            path = root / "drawings" / "DRW-0005.md"
-            path.write_text(drawing_markdown(debt_block()), encoding="utf-8")
-            advisories: list[str] = []
-            with frozen_clock():
-                findings = drawing.check_file(
-                    path, stage="list", root=root, advisories=advisories
-                )
-            self.assertEqual(len(advisories), 1)
-            self.assertNotIn(NEW_CODE, codes(findings))
+        advisories: list[str] = []
+        findings = drawing.check_file(self.path, stage="list", root=self.root,
+                                      advisories=advisories, today=date(2026, 12, 31))
+        self.assertEqual(len(advisories), 1)
+        self.assertNotIn(NEW_CODE, codes(findings))
+
+    def test_public_checks_reconcile_now_and_today(self) -> None:
+        now = "2026-11-19T16:30:00Z"
+        today = datetime.fromisoformat(now).astimezone().date()
+        prd_block, block = signed_sample(), debt_block()
+        for check, args, kwargs in (
+            (drawing.check_file, (self.path,), {"stage": "list"}),
+            (drawing.validate_machine, (block,), {"prd_block": prd_block}),
+            (run_checks, (block, prd_block, []), {}),
+        ):
+            with self.subTest(check=check.__name__):
+                conflict_args = (self.root / "absent.md",) if check is drawing.check_file else args
+                with self.assertRaisesRegex(ValueError, "today 与 now 的本地日历日不一致"):
+                    check(*conflict_args, **kwargs, root=self.root, now=now, today=today + timedelta(days=1))
+                advisories = []
+                check(*args, **kwargs, root=self.root, now=now, today=today, advisories=advisories)
+                self.assertEqual(len(advisories), 1)
 
 
 if __name__ == "__main__":  # pragma: no cover

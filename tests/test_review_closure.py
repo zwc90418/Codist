@@ -15,6 +15,7 @@ import json
 import shutil
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -164,7 +165,7 @@ class P2OpenBlocks(unittest.TestCase):
 
     def test_c3_closed_fixture_runs_its_evidence(self) -> None:
         """放行时下游执行器真的跑：closed 夹具的证据命令产出固定输出摘要。"""
-        data = closure._collect(CLOSED_ROOT.resolve(), "M6")
+        data = closure._collect(CLOSED_ROOT.resolve(), "M6", today=date(2026, 11, 19))
         self.assertEqual(data["gaps"], [])
         self.assertEqual(len(data["entries"]), 2)  # 1 任务证据 + 1 AC 证据
         self.assertTrue(all(entry["actual_exit"] == 0 for entry in data["entries"]))

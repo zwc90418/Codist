@@ -19,7 +19,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import arch_impact, drawing_parse, drawing_registry, impact_prd, prd_parse, prd_registry
+from . import arch_impact, clock, drawing_parse, drawing_registry, impact_prd, prd_parse, prd_registry
 from .arch_schema import content_digest as arch_content_digest
 from .arch_schema import parse as parse_arch
 from .canonical import prd_digest, prd_hash
@@ -428,7 +428,7 @@ def main(argv: list[str] | None = None) -> int:
 
     status = sub.add_parser("status", help="只读：当前对、等级、受影响集合、通道、hold")
     status.add_argument("--root", default=".")
-    status.add_argument("--now", default=None, type=arch_impact.clock_arg)
+    status.add_argument("--now", type=arch_impact.clock_arg, help="判定时钟（带时区 ISO-8601），日期口径为本地日历日")
     status.add_argument("--json", action="store_true")
 
     diff = sub.add_parser("diff", help="两版 ARCH 的确定性 diff")
@@ -463,7 +463,7 @@ def main(argv: list[str] | None = None) -> int:
 
     check_parser = sub.add_parser("check", help="校验当前对的影响面记录")
     check_parser.add_argument("--root", default=".")
-    check_parser.add_argument("--now", default=None, type=arch_impact.clock_arg)
+    check_parser.add_argument("--now", type=arch_impact.clock_arg, help="判定时钟（带时区 ISO-8601），日期口径为本地日历日")
     check_parser.add_argument("--json", action="store_true")
 
     candidates = sub.add_parser(
@@ -500,8 +500,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2 if problems else 0
 
     if args.command == "status":
-        now = args.now if args.now is not None else arch_impact.now_iso()
-        document = arch_impact.status(root, now=now)
+        document = arch_impact.status(root, now=arch_impact.now_iso(args.now or clock.utc_now()))
         if args.json:
             print(json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True))
             return 0
@@ -538,8 +537,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "check":
-        now = args.now if args.now is not None else arch_impact.now_iso()
-        document, findings = check(root, now=now)
+        document, findings = check(root, now=arch_impact.now_iso(args.now or clock.utc_now()))
         if args.json:
             print(json.dumps(findings, ensure_ascii=False, indent=2))
         else:

@@ -15,6 +15,7 @@ import io
 import json
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import drawing, prd
@@ -48,7 +49,7 @@ def fixture(name: str) -> dict:
 
 def findings_of(block: dict) -> list[dict[str, str]]:
     findings: list[dict[str, str]] = []
-    run_checks(block, PRD, findings)
+    run_checks(block, PRD, findings, today=date(2026, 11, 19))
     return findings
 
 
@@ -476,7 +477,7 @@ class FullStageCliTest(unittest.TestCase):
             json.dumps({"milestones": [{"id": "M1", "after": []}]}, ensure_ascii=False),
             encoding="utf-8",
         )
-        result = prd.register_file(root / "prd" / "PRD-0001.md", root=root)
+        result = prd.register_file(root / "prd" / "PRD-0001.md", root=root, today=date(2026, 11, 19))
         self.assertTrue(result["ok"], result.get("findings"))
         write_review_record(root, self.prd_block)
         arch_support.install(root)

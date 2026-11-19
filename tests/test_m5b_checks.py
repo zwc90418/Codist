@@ -17,6 +17,7 @@ import re
 import subprocess
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import arch_schema, declarations, drawing
@@ -114,6 +115,7 @@ def _validate_at7(block: dict) -> list[dict[str, str]]:
             prd_block=sample_block(),
             ledger_events=events,
             root=root,
+            today=date(2026, 11, 19),
         )
 
 
@@ -183,7 +185,7 @@ def _clean_at7_root():
         (root / "prd").mkdir()
         prd_path = root / "prd" / "PRD-0001.md"
         prd_path.write_text(sample_markdown(signed_sample()), encoding="utf-8")
-        assert prd.register_file(prd_path, root=root)["ok"]
+        assert prd.register_file(prd_path, root=root, today=date(2026, 11, 19))["ok"]
         write_review_record(root, signed_sample())
         arch_support.install(root)
         (root / "docs").mkdir()
@@ -224,7 +226,7 @@ def _full_at7_with_test_ref(ref: str) -> list[dict[str, str]]:
             {"path": "tests/test_demo.py", "reason": "本任务的测试文件"}
         ]
         _rewrite_at7(root, path, block)
-        return drawing.check_file(path, stage="full", root=root)
+        return drawing.check_file(path, stage="full", root=root, today=date(2026, 11, 19))
 
 
 def _at7_block_of(path: Path) -> dict:
@@ -270,7 +272,7 @@ class StepIntent(unittest.TestCase):
         临时 root 真实注册 PRD 与 ARCH。断言 **0 block**；warning 逐条列出。
         """
         with _clean_at7_root() as (root, path):
-            findings = drawing.check_file(path, stage="full", root=root)
+            findings = drawing.check_file(path, stage="full", root=root, today=date(2026, 11, 19))
         blocks = [item for item in findings if item["severity"] == "block"]
         self.assertEqual(blocks, [], blocks)
         warns = [item for item in findings if item["severity"] != "block"]
@@ -295,7 +297,7 @@ class StepIntent(unittest.TestCase):
             _rewrite_at7(root, path, block)
             direct: list[dict[str, str]] = []
             check_steps(block, direct, version=7)
-            findings = drawing.check_file(path, stage="full", root=root)
+            findings = drawing.check_file(path, stage="full", root=root, today=date(2026, 11, 19))
         self.assertIn("/tasks/0/steps/0/expect", _paths(direct, "E_STEP_INTENT"))
         self.assertIn("/tasks/0/steps/0/expect", _paths(findings, "E_STEP_INTENT"))
         # 反引号里含可观察 token（路径/退出码）时同一位置通过。
@@ -303,7 +305,7 @@ class StepIntent(unittest.TestCase):
             block = _at7_block_of(path)
             block["tasks"][0]["steps"][0]["expect"] = "`tests/test_demo.py` 退出 0"
             _rewrite_at7(root, path, block)
-            findings = drawing.check_file(path, stage="full", root=root)
+            findings = drawing.check_file(path, stage="full", root=root, today=date(2026, 11, 19))
         self.assertNotIn("E_STEP_INTENT", codes_of(findings))
 
     def test_red_zero_exit_reports_step_intent(self) -> None:
@@ -322,7 +324,7 @@ class StepIntent(unittest.TestCase):
             _rewrite_at7(root, path, block)
             direct: list[dict[str, str]] = []
             check_steps(block, direct, version=7)
-            findings = drawing.check_file(path, stage="full", root=root)
+            findings = drawing.check_file(path, stage="full", root=root, today=date(2026, 11, 19))
         for label, group in (("direct", direct), ("full", findings)):
             with self.subTest(entry=label):
                 self.assertIn(
@@ -337,7 +339,7 @@ class StepIntent(unittest.TestCase):
             block = _at7_block_of(path)
             block["tasks"][0]["steps"][0]["expect"] = "maybe"
             _rewrite_at7(root, path, block)
-            findings = drawing.check_file(path, stage="full", root=root)
+            findings = drawing.check_file(path, stage="full", root=root, today=date(2026, 11, 19))
         self.assertIn("/tasks/0/steps/0/expect", _paths(findings, "E_STEP_INTENT"))
         self.assertTrue(
             any(item["severity"] == "block" for item in findings),
@@ -361,7 +363,7 @@ class StepIntent(unittest.TestCase):
             )
             step["run"]["expect_exit"] = 2
             _rewrite_at7(root, path, block)
-            findings = drawing.check_file(path, stage="full", root=root)
+            findings = drawing.check_file(path, stage="full", root=root, today=date(2026, 11, 19))
             self.assertIn("/tasks/0/steps/1/expect", _paths(findings, "E_STEP_INTENT"))
             self.assertTrue(
                 any(item["severity"] == "block" for item in findings),
@@ -370,7 +372,7 @@ class StepIntent(unittest.TestCase):
             # 同一块改成真的走到入口的命令后，同一条边不再被拒。
             step["run"]["cmd"] = "{python} -m codist.demo run --bad"
             _rewrite_at7(root, path, block)
-            findings = drawing.check_file(path, stage="full", root=root)
+            findings = drawing.check_file(path, stage="full", root=root, today=date(2026, 11, 19))
         self.assertNotIn("E_STEP_INTENT", codes_of(findings))
 
     def test_red_without_real_edge_rejected(self) -> None:
@@ -778,7 +780,7 @@ class DeliverableIndex(unittest.TestCase):
             deliverable.pop("infrastructure", None)
             deliverable["produces"] = [{"kind": "test", "ref": None}]
             _rewrite_at7(root, path, block)
-            findings = drawing.check_file(path, stage="full", root=root)
+            findings = drawing.check_file(path, stage="full", root=root, today=date(2026, 11, 19))
         self.assertIn("E_DELIVERABLE_INDEX", codes_of(findings))
 
     def test_test_ref_through_directory_link_rejected(self) -> None:
@@ -854,7 +856,7 @@ class DeliverableIndex(unittest.TestCase):
                 {"path": ref, "reason": "声明创建（链接指向 src/）"}
             ]
             _rewrite_at7(root, path, block)
-            findings = drawing.check_file(path, stage="full", root=root)
+            findings = drawing.check_file(path, stage="full", root=root, today=date(2026, 11, 19))
         self.assertIn("E_DELIVERABLE_INDEX", codes_of(findings))
 
     def test_test_ref_with_tests_root_link_rejected(self) -> None:
@@ -924,10 +926,10 @@ class DeliverableIndex(unittest.TestCase):
                 {"path": ref, "reason": "声明创建（tests 根链接指向 src/）"}
             ]
             _rewrite_at7(root, path, block)
-            findings = drawing.check_file(path, stage="full", root=root)
+            findings = drawing.check_file(path, stage="full", root=root, today=date(2026, 11, 19))
             self.assertIn("E_DELIVERABLE_INDEX", codes_of(findings))
             (source / "test_future.py").write_text("VALUE = 1\n", encoding="utf-8")
-            findings = drawing.check_file(path, stage="full", root=root)
+            findings = drawing.check_file(path, stage="full", root=root, today=date(2026, 11, 19))
         self.assertIn("E_DELIVERABLE_INDEX", codes_of(findings))
 
     def test_test_ref_with_parent_segment_rejected(self) -> None:
@@ -1624,7 +1626,8 @@ class Legacy(unittest.TestCase):
         block = minimal_drawing(schema="codist/drawing@6")
         block["tasks"][0]["steps"][0]["do"] = "这一步做什么"
         findings = drawing.validate_machine(
-            block, stage="list", prd_block=sample_block()
+            block, stage="list", prd_block=sample_block(),
+            today=date(2026, 11, 19),
         )
         self.assertIn(
             "/tasks/0/steps/0/do", _paths(findings, "E_FIELD_UNKNOWN")
@@ -1635,7 +1638,8 @@ class Legacy(unittest.TestCase):
         block["tasks"][0]["steps"][0]["intent"] = "yellow"
         block["tasks"][0]["steps"][0]["expect"] = "随便写"
         findings = drawing.validate_machine(
-            block, stage="list", prd_block=sample_block()
+            block, stage="list", prd_block=sample_block(),
+            today=date(2026, 11, 19),
         )
         self.assertNotIn("E_STEP_INTENT", codes_of(findings))
 

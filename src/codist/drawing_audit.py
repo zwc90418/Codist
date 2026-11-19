@@ -27,6 +27,7 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
@@ -81,6 +82,7 @@ def audit_block(
     block: Mapping[str, Any],
     prd_block: Any = None,
     *,
+    today: date,
     findings: list[dict[str, str]] | None = None,
     prd_versions: Iterable[int] | None = None,
     referenced: Mapping[str, dict] | None = None,
@@ -96,15 +98,9 @@ def audit_block(
 ) -> list[dict[str, str]]:
     """按体检规则版本（``audit_version``）跑语义检查；不写盘、不判注册态、不改块。
 
-    结构错短路（与 ``validate_machine`` 同一口径）：图本身残缺时后面的语义检查
-    只会在错数据上产生噪音。传入 ``findings`` 时结果同时追加进去，便于与其他
-    检查合并。``prd_versions`` 是 PRD 已登记版本集合（判 ``prd_registered(PRD,N)``
-    是否真实，缺了会把历史版本误报成不真实）。``resolve_target`` 由
-    :func:`codist.drawing.test_target_resolver` 提供（discover 覆盖判定要真实来源
-    文件）；不传时 discover 覆盖一律不认。
-
-    **预期检查器缺失直接报错**（不静默跳过）：体检少跑一个检查器却给出一份干净
-    报告，比拒绝更糟（codex round8b P1）。
+    结构错误短路，缺检查器时报错。传入 ``findings`` 时将结果追加进去。
+    ``prd_versions`` 提供已登记版本，``resolve_target`` 提供 discover 覆盖的文件证据，
+    ``today`` 用于 RUN-DEBT 到期判定。
     """
     result: list[dict[str, str]] = []
     version = audit_version(block)
@@ -135,6 +131,7 @@ def audit_block(
             as_if_version=version,
             resolve_target=resolve_target,
             root=root,
+            today=today,
         )
         check_prd_consistency(
             block,
@@ -167,7 +164,7 @@ def _display_path(path: Path, root: str | Path) -> str:
         return path.as_posix()
 
 
-def audit_drawing(root: str | Path, target: str, *, strict: bool = True) -> dict[str, Any]:
+def audit_drawing(root: str | Path, target: str, *, today: date, strict: bool = True) -> dict[str, Any]:
     """读一份已注册图纸并出体检单。
 
     ``target`` 可以是 ``DRW-0001``，也可以是 ``drawings/DRW-0001.md`` 或任意路径。
@@ -195,6 +192,7 @@ def audit_drawing(root: str | Path, target: str, *, strict: bool = True) -> dict
     findings = list(prd_findings) + audit_block(
         block,
         prd_block,
+        today=today,
         prd_versions=prd_versions,
         referenced=load_referenced_drawings(block, root, events),
         registry_entries=load_registry(root),

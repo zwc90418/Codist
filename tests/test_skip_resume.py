@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import drawing
@@ -186,7 +187,7 @@ class SkippedDependencyTest(unittest.TestCase):
         self._tmp.cleanup()
 
     def check(self) -> list[dict[str, str]]:
-        return drawing.check_file(self.path, root=self.root)
+        return drawing.check_file(self.path, root=self.root, today=date(2026, 11, 19))
 
     def test_deferred_dependency_is_refused(self) -> None:
         support.mark_skipped(self.root, "DRW-9002", "T01", kind="deferred")

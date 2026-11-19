@@ -7,6 +7,7 @@ import io
 import json
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
@@ -272,24 +273,19 @@ class ClockInjectionTest(unittest.TestCase):
         self.assertIn("E_USAGE", error.getvalue())
         self.assertFalse((self.root / arch_impact.GRANT_DIR).exists())
 
-    def test_check_and_confirm_take_the_default_clock_once(self) -> None:
+    def test_check_and_confirm_share_local_date_for_explicit_and_default_clock(self) -> None:
         support.write_grant(self.root, milestones=["M4"])
-        with mock.patch.object(arch_impact, "now_iso", return_value=NOW) as clock:
-            with mock.patch.object(closure, "_collect",
-                                   lambda *_a, **_k: _closure_data()), \
-                    contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(
-                    closure.main(["check", "--milestone", "M4", "--root",
-                                  str(self.root)]), 0)
-            self.assertEqual(clock.call_count, 1)
-        with mock.patch.object(arch_impact, "now_iso", return_value=NOW) as clock:
-            with mock.patch.object(closure, "_collect",
-                                   lambda *_a, **_k: _closure_data()), \
-                    contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(
-                    closure.main(["confirm", "--milestone", "M4", "--root",
-                                  str(self.root)]), 0)
-            self.assertEqual(clock.call_count, 1)
+        instant = datetime.fromisoformat("2026-11-19T16:30:00Z")
+        for command in ("check", "confirm"):
+            for now in (None, "2026-11-19T16:30:00Z", "2026-11-20T00:30:00+08:00"):
+                argv = [command, "--milestone", "M4", "--root", str(self.root)]
+                with (self.subTest(command=command, now=now), contextlib.redirect_stdout(io.StringIO()),
+                      mock.patch.object(closure, "clock") as read_clock,
+                      mock.patch.object(closure, "_collect", return_value=_closure_data()) as collect):
+                    read_clock.utc_now.return_value = instant
+                    self.assertEqual(closure.main(argv if now is None else [*argv, "--now", now]), 0)
+                    self.assertEqual(read_clock.utc_now.call_count, int(now is None))
+                    collect.assert_called_once_with(self.root, "M4", today=instant.astimezone().date())
 
     def test_confirm_blocks_before_collecting_evidence_when_expired(self) -> None:
         support.write_grant(self.root, milestones=["M4"])
@@ -303,11 +299,12 @@ class ClockInjectionTest(unittest.TestCase):
     def test_impact_status_uses_the_default_clock(self) -> None:
         support.write_grant(self.root, milestones=["M4"])
         output = io.StringIO()
-        with mock.patch.object(arch_impact, "now_iso", return_value=NOW) as clock:
+        with mock.patch.object(impact, "clock") as read_clock:
+            read_clock.utc_now.return_value = datetime.fromisoformat(NOW)
             with contextlib.redirect_stdout(output):
                 self.assertEqual(
                     impact.main(["status", "--root", str(self.root), "--json"]), 0)
-            self.assertEqual(clock.call_count, 1)
+            self.assertEqual(read_clock.utc_now.call_count, 1)
         document = json.loads(output.getvalue())
         self.assertEqual([item["grant_id"] for item in document["grants"]], ["G-0001"])
         self.assertTrue(next(item for item in document["channels"]
@@ -315,25 +312,28 @@ class ClockInjectionTest(unittest.TestCase):
 
     def test_impact_check_uses_default_and_explicit_clock(self) -> None:
         support.write_grant(self.root, milestones=["M4"])
-        with mock.patch.object(arch_impact, "now_iso", return_value=NOW) as clock:
+        with mock.patch.object(impact, "clock") as read_clock:
+            read_clock.utc_now.return_value = datetime.fromisoformat(NOW)
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(
                     impact.main(["check", "--root", str(self.root), "--json"]), 0)
-            self.assertEqual(clock.call_count, 1)
+            self.assertEqual(read_clock.utc_now.call_count, 1)
         # 显式有效时钟：不读系统时钟，授权仍可用。
-        with mock.patch.object(arch_impact, "now_iso", return_value=EXPIRED) as clock:
+        with mock.patch.object(impact, "clock") as read_clock:
+            read_clock.utc_now.return_value = datetime.fromisoformat(EXPIRED)
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(
                     impact.main(["check", "--root", str(self.root), "--now", NOW,
                                  "--json"]), 0)
-            self.assertEqual(clock.call_count, 0)
+            self.assertEqual(read_clock.utc_now.call_count, 0)
         # 显式过期时钟：不读系统时钟，授权按过期处理。
         output = io.StringIO()
-        with mock.patch.object(arch_impact, "now_iso", return_value=NOW) as clock:
+        with mock.patch.object(impact, "clock") as read_clock:
+            read_clock.utc_now.return_value = datetime.fromisoformat(NOW)
             with contextlib.redirect_stdout(output):
                 code = impact.main(["check", "--root", str(self.root),
                                     "--now", EXPIRED, "--json"])
-            self.assertEqual(clock.call_count, 0)
+            self.assertEqual(read_clock.utc_now.call_count, 0)
         self.assertEqual(code, 2)
         self.assertIn("E_IMPACT_GRANT_EXPIRED",
                       {item["code"] for item in json.loads(output.getvalue())})
@@ -403,16 +403,18 @@ class DrawingClockInjectionTest(unittest.TestCase):
                 self.assertIn("E_IMPACT_GRANT_EXPIRED", codes)
 
     def test_default_clock_is_taken_once_and_explicit_now_skips_it(self) -> None:
-        with mock.patch.object(drawing, "now_iso", return_value=NOW) as clock:
+        with mock.patch.object(drawing, "clock") as read_clock:
+            read_clock.utc_now.return_value = datetime.fromisoformat(NOW)
             self.cli_codes("list", NOW)  # 显式 --now：不读系统时钟
-            self.assertEqual(clock.call_count, 0)
+            self.assertEqual(read_clock.utc_now.call_count, 0)
         output = io.StringIO()
-        with mock.patch.object(drawing, "now_iso", return_value=NOW) as clock:
+        with mock.patch.object(drawing, "clock") as read_clock:
+            read_clock.utc_now.return_value = datetime.fromisoformat(NOW)
             with contextlib.redirect_stdout(output), \
                     contextlib.redirect_stderr(io.StringIO()):
                 drawing.main(["check", str(self.path), "--stage", "list",
                               "--root", str(self.root), "--json"])
-            self.assertEqual(clock.call_count, 1)
+            self.assertEqual(read_clock.utc_now.call_count, 1)
 
     def test_invalid_now_is_a_usage_error(self) -> None:
         error = io.StringIO()

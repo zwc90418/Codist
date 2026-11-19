@@ -19,11 +19,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from . import (
-    arch_impact, checklist, closure_model, ledger_core, ledger_codes, ledger_store, ownership,
+    arch_impact, checklist, clock, closure_model, ledger_core, ledger_codes, ledger_store, ownership,
     plan_model, prd_consistency, review_debt,
 )
 from .canonical import sha256_hex
@@ -161,7 +162,7 @@ def _scope(plan: Mapping[str, Any], milestone: str) -> list[str]:
 def _l1_inputs(
     root: Path, milestone: str, prd: Mapping[str, Any],
     blocks: Sequence[Mapping[str, Any]], deferred: Mapping[str, Any],
-    req_ids: Sequence[str],
+    req_ids: Sequence[str], *, today: date,
 ) -> dict[str, Any]:
     tasks: list[dict[str, Any]] = []
     for block in blocks:
@@ -225,7 +226,7 @@ def _l1_inputs(
                 if isinstance(case, Mapping)
             ]
         elif item["kind"] == "manual":
-            item["manual_status"] = checklist.manual_status(root, ac_id, milestone)
+            item["manual_status"] = checklist.manual_status(root, ac_id, milestone, today=today)
         elif item["kind"] == "file":
             item.update({"path": verify.get("path"), "contains": verify.get("contains")})
         acs.append(item)
@@ -801,7 +802,7 @@ def _run_evidence(inputs: Mapping[str, Any], root: Path) -> dict[str, dict[str, 
     return results
 
 
-def _collect(root: Path, milestone: str, *, strict: bool = True) -> dict[str, Any]:
+def _collect(root: Path, milestone: str, *, today: date, strict: bool = True) -> dict[str, Any]:
     plan = _load_plan(root)
     prd = _load_prd(root)
     blocks = _load_blocks(root)
@@ -819,7 +820,7 @@ def _collect(root: Path, milestone: str, *, strict: bool = True) -> dict[str, An
     l0 = closure_model.l0_closure(
         {"milestone": milestone, "requirement_milestone": plan["requirement_milestone"]},
         prd, blocks, deferred)
-    inputs = _l1_inputs(root, milestone, prd, blocks, deferred, req_ids)
+    inputs = _l1_inputs(root, milestone, prd, blocks, deferred, req_ids, today=today)
     results = _run_evidence(inputs, root)
     findings = l0 + closure_model.unreachable_ac_gaps(unreachable) + \
         closure_model.l1_closure(inputs, results)
@@ -999,13 +1000,12 @@ def _review_debt_gate(root: Path, *, now: str | None = None) -> int | None:
 
 
 
-def check(milestone: str, root: Path, as_json: bool = False,
-          now: str | None = None) -> int:
+def check(milestone: str, root: Path, as_json: bool = False, *, now: str) -> int:
     root = Path(root).resolve()
     blocked = _review_debt_gate(root, now=now)
     if blocked is not None:
         return blocked
-    data = _collect(root, milestone)
+    data = _collect(root, milestone, today=datetime.fromisoformat(now).astimezone().date())
     # REQ-98 的「里程碑收口」阻塞点与 confirm 同源：check 也必须在报告里看到
     # 影响面 hold；hold 只作为缺口出现，不进入证据摘要（check 与 confirm 的
     # evidence_digest 仍按同一条口径计算）。
@@ -1088,8 +1088,7 @@ def _hold_gap_rows(findings: Sequence[Mapping[str, str]]) -> list[dict[str, Any]
     ]
 
 
-def confirm(milestone: str, root: Path, as_json: bool = False,
-            now: str | None = None) -> int:
+def confirm(milestone: str, root: Path, as_json: bool = False, *, now: str) -> int:
     """收口：证据不变时幂等；证据变了就**追加**一条新 ``milestone.closed``。
 
     ``milestone.closed`` 是 append-only 历史：同一里程碑可以有多条，``check`` 只拿
@@ -1105,7 +1104,7 @@ def confirm(milestone: str, root: Path, as_json: bool = False,
         for item in hold:
             print(f"{item['code']} {item['path']}: {item['message']}", file=sys.stderr)
         return 2
-    data = _collect(root, milestone)
+    data = _collect(root, milestone, today=datetime.fromisoformat(now).astimezone().date())
     digest, event = data["digest"], data["event"]
     if data["gaps"]:
         _report(data, "confirm", as_json)
@@ -1154,7 +1153,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         command.add_argument("--root", default=".")
         command.add_argument(
             "--now", default=None, type=arch_impact.clock_arg,
-            help="判定时钟（带时区 ISO-8601）；缺省取系统时钟",
+            help="判定时钟（带时区 ISO-8601），缺省取系统时钟，日期口径为本地日历日",
         )
         command.add_argument("--json", action="store_true")
     try:
@@ -1169,7 +1168,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("closure nested guard：证据复跑不递归收口")
         return 0
     # 时钟只在判定入口取一次；domain 不读系统时钟。非法 --now 已在 argparse 里退 3。
-    now = args.now if args.now is not None else arch_impact.now_iso()
+    now = arch_impact.now_iso(args.now or clock.utc_now())
     try:
         if args.command == "check":
             return check(args.milestone, Path(args.root), args.json, now=now)

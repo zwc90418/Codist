@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import copy
 import json
+from datetime import date
 import unittest
 
 from codist.drawing import test_target_resolver
@@ -49,13 +50,14 @@ def codes_of(
         strict_prd_block() if prd_block is None else prd_block,
         findings,
         resolve_target=resolver,
+        today=date(2026, 11, 19),
     )
     return sorted(item["code"] for item in findings if item["code"] in TRACE_CODES)
 
 
 def messages_of(block: dict) -> list[str]:
     findings: list[dict[str, str]] = []
-    run_checks(block, strict_prd_block(), findings)
+    run_checks(block, strict_prd_block(), findings, today=date(2026, 11, 19))
     return [item["message"] for item in findings if item["code"] == "E_AC_NOT_EXECUTED"]
 
 

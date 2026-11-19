@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import unittest
+from datetime import date
 
 from codist import drawing
 from codist.drawing_codes import DRAWING_CODES
@@ -26,6 +27,7 @@ def _validate(block: dict, *, stage: str = "list", entries=None, **kwargs):
         prd_block=sample_block(),
         registry_entries=entries,
         **kwargs,
+        today=date(2026, 11, 19),
     )
 
 

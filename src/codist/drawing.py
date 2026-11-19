@@ -20,10 +20,12 @@ import re
 import sys
 from contextlib import nullcontext
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
-from .arch_impact import clock_arg, now_iso
+from . import clock
+from .arch_impact import clock_arg, now_iso, verdict_day
 from .canonical import sha256_hex
 from .declarations import register_check
 from .drawing_checks import reopen_state, run_checks
@@ -670,25 +672,20 @@ def validate_machine(
     strict: bool = True,
     advisories: list[str] | None = None,
     now: str | None = None,
+    today: date | None = None,
 ) -> list[dict[str, str]]:
     """校验机器块。
 
-    参数语义：
-
+    RUN-DEBT 日期由 ``now`` 或 ``today`` 提供。
     - ``registry_entries``：``drawings/REGISTRY.json`` 的条目；``None`` 表示跳过
       版本核对（表驱动测试用），空列表表示“还没有任何图纸”。
-    - ``prd_block``：PRD 机器块，用于追溯 id 与重算 ``prd_hash``。
-    - ``ledger_events`` / ``artifact_dir``：账本事件与 ``prd/`` 产物目录；
-      ``None`` 跳过对应一侧。``prd_registry_entries`` 是 ``prd/REGISTRY.json``。
-    - ``referenced_drawings``：``@4`` 引用形式指向的被引用图内容（
-      ``load_referenced_drawings`` 的返回值）；``None`` 表示没有可读引用数据，
-      引用侧判据照实报未知。
+    - ``ledger_events`` / ``artifact_dir``：传 ``None`` 跳过对应一侧的核对。
+    - ``referenced_drawings``：``@4`` 被引用图内容，传 ``None`` 则引用侧报未知。
     - ``missing_checkers``：传入列表时收集未就位的检查器，供注册门禁判定六项。
     - ``root``：项目根；检查器统一按它定位，不看进程 cwd（F6）。
-    - ``strict``：REQ-64 的严格门。默认开；同一份 PRD 里不可达的 AC 在注册侧只报
-      warning，在出图这里必须 block 并点名 AC。关掉只用于证明这个开关有真实消费者
-      （``tests/test_strict_gate.py`` 用同一份输入跑两次做对照）。
+    - ``strict``：REQ-64 的严格门。默认开，阻断并点名 PRD 里不可达的 AC。
     """
+    today = verdict_day(now, today)
     if stage not in {"list", "full"}:
         raise ValueError(f"未知阶段：{stage}")
 
@@ -722,7 +719,7 @@ def validate_machine(
         resolve_target=test_target_resolver(root),
         root=root,
         advisories=advisories,
-        now=now,
+        now=now, today=today,
     )
     if strict:
         findings.extend(_unreachable_ac_findings(block, prd_block, root))
@@ -897,14 +894,10 @@ def check_file(
     strict: bool = True,
     advisories: list[str] | None = None,
     now: str | None = None,
+    today: date | None = None,
 ) -> list[dict[str, str]]:
-    """读一份图纸并校验；full 通过后在写者锁内落事件、产物与 registry。
-
-    ``strict`` 直接传给 :func:`validate_machine`（REQ-64 的严格门，默认开）。
-    ``advisories`` 收集 RUN-DEBT 豁免提示行（stdout 提示，不是 finding）。
-    ``now`` 是判定入口注入的时钟（``drawing check --now``；CLI 缺省取系统时钟），
-    沿 ``validate_machine → run_checks → check_impact_gate → check_hold`` 传下去。
-    """
+    """校验图纸，full 通过后持锁落盘。判定日期取 ``now`` 的本地日历日或单独给定的 ``today``。"""
+    today = verdict_day(now, today)
     block, parse_findings = read_document(path)
     if block is None or parse_findings:
         return parse_findings
@@ -931,7 +924,7 @@ def check_file(
             root=root,
             strict=strict,
             advisories=advisories,
-            now=now,
+            now=now, today=today,
         )
 
     prd_block, prd_findings = read_prd_block(root, block)
@@ -966,7 +959,7 @@ def check_file(
             root=root,
             strict=strict,
             advisories=advisories,
-            now=now,
+            now=now, today=today,
         )
         findings = prd_findings + findings
         # 差集门只对“新 revision”判：同一 (id, rev, hash) 的重复校验是幂等重放，
@@ -1257,7 +1250,7 @@ def _full_findings(
     root: str | Path,
     events: Iterable[dict[str, Any]],
     *,
-    require_checks: bool = False,
+    today: date,
     strict: bool = True,
 ) -> list[dict[str, str]]:
     """与 ``check_file`` 的 full 分支同一套校验（不含收口/冻结与提交）。"""
@@ -1281,6 +1274,7 @@ def _full_findings(
         missing_checkers=missing,
         root=root,
         strict=strict,
+        today=today,
     )
     findings = prd_findings + findings
     register_check(
@@ -1288,7 +1282,7 @@ def _full_findings(
         events=events,
         entries=entries,
         missing=missing,
-        require_checks=require_checks,
+        require_checks=False,
         findings=findings,
     )
     return findings
@@ -1305,6 +1299,7 @@ def amend_findings(
     of: Any,
     root: str | Path,
     events: Iterable[dict[str, Any]],
+    today: date,
     strict: bool = True,
 ) -> tuple[list[dict[str, str]], dict[str, Any] | None]:
     """``amend`` 的差集门 + 完整 full 校验；返回 ``(findings, 范围记录)``。
@@ -1361,9 +1356,7 @@ def amend_findings(
         if not record["added_refs"] and not record["removed_refs"]:
             add(findings, "E_SCOPE_FROZEN", "/scope",
                 "--reason scope 必须真的增删 scope；只是修描述请用 --reason repair")
-    findings.extend(
-        _full_findings(block, root, events, strict=strict)
-    )
+    findings.extend(_full_findings(block, root, events, strict=strict, today=today))
     # repair 只写 reason；范围记录是 scope 变更的审计载体（REQ-35/38）。
     return findings, (record if reason == "scope" else None)
 
@@ -1373,6 +1366,7 @@ def amend_file(
     *,
     reason: str,
     of: Any,
+    today: date,
     root: str | Path = ".",
     strict: bool = True,
 ) -> list[dict[str, str]]:
@@ -1390,7 +1384,7 @@ def amend_file(
     with ledger.locked():
         events = ledger.verified_events()
         findings, record = amend_findings(
-            block, reason=reason, of=of, root=root, events=events, strict=strict
+            block, reason=reason, of=of, root=root, events=events, strict=strict, today=today
         )
         if is_blocking(findings):
             return findings
@@ -1840,7 +1834,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     check.add_argument("--root", default=".", help="项目根目录（registry / 产物相对它定位）")
     check.add_argument(
         "--now", default=None, type=clock_arg,
-        help="判定时钟（带时区 ISO-8601）；缺省取系统时钟",
+        help="判定时钟（带时区 ISO-8601），缺省取系统时钟，日期口径为本地日历日",
     )
     check.add_argument(
         "--strict",
@@ -1937,7 +1931,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         from .drawing_audit import audit_drawing, audit_exit_code, print_report
 
         try:
-            report = audit_drawing(args.root, args.target, strict=args.strict)
+            report = audit_drawing(
+                args.root, args.target, strict=args.strict, today=clock.utc_now().astimezone().date()
+            )
         except OSError as exc:
             print(f"E_INPUT: {exc}", file=sys.stderr)
             return 3
@@ -2010,6 +2006,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 of=args.of,
                 root=args.root,
                 strict=args.strict,
+                today=clock.utc_now().astimezone().date(),
             )
         except LedgerBusy as exc:
             print(f"{exc.code}: {exc.detail}", file=sys.stderr)
@@ -2031,8 +2028,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         findings = check_file(
             args.file, stage=args.stage, root=args.root,
             require_checks=args.require_checks, strict=args.strict,
-            advisories=advisories,
-            now=args.now if args.now is not None else now_iso(),
+            advisories=advisories, now=now_iso(args.now or clock.utc_now()),
         )
     except LedgerBusy as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
@@ -2048,8 +2044,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 3
 
     _print_findings(findings, args.as_json)
-    # 豁免提示不进 findings、不改退出码；--json 时走 stderr，别把 stdout 的
-    # JSON 数组弄坏。
+    # 豁免提示不进 findings，--json 时走 stderr，保持 stdout 为 JSON 数组。
     for line in advisories:
         print(line, file=sys.stderr if args.as_json else sys.stdout)
     return 2 if is_blocking(findings) else 0

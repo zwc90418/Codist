@@ -1,30 +1,16 @@
 """影响面 `codist/impact@1`、四个阻塞点的 hold 判定与四条解除通道（REQ-97 / REQ-98）。
 
-三件事在同一个模块里，因为它们共用同一份判据（"当前 (prd_rev, arch_rev) 这一对的影响面"）：
-
-1. **记录**（:func:`validate_record` / :func:`latest_record`）：绑定一对 ``(prd_rev, arch_rev)``，
-   同一对**取 ``revision`` 最大的一条生效、不叠加**；重复 ``revision`` 直接拒；
-   **缺记录按 major**（fail-closed）；等级闭集 ``none|minor|major``。
-2. **确定性 diff 与候选集**（:func:`diff_blocks` / :func:`candidate_set`）：模块增删、换层、
-   组件变化、驱动/选型变化，以及"被删/换层模块被哪些已注册图引用"；人只能**加宽**
-   ``affected``，不能删；``evidence.diff_sha256`` 必须等于重算值（篡改即拒）。
-3. **门**（:func:`check_hold`）：四个阻塞点共用；``none`` 不挡、``minor`` 只挡受影响集合、
-   ``major`` 全挡（已完工图纸豁免，重开后恢复），再加通道④的独立任务授权。
-
-生效点（adoption point）：账本里**第一条** ``arch.registered`` 且 payload 带
-``schema == "codist/arch@3"`` 的事件。它之前的一切都是 legacy（``@1``/``@2`` 时代、
-12 张存量图、plan rev1–9），本模块整段不判 —— 规则不追溯判红。
-
-记录目录：``arch/impacts/``；文件名只是定位提示，**排序一律按记录体里的 ``pair`` 与
-``revision``**，不看文件系统顺序。独立任务授权在 ``arch/grants/``；已完工图纸的复验债务在
-``arch/impacts/REVERIFY-DEBT.json``。
+按 ``(prd_rev, arch_rev)`` 取最大 revision，重复拒绝，缺记录按 major。
+diff 哈希由工具重算，``affected`` 只可在候选集上加宽。
+none 放行，minor 只挡受影响集合，major 全挡，已完工图纸豁免至重开。
+首条 ``codist/arch@3`` 注册事件起生效。记录在 ``arch/impacts/`` 和 ``arch/grants/``。
 """
 
 from __future__ import annotations
 
 import json
 import os
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
@@ -80,19 +66,31 @@ def is_iso_at(value: Any) -> bool:
     return parsed.tzinfo is not None
 
 
-def now_iso() -> str:
-    """判定入口的**唯一**缺省时钟：带时区的系统时间。
-
-    只由 CLI 在调用判定入口前取一次；domain 不自行读系统时钟（R22 / REQ-98）。
-    """
-    return datetime.now().astimezone().isoformat()
+def now_iso(at: datetime) -> str:
+    """把入口提供的时刻转成带本地时区的 ISO-8601 时间串。"""
+    return at.astimezone().isoformat()
 
 
-def clock_arg(value: str) -> str:
+def clock_arg(value: str) -> datetime:
     """CLI ``--now`` 的解析器：非法值直接报 usage 错误，不静默回退系统时钟。"""
     if not is_iso_at(value):
         raise ValueError(f"--now {value!r} 不是带时区的 ISO-8601 时间串")
-    return value
+    return datetime.fromisoformat(value)
+
+
+def verdict_day(now: str | datetime | None, today: date | None) -> date:
+    """归一化判定时刻与本地日期，拒绝冲突或欠缺的时钟输入。"""
+    if now is not None:
+        instant = clock_arg(now) if isinstance(now, str) else now
+        if instant.utcoffset() is None:
+            raise ValueError("now 必须带时区")
+        local_day = instant.astimezone().date()
+        if today is not None and today != local_day:
+            raise ValueError("today 与 now 的本地日历日不一致")
+        return local_day
+    if today is None:
+        raise ValueError("必须提供 now 或 today")
+    return today
 
 
 # --------------------------------------------------------------------------- #

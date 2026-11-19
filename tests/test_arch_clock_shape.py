@@ -244,19 +244,12 @@ class ArchClockPackageTest(unittest.TestCase):
             self.assertEqual((unregistered["code"], unregistered["path"]), ("E_ARCH_CLOCK_READ", f"{source}:1209"))
             self.assertIn("未列入允许清单", unregistered["message"])
 
-    def test_only_the_eight_dated_exceptions_expire_after_rev20(self):
+    def test_repo_passes_clock_scan_without_exceptions(self):
         rows = json.loads((ROOT / CLOCK_ALLOWLIST).read_text(encoding="utf-8"))
-        self.assertEqual(len(rows), 8)
-        self.assertTrue(all(row["due"] == 20 and row["path"] != CLOCK_SOURCE for row in rows))
-        self.assertEqual(arch_clock.check(ROOT, 20), [])
-        for revision in (21, 100):
+        self.assertEqual(rows, [])
+        for revision in (20, 21, 100):
             with self.subTest(revision=revision):
-                findings = arch_clock.check(ROOT, revision)
-                self.assertCountEqual(
-                    [(row["code"], row["path"]) for row in findings],
-                    [("E_ARCH_CLOCK_READ", f"{row['path']}:{row['line']}") for row in rows],
-                )
-                self.assertTrue(all("例外已到期（rev20）" in row["message"] for row in findings))
+                self.assertEqual(arch_clock.check(ROOT, revision), [])
 
     def test_approved_bytes_are_parsed_once_and_never_scanned_for_calls(self):
         self.assertEqual(sha256(CLOCK_BYTES).hexdigest(), arch_clock.CLOCK_SEAL)

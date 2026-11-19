@@ -108,7 +108,7 @@ class EightQuestionsTest(unittest.TestCase):
             for deliverable in task.get("deliverables", []):
                 for key in ("produces", "consumes", "not_consumed"):
                     deliverable.pop(key, None)
-        self.assertEqual(drawing.validate_machine(legacy, stage="list"), [])
+        self.assertEqual(drawing.validate_machine(legacy, stage="list", today=TODAY), [])
 
     def test_missing_question_fixture_is_rejected_with_missing_code(self) -> None:
         findings = check(read_block(MISSING_QUESTION))
@@ -264,10 +264,10 @@ class PredicateTest(unittest.TestCase):
         step = block["tasks"][0]["steps"][0]
         step["intent"] = "red"
         step["run"]["expect_exit"] = 1
-        findings = drawing.validate_machine(block, stage="list")
+        findings = drawing.validate_machine(block, stage="list", today=TODAY)
         self.assertIn("E_RED_NO_EXPECT", codes_of(findings))
         step["expect"] = "失败且原因匹配：demo 还没实现"
-        self.assertNotIn("E_RED_NO_EXPECT", codes_of(drawing.validate_machine(block, stage="list")))
+        self.assertNotIn("E_RED_NO_EXPECT", codes_of(drawing.validate_machine(block, stage="list", today=TODAY)))
 
     def test_prerequisite_task_blocked_is_rejected(self) -> None:
         block = copy.deepcopy(block_0002())

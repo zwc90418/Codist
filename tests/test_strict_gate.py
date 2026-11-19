@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -76,6 +77,7 @@ class DrawingGateTest(unittest.TestCase):
             return drawing.validate_machine(
                 self.block, stage="list", prd_block=prd,
                 root=root if root is not None else self.root, strict=strict,
+                today=date(2026, 11, 19),
             )
 
     def test_scoped_unreachable_ac_blocks_and_is_named(self) -> None:

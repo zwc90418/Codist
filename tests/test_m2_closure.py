@@ -12,6 +12,7 @@ import subprocess
 import sys
 import unittest
 from contextlib import redirect_stdout
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -47,7 +48,7 @@ class ClosureStrictGateTest(unittest.TestCase):
                 mock.patch.object(closure, "_events", return_value=[]), \
                 mock.patch.object(closure, "_run_evidence",
                                   return_value={"tasks": {}, "acs": {}}):
-            return closure._collect(Path("."), MILESTONE, strict=strict)
+            return closure._collect(Path("."), MILESTONE, strict=strict, today=date(2026, 11, 19))
 
     def test_unreachable_ac_blocks_and_is_named(self) -> None:
         data = self._collect(strict=True)

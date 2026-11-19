@@ -9,6 +9,7 @@ import json
 import shutil
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import prd
@@ -30,7 +31,7 @@ class RegisterTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path = self._write(root, signed_sample())
-            result = prd.register_file(path, root=root)
+            result = prd.register_file(path, root=root, today=date(2026, 11, 19))
             self.assertTrue(result["ok"])
 
             events = Ledger(root).events()
@@ -54,14 +55,14 @@ class RegisterTest(unittest.TestCase):
             self.assertEqual(len(registry["entries"]), 1)
             self.assertEqual(registry["entries"][0]["at"], event["at"])
 
-            self.assertEqual(prd.check_file(path, root=root), [])
+            self.assertEqual(prd.check_file(path, root=root, today=date(2026, 11, 19)), [])
 
     def test_register_is_idempotent(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path = self._write(root, signed_sample())
-            first = prd.register_file(path, root=root)
-            second = prd.register_file(path, root=root)
+            first = prd.register_file(path, root=root, today=date(2026, 11, 19))
+            second = prd.register_file(path, root=root, today=date(2026, 11, 19))
             self.assertTrue(first["ok"] and second["ok"])
             self.assertTrue(second["already"])
             self.assertEqual(first["event_seq"], second["event_seq"])
@@ -87,7 +88,7 @@ class RegisterTest(unittest.TestCase):
                 block["requirements"], block["acceptance"]
             )
             path = self._write(root, block)
-            result = prd.register_file(path, root=root)
+            result = prd.register_file(path, root=root, today=date(2026, 11, 19))
             self.assertTrue(result["ok"], result)
             self.assertIn("E_REQ_REF_UNKNOWN", codes_of(result["warnings"]))
 
@@ -97,7 +98,7 @@ class RegisterTest(unittest.TestCase):
             block = sample_block()
             del block["confirmation"]
             path = self._write(root, block)
-            result = prd.register_file(path, root=root)
+            result = prd.register_file(path, root=root, today=date(2026, 11, 19))
             self.assertFalse(result["ok"])
             self.assertIn("E_CONFIRMATION_MISSING", codes_of(result["findings"]))
             self.assertFalse((root / "prd" / "REGISTRY.json").exists())
@@ -109,11 +110,11 @@ class RegisterTest(unittest.TestCase):
             root = Path(tmp)
             block = signed_sample()
             path = self._write(root, block)
-            self.assertTrue(prd.register_file(path, root=root)["ok"])
+            self.assertTrue(prd.register_file(path, root=root, today=date(2026, 11, 19))["ok"])
 
             block["acceptance"][0]["criterion"] = "确认后改了"
             path.write_text(sample_markdown(block), encoding="utf-8")
-            result = prd.register_file(path, root=root)
+            result = prd.register_file(path, root=root, today=date(2026, 11, 19))
             self.assertFalse(result["ok"])
             self.assertIn("E_CONFIRMATION_STALE", codes_of(result["findings"]))
             self.assertEqual(len(Ledger(root).events()), 1)
@@ -123,11 +124,11 @@ class RegisterTest(unittest.TestCase):
             root = Path(tmp)
             block = signed_sample()
             path = self._write(root, block)
-            self.assertTrue(prd.register_file(path, root=root)["ok"])
+            self.assertTrue(prd.register_file(path, root=root, today=date(2026, 11, 19))["ok"])
 
             block["title"] = "同名版本改了标题"
             path.write_text(sample_markdown(block), encoding="utf-8")
-            result = prd.register_file(path, root=root)
+            result = prd.register_file(path, root=root, today=date(2026, 11, 19))
             self.assertFalse(result["ok"])
             self.assertIn("E_REVISION_REWRITTEN", codes_of(result["findings"]))
             self.assertEqual(len(Ledger(root).events()), 1)
@@ -136,30 +137,30 @@ class RegisterTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path = self._write(root, signed_sample())
-            self.assertTrue(prd.register_file(path, root=root)["ok"])
+            self.assertTrue(prd.register_file(path, root=root, today=date(2026, 11, 19))["ok"])
 
             (root / "prd" / "REGISTRY.json").unlink()
-            findings = prd.check_file(path, root=root)
+            findings = prd.check_file(path, root=root, today=date(2026, 11, 19))
             self.assertIn("E_REGISTRY_MISMATCH", codes_of(findings))
 
-            result = prd.register_file(path, root=root)
+            result = prd.register_file(path, root=root, today=date(2026, 11, 19))
             self.assertTrue(result["ok"])
             self.assertTrue(result["already"])
             self.assertEqual(len(Ledger(root).events()), 1)
             self.assertTrue((root / "prd" / "REGISTRY.json").exists())
-            self.assertEqual(prd.check_file(path, root=root), [])
+            self.assertEqual(prd.check_file(path, root=root, today=date(2026, 11, 19)), [])
 
     def test_changed_content_after_registry_loss_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             block = signed_sample()
             path = self._write(root, block)
-            self.assertTrue(prd.register_file(path, root=root)["ok"])
+            self.assertTrue(prd.register_file(path, root=root, today=date(2026, 11, 19))["ok"])
 
             (root / "prd" / "REGISTRY.json").unlink()
             block["title"] = "registry 丢了也不能改同一版本"
             path.write_text(sample_markdown(block), encoding="utf-8")
-            result = prd.register_file(path, root=root)
+            result = prd.register_file(path, root=root, today=date(2026, 11, 19))
             self.assertFalse(result["ok"])
             self.assertIn("E_REVISION_REWRITTEN", codes_of(result["findings"]))
             self.assertEqual(len(Ledger(root).events()), 1)
@@ -168,32 +169,32 @@ class RegisterTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path = self._write(root, signed_sample())
-            result = prd.register_file(path, root=root)
+            result = prd.register_file(path, root=root, today=date(2026, 11, 19))
             self.assertTrue(result["ok"])
             (root / result["artifact"]).unlink()
 
-            self.assertIn("E_REGISTRY_MISMATCH", codes_of(prd.check_file(path, root=root)))
-            self.assertTrue(prd.register_file(path, root=root)["ok"])
+            self.assertIn("E_REGISTRY_MISMATCH", codes_of(prd.check_file(path, root=root, today=date(2026, 11, 19))))
+            self.assertTrue(prd.register_file(path, root=root, today=date(2026, 11, 19))["ok"])
             self.assertTrue((root / result["artifact"]).exists())
-            self.assertEqual(prd.check_file(path, root=root), [])
+            self.assertEqual(prd.check_file(path, root=root, today=date(2026, 11, 19)), [])
 
     def test_missing_ledger_event_is_rebuilt(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path = self._write(root, signed_sample())
-            self.assertTrue(prd.register_file(path, root=root)["ok"])
+            self.assertTrue(prd.register_file(path, root=root, today=date(2026, 11, 19))["ok"])
             shutil.rmtree(root / "ledger")
 
-            self.assertIn("E_REGISTRY_MISMATCH", codes_of(prd.check_file(path, root=root)))
-            self.assertTrue(prd.register_file(path, root=root)["ok"])
+            self.assertIn("E_REGISTRY_MISMATCH", codes_of(prd.check_file(path, root=root, today=date(2026, 11, 19))))
+            self.assertTrue(prd.register_file(path, root=root, today=date(2026, 11, 19))["ok"])
             self.assertEqual(len(Ledger(root).events()), 1)
-            self.assertEqual(prd.check_file(path, root=root), [])
+            self.assertEqual(prd.check_file(path, root=root, today=date(2026, 11, 19)), [])
 
     def test_half_ledger_check_is_coded_rejection(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path = self._write(root, signed_sample())
-            self.assertTrue(prd.register_file(path, root=root)["ok"])
+            self.assertTrue(prd.register_file(path, root=root, today=date(2026, 11, 19))["ok"])
             self.assertTrue((root / "ledger/HEAD.json").is_file())
             (root / "ledger/current.jsonl").unlink()
             error = io.StringIO()
@@ -210,7 +211,7 @@ class RegisterTest(unittest.TestCase):
             block = signed_sample()
             block["revision"] = 5
             path = self._write(root, block)
-            result = prd.register_file(path, root=root)
+            result = prd.register_file(path, root=root, today=date(2026, 11, 19))
             self.assertFalse(result["ok"])
             self.assertIn("E_REVISION_NOT_MONOTONIC", codes_of(result["findings"]))
             self.assertFalse((root / "ledger" / "current.jsonl").exists())
@@ -224,7 +225,7 @@ class RegisterTest(unittest.TestCase):
             discussion.mkdir(parents=True)
             (discussion / "sample.md").write_text("## 背景\n\n正文。\n", encoding="utf-8")
 
-            result = prd.register_file(path, root=root)
+            result = prd.register_file(path, root=root, today=date(2026, 11, 19))
             self.assertFalse(result["ok"])
             self.assertEqual(codes_of(result["findings"]), ["E_SRC_COVERAGE_OPEN"])
             self.assertFalse((root / "ledger" / "current.jsonl").exists())
@@ -287,19 +288,19 @@ class RegisterTest(unittest.TestCase):
                 "acceptance": block["acceptance"],
             }
             path.write_text(sample_markdown(block), encoding="utf-8")
-            self.assertEqual(prd.check_file(path, root=root), [])
-            self.assertTrue(prd.register_file(path, root=root)["ok"])
+            self.assertEqual(prd.check_file(path, root=root, today=date(2026, 11, 19)), [])
+            self.assertTrue(prd.register_file(path, root=root, today=date(2026, 11, 19))["ok"])
 
     def test_registered_revision_is_not_blocked_by_a_later_gate(self) -> None:
         """已注册的同一版重放不受账本后改影响，否则补索引就永远补不回来。"""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path = self._write(root, signed_sample())
-            self.assertTrue(prd.register_file(path, root=root)["ok"])
+            self.assertTrue(prd.register_file(path, root=root, today=date(2026, 11, 19))["ok"])
             discussion = root / "reqdiscuss" / "demo"
             discussion.mkdir(parents=True)
             (discussion / "sample.md").write_text("## 背景\n\n正文。\n", encoding="utf-8")
-            again = prd.register_file(path, root=root)
+            again = prd.register_file(path, root=root, today=date(2026, 11, 19))
             self.assertTrue(again["ok"])
             self.assertTrue(again["already"])
 

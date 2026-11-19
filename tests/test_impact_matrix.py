@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -311,7 +312,7 @@ class WiringTest(unittest.TestCase):
         Ledger(root).path.unlink()
         buffer = __import__("io").StringIO()
         with __import__("contextlib").redirect_stderr(buffer):
-            code = closure.confirm("M4", Path(root))
+            code = closure.confirm("M4", Path(root), now="2026-11-19T00:00:00+08:00")
         self.assertEqual(code, 2)
         self.assertIn("账本不可读", buffer.getvalue())
 
@@ -390,7 +391,7 @@ class WiringTest(unittest.TestCase):
         }
         findings: list[dict[str, str]] = []
         run_checks(block, support.prd_block(), findings,
-                   ledger_events=Ledger(root).events(), root=root)
+                   ledger_events=Ledger(root).events(), root=root, today=date(2026, 11, 19))
         self.assertIn("E_IMPACT_HOLD", support.codes(findings))
 
     def test_milestone_close_runs_the_gate_before_collecting_evidence(self) -> None:
@@ -401,7 +402,9 @@ class WiringTest(unittest.TestCase):
         root = self.root_with_major()
         with mock.patch.object(closure, "_collect",
                                side_effect=AssertionError("hold 必须在证据收集之前判")):
-            self.assertEqual(closure.confirm("M4", Path(root)), 2)
+            self.assertEqual(
+                closure.confirm("M4", Path(root), now="2026-11-19T00:00:00+08:00"), 2
+            )
 
 
 class CodeTableTest(unittest.TestCase):

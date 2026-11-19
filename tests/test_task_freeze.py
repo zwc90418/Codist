@@ -18,6 +18,7 @@ import copy
 import json
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import dispatch, drawing
@@ -120,7 +121,7 @@ class FreezeOnRegistrationTest(unittest.TestCase):
 
     def register_rev2(self, block: dict) -> list[dict[str, str]]:
         path = support.write_candidate(self.root, block)
-        return drawing.check_file(path, root=self.root)
+        return drawing.check_file(path, root=self.root, today=date(2026, 11, 19))
 
     def test_dropping_accepted_task_is_refused_without_side_effects(self) -> None:
         support.mark_accepted(self.root, "DRW-9002", "T01")
@@ -203,7 +204,8 @@ class NoArtifactOnRejectTest(unittest.TestCase):
             candidate["tasks"] = [task for task in candidate["tasks"] if task["task_id"] != "T01"]
             candidate["entry"] = "T02"
             findings = drawing.check_file(
-                support.write_candidate(root, support.resign(candidate)), root=root
+                support.write_candidate(root, support.resign(candidate)), root=root,
+                today=date(2026, 11, 19),
             )
             self.assertIn("E_REVISION_DROPS_ACCEPTED", codes(findings))
             self.assertEqual(snapshot(root), before)
@@ -359,7 +361,7 @@ class DispatchProducerSeamTest(unittest.TestCase):
         candidate = revised(rev1, revision=of + 1)
         mutate(candidate)
         path = support.write_candidate(self.root, support.resign(candidate))
-        return drawing.amend_file(path, reason="repair", of=of, root=self.root)
+        return drawing.amend_file(path, reason="repair", of=of, root=self.root, today=date(2026, 11, 19))
 
     def test_dispatched_expected_change_is_refused(self) -> None:
         rev1 = support.build_root(self.root, drawing_id="DRW-9020")
@@ -378,7 +380,8 @@ class DispatchProducerSeamTest(unittest.TestCase):
         candidate = revised(rev1)
         task_of(candidate, "T01")["traces"]["ac_refs"] = ["AC-02"]
         findings = drawing.check_file(
-            support.write_candidate(self.root, support.resign(candidate)), root=self.root
+            support.write_candidate(self.root, support.resign(candidate)), root=self.root,
+            today=date(2026, 11, 19),
         )
         self.assertIn("E_REVISION_DROPS_ACCEPTED", codes(findings))
         self.assertFalse((self.root / "drawings" / "DRW-9021.rev2.json").exists())
@@ -390,7 +393,7 @@ class DispatchProducerSeamTest(unittest.TestCase):
         first = revised(rev1)
         edit_expected(first, "T01", "接缝：未派工任务可改")
         path = support.write_candidate(self.root, support.resign(first))
-        self.assertEqual(drawing.amend_file(path, reason="repair", of=1, root=self.root), [])
+        self.assertEqual(drawing.amend_file(path, reason="repair", of=1, root=self.root, today=date(2026, 11, 19)), [])
         # T02 已派工：同一张图里改它的断言必须被冻住。
         findings = self.amend_repair(
             first, lambda block: edit_expected(block, "T02", "接缝：已派工任务不可改"), of=2

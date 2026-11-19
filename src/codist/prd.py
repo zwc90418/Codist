@@ -42,7 +42,7 @@ from typing import Any, Iterable, Sequence
 from .canonical import prd_digest, prd_hash
 from .codes import CODES, finding
 from .ledger_store import Ledger, LedgerBusy, LedgerError
-from . import clock, prd_contract_baseline
+from . import arch_impact, clock, prd_contract_baseline
 from .prd_checks import check_consistency, check_glossary, check_semantics
 from .prd_consistency import check_requirement_refs
 from .prd_parse import parse_document
@@ -120,7 +120,7 @@ def check_file(
     stage: str = "full",
     root: str | Path = ".",
     include_warnings: bool = False,
-    today: date | str | None = None,
+    today: date,
 ) -> list[dict[str, str]]:
     """读一份 PRD 并校验；返回 findings（空列表即通过）。
 
@@ -142,7 +142,7 @@ def _verdict(
     *,
     stage: str = "full",
     include_warnings: bool = False,
-    today: date | str | None = None,
+    today: date,
     registry_entries: Iterable[dict[str, Any]] | None = None,
     source: tuple[str | None, dict[str, Any] | None, list[dict[str, str]]] | None = None,
 ) -> list[dict[str, str]]:
@@ -184,7 +184,7 @@ def _verdict(
         )
         if baseline is not None:
             findings = prd_contract_baseline.evaluate(
-                findings, block, baseline, today=_today(today)
+                findings, block, baseline, today=today
             )
     if not include_warnings:
         findings = [f for f in findings if f.get("severity") != "warn"]
@@ -197,17 +197,6 @@ def _baseline_applies(path: str | Path, root: str | Path) -> bool:
         return Path(path).resolve().is_relative_to((Path(root) / "prd").resolve())
     except OSError:  # pragma: no cover - 路径解析失败按“不适用”处理
         return False
-
-
-def _today(value: date | str | None) -> date:
-    """把注入的“今天”规范成 ``date``；缺省取系统日期（只有 CLI 缺省走这里）。"""
-    if isinstance(value, date) and not isinstance(value, datetime):
-        return value
-    if isinstance(value, datetime):
-        return value.date()
-    if isinstance(value, str):
-        return date.fromisoformat(value)
-    return date.today()
 
 
 def _registered_event(root: str | Path, block: dict[str, Any]) -> dict[str, Any] | None:
@@ -421,22 +410,11 @@ def _review_gate(
     digest: str,
     path: str | Path | None = None,
     snapshot: bytes | None = None,
+    *,
+    now: datetime | None = None,
 ) -> list[dict[str, str]]:
-    """REQ-100：新版本注册前必须有占位或评审记录二者之一。
-
-    只在生效点（账本里第一条 ``@3`` 的 ``arch.registered``）之后判：引入这条规则的
-    那一轮不许反过来把所有历史 PRD 与离线夹具判红。码表归 ``drawing_codes`` §8.19。
-
-    ``codist/review@2`` 报告交给共享的 :func:`codist.review_record_gate.gate`
-    （判定只有 :func:`codist.review_checks.gates` 一处，REQ-131 / AC-156）：``pass``
-    / ``pass-with-notes`` 放行，其余原样返回 gate 的 findings。legacy 评审记录与
-    占位仍走 :func:`codist.review_placeholder.require_record`，历史注册不因此判红。
-
-    ``snapshot`` 是调用方在锁内**首次读入**的字节：注册提交的机器块与评审门核的
-    字节必须是同一份，不能在门里再读一次盘（两次读之间的替换会让“评过 B 却注册 A”）。
-    直接调用（无快照）时退回读 ``path``，保持三参调用面。
-    """
-    from . import arch_impact, review_record_gate
+    """生效点之后，交共享评审门校验锁内首次读入的快照（REQ-100/131）。"""
+    from . import review_record_gate
 
     try:
         events = Ledger(root).verified_events()
@@ -447,8 +425,6 @@ def _review_gate(
     prd_id, revision = block.get("prd_id"), block.get("revision")
     if not isinstance(prd_id, str) or not isinstance(revision, int):
         return []
-    confirmation = block.get("confirmation")
-    stamp = confirmation.get("at") if isinstance(confirmation, dict) else None
     return review_record_gate.gate(
         root,
         kind="prd",
@@ -459,7 +435,7 @@ def _review_gate(
         snapshot=snapshot,
         pins=[],
         scope=_review_scope(block),
-        now=stamp if isinstance(stamp, str) else None,
+        now=now.isoformat() if now is not None else None,
     )
 
 
@@ -482,13 +458,14 @@ def _review_scope(block: dict[str, Any]) -> dict[str, list[str]]:
 
 
 def register_file(
-    path: str | Path, *, root: str | Path = ".", today: date | str | None = None
+    path: str | Path, *, root: str | Path = ".",
+    now: datetime | None = None, today: date | None = None,
 ) -> dict[str, Any]:
     """全量校验（与 ``check`` 共用 :func:`_verdict`，含契约债基线）通过后注册。
 
-    整段事务持写者锁，读一次、校验一次、写一次。``today`` 与 :func:`check_file`
-    同义，供测试注入基线到期判定用的“今天”；CLI 缺省取系统日期。
+    整段事务持写者锁。单传 ``today`` 可判契约债，限时评审豁免需要 ``now``。
     """
+    today = arch_impact.verdict_day(now, today)
     ledger = Ledger(root)
     with ledger.locked():
         text, block, parse_findings = read_source(path)
@@ -546,6 +523,7 @@ def register_file(
             review = _review_gate(
                 root, block, content_hash, path,
                 text.encode("utf-8") if isinstance(text, str) else None,
+                now=now,
             )
             if review:
                 return {"ok": False, "findings": review}
@@ -706,7 +684,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         default="full",
         help="list = 确认前自检；full = 正式校验（含 registry 与确认摘要）",
     )
-    check.add_argument("--root", default=".", help="项目根目录（registry 相对它定位）")
     check.add_argument(
         "--fail-on",
         action="append",
@@ -718,8 +695,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     register = subcommands.add_parser("register", help="校验通过后注册 PRD")
     register.add_argument("file", help="PRD 路径，如 prd/PRD-0001.md")
-    register.add_argument("--root", default=".", help="项目根目录（registry 相对它定位）")
-
+    for command in (check, register):
+        command.add_argument("--root", default=".", help="项目根目录（registry 相对它定位）")
+        command.add_argument("--now", type=arch_impact.clock_arg, help="判定时钟（带时区 ISO-8601），日期口径为本地日历日")
     confirm_parser = subcommands.add_parser(
         "confirm", help="重算 content digest 并写 confirmation（不改正文）"
     )
@@ -774,11 +752,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                 stage=args.stage,
                 root=args.root,
                 include_warnings=True,
-                today=date.today(),
+                today=(args.now or clock.utc_now()).astimezone().date(),
             )
             print(json.dumps(findings, ensure_ascii=False, indent=2))
-            # ``--strict`` 是「所有 warning 升 error」的既有开关，语义与退出码不动；
-            # ``--fail-on`` 只收紧点名的码：命中即以 3 退出，未点名的 warning 仍不阻断。
+            # ``--strict`` 提升所有 warning，``--fail-on`` 命中点名的码时退出 3。
             if args.strict:
                 return 2 if findings else 0
             if _fail_on_hits(findings, fail_on):
@@ -808,7 +785,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
             return 0
 
-        result = register_file(args.file, root=args.root)
+        result = register_file(args.file, root=args.root, now=args.now or clock.utc_now())
     except ConfirmationMismatch as exc:
         print(f"E_CONFIRMATION_MISMATCH: {exc}", file=sys.stderr)
         return 2
