@@ -938,6 +938,26 @@ class LoadReferencedDrawingsTest(unittest.TestCase):
         }
         return block
 
+    def _advance_registered_markdown(self, root: Path) -> list[dict]:
+        advanced = {
+            **self.reference_block,
+            "revision": 22,
+            "handover": [
+                {**self.reference_block["handover"][0], "to_drawing": "DRW-0003"}
+            ],
+        }
+        drawings_dir = root / "drawings"
+        digest = drawing_hash(advanced)
+        artifact = json.loads((drawings_dir / "DRW-0002.rev21.json").read_bytes())
+        artifact.update(revision=22, drawing_hash=digest)
+        (drawings_dir / "DRW-0002.rev22.json").write_text(
+            json.dumps(artifact), encoding="utf-8"
+        )
+        (drawings_dir / "DRW-0002.md").write_text(
+            drawing_markdown(advanced), encoding="utf-8"
+        )
+        return self._events(root) + self._events(root, revision=22, drawing_hash_value=digest)
+
     def test_artifact_wins_and_markdown_supplies_handover(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = self._root(tmp)
@@ -1051,6 +1071,31 @@ class LoadReferencedDrawingsTest(unittest.TestCase):
             data = drawing.load_referenced_drawings(
                 self._block(), root, events
             )["DRW-0002@21"]
+            self.assertNotIn("schema", data)
+            self.assertNotIn("architecture", data)
+
+    def test_handover_uses_the_referenced_revision(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root(tmp)
+            drawings_dir = root / "drawings"
+            archive = drawings_dir / "archive"
+            archive.mkdir()
+            (drawings_dir / "DRW-0002.md").replace(archive / "DRW-0002.rev21.md")
+            events = self._advance_registered_markdown(root)
+            data = drawing.load_referenced_drawings(
+                self._block(), root, events
+            )["DRW-0002@21"]
+            self.assertEqual(data["handover"], self.reference_block["handover"])
+
+    def test_handover_is_empty_without_the_referenced_snapshot(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root(tmp)
+            events = self._advance_registered_markdown(root)
+            data = drawing.load_referenced_drawings(
+                self._block(), root, events
+            )["DRW-0002@21"]
+            self.assertEqual([task["task_id"] for task in data["tasks"]], ["T02"])
+            self.assertEqual(data["handover"], [])
             self.assertNotIn("schema", data)
             self.assertNotIn("architecture", data)
 

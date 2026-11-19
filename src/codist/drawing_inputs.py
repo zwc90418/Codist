@@ -261,7 +261,8 @@ def _read_referenced_drawing(
     正文优先取 ``drawings/<id>.md``；主 md 已经升到别的 revision 时，退回
     ``drawings/archive/<id>.rev<rev>.md`` 的历史正文快照。两条来源都必须通过
     :func:`_block_authentic`（``drawing_hash`` 等于该 ``(id, rev)`` 事件），
-    所以这不是“拿文本猜契约”，而是同一份已注册内容的可核验副本。
+    所以正文是同一份已注册内容的可核验副本。``handover`` 随被引用的 revision
+    固定。该版本正文缺失或核验失败时，``handover`` 为 ``[]``。
     """
     markdown = _read_markdown_block(root / "drawings" / f"{drawing_id}.md")
     contract = markdown
@@ -309,7 +310,7 @@ def _read_referenced_drawing(
             "wiring": items((architecture if is_dict(architecture) else {}).get("wiring")),
             "entrypoints": entrypoints if artifact_ok else list(entrypoints),
         }
-    content["handover"] = _trusted_handover(markdown, index, drawing_id)
+    content["handover"] = _trusted_handover(contract if contract_ok else None, index, drawing_id)
     return content
 
 
@@ -318,11 +319,10 @@ def _trusted_handover(
     index: dict[tuple[str, int], list[dict[str, Any]]],
     expected_drawing_id: str,
 ) -> list[dict[str, Any]]:
-    """只取“这张被引用图自己的、已注册的”md 机器块里的 ``handover``。
+    """只取被引用 revision 的已注册 md 机器块里的 ``handover``。
 
-    先要求 ``markdown.drawing_id == expected_drawing_id``（md 身份必须与被引用图
-    绑定：把别的已注册块的正文塞进来也不算），再核它自身 ``(id, rev)`` 的注册事件
-    与 hash；未注册草稿或别人的块一律 ``[]``。
+    调用方按引用 revision 选取主 md 或归档。这里再核对图纸身份与该块的
+    ``(id, rev)`` 注册事件及 hash。正文缺失或核验失败时返回 ``[]``。
     """
     if markdown is None or markdown.get("drawing_id") != expected_drawing_id:
         return []
