@@ -15,12 +15,13 @@ from codist.arch_schema import content_digest
 from codist.arch_snapshot import write_snapshot
 from codist.canonical import content_hash, prd_hash
 from codist.ledger_store import Ledger
+from tests.support import ROOT
 
 FIXED_AT = "2026-11-05T00:00:00+08:00"
 PROMPT = review_placeholder.PROMPT_TEMPLATE
 FIXTURE_SOURCE_MODULES = (
     "declarations", "checklist", "decision", "drawing_relations", "prd_revision", "ownership",
-    "drawing_checks", "portability",
+    "drawing_checks", "portability", "clock",
 )
 
 
@@ -35,7 +36,10 @@ def write_clock_sources(root: Path) -> None:
     for name in FIXTURE_SOURCE_MODULES:
         path = sources / f"{name}.py"
         if not path.exists():
-            path.write_text("pass\n", encoding="utf-8")
+            if name == "clock":
+                path.write_bytes((ROOT / "src/codist/clock.py").read_bytes())
+            else:
+                path.write_text("pass\n", encoding="utf-8")
 
 
 def arch_block(**overrides: Any) -> dict[str, Any]:
@@ -388,6 +392,7 @@ def write_prd_history(
     *,
     revisions: tuple[int, ...] = (19, 20),
     different_at: int | None = None,
+    requirements: tuple[str, ...] = ("REQ-01", "REQ-02"),
 ) -> dict[str, Any]:
     """注册若干 PRD revision（正文取最后一版），并写它们的 ``prd/<id>.rev<n>.json`` 产物。
 
@@ -409,7 +414,7 @@ def write_prd_history(
         if different_at is not None and revision == different_at:
             block = prd_block(("REQ-09", "REQ-10"))
         else:
-            block = prd_block()
+            block = prd_block(requirements)
         block["revision"] = revision
         text = ("# 夹具 PRD\n\n```codist-prd\n"
                 + json.dumps(block, ensure_ascii=False, indent=2) + "\n```\n")

@@ -114,6 +114,13 @@ class DrawingCodesHaveFixTest(unittest.TestCase):
         with self.assertRaises(KeyError):
             drawing_finding("E_MADE_UP", "/", "x")
 
+    def test_ratchet_warning_fix_and_retired_receipt(self) -> None:
+        self.assertEqual(terminal_rows()["W_ARCH_RATCHET_APPROVED"]["fix"], "复核审批依据与行数上限")
+        retired = "E_ARCH_RATCHET_OVERDUE"
+        self.assertNotIn(retired, DRAWING_CODES)
+        self.assertEqual(terminal_rows()[retired]["group"], "9.6 历史收据")
+        self.assertEqual(terminal_rows()[retired], document_rows()[retired])
+
     def test_arch_req_uncovered_is_a_registered_warning(self) -> None:
         """RV-13：真实 emit 的 ``W_ARCH_REQ_UNCOVERED`` 必须与其它码同口径登记。
 

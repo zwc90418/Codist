@@ -1,11 +1,9 @@
 # 图纸校验终态码表
 
-本表是 `src/codist/drawing_codes.py` 的投影：码、组、fix 与归属任务都以该模块的
-常量（`DRAWING_CODES` / `CODE_GROUPS` / `CODE_OWNERS` / `OTHER_CODES`）为唯一事实。
+本表投影 `src/codist/drawing_codes.py` 的 `terminal_rows()`，包括码、组、fix 与归属任务。
 规模由闭集常量决定，本文件不写数字；`tests/test_drawing_codes_have_fix.py` 逐行比对。
 
-`drawing` 闭集（8.x）里的每个码都由校验器以 `drawing_finding` 发出；9.x 是同一张图
-登记的其他入口终态码，各自的闭集常量在对应模块里，本表只做一次登记。
+`drawing` 闭集里的码由校验器以 `drawing_finding` 发出。9.x 收录其他入口终态码与历史收据说明。
 
 ## 8.1 结构
 
@@ -54,6 +52,8 @@
 
 ## 8.5 架构
 
+`E_ARCH_CLOCK_STRUCTURE` 的修复方式是恢复 `src/codist/clock.py` 的核准字节、精确文件名和普通文件身份，并移走同名遮蔽条目。修改时钟源码时必须在同一代码变更中更新 `CLOCK_SEAL` 并走评审。封印只覆盖核准源码和同目录遮蔽检查，运行期 monkeypatch、`exec` 及 import 劫持在门禁范围之外。
+
 `@6` 起新注册必须把 `architecture.arch{arch_id,revision,hash}` 钉到一份**已注册**的 ARCH（REQ-82 / AC-101）。门是 fail-closed：`arch.registered` 事件按 `(arch_id,revision)` 查不到 → `E_ARCH_PIN_UNKNOWN`；`pin.hash`、事件 `arch_hash`、`arch/<id>.md` 正文块按 `arch_register` 同口径重算的 hash 三方任何一处不符（含正文被改而事件没变）→ `E_ARCH_PIN_HASH`；`E_ARCH_STALE` **不是版本号驱动**（M4.2 起）：pin 的内容 hash ≠ 最新已注册内容 hash、且本图在**生效点之后**注册/升版、且影响面**要求本图调整**（`none` 不触发 / `minor` 只对受影响集合 / `major` 未完工图，已完工图豁免、重开后恢复）三条同时成立才报；回滚到同一内容时 hash 相等，旧 pin 不报 stale。图纸 `modules[].id` 不在 ARCH 的模块集合 → `E_ARCH_MODULE_UNKNOWN`；`layers[].id` 或 `modules[].layer` 不在 **ARCH 自己声明的层集合**（`@3` 的对象数组；`@2` 只有 id，按历史六层只读兼容）→ `E_ARCH_LAYER_UNKNOWN`。`@1`–`@5` 没有 pin，按声明版本只读兼容；`@5` 出现 `arch` 仍按 `E_FIELD_UNKNOWN` 拒。`audit` 对 `@5` 及更早按 `@5` 体检（不跑 pin），对 `@6` 按 `@6` 体检（跑 pin）；`prd_revision scan` 只读报告“pin 的 ARCH 已过期”（`E_ARCH_STALE`）。
 
 | 码 | 组 | fix | 归属任务 |
@@ -76,6 +76,7 @@
 | `E_ARCH_MINIMAL_WAIVER` | 8.5 架构 | 填写 minimal 豁免与非空理由 | C4 |
 | `E_ARCH_BOUNDARY_MISSING` | 8.5 架构 | 为组件补一条边界反例 | C4 |
 | `E_ARCH_CLOCK_READ` | 8.5 架构 | 修复缺失源码；改用注入时钟或登记有效的限期例外 | C4 |
+| `E_ARCH_CLOCK_STRUCTURE` | 8.5 架构 | 恢复 clock.py 的核准字节和精确文件名，移除同名遮蔽条目。有意改动须同步更新 CLOCK_SEAL 并走评审 | C8-A |
 | `E_ARCH_COMPONENT_UNKNOWN` | 8.5 架构 | 引用已声明的组件 ID | C4 |
 | `E_ARCH_DRIVER` | 8.5 架构 | 声明至少一条驱动，按契约填写场景、优先级和预算 | C4 |
 | `E_ARCH_EVIDENCE_KIND` | 8.5 架构 | 为真实证据声明合法类型 | C4 |
@@ -100,12 +101,12 @@
 | `E_ARCH_RATCHET` | 8.5 架构 | 修复规模基线、源码或不完整的审批 | C4 |
 | `E_ARCH_RATCHET_GROWTH` | 8.5 架构 | 退回基线或提供足额授权 | C4 |
 | `E_ARCH_RATCHET_NEW` | 8.5 架构 | 移除新增违规或将新文件降到行数上限以内 | C4 |
-| `E_ARCH_RATCHET_OVERDUE` | 8.5 架构 | 将逾期文件降到 400 行以内 | C4 |
 | `E_ARCH_TARGET_MISSING` | 8.5 架构 | 声明目标态及有效的模块和需求引用 | C4 |
 | `E_ARCH_TYPE` | 8.5 架构 | 按 ARCH 契约修正字段类型 | C4 |
 | `W_ARCH_BUDGET_UNCALIBRATED` | 8.5 架构 | 实测预算后记录校准结果 | C4 |
 | `W_ARCH_LAYER_IMPORT_STALE` | 8.5 架构 | 从越层允许清单删除源码中已不存在的导入边 | C4 |
-| `W_ARCH_RATCHET_APPROVED` | 8.5 架构 | 复核本轮审批及棘轮期限 | C4 |
+| `W_ARCH_RATCHET_APPROVED` | 8.5 架构 | 复核审批依据与行数上限 | C4 |
+| `W_ARCH_SCOPE_UNRESOLVED` | 8.5 架构 | 在钉住的 PRD 中确认层与模块契约对应的需求 | C4 |
 | `E_ARCH_MODULE_UNREADABLE` | 8.5 架构 | 指向包含可读 src/codist Python 模块的工作区；不能用空目录核验模块映射 | C4 |
 
 ## 8.6 接线
@@ -548,5 +549,11 @@ hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四
   先查它是否对应一次未落账的写入；确认无事件后由 operator 授权的动作删除，重建不静默删。
 - `E_REGISTRY_DRIFT`：条目与账本事件的值不一致（或账本有事件、索引缺条目）。
   值不同时以账本为准但**不静默覆盖**，先查差异原因；缺条目可由重建安全补齐。
+
+## 9.6 历史收据
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_ARCH_RATCHET_OVERDUE` | 9.6 历史收据 | 旧收据记录规模例外到期。复核当前规模时以审批行数上限为准 | C4 |
 
 

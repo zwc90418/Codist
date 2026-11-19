@@ -12,6 +12,7 @@ from pathlib import Path
 from codist import arch, arch_register, arch_schema
 from codist.canonical import prd_hash
 from codist.ledger_store import Ledger, LedgerError
+from tests import design_chain_support as support
 from tests.design_chain_support import arch_block, clock_modules, write_clock_sources
 
 PRD_BLOCK = {
@@ -81,6 +82,37 @@ def arch_events(root: Path) -> list[dict]:
     return [e for e in Ledger(root).verified_events() if e["type"] == "arch.registered"]
 
 class RegisterTest(unittest.TestCase):
+    def test_review_scope_adds_req94_for_changed_layers_or_modules(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            requirements = ("REQ-01", "REQ-02", "REQ-94")
+            digest = prd_hash(support.prd_block(requirements))
+            support.write_prd_registry(root, prd_hash=digest)
+            support.write_prd_history(root, revisions=(19,), requirements=requirements)
+            pinned = {"id": "PRD-0001", "rev": 19, "hash": digest}
+            for face in ("layers", "modules"):
+                with self.subTest(face=face):
+                    block = dict(SAMPLE, revision=2, prd=pinned)
+                    block[face] = [dict(SAMPLE[face][0], id="changed"), *SAMPLE[face][1:]]
+                    prd_input = arch_register._prd_block(root, block)
+                    warnings = []
+                    self.assertEqual(arch_register._review_scope(block, SAMPLE, *prd_input, warnings)["req_refs"], ["REQ-94"])
+                    block["components"] = [{"id": "core", "req_refs": ["REQ-01", "REQ-02", "REQ-94"]}]
+                    self.assertEqual(arch_register._review_scope(block, SAMPLE, *prd_input, warnings)["req_refs"],
+                                     ["REQ-02", "REQ-94"])
+                    self.assertEqual(warnings, [])
+
+    def test_review_scope_ignores_title_and_canonical_key_order(self) -> None:
+        block = dict(SAMPLE, revision=2, title="改标题")
+        self.assertEqual(arch_register._review_scope(block, SAMPLE, None, None, [])["req_refs"], [])
+        block["layers"] = [dict(reversed(list(row.items()))) for row in SAMPLE["layers"]]
+        self.assertEqual(arch_register._review_scope(block, SAMPLE, None, None, [])["req_refs"], [])
+        self.assertEqual(arch_register._review_scope(block, None, None, None, [])["req_refs"], ["REQ-01"])
+
+    def test_review_scope_ignores_reqs_still_carried_by_another_component(self) -> None:
+        previous = dict(SAMPLE, components=[*SAMPLE["components"], {"id": "duplicate", "req_refs": ["REQ-01"]}])
+        self.assertEqual(arch_register._review_scope(SAMPLE, previous, None, None, [])["req_refs"], [])
+
     def test_register_then_idempotent(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

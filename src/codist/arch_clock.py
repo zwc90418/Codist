@@ -1,104 +1,107 @@
-"""Reject possible wall-clock reads by call shape throughout src/codist."""
-
-from __future__ import annotations
+"""Seal only the approved 19 lines of clock.py byte for byte and check for sibling shadowing.
+Edits require a matching CLOCK_SEAL update and review. Beyond the static seal, review covers
+runtime monkeypatching, exec, preloaded sys.modules, sitecustomize and __pycache__ bytecode replacement.
+"""
 
 import ast
 import json
 from collections.abc import Iterator
+from functools import partial
+from hashlib import sha256
+from importlib.machinery import EXTENSION_SUFFIXES
 from pathlib import Path
 
-from .arch_schema import finding
+from . import arch_schema
 
+_clock_error = partial(arch_schema.finding, "E_ARCH_CLOCK_READ")
 CLOCK_ATTRIBUTES = {"today", "now", "time"}
 SOURCE_DIR = Path("src/codist")
-
+CLOCK_PATH = (SOURCE_DIR / "clock.py").as_posix()
+CLOCK_SEAL = "c81a206e0d235beec791899682546828b32cedfdea146dc693800e9a1f61a87b"
+CLOCK_ALIASES = {"clock", "clock.py", "clock.pyi", "clock.pyw", "clock.pyc", "clock.pyd", "clock.so",
+                 *(f"clock{suffix.casefold()}" for suffix in EXTENSION_SUFFIXES)}
+_structure_error = partial(arch_schema.finding, "E_ARCH_CLOCK_STRUCTURE", CLOCK_PATH)
 
 def _calls(tree: ast.Module) -> Iterator[tuple[int, str]]:
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
+    for node in (child for child in ast.walk(tree) if isinstance(child, ast.Call)):
+        if not ((isinstance(func := node.func, ast.Attribute) and func.attr in CLOCK_ATTRIBUTES)
+                or (isinstance(func, ast.Name) and func.id == "time")):
             continue
-        func = node.func
-        if isinstance(func, ast.Attribute) and func.attr in CLOCK_ATTRIBUTES:
-            try:
-                name = ast.unparse(func)
-            except (RecursionError, ValueError):
-                name = f"<expr>.{func.attr}"
-            yield node.lineno, name
-        elif isinstance(func, ast.Name) and func.id == "time":
-            yield node.lineno, func.id
+        try:
+            yield node.lineno, ast.unparse(node)
+        except (RecursionError, ValueError):
+            yield node.lineno, "<无法还原的时钟调用>"
 
-
-def _link_finding(path: Path, root: Path) -> dict[str, str]:
-    return finding("E_ARCH_CLOCK_READ", path.relative_to(root).as_posix(),
-                   "目录是链接，静态扫描不跟随；请移出链接或登记人工核对")
-
-
-def scan(root: Path) -> tuple[dict[str, list[tuple[int, str]]], list[dict[str, str]]]:
-    source = root / SOURCE_DIR
-    walk_errors: list[OSError] = []
-    paths = []
-    findings = []
+def _scan(root: Path) -> tuple[dict[str, list[tuple[int, str]]], list[dict[str, str]]]:
+    source, sealed = root / SOURCE_DIR, root / CLOCK_PATH
+    paths, findings, walk_errors = [], [], []
     try:
-        if source.is_symlink() or source.is_junction():
-            return {}, [_link_finding(source, root)]
         for directory, subdirs, names in source.walk(on_error=walk_errors.append, follow_symlinks=False):
-            directory_names = set(subdirs)
             subdirs.sort()
-            for name in sorted(directory_names.union(names)):
+            for name in sorted(subdirs + names):
                 entry = directory / name
-                is_directory = name in directory_names
-                if entry.is_junction() or (entry.is_symlink() and (is_directory or not entry.is_file())):
-                    findings.append(_link_finding(entry, root))
-                    if is_directory:
+                if entry.is_junction() or (entry.is_symlink() and (name in subdirs or not entry.is_file())):
+                    findings.append(_clock_error(entry.relative_to(root).as_posix(), "目录是链接，静态扫描不跟随；请移出链接或登记人工核对"))
+                    if name in subdirs:
                         subdirs.remove(name)
-                elif not is_directory and name.endswith(".py"):
+                elif name.casefold().endswith(".py") and name not in subdirs and entry != sealed:
                     paths.append(entry)
     except OSError as exc:
         walk_errors.append(exc)
     if walk_errors:
-        return {}, [*findings, finding("E_ARCH_CLOCK_READ", "/",
-                                      f"无法遍历 {SOURCE_DIR.as_posix()}（{type(walk_errors[0]).__name__}）")]
-    if not paths and not findings:
-        return {}, [finding("E_ARCH_CLOCK_READ", "/", f"{SOURCE_DIR.as_posix()} 下没有 .py 文件")]
+        return {}, [*findings, _clock_error("/", f"无法遍历 {SOURCE_DIR.as_posix()}（{type(walk_errors[0]).__name__}）")]
     sources = {}
     for path in sorted(paths):
         location = path.relative_to(root).as_posix()
         try:
             tree = ast.parse(path.read_bytes(), filename=str(path))
+            sources[location] = sorted(_calls(tree))
         except (OSError, ValueError, SyntaxError) as exc:
-            if isinstance(exc, SyntaxError) and exc.lineno:
-                location = f"{location}:{exc.lineno}"
-            findings.append(finding("E_ARCH_CLOCK_READ", location, f"无法扫描源码（{type(exc).__name__}）"))
-            continue
-        sources[location] = sorted(_calls(tree))
+            line = f":{exc.lineno}" if isinstance(exc, SyntaxError) and exc.lineno else ""
+            findings.append(_clock_error(location + line, f"无法扫描源码（{type(exc).__name__}）"))
     return sources, findings
 
+def check_seal(root: Path) -> list[dict[str, str]]:
+    clock = root / CLOCK_PATH
+    try:
+        if any(entry.is_symlink() or entry.is_junction() for entry in (clock.parent, clock)) or not clock.is_file():
+            return [_structure_error("clock.py 必须是普通源码目录中的非链接普通文件")]
+        names = {entry.name for entry in clock.parent.iterdir() if entry.name.casefold() in CLOCK_ALIASES
+                 and (entry.name.casefold() != "clock" or entry.is_symlink() or entry.is_junction() or entry.is_dir())}
+        if names != {clock.name}:
+            return [_structure_error("clock.py 必须以精确拼写存在且没有同名遮蔽条目")]
+        data = clock.read_bytes()
+        if sha256(data).hexdigest() != CLOCK_SEAL:
+            return [_structure_error("clock.py 字节与 CLOCK_SEAL 不符，变更时须一并更新封印并评审")]
+        ast.parse(data, filename=str(clock))
+    except (OSError, ValueError, SyntaxError, RecursionError) as exc:
+        return [_structure_error(f"无法读取或解析封印源码（{type(exc).__name__}）")]
+    return []
 
 def check(root: Path, current_rev: int) -> list[dict[str, str]]:
+    if findings := check_seal(root):
+        return findings
     try:
         rows = json.loads((root / "arch/clock-allowlist.json").read_text(encoding="utf-8"))
     except FileNotFoundError:
         rows = []
     except (OSError, ValueError) as exc:
-        return [finding("E_ARCH_CLOCK_READ", "/clock-allowlist", f"无法读取时钟允许清单：{exc}")]
+        return [_clock_error("/clock-allowlist", f"无法读取时钟允许清单：{exc}")]
     if not isinstance(rows, list):
-        return [finding("E_ARCH_CLOCK_READ", "/clock-allowlist", "时钟允许清单必须是数组")]
+        return [_clock_error("/clock-allowlist", "时钟允许清单必须是数组")]
     allowed: dict[tuple[str, int], list[tuple[int, int]]] = {}
-    sources, findings = scan(root)
+    sources, findings = _scan(root)
     for index, row in enumerate(rows):
-        if (not isinstance(row, dict) or set(row) != {"path", "line", "owner", "due", "reason"}
+        if (not isinstance(row, dict) or set(row) != {"path", "line", "owner", "reason", "due"}
                 or not isinstance(row["path"], str) or row["path"] not in sources
-                or not isinstance(row["owner"], str) or not row["owner"].strip()
-                or not isinstance(row["reason"], str) or not row["reason"].strip()
-                or type(row["due"]) is not int or row["due"] < 1
-                or type(row["line"]) is not int or row["line"] < 1):
-            findings.append(finding("E_ARCH_CLOCK_READ", f"/clock-allowlist/{index}",
-                                    "时钟例外需要 path/line、owner、到期修订与理由"))
+                or any(not isinstance(row[key], str) or not row[key].strip() for key in ("owner", "reason"))
+                or any(type(row[key]) is not int or row[key] < 1 for key in ("line", "due"))):
+            findings.append(_clock_error(f"/clock-allowlist/{index}", "时钟例外必须有 path/line、owner、reason 和到期修订 due"))
             continue
         allowed.setdefault((row["path"], row["line"]), []).append((row["due"], index))
     for entries in allowed.values():
         entries.sort(key=lambda entry: (-entry[0], entry[1]))
-    hits: dict[tuple[str, int], int] = {}
+    hits = {}
     for path, calls in sorted(sources.items()):
         for line, call in calls:
             location = (path, line)
@@ -106,16 +109,13 @@ def check(root: Path, current_rev: int) -> list[dict[str, str]]:
             entries = allowed.get(location, ())
             if ordinal > len(entries):
                 reason = "未列入允许清单" if ordinal == 1 else f"同一行第 {ordinal} 次调用，未登记"
-            elif entries[ordinal - 1][0] < current_rev:
-                reason = f"例外已到期（rev{entries[ordinal - 1][0]}）"
-            else:
+            elif (due := entries[ordinal - 1][0]) >= current_rev:
                 continue
-            findings.append(finding("E_ARCH_CLOCK_READ", f"{path}:{line}",
-                                    f"{call}() 形似系统时钟读取（按调用形态判，误报请登记限期例外）：{reason}"))
+            else:
+                reason = f"例外已到期（rev{due}）"
+            findings.append(_clock_error(f"{path}:{line}", f"{call} 形似系统时钟读取（按调用形态判，误报请登记限期例外）：{reason}"))
     for (path, line), entries in sorted(allowed.items()):
         count = hits.get((path, line), 0)
-        for _, index in entries[count:]:
-            findings.append(finding("E_ARCH_CLOCK_READ", f"/clock-allowlist/{index}",
-                                    f"同一 ({path},{line}) 登记了 {len(entries)} 条但只命中 {count} 次："
-                                    "多余登记会给未来调用留后门"))
+        message = f"同一 ({path},{line}) 登记了 {len(entries)} 条但只命中 {count} 次：多余登记会给未来调用留后门"
+        findings.extend(_clock_error(f"/clock-allowlist/{index}", message) for _, index in entries[count:])
     return findings

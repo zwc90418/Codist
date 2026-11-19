@@ -12,8 +12,9 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 
-from . import arch_register
+from . import arch_clock
 from .drawing_codes import DRAWING_CODES, is_blocking
 
 
@@ -57,6 +58,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "rebuild":
+        from . import arch_register
+
         result = arch_register.rebuild_file(args.root, dry_run=args.dry_run)
         if args.json:
             print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -70,17 +73,19 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if result["ok"] else 2
 
     if args.command == "check":
-        report = arch_register.check_report(
-            args.file, args.root, require_review_record=args.placeholder
-        )
-        findings, warnings = report["findings"], report["warnings"]
+        findings, warnings = arch_clock.check_seal(Path(args.root)), []
+        if not findings:
+            from . import arch_register
+            report = arch_register.check_report(args.file, args.root, require_review_record=args.placeholder)
+            findings, warnings = report["findings"], report["warnings"]
         if args.json:
-            print(arch_register.dump({"findings": _json_rows(findings),
-                                      "warnings": _json_rows(warnings)}))
+            print(json.dumps({"findings": _json_rows(findings), "warnings": _json_rows(warnings)},
+                             ensure_ascii=False, indent=2))
         else:
-            _print_findings(findings)
-            _print_findings(warnings)
+            _print_findings(findings + warnings)
         return 0 if not is_blocking(findings) else 2
+
+    from . import arch_register
 
     result = arch_register.register_file(
         args.file, args.root, require_review_record=not args.no_placeholder

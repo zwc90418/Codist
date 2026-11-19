@@ -1,0 +1,37 @@
+## checklist  (1245 lines, 51 top-level funcs, 7 touch IO)
+   _plan_data                                    7L  read_text
+   load_baseline                                33L  read_text
+   _cli_modules                                 12L  glob,read_text
+   enumerate_inventory                          36L  read_text
+   registered_drawings                          35L  glob,load_registry,read_text
+   repo_capability_claims                      101L  glob,read_text
+   load_manual                                  23L  read_text
+   pure: 44
+## drawing_relations  (403 lines, 17 top-level funcs, 3 touch IO)
+   _registered                                  25L  Ledger,load_registry
+   _is_repo_drawing                             19L  read_text
+   _check_dry_run                               62L  read_text
+   pure: 14
+## drawing_task  (546 lines, 18 top-level funcs, 0 touch IO)
+   pure: 18
+## plan_model  (581 lines, 28 top-level funcs, 4 touch IO)
+   _machine_block                                6L  read_text
+   load_prd                                      6L  glob
+   load_drawings                                 7L  glob
+   load_editorial                                6L  exists,read_text
+   pure: 24
+## review_model  (620 lines, 21 top-level funcs, 3 touch IO)
+   _machine_block                               33L  read_text
+   _events                                      10L  Ledger
+   _plan_milestone_ids                          11L  read_text
+   pure: 18
+## sources_model  (472 lines, 19 top-level funcs, 4 touch IO)
+   project_dirs                                  5L  iterdir
+   document_anchors                             30L  read_text
+   project_anchors                               5L  glob
+   load_coverage                                14L  exists,read_text
+   pure: 15
+## drawing_arch_pin  (727 lines, 25 top-level funcs, 2 touch IO)
+   _read_arch_body                              10L  read_text
+   _reviewed_drawing_bytes                      54L  read_bytes
+   pure: 23

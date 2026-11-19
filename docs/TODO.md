@@ -968,4 +968,14 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 - **另有一条限制（rev21 必须知道）**：`G-ARCH-LAYER-SCAN` 的措辞不能随 rev21 改——
   `_pin_only_proof` 要求除 `revision`/`confirmation`/`prd` 外机器块逐字节相同，改了 gap 文本就不再是
   纯重钉，而 C6 那条 REQ 差集为空，走不了常规范围评审。C6 的措辞更新要等一个**带真实 REQ 增量**的修订。
-- 需要操作员定：107 条例外是**清偿**还是**顺延**（顺延的话，授权范围按哪一版到期）。
+- **2026-11-19 12:1x 操作员已定**：「真债真修，32+4 改错，46 条规模债豁免……增长仍拒是对的，但现有超规模的不要再视为违反规则要求即可。」
+  执行拆成 C8-A（接线三处）→ C8-B（17 条真债越层边）→ C8-C（8 处判定读钟）→ C8-D（ARCH rev21 注册 + 重钉）；
+  派工与证据在 `dispatch/C8-A/`。
+
+**C8 新登记的债（不是本轮引入）**
+
+- `D-C8-RATCHET-BASELINE`（owner: supervisor，到期：rev23 前）：`arch/ratchet.json` 由工作区直接读取，
+  候选可以在同一次改动里把 `lines` 抬到与源码一致，从而既无 `E_ARCH_RATCHET_GROWTH` 也无
+  `W_ARCH_RATCHET_APPROVED`；删文件再同名重建也能复用旧额度。**旧门（`due` 还在时）同样成立**，
+  不是 C8-A 引入的回归（astra r1 的 P1-3）。修法方向：把基线绑到不可变锚（例如 ARCH 里钉基线哈希），
+  或任何 `lines` 上调都必须带 `approval.capability_ref`；两者都要动 schema，单独一轮做。

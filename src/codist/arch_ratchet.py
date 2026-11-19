@@ -40,12 +40,10 @@ def check_repository(root: Path, current_rev: int) -> list[dict[str, str]]:
     entries = []
     findings = []
     for path, row in sorted(baseline.items()):
-        if (not isinstance(row, dict) or set(row) not in ({"owner", "due", "lines"},
-                                                          {"owner", "due", "lines", "approval"})
+        if (not isinstance(row, dict) or set(row) - {"due", "approval"} != {"owner", "lines"}
                 or not isinstance(row["owner"], str) or not row["owner"].strip()
-                or type(row["due"]) is not int or row["due"] < 1
                 or type(row["lines"]) is not int or row["lines"] <= LINE_LIMIT):
-            findings.append(finding("E_ARCH_RATCHET", f"/ratchet/{path}", "基线需要 owner、到期修订与超限行数"))
+            findings.append(finding("E_ARCH_RATCHET", f"/ratchet/{path}", "基线需要 owner 与超限行数"))
         elif measured.get(path, 0) > LINE_LIMIT:
             entry = {"path": path, **row}
             if "approval" in entry and not _valid_approval(entry["approval"]):

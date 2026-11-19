@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import ast
+from datetime import datetime, timedelta, timezone
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -9,12 +12,18 @@ import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest import mock
+from uuid import UUID
 
+from codist import arch_clock, clock, ledger_store
+from tests.design_chain_support import write_clock_sources
+from tests.support import ROOT
 from tests.test_arch_models_declared import case
 from tests.test_arch_register import write_arch, write_prd_registry
 from tests.test_arch_v4_gates import cli, evidence, put
 
 CLOCK_ALLOWLIST = "arch/clock-allowlist.json"
+CLOCK_SOURCE = "src/codist/clock.py"
+CLOCK_BYTES = (ROOT / CLOCK_SOURCE).read_bytes()
 UNIMPORTED = "src/codist/namespace/nested/leaf.py"
 HIT = "from datetime import date\nvalue = date.today()\n"
 PROBE_DIR = "src/codist/probe_dir"
@@ -68,7 +77,60 @@ def link_probe_dir(root, *, junction=False):
     return None
 
 
+class ClockTest(unittest.TestCase):
+    def test_epoch_values_are_typed_and_follow_the_wall_clock(self):
+        for now, expected in ((clock.now_ms, [1700000000125, 1700000001250]),
+                              (clock.now_epoch, [1700000000.125, 1700000001.25])):
+            with self.subTest(function=now.__name__):
+                with mock.patch.object(clock.time, "time", side_effect=[1700000000.125, 1700000001.25]):
+                    first, second = now(), now()
+                self.assertEqual([first, second], expected)
+                self.assertIs(type(first), type(expected[0]))
+                self.assertIs(type(second), type(expected[1]))
+                self.assertLess(first, second)
+
+    def test_utc_values_are_aware_and_follow_the_wall_clock(self):
+        expected = [datetime(2026, 11, 19, second=second, tzinfo=timezone.utc) for second in (0, 1)]
+        with mock.patch.object(clock, "datetime") as datetime_stub:
+            datetime_stub.now.side_effect = expected
+            first, second = clock.utc_now(), clock.utc_now()
+        self.assertEqual(datetime_stub.now.call_args_list, [mock.call(timezone.utc)] * 2)
+        self.assertEqual([first, second], expected)
+        self.assertIs(type(first), datetime)
+        self.assertIs(type(second), datetime)
+        self.assertLess(first, second)
+
+    def test_ledger_timestamp_truncates_millisecond_and_second_boundaries(self):
+        second = datetime(2023, 11, 14, 22, 13, 20, tzinfo=timezone.utc)
+        for nanoseconds, expected in (
+            (999_900, "2023-11-14T22:13:20.000Z"),
+            (1_000_000, "2023-11-14T22:13:20.001Z"),
+            (125_000_000, "2023-11-14T22:13:20.125Z"),
+            (999_999_900, "2023-11-14T22:13:20.999Z"),
+            (1_000_000_000, "2023-11-14T22:13:21.000Z"),
+        ):
+            with self.subTest(nanoseconds=nanoseconds):
+                instant = second + timedelta(microseconds=nanoseconds // 1000)
+                epoch = (1_700_000_000_000_000_000 + nanoseconds) / 1_000_000_000
+                with (mock.patch.object(clock, "utc_now", return_value=instant) as utc_now,
+                      mock.patch.object(clock.time, "time", return_value=epoch)):
+                    self.assertEqual(ledger_store.utc_now_ms().encode("ascii"), expected.encode("ascii"))
+                utc_now.assert_called_once_with()
+
+    def test_uuid_keeps_millisecond_stamp(self):
+        millis = 1700000000125
+        with mock.patch.object(clock, "now_ms", return_value=millis):
+            value = UUID(ledger_store.uuid7())
+        self.assertEqual(value.version, 7)
+        self.assertEqual(value.int >> 80, millis)
+
+
 class ArchClockPackageTest(unittest.TestCase):
+    def assert_seal_rejected(self, root):
+        [finding] = arch_clock.check(root, 20)
+        self.assertEqual((finding["code"], finding["path"]), ("E_ARCH_CLOCK_STRUCTURE", CLOCK_SOURCE))
+        return finding["message"]
+
     def assert_clock_check(self, path, root, locations=(), other=(), *, ignore_layer_imports=False):
         status, raw = cli(path, root)
         findings = json.loads(raw)["findings"]
@@ -89,6 +151,16 @@ class ArchClockPackageTest(unittest.TestCase):
             self.assert_clock_check(path, root, [f"{UNIMPORTED}:2", f"{top_level}:2"])
             put(root, CLOCK_ALLOWLIST, json.dumps([row, dict(row, path=top_level)]))
             self.assert_clock_check(path, root)
+
+    def test_nested_sources_keep_their_actual_extension_case_in_findings(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = "src/codist/sub/helper.PY"
+            path, _ = clock_case(root, source)
+            mixed_case = "src/codist/sub/other.Py"
+            put(root, mixed_case, HIT)
+            messages = self.assert_clock_check(path, root, [f"{source}:2", f"{mixed_case}:2"])
+            self.assertTrue(all("未列入允许清单" in message for message in messages))
 
     def test_twelve_hits_require_twelve_registrations_at_the_same_positions(self):
         with TemporaryDirectory() as tmp:
@@ -155,18 +227,202 @@ class ArchClockPackageTest(unittest.TestCase):
             self.assertIn("date.today()", message)
             self.assertIn("例外已到期（rev1）", message)
 
-    def test_missing_and_empty_source_root_fail_closed(self):
+    def test_checklist_decision_read_cannot_omit_due(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_clock_sources(root)
+            source = "src/codist/checklist.py"
+            put(root, source, "\n" * 1207 + "def check_rows(today=None):\n    day, seen = today or date.today(), set()\n")
+            row = dict(path=source, line=1209, owner="supervisor", due=20, reason="fixture")
+            put(root, CLOCK_ALLOWLIST, json.dumps([row]))
+            self.assertEqual(arch_clock.check(root, 20), [])
+            row.pop("due")
+            put(root, CLOCK_ALLOWLIST, json.dumps([row]))
+            invalid, unregistered = arch_clock.check(root, 20)
+            self.assertEqual((invalid["code"], invalid["path"]), ("E_ARCH_CLOCK_READ", "/clock-allowlist/0"))
+            self.assertIn("due", invalid["message"])
+            self.assertEqual((unregistered["code"], unregistered["path"]), ("E_ARCH_CLOCK_READ", f"{source}:1209"))
+            self.assertIn("未列入允许清单", unregistered["message"])
+
+    def test_only_the_eight_dated_exceptions_expire_after_rev20(self):
+        rows = json.loads((ROOT / CLOCK_ALLOWLIST).read_text(encoding="utf-8"))
+        self.assertEqual(len(rows), 8)
+        self.assertTrue(all(row["due"] == 20 and row["path"] != CLOCK_SOURCE for row in rows))
+        self.assertEqual(arch_clock.check(ROOT, 20), [])
+        for revision in (21, 100):
+            with self.subTest(revision=revision):
+                findings = arch_clock.check(ROOT, revision)
+                self.assertCountEqual(
+                    [(row["code"], row["path"]) for row in findings],
+                    [("E_ARCH_CLOCK_READ", f"{row['path']}:{row['line']}") for row in rows],
+                )
+                self.assertTrue(all("例外已到期（rev20）" in row["message"] for row in findings))
+
+    def test_approved_bytes_are_parsed_once_and_never_scanned_for_calls(self):
+        self.assertEqual(sha256(CLOCK_BYTES).hexdigest(), arch_clock.CLOCK_SEAL)
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / CLOCK_SOURCE
+            target.parent.mkdir(parents=True)
+            target.write_bytes(CLOCK_BYTES)
+            with (mock.patch.object(ast, "parse", wraps=ast.parse) as parse,
+                  mock.patch.object(arch_clock, "_calls", wraps=arch_clock._calls) as calls):
+                self.assertEqual(arch_clock.check(root, 20), [])
+                parse.assert_called_once_with(CLOCK_BYTES, filename=str(target))
+                calls.assert_not_called()
+
+    def test_any_change_to_clock_bytes_breaks_the_seal(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / CLOCK_SOURCE
+            target.parent.mkdir(parents=True)
+            body = CLOCK_BYTES
+            millis_return = b"return int(time.time() * 1000)"
+            for label, mutated in (
+                ("one byte", body.replace(b"1000", b"1001")),
+                ("constant return", body.replace(millis_return, b"return 0")),
+                ("default reads clock", body.replace(b"now_ms()", b"now_ms(stamp=time.time())")
+                 .replace(millis_return, b"return int(stamp * 1000)")),
+                ("docstring", body.replace(millis_return, b'"""Milliseconds."""\n    ' + millis_return)),
+                ("duplicate function", body + b"\ndef now_ms():\n    return 0\n"),
+                ("renamed function", body.replace(b"def now_ms", b"def other")),
+                ("missing import", body.replace(b"import time\n", b"")),
+                ("CRLF", body.replace(b"\n", b"\r\n")),
+            ):
+                with self.subTest(label=label):
+                    target.write_bytes(mutated)
+                    self.assertIn("CLOCK_SEAL", self.assert_seal_rejected(root))
+
+    def test_matching_seal_still_requires_parsable_source(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / CLOCK_SOURCE
+            target.parent.mkdir(parents=True)
+            invalid = b"def broken(\n"
+            target.write_bytes(invalid)
+            with mock.patch.object(arch_clock, "CLOCK_SEAL", sha256(invalid).hexdigest()):
+                self.assertIn("SyntaxError", self.assert_seal_rejected(root))
+
+    def test_seal_preflight_rejects_missing_mismatched_and_invalid_source(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / CLOCK_SOURCE
+            target.parent.mkdir(parents=True)
+            invalid = b"def broken(\n"
+            for source, seal, message in (
+                (None, arch_clock.CLOCK_SEAL, "普通文件"),
+                (CLOCK_BYTES + b"\n", arch_clock.CLOCK_SEAL, "CLOCK_SEAL"),
+                (invalid, sha256(invalid).hexdigest(), "SyntaxError"),
+            ):
+                with self.subTest(message=message), mock.patch.object(arch_clock, "CLOCK_SEAL", seal):
+                    if source is not None:
+                        target.write_bytes(source)
+                    [finding] = arch_clock.check_seal(root)
+                    self.assertEqual((finding["code"], finding["path"]), ("E_ARCH_CLOCK_STRUCTURE", CLOCK_SOURCE))
+                    self.assertIn(message, finding["message"])
+
+    def test_clock_requires_exact_filename_and_a_regular_file(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / CLOCK_SOURCE
+            target.parent.mkdir(parents=True)
+            self.assert_seal_rejected(root)
+            alternate = target.with_name("Clock.PY")
+            alternate.write_bytes(CLOCK_BYTES)
+            self.assert_seal_rejected(root)
+            alternate.unlink()
+            target.mkdir()
+            self.assert_seal_rejected(root)
+
+    def test_clock_rejects_shadow_entries(self):
+        for shadow in ("clock/__init__.py", "CLOCK/__init__.PY", "Clock.pYi", "clock.PYC", "CLOCK.PyD"):
+            with self.subTest(shadow=shadow), TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                write_clock_sources(root)
+                put(root, "src/codist/" + shadow, "")
+                self.assertIn("同名遮蔽", self.assert_seal_rejected(root))
+
+    def test_bare_clock_file_can_coexist_with_sealed_source(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_clock_sources(root)
+            put(root, "src/codist/clock", "plain file\n")
+            self.assertEqual(arch_clock.check(root, 20), [])
+
+    def test_bare_clock_links_still_shadow(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_clock_sources(root)
+            bare = (root / CLOCK_SOURCE).with_name("clock")
+            bare.touch()
+            for method in ("is_symlink", "is_junction"):
+                with self.subTest(method=method), mock.patch.object(Path, method, lambda entry: entry == bare):
+                    self.assertIn("同名遮蔽", self.assert_seal_rejected(root))
+
+    def test_clock_rejects_case_variant_alongside_exact_name(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_clock_sources(root)
+            target = root / CLOCK_SOURCE
+            entries = [*target.parent.iterdir(), target.with_name("Clock.PY")]
+            with mock.patch.object(Path, "iterdir", return_value=iter(entries)):
+                self.assertIn("同名遮蔽", self.assert_seal_rejected(root))
+
+    def test_clock_rejects_link_metadata_before_reading(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_clock_sources(root)
+            for location in (root / CLOCK_SOURCE, root / "src/codist"):
+                for method in ("is_symlink", "is_junction"):
+                    with (self.subTest(location=location.name, method=method),
+                          mock.patch.object(Path, method, lambda entry: entry == location),
+                          mock.patch.object(Path, "read_bytes") as read):
+                        self.assertIn("非链接", self.assert_seal_rejected(root))
+                        read.assert_not_called()
+
+    def test_clock_rejects_real_file_symlink_even_with_approved_target(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / CLOCK_SOURCE
+            target.parent.mkdir(parents=True)
+            approved = root / "approved.py"
+            approved.write_bytes(CLOCK_BYTES)
+            try:
+                target.symlink_to(approved)
+            except OSError as exc:
+                error = f"WinError {exc.winerror}" if getattr(exc, "winerror", None) else f"errno {exc.errno}"
+                self.skipTest(f"cannot create file symlink: {error}: {exc.strerror}")
+            except NotImplementedError:
+                self.skipTest("file symlinks are unavailable")
+            self.assert_seal_rejected(root)
+
+    def test_prd_confirm_cannot_reintroduce_an_unregistered_clock_read(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_clock_sources(root)
+            source = "src/codist/prd.py"
+            body = (ROOT / source).read_text(encoding="utf-8")
+            stamp_line = next(line for line, text in enumerate(body.splitlines(), 1) if "stamp = at or clock.utc_now()" in text)
+            mutated = body.replace("stamp = at or clock.utc_now()", "stamp = at or datetime.now(timezone.utc)")
+            put(root, source, mutated)
+            rows = [row for row in json.loads((ROOT / CLOCK_ALLOWLIST).read_text(encoding="utf-8")) if row["path"] == source]
+            put(root, CLOCK_ALLOWLIST, json.dumps(rows))
+            [finding] = arch_clock.check(root, 20)
+            self.assertEqual((finding["code"], finding["path"]), ("E_ARCH_CLOCK_READ", f"{source}:{stamp_line}"))
+            self.assertIn("未列入允许清单", finding["message"])
+
+    def test_missing_clock_source_fails_closed_via_cli(self):
         with TemporaryDirectory() as tmp:
             path, root = unavailable_source_case(Path(tmp))
-            [message] = self.assert_clock_check(
-                path, root, ["/"], ["E_ARCH_MODULE_UNREADABLE"], ignore_layer_imports=True)
-            self.assertIn("无法遍历 src/codist", message)
-            put(root, "src/codist/notes.txt", "date.today()\n")
-            [message] = self.assert_clock_check(
-                path, root, ["/"], ["E_ARCH_MODULE_UNREADABLE"], ignore_layer_imports=True)
-            self.assertIn("没有 .py 文件", message)
-            put(root, "src/codist/__init__.py", "")
-            self.assert_clock_check(path, root, other=["E_ARCH_MODULE_UNREADABLE"], ignore_layer_imports=True)
+            for source in (None, "src/codist/notes.txt", "src/codist/__init__.py"):
+                with self.subTest(source=source):
+                    if source is not None:
+                        put(root, source, "")
+                    status, raw = cli(path, root)
+                    self.assertEqual(status, 2, raw)
+                    findings = json.loads(raw)["findings"]
+                    self.assertIn(("E_ARCH_CLOCK_STRUCTURE", CLOCK_SOURCE),
+                                  [(row["code"], row["path"]) for row in findings])
 
     def test_real_directory_symlink_is_rejected_without_scanning_target(self):
         with TemporaryDirectory() as tmp:
@@ -197,16 +453,15 @@ class ArchClockPackageTest(unittest.TestCase):
             [message] = self.assert_clock_check(path, root, [f"{source}:2"])
             self.assertIn("date.today()", message)
 
-    def test_root_and_nested_links_fail_closed_without_link_privileges(self):
+    def test_nested_links_fail_closed_without_link_privileges(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             path, _ = clock_case(root, f"{PROBE_DIR}/leaf.py")
-            for location in ("src/codist", PROBE_DIR):
-                for method in ("is_symlink", "is_junction"):
-                    with self.subTest(location=location, method=method):
-                        with mock.patch.object(Path, method, lambda entry: entry == root / location):
-                            [message] = self.assert_clock_check(path, root, [location])
-                        self.assertIn("静态扫描不跟随", message)
+            for method in ("is_symlink", "is_junction"):
+                with self.subTest(method=method):
+                    with mock.patch.object(Path, method, lambda entry: entry == root / PROBE_DIR):
+                        [message] = self.assert_clock_check(path, root, [PROBE_DIR])
+                    self.assertIn("静态扫描不跟随", message)
 
     def test_directory_symlink_is_rejected_when_walk_lists_it_as_a_file(self):
         with TemporaryDirectory() as tmp:
@@ -252,8 +507,7 @@ class ArchClockPackageTest(unittest.TestCase):
             self.assert_clock_check(path, root)
             put(root, UNIMPORTED, "\n".join((*SHAPES, *NON_SHAPES)) + "\n")
             messages = self.assert_clock_check(path, root, [f"{UNIMPORTED}:{line}" for line in range(1, 5)])
-            self.assertEqual([message.split()[0] for message in messages],
-                             ["date.today()", "clock.now()", "time.time()", "time()"])
+            self.assertEqual([message.split()[0] for message in messages], list(SHAPES))
 
     def test_calls_in_nested_code_and_with_arbitrary_receivers(self):
         with TemporaryDirectory() as tmp:

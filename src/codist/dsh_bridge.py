@@ -17,7 +17,7 @@ import sys
 import time
 import uuid
 
-from . import host_selfcheck
+from . import clock, host_selfcheck
 from http.client import HTTPException
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -78,7 +78,7 @@ def sign_cookie(base: str, secret: bytes, *, issued_at: int | None = None,
                 expires_at: int | None = None) -> str:
     """Sign BrowserAuth v1 exactly; timestamps are integer milliseconds."""
     _, authority = _base(base)
-    issued = int(time.time() * 1000) if issued_at is None else issued_at
+    issued = int(clock.now_epoch() * 1000) if issued_at is None else issued_at
     expires = issued + 7 * DAY_MS if expires_at is None else expires_at
     if (not isinstance(secret, bytes) or len(secret) != 32
             or type(issued) is not int or type(expires) is not int

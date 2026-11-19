@@ -31,6 +31,8 @@ from .prd_parse import parse_document as parse_prd
 # 分支把它原样转调）；既有接线测试按这个名字断言“不是各写一份判定”。
 from .review_placeholder import require_record
 
+type PrdInput = tuple[dict[str, Any] | None, dict[str, str] | None]
+
 
 def _dedupe(findings: list[dict[str, str]]) -> list[dict[str, str]]:
     """同一个 (code, path, message) 只留一条：多个检查器会覆盖同一事实。"""
@@ -48,37 +50,22 @@ def _dedupe(findings: list[dict[str, str]]) -> list[dict[str, str]]:
 def load(
     path: str | Path, root: str | Path = "."
 ) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
-    """读 ARCH 正文并做结构 + 组件 ``req_refs`` 校验。
-
-    组件规则的生效点：只在**未注册**的新版本上判（REQ-118）；已注册版本
-    （``ARCH-0001`` rev15）不回扫。PRD requirements 从 ``prd/<id>.md`` 读；
-    读不到时不能判“未知/未覆盖 REQ”，整段交回 ``pin``/``evidence`` 门，
-    不在这里凭空判红（临时 root 的注册夹具只有 registry、没有 PRD 正文）。
-
-    账本不可读/不可验证时（``LedgerError`` 等）**不能**退回“没有组件规则”的
-    旧路径：判不了“是否已注册”就等于判不了“组件需求是否被覆盖”，按
-    ``E_ARCH_REQ_UNREADABLE`` 拒，path 点名 ledger。只有已注册版本才继续走
-    只读兼容（``validate(registered=True)``），不回扫已注册内容。
-    """
-    raw = Path(path).read_bytes()
-    return load_text(raw.decode("utf-8"), root)
+    """读 ARCH 正文并做结构 + 组件 ``req_refs`` 校验。"""
+    return load_text(Path(path).read_bytes().decode("utf-8"), root)
 
 
 def load_text(
     text: str, root: str | Path = ".", *, require_confirmation: bool = True,
+    path: str | Path | None = None, review_snapshot: bytes | None = None,
 ) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
-    """:func:`load` 的**同一次读入**版本：注册入口只读一次盘，门核的字节就是提交的。
-
-    读一次、解析一次、写一次：``register_file`` 把同一份 ``text`` 既交给校验，
-    也交给 ``@2`` 注册门（``snapshot``），避免两次读盘之间换文件造成“评过 B 却注册 A”。
-    """
+    """校验已读入的正文。有 path 时做语义检查，有 review_snapshot 时过评审门。"""
     block, findings = arch_schema.parse(text)
     if block is None or findings:
         return block, findings
     if block.get("schema") != arch_schema.SCHEMA:
         return block, arch_schema.validate(block)
     try:
-        events: list[dict[str, Any]] | None = Ledger(root).verified_events()
+        events = Ledger(root).verified_events()
     except (OSError, RuntimeError, ValueError) as exc:
         return block, [arch_schema.finding(
             "E_ARCH_REQ_UNREADABLE",
@@ -87,16 +74,17 @@ def load_text(
             "也就判不了组件需求是否被覆盖；先修 ledger 再接续 arch check/register",
         )]
     registered = _is_registered(block, events)
-    if registered:
-        return block, arch_schema.validate(block, registered=True, require_confirmation=require_confirmation)
-    prd_block, prd_problem = _prd_block(root, block)
-    return block, arch_schema.validate(
-        block,
-        prd_block=prd_block,
-        registered=False,
-        prd_problem=prd_problem,
+    read_prd = cache(lambda: _prd_block(root, block))
+    prd_block, prd_problem = (None, None) if registered else read_prd()
+    findings = arch_schema.validate(
+        block, prd_block=prd_block, registered=registered, prd_problem=prd_problem,
         require_confirmation=require_confirmation,
     )
+    if path is not None and not is_blocking(findings):
+        findings.extend(check_block(block, root))
+        if review_snapshot is not None:
+            findings.extend(_placeholder_findings(block, root, path=path, snapshot=review_snapshot, read_prd=read_prd))
+    return block, findings
 
 
 def _is_registered(block: dict[str, Any], events: list[dict[str, Any]]) -> bool:
@@ -118,9 +106,7 @@ def _is_registered(block: dict[str, Any], events: list[dict[str, Any]]) -> bool:
     return False
 
 
-def _prd_block(
-    root: str | Path, block: dict[str, Any]
-) -> tuple[dict[str, Any] | None, dict[str, str] | None]:
+def _prd_block(root: str | Path, block: dict[str, Any]) -> PrdInput:
     """取 **ARCH.prd 钉住版本** 的 PRD 机器块，并核验正文/快照哈希。
 
     事实链：``ARCH.prd.rev`` → ``prd/REGISTRY.json`` 的 ``prd_hash`` →
@@ -249,11 +235,8 @@ def check_report(
     path: str | Path, root: str | Path = ".", *, require_review_record: bool = False,
 ) -> dict[str, list[dict[str, str]]]:
     raw = Path(path).read_bytes()
-    block, findings = load_text(raw.decode("utf-8"), root, require_confirmation=False)
-    if block is not None and not is_blocking(findings):
-        findings.extend(check_block(block, root))
-        if require_review_record:
-            findings.extend(_placeholder_findings(block, root, path=path, snapshot=raw))
+    _, findings = load_text(raw.decode("utf-8"), root, path=path, require_confirmation=False,
+                            review_snapshot=raw if require_review_record else None)
     return _split_findings(findings)
 
 
@@ -268,20 +251,26 @@ def _placeholder_findings(
     *,
     path: str | Path | None = None,
     snapshot: bytes | str | None = None,
+    read_prd: Callable[[], PrdInput] | None = None,
 ) -> list[dict[str, str]]:
-    """纯重钉证明与新增 REQ 范围共用同一份已复核的上一版机器块。
-
-    纯重钉证明读取失败时按 False 处理。评审 @2 路径仍从 scope 返回读取失败的诊断，
-    legacy 路径仍由占位或旧评审记录决定。
-    """
+    """复用已核验的 PRD，以及纯重钉证明和 @2 评审范围所需的上一版。"""
     arch_id, revision = block.get("arch_id"), block.get("revision")
     if not isinstance(arch_id, str) or not isinstance(revision, int):
         return []
     from . import review_record_gate
 
     read_previous = cache(lambda: _previous_registered_block(root, arch_id, revision))
+    read_pinned = read_prd or cache(lambda: _prd_block(root, block))
+    scope: dict[str, list[str]] = {}
+    warnings: list[dict[str, str]] = []
+
+    def review_scope() -> dict[str, list[str]]:
+        prd_block, prd_problem = read_pinned()
+        scope.update(_review_scope(block, read_previous(), prd_block, prd_problem, warnings))
+        return scope
+
     raw = snapshot.encode("utf-8") if isinstance(snapshot, str) else snapshot
-    return review_record_gate.gate(
+    findings = review_record_gate.gate(
         root,
         kind="arch",
         artifact_id=arch_id,
@@ -290,9 +279,14 @@ def _placeholder_findings(
         path=path,
         snapshot=raw,
         pins=_upstream_pins(block),
-        scope=lambda: _review_scope(block, read_previous()),
+        scope=review_scope,
         pin_only=_pin_only_proof(block, root, arch_id, revision, read_previous=read_previous),
     )
+    if scope and not scope["req_refs"]:
+        for item in findings:
+            if item["code"] == "E_FIELD_MISSING" and item["path"] == "/artifact/scope":
+                item["message"] += "。本版没有可确定评审范围的组件 REQ 归属变化或 layers/modules 变更"
+    return findings + warnings
 
 
 def _upstream_pins(block: dict[str, Any]) -> list[dict[str, Any]]:
@@ -320,15 +314,25 @@ def _component_reqs(block: dict[str, Any]) -> set[str]:
 
 def _review_scope(
     block: dict[str, Any], previous: dict[str, Any] | None,
+    prd_block: dict[str, Any] | None, prd_problem: dict[str, str] | None, warnings: list[dict[str, str]],
 ) -> dict[str, list[str]]:
-    """本版新增的 REQ 范围 = 本版组件并集 − 上一已注册 revision 的组件并集。"""
-    previous_refs = _component_reqs(previous) if previous is not None else set()
-    return {
-        "anchors": [],
-        "req_refs": sorted(_component_reqs(block) - previous_refs),
-        "ac_refs": [],
-        "tasks": [],
-    }
+    refs = _component_reqs(block)
+    if previous is not None:
+        refs ^= _component_reqs(previous)
+        if any(canonical_bytes(block.get(face)) != canonical_bytes(previous.get(face))
+               for face in ("layers", "modules")):
+            if prd_problem is not None:
+                from . import review_record_gate
+                raise review_record_gate.GateInputsUnreadable([prd_problem])
+            requirements = (prd_block or {}).get("requirements")
+            if isinstance(requirements, list) and any(
+                isinstance(req, dict) and req.get("req_id") == "REQ-94" for req in requirements
+            ):
+                refs.add("REQ-94")
+            else:
+                warnings.append(arch_schema.warning("W_ARCH_SCOPE_UNRESOLVED", "/prd",
+                    "layers/modules 有变更，但钉住的 PRD 未声明 REQ-94，评审范围无法确定"))
+    return {"anchors": [], "req_refs": sorted(refs), "ac_refs": [], "tasks": []}
 
 
 def _pin_only_proof(
@@ -353,11 +357,7 @@ def _pin_only_proof(
 def _previous_registered_block(
     root: str | Path, arch_id: str, revision: int,
 ) -> dict[str, Any] | None:
-    """账本选上一版，注册投影交叉核对，返回的快照须与事件哈希一致。
-
-    首次注册返回 None。已有上一版但复核失败时抛出 GateInputsUnreadable，
-    由 @2 注册门保留 /artifact/scope 的直接诊断。
-    """
+    """账本选上一版，交叉核对投影与快照哈希。首次注册返回 None，复核失败交 @2 门诊断。"""
     from . import review_checks, review_record_gate, review_store
 
     try:
@@ -377,7 +377,7 @@ def _previous_registered_block(
     except (review_store.StoreError, OSError, ValueError) as exc:
         raise review_record_gate.GateInputsUnreadable([arch_schema.finding(
             "E_FIELD_MISSING", "/artifact/scope",
-            f"{arch_id} 的上一已注册版本复核失败（{exc}）：算不出本版新增 REQ 范围，判不了即拒",
+            f"{arch_id} 的上一已注册版本复核失败（{exc}）：算不出本版评审范围，判不了即拒",
         )]) from exc
 
 
@@ -385,17 +385,12 @@ def register_file(
     path: str | Path, root: str | Path = ".", *, require_review_record: bool = True
 ) -> dict[str, Any]:
     raw = Path(path).read_bytes()
-    block, findings = load_text(raw.decode("utf-8"), root)
-    if block is None or is_blocking(findings):
-        return {"ok": False, **_split_findings(findings)}
-    findings.extend(check_block(block, root))
-    if require_review_record:
-        findings.extend(_placeholder_findings(block, root, path=path, snapshot=raw))
+    text = raw.decode("utf-8")
+    block, findings = load_text(text, root, path=path, review_snapshot=raw if require_review_record else None)
     report = _split_findings(findings)
-    if is_blocking(findings):
+    if block is None or is_blocking(findings):
         return {"ok": False, **report}
 
-    text = raw.decode("utf-8")
     arch_id, revision = block["arch_id"], block["revision"]
     digest = arch_schema.content_digest(block)
     ledger = Ledger(root)

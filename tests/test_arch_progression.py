@@ -57,7 +57,7 @@ def source_codes() -> set[str]:
                       if isinstance(node, ast.Constant) and isinstance(node.value, str)
                       and node.value.startswith(("E_ARCH_", "W_ARCH_")) and node.value.isidentifier())
     return result | {"E_ARCH_PRIORITY", "W_ARCH_BUDGET_UNCALIBRATED",
-                     "W_ARCH_RATCHET_APPROVED", "E_ARCH_RATCHET_GROWTH", "E_ARCH_RATCHET_OVERDUE"}
+                     "W_ARCH_RATCHET_APPROVED", "E_ARCH_RATCHET_GROWTH"}
 
 
 def milestone_cli(root: Path, block: dict) -> tuple[int, str]:

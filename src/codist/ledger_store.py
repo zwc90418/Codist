@@ -6,13 +6,12 @@ import json
 import os
 import re
 import secrets
-import time
 import uuid
 from contextlib import contextmanager, nullcontext
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
+from . import clock
 from ._ledger_recover import _recover
 from .canonical import canonical_bytes
 from .ledger_core import (
@@ -23,13 +22,13 @@ from .ledger_core import (
 
 def utc_now_ms() -> str:
     """UTC ISO-8601，毫秒精度，以 ``Z`` 结尾。"""
-    now = datetime.now(timezone.utc)
-    return now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z"
+    instant = clock.utc_now()
+    return instant.strftime("%Y-%m-%dT%H:%M:%S.") + f"{instant.microsecond // 1000:03d}Z"
 
 
 def uuid7() -> str:
     """UUIDv7：48 位毫秒时间戳 + 随机位。"""
-    millis = int(time.time() * 1000) & ((1 << 48) - 1)
+    millis = clock.now_ms() & ((1 << 48) - 1)
     rand = secrets.token_bytes(10)
     rand_a = int.from_bytes(rand[:2], "big") & 0x0FFF
     rand_b = int.from_bytes(rand[2:], "big") & ((1 << 62) - 1)

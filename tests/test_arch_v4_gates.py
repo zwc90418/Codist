@@ -10,7 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from codist import arch, arch_register
+from codist import arch, arch_ratchet, arch_register
 from tests.test_arch_models_declared import case
 from tests.test_arch_register import arch_events, write_arch
 
@@ -226,7 +226,8 @@ class ArchV4GatesTest(unittest.TestCase):
                 None, {key: value for key, value in row.items() if key != "reason"}, dict(row, extra=True),
                 dict(row, path=None), dict(row, path="src/codist/absent.py"),
                 dict(row, line=0), dict(row, line=True), dict(row, owner=" "), dict(row, owner=123),
-                dict(row, due=0), dict(row, due=True), dict(row, reason=" "), dict(row, reason=[]),
+                dict(row, due=0), dict(row, due=True), dict(row, due=None),
+                dict(row, reason=" "), dict(row, reason=[]),
             ]
             for entry in invalid:
                 with self.subTest(entry=entry):
@@ -237,46 +238,56 @@ class ArchV4GatesTest(unittest.TestCase):
                                      [("E_ARCH_CLOCK_READ", "/clock-allowlist/0"),
                                       ("E_ARCH_CLOCK_READ", f"{source}:2")])
 
-    def test_ratchet_new_growth_overdue_and_paid(self) -> None:
+    def test_ratchet_listed_new_growth_and_paid(self) -> None:
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             block = case(root)
             path = write_arch(root, block)
             source = "src/codist/sibling.py"
-            for name, lines, watermark, due, expected in [
-                ("listed", 401, 401, 2, set()), ("new", 401, None, 2, {"E_ARCH_RATCHET_NEW"}),
-                ("growth", 402, 401, 2, {"E_ARCH_RATCHET_GROWTH"}),
-                ("overdue", 401, 401, 1, {"E_ARCH_RATCHET_OVERDUE"}), ("paid", 400, 401, 1, set()),
+            for name, lines, watermark, expected in [
+                ("listed", 401, 401, set()), ("new", 401, None, {"E_ARCH_RATCHET_NEW"}),
+                ("growth", 402, 401, {"E_ARCH_RATCHET_GROWTH"}), ("paid", 400, 401, set()),
             ]:
                 with self.subTest(name=name):
-                    baseline = {} if watermark is None else {source: dict(lines=watermark, due=due, owner="supervisor")}
+                    baseline = {} if watermark is None else {source: dict(lines=watermark, owner="supervisor")}
                     put(root, "arch/ratchet.json", json.dumps(baseline))
                     put(root, source, "pass\n" * lines)
                     block["revision"] = 2
                     report = arch_register.check_report(write_arch(root, block), root)
                     self.assertEqual(codes(report["findings"]), expected)
 
-    def test_ratchet_approval_is_bounded_and_does_not_hide_overdue(self) -> None:
+    def test_ratchet_approval_is_bounded(self) -> None:
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             block = case(root)
             source = "src/codist/sibling.py"
             put(root, source, "pass\n" * 402)
             approval = dict(by="operator", at="2026-11-18T19:35+08:00", capability_ref="fixture", lines=402)
-            for due, cap, reference, expected, warnings in [
-                (2, 402, "fixture", set(), {"W_ARCH_RATCHET_APPROVED"}),
-                (2, 401, "fixture", {"E_ARCH_RATCHET_GROWTH"}, set()),
-                (2, 402, " ", {"E_ARCH_RATCHET_GROWTH"}, set()),
-                (1, 402, "fixture", {"E_ARCH_RATCHET_OVERDUE"}, {"W_ARCH_RATCHET_APPROVED"}),
+            for cap, reference, expected, warnings in [
+                (402, "fixture", set(), {"W_ARCH_RATCHET_APPROVED"}),
+                (401, "fixture", {"E_ARCH_RATCHET_GROWTH"}, set()),
+                (402, " ", {"E_ARCH_RATCHET_GROWTH"}, set()),
+                (403, "fixture", set(), {"W_ARCH_RATCHET_APPROVED"}),
             ]:
-                with self.subTest(due=due, cap=cap, reference=reference):
-                    row = dict(lines=401, owner="supervisor", due=due,
+                with self.subTest(cap=cap, reference=reference):
+                    row = dict(lines=401, owner="supervisor",
                                approval=dict(approval, lines=cap, capability_ref=reference))
                     put(root, "arch/ratchet.json", json.dumps({source: row}))
                     block["revision"] = 2
                     report = arch_register.check_report(write_arch(root, block), root)
                     self.assertEqual(codes(report["findings"]), expected)
                     self.assertEqual(codes(report["warnings"]), warnings)
+
+    def test_ratchet_legacy_due_does_not_block_until_source_grows(self) -> None:
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = "src/codist/sibling.py"
+            baseline = {source: dict(lines=401, owner="supervisor", due=20)}
+            put(root, "arch/ratchet.json", json.dumps(baseline))
+            put(root, source, "pass\n" * 401)
+            self.assertEqual(arch_ratchet.check_repository(root, 21), [])
+            put(root, source, "pass\n" * 402)
+            self.assertEqual(codes(arch_ratchet.check_repository(root, 21)), {"E_ARCH_RATCHET_GROWTH"})
 
     def test_unsigned_draft_checks_but_cannot_register(self) -> None:
         with TemporaryDirectory() as tmp:

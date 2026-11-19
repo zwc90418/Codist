@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import unittest
 from copy import deepcopy
 from pathlib import Path
+from shutil import copytree, ignore_patterns
 from tempfile import TemporaryDirectory
 
+from tests.support import ROOT
 from tests.test_arch_register import SAMPLE, write_arch, write_prd_registry
 
 
@@ -32,6 +35,41 @@ class ArchCliJsonTest(unittest.TestCase):
         result = run_check(write_arch(self.root, self.block), self.root, *flags)
         self.assertEqual(result.stderr, b"")
         return result
+
+    def test_cold_import_does_not_load_clock(self) -> None:
+        result = subprocess.run(
+            [sys.executable, "-c", "import sys, codist.arch; assert 'codist.clock' not in sys.modules"],
+            capture_output=True, check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8"))
+
+    def test_cold_check_reports_broken_clock_in_both_formats(self) -> None:
+        package = self.root / "src/codist"
+        copytree(ROOT / "src/codist", package, ignore=ignore_patterns("__pycache__"))
+        env = dict(os.environ, PYTHONPATH=str(package.parent))
+        clock = package / "clock.py"
+        clock.unlink()
+        for state in ("missing", "invalid syntax"):
+            if state == "invalid syntax":
+                clock.write_bytes(b"def broken(\n")
+            for flags in ((), ("--json",)):
+                with self.subTest(state=state, flags=flags):
+                    result = subprocess.run(
+                        [sys.executable, "-X", "utf8", "-m", "codist.arch", "check", "unused.md", *flags],
+                        cwd=self.root, env=env, capture_output=True, check=False,
+                    )
+                    self.assertEqual(result.stderr, b"")
+                    self.assertEqual(result.returncode, 2)
+                    if flags:
+                        report = json.loads(result.stdout)
+                        [finding] = report["findings"]
+                        self.assertEqual(finding["code"], "E_ARCH_CLOCK_STRUCTURE")
+                        self.assertEqual(finding["path"], "src/codist/clock.py")
+                        self.assertEqual(finding["severity"], "block")
+                        self.assertTrue(finding["message"])
+                        self.assertEqual(report["warnings"], [])
+                    else:
+                        self.assertTrue(result.stdout.startswith(b"E_ARCH_CLOCK_STRUCTURE src/codist/clock.py:"))
 
     def test_valid_arch_outputs_two_json_keys(self) -> None:
         result = self.run_fixture("--json")

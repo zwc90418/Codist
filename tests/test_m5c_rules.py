@@ -998,6 +998,13 @@ class StepEvidenceContract(unittest.TestCase):
         )
         self.assertIn("E_MADE_UP", findings[0]["message"])
 
+    def test_wiring_negative_retired_ratchet_code_rejected(self) -> None:
+        retired = "E_ARCH_RATCHET_OVERDUE"
+        edge = _wiring_edge(1, "demo#a", "{python} -m codist.demo run --bad", error_code=retired)
+        [finding] = _wiring_code([edge], version=7, code="E_WIRING_NEGATIVE_CODE_UNKNOWN")
+        self.assertEqual(finding["path"], "/architecture/wiring/0/negative/error_code")
+        self.assertIn(retired, finding["message"])
+
     def test_wiring_negative_reuse_warns_then_explanation_silences(self) -> None:
         """不同 ``to`` 复用同一条 ``negative.cmd`` → 一条 warning；说明后消失。"""
         command = "{python} -m codist.demo run --bad"

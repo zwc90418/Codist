@@ -700,13 +700,16 @@ OTHER_CODES: dict[str, dict[str, str]] = {
             "E_ARCH_RATCHET": "修复规模基线、源码或不完整的审批",
             "E_ARCH_RATCHET_GROWTH": "退回基线或提供足额授权",
             "E_ARCH_RATCHET_NEW": "移除新增违规或将新文件降到行数上限以内",
-            "E_ARCH_RATCHET_OVERDUE": "将逾期文件降到 400 行以内",
             "E_ARCH_TARGET_MISSING": "声明目标态及有效的模块和需求引用",
             "E_ARCH_TYPE": "按 ARCH 契约修正字段类型",
             "W_ARCH_BUDGET_UNCALIBRATED": "实测预算后记录校准结果",
             "W_ARCH_LAYER_IMPORT_STALE": "从越层允许清单删除源码中已不存在的导入边",
-            "W_ARCH_RATCHET_APPROVED": "复核本轮审批及棘轮期限",
+            "W_ARCH_RATCHET_APPROVED": "复核审批依据与行数上限",
+            "W_ARCH_SCOPE_UNRESOLVED": "在钉住的 PRD 中确认层与模块契约对应的需求",
         }.items()
+    },
+    "E_ARCH_CLOCK_STRUCTURE": {"group": "8.5 架构", "owner": "C8-A",
+        "fix": "恢复 clock.py 的核准字节和精确文件名，移除同名遮蔽条目。有意改动须同步更新 CLOCK_SEAL 并走评审",
     },
     "E_LEDGER_SCHEMA": {
         "group": "9.1 账本", "owner": "T09",
@@ -768,15 +771,12 @@ OTHER_CODES: dict[str, dict[str, str]] = {
 
 
 def terminal_rows() -> dict[str, dict[str, str]]:
-    """码表文档的全部行：drawing 闭集 + 其他入口的终态码。"""
-    rows: dict[str, dict[str, str]] = {}
-    for code, spec_ in DRAWING_CODES.items():
-        rows[code] = {
-            "group": CODE_GROUPS[code],
-            "fix": spec_.fix,
-            "owner": CODE_OWNERS[code],
-        }
-    rows.update(OTHER_CODES)
+    """码表文档的全部行：drawing 闭集、其他入口终态码及历史收据码。"""
+    rows = {
+        code: {"group": CODE_GROUPS[code], "fix": code_spec.fix, "owner": CODE_OWNERS[code]}
+        for code, code_spec in DRAWING_CODES.items()
+    } | OTHER_CODES
+    rows["E_ARCH_RATCHET_OVERDUE"] = {"group": "9.6 历史收据", "owner": "C4", "fix": "旧收据记录规模例外到期。复核当前规模时以审批行数上限为准"}
     return rows
 
 

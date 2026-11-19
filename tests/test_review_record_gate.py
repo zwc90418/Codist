@@ -154,12 +154,12 @@ def artifact_view(
     }
 
 
-def prd_and_arch_root(root: Path) -> dict:
+def prd_and_arch_root(root: Path, requirements: tuple[str, ...] = ("REQ-01", "REQ-02")) -> dict:
     """PRD rev19 已注册（正文 + 快照 + 账本）+ ARCH rev1 生效点。"""
-    prd_block = support.prd_block()
+    prd_block = support.prd_block(requirements)
     digest = prd_hash(prd_block)
     support.write_prd_registry(root, revision=19, prd_hash=digest)
-    support.write_prd_history(root, revisions=(19,))
+    support.write_prd_history(root, revisions=(19,), requirements=requirements)
     return {"prd": prd_block, "prd_hash": digest}
 
 
@@ -176,11 +176,11 @@ class ArchRoot:
 
     def __init__(
         self, root: Path, *, rev1_components: list[dict] | None = None,
-        revision: int = 2,
+        revision: int = 2, requirements: tuple[str, ...] = ("REQ-01", "REQ-02"),
     ) -> None:
         self.root = root
         self.revision = revision
-        facts = prd_and_arch_root(root)
+        facts = prd_and_arch_root(root, requirements)
         support.write_clock_sources(root)
         self.prd_hash = facts["prd_hash"]
         pinned = {"id": "PRD-0001", "rev": 19, "hash": self.prd_hash}
@@ -511,9 +511,10 @@ class ArchRegisterGateTest(unittest.TestCase):
 
     def test_t5_empty_artifact_scope_is_refused(self) -> None:
         """t5：本版没有新增 REQ（scope.req_refs 空）→ 拒 ``/artifact/scope``。"""
-        # rev1 与 rev2 的组件并集相同 → 差集为空；这是“空范围不算覆盖”的反例。
         root = Path(self._tmp.name) / "empty-scope"
         fixture = ArchRoot(root)
+        fixture.block["title"] = "只改标题"
+        write_arch_body(root, fixture.block)
         fixture.write_report(
             pins=[],
             scope=EMPTY_SCOPE,
@@ -525,9 +526,83 @@ class ArchRegisterGateTest(unittest.TestCase):
         result = fixture.register()
 
         self.assertFalse(result["ok"], result)
-        self.assertIn("/artifact/scope", paths(result["findings"]))
+        [scope_finding] = [item for item in result["findings"] if item["path"] == "/artifact/scope"]
+        self.assertEqual(scope_finding["code"], "E_FIELD_MISSING")
+        self.assertIn("本版没有可确定评审范围的组件 REQ 归属变化或 layers/modules 变更",
+                      scope_finding["message"])
         self.assertNotIn("E_REVIEW_RECORD_INCOMPLETE", codes(result["findings"]))
         self.assertEqual(events(root), before)
+
+    def test_layer_change_requires_req94_coverage(self) -> None:
+        root = Path(self._tmp.name) / "layer-change"
+        fixture = ArchRoot(root, requirements=("REQ-01", "REQ-02", "REQ-94"))
+        fixture.block["layers"][0]["definition"] = "领域层定义调整"
+        write_arch_body(root, fixture.block)
+        scope = dict(EMPTY_SCOPE, req_refs=["REQ-94"])
+        fixture.write_report(scope=scope, coverage=EMPTY_SCOPE)
+        before = events(root)
+        result = fixture.register()
+        self.assertFalse(result["ok"], result)
+        self.assertTrue(any(item["path"] == "/coverage/req_refs" and "REQ-94" in item["message"]
+                            for item in result["findings"]), result)
+        self.assertEqual(events(root), before)
+        fixture.write_report(scope=scope)
+        result = fixture.register()
+        self.assertTrue(result["ok"], result)
+
+    def test_layer_change_reuses_verified_prd_and_blocks_unreadable_prd(self) -> None:
+        root = Path(self._tmp.name) / "layer-change-prd-read"
+        fixture = ArchRoot(root, requirements=("REQ-01", "REQ-02", "REQ-94"),
+                           rev1_components=[{"id": "core", "req_refs": ["REQ-01"]}])
+        fixture.block["layers"][0]["definition"] = "领域层定义调整"
+        write_arch_body(root, fixture.block)
+        fixture.write_report(scope=ARCH_SCOPE)
+        before = events(root)
+        prd_path = root / "prd/PRD-0001.md"
+        read_text = Path.read_text
+
+        for first_read_succeeds in (True, False):
+            with self.subTest(first_read_succeeds=first_read_succeeds):
+                prd_reads = []
+
+                def read_once(path, *args, **kwargs):
+                    if path == prd_path:
+                        prd_reads.append(path)
+                        if not first_read_succeeds or len(prd_reads) > 1:
+                            raise OSError("fixture: pinned PRD body unavailable")
+                    return read_text(path, *args, **kwargs)
+
+                with mock.patch.object(Path, "read_text", read_once):
+                    result = fixture.register()
+                self.assertEqual(prd_reads, [prd_path])
+                self.assertFalse(result["ok"], result)
+                self.assertNotIn("W_ARCH_SCOPE_UNRESOLVED", codes(result["warnings"]))
+                if first_read_succeeds:
+                    self.assertTrue(any(item["path"] == "/coverage/req_refs" and "REQ-94" in item["message"]
+                                        for item in result["findings"]), result)
+                else:
+                    self.assertIn("E_ARCH_REQ_UNREADABLE", codes(result["findings"]))
+                    prd_reads.clear()
+                    with mock.patch.object(Path, "read_text", read_once):
+                        gate = arch_register._placeholder_findings(fixture.block, root, path=fixture.path)
+                    self.assertEqual(prd_reads, [prd_path])
+                    self.assertEqual(codes(gate), ["E_ARCH_REQ_UNREADABLE"])
+                self.assertEqual(events(root), before)
+                self.assertFalse((root / "arch/ARCH-0001.rev2.md").exists())
+
+    def test_layer_change_without_req94_reports_unresolved_scope(self) -> None:
+        root = Path(self._tmp.name) / "layer-change-no-req94"
+        fixture = ArchRoot(root)
+        fixture.block["layers"][0]["definition"] = "领域层定义调整"
+        write_arch_body(root, fixture.block)
+        fixture.write_report(scope=EMPTY_SCOPE, coverage=dict(EMPTY_SCOPE, req_refs=["REQ-01"]))
+
+        result = fixture.register()
+
+        self.assertEqual([(item["code"], item["path"]) for item in result["findings"]],
+                         [("E_FIELD_MISSING", "/artifact/scope")])
+        [warning] = result["warnings"]
+        self.assertEqual((warning["code"], warning["severity"]), ("W_ARCH_SCOPE_UNRESOLVED", "warn"))
 
     def test_t1b_crlf_source_bytes_are_the_reviewed_bytes(self) -> None:
         """P2（自评审 r1）：CRLF 源文件不得因为换行归一化误报 stale。"""
@@ -649,16 +724,18 @@ class PinOnlyRegistrationTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
 
-    def repin(self, *, change_reqs: bool = False) -> ArchRoot:
+    def repin(self, *, change_reqs: bool = False,
+              requirements: tuple[str, ...] = ("REQ-01", "REQ-02")) -> ArchRoot:
         fixture = ArchRoot(
             self.root,
             rev1_components=[{"id": "core", "req_refs": ["REQ-01"]}]
             if change_reqs else None,
+            requirements=requirements,
         )
         revision = 20
-        digest = prd_hash({**support.prd_block(), "revision": revision})
+        digest = prd_hash({**support.prd_block(requirements), "revision": revision})
         support.write_prd_registry(self.root, revision=revision, prd_hash=digest)
-        support.write_prd_history(self.root, revisions=(19, revision))
+        support.write_prd_history(self.root, revisions=(19, revision), requirements=requirements)
         fixture.block["prd"] = {"id": "PRD-0001", "rev": revision, "hash": digest}
         fixture.block["confirmation"] = {"by": "operator", "at": REPORT_AT}
         write_arch_body(self.root, fixture.block)
@@ -700,7 +777,7 @@ class PinOnlyRegistrationTest(unittest.TestCase):
         self.assertEqual(appended[0]["payload"]["prd"], fixture.block["prd"])
 
     def test_repin_with_deleted_component_is_refused(self) -> None:
-        fixture = self.repin()
+        fixture = self.repin(requirements=("REQ-01", "REQ-02", "REQ-94"))
         fixture.block["components"] = [
             component for component in fixture.block["components"] if component["id"] != "review"
         ]
@@ -708,16 +785,32 @@ class PinOnlyRegistrationTest(unittest.TestCase):
             if module["component"] == "review":
                 module["component"] = "core"
         write_arch_body(self.root, fixture.block)
-        fixture.write_report(pins=[{"kind": "prd", **fixture.block["prd"]}], scope=EMPTY_SCOPE)
+        pins = [{"kind": "prd", **fixture.block["prd"]}]
+        fixture.write_report(pins=pins, scope=EMPTY_SCOPE)
 
         checked = arch_register.check_report(fixture.path, self.root)
         self.assertEqual(checked["findings"], [])
         self.assertIn("W_ARCH_REQ_UNCOVERED", codes(checked["warnings"]))
         checked = arch_register.check_report(fixture.path, self.root, require_review_record=True)
-        self.assertIn(("/artifact/scope", "E_FIELD_MISSING"), {
-            (finding["path"], finding["code"]) for finding in checked["findings"]
-        })
-        self.assert_rejected(fixture, "/artifact/scope", "E_FIELD_MISSING")
+        missing = [finding["message"] for finding in checked["findings"]
+                   if (finding["code"], finding["path"]) == ("E_FIELD_MISSING", "/coverage/req_refs")]
+        self.assertEqual(len(missing), 2, checked)
+        for req in ("REQ-02", "REQ-94"):
+            self.assertTrue(any(req in message for message in missing), missing)
+        self.assert_rejected(fixture, "/coverage/req_refs", "E_FIELD_MISSING")
+
+        fixture.write_report(pins=pins, scope=dict(EMPTY_SCOPE, req_refs=["REQ-94"]))
+        checked = arch_register.check_report(fixture.path, self.root, require_review_record=True)
+        [missing_req] = [finding for finding in checked["findings"] if finding["path"] == "/coverage/req_refs"]
+        self.assertIn("REQ-02", missing_req["message"])
+        self.assertNotIn("REQ-94", missing_req["message"])
+        self.assert_rejected(fixture, "/coverage/req_refs", "E_FIELD_MISSING")
+
+        before = events(self.root)
+        fixture.write_report(pins=pins, scope=dict(EMPTY_SCOPE, req_refs=["REQ-02", "REQ-94"]))
+        code, result = self.register(fixture)
+        self.assertEqual(code, 0, result)
+        self.assertEqual([event["type"] for event in events(self.root)[len(before):]], ["arch.registered"])
 
     def test_component_change_without_repin_is_refused(self) -> None:
         fixture = ArchRoot(self.root)

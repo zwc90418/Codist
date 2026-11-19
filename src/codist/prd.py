@@ -35,14 +35,14 @@ import argparse
 import json
 import sys
 from collections import Counter
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
 from .canonical import prd_digest, prd_hash
 from .codes import CODES, finding
 from .ledger_store import Ledger, LedgerBusy, LedgerError
-from . import prd_contract_baseline
+from . import clock, prd_contract_baseline
 from .prd_checks import check_consistency, check_glossary, check_semantics
 from .prd_consistency import check_requirement_refs
 from .prd_parse import parse_document
@@ -638,7 +638,7 @@ def confirm(
     :class:`ConfirmationMismatch`，而是把旧签名（``digest`` + ``at``）追加成一条
     ``prd.resigned`` 事件后再写新签名；同内容重放幂等（字节不变、不新增事件）。
     """
-    stamp = at or datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+    stamp = at or clock.utc_now().astimezone().isoformat(timespec="seconds")
 
     def record(block: dict[str, Any], superseded: dict[str, str], digest: str) -> None:
         # 只有重签分支会调用；写账本失败时上层不会落盘（旧签名历史先于文件）。
