@@ -1031,10 +1031,10 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
   （`ValueError`），判定日走 `arch_impact.verdict_day`；CLI 仍退 3；全量 3178 OK。
 - [x] **⑤ 引用依赖边**（`f5e1b60`）：handover 改取 `ref.revision` 的已注册 md；恢复
   `drawings/archive/DRW-0002.rev21.md`（与账本 seq99 一致）；全量 3180 OK。
-- [x] **① 五模块读盘**：C10-A1（`checklist`+`review_model`）+ C10-B1（`drawing_relations`+
+- [x] **① 五模块读盘**（`7141f8c`）：C10-A1（`checklist`+`review_model`）+ C10-B1（`drawing_relations`+
   `sources_model`+`drawing_arch_pin`）；新增 `checklist_inputs`/`review_inputs`/`sources_inputs`；
   两轮都有差分收据与 astra 复审。
-- [x] **② §2.1 补表**：ARCH rev22（106 行、§2 组件计数、§4 债务段清零）。
+- [x] **② §2.1 补表**（ARCH rev22，`7141f8c` / seq288）：106 行、§2 组件计数、§4 债务段清零。
 - [ ] **③ `D-C8-RATCHET-BASELINE`**：留 ARCH rev23（基线绑不可变锚/审批可核，需 schema 级改动）。
 - [x] **⑥ DRW-0002 T11 reason**：已清（rev25）；本条关账。
 - [ ] **⑦ 旧图 discover**：长期性能项，不单开轮。

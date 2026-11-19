@@ -26,7 +26,7 @@ C10 交接时剩下 7 条债；执行到目前：**①④⑤⑥ 已清，② 随
 | 里程碑计划 | rev24（11 个里程碑），`docs/plan.milestones.json` | `python -m codist.milestones check docs/MILESTONES.draft.md` |
 | 影响面 | `arch/impacts/PRD-0001.rev34__ARCH-0001.rev22.json`，level **minor** | `python -m codist.impact check` |
 | 图纸 | 20 张，`drawings/REGISTRY.json` 由账本重建 | `python -m codist.drawing registry rebuild --check` |
-| 提交 | C10 收口批次在 `2143625` 之后（见 `git log --oneline -8`） | `git log --oneline -8` |
+| 提交 | C10 收口：④ `2a904c9`、⑤ `f5e1b60`、①② `7141f8c`（此前交接 `2143625`） | `git log --oneline -8` |
 | 解释器 | `{python}` | DSH 自带 python 缺 setuptools，**不要用** |
 
 **工作区纪律**：`dispatch/DRW-0019/T03/run/**` 是别人的未跟踪残渣，**永远不要 stage**。
