@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Iterable, Sequence
 
 from .drawing_codes import drawing_finding
-from .drawing_parse import parse_document
+from . import drawing_inputs
 from .drawing_registry import load_registry
 from .drawing_schema import drawing_hash, is_dict, is_str
 from .ledger_store import Ledger, LedgerError
@@ -316,12 +316,8 @@ def _is_repo_drawing(block: dict[str, Any], root: str | Path) -> bool:
     drawing_id = block.get("drawing_id")
     if not is_str(drawing_id):
         return False
-    path = Path(root) / "drawings" / f"{drawing_id}.md"
-    try:
-        disk, errors = parse_document(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, ValueError):
-        return False
-    if disk is None or errors:
+    disk = drawing_inputs.read_repo_drawing(root, drawing_id)
+    if disk is None:
         return False
     try:
         return drawing_hash(disk) == drawing_hash(block)
@@ -330,16 +326,11 @@ def _is_repo_drawing(block: dict[str, Any], root: str | Path) -> bool:
 
 
 def _check_dry_run(block: dict[str, Any], findings: list[dict[str, str]],
-                   root: str | Path) -> None:
-    if not _is_repo_drawing(block, root):
-        return
+                   root: str | Path, path: Path, text: str | None) -> None:
     drawing_id = block.get("drawing_id")
     if not is_str(drawing_id):
         return
-    path = Path(root) / "dispatch" / drawing_id / "dry-run.md"
-    try:
-        text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeError):
+    if text is None:
         # DEC-08: an already registered revision is a repeat validation; it does not
         # re-judge the draft or its timestamp. No file also means no gap status to
         # re-judge, so only a first registration reports E_DRY_RUN_MISSING.
@@ -400,4 +391,10 @@ def check_relations(block: dict[str, Any], findings: list[dict[str, str]],
     _check_entrypoint_creators(block, findings)
     _check_modules(block, findings)
     _check_baseline(block, findings)
-    _check_dry_run(block, findings, root)
+    if not _is_repo_drawing(block, root):
+        return
+    drawing_id = block.get("drawing_id")
+    if not is_str(drawing_id):
+        return
+    path, text = drawing_inputs.dry_run_input(root, drawing_id)
+    _check_dry_run(block, findings, root, path, text)

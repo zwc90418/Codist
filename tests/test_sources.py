@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 
 from codist.sources import main
+from codist import sources_inputs
 from codist.sources_model import (
     SOURCE_CODES,
     check,
@@ -119,6 +120,34 @@ class AnchorTest(unittest.TestCase):
             root = Path(tmp)
             build_repo(root)
             self.assertEqual([path.name for path in (root / "reqdiscuss").iterdir() if path.is_dir()], ["demo"])
+
+    def test_document_anchors_reload_replaced_text(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sample.md"
+            path.write_text("## first\n", encoding="utf-8")
+            first = document_anchors(path, "demo")
+            path.write_text("## second\n", encoding="utf-8")
+            second = document_anchors(path, "demo")
+        self.assertEqual(first[0]["title"], "first")
+        self.assertEqual(second[0]["title"], "second")
+
+
+class InputTest(unittest.TestCase):
+    def test_coverage_reader_distinguishes_missing_and_null(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            self.assertEqual(sources_inputs.read_coverage_json(directory), (False, None))
+            (directory / "coverage.json").write_text("null", encoding="utf-8")
+            self.assertEqual(sources_inputs.read_coverage_json(directory), (True, None))
+
+    def test_bad_coverage_json_is_left_as_json_error_for_service(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            (directory / "coverage.json").write_text("{", encoding="utf-8")
+            with self.assertRaises(json.JSONDecodeError):
+                sources_inputs.read_coverage_json(directory)
+            with self.assertRaisesRegex(ValueError, "coverage.json"):
+                load_coverage(directory)
 
 
 class SkeletonTest(unittest.TestCase):

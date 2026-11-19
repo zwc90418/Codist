@@ -25,9 +25,8 @@ import re
 from pathlib import Path
 from typing import Any, Mapping
 
-from . import review_schema, review_store
+from . import plan_inputs, review_inputs, review_schema, review_store
 from .ledger_store import Ledger
-from .milestones import PLAN_PATH
 
 #: ``mode`` / ``stage`` 闭集只在 :mod:`codist.review_schema` 定义一次。
 MODES = review_schema.MODES
@@ -149,23 +148,13 @@ def _registered_revisions(root: str | Path, kind: str, artifact_id: str) -> list
 _DECLARED_ID = {"prd": "prd_id", "arch": "arch_id", "drawing": "drawing_id"}
 
 
-def _artifact_path(root: str | Path, artifact: str) -> Path:
-    """``--artifact`` 的仓库相对路径 → 磁盘路径（绝对值原样用）。"""
-    path = Path(artifact)
-    return path if path.is_absolute() else Path(root) / path
-
-
-def _machine_block(root: str | Path, kind: str, artifact: str) -> dict[str, Any] | None:
+def _machine_block(kind: str, artifact: str, text: str) -> dict[str, Any] | None:
     """读工作稿里的机器块；读不到/解析不出返回 ``None``（调用方按“声明不可读”）。
 
     只负责取块，不判字段：``drawing_parse`` / ``prd_parse`` / ``arch_schema`` 各自是
     “从 Markdown 切机器块”的唯一实现，这里不另写一套围栏解析。``.json`` 工作稿
     兼容 ``machine`` / ``block`` 封套（PRD/图纸快照的既有形状）。
     """
-    try:
-        text = _artifact_path(root, artifact).read_text(encoding="utf-8")
-    except (OSError, UnicodeError):
-        return None
     if Path(artifact).suffix.lower() == ".json":
         try:
             data = json.loads(text)
@@ -190,11 +179,19 @@ def _machine_block(root: str | Path, kind: str, artifact: str) -> dict[str, Any]
     return block if isinstance(block, dict) else None
 
 
+def _draft_block(root: str | Path, kind: str, artifact: str) -> dict[str, Any] | None:
+    try:
+        text = review_inputs.read_draft_text(root, artifact)
+    except (OSError, UnicodeError):
+        return None
+    return _machine_block(kind, artifact, text)
+
+
 def _declared_revision(
     root: str | Path, kind: str, artifact_id: str, artifact: str
 ) -> int | None:
     """工作稿机器块声明的 ``revision``；读不到、id 不符或版本非法都返回 ``None``。"""
-    block = _machine_block(root, kind, artifact)
+    block = _draft_block(root, kind, artifact)
     if block is None or block.get(_DECLARED_ID[kind]) != artifact_id:
         return None
     revision = block.get("revision")
@@ -205,7 +202,7 @@ def _declared_revision(
 
 def _draft_hash(root: str | Path, kind: str, artifact: str) -> str | None:
     """工作稿内容哈希（与注册表同一口径）；算不出来返回 ``None``。"""
-    block = _machine_block(root, kind, artifact)
+    block = _draft_block(root, kind, artifact)
     if block is None:
         return None
     if kind == "drawing":
@@ -308,7 +305,7 @@ def _events(root: str | Path) -> list[dict[str, Any]]:
 def _plan_milestone_ids(root: str | Path) -> list[str]:
     """计划的里程碑顺序；文件缺失/坏掉返回空表（stage 回落到账本事实）。"""
     try:
-        data = json.loads((Path(root) / PLAN_PATH).read_text(encoding="utf-8"))
+        data = plan_inputs.read_milestone_json(root)
     except (OSError, ValueError, UnicodeError):
         return []
     rows = data.get("milestones") if isinstance(data, dict) else None

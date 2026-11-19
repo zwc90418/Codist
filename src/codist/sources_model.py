@@ -12,16 +12,14 @@
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from . import claims_check
+from . import claims_check, sources_inputs
 
 SOURCES_DIR = "reqdiscuss"
 COVERAGE_NAME = "coverage.json"
 COVERAGE_SCHEMA = "codist/source-coverage@1"
-HEADING = re.compile(r"^(?P<level>#{2,4})\s+(?P<title>\S.*?)\s*$")
 
 VERDICTS = frozenset(
     {"prd", "merged", "out_of_scope", "undecided", "to_prd", "pending", "retired"}
@@ -57,10 +55,7 @@ class SourcesError(ValueError):
 
 
 def project_dirs(root: Path) -> list[Path]:
-    base = root / SOURCES_DIR
-    if not base.is_dir():
-        return []
-    return sorted(path for path in base.iterdir() if path.is_dir())
+    return sources_inputs.project_dirs(root)
 
 
 def document_anchors(path: Path, project: str = "") -> list[dict[str, Any]]:
@@ -69,35 +64,16 @@ def document_anchors(path: Path, project: str = "") -> list[dict[str, Any]]:
     锚点 id 带项目前缀（``codist/REQUIREMENTS.draft#07``）：同一个文件名在
     不同项目里可能重名，不带前缀会让 PRD 的 source_refs 指向别人。
     """
-    prefix = f"{project}/" if project else ""
-    anchors: list[dict[str, Any]] = []
-    in_fence = False
-    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        stripped = line.strip()
-        if stripped.startswith("```"):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            continue
-        match = HEADING.match(line)
-        if match is None:
-            continue
-        anchors.append(
-            {
-                "id": f"{prefix}{path.stem}#{len(anchors) + 1:02d}",
-                "project": project,
-                "file": path.name,
-                "level": len(match.group("level")),
-                "title": match.group("title"),
-                "line": number,
-            }
-        )
-    return anchors
+    return anchors_from_text(path, project, sources_inputs.read_document_text(path))
+
+
+def anchors_from_text(path: Path, project: str, text: str) -> list[dict[str, Any]]:
+    return sources_inputs.anchors_from_text(path, project, text)
 
 
 def project_anchors(directory: Path) -> list[dict[str, Any]]:
     anchors: list[dict[str, Any]] = []
-    for path in sorted(directory.glob("*.md")):
+    for path in sources_inputs.document_paths(directory):
         anchors.extend(document_anchors(path, directory.name))
     return anchors
 
@@ -112,10 +88,10 @@ def coverage_path(directory: Path) -> Path:
 
 def load_coverage(directory: Path) -> dict[str, Any]:
     path = coverage_path(directory)
-    if not path.exists():
-        return {}
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        exists, data = sources_inputs.read_coverage_json(directory)
+        if not exists:
+            return {}
     except json.JSONDecodeError as exc:
         raise SourcesError(f"{path.name} 不是合法 JSON") from exc
     if not isinstance(data, dict):

@@ -131,6 +131,14 @@ def read_document(
     return parse_document_bytes(Path(path).read_bytes())
 
 
+def read_working_text(path: str | Path) -> str:
+    return Path(path).read_text(encoding="utf-8")
+
+
+def read_review_bytes(path: str | Path) -> bytes:
+    return Path(path).read_bytes()
+
+
 def _display_path(path: Path, root: str | Path) -> str:
     """报告里的路径：仓库内给相对 POSIX，仓库外给绝对 POSIX（不写机器相关分隔符）。"""
     try:

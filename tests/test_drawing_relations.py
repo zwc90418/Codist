@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from codist import drawing_inputs
 from codist.drawing_parse import parse_document
 from codist.drawing_relations import check_relations
 from codist.drawing_schema import drawing_hash
@@ -203,6 +204,27 @@ class DryRunTest(unittest.TestCase):
             root = Path(temporary)
             repo_drawing(root, block)
             self.assertIn("E_DRY_RUN_MISSING", codes(block, root))
+
+    def test_dry_run_input_returns_none_for_invalid_utf8(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            path = root / "dispatch" / "DRW-9991" / "dry-run.md"
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"\xff")
+            self.assertEqual(drawing_inputs.dry_run_input(root, "DRW-9991"), (path, None))
+
+    def test_drawing_inputs_reloads_replaced_files_without_cache(self) -> None:
+        block = self.block()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo_drawing(root, block)
+            first = drawing_inputs.read_repo_drawing(root, block["drawing_id"])
+            (root / "drawings" / f"{block['drawing_id']}.md").write_text(
+                "# replaced\n", encoding="utf-8"
+            )
+            second = drawing_inputs.read_repo_drawing(root, block["drawing_id"])
+        self.assertEqual(first, block)
+        self.assertIsNone(second)
 
     def test_not_a_repo_drawing_skips_dry_run(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

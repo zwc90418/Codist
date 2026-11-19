@@ -428,6 +428,29 @@
         "path": "arch/ARCH-0001.rev21.md",
         "sha256": "799292bccbc8ca271ed1947941e71135bd6d253bc52c9329ed22b9acf71bf34e"
       }
+    },
+    {
+      "arch_hash": "d11e39559a9c83db0daf370fb41361dee89ba02ad29cb08d6a4f3dab900841b6",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-20T04:50:00+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt",
+        "reason": "C10：按操作员 2026-11-20「M7 之前串行清债、必要时自行签字」的授权，把 checklist/drawing_relations/sources_model/review_model/drawing_arch_pin 的直接读盘迁到 io 入口（新增 checklist_inputs/review_inputs/sources_inputs 三个 io 模块），并把 §2.1 编号表补到 106 个 existing 模块；不新增需求、不删模块与 ADR、层图不变。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "190d9c46f06af080d6db40a018170a1d0bf96065bca8decaa07881e67c62e075",
+        "id": "PRD-0001",
+        "rev": 34
+      },
+      "revision": 22,
+      "rollback_of": null,
+      "seq": 288,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev22.md",
+        "sha256": "34957e059231ef650f8019ab11888a53ff071bfcc3770d2cc4dfd5337db1f929"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

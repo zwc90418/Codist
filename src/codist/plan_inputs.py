@@ -14,6 +14,24 @@ PRD_PATTERN = re.compile(r"```codist-prd\s*\n(.*?)\n```", re.S)
 DRAWING_PATTERN = re.compile(r"```codist-drawing\s*\n(.*?)\n```", re.S)
 
 
+def read_milestone_json(root: str | Path = ".") -> Any:
+    return json.loads((Path(root) / "docs" / "plan.milestones.json").read_text(encoding="utf-8"))
+
+
+def first_claim_prd(root: str | Path = ".") -> dict[str, Any] | None:
+    from .prd_parse import parse_document
+
+    directory = Path(root) / "prd"
+    for path in sorted(directory.glob("*.md")) if directory.is_dir() else []:
+        try:
+            block, findings = parse_document(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError):
+            continue
+        if block is not None and not findings:
+            return block
+    return None
+
+
 def _machine_block(path: Path, pattern: re.Pattern[str]) -> dict[str, Any] | None:
     match = pattern.search(path.read_text(encoding="utf-8"))
     if match is None:

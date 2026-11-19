@@ -24,7 +24,7 @@ from codist.code_registry import KNOWN_REJECT_CODES
 from codist import arch_impact, drawing_audit, prd_revision
 from codist.canonical import content_hash, prd_hash
 from codist.drawing import validate_machine
-from codist.drawing_arch_pin import arch_hash, check_arch_pin
+from codist.drawing_arch_pin import _reviewed_drawing_bytes, arch_hash, check_arch_pin
 from codist.drawing_checks import run_checks
 from codist.drawing_registry import artifact_document
 from codist.drawing_schema import check_structure
@@ -148,6 +148,21 @@ class SchemaGateTest(unittest.TestCase):
         self.assertEqual(
             artifact_document(block)["architecture"]["arch"],
             block["architecture"]["arch"],
+        )
+
+
+class ReviewInputTest(_PinRoot):
+    def test_review_bytes_preserve_crlf(self) -> None:
+        block = minimal_drawing(sample_block(), schema="codist/drawing@6")
+        path = self.root / "drawings" / f"{block['drawing_id']}.md"
+        path.parent.mkdir(parents=True)
+        raw = drawing_markdown(block).replace("\n", "\r\n").encode("utf-8")
+        path.write_bytes(raw)
+        self.assertEqual(
+            _reviewed_drawing_bytes(
+                block, path, block["drawing_id"], block["revision"]
+            ),
+            raw,
         )
 
 

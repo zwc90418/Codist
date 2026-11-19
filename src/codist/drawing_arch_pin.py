@@ -24,7 +24,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Iterable
 
-from . import arch_impact, arch_snapshot
+from . import arch_impact, arch_snapshot, drawing_readers
 from .arch_model import LAYERS as LEGACY_LAYERS
 from .arch_schema import content_digest, parse as parse_arch, progression_mode_findings
 from .declarations import schema_version
@@ -83,18 +83,6 @@ def _event_hashes(payloads: list[dict[str, Any]]) -> list[str] | None:
         if digest not in hashes:
             hashes.append(digest)
     return hashes
-
-
-def _read_arch_body(root: str | Path, arch_id: str) -> dict[str, Any] | None:
-    path = Path(root) / ARCH_DIR / f"{arch_id}.md"
-    try:
-        text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeError):
-        return None
-    block, findings = parse_arch(text)
-    if block is None or findings:
-        return None
-    return block
 
 
 def _seq_of(events: Iterable[dict[str, Any]] | None, predicate) -> int | None:
@@ -370,7 +358,7 @@ def check_arch_pin(
     expected_revision = newest
     expected_payloads = records.get((arch_id, expected_revision), [])
     expected_hashes = _event_hashes(expected_payloads)
-    body = _read_arch_body(root, arch_id)
+    body = arch_snapshot.read_working_block(root, arch_id)
     if body is None:
         add(
             findings,
@@ -610,7 +598,7 @@ def _reviewed_drawing_bytes(
         }])
 
     try:
-        raw = path.read_bytes()
+        raw = drawing_readers.read_review_bytes(path)
     except OSError as exc:
         raise refuse(
             "E_FIELD_MISSING",

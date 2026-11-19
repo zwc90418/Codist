@@ -285,6 +285,18 @@ def body_for(root: str | Path, arch_id: str, revision: int) -> str | None:
     return text
 
 
+def read_working_block(root: str | Path, arch_id: str) -> dict[str, Any] | None:
+    path = Path(root) / ARCH_DIR / f"{arch_id}.md"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return None
+    block, findings = parse_arch(text)
+    if block is None or findings:
+        return None
+    return block
+
+
 __all__ = [
     "ARCH_DIR",
     "REGISTRY",
@@ -294,6 +306,7 @@ __all__ = [
     "load_registry",
     "rebuild",
     "registry_document",
+    "read_working_block",
     "snapshot_path",
     "snapshot_rel",
     "verify_payload",

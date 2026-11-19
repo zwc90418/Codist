@@ -223,7 +223,7 @@ DRW-0002 T11 文案、`DRAWING.draft.md` 样例、引用链 cap 与引用边语�
 - [x] **REQ-62 / REQ-69 的严判层**：`codist/drawing@3` + `drawing_selfproof.py`，12 组夹具与两条 AC 的真收据；记录见 `dispatch/M2/fix-round-2026-11-03.md`。
 - [x] **REQ-58 / REQ-59 的生产接线**：入口调用链属主判定（`E_ENTRY_CROSS_AUTHORITY`）接进 `@3` 图校验；`host_selfcheck` 成为 `doctor` 的第 5 项摘要，跳过带原因；凭据对齐 `set/unset/shape` 三态。
 - [x] **M1 收口可复跑**：`unittest discover` 用 600 秒套件超时，`closure check --milestone M1` exit 0 / gaps 0；连跑两次 `evidence_digest` 同为 `21fd3af1…`（`content_digest` 本就保留有效数字，不用于历史比对），运行约 258 秒。历史 seq 75 摘要（`ea5c7ec5…`）未改写，记为漂移。第 5 轮 R3 复跑（R1 新增测试后）：exit 0 / gaps 0 / self_skipped 0，`evidence_digest` 变为 `c3126a3b…`、`content_digest=918fd81f…`、`event_digest_matches=false`；seq 75 历史值仍不改写。
-- [ ] **旧图的整仓 `discover` 证据**：DRW-0001/0002 的 9 个步骤仍跑整仓套件，随测试增长会继续变慢；新图把证据写成目标测试模块，不再用 `discover`。
+- [ ] **旧图的整仓 `discover` 证据**：实测整仓 `-s tests -t .` 共 **10 条**（DRW-0001 7、DRW-0002 2、DRW-0003 1），另有 4 条限定目录 `discover`（DRW-0003 2、DRW-0004 2），DRW-0014 为 0；原写“9 个步骤/13 条”是旧口径。长期性能项，改图时顺手换成目标测试模块，不单开轮。
 - [x] **claims 回填并启用**：`anchor_claims` 认 `##`–`####`、空小节合成标题条款；`reqdiscuss/codist/claims.json` **1129** 条从 `coverage.json` 回填（原记 1107 条是旧数），`claims check` / `sources check --prd` 均 0。**2026-11-04 复核：1129 条；条款级细判仍未做，见 §5-1。**
 - [x] **claims 的条款级细判**：本轮按节判定回填（每条绑摘要），没有对节内每条重新做语义判断；`claims.json` 约 222 KB，后续按需细化。（已关闭：A2 已把正式 `reqdiscuss/codist/claims.json` 换成 `codist/source-claims@2`，1129 条中 738 条 `basis=clause`；`py -m codist.claims check --strict` exit 0；`tests/test_claims_strict.py` 47 条；记录 `dispatch/M3/A2/report.md`。）
 - [x] **DRW-0005 的认领与步骤不一致**：rev3 已注册（`drawing.validated` seq 112，`operator.override` seq 111，`drawing_hash=df168b59…`），T02/T03/T04 认领的 AC 与 steps 实际命令已对齐。**注册后 codex round5d 抓到 P1**：EP-05 的 `invoke` 与 DRW-0002 已登记入口相同，只是把 `created_by` 记成 T03，仍是既有入口换属主；且它实际跑 `prd_checks.check_consistency`，不是 REQ-62 的交付物追溯。**rev4 已处置**：删除 EP-05；REQ-62 的交付物与 AC-81 移到 T02，入口面接 EP-04 → `drawing_selfproof#check_deliverable_trace`；记录见 `reviews/DRW-0005.rev4.md`。
@@ -237,7 +237,7 @@ DRW-0002 T11 文案、`DRAWING.draft.md` 样例、引用链 cap 与引用边语�
 - [x] **codex round6 复审（P1 + P2）**：round6 已执行（`codist-review-evidence/round6-codex.md`）：P1 = EP-04 的 `created_by` 声称本图创建 DRW-0002 已登记的 `codist.drawing` CLI；P2 = `docs/HANDOFF_TWO_MACHINES.md` 仍写 rev3/112/rev4 待授权、三条新欠账未同步。P1 由 DRW-0005 rev5 的 `@4` 引用形式关闭（`drawing.validated` seq 116）；P2 由第 7 轮 R3 同步本文件、设计 §8、评审 §5、HANDOFF §1。round7/7b/7c 复审无未处置 P1（`reviews/DRW-0005.rev5.md` §6/§7）。
 - [x] **`codist/drawing@3` 缺“引用既有入口”的表示法**：已由 `codist/drawing@4` 落地——入口 `ref{drawing_id, revision, entrypoint}` + `resolution_by`（本图解析归属）；9 条 `E_ENTRY_REF_*` 码进 8.16 闭集；`@1–@3` 只读兼容、出现 `ref` 按 `E_FIELD_UNKNOWN` 拒；首次注册必须 `@4`。真实收据：DRW-0005 rev5（seq 115/116，`drawing_hash=d05a0f83…`）、`tests/test_entrypoint_reference.py` 42 条、`tests/fixtures/references/` 6 份真 CLI 夹具。
 - [ ] **引用链的 cap 与失败方向**：`load_referenced_drawings` 最多加载 32 个 view、引用链最多 16 跳；超限时分别按 `E_ENTRY_REF_UNKNOWN_*` / `E_ENTRY_REF_CYCLE` 拒（只失败、不放行，不新增码）。当前没有真实链式引用图；首次出现链式引用时需要评估 cap 是否够用。owner：supervisor；到期：下一张使用链式引用的 `@4` 图注册前。
-- [ ] **引用依赖边取“被引用图当前已注册 md 的 handover”**：不是钉住 revision 的产物；被引用图升版后旧引用仍能用已登记产物校验，但依赖边语义来自最新已注册 md。若某图会改写 handover 语义，升版时要重跑引用方的校验。owner：supervisor；到期：下一个引用既有入口的图注册前。
+- [x] **引用依赖边取“被引用图当前已注册 md 的 handover”**：不是钉住 revision 的产物；被引用图升版后旧引用仍能用已登记产物校验，但依赖边语义来自最新已注册 md。若某图会改写 handover 语义，升版时要重跑引用方的校验。owner：supervisor；到期：下一个引用既有入口的图注册前。**已清（C10-D5 `f5e1b60`）**：handover 改取 `ref.revision` 的已注册 md（主 md/归档），并恢复 `drawings/archive/DRW-0002.rev21.md`（与账本 seq99 一致）；DRW-0005 三条无 `ref.reason` 的 `ref{DRW-0002,21}` 仍通过。
 
 ## M2 彻底收口（第 8 轮，2026-11-03/04）
 
@@ -259,7 +259,7 @@ DRW-0002 T11 文案、`DRAWING.draft.md` 样例、引用链 cap 与引用边语�
 - [x] **codex round10 P1-1：无 wiring 入口重复声明既有 CLI 的 `created_by`**：`DRW-0002` EP-09/10/11、`DRW-0003` EP-03 与 `DRW-0001` rev25 EP-04/EP-02 同签名，却把 `created_by` 记成本图任务。**第 11 轮已关 3 条**（EP-09/EP-10 → `ref{DRW-0001,25,EP-04}`，EP-03 → `ref{DRW-0001,25,EP-02}`，各写 `ref.reason`；新码 `E_ENTRY_RELABELED` 进 8.16 闭集，`DRW-0002`/`DRW-0003` 的 audit 各 1 → 0）；**第 12 轮关掉最后 1 条：`DRW-0002` EP-11（`codist.milestones check`）**——operator 2026-11-04T20:35 选 A 后，`DRW-0004` rev4 补 `EP-05 = {python} -m codist.milestones check`（`created_by:"T04"`、`milestones` 现属主、无 wiring，override 139 / validated 140），`DRW-0002` rev24 把 EP-11 改成 `ref{DRW-0004,4,EP-05}` + `ref.reason`（override 141 / validated 142）；`audit` 实测 rev23 **1 → 0**（新码在 `DRW-0004` rev4 注册后立刻抓到），AC-30/AC-62 的 `verify.cmd`、`T05/C-08`、`T10/C-19` 与最终 `invoke` 逐字相同（`_covers` 未放宽），`milestones check` 只读（账本 142 → 142）。四条 P1-1 全关，codex round12 复核无 P0/P1。owner：supervisor；已关闭。
 - [x] **`check_registration` 在“候选稿未注册”时误判重复**：**已解（A5）**——`ownership.check_registration` 把 `registered=ownership.registered_ids(root)` 传给 `handover_map`；承接图已登记但工作树是未注册草稿时 handover 仍生效，不再误报 `E_OWNER_DUPLICATE`。回归测试在 `tests/test_ownership.py`。
 - [x] **ARCH-0001 的机器块只覆盖 rev2 的 42 模块**：**已解（A4）**——`ARCH-0001` 升 rev3（`codist/arch@2`，钉 PRD rev17，**67 个现状模块 + 5 个 M3 计划模块**，13 组件/6 层，15 条现状断言/32 个 file+line 证据），`arch.registered` seq **152**（`arch_hash=42e3bd4f…`）；`arch check` exit 0。仍开：`arch check` 未接线 drivers/layers/ADR/棘轮（G-2，A5 之后评估）；`arch_register` 无内容快照（G-1）。
-- [ ] **DRW-0002 T11 的 `declarations.created[0].reason` 仍写“REQ-73 的收据”**：rev22 把 T11 的 traces 改成 REQ-61/AC-78，但这条历史说明文字保留（`declarations` 语义未改）。owner：DRW-0002 下一次 revision；到期：下一次碰 T11 时。
+- [x] **DRW-0002 T11 的 `declarations.created[0].reason` 仍写“REQ-73 的收据”**：rev22 把 T11 的 traces 改成 REQ-61/AC-78，但这条历史说明文字保留（`declarations` 语义未改）。owner：DRW-0002 下一次 revision；到期：下一次碰 T11 时。**已清（C10 复核）**：现 rev26 的 T11 reason 是“REQ-61/AC-78 的数据来源…”，整块 `REQ-73` 出现 0 次；由 rev25（`e92f21a`）改掉，本条只是登记过期。
 - [x] **M1 的 `event_digest_matches` 在 DRW-0002 rev22 后仍是 `false`**：**已解（第 13 轮）**——M1 重收口为 `milestone.closed` seq **148**（`c0b1c0c4…`），`closure check --milestone M1` 复跑 `event_digest_matches:true`、`gaps:[]`；旧 seq 75（`ea5c7ec5…`）保留为历史。
 - [x] **设计 §9.3 的错误码映射与实现对齐**（codex round9 P2）：漏跳实际返回 `E_ENTRY_CROSS_AUTHORITY`、重复/自跳/超限/成环返回 `E_RESOLUTION_CHAIN`、引用目标问题包装为 `E_ENTRY_REF_RESOLUTION`；文档已在第 10 轮按实现改写（§9.3 表），此处留痕。（已关闭：`docs/M2-EXECUTABILITY-DESIGN.md` §9.3 已在第 10 轮按实现改写为“码 → 落点”表，含 `E_ENTRY_CROSS_AUTHORITY`/`E_RESOLUTION_*`/`E_ENTRY_REF_RESOLUTION`。）
 
@@ -979,10 +979,12 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
   `W_ARCH_RATCHET_APPROVED`；删文件再同名重建也能复用旧额度。**旧门（`due` 还在时）同样成立**，
   不是 C8-A 引入的回归（astra r1 的 P1-3）。修法方向：把基线绑到不可变锚（例如 ARCH 里钉基线哈希），
   或任何 `lines` 上调都必须带 `approval.capability_ref`；两者都要动 schema，单独一轮做。
+  **C10 状态：未做，留 rev23**（唯一剩余债）。
 - `D-C8-NAIVE-CLOCK-STR`（owner: supervisor，到期：rev22 前）：直接调用 `closure.check/confirm`
   时，无时区的 `--now` 字符串会被日期分支当成本地时间，而限时豁免会因缺时区被拒。CLI 已拒绝该
   输入、未发现误放行（C8-C r3 的 P2）。修法：在 `closure` 公共边界统一要求带时区，或明确把
-  无时区输入当 UTC 并写进帮助。
+  无时区输入当 UTC 并写进帮助。**已清（C10-D4 `2a904c9`）**：`check`/`confirm` 在门禁前拒绝
+  naive/非字符串（`ValueError`），日期统一走 `arch_impact.verdict_day(now, None)`；CLI 仍退 3。
 
 **C8 进度（2026-11-19，已收口）**
 
@@ -1017,5 +1019,23 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
   更强或等价的断言。
 - 结果：全量 **3172 tests OK（2 skipped）**；`prd check` / `arch check` / `milestones check` /
   `impact check` / `plan --check` 全 0。
-- 仍留的债：`D-C8-RATCHET-BASELINE`、`D-C8-NAIVE-CLOCK-STR`、5 个 service 模块仍直接读盘
-  （owner: supervisor，到期：M4 收口前，已写进 ARCH rev21 变更说明）。
+- 仍留的债：`D-C8-RATCHET-BASELINE`（C10 未做，留 ARCH rev23）；
+  `D-C8-NAIVE-CLOCK-STR` **已清（C10-D4 `2a904c9`）**；5 个 service 模块的直接读盘
+  **已清零（C10-A1/B1 + ARCH rev22）**，rev22 §4 已把“M4 收口前”改为作废。C10 的完整进度见文末。
+
+## C10 进度（2026-11-20，串行清债）
+
+操作员裁定：M7 之前串行清债；债⑤ 选 A（钉 `ref.revision` + 补归档）。执行记录：
+
+- [x] **④ `D-C8-NAIVE-CLOCK-STR`**（`2a904c9`）：`closure.check/confirm` 在门禁前拒绝 naive/非字符串
+  （`ValueError`），判定日走 `arch_impact.verdict_day`；CLI 仍退 3；全量 3178 OK。
+- [x] **⑤ 引用依赖边**（`f5e1b60`）：handover 改取 `ref.revision` 的已注册 md；恢复
+  `drawings/archive/DRW-0002.rev21.md`（与账本 seq99 一致）；全量 3180 OK。
+- [x] **① 五模块读盘**：C10-A1（`checklist`+`review_model`）+ C10-B1（`drawing_relations`+
+  `sources_model`+`drawing_arch_pin`）；新增 `checklist_inputs`/`review_inputs`/`sources_inputs`；
+  两轮都有差分收据与 astra 复审。
+- [x] **② §2.1 补表**：ARCH rev22（106 行、§2 组件计数、§4 债务段清零）。
+- [ ] **③ `D-C8-RATCHET-BASELINE`**：留 ARCH rev23（基线绑不可变锚/审批可核，需 schema 级改动）。
+- [x] **⑥ DRW-0002 T11 reason**：已清（rev25）；本条关账。
+- [ ] **⑦ 旧图 discover**：长期性能项，不单开轮。
+- 全量基线：C10 前 3172 → ④ 后 3178 → ⑤ 后 3180（新增回归计入）。

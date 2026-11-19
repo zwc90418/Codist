@@ -20,7 +20,6 @@
 from __future__ import annotations
 
 import ast
-import importlib.util
 import json
 import re
 from datetime import date
@@ -30,7 +29,8 @@ from typing import Any
 from .drawing_codes import drawing_finding
 from .drawing_parse import parse_document as parse_drawing_document
 from .drawing_schema import drawing_hash
-from .plan_inputs import load_prd
+from . import checklist_inputs, drawing_inputs, drawing_readers
+from .plan_inputs import first_claim_prd, load_prd, read_milestone_json
 from .prd_schema import AC_ID_PATTERN as AC_ID_SOURCE, REQ_ID_PATTERN
 
 QUESTIONS: tuple[str, ...] = ("属主", "错误码", "顺序", "幂等", "锁", "配置", "确定性", "证据")
@@ -214,12 +214,7 @@ def parse_prerequisite(value: Any) -> tuple[str, tuple[str, ...]] | None:
 
 def package_installed(name: str) -> bool:
     """``find_spec`` 的真/假两态；名字不合法或探测失败算假。"""
-    if not isinstance(name, str) or PACKAGE_PATTERN.fullmatch(name) is None:
-        return False
-    try:
-        return importlib.util.find_spec(name) is not None
-    except (ImportError, AttributeError, ValueError):
-        return False
+    return checklist_inputs.package_installed(name)
 
 
 def _task_ids(block: dict[str, Any] | None) -> set[str]:
@@ -230,7 +225,7 @@ def _task_ids(block: dict[str, Any] | None) -> set[str]:
 def _plan_data(root: str | Path) -> dict[str, Any] | None:
     """读 ``docs/plan.milestones.json``；读不到或坏 JSON 返回 ``None``。"""
     try:
-        data = json.loads((Path(root) / PLAN_PATH).read_text(encoding="utf-8"))
+        data = read_milestone_json(root)
     except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) else None
@@ -318,7 +313,6 @@ BASELINE_SCHEMA = "codist/capability-baseline@1"
 
 #: 同一 owner 的 infrastructure 条目上限（REQ-63）。
 OWNER_BUDGET = 10
-CODIST_SRC = Path(__file__).resolve().parents[1]
 MODULE_TOKEN = re.compile(r"-m\s+codist\.([a-z_][a-z0-9_.]*)")
 
 
@@ -329,9 +323,8 @@ def load_baseline(root: str | Path = ".") -> tuple[list[dict[str, Any]] | None, 
     M6 前迁回基线文件本身）。基线缺失不是“空基线”：调用方按“尚未启用棘轮”
     跳过，绝不静默放行新增能力。
     """
-    path = Path(root) / BASELINE_PATH
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = checklist_inputs.read_baseline_json(root)
     except OSError as exc:
         return None, f"读不到 {BASELINE_PATH}：{exc}"
     except ValueError as exc:
@@ -359,11 +352,10 @@ def load_baseline(root: str | Path = ".") -> tuple[list[dict[str, Any]] | None, 
 
 def _cli_modules(root: str | Path | None = None) -> list[Path]:
     """枚举带 ``def main(...)`` 的 CLI 模块文件，按模块名排序。"""
-    base = Path(root) / "src" / "codist" if root is not None else CODIST_SRC / "codist"
     files: list[Path] = []
-    for path in sorted(base.glob("*.py")):
+    for path in checklist_inputs.source_paths(root):
         try:
-            tree = ast.parse(path.read_text(encoding="utf-8"))
+            tree = ast.parse(checklist_inputs.read_source(path))
         except (OSError, SyntaxError, UnicodeDecodeError):
             continue
         if any(isinstance(node, ast.FunctionDef) and node.name == "main" for node in tree.body):
@@ -391,7 +383,7 @@ def enumerate_inventory(root: str | Path | None = None) -> list[str]:
         module = f"codist.{path.stem}"
         capabilities.add(f"cli:{module}")
         try:
-            tree = ast.parse(path.read_text(encoding="utf-8"))
+            tree = ast.parse(checklist_inputs.read_source(path))
         except (OSError, SyntaxError, UnicodeDecodeError):
             continue
         for node in ast.walk(tree):
@@ -616,12 +608,9 @@ def registered_drawings(root: str | Path = ".") -> list[tuple[str, dict[str, Any
         for entry in entries if isinstance(entry, dict)
     }
     result: list[tuple[str, dict[str, Any]]] = []
-    directory = Path(root) / "drawings"
-    if not directory.is_dir():
-        return result
-    for path in sorted(directory.glob("DRW-*.md")):
+    for path in drawing_inputs.working_drawing_paths(root):
         try:
-            block, findings = parse_drawing_document(path.read_text(encoding="utf-8"))
+            block, findings = parse_drawing_document(drawing_readers.read_working_text(path))
         except (OSError, UnicodeDecodeError, ValueError):
             continue
         if block is None or findings:
@@ -644,18 +633,7 @@ def repo_capability_claims(root: str | Path = ".") -> dict[str, dict[str, Any]]:
     - PRD 正文：能力 token 出现在某条 REQ/AC 的机器块文本里 → ``refs``；
     - 已注册图纸：能力出现在该图 ``produces[]`` / infrastructure 里 → ``infrastructure``。
     """
-    from .prd_parse import parse_document as parse_prd_document
-
-    prd: dict[str, Any] | None = None
-    directory = Path(root) / "prd"
-    for path in sorted(directory.glob("*.md")) if directory.is_dir() else []:
-        try:
-            block, findings = parse_prd_document(path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, ValueError):
-            continue
-        if block is not None and not findings:
-            prd = block
-            break
+    prd = first_claim_prd(root)
     index = _prd_text_index(prd or {})
     claims: dict[str, dict[str, Any]] = {}
     for capability in enumerate_inventory(root):
@@ -1147,7 +1125,7 @@ def load_manual(root: str | Path = ".", milestone: str = "M1") -> tuple[list[dic
     """读 ``dispatch/<里程碑>/manual.jsonl``；文件缺失返回空表（该 AC 判未验证）。"""
     path = manual_path(milestone)
     try:
-        text = (Path(root) / path).read_text(encoding="utf-8")
+        text = checklist_inputs.read_manual_text(root, path)
     except OSError:
         return [], []
     records: list[dict[str, Any]] = []

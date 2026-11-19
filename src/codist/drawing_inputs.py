@@ -16,6 +16,32 @@ from .drawing_schema import drawing_hash, is_dict, is_str, items
 MAX_REFERENCED_VIEWS = 32
 
 
+def working_drawing_paths(root: str | Path = ".") -> list[Path]:
+    directory = Path(root) / "drawings"
+    return sorted(directory.glob("DRW-*.md")) if directory.is_dir() else []
+
+
+def read_repo_drawing(root: str | Path, drawing_id: str) -> dict[str, Any] | None:
+    path = Path(root) / "drawings" / f"{drawing_id}.md"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return None
+    try:
+        block, findings = parse_document(text)
+    except (TypeError, ValueError):
+        return None
+    return block if block is not None and not findings else None
+
+
+def dry_run_input(root: str | Path, drawing_id: str) -> tuple[Path, str | None]:
+    path = Path(root) / "dispatch" / drawing_id / "dry-run.md"
+    try:
+        return path, path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return path, None
+
+
 def load_referenced_drawings(
     block: dict[str, Any],
     root: str | Path = ".",
