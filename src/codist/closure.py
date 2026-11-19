@@ -19,7 +19,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -986,11 +986,8 @@ def _review_debt_gate(root: Path, *, now: str | None = None) -> int | None:
         code = item.get("code") or "E_MILESTONE_NOT_READY"
         print(f"{code}: {item.get('path')}: {item.get('message')}", file=sys.stderr)
         if code == "E_REVIEW_DEBT_SHAPE":
-            print(
-                "fix: 按 codist/p2-debt@1 修：items[] 每条带 "
-                "id/severity/status/owner/due/artifact/summary",
-                file=sys.stderr,
-            )
+            print("fix: 按 codist/p2-debt@1 修：items[] 每条带 "
+                  "id/severity/status/owner/due/artifact/summary", file=sys.stderr)
             continue
         registered = DRAWING_CODES.get(code)
         if registered is not None:
@@ -998,13 +995,15 @@ def _review_debt_gate(root: Path, *, now: str | None = None) -> int | None:
     return 2
 
 
-
 def check(milestone: str, root: Path, as_json: bool = False, *, now: str) -> int:
+    if not isinstance(now, str):
+        raise ValueError("closure 的 now 必须是带时区的 ISO-8601 字符串")
+    today = arch_impact.verdict_day(now, None)
     root = Path(root).resolve()
     blocked = _review_debt_gate(root, now=now)
     if blocked is not None:
         return blocked
-    data = _collect(root, milestone, today=datetime.fromisoformat(now).astimezone().date())
+    data = _collect(root, milestone, today=today)
     # REQ-98 的「里程碑收口」阻塞点与 confirm 同源：check 也必须在报告里看到
     # 影响面 hold；hold 只作为缺口出现，不进入证据摘要（check 与 confirm 的
     # evidence_digest 仍按同一条口径计算）。
@@ -1094,6 +1093,9 @@ def confirm(milestone: str, root: Path, as_json: bool = False, *, now: str) -> i
     **最新**一条的 ``evidence_digest`` 判 ``event_digest_matches``，旧事件原样保留。
     这样重收口（图升版/证据变化后）不必删旧事件，也不会把历史改写成“当前”。
     """
+    if not isinstance(now, str):
+        raise ValueError("closure 的 now 必须是带时区的 ISO-8601 字符串")
+    today = arch_impact.verdict_day(now, None)
     root = Path(root).resolve()
     blocked = _review_debt_gate(root, now=now)
     if blocked is not None:
@@ -1103,7 +1105,7 @@ def confirm(milestone: str, root: Path, as_json: bool = False, *, now: str) -> i
         for item in hold:
             print(f"{item['code']} {item['path']}: {item['message']}", file=sys.stderr)
         return 2
-    data = _collect(root, milestone, today=datetime.fromisoformat(now).astimezone().date())
+    data = _collect(root, milestone, today=today)
     digest, event = data["digest"], data["event"]
     if data["gaps"]:
         _report(data, "confirm", as_json)
