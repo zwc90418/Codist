@@ -984,11 +984,25 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
   输入、未发现误放行（C8-C r3 的 P2）。修法：在 `closure` 公共边界统一要求带时区，或明确把
   无时区输入当 UTC 并写进帮助。
 
-**C8 进度（2026-11-19）**
+**C8 进度（2026-11-19，已收口）**
 
 - C8-A `e3f9ec2`：规模存量不再阻塞（增长仍拒）、读钟收敛到 `clock.py`（字节封印）、评审范围覆盖
   `layers`/`modules` 与「丢失归属的 REQ」。
+- C8-B `6a01949`：7 条越层边搬代码（`plan_model` 拆纯 fold + `plan_inputs`；`drawing_audit` 拆
+  `drawing_inputs`/`drawing_readers`；`known_codes` 注入）。
 - C8-C `3d4310e`：8 处判定读钟改为入口注入，`arch/clock-allowlist.json` 清零；新增 `verdict_day`。
-- C8-B 进行中：7 条越层边搬代码（含 `plan_model` 拆纯 fold + 读盘入口）。
-- C8-D 待做：ARCH rev21（`service.depends_on` 补 `io`、`clock` 归层、6 个模块改归 `service`、
-  钉 PRD rev34）→ 注册 → 删 17 行越层允许 → 重钉里程碑 → `plan --write`。
+- C8-D `7068778`：ARCH rev21 注册（seq286）、里程碑 rev24 确认（seq287）、影响面 minor 记录、
+  `arch/REGISTRY.json` 重建。
+- 结果：`arch check`、`milestones check`、`impact check`、`plan --check`、`prd check` 全绿；
+  三份例外清单 49→0 / 12→0 / 46 条去 `due`。
+
+**C8 之后的扫尾（图纸重钉 + 能力认领，未开工）**
+
+- 全量套件仍有 10 项红，两类：
+  ① 能力清单 391→393：C8-C 新增的 `codist.portability#opt:--now` 与 `codist.prd#opt:--now`
+     还没有图纸认领（`tests.test_capability_claim_binding` 5 项）；
+  ② 图纸仍钉 PRD rev33（`test_c3_historical_drawing_pin`、`test_first_line_matches_entrypoint`、
+     `test_materialized_table_matches_the_drawing` 等）。
+- 另有 6 张图受 ARCH rev21 影响（`arch/impacts/PRD-0001.rev34__ARCH-0001.rev21.json` 的 minor
+  集合）：DRW-0002/0003/0005/0007/0013/0016。它们与 ① ② 是同一批工作：图纸按新 pin 重钉、
+  新能力补认领、逐个走评审与注册。owner: supervisor，到期：下一轮开始前。
