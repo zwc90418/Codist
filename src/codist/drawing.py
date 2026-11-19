@@ -24,7 +24,13 @@ from .arch_impact import clock_arg, now_iso, verdict_day
 from .canonical import sha256_hex
 from .code_registry import KNOWN_REJECT_CODES
 from .declarations import register_check
-from .drawing_audit import CheckModule as CheckModule, audit_drawing, audit_exit_code, print_report
+from .drawing_audit import (
+    CheckModule as CheckModule,
+    audit_drawing,
+    audit_exit_code,
+    load_checker as load_checker,
+    print_report,
+)
 from .drawing_checks import reopen_state, run_checks
 from .drawing_codes import drawing_finding, is_blocking, terminal_rows
 from .drawing_inputs import (
@@ -32,8 +38,7 @@ from .drawing_inputs import (
     MAX_REFERENCED_VIEWS as MAX_REFERENCED_VIEWS,
     _read_referenced_drawing,
     _validated_index,
-    load_checker as load_checker,
-    load_milestone_ranks as load_milestone_ranks,
+    load_milestone_after as load_milestone_after,
     load_referenced_drawings as load_referenced_drawings,
     load_registered_entrypoints as load_registered_entrypoints,
 )
@@ -155,7 +160,7 @@ def validate_machine(
     prd_registry_entries: Iterable[dict[str, Any]] | None = None,
     referenced_drawings: Mapping[str, dict[str, Any]] | None = None,
     registered_entrypoints: Iterable[Mapping[str, Any]] | None = None,
-    milestone_ranks: Mapping[str, int] | None = None,
+    milestone_after: Mapping[str, Sequence[str]] | None = None,
     cross_drawings: Mapping[str, dict[str, Any]] | None = None,
     missing_checkers: list[str] | None = None,
     root: str | Path = ".",
@@ -203,7 +208,7 @@ def validate_machine(
         referenced_drawings=referenced_drawings,
         registry_entries=registry_entries,
         registered_entrypoints=registered_entrypoints,
-        milestone_ranks=milestone_ranks,
+        milestone_after=milestone_after,
         ledger_events=ledger_events,
         cross_drawings=cross_drawings,
         resolve_target=test_target_resolver(root),
@@ -334,7 +339,7 @@ def check_file(
             registered_entrypoints=load_registered_entrypoints(
                 root, events, exclude_drawing_id=block.get("drawing_id")
             ),
-            milestone_ranks=load_milestone_ranks(root),
+            milestone_after=load_milestone_after(root),
             cross_drawings=load_cross_drawings(root, events),
             root=root,
             strict=strict,
@@ -368,7 +373,7 @@ def check_file(
             registered_entrypoints=load_registered_entrypoints(
                 root, events, exclude_drawing_id=block.get("drawing_id")
             ),
-            milestone_ranks=load_milestone_ranks(root),
+            milestone_after=load_milestone_after(root),
             cross_drawings=load_cross_drawings(root, events),
             missing_checkers=missing,
             root=root,
@@ -684,7 +689,7 @@ def _full_findings(
         registered_entrypoints=load_registered_entrypoints(
             root, events, exclude_drawing_id=block.get("drawing_id")
         ),
-        milestone_ranks=load_milestone_ranks(root),
+        milestone_after=load_milestone_after(root),
         cross_drawings=load_cross_drawings(root, events),
         missing_checkers=missing,
         root=root,

@@ -7,43 +7,31 @@
 
 from __future__ import annotations
 
-import contextlib
 import json
-import sys
 import tempfile
-import types
 import unittest
 from datetime import date
 from pathlib import Path
-from unittest import mock
 
 from codist import drawing, prd
 from codist.drawing_schema import drawing_hash
 from codist.ledger_core import LedgerError
 from codist.ledger_store import Ledger
 
-from tests.drawing_support import drawing_markdown, signed_compliant, upgrade_to_v7
+from tests.drawing_support import drawing_markdown, signed_compliant, stub_checker_functions, upgrade_to_v7
 from tests.support import codes_of, sample_markdown, signed_sample
 from tests import arch_support
 
 
-@contextlib.contextmanager
 def fake_checkers():
     """只留冻结门要验证的行为；其余检查器用空实现，避免夹具另造 plan/ownership。"""
-    names = {
+    return stub_checker_functions({
         "checklist": "check",
         "decision": "check",
         "drawing_relations": "check_relations",
         "prd_revision": "check_milestone",
         "ownership": "check_registration",
-    }
-    stubs = {}
-    for module_name, attribute in names.items():
-        module = types.ModuleType(f"codist.{module_name}")
-        setattr(module, attribute, lambda block, findings, root=None: None)
-        stubs[f"codist.{module_name}"] = module
-    with mock.patch.dict(sys.modules, stubs):
-        yield
+    })
 
 
 def signed(revision: int = 1) -> dict:

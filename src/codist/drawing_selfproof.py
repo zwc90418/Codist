@@ -22,13 +22,14 @@ from __future__ import annotations
 import fnmatch
 import re
 from dataclasses import dataclass
-from typing import Any, Callable, Iterable, Mapping
+from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from .declarations import schema_version
 from .drawing_schema import (
     ENTRY_REF_REASON, add, arch_of, is_dict, is_int, is_list, is_str, items, nonempty, tasks_of,
 )
 from . import entry_authority
+from .plan_model import milestone_ancestors
 
 _TASK_ACCEPTED = re.compile(r"task_accepted\(\s*([^)]+?)\s*\)")
 _PRD_REGISTERED = re.compile(r"prd_registered\(\s*([^,]+?)\s*,\s*(\d+)\s*\)")
@@ -1295,29 +1296,26 @@ def _milestone_order_problem(
     block: dict[str, Any],
     direct: Any,
     final_view: Any,
-    ranks: Mapping[str, int] | None,
+    ancestors: Mapping[str, set[str]] | None,
 ) -> str | None:
-    """``ref.reason`` 替代依赖边的前提：被引用入口属于**更早或同里程碑**。
-
-    顺序来自 ``docs/plan.milestones.json`` 的拓扑序号（读取层给，纯函数只比大小）。
-    任何一项证不出来（没有划分表、本图或目标的 milestone 不在表里、目标 view 没带
-    milestone、目标比本图更晚）都返回一句可执行的问题描述 —— **不可证就拒**，不猜。
-    """
-    if not ranks:
+    """用前置闭包逐对证明 ``ref.reason`` 所引用的入口属于更早或同里程碑。"""
+    if ancestors is None:
+        return "已确认里程碑划分的 after 关系无效（有未声明的前置或依赖环），无法证明入口属于更早/同里程碑"
+    if not ancestors:
         return "读不到可核对的已确认里程碑划分（docs/plan.milestones.json），无法证明被引用入口属于更早/同里程碑"
     own = block.get("milestone")
-    own_rank = ranks.get(own) if is_str(own) else None
-    if own_rank is None:
+    if not is_str(own) or own not in ancestors:
         return f"本图的 milestone {own!r} 不在已确认划分里，无法判断被引用入口是否更早"
     for label, view in (("被引用图", direct), ("引用链最终入口", final_view)):
         target = view.get("milestone") if is_dict(view) else None
         if not is_str(target):
             return f"{label}的可信产物没有带 milestone，无法证明它属于更早/同里程碑"
-        target_rank = ranks.get(target)
-        if target_rank is None:
+        if target not in ancestors:
             return f"{label}的 milestone {target} 不在已确认划分里"
-        if target_rank > own_rank:
+        if own in ancestors[target]:
             return f"{label}属于更晚的里程碑 {target}（本图是 {own}）；只能引用更早或同里程碑的入口"
+        if target != own and target not in ancestors[own]:
+            return f"{label}的里程碑 {target} 与本图的 {own} 并行，无法证明它属于更早/同里程碑"
     return None
 
 
@@ -1327,7 +1325,7 @@ def check_references(
     *,
     referenced: Mapping[str, dict] | None = None,
     registry_entries: Iterable[dict] | None = None,
-    milestone_ranks: Mapping[str, int] | None = None,
+    milestone_after: Mapping[str, Sequence[str]] | None = None,
     as_if_version: int | None = None,
 ) -> None:
     """``@4`` 引用形式：被引用入口必须真实、一致，且依赖/归属成立。
@@ -1351,6 +1349,7 @@ def check_references(
     wiring = items(arch_of(block).get("wiring"))
     handover = items(block.get("handover"))
     registry = _registry_index(registry_entries)
+    ancestors = milestone_ancestors(milestone_after) if milestone_after else {}
     for position, entry in enumerate(items(arch_of(block).get("entrypoints"))):
         if not _is_reference(entry):
             continue
@@ -1513,7 +1512,7 @@ def check_references(
             continue
         if not linked:
             # 没有依赖边、但有 ref.reason：只允许“更早或同里程碑”。顺序不可证就拒（codex round11 P1）。
-            problem = _milestone_order_problem(block, direct, final_view, milestone_ranks)
+            problem = _milestone_order_problem(block, direct, final_view, ancestors)
             if problem is not None:
                 add(findings, "E_ENTRY_REF_NO_DEPENDENCY", f"{path}/ref", problem)
                 continue

@@ -1,36 +1,15 @@
-"""装载图纸检查器、里程碑顺序与经账本核验的图纸引用视图。"""
+"""装载里程碑前置关系与经账本核验的图纸引用视图。"""
 
 from __future__ import annotations
 
-import importlib
 import json
 from pathlib import Path
-from typing import Any, Iterable, Protocol
+from typing import Any, Iterable
 
 from .canonical import sha256_hex
 from .drawing_parse import parse_document
 from .drawing_registry import load_registry
 from .drawing_schema import drawing_hash, is_dict, is_str, items
-
-
-class _CheckerSpec(Protocol):
-    @property
-    def module(self) -> str: ...
-
-    @property
-    def attr(self) -> str: ...
-
-
-def load_checker(spec: _CheckerSpec):
-    """延迟导入一个检查器；模块不存在或不暴露该函数时返回 ``None``。"""
-    try:
-        module = importlib.import_module(f".{spec.module}", __package__)
-    except ModuleNotFoundError as exc:
-        if exc.name in {f"codist.{spec.module}", spec.module}:
-            return None
-        raise
-    function = getattr(module, spec.attr, None)
-    return function if callable(function) else None
 
 
 #: 一次校验最多加载多少个被引用 view（防止引用链失控）。
@@ -89,65 +68,30 @@ def load_referenced_drawings(
     return result
 
 
-def load_milestone_ranks(root: str | Path = ".") -> dict[str, int]:
-    """已确认里程碑的先后序号：``docs/plan.milestones.json`` 的 ``after`` 闭包。
-
-    ``@5`` 的 ``ref.reason`` 只允许替代“更早或同里程碑”引用所需的依赖边，所以判据需要
-    “谁在前谁在后”。序号 = 该里程碑的祖先个数（``after`` 的传递闭包）；于是
-    ``rank(目标) < rank(本图)`` 等价于“目标确实是本图的祖先”，相等即同一里程碑。
-
-    读取是**严格**的：文件读不到、不是合法 JSON、``milestones`` 不是非空数组、条目缺
-    ``id``、``id`` 重复、``after`` 不是字符串数组、``after`` 指到未声明的前置、闭包成环、
-    或划分不是**全序**（存在两条互不可比的里程碑）——一律返回空表。空表表示“先后不可证”，
-    调用方据此拒绝；不在非法输入上猜顺序（codex round11b P2：重复 id 曾让两条里程碑
-    拿到相同序号）。
-    """
+def load_milestone_after(root: str | Path = ".") -> dict[str, tuple[str, ...]] | None:
+    """读取已确认划分的直接 ``after`` 关系。文件不可读或结构无效时返回 ``None``。"""
     path = Path(root) / "docs" / "plan.milestones.json"
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError):
-        return {}
+        return None
     raw = data.get("milestones") if is_dict(data) else None
     if not isinstance(raw, list) or not raw:
-        return {}
-    after: dict[str, list[str]] = {}
+        return None
+    after: dict[str, tuple[str, ...]] = {}
     for item in raw:
         if not is_dict(item) or not is_str(item.get("id")):
-            return {}
+            return None
         milestone = item["id"]
         if not milestone.strip() or milestone in after:
-            return {}
+            return None
         dependencies = item.get("after")
         if not isinstance(dependencies, list):
-            return {}
-        deps: list[str] = []
-        for dep in dependencies:
-            if not is_str(dep) or not dep.strip():
-                return {}
-            deps.append(dep)
-        after[milestone] = deps
-    for deps in after.values():
-        if any(dep not in after for dep in deps):
-            return {}
-    ancestors: dict[str, set[str]] = {}
-    for milestone in after:
-        seen: set[str] = set()
-        pending = list(after[milestone])
-        while pending:
-            dep = pending.pop()
-            if dep in seen:
-                continue
-            seen.add(dep)
-            pending.extend(after.get(dep, []))
-        if milestone in seen:
-            return {}  # 环：先后不可判
-        ancestors[milestone] = seen
-    ordered = list(after)
-    for index, left in enumerate(ordered):
-        for right in ordered[index + 1:]:
-            if right not in ancestors[left] and left not in ancestors[right]:
-                return {}  # 全序不成立（并列里程碑）：先后不可证
-    return {milestone: len(ancestors[milestone]) for milestone in ordered}
+            return None
+        if any(not is_str(dep) or not dep.strip() for dep in dependencies):
+            return None
+        after[milestone] = tuple(dependencies)
+    return after
 
 
 def load_registered_entrypoints(

@@ -24,14 +24,13 @@ import json
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from .declarations import LATEST_SCHEMA, schema_version
 from .drawing_checks import run_checks
 from .drawing_codes import is_blocking
 from .drawing_inputs import (
-    load_checker,
-    load_milestone_ranks,
+    load_milestone_after,
     load_referenced_drawings,
     load_registered_entrypoints,
 )
@@ -72,6 +71,32 @@ class CheckModule:
     attr: str
 
 
+def load_checker(spec: CheckModule) -> Callable[..., None] | None:
+    """显式绑定内置检查器，按需加载以保留缺项诊断。"""
+    try:
+        match spec.module:
+            case "declarations":
+                import codist.declarations as module
+            case "checklist":
+                import codist.checklist as module
+            case "decision":
+                import codist.decision as module
+            case "drawing_relations":
+                import codist.drawing_relations as module
+            case "prd_revision":
+                import codist.prd_revision as module
+            case "ownership":
+                import codist.ownership as module
+            case _:
+                return None
+    except ModuleNotFoundError as exc:
+        if exc.name == f"codist.{spec.module}":
+            return None
+        raise
+    function = getattr(module, spec.attr, None)
+    return function if callable(function) else None
+
+
 #: 装配层里**属于图本身**的检查器；注册态的那两个（``prd_revision`` 里程碑门、
 #: ``ownership`` 属主物化）不在体检范围。与 ``drawing.CHECK_MODULES`` 的差集要
 #: 在测试里锁住，避免以后新增检查器时悄悄漏检（codex round8 P1）。
@@ -94,7 +119,7 @@ def audit_block(
     referenced: Mapping[str, dict] | None = None,
     registry_entries: Iterable[dict] | None = None,
     registered_entrypoints: Iterable[Mapping[str, Any]] | None = None,
-    milestone_ranks: Mapping[str, int] | None = None,
+    milestone_after: Mapping[str, Sequence[str]] | None = None,
     prd_events: Iterable[dict] | None = None,
     prd_entries: Iterable[dict] | None = None,
     artifact_dir: str | Path | None = None,
@@ -132,7 +157,7 @@ def audit_block(
             referenced_drawings=referenced,
             registry_entries=registry_entries,
             registered_entrypoints=registered_entrypoints,
-            milestone_ranks=milestone_ranks,
+            milestone_after=milestone_after,
             ledger_events=prd_events,
             as_if_version=version,
             known_codes=known_codes,
@@ -200,7 +225,7 @@ def audit_drawing(root: str | Path, target: str, *, today: date,
         registered_entrypoints=load_registered_entrypoints(
             root, events, exclude_drawing_id=block.get("drawing_id")
         ),
-        milestone_ranks=load_milestone_ranks(root),
+        milestone_after=load_milestone_after(root),
         prd_events=events,
         prd_entries=prd_registry,
         artifact_dir=Path(root) / "prd",

@@ -77,7 +77,7 @@ def snapshot(root: Path) -> tuple[bytes, bytes, tuple[tuple[str, str], ...], int
 class DrawingInputsTest(unittest.TestCase):
     def test_cli_and_audit_use_the_same_loaders(self):
         for name in (
-            "load_checker", "load_milestone_ranks",
+            "load_milestone_after",
             "load_referenced_drawings", "load_registered_entrypoints",
         ):
             with self.subTest(name=name):
@@ -85,6 +85,8 @@ class DrawingInputsTest(unittest.TestCase):
                 self.assertIs(getattr(drawing, name), loader)
                 self.assertIs(getattr(drawing_audit, name), loader)
         self.assertIs(drawing.CheckModule, drawing_audit.CheckModule)
+        self.assertIs(drawing.load_checker, drawing_audit.load_checker)
+        self.assertFalse(hasattr(drawing_inputs, "load_checker"))
         self.assertIs(drawing._unreachable_ac_findings, drawing_prd._unreachable_ac_findings)
 
     def test_cli_and_audit_reexport_readers(self):

@@ -6,9 +6,7 @@ import contextlib
 import io
 import json
 import re
-import sys
 import tempfile
-import types
 import unittest
 from datetime import date
 from pathlib import Path
@@ -26,29 +24,22 @@ from tests.drawing_support import (
     minimal_drawing,
     signed_compliant,
     signed_drawing,
+    stub_checker_functions,
     upgrade_to_v7,
 )
 from tests.support import ROOT, codes_of, sample_block, sample_markdown, signed_sample
 from tests import arch_support
 
 
-@contextlib.contextmanager
 def fake_checkers():
     """首次注册要求六项检查器齐全；T02–T09 尚未交付，用空实现只证明门禁形状。"""
-    names = {
+    return stub_checker_functions({
         "checklist": "check",
         "decision": "check",
         "drawing_relations": "check_relations",
         "prd_revision": "check_milestone",
         "ownership": "check_registration",
-    }
-    stubs = {}
-    for module_name, attribute in names.items():
-        module = types.ModuleType(f"codist.{module_name}")
-        setattr(module, attribute, lambda block, findings, root=None: None)
-        stubs[f"codist.{module_name}"] = module
-    with mock.patch.dict(sys.modules, stubs):
-        yield
+    })
 
 
 def at3_signed(prd_block: dict | None = None) -> dict:

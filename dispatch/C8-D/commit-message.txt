@@ -1,0 +1,20 @@
+C8-D：ARCH rev21 注册（层图与归层修正）+ 钉 PRD rev34 + 里程碑重钉
+
+- ARCH rev21（seq286，hash 1462f575）：service.depends_on 补 io；6 个模块归 service；
+  新增 clock/drawing_inputs/drawing_readers/plan_inputs 四个 io 模块；钉 PRD rev34；
+  变更说明如实登记「5 个 service 模块仍直接读盘」这一存量债与「静态门只覆盖 Import/ImportFrom」的边界。
+- 三份例外清单清零：layers-allowlist 49→0（32 补层图 + 10 改归层 + 7 搬代码）、
+  clock-allowlist 12→0、ratchet 46 条去 due（增长仍拒、新文件超线仍拒）。
+- 评审：reviews/ARCH-0001.rev21.review.json（astra r1 blocked → 修 → r2 pass → r3 只确认措辞）。
+- 影响面：arch/impacts/PRD-0001.rev34__ARCH-0001.rev21.json 等级 minor（组件/ADR/模块集合不变，
+  6 张图纸受影响），走通道① 解除 hold。
+- 里程碑 rev24 只换 pin：reviews/MILESTONES.rev24.placeholder.json + milestones.confirmed seq287。
+- 附带 C8-B r5 的两处修复：load_checker 从 io 移到 service（显式 import），
+  load_milestone_ranks 只返回直接 after 边、全序判定移到纯函数。
+- arch rebuild 后 arch/REGISTRY.json 19 条 revision。
+
+已知红：全量套件 11 项失败，其中
+- 1 项已由 rebuild 修掉（arch/REGISTRY.json）；
+- 5 项是能力清单 391→393（C8-C 新增的 portability/prd `--now` 两个 CLI 能力尚无图纸认领）；
+- 4-5 项是图纸仍钉 PRD rev33（含 DRW-0015 等），属 A② 图纸重钉的存量。
+以上两类都归「图纸重钉 + capability 认领」这一件后续工作，不在 C8 范围。

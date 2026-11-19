@@ -224,7 +224,7 @@ finding 消失（同 `path_prefix` 的旧图兼容分支也可能兜住），但
 
 `@3` 起生效（REQ-62 / REQ-69 / REQ-71）：交付物必须回指 REQ，认领的 command 型 AC 必须被本任务步骤实际执行；图纸声明必须与事实一致；显式声明的产物必须有人生产、有人消费、顺序成立。`@4` 起 `architecture.entrypoints[]` 可以用 `ref` 引用别的已注册图纸里已登记的入口：被引用入口必须真实、可读、未被改写，本图与被引用图之间必须有依赖边，引用链不得回到本图。`@5` 起创建形式的入口用 `resolution_by` **有序字符串数组**声明多跳解析链（REQ-90 / AC-109）：第 i 项必须是入口可达链上第 i 个外部属主（首次触达、去重、去掉 `created_by`），最多 8 跳，顺序不符/漏跳/多跳/重复/未知任务/成环都拒；`@1–@4` 仍是单字符串，只读兼容。
 
-**`@5` 的引用理由（`ref.reason`，operator 2026-11-04T19:18 的 A 授权）**：`ref` 可以指向**更早或同里程碑**的已注册入口，本图与被引用图之间**不要求** handover 边；条件是把理由写进非空的 `ref.reason`（“为什么消费这条既有入口 / 为什么本图没有承载符号”），并且**能证明**被引用入口（直接目标与引用链最终入口）的里程碑不晚于本图——顺序取自 `docs/plan.milestones.json` 的 `after` 闭包（序号 = 祖先个数，划分必须是**全序**）；划分表读不到、条目非法（缺 `id`、`id` 重复、`after` 不是字符串数组、指到未声明前置、成环、或存在并列里程碑）、任一 `milestone` 不在表里、或可信产物没带 `milestone` 时按**不可证**拒绝。缺 reason 或 reason 为空仍按 `E_ENTRY_REF_NO_DEPENDENCY` / `E_ENTRY_REF_CONFLICT` 拒；目标比本图更晚同样拒。两种形态分开判：
+**`@5` 的引用理由（`ref.reason`，operator 2026-11-04T19:18 的 A 授权）**。写明非空 `ref.reason` 且能证明目标属于**更早或同里程碑**时，可以引用已注册入口并省略 handover 边。直接目标与引用链最终入口都必须与本图同里程碑，或属于本图的前置闭包。闭包取自 `docs/plan.milestones.json` 的 `after` 关系，计划其他位置的并行分支不影响这项证明。划分表读不到、格式非法、前置未声明或成环、任一 `milestone` 缺失或不在表中、目标与本图并行或目标更晚，都会因顺序不可证触发 `E_ENTRY_REF_NO_DEPENDENCY`。缺 reason 或 reason 为空分别触发 `E_ENTRY_REF_NO_DEPENDENCY` 或 `E_ENTRY_REF_CONFLICT`。以下两种引用形态各有自己的 `resolution_by` 规则。
 
 - **有 wiring 的引用**（本图有模块承载该入口的落地符号）：`resolution_by` 仍按 `E_ENTRY_REF_CONFLICT` / `E_ENTRY_REF_RESOLUTION` / `E_RESOLUTION_ORDER` 的老口径判，不放宽；
 - **纯消费的引用**（本图没有该入口的 wiring）：`resolution_by` **可省略**（解析归属只在有本地承载符号时才有意义），由 `ref.reason` 承担说明义务；但“允许省略”不等于“填了免检”——填了仍按原口径判类型、未知任务、重复与凑数。

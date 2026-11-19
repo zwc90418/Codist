@@ -405,6 +405,29 @@
         "path": "arch/ARCH-0001.rev20.md",
         "sha256": "2588a2e276753414b0a9a1ecb21975176d901ff9b239b60ca78ff28ab330ad9d"
       }
+    },
+    {
+      "arch_hash": "1462f57565f80976a344d0c82b5567d46d18fa517d85b12184c946a32f42e50b",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-19T16:10:00+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-19T12:20+08:00:C8-true-debt-fix",
+        "reason": "C8：按操作员 2026-11-19 裁定“真债真修、32+4 改错、46 条规模存量不再视为违反（增长仍拒）”修正层图：service 允许依赖 io（§3 早已写明，机器块漏记）；clock 等 IO 模块归层；6 个“读外部状态再判定”的模块由 domain/io 改归 service，使 §2.1 与实际职责一致；新增 IO 模块 clock、drawing_inputs、drawing_readers、plan_inputs 并归层；同时钉 PRD rev34。本版不新增需求，不删既有模块、组件、ADR。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "190d9c46f06af080d6db40a018170a1d0bf96065bca8decaa07881e67c62e075",
+        "id": "PRD-0001",
+        "rev": 34
+      },
+      "revision": 21,
+      "rollback_of": null,
+      "seq": 286,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev21.md",
+        "sha256": "799292bccbc8ca271ed1947941e71135bd6d253bc52c9329ed22b9acf71bf34e"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

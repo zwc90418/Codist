@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from graphlib import CycleError, TopologicalSorter
+from typing import Any, Mapping, Sequence
 
 PLAN_SCHEMA = "codist/plan-milestones@2"
 ID_PATTERN = re.compile(r"^(?P<prefix>[A-Za-z]*-?)(?P<number>\d+)$")
@@ -27,6 +28,21 @@ SKIP_KINDS = frozenset({"superseded", "deferred"})
 
 class SkipStateError(ValueError):
     """skip/resume 事件序列 fold 不了：复活 superseded、缺 superseded_by 或授权字段。"""
+
+
+def milestone_ancestors(after: Mapping[str, Sequence[str]]) -> dict[str, set[str]] | None:
+    """求里程碑的前置闭包。未声明的前置或依赖环使顺序无效。"""
+    if any(dep not in after for dependencies in after.values() for dep in dependencies):
+        return None
+    ancestors: dict[str, set[str]] = {}
+    try:
+        for milestone in TopologicalSorter(after).static_order():
+            ancestors[milestone] = set(after[milestone])
+            for dep in after[milestone]:
+                ancestors[milestone].update(ancestors[dep])
+    except CycleError:
+        return None
+    return ancestors
 
 
 def qualified(drawing_id: str, task_id: str) -> str:

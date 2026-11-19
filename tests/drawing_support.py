@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import copy
 import json
+from collections.abc import Iterator, Mapping
+from contextlib import ExitStack, contextmanager
+from unittest import mock
 
 from codist.canonical import prd_digest, prd_hash
 from codist.drawing_schema import drawing_hash
@@ -20,6 +23,15 @@ DEMO_AUTHORITY = "demo.domain#run"
 STRICT_AC_CMD = "{python} -m unittest tests.test_demo"
 STRICT_ENTRY_CMD = "{python} -m codist.demo run"
 STRICT_ENTRY2_CMD = "{python} -m codist.late run"
+
+
+@contextmanager
+def stub_checker_functions(modules: Mapping[str, str]) -> Iterator[None]:
+    """桩替换已绑定模块的检查函数，保留真实的装配入口。"""
+    with ExitStack() as stack:
+        for module, attr in modules.items():
+            stack.enter_context(mock.patch(f"codist.{module}.{attr}", return_value=None))
+        yield
 
 
 def minimal_task(

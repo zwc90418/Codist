@@ -21,7 +21,7 @@ import re
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path, PurePosixPath
-from typing import Any, Callable, Iterable, Mapping
+from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from . import arch_schema, arch_snapshot
 from .arch_impact import verdict_day
@@ -96,7 +96,7 @@ def run_checks(
     referenced_drawings: Mapping[str, dict] | None = None,
     registry_entries: Iterable[dict] | None = None,
     registered_entrypoints: Iterable[Mapping[str, object]] | None = None,
-    milestone_ranks: Mapping[str, int] | None = None,
+    milestone_after: Mapping[str, Sequence[str]] | None = None,
     ledger_events: Iterable[dict[str, Any]] | None = None,
     cross_drawings: Mapping[str, Mapping[str, Any]] | None = None,
     as_if_version: int | None = None,
@@ -175,7 +175,7 @@ def run_checks(
             findings,
             referenced=referenced_drawings,
             registry_entries=registry_entries,
-            milestone_ranks=milestone_ranks,
+            milestone_after=milestone_after,
             as_if_version=as_if_version,
         )
         check_entrypoint_relabels(

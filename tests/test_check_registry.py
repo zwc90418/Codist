@@ -18,9 +18,7 @@ import copy
 import io
 import json
 import shutil
-import sys
 import tempfile
-import types
 import unittest
 from datetime import date
 from pathlib import Path
@@ -32,7 +30,7 @@ from codist.declarations import drawing_hash
 from codist.drawing_registry import append_registry, artifact_bytes
 from codist.ledger_store import Ledger
 
-from tests.drawing_support import compliant_drawing, upgrade_to_v7
+from tests.drawing_support import compliant_drawing, stub_checker_functions, upgrade_to_v7
 from tests.support import ROOT, codes_of, drop_closed_milestone
 from tests import arch_support
 
@@ -67,17 +65,8 @@ def real_prd() -> dict:
     return block
 
 
-def write_stub_modules(modules: dict[str, str]):
-    stubs = {}
-    for module_name, attribute in modules.items():
-        module = types.ModuleType(f"codist.{module_name}")
-        setattr(module, attribute, lambda block, findings, root=None: None)
-        stubs[f"codist.{module_name}"] = module
-    return mock.patch.dict(sys.modules, stubs)
-
-
 def all_checkers():
-    return write_stub_modules(STUBS)
+    return stub_checker_functions(STUBS)
 
 
 def hidden_checker(module_name: str):
@@ -193,7 +182,7 @@ class CheckRegistryTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = make_root(Path(tmp))
             path = write_block(root, block)
-            with write_stub_modules(others_than(target)), hidden_checker(target):
+            with stub_checker_functions(others_than(target)), hidden_checker(target):
                 findings = drawing.check_file(path, root=root, today=date(2026, 11, 19))
             self.assertIn("E_CHECK_MISSING", codes_of(findings))
             reported = missing_names(
@@ -255,7 +244,7 @@ class CheckRegistryTest(unittest.TestCase):
             add_event(root, block)
             add_registry(root, block)
             path = write_block(root, block)
-            with write_stub_modules(others_than(target)), hidden_checker(target):
+            with stub_checker_functions(others_than(target)), hidden_checker(target):
                 code, output = run_main(
                     ["check", str(path), "--root", str(root), "--require-checks"]
                 )

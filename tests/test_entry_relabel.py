@@ -27,7 +27,7 @@ from datetime import date
 from pathlib import Path
 
 from codist.code_registry import KNOWN_REJECT_CODES
-from codist.drawing import load_milestone_ranks
+from codist.drawing_inputs import load_milestone_after
 from codist.drawing_checks import run_checks
 from codist.drawing_selfproof import check_entrypoint_relabels, check_references
 from codist.drawing_schema import check_structure
@@ -201,8 +201,7 @@ def registered_view(*, milestone: str | None = "M1") -> dict:
     return {"DRW-9000@3": view}
 
 
-#: 已确认划分的先后：M1 在 M2 之前（``load_milestone_ranks`` 的形状）。
-RANKS = {"M1": 0, "M2": 1, "M3": 2}
+MILESTONE_AFTER = {"M1": (), "M2": ("M1",), "M3": ("M2",)}
 
 
 def reference_findings(
@@ -212,7 +211,7 @@ def reference_findings(
     wiring: list[dict] | None = None,
     milestone: str = "M2",
     view_milestone: str | None = "M1",
-    ranks: dict[str, int] | None = None,
+    after: dict[str, tuple[str, ...]] | None = MILESTONE_AFTER,
 ) -> list[dict[str, str]]:
     findings: list[dict[str, str]] = []
     block = block_with(entry, wiring=wiring, handover=handover)
@@ -224,7 +223,7 @@ def reference_findings(
         registry_entries=[
             {"drawing_id": "DRW-9000", "revision": 3, "drawing_hash": "d" * 64}
         ],
-        milestone_ranks=RANKS if ranks is None else ranks,
+        milestone_after=after,
     )
     return findings
 
@@ -655,8 +654,7 @@ class RefReasonTest(unittest.TestCase):
             ref_entry(reason="x"), milestone="M2", view_milestone=None
         )
         self.assertEqual(codes_of(missing), ["E_ENTRY_REF_NO_DEPENDENCY"])
-        unknown = reference_findings(ref_entry(reason="x"), ranks={})
-        self.assertEqual(codes_of(unknown), ["E_ENTRY_REF_NO_DEPENDENCY"])
+        self.assertIn("没有带 milestone", missing[0]["message"])
 
     def test_ref_without_reason_still_needs_the_edge(self) -> None:
         findings = reference_findings(ref_entry())
@@ -713,25 +711,33 @@ class RefReasonTest(unittest.TestCase):
         self.assertNotIn("E_FIELD_UNKNOWN", codes_of(findings))
 
 
-class MilestoneRankTest(unittest.TestCase):
-    """先后序号只从**严格**的已确认划分表来；非法或并列一律“不可证”。"""
+class MilestoneAfterTest(unittest.TestCase):
+    """从划分表读取前置关系，按引用双方的里程碑逐对作证。"""
 
-    def ranks_for(self, payload: object) -> dict[str, int]:
+    def after_for(self, payload: object) -> dict[str, tuple[str, ...]] | None:
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp) / "docs"
             directory.mkdir()
             (directory / "plan.milestones.json").write_text(
                 json.dumps(payload), encoding="utf-8"
             )
-            return load_milestone_ranks(tmp)
+            return load_milestone_after(tmp)
 
-    def test_real_plan_is_a_total_order(self) -> None:
-        ranks = load_milestone_ranks(ROOT)
-        self.assertEqual(ranks["M1"], 0)
-        self.assertLess(ranks["M1"], ranks["M2"])
-        self.assertLess(ranks["M2"], ranks["M3"])
+    def test_parallel_plan_still_proves_comparable_references(self) -> None:
+        after = self.after_for({"milestones": [
+            {"id": "M4", "after": ["M2"]},
+            {"id": "M3", "after": ["M1"]},
+            {"id": "M1", "after": []},
+            {"id": "M2", "after": ["M1"]},
+        ]})
+        self.assertEqual(after, {"M1": (), "M2": ("M1",), "M3": ("M1",), "M4": ("M2",)})
+        entry = ref_entry(reason="消费既有入口")
+        self.assertEqual(reference_findings(entry, milestone="M4", after=after), [])
+        findings = reference_findings(entry, milestone="M4", view_milestone="M3", after=after)
+        self.assertEqual(codes_of(findings), ["E_ENTRY_REF_NO_DEPENDENCY"])
+        self.assertIn("并行", findings[0]["message"])
 
-    def test_invalid_plans_are_unprovable(self) -> None:
+    def test_invalid_plan_shapes_are_unreadable(self) -> None:
         for name, payload in (
             ("重复 id", {"milestones": [
                 {"id": "M1", "after": ["M2"]},
@@ -739,13 +745,6 @@ class MilestoneRankTest(unittest.TestCase):
                 {"id": "M2", "after": []},
             ]}),
             ("after 不是数组", {"milestones": [{"id": "M1", "after": 42}]}),
-            ("after 指到未声明前置", {"milestones": [{"id": "M1", "after": ["M9"]}]}),
-            ("成环", {"milestones": [
-                {"id": "M1", "after": ["M2"]}, {"id": "M2", "after": ["M1"]},
-            ]}),
-            ("并列（全序不成立）", {"milestones": [
-                {"id": "M1", "after": []}, {"id": "M2", "after": []},
-            ]}),
             ("缺 id", {"milestones": [{"after": []}]}),
             ("空 id", {"milestones": [{"id": "", "after": []}]}),
             ("纯空白 id", {"milestones": [{"id": "   ", "after": []}]}),
@@ -753,11 +752,32 @@ class MilestoneRankTest(unittest.TestCase):
             ("空数组", {"milestones": []}),
         ):
             with self.subTest(case=name):
-                self.assertEqual(self.ranks_for(payload), {})
+                self.assertIsNone(self.after_for(payload))
 
-    def test_missing_file_is_unprovable(self) -> None:
+    def test_invalid_after_graphs_are_read_but_cannot_prove_order(self) -> None:
+        for dependencies in (["M9"], ["M1"]):
+            with self.subTest(dependencies=dependencies):
+                after = self.after_for({"milestones": [
+                    {"id": "M1", "after": dependencies}, {"id": "M2", "after": ["M1"]},
+                ]})
+                self.assertIsNotNone(after)
+                findings = reference_findings(ref_entry(reason="消费既有入口"), after=after)
+                self.assertEqual(codes_of(findings), ["E_ENTRY_REF_NO_DEPENDENCY"])
+                self.assertIn("after 关系无效", findings[0]["message"])
+
+    def test_missing_or_broken_plan_reports_unreadable(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertEqual(load_milestone_ranks(tmp), {})
+            plan = Path(tmp) / "docs" / "plan.milestones.json"
+            plan.parent.mkdir()
+            for broken in (False, True):
+                with self.subTest(broken=broken):
+                    if broken:
+                        plan.write_text("{", encoding="utf-8")
+                    after = load_milestone_after(tmp)
+                    self.assertIsNone(after)
+                    findings = reference_findings(ref_entry(reason="消费既有入口"), after=after)
+                    self.assertEqual(codes_of(findings), ["E_ENTRY_REF_NO_DEPENDENCY"])
+                    self.assertIn("读不到可核对的已确认里程碑划分", findings[0]["message"])
 
 
 if __name__ == "__main__":  # pragma: no cover
