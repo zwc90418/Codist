@@ -8,11 +8,11 @@
 
 ## 0. 一句话现状
 
-`<仓库根>` 的工具链已全绿：**五道门 0、全量 3186 tests OK（2 skipped）、`review_debt` 未清 0**；
-PRD rev34 / ARCH rev22 / 里程碑计划 rev24 已注册并互钉；账本 **288** 条事件；20 张图纸。
+`<仓库根>` 的工具链已全绿：**五道门 0、全量 3205 tests OK（2 skipped）、`review_debt` 未清 0**；
+PRD rev34 / ARCH rev23 / 里程碑计划 rev24 已注册并互钉；账本 **290** 条事件；20 张图纸。
 **M7 已在施工中**（不是"待开"）：13 REQ / 13 AC，`closure check --milestone M7` 报 **97 条未完成判据**。
-C10 交接时剩下 7 条债；执行到目前：**①④⑤⑥ 已清，② 随 ARCH rev22 关闭，只剩 ③（rev23 前）**。
-（C10 的提交：`2a904c9` ④、`f5e1b60` ⑤、ARCH rev22 与 ①② 同一批。）
+C10 交接时剩下 7 条债；执行到目前：**①④⑤⑥ 已清，② 随 ARCH rev22 关闭，③ 随 ARCH rev23 关闭**。
+（C10 的提交：`2a904c9` ④、`f5e1b60` ⑤、`7141f8c` ①② + ARCH rev22、本轮 ③ + ARCH rev23。）
 
 ---
 
@@ -20,13 +20,13 @@ C10 交接时剩下 7 条债；执行到目前：**①④⑤⑥ 已清，② 随
 
 | 对象 | 当前值 | 复核命令（先 `$env:PYTHONPATH=".;src"`） |
 |---|---|---|
-| 账本 | **288** 事件；seq287 `milestones.confirmed` rev24，seq288 `arch.registered` rev22 | `python -m codist.ledger verify --full` |
+| 账本 | **290** 事件；seq288 `arch.registered` rev22，seq289 bootstrap `grant.recorded`，seq290 `arch.registered` rev23 | `python -m codist.ledger verify --full` |
 | PRD | `PRD-0001` **rev34**（152 REQ），钉在 `prd/PRD-0001.rev34.json` | `python -m codist.prd check prd/PRD-0001.md` |
-| ARCH | `ARCH-0001` **rev22**，`arch_hash=d11e3955…`，106 个 `existing` 模块（114 总） | `python -m codist.arch check arch/ARCH-0001.md` |
+| ARCH | `ARCH-0001` **rev23**，`arch_hash=941e1a78…`，107 个 `existing` 模块（115 总） | `python -m codist.arch check arch/ARCH-0001.md` |
 | 里程碑计划 | rev24（11 个里程碑），`docs/plan.milestones.json` | `python -m codist.milestones check docs/MILESTONES.draft.md` |
-| 影响面 | `arch/impacts/PRD-0001.rev34__ARCH-0001.rev22.json`，level **minor** | `python -m codist.impact check` |
+| 影响面 | `arch/impacts/PRD-0001.rev34__ARCH-0001.rev23.json`，level **minor** | `python -m codist.impact check` |
 | 图纸 | 20 张，`drawings/REGISTRY.json` 由账本重建 | `python -m codist.drawing registry rebuild --check` |
-| 提交 | C10 收口：④ `2a904c9`、⑤ `f5e1b60`、①② `7141f8c`（此前交接 `2143625`） | `git log --oneline -8` |
+| 提交 | C10 收口：④ `2a904c9`、⑤ `f5e1b60`、①② `7141f8c`、③ `539d95c`（此前交接 `2143625`） | `git log --oneline -8` |
 | 解释器 | `{python}` | DSH 自带 python 缺 setuptools，**不要用** |
 
 **工作区纪律**：`dispatch/DRW-0019/T03/run/**` 是别人的未跟踪残渣，**永远不要 stage**。
@@ -34,7 +34,7 @@ C10 交接时剩下 7 条债；执行到目前：**①④⑤⑥ 已清，② 随
 
 ---
 
-## 2. 债的当前状态（7 条；C10 执行中，已完成 ①④⑤⑥，②随 ARCH rev22 关闭，③留 rev23）
+## 2. 债的当前状态（7 条；C10 已全部收口：①④⑤⑥ 已清，②随 ARCH rev22 关闭，③随 ARCH rev23 关闭）
 
 > 判定口径：**机器门/账本是权威**。"债"= 有 owner/到期但未还，或登记为存量例外而仍需收敛。
 > 例外：46 条超规模文件（11-19 操作员裁定后不再是违规，增长仍拒）、能力基线 393 条（全有 `claimed_by`）**都不是债**。
@@ -43,7 +43,7 @@ C10 交接时剩下 7 条债；执行到目前：**①④⑤⑥ 已清，② 随
 |---|---|---|---|---|
 | ① | ~~**5 个 `service` 模块仍直接读盘**（V5 存量）~~ | ARCH rev21 正文「仍欠的直接读盘」 | 原写"M4 收口前"→**已过** | **已清（C10-A1/A2 + ARCH rev22）**：15 处读盘全部迁到 io（新增 `checklist_inputs`/`review_inputs`/`sources_inputs`），rev22 §4 已写清零；差分收据 `dispatch/C10-A1`、`dispatch/C10-B1` |
 | ② | ~~**ARCH §2.1 编号表停在 rev18**（67 行）~~ | ARCH rev21 变更说明「仍欠」 | 下一版 ARCH | **已清（ARCH rev22）**：§2.1 补齐到 106 行，与机器块 `existing` 一一对应；`arch check` 退 0 |
-| ③ | `D-C8-RATCHET-BASELINE`：`arch/ratchet.json` 可在同一次改动里抬 `lines`，绕过增长门 | `docs/TODO.md` C8 段 | **ARCH rev23 前** | **C10 未做**（唯一剩余债）。修法：基线绑不可变锚，或任何 `lines` 上调必须带可核的 `approval.capability_ref`；需 ARCH @5/快照级改动，等 rev23 单独做 |
+| ③ | ~~`D-C8-RATCHET-BASELINE`：`arch/ratchet.json` 可在同一次改动里抬 `lines`，绕过增长门~~ | `docs/TODO.md` C8 段 | **ARCH rev23 前** | **已清（ARCH rev23 seq290）**：基线绑已注册 ARCH 快照的 marker + 固定基线快照；新增/改变基线核验一次性 supervisor `grant.recorded`（seq289 bootstrap）。按操作员裁定删除注册后重验与逐条 ref 绑定，避免审批到期追溯锁死；不升 @5、不改 ledger schema。定向 85 tests、两版 `arch check` 退 0、impact minor、astra r4 pass |
 | ④ | ~~`D-C8-NAIVE-CLOCK-STR`~~ | `docs/TODO.md` C8 段 | **ARCH rev22 前** | **已清（C10-D4 2a904c9）**：`closure.check/confirm` 在门禁前拒绝 naive/非字符串（`ValueError`），日期统一走 `arch_impact.verdict_day`；CLI 仍退 3 |
 | ⑤ | ~~引用依赖边取"被引用图最新已注册 md 的 handover"，未钉 revision~~ | `docs/TODO.md:240` | 下一个引用既有入口的图注册前 | **已清（C10-D5 f5e1b60）**：handover 改取 `ref.revision` 的已注册 md（主 md/归档），并恢复 `drawings/archive/DRW-0002.rev21.md`（与账本 seq99 一致）；DRW-0005 三条无 `ref.reason` 引用仍通过 |
 | ⑥ | ~~`DRW-0002` T11 `declarations.created[0].reason` 仍写"REQ-73 的收据"~~ | `docs/TODO.md:262` | — | **已清**：rev26 的 T11 reason 是"REQ-61/AC-78 …"，整块 `REQ-73` 出现 0 次（C10 复核）；TODO:262 改 `[x]` 即可 |
@@ -54,20 +54,21 @@ C10 交接时剩下 7 条债；执行到目前：**①④⑤⑥ 已清，② 随
 **M7 的 97 条 gap 是施工项，不是债**。
 
 > 「五道门 0」指**退出码** 0，不是 0 finding：`prd check` 120 条 warn（117 条 `E_PRD_CONTRACT_DEBT` + 3 条 AC
-> 不可达）、`arch check` 6 条 warn（5 条已审批的规模超限 + 1 条预算未校准），都是预期状态，不要当红项。
+> 不可达）、`arch check` 5 条 warn（4 条已审批的规模超限 + 1 条预算未校准），都是预期状态，不要当红项。
 
 ---
 
-## 3. C10 实际执行顺序（已完成 ④⑤①②，剩 ③）
+## 3. C10 实际执行顺序（④⑤①②③ 全部完成）
 
 1. **④ 先关**（已完成，`2a904c9`）：`closure` 公共边界强制带时区，naive/非字符串 → `ValueError`；CLI 仍退 3。
 2. **⑤ 其次**（已完成，`f5e1b60`）：引用依赖边钉 `ref.revision`，恢复 `DRW-0002.rev21` 归档；DRW-0005 仍通过。
 3. **① 再开**（已完成，与 ARCH rev22 同批）：5 个模块的直接读盘迁到 io，新增 3 个 io 模块；
    两轮派工证据见 `dispatch/C10-A1`、`dispatch/C10-B1`。
 4. **② 随 rev22**（已完成）：§2.1 补到 106 行、§2 组件计数重算、§4 债务段改“已清零”。
-5. **③ 最后**（未做，留 rev23）：`ratchet.json` 绑不可变锚 + `approval.capability_ref` 可核；
-   这是唯一动 schema/契约的，单独一轮 + 复审。
-5. **⑤⑥⑦** 塞进下一次任意图纸/ARCH 升版顺手清；⑦ 只在有人抱怨测试慢时做。
+5. **③ 最后**（已完成，ARCH rev23）：`ratchet.json` 绑已注册 ARCH 快照的 marker + 固定基线；
+   新增/改变基线核验一次性 `grant.recorded`。未升 `codist/arch@5`、未改 ledger schema；
+   收敛掉注册后重验后，astra r4 pass。
+6. **⑤⑥⑦** 塞进下一次任意图纸/ARCH 升版顺手清；⑦ 只在有人抱怨测试慢时做。
 
 理由：④ 最小、能立刻把"逾期债"从 1 条降下来；① 体量最大，必须最早启动；② 依赖 ① 定稿的归层结果，避免补表两次；③ 是唯一要改 schema 的，放最后单独一轮。
 

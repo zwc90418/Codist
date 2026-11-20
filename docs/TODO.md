@@ -979,7 +979,10 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
   `W_ARCH_RATCHET_APPROVED`；删文件再同名重建也能复用旧额度。**旧门（`due` 还在时）同样成立**，
   不是 C8-A 引入的回归（astra r1 的 P1-3）。修法方向：把基线绑到不可变锚（例如 ARCH 里钉基线哈希），
   或任何 `lines` 上调都必须带 `approval.capability_ref`；两者都要动 schema，单独一轮做。
-  **C10 状态：未做，留 rev23**（唯一剩余债）。
+  **C10 状态：已清（ARCH rev23，seq290）**：基线绑到已注册 ARCH 快照的 `codist-ratchet-baseline@1`
+  marker + 固定基线快照；新增/改变基线必须有一条 supervisor `grant.recorded`（seq289 为 bootstrap）。
+  按操作员“阻塞风险最低”裁定，grant 只在注册时核验，注册后过期/撤销不追溯；不升 `codist/arch@5`，
+  不改 ledger schema。证据：`dispatch/C10-ARCH23/`、`reviews/ARCH-0001.rev23.review.json`。
 - `D-C8-NAIVE-CLOCK-STR`（owner: supervisor，到期：rev22 前）：直接调用 `closure.check/confirm`
   时，无时区的 `--now` 字符串会被日期分支当成本地时间，而限时豁免会因缺时区被拒。CLI 已拒绝该
   输入、未发现误放行（C8-C r3 的 P2）。修法：在 `closure` 公共边界统一要求带时区，或明确把
@@ -1019,9 +1022,9 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
   更强或等价的断言。
 - 结果：全量 **3172 tests OK（2 skipped）**；`prd check` / `arch check` / `milestones check` /
   `impact check` / `plan --check` 全 0。
-- 仍留的债：`D-C8-RATCHET-BASELINE`（C10 未做，留 ARCH rev23）；
-  `D-C8-NAIVE-CLOCK-STR` **已清（C10-D4 `2a904c9`）**；5 个 service 模块的直接读盘
-  **已清零（C10-A1/B1 + ARCH rev22）**，rev22 §4 已把“M4 收口前”改为作废。C10 的完整进度见文末。
+- C9 时仍留的 `D-C8-RATCHET-BASELINE` 已在 C10 收口（ARCH rev23）；`D-C8-NAIVE-CLOCK-STR`
+  **已清（C10-D4 `2a904c9`）**；5 个 service 模块的直接读盘 **已清零（C10-A1/B1 + ARCH rev22）**，
+  rev22 §4 已把“M4 收口前”改为作废。C10 的完整进度见文末。
 
 ## C10 进度（2026-11-20，串行清债）
 
@@ -1035,7 +1038,12 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
   `sources_model`+`drawing_arch_pin`）；新增 `checklist_inputs`/`review_inputs`/`sources_inputs`；
   两轮都有差分收据与 astra 复审。
 - [x] **② §2.1 补表**（ARCH rev22，`7141f8c` / seq288）：106 行、§2 组件计数、§4 债务段清零。
-- [ ] **③ `D-C8-RATCHET-BASELINE`**：留 ARCH rev23（基线绑不可变锚/审批可核，需 schema 级改动）。
+- [x] **③ `D-C8-RATCHET-BASELINE`**（ARCH rev23，seq290，提交 `539d95c`）：基线绑已注册 ARCH 快照的 marker +
+  固定基线快照；新增/改变基线核验一次性 supervisor grant（seq289 bootstrap）。按操作员裁定删除
+  注册后 grant 重验与逐条 `capability_ref` 绑定，避免审批到期追溯锁死已注册基线；不升 @5、
+  不改 ledger schema。定向 85 tests、草稿/正式 `arch check` 退 0、impact minor、astra r4 pass。
 - [x] **⑥ DRW-0002 T11 reason**：已清（rev25）；本条关账。
 - [ ] **⑦ 旧图 discover**：长期性能项，不单开轮。
-- 全量基线：C10 前 3172 → ④ 后 3178 → ⑤ 后 3180 → ①② 后 3186（新增回归计入）。
+- 全量基线：C10 前 3172 → ④ 后 3178 → ⑤ 后 3180 → ①② 后 3186 → ③ 后 3205（新增回归计入；
+  r4 的 portability 扫描曾把测试里的盘符绝对路径字面量判成 `E_PORT_PATH`，已改成相对路径
+  `outside/…`）。
