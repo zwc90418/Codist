@@ -1,0 +1,71 @@
+$ python -m unittest tests.test_worker_contract.Types.test_c1
+Python: 3.12.9
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK
+exit: 0
+
+$ python -m unittest tests.test_worker_contract.Types.test_c2
+Python: 3.12.9
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK
+exit: 0
+
+$ python -m unittest tests.test_worker_contract.Types.test_c3
+Python: 3.12.9
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.163s
+
+OK
+exit: 0
+
+$ python -m unittest tests.test_worker_contract.Types.test_c4
+Python: 3.12.9
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.051s
+
+OK
+exit: 0
+
+$ python -m unittest tests.test_worker_contract.PromptDocs.test_c1
+Python: 3.12.9
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.028s
+
+OK
+exit: 0
+
+$ python -m unittest tests.test_worker_contract.PromptDocs.test_c2
+Python: 3.12.9
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.067s
+
+OK
+exit: 0
+
+$ python -m unittest tests.test_worker_contract.PromptDocs.test_c3
+Python: 3.12.9
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.006s
+
+OK
+exit: 0
+
+$ python -m unittest tests.test_worker_contract.PromptDocs.test_c4
+Python: 3.12.9
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.063s
+
+OK
+exit: 0

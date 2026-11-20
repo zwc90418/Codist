@@ -1,0 +1,7 @@
+python -m unittest tests.test_worker_contract.PromptDocs
+exit: 0
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.171s
+
+OK

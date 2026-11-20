@@ -1,0 +1,8 @@
+$ python -m unittest tests.test_worker_contract.Types tests.test_worker_contract.PromptDocs
+Python: 3.12.9
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.424s
+
+OK
+exit: 0

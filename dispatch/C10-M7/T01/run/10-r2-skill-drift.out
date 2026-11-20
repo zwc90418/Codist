@@ -1,0 +1,10 @@
+$ python -
+Python 3.12.9
+PASS: repository map, worker directory, and PRD skill agree
+PASS: missing worker directory with a PRD skill
+PASS: missing PRD skill with a worker directory
+PASS: existing empty worker directory reports four missing types
+PASS: malformed PRD skill reports drift
+PASS: invalid UTF-8 PRD skill reports drift
+PASS: unreadable PRD skill reports drift
+exit: 0
