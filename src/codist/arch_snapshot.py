@@ -235,11 +235,15 @@ def rebuild(
     events: Iterable[dict[str, Any]],
     *,
     dry_run: bool = False,
+    additional_orphans: Iterable[str] = (),
 ) -> dict[str, Any]:
     """重建 ``arch/REGISTRY.json``；findings 非空时**不写**（fail-closed）。"""
     document, findings = registry_document(root, events)
     if findings:
         return {"ok": False, "findings": findings, "registry": None, "written": False}
+    orphans = sorted(set(document.get("orphans", ())) | set(additional_orphans))
+    if orphans:
+        document["orphans"] = orphans
     if dry_run:
         return {"ok": True, "findings": [], "registry": document, "written": False}
     target = Path(root) / REGISTRY

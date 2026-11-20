@@ -451,6 +451,29 @@
         "path": "arch/ARCH-0001.rev22.md",
         "sha256": "34957e059231ef650f8019ab11888a53ff071bfcc3770d2cc4dfd5337db1f929"
       }
+    },
+    {
+      "arch_hash": "941e1a7863ea0880a1c3c6dd87f8f83e8a4569c08207b6e9205778d67f9ce63d",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-20T07:00:00+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#ratchet-anchor",
+        "reason": "C10：按操作员 2026-11-20「M7 之前串行清债」授权，把规模棘轮基线锚定到已注册 ARCH 快照的 prose marker + 固定基线快照 + 已验证账本的 grant.recorded；新增 ratchet_inputs(io) 供锚读取；不新增需求、不删模块/组件/ADR、层图不变、PRD pin 不变，ledger 事件 schema 不变。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "190d9c46f06af080d6db40a018170a1d0bf96065bca8decaa07881e67c62e075",
+        "id": "PRD-0001",
+        "rev": 34
+      },
+      "revision": 23,
+      "rollback_of": null,
+      "seq": 290,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev23.md",
+        "sha256": "92c515a5cb6ed52c617c1119e7e7c0fd37c8c33e52b9597a5498785824e2509d"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

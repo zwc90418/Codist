@@ -25,7 +25,7 @@ from . import arch_clock, arch_drivers, arch_evidence, arch_impact, arch_layers,
 from . import arch_ratchet, arch_schema, arch_snapshot
 from .canonical import canonical_bytes, prd_hash
 from .drawing_codes import is_blocking
-from .ledger_store import Ledger
+from .ledger_store import Ledger, LedgerError
 from .prd_parse import parse_document as parse_prd
 # 模块级别名：四个注册门共用同一份 legacy 判定（``review_record_gate`` 的 legacy
 # 分支把它原样转调）；既有接线测试按这个名字断言“不是各写一份判定”。
@@ -81,7 +81,7 @@ def load_text(
         require_confirmation=require_confirmation,
     )
     if path is not None and not is_blocking(findings):
-        findings.extend(check_block(block, root))
+        findings.extend(check_block(block, root, text=text, events=events))
         if review_snapshot is not None:
             findings.extend(_placeholder_findings(block, root, path=path, snapshot=review_snapshot, read_prd=read_prd))
     return block, findings
@@ -205,7 +205,8 @@ def _prd_block(root: str | Path, block: dict[str, Any]) -> PrdInput:
 
 
 def check_block(
-    block: dict[str, Any], root: str | Path = "."
+    block: dict[str, Any], root: str | Path = ".", *, text: str | None = None,
+    events: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, str]]:
     """结构通过后共享的语义检查与告警，不含评审占位。"""
     findings: list[dict[str, str]] = []
@@ -215,7 +216,8 @@ def check_block(
     if block.get("schema") == arch_schema.SCHEMA:
         findings.extend(arch_drivers.check(block))
         findings.extend(arch_model.check_completeness(block, root))
-        findings.extend(arch_ratchet.check_repository(Path(root), block["revision"]))
+        findings.extend(arch_ratchet.check_repository(Path(root), block["revision"], text=text, events=events,
+                                                      arch_id=block["arch_id"], rollback="rollback_of" in block))
         findings += arch_clock.check(Path(root), block["revision"]) + arch_layers.check_imports(block, root)
         if block.get("violations"):
             findings.append(arch_schema.finding("E_ARCH_RATCHET_NEW", "/violations",
@@ -390,13 +392,19 @@ def register_file(
     report = _split_findings(findings)
     if block is None or is_blocking(findings):
         return {"ok": False, **report}
+    try:
+        ledger = Ledger(root)
+        with ledger.locked():
+            return _commit_registration(Path(root), block, text, report, ledger)
+    except (LedgerError, OSError) as exc:
+        return {"ok": False, **report, "findings": [arch_schema.finding("E_ARCH_RATCHET", "/ledger", str(exc))]}
 
+
+def _commit_registration(root: Path, block: dict[str, Any], text: str,
+                         report: dict[str, Any], ledger: Ledger) -> dict[str, Any]:
     arch_id, revision = block["arch_id"], block["revision"]
     digest = arch_schema.content_digest(block)
-    ledger = Ledger(root)
     events = ledger.verified_events()
-    # 同一 (arch_id, revision) 不许改写：内容哈希不同就是"同版本换内容"，要升 revision
-    # （回滚也要写成新 revision + rollback_of）。否则快照路径相同，旧事件会被打成哈希不符。
     same_revision = [
         event for event in events
         if event.get("type") == "arch.registered"
@@ -417,25 +425,20 @@ def register_file(
                        f"（账本 {other_hashes}，本次 {digest}）：同版本不许改写；"
                        "要改内容就升 revision，要回退就写新 revision + rollback_of",
         }]}
-    existing = next(
-        (event for event in same_revision
-         if event["payload"].get("arch_hash") == digest),
-        None,
-    )
+    ratchet = arch_ratchet.check_registration(root, block, text, events)
+    if is_blocking(ratchet):
+        return {"ok": False, **report, "findings": ratchet, "warnings": []}
+    existing = next(iter(same_revision), None)
     if existing is not None:
-        # 幂等重放**不重写快照**：同内容 hash 不保证字节相同（confirmation 不进 hash），
-        # 覆盖会把旧事件的 snapshot.sha256 打坏。只核对已有快照还在不在。
         problems = arch_snapshot.verify_payload(root, existing["payload"])
         if problems:
             return {"ok": False, **report, "findings": problems, "already": True}
         return {"ok": True, "arch_id": arch_id, "revision": revision, "arch_hash": digest,
                 "snapshot": existing["payload"].get("snapshot"), "event_seq": existing["seq"],
                 "already": True, **report}
-    if "rollback_of" in block:
-        problems = arch_impact.check_rollback_record(root, block, events)
-        if problems:
-            return {"ok": False, **report, "findings": problems}
-    # ① 快照先行：事件是提交点，写入之前必须有一份不可清理的内容。
+    problems = arch_impact.check_rollback_record(root, block, events) if "rollback_of" in block else []
+    if problems:
+        return {"ok": False, **report, "findings": problems}
     snapshot = arch_snapshot.write_snapshot(root, arch_id, revision, text)
 
     payload: dict[str, Any] = {
@@ -448,8 +451,7 @@ def register_file(
         "module_count": len(block.get("modules") or []),
         "snapshot": snapshot,
     }
-    confirmation = arch_schema.confirmation_of(block)
-    if confirmation is not None:
+    if (confirmation := arch_schema.confirmation_of(block)) is not None:
         payload["confirmation"] = confirmation
     if "rollback_of" in block:
         payload["rollback_of"] = block["rollback_of"]
@@ -458,6 +460,7 @@ def register_file(
         {"role": "validator", "id": "codist.arch"},
         {"kind": "arch", "id": arch_id, "rev": revision},
         payload,
+        locked=True,
     )
     return {"ok": True, "arch_id": arch_id, "revision": revision, "arch_hash": digest,
             "snapshot": snapshot, "event_seq": event["seq"], "already": False,
@@ -465,12 +468,8 @@ def register_file(
 
 
 def rebuild_file(root: str | Path = ".", *, dry_run: bool = False) -> dict[str, Any]:
-    """只凭账本事件 + 快照重建 ``arch/REGISTRY.json``（缺快照/哈希不符即拒）。
-
-    读的是**验证过**的事件：篡改过的封套/payload 不能喂给投影重建。
-    """
-    ledger = Ledger(root)
-    return arch_snapshot.rebuild(root, ledger.verified_events(), dry_run=dry_run)
+    """只凭验证过的账本事件、ARCH 快照与固定基线重建索引。"""
+    return arch_ratchet.rebuild(Path(root), Ledger(root).verified_events(), dry_run=dry_run)
 
 
 def dump(result: dict[str, Any]) -> str:

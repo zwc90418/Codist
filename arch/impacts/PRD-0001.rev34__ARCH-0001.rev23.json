@@ -1,0 +1,89 @@
+{
+  "affected": {
+    "components": [
+      "gates",
+      "spec-arch",
+      "spec-sources"
+    ],
+    "drawings": [
+      "DRW-0007",
+      "DRW-0010"
+    ],
+    "milestones": [
+      "M3",
+      "M6",
+      "M7"
+    ],
+    "modules": [
+      "anchor_claims",
+      "arch_ratchet",
+      "claims",
+      "claims_check",
+      "claims_store",
+      "prd_duplicates",
+      "ratchet_inputs",
+      "sources_model"
+    ]
+  },
+  "at": "2026-11-20T08:50:00+08:00",
+  "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "d11e39559a9c83db0daf370fb41361dee89ba02ad29cb08d6a4f3dab900841b6",
+        "revision": 22
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": [
+          "DRW-0010"
+        ]
+      },
+      "flags": [
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "941e1a7863ea0880a1c3c6dd87f8f83e8a4569c08207b6e9205778d67f9ce63d",
+        "revision": 23
+      },
+      "modules": {
+        "added": [
+          "ratchet_inputs"
+        ],
+        "relayered": [
+          {
+            "from": {
+              "component": "spec-arch",
+              "layer": "domain"
+            },
+            "id": "arch_ratchet",
+            "to": {
+              "component": "spec-arch",
+              "layer": "service"
+            }
+          }
+        ],
+        "removed": []
+      }
+    },
+    "diff_sha256": "0c18b66e75332185efc5ce41ce3492ae79ed643d2664f28044b5d92b22f0e72c",
+    "summary": "ARCH rev23：ratchet 基线绑已注册锚 + 一次性授权",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 23,
+    "prd_id": "PRD-0001",
+    "prd_rev": 34
+  },
+  "rationale": "把 arch/ratchet.json 绑到已注册 ARCH 快照的 marker 与固定基线；新增 ratchet_inputs io 模块、arch_ratchet 由 domain 改 service；按 PRD 候选集加宽 affected；不新增需求、不删模块/组件/ADR、层图不变",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}
