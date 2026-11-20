@@ -1,0 +1,5 @@
+{
+  "channels": [
+    {"vendor": "fixture", "model": "fixture", "effort": "high", "channel": "local"}
+  ]
+}

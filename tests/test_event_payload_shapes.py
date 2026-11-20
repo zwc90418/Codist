@@ -70,6 +70,7 @@ GOOD: dict[str, dict] = {
         "prd": {"id": "PRD-0001", "rev": 1, "hash": "c" * 64},
         "task_ids": ["T01"],
     },
+    "drawing.activated": {"drawing": {"id": "DRW-0001", "rev": 1}},
     "drawing.rejected": {
         "drawing_id": "DRW-0001",
         "revision": 1,
@@ -152,6 +153,18 @@ GOOD: dict[str, dict] = {
         "timeout_s": 600,
         "prompt": {"path": "dispatch/DRW-0001/T01/prompt.md", "sha256": "a" * 64},
         "fingerprint": "b" * 64,
+    },
+    "dispatch.started": {
+        "dispatch_id": "D-0001",
+        "prompt_sha256": "a" * 64,
+    },
+    "dispatch.deferred": {
+        "dispatch_id": "D-0001",
+        "worker_type": "code",
+        "artifact_kind": "code",
+        "stage": "build",
+        "tried_groups": ["b" * 64],
+        "reason": "all probes failed",
     },
     "dispatch.ended": {
         "dispatch_id": "D-0001",
@@ -309,8 +322,8 @@ class PerTypeShapeTest(unittest.TestCase):
                 del payload[_first_required(shape)]
                 with self.assertRaises(LedgerError) as caught:
                     validate_payload(name, payload)
-                self.assertEqual(getattr(caught.exception, "code", None),
-                                 "E_SEGMENT_TAMPERED")
+                code = "E_LEDGER_SCHEMA" if name == "drawing.activated" else "E_SEGMENT_TAMPERED"
+                self.assertEqual(caught.exception.code, code)
 
     def test_unknown_key_is_refused(self) -> None:
         for name in sorted(SHAPES):

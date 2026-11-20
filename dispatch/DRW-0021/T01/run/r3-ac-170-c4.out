@@ -1,0 +1,11 @@
+$ python -m unittest -v tests.test_worker_contract.Channels.test_c4
+Python 3.12.14
+PYTHONPATH=src
+test_c4 (tests.test_worker_contract.Channels.test_c4) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.074s
+
+OK
+
+exit=0

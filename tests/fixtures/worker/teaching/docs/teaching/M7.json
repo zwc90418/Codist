@@ -1,0 +1,17 @@
+{
+  "schema": "codist/teaching@1",
+  "milestone": "M7",
+  "increments": [
+    {
+      "doc": "docs/WORKER.md",
+      "lines": "3-4",
+      "changed_lines": "4-5",
+      "note": "Specify the interpreter and capture the acceptance command."
+    }
+  ],
+  "rerun": {"run_id": "RUN10", "wall_hits": 12, "baseline": true},
+  "zero_hits": false,
+  "debt": [
+    {"id": "T-01", "owner": "supervisor", "due": "2026-12-31", "status": "closed"}
+  ]
+}

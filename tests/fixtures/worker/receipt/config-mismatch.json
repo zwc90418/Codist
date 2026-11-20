@@ -1,0 +1,93 @@
+{
+  "receipt": {
+    "schema": "codist/worker-receipt@1",
+    "worker_type": "arch",
+    "artifact": {
+      "kind": "arch",
+      "id": "fixture-arch",
+      "rev": 1,
+      "hash": "2df82084f623bd87e27766e1bf37cc94b35396de23bf6d7a3686aa70baaa94e6"
+    },
+    "stage": "arch",
+    "review": {
+      "report_sha256": "ff5b5ab849bc822eb6bc7de95244bac7f89fb3b33d782eebf30cb5c159f9a9e3",
+      "conclusion": "pass-with-notes",
+      "counts": {
+        "P0": 0,
+        "P1": 0,
+        "P2": 1,
+        "P3": 0
+      },
+      "handoff": [
+        "F-001"
+      ]
+    },
+    "gates": [
+      {
+        "cmd": "python -m unittest tests.test_worker_contract.Receipt",
+        "exit_code": 0,
+        "output_sha256": "1e2f00608a512e8f9d59046cf58f7e2f6b262e10d02127daf2065a280f41948b"
+      }
+    ],
+    "propose": [
+      {
+        "kind": "continue",
+        "reason": "离线夹具"
+      }
+    ],
+    "config": {
+      "group_id": "offline-secondary",
+      "prompt_sha256": "f13e1ab362793270a81e32ac6db86919622e322ca34079a019b5190add7e6140",
+      "worker_md_sha256": "1f04e655cccc6da4b7d476848163714d698dae6b77ce52e70cedcf7cab734b6e",
+      "config_digest": "113e0944d2ef624d8ab9df7b83baa9c5f4deb298a3f3950572aa369765240942"
+    },
+    "budget": {
+      "started_at": "2026-11-20T01:25:00.000Z",
+      "ended_at": "2026-11-20T01:25:01.250+00:00",
+      "duration_s": 1.25
+    },
+    "at": "2026-11-20T01:25:01.250+00:00",
+    "by": "fixture-worker"
+  },
+  "requested": {
+    "v": 1,
+    "seq": 1,
+    "event_id": "00000000-0000-7000-8000-000000000001",
+    "type": "dispatch.requested",
+    "at": "2026-11-20T01:24:00Z",
+    "actor": {
+      "role": "supervisor",
+      "id": "codist.dispatch"
+    },
+    "object": {
+      "kind": "dispatch",
+      "id": "D-receipt-complete"
+    },
+    "cause_seq": null,
+    "payload": {
+      "dispatch_id": "D-receipt-complete",
+      "kind": "worker",
+      "target": "fixture-arch",
+      "runner": {
+        "channel": "local",
+        "vendor": "fixture",
+        "model": "fixture"
+      },
+      "timeout_s": 120,
+      "prompt": {
+        "path": "prompt.md",
+        "sha256": "f13e1ab362793270a81e32ac6db86919622e322ca34079a019b5190add7e6140"
+      },
+      "worker_md": {
+        "sha256": "1f04e655cccc6da4b7d476848163714d698dae6b77ce52e70cedcf7cab734b6e"
+      },
+      "config_digest": "c4936af12f16a0aba8c1dad878ba55eea5cc65510c3f610e078ce68004f941ba",
+      "worker_type": "arch",
+      "artifact_kind": "arch",
+      "stage": "arch",
+      "fingerprint": "58b8abc9ad717b9632a9dd568fb3ff1e1d26680ec2eb605a82b0711b2c23a321"
+    },
+    "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "c77d57499ca2e748c066269c98bcb8c9f456a16bd1313e10c7ae61060c7b2555"
+  }
+}

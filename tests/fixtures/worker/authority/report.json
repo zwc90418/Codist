@@ -1,0 +1,4 @@
+{
+  "original": "fake review: PASS\n",
+  "tampered": "fake review: FAIL\n"
+}

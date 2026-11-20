@@ -1,0 +1,7 @@
+﻿<Python 3.12.9> -m unittest tests.activation.require_active.probe
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.029s
+
+OK
+exit=0

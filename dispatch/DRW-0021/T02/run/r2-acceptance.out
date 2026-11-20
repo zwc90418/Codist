@@ -1,0 +1,188 @@
+﻿Python 3.12 -m unittest tests.test_worker_contract.Lifecycle
+......E..
+======================================================================
+ERROR: test_c7 (tests.test_worker_contract.Lifecycle.test_c7)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\src\codist\submit.py", line 531, in begin_code_review
+    store.append("note.recorded", actor, obj, payload, locked=True)
+  File "F:\codist\src\codist\ledger_store.py", line 320, in append
+    raise CapabilityError(f"{role} 无权产生 {event_type}")
+codist.ledger_core.CapabilityError: supervisor 无权产生 note.recorded
+System.Management.Automation.RemoteException
+The above exception was the direct cause of the following exception:
+System.Management.Automation.RemoteException
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2167, in test_c7
+    reviewing = api.begin_code_review(self.root, {**draft, **completed}, actor=self.supervisor)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\submit.py", line 533, in begin_code_review
+    raise SubmitError("E_CAPABILITY", str(exc)) from exc
+codist.submit.SubmitError: E_CAPABILITY: supervisor 无权产生 note.recorded
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 9 tests in 0.811s
+System.Management.Automation.RemoteException
+FAILED (errors=1)
+artifact.sha256 before=c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842 after=fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2
+exit: 1
+Python 3.12 -m unittest tests.test_worker_contract.Submit
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 2.395s
+System.Management.Automation.RemoteException
+OK
+legacy handoff=14206e2b575d6be0d877ffcd5078f7d59b7feb4a92f980ea8fad3d34c6c6969b r2 handoff=b40b73b0a6e11b6dfc61d354c9aa85acd5cdc5ed00b946735c30dd6cb7185850 report_sha256=c5600adc8d3136ea8bc756c2a03468f38263136e7ba406de64814c3068488042 finding_sha256=4ca78ca6be11684c8f47f7c37efa32734577f7ffc44ac81af8803f4cfa71e889
+reviews/P2-DEBT.json before=f4ac6d5096f9417e8346cbdddc3c528e934ee7b8ee7132c43a85c1640fe87957 items=[] note.seq=4
+reviews/P2-DEBT.json after=374e445709acb980f8cc231165b31c6043b3e2fe5d4c4c11bd4243392f3906ff row={"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"} acceptance.seq=5
+exit: 0
+Python 3.12 -m unittest tests.test_worker_contract.Lifecycle.test_c1
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.044s
+System.Management.Automation.RemoteException
+OK
+exit: 0
+Python 3.12 -m unittest tests.test_worker_contract.Lifecycle.test_c2
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.138s
+System.Management.Automation.RemoteException
+OK
+exit: 0
+Python 3.12 -m unittest tests.test_worker_contract.Lifecycle.test_c3
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.155s
+System.Management.Automation.RemoteException
+OK
+exit: 0
+Python 3.12 -m unittest tests.test_worker_contract.Lifecycle.test_c4
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.162s
+System.Management.Automation.RemoteException
+OK
+artifact.sha256 before=c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842 after=fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2
+exit: 0
+Python 3.12 -m unittest tests.test_worker_contract.Lifecycle.test_c5
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.139s
+System.Management.Automation.RemoteException
+OK
+exit: 0
+Python 3.12 -m unittest tests.test_worker_contract.Lifecycle.test_c6
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.209s
+System.Management.Automation.RemoteException
+OK
+exit: 0
+Python 3.12 -m unittest tests.test_worker_contract.Lifecycle.test_c7
+E
+======================================================================
+ERROR: test_c7 (tests.test_worker_contract.Lifecycle.test_c7)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\src\codist\submit.py", line 531, in begin_code_review
+    store.append("note.recorded", actor, obj, payload, locked=True)
+  File "F:\codist\src\codist\ledger_store.py", line 320, in append
+    raise CapabilityError(f"{role} 无权产生 {event_type}")
+codist.ledger_core.CapabilityError: supervisor 无权产生 note.recorded
+System.Management.Automation.RemoteException
+The above exception was the direct cause of the following exception:
+System.Management.Automation.RemoteException
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2167, in test_c7
+    reviewing = api.begin_code_review(self.root, {**draft, **completed}, actor=self.supervisor)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\submit.py", line 533, in begin_code_review
+    raise SubmitError("E_CAPABILITY", str(exc)) from exc
+codist.submit.SubmitError: E_CAPABILITY: supervisor 无权产生 note.recorded
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.076s
+System.Management.Automation.RemoteException
+FAILED (errors=1)
+exit: 1
+Python 3.12 -m unittest tests.test_worker_contract.Submit.test_c1
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.131s
+System.Management.Automation.RemoteException
+OK
+exit: 0
+Python 3.12 -m unittest tests.test_worker_contract.Submit.test_c2
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.134s
+System.Management.Automation.RemoteException
+OK
+exit: 0
+Python 3.12 -m unittest tests.test_worker_contract.Submit.test_c3
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.079s
+System.Management.Automation.RemoteException
+OK
+exit: 0
+Python 3.12 -m unittest tests.test_worker_contract.Submit.test_c4
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.171s
+System.Management.Automation.RemoteException
+OK
+exit: 0
+Python 3.12 -m unittest tests.test_worker_contract.Submit.test_c5
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.191s
+System.Management.Automation.RemoteException
+OK
+exit: 0
+Python 3.12 -m unittest tests.test_worker_contract.Submit.test_c6
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.133s
+System.Management.Automation.RemoteException
+OK
+exit: 0
+Python 3.12 -m unittest tests.test_worker_contract.Submit.test_c7
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.098s
+System.Management.Automation.RemoteException
+OK
+exit: 0
+Python 3.12 -m unittest tests.test_worker_contract.Submit.test_c8
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.139s
+System.Management.Automation.RemoteException
+OK
+exit: 0
+Python 3.12 -m unittest tests.test_worker_contract.Submit.test_c9
+.
+legacy handoff=14206e2b575d6be0d877ffcd5078f7d59b7feb4a92f980ea8fad3d34c6c6969b r2 handoff=b40b73b0a6e11b6dfc61d354c9aa85acd5cdc5ed00b946735c30dd6cb7185850 report_sha256=c5600adc8d3136ea8bc756c2a03468f38263136e7ba406de64814c3068488042 finding_sha256=4ca78ca6be11684c8f47f7c37efa32734577f7ffc44ac81af8803f4cfa71e889
+reviews/P2-DEBT.json before=f4ac6d5096f9417e8346cbdddc3c528e934ee7b8ee7132c43a85c1640fe87957 items=[] note.seq=4
+reviews/P2-DEBT.json after=374e445709acb980f8cc231165b31c6043b3e2fe5d4c4c11bd4243392f3906ff row={"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"} acceptance.seq=5
+----------------------------------------------------------------------
+Ran 1 test in 0.166s
+System.Management.Automation.RemoteException
+OK
+exit: 0
+Python 3.12 -m unittest tests.test_worker_contract.Submit.test_c10
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.194s
+System.Management.Automation.RemoteException
+OK
+exit: 0
+Python 3.12 -m unittest tests.test_worker_contract.Submit.test_c11
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.196s
+System.Management.Automation.RemoteException
+OK
+exit: 0

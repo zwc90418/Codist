@@ -1,4 +1,4 @@
-"""REQ-09 / AC-14：dispatch 事件对、字段、幂等、失败四档与耗时派生。
+"""REQ-09 / AC-14：dispatch 三事件生命周期、字段、幂等、失败四档与耗时派生。
 
 所有用例只用临时根（复制入口夹具或直接新建），不写仓库账本、不取墙钟：
 ``now`` 是注入的假时钟，runner 是离线假实现；只有 CLI e2e 在临时复制根上跑
@@ -18,12 +18,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from codist import dispatch, flow_model
+from codist import dispatch, flow_model, worker_runtime
 from codist.ledger_store import Ledger
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "dispatch-once"
 ACTOR = {"role": "supervisor", "id": "tests.dispatch"}
+LIFECYCLE = [dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED]
 
 
 class Clock:
@@ -102,10 +103,70 @@ class DispatchAuthorityTest(unittest.TestCase):
 
 
 class DispatchPairTest(RootCase):
+    def test_code_target_with_whitespace_or_case_variants_requires_stage(self):
+        for target in (" DRW-0022/T03", "drw-0022/T03", "DrW-0022/T03"):
+            with self.subTest(target=target):
+                root = self.new_root()
+                store = Ledger(root)
+                spec = spec_for(root, target=target)
+                calls = []
+                with self.assertRaisesRegex(dispatch.DispatchError, "E_DISPATCH_NO_STAGE"):
+                    dispatch.once(root, spec=spec, ledger=store, runner=success_runner(calls),
+                                  now=Clock("2026-11-20T00:00:00Z"))
+                self.assertEqual(calls, [])
+                self.assertEqual(store.verified_events(), [])
+
+    def test_drawing_target_variants_without_axes_do_not_dispatch(self):
+        for target, code in (
+            ("C" + ":DRW-0022/T03", "E_FIELD_OUT_OF_RANGE"),
+            ("C" + ":\\DRW-0022/T03", "E_FIELD_OUT_OF_RANGE"),
+            ("file:DRW-0022/T03", "E_FIELD_OUT_OF_RANGE"),
+            ("./DRW-0022/T03", "E_FIELD_OUT_OF_RANGE"),
+            (r".\DRW-0022/T03", "E_FIELD_OUT_OF_RANGE"),
+            ("././DRW-0022/T03", "E_FIELD_OUT_OF_RANGE"),
+            (".offline", "E_FIELD_OUT_OF_RANGE"),
+            ("//DRW-0022/T03", "E_FIELD_OUT_OF_RANGE"),
+            ("DRW-0022//T03", "E_FIELD_OUT_OF_RANGE"),
+            ("DRW-0022/T03/", "E_FIELD_OUT_OF_RANGE"),
+            ("DRW-0022/./T03", "E_FIELD_OUT_OF_RANGE"),
+            ("DRW-0022/../T03", "E_FIELD_OUT_OF_RANGE"),
+            ("DRW-0022/.", "E_FIELD_OUT_OF_RANGE"),
+            ("DRW-0022/..", "E_FIELD_OUT_OF_RANGE"),
+            ("nested/drw-0022/T03", "E_FIELD_OUT_OF_RANGE"),
+            ("..", "E_FIELD_OUT_OF_RANGE"),
+            (r"DRW-0022\T03", "E_FIELD_OUT_OF_RANGE"),
+            ("DRW-0022 /T03", "E_FIELD_OUT_OF_RANGE"),
+            ("DRW-0022/T03/extra", "E_DISPATCH_NO_STAGE"),
+        ):
+            with self.subTest(target=target):
+                root = self.new_root()
+                store = Ledger(root)
+                spec = spec_for(root, target=target)
+                calls = []
+                with self.assertRaisesRegex(dispatch.DispatchError, code):
+                    dispatch.once(root, spec=spec, ledger=store, runner=success_runner(calls),
+                                  now=Clock("2026-11-20T00:00:00Z"))
+                self.assertEqual(calls, [])
+                self.assertEqual(store.verified_events(), [])
+
+    def test_legacy_targets_dispatch_without_stage(self):
+        for target in ("T01", "offline"):
+            with self.subTest(target=target):
+                root = self.new_root()
+                spec = spec_for(root, target=target)
+                calls = []
+                result = dispatch.once(root, spec=spec, runner=success_runner(calls),
+                                       now=Clock("2026-11-20T00:00:00Z"))
+                self.assertEqual(result.status, "recorded")
+                self.assertEqual(calls, [spec.dispatch_id])
+                events = events_of(root)
+                self.assertEqual([event["type"] for event in events], LIFECYCLE)
+                self.assertEqual(events[0]["payload"]["target"], target)
+
     def setUp(self) -> None:
         self.root = self.new_root()
         self.spec = spec_for(self.root)
-        self.clock = Clock("2026-11-05T00:00:00.000Z", "2026-11-05T00:00:12.500Z")
+        self.clock = Clock("2026-11-05T00:00:00.000Z", "2026-11-05T00:00:05.000Z", "2026-11-05T00:00:17.500Z")
 
     def record(self, **kwargs):
         return dispatch.once(
@@ -118,8 +179,7 @@ class DispatchPairTest(RootCase):
         self.assertEqual(result.outcome, "returned")
         self.assertEqual(result.exit_code, 0)
         events = events_of(self.root)
-        self.assertEqual([event["type"] for event in events],
-                         [dispatch.REQUESTED, dispatch.ENDED])
+        self.assertEqual([event["type"] for event in events], LIFECYCLE)
 
     def test_requested_payload_has_required_fields(self) -> None:
         self.record()
@@ -140,7 +200,7 @@ class DispatchPairTest(RootCase):
     def test_ended_payload_has_outcome_and_no_duration(self) -> None:
         self.record()
         events = events_of(self.root)
-        ended = events[1]["payload"]
+        ended = events[2]["payload"]
         self.assertEqual(ended["outcome"], "returned")
         self.assertEqual(ended["exit_code"], 0)
         self.assertIsNone(ended["error_class"])
@@ -157,43 +217,56 @@ class DispatchPairTest(RootCase):
 
     def test_duration_is_derived_from_event_at(self) -> None:
         result = self.record()
-        events = events_of(self.root)
-        self.assertEqual(dispatch.pair_duration(events[0], events[1]), 12.5)
+        _, started, ended = events_of(self.root)
+        self.assertEqual(worker_runtime.dispatch_duration(started, ended, anchor=dispatch.STARTED), 12.5)
         self.assertEqual(result.duration_s, 12.5)
-        shifted = copy.deepcopy(events[1])
-        shifted["at"] = "2026-11-05T00:00:14.500Z"
-        self.assertEqual(dispatch.pair_duration(events[0], shifted), 14.5,
+        replayed = self.record()
+        self.assertEqual((replayed.status, replayed.duration_s), ("duplicate", 12.5))
+        shifted = copy.deepcopy(ended)
+        shifted["at"] = "2026-11-05T00:00:19.500Z"
+        self.assertEqual(worker_runtime.dispatch_duration(started, shifted, anchor=dispatch.STARTED), 14.5,
                          "耗时必须从事件的 at 派生，不能取缓存值")
 
     def test_reversed_pair_is_rejected(self) -> None:
         self.record()
-        requested, ended = events_of(self.root)
-        swapped_request = copy.deepcopy(requested)
-        swapped_request["at"] = ended["at"]
+        _, started, ended = events_of(self.root)
+        swapped_start = copy.deepcopy(started)
+        swapped_start["at"] = ended["at"]
         swapped_ended = copy.deepcopy(ended)
-        swapped_ended["at"] = requested["at"]
+        swapped_ended["at"] = started["at"]
         with self.assertRaises(dispatch.DispatchError) as caught:
-            dispatch.pair_duration(swapped_request, swapped_ended)
+            worker_runtime.dispatch_duration(swapped_start, swapped_ended, anchor=dispatch.STARTED)
         self.assertEqual(caught.exception.kind, "invalid_input")
         self.assertIn("倒序", caught.exception.detail)
 
     def test_backwards_clock_records_no_events(self) -> None:
-        clock = Clock("2026-11-05T00:00:10.000Z", "2026-11-05T00:00:09.000Z")
-        with self.assertRaises(dispatch.DispatchError):
-            dispatch.once(self.root, spec=self.spec, runner=success_runner(), now=clock)
+        store = Ledger(self.root)
+        store.path.parent.mkdir()
+        store.path.touch()
+        clock = Clock("2026-11-05T00:00:10.000Z", "2026-11-05T00:00:09.000Z", "2026-11-05T00:00:11.000Z")
+        calls = []
+        with self.assertRaisesRegex(dispatch.DispatchError, "started.at 早于 requested.at"):
+            dispatch.once(self.root, spec=self.spec, runner=success_runner(calls), now=clock, ledger=store)
         self.assertEqual(events_of(self.root), [])
+        self.assertEqual(calls, [])
+
+        clock = Clock("2026-11-05T00:00:10.000Z", "2026-11-05T00:00:12.000Z", "2026-11-05T00:00:11.000Z")
+        with self.assertRaisesRegex(dispatch.DispatchError, "ended.at 早于 started.at"):
+            dispatch.once(self.root, spec=self.spec, runner=success_runner(calls), now=clock, ledger=store)
+        self.assertEqual([event["type"] for event in store.verified_events()], LIFECYCLE[:2])
+        self.assertEqual(calls, [self.spec.dispatch_id])
 
     def test_different_dispatch_ids_are_not_paired(self) -> None:
         self.record()
-        requested, ended = events_of(self.root)
+        _, started, ended = events_of(self.root)
         ended["payload"]["dispatch_id"] = "D-TEST-OTHER"
         with self.assertRaises(dispatch.DispatchError) as caught:
-            dispatch.pair_duration(requested, ended)
+            worker_runtime.dispatch_duration(started, ended, anchor=dispatch.STARTED)
         self.assertEqual(caught.exception.kind, "conflict")
 
     def test_pair_passes_ledger_chain_verification(self) -> None:
         self.record()
-        self.assertEqual(Ledger(self.root).verify(), 2)
+        self.assertEqual(Ledger(self.root).verify(), 3)
 
     def test_excerpt_is_truncated_to_100_lines_and_hashed(self) -> None:
         output = "\n".join(f"line-{number}" for number in range(250)) + "\n"
@@ -202,7 +275,7 @@ class DispatchPairTest(RootCase):
             runner=lambda _spec, _root: dispatch.RawResult(0, output),
             now=self.clock,
         )
-        ended = events_of(self.root)[1]["payload"]["excerpt"]
+        ended = events_of(self.root)[2]["payload"]["excerpt"]
         excerpt_path = self.root / ended["path"]
         data = excerpt_path.read_bytes()
         self.assertEqual(len(data.decode("utf-8").splitlines()), 100)
@@ -225,7 +298,7 @@ class DispatchIdempotencyTest(RootCase):
         )
         self.assertEqual(second.status, "duplicate")
         self.assertEqual(calls, [], "幂等跳过不得再启动 runner")
-        self.assertEqual(len(events_of(self.root)), 2)
+        self.assertEqual([event["type"] for event in events_of(self.root)], LIFECYCLE)
 
     def test_same_id_with_different_request_is_conflict(self) -> None:
         dispatch.once(self.root, spec=self.spec, runner=success_runner(),
@@ -235,7 +308,7 @@ class DispatchIdempotencyTest(RootCase):
             dispatch.once(self.root, spec=other, runner=success_runner(),
                           now=Clock("2026-11-05T00:00:02.000Z"))
         self.assertEqual(caught.exception.kind, "conflict")
-        self.assertEqual(len(events_of(self.root)), 2)
+        self.assertEqual([event["type"] for event in events_of(self.root)], LIFECYCLE)
 
     def test_half_pair_is_conflict_and_not_repaired(self) -> None:
         ledger = Ledger(self.root)
@@ -258,8 +331,7 @@ class DispatchIdempotencyTest(RootCase):
         for event in events_of(self.root):
             grouped.setdefault(event["payload"]["dispatch_id"], []).append(event["type"])
         self.assertEqual(set(grouped), {"D-TEST-0001", "D-TEST-0002"})
-        self.assertTrue(all(types == [dispatch.REQUESTED, dispatch.ENDED]
-                            for types in grouped.values()))
+        self.assertTrue(all(types == LIFECYCLE for types in grouped.values()))
 
     def test_same_id_with_different_command_is_conflict(self) -> None:
         dispatch.once(self.root, spec=self.spec, runner=success_runner(),
@@ -271,7 +343,7 @@ class DispatchIdempotencyTest(RootCase):
             dispatch.once(self.root, spec=other, runner=success_runner(),
                           now=Clock("2026-11-05T00:00:02.000Z"))
         self.assertEqual(caught.exception.kind, "conflict")
-        self.assertEqual(len(events_of(self.root)), 2)
+        self.assertEqual([event["type"] for event in events_of(self.root)], LIFECYCLE)
 
     def test_same_id_with_different_classify_is_conflict(self) -> None:
         dispatch.once(self.root, spec=self.spec, runner=success_runner(),
@@ -285,32 +357,29 @@ class DispatchIdempotencyTest(RootCase):
         self.assertEqual(caught.exception.kind, "conflict")
 
     def test_lock_recheck_blocks_a_second_pair(self) -> None:
-        seen_excerpt: list[str] = []
+        inner_calls = []
 
         def outer_runner(spec, root):
-            inner = dispatch.once(
-                root, spec=spec,
-                runner=lambda _spec, _root: dispatch.RawResult(0, "inner run"),
-                now=Clock("2026-11-05T00:00:01.000Z", "2026-11-05T00:00:02.000Z"),
-            )
-            self.assertEqual(inner.status, "recorded")
-            seen_excerpt.append(events_of(root)[1]["payload"]["excerpt"]["sha256"])
+            before = Ledger(root).verified_events()
+            self.assertEqual([event["type"] for event in before], LIFECYCLE[:2])
+            with self.assertRaises(dispatch.DispatchError) as caught:
+                dispatch.once(root, spec=spec, runner=success_runner(inner_calls))
+            self.assertEqual(caught.exception.kind, "conflict")
+            self.assertEqual(Ledger(root).verified_events(), before)
             return dispatch.RawResult(0, "outer run")
 
         result = dispatch.once(
             self.root, spec=self.spec, runner=outer_runner,
-            now=Clock("2026-11-05T00:00:00.000Z", "2026-11-05T00:00:03.000Z"),
+            now=Clock("2026-11-05T00:00:00.000Z", "2026-11-05T00:00:01.000Z", "2026-11-05T00:00:03.000Z"),
         )
-        self.assertEqual(result.status, "duplicate")
-        events = events_of(self.root)
-        self.assertEqual(len(events), 2, "锁内复检必须阻止第二对事件")
-        self.assertEqual(events[1]["payload"]["excerpt"]["sha256"], seen_excerpt[0],
-                         "lock 复检返回前不得覆盖已有摘录")
-        excerpt_path = self.root / events[1]["payload"]["excerpt"]["path"]
-        excerpt = excerpt_path.read_bytes()
-        self.assertEqual(excerpt.decode("utf-8"), "inner run",
-                         "摘录文件内容必须仍是 inner，而不是 outer")
-        self.assertEqual(hashlib.sha256(excerpt).hexdigest(), seen_excerpt[0])
+        self.assertEqual((result.status, result.outcome), ("recorded", "returned"))
+        self.assertEqual(inner_calls, [])
+        events = Ledger(self.root).verified_events()
+        self.assertEqual([event["type"] for event in events], LIFECYCLE)
+        excerpt = events[2]["payload"]["excerpt"]
+        data = (self.root / excerpt["path"]).read_bytes()
+        self.assertEqual(data, b"outer run")
+        self.assertEqual(hashlib.sha256(data).hexdigest(), excerpt["sha256"])
 
 
 class DispatchSpecTest(RootCase):
@@ -373,10 +442,9 @@ class DispatchFailureTest(RootCase):
             self.root, spec=spec, runner=lambda _spec, _root: raw,
             now=Clock("2026-11-05T00:00:00.000Z", "2026-11-05T00:00:02.000Z"),
         )
-        requested, ended = events_of(self.root)
-        self.assertEqual([requested["type"], ended["type"]],
-                         [dispatch.REQUESTED, dispatch.ENDED])
-        return result, ended["payload"]
+        events = events_of(self.root)
+        self.assertEqual([event["type"] for event in events], LIFECYCLE)
+        return result, events[2]["payload"]
 
     def test_timeout_is_tier_one_without_blocked_code(self) -> None:
         result, payload = self.run_with(dispatch.RawResult(None, "slow", timed_out=True))
@@ -451,36 +519,54 @@ class DispatchCliTest(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = copy_fixture(Path(self.temporary.name) / "root")
 
-    def test_dispatch_once_writes_one_pair_and_is_repeatable(self) -> None:
-        first = run_flow("dispatch", "--once", "--root", str(self.root))
-        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
-        self.assertIn("recorded", first.stdout)
-        self.assertNotIn("Traceback", first.stderr)
-        events = events_of(self.root)
-        self.assertEqual([event["type"] for event in events],
-                         [dispatch.REQUESTED, dispatch.ENDED])
-        self.assertEqual(events[0]["payload"]["target"], "T03")
+    def assert_operator_dispatch_denied(self, result: subprocess.CompletedProcess[str]) -> None:
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertTrue(result.stderr.startswith("E_CAPABILITY"), result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        events = Ledger(self.root).verified_events()
+        self.assertEqual([event["type"] for event in events], ["capability.denied"])
+        denial = events[0]
+        self.assertEqual(denial["actor"]["role"], "validator")
+        self.assertEqual(denial["payload"]["actor_role"], "operator")
+        self.assertEqual(denial["payload"]["attempted_type"], dispatch.REQUESTED)
 
-        second = run_flow("dispatch", "--once", "--root", str(self.root))
-        self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
-        self.assertIn("duplicate", second.stdout)
-        self.assertEqual(len(events_of(self.root)), 2)
+    def test_dispatch_once_denies_operator_and_audits_attempt(self) -> None:
+        result = run_flow("dispatch", "--once", "--root", str(self.root))
+        self.assert_operator_dispatch_denied(result)
+
+    def test_operator_denial_precedes_multi_artifact_validation(self) -> None:
+        fixture = ROOT / "tests" / "fixtures" / "worker" / "dispatch" / "two-artifacts.json"
+        shutil.copyfile(fixture, self.root / dispatch.SPEC_FILE)
+
+        result = run_flow("dispatch", "--once", "--root", str(self.root))
+        self.assert_operator_dispatch_denied(result)
+        store = Ledger(self.root)
+        audited = store.verified_events()
+        self.assertEqual(audited[0]["object"], {"kind": "dispatch", "id": "D-stage-two-artifacts"})
+
+        calls = []
+        with self.assertRaisesRegex(dispatch.DispatchError, "E_DISPATCH_MULTI_ARTIFACT"):
+            dispatch.once(self.root, actor=ACTOR, expected_stage="prd", runner=success_runner(calls))
+        self.assertEqual(calls, [])
+        self.assertEqual(store.verified_events(), audited)
 
     def test_relative_root_matches_drawing_e2e(self) -> None:
         parent = Path(self.temporary.name)
         result = run_flow("dispatch", "--once", "--root", "root", cwd=parent)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(len(events_of(self.root)), 2)
+        self.assert_operator_dispatch_denied(result)
 
     def test_dispatch_failure_has_its_own_exit_code(self) -> None:
-        spec = json.loads((self.root / "dispatch.json").read_text(encoding="utf-8"))
-        spec["command"] = ["{python}", "-c", "import sys; sys.exit(3)"]
-        spec["classify"] = {"3": "auth"}
-        (self.root / "dispatch.json").write_text(json.dumps(spec), encoding="utf-8")
-        result = run_flow("dispatch", "--once", "--root", str(self.root))
-        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn("outcome=error", result.stdout)
-        payload = events_of(self.root)[1]["payload"]
+        data = json.loads((self.root / dispatch.SPEC_FILE).read_text(encoding="utf-8"))
+        data["command"] = ["{python}", "-c", "import sys; sys.exit(3)"]
+        data["classify"] = {"3": "auth"}
+        spec = dispatch.parse_spec(data, self.root)
+        clock = Clock("2026-11-05T00:00:00.000Z", "2026-11-05T00:00:01.000Z")
+        result = dispatch.once(self.root, spec=spec, now=clock)
+        self.assertEqual(result.exit_code, 1)
+        self.assertEqual(result.outcome, "error")
+        events = Ledger(self.root).verified_events()
+        self.assertEqual([event["type"] for event in events], LIFECYCLE)
+        payload = events[2]["payload"]
         self.assertEqual((payload["tier"], payload["blocked_code"]),
                          (4, "BLOCK_AUTH_REQUIRED"))
 
@@ -498,3 +584,4 @@ class DispatchCliTest(unittest.TestCase):
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()
+

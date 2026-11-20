@@ -1,0 +1,13 @@
+py -m unittest tests.test_worker_contract.Lifecycle
+artifact.sha256 before=c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842 after=fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2
+review_id=code:D-submit-build first_seq=7 retry_seq=7 ledger_delta=1
+request.seq=4 artifact.A={'path': 'draft.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'} retry.ledger_delta=0
+request.seq=4 artifact.B={'path': 'replacement.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'}
+request.seq=4 artifact.B={'path': 'draft.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}
+request.seq=4 artifact.B={'path': 'replacement.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}
+............
+----------------------------------------------------------------------
+Ran 12 tests in 1.904s
+
+OK
+exit=0

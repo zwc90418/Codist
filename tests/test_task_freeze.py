@@ -252,6 +252,13 @@ def record_dispatch(
     spec = dispatch_spec(root, target, dispatch_id=dispatch_id)
     ledger = Ledger(root)
     dispatch.request(ledger, spec, "2026-11-05T00:00:00.000Z")
+    ledger.append(
+        dispatch.STARTED,
+        {"role": "supervisor", "id": "codist.dispatch"},
+        {"kind": "dispatch", "id": spec.dispatch_id},
+        {"dispatch_id": spec.dispatch_id, "prompt_sha256": spec.prompt_sha256},
+        at="2026-11-05T00:00:00.500Z",
+    )
     if ended:
         dispatch.end(
             ledger,

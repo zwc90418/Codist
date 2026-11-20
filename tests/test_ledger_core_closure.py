@@ -158,7 +158,9 @@ class MilestoneClosedContractTest(unittest.TestCase):
             set(EVENT_TYPES) - {"milestone.closed", "arch.registered",
                                 "drawing.closed", "drawing.reopened",
                                 "task.resumed", "review.waived",
-                                "grant.recorded", "prd.resigned"},
+                                "grant.recorded", "prd.resigned",
+                                "dispatch.started", "dispatch.deferred",
+                                "drawing.activated"},
             LEGACY_EVENT_TYPES,
             "除 M2/M3 的既有类型与 M6 的豁免/授权/重签三类外，事件闭集必须与 31 类历史基线完全一致",
         )
@@ -166,3 +168,4 @@ class MilestoneClosedContractTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

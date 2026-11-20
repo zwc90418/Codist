@@ -1,0 +1,5 @@
+$reviewTask = Get-Content -Raw -Encoding UTF8 dispatch/DRW-0021/T05/review-task-r1.md; $reviewTask | codex.cmd exec --ephemeral --skip-git-repo-check -m gpt-6-astra -c 'model_reasoning_effort="high"' -s read-only -C . -o dispatch/DRW-0021/T05/run/codex-r1.md -
+WARNING: failed to clean up stale arg0 temp dirs: 拒绝访问。 (os error 5)
+WARNING: proceeding, even though we could not create PATH aliases: 拒绝访问。 (os error 5) at path "<local-path>"
+Error: failed to initialize in-process app-server client: 拒绝访问。 (os error 5)
+exit=1

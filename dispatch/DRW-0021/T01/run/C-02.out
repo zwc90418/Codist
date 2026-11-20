@@ -1,0 +1,7 @@
+$ python -m unittest tests.test_worker_contract.Channels
+exit: 0
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.530s
+
+OK

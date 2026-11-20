@@ -1,0 +1,53 @@
+$ python -m unittest tests.test_worker_contract.Channels
+exit: 1
+FFE.EE
+======================================================================
+ERROR: test_c3 (tests.test_worker_contract.Channels.test_c3)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1765, in test_c3
+    from codist import channel_probe
+ImportError: cannot import name 'channel_probe' from 'codist' (src\codist\__init__.py)
+
+======================================================================
+ERROR: test_invalid_type_config_does_not_inherit (tests.test_worker_contract.Channels.test_invalid_type_config_does_not_inherit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1819, in test_invalid_type_config_does_not_inherit
+    from codist import channel_probe
+ImportError: cannot import name 'channel_probe' from 'codist' (src\codist\__init__.py)
+
+======================================================================
+ERROR: test_review_and_worker_share_probe (tests.test_worker_contract.Channels.test_review_and_worker_share_probe)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1797, in test_review_and_worker_share_probe
+    from codist import channel_probe, review_channel
+ImportError: cannot import name 'channel_probe' from 'codist' (src\codist\__init__.py)
+
+======================================================================
+FAIL: test_c1 (tests.test_worker_contract.Channels.test_c1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1714, in test_c1
+    self.assertEqual(self._once("priority").exit_code, 0)
+                     ^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1697, in _once
+    self.assertIn("probe", signature(self.dispatch.once).parameters,
+AssertionError: 'probe' not found in mappingproxy(OrderedDict({'root': <Parameter "root: 'str | Path'">, 'spec': <Parameter "spec: 'DispatchSpec | None' = None">, 'spec_path': <Parameter "spec_path: 'str | Path | None' = None">, 'runner': <Parameter "runner: 'Callable[[DispatchSpec, Path], RawResult] | None' = None">, 'now': <Parameter "now: 'Callable[[], str] | None' = None">, 'ledger': <Parameter "ledger: "'ledger_store.Ledger | None'" = None">, 'expected_stage': <Parameter "expected_stage: 'str | None' = None">, 'actor': <Parameter "actor: 'dict[str, str] | None' = None">})) : dispatch.once must probe serially and select the third group after two failures
+
+======================================================================
+FAIL: test_c2 (tests.test_worker_contract.Channels.test_c2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1741, in test_c2
+    result = self._once("all-failed")
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1697, in _once
+    self.assertIn("probe", signature(self.dispatch.once).parameters,
+AssertionError: 'probe' not found in mappingproxy(OrderedDict({'root': <Parameter "root: 'str | Path'">, 'spec': <Parameter "spec: 'DispatchSpec | None' = None">, 'spec_path': <Parameter "spec_path: 'str | Path | None' = None">, 'runner': <Parameter "runner: 'Callable[[DispatchSpec, Path], RawResult] | None' = None">, 'now': <Parameter "now: 'Callable[[], str] | None' = None">, 'ledger': <Parameter "ledger: "'ledger_store.Ledger | None'" = None">, 'expected_stage': <Parameter "expected_stage: 'str | None' = None">, 'actor': <Parameter "actor: 'dict[str, str] | None' = None">})) : dispatch.once must probe serially and select the third group after two failures
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.263s
+
+FAILED (failures=2, errors=3)

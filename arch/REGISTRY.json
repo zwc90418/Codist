@@ -497,6 +497,29 @@
         "path": "arch/ARCH-0001.rev24.md",
         "sha256": "3c6aaed85fa4a89a419adece2ade9cccbfa3d0d36337508e99bb55757a7c05f4"
       }
+    },
+    {
+      "arch_hash": "87f5c519b07919c593953ddaa67b9910d1bdd89906cc740afae3636ee412178d",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-20T18:00:00+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
+        "reason": "M7 收口：DRW-0020 T01-T06 与 DRW-0021 T01-T06 的 worker runtime 模块（worker_runtime / worker_receipt / channel_probe / submit / activation / dry_run / teaching）从 planned 登记为 existing；teaching 按实现归层从 domain 改为 service（读取文档与债表），其余组件/层定义不变；并登记本轮文件增长上限。不改变 gap 与实现判据。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "190d9c46f06af080d6db40a018170a1d0bf96065bca8decaa07881e67c62e075",
+        "id": "PRD-0001",
+        "rev": 34
+      },
+      "revision": 25,
+      "rollback_of": null,
+      "seq": 295,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev25.md",
+        "sha256": "c5617619962701823699b5f8276be00027e826c3ff51ca0c9d272b5eca7d90e7"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

@@ -43,9 +43,9 @@
   operator 写入的注入时钟，schema ``codist/review-clock@1``）。没有注入时钟时，
   不能判定退避窗口就 fail-closed（``E_FIELD_MISSING``），不猜“现在”。
 - 探针传输是可注入接缝 :data:`TRANSPORT`（``(channel, *, timeout_s) -> dict``）。
-  默认实现只认通道里的离线夹具声明 ``{"probe": {"transport": "fixture",
-  "ok": true|false}}``，**不做任何真实网络调用**；其它通道返回
-  ``transport_unavailable``，全失败即不放行。真实通道（M7/M8）只需替换这个接缝。
+  默认实现优先读取离线夹具声明 ``{"probe": {"transport": "fixture", "ok": true|false}}``，
+  其余组走 worker 与评审共享的内置传输。未接入适配器的通道返回
+  ``transport_unavailable``，全失败即不放行。
 
 ``review.failed`` 的归宿
 ------------------------
@@ -71,6 +71,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable
 
+from . import channel_probe
 from .codes import is_known
 
 #: 通道配置与旁路文件的固定名字；``root`` 是命令行原样传入的树根。
@@ -87,8 +88,8 @@ FAILED_SCHEMA = "codist/review.failed@1"
 PROBE_PLAN_SCHEMA = "codist/review-probe@1"
 
 #: REQ-19 / AC-27：组数闭集。越界在探针之前拒绝（W-03）。
-MIN_GROUPS = 1
-MAX_GROUPS = 5
+MIN_GROUPS = channel_probe.MIN_GROUPS
+MAX_GROUPS = channel_probe.MAX_GROUPS
 #: REQ-19 / AC-28：全失败后的三段退避（秒）；顺序即重试轮次。
 RETRY_AFTER: tuple[int, int, int] = (900, 3600, 10800)
 #: REQ-19：单次评审预算上限（本模块只校验配置，M6 不睡眠、不造调度器）。
@@ -455,14 +456,8 @@ def config_findings(data: dict[str, Any]) -> list[dict[str, str]]:
 
 def _ordered_channels(channels: list[Any]) -> list[dict[str, Any]]:
     """按 ``priority`` 升序；类型不合法时保持声明顺序（严格校验在 ``reuse``）。"""
-    indexed = list(enumerate(channels))
-    if channels and all(
-        isinstance(channel, dict) and _is_int(channel.get("priority")) for channel in channels
-    ):
-        indexed.sort(key=lambda pair: (
-            pair[1]["priority"], str(pair[1].get("name", "")), pair[0],
-        ))
-    return [channel for _index, channel in indexed if isinstance(channel, dict)]
+    groups = [channel for channel in channels if isinstance(channel, dict)]
+    return list(channel_probe.ordered_groups(groups)) if len(groups) == len(channels) else groups
 
 
 def _channel_view(channel: dict[str, Any], index: int) -> dict[str, Any]:
@@ -553,13 +548,10 @@ def _clock(root: str) -> tuple[str, datetime | None, tuple[str, str] | None]:
 
 
 def default_transport(channel: dict[str, Any], *, timeout_s: int) -> dict[str, Any]:
-    """默认探针传输：只认配置里的离线夹具声明，**不做任何真实网络调用**。
-
-    真实通道（M7/M8）替换 :data:`TRANSPORT` 即可；未替换时 fail-closed。
-    """
+    """优先使用离线夹具，其他组按通道名适配共享的默认传输。"""
     spec = channel.get("probe")
     if not isinstance(spec, dict) or spec.get("transport") != "fixture":
-        return {"ok": False, "reason": "transport_unavailable", "latency_ms": 0}
+        return channel_probe.default_transport({"channel": channel.get("kind")})
     ok = spec.get("ok") is True
     latency = spec.get("latency_ms", 0)
     return {
@@ -1041,25 +1033,27 @@ def probe(*, known_codes: Collection[str], root: str, type: str, artifact: str, 
                 },
             )
 
-    ordered = _ordered_channels(channels)
-    attempts: list[dict[str, Any]] = []
-    actual: dict[str, Any] | None = None
-    actual_index = -1
     global_probe = data.get("probe")
-    for index, channel in enumerate(ordered):
-        result = _invoke_transport(channel, timeout_s=_timeout(channel, global_probe))
-        attempts.append({
+    decision = channel_probe.probe_serial(
+        channels, lambda channel: _invoke_transport(channel, timeout_s=_timeout(channel, global_probe)),
+        identify=lambda channel: channel_probe.group_id({
+            "vendor": str(channel.get("provider") or ""), "model": str(channel.get("model") or ""),
+            "effort": str(channel.get("effort") or ""), "channel": str(channel.get("kind") or ""),
+        }),
+    )
+    attempts = [
+        {
             "index": index,
-            "name": str(channel.get("name") or f"group-{index + 1}"),
-            "ok": result["ok"],
-            "latency_ms": result["latency_ms"],
-            "reason": result["reason"],
-        })
-        if result["ok"]:
-            actual, actual_index = channel, index
-            break
+            "name": attempt.name,
+            "ok": attempt.ok,
+            "latency_ms": attempt.latency_ms,
+            "reason": attempt.reason,
+        }
+        for index, attempt in enumerate(decision.attempts)
+    ]
+    actual_index = decision.actual_index
 
-    if actual is None:
+    if actual_index is None:
         # 全失败：落 review.failed（不放行），只产生 retry_after；不造常驻调度器。
         # 没有注入时钟就不写 at 为空的记录：那不是可重试的退避事实。
         clock_at, _now, clock_problem = _clock(root)
@@ -1068,7 +1062,7 @@ def probe(*, known_codes: Collection[str], root: str, type: str, artifact: str, 
         if clock_at == "":
             return _refuse(
                 "E_FIELD_MISSING",
-                f"全部 {len(ordered)} 组探针失败（no_channel），但没有注入时钟"
+                f"全部 {len(channels)} 组探针失败（no_channel），但没有注入时钟"
                 f"（--at 或 {CLOCK_NAME}）：不写 at 为空的 review.failed 记录，不放行",
                 {
                     "reason": "no_channel",
@@ -1099,7 +1093,7 @@ def probe(*, known_codes: Collection[str], root: str, type: str, artifact: str, 
             payload["failed_record_problem"] = written["problem"]
         return _refuse(
             "E_FIELD_MISSING",
-            f"全部 {len(ordered)} 组探针失败（no_channel）：已落 review.failed 且不放行；"
+            f"全部 {len(channels)} 组探针失败（no_channel）：已落 review.failed 且不放行；"
             f"retry_after={list(RETRY_AFTER)} 秒（15m/1h/3h）",
             payload,
         )
@@ -1107,7 +1101,10 @@ def probe(*, known_codes: Collection[str], root: str, type: str, artifact: str, 
     clock_at, _now, _clock_problem = _clock(root)
     payload = {
         "groups": len(channels),
-        "actual_group": _channel_view(actual, actual_index),
+        "actual_group": {
+            **_channel_view(decision.groups[actual_index], actual_index),
+            "group_id": decision.attempts[actual_index].group_id,
+        },
         "actual_group_index": actual_index,
         "attempts": attempts,
         "prompt_sha256": prompt_sha,

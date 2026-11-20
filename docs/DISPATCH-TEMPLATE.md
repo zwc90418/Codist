@@ -20,11 +20,19 @@
 1. ...
 2. ...
 
+## 派发与提交合同
+
+- **三轴**：抄录工具给出的 `worker_type=<类型>`、`artifact_kind=<制品>`、`stage=<阶段>`。督导用 `codist.next` 或派发工具的必填阶段参数派发。一次一个制品，worker 只核对阶段。不符报 `BLOCK_ROUTE_MISMATCH`，无 `dispatch.started`。四类阶段序列见 [WORKER.md · Submit](WORKER.md#submit--按阶段提交并补齐评审)。
+- **通道组**：工具按 `worker_type` 配置或全局默认选择 `{vendor, model, effort, channel}`，按优先级串行探针，取第一组通过者。施工轮从 `dispatch.started` 取实际组 ID、`config_digest` 和提示词 SHA-256，原样写进报告与收据。worker 无权改配置或选组。探针全失败时，`dispatch.requested` 之后由督导侧工具只追加 `dispatch.deferred{dispatch_id, worker_type, artifact_kind, stage, tried_groups, reason}`，无 `started`/`ended`，不增加 `attempts`、不消耗预算。fold 从 `deferred.at` 推算退避。
+- **激活与干跑**：施工代码派发须指向已激活图纸版本的 current 任务。督导在注册后写 `drawing.activated{drawing:{id,rev}}`，以 `(id,rev)` 去重，旧版不能放行新版。干跑三轴固定为 `code / drawing / 已出图未开工`，只读 runner 豁免激活和 current 前置。worker 无仓库写权，回报任务边界、判据映射与缺口。督导或工具写 `dispatch/<图>/dry-run.md`，绑定图纸内容哈希与 `at`，且 `at` 早于该图注册时间。干跑不提交、不进提交门，`review=not_applicable`。
+- **提交门与 review type**：制品类交草稿、`codist/review@2` 报告、findings 清单、收据。讨论阶段评审豁免，记 `review=not_applicable`。其余制品缺报告、内容哈希不符、P0/P1 未清、argue 未裁决、worker 自挂 P2 债或 P2 申请未经督导接收落账，均拒绝提交。P2 的 owner 和到期由督导确定，`waive` 只由督导发。需求用 `prd`、架构用 `arch`、工程管理按制品用 `milestones` 或 `drawing`、代码用 `code`。代码 worker 首次提交代码和收据并豁免制品提交门，在 `reviewing` 补齐 `type=code` 报告和 findings 后才可 `accepted`。
+- **里程碑收口**：从 M7 起汇总每条踩坑对应的 skill 或文档原行与修改行，附冷启动复跑和撞墙计数。M7 建 baseline，后续与上轮对比。零踩坑写明「无新增踩坑」并列出复查行。教学债列 owner、到期并在收口前清零。见 [WORKER.md · Teaching](WORKER.md#teaching--用教学增量和冷启动证据收口)。
+
 ## 硬规矩（违反任何一条本轮作废）
 
 1. **只在范围内工作**：只写 `<允许路径>`；不碰 `prd/ arch/ drawings/ ledger/ reviews/`（按本轮调整）；不 Git。
 2. **不伪造证据**：不编造命令输出，不手改账本 / REGISTRY / 图纸机器块，不把没跑的测试写成已跑。
-3. **报告只能在评审产物落盘后写**：`codex-r*.md` 存在且被报告引用前，状态只能写
+3. **报告只能在评审产物落盘后写（仅施工轮）**：`codex-r*.md` 存在且被报告引用前，状态只能写
    `STATUS: blocked`（写进 `blocked.md`；不要提前创建 `report.md`）。`report.md` 只在全部被引用的
    `codex-r*.md` 都存在后写成：首行 `STATUS: done`，逐份引用评审文件路径，评审轮次与
    P0/P1/P2 计数必须与落盘文件逐条对得上。
@@ -32,7 +40,7 @@
    （写「补记于第 N 条命令之后」，或直接省略时间）；工具行不得事后改写。派工方写的
    `run/baseline.md` 只读，不改不删。
 5. **验收不可删**：不许为了过门删步骤 / 删交付物 / 删 AC case / 把 red 改成 green；
-   卡住就写 `blocked.md` 的 `STATUS: blocked` + 卡点。
+   施工卡住就写 `blocked.md` 的 `STATUS: blocked` + 卡点，干跑缺口随只读回报交给督导。
 
 ## 要读的文件
 
@@ -40,6 +48,8 @@
 - 本任务引用的实现：`<file>`。
 
 ## 证据（命令 + 退出码 + 原始输出）
+
+以下落盘命令仅用于施工轮。干跑由 worker 只读回报判据和缺口。
 
 ```bat
 set PYTHONPATH=src
@@ -50,7 +60,10 @@ py -m unittest discover -s tests -t .   > run/02-unittest-all.out 2>&1
 
 每条调用按硬规矩 4 的格式追加到 `run/gates.log`，并保留上面这些 `.out` 原始输出。
 
-## 自评审（必须，评审未落盘不得写 done）
+## 自评审（仅施工轮必须，评审未落盘不得写 done）
+
+干跑记 `review=not_applicable`，由督导或工具只写 `dispatch/<图>/dry-run.md`，
+不写评审题目和评审报告。以下步骤仅用于施工轮。
 
 题目写 `dispatch/<图纸>/<任务>/review-task-r1.md`，只读、不跑测试套件：
 
@@ -63,12 +76,18 @@ P0/P1/P2 修完再复审一轮（`codex-r2.md`），P3 记录。
 
 ## 回执
 
+干跑的唯一记录是 `dispatch/<图>/dry-run.md`，记 `review=not_applicable`，
+不另写评审题目、评审报告或施工回执（`report.md`、`receipt.md`、`blocked.md`）。
+以下步骤仅用于施工轮。
+
 `report.md`（首行 `STATUS: done`）+ `receipt.md`：改了哪些行、每条改动对应的实现 `file:line`、
 测试通过情况、全量套件结果（tests/失败数）、评审计数、明确没碰的目录与「没 Git」。
 评审未完成时只写 `blocked.md`（首行 `STATUS: blocked`），不写 `report.md`。
 ````
 
 ## 硬规矩 3：报告只能在评审产物落盘后写
+
+以下验收细则仅适用于施工轮。
 
 **文件级可判事实（这些能查、可以写进验收）**：
 

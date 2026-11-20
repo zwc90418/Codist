@@ -1,0 +1,150 @@
+# M7 Worker 操作指南
+
+从仓库根目录执行。将 `{python}` 替换为仓库环境的 Python 3.12+ 解释器命令。源码检出环境需让解释器能导入 `src/codist`，例如设置 `PYTHONPATH=src`。每节的离线复跑使用测试夹具。
+
+## Types · 选 worker 与确认写权
+
+| `worker_type` | `artifact_kind` | 可写范围 |
+|---|---|---|
+| `requirements` | `reqdiscuss` / `prd` | 追加需求讨论，或写未注册的 PRD 草稿 |
+| `arch` | `arch` | 写未注册的 ARCH 草稿 |
+| `management` | `milestones` / `drawing` | 写未注册的里程碑或图纸草稿，每次一个制品 |
+| `code` | `code` | 写已激活图纸中 `current_task` 范围内的代码 |
+
+先按制品选类型。遇到 `E_WORKER_TYPE_UNKNOWN` 查类型名，遇到 `E_WORKER_KIND_MISMATCH` 查制品是否属于该类型。复跑 AC-165/c1–c4，覆盖这两条拒绝、四类派发的三轴落账，以及 doctor 对类型表、`worker/` 和 skill 描述的漂移检查。
+
+```text
+{python} -m unittest tests.test_worker_contract.Types
+```
+
+## PromptDocs · 加载类型提示与追溯派发
+
+把本次类型说明放在 `worker/<worker_type>.md`。提示词内联全文，优先级为硬约束 > 项目规则 > 类型 md > skill 教学。有文件时从 `dispatch.requested.payload.worker_md.sha256` 核对内联原始字节，无文件时 `worker_md` 为 `null`，派发仍可继续。要追溯旧派发时，取该轮保存的提示词和事件摘要。新版 md 只影响后续派发。
+
+复跑 AC-172/c1–c4，覆盖原文和哈希绑定、旧派发留存、冲突时硬门禁拒绝以及缺文件回退。
+
+```text
+{python} -m unittest tests.test_worker_contract.PromptDocs
+```
+
+## Stage · 用工具定阶段并派一个制品
+
+由督导从 `codist.next --json` 取得阶段，或由可信调用方显式提供 `expected_stage`。规格填 `worker_type`、`artifact_kind`、`stage`，每次只放一个制品。worker 遇到阶段或路由缺口时向督导提交提案，由督导核对工具输出。
+
+复跑 AC-166/c1–c4。阶段不符报 `BLOCK_ROUTE_MISMATCH` 且无 `started`，缺阶段报 `E_DISPATCH_NO_STAGE`，多制品报 `E_DISPATCH_MULTI_ARTIFACT`。测试还验证 worker 自报的阶段无写入入口、可信派发三轴原样入账，以及 operator 直发被拒并留痕。
+
+```text
+{python} -m unittest tests.test_worker_contract.Stage
+```
+
+## Budget · 从事件计单轮时间
+
+按同一个 `dispatch_id` 查看 `requested → started → ended`。排队或启动前探针的耗时在轮外，单轮耗时取 `ended.at - started.at`。探针退避只记 `deferred`，未开始就没有单轮耗时。本版四类 worker 单轮上限均为 120 秒，命令 runner 采用 `timeout_s` 与上限中的较小值。超时耗尽本轮，每轮重新起算。单轮时间、重试总额度、变更额度分别计量，互不抵扣。
+
+复跑 AC-171/c1–c5，覆盖三事件、超时、跨轮独立、排除轮外耗时及历史两事件只读回放。跨图清单第 2、4 行另给出事件闭集和真实 `once` 接线的复跑入口。见 [§5.2 跨图清单](../dispatch/DRW-0020/T06/cross-drawing.md)。
+
+```text
+{python} -m unittest tests.test_worker_contract.Budget
+```
+
+## Receipt · 绑定同轮事件与门禁证据
+
+按 `codist/worker-receipt@1` 准备收据。使用同一次派发的制品标识、阶段、`requested` 配置摘要，以及 `started`、`ended` 封套的原始时间。门禁逐项记录命令、退出码和输出 SHA-256，自评审完成时引用报告 SHA-256，有缺口就在 `propose` 写申请和理由。`config` 绑定评审组、提示词和类型 md 摘要，其中类型 md 缺失用 `null`。代码首提可用 `review: "pending"`，首提资格由可信调用方核查。
+
+复跑 AC-173/c1–c5，覆盖缺键、配置摘要不一致、序列化逐字节相同、`require_receipt_for_submit` 的收据校验及事件时间原文。
+
+```text
+{python} -m unittest tests.test_worker_contract.Receipt
+```
+
+## Authority · 在授权内执行、提案与自评审
+
+在类型写权内处理当前制品。遇到缺口，提交 `propose(repair | fix-only | continue)` 并附理由，由督导裁决。需求 worker 可以提交 coverage 候选判定，最终判定交给督导或人类。对注册、改已注册图纸、评审豁免等越权请求，查账本 `capability.denied` 的请求者、尝试动作与原因。代码写入要核对激活图纸的当前任务，工程管理写图纸要核对未注册状态。
+
+复跑 AC-174/c1–c5，覆盖越权事件留痕、非 current 拒绝、报告写入拒绝、四类可发动作与 doctor 核对、图纸草稿和注册图纸的权限差异。
+
+```text
+{python} -m unittest tests.test_worker_contract.Authority
+```
+
+## SelfReview · 申请评审并校验报告
+
+用 `review.trigger` 申请自评审。评审组、模型和 rubric 由可信配置提供。报告落盘后只读，以收据的 `review.report_sha256` 校验报告字节，再用制品内容哈希判断是否过期。ARCH 只重签 `confirmation` 时可继续使用原报告，正文改动时需重新评审。需要豁免时把理由交给督导，`review.waived` 由督导发出。
+
+复跑 AC-176/c1–c4，覆盖 worker 自选评审组被拒、报告字节篡改被检出、重签与正文修改的区别，以及豁免角色边界。
+
+```text
+{python} -m unittest tests.test_worker_contract.SelfReview
+```
+
+## Channels · 按优先级探针并记录实际通道
+
+每组由 `vendor`、`model`、`effort`、`channel` 四项组成。按 `worker_type` 读取 `worker/<worker_type>.json`。类型配置缺失时继承全局 `worker/default.json`。工具按配置优先级串行探针，使用第一组通过的通道。在 `dispatch.started`、报告和收据中核对实际组 ID、`config_digest` 与提示词 SHA-256。配置和选组权归工具，worker 请求改通道会被拒绝并记 `capability.denied`。
+
+探针全失败时，`dispatch.requested` 之后只追加 `dispatch.deferred{dispatch_id, worker_type, artifact_kind, stage, tried_groups, reason}`，无 `started`/`ended`，不增加 `attempts` 或消耗任一层预算。fold 按 `deferred.at` 推算退避。
+
+复跑 REQ-145 / AC-170/c1–c4，覆盖串行回退、全失败、优先级不符和越权改通道。
+
+```text
+py -m unittest tests.test_worker_contract.Channels
+```
+
+## Submit · 按阶段提交并补齐评审
+
+阶段由工具给定，越级即拒。四类 worker 使用以下阶段与评审类型。
+
+| Worker | 阶段序列 | Review type |
+|---|---|---|
+| 需求 | 讨论（`discussion`）→ PRD（`prd`） | 讨论 `review=not_applicable`，PRD 用 `prd` |
+| 架构 | `arch` 单阶段 | `arch` |
+| 工程管理 | `milestones` 与 `drawing` 并列，每次派一个 | 按制品用 `milestones` 或 `drawing` |
+| 代码 | 施工（`build`，已激活图的 current 任务） | `code` |
+
+制品类提交四件套为草稿、`codist/review@2` 评审报告、findings 清单和 `codist/worker-receipt@1` 收据。讨论阶段豁免评审，收据记 `review=not_applicable`。提交门只关制品类，报告缺席或内容哈希不符（stale）、P0/P1 未归零或 argue 未裁决均拒绝。P2 完整申请由督导接收并落账，owner 和到期由督导确定。worker 自挂 P2 债、申请未被督导接收均不得提交。只有督导可发 `waive`。
+
+代码 worker 首次提交代码和收据，收据可记 `review=pending`。代码绕过制品提交门，进入 `reviewing` 后必须补齐 `type=code` 报告和 findings 才可 `accepted`。制品走提交 → 督导按授权签署 → 注册，签署只改 `confirmation`，评审内容哈希保持一致。
+
+复跑 REQ-142、REQ-143 / AC-167、AC-168，覆盖阶段次序、签署与注册、哈希、findings、review type 和代码 `reviewing`。
+
+```text
+py -m unittest tests.test_worker_contract.Lifecycle
+py -m unittest tests.test_worker_contract.Submit
+```
+
+## Activation · 按图纸版本激活施工
+
+图纸注册后，督导写入 `drawing.activated{drawing:{id,rev}}`。幂等键为 `(id,rev)`，同图同版重复激活只保留一条有效事件。旧版激活不能放行新版。未激活图纸拒派代码 worker 施工（`E_DRAWING_NOT_ACTIVE`）。只有干跑豁免激活与 current 前置。
+
+M7 由督导手工运行 `codist.dispatch activate`，M8 计划由 tick 触发，二者使用同一事件和激活门。复跑 REQ-150 / AC-175/c1–c5，覆盖未激活、幂等、版本、角色和触发器。
+
+```text
+py -m unittest tests.test_worker_contract.Activation
+```
+
+## DryRun · 在签署前只读干跑
+
+工具给出 `worker_type=code`、`artifact_kind=drawing`、`stage=已出图未开工`，runner 必须只读。干跑豁免激活和 current 任务前置。代码 worker 只读核对并回报任务边界、判据映射与缺口，不写仓库、不提交、不进提交门，`review=not_applicable`。
+
+督导或工具将回报写入 `dispatch/<图>/dry-run.md`，记录绑定该版本图纸的 `drawing_hash` 与 `at`，且 `at` 必须早于该图注册时间。未注册图纸经派发、只读执行和接收回报即跑通。复跑 REQ-144 / AC-169/c1–c5，覆盖三轴、豁免、记录绑定、只读与未注册成功路径。
+
+```text
+py -m unittest tests.test_worker_contract.DryRun
+```
+
+## Teaching · 用教学增量和冷启动证据收口
+
+从 M7 起，每个里程碑收口必须附教学增量与冷启动复跑证据。每条踩坑要对应具体 skill 或文档的原行和修改行，复跑记录写明撞墙次数。M7 以当轮冷启动复跑建立 baseline，后续里程碑与上轮对比。零踩坑时写明「无新增踩坑」并列出复查过的文档行。缺项拒绝收口。
+
+教学债与 P2 债同等处理，每项须有 owner 和到期，收口前清零，不自动降级。本门从 M7 起生效。复跑 REQ-152 / AC-177/c1–c4，覆盖缺材料、行号映射、冷启动基线和债务。
+
+```text
+py -m unittest tests.test_worker_contract.Teaching
+```
+
+### M7 踩坑与复查行
+
+- 红控制探针要写成「未实现就失败」的常红控制，而不是修好后会转绿的行为测试；否则收口会把它当非法红转绿。
+- 派工 target 只接受 `DRW-xxxx` / `DRW-xxxx/Txx`；含盘符、反斜杠、点段或空白的路径在入口拒绝。
+- 干跑隔离在无 OS 沙箱时只能做到临时副本 + 快照还原；剩余边界记 M8 前置。
+
+

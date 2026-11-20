@@ -1,0 +1,132 @@
+{
+  "receipt": {
+    "schema": "codist/worker-receipt@1",
+    "worker_type": "code",
+    "artifact": {
+      "kind": "code",
+      "id": "fixture-code",
+      "rev": 1,
+      "hash": "ff78cf044a9444d42f3dcccd2f164f43f11c20ccc32059ea8d24bf995ca44d51"
+    },
+    "stage": "build",
+    "review": "pending",
+    "gates": [
+      {
+        "cmd": "python -m unittest tests.test_worker_contract.Receipt",
+        "exit_code": 0,
+        "output_sha256": "1e2f00608a512e8f9d59046cf58f7e2f6b262e10d02127daf2065a280f41948b"
+      }
+    ],
+    "propose": [
+      {
+        "kind": "continue",
+        "reason": "离线夹具"
+      }
+    ],
+    "config": {
+      "group_id": "offline-primary",
+      "prompt_sha256": "c3968eabe965e48f8e53a49f86ae6069a06471e0bed839e0a4410e21aec4c0bd",
+      "worker_md_sha256": "c7a4a4d5cdc3427418e0bf3595c9750fdf0945f3d25d72e8863aef818db36593",
+      "config_digest": "1c4b9286ba5ba36ada942c63864be8c4de65ac8b2bb28100d0ffcf36643bd94a"
+    },
+    "budget": {
+      "started_at": "2026-11-20T01:25:00.000Z",
+      "ended_at": "2026-11-20T01:25:01.250+00:00",
+      "duration_s": 1.25
+    },
+    "at": "2026-11-20T01:25:01.250+00:00",
+    "by": "fixture-worker"
+  },
+  "requested": {
+    "v": 1,
+    "seq": 1,
+    "event_id": "00000000-0000-7000-8000-000000000001",
+    "type": "dispatch.requested",
+    "at": "2026-11-20T01:24:00Z",
+    "actor": {
+      "role": "supervisor",
+      "id": "codist.dispatch"
+    },
+    "object": {
+      "kind": "dispatch",
+      "id": "D-receipt-pending"
+    },
+    "cause_seq": null,
+    "payload": {
+      "dispatch_id": "D-receipt-pending",
+      "kind": "worker",
+      "target": "fixture-code",
+      "runner": {
+        "channel": "local",
+        "vendor": "fixture",
+        "model": "fixture"
+      },
+      "timeout_s": 120,
+      "prompt": {
+        "path": "prompt.md",
+        "sha256": "c3968eabe965e48f8e53a49f86ae6069a06471e0bed839e0a4410e21aec4c0bd"
+      },
+      "worker_md": {
+        "sha256": "c7a4a4d5cdc3427418e0bf3595c9750fdf0945f3d25d72e8863aef818db36593"
+      },
+      "config_digest": "1c4b9286ba5ba36ada942c63864be8c4de65ac8b2bb28100d0ffcf36643bd94a",
+      "worker_type": "code",
+      "artifact_kind": "code",
+      "stage": "build",
+      "fingerprint": "2cdc946a285f9b45eef5aaa3b9a3ad9e68ce4b41384749654d6d4f7e76bc8f62"
+    },
+    "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "a549e4183bde1fa1e99de11be087ac9e504e9d814a6d72ada53c60793e18175a"
+  },
+  "started": {
+    "v": 1,
+    "seq": 2,
+    "event_id": "00000000-0000-7000-8000-000000000002",
+    "type": "dispatch.started",
+    "at": "2026-11-20T01:25:00.000Z",
+    "actor": {
+      "role": "supervisor",
+      "id": "codist.dispatch"
+    },
+    "object": {
+      "kind": "dispatch",
+      "id": "D-receipt-pending"
+    },
+    "cause_seq": null,
+    "payload": {
+      "dispatch_id": "D-receipt-pending",
+      "group_id": "offline-primary",
+      "config_digest": "1c4b9286ba5ba36ada942c63864be8c4de65ac8b2bb28100d0ffcf36643bd94a",
+      "prompt_sha256": "c3968eabe965e48f8e53a49f86ae6069a06471e0bed839e0a4410e21aec4c0bd"
+    },
+    "prev_hash": "a549e4183bde1fa1e99de11be087ac9e504e9d814a6d72ada53c60793e18175a",
+    "hash": "c63b22ac43cf9c9328a47780abe3c8f2d0f92f720f3285dead49114f6d737b03"
+  },
+  "ended": {
+    "v": 1,
+    "seq": 3,
+    "event_id": "00000000-0000-7000-8000-000000000003",
+    "type": "dispatch.ended",
+    "at": "2026-11-20T01:25:01.250+00:00",
+    "actor": {
+      "role": "supervisor",
+      "id": "codist.dispatch"
+    },
+    "object": {
+      "kind": "dispatch",
+      "id": "D-receipt-pending"
+    },
+    "cause_seq": null,
+    "payload": {
+      "dispatch_id": "D-receipt-pending",
+      "outcome": "returned",
+      "exit_code": 0,
+      "error_class": null,
+      "excerpt": {},
+      "tier": null,
+      "blocked_code": null
+    },
+    "prev_hash": "c63b22ac43cf9c9328a47780abe3c8f2d0f92f720f3285dead49114f6d737b03",
+    "hash": "f90d2679bd3ba967591785631f12ffbbf76019c9c20a4d52b8610b69bc6982a5"
+  }
+}

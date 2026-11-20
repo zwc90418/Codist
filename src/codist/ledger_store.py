@@ -15,9 +15,9 @@ from . import clock
 from ._ledger_recover import _recover
 from .canonical import canonical_bytes
 from .ledger_core import (
-    EVENT_TYPES, GRANT_RECORDED, OBJECT_KINDS, REVIEW_WAIVED, ZERO_HASH,
-    CapabilityError, LedgerBusy, LedgerError,
-    allowed_roles, envelope_hash, should_rotate, validate_payload, verify_chain,
+    DISPATCH_EVENT_TYPES, EVENT_TYPES, GRANT_RECORDED, OBJECT_KINDS, REVIEW_WAIVED, ZERO_HASH,
+    CapabilityError, LedgerBusy, LedgerError, PayloadSchemaError,
+    allowed_roles, envelope_hash, should_rotate, validate_dispatch_predecessors, validate_payload, verify_chain,
 )
 
 def utc_now_ms() -> str:
@@ -156,6 +156,8 @@ class Ledger:
             for event in records:
                 try:
                     verify_chain([event], first_seq=expected, prev_hash=previous)
+                except PayloadSchemaError as exc:
+                    raise _refusal(segment, expected, str(exc), exc.code) from exc
                 except (LedgerError, TypeError, ValueError, KeyError) as exc:
                     raise _refusal(segment, expected, str(exc)) from exc
                 previous = event["hash"]
@@ -321,7 +323,12 @@ class Ledger:
         validate_payload(event_type, payload)
         guard = nullcontext() if locked else self.locked()
         with guard:
-            previous = self.last(locked=True)
+            if event_type in DISPATCH_EVENT_TYPES:
+                predecessors = self.verified_events()
+                validate_dispatch_predecessors(event_type, obj, payload["dispatch_id"], predecessors)
+                previous = predecessors[-1] if predecessors else None
+            else:
+                previous = self.last(locked=True)
             size = self.path.stat().st_size if self.path.exists() else 0
             first = self._read_first("current.jsonl") if size else None
             count = previous["seq"] - first["seq"] + 1 if first and previous else 0

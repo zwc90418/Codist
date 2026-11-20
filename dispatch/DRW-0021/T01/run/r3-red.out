@@ -1,0 +1,84 @@
+$ python -m unittest -v tests.test_worker_contract.Channels.test_default_probe_selects_third_group tests.test_worker_contract.Channels.test_typed_dispatch_rejects_missing_channel_config tests.test_worker_contract.Channels.test_legacy_dispatch_without_worker_type_skips_probe tests.test_worker_contract.Channels.test_c3
+Python 3.12.14
+test_default_probe_selects_third_group (tests.test_worker_contract.Channels.test_default_probe_selects_third_group) ... FAIL
+test_typed_dispatch_rejects_missing_channel_config (tests.test_worker_contract.Channels.test_typed_dispatch_rejects_missing_channel_config) ... 
+  test_typed_dispatch_rejects_missing_channel_config (tests.test_worker_contract.Channels.test_typed_dispatch_rejects_missing_channel_config) (kind='worker') ... FAIL
+  test_typed_dispatch_rejects_missing_channel_config (tests.test_worker_contract.Channels.test_typed_dispatch_rejects_missing_channel_config) (kind='review') ... FAIL
+test_typed_dispatch_rejects_missing_channel_config (tests.test_worker_contract.Channels.test_typed_dispatch_rejects_missing_channel_config) ... FAIL
+test_legacy_dispatch_without_worker_type_skips_probe (tests.test_worker_contract.Channels.test_legacy_dispatch_without_worker_type_skips_probe) ... ok
+test_c3 (tests.test_worker_contract.Channels.test_c3) ... FAIL
+
+======================================================================
+FAIL: test_default_probe_selects_third_group (tests.test_worker_contract.Channels.test_default_probe_selects_third_group)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1813, in test_default_probe_selects_third_group
+    self.assertEqual((result.exit_code, result.status, result.outcome), (0, "recorded", "returned"))
+AssertionError: Tuples differ: (1, 'deferred', 'deferred') != (0, 'recorded', 'returned')
+
+First differing element 0:
+1
+0
+
+- (1, 'deferred', 'deferred')
++ (0, 'recorded', 'returned')
+
+======================================================================
+FAIL: test_typed_dispatch_rejects_missing_channel_config (tests.test_worker_contract.Channels.test_typed_dispatch_rejects_missing_channel_config) (kind='worker')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1838, in test_typed_dispatch_rejects_missing_channel_config
+    with self.assertRaises(self.dispatch.DispatchError) as raised:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: DispatchError not raised
+
+======================================================================
+FAIL: test_typed_dispatch_rejects_missing_channel_config (tests.test_worker_contract.Channels.test_typed_dispatch_rejects_missing_channel_config) (kind='review')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1841, in test_typed_dispatch_rejects_missing_channel_config
+    self.assertEqual(raised.exception.kind, "invalid_input")
+AssertionError: 'conflict' != 'invalid_input'
+- conflict
++ invalid_input
+
+
+======================================================================
+FAIL: test_typed_dispatch_rejects_missing_channel_config (tests.test_worker_contract.Channels.test_typed_dispatch_rejects_missing_channel_config)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1847, in test_typed_dispatch_rejects_missing_channel_config
+    run.assert_not_called()
+  File "<python>\Lib\unittest\mock.py", line 910, in assert_not_called
+    raise AssertionError(msg)
+AssertionError: Expected 'mock' to not have been called. Called 1 times.
+Calls: [call(DispatchSpec(dispatch_id='D-CHANNELS', kind='worker', target='T01', runner=Runner(channel='local', vendor='offline', model='first', effort=None), timeout_s=60, prompt_path='prompt.md', prompt_sha256='e4e41db825fdeef4522d89da36bdf737518d583ddc9d9961f0c1c293f6ed0e43', command=(), classify=(), worker_type='code', artifact_kind='code', stage='build'), WindowsPath('<temp>/tmp4tqm8vkj'))].
+
+======================================================================
+FAIL: test_c3 (tests.test_worker_contract.Channels.test_c3)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "src\codist\dispatch.py", line 527, in _probe_request
+    plan.verify_selection(decision)
+  File "src\codist\channel_probe.py", line 58, in verify_selection
+    raise ChannelPriorityError("E_CHANNEL_PRIORITY: selection does not match the configured priority")
+codist.channel_probe.ChannelPriorityError: E_CHANNEL_PRIORITY: selection does not match the configured priority
+
+The above exception was the direct cause of the following exception:
+
+codist.worker_runtime.DispatchError: conflict: E_CHANNEL_PRIORITY: selection does not match the configured priority
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1882, in test_c3
+    with self.assertRaisesRegex(self.dispatch.DispatchError, "E_FIELD_OUT_OF_RANGE"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "E_FIELD_OUT_OF_RANGE" does not match "conflict: E_CHANNEL_PRIORITY: selection does not match the configured priority"
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.383s
+
+FAILED (failures=5)
+
+exit=1

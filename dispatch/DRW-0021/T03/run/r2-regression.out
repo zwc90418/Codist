@@ -1,0 +1,360 @@
+﻿$env:PYTHONPATH='src'; <Python 3.12.9> -m unittest tests.test_worker_contract.Types tests.test_worker_contract.PromptDocs tests.test_worker_contract.Stage tests.test_worker_contract.Events tests.test_worker_contract.Budget tests.test_worker_contract.Receipt tests.test_worker_contract.Authority tests.test_worker_contract.SelfReview tests.test_worker_contract.Docs tests.test_worker_contract.Channels tests.test_worker_contract.Lifecycle tests.test_worker_contract.Submit tests.test_dispatch_events tests.test_skills_inventory tests.test_m6_review
+...........................EE.E..EEEEEE.EEEEEEE..E............................EEE.E..E........................................................................................................................................................................................................................
+======================================================================
+ERROR: test_duplicate_end_in_archive_is_rejected_without_writing (tests.test_worker_contract.Events.test_duplicate_end_in_archive_is_rejected_without_writing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 902, in test_duplicate_end_in_archive_is_rejected_without_writing
+    self._once(case)
+  File "tests\test_worker_contract.py", line 868, in _once
+    self._activate(case)
+  File "tests\test_worker_contract.py", line 864, in _activate
+    activation.activate(self.root, spec.drawing_id, spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0020' revision 1 is not registered
+
+======================================================================
+ERROR: test_duplicate_start_in_archive_is_rejected_without_writing (tests.test_worker_contract.Events.test_duplicate_start_in_archive_is_rejected_without_writing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1019, in test_duplicate_start_in_archive_is_rejected_without_writing
+    self._once(case)
+  File "tests\test_worker_contract.py", line 868, in _once
+    self._activate(case)
+  File "tests\test_worker_contract.py", line 864, in _activate
+    activation.activate(self.root, spec.drawing_id, spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0020' revision 1 is not registered
+
+======================================================================
+ERROR: test_end_rejects_missing_start_at_dispatch_boundary (tests.test_worker_contract.Events.test_end_rejects_missing_start_at_dispatch_boundary)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1010, in test_end_rejects_missing_start_at_dispatch_boundary
+    self._once(self.cases["complete"])
+  File "tests\test_worker_contract.py", line 868, in _once
+    self._activate(case)
+  File "tests\test_worker_contract.py", line 864, in _activate
+    activation.activate(self.root, spec.drawing_id, spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0020' revision 1 is not registered
+
+======================================================================
+ERROR: test_real_once_writes_started_before_runner (tests.test_worker_contract.Events.test_real_once_writes_started_before_runner)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 956, in test_real_once_writes_started_before_runner
+    result = self._once(case, runner)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 868, in _once
+    self._activate(case)
+  File "tests\test_worker_contract.py", line 864, in _activate
+    activation.activate(self.root, spec.drawing_id, spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0020' revision 1 is not registered
+
+======================================================================
+ERROR: test_round_limit_defaults_cover_all_worker_types (tests.test_worker_contract.Events.test_round_limit_defaults_cover_all_worker_types)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1091, in test_round_limit_defaults_cover_all_worker_types
+    self._once(case)
+  File "tests\test_worker_contract.py", line 868, in _once
+    self._activate(case)
+  File "tests\test_worker_contract.py", line 864, in _activate
+    activation.activate(self.root, spec.drawing_id, spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0020' revision 1 is not registered
+
+======================================================================
+ERROR: test_runner_exception_writes_ended_and_timeout_exhausts_round (tests.test_worker_contract.Events.test_runner_exception_writes_ended_and_timeout_exhausts_round) (outcome='error')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1070, in test_runner_exception_writes_ended_and_timeout_exhausts_round
+    result = self._once(case, runner)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 868, in _once
+    self._activate(case)
+  File "tests\test_worker_contract.py", line 864, in _activate
+    activation.activate(self.root, spec.drawing_id, spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0020' revision 1 is not registered
+
+======================================================================
+ERROR: test_runner_exception_writes_ended_and_timeout_exhausts_round (tests.test_worker_contract.Events.test_runner_exception_writes_ended_and_timeout_exhausts_round) (outcome='timeout')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1070, in test_runner_exception_writes_ended_and_timeout_exhausts_round
+    result = self._once(case, runner)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 868, in _once
+    self._activate(case)
+  File "tests\test_worker_contract.py", line 864, in _activate
+    activation.activate(self.root, spec.drawing_id, spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0020' revision 1 is not registered
+
+======================================================================
+ERROR: test_running_id_cannot_launch_a_second_runner (tests.test_worker_contract.Events.test_running_id_cannot_launch_a_second_runner)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1086, in test_running_id_cannot_launch_a_second_runner
+    self.assertEqual(self._once(case, runner).outcome, "returned")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 868, in _once
+    self._activate(case)
+  File "tests\test_worker_contract.py", line 864, in _activate
+    activation.activate(self.root, spec.drawing_id, spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0020' revision 1 is not registered
+
+======================================================================
+ERROR: test_start_requires_a_request_for_the_same_dispatch (tests.test_worker_contract.Events.test_start_requires_a_request_for_the_same_dispatch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 891, in test_start_requires_a_request_for_the_same_dispatch
+    self._once(self.cases["complete"])
+  File "tests\test_worker_contract.py", line 868, in _once
+    self._activate(case)
+  File "tests\test_worker_contract.py", line 864, in _activate
+    activation.activate(self.root, spec.drawing_id, spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0020' revision 1 is not registered
+
+======================================================================
+ERROR: test_c1 (tests.test_worker_contract.Budget.test_c1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1352, in test_c1
+    self._once(self.cases["complete"])
+  File "tests\test_worker_contract.py", line 868, in _once
+    self._activate(case)
+  File "tests\test_worker_contract.py", line 864, in _activate
+    activation.activate(self.root, spec.drawing_id, spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0020' revision 1 is not registered
+
+======================================================================
+ERROR: test_c2 (tests.test_worker_contract.Budget.test_c2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1370, in test_c2
+    result = self._once({**case, "limit_s": 300})
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 868, in _once
+    self._activate(case)
+  File "tests\test_worker_contract.py", line 864, in _activate
+    activation.activate(self.root, spec.drawing_id, spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0020' revision 1 is not registered
+
+======================================================================
+ERROR: test_c3 (tests.test_worker_contract.Budget.test_c3) (dispatch_id='D-retry-1')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1385, in test_c3
+    result = self._once(case)
+             ^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 868, in _once
+    self._activate(case)
+  File "tests\test_worker_contract.py", line 864, in _activate
+    activation.activate(self.root, spec.drawing_id, spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0020' revision 1 is not registered
+
+======================================================================
+ERROR: test_c3 (tests.test_worker_contract.Budget.test_c3) (dispatch_id='D-retry-2')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1385, in test_c3
+    result = self._once(case)
+             ^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 868, in _once
+    self._activate(case)
+  File "tests\test_worker_contract.py", line 864, in _activate
+    activation.activate(self.root, spec.drawing_id, spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0020' revision 1 is not registered
+
+======================================================================
+ERROR: test_c3 (tests.test_worker_contract.Budget.test_c3) (dispatch_id='D-retry-3')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1385, in test_c3
+    result = self._once(case)
+             ^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 868, in _once
+    self._activate(case)
+  File "tests\test_worker_contract.py", line 864, in _activate
+    activation.activate(self.root, spec.drawing_id, spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0020' revision 1 is not registered
+
+======================================================================
+ERROR: test_c3 (tests.test_worker_contract.Budget.test_c3)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1391, in test_c3
+    self.assertEqual(self.store.verify(), 10)
+                     ^^^^^^^^^^^^^^^^^^^
+  File "src\codist\ledger_store.py", line 175, in verify
+    self._require_current()
+  File "src\codist\ledger_store.py", line 82, in _require_current
+    raise _refusal("current.jsonl", 1, "账本或当前段不存在", "E_LEDGER_MISSING")
+codist.ledger_core.LedgerError: current.jsonl seq=1: 账本或当前段不存在
+
+======================================================================
+ERROR: test_c4 (tests.test_worker_contract.Budget.test_c4)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1397, in test_c4
+    self._activate(case)
+  File "tests\test_worker_contract.py", line 864, in _activate
+    activation.activate(self.root, spec.drawing_id, spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0020' revision 1 is not registered
+
+======================================================================
+ERROR: test_timeout_outcome_out_of_set (tests.test_worker_contract.Budget.test_timeout_outcome_out_of_set)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1478, in test_timeout_outcome_out_of_set
+    self._once(case)
+  File "tests\test_worker_contract.py", line 868, in _once
+    self._activate(case)
+  File "tests\test_worker_contract.py", line 864, in _activate
+    activation.activate(self.root, spec.drawing_id, spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0020' revision 1 is not registered
+
+======================================================================
+ERROR: test_c1 (tests.test_worker_contract.Channels.test_c1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2006, in test_c1
+    result = self._once("priority")
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1987, in _once
+    self._activate()
+  File "tests\test_worker_contract.py", line 1980, in _activate
+    activation.activate(self.root, self.spec.drawing_id, self.spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0021' revision 1 is not registered
+
+======================================================================
+ERROR: test_c2 (tests.test_worker_contract.Channels.test_c2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2038, in test_c2
+    result = self._once("all-failed")
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1987, in _once
+    self._activate()
+  File "tests\test_worker_contract.py", line 1980, in _activate
+    activation.activate(self.root, self.spec.drawing_id, self.spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0021' revision 1 is not registered
+
+======================================================================
+ERROR: test_c3 (tests.test_worker_contract.Channels.test_c3)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2150, in test_c3
+    self._once("priority")
+  File "tests\test_worker_contract.py", line 1987, in _once
+artifact.sha256 before=c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842 after=fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2
+review_id=code:D-submit-build first_seq=7 retry_seq=7 ledger_delta=1
+request.seq=4 artifact.A={'path': 'draft.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'} retry.ledger_delta=0
+request.seq=4 artifact.B={'path': 'replacement.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'}
+request.seq=4 artifact.B={'path': 'draft.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}
+request.seq=4 artifact.B={'path': 'replacement.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}
+paths=('reviews/arch.json', 'reviews/./arch.json') old_at=2026-11-20T02:00:00+00:00 new_at=2026-11-20T02:00:00+00:00 old_sha256=b0378d6934b6dd6d2bb2ce90288fc7fdc63cca0d5572853f17c85178f7c77e5b new_sha256=3310731dca306a5c34fe71900819eefbed8a2d8f3db7935ebb7b1271114f8086
+fresh_adjudication_sha256=3310731dca306a5c34fe71900819eefbed8a2d8f3db7935ebb7b1271114f8086 at=2026-11-20T02:00:00+00:00
+p3 dispute arch.json seq=5 closed by arch seq=7
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.resolved event.review_id=reviews/other.json verdict=None expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/other.json verdict=resolved expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=upheld expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=accepted expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=accepted expected=submitted
+legacy handoff=14206e2b575d6be0d877ffcd5078f7d59b7feb4a92f980ea8fad3d34c6c6969b r2 handoff=b40b73b0a6e11b6dfc61d354c9aa85acd5cdc5ed00b946735c30dd6cb7185850 report_sha256=c5600adc8d3136ea8bc756c2a03468f38263136e7ba406de64814c3068488042 finding_sha256=4ca78ca6be11684c8f47f7c37efa32734577f7ffc44ac81af8803f4cfa71e889
+reviews/P2-DEBT.json before=f4ac6d5096f9417e8346cbdddc3c528e934ee7b8ee7132c43a85c1640fe87957 items=[] note.seq=4
+reviews/P2-DEBT.json after=374e445709acb980f8cc231165b31c6043b3e2fe5d4c4c11bd4243392f3906ff row={"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"} acceptance.seq=5
+rows_bytes=7443 full_note_closed_bytes=662 limit=4096
+rows_a=[{"artifact": "draft.txt", "due": "2026-12-20", "id": "P2-submit-fixture", "owner": "fixture-supervisor", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}] rows_b=[{"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}] acceptance_seq=5 reason={"path":"reviews/P2-DEBT.json","rows_sha256":"417328044acbe7653d65b1ee2d84060ee15f244a5cb954f46ecfec74ff4a6bba"}
+damaged_items=[]
+damaged_items=[{"artifact": "draft.txt", "id": "P2-submit-fixture", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}]
+severity=p0 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+    self._activate()
+  File "tests\test_worker_contract.py", line 1980, in _activate
+    activation.activate(self.root, self.spec.drawing_id, self.spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0021' revision 1 is not registered
+
+======================================================================
+ERROR: test_default_probe_selects_third_group (tests.test_worker_contract.Channels.test_default_probe_selects_third_group)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2063, in test_default_probe_selects_third_group
+    self._activate()
+  File "tests\test_worker_contract.py", line 1980, in _activate
+    activation.activate(self.root, self.spec.drawing_id, self.spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0021' revision 1 is not registered
+
+======================================================================
+ERROR: test_review_and_worker_share_probe (tests.test_worker_contract.Channels.test_review_and_worker_share_probe)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2186, in test_review_and_worker_share_probe
+    self.assertEqual(self._once("priority").exit_code, 0)
+                     ^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1987, in _once
+    self._activate()
+  File "tests\test_worker_contract.py", line 1980, in _activate
+    activation.activate(self.root, self.spec.drawing_id, self.spec.drawing_revision,
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0021' revision 1 is not registered
+
+----------------------------------------------------------------------
+Ran 298 tests in 31.256s
+
+FAILED (errors=22)
+severity=p0 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p0 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p2 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_FIELD_MISSING
+exit=1

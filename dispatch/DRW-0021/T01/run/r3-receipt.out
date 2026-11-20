@@ -1,0 +1,22 @@
+$ python -m unittest -v tests.test_worker_contract.Receipt
+Python 3.12.14
+PYTHONPATH=src
+test_c1 (tests.test_worker_contract.Receipt.test_c1) ... ok
+test_c2 (tests.test_worker_contract.Receipt.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Receipt.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Receipt.test_c4) ... ok
+test_c5 (tests.test_worker_contract.Receipt.test_c5) ... ok
+test_config_digest_not_string_rejected (tests.test_worker_contract.Receipt.test_config_digest_not_string_rejected) ... ok
+test_nested_shape_is_closed (tests.test_worker_contract.Receipt.test_nested_shape_is_closed) ... ok
+test_receipt_unknown_key_rejected (tests.test_worker_contract.Receipt.test_receipt_unknown_key_rejected) ... ok
+test_requested_plan_digest_yields_to_actual_group (tests.test_worker_contract.Receipt.test_requested_plan_digest_yields_to_actual_group) ... ok
+test_review_states_are_restricted (tests.test_worker_contract.Receipt.test_review_states_are_restricted) ... ok
+test_submit_config_matches_requested_worker_md_when_not_in_started (tests.test_worker_contract.Receipt.test_submit_config_matches_requested_worker_md_when_not_in_started) ... ok
+test_submit_config_matches_started (tests.test_worker_contract.Receipt.test_submit_config_matches_started) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.063s
+
+OK
+
+exit=0

@@ -1,0 +1,16 @@
+{
+  "schema": "codist/dispatch-spec@1",
+  "dispatch_id": "D-activation-fixture",
+  "kind": "worker",
+  "target": "DRW-0021/T03",
+  "runner": {"channel": "local", "vendor": "fixture", "model": "fixture"},
+  "timeout_s": 30,
+  "prompt": {"path": "prompt.md"},
+  "command": [],
+  "classify": {},
+  "worker_type": "code",
+  "artifact_kind": "code",
+  "stage": "build",
+  "drawing_id": "DRW-0021",
+  "drawing_revision": 1
+}

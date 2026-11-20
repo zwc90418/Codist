@@ -1,0 +1,209 @@
+﻿Python 3.12 -m unittest tests.test_worker_contract.Lifecycle.test_c3 tests.test_worker_contract.Lifecycle.test_c7 tests.test_worker_contract.Lifecycle.test_signature_cannot_move_to_replacement_report tests.test_worker_contract.Submit.test_closed_external_p2_still_requires_request_and_acceptance tests.test_worker_contract.Submit.test_p2_acceptance_binds_report_and_finding tests.test_worker_contract.Submit.test_p2_rejects_mismatched_request_and_ambiguous_id tests.test_worker_contract.Submit.test_c9 tests.test_worker_contract.Submit.test_report_path_binds_raw_bytes_and_ignores_inline_report tests.test_worker_contract.Submit.test_receipt_refusal_is_delegated
+FFFFFFFFFFFFEEF
+======================================================================
+ERROR: test_c9 (tests.test_worker_contract.Submit.test_c9)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2264, in test_c9
+    accepted = api.accept_p2(self.root, draft, note_seq=note["seq"], rows=[final_row], actor=self.supervisor)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\submit.py", line 335, in accept_p2
+    raise SubmitError("E_FIELD_OUT_OF_RANGE", "supervisor rows must match the handoff")
+codist.submit.SubmitError: E_FIELD_OUT_OF_RANGE: supervisor rows must match the handoff
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_report_path_binds_raw_bytes_and_ignores_inline_report (tests.test_worker_contract.Submit.test_report_path_binds_raw_bytes_and_ignores_inline_report)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2361, in test_report_path_binds_raw_bytes_and_ignores_inline_report
+    self._passes(api, dict(draft, report=self._report("prd")))
+  File "F:\codist\tests\test_worker_contract.py", line 2062, in _passes
+    result = api.submit_gate(self.root, draft, actor=actor or self.worker)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\submit.py", line 375, in submit_gate
+    report, report_digest = _report(submission, kind, artifact)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\submit.py", line 114, in _report
+    raise SubmitError("E_WORKER_KIND_MISMATCH", f"expected review type {kind}, got {report.get('type')!r}")
+codist.submit.SubmitError: E_WORKER_KIND_MISMATCH: expected review type arch, got 'prd'
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_c3 (tests.test_worker_contract.Lifecycle.test_c3)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2093, in test_c3
+    self._reject(api, "E_STAGE_SKIP", api.submit_gate, self.root,
+  File "F:\codist\tests\test_worker_contract.py", line 2052, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_c7 (tests.test_worker_contract.Lifecycle.test_c7)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2158, in test_c7
+    self._reject(api, "E_STAGE_SKIP", api.accept_code, self.root, dict(reviewed, status="reviewing"),
+  File "F:\codist\tests\test_worker_contract.py", line 2052, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_signature_cannot_move_to_replacement_report (tests.test_worker_contract.Lifecycle.test_signature_cannot_move_to_replacement_report)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2184, in test_signature_cannot_move_to_replacement_report
+    self._reject(api, "E_CAPABILITY", api.register_submission, self.root,
+  File "F:\codist\tests\test_worker_contract.py", line 2052, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_closed_external_p2_still_requires_request_and_acceptance (tests.test_worker_contract.Submit.test_closed_external_p2_still_requires_request_and_acceptance) (status='closed')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2323, in test_closed_external_p2_still_requires_request_and_acceptance
+    self._submit_reject("E_FIELD_MISSING", dict(candidate, p2_requests=[]))
+  File "F:\codist\tests\test_worker_contract.py", line 2191, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "F:\codist\tests\test_worker_contract.py", line 2052, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_closed_external_p2_still_requires_request_and_acceptance (tests.test_worker_contract.Submit.test_closed_external_p2_still_requires_request_and_acceptance) (status='resolved')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2323, in test_closed_external_p2_still_requires_request_and_acceptance
+    self._submit_reject("E_FIELD_MISSING", dict(candidate, p2_requests=[]))
+  File "F:\codist\tests\test_worker_contract.py", line 2191, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "F:\codist\tests\test_worker_contract.py", line 2052, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_closed_external_p2_still_requires_request_and_acceptance (tests.test_worker_contract.Submit.test_closed_external_p2_still_requires_request_and_acceptance) (status='fixed')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2323, in test_closed_external_p2_still_requires_request_and_acceptance
+    self._submit_reject("E_FIELD_MISSING", dict(candidate, p2_requests=[]))
+  File "F:\codist\tests\test_worker_contract.py", line 2191, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "F:\codist\tests\test_worker_contract.py", line 2052, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_closed_external_p2_still_requires_request_and_acceptance (tests.test_worker_contract.Submit.test_closed_external_p2_still_requires_request_and_acceptance) (status='waived')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2323, in test_closed_external_p2_still_requires_request_and_acceptance
+    self._submit_reject("E_FIELD_MISSING", dict(candidate, p2_requests=[]))
+  File "F:\codist\tests\test_worker_contract.py", line 2191, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "F:\codist\tests\test_worker_contract.py", line 2054, in _reject
+    self.assertEqual(caught.exception.code, code)
+AssertionError: 'E_CAPABILITY' != 'E_FIELD_MISSING'
+- E_CAPABILITY
++ E_FIELD_MISSING
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_p2_acceptance_binds_report_and_finding (tests.test_worker_contract.Submit.test_p2_acceptance_binds_report_and_finding)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2339, in test_p2_acceptance_binds_report_and_finding
+    self._submit_reject("E_SUBMIT_OPEN_FINDING", changed)
+  File "F:\codist\tests\test_worker_contract.py", line 2191, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "F:\codist\tests\test_worker_contract.py", line 2052, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_p2_rejects_mismatched_request_and_ambiguous_id (tests.test_worker_contract.Submit.test_p2_rejects_mismatched_request_and_ambiguous_id) (changes={'artifact': 'other.txt'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2354, in test_p2_rejects_mismatched_request_and_ambiguous_id
+    self._submit_reject("E_FIELD_OUT_OF_RANGE", dict(draft, p2_requests=[{**request, **changes}]))
+  File "F:\codist\tests\test_worker_contract.py", line 2191, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "F:\codist\tests\test_worker_contract.py", line 2054, in _reject
+    self.assertEqual(caught.exception.code, code)
+AssertionError: 'E_SUBMIT_OPEN_FINDING' != 'E_FIELD_OUT_OF_RANGE'
+- E_SUBMIT_OPEN_FINDING
++ E_FIELD_OUT_OF_RANGE
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_p2_rejects_mismatched_request_and_ambiguous_id (tests.test_worker_contract.Submit.test_p2_rejects_mismatched_request_and_ambiguous_id) (changes={'summary': 'Other finding'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2354, in test_p2_rejects_mismatched_request_and_ambiguous_id
+    self._submit_reject("E_FIELD_OUT_OF_RANGE", dict(draft, p2_requests=[{**request, **changes}]))
+  File "F:\codist\tests\test_worker_contract.py", line 2191, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "F:\codist\tests\test_worker_contract.py", line 2054, in _reject
+    self.assertEqual(caught.exception.code, code)
+AssertionError: 'E_SUBMIT_OPEN_FINDING' != 'E_FIELD_OUT_OF_RANGE'
+- E_SUBMIT_OPEN_FINDING
++ E_FIELD_OUT_OF_RANGE
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_p2_rejects_mismatched_request_and_ambiguous_id (tests.test_worker_contract.Submit.test_p2_rejects_mismatched_request_and_ambiguous_id) (changes={'finding_sha256': '0000000000000000000000000000000000000000000000000000000000000000'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2354, in test_p2_rejects_mismatched_request_and_ambiguous_id
+    self._submit_reject("E_FIELD_OUT_OF_RANGE", dict(draft, p2_requests=[{**request, **changes}]))
+  File "F:\codist\tests\test_worker_contract.py", line 2191, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "F:\codist\tests\test_worker_contract.py", line 2054, in _reject
+    self.assertEqual(caught.exception.code, code)
+AssertionError: 'E_SUBMIT_OPEN_FINDING' != 'E_FIELD_OUT_OF_RANGE'
+- E_SUBMIT_OPEN_FINDING
++ E_FIELD_OUT_OF_RANGE
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_p2_rejects_mismatched_request_and_ambiguous_id (tests.test_worker_contract.Submit.test_p2_rejects_mismatched_request_and_ambiguous_id)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2356, in test_p2_rejects_mismatched_request_and_ambiguous_id
+    self._submit_reject("E_FIELD_OUT_OF_RANGE", dict(draft, findings=[dict(finding, code="F-OTHER")]))
+  File "F:\codist\tests\test_worker_contract.py", line 2191, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "F:\codist\tests\test_worker_contract.py", line 2054, in _reject
+    self.assertEqual(caught.exception.code, code)
+AssertionError: 'E_SUBMIT_OPEN_FINDING' != 'E_FIELD_OUT_OF_RANGE'
+- E_SUBMIT_OPEN_FINDING
++ E_FIELD_OUT_OF_RANGE
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_receipt_refusal_is_delegated (tests.test_worker_contract.Submit.test_receipt_refusal_is_delegated)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2392, in test_receipt_refusal_is_delegated
+    self._submit_reject("E_RECEIPT_CONFIG_MISMATCH", draft)
+  File "F:\codist\tests\test_worker_contract.py", line 2191, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "F:\codist\tests\test_worker_contract.py", line 2054, in _reject
+    self.assertEqual(caught.exception.code, code)
+AssertionError: 'E_FIELD_MISSING' != 'E_RECEIPT_CONFIG_MISMATCH'
+- E_FIELD_MISSING
++ E_RECEIPT_CONFIG_MISMATCH
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 9 tests in 0.946s
+System.Management.Automation.RemoteException
+FAILED (failures=13, errors=2)
+exit: 1

@@ -1,0 +1,8 @@
+$env:PYTHONUTF8='1'; $env:PYTHONPATH='src'; & "$env:LOCALAPPDATA/Programs/Python/Python312/python.exe" -m unittest tests.test_worker_contract.Submit.test_review_type_mismatch tests.test_worker_contract.Submit.test_missing_receipt tests.test_worker_contract.Submit.test_requested_config_mismatch
+exit: 0
+expect_exit=0
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.458s
+
+OK

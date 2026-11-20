@@ -1,0 +1,115 @@
+﻿Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_argued_finding_requires_current_report_closing_adjudication tests.test_worker_contract.Submit.test_adjudication_is_bound_to_report_version tests.test_worker_contract.Submit.test_argue_filename_blocks_p3_until_later_bound_adjudication tests.test_worker_contract.Submit.test_p2_acceptance_commits_large_rows_in_a_small_event tests.test_worker_contract.Submit.test_p2_oversized_acceptance_event_writes_neither_table_nor_event tests.test_worker_contract.Submit.test_p2_submit_rejects_changed_accepted_owner_and_due
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.resolved event.review_id=reviews/other.json verdict=None expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/other.json verdict=resolved expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=upheld expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=accepted expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=accepted expected=submitted
+paths=('reviews/arch.json', 'reviews/./arch.json') old_at=2026-11-20T02:00:00+00:00 new_at=2026-11-20T02:00:00+00:00 old_sha256=b0378d6934b6dd6d2bb2ce90288fc7fdc63cca0d5572853f17c85178f7c77e5b new_sha256=3310731dca306a5c34fe71900819eefbed8a2d8f3db7935ebb7b1271114f8086
+fresh_adjudication_sha256=3310731dca306a5c34fe71900819eefbed8a2d8f3db7935ebb7b1271114f8086 at=2026-11-20T02:00:00+00:00
+rows_bytes=7443 full_note_closed_bytes=8028 limit=4096
+FFFEFFFF
+======================================================================
+ERROR: test_adjudication_is_bound_to_report_version (tests.test_worker_contract.Submit.test_adjudication_is_bound_to_report_version) (version='undated')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2575, in test_adjudication_is_bound_to_report_version
+    self._passes(api, undated)
+  File "tests\test_worker_contract.py", line 2064, in _passes
+    result = api.submit_gate(self.root, draft, actor=actor or self.worker)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src\codist\submit.py", line 541, in submit_gate
+    waived_id = _gate_findings(root, submission, report, report_path, events, now, waiver)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src\codist\submit.py", line 295, in _gate_findings
+    raise SubmitError("E_SUBMIT_DISPUTED", "finding dispute is awaiting a closing adjudication for this report")
+codist.submit.SubmitError: E_SUBMIT_DISPUTED: finding dispute is awaiting a closing adjudication for this report
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_argued_finding_requires_current_report_closing_adjudication (tests.test_worker_contract.Submit.test_argued_finding_requires_current_report_closing_adjudication) (event_type='finding.adjudicated', scope='reviews/arch.json', fields={'verdict': 'accepted'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2536, in test_argued_finding_requires_current_report_closing_adjudication
+    self._submit_reject(expected, draft)
+  File "tests\test_worker_contract.py", line 2299, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_adjudication_is_bound_to_report_version (tests.test_worker_contract.Submit.test_adjudication_is_bound_to_report_version) (version='new', path='reviews/arch.json')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2564, in test_adjudication_is_bound_to_report_version
+    self._submit_reject("E_SUBMIT_DISPUTED", dict(updated, report_path=path))
+  File "tests\test_worker_contract.py", line 2299, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_adjudication_is_bound_to_report_version (tests.test_worker_contract.Submit.test_adjudication_is_bound_to_report_version) (version='new', path='reviews/./arch.json')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2564, in test_adjudication_is_bound_to_report_version
+    self._submit_reject("E_SUBMIT_DISPUTED", dict(updated, report_path=path))
+  File "tests\test_worker_contract.py", line 2299, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_argue_filename_blocks_p3_until_later_bound_adjudication (tests.test_worker_contract.Submit.test_argue_filename_blocks_p3_until_later_bound_adjudication)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2618, in test_argue_filename_blocks_p3_until_later_bound_adjudication
+    self._submit_reject("E_SUBMIT_DISPUTED", draft)
+  File "tests\test_worker_contract.py", line 2299, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_p2_acceptance_commits_large_rows_in_a_small_event (tests.test_worker_contract.Submit.test_p2_acceptance_commits_large_rows_in_a_small_event)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2640, in test_p2_acceptance_commits_large_rows_in_a_small_event
+    self.assertLessEqual(event_size, MAX_PAYLOAD_BYTES)
+AssertionError: 8028 not less than or equal to 4096
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_p2_oversized_acceptance_event_writes_neither_table_nor_event (tests.test_worker_contract.Submit.test_p2_oversized_acceptance_event_writes_neither_table_nor_event)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2657, in test_p2_oversized_acceptance_event_writes_neither_table_nor_event
+    self._reject(api, "E_PAYLOAD_TOO_LARGE", api.accept_p2, self.root, draft, note_seq=note["seq"],
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_p2_submit_rejects_changed_accepted_owner_and_due (tests.test_worker_contract.Submit.test_p2_submit_rejects_changed_accepted_owner_and_due)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2672, in test_p2_submit_rejects_changed_accepted_owner_and_due
+    self._submit_reject("E_SUBMIT_OPEN_FINDING", draft)
+  File "tests\test_worker_contract.py", line 2299, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 6 tests in 0.900s
+System.Management.Automation.RemoteException
+FAILED (failures=7, errors=1)
+exit=1

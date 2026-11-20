@@ -1,0 +1,38 @@
+{
+  "complete": {
+    "dispatch_id": "D-complete", "limit_s": 120,
+    "requested_at": "2026-11-20T01:00:00Z", "started_at": "2026-11-20T01:25:00Z",
+    "ended_at": "2026-11-20T01:26:30Z", "duration_s": 90
+  },
+  "missing_started": {
+    "dispatch_id": "D-missing-started", "limit_s": 120,
+    "requested_at": "2026-11-20T01:00:00Z", "ended_at": "2026-11-20T01:26:30Z"
+  },
+  "timeout": {
+    "dispatch_id": "D-timeout", "limit_s": 120,
+    "requested_at": "2026-11-20T01:00:00Z", "started_at": "2026-11-20T01:25:00Z",
+    "ended_at": "2026-11-20T01:27:30Z", "duration_s": 150
+  },
+  "retries": [
+    {
+      "dispatch_id": "D-retry-1", "limit_s": 120,
+      "requested_at": "2026-11-20T02:00:00Z", "started_at": "2026-11-20T02:01:00Z",
+      "ended_at": "2026-11-20T02:02:30Z", "duration_s": 90, "remaining_minutes": 0.5
+    },
+    {
+      "dispatch_id": "D-retry-2", "limit_s": 120,
+      "requested_at": "2026-11-20T02:05:00Z", "started_at": "2026-11-20T02:07:00Z",
+      "ended_at": "2026-11-20T02:09:30Z", "duration_s": 150, "remaining_minutes": 0
+    },
+    {
+      "dispatch_id": "D-retry-3", "limit_s": 120,
+      "requested_at": "2026-11-20T02:15:00Z", "started_at": "2026-11-20T02:19:00Z",
+      "ended_at": "2026-11-20T02:20:45Z", "duration_s": 105, "remaining_minutes": 0.25
+    }
+  ],
+  "legacy": {
+    "dispatch_id": "D-legacy-pair", "limit_s": 120,
+    "requested_at": "2026-11-14T03:00:00Z", "ended_at": "2026-11-14T03:04:00Z",
+    "duration_s": 240
+  }
+}

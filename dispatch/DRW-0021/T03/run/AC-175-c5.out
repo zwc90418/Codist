@@ -1,0 +1,7 @@
+$env:PYTHONPATH='src'; $env:PYTHONUTF8='1'; & "$env:LOCALAPPDATA/Programs/Python/Python312/python.exe" -m unittest tests.test_worker_contract.Activation.test_c5
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.105s
+OK
+manual_tick_diff={"at": ["2026-11-20T00:00:00+08:00", "2026-11-20T00:00:01+08:00"], "hash": ["4ead17e5dd63318f91e84b0da08954db206dffebbd55fc6874c9e8024984d24f", "d595226182ff83c3a0cfb113ef81aba9c69712b0a2697f99a319591b22dfc571"]}
+exit=0

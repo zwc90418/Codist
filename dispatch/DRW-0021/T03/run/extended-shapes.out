@@ -1,0 +1,81 @@
+$env:PYTHONPATH='src'; $env:PYTHONUTF8='1'; & "$env:LOCALAPPDATA/Programs/Python/Python312/python.exe" -m unittest tests.activation.require_active.probe tests.test_event_payload_shapes
+..........FEEEE.EEEE...
+======================================================================
+ERROR: test_missing_required_key_code_is_segment_tampered (tests.test_event_payload_shapes.PerTypeShapeTest.test_missing_required_key_code_is_segment_tampered) (event_type='dispatch.deferred')
+W-02 负例要能证明声明的拒绝码，不只证明“抛了异常”。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_event_payload_shapes.py", line 309, in test_missing_required_key_code_is_segment_tampered
+    payload = copy.deepcopy(GOOD[name])
+                            ~~~~^^^^^^
+KeyError: 'dispatch.deferred'
+======================================================================
+ERROR: test_missing_required_key_code_is_segment_tampered (tests.test_event_payload_shapes.PerTypeShapeTest.test_missing_required_key_code_is_segment_tampered) (event_type='dispatch.started')
+W-02 负例要能证明声明的拒绝码，不只证明“抛了异常”。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_event_payload_shapes.py", line 309, in test_missing_required_key_code_is_segment_tampered
+    payload = copy.deepcopy(GOOD[name])
+                            ~~~~^^^^^^
+KeyError: 'dispatch.started'
+======================================================================
+ERROR: test_missing_required_key_is_refused (tests.test_event_payload_shapes.PerTypeShapeTest.test_missing_required_key_is_refused) (event_type='dispatch.deferred')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_event_payload_shapes.py", line 300, in test_missing_required_key_is_refused
+    payload = copy.deepcopy(GOOD[name])
+                            ~~~~^^^^^^
+KeyError: 'dispatch.deferred'
+======================================================================
+ERROR: test_missing_required_key_is_refused (tests.test_event_payload_shapes.PerTypeShapeTest.test_missing_required_key_is_refused) (event_type='dispatch.started')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_event_payload_shapes.py", line 300, in test_missing_required_key_is_refused
+    payload = copy.deepcopy(GOOD[name])
+                            ~~~~^^^^^^
+KeyError: 'dispatch.started'
+======================================================================
+ERROR: test_unknown_key_is_refused (tests.test_event_payload_shapes.PerTypeShapeTest.test_unknown_key_is_refused) (event_type='dispatch.deferred')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_event_payload_shapes.py", line 319, in test_unknown_key_is_refused
+    payload = copy.deepcopy(GOOD[name])
+                            ~~~~^^^^^^
+KeyError: 'dispatch.deferred'
+======================================================================
+ERROR: test_unknown_key_is_refused (tests.test_event_payload_shapes.PerTypeShapeTest.test_unknown_key_is_refused) (event_type='dispatch.started')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_event_payload_shapes.py", line 319, in test_unknown_key_is_refused
+    payload = copy.deepcopy(GOOD[name])
+                            ~~~~^^^^^^
+KeyError: 'dispatch.started'
+======================================================================
+ERROR: test_wrong_type_is_refused (tests.test_event_payload_shapes.PerTypeShapeTest.test_wrong_type_is_refused) (event_type='dispatch.deferred')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_event_payload_shapes.py", line 328, in test_wrong_type_is_refused
+    payload = copy.deepcopy(GOOD[name])
+                            ~~~~^^^^^^
+KeyError: 'dispatch.deferred'
+======================================================================
+ERROR: test_wrong_type_is_refused (tests.test_event_payload_shapes.PerTypeShapeTest.test_wrong_type_is_refused) (event_type='dispatch.started')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_event_payload_shapes.py", line 328, in test_wrong_type_is_refused
+    payload = copy.deepcopy(GOOD[name])
+                            ~~~~^^^^^^
+KeyError: 'dispatch.started'
+======================================================================
+FAIL: test_every_type_has_a_positive_example (tests.test_event_payload_shapes.PerTypeShapeTest.test_every_type_has_a_positive_example)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_event_payload_shapes.py", line 289, in test_every_type_has_a_positive_example
+    self.assertEqual(
+AssertionError: Items in the second set but not the first:
+'dispatch.started'
+'dispatch.deferred' : 事件闭集每一类都必须各有一条正例（规模由常量派生，不抄字面量）
+----------------------------------------------------------------------
+Ran 19 tests in 0.348s
+FAILED (failures=1, errors=8)
+exit=1

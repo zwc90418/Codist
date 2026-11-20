@@ -12,7 +12,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from codist import dispatch, flow_model as fm, note
+from codist import dispatch, flow_model as fm, note, worker_runtime
 from codist.ledger_store import Ledger
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,15 +64,15 @@ class IntegrationChainTest(unittest.TestCase):
         result = dispatch.once(
             self.root, spec=spec,
             runner=lambda _spec, _root: dispatch.RawResult(2, "provider denied"),
-            now=Clock("2026-11-05T00:00:00.000Z", "2026-11-05T00:00:02.000Z"),
+            now=Clock("2026-11-05T00:00:00.000Z", "2026-11-05T00:00:00.000Z", "2026-11-05T00:00:02.000Z"),
         )
         self.assertEqual(result.exit_code, 1)
-        requested, ended = Ledger(self.root).events()
+        requested, started, ended = Ledger(self.root).events()
         self.assertEqual((requested["type"], ended["type"]),
                          (dispatch.REQUESTED, dispatch.ENDED))
         self.assertEqual(ended["payload"]["tier"], 4)
         self.assertEqual(ended["payload"]["blocked_code"], "BLOCK_AUTH_REQUIRED")
-        self.assertEqual(dispatch.pair_duration(requested, ended), 2.0)
+        self.assertEqual(worker_runtime.dispatch_duration(started, ended, anchor=dispatch.STARTED), 2.0)
 
         # T04：worker 写 note 后自己的下一 step 照跑；督导用假时钟 5 秒接手。
         steps: list[str] = []
@@ -91,17 +91,17 @@ class IntegrationChainTest(unittest.TestCase):
         self.assertTrue(handoff.within_5s)
         self.assertEqual(handoff.note_id, "N-INT-0001")
         self.assertTrue((self.root / note.HANDOFF_LOG).is_file())
-        self.assertEqual(len(Ledger(self.root).events()), 2, "note 不写账本，只有派工事件对")
+        self.assertEqual(len(Ledger(self.root).events()), 3, "note 不写账本，只有 requested/started/ended 三事件")
 
     def test_successful_dispatch_pair_and_note_poll_idempotence(self) -> None:
         result = dispatch.once(
             self.root, spec=self.spec(),
             runner=lambda _spec, _root: dispatch.RawResult(0, "done\n"),
-            now=Clock("2026-11-05T00:00:00.000Z", "2026-11-05T00:00:12.500Z"),
+            now=Clock("2026-11-05T00:00:00.000Z", "2026-11-05T00:00:00.000Z", "2026-11-05T00:00:12.500Z"),
         )
         self.assertEqual((result.status, result.duration_s), ("recorded", 12.5))
         events = Ledger(self.root).events()
-        self.assertEqual(len(events), 2)
+        self.assertEqual(len(events), 3)
         self.assertNotIn("duration", json.dumps(events, ensure_ascii=False))
 
         note.post(self.root, note.Note(
@@ -113,3 +113,6 @@ class IntegrationChainTest(unittest.TestCase):
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()
+
+
+

@@ -112,6 +112,7 @@ def prepare_dispatch(
 
 
 _MAP_SOURCE = "worker_config.type_map"
+_EVENTS_SOURCE = "worker_runtime.worker_events"
 _WORKER_SOURCE = "worker/"
 _SKILL_SOURCE = "skills/codist-prd/SKILL.md"
 _SKILL_TYPES = re.compile(r"评审的 type 必须与 worker 类型匹配（([^）]+)）")
@@ -135,10 +136,10 @@ def _skill_types(matches: list[str]) -> set[str]:
     return found
 
 
-def skill_drift(root: str | Path = ".") -> list[tuple[str, str]]:
-    """Compare worker types when the directory or PRD skill declares worker configuration."""
+def skill_drift(root: str | Path, events: Mapping[str, object]) -> list[tuple[str, str]]:
+    """Compare runtime and configured worker types, plus project declarations when present."""
     root = Path(root)
-    sources: dict[str, set[str]] = {_MAP_SOURCE: set(_TYPE_MAP)}
+    sources: dict[str, set[str]] = {_MAP_SOURCE: set(_TYPE_MAP), _EVENTS_SOURCE: set(events)}
     findings: list[tuple[str, str]] = []
     matches: list[str] = []
     try:
@@ -156,9 +157,10 @@ def skill_drift(root: str | Path = ".") -> list[tuple[str, str]]:
             if path.suffix == ".md" and path.is_file()
         }
     except FileNotFoundError:
-        if not matches:
-            return []
-        findings.append((_WORKER_SOURCE, "worker 类型漂移，缺少配置目录"))
+        if matches:
+            findings.append((_WORKER_SOURCE, "worker 类型漂移，缺少配置目录"))
+        else:
+            findings.clear()
     except OSError:
         findings.append((_WORKER_SOURCE, "worker 类型漂移，无法读取配置目录"))
     for name in sorted(set().union(*sources.values())):

@@ -1,0 +1,9 @@
+﻿verified root ledger: drawing.validated seq=251 DRW-0021@2
+<Python 3.12.9> -m codist.dispatch activate --drawing-id DRW-0021 --at 2026-11-20T11:38:42+00:00 --root <ledger-copy>
+stderr=E_FIELD_MISSING: --revision
+exit=2 ledger_unchanged=True
+<Python 3.12.9> -m codist.dispatch activate --drawing-id DRW-0021 --revision 2 --at 2026-11-20T11:38:42+00:00 --root <ledger-copy>
+exit=0
+drawing.activated seq=293 payload={'drawing': {'id': 'DRW-0021', 'rev': 2}}
+root_ledger_unchanged=True
+smoke_exit=0

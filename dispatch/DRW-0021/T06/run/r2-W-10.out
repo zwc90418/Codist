@@ -1,0 +1,7 @@
+py -m unittest tests.test_worker_contract.Regression.test_c1
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.128s
+
+OK
+exit=0

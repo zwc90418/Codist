@@ -1,0 +1,42 @@
+Python 3.12.9 -m unittest tests.test_dispatch_events.DispatchPairTest.test_code_target_with_whitespace_or_case_variants_requires_stage tests.test_worker_contract.Activation.test_mismatched_target_drawing_is_rejected
+FFFF
+======================================================================
+FAIL: test_code_target_with_whitespace_or_case_variants_requires_stage (tests.test_dispatch_events.DispatchPairTest.test_code_target_with_whitespace_or_case_variants_requires_stage) (target='drw-0022/T03')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 113, in test_code_target_with_whitespace_or_case_variants_requires_stage
+    with self.assertRaisesRegex(dispatch.DispatchError, "E_DISPATCH_NO_STAGE"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: DispatchError not raised
+======================================================================
+FAIL: test_code_target_with_whitespace_or_case_variants_requires_stage (tests.test_dispatch_events.DispatchPairTest.test_code_target_with_whitespace_or_case_variants_requires_stage) (target='DrW-0022/T03')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 113, in test_code_target_with_whitespace_or_case_variants_requires_stage
+    with self.assertRaisesRegex(dispatch.DispatchError, "E_DISPATCH_NO_STAGE"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: DispatchError not raised
+======================================================================
+FAIL: test_mismatched_target_drawing_is_rejected (tests.test_worker_contract.Activation.test_mismatched_target_drawing_is_rejected) (target='drw-0022/T03')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1277, in test_mismatched_target_drawing_is_rejected
+    with self.assertRaises(activation.ActivationError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ActivationError not raised
+======================================================================
+FAIL: test_mismatched_target_drawing_is_rejected (tests.test_worker_contract.Activation.test_mismatched_target_drawing_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1284, in test_mismatched_target_drawing_is_rejected
+    self.assertEqual(calls, [])
+AssertionError: Lists differ: ['D-mismatch-4'] != []
+First list contains 1 additional elements.
+First extra element 0:
+'D-mismatch-4'
+- ['D-mismatch-4']
++ []
+----------------------------------------------------------------------
+Ran 2 tests in 0.320s
+FAILED (failures=4)
+Exit code: 1

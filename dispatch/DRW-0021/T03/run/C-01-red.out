@@ -1,0 +1,69 @@
+$env:PYTHONPATH='src'; $env:PYTHONUTF8='1'; & "$env:LOCALAPPDATA/Programs/Python/Python312/python.exe" -m unittest tests.test_worker_contract.Activation
+FEFEEEE
+======================================================================
+ERROR: test_c1 (tests.test_worker_contract.Activation.test_c1) (revision=1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1125, in test_c1
+    spec = self._spec(f"D-inactive-{revision}", revision)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1112, in _spec
+    return self.dispatch.parse_spec(data, self.root)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src\codist\dispatch.py", line 145, in parse_spec
+    _require_keys(data, ("dispatch_id", "kind", "target", "runner", "timeout_s", "prompt"),
+  File "src\codist\dispatch.py", line 132, in _require_keys
+    raise DispatchError("invalid_input", f"{where} 字段不匹配：缺 {missing}，多 {extra}")
+codist.worker_runtime.DispatchError: invalid_input: dispatch spec 字段不匹配：缺 []，多 ['drawing_id', 'drawing_revision']
+======================================================================
+ERROR: test_c2 (tests.test_worker_contract.Activation.test_c2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1139, in test_c2
+    from codist import activation
+ImportError: cannot import name 'activation' from 'codist' (src\codist\__init__.py)
+======================================================================
+ERROR: test_c3 (tests.test_worker_contract.Activation.test_c3)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1155, in test_c3
+    from codist import activation
+ImportError: cannot import name 'activation' from 'codist' (src\codist\__init__.py)
+======================================================================
+ERROR: test_c4 (tests.test_worker_contract.Activation.test_c4)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1172, in test_c4
+    from codist import activation
+ImportError: cannot import name 'activation' from 'codist' (src\codist\__init__.py)
+======================================================================
+ERROR: test_c5 (tests.test_worker_contract.Activation.test_c5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1186, in test_c5
+    from codist import activation
+ImportError: cannot import name 'activation' from 'codist' (src\codist\__init__.py)
+======================================================================
+FAIL: test_c1 (tests.test_worker_contract.Activation.test_c1) (revision=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1126, in test_c1
+    with self.assertRaises(RuntimeError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: RuntimeError not raised
+======================================================================
+FAIL: test_c1 (tests.test_worker_contract.Activation.test_c1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1132, in test_c1
+    self.assertEqual(calls, [])
+AssertionError: Lists differ: ['D-inactive-None'] != []
+First list contains 1 additional elements.
+First extra element 0:
+'D-inactive-None'
+- ['D-inactive-None']
++ []
+----------------------------------------------------------------------
+Ran 5 tests in 0.143s
+FAILED (failures=2, errors=5)
+exit=1

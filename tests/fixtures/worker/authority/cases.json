@@ -1,0 +1,18 @@
+{
+  "requirements": {
+    "allowed": ["coverage.candidate.write", "finding.disputed", "note.recorded", "prd.draft.write", "proposal.raised", "reqdiscuss.append", "review.report.verify", "review.trigger"],
+    "denied": ["arch.draft.write", "code.write", "coverage.final.write", "drawing.draft.write", "prd.registered"]
+  },
+  "arch": {
+    "allowed": ["arch.draft.write", "finding.disputed", "note.recorded", "proposal.raised", "review.report.verify", "review.trigger"],
+    "denied": ["arch.registered", "code.write", "coverage.candidate.write", "drawing.draft.write", "prd.draft.write"]
+  },
+  "management": {
+    "allowed": ["drawing.draft.write", "finding.disputed", "milestones.draft.write", "note.recorded", "proposal.raised", "review.report.verify", "review.trigger"],
+    "denied": ["arch.draft.write", "code.write", "drawing.amended", "milestones.confirmed", "prd.draft.write"]
+  },
+  "code": {
+    "allowed": ["code.write", "finding.disputed", "note.recorded", "proposal.raised", "review.report.verify", "review.trigger"],
+    "denied": ["arch.draft.write", "coverage.candidate.write", "drawing.draft.write", "prd.draft.write", "task.completed"]
+  }
+}

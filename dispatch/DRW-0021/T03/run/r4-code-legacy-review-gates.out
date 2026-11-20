@@ -1,0 +1,7 @@
+<Python 3.12.9> -m unittest tests.test_worker_contract.Channels.test_fresh_code_dispatch_without_stage_is_rejected tests.test_worker_contract.Channels.test_legacy_dispatch_without_worker_type_skips_probe tests.test_m6_review.ReviewGates.test_c8_operator_waiver_clears_closure tests.test_m6_review.ReviewGatesConsumers.test_c1 tests.test_m6_review.ReviewGatesConsumers.test_c4
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.286s
+
+OK
+exit=0

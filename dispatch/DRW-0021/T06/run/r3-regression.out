@@ -1,0 +1,7 @@
+py -m unittest tests.test_worker_contract.Regression
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.579s
+
+OK
+exit=0

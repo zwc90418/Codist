@@ -1,0 +1,13 @@
+﻿py -m unittest tests.test_dispatch_events
+.......................................
+----------------------------------------------------------------------
+Ran 39 tests in 2.668s
+System.Management.Automation.RemoteException
+OK
+EXIT: 0
+py -m unittest tests.test_dispatch_events
+.......................................
+----------------------------------------------------------------------
+Ran 39 tests in 2.513s
+OK
+EXIT: 0

@@ -1,0 +1,86 @@
+{
+  "affected": {
+    "components": [
+      "adapters",
+      "agent-channels",
+      "closure",
+      "submit-gate",
+      "worker-runtime"
+    ],
+    "drawings": [
+      "DRW-0021"
+    ],
+    "milestones": [
+      "M7"
+    ],
+    "modules": [
+      "activation",
+      "channel_probe",
+      "dry_run",
+      "submit",
+      "teaching",
+      "worker_config",
+      "worker_receipt",
+      "worker_runtime"
+    ]
+  },
+  "at": "2026-11-20T23:30:00+08:00",
+  "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "712f2bf96a9eb455885072489ffdd2b43f8f9e0be246541eaba6fde078afd8df",
+        "revision": 24
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": [
+          "DRW-0021"
+        ]
+      },
+      "flags": [
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "87f5c519b07919c593953ddaa67b9910d1bdd89906cc740afae3636ee412178d",
+        "revision": 25
+      },
+      "modules": {
+        "added": [],
+        "relayered": [
+          {
+            "from": {
+              "component": "closure",
+              "layer": "domain"
+            },
+            "id": "teaching",
+            "to": {
+              "component": "closure",
+              "layer": "service"
+            }
+          }
+        ],
+        "removed": []
+      }
+    },
+    "diff_sha256": "1579a3f94bcb1827af0b8052cd61a870a533e06ac5bf38a90435f0f353b35433",
+    "summary": "ARCH rev25：M7 worker runtime 七模块 existing + teaching 归层 service",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 25,
+    "prd_id": "PRD-0001",
+    "prd_rev": 34
+  },
+  "rationale": "DRW-0020 T01-T06 与 DRW-0021 T01-T06 交付七个 worker runtime 模块，planned→existing 并补证据；teaching 按实现从 domain 改为 service；dispatch/ledger_store/submit 登记容量上限；不新增需求、不删模块/组件/ADR",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

@@ -145,7 +145,7 @@ class PayloadCompatTest(unittest.TestCase):
         # 规模由常量派生，但这里的数字是**显式 ratchet**：任何静默增删事件类型都
         # 会让这条断言红。36 = ARCH-0001 rev3 时的闭集；M6/DRW-0016/T03 新增
         # review.waived / grant.recorded / prd.resigned（REQ-110 / REQ-111）后是 39。
-        self.assertEqual(len(EVENT_TYPES), 39)
+        self.assertEqual(len(EVENT_TYPES), 42)
         self.assertIn("arch.registered", EVENT_TYPES)
         self.assertIn("milestones.confirmed", EVENT_TYPES)
         self.assertIn("review.waived", EVENT_TYPES)
@@ -174,3 +174,4 @@ class DrawingVersionTest(unittest.TestCase):
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()
+

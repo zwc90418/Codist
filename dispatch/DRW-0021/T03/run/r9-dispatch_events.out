@@ -1,0 +1,7 @@
+﻿Python 3.12.9 (PYTHONPATH=src, PYTHONUTF8=1) -m unittest tests.test_dispatch_events
+.......................................
+----------------------------------------------------------------------
+Ran 39 tests in 3.018s
+System.Management.Automation.RemoteException
+OK
+exit=0

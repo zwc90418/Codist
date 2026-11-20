@@ -1,0 +1,7 @@
+$env:PYTHONPATH='src'; $env:PYTHONUTF8='1'; & "$env:LOCALAPPDATA/Programs/Python/Python312/python.exe" -m unittest tests.test_worker_contract.Activation.test_c3
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.144s
+OK
+rev1=active rev2_before=E_DRAWING_NOT_ACTIVE rev2_after=active dispatch_exit=0
+exit=0

@@ -1,0 +1,53 @@
+{
+  "channel_probe_sha256": "71ac99edc74bc955cbefd6dda13c0031c913c96b59c09ca23c16d1a3e5efe0be",
+  "priority": {
+    "exit_code": 0,
+    "duration_s": 1.0,
+    "events": [
+      "dispatch.requested",
+      "dispatch.started",
+      "dispatch.ended"
+    ],
+    "started": {
+      "config_digest": "2ca5c331ef67c6f19eff23fcd2553b5c153a05c79d04bc4b0dc0882be010a157",
+      "dispatch_id": "D-CHANNELS",
+      "group_id": "40fd6dccac87874a046006fc15209040896c48fc3cd6bd7820583bb3e24e6744",
+      "prompt_sha256": "e4e41db825fdeef4522d89da36bdf737518d583ddc9d9961f0c1c293f6ed0e43",
+      "runner": {
+        "channel": "local",
+        "effort": "high",
+        "model": "third",
+        "vendor": "offline"
+      }
+    },
+    "requested_config_digest": "2ca5c331ef67c6f19eff23fcd2553b5c153a05c79d04bc4b0dc0882be010a157",
+    "worker_receipt_error": {
+      "code": "E_RECEIPT_CONFIG_MISMATCH",
+      "keys": [
+        "config.config_digest"
+      ]
+    }
+  },
+  "all_failed": {
+    "exit_code": 1,
+    "duration_s": 0.0,
+    "events": [
+      "dispatch.requested",
+      "dispatch.deferred"
+    ],
+    "deferred": {
+      "artifact_kind": "code",
+      "dispatch_id": "D-CHANNELS",
+      "reason": "no_channel",
+      "stage": "build",
+      "tried_groups": [
+        "fb8dac7e5ca628b4782f199616341e3d6e1b2a9c098ef6f1b043fddf48b8b0fa",
+        "8138db2d782934c7d52eeda771a413a2853220f520ee414f430692a415269eb6",
+        "40fd6dccac87874a046006fc15209040896c48fc3cd6bd7820583bb3e24e6744",
+        "f4eea5568fbdc0790c10f32010546c62674517fc6d95ec1d961d1fe17e45b1f3"
+      ],
+      "worker_type": "code"
+    },
+    "deferred_at": "2026-11-20T00:02:00.000Z"
+  }
+}

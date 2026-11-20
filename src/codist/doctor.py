@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import importlib
+import importlib.util
 import io
 import json
 import os
@@ -32,12 +33,13 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from .dsh_bridge import _credential_state_text
-from . import host_selfcheck, worker_config
+from . import arch_snapshot, host_selfcheck, worker_config, worker_runtime
 
 MISSING_CODE = "E_DOCTOR_MISSING"
 MIN_PYTHON = (3, 12)
 REPO_PARTS = ("src", "prd", "drawings", "ledger", "docs")
 SUMMARY_KEYS = ("interpreter", "package", "repository", "credentials", "host")
+WORKER_MODULES = ("channel_probe", "submit", "activation", "dry_run", "teaching")
 
 # --------------------------------------------------------------------------- #
 # 规则块（REQ-29）：四种候选文件、四态判定、按标记替换
@@ -449,6 +451,7 @@ class SkillReport:
     entries: list[SkillEntry]
     findings: list[dict[str, str]]
     references: int
+    worker_modules: tuple[str, ...] = ()
 
 
 def _read_skill(path: Path) -> str:
@@ -719,8 +722,43 @@ def _contract_offenders(text: str) -> list[str]:
     return offenders
 
 
+def _check_worker_modules(root: Path, findings: list[dict[str, str]]) -> tuple[str, ...]:
+    source_dir = Path("src/codist")
+    has_source_tree = (root / source_dir).is_dir()
+    arch_id = "ARCH-0001"
+    arch_path = arch_snapshot.ARCH_DIR / f"{arch_id}.md"
+    arch_modules: set[str] | None = None
+    if (root / arch_path).exists():
+        block = arch_snapshot.read_working_block(root, arch_id)
+        rows = block.get("modules") if block is not None else None
+        arch_modules = {
+            row["id"] for row in rows if isinstance(row, dict) and isinstance(row.get("id"), str)
+        } if isinstance(rows, list) else set()
+    elif has_source_tree:
+        findings.append({
+            "code": MISSING_CODE,
+            "path": arch_path.as_posix(),
+            "message": f"缺少 {arch_id}，无法核对 {len(WORKER_MODULES)} 个 worker 模块的登记",
+        })
+
+    wired = []
+    for name in WORKER_MODULES:
+        module_path = source_dir / f"{name}.py"
+        if has_source_tree and not (root / module_path).is_file():
+            detail = f"缺少 worker 模块 {name} 的源文件"
+        elif not has_source_tree and importlib.util.find_spec(f"codist.{name}") is None:
+            detail = f"worker 模块 {name} 不可导入"
+        elif arch_modules is not None and name not in arch_modules:
+            detail = f"worker 模块 {name} 未在 {arch_id} modules 登记"
+        else:
+            wired.append(name)
+            continue
+        findings.append({"code": MISSING_CODE, "path": module_path.as_posix(), "message": detail})
+    return tuple(wired)
+
+
 def check_skills(root: str | Path = ".") -> SkillReport:
-    """五片 + 路由齐全、行数、无契约正文、一次一片，再逐条核对引用的命令。"""
+    """检查技能切片、命令引用、worker 类型与模块接线。"""
     entries = skills_inventory(root)
     findings: list[dict[str, str]] = []
     for entry in entries:
@@ -775,9 +813,10 @@ def check_skills(root: str | Path = ".") -> SkillReport:
                 })
     findings.extend(
         {"code": MISSING_CODE, "path": path, "message": detail}
-        for path, detail in worker_config.skill_drift(root)
+        for path, detail in worker_config.skill_drift(root, worker_runtime.worker_events)
     )
-    return SkillReport(entries, findings, references)
+    worker_modules = _check_worker_modules(Path(root), findings)
+    return SkillReport(entries, findings, references, worker_modules)
 
 
 # --------------------------------------------------------------------------- #
@@ -950,6 +989,7 @@ def _skills_command(root: Path) -> int:
         print(f"  {entry.kind:6} {entry.name:20} {state:>6}（上限 {limit}）  {entry.title}")
     print(f"一次只加载一片：加载两片以上视为阶段判断错误。")
     print(f"命令核对：{report.references} 条 {{python}} -m codist.* 引用全部被工具支持。")
+    print(f"worker 模块：{' '.join(report.worker_modules)}")
     return 0
 
 

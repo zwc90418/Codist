@@ -67,6 +67,10 @@ class LifecycleTest(unittest.TestCase):
             root = Path(tmp)
             register(root, BLOCK)
             drawing.close_drawing(BLOCK, root, reason="完成", capability_ref="op@1#x")
+            (root / "worker").mkdir()
+            (root / "worker" / "code.json").write_text(
+                '{"channels": [{"vendor": "fixture", "model": "fixture", '
+                '"effort": "high", "channel": "local"}]}\n', encoding="utf-8")
             spec = dispatch.DispatchSpec(
                 dispatch_id="D-1",
                 kind="worker",
@@ -75,6 +79,9 @@ class LifecycleTest(unittest.TestCase):
                 timeout_s=60,
                 prompt_path="dispatch/A1-DRW-0004/prompt.md",
                 prompt_sha256="0" * 64,
+                worker_type="code",
+                artifact_kind="code",
+                stage="build",
             )
             called: list[int] = []
 
@@ -83,7 +90,7 @@ class LifecycleTest(unittest.TestCase):
                 return dispatch.RawResult(0, "")
 
             with self.assertRaises(dispatch.DispatchError) as caught:
-                dispatch.once(root, spec=spec, runner=runner)
+                dispatch.once(root, spec=spec, expected_stage="build", runner=runner)
             self.assertIn("E_SCOPE_FROZEN", str(caught.exception))
             self.assertEqual(called, [], "收口后 runner 不得执行")
             types = [event["type"] for event in Ledger(root).verified_events()]
@@ -114,3 +121,4 @@ class LifecycleTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

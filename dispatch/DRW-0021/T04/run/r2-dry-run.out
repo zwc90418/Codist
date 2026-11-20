@@ -1,0 +1,34 @@
+﻿py -m unittest tests.test_worker_contract.DryRun
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 1.086s
+System.Management.Automation.RemoteException
+OK
+real_root_hashes_unchanged=True scratch_removed=True E_DRY_RUN_WROTE_REPO: changed: arch/runner-write.txt, drawings/runner-write.txt, ledger/runner-write.txt, prd/runner-write.txt, prompts/runner-write.txt, reviews/runner-write.txt, src/runner-write.txt, tests/runner-write.txt, worker/runner-write.txt
+drawing_hash: 607ac62fdb6b160c8985b58b72ffe3a766fbf1dffe761aedc2e583640d574d13
+at: 2026-11-19T00:00:00+08:00
+review: not_applicable
+changed=['dispatch/DRW-9910/dry-run.md']
+# DRW-9910 rev1 dry run
+
+drawing_id: DRW-9910
+revision: 1
+drawing_hash: 607ac62fdb6b160c8985b58b72ffe3a766fbf1dffe761aedc2e583640d574d13
+at: 2026-11-19T00:00:00+08:00
+review: not_applicable
+
+## task_boundaries
+
+- {"depends_on": [], "task_id": "T01", "title": "dry-run task"}
+- {"depends_on": ["T01"], "task_id": "T02", "title": "second dry-run task"}
+
+## criteria_map
+
+- {"ac_refs": ["AC-169"], "expected": [], "task_id": "T01"}
+- {"ac_refs": ["AC-169"], "expected": [], "task_id": "T02"}
+
+## gaps
+
+1. T01 has no declared evidence
+
+exit_code=0

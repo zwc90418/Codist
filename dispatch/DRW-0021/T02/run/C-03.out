@@ -1,0 +1,210 @@
+$env:PYTHONPATH='src'; & "$env:LOCALAPPDATA/Programs/Python/Python312/python.exe" -m unittest tests.test_worker_contract.Submit
+exit: 1
+expect_exit=1
+FFFFFFFFFFFFFFFF
+======================================================================
+FAIL: test_c1 (tests.test_worker_contract.Submit.test_c1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2141, in test_c1
+    self._submit_reject("E_SUBMIT_NO_REVIEW", self._submission())
+  File "tests\test_worker_contract.py", line 2137, in _submit_reject
+    api = self._api(f"submit must refuse with {code}")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : submit must refuse with E_SUBMIT_NO_REVIEW
+
+======================================================================
+FAIL: test_c10 (tests.test_worker_contract.Submit.test_c10) (field='owner')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2212, in test_c10
+    self._submit_reject("E_FIELD_MISSING", dict(draft, p2_requests=[incomplete]))
+  File "tests\test_worker_contract.py", line 2137, in _submit_reject
+    api = self._api(f"submit must refuse with {code}")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : submit must refuse with E_FIELD_MISSING
+
+======================================================================
+FAIL: test_c10 (tests.test_worker_contract.Submit.test_c10) (field='due')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2212, in test_c10
+    self._submit_reject("E_FIELD_MISSING", dict(draft, p2_requests=[incomplete]))
+  File "tests\test_worker_contract.py", line 2137, in _submit_reject
+    api = self._api(f"submit must refuse with {code}")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : submit must refuse with E_FIELD_MISSING
+
+======================================================================
+FAIL: test_c10 (tests.test_worker_contract.Submit.test_c10)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2213, in test_c10
+    self._submit_reject("E_FIELD_OUT_OF_RANGE", dict(draft, p2_requests=[dict(request, id="absent")]))
+  File "tests\test_worker_contract.py", line 2137, in _submit_reject
+    api = self._api(f"submit must refuse with {code}")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : submit must refuse with E_FIELD_OUT_OF_RANGE
+
+======================================================================
+FAIL: test_c11 (tests.test_worker_contract.Submit.test_c11)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2217, in test_c11
+    api = self._api("a handoff without supervisor acceptance must be refused")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : a handoff without supervisor acceptance must be refused
+
+======================================================================
+FAIL: test_c2 (tests.test_worker_contract.Submit.test_c2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2145, in test_c2
+    self._submit_reject("E_SUBMIT_OPEN_FINDING", draft)
+  File "tests\test_worker_contract.py", line 2137, in _submit_reject
+    api = self._api(f"submit must refuse with {code}")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : submit must refuse with E_SUBMIT_OPEN_FINDING
+
+======================================================================
+FAIL: test_c3 (tests.test_worker_contract.Submit.test_c3)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2148, in test_c3
+    api = self._api("discussion must be exempt from review")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : discussion must be exempt from review
+
+======================================================================
+FAIL: test_c4 (tests.test_worker_contract.Submit.test_c4)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2156, in test_c4
+    self._submit_reject("E_SUBMIT_DISPUTED", draft)
+  File "tests\test_worker_contract.py", line 2137, in _submit_reject
+    api = self._api(f"submit must refuse with {code}")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : submit must refuse with E_SUBMIT_DISPUTED
+
+======================================================================
+FAIL: test_c5 (tests.test_worker_contract.Submit.test_c5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2164, in test_c5
+    self._submit_reject("E_CAPABILITY", dict(draft, waiver=waiver), unchanged=False)
+  File "tests\test_worker_contract.py", line 2137, in _submit_reject
+    api = self._api(f"submit must refuse with {code}")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : submit must refuse with E_CAPABILITY
+
+======================================================================
+FAIL: test_c6 (tests.test_worker_contract.Submit.test_c6)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2174, in test_c6
+    self._submit_reject("E_REVIEW_RECORD_STALE", self._submission(report=report))
+  File "tests\test_worker_contract.py", line 2137, in _submit_reject
+    api = self._api(f"submit must refuse with {code}")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : submit must refuse with E_REVIEW_RECORD_STALE
+
+======================================================================
+FAIL: test_c7 (tests.test_worker_contract.Submit.test_c7)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2178, in test_c7
+    self._submit_reject("E_SUBMIT_OPEN_FINDING", draft)
+  File "tests\test_worker_contract.py", line 2137, in _submit_reject
+    api = self._api(f"submit must refuse with {code}")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : submit must refuse with E_SUBMIT_OPEN_FINDING
+
+======================================================================
+FAIL: test_c8 (tests.test_worker_contract.Submit.test_c8)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2185, in test_c8
+    self._submit_reject("E_SUBMIT_OPEN_FINDING", draft)
+  File "tests\test_worker_contract.py", line 2137, in _submit_reject
+    api = self._api(f"submit must refuse with {code}")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : submit must refuse with E_SUBMIT_OPEN_FINDING
+
+======================================================================
+FAIL: test_c9 (tests.test_worker_contract.Submit.test_c9)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2193, in test_c9
+    api = self._api("supervisor acceptance must release a complete P2 handoff")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : supervisor acceptance must release a complete P2 handoff
+
+======================================================================
+FAIL: test_missing_receipt (tests.test_worker_contract.Submit.test_missing_receipt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2231, in test_missing_receipt
+    self._submit_reject("E_FIELD_MISSING", draft)
+  File "tests\test_worker_contract.py", line 2137, in _submit_reject
+    api = self._api(f"submit must refuse with {code}")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : submit must refuse with E_FIELD_MISSING
+
+======================================================================
+FAIL: test_requested_config_mismatch (tests.test_worker_contract.Submit.test_requested_config_mismatch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2235, in test_requested_config_mismatch
+    self._submit_reject("E_RECEIPT_CONFIG_MISMATCH", draft)
+  File "tests\test_worker_contract.py", line 2137, in _submit_reject
+    api = self._api(f"submit must refuse with {code}")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : submit must refuse with E_RECEIPT_CONFIG_MISMATCH
+
+======================================================================
+FAIL: test_review_type_mismatch (tests.test_worker_contract.Submit.test_review_type_mismatch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2226, in test_review_type_mismatch
+    self._submit_reject("E_WORKER_KIND_MISMATCH", self._submission(report=self._report("arch")))
+  File "tests\test_worker_contract.py", line 2137, in _submit_reject
+    api = self._api(f"submit must refuse with {code}")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : submit must refuse with E_WORKER_KIND_MISMATCH
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.469s
+
+FAILED (failures=16)

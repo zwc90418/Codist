@@ -1,0 +1,7 @@
+py -m unittest tests.test_event_payload_shapes tests.test_worker_contract.Docs tests.test_worker_contract.Types tests.test_skills_inventory
+...........................................................................................
+----------------------------------------------------------------------
+Ran 91 tests in 1.328s
+
+OK
+exit=0

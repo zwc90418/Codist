@@ -1,0 +1,8 @@
+{
+  "channels": [
+    {"vendor": "offline", "model": "fourth", "effort": "low", "channel": "local", "priority": 40},
+    {"vendor": "offline", "model": "second", "effort": "medium", "channel": "dsh", "priority": 20},
+    {"vendor": "offline", "model": "first", "effort": "medium", "channel": "codex", "priority": 10},
+    {"vendor": "offline", "model": "third", "effort": "high", "channel": "local", "priority": 30}
+  ]
+}

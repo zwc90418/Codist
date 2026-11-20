@@ -97,6 +97,7 @@ SHAPES: dict[str, Shape] = {
         ),
         optional=_optional(reason=str, scope_change=dict, milestone=str),
     ),
+    "drawing.activated": Shape(required=_requires(drawing=dict)),
     "drawing.rejected": Shape(
         # 校验器拒绝一份图纸时写：身份 + 理由 + 命中项；drawing_hash 可能还没算出来。
         required=_requires(drawing_id=str, revision=int, reason=str),
@@ -206,7 +207,7 @@ SHAPES: dict[str, Shape] = {
     ),
     "finding.adjudicated": Shape(
         required=_requires(fid=str, verdict=str, reason=str),
-        optional=_optional(review_id=str, adjudicator=str),
+        optional=_optional(review_id=str, adjudicator=str, report_sha256=str),
     ),
     # ---------------------------------------------------------------- 派工
     "dispatch.requested": Shape(
@@ -228,6 +229,14 @@ SHAPES: dict[str, Shape] = {
             config_digest=str,
         ),
     ),
+    "dispatch.started": Shape(
+        required=_requires(dispatch_id=str, prompt_sha256=str),
+        optional=_optional(group_id=str, config_digest=str, runner=dict),
+    ),
+    "dispatch.deferred": Shape(
+        required=_requires(dispatch_id=str, worker_type=str, artifact_kind=str, stage=str,
+                           tried_groups=list, reason=str),
+    ),
     "dispatch.ended": Shape(
         # 超时/崩溃时这些键确实为 null（``dispatch.ended_payload``）。
         required=_requires(
@@ -239,6 +248,7 @@ SHAPES: dict[str, Shape] = {
             tier=(int, _NONE),
             blocked_code=(str, _NONE),
         ),
+        optional=_optional(review=str, receipt=str),
     ),
     # ---------------------------------------------------------------- 申请与报告
     "proposal.raised": Shape(
@@ -363,6 +373,9 @@ def _matches(value: Any, expected: FieldType) -> bool:
     return any(type(value) is choice for choice in choices)
 
 
+DISPATCH_OUTCOMES = frozenset({"returned", "timeout", "error"})
+
+
 def violations(event_type: str, payload: Any) -> list[str]:
     """返回 payload 违反形状表的所有原因；空列表表示形状通过。
 
@@ -378,7 +391,8 @@ def violations(event_type: str, payload: Any) -> list[str]:
     required, optional = shape.required, shape.optional
     missing = sorted(set(required) - set(payload))
     if missing:
-        problems.append(f"缺必填键 {missing}")
+        diagnostic = "E_FIELD_MISSING: " if event_type == "dispatch.ended" and "outcome" in missing else ""
+        problems.append(f"{diagnostic}缺必填键 {missing}")
     unknown = sorted(set(payload) - set(required) - set(optional))
     if unknown:
         problems.append(f"出现未登记键 {unknown}")
@@ -393,6 +407,14 @@ def violations(event_type: str, payload: Any) -> list[str]:
             if (set(worker_md) != {"sha256"} or type(worker_md["sha256"]) is not str
                     or re.fullmatch(r"[0-9a-fA-F]{64}", worker_md["sha256"]) is None):
                 problems.append("worker_md 必须是 {sha256: 64 位十六进制字符串} 或 null")
+        elif event_type == "dispatch.started" and key == "prompt_sha256":
+            if re.fullmatch(r"[0-9a-f]{64}", payload[key]) is None:
+                problems.append("prompt_sha256 必须是 64 位小写十六进制字符串")
+        elif event_type == "dispatch.deferred" and key == "tried_groups":
+            if any(type(group) is not str or not group.strip() for group in payload[key]):
+                problems.append("tried_groups 必须是非空字符串组成的列表")
+        elif event_type == "dispatch.ended" and key == "outcome" and payload[key] not in DISPATCH_OUTCOMES:
+            problems.append("E_FIELD_OUT_OF_RANGE: outcome 必须是 returned、timeout 或 error")
     return problems
 
 

@@ -1,0 +1,440 @@
+﻿Python 3.12.9 -u -m unittest tests.test_worker_contract.Lifecycle
+artifact.sha256 before=c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842 after=fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2
+review_id=code:D-submit-build first_seq=7 retry_seq=7 ledger_delta=1
+request.seq=4 artifact.A={'path': 'draft.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'} retry.ledger_delta=0
+request.seq=4 artifact.B={'path': 'replacement.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'}
+request.seq=4 artifact.B={'path': 'draft.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}
+request.seq=4 artifact.B={'path': 'replacement.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}
+............
+----------------------------------------------------------------------
+Ran 12 tests in 1.713s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit
+paths=('reviews/arch.json', 'reviews/./arch.json') old_at=2026-11-20T02:00:00+00:00 new_at=2026-11-20T03:30:00+01:00 old_sha256=b0378d6934b6dd6d2bb2ce90288fc7fdc63cca0d5572853f17c85178f7c77e5b new_sha256=aaad8c5a616c6aa82d121dedce2844d5baee996671d09f8e389bf7b4fc2321f5
+fresh_adjudication_at=2026-11-20T01:45:00-01:00
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.resolved event.review_id=reviews/other.json verdict=None expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/other.json verdict=resolved expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=upheld expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=accepted expected=submitted
+legacy handoff=14206e2b575d6be0d877ffcd5078f7d59b7feb4a92f980ea8fad3d34c6c6969b r2 handoff=b40b73b0a6e11b6dfc61d354c9aa85acd5cdc5ed00b946735c30dd6cb7185850 report_sha256=c5600adc8d3136ea8bc756c2a03468f38263136e7ba406de64814c3068488042 finding_sha256=4ca78ca6be11684c8f47f7c37efa32734577f7ffc44ac81af8803f4cfa71e889
+reviews/P2-DEBT.json before=f4ac6d5096f9417e8346cbdddc3c528e934ee7b8ee7132c43a85c1640fe87957 items=[] note.seq=4
+reviews/P2-DEBT.json after=374e445709acb980f8cc231165b31c6043b3e2fe5d4c4c11bd4243392f3906ff row={"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"} acceptance.seq=5
+rows_a=[{"artifact":"draft.txt","due":"2026-12-20","id":"P2-submit-fixture","owner":"fixture-supervisor","severity":"p2","status":"open","summary":"Follow up on fixture documentation"}] rows_b=[{"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}] acceptance_seq=5 reason=[{"artifact":"draft.txt","due":"2026-12-20","id":"P2-submit-fixture","owner":"fixture-supervisor","severity":"p2","status":"open","summary":"Follow up on fixture documentation"}]
+damaged_items=[]
+restored_items=[{"artifact": "draft.txt", "due": "2026-12-20", "id": "P2-submit-fixture", "owner": "fixture-supervisor", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}] ledger_delta=0
+damaged_items=[{"artifact": "draft.txt", "id": "P2-submit-fixture", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}]
+restored_items=[{"artifact": "draft.txt", "due": "2026-12-20", "id": "P2-submit-fixture", "owner": "fixture-supervisor", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}] ledger_delta=0
+severity=p1 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p2 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_FIELD_MISSING
+...............................
+----------------------------------------------------------------------
+Ran 31 tests in 3.627s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Final r5 verification
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Lifecycle
+artifact.sha256 before=c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842 after=fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2
+review_id=code:D-submit-build first_seq=7 retry_seq=7 ledger_delta=1
+request.seq=4 artifact.A={'path': 'draft.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'} retry.ledger_delta=0
+request.seq=4 artifact.B={'path': 'replacement.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'}
+request.seq=4 artifact.B={'path': 'draft.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}
+request.seq=4 artifact.B={'path': 'replacement.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}
+............
+----------------------------------------------------------------------
+Ran 12 tests in 1.174s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit
+paths=('reviews/arch.json', 'reviews/./arch.json') old_at=2026-11-20T02:00:00+00:00 new_at=2026-11-20T03:30:00+01:00 old_sha256=b0378d6934b6dd6d2bb2ce90288fc7fdc63cca0d5572853f17c85178f7c77e5b new_sha256=aaad8c5a616c6aa82d121dedce2844d5baee996671d09f8e389bf7b4fc2321f5
+fresh_adjudication_at=2026-11-20T01:45:00-01:00
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.resolved event.review_id=reviews/other.json verdict=None expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/other.json verdict=resolved expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=upheld expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=accepted expected=submitted
+legacy handoff=14206e2b575d6be0d877ffcd5078f7d59b7feb4a92f980ea8fad3d34c6c6969b r2 handoff=b40b73b0a6e11b6dfc61d354c9aa85acd5cdc5ed00b946735c30dd6cb7185850 report_sha256=c5600adc8d3136ea8bc756c2a03468f38263136e7ba406de64814c3068488042 finding_sha256=4ca78ca6be11684c8f47f7c37efa32734577f7ffc44ac81af8803f4cfa71e889
+reviews/P2-DEBT.json before=f4ac6d5096f9417e8346cbdddc3c528e934ee7b8ee7132c43a85c1640fe87957 items=[] note.seq=4
+reviews/P2-DEBT.json after=374e445709acb980f8cc231165b31c6043b3e2fe5d4c4c11bd4243392f3906ff row={"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"} acceptance.seq=5
+rows_a=[{"artifact":"draft.txt","due":"2026-12-20","id":"P2-submit-fixture","owner":"fixture-supervisor","severity":"p2","status":"open","summary":"Follow up on fixture documentation"}] rows_b=[{"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}] acceptance_seq=5 reason=[{"artifact":"draft.txt","due":"2026-12-20","id":"P2-submit-fixture","owner":"fixture-supervisor","severity":"p2","status":"open","summary":"Follow up on fixture documentation"}]
+damaged_items=[]
+restored_items=[{"artifact": "draft.txt", "due": "2026-12-20", "id": "P2-submit-fixture", "owner": "fixture-supervisor", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}] ledger_delta=0
+damaged_items=[{"artifact": "draft.txt", "id": "P2-submit-fixture", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}]
+restored_items=[{"artifact": "draft.txt", "due": "2026-12-20", "id": "P2-submit-fixture", "owner": "fixture-supervisor", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}] ledger_delta=0
+severity=p0 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p0 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p2 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_FIELD_MISSING
+.....................FF..........
+======================================================================
+FAIL: test_p2_debt_waiver_exempts_only_matching_finding_until_expiry (tests.test_worker_contract.Submit.test_p2_debt_waiver_exempts_only_matching_finding_until_expiry) (waiver={'expires_at': '2026-12-31T00:00:00+00:00'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2733, in test_p2_debt_waiver_exempts_only_matching_finding_until_expiry
+    self._reject(api, "E_SUBMIT_OPEN_FINDING", api.submit_gate, self.root, draft,
+  File "tests\test_worker_contract.py", line 2056, in _reject
+    self.assertEqual(caught.exception.code, code)
+AssertionError: 'E_REVIEW_RECORD_STALE' != 'E_SUBMIT_OPEN_FINDING'
+- E_REVIEW_RECORD_STALE
++ E_SUBMIT_OPEN_FINDING
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_p2_debt_waiver_exempts_only_matching_finding_until_expiry (tests.test_worker_contract.Submit.test_p2_debt_waiver_exempts_only_matching_finding_until_expiry) (waiver={'authorization': 'not-an-operator', 'expires_at': '2026-12-31T00:00:00+00:00'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2733, in test_p2_debt_waiver_exempts_only_matching_finding_until_expiry
+    self._reject(api, "E_SUBMIT_OPEN_FINDING", api.submit_gate, self.root, draft,
+  File "tests\test_worker_contract.py", line 2056, in _reject
+    self.assertEqual(caught.exception.code, code)
+AssertionError: 'E_REVIEW_RECORD_STALE' != 'E_SUBMIT_OPEN_FINDING'
+- E_REVIEW_RECORD_STALE
++ E_SUBMIT_OPEN_FINDING
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 32 tests in 2.756s
+System.Management.Automation.RemoteException
+FAILED (failures=2)
+exit=1
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Lifecycle.test_c1
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.060s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Lifecycle.test_c2
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.095s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Lifecycle.test_c3
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.088s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Lifecycle.test_c4
+artifact.sha256 before=c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842 after=fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.135s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Lifecycle.test_c5
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.143s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Lifecycle.test_c6
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.136s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Lifecycle.test_c7
+review_id=code:D-submit-build first_seq=7 retry_seq=7 ledger_delta=1
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.124s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c1
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.086s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c2
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.102s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c3
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.059s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c4
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.100s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c5
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.107s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c6
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.091s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c7
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.138s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c8
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.078s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c9
+legacy handoff=14206e2b575d6be0d877ffcd5078f7d59b7feb4a92f980ea8fad3d34c6c6969b r2 handoff=b40b73b0a6e11b6dfc61d354c9aa85acd5cdc5ed00b946735c30dd6cb7185850 report_sha256=c5600adc8d3136ea8bc756c2a03468f38263136e7ba406de64814c3068488042 finding_sha256=4ca78ca6be11684c8f47f7c37efa32734577f7ffc44ac81af8803f4cfa71e889
+reviews/P2-DEBT.json before=f4ac6d5096f9417e8346cbdddc3c528e934ee7b8ee7132c43a85c1640fe87957 items=[] note.seq=4
+reviews/P2-DEBT.json after=374e445709acb980f8cc231165b31c6043b3e2fe5d4c4c11bd4243392f3906ff row={"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"} acceptance.seq=5
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.157s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c10
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.060s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c11
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.100s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Final r5 verification after fixture order fix
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Lifecycle
+artifact.sha256 before=c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842 after=fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2
+review_id=code:D-submit-build first_seq=7 retry_seq=7 ledger_delta=1
+request.seq=4 artifact.A={'path': 'draft.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'} retry.ledger_delta=0
+request.seq=4 artifact.B={'path': 'replacement.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'}
+request.seq=4 artifact.B={'path': 'draft.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}
+request.seq=4 artifact.B={'path': 'replacement.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}
+............
+----------------------------------------------------------------------
+Ran 12 tests in 1.191s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit
+paths=('reviews/arch.json', 'reviews/./arch.json') old_at=2026-11-20T02:00:00+00:00 new_at=2026-11-20T03:30:00+01:00 old_sha256=b0378d6934b6dd6d2bb2ce90288fc7fdc63cca0d5572853f17c85178f7c77e5b new_sha256=aaad8c5a616c6aa82d121dedce2844d5baee996671d09f8e389bf7b4fc2321f5
+fresh_adjudication_at=2026-11-20T01:45:00-01:00
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.resolved event.review_id=reviews/other.json verdict=None expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/other.json verdict=resolved expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=upheld expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=accepted expected=submitted
+legacy handoff=14206e2b575d6be0d877ffcd5078f7d59b7feb4a92f980ea8fad3d34c6c6969b r2 handoff=b40b73b0a6e11b6dfc61d354c9aa85acd5cdc5ed00b946735c30dd6cb7185850 report_sha256=c5600adc8d3136ea8bc756c2a03468f38263136e7ba406de64814c3068488042 finding_sha256=4ca78ca6be11684c8f47f7c37efa32734577f7ffc44ac81af8803f4cfa71e889
+reviews/P2-DEBT.json before=f4ac6d5096f9417e8346cbdddc3c528e934ee7b8ee7132c43a85c1640fe87957 items=[] note.seq=4
+reviews/P2-DEBT.json after=374e445709acb980f8cc231165b31c6043b3e2fe5d4c4c11bd4243392f3906ff row={"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"} acceptance.seq=5
+rows_a=[{"artifact":"draft.txt","due":"2026-12-20","id":"P2-submit-fixture","owner":"fixture-supervisor","severity":"p2","status":"open","summary":"Follow up on fixture documentation"}] rows_b=[{"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}] acceptance_seq=5 reason=[{"artifact":"draft.txt","due":"2026-12-20","id":"P2-submit-fixture","owner":"fixture-supervisor","severity":"p2","status":"open","summary":"Follow up on fixture documentation"}]
+damaged_items=[]
+restored_items=[{"artifact": "draft.txt", "due": "2026-12-20", "id": "P2-submit-fixture", "owner": "fixture-supervisor", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}] ledger_delta=0
+damaged_items=[{"artifact": "draft.txt", "id": "P2-submit-fixture", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}]
+restored_items=[{"artifact": "draft.txt", "due": "2026-12-20", "id": "P2-submit-fixture", "owner": "fixture-supervisor", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}] ledger_delta=0
+severity=p0 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p0 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p2 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_FIELD_MISSING
+................................
+----------------------------------------------------------------------
+Ran 32 tests in 2.591s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Lifecycle.test_c1
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.061s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Lifecycle.test_c2
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.135s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Lifecycle.test_c3
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.092s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Lifecycle.test_c4
+artifact.sha256 before=c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842 after=fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.114s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Lifecycle.test_c5
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.123s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Lifecycle.test_c6
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.141s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Lifecycle.test_c7
+review_id=code:D-submit-build first_seq=7 retry_seq=7 ledger_delta=1
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.142s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c1
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.088s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c2
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.111s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c3
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.064s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c4
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.106s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c5
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.125s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c6
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.095s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c7
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.100s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c8
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.109s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c9
+legacy handoff=14206e2b575d6be0d877ffcd5078f7d59b7feb4a92f980ea8fad3d34c6c6969b r2 handoff=b40b73b0a6e11b6dfc61d354c9aa85acd5cdc5ed00b946735c30dd6cb7185850 report_sha256=c5600adc8d3136ea8bc756c2a03468f38263136e7ba406de64814c3068488042 finding_sha256=4ca78ca6be11684c8f47f7c37efa32734577f7ffc44ac81af8803f4cfa71e889
+reviews/P2-DEBT.json before=f4ac6d5096f9417e8346cbdddc3c528e934ee7b8ee7132c43a85c1640fe87957 items=[] note.seq=4
+reviews/P2-DEBT.json after=374e445709acb980f8cc231165b31c6043b3e2fe5d4c4c11bd4243392f3906ff row={"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"} acceptance.seq=5
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.132s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c10
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.075s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_c11
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.104s
+System.Management.Automation.RemoteException
+OK
+exit=0

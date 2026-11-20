@@ -213,6 +213,10 @@ class WiringTest(unittest.TestCase):
         support.append_arch(root, support.arch_block(revision=4))
         support.write_impact(root, level=level, arch_rev=4, affected=affected)
         (root / "prompt.md").write_text("prompt\n", encoding="utf-8")
+        (root / "worker").mkdir()
+        (root / "worker" / "code.json").write_text(
+            '{"channels": [{"vendor": "offline", "model": "fake", '
+            '"effort": "high", "channel": "local"}]}\n', encoding="utf-8")
         return root
 
     def root_with_major(self) -> Path:
@@ -230,6 +234,9 @@ class WiringTest(unittest.TestCase):
             "timeout_s": 30,
             "prompt": {"path": "prompt.md"},
             "command": ["{python}", "-c", "print('ok')"],
+            "worker_type": "code",
+            "artifact_kind": "code",
+            "stage": "build",
         }, root)
 
     def test_dispatch_request_is_blocked(self) -> None:
@@ -238,7 +245,7 @@ class WiringTest(unittest.TestCase):
 
         root = self.root_with_major()
         with self.assertRaises(dispatch.DispatchError) as caught:
-            dispatch.once(root, spec=self.spec(root),
+            dispatch.once(root, expected_stage="build", spec=self.spec(root),
                           runner=lambda _spec, _root: dispatch.RawResult(0, ""))
         self.assertIn("E_IMPACT_HOLD", caught.exception.detail)
         self.assertEqual(
@@ -262,7 +269,7 @@ class WiringTest(unittest.TestCase):
                                               "layer": "domain"}], "layers": []},
             }) + "\n```\n", encoding="utf-8")
         with self.assertRaises(dispatch.DispatchError) as caught:
-            dispatch.once(root, spec=self.spec(root, "DRW-0009/T01"),
+            dispatch.once(root, expected_stage="build", spec=self.spec(root, "DRW-0009/T01"),
                           runner=lambda _spec, _root: dispatch.RawResult(0, ""))
         self.assertIn("E_IMPACT_HOLD", caught.exception.detail)
 
@@ -277,7 +284,7 @@ class WiringTest(unittest.TestCase):
         (root / "drawings").mkdir(exist_ok=True)
         (root / "drawings" / "DRW-0009.md").write_text("{not json", encoding="utf-8")
         with self.assertRaises(dispatch.DispatchError) as caught:
-            dispatch.once(root, spec=self.spec(root, "DRW-0009/T01"),
+            dispatch.once(root, expected_stage="build", spec=self.spec(root, "DRW-0009/T01"),
                           runner=lambda _spec, _root: dispatch.RawResult(0, ""))
         self.assertIn("E_IMPACT_HOLD", caught.exception.detail)
 
@@ -300,7 +307,7 @@ class WiringTest(unittest.TestCase):
                         "architecture": architecture,
                     }) + "\n```\n", encoding="utf-8")
                 with self.assertRaises(dispatch.DispatchError) as caught:
-                    dispatch.once(root, spec=self.spec(root, "DRW-0009/T01"),
+                    dispatch.once(root, expected_stage="build", spec=self.spec(root, "DRW-0009/T01"),
                                   runner=lambda _spec, _root: dispatch.RawResult(0, ""))
                 self.assertIn("E_IMPACT_HOLD", caught.exception.detail)
 
@@ -339,7 +346,7 @@ class WiringTest(unittest.TestCase):
             dispatch.impact_gate(root, self.spec(root))
         self.assertIn("账本不可读", caught.exception.detail)
         with self.assertRaises((LedgerError, Exception)):
-            dispatch.once(root, spec=self.spec(root),
+            dispatch.once(root, expected_stage="build", spec=self.spec(root),
                           runner=lambda _spec, _root: dispatch.RawResult(0, ""))
 
     def test_broken_ledger_refuses_dispatch(self) -> None:
@@ -355,7 +362,7 @@ class WiringTest(unittest.TestCase):
         self.assertIn("账本不可读", caught.exception.detail)
         # 整条 once 也是 fail-closed：读账本失败抛 LedgerError，不会静默放行。
         with self.assertRaises(LedgerError):
-            dispatch.once(root, spec=self.spec(root),
+            dispatch.once(root, expected_stage="build", spec=self.spec(root),
                           runner=lambda _spec, _root: dispatch.RawResult(0, ""))
 
     def test_broken_ledger_refuses_milestone_close(self) -> None:
@@ -454,3 +461,4 @@ class CodeTableTest(unittest.TestCase):
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()
+

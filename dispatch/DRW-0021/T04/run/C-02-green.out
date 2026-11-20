@@ -1,0 +1,31 @@
+py -m unittest tests.test_worker_contract.DryRun
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.330s
+OK
+rejected_changed=['src/runner-write.py'] code=E_DRY_RUN_WROTE_REPO
+drawing_hash: f024449740535164b0d26e25d7b24f518f41e9cc576552c8a84b8d6287ed4825
+at: 2026-11-19T00:00:00+08:00
+review: not_applicable
+changed=[]
+# DRW-9910 rev1 dry run
+
+drawing_id: DRW-9910
+revision: 1
+drawing_hash: f024449740535164b0d26e25d7b24f518f41e9cc576552c8a84b8d6287ed4825
+at: 2026-11-19T00:00:00+08:00
+review: not_applicable
+
+## task_boundaries
+
+- {"depends_on": [], "task_id": "T01", "title": "dry-run task"}
+
+## criteria_map
+
+- {"ac_refs": ["AC-169"], "expected": [], "task_id": "T01"}
+
+## gaps
+
+1. T01 has no declared evidence
+
+exit=0

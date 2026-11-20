@@ -1,0 +1,7 @@
+py -m unittest tests.test_worker_contract.DryRun.test_c4
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.068s
+OK
+rejected_changed=['src/runner-write.py'] code=E_DRY_RUN_WROTE_REPO
+exit=0

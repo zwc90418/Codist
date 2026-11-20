@@ -1,0 +1,124 @@
+﻿Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Submit.test_argue_scope_casefold_matches_current_report tests.test_worker_contract.Submit.test_report_adjudication_does_not_close_external_finding
+test_argue_scope_casefold_matches_current_report (tests.test_worker_contract.Submit.test_argue_scope_casefold_matches_current_report) ... 
+  test_argue_scope_casefold_matches_current_report (tests.test_worker_contract.Submit.test_argue_scope_casefold_matches_current_report) (alias='ARCH.JSON') ... FAIL
+  test_argue_scope_casefold_matches_current_report (tests.test_worker_contract.Submit.test_argue_scope_casefold_matches_current_report) (alias='arch.json') ... ERROR
+  test_argue_scope_casefold_matches_current_report (tests.test_worker_contract.Submit.test_argue_scope_casefold_matches_current_report) (alias='ARCH') ... ERROR
+test_report_adjudication_does_not_close_external_finding (tests.test_worker_contract.Submit.test_report_adjudication_does_not_close_external_finding) ... 
+  test_report_adjudication_does_not_close_external_finding (tests.test_worker_contract.Submit.test_report_adjudication_does_not_close_external_finding) (status='argued') ... FAIL
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_argue_scope_casefold_matches_current_report (tests.test_worker_contract.Submit.test_argue_scope_casefold_matches_current_report) (alias='arch.json')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2650, in test_argue_scope_casefold_matches_current_report
+    draft = self._submission(stage="arch", report=self._report("arch", [finding]))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_worker_contract.py", line 2037, in _submission
+    started = self.store.append("dispatch.started", self.supervisor, obj, {
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_store.py", line 326, in append
+    validate_dispatch_predecessors(event_type, obj, payload["dispatch_id"], predecessors)
+  File "F:\codist\src\codist\ledger_core.py", line 210, in validate_dispatch_predecessors
+    raise DispatchLifecycleError(f"{event_type} 不能在 dispatch.ended 后写入：{dispatch_id}")
+codist.ledger_core.DispatchLifecycleError: dispatch.started 不能在 dispatch.ended 后写入：D-submit-arch
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_argue_scope_casefold_matches_current_report (tests.test_worker_contract.Submit.test_argue_scope_casefold_matches_current_report) (alias='ARCH')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2650, in test_argue_scope_casefold_matches_current_report
+    draft = self._submission(stage="arch", report=self._report("arch", [finding]))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_worker_contract.py", line 2037, in _submission
+    started = self.store.append("dispatch.started", self.supervisor, obj, {
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_store.py", line 326, in append
+    validate_dispatch_predecessors(event_type, obj, payload["dispatch_id"], predecessors)
+  File "F:\codist\src\codist\ledger_core.py", line 210, in validate_dispatch_predecessors
+    raise DispatchLifecycleError(f"{event_type} 不能在 dispatch.ended 后写入：{dispatch_id}")
+codist.ledger_core.DispatchLifecycleError: dispatch.started 不能在 dispatch.ended 后写入：D-submit-arch
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_argue_scope_casefold_matches_current_report (tests.test_worker_contract.Submit.test_argue_scope_casefold_matches_current_report) (alias='ARCH.JSON')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2656, in test_argue_scope_casefold_matches_current_report
+    self._submit_reject("E_SUBMIT_DISPUTED", draft)
+  File "F:\codist\tests\test_worker_contract.py", line 2299, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "F:\codist\tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_report_adjudication_does_not_close_external_finding (tests.test_worker_contract.Submit.test_report_adjudication_does_not_close_external_finding) (status='argued')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2525, in test_report_adjudication_does_not_close_external_finding
+    self._submit_reject("E_SUBMIT_OPEN_FINDING", dict(draft, findings=[extra]))
+  File "F:\codist\tests\test_worker_contract.py", line 2299, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "F:\codist\tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 2 tests in 0.262s
+System.Management.Automation.RemoteException
+FAILED (failures=2, errors=2)
+exit=1
+
+Re-red with one shared dispatch fixture
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Submit.test_argue_scope_casefold_matches_current_report tests.test_worker_contract.Submit.test_report_adjudication_does_not_close_external_finding
+test_argue_scope_casefold_matches_current_report (tests.test_worker_contract.Submit.test_argue_scope_casefold_matches_current_report) ... 
+  test_argue_scope_casefold_matches_current_report (tests.test_worker_contract.Submit.test_argue_scope_casefold_matches_current_report) (alias='ARCH.JSON') ... FAIL
+  test_argue_scope_casefold_matches_current_report (tests.test_worker_contract.Submit.test_argue_scope_casefold_matches_current_report) (alias='ARCH') ... FAIL
+test_report_adjudication_does_not_close_external_finding (tests.test_worker_contract.Submit.test_report_adjudication_does_not_close_external_finding) ... 
+  test_report_adjudication_does_not_close_external_finding (tests.test_worker_contract.Submit.test_report_adjudication_does_not_close_external_finding) (status='argued') ... FAIL
+
+======================================================================
+FAIL: test_argue_scope_casefold_matches_current_report (tests.test_worker_contract.Submit.test_argue_scope_casefold_matches_current_report) (alias='ARCH.JSON')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2657, in test_argue_scope_casefold_matches_current_report
+    self._submit_reject("E_SUBMIT_DISPUTED", draft)
+  File "F:\codist\tests\test_worker_contract.py", line 2299, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "F:\codist\tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+
+======================================================================
+FAIL: test_argue_scope_casefold_matches_current_report (tests.test_worker_contract.Submit.test_argue_scope_casefold_matches_current_report) (alias='ARCH')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2657, in test_argue_scope_casefold_matches_current_report
+    self._submit_reject("E_SUBMIT_DISPUTED", draft)
+  File "F:\codist\tests\test_worker_contract.py", line 2299, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "F:\codist\tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+
+======================================================================
+FAIL: test_report_adjudication_does_not_close_external_finding (tests.test_worker_contract.Submit.test_report_adjudication_does_not_close_external_finding) (status='argued')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2525, in test_report_adjudication_does_not_close_external_finding
+    self._submit_reject("E_SUBMIT_OPEN_FINDING", dict(draft, findings=[extra]))
+  File "F:\codist\tests\test_worker_contract.py", line 2299, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "F:\codist\tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.385s
+
+FAILED (failures=3)
+exit=1

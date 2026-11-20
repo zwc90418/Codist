@@ -1,0 +1,7 @@
+py -m unittest tests.test_worker_contract.Channels
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.940s
+
+OK
+exit=0

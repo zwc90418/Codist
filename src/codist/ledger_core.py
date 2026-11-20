@@ -18,6 +18,13 @@ from .canonical import canonical_bytes, sha256_hex
 from .ledger_codes import spec
 
 ZERO_HASH = "0" * 64
+DRAWING_ACTIVATED = "drawing.activated"
+DRAWING_ACTIVATION_ID = re.compile(r"DRW-[0-9]+")
+DISPATCH_REQUESTED = "dispatch.requested"
+DISPATCH_STARTED = "dispatch.started"
+DISPATCH_ENDED = "dispatch.ended"
+DISPATCH_DEFERRED = "dispatch.deferred"
+DISPATCH_EVENT_TYPES = frozenset({DISPATCH_REQUESTED, DISPATCH_STARTED, DISPATCH_ENDED, DISPATCH_DEFERRED})
 MAX_SEGMENT_BYTES = 8 * 1024 * 1024
 MAX_SEGMENT_EVENTS = 20000
 HIGH_WATER_PERCENT = 90
@@ -63,6 +70,7 @@ EVENT_TYPES = frozenset(
         "prd.registered",
         "prd.resigned",
         "drawing.validated",
+        DRAWING_ACTIVATED,
         "drawing.rejected",
         "drawing.closed",
         "drawing.reopened",
@@ -80,8 +88,7 @@ EVENT_TYPES = frozenset(
         "finding.resolved",
         "finding.disputed",
         "finding.adjudicated",
-        "dispatch.requested",
-        "dispatch.ended",
+        *DISPATCH_EVENT_TYPES,
         "proposal.raised",
         "proposal.decided",
         "note.recorded",
@@ -111,6 +118,7 @@ _CAPABILITIES: dict[str, frozenset[str]] = {
     "prd.registered": frozenset({"validator"}),
     "prd.resigned": frozenset({"validator"}),
     "drawing.validated": frozenset({"validator"}),
+    DRAWING_ACTIVATED: _SUPERVISOR_ONLY,
     "drawing.rejected": frozenset({"validator"}),
     "drawing.closed": frozenset({"validator"}),
     "drawing.reopened": frozenset({"supervisor"}),
@@ -138,8 +146,10 @@ _CAPABILITIES: dict[str, frozenset[str]] = {
     "task.skipped": frozenset({"supervisor"}),
     "task.resumed": frozenset({"supervisor"}),
     "review.requested": frozenset({"supervisor"}),
-    "dispatch.requested": frozenset({"supervisor"}),
-    "dispatch.ended": frozenset({"supervisor"}),
+    DISPATCH_REQUESTED: frozenset({"supervisor"}),
+    DISPATCH_STARTED: frozenset({"supervisor"}),
+    DISPATCH_ENDED: frozenset({"supervisor"}),
+    DISPATCH_DEFERRED: frozenset({"supervisor"}),
     "proposal.decided": frozenset({"supervisor"}),
     "grant.issued": frozenset({"supervisor"}),
     "grant.recorded": frozenset({"supervisor"}),
@@ -160,7 +170,8 @@ class LedgerError(RuntimeError):
     """带闭集拒绝码的账本错误；保留旧异常类型与单参数调用。"""
 
     def __init__(self, detail: str, *, code: str = "E_SEGMENT_TAMPERED") -> None:
-        spec(code)
+        if code != "E_LEDGER_SCHEMA":
+            spec(code)
         self.code = code
         self.detail = detail
         super().__init__(detail)
@@ -173,6 +184,46 @@ class CapabilityError(LedgerError):
         super().__init__(detail, code="E_CAPABILITY")
 
 
+class DispatchLifecycleError(LedgerError):
+    """A dispatch write conflicts with previously recorded lifecycle events."""
+
+    error_class = "dispatch_lifecycle"
+
+
+def require_dispatch_started(dispatch_id: str, started: dict[str, Any] | None) -> None:
+    """Require a verified predecessor when writing ended. Historical reads skip this gate."""
+    if (started is None or started["type"] != DISPATCH_STARTED
+            or started["payload"]["dispatch_id"] != dispatch_id
+            or started["object"] != {"kind": "dispatch", "id": dispatch_id}):
+        raise DispatchLifecycleError(f"dispatch.ended 缺同 id 的 dispatch.started：{dispatch_id}")
+
+
+def validate_dispatch_predecessors(
+    event_type: str, obj: dict[str, Any], dispatch_id: str, events: Iterable[dict[str, Any]],
+) -> None:
+    """Check lifecycle writes against verified events without changing historical replay."""
+    if obj["kind"] == "dispatch" and obj.get("id") != dispatch_id:
+        raise DispatchLifecycleError(f"{event_type} 的 object.id 与 dispatch_id 不一致：{dispatch_id}")
+    if event_type == DISPATCH_REQUESTED:
+        return
+    predecessors = {
+        event["type"]: event for event in events
+        if event["type"] in (DISPATCH_REQUESTED, DISPATCH_STARTED, DISPATCH_ENDED)
+        and event["payload"]["dispatch_id"] == dispatch_id
+    }
+    if DISPATCH_ENDED in predecessors:
+        raise DispatchLifecycleError(f"{event_type} 不能在 dispatch.ended 后写入：{dispatch_id}")
+    started = predecessors.get(DISPATCH_STARTED)
+    if event_type in (DISPATCH_STARTED, DISPATCH_DEFERRED) and started is not None:
+        raise DispatchLifecycleError(f"{event_type} 不能在 dispatch.started 后写入：{dispatch_id}")
+    if event_type == DISPATCH_STARTED:
+        requested = predecessors.get(DISPATCH_REQUESTED)
+        if requested is None or requested["object"] != {"kind": "dispatch", "id": dispatch_id}:
+            raise DispatchLifecycleError(f"dispatch.started 缺同 id 的 dispatch.requested：{dispatch_id}")
+    elif event_type == DISPATCH_ENDED:
+        require_dispatch_started(dispatch_id, started)
+
+
 class LedgerBusy(LedgerError):
     """另一个写者持有锁；并发冲突有自己的码，不冒充篡改。"""
 
@@ -183,15 +234,14 @@ class LedgerBusy(LedgerError):
 class PayloadSchemaError(LedgerError):
     """payload 形状/深校验拒绝：是**输入错误**，不是链被改。
 
-    码仍沿用既有链拒绝码 ``E_SEGMENT_TAMPERED``（``ledger_codes`` 闭集本轮不改），
-    但消费者可以用类型或 ``error_class`` 结构化区分「事件 payload 不合法」与
+    消费者可以用类型或 ``error_class`` 结构化区分「事件 payload 不合法」与
     「段字节被改」，不需要从文案猜（R6）。``validate_payload`` 只抛这个子类型。
     """
 
     error_class = "payload_schema"
 
-    def __init__(self, detail: str) -> None:
-        super().__init__(detail, code="E_SEGMENT_TAMPERED")
+    def __init__(self, detail: str, *, code: str = "E_SEGMENT_TAMPERED") -> None:
+        super().__init__(detail, code=code)
 
 
 ENVELOPE_CODES = frozenset({"E_LEDGER_SCHEMA", "E_PAYLOAD_TOO_LARGE"})
@@ -240,9 +290,10 @@ def validate_payload(event_type: str, payload: Any) -> None:
     ``prd.registered`` / ``prd.resigned`` / ``review.waived``+``grant.recorded``）。
     表里没有的类型不是「放行」，而是拒绝——新增事件类型必须同时登记形状。
     """
+    code = "E_LEDGER_SCHEMA" if event_type == DRAWING_ACTIVATED else "E_SEGMENT_TAMPERED"
     problems = ledger_shapes.violations(event_type, payload)
     if problems:
-        raise PayloadSchemaError(ledger_shapes.shape_message(event_type, problems))
+        raise PayloadSchemaError(ledger_shapes.shape_message(event_type, problems), code=code)
     try:
         _validate_payload_deep(event_type, payload)
     except LedgerError as exc:
@@ -250,13 +301,22 @@ def validate_payload(event_type: str, payload: Any) -> None:
             raise
         # 深校验的拒绝同样是「payload 不合法」（输入错误），不是链损坏；
         # 统一成 PayloadSchemaError，消费者可用类型/error_class 区分。
-        raise PayloadSchemaError(exc.detail) from exc
+        raise PayloadSchemaError(exc.detail, code=code) from exc
 
 
 def _validate_payload_deep(event_type: str, payload: dict[str, Any]) -> None:
     """原有深校验 + REQ-110/REQ-111 的三类新事实（只由 :func:`validate_payload` 调用）。"""
     if event_type == "drawing.validated":
         _validate_drawing_payload(payload)
+        return
+    if event_type == DRAWING_ACTIVATED:
+        drawing = payload["drawing"]
+        if set(drawing) != {"id", "rev"}:
+            raise LedgerError("drawing.activated.drawing 必须包含且仅包含 id 和 rev")
+        if not isinstance(drawing["id"], str) or DRAWING_ACTIVATION_ID.fullmatch(drawing["id"]) is None:
+            raise LedgerError("drawing.activated.drawing.id 必须是 DRW-<数字>")
+        if not _is_int(drawing["rev"]) or drawing["rev"] < 1:
+            raise LedgerError("drawing.activated.drawing.rev 必须是正整数")
         return
     if event_type in ("task.skipped", "task.resumed"):
         _validate_skip_payload(event_type, payload)

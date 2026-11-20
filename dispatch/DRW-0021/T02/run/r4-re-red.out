@@ -1,0 +1,343 @@
+﻿Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Lifecycle.test_code_review_request_binds_artifact tests.test_worker_contract.Lifecycle.test_failed_code_dispatch_cannot_advance tests.test_worker_contract.Lifecycle.test_failed_requirements_dispatch_cannot_submit_or_unlock_prd tests.test_worker_contract.Submit.test_external_closures_stay_open_after_other_review_resolution tests.test_worker_contract.Submit.test_argued_finding_requires_current_report_closing_adjudication tests.test_worker_contract.Submit.test_p2_acceptance_repairs_either_half_write tests.test_worker_contract.Submit.test_p2_report_waiver_exempts_handoff_until_expiry tests.test_worker_contract.Submit.test_p2_debt_waiver_exempts_only_matching_finding_until_expiry
+request.seq=4 artifact.A={'path': 'draft.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'} retry.ledger_delta=0
+request.seq=4 artifact.B={'path': 'replacement.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'}
+test_code_review_request_binds_artifact (tests.test_worker_contract.Lifecycle.test_code_review_request_binds_artifact) ... 
+  test_code_review_request_binds_artifact (tests.test_worker_contract.Lifecycle.test_code_review_request_binds_artifact) (artifact={'path': 'replacement.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'}, phase='reviewing') ... FAIL
+  test_code_review_request_binds_artifact (tests.test_worker_contract.Lifecycle.test_code_review_request_binds_artifact) (artifact={'path': 'replacement.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'}, phase='accepted') ... FAIL
+request.seq=4 artifact.B={'path': 'draft.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}
+  test_code_review_request_binds_artifact (tests.test_worker_contract.Lifecycle.test_code_review_request_binds_artifact) (artifact={'path': 'draft.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}, phase='reviewing') ... FAIL
+  test_code_review_request_binds_artifact (tests.test_worker_contract.Lifecycle.test_code_review_request_binds_artifact) (artifact={'path': 'draft.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}, phase='accepted') ... FAIL
+request.seq=4 artifact.B={'path': 'replacement.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}
+  test_code_review_request_binds_artifact (tests.test_worker_contract.Lifecycle.test_code_review_request_binds_artifact) (artifact={'path': 'replacement.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}, phase='reviewing') ... FAIL
+  test_code_review_request_binds_artifact (tests.test_worker_contract.Lifecycle.test_code_review_request_binds_artifact) (artifact={'path': 'replacement.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}, phase='accepted') ... FAIL
+test_failed_code_dispatch_cannot_advance (tests.test_worker_contract.Lifecycle.test_failed_code_dispatch_cannot_advance) ... 
+  test_failed_code_dispatch_cannot_advance (tests.test_worker_contract.Lifecycle.test_failed_code_dispatch_cannot_advance) (outcome='timeout', exit_code=None, phase='completed') ... FAIL
+  test_failed_code_dispatch_cannot_advance (tests.test_worker_contract.Lifecycle.test_failed_code_dispatch_cannot_advance) (outcome='timeout', exit_code=None, phase='reviewing') ... FAIL
+  test_failed_code_dispatch_cannot_advance (tests.test_worker_contract.Lifecycle.test_failed_code_dispatch_cannot_advance) (outcome='timeout', exit_code=None, phase='accepted') ... FAIL
+  test_failed_code_dispatch_cannot_advance (tests.test_worker_contract.Lifecycle.test_failed_code_dispatch_cannot_advance) (outcome='returned', exit_code=1, phase='completed') ... FAIL
+  test_failed_code_dispatch_cannot_advance (tests.test_worker_contract.Lifecycle.test_failed_code_dispatch_cannot_advance) (outcome='returned', exit_code=1, phase='reviewing') ... FAIL
+  test_failed_code_dispatch_cannot_advance (tests.test_worker_contract.Lifecycle.test_failed_code_dispatch_cannot_advance) (outcome='returned', exit_code=1, phase='accepted') ... FAIL
+test_failed_requirements_dispatch_cannot_submit_or_unlock_prd (tests.test_worker_contract.Lifecycle.test_failed_requirements_dispatch_cannot_submit_or_unlock_prd) ... 
+  test_failed_requirements_dispatch_cannot_submit_or_unlock_prd (tests.test_worker_contract.Lifecycle.test_failed_requirements_dispatch_cannot_submit_or_unlock_prd) (stage='discussion') ... FAIL
+  test_failed_requirements_dispatch_cannot_submit_or_unlock_prd (tests.test_worker_contract.Lifecycle.test_failed_requirements_dispatch_cannot_submit_or_unlock_prd) (stage='prd') ... FAIL
+test_external_closures_stay_open_after_other_review_resolution (tests.test_worker_contract.Submit.test_external_closures_stay_open_after_other_review_resolution) ... 
+  test_external_closures_stay_open_after_other_review_resolution (tests.test_worker_contract.Submit.test_external_closures_stay_open_after_other_review_resolution) (status='closed') ... FAIL
+  test_external_closures_stay_open_after_other_review_resolution (tests.test_worker_contract.Submit.test_external_closures_stay_open_after_other_review_resolution) (status='fixed') ... FAIL
+  test_external_closures_stay_open_after_other_review_resolution (tests.test_worker_contract.Submit.test_external_closures_stay_open_after_other_review_resolution) (status='resolved') ... FAIL
+  test_external_closures_stay_open_after_other_review_resolution (tests.test_worker_contract.Submit.test_external_closures_stay_open_after_other_review_resolution) (status='waived') ... FAIL
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.resolved event.review_id=reviews/other.json verdict=None expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/other.json verdict=resolved expected=E_SUBMIT_DISPUTED
+test_argued_finding_requires_current_report_closing_adjudication (tests.test_worker_contract.Submit.test_argued_finding_requires_current_report_closing_adjudication) ... 
+  test_argued_finding_requires_current_report_closing_adjudication (tests.test_worker_contract.Submit.test_argued_finding_requires_current_report_closing_adjudication) (event_type='finding.adjudicated', scope='reviews/other.json', fields={'verdict': 'resolved'}) ... FAIL
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=upheld expected=E_SUBMIT_DISPUTED
+  test_argued_finding_requires_current_report_closing_adjudication (tests.test_worker_contract.Submit.test_argued_finding_requires_current_report_closing_adjudication) (event_type='finding.adjudicated', scope='reviews/arch.json', fields={'verdict': 'upheld'}) ... FAIL
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=accepted expected=submitted
+  test_argued_finding_requires_current_report_closing_adjudication (tests.test_worker_contract.Submit.test_argued_finding_requires_current_report_closing_adjudication) (event_type='finding.adjudicated', scope='reviews/arch.json', fields={'verdict': 'accepted'}) ... ERROR
+test_p2_acceptance_repairs_either_half_write (tests.test_worker_contract.Submit.test_p2_acceptance_repairs_either_half_write) ... FAIL
+test_p2_report_waiver_exempts_handoff_until_expiry (tests.test_worker_contract.Submit.test_p2_report_waiver_exempts_handoff_until_expiry) ... ERROR
+test_p2_debt_waiver_exempts_only_matching_finding_until_expiry (tests.test_worker_contract.Submit.test_p2_debt_waiver_exempts_only_matching_finding_until_expiry) ... ERROR
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_argued_finding_requires_current_report_closing_adjudication (tests.test_worker_contract.Submit.test_argued_finding_requires_current_report_closing_adjudication) (event_type='finding.adjudicated', scope='reviews/arch.json', fields={'verdict': 'accepted'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2525, in test_argued_finding_requires_current_report_closing_adjudication
+    self._passes(api, draft)
+  File "tests\test_worker_contract.py", line 2064, in _passes
+    result = api.submit_gate(self.root, draft, actor=actor or self.worker)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src\codist\submit.py", line 460, in submit_gate
+    waived_id = _gate_findings(root, submission, report, events, utc_now_ms() if now is None else now, waiver)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src\codist\submit.py", line 270, in _gate_findings
+    raise SubmitError("E_SUBMIT_OPEN_FINDING", str(result["dispatch"]["findings"]))
+codist.submit.SubmitError: E_SUBMIT_OPEN_FINDING: [{'code': 'E_MILESTONE_NOT_READY', 'severity': 'block', 'path': '/findings', 'message': '��δ�� P0/P1��p1-submit-fixture�����ɹ��žܾ���P2 �Ų����ɹ�'}]
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_p2_report_waiver_exempts_handoff_until_expiry (tests.test_worker_contract.Submit.test_p2_report_waiver_exempts_handoff_until_expiry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2557, in test_p2_report_waiver_exempts_handoff_until_expiry
+    self.assertEqual(api.submit_gate(self.root, draft, actor=self.worker, now=self.at)["status"], "submitted")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src\codist\submit.py", line 462, in submit_gate
+    _require_p2(root, submission, events, report, report_digest, waived_id)
+  File "src\codist\submit.py", line 352, in _require_p2
+    raise SubmitError("E_FIELD_MISSING", f"p2 requests missing for {sorted(required - requests.keys())}")
+codist.submit.SubmitError: E_FIELD_MISSING: p2 requests missing for ['p2-submit-fixture']
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_p2_debt_waiver_exempts_only_matching_finding_until_expiry (tests.test_worker_contract.Submit.test_p2_debt_waiver_exempts_only_matching_finding_until_expiry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2569, in test_p2_debt_waiver_exempts_only_matching_finding_until_expiry
+    self.assertEqual(api.submit_gate(self.root, draft, actor=self.worker, now=self.at)["status"], "submitted")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src\codist\submit.py", line 462, in submit_gate
+    _require_p2(root, submission, events, report, report_digest, waived_id)
+  File "src\codist\submit.py", line 352, in _require_p2
+    raise SubmitError("E_FIELD_MISSING", f"p2 requests missing for {sorted(required - requests.keys())}")
+codist.submit.SubmitError: E_FIELD_MISSING: p2 requests missing for ['P2-submit-fixture']
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_code_review_request_binds_artifact (tests.test_worker_contract.Lifecycle.test_code_review_request_binds_artifact) (artifact={'path': 'replacement.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'}, phase='reviewing')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2235, in test_code_review_request_binds_artifact
+    self._reject(api, "E_STAGE_SKIP", api.begin_code_review, self.root,
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_code_review_request_binds_artifact (tests.test_worker_contract.Lifecycle.test_code_review_request_binds_artifact) (artifact={'path': 'replacement.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'}, phase='accepted')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2239, in test_code_review_request_binds_artifact
+    self._reject(api, "E_STAGE_SKIP", api.accept_code, self.root, reviewed, actor=self.supervisor)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_code_review_request_binds_artifact (tests.test_worker_contract.Lifecycle.test_code_review_request_binds_artifact) (artifact={'path': 'draft.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}, phase='reviewing')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2235, in test_code_review_request_binds_artifact
+    self._reject(api, "E_STAGE_SKIP", api.begin_code_review, self.root,
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_code_review_request_binds_artifact (tests.test_worker_contract.Lifecycle.test_code_review_request_binds_artifact) (artifact={'path': 'draft.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}, phase='accepted')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2239, in test_code_review_request_binds_artifact
+    self._reject(api, "E_STAGE_SKIP", api.accept_code, self.root, reviewed, actor=self.supervisor)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_code_review_request_binds_artifact (tests.test_worker_contract.Lifecycle.test_code_review_request_binds_artifact) (artifact={'path': 'replacement.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}, phase='reviewing')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2235, in test_code_review_request_binds_artifact
+    self._reject(api, "E_STAGE_SKIP", api.begin_code_review, self.root,
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_code_review_request_binds_artifact (tests.test_worker_contract.Lifecycle.test_code_review_request_binds_artifact) (artifact={'path': 'replacement.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}, phase='accepted')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2239, in test_code_review_request_binds_artifact
+    self._reject(api, "E_STAGE_SKIP", api.accept_code, self.root, reviewed, actor=self.supervisor)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_failed_code_dispatch_cannot_advance (tests.test_worker_contract.Lifecycle.test_failed_code_dispatch_cannot_advance) (outcome='timeout', exit_code=None, phase='completed')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2248, in test_failed_code_dispatch_cannot_advance
+    self._reject(api, "E_STAGE_SKIP", api.accept_code, self.root, draft, actor=self.worker)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_failed_code_dispatch_cannot_advance (tests.test_worker_contract.Lifecycle.test_failed_code_dispatch_cannot_advance) (outcome='timeout', exit_code=None, phase='reviewing')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2250, in test_failed_code_dispatch_cannot_advance
+    self._reject(api, "E_STAGE_SKIP", api.begin_code_review, self.root,
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_failed_code_dispatch_cannot_advance (tests.test_worker_contract.Lifecycle.test_failed_code_dispatch_cannot_advance) (outcome='timeout', exit_code=None, phase='accepted')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2260, in test_failed_code_dispatch_cannot_advance
+    self._reject(api, "E_STAGE_SKIP", api.accept_code, self.root, reviewed, actor=self.supervisor)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_failed_code_dispatch_cannot_advance (tests.test_worker_contract.Lifecycle.test_failed_code_dispatch_cannot_advance) (outcome='returned', exit_code=1, phase='completed')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2248, in test_failed_code_dispatch_cannot_advance
+    self._reject(api, "E_STAGE_SKIP", api.accept_code, self.root, draft, actor=self.worker)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_failed_code_dispatch_cannot_advance (tests.test_worker_contract.Lifecycle.test_failed_code_dispatch_cannot_advance) (outcome='returned', exit_code=1, phase='reviewing')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2250, in test_failed_code_dispatch_cannot_advance
+    self._reject(api, "E_STAGE_SKIP", api.begin_code_review, self.root,
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_failed_code_dispatch_cannot_advance (tests.test_worker_contract.Lifecycle.test_failed_code_dispatch_cannot_advance) (outcome='returned', exit_code=1, phase='accepted')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2260, in test_failed_code_dispatch_cannot_advance
+    self._reject(api, "E_STAGE_SKIP", api.accept_code, self.root, reviewed, actor=self.supervisor)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_failed_requirements_dispatch_cannot_submit_or_unlock_prd (tests.test_worker_contract.Lifecycle.test_failed_requirements_dispatch_cannot_submit_or_unlock_prd) (stage='discussion')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2266, in test_failed_requirements_dispatch_cannot_submit_or_unlock_prd
+    self._reject(api, "E_STAGE_SKIP", api.submit_gate, self.root, failed_discussion, actor=self.worker)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_failed_requirements_dispatch_cannot_submit_or_unlock_prd (tests.test_worker_contract.Lifecycle.test_failed_requirements_dispatch_cannot_submit_or_unlock_prd) (stage='prd')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2274, in test_failed_requirements_dispatch_cannot_submit_or_unlock_prd
+    self._reject(api, "E_STAGE_SKIP", api.submit_gate, self.root, failed_prd, actor=self.worker)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_external_closures_stay_open_after_other_review_resolution (tests.test_worker_contract.Submit.test_external_closures_stay_open_after_other_review_resolution) (status='closed')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2501, in test_external_closures_stay_open_after_other_review_resolution
+    self._submit_reject("E_SUBMIT_OPEN_FINDING", dict(draft, findings=[dict(finding, status=status)]))
+  File "tests\test_worker_contract.py", line 2299, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_external_closures_stay_open_after_other_review_resolution (tests.test_worker_contract.Submit.test_external_closures_stay_open_after_other_review_resolution) (status='fixed')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2501, in test_external_closures_stay_open_after_other_review_resolution
+    self._submit_reject("E_SUBMIT_OPEN_FINDING", dict(draft, findings=[dict(finding, status=status)]))
+  File "tests\test_worker_contract.py", line 2299, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_external_closures_stay_open_after_other_review_resolution (tests.test_worker_contract.Submit.test_external_closures_stay_open_after_other_review_resolution) (status='resolved')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2501, in test_external_closures_stay_open_after_other_review_resolution
+    self._submit_reject("E_SUBMIT_OPEN_FINDING", dict(draft, findings=[dict(finding, status=status)]))
+  File "tests\test_worker_contract.py", line 2299, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_external_closures_stay_open_after_other_review_resolution (tests.test_worker_contract.Submit.test_external_closures_stay_open_after_other_review_resolution) (status='waived')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2501, in test_external_closures_stay_open_after_other_review_resolution
+    self._submit_reject("E_SUBMIT_OPEN_FINDING", dict(draft, findings=[dict(finding, status=status)]))
+  File "tests\test_worker_contract.py", line 2299, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_argued_finding_requires_current_report_closing_adjudication (tests.test_worker_contract.Submit.test_argued_finding_requires_current_report_closing_adjudication) (event_type='finding.adjudicated', scope='reviews/other.json', fields={'verdict': 'resolved'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2527, in test_argued_finding_requires_current_report_closing_adjudication
+    self._submit_reject(expected, draft)
+  File "tests\test_worker_contract.py", line 2299, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "tests\test_worker_contract.py", line 2056, in _reject
+    self.assertEqual(caught.exception.code, code)
+AssertionError: 'E_SUBMIT_OPEN_FINDING' != 'E_SUBMIT_DISPUTED'
+- E_SUBMIT_OPEN_FINDING
++ E_SUBMIT_DISPUTED
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_argued_finding_requires_current_report_closing_adjudication (tests.test_worker_contract.Submit.test_argued_finding_requires_current_report_closing_adjudication) (event_type='finding.adjudicated', scope='reviews/arch.json', fields={'verdict': 'upheld'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2527, in test_argued_finding_requires_current_report_closing_adjudication
+    self._submit_reject(expected, draft)
+  File "tests\test_worker_contract.py", line 2299, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "tests\test_worker_contract.py", line 2056, in _reject
+    self.assertEqual(caught.exception.code, code)
+AssertionError: 'E_SUBMIT_OPEN_FINDING' != 'E_SUBMIT_DISPUTED'
+- E_SUBMIT_OPEN_FINDING
++ E_SUBMIT_DISPUTED
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_p2_acceptance_repairs_either_half_write (tests.test_worker_contract.Submit.test_p2_acceptance_repairs_either_half_write)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2549, in test_p2_acceptance_repairs_either_half_write
+    self.assertEqual(review_debt.p2_rows(self.root), [final_row])
+AssertionError: Lists differ: [] != [{'id': 'P2-submit-fixture', 'severity': '[144 chars]en'}]
+System.Management.Automation.RemoteException
+Second list contains 1 additional elements.
+First extra element 0:
+{'id': 'P2-submit-fixture', 'severity': 'p2', 'owner': 'fixture-maintainer', 'due': '2026-12-15', 'artifact': 'draft.txt', 'summary': 'Follow up on fixture documentation', 'status': 'open'}
+System.Management.Automation.RemoteException
+- []
++ [{'artifact': 'draft.txt',
++   'due': '2026-12-15',
++   'id': 'P2-submit-fixture',
++   'owner': 'fixture-maintainer',
++   'severity': 'p2',
++   'status': 'open',
++   'summary': 'Follow up on fixture documentation'}]
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 8 tests in 1.483s
+System.Management.Automation.RemoteException
+FAILED (failures=21, errors=3)
+exit=1

@@ -1,0 +1,8 @@
+{
+  "id": "P2-submit-fixture",
+  "severity": "p2",
+  "owner": "fixture-maintainer",
+  "due": "2026-12-15",
+  "artifact": "draft.txt",
+  "summary": "Follow up on fixture documentation"
+}

@@ -1,0 +1,130 @@
+{
+  "receipt": {
+    "schema": "codist/worker-receipt@1",
+    "worker_type": "requirements",
+    "artifact": {
+      "kind": "reqdiscuss",
+      "id": "fixture-reqdiscuss",
+      "rev": 1,
+      "hash": "a2cb61fc375a34561a847424292eb981c90037b7df7a9095019a38a528200f2d"
+    },
+    "stage": "discussion",
+    "review": "not_applicable",
+    "gates": [
+      {
+        "cmd": "python -m unittest tests.test_worker_contract.Receipt",
+        "exit_code": 0,
+        "output_sha256": "1e2f00608a512e8f9d59046cf58f7e2f6b262e10d02127daf2065a280f41948b"
+      }
+    ],
+    "propose": [
+      {
+        "kind": "continue",
+        "reason": "离线夹具"
+      }
+    ],
+    "config": {
+      "group_id": "offline-primary",
+      "prompt_sha256": "2883fc9b9f9cb8c1025ce1088aa0f76233c9454c38a7a05828dfbac5ee28054f",
+      "worker_md_sha256": null,
+      "config_digest": "ef9a4db507c0dfe062c35808a3be372d4ec885e589a0e30faf1a4a506566dcbf"
+    },
+    "budget": {
+      "started_at": "2026-11-20T01:25:00.000Z",
+      "ended_at": "2026-11-20T01:25:01.250+00:00",
+      "duration_s": 1.25
+    },
+    "at": "2026-11-20T01:25:01.250+00:00",
+    "by": "fixture-worker"
+  },
+  "requested": {
+    "v": 1,
+    "seq": 1,
+    "event_id": "00000000-0000-7000-8000-000000000001",
+    "type": "dispatch.requested",
+    "at": "2026-11-20T01:24:00Z",
+    "actor": {
+      "role": "supervisor",
+      "id": "codist.dispatch"
+    },
+    "object": {
+      "kind": "dispatch",
+      "id": "D-receipt-not-applicable"
+    },
+    "cause_seq": null,
+    "payload": {
+      "dispatch_id": "D-receipt-not-applicable",
+      "kind": "worker",
+      "target": "fixture-reqdiscuss",
+      "runner": {
+        "channel": "local",
+        "vendor": "fixture",
+        "model": "fixture"
+      },
+      "timeout_s": 120,
+      "prompt": {
+        "path": "prompt.md",
+        "sha256": "2883fc9b9f9cb8c1025ce1088aa0f76233c9454c38a7a05828dfbac5ee28054f"
+      },
+      "worker_md": null,
+      "config_digest": "ef9a4db507c0dfe062c35808a3be372d4ec885e589a0e30faf1a4a506566dcbf",
+      "worker_type": "requirements",
+      "artifact_kind": "reqdiscuss",
+      "stage": "discussion",
+      "fingerprint": "5bdba1dabfe79bab5823fb929eabcfcc847f6c2bfbc95059f6ca1c12152820d8"
+    },
+    "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "84673c3dab07a3d21ddfc53d02c9236775d7fa90222fa2927a9253f8dff0f093"
+  },
+  "started": {
+    "v": 1,
+    "seq": 2,
+    "event_id": "00000000-0000-7000-8000-000000000002",
+    "type": "dispatch.started",
+    "at": "2026-11-20T01:25:00.000Z",
+    "actor": {
+      "role": "supervisor",
+      "id": "codist.dispatch"
+    },
+    "object": {
+      "kind": "dispatch",
+      "id": "D-receipt-not-applicable"
+    },
+    "cause_seq": null,
+    "payload": {
+      "dispatch_id": "D-receipt-not-applicable",
+      "group_id": "offline-primary",
+      "config_digest": "ef9a4db507c0dfe062c35808a3be372d4ec885e589a0e30faf1a4a506566dcbf",
+      "prompt_sha256": "2883fc9b9f9cb8c1025ce1088aa0f76233c9454c38a7a05828dfbac5ee28054f"
+    },
+    "prev_hash": "84673c3dab07a3d21ddfc53d02c9236775d7fa90222fa2927a9253f8dff0f093",
+    "hash": "4b997af9de95f958ad181a06052d3e82d133d22a302dfc1a1bca81a63501301a"
+  },
+  "ended": {
+    "v": 1,
+    "seq": 3,
+    "event_id": "00000000-0000-7000-8000-000000000003",
+    "type": "dispatch.ended",
+    "at": "2026-11-20T01:25:01.250+00:00",
+    "actor": {
+      "role": "supervisor",
+      "id": "codist.dispatch"
+    },
+    "object": {
+      "kind": "dispatch",
+      "id": "D-receipt-not-applicable"
+    },
+    "cause_seq": null,
+    "payload": {
+      "dispatch_id": "D-receipt-not-applicable",
+      "outcome": "returned",
+      "exit_code": 0,
+      "error_class": null,
+      "excerpt": {},
+      "tier": null,
+      "blocked_code": null
+    },
+    "prev_hash": "4b997af9de95f958ad181a06052d3e82d133d22a302dfc1a1bca81a63501301a",
+    "hash": "5f9b421d89174abe1f0a89b78283df73687e0b6977920b99d767cfffae842877"
+  }
+}

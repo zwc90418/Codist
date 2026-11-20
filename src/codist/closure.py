@@ -25,7 +25,7 @@ from typing import Any, Mapping, Sequence
 
 from . import (
     arch_impact, checklist, clock, closure_model, ledger_core, ledger_codes, ledger_store, ownership,
-    plan_inputs, prd_consistency, review_debt,
+    plan_inputs, prd_consistency, review_debt, teaching,
 )
 from .canonical import sha256_hex
 from .drawing_codes import DRAWING_CODES
@@ -801,7 +801,9 @@ def _run_evidence(inputs: Mapping[str, Any], root: Path) -> dict[str, dict[str, 
     return results
 
 
-def _collect(root: Path, milestone: str, *, today: date, strict: bool = True) -> dict[str, Any]:
+def _collect(
+    root: Path, milestone: str, *, today: date, strict: bool = True, now: str | None = None,
+) -> dict[str, Any]:
     plan = _load_plan(root)
     prd = _load_prd(root)
     blocks = _load_blocks(root)
@@ -823,6 +825,7 @@ def _collect(root: Path, milestone: str, *, today: date, strict: bool = True) ->
     results = _run_evidence(inputs, root)
     findings = l0 + closure_model.unreachable_ac_gaps(unreachable) + \
         closure_model.l1_closure(inputs, results)
+    findings.extend(teaching.closure_gaps(root, milestone, now=now))
     findings.sort(key=lambda item: (str(item.get("level")), 0 if item.get("gap") else 1,
                                     str(item.get("subject")), str(item.get("detail"))))
     self_skipped = sorted(
@@ -1003,7 +1006,10 @@ def check(milestone: str, root: Path, as_json: bool = False, *, now: str) -> int
     blocked = _review_debt_gate(root, now=now)
     if blocked is not None:
         return blocked
-    data = _collect(root, milestone, today=today)
+    data = (
+        _collect(root, milestone, today=today, now=now)
+        if milestone >= "M7" else _collect(root, milestone, today=today)
+    )
     # REQ-98 的「里程碑收口」阻塞点与 confirm 同源：check 也必须在报告里看到
     # 影响面 hold；hold 只作为缺口出现，不进入证据摘要（check 与 confirm 的
     # evidence_digest 仍按同一条口径计算）。
@@ -1105,7 +1111,10 @@ def confirm(milestone: str, root: Path, as_json: bool = False, *, now: str) -> i
         for item in hold:
             print(f"{item['code']} {item['path']}: {item['message']}", file=sys.stderr)
         return 2
-    data = _collect(root, milestone, today=today)
+    data = (
+        _collect(root, milestone, today=today, now=now)
+        if milestone >= "M7" else _collect(root, milestone, today=today)
+    )
     digest, event = data["digest"], data["event"]
     if data["gaps"]:
         _report(data, "confirm", as_json)
@@ -1206,3 +1215,4 @@ def _print_fix(code: str, detail: str = "") -> None:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

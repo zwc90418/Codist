@@ -3498,7 +3498,7 @@ class ReviewGates(unittest.TestCase):
         # 真实派工也接同一个 now：有效豁免的 P1 派工放行；过期则拒。
         (root / "prompt.md").write_text("prompt body\n", encoding="utf-8")
         spec = dispatch.DispatchSpec(
-            "D-T12-WAIVE", "worker", "DRW-9901/T01",
+            "D-T12-WAIVE", "worker", "T01",
             dispatch.Runner("local", "test", "local"), 30, "prompt.md",
             _sha(b"prompt body\n"),
         )
@@ -3515,7 +3515,7 @@ class ReviewGates(unittest.TestCase):
         })])
         (expired_root / "prompt.md").write_text("prompt body\n", encoding="utf-8")
         expired_spec = dispatch.DispatchSpec(
-            "D-T12-WAIVE2", "worker", "DRW-9901/T01",
+            "D-T12-WAIVE2", "worker", "T01",
             dispatch.Runner("local", "test", "local"), 30, "prompt.md",
             _sha(b"prompt body\n"),
         )
@@ -3766,7 +3766,7 @@ class ReviewGatesConsumers(unittest.TestCase):
         _write_p2(root, items)
         (root / "prompt.md").write_text("prompt body\n", encoding="utf-8")
         spec = dispatch.DispatchSpec(
-            "D-T12-0001", "worker", "DRW-9901/T01",
+            "D-T12-0001", "worker", "T01",
             dispatch.Runner("local", "test", "local"), 30, "prompt.md",
             _sha(b"prompt body\n"),
         )
@@ -3902,7 +3902,7 @@ class ReviewGatesConsumers(unittest.TestCase):
         _write_p2(root, [])
         (root / "prompt.md").write_text("prompt body\n", encoding="utf-8")
         spec = dispatch.DispatchSpec(
-            "D-T12-0002", "worker", "DRW-9901/T01",
+            "D-T12-0002", "worker", "T01",
             dispatch.Runner("local", "test", "local"), 30, "prompt.md",
             _sha(b"prompt body\n"),
         )
