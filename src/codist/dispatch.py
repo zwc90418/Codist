@@ -20,7 +20,7 @@ import sys
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from . import flow_model, ledger_store
 from .canonical import content_hash
@@ -29,6 +29,9 @@ SCHEMA = "codist/dispatch-spec@1"
 REQUESTED = "dispatch.requested"
 ENDED = "dispatch.ended"
 KINDS = frozenset({"worker", "review"})
+REQUESTED_OPTIONAL_FIELDS = frozenset({
+    "worker_type", "artifact_kind", "stage", "worker_md", "config_digest",
+})
 #: dsh/claude/codex 来自 PRD §3.4；local 只用于离线夹具与测试通道。
 CHANNELS = frozenset({"dsh", "claude", "codex", "local"})
 ERROR_CLASSES = frozenset({"provider_overload", "auth", "crash"})
@@ -199,10 +202,15 @@ def load_spec(root: str | Path, path: str | Path | None = None) -> DispatchSpec:
     return parse_spec(data, root)
 
 
-def requested_payload(spec: DispatchSpec) -> dict[str, object]:
+def requested_payload(spec: DispatchSpec, *, fields: Mapping[str, object] | None = None) -> dict[str, object]:
+    optional = dict(fields) if fields is not None else {}
+    unexpected = optional.keys() - REQUESTED_OPTIONAL_FIELDS
+    if unexpected:
+        raise DispatchError("invalid_input", f"fields 含不允许的键：{sorted(map(repr, unexpected))}")
     base = {"dispatch_id": spec.dispatch_id, "kind": spec.kind, "target": spec.target,
             "runner": spec.runner.as_payload(), "timeout_s": spec.timeout_s,
             "prompt": {"path": spec.prompt_path, "sha256": spec.prompt_sha256}}
+    base.update(optional)
     fingerprint = content_hash({**base, "command": list(spec.command), "classify": dict(spec.classify)})
     return {**base, "fingerprint": fingerprint}
 
@@ -348,10 +356,14 @@ def _check_existing(ledger: "ledger_store.Ledger", spec: DispatchSpec) -> OnceRe
     return _duplicate_result(spec, requested, ended)
 
 
-def request(ledger: "ledger_store.Ledger", spec: DispatchSpec, at: str, *, locked: bool = False) -> dict:
+def request(
+    ledger: "ledger_store.Ledger", spec: DispatchSpec, at: str,
+    *, locked: bool = False, fields: Mapping[str, object] | None = None,
+) -> dict:
     """``dispatch#request``：写 requested；成对写入由 ``once`` 在同一锁内调用。"""
+    payload = requested_payload(spec, fields=fields)
     return ledger.append(REQUESTED, _ACTOR, {"kind": "dispatch", "id": spec.dispatch_id},
-                         requested_payload(spec), at=at, locked=locked)
+                         payload, at=at, locked=locked)
 def end(ledger: "ledger_store.Ledger", spec: DispatchSpec, outcome: Outcome, excerpt: dict[str, str], at: str, *, locked: bool = False) -> dict:
     """``dispatch#end``：写 ended；与 request 共享同一 ``dispatch_id``。"""
     return ledger.append(ENDED, _ACTOR, {"kind": "dispatch", "id": spec.dispatch_id},

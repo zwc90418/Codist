@@ -474,6 +474,29 @@
         "path": "arch/ARCH-0001.rev23.md",
         "sha256": "92c515a5cb6ed52c617c1119e7e7c0fd37c8c33e52b9597a5498785824e2509d"
       }
+    },
+    {
+      "arch_hash": "712f2bf96a9eb455885072489ffdd2b43f8f9e0be246541eaba6fde078afd8df",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-20T13:30:00+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
+        "reason": "M7 施工容量：T01 已落地 worker_config；为 T01-T06 / DRW-0021 六任务的合理增长预先登记审批上限，不改变任何实现判据"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "190d9c46f06af080d6db40a018170a1d0bf96065bca8decaa07881e67c62e075",
+        "id": "PRD-0001",
+        "rev": 34
+      },
+      "revision": 24,
+      "rollback_of": null,
+      "seq": 292,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev24.md",
+        "sha256": "3c6aaed85fa4a89a419adece2ade9cccbfa3d0d36337508e99bb55757a7c05f4"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

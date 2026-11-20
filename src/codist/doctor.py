@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from .dsh_bridge import _credential_state_text
-from . import host_selfcheck
+from . import host_selfcheck, worker_config
 
 MISSING_CODE = "E_DOCTOR_MISSING"
 MIN_PYTHON = (3, 12)
@@ -773,6 +773,10 @@ def check_skills(root: str | Path = ".") -> SkillReport:
                     "path": entry.rel,
                     "message": f"第 {reference.line} 行：{problem}",
                 })
+    findings.extend(
+        {"code": MISSING_CODE, "path": path, "message": detail}
+        for path, detail in worker_config.skill_drift(root)
+    )
     return SkillReport(entries, findings, references)
 
 

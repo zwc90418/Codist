@@ -220,6 +220,13 @@ SHAPES: dict[str, Shape] = {
             prompt=dict,
             fingerprint=str,
         ),
+        optional=_optional(
+            worker_type=str,
+            artifact_kind=str,
+            stage=str,
+            worker_md=(dict, _NONE),
+            config_digest=str,
+        ),
     ),
     "dispatch.ended": Shape(
         # 超时/崩溃时这些键确实为 null（``dispatch.ended_payload``）。
@@ -381,6 +388,11 @@ def violations(event_type: str, payload: Any) -> list[str]:
             problems.append(
                 f"{key} 必须是 {type_name(expected)}，实际是 {type(payload[key]).__name__}"
             )
+        elif event_type == "dispatch.requested" and key == "worker_md" and payload[key] is not None:
+            worker_md = payload[key]
+            if (set(worker_md) != {"sha256"} or type(worker_md["sha256"]) is not str
+                    or re.fullmatch(r"[0-9a-fA-F]{64}", worker_md["sha256"]) is None):
+                problems.append("worker_md 必须是 {sha256: 64 位十六进制字符串} 或 null")
     return problems
 
 

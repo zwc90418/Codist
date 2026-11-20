@@ -1,216 +1,246 @@
 {
   "src/codist/arch_impact.py": {
-    "owner": "supervisor",
-    "lines": 1770
+    "lines": 1770,
+    "owner": "supervisor"
   },
   "src/codist/arch_register.py": {
-    "owner": "supervisor",
-    "lines": 470,
     "approval": {
-      "by": "operator",
       "at": "2026-11-18T19:35+08:00",
+      "by": "operator",
       "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue#ratchet-growth",
       "lines": 493
-    }
+    },
+    "lines": 470,
+    "owner": "supervisor"
   },
   "src/codist/arch_schema.py": {
-    "owner": "supervisor",
-    "lines": 482,
     "approval": {
-      "by": "operator",
       "at": "2026-11-18T19:35+08:00",
+      "by": "operator",
       "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue#ratchet-growth",
       "lines": 489
-    }
+    },
+    "lines": 482,
+    "owner": "supervisor"
   },
   "src/codist/checklist.py": {
-    "owner": "supervisor",
-    "lines": 1245
+    "lines": 1245,
+    "owner": "supervisor"
   },
   "src/codist/closure.py": {
-    "owner": "supervisor",
-    "lines": 1208
+    "approval": {
+      "at": "2026-11-20T13:30:00+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
+      "lines": 1440
+    },
+    "lines": 1208,
+    "owner": "supervisor"
   },
   "src/codist/closure_model.py": {
-    "owner": "supervisor",
-    "lines": 906
+    "lines": 906,
+    "owner": "supervisor"
   },
   "src/codist/dispatch.py": {
-    "owner": "supervisor",
-    "lines": 540
+    "approval": {
+      "at": "2026-11-20T13:30:00+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
+      "lines": 720
+    },
+    "lines": 540,
+    "owner": "supervisor"
   },
   "src/codist/doctor.py": {
-    "owner": "supervisor",
-    "lines": 997
+    "approval": {
+      "at": "2026-11-20T13:30:00+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
+      "lines": 1120
+    },
+    "lines": 997,
+    "owner": "supervisor"
   },
   "src/codist/drawing.py": {
-    "owner": "supervisor",
-    "lines": 2059
+    "lines": 2059,
+    "owner": "supervisor"
   },
   "src/codist/drawing_arch_pin.py": {
-    "owner": "supervisor",
-    "lines": 723,
     "approval": {
-      "by": "operator",
       "at": "2026-11-18T19:35+08:00",
+      "by": "operator",
       "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue#ratchet-growth",
       "lines": 727
-    }
+    },
+    "lines": 723,
+    "owner": "supervisor"
   },
   "src/codist/drawing_artifact.py": {
-    "owner": "supervisor",
-    "lines": 601
+    "lines": 601,
+    "owner": "supervisor"
   },
   "src/codist/drawing_checks.py": {
-    "owner": "supervisor",
-    "lines": 2362
+    "lines": 2362,
+    "owner": "supervisor"
   },
   "src/codist/drawing_codes.py": {
-    "owner": "supervisor",
-    "lines": 768,
     "approval": {
-      "by": "operator",
       "at": "2026-11-18T19:35+08:00",
+      "by": "operator",
       "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue#ratchet-growth",
       "lines": 808
-    }
+    },
+    "lines": 768,
+    "owner": "supervisor"
   },
   "src/codist/drawing_graph.py": {
-    "owner": "supervisor",
-    "lines": 641
+    "lines": 641,
+    "owner": "supervisor"
   },
   "src/codist/drawing_registry.py": {
-    "owner": "supervisor",
-    "lines": 537
+    "lines": 537,
+    "owner": "supervisor"
   },
   "src/codist/drawing_relations.py": {
-    "owner": "supervisor",
-    "lines": 403
+    "lines": 403,
+    "owner": "supervisor"
   },
   "src/codist/drawing_schema.py": {
-    "owner": "supervisor",
-    "lines": 1011
+    "lines": 1011,
+    "owner": "supervisor"
   },
   "src/codist/drawing_selfproof.py": {
-    "owner": "supervisor",
-    "lines": 2005
+    "lines": 2005,
+    "owner": "supervisor"
   },
   "src/codist/drawing_task.py": {
-    "owner": "supervisor",
-    "lines": 546
+    "lines": 546,
+    "owner": "supervisor"
   },
   "src/codist/evaluate.py": {
-    "owner": "supervisor",
-    "lines": 644
+    "lines": 644,
+    "owner": "supervisor"
   },
   "src/codist/impact.py": {
-    "owner": "supervisor",
-    "lines": 615
+    "lines": 615,
+    "owner": "supervisor"
   },
   "src/codist/ledger_core.py": {
-    "owner": "supervisor",
-    "lines": 921
+    "approval": {
+      "at": "2026-11-20T13:30:00+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
+      "lines": 1120
+    },
+    "lines": 921,
+    "owner": "supervisor"
   },
   "src/codist/ledger_shapes.py": {
-    "owner": "supervisor",
-    "lines": 409
+    "approval": {
+      "at": "2026-11-20T13:30:00+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
+      "lines": 520
+    },
+    "lines": 409,
+    "owner": "supervisor"
   },
   "src/codist/ledger_store.py": {
-    "owner": "supervisor",
-    "lines": 493
+    "lines": 493,
+    "owner": "supervisor"
   },
   "src/codist/milestones.py": {
-    "owner": "supervisor",
-    "lines": 947,
     "approval": {
-      "by": "operator",
       "at": "2026-11-18T19:35+08:00",
+      "by": "operator",
       "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue#ratchet-growth",
       "lines": 948
-    }
+    },
+    "lines": 947,
+    "owner": "supervisor"
   },
   "src/codist/next.py": {
-    "owner": "supervisor",
-    "lines": 658
+    "lines": 658,
+    "owner": "supervisor"
   },
   "src/codist/next_model.py": {
-    "owner": "supervisor",
-    "lines": 414
+    "lines": 414,
+    "owner": "supervisor"
   },
   "src/codist/ownership.py": {
-    "owner": "supervisor",
-    "lines": 1207
+    "lines": 1207,
+    "owner": "supervisor"
   },
   "src/codist/plan_model.py": {
-    "owner": "supervisor",
-    "lines": 581
+    "lines": 581,
+    "owner": "supervisor"
   },
   "src/codist/prd.py": {
-    "owner": "supervisor",
-    "lines": 859
+    "lines": 859,
+    "owner": "supervisor"
   },
   "src/codist/prd_checks.py": {
-    "owner": "supervisor",
-    "lines": 694
+    "lines": 694,
+    "owner": "supervisor"
   },
   "src/codist/prd_consistency.py": {
-    "owner": "supervisor",
-    "lines": 471
+    "lines": 471,
+    "owner": "supervisor"
   },
   "src/codist/prd_registration.py": {
-    "owner": "supervisor",
-    "lines": 616
+    "lines": 616,
+    "owner": "supervisor"
   },
   "src/codist/prd_revision.py": {
-    "owner": "supervisor",
-    "lines": 1559
+    "lines": 1559,
+    "owner": "supervisor"
   },
   "src/codist/prd_schema.py": {
-    "owner": "supervisor",
-    "lines": 427
+    "lines": 427,
+    "owner": "supervisor"
   },
   "src/codist/review.py": {
-    "owner": "supervisor",
-    "lines": 2054
+    "lines": 2054,
+    "owner": "supervisor"
   },
   "src/codist/review_channel.py": {
-    "owner": "supervisor",
-    "lines": 1376
+    "lines": 1376,
+    "owner": "supervisor"
   },
   "src/codist/review_checks.py": {
-    "owner": "supervisor",
-    "lines": 1831
+    "lines": 1831,
+    "owner": "supervisor"
   },
   "src/codist/review_debt.py": {
-    "owner": "supervisor",
-    "lines": 1988
+    "lines": 1988,
+    "owner": "supervisor"
   },
   "src/codist/review_model.py": {
-    "owner": "supervisor",
-    "lines": 620
+    "lines": 620,
+    "owner": "supervisor"
   },
   "src/codist/review_placeholder.py": {
-    "owner": "supervisor",
-    "lines": 554
+    "lines": 554,
+    "owner": "supervisor"
   },
   "src/codist/review_rubric.py": {
-    "owner": "supervisor",
-    "lines": 1658
+    "lines": 1658,
+    "owner": "supervisor"
   },
   "src/codist/review_schema.py": {
-    "owner": "supervisor",
-    "lines": 976
+    "lines": 976,
+    "owner": "supervisor"
   },
   "src/codist/review_store.py": {
-    "owner": "supervisor",
-    "lines": 1294
+    "lines": 1294,
+    "owner": "supervisor"
   },
   "src/codist/sources.py": {
-    "owner": "supervisor",
-    "lines": 439
+    "lines": 439,
+    "owner": "supervisor"
   },
   "src/codist/sources_model.py": {
-    "owner": "supervisor",
-    "lines": 472
+    "lines": 472,
+    "owner": "supervisor"
   }
 }
