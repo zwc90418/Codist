@@ -77,7 +77,10 @@ def _closure(task_id: str, tasks: dict[str, dict[str, Any]]) -> set[str]:
 
 
 def _command_signature(command: Any) -> tuple[str, ...]:
-    """Normalize a command per the contract: strip ``{python} -m`` and ``[...]``."""
+    """Strip ``{python} -m`` and optional ``[...]`` segments, then keep token order.
+
+    The same subcommand with different flags does not represent the same edge.
+    """
     if not is_str(command):
         return ()
     tokens = _OPTIONAL_SEGMENT.sub(" ", command).split()
@@ -85,13 +88,7 @@ def _command_signature(command: Any) -> tuple[str, ...]:
         tokens = tokens[1:]
     if tokens and tokens[0] == "-m":
         tokens = tokens[1:]
-    if not tokens:
-        return ()
-    module = tokens[0]
-    for token in tokens[1:]:
-        if not token.startswith("-"):
-            return (module, token)
-    return (module,)
+    return tuple(tokens)
 
 
 def _entrypoint_signatures(block: dict[str, Any]) -> dict[tuple[str, ...], list[dict[str, Any]]]:

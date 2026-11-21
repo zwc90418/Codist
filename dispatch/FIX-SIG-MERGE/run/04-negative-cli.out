@@ -1,0 +1,17 @@
+test_baseline_without_mustnot_is_coded (tests.test_negative_cli.NegativeCliTest.test_baseline_without_mustnot_is_coded) ... ok
+test_install_clean_env_has_no_skips (tests.test_negative_cli.NegativeCliTest.test_install_clean_env_has_no_skips) ... ok
+test_milestone_not_ready_is_coded (tests.test_negative_cli.NegativeCliTest.test_milestone_not_ready_is_coded) ... ok
+test_milestones_check_tampered_chain_is_coded (tests.test_negative_cli.NegativeCliTest.test_milestones_check_tampered_chain_is_coded) ... ok
+test_plan_check_missing_segment_is_coded (tests.test_negative_cli.NegativeCliTest.test_plan_check_missing_segment_is_coded) ... ok
+test_portability_leaky_is_coded (tests.test_negative_cli.NegativeCliTest.test_portability_leaky_is_coded) ... ok
+test_prd_revision_early_is_coded (tests.test_negative_cli.NegativeCliTest.test_prd_revision_early_is_coded) ... ok
+test_prd_revision_stale_is_coded (tests.test_negative_cli.NegativeCliTest.test_prd_revision_stale_is_coded) ... ok
+test_prd_revision_unknown_is_coded (tests.test_negative_cli.NegativeCliTest.test_prd_revision_unknown_is_coded) ... ok
+test_scope_drift_illegal_writes_is_coded (tests.test_negative_cli.NegativeCliTest.test_scope_drift_illegal_writes_is_coded) ... ok
+test_scope_drift_other_task_path_is_coded (tests.test_negative_cli.NegativeCliTest.test_scope_drift_other_task_path_is_coded) ... ok
+test_step_uses_later_entrypoint_is_coded (tests.test_negative_cli.NegativeCliTest.test_step_uses_later_entrypoint_is_coded) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 20.796s
+
+OK

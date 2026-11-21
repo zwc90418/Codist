@@ -189,7 +189,7 @@
 
 | 码 | 组 | fix | 归属任务 |
 |---|---|---|---|
-| `E_STEP_USES_LATER_ENTRYPOINT` | 8.15 关系与干跑 | 把该步骤移到创建该入口的任务之后，或在 depends_on 补上创建者 | T07 |
+| `E_STEP_USES_LATER_ENTRYPOINT` | 8.15 关系与干跑 | 把该步骤移到创建该入口的任务之后，或在 depends_on 补上创建者。签名按模块 + 子命令 + 旗标逐字比较；同一子命令不同旗标不是同一条边。 | T07 |
 | `E_ENTRY_CREATED_TWICE` | 8.15 关系与干跑 | 一个入口只能有一个 created_by；把另一个改成消费方 | T07 |
 | `E_MODULE_UNREACHABLE` | 8.15 关系与干跑 | 给该模块加一条 wiring，或删掉这个没有入口的模块 | T07 |
 | `E_DRY_RUN_MISSING` | 8.15 关系与干跑 | 先写 dispatch/<图纸>/dry-run.md 再首次注册 | T07 |

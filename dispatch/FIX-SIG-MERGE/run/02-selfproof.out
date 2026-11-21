@@ -1,0 +1,35 @@
+test_at2_is_read_only_and_not_judged (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_at2_is_read_only_and_not_judged) ... ok
+test_e2e_blank_covers_is_not_a_declaration (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_e2e_blank_covers_is_not_a_declaration) ... ok
+test_e2e_cmd_must_byte_equal_canonical_unittest_command (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_e2e_cmd_must_byte_equal_canonical_unittest_command) ... ok
+test_e2e_covers_accepts_dotted_class_and_method_targets (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_e2e_covers_accepts_dotted_class_and_method_targets) ... ok
+test_e2e_covers_declared_module_is_accepted_with_warning (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_e2e_covers_declared_module_is_accepted_with_warning)
+N2 出口：target + 逐字节规范 unittest 命令 + covers 命中 → warning。 ... ok
+test_e2e_covers_does_not_turn_a_product_command_into_a_test (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_e2e_covers_does_not_turn_a_product_command_into_a_test)
+有 covers 也不够：e2e 必须是测试命令，产品命令仍拒。 ... ok
+test_e2e_covers_is_a_module_boundary_not_a_prefix (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_e2e_covers_is_a_module_boundary_not_a_prefix)
+``codist.ledgerX`` 不是 ``codist.ledger`` 的子模块。 ... ok
+test_e2e_covers_may_name_a_child_module (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_e2e_covers_may_name_a_child_module) ... ok
+test_e2e_covers_must_point_at_the_invoke_module (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_e2e_covers_must_point_at_the_invoke_module) ... ok
+test_e2e_old_spelling_without_covers_is_unchanged (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_e2e_old_spelling_without_covers_is_unchanged)
+不带 covers 的旧写法：同签名过、不同签名仍拒（行为不变）。 ... ok
+test_e2e_optional_segment_is_same_signature (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_e2e_optional_segment_is_same_signature) ... ok
+test_e2e_target_is_required (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_e2e_target_is_required) ... ok
+test_e2e_target_shape_is_dotted_only (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_e2e_target_shape_is_dotted_only)
+target 只允许字母数字下划线点，且必须以 ``tests.`` 开头。 ... ok
+test_entrypoint_e2e_must_match_invoke (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_entrypoint_e2e_must_match_invoke) ... ok
+test_fixtures_pin_this_prd_and_are_at3 (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_fixtures_pin_this_prd_and_are_at3) ... ok
+test_fourteen_fixtures_are_rejected_with_expected_codes (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_fourteen_fixtures_are_rejected_with_expected_codes) ... ok
+test_prd_version_may_come_from_the_registry (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_prd_version_may_come_from_the_registry) ... ok
+test_public_validator_runs_the_strict_layer (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_public_validator_runs_the_strict_layer)
+证明判定接进了 ``validate_machine``，不是只存在于测试辅助函数里。 ... ok
+test_resolution_by_allows_non_owner_creator (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_resolution_by_allows_non_owner_creator) ... ok
+test_resolution_by_must_name_a_real_task (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_resolution_by_must_name_a_real_task) ... ok
+test_valid_drawing_passes_the_strict_layer (tests.test_drawing_selfproof.ExecutabilityFixtureTest.test_valid_drawing_passes_the_strict_layer) ... ok
+test_directory_prefix_still_resolves (tests.test_drawing_selfproof.ModuleResolutionTest.test_directory_prefix_still_resolves) ... ok
+test_file_prefix_resolves_its_module_command (tests.test_drawing_selfproof.ModuleResolutionTest.test_file_prefix_resolves_its_module_command) ... ok
+test_undeclared_module_is_still_rejected (tests.test_drawing_selfproof.ModuleResolutionTest.test_undeclared_module_is_still_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.039s
+
+OK

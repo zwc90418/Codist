@@ -1067,7 +1067,7 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 
 ## RUN10B 冷启动复跑（2026-11-21，M7 + S-01/S-02 教学）
 
-> 事实：`5206dbd`；沙箱 `E:\codist_run10b`；`DRW-0001` rev1 已注册（`drawing.validated`
+> 事实：`5206dbd`；沙箱 `codist_run10b`；`DRW-0001` rev1 已注册（`drawing.validated`
 > seq5，hash `1bb122b5…`）；记录 `dispatch/RUN10B/run.json`，判定 `report.md`。
 
 - 教学修复 `5206dbd`：drawing 片加「当前 `@7` 必读判据」、review 片加「三轴是机器事实」；

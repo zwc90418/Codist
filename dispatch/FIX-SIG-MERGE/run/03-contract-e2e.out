@@ -1,0 +1,37 @@
+test_each_entrypoint_exits_expected (tests.test_contract_e2e.EightEntrypointsE2ETest.test_each_entrypoint_exits_expected) ... 
+  test_each_entrypoint_exits_expected (tests.test_contract_e2e.EightEntrypointsE2ETest.test_each_entrypoint_exits_expected) (entrypoint='EP-04') ... FAIL
+test_ep07_negative_case_is_rejected (tests.test_contract_e2e.EightEntrypointsE2ETest.test_ep07_negative_case_is_rejected) ... ok
+test_first_line_matches_entrypoint (tests.test_contract_e2e.EightEntrypointsE2ETest.test_first_line_matches_entrypoint) ... ok
+test_frozen_milestone_is_rejected (tests.test_contract_e2e.EightEntrypointsE2ETest.test_frozen_milestone_is_rejected)
+已收口里程碑冻结：图纸入口必须退 2 并报 E_MILESTONE_NOT_READY。 ... ok
+test_ledger_event_count_is_stable (tests.test_contract_e2e.EightEntrypointsE2ETest.test_ledger_event_count_is_stable) ... ok
+test_real_ledger_is_not_touched (tests.test_contract_e2e.EightEntrypointsE2ETest.test_real_ledger_is_not_touched) ... ok
+test_repeat_is_byte_identical (tests.test_contract_e2e.EightEntrypointsE2ETest.test_repeat_is_byte_identical) ... ok
+test_step_uses_later_entrypoint_is_rejected (tests.test_contract_e2e.EightEntrypointsE2ETest.test_step_uses_later_entrypoint_is_rejected)
+失效图：T01 的步骤改成命中 T02 创建的 EP-07，必须退 2。 ... ok
+test_commands_do_not_change_inputs (tests.test_contract_e2e.RealRepoE2ETest.test_commands_do_not_change_inputs) ... ok
+test_ledger_verify_full_is_read_only (tests.test_contract_e2e.RealRepoE2ETest.test_ledger_verify_full_is_read_only) ... ok
+test_plan_check_is_green (tests.test_contract_e2e.RealRepoE2ETest.test_plan_check_is_green) ... ok
+test_prd_check_warns_contract_debt_without_block (tests.test_contract_e2e.RealRepoE2ETest.test_prd_check_warns_contract_debt_without_block)
+真实 PRD 的 unreachable 与契约债都只是 warning；默认门禁 exit 0。 ... ok
+test_sources_check_is_green (tests.test_contract_e2e.RealRepoE2ETest.test_sources_check_is_green) ... ok
+test_two_drawings_pass (tests.test_contract_e2e.RealRepoE2ETest.test_two_drawings_pass) ... ok
+
+======================================================================
+FAIL: test_each_entrypoint_exits_expected (tests.test_contract_e2e.EightEntrypointsE2ETest.test_each_entrypoint_exits_expected) (entrypoint='EP-04')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_contract_e2e.py", line 256, in test_each_entrypoint_exits_expected
+    self.assertEqual(
+AssertionError: 2 != 0 : EP-04 exit=2
+stdout:
+清理 1 处，冻结 74 处
+E_PORT_PATH docs/TODO.md:1070 drive or absolute path
+
+stderr:
+
+
+----------------------------------------------------------------------
+Ran 14 tests in 67.023s
+
+FAILED (failures=1)

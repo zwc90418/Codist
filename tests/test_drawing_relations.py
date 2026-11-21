@@ -139,6 +139,19 @@ class RelationTest(unittest.TestCase):
             "{python} -m codist.demo_t07 other")
         self.assertNotIn("E_STEP_USES_LATER_ENTRYPOINT", codes(block))
 
+    def test_same_subcommand_different_flags_does_not_match(self) -> None:
+        block = load("step-uses-later-entrypoint.md")
+        block["architecture"]["entrypoints"][1]["invoke"] = (
+            "{python} -m codist.demo_t07 follow --json")
+        self.assertNotIn("E_STEP_USES_LATER_ENTRYPOINT", codes(block))
+
+    def test_same_subcommand_same_flags_still_matches(self) -> None:
+        block = load("step-uses-later-entrypoint.md")
+        command = "{python} -m codist.demo_t07 follow --json"
+        block["architecture"]["entrypoints"][1]["invoke"] = command
+        block["tasks"][0]["steps"][0]["run"]["cmd"] = command
+        self.assertIn("E_STEP_USES_LATER_ENTRYPOINT", codes(block))
+
     def test_baseline_missing_must_not_names_task(self) -> None:
         findings = findings_for(load("baseline-without-mustnot.md"))
         message = next(item["message"] for item in findings
