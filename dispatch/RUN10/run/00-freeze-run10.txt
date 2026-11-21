@@ -1,0 +1,9 @@
+codist run10 sandbox (04 开工态；自变量=工具与 skill 换 M7 HEAD)
+derived_from: codist_run5 04-prefix (same as run9), ledger seq1-4, last_hash 214263b9dcb295f2b5cca742065df9ae99acd6d0b3a488cd837e72438bb664a8
+prd/arch/reqdiscuss/plan: 与 run5 字节一致（输入冻结）
+difference_vs_run9: 自变量只有工具与 skill —— tool/src=HEAD(M7：worker runtime/提交门/干跑/激活/教学门) + skills=HEAD(五片 codist-* + 路由 + 遗留 flow) + DRAWING-CODES=HEAD + plugin 0.7.0；前缀、提示词正文、ledger seq1-4、prd/arch/plan 与 run9 一致
+decontaminated: docs/blocked.md, docs/drawing-run5-result.md, docs/drawing-run5-audit.json, docs/drawing-run5-gates.jsonl, docs/drawing-run5-statistics.json, docs/build-drawing-run5.cjs, docs/finalize-drawing-run5.cjs, docs/drawing-stage4-result.md, docs/drawing-stage4-audit.json, docs/drawing-stage4-gates.jsonl, docs/drawing-stage4-statistics.json, docs/drawing-stage4-gate.py, docs/build-drawing-stage4.py, docs/finalize-drawing-stage4.py, run/04-drawing.log, run/04-drawing.out.md, run/01-prd.log, run/02-arch.log, run/03-milestones.log, run/00-freeze-run5.txt, run/gates.log#stage4-lines(12), docs/progress.md#run5-tail, drawings/DRW-0001.md, reviews/DRW-0001.rev1.placeholder.json
+tool_src_files: 117
+tool_src_tree_sha256: 98fd75979c748983073e4c364803065a07e237be0866865313d660e187838616
+plugin_files: 13
+plugin_tree_sha256: 5e266cf281112ae1d3579d7cd44600e95a892f0ad69efeb9e2ff1f318ccaf21e

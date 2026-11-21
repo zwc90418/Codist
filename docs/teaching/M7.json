@@ -4,15 +4,19 @@
   "increments": [
     {
       "doc": "docs/WORKER.md",
-      "lines": "144-148",
-      "changed_lines": "144-148",
-      "note": "M7 新增三节操作口径：红控制探针、target 白名单、干跑 OS 级隔离边界"
+      "lines": "148-150",
+      "changed_lines": "148-150",
+      "note": "M7 三节操作口径：红控制探针、target 白名单、干跑 OS 级隔离边界"
     }
   ],
   "rerun": {
     "run_id": "RUN10",
-    "wall_hits": 0,
-    "baseline": true
+    "wall_hits": 2,
+    "baseline": true,
+    "record": {
+      "path": "dispatch/RUN10/run.json",
+      "sha256": "ad7d69731aaf91d7ceb0130bc52290fc187393b760c42ab64c33784434d04a5d"
+    }
   },
   "zero_hits": false,
   "debt": []
