@@ -1085,11 +1085,14 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
   T08 消费者归属失真。复核确认注册/代签范围成立，但不撤销 P1。
 - 结论：**“注册成功”不等于“质量提升”**；RUN10B 只能作为“已注册、未评审”的样本，
   不能作为“M7 让冷启动变好”的证据。
+- 已修（每个都过 astra）：
+  - `e301840`：`E_STEP_USES_LATER_ENTRYPOINT` 签名纳入旗标（10 条 verify + 1 条 plan 不再互撞）；
+  - `44553c0`：drawing 片补 UTF-8 无 BOM 写图规则（64 条 checklist 是编码实例，不是固定数）；
+  - `07bdd38`：`run-baseline@2` 增 `review.status`（`completed`/`attempted`/`not_run`），
+    RUN10B 记录改为 `attempted`，不再把“未判定”读成零缺陷。
 - 待修（owner=supervisor）：
   1. 自评审固定入口（沙箱内 `CODEX_HOME`/`TEMP` 可写，或督导在沙箱外跑 astra）；
-  2. `E_STEP_USES_LATER_ENTRYPOINT` 的旗标归并（工具或教学二选一）；
-  3. drawing 片补 UTF-8 写图硬规则；
-  4. `run-baseline@2` 增 `review.status`（`not_run`/`attempted`/`completed`），否则
-     “评审未发生”只能写成 0/0/0/0。
+  2. 修 `DRW-0001` rev2 的 P1（`verify` 画成写边）与 P2（负例目标边、T08 消费者），
+     再跑一次独立评审；这是修复轮，不是冷启动复跑。
 - M7 教学基线**未改**（仍绑 RUN10）；`closure check --milestone M7` 复跑
   `ok:true / gaps:0`，未重新 `confirm`。

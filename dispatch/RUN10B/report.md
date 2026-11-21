@@ -23,8 +23,8 @@
 | 事后 astra 复核 | **P0=0 / P1=1 / P2=2 / P3=1**（不是冷启动自评审） |
 
 `run.json` 的 `outcome=registered`、`gate_calls=6`、`gate_nonzero=3`、`first_round=76`，
-evidence 11 份。**注意：`review` 字段写的是 2 轮尝试 / 0/0/0/0，含义是“自评审未发生、
-P0–P3 未判定”，不是“零缺陷”。** 事后复核的 P1/P2 见下。
+evidence 11 份。**注意：`review` 字段写的是 `status=attempted`、2 轮尝试、0/0/0/0，含义是
+“自评审尝试过但没有有效报告、P0–P3 未判定”，不是“零缺陷”。** 事后复核的 P1/P2 见下。
 
 ## 2 对照 RUN9 / RUN10
 
@@ -113,6 +113,8 @@ P0–P3 未判定”，不是“零缺陷”。** 事后复核的 P1/P2 见下�
   不是修好了调用边。
 - 要么把旗标纳入签名（需要评估对已注册图的影响），要么在 skill 里明确教“归并键 + 多创建者
   后果”，并允许 `verify` 家族只由最终集成任务 smoke。
+- **已修（`e301840`）**：签名改为模块 + 子命令 + 旗标按顺序逐字比较；新增
+  `follow` 对 `follow --json`（不报）与两边同旗标（仍报）两条回归。
 
 ### P2｜64 条 checklist 是编码坑，不是教学坑
 
@@ -120,6 +122,8 @@ P0–P3 未判定”，不是“零缺陷”。** 事后复核的 P1/P2 见下�
 - skill 应加一条硬规则：图纸文件必须 UTF-8（无 BOM）；PowerShell 5.1 不要用默认
   `>`/`Out-File`，用 `Set-Content -Encoding utf8` 或 Python `write_text(encoding="utf-8")`。
 - 不修这条，下一次“首轮 60–100 条”仍会被这个坑主导，M7 的对比继续失真。
+- **已修（`44553c0`）**：drawing 片明确 UTF-8 无 BOM、5.1 默认写入的坑与
+  八问先查编码；C11 锁定 `UTF-8`/`BOM`/`Set-Content`。
 
 ### P2｜`run-baseline@2` 不能表达“评审未完成”
 
@@ -127,6 +131,8 @@ P0–P3 未判定”，不是“零缺陷”。** 事后复核的 P1/P2 见下�
   `rounds=2, p0..p3=0`，读起来像“零缺陷”。事后复核的 P1 又无法写进 `review`（p1 必须 0）。
 - 需要 `review.status`（`not_run` / `attempted` / `completed`）或允许 `review=null` +
   evidence；否则“已注册样本”的评审状态永远失真。
+- **已修（`07bdd38`）**：`review.status` 已支持 `completed` / `attempted` / `not_run`；
+  RUN10B 记录改为 `status=attempted`。自评审计数仍是 0/0/0/0（未判定），但不再读成“完成”。
 
 ### P3｜M7 教学仍不在 04 读取路径
 
