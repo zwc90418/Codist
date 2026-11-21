@@ -104,6 +104,9 @@ evidence 11 份。**注意：`review` 字段写的是 `status=attempted`、2 轮
 - 这说明 **review 是唯一能挡住语义错误的环节**，而本轮恰好没有自评审。
 - 若要让 RUN10B 成为“可开工样本”，需要在 rev2 修 P1/P2 并重新评审；当前只能作为
   “已注册但未评审”的样本。
+- **已修（`RUN10B-REV2`）**：`DRW-0001` rev2 已注册（`drawing.validated` seq6，
+  hash `c118e677…`）；astra 复核 P0/P1/P2=0，只余 1 条 P3（W-05 fixture 应明确低于
+  轮转高水位）。证据在 `dispatch/RUN10B-REV2/`。
 
 ### P2｜`E_STEP_USES_LATER_ENTRYPOINT` 的签名归并太粗
 
