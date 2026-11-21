@@ -141,9 +141,11 @@ evidence 11 份。**注意：`review` 字段写的是 `status=attempted`、2 轮
 
 ## 6 建议的下一步
 
-1. **先修评审入口**（P1）：把沙箱内 `codex` 的 `CODEX_HOME`/`TEMP` 指到可写目录，或规定
-   “冷启动只到候选图，督导在沙箱外跑 astra 复核”。不修，下一次仍是“注册了但没评审”。
-2. **再修两处工具/教学**（P2）：`E_STEP_USES_LATER_ENTRYPOINT` 的签名归并；UTF-8 写图规则。
+1. **已修评审入口**（`1321e0c`）：新增 `scripts/review_sandbox.py`，由督导在沙箱外发起
+   read-only 评审；worker 不再被要求嵌套 `codex exec`。完整理由与本轮失败原文保留在
+   `dispatch/FIX-REVIEW-ENTRY/`。
+2. **已修两处工具/教学**：`E_STEP_USES_LATER_ENTRYPOINT` 签名纳入旗标（`e301840`）；
+   UTF-8 写图规则（`44553c0`）。修复前证据仍保留，未重写历史。
 3. **不要**把 RUN10B 当成“M7 提升”的证据；它只证明“代签能让 full 过”。
 4. 若要一个“可开工样本”，对 `DRW-0001` 出 rev2 修 P1/P2，再跑一次独立评审；
    这是修复轮，不是冷启动复跑。

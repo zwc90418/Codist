@@ -1089,10 +1089,11 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
   - `e301840`：`E_STEP_USES_LATER_ENTRYPOINT` 签名纳入旗标（10 条 verify + 1 条 plan 不再互撞）；
   - `44553c0`：drawing 片补 UTF-8 无 BOM 写图规则（64 条 checklist 是编码实例，不是固定数）；
   - `07bdd38`：`run-baseline@2` 增 `review.status`（`completed`/`attempted`/`not_run`），
-    RUN10B 记录改为 `attempted`，不再把“未判定”读成零缺陷。
+    RUN10B 记录改为 `attempted`，不再把“未判定”读成零缺陷；
+  - `1321e0c`：`scripts/review_sandbox.py` 固定督导侧评审入口（worker 不再嵌套 codex），
+    Windows 解析 `codex.cmd` 绝对路径；派工模板同步。
 - 待修（owner=supervisor）：
-  1. 自评审固定入口（沙箱内 `CODEX_HOME`/`TEMP` 可写，或督导在沙箱外跑 astra）；
-  2. 修 `DRW-0001` rev2 的 P1（`verify` 画成写边）与 P2（负例目标边、T08 消费者），
+  1. 修 `DRW-0001` rev2 的 P1（`verify` 画成写边）与 P2（负例目标边、T08 消费者），
      再跑一次独立评审；这是修复轮，不是冷启动复跑。
 - M7 教学基线**未改**（仍绑 RUN10）；`closure check --milestone M7` 复跑
   `ok:true / gaps:0`，未重新 `confirm`。
