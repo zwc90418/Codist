@@ -1047,3 +1047,20 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 - 全量基线：C10 前 3172 → ④ 后 3178 → ⑤ 后 3180 → ①② 后 3186 → ③ 后 3205（新增回归计入；
   r4 的 portability 扫描曾把测试里的盘符绝对路径字面量判成 `E_PORT_PATH`，已改成相对路径
   `outside/…`）。
+
+## RUN10 冷启动复跑与教学门修复（2026-11-21，M7 收口后）
+
+> 事实：教学门 `c4b6e03`；RUN10 记录/判定 `ffdb683`；`closure check --milestone M7` 复跑
+> `ok:true / gaps:0`（seq296 未重写、未重新 confirm）。
+
+- 已修：`teaching.require_increment` 要求 `rerun.record{path,sha256}`，计数从绑定的 `gates.log`
+  复算（`<run_id> | ... | exit=N`，允许 `codes` 尾缀；`ANNOTATION`/其它轮次忽略）；astra r2 pass。
+- RUN10：`gpt-6.1-sol`，run5 04 前缀，工具 `c4b6e03`；7 任务 / 59 步 / 42 交付物 / 13 AC /
+  26 case；首轮 77 条、门禁 7/2；`full` 因 `E_CONFIRMATION_MISSING` 停止，**未注册**；
+  评审 r1 0/2/3 → r2 0/0/0，余 skill P2=2。
+- 结论：**没有证据表明 M7 后冷启动提升**；M7 新增的 `WORKER.md` / `worker/*.md` 不在 04 读取路径。
+- 待决（owner=operator）：P1 冷启动“谁签”边界——A 允许 supervisor 代签（教学写清授权来源）；
+  B 冷启动只到候选图、注册由督导另跑；C 另设实验签署角色。
+- 待修（owner=supervisor，due=下一次冷启动前）：S-01 `@7` 判据分散、S-02 评审三轴未教；
+  “被拒即停”改为预算内迭代；自评审 CLI 在沙箱的固定入口。
+- 已修（非放宽）：`test_next_stage` 从 M7 派工改为 M8 出图（M7 收口后的真实事实）。
