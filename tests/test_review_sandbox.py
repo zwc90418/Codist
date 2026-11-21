@@ -40,9 +40,9 @@ class ReviewSandboxTests(unittest.TestCase):
         )
         self.assertEqual(
             review_sandbox.build_argv(
-                self.root, self.out, [first_dir, second_dir], "other-model", codex="C:/tools/codex.cmd",
+                self.root, self.out, [first_dir, second_dir], "other-model", codex="tools/codex.cmd",
             ),
-            ["C:/tools/codex.cmd", *argv[1:]],
+            ["tools/codex.cmd", *argv[1:]],
         )
 
     def test_resolve_codex_prefers_cmd_then_exe_then_bare(self) -> None:
