@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import contextlib
 import copy
+import hashlib
 import importlib
 import io
 import json
@@ -3662,6 +3663,7 @@ class Teaching(unittest.TestCase):
         shutil.copytree(FIXTURES / "p2-debt" / "closed", self.root, dirs_exist_ok=True)
         fixture = ROOT / "tests" / "fixtures" / "worker" / "teaching"
         shutil.copy2(fixture / "docs" / "WORKER.md", self.root / "docs")
+        shutil.copytree(fixture / "dispatch" / "RUN10", self.root / "dispatch" / "RUN10")
         self.material_path = self.root / "docs" / "teaching" / "M7.json"
         self.materials = json.loads((fixture / "docs/teaching/M7.json").read_text(encoding="utf-8"))
         plan_path = self.root / "docs" / "plan.milestones.json"
@@ -3743,12 +3745,17 @@ class Teaching(unittest.TestCase):
     def test_c3(self):
         rerun = self.materials["rerun"]
         self.assertEqual(self._problems(), set())
-        self.assertEqual(rerun, {"run_id": "RUN10", "wall_hits": 12, "baseline": True})
+        self.assertEqual(rerun, {
+            "run_id": "RUN10", "wall_hits": 3, "baseline": True,
+            "record": {"path": "dispatch/RUN10/run.json", "sha256": hashlib.sha256(
+                (self.root / "dispatch" / "RUN10" / "run.json").read_bytes(),
+            ).hexdigest()},
+        })
         print(f"M7 rerun: {rerun!r}")
         self.materials["milestone"] = "M10"
-        rerun.update(run_id="RUN11", wall_hits=0, baseline=False, previous_run="RUN11", previous_hits=12)
+        rerun.update(baseline=False, previous_run="RUN10", previous_hits=12)
         self.assertEqual(self._problems("M10"), {("/rerun/previous_run", "E_FIELD_OUT_OF_RANGE")})
-        rerun["previous_run"] = "RUN10"
+        rerun["previous_run"] = "RUN09"
         self.assertEqual(self._problems("M10"), set())
         for field in ("wall_hits", "previous_hits"):
             for invalid in (-1, True, 1.5):
@@ -3797,6 +3804,173 @@ class Teaching(unittest.TestCase):
         row["waiver"] = waiver
         self.assertEqual(self._problems(now=None), waiver_gap)
         self.assertEqual(self._problems(), set())
+
+    def test_c5(self):
+        missing, invalid = "E_FIELD_MISSING", "E_FIELD_OUT_OF_RANGE"
+        prefix = "/rerun/record"
+        rerun = self.materials["rerun"]
+        ref = rerun["record"].copy()
+        record_path = self.root / ref["path"]
+        original_bytes = record_path.read_bytes()
+        record = json.loads(original_bytes)
+
+        def bind(contents):
+            record_path.write_bytes(contents)
+            rerun["record"] = {**ref, "sha256": hashlib.sha256(contents).hexdigest()}
+
+        def bind_record(**updates):
+            bind(json.dumps({**record, **updates}).encode("utf-8"))
+
+        def evidence_ref(path):
+            return {"path": path.relative_to(self.root).as_posix(),
+                    "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+
+        def reject(path, code=invalid, *, also=()):
+            self.assertEqual(self._problems(), {(path, code), *((extra, invalid) for extra in also)})
+
+        self.assertEqual(self._problems(), set())
+        rerun.pop("record")
+        reject(prefix, missing)
+        self.assertEqual(self._problems("M6"), set())
+        self._write(self.materials)
+        exit_code, report = self._check()
+        self.assertEqual(exit_code, 2)
+        self.assertEqual([(gap["subject"], gap["code"]) for gap in report["gaps"]], [("teaching:M7", missing)])
+        self.assertIn(prefix, report["gaps"][0]["detail"])
+        rerun["record"] = {**ref, "extra": True}
+        reject(prefix)
+        for path in (f"/{ref['path']}", "X:run.json", chr(92).join(("dispatch", "RUN10", "run.json")),
+                     "dispatch/RUN10/../RUN10/run.json", "dispatch/RUN10/missing.json", "dispatch/RUN10"):
+            with self.subTest(path=path):
+                rerun["record"] = {**ref, "path": path}
+                reject(f"{prefix}/path")
+        for digest in ("0" * 64, ref["sha256"].upper(), "0" * 63):
+            with self.subTest(digest=digest):
+                rerun["record"] = {**ref, "sha256": digest}
+                reject(f"{prefix}/sha256")
+        for contents in (b"{", b"\xff", b"[]", b'{"schema":1,"schema":2}'):
+            with self.subTest(contents=contents):
+                bind(contents)
+                reject(prefix)
+        bind(original_bytes)
+        rerun["wall_hits"] += 1
+        reject("/rerun/wall_hits")
+        rerun["wall_hits"] -= 1
+
+        absent = object()
+        for path, value, code in (
+            ("schema", "codist/run-baseline@1", invalid), ("schema", absent, invalid),
+            ("run_id", "RUN11", invalid), ("gate_calls", 2, invalid), ("gate_calls", True, invalid),
+            ("at", "2026-11-20T11:00:00", invalid), ("at", "2026-11-20T04:00:01Z", invalid),
+            ("sandbox", "sandbox/run10", invalid), ("sandbox", "..", invalid),
+            ("commit", "A" * 40, invalid), ("agent/model", None, invalid),
+            ("prefix/ledger_events", 0, invalid), ("first_round/total", 96, invalid),
+            ("first_round/codes/not_a_code", 0, invalid), ("first_round/codes/E_CHECKLIST_MISSING", -1, invalid),
+            ("outcome", "finished", invalid), ("drawing", absent, missing), ("drawing", None, invalid),
+            ("drawing/revision", 0, invalid), ("review", absent, missing), ("review/rounds", 0, invalid),
+            ("review/p1", 1, invalid), ("evidence", record["evidence"][:1], invalid),
+            ("evidence/0/path", "dispatch/RUN10/missing.txt", invalid),
+            ("evidence/0/sha256", "0" * 64, invalid), ("evidence/1", record["evidence"][0], invalid),
+            ("evidence/1", {**record["evidence"][0], "path": "dispatch/./RUN10/run/gates.log"}, invalid),
+            *((path, True, invalid) for path in (
+                "extra", "agent/extra", "prefix/extra", "first_round/extra", "drawing/extra",
+                "review/extra", "evidence/0/extra", "baseline", "previous_hits", "previous_run",
+            )),
+        ):
+            with self.subTest(path=path, value=value):
+                mutated = copy.deepcopy(record)
+                *parents, field = path.split("/")
+                parent = mutated
+                for key in parents:
+                    parent = parent[int(key) if isinstance(parent, list) else key]
+                if value is absent:
+                    del parent[field]
+                else:
+                    parent[int(field) if isinstance(parent, list) else field] = value
+                bind(json.dumps(mutated).encode("utf-8"))
+                suffix = {"gate_calls": "gate_nonzero" if value == 2 else "gate_calls",
+                          "evidence/1": "evidence/1/path"}.get(path, path)
+                also = ()
+                if path == "run_id" or (path == "gate_calls" and value == 2):
+                    also = (f"{prefix}/gate_calls",)
+                elif path in ("evidence/0/path", "evidence/1"):
+                    also = (f"{prefix}/evidence",)
+                reject(f"{prefix}/{suffix}", code, also=also)
+
+        for drawing, review_summary in ((None, None), (record["drawing"], record["review"])):
+            blocked = {**record, "outcome": "blocked", "drawing": drawing, "review": review_summary}
+            bind(json.dumps(blocked).encode("utf-8"))
+            self.assertEqual(self._problems(), set())
+        bind_record(gate_calls=11)
+        reject(f"{prefix}/gate_calls")
+        rerun["wall_hits"] = 2
+        bind_record(gate_nonzero=2)
+        reject(f"{prefix}/gate_nonzero")
+        rerun["wall_hits"] = 3
+
+        gates, *other_evidence = record["evidence"]
+        log_path = self.root / gates["path"]
+        original_log = log_path.read_bytes()
+        bind_record(evidence=[*other_evidence, evidence_ref(self.root / "docs/WORKER.md")])
+        reject(f"{prefix}/evidence")
+        alternate_log = record_path.parent / "GATES.LOG"
+        alternate_log.write_bytes(original_log)
+        alternate_ref = evidence_ref(alternate_log)
+        bind_record(evidence=[alternate_ref, *other_evidence])
+        self.assertEqual(self._problems(), set())
+        bind_record(evidence=[gates, alternate_ref, *other_evidence])
+        reject(f"{prefix}/evidence")
+
+        def bind_log(contents, **updates):
+            log_path.write_bytes(contents)
+            bind_record(evidence=[evidence_ref(log_path), *other_evidence], **updates)
+
+        with self.subTest(gate_log="counts zero and nonzero calls with codes"):
+            rerun["wall_hits"] = 1
+            bind_log(b"RUN10 | drawing check | exit=2 | codes=E_DRY_RUN_OPEN\n"
+                     b"RUN10 | drawing check | exit=0 | codes= | elapsed_ms=1\n",
+                     gate_calls=2, gate_nonzero=1)
+            self.assertEqual(self._problems(), set())
+            rerun["wall_hits"] = 3
+
+        ignored = (b"RUN10 | ANNOTATION fixture note | exit=9\n"
+                   b"RUN9 | another command | exit=9\n"
+                   b"RUN9_DIAGNOSTIC | diagnostic | exit=9\n"
+                   b"RUN10_DIAGNOSTIC | diagnostic | exit=9\n")
+        bind_log(original_log + ignored)
+        self.assertEqual(self._problems(), set())
+        for encoding in ("utf-8-sig", "gbk"):
+            with self.subTest(encoding=encoding):
+                text = original_log.decode("ascii").replace("codist.doctor", "codist.doctor 校验", 1)
+                bind_log(text.encode(encoding))
+                self.assertEqual(self._problems(), set())
+        bind_log(ignored)
+        reject(f"{prefix}/gate_calls")
+        for malformed in (b"RUN10 | xxx\n", b"RUN10 | xxx | exit=-1\n",
+                          b"RUN10 |  | exit=0 | codes=\n", b"RUN10 | xxx | exit=0oops | codes=\n"):
+            with self.subTest(malformed=malformed):
+                bind_log(original_log + malformed)
+                reject(f"{prefix}/evidence/0/path")
+
+        bind(original_bytes)
+        log_path.write_bytes(original_log + b"changed\n")
+        reject(f"{prefix}/evidence/0/sha256")
+        log_path.write_bytes(original_log)
+
+        with self.subTest(path="root-external symlink"), tempfile.TemporaryDirectory() as temporary:
+            outside = Path(temporary) / "outside.json"
+            outside.write_bytes(original_bytes)
+            link = record_path.with_name("external.json")
+            try:
+                link.symlink_to(outside)
+            except NotImplementedError:
+                self.skipTest("symlink unavailable")
+            except OSError as exc:
+                if getattr(exc, "winerror", None) in (5, 50, 1314):
+                    self.skipTest("symlink unavailable")
+                raise
+            rerun["record"] = {**ref, "path": link.relative_to(self.root).as_posix()}
+            reject(f"{prefix}/path")
 
     def test_baseline_without_previous_run(self):
         self.assertTrue(self.materials["rerun"]["baseline"])

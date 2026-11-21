@@ -1,0 +1,7 @@
+command: & $python -c "import ast, hashlib; from pathlib import PureWindowsPath; path = 'src/codist/teaching.py'; text = open(path, encoding='utf-8').read(); splitlines = len(text.splitlines()); streamed = sum(1 for line in open(path, encoding='utf-8')); print('splitlines():', splitlines); print('streamed lines:', streamed); assert 395 <= splitlines == streamed <= 400; fingerprint = hashlib.sha256(ast.dump(ast.parse(text)).encode()).hexdigest(); print('AST SHA-256 before:', 'bdce5b17522f38c9ea04df3c90b3537357560af51754ddef294e1efb73ceecde'); print('AST SHA-256 after: ', fingerprint); assert fingerprint == 'bdce5b17522f38c9ea04df3c90b3537357560af51754ddef294e1efb73ceecde'; source = ast.parse(open('tests/test_worker_contract.py', encoding='utf-8').read()); teaching = next(node for node in source.body if isinstance(node, ast.ClassDef) and node.name == 'Teaching'); joins = [node for node in ast.walk(teaching) if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'join' and ast.unparse(node.func.value) == 'chr(92)']; assert len(joins) == 1; assert eval(compile(ast.Expression(joins[0]), '<test path>', 'eval')) == str(PureWindowsPath('dispatch', 'RUN10', 'run.json')); print('Windows test path unchanged')"
+splitlines(): 398
+streamed lines: 398
+AST SHA-256 before: bdce5b17522f38c9ea04df3c90b3537357560af51754ddef294e1efb73ceecde
+AST SHA-256 after:  bdce5b17522f38c9ea04df3c90b3537357560af51754ddef294e1efb73ceecde
+Windows test path unchanged
+exit=0

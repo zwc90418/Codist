@@ -1,0 +1,36 @@
+{
+  "schema": "codist/run-baseline@2",
+  "run_id": "RUN10",
+  "at": "2026-11-20T04:00:00Z",
+  "sandbox": "codist_fixture_run10",
+  "agent": {"model": "fixture-model", "effort": "high"},
+  "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "tool_src_tree_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "plugin_tree_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "prefix": {
+    "from": "run5-04",
+    "ledger_events": 4,
+    "last_hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  },
+  "gate_calls": 10,
+  "gate_nonzero": 3,
+  "first_round": {"total": 95, "codes": {"E_CHECKLIST_MISSING": 64, "W_CHECKLIST_MISSING": 31}},
+  "outcome": "registered",
+  "drawing": {
+    "id": "DRW-0001",
+    "revision": 1,
+    "hash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "tasks": 8,
+    "steps": 64,
+    "deliverables": 17,
+    "acs": 13,
+    "cases": 26,
+    "entrypoints": 8,
+    "wiring": 27
+  },
+  "review": {"rounds": 2, "p0": 0, "p1": 0, "p2": 4, "p3": 0},
+  "evidence": [
+    {"path": "dispatch/RUN10/run/gates.log", "sha256": "abfffceee9e08c3c96ec9a7c16776165b3ce08e5d156a61e7b6f7a80f08768d8"},
+    {"path": "dispatch/RUN10/worker-report.md", "sha256": "3c9ad58142c852f32c655dadd6632001bb687d8c5482780ea457883a88a7271d"}
+  ]
+}

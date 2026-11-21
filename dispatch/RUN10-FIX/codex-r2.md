@@ -1,0 +1,13 @@
+**pass — P0=0 / P1=0 / P2=0 / P3=0。** r1 的计数自报问题已关闭，根外符号链接反例已补。这个结论证明的是**计数与绑定日志一致**，不是冷启动确实发生。本次只读，未改文件、未跑套件。
+
+1. **P1：已关闭。** `src/codist/teaching.py:214` 从绑定证据复算，`src/codist/teaching.py:221` 逐项比较记录值。独立按行核算夹具得到 **10 次调用、3 次非零**；再按退出码分组得到 `exit=0` 七行、`exit=2` 三行，与 `tests/fixtures/worker/teaching/dispatch/RUN10/run.json:15` 一致。
+2. **同一份字节：是。** `src/codist/teaching.py:119` 只打开日志一次，对读出的 `contents` 算 SHA-256；哈希不符不返回字节。`src/codist/teaching.py:244` 接收该对象，`src/codist/teaching.py:256` 直接传给解析器。校验与解析之间没有二次 `open()`。
+3. **过滤与真实格式：符合。** `src/codist/teaching.py:266` 先匹配完整的 `<run_id> |` 前缀并排除含 `ANNOTATION` 的行，再解析非空命令和 `exit=N`，允许尾随 ` | codes=...`。测试 `Teaching.test_c5` 的 `counts zero and nonzero calls with codes` 确认带尾缀的两行计为 **2 次、1 次非零**；同一测试确认 `ANNOTATION`、`RUN9 |`、`RUN9_DIAGNOSTIC` 不计，本轮缺 `exit=` 或命令为空则拒绝。见 `tests/test_worker_contract.py:3928`、`tests/test_worker_contract.py:3936`、`tests/test_worker_contract.py:3949`。
+4. **缺日志、多日志、无匹配行：均拒绝。** 即使另有两份有效证据，零份或多份 `gates.log` 都报 `/rerun/record/evidence`；有日志但无匹配调用则报 `/rerun/record/gate_calls`。实现见 `src/codist/teaching.py:251`、`src/codist/teaching.py:218`；反例见 `tests/test_worker_contract.py:3914`、`tests/test_worker_contract.py:3921`、`tests/test_worker_contract.py:3947`。
+5. **改计数：必拒。** `tests/test_worker_contract.py:3904` 保持日志不变、重绑记录哈希：总数改为 11，精确报 `/rerun/record/gate_calls`；非零数与材料 `wall_hits` 一起改为 2，仍精确报 `/rerun/record/gate_nonzero`。单改 `wall_hits` 也被拒，见 `tests/test_worker_contract.py:3855`。因此通过时三者一致：材料值＝记录非零数＝日志复算非零数。
+6. **P3：反例已补，但本机没有执行到拒绝断言。** `tests/test_worker_contract.py:3960` 在根外写入哈希匹配的真实文件，在根内建链接指向它，并要求 `/rerun/record/path` + `E_FIELD_OUT_OF_RANGE`。不支持或无权限时只显式跳过该子用例，其他错误重抛。已有输出 `dispatch/RUN10-FIX/run/07-teaching-r3.out:7` 明确记录了这次 skip，不是整组静默放行。
+7. **旧断言：未见放宽。** 旧形状、路径、哈希、坏 JSON、schema、证据缺失或重复、证据字节被改的反例仍在。`tests/test_worker_contract.py:3828` 比较完整的“路径＋错误码”集合；新增复算带来的额外错误也被明确列出，而非改成“报任意错误即可”。见 `tests/test_worker_contract.py:3832`、`tests/test_worker_contract.py:3861`、`tests/test_worker_contract.py:3893`、`tests/test_worker_contract.py:3955`。
+8. **范围：已跟踪文件符合；不能签认整个工作树干净。** `git diff --name-only HEAD` 恰为许可的五个已跟踪文件。正式材料 `docs/teaching/M7.json` 和 `dispatch/C10-M7/RUN10.json` 对 HEAD 的定向 diff 退出 `0`。未跟踪项除本次派工目录和夹具外，还有 r1 已记录的其他派工目录；不能归责本轮，见 `dispatch/RUN10-FIX/codex-r1.md:17`。
+9. **边界：足以关闭本轮 P1，无需门内补丁。** `docs/WORKER.md:140` 与 `docs/DISPATCH-TEMPLATE.md:29` 规定的是日志复算。唯一调用身份、工具写入和只追加属于 wrapper／会话证据；没有这类证据就不能声称日志来自真实执行，见 `docs/DISPATCH-TEMPLATE.md:121`。本结论不作该声称。
+
+已核对 r3 两份测试输出的 SHA-256 与 `dispatch/RUN10-FIX/receipt-r3.md:7` 一致：已有运行分别为 8 项、178 项，均为 `OK (skipped=1)`，跳过的是同一个链接子用例。

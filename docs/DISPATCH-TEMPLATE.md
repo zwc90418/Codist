@@ -26,7 +26,7 @@
 - **通道组**：工具按 `worker_type` 配置或全局默认选择 `{vendor, model, effort, channel}`，按优先级串行探针，取第一组通过者。施工轮从 `dispatch.started` 取实际组 ID、`config_digest` 和提示词 SHA-256，原样写进报告与收据。worker 无权改配置或选组。探针全失败时，`dispatch.requested` 之后由督导侧工具只追加 `dispatch.deferred{dispatch_id, worker_type, artifact_kind, stage, tried_groups, reason}`，无 `started`/`ended`，不增加 `attempts`、不消耗预算。fold 从 `deferred.at` 推算退避。
 - **激活与干跑**：施工代码派发须指向已激活图纸版本的 current 任务。督导在注册后写 `drawing.activated{drawing:{id,rev}}`，以 `(id,rev)` 去重，旧版不能放行新版。干跑三轴固定为 `code / drawing / 已出图未开工`，只读 runner 豁免激活和 current 前置。worker 无仓库写权，回报任务边界、判据映射与缺口。督导或工具写 `dispatch/<图>/dry-run.md`，绑定图纸内容哈希与 `at`，且 `at` 早于该图注册时间。干跑不提交、不进提交门，`review=not_applicable`。
 - **提交门与 review type**：制品类交草稿、`codist/review@2` 报告、findings 清单、收据。讨论阶段评审豁免，记 `review=not_applicable`。其余制品缺报告、内容哈希不符、P0/P1 未清、argue 未裁决、worker 自挂 P2 债或 P2 申请未经督导接收落账，均拒绝提交。P2 的 owner 和到期由督导确定，`waive` 只由督导发。需求用 `prd`、架构用 `arch`、工程管理按制品用 `milestones` 或 `drawing`、代码用 `code`。代码 worker 首次提交代码和收据并豁免制品提交门，在 `reviewing` 补齐 `type=code` 报告和 findings 后才可 `accepted`。
-- **里程碑收口**：从 M7 起汇总每条踩坑对应的 skill 或文档原行与修改行，附冷启动复跑和撞墙计数。M7 建 baseline，后续与上轮对比。零踩坑写明「无新增踩坑」并列出复查行。教学债列 owner、到期并在收口前清零。见 [WORKER.md · Teaching](WORKER.md#teaching--用教学增量和冷启动证据收口)。
+- **里程碑收口**：从 M7 起汇总每条踩坑对应的 skill 或文档原行与修改行，附冷启动复跑和撞墙计数。`rerun.record` 必须绑定 `codist/run-baseline@2`，记录及至少两份证据的文件字节 SHA-256 均须可复算。证据中恰好一份 `gates.log`（文件名不区分大小写），用校验过的日志字节按 `<run_id> | ... | exit=N` 逐行复算并核对 `gate_calls` 和 `gate_nonzero`，忽略 `ANNOTATION` 和其他运行前缀；本次格式有误、没有调用行或仅报计数均拒绝收口。`wall_hits` 须等于非零门禁调用数。M7 建 baseline，后续与上轮对比。零踩坑写明「无新增踩坑」并列出复查行。教学债列 owner、到期并在收口前清零。见 [WORKER.md · Teaching](WORKER.md#teaching--用教学增量和冷启动证据收口)。
 
 ## 硬规矩（违反任何一条本轮作废）
 

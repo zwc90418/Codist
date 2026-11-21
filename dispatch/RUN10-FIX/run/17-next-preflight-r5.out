@@ -1,0 +1,28 @@
+﻿{
+  "action": "写 M8 的第一张图纸并用 {python} -m codist.drawing check 注册",
+  "blocked_by": [
+    "上游 ARCH pin 与当前已注册事实不一致，按缺口处理",
+    "缺图纸文档/注册事实：评审记录与占位无从核对",
+    "缺干跑记录 dispatch/图纸/dry-run.md"
+  ],
+  "missing": [
+    {
+      "kind": "artifact",
+      "object": "图纸",
+      "reason": "缺图纸文档/注册事实：评审记录与占位无从核对"
+    },
+    {
+      "kind": "dry_run",
+      "object": "图纸",
+      "reason": "缺干跑记录 dispatch/图纸/dry-run.md"
+    },
+    {
+      "kind": "upstream_pin",
+      "object": "ARCH",
+      "reason": "上游 ARCH pin 与当前已注册事实不一致，按缺口处理"
+    }
+  ],
+  "schema": "codist/next-preflight@1",
+  "skill": "codist-drawing",
+  "stage": "drawing"
+}
