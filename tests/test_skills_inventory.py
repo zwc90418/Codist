@@ -136,6 +136,9 @@ class SkillInventory(unittest.TestCase):
             "E_E2E_MISMATCH",
             "DRAWING-CODES.md",
             "同一条命令",
+            "UTF-8",
+            "BOM",
+            "Set-Content",
         ):
             with self.subTest(term=term):
                 self.assertIn(term, text)
