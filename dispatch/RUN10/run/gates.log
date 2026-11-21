@@ -1,0 +1,71 @@
+鍛ㄤ簩 10/11/2026  1:31:59.68 | next | exit=0
+鍛ㄤ簩 10/11/2026  1:31:59.83 | --help | exit=0
+鍛ㄤ簩 2026/11/10  1:33:16.56 | --help | exit=0
+鍛ㄤ簩 2026/11/10  1:33:35.55 | init codist | exit=0
+鍛ㄤ簩 2026/11/10  1:33:37.03 | sources init --project codist | exit=0
+鍛ㄤ簩 2026/11/10  1:33:38.35 | claims init --write | exit=0
+鍛ㄤ簩 2026/11/10  1:48:20.36 | prd confirm prd/PRD-0001.md | exit=2
+鍛ㄤ簩 2026/11/10  1:48:21.71 | sources baseline --write | exit=0
+鍛ㄤ簩 2026/11/10  1:48:23.02 | sources check --prd prd/PRD-0001.md | exit=3
+鍛ㄤ簩 2026/11/10  1:48:24.37 | claims check --prd prd/PRD-0001.md --strict | exit=3
+鍛ㄤ簩 2026/11/10  1:48:25.78 | prd check prd/PRD-0001.md | exit=2
+鍛ㄤ簩 2026/11/10  1:49:08.70 | prd confirm prd/PRD-0001.md | exit=0
+鍛ㄤ簩 2026/11/10  1:49:28.44 | sources check --prd prd/PRD-0001.md | exit=0
+鍛ㄤ簩 2026/11/10  1:49:36.54 | claims check --prd prd/PRD-0001.md --strict | exit=2
+鍛ㄤ簩 2026/11/10  1:50:15.74 | prd check prd/PRD-0001.md | exit=2
+鍛ㄤ簩 2026/11/10  1:50:51.93 | ledger recover | exit=0
+鍛ㄤ簩 2026/11/10  1:51:58.45 | claims check --prd prd/PRD-0001.md --strict | exit=0
+鍛ㄤ簩 2026/11/10  1:52:10.10 | prd check prd/PRD-0001.md | exit=0
+鍛ㄤ簩 2026/11/10  1:54:41.68 | prd confirm prd/PRD-0001.md --resign | exit=0
+鍛ㄤ簩 2026/11/10  1:54:47.80 | sources check --prd prd/PRD-0001.md | exit=0
+鍛ㄤ簩 2026/11/10  1:54:54.30 | claims check --prd prd/PRD-0001.md --strict | exit=0
+鍛ㄤ簩 2026/11/10  1:54:59.46 | prd check prd/PRD-0001.md | exit=0
+鍛ㄤ簩 2026/11/10  1:55:35.59 | prd register prd/PRD-0001.md | exit=0
+鍛ㄤ簩 2026/11/10  1:58:40.54 | arch --help | exit=0
+鍛ㄤ簩 2026/11/10  1:58:40.79 | arch register --help | exit=0
+鍛ㄤ簩 2026/11/10  1:58:40.97 | arch check --help | exit=0
+鍛ㄤ簩 2026/11/10  2:01:28.91 | arch check arch/ARCH-0001.md --json | exit=0
+鍛ㄤ簩 2026/11/10  2:01:38.44 | arch register arch/ARCH-0001.md --json | exit=2
+鍛ㄤ簩 2026/11/10  2:03:26.52 | arch check arch/ARCH-0001.md --placeholder --json | exit=2
+鍛ㄤ簩 2026/11/10  2:04:58.79 | arch check arch/ARCH-0001.md --placeholder --json | exit=2
+2026-11-09T18:13:52.429Z | STAGE2_CODES_ANNOTATION (not an invocation; original exit in automatic record) | prior-invocation=5 | codist arch register arch/ARCH-0001.md --json | E_PLACEHOLDER_MISSING
+2026-11-09T18:13:52.430Z | STAGE2_CODES_ANNOTATION (not an invocation; original exit in automatic record) | prior-invocation=6 | codist arch check arch/ARCH-0001.md --placeholder --json | E_PLACEHOLDER_SHAPE
+2026-11-09T18:13:52.430Z | STAGE2_CODES_ANNOTATION (not an invocation; original exit in automatic record) | prior-invocation=7 | codist arch check arch/ARCH-0001.md --placeholder --json | E_PLACEHOLDER_CREATOR,E_PLACEHOLDER_SHAPE
+2026/11/10 周二  2:13:59.78 | arch check arch/ARCH-0001.md --placeholder | exit=0
+2026-11-09T18:13:59.801Z | STAGE2_CODES_ANNOTATION (not an invocation) | codist arch check arch/ARCH-0001.md --placeholder | exit=0 | no E_*
+2026/11/10 周二  2:14:06.74 | arch register arch/ARCH-0001.md | exit=0
+2026-11-09T18:14:06.759Z | STAGE2_CODES_ANNOTATION (not an invocation) | codist arch register arch/ARCH-0001.md | exit=0 | no E_*
+鍛ㄤ簩 2026/11/10  2:14:42.51 | next | exit=0
+鍛ㄤ簩 2026/11/10  2:18:08.84 | milestones check --root . | exit=0
+鍛ㄤ簩 2026/11/10  2:18:23.22 | milestones confirm --help | exit=0
+鍛ㄤ簩 2026/11/10  2:18:23.42 | review --help | exit=2
+鍛ㄤ簩 2026/11/10  2:18:23.66 | review placeholder --help | exit=2
+2026/11/10 周二  2:24:44.37 | milestones check --root . | exit=0
+2026/11/10 周二  2:24:56.21 | milestones confirm --root . | exit=2
+2026/11/10 周二  2:25:54.25 | impact diff --base arch/ARCH-0001.rev1.md --head arch/ARCH-0001.md --root . --json | exit=0
+2026-11-09T18:25:54.269Z | STAGE3_CODES_ANNOTATION (not an invocation) | codist impact diff --base arch/ARCH-0001.rev1.md --head arch/ARCH-0001.md --root . --json | exit=0 | no E_*
+2026/11/10 周二  2:26:21.95 | impact record --root . --prd-id PRD-0001 --prd-rev 1 --arch-id ARCH-0001 --arch-rev 1 --base arch/ARCH-0001.rev1.md --head arch/ARCH-0001.md --level none --summary 首次注册配对；已注册ARCH快照到工作稿的真实diff为空；无历史ARCH或既有图纸 --rationale 首次计划采用已注册rev1为基线；注册内容及PRD配对未变，无既有图纸或计划需要调整；仅限本配对，未来配对重判；详见docs/milestones-stage3-impact-decision.md --decided-by supervisor --capability-ref user:stage3-complete-milestones-and-confirm --at 2026-11-10T02:26:21.6332538+08:00 --write | exit=0
+2026-11-09T18:26:21.970Z | STAGE3_CODES_ANNOTATION (not an invocation) | codist impact record --root . --prd-id PRD-0001 --prd-rev 1 --arch-id ARCH-0001 --arch-rev 1 --base arch/ARCH-0001.rev1.md --head arch/ARCH-0001.md --level none --summary 棣栨�℃敞鍐岄厤瀵癸紱宸叉敞鍐孉RCH蹇�鐓у埌宸ヤ綔绋跨殑鐪熷疄diff涓虹┖锛涙棤鍘嗗彶ARCH鎴栨棦鏈夊浘绾� --rationale 棣栨�¤�″垝閲囩敤宸叉敞鍐宺ev1涓哄熀绾匡紱娉ㄥ唽鍐呭�瑰強PRD閰嶅�规湭鍙橈紝鏃犳棦鏈夊浘绾告垨璁″垝闇�瑕佽皟鏁达紱浠呴檺鏈�閰嶅�癸紝鏈�鏉ラ厤瀵归噸鍒わ紱璇﹁�乨ocs/milestones-stage3-impact-decision.md --decided-by supervisor --capability-ref user:stage3-complete-milestones-and-confirm --at 2026-11-10T02:26:21.6332538+08:00 --write | exit=0 | no E_*
+2026/11/10 周二  2:26:28.67 | impact check --root . | exit=0
+2026-11-09T18:26:28.699Z | STAGE3_CODES_ANNOTATION (not an invocation) | codist impact check --root . | exit=0 | no E_*
+2026/11/10 周二  2:26:36.07 | milestones confirm --root . | exit=0
+2026-11-09T18:26:36.091Z | STAGE3_CODES_ANNOTATION (not an invocation) | codist milestones confirm --root . | exit=0 | no E_*
+2026/11/10 周二  2:26:55.73 | plan --write | exit=0
+2026-11-09T18:26:55.746Z | STAGE3_CODES_ANNOTATION (not an invocation) | codist plan --write | exit=0 | no E_*
+2026/11/10 周二  2:27:05.22 | plan --check | exit=0
+2026-11-09T18:27:05.237Z | STAGE3_CODES_ANNOTATION (not an invocation) | codist plan --check | exit=0 | no E_*
+鍛ㄤ簩 2026/11/10  2:27:58.37 | next | exit=0
+鍛ㄤ簩 2026/11/10  2:42:11.38 | next | exit=0
+鍛ㄤ簩 2026/11/10  2:48:36.86 | evaluate --help | exit=2
+
+=== run5:04 (schema @7) start ===
+鍛ㄤ笁 2026/11/11 19:39:44.73 | next | exit=0
+鍛ㄤ笁 11/11/2026 19:48:27.97 | ledger verify --full | exit=0
+RUN10 | .\plugins\codist\bin\codist.cmd next | exit=0 | codes=
+RUN10 | .\plugins\codist\bin\codist.cmd drawing check drawings/DRW-0001.md --stage list | exit=2 | codes=E_CHECKLIST_MISSING
+RUN10 | .\plugins\codist\bin\codist.cmd drawing check drawings/DRW-0001.md --stage list | exit=0 | codes=
+RUN10 | .\plugins\codist\bin\codist.cmd drawing check drawings/DRW-0001.md | exit=2 | codes=E_CONFIRMATION_MISSING
+RUN10 | .\plugins\codist\bin\codist.cmd review check --type drawing | exit=0 | codes=
+ANNOTATION | RUN10 self-review CLI launch failed twice (exit=1); independent review_r1 agent requested, same gpt-6.1-sol/high; not codist gate calls.
+RUN10 | .\plugins\codist\bin\codist.cmd drawing check drawings/DRW-0001.md --stage list | exit=0 | codes=
+RUN10 | .\plugins\codist\bin\codist.cmd review check --type drawing | exit=0 | codes=
