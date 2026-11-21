@@ -1,0 +1,11 @@
+test_build_argv_keeps_option_and_add_dir_order (tests.test_review_sandbox.ReviewSandboxTests.test_build_argv_keeps_option_and_add_dir_order) ... ok
+test_dry_run_only_prints_argv (tests.test_review_sandbox.ReviewSandboxTests.test_dry_run_only_prints_argv) ... ok
+test_main_returns_exec_error_when_codex_missing (tests.test_review_sandbox.ReviewSandboxTests.test_main_returns_exec_error_when_codex_missing) ... ok
+test_resolve_codex_prefers_cmd_then_exe_then_bare (tests.test_review_sandbox.ReviewSandboxTests.test_resolve_codex_prefers_cmd_then_exe_then_bare) ... ok
+test_validate_rejects_file_in_output_parent_chain (tests.test_review_sandbox.ReviewSandboxTests.test_validate_rejects_file_in_output_parent_chain) ... ok
+test_validate_rejects_missing_or_wrong_type_root_and_prompt (tests.test_review_sandbox.ReviewSandboxTests.test_validate_rejects_missing_or_wrong_type_root_and_prompt) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.039s
+
+OK

@@ -1,0 +1,1 @@
+["codex", "exec", "-m", "gpt-6.2-astra", "-c", "model_reasoning_effort=high", "-s", "read-only", "--skip-git-repo-check", "-C", "<repo>\\dispatch\\FIX-REVIEW-ENTRY\\run\\dry-sandbox", "--add-dir", "<repo>\\dispatch\\FIX-REVIEW-ENTRY", "-o", "<repo>\\dispatch\\FIX-REVIEW-ENTRY\\run\\dry-sandbox\\out\\codex-r1.md", "-"]

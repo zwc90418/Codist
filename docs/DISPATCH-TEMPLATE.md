@@ -28,6 +28,8 @@
 - **提交门与 review type**：制品类交草稿、`codist/review@2` 报告、findings 清单、收据。讨论阶段评审豁免，记 `review=not_applicable`。其余制品缺报告、内容哈希不符、P0/P1 未清、argue 未裁决、worker 自挂 P2 债或 P2 申请未经督导接收落账，均拒绝提交。P2 的 owner 和到期由督导确定，`waive` 只由督导发。需求用 `prd`、架构用 `arch`、工程管理按制品用 `milestones` 或 `drawing`、代码用 `code`。代码 worker 首次提交代码和收据并豁免制品提交门，在 `reviewing` 补齐 `type=code` 报告和 findings 后才可 `accepted`。
 - **里程碑收口**：从 M7 起汇总每条踩坑对应的 skill 或文档原行与修改行，附冷启动复跑和撞墙计数。`rerun.record` 必须绑定 `codist/run-baseline@2`，记录及至少两份证据的文件字节 SHA-256 均须可复算。证据中恰好一份 `gates.log`（文件名不区分大小写），用校验过的日志字节按 `<run_id> | ... | exit=N` 逐行复算并核对 `gate_calls` 和 `gate_nonzero`，忽略 `ANNOTATION` 和其他运行前缀；本次格式有误、没有调用行或仅报计数均拒绝收口。`wall_hits` 须等于非零门禁调用数。M7 建 baseline，后续与上轮对比。零踩坑写明「无新增踩坑」并列出复查行。教学债列 owner、到期并在收口前清零。`review.status` 可写 `completed` / `attempted` / `not_run`；缺省 `completed`。`attempted` 表示尝试过但没有有效报告，`not_run` 表示未运行；两者都不等于零缺陷。见 [WORKER.md · Teaching](WORKER.md#teaching--用教学增量和冷启动证据收口)。
 
+- **冷启动/沙箱评审**：worker 不调用 `codex exec` 自评审（内层沙箱会 `os error 5`，下文「自评审」的调用不适用于此类轮次）。督导用 `py scripts/review_sandbox.py --root <沙箱> --prompt <review-task.md> --out <codex-r1.md> --add-dir <dispatch>` 在沙箱外发起只读评审；评审报告落盘后，worker 才注册/收口。
+
 ## 硬规矩（违反任何一条本轮作废）
 
 1. **只在范围内工作**：只写 `<允许路径>`；不碰 `prd/ arch/ drawings/ ledger/ reviews/`（按本轮调整）；不 Git。

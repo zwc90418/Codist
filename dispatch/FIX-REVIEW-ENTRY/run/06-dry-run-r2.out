@@ -1,0 +1,1 @@
+["<codex.cmd>", "exec", "-m", "gpt-6.2-astra", "-c", "model_reasoning_effort=high", "-s", "read-only", "--skip-git-repo-check", "-C", "<repo>\\dispatch\\FIX-REVIEW-ENTRY\\run\\dry-r2-dca0efe7f7a5414a9c532de4a3b96ecc", "-o", "<repo>\\dispatch\\FIX-REVIEW-ENTRY\\run\\dry-r2-dca0efe7f7a5414a9c532de4a3b96ecc\\out\\review.md", "-"]
