@@ -3828,7 +3828,20 @@ class Teaching(unittest.TestCase):
         def reject(path, code=invalid, *, also=()):
             self.assertEqual(self._problems(), {(path, code), *((extra, invalid) for extra in also)})
 
+        self.assertNotIn("status", record["review"])
         self.assertEqual(self._problems(), set())
+        for status, rounds, rejected_field in (
+            ("completed", 1, None), ("attempted", 2, None), ("not_run", 0, None),
+            ("completed", 0, "rounds"), ("attempted", 0, "rounds"), ("not_run", 1, "rounds"),
+            ("not_run", True, "rounds"), ("unknown", 1, "status"), ("", 1, "status"), (None, 1, "status"),
+        ):
+            with self.subTest(status=status, rounds=rounds):
+                bind_record(review={**record["review"], "status": status, "rounds": rounds, "p2": 0})
+                if rejected_field is None:
+                    self.assertEqual(self._problems(), set())
+                else:
+                    reject(f"{prefix}/review/{rejected_field}")
+        bind(original_bytes)
         rerun.pop("record")
         reject(prefix, missing)
         self.assertEqual(self._problems("M6"), set())

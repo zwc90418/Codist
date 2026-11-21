@@ -1,0 +1,12 @@
+M7 判据：L0 13 REQ / 13 AC；L1 45 任务证据 / 13 AC 证据
+缺口 0
+红转绿控制（不算缺口）：DRW-0021/T01/C-01 expect=1 actual=0 pair=C-02
+红转绿控制（不算缺口）：DRW-0021/T02/C-01 expect=1 actual=0 pair=C-02
+红转绿控制（不算缺口）：DRW-0021/T02/C-03 expect=1 actual=0 pair=C-04
+红转绿控制（不算缺口）：DRW-0021/T03/C-01 expect=1 actual=0 pair=C-02
+红转绿控制（不算缺口）：DRW-0021/T04/C-01 expect=1 actual=0 pair=C-02
+红转绿控制（不算缺口）：DRW-0021/T05/C-01 expect=1 actual=0 pair=C-02
+内容摘要：df5f70d68196ba8d038d0bfc0966fdc0b643bc6acaca0c5c6f1edf1226f7b54c
+已收口
+  seq 296 at 2026-11-20T16:18:57.474Z digest 7f0ffa4242a85e8a0e036398ceef48eb61b69fd0aa6d1a316b2eb729210ec84d
+  注意：本轮证据摘要 1d82ce6d812f93ab2e28ca9337703ab5e6e7afed68d60a7122c09f55d2bb613a 与历史事件不一致（事件是历史事实，不改写；见 --json 的 event_digest_matches）

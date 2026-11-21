@@ -137,7 +137,7 @@ py -m unittest tests.test_worker_contract.DryRun
 
 教学债与 P2 债同等处理，每项须有 owner 和到期，收口前清零，不自动降级。本门从 M7 起生效。复跑 REQ-152 / AC-177/c1–c4，覆盖缺材料、行号映射、冷启动基线和债务。
 
-教学材料的 `rerun.record` 必须用仓库根内的相对路径和文件字节 SHA-256 绑定 `codist/run-baseline@2` 记录。记录至少绑定两份路径不同的 `evidence` 文件，其中恰好一份文件名为 `gates.log`（不区分大小写）；收口时重新计算记录及每份证据的 SHA-256。用校验过的日志字节逐行复算本次 `<run_id> | ... | exit=N` 的总调用数与非零调用数，忽略 `ANNOTATION` 和其他运行前缀；本次格式有误或没有调用行都拒绝收口。复算结果必须分别等于记录的 `gate_calls` 和 `gate_nonzero`；材料的 `wall_hits` 必须等于 `gate_nonzero`，`run_id` 也须一致。只填运行标识和计数（即使有 `baseline`）的旧形状拒绝收口。
+教学材料的 `rerun.record` 必须用仓库根内的相对路径和文件字节 SHA-256 绑定 `codist/run-baseline@2` 记录。记录至少绑定两份路径不同的 `evidence` 文件，其中恰好一份文件名为 `gates.log`（不区分大小写）；收口时重新计算记录及每份证据的 SHA-256。用校验过的日志字节逐行复算本次 `<run_id> | ... | exit=N` 的总调用数与非零调用数，忽略 `ANNOTATION` 和其他运行前缀；本次格式有误或没有调用行都拒绝收口。复算结果必须分别等于记录的 `gate_calls` 和 `gate_nonzero`；材料的 `wall_hits` 必须等于 `gate_nonzero`，`run_id` 也须一致。只填运行标识和计数（即使有 `baseline`）的旧形状拒绝收口。`review.status` 可写 `completed` / `attempted` / `not_run`；缺省 `completed`。`attempted` 表示尝试过但没有有效报告，`not_run` 表示未运行；两者都不等于零缺陷。
 
 ```text
 py -m unittest tests.test_worker_contract.Teaching
