@@ -17,12 +17,13 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from datetime import date
 from functools import cache
 from pathlib import Path
 from typing import Any
 
 from . import arch_clock, arch_drivers, arch_evidence, arch_impact, arch_layers, arch_model
-from . import arch_ratchet, arch_schema, arch_snapshot
+from . import arch_ratchet, arch_review, arch_schema, arch_snapshot, clock, debt_due, plan_inputs
 from .canonical import canonical_bytes, prd_hash
 from .drawing_codes import is_blocking
 from .ledger_store import Ledger, LedgerError
@@ -57,6 +58,7 @@ def load(
 def load_text(
     text: str, root: str | Path = ".", *, require_confirmation: bool = True,
     path: str | Path | None = None, review_snapshot: bytes | None = None,
+    allow_planned_on_disk: bool = False,
 ) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
     """校验已读入的正文。有 path 时做语义检查，有 review_snapshot 时过评审门。"""
     block, findings = arch_schema.parse(text)
@@ -81,7 +83,7 @@ def load_text(
         require_confirmation=require_confirmation,
     )
     if path is not None and not is_blocking(findings):
-        findings.extend(check_block(block, root, text=text, events=events))
+        findings.extend(check_block(block, root, text=text, events=events, allow_planned_on_disk=allow_planned_on_disk))
         if review_snapshot is not None:
             findings.extend(_placeholder_findings(block, root, path=path, snapshot=review_snapshot, read_prd=read_prd))
     return block, findings
@@ -206,39 +208,50 @@ def _prd_block(root: str | Path, block: dict[str, Any]) -> PrdInput:
 
 def check_block(
     block: dict[str, Any], root: str | Path = ".", *, text: str | None = None,
-    events: list[dict[str, Any]] | None = None,
+    events: list[dict[str, Any]] | None = None, allow_planned_on_disk: bool = False,
+    today: date | None = None,
 ) -> list[dict[str, str]]:
     """结构通过后共享的语义检查与告警，不含评审占位。"""
-    findings: list[dict[str, str]] = []
-    findings.extend(arch_model.check(block))
-    findings.extend(arch_layers.check(block))
-    findings.extend(arch_evidence.check(block, root))
+    findings = arch_model.check(block) + arch_layers.check(block) + arch_evidence.check(block, root)
     if block.get("schema") == arch_schema.SCHEMA:
+        closed, day = debt_due.closed_milestones(events), today or clock.utc_now().astimezone().date()
         findings.extend(arch_drivers.check(block))
-        findings.extend(arch_model.check_completeness(block, root))
+        findings.extend(arch_model.check_completeness(block, root, allow_planned_on_disk=allow_planned_on_disk))
         findings.extend(arch_ratchet.check_repository(Path(root), block["revision"], text=text, events=events,
                                                       arch_id=block["arch_id"], rollback="rollback_of" in block))
-        findings += arch_clock.check(Path(root), block["revision"]) + arch_layers.check_imports(block, root)
+        ratchet_table = plan_inputs.load_debt_tables(root)["ratchet"]
+        if ratchet_table["error"]:
+            findings.append(arch_schema.finding("E_ARCH_RATCHET", "/ratchet", ratchet_table["error"]))
+        else:
+            due_entries, measured = [], {}
+            for p, r in sorted(ratchet_table["rows"].items()):
+                if not isinstance(r, dict):
+                    findings.append(arch_schema.finding("E_ARCH_RATCHET", f"/ratchet/{p}", "棘轮条目必须是对象"))
+                elif "path" in r and r["path"] != p:
+                    findings.append(arch_schema.finding("E_ARCH_RATCHET", f"/ratchet/{p}/path", "棘轮条目不允许行内 path 覆盖表键"))
+                elif "due" in r:
+                    due_entries.append({**r, "path": p})
+                    if type(r.get("lines")) is int:
+                        measured[p] = r["lines"]
+            if due_entries:
+                findings.extend(arch_review.check_ratchet(due_entries, measured, block["revision"], closed_milestones=closed, today=day))
+        findings += arch_clock.check(Path(root), block["revision"], closed_milestones=closed, today=day)
+        findings += arch_layers.check_imports(block, root, closed_milestones=closed, today=day)
         if block.get("violations"):
-            findings.append(arch_schema.finding("E_ARCH_RATCHET_NEW", "/violations",
-                                                "rev19 无机器违反项；V1–V12 只在 gaps 登记"))
+            findings.append(arch_schema.finding("E_ARCH_RATCHET_NEW", "/violations", "rev19 无机器违反项；V1–V12 只在 gaps 登记"))
     findings.extend(arch_drivers.budget_warnings(block))
     return _dedupe(findings)
 
 
-def check_file(
-    path: str | Path, root: str | Path = ".", *, require_review_record: bool = False
-) -> list[dict[str, str]]:
-    report = check_report(path, root, require_review_record=require_review_record)
+def check_file(path: str | Path, root: str | Path = ".", *, require_review_record: bool = False, allow_planned_on_disk: bool = False) -> list[dict[str, str]]:
+    report = check_report(path, root, require_review_record=require_review_record, allow_planned_on_disk=allow_planned_on_disk)
     return report["findings"] + report["warnings"]
 
 
-def check_report(
-    path: str | Path, root: str | Path = ".", *, require_review_record: bool = False,
-) -> dict[str, list[dict[str, str]]]:
+def check_report(path: str | Path, root: str | Path = ".", *, require_review_record: bool = False, allow_planned_on_disk: bool = False) -> dict[str, list[dict[str, str]]]:
     raw = Path(path).read_bytes()
     _, findings = load_text(raw.decode("utf-8"), root, path=path, require_confirmation=False,
-                            review_snapshot=raw if require_review_record else None)
+                            review_snapshot=raw if require_review_record else None, allow_planned_on_disk=allow_planned_on_disk)
     return _split_findings(findings)
 
 
@@ -388,7 +401,7 @@ def register_file(
 ) -> dict[str, Any]:
     raw = Path(path).read_bytes()
     text = raw.decode("utf-8")
-    block, findings = load_text(text, root, path=path, review_snapshot=raw if require_review_record else None)
+    block, findings = load_text(text, root, path=path, review_snapshot=raw if require_review_record else None, allow_planned_on_disk=False)
     report = _split_findings(findings)
     if block is None or is_blocking(findings):
         return {"ok": False, **report}

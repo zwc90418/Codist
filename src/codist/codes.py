@@ -102,3 +102,107 @@ def finding(code: str, path: str, message: str) -> dict[str, str]:
         "path": path,
         "message": message,
     }
+
+
+# 其他入口的终态码：不进 drawing_finding 的闭集，由 drawing_codes 再导出并统一登记进码表文档。
+OTHER_CODES: dict[str, dict[str, str]] = {
+    **{code: {"group": "8.5 架构", "owner": "C4", "fix": fix}
+        for code, fix in {
+            "E_ARCH_MODE": "声明 standard 或 minimal",
+            "E_ARCH_MINIMAL_LIMIT": "minimal 最多三个组件、单部署、无并发；否则选 standard",
+            "E_ARCH_MINIMAL_WAIVER": "填写 minimal 豁免与非空理由",
+            "E_ARCH_BOUNDARY_MISSING": "为组件补一条边界反例",
+            "E_ARCH_CLOCK_READ": "修复缺失源码；改用注入时钟或登记有效的限期例外",
+            "E_ARCH_COMPONENT_UNKNOWN": "引用已声明的组件 ID",
+            "E_ARCH_DRIVER": "声明至少一条驱动，按契约填写场景、优先级和预算",
+            "E_ARCH_EVIDENCE_KIND": "为真实证据声明合法类型",
+            "E_ARCH_EVIDENCE_MISSING": "声明至少一条带证据的现状断言",
+            "E_ARCH_EVIDENCE_UNKNOWN": "引用仓库内实际存在的证据",
+            "E_ARCH_GAP_INCOMPLETE": "写全差距的现状、目标、owner 与期限",
+            "E_ARCH_GAP_MISSING": "声明现状与目标之间的差距",
+            "E_ARCH_LAYER_IMPORT": "移除未获基线豁免的越层导入，改用已允许的依赖方向",
+            "E_ARCH_LAYER_IMPORT_INPUT": "修复不可扫描的 Python 源码或越层允许清单格式",
+            "E_ARCH_LAYER_IMPORT_OVERDUE": "移除到期例外对应的越层导入",
+            "E_ARCH_MIGRATION_ORDER": "按原切片顺序和期限排列迁移步骤",
+            "E_ARCH_MIGRATION_STEP": "写全迁移切片及连续步骤",
+            "E_ARCH_MODULE": "补齐模块声明",
+            "E_ARCH_MODULE_DUPLICATE": "每个源码模块只映射一次",
+            "E_ARCH_MODULE_GHOST": "将 planned 模块列入目标态",
+            "E_ARCH_MODULE_MISSING_FILE": "提供源码或将模块声明为 planned 并列入目标态",
+            "E_ARCH_MODULE_STATUS": "声明 existing 或 planned",
+            "E_ARCH_MODULE_UNMAPPED": "为漏项补 existing 映射",
+            "E_ARCH_MODULE_UNREADABLE": "指向包含可读 src/codist Python 模块的工作区；不能用空目录核验模块映射",
+            "E_ARCH_PLAN_ONLY_CLAIM": "以实现或物化产物证明现状，不引用计划代替",
+            "E_ARCH_PRD_HASH": "钉到账本登记的 PRD 内容 hash",
+            "E_ARCH_PRIORITY": "为架构驱动填写正整数优先级",
+            "E_ARCH_RATCHET": "修复规模基线、源码或不完整的审批",
+            "E_ARCH_RATCHET_GROWTH": "退回基线或提供足额授权",
+            "E_ARCH_RATCHET_NEW": "移除新增违规或将新文件降到行数上限以内",
+            "E_ARCH_TARGET_MISSING": "声明目标态及有效的模块和需求引用",
+            "E_ARCH_TYPE": "按 ARCH 契约修正字段类型",
+            "W_ARCH_BUDGET_UNCALIBRATED": "实测预算后记录校准结果",
+            "W_ARCH_LAYER_IMPORT_STALE": "从越层允许清单删除源码中已不存在的导入边",
+            "W_ARCH_RATCHET_APPROVED": "复核审批依据与行数上限",
+            "W_ARCH_SCOPE_UNRESOLVED": "在钉住的 PRD 中确认层与模块契约对应的需求",
+        }.items()
+    },
+    "E_ARCH_CLOCK_STRUCTURE": {"group": "8.5 架构", "owner": "C8-A",
+        "fix": "恢复 clock.py 的核准字节和精确文件名，移除同名遮蔽条目。有意改动须同步更新 CLOCK_SEAL 并走评审",
+    },
+    "E_LEDGER_SCHEMA": {
+        "group": "9.1 账本", "owner": "T09",
+        "fix": "按 11 字段封套与 type 闭集修正事件；坏段先归档再修",
+    },
+    "E_PAYLOAD_TOO_LARGE": {
+        "group": "9.1 账本", "owner": "T09",
+        "fix": "把 payload 压到 4 KiB 以内，或拆成多条事件",
+    },
+    "E_PORT_PATH": {
+        "group": "9.2 可移植性", "owner": "T06",
+        "fix": "改成仓库相对 POSIX 路径",
+    },
+    "E_PORT_HOSTNAME": {
+        "group": "9.2 可移植性", "owner": "T06",
+        "fix": "主机名只放运行时配置，不进仓库",
+    },
+    "E_PORT_SECRET": {
+        "group": "9.2 可移植性", "owner": "T06",
+        "fix": "删掉明文凭据，改用 DSH_HOME 下的凭据文件",
+    },
+    "E_PORT_EXEMPTION_EXPIRED": {
+        "group": "9.2 可移植性", "owner": "T06",
+        "fix": "续期或删除该豁免；过期的条目不生效，被豁免的路径重新参与扫描",
+    },
+    "E_DOCTOR_MISSING": {
+        "group": "9.2 可移植性", "owner": "T06",
+        "fix": "按 doctor 摘要补缺失项（解释器/包/布局/凭据）",
+    },
+    "E_ANCHOR_MISSING": {
+        "group": "9.3 PRD 侧", "owner": "T08",
+        "fix": "恢复基线里的锚点，或按单调规则先改基线再重建",
+    },
+    "E_TERM_UNDEFINED": {
+        "group": "9.3 PRD 侧", "owner": "T08",
+        "fix": "在 PRD 术语表定义该术语，或改掉这个词",
+    },
+    "E_TERM_NO_SOURCE": {
+        "group": "9.3 PRD 侧", "owner": "T08",
+        "fix": "给术语定义补 source_refs 回指 reqdiscuss 锚点",
+    },
+    "E_AC_UNREACHABLE": {
+        "group": "9.3 PRD 侧", "owner": "T08",
+        "fix": "把验收命令指向已存在的模块或测试文件；测试还没交付就先交付它",
+    },
+    "E_REQ_REF_UNKNOWN": {
+        "group": "9.3 PRD 侧", "owner": "T08",
+        "fix": "把名字改成闭集里已有的，或先在闭集常量里登记",
+    },
+    "E_SCOPE_DRIFT": {
+        "group": "9.4 越界", "owner": "T02",
+        "fix": "把改动限制在声明覆盖的路径与行区间；越界改动要先改声明",
+    },
+    "E_SCOPE_DECL_INVALID": {
+        "group": "9.4 越界", "owner": "T02",
+        "fix": "按声明的形状修正：路径用仓库相对 POSIX、目录条目以 / 结尾、目标不得在禁区",
+    },
+}

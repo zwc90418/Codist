@@ -503,6 +503,17 @@ hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四
 | `E_AC_CASE_UNPROVEN` | 8.22 M6 判据增量（@7 起） | 在证明该 case 的步骤 expect 里点名 `AC-xx/cN`（/ 或空格分隔，大小写不敏感）；每个 cases 型 AC 的每个 case 都要有本任务某一步点名。本条只判 expect 是否点名，该步是否真的执行这条 case 由收口执行与 E_AC_NOT_EXECUTED 判 | M6（A+B） |
 | `E_STEP_CASE_UNKNOWN` | 8.22 M6 判据增量（@7 起） | expect 里点名的 case 必须属于本任务 traces.ac_refs 认领的 AC 且真实存在；改成本任务认领的 case，或把该 AC 加进本任务 traces | M6（A+B） |
 
+## 8.23 M7B 搭便车解耦（REQ-156/157）
+
+> [!NOTE]
+> 三张原本绑定 `arch_rev` 的 ARCH 侧例外表（`layers-allowlist`、`clock-allowlist`、`ratchet` 行内可选 `due`）统一改用双锚 `M<N>[A-Z]?@YYYY-MM-DD`，新增整数报 `E_DEBT_DUE_BINDS_REV`。老图 `amend` 升顶层 `@7` 时，未改动历史任务可带显式 `legacy_schema` 按父版校验，改动报 `E_LEGACY_TASK_MODIFIED`。施工期在建 `planned` 模块落盘仅在 `codist.arch check` CLI 给 `W_ARCH_PLANNED_MATERIALIZED`（warning，exit 0），注册与收口保持严格。
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_DEBT_DUE_BINDS_REV` | 8.23 M7B 搭便车解耦（REQ-156/157） | 三张 ARCH 侧例外表（layers-allowlist / clock-allowlist / ratchet 行内 due）不得再写整数 arch_rev：改用双锚 M<N>[A-Z]?@YYYY-MM-DD（如 M8@2026-12-31 或 M7B@2026-12-31） | DRW-0022/T01 |
+| `E_LEGACY_TASK_MODIFIED` | 8.23 M7B 搭便车解耦（REQ-156/157） | 声明了 legacy_schema 的历史任务在去掉该字段后必须与父快照同名任务逐字节一致；已改动的任务请删掉 legacy_schema 并按 codist/drawing@7 补齐字段，或恢复原样 | DRW-0022/T01 |
+| `W_ARCH_PLANNED_MATERIALIZED` | 8.23 M7B 搭便车解耦（REQ-156/157） | 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口 | DRW-0022/T01 |
+
 ## 9.1 账本
 
 | 码 | 组 | fix | 归属任务 |

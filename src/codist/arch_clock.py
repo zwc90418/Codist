@@ -5,13 +5,14 @@ runtime monkeypatching, exec, preloaded sys.modules, sitecustomize and __pycache
 
 import ast
 import json
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
+from datetime import date
 from functools import partial
 from hashlib import sha256
 from importlib.machinery import EXTENSION_SUFFIXES
 from pathlib import Path
 
-from . import arch_schema
+from . import arch_schema, debt_due
 
 _clock_error = partial(arch_schema.finding, "E_ARCH_CLOCK_READ")
 CLOCK_ATTRIBUTES = {"today", "now", "time"}
@@ -78,7 +79,14 @@ def check_seal(root: Path) -> list[dict[str, str]]:
         return [_structure_error(f"无法读取或解析封印源码（{type(exc).__name__}）")]
     return []
 
-def check(root: Path, current_rev: int) -> list[dict[str, str]]:
+def check_allowlist(
+    root: Path,
+    current_rev: int,
+    *,
+    closed_milestones: Collection[str] = (),
+    today: date | None = None,
+    legacy_identities: Collection[debt_due.LegacyDueIdentity] | None = None,
+) -> list[dict[str, str]]:
     if findings := check_seal(root):
         return findings
     try:
@@ -89,18 +97,30 @@ def check(root: Path, current_rev: int) -> list[dict[str, str]]:
         return [_clock_error("/clock-allowlist", f"无法读取时钟允许清单：{exc}")]
     if not isinstance(rows, list):
         return [_clock_error("/clock-allowlist", "时钟允许清单必须是数组")]
-    allowed: dict[tuple[str, int], list[tuple[int, int]]] = {}
+    allowed: dict[tuple[str, int], list[tuple[debt_due.DebtDue, int]]] = {}
     sources, findings = _scan(root)
     for index, row in enumerate(rows):
+        location = f"/clock-allowlist/{index}"
         if (not isinstance(row, dict) or set(row) != {"path", "line", "owner", "reason", "due"}
                 or not isinstance(row["path"], str) or row["path"] not in sources
                 or any(not isinstance(row[key], str) or not row[key].strip() for key in ("owner", "reason"))
-                or any(type(row[key]) is not int or row[key] < 1 for key in ("line", "due"))):
-            findings.append(_clock_error(f"/clock-allowlist/{index}", "时钟例外必须有 path/line、owner、reason 和到期修订 due"))
+                or type(row["line"]) is not int or row["line"] < 1):
+            findings.append(_clock_error(location, "时钟例外必须有 path/line、owner、reason 和到期 due"))
             continue
-        allowed.setdefault((row["path"], row["line"]), []).append((row["due"], index))
+        due, err = debt_due.parse_due(
+            row["due"], path=location,
+            identity=debt_due.entry_identity("clock", row),
+            legacy_identities=legacy_identities,
+        )
+        if err is not None:
+            if err["code"] == "E_DEBT_DUE_BINDS_REV":
+                findings.append(arch_schema.finding("E_DEBT_DUE_BINDS_REV", location, err["message"]))
+            else:
+                findings.append(_clock_error(location, f"时钟例外 due 非法：{err['message']}"))
+            continue
+        allowed.setdefault((row["path"], row["line"]), []).append((due, index))  # type: ignore[arg-type]
     for entries in allowed.values():
-        entries.sort(key=lambda entry: (-entry[0], entry[1]))
+        entries.sort(key=lambda entry: (1 if debt_due.is_overdue(entry[0], closed_milestones, today, current_rev=current_rev) else 0, entry[1]))
     hits = {}
     for path, calls in sorted(sources.items()):
         for line, call in calls:
@@ -109,13 +129,16 @@ def check(root: Path, current_rev: int) -> list[dict[str, str]]:
             entries = allowed.get(location, ())
             if ordinal > len(entries):
                 reason = "未列入允许清单" if ordinal == 1 else f"同一行第 {ordinal} 次调用，未登记"
-            elif (due := entries[ordinal - 1][0]) >= current_rev:
+            elif not debt_due.is_overdue(due := entries[ordinal - 1][0], closed_milestones, today, current_rev=current_rev):
                 continue
             else:
-                reason = f"例外已到期（rev{due}）"
+                reason = debt_due.overdue_label(due, closed_milestones, today)
             findings.append(_clock_error(f"{path}:{line}", f"{call} 形似系统时钟读取（按调用形态判，误报请登记限期例外）：{reason}"))
     for (path, line), entries in sorted(allowed.items()):
         count = hits.get((path, line), 0)
         message = f"同一 ({path},{line}) 登记了 {len(entries)} 条但只命中 {count} 次：多余登记会给未来调用留后门"
         findings.extend(_clock_error(f"/clock-allowlist/{index}", message) for _, index in entries[count:])
     return findings
+
+
+check = check_allowlist

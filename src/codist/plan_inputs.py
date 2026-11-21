@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from . import ledger_store
+from . import arch_schema, arch_snapshot, ledger_store, run_debt
 from .plan_model import fold
 
 PRD_PATTERN = re.compile(r"```codist-prd\s*\n(.*?)\n```", re.S)
@@ -72,3 +73,97 @@ def load_editorial(root: Path) -> tuple[dict[str, Any], dict[str, Any]]:
 def derive(root: Path) -> dict[str, Any]:
     prd, drawings = load_prd(root), load_drawings(root)
     return fold(load_events(root), prd, drawings, load_editorial(root))
+
+
+def _load_json_table(path: Path, expected_type: type) -> dict[str, Any]:
+    empty: Any = [] if expected_type is list else {}
+    if not path.is_file():
+        return {"present": False, "rows": empty, "error": None}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError) as exc:
+        return {"present": True, "rows": empty, "error": f"无法读取 {path.name}：{exc}"}
+    if not isinstance(data, expected_type):
+        label = "数组" if expected_type is list else "对象"
+        return {"present": True, "rows": empty, "error": f"{path.name} 必须是 JSON {label}"}
+    return {"present": True, "rows": data, "error": None}
+
+
+def load_debt_tables(root: str | Path = ".") -> dict[str, Any]:
+    """加载三张 ARCH 侧例外表与 ``drawings/RUN-DEBT.json``，供 ``closure`` 统一判逾期。"""
+    base = Path(root)
+    return {
+        "layers": _load_json_table(base / "arch" / "layers-allowlist.json", list),
+        "clock": _load_json_table(base / "arch" / "clock-allowlist.json", list),
+        "ratchet": _load_json_table(base / "arch" / "ratchet.json", dict),
+        "run_debt": run_debt.load(base),
+    }
+
+
+def load_registered_arch(
+    root: str | Path = ".",
+) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
+    """从已验证账本的 ``arch.registered`` 取最新已注册 ARCH，并核对快照字节与内容哈希。
+
+    绝不读取工作区未注册草稿 ``arch/ARCH-*.md``，也不接受调用方传入的“事件”绕过
+    账本验证；账本不可验、无注册事件、快照缺失或字节/内容哈希不符时返回
+    ``(None, findings)``（非空 block findings）。
+    """
+    base = Path(root)
+    try:
+        verified: Sequence[Mapping[str, Any]] = ledger_store.Ledger(base).verified_events()
+    except (ledger_store.LedgerError, OSError, ValueError) as exc:
+        return None, [arch_schema.finding(
+            "E_ARCH_SNAPSHOT_MISSING", "/arch", f"账本不可验证，无法确定已注册 ARCH：{exc}"
+        )]
+
+    latest: tuple[int, int, dict[str, Any]] | None = None
+    for idx, event in enumerate(verified):
+        if not isinstance(event, Mapping) or event.get("type") != "arch.registered":
+            continue
+        payload = event.get("payload")
+        if not isinstance(payload, Mapping):
+            continue
+        rev = payload.get("revision")
+        if type(rev) is not int or rev < 1:
+            continue
+        seq = event.get("seq")
+        order = (rev, seq if type(seq) is int else idx)
+        if latest is None or order >= (latest[0], latest[1]):
+            latest = (order[0], order[1], dict(payload))
+
+    if latest is None:
+        return None, [arch_schema.finding(
+            "E_ARCH_SNAPSHOT_MISSING", "/arch",
+            "账本没有已注册的 arch.registered 事件；存在 src/codist 时不得跳过 ARCH 完备性核验",
+        )]
+
+    payload = latest[2]
+    arch_id, revision = payload.get("arch_id"), payload.get("revision")
+    snapshot = payload.get("snapshot")
+    if not isinstance(arch_id, str) or not isinstance(snapshot, dict):
+        return None, [arch_schema.finding(
+            "E_ARCH_SNAPSHOT_MISSING", "/arch",
+            f"最新已注册 ARCH（{arch_id} rev{revision}）缺少可核验快照字段",
+        )]
+    expected_rel = arch_snapshot.snapshot_rel(arch_id, revision)
+    if snapshot.get("path") != expected_rel:
+        return None, [arch_schema.finding(
+            "E_ARCH_SNAPSHOT_HASH", "/arch",
+            f"最新已注册 ARCH 快照路径必须是 {expected_rel}，实际 {snapshot.get('path')!r}",
+        )]
+    block, findings = arch_snapshot._verified_block(base, payload)
+    if block is None or findings:
+        return None, findings or [arch_schema.finding(
+            "E_ARCH_SNAPSHOT_HASH", "/arch",
+            f"已注册 ARCH 快照不可核验（{arch_id} rev{revision}）",
+        )]
+    return block, []
+
+
+def load_arch(root: str | Path = ".") -> dict[str, Any] | None:
+    """读取账本最新已注册且快照校验通过的 ``codist/arch@4`` 机器块；不可核返回 ``None``。"""
+    block, findings = load_registered_arch(root)
+    if block is None or findings or block.get("schema") != arch_schema.SCHEMA:
+        return None
+    return block

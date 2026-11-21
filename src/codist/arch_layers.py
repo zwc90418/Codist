@@ -6,11 +6,13 @@ import ast
 import json
 import types
 from collections import deque
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
+from datetime import date
 from importlib.util import resolve_name
 from pathlib import Path
 from typing import Any
 
+from . import debt_due
 from .arch_model import LAYERS
 from .arch_schema import DECLARED_SCHEMAS, LAYER_KEYS, LAYER_REQUIRED_ROLES, LAYER_ROLES, finding
 
@@ -126,7 +128,6 @@ ImportPair = tuple[str, str]
 ImportLocations = dict[ImportPair, list[tuple[str, int]]]
 PackageBindings = dict[str, set[ast.AST]]
 LAYER_ALLOWLIST = Path("arch/layers-allowlist.json")
-M3_BASELINE_REVISION = 20
 PACKAGE_NAME = "codist"
 _NESTED_SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 _NAMESPACE_ATTRIBUTES = frozenset(dir(types.ModuleType)) | {
@@ -333,10 +334,7 @@ def forbidden_imports(block: dict[str, Any], edges: ImportLocations) -> Iterator
             if target_layer not in allowed:
                 yield pair, target_layer, sorted(allowed)
 
-def _due_revision(due: Any) -> int | None:
-    return M3_BASELINE_REVISION if due == "M3" else due if type(due) is int and due >= 1 else None
-
-def _load_import_allowlist(root: Path) -> tuple[dict[ImportPair, int], list[dict[str, str]]]:
+def _load_import_allowlist(root: Path, *, legacy_identities: Collection[debt_due.LegacyDueIdentity] | None = None) -> tuple[dict[ImportPair, debt_due.DebtDue], list[dict[str, str]]]:
     path = LAYER_ALLOWLIST.as_posix()
     try:
         rows = json.loads((root / LAYER_ALLOWLIST).read_text(encoding="utf-8"))
@@ -346,28 +344,31 @@ def _load_import_allowlist(root: Path) -> tuple[dict[ImportPair, int], list[dict
         return {}, [finding("E_ARCH_LAYER_IMPORT_INPUT", path, f"无法读取越层允许清单：{type(exc).__name__}")]
     if not isinstance(rows, list):
         return {}, [finding("E_ARCH_LAYER_IMPORT_INPUT", path, "越层允许清单必须是数组")]
-    allowed: dict[ImportPair, int] = {}
+    allowed: dict[ImportPair, debt_due.DebtDue] = {}
     findings = []
     for index, row in enumerate(rows):
         location = f"{path}/{index}"
         if (not isinstance(row, dict) or set(row) != {"from", "to", "owner", "due", "reason"}
-                or any(not isinstance(row[key], str) or not row[key].strip()
-                       for key in ("from", "to", "owner", "reason"))
-                or (due := _due_revision(row["due"])) is None):
-            findings.append(finding("E_ARCH_LAYER_IMPORT_INPUT", location,
-                                    "越层例外需要 from/to、owner、到期修订或 M3、reason"))
+                or any(not isinstance(row[key], str) or not row[key].strip() for key in ("from", "to", "owner", "reason"))):
+            findings.append(finding("E_ARCH_LAYER_IMPORT_INPUT", location, "越层例外需要 from/to、owner、双锚 due、reason"))
+            continue
+        due, err = debt_due.parse_due(row["due"], path=location, identity=debt_due.entry_identity("layers", row), legacy_identities=legacy_identities)
+        if err is not None:
+            code = "E_DEBT_DUE_BINDS_REV" if err["code"] == "E_DEBT_DUE_BINDS_REV" else "E_ARCH_LAYER_IMPORT_INPUT"
+            findings.append(finding(code, location, err["message"]))
             continue
         pair = (row["from"], row["to"])
         if pair in allowed:
             findings.append(finding("E_ARCH_LAYER_IMPORT_INPUT", location, "同一越层边不得重复登记"))
             continue
-        allowed[pair] = due
+        allowed[pair] = due  # type: ignore[assignment]
     return allowed, findings
 
-def check_imports(block: dict[str, Any], root: str | Path) -> list[dict[str, str]]:
+def check_imports(block: dict[str, Any], root: str | Path, *, closed_milestones: Collection[str] = (),
+                  today: date | None = None, legacy_identities: Collection[debt_due.LegacyDueIdentity] | None = None) -> list[dict[str, str]]:
     """Reject new or overdue source-level layer violations."""
     root = Path(root)
-    allowed, findings = _load_import_allowlist(root)
+    allowed, findings = _load_import_allowlist(root, legacy_identities=legacy_identities)
     try:
         edges = scan_imports(root)
     except ImportScanError as exc:
@@ -376,24 +377,20 @@ def check_imports(block: dict[str, Any], root: str | Path) -> list[dict[str, str
         location = exc.filename if isinstance(exc, SyntaxError) else "src/codist"
         if isinstance(exc, SyntaxError) and exc.lineno:
             location = f"{location}:{exc.lineno}"
-        return [*findings, finding("E_ARCH_LAYER_IMPORT_INPUT", location or "src/codist",
-                                   f"无法扫描导入：{type(exc).__name__}")]
+        return [*findings, finding("E_ARCH_LAYER_IMPORT_INPUT", location or "src/codist", f"无法扫描导入：{type(exc).__name__}")]
     known = {row["id"] for row in block["modules"] if isinstance(row, dict) and isinstance(row.get("id"), str)}
     for pair, locations in edges.items():
-        missing = sorted(set(pair) - known)
-        if missing:
+        if missing := sorted(set(pair) - known):
             source_lines = ", ".join(f"{path}:{line}" for path, line in locations)
-            findings.append(finding("E_ARCH_LAYER_IMPORT_INPUT", " → ".join(pair),
-                                    f"{source_lines}：模块未在 ARCH 归层：{', '.join(missing)}"))
+            findings.append(finding("E_ARCH_LAYER_IMPORT_INPUT", " → ".join(pair), f"{source_lines}：模块未在 ARCH 归层：{', '.join(missing)}"))
     for pair, target_layer, permitted in forbidden_imports(block, edges):
         due = allowed.get(pair)
-        if due is not None and due >= block["revision"]:
+        if due is not None and not debt_due.is_overdue(due, closed_milestones, today, current_rev=block["revision"]):
             continue
         code = "E_ARCH_LAYER_IMPORT" if due is None else "E_ARCH_LAYER_IMPORT_OVERDUE"
-        reason = "未列入越层允许清单" if due is None else f"越层例外已到期（rev{due}）"
+        reason = "未列入越层允许清单" if due is None else debt_due.overdue_label(due, closed_milestones, today)
         locations = ", ".join(f"{path}:{line}" for path, line in edges[pair])
-        findings.append(finding(code, " → ".join(pair),
-                                f"{locations}：目标层 {target_layer} 不在允许层 {permitted} 中；{reason}"))
+        findings.append(finding(code, " → ".join(pair), f"{locations}：目标层 {target_layer} 不在允许层 {permitted} 中；{reason}"))
     for pair in sorted(allowed.keys() - edges.keys()):
         findings.append(dict(code="W_ARCH_LAYER_IMPORT_STALE", severity="warn", path=" → ".join(pair),
                              message=f"源码中已无此导入，可从 {LAYER_ALLOWLIST.as_posix()} 删除"))

@@ -6,9 +6,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
+from datetime import date
 import re
 from typing import Any
 
+from . import debt_due
 from .arch_schema import finding
 
 ADR_FIELDS = ("gap", "options", "decision", "owner", "revisit")
@@ -272,15 +275,38 @@ def check_review(record: dict[str, Any]) -> list[dict[str, str]]:
 LINE_LIMIT = 400
 
 
-def check_ratchet(entries: list[dict[str, Any]], measured: dict[str, int],
-                  current_rev: int) -> list[dict[str, str]]:
+def check_ratchet(
+    entries: list[dict[str, Any]],
+    measured: dict[str, int],
+    current_rev: int,
+    *,
+    closed_milestones: Collection[str] = (),
+    today: date | None = None,
+    legacy_identities: Collection[debt_due.LegacyDueIdentity] | None = None,
+) -> list[dict[str, str]]:
     findings: list[dict[str, str]] = []
     for entry in entries:
         path = entry.get("path") if isinstance(entry, dict) else None
         lines = entry.get("lines") if isinstance(entry, dict) else None
-        if not isinstance(path, str) or not isinstance(lines, int):
+        if not isinstance(path, str) or type(lines) is not int:
             findings.append(finding("E_ARCH_RATCHET", "/ratchet", "棘轮条目必须写 path 与 lines"))
             continue
+        if "due" in entry:
+            due, err = debt_due.parse_due(
+                entry["due"],
+                path=f"/ratchet/{path}/due",
+                identity=debt_due.entry_identity("ratchet", entry, path_key=path),
+                legacy_identities=legacy_identities,
+            )
+            if err is not None:
+                code = "E_DEBT_DUE_BINDS_REV" if err["code"] == "E_DEBT_DUE_BINDS_REV" else "E_ARCH_RATCHET"
+                findings.append(finding(code, f"/ratchet/{path}/due", err["message"]))
+            elif due is not None and debt_due.is_overdue(due, closed_milestones, today, current_rev=current_rev):
+                findings.append(finding(
+                    "E_ARCH_RATCHET",
+                    f"/ratchet/{path}/due",
+                    f"{path} 的规模例外 {debt_due.overdue_label(due, closed_milestones, today)}",
+                ))
         actual = measured.get(path, 0)
         if actual > lines:
             approval = entry.get("approval")

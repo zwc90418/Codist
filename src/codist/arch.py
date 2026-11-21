@@ -76,7 +76,9 @@ def main(argv: list[str] | None = None) -> int:
         findings, warnings = arch_clock.check_seal(Path(args.root)), []
         if not findings:
             from . import arch_register
-            report = arch_register.check_report(args.file, args.root, require_review_record=args.placeholder)
+            report = arch_register.check_report(
+                args.file, args.root, require_review_record=args.placeholder, allow_planned_on_disk=True
+            )
             findings, warnings = report["findings"], report["warnings"]
         if args.json:
             print(json.dumps({"findings": _json_rows(findings), "warnings": _json_rows(warnings)},

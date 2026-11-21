@@ -40,7 +40,7 @@ def clock_case(root, source=UNIMPORTED):
     block["revision"] = 2
     path = write_arch(root, block)
     put(root, source, HIT)
-    row = dict(path=source, line=2, due=block["revision"], owner="supervisor", reason="fixture")
+    row = dict(path=source, line=2, due="M8@2099-12-31", owner="supervisor", reason="fixture")
     return path, row
 
 
@@ -222,10 +222,10 @@ class ArchClockPackageTest(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             path, row = clock_case(root)
-            put(root, CLOCK_ALLOWLIST, json.dumps([dict(row, due=row["due"] - 1)]))
+            put(root, CLOCK_ALLOWLIST, json.dumps([dict(row, due="M8@2000-01-01")]))
             [message] = self.assert_clock_check(path, root, [f"{UNIMPORTED}:2"])
             self.assertIn("date.today()", message)
-            self.assertIn("例外已到期（rev1）", message)
+            self.assertIn("例外已到期", message)
 
     def test_checklist_decision_read_cannot_omit_due(self):
         with TemporaryDirectory() as tmp:
@@ -233,7 +233,7 @@ class ArchClockPackageTest(unittest.TestCase):
             write_clock_sources(root)
             source = "src/codist/checklist.py"
             put(root, source, "\n" * 1207 + "def check_rows(today=None):\n    day, seen = today or date.today(), set()\n")
-            row = dict(path=source, line=1209, owner="supervisor", due=20, reason="fixture")
+            row = dict(path=source, line=1209, owner="supervisor", due="M8@2099-12-31", reason="fixture")
             put(root, CLOCK_ALLOWLIST, json.dumps([row]))
             self.assertEqual(arch_clock.check(root, 20), [])
             row.pop("due")

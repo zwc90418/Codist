@@ -109,7 +109,7 @@ def prepare_clock(root):
     source = "src/codist/checklist.py"
     clock = "from datetime import date as day\nnow = day.today()\n"
     put(root, source, clock)
-    rows = [dict(path=source, line=2, due=block["revision"], owner="supervisor", reason="legacy fixture")]
+    rows = [dict(path=source, line=2, due="M8@2099-12-31", owner="supervisor", reason="dual-anchor fixture")]
     return write_arch(root, block), source, clock, rows
 
 
@@ -202,7 +202,7 @@ class ArchV4GatesTest(unittest.TestCase):
             self.assertEqual([(item["code"], item["path"]) for item in rejected],
                              [("E_ARCH_CLOCK_READ", f"{source}:3")])
             put(root, source, clock)
-            rows[0]["due"] = 1
+            rows[0]["due"] = "M8@2000-01-01"
             block = case(root)
             block["revision"] = 2
             put(root, "arch/clock-allowlist.json", json.dumps(rows))
@@ -234,8 +234,11 @@ class ArchV4GatesTest(unittest.TestCase):
                     put(root, "arch/clock-allowlist.json", json.dumps([entry]))
                     status, raw = cli(path, root)
                     self.assertEqual(status, 2, raw)
+                    expected = ("E_DEBT_DUE_BINDS_REV"
+                                if isinstance(entry, dict) and entry.get("due") == 0
+                                else "E_ARCH_CLOCK_READ")
                     self.assertEqual([(item["code"], item["path"]) for item in json.loads(raw)["findings"]],
-                                     [("E_ARCH_CLOCK_READ", "/clock-allowlist/0"),
+                                     [(expected, "/clock-allowlist/0"),
                                       ("E_ARCH_CLOCK_READ", f"{source}:2")])
 
     def test_ratchet_listed_new_growth_and_paid(self) -> None:
@@ -282,7 +285,7 @@ class ArchV4GatesTest(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             source = "src/codist/sibling.py"
-            baseline = {source: dict(lines=401, owner="supervisor", due=20)}
+            baseline = {source: dict(lines=401, owner="supervisor", due="M8@2099-12-31")}
             put(root, "arch/ratchet.json", json.dumps(baseline))
             put(root, source, "pass\n" * 401)
             self.assertEqual(arch_ratchet.check_repository(root, 21), [])

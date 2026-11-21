@@ -30,7 +30,7 @@ TASK_REQUIRED = (
     "steps", "done_when", "deliverables", "expected", "must_not",
     "traces", "touches", "declarations",
 )
-TASK_KEYS = frozenset(TASK_REQUIRED) | {"order_reason", "tech"}
+TASK_KEYS = frozenset(TASK_REQUIRED) | {"order_reason", "tech", "legacy_schema"}
 TASK_KINDS = frozenset(
     {"build", "fix", "integration", "baseline", "repair", "fix-only"}
 )
@@ -196,7 +196,7 @@ _TASK_TYPES = (
     ("depends_on", is_list, "数组"), ("order_reason", is_str, "字符串"),
     ("prerequisite", is_list, "数组"), ("steps", is_list, "数组"),
     ("done_when", is_dict, "对象"), ("traces", is_dict, "对象"),
-    ("touches", is_list, "数组"), ("declarations", is_dict, "对象"),
+    ("touches", is_list, "数组"), ("declarations", is_dict, "对象"), ("legacy_schema", is_str, "字符串"),
 )
 
 

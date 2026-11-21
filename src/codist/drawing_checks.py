@@ -60,8 +60,9 @@ from .drawing_schema import (
     drawing_hash,
 )
 from .drawing_codes import DRAWING_CODES
+from .drawing_registry import prior_revision
 from .drawing_task import check_task_contracts
-from .declarations import schema_version
+from .declarations import _ac_index, _case_ids, _claimed_acs, _verify_kind, schema_version, task_versions
 from .ownership import handover_entries, modules_of, registered_ids
 from .plan_model import SkipStateError, fold_skips
 
@@ -105,6 +106,7 @@ def run_checks(
     advisories: list[str] | None = None,
     now: str | None = None,
     today: date | None = None,
+    parent_snapshot: Mapping[str, Any] | None = None,
 ) -> None:
     """按“图 → 追溯 → 架构 → 接线 → 步骤”顺序执行全部语义检查。
 
@@ -128,6 +130,12 @@ def run_checks(
     version = (
         as_if_version if as_if_version is not None else schema_version(block.get("schema"))
     )
+    if parent_snapshot is None and any("legacy_schema" in task for task in tasks_of(block)):
+        rev = block.get("revision")
+        if is_str(block.get("drawing_id")) and is_int(rev) and rev >= 2:
+            ev = list(ledger_events) if ledger_events is not None else None
+            parent_snapshot = prior_revision(root, block["drawing_id"], rev - 1, events=ev)
+    t_versions = task_versions(block, parent_snapshot, version=version, findings=findings)
     check_graph(block, findings)
     # REQ-36 / AC-53：跨图依赖的目标图/任务存在性与全局环；REQ-40 / AC-56：skipped 依赖。
     check_cross_dependency(block, findings, cross_drawings)
@@ -135,16 +143,16 @@ def run_checks(
     check_traces(block, prd_block, findings)
     check_architecture(block, findings)
     check_wiring(block, findings)
-    check_steps(block, findings, version=version)
+    check_steps(block, findings, version=version, task_versions=t_versions)
     # REQ-117…123 的六条静态规则：只在 codist/drawing@7 生效；@1–@6 只读兼容，
     # 不回溯判已注册图（探针：15 张图 418 步里 0 步带 do/intent/expect）。
-    check_deliverable_index(block, findings, version=version, root=root)
-    check_created_coverage(block, findings, version=version, root=root)
+    check_deliverable_index(block, findings, version=version, root=root, task_versions=t_versions)
+    check_created_coverage(block, findings, version=version, root=root, task_versions=t_versions)
     check_tech_subset(block, findings, version=version, root=root)
     check_wiring_reachable(block, findings, version=version)
-    check_triggers(block, findings, version=version)
+    check_triggers(block, findings, version=version, task_versions=t_versions)
     check_wiring_negative_codes(block, findings, known_codes=known_codes, version=version)
-    check_ac_case_coverage(block, prd_block, findings, version=version)
+    check_ac_case_coverage(block, prd_block, findings, version=version, task_versions=t_versions)
     check_task_contracts(
         block,
         findings,
@@ -162,7 +170,17 @@ def run_checks(
         now=now,
     )
     if version is not None and version >= 3:
-        check_deliverable_trace(block, prd_block, findings, resolve_target=resolve_target)
+        trace_findings: list[dict[str, str]] = []
+        check_deliverable_trace(block, prd_block, trace_findings, resolve_target=resolve_target)
+        if version >= 7:
+            legacy_below7 = tuple(f"/tasks/{i}/" for i, tv in enumerate(t_versions) if tv is not None and tv < 7)
+            findings.extend(
+                item for item in trace_findings
+                if not legacy_below7 or not item.get("path", "").startswith(legacy_below7)
+            )
+        else:
+            # 顶层 @3–@6 图本身仍按当时的追溯门判，不能借“历史任务豁免”把整图放行。
+            findings.extend(trace_findings)
         check_selfproof(
             block, prd_block, findings,
             prd_versions=prd_versions,
@@ -227,6 +245,7 @@ def check_steps(
     findings: list[dict[str, str]],
     *,
     version: int | None = None,
+    task_versions: Sequence[int | None] | None = None,
 ) -> None:
     """步骤、done_when、命令可移植性与 forbidden 形状。
 
@@ -235,6 +254,7 @@ def check_steps(
     """
     resolved = version if version is not None else schema_version(block.get("schema"))
     for position, task in enumerate(tasks_of(block)):
+        task_ver = task_versions[position] if task_versions is not None else resolved
         steps = items(task.get("steps"))
         if not steps:
             add(
@@ -253,7 +273,7 @@ def check_steps(
             )
         run_ids: set[str] = set()
         for offset, step in enumerate(steps):
-            if resolved is not None and resolved >= 7:
+            if task_ver is not None and task_ver >= 7:
                 _check_step_intent(block, step, position, offset, findings)
             run = step.get("run")
             if not run_ok(run):
@@ -267,7 +287,7 @@ def check_steps(
             run_ids.add(run["id"])
             _check_portable(run.get("cmd"), f"/tasks/{position}/steps/{offset}/run/cmd", findings)
             _check_red_step(step, run, position, offset, findings)
-            if resolved is not None and resolved >= 7:
+            if task_ver is not None and task_ver >= 7:
                 _check_red_is_test(step, run, position, offset, findings)
         _check_done_when(task.get("done_when"), run_ids, position, findings)
     _check_commands(block, findings)
@@ -882,6 +902,7 @@ def check_deliverable_index(
     *,
     version: int | None = None,
     root: str | Path = ".",
+    task_versions: Sequence[int | None] | None = None,
 ) -> None:
     """REQ-119：每个交付物必须有 ``produces`` 或 ``infrastructure{owner,reason}``。
 
@@ -908,6 +929,8 @@ def check_deliverable_index(
         task.get("task_id") for task in tasks_of(block) if nonempty(task.get("task_id"))
     }
     for position, task in enumerate(tasks_of(block)):
+        if task_versions is not None and (task_versions[position] or 0) < 7:
+            continue
         for offset, deliverable in enumerate(items(task.get("deliverables"))):
             path = f"/tasks/{position}/deliverables/{offset}"
             if not has_deliverable_index(deliverable):
@@ -1122,6 +1145,7 @@ def check_created_coverage(
     *,
     version: int | None = None,
     root: str | Path = ".",
+    task_versions: Sequence[int | None] | None = None,
 ) -> None:
     """REQ-120 / REQ-125：步骤引用的 ``src/`` / ``tests/`` 路径必须有生产者。
 
@@ -1139,6 +1163,8 @@ def check_created_coverage(
         return
     created = _created_paths(block)
     for position, task in enumerate(tasks_of(block)):
+        if task_versions is not None and (task_versions[position] or 0) < 7:
+            continue
         for offset, step in enumerate(items(task.get("steps"))):
             path = f"/tasks/{position}/steps/{offset}"
             for ref, class_name, method, field_path in _step_refs(step, path):
@@ -1538,11 +1564,14 @@ def check_triggers(
     findings: list[dict[str, str]],
     *,
     version: int | None = None,
+    task_versions: Sequence[int | None] | None = None,
 ) -> None:
     """REQ-123：``touches`` 只能是闭集词；空允许（纯文档任务）。只在 @7 生效。"""
     if not _needs_v7(block, version):
         return
     for position, task in enumerate(tasks_of(block)):
+        if task_versions is not None and (task_versions[position] or 0) < 7:
+            continue
         touches = task.get("touches")
         if not is_list(touches):
             continue
@@ -1653,42 +1682,6 @@ def check_wiring_negative_codes(
         )
 
 
-def _ac_index(prd_block: Any) -> dict[str, dict[str, Any]]:
-    """``AC-xx``（大写）→ PRD 验收条目；重复 id 只取第一条。"""
-    result: dict[str, dict[str, Any]] = {}
-    if not is_dict(prd_block):
-        return result
-    for item in items(prd_block.get("acceptance")):
-        ac_id = item.get("ac_id")
-        if is_str(ac_id) and ac_id.upper() not in result:
-            result[ac_id.upper()] = item
-    return result
-
-
-def _verify_kind(ac: dict[str, Any]) -> Any:
-    verify = ac.get("verify")
-    return verify.get("kind") if is_dict(verify) else None
-
-
-def _case_ids(ac: dict[str, Any]) -> list[str]:
-    """``verify.kind=cases`` 的 case id 列表；非 cases 形态返回空。"""
-    if _verify_kind(ac) != "cases":
-        return []
-    verify = ac.get("verify")
-    verify = verify if is_dict(verify) else {}
-    return [
-        case["id"]
-        for case in items(verify.get("cases"))
-        if is_str(case.get("id"))
-    ]
-
-
-def _claimed_acs(task: dict[str, Any]) -> list[str]:
-    traces = task.get("traces")
-    values = traces.get("ac_refs") if is_dict(traces) else None
-    return [value for value in values if is_str(value)] if is_list(values) else []
-
-
 def _case_unknown_reason(
     ac_norm: str,
     case_norm: str,
@@ -1717,6 +1710,7 @@ def check_ac_case_coverage(
     findings: list[dict[str, str]],
     *,
     version: int | None = None,
+    task_versions: Sequence[int | None] | None = None,
 ) -> None:
     """M6：任务认领的每条 cases 型 AC，每个 case 都要被**本任务某一步的 expect** 点名。
 
@@ -1732,6 +1726,8 @@ def check_ac_case_coverage(
         return
     ac_index = _ac_index(prd_block)
     for position, task in enumerate(tasks_of(block)):
+        if task_versions is not None and (task_versions[position] or 0) < 7:
+            continue
         task_id = task.get("task_id") if is_str(task.get("task_id")) else f"#{position}"
         claimed = _claimed_acs(task)
         claimed_norm = {ac_id.upper() for ac_id in claimed}

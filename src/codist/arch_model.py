@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .arch_schema import finding
+from .arch_schema import finding, warning
 
 #: codist 自己声明的六层；历史块（``@1``/``@2``）没有角色/定义时的兜底闭集。
 LAYERS = frozenset({"domain", "service", "io", "cli", "adapter", "agent"})
@@ -55,7 +55,9 @@ def check(block: dict[str, Any]) -> list[dict[str, str]]:
     return findings
 
 
-def check_completeness(block: dict[str, Any], root: str | Path) -> list[dict[str, str]]:
+def check_completeness(
+    block: dict[str, Any], root: str | Path, *, allow_planned_on_disk: bool = False
+) -> list[dict[str, str]]:
     findings: list[dict[str, str]] = []
     try:
         files = {path.stem for path in (Path(root) / "src/codist").iterdir()
@@ -66,6 +68,7 @@ def check_completeness(block: dict[str, Any], root: str | Path) -> list[dict[str
         return [finding("E_ARCH_MODULE_UNREADABLE", "/modules", "src/codist 无可确认的 Python 模块")]
     targets = {name for row in block["target_state"] for name in row["modules"]}
     existing: set[str] = set()
+    planned_in_target: set[str] = set()
     seen: set[str] = set()
     for index, module in enumerate(block["modules"]):
         if not isinstance(module, dict) or not isinstance(module.get("id"), str):
@@ -82,6 +85,15 @@ def check_completeness(block: dict[str, Any], root: str | Path) -> list[dict[str
                                         f"没有 src/codist/{name}.py"))
         elif name not in targets:
             findings.append(finding("E_ARCH_MODULE_GHOST", path, f"{name} 未列入 target_state"))
+        else:
+            planned_in_target.add(name)
     for name in sorted(files - existing):
-        findings.append(finding("E_ARCH_MODULE_UNMAPPED", "/modules", f"src/codist/{name}.py 未映射为 existing"))
+        if allow_planned_on_disk and name in planned_in_target:
+            findings.append(warning(
+                "W_ARCH_PLANNED_MATERIALIZED",
+                "/modules",
+                f"src/codist/{name}.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）",
+            ))
+        else:
+            findings.append(finding("E_ARCH_MODULE_UNMAPPED", "/modules", f"src/codist/{name}.py 未映射为 existing"))
     return findings

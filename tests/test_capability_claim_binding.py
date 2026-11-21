@@ -52,8 +52,10 @@ class MigratedBaselineRatchetTest(unittest.TestCase):
         # P2 清账 A 再加 codist.prd_revision 的 --json（已收口图不追溯的机器出口，AC-54）。
         # C8-C 给 portability/prd 各加 --now（REQ-84 的入口时钟注入），共两条。
         # M7（DRW-0021/T03）再加 codist.dispatch 的模块/activate/--drawing-id/--revision/--at/--root（REQ-150），共 6 条。
-        self.assertEqual(len(inventory), 399)
-        self.assertEqual(len(baseline), 399)
+        # M7B/T1 再加 3 个公开码（E_DEBT_DUE_BINDS_REV / E_LEGACY_TASK_MODIFIED /
+        # W_ARCH_PLANNED_MATERIALIZED），能力基线 399 → 402；两边必须同步。
+        self.assertEqual(len(inventory), 402)
+        self.assertEqual(len(baseline), 402)
         claims = checklist.repo_capability_claims(ROOT)
         self.assertEqual(
             checklist.unclaimed_capabilities(inventory, baseline, claims), []

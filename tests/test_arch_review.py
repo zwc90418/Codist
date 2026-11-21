@@ -29,7 +29,7 @@ class ReviewTest(unittest.TestCase):
         self.assertIn("E_ARCH_REVIEW_BOUNDARY", found)
 
     def test_ratchet_growth_but_not_overdue(self) -> None:
-        entries = [{"path": "baseline.py", "lines": 401, "due": 2}]
+        entries = [{"path": "baseline.py", "lines": 401, "due": "M8@2099-12-31"}]
         self.assertEqual(arch_ratchet.check(entries, {"baseline.py": 401}, 21), [])
         self.assertEqual(codes(arch_ratchet.check(entries, {"baseline.py": 402}, 21)),
                          ["E_ARCH_RATCHET_GROWTH"])

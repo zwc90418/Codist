@@ -1850,6 +1850,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "code:E_DEBT_DUE_BINDS_REV",
+      "claimed_by": "REQ-156",
+      "due": "M7B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
       "capability": "code:E_DECISION_INCOMPLETE",
       "claimed_by": "REQ-61",
       "due": "M4",
@@ -2224,6 +2231,13 @@
       "capability": "code:E_LAYER_VIOLATION",
       "claimed_by": "REQ-85",
       "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_LEGACY_TASK_MODIFIED",
+      "claimed_by": "REQ-157",
+      "due": "M7B",
       "kind": "code",
       "owner": "supervisor"
     },
@@ -2760,6 +2774,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "code:W_ARCH_PLANNED_MATERIALIZED",
+      "claimed_by": "REQ-157",
+      "due": "M7B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
       "capability": "code:W_ARCH_REQ_UNCOVERED",
       "claimed_by": "REQ-118",
       "due": "M5B",
@@ -2796,7 +2817,7 @@
     }
   ],
   "ratchet": {
-    "total": 399
+    "total": 402
   },
   "schema": "codist/capability-baseline@1"
 }

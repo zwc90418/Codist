@@ -23,9 +23,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Iterable
+from typing import Any, Iterable, Mapping
 
-from .canonical import content_hash
+from .canonical import canonical_bytes, content_hash
 from .drawing_codes import drawing_finding
 
 LATEST_SCHEMA = 7
@@ -300,3 +300,96 @@ def register_check(
                 f"首次注册要求六项检查齐全：缺 {module}",
             )
         )
+
+
+def effective_task_schema(
+    task: Mapping[str, Any], parent_snapshot: Mapping[str, Any] | None, revision: int | None,
+    *, top_version: int | None = LATEST_SCHEMA, findings: list[dict[str, str]] | None = None,
+    task_path: str = "/tasks/0",
+) -> int | None:
+    """REQ-157：老图 amend 升顶层 @7 时，未改动历史任务可带显式 ``legacy_schema``（纯判定，不读盘）。"""
+    if "legacy_schema" not in task:
+        return top_version
+    out = findings if findings is not None else []
+    path = f"{task_path}/legacy_schema"
+    if not isinstance(revision, int) or isinstance(revision, bool) or revision < 2:
+        out.append(drawing_finding("E_FIELD_UNKNOWN", path, "rev1 新图禁用 legacy_schema；仅老图 amend（revision >= 2）的历史任务可用"))
+        return top_version
+    if top_version is not None and top_version < LATEST_SCHEMA:
+        out.append(drawing_finding("E_FIELD_UNKNOWN", path, "legacy_schema 只允许在 codist/drawing@7 顶层图中使用"))
+        return top_version
+    raw = task.get("legacy_schema")
+    if not isinstance(raw, str):
+        out.append(drawing_finding("E_TYPE_MISMATCH", path, "legacy_schema 必须是字符串"))
+        return top_version
+    legacy_ver = schema_version(raw)
+    if legacy_ver is None:
+        out.append(drawing_finding("E_SCHEMA_UNSUPPORTED", path, f"legacy_schema={raw!r} 不是已登记的图纸 schema 版本"))
+        return top_version
+    ceiling = top_version if top_version is not None else LATEST_SCHEMA
+    if legacy_ver >= ceiling:
+        out.append(drawing_finding("E_FIELD_OUT_OF_RANGE", path, f"legacy_schema 必须低于顶层版本 @{ceiling}；实际 {raw}"))
+        return top_version
+    if not isinstance(parent_snapshot, Mapping) or not isinstance(parent_snapshot.get("tasks"), list):
+        out.append(drawing_finding("E_LEGACY_TASK_MODIFIED", path, "缺少可核验的父快照，无法证明 legacy_schema 任务未被改动"))
+        return top_version
+    parent_schema = schema_version(parent_snapshot.get("schema"))
+    if parent_schema is None:
+        out.append(drawing_finding("E_LEGACY_TASK_MODIFIED", path, "父快照缺少可核验的已注册图纸 schema，无法证明 legacy_schema 未冒报"))
+        return top_version
+    if parent_schema != legacy_ver:
+        out.append(drawing_finding("E_LEGACY_TASK_MODIFIED", path, f"legacy_schema={raw} 与父快照版本 @{parent_schema} 不一致"))
+        return top_version
+    task_id = task.get("task_id")
+    parent_task = next((i for i in parent_snapshot["tasks"] if isinstance(i, Mapping) and i.get("task_id") == task_id), None)
+    if parent_task is None:
+        out.append(drawing_finding("E_LEGACY_TASK_MODIFIED", path, f"父快照中不存在任务 {task_id!r}；新增任务不得声明 legacy_schema"))
+        return top_version
+    stripped = {k: v for k, v in task.items() if k != "legacy_schema"}
+    parent_stripped = {k: v for k, v in parent_task.items() if k != "legacy_schema"}
+    if canonical_bytes(stripped) != canonical_bytes(parent_stripped):
+        out.append(drawing_finding(
+            "E_LEGACY_TASK_MODIFIED", path,
+            f"任务 {task_id} 去掉 legacy_schema 后与父快照同名任务不一致；改动过的任务必须去掉 legacy_schema 并按 @{ceiling} 校验",
+        ))
+        return top_version
+    return legacy_ver
+
+
+def task_versions(
+    block: Mapping[str, Any], parent_snapshot: Mapping[str, Any] | None,
+    *, version: int | None = None, findings: list[dict[str, str]] | None = None,
+) -> list[int | None]:
+    top = version if version is not None else schema_version(block.get("schema"))
+    rev = block.get("revision")
+    tasks = block.get("tasks") if isinstance(block.get("tasks"), list) else []
+    return [
+        effective_task_schema(t, parent_snapshot, rev, top_version=top, findings=findings, task_path=f"/tasks/{i}")
+        if isinstance(t, Mapping) else top
+        for i, t in enumerate(tasks)
+    ]
+
+
+def _ac_index(prd_block: Any) -> dict[str, dict[str, Any]]:
+    result: dict[str, dict[str, Any]] = {}
+    if isinstance(prd_block, dict):
+        for item in prd_block.get("acceptance") or ():
+            if isinstance(item, dict) and isinstance(item.get("ac_id"), str):
+                result.setdefault(item["ac_id"].upper(), item)
+    return result
+
+
+def _verify_kind(ac: dict[str, Any]) -> Any:
+    return ac["verify"].get("kind") if isinstance(ac.get("verify"), dict) else None
+
+
+def _case_ids(ac: dict[str, Any]) -> list[str]:
+    if _verify_kind(ac) != "cases":
+        return []
+    cases = ac["verify"].get("cases") if isinstance(ac.get("verify"), dict) else ()
+    return [c["id"] for c in (cases or ()) if isinstance(c, dict) and isinstance(c.get("id"), str)]
+
+
+def _claimed_acs(task: dict[str, Any]) -> list[str]:
+    values = task["traces"].get("ac_refs") if isinstance(task.get("traces"), dict) else None
+    return [v for v in values if isinstance(v, str)] if isinstance(values, list) else []

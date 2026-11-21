@@ -394,18 +394,17 @@ def prior_revision(
             return None
     tasks = data.get("tasks") if isinstance(data.get("tasks"), list) else []
     milestone = next(
-        (
-            payload["milestone"]
-            for payload in payloads
-            if isinstance(payload.get("milestone"), str) and payload["milestone"]
-        ),
+        (p["milestone"] for p in payloads if isinstance(p.get("milestone"), str) and p["milestone"]),
         None,
     )
-    if milestone is None and payloads:
-        # 旧事件没有 milestone：退回**已注册正文**（当前 md 或历史快照），只要它的
-        # drawing_hash 等于同 (id, rev) 事件的 hash——仍是链上核过的内容，不是猜。
-        milestone = _milestone_from_text(root, drawing_id, revision, payloads)
+    text_block = _registered_text_block(root, drawing_id, revision, data["drawing_hash"])
+    if milestone is None and payloads and isinstance(text_block, dict):
+        raw_ms = text_block.get("milestone")
+        milestone = raw_ms if isinstance(raw_ms, str) and raw_ms else None
+    raw_schema = text_block.get("schema") if isinstance(text_block, dict) else None
+    schema = raw_schema if isinstance(raw_schema, str) and raw_schema != ARTIFACT_SCHEMA else None
     return {
+        "schema": schema,
         "drawing_id": drawing_id,
         "revision": revision,
         "drawing_hash": data["drawing_hash"],
@@ -415,25 +414,16 @@ def prior_revision(
     }
 
 
-def _milestone_from_text(
-    root: str | Path,
-    drawing_id: str,
-    revision: int,
-    payloads: Sequence[dict[str, Any]],
-) -> str | None:
-    """从当前 md / ``drawings/archive/<id>.rev<n>.md`` 取 milestone，且必须 hash 对账。"""
+def _registered_text_block(
+    root: str | Path, drawing_id: str, revision: int, expected_hash: str
+) -> dict[str, Any] | None:
+    """从当前 md / ``drawings/archive/<id>.rev<n>.md`` 取与登记 hash 匹配的已注册块。"""
     from .drawing_parse import parse_document
 
-    known = {
-        payload.get("drawing_hash")
-        for payload in payloads
-        if isinstance(payload.get("drawing_hash"), str)
-    }
-    candidates = [
+    for path in (
         Path(root) / "drawings" / f"{drawing_id}.md",
         Path(root) / "drawings" / "archive" / f"{drawing_id}.rev{revision}.md",
-    ]
-    for path in candidates:
+    ):
         try:
             block, errors = parse_document(path.read_text(encoding="utf-8"))
         except (OSError, UnicodeError, ValueError):
@@ -443,13 +433,10 @@ def _milestone_from_text(
         if block.get("drawing_id") != drawing_id or block.get("revision") != revision:
             continue
         try:
-            if drawing_hash(block) not in known:
-                continue
+            if drawing_hash(block) == expected_hash:
+                return block
         except (TypeError, ValueError, KeyError):
             continue
-        milestone = block.get("milestone")
-        if isinstance(milestone, str) and milestone:
-            return milestone
     return None
 
 

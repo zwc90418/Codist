@@ -19,13 +19,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections.abc import Collection
 from datetime import date
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from . import (
-    arch_impact, checklist, clock, closure_model, ledger_core, ledger_codes, ledger_store, ownership,
-    plan_inputs, prd_consistency, review_debt, teaching,
+    arch_impact, arch_model, arch_schema, checklist, clock, closure_model, debt_due, ledger_core,
+    ledger_codes, ledger_store, ownership, plan_inputs, prd_consistency, review_debt, run_debt,
+    teaching,
 )
 from .canonical import sha256_hex
 from .drawing_codes import DRAWING_CODES
@@ -801,6 +803,108 @@ def _run_evidence(inputs: Mapping[str, Any], root: Path) -> dict[str, dict[str, 
     return results
 
 
+def check_debt_tables(
+    root: Path,
+    milestone: str,
+    *,
+    events: Sequence[Mapping[str, Any]],
+    today: date,
+    legacy_identities: Collection[debt_due.LegacyDueIdentity] | None = None,
+) -> list[dict[str, Any]]:
+    """M7B/REQ-156 & REQ-157：收口判三张 ARCH 侧双锚例外表、RUN-DEBT 与严格模块完备性。"""
+    tables = plan_inputs.load_debt_tables(root)
+    closed = debt_due.closed_milestones(events)
+    gaps: list[dict[str, Any]] = []
+
+    def add_gap(code: str, subject: str, detail: str) -> None:
+        gaps.append({"level": "L0", "gap": True, "code": code, "subject": subject, "detail": detail})
+
+    arch_block: dict[str, Any] | None = None
+    arch_findings: list[dict[str, str]] = []
+    if (root / "src" / "codist").is_dir():
+        arch_block, arch_findings = plan_inputs.load_registered_arch(root)
+        if arch_findings or arch_block is None:
+            for item in arch_findings:
+                add_gap(item["code"], item["path"], item["message"])
+            if not arch_findings:
+                add_gap("E_ARCH_SNAPSHOT_MISSING", "/arch", "存在 src/codist 但无已注册且可核验的 ARCH 快照")
+        elif arch_block.get("schema") == arch_schema.SCHEMA:
+            for item in arch_model.check_completeness(arch_block, root, allow_planned_on_disk=False):
+                if item.get("severity") == "block":
+                    add_gap(item["code"], item["path"], item["message"])
+    arch_rev = arch_block.get("revision") if isinstance(arch_block, Mapping) and type(arch_block.get("revision")) is int else None
+
+    for table_key, rel_path, shape_code, overdue_code in (
+        ("layers", "arch/layers-allowlist.json", "E_ARCH_LAYER_IMPORT_INPUT", "E_ARCH_LAYER_IMPORT_OVERDUE"),
+        ("clock", "arch/clock-allowlist.json", "E_ARCH_CLOCK_READ", "E_ARCH_CLOCK_READ"),
+    ):
+        table = tables[table_key]
+        if table["error"]:
+            add_gap(shape_code, rel_path, table["error"])
+            continue
+        for index, row in enumerate(table["rows"]):
+            subject = f"{rel_path}#{index}"
+            if not isinstance(row, Mapping) or "due" not in row:
+                add_gap(shape_code, subject, f"{rel_path} 第 {index} 项缺少 due 字段")
+                continue
+            due, err = debt_due.parse_due(
+                row["due"],
+                path=f"{subject}/due",
+                identity=debt_due.entry_identity(table_key, row),
+                legacy_identities=legacy_identities,
+            )
+            if err is not None:
+                code = err["code"] if err["code"] == "E_DEBT_DUE_BINDS_REV" else shape_code
+                add_gap(code, subject, err["message"])
+                continue
+            assert due is not None
+            if debt_due.anchors_milestone(due, milestone) or debt_due.is_overdue(due, closed, today, current_rev=arch_rev):
+                add_gap(overdue_code, subject, debt_due.overdue_label(due, closed, today, closing_milestone=milestone))
+
+    ratchet = tables["ratchet"]
+    if ratchet["error"]:
+        add_gap("E_ARCH_RATCHET", "arch/ratchet.json", ratchet["error"])
+    else:
+        for path_key, row in sorted(ratchet["rows"].items()):
+            subject = f"arch/ratchet.json#{path_key}"
+            if not isinstance(row, Mapping):
+                add_gap("E_ARCH_RATCHET", subject, "棘轮条目必须是对象")
+                continue
+            if "path" in row and row["path"] != path_key:
+                add_gap("E_ARCH_RATCHET", subject, "棘轮条目不允许行内 path 覆盖表键")
+                continue
+            if "due" not in row:
+                continue
+            due, err = debt_due.parse_due(
+                row["due"],
+                path=f"{subject}/due",
+                identity=debt_due.entry_identity("ratchet", row, path_key=path_key),
+                legacy_identities=legacy_identities,
+            )
+            if err is not None:
+                code = err["code"] if err["code"] == "E_DEBT_DUE_BINDS_REV" else "E_ARCH_RATCHET"
+                add_gap(code, subject, err["message"])
+                continue
+            assert due is not None
+            if debt_due.anchors_milestone(due, milestone) or debt_due.is_overdue(due, closed, today, current_rev=arch_rev):
+                add_gap("E_ARCH_RATCHET", subject, debt_due.overdue_label(due, closed, today, closing_milestone=milestone))
+
+    debt = tables["run_debt"]
+    if debt.malformed:
+        for path_str, message in debt.malformed:
+            add_gap("E_RUN_DEBT_MALFORMED", path_str, run_debt.malformed_message(path_str, message))
+    elif debt.present and run_debt.is_expired(debt, today):
+        if debt.items:
+            for item in debt.items:
+                add_gap("E_RUN_DEBT_EXPIRED", f"{item.drawing}/{item.task}/{item.run}",
+                        run_debt.expired_message(item, debt))
+        else:
+            due_str = debt.due.isoformat() if debt.due is not None else "?"
+            add_gap("E_RUN_DEBT_EXPIRED", "drawings/RUN-DEBT.json",
+                    f"RUN-DEBT 已过期（due={due_str}，当前 {today.isoformat()}）")
+    return gaps
+
+
 def _collect(
     root: Path, milestone: str, *, today: date, strict: bool = True, now: str | None = None,
 ) -> dict[str, Any]:
@@ -811,6 +915,7 @@ def _collect(
     deferred = _deferred(previous)
     req_ids = _scope(plan, milestone)
     ac_ids = closure_model.milestone_acs(prd, req_ids)[1]
+    events = _events(root)
     # REQ-64 严格门：收口默认开；只对本次里程碑的 AC 判定，别的里程碑不算缺口。
     # 最小夹具根没有 src/ 时不判可达性（与出图侧同口径）；有 src/ 就判，
     # 缺 src/codist 反而应当报"模块解析不到"，不能拿目录不存在当豁免。
@@ -826,6 +931,7 @@ def _collect(
     findings = l0 + closure_model.unreachable_ac_gaps(unreachable) + \
         closure_model.l1_closure(inputs, results)
     findings.extend(teaching.closure_gaps(root, milestone, now=now))
+    findings.extend(check_debt_tables(root, milestone, events=events, today=today))
     findings.sort(key=lambda item: (str(item.get("level")), 0 if item.get("gap") else 1,
                                     str(item.get("subject")), str(item.get("detail"))))
     self_skipped = sorted(
@@ -840,7 +946,7 @@ def _collect(
         "gaps": [item for item in findings if item.get("gap")],
         "entries": entries, "digest": closure_model.evidence_digest(entries),
         "content_digest": closure_model.content_digest(entries),
-        "event": _closed_event(_events(root), milestone), "previous": previous,
+        "event": _closed_event(events, milestone), "previous": previous,
         "deferred": deferred,
         "red_control_flipped": [f for f in findings if f.get("red_control_flipped")],
         "self_skipped": self_skipped,

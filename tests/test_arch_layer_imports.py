@@ -13,8 +13,9 @@ import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest import mock
 
-from codist import arch_layers
+from codist import arch_layers, debt_due
 from codist.code_registry import KNOWN_REJECT_CODES
 from codist.drawing_codes import OTHER_CODES
 from tests.test_arch_models_declared import case
@@ -40,9 +41,9 @@ def import_cases(root):
     for name, source, rows in (
         ("legal", "value = 1\n", []),
         ("unlisted", "value = 1\nfrom . import sibling\n", []),
-        ("overdue", "value = 1\nfrom . import sibling\n", [exception(1)]),
-        ("unexpired", "value = 1\nfrom . import sibling\n", [exception(2)]),
-        ("stale", "value = 1\n", [exception(1)]),
+        ("overdue", "value = 1\nfrom . import sibling\n", [exception("M8@2000-01-01")]),
+        ("unexpired", "value = 1\nfrom . import sibling\n", [exception("M8@2099-12-31")]),
+        ("stale", "value = 1\n", [exception("M8@2000-01-01")]),
     ):
         put(root, "src/codist/arch_schema.py", source)
         put(root, arch_layers.LAYER_ALLOWLIST.as_posix(), json.dumps(rows))
@@ -564,7 +565,8 @@ class ImportGateTest(unittest.TestCase):
             self.assertEqual(cli(path, root)[0], 0)
 
     def test_m3_is_inclusive_through_rev20_then_overdue(self):
-        with TemporaryDirectory() as tmp:
+        legacy = frozenset({("layers", "arch_schema->sibling", "M3")})
+        with TemporaryDirectory() as tmp, mock.patch.object(debt_due, "FROZEN_LEGACY_DUES", legacy):
             root = Path(tmp)
             block, _ = fixture(root)
             put(root, arch_layers.LAYER_ALLOWLIST.as_posix(), json.dumps([exception("M3")]))
@@ -581,7 +583,7 @@ class ImportGateTest(unittest.TestCase):
             root = Path(tmp)
             _, path = fixture(root)
             for rows in ("{", "{}", json.dumps([exception(True)]), json.dumps([exception("M4")]),
-                         json.dumps([exception(2), exception(3)])):
+                         json.dumps([exception("M8@2099-12-31"), exception("M9@2099-12-31")])):
                 with self.subTest(rows=rows):
                     put(root, arch_layers.LAYER_ALLOWLIST.as_posix(), rows)
                     exit_code, raw = cli(path, root)
