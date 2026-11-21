@@ -1064,3 +1064,32 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 - 待修（owner=supervisor，due=下一次冷启动前）：S-01 `@7` 判据分散、S-02 评审三轴未教；
   “被拒即停”改为预算内迭代；自评审 CLI 在沙箱的固定入口。
 - 已修（非放宽）：`test_next_stage` 从 M7 派工改为 M8 出图（M7 收口后的真实事实）。
+
+## RUN10B 冷启动复跑（2026-11-21，M7 + S-01/S-02 教学）
+
+> 事实：`5206dbd`；沙箱 `E:\codist_run10b`；`DRW-0001` rev1 已注册（`drawing.validated`
+> seq5，hash `1bb122b5…`）；记录 `dispatch/RUN10B/run.json`，判定 `report.md`。
+
+- 教学修复 `5206dbd`：drawing 片加「当前 `@7` 必读判据」、review 片加「三轴是机器事实」；
+  astra r1 2×P2 → r2 pass；全量 **3383 tests OK（3 skipped）**。
+- RUN10B：`gpt-6.1-sol`、run5 04 前缀、supervisor 代签；8 任务 / 57 步 / 36 交付物 /
+  13 AC / 26 case / 8 入口 / 14 接线；门禁 **6 次 / 非零 3 次**；首轮 **76**
+  （64 `E_CHECKLIST_MISSING` + 11 `E_STEP_USES_LATER_ENTRYPOINT` + 1 `E_INTEGRATION_NOT_LAST`）。
+- 首轮 64 条不是八问教学问题，是 **UTF-8/默认编码把 `属主` 写成 `??`**；恢复编码后 list=0。
+- 11 条是 `_command_signature` 只看“模块 + 首个非旗标 token”，10 条 `verify` 家族 +
+  1 条 `plan --stdout` 被后置入口误伤；作者把 CLI smoke 后移至 T08 才过。
+- 自评审 **尝试 2、完成 0**：`codex.ps1` 被执行策略拒绝，`codex.cmd` 在沙箱 `arg0` 临时目录
+  `os error 5`，替代代理收不到任务正文。注册有了，placeholder 债还在，**没有任何 ac_verdicts**。
+- 督导事后 astra 复核：**P1=1 / P2=2 / P3=1**。P1 把 `verify` 画成 append/rotate 的写边；
+  P2 负例目标边不成立（坏 hash 先被 `ledger_core` 拒、坏 HEAD 归验链、非法 SQL 不进 render），
+  T08 消费者归属失真。复核确认注册/代签范围成立，但不撤销 P1。
+- 结论：**“注册成功”不等于“质量提升”**；RUN10B 只能作为“已注册、未评审”的样本，
+  不能作为“M7 让冷启动变好”的证据。
+- 待修（owner=supervisor）：
+  1. 自评审固定入口（沙箱内 `CODEX_HOME`/`TEMP` 可写，或督导在沙箱外跑 astra）；
+  2. `E_STEP_USES_LATER_ENTRYPOINT` 的旗标归并（工具或教学二选一）；
+  3. drawing 片补 UTF-8 写图硬规则；
+  4. `run-baseline@2` 增 `review.status`（`not_run`/`attempted`/`completed`），否则
+     “评审未发生”只能写成 0/0/0/0。
+- M7 教学基线**未改**（仍绑 RUN10）；`closure check --milestone M7` 复跑
+  `ok:true / gaps:0`，未重新 `confirm`。
