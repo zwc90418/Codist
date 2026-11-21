@@ -123,6 +123,29 @@ class SkillInventory(unittest.TestCase):
             self.assertIn(name, text)
         self.assertIn(doctor.ONE_SLICE_PHRASE, text)
 
+    def test_c11_drawing_skill_carries_at7_criteria(self) -> None:
+        text = (ROOT / "skills" / "codist-drawing" / "SKILL.md").read_text(encoding="utf-8")
+        for term in (
+            "E_STEP_RED_NOT_TEST",
+            "E_STEP_INTENT",
+            "E_RED_EXPECT_ZERO",
+            "run.id",
+            "交付物级",
+            "E_WIRING_NO_NEGATIVE_CODE",
+            "E_AC_CASE_UNPROVEN",
+            "E_E2E_MISMATCH",
+            "DRAWING-CODES.md",
+            "同一条命令",
+        ):
+            with self.subTest(term=term):
+                self.assertIn(term, text)
+
+    def test_c12_review_skill_teaches_machine_axes(self) -> None:
+        text = (ROOT / "skills" / "codist-review" / "SKILL.md").read_text(encoding="utf-8")
+        for term in ("axes(", "check_axes", "不能覆盖", "E_FIELD_OUT_OF_RANGE"):
+            with self.subTest(term=term):
+                self.assertIn(term, text)
+
 
 class SkillDrift(unittest.TestCase):
     """AC-48 拒绝面：真实 argparse 不接受 skill 写的命令即 SKILL_DRIFT。"""

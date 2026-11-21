@@ -100,6 +100,18 @@ description: 写或修改 codist 施工图纸时使用。从已注册 PRD 拆任
 red 的 `expect` 必须点名一条断言（示例里的 `test_import`）；只写“退出 1”会被
 `E_STEP_RED_NOT_TEST` 拒。green 的 `expect` 也要落到可观察 token（测试目标 / 入口 / 退出码）。
 
+### 当前 `@7` 必读判据
+
+- 红灯用真测试（`unittest` 或 `tests/` 探针），`expect` 点名断言：命令不是真测试或未点名断言报 `E_STEP_RED_NOT_TEST`；`expect_exit=0` 报 `E_STEP_INTENT`（另报 `E_RED_EXPECT_ZERO`）；实现后再用同一条命令转绿。
+- 每条接线负例填 `negative.error_code`（缺码报 `E_WIRING_NO_NEGATIVE_CODE`，不在全仓错误码并集报 `E_WIRING_NEGATIVE_CODE_UNKNOWN`），并核对实际拒绝：码在闭集里不等于这条边真会返回它。
+- 在本任务步骤的 `expect` 里逐个用 `AC-xx/cN` 点名认领的每个 case（漏掉报 `E_AC_CASE_UNPROVEN`），收口再核对实际执行。
+- 每项消费找一个合规生产者：跨任务的生产者须在 `depends_on` 传递闭包内（`E_CONSUME_OUTSIDE_DEPENDENCY`）；同任务步骤消费时，`produces[].step` 填生产步的 `run.id`，且该步 `n` 严格早于消费步；同任务交付物级 `consumes` 没有步号，仍须有任一有效 `produces[].step`（同任务生产步证据不合规则报 `E_STEP_CONSUMES_BEFORE_PRODUCE`）。
+- `e2e.cmd` 优先与 `invoke` 同签名；真实 CLI 若走 covers 出口，核对 `e2e.target` 是单个 `tests.x[.Case[.method]]` 点分名（只用 ASCII 字母、数字、下划线和点），
+  `e2e.cmd` 去首尾空白后逐字等于 `{python} -m unittest <target>`（不加选项），`e2e.covers` 去首尾空白后等于 `invoke` 模块或以该模块名加点开头（否则 `E_E2E_MISMATCH`），且 `covers` 只是声明，要查实际执行和覆盖。
+
+完整语义与反例见 `docs/DRAWING-CODES.md` §8.16/§8.21/§8.22 与 `skills/codist-flow/SKILL.md` 的「写证据」节。
+**一次只加载一片**：本片配合码表足够写完并过 `--stage list`，要照抄样板才另查 flow。
+
 ## 交付物是边界，不是步骤
 
 一件交付物描述“任务结束后多出来的那个边界”：符号、命令、产物、收据——能被下一个任务

@@ -41,6 +41,19 @@ description: codist 施工链的「评审」片：只读评审的 P0–P3 口径
   可复核文件；人工判定写清 why/judge/due）。其余必填字段与精确形状以
   `src/codist/review_schema.py` 的 `REPORT_FIELDS` 与校验器输出为准——本片不复制字段表。
 
+### 三轴是机器事实
+
+- 先按被评制品选 `type`，再按 `src/codist/review_model.py` 的函数签名只读调用 `axes(root, type, artifact)`，从制品及账本事实取三轴；报告只能由 `check_axes` 核对，不能覆盖机器值。
+- `mode`：有已注册上一版才是 `delta`，否则是 `baseline`；`stage` 来自账本事实，不是报告自述。
+- 以 `review_model.check_axes` 为准：缺 `mode/stage` 报 `E_FIELD_MISSING`，虚报 `delta` 或 stage 不符报 `E_FIELD_OUT_OF_RANGE`；回查制品与账本，再按机器值更正报告。
+
+把四件事分开核对：
+
+- `input`：材料哈希清单与上游 pin，说明本次评审用的是哪些材料及版本。
+- `validate_report`：校验报告形状；`records=ok` 只说明扫到的文件形状没坏。
+- `coverage`：核对锚点、REQ、AC、task 四面，图纸还要逐条判定 scope 内全部 AC。
+- `check_release_basis`：判报告能否作为放行依据，不用形状过关或覆盖齐全代替。
+
 ### 图纸四问：`rubric.questions` 按题号建对象
 
 权威是 `src/codist/review_rubric.py`：`DRAWING_QUESTIONS` 定题面/固定码/证据种类，
