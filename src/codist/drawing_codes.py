@@ -164,7 +164,7 @@ DRAWING_CODES: dict[str, Code] = {
     ),
     # §8.15 关系层与干跑（T07）
     "E_STEP_USES_LATER_ENTRYPOINT": Code(
-        "把该步骤移到创建该入口的任务之后，或在 depends_on 补上创建者"
+        "把该步骤移到创建该入口的任务之后，或在 depends_on 补上创建者。签名按模块 + 子命令 + 旗标逐字比较；同一子命令不同旗标不是同一条边。"
     ),
     "E_ENTRY_CREATED_TWICE": Code(
         "一个入口只能有一个 created_by；把另一个改成消费方"

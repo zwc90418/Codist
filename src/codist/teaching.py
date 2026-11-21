@@ -271,12 +271,9 @@ def _check_run_outcome(checks: _Checks, record: dict, prefix: str, outcome: str 
         if review is not None:
             path = f"{prefix}/review"
             keys(review, path, "rounds", "p0", "p1", "p2", "p3", "status")
-            status = "completed"
-            if "status" in review:
-                status = field(review, "status", path, str, pattern=r"completed|attempted|not_run")
-            rounds = field(review, "rounds", path, int, minimum=1 if status in ("completed", "attempted") else 0)
-            if status == "not_run" and rounds is not None and rounds != 0:
-                problem(OUT_OF_RANGE, f"{path}/rounds", "必须为 0")
+            status = field(review, "status", path, str, pattern=r"completed|attempted|not_run") if "status" in review else "completed"
+            rounds = field(review, "rounds", path, int, minimum=0 if status == "not_run" else 1)
+            if status == "not_run" and rounds: problem(OUT_OF_RANGE, f"{path}/rounds", "必须为 0")
             for key in ("p0", "p1", "p2", "p3"):
                 count = field(review, key, path, int)
                 if key in ("p0", "p1") and count is not None and count != 0:
