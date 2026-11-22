@@ -50,3 +50,30 @@
 3. ARCH rev29：登记 M8 新模块（worker 入口、薄适配器、status/notifier、ledger view、agents 配置、code-bundle、skeleton、teaching）→ `arch check` → 注册 → `impact check`。
 4. 出图（M8a/M8b）→ `drawing check --stage full` → 评审 → 注册。
 5. 按图逐任务派 worker（codex `gpt-6.2-sol`），worker 自跑轮内自审，督导按回执验收后派下一个。
+
+## 6. 注册结果（2026-11-23T02:36+08:00）
+
+- 评审 r10 / r11 均 `pass`（0 findings）。r11 还做了一次强校验：移除 7 个新 source_refs 后整份 PRD 哈希与 r10 完全一致，证明 7 条新 REQ 的 statement 一字未动。
+- `reviews/PRD-0001.rev37.review.json` 装配完成（`codist/review@2`，conclusion=pass），`codist.review check --type prd` → `records=ok`。
+- **PRD rev37 已注册**：`prd.registered` seq=325，rev=37，ac_count=195；`prd/REGISTRY.json` 与 `prd/PRD-0001.rev37.json` 由工具写出。
+- 提交：`PRD rev37 注册：M8 12 条新 REQ + 6 条原地修订…`（只暂存本任务精确文件）。
+
+## 7. 门禁快照（注册后，未跑全量套件）
+
+| 门 | 状态 | 说明 |
+|---|---|---|
+| 02 prd | exit 0 | 0 block；109 条契约债 warn + 66 条 `E_AC_UNREACHABLE` warn（M8 待建测试） |
+| 03 sources | exit 0 | 「全部章节都有判定」 |
+| 04 claims | exit 0 | 无输出 |
+| 05 arch | **exit 2** | `E_ARCH_PRD_NOT_LATEST`：ARCH rev28 钉 PRD rev36，必须升 rev29 |
+| 06 milestones | **exit 2** | `E_MS_PRD_MISMATCH`：三方 pin 不一致，依赖 05 |
+| 07 impact | **exit 2** | `E_IMPACT_MISSING`：`PRD-0001.rev37__ARCH-0001.rev28` 无影响面记录 |
+| 10 plan | **exit 2** | `E_PROGRESS_STALE`：PROGRESS 待 milestones confirm 后重生成 |
+| 08 doctor / 11a portability / 11b ledger / 12 debt | exit 0 | — |
+| 01 full-suite / 09 closure | 未跑 | 20 分钟套件与含套件的收口门，留到批量收口前 |
+
+**一条依赖链**：ARCH rev29（钉 PRD rev37 + 登记 M8 新模块）→ `impact` 记录 → `milestones confirm`（草案已置换好）→ `plan --write`。05 未绿，06/07/10 都不会绿。
+
+## 8. 下一次开工的第一件事
+
+**出 ARCH rev29**：`prd` pin 改 rev37；为 M8 登记新模块（`worker` 入口、薄通道适配器、`status`/`notifier`、`ledger_view`、`agents_config`、`code_bundle`、`skeleton`/teaching），分层与 `gates`/`drivers` 按 REQ-158…168 的边界写；随后 `codist.arch check` → 注册 → `impact record` → `milestones confirm` → `plan --write`。
