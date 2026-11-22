@@ -149,4 +149,12 @@ py -m unittest tests.test_worker_contract.Teaching
 - 派工 target 只接受 `DRW-xxxx` / `DRW-xxxx/Txx`；含盘符、反斜杠、点段或空白的路径在入口拒绝。
 - 干跑隔离在无 OS 沙箱时只能做到临时副本 + 快照还原；剩余边界记 M8 前置。
 
+### M7B 冲击锥、对齐流与双锚操作口径
+
+- **冲击锥与 `codist/impact@2`（`codist.impact_cone`）**：凡 `(prd_rev, arch_rev)` 新对修改或删除既有 REQ/AC（新增 REQ/AC 不进锥），须经 `{python} -m codist.impact_cone record --prd-rev <P> --arch-rev <A> --level <none|minor|major> --summary <S> --rationale <R> --at <ISO> [--defenses <file>] --write` 生成 `codist/impact@2`（`codist/impact@1` 只读兼容，禁止新建），再以 `{python} -m codist.impact_cone check [--pair <PRD>.rev<P>__<ARCH>.rev<A>]` 校验。判定顺序：先核 `cone.inputs[]` 按 `(kind, id, rev, hash)` 字典序与 `cone.ledger_seq` 对应账本权威清单一致，再按清单钉死快照重算 `cone.sha256`（不符报 `E_IMPACT_CONE_MISMATCH`），最后核 `three_defenses.contract_break` 逐项覆盖 `second_order` 且证据路径存在（漏答报 `E_IMPACT_CONE_UNANSWERED`）。记录后改源码或注册无关新图不改变哈希。
+- **对齐流、`kind: "align"` 与 `declarations.retires[]`**：缺失/失效冲击锥记录或 `cone.status != "complete"` 时，常规 `build`/`fix` 在 `drawing_register` / `dispatch_request` 全冻结（`E_ALIGNMENT_REQUIRED`）；`complete` 时仅冻结与待对齐集合相交的目标；收敛动作（`impact_cone record`、`arch register`、`milestones confirm`、`drawing amend --reason align`、`kind: "align"` 派工与评审）永久放行。记录后新建独立 `drawing_id` 可直接认领被改 REQ，但跨图 `ref`/`depends_on` 指向待对齐集合仍拒；锥内图或改动锥覆盖条款的既有图新版本必须走 `drawing amend --reason align`。`kind: "align"` 任务必填非空 `declarations.retires[]`，闭集四谓词：`absent_symbol {path, symbol}`（收口 AST 验删）、`absent_literal {path, literal}`（`literal` 长度 ≥3）、`absent_file {path}`、`additive_only`（纯增量，修改或删除既有条款报 `E_ALIGN_RETIRE_REQUIRED`）。注册期豁免 `align` 目标 AC 可达检查，收口必验目标 AC 实跑通过且所列 `retires[]` 全部成立。
+- **老图 `amend` 显式 `legacy_schema` 与在建 `planned` 模块**：老图升顶层 `@7`（`revision >= 2`）时，未改动历史任务可声明 `legacy_schema`（低于顶层且须等于父快照注册版本），去掉该键后与父快照同名任务逐字节一致即按父版规则验；篡改、新增任务或 `rev1` 使用分别报 `E_LEGACY_TASK_MODIFIED` / `E_FIELD_UNKNOWN`。施工期仅 `codist.arch check` CLI 对已登记 `planned` 且在 `target_state` 的落盘模块给 `W_ARCH_PLANNED_MATERIALIZED`（warning，exit 0）；`arch register` 与收口仍按严格门拒绝。
+- **双锚例外 `M<N>[A-Z]?@YYYY-MM-DD` 与收口债门**：只适用于原绑 `arch_rev` 的三张 ARCH 侧例外表（`arch/layers-allowlist.json`、`arch/clock-allowlist.json`、`arch/ratchet.json` 行内可选 `due`）；里程碑已收口或注入日期已过任一成立即逾期，新增整数报 `E_DEBT_DUE_BINDS_REV`，锚定在当前收口里程碑的例外拒收口。四张既有日期表（`REVIEW-DEBT`/`P2-DEBT`/`RUN-DEBT`/`PORTABILITY-EXEMPTIONS`）保持 `YYYY-MM-DD` 不改；收口同时由 `closure.py` 拦截 `RUN-DEBT` 畸形/过期，并配合 `codist.review_debt check` 核销评审债。
+
+
 

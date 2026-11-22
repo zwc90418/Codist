@@ -130,6 +130,13 @@ description: codist 施工链的「评审」片：只读评审的 P0–P3 口径
 p1/p2 未关闭时收口必须被拒；p3 必须已经有 owner 与到期条件。
 本片只读结论，不代 `closure` 判断。
 
+## M7B 冲击锥、切片 pin 与双锚债核对
+
+- **上游 pin 切片等价（`slice_digest.verify_upstream_pin`）**：判定 stale 必须用写死订阅集，不得用报告 `coverage` 代替：图纸 pin 取该图 `scope.req_refs`+`scope.ac_refs`（`arch` 覆盖模块/组件/全量 `layers`/相关 ADR 与 `target_state`/tech，跨图覆盖引用入口与依赖任务）；ARCH pin 取组件 `req_refs` 并集及关联 AC（已注册 ARCH 切片等价给 `W_ARCH_PRD_BEHIND_CLEAN`，不等价报 `E_ARCH_PRD_NOT_LATEST`）；PRD 取全集；`milestones` 严格比账本 `milestones.confirmed` 的 `(revision, plan_digest)`。未知类型、残缺快照或非 `pin_only` 空订阅一律 fail-closed。
+- **冲击锥（`codist.impact_cone`）**：涉及修改/删除 REQ 或 AC 时，用 `{python} -m codist.impact_cone check`（或 `{python} -m codist.impact_cone check --pair PRD-0001.rev36__ARCH-0001.rev27`）核对 `codist/impact@2` 的 `cone.inputs[]` 排序清单、账本事件绑定与 `cone.sha256`（`E_IMPACT_CONE_MISMATCH`），并逐项核对 `three_defenses.contract_break` 覆盖 `second_order` 且证据路径存在（`E_IMPACT_CONE_UNANSWERED`）；禁止新建只读 `codist/impact@1`（生成用 `{python} -m codist.impact_cone record --help`）。
+- **对齐修订与 `legacy_schema`**：复核 `--reason align` 修订时确认未夹带常规任务增删改，`align` 任务的 `declarations.retires` 非空且仅含 `absent_symbol`/`absent_literal`（长度 ≥3）/`absent_file`/`additive_only`（改删既有条款不得冒用 `additive_only`，否则 `E_ALIGN_RETIRE_REQUIRED`）；老图 `amend` 带 `legacy_schema` 的历史任务必须与父快照去键后逐字节一致（`E_LEGACY_TASK_MODIFIED`），`rev1` 禁用。
+- **双锚例外与收口债门**：三张 ARCH 侧例外表（`arch/layers-allowlist.json`、`arch/clock-allowlist.json`、`arch/ratchet.json` 行内 `due`）使用 `M<N>[A-Z]?@YYYY-MM-DD`（里程碑已收口或过日期任一成立即逾期，新增整数报 `E_DEBT_DUE_BINDS_REV`）；四张日期表保持 `YYYY-MM-DD`。收口前须同时核对 `{python} -m codist.review_debt check` 与 `{python} -m codist.closure check --milestone M7B`（含 `RUN-DEBT` 畸形/过期与本里程碑双锚清零）。
+
 ## 不该做
 
 - 不把 p2 自动降级成 p3，也不把“已修”写进报告就算清零。

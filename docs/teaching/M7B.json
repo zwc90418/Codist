@@ -1,0 +1,49 @@
+{
+  "schema": "codist/teaching@1",
+  "milestone": "M7B",
+  "increments": [
+    {
+      "doc": "skills/codist-drawing/SKILL.md",
+      "lines": "118-124",
+      "changed_lines": "118-124",
+      "note": "M7B 写图操作口径：codist.impact_cone（impact@2 与 cone.inputs[]）、对齐流与 kind:align / declarations.retires[] 四谓词、老图 amend 显式 legacy_schema、在建 planned 模块 warning 与三张 ARCH 例外表双锚格式"
+    },
+    {
+      "doc": "skills/codist-review/SKILL.md",
+      "lines": "133-138",
+      "changed_lines": "133-138",
+      "note": "M7B 评审核对口径：slice_digest.verify_upstream_pin 写死订阅集、impact@2 冲击锥与 second_order 答复核对、align 修订与 legacy_schema 逐字节比对、三表双锚与 review_debt/closure 债门"
+    },
+    {
+      "doc": "docs/WORKER.md",
+      "lines": "152-157",
+      "changed_lines": "152-157",
+      "note": "M7B 操作口径：codist.impact_cone record/check 判定顺序、kind:align 与 retires[] 四谓词、老图 legacy_schema 与 planned 落盘边界、三张 ARCH 例外表双锚 M<N>[A-Z]?@YYYY-MM-DD"
+    }
+  ],
+  "rerun": {
+    "run_id": "RUN10B",
+    "wall_hits": 3,
+    "baseline": false,
+    "previous_run": "RUN10",
+    "previous_hits": 2,
+    "record": {
+      "path": "dispatch/RUN10B/run.json",
+      "sha256": "628e76b876e3baae89cea0c32a2a5c2d1f733ee9f9c3c82efe798fb66aff4e15"
+    }
+  },
+  "zero_hits": false,
+  "debt": [
+    {
+      "id": "M7B-NO-COLDSTART",
+      "owner": "operator",
+      "due": "2026-12-31",
+      "status": "waived",
+      "waiver": {
+        "authorization": "operator@2026-11-21:M7B-no-coldstart",
+        "expires_at": "2026-12-31T23:59:59+08:00"
+      },
+      "reason": "操作员明确不在 M7B 新跑冷启动；复用 RUN10B，不伪造新 run"
+    }
+  ]
+}

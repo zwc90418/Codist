@@ -1092,8 +1092,20 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
     RUN10B 记录改为 `attempted`，不再把“未判定”读成零缺陷；
   - `1321e0c`：`scripts/review_sandbox.py` 固定督导侧评审入口（worker 不再嵌套 codex），
     Windows 解析 `codex.cmd` 绝对路径；派工模板同步。
-- 待修（owner=supervisor）：
-  1. 修 `DRW-0001` rev2 的 P1（`verify` 画成写边）与 P2（负例目标边、T08 消费者），
-     再跑一次独立评审；这是修复轮，不是冷启动复跑。
+- 已修（`42f4944`）：`DRW-0001` rev2 修掉 `verify` 写边、负例目标边、T08 消费者归属；
+  8/58/36/13/26，26 条原 case 保留；astra 复核 P0/P1/P2=0，余 1 条 P3
+  （W-05 的拒绝 fixture 应明确低于轮转高水位）。
 - M7 教学基线**未改**（仍绑 RUN10）；`closure check --milestone M7` 复跑
   `ok:true / gaps:0`，未重新 `confirm`。
+
+## M7B 需求变更冲击锥与无自锁对齐流（2026-11-21，Rev5 定稿）
+
+> 设计文档：`docs/M7B-IMPACT-ALIGNMENT-DESIGN.md`（**Rev5 定稿**：操作员授权 M7B 不新跑冷启动、教学记录复用 RUN10B + `M7B-NO-COLDSTART`；含 §2.3 全量余量表、`T0`–`T6` 七任务说明书、§5 待办对照表、§6 评审与复核处置表）。T0–T5 代码与测试均已提交（`62c84c8`、`11e531f`、`2f0fba7`+`e672b80`、`9052ecb`、`1aaad43`），T6B 文档侧（技能同步、教学/收口草稿与六份任务收据）已交付，待督导完成 ARCH rev28 转正、`plan --write` 与 `closure confirm --milestone M7B`。
+
+- [x] **T0 契约立项与图纸注册**（`62c84c8`，owner=worker草稿+supervisor签署注册，due=M7B）：`PRD rev35/rev36` + `ARCH rev26/rev27`（复用 rev25 棘轮锚，预登记 `debt_due`/`slice_digest`/`impact_points`/`alignment`/`impact_cone_inputs`/`impact_cone` 六个 `planned` 模块）+ 计划确认（`REQ-153..157 -> M7B`，`target=derived_count=12`）+ `DRW-0022` rev1（声明 7 个测试文件、1 个测试支持模块、2 个夹具，默认严格门直过；B-07 单次评审门绕过记入 `reviews/REVIEW-DEBT.json`）。
+- [x] **T1 搭便车解耦**（`11e531f`，owner=worker，due=M7B）：`OTHER_CODES` 迁 `codes.py` 腾余量；仅 `arch check` CLI 放行在建模块；只对绑 `arch_rev` 的三张 ARCH 侧例外表改双锚 `M<N>[A-Z]?@YYYY-MM-DD`，收口判定放 `closure.py`（含 `RUN-DEBT`）；老图 `amend` 显式 `legacy_schema`；astra r4 pass。
+- [x] **T2 切片摘要与历史回填**（`2f0fba7`+`e672b80`，owner=worker，due=M7B）：`slice_digest.verify_upstream_pin` 唯一入口（含 `arch_evidence.py`）；订阅集来源写死；里程碑 pin 与账本 `(revision, plan_digest)` 严格相等；修 `out_of_scope` 污染；真实快照实算 golden；astra pass。
+- [x] **T3 钉死输入的冲击锥**（`2f0fba7`+`e672b80`，owner=worker，due=M7B）：点位纯判定迁 `impact_points.py`；`impact@2` 存 `cone.inputs[]`，只按清单重算（改源码、注册无关图都不变）；新增 REQ 不进锥，修改/删除取旧 ∪ 新认领；astra pass。
+- [x] **T4 对齐流与 `kind:align`**（`9052ecb`，owner=worker，due=M7B）：`alignment.py`；fail-closed 局部隔离；记录后新图的注册策略；可解析 `retires[]`；`codist.next` 接入顺延 M8；astra r2 pass。
+- [x] **T5 全码扫描与跃迁证明**（`1aaad43`+`065da6a`，owner=worker，due=M7B）：AST 扫描全部码常量（419 码）为唯一权威；测试侧三分类冻结（30/26/363）；9 个场景族真实触发→真实解除，零 override；六处 AC 实证；astra r3 pass。
+- [ ] **T6 转正与收口**（owner=worker草稿+supervisor签署收口，due=M7B）：**已完成** `ARCH rev28` 六模块转 `existing`（`61e6f0c`，`arch register` seq=307，`arch check` 0、无 `W_ARCH_PLANNED_MATERIALIZED`）、影响面记录（新 pair 36/28 落 impact@1；历史 35/26 原地重算后 `impact_cone check` 全仓 0）、`plan --write`、技能同步/教学记录/六份回执（`docs/teaching/M7B.json`、`docs/closure/M7B.json` 草稿）。**未完成**：`closure confirm --milestone M7B`——`closure check` 仍余 6 条 L1 缺口，全部是证据结构问题，需先处置三条债：`M7B-CLOSE-B`（`closure.py` 的 `EVIDENCE_TIMEOUT=30s` 小于 `test_gate_liveness.GateLiveness` 实测 ~68s，4 条）、`M7B-CLOSE-C`（`SUITE_TIMEOUT=600s` 小于全量 3,454 tests 实测 ~1,132s，1 条）、`M7B-CLOSE-D`（`DRW-0022` T06/C-19 把本里程碑 `closure check` 写成自指证据，1 条；需 `DRW-0022` rev2 改证据命令）。owner=supervisor，due=2026-11-29；B-07 的 `DRW-0022` 独立评审债仍在 `reviews/REVIEW-DEBT.json` 未销。

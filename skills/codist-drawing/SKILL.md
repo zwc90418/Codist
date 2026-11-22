@@ -115,6 +115,14 @@ red 的 `expect` 必须点名一条断言（示例里的 `test_import`）；只�
 完整语义与反例见 `docs/DRAWING-CODES.md` §8.16/§8.21/§8.22 与 `skills/codist-flow/SKILL.md` 的「写证据」节。
 **一次只加载一片**：本片配合码表足够写完并过 `--stage list`，要照抄样板才另查 flow。
 
+### M7B 对齐流、冲击锥与老图继承
+
+- **冲击锥（`codist.impact_cone`）**：凡 `(prd_rev, arch_rev)` 新对修改或删除既有 REQ/AC，必须先落 `codist/impact@2`（`{python} -m codist.impact_cone record --help` 生成、`{python} -m codist.impact_cone check` 校验；`codist/impact@1` 只读兼容，禁止新建）。`cone.inputs[]` 按 `(kind, id, rev, hash)` 字典序钉死上下对 PRD/ARCH 及记录时刻全部已注册图纸最新版本，`check` 与四点位只按清单重算，后续改源码或注册无关新图不改变 `cone.sha256`（不符报 `E_IMPACT_CONE_MISMATCH`，`three_defenses.contract_break` 漏答 `second_order` 或证据缺失报 `E_IMPACT_CONE_UNANSWERED`）。
+- **对齐流与局部隔离**：缺失/失效记录或 `cone.status != "complete"` 时常规 `build`/`fix` 全冻结（`E_ALIGNMENT_REQUIRED`）；`complete` 时仅冻结与待对齐集合相交的目标；收敛动作（`impact_cone record`、`arch register`、`milestones confirm`、`{python} -m codist.drawing amend --help` 带 `--reason align`、`align` 任务派工与评审）永久放行。记录后新建的独立 `drawing_id` 可认领被改 REQ，但跨图 `ref`/`depends_on` 指向待对齐集合仍拒；锥内图新版本或改动锥覆盖条款的既有图新版本必须走 `--reason align`。
+- **`align` 任务与 `declarations.retires`**：`TASK_KINDS` 含 `align`；`@7` 下 `align` 任务必填非空 `declarations.retires` 对象数组，仅允许四种谓词：`absent_symbol`（`path`+`symbol`，收口 AST 验删）、`absent_literal`（`path`+长度 ≥3 的 `literal`）、`absent_file`（`path`）、`additive_only`（纯增量，改/删既有条款报 `E_ALIGN_RETIRE_REQUIRED`）。注册期豁免 `align` 目标 AC 可达检查，收口必验目标 AC 实跑通过且所列 `retires` 全成立。
+- **老图 `amend` 的 `legacy_schema`**：老图升顶层 `@7`（`revision >= 2`）时，未改动历史任务可标 `legacy_schema`（须低于顶层且等于父快照版本），去键后与父快照同名任务逐字节一致才按父版规则验；篡改、新增任务或 `rev1` 使用报 `E_LEGACY_TASK_MODIFIED` / `E_FIELD_UNKNOWN`。施工期仅 `{python} -m codist.arch check arch/ARCH-0001.md` 对已登记 `planned` 落盘模块报 `W_ARCH_PLANNED_MATERIALIZED`（warning，exit 0），注册与收口仍严格。
+- **双锚例外**：三张原绑 `arch_rev` 的 ARCH 例外表（`arch/layers-allowlist.json`、`arch/clock-allowlist.json`、`arch/ratchet.json` 行内 `due`）统一用 `M<N>[A-Z]?@YYYY-MM-DD`，里程碑已收口或日期已过即逾期，新增整数报 `E_DEBT_DUE_BINDS_REV`；四张日期表（`REVIEW-DEBT`/`P2-DEBT`/`RUN-DEBT`/`PORTABILITY-EXEMPTIONS`）保持 `YYYY-MM-DD`。
+
 ## 交付物是边界，不是步骤
 
 一件交付物描述“任务结束后多出来的那个边界”：符号、命令、产物、收据——能被下一个任务
