@@ -20,3 +20,8 @@
 - 2026-11-22T02:35：T2 首轮代码完成但无收尾；督导补跑 `test_slice_digest` 5/5；T2 astra r1 判 P1=5/P2=3（唯一入口短路、残缺切片、跨图只一跳、必需 pin 漏跨图、里程碑身份）。T2-FIX 已启动。
 - 2026-11-22T03:00：T3 worker 启动（与 T2-FIX 并行；T3 不碰 T2 文件）；T0 仍 `STATUS: blocked`，未注册。
 - 2026-11-22T04:10：暂停无人化值守。T1 已提交（`11e531f`，astra r4 pass）；T2/T3 代码为**未提交 WIP**，T2 仍 P1、T3 仍 P0/P1，T4–T6 未开工；所有 agy/codex 进程已停，后台无任务。交接见 `dispatch/M7B/HANDOFF.md`。
+- 2026-11-22T09:40+08:00：T0 完成注册（B-07）：PRD36/ARCH27/计划26/DRW-0022 rev1；ledger seq306；DRW full check 0。B-07 授权首图评审门单次绕过，T6 前补独立评审或记债。T2-FIX3 与 T3-FIX2 已派 agy 并行。
+- 2026-11-22T10:35+08:00：T0 已提交 62c84c8。T2-FIX5/T3-FIX3 代码与定向测试通过（42 tests OK；arch/impact/drawing 均 0），但独立复审仍未全清：T2-FIX5 r5 P1=1（整行删除 EP-09/EP-10 仍被当成空依赖）、T3 r7 P1=0/P2=1（write_record 直接拒绝断言缺失），T2/T3 未提交；T4-T6 未开工。
+- 2026-11-22T11:14+08:00：操作员指令：不要因评审发现问题停下，问题一律派 worker 修；并严拒 astra 的过度工程意见（低概率事件复杂化不采纳）。据此持续值守：T2-FIX6+T3-FIX4 已派 codex worker（会话 `T2FIX6-T3FIX4`，写集记录于 `dispatch/M7B/T2FIX6-T3FIX4/start-state.json`），修完自审+提交后接 T4。
+- 2026-11-22T11:20+08:00：督导核对发现 T0 遗留：账本已有 `arch.registered` rev26(seq299)/rev27(seq304)，但 `arch/REGISTRY.json` 仍停在 rev25（T0 提交未刷投影）。`arch rebuild --dry-run` 显示投影会补到 rev27。列入 T6 开工前第一件事（rebuild 后随 T6 提交），不单独动 Git。另：T2-FIX6 的 `review_checks.py` 当前 1833 行，超 `arch/ratchet.json` 上限 1831，worker 验收的 `arch check` 会拦，需在写集内压回。
+- 2026-11-22T11:24+08:00：T2-FIX6/T3-FIX4 本地修复完成（24/24 定向测试、arch/impact 均 0），但 worker 沙箱起不了嵌套 codex，评审由督导补跑；astra r1 **P0/P1/P2/P3=0 pass**。督导随后跑全量：3423 tests，**44 failures + 5 errors**——定向门没覆盖到跨模块回归（@1 拒写打穿夹具、依赖读取对离线夹具过严、码表文档缺 4 码、REGISTRY 投影漂移、PRD35/36 agent 首签、能力数 402→428、旧影响面路径引用）。**未提交**；改派 `GREEN1` 收口到全量绿，仍按"不放宽门禁"执行。

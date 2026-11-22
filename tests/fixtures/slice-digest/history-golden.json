@@ -1,0 +1,1328 @@
+{
+  "arch_adjacent_pairs": [
+    {
+      "all_old_modules_equivalent": false,
+      "changed_module_count": 72,
+      "from_module_count": 72,
+      "from_rev": 3,
+      "from_schema": "codist/arch@2",
+      "full_equivalent": false,
+      "sample_changed_modules": [
+        "_ledger_recover",
+        "anchor_claims",
+        "arch",
+        "arch_cas",
+        "arch_cli"
+      ],
+      "to_module_count": 77,
+      "to_rev": 4,
+      "to_schema": "codist/arch@3",
+      "unchanged_module_count": 0
+    },
+    {
+      "all_old_modules_equivalent": true,
+      "changed_module_count": 0,
+      "from_module_count": 77,
+      "from_rev": 4,
+      "from_schema": "codist/arch@3",
+      "full_equivalent": false,
+      "sample_changed_modules": [],
+      "to_module_count": 77,
+      "to_rev": 5,
+      "to_schema": "codist/arch@3",
+      "unchanged_module_count": 77
+    },
+    {
+      "all_old_modules_equivalent": true,
+      "changed_module_count": 0,
+      "from_module_count": 77,
+      "from_rev": 5,
+      "from_schema": "codist/arch@3",
+      "full_equivalent": false,
+      "sample_changed_modules": [],
+      "to_module_count": 77,
+      "to_rev": 6,
+      "to_schema": "codist/arch@3",
+      "unchanged_module_count": 77
+    },
+    {
+      "all_old_modules_equivalent": true,
+      "changed_module_count": 0,
+      "from_module_count": 77,
+      "from_rev": 6,
+      "from_schema": "codist/arch@3",
+      "full_equivalent": false,
+      "sample_changed_modules": [],
+      "to_module_count": 82,
+      "to_rev": 7,
+      "to_schema": "codist/arch@3",
+      "unchanged_module_count": 77
+    },
+    {
+      "all_old_modules_equivalent": true,
+      "changed_module_count": 0,
+      "from_module_count": 82,
+      "from_rev": 7,
+      "from_schema": "codist/arch@3",
+      "full_equivalent": false,
+      "sample_changed_modules": [],
+      "to_module_count": 82,
+      "to_rev": 8,
+      "to_schema": "codist/arch@3",
+      "unchanged_module_count": 82
+    },
+    {
+      "all_old_modules_equivalent": true,
+      "changed_module_count": 0,
+      "from_module_count": 82,
+      "from_rev": 8,
+      "from_schema": "codist/arch@3",
+      "full_equivalent": false,
+      "sample_changed_modules": [],
+      "to_module_count": 82,
+      "to_rev": 9,
+      "to_schema": "codist/arch@3",
+      "unchanged_module_count": 82
+    },
+    {
+      "all_old_modules_equivalent": true,
+      "changed_module_count": 0,
+      "from_module_count": 82,
+      "from_rev": 9,
+      "from_schema": "codist/arch@3",
+      "full_equivalent": false,
+      "sample_changed_modules": [],
+      "to_module_count": 82,
+      "to_rev": 10,
+      "to_schema": "codist/arch@3",
+      "unchanged_module_count": 82
+    },
+    {
+      "all_old_modules_equivalent": true,
+      "changed_module_count": 0,
+      "from_module_count": 82,
+      "from_rev": 10,
+      "from_schema": "codist/arch@3",
+      "full_equivalent": false,
+      "sample_changed_modules": [],
+      "to_module_count": 82,
+      "to_rev": 11,
+      "to_schema": "codist/arch@3",
+      "unchanged_module_count": 82
+    },
+    {
+      "all_old_modules_equivalent": true,
+      "changed_module_count": 0,
+      "from_module_count": 82,
+      "from_rev": 11,
+      "from_schema": "codist/arch@3",
+      "full_equivalent": false,
+      "sample_changed_modules": [],
+      "to_module_count": 82,
+      "to_rev": 12,
+      "to_schema": "codist/arch@3",
+      "unchanged_module_count": 82
+    },
+    {
+      "all_old_modules_equivalent": true,
+      "changed_module_count": 0,
+      "from_module_count": 82,
+      "from_rev": 12,
+      "from_schema": "codist/arch@3",
+      "full_equivalent": false,
+      "sample_changed_modules": [],
+      "to_module_count": 82,
+      "to_rev": 13,
+      "to_schema": "codist/arch@3",
+      "unchanged_module_count": 82
+    },
+    {
+      "all_old_modules_equivalent": true,
+      "changed_module_count": 0,
+      "from_module_count": 82,
+      "from_rev": 13,
+      "from_schema": "codist/arch@3",
+      "full_equivalent": false,
+      "sample_changed_modules": [],
+      "to_module_count": 82,
+      "to_rev": 14,
+      "to_schema": "codist/arch@3",
+      "unchanged_module_count": 82
+    },
+    {
+      "all_old_modules_equivalent": true,
+      "changed_module_count": 0,
+      "from_module_count": 82,
+      "from_rev": 14,
+      "from_schema": "codist/arch@3",
+      "full_equivalent": false,
+      "sample_changed_modules": [],
+      "to_module_count": 82,
+      "to_rev": 15,
+      "to_schema": "codist/arch@3",
+      "unchanged_module_count": 82
+    },
+    {
+      "all_old_modules_equivalent": true,
+      "changed_module_count": 0,
+      "from_module_count": 82,
+      "from_rev": 15,
+      "from_schema": "codist/arch@3",
+      "full_equivalent": false,
+      "sample_changed_modules": [],
+      "to_module_count": 89,
+      "to_rev": 16,
+      "to_schema": "codist/arch@3",
+      "unchanged_module_count": 82
+    },
+    {
+      "all_old_modules_equivalent": true,
+      "changed_module_count": 0,
+      "from_module_count": 89,
+      "from_rev": 16,
+      "from_schema": "codist/arch@3",
+      "full_equivalent": false,
+      "sample_changed_modules": [],
+      "to_module_count": 89,
+      "to_rev": 17,
+      "to_schema": "codist/arch@3",
+      "unchanged_module_count": 89
+    },
+    {
+      "all_old_modules_equivalent": true,
+      "changed_module_count": 0,
+      "from_module_count": 89,
+      "from_rev": 17,
+      "from_schema": "codist/arch@3",
+      "full_equivalent": false,
+      "sample_changed_modules": [],
+      "to_module_count": 97,
+      "to_rev": 18,
+      "to_schema": "codist/arch@3",
+      "unchanged_module_count": 89
+    },
+    {
+      "all_old_modules_equivalent": true,
+      "changed_module_count": 0,
+      "from_module_count": 97,
+      "from_rev": 18,
+      "from_schema": "codist/arch@3",
+      "full_equivalent": false,
+      "sample_changed_modules": [],
+      "to_module_count": 97,
+      "to_rev": 19,
+      "to_schema": "codist/arch@3",
+      "unchanged_module_count": 97
+    },
+    {
+      "all_old_modules_equivalent": false,
+      "changed_module_count": 97,
+      "from_module_count": 97,
+      "from_rev": 19,
+      "from_schema": "codist/arch@3",
+      "full_equivalent": false,
+      "sample_changed_modules": [
+        "__main__",
+        "_ledger_recover",
+        "activation",
+        "anchor_claims",
+        "arch"
+      ],
+      "to_module_count": 107,
+      "to_rev": 20,
+      "to_schema": "codist/arch@4",
+      "unchanged_module_count": 0
+    },
+    {
+      "all_old_modules_equivalent": false,
+      "changed_module_count": 107,
+      "from_module_count": 107,
+      "from_rev": 20,
+      "from_schema": "codist/arch@4",
+      "full_equivalent": false,
+      "sample_changed_modules": [
+        "__main__",
+        "_ledger_recover",
+        "activation",
+        "anchor_claims",
+        "arch"
+      ],
+      "to_module_count": 111,
+      "to_rev": 21,
+      "to_schema": "codist/arch@4",
+      "unchanged_module_count": 0
+    },
+    {
+      "all_old_modules_equivalent": true,
+      "changed_module_count": 0,
+      "from_module_count": 111,
+      "from_rev": 21,
+      "from_schema": "codist/arch@4",
+      "full_equivalent": false,
+      "sample_changed_modules": [],
+      "to_module_count": 114,
+      "to_rev": 22,
+      "to_schema": "codist/arch@4",
+      "unchanged_module_count": 111
+    },
+    {
+      "all_old_modules_equivalent": false,
+      "changed_module_count": 1,
+      "from_module_count": 114,
+      "from_rev": 22,
+      "from_schema": "codist/arch@4",
+      "full_equivalent": false,
+      "sample_changed_modules": [
+        "arch_ratchet"
+      ],
+      "to_module_count": 115,
+      "to_rev": 23,
+      "to_schema": "codist/arch@4",
+      "unchanged_module_count": 113
+    },
+    {
+      "all_old_modules_equivalent": false,
+      "changed_module_count": 1,
+      "from_module_count": 115,
+      "from_rev": 23,
+      "from_schema": "codist/arch@4",
+      "full_equivalent": false,
+      "sample_changed_modules": [
+        "worker_config"
+      ],
+      "to_module_count": 115,
+      "to_rev": 24,
+      "to_schema": "codist/arch@4",
+      "unchanged_module_count": 114
+    },
+    {
+      "all_old_modules_equivalent": false,
+      "changed_module_count": 7,
+      "from_module_count": 115,
+      "from_rev": 24,
+      "from_schema": "codist/arch@4",
+      "full_equivalent": false,
+      "sample_changed_modules": [
+        "activation",
+        "channel_probe",
+        "dry_run",
+        "submit",
+        "teaching"
+      ],
+      "to_module_count": 115,
+      "to_rev": 25,
+      "to_schema": "codist/arch@4",
+      "unchanged_module_count": 108
+    }
+  ],
+  "arch_range": [
+    3,
+    25
+  ],
+  "existing_reviews": {
+    "bind_inputs_ok": [],
+    "bind_inputs_rejected": [
+      "ARCH-0001.rev18.review.json",
+      "ARCH-0001.rev19.review.json",
+      "ARCH-0001.rev20.review.json",
+      "ARCH-0001.rev21.review.json",
+      "ARCH-0001.rev22.review.json",
+      "ARCH-0001.rev23.review.json",
+      "ARCH-0001.rev24.review.json",
+      "ARCH-0001.rev25.review.json",
+      "DRW-0001.rev28.review.json",
+      "DRW-0001.rev29.review.json",
+      "DRW-0001.rev30.review.json",
+      "DRW-0002.rev25.review.json",
+      "DRW-0002.rev26.review.json",
+      "DRW-0003.rev16.review.json",
+      "DRW-0003.rev17.review.json",
+      "DRW-0004.rev5.review.json",
+      "DRW-0004.rev6.review.json",
+      "DRW-0008.rev5.review.json",
+      "DRW-0009.rev3.review.json",
+      "DRW-0011.rev1.review.json",
+      "DRW-0011.rev2.review.json",
+      "DRW-0012.rev1.review.json",
+      "DRW-0012.rev2.review.json",
+      "DRW-0013.rev1.review.json",
+      "DRW-0013.rev2.review.json",
+      "DRW-0014.rev1.review.json",
+      "DRW-0014.rev2.review.json",
+      "DRW-0014.rev3.review.json",
+      "DRW-0015.rev2.review.json",
+      "DRW-0015.rev3.review.json",
+      "DRW-0016.rev4.review.json",
+      "DRW-0016.rev5.review.json",
+      "DRW-0018.rev3.review.json",
+      "DRW-0018.rev4.review.json",
+      "DRW-0019.rev4.review.json",
+      "DRW-0019.rev5.review.json",
+      "DRW-0020.rev1.review.json",
+      "DRW-0020.rev2.review.json",
+      "DRW-0021.rev1.review.json",
+      "DRW-0021.rev2.review.json",
+      "MILESTONES.rev23.review.json",
+      "PRD-0001.rev17.review.json",
+      "PRD-0001.rev22.review.json",
+      "PRD-0001.rev27.review.json",
+      "PRD-0001.rev28.review.json",
+      "PRD-0001.rev29.review.json",
+      "PRD-0001.rev30.review.json",
+      "PRD-0001.rev31.review.json",
+      "PRD-0001.rev32.review.json",
+      "PRD-0001.rev33.review.json",
+      "PRD-0001.rev34.review.json"
+    ],
+    "non_v2_records": [
+      "PRD-0001.rev17.review.json",
+      "PRD-0001.rev22.review.json",
+      "PRD-0001.rev27.review.json",
+      "PRD-0001.rev28.review.json",
+      "PRD-0001.rev29.review.json",
+      "PRD-0001.rev30.review.json",
+      "PRD-0001.rev31.review.json"
+    ],
+    "pin_check_ok": [
+      "PRD-0001.rev32.review.json",
+      "PRD-0001.rev33.review.json",
+      "PRD-0001.rev34.review.json"
+    ],
+    "pin_check_rejected": [
+      "ARCH-0001.rev18.review.json",
+      "ARCH-0001.rev19.review.json",
+      "ARCH-0001.rev20.review.json",
+      "ARCH-0001.rev21.review.json",
+      "ARCH-0001.rev22.review.json",
+      "ARCH-0001.rev23.review.json",
+      "ARCH-0001.rev24.review.json",
+      "ARCH-0001.rev25.review.json",
+      "DRW-0001.rev28.review.json",
+      "DRW-0001.rev29.review.json",
+      "DRW-0001.rev30.review.json",
+      "DRW-0002.rev25.review.json",
+      "DRW-0002.rev26.review.json",
+      "DRW-0003.rev16.review.json",
+      "DRW-0003.rev17.review.json",
+      "DRW-0004.rev5.review.json",
+      "DRW-0004.rev6.review.json",
+      "DRW-0008.rev5.review.json",
+      "DRW-0009.rev3.review.json",
+      "DRW-0011.rev1.review.json",
+      "DRW-0011.rev2.review.json",
+      "DRW-0012.rev1.review.json",
+      "DRW-0012.rev2.review.json",
+      "DRW-0013.rev1.review.json",
+      "DRW-0013.rev2.review.json",
+      "DRW-0014.rev1.review.json",
+      "DRW-0014.rev2.review.json",
+      "DRW-0014.rev3.review.json",
+      "DRW-0015.rev2.review.json",
+      "DRW-0015.rev3.review.json",
+      "DRW-0016.rev4.review.json",
+      "DRW-0016.rev5.review.json",
+      "DRW-0018.rev3.review.json",
+      "DRW-0018.rev4.review.json",
+      "DRW-0019.rev4.review.json",
+      "DRW-0019.rev5.review.json",
+      "DRW-0020.rev1.review.json",
+      "DRW-0020.rev2.review.json",
+      "DRW-0021.rev1.review.json",
+      "DRW-0021.rev2.review.json",
+      "MILESTONES.rev23.review.json"
+    ],
+    "scope_unavailable": [
+      "MILESTONES.rev23.review.json",
+      "PRD-0001.rev17.review.json",
+      "PRD-0001.rev22.review.json",
+      "PRD-0001.rev27.review.json",
+      "PRD-0001.rev28.review.json",
+      "PRD-0001.rev29.review.json",
+      "PRD-0001.rev30.review.json",
+      "PRD-0001.rev31.review.json"
+    ],
+    "total": 51
+  },
+  "prd_adjacent_pairs": [
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [
+        "AC-63",
+        "AC-64",
+        "AC-65",
+        "AC-66",
+        "AC-67"
+      ],
+      "changed_req_count": 1,
+      "changed_req_refs": [
+        "REQ-25",
+        "REQ-47",
+        "REQ-48",
+        "REQ-49",
+        "REQ-50",
+        "REQ-51"
+      ],
+      "from_rev": 1,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 2,
+      "total_old_reqs": 46,
+      "unchanged_req_count": 45
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [
+        "AC-07",
+        "AC-63",
+        "AC-65"
+      ],
+      "changed_req_count": 5,
+      "changed_req_refs": [
+        "REQ-03",
+        "REQ-04",
+        "REQ-44",
+        "REQ-47"
+      ],
+      "from_rev": 2,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 3,
+      "total_old_reqs": 51,
+      "unchanged_req_count": 46
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [
+        "AC-67"
+      ],
+      "changed_req_count": 3,
+      "changed_req_refs": [
+        "REQ-03",
+        "REQ-49"
+      ],
+      "from_rev": 3,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 4,
+      "total_old_reqs": 51,
+      "unchanged_req_count": 48
+    },
+    {
+      "all_old_reqs_equivalent": true,
+      "changed_ac_refs": [
+        "AC-68",
+        "AC-69"
+      ],
+      "changed_req_count": 0,
+      "changed_req_refs": [
+        "REQ-52",
+        "REQ-53"
+      ],
+      "from_rev": 4,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 5,
+      "total_old_reqs": 51,
+      "unchanged_req_count": 51
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [
+        "AC-67"
+      ],
+      "changed_req_count": 1,
+      "changed_req_refs": [
+        "REQ-51"
+      ],
+      "from_rev": 5,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 6,
+      "total_old_reqs": 53,
+      "unchanged_req_count": 52
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [
+        "AC-67",
+        "AC-70",
+        "AC-71"
+      ],
+      "changed_req_count": 1,
+      "changed_req_refs": [
+        "REQ-51",
+        "REQ-54",
+        "REQ-55"
+      ],
+      "from_rev": 6,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 7,
+      "total_old_reqs": 53,
+      "unchanged_req_count": 52
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [
+        "AC-12",
+        "AC-35",
+        "AC-71"
+      ],
+      "changed_req_count": 4,
+      "changed_req_refs": [
+        "REQ-25",
+        "REQ-54",
+        "REQ-55"
+      ],
+      "from_rev": 7,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 8,
+      "total_old_reqs": 55,
+      "unchanged_req_count": 51
+    },
+    {
+      "all_old_reqs_equivalent": true,
+      "changed_ac_refs": [
+        "AC-72",
+        "AC-73",
+        "AC-74",
+        "AC-75",
+        "AC-76",
+        "AC-77",
+        "AC-78",
+        "AC-79",
+        "AC-80"
+      ],
+      "changed_req_count": 0,
+      "changed_req_refs": [
+        "REQ-56",
+        "REQ-57",
+        "REQ-58",
+        "REQ-59",
+        "REQ-60",
+        "REQ-61"
+      ],
+      "from_rev": 8,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 9,
+      "total_old_reqs": 55,
+      "unchanged_req_count": 55
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [
+        "AC-03",
+        "AC-35",
+        "AC-68"
+      ],
+      "changed_req_count": 4,
+      "changed_req_refs": [
+        "REQ-02",
+        "REQ-25",
+        "REQ-27",
+        "REQ-52"
+      ],
+      "from_rev": 9,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 10,
+      "total_old_reqs": 61,
+      "unchanged_req_count": 57
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [
+        "AC-72",
+        "AC-78"
+      ],
+      "changed_req_count": 2,
+      "changed_req_refs": [
+        "REQ-56",
+        "REQ-61"
+      ],
+      "from_rev": 10,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 11,
+      "total_old_reqs": 61,
+      "unchanged_req_count": 59
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [],
+      "changed_req_count": 9,
+      "changed_req_refs": [
+        "REQ-01",
+        "REQ-04",
+        "REQ-24",
+        "REQ-26",
+        "REQ-38",
+        "REQ-47",
+        "REQ-48",
+        "REQ-50",
+        "REQ-54"
+      ],
+      "from_rev": 11,
+      "full_equivalent": false,
+      "glossary_changed": [
+        "REQ-01",
+        "REQ-04",
+        "REQ-24",
+        "REQ-26",
+        "REQ-38",
+        "REQ-47",
+        "REQ-48",
+        "REQ-50",
+        "REQ-54",
+        "glossary:segment"
+      ],
+      "out_of_scope_changed": [],
+      "to_rev": 12,
+      "total_old_reqs": 61,
+      "unchanged_req_count": 52
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [
+        "AC-52",
+        "AC-81",
+        "AC-82",
+        "AC-83",
+        "AC-84",
+        "AC-85",
+        "AC-86",
+        "AC-87",
+        "AC-88",
+        "AC-89",
+        "AC-90",
+        "AC-91"
+      ],
+      "changed_req_count": 12,
+      "changed_req_refs": [
+        "REQ-06",
+        "REQ-08",
+        "REQ-09",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "REQ-15",
+        "REQ-16",
+        "REQ-17",
+        "REQ-19",
+        "REQ-35",
+        "REQ-44",
+        "REQ-62",
+        "REQ-63",
+        "REQ-64",
+        "REQ-65",
+        "REQ-66",
+        "REQ-67",
+        "REQ-68",
+        "REQ-69",
+        "REQ-70",
+        "REQ-71",
+        "REQ-72"
+      ],
+      "from_rev": 12,
+      "full_equivalent": false,
+      "glossary_changed": [
+        "REQ-06",
+        "REQ-08",
+        "REQ-09",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "REQ-15",
+        "REQ-16",
+        "REQ-17",
+        "REQ-19",
+        "REQ-44",
+        "REQ-70",
+        "glossary:receipt"
+      ],
+      "out_of_scope_changed": [],
+      "to_rev": 13,
+      "total_old_reqs": 61,
+      "unchanged_req_count": 49
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [
+        "AC-72",
+        "AC-92",
+        "AC-93",
+        "AC-94"
+      ],
+      "changed_req_count": 1,
+      "changed_req_refs": [
+        "REQ-73",
+        "REQ-74",
+        "REQ-75"
+      ],
+      "from_rev": 13,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 14,
+      "total_old_reqs": 72,
+      "unchanged_req_count": 71
+    },
+    {
+      "all_old_reqs_equivalent": true,
+      "changed_ac_refs": [
+        "AC-100",
+        "AC-95",
+        "AC-96",
+        "AC-97",
+        "AC-98",
+        "AC-99"
+      ],
+      "changed_req_count": 0,
+      "changed_req_refs": [
+        "REQ-76",
+        "REQ-77",
+        "REQ-78",
+        "REQ-79",
+        "REQ-80",
+        "REQ-81"
+      ],
+      "from_rev": 14,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 15,
+      "total_old_reqs": 75,
+      "unchanged_req_count": 75
+    },
+    {
+      "all_old_reqs_equivalent": true,
+      "changed_ac_refs": [
+        "AC-101",
+        "AC-102",
+        "AC-103",
+        "AC-104",
+        "AC-105",
+        "AC-106",
+        "AC-107",
+        "AC-108"
+      ],
+      "changed_req_count": 0,
+      "changed_req_refs": [
+        "REQ-82",
+        "REQ-83",
+        "REQ-84",
+        "REQ-85",
+        "REQ-86",
+        "REQ-87",
+        "REQ-88",
+        "REQ-89"
+      ],
+      "from_rev": 15,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 16,
+      "total_old_reqs": 81,
+      "unchanged_req_count": 81
+    },
+    {
+      "all_old_reqs_equivalent": true,
+      "changed_ac_refs": [
+        "AC-109"
+      ],
+      "changed_req_count": 0,
+      "changed_req_refs": [
+        "REQ-90"
+      ],
+      "from_rev": 16,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 17,
+      "total_old_reqs": 89,
+      "unchanged_req_count": 89
+    },
+    {
+      "all_old_reqs_equivalent": true,
+      "changed_ac_refs": [
+        "AC-110",
+        "AC-111",
+        "AC-112",
+        "AC-113",
+        "AC-114",
+        "AC-115",
+        "AC-116",
+        "AC-117",
+        "AC-118",
+        "AC-119",
+        "AC-120",
+        "AC-121",
+        "AC-122",
+        "AC-123",
+        "AC-124",
+        "AC-125"
+      ],
+      "changed_req_count": 0,
+      "changed_req_refs": [
+        "REQ-100",
+        "REQ-101",
+        "REQ-91",
+        "REQ-92",
+        "REQ-93",
+        "REQ-94",
+        "REQ-95",
+        "REQ-96",
+        "REQ-97",
+        "REQ-98",
+        "REQ-99"
+      ],
+      "from_rev": 17,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [
+        "out_of_scope:DSH 消息发送与新开会话作为评审占位",
+        "out_of_scope:UML 与图形化建模",
+        "out_of_scope:自动生成架构（只出候选与模板）"
+      ],
+      "to_rev": 18,
+      "total_old_reqs": 90,
+      "unchanged_req_count": 90
+    },
+    {
+      "all_old_reqs_equivalent": true,
+      "changed_ac_refs": [],
+      "changed_req_count": 0,
+      "changed_req_refs": [],
+      "from_rev": 18,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [
+        "out_of_scope:DSH 消息发送与新开会话作为评审占位",
+        "out_of_scope:UML 与图形化建模",
+        "out_of_scope:自动生成架构（只出候选与模板）"
+      ],
+      "to_rev": 19,
+      "total_old_reqs": 101,
+      "unchanged_req_count": 101
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [
+        "AC-08",
+        "AC-111",
+        "AC-126",
+        "AC-127",
+        "AC-128",
+        "AC-129",
+        "AC-130",
+        "AC-131",
+        "AC-48",
+        "AC-69",
+        "AC-70",
+        "AC-81"
+      ],
+      "changed_req_count": 7,
+      "changed_req_refs": [
+        "REQ-102",
+        "REQ-103",
+        "REQ-104",
+        "REQ-105",
+        "REQ-106",
+        "REQ-107",
+        "REQ-17",
+        "REQ-62",
+        "REQ-92"
+      ],
+      "from_rev": 19,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 20,
+      "total_old_reqs": 101,
+      "unchanged_req_count": 94
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [
+        "AC-08",
+        "AC-111",
+        "AC-48",
+        "AC-69",
+        "AC-70",
+        "AC-81"
+      ],
+      "changed_req_count": 6,
+      "changed_req_refs": [
+        "REQ-62",
+        "REQ-92"
+      ],
+      "from_rev": 20,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 21,
+      "total_old_reqs": 107,
+      "unchanged_req_count": 101
+    },
+    {
+      "all_old_reqs_equivalent": true,
+      "changed_ac_refs": [],
+      "changed_req_count": 0,
+      "changed_req_refs": [],
+      "from_rev": 21,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 22,
+      "total_old_reqs": 107,
+      "unchanged_req_count": 107
+    },
+    {
+      "all_old_reqs_equivalent": true,
+      "changed_ac_refs": [
+        "AC-132",
+        "AC-133",
+        "AC-134",
+        "AC-135",
+        "AC-136",
+        "AC-137",
+        "AC-138"
+      ],
+      "changed_req_count": 0,
+      "changed_req_refs": [
+        "REQ-108",
+        "REQ-109",
+        "REQ-110",
+        "REQ-111",
+        "REQ-112",
+        "REQ-113",
+        "REQ-114"
+      ],
+      "from_rev": 22,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 23,
+      "total_old_reqs": 107,
+      "unchanged_req_count": 107
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [
+        "AC-132",
+        "AC-133",
+        "AC-134",
+        "AC-135",
+        "AC-136",
+        "AC-137",
+        "AC-138"
+      ],
+      "changed_req_count": 7,
+      "changed_req_refs": [
+        "REQ-109",
+        "REQ-111",
+        "REQ-114"
+      ],
+      "from_rev": 23,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 24,
+      "total_old_reqs": 114,
+      "unchanged_req_count": 107
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [
+        "AC-132",
+        "AC-133",
+        "AC-134",
+        "AC-135",
+        "AC-136",
+        "AC-137",
+        "AC-138",
+        "AC-139",
+        "AC-140"
+      ],
+      "changed_req_count": 7,
+      "changed_req_refs": [
+        "REQ-109",
+        "REQ-113",
+        "REQ-114",
+        "REQ-115",
+        "REQ-116"
+      ],
+      "from_rev": 24,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 25,
+      "total_old_reqs": 114,
+      "unchanged_req_count": 107
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [
+        "AC-140"
+      ],
+      "changed_req_count": 2,
+      "changed_req_refs": [
+        "REQ-115"
+      ],
+      "from_rev": 25,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 26,
+      "total_old_reqs": 116,
+      "unchanged_req_count": 114
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [
+        "AC-140"
+      ],
+      "changed_req_count": 1,
+      "changed_req_refs": [
+        "REQ-116"
+      ],
+      "from_rev": 26,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 27,
+      "total_old_reqs": 116,
+      "unchanged_req_count": 115
+    },
+    {
+      "all_old_reqs_equivalent": true,
+      "changed_ac_refs": [],
+      "changed_req_count": 0,
+      "changed_req_refs": [],
+      "from_rev": 27,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 28,
+      "total_old_reqs": 116,
+      "unchanged_req_count": 116
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [
+        "AC-141",
+        "AC-142",
+        "AC-143",
+        "AC-144",
+        "AC-145",
+        "AC-146",
+        "AC-147",
+        "AC-148"
+      ],
+      "changed_req_count": 1,
+      "changed_req_refs": [
+        "REQ-115",
+        "REQ-117",
+        "REQ-118",
+        "REQ-119",
+        "REQ-120",
+        "REQ-121",
+        "REQ-122",
+        "REQ-123"
+      ],
+      "from_rev": 28,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 29,
+      "total_old_reqs": 116,
+      "unchanged_req_count": 115
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [
+        "AC-132",
+        "AC-149",
+        "AC-150",
+        "AC-151",
+        "AC-152",
+        "AC-153",
+        "AC-154",
+        "AC-155",
+        "AC-156",
+        "AC-157",
+        "AC-158",
+        "AC-159",
+        "AC-160",
+        "AC-161",
+        "AC-162",
+        "AC-163",
+        "AC-164",
+        "AC-27",
+        "AC-28"
+      ],
+      "changed_req_count": 5,
+      "changed_req_refs": [
+        "REQ-108",
+        "REQ-124",
+        "REQ-125",
+        "REQ-126",
+        "REQ-127",
+        "REQ-128",
+        "REQ-129",
+        "REQ-130",
+        "REQ-131",
+        "REQ-132",
+        "REQ-133",
+        "REQ-134",
+        "REQ-135",
+        "REQ-136",
+        "REQ-137",
+        "REQ-138",
+        "REQ-139",
+        "REQ-15",
+        "REQ-18",
+        "REQ-19",
+        "REQ-57"
+      ],
+      "from_rev": 29,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 30,
+      "total_old_reqs": 123,
+      "unchanged_req_count": 118
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [
+        "AC-132"
+      ],
+      "changed_req_count": 3,
+      "changed_req_refs": [
+        "REQ-127",
+        "REQ-130"
+      ],
+      "from_rev": 30,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 31,
+      "total_old_reqs": 139,
+      "unchanged_req_count": 136
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [
+        "AC-14",
+        "AC-152",
+        "AC-165",
+        "AC-166",
+        "AC-167",
+        "AC-168",
+        "AC-169",
+        "AC-170",
+        "AC-171",
+        "AC-172",
+        "AC-173",
+        "AC-174",
+        "AC-175",
+        "AC-176",
+        "AC-177",
+        "AC-178"
+      ],
+      "changed_req_count": 13,
+      "changed_req_refs": [
+        "REQ-03",
+        "REQ-06",
+        "REQ-08",
+        "REQ-09",
+        "REQ-103",
+        "REQ-127",
+        "REQ-131",
+        "REQ-137",
+        "REQ-139",
+        "REQ-140",
+        "REQ-141",
+        "REQ-142",
+        "REQ-143",
+        "REQ-144",
+        "REQ-145",
+        "REQ-146",
+        "REQ-147",
+        "REQ-148",
+        "REQ-149",
+        "REQ-150",
+        "REQ-151",
+        "REQ-152",
+        "REQ-19",
+        "REQ-29",
+        "REQ-32",
+        "REQ-44"
+      ],
+      "from_rev": 31,
+      "full_equivalent": false,
+      "glossary_changed": [
+        "REQ-08",
+        "REQ-09",
+        "REQ-103",
+        "REQ-141",
+        "REQ-144",
+        "REQ-145",
+        "REQ-146",
+        "REQ-147",
+        "REQ-148",
+        "REQ-44"
+      ],
+      "out_of_scope_changed": [],
+      "to_rev": 32,
+      "total_old_reqs": 139,
+      "unchanged_req_count": 126
+    },
+    {
+      "all_old_reqs_equivalent": true,
+      "changed_ac_refs": [],
+      "changed_req_count": 0,
+      "changed_req_refs": [],
+      "from_rev": 32,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 33,
+      "total_old_reqs": 152,
+      "unchanged_req_count": 152
+    },
+    {
+      "all_old_reqs_equivalent": false,
+      "changed_ac_refs": [],
+      "changed_req_count": 1,
+      "changed_req_refs": [
+        "REQ-77"
+      ],
+      "from_rev": 33,
+      "full_equivalent": false,
+      "glossary_changed": [],
+      "out_of_scope_changed": [],
+      "to_rev": 34,
+      "total_old_reqs": 152,
+      "unchanged_req_count": 151
+    }
+  ],
+  "prd_range": [
+    1,
+    34
+  ],
+  "schema": "codist/slice-digest-history-golden@1"
+}

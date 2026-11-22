@@ -24,7 +24,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Iterable
 
-from . import arch_impact, arch_snapshot, drawing_readers
+from . import arch_impact, arch_snapshot, drawing_readers, slice_digest
 from .arch_model import LAYERS as LEGACY_LAYERS
 from .arch_schema import content_digest, parse as parse_arch, progression_mode_findings
 from .declarations import schema_version
@@ -157,31 +157,31 @@ def _drawing_prd_rev(block: dict[str, Any]) -> int | None:
     return None
 
 
-def _content_key(block: dict[str, Any]) -> str:
-    """"内容"的判据：去掉 revision / rollback_of / confirmation 后的内容 hash。
+def _arch_block_for(
+    root: str | Path, arch_id: str, revision: int, expected_hash: str | None = None
+) -> dict[str, Any] | None:
+    """读已注册 ARCH 快照并核对内容哈希；缺失、不可解析或哈希不符返回 ``None``。"""
+    text = arch_snapshot.body_for(root, arch_id, revision)
+    if text is None:
+        return None
+    parsed, problems = parse_arch(text)
+    if parsed is None or problems:
+        return None
+    if expected_hash is not None and content_digest(parsed) != expected_hash:
+        return None
+    return parsed
 
-    ``arch_hash`` 含 revision（同一份内容回滚成新 revision 也是新登记），所以"回滚回
-    同一内容"不能用 pin.hash 判；这里比的是语义内容：模块、组件、层、选型、造买都没变。
-    """
-    body = {
-        key: value
-        for key, value in block.items()
-        if key not in ("revision", "rollback_of", "confirmation")
-    }
-    return content_digest({"revision": 0, **body})
 
-
-def _same_content(root: str | Path, arch_id: str, left: int, right: int) -> bool:
-    """两个 revision 的语义内容是否相同；任一侧读不到就返回 False（不猜）。"""
-    left_text = arch_snapshot.body_for(root, arch_id, left)
-    right_text = arch_snapshot.body_for(root, arch_id, right)
-    if left_text is None or right_text is None:
-        return False
-    left_block, left_findings = parse_arch(left_text)
-    right_block, right_findings = parse_arch(right_text)
-    if left_block is None or left_findings or right_block is None or right_findings:
-        return False
-    return _content_key(left_block) == _content_key(right_block)
+def _content_verdict(
+    block: dict[str, Any], root: str | Path, arch_id: str,
+    pinned_revision: int, newest: int, pin_hash: str, latest_hash: str | None,
+) -> slice_digest.PinVerdict:
+    """消费切片等价判定（统一委托 ``slice_digest.verify_upstream_pin``）。"""
+    if not latest_hash:
+        return slice_digest.PinVerdict("arch", False, "incomplete_snapshot")
+    left = _arch_block_for(root, arch_id, pinned_revision, pin_hash)
+    right = _arch_block_for(root, arch_id, newest, latest_hash)
+    return slice_digest.verify_upstream_pin("arch", left, right, slice_digest.drawing_arch_subscription(block))
 
 
 def _stale_applies(
@@ -195,17 +195,18 @@ def _stale_applies(
     pin_hash: str,
     latest_hash: str | None,
 ) -> bool:
-    """内容 hash + 生效点 + 影响面三条件；任一条不满足就不报 stale。"""
-    if pinned_revision >= newest:
-        return False
-    if latest_hash is None or pin_hash == latest_hash:
-        return False  # 回滚到同一内容：不按版本号判 stale
-    if _same_content(root, arch_id, pinned_revision, newest):
-        return False  # 语义内容没变（只是 revision/rollback_of 不同）：旧 pin 不必重钉
+    """内容切片等价 + 生效点 + 影响面三条件；同版也核订阅与快照，缺最新 hash 不得判 clean，旧图豁免保留。"""
+    if latest_hash is None:
+        return not (events is not None and _registered_before_latest_arch(block, events, arch_id))
+    verdict = _content_verdict(block, root, arch_id, pinned_revision, newest, pin_hash, latest_hash)
+    if verdict.equivalent:
+        return False  # 同版或跨版均以消费切片等价为准，不按版本号短路
     if events is None:
         return True  # 没有事件面可判（表驱动测试/离线检查）：保守报，不静默放过
     if _registered_before_latest_arch(block, events, arch_id):
         return False  # 生效点之前的旧图豁免，直到它下一次升版
+    if pinned_revision >= newest or verdict.reason != "slice_changed":
+        return True  # 同版或订阅/快照不可核不得由影响面放行
     value = arch_impact.pair(
         "PRD-0001",
         _drawing_prd_rev(block) or 0,
@@ -342,17 +343,6 @@ def check_arch_pin(
 
     latest = _latest_revisions(records)
     newest = latest[arch_id]
-    if stale_between(
-        block, root, events, arch_id=arch_id, pinned_revision=pinned_revision, newest=newest
-    ):
-        add(
-            findings,
-            "E_ARCH_STALE",
-            "/architecture/arch/revision",
-            f"{arch_id} 已注册到 rev{newest}；本图 pin 的内容 hash 仍是 rev{pinned_revision} 的，"
-            f"需升 drawing revision 重钉 rev{newest}",
-        )
-
     # 正文只核“当前最新版本”：历史 revision 没有快照。stale 时正文不是 pin 那一版，
     # 不能拿来否定 pin；但当前正文被改仍要拒（事件 hash 不变）。
     expected_revision = newest
@@ -400,7 +390,15 @@ def check_arch_pin(
         findings.extend(progression_mode_findings(body))
     else:
         findings.extend(arch_snapshot.pinned_mode_findings(root, payloads[-1]))
+    before_membership = len(findings)
     _check_membership(block, body, findings)
+    unknown_module = any(item["code"] == "E_ARCH_MODULE_UNKNOWN" for item in findings[before_membership:])
+    if (pinned_revision != newest or not unknown_module) and stale_between(
+        block, root, events, arch_id=arch_id, pinned_revision=pinned_revision, newest=newest
+    ):
+        add(findings, "E_ARCH_STALE", "/architecture/arch/revision",
+            f"{arch_id} rev{pinned_revision} 的消费切片无法与当前 rev{newest} 证明等价，"
+            f"请核对订阅和快照，必要时升 drawing revision 重钉 rev{newest}")
 
 
 def _check_membership(

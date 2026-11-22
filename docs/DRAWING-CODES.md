@@ -513,6 +513,10 @@ hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四
 | `E_DEBT_DUE_BINDS_REV` | 8.23 M7B 搭便车解耦（REQ-156/157） | 三张 ARCH 侧例外表（layers-allowlist / clock-allowlist / ratchet 行内 due）不得再写整数 arch_rev：改用双锚 M<N>[A-Z]?@YYYY-MM-DD（如 M8@2026-12-31 或 M7B@2026-12-31） | DRW-0022/T01 |
 | `E_LEGACY_TASK_MODIFIED` | 8.23 M7B 搭便车解耦（REQ-156/157） | 声明了 legacy_schema 的历史任务在去掉该字段后必须与父快照同名任务逐字节一致；已改动的任务请删掉 legacy_schema 并按 codist/drawing@7 补齐字段，或恢复原样 | DRW-0022/T01 |
 | `W_ARCH_PLANNED_MATERIALIZED` | 8.23 M7B 搭便车解耦（REQ-156/157） | 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口 | DRW-0022/T01 |
+| `E_IMPACT_CONE_MISMATCH` | 8.23 M7B 搭便车解耦（REQ-156/157） | 按 impact@2 的 cone.inputs[] 重算 cone.sha256；清单里每个 pin 必须有对应注册事件，篡改或漏钉都重写记录，不要手改哈希 | DRW-0022/T01 |
+| `E_IMPACT_CONE_UNANSWERED` | 8.23 M7B 搭便车解耦（REQ-156/157） | 把 second_order 里每个契约破坏逐项写进 three_defenses.contract_break 并补可复核证据路径；答不全即拒 | DRW-0022/T01 |
+| `E_ALIGNMENT_REQUIRED` | 8.23 M7B 搭便车解耦（REQ-156/157） | 先落对齐记录：kind:align 的修订/新图必须认领被改 REQ，并写 retires[] 与新增 AC 的验证 | DRW-0022/T01 |
+| `E_ALIGN_RETIRE_REQUIRED` | 8.23 M7B 搭便车解耦（REQ-156/157） | additive_only 只许在既有 cases 末尾追加；改或删既有条款必须写 retires[] 的四谓词去向 | DRW-0022/T01 |
 
 ## 9.1 账本
 

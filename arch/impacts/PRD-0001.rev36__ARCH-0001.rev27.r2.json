@@ -8,7 +8,8 @@
     ],
     "drawings": [
       "DRW-0013",
-      "DRW-0018"
+      "DRW-0018",
+      "DRW-0022"
     ],
     "milestones": [
       "M3",
@@ -17,11 +18,25 @@
       "M7B"
     ],
     "modules": [
+      "alignment",
+      "arch_evidence",
+      "arch_impact",
+      "closure",
       "declarations",
-      "prd_revision"
+      "drawing",
+      "drawing_arch_pin",
+      "drawing_codes",
+      "drawing_prd",
+      "drawing_schema",
+      "impact_cone",
+      "impact_cone_inputs",
+      "impact_points",
+      "prd_revision",
+      "review_checks",
+      "slice_digest"
     ]
   },
-  "at": "2026-11-22T10:08:00+08:00",
+  "at": "2026-11-22T10:10:00+08:00",
   "capability_ref": "operator@2026-11-22T09:00+08:00:M7B-T0-A",
   "cone": {
     "base_pair": {
@@ -46,11 +61,26 @@
       ],
       "drawings": [
         "DRW-0013",
-        "DRW-0018"
+        "DRW-0018",
+        "DRW-0022"
       ],
       "modules": [
+        "alignment",
+        "arch_evidence",
+        "arch_impact",
+        "closure",
         "declarations",
-        "prd_revision"
+        "drawing",
+        "drawing_arch_pin",
+        "drawing_codes",
+        "drawing_prd",
+        "drawing_schema",
+        "impact_cone",
+        "impact_cone_inputs",
+        "impact_points",
+        "prd_revision",
+        "review_checks",
+        "slice_digest"
       ],
       "reqs": [
         "REQ-153",
@@ -60,7 +90,12 @@
       "tasks": [
         "DRW-0013/T02",
         "DRW-0013/T07",
-        "DRW-0018/T03"
+        "DRW-0018/T03",
+        "DRW-0022/T02",
+        "DRW-0022/T03",
+        "DRW-0022/T04",
+        "DRW-0022/T05",
+        "DRW-0022/T06"
       ]
     },
     "inputs": [
@@ -197,6 +232,12 @@
         "rev": 2
       },
       {
+        "hash": "6b70a5e81ad4de5ff9b38e12dda95587b8ae3d9b729aa6346f3eb00131444354",
+        "id": "DRW-0022",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
         "hash": "5cdc9d6220954c74ac6ff9d6c5a1344442411afb22a949c1d60ab5e51ab804a2",
         "id": "PRD-0001",
         "kind": "prd",
@@ -209,7 +250,7 @@
         "rev": 36
       }
     ],
-    "ledger_seq": 304,
+    "ledger_seq": 306,
     "second_order": {
       "adrs": [],
       "drawings": [
@@ -218,23 +259,26 @@
         "DRW-0003",
         "DRW-0004",
         "DRW-0005",
+        "DRW-0008",
+        "DRW-0010",
+        "DRW-0011",
         "DRW-0012",
         "DRW-0014",
+        "DRW-0015",
         "DRW-0016",
-        "DRW-0017"
+        "DRW-0017",
+        "DRW-0019",
+        "DRW-0021"
       ],
       "modules": [
         "__main__",
         "activation",
-        "alignment",
         "arch",
         "arch_cas",
         "arch_cli",
         "arch_clock",
         "arch_contract",
         "arch_drivers",
-        "arch_evidence",
-        "arch_impact",
         "arch_layers",
         "arch_model",
         "arch_ratchet",
@@ -248,14 +292,12 @@
         "checklist_inputs",
         "debt_due",
         "decision",
-        "drawing",
+        "dispatch",
         "drawing_checks",
         "drawing_registry",
-        "drawing_schema",
+        "evaluate",
+        "flow",
         "impact",
-        "impact_cone",
-        "impact_cone_inputs",
-        "impact_points",
         "impact_prd",
         "milestones",
         "ownership",
@@ -267,13 +309,23 @@
         "prd_registration",
         "prd_registry",
         "ratchet_inputs",
+        "review",
         "review_record_gate",
-        "scope_drift",
-        "slice_digest"
+        "scope_drift"
       ],
-      "tasks": []
+      "tasks": [
+        "DRW-0001/T03",
+        "DRW-0001/T06",
+        "DRW-0015/T02",
+        "DRW-0015/T03",
+        "DRW-0015/T05",
+        "DRW-0015/T06",
+        "DRW-0015/T07",
+        "DRW-0015/T08",
+        "DRW-0021/T06"
+      ]
     },
-    "sha256": "777a708eed65c16e710ba9ced7bc5b4eb7f2f07c4a0005a18f4a59449aae454d",
+    "sha256": "24527cff30047721035c5cde5bb8520315659530fd8c03fc518746cb4d43bcbc",
     "status": "complete"
   },
   "decided_by": "supervisor",
@@ -314,23 +366,72 @@
     "prd_id": "PRD-0001",
     "prd_rev": 36
   },
-  "rationale": "PRD rev35��36 ֻ�� T0 ����� 5 P1/3 P2 �ı���REQ-153/154/155/66 �� AC-179/180/181/85/151����ARCH rev26��27 ֻ�ض� PRD36��cone.inputs ��ʵ��ע���¼�������",
-  "revision": 1,
+  "rationale": "PRD rev35��36 ֻ�� T0 ����� 5 P1/3 P2 �ı���ARCH rev26��27 ֻ�ض� PRD36��cone.inputs ��ʵ��ע���¼�������T3 �޸���Ķ��ױհ����¼��㡣",
+  "revision": 2,
   "schema": "codist/impact@2",
   "source_callers_hint": [
     {
-      "caller": "drawing",
+      "caller": "arch_register",
       "locations": [
-        "src/codist/drawing.py:26"
+        "src/codist/arch_register.py:25"
       ],
-      "target": "declarations"
+      "target": "arch_evidence"
     },
     {
-      "caller": "drawing_arch_pin",
+      "caller": "arch_register",
       "locations": [
-        "src/codist/drawing_arch_pin.py:30"
+        "src/codist/arch_register.py:25"
       ],
-      "target": "declarations"
+      "target": "arch_impact"
+    },
+    {
+      "caller": "dispatch",
+      "locations": [
+        "src/codist/dispatch.py:473"
+      ],
+      "target": "arch_impact"
+    },
+    {
+      "caller": "drawing_checks",
+      "locations": [
+        "src/codist/drawing_checks.py:27"
+      ],
+      "target": "arch_impact"
+    },
+    {
+      "caller": "impact",
+      "locations": [
+        "src/codist/impact.py:22"
+      ],
+      "target": "arch_impact"
+    },
+    {
+      "caller": "milestones",
+      "locations": [
+        "src/codist/milestones.py:39"
+      ],
+      "target": "arch_impact"
+    },
+    {
+      "caller": "portability",
+      "locations": [
+        "src/codist/portability.py:25"
+      ],
+      "target": "arch_impact"
+    },
+    {
+      "caller": "prd",
+      "locations": [
+        "src/codist/prd.py:45"
+      ],
+      "target": "arch_impact"
+    },
+    {
+      "caller": "code_registry",
+      "locations": [
+        "src/codist/code_registry.py:34"
+      ],
+      "target": "closure"
     },
     {
       "caller": "drawing_audit",
@@ -344,13 +445,6 @@
       "caller": "drawing_checks",
       "locations": [
         "src/codist/drawing_checks.py:65"
-      ],
-      "target": "declarations"
-    },
-    {
-      "caller": "drawing_schema",
-      "locations": [
-        "src/codist/drawing_schema.py:13"
       ],
       "target": "declarations"
     },
@@ -390,11 +484,285 @@
       "target": "declarations"
     },
     {
+      "caller": "drawing_checks",
+      "locations": [
+        "src/codist/drawing_checks.py:31"
+      ],
+      "target": "drawing_arch_pin"
+    },
+    {
+      "caller": "arch",
+      "locations": [
+        "src/codist/arch.py:18"
+      ],
+      "target": "drawing_codes"
+    },
+    {
+      "caller": "arch_register",
+      "locations": [
+        "src/codist/arch_register.py:28"
+      ],
+      "target": "drawing_codes"
+    },
+    {
+      "caller": "checklist",
+      "locations": [
+        "src/codist/checklist.py:29",
+        "src/codist/checklist.py:379"
+      ],
+      "target": "drawing_codes"
+    },
+    {
+      "caller": "code_registry",
+      "locations": [
+        "src/codist/code_registry.py:37"
+      ],
+      "target": "drawing_codes"
+    },
+    {
+      "caller": "decision",
+      "locations": [
+        "src/codist/decision.py:39"
+      ],
+      "target": "drawing_codes"
+    },
+    {
+      "caller": "drawing_audit",
+      "locations": [
+        "src/codist/drawing_audit.py:31"
+      ],
+      "target": "drawing_codes"
+    },
+    {
+      "caller": "drawing_checks",
+      "locations": [
+        "src/codist/drawing_checks.py:62"
+      ],
+      "target": "drawing_codes"
+    },
+    {
+      "caller": "drawing_parse",
+      "locations": [
+        "src/codist/drawing_parse.py:12"
+      ],
+      "target": "drawing_codes"
+    },
+    {
+      "caller": "drawing_relations",
+      "locations": [
+        "src/codist/drawing_relations.py:26"
+      ],
+      "target": "drawing_codes"
+    },
+    {
+      "caller": "evaluate",
+      "locations": [
+        "src/codist/evaluate.py:33"
+      ],
+      "target": "drawing_codes"
+    },
+    {
+      "caller": "milestones",
+      "locations": [
+        "src/codist/milestones.py:104"
+      ],
+      "target": "drawing_codes"
+    },
+    {
+      "caller": "ownership",
+      "locations": [
+        "src/codist/ownership.py:34"
+      ],
+      "target": "drawing_codes"
+    },
+    {
+      "caller": "review_schema",
+      "locations": [
+        "src/codist/review_schema.py:43"
+      ],
+      "target": "drawing_codes"
+    },
+    {
+      "caller": "scope_drift",
+      "locations": [
+        "src/codist/scope_drift.py:22"
+      ],
+      "target": "drawing_codes"
+    },
+    {
+      "caller": "drawing_audit",
+      "locations": [
+        "src/codist/drawing_audit.py:37"
+      ],
+      "target": "drawing_prd"
+    },
+    {
+      "caller": "evaluate",
+      "locations": [
+        "src/codist/evaluate.py:35"
+      ],
+      "target": "drawing_prd"
+    },
+    {
+      "caller": "checklist",
+      "locations": [
+        "src/codist/checklist.py:31"
+      ],
+      "target": "drawing_schema"
+    },
+    {
+      "caller": "drawing_arch",
+      "locations": [
+        "src/codist/drawing_arch.py:10"
+      ],
+      "target": "drawing_schema"
+    },
+    {
+      "caller": "drawing_artifact",
+      "locations": [
+        "src/codist/drawing_artifact.py:30"
+      ],
+      "target": "drawing_schema"
+    },
+    {
+      "caller": "drawing_audit",
+      "locations": [
+        "src/codist/drawing_audit.py:44"
+      ],
+      "target": "drawing_schema"
+    },
+    {
+      "caller": "drawing_checks",
+      "locations": [
+        "src/codist/drawing_checks.py:47"
+      ],
+      "target": "drawing_schema"
+    },
+    {
+      "caller": "drawing_graph",
+      "locations": [
+        "src/codist/drawing_graph.py:11"
+      ],
+      "target": "drawing_schema"
+    },
+    {
+      "caller": "drawing_inputs",
+      "locations": [
+        "src/codist/drawing_inputs.py:12"
+      ],
+      "target": "drawing_schema"
+    },
+    {
+      "caller": "drawing_registry",
+      "locations": [
+        "src/codist/drawing_registry.py:15"
+      ],
+      "target": "drawing_schema"
+    },
+    {
+      "caller": "drawing_relations",
+      "locations": [
+        "src/codist/drawing_relations.py:29"
+      ],
+      "target": "drawing_schema"
+    },
+    {
+      "caller": "drawing_selfproof",
+      "locations": [
+        "src/codist/drawing_selfproof.py:28"
+      ],
+      "target": "drawing_schema"
+    },
+    {
+      "caller": "drawing_task",
+      "locations": [
+        "src/codist/drawing_task.py:27"
+      ],
+      "target": "drawing_schema"
+    },
+    {
+      "caller": "dry_run",
+      "locations": [
+        "src/codist/dry_run.py:16"
+      ],
+      "target": "drawing_schema"
+    },
+    {
+      "caller": "evaluate",
+      "locations": [
+        "src/codist/evaluate.py:36"
+      ],
+      "target": "drawing_schema"
+    },
+    {
+      "caller": "impact",
+      "locations": [
+        "src/codist/impact.py:26"
+      ],
+      "target": "drawing_schema"
+    },
+    {
+      "caller": "next",
+      "locations": [
+        "src/codist/next.py:20"
+      ],
+      "target": "drawing_schema"
+    },
+    {
+      "caller": "review_placeholder",
+      "locations": [
+        "src/codist/review_placeholder.py:99"
+      ],
+      "target": "drawing_schema"
+    },
+    {
       "caller": "drawing_audit",
       "locations": [
         "src/codist/drawing_audit.py:87"
       ],
       "target": "prd_revision"
+    },
+    {
+      "caller": "arch_register",
+      "locations": [
+        "src/codist/arch_register.py:376"
+      ],
+      "target": "review_checks"
+    },
+    {
+      "caller": "dispatch",
+      "locations": [
+        "src/codist/dispatch.py:508"
+      ],
+      "target": "review_checks"
+    },
+    {
+      "caller": "prd_registration",
+      "locations": [
+        "src/codist/prd_registration.py:330"
+      ],
+      "target": "review_checks"
+    },
+    {
+      "caller": "review",
+      "locations": [
+        "src/codist/review.py:1204"
+      ],
+      "target": "review_checks"
+    },
+    {
+      "caller": "review_record_gate",
+      "locations": [
+        "src/codist/review_record_gate.py:42"
+      ],
+      "target": "review_checks"
+    },
+    {
+      "caller": "submit",
+      "locations": [
+        "src/codist/submit.py:11"
+      ],
+      "target": "review_checks"
     }
   ],
   "three_defenses": {
@@ -687,6 +1055,13 @@
         "verdict": "no_break"
       },
       {
+        "evidence": "drawings/DRW-0008.md",
+        "kind": "drawing",
+        "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
+        "target": "DRW-0008",
+        "verdict": "no_break"
+      },
+      {
         "evidence": "drawings/DRW-0016.md",
         "kind": "drawing",
         "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
@@ -694,17 +1069,59 @@
         "verdict": "no_break"
       },
       {
+        "evidence": "drawings/DRW-0019.md",
+        "kind": "drawing",
+        "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
+        "target": "DRW-0019",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0001.md",
+        "kind": "task",
+        "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
+        "target": "DRW-0001/T06",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
+        "target": "DRW-0015/T02",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
+        "target": "DRW-0015/T03",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
+        "target": "DRW-0015/T05",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
+        "target": "DRW-0015/T06",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
+        "target": "DRW-0015/T07",
+        "verdict": "no_break"
+      },
+      {
         "evidence": "src/codist/__main__.py",
         "kind": "module",
         "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
         "target": "__main__",
-        "verdict": "no_break"
-      },
-      {
-        "evidence": "drawings/DRW-0022.md",
-        "kind": "module",
-        "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
-        "target": "alignment",
         "verdict": "no_break"
       },
       {
@@ -733,20 +1150,6 @@
         "kind": "module",
         "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
         "target": "arch_drivers",
-        "verdict": "no_break"
-      },
-      {
-        "evidence": "src/codist/arch_evidence.py",
-        "kind": "module",
-        "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
-        "target": "arch_evidence",
-        "verdict": "no_break"
-      },
-      {
-        "evidence": "src/codist/arch_impact.py",
-        "kind": "module",
-        "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
-        "target": "arch_impact",
         "verdict": "no_break"
       },
       {
@@ -855,27 +1258,6 @@
         "verdict": "no_break"
       },
       {
-        "evidence": "src/codist/impact_cone.py",
-        "kind": "module",
-        "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
-        "target": "impact_cone",
-        "verdict": "no_break"
-      },
-      {
-        "evidence": "src/codist/impact_cone_inputs.py",
-        "kind": "module",
-        "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
-        "target": "impact_cone_inputs",
-        "verdict": "no_break"
-      },
-      {
-        "evidence": "src/codist/impact_points.py",
-        "kind": "module",
-        "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
-        "target": "impact_points",
-        "verdict": "no_break"
-      },
-      {
         "evidence": "src/codist/impact_prd.py",
         "kind": "module",
         "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
@@ -908,13 +1290,6 @@
         "kind": "module",
         "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
         "target": "review_record_gate",
-        "verdict": "no_break"
-      },
-      {
-        "evidence": "src/codist/slice_digest.py",
-        "kind": "module",
-        "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
-        "target": "slice_digest",
         "verdict": "no_break"
       }
     ],

@@ -37,7 +37,10 @@ from codist import (
     review_store,
 )
 from codist.canonical import canonical_bytes, prd_hash, sha256_hex
+from codist.drawing_schema import drawing_hash
 from codist.ledger_store import Ledger
+from tests import design_chain_support
+from tests.drawing_support import drawing_markdown
 from tests.support import ROOT, sample_block, sample_markdown
 
 FIXTURES = ROOT / "tests" / "fixtures" / "review"
@@ -770,10 +773,11 @@ def _seed_registries(
     if prd_revisions:
         entries = []
         for revision in prd_revisions:
-            machine = {
-                "prd_id": "PRD-0001", "revision": revision, "title": "夹具 PRD",
-                "requirements": [], "acceptance": [],
-            }
+            machine = design_chain_support.prd_block(tuple(_SCOPE["req_refs"]))
+            machine["revision"] = revision
+            for requirement, acceptance, ac_id in zip(machine["requirements"], machine["acceptance"], _SCOPE["ac_refs"], strict=True):
+                requirement["acceptance"] = [ac_id]
+                acceptance["ac_id"] = ac_id
             content = prd_hash(machine)
             wrapper = {
                 "schema": "codist/prd-artifact@1",
@@ -800,13 +804,9 @@ def _seed_registries(
     if arch_revisions:
         rows = []
         for revision in arch_revisions:
-            block = {
-                "schema": "codist/arch@3",
-                "arch_id": "ARCH-0001",
-                "revision": revision,
-                "title": "夹具 ARCH",
-                "prd": {"id": "PRD-0001", "rev": 1, "hash": prd_hash_value},
-            }
+            block = design_chain_support.arch_block(
+                revision=revision, prd={"id": "PRD-0001", "rev": 1, "hash": prd_hash_value},
+            )
             body = json.dumps(block, ensure_ascii=False, indent=2)
             content = arch_schema.content_digest(block)
             binding = _write_artifact(
@@ -831,7 +831,9 @@ def _seed_registries(
                 "revision": revision,
                 "drawing_hash": _HEX,
                 "prd": {"id": "PRD-0001", "rev": 1, "hash": prd_hash_value},
-                "architecture": {},
+                "architecture": {"entrypoints": []},
+                "tasks": [{"task_id": "T01", "depends_on": [],
+                           "traces": {"req_refs": _SCOPE["req_refs"], "ac_refs": _SCOPE["ac_refs"]}}],
             }
             if arch_revisions:
                 # 真实图纸产物的 architecture.arch 是 {arch_id,revision,hash}。
@@ -839,14 +841,21 @@ def _seed_registries(
                     "arch_id": "ARCH-0001", "revision": 1,
                     "hash": bindings["arch:1"]["content"],
                 }
+                document["architecture"]["modules"] = [{"id": "core_rule", "component": "core", "layer": "domain"}]
+                machine = {key: value for key, value in document.items() if key != "drawing_hash"}
+                machine["schema"] = "codist/drawing@7"
+                document["drawing_hash"] = drawing_hash(machine)
+                _write_artifact(root, f"drawings/archive/{drawing_id}.rev{revision}.md",
+                                drawing_markdown(machine).encode("utf-8"))
             binding = _write_artifact(
                 root, f"drawings/{drawing_id}.rev{revision}.json",
                 (json.dumps(document, ensure_ascii=False, indent=2) + "\n").encode("utf-8"),
             )
+            binding["content"] = document["drawing_hash"]
             bindings[f"drawing:{revision}"] = binding
             entries.append({
                 "drawing_id": drawing_id, "revision": revision,
-                "drawing_hash": _HEX,
+                "drawing_hash": document["drawing_hash"],
             })
         _write_json(root / "drawings" / "REGISTRY.json", {
             "schema": "codist/drawing-registry@1", "entries": entries,
@@ -1336,7 +1345,7 @@ def _input_root(directory: str) -> tuple[Path, dict[str, dict[str, str]], dict[s
     current = (root / "drawings" / "DRW-0001.rev1.json").read_bytes()
     _ledger_event(root, "drawing.validated", {
         "drawing_id": "DRW-0001", "revision": 1,
-        "drawing_hash": _HEX, "json_hash": _sha(current),
+        "drawing_hash": bindings["drawing:1"]["content"], "json_hash": _sha(current),
         "prd": {"id": "PRD-0001", "rev": 1,
                 "hash": bindings["prd:1"]["content"]},
         "task_ids": ["T01"], "milestone": "M1",
@@ -1432,7 +1441,7 @@ class ReviewInput(unittest.TestCase):
             review_store.registered_content_hash(
                 self.root, "drawing", "DRW-0001", 1,
             ),
-            _HEX,
+            self.bindings["drawing:1"]["content"],
         )
         tampered = json.loads(original.decode("utf-8"))
         tampered["architecture"] = {"note": "改了内容但保留 drawing_hash"}

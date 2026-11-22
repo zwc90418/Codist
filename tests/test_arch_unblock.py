@@ -48,8 +48,10 @@ class ChannelTest(unittest.TestCase):
         self.assertFalse(states["④"]["available"])
 
     def test_channel_one_new_prd_and_new_arch(self) -> None:
-        support.append_prd(self.root, 20, digest="b" * 64)
-        support.append_arch(self.root, support.arch_block(revision=5))
+        history = support.write_prd_history(self.root, revisions=(19, 20), different_at=20)
+        support.append_arch(self.root, support.arch_block(
+            revision=5, prd={"id": "PRD-0001", "rev": 20, "hash": support.prd_hash(history)},
+        ))
         support.write_impact(self.root, level="none", prd_rev=20, arch_rev=5)
         states = self.channels(held={"prd_rev": 19, "arch_rev": 4})
         self.assertTrue(states["①"]["available"], states)
@@ -78,11 +80,11 @@ class ChannelTest(unittest.TestCase):
     def test_channel_two_rejects_a_fake_body(self) -> None:
         """正文的 revision 与注册 hash 对不上：伪回滚不能解除 hold。"""
         support.write_prd_history(self.root, revisions=(19, 20))
+        support.write_impact(self.root, level="none", prd_rev=20, arch_rev=4, revert_of=19)
         artifact = self.root / "prd" / "PRD-0001.rev19.json"
         data = json.loads(artifact.read_text(encoding="utf-8"))
         data["machine"]["revision"] = 999          # 正文自报的 revision 被改
         artifact.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-        support.write_impact(self.root, level="none", prd_rev=20, arch_rev=4, revert_of=19)
         self.assertFalse(self.channels()["②"]["available"])
 
     def test_channel_two_requires_the_record_to_bind_the_latest_prd(self) -> None:
@@ -104,7 +106,7 @@ class ChannelTest(unittest.TestCase):
                       support.codes(state.get("problems") or []))
 
     def test_channel_three_reversion_of_prd_only(self) -> None:
-        support.append_prd(self.root, 20, digest="b" * 64)
+        support.write_prd_history(self.root, revisions=(19, 20), different_at=20)
         support.write_impact(self.root, level="minor", prd_rev=20, arch_rev=4,
                              affected={"milestones": ["M4"], "modules": ["arch_impact"]})
         states = self.channels(held={"prd_rev": 19, "arch_rev": 4})

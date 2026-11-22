@@ -333,7 +333,7 @@ class ArchStaleTutorialTest(unittest.TestCase):
         source = (ROOT / "src" / "codist" / "drawing_arch_pin.py").read_text(
             encoding="utf-8"
         )
-        self.assertIn("_same_content", source)
+        self.assertIn("slice_digest.verify_upstream_pin", source)
         self.assertIn("E_ARCH_STALE", DRAWING_CODES)
 
 

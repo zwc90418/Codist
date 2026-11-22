@@ -101,7 +101,7 @@ class OwnerHandoverTest(unittest.TestCase):
                 # 同号任务不串图：承接方读的是 (承接图, 承接任务) 对。
                 self.assertEqual(
                     HANDOVER[module],
-                    {"drawing": ("DRW-0016", "T04"),
+                    {"drawing": ("DRW-0022", "T04"),
                      "prd": ("DRW-0016", "T02"),
                      "ledger_core": ("DRW-0021", "T06")}.get(module, ("DRW-0002", task)),
                 )

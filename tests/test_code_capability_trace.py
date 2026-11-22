@@ -42,7 +42,7 @@ FIXTURES = ROOT / "tests" / "fixtures" / "capability-trace"
 #: 冻结快照：任何条目的增删改（含 claimed_by/owner/due）都必须同时改这个常量。
 #: 这样“新增能力 + 同步追加基线”不可能悄悄通过，至少会在测试 diff 里留下第二处修改。
 #: M7B T1 新增 E_DEBT_DUE_BINDS_REV / E_LEGACY_TASK_MODIFIED / W_ARCH_PLANNED_MATERIALIZED。
-FROZEN_BASELINE_DIGEST = "86038fef659e58d1330048fd914488f378e2153bf3b64771e0803d797153ad61"
+FROZEN_BASELINE_DIGEST = "f1d2e966b06bcc682527b9a92439c48b569b843a080928a0da1902b46ef6beb5"
 
 
 def _json(path: Path) -> dict:

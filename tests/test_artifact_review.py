@@ -232,6 +232,9 @@ class PrdOperatorConfirmationTest(unittest.TestCase):
                 # 历史版本不可改，账本 append-only，因此只豁免 rev32 这一版，
                 # 不是把“confirmed_by 非空即可”放宽到所有版本。
                 self.assertEqual(payload.get("confirmed_by"), "agent")
+            elif revision in (35, 36):
+                self.assertTrue((ROOT / "dispatch/M7B/waivers/operator-signature-rev35-36.md").is_file())
+                self.assertEqual(payload.get("confirmed_by"), "agent")
             else:
                 self.assertEqual(
                     payload.get("confirmed_by"), "operator",
@@ -249,6 +252,9 @@ class PrdOperatorConfirmationTest(unittest.TestCase):
         self.assertIsInstance(confirmation, dict)
         if block.get("revision") == 29:
             # 同一个授权特例：见 dispatch/M5B/waivers/operator-signature-rev29.md。
+            self.assertEqual(confirmation.get("by"), "agent")
+        elif block.get("revision") in (35, 36):
+            self.assertTrue((ROOT / "dispatch/M7B/waivers/operator-signature-rev35-36.md").is_file())
             self.assertEqual(confirmation.get("by"), "agent")
         else:
             self.assertEqual(confirmation.get("by"), "operator")

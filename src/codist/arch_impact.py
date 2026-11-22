@@ -14,12 +14,23 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
-from . import arch_snapshot
+from . import arch_snapshot, impact_cone
 from .arch_schema import content_digest, parse as parse_arch
 from .canonical import content_hash
 from .drawing_parse import parse_document as parse_drawing
+from .impact_points import (
+    POINTS as POINTS,
+    channel_available as _channel_available,
+    cone_block_findings as _cone_block_findings,
+    gate_of as _gate_of,
+    grant_allows as grant_allows,
+    milestone_context as _milestone_context,
+    point_hold as _point_hold,
+)
 
 SCHEMA = "codist/impact@1"
+SCHEMA_V2 = impact_cone.SCHEMA_V2
+READABLE_SCHEMAS = frozenset({SCHEMA, SCHEMA_V2})
 GRANT_SCHEMA = "codist/impact-grant@1"
 DEBT_SCHEMA = "codist/reverify-debt@1"
 DIR = Path("arch") / "impacts"
@@ -31,6 +42,7 @@ RECORD_KEYS = frozenset(
     {"schema", "pair", "level", "affected", "evidence", "rationale", "decided_by",
      "capability_ref", "at", "revision", "bootstrap", "revert_of"}
 )
+V2_RECORD_KEYS = RECORD_KEYS | frozenset({"cone", "three_defenses", "source_callers_hint"})
 PAIR_KEYS = frozenset({"prd_id", "prd_rev", "arch_id", "arch_rev"})
 EVIDENCE_KEYS = frozenset({"diff_sha256", "summary", "diff", "verified_content"})
 GRANT_KEYS = frozenset(
@@ -39,7 +51,6 @@ GRANT_KEYS = frozenset(
 )
 GRANT_SCOPE_KEYS = frozenset({"drawings", "milestones"})
 DEBT_ITEM_KEYS = frozenset({"drawing_id", "revision", "owner", "due", "reason"})
-POINTS = ("milestone_confirm", "drawing_register", "dispatch_request", "milestone_close")
 #: 自举对：``bootstrap: true`` 只对这一对生效（防止它变成通用豁免）。
 BOOTSTRAP_PAIR = {"prd_id": "PRD-0001", "prd_rev": 19,
                   "arch_id": "ARCH-0001", "arch_rev": 4}
@@ -153,20 +164,55 @@ def load_records_with_problems(
             ))
             continue
         schema = data.get("schema")
-        if schema == SCHEMA:
+        if schema in READABLE_SCHEMAS:
             records.append(data)
         elif schema in allowed_others:
             continue
         else:
             problems.append(finding(
                 "E_IMPACT_SHAPE", "/",
-                f"{path.name} 的 schema={schema!r} 不是 {SCHEMA}："
+                f"{path.name} 的 schema={schema!r} 不是 {SCHEMA} 或 {SCHEMA_V2}："
                 "不认识的记录不能静默丢弃（会让旧记录重新生效），按 major 处理",
             ))
     return records, problems
 
 
+def load_impact_v2(
+    root: str | Path, value: Mapping[str, Any]
+) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
+    """读取指定对的最新 ``codist/impact@2`` 记录（历史 ``@1`` 不得冒充 ``@2``）。"""
+    record, findings = latest_record(root, value)
+    _, load_problems = load_records_with_problems(root)
+    findings = findings + load_problems
+    if record is None:
+        return None, findings + [finding("E_IMPACT_MISSING", "/level", f"{pair_key(value)} 缺少 {SCHEMA_V2} 影响面记录")]
+    if record.get("schema") != SCHEMA_V2:
+        return record, findings + [finding("E_IMPACT_SHAPE", "/schema", f"{pair_key(value)} 为只读 {record.get('schema')}，必须升级为 {SCHEMA_V2}")]
+    return record, findings
+
+
+def write_impact_v2(root: str | Path, record: Mapping[str, Any]) -> Path:
+    """只允许写入 ``codist/impact@2``；``codist/impact@1`` 仅只读兼容，不得新建。"""
+    if record.get("schema") != SCHEMA_V2:
+        raise ValueError(f"{SCHEMA} 仅只读兼容，不得新建；必须使用 {SCHEMA_V2}")
+    return impact_cone.write_record(root, record)
+
+
 def write_record(root: str | Path, record: Mapping[str, Any]) -> Path:
+    if record.get("schema") == SCHEMA_V2:
+        return impact_cone.write_record(root, record)
+    if record.get("schema") != SCHEMA_V2 and (Path(root) / "ledger").is_dir():
+        from .ledger_store import Ledger as _Ledger
+        try:
+            events = list(_Ledger(root).verified_events())
+        except Exception as exc:  # noqa: BLE001 - 账本不可读时 fail-closed 禁止写 @1
+            raise ValueError(f"账本不可读，禁止新建 {SCHEMA}：{exc}") from exc
+        rec_pair = record.get("pair") if isinstance(record.get("pair"), Mapping) else {}
+        if events and impact_cone.pair_requires_v2(root, events, rec_pair):
+            raise ValueError(
+                f"{pair_key(rec_pair)} 存在修改/删除的 REQ/AC，禁止新建 {SCHEMA}；"
+                f"请用 python -m codist.impact_cone record 生成 {SCHEMA_V2}"
+            )
     target = record_path(root, record["pair"], int(record.get("revision", 1)))
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_name(f".{target.name}.tmp-{os.getpid()}")
@@ -229,20 +275,29 @@ def latest_record(
 # --------------------------------------------------------------------------- #
 
 def validate_record(
-    record: Any, *, value: Mapping[str, Any] | None = None
+    record: Any, *, value: Mapping[str, Any] | None = None, writable: bool = False
 ) -> list[dict[str, str]]:
-    """``impact@1`` 的形状（不读盘、不比对 diff）。"""
+    """``impact@1``（只读历史）与 ``impact@2`` 的形状（不读盘、不比对 diff）。"""
     findings: list[dict[str, str]] = []
     if not isinstance(record, dict):
         return [finding("E_IMPACT_SHAPE", "/", "影响面记录必须是 JSON 对象")]
-    missing = sorted({"schema", "pair", "level", "affected", "evidence", "rationale",
-                      "decided_by", "at", "revision"} - set(record))
-    extra = sorted(set(record) - RECORD_KEYS)
+    schema = record.get("schema")
+    is_v2 = schema == SCHEMA_V2
+    required = {"schema", "pair", "level", "affected", "evidence", "rationale",
+                "decided_by", "at", "revision"} | ({"cone", "three_defenses"} if is_v2 else set())
+    allowed = V2_RECORD_KEYS if is_v2 else RECORD_KEYS
+    missing = sorted(required - set(record))
+    extra = sorted(set(record) - allowed)
     if missing or extra:
         findings.append(finding("E_IMPACT_SHAPE", "/",
                                 f"记录字段不匹配：缺 {missing}，多 {extra}"))
-    if record.get("schema") != SCHEMA:
-        findings.append(finding("E_IMPACT_SHAPE", "/schema", f"schema 必须是 {SCHEMA}"))
+    if writable and schema != SCHEMA_V2:
+        findings.append(finding("E_IMPACT_SHAPE", "/schema",
+                                f"新建影响面记录 schema 必须是 {SCHEMA_V2}（{SCHEMA} 仅只读兼容，不得新建）"))
+    elif not writable and schema not in READABLE_SCHEMAS:
+        findings.append(finding("E_IMPACT_SHAPE", "/schema", f"schema 必须是 {SCHEMA} 或 {SCHEMA_V2}"))
+    if is_v2:
+        findings.extend(impact_cone.validate_v2_fields(record))
     record_pair = record.get("pair")
     if not isinstance(record_pair, dict) or set(record_pair) != PAIR_KEYS:
         findings.append(finding("E_IMPACT_SHAPE", "/pair", f"pair 必须恰好是 {sorted(PAIR_KEYS)}"))
@@ -398,62 +453,7 @@ def diff_blocks(
     drawings: Mapping[str, Iterable[str]] | None = None,
 ) -> dict[str, Any]:
     """两版 ARCH 的确定性 diff：组件/模块/换层/段落级变化 + 受影响图。"""
-    base_modules, head_modules = _module_index(base_block), _module_index(head_block)
-    base_components, head_components = _component_ids(base_block), _component_ids(head_block)
-    added = sorted(set(head_modules) - set(base_modules))
-    removed = sorted(set(base_modules) - set(head_modules))
-    relayered = sorted(
-        (
-            {
-                "id": module,
-                "from": {
-                    "component": base_modules[module]["component"],
-                    "layer": base_modules[module]["layer"],
-                },
-                "to": {
-                    "component": head_modules[module]["component"],
-                    "layer": head_modules[module]["layer"],
-                },
-            }
-            for module in set(base_modules) & set(head_modules)
-            if base_modules[module]["layer"] != head_modules[module]["layer"]
-            or base_modules[module]["component"] != head_modules[module]["component"]
-        ),
-        key=lambda item: item["id"],
-    )
-    touched = set(removed) | {item["id"] for item in relayered}
-    affected_drawings = sorted(
-        drawing_id
-        for drawing_id, modules in (drawings or {}).items()
-        if touched & set(modules)
-    )
-    flags: list[str] = []
-    for name in ("layers", "technology", "build_buy", "drivers"):
-        if base_block.get(name) != head_block.get(name):
-            flags.append(name)
-    if base_components != head_components:
-        flags.append("components")
-    if added or removed or relayered:
-        flags.append("modules")
-    return {
-        "base": {
-            "arch_id": base_block.get("arch_id"),
-            "revision": base_block.get("revision"),
-            "hash": content_digest(dict(base_block)),
-        },
-        "head": {
-            "arch_id": head_block.get("arch_id"),
-            "revision": head_block.get("revision"),
-            "hash": content_digest(dict(head_block)),
-        },
-        "components": {
-            "added": sorted(head_components - base_components),
-            "removed": sorted(base_components - head_components),
-        },
-        "modules": {"added": added, "removed": removed, "relayered": relayered},
-        "drawings": {"affected": affected_drawings},
-        "flags": sorted(flags),
-    }
+    return impact_cone.diff_blocks(base_block, head_block, drawings=drawings)
 
 
 def diff_digest(diff: Mapping[str, Any]) -> str:
@@ -538,37 +538,14 @@ def compute_diff(
     root: str | Path, *, arch_id: str, from_rev: int, to_rev: int,
     events: Iterable[Mapping[str, Any]] | None = None,
     candidate: dict[str, Any] | None = None,
+    drawings: Mapping[str, Iterable[str]] | None = None,
 ) -> tuple[dict[str, Any] | None, bool]:
-    """按内容重算 diff；任一侧内容拿不到 / 与账本 hash 对不上时返回 ``(None, False)``。
-
-    给了 ``events`` 就核对「正文的内容 hash == 该 revision 的 ``arch_hash``」：没有事件引用
-    的历史正文（例如物化的 rev3 快照）被改过时，diff 不能"自洽地"重新算出来。
-    """
-    base_text = arch_snapshot.body_for(root, arch_id, from_rev)
-    if base_text is None:
-        return None, False
-    base_block, base_findings = parse_arch(base_text)
-    if candidate is None:
-        head_text = arch_snapshot.body_for(root, arch_id, to_rev)
-        if head_text is None:
-            return None, False
-        head_block, head_findings = parse_arch(head_text)
-    else:
-        head_block, head_findings = candidate, []
-    if base_block is None or base_findings or head_block is None or head_findings:
-        return None, False
-    if events is not None:
-        registered = registered_arch(events, arch_id)
-        pinned = [(from_rev, base_block)]
-        if candidate is None:
-            pinned.append((to_rev, head_block))
-        for revision, block in pinned:
-            payload = registered.get(revision)
-            if payload is None:
-                return None, False
-            if content_digest(dict(block)) != payload.get("arch_hash"):
-                return None, False
-    return diff_blocks(base_block, head_block, drawings=drawings_index(root)), True
+    """按内容重算 diff；任一侧内容拿不到 / 与账本 hash 对不上时返回 ``(None, False)``。"""
+    drw = drawings if drawings is not None else drawings_index(root)
+    return impact_cone.compute_diff(
+        root, arch_id=arch_id, from_rev=from_rev, to_rev=to_rev,
+        events=events, candidate=candidate, drawings=drw,
+    )
 
 
 def verify_content(
@@ -576,40 +553,10 @@ def verify_content(
     events: Iterable[Mapping[str, Any]] | None = None,
     *, candidate: dict[str, Any] | None = None,
 ) -> list[dict[str, str]]:
-    """记录里的 diff 必须等于按内容重算的值；**拿不到内容就拒**（不猜）。
-
-    前版 revision 以**账本注册历史**为准（``events`` 给了就看事件），不是目录里有什么：
-    否则"删掉 rev3 的快照"就等于"rev4 是首版"，空 diff 就能冒充无影响。
-    """
-    record_pair = record.get("pair") if isinstance(record.get("pair"), dict) else {}
-    evidence = record.get("evidence") if isinstance(record.get("evidence"), dict) else {}
-    diff = evidence.get("diff") if isinstance(evidence.get("diff"), dict) else None
-    arch_id, arch_rev = record_pair.get("arch_id"), record_pair.get("arch_rev")
-    if diff is None or not isinstance(arch_id, str) or not _is_int(arch_rev):
-        return []
-    previous = (
-        _previous_registered(events, arch_id, arch_rev)
-        if events is not None
-        else _previous_revision(root, arch_id, arch_rev)
+    """记录里的 diff 必须等于按内容重算的值；**拿不到内容就拒**（不猜）。"""
+    return impact_cone.verify_content(
+        root, record, events, candidate=candidate, drawings_loader=drawings_index,
     )
-    if previous is None:
-        return []
-    recomputed, available = compute_diff(
-        root, arch_id=arch_id, from_rev=previous, to_rev=arch_rev, events=events,
-        candidate=candidate,
-    )
-    if not available or recomputed is None:
-        return [finding(
-            "E_IMPACT_EVIDENCE", "/evidence/diff",
-            f"拿不到（或核不过）{arch_id} rev{previous}/rev{arch_rev} 的正文，"
-            "diff 无法按内容复核：按不合规处理（先补快照再判定）",
-        )]
-    if recomputed != diff:
-        return [finding(
-            "E_IMPACT_EVIDENCE", "/evidence/diff",
-            "记录里的 diff 与按内容重算的结果不一致：候选集必须由确定性 diff 得到",
-        )]
-    return []
 
 
 def check_rollback_record(
@@ -874,31 +821,43 @@ def level_state(
     value: Mapping[str, Any],
 ) -> dict[str, Any]:
     """当前对的等级：无有效记录 → ``major``（fail-closed）；自举对不参与阻塞。"""
+    ev_list = list(events or ()) if events is not None else None
+    need_v2 = bool(ev_list) and impact_cone.pair_requires_v2(root, ev_list, value)
     record, findings = latest_record(root, value)
     _records, load_problems = load_records_with_problems(root)
     findings = findings + load_problems
     if record is None:
         return {
             "level": "major", "record": None, "path": None, "bootstrap": False,
-            "missing": True,
+            "missing": True, "v2_required": need_v2, "v2_blocked": need_v2,
             "findings": findings + [finding(
                 "E_IMPACT_MISSING", "/level",
                 f"{pair_key(value)} 没有影响面记录：按 major 处理（fail-closed）",
             )],
         }
     shape = validate_record(record, value=value) + findings
+    if need_v2 and record.get("schema") != SCHEMA_V2:
+        shape.append(finding(
+            "E_IMPACT_SHAPE", "/schema",
+            f"{pair_key(value)} 存在修改/删除的 REQ/AC，必须落合规 {SCHEMA_V2} 记录（不得使用 {record.get('schema')}）",
+        ))
     content = [] if shape else (
         validate_against_record(record)
-        + verify_content(root, record, events)
-        + verify_revert(root, record, events)
+        + verify_content(root, record, ev_list)
+        + verify_revert(root, record, ev_list)
+        + (impact_cone.verify_record(root, record, events=ev_list)
+           if record.get("schema") == SCHEMA_V2 else [])
     )
     problems = shape + content
+    degraded = record.get("schema") == SCHEMA_V2 and (record.get("cone") or {}).get("status") != "complete"
     return {
-        "level": "major" if problems else record.get("level"),
+        "level": "major" if (problems or degraded) else record.get("level"),
         "record": record,
         "path": record_path(root, value, int(record.get("revision", 1))).as_posix(),
         "bootstrap": bool(record.get("bootstrap")) and not problems,
         "missing": False,
+        "v2_required": need_v2,
+        "v2_blocked": bool(need_v2 and (record.get("schema") != SCHEMA_V2 or problems)),
         "problems": problems,
         "findings": problems,
     }
@@ -1034,61 +993,6 @@ def active_grants(
             continue
         active.append(grant)
     return active, findings
-
-
-def _milestone_context(
-    milestone: str | None, milestones: Iterable[str] | None
-) -> list[str]:
-    """本次判定的里程碑上下文：一个 ``milestone`` 加一组 ``milestones``，排序去重。
-
-    ``milestone_confirm`` 确认的是整份 plan，一次覆盖 plan 里声明的所有里程碑，
-    所以点位需要能传一组 id；收口/派工仍然传单个 ``milestone``。
-    """
-    wanted: set[str] = set()
-    if milestone is not None:
-        wanted.add(milestone)
-    for item in milestones or ():
-        if item is not None:
-            wanted.add(item)
-    return sorted(wanted)
-
-
-def grant_allows(
-    grants: Iterable[Mapping[str, Any]],
-    *,
-    task: str | None = None,
-    drawing_id: str | None = None,
-    milestone: str | None = None,
-    milestones: Iterable[str] | None = None,
-) -> dict[str, Any] | None:
-    """授权只放行它点名的那一项，不清除全局 hold。
-
-    给了 ``task`` 就**只认这一个任务**：同一张图里的另一个任务（``DRW-0009/T02`` 之于
-    授权 ``DRW-0009/T01``）不算命中，否则"独立任务授权"会扩成整张图。没给 task 时
-    才退回图/里程碑范围（图纸注册、里程碑收口这两个点位拿不到任务号）。
-
-    ``milestones`` 是里程碑上下文（``milestone_confirm`` 一次覆盖整份 plan）：
-    ``scope.milestones`` 与它**相交**才算命中，交集为空、过期、形状不合法都不算。
-    """
-    wanted = _milestone_context(milestone, milestones)
-    wanted_set = set(wanted)
-    for grant in grants:
-        scope = grant.get("scope") if isinstance(grant.get("scope"), dict) else {}
-        scoped_drawings = scope.get("drawings") or []
-        scoped_milestones = scope.get("milestones") or []
-        if task is not None:
-            if grant.get("task") != task:
-                continue
-            if drawing_id is not None and scoped_drawings and drawing_id not in scoped_drawings:
-                continue
-            if wanted and scoped_milestones and not (wanted_set & set(scoped_milestones)):
-                continue
-            return grant
-        if drawing_id is not None and drawing_id in scoped_drawings:
-            return grant
-        if wanted and (wanted_set & set(scoped_milestones)):
-            return grant
-    return None
 
 
 def _grant_miss_reason(
@@ -1273,19 +1177,20 @@ def _channel_table(
         not problems and not missing and _is_int(revert)
         and not verify_revert(root, record, events)
     )
+    v2_blocked = bool(state.get("v2_blocked"))
     grants, grant_findings = active_grants(root, now)
     channels = [
         {"id": "①", "name": "相对上一对新 PRD + 新 ARCH 均注册且判定非 major",
-         "available": bool(newer_prd and newer_arch and level != "major" and not missing),
+         "available": bool(not v2_blocked and newer_prd and newer_arch and level != "major" and not missing),
          "detail": f"当前对 {pair_key(value)} 判定 {level}"},
         {"id": "②", "name": "PRD 回滚（新 revision + revert_of）",
-         "available": revert_ok,
+         "available": bool(not v2_blocked and revert_ok),
          "detail": f"revert_of={revert}（该 rev 的语义内容必须等于当前 PRD，且记录本身有效）"},
         {"id": "③", "name": "单边再升版（PRD 再升版或 ARCH 回滚）且判定非 major",
-         "available": bool(newer_prd != newer_arch and level != "major" and not missing),
+         "available": bool(not v2_blocked and newer_prd != newer_arch and level != "major" and not missing),
          "detail": f"PRD rev{value['prd_rev']} / ARCH rev{value['arch_rev']} 判定 {level}"},
         {"id": "④", "name": "operator 授权的独立任务",
-         "available": bool(grants),
+         "available": bool(not v2_blocked and grants),
          "detail": f"{len(grants)} 条未过期授权（只放行授权项，不清除全局 hold）"},
     ]
     return channels, grants, grant_findings
@@ -1332,128 +1237,6 @@ def evaluate_state(
     }
 
 
-def _channel_available(decision: Mapping[str, Any], *ids: str) -> bool:
-    return any(
-        item.get("available") for item in decision["channels"] if item.get("id") in ids
-    )
-
-
-def _point_hold(
-    decision: Mapping[str, Any],
-    point: str,
-    *,
-    modules: Iterable[str] | None = (),
-    drawing_id: str | None = None,
-    drawing_closed: bool = False,
-    milestone: str | None = None,
-    milestones: Iterable[str] | None = (),
-    task: str | None = None,
-) -> str | None:
-    """某个阻塞点是否被 hold；返回 ``None`` 表示放行，否则返回理由。
-
-    通道①②③④与各点的基础规则都在这里合并：``check_hold`` 只负责把它变成
-    finding，``channel_states`` 只负责展示同一份通道表。
-    """
-    state = decision["state"]
-    if state.get("bootstrap"):
-        return None
-    level = state["level"]
-    if level == "none":
-        return None
-    # ②/③ 是整对解除：四个点都放行。
-    if _channel_available(decision, "②", "③"):
-        return None
-    # ① 只解除里程碑确认：确认后受影响项仍由 close / 图纸门挡。
-    if point == "milestone_confirm" and _channel_available(decision, "①"):
-        return None
-    if grant_allows(
-        decision["grants"], task=task, drawing_id=drawing_id,
-        milestone=milestone, milestones=milestones,
-    ) is not None:
-        return None
-    record = state.get("record") if isinstance(state.get("record"), dict) else {}
-    affected = record.get("affected") if isinstance(record.get("affected"), dict) else {}
-    if level == "minor":
-        if point == "milestone_confirm":
-            # 确认里程碑是对新 (prd, arch) 对的合法响应，不再因受影响集合自锁。
-            return None
-        if point == "milestone_close":
-            if milestone is not None and milestone in (affected.get("milestones") or []):
-                return f"里程碑 {milestone} 受影响，先重新确认再收口"
-            return None
-        if point in ("drawing_register", "dispatch_request"):
-            if point == "dispatch_request" and drawing_id is None and (
-                affected.get("drawings") or affected.get("modules")
-            ):
-                return (
-                    "派工目标定位不到受影响集合（target 请写 DRW-xxxx 或 DRW-xxxx/Txx），"
-                    "无法证明它不受影响"
-                )
-            if modules is None and (
-                affected.get("drawings") or affected.get("modules")
-            ):
-                return (
-                    "读不到本图声明的模块集合（drawings/<id>.md 缺失或机器块不合法），"
-                    "无法证明它不受影响"
-                )
-            touched = sorted(set(modules or ()) & set(affected.get("modules") or []))
-            if drawing_id is not None and drawing_id in (affected.get("drawings") or []):
-                return f"图纸 {drawing_id} 受影响，必须升版重钉"
-            if touched:
-                return f"这些模块受影响：{touched}（本图引用了它们）"
-            return None
-        return None
-    # major：除已完工图纸外全挡。
-    if point in ("drawing_register", "dispatch_request") and drawing_closed:
-        return None
-    return "major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行"
-
-
-def _gate_of(
-    decision: Mapping[str, Any],
-    point: str,
-    allowed: bool,
-    *,
-    grant: Mapping[str, Any] | None,
-    drawing_closed: bool,
-    wanted: Iterable[str],
-) -> dict[str, Any] | None:
-    """「这一点是被什么放行的」：与 ``_point_hold`` 同一份判定，只负责贴标签。
-
-    ``kind=grant`` 时带上 ``grant_id`` / 授权来源（``capability_ref``）/ 到期，
-    并显式带上当时的 ``impact`` 等级——授权放行不等于「影响面为 none」。
-    """
-    state = decision["state"]
-    if state.get("bootstrap"):
-        return {"kind": "bootstrap"}
-    level = state["level"]
-    if level == "none":
-        return {"kind": "none", "impact": "none"}
-    if not allowed:
-        return None
-    for channel in ("②", "③"):
-        if _channel_available(decision, channel):
-            return {"kind": "channel", "channel": channel, "impact": level}
-    if point == "milestone_confirm" and _channel_available(decision, "①"):
-        return {"kind": "channel", "channel": "①", "impact": level}
-    if grant is not None:
-        scope = grant.get("scope") if isinstance(grant.get("scope"), dict) else {}
-        hit = sorted(set(wanted) & set(scope.get("milestones") or []))
-        return {
-            "kind": "grant",
-            "impact": level,
-            "grant_id": grant.get("grant_id"),
-            "task": grant.get("task"),
-            "owner": grant.get("owner"),
-            "source": grant.get("capability_ref"),
-            "expires_at": grant.get("expires_at"),
-            "milestones": hit,
-        }
-    if point in ("drawing_register", "dispatch_request") and drawing_closed:
-        return {"kind": "closed", "impact": level}
-    return {"kind": "impact", "impact": level}
-
-
 def point_verdict(
     root: str | Path,
     point: str,
@@ -1496,10 +1279,26 @@ def point_verdict(
                              "拿不到当前 (prd, arch) 对：影响面无法判定，按阻塞处理")],
             "gate": None, "grant": None, "level": None, "milestones": wanted,
         }
+    cone_blocks = _cone_block_findings(decision["state"], point)
+    if cone_blocks:
+        return {"hold": cone_blocks, "gate": None, "grant": None,
+                "level": decision["state"]["level"], "milestones": wanted}
+    if decision["state"].get("v2_blocked"):
+        first = (decision["state"].get("problems") or decision["state"].get("findings") or [{}])[0]
+        detail = first.get("message") or f"缺少合规 {SCHEMA_V2} 记录"
+        return {
+            "hold": [finding(
+                "E_IMPACT_HOLD", f"/{point}",
+                f"{pair_key(decision['pair'])} 存在修改/删除的 REQ/AC，必须先落合规 {SCHEMA_V2} 记录"
+                f"（通道与 grant 均不可放行）：{detail}",
+            )],
+            "gate": None, "grant": None,
+            "level": decision["state"]["level"], "milestones": wanted,
+        }
     why = _point_hold(
         decision, point, modules=modules, drawing_id=drawing_id,
         drawing_closed=drawing_closed, milestone=milestone, milestones=wanted,
-        task=task,
+        task=task, grant_lookup=grant_allows,
     )
     level = decision["state"]["level"]
     grant = None

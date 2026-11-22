@@ -20,7 +20,6 @@ from pathlib import Path
 
 from codist import review_checks
 from tests.test_m6_review import (
-    _HEX,
     _SCOPE,
     _input_report,
     _ledger_event,
@@ -44,19 +43,19 @@ def _confirmed_root(directory: str) -> tuple[Path, dict, dict]:
         "by": "supervisor",
         "at": "2026-11-16T20:00:00+08:00",
         "capability_ref": "operator@2026-11-15T23:40+08:00",
-        "drawing_hash": _HEX,
+        "drawing_hash": bindings["drawing:1"]["content"],
     }
     data = (json.dumps(document, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     target.write_bytes(data)
-    bindings["drawing:1"] = {
+    bindings["drawing:1"].update({
         "label": "drawings/DRW-0001.rev1.json",
         "sha256": _sha(data),
         "bytes_len": len(data),
         "path": "drawings/DRW-0001.rev1.json",
-    }
+    })
     _ledger_event(root, "drawing.validated", {
         "drawing_id": "DRW-0001", "revision": 1,
-        "drawing_hash": _HEX, "json_hash": _sha(data),
+        "drawing_hash": bindings["drawing:1"]["content"], "json_hash": _sha(data),
         "prd": {"id": "PRD-0001", "rev": 1,
                 "hash": bindings["prd:1"]["content"]},
         "task_ids": ["T01"], "milestone": "M1",

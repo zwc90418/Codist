@@ -7,12 +7,15 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from . import arch_schema, prd_registry
-from .arch_schema import finding
+from . import arch_schema, prd_registry, slice_digest
+from .arch_schema import finding, warning
+from .canonical import prd_hash
+from .ledger_store import Ledger, LedgerError
 
 
 ARTIFACT_PATHS = frozenset({"prd/registry.json", "arch/registry.json", "drawings/registry.json",
@@ -94,12 +97,99 @@ def check(block: dict[str, Any], root: str | Path = ".") -> list[dict[str, str]]
     return findings
 
 
+def _is_registered_arch(block: dict[str, Any], root: Path) -> bool:
+    """判断该 ARCH 的 ``(arch_id, revision, arch_hash)`` 是否已在账本注册。"""
+    arch_id, revision = block.get("arch_id"), block.get("revision")
+    if not isinstance(arch_id, str) or not isinstance(revision, int) or isinstance(revision, bool):
+        return False
+    try:
+        digest = arch_schema.content_digest(block)
+        events = Ledger(root).verified_events()
+    except (LedgerError, OSError, ValueError, RuntimeError, TypeError):
+        return False
+    return any(
+        isinstance(event, dict)
+        and event.get("type") == "arch.registered"
+        and isinstance(event.get("payload"), dict)
+        and event["payload"].get("arch_id") == arch_id
+        and event["payload"].get("revision") == revision
+        and event["payload"].get("arch_hash") == digest
+        for event in events
+    )
+
+
+def _read_prd_artifact(
+    root: Path, prd_id: str, revision: int, expected_hash: Any
+) -> dict[str, Any] | None:
+    """读取并核验已注册 PRD 快照；缺失、畸形或哈希不符返回 ``None``（fail-closed）。"""
+    if not isinstance(expected_hash, str) or not expected_hash:
+        return None
+    path = root / "prd" / f"{prd_id}.rev{revision}.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError):
+        return None
+    machine = data.get("machine") if isinstance(data, dict) else None
+    if (
+        not isinstance(machine, dict)
+        or data.get("prd_hash") != expected_hash
+        or prd_hash(machine) != expected_hash
+    ):
+        return None
+    return machine
+
+
 def check_prd_pin(block: dict[str, Any], root: str | Path = ".") -> list[dict[str, str]]:
-    """``@2`` 的 prd pin：registry 条目存在、hash 相等、是最新 rev。"""
+    """``@2/@3/@4`` 的 prd pin：未注册候选必须钉最新；已注册 ARCH 走切片等价判定。"""
     if block.get("schema") not in arch_schema.DECLARED_SCHEMAS:
         return []
+    base_root = Path(root)
     try:
-        entries = prd_registry.load_registry(root)
+        entries = prd_registry.load_registry(base_root)
     except (OSError, UnicodeDecodeError, RuntimeError) as exc:
         return [finding("E_ARCH_PRD_REGISTRY", "/prd", f"读不了 prd/REGISTRY.json：{exc}")]
-    return arch_schema.check_prd(block, entries)
+    findings = arch_schema.check_prd(block, entries)
+    codes = {item.get("code") for item in findings}
+    if codes & {"E_ARCH_PRD_UNKNOWN", "E_ARCH_PRD_HASH"}:
+        return findings
+    prd = block.get("prd")
+    if not isinstance(prd, dict) or arch_schema.check_prd_shape(block):
+        return findings
+    prd_id, pinned_rev, pinned_hash = prd["id"], prd["rev"], prd["hash"]
+    pinned_snap = base_root / "prd" / f"{prd_id}.rev{pinned_rev}.json"
+    pinned_machine = _read_prd_artifact(base_root, prd_id, pinned_rev, pinned_hash)
+    if pinned_snap.is_file() and pinned_machine is None:
+        return [
+            *findings,
+            finding(
+                "E_ARCH_PRD_MISMATCH",
+                "/prd/hash",
+                f"{pinned_snap.name} 的 prd_hash/machine 与 ARCH.prd 钉住的 {prd_id} rev{pinned_rev} 不符",
+            ),
+        ]
+    if "E_ARCH_PRD_NOT_LATEST" not in codes:
+        return findings
+    if not _is_registered_arch(block, base_root):
+        return findings
+    mine = [
+        entry for entry in entries
+        if isinstance(entry, dict) and entry.get("prd_id") == prd_id
+        and isinstance(entry.get("revision"), int) and not isinstance(entry.get("revision"), bool)
+    ]
+    latest_entry = max(mine, key=lambda item: item["revision"])
+    latest_rev = latest_entry["revision"]
+    latest_machine = _read_prd_artifact(base_root, prd_id, latest_rev, latest_entry.get("prd_hash"))
+    sub = slice_digest.arch_prd_subscription(block)
+    verdict = slice_digest.verify_upstream_pin("prd", pinned_machine, latest_machine, sub)
+    if not verdict.equivalent:
+        return findings
+    digest_tag = (verdict.pinned_digest or "")[:12]
+    return [
+        warning(
+            "W_ARCH_PRD_BEHIND_CLEAN",
+            "/prd/rev",
+            f"{prd_id} 已登记到 rev{latest_rev}，已注册 ARCH 钉 rev{pinned_rev} 但消费切片等价（{digest_tag}）",
+        )
+        if item.get("code") == "E_ARCH_PRD_NOT_LATEST" else item
+        for item in findings
+    ]

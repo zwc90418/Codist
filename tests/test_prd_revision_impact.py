@@ -94,8 +94,8 @@ class SevenCategoriesTest(unittest.TestCase):
                 "out_of_scope", [{"item": "全量重写", "reason": "不做"}]
             )
         )
-        self.assertEqual(report["categories"]["out_of_scope"], ["REQ-41", "REQ-42"])
-        self.assertEqual(report["req_refs"], ["REQ-41", "REQ-42"])
+        self.assertEqual(report["categories"]["out_of_scope"], ["out_of_scope:全量重写"])
+        self.assertEqual(report["req_refs"], [])
 
     def test_existing_three_categories_semantics_are_unchanged(self) -> None:
         statement = _prd()
@@ -144,8 +144,8 @@ class FixtureScanTest(unittest.TestCase):
         self.assertEqual((report["from_rev"], report["to_rev"]), (2, 3))
         self.assertEqual(report["categories"]["source_refs"], ["REQ-902"])
         self.assertEqual(report["categories"]["acceptance"], ["REQ-901"])
-        self.assertEqual(report["categories"]["glossary"], ["REQ-901", "REQ-902", "REQ-903"])
-        self.assertEqual(report["categories"]["out_of_scope"], ["REQ-901", "REQ-902", "REQ-903"])
+        self.assertEqual(report["categories"]["glossary"], ["glossary:棘轮"])
+        self.assertEqual(report["categories"]["out_of_scope"], ["out_of_scope:全量重写"])
 
     def test_root_fixture_passes_and_prints_impact(self) -> None:
         code, out, err = _run(["scan", "--root", str(FIXTURES)])

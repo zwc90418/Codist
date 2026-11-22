@@ -15,13 +15,7 @@ from codist.ledger_store import Ledger, LedgerError
 from tests import design_chain_support as support
 from tests.design_chain_support import arch_block, clock_modules, write_clock_sources
 
-PRD_BLOCK = {
-    "schema": "codist/prd@2",
-    "prd_id": "PRD-0001",
-    "revision": 17,
-    "requirements": [{"req_id": "REQ-01", "acceptance": []}],
-    "acceptance": [],
-}
+PRD_BLOCK = dict(support.prd_block(("REQ-01",)), revision=17)
 PRD_HASH = prd_hash(PRD_BLOCK)
 SAMPLE = arch_block(**{
     "schema": arch_schema.SCHEMA,

@@ -1007,13 +1007,14 @@ class DrawingRoot:
                     "revision": 1,
                     "hash": self.arch_hash,
                 },
-                "modules": [],
+                "modules": [{"id": "core_rule", "component": "core", "layer": "domain"}],
                 "layers": [],
+                "entrypoints": [],
             },
             "tasks": [
-                {"task_id": "T01", "traces": {**traces, "req_refs": ["REQ-01"],
+                {"task_id": "T01", "depends_on": [], "traces": {**traces, "req_refs": ["REQ-01"],
                                               "ac_refs": ["AC-01"]}},
-                {"task_id": "T02", "traces": {**traces, "req_refs": ["REQ-02"],
+                {"task_id": "T02", "depends_on": [], "traces": {**traces, "req_refs": ["REQ-02"],
                                               "ac_refs": ["AC-02"]}},
             ],
         }

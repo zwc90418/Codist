@@ -78,6 +78,10 @@ T1_NEW_CODES = frozenset({
     "E_LEGACY_TASK_MODIFIED",
     "W_ARCH_PLANNED_MATERIALIZED",
 })
+T0_M7B_CODES = frozenset({
+    "E_IMPACT_CONE_MISMATCH", "E_IMPACT_CONE_UNANSWERED",
+    "E_ALIGNMENT_REQUIRED", "E_ALIGN_RETIRE_REQUIRED",
+})
 PRE_T1_KNOWN_COUNT = 275
 PRE_T1_KNOWN_DIGEST = "01c9cf96d9054814c26ff9ae55d93f265237c49f67e3bdf7c190ed5d662f5769"
 PRE_T1_OTHER_COUNT = 51
@@ -830,16 +834,17 @@ class LegacyAndPlanned(unittest.TestCase):
 
         # 4) P2-3：固定迁移前集合排序摘要；断言仅新增合同 3 个码，删任何一个旧码必红（W-11 / W-31）
         self.assertIs(drawing_codes.OTHER_CODES, codes.OTHER_CODES)
-        self.assertTrue(T1_NEW_CODES <= code_registry.KNOWN_REJECT_CODES)
+        added_codes = T1_NEW_CODES | T0_M7B_CODES
+        self.assertTrue(added_codes <= code_registry.KNOWN_REJECT_CODES)
         other_sorted = sorted(codes.OTHER_CODES)
         self.assertEqual(len(other_sorted), PRE_T1_OTHER_COUNT)
         self.assertEqual(
             hashlib.sha256(json.dumps(other_sorted).encode("utf-8")).hexdigest(),
             PRE_T1_OTHER_DIGEST,
         )
-        known_without_new = sorted(code_registry.KNOWN_REJECT_CODES - T1_NEW_CODES)
+        known_without_new = sorted(code_registry.KNOWN_REJECT_CODES - added_codes)
         self.assertEqual(len(known_without_new), PRE_T1_KNOWN_COUNT)
-        self.assertEqual(len(code_registry.KNOWN_REJECT_CODES), PRE_T1_KNOWN_COUNT + len(T1_NEW_CODES))
+        self.assertEqual(len(code_registry.KNOWN_REJECT_CODES), PRE_T1_KNOWN_COUNT + len(added_codes))
         self.assertEqual(
             hashlib.sha256(json.dumps(known_without_new).encode("utf-8")).hexdigest(),
             PRE_T1_KNOWN_DIGEST,

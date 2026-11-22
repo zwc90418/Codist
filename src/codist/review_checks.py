@@ -30,10 +30,9 @@ import re
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
-
 from . import (
-    arch_schema, closure_model, drawing_registry, review_debt, review_model,
-    review_rubric, review_schema, review_store,
+    arch_schema, closure_model, drawing_parse, drawing_registry, review_debt,
+    review_model, review_rubric, review_schema, review_store, slice_digest,
 )
 from .canonical import sha256_hex
 from .ledger_store import Ledger
@@ -49,13 +48,11 @@ CODES = frozenset({
 #: 材料 label 的“可落盘复核”后缀：材料哈希必须绑到能重新读出的字节。
 _PATH_SUFFIXES = (".md", ".json", ".txt", ".yaml", ".yml")
 
-
 def _finding(code: str, path: str, message: str) -> dict[str, str]:
     """stale/缺项一律 ``severity=block``：没有 warning 出口。"""
     if code not in CODES:
         raise ValueError(f"review_checks 不许返回未登记的码：{code}")
     return review_schema.finding(code, path, message)
-
 
 def _scope_view(scope: Any) -> tuple[dict[str, list[str]] | None, list[dict[str, str]]]:
     """把 ``scope`` 读成四个面；坏项拒，不能静默缩小覆盖范围。"""
@@ -93,7 +90,6 @@ def _scope_view(scope: Any) -> tuple[dict[str, list[str]] | None, list[dict[str,
         ]
     return view, problems
 
-
 def _coverage_view(value: Any) -> dict[str, list[str]]:
     coverage = value if isinstance(value, Mapping) else {}
     return {
@@ -103,10 +99,8 @@ def _coverage_view(value: Any) -> dict[str, list[str]]:
         for field in review_schema.COVERAGE_FIELDS
     }
 
-
 def _stale(findings: list[dict[str, str]], path: str, message: str) -> None:
     findings.append(_finding("E_REVIEW_RECORD_STALE", path, message))
-
 
 def _check_artifact(
     root: str | Path, artifact: Any, findings: list[dict[str, str]]
@@ -150,14 +144,13 @@ def _check_artifact(
         )
     return current
 
-
 #: 有账本注册事件的制品 kind；其余 kind（如 milestones）没有 ``*_hash`` 事件口径。
 _EVENT_KINDS = ("prd", "arch", "drawing")
 _HEX64 = re.compile(r"[0-9a-f]{64}\Z")
 
-
 def _event_registrations(
     root: str | Path, kind: str, artifact_id: str,
+    *, events: Iterable[Mapping[str, Any]] | None = None,
 ) -> dict[int, str]:
     """从**已验证账本**取 ``(kind,id)`` 的注册事实：``revision → 内容哈希``。
 
@@ -177,7 +170,8 @@ def _event_registrations(
             "E_FIELD_OUT_OF_RANGE", f"{kind} 没有账本注册事件口径", path="/input/pins",
         )
     try:
-        events = Ledger(Path(root)).verified_events()
+        if events is None:
+            events = Ledger(Path(root)).verified_events()
     except (OSError, RuntimeError, ValueError, TypeError) as exc:
         raise review_store.StoreError(
             "E_FIELD_MISSING",
@@ -218,50 +212,87 @@ def _event_registrations(
         facts[revision] = digest
     return facts
 
-
-def _event_kind_present(root: str | Path, kind: str) -> bool:
-    """账本里是否有该 kind 的**任何**注册事件。
-
-    用来区分两种“该 id 没有事件”：①整类制品还没有任何注册事实（离线输入夹具 /
-    冷启动根，保持旧读取面）；②同类别的其它对象已有事件，但这个 id 只有投影——
-    后者是投影补造注册事实，必须拒。
-    """
+def _event_kind_present(root: str | Path, kind: str, *, events: Iterable[Mapping[str, Any]] | None = None) -> bool:
+    """区分整类尚未注册的离线根与只能拿投影自证的对象。"""
     event_type = review_store._EVENT_TYPE.get(kind)
     if event_type is None:
         return False
-    events = Ledger(Path(root)).verified_events()
-    return any(
-        isinstance(event, Mapping) and event.get("type") == event_type
-        for event in events
-    )
+    return any(isinstance(event, Mapping) and event.get("type") == event_type for event in (Ledger(Path(root)).verified_events() if events is None else events))
 
+def _parse_md_block(root: str | Path, kind: str, path_hint: Any, aid: Any, rev: Any, expected_hash: str | None = None) -> dict[str, Any] | None:
+    if not isinstance(path_hint, str) or not path_hint.endswith(".md"):
+        return None
+    parser = arch_schema.parse if kind == "arch" else drawing_parse.parse_document
+    try:
+        blk, probs = parser((Path(root) / path_hint).read_text(encoding="utf-8"))
+    except (OSError, UnicodeError):
+        return None
+    if blk is None or probs or blk.get("revision") != rev or blk.get("arch_id" if kind == "arch" else "drawing_id") != aid:
+        return None
+    if expected_hash is not None and kind == "drawing":
+        try:
+            if drawing_registry.drawing_hash(blk) != expected_hash:
+                return None
+        except (TypeError, ValueError, KeyError):
+            return None
+    return blk
+
+def _registered_drawing_hash(
+    root: str | Path, aid: str, rev: int, *, events: Iterable[Mapping[str, Any]] | None = None,
+) -> tuple[str | None, bool]:
+    """返回 ``(已登记 drawing_hash, 账本/注册表健康)``；冲突或不可读返回 ``(None, False)``。"""
+    try:
+        facts = _event_registrations(root, "drawing", aid, events=events)
+    except review_store.StoreError:
+        return None, False
+    try:
+        entry = drawing_registry.find_entry(drawing_registry.load_registry(root), aid, rev)
+    except (RuntimeError, OSError, ValueError):
+        return None, False
+    entry_hash = entry.get("drawing_hash") if isinstance(entry, Mapping) else None
+    if rev in facts:
+        if entry is not None and entry_hash != facts[rev]:
+            return None, False
+        return facts[rev], True
+    if entry is None:
+        return None, True
+    return (entry_hash, True) if isinstance(entry_hash, str) and _HEX64.fullmatch(entry_hash) else (None, False)
+
+def _block_for(root: str | Path, kind: Any, aid: Any, rev: Any, path_hint: Any = None, *, require_text: bool = False) -> dict[str, Any] | None:
+    if not (isinstance(aid, str) and isinstance(rev, int) and not isinstance(rev, bool)):
+        return None
+    if kind == "prd": return _prd_machine(root, aid, rev)
+    if kind == "arch": return _arch_block(root, aid, rev) or _parse_md_block(root, "arch", path_hint, aid, rev)
+    if kind == "drawing":
+        snap = _read_json(Path(root) / "drawings" / f"{aid}.rev{rev}.json")
+        if require_text:
+            reg_hash, ok = _registered_drawing_hash(root, aid, rev)
+            if not ok:
+                return None
+            if reg_hash is not None:
+                if isinstance(snap, dict) and (snap.get("drawing_id") != aid or snap.get("revision") != rev or snap.get("drawing_hash") != reg_hash):
+                    return None
+                return drawing_registry._registered_text_block(root, aid, rev, reg_hash) or _parse_md_block(root, "drawing", path_hint, aid, rev, reg_hash)
+            if snap is not None:
+                return None
+            return _parse_md_block(root, "drawing", path_hint, aid, rev)
+        if isinstance(snap, dict):
+            return snap
+        return _parse_md_block(root, "drawing", path_hint, aid, rev)
+    return None
 
 def _check_pins(
     root: str | Path, pins: Any, findings: list[dict[str, str]], *,
-    require_events: bool = False,
-    pin_only: bool = False,
+    require_events: bool = False, pin_only: bool = False, artifact: Mapping[str, Any] | None = None,
 ) -> None:
-    """上游 pin 必须是**当前**已注册的那一版：内容哈希与 rev 都要对得上。
-
-    pin 的 ``hash`` 是 ``prd_hash`` / ``arch_hash`` / ``drawing_hash`` 这类**内容
-    哈希**，不是快照文件的字节 sha256（PRD 快照是带 ``machine`` 的封套、ARCH 快照
-    是 markdown）。注册事实以**已验证账本的注册事件**为准；``registered_content_hash``
-    再拿快照字节重算并与注册投影交叉核对——投影只能核对，不能补造注册事实。
-
-    ``require_events=True`` 是**注册门**的口径（本次要注册的机器块显式给出了必需
-    pin）：上游必须有对应注册事件；没有事件时投影/快照一律不接受。``bind_inputs``
-    与历史调用面保持 ``False``（离线输入夹具/冷启动根没有账本事件）。
-    ``pin_only=True`` 还要求计划确认事件带正文摘要，历史降级不能证明 pin 覆盖。
-    """
+    """上游 pin 判定：注册事实核对后统一经 ``slice_digest.verify_upstream_pin`` 判切片等价。"""
     if not isinstance(pins, list):
-        findings.append(_finding(
-            "E_FIELD_MISSING", "/input/pins",
-            "input.pins 必须是数组（没有上游也要写 []）",
-        ))
+        findings.append(_finding("E_FIELD_MISSING", "/input/pins", "input.pins 必须是数组（没有上游也要写 []）"))
         return
     if pin_only and not pins:
         findings.append(_finding("E_FIELD_MISSING", "/input/pins", "pin-only 评审必须提供上游 pin"))
         return
+    c_kind = artifact.get("kind") if isinstance(artifact, Mapping) else None
     for index, pin in enumerate(pins):
         path = f"/input/pins/{index}"
         if pin_only and (problem := _explicit_pin_problem(pin)) is not None:
@@ -270,74 +301,73 @@ def _check_pins(
         if not isinstance(pin, Mapping):
             findings.append(_finding("E_TYPE_MISMATCH", path, "每条 pin 必须是对象"))
             continue
-        missing = [key for key in ("kind", "id", "rev", "hash") if key not in pin]
-        if missing:
-            findings.append(_finding(
-                "E_FIELD_MISSING", path,
-                f"pin 缺 {missing}：上游绑定必须是 (kind,id,rev,hash)",
-            ))
+        if missing := [k for k in ("kind", "id", "rev", "hash") if k not in pin]:
+            findings.append(_finding("E_FIELD_MISSING", path, f"pin 缺 {missing}：上游绑定必须是 (kind,id,rev,hash)"))
             continue
-        facts = {}
-        if pin["kind"] in _EVENT_KINDS:
+        kind, pid, prev, phash = pin["kind"], pin["id"], pin["rev"], pin["hash"]
+        if kind == "milestones":
+            if pid != review_store.PLAN_ID:
+                _stale(findings, path, f"milestones pin 的 id 必须是 {review_store.PLAN_ID!r}，实际 {pid!r}：对象身份不成立，结论作废")
+                continue
             try:
-                facts = _event_registrations(root, pin["kind"], pin["id"])
-            except review_store.StoreError as exc:
-                _stale(
-                    findings, path,
-                    f"{exc.detail}：上游 pin 的事实必须来自账本注册事件，结论作废",
-                )
-                continue
-            if not facts and (require_events or _event_kind_present(root, pin["kind"])):
-                _stale(
-                    findings, path,
-                    f"pin 指向的 {pin['kind']} {pin['id']} 没有账本注册事件，"
-                    "而本次注册门要求上游有事件事实：投影/快照不能单独证明"
-                    "它已注册，评审输入不成立",
-                )
-                continue
-        latest = max(facts) if facts else review_store.latest_revision(root, pin["kind"], pin["id"])
+                latest_ms = slice_digest.latest_milestone_event(Ledger(Path(root)).verified_events())
+            except (OSError, RuntimeError, ValueError, TypeError):
+                latest_ms = None
+            if not slice_digest.verify_upstream_pin("milestones", {"id": pid, "rev": prev, "hash": phash}, latest_ms, {"full": True, "pin_only": pin_only}).equivalent:
+                _stale(findings, path,
+                       f"pin 指向的 {kind} {pid} 没有账本确认事件：上游事实不存在，结论作废" if latest_ms is None
+                       else "账本 milestones.confirmed 缺 plan_digest 或残缺/冲突：里程碑绑定不可核，结论作废" if not latest_ms.get("plan_digest") or latest_ms.get("revision") is None
+                       else f"pin 钉的是 {pid} rev{prev}，账本当前确认版本是 rev{latest_ms['revision']}：上游已升版，结论作废（AC-154/c2）" if prev != latest_ms.get("revision")
+                       else f"pin.hash={phash} 与账本 milestones.confirmed plan_digest={latest_ms['plan_digest']} 不符：上游内容变了，结论作废")
+            continue
+        if kind not in slice_digest.KINDS:
+            _stale(findings, path, f"未知 pin kind {kind!r}（{slice_digest.verify_upstream_pin(kind, None, None, {}).reason}）：上游事实不可核，结论作废")
+            continue
+        try:
+            facts = _event_registrations(root, kind, pid)
+        except review_store.StoreError as exc:
+            _stale(findings, path, f"{exc.detail}：上游 pin 的事实必须来自账本注册事件，结论作废")
+            continue
+        if not facts and (require_events or _event_kind_present(root, kind)):
+            _stale(findings, path, f"pin 指向的 {kind} {pid} 没有账本注册事件，投影/快照不能单独证明它已注册，评审输入不成立")
+            continue
+        latest = max(facts) if facts else review_store.latest_revision(root, kind, pid)
         if latest is None:
-            _stale(
-                findings, path,
-                f"pin 指向的 {pin['kind']} {pin['id']} 没有已注册版本："
-                "上游事实不存在，评审输入不成立",
-            )
+            _stale(findings, path, f"pin 指向的 {kind} {pid} 没有已注册版本：上游事实不存在，评审输入不成立")
             continue
-        if pin["rev"] != latest:
-            source = "账本当前" if facts else "当前"
-            _stale(
-                findings, path,
-                f"pin 钉的是 {pin['id']} rev{pin['rev']}，{source}注册版本是 rev{latest}："
-                "上游已升版，结论作废（AC-154/c2）",
-            )
+        if facts and prev not in facts:
+            _stale(findings, path, f"pin 钉的是 {pid} rev{prev}，账本当前注册版本是 rev{latest}：该版本没有账本注册事件，结论作废（AC-154/c2）")
             continue
-        if pin_only and pin["kind"] == "milestones":
-            binding = review_store.plan_binding(root, latest)
-            if not binding["ok"] or binding["degraded"]:
-                _stale(findings, path, binding["message"] or "计划确认事件缺 plan_digest")
-                continue
-            content_hash = binding["digest"]
+        try:
+            pinned_hash = review_store.registered_content_hash(root, kind, pid, prev)
+        except review_store.StoreError as exc:
+            _stale(findings, path, f"{exc.detail}：上游内容哈希无从复核，结论作废")
+            continue
+        if facts and pinned_hash != facts[prev]:
+            _stale(findings, path, f"注册投影 {pinned_hash} 与账本事件 {facts[prev]} 不符：注册事实矛盾")
+            continue
+        if pinned_hash != phash:
+            _stale(findings, path, f"pin.hash={phash} 与{'账本' if facts else '当前'} {kind} {pid} rev{prev} 的内容哈希 {pinned_hash} 不符：上游内容变了，结论作废")
+            continue
+        latest_block = None
+        try:
+            l_hash = pinned_hash if prev == latest else review_store.registered_content_hash(root, kind, pid, latest)
+            if not facts or l_hash == facts[latest]:
+                latest_block = _block_for(root, kind, pid, latest)
+        except review_store.StoreError:
+            latest_block = None
+        need_text = c_kind == "drawing" and kind == "arch" and not pin_only
+        cross_drawing = c_kind == "drawing" and kind == "drawing" and not pin_only and pid != artifact.get("id")
+        if cross_drawing:
+            c_block, _ = _drawing_dependencies(root, artifact.get("id"), artifact.get("rev"), artifact.get("path"))
         else:
-            try:
-                content_hash = review_store.registered_content_hash(
-                    root, pin["kind"], pin["id"], pin["rev"],
-                )
-            except review_store.StoreError as exc:
-                _stale(
-                    findings, path,
-                    f"{exc.detail}：上游内容哈希无从复核，结论作废",
-                )
-                continue
-        if facts and content_hash != facts[latest]:
-            _stale(findings, path, f"注册投影 {content_hash} 与账本事件 {facts[latest]} 不符：注册事实矛盾")
-        elif content_hash != pin["hash"]:
-            source = "账本" if facts else "当前"
-            _stale(
-                findings, path,
-                f"pin.hash={pin['hash']} 与{source} {pin['kind']} {pin['id']} "
-                f"rev{pin['rev']} 的内容哈希 {content_hash} 不符：上游内容变了，结论作废",
-            )
-
+            c_block = _block_for(root, c_kind, artifact.get("id"), artifact.get("rev"), artifact.get("path"), require_text=need_text) if isinstance(artifact, Mapping) else None
+        sub = None if ((need_text or cross_drawing) and c_block is None) else slice_digest.consumer_subscription(c_kind, c_block, kind, pid, pin_only=pin_only)
+        verdict = slice_digest.verify_upstream_pin(kind, _block_for(root, kind, pid, prev), latest_block, sub)
+        if not verdict.equivalent:
+            msg = (f"pin 钉的是 {pid} rev{prev}，{'账本当前' if facts else '当前'}注册版本是 rev{latest}：上游已升版且切片不等价（{verdict.reason}），结论作废（AC-154/c2）"
+                   if prev != latest else f"pin 指向的 {pid} rev{prev} 切片校验未通过（{verdict.reason}）：订阅或快照不可核，结论作废（AC-154/c2）")
+            _stale(findings, path, msg)
 
 def _is_path_label(label: str) -> bool:
     """材料 label 必须是仓库相对路径（能重新读出字节）；逻辑名不算绑定。"""
@@ -346,7 +376,6 @@ def _is_path_label(label: str) -> bool:
     if "/" in label or "\\" in label:
         return True
     return label.endswith(_PATH_SUFFIXES)
-
 
 def _check_artifact_content(
     root: str | Path, artifact: Mapping[str, Any], findings: list[dict[str, str]]
@@ -378,141 +407,161 @@ def _check_artifact_content(
             f"已注册内容哈希复核失败：{exc.detail}；当前文件不能自证是注册内容",
         )
 
+def _drawing_dependencies(
+    root: str | Path, aid: Any, rev: Any, path_hint: Any,
+) -> tuple[Mapping[str, Any] | None, list[tuple[str, int | None]]]:
+    if not (isinstance(aid, str) and isinstance(rev, int) and not isinstance(rev, bool)):
+        return None, []
+    try:
+        events = Ledger(Path(root)).verified_events()
+    except (OSError, RuntimeError, ValueError, TypeError):
+        return None, []
+    reg_hash, healthy = _registered_drawing_hash(root, aid, rev, events=events)
+    if not healthy:
+        return None, []
+    has_events = _event_kind_present(root, "drawing", events=events)
+    block = None
+    if has_events and reg_hash is not None:
+        for event in events:
+            if event.get("type") == "drawing.validated" and (event["payload"].get("drawing_id"), event["payload"].get("revision")) == (aid, rev):
+                projection, _ = drawing_registry._artifact_matches(root, event["payload"])
+                if projection is None:
+                    return None, []
+                if (targets := slice_digest.drawing_cross_refs(projection))[1]:
+                    return projection, targets[0]
+                break
+    if not has_events:
+        block = _read_json(Path(root) / "drawings" / f"{aid}.rev{rev}.json")
+        if block is not None and ((block.get("drawing_id"), block.get("revision")) != (aid, rev) or (reg_hash is not None and block.get("drawing_hash") != reg_hash)):
+            return None, []
+    if block is None and reg_hash is not None:
+        block = drawing_registry._registered_text_block(root, aid, rev, reg_hash)
+    block = block or _parse_md_block(root, "drawing", path_hint, aid, rev, reg_hash)
+    if block is not None:
+        targets, ok = slice_digest.drawing_cross_refs(block)
+        if ok:
+            return block, targets
+    return None, []
+
+def _extra_drawing_pins(
+    root: str | Path, block: Mapping[str, Any] | None, declared_pins: Any, findings: list[dict[str, str]],
+    *, aid: Any = None, rev: Any = None, path_hint: Any = None,
+) -> list[dict[str, Any]]:
+    verified, targets = _drawing_dependencies(root, aid, rev, path_hint)
+    if verified is None:
+        msg = ("读不到消费图纸机器块：跨图 ref / depends_on 必需上游 pin 不可核"
+               if not isinstance(block, Mapping)
+               else "图纸跨图依赖字段缺失、形状非法或目标版本冲突，且无法从匹配正文恢复：必需上游 pin 不可核")
+        findings.append(_finding("E_FIELD_MISSING", "/input/pins", msg))
+        return []
+    decl = {
+        p["id"]: p for p in (declared_pins if isinstance(declared_pins, list) else ())
+        if isinstance(p, Mapping) and p.get("kind") == "drawing" and _explicit_pin_problem(p) is None
+    }
+    extra: list[dict[str, Any]] = []
+    for tid, explicit_rev in targets:
+        trev = explicit_rev
+        if trev is None:
+            latest_rev = review_store.latest_revision(root, "drawing", tid)
+            if latest_rev is None:
+                findings.append(_finding("E_FIELD_MISSING", "/input/pins", f"跨图依赖 {tid} 没有已注册版本：目标版本不可核"))
+                continue
+            dpin = decl.get(tid)
+            if dpin is not None:
+                try:
+                    h = review_store.registered_content_hash(root, "drawing", tid, dpin["rev"])
+                    extra.append({"kind": "drawing", "id": tid, "rev": dpin["rev"], "hash": h})
+                    continue
+                except review_store.StoreError:
+                    pass
+            trev = latest_rev
+        try:
+            h = review_store.registered_content_hash(root, "drawing", tid, trev)
+        except review_store.StoreError as exc:
+            findings.append(_finding("E_FIELD_MISSING", "/input/pins", f"跨图依赖 {tid} rev{trev} 不可核（{exc.detail}）：必需上游 pin 无法确定"))
+            continue
+        extra.append({"kind": "drawing", "id": tid, "rev": trev, "hash": h})
+    return extra
 
 def _required_pins(
-    root: str | Path, artifact: Mapping[str, Any], findings: list[dict[str, str]]
+    root: str | Path, artifact: Mapping[str, Any], findings: list[dict[str, str]], *, pins: Any = None,
 ) -> list[dict[str, Any]]:
-    """从**已注册制品内容**取它声明的完整上游 pin 集合。
-
-    评审报告的 ``pins`` 只是声明；真正的上游集合由已注册产物自己带（图纸的
-    ``prd`` + ``architecture.arch``、ARCH 的 ``prd``、里程碑计划的 ``prd``/``arch``）。
-    删掉报告里的 pin 不能绕过 stale：这里先取权威 pin，再要求报告的 ``pins``
-    里有同一条。
-    """
+    """从已注册制品内容取完整上游 pin（含图纸跨图 ref / depends_on）。"""
     try:
-        return review_store.registered_upstream_pins(
-            root, artifact["kind"], artifact["id"], artifact["rev"],
-        )
-    except (review_store.StoreError, KeyError) as exc:
-        detail = getattr(exc, "detail", str(exc))
-        findings.append(_finding(
-            "E_FIELD_MISSING", "/input/pins",
-            f"读不出已注册制品的上游 pin（{detail}）：输入绑定不成立",
-        ))
+        base = review_store.registered_upstream_pins(root, artifact["kind"], artifact["id"], artifact["rev"])
+    except (review_store.StoreError, KeyError, TypeError, ValueError) as exc:
+        findings.append(_finding("E_FIELD_MISSING", "/input/pins", f"读不出已注册制品的上游 pin（{getattr(exc, 'detail', exc)}）：输入绑定不成立"))
         return []
+    if artifact.get("kind") == "drawing":
+        blk = _block_for(root, "drawing", artifact.get("id"), artifact.get("rev"), artifact.get("path"))
+        base = list(base) + _extra_drawing_pins(
+            root, blk, pins, findings,
+            aid=artifact.get("id"), rev=artifact.get("rev"), path_hint=artifact.get("path"),
+        )
+    return base
 
-
-def _required_pin_missing(
-    required: Mapping[str, Any], pins: Any,
-    findings: list[dict[str, str]],
-) -> None:
-    # 报告侧的 pin 是**声明**：只有形状可核的条目才参与匹配；坏形状已被
-    # `_check_pins` 判 stale，这里过滤掉只会让必需 pin 判“缺失”（拒绝），
-    # 不会静默放行，也不会因为 `hash=[]` 这类不可哈希值抛 TypeError。
+def _required_pin_missing(required: Mapping[str, Any], pins: Any, findings: list[dict[str, str]]) -> None:
     declared = {
         (pin["kind"], pin["id"], pin["rev"], pin["hash"])
         for pin in (pins if isinstance(pins, list) else [])
         if isinstance(pin, Mapping) and _explicit_pin_problem(pin) is None
     }
-    key = (required["kind"], required["id"], required["rev"], required["hash"])
-    if key not in declared:
+    if (required["kind"], required["id"], required["rev"], required["hash"]) not in declared:
         findings.append(_finding(
             "E_FIELD_MISSING", "/input/pins",
-            f"上游 pin 缺失或被改：已注册制品声明的 {required['id']} "
-            f"rev{required['rev']}（{required['hash']}）不在报告的 pins 里；"
-            "删 pin 不能绕过上游 stale（AC-154/c2）",
+            f"上游 pin 缺失或被改：已注册制品声明的 {required['id']} rev{required['rev']}（{required['hash']}）不在报告的 pins 里；删 pin 不能绕过上游 stale（AC-154/c2）",
         ))
 
-
-#: 显式必需 pin 的 ``kind`` 闭集与 hash 形状（与 ``review_schema.PIN_FIELDS`` 同源）。
 _PIN_KINDS = frozenset({"prd", "arch", "drawing", "milestones"})
 _PIN_HASH = re.compile(r"[0-9a-f]{64}\Z")
 
-
 def _explicit_pin_problem(pin: Any) -> str | None:
-    """显式 ``required_pins`` 的形状判定；坏形状给可读原因，不拿它去集合查找。
-
-    ``rev=True`` 会与报告里的 ``rev=1`` 相等、``hash=[]`` 不可哈希——两者都必须在
-    进 ``_required_pin_missing`` 之前拒掉，否则要么放过坏 pin，要么抛 ``TypeError``。
-    """
+    """显式必需 pin 形状判定；坏形状给可读原因，不进集合查找。"""
     if not isinstance(pin, Mapping):
         return "每条必需 pin 必须是 {kind,id,rev,hash} 对象"
-    missing = [key for key in ("kind", "id", "rev", "hash") if key not in pin]
-    if missing:
+    if missing := [key for key in ("kind", "id", "rev", "hash") if key not in pin]:
         return f"必需 pin 缺 {missing}"
-    kind = pin["kind"]
-    if not isinstance(kind, str) or kind not in _PIN_KINDS:
-        return f"必需 pin 的 kind 必须是 {sorted(_PIN_KINDS)}，实际 {kind!r}"
+    if not isinstance(pin["kind"], str) or pin["kind"] not in _PIN_KINDS:
+        return f"必需 pin 的 kind 必须是 {sorted(_PIN_KINDS)}，实际 {pin['kind']!r}"
     if not isinstance(pin["id"], str) or not pin["id"].strip():
         return "必需 pin 的 id 必须是非空字符串"
-    revision = pin["rev"]
-    if not isinstance(revision, int) or isinstance(revision, bool) or revision < 1:
+    rev = pin["rev"]
+    if not isinstance(rev, int) or isinstance(rev, bool) or rev < 1:
         return "必需 pin 的 rev 必须是 ≥1 的整数（布尔不算）"
-    digest = pin["hash"]
-    if not isinstance(digest, str) or _PIN_HASH.fullmatch(digest) is None:
+    if not isinstance(pin["hash"], str) or _PIN_HASH.fullmatch(pin["hash"]) is None:
         return "必需 pin 的 hash 必须是 64 位小写十六进制"
     return None
 
-
-def _check_materials(
-    root: str | Path, materials: Any, findings: list[dict[str, str]]
-) -> None:
+def _check_materials(root: str | Path, materials: Any, findings: list[dict[str, str]]) -> None:
     """材料清单哈希：每个 label 都必须是仓库相对路径，重新读字节核对。"""
     if not isinstance(materials, Mapping) or not materials:
-        findings.append(_finding(
-            "E_FIELD_MISSING", "/input/materials",
-            "input.materials 必须是非空对象（材料清单 label→sha256）",
-        ))
+        findings.append(_finding("E_FIELD_MISSING", "/input/materials", "input.materials 必须是非空对象（材料清单 label→sha256）"))
         return
     root_path = Path(root)
     for label in sorted(materials):
         expected = materials[label]
         if not _is_path_label(label):
-            findings.append(_finding(
-                "E_FIELD_MISSING", f"/input/materials/{label}",
-                f"材料 label {label!r} 不是仓库相对路径：材料哈希必须绑到能复核的字节，"
-                "只写逻辑名不算绑定",
-            ))
+            findings.append(_finding("E_FIELD_MISSING", f"/input/materials/{label}", f"材料 label {label!r} 不是仓库相对路径：材料哈希必须绑到能复核的字节，只写逻辑名不算绑定"))
             continue
         relative = label.replace("\\", "/")
         if relative.startswith("/") or ":" in relative or ".." in relative.split("/"):
-            _stale(
-                findings, f"/input/materials/{label}",
-                f"材料 {label!r} 不是仓库相对 POSIX 路径：材料哈希必须绑到可复核的文件",
-            )
+            _stale(findings, f"/input/materials/{label}", f"材料 {label!r} 不是仓库相对 POSIX 路径：材料哈希必须绑到可复核的文件")
             continue
         try:
             data = (root_path / relative).read_bytes()
         except OSError as exc:
-            _stale(
-                findings, f"/input/materials/{label}",
-                f"材料 {label} 读不到（{exc}）：清单里有、盘上没有，输入不成立",
-            )
+            _stale(findings, f"/input/materials/{label}", f"材料 {label} 读不到（{exc}）：清单里有、盘上没有，输入不成立")
             continue
-        digest = sha256_hex(data)
-        if digest != expected:
-            _stale(
-                findings, f"/input/materials/{label}",
-                f"材料 {label} 的 sha256={digest} 与报告绑定的 {expected} 不符："
-                "材料清单在评审后改过，结论作废",
-            )
+        if (digest := sha256_hex(data)) != expected:
+            _stale(findings, f"/input/materials/{label}", f"材料 {label} 的 sha256={digest} 与报告绑定的 {expected} 不符：材料清单在评审后改过，结论作废")
 
-
-def _check_coverage(
-    scope: dict[str, list[str]], coverage: dict[str, list[str]],
-    findings: list[dict[str, str]],
-) -> None:
+def _check_coverage(scope: dict[str, list[str]], coverage: dict[str, list[str]], findings: list[dict[str, str]]) -> None:
     """对 ``scope`` 逐项核 coverage；缺一项就拒（不用报告自证）。"""
     for field in review_schema.COVERAGE_FIELDS:
         covered = set(coverage.get(field) or [])
         for item in sorted(set(scope.get(field) or [])):
             if item not in covered:
-                findings.append(_finding(
-                    "E_FIELD_MISSING", f"/coverage/{field}",
-                    f"scope 的 {item} 没有被 coverage 覆盖：必须逐项覆盖"
-                    "锚点 / REQ / AC / task（AC-154/c3）",
-                ))
-
+                findings.append(_finding("E_FIELD_MISSING", f"/coverage/{field}", f"scope 的 {item} 没有被 coverage 覆盖：必须逐项覆盖锚点 / REQ / AC / task（AC-154/c3）"))
 
 def bind_inputs(root: str | Path, report: Any, scope: Any = None) -> dict[str, Any]:
     """绑定输入、判 stale、核 coverage；返回固定结构（不抛异常给调用方）。
@@ -558,9 +607,9 @@ def bind_inputs(root: str | Path, report: Any, scope: Any = None) -> dict[str, A
     current = _check_artifact(root, input_value["artifact"], findings)
     if current is not None:
         _check_artifact_content(root, input_value["artifact"], findings)
-    for required in _required_pins(root, input_value["artifact"], findings):
+    for required in _required_pins(root, input_value["artifact"], findings, pins=input_value["pins"]):
         _required_pin_missing(required, input_value["pins"], findings)
-    _check_pins(root, input_value["pins"], findings)
+    _check_pins(root, input_value["pins"], findings, artifact={k: input_value["artifact"].get(k) for k in ("kind", "id", "rev", "path")} if isinstance(input_value.get("artifact"), Mapping) else None)
     _check_materials(root, input_value["materials"], findings)
     # ③ coverage 对 scope 逐项核。
     coverage = _coverage_view(report["coverage"])
@@ -575,7 +624,6 @@ def bind_inputs(root: str | Path, report: Any, scope: Any = None) -> dict[str, A
     })
     return result
 
-
 # --------------------------------------------------------------------------- #
 # T10/T11：评审题面需要的机器事实（REQ-132…REQ-136）
 #
@@ -588,7 +636,6 @@ def bind_inputs(root: str | Path, report: Any, scope: Any = None) -> dict[str, A
 #: 报告里题面段的容器键（与 ``review_schema.OPTIONAL_REPORT_FIELDS`` 同一处）。
 RUBRIC_FIELD = "rubric"
 
-
 def _read_json(path: Path) -> dict[str, Any] | None:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -596,11 +643,9 @@ def _read_json(path: Path) -> dict[str, Any] | None:
         return None
     return data if isinstance(data, dict) else None
 
-
 def _plan(root: str | Path) -> dict[str, Any]:
     data = _read_json(Path(root) / PLAN_PATH)
     return data or {}
-
 
 def _plan_pin(plan: Mapping[str, Any], key: str) -> tuple[str, int] | None:
     value = plan.get(key)
@@ -611,13 +656,11 @@ def _plan_pin(plan: Mapping[str, Any], key: str) -> tuple[str, int] | None:
         return identifier, revision
     return None
 
-
 def _prd_machine(root: str | Path, prd_id: str, revision: int) -> dict[str, Any] | None:
     """已注册 PRD 快照里的机器块（``machine``）；读不到返回 ``None``。"""
     data = _read_json(Path(root) / "prd" / f"{prd_id}.rev{revision}.json")
     machine = data.get("machine") if data is not None else None
     return machine if isinstance(machine, dict) else None
-
 
 def _arch_block(root: str | Path, arch_id: str, revision: int) -> dict[str, Any] | None:
     """已注册 ARCH 快照的机器块；读不到或解析不了返回 ``None``。"""
@@ -629,11 +672,9 @@ def _arch_block(root: str | Path, arch_id: str, revision: int) -> dict[str, Any]
     block, _findings = arch_schema.parse(text)
     return block
 
-
 def _facts_problem(path: str, message: str) -> dict[str, str]:
     """机器事实读不了的统一拒绝（fail-closed，不把读取失败当成空集合）。"""
     return review_rubric.finding("E_RUBRIC_FACTS_UNREADABLE", path, message)
-
 
 def _latest_drawings(
     root: str | Path,
@@ -725,11 +766,9 @@ def _latest_drawings(
         blocks.append(data)
     return blocks, problems
 
-
 # --------------------------------------------------------------------------- #
 # 证据解析（委托 review_rubric 的唯一实现）
 # --------------------------------------------------------------------------- #
-
 
 def evidence_refs(items: Any) -> dict[str, list[str]]:
     """把 finding 的 ``evidence`` 解析成锚点/REQ/AC/task 引用。
@@ -738,7 +777,6 @@ def evidence_refs(items: Any) -> dict[str, list[str]]:
     的稳定入口，供 CLI / 门 / 测试共用，避免出现第二套证据格式。
     """
     return review_rubric.parse_evidence(items)
-
 
 def evidence_problems(
     report: Any, allowed: Iterable[str] = ("anchor", "req"),
@@ -756,7 +794,6 @@ def evidence_problems(
         )
     return problems
 
-
 def _candidate_reqs(candidates: Iterable[Any]) -> list[str]:
     result: set[str] = set()
     for item in candidates or ():
@@ -765,11 +802,9 @@ def _candidate_reqs(candidates: Iterable[Any]) -> list[str]:
             result.add(value.strip())
     return sorted(result)
 
-
 # --------------------------------------------------------------------------- #
 # PRD：baseline 候选集、delta 档位与影响面
 # --------------------------------------------------------------------------- #
-
 
 def prd_omission_candidates(
     root: str | Path,
@@ -829,7 +864,6 @@ def prd_omission_candidates(
             })
     return candidates, problems
 
-
 def prd_baseline(
     root: str | Path, report: Any, omissions: Iterable[Any] | None = None,
 ) -> dict[str, Any]:
@@ -843,19 +877,16 @@ def prd_baseline(
     result["payload"]["machine_candidates"] = candidates
     return _merge_problems(result, problems)
 
-
 def prd_delta_level(root: str | Path, artifact: str) -> str:
     """机器档位：PRD delta 的五档（从账本 stage 折出来；无架构返回 ``""``）。"""
     stage = review_model.stage(root, "prd", artifact)
     return review_rubric.delta_level(stage)
-
 
 def _artifact_path(report: Any) -> str:
     value = report.get("input") if isinstance(report, Mapping) else None
     artifact = value.get("artifact") if isinstance(value, Mapping) else None
     path = artifact.get("path") if isinstance(artifact, Mapping) else None
     return path if isinstance(path, str) else ""
-
 
 def prd_delta_impact(
     root: str | Path, changed_reqs: Iterable[str], removed_reqs: Iterable[str],
@@ -948,7 +979,6 @@ def prd_delta_impact(
         "problems": problems,
     }
 
-
 def check_prd_delta(
     root: str | Path, report: Any, artifact: str | None = None,
 ) -> dict[str, Any]:
@@ -976,7 +1006,6 @@ def check_prd_delta(
     result["payload"].update({"impact": impact, "diff_added": added})
     return result
 
-
 def _rubric_result(findings: list[dict[str, str]]) -> dict[str, Any]:
     blocking = [item for item in findings if item["severity"] == "block"]
     return {
@@ -985,7 +1014,6 @@ def _rubric_result(findings: list[dict[str, str]]) -> dict[str, Any]:
         "findings": findings,
         "payload": {},
     }
-
 
 def _merge_problems(
     result: Mapping[str, Any], problems: Iterable[Mapping[str, Any]],
@@ -1003,11 +1031,9 @@ def _merge_problems(
         "payload": dict(result.get("payload") or {}),
     }
 
-
 # --------------------------------------------------------------------------- #
 # ARCH：四类遗漏候选（机器先算）
 # --------------------------------------------------------------------------- #
-
 
 def _entry_module(invoke: Any) -> str | None:
     """入口 ``invoke`` 里的 ``codist.<module>`` 模块名；不是这种命令返回 ``None``。"""
@@ -1020,7 +1046,6 @@ def _entry_module(invoke: Any) -> str | None:
     if not module.startswith("codist."):
         return None
     return module.rsplit(".", 1)[-1]
-
 
 def _produced(block: Mapping[str, Any], module: str) -> bool:
     """图纸里是否有任务声明生产 ``src/codist/<module>.py``（入口生产者）。"""
@@ -1041,7 +1066,6 @@ def _produced(block: Mapping[str, Any], module: str) -> bool:
                 if isinstance(name, str) and name.replace("\\", "/") == target:
                     return True
     return False
-
 
 def arch_omission_candidates(
     prd_block: Any, arch_block: Any, drawings: Iterable[Any] = (),
@@ -1118,7 +1142,6 @@ def arch_omission_candidates(
             })
     return sorted(candidates, key=lambda item: (item["kind"], item["subject"]))
 
-
 def arch_candidates(root: str | Path) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
     """从注册事实算 ARCH 候选集；读不到事实时返回读取缺口（fail-closed）。"""
     plan = _plan(root)
@@ -1143,7 +1166,6 @@ def arch_candidates(root: str | Path) -> tuple[list[dict[str, Any]], list[dict[s
     candidates = arch_omission_candidates(prd_block, arch_block, drawings)
     return candidates, []
 
-
 def check_arch_review(root: str | Path, report: Any) -> dict[str, Any]:
     """ARCH 评审的 service 入口：候选集机器先算，双线/判级/fundamental 在 rubric。"""
     candidates, problems = arch_candidates(root)
@@ -1151,11 +1173,9 @@ def check_arch_review(root: str | Path, report: Any) -> dict[str, Any]:
     result["payload"]["machine_candidates"] = candidates
     return _merge_problems(result, problems)
 
-
 # --------------------------------------------------------------------------- #
 # 里程碑：to_state 可证性（只读评估，不跑 codist.closure check）
 # --------------------------------------------------------------------------- #
-
 
 def milestone_to_state(
     plan: Mapping[str, Any], prd: Any, drawings: Iterable[Any],
@@ -1201,7 +1221,6 @@ def milestone_to_state(
         "problems": [],
     }
 
-
 def _unprovable(
     problems: Iterable[Mapping[str, Any]], milestone: str | None,
 ) -> dict[str, Any]:
@@ -1214,7 +1233,6 @@ def _unprovable(
         "provable": False, "milestone": milestone,
         "gaps": gaps, "blocking": gaps, "problems": items,
     }
-
 
 def milestone_to_state_from_root(
     root: str | Path, milestone: str | None = None,
@@ -1245,18 +1263,15 @@ def milestone_to_state_from_root(
         return _unprovable(problems, milestone)
     return milestone_to_state(plan, prd_block, drawings, milestone)
 
-
 # --------------------------------------------------------------------------- #
 # 图纸：scope 的 AC 与四问接线
 # --------------------------------------------------------------------------- #
-
 
 def drawing_ac_refs(drawing_block: Any) -> list[str]:
     """图纸 ``scope.ac_refs``（评审必须逐条覆盖的 AC 集合）。"""
     scope = drawing_block.get("scope") if isinstance(drawing_block, Mapping) else None
     refs = scope.get("ac_refs") if isinstance(scope, Mapping) else None
     return sorted({item for item in refs or [] if isinstance(item, str)})
-
 
 def check_drawing_review(
     report: Any, drawing_block: Any = None, *,
@@ -1283,13 +1298,11 @@ GATES_SCHEMA = "codist/review-gates@1"
 #: 报告里的“已修”状态写法统一折成 ``closed``；``review_debt.cleared`` 是唯一判据。
 _FIXED_STATUSES = frozenset({"resolved", "closed", "fixed", "cleared"})
 
-
 def _gate_finding(code: str, path: str, message: str) -> dict[str, str]:
     """门判定只返回既有码表里的码（``review_debt.GATE_CODES``）。"""
     if code not in review_debt.GATE_CODES:
         raise ValueError(f"review_checks#gates 不许返回未登记的码：{code}")
     return {"code": code, "severity": "block", "path": path, "message": message}
-
 
 def _entry_view(item: Any) -> dict[str, Any] | None:
     """把报告 finding / 债务行归一成 ``{severity,status,code,path,message,...}``。
@@ -1322,7 +1335,6 @@ def _entry_view(item: Any) -> dict[str, Any] | None:
         view["waiver"] = dict(waiver)
     return view
 
-
 def _report_entries(report: Any) -> list[dict[str, Any]]:
     """报告里的 findings 与历史记录里的 issues 都按同一套档位读。"""
     if not isinstance(report, Mapping):
@@ -1336,7 +1348,6 @@ def _report_entries(report: Any) -> list[dict[str, Any]]:
                 entries.append(view)
     return entries
 
-
 def _table_entries(root: Path) -> list[dict[str, Any]]:
     entries: list[dict[str, Any]] = []
     for row in review_debt.p2_rows(root):
@@ -1345,14 +1356,12 @@ def _table_entries(root: Path) -> list[dict[str, Any]]:
             entries.append(view)
     return entries
 
-
 def _open(entry: Mapping[str, Any], *, now: str | None = None) -> bool:
     """未清：唯一判据是 :func:`review_debt.cleared`（closed 永真、waived 看有效期）。
 
     ``argued`` **不在**已清里：argue 只改状态、不改变结论（AC-162/c2）。
     """
     return not review_debt.cleared(entry, now=now)
-
 
 def _blocking(
     entries: Iterable[Mapping[str, Any]], gate: str, *, now: str | None = None,
@@ -1362,17 +1371,14 @@ def _blocking(
         if _open(entry, now=now) and review_debt.gate_effects(str(entry["severity"]))[gate]
     ]
 
-
 def _ids(entries: Iterable[Mapping[str, Any]]) -> str:
     return "、".join(
         str(entry.get("id") or entry.get("path") or entry.get("code") or "?")
         for entry in entries
     )
 
-
 def _gate_result(name: str) -> dict[str, Any]:
     return {"gate": name, "verdict": "pass", "findings": [], "blocking": [], "debt": []}
-
 
 def _debt_rows(
     entries: Iterable[Mapping[str, Any]], *, owner: str, due: str, artifact: str,
@@ -1390,7 +1396,6 @@ def _debt_rows(
             continue
         rows.append(row)
     return rows
-
 
 def gates(
     root: str | Path,
@@ -1597,7 +1602,6 @@ def gates(
         "binding": binding,
     }
 
-
 def _artifact_mismatch(report: Any, artifact: Mapping[str, Any]) -> list[dict[str, str]]:
     """报告绑定的制品必须就是本次注册/收口的制品（身份三项缺一即拒）。"""
     input_value = report.get("input") if isinstance(report, Mapping) else None
@@ -1620,7 +1624,6 @@ def _artifact_mismatch(report: Any, artifact: Mapping[str, Any]) -> list[dict[st
         "拿别的版本/自说自话的报告注册不成立",
     )]
 
-
 def _claimed_path(artifact: Mapping[str, Any]) -> str:
     """独立 artifact 的路径：**只**认调用方给的 ``artifact.path``，不回退报告声明。"""
     value = artifact.get("path")
@@ -1633,10 +1636,8 @@ def _claimed_path(artifact: Mapping[str, Any]) -> str:
             return relative
     return ""
 
-
 #: 注册门要求独立 artifact 必带的字段；缺任何一个都判不了“签的是哪份字节”。
 ARTIFACT_REQUIRED = ("kind", "id", "rev", "path", "sha256", "bytes_len", "scope")
-
 
 def _check_claimed_binding(
     root: Path, report: Mapping[str, Any], artifact: Mapping[str, Any],
@@ -1728,7 +1729,7 @@ def _check_claimed_binding(
     _check_pins(
         root, pins, findings,
         require_events=required_pins is not None or pins_cover_scope,
-        pin_only=pins_cover_scope,
+        pin_only=pins_cover_scope, artifact=artifact,
     )
     # 必需 pin 集合：显式给出时用调用方从本次机器块算出的集合（注册门的前置态），
     # 否则保持“从已注册制品自己声明”的旧口径。PRD 没有上游 pin；其余 kind 在旧口径
@@ -1737,34 +1738,29 @@ def _check_claimed_binding(
     identifier, revision = declared.get("id"), declared.get("rev")
     if required_pins is not None:
         if not isinstance(required_pins, list):
-            findings.append(_gate_finding(
-                "E_FIELD_MISSING", "/input/pins",
-                "required_pins 必须是数组（本次机器块声明的上游 pin 集合）",
-            ))
+            findings.append(_gate_finding("E_FIELD_MISSING", "/input/pins", "required_pins 必须是数组（本次机器块声明的上游 pin 集合）"))
         else:
+            seen_explicit: set[tuple[Any, Any, Any, Any]] = set()
             for pin in required_pins:
-                problem = _explicit_pin_problem(pin)
-                if problem is not None:
-                    findings.append(_gate_finding(
-                        "E_TYPE_MISMATCH", "/input/pins",
-                        f"显式必需 pin 形状坏：{problem}；上游集合不可核，判不了即拒",
-                    ))
+                if (problem := _explicit_pin_problem(pin)) is not None:
+                    findings.append(_gate_finding("E_TYPE_MISMATCH", "/input/pins", f"显式必需 pin 形状坏：{problem}；上游集合不可核，判不了即拒"))
                     continue
+                seen_explicit.add((pin["kind"], pin["id"], pin["rev"], pin["hash"]))
                 _required_pin_missing(pin, pins, findings)
+            if kind == "drawing":
+                blk = _block_for(root, "drawing", identifier, revision, relative)
+                for xpin in _extra_drawing_pins(
+                    root, blk, pins, findings,
+                    aid=identifier, rev=revision, path_hint=relative,
+                ):
+                    key = (xpin["kind"], xpin["id"], xpin["rev"], xpin["hash"])
+                    if any(k[:2] == key[:2] and k != key for k in seen_explicit):
+                        findings.append(_gate_finding("E_FIELD_MISSING", "/input/pins", f"显式必需 pin 与图纸跨图依赖 {xpin['id']} rev{xpin['rev']} 冲突：上游集合不可核"))
+                    elif key not in seen_explicit:
+                        _required_pin_missing(xpin, pins, findings)
     elif kind != "prd":
-        try:
-            required = review_store.registered_upstream_pins(
-                root, str(kind), str(identifier), int(revision or 0),
-            )
-        except (review_store.StoreError, KeyError, TypeError, ValueError) as exc:
-            findings.append(_gate_finding(
-                "E_FIELD_MISSING", "/input/pins",
-                f"读不出 {kind} {identifier} rev{revision} 的必需上游 pin"
-                f"（{getattr(exc, 'detail', exc)}）：先注册该版本再评审",
-            ))
-        else:
-            for pin in required:
-                _required_pin_missing(pin, pins, findings)
+        for pin in _required_pins(root, {"kind": str(kind), "id": str(identifier), "rev": int(revision or 0), "path": relative}, findings, pins=pins):
+            _required_pin_missing(pin, pins, findings)
     if scope_problems:
         findings.extend(scope_problems)
         return False
@@ -1779,7 +1775,6 @@ def _check_claimed_binding(
         return False
     _check_coverage(scope_view, _coverage_view(report.get("coverage")), findings)
     return False
-
 
 def binding_report(
     root: str | Path, artifact: Any, *, owner: str = "supervisor", due: str = "2026-12-31",
@@ -1811,7 +1806,6 @@ def binding_report(
                 "degraded": [], "debt": []}
     return review_store.binding(root, "milestones", artifact_id, revision,
                                 owner=owner, due=due)
-
 
 def _has_plan_confirmation(root: str | Path, revision: int) -> bool:
     """账本里是否已有该 ``rev`` 的 ``milestones.confirmed``；读不了按有处理（fail-closed）。

@@ -33,7 +33,9 @@ def case_block(case: str) -> tuple[dict, str | None]:
         del block["mode"]
         return block, "E_ARCH_MODE"
     minimal(block)
-    block["components"] = block["components"][:4 if case == "minimal-four-components" else 3]
+    block["components"] = [row for row in block["components"] if row["id"] in {"ledger", "gates", "spec-prd"}]
+    if case == "minimal-four-components":
+        block["components"].append({"id": "fixture", "req_refs": ["REQ-01"], "rejects": ["夹具"]})
     if case == "minimal-four-components":
         assert len(block["components"]) == 4
         return block, "E_ARCH_MINIMAL_LIMIT"

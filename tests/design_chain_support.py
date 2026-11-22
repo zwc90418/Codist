@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from codist import arch_impact, arch_schema, review_placeholder
+from codist import arch_impact, arch_schema, impact_cone, impact_cone_inputs, review_placeholder
 from codist.arch_schema import content_digest
 from codist.arch_snapshot import write_snapshot
 from codist.canonical import content_hash, prd_hash
@@ -226,7 +226,28 @@ def write_impact(
     )
     if evidence_diff_sha is not None:
         record["evidence"]["diff_sha256"] = evidence_diff_sha
-    arch_impact.write_record(root, record)
+    ledger = events(root)
+    if impact_cone.pair_requires_v2(root, ledger, record["pair"]):
+        base_pair = impact_cone_inputs.authoritative_base_pair(ledger, record["pair"])
+        assert base_pair is not None
+        bundle = impact_cone_inputs.load_cone_inputs(
+            root, base_pair=base_pair, head_pair=record["pair"], events=ledger,
+        )
+        cone = impact_cone.compute(bundle)
+        evidence = Path(root) / "arch" / "ARCH-0001.md"
+        record.update(schema=impact_cone.SCHEMA_V2, cone=cone, three_defenses={
+            "contract_break": [
+                {"kind": kind, "target": target, "verdict": "no_break",
+                 "rationale": "夹具已核", "evidence": evidence.relative_to(root).as_posix()}
+                for kind, target in impact_cone.second_order_targets(cone)
+            ],
+            "scope_drift": "夹具范围不变", "silent_degrade": "夹具输入钉死",
+        })
+        for key in ("components", "modules", "drawings"):
+            record["affected"][key] = sorted(set(record["affected"][key]) | set(cone["first_order"][key]))
+        impact_cone.write_record(root, record)
+    else:
+        arch_impact.write_record(root, record)
     return record
 
 
@@ -239,7 +260,7 @@ def write_grant(
     milestones: list[str] | None = None,
     expires_at: str = "2026-12-31T23:59:59+08:00",
     **overrides: Any,
-) -> dict[str, Any]:
+) -> Path:
     document = {
         "schema": arch_impact.GRANT_SCHEMA,
         "grant_id": grant_id,
@@ -254,11 +275,12 @@ def write_grant(
     document.update(overrides)
     directory = Path(root) / arch_impact.GRANT_DIR
     directory.mkdir(parents=True, exist_ok=True)
-    (directory / f"{document['grant_id']}.json").write_text(
+    path = directory / f"{document['grant_id']}.json"
+    path.write_text(
         json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
         encoding="utf-8", newline="\n",
     )
-    return document
+    return path
 
 
 def write_placeholder(
@@ -295,7 +317,7 @@ def prd_block(requirements: tuple[str, ...] = ("REQ-01", "REQ-02")) -> dict[str,
         "title": "夹具 PRD",
         "requirements": [
             {"req_id": req, "statement": f"{req} 的陈述", "origin": "user",
-             "acceptance": [f"AC-{index + 1:02d}"]}
+             "acceptance": [f"AC-{index + 1:02d}"], "source_refs": [f"fixture/prd#{index + 1:02d}"]}
             for index, req in enumerate(requirements)
         ],
         "acceptance": [

@@ -241,19 +241,19 @@ class StageBoundaryTest(unittest.TestCase):
         self.assertNotIn("T02", action)
         self.assertNotIn("T02", local_action)
 
-    def test_real_root_enters_m8_drawing_after_m7_closed(self) -> None:
-        """M7 收口后，真实根进入 M8 出图阶段。"""
+    def test_real_root_enters_m7b_dispatch_after_m7_closed(self) -> None:
+        """M7 收口且 M7B 首图注册后，真实根等待派工。"""
         facts = next_cli.collect_facts(ROOT)
-        self.assertEqual(facts["milestone"], "M8")
-        self.assertIsNone(facts["drawing"])
-        self.assertEqual(next_model.select_stage(facts), "drawing")
-        self.assertEqual(next_cli._local_stage(facts), "drawing")
-        self.assertIsNone(next_model._ready_task(facts))
+        self.assertEqual(facts["milestone"], "M7B")
+        self.assertEqual((facts["drawing"]["id"], facts["drawing"]["revision"]), ("DRW-0022", 1))
+        self.assertEqual(next_model.select_stage(facts), "dispatch")
+        self.assertEqual(next_cli._local_stage(facts), "dispatch")
+        self.assertEqual(next_model._ready_task(facts)["task_id"], "T01")
         preflight = next_model.preflight_document(facts)
-        self.assertIn("写 M8 的第一张图纸", preflight["action"])
+        self.assertIn("派工 DRW-0022/T01", preflight["action"])
         self.assertEqual(
             next_cli._local_document(facts)["blocked_by"],
-            ["账本没有当前里程碑的 drawing.validated 事件"],
+            ["DRW-0022/T01 尚未受理（账本缺 task.completed / task.accepted 事件）"],
         )
 
 

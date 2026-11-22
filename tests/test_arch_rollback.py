@@ -209,7 +209,9 @@ class RollbackStaleTest(unittest.TestCase):
         digest_a = support.append_arch(
             self.root, support.arch_block(revision=1, title="内容 A"))["digest"]
         support.append_arch(self.root, support.arch_block(revision=2, title="内容 B"))
-        support.append_arch(self.root, support.arch_block(revision=3, title="内容 C"))
+        next_arch = support.arch_block(revision=3)
+        next_arch["components"][0]["rejects"] = ["禁止新增 I/O"]
+        support.append_arch(self.root, next_arch)
         findings: list[dict[str, str]] = []
         check_arch_pin(self._pin(1, digest_a), findings, self.root,
                        events=support.events(self.root))

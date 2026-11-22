@@ -1088,12 +1088,17 @@ class RealRepositoryRetroGateTest(unittest.TestCase):
     def test_historical_records_are_consumed_under_the_reviewed_semantics(self) -> None:
         """2026-11-16 的 12 条历史补审记录：绑工作稿、pin 指向已注册上游、结论可 fail。
 
-        补审证明“评审过”，不证明“通过”；这些记录满足新的补审判据，25 条全部有归宿。
+        补审证明“评审过”，不证明“通过”；这些记录满足新的补审判据，26 条全部有归宿。
         """
         from tests.support import ROOT
 
         self.assertEqual(review_debt.check(ROOT), [])
-        self.assertEqual(review_debt.outstanding(ROOT), [])
+        # 历史 12 条补审记录全部有归宿；唯一未清项是 M7B 的 DRW-0022
+        # （B-07 单次授权注册，见 dispatch/M7B/BYPASSES.md），T6 前补审核销。
+        self.assertEqual(
+            [row["artifact"]["id"] for row in review_debt.outstanding(ROOT)],
+            ["DRW-0022"],
+        )
 
 
 if __name__ == "__main__":  # pragma: no cover

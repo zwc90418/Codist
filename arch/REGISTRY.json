@@ -520,6 +520,52 @@
         "path": "arch/ARCH-0001.rev25.md",
         "sha256": "c5617619962701823699b5f8276be00027e826c3ff51ca0c9d272b5eca7d90e7"
       }
+    },
+    {
+      "arch_hash": "63306bb512c99b58ebdeceec16cc4b734134182cf26d60c51c637e3267244893",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-22T09:18:00+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-22T09:00+08:00:M7B-T0-A",
+        "reason": "M7B T0：T1-T3 已先落盘的 5 个模块如实登记 existing；alignment 仍 planned，T6 再转正。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "5cdc9d6220954c74ac6ff9d6c5a1344442411afb22a949c1d60ab5e51ab804a2",
+        "id": "PRD-0001",
+        "rev": 35
+      },
+      "revision": 26,
+      "rollback_of": null,
+      "seq": 299,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev26.md",
+        "sha256": "29e0e5acb0135aee5a882531e3105ddc8837965c8852ba6096d2fb7558669063"
+      }
+    },
+    {
+      "arch_hash": "ffb76a232169538a1b8389e3340bc3ba7a175fd42b1d705bef007848435a6930",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-22T10:00:00+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-22T09:00+08:00:M7B-T0-A",
+        "reason": "M7B T0：ARCH rev27 只把 PRD pin 从 rev35 跟到 rev36（T0 复审修订）；模块与 ADR 不变。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "8569d3809638e5e13707e2a415d75ad3d8ae387ca0cbba792fa90a4c662b84bf",
+        "id": "PRD-0001",
+        "rev": 36
+      },
+      "revision": 27,
+      "rollback_of": null,
+      "seq": 304,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev27.md",
+        "sha256": "17f3b0499d2facce370df2f0a97f5f3712bffb170d951058270e62ce1944d61a"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

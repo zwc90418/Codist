@@ -54,8 +54,8 @@ class MigratedBaselineRatchetTest(unittest.TestCase):
         # M7（DRW-0021/T03）再加 codist.dispatch 的模块/activate/--drawing-id/--revision/--at/--root（REQ-150），共 6 条。
         # M7B/T1 再加 3 个公开码（E_DEBT_DUE_BINDS_REV / E_LEGACY_TASK_MODIFIED /
         # W_ARCH_PLANNED_MATERIALIZED），能力基线 399 → 402；两边必须同步。
-        self.assertEqual(len(inventory), 402)
-        self.assertEqual(len(baseline), 402)
+        self.assertEqual(len(inventory), 428)
+        self.assertEqual(len(baseline), 428)
         claims = checklist.repo_capability_claims(ROOT)
         self.assertEqual(
             checklist.unclaimed_capabilities(inventory, baseline, claims), []

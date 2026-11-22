@@ -249,85 +249,98 @@
     },
     {
       "artifact": {
-        "kind": "arch",
+        "hash": "68dbb6234694166da8610796688039aba2cad3d1a8fc05123a70a0e91f1f4fcd",
         "id": "ARCH-0001",
-        "rev": 16,
-        "hash": "68dbb6234694166da8610796688039aba2cad3d1a8fc05123a70a0e91f1f4fcd"
+        "kind": "arch",
+        "rev": 16
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "status": "reviewed",
       "reason": "由 ARCH-0001 rev18 的独立评审代偿（reviews/ARCH-0001.rev18.review.json，pass）；rev16 是只读历史版本，不重开。",
+      "status": "reviewed",
       "target_milestone": "M6"
     },
     {
       "artifact": {
-        "kind": "drawing",
+        "hash": "48d897b7e6fe29855f8eea157afbee2432ec9551eb3247070c49053ed5619c3a",
         "id": "DRW-0018",
-        "rev": 3,
-        "hash": "48d897b7e6fe29855f8eea157afbee2432ec9551eb3247070c49053ed5619c3a"
+        "kind": "drawing",
+        "rev": 3
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "status": "reviewed",
       "reason": "补审：reviews/DRW-0018.rev3.review.json（pass-with-notes：P2 3）。图纸只读，findings 只登记不修（A5 D4）。",
+      "status": "reviewed",
       "target_milestone": "M5C"
     },
     {
       "artifact": {
-        "kind": "drawing",
+        "hash": "4216a19c7d3aef2e886d8ccbcc3c7d2cb48fd3abf28cf797dd5e4558f08ea725",
         "id": "DRW-0019",
-        "rev": 3,
-        "hash": "4216a19c7d3aef2e886d8ccbcc3c7d2cb48fd3abf28cf797dd5e4558f08ea725"
+        "kind": "drawing",
+        "rev": 3
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "status": "reviewed",
       "reason": "已被 rev4 取代；rev4 的补审记录 reviews/DRW-0019.rev4.review.json（fail：P1 3 / P2 2，findings 见记录）。rev3 只读，不重开。",
+      "status": "reviewed",
       "target_milestone": "M6"
     },
     {
       "artifact": {
-        "kind": "arch",
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d",
         "id": "ARCH-0001",
-        "rev": 19,
-        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d"
+        "kind": "arch",
+        "rev": 19
       },
-      "status": "reviewed",
-      "owner": "supervisor",
       "due": "2026-12-31",
-      "target_milestone": "M7",
-      "reason": "补审：reviews/ARCH-0001.rev19.review.json（codist/review@2，pass，0 findings；绑定 rev19 快照字节 90022 字节 sha256=d1bcb6e4…，pin=PRD rev33 的注册事件值）；旧占位 reviews/ARCH-0001.rev19.placeholder.json 保留但不再代表未评审。pin-only 重钉（PRD rev32 → rev33，组件/模块/ADR 零变更），REQ 面为空是合法覆盖。"
+      "owner": "supervisor",
+      "reason": "补审：reviews/ARCH-0001.rev19.review.json（codist/review@2，pass，0 findings；绑定 rev19 快照字节 90022 字节 sha256=d1bcb6e4…，pin=PRD rev33 的注册事件值）；旧占位 reviews/ARCH-0001.rev19.placeholder.json 保留但不再代表未评审。pin-only 重钉（PRD rev32 → rev33，组件/模块/ADR 零变更），REQ 面为空是合法覆盖。",
+      "status": "reviewed",
+      "target_milestone": "M7"
     },
     {
       "artifact": {
-        "kind": "drawing",
+        "hash": "89312655a8ec83e87ac7ca6f78237b317adc780155d8a91daafcf444c7d0c5dc",
         "id": "DRW-0020",
-        "rev": 1,
-        "hash": "89312655a8ec83e87ac7ca6f78237b317adc780155d8a91daafcf444c7d0c5dc"
+        "kind": "drawing",
+        "rev": 1
       },
-      "status": "reviewed",
-      "owner": "supervisor",
       "due": "2026-12-31",
-      "target_milestone": "M7",
-      "reason": "补审：reviews/DRW-0020.rev1.review.json（codex gpt-6-astra/high，pass，0 findings；绑图纸当前字节，pins = PRD rev33 / ARCH rev19）。注：该图 rev1 由施工 worker 自行注册（越过「worker 只申请」的边界），且注册时点早于 M7 确认与真实干跑，过程偏差记在 docs/TODO.md；图纸内容本身按真实评审与干跑判定通过。"
+      "owner": "supervisor",
+      "reason": "补审：reviews/DRW-0020.rev1.review.json（codex gpt-6-astra/high，pass，0 findings；绑图纸当前字节，pins = PRD rev33 / ARCH rev19）。注：该图 rev1 由施工 worker 自行注册（越过「worker 只申请」的边界），且注册时点早于 M7 确认与真实干跑，过程偏差记在 docs/TODO.md；图纸内容本身按真实评审与干跑判定通过。",
+      "status": "reviewed",
+      "target_milestone": "M7"
     },
     {
       "artifact": {
-        "kind": "drawing",
+        "hash": "b8846454efb00449e4726335b3f610fa7526ece952866c6e0ce6965b84cc10a2",
         "id": "DRW-0021",
-        "rev": 1,
-        "hash": "b8846454efb00449e4726335b3f610fa7526ece952866c6e0ce6965b84cc10a2"
+        "kind": "drawing",
+        "rev": 1
       },
-      "status": "reviewed",
-      "owner": "supervisor",
       "due": "2026-12-31",
-      "target_milestone": "M7",
-      "reason": "补审：reviews/DRW-0021.rev1.review.json（codex gpt-6-astra/high，pass，0 findings；绑图纸当前字节，pins = PRD rev33 / ARCH rev19）。注：该图 rev1 由施工 worker 自行注册（越过「worker 只申请」的边界），且注册时点早于 M7 确认与真实干跑，过程偏差记在 docs/TODO.md；图纸内容本身按真实评审与干跑判定通过。"
+      "owner": "supervisor",
+      "reason": "补审：reviews/DRW-0021.rev1.review.json（codex gpt-6-astra/high，pass，0 findings；绑图纸当前字节，pins = PRD rev33 / ARCH rev19）。注：该图 rev1 由施工 worker 自行注册（越过「worker 只申请」的边界），且注册时点早于 M7 确认与真实干跑，过程偏差记在 docs/TODO.md；图纸内容本身按真实评审与干跑判定通过。",
+      "status": "reviewed",
+      "target_milestone": "M7"
+    },
+    {
+      "artifact": {
+        "hash": "6b70a5e81ad4de5ff9b38e12dda95587b8ae3d9b729aa6346f3eb00131444354",
+        "id": "DRW-0022",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "T0 首图按 B-07 单次授权注册（账本 seq306），独立评审尚未落盘；见 reviews/DRW-0022.rev1.placeholder.json。由督导在 M7B 收口前组织补审并核销。",
+      "status": "placeholder",
+      "target_milestone": "M7B"
     }
   ],
   "note": "M1–M6 的图纸与 ARCH 在 M6 评审机器化之前以占位/未评审注册，2026-11-16 夜间补审清零：12 张图由独立 codex gpt-6-astra/high 出具 codist/review@2 记录（reviews/<ID>.rev<N>.review.json），4 条由后继版本或既有评审链代偿（ARCH rev3/4/16 → rev18；PRD rev19 → rev32；DRW-0016 rev1 / DRW-0019 rev3 → rev4），DRW-0017 rev1 补登既有 @1 评审链，DRW-0005/0007/0008/0009/0010 补登注册前评审记录。补审发现的 P1/P2 findings 一律留在各自评审记录的 findings[] 里，未降级、未删除；历史只读图按 A5 D4 不重开，处置裁决与清单见 docs/TODO.md 的「历史补审 findings」一节。本清单条目一条未删（E_REVIEW_DEBT_COVERAGE），只把 status 从 placeholder/unreviewed 改成 reviewed。",
   "owner": "supervisor",
   "schema": "codist/review-debt@1",
-  "updated_at": "2026-11-17T02:35:00+08:00"
+  "updated_at": "2026-11-22T12:20:00+08:00"
 }

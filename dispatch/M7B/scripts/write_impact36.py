@@ -34,8 +34,5 @@ for kind, key in (("drawing", "drawings"), ("task", "tasks"), ("module", "module
             "evidence": evidence,
             "rationale": "T0 rev36 只修 PRD 文本与重钉 ARCH pin，不改变该二阶目标的既有契约；证据为对应制品路径。",
         })
-target_path = Path("arch/impacts/PRD-0001.rev36__ARCH-0001.rev27.json")
-if target_path.exists():
-    target_path.unlink()
 path = write_record(".", record)
 print(path.as_posix(), len(defenses), record["cone"]["sha256"])

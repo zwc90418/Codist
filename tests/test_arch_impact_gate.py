@@ -142,7 +142,9 @@ class UpgradedDrawingTest(unittest.TestCase):
         support.append_prd(self.root, 19, digest="a" * 64)
         support.write_prd_registry(self.root)
         support.append_arch(self.root, support.arch_block(revision=4))
-        support.append_arch(self.root, support.arch_block(revision=5, title="rev5 改了标题"))
+        next_arch = support.arch_block(revision=5)
+        next_arch["components"][0]["rejects"] = ["禁止新增 I/O"]
+        support.append_arch(self.root, next_arch)
         support.write_impact(self.root, level="minor", arch_rev=4,
                              affected={"components": [], "modules": ["arch_impact"],
                                        "milestones": ["M4"], "drawings": []},

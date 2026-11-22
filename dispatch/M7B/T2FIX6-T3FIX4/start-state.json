@@ -1,0 +1,21 @@
+﻿{
+    "at":  "2026-11-22T11:15:03.5314476+08:00",
+    "head":  "62c84c881c3b8bfa0aef74af9310a25c9991be78",
+    "files":  {
+                  "src/codist/slice_digest.py":  "23d684d5f36e8a70210b42a08331be418bb0a723",
+                  "src/codist/prd_revision.py":  "fbbfbb84f61a46369e67c8b6f642cedd47ac378c",
+                  "src/codist/review_checks.py":  "904eafa4d97b88dac21e58926130c6c39dfed772",
+                  "src/codist/arch_evidence.py":  "bdb26e9846f7f3cfec3f406884394e5806975f93",
+                  "src/codist/drawing_arch_pin.py":  "98790733879c3de51c174286f9479f5739f340e0",
+                  "src/codist/impact_cone.py":  "6675e14948c266c1048232befa8b6290e29bb4e0",
+                  "src/codist/impact_cone_inputs.py":  "162b2b8647ae652e6ddcf02e1c11814d4d3d0097",
+                  "src/codist/impact_points.py":  "b2973de0748ed33b30cd66419c1c92e32848d344",
+                  "src/codist/arch_impact.py":  "923876c22fdb2ecfbf09e0042c8ce6d76eb0c63d",
+                  "tests/test_slice_digest.py":  "0bbe61550ccf70d0c858d7ab8f287fca0c132bc5",
+                  "tests/test_slice_digest_backfill.py":  "ab1af904818b47110f7018414667c2c5b71ba454",
+                  "tests/test_impact_cone.py":  "4f5edec016e35508d14ba76b807eef1981bf0191",
+                  "docs/capability-baseline.json":  "494e2e38e0764cfbc5bb547871d4a72326221368",
+                  "tests/test_code_capability_trace.py":  "be295a1c661f0ae5658b9a02f6219f4004b2d6fb",
+                  "arch/impacts/PRD-0001.rev36__ARCH-0001.rev27.r2.json":  "00120a95393cc8c5ef132cccc89b780dd67bdd99"
+              }
+}

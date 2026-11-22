@@ -36,7 +36,7 @@ class RealRepositoryDebtTest(unittest.TestCase):
 
     def test_real_debt_document_is_valid(self) -> None:
         # 补审裁决（2026-11-17）：结论三值都算已评审、pin 指向已注册上游、
-        # drawing 绑工作稿字节；25 条现在应全部被消费。
+        # drawing 绑工作稿字节；历史 25 条现在应全部被消费，另加 M7B 的 DRW-0022 真债。
         self.assertEqual(review_debt.check(ROOT), [])
 
     def test_real_debt_enumerates_every_drawing(self) -> None:
@@ -52,9 +52,13 @@ class RealRepositoryDebtTest(unittest.TestCase):
                                     if row["artifact"]["kind"] == "arch"})
         self.assertIn("PRD-0001", {row["artifact"]["id"] for row in rows
                                    if row["artifact"]["kind"] == "prd"})
-        # 裁决后 12 条历史补审记录已被消费；未清为 0，但条目一条未删。
-        self.assertEqual(len(rows), 25)
-        self.assertEqual(review_debt.outstanding(ROOT), [])
+        # 裁决后 12 条历史补审记录已被消费；条目一条未删。M7B 的 DRW-0022 是
+        # B-07 单次授权注册留下的**真实未清债**，T6 补独立评审后核销。
+        self.assertEqual(len(rows), 26)
+        self.assertEqual(
+            [row["artifact"]["id"] for row in review_debt.outstanding(ROOT)],
+            ["DRW-0022"],
+        )
 
 
 class DebtShapeTest(unittest.TestCase):
