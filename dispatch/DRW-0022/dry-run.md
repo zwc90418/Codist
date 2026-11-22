@@ -39,3 +39,16 @@
 | 5 | 顺延 T01–T05 按合同创建；10 个测试侧路径已列全 | 默认严格门 `E_AC_UNREACHABLE = 0` |
 | 6 | 已逐条移除代绑；既有码均由真实独立负例触发，未来新码留待 T01–T04 登记 | `drawings/DRW-0022.md` W-01..W-43，0 条 `E_WIRING_NEGATIVE_CODE_UNKNOWN` / `W_WIRING_NEGATIVE_REUSED` |
 | 7 | 已落点 T03 `declarations.writes` 与独立步骤 `C-03`（`--pair`） | `drawings/DRW-0022.md` T03 `C-03`、`X-02`、`declarations.writes` |
+
+
+## rev2 修订干跑记录（2026-11-22，M7B-CLOSE-D）
+
+- 图纸：`drawings/DRW-0022.md` **rev2**，`drawing_hash` 前 8 位 `3a16d9e5`
+  （全值 `3a16d9e558009687b6b8c2fe8913085160e59500268ba425cfe77ee17f517ed9`）
+- 修订范围：仅将 T06/C-19（及 X-06 描述）从同根自指命令 `codist.closure check --milestone M7B` 改为非自指收口门单测 `tests.test_gate_decoupling.DebtDue.test_c3`，并同步 `architecture.arch` pin 至已注册的 `ARCH-0001 rev28`（六模块均已转 `existing`，`4f597d58...`）；其余任务、scope、forbidden、deliverables、wiring、handover 一律不变。
+
+8. 缺口 8（M7B-CLOSE-D）：rev1 的 T06/C-19 把同根 `codist.closure check --milestone M7B` 写入 `done_when.evidence`，被 `closure.py` 自指保护判为 `self_skipped` 缺口。
+
+| # | 处置 | 证据/去向 |
+|---|---|---|
+| 8 | 已修订为非自指收口门证据 `tests.test_gate_decoupling.DebtDue.test_c3`（在 T01 `declarations.created` 覆盖内，过 `machine_cmd_verdict` 且无 `self_skipped`）；M7B 本体 `closure check` 由外部终验独立运行 | `drawings/DRW-0022.md` rev2 T06/C-19、X-06 与 `reviews/DRW-0022.rev2.review.json` |

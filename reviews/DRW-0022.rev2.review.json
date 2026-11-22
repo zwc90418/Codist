@@ -1,0 +1,110 @@
+{
+  "at": "2026-11-22T22:18:00+08:00",
+  "brief": "独立只读复核 DRW-0022 rev2（3a16d9e5...，M7B，codist/drawing@7）及 B-07 评审债核销依据，结论 pass-with-notes（P0=0、P1=0、P2=0、P3=1）。比对 DRW-0022.rev1.json 与 HEAD 快照，机器块仅改 revision（1→2）、architecture.arch（ARCH rev27→rev28 4f597d58...）、T06 C-19/X-06 与 confirmation（drawing_hash 实算一致），其余 scope/T01-T05/T06 交付与声明/模块/入口/接线/handover/forbidden 零改动。REQ-153..157、AC-179..183、T01..T06 与 #01..#05 满覆盖；DebtDue.test_c3 隔离验证三表双锚与 RUN-DEBT 收口门，过 machine_cmd_verdict 且无 self_skipped；ARCH rev28 六模块均已 existing；dry-run.md 保留 rev1 并补记缺口 #8。P3 仅提示散文头沿用 T0 草稿措辞，非机器权威。",
+  "conclusion": "pass-with-notes",
+  "coverage": {
+    "ac_refs": [
+      "AC-179",
+      "AC-180",
+      "AC-181",
+      "AC-182",
+      "AC-183"
+    ],
+    "anchors": [
+      "codist/2026-11-21-m7b-impact-alignment#01",
+      "codist/2026-11-21-m7b-impact-alignment#02",
+      "codist/2026-11-21-m7b-impact-alignment#03",
+      "codist/2026-11-21-m7b-impact-alignment#04",
+      "codist/2026-11-21-m7b-impact-alignment#05"
+    ],
+    "req_refs": [
+      "REQ-153",
+      "REQ-154",
+      "REQ-155",
+      "REQ-156",
+      "REQ-157"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06"
+    ]
+  },
+  "exits": [
+    {
+      "cmd": "independent-research-subagent(cd5c0a0f-b4ee-4fc3-a400-450f4cbdc34e, read-only) audit drawings/DRW-0022.md rev2",
+      "exit": 0,
+      "report": "dispatch/M7B/T6C/drw0022-rev2-review.md"
+    },
+    {
+      "cmd": "python -m codist.review request --type drawing --artifact drawings/DRW-0022.md --review-id DRW-0022-rev2 --at 2026-11-22T22:12:00+08:00 --json",
+      "exit": 0,
+      "ledger_seq": 308
+    },
+    {
+      "cmd": "python -m unittest tests.test_gate_decoupling.DebtDue.test_c3",
+      "exit": 0
+    }
+  ],
+  "findings": [
+    {
+      "code": "D_PROSE_DRIFT",
+      "due": "2026-12-31",
+      "id": "F1",
+      "message": "顶部散文说明（标题、§2 上游 pin 表、§5 未签字说明）仍沿用 T0 草稿期措辞（rev1 草稿、PRD rev35、ARCH rev26），该状态在 rev1 注册时即存在；rev2 仅按最小修订改动机器块（revision/ARCH pin/C-19/X-06/confirmation），机器块为唯一权威，不构成阻塞。",
+      "owner": "supervisor",
+      "path": "drawings/DRW-0022.md:1-81",
+      "severity": "P3",
+      "summary": "顶部散文说明仍沿用 T0 草稿期措辞（机器块为唯一权威，不阻塞）"
+    }
+  ],
+  "input": {
+    "artifact": {
+      "bytes_len": 150617,
+      "id": "DRW-0022",
+      "kind": "drawing",
+      "label": "M7B 需求变更冲击锥与无自锁对齐流",
+      "path": "drawings/DRW-0022.md",
+      "rev": 2,
+      "sha256": "590a935c557d28c15a13b5194bab3c91f330038fd9e7424b5a2814d060a8945e"
+    },
+    "materials": {
+      "arch/ARCH-0001.rev28.md": "121ff4e7e41f2048c22b64483e465e4c0dcc68b3f438bbfa4e6bb438bbbc0a86",
+      "dispatch/DRW-0022/dry-run.md": "bdcf9c280f26b4e2332d19454443985557222ef51c5fbd4ed2563a69c27a2268",
+      "dispatch/M7B/T0-FIX/fix-report.md": "f8fed10400aa1ee911fb3a9309a16b8532bfd4106c5584f84cf1521c2fcc5c53",
+      "dispatch/M7B/T0/review/codex-r1.md": "80e7e1088f9b92b02fc2888d2f448b3d18c361f491abfecb179e2f13ad5b592f",
+      "dispatch/M7B/T6C/drw0022-rev2-review.md": "66004f31b752ffd21b6db69a3dba41ef4486c8a1bfd418b3212c1a721138b5ec",
+      "drawings/DRW-0022.md": "590a935c557d28c15a13b5194bab3c91f330038fd9e7424b5a2814d060a8945e",
+      "drawings/DRW-0022.rev1.json": "18fdcac38e43043ba1d0512e01d30e0d2d30affd6183fa5fd885d558c429aee8",
+      "prd/PRD-0001.md": "fd2bafad4059adfcfe605b12077bb4eef2698c53a07928c1112193d057cc44c9",
+      "reqdiscuss/codist/2026-11-21-m7b-impact-alignment.md": "38f5b7a623b873ca4c13f8e3d7e69fa3b34b0f1a6fa3542e71aa24922e8208bb"
+    },
+    "pins": [
+      {
+        "hash": "4f597d58e97ad4e45d4a35c52aaaabed916a17d4ee9046ec8de9e0ff32a5aaf2",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 28
+      },
+      {
+        "hash": "8569d3809638e5e13707e2a415d75ad3d8ae387ca0cbba792fa90a4c662b84bf",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 36
+      }
+    ],
+    "rubric": "codist/review-rubric@1"
+  },
+  "mode": "delta",
+  "reviewer": {
+    "by": "independent-research-subagent",
+    "independence_declared": true,
+    "role": "独立评审"
+  },
+  "schema": "codist/review@2",
+  "stage": "已出图未开工",
+  "type": "drawing"
+}

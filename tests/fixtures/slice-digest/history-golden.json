@@ -362,6 +362,7 @@
       "DRW-0020.rev2.review.json",
       "DRW-0021.rev1.review.json",
       "DRW-0021.rev2.review.json",
+      "DRW-0022.rev2.review.json",
       "MILESTONES.rev23.review.json",
       "PRD-0001.rev17.review.json",
       "PRD-0001.rev22.review.json",
@@ -384,6 +385,7 @@
       "PRD-0001.rev31.review.json"
     ],
     "pin_check_ok": [
+      "DRW-0022.rev2.review.json",
       "PRD-0001.rev32.review.json",
       "PRD-0001.rev33.review.json",
       "PRD-0001.rev34.review.json"
@@ -441,7 +443,7 @@
       "PRD-0001.rev30.review.json",
       "PRD-0001.rev31.review.json"
     ],
-    "total": 51
+    "total": 52
   },
   "prd_adjacent_pairs": [
     {

@@ -52,12 +52,12 @@ class RealRepositoryDebtTest(unittest.TestCase):
                                     if row["artifact"]["kind"] == "arch"})
         self.assertIn("PRD-0001", {row["artifact"]["id"] for row in rows
                                    if row["artifact"]["kind"] == "prd"})
-        # 裁决后 12 条历史补审记录已被消费；条目一条未删。M7B 的 DRW-0022 是
-        # B-07 单次授权注册留下的**真实未清债**，T6 补独立评审后核销。
+        # 裁决后 12 条历史补审记录已被消费；条目一条未删。M7B 的 DRW-0022 已由
+        # rev2 独立评审记录（reviews/DRW-0022.rev2.review.json）核销 B-07 债，未清清零。
         self.assertEqual(len(rows), 26)
         self.assertEqual(
             [row["artifact"]["id"] for row in review_debt.outstanding(ROOT)],
-            ["DRW-0022"],
+            [],
         )
 
 

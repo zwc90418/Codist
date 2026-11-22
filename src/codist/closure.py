@@ -33,18 +33,20 @@ from .canonical import sha256_hex
 from .drawing_codes import DRAWING_CODES
 from .entry_authority import FORWARD
 
-EVIDENCE_TIMEOUT = 30
-#: ``unittest discover`` 跑的是整仓套件，不是单条证据；30 秒必然超时（REQ-64 的
-#: “收口可复跑”）。只对这一种命令放宽，其他命令仍按 30 秒判超时。
-SUITE_TIMEOUT = 600
+#: 单条证据超时上限（秒）。实测依据：``tests.test_gate_liveness.GateLiveness`` 含 9 场景族
+#: 真实门禁跃迁，实测 ~68.7s（原 30s 导致 AC-181/c5 与 T05/T06 证据超时）；调至 120s（>1.5x）。
+EVIDENCE_TIMEOUT = 120
+#: 整仓套件超时上限（秒，REQ-64“收口可复跑”）。实测依据：``unittest discover -s tests -t .``
+#: 全量 3454 tests 实测 970–1132s（原 600s 超时）；调至 1800s（>1.5x）。
+SUITE_TIMEOUT = 1800
 
 
 def _evidence_timeout(argv: Sequence[str]) -> int:
-    """整仓套件命令用 ``SUITE_TIMEOUT``；其余证据命令保持 30 秒。
+    """整仓套件命令用 ``SUITE_TIMEOUT``；其余证据命令用 ``EVIDENCE_TIMEOUT``。
 
     认两种整仓命令：``python -m unittest discover ...`` 与裸 ``python -m unittest``
     （后者在本仓等价于 discover：它跑当前目录下发现到的全部用例）。其他形式
-    仍按 30 秒判超时。
+    仍按 ``EVIDENCE_TIMEOUT`` 判超时。
     """
     if (len(argv) < 3 or argv[0] != sys.executable
             or argv[1] != "-m" or argv[2] != "unittest"):

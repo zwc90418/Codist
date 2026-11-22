@@ -150,6 +150,15 @@ class ClosureIdempotentTest(unittest.TestCase):
         argv = [sys.executable, "-m", "unittest", "tests.test_ledger"]
         self.assertEqual(closure._evidence_timeout(argv), closure.EVIDENCE_TIMEOUT)
 
+    def test_gate_liveness_and_suite_timeouts_cover_measured_runtime(self) -> None:
+        """防止超时上限回退到 30s/600s：GateLiveness 实测 ~68.7s，全量实测 ~1132s。"""
+        liveness = [sys.executable, "-m", "unittest", "tests.test_gate_liveness.GateLiveness"]
+        self.assertEqual(closure._evidence_timeout(liveness), closure.EVIDENCE_TIMEOUT)
+        self.assertGreaterEqual(closure._evidence_timeout(liveness), int(68.7 * 1.5))
+        suite = [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-t", "."]
+        self.assertEqual(closure._evidence_timeout(suite), closure.SUITE_TIMEOUT)
+        self.assertGreaterEqual(closure._evidence_timeout(suite), int(1132 * 1.5))
+
     def test_words_in_other_commands_do_not_borrow_the_suite_timeout(self) -> None:
         for argv in (
             ["other.exe", "-m", "unittest", "discover"],

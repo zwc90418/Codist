@@ -1,18 +1,9 @@
 {
   "ac_deferred": [],
-  "at": "2026-11-22T21:05:33+08:00",
-  "basis": "M7B T0-T5 已提交（62c84c8/11e531f/2f0fba7+e672b80/9052ecb/1aaad43+065da6a）；T6B 已完成技能同步、教学记录（docs/teaching/M7B.json，复用 RUN10B + M7B-NO-COLDSTART 豁免债，teaching_gaps=0）与六份任务收据（dispatch/DRW-0022/T01..T06/receipt.md）。本次 codist.closure check --milestone M7B --json 实跑：L0 缺口 0；L1 任务证据 43 条中 34 条通过、5 条 AC 共 24 条 case 中 22 条实跑通过；剩余 11 条 L1 缺口均归督导侧处置后再执行 closure confirm。",
-  "by": "T6B-draft (pending codist.closure confirm)",
-  "content_digest": "7bb5a4d674813916365f8c8872a3b2b65e71ce77454d348b89b4d0e4fb84a9c8",
-  "counts": {
-    "ac_evidence": 5,
-    "acs": 5,
-    "case_evidence": 24,
-    "command_substitutions": 0,
-    "reqs": 5,
-    "setup_evidence": 0,
-    "task_evidence": 43
-  },
+  "at": "2026-11-22T15:37:11.784Z",
+  "basis": "M7B T0-T6 全部完成：DRW-0022 rev2 注册（seq309，M7B-CLOSE-D 修正 T06/C-19 非自指证据并重钉 ARCH rev28）、ARCH rev28 六模块转正（seq307）、closure.py 超时按实测上调（M7B-CLOSE-B/C：120s/1800s）、B-07 评审债由 DRW-0022.rev2.review.json 清零（review_debt 未清=0）、教学记录 docs/teaching/M7B.json 复用 RUN10B + M7B-NO-COLDSTART（0 缺口）、codist.closure check --milestone M7B 实跑 gaps=0 / exit 0。",
+  "by": "codist.closure",
+  "content_digest": "2f8086e457c54edc7660e250532f8f03df50f495a03db7522528ae95f799285b",
   "deferred": [],
   "evidence": [
     {
@@ -152,47 +143,51 @@
       "task": "T02"
     },
     {
+      "actual": 0,
       "actual_code": null,
-      "actual_exit": 1,
+      "actual_exit": 0,
       "cmd": "{python} -m unittest tests.test_impact_cone.ImpactCone",
       "code_undeclared": true,
-      "content_sha256": "7f83dabf1ae8a82bc35277a9a9afbf2f3c43da90aba326aec261a8473e6bc14a",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
       "drawing": "DRW-0022",
+      "expect": 1,
       "expect_code": null,
       "expect_exit": 1,
       "id": "C-01",
       "kind": "command",
-      "output_sha256": "11fb2d72d58d394194ee75dc85df2d7f6aac64c97abcf1cdcc0782f184e4f2bb",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
       "scope": "task",
       "task": "T03"
     },
     {
       "actual_code": null,
-      "actual_exit": 1,
+      "actual_exit": 0,
       "cmd": "{python} -m unittest tests.test_impact_cone.ImpactCone",
       "code_undeclared": true,
-      "content_sha256": "7f83dabf1ae8a82bc35277a9a9afbf2f3c43da90aba326aec261a8473e6bc14a",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
       "drawing": "DRW-0022",
       "expect_code": null,
       "expect_exit": 0,
       "id": "C-02",
       "kind": "command",
-      "output_sha256": "11fb2d72d58d394194ee75dc85df2d7f6aac64c97abcf1cdcc0782f184e4f2bb",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
       "scope": "task",
       "task": "T03"
     },
     {
       "actual_code": null,
-      "actual_exit": 2,
+      "actual_exit": 0,
       "cmd": "{python} -m codist.impact_cone check --pair PRD-0001.rev35__ARCH-0001.rev26",
       "code_undeclared": true,
-      "content_sha256": "02d98593dbf2fc4990fbe98ea6dc509ab2eefa02d8650cc0670e07c775cbb005",
+      "content_sha256": "d83b725eb7507acd69c85563ccefb2ba55eb9c10d8249f572a4efef522fe4dc6",
       "drawing": "DRW-0022",
       "expect_code": null,
       "expect_exit": 0,
       "id": "C-03",
       "kind": "command",
-      "output_sha256": "8427b700c722d9febc1bc05493ef77fb887d8a9ac5ff2303e58990e1400ef6de",
+      "output_sha256": "07bbbfd7fd1f0d6330d4fe5e59fb7bf5c33eb35f5debd69baa9dab8798ccb9df",
       "scope": "task",
       "task": "T03"
     },
@@ -247,46 +242,50 @@
     },
     {
       "actual_code": null,
-      "actual_exit": 1,
+      "actual_exit": 0,
       "cmd": "{python} -m unittest tests.test_impact_cone.ImpactCone",
       "code_undeclared": true,
-      "content_sha256": "7f83dabf1ae8a82bc35277a9a9afbf2f3c43da90aba326aec261a8473e6bc14a",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
       "drawing": "DRW-0022",
       "expect_code": null,
       "expect_exit": 0,
       "id": "C-03",
       "kind": "command",
-      "output_sha256": "11fb2d72d58d394194ee75dc85df2d7f6aac64c97abcf1cdcc0782f184e4f2bb",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
       "scope": "task",
       "task": "T04"
     },
     {
+      "actual": 0,
       "actual_code": null,
-      "actual_exit": null,
+      "actual_exit": 0,
       "cmd": "{python} -m unittest tests.test_gate_liveness.GateLiveness",
       "code_undeclared": true,
-      "content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
       "drawing": "DRW-0022",
+      "expect": 1,
       "expect_code": null,
       "expect_exit": 1,
       "id": "C-01",
       "kind": "command",
-      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
       "scope": "task",
       "task": "T05"
     },
     {
       "actual_code": null,
-      "actual_exit": null,
+      "actual_exit": 0,
       "cmd": "{python} -m unittest tests.test_gate_liveness.GateLiveness",
       "code_undeclared": true,
-      "content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
       "drawing": "DRW-0022",
       "expect_code": null,
       "expect_exit": 0,
       "id": "C-02",
       "kind": "command",
-      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
       "scope": "task",
       "task": "T05"
     },
@@ -401,16 +400,16 @@
     },
     {
       "actual_code": null,
-      "actual_exit": 1,
+      "actual_exit": 0,
       "cmd": "{python} -m unittest tests.test_impact_cone.ImpactCone",
       "code_undeclared": true,
-      "content_sha256": "7f83dabf1ae8a82bc35277a9a9afbf2f3c43da90aba326aec261a8473e6bc14a",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
       "drawing": "DRW-0022",
       "expect_code": null,
       "expect_exit": 0,
       "id": "C-05",
       "kind": "command",
-      "output_sha256": "11fb2d72d58d394194ee75dc85df2d7f6aac64c97abcf1cdcc0782f184e4f2bb",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
       "scope": "task",
       "task": "T06"
     },
@@ -431,16 +430,16 @@
     },
     {
       "actual_code": null,
-      "actual_exit": null,
+      "actual_exit": 0,
       "cmd": "{python} -m unittest tests.test_gate_liveness.GateLiveness",
       "code_undeclared": true,
-      "content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
       "drawing": "DRW-0022",
       "expect_code": null,
       "expect_exit": 0,
       "id": "C-07",
       "kind": "command",
-      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
       "scope": "task",
       "task": "T06"
     },
@@ -476,16 +475,16 @@
     },
     {
       "actual_code": null,
-      "actual_exit": null,
+      "actual_exit": 0,
       "cmd": "{python} -m unittest discover -s tests -t .",
       "code_undeclared": true,
-      "content_sha256": "b73f8f39f5b9a5824072138ed553ffd9381af6174581f622f4c1247cabcb8370",
+      "content_sha256": "a357ecb8ae4302fb6e80ba56657c67bfcdb2912788c51d108e7aefcb3ffd3be5",
       "drawing": "DRW-0022",
       "expect_code": null,
       "expect_exit": 0,
       "id": "C-10",
       "kind": "command",
-      "output_sha256": "0696c3378d6d352951ebdf49317aea6696f95d25266793ee033e9ceccc53fcab",
+      "output_sha256": "f2f6c8936331ee4e9fbd5a91d22ea5d6dee24d3fd3717dd676ddb6affec4de77",
       "scope": "task",
       "task": "T06"
     },
@@ -539,7 +538,7 @@
       "actual_exit": 0,
       "cmd": "{python} -m codist.arch check arch/ARCH-0001.md",
       "code_undeclared": true,
-      "content_sha256": "a2891674b557a14cfdf5820e0870397f5de116444d97a81a131ff33b2cd7b824",
+      "content_sha256": "dffc7f392bfefae5c75a3f5be7b0d1f21813f4dee67fb7500ac06be8273b1104",
       "drawing": "DRW-0022",
       "expect_code": null,
       "expect_exit": 0,
@@ -611,18 +610,17 @@
     },
     {
       "actual_code": null,
-      "actual_exit": null,
-      "cmd": "{python} -m codist.closure check --milestone M7B",
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_gate_decoupling.DebtDue.test_c3",
       "code_undeclared": true,
-      "content_sha256": null,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
       "drawing": "DRW-0022",
       "expect_code": null,
       "expect_exit": 0,
       "id": "C-19",
       "kind": "command",
-      "output_sha256": null,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
       "scope": "task",
-      "self_skipped": true,
       "task": "T06"
     },
     {
@@ -688,7 +686,7 @@
     {
       "ac": "AC-179",
       "actual_code": null,
-      "actual_exit": 1,
+      "actual_exit": 0,
       "cmd": "{python} -m unittest tests.test_impact_cone.ImpactCone.test_c1",
       "code_undeclared": true,
       "executed": true,
@@ -696,8 +694,8 @@
       "expect_exit": 0,
       "id": "AC-179/c1",
       "kind": "case",
-      "ok": false,
-      "output_sha256": "4b8b31143bdea01183f66e7be13ce7e2d8c4dc5f4c04b579de930b21149fd01a",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
       "scope": "ac"
     },
     {
@@ -898,16 +896,16 @@
     {
       "ac": "AC-181",
       "actual_code": null,
-      "actual_exit": null,
+      "actual_exit": 0,
       "cmd": "{python} -m unittest tests.test_gate_liveness.GateLiveness.test_c5",
       "code_undeclared": true,
-      "executed": false,
+      "executed": true,
       "expect_code": null,
       "expect_exit": 0,
       "id": "AC-181/c5",
       "kind": "case",
-      "ok": false,
-      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
       "scope": "ac"
     },
     {
@@ -1046,134 +1044,11 @@
       "scope": "ac"
     }
   ],
-  "evidence_digest": "07e4f067385f1c6966b25e6ddd174b7c4e3bfb41f72e60ae8ccb0b1d10b55fd0",
-  "gaps": [
-    {
-      "code": "E_MILESTONE_NOT_READY",
-      "detail": "case c1 实际退出 1，期望 0；AC-179 不通过",
-      "gap": true,
-      "level": "L1",
-      "subject": "AC-179/c1"
-    },
-    {
-      "code": "E_MILESTONE_NOT_READY",
-      "detail": "case c5 未执行或结果缺失（无退出码）；AC-181 不通过，不得默认算过",
-      "gap": true,
-      "level": "L1",
-      "subject": "AC-181/c5"
-    },
-    {
-      "code": "E_MILESTONE_NOT_READY",
-      "detail": "DRW-0022/T03/C-02 实际退出 1，期望 0",
-      "gap": true,
-      "level": "L1",
-      "subject": "DRW-0022/T03/C-02"
-    },
-    {
-      "code": "E_MILESTONE_NOT_READY",
-      "detail": "DRW-0022/T03/C-03 实际退出 2，期望 0",
-      "gap": true,
-      "level": "L1",
-      "subject": "DRW-0022/T03/C-03"
-    },
-    {
-      "code": "E_MILESTONE_NOT_READY",
-      "detail": "DRW-0022/T04/C-03 实际退出 1，期望 0",
-      "gap": true,
-      "level": "L1",
-      "subject": "DRW-0022/T04/C-03"
-    },
-    {
-      "code": "E_MILESTONE_NOT_READY",
-      "detail": "DRW-0022/T05/C-01 未执行或执行失败（无退出码）",
-      "gap": true,
-      "level": "L1",
-      "subject": "DRW-0022/T05/C-01"
-    },
-    {
-      "code": "E_MILESTONE_NOT_READY",
-      "detail": "DRW-0022/T05/C-02 未执行或执行失败（无退出码）",
-      "gap": true,
-      "level": "L1",
-      "subject": "DRW-0022/T05/C-02"
-    },
-    {
-      "code": "E_MILESTONE_NOT_READY",
-      "detail": "DRW-0022/T06/C-05 实际退出 1，期望 0",
-      "gap": true,
-      "level": "L1",
-      "subject": "DRW-0022/T06/C-05"
-    },
-    {
-      "code": "E_MILESTONE_NOT_READY",
-      "detail": "DRW-0022/T06/C-07 未执行或执行失败（无退出码）",
-      "gap": true,
-      "level": "L1",
-      "subject": "DRW-0022/T06/C-07"
-    },
-    {
-      "code": "E_MILESTONE_NOT_READY",
-      "detail": "DRW-0022/T06/C-10 未执行或执行失败（无退出码）",
-      "gap": true,
-      "level": "L1",
-      "subject": "DRW-0022/T06/C-10"
-    },
-    {
-      "code": "E_MILESTONE_NOT_READY",
-      "detail": "DRW-0022/T06/C-19 是自指命令（closure 不能复跑自己），未执行；不得当作已验证",
-      "gap": true,
-      "level": "L1",
-      "self_skipped": true,
-      "subject": "DRW-0022/T06/C-19"
-    }
-  ],
-  "ledger_seq": null,
+  "evidence_digest": "b736082c40da789aa1e57fb07022196d5f1388638099fca334a389d12840ad1c",
+  "ledger_seq": 310,
   "milestone": "M7B",
-  "not_an_event": true,
-  "note": "草稿投影（T6B 实跑 codist.closure check --milestone M7B --json 采集；待督导处置剩余缺口、完成 ARCH 转正与 plan --write 后执行 codist.closure confirm）；事件才是权威。",
+  "not_an_event": false,
+  "note": "事件级收口：事件是权威，本文件是投影。",
   "schema": "codist/closure@1",
-  "self_skipped": [
-    "DRW-0022/T06/C-19"
-  ],
-  "status": "pending_confirm",
-  "task_receipts": {
-    "T01": {
-      "commit": "11e531f",
-      "prereq_t0_commit": "62c84c8",
-      "receipt": "dispatch/DRW-0022/T01/receipt.md",
-      "status": "committed"
-    },
-    "T02": {
-      "commit": "2f0fba7+e672b80",
-      "receipt": "dispatch/DRW-0022/T02/receipt.md",
-      "status": "committed"
-    },
-    "T03": {
-      "commit": "2f0fba7+e672b80",
-      "receipt": "dispatch/DRW-0022/T03/receipt.md",
-      "status": "committed"
-    },
-    "T04": {
-      "commit": "9052ecb+d29dbcc",
-      "receipt": "dispatch/DRW-0022/T04/receipt.md",
-      "status": "committed"
-    },
-    "T05": {
-      "commit": "1aaad43+23b9ea3+065da6a",
-      "receipt": "dispatch/DRW-0022/T05/receipt.md",
-      "status": "committed"
-    },
-    "T06": {
-      "commit": null,
-      "receipt": "dispatch/DRW-0022/T06/receipt.md",
-      "status": "pending_supervisor_confirm"
-    }
-  },
-  "teaching": {
-    "debt_waiver": "M7B-NO-COLDSTART",
-    "gaps": 0,
-    "path": "docs/teaching/M7B.json",
-    "record_path": "dispatch/RUN10B/run.json",
-    "rerun_run_id": "RUN10B"
-  }
+  "status": "closed"
 }
