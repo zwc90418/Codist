@@ -1,0 +1,2211 @@
+{
+  "counts": {
+    "scanned": 419,
+    "state_gates": 30,
+    "state_gates_human_only": 8,
+    "state_gates_executable": 22,
+    "corrupt_env": 26,
+    "edit_candidate": 363
+  },
+  "blocked_points": {
+    "E_ALIGNMENT_REQUIRED": [
+      "arch_impact.check_hold:dispatch_request",
+      "codist.closure check",
+      "codist.drawing check"
+    ],
+    "E_ALIGN_RETIRE_REQUIRED": [
+      "codist.closure check"
+    ],
+    "E_ARCH_CLOCK_READ": [
+      "codist.arch check"
+    ],
+    "E_ARCH_LAYER_IMPORT_OVERDUE": [
+      "codist.arch check"
+    ],
+    "E_ARCH_PRD_NOT_LATEST": [
+      "codist.arch check"
+    ],
+    "E_ARCH_RATCHET": [
+      "codist.closure check"
+    ],
+    "E_ARCH_STALE": [
+      "codist.drawing check"
+    ],
+    "E_DRAWING_NOT_ACTIVE": [
+      "activation.require_active"
+    ],
+    "E_IMPACT_CONE_MISMATCH": [
+      "codist.impact_cone check"
+    ],
+    "E_IMPACT_CONE_UNANSWERED": [
+      "codist.impact_cone check"
+    ],
+    "E_IMPACT_HOLD": [
+      "arch_impact.check_hold:dispatch_request",
+      "codist.drawing check"
+    ],
+    "E_IMPACT_MISSING": [
+      "codist.impact_cone check"
+    ],
+    "E_LEDGER_EMPTY": [
+      "codist.plan --check"
+    ],
+    "E_MILESTONE_NOT_READY": [
+      "codist.closure check"
+    ],
+    "E_MS_ARCH_HOLD": [
+      "codist.milestones confirm",
+      "milestones.arch_gate_report"
+    ],
+    "E_MS_ARCH_STALE": [
+      "codist.milestones confirm",
+      "milestones.arch_gate_report"
+    ],
+    "E_PLACEHOLDER_MISSING": [
+      "codist.arch check --placeholder"
+    ],
+    "E_PORT_EXEMPTION_EXPIRED": [
+      "codist.portability check"
+    ],
+    "E_PROGRESS_MISSING": [
+      "codist.plan --check"
+    ],
+    "E_PROGRESS_STALE": [
+      "codist.plan --check"
+    ],
+    "E_REVIEW_RECORD_STALE": [
+      "review_checks._check_pins"
+    ],
+    "E_RUN_DEBT_EXPIRED": [
+      "codist.closure check"
+    ]
+  },
+  "families": [
+    {
+      "family": "F1",
+      "triggered": [],
+      "blocked_points": {},
+      "steps": [],
+      "active_history": [
+        []
+      ],
+      "final_active": [],
+      "override_count": 0
+    },
+    {
+      "family": "F2",
+      "triggered": [
+        "E_ALIGNMENT_REQUIRED",
+        "E_IMPACT_HOLD",
+        "E_IMPACT_MISSING"
+      ],
+      "blocked_points": {
+        "E_ALIGNMENT_REQUIRED": [
+          "arch_impact.check_hold:dispatch_request"
+        ],
+        "E_IMPACT_HOLD": [
+          "arch_impact.check_hold:dispatch_request"
+        ],
+        "E_IMPACT_MISSING": [
+          "codist.impact_cone check"
+        ]
+      },
+      "steps": [
+        {
+          "kind": "remedy_cli",
+          "step": "impact_cone record (E_IMPACT_MISSING/E_IMPACT_HOLD/E_ALIGNMENT_REQUIRED)",
+          "codes": [
+            "E_IMPACT_MISSING",
+            "E_IMPACT_HOLD",
+            "E_ALIGNMENT_REQUIRED"
+          ],
+          "cmd_refs": [
+            [
+              "E_IMPACT_MISSING",
+              "remedy",
+              0
+            ],
+            [
+              "E_IMPACT_HOLD",
+              "remedy",
+              0
+            ],
+            [
+              "E_ALIGNMENT_REQUIRED",
+              "remedy",
+              0
+            ]
+          ],
+          "argv": [
+            "{python}",
+            "-m",
+            "codist.impact_cone",
+            "record",
+            "--root",
+            "<temp_root>",
+            "--prd-rev",
+            "2",
+            "--arch-rev",
+            "5",
+            "--level",
+            "minor",
+            "--milestones",
+            "M1",
+            "--summary",
+            "F2 冲击锥记录",
+            "--rationale",
+            "REQ-01 收紧对齐",
+            "--decided-by",
+            "operator",
+            "--at",
+            "2026-11-22T12:00:00+08:00",
+            "--defenses",
+            "<temp_root>/docs/defenses_2_5_0.json",
+            "--write"
+          ],
+          "exit": 0,
+          "cleared": [
+            "E_IMPACT_HOLD",
+            "E_IMPACT_MISSING"
+          ],
+          "remaining": [
+            "E_ALIGNMENT_REQUIRED"
+          ],
+          "before": [
+            "E_ALIGNMENT_REQUIRED",
+            "E_IMPACT_HOLD",
+            "E_IMPACT_MISSING"
+          ]
+        },
+        {
+          "kind": "verify_cli",
+          "step": "impact_cone check (verify E_IMPACT_MISSING)",
+          "codes": [
+            "E_IMPACT_MISSING"
+          ],
+          "cmd_refs": [
+            [
+              "E_IMPACT_MISSING",
+              "verify",
+              0
+            ]
+          ],
+          "argv": [
+            "{python}",
+            "-m",
+            "codist.impact_cone",
+            "check",
+            "--pair",
+            "PRD-0001.rev2__ARCH-0001.rev5",
+            "--root",
+            "<temp_root>",
+            "--json"
+          ],
+          "exit": 0,
+          "cleared": [],
+          "remaining": [
+            "E_ALIGNMENT_REQUIRED"
+          ],
+          "before": [
+            "E_ALIGNMENT_REQUIRED"
+          ]
+        },
+        {
+          "kind": "verify_cli",
+          "step": "impact_cone check (verify E_IMPACT_HOLD)",
+          "codes": [
+            "E_IMPACT_HOLD"
+          ],
+          "cmd_refs": [
+            [
+              "E_IMPACT_HOLD",
+              "verify",
+              0
+            ]
+          ],
+          "argv": [
+            "{python}",
+            "-m",
+            "codist.impact_cone",
+            "check",
+            "--pair",
+            "PRD-0001.rev2__ARCH-0001.rev5",
+            "--root",
+            "<temp_root>",
+            "--json"
+          ],
+          "exit": 0,
+          "cleared": [],
+          "remaining": [
+            "E_ALIGNMENT_REQUIRED"
+          ],
+          "before": [
+            "E_ALIGNMENT_REQUIRED"
+          ]
+        },
+        {
+          "kind": "remedy_cli",
+          "step": "drawing amend --reason align (E_ALIGNMENT_REQUIRED)",
+          "codes": [
+            "E_ALIGNMENT_REQUIRED"
+          ],
+          "cmd_refs": [
+            [
+              "E_ALIGNMENT_REQUIRED",
+              "remedy",
+              1
+            ]
+          ],
+          "argv": [
+            "{python}",
+            "-m",
+            "codist.drawing",
+            "amend",
+            "--reason",
+            "align",
+            "--of",
+            "1",
+            "<temp_root>/drawings/DRW-0001.md",
+            "--root",
+            "<temp_root>"
+          ],
+          "exit": 0,
+          "cleared": [],
+          "remaining": [
+            "E_ALIGNMENT_REQUIRED"
+          ],
+          "before": [
+            "E_ALIGNMENT_REQUIRED"
+          ]
+        },
+        {
+          "kind": "state_change",
+          "step": "supervisor_accept_align_task:task.accepted",
+          "codes": [
+            "E_ALIGNMENT_REQUIRED"
+          ],
+          "state_changes": [
+            "supervisor_accept_align_task:task.accepted"
+          ],
+          "exit": 0,
+          "cleared": [
+            "E_ALIGNMENT_REQUIRED"
+          ],
+          "remaining": [],
+          "before": [
+            "E_ALIGNMENT_REQUIRED"
+          ]
+        },
+        {
+          "kind": "verify_cli",
+          "step": "impact_cone check (verify E_ALIGNMENT_REQUIRED)",
+          "codes": [
+            "E_ALIGNMENT_REQUIRED"
+          ],
+          "cmd_refs": [
+            [
+              "E_ALIGNMENT_REQUIRED",
+              "verify",
+              0
+            ]
+          ],
+          "argv": [
+            "{python}",
+            "-m",
+            "codist.impact_cone",
+            "check",
+            "--pair",
+            "PRD-0001.rev2__ARCH-0001.rev5",
+            "--root",
+            "<temp_root>",
+            "--json"
+          ],
+          "exit": 0,
+          "cleared": [],
+          "remaining": [],
+          "before": []
+        }
+      ],
+      "active_history": [
+        [
+          "E_ALIGNMENT_REQUIRED",
+          "E_IMPACT_HOLD",
+          "E_IMPACT_MISSING"
+        ],
+        [
+          "E_ALIGNMENT_REQUIRED"
+        ],
+        [
+          "E_ALIGNMENT_REQUIRED"
+        ],
+        [
+          "E_ALIGNMENT_REQUIRED"
+        ],
+        [
+          "E_ALIGNMENT_REQUIRED"
+        ],
+        [],
+        []
+      ],
+      "final_active": [],
+      "override_count": 0
+    },
+    {
+      "family": "F3",
+      "triggered": [
+        "E_IMPACT_CONE_MISMATCH",
+        "E_IMPACT_CONE_UNANSWERED"
+      ],
+      "sub_transitions": [
+        {
+          "family": "F3a_mismatch",
+          "triggered": [
+            "E_IMPACT_CONE_MISMATCH"
+          ],
+          "blocked_points": {
+            "E_IMPACT_CONE_MISMATCH": [
+              "codist.impact_cone check"
+            ]
+          },
+          "steps": [
+            {
+              "kind": "remedy_cli",
+              "step": "impact_cone record (E_IMPACT_CONE_MISMATCH)",
+              "codes": [
+                "E_IMPACT_CONE_MISMATCH"
+              ],
+              "cmd_refs": [
+                [
+                  "E_IMPACT_CONE_MISMATCH",
+                  "remedy",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.impact_cone",
+                "record",
+                "--root",
+                "<temp_root>",
+                "--prd-rev",
+                "2",
+                "--arch-rev",
+                "5",
+                "--level",
+                "minor",
+                "--milestones",
+                "M1",
+                "--summary",
+                "F3 重新记录合规 impact@2",
+                "--rationale",
+                "修复篡改或漏答",
+                "--decided-by",
+                "operator",
+                "--at",
+                "2026-11-22T12:00:00+08:00",
+                "--defenses",
+                "<temp_root>/docs/defenses_2_5_0.json",
+                "--write"
+              ],
+              "exit": 0,
+              "cleared": [
+                "E_IMPACT_CONE_MISMATCH"
+              ],
+              "remaining": [],
+              "before": [
+                "E_IMPACT_CONE_MISMATCH"
+              ]
+            },
+            {
+              "kind": "verify_cli",
+              "step": "impact_cone check (E_IMPACT_CONE_MISMATCH)",
+              "codes": [
+                "E_IMPACT_CONE_MISMATCH"
+              ],
+              "cmd_refs": [
+                [
+                  "E_IMPACT_CONE_MISMATCH",
+                  "verify",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.impact_cone",
+                "check",
+                "--pair",
+                "PRD-0001.rev2__ARCH-0001.rev5",
+                "--root",
+                "<temp_root>",
+                "--json"
+              ],
+              "exit": 0,
+              "cleared": [],
+              "remaining": [],
+              "before": []
+            }
+          ],
+          "active_history": [
+            [
+              "E_IMPACT_CONE_MISMATCH"
+            ],
+            [],
+            []
+          ],
+          "final_active": [],
+          "override_count": 0
+        },
+        {
+          "family": "F3b_unanswered",
+          "triggered": [
+            "E_IMPACT_CONE_UNANSWERED"
+          ],
+          "blocked_points": {
+            "E_IMPACT_CONE_UNANSWERED": [
+              "codist.impact_cone check"
+            ]
+          },
+          "steps": [
+            {
+              "kind": "remedy_cli",
+              "step": "impact_cone record (E_IMPACT_CONE_UNANSWERED)",
+              "codes": [
+                "E_IMPACT_CONE_UNANSWERED"
+              ],
+              "cmd_refs": [
+                [
+                  "E_IMPACT_CONE_UNANSWERED",
+                  "remedy",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.impact_cone",
+                "record",
+                "--root",
+                "<temp_root>",
+                "--prd-rev",
+                "3",
+                "--arch-rev",
+                "6",
+                "--level",
+                "minor",
+                "--milestones",
+                "M1",
+                "--summary",
+                "F3 重新记录合规 impact@2",
+                "--rationale",
+                "修复篡改或漏答",
+                "--decided-by",
+                "operator",
+                "--at",
+                "2026-11-22T12:00:00+08:00",
+                "--defenses",
+                "<temp_root>/docs/defenses_3_6_0.json",
+                "--write"
+              ],
+              "exit": 0,
+              "cleared": [
+                "E_IMPACT_CONE_UNANSWERED"
+              ],
+              "remaining": [],
+              "before": [
+                "E_IMPACT_CONE_UNANSWERED"
+              ]
+            },
+            {
+              "kind": "verify_cli",
+              "step": "impact_cone check (E_IMPACT_CONE_UNANSWERED)",
+              "codes": [
+                "E_IMPACT_CONE_UNANSWERED"
+              ],
+              "cmd_refs": [
+                [
+                  "E_IMPACT_CONE_UNANSWERED",
+                  "verify",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.impact_cone",
+                "check",
+                "--pair",
+                "PRD-0001.rev3__ARCH-0001.rev6",
+                "--root",
+                "<temp_root>",
+                "--json"
+              ],
+              "exit": 0,
+              "cleared": [],
+              "remaining": [],
+              "before": []
+            }
+          ],
+          "active_history": [
+            [
+              "E_IMPACT_CONE_UNANSWERED"
+            ],
+            [],
+            []
+          ],
+          "final_active": [],
+          "override_count": 0
+        }
+      ],
+      "final_active": [],
+      "override_count": 0
+    },
+    {
+      "family": "F4",
+      "triggered": [
+        "E_ALIGNMENT_REQUIRED",
+        "E_ARCH_PRD_NOT_LATEST",
+        "E_ARCH_STALE",
+        "E_IMPACT_HOLD"
+      ],
+      "sub_transitions": [
+        {
+          "family": "F4a_arch_prd",
+          "triggered": [
+            "E_ARCH_PRD_NOT_LATEST"
+          ],
+          "blocked_points": {
+            "E_ARCH_PRD_NOT_LATEST": [
+              "codist.arch check"
+            ]
+          },
+          "steps": [
+            {
+              "kind": "state_change",
+              "step": "prepare_arch_rev2_file",
+              "codes": [
+                "E_ARCH_PRD_NOT_LATEST"
+              ],
+              "state_changes": [
+                "prepare_arch_rev2_file"
+              ],
+              "exit": 0,
+              "cleared": [
+                "E_ARCH_PRD_NOT_LATEST"
+              ],
+              "remaining": [],
+              "before": [
+                "E_ARCH_PRD_NOT_LATEST"
+              ]
+            },
+            {
+              "kind": "remedy_cli",
+              "step": "arch register rev2",
+              "codes": [
+                "E_ARCH_PRD_NOT_LATEST"
+              ],
+              "cmd_refs": [
+                [
+                  "E_ARCH_PRD_NOT_LATEST",
+                  "remedy",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.arch",
+                "register",
+                "<temp_root>/arch/ARCH-0001.md",
+                "--no-placeholder",
+                "--root",
+                "<temp_root>"
+              ],
+              "exit": 0,
+              "cleared": [],
+              "remaining": [],
+              "before": []
+            },
+            {
+              "kind": "verify_cli",
+              "step": "arch check rev2",
+              "codes": [
+                "E_ARCH_PRD_NOT_LATEST"
+              ],
+              "cmd_refs": [
+                [
+                  "E_ARCH_PRD_NOT_LATEST",
+                  "verify",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.arch",
+                "check",
+                "<temp_root>/arch/ARCH-0001.md",
+                "--root",
+                "<temp_root>",
+                "--json"
+              ],
+              "exit": 0,
+              "cleared": [],
+              "remaining": [],
+              "before": []
+            }
+          ],
+          "active_history": [
+            [
+              "E_ARCH_PRD_NOT_LATEST"
+            ],
+            [],
+            [],
+            []
+          ],
+          "final_active": [],
+          "override_count": 0
+        },
+        {
+          "family": "F4b_drawing_arch_stale",
+          "triggered": [
+            "E_ALIGNMENT_REQUIRED",
+            "E_ARCH_STALE",
+            "E_IMPACT_HOLD"
+          ],
+          "blocked_points": {
+            "E_ALIGNMENT_REQUIRED": [
+              "codist.drawing check"
+            ],
+            "E_ARCH_STALE": [
+              "codist.drawing check"
+            ],
+            "E_IMPACT_HOLD": [
+              "codist.drawing check"
+            ]
+          },
+          "steps": [
+            {
+              "kind": "remedy_cli",
+              "step": "drawing amend --reason align",
+              "codes": [
+                "E_ARCH_STALE"
+              ],
+              "cmd_refs": [
+                [
+                  "E_ARCH_STALE",
+                  "remedy",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.drawing",
+                "amend",
+                "--reason",
+                "align",
+                "--of",
+                "1",
+                "<temp_root>/drawings/DRW-0001.align.md",
+                "--root",
+                "<temp_root>"
+              ],
+              "exit": 0,
+              "cleared": [],
+              "remaining": [
+                "E_ALIGNMENT_REQUIRED",
+                "E_ARCH_STALE",
+                "E_IMPACT_HOLD"
+              ],
+              "before": [
+                "E_ALIGNMENT_REQUIRED",
+                "E_ARCH_STALE",
+                "E_IMPACT_HOLD"
+              ]
+            },
+            {
+              "kind": "state_change",
+              "step": "sync_working_drawing_to_aligned_rev",
+              "codes": [
+                "E_ARCH_STALE"
+              ],
+              "state_changes": [
+                "sync_working_drawing_to_aligned_rev"
+              ],
+              "exit": 0,
+              "cleared": [
+                "E_ALIGNMENT_REQUIRED",
+                "E_ARCH_STALE",
+                "E_IMPACT_HOLD"
+              ],
+              "remaining": [],
+              "before": [
+                "E_ALIGNMENT_REQUIRED",
+                "E_ARCH_STALE",
+                "E_IMPACT_HOLD"
+              ]
+            },
+            {
+              "kind": "verify_cli",
+              "step": "drawing check --stage list",
+              "codes": [
+                "E_ARCH_STALE"
+              ],
+              "cmd_refs": [
+                [
+                  "E_ARCH_STALE",
+                  "verify",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.drawing",
+                "check",
+                "--stage",
+                "list",
+                "<temp_root>/drawings/DRW-0001.md",
+                "--root",
+                "<temp_root>",
+                "--json"
+              ],
+              "exit": 0,
+              "cleared": [],
+              "remaining": [],
+              "before": []
+            }
+          ],
+          "active_history": [
+            [
+              "E_ALIGNMENT_REQUIRED",
+              "E_ARCH_STALE",
+              "E_IMPACT_HOLD"
+            ],
+            [
+              "E_ALIGNMENT_REQUIRED",
+              "E_ARCH_STALE",
+              "E_IMPACT_HOLD"
+            ],
+            [],
+            []
+          ],
+          "final_active": [],
+          "override_count": 0
+        }
+      ],
+      "final_active": [],
+      "override_count": 0
+    },
+    {
+      "family": "F5",
+      "triggered": [
+        "E_PLACEHOLDER_MISSING",
+        "E_REVIEW_RECORD_STALE"
+      ],
+      "sub_transitions": [
+        {
+          "family": "F5a_review_stale",
+          "triggered": [
+            "E_REVIEW_RECORD_STALE"
+          ],
+          "blocked_points": {
+            "E_REVIEW_RECORD_STALE": [
+              "review_checks._check_pins"
+            ]
+          },
+          "steps": [
+            {
+              "kind": "remedy_cli",
+              "step": "review request",
+              "codes": [
+                "E_REVIEW_RECORD_STALE"
+              ],
+              "cmd_refs": [
+                [
+                  "E_REVIEW_RECORD_STALE",
+                  "remedy",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.review",
+                "request",
+                "--root",
+                "<temp_root>",
+                "--type",
+                "arch",
+                "--artifact",
+                "arch/ARCH-0001.md",
+                "--at",
+                "2026-11-22T12:00:00+08:00"
+              ],
+              "exit": 0,
+              "cleared": [],
+              "remaining": [
+                "E_REVIEW_RECORD_STALE"
+              ],
+              "before": [
+                "E_REVIEW_RECORD_STALE"
+              ]
+            },
+            {
+              "kind": "state_change",
+              "step": "write_refreshed_review_pinned_to_latest_prd",
+              "codes": [
+                "E_REVIEW_RECORD_STALE"
+              ],
+              "state_changes": [
+                "write_refreshed_review_pinned_to_latest_prd"
+              ],
+              "exit": 0,
+              "cleared": [
+                "E_REVIEW_RECORD_STALE"
+              ],
+              "remaining": [],
+              "before": [
+                "E_REVIEW_RECORD_STALE"
+              ]
+            },
+            {
+              "kind": "verify_cli",
+              "step": "review check",
+              "codes": [
+                "E_REVIEW_RECORD_STALE"
+              ],
+              "cmd_refs": [
+                [
+                  "E_REVIEW_RECORD_STALE",
+                  "verify",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.review",
+                "check",
+                "--type",
+                "arch",
+                "--root",
+                "<temp_root>",
+                "--json"
+              ],
+              "exit": 0,
+              "cleared": [],
+              "remaining": [],
+              "before": []
+            }
+          ],
+          "active_history": [
+            [
+              "E_REVIEW_RECORD_STALE"
+            ],
+            [
+              "E_REVIEW_RECORD_STALE"
+            ],
+            [],
+            []
+          ],
+          "final_active": [],
+          "override_count": 0
+        },
+        {
+          "family": "F5b_placeholder_missing",
+          "triggered": [
+            "E_PLACEHOLDER_MISSING"
+          ],
+          "blocked_points": {
+            "E_PLACEHOLDER_MISSING": [
+              "codist.arch check --placeholder"
+            ]
+          },
+          "steps": [
+            {
+              "kind": "remedy_cli",
+              "step": "review request (E_PLACEHOLDER_MISSING)",
+              "codes": [
+                "E_PLACEHOLDER_MISSING"
+              ],
+              "cmd_refs": [
+                [
+                  "E_PLACEHOLDER_MISSING",
+                  "remedy",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.review",
+                "request",
+                "--root",
+                "<temp_root>",
+                "--type",
+                "arch",
+                "--artifact",
+                "arch/ARCH-0001.md",
+                "--at",
+                "2026-11-22T12:00:00+08:00"
+              ],
+              "exit": 0,
+              "cleared": [],
+              "remaining": [
+                "E_PLACEHOLDER_MISSING"
+              ],
+              "before": [
+                "E_PLACEHOLDER_MISSING"
+              ]
+            },
+            {
+              "kind": "state_change",
+              "step": "write_matching_review_placeholder",
+              "codes": [
+                "E_PLACEHOLDER_MISSING"
+              ],
+              "state_changes": [
+                "write_matching_review_placeholder"
+              ],
+              "exit": 0,
+              "cleared": [
+                "E_PLACEHOLDER_MISSING"
+              ],
+              "remaining": [],
+              "before": [
+                "E_PLACEHOLDER_MISSING"
+              ]
+            },
+            {
+              "kind": "verify_cli",
+              "step": "review_placeholder check",
+              "codes": [
+                "E_PLACEHOLDER_MISSING"
+              ],
+              "cmd_refs": [
+                [
+                  "E_PLACEHOLDER_MISSING",
+                  "verify",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.review_placeholder",
+                "check",
+                "<temp_root>/reviews/ARCH-0001.rev1.placeholder.json",
+                "--root",
+                "<temp_root>",
+                "--json"
+              ],
+              "exit": 0,
+              "cleared": [],
+              "remaining": [],
+              "before": []
+            },
+            {
+              "kind": "remedy_cli",
+              "step": "arch register (with placeholder gate)",
+              "codes": [
+                "E_PLACEHOLDER_MISSING"
+              ],
+              "cmd_refs": [
+                [
+                  "E_PLACEHOLDER_MISSING",
+                  "remedy",
+                  1
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.arch",
+                "register",
+                "<temp_root>/arch/ARCH-0001.md",
+                "--root",
+                "<temp_root>",
+                "--json"
+              ],
+              "exit": 0,
+              "cleared": [],
+              "remaining": [],
+              "before": []
+            },
+            {
+              "kind": "verify_cli",
+              "step": "arch check --placeholder",
+              "codes": [
+                "E_PLACEHOLDER_MISSING"
+              ],
+              "cmd_refs": [
+                [
+                  "E_PLACEHOLDER_MISSING",
+                  "verify",
+                  1
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.arch",
+                "check",
+                "<temp_root>/arch/ARCH-0001.md",
+                "--root",
+                "<temp_root>",
+                "--placeholder",
+                "--json"
+              ],
+              "exit": 0,
+              "cleared": [],
+              "remaining": [],
+              "before": []
+            }
+          ],
+          "active_history": [
+            [
+              "E_PLACEHOLDER_MISSING"
+            ],
+            [
+              "E_PLACEHOLDER_MISSING"
+            ],
+            [],
+            [],
+            [],
+            []
+          ],
+          "final_active": [],
+          "override_count": 0
+        }
+      ],
+      "final_active": [],
+      "override_count": 0
+    },
+    {
+      "family": "F6",
+      "triggered": [
+        "E_ARCH_CLOCK_READ",
+        "E_ARCH_LAYER_IMPORT_OVERDUE",
+        "E_ARCH_RATCHET",
+        "E_PORT_EXEMPTION_EXPIRED",
+        "E_RUN_DEBT_EXPIRED"
+      ],
+      "blocked_points": {
+        "E_ARCH_CLOCK_READ": [
+          "codist.arch check"
+        ],
+        "E_ARCH_LAYER_IMPORT_OVERDUE": [
+          "codist.arch check"
+        ],
+        "E_ARCH_RATCHET": [
+          "codist.closure check"
+        ],
+        "E_PORT_EXEMPTION_EXPIRED": [
+          "codist.portability check"
+        ],
+        "E_RUN_DEBT_EXPIRED": [
+          "codist.closure check"
+        ]
+      },
+      "steps": [
+        {
+          "kind": "state_change",
+          "step": "remove_layer_violation_and_clear_layers_allowlist",
+          "codes": [
+            "E_ARCH_LAYER_IMPORT_OVERDUE"
+          ],
+          "state_changes": [
+            "remove_layer_violation_and_clear_layers_allowlist"
+          ],
+          "exit": 0,
+          "cleared": [
+            "E_ARCH_LAYER_IMPORT_OVERDUE"
+          ],
+          "remaining": [
+            "E_ARCH_CLOCK_READ",
+            "E_ARCH_RATCHET",
+            "E_PORT_EXEMPTION_EXPIRED",
+            "E_RUN_DEBT_EXPIRED"
+          ],
+          "before": [
+            "E_ARCH_CLOCK_READ",
+            "E_ARCH_LAYER_IMPORT_OVERDUE",
+            "E_ARCH_RATCHET",
+            "E_PORT_EXEMPTION_EXPIRED",
+            "E_RUN_DEBT_EXPIRED"
+          ]
+        },
+        {
+          "kind": "state_change",
+          "step": "inject_clock_and_clear_clock_allowlist",
+          "codes": [
+            "E_ARCH_CLOCK_READ"
+          ],
+          "state_changes": [
+            "inject_clock_and_clear_clock_allowlist"
+          ],
+          "exit": 0,
+          "cleared": [
+            "E_ARCH_CLOCK_READ"
+          ],
+          "remaining": [
+            "E_ARCH_RATCHET",
+            "E_PORT_EXEMPTION_EXPIRED",
+            "E_RUN_DEBT_EXPIRED"
+          ],
+          "before": [
+            "E_ARCH_CLOCK_READ",
+            "E_ARCH_RATCHET",
+            "E_PORT_EXEMPTION_EXPIRED",
+            "E_RUN_DEBT_EXPIRED"
+          ]
+        },
+        {
+          "kind": "state_change",
+          "step": "clear_ratchet_allowlist",
+          "codes": [
+            "E_ARCH_RATCHET"
+          ],
+          "state_changes": [
+            "clear_ratchet_allowlist"
+          ],
+          "exit": 0,
+          "cleared": [
+            "E_ARCH_RATCHET"
+          ],
+          "remaining": [
+            "E_PORT_EXEMPTION_EXPIRED",
+            "E_RUN_DEBT_EXPIRED"
+          ],
+          "before": [
+            "E_ARCH_RATCHET",
+            "E_PORT_EXEMPTION_EXPIRED",
+            "E_RUN_DEBT_EXPIRED"
+          ]
+        },
+        {
+          "kind": "verify_cli",
+          "step": "verify E_ARCH_LAYER_IMPORT_OVERDUE",
+          "codes": [
+            "E_ARCH_LAYER_IMPORT_OVERDUE"
+          ],
+          "cmd_refs": [
+            [
+              "E_ARCH_LAYER_IMPORT_OVERDUE",
+              "verify",
+              0
+            ]
+          ],
+          "argv": [
+            "{python}",
+            "-m",
+            "codist.arch",
+            "check",
+            "<temp_root>/arch/ARCH-0001.md",
+            "--root",
+            "<temp_root>",
+            "--json"
+          ],
+          "exit": 0,
+          "cleared": [],
+          "remaining": [
+            "E_PORT_EXEMPTION_EXPIRED",
+            "E_RUN_DEBT_EXPIRED"
+          ],
+          "before": [
+            "E_PORT_EXEMPTION_EXPIRED",
+            "E_RUN_DEBT_EXPIRED"
+          ]
+        },
+        {
+          "kind": "verify_cli",
+          "step": "verify E_ARCH_CLOCK_READ",
+          "codes": [
+            "E_ARCH_CLOCK_READ"
+          ],
+          "cmd_refs": [
+            [
+              "E_ARCH_CLOCK_READ",
+              "verify",
+              0
+            ]
+          ],
+          "argv": [
+            "{python}",
+            "-m",
+            "codist.arch",
+            "check",
+            "<temp_root>/arch/ARCH-0001.md",
+            "--root",
+            "<temp_root>",
+            "--json"
+          ],
+          "exit": 0,
+          "cleared": [],
+          "remaining": [
+            "E_PORT_EXEMPTION_EXPIRED",
+            "E_RUN_DEBT_EXPIRED"
+          ],
+          "before": [
+            "E_PORT_EXEMPTION_EXPIRED",
+            "E_RUN_DEBT_EXPIRED"
+          ]
+        },
+        {
+          "kind": "state_change",
+          "step": "remove_expired_run_debt",
+          "codes": [
+            "E_RUN_DEBT_EXPIRED"
+          ],
+          "state_changes": [
+            "remove_expired_run_debt"
+          ],
+          "exit": 0,
+          "cleared": [
+            "E_RUN_DEBT_EXPIRED"
+          ],
+          "remaining": [
+            "E_PORT_EXEMPTION_EXPIRED"
+          ],
+          "before": [
+            "E_PORT_EXEMPTION_EXPIRED",
+            "E_RUN_DEBT_EXPIRED"
+          ]
+        },
+        {
+          "kind": "verify_cli",
+          "step": "verify E_ARCH_RATCHET",
+          "codes": [
+            "E_ARCH_RATCHET"
+          ],
+          "cmd_refs": [
+            [
+              "E_ARCH_RATCHET",
+              "verify",
+              0
+            ]
+          ],
+          "argv": [
+            "{python}",
+            "-m",
+            "codist.closure",
+            "check",
+            "--milestone",
+            "M2",
+            "--root",
+            "<temp_root>",
+            "--now",
+            "2026-11-22T12:00:00+08:00",
+            "--json"
+          ],
+          "exit": 0,
+          "cleared": [],
+          "remaining": [
+            "E_PORT_EXEMPTION_EXPIRED"
+          ],
+          "before": [
+            "E_PORT_EXEMPTION_EXPIRED"
+          ]
+        },
+        {
+          "kind": "verify_cli",
+          "step": "verify E_RUN_DEBT_EXPIRED",
+          "codes": [
+            "E_RUN_DEBT_EXPIRED"
+          ],
+          "cmd_refs": [
+            [
+              "E_RUN_DEBT_EXPIRED",
+              "verify",
+              0
+            ]
+          ],
+          "argv": [
+            "{python}",
+            "-m",
+            "codist.closure",
+            "check",
+            "--milestone",
+            "M2",
+            "--root",
+            "<temp_root>",
+            "--now",
+            "2026-11-22T12:00:00+08:00",
+            "--json"
+          ],
+          "exit": 0,
+          "cleared": [],
+          "remaining": [
+            "E_PORT_EXEMPTION_EXPIRED"
+          ],
+          "before": [
+            "E_PORT_EXEMPTION_EXPIRED"
+          ]
+        },
+        {
+          "kind": "state_change",
+          "step": "clear_expired_portability_exemptions",
+          "codes": [
+            "E_PORT_EXEMPTION_EXPIRED"
+          ],
+          "state_changes": [
+            "clear_expired_portability_exemptions"
+          ],
+          "exit": 0,
+          "cleared": [
+            "E_PORT_EXEMPTION_EXPIRED"
+          ],
+          "remaining": [],
+          "before": [
+            "E_PORT_EXEMPTION_EXPIRED"
+          ]
+        },
+        {
+          "kind": "verify_cli",
+          "step": "verify E_PORT_EXEMPTION_EXPIRED",
+          "codes": [
+            "E_PORT_EXEMPTION_EXPIRED"
+          ],
+          "cmd_refs": [
+            [
+              "E_PORT_EXEMPTION_EXPIRED",
+              "verify",
+              0
+            ]
+          ],
+          "argv": [
+            "{python}",
+            "-m",
+            "codist.portability",
+            "check",
+            "--paths-from",
+            "<temp_root>/docs/port-paths.txt",
+            "--root",
+            "<temp_root>",
+            "--now",
+            "2026-11-22T12:00:00+08:00"
+          ],
+          "exit": 0,
+          "cleared": [],
+          "remaining": [],
+          "before": []
+        }
+      ],
+      "active_history": [
+        [
+          "E_ARCH_CLOCK_READ",
+          "E_ARCH_LAYER_IMPORT_OVERDUE",
+          "E_ARCH_RATCHET",
+          "E_PORT_EXEMPTION_EXPIRED",
+          "E_RUN_DEBT_EXPIRED"
+        ],
+        [
+          "E_ARCH_CLOCK_READ",
+          "E_ARCH_RATCHET",
+          "E_PORT_EXEMPTION_EXPIRED",
+          "E_RUN_DEBT_EXPIRED"
+        ],
+        [
+          "E_ARCH_RATCHET",
+          "E_PORT_EXEMPTION_EXPIRED",
+          "E_RUN_DEBT_EXPIRED"
+        ],
+        [
+          "E_PORT_EXEMPTION_EXPIRED",
+          "E_RUN_DEBT_EXPIRED"
+        ],
+        [
+          "E_PORT_EXEMPTION_EXPIRED",
+          "E_RUN_DEBT_EXPIRED"
+        ],
+        [
+          "E_PORT_EXEMPTION_EXPIRED",
+          "E_RUN_DEBT_EXPIRED"
+        ],
+        [
+          "E_PORT_EXEMPTION_EXPIRED"
+        ],
+        [
+          "E_PORT_EXEMPTION_EXPIRED"
+        ],
+        [
+          "E_PORT_EXEMPTION_EXPIRED"
+        ],
+        [],
+        []
+      ],
+      "final_active": [],
+      "override_count": 0
+    },
+    {
+      "family": "F7",
+      "triggered": [
+        "E_ALIGNMENT_REQUIRED",
+        "E_IMPACT_HOLD"
+      ],
+      "corrupt_env_verified": [
+        "E_HEAD_MISMATCH",
+        "E_ARCH_SNAPSHOT_MISSING",
+        "E_ARCH_SNAPSHOT_HASH",
+        "E_REGISTRY_DRIFT"
+      ],
+      "sub_transitions": [
+        {
+          "family": "F7a_degraded_unknown",
+          "triggered": [
+            "E_ALIGNMENT_REQUIRED",
+            "E_IMPACT_HOLD"
+          ],
+          "blocked_points": {
+            "E_ALIGNMENT_REQUIRED": [
+              "arch_impact.check_hold:dispatch_request"
+            ],
+            "E_IMPACT_HOLD": [
+              "arch_impact.check_hold:dispatch_request"
+            ]
+          },
+          "steps": [
+            {
+              "kind": "state_change",
+              "step": "prepare_claiming_arch_file",
+              "codes": [
+                "E_IMPACT_HOLD"
+              ],
+              "state_changes": [
+                "prepare_claiming_arch_file"
+              ],
+              "exit": 0,
+              "cleared": [],
+              "remaining": [
+                "E_ALIGNMENT_REQUIRED",
+                "E_IMPACT_HOLD"
+              ],
+              "before": [
+                "E_ALIGNMENT_REQUIRED",
+                "E_IMPACT_HOLD"
+              ]
+            },
+            {
+              "kind": "remedy_cli",
+              "step": "arch register rev3 (E_IMPACT_HOLD alt_remedy[0])",
+              "codes": [
+                "E_IMPACT_HOLD",
+                "E_ALIGNMENT_REQUIRED"
+              ],
+              "cmd_refs": [
+                [
+                  "E_IMPACT_HOLD",
+                  "alt_remedy",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.arch",
+                "register",
+                "<temp_root>/arch/ARCH-0001.md",
+                "--no-placeholder",
+                "--root",
+                "<temp_root>"
+              ],
+              "exit": 0,
+              "cleared": [],
+              "remaining": [
+                "E_ALIGNMENT_REQUIRED",
+                "E_IMPACT_HOLD"
+              ],
+              "before": [
+                "E_ALIGNMENT_REQUIRED",
+                "E_IMPACT_HOLD"
+              ]
+            },
+            {
+              "kind": "remedy_cli",
+              "step": "impact_cone record rev2/rev3 (E_IMPACT_HOLD alt_remedy[1])",
+              "codes": [
+                "E_IMPACT_HOLD",
+                "E_ALIGNMENT_REQUIRED"
+              ],
+              "cmd_refs": [
+                [
+                  "E_IMPACT_HOLD",
+                  "alt_remedy",
+                  1
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.impact_cone",
+                "record",
+                "--root",
+                "<temp_root>",
+                "--prd-rev",
+                "2",
+                "--arch-rev",
+                "3",
+                "--level",
+                "minor",
+                "--milestones",
+                "M2",
+                "--summary",
+                "F7 认领 REQ-99 解除 degraded_unknown",
+                "--rationale",
+                "ARCH rev3 已认领 REQ-99",
+                "--decided-by",
+                "operator",
+                "--at",
+                "2026-11-22T12:00:00+08:00",
+                "--defenses",
+                "<temp_root>/docs/defenses_f7_fix.json",
+                "--write"
+              ],
+              "exit": 0,
+              "cleared": [
+                "E_ALIGNMENT_REQUIRED",
+                "E_IMPACT_HOLD"
+              ],
+              "remaining": [],
+              "before": [
+                "E_ALIGNMENT_REQUIRED",
+                "E_IMPACT_HOLD"
+              ]
+            }
+          ],
+          "active_history": [
+            [
+              "E_ALIGNMENT_REQUIRED",
+              "E_IMPACT_HOLD"
+            ],
+            [
+              "E_ALIGNMENT_REQUIRED",
+              "E_IMPACT_HOLD"
+            ],
+            [
+              "E_ALIGNMENT_REQUIRED",
+              "E_IMPACT_HOLD"
+            ],
+            []
+          ],
+          "final_active": [],
+          "override_count": 0
+        }
+      ],
+      "final_active": [],
+      "override_count": 0
+    },
+    {
+      "family": "F8",
+      "triggered": [
+        "E_ALIGNMENT_REQUIRED",
+        "E_ALIGN_RETIRE_REQUIRED",
+        "E_MILESTONE_NOT_READY"
+      ],
+      "blocked_points": {
+        "E_ALIGNMENT_REQUIRED": [
+          "codist.closure check"
+        ],
+        "E_ALIGN_RETIRE_REQUIRED": [
+          "codist.closure check"
+        ],
+        "E_MILESTONE_NOT_READY": [
+          "codist.closure check"
+        ]
+      },
+      "steps": [
+        {
+          "kind": "state_change",
+          "step": "retire_old_symbols_and_land_tests",
+          "codes": [
+            "E_ALIGN_RETIRE_REQUIRED",
+            "E_MILESTONE_NOT_READY"
+          ],
+          "state_changes": [
+            "retire_old_symbols_and_land_tests",
+            "retire_old_symbols_and_land_tests"
+          ],
+          "exit": 0,
+          "cleared": [
+            "E_ALIGNMENT_REQUIRED",
+            "E_ALIGN_RETIRE_REQUIRED",
+            "E_MILESTONE_NOT_READY"
+          ],
+          "remaining": [],
+          "before": [
+            "E_ALIGNMENT_REQUIRED",
+            "E_ALIGN_RETIRE_REQUIRED",
+            "E_MILESTONE_NOT_READY"
+          ]
+        },
+        {
+          "kind": "verify_cli",
+          "step": "closure check (verify E_ALIGN_RETIRE_REQUIRED)",
+          "codes": [
+            "E_ALIGN_RETIRE_REQUIRED"
+          ],
+          "cmd_refs": [
+            [
+              "E_ALIGN_RETIRE_REQUIRED",
+              "verify",
+              0
+            ]
+          ],
+          "argv": [
+            "{python}",
+            "-m",
+            "codist.closure",
+            "check",
+            "--milestone",
+            "M1",
+            "--root",
+            "<temp_root>",
+            "--now",
+            "2026-11-22T12:00:00+08:00",
+            "--json"
+          ],
+          "exit": 0,
+          "cleared": [],
+          "remaining": [],
+          "before": []
+        },
+        {
+          "kind": "verify_cli",
+          "step": "closure check (verify E_MILESTONE_NOT_READY)",
+          "codes": [
+            "E_MILESTONE_NOT_READY"
+          ],
+          "cmd_refs": [
+            [
+              "E_MILESTONE_NOT_READY",
+              "verify",
+              0
+            ]
+          ],
+          "argv": [
+            "{python}",
+            "-m",
+            "codist.closure",
+            "check",
+            "--milestone",
+            "M1",
+            "--root",
+            "<temp_root>",
+            "--now",
+            "2026-11-22T12:00:00+08:00",
+            "--json"
+          ],
+          "exit": 0,
+          "cleared": [],
+          "remaining": [],
+          "before": []
+        },
+        {
+          "kind": "remedy_cli",
+          "step": "closure confirm (E_ALIGN_RETIRE_REQUIRED / E_MILESTONE_NOT_READY)",
+          "codes": [
+            "E_ALIGN_RETIRE_REQUIRED",
+            "E_MILESTONE_NOT_READY"
+          ],
+          "cmd_refs": [
+            [
+              "E_ALIGN_RETIRE_REQUIRED",
+              "remedy",
+              0
+            ],
+            [
+              "E_MILESTONE_NOT_READY",
+              "remedy",
+              0
+            ]
+          ],
+          "argv": [
+            "{python}",
+            "-m",
+            "codist.closure",
+            "confirm",
+            "--milestone",
+            "M1",
+            "--root",
+            "<temp_root>",
+            "--now",
+            "2026-11-22T12:00:00+08:00",
+            "--json"
+          ],
+          "exit": 0,
+          "cleared": [],
+          "remaining": [],
+          "before": []
+        }
+      ],
+      "active_history": [
+        [
+          "E_ALIGNMENT_REQUIRED",
+          "E_ALIGN_RETIRE_REQUIRED",
+          "E_MILESTONE_NOT_READY"
+        ],
+        [],
+        [],
+        [],
+        []
+      ],
+      "final_active": [],
+      "override_count": 0
+    },
+    {
+      "family": "F9",
+      "triggered": [
+        "E_DRAWING_NOT_ACTIVE",
+        "E_LEDGER_EMPTY",
+        "E_MS_ARCH_HOLD",
+        "E_MS_ARCH_STALE",
+        "E_PROGRESS_MISSING",
+        "E_PROGRESS_STALE"
+      ],
+      "sub_transitions": [
+        {
+          "family": "F9_ledger_empty",
+          "triggered": [
+            "E_LEDGER_EMPTY"
+          ],
+          "blocked_points": {
+            "E_LEDGER_EMPTY": [
+              "codist.plan --check"
+            ]
+          },
+          "steps": [
+            {
+              "kind": "remedy_cli",
+              "step": "arch register (seed first ledger event)",
+              "codes": [
+                "E_LEDGER_EMPTY"
+              ],
+              "cmd_refs": [
+                [
+                  "E_LEDGER_EMPTY",
+                  "remedy",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.arch",
+                "register",
+                "<temp_root>/arch/ARCH-0001.md",
+                "--no-placeholder",
+                "--root",
+                "<temp_root>"
+              ],
+              "exit": 0,
+              "cleared": [
+                "E_LEDGER_EMPTY"
+              ],
+              "remaining": [],
+              "before": [
+                "E_LEDGER_EMPTY"
+              ]
+            }
+          ],
+          "active_history": [
+            [
+              "E_LEDGER_EMPTY"
+            ],
+            []
+          ],
+          "final_active": [],
+          "override_count": 0
+        },
+        {
+          "family": "F9a_activate",
+          "triggered": [
+            "E_DRAWING_NOT_ACTIVE"
+          ],
+          "blocked_points": {
+            "E_DRAWING_NOT_ACTIVE": [
+              "activation.require_active"
+            ]
+          },
+          "steps": [
+            {
+              "kind": "remedy_cli",
+              "step": "dispatch activate",
+              "codes": [
+                "E_DRAWING_NOT_ACTIVE"
+              ],
+              "cmd_refs": [
+                [
+                  "E_DRAWING_NOT_ACTIVE",
+                  "remedy",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.dispatch",
+                "activate",
+                "--drawing-id",
+                "DRW-0001",
+                "--revision",
+                "1",
+                "--at",
+                "2026-11-22T12:00:00+08:00",
+                "--root",
+                "<temp_root>"
+              ],
+              "exit": 0,
+              "cleared": [
+                "E_DRAWING_NOT_ACTIVE"
+              ],
+              "remaining": [],
+              "before": [
+                "E_DRAWING_NOT_ACTIVE"
+              ]
+            }
+          ],
+          "active_history": [
+            [
+              "E_DRAWING_NOT_ACTIVE"
+            ],
+            []
+          ],
+          "final_active": [],
+          "override_count": 0
+        },
+        {
+          "family": "F9b_progress_missing",
+          "triggered": [
+            "E_PROGRESS_MISSING"
+          ],
+          "blocked_points": {
+            "E_PROGRESS_MISSING": [
+              "codist.plan --check"
+            ]
+          },
+          "steps": [
+            {
+              "kind": "remedy_cli",
+              "step": "plan --write",
+              "codes": [
+                "E_PROGRESS_MISSING"
+              ],
+              "cmd_refs": [
+                [
+                  "E_PROGRESS_MISSING",
+                  "remedy",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.plan",
+                "--write",
+                "--root",
+                "<temp_root>"
+              ],
+              "exit": 0,
+              "cleared": [
+                "E_PROGRESS_MISSING"
+              ],
+              "remaining": [],
+              "before": [
+                "E_PROGRESS_MISSING"
+              ]
+            },
+            {
+              "kind": "verify_cli",
+              "step": "plan --check (E_PROGRESS_MISSING)",
+              "codes": [
+                "E_PROGRESS_MISSING"
+              ],
+              "cmd_refs": [
+                [
+                  "E_PROGRESS_MISSING",
+                  "verify",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.plan",
+                "--check",
+                "--root",
+                "<temp_root>"
+              ],
+              "exit": 0,
+              "cleared": [],
+              "remaining": [],
+              "before": []
+            }
+          ],
+          "active_history": [
+            [
+              "E_PROGRESS_MISSING"
+            ],
+            [],
+            []
+          ],
+          "final_active": [],
+          "override_count": 0
+        },
+        {
+          "family": "F9c_progress_stale",
+          "triggered": [
+            "E_PROGRESS_STALE"
+          ],
+          "blocked_points": {
+            "E_PROGRESS_STALE": [
+              "codist.plan --check"
+            ]
+          },
+          "steps": [
+            {
+              "kind": "remedy_cli",
+              "step": "plan --write (refresh)",
+              "codes": [
+                "E_PROGRESS_STALE"
+              ],
+              "cmd_refs": [
+                [
+                  "E_PROGRESS_STALE",
+                  "remedy",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.plan",
+                "--write",
+                "--root",
+                "<temp_root>"
+              ],
+              "exit": 0,
+              "cleared": [
+                "E_PROGRESS_STALE"
+              ],
+              "remaining": [],
+              "before": [
+                "E_PROGRESS_STALE"
+              ]
+            },
+            {
+              "kind": "verify_cli",
+              "step": "plan --check (E_PROGRESS_STALE)",
+              "codes": [
+                "E_PROGRESS_STALE"
+              ],
+              "cmd_refs": [
+                [
+                  "E_PROGRESS_STALE",
+                  "verify",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.plan",
+                "--check",
+                "--root",
+                "<temp_root>"
+              ],
+              "exit": 0,
+              "cleared": [],
+              "remaining": [],
+              "before": []
+            }
+          ],
+          "active_history": [
+            [
+              "E_PROGRESS_STALE"
+            ],
+            [],
+            []
+          ],
+          "final_active": [],
+          "override_count": 0
+        },
+        {
+          "family": "F9d_ms_arch_hold",
+          "triggered": [
+            "E_MS_ARCH_HOLD"
+          ],
+          "blocked_points": {
+            "E_MS_ARCH_HOLD": [
+              "milestones.arch_gate_report"
+            ]
+          },
+          "steps": [
+            {
+              "kind": "remedy_cli",
+              "step": "impact_cone record (minor)",
+              "codes": [
+                "E_MS_ARCH_HOLD"
+              ],
+              "cmd_refs": [
+                [
+                  "E_MS_ARCH_HOLD",
+                  "remedy",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.impact_cone",
+                "record",
+                "--root",
+                "<temp_root>",
+                "--prd-rev",
+                "2",
+                "--arch-rev",
+                "5",
+                "--level",
+                "minor",
+                "--milestones",
+                "M1",
+                "--summary",
+                "F9 里程碑确认前补录 impact@2",
+                "--rationale",
+                "minor 不自锁 confirm",
+                "--decided-by",
+                "operator",
+                "--at",
+                "2026-11-22T12:00:00+08:00",
+                "--defenses",
+                "<temp_root>/docs/defenses_2_5_0.json",
+                "--write"
+              ],
+              "exit": 0,
+              "cleared": [
+                "E_MS_ARCH_HOLD"
+              ],
+              "remaining": [],
+              "before": [
+                "E_MS_ARCH_HOLD"
+              ]
+            },
+            {
+              "kind": "remedy_cli",
+              "step": "milestones confirm (rev5)",
+              "codes": [
+                "E_MS_ARCH_HOLD"
+              ],
+              "cmd_refs": [
+                [
+                  "E_MS_ARCH_HOLD",
+                  "remedy",
+                  1
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.milestones",
+                "--root",
+                "<temp_root>",
+                "confirm",
+                "<temp_root>/docs/MILESTONES.draft.md",
+                "--now",
+                "2026-11-22T12:00:00+08:00",
+                "--json"
+              ],
+              "exit": 0,
+              "cleared": [],
+              "remaining": [],
+              "before": []
+            }
+          ],
+          "active_history": [
+            [
+              "E_MS_ARCH_HOLD"
+            ],
+            [],
+            []
+          ],
+          "final_active": [],
+          "override_count": 0
+        },
+        {
+          "family": "F9e_ms_arch_stale",
+          "triggered": [
+            "E_MS_ARCH_STALE"
+          ],
+          "blocked_points": {
+            "E_MS_ARCH_STALE": [
+              "milestones.arch_gate_report"
+            ]
+          },
+          "steps": [
+            {
+              "kind": "state_change",
+              "step": "repin_milestones_draft_to_latest_arch",
+              "codes": [
+                "E_MS_ARCH_STALE"
+              ],
+              "state_changes": [
+                "repin_milestones_draft_to_latest_arch"
+              ],
+              "exit": 0,
+              "cleared": [
+                "E_MS_ARCH_STALE"
+              ],
+              "remaining": [],
+              "before": [
+                "E_MS_ARCH_STALE"
+              ]
+            },
+            {
+              "kind": "remedy_cli",
+              "step": "milestones confirm (rev6)",
+              "codes": [
+                "E_MS_ARCH_STALE"
+              ],
+              "cmd_refs": [
+                [
+                  "E_MS_ARCH_STALE",
+                  "remedy",
+                  0
+                ]
+              ],
+              "argv": [
+                "{python}",
+                "-m",
+                "codist.milestones",
+                "--root",
+                "<temp_root>",
+                "confirm",
+                "<temp_root>/docs/MILESTONES.draft.md",
+                "--now",
+                "2026-11-22T12:00:00+08:00",
+                "--json"
+              ],
+              "exit": 0,
+              "cleared": [],
+              "remaining": [],
+              "before": []
+            }
+          ],
+          "active_history": [
+            [
+              "E_MS_ARCH_STALE"
+            ],
+            [],
+            []
+          ],
+          "final_active": [],
+          "override_count": 0
+        }
+      ],
+      "final_active": [],
+      "override_count": 0
+    }
+  ]
+}

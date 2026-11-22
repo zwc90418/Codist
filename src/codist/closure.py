@@ -1068,12 +1068,9 @@ def _collect(
         "counts": {"reqs": len(req_ids), "acs": len(ac_ids),
                    "task_evidence": sum(len(t["evidence"]) for t in inputs["tasks"]),
                    "ac_evidence": len(ac_ids),
-                   "case_evidence": sum(
-                       len(ac.get("cases") or []) for ac in inputs["acs"]
-                       if not ac.get("deferred") and ac.get("kind") == "cases"),
-                   "setup_evidence": sum(
-                       len(ac.get("setup") or []) for ac in inputs["acs"]
-                       if not ac.get("deferred") and ac.get("kind") == "cases")},
+                   "case_evidence": sum(len(ac.get("cases") or []) for ac in inputs["acs"] if not ac.get("deferred") and ac.get("kind") == "cases"),
+                   "setup_evidence": sum(len(ac.get("setup") or []) for ac in inputs["acs"] if not ac.get("deferred") and ac.get("kind") == "cases"),
+                   "command_substitutions": sum(1 for e in events if isinstance(e, Mapping) and e.get("type") == "note.recorded" and isinstance(e.get("payload"), Mapping) and e["payload"].get("kind") == "command_substitution" and isinstance(e.get("object"), Mapping) and e["object"].get("kind") == "ac" and e["object"].get("id") in ac_ids)},
     }
 
 
