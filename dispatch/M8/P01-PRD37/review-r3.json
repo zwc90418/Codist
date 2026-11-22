@@ -1,0 +1,55 @@
+{
+  "conclusion": "fail",
+  "brief": "指纹吻合，只读未跑测试。r2 四项：自审时序在 REQ-06/142、AC-167 间已理顺，串联与 accepted 门槛保留，但 REQ-148 仍允许先交后补；首轮单次调用已修；架构配置判据已恢复，但未验指定字段；agy 施工根边界已修。全量：A 未通过，部分硬条款未落实；B 通过，除 6 REQ、7 AC 外，151 REQ、176 AC 逐字节不变；C 未通过，收据与提交门冲突，但 12 条新 REQ 最长 300 字，新 AC 均有确定目标；D 通过，未见新增第二真值或多余抽象。",
+  "findings": [
+    {
+      "severity": "P1",
+      "code": "PENDING_RECEIPT_CONFLICT",
+      "path": "REQ-06 / REQ-142 / REQ-143 / REQ-148 / AC-167/c7",
+      "message": "对同一笔首次代码提交，REQ-148 仍定义「pending=代码首次提交，accepted 前补齐」，REQ-06 却明禁「先提交后补报告」，AC-167/c7 要求无有效报告时拒收且不进 completed。REQ-148 没有把 pending 限定为历史收据；这不是可选的督导复核能消除的冲突。",
+      "fix": "不改受保护的 REQ-148：在本轮可改的 REQ-143 明定 pending 仅供旧收据只读回放，rev37 新代码提交必须携带完整评审收据；在 AC-167/c7 用同一份无报告 pending 收据区分历史读取与新提交拒收。"
+    },
+    {
+      "severity": "P1",
+      "code": "ARCH_RUBRIC_GAP",
+      "path": "#02 / REQ-158 / AC-184/c1",
+      "message": "#02 的 c1 明定五条判据写进 rubric.lenses.arch。REQ-158 已恢复集中配置与启动校验，AC-184 也正确限定 type=arch，但 c1 仍只验「题面包含五条判据」。把五条写在提示词散文里、报告完全没有 rubric.lenses.arch，仍满足该判据。",
+      "fix": "在 AC-184/c1 指定从 type=arch 的 rubric.lenses.arch 读取五条判据，并核对第二条含集中配置和启动校验；不对 type=code 增加这项要求。"
+    },
+    {
+      "severity": "P1",
+      "code": "UNDECLARED_VERDICT_CONFLICT",
+      "path": "#03 / #11 / REQ-12 / REQ-16 / AC-23",
+      "message": "#03 允许 break 对非空 undeclared 明查影响后「给出结论或 finding」；保留的 REQ-16/AC-23 却要求至少一条 finding，否则报 E_REVIEW_BLAST_UNREPORTED。拆出辅助模块、核查后明确判定不影响周边契约，正是两种口径给出相反验收结果的输入。",
+      "fix": "由督导明确无缺陷核查结论如何满足保留的 AC-23；在可改的 REQ-12/AC-18 写清唯一表示和预期结果，不另设路径白名单，也不静默改写受保护的 AC-23。"
+    },
+    {
+      "severity": "P1",
+      "code": "AGY_EXEC_ARGS_UNCHECKED",
+      "path": "#10 / REQ-168 / AC-194/c3",
+      "message": "#10 指定 agy 执行走「agy --print --output-format stream-json --model <model> --effort <effort>」。c3 已验只读模式、施工根和结构化终态，却未验这组非交互、流输出及选模参数。回放请求即使遗漏 --model、落到通道默认模型，仍可满足现有 c3。",
+      "fix": "在现有 c3 回放中核对实际 argv 含 --print、--output-format stream-json，且 --model、--effort 与本次命中的配置组一致，无需实调。"
+    },
+    {
+      "severity": "P1",
+      "code": "CUSTOM_CLI_CONFIG_GAP",
+      "path": "#10 / REQ-167 / REQ-168 / AC-194/c1",
+      "message": "#10 明定用户在 agents.json 中声明 argv 模板，接新 CLI「只需加一段配置」。REQ-168 和 AC-194 限定了占位符及 shell=False，却未要求从配置读取模板。内置一条固定 argv、只替换合法占位符，也能满足现有验收，却不能靠配置接入新命令。",
+      "fix": "扩充 AC-194/c1：从临时 agents.json 读取一条 custom-cli argv 模板，只改配置中的命令，再断言离线执行器收到相应的新 argv，仍为 shell=False。"
+    },
+    {
+      "severity": "P2",
+      "code": "TEST_HOME_ISOLATION",
+      "path": "#10 / AC-193/c1 / AC-193/c5",
+      "message": "#10 的 c4 要求测试进程默认注入临时 CODIST_HOME，绝不读写真实用户主目录。现有两项只验显式给出临时目录时配置可用，不能证明未手工设置变量的默认测试入口仍隔离用户配置。",
+      "fix": "在现有配置验收中，用受控替身代表用户主目录，从未预设 CODIST_HOME 的测试入口启动，断言默认注入临时目录且不访问替身配置。"
+    },
+    {
+      "severity": "P3",
+      "code": "REVISION_SUMMARY_OMISSION",
+      "path": "PRD rev37 版本记录 / AC-167",
+      "message": "版本记录只列 AC-18/19/20/21/24/25 六项原地修订；逐字节对照 rev36，AC-167 是实际改动的第七项，也是本轮提交门的关键验收。",
+      "fix": "在 rev37 版本记录的原地修订 AC 清单补列 AC-167。"
+    }
+  ]
+}

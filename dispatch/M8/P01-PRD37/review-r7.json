@@ -1,0 +1,20 @@
+{
+  "conclusion": "fail",
+  "brief": "rev37 字节数与 SHA-256 符合。r6 四条均关闭：AC-184 区分新题面与 45 份历史报告；REQ-169/AC-195 明确督导建议不能解债；AC-18 要求 break 给出或引用对应 finding；AC-192 补齐作战卡三类反例。A/C 仍有两条硬约定缺验收：biz 识别假测试、旧配置只读兼容。B 通过：除指定 6 REQ、7 AC 外，151 REQ、176 AC 逐字节不变。D 通过：未引入写入白名单、第二账本或重型插件框架。",
+  "findings": [
+    {
+      "severity": "P1",
+      "code": "BIZ_ASSERTION_GAP",
+      "path": "锚点 #03 / REQ-12 / AC-18.c1",
+      "message": "#03 要求 biz「核对任务认领的 REQ/AC 与测试真实断言，识别假测试、漏条件与空壳接线」。AC-18.c1 要求三栏作答并附证据，却没有判据区分有效断言与恒真断言：即使测试未调用受审逻辑，biz 只引用测试行号并判通过，也满足现有形式判据。",
+      "fix": "在 AC-18.c1 增加一个离线反例：任务认领某 AC，但测试仅作恒真断言且未调用目标逻辑；biz 须指出未验证的 AC 和对应测试位置，只引用行号却判已覆盖不算通过。复用现有 case，不增加评审调用。"
+    },
+    {
+      "severity": "P1",
+      "code": "LEGACY_CONFIG_READONLY",
+      "path": "锚点 #10、#11 / REQ-167 / AC-193",
+      "message": "#11 明定「reviewers.json 与 worker/*.json 的旧布局同样保留只读兼容，新写路径只认 agents.json」，并要求 review-reuse.json 在 M9 收口前保留只读兼容。REQ-167 保留了约定，但 AC-193 只验新配置的继承、覆写和读写。忽略旧文件，或保存新配置时顺手改写旧文件，均无对应拒收判据。",
+      "fix": "给 AC-193 增加一个临时目录 case：仅提供旧布局时，review 与 worker 能解析原配置，历史 review-reuse.json 可读；执行配置写入后，只创建或修改 agents.json，三类旧文件的字节均不变。"
+    }
+  ]
+}

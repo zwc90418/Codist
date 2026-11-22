@@ -1,0 +1,34 @@
+{
+  "conclusion": "fail",
+  "brief": "rev37 字节数与 SHA-256 均吻合。按 r1 指定口径，F1、F2、F3、F4、F5、F6、F7、F8、F9、F10、F11 均已修到位。全量复核：A 仍漏架构题面契约与 agy 施工边界；B 通过，仅点名的 6 REQ、7 AC 改动，旧回指无删改；C 未通过，自审时序矛盾，首轮单次调用未验。12 条新 REQ 最长 300 字；D 未见预造抽象。全程只读，未跑测试。",
+  "findings": [
+    {
+      "severity": "P1",
+      "code": "REVIEW_ORDER_CYCLE",
+      "path": "REQ-06 / REQ-142 / AC-167/c7",
+      "message": "REQ-06 先规定 completed → review 派工，又说轮内自审「即本链的 review 派工」。但 AC-167/c7 要求自审报告有效后才能 submit 并进入 completed。同一次评审因此既须在 completed 前完成，又须在其后派发。#05 保留的是督导对已完成任务的可选独立复核，不是第二次必审。",
+      "fix": "在 REQ-06 分开两条路径：默认路径先轮内自审、过门后提交；completed 后仅督导可另发独立复核。保留施工串联和 accepted 依赖门槛。"
+    },
+    {
+      "severity": "P1",
+      "code": "BASELINE_CALL_COUNT",
+      "path": "REQ-12 / AC-18/c1",
+      "message": "#03 废除的是三次串行 LLM 调用，不只是三栏的固定顺序。c1 只对成品报告做 review check；c3 只数预筛红时的调用。旧实现分别调用 biz、break、arch 三次后合并成一份三栏报告，仍能满足现有四个 case。",
+      "fix": "扩充现有 c1：用预筛绿的 baseline 夹具执行 review run，断言假通道恰好调用一次，再对该次输出检查三栏及证据。"
+    },
+    {
+      "severity": "P1",
+      "code": "ARCH_RUBRIC_GAP",
+      "path": "REQ-158 / AC-184/c1 / #02",
+      "message": "F9 已正确收窄到 type=arch，但 #02 明定五条判据写入 rubric.lenses.arch，并要求核查易变阈值、上限、开关和外部命令参数是否集中于类型化配置、启动时校验。REQ-158 只保留了「有实际变化才抽象」；AC-184 只验题面包含五条。仅在提示词散文列五条、遗漏配置核查，也能通过。",
+      "fix": "在 AC-184/c1 指定检查 type=arch 的 rubric.lenses.arch，并把集中配置与启动校验恢复为第二条的核查内容，不扩到代码评审。"
+    },
+    {
+      "severity": "P1",
+      "code": "AGY_WORKSPACE_BOUNDARY",
+      "path": "REQ-168 / AC-194/c3 / #10",
+      "message": "F6 所列只读参数、显式选模及终态判定均已补齐，但 #10 另有独立要求：agy 施工模式限定工作区根目录。c3 的 agy 回放只验只读评审；REQ-161 的仓内禁止写集快照也不能发现写到项目根之外的文件。未限定施工根目录仍可通过两项验收。",
+      "fix": "在 AC-194/c3 的既有离线回放中加入 agy 施工请求，断言实际调用限定到解析后的项目根，同时不引入文件级允许写集。"
+    }
+  ]
+}

@@ -8788,6 +8788,624 @@
       "text": "仅 `codist.arch check` CLI 允许传 `allow_planned_on_disk=True`，对已在 ARCH 中登记为 `planned` 且列入 `target_state` 的落盘源码文件报 `W_ARCH_PLANNED_MATERIALIZED` 警告并保持退出码 0；未登记或未列入 `target_state` 的源码文件在任何入口均必须拒绝。",
       "verdict": "prd"
     },
+    "codist/2026-11-23-m8-worker-review-channels#01#c01": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#01",
+      "digest": "9bff9cced51bdcfa",
+      "reason": "里程碑置换由 plan.milestones.json 承担，不是 PRD 需求条目。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#01#c02": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#01",
+      "digest": "14ec8370f16b226c",
+      "reason": "里程碑置换由 plan.milestones.json 承担，不是 PRD 需求条目。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#01#c03": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#01",
+      "digest": "32d8a38a346dfa51",
+      "reason": "置换表表头，随表归属 #01 整体判定。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#01#c04": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#01",
+      "digest": "c042c14e41aa3d7d",
+      "reason": "REQ 归属搬迁（迁移本身由里程碑计划承担）；语义改动见 #03/#04/#05。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#01#c05": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#01",
+      "digest": "faf04824a907699e",
+      "reason": "REQ 归属搬迁（迁移本身由里程碑计划承担）；语义改动见 #03/#04/#05。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#01#c06": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#01",
+      "digest": "913755952d0da3dd",
+      "reason": "REQ 归属搬迁（迁移本身由里程碑计划承担）；语义改动见 #03/#04/#05。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#01#c07": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#01",
+      "digest": "c27e4be97f90feda",
+      "reason": "REQ 归属搬迁（迁移本身由里程碑计划承担）；语义改动见 #03/#04/#05。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#01#c08": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#01",
+      "digest": "113a849093fbe971",
+      "reason": "REQ 归属搬迁（迁移本身由里程碑计划承担）；语义改动见 #03/#04/#05。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#01#c09": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#01",
+      "digest": "ce1c283299387aa0",
+      "reason": "编号草案行，正式号以 PRD rev37 为准（L3/L4 另拆 REQ-169，见 #08）。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#01#c10": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#01",
+      "digest": "529edc3adaf36dd9",
+      "reason": "里程碑置换由 plan.milestones.json 承担，不是 PRD 需求条目。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#01#c11": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#01",
+      "digest": "1d437a23b3f2c859",
+      "reason": "明确不做：不引入允许写集，只保留禁止写集；禁止写集由 REQ-161 承载。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#01#c12": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#01",
+      "digest": "7a2880d582881a1c",
+      "reason": "明确不做：不新建可写账本真值文件，只做只读投影（REQ-164/169）。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#01#c13": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#01",
+      "digest": "572bbe7c2c1bbabd",
+      "reason": "明确不做：不做插件框架/消息总线；薄适配器与文件信箱由 REQ-168/163 承载。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#01#c14": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#01",
+      "digest": "086a7c1a3dac625c",
+      "reason": "暂缓至 M9：tick 循环与信箱消费；M8 只交付通知单与 SupervisorNotifier（REQ-163）。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#02#c01": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#02",
+      "digest": "71c66f3c5c13bade",
+      "target": "REQ-158",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#02#c02": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#02",
+      "digest": "567c3d0fd6e706bb",
+      "target": "REQ-158",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#02#c03": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#02",
+      "digest": "81a4de8bb3a998a1",
+      "target": "REQ-158",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#02#c04": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#02",
+      "digest": "fc32e62f2f35476d",
+      "target": "REQ-158",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#02#c05": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#02",
+      "digest": "d20df73ff75aeaed",
+      "target": "REQ-158",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#02#c06": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#02",
+      "digest": "531eced6dbe91345",
+      "target": "REQ-158",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#02#c07": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#02",
+      "digest": "9d76e01984f47c16",
+      "target": "REQ-158",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#03#c01": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#03",
+      "digest": "4890520a4c4ccf16",
+      "target": "REQ-12",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#03#c02": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#03",
+      "digest": "c81edb18d7d9c72c",
+      "target": "REQ-12",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#03#c03": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#03",
+      "digest": "e7bc7390012b9c26",
+      "target": "REQ-12",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#03#c04": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#03",
+      "digest": "63595889f0bb2b4a",
+      "target": "REQ-12",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#03#c05": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#03",
+      "digest": "5c3f92cd6bdbe3fe",
+      "target": "REQ-12",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#03#c06": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#03",
+      "digest": "90a5f7e272c2e404",
+      "target": "REQ-12",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#03#c07": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#03",
+      "digest": "4116d2cc80a87432",
+      "target": "REQ-12",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#03#c08": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#03",
+      "digest": "1a77fcc1a11d9bca",
+      "target": "REQ-12",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#04#c01": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#04",
+      "digest": "d03d47390e11e48c",
+      "target": "REQ-14",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#04#c02": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#04",
+      "digest": "64c15a212667a9e4",
+      "target": "REQ-159",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#04#c03": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#04",
+      "digest": "5315d1c749a05a66",
+      "reason": "findings 分级与放行规则沿用 REQ-15/REQ-18，不产生新条款；本条只声明一致性。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#04#c04": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#04",
+      "digest": "5becf08c8231372a",
+      "target": "REQ-17",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#05#c01": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#05",
+      "digest": "4a7f060ac51fec66",
+      "target": "REQ-142",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#05#c02": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#05",
+      "digest": "3c99947b8120aedd",
+      "target": "REQ-142",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#05#c03": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#05",
+      "digest": "13bb83e9b48faa91",
+      "target": "REQ-06",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#05#c04": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#05",
+      "digest": "f9f8b2014608d179",
+      "target": "REQ-143",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#05#c05": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#05",
+      "digest": "12859c56a211fb93",
+      "target": "REQ-142",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#06#c01": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#06",
+      "digest": "d9d6b1aa5404aeeb",
+      "target": "REQ-160",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#06#c02": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#06",
+      "digest": "354da4b8d265d7a4",
+      "target": "REQ-160",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#06#c03": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#06",
+      "digest": "8ad436e1d5eaee47",
+      "target": "REQ-160",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#06#c04": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#06",
+      "digest": "8d5975d5db9b2a28",
+      "target": "REQ-160",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#06#c05": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#06",
+      "digest": "d0be371871bf0dfd",
+      "target": "REQ-160",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#06#c06": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#06",
+      "digest": "5ea31e3199fa6380",
+      "target": "REQ-160",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#06#c07": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#06",
+      "digest": "95d21f355d5e3ee4",
+      "target": "REQ-161",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#06#c08": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#06",
+      "digest": "e1235bf19eac79c0",
+      "target": "REQ-160",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#07#c01": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#07",
+      "digest": "2caf6c6bdb7d3906",
+      "target": "REQ-162",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#07#c02": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#07",
+      "digest": "e1b299c91a7724a5",
+      "target": "REQ-163",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#07#c03": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#07",
+      "digest": "3478f26c643e4926",
+      "target": "REQ-168",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#07#c04": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#07",
+      "digest": "4ab6c028ecea1c59",
+      "target": "REQ-163",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#08#c01": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#08",
+      "digest": "9593b51f8958af3e",
+      "target": "REQ-164",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#08#c02": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#08",
+      "digest": "0f548d76bcca16f0",
+      "target": "REQ-165",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#08#c03": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#08",
+      "digest": "168a18c879a82741",
+      "target": "REQ-169",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#08#c04": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#08",
+      "digest": "739c7d5e9390a20a",
+      "target": "REQ-169",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#08#c05": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#08",
+      "digest": "1bb8eea76a5a2724",
+      "target": "REQ-164",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#08#c06": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#08",
+      "digest": "adb088dde3f59a34",
+      "target": "REQ-169",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#09#c01": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#09",
+      "digest": "bad60160a1d0b070",
+      "target": "REQ-166",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#09#c02": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#09",
+      "digest": "1fa7e07a6d2d7265",
+      "target": "REQ-166",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#09#c03": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#09",
+      "digest": "ce1265d319ebf697",
+      "target": "REQ-166",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#09#c04": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#09",
+      "digest": "b4f084f131acbae1",
+      "target": "REQ-166",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#10#c01": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#10",
+      "digest": "355501e3c1c94af6",
+      "target": "REQ-167",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#10#c02": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#10",
+      "digest": "9d02cae852d211d1",
+      "target": "REQ-167",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#10#c03": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#10",
+      "digest": "5cc0537e419383e3",
+      "target": "REQ-167",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#10#c04": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#10",
+      "digest": "e1f399fc4e59f3db",
+      "target": "REQ-168",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#10#c05": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#10",
+      "digest": "35ce02c4bfd618d8",
+      "target": "REQ-168",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#10#c06": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#10",
+      "digest": "69daf128135f4f8e",
+      "target": "REQ-168",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#10#c07": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#10",
+      "digest": "d0cbdd2cdaaf8d0e",
+      "target": "REQ-168",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#10#c08": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#10",
+      "digest": "3d7a7f64aadcac4a",
+      "target": "REQ-168",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#10#c09": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#10",
+      "digest": "61e5af271319188a",
+      "target": "REQ-167",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#10#c10": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#10",
+      "digest": "31552a9edc2dea33",
+      "target": "REQ-168",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#10#c11": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#10",
+      "digest": "6c740d7e3164419d",
+      "target": "REQ-168",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c01": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "02b8b04e921196b6",
+      "reason": "总原则声明（老 REQ 不动、增量立新号），处置逐条见 c03–c06。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c02": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "d1247560647af5b0",
+      "reason": "原地修订分组标题，逐条见 c03–c06。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c03": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "675ba0c3ba2fe039",
+      "reason": "REQ-06 的原地修订动作，语义在 #05#c01–c05 与 REQ-06 本体。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c04": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "669fd5ed368f58aa",
+      "reason": "REQ-12 的原地修订动作，语义在 #03 与 REQ-12 本体。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c05": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "161148eb3f0837a6",
+      "reason": "REQ-14/17 的原地修订动作，语义在 #04 与 REQ-14/REQ-17 本体。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c06": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "17bce2a97732b85a",
+      "reason": "REQ-142/143 的原地修订动作，语义在 #05 与 REQ-142/REQ-143 本体。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c07": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "e499cd758add4907",
+      "reason": "「明确不动」名单声明，不新增能力，故不产生 REQ 回指。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c08": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "738fd6ff6e252fa8",
+      "reason": "约束性声明：AC-17 属 REQ-11 不得退役/改写，AC-22/23 随 REQ-16 保留；无新增。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c09": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "0bd8e9d909e677c0",
+      "reason": "旧机制只读兼容与 M9 收口退役口径，已并入 REQ-167 正文。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c10": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "a0e0578e53ffdd9e",
+      "reason": "编号草案标题，正式号以 PRD rev37 为准。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c11": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "4d581fba685d42d5",
+      "reason": "编号草案标题，正式号以 PRD rev37 为准。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c12": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "1dc22baa761575c3",
+      "reason": "编号草案映射行，需求正文分别见 #02/#04/#06/#07/#08/#09/#10。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c13": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "23f1c56d28387efd",
+      "reason": "编号草案映射行，需求正文分别见 #02/#04/#06/#07/#08/#09/#10。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c14": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "4298f12395a91717",
+      "reason": "编号草案映射行，需求正文分别见 #02/#04/#06/#07/#08/#09/#10。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c15": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "b117350ef278dd24",
+      "reason": "编号草案映射行，需求正文分别见 #02/#04/#06/#07/#08/#09/#10。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c16": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "9be4d537c8806a3d",
+      "reason": "编号草案映射行，需求正文分别见 #02/#04/#06/#07/#08/#09/#10。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c17": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "621273d6bf3758b7",
+      "reason": "编号草案映射行，需求正文分别见 #02/#04/#06/#07/#08/#09/#10。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c18": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "c8ea4dbca6a132ad",
+      "reason": "编号草案映射行，需求正文分别见 #02/#04/#06/#07/#08/#09/#10。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c19": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "3334a6fd088a5c6f",
+      "reason": "编号草案映射行，需求正文分别见 #02/#04/#06/#07/#08/#09/#10。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c20": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "3b10113272f3d4b9",
+      "reason": "编号草案映射行，需求正文分别见 #02/#04/#06/#07/#08/#09/#10。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c21": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "89bc99b1050f10ad",
+      "reason": "编号草案映射行，需求正文分别见 #02/#04/#06/#07/#08/#09/#10。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c22": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "43274b9e15d010b8",
+      "reason": "编号草案映射行，需求正文分别见 #02/#04/#06/#07/#08/#09/#10。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c23": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "1262484f98ef46e5",
+      "reason": "净新增能力汇总标题，逐条见 c24/c25。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c24": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "bd74d49d5fbd5b3c",
+      "reason": "汇总行：#07 已由 REQ-162（status/watch）与 REQ-163（通知信封）承载。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11#c25": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#11",
+      "digest": "7c168f5308fdb7e3",
+      "reason": "里程碑顺延说明（tick 改挂 M9），由 plan.milestones.json 承担。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#12#c01": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#12",
+      "digest": "b82c28a8178bbff5",
+      "target": "REQ-159",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#13#c01": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#13",
+      "digest": "a95fe47e8026d2a9",
+      "target": "REQ-161",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#14#c01": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#14",
+      "digest": "1ce21c1216bc2f57",
+      "target": "REQ-163",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#15#c01": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#15",
+      "digest": "a0939382b793b0fe",
+      "target": "REQ-165",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#16#c01": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#16",
+      "digest": "7c432d4903c45bd7",
+      "target": "REQ-167",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#17#c01": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#17",
+      "digest": "114dcebd97de922e",
+      "target": "REQ-169",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#18#c01": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#18",
+      "digest": "059b1796340eb087",
+      "target": "REQ-168",
+      "verdict": "prd"
+    },
     "codist/DRAWING.draft#01#c01": {
       "anchor": "codist/DRAWING.draft#01",
       "basis": "section",

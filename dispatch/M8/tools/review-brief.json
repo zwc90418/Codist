@@ -1,0 +1,15 @@
+{
+  "artifact": {
+    "bytes_len": 268834,
+    "path": "prd/PRD-0001.md",
+    "sha256": "43ab5c42682e604a3f534daf86f33a3ecc4d9430d6d3b6a5449cfccc7f9c7ad5"
+  },
+  "materials": {
+    "dispatch/M8/PRECHECK.md": "df16bee509dabc01d662d770c7f5a3bbf83f21f6c05a17db82194555c20d0160",
+    "docs/prd-contract-baseline.json": "2e348bbaf59853b26873e29feded38837c20c33262b2362dff08878c15ea24d3",
+    "prd/PRD-0001.md": "43ab5c42682e604a3f534daf86f33a3ecc4d9430d6d3b6a5449cfccc7f9c7ad5",
+    "reqdiscuss/codist/2026-11-23-m8-worker-review-channels.md": "079f74022b80d594547f97ea29a48a40196a29759393bcc9ff0dd5799f5d242f",
+    "reqdiscuss/codist/claims.json": "8739dfeb9a8dd5246cec29b8bca993da1cdf29e1bb23725d4df2cc09a476928e",
+    "reqdiscuss/codist/coverage.json": "3a2e1faa9ce3c4c239e6b5c4c205472b428a91ae84bbab895d3df0991b091bb6"
+  }
+}

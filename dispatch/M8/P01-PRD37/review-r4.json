@@ -1,0 +1,55 @@
+{
+  "conclusion": "fail",
+  "brief": "指纹吻合；只读，未跑测试。r3 七项：pending 新旧边界已解，旧回放未验；arch 字段及 code 豁免已验；undeclared 的 P3 表示已解，c5 仍未验对应性；agy 参数、custom-cli 配置换命令、测试主目录隔离、版本记录补 AC-167 均已落实。A：11 锚点均有判定，#02/#05/#10 仍有硬条款验收缺口。B：通过，仅 6 REQ、7 AC 改动，其余 151 REQ、176 AC 逐字节不变。C：12 条新 REQ 为 263–300 字，12 条新 AC 的 32 个用例均有确定目标；REQ-143 正好 300 字，但图纸写权冲突。D：通过，未见第二真值或多余框架。",
+  "findings": [
+    {
+      "severity": "P1",
+      "code": "DRAWING_DRAFT_RIGHTS_CONFLICT",
+      "path": "REQ-143 / REQ-140 / REQ-149 / AC-174/c5",
+      "message": "REQ-143 在列举四类 worker 后笼统规定「worker……不得改报告/图纸/账本」。同一个工程管理 worker 修改本次派发的未注册图纸草稿，按此句应拒，按 REQ-140 的写权映射及 AC-174/c5「工程管理 worker 写图纸草稿允许」应放行。pending 新句没有牺牲 P2 移交或督导豁免，但权限句遗漏了「已注册」限定。",
+      "fix": "只改 REQ-143：保留 worker 不得 waive、改报告或账本，将图纸写权限直接引用 REQ-140/149；删去重复的类型映射措辞腾出字数，不改受保护条款。"
+    },
+    {
+      "severity": "P1",
+      "code": "ARCH_SEVERITY_NOT_ENFORCED",
+      "path": "#02 / REQ-158 / AC-184/c1",
+      "message": "#02 明定「同一职责并存两套重叠库的判 P1」，并发写缺少必要保护「判 P0 或 P1」。REQ-158 保留检查主题，却未保留这两条阻塞等级；AC-184/c1 只对缺冒烟和无故预造框架断言 P1。五条都写进正确字段、却把已证实的重叠库或无保护并发写降为 P2，仍可满足现有验收。",
+      "fix": "在 AC-184 复用 type=arch 夹具：同职责重叠库须产出带证据的 P1；有共享并发写且无必要保护须产出带证据的 P0/P1。仅有 P2 不得通过，不把五条套给 code。"
+    },
+    {
+      "severity": "P1",
+      "code": "ESCALATION_STOP_UNVERIFIED",
+      "path": "#05 / REQ-142 / AC-168/c4 / AC-189/c1 / AC-193/c3",
+      "message": "#05 要求发起 argue 或 propose 时「立即停止继续轮内重审，封存当前代码、报告与收据并退出」。AC-193/c3 只证明达到轮次上限后不再调用通道；AC-168/c4 验拒绝提交，AC-189/c1 验终态通知。先多调一次评审再发 argue_pending 或 propose_pending 信封，仍能满足这三项。",
+      "fix": "增加未达上限的两个离线分支：分别触发 argue、propose，断言触发后评审通道调用次数不再增加，当前材料已封存，并以对应终态交回督导。"
+    },
+    {
+      "severity": "P1",
+      "code": "PROCESS_TREE_TIMEOUT_UNVERIFIED",
+      "path": "#10 / REQ-168 / AC-194/c1",
+      "message": "#10 的通道契约明确要求「大流输出防死锁、超时杀进程树」。AC-194/c1 仅写「校验……流与超时」：少量输出可读、父进程按时返回但子进程仍存活，也满足这一表述。REQ-168 写了进程树回收，但没有能区分这两个结果的验收。",
+      "fix": "在现有离线进程夹具中断言：stdin 写毕后子进程能收到 EOF；stdout/stderr 超过管道容量仍能排空并落盘；超时后父、子进程均退出。无需调用真实通道。"
+    },
+    {
+      "severity": "P2",
+      "code": "PENDING_REPLAY_NOT_EXERCISED",
+      "path": "REQ-143 / REQ-148 / AC-167/c7",
+      "message": "REQ-143 已把 REQ-148 的 pending 限定为旧收据只读回放，与 REQ-06、AC-167/c7 的新提交拒收规则不再冲突。但 c7 只验新提交；若读取器把历史 pending 也一律拒掉，现有 c7 仍能通过。",
+      "fix": "用同一份无报告的历史 pending 收据验两次：只读回放成功且不写状态；作为新提交时拒收且不进入 completed。"
+    },
+    {
+      "severity": "P2",
+      "code": "UNDECLARED_FINDING_SCOPE",
+      "path": "#03 / AC-18/c5 / REQ-16 / AC-23",
+      "message": "P3 finding 已能表达「核查后无影响」，原结论冲突已解。但 c5 写的是「至少含一条 finding」且只点名 delta；REQ-16/AC-23 要求的是覆盖该越界改动的对应 finding，#03 还明确要求首轮拒收未核查的报告。另一处不相关的 finding 不能充数。",
+      "fix": "在 c5 对 baseline、delta 使用同一组反例：仅有无关 finding 时拒收；明确指向该 undeclared 改动并说明无影响的 P3 可满足越界核查。"
+    },
+    {
+      "severity": "P2",
+      "code": "TERMINAL_SOURCE_BACKREF",
+      "path": "#07#c03 / REQ-168 / AC-194/c3",
+      "message": "claims.json 将 #07#c03 的 agy 结构化终态及 codex/dsh 回退判定指向 REQ-168，AC-194/c3 也确实验了，但 REQ-168 的 source_refs 只有 #10。从 PRD 反查会漏掉这项终态规则的直接来源；这是追溯缺口，不是功能遗漏。",
+      "fix": "在 REQ-168 的 source_refs 补入 #07，保留 #10；无需新增 REQ 或重复验收。"
+    }
+  ]
+}

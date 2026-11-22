@@ -1,0 +1,15 @@
+{
+  "at": "2026-11-22T17:57:54+00:00",
+  "effort": "high",
+  "elapsed_s": 246,
+  "exit": 0,
+  "log": "dispatch/M8/P01-PRD37/report-r2.md.log",
+  "model": "gpt-6.2-sol",
+  "note": "ok out_bytes=548",
+  "out_bytes": 548,
+  "prompt_file": "dispatch/M8/P01-PRD37/prompt-r2.md",
+  "prompt_sha256": "9907b23562eb4897ff7b920424c233c5d539367fcb8276f829eecc59970e9367",
+  "report": "dispatch/M8/P01-PRD37/report-r2.md",
+  "sandbox": "danger-full-access",
+  "schema": "codist/worker-run@1"
+}

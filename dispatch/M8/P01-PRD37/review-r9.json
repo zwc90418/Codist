@@ -1,0 +1,13 @@
+{
+  "conclusion": "fail",
+  "brief": "r8 的 SELF_REVIEW_SUCCESS_PATH 已关闭：AC-167/c10 覆盖同派发两轮自审、用第二轮报告提交至 completed、督导验收到 accepted，且无第三次评审。版本指纹一致。A：11 个锚点、96 条条款均已判定，但历史报告兼容承诺与拒收规则冲突。B：对照 rev36，仅指定的 6 REQ、7 AC 改动，其余 327 个旧条目逐字节相同。C：尚有 1 条可用现存报告证实的 P1。D：未见超出需求的机制。仅审阅契约，未运行测试。",
+  "findings": [
+    {
+      "severity": "P1",
+      "code": "FINDING_CODE_SCOPE",
+      "path": "锚点 #03 / REQ-17 / AC-24 / AC-184/c1",
+      "message": "#03 要求「现有 45 份 @2 报告零改动兼容」，AC-184/c1 要求按原字节回放；但 REQ-17 与 AC-24 要求 finding code 在既定 12 码闭集之外一律拒收，未限定 type=code。现存 reviews/PRD-0001.rev34.review.json 的类型是 prd、结论是 pass，finding code 为 P2-JOINT-AC，不在这 12 码内。按 AC-24 必须拒收，按历史兼容承诺则不得因此改变结论。",
+      "fix": "只在 REQ-17 和 AC-24 明确：12 码闭集仅约束 type=code，非代码报告沿用原校验规则。AC-24 用同一闭集外码作对照：新 code 报告拒收，现存 rev34 PRD 报告按原字节回放、保持原判；不改历史报告。"
+    }
+  ]
+}

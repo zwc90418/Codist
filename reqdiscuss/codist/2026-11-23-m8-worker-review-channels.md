@@ -166,3 +166,31 @@
 - **净新增能力与里程碑顺延**：
   1. 新增「低代价 Worker 进度监听（`status / watch`）与完工通知督导信箱及 `SupervisorNotifier` 占位」需求（对应 `#07`）；
   2. 原 M8 常驻自动 tick 督导调度（`REQ-08`、`REQ-11` 等）在里程碑计划中改挂 **M9**，M9 的旧 scope（代码三遍评审）并入 M8（对应 `#01`）。
+
+## 补充：code-bundle 受审清单（承载 `REQ-159`）
+
+- 本地预筛生成 `dispatch/<图>/<任务>/code-bundle.json`（受审文件哈希集、diff 哈希与 `code_facts`），`codist.review run --type code --artifact <它>` 是唯一签名；改任一受审字节即判旧报告 `stale`。
+
+## 补充：只守禁止写集（承载 `REQ-161`）
+
+- 派发前对禁止写集（`ledger/**`、`**/REGISTRY.json`、已注册制品确认块）取快照，收尾逐项核查并留痕；派工合同、沙箱参数与提交门都不得设置允许写集。
+
+## 补充：完工通知与督导回调（承载 `REQ-163`）
+
+- 任何终态都原子写 `run/inbox/<run_id>.done.json`（终态分类、耗时、收据与报告路径、建议督导动作），并经窄接口 `SupervisorNotifier` 通知；缺省文件信箱，可选本地命令回调，未配置不阻塞。
+
+## 补充：跳过任务的恢复提示（承载 `REQ-165`）
+
+- `deferred` 增可选 `resume_after`（依赖任务 id）；依赖任务一经验收即在 L1/L2 高亮待恢复，不提前触发、不当作自动恢复，也不另写状态真值。
+
+## 补充：统一 Agent 配置入口（承载 `REQ-167`）
+
+- 默认 `~/.codist/agents.json`（`CODIST_HOME` 覆盖）加项目级 `<root>/.codist/agents.json` 覆盖，`codist config` 负责读、写、校验与连通性探针；新写只认 `agents.json`，`reviewers.json` / `worker/*.json` / `review-reuse.json` 只读兼容，后者在 M9 收口时退役。
+
+## 补充：L3/L4 账本检索与收口清债（承载 `REQ-169`）
+
+- `ledger view --tier 3|4`、`ledger query` 与 `stage=close` 的 L4 清债清单；唯一消费者是 M9 督导自动循环，故随其归 M9。
+
+## 补充：薄通道适配器与统一探针退避（承载 `REQ-168`）
+
+- 两方法协议 `probe(group)->ProbeResult` / `execute(group,request)->ExecResult`，原生接 `agy`/`codex`/`dsh`，保留离线 `fake`；`custom-cli` 只许白名单占位且 `shell=False`；按 `priority` 串行探针锁定首组，全不可用按 15m/1h/3h 退避且不扣业务轮次。

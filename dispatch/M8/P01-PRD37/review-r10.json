@@ -1,0 +1,5 @@
+{
+  "conclusion": "pass",
+  "brief": "rev37 字节数与 SHA-256 均匹配，r9 的 FINDING_CODE_SCOPE 已关闭。A：11 个锚点、96 条条款均有判定；L1/L2 归 M8，L3/L4 归 M9。B：对照 rev36，仅指定的 6 条 REQ、7 条 AC 改动，其余 151 条 REQ、176 条 AC 逐字节相同。C：REQ-17 与 AC-24 一致，12 码闭集仅约束 code；已核实 rev34 报告为 prd、含 P2-JOINT-AC、原判 pass，AC-24 明定按原字节回放保持原判。D：未见第二套账本、插件框架或消息总线。未发现 P0/P1；仅审契约，未运行测试。",
+  "findings": []
+}

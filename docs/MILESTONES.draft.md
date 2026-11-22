@@ -107,8 +107,8 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
   "schema": "codist/milestones@2",
   "prd": {
     "id": "PRD-0001",
-    "rev": 36,
-    "hash": "8569d3809638e5e13707e2a415d75ad3d8ae387ca0cbba792fa90a4c662b84bf"
+    "rev": 37,
+    "hash": "0fe9b7a3f007bce842b5d40df89a6707be28c0be6e259163e8d93fbf46c5d9c4"
   },
   "milestones": [
     {
@@ -371,31 +371,43 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
     },
     {
       "id": "M8",
-      "title": "督导运行时：tick、预算、裁决与 repair",
+      "title": "Worker 标准工具化与评审收口：worker 入口、薄通道适配器、统一 agent 配置、账本 L1/L2 投影、教学三件套与评审三段改造",
       "after": [
         "M7B"
       ],
-      "from_state": "评审能挡，但没有当班督导执行裁决、重试与 repair 插入",
-      "to_state": "REQ-08/11 落地：tick 调度、重试预算、findings 裁决、repair 插入与会话交接可离线跑通",
-      "req_refs": [
-        "REQ-08",
-        "REQ-11"
-      ]
-    },
-    {
-      "id": "M9",
-      "title": "代码三遍评审：复用制品评审骨架",
-      "after": [
-        "M8"
-      ],
-      "from_state": "只有制品评审，代码改动没有评审通路",
-      "to_state": "REQ-12/13/14/16/17 的三遍代码评审复用 M6 的类型/通道/报告骨架并接上真实 diff 与运行证据",
+      "from_state": "M7B 已收口：评审能挡、对齐流不自锁；但 worker 没有标准入口（督导手写一次性派发脚本）、通道各写各的配方、配置分裂在 reviewers.json 与 worker/*.json、代码评审三遍串行成本高且无增量锁焦、账本只有整本读取面",
+      "to_state": "REQ-12/13/14/16/17 改写与 REQ-158…168 落地：codist.worker 标准入口与四阶段最小上下文切片、只守禁止写集不设允许写集、status.json + status/watch 廉价进度监听与完工通知 SupervisorNotifier 占位、账本 L1/L2 只读投影与 deferred.resume_after、.skeleton 与 ≤60 行作战卡及防带偏安全阀、agents.json 统一配置（CODIST_HOME 与项目覆盖）、agy/codex/dsh/custom-cli/fake 五通道薄适配器与串行探针退避、代码评审本地零 Token 预筛 + 单次三透镜必答 + delta 锁焦复审与 code-bundle 报告契约，全部离线可跑通",
       "req_refs": [
         "REQ-12",
         "REQ-13",
         "REQ-14",
         "REQ-16",
-        "REQ-17"
+        "REQ-17",
+        "REQ-158",
+        "REQ-159",
+        "REQ-160",
+        "REQ-161",
+        "REQ-162",
+        "REQ-163",
+        "REQ-164",
+        "REQ-165",
+        "REQ-166",
+        "REQ-167",
+        "REQ-168"
+      ]
+    },
+    {
+      "id": "M9",
+      "title": "督导自动运行时：tick、预算、裁决、repair、会话交接与 L3/L4 历史检索、收口清债",
+      "after": [
+        "M8"
+      ],
+      "from_state": "M8 已收口：worker 与评审都有标准入口与完工通知接缝，但督导仍靠人工值守——没有自动 tick、没有消费完工信箱唤醒下一棒、历史检索与收口清债仍靠人工翻账本",
+      "to_state": "REQ-08/11 落地：tick 调度、重试预算、findings 裁决、repair 插入、会话交接；并消费 run/inbox 完工通知唤醒下一棒、按 15m/1h/3h 退避恢复；REQ-169 落地：ledger query 历史检索与 stage=close 的 L4 清债台账，全部离线可跑通",
+      "req_refs": [
+        "REQ-08",
+        "REQ-11",
+        "REQ-169"
       ]
     }
   ],

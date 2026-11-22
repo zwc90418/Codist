@@ -1,5 +1,5 @@
 {
-  "frozen_at": "2026-11-22",
+  "frozen_at": "2026-11-23",
   "items": [
     {
       "ac_id": "AC-02",
@@ -16,6 +16,13 @@
       "rule": "manual_fields"
     },
     {
+      "ac_id": "AC-06",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "codist.ledger rotate --force 会切段写账本（ledger 写入口），不属于只读面；rev32 改成 verify 类只读命令。",
+      "rule": "readonly_command"
+    },
+    {
       "ac_id": "AC-07",
       "due": "2026-12-31",
       "owner": "supervisor",
@@ -23,11 +30,67 @@
       "rule": "manual_fields"
     },
     {
+      "ac_id": "AC-100",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 的单条 command criterion 同时承载正反两判据；拆成 cases 会改验收形态与 evidence digest，按 R1 先登记，rev32 再改。",
+      "rule": "two_criteria"
+    },
+    {
+      "ac_id": "AC-109",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 的单条 command criterion 同时承载正反两判据；拆成 cases 会改验收形态与 evidence digest，按 R1 先登记，rev32 再改。",
+      "rule": "two_criteria"
+    },
+    {
       "ac_id": "AC-11",
       "due": "2026-12-31",
       "owner": "supervisor",
       "reason": "M3 已收口，manual 验收形态是历史事实（R1 冻结现状）；由 PRD rev32 统一补 why/judge/due。",
       "rule": "manual_fields"
+    },
+    {
+      "ac_id": "AC-111",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 的单条 command criterion 同时承载正反两判据；拆成 cases 会改验收形态与 evidence digest，按 R1 先登记，rev32 再改。",
+      "rule": "two_criteria"
+    },
+    {
+      "ac_id": "AC-120",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 的单条 command criterion 同时承载正反两判据；拆成 cases 会改验收形态与 evidence digest，按 R1 先登记，rev32 再改。",
+      "rule": "two_criteria"
+    },
+    {
+      "ac_id": "AC-127",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "codist init demo 会写项目骨架（bootstrap.init_skeleton），不能放行只读；rev32 把写入放进夹具、command 只跑只读校验。",
+      "rule": "readonly_command"
+    },
+    {
+      "ac_id": "AC-129",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "codist prd confirm 会写 confirmation 与账本（prd.write_confirmation / _ensure_resign_event），不能放行只读；rev32 在 setup 里确认、command 只跑 check。",
+      "rule": "readonly_command"
+    },
+    {
+      "ac_id": "AC-13",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "命令指向的 src/codist/supervisor.py 尚不存在（E_AC_UNREACHABLE），无法用 file:line 证明只读；交付该模块后重新判定。",
+      "rule": "readonly_command"
+    },
+    {
+      "ac_id": "AC-130",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "codist.claims init --write 会写账本与 claims 骨架，不能放行只读；rev32 把写入放进 setup。",
+      "rule": "readonly_command"
     },
     {
       "ac_id": "AC-14",
@@ -51,18 +114,25 @@
       "rule": "manual_fields"
     },
     {
-      "ac_id": "AC-19",
+      "ac_id": "AC-23",
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M8 未收口，manual 缺 why/judge/due 随该里程碑收口前补齐；本轮按棘轮登记，rev32 清。",
-      "rule": "manual_fields"
+      "reason": "命令指向的 src/codist/review.py 尚不存在（E_AC_UNREACHABLE），无法用 file:line 证明只读；交付该模块后重新判定。",
+      "rule": "readonly_command"
     },
     {
-      "ac_id": "AC-25",
+      "ac_id": "AC-26",
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M8 未收口，manual 缺 why/judge/due 随该里程碑收口前补齐；本轮按棘轮登记，rev32 清。",
-      "rule": "manual_fields"
+      "reason": "命令指向的 src/codist/findings.py 尚不存在（E_AC_UNREACHABLE），无法用 file:line 证明只读；交付该模块后重新判定。",
+      "rule": "readonly_command"
+    },
+    {
+      "ac_id": "AC-31",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "codist.drawing check 全阶段会经 _commit 写事件/产物/registry（drawing.py:990-999、1443-1460），不带 --stage list 不是只读；rev32 加 --stage list。",
+      "rule": "readonly_command"
     },
     {
       "ac_id": "AC-33",
@@ -91,6 +161,20 @@
       "owner": "supervisor",
       "reason": "M6 收口前由 PRD rev32 补齐 why/judge/due（AC-141 要求）；本轮不重写已注册 rev31 的验收形态（R1 冻结现状）。",
       "rule": "manual_fields"
+    },
+    {
+      "ac_id": "AC-41",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "命令指向的 src/codist/rules.py 尚不存在（E_AC_UNREACHABLE），无法用 file:line 证明只读；交付该模块后重新判定。",
+      "rule": "readonly_command"
+    },
+    {
+      "ac_id": "AC-42",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "codist.plan --check 会取账本写锁（ledger_store.py:435 os.open(..., O_CREAT) 创建 ledger/.lock），无法用 file:line 证明不写盘；T01 已验收的 AC-141/c4 断言也把它判为未登记只读。rev32 改成不取写锁的只读派生入口后再放行。",
+      "rule": "readonly_command"
     },
     {
       "ac_id": "AC-43",
@@ -215,8 +299,29 @@
       "ac_id": "AC-64",
       "due": "2026-12-31",
       "owner": "supervisor",
+      "reason": "codist.ledger recover 会写账本恢复事件（ledger 写入口），不属于只读面；rev32 改成 verify 类只读命令并保留 recover 负例。",
+      "rule": "readonly_command"
+    },
+    {
+      "ac_id": "AC-64",
+      "due": "2026-12-31",
+      "owner": "supervisor",
       "reason": "rev31 的单条 command criterion 同时承载正反两判据；拆成 cases 会改验收形态与 evidence digest，按 R1 先登记，rev32 再改。",
       "rule": "two_criteria"
+    },
+    {
+      "ac_id": "AC-65",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "codist.plan --check 会取账本写锁（ledger_store.py:435 os.open(..., O_CREAT) 创建 ledger/.lock），无法用 file:line 证明不写盘；T01 已验收的 AC-141/c4 断言也把它判为未登记只读。rev32 改成不取写锁的只读派生入口后再放行。",
+      "rule": "readonly_command"
+    },
+    {
+      "ac_id": "AC-66",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "codist.ledger rotate --force 会切段写账本（ledger 写入口），不属于只读面；rev32 改成 verify 类只读命令。",
+      "rule": "readonly_command"
     },
     {
       "ac_id": "AC-74",
@@ -266,145 +371,12 @@
       "owner": "supervisor",
       "reason": "rev31 的单条 command criterion 同时承载正反两判据；拆成 cases 会改验收形态与 evidence digest，按 R1 先登记，rev32 再改。",
       "rule": "two_criteria"
-    },
-    {
-      "ac_id": "AC-100",
-      "due": "2026-12-31",
-      "owner": "supervisor",
-      "reason": "rev31 的单条 command criterion 同时承载正反两判据；拆成 cases 会改验收形态与 evidence digest，按 R1 先登记，rev32 再改。",
-      "rule": "two_criteria"
-    },
-    {
-      "ac_id": "AC-109",
-      "due": "2026-12-31",
-      "owner": "supervisor",
-      "reason": "rev31 的单条 command criterion 同时承载正反两判据；拆成 cases 会改验收形态与 evidence digest，按 R1 先登记，rev32 再改。",
-      "rule": "two_criteria"
-    },
-    {
-      "ac_id": "AC-111",
-      "due": "2026-12-31",
-      "owner": "supervisor",
-      "reason": "rev31 的单条 command criterion 同时承载正反两判据；拆成 cases 会改验收形态与 evidence digest，按 R1 先登记，rev32 再改。",
-      "rule": "two_criteria"
-    },
-    {
-      "ac_id": "AC-120",
-      "due": "2026-12-31",
-      "owner": "supervisor",
-      "reason": "rev31 的单条 command criterion 同时承载正反两判据；拆成 cases 会改验收形态与 evidence digest，按 R1 先登记，rev32 再改。",
-      "rule": "two_criteria"
-    },
-    {
-      "ac_id": "AC-06",
-      "due": "2026-12-31",
-      "owner": "supervisor",
-      "reason": "codist.ledger rotate --force 会切段写账本（ledger 写入口），不属于只读面；rev32 改成 verify 类只读命令。",
-      "rule": "readonly_command"
-    },
-    {
-      "ac_id": "AC-13",
-      "due": "2026-12-31",
-      "owner": "supervisor",
-      "reason": "命令指向的 src/codist/supervisor.py 尚不存在（E_AC_UNREACHABLE），无法用 file:line 证明只读；交付该模块后重新判定。",
-      "rule": "readonly_command"
-    },
-    {
-      "ac_id": "AC-18",
-      "due": "2026-12-31",
-      "owner": "supervisor",
-      "reason": "命令指向的 src/codist/review.py 尚不存在（E_AC_UNREACHABLE），无法用 file:line 证明只读；交付该模块后重新判定。",
-      "rule": "readonly_command"
-    },
-    {
-      "ac_id": "AC-21",
-      "due": "2026-12-31",
-      "owner": "supervisor",
-      "reason": "命令指向的 src/codist/review.py 尚不存在（E_AC_UNREACHABLE），无法用 file:line 证明只读；交付该模块后重新判定。",
-      "rule": "readonly_command"
-    },
-    {
-      "ac_id": "AC-23",
-      "due": "2026-12-31",
-      "owner": "supervisor",
-      "reason": "命令指向的 src/codist/review.py 尚不存在（E_AC_UNREACHABLE），无法用 file:line 证明只读；交付该模块后重新判定。",
-      "rule": "readonly_command"
-    },
-    {
-      "ac_id": "AC-26",
-      "due": "2026-12-31",
-      "owner": "supervisor",
-      "reason": "命令指向的 src/codist/findings.py 尚不存在（E_AC_UNREACHABLE），无法用 file:line 证明只读；交付该模块后重新判定。",
-      "rule": "readonly_command"
-    },
-    {
-      "ac_id": "AC-31",
-      "due": "2026-12-31",
-      "owner": "supervisor",
-      "reason": "codist.drawing check 全阶段会经 _commit 写事件/产物/registry（drawing.py:990-999、1443-1460），不带 --stage list 不是只读；rev32 加 --stage list。",
-      "rule": "readonly_command"
-    },
-    {
-      "ac_id": "AC-41",
-      "due": "2026-12-31",
-      "owner": "supervisor",
-      "reason": "命令指向的 src/codist/rules.py 尚不存在（E_AC_UNREACHABLE），无法用 file:line 证明只读；交付该模块后重新判定。",
-      "rule": "readonly_command"
-    },
-    {
-      "ac_id": "AC-42",
-      "due": "2026-12-31",
-      "owner": "supervisor",
-      "reason": "codist.plan --check 会取账本写锁（ledger_store.py:435 os.open(..., O_CREAT) 创建 ledger/.lock），无法用 file:line 证明不写盘；T01 已验收的 AC-141/c4 断言也把它判为未登记只读。rev32 改成不取写锁的只读派生入口后再放行。",
-      "rule": "readonly_command"
-    },
-    {
-      "ac_id": "AC-64",
-      "due": "2026-12-31",
-      "owner": "supervisor",
-      "reason": "codist.ledger recover 会写账本恢复事件（ledger 写入口），不属于只读面；rev32 改成 verify 类只读命令并保留 recover 负例。",
-      "rule": "readonly_command"
-    },
-    {
-      "ac_id": "AC-65",
-      "due": "2026-12-31",
-      "owner": "supervisor",
-      "reason": "codist.plan --check 会取账本写锁（ledger_store.py:435 os.open(..., O_CREAT) 创建 ledger/.lock），无法用 file:line 证明不写盘；T01 已验收的 AC-141/c4 断言也把它判为未登记只读。rev32 改成不取写锁的只读派生入口后再放行。",
-      "rule": "readonly_command"
-    },
-    {
-      "ac_id": "AC-66",
-      "due": "2026-12-31",
-      "owner": "supervisor",
-      "reason": "codist.ledger rotate --force 会切段写账本（ledger 写入口），不属于只读面；rev32 改成 verify 类只读命令。",
-      "rule": "readonly_command"
-    },
-    {
-      "ac_id": "AC-127",
-      "due": "2026-12-31",
-      "owner": "supervisor",
-      "reason": "codist init demo 会写项目骨架（bootstrap.init_skeleton），不能放行只读；rev32 把写入放进夹具、command 只跑只读校验。",
-      "rule": "readonly_command"
-    },
-    {
-      "ac_id": "AC-129",
-      "due": "2026-12-31",
-      "owner": "supervisor",
-      "reason": "codist prd confirm 会写 confirmation 与账本（prd.write_confirmation / _ensure_resign_event），不能放行只读；rev32 在 setup 里确认、command 只跑 check。",
-      "rule": "readonly_command"
-    },
-    {
-      "ac_id": "AC-130",
-      "due": "2026-12-31",
-      "owner": "supervisor",
-      "reason": "codist.claims init --write 会写账本与 claims 骨架，不能放行只读；rev32 把写入放进 setup。",
-      "rule": "readonly_command"
     }
   ],
   "prd": {
-    "hash": "8569d3809638e5e13707e2a415d75ad3d8ae387ca0cbba792fa90a4c662b84bf",
+    "hash": "0fe9b7a3f007bce842b5d40df89a6707be28c0be6e259163e8d93fbf46c5d9c4",
     "id": "PRD-0001",
-    "revision": 36
+    "revision": 37
   },
   "schema": "codist/prd-contract-baseline@1"
 }

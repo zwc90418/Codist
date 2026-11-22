@@ -1,0 +1,34 @@
+{
+  "conclusion": "fail",
+  "brief": "指纹及契约基线匹配。r5 四条均已修复：pass 旧称与单次三栏一致；AC-184/c4 补齐两组 P1 触发；AC-18/c1 补齐 break 边界核查与 arch 反臆测；假评审会话测试命令数明确为零。A：11 个锚点均有判定，但历史报告兼容及 L4 裁决权未验实。B：除指定 6 REQ、7 AC 外，151 条旧 REQ、176 条旧 AC 逐字节不变。C：越界 finding 的验收未限定透镜。D：未见新增重型机制。未运行测试。",
+  "findings": [
+    {
+      "severity": "P1",
+      "code": "ARCH_HISTORY_COMPAT",
+      "path": "#03 / REQ-14 / AC-184/c1",
+      "message": "#03 要求“现有 45 份 @2 报告零改动兼容”。其中 8 份历史 ARCH 报告没有 rubric.lenses.arch。AC-184/c1 要从该栏读取五条判据，却没有区分新报告与历史回放。实现若一律拒绝缺栏的 ARCH 报告，仍可通过现有新报告用例；REQ-14 的“不改写”也不能证明旧报告仍可用。",
+      "fix": "在 AC-184/c1 限定五条判据适用于新题面生成的 ARCH 报告；用既有 45 份报告原字节回放，断言相同输入快照下校验结论不因新增透镜改变。"
+    },
+    {
+      "severity": "P1",
+      "code": "CLOSE_DEBT_AUTHORITY",
+      "path": "#08 / REQ-169 / AC-195/c2",
+      "message": "#08 明定 L4 清单“供督导交操作员决定”；REQ-169 却写成“供督导清债、延期或显式豁免”。对收口 P2，REQ-18 只允许修复或 operator.override 显式豁免。AC-195/c2 仅核查加载时机和清单完整性，无法区分督导呈报与督导自行豁免。",
+      "fix": "将 REQ-169 改为“供督导呈交操作员决定”；在 AC-195/c2 加一例：仅生成清单或仅有督导的延期建议时，未修复且无 operator.override 的 P2 仍阻塞收口。"
+    },
+    {
+      "severity": "P1",
+      "code": "BLAST_FINDING_WRONG_LENS",
+      "path": "#03 / REQ-16 / AC-18/c5",
+      "message": "REQ-16 要求 undeclared 非空时“pass 2 必须至少一条 finding 覆盖它”；修订后的术语表已明确 pass 2 就是 break。AC-18/c5 却只要求“报告须含”对应 finding。把越界 finding 仅放在 biz 栏、break 栏完全不核查该改动，仍满足 c5 字面条件。",
+      "fix": "把 AC-18/c5 的“报告须含”改为“break 栏须给出或明确引用”，并将“相关 finding 仅在其他栏、break 未引用”列为拒收反例；无需重复生成 finding。"
+    },
+    {
+      "severity": "P2",
+      "code": "WORKER_CARD_CONTENT",
+      "path": "#09 / REQ-166 / AC-192/c2",
+      "message": "REQ-166 已写明作战卡须含禁止写集红线、标准四步命令流及至多五条实证坑；AC-192/c2 只检查首段安全阀和 60 行上限。一张 40 行、有安全阀却漏掉禁止写集红线的卡仍能通过这项验收。",
+      "fix": "在现有 AC-192/c2 加入缺红线、命令流不是四步、实证坑超过五条的反例；保持 skills 原行数口径不变。"
+    }
+  ]
+}
