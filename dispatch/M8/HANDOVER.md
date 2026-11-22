@@ -6,7 +6,7 @@
 
 ## 0. 一句话现状
 
-`M7B` 已正式收口（账本 `milestone.closed` seq=310），全量 3455 tests 全绿，12 道门禁里 **11 道 exit 0**；**唯一红的是 `codist.sources`**——因为刚写完的 M8 需求讨论文档还没有 `coverage.json` 判定。M8 的需求边界已经由操作员拍板并经两轮纠正，**下一步第一件事是给那份文档写判定，不是写代码**。
+`M7B` 已正式收口（账本 `milestone.closed` seq=310），全量 3455 tests 全绿，13 条门禁命令里 **11 条 exit 0**；**红的是 03 `codist.sources` 与 04 `codist.claims` 两道**——同一个根因：刚写完的 M8 需求讨论文档既没有 `coverage.json` 章节判定（11 条），也没有 `claims.json` 条款判定（96 条）。M8 的需求边界已经由操作员拍板并经两轮纠正，**下一步第一件事是把这两层判定补上（与 rev37 注册同一批交付），不是写代码**。
 
 ---
 
@@ -25,12 +25,29 @@
 
 | 项 | 值 | 复核方式 |
 |---|---|---|
-| HEAD | `1ed8eea`（M7B 收口闭环） | `git log --oneline -6` |
-| M7B | **closed**，`milestone.closed` seq=310，`evidence_digest=b736082c…` | `docs/closure/M7B.json` 的 `status` |
+| HEAD | `762791d`（父 `1ed8eea` = M7B 收口闭环） | `git log --oneline -3` |
+| M7B | **closed**，`milestone.closed` seq=310，`evidence_digest=b736082c…`，且是账本最后一条事件 | `docs/closure/M7B.json` 的 `status`；`ledger/HEAD.json` 的 `last_seq` |
 | 全量套件 | 3455 tests / OK (skipped=3) / 1202.5s | `dispatch/M7B/T6C/gates/01-full-suite.out` |
-| 12 门禁 | 11 道 0，**`sources check` exit 2**（新文档未判定） | 见 §3 |
+| 门禁 | 13 条命令里 11 条 exit 0；**03 sources 与 04 claims 均 exit 2** | 见下方「12 道门禁」表 |
 | 工作区 | 只有 `drawings/DRW-0016.md` 是**历史脏文件**（不是本轮改动） | `git status` |
 | 历史噪音 | `dispatch/C10-*`、`dispatch/DRW-0019/T03/run/*`、`dispatch/FIX-*` 等大量未跟踪文件 | 与本轮无关，**不要提交、不要清理** |
+
+**12 道门禁（每条都要现场跑，别靠旧证据推）**：
+
+| 道 | 命令 |
+|---|---|
+| 01 | `python -m unittest discover -s tests -t .`（约 20 分钟） |
+| 02 | `python -m codist.prd check prd/PRD-0001.md` |
+| 03 | `python -m codist.sources check`（**现红**） |
+| 04 | `python -m codist.claims check`（**现红**） |
+| 05 | `python -m codist.arch check arch/ARCH-0001.md` |
+| 06 | `python -m codist.milestones check` |
+| 07 | `python -m codist.impact check` 与 `python -m codist.impact_cone check` |
+| 08 | `python -m codist.doctor` 与 `python -m codist.doctor --skills` |
+| 09 | `python -m codist.closure check --milestone <M>`（证据含全量套件，很慢） |
+| 10 | `python -m codist.plan --check` |
+| 11 | `python -m codist.portability check --all` 与 `python -m codist.ledger verify --full` |
+| 12 | `python -m codist.review_debt check` |
 
 **绝对不要碰**：`prd/**`（除工具写入）、`ledger/current.jsonl` 与 `ledger/HEAD.json`（只许工具写）、`arch/REGISTRY.json` 与 `drawings/REGISTRY.json`（只许工具写）、`drawings/DRW-0016.md`（历史脏文件）、`dispatch/M7B/OPS-LOG.md`（前任督导的日志，可追加不可改写）。
 
@@ -87,7 +104,13 @@ M7B 落地了 `docs/M7B-IMPACT-ALIGNMENT-DESIGN.md` Rev5 的 T0–T6，核心是
 
 ## 6. 下一步施工顺序（建议，按此推进）
 
-1. **给 `reqdiscuss/codist/2026-11-23-m8-worker-review-channels.md` 写 `coverage.json` 判定**（每个 `#NN#cM` 判 `prd`/`to_prd`/`out_of_scope` 并回指 REQ）。目标：`codist.sources check` exit 0。**这一步现在把仓库卡红了，必须先做。**
+1. **把需求覆盖账本的两层判定一起补齐**，并且与 rev37 注册**同一批**交付（顺序不可拆）：
+   - `reqdiscuss/codist/coverage.json`：11 个章节判定（`#01`…`#11`）；
+   - `reqdiscuss/codist/claims.json`：**96 条**条款判定（`#01#c01`…`#11#c25`）；
+   - `target` 直接指向 rev37 的计划号（新 `REQ-158…168` + 原地修订的 6 条老号）。
+   - **顺序约束**：`claims` 的 `prd`/`to_prd` 判定必须指向真实存在的 REQ，所以裸 `claims check` 在 rev37 注册前一定报 `E_CLAIM_TARGET_UNKNOWN`；而 rev37 的注册门会用**候选块**的 `requirements` 去校验这两层。正确姿势是「按计划号写两层账本 → 一次注册 rev37 → 03/04 两道门同时转绿」，不要指望只写 coverage 就能变绿（裸 `sources check` 只查章节那一半）。
+   - 判定口径建议：**能力类判 `prd` 并指向对应新 REQ；决策/来源说明类判 `out_of_scope` 并写理由**（照 `reqdiscuss/codist/2026-10-21-decisions` 的既有写法）。落盘前先跟操作员对齐口径。
+   - **不要手写 digest**：`claims.json` 每条带 `digest / full_digest / section_digest / body_digest`，都是按文档正文算的。用 `python -m codist.claims init` 为新条款建骨架（只填空 verdict），`python -m codist.sources init` 建章节骨架，再回填判定。
 2. **PRD rev37**：按 `#11` 的 3 组原地修订 + `REQ-158…168` 新增；注册后 `impact@2` 会重算 PRD×ARCH 影响面；改 `REQ-06`(M3) 与 `REQ-142/143`(M7) 会触发 `kind:align` 对齐任务（这是正常成本，按 `alignment.pending` 走）。
 3. **`plan.milestones.json` 里程碑对调**：M8/M9 双向置换 + `requirement_milestone` 全量重映射 + 两个 `scope/from_state/to_state` 重写，走 `codist.milestones` 校验确认。
 4. **出 M8 图纸**。建议拆两张：**M8a**=通道适配 + 全局配置 + `codist.worker` 入口 + 进度监听/通知；**M8b**=评审三段改造 + `code-bundle` 报告契约 + 自审上限 + 教学卡/骨架。是否拆由操作员定，别自作主张。
