@@ -1108,4 +1108,19 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 - [x] **T3 钉死输入的冲击锥**（`2f0fba7`+`e672b80`，owner=worker，due=M7B）：点位纯判定迁 `impact_points.py`；`impact@2` 存 `cone.inputs[]`，只按清单重算（改源码、注册无关图都不变）；新增 REQ 不进锥，修改/删除取旧 ∪ 新认领；astra pass。
 - [x] **T4 对齐流与 `kind:align`**（`9052ecb`，owner=worker，due=M7B）：`alignment.py`；fail-closed 局部隔离；记录后新图的注册策略；可解析 `retires[]`；`codist.next` 接入顺延 M8；astra r2 pass。
 - [x] **T5 全码扫描与跃迁证明**（`1aaad43`+`065da6a`，owner=worker，due=M7B）：AST 扫描全部码常量（419 码）为唯一权威；测试侧三分类冻结（30/26/363）；9 个场景族真实触发→真实解除，零 override；六处 AC 实证；astra r3 pass。
+- [x] **T6C 收口轮复评**（`4b61c13`，owner=supervisor，due=M7B）：收口后唯一一次独立评审 `dispatch/M7B/T6C-REVIEW/astra-r1.md` 给 `P0=0 / P1=2 / P2=1`；两条 P1 经 `adjudication.md` 以仓内规则驳回（X-06 是 `kind:machine`+`run:C-19` 绑定项；`portability.py:29` 排除 `dispatch/**`），P2（`closure.py` 的 `>1.5x` 与 3454 tests 失真）由 `T6C-FIX1` 只改注释修掉；第 2 轮 `astra-r2.md` **`P0/P1/P2/P3=0 PASS`**，两条裁决均被接受。
 - [x] **T6 转正与收口**（`61e6f0c`+`b1f3494`+`032eabc`+T6C 收口提交，owner=supervisor，due=M7B）：**已收口**——`ARCH rev28` 六模块转 `existing`（seq=307，`arch check` 0、无 `W_ARCH_PLANNED_MATERIALIZED`）、影响面记录（36/28 `impact@1` + 35/26 `impact@2` 与 `drawings/archive/DRW-0022.rev1.md` 归档后 `impact_cone check` 全仓 0）、技能同步/教学记录/六份回执（`docs/teaching/M7B.json` 复用 RUN10B + `M7B-NO-COLDSTART`）、三条收口债全部清零（`M7B-CLOSE-B` `EVIDENCE_TIMEOUT=120s`、`M7B-CLOSE-C` `SUITE_TIMEOUT=1800s`、`M7B-CLOSE-D` `DRW-0022` rev2 seq=309 换非自指证据 `DebtDue.test_c3`）、B-07 评审债清零（`review.requested` seq=308、`reviews/DRW-0022.rev2.review.json`、`review_debt check` 26 条/未清 0）、`closure confirm --milestone M7B` 落账 **seq=310** 并写出正式 `docs/closure/M7B.json`（`status=closed`、`gaps=0`）、`plan --write` 刷新 `docs/PROGRESS.md`、12 道终验门禁全部 exit 0。
+
+---
+
+## M8 前瞻与 M7B 顺延债（2026-11-23，M7B 收口后）
+
+> M7B 已于 2026-11-23T00:37 收口（`milestone.closed` seq=310，`evidence_digest=b736082c…`）。以下是**明确不在 M7B 做**、已定 owner 与到期的顺延项；没写 owner/到期的不算顺延，算漏项。
+
+| 债号 | 内容 | owner | due | 依据 / 证据 |
+|---|---|---|---|---|
+| `M8-RATCHET-BASELINE` | 把 ARCH 棘轮基线收紧到实测行数（`closure.py` 1211→1438、`arch_register.py` 476→489、`doctor.py` 1029→1041 均已逼近各自审批上限）。M7B 期间按「只降不升」原则**保留 rev25 标记、不造新基线、不写 `grant.recorded`**。 | supervisor | M8 | `arch/ARCH-0001.md` rev28 变更说明 |
+| `M8-CHANNEL-ADAPTER` | 把 `agy` / `codex` / DSH 三条 worker 与评审通道收敛成一个**薄适配器**（`scripts/channel.py`，端口 `start/poll/stop/collect`，产物 `channel.jsonl` + 统一退出码），让督导查进度与判阻塞不再按通道写一次性脚本。**明确不做**：插件发现、按通道 YAML、token 计量、解析 agy 散文当进度、进 `src/codist/`。 | supervisor | 2026-12-06 | 本次值守两处实证：codex 323KB stdout 管道假死（`dispatch/M7B/T5-PROBE/`）、agy 无进度信号只能靠 mtime + CPU 推断（`dispatch/M7B/T6C/`） |
+| `M8-NEXT-ALIGN` | `codist.next` 的 `kind:align` 阶段接入（T4 只交付模型、CLI 与 fail-closed 判定，未接进 `next` 的阶段选择）。 | worker | M8 | `docs/M7B-IMPACT-ALIGNMENT-DESIGN.md` T4 条 |
+| `M8-SUITE-RUNTIME` | 全量套件耗时 1132.752s → 1202.525s（+6%，3454→3455 tests）。观察项：若再涨超 10%，要定位慢测试，而不是继续抬 `SUITE_TIMEOUT`。 | supervisor | M8 | `dispatch/M7B/T6C/gates/01-full-suite.out:155`、`dispatch/M7B/T5/full-suite.out:364` |
+| `M7B-DRW0022-PROSE` | `DRW-0022` 顶部散文沿用 T0 草稿措辞（非机器权威，不阻塞）；下次动该图时顺手对齐。 | supervisor | 2026-12-31 | `reviews/DRW-0022.rev2.review.json` 的 P3 |
