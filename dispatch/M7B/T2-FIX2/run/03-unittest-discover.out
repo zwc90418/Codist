@@ -1,0 +1,108 @@
+﻿py : .............................................................s...............s....................................
+................................................F................................................................EEEEE.
+...............................................F.......................................................................
+......................................................................F......................F............F.......F....
+...................................................F..........F.....EEEEEEE............................................
+....................................................................FFFFF..............................................
+......................F............................................E....E.............................FFF.F....E..FF.FF
+F.FE...................................................................................................................
+.....................................usage: {python} -m codist.drawing [-h]
+At line:2 char:1
++ py -3.12 -m unittest discover -s tests -t . 2>&1 | Out-File -FilePath ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (..................st.drawing [-h]:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+                                  {check,audit,close,reopen,amend,registry}
+                                  ...
+codist.drawing: argument --reason: invalid choice: 'build' (choose from repair, scope)
+pass
+E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）
+  fix: 把 revision 改成 drawings/REGISTRY.json 里最大 revision + 1
+................................F......................................................................................
+.......................................................................................................................
+......................FFF..............................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.............E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已创建
+已存在（未改动） demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已存在（未改动）
+E_MS_SCHEMA_NOT_REGISTERABLE /schema: confirm 必须 codist/milestones@2；codist/milestones@1 只能 check（补齐 arch 与 scale_hint）
+  fix: confirm 只接受 "codist/milestones@2"：补 arch 与 scale_hint 后重跑
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，2 条需求
+账本事件 milestones.confirmed seq=3
+E_MS_ARCH_HOLD /arch: PRD-0001.rev19__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+E_MS_ARCH_HOLD /arch: PRD-0001.rev1__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=4
+....................FF........................F........................................................................
+...............................................F.FFF....F..F...........................................................
+..........................................................................F..................FFF.......................
+.......................................................................................................................
+.................F.....................................................................................................
+.........................E_PROGRESS_MISSING: docs\PROGRESS.md 不存在；先跑 --write
+已写入 docs\PROGRESS.md
+.E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+已写入 docs\PROGRESS.md
+docs\PROGRESS.md 与派生结果一致
+AC-86 temporary registration: drawing.validated DRW-9002 rev1 drawing_hash=22aa360141191726f458047c8daef290a9a94b3109d9aedc92e9c3da18186413 json_hash=40e43cb3816ff7210ced129a7d3ebf574d935da8a0ad00275f8a7f776d974665
+AC-86 temporary registration refused: {"code": "E_ENTRY_UNREACHABLE", "message": "T02 也没有依赖；入口只能有一个", "path": "/tasks/1/depends_on", "severity": "block"}
+{"affected_tasks": 23, "missing_dependency": {"code": "E_ENTRY_UNREACHABLE", "message": "T02 也没有依赖；入口只能有一个", "path": "/tasks/1/depends_on", "severity": "block"}, "repaired_graph": []}
+C:\Users\cui\AppData\Local\Temp\tmp1u0g5vm7\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmp4c0yx3u7\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmp1gtcsa57\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：3 个章节锚点
+
+| 锚点 | 行 | 标题 |
+|---|---|---|
+| demo/sample#01 | 3 | 背景 |
+| demo/sample#02 | 7 | 待确认 |
+| demo/sample#03 | 15 | 讨论结论 |
+C:\Users\cui\AppData\Local\Temp\tmpbzr5mmau\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：3 个问题
+  E_SRC_NO_DISPOSITION  demo/sample#01  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#02  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#03  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+C:\Users\cui\AppData\Local\Temp\tmpbkdh613j\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpngxz1yd1\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmp4dxoex36\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：1 个问题
+  E_SRC_BACKREF_MISSING  demo/sample#01  锚点 demo/sample#01 判定为 prd 指向 REQ-01，但 REQ-01 没回指它
+      → 给该需求的 source_refs 补上这个锚点 id（两个方向都要有）
+C:\Users\cui\AppData\Local\Temp\tmphmu0_k7i\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+alpha：全部章节都有判定
+.......................................................................................................................
+....................................................................................................F..........F.......
+.......................................................................................................................
+.F....F...........E..................................................................................................FF
+F.....................................................F................................................................
+.............F.........................E.....................................................F.........................
+......................E.........................F......................................................................
+.......................................................................................reqdiscuss/ 下没有项目目录：nope
+C:\Users\cui\AppData\Local\Temp\tmpzr2sye74\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.PRD 机器块不可用：E_BLOCK_MISSING；先跑 codist.prd check --stage list
+C:\Users\cui\AppData\Local\Temp\tmpalb61syd\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmprlgiaq6r\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpadj8jpwl\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpfhh22rzd\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.................................................E_REVIEW_DEBT_COVERAGE: /items: 已注册图纸 DRW-0022 不在债务清单里：要么登记债务，要么写明已评审
+fix: 清账前不许删条目：每张已注册图、至少一条 PRD 与 ARCH 都要在债务清单里

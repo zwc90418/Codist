@@ -1,0 +1,85 @@
+﻿python.exe : E...E.EE...EE
+所在位置 行:1 字符: 223
++ ... 12\python.exe'; & $py -m unittest tests.test_impact_cone 2>&1 | Out-F ...
++                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (E...E.EE...EE:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+======================================================================
+ERROR: test_c1 (tests.test_impact_cone.ImpactCone.test_c1)
+T0 rev35/26 �� @2 �� check --pair �� 0����ʷ @1 �Կɶ����½� @1 ���ܡ�
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_impact_cone.py", line 384, in test_c1
+    impact_cone.write_record(u_root, v2_rec)
+  File "F:\codist\src\codist\impact_cone.py", line 170, in write_record
+    raise ValueError(f"{problems[0]['code']}: {problems[0]['message']}")
+ValueError: E_IMPACT_CONE_MISMATCH: PRD-0001.rev35__ARCH-0001.rev26 δ���˱�ע��
+
+======================================================================
+ERROR: test_c5 (tests.test_impact_cone.ImpactCone.test_c5)
+�۸� sha256��©����ס�֤��·��ȱʧ��ȱ��¼ �� ��ȷ������ 2�����ĵ�λ����
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_impact_cone.py", line 539, in test_c5
+    impact_cone.write_record(root, bad_sha)
+  File "F:\codist\src\codist\impact_cone.py", line 170, in write_record
+    raise ValueError(f"{problems[0]['code']}: {problems[0]['message']}")
+ValueError: E_IMPACT_CONE_MISMATCH: cone.sha256 ������ֵ��������¼ 
+0000000000000000000000000000000000000000000000000000000000000000������ 
+f73c4901e540138e99d5c7315e513acca6c5e7b0d88609ca98d00ac7d2e4ad37��
+
+======================================================================
+ERROR: test_p1_1_input_completeness_and_integrity 
+(tests.test_impact_cone.ImpactCone.test_p1_1_input_completeness_and_integrity)
+P1-1 �ع飺��ʽ����һ��+��ǰ��+ȫ��ͼֽ�� ledger_seq�����汾����ͬ������/��ǰ��ɾ����/ɾͼ�������ϣ��ͬ�ұ��ܡ�
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_impact_cone.py", line 871, in test_p1_1_input_completeness_and_integrity
+    impact_cone.write_record(root, rec_drop_base)
+  File "F:\codist\src\codist\impact_cone.py", line 170, in write_record
+    raise ValueError(f"{problems[0]['code']}: {problems[0]['message']}")
+ValueError: E_IMPACT_CONE_MISMATCH: cone.inputs ���˱� seq=6 Ȩ�����������嵥��һ��
+
+======================================================================
+ERROR: test_p1_1_ledger_seq_required_no_fallback 
+(tests.test_impact_cone.ImpactCone.test_p1_1_ledger_seq_required_no_fallback)
+P1-1���� @2 ����д��ʱ�� ledger_seq��ʡ�Բ��û��˵���ע��ʱ��©���м�ע�����ͼ��
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_impact_cone.py", line 946, in test_p1_1_ledger_seq_required_no_fallback
+    impact_cone.write_record(root, no_seq_rec)
+  File "F:\codist\src\codist\impact_cone.py", line 170, in write_record
+    raise ValueError(f"{problems[0]['code']}: {problems[0]['message']}")
+ValueError: E_IMPACT_SHAPE: cone ������� ['first_order', 'inputs', 'ledger_seq', 'second_order', 'sha256', 
+'status']����ѡ ['base_pair']��
+
+======================================================================
+ERROR: test_p1_revision_ledger_seq_monotonic_and_head_pin 
+(tests.test_impact_cone.ImpactCone.test_p1_revision_ledger_seq_monotonic_and_head_pin)
+T3-FIX3 P1����д�󶨵�ǰ�˱�ͷ��ͬ pair ���޶��ܾ�����ǰһ @2 �� ledger_seq���� r2@306 �� r3@304������ʷ��¼�԰�������Żطš�
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_impact_cone.py", line 1316, in test_p1_revision_ledger_seq_monotonic_and_head_pin
+    r3_file = impact_cone.write_record(root, r3_back)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\impact_cone.py", line 170, in write_record
+    raise ValueError(f"{problems[0]['code']}: {problems[0]['message']}")
+ValueError: E_IMPACT_CONE_MISMATCH: cone.ledger_seq=6 ȱʧ�򳬳���Ч��Χ [7, 8]
+
+======================================================================
+ERROR: test_p2_1_inplace_v1_upgrade_restricted_to_t0_pairs 
+(tests.test_impact_cone.ImpactCone.test_p2_1_inplace_v1_upgrade_restricted_to_t0_pairs)
+P2-1���ǻ�׼ T0 �Ե� @1/revision=1 ��ֹ�� @2 ԭ�ظ��ǣ���׼ T0 �������
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_impact_cone.py", line 1221, in test_p2_1_inplace_v1_upgrade_restricted_to_t0_pairs
+    impact_cone.write_record(root, t0_v2)
+  File "F:\codist\src\codist\impact_cone.py", line 170, in write_record
+    raise ValueError(f"{problems[0]['code']}: {problems[0]['message']}")
+ValueError: E_IMPACT_CONE_MISMATCH: PRD-0001.rev35__ARCH-0001.rev26 δ���˱�ע��
+
+----------------------------------------------------------------------
+Ran 13 tests in 4.639s
+
+FAILED (errors=6)

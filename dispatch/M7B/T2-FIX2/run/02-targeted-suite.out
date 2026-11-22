@@ -1,0 +1,479 @@
+﻿py : test_c1 (tests.test_m6_review.ArchReview.test_c1)
+At line:2 char:1
++ py -3.12 -m unittest tests.test_m6_review tests.test_review_debt_retr ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_c1 (tests....Review.test_c1):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+c1：coverage 缺 macro 或 micro 被拒；两条线各自独立入口。 ... ok
+test_c2 (tests.test_m6_review.ArchReview.test_c2)
+c2：双线结论不一致却给单一结论被拒。 ... ok
+test_c3 (tests.test_m6_review.ArchReview.test_c3)
+c3：候选集里的缺口未逐条判级被拒（机器先算，评审逐条判）。 ... ok
+test_c4 (tests.test_m6_review.ArchReview.test_c4)
+c4：fundamental 被降成 P2 债被拒；必须 fail + P0 + operator 决策。 ... ok
+test_c5 (tests.test_m6_review.ArchReview.test_c5)
+c5：双线齐全且候选集逐条判级时通过。 ... ok
+test_c1 (tests.test_m6_review.DrawingReview.test_c1)
+c1：AC 未被 ac_verdicts 覆盖被拒（AC 集合从图纸 scope 读）。 ... ok
+test_c2 (tests.test_m6_review.DrawingReview.test_c2)
+c2：weak/unverifiable 没有替代验证被拒。 ... ok
+test_c3 (tests.test_m6_review.DrawingReview.test_c3)
+c3：无实现沙箱（N4）却要求 AST/运行证据被拒。 ... ok
+test_c4 (tests.test_m6_review.DrawingReview.test_c4)
+c4：违背 ARCH 组件或分层被拒。 ... ok
+test_c5 (tests.test_m6_review.DrawingReview.test_c5)
+c5：声明完整、AC 全覆盖且替代验证齐全时通过；@6 只记债。 ... ok
+test_c1 (tests.test_m6_review.MilestoneReview.test_c1)
+c1：to_state 无法被收口证明被拒（只读评估，不跑收口命令）。 ... ok
+test_c2 (tests.test_m6_review.MilestoneReview.test_c2)
+c2：delta 缺结构化 drawing_advice 被拒。 ... ok
+test_c3 (tests.test_m6_review.MilestoneReview.test_c3)
+c3：插入未重写 after 或未下游重确认被拒；下游有图要落 impact。 ... ok
+test_c4 (tests.test_m6_review.MilestoneReview.test_c4)
+c4：反模式命中却无对应码被拒；未命中却出现该码也拒。 ... ok
+test_c5 (tests.test_m6_review.MilestoneReview.test_c5)
+c5：to_state 可证且 delta 带 drawing_advice 时通过。 ... ok
+test_c1 (tests.test_m6_review.PrdBaseline.test_c1)
+c1：六问缺一问被拒，且点名缺的题面与固定码。 ... ok
+test_c2 (tests.test_m6_review.PrdBaseline.test_c2)
+c2：finding 无锚点/REQ 证据被拒（答案证据同样要可解析）。 ... ok
+test_c3 (tests.test_m6_review.PrdBaseline.test_c3)
+c3：声称遗漏但机器候选集里没有 → 降级 P2；在候选集里 → 真缺口。 ... ok
+test_c4 (tests.test_m6_review.PrdBaseline.test_c4)
+c4：六问齐全且证据可解析 → 放行（题面段仍是合法 @2 报告）。 ... ok
+test_c1 (tests.test_m6_review.PrdDelta.test_c1)
+c1：delta 报告缺 diff 段被拒。 ... ok
+test_c2 (tests.test_m6_review.PrdDelta.test_c2)
+c2：删除 REQ 未给图纸/代码/ARCH 三处下游处置被拒。 ... ok
+test_c3 (tests.test_m6_review.PrdDelta.test_c3)
+c3：报告声明的档位与账本事实不符被拒。 ... ok
+test_c4 (tests.test_m6_review.PrdDelta.test_c4)
+c4：出口与档位不匹配（已开工却只给“改架构”）被拒。 ... ok
+test_c5 (tests.test_m6_review.PrdDelta.test_c5)
+c5：合法 delta（有上一版、档位与出口匹配）通过。 ... ok
+test_c1 (tests.test_m6_review.ReviewArgue.test_c1)
+c1：缺理由或缺证据引用即拒，且不写事件、不改状态。 ... ok
+test_c2 (tests.test_m6_review.ReviewArgue.test_c2)
+c2：argue 后仍按未清处理（派工/收口都还挡），核销后才算已清。 ... ok
+test_c3 (tests.test_m6_review.ReviewArgue.test_c3)
+c3：超期未裁决只转收口债：保留原 severity / owner / 到期，不计已清。 ... ok
+test_c4 (tests.test_m6_review.ReviewArgue.test_c4)
+c4：M6 尝试唤醒或裁决 → 越权拒绝；argue 只落 finding.disputed。 ... ok
+test_cli_requires_evidence_ref (tests.test_m6_review.ReviewArgue.test_cli_requires_evidence_ref)
+已登记 finding 经 T07 子命令 argue 时，理由里必须带证据引用（不加新参数）。 ... ok
+test_c1 (tests.test_m6_review.ReviewAxes.test_c1)
+c1：没有已注册上一版却声明 mode=delta → 拒（首版必须 baseline）。 ... ok
+test_c2 (tests.test_m6_review.ReviewAxes.test_c2)
+c2：声明的 stage 与账本不符 → 拒（机器值不被报告覆盖）。 ... ok
+test_c3 (tests.test_m6_review.ReviewAxes.test_c3)
+c3：机器算出的三轴与报告声明一致 → 放行（mode=delta 由上一版决定）。 ... ok
+test_c4 (tests.test_m6_review.ReviewAxes.test_c4)
+c4：报告缺 mode 或 stage → 拒（不能靠默认值补齐）。 ... ok
+test_c1 (tests.test_m6_review.ReviewEntry.test_c1)
+c1：type=custom 报不支持并非零退出；未知值也不落到默认 type。 ... ok
+test_c2 (tests.test_m6_review.ReviewEntry.test_c2)
+c2：prd / arch / milestones / drawing / code 五个合法 type 都进入检查。 ... ok
+test_c3 (tests.test_m6_review.ReviewEntry.test_c3)
+c3：评审只读——写制品/账本被拒，越权角色被拒，能力表只有一张。 ... ok
+test_c4 (tests.test_m6_review.ReviewEntry.test_c4)
+c4：skill 里出现的每个命令都真实存在（doctor 无漂移），七个子命令可解析。 ... ok
+test_c1 (tests.test_m6_review.ReviewGates.test_c1)
+c1：有 P1 未清 → 派工拒；P1 不被降级成 P2。 ... ok
+test_c10_claimed_binding_is_checked (tests.test_m6_review.ReviewGates.test_c10_claimed_binding_is_checked)
+注册门核实际绑定：改盘上字节判 stale；coverage 漏 scope 项即拒。 ... ok
+test_c11_plan_arch_pin_deleted_is_rejected 
+(tests.test_m6_review.ReviewGates.test_c11_plan_arch_pin_deleted_is_rejected)
+确认事件带 ARCH pin 时，计划删掉 ARCH 不能被“跳过比较”放行。 ... ok
+test_c12_required_pins_cannot_be_omitted (tests.test_m6_review.ReviewGates.test_c12_required_pins_cannot_be_omitted)
+必需上游 pin 由已注册制品决定：报告不写 pins 不能跳过上游检查。 ... FAIL
+test_c2 (tests.test_m6_review.ReviewGates.test_c2)
+c2：P2 未清 → 派工放行、收口被拒；P2 核销后收口放行。 ... ok
+test_c3 (tests.test_m6_review.ReviewGates.test_c3)
+c3：pass-with-notes + 带 owner/到期的 P2 债可注册；缺 owner/到期即拒。 ... ok
+test_c4 (tests.test_m6_review.ReviewGates.test_c4)
+c4：fail 或缺项只能登记为债，不得注册。 ... ok
+test_c5_plan_digest_tamper_is_stale (tests.test_m6_review.ReviewGates.test_c5_plan_digest_tamper_is_stale)
+P1 修复：有 plan_digest 时，同计数改 after/to_state 被判 stale。 ... ok
+test_c6_plan_digest_missing_is_visible_degradation 
+(tests.test_m6_review.ReviewGates.test_c6_plan_digest_missing_is_visible_degradation)
+历史事件缺 plan_digest：可见降级 + P2 债，而不是静默放行或硬拒。 ... ok
+test_c7_confirm_appends_plan_digest (tests.test_m6_review.ReviewGates.test_c7_confirm_appends_plan_digest)
+生产侧：``milestones confirm`` 真的把计划正文摘要写进确认事件。 ... ok
+test_c8_operator_waiver_clears_closure (tests.test_m6_review.ReviewGates.test_c8_operator_waiver_clears_closure)
+operator 显式豁免入账是收口门的唯一豁免出口；无授权/到期即拒。 ... ok
+test_c9_repeat_registration_cannot_lower_severity 
+(tests.test_m6_review.ReviewGates.test_c9_repeat_registration_cannot_lower_severity)
+同 ID 重复登记只能取高：P2 不能被后来的 P3 行降级。 ... ok
+test_c1 (tests.test_m6_review.ReviewGatesConsumers.test_c1)
+dispatch.once：P1 未清拒派工且不写 requested；P2 未清照常派工。 ... ok
+test_c2 (tests.test_m6_review.ReviewGatesConsumers.test_c2)
+prd_registration.write_confirmation：pass-with-notes 注册并落债；fail 拒。 ... ok
+test_c2b_missing_review_in_review_aware_root_is_refused 
+(tests.test_m6_review.ReviewGatesConsumers.test_c2b_missing_review_in_review_aware_root_is_refused)
+review-aware 根里没有本次对象的评审记录 = 缺项：不得直接写 confirmation。 ... ok
+test_c3 (tests.test_m6_review.ReviewGatesConsumers.test_c3)
+closure.run_cases：P2 未清时先判门后跑证据（执行器零调用）。 ... ok
+test_c4 (tests.test_m6_review.ReviewGatesConsumers.test_c4)
+三个消费者都调用 review_checks.gates（没有第二套判定）。 ... ok
+test_c1 (tests.test_m6_review.ReviewHistory.test_c1)
+c1：@1 记录不得作为注册依据（能读、能查，不能放行）。 ... ok
+test_c2 (tests.test_m6_review.ReviewHistory.test_c2)
+c2：存量债缺 owner 或到期即拒（收口门 fail）。 ... ok
+test_c3 (tests.test_m6_review.ReviewHistory.test_c3)
+c3：拆分建议未裁决挡收口；accept/reject/defer 后才放行，旧版建议不被抹掉。 ... ok
+test_c4 (tests.test_m6_review.ReviewHistory.test_c4)
+c4：历史记录仍可读，且不冒充许可。 ... ok
+test_c1 (tests.test_m6_review.ReviewInput.test_c1)
+c1：报告缺 input 哈希（或缺字节哈希）→ 拒。 ... ok
+test_c2 (tests.test_m6_review.ReviewInput.test_c2)
+c2：评审后改制品/上游 → stale 且拒，不降级成 warning。 ... FAIL
+test_c3 (tests.test_m6_review.ReviewInput.test_c3)
+c3：coverage 缺 scope 里的一条 AC → 拒（不用报告自证覆盖）。 ... FAIL
+test_c4 (tests.test_m6_review.ReviewInput.test_c4)
+c4：coverage 完整覆盖 scope → 放行（且哈希与当前注册版本一致）。 ... FAIL
+test_c1 (tests.test_m6_review.ReviewReport.test_c1)
+c1：41 条 findings 或超过 64 KB → 拒，且不许删条目/截断。 ... ok
+test_c2 (tests.test_m6_review.ReviewReport.test_c2)
+c2：缺 brief 或 brief 超 600 字 → 拒（不截断）。 ... ok
+test_c3 (tests.test_m6_review.ReviewReport.test_c3)
+c3：同一输入快照下校验与序列化逐字节可复现（含列表排序）。 ... ok
+test_c4 (tests.test_m6_review.ReviewReport.test_c4)
+c4：``@1`` 能读能查，但不得作为注册/派工/放行依据。 ... ok
+test_historical_records_are_consumed_under_the_reviewed_semantics (tests.test_review_debt_retro.RealRepositoryRetroGate
+Test.test_historical_records_are_consumed_under_the_reviewed_semantics)
+2026-11-16 的 12 条历史补审记录：绑工作稿、pin 指向已注册上游、结论可 fail。 ... FAIL
+test_binding_views_agree_on_the_same_unconsumed_result 
+(tests.test_review_debt_retro.RetroDebtTest.test_binding_views_agree_on_the_same_unconsumed_result)
+check / binding_of / binding_report / list --json 必须给出同一个结论。 ... ok
+test_correct_pin_plus_unregistered_pin_is_refused 
+(tests.test_review_debt_retro.RetroDebtTest.test_correct_pin_plus_unregistered_pin_is_refused) ... ok
+test_corrupt_ledger_hash_chain_is_refused 
+(tests.test_review_debt_retro.RetroDebtTest.test_corrupt_ledger_hash_chain_is_refused) ... ok
+test_empty_coverage_is_refused_when_scope_is_nonempty 
+(tests.test_review_debt_retro.RetroDebtTest.test_empty_coverage_is_refused_when_scope_is_nonempty) ... ok
+test_empty_debt_list_coverage_error_reaches_the_retro_chain 
+(tests.test_review_debt_retro.RetroDebtTest.test_empty_debt_list_coverage_error_reaches_the_retro_chain) ... ok
+test_fail_conclusion_still_consumes_the_debt 
+(tests.test_review_debt_retro.RetroDebtTest.test_fail_conclusion_still_consumes_the_debt) ... ok
+test_identifiable_artifact_shape_error_reaches_the_retro_chain 
+(tests.test_review_debt_retro.RetroDebtTest.test_identifiable_artifact_shape_error_reaches_the_retro_chain) ... ok
+test_legacy_at1_at_standard_path_falls_back_to_evidence 
+(tests.test_review_debt_retro.RetroDebtTest.test_legacy_at1_at_standard_path_falls_back_to_evidence) ... ok
+test_list_json_reports_binding_for_every_debt 
+(tests.test_review_debt_retro.RetroDebtTest.test_list_json_reports_binding_for_every_debt)
+``list --json`` 的每条债务都带 binding；没有 @2 记录的条目为 null。 ... ok
+test_malformed_artifact_reference_reaches_the_retro_chain 
+(tests.test_review_debt_retro.RetroDebtTest.test_malformed_artifact_reference_reaches_the_retro_chain) ... ok
+test_malformed_pin_is_not_silently_dropped 
+(tests.test_review_debt_retro.RetroDebtTest.test_malformed_pin_is_not_silently_dropped) ... ok
+test_missing_artifact_in_a_mixed_debt_list_blocks_closure 
+(tests.test_review_debt_retro.RetroDebtTest.test_missing_artifact_in_a_mixed_debt_list_blocks_closure) ... ok
+test_non_object_artifact_reference_blocks_closure 
+(tests.test_review_debt_retro.RetroDebtTest.test_non_object_artifact_reference_blocks_closure) ... ok
+test_nonempty_items_coverage_error_blocks_closure 
+(tests.test_review_debt_retro.RetroDebtTest.test_nonempty_items_coverage_error_blocks_closure) ... ok
+test_null_artifact_reference_blocks_closure 
+(tests.test_review_debt_retro.RetroDebtTest.test_null_artifact_reference_blocks_closure) ... ok
+test_pin_may_point_to_another_registered_upstream_version 
+(tests.test_review_debt_retro.RetroDebtTest.test_pin_may_point_to_another_registered_upstream_version)
+补审是现在做的：pin 可以钉当前已注册版本，不要求回填注册时 pin。 ... ok
+test_pin_must_point_to_a_registered_upstream_version 
+(tests.test_review_debt_retro.RetroDebtTest.test_pin_must_point_to_a_registered_upstream_version) ... ok
+test_pin_only_empty_scope_is_allowed (tests.test_review_debt_retro.RetroDebtTest.test_pin_only_empty_scope_is_allowed) 
+... ok
+test_placeholder_status_requires_a_valid_placeholder 
+(tests.test_review_debt_retro.RetroDebtTest.test_placeholder_status_requires_a_valid_placeholder) ... ok
+test_prd_retro_review_must_cover_the_prd_scope 
+(tests.test_review_debt_retro.RetroDebtTest.test_prd_retro_review_must_cover_the_prd_scope) ... ok
+test_prose_entry_requires_an_existing_evidence_path 
+(tests.test_review_debt_retro.RetroDebtTest.test_prose_entry_requires_an_existing_evidence_path) ... ok
+test_prose_entry_with_existing_evidence_path_is_allowed 
+(tests.test_review_debt_retro.RetroDebtTest.test_prose_entry_with_existing_evidence_path_is_allowed) ... ok
+test_reviewed_entry_with_only_a_placeholder_is_refused 
+(tests.test_review_debt_retro.RetroDebtTest.test_reviewed_entry_with_only_a_placeholder_is_refused) ... ok
+test_sha256_must_match_registered_snapshot_bytes 
+(tests.test_review_debt_retro.RetroDebtTest.test_sha256_must_match_registered_snapshot_bytes) ... ok
+test_shape_invalid_at2_record_is_not_consumed 
+(tests.test_review_debt_retro.RetroDebtTest.test_shape_invalid_at2_record_is_not_consumed) ... ok
+test_superseded_binding_consumes_when_draft_moved_on_and_hashes_agree 
+(tests.test_review_debt_retro.RetroDebtTest.test_superseded_binding_consumes_when_draft_moved_on_and_hashes_agree)
+工作稿 rev2 + 注册事件/条目块哈希一致 + coverage 覆盖 → superseded 放行。 ... ok
+test_superseded_rejects_invalid_record_sha256 
+(tests.test_review_debt_retro.RetroDebtTest.test_superseded_rejects_invalid_record_sha256) ... ok
+test_superseded_rejects_item_hash_that_disagrees_with_registration 
+(tests.test_review_debt_retro.RetroDebtTest.test_superseded_rejects_item_hash_that_disagrees_with_registration)
+条目块哈希与注册事件不符 → 仍拒（fail-closed，不降级成“字节不可核”）。 ... ok
+test_superseded_rejects_record_revision_mismatch 
+(tests.test_review_debt_retro.RetroDebtTest.test_superseded_rejects_record_revision_mismatch)
+记录 input.artifact.rev 与条目 rev 不符 → 拒（即使 superseded 条件成立）。 ... ok
+test_superseded_rejects_zero_bytes_len 
+(tests.test_review_debt_retro.RetroDebtTest.test_superseded_rejects_zero_bytes_len) ... ok
+test_superseded_still_requires_registration_snapshot_coverage 
+(tests.test_review_debt_retro.RetroDebtTest.test_superseded_still_requires_registration_snapshot_coverage)
+coverage 缺注册快照的 scope → 拒，不因 superseded 而放宽。 ... ok
+test_tampered_prd_snapshot_content_is_refused 
+(tests.test_review_debt_retro.RetroDebtTest.test_tampered_prd_snapshot_content_is_refused) ... ok
+test_tampered_previous_arch_snapshot_is_refused 
+(tests.test_review_debt_retro.RetroDebtTest.test_tampered_previous_arch_snapshot_is_refused) ... ok
+test_top_level_schema_error_blocks_closure 
+(tests.test_review_debt_retro.RetroDebtTest.test_top_level_schema_error_blocks_closure) ... ok
+test_unconsumed_when_working_draft_identity_does_not_match 
+(tests.test_review_debt_retro.RetroDebtTest.test_unconsumed_when_working_draft_identity_does_not_match) ... ok
+test_unconsumed_when_working_draft_is_missing 
+(tests.test_review_debt_retro.RetroDebtTest.test_unconsumed_when_working_draft_is_missing) ... ok
+test_unconsumed_when_working_draft_revision_is_lower 
+(tests.test_review_debt_retro.RetroDebtTest.test_unconsumed_when_working_draft_revision_is_lower) ... ok
+test_unknown_artifact_is_not_filtered_out_of_the_retro_chain 
+(tests.test_review_debt_retro.RetroDebtTest.test_unknown_artifact_is_not_filtered_out_of_the_retro_chain) ... ok
+test_verified_binding_accepts_the_current_working_draft_bytes 
+(tests.test_review_debt_retro.RetroDebtTest.test_verified_binding_accepts_the_current_working_draft_bytes)
+工作稿未升版且字节一致时，原有 verified 路径不受 superseded 影响。 ... ok
+test_verified_binding_still_checks_bytes_when_draft_not_bumped 
+(tests.test_review_debt_retro.RetroDebtTest.test_verified_binding_still_checks_bytes_when_draft_not_bumped)
+工作稿仍在条目 rev 时走 verified：字节不符仍拒。 ... ok
+test_arch1_and_arch2_are_read_only_compatible 
+(tests.test_arch_schema.SchemaTest.test_arch1_and_arch2_are_read_only_compatible) ... ok
+test_bad_prd_shape_is_rejected (tests.test_arch_schema.SchemaTest.test_bad_prd_shape_is_rejected) ... ok
+test_mapping_ok_and_violations (tests.test_arch_schema.SchemaTest.test_mapping_ok_and_violations) ... ok
+test_missing_block (tests.test_arch_schema.SchemaTest.test_missing_block) ... ok
+test_missing_field_and_bad_id (tests.test_arch_schema.SchemaTest.test_missing_field_and_bad_id) ... ok
+test_missing_prd_is_rejected (tests.test_arch_schema.SchemaTest.test_missing_prd_is_rejected) ... ok
+test_parse_and_validate_at4 (tests.test_arch_schema.SchemaTest.test_parse_and_validate_at4) ... ok
+test_prd_pin_matches_registry (tests.test_arch_schema.SchemaTest.test_prd_pin_matches_registry) ... ok
+test_unknown_schema_is_rejected (tests.test_arch_schema.SchemaTest.test_unknown_schema_is_rejected) ... ok
+test_arch1_cannot_be_registered (tests.test_arch_register.RegisterTest.test_arch1_cannot_be_registered) ... ok
+test_arch2_cannot_be_registered (tests.test_arch_register.RegisterTest.test_arch2_cannot_be_registered) ... ok
+test_bad_mapping_is_rejected_without_event 
+(tests.test_arch_register.RegisterTest.test_bad_mapping_is_rejected_without_event) ... ok
+test_missing_evidence_is_rejected (tests.test_arch_register.RegisterTest.test_missing_evidence_is_rejected) ... ok
+test_register_then_idempotent (tests.test_arch_register.RegisterTest.test_register_then_idempotent) ... ok
+test_registration_requires_review_placeholder 
+(tests.test_arch_register.RegisterTest.test_registration_requires_review_placeholder) ... ok
+test_reregister_does_not_rewrite_the_snapshot 
+(tests.test_arch_register.RegisterTest.test_reregister_does_not_rewrite_the_snapshot)
+幂等重放不重写快照：只改 confirmation 时内容 hash 相同，但字节变了。 ... ok
+test_review_scope_adds_req94_for_changed_layers_or_modules 
+(tests.test_arch_register.RegisterTest.test_review_scope_adds_req94_for_changed_layers_or_modules) ... ok
+test_review_scope_ignores_reqs_still_carried_by_another_component 
+(tests.test_arch_register.RegisterTest.test_review_scope_ignores_reqs_still_carried_by_another_component) ... ok
+test_review_scope_ignores_title_and_canonical_key_order 
+(tests.test_arch_register.RegisterTest.test_review_scope_ignores_title_and_canonical_key_order) ... ok
+test_same_revision_with_a_different_hash_is_refused 
+(tests.test_arch_register.RegisterTest.test_same_revision_with_a_different_hash_is_refused)
+同一 (arch_id, revision) 改内容后不许再注册（快照路径相同，会打坏旧事件）。 ... ok
+test_stale_prd_pin_is_rejected (tests.test_arch_register.RegisterTest.test_stale_prd_pin_is_rejected) ... ok
+test_unreadable_ledger_blocks_unregistered_arch 
+(tests.test_arch_register.RegisterTest.test_unreadable_ledger_blocks_unregistered_arch)
+RV-03 r2：账本不可验证时不许退回“无组件规则”的旧路径。 ... ok
+test_wrong_prd_hash_is_rejected (tests.test_arch_register.RegisterTest.test_wrong_prd_hash_is_rejected) ... ok
+test_check_milestone_is_the_attached_checker 
+(tests.test_prd_revision.AttachedCheckerTest.test_check_milestone_is_the_attached_checker) ... ok
+test_input_error_is_not_a_drawing_code 
+(tests.test_prd_revision.AttachedCheckerTest.test_input_error_is_not_a_drawing_code)
+输入问题走退 3，不冒充校验拒绝码。 ... ok
+test_added_refs_are_reported (tests.test_prd_revision.ChangedRefsTest.test_added_refs_are_reported) ... ok
+test_identical_versions_have_empty_diff 
+(tests.test_prd_revision.ChangedRefsTest.test_identical_versions_have_empty_diff) ... ok
+test_modified_ac_criterion_and_verify_are_reported 
+(tests.test_prd_revision.ChangedRefsTest.test_modified_ac_criterion_and_verify_are_reported) ... ok
+test_modified_req_statement_is_reported 
+(tests.test_prd_revision.ChangedRefsTest.test_modified_req_statement_is_reported) ... ok
+test_removed_refs_are_reported (tests.test_prd_revision.ChangedRefsTest.test_removed_refs_are_reported) ... ok
+test_close_bootstrap_fixture (tests.test_prd_revision.FixtureCliTest.test_close_bootstrap_fixture) ... ok
+test_early_fixture (tests.test_prd_revision.FixtureCliTest.test_early_fixture) ... ok
+test_stale_fixture (tests.test_prd_revision.FixtureCliTest.test_stale_fixture) ... ok
+test_unknown_fixture (tests.test_prd_revision.FixtureCliTest.test_unknown_fixture) ... ok
+test_argument_errors_exit_three_not_two 
+(tests.test_prd_revision.InputProblemTest.test_argument_errors_exit_three_not_two) ... ok
+test_bad_prd_or_scope_shape_exits_three 
+(tests.test_prd_revision.InputProblemTest.test_bad_prd_or_scope_shape_exits_three)
+F5：判不了的形状不许当成「不失效」。 ... ok
+test_bad_utf8_inputs_exit_three (tests.test_prd_revision.InputProblemTest.test_bad_utf8_inputs_exit_three)
+F7：坏编码不许以退 1 逃出 0/2/3。 ... ok
+test_broken_prd_registry_exits_three (tests.test_prd_revision.InputProblemTest.test_broken_prd_registry_exits_three) 
+... ok
+test_missing_drawings_directory_exits_three 
+(tests.test_prd_revision.InputProblemTest.test_missing_drawings_directory_exits_three) ... ok
+test_missing_pinned_artifact_exits_three 
+(tests.test_prd_revision.InputProblemTest.test_missing_pinned_artifact_exits_three) ... ok
+test_missing_prd_document_exits_three (tests.test_prd_revision.InputProblemTest.test_missing_prd_document_exits_three) 
+... ok
+test_missing_root_exits_three (tests.test_prd_revision.InputProblemTest.test_missing_root_exits_three) ... ok
+test_bad_plan_json_is_rejected (tests.test_prd_revision.MilestoneGateTest.test_bad_plan_json_is_rejected) ... ok
+test_bootstrap_does_not_exempt_unknown_milestone 
+(tests.test_prd_revision.MilestoneGateTest.test_bootstrap_does_not_exempt_unknown_milestone) ... ok
+test_bootstrap_only_exempts_drw_0003 (tests.test_prd_revision.MilestoneGateTest.test_bootstrap_only_exempts_drw_0003) 
+... ok
+test_bootstrap_only_exempts_when_m1_is_the_only_pending 
+(tests.test_prd_revision.MilestoneGateTest.test_bootstrap_only_exempts_when_m1_is_the_only_pending)
+F6：0003 的前置里只要还挂着 M1 以外的里程碑，就照常 NOT_READY。 ... ok
+test_missing_plan_is_rejected_not_skipped 
+(tests.test_prd_revision.MilestoneGateTest.test_missing_plan_is_rejected_not_skipped) ... ok
+test_plan_after_cannot_point_to_itself 
+(tests.test_prd_revision.MilestoneGateTest.test_plan_after_cannot_point_to_itself) ... ok
+test_plan_after_must_exist_and_be_a_string_array 
+(tests.test_prd_revision.MilestoneGateTest.test_plan_after_must_exist_and_be_a_string_array) ... ok
+test_plan_after_must_reference_declared_ids 
+(tests.test_prd_revision.MilestoneGateTest.test_plan_after_must_reference_declared_ids) ... ok
+test_plan_entries_must_be_objects (tests.test_prd_revision.MilestoneGateTest.test_plan_entries_must_be_objects) ... ok
+test_plan_ids_must_be_unique (tests.test_prd_revision.MilestoneGateTest.test_plan_ids_must_be_unique) ... ok
+test_plan_with_empty_milestones_is_rejected 
+(tests.test_prd_revision.MilestoneGateTest.test_plan_with_empty_milestones_is_rejected) ... ok
+test_plan_without_milestone_array_is_rejected 
+(tests.test_prd_revision.MilestoneGateTest.test_plan_without_milestone_array_is_rejected) ... ok
+test_unknown_milestone_is_rejected (tests.test_prd_revision.MilestoneGateTest.test_unknown_milestone_is_rejected) ... 
+ok
+test_unreadable_ledger_is_treated_as_unclosed 
+(tests.test_prd_revision.MilestoneGateTest.test_unreadable_ledger_is_treated_as_unclosed) ... ok
+test_unreadable_prerequisite_is_not_ready 
+(tests.test_prd_revision.MilestoneGateTest.test_unreadable_prerequisite_is_not_ready) ... ok
+test_unverified_closed_line_is_rejected 
+(tests.test_prd_revision.MilestoneGateTest.test_unverified_closed_line_is_rejected)
+F2：裸手写的 ``milestone.closed`` 过不了验证面，不能当收口证据。 ... ok
+test_bumped_revision_pinning_latest_passes 
+(tests.test_prd_revision.NewRevisionPinsLatestTest.test_bumped_revision_pinning_latest_passes) ... ok
+test_bumped_revision_still_pinning_old_prd_is_rejected 
+(tests.test_prd_revision.NewRevisionPinsLatestTest.test_bumped_revision_still_pinning_old_prd_is_rejected) ... ok
+test_first_version_without_ledger_is_not_judged 
+(tests.test_prd_revision.NewRevisionPinsLatestTest.test_first_version_without_ledger_is_not_judged)
+从未注册过的首版没有「升级」事实可比 → 不判（收窄）。 ... ok
+test_ledger_confirmed_revision_ignores_stale_registry_index 
+(tests.test_prd_revision.NewRevisionPinsLatestTest.test_ledger_confirmed_revision_ignores_stale_registry_index)
+F1 回归：registry 最大 rev13、块是账本已确认的 rev14 → 不许误拒（codex p1-1）。 ... ok
+test_registered_revision_repeat_check_is_not_judged 
+(tests.test_prd_revision.NewRevisionPinsLatestTest.test_registered_revision_repeat_check_is_not_judged)
+准确的已注册前提：块自身 rev2 在账本里精确命中；账本最大 rev 是 3。 ... ok
+test_repeat_check_of_registered_revision_pins_old_prd 
+(tests.test_prd_revision.NewRevisionPinsLatestTest.test_repeat_check_of_registered_revision_pins_old_prd)
+账本已确认 rev1 的图仍钉 rev1（旧版产物）→ 通过，不报 E_PRD_HASH_MISMATCH。 ... ok
+test_same_revision_with_different_hash_is_not_judged_here 
+(tests.test_prd_revision.NewRevisionPinsLatestTest.test_same_revision_with_different_hash_is_not_judged_here)
+同 (id, rev) 不同 hash 不在里程碑门重复报码：E_REVISION_REWRITTEN 归 drawing.py。 ... ok
+test_unreadable_ledger_does_not_add_findings 
+(tests.test_prd_revision.NewRevisionPinsLatestTest.test_unreadable_ledger_does_not_add_findings) ... ok
+test_clean_root_prints_pass (tests.test_prd_revision.OutputTest.test_clean_root_prints_pass) ... ok
+test_drawings_are_ordered_by_id (tests.test_prd_revision.OutputTest.test_drawings_are_ordered_by_id) ... ok
+test_findings_print_code_path_and_fix (tests.test_prd_revision.OutputTest.test_findings_print_code_path_and_fix) ... ok
+test_milestone_findings_come_before_stale_findings_in_one_drawing 
+(tests.test_prd_revision.OutputTest.test_milestone_findings_come_before_stale_findings_in_one_drawing) ... ok
+test_scan_does_not_touch_the_repository_copy 
+(tests.test_prd_revision.ReadOnlyTest.test_scan_does_not_touch_the_repository_copy) ... ok
+test_disjoint_scope_is_not_stale (tests.test_prd_revision.StaleDrawingsTest.test_disjoint_scope_is_not_stale) ... ok
+test_intersection_marks_drawing_stale 
+(tests.test_prd_revision.StaleDrawingsTest.test_intersection_marks_drawing_stale) ... ok
+test_pinned_version_is_read_from_its_artifact 
+(tests.test_prd_revision.StaleDrawingsTest.test_pinned_version_is_read_from_its_artifact)
+旧图读它钉的那一版产物：正文已是 rev2，仍以 rev1 机器块求交。 ... ok
+test_stale_findings_are_sorted_by_drawing_id 
+(tests.test_prd_revision.StaleDrawingsTest.test_stale_findings_are_sorted_by_drawing_id) ... ok
+test_archived_head_hit_uses_zero_full_reads (tests.test_layers.LayersTest.test_archived_head_hit_uses_zero_full_reads) 
+... ok
+test_cli_does_not_reexport_legacy_symbols (tests.test_layers.LayersTest.test_cli_does_not_reexport_legacy_symbols) ... 
+ok
+test_codes_only_imports_future (tests.test_layers.LayersTest.test_codes_only_imports_future) ... ok
+test_current_head_hit_uses_zero_full_reads (tests.test_layers.LayersTest.test_current_head_hit_uses_zero_full_reads) 
+... ok
+test_domain_does_not_depend_on_io_cli_or_filesystem 
+(tests.test_layers.LayersTest.test_domain_does_not_depend_on_io_cli_or_filesystem) ... ok
+test_no_module_imports_ledger_cli (tests.test_layers.LayersTest.test_no_module_imports_ledger_cli) ... ok
+test_store_does_not_import_cli (tests.test_layers.LayersTest.test_store_does_not_import_cli) ... ok
+
+======================================================================
+FAIL: test_c12_required_pins_cannot_be_omitted 
+(tests.test_m6_review.ReviewGates.test_c12_required_pins_cannot_be_omitted)
+必需上游 pin 由已注册制品决定：报告不写 pins 不能跳过上游检查。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_m6_review.py", line 3390, in test_c12_required_pins_cannot_be_omitted
+    self.assertEqual(complete["registration"]["verdict"], "pass",
+AssertionError: 'fail' != 'pass'
+- fail
++ pass
+ : [{'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 'path': '/input/pins/0', 'message': 'pin 指向的 PRD-0001 rev1 
+切片校验未通过（incomplete_snapshot）：订阅或快照不可核，结论作废（AC-154/c2）'}, {'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 
+'path': '/input/pins/1', 'message': 'pin 指向的 ARCH-0001 rev1 切片校验未通过（invalid_subscription）：订阅或快照不可核，结论作废（AC-154/c2）'}]
+
+======================================================================
+FAIL: test_c2 (tests.test_m6_review.ReviewInput.test_c2)
+c2：评审后改制品/上游 → stale 且拒，不降级成 warning。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_m6_review.py", line 1472, in test_c2
+    self.assertTrue(baseline["ok"], baseline)
+AssertionError: False is not true : {'ok': False, 'stale': True, 'code': 'E_REVIEW_RECORD_STALE', 'findings': 
+[{'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 'path': '/input/pins/0', 'message': 'pin 指向的 PRD-0001 rev1 
+切片校验未通过（incomplete_snapshot）：订阅或快照不可核，结论作废（AC-154/c2）'}, {'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 
+'path': '/input/pins/1', 'message': 'pin 指向的 ARCH-0001 rev1 切片校验未通过（invalid_subscription）：订阅或快照不可核，结论作废（AC-154/c2）'}], 
+'input': {'artifact': {'label': 'drawings/DRW-0001.rev1.json', 'sha256': 
+'2468eebe6ffe475dfff14ea65fafaf23c2d0086171a6863f9673634d7016f6aa', 'bytes_len': 479, 'path': 
+'drawings/DRW-0001.rev1.json', 'kind': 'drawing', 'id': 'DRW-0001', 'rev': 1}, 'pins': [{'kind': 'prd', 'id': 
+'PRD-0001', 'rev': 1, 'hash': 'cea8eb31cf3287fb1f3886df0a23f070a2dd69db99b879a307509ca6844df2bb'}, {'kind': 'arch', 
+'id': 'ARCH-0001', 'rev': 1, 'hash': 'b840ec3256a7d812a9e9f954f86ae2904102df52525a2753b7338745fe36c22f'}], 'rubric': 
+'codist/review-rubric@1', 'materials': {'docs/material.md': 
+'71bd69968cc41eae6584d4cfbfa1d397b9128ee8488f7c72cfc15b590a18d81e'}}, 'coverage': {'anchors': 
+['codist/2026-11-11-m6-review#03', 'codist/2026-11-11-m6-review#04'], 'req_refs': ['REQ-128', 'REQ-129'], 'ac_refs': 
+['AC-153', 'AC-154'], 'tasks': ['DRW-0001/T01']}}
+
+======================================================================
+FAIL: test_c3 (tests.test_m6_review.ReviewInput.test_c3)
+c3：coverage 缺 scope 里的一条 AC → 拒（不用报告自证覆盖）。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_m6_review.py", line 1587, in test_c3
+    self.assertFalse(result["stale"])
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_c4 (tests.test_m6_review.ReviewInput.test_c4)
+c4：coverage 完整覆盖 scope → 放行（且哈希与当前注册版本一致）。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_m6_review.py", line 1622, in test_c4
+    self.assertEqual(result["findings"], [])
+AssertionError: Lists differ: [{'code': 'E_REVIEW_RECORD_STALE', 'severi[297 chars]2）'}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 'path': '/input/pins/0', 'message': 'pin 指向的 PRD-0001 rev1 
+切片校验未通过（incomplete_snapshot）：订阅或快照不可核，结论作废（AC-154/c2）'}
+
++ []
+- [{'code': 'E_REVIEW_RECORD_STALE',
+-   'message': 'pin 指向的 PRD-0001 rev1 '
+-              '切片校验未通过（incomplete_snapshot）：订阅或快照不可核，结论作废（AC-154/c2）',
+-   'path': '/input/pins/0',
+-   'severity': 'block'},
+-  {'code': 'E_REVIEW_RECORD_STALE',
+-   'message': 'pin 指向的 ARCH-0001 rev1 '
+-              '切片校验未通过（invalid_subscription）：订阅或快照不可核，结论作废（AC-154/c2）',
+-   'path': '/input/pins/1',
+-   'severity': 'block'}]
+
+======================================================================
+FAIL: test_historical_records_are_consumed_under_the_reviewed_semantics (tests.test_review_debt_retro.RealRepositoryRet
+roGateTest.test_historical_records_are_consumed_under_the_reviewed_semantics)
+2026-11-16 的 12 条历史补审记录：绑工作稿、pin 指向已注册上游、结论可 fail。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_debt_retro.py", line 1095, in 
+test_historical_records_are_consumed_under_the_reviewed_semantics
+    self.assertEqual(review_debt.check(ROOT), [])
+AssertionError: Lists differ: [{'code': 'E_REVIEW_DEBT_COVERAGE', 'sever[80 chars]评审'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_REVIEW_DEBT_COVERAGE', 'severity': 'block', 'path': '/items', 'message': '已注册图纸 DRW-0022 
+不在债务清单里：要么登记债务，要么写明已评审'}
+
++ []
+- [{'code': 'E_REVIEW_DEBT_COVERAGE',
+-   'message': '已注册图纸 DRW-0022 不在债务清单里：要么登记债务，要么写明已评审',
+-   'path': '/items',
+-   'severity': 'block'}]
+
+----------------------------------------------------------------------
+Ran 189 tests in 111.797s
+
+FAILED (failures=5)
+EXIT_CODE=1

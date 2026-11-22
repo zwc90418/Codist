@@ -1,0 +1,34 @@
+﻿python.exe : .F.F..............
+所在位置 行:1 字符: 908
++ ... items']))"; & 'C:\Users\cui\AppData\Local\Programs\Python\Python312\p ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (.F.F..............:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+======================================================================
+FAIL: test_baseline_is_frozen_snapshot 
+(tests.test_code_capability_trace.BaselineMatchesEnumerationTest.test_baseline_is_frozen_snapshot)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_code_capability_trace.py", line 90, in test_baseline_is_frozen_snapshot
+    self.assertEqual(
+AssertionError: 'f1d2e966b06bcc682527b9a92439c48b569b843a080928a0da1902b46ef6beb5' != 
+'c8ab64f5d25721b87dc345ff7e6fb55fc3185c0dcfffdbe04d82a182f0bbb4f1'
+- f1d2e966b06bcc682527b9a92439c48b569b843a080928a0da1902b46ef6beb5
++ c8ab64f5d25721b87dc345ff7e6fb55fc3185c0dcfffdbe04d82a182f0bbb4f1
+ : 基线是冻结快照：加条目/改 claimed_by 都必须显式更新冻结摘要
+
+======================================================================
+FAIL: test_every_baseline_item_has_owner_due_and_claimed_by 
+(tests.test_code_capability_trace.BaselineMatchesEnumerationTest.test_every_baseline_item_has_owner_due_and_claimed_by)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_code_capability_trace.py", line 81, in 
+test_every_baseline_item_has_owner_due_and_claimed_by
+    self.assertEqual(data["ratchet"]["total"], len(data["items"]))
+AssertionError: 423 != 428
+
+----------------------------------------------------------------------
+Ran 18 tests in 18.813s
+
+FAILED (failures=2)

@@ -1,0 +1,11 @@
+﻿python.exe : ...................
+所在位置 行:1 字符: 223
++ ... ython.exe'; & $py -m unittest tests.test_slice_digest tests.test_slic ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (...................:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+----------------------------------------------------------------------
+Ran 19 tests in 17.299s
+
+OK

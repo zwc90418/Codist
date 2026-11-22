@@ -1,0 +1,18 @@
+test_c1 (tests.test_slice_digest.SliceDigest.test_c1)
+无关变更免重钉（out_of_scope/未引用术语/无关 REQ/无关 ARCH）；实质修改触发 E_REVIEW_RECORD_STALE（W-13）。 ... ok
+test_c2 (tests.test_slice_digest.SliceDigest.test_c2)
+订阅集写死来源（不用 coverage）；里程碑只认账本不读工作区；跨图 ref 用导出摘要、自评审钉整图 hash。 ... ok
+test_c3 (tests.test_slice_digest.SliceDigest.test_c3)
+fail-closed 边界与 arch_evidence.check_prd_pin（已注册 ARCH 切片等价 vs 未注册候选 vs E_ARCH_PRD_MISMATCH）。 ... ok
+test_c4 (tests.test_slice_digest.SliceDigest.test_c4)
+所有真实切片变化均判 equivalent=False，且在评审门/图纸门真实产出 E_REVIEW_RECORD_STALE / E_ARCH_STALE（W-12/W-30）。 ... ok
+test_r1_fixes_p1_and_p2 (tests.test_slice_digest.SliceDigest.test_r1_fixes_p1_and_p2)
+astra r1 修复回归：P1-1..P1-5 与 P2-1（真实快照 + 真实投影 + 多跳导出 + 里程碑身份）。 ... ok
+test_c5 (tests.test_slice_digest_backfill.SliceDigestBackfill.test_c5) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 11.017s
+
+OK
+
+EXIT_CODE=0
