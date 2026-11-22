@@ -36,8 +36,8 @@ from .entry_authority import FORWARD
 #: 单条证据超时上限（秒）。实测依据：``tests.test_gate_liveness.GateLiveness`` 含 9 场景族
 #: 真实门禁跃迁，实测 ~68.7s（原 30s 导致 AC-181/c5 与 T05/T06 证据超时）；调至 120s（>1.5x）。
 EVIDENCE_TIMEOUT = 120
-#: 整仓套件超时上限（秒，REQ-64“收口可复跑”）。实测依据：``unittest discover -s tests -t .``
-#: 全量 3454 tests 实测 970–1132s（原 600s 超时）；调至 1800s（>1.5x）。
+#: 整仓套件超时上限（秒，REQ-64“收口可复跑”）。``unittest discover -s tests -t .`` 历史测量（选 1800s 依据）：
+#: 3454 tests / 970–1132s（原 600s 超时）；M7B 终验 3455 tests / 1202.5s（1800s ≈ 1.50×）。
 SUITE_TIMEOUT = 1800
 
 
