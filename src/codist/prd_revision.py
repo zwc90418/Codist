@@ -1221,7 +1221,7 @@ def _review2_gate_findings(
     return findings
 
 
-REVIEW_BYPASS_PATH = Path("arch/grants/GRANT-M7B-T0-REVIEW-BYPASS.json")
+REVIEW_BYPASS_PATH = Path("arch/grants/review-bypass/GRANT-M7B-T0-REVIEW-BYPASS.json")
 
 
 def _review_bypass_allows(

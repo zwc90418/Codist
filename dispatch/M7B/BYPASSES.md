@@ -59,6 +59,6 @@
 - 时间：2026-11-22T09:40+08:00
 - 裁定：操作员明确“完全按 M7B 的设计方案来；如果跟现有规则冲突，以单次开发阶段原因授权绕过”。
 - 对象：`DRW-0022` 钉 `PRD-0001 rev36` 的首次注册；`prd_revision.review_gate` 原本要求 `reviews/PRD-0001.rev36.review.json`。
-- 处置：`arch/grants/GRANT-M7B-T0-REVIEW-BYPASS.json`（`codist/review-bypass@1`，`bypass_id=B-07`，scope=`DRW-0022` + PRD36，截止 2026-12-31）；`prd_revision.review_gate` 只在该授权文件存在且 scope 精确匹配时跳过首图评审门，不把占位当评审记录，也不改变已有 review@2 的判定。
+- 处置：`arch/grants/review-bypass/GRANT-M7B-T0-REVIEW-BYPASS.json`（`codist/review-bypass@1`，`bypass_id=B-07`，scope=`DRW-0022` + PRD36，截止 2026-12-31）；`prd_revision.review_gate` 只在该授权文件存在且 scope 精确匹配时跳过首图评审门，不把占位当评审记录，也不改变已有 review@2 的判定。
 - 结果：DRW-0022 rev1 已注册（ledger seq306），`drawing check --stage full` 退 0。
 - 撤销条件：T6 前补 `reviews/PRD-0001.rev36.review.json`（P0/P1=0）或把 B-07 记成 M7B 收口债；删除授权文件即恢复原门。

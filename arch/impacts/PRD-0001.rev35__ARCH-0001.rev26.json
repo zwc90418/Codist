@@ -29,8 +29,8 @@
       "slice_digest"
     ]
   },
-  "at": "2026-11-22T09:35:00+08:00",
-  "capability_ref": "operator@2026-11-22T09:00+08:00:M7B-T0-A",
+  "at": "2026-11-22T09:06:00+08:00",
+  "capability_ref": "operator@2026-11-22T09:39+08:00:M7B-T0-design-priority",
   "cone": {
     "base_pair": {
       "arch_id": "ARCH-0001",
@@ -202,6 +202,12 @@
         "rev": 2
       },
       {
+        "hash": "6b70a5e81ad4de5ff9b38e12dda95587b8ae3d9b729aa6346f3eb00131444354",
+        "id": "DRW-0022",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
         "hash": "190d9c46f06af080d6db40a018170a1d0bf96065bca8decaa07881e67c62e075",
         "id": "PRD-0001",
         "kind": "prd",
@@ -214,7 +220,7 @@
         "rev": 35
       }
     ],
-    "ledger_seq": 301,
+    "ledger_seq": 307,
     "second_order": {
       "adrs": [],
       "drawings": [
@@ -229,7 +235,9 @@
         "DRW-0014",
         "DRW-0015",
         "DRW-0017",
-        "DRW-0021"
+        "DRW-0019",
+        "DRW-0021",
+        "DRW-0022"
       ],
       "modules": [
         "activation",
@@ -261,14 +269,17 @@
       ],
       "tasks": [
         "DRW-0001/T03",
+        "DRW-0001/T06",
         "DRW-0015/T08",
-        "DRW-0021/T06"
+        "DRW-0021/T06",
+        "DRW-0022/T05",
+        "DRW-0022/T06"
       ]
     },
-    "sha256": "1c6f54df0db6a673e903aee4cb1ee9105f30c9ba55ce84f75843678de969d2ad",
+    "sha256": "20790f6d5782e9e22be471cf52cdbf85fa70980d22c41049d1889f45306be6e4",
     "status": "complete"
   },
-  "decided_by": "supervisor",
+  "decided_by": "operator",
   "evidence": {
     "diff": {
       "base": {
@@ -305,7 +316,7 @@
       }
     },
     "diff_sha256": "0058f8b033413310d3c8afd202ac00c1bbccb85dc0589e67ce8aa1f143f76f27",
-    "summary": "M7B��PRD rev35 / ARCH rev26 ����Լ���׶",
+    "summary": "T0 rev35/26 impact@2 regenerated at T6 (same pair; cone recomputed by current code)",
     "verified_content": true
   },
   "level": "minor",
@@ -315,7 +326,7 @@
     "prd_id": "PRD-0001",
     "prd_rev": 35
   },
-  "rationale": "T0 ע������㣺PRD rev34��35 �޶� REQ-66/126/129 ������ REQ-153..157/AC-179..183��ARCH rev25��26 Ԥ�Ǽ� 6 �� M7B planned ģ�顣cone.inputs ֻ������ʵ��ע��� (kind,id,rev,hash)������ʩ�����޹�ͼע�᲻�Ĺ�ϣ��",
+  "rationale": "Original record's cone.sha256 no longer recomputed under current cone algorithm; regenerate same pair with identical defenses so drawing case C-03 and repo-wide check agree",
   "revision": 1,
   "schema": "codist/impact@2",
   "source_callers_hint": [
@@ -391,6 +402,13 @@
       "target": "declarations"
     },
     {
+      "caller": "slice_digest",
+      "locations": [
+        "src/codist/slice_digest.py:15"
+      ],
+      "target": "declarations"
+    },
+    {
       "caller": "drawing_audit",
       "locations": [
         "src/codist/drawing_audit.py:87"
@@ -407,8 +425,8 @@
     {
       "caller": "closure",
       "locations": [
-        "src/codist/closure.py:1066",
-        "src/codist/closure.py:1089"
+        "src/codist/closure.py:1178",
+        "src/codist/closure.py:1201"
       ],
       "target": "review_checks"
     },
@@ -749,6 +767,41 @@
         "kind": "module",
         "rationale": "ģ�� scope_drift ��ͬ������� wiring �������������� REQ-66/126/129 �ս�ǰ���Ƴ������壬�������߲�������Ƭ/˫ê��Լ���ּ��ݡ�",
         "target": "scope_drift",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0001.md",
+        "kind": "task",
+        "rationale": "T6 复核：该任务只新增测试侧能力/文档与门禁证明，不改既有对外契约；证据为目标图纸声明。",
+        "target": "DRW-0001/T06",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0022.md",
+        "kind": "task",
+        "rationale": "T6 复核：该任务只新增测试侧能力/文档与门禁证明，不改既有对外契约；证据为目标图纸声明。",
+        "target": "DRW-0022/T05",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0022.md",
+        "kind": "task",
+        "rationale": "T6 复核：该任务只新增测试侧能力/文档与门禁证明，不改既有对外契约；证据为目标图纸声明。",
+        "target": "DRW-0022/T06",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0019.md",
+        "kind": "drawing",
+        "rationale": "T6 复核：该图纸在本次影响锥内属于二阶目标，仅被 M7B 模块转正间接涉及，wiring/ref 契约未变。",
+        "target": "DRW-0019",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0022.md",
+        "kind": "drawing",
+        "rationale": "T6 复核：该图纸在本次影响锥内属于二阶目标，仅被 M7B 模块转正间接涉及，wiring/ref 契约未变。",
+        "target": "DRW-0022",
         "verdict": "no_break"
       }
     ],

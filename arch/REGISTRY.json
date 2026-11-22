@@ -566,6 +566,29 @@
         "path": "arch/ARCH-0001.rev27.md",
         "sha256": "17f3b0499d2facce370df2f0a97f5f3712bffb170d951058270e62ce1944d61a"
       }
+    },
+    {
+      "arch_hash": "4f597d58e97ad4e45d4a35c52aaaabed916a17d4ee9046ec8de9e0ff32a5aaf2",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-22T10:00:00+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-22T09:00+08:00:M7B-T0-A",
+        "reason": "M7B T0：ARCH rev27 只把 PRD pin 从 rev35 跟到 rev36（T0 复审修订）；模块与 ADR 不变。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "8569d3809638e5e13707e2a415d75ad3d8ae387ca0cbba792fa90a4c662b84bf",
+        "id": "PRD-0001",
+        "rev": 36
+      },
+      "revision": 28,
+      "rollback_of": null,
+      "seq": 307,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev28.md",
+        "sha256": "121ff4e7e41f2048c22b64483e465e4c0dcc68b3f438bbfa4e6bb438bbbc0a86"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"
