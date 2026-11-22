@@ -9,7 +9,7 @@ import re
 from datetime import datetime
 from typing import Any, Callable, Iterable, Mapping
 
-from . import impact_prd, slice_digest
+from . import alignment, impact_prd, slice_digest
 from .arch_schema import content_digest as arch_digest
 from .canonical import content_hash
 
@@ -19,6 +19,7 @@ INPUT_KINDS, INPUT_KEYS = frozenset({"prd", "arch", "drawing"}), frozenset({"kin
 CONE_STATUSES, VERDICTS = frozenset({"complete", "degraded_unknown"}), frozenset({"no_break", "align_required", "mitigated"})
 TARGET_KINDS: tuple[str, ...] = ("drawing", "task", "module", "adr")
 CODE_MISMATCH, CODE_UNANSWERED = "E_IMPACT_CONE_MISMATCH", "E_IMPACT_CONE_UNANSWERED"
+CODE_ALIGN_REQUIRED = alignment.CODE_ALIGN_REQUIRED
 CONE_BLOCK_CODES = frozenset({CODE_MISMATCH, CODE_UNANSWERED})
 _HEX64 = re.compile(r"[0-9a-f]{64}\Z")
 
@@ -335,11 +336,65 @@ def verify_contract_break(record: Mapping[str, Any], recomputed: Mapping[str, An
     return findings + [mk_finding(CODE_UNANSWERED, "/three_defenses/contract_break", f"second_order.{k}s 里的 {t} 未作答") for k, t in second_order_targets(recomputed) if (k, t) not in answered]
 
 
+def is_converging_action(point: str, *, reason: str | None = None, task_kind: str | None = None) -> bool:
+    return (point == "drawing_register" and reason == "align") or (point == "dispatch_request" and task_kind == "align")
+
+
+def alignment_gate(
+    decision: Mapping[str, Any], point: str, events: Iterable[Mapping[str, Any]] | None, *,
+    modules: Iterable[str] | None = (), drawing_id: str | None = None, drawing_closed: bool = False,
+    milestone: str | None = None, milestones: Iterable[str] | None = (), task: str | None = None,
+    reason: str | None = None, task_kind: str | None = None, block: Mapping[str, Any] | None = None,
+    prior_block: Mapping[str, Any] | None = None, cone_drawings: Mapping[str, Mapping[str, Any]] | None = None,
+    pinned_drawings: Mapping[str, Mapping[str, Any]] | None = None, drawing_revs: Mapping[tuple[str, int], Mapping[str, Any]] | None = None, prd_block: Mapping[str, Any] | None = None, grant_lookup: Callable[..., dict[str, Any] | None] = grant_allows,
+) -> tuple[list[dict[str, str]], dict[str, Any] | None] | None:
+    """M7B T4 对齐流局部隔离与收敛动作放行（纯领域判定，返回 None 表示沿用旧 @1 路径）。"""
+    state, wanted = decision["state"], milestone_context(milestone, milestones)
+    if state.get("bootstrap"):
+        return None
+    if is_converging_action(point, reason=reason, task_kind=task_kind):
+        if point == "drawing_register" and not alignment.has_new_align_work(block, prior_block, is_existing=alignment.is_existing_drawing(drawing_id, events), drawing_id=drawing_id, prd_block=prd_block):
+            return [mk_finding(CODE_ALIGN_REQUIRED, "/tasks", "drawing amend --reason align 须绑定同一已注册图当前注册头、引入实质 align 变更且不夹带普通任务增删改")], None
+        return [], {"kind": "align", "impact": state["level"]}
+    if cone_blocks := cone_block_findings(state, point):
+        return cone_blocks + ([mk_finding(CODE_ALIGN_REQUIRED, f"/{point}", "影响面 impact@2 校验未通过：常规 build/fix 一律冻结")] if point in ("drawing_register", "dispatch_request") else []), None
+    rec, problems = (state.get("record") if isinstance(state.get("record"), Mapping) else {}), (state.get("problems") or ())
+    if state.get("v2_blocked") or (point in ("drawing_register", "dispatch_request") and (state.get("missing") or problems)):
+        detail = ((problems or state.get("findings") or [{}])[0]).get("message") or f"缺少合规 {SCHEMA_V2} 记录"
+        msg = f"必须先落合规 {SCHEMA_V2} 记录（通道与 grant 均不可放行）：{detail}" if state.get("v2_blocked") else detail
+        hold = [mk_finding("E_IMPACT_HOLD", f"/{point}", msg)]
+        return hold + ([mk_finding(CODE_ALIGN_REQUIRED, f"/{point}", "影响面记录缺失或不合规：常规 build/fix 一律冻结")] if point in ("drawing_register", "dispatch_request") else []), None
+    if rec.get("schema") != SCHEMA_V2:
+        return None
+    cone = rec.get("cone") if isinstance(rec.get("cone"), Mapping) else {}
+    if cone.get("status") != "complete":
+        if point in ("drawing_register", "dispatch_request"):
+            msg = f"冲击锥状态为 {cone.get('status')!r}（非 complete）：常规 build/fix 一律冻结"
+            return [mk_finding("E_IMPACT_HOLD", f"/{point}", msg), mk_finding(CODE_ALIGN_REQUIRED, f"/{point}", msg)], None
+        return None
+    pend = alignment.pending(cone, events, cone_drawings or {}, pinned_drawings=pinned_drawings, drawing_revs=drawing_revs)
+    grant = grant_lookup(decision["grants"], task=task, drawing_id=drawing_id, milestone=milestone, milestones=wanted)
+    if channel_available(decision, "②"):
+        return [], gate_of(decision, point, True, grant=grant, drawing_closed=drawing_closed, wanted=wanted)
+    if point == "milestone_close":
+        return ([], {"kind": "align", "impact": state["level"]}) if (state["level"] != "major" and alignment.is_cleared(cone, pend)) else None
+    if point not in ("dispatch_request", "drawing_register"):
+        return None
+    if point == "drawing_register" and drawing_closed:
+        return [], {"kind": "closed", "impact": state["level"]}
+    pol = ([mk_finding(CODE_ALIGN_REQUIRED, "/dispatch_request", "；".join(rs))] if (rs := alignment.dispatch_conflicts(pend, drawing_id=drawing_id, task=task, modules=modules)) else []) if point == "dispatch_request" else alignment.check_drawing_policy(block, cone, pend, reason=reason, is_existing=alignment.is_existing_drawing(drawing_id, events), drawing_id=drawing_id, modules=modules, prior_block=prior_block, prd_block=prd_block)
+    if not pol:
+        return None if state["level"] == "major" else ([], (gate_of(decision, point, True, grant=grant, drawing_closed=drawing_closed, wanted=wanted) if grant is not None else {"kind": "impact", "impact": state["level"]}))
+    why = point_hold(decision, point, modules=modules, drawing_id=drawing_id, drawing_closed=drawing_closed, milestone=milestone, milestones=wanted, task=task, grant_lookup=grant_lookup)
+    return ([mk_finding("E_IMPACT_HOLD", f"/{point}", why)] if why else []) + pol, None
+
+
 __all__ = [
-    "CODE_MISMATCH", "CODE_UNANSWERED", "CONE_BLOCK_CODES", "CONE_STATUSES", "INPUT_KEYS", "INPUT_KINDS", "POINTS",
-    "SCHEMA_V1", "SCHEMA_V2", "TARGET_KINDS", "VERDICTS", "channel_available", "cone_block_findings", "cone_digest",
-    "diff_blocks", "drawing_refs", "drawings_modules_index", "gate_of", "grant_allows", "has_scope", "is_rev",
-    "milestone_context", "mk_finding", "mod_refs", "pair_blocks", "point_hold", "registered_arch", "reverse_closure",
-    "second_order_targets", "sort_inputs", "task_modules", "valid_input_entry", "validate_v2_fields",
-    "validate_v2_record_common", "verify_contract_break",
+    "CODE_ALIGN_REQUIRED", "CODE_MISMATCH", "CODE_UNANSWERED", "CONE_BLOCK_CODES", "CONE_STATUSES", "INPUT_KEYS",
+    "INPUT_KINDS", "POINTS", "SCHEMA_V1", "SCHEMA_V2", "TARGET_KINDS", "VERDICTS", "alignment_gate",
+    "channel_available", "cone_block_findings", "cone_digest", "diff_blocks", "drawing_refs",
+    "drawings_modules_index", "gate_of", "grant_allows", "has_scope", "is_converging_action", "is_rev",
+    "milestone_context", "mk_finding", "mod_refs", "pair_blocks", "point_hold", "registered_arch",
+    "reverse_closure", "second_order_targets", "sort_inputs", "task_modules", "valid_input_entry",
+    "validate_v2_fields", "validate_v2_record_common", "verify_contract_break",
 ]

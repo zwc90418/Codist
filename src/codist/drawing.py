@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 from . import clock
-from .arch_impact import clock_arg, now_iso, verdict_day
+from .arch_impact import clock_arg, now_iso, run_with_reason, verdict_day
 from .canonical import sha256_hex
 from .code_registry import KNOWN_REJECT_CODES
 from .declarations import register_check
@@ -361,7 +361,7 @@ def check_file(
                                     "图已收口；要改先 operator 授权重开（drawing.reopened）")]
         entries = load_registry(root)
         missing: list[str] = []
-        findings = validate_machine(
+        findings = run_with_reason(None, block, lambda: validate_machine(
             block,
             stage="full",
             prd_block=prd_block,
@@ -380,7 +380,7 @@ def check_file(
             strict=strict,
             advisories=advisories,
             now=now, today=today,
-        )
+        ))
         findings = prd_findings + findings
         # 差集门只对“新 revision”判：同一 (id, rev, hash) 的重复校验是幂等重放，
         # 没有上一版可比较；先判差集，再让注册门禁报注册态缺口（两者互不掩盖）。
@@ -708,8 +708,8 @@ def _full_findings(
     return findings
 
 
-#: ``drawing amend`` 的两种理由（REQ-38）。
-AMEND_REASONS = ("repair", "scope")
+#: ``drawing amend`` 的三种理由（REQ-38 / REQ-155）。
+AMEND_REASONS = ("repair", "scope", "align")
 
 
 def amend_findings(
@@ -773,12 +773,12 @@ def amend_findings(
         # 两种理由共用冻结门：scope amend 同样不许删/改已派发、已受理任务（AC-44）。
         accepted_freeze(prior, block, frozen, findings)
         record = scope_delta(prior, block, frozen, findings)
-        if not record["added_refs"] and not record["removed_refs"]:
+        if reason == "scope" and not record["added_refs"] and not record["removed_refs"]:
             add(findings, "E_SCOPE_FROZEN", "/scope",
                 "--reason scope 必须真的增删 scope；只是修描述请用 --reason repair")
-    findings.extend(_full_findings(block, root, events, strict=strict, today=today))
+    findings.extend(run_with_reason(reason, block, lambda: _full_findings(block, root, events, strict=strict, today=today)))
     # repair 只写 reason；范围记录是 scope 变更的审计载体（REQ-35/38）。
-    return findings, (record if reason == "scope" else None)
+    return findings, (record if reason == "scope" or (reason == "align" and (record["added_refs"] or record["removed_refs"])) else None)
 
 
 def amend_file(
@@ -808,7 +808,7 @@ def amend_file(
         )
         if is_blocking(findings):
             return findings
-        _amend_commit(root, block, ledger=ledger, reason=reason, scope_change=record)
+        _amend_commit(root, block, ledger=ledger, reason=("scope" if reason == "align" and record else (None if reason == "align" else reason)), scope_change=record)
     return findings
 
 
@@ -1298,14 +1298,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     reopen.add_argument("--root", default=".", help="项目根目录（账本相对它定位）")
     amend = subcommands.add_parser(
         "amend",
-        help="按差集门升一张已注册图的 revision（--reason repair / scope）",
+        help="按差集门升一张已注册图的 revision（--reason repair / scope / align）",
     )
     amend.add_argument("file", help="候选图纸路径，如 drawings/DRW-0001.md")
     amend.add_argument(
         "--reason",
         required=True,
         choices=AMEND_REASONS,
-        help="repair = 只加 repair/fix-only 任务；scope = scope 增删留痕",
+        help="repair = 只加 repair/fix-only；scope = scope 增删留痕；align = 冲击锥对齐修订",
     )
     amend.add_argument(
         "--of",

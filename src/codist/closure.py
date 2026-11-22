@@ -25,9 +25,9 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from . import (
-    arch_impact, arch_model, arch_schema, checklist, clock, closure_model, debt_due, ledger_core,
-    ledger_codes, ledger_store, ownership, plan_inputs, prd_consistency, review_debt, run_debt,
-    teaching,
+    alignment, arch_impact, arch_model, arch_schema, checklist, clock, closure_model, debt_due,
+    drawing_prd, ledger_core, ledger_codes, ledger_store, ownership, plan_inputs, prd_consistency,
+    review_debt, run_debt, teaching,
 )
 from .canonical import sha256_hex
 from .drawing_codes import DRAWING_CODES
@@ -905,6 +905,117 @@ def check_debt_tables(
     return gaps
 
 
+def _ac_passed(ac_node: Mapping[str, Any], res: Mapping[str, Any] | None, *, root: Path, milestone: str, today: date | None) -> bool:
+    v = ac_node.get("verify") if isinstance(ac_node.get("verify"), Mapping) else {}
+    kind = v.get("kind")
+    if kind == "manual":
+        return today is not None and checklist.manual_status(root, str(ac_node.get("ac_id") or ""), milestone, today=today) == "passed"
+    if not isinstance(res, Mapping) or res.get("self_skipped"):
+        return False
+    exit_ok = lambda a, e: isinstance(a, int) and not isinstance(a, bool) and isinstance(e, int) and not isinstance(e, bool) and a == e
+    if kind == "command":
+        return exit_ok(res.get("actual_exit"), v.get("expect_exit")) and (v.get("expect_code") is None or res.get("actual_code") == v.get("expect_code"))
+    if kind == "file":
+        return res.get("actual") is True
+    if kind == "cases" and not res.get("setup_failed"):
+        cmap, cases = (res.get("cases") if isinstance(res.get("cases"), Mapping) else {}), (v.get("cases") if isinstance(v.get("cases"), list) else [])
+        return bool(cases) and all(isinstance(c, Mapping) and isinstance(cid := c.get("id"), str) and isinstance(cr := cmap.get(cid), Mapping) and not cr.get("self_skipped") and exit_ok(cr.get("actual_exit"), c.get("expect_exit")) and (c.get("expect_code") is None or cr.get("actual_code") == c.get("expect_code")) for c in cases)
+    return False
+
+
+def _retire_predicate_gap(base: Path, subj: str, block: Mapping[str, Any], item: Mapping[str, Any], prd: Mapping[str, Any], traces: Mapping[str, Any], prev_cache: dict[tuple[Any, Any], Any], events: Sequence[Mapping[str, Any]]) -> dict[str, Any] | None:
+    kind = item["kind"]
+    gap = lambda code, detail: {"level": "L1", "gap": True, "code": code, "subject": subj, "detail": detail}
+    if kind == "additive_only":
+        if isinstance(prd.get("revision"), int) and not isinstance(prd.get("revision"), bool) and prd["revision"] >= 2:
+            key = (block.get("drawing_id"), block.get("revision"))
+            if key not in prev_cache:
+                prev_cache[key] = drawing_prd.previous_prd_block(block, prd, events, base / "prd")
+            if prev_cache[key] is None:
+                return gap("E_ALIGN_RETIRE_REQUIRED", "收口无法读取上一版 PRD，不能证明 additive_only")
+            ok, reasons = alignment.is_additive_only(prev_cache[key], prd, traces.get("req_refs") or (), traces.get("ac_refs") or ())
+            if not ok:
+                return gap("E_ALIGN_RETIRE_REQUIRED", "收口复核 additive_only 失败：" + "；".join(reasons))
+        return None
+    rel = item["path"]
+    try:
+        raw = base / rel
+        if not raw.parent.resolve().is_relative_to(base):
+            return gap("E_ALIGN_RETIRE_REQUIRED", f"retires 路径越界：{rel}")
+        is_link = raw.is_symlink()
+        if kind == "absent_file" and is_link:
+            return gap("E_ALIGN_RETIRE_REQUIRED", f"absent_file 未满足：文件仍存在 {rel}")
+        target = raw.resolve()
+        exists = is_link or target.exists()
+    except (OSError, ValueError, RuntimeError) as exc:
+        return gap("E_ALIGN_RETIRE_REQUIRED", f"{kind} 路径无法解析 {rel}（{exc}）")
+    if not target.is_relative_to(base):
+        return gap("E_ALIGN_RETIRE_REQUIRED", f"retires 路径越界：{rel}")
+    if kind == "absent_file":
+        return gap("E_ALIGN_RETIRE_REQUIRED", f"absent_file 未满足：文件仍存在 {rel}") if exists else None
+    if not exists:
+        return None
+    if not target.is_file():
+        return gap("E_ALIGN_RETIRE_REQUIRED", f"{kind} 目标不是普通文件：{rel}")
+    try:
+        text = target.read_text(encoding="utf-8")
+        if kind == "absent_symbol" and alignment.ast_has_symbol(text, item["symbol"]):
+            return gap("E_ALIGN_RETIRE_REQUIRED", f"absent_symbol 未满足：符号 {item['symbol']} 仍存在于 {rel}")
+        if kind == "absent_literal" and item["literal"] in text:
+            return gap("E_ALIGN_RETIRE_REQUIRED", f"absent_literal 未满足：字面量 {item['literal']!r} 仍存在于 {rel}")
+    except (OSError, UnicodeError, SyntaxError) as exc:
+        return gap("E_ALIGN_RETIRE_REQUIRED", f"{kind} 无法解析 {rel}（{exc}）")
+    return None
+
+
+def check_align_retires(
+    root: Path, milestone: str, prd: Mapping[str, Any], blocks: Sequence[Mapping[str, Any]],
+    ac_results: Mapping[str, Any], *, events: Sequence[Mapping[str, Any]] = (), strict: bool = True,
+    deferred_acs: Mapping[str, Any] | None = None, today: date | None = None,
+) -> list[dict[str, Any]]:
+    """M7B T4 / REQ-155：收口时要求 ``kind:align`` 的目标 AC 实跑通过且全部 ``retires[]`` 成立。"""
+    gaps, base = [], Path(root).resolve()
+    prd_acs = {a["ac_id"]: a for a in (prd.get("acceptance") or ()) if isinstance(a, Mapping) and isinstance(a.get("ac_id"), str)}
+    unreach = {i["ac_id"] for i in prd_consistency.unreachable_acs(prd, base)} if (strict and (base / "src").is_dir()) else set()
+    state: dict[str, Any] = {"temporary": None, "root": None}
+    prev_cache: dict[tuple[Any, Any], Any] = {}
+    try:
+        for block in sorted(blocks, key=lambda b: str(b.get("drawing_id") or "")):
+            if block.get("milestone") != milestone:
+                continue
+            did = str(block.get("drawing_id") or "")
+            for task in block.get("tasks") or ():
+                if not isinstance(task, Mapping) or task.get("kind") != "align":
+                    continue
+                subj = f"{did}/{task.get('task_id') or ''}"
+                if rerrs := alignment.validate_retires(task, f"{subj}/retires"):
+                    gaps.extend({"level": "L1", "gap": True, "code": e["code"], "subject": subj, "detail": e["message"]} for e in rerrs)
+                    continue
+                traces = task.get("traces") if isinstance(task.get("traces"), Mapping) else {}
+                for item in (task.get("declarations") or {}).get("retires") or ():
+                    if pgap := _retire_predicate_gap(base, subj, block, item, prd, traces, prev_cache, events):
+                        gaps.append(pgap)
+                for ac_id in sorted({a for a in (traces.get("ac_refs") or ()) if isinstance(a, str) and a}):
+                    if deferred_acs and ac_id in deferred_acs:
+                        gaps.append({"level": "L1", "gap": True, "code": "E_ALIGNMENT_REQUIRED", "subject": f"{subj}/{ac_id}", "detail": f"align 目标验收 {ac_id} 被延期，收口要求实跑通过"})
+                        continue
+                    node = prd_acs.get(ac_id)
+                    if node is None or ac_id in unreach:
+                        gaps.append({"level": "L1", "gap": True, "code": "E_ALIGNMENT_REQUIRED", "subject": f"{subj}/{ac_id}", "detail": f"align 目标验收 {ac_id} 缺失或不可达"})
+                        continue
+                    res = ac_results.get(ac_id)
+                    if res is None:
+                        v = node.get("verify") if isinstance(node.get("verify"), Mapping) else {}
+                        vk = v.get("kind")
+                        res = _run_command(v, base, state) if vk == "command" else (_run_cases(v, base, state) if vk == "cases" else (_run_file(v, base) if vk == "file" else None))
+                    if not _ac_passed(node, res, root=base, milestone=milestone, today=today):
+                        gaps.append({"level": "L1", "gap": True, "code": "E_ALIGNMENT_REQUIRED", "subject": f"{subj}/{ac_id}", "detail": f"align 目标验收 {ac_id} 实跑未通过"})
+    finally:
+        if state.get("temporary") is not None:
+            state["temporary"].cleanup()
+    return gaps
+
+
 def _collect(
     root: Path, milestone: str, *, today: date, strict: bool = True, now: str | None = None,
 ) -> dict[str, Any]:
@@ -932,6 +1043,10 @@ def _collect(
         closure_model.l1_closure(inputs, results)
     findings.extend(teaching.closure_gaps(root, milestone, now=now))
     findings.extend(check_debt_tables(root, milestone, events=events, today=today))
+    findings.extend(check_align_retires(
+        root, milestone, prd, blocks, results["acs"], events=events, strict=strict,
+        deferred_acs=closure_model.deferred_index(deferred, "ac_deferred", "ac_id"), today=today,
+    ))
     findings.sort(key=lambda item: (str(item.get("level")), 0 if item.get("gap") else 1,
                                     str(item.get("subject")), str(item.get("detail"))))
     self_skipped = sorted(

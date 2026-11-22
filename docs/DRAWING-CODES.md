@@ -581,8 +581,8 @@ hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四
   重算并重写 `codist/impact@2` 记录。
 - `E_IMPACT_CONE_UNANSWERED`：`three_defenses.contract_break` 未逐项覆盖 `cone.second_order`（图纸/任务/模块/ADR），
   或 `scope_drift` / `silent_degrade` 为空，或引用的证据路径不存在/越界；补齐逐项结论与真实存在的仓库相对证据路径后复核。
-- `E_ALIGNMENT_REQUIRED`：`kind:align` 的修订/新图未认领被改 REQ，或 `retires[]` 缺失/不可解析；补认领与四谓词后再注册。
-- `E_ALIGN_RETIRE_REQUIRED`：`additive_only` 之外改/删既有条款却未写 `retires[]` 去向；补齐谓词证据后复核。
+- `E_ALIGNMENT_REQUIRED`：影响面记录缺失/校验不过/`status != "complete"` 冻结常规 `build`/`fix`，或目标与待对齐集合相交（锥内图新版本未走 `drawing amend --reason align`、记录后新图跨图 `ref`/`depends_on` 指向待对齐集合、既有图新版本改动锥覆盖条款、`align` 目标 AC 收口实跑未通过）；请先落合规 `impact@2`、走 `drawing amend --reason align` 并完成对齐任务后重试。
+- `E_ALIGN_RETIRE_REQUIRED`：`kind:"align"` 任务的 `declarations.retires[]` 缺失/为空/超出四谓词（`absent_symbol`、`absent_literal(len>=3)`、`absent_file`、`additive_only`），或伪造 `additive_only`（修改/删除了既有条款），或收口时 `retires[]` 谓词在工作树上尚未成立；补齐真实谓词并删清旧符号/字面量/文件后复核。
 
 
 

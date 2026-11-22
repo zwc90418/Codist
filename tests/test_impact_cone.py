@@ -805,13 +805,18 @@ class ImpactCone(unittest.TestCase):
                 self.assertEqual(closure.main(["confirm", "--milestone", "M1", "--root", str(root), "--now", support.FIXED_AT]), 2)
             self.assertIn("E_IMPACT_HOLD", cl1_err.getvalue())
 
-            # 4) 有合法 @2 后再加局部 grant（只授权 DRW-0001 / DRW-0001/T01）：只放行 scope，不放行 M1 与 DRW-0001/T02
+            # 4) 有合法 @2 后再加局部 grant（只授权 DRW-0001 / DRW-0001/T01）：
+            #    grant 解除其 scope 内的 E_IMPACT_HOLD，但 T4 对齐流下待对齐普通 build 任务仍报 E_ALIGNMENT_REQUIRED；
+            #    未授权的 DRW-0001/T02 与 M1 仍报 E_IMPACT_HOLD。
             support.write_grant(root, task="DRW-0001/T01", drawings=["DRW-0001"], milestones=[])
             drw1_g_out, drw1_g_err = io.StringIO(), io.StringIO()
             with contextlib.redirect_stdout(drw1_g_out), contextlib.redirect_stderr(drw1_g_err):
                 drawing.main(["check", str(cand_d1), "--root", str(root), "--now", support.FIXED_AT])
             self.assertNotIn("E_IMPACT_HOLD", drw1_g_out.getvalue() + drw1_g_err.getvalue())
-            dispatch.impact_gate(root, _spec("DRW-0001/T01"), now=support.FIXED_AT)
+            with self.assertRaises(dispatch.DispatchError) as d1_t1_exc:
+                dispatch.impact_gate(root, _spec("DRW-0001/T01"), now=support.FIXED_AT)
+            self.assertIn("E_ALIGNMENT_REQUIRED", d1_t1_exc.exception.detail)
+            self.assertNotIn("E_IMPACT_HOLD", d1_t1_exc.exception.detail)
             with self.assertRaises(dispatch.DispatchError) as d1_t2_exc:
                 dispatch.impact_gate(root, _spec("DRW-0001/T02"), now=support.FIXED_AT)
             self.assertIn("E_IMPACT_HOLD", d1_t2_exc.exception.detail)

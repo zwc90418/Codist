@@ -10,16 +10,19 @@ from __future__ import annotations
 
 import json
 import os
+from contextvars import ContextVar
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any, Callable, Iterable, Mapping
 
-from . import arch_snapshot, impact_cone
+from . import alignment as _alignment, arch_snapshot, impact_cone
 from .arch_schema import content_digest, parse as parse_arch
-from .canonical import content_hash
+from .canonical import content_hash, prd_hash, sha256_hex
 from .drawing_parse import parse_document as parse_drawing
+from .drawing_schema import drawing_hash
 from .impact_points import (
     POINTS as POINTS,
+    alignment_gate as _alignment_gate,
     channel_available as _channel_available,
     cone_block_findings as _cone_block_findings,
     gate_of as _gate_of,
@@ -27,6 +30,16 @@ from .impact_points import (
     milestone_context as _milestone_context,
     point_hold as _point_hold,
 )
+
+_DRAWING_CTX: ContextVar[tuple[str | None, Mapping[str, Any] | None]] = ContextVar("_DRAWING_CTX", default=(None, None))
+
+
+def run_with_reason(reason: str | None, block: Mapping[str, Any] | None, fn: Callable[[], Any]) -> Any:
+    token = _DRAWING_CTX.set((reason, block))
+    try:
+        return fn()
+    finally:
+        _DRAWING_CTX.reset(token)
 
 SCHEMA = "codist/impact@1"
 SCHEMA_V2 = impact_cone.SCHEMA_V2
@@ -1237,132 +1250,117 @@ def evaluate_state(
     }
 
 
-def point_verdict(
-    root: str | Path,
-    point: str,
-    *,
-    events: Iterable[Mapping[str, Any]] | None = None,
-    prd_id: str = _DEFAULT_PRD,
-    prd_rev: int | None = None,
-    arch_id: str = _DEFAULT_ARCH,
-    arch_rev: int | None = None,
-    modules: Iterable[str] | None = (),
-    drawing_id: str | None = None,
-    drawing_closed: bool = False,
-    milestone: str | None = None,
-    milestones: Iterable[str] | None = None,
-    task: str | None = None,
-    now: str | None = None,
-) -> dict[str, Any]:
-    """一个阻塞点的**唯一**判定：``hold``（findings）+ ``gate``（被什么放行）。
+def _registered_drawing_doc(root: str | Path, events: Iterable[Mapping[str, Any]], drawing_id: str, *, max_rev: int | None = None) -> Mapping[str, Any] | None:
+    latest = max(((int(p["revision"]), p.get("drawing_hash"), p.get("json_hash")) for ev in events if isinstance(ev, Mapping) and ev.get("type") == "drawing.validated" and isinstance(p := ev.get("payload"), Mapping) and p.get("drawing_id") == drawing_id and _is_int(p.get("revision")) and (max_rev is None or int(p["revision"]) <= max_rev)), default=None)
+    if latest is None:
+        return None
+    rev, dhash, jhash = latest
+    if isinstance(jhash, str) and jhash:
+        try:
+            raw = (Path(root) / "drawings" / f"{drawing_id}.rev{rev}.json").read_bytes()
+            data = json.loads(raw.decode("utf-8"))
+            if isinstance(data, Mapping) and sha256_hex(raw) == jhash and (not dhash or data.get("drawing_hash") == dhash):
+                return data
+        except (OSError, ValueError, UnicodeError):
+            pass
+    if isinstance(dhash, str) and dhash:
+        for md_path in (Path(root) / "drawings" / f"{drawing_id}.md", Path(root) / "drawings" / "archive" / f"{drawing_id}.rev{rev}.md"):
+            try:
+                blk, fnd = parse_drawing(md_path.read_text(encoding="utf-8"))
+                if isinstance(blk, Mapping) and not fnd and blk.get("revision") == rev and drawing_hash(dict(blk)) == dhash:
+                    return blk
+            except (OSError, UnicodeError):
+                pass
+    return None
 
-    ``check_hold`` 只是它的 ``["hold"]``；里程碑确认需要把「授权命中」这件事实
-    留痕（``gate.kind == "grant"``），所以判定与展示从同一个函数派生，不各写一套。
-    """
+
+_UNSET: Any = object()
+
+
+def _registered_task_kind(doc: Mapping[str, Any] | None, drawing_id: str | None, task: str | None) -> str | None:
+    if doc is None or not drawing_id or not task or "/" not in task or task.split("/", 1)[0] != drawing_id:
+        return None
+    tid = task.split("/", 1)[1]
+    return next((t.get("kind") for t in (doc.get("tasks") or ()) if isinstance(t, Mapping) and t.get("task_id") == tid and isinstance(t.get("kind"), str)), None)
+
+
+def _cone_drawing_docs(root: str | Path, events: Iterable[Mapping[str, Any]], state: Mapping[str, Any]) -> tuple[dict[str, Mapping[str, Any]], dict[str, Mapping[str, Any]], dict[tuple[str, int], Mapping[str, Any]]]:
+    rec = state.get("record") if isinstance(state.get("record"), Mapping) else {}
+    cone = rec.get("cone") if rec.get("schema") == SCHEMA_V2 and isinstance(rec.get("cone"), Mapping) else {}
+    if state.get("missing") or state.get("problems") or state.get("v2_blocked") or cone.get("status") != "complete":
+        return {}, {}, {}
+    dids = {d for sec in ("first_order", "second_order") if isinstance(sv := cone.get(sec), Mapping) and isinstance(ds := sv.get("drawings"), list) for d in ds if isinstance(d, str)}
+    pin_revs = {e["id"]: max(0, int(e["rev"])) for e in (cone.get("inputs") or ()) if isinstance(e, Mapping) and e.get("kind") == "drawing" and isinstance(e.get("id"), str) and _is_int(e.get("rev"))}
+    latest_docs = {did: doc for did in sorted(dids) if (doc := _registered_drawing_doc(root, events, did)) is not None}
+    pinned_docs = {did: pdoc for did in sorted(dids) if (pr := pin_revs.get(did)) and (pdoc := _registered_drawing_doc(root, events, did, max_rev=pr)) is not None and pdoc.get("revision") == pr}
+    all_revs = {(p["drawing_id"], int(p["revision"])) for ev in events if isinstance(ev, Mapping) and ev.get("type") == "drawing.validated" and isinstance(p := ev.get("payload"), Mapping) and p.get("drawing_id") in dids and _is_int(p.get("revision"))}
+    rev_docs = {(did, rev): rdoc for did, rev in sorted(all_revs) if (rdoc := _registered_drawing_doc(root, events, did, max_rev=rev)) is not None and rdoc.get("revision") == rev}
+    return latest_docs, pinned_docs, rev_docs
+
+
+def point_verdict(
+    root: str | Path, point: str, *, events: Iterable[Mapping[str, Any]] | None = None,
+    prd_id: str = _DEFAULT_PRD, prd_rev: int | None = None, arch_id: str = _DEFAULT_ARCH,
+    arch_rev: int | None = None, modules: Any = _UNSET, drawing_id: str | None = None,
+    drawing_closed: bool = False, milestone: str | None = None, milestones: Iterable[str] | None = None,
+    task: str | None = None, now: str | None = None, reason: str | None = None,
+    task_kind: str | None = None, block: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """一个阻塞点的**唯一**判定：``hold``（findings）+ ``gate``（被什么放行）。"""
     if point not in POINTS:
         raise ValueError(f"未知阻塞点：{point}（闭集 {list(POINTS)}）")
     if events is None:
         from .ledger_store import Ledger as _Ledger
-        # 只验 seq 的读取面会让篡改过的 arch.registered 抹掉生效点：这里用验证过的读取面。
         events = list(_Ledger(root).verified_events())
+    else:
+        events = list(events)
     wanted = _milestone_context(milestone, milestones)
     if adoption_seq(events) is None:
-        return {"hold": [], "gate": {"kind": "bootstrap"}, "grant": None,
-                "level": None, "milestones": wanted}
-    decision = evaluate_state(
-        root, events, prd_id=prd_id, prd_rev=prd_rev,
-        arch_id=arch_id, arch_rev=arch_rev, now=now,
-    )
+        return {"hold": [], "gate": {"kind": "bootstrap"}, "grant": None, "level": None, "milestones": wanted}
+    decision = evaluate_state(root, events, prd_id=prd_id, prd_rev=prd_rev, arch_id=arch_id, arch_rev=arch_rev, now=now)
     if decision is None:
-        return {
-            "hold": [finding("E_IMPACT_HOLD", "/",
-                             "拿不到当前 (prd, arch) 对：影响面无法判定，按阻塞处理")],
-            "gate": None, "grant": None, "level": None, "milestones": wanted,
-        }
-    cone_blocks = _cone_block_findings(decision["state"], point)
-    if cone_blocks:
-        return {"hold": cone_blocks, "gate": None, "grant": None,
-                "level": decision["state"]["level"], "milestones": wanted}
-    if decision["state"].get("v2_blocked"):
-        first = (decision["state"].get("problems") or decision["state"].get("findings") or [{}])[0]
-        detail = first.get("message") or f"缺少合规 {SCHEMA_V2} 记录"
-        return {
-            "hold": [finding(
-                "E_IMPACT_HOLD", f"/{point}",
-                f"{pair_key(decision['pair'])} 存在修改/删除的 REQ/AC，必须先落合规 {SCHEMA_V2} 记录"
-                f"（通道与 grant 均不可放行）：{detail}",
-            )],
-            "gate": None, "grant": None,
-            "level": decision["state"]["level"], "milestones": wanted,
-        }
-    why = _point_hold(
-        decision, point, modules=modules, drawing_id=drawing_id,
-        drawing_closed=drawing_closed, milestone=milestone, milestones=wanted,
-        task=task, grant_lookup=grant_allows,
-    )
+        return {"hold": [finding("E_IMPACT_HOLD", "/", "拿不到当前 (prd, arch) 对：影响面无法判定，按阻塞处理")], "gate": None, "grant": None, "level": None, "milestones": wanted}
+    if point == "drawing_register" and reason is None and block is None:
+        ctx_r, ctx_b = _DRAWING_CTX.get()
+        if isinstance(ctx_b, Mapping) and (drawing_id is None or ctx_b.get("drawing_id") == drawing_id):
+            reason, block = ctx_r, ctx_b
+    align_mods = () if modules is _UNSET else modules
+    if point == "dispatch_request":
+        reg_doc = _registered_drawing_doc(root, events, drawing_id) if drawing_id else None
+        task_kind = _registered_task_kind(reg_doc, drawing_id, task)
+        if modules is _UNSET:
+            align_mods = sorted(reg_m) if (reg_m := _alignment._doc_modules(reg_doc)) is not None else None
+    elif point == "drawing_register" and modules is _UNSET:
+        align_mods = sorted(blk_m) if (blk_m := _alignment._doc_modules(block)) is not None else None
+    prior_max = None if reason == "align" else (int(block["revision"]) - 1 if isinstance(block, Mapping) and _is_int(block.get("revision")) else None)
+    prior_doc = _registered_drawing_doc(root, events, drawing_id, max_rev=prior_max) if (point == "drawing_register" and drawing_id) else None
+    curr_prd = m if (point == "drawing_register" and reason == "align" and (eh := prd_hash_of(events, decision["pair"]["prd_rev"], decision["pair"]["prd_id"])) and (m := _prd_machine_from_artifact(root, decision["pair"]["prd_id"], decision["pair"]["prd_rev"])) is not None and m.get("prd_id") == decision["pair"]["prd_id"] and m.get("revision") == decision["pair"]["prd_rev"] and prd_hash(m) == eh) else None
+    latest_docs, pinned_docs, rev_docs = _cone_drawing_docs(root, events, decision["state"])
+    if (aligned := _alignment_gate(decision, point, events, modules=align_mods, drawing_id=drawing_id, drawing_closed=drawing_closed, milestone=milestone, milestones=wanted, task=task, reason=reason, task_kind=task_kind, block=block, prior_block=prior_doc, cone_drawings=latest_docs, pinned_drawings=pinned_docs, drawing_revs=rev_docs, prd_block=curr_prd, grant_lookup=grant_allows)) is not None:
+        a_hold, a_gate = aligned
+        grant = grant_allows(decision["grants"], task=task, drawing_id=drawing_id, milestone=milestone, milestones=wanted) if not a_hold else None
+        return {"hold": a_hold + (list(decision["grant_findings"]) if a_hold and point != "milestone_confirm" and not _cone_block_findings(decision["state"], point) and not decision["state"].get("v2_blocked") else []), "gate": a_gate, "grant": grant, "level": decision["state"]["level"], "milestones": wanted}
+    why = _point_hold(decision, point, modules=() if modules is _UNSET else modules, drawing_id=drawing_id, drawing_closed=drawing_closed, milestone=milestone, milestones=wanted, task=task, grant_lookup=grant_allows)
     level = decision["state"]["level"]
-    grant = None
-    if why is None and level != "none" and not decision["state"].get("bootstrap"):
-        grant = grant_allows(
-            decision["grants"], task=task, drawing_id=drawing_id,
-            milestone=milestone, milestones=wanted,
-        )
-    gate = _gate_of(
-        decision, point, why is None, grant=grant,
-        drawing_closed=drawing_closed, wanted=wanted,
-    )
+    grant = grant_allows(decision["grants"], task=task, drawing_id=drawing_id, milestone=milestone, milestones=wanted) if (why is None and level != "none" and not decision["state"].get("bootstrap")) else None
+    gate = _gate_of(decision, point, why is None, grant=grant, drawing_closed=drawing_closed, wanted=wanted)
     hold: list[dict[str, str]] = []
     if why is not None:
-        hold.append(finding(
-            "E_IMPACT_HOLD", f"/{point}",
-            f"{pair_key(decision['pair'])} 的影响面是 {level}：{why}",
-        ))
-        if point == "milestone_confirm":
-            # 有授权但没命中：与「没有授权」分开报，否则操作员会去重写一条已有的授权。
-            hold.extend(_grant_miss_findings(
-                root, wanted=wanted, task=task, drawing_id=drawing_id, now=now,
-            ))
-        else:
-            # 被挡住时把「授权为什么用不了」（过期/坏形状/缺时钟）一并报出：
-            # 它只解释这次 hold，不放行任何东西。
-            hold.extend(decision["grant_findings"])
-    return {"hold": hold, "gate": gate, "grant": grant, "level": level,
-            "milestones": wanted}
+        hold.append(finding("E_IMPACT_HOLD", f"/{point}", f"{pair_key(decision['pair'])} 的影响面是 {level}：{why}"))
+        hold.extend(_grant_miss_findings(root, wanted=wanted, task=task, drawing_id=drawing_id, now=now) if point == "milestone_confirm" else decision["grant_findings"])
+    return {"hold": hold, "gate": gate, "grant": grant, "level": level, "milestones": wanted}
 
 
 def check_hold(
-    root: str | Path,
-    point: str,
-    *,
-    events: Iterable[Mapping[str, Any]] | None = None,
-    prd_id: str = _DEFAULT_PRD,
-    prd_rev: int | None = None,
-    arch_id: str = _DEFAULT_ARCH,
-    arch_rev: int | None = None,
-    modules: Iterable[str] | None = (),
-    drawing_id: str | None = None,
-    drawing_closed: bool = False,
-    milestone: str | None = None,
-    milestones: Iterable[str] | None = None,
-    task: str | None = None,
-    now: str | None = None,
+    root: str | Path, point: str, *, events: Iterable[Mapping[str, Any]] | None = None,
+    prd_id: str = _DEFAULT_PRD, prd_rev: int | None = None, arch_id: str = _DEFAULT_ARCH,
+    arch_rev: int | None = None, modules: Any = _UNSET, drawing_id: str | None = None,
+    drawing_closed: bool = False, milestone: str | None = None, milestones: Iterable[str] | None = None,
+    task: str | None = None, now: str | None = None, reason: str | None = None,
+    task_kind: str | None = None, block: Mapping[str, Any] | None = None,
 ) -> list[dict[str, str]]:
-    """阻塞点判定：返回 ``E_IMPACT_HOLD``（block）或空列表。
-
-    - 生效点之前（没有任何 ``@3`` 事件）整段不判；
-    - ``none`` 不挡；``minor`` 只挡受影响集合（``milestone_confirm`` 除外：
-      确认是对新对的合法响应）；``major`` 全挡（已完工图纸豁免）；
-    - 四条通道与 ``impact status`` 同源（:func:`evaluate_state`）；
-    - ``milestones`` 是里程碑上下文（``milestone_confirm`` 传被确认 plan 里的 id），
-      通道④只放行 ``scope.milestones`` 与它相交的授权；
-    - ``modules=None`` 表示"读不到本图的模块集合"：minor 且受影响集合非空时按挡住处理。
-    """
-    return point_verdict(
-        root, point, events=events, prd_id=prd_id, prd_rev=prd_rev,
-        arch_id=arch_id, arch_rev=arch_rev, modules=modules,
-        drawing_id=drawing_id, drawing_closed=drawing_closed,
-        milestone=milestone, milestones=milestones, task=task, now=now,
-    )["hold"]
+    """阻塞点判定：返回 block findings 或空列表（与 ``impact status`` 同源）。"""
+    return point_verdict(root, point, events=events, prd_id=prd_id, prd_rev=prd_rev, arch_id=arch_id, arch_rev=arch_rev, modules=modules, drawing_id=drawing_id, drawing_closed=drawing_closed, milestone=milestone, milestones=milestones, task=task, now=now, reason=reason, task_kind=task_kind, block=block)["hold"]
 
 
 

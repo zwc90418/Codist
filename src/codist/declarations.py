@@ -103,6 +103,8 @@ DECLARATION_KEYS: dict[str, DeclarationKey] = {
     "contracts": _key("REQ-61", "AC-77", 1),
     "error_taxonomy": _key("REQ-25", "AC-35", 1),
 }
+#: M7B T4（B-08）：@7 可选声明键，不改动 21 键存量闭集与旧版语义。
+V7_OPTIONAL_KEYS: dict[str, DeclarationKey] = {"retires": _key("REQ-155", "AC-181", 7, "tests/test_alignment_flow.py")}
 
 
 def drawing_hash(block: dict[str, Any]) -> str:
@@ -158,7 +160,7 @@ def check(
         if not isinstance(declarations, dict):
             continue
         for key in declarations:
-            if key not in DECLARATION_KEYS:
+            if key not in DECLARATION_KEYS and not (version >= 7 and key in V7_OPTIONAL_KEYS):
                 findings.append(
                     drawing_finding(
                         "E_DECL_UNKNOWN",
@@ -183,7 +185,7 @@ def validate_new_key(
     """
     findings: list[dict[str, str]] = []
     path = f"/declarations/{key}"
-    if key in DECLARATION_KEYS:
+    if key in DECLARATION_KEYS or key in V7_OPTIONAL_KEYS:
         findings.append(
             drawing_finding("E_DECL_NOT_REGISTERED", path, f"声明键 {key} 已在闭集里，不需要新增")
         )

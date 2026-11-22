@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Iterable, Mapping
 
+from . import alignment
 from .canonical import prd_hash
 from .drawing_codes import drawing_finding
 from .drawing_schema import add, is_dict, is_str, items, strings
@@ -74,12 +75,106 @@ def _unreachable_ac_findings(
                 for ref in strings(
                     (task.get("traces") if is_dict(task.get("traces")) else {}).get("ac_refs"))}
     declared = _declared_source_paths(block)
+    # REQ-155：仅豁免 kind:"align" 任务认领的目标 AC 可达（同图其他 AC 仍严格判）。
+    mine -= alignment.align_claimed_acs(block)
     return [
         {"code": "E_AC_UNREACHABLE", "severity": "block",
          "path": item["path"], "message": item["message"]}
         for item in unreachable_acs(prd_block, root, declared=declared)
         if item["ac_id"] in mine
     ]
+
+
+def previous_prd_block(
+    block: Mapping[str, Any],
+    prd_block: Mapping[str, Any],
+    events: Iterable[Mapping[str, Any]] | None,
+    artifact_dir: str | Path | None,
+) -> dict[str, Any] | None:
+    """定位与 ``block`` 对比的上一版已注册 PRD 并核验其 ID、revision 与注册摘要（注册/收口共用）。"""
+    prd_id, curr_rev = prd_block.get("prd_id"), prd_block.get("revision")
+    if not is_str(prd_id) or not isinstance(curr_rev, int) or isinstance(curr_rev, bool) or curr_rev < 2 or artifact_dir is None:
+        return None
+    ev_list = list(events) if events is not None else []
+    reg_prd: dict[int, str | None] = {}
+    for ev in ev_list:
+        if is_dict(ev) and ev.get("type") == "prd.registered" and is_dict(p := ev.get("payload")) and p.get("prd_id") == prd_id and isinstance(p.get("revision"), int) and not isinstance(p.get("revision"), bool) and p["revision"] < curr_rev:
+            r = int(p["revision"])
+            h = p.get("prd_hash") if is_str(p.get("prd_hash")) and p["prd_hash"] else None
+            reg_prd[r] = h if h is not None else reg_prd.get(r)
+    prev_rev: int | None = None
+    expected_hash: str | None = None
+    did, rev = block.get("drawing_id"), block.get("revision")
+    if is_str(did) and isinstance(rev, int) and not isinstance(rev, bool) and rev >= 2:
+        prior_evs = [
+            (int(p["revision"]), idx, p.get("prd"))
+            for idx, ev in enumerate(ev_list)
+            if is_dict(ev) and ev.get("type") == "drawing.validated" and is_dict(p := ev.get("payload"))
+            and p.get("drawing_id") == did and isinstance(p.get("revision"), int) and not isinstance(p.get("revision"), bool) and p["revision"] < rev
+        ]
+        if prior_evs:
+            _drev, _idx, pin = max(prior_evs, key=lambda x: (x[0], x[1]))
+            if pin is not None:
+                if not (is_dict(pin) and pin.get("id") == prd_id and isinstance(pin.get("rev"), int) and not isinstance(pin.get("rev"), bool) and 1 <= pin["rev"] <= curr_rev):
+                    return None
+                has_hash = "hash" in pin
+                pin_hash = pin.get("hash")
+                if has_hash and not (is_str(pin_hash) and pin_hash.strip()):
+                    return None
+                if pin["rev"] < curr_rev:
+                    prev_rev = int(pin["rev"])
+                    reg_hash = reg_prd.get(prev_rev)
+                    if reg_hash is not None and has_hash and pin_hash != reg_hash:
+                        return None
+                    expected_hash = reg_hash or (pin_hash if has_hash else None)
+    if prev_rev is None:
+        if not reg_prd:
+            return None
+        prev_rev = max(reg_prd)
+        expected_hash = reg_prd[prev_rev]
+    if not expected_hash:
+        return None
+    path = Path(artifact_dir) / f"{prd_id}.rev{prev_rev}.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    machine = data.get("machine") if isinstance(data, dict) else None
+    if not is_dict(machine) or machine.get("prd_id") != prd_id or machine.get("revision") != prev_rev:
+        return None
+    return machine if prd_hash(machine) == expected_hash else None
+
+
+def check_align_tasks(
+    block: dict[str, Any],
+    prd_block: Any,
+    events: Iterable[dict[str, Any]] | None,
+    artifact_dir: str | Path | None,
+    findings: list[dict[str, str]],
+) -> None:
+    """REQ-155：校验 kind:\"align\" 的 declarations.retires[] 与 additive_only 真纯增量。"""
+    ev_list = list(events) if events is not None else None
+    for idx, task in enumerate(block.get("tasks") or ()):
+        if not is_dict(task):
+            continue
+        rpath = f"/tasks/{idx}/declarations/retires"
+        retire_errs = alignment.validate_retires(task, rpath)
+        findings.extend(retire_errs)
+        if retire_errs or task.get("kind") != "align" or not alignment.has_additive_only(task):
+            continue
+        if not is_dict(prd_block):
+            add(findings, "E_ALIGN_RETIRE_REQUIRED", rpath, "缺少当前 PRD 机器块，无法核验 additive_only")
+            continue
+        curr_rev = prd_block.get("revision")
+        if isinstance(curr_rev, int) and not isinstance(curr_rev, bool) and curr_rev >= 2:
+            prev_prd = previous_prd_block(block, prd_block, ev_list, artifact_dir)
+            if prev_prd is None:
+                add(findings, "E_ALIGN_RETIRE_REQUIRED", rpath, "读不到上一版 PRD 注册产物，无法证明 additive_only 纯增量")
+                continue
+            traces = task.get("traces") if is_dict(task.get("traces")) else {}
+            ok, reasons = alignment.is_additive_only(prev_prd, prd_block, strings(traces.get("req_refs")), strings(traces.get("ac_refs")))
+            if not ok:
+                add(findings, "E_ALIGN_RETIRE_REQUIRED", rpath, "伪造 additive_only：" + "；".join(reasons))
 
 
 def check_prd_consistency(
@@ -95,14 +190,16 @@ def check_prd_consistency(
     prd_id = prd.get("id")
     revision = prd.get("rev")
     wanted = prd.get("hash")
+    ev_list = list(events) if events is not None else None
     if is_dict(prd_block):
         _check_prd_document(prd_block, prd_id, revision, wanted, findings)
     if prd_entries is not None:
         _check_prd_registry(list(prd_entries), prd_id, revision, wanted, findings)
-    if events is not None:
-        _check_prd_event(list(events), prd_id, revision, wanted, findings)
+    if ev_list is not None:
+        _check_prd_event(ev_list, prd_id, revision, wanted, findings)
     if artifact_dir is not None:
         _check_prd_artifact(Path(artifact_dir), prd_id, revision, wanted, findings)
+    check_align_tasks(block, prd_block, ev_list, artifact_dir, findings)
 
 
 def _check_prd_document(
