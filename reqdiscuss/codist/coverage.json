@@ -1915,6 +1915,31 @@
       "target": "REQ-151",
       "title": "自评审边界（2026-11-15 补充）",
       "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#01": {
+      "title": "冲击锥钉死输入与 impact@2",
+      "verdict": "prd",
+      "target": "REQ-153"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#02": {
+      "title": "上游切片等价与订阅集来源",
+      "verdict": "prd",
+      "target": "REQ-154"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#03": {
+      "title": "无自锁对齐流与 kind:align",
+      "verdict": "prd",
+      "target": "REQ-155"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#04": {
+      "title": "双锚债务到期与收口门禁",
+      "verdict": "prd",
+      "target": "REQ-156"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#05": {
+      "title": "旧图 amend 显式 legacy_schema 与在建模块 CLI 放行",
+      "verdict": "prd",
+      "target": "REQ-157"
     }
   },
   "schema": "codist/source-coverage@1"

@@ -1,0 +1,4 @@
+CMD: python -m codist.sources check --prd prd/PRD-0001.md
+EXIT_CODE: 0
+--- STDOUT ---
+codist：全部章节都有判定

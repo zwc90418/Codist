@@ -166,10 +166,9 @@ def handover_map(
     result: dict[str, Handover] = {}
     for block in blocks:
         drawing_id = block.get("drawing_id")
-        if source_ok is not None and drawing_id not in source_ok:
-            continue
         for entry in handover_entries(block):
-            if entry.to_drawing in active:
+            self_handover = entry.to_drawing == drawing_id
+            if entry.to_drawing in active and (self_handover or source_ok is None or drawing_id in source_ok):
                 result[entry.module] = entry
     return result
 

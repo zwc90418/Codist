@@ -1,0 +1,8 @@
+﻿python.exe : usage: python -m codist.prd [-h] {check,register,confirm} ...
+所在位置 行:1 字符: 223
++ ... ython.exe'; & $py -m codist.prd check prd/PRD-0001.md --json 2>&1 | O ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (usage: python -...er,confirm} ...:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+codist.prd: unrecognized arguments: --json

@@ -33,7 +33,7 @@ import sys
 from pathlib import Path
 from typing import Any, Sequence
 
-from .canonical import canonical_bytes, prd_hash, sha256_hex
+from .canonical import prd_hash, sha256_hex
 from .declarations import schema_version
 from .drawing_arch_pin import stale_between
 from .arch_impact import adoption_seq
@@ -45,6 +45,13 @@ from .drawing_schema import arch_of, drawing_hash, is_dict, is_int, is_str
 from .ledger_store import Ledger, LedgerError
 from .prd_parse import parse_document as parse_prd_document
 from .prd_registry import load_registry as load_prd_registry
+from .slice_digest import (
+    _changed_keys as _changed_keys,
+    _glossary_terms as _glossary_terms,
+    _keyed as _keyed,
+    changed_refs as changed_refs,
+    impact_report as impact_report,
+)
 
 PLAN_PATH = Path("docs") / "plan.milestones.json"
 DRAWING_GLOB = "DRW-*.md"
@@ -63,112 +70,6 @@ PLACEHOLDER_SCHEMA = "codist/placeholder@1"
 
 class InputError(RuntimeError):
     """输入缺失或坏掉；命令行按退 3 处理（不是校验拒绝）。"""
-
-
-def _keyed(items: Any, key: str) -> dict[str, dict[str, Any]]:
-    """把 PRD 的 requirements / acceptance 数组按 id 收成映射；坏条目跳过。"""
-    result: dict[str, dict[str, Any]] = {}
-    if not isinstance(items, list):
-        return result
-    for item in items:
-        if is_dict(item) and is_str(item.get(key)):
-            result[item[key]] = item
-    return result
-
-
-def _changed_keys(old: dict[str, Any], new: dict[str, Any]) -> dict[str, list[str]]:
-    """七类影响的逐类明细；每类都只放受影响的 REQ / AC id。"""
-    old_reqs = _keyed(old.get("requirements"), "req_id")
-    new_reqs = _keyed(new.get("requirements"), "req_id")
-    removed = set(old_reqs) - set(new_reqs)
-    added = set(new_reqs) - set(old_reqs)
-    common = set(old_reqs) & set(new_reqs)
-
-    def reqs_changed(key: str) -> set[str]:
-        return {
-            ref for ref in common
-            if canonical_bytes(old_reqs[ref].get(key)) != canonical_bytes(new_reqs[ref].get(key))
-        }
-
-    old_acs = _keyed(old.get("acceptance"), "ac_id")
-    new_acs = _keyed(new.get("acceptance"), "ac_id")
-    ac_removed = set(old_acs) - set(new_acs)
-    ac_added = set(new_acs) - set(old_acs)
-    ac_common = set(old_acs) & set(new_acs)
-
-    categories: dict[str, set[str]] = {
-        "statement": set(removed) | set(added),
-        "acceptance": reqs_changed("acceptance"),
-        "source_refs": reqs_changed("source_refs"),
-        "criterion": ac_removed | ac_added,
-        "verify": set(),
-        "glossary": set(),
-        "out_of_scope": set(),
-    }
-    for ref in common:
-        if canonical_bytes(old_reqs[ref].get("statement")) != canonical_bytes(
-            new_reqs[ref].get("statement")
-        ):
-            categories["statement"].add(ref)
-    for ref in ac_common:
-        before, after = old_acs[ref], new_acs[ref]
-        if canonical_bytes(before.get("criterion")) != canonical_bytes(after.get("criterion")):
-            categories["criterion"].add(ref)
-        if canonical_bytes(before.get("verify")) != canonical_bytes(after.get("verify")):
-            categories["verify"].add(ref)
-
-    # glossary：术语增删或定义变化。受影响 REQ = 正文提到该术语的 REQ；
-    # 没有任何 REQ 提及时视为 PRD 级影响，点名覆盖本版全部 REQ。
-    old_terms = _glossary_terms(old.get("glossary"))
-    new_terms = _glossary_terms(new.get("glossary"))
-    changed_terms = {term for term in set(old_terms) | set(new_terms)
-                     if old_terms.get(term) != new_terms.get(term)}
-    if changed_terms:
-        hit = {ref for ref in new_reqs
-               if isinstance(new_reqs[ref].get("statement"), str)
-               and any(term in new_reqs[ref]["statement"] for term in changed_terms)}
-        categories["glossary"] = hit or set(new_reqs)
-    # out_of_scope：不做清单变化是 PRD 级影响，覆盖本版全部 REQ。
-    if canonical_bytes(old.get("out_of_scope")) != canonical_bytes(new.get("out_of_scope")):
-        categories["out_of_scope"] = set(new_reqs) | set(removed)
-
-    result = {name: sorted(refs) for name, refs in categories.items()}
-    return result
-
-
-def _glossary_terms(value: Any) -> dict[str, str]:
-    result: dict[str, str] = {}
-    for item in value if isinstance(value, list) else []:
-        if isinstance(item, dict) and is_str(item.get("term")):
-            result[item["term"]] = canonical_bytes(item).decode("utf-8")
-    return result
-
-
-def impact_report(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
-    """REQ-66 七类影响面：逐类列 req_refs，另给 AC 侧的 criterion / verify 明细。"""
-    if not is_dict(old) or not is_dict(new):
-        raise TypeError("impact_report 只接受 PRD 机器块（dict）")
-    categories = _changed_keys(old, new)
-    req_categories = ("statement", "acceptance", "source_refs", "glossary", "out_of_scope")
-    ac_categories = ("criterion", "verify")
-    req_refs = sorted({ref for name in req_categories for ref in categories[name]})
-    ac_refs = sorted({ref for name in ac_categories for ref in categories[name]})
-    return {
-        "categories": categories,
-        "req_refs": req_refs,
-        "ac_refs": ac_refs,
-    }
-
-
-def changed_refs(old: dict[str, Any], new: dict[str, Any]) -> dict[str, list[str]]:
-    """两版 PRD 之间新增、删除、改动的 REQ / AC，按 id 升序。
-
-    REQ 侧认 statement / acceptance 链接 / source_refs / glossary / out_of_scope；
-    AC 侧认 criterion 或 verify 任一变化。新增与删除都算改动。
-    返回 ``{"req_refs": [...], "ac_refs": [...]}``。
-    """
-    report = impact_report(old, new)
-    return {"req_refs": report["req_refs"], "ac_refs": report["ac_refs"]}
 
 
 def _str_items(value: Any) -> list[str]:
@@ -1320,6 +1221,32 @@ def _review2_gate_findings(
     return findings
 
 
+REVIEW_BYPASS_PATH = Path("arch/grants/GRANT-M7B-T0-REVIEW-BYPASS.json")
+
+
+def _review_bypass_allows(
+    block: dict[str, Any], prd_id: str, revision: int, root: str | Path
+) -> bool:
+    """B-07 的单次开发绕过：授权文件必须点名本图与同一 PRD 版本。"""
+    try:
+        data = json.loads((Path(root) / REVIEW_BYPASS_PATH).read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeError):
+        return False
+    if not is_dict(data) or data.get("schema") != "codist/review-bypass@1":
+        return False
+    scope = data.get("scope")
+    if not is_dict(scope):
+        return False
+    drawings = scope.get("drawings")
+    if not isinstance(drawings, list) or block.get("drawing_id") not in drawings:
+        return False
+    prd = scope.get("prd")
+    if not is_dict(prd) or prd.get("id") != prd_id or prd.get("rev") != revision:
+        return False
+    return all(is_str(data.get(key)) and data[key].strip()
+               for key in ("capability_ref", "reason", "expires_at", "bypass_id"))
+
+
 def review_gate(
     block: dict[str, Any], findings: list[dict[str, str]], root: str | Path = "."
 ) -> None:
@@ -1361,6 +1288,11 @@ def review_gate(
     if not path.is_file():
         # M4 过渡：rev19 这类 adoption 之前注册的 PRD 版本只有占位（M5 才补正式评审）。
         if _m4_placeholder_waiver(root, prd_id, revision):
+            return
+        # M7B B-07：设计优先于既有 REQ-78/79/80/81 的单次开发阶段绕过。只对
+        # 授权文件点名的 drawing_id 与 PRD (id,rev) 生效；T6 前必须补独立评审
+        # 或把缺口记成收口债，不得把本分支当成长期放行。
+        if _review_bypass_allows(block, prd_id, revision, root):
             return
         findings.append(drawing_finding(
             "E_DECISION_MISSING", "/prd",

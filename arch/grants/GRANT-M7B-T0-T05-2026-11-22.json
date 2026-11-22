@@ -1,0 +1,14 @@
+{
+  "schema": "codist/impact-grant@1",
+  "grant_id": "GRANT-M7B-T0-T05-2026-11-22",
+  "task": "T05",
+  "scope": {
+    "drawings": ["DRW-0022"],
+    "milestones": ["M7B"]
+  },
+  "owner": "operator",
+  "capability_ref": "operator@2026-11-22T00:55+08:00:M7B-T0-impact-gate",
+  "at": "2026-11-22T00:55:00+08:00",
+  "expires_at": "2026-12-31T23:59:59+08:00",
+  "reason": "M7B T0 受 impact@1 minor 的 affected.modules 与 DRW-0022 实现模块相交；impact@2/alignment 尚未由 T3/T4 交付，按开发期授权放行 T05 派工，不删真实 affected。"
+}

@@ -567,4 +567,18 @@ hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四
 |---|---|---|---|
 | `E_ARCH_RATCHET_OVERDUE` | 9.6 历史收据 | 旧收据记录规模例外到期。复核当前规模时以审批行数上限为准 | C4 |
 
+## 9.7 冲击锥与 impact@2（M7B T3 / REQ-153）
+
+`codist/impact@2` 与 `codist.impact_cone` 的冲击锥终态码由 `impact_cone` / `impact_points` 发出，
+并透传到四个影响面阻塞点；T0 起已登记进 8.x `drawing_codes.DRAWING_CODES` 闭集：
+
+- `E_IMPACT_CONE_MISMATCH`：`cone.sha256` 与按排序后的 `cone.inputs[]` 重算值不符，或清单中某项
+  `(kind, id, rev, hash)` 在已验证账本中无对应注册事件/快照缺失篡改；请用 `python -m codist.impact_cone record`
+  重算并重写 `codist/impact@2` 记录。
+- `E_IMPACT_CONE_UNANSWERED`：`three_defenses.contract_break` 未逐项覆盖 `cone.second_order`（图纸/任务/模块/ADR），
+  或 `scope_drift` / `silent_degrade` 为空，或引用的证据路径不存在/越界；补齐逐项结论与真实存在的仓库相对证据路径后复核。
+- `E_ALIGNMENT_REQUIRED`：`kind:align` 的修订/新图未认领被改 REQ，或 `retires[]` 缺失/不可解析；补认领与四谓词后再注册。
+- `E_ALIGN_RETIRE_REQUIRED`：`additive_only` 之外改/删既有条款却未写 `retires[]` 去向；补齐谓词证据后复核。
+
+
 

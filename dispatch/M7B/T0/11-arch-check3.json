@@ -1,0 +1,70 @@
+﻿{
+  "findings": [],
+  "warnings": [
+    {
+      "code": "W_ARCH_PLANNED_MATERIALIZED",
+      "severity": "warn",
+      "path": "/modules",
+      "message": "src/codist/debt_due.py �����̵� ARCH �Ա� planned��ʩ���ڸ澯��ת��ǰ��ֹ arch register ���տڣ�",
+      "fix": "�ѵǼ� planned ���� target_state ��Դ���ļ�����ʩ�������̣��� arch check CLI �澯���У�ת��Ϊ existing ǰ��ֹ arch register ���տ�"
+    },
+    {
+      "code": "W_ARCH_PLANNED_MATERIALIZED",
+      "severity": "warn",
+      "path": "/modules",
+      "message": "src/codist/impact_cone.py �����̵� ARCH �Ա� planned��ʩ���ڸ澯��ת��ǰ��ֹ arch register ���տڣ�",
+      "fix": "�ѵǼ� planned ���� target_state ��Դ���ļ�����ʩ�������̣��� arch check CLI �澯���У�ת��Ϊ existing ǰ��ֹ arch register ���տ�"
+    },
+    {
+      "code": "W_ARCH_PLANNED_MATERIALIZED",
+      "severity": "warn",
+      "path": "/modules",
+      "message": "src/codist/impact_cone_inputs.py �����̵� ARCH �Ա� planned��ʩ���ڸ澯��ת��ǰ��ֹ arch register ���տڣ�",
+      "fix": "�ѵǼ� planned ���� target_state ��Դ���ļ�����ʩ�������̣��� arch check CLI �澯���У�ת��Ϊ existing ǰ��ֹ arch register ���տ�"
+    },
+    {
+      "code": "W_ARCH_PLANNED_MATERIALIZED",
+      "severity": "warn",
+      "path": "/modules",
+      "message": "src/codist/impact_points.py �����̵� ARCH �Ա� planned��ʩ���ڸ澯��ת��ǰ��ֹ arch register ���տڣ�",
+      "fix": "�ѵǼ� planned ���� target_state ��Դ���ļ�����ʩ�������̣��� arch check CLI �澯���У�ת��Ϊ existing ǰ��ֹ arch register ���տ�"
+    },
+    {
+      "code": "W_ARCH_PLANNED_MATERIALIZED",
+      "severity": "warn",
+      "path": "/modules",
+      "message": "src/codist/slice_digest.py �����̵� ARCH �Ա� planned��ʩ���ڸ澯��ת��ǰ��ֹ arch register ���տڣ�",
+      "fix": "�ѵǼ� planned ���� target_state ��Դ���ļ�����ʩ�������̣��� arch check CLI �澯���У�ת��Ϊ existing ǰ��ֹ arch register ���տ�"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/arch_register.py",
+      "message": "src/codist/arch_register.py �� 476 ���� 489���������� 493������������������������"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/closure.py",
+      "message": "src/codist/closure.py �� 1211 ���� 1324���������� 1440������������������������"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/doctor.py",
+      "message": "src/codist/doctor.py �� 1029 ���� 1041���������� 1120������������������������"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/drawing_arch_pin.py",
+      "message": "src/codist/drawing_arch_pin.py �� 715 ���� 716���������� 727������������������������"
+    },
+    {
+      "code": "W_ARCH_BUDGET_UNCALIBRATED",
+      "severity": "warn",
+      "path": "/drivers/7/calibrated",
+      "message": "Ԥ����δУ׼"
+    }
+  ]
+}

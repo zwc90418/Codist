@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "b49434cf43ccd0b8ae84bc6c4aa540e1c01b602c86b9f1d13853df9a922dcb75",
+    "id": "MILESTONES",
+    "kind": "milestones",
+    "rev": 25
+  },
+  "at": "2026-11-22T09:40:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：里程碑计划 MILESTONES rev25 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/MILESTONES.rev25.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "M7B 计划确认随 T0 注册；计划评审与 T0 复审同轮清偿。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M7B"
+}

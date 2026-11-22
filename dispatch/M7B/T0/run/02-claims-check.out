@@ -1,0 +1,3 @@
+CMD: python -m codist.claims check --prd prd/PRD-0001.md --strict
+EXIT_CODE: 0
+--- STDOUT ---

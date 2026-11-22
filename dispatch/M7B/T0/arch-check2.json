@@ -1,0 +1,12 @@
+﻿{
+  "findings": [
+    {
+      "code": "E_ARCH_PRD_MISMATCH",
+      "severity": "block",
+      "path": "/prd/rev",
+      "message": "prd/REGISTRY.json û�� PRD-0001 rev35 �ĵǼ�",
+      "fix": "PRD ����/���յ� prd_hash ������� ARCH.prd.hash �� prd/REGISTRY.json �ĵǼǣ��� prd register ��ס�汾�� arch register/check"
+    }
+  ],
+  "warnings": []
+}

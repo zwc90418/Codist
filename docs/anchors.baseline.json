@@ -840,6 +840,270 @@
       "target": "REQ-105",
       "verdict": "prd"
     },
+    "codist/2026-11-08-ac-contract#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-ac-contract#02": {
+      "target": "REQ-115",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#03": {
+      "target": "REQ-116",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#04": {
+      "target": "REQ-114",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#05": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-ac-contract#06": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-audit-gaps#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-audit-gaps#02": {
+      "target": "REQ-108",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#03": {
+      "target": "REQ-109",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#04": {
+      "target": "REQ-110",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#05": {
+      "target": "REQ-111",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#06": {
+      "target": "REQ-112",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#07": {
+      "target": "REQ-113",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#08": {
+      "target": "REQ-114",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#09": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#02": {
+      "target": "REQ-115",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#03": {
+      "target": "REQ-117",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#04": {
+      "target": "REQ-118",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#05": {
+      "target": "REQ-119",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#06": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#07": {
+      "target": "REQ-120",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#08": {
+      "target": "REQ-121",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#09": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#10": {
+      "target": "REQ-120",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#11": {
+      "target": "REQ-122",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#12": {
+      "target": "REQ-123",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m5c-drawing-contract#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-11-m5c-drawing-contract#02": {
+      "target": "REQ-124",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m5c-drawing-contract#03": {
+      "target": "REQ-125",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m5c-drawing-contract#04": {
+      "target": "REQ-126",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-11-m6-review#02": {
+      "target": "REQ-127",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#03": {
+      "target": "REQ-128",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#04": {
+      "target": "REQ-129",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#05": {
+      "target": "REQ-130",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#06": {
+      "target": "REQ-131",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#07": {
+      "target": "REQ-132",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#08": {
+      "target": "REQ-133",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#09": {
+      "target": "REQ-134",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#10": {
+      "target": "REQ-135",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#11": {
+      "target": "REQ-136",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#12": {
+      "target": "REQ-137",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#13": {
+      "target": "REQ-19",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#14": {
+      "target": "REQ-138",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#15": {
+      "target": "REQ-139",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-15-m7-worker#02": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-15-m7-worker#03": {
+      "target": "REQ-140",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#04": {
+      "target": "REQ-141",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#05": {
+      "target": "REQ-142",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#06": {
+      "target": "REQ-143",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#07": {
+      "target": "REQ-144",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#08": {
+      "target": "REQ-145",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#09": {
+      "target": "REQ-146",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#10": {
+      "target": "REQ-147",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#11": {
+      "target": "REQ-148",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#12": {
+      "target": "REQ-149",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#13": {
+      "target": "REQ-152",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#14": {
+      "target": "REQ-150",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#15": {
+      "target": "REQ-151",
+      "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#01": {
+      "target": "REQ-153",
+      "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#02": {
+      "target": "REQ-154",
+      "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#03": {
+      "target": "REQ-155",
+      "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#04": {
+      "target": "REQ-156",
+      "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#05": {
+      "target": "REQ-157",
+      "verdict": "prd"
+    },
     "codist/DRAWING.draft#01": {
       "target": "REQ-21",
       "verdict": "prd"

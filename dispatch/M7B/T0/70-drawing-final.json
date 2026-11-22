@@ -1,0 +1,8 @@
+﻿[
+  {
+    "code": "E_DECISION_MISSING",
+    "severity": "block",
+    "path": "/prd",
+    "message": "REQ-78/79/80/81��PRD-0001 rev36 ��û���κ���ע��ͼ��������û�ж��������¼ reviews/PRD-0001.rev36.review.json��ȱ��¼����ע�ᡣfix����ѡһ������ �� @2 ���� reviews/PRD-0001.rev36.review.json��coverage.req_refs / coverage.ac_refs ���� PRD-0001 rev36 ��ȫ�� REQ/AC��conclusion Ϊ pass �� pass-with-notes��input.artifact �� prd/PRD-0001.md �ĵ�ǰ�ֽڣ�sha256 + bytes_len������ �� legacy ��¼ reviews/PRD-0001.rev36.review.json������ artifact{kind,id,rev,hash}���Һ� atomicity / architecture / architecture_novice / capabilities / blind_extraction �Σ�reviewer.read_prd / read_first_extraction Ϊ false"
+  }
+]

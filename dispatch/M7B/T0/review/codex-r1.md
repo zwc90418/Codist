@@ -1,0 +1,22 @@
+**结论：阻断，T0 r1 不能进入督导注册。`P0=0 P1=7 P2=5 P3=0`。** 当前预检针对的是已登记的 PRD34/ARCH25；按回执顺序登记到 PRD35/ARCH26 后，`DRW-0022` 会遇到当前预检没有暴露的影响面阻塞。另有施工写权和终验判据缺口，不能靠签字消除。
+
+**P0 — 0**
+- 未发现本轮可归责的禁区写入或 Git 提交。`git status --short` 中生产代码、测试、账本、三个登记表、正式计划、评审目录和 ratchet 均无差异，暂存区为空。`docs/TODO.md:1101` 确有写集外差异，但其修改时间早于 T0 合同，且 `dispatch/M7B/T0/prompt.md:19` 已要求读取该段；不能把派工前已有的修改算在 worker 名下。账本仍止于 `ledger/current.jsonl:296`。
+
+**P1 — 7**
+1. **登记新图会触发 `E_IMPACT_HOLD`。** `arch/impacts/PRD-0001.rev35__ARCH-0001.rev26.json:27` 的 `affected.modules` 与新图声明相交 **14 个模块**，包括六个新增模块。`src/codist/drawing_arch_pin.py:506` 查的是账本当前对；升到 35/26 后，`src/codist/arch_impact.py:1399` 会拒绝该交集。双边升版通道只放行里程碑确认，现有授权 `arch/grants/GRANT-M5C-M6-2026-11-12.json:5` 不覆盖本图。**最小修法：**回执改为阻断；由督导在注册前取得并核验明确覆盖 `DRW-0022` 注册及所需派工的合法解除依据。不得删减真实影响集合，也不能依赖尚未施工的 T4 放行规则。
+2. **T1–T5 的交付清单不是机器写权。** `drawings/DRW-0022.md:50` 明说不声明四个跨图模块，只把修改列入 `deliverables`；T01 却必须改 `arch_register`，见 `drawings/DRW-0022.md:1066`。同图内也有冲突：`drawing_codes` 移交给 T04，但 T01 先要改它，见 `drawings/DRW-0022.md:912`。`src/codist/ownership.py:3` 的属主规则不从交付物授予写权。设计要求同步的码表、能力基线、`tests/test_code_capability_trace.py` 也没有按任务落成可写路径。**最小修法：**逐任务核对“必须改的路径 → 实际属主”，补合法移交或把修改交回真实属主；不能再以“图纸未报重复属主”作为写权证据。
+3. **T3 的 `@1→@2` 交接有任务描述，无有效文件写权。** `drawings/DRW-0022.md:1512` 列了正确的既有 impact 文件，但 `drawings/DRW-0022.md:1544` 的 T03 声明没有该文件的修改授权；`src/codist/ownership.py:657` 不读取 `deliverables` 来派生文件属主。实际仓库检查步骤 `drawings/DRW-0022.md:1438` 也只跑全局 `check`，不是设计指定的 `--pair`。**最小修法：**只为该既有文件补可通过属主门的修改声明，并把指定 35/26 对的 `check --pair` 写成独立收据命令；T0 仍保持 `@1`，不补造 `cone`。
+4. **T6 没有可交付的 ARCH27 草稿。** `drawings/DRW-0022.md:899` 全图禁止写 ARCH 正文、版本稿和 ratchet 基线；`drawings/DRW-0022.md:2167` 只交一份描述转正的收据。按这张图执行，督导拿不到可供评审的六模块转正草稿。**最小修法：**为 T06 指定允许写的独立 ARCH27 候选稿和基线收紧对照产物，要求六个真实 `file:line`；正式快照、登记表、账本仍由督导和官方 CLI 写。
+5. **T6 的“12 道终验”不能由现有步骤证明。** `drawings/DRW-0022.md:1954` 起只有 11 个 `run`，其中 8 个是定向测试；`drawings/DRW-0022.md:2090` 用一条 `impact_cone check` 断言全仓 12 道均过。它不能证明全量回归、strict claims、closure、portability 或 ledger 等门。教学债本身在 `drawings/DRW-0022.md:2160` 可追踪，不是缺项。**最小修法：**按 `docs/M7B-IMPACT-ALIGNMENT-DESIGN.md:249` 逐道绑定命令和退出码；第 7、11 道各保留两条命令。这里只改未来 T6 判据，不在 T0 运行全量套件。
+6. **负例绑定了已知不是真实结果的拒绝码。** `drawings/DRW-0022.md:567` 要验证历史任务被篡改时的 `E_LEGACY_TASK_MODIFIED`，机器字段 `drawings/DRW-0022.md:575` 却填 `E_SCHEMA_UNSUPPORTED`。`src/codist/drawing_codes.py:523` 明确要求绑定负例真实返回的码；“已经登记”只证明拼写合法。**最小修法：**逐条移除代绑：既有码绑定真正触发它的独立负例；未来新码保留在对应 AC，登记后再以可复核方式绑定，不能把两种拒绝当作同一证据。
+7. **REQ-155 把四选一的谓词集合写成了四项必填。** `prd/PRD-0001.md:1922` 写的是“`declarations.retires` 必填四谓词”；唯一讨论源 `reqdiscuss/codist/2026-11-21-m7b-impact-alignment.md:27` 要求的是“非空数组，每项只能取四种之一”。按 PRD 字面实施会拒绝只退役一个符号的合法任务。**最小修法：**把机器规范句改成“非空，每项为四种允许谓词之一，收口时所列项全部成立”，再重算受影响的下游 pin 和干跑哈希。
+
+**P2 — 5**
+1. **注册交接命令错误。** `dispatch/M7B/T0/draft-report.md:45` 要求执行 `codist.drawing register`，实际入口 `src/codist/drawing.py:1239` 是 `python -m codist.drawing check drawings/DRW-0022.md --stage full`。计划确认也有独立评审记录门，见 `src/codist/milestones.py:589`。**最小修法：**改正命令，列明各制品注册前的评审记录和确认步骤；这些是督导步骤，不是让 worker 造记录。
+2. **回执把未留证的检查写成通过。** `dispatch/M7B/T0/draft-report.md:49` 称 `impact@1` 校验和干跑均已干净通过；七份 `.out` 的命令及退出码确与表格一致，依次为 **0、0、2、2、2、2、2**，但其中没有目标对的 impact 校验输出。`dispatch/M7B/T0/run/07-drawing-check.out:2` 也是 2，不是注册成功。**最小修法：**将“原始命令实测”“静态核对”“待督导验证”分开；无独立输出的结论不能写成实测通过，回执状态改 `blocked`。
+3. **历史基线变化记少了。** `dispatch/M7B/T0/draft-report.md:14` 只列 5 条新增基线锚点；相对 HEAD 实为 **新增 66、删除 0**，其中 61 条历史锚点从 `docs/anchors.baseline.json:843` 起，5 条 M7B 锚点从 `docs/anchors.baseline.json:1087` 起。回执第 46 行又称补齐 39 条 M7 worker 记录，该组实际仅 **32** 条，见 `reqdiscuss/codist/claims.json:8200`。**最小修法：**按实数区分本轮新增、历史回填和派工前已有差异，注明回填依据；不要删除旧锚点来对齐报告。
+4. **impact 理由与 ARCH 正文不一致。** `arch/impacts/PRD-0001.rev35__ARCH-0001.rev26.json:112` 称“组件……无删改”，实际 `arch/ARCH-0001.md:942`、`arch/ARCH-0001.md:964` 修改了 `spec-arch` 和 `gates` 的 `req_refs`。**最小修法：**写成“组件 ID 无增删，两个组件的需求认领有修改”；保留工具定义的 diff、`@1` schema 和现有证据哈希。
+5. **证据头写入本机用户目录。** `dispatch/M7B/T0/run/01-sources-check.out:1` 至第七份输出的 `CMD` 都含用户目录下的解释器绝对路径，违反 `AGENTS.md:100`。**最小修法：**重新采集时用稳定解释器占位符记录命令头，保留真实参数、stdout、stderr 和退出码，不手改原始输出冒充重跑。
+
+**已核对无异议：**REQ-153…157、AC-179…183 连续且未撞旧 ID；五条 AC 均为 `cases`，明确交付后生效；REQ-66/126/129 修改了机器规范句。六个 ARCH 模块的名称、层、归属、`planned` 和 `target_state` 对齐，ADR-018 有推翻条件，rev25 marker 原样保留。计划草稿为 `M7 → M7B → M8`、目标及派生数均为 12；图纸十个测试侧路径齐全，未使用 `--no-strict`。本次只读核验，未运行全量测试，未修改文件或 Git。

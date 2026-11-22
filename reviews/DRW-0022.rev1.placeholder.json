@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "6b70a5e81ad4de5ff9b38e12dda95587b8ae3d9b729aa6346f3eb00131444354",
+    "id": "DRW-0022",
+    "kind": "drawing",
+    "rev": 1
+  },
+  "at": "2026-11-22T10:18:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：图纸 DRW-0022 rev1 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0022.rev1.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "DRW-0022 rev1 随 T0 注册；astra 独立复审与真干跑待 T0 复审轮完成。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M7B"
+}

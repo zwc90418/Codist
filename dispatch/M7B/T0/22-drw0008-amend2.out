@@ -1,0 +1,47 @@
+﻿python.exe : Traceback (most recent call last):
+所在位置 行:1 字符: 152
++ ... PATH='src'; & 'C:\Users\cui\AppData\Local\Programs\Python\Python312\p ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "F:\codist\src\codist\drawing_codes.py", line 703, in spec
+    return DRAWING_CODES[code]
+           ~~~~~~~~~~~~~^^^^^^
+KeyError: 'E_IMPACT_CONE_MISMATCH'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "F:\codist\src\codist\drawing.py", line 1473, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "F:\codist\src\codist\drawing.py", line 1422, in main
+    findings = amend_file(
+               ^^^^^^^^^^^
+  File "F:\codist\src\codist\drawing.py", line 806, in amend_file
+    findings, record = amend_findings(
+                       ^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\drawing.py", line 779, in amend_findings
+    findings.extend(_full_findings(block, root, events, strict=strict, today=today))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\drawing.py", line 680, in _full_findings
+    findings = validate_machine(
+               ^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\drawing.py", line 203, in validate_machine
+    run_checks(
+  File "F:\codist\src\codist\drawing_checks.py", line 168, in run_checks
+    check_impact_gate(
+  File "F:\codist\src\codist\drawing_arch_pin.py", line 533, in check_impact_gate
+    add(
+  File "F:\codist\src\codist\drawing_schema.py", line 146, in add
+    findings.append(drawing_finding(code, path, message))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\drawing_codes.py", line 710, in drawing_finding
+    code_spec = spec(code)
+                ^^^^^^^^^^
+  File "F:\codist\src\codist\drawing_codes.py", line 705, in spec
+    raise KeyError(f"δ�Ǽǵ�ͼֽУ���룺{code}") from exc
+KeyError: 'δ�Ǽǵ�ͼֽУ���룺E_IMPACT_CONE_MISMATCH'

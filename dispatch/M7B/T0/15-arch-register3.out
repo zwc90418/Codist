@@ -1,0 +1,43 @@
+﻿{
+  "ok": false,
+  "findings": [
+    {
+      "code": "E_PLACEHOLDER_SHAPE",
+      "severity": "block",
+      "path": "/artifact/hash",
+      "message": "ռλָ�� hash='631fe301a787b31ea3fcd99aa500046647e8cc1553806c1fe303278921ea270f'������ע���� '63306bb512c99b58ebdeceec16cc4b734134182cf26d60c51c637e3267244893'"
+    }
+  ],
+  "warnings": [
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/arch_register.py",
+      "message": "src/codist/arch_register.py �� 476 ���� 489���������� 493������������������������"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/closure.py",
+      "message": "src/codist/closure.py �� 1211 ���� 1324���������� 1440������������������������"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/doctor.py",
+      "message": "src/codist/doctor.py �� 1029 ���� 1041���������� 1120������������������������"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/drawing_arch_pin.py",
+      "message": "src/codist/drawing_arch_pin.py �� 715 ���� 716���������� 727������������������������"
+    },
+    {
+      "code": "W_ARCH_BUDGET_UNCALIBRATED",
+      "severity": "warn",
+      "path": "/drivers/7/calibrated",
+      "message": "Ԥ����δУ׼"
+    }
+  ]
+}

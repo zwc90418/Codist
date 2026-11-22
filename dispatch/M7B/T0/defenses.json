@@ -1,0 +1,293 @@
+{
+  "contract_break": [
+    {
+      "evidence": "drawings/DRW-0001.md",
+      "kind": "drawing",
+      "rationale": "已收口或只读历史图纸 DRW-0001 通过 wiring/ref 间接关联一阶模块；REQ-66/126/129 修订对既有已注册图纸保持向后兼容，不追溯破坏历史图纸。",
+      "target": "DRW-0001",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0002.md",
+      "kind": "drawing",
+      "rationale": "已收口或只读历史图纸 DRW-0002 通过 wiring/ref 间接关联一阶模块；REQ-66/126/129 修订对既有已注册图纸保持向后兼容，不追溯破坏历史图纸。",
+      "target": "DRW-0002",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0003.md",
+      "kind": "drawing",
+      "rationale": "已收口或只读历史图纸 DRW-0003 通过 wiring/ref 间接关联一阶模块；REQ-66/126/129 修订对既有已注册图纸保持向后兼容，不追溯破坏历史图纸。",
+      "target": "DRW-0003",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0004.md",
+      "kind": "drawing",
+      "rationale": "已收口或只读历史图纸 DRW-0004 通过 wiring/ref 间接关联一阶模块；REQ-66/126/129 修订对既有已注册图纸保持向后兼容，不追溯破坏历史图纸。",
+      "target": "DRW-0004",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0005.md",
+      "kind": "drawing",
+      "rationale": "已收口或只读历史图纸 DRW-0005 通过 wiring/ref 间接关联一阶模块；REQ-66/126/129 修订对既有已注册图纸保持向后兼容，不追溯破坏历史图纸。",
+      "target": "DRW-0005",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0010.md",
+      "kind": "drawing",
+      "rationale": "已收口或只读历史图纸 DRW-0010 通过 wiring/ref 间接关联一阶模块；REQ-66/126/129 修订对既有已注册图纸保持向后兼容，不追溯破坏历史图纸。",
+      "target": "DRW-0010",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0011.md",
+      "kind": "drawing",
+      "rationale": "已收口或只读历史图纸 DRW-0011 通过 wiring/ref 间接关联一阶模块；REQ-66/126/129 修订对既有已注册图纸保持向后兼容，不追溯破坏历史图纸。",
+      "target": "DRW-0011",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0012.md",
+      "kind": "drawing",
+      "rationale": "已收口或只读历史图纸 DRW-0012 通过 wiring/ref 间接关联一阶模块；REQ-66/126/129 修订对既有已注册图纸保持向后兼容，不追溯破坏历史图纸。",
+      "target": "DRW-0012",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0014.md",
+      "kind": "drawing",
+      "rationale": "已收口或只读历史图纸 DRW-0014 通过 wiring/ref 间接关联一阶模块；REQ-66/126/129 修订对既有已注册图纸保持向后兼容，不追溯破坏历史图纸。",
+      "target": "DRW-0014",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0015.md",
+      "kind": "drawing",
+      "rationale": "已收口或只读历史图纸 DRW-0015 通过 wiring/ref 间接关联一阶模块；REQ-66/126/129 修订对既有已注册图纸保持向后兼容，不追溯破坏历史图纸。",
+      "target": "DRW-0015",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0017.md",
+      "kind": "drawing",
+      "rationale": "已收口或只读历史图纸 DRW-0017 通过 wiring/ref 间接关联一阶模块；REQ-66/126/129 修订对既有已注册图纸保持向后兼容，不追溯破坏历史图纸。",
+      "target": "DRW-0017",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0021.md",
+      "kind": "drawing",
+      "rationale": "已收口或只读历史图纸 DRW-0021 通过 wiring/ref 间接关联一阶模块；REQ-66/126/129 修订对既有已注册图纸保持向后兼容，不追溯破坏历史图纸。",
+      "target": "DRW-0021",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0001.md",
+      "kind": "task",
+      "rationale": "任务 DRW-0001/T03 为已完工历史任务，消费既有稳定接口；REQ-66/126/129 在 M7B T1–T2 保持旧调用面兼容，不破坏历史验收契约。",
+      "target": "DRW-0001/T03",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0015.md",
+      "kind": "task",
+      "rationale": "任务 DRW-0015/T08 为已完工历史任务，消费既有稳定接口；REQ-66/126/129 在 M7B T1–T2 保持旧调用面兼容，不破坏历史验收契约。",
+      "target": "DRW-0015/T08",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0021.md",
+      "kind": "task",
+      "rationale": "任务 DRW-0021/T06 为已完工历史任务，消费既有稳定接口；REQ-66/126/129 在 M7B T1–T2 保持旧调用面兼容，不破坏历史验收契约。",
+      "target": "DRW-0021/T06",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/activation.py",
+      "kind": "module",
+      "rationale": "模块 activation 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "activation",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/arch_cas.py",
+      "kind": "module",
+      "rationale": "模块 arch_cas 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "arch_cas",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/arch_cli.py",
+      "kind": "module",
+      "rationale": "模块 arch_cli 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "arch_cli",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/closure.py",
+      "kind": "module",
+      "rationale": "模块 closure 与一阶变更模块（declarations/prd_revision/review_checks）存在直接调用或同组件耦合，已在 DRW-0022 T01–T04 对齐范围中显式承接并保持旧契约兼容。",
+      "target": "closure",
+      "verdict": "align_required"
+    },
+    {
+      "evidence": "src/codist/dispatch.py",
+      "kind": "module",
+      "rationale": "模块 dispatch 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "dispatch",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/drawing.py",
+      "kind": "module",
+      "rationale": "模块 drawing 与一阶变更模块（declarations/prd_revision/review_checks）存在直接调用或同组件耦合，已在 DRW-0022 T01–T04 对齐范围中显式承接并保持旧契约兼容。",
+      "target": "drawing",
+      "verdict": "align_required"
+    },
+    {
+      "evidence": "src/codist/drawing_checks.py",
+      "kind": "module",
+      "rationale": "模块 drawing_checks 与一阶变更模块（declarations/prd_revision/review_checks）存在直接调用或同组件耦合，已在 DRW-0022 T01–T04 对齐范围中显式承接并保持旧契约兼容。",
+      "target": "drawing_checks",
+      "verdict": "align_required"
+    },
+    {
+      "evidence": "src/codist/drawing_schema.py",
+      "kind": "module",
+      "rationale": "模块 drawing_schema 与一阶变更模块（declarations/prd_revision/review_checks）存在直接调用或同组件耦合，已在 DRW-0022 T01–T04 对齐范围中显式承接并保持旧契约兼容。",
+      "target": "drawing_schema",
+      "verdict": "align_required"
+    },
+    {
+      "evidence": "src/codist/evaluate.py",
+      "kind": "module",
+      "rationale": "模块 evaluate 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "evaluate",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/findings.py",
+      "kind": "module",
+      "rationale": "模块 findings 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "findings",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/flow.py",
+      "kind": "module",
+      "rationale": "模块 flow 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "flow",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/ownership.py",
+      "kind": "module",
+      "rationale": "模块 ownership 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "ownership",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/plan.py",
+      "kind": "module",
+      "rationale": "模块 plan 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "plan",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/plan_inputs.py",
+      "kind": "module",
+      "rationale": "模块 plan_inputs 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "plan_inputs",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/plan_model.py",
+      "kind": "module",
+      "rationale": "模块 plan_model 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "plan_model",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/plan_render.py",
+      "kind": "module",
+      "rationale": "模块 plan_render 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "plan_render",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/prd.py",
+      "kind": "module",
+      "rationale": "模块 prd 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "prd",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/prd_registration.py",
+      "kind": "module",
+      "rationale": "模块 prd_registration 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "prd_registration",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/review.py",
+      "kind": "module",
+      "rationale": "模块 review 与一阶变更模块（declarations/prd_revision/review_checks）存在直接调用或同组件耦合，已在 DRW-0022 T01–T04 对齐范围中显式承接并保持旧契约兼容。",
+      "target": "review",
+      "verdict": "align_required"
+    },
+    {
+      "evidence": "src/codist/review_debt.py",
+      "kind": "module",
+      "rationale": "模块 review_debt 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "review_debt",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/review_inputs.py",
+      "kind": "module",
+      "rationale": "模块 review_inputs 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "review_inputs",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/review_model.py",
+      "kind": "module",
+      "rationale": "模块 review_model 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "review_model",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/review_placeholder.py",
+      "kind": "module",
+      "rationale": "模块 review_placeholder 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "review_placeholder",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/review_rubric.py",
+      "kind": "module",
+      "rationale": "模块 review_rubric 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "review_rubric",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/review_schema.py",
+      "kind": "module",
+      "rationale": "模块 review_schema 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "review_schema",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "src/codist/scope_drift.py",
+      "kind": "module",
+      "rationale": "模块 scope_drift 属同组件或间接 wiring 关联方，不依赖 REQ-66/126/129 收紧前已移除的语义，现有离线测试与切片/双锚契约保持兼容。",
+      "target": "scope_drift",
+      "verdict": "no_break"
+    }
+  ],
+  "scope_drift": "新增 REQ-153..157 与 AC-179..183 仅归属 M7B/DRW-0022，不进冲击锥；REQ-66/126/129 修订严格限定在 M7B T1–T2 已登记模块边界内，不扩及无关里程碑。",
+  "silent_degrade": "cone.inputs[] 钉死 24 份上下对与已注册图纸快照并受账本事件核验；缺记录、cone.sha256 不符或二阶未逐项作答时四个影响面阻塞点一律 fail-closed 退 2，不静默降级。"
+}

@@ -1,8 +1,8 @@
 {
   "arch": {
-    "hash": "1462f57565f80976a344d0c82b5567d46d18fa517d85b12184c946a32f42e50b",
+    "hash": "ffb76a232169538a1b8389e3340bc3ba7a175fd42b1d705bef007848435a6930",
     "id": "ARCH-0001",
-    "rev": 21
+    "rev": 27
   },
   "milestones": [
     {
@@ -88,6 +88,15 @@
       "after": [
         "M7"
       ],
+      "from_state": "M7 已收口，但需求变动仍触发无关全链重钉、ARCH 例外绑版本号连坐、老图 amend 被迫整图重写，且影响面二阶传导靠人工且静态门可能自锁收敛动作",
+      "id": "M7B",
+      "scope": "需求变更冲击锥与无自锁对齐流",
+      "to_state": "REQ-153…157 落地：三张 ARCH 例外表双锚到期与 RUN-DEBT 收口门、老图 amend 显式 legacy_schema、arch check 在建模块 warning；slice_digest.verify_upstream_pin 唯一入口与真实历史回填；impact@2 钉死 inputs[] 冲击锥；alignment 与 kind:align 无自锁对齐流；全仓 AST 码扫描三分类、8 场景族零 override 跃迁证明与六处 AC 收紧实证，ARCH rev27 六模块转 existing"
+    },
+    {
+      "after": [
+        "M7B"
+      ],
       "from_state": "评审能挡，但没有当班督导执行裁决、重试与 repair 插入",
       "id": "M8",
       "scope": "督导运行时：tick、预算、裁决与 repair",
@@ -104,9 +113,9 @@
     }
   ],
   "prd": {
-    "hash": "190d9c46f06af080d6db40a018170a1d0bf96065bca8decaa07881e67c62e075",
+    "hash": "8569d3809638e5e13707e2a415d75ad3d8ae387ca0cbba792fa90a4c662b84bf",
     "id": "PRD-0001",
-    "rev": 34
+    "rev": 36
   },
   "requirement_milestone": {
     "REQ-01": "M1",
@@ -177,6 +186,11 @@
     "REQ-150": "M7",
     "REQ-151": "M7",
     "REQ-152": "M7",
+    "REQ-153": "M7B",
+    "REQ-154": "M7B",
+    "REQ-155": "M7B",
+    "REQ-156": "M7B",
+    "REQ-157": "M7B",
     "REQ-16": "M9",
     "REQ-17": "M9",
     "REQ-18": "M6",
@@ -263,10 +277,10 @@
     "REQ-99": "M4"
   },
   "scale_hint": {
-    "derived_count": 11,
+    "derived_count": 12,
     "mode": "target_count",
-    "rationale": "152 条 REQ / 178 条 AC 的规模，加上操作员 2026-11-16 把 M7/M8/M9 按 3 个拆分的决定：原 percent=10 口径 ceil(100/10)=10 只推出 10 个，与实际 11 个不符，故改用目标个数口径；不为迁就 percent 而合并里程碑（合并会把督导运行时或代码评审塞回M7，正是这次拆分要去掉的耦合）。",
-    "target": 11
+    "rationale": "157 条 REQ / 183 条 AC / 12 个里程碑（M1…M6、M5B、M5C、M7、M7B、M8、M9）：在已收口的 M7 与未出图的 M8 之间插入 M7B（REQ-153…157，需求变更冲击锥与无自锁对齐流），保持每个里程碑单一可收口交付边界，不将其与督导运行时（M8）或代码三遍评审（M9）耦合。",
+    "target": 12
   },
   "schema": "codist/plan-milestones@2"
 }

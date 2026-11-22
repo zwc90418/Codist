@@ -431,6 +431,20 @@ DRAWING_CODES: dict[str, Code] = {
     "E_IMPACT_GRANT_EXPIRED": Code(
         "授权已过期：重新授权（过期授权不算放行）"
     ),
+    "E_IMPACT_CONE_MISMATCH": Code(
+        "按 impact@2 的 cone.inputs[] 重算 cone.sha256；清单里每个 pin 必须有对应注册事件，"
+        "篡改或漏钉都重写记录，不要手改哈希"
+    ),
+    "E_IMPACT_CONE_UNANSWERED": Code(
+        "把 second_order 里每个契约破坏逐项写进 three_defenses.contract_break 并补可复核证据路径；"
+        "答不全即拒"
+    ),
+    "E_ALIGNMENT_REQUIRED": Code(
+        "先落对齐记录：kind:align 的修订/新图必须认领被改 REQ，并写 retires[] 与新增 AC 的验证"
+    ),
+    "E_ALIGN_RETIRE_REQUIRED": Code(
+        "additive_only 只许在既有 cases 末尾追加；改或删既有条款必须写 retires[] 的四谓词去向"
+    ),
     "E_IMPACT_DEBT_MISSING": Code(
         "在 arch/impacts/REVERIFY-DEBT.json 为受影响且已完工的图纸补一条 owner + 到期的复验债务"
     ),
@@ -639,7 +653,9 @@ _GROUPED_CODES: tuple[tuple[str, tuple[str, ...]], ...] = (
       "E_AC_CASE_UNPROVEN", "E_STEP_CASE_UNKNOWN")),
     ("8.23 M7B 搭便车解耦（REQ-156/157）",
      ("E_DEBT_DUE_BINDS_REV", "E_LEGACY_TASK_MODIFIED",
-      "W_ARCH_PLANNED_MATERIALIZED")),
+      "W_ARCH_PLANNED_MATERIALIZED", "E_IMPACT_CONE_MISMATCH",
+      "E_IMPACT_CONE_UNANSWERED", "E_ALIGNMENT_REQUIRED",
+      "E_ALIGN_RETIRE_REQUIRED")),
 )
 CODE_GROUPS: dict[str, str] = {
     code: group for group, codes in _GROUPED_CODES for code in codes

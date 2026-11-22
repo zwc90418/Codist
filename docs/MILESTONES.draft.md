@@ -1,11 +1,11 @@
 # 里程碑划分提案
 
-十一个里程碑，152 条需求全部有归属（rev23 口径，来历见下面的 rev23 一节）。M1 覆盖的是"能让整条流程跑通"的那一批；图纸侧的
+十二个里程碑，157 条需求全部有归属（M7B T0 草稿口径，来历见下面的「M7B」与「rev23」两节）。M1 覆盖的是"能让整条流程跑通"的那一批；图纸侧的
 产品级校验（L1 关系层、干跑门禁、字段互指）也在 M1，但 M1 的图纸会分多张出，
 第一张只覆盖跑通所必需的部分。
 
-下表是 rev20 时的六里程碑快照，原样保留作为历史；**现行口径是 11 个里程碑**
-（M1…M6、M5B、M5C、M7、M8、M9），REQ 归属与 from_state / to_state 以「rev23」一节与
+下表是 rev20 时的六里程碑快照，原样保留作为历史；**现行草稿口径是 12 个里程碑**
+（M1…M6、M5B、M5C、M7、M7B、M8、M9），REQ 归属与 from_state / to_state 以「M7B」「rev23」两节与
 文末机器块为准。
 
 | 里程碑 | 名称 | 起点 | 目标 | 需求数 |
@@ -19,6 +19,20 @@
 
 划分是图纸的输入：确认之后由校验器写 `docs/plan.milestones.json`，图纸的 `milestone`
 只能是这里面已确认的一个。
+
+## M7B（2026-11-21，T0 草稿）：插入需求变更冲击锥与无自锁对齐流
+
+**为什么插 M7B。** PRD rev35 新增 REQ-153…REQ-157（5 条）与 AC-179…AC-183（5 条），并同步修订
+REQ-66 / REQ-126 / REQ-129，解决四个在 M7 之后暴露的变更门禁痛点：无关变动全链传染、静态门拦住收敛动作本身、
+ARCH 例外与老图修订搭便车连坐、二阶波及靠人工填 `affected`。M7 已收口（ledger seq296），M8 督导运行时
+与 M9 代码三遍评审尚未出图；沿用 M5B/M5C 先例，在已收口的 M7 与未出图的 M8 之间插入 `M7B`。
+
+**拓扑与归属。** 新增 `M7B`（`after: ["M7"]`），`requirement_milestone` 显式写入 `REQ-153..157 → M7B`；
+`M8` 改为 `after: ["M7B"]`；`M9` 保持 `after: ["M8"]` 不变；M1…M7 既有 REQ 归属与起止状态一字未动。
+`prd` 钉 `PRD-0001 rev35`（`5cdc9d62…`），`arch` 钉 `ARCH-0001 rev26`（`631fe301…`）。
+
+**规模口径。** `scale_hint.mode = "target_count"`、`target = 12`、`derived_count = 12`，反映
+157 条 REQ / 183 条 AC 与 12 个里程碑（M1…M6、M5B、M5C、M7、M7B、M8、M9）的边界划分。
 
 ## rev23（2026-11-16）：插入 M7 worker、顺延 M8 督导与 M9 代码评审
 
@@ -93,8 +107,8 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
   "schema": "codist/milestones@2",
   "prd": {
     "id": "PRD-0001",
-    "rev": 34,
-    "hash": "190d9c46f06af080d6db40a018170a1d0bf96065bca8decaa07881e67c62e075"
+    "rev": 36,
+    "hash": "8569d3809638e5e13707e2a415d75ad3d8ae387ca0cbba792fa90a4c662b84bf"
   },
   "milestones": [
     {
@@ -340,10 +354,26 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
       ]
     },
     {
+      "id": "M7B",
+      "title": "需求变更冲击锥与无自锁对齐流",
+      "after": [
+        "M7"
+      ],
+      "from_state": "M7 已收口，但需求变动仍触发无关全链重钉、ARCH 例外绑版本号连坐、老图 amend 被迫整图重写，且影响面二阶传导靠人工且静态门可能自锁收敛动作",
+      "to_state": "REQ-153…157 落地：三张 ARCH 例外表双锚到期与 RUN-DEBT 收口门、老图 amend 显式 legacy_schema、arch check 在建模块 warning；slice_digest.verify_upstream_pin 唯一入口与真实历史回填；impact@2 钉死 inputs[] 冲击锥；alignment 与 kind:align 无自锁对齐流；全仓 AST 码扫描三分类、8 场景族零 override 跃迁证明与六处 AC 收紧实证，ARCH rev27 六模块转 existing",
+      "req_refs": [
+        "REQ-153",
+        "REQ-154",
+        "REQ-155",
+        "REQ-156",
+        "REQ-157"
+      ]
+    },
+    {
       "id": "M8",
       "title": "督导运行时：tick、预算、裁决与 repair",
       "after": [
-        "M7"
+        "M7B"
       ],
       "from_state": "评审能挡，但没有当班督导执行裁决、重试与 repair 插入",
       "to_state": "REQ-08/11 落地：tick 调度、重试预算、findings 裁决、repair 插入与会话交接可离线跑通",
@@ -371,14 +401,14 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
   ],
   "arch": {
     "id": "ARCH-0001",
-    "rev": 21,
-    "hash": "1462f57565f80976a344d0c82b5567d46d18fa517d85b12184c946a32f42e50b"
+    "rev": 27,
+    "hash": "ffb76a232169538a1b8389e3340bc3ba7a175fd42b1d705bef007848435a6930"
   },
   "scale_hint": {
     "mode": "target_count",
-    "target": 11,
-    "derived_count": 11,
-    "rationale": "152 条 REQ / 178 条 AC 的规模，加上操作员 2026-11-16 把 M7/M8/M9 按 3 个拆分的决定：原 percent=10 口径 ceil(100/10)=10 只推出 10 个，与实际 11 个不符，故改用目标个数口径；不为迁就 percent 而合并里程碑（合并会把督导运行时或代码评审塞回M7，正是这次拆分要去掉的耦合）。"
+    "target": 12,
+    "derived_count": 12,
+    "rationale": "157 条 REQ / 183 条 AC / 12 个里程碑（M1…M6、M5B、M5C、M7、M7B、M8、M9）：在已收口的 M7 与未出图的 M8 之间插入 M7B（REQ-153…157，需求变更冲击锥与无自锁对齐流），保持每个里程碑单一可收口交付边界，不将其与督导运行时（M8）或代码三遍评审（M9）耦合。"
   }
 }
 ```
