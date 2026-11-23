@@ -1,0 +1,27 @@
+{
+  "verdict": "fail",
+  "counts": {"p0": 0, "p1": 1, "p2": 2, "p3": 0},
+  "findings": [
+    {
+      "severity": "p1",
+      "rule": "R20",
+      "location": "src/codist/agents_config.py:65",
+      "fact": "两组 UUID 样例已被遮蔽，但点分段凭据仍可原样进入收据。例如 Kubernetes bootstrap token 的形态是 6 位小写字母数字、一个点、16 位小写字母数字；它满足公开标识正则，又不命中任何遮蔽规则。将其填入 provider 或 model 时，actual 会输出原值，轮换也会改变 config_digest。",
+      "fix": "将这种凭据形态投影为固定遮蔽值，并用两个不同的合成值断言 actual 不含原值、config_digest 相同；同时保留普通公开标识的正例。"
+    },
+    {
+      "severity": "p2",
+      "rule": "R13/R20",
+      "location": "src/codist/agents_config.py:380",
+      "fact": "双向检查比较的是父目录，不是最终文件。若项目 agents.json 是指向全局 agents.json 的文件符号链接，写 global 时两个父目录不同，且被写的全局文件本身不是链接，因此写入会放行。项目覆写层在写前读到旧值，导致 write 返回的摘要可与紧接着的 read 不同。反向链接在写 project 时同理。",
+      "fix": "在解析替换层前比较两个完整目标的解析路径。覆盖两种链接方向，断言均返回 E_CAPABILITY，且目标字节不变。"
+    },
+    {
+      "severity": "p2",
+      "rule": "R7/R18",
+      "location": "src/codist/agents_config.py:362",
+      "fact": "POSIX 分支在 os.replace 之后才做最后一次目录身份检查。现有竞态夹具在替换前移走目录时，rename 仍会通过已打开的目录描述符改写移走目录中的 agents.json，随后才返回 E_CAPABILITY。测试只核对该目录里的文件名，没有核对原文件字节，因此未发现“返回拒绝但已改写”。",
+      "fix": "区分提交前拒绝与提交后检测到的冲突，不把已生效的替换报告为未写入的业务拒绝。竞态夹具应保存并核对移走目录内 agents.json 的前后字节。"
+    }
+  ]
+}

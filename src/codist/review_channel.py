@@ -292,28 +292,25 @@ def _parse_offset(value: Any) -> datetime | None:
     return parsed
 
 
-def _read_json(path: Path) -> tuple[Any, tuple[str, str] | None]:
-    """读 UTF-8 JSON；BOM/坏编码/非对象都在这里给出拒绝码，不抛裸异常。"""
+def _read_json(path: Path, *, optional: bool = False, strict_io: bool = False) -> tuple[Any, bytes, tuple[str, str] | None]:
+    """读取并保留同一份 UTF-8 JSON 快照；旧调用方保留原 I/O 拒绝码。"""
     try:
         raw = path.read_bytes()
     except OSError as exc:
-        return None, ("E_FIELD_MISSING", f"读不到 {path.name}：{exc.__class__.__name__}: {exc}")
+        if optional and isinstance(exc, FileNotFoundError):
+            return None, b"", None
+        return None, b"", ("E_INTERNAL" if strict_io else "E_FIELD_MISSING", f"读不到 {path.name}：{exc.__class__.__name__}: {exc}")
     if raw.startswith(b"\xef\xbb\xbf"):
-        return None, ("E_DOC_BOM", f"{path.name} 带 UTF-8 BOM：机器文件必须无 BOM")
+        return None, raw, ("E_DOC_BOM", f"{path.name} 带 UTF-8 BOM：机器文件必须无 BOM")
     try:
-        text = raw.decode("utf-8")
+        data = json.loads(raw.decode("utf-8"))
     except UnicodeError as exc:
-        return None, ("E_TYPE_MISMATCH", f"{path.name} 不是 UTF-8：{exc}")
-    try:
-        data = json.loads(text)
+        return None, raw, ("E_TYPE_MISMATCH", f"{path.name} 不是 UTF-8：{exc}")
     except ValueError as exc:
-        return None, ("E_TYPE_MISMATCH", f"{path.name} 不是合法 JSON：{exc}")
+        return None, raw, ("E_TYPE_MISMATCH", f"{path.name} 不是合法 JSON：{exc}")
     if not isinstance(data, dict):
-        return None, (
-            "E_TYPE_MISMATCH",
-            f"{path.name} 顶层必须是 JSON 对象，实际 {data.__class__.__name__}",
-        )
-    return data, None
+        return None, raw, ("E_TYPE_MISMATCH", f"{path.name} 顶层必须是 JSON 对象，实际 {data.__class__.__name__}")
+    return data, raw, None
 
 
 def _schema_problem(data: dict[str, Any], expected: str) -> tuple[str, str] | None:
@@ -523,7 +520,7 @@ def _clock(root: str) -> tuple[str, datetime | None, tuple[str, str] | None]:
     path = Path(root) / CLOCK_NAME
     if not path.exists():
         return "", None, None
-    data, problem = _read_json(path)
+    data, _, problem = _read_json(path)
     if problem:
         return "", None, problem
     assert data is not None
@@ -638,7 +635,7 @@ def _failure_records(root: str) -> list[tuple[Path, dict[str, Any]]]:
         return []
     records: list[tuple[Path, dict[str, Any]]] = []
     for path in sorted(directory.glob("*" + FAILED_SUFFIX)):
-        data, problem = _read_json(path)
+        data, _, problem = _read_json(path)
         if problem:
             records.append((path, {"__problem__": problem}))
         elif data is not None:
@@ -975,7 +972,7 @@ def probe(*, known_codes: Collection[str], root: str, type: str, artifact: str, 
     if problem:
         return _refuse(problem[0], problem[1])
     path = Path(root) / CONFIG_NAME
-    data, read_problem = _read_json(path)
+    data, raw, read_problem = _read_json(path)
     if read_problem:
         return _refuse(read_problem[0], read_problem[1])
     assert data is not None
@@ -990,13 +987,11 @@ def probe(*, known_codes: Collection[str], root: str, type: str, artifact: str, 
     prompt_sha, prompt_path, prompt_problem = _prompt_digest(data)
     if prompt_problem:
         return _refuse(prompt_problem[0], prompt_problem[1])
-    try:
-        config_sha = _sha256(path.read_bytes())
-    except OSError as exc:
-        return _refuse(
-            "E_FIELD_MISSING", f"读不到 {CONFIG_NAME}：{exc.__class__.__name__}: {exc}",
-        )
-    plan_sha = plan_digest(data)
+    config_sha, plan_sha = _sha256(raw), plan_digest(data)
+    if missing_reuse_declaration(type_value):
+        _, refusal = _reuse_binding(root, type_value, config_sha, plan_sha)
+        if refusal:
+            return refusal
 
     # 未到点的重复发起先拒：不跑探针、不写第二条失败记录（AC-28/c2）。
     matched, match_problem = _matching_failures(root, artifact, artifact_hash, config_sha)
@@ -1121,14 +1116,15 @@ def probe(*, known_codes: Collection[str], root: str, type: str, artifact: str, 
 # --------------------------------------------------------------------------- #
 
 
-def _load_declaration(root: str, type_value: str) -> tuple[dict[str, Any] | None, tuple[str, str] | None]:
-    path = Path(root) / REUSE_NAME
-    if not path.exists():
-        return None, None
-    data, problem = _read_json(path)
-    if problem:
+def missing_reuse_declaration(type_value: str) -> tuple[str, str] | None:
+    return ("E_FIELD_MISSING", f"代码评审（M8）必须复用同一份配置与探针：{REUSE_NAME} 缺 code 复用声明，"
+            "不许另写一份配置") if type_value == "code" else None
+
+
+def _load_declaration(root: str, type_value: str, *, strict_io: bool = False) -> tuple[dict[str, Any] | None, tuple[str, str] | None]:
+    data, _, problem = _read_json(Path(root) / REUSE_NAME, optional=True, strict_io=strict_io)
+    if data is None:
         return None, problem
-    assert data is not None
     schema_problem = _schema_problem(data, REUSE_SCHEMA)
     if schema_problem:
         return None, schema_problem
@@ -1152,51 +1148,15 @@ def _load_declaration(root: str, type_value: str) -> tuple[dict[str, Any] | None
     return entry, None
 
 
-def reuse(*, known_codes: Collection[str], root: str, type: str, artifact: str, artifact_hash: str) -> dict:
-    """配置复用判定：一份 ``reviewers.json`` 同时服务制品评审与 M8 的代码评审。
-
-    - 严格校验配置字段类型（W-04：``channels`` 不是数组 / ``priority`` 不是整数
-      → ``E_TYPE_MISMATCH``）；
-    - 计算 ``config_sha256``（配置文件字节）与 ``probe_sha256``（探针计划）；
-    - ``type="code"`` 必须有一份指向这两个摘要的复用声明；任何类型的声明与实际
-      摘要不可比即 ``E_FIELD_OUT_OF_RANGE``（两份合法配置之间的漂移）。
-    """
-    _check_reject_codes(known_codes)
-    type_value = type
-    problem = _artifact_problem(type_value, artifact, artifact_hash)
-    if problem:
-        return _refuse(problem[0], problem[1])
-    path = Path(root) / CONFIG_NAME
-    data, read_problem = _read_json(path)
-    if read_problem:
-        return _refuse(read_problem[0], read_problem[1])
-    assert data is not None
-    findings = config_findings(data)
-    if findings:
-        return _findings_refusal(findings)
-    try:
-        config_sha = _sha256(path.read_bytes())
-    except OSError as exc:
-        return _refuse(
-            "E_FIELD_MISSING", f"读不到 {CONFIG_NAME}：{exc.__class__.__name__}: {exc}",
-        )
-    plan_sha = plan_digest(data)
-    prompt_sha, _prompt_path, prompt_problem = _prompt_digest(data)
-    if prompt_problem:
-        return _refuse(prompt_problem[0], prompt_problem[1])
+def _reuse_binding(root: str, type_value: str, config_sha: str, plan_sha: str) -> tuple[dict | None, dict | None]:
     declaration, declaration_problem = _load_declaration(root, type_value)
+    declaration_problem = declaration_problem or (missing_reuse_declaration(type_value) if declaration is None else None)
     if declaration_problem:
-        return _refuse(declaration_problem[0], declaration_problem[1])
-    if type_value == "code" and declaration is None:
-        return _refuse(
-            "E_FIELD_MISSING",
-            f"代码评审（M8）必须复用同一份配置与探针：{REUSE_NAME} 缺 code 复用声明，"
-            "不许另写一份配置",
-        )
+        return None, _refuse(*declaration_problem)
     if declaration is not None:
         for key, actual in (("config_sha256", config_sha), ("probe_sha256", plan_sha)):
             if declaration[key] != actual:
-                return _refuse(
+                return None, _refuse(
                     "E_FIELD_OUT_OF_RANGE",
                     f"复用声明 {REUSE_NAME}.declarations.{type_value}.{key}="
                     f"{declaration[key]} 与本树实际 {actual} 不可比：两份配置之间漂移；"
@@ -1208,10 +1168,32 @@ def reuse(*, known_codes: Collection[str], root: str, type: str, artifact: str, 
                         "probe_sha256": plan_sha,
                     },
                 )
-    channels: list[Any] = list(data["channels"])
+    return declaration, None
+
+
+def reuse(*, known_codes: Collection[str], root: str, type: str, artifact: str, artifact_hash: str) -> dict:
+    """校验旧布局；代码评审复用声明须绑定同一字节快照及探针计划。"""
+    _check_reject_codes(known_codes)
+    type_value = type
+    problem = _artifact_problem(type_value, artifact, artifact_hash)
+    if problem:
+        return _refuse(*problem)
+    data, raw, read_problem = _read_json(Path(root) / CONFIG_NAME)
+    if read_problem:
+        return _refuse(*read_problem)
+    findings = config_findings(data)
+    if findings:
+        return _findings_refusal(findings)
+    config_sha, plan_sha = _sha256(raw), plan_digest(data)
+    prompt_sha, _, prompt_problem = _prompt_digest(data)
+    if prompt_problem:
+        return _refuse(*prompt_problem)
+    declaration, refusal = _reuse_binding(root, type_value, config_sha, plan_sha)
+    if refusal:
+        return refusal
     payload = {
         "type": type_value,
-        "groups": len(channels),
+        "groups": len(data["channels"]),
         "config_sha256": config_sha,
         "probe_sha256": plan_sha,
         "prompt_sha256": prompt_sha,

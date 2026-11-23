@@ -1,0 +1,48 @@
+{
+  "verdict": "fail",
+  "counts": {"p0": 0, "p1": 2, "p2": 4, "p3": 0},
+  "findings": [
+    {
+      "severity": "p1",
+      "rule": "R20",
+      "location": "src/codist/agents_config.py:45",
+      "fact": "身份字段的脱敏只检查字符集。若误把形如 sk-example-token 的凭据填入 provider 或 model，该值会原样进入收据的 actual，也会参与 config_digest。c2 的密钥样本只放在 argv，未覆盖这条泄露路径。",
+      "fix": "在生成收据和摘要前共用同一套公开标识校验，拒绝或屏蔽可识别的凭据格式；增加凭据落入身份字段的离线反例，断言输出不含原值，摘要也不随被屏蔽的值变化。"
+    },
+    {
+      "severity": "p1",
+      "rule": "R18/R20",
+      "location": "src/codist/config.py:68",
+      "fact": "写入前仅对父目录做一次链接检查。临时文件创建和最终替换仍按路径重新查找父目录；如果检查后 .codist 被换成目录链接或 junction，写入可能落到项目外，越过项目级配置的写边界。",
+      "fix": "把临时文件创建、替换和清理绑定到同一个已验证目录身份；目录被替换时拒绝发布。增加可控的目录换位用例，断言外部目录不变。"
+    },
+    {
+      "severity": "p2",
+      "rule": "R3/R15",
+      "location": "src/codist/agents_config.py:178",
+      "fact": "旧布局的 code 复用声明缺失时，declaration 为 None，统一解析仍把旧评审组分配给 code。因此仅有合法 reviewers.json 和可用假探针时，config probe --review code 可以成功，而既有 review run 对同一配置会以 E_FIELD_MISSING 拒绝。c6 只覆盖声明齐全的情况。",
+      "fix": "复用既有的按评审类型判定声明的规则：缺 code 声明时不得把该组判为可用于代码评审，同时保留其他类型原有的可用性。用同一旧布局夹具核对两个入口。"
+    },
+    {
+      "severity": "p2",
+      "rule": "R3/R16",
+      "location": "src/codist/config.py:63",
+      "fact": "图纸将 agents_config 定为 agents.json 的唯一读写面，但实际选定写目标、建目录和替换文件的实现全部位于 CLI 私有函数 _write。其他消费者若要按同一规则写配置，只能依赖 CLI 层或另行实现。",
+      "fix": "将层替换、校验和安全发布收回 agents_config 的写入口；config 只解析参数、读取 stdin 并呈现结果。"
+    },
+    {
+      "severity": "p2",
+      "rule": "R13/R20",
+      "location": "src/codist/config.py:26",
+      "fact": "current 先扫描所有祖先的 .git，找不到才扫描 .codist。若外层是 Git 仓库、内层是已有 .codist 的独立项目，从内层执行默认 write 会选中外层仓库，创建或替换错误项目的 agents.json。",
+      "fix": "按祖先由近到远检查项目标记，或在根归属有歧义时要求显式 --root。增加嵌套项目反例，并断言外层配置未变。"
+    },
+    {
+      "severity": "p2",
+      "rule": "R6",
+      "location": "src/codist/agents_config.py:70",
+      "fact": "读取新布局时，PermissionError 等文件系统故障与 UTF-8 解码错误一起被归为 E_TYPE_MISMATCH，CLI 随之退出 2。合法但不可读的配置会被误报成用户输入错误，而非系统故障。",
+      "fix": "分开处理 OSError 与 UnicodeError：保留文件不存在时的继承语义，其他读取故障返回 E_INTERNAL；用注入的权限异常验证 CLI 退出 3 且不写文件。"
+    }
+  ]
+}

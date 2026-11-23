@@ -1,38 +1,10 @@
-"""``codist.review``：评审的唯一命令面（REQ-127 / AC-152，DRW-0016/T07）。
+"""评审命令面（REQ-127 / AC-152）：run / check / status / request / tick / argue / waive。
 
-七个（且只有七个）子命令：``run / check / status / request / tick / argue / waive``。
-命令解析、type 闭集与能力表**只在本模块 +** :mod:`codist.review_schema` 判定一次：
-``review#main`` 是入口，``review_schema#check_type`` / ``#check_capability`` 是判据。
-
-主体边界（REQ-127）：
-
-- **评审者只读**：``run`` 只写 ``<root>/reviews/`` 下的报告文件；任何子命令都不许写
-  被评制品，也不许绕过能力表写账本。``check`` / ``status`` 是纯只读。
-- **worker 不直接写账本**：只能经 ``argue`` 入口（``finding.disputed``，REQ-03 的能力表
-  本来就只允许 worker 产生该事件），或按合同 ``propose``；其余落账事件由督导经本命令面
-  产生（``review.requested`` / ``review.waived``）。
-- ``request / tick / argue / waive`` 的允许角色**不在本模块另写一份**：取自
-  :func:`codist.ledger_core.allowed_roles`，见 :mod:`codist.review_schema` 的能力表。
-
-DRW-0019/T02 的消费前置（写死，先核再施工）：
-
-- ``run --type <闭集> --artifact <仓库相对 POSIX 路径> --root <树根>``；
-- ``tick --root <树根>``；
-- ``--root`` 是配置 / 账本 / 报告的唯一读取基（缺省 ``"."``）；``--artifact`` **不**从
-  root 解析（同一条命令换 root 只换被读的树，不换被评的字节，见 :func:`artifact_bytes`）。
-
-通道探针 / 退避 / 复用的判定属 ``review_channel``，这里**惰性导入**：
-
-    review_channel.probe(*, root: str, type: str, artifact: str,
-                         artifact_hash: str, known_codes: Collection[str]) -> dict
-    review_channel.reuse(*, root: str, type: str, artifact: str,
-                         artifact_hash: str, known_codes: Collection[str]) -> dict
-    review_channel.backoff(*, root: str, known_codes: Collection[str], at: str = "") -> dict
-
-返回值合同：``{"ok": bool, "code": str, "message": str, "payload": dict}``；``ok=False``
-时 ``code`` 必须是已登记的拒绝码，CLI 原样以 ``E_<CODE>: …`` 打到 stderr 并退出 2。
-模块或函数缺失 / 签名不符 / 返回结构不符时，``run``/``tick`` **退出 2 并点名缺哪个
-接口**，不抛裸 ``ImportError``，也不静默放行（见 :func:`_invoke_channel`）。
+类型与角色由 review_schema 判定；check/status 只读，run 只写 reviews/ 报告，
+其余事件按 ledger_core 的角色能力表申请，worker 只可经 argue 申请 finding.disputed。
+--root 绑定配置、账本与报告，--artifact 仍从启动目录解析仓库相对路径（DRW-0019/T02）。
+run 可接收同一次派发的 ID 和自审轮次，在调用通道前裁决上限（AC-193/c3）。
+旧通道接口由 _invoke_channel 惰性装配，签名见 CHANNEL_SIGNATURES。
 """
 
 from __future__ import annotations
@@ -50,7 +22,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
-from . import review_schema
+from . import agents_config, review_schema
 from .code_registry import KNOWN_REJECT_CODES, is_known_reject_code
 from .ledger_core import PRD_AUTHORIZATION, review_fact_payload
 
@@ -203,6 +175,8 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--type", required=True, choices=review_schema.TYPE_CHOICES)
     run.add_argument("--artifact", required=True, help="仓库相对 POSIX 路径（不从 --root 解析）")
     run.add_argument("--report", default="", help="报告文件（必须落在 <root>/reviews/）")
+    run.add_argument("--dispatch-id", help="调用方注入的派发 ID（与自审轮次一起传入）")
+    run.add_argument("--self-review-round", type=int, help="调用方注入的本次自审轮次（从 1 开始）")
 
     check = sub.add_parser("check", parents=[common],
                            help="只读校验指定 type 的评审记录/占位与 @2 报告")
@@ -783,6 +757,17 @@ def _requested_payload(
 
 
 def command_run(args: argparse.Namespace) -> int:
+    try:
+        return run(args, dispatch_id=args.dispatch_id, self_review_round=args.self_review_round)
+    except agents_config.ConfigError as exc:
+        if exc.code == "E_INTERNAL":
+            return _internal(exc.message, as_json=args.json)
+        return _emit([review_schema.finding(exc.code, exc.path, exc.message)], as_json=args.json)
+
+
+def run(
+    args: argparse.Namespace, *, dispatch_id: str | None = None, self_review_round: int | None = None,
+) -> int:
     findings, _actor = _common("run", args)
     findings.extend(check_artifact(args.artifact))
     findings.extend(_check_root(args.root))
@@ -791,6 +776,19 @@ def command_run(args: argparse.Namespace) -> int:
     if findings:
         return _emit(findings, as_json=args.json)
 
+    if dispatch_id is not None or self_review_round is not None:
+        if not isinstance(dispatch_id, str) or not dispatch_id.strip() or self_review_round is None:
+            raise agents_config.ConfigError(
+                "E_FIELD_MISSING", "/self_review_round", "dispatch ID and self-review round are required together",
+            )
+        if type(self_review_round) is not int or self_review_round < 1:
+            raise agents_config.ConfigError("E_FIELD_OUT_OF_RANGE", "/self_review_round", "expected a positive round")
+        limit = agents_config.resolve(args.root, include_legacy=False).max_self_review_rounds
+        if self_review_round > limit:
+            raise agents_config.ConfigError(
+                "E_FIELD_OUT_OF_RANGE", "/self_review_round", f"max_rounds_reached: configured limit is {limit}",
+            )
+
     try:
         digest = artifact_digest(args.artifact)
     except OSError as exc:
@@ -798,34 +796,28 @@ def command_run(args: argparse.Namespace) -> int:
             "E_FIELD_MISSING", "/artifact", f"读不到 --artifact={args.artifact!r}：{exc}",
         )], as_json=args.json)
 
-    probe, problems, code = _invoke_channel(
-        "probe", root=args.root, type=args.type,
-        artifact=args.artifact, artifact_hash=digest,
-    )
-    if problems:
-        return _emit(problems, as_json=args.json) if code == 2 else _internal(
-            "; ".join(item["message"] for item in problems), as_json=args.json,
+    channel = {}
+    phases = ("reuse", "probe") if args.type == "code" else ("probe", "reuse")
+    for phase in phases:
+        result, problems, code = _invoke_channel(
+            phase, root=args.root, type=args.type, artifact=args.artifact, artifact_hash=digest,
         )
-    assert probe is not None
-    if not probe["ok"]:
-        return _channel_refusal("probe", probe, as_json=args.json)
-    reuse, problems, code = _invoke_channel(
-        "reuse", root=args.root, type=args.type,
-        artifact=args.artifact, artifact_hash=digest,
-    )
-    if problems:
-        return _emit(problems, as_json=args.json) if code == 2 else _internal(
-            "; ".join(item["message"] for item in problems), as_json=args.json,
-        )
-    assert reuse is not None
-    if not reuse["ok"]:
-        return _channel_refusal("reuse", reuse, as_json=args.json)
+        if problems:
+            return _emit(problems, as_json=args.json) if code == 2 else _internal(
+                "; ".join(item["message"] for item in problems), as_json=args.json,
+            )
+        assert result is not None
+        if not result["ok"]:
+            return _channel_refusal(phase, result, as_json=args.json)
+        channel[phase] = result.get("payload") or {}
+
+    if args.type == "code" and any(channel["probe"].get(key) != channel["reuse"].get(key)
+                                  for key in ("config_sha256", "probe_sha256")):
+        return _emit([review_schema.finding(
+            "E_FIELD_OUT_OF_RANGE", "/channel", "legacy review configuration changed during preflight",
+        )], as_json=args.json)
 
     # 报告正文先算出来（默认文件名带内容后缀），再对真实目标做写前复检。
-    channel = {
-        "probe": probe.get("payload") or {},
-        "reuse": reuse.get("payload") or {},
-    }
     document, problems = _run_report(args, digest, channel)
     if problems:
         return _emit(problems, as_json=args.json)

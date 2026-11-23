@@ -23,6 +23,10 @@ class ChannelConfigError(ValueError):
     """The tool-owned worker configuration is invalid."""
 
 
+class WorkerPlanMissing(ChannelConfigError):
+    """Neither the role-specific plan nor the legacy default exists."""
+
+
 class ChannelPriorityError(ValueError):
     """The probe result does not match the configured priority prefix."""
 
@@ -70,7 +74,7 @@ def load_worker_plan(root: Path, worker_type: str) -> WorkerPlan:
         except (ValueError, OSError) as exc:
             raise ChannelConfigError(f"E_CHANNEL_CONFIG: cannot read worker/{path.name}") from exc
         return _worker_plan(data, f"worker/{path.name}")
-    raise ChannelConfigError(f"E_FIELD_MISSING: neither worker/{worker_type}.json nor worker/default.json exists")
+    raise WorkerPlanMissing(f"E_FIELD_MISSING: neither worker/{worker_type}.json nor worker/default.json exists")
 
 
 def _worker_plan(data: object, source: str) -> WorkerPlan:

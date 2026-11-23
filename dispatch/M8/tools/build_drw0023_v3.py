@@ -106,7 +106,11 @@ EXTRA = {
             "infrastructure": {"owner": "agents_config", "reason": "T01 为 AC-193/c3 在 run 入口增裁决点"},
             "produces": [{"kind": "symbol", "ref": "review#self_review_round_limit"}],
         }],
-        "modified": [{"path": "src/codist/review.py", "fields": [],
+        "modified": [{"path": "src/codist/channel_probe.py", "fields": [],
+                      "reason": "T01 增 WorkerPlanMissing 子类，让「没有 plan」与「配置非法」可区分（REQ-167/AC-193）"},
+                     {"path": "src/codist/review_channel.py", "fields": [],
+                      "reason": "T01 把自审轮次拒绝接进通道调用前的路径（REQ-167/AC-193/c3）"},
+                     {"path": "src/codist/review.py", "fields": [],
                       "reason": "T01 在 review.run 调通道前增「第 N+1 轮拒绝并落 max_rounds_reached」（AC-193/c3）"}],
     },
     "T05": {
@@ -197,7 +201,8 @@ def main() -> int:
             wiring.append({"id": f"W-{n:02d}", "from": f"entrypoint:{ep}", "to": SYMBOLS[mid],
                            "negative_case": NEGATIVE[mid],
                            "e2e": {"cmd": cmd, "expect_exit": 0},
-                           "negative": {"cmd": pairs[-1][2], "expect_exit": 0,
+                           "negative": {"cmd": (pairs[1][2] if tid == "T01" and len(pairs) > 1
+                                        else pairs[-1][2]), "expect_exit": 0,
                                         "error_code": "E_FIELD_OUT_OF_RANGE"}})
 
         ep0 = [e["id"] for e in entrypoints if e["created_by"] == tid][0]
@@ -294,7 +299,7 @@ def main() -> int:
 
     block = copy.deepcopy(base)
     block.update({
-        "drawing_id": DRW, "revision": 1,
+        "drawing_id": DRW, "revision": 3,
         "title": "M8a：worker 工具化（配置、通道、入口、状态与通知、账本 L1/L2）"[:80],
         "milestone": "M8", "prd": dict(PRD), "entry": "T01",
         "scope": {"req_refs": ["REQ-160", "REQ-161", "REQ-162", "REQ-163", "REQ-164",
@@ -310,7 +315,7 @@ def main() -> int:
     })
     block.pop("confirmation", None)
     digest = declarations.drawing_hash(block)
-    block["confirmation"] = {"by": "supervisor", "at": "2026-11-23T13:30:00+08:00",
+    block["confirmation"] = {"by": "supervisor", "at": "2026-11-23T14:50:00+08:00",
                              "capability_ref": "operator@2026-11-23T01:45+08:00:M8-NIGHT-AUTOSIGN",
                              "drawing_hash": digest}
     (OUT / "drawing-block.json").write_text(

@@ -58,3 +58,16 @@ P0/P1/P2 修完再复审；结论 `pass` 才写回执。
 - **CASE_ASSERT**：`expected.assert` 只截了 case 判据的首句；实现时按 `AC-193` 原文整句判，别只满足首句。
 - **WIRING_NEG**：wiring 的负例取「该 AC 最后一条 case」，你要确认它真的是业务拒绝（`E_FIELD_OUT_OF_RANGE`），
   不是退出码巧合；不是的话在回执里点名，不要改图纸。
+
+## 督导裁定（针对你的 propose(repair)，图已升 **rev2**，hash 64fc5b0b…）
+
+1. **AC-193/c3 的边界拆开，别再找 T04 要接口**：
+   - **T01 只做两件事**：eview.run 在**调用通道之前**读 gents_config.resolve 的 max_self_review_rounds，
+     超限即抛拒绝（E_FIELD_OUT_OF_RANGE，message 含 max_rounds_reached），**且通道调用计数为 0**；
+     轮次与 dispatch_id 都由**调用方注入**（测试里注入假 id，不读墙钟也不自造真值）。
+   - **落 max_rounds_reached 终态与封存材料转交**归 **T04**（worker_notifier 的终态信封）与 **T07**
+     （worker 从 dispatch.requested 拿 dispatch_id）。T01 **不**实现这两步，也不写任何终态。
+   - 所以 C-04 的验收判据是：通道被调用 0 次 + 抛出含 max_rounds_reached 的拒绝；**不**要求 inbox 文件。
+2. **W-01 / W-02 的负例已改**：不再用 c6（旧布局只读、退出 0），改用 **AC-193/c2「拒绝无效配置」**。
+   你按 c2 断言真的返回 E_FIELD_OUT_OF_RANGE；若 c2 也不是业务拒绝，写在回执里，别自己改图。
+3. 剩下的照原合同做：C-01 红灯已在，从 C-02 起逐条 case 变绿；四个交付文件见上；自评审后写回执。
