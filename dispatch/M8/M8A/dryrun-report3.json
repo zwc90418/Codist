@@ -1,0 +1,83 @@
+{
+  "conclusion": "issues",
+  "brief": "不宜注册开工。23 个 case 命令均已排入步骤，7 个测试文件均已声明，但 15 条断言错绑，T06 写错事件，派发与通知存在先验后接线。未见 M8b/M9 越界。full 检查因只读账本锁退出 3，未取得门禁结论。",
+  "findings": [
+    {
+      "code": "SKIP_EVENT",
+      "path": "drawings/DRW-0023.md:1646；T06.declarations.modified；src/codist/ledger_shapes.py:162；src/codist/ledger_core.py:821；src/codist/plan_model.py:94",
+      "severity": "P1",
+      "message": "T06 指示在 flow_model 修改 dispatch.skipped，但现有账本与投影认的是 task.skipped。只改图上指定的文件，真实账本会拒绝带 resume_after 的 payload；另造 dispatch.skipped，现有投影又不会消费。手造事件字典的单测可以掩盖两种错误。",
+      "fix": "沿用 task.skipped，仅为 kind=deferred 增可选 resume_after；声明实际形状表、深校验和投影接线。用真实账本写入跳过、依赖验收、恢复事实，再从 L1/L2 读出结果，并保留旧记录用例。"
+    },
+    {
+      "code": "CASE_ASSERT",
+      "path": "T01.expected[X-02..X-06]；T02[X-02..X-03]；T03[X-02]；T04[X-02]；T05[X-02..X-03]；T06[X-02]；T07[X-02,X-03,X-05]",
+      "severity": "P1",
+      "message": "8 条 AC 的 23 个 case 都有对应的 green 命令、expected.run 和 done_when.evidence；但全部 15 个非 c1 断言都复制了本 AC 的 c1。最直接的冲突是 AC-189/c2：PRD 要求未配置时回调 0 次，图纸却要求已配置时回调 1 次。部分 c1 也被截短，如 AC-194/c1 漏掉大流排空和超时后父子进程均退出。",
+      "fix": "逐 case 对照 PRD 的完整 criterion 改写 assert，保留已对齐的命令。将判据落到可观测值，例如回调次数、读取偏移、进程存活状态；不要让评审者凭测试名补全语义。"
+    },
+    {
+      "code": "EARLY_ACCEPT",
+      "path": "T01.steps[C-04,C-06]、T02.depends_on、T04.deliverables[D-01]；T05.steps[C-04]、T06.depends_on、T07.deliverables[D-01]",
+      "severity": "P1",
+      "message": "显式依赖图无环，但验收顺序早于生产接线。T01 判超轮转交和 config 连通探针时，统一通知与适配器分别到 T04、T02 才产出；T05 判 AC-190/c3 的实际派发包时，组包入口到 T07 才产出。此时用替身能证明局部行为，不能证明最终入口已接线。T05 还先于提供恢复提示的 T06。",
+      "fix": "把基础配置解析与 CLI 接线分开；将探针接线放在 T02 后、超轮转交放在 T04 后。先实现恢复提示，再接入账本投影；实际派发包由具备 worker 入口的任务验收。同步调整整条 AC 的归属、depends_on 和 evidence，避免反向补依赖成环。"
+    },
+    {
+      "code": "FALSE_CONSUMER",
+      "path": "T01.deliverables[D-02]；T07.deliverables[D-01,D-02].consumes；drawings/DRW-0023.md:1904",
+      "severity": "P1",
+      "message": "8 条 wiring.to 均能对到计划产出的符号，但不是生产调用证据。worker 与其测试都填了 config#main；理由却写只消费六个模块，清单实际有七个。config 是并列 CLI，且 rev1 中它并没有 not_consumed。worker 作为外部入口免于被仓内生产模块消费是合理的，不能据此把另一个 CLI 填成依赖。",
+      "fix": "删除 worker 和测试中没有实际调用的 config#main；让 config 与 worker 分别消费 agents_config#resolve。对外部调用的 config#main 写明 not_consumed 理由并从 CLI 验证；让 ledger_view 消费恢复提示，worker 消费已组装的投影，不在两处拼 L2。"
+    },
+    {
+      "code": "WIRING_NEG",
+      "path": "architecture.wiring[W-01..W-08].negative_case / negative.cmd / negative.error_code；T07.deliverables[D-03]；src/codist/worker_runtime.py:65",
+      "severity": "P1",
+      "message": "8 条反例命令均未由对应 AC 保证触发所写的非法输入。例如 W-01/W-02 跑旧配置兼容，W-03 跑原生通道回放，W-06 跑正常派发包。W-08 跑禁止写集越权，且把两个合法但不一致的 stage 判为 E_FIELD_OUT_OF_RANGE；现有运行时和 T07 的交付物均指定 BLOCK_ROUTE_MISMATCH。",
+      "fix": "给每条 wiring 绑定真正构造该非法输入的离线用例，断言返回码和禁止副作用。W-08 分开测未知 stage 与合法 stage 不匹配；后者断言 BLOCK_ROUTE_MISMATCH 且无 dispatch.started。"
+    },
+    {
+      "code": "CLI_PROOF",
+      "path": "architecture.entrypoints[EP-02,EP-04,EP-06,EP-08].invoke；T07.steps[C-02..C-06]",
+      "severity": "P1",
+      "message": "入口全部是 unittest 方法。即使 config、ledger view 或 worker 的子命令未注册，直接调用内部函数仍可能通过。尤其 T03 的 status/watch 测试先于 worker CLI，T07 又没有从该 CLI 读取运行中状态、观察增量输出或核验终态信封的步骤。",
+      "fix": "保留局部单测，另用临时项目、CODIST_HOME 和 fake 通道从实际模块 CLI 发起调用。至少证明 worker run 产生的流与状态能被 status/watch 消费，收尾能收到同一信封；直接验证 ledger view 输出。止于信封，不启动督导 tick。"
+    },
+    {
+      "code": "DENYSET",
+      "path": "T07.steps[C-05,C-06]、T07.expected[X-04,X-05]、T07.deliverables[D-01]；PRD-0001.requirements[REQ-161]；drawings/DRW-0023.md:460",
+      "severity": "P1",
+      "message": "图纸没有把 worker 运行时快照的对象和比较粒度写实。若施工者直接复用本图 forbidden，会漏掉通配的 **/REGISTRY.json，又可能把注册制品的普通正文编辑当作越权。只测改动一个既有文件，也不能证明新增和移除受保护对象会被发现。",
+      "fix": "区分本图施工禁区与运行时禁止写集。用参数化夹具验证账本、嵌套注册表、注册制品确认块的新增、删除和变化均定位留痕并拒绝；再验证只改正文及新增未声明业务文件仍通过。"
+    },
+    {
+      "code": "FALSE_RED",
+      "path": "T01..T07.steps[C-01].do / expect / run.expect_exit；例如 drawings/DRW-0023.md:1737",
+      "severity": "P2",
+      "message": "每个首步一面要求写 red 测试，一面又把测试文件不存在造成的 ImportError 算作合格，且只检查退出 1。漏建测试、拼错类名与目标行为确实失败会得到同一张红灯收据。",
+      "fix": "先创建并确认能发现指定测试方法；红灯收据区分目标断言失败与测试加载错误，后者不算通过。随后用同一测试和夹具取得 green，保留两个时点的收据。"
+    },
+    {
+      "code": "DECL_TRIGGER",
+      "path": "T01..T07.touches / declarations.contracts / declarations.error_taxonomy；src/codist/drawing_arch.py:25；src/codist/drawing_arch.py:50",
+      "severity": "P2",
+      "message": "七个任务一律只声明 contract，且都声称契约是 codist/drawing@7。实际 T01 改运行时配置，T04 按 run_id 落盘并通知，T06 改账本事件。只标 contract 不会触发对应配置、持久化等声明检查；一旦如实标 errors，现填的 input_error 又不在校验器闭集内。",
+      "fix": "参照 DRW-0022 按任务实际影响填写 touches。分别列明配置来源及默认值、信封幂等键及交付边界、事件兼容策略；将 input_error 改成闭集中的 input，不把图纸 schema 当作业务契约。"
+    },
+    {
+      "code": "CAP_BASELINE",
+      "path": "T01/T05/T07.declarations；src/codist/checklist.py:366；tests/test_code_capability_trace.py:69；tests/test_code_capability_trace.py:87",
+      "severity": "P2",
+      "message": "新增 config、worker CLI、ledger view 及公开拒绝码会改变能力枚举，但没有任务认领能力基线和冻结摘要。即使本图列出的 AC 全绿，既有的枚举等值测试仍会失败；只更新基线又会触发摘要测试。",
+      "fix": "沿用 DRW-0022/T01 的做法，在引入公开能力的任务中登记能力归属，精确更新基线、数量与冻结摘要，并将这两个定向测试纳入 evidence。"
+    },
+    {
+      "code": "ORDER_TEXT",
+      "path": "drawings/DRW-0023.md:29；T01..T07.order_reason；T07.depends_on",
+      "severity": "P2",
+      "message": "散文及各任务的 order_reason 都称 T05 编排其他模块，实际 T05 是 ledger_view，T07 才是 worker。按文字派工会让 T05 提前接入尚未生产的模块。",
+      "fix": "在调整验收顺序后同步修正任务表、散文与每条 order_reason；每个理由点名本任务要消费的前序产物，不复用同一句模板。"
+    }
+  ]
+}
