@@ -1,0 +1,58 @@
+FFFFFF
+======================================================================
+FAIL: test_conflicting_skip_and_resume_coordinates_are_refused (tests.test_deferred_resume.DeferredResume.test_conflicting_skip_and_resume_coordinates_are_refused) (kind='task.resumed', obj={'kind': 'drawing', 'id': ''}, extra={})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 222, in test_conflicting_skip_and_resume_coordinates_are_refused
+    with self.assertRaises(PayloadSchemaError) as refused:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: PayloadSchemaError not raised
+
+======================================================================
+FAIL: test_conflicting_skip_and_resume_coordinates_are_refused (tests.test_deferred_resume.DeferredResume.test_conflicting_skip_and_resume_coordinates_are_refused) (kind='task.skipped', obj={'kind': 'drawing', 'id': ''}, extra={'kind': 'deferred'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 222, in test_conflicting_skip_and_resume_coordinates_are_refused
+    with self.assertRaises(PayloadSchemaError) as refused:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: PayloadSchemaError not raised
+
+======================================================================
+FAIL: test_conflicting_skip_and_resume_coordinates_are_refused (tests.test_deferred_resume.DeferredResume.test_conflicting_skip_and_resume_coordinates_are_refused) (kind='task.skipped', obj={'kind': 'drawing', 'id': ''}, extra={'kind': 'deferred', 'resume_after': 'T02'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 222, in test_conflicting_skip_and_resume_coordinates_are_refused
+    with self.assertRaises(PayloadSchemaError) as refused:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: PayloadSchemaError not raised
+
+======================================================================
+FAIL: test_conflicting_skip_and_resume_coordinates_are_refused (tests.test_deferred_resume.DeferredResume.test_conflicting_skip_and_resume_coordinates_are_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 225, in test_conflicting_skip_and_resume_coordinates_are_refused
+    self.assertEqual(self.store.path.read_bytes(), before)
+AssertionError: b'{"a[2853 chars]:1}\n{"actor":{"id":"offline","role":"supervis[1419 chars]1}\n' != b'{"a[2853 chars]:1}\n'
+
+======================================================================
+FAIL: test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing (tests.test_deferred_resume.DeferredResume.test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing) (drawing='DRW-0001', phase='duplicate resume')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 265, in test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing
+    with self.assertRaises(plan_model.SkipStateError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SkipStateError not raised
+
+======================================================================
+FAIL: test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing (tests.test_deferred_resume.DeferredResume.test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing) (drawing='DRW-0002', phase='duplicate resume')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 265, in test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing
+    with self.assertRaises(plan_model.SkipStateError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SkipStateError not raised
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.474s
+
+FAILED (failures=6)

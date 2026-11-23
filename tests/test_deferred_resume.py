@@ -207,10 +207,20 @@ class DeferredResume(unittest.TestCase):
         before = self.store.path.read_bytes()
         payload = {"task_id": "T01", "drawing_id": DRAWING_ID, "reason": "reconsider", "capability_ref": "offline"}
         other_task = {"kind": "task", "id": "DRW-0002/T01"}
-        for kind, details in (("task.resumed", payload), ("task.skipped", payload | {"kind": "deferred"})):
-            with self.subTest(kind=kind):
+        conflicting_revision = {"kind": "task", "id": f"{DRAWING_ID}/T01", "rev": 1, "revision": 2}
+        for obj in (other_task, conflicting_revision):
+            for kind, details in (("task.resumed", payload), ("task.skipped", payload | {"kind": "deferred"})):
+                with self.subTest(kind=kind, obj=obj):
+                    with self.assertRaises(PayloadSchemaError) as refused:
+                        self.append(kind, details, obj=obj)
+                    self.assertEqual(refused.exception.code, "E_FIELD_OUT_OF_RANGE")
+        unpinned = {key: value for key, value in payload.items() if key != "drawing_id"}
+        invalid = {"kind": "drawing", "id": ""}
+        for kind, extra in (("task.resumed", {}), ("task.skipped", {"kind": "deferred"}),
+                            ("task.skipped", {"kind": "deferred", "resume_after": "T02"})):
+            with self.subTest(kind=kind, obj=invalid, extra=extra):
                 with self.assertRaises(PayloadSchemaError) as refused:
-                    self.append(kind, details, obj=other_task)
+                    self.append(kind, unpinned | extra, obj=invalid)
                 self.assertEqual(refused.exception.code, "E_FIELD_OUT_OF_RANGE")
         self.assertEqual(self.store.path.read_bytes(), before)
         self.assertEqual(self.hints(2), expected_hints)
@@ -218,6 +228,85 @@ class DeferredResume(unittest.TestCase):
         for tier in (1, 2):
             self.assertEqual(self.hints(tier), [])
         self.assertEqual(plan_model.fold_skips(self.store.verified_events(), DRAWING_ID), {})
+
+    def test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing(self):
+        other = "DRW-0002"
+        obj = {"kind": "task", "id": "T01"}
+        authorization = {"task_id": "T01", "reason": "wait", "capability_ref": "offline"}
+        with patch("codist.ledger_store.deferred_resume.is_lifecycle", return_value=False):
+            legacy = self.append("task.skipped", authorization | {"kind": "deferred"}, obj=obj)
+        self.assertNotIn("drawing_id", legacy["payload"])
+        raw_legacy = self.store.path.read_bytes()
+        for drawing in (DRAWING_ID, other):
+            with self.subTest(drawing=drawing, phase="before resume"):
+                events = self.store.verified_events()
+                self.assertEqual(plan_model.fold_skips(events, drawing), {})
+                self.assertEqual(plan_model.task_state(events, drawing, "T01"), "pending")
+        resumed = self.append("task.resumed", authorization, obj=obj)
+        self.assertEqual(resumed["payload"]["drawing_id"], DRAWING_ID)
+        self.assertTrue(self.store.path.read_bytes().startswith(raw_legacy))
+        for drawing in (DRAWING_ID, other):
+            with self.subTest(drawing=drawing, phase="after resume"):
+                self.assertEqual(plan_model.fold_skips(self.store.verified_events(), drawing), {})
+        self.assertEqual(json.loads(ledger_view.build_tier(self.root, 2, now=NOW))["ambiguous_history"],
+                         [{"seq": legacy["seq"], "reason": "missing_drawing_id"}])
+
+        independent = self.skip(owner=other, task="T02", resume_after="T04")
+        self.task_fact("task.accepted", "T04", owner=other)
+        with patch("codist.ledger_store.deferred_resume.is_lifecycle", return_value=False):
+            self.append("task.resumed", authorization | {"task_id": "T02"}, obj={"kind": "task", "id": "T02"})
+        events = self.store.verified_events()
+        for drawing in (DRAWING_ID, other):
+            self.assertEqual(plan_model.fold_skips(events, drawing), {f"{other}/T02": independent["payload"]})
+        self.assertEqual(plan_model.task_state(events, other, "T02"), "skipped")
+        self.assertEqual([hint["skip_seq"] for hint in self.hints(2)], [independent["seq"]])
+
+        self.append("task.resumed", authorization, obj=obj)
+        events = self.store.verified_events()
+        for drawing in (DRAWING_ID, other):
+            with self.subTest(drawing=drawing, phase="duplicate resume"):
+                with self.assertRaises(plan_model.SkipStateError):
+                    plan_model.fold_skips(events, drawing)
+
+    def test_legacy_resume_consumes_one_ambiguity_before_pinned_resume(self):
+        obj = {"kind": "task", "id": "T01"}
+        authorization = {"task_id": "T01", "reason": "reconsider", "capability_ref": "offline"}
+        with patch("codist.ledger_store.deferred_resume.is_lifecycle", return_value=False):
+            deferred = self.append("task.skipped", authorization | {"kind": "deferred"}, obj=obj)
+            legacy_resume = self.append("task.resumed", authorization, obj=obj)
+        events = self.store.verified_events()
+        for drawing in (DRAWING_ID, "DRW-0002"):
+            self.assertEqual(plan_model.fold_skips(events, drawing), {})
+        ambiguity = json.loads(ledger_view.build_tier(self.root, 2, now=NOW))["ambiguous_history"]
+        self.assertEqual([entry["seq"] for entry in ambiguity], [deferred["seq"], legacy_resume["seq"]])
+        pinned = self.append("task.resumed", authorization, obj=obj)
+        self.assertEqual(pinned["payload"]["drawing_id"], DRAWING_ID)
+        after = self.store.verified_events()
+        self.assertEqual(after[:-1], events)
+        for drawing in (DRAWING_ID, "DRW-0002"):
+            with self.subTest(drawing=drawing), self.assertRaises(plan_model.SkipStateError):
+                plan_model.fold_skips(after, drawing)
+
+    def test_unregistered_revision_retires_by_task_owner_without_becoming_acceptance_evidence(self):
+        other = "DRW-0002"
+        self.skip(resume_after="T02")
+        self.task_fact("task.accepted", "T02", revision=2)
+        self.assertEqual(self.hints(2), [])
+        self.task_fact("task.accepted", "T02")
+        authorization = {"task_id": "T01", "reason": "reconsider", "capability_ref": "offline"}
+        for identity in ("T01", f"{DRAWING_ID}/T01"):
+            for kind in ("task.skipped", "task.resumed"):
+                with self.subTest(identity=identity, kind=kind):
+                    self.skip(resume_after="T02")
+                    self.assertEqual(len(self.hints(2)), 1)
+                    payload = authorization | ({"kind": "deferred"} if kind == "task.skipped" else {})
+                    fact = self.append(kind, payload, obj={"kind": "task", "id": identity, "rev": 2})
+                    self.assertEqual(fact["payload"].get("drawing_id"), DRAWING_ID)
+                    for tier in (1, 2):
+                        self.assertEqual(self.hints(tier), [])
+                    for drawing in (DRAWING_ID, other):
+                        expected = {f"{DRAWING_ID}/T01": fact["payload"]} if kind == "task.skipped" else {}
+                        self.assertEqual(plan_model.fold_skips(self.store.verified_events(), drawing), expected)
 
     def test_bare_task_without_active_drawing_and_conflicting_coordinates_are_rejected(self):
         payload = {"task_id": "T01", "kind": "deferred", "reason": "wait",

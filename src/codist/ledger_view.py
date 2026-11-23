@@ -103,6 +103,8 @@ def _task_snapshot(events: list[dict], drawing: dict | None, scopes: deferred_re
             continue
         if kind not in _TASK_EVENTS:
             continue
+        if deferred_resume.is_lifecycle(kind, payload) and not deferred_resume.lifecycle_owner(event):
+            continue
         obj = event["object"]
         explicit = _task_ref(obj.get("id")) if obj["kind"] == "task" else None
         contextual_owner = obj.get("id") if obj["kind"] == "drawing" else event_drawing and event_drawing["id"]
@@ -372,7 +374,7 @@ def build_tier(
             )}
         active = {key: sorted(value, key=canonical_bytes) if isinstance(value, list) else value
                   for key, value in special.items() if value}
-        if ambiguity := ambiguous_dispatches + ambiguous_reviews:
+        if ambiguity := ambiguous_dispatches + ambiguous_reviews + deferred_resume.ambiguous_lifecycle(events):
             active["ambiguous_history"] = sorted(ambiguity, key=lambda entry: entry["seq"])
         return canonical_bytes(active) if active else None
 

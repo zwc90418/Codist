@@ -25,7 +25,10 @@ def task_fact_drawing(
 ) -> str | None:
     """Resolve the drawing owner; conflicting task coordinates are not evidence."""
     kind, identity = obj.get("kind"), obj.get("id")
-    if not isinstance(identity, str):
+    if not isinstance(identity, str) or not identity:
+        return None
+    revisions = [obj[key] for key in ("rev", "revision") if key in obj]
+    if any(type(revision) is not int or revision < 1 for revision in revisions) or len(set(revisions)) > 1:
         return None
     if kind == "drawing":
         object_owner = identity
@@ -42,6 +45,20 @@ def task_fact_drawing(
     if object_owner and payload_owner and object_owner != payload_owner:
         return None
     return object_owner or payload_owner or contextual_owner
+
+
+def lifecycle_owner(event: Mapping[str, Any]) -> str | None:
+    """Return the recorded owner, empty for unattributed history, or None for invalid coordinates."""
+    payload = event["payload"]
+    if "object" not in event:
+        owner = payload.get("drawing_id", _UNSCOPED)
+        return owner if isinstance(owner, str) else None
+    return task_fact_drawing(event["object"], payload, _UNSCOPED)
+
+
+def ambiguous_lifecycle(events: Iterable[dict]) -> list[dict]:
+    return [{"seq": event["seq"], "reason": "missing_drawing_id" if owner == _UNSCOPED else "invalid_task_coordinates"}
+            for event in events if event["type"] in _LIFECYCLE and not (owner := lifecycle_owner(event))]
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,14 +112,12 @@ class DrawingContext:
         return None, {}
 
     def task_registration(self, obj: dict, payload: dict) -> TaskRegistration | None:
-        owner = task_fact_drawing(obj, payload)
+        owner = task_fact_drawing(obj, payload, _UNSCOPED)
         activation = None
-        if owner is None and obj["kind"] == "task":
+        if owner == _UNSCOPED:
             activation = self._active_event()
-            owner = task_fact_drawing(obj, payload, activation and activation["payload"]["drawing"]["id"])
+            owner = activation and activation["payload"]["drawing"]["id"]
         revision = obj.get("rev", obj.get("revision"))
-        if "rev" in obj and "revision" in obj and obj["rev"] != obj["revision"]:
-            return None
         if revision is None:
             activation = self._activations.get(owner)
             revision = activation["payload"]["drawing"]["rev"] if activation else self._latest.get(owner)
@@ -122,11 +137,13 @@ def prepare_lifecycle_payload(
     for event in events:
         if event["actor"]["role"] in allowed_roles(event["type"]):
             context.record(event)
-    scope = context.task_registration(obj, payload)
     if kind == "task.skipped" and RESUME_AFTER in payload:
+        scope = context.task_registration(obj, payload)
         if issue := validate_skip_payload(payload, scope.registration["task_ids"] if scope else ()):
             return payload, issue
-    owner = owner or (scope and scope.registration["drawing_id"])
+    if not owner:
+        active, _ = context.active_registration()
+        owner = active and active["id"]
     return (payload | {"drawing_id": owner} if owner else payload), None
 
 
@@ -171,8 +188,8 @@ def resume_hint(
         if (event["task_id"] == original and event["seq"] > skip_seq
                 and event["type"] in _LIFECYCLE):
             return None
-        if (event["revision"] == revision and event["task_id"] == dependency
-                and event["type"] == "task.accepted"):
+        if (event["type"] == "task.accepted" and event["revision"] == revision
+                and event["task_id"] == dependency):
             accepted_seq = max(accepted_seq or 0, event["seq"])
     if accepted_seq is None:
         return None
@@ -193,20 +210,25 @@ def resume_hints(
         kind, payload, seq = event["type"], event["payload"], event["seq"]
         if kind == "milestone.closed":
             closed_milestones.add(payload["milestone_id"])
-        elif coordinates := scopes.get(seq):
-            scope, revision_visible = coordinates
-            registration = scope.registration
-            owner, revision = registration["drawing_id"], registration["revision"]
-            task_id = payload["task_id"]
-            fact = {"type": kind, "drawing_id": owner, "revision": revision, "task_id": task_id, "seq": seq}
-            if kind == "task.accepted":
-                if revision_visible:
-                    accepted[owner, revision, task_id] = fact
-            else:
-                lifecycle[owner, task_id] = fact
-                if (revision_visible and kind == "task.skipped" and RESUME_AFTER in payload
-                        and validate_skip_payload(payload, registration["task_ids"]) is None):
-                    skips[owner, task_id] = ({**payload, **fact}, registration)
+        if kind not in HINT_FACTS:
+            continue
+        task_id = payload["task_id"]
+        fact = {"type": kind, "task_id": task_id, "seq": seq}
+        if kind in _LIFECYCLE:
+            if not (owner := lifecycle_owner(event)):
+                continue
+            lifecycle[owner, task_id] = fact | {"drawing_id": owner}
+        coordinates = scopes.get(seq)
+        if coordinates is None or not coordinates[1]:
+            continue
+        registration = coordinates[0].registration
+        owner, revision = registration["drawing_id"], registration["revision"]
+        fact.update(drawing_id=owner, revision=revision)
+        if kind == "task.accepted":
+            accepted[owner, revision, task_id] = fact
+        elif (kind == "task.skipped" and RESUME_AFTER in payload
+              and validate_skip_payload(payload, registration["task_ids"]) is None):
+            skips[owner, task_id] = ({**payload, **fact}, registration)
 
     hints = []
     for (owner, task_id), (skip, registration) in skips.items():

@@ -6,6 +6,8 @@ import re
 from graphlib import CycleError, TopologicalSorter
 from typing import Any, Mapping, Sequence
 
+from .deferred_resume import lifecycle_owner
+
 PLAN_SCHEMA = "codist/plan-milestones@2"
 ID_PATTERN = re.compile(r"^(?P<prefix>[A-Za-z]*-?)(?P<number>\d+)$")
 ORIGIN_LABELS = {"user": "用户", "inferred": "推断"}
@@ -71,44 +73,40 @@ def _payload(event: dict[str, Any]) -> dict[str, Any]:
     return payload if isinstance(payload, dict) else {}
 
 
-def _event_owner(event: dict[str, Any], drawing_id: str | None) -> str | None:
-    owner = _payload(event).get("drawing_id")
-    if isinstance(owner, str):
-        return owner
-    return drawing_id
-
-
-def fold_skips(
-    events: list[dict[str, Any]], drawing_id: str | None = None
-) -> dict[str, dict[str, Any]]:
-    """按事件顺序 fold ``task.skipped`` / ``task.resumed``，返回未复活的 skip 记录。
-
-    key 是 ``DRW-xxxx/Txx``；值是最近一次 ``task.skipped`` 的 payload。``deferred`` 被
-    ``task.resumed`` 复活后从表里移除；``superseded`` 永久不可复活，遇到就会
-    ``SkipStateError``。授权字段（``capability_ref`` / ``reason``）与 ``superseded_by``
-    的形状也在这里复核——账本封套只判字段，不判“这条边是不是真的能改指”。
+def fold_skips(events: list[dict[str, Any]], drawing_id: str | None = None) -> dict[str, dict[str, Any]]:
+    """按顺序折叠跳过与恢复，返回从 ``DRW-xxxx/Txx`` 到仍生效的 skip payload。
+    仅 deferred 可复活；复核授权与改指字段，不为旧账补归属或将其用于依赖判定。
     """
     skips: dict[str, dict[str, Any]] = {}
+    ambiguous_deferrals: dict[str, int] = {}
     for event in events:
         kind = event.get("type")
         if kind not in ("task.skipped", "task.resumed"):
             continue
         payload = _payload(event)
         task_id = payload.get("task_id")
-        owner = _event_owner(event, drawing_id)
-        if not isinstance(task_id, str) or not isinstance(owner, str):
-            raise SkipStateError(f"{kind} 缺 task_id / drawing_id")
-        key = qualified(owner, task_id)
+        if not isinstance(task_id, str):
+            raise SkipStateError(f"{kind} 缺 task_id")
+        owner = lifecycle_owner(event)
+        if owner is None:
+            continue
+        key = qualified(owner, task_id) if owner else task_id
+        for field in ("capability_ref", "reason"):
+            value = payload.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise SkipStateError(f"{key} 的 {kind} 缺授权字段 {field}")
+        if not owner:
+            if kind == "task.skipped" and payload.get("kind") == "deferred":
+                ambiguous_deferrals[task_id] = ambiguous_deferrals.get(task_id, 0) + 1
+            elif kind == "task.resumed" and ambiguous_deferrals.get(task_id, 0):
+                ambiguous_deferrals[task_id] -= 1
+            continue
         if kind == "task.skipped":
             skip_kind = payload.get("kind")
             if skip_kind not in SKIP_KINDS:
                 raise SkipStateError(
                     f"{key} 的 task.skipped.kind 必须是 superseded / deferred，实际 {skip_kind!r}"
                 )
-            for field in ("capability_ref", "reason"):
-                value = payload.get(field)
-                if not isinstance(value, str) or not value.strip():
-                    raise SkipStateError(f"{key} 的 task.skipped 缺授权字段 {field}")
             if skip_kind == "superseded":
                 replacement = payload.get("superseded_by")
                 if not isinstance(replacement, str) or not replacement.strip():
@@ -123,15 +121,14 @@ def fold_skips(
             continue
         record = skips.get(key)
         if record is None:
+            if ambiguous_deferrals.get(task_id, 0):
+                ambiguous_deferrals[task_id] -= 1
+                continue
             raise SkipStateError(f"{key} 没有可复活的 skip 记录；task.resumed 只能复活 skipped 任务")
         if record.get("kind") != "deferred":
             raise SkipStateError(
                 f"{key} 是 {record.get('kind')}，永久不可复活；superseded 只能靠下游改指"
             )
-        for field in ("capability_ref", "reason"):
-            value = payload.get(field)
-            if not isinstance(value, str) or not value.strip():
-                raise SkipStateError(f"{key} 的 task.resumed 缺授权字段 {field}")
         del skips[key]
     return skips
 
@@ -231,7 +228,10 @@ def task_state(events: list[dict[str, Any]], drawing_id: str, task_id: str) -> s
         payload = event.get("payload") if isinstance(event.get("payload"), dict) else {}
         if kind is None or payload.get("task_id") != task_id:
             continue
-        if payload.get("drawing_id") not in (None, drawing_id):
+        if event["type"] in ("task.skipped", "task.resumed"):
+            if lifecycle_owner(event) != drawing_id:
+                continue
+        elif payload.get("drawing_id") not in (None, drawing_id):
             continue
         state = kind
     return state

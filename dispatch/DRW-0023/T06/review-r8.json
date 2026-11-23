@@ -1,0 +1,15 @@
+{
+  "verdict": "fail",
+  "counts": {"P0": 0, "P1": 0, "P2": 1},
+  "findings": [
+    {
+      "severity": "P2",
+      "rule": "R11",
+      "path": "src/codist/plan_model.py",
+      "line": 234,
+      "detail": "The R7 fixture already contains a counterexample: DRW-0002/T02 has an owned deferred skip, followed by a legacy bare T02 resume with no drawing_id. fold_skips retains the skip and L2 retains its hint, but task_state(events, \"DRW-0002\", \"T02\") returns \"pending\" because it treats a missing drawing_id as matching every drawing. The same predicate makes a bare legacy defer report \"skipped\" for unrelated drawings. The R7 fixture checks the skip table and hint, but not this task-state result.",
+      "fix": "For task.skipped and task.resumed in task_state, apply the event only when lifecycle_owner(event) matches the requested drawing. Preserve the existing behavior for other event types. Extend the R7 fixture to assert that the bare defer does not mark either drawing skipped and that the bare resume leaves DRW-0002/T02 skipped."
+    }
+  ],
+  "summary": "The three R6 reproductions and both R7 reproductions are closed in append admission, fold_skips, and the tier projections. Runs 61–73 match their recorded hashes; the final gates record both AC-191 cases passing, 11 focused tests passing, 201 regression tests passing, and an architecture exit of 0 with warnings. W-07 checks both task IDs before append; hints require verified exact-revision acceptance, retire on resume or expiry, and write no state. The remaining finding is a disagreement between two replay functions on the same verified history. No tests or workers were launched, and no files or Git state were written."
+}

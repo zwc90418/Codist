@@ -1,0 +1,38 @@
+FFF
+======================================================================
+FAIL: test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing (tests.test_deferred_resume.DeferredResume.test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing) (drawing='DRW-0001', phase='before resume')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 244, in test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing
+    self.assertEqual(plan_model.task_state(events, drawing, "T01"), "pending")
+AssertionError: 'skipped' != 'pending'
+- skipped
++ pending
+
+
+======================================================================
+FAIL: test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing (tests.test_deferred_resume.DeferredResume.test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing) (drawing='DRW-0002', phase='before resume')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 244, in test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing
+    self.assertEqual(plan_model.task_state(events, drawing, "T01"), "pending")
+AssertionError: 'skipped' != 'pending'
+- skipped
++ pending
+
+
+======================================================================
+FAIL: test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing (tests.test_deferred_resume.DeferredResume.test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 261, in test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing
+    self.assertEqual(plan_model.task_state(events, other, "T02"), "skipped")
+AssertionError: 'pending' != 'skipped'
+- pending
++ skipped
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.211s
+
+FAILED (failures=3)

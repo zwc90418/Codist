@@ -1,0 +1,7 @@
+# DRW-0023 rev8 / T06 — read-only code review, round 8
+
+Review T06 for PRD-0001 rev37 REQ-165, AC-191 c1/c2, W-07 and §5 SKIP_EVENT. Compare with T05 baseline 91608ae; HEAD includes most T06 code and the working tree includes the R6/R7 corrections. Read rev8 T06's registered write scope, the final ruling in dispatch/DRW-0023/T06/prompt.md and review-r7.json. Ignore unrelated working changes.
+
+Verify R7 closure: an unattributed legacy defer remains ambiguous, can excuse at most one otherwise unmatched pinned resume, never supplies a drawing owner and never clears an independently owned skip; empty explicit drawing IDs cannot take bare-task active fallback and all affected append paths refuse without changing bytes or hints. Inspect the red probes and final gates in run/. Check that prior fixes still hold, including the three R6 findings, no hint before real acceptance, retirement and expiry, verified exact-revision evidence, shape-only historical compatibility and no new state truth. Check AGENTS.md M1/R1–R22 for concrete regressions.
+
+Read only. Do not edit files, write Git, run tests, launch workers or write report.md. Output one JSON object without Markdown: {"verdict":"pass" or "fail","counts":{"P0":0,"P1":0,"P2":0},"findings":[{"severity":"P1","rule":"R15","path":"path","line":1,"detail":"reproduction and impact","fix":"change"}],"summary":"..."}. Use pass only with zero findings and matching counts.
