@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from codist import dispatch as dispatch_api
+from codist.bootstrap import init_skeleton
 from codist import flow_model, ledger_core, ledger_shapes, ledger_view, review_debt
 from codist.canonical import canonical_bytes
 from codist.drawing_schema import drawing_hash
@@ -70,6 +71,31 @@ class LedgerView(unittest.TestCase):
 
     def view(self, tier, **kwargs):
         return ledger_view.build_tier(self.root, tier, **({"now": NOW} | kwargs))
+
+    def test_initialized_empty_ledger_projects_zero_events_but_corruption_is_rejected(self):
+        with tempfile.TemporaryDirectory() as workspace:
+            root = Path(workspace)
+            init_skeleton(root, "demo")
+            first = ledger_view.build_tier(root, 1, now=NOW)
+            view = json.loads(first)
+            self.assertIsNone(view["current_task"])
+            self.assertIsNone(view["active_drawing"])
+            self.assertEqual(view["pins"], {})
+            self.assertIsNone(ledger_view.build_tier(root, 2, now=NOW))
+            for name in ("HEAD.json", "archive", "current.jsonl"):
+                with self.subTest(name=name):
+                    bad = root / "ledger" / name
+                    if name == "archive":
+                        bad.mkdir()
+                    else:
+                        bad.write_bytes(b"not JSON\n")
+                    try:
+                        for tier in (1, 2):
+                            with self.assertRaises((ledger_core.LedgerError, ValueError)):
+                                ledger_view.build_tier(root, tier, now=NOW)
+                    finally:
+                        bad.rmdir() if bad.is_dir() else bad.unlink()
+            self.assertEqual(ledger_view.build_tier(root, 1, now=NOW), first)
 
     def review(self, review_id, dispatch_id="offline", *, task_id="T01", obj=None):
         payload = {"review_id": review_id, "dispatch_id": dispatch_id, "package": {},

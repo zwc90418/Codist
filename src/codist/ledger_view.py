@@ -331,7 +331,8 @@ def build_tier(
     if not isinstance(now, datetime) or now.utcoffset() is None:
         raise ValueError("now must be a timezone-aware datetime")
     base = Path(root)
-    verified = [event for event in ledger_store.Ledger(base).verified_events()
+    stored = () if ledger_store.empty_skeleton(base) else ledger_store.Ledger(base).verified_events()
+    verified = [event for event in stored
                 if event["actor"]["role"] in ledger_core.allowed_roles(event["type"])]
     events = [event for event in verified if (at := _moment(event["at"])) is not None and at <= now]
     drawing, registration, task_fact_drawings, valid_activations = _drawing(events)

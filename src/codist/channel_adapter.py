@@ -1,5 +1,4 @@
 """Process-backed agent channels and serial, budget-free selection."""
-
 from __future__ import annotations
 
 import json
@@ -10,19 +9,18 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Callable, Sequence
+from contextlib import ExitStack, contextmanager, suppress
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import BinaryIO, NamedTuple, Protocol
-
 from .canonical import canonical_bytes, content_hash
 from .channel_probe import Group, ProbeResult, probe_serial
 from .review_channel import MAX_WALL_S, RETRY_AFTER
-
 _FIELDS = frozenset({"provider", "model", "effort", "project", "prompt_file", "output_file"})
 _PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
 _BAD_FIELD = "E_FIELD_OUT_OF_RANGE"
-_UNVERIFIABLE = "terminal_state_unverifiable"
+TERMINAL_STATE_UNVERIFIABLE = "terminal_state_unverifiable"
 _NATIVE = ("agy", "codex", "dsh")
 _DSH_BRIDGE = Path(__file__).resolve().parents[2] / "scripts" / "dispatch_session.py"
 _MAX_RECORD_BYTES = 1024 * 1024
@@ -47,14 +45,11 @@ class ExecResult:
     request_hash: str = ""
     receipt_hash: str = ""
     session_terminal: str | None = None
-
 class Adapter(Protocol):
     def probe(self, group: Group) -> ProbeResult: ...
     def execute(self, group: Group, request: ExecRequest) -> ExecResult: ...
-
 def _identify(group: Group) -> str:
     return content_hash({key: group[key] for key in _IDENTITY if key in group})
-
 def _custom_template(group: Group) -> tuple[str, ...]:
     argv = group.get("argv")
     if (not isinstance(argv, (list, tuple)) or not argv or not argv[0]
@@ -68,6 +63,13 @@ def _custom_template(group: Group) -> tuple[str, ...]:
 class ProcessResult(NamedTuple):
     exit_code: int
     timed_out: bool = False
+class _ProcessNotStarted(OSError): ...
+@contextmanager
+def _before_spawn():
+    try:
+        yield
+    except (OSError, ValueError, AttributeError) as exc:
+        raise _ProcessNotStarted(str(exc)) from exc
 
 def _windows_process(argv: tuple[str, ...], cwd: Path, stdin: BinaryIO,
                      stdout: BinaryIO, stderr: BinaryIO, timeout: int) -> ProcessResult:
@@ -81,27 +83,29 @@ def _windows_process(argv: tuple[str, ...], cwd: Path, stdin: BinaryIO,
     class ExtendedLimits(ctypes.Structure):
         _fields_ = [("basic", JobLimits), ("io", ctypes.c_uint64 * 6),
                     ("memory", ctypes.c_size_t * 4)]
-    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-    def api(name, *args, result=wintypes.BOOL):
-        function = getattr(kernel, name)
-        function.argtypes, function.restype = args, result
-        return function
-    handle_type, dword, pointer = wintypes.HANDLE, wintypes.DWORD, ctypes.c_void_p
-    create = api("CreateJobObjectW", pointer, wintypes.LPCWSTR, result=handle_type)
-    configure = api("SetInformationJobObject", handle_type, ctypes.c_int, pointer, dword)
-    assign = api("AssignProcessToJobObject", handle_type, handle_type)
-    open_process = api("OpenProcess", dword, wintypes.BOOL, dword, result=handle_type)
-    close = api("CloseHandle", handle_type)
-    resume = ctypes.WinDLL("ntdll").NtResumeProcess
-    resume.argtypes, resume.restype = (handle_type,), ctypes.c_long
-    job = create(None, None)
-    if not job:
-        raise ctypes.WinError(ctypes.get_last_error())
+    with _before_spawn():
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        def api(name, *args, result=wintypes.BOOL):
+            function = getattr(kernel, name)
+            function.argtypes, function.restype = args, result
+            return function
+        handle_type, dword, pointer = wintypes.HANDLE, wintypes.DWORD, ctypes.c_void_p
+        create = api("CreateJobObjectW", pointer, wintypes.LPCWSTR, result=handle_type)
+        configure = api("SetInformationJobObject", handle_type, ctypes.c_int, pointer, dword)
+        assign = api("AssignProcessToJobObject", handle_type, handle_type)
+        open_process = api("OpenProcess", dword, wintypes.BOOL, dword, result=handle_type)
+        close = api("CloseHandle", handle_type)
+        resume = ctypes.WinDLL("ntdll").NtResumeProcess
+        resume.argtypes, resume.restype = (handle_type,), ctypes.c_long
+        job = create(None, None)
+        if not job:
+            raise ctypes.WinError(ctypes.get_last_error())
     limits, process = ExtendedLimits(), None
     limits.basic.flags, attached, timed_out = 0x2000, False, False
     try:
-        if not configure(job, 9, ctypes.byref(limits), ctypes.sizeof(limits)):
-            raise ctypes.WinError(ctypes.get_last_error())
+        with _before_spawn():
+            if not configure(job, 9, ctypes.byref(limits), ctypes.sizeof(limits)):
+                raise ctypes.WinError(ctypes.get_last_error())
         # Attach before the first instruction so immediate descendants inherit the job.
         process = subprocess.Popen(argv, cwd=cwd, stdin=stdin, stdout=stdout, stderr=stderr,
                                    shell=False, creationflags=0x4 | subprocess.CREATE_NO_WINDOW)
@@ -140,7 +144,6 @@ def _direct_executable(token: str, cwd: Path) -> str | None:
         vendor = Path(shim).parent / "node_modules/@openai/codex/node_modules/@openai"
         executable = next(map(str, sorted(vendor.glob(f"codex-win32-{arch}/vendor/*/bin/codex.exe"))), None)
     return executable
-
 def _dsh_workspace(root: Path) -> str:
     home = Path(os.environ["DSH_HOME"])
     if not os.environ.get("DSH_WEB_URL") or not (_DSH_BRIDGE.is_file() and (home / ".credentials.yaml").is_file()):
@@ -185,28 +188,30 @@ os.write(int(sys.argv[1]), f'{process.returncode} {int(timed_out)}'.encode())
 def run_process(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Path,
                 stderr: Path, timeout: int) -> ProcessResult:
     """A finite stdin file supplies EOF; separate output files have no pipe backpressure."""
-    executable = _direct_executable(argv[0], cwd)
-    if executable is None:
-        raise OSError("not a direct executable")
-    argv = (executable, *argv[1:])
-    with prompt_file.open("rb") as source, stdout.open("xb") as out, stderr.open("xb") as err:
-        if os.name == "nt":
-            return _windows_process(argv, cwd, source, out, err, timeout)
-        if sys.platform != "linux":
-            raise OSError("no process tree owner for this platform")
-        read_fd, write_fd = os.pipe()
-        with os.fdopen(read_fd, "rb") as status:
-            try:
-                process = subprocess.Popen((sys.executable, "-I", "-c", _LINUX_OWNER, str(write_fd), str(timeout), *argv),
-                                           cwd=cwd, stdin=source, stdout=out, stderr=err,
-                                           shell=False, pass_fds=(write_fd,))
-            finally:
-                os.close(write_fd)
-            if process.wait() != 0:
-                raise OSError("process tree owner failed")
-            code, timed_out = map(int, status.read().split())
-            return ProcessResult(code, bool(timed_out))
-
+    with ExitStack() as streams:
+        with _before_spawn():
+            if (executable := _direct_executable(argv[0], cwd)) is None:
+                raise OSError("not a direct executable")
+            source, out, err = (streams.enter_context(path.open(mode)) for path, mode in
+                                ((prompt_file, "rb"), (stdout, "xb"), (stderr, "xb")))
+        if os.name != "nt" and sys.platform != "linux":
+            raise _ProcessNotStarted("no process tree owner for this platform")
+        runner = _windows_process if os.name == "nt" else _linux_process
+        return runner((executable, *argv[1:]), cwd, source, out, err, timeout)
+def _linux_process(argv, cwd, source, out, err, timeout):
+    with ExitStack() as streams, ExitStack() as writer:
+        with _before_spawn():
+            read_fd, write_fd = os.pipe()
+            writer.callback(os.close, write_fd)
+            streams.callback(os.close, read_fd)
+            status = streams.enter_context(os.fdopen(read_fd, "rb", closefd=False))
+        process = subprocess.Popen((sys.executable, "-I", "-c", _LINUX_OWNER, str(write_fd), str(timeout), *argv),
+                                   cwd=cwd, stdin=source, stdout=out, stderr=err, shell=False, pass_fds=(write_fd,))
+        writer.close()
+        if process.wait() != 0:
+            raise OSError("process tree owner failed")
+        code, timed_out = map(int, status.read().split())
+        return ProcessResult(code, bool(timed_out))
 def _native_argv(group: Group, request: ExecRequest, root: Path, prompt: Path, output: Path,
                  request_hash: str, workspace: str) -> tuple[str, ...]:
     channel = group["channel"]
@@ -227,7 +232,6 @@ def _native_argv(group: Group, request: ExecRequest, root: Path, prompt: Path, o
                 "--output-last-message", str(output), "-")
     return (sys.executable, str(_DSH_BRIDGE), "new", "--title", "Codist channel request", "--prompt-file", str(prompt),
             "--workspace", workspace, "--provider", provider, "--model", model, "--effort", effort)
-
 def _records(path: Path):
     """Bound metadata parsing independently of the (already streamed) transcript size."""
     with path.open("rb") as stream:
@@ -249,13 +253,8 @@ def _read_object(path: Path) -> dict:
     if len(body) > _MAX_RECORD_BYTES or not isinstance(value := json.loads(body), dict):
         raise ValueError("expected a bounded JSON object")
     return value
-
 def _native_terminal(channel: str, stdout: Path, output: Path,
                      request_hash: str) -> tuple[str | None, str]:
-    # The current DSH bridge only returns create/pin/queue acknowledgment. Neither
-    # that nor waiting for a file is a session terminal; report terminal_state_unverifiable.
-    if channel == "dsh":
-        return None, ""
     expected = ("result",) if channel == "agy" else ("turn.completed", "turn.failed")
     records = (record for record in _records(stdout) if record.get("type") in expected)
     terminal = next(records, None)
@@ -316,11 +315,9 @@ class ChannelAdapter:
 
     def execute(self, group: Group, request: ExecRequest) -> ExecResult:
         channel = group.get("channel")
-        if (not isinstance(request, ExecRequest) or not isinstance(request.request_id, str)
+        if (channel not in (*_NATIVE, "custom-cli", "fake") or not isinstance(request, ExecRequest) or not isinstance(request.request_id, str)
                 or not request.request_id.strip() or not isinstance(request.prompt, str)
                 or not isinstance(request.log_dir, Path) or type(request.read_only) is not bool):
-            return ExecResult(False, "rejected", _BAD_FIELD)
-        if channel not in (*_NATIVE, "custom-cli", "fake"):
             return ExecResult(False, "rejected", _BAD_FIELD)
         try:
             template = _custom_template(group) if channel == "custom-cli" else ()
@@ -332,7 +329,7 @@ class ChannelAdapter:
             return ExecResult(False, "rejected", _BAD_FIELD)
         if channel == "fake":
             return ExecResult(True, "succeeded", exit_code=0, request_hash=request_hash)
-        stdout = stderr = None
+        bridge_invoked, process, stdout, stderr = False, None, None, None
         try:
             workspace = _dsh_workspace(root) if channel == "dsh" else ""
             spool = Path(tempfile.mkdtemp(prefix="channel-", dir=request.log_dir.resolve(strict=True)))
@@ -342,29 +339,34 @@ class ChannelAdapter:
             if channel in ("agy", "codex"):
                 fields = ('"state":"succeeded" or "failed"' if channel == "agy" else '"result": a nonempty string')
                 text += f'\n\nFinish with a JSON receipt containing "request_hash":"{request_hash}" and {fields}.\n'
-            if template:
-                values = dict(group) | {"project": str(root), "prompt_file": str(stdin), "output_file": str(output)}
-                argv = tuple(arg.format_map(values) for arg in template)
-            else:
-                argv = _native_argv(group, request, root, stdin, output, request_hash, workspace)
+            values = dict(group) | {"project": str(root), "prompt_file": str(stdin), "output_file": str(output)}
+            argv = (tuple(arg.format_map(values) for arg in template) if template
+                    else _native_argv(group, request, root, stdin, output, request_hash, workspace))
             stdin.write_bytes(text.encode("utf-8"))
-            try:
-                process = self._runner(argv, cwd=root, prompt_file=stdin, stdout=stdout, stderr=stderr,
-                                       timeout=timeout)
-            finally:
-                stdin.unlink()
-        except (OSError, ValueError, RuntimeError, KeyError, TypeError, AttributeError):
-            return ExecResult(False, "failed", "process_launch_failed", stdout=stdout, stderr=stderr, request_hash=request_hash)
-        facts = {"exit_code": process.exit_code, "stdout": stdout, "stderr": stderr, "request_hash": request_hash}
+            with ExitStack() as cleanup:
+                cleanup.callback(stdin.unlink)
+                bridge_invoked = channel == "dsh"
+                try:
+                    process = self._runner(argv, cwd=root, prompt_file=stdin, stdout=stdout, stderr=stderr, timeout=timeout)
+                except _ProcessNotStarted:
+                    bridge_invoked = False
+                    raise
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired) as exc:
+            if not bridge_invoked:
+                terminal, reason = ("timed_out", "process_timeout") if isinstance(exc, subprocess.TimeoutExpired) else ("failed", "process_launch_failed")
+                return ExecResult(False, terminal, reason, stdout=stdout, stderr=stderr, request_hash=request_hash)
+            print("DSH prompt cleanup failed" if process else "DSH bridge result unavailable", file=sys.stderr)
+        facts = {"exit_code": process.exit_code if process else None, "stdout": stdout, "stderr": stderr, "request_hash": request_hash}
+        if bridge_invoked:
+            return ExecResult(False, TERMINAL_STATE_UNVERIFIABLE, TERMINAL_STATE_UNVERIFIABLE, **facts)
         if process.timed_out:
             return ExecResult(False, "timed_out", "process_timeout", **facts)
         if channel in _NATIVE:
-            try:
+            state, receipt_hash = None, ""
+            with suppress(OSError):
                 state, receipt_hash = _native_terminal(channel, stdout, output, request_hash)
-            except OSError:
-                state, receipt_hash = None, ""
             if state is None:
-                return ExecResult(False, _UNVERIFIABLE, _UNVERIFIABLE, **facts)
+                return ExecResult(False, TERMINAL_STATE_UNVERIFIABLE, TERMINAL_STATE_UNVERIFIABLE, **facts)
             facts.update(session_terminal=state, receipt_hash=receipt_hash)
         error = ("process_failed" if process.exit_code else
                  "receipt_unverifiable" if channel == "codex" and not facts["receipt_hash"] else
@@ -383,7 +385,6 @@ def select_with_backoff(groups: Sequence[Group], adapter: Adapter, *, now: datet
     """Schedule a probe retry without claiming a business attempt or writing scheduler state."""
     if type(consecutive_failures) is not int or consecutive_failures < 0 or now.utcoffset() is None:
         raise ValueError("expected an aware clock and a nonnegative probe failure count")
-
     def availability(group: Group) -> dict:
         attempt, = adapter.probe(group).attempts
         return {"ok": attempt.ok, "reason": attempt.reason, "latency_ms": attempt.latency_ms}

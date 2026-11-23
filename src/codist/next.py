@@ -1,10 +1,6 @@
 """``codist.next``：只读账本与注册事实，输出阶段、唯一动作、skill 与阻塞原因。
 
-默认路径的阶段判定在本模块（T01 交付时 ``next_model`` 还不存在）；``--preflight``
-分支在 T02 交付后懒加载 :mod:`codist.next_model`，一次列全该阶段缺的制品。
-
-只读：不写账本、不写缓存、不取墙钟。空目录/缺注册事实都按“事实不足”推进，
-不以退出码冒充“没有缺口”。
+``--preflight`` 一次列全该阶段缺口。只读，不写盘、不取墙钟。
 """
 
 from __future__ import annotations
@@ -15,11 +11,13 @@ import sys
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
-from . import drawing_parse, ledger_store, prd_parse, review_placeholder
+from . import deferred_resume, drawing_parse, flow_model, ledger_core, ledger_store, ledger_view, prd_parse, review_placeholder
 from .arch_schema import parse as parse_arch
 from .drawing_schema import drawing_hash
 from .ledger_core import LedgerError
 from .ledger_store import Ledger
+from .next_model import _default_blocker as _local_blocker
+from .next_model import preflight_document, route_fields, select_stage as _local_stage, unique_action as _local_action
 from .plan_model import TASK_STATES
 
 _SKILLS = {
@@ -61,21 +59,8 @@ def _latest(events: Iterable[Mapping[str, Any]], event_type: str) -> dict[str, A
     return found
 
 
-def _latest_drawing(events: Iterable[Mapping[str, Any]]) -> dict[str, Any] | None:
-    found: dict[str, Any] | None = None
-    for event in events:
-        if event.get("type") != "drawing.validated":
-            continue
-        payload = _payload(event)
-        if isinstance(payload.get("drawing_id"), str) and isinstance(
-            payload.get("revision"), int
-        ):
-            found = payload
-    return found
-
-
 def _latest_drawing_for(
-    events: Iterable[Mapping[str, Any]], milestone: str | None
+    events: Iterable[Mapping[str, Any]], milestone: str | None = None
 ) -> dict[str, Any] | None:
     found: dict[str, Any] | None = None
     for event in events:
@@ -128,6 +113,7 @@ def _read_drawing(root: Path, payload: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "id": drawing_id,
         "revision": payload.get("revision"),
+        "hash": payload.get("drawing_hash"),
         "milestone": payload.get("milestone") or block.get("milestone"),
         "tasks": tasks,
         "scope": {
@@ -307,10 +293,27 @@ def _drawing_candidate(
     return best
 
 
-def collect_facts(root: str | Path = ".") -> dict[str, Any]:
+def _current_task(root: Path, events: list[dict[str, Any]]) -> tuple[dict | None, dict | None]:
+    verified = [event for event in events if event["actor"]["role"] in ledger_core.allowed_roles(event["type"])]
+    active, registration, task_drawings, activations = ledger_view._drawing(verified)
+    if active is None:
+        return None, None
+    scopes = deferred_resume.task_scopes(verified, {event["seq"] for event in verified})
+    selected, states, _, _ = ledger_view._task_snapshot(verified, active, scopes, task_drawings, activations)
+    if states.get(selected) != flow_model.CURRENT:
+        return None, None
+    try:
+        block = ledger_view._registered_contract(root, registration)
+    except (ValueError, OSError, RecursionError):
+        return None, None
+    return block, next((task for task in block["tasks"] if task["task_id"] == selected), None)
+
+
+def collect_facts(root: str | Path = ".", *, events: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """只读地收集阶段判定所需的全部事实；不写盘、不取墙钟。"""
     base = Path(root)
-    events = _events(base)
+    if events is None:
+        events = _events(base)
     prd_event = _latest(events, "prd.registered")
     arch_event = _latest(events, "arch.registered")
     milestones_event = _latest(events, "milestones.confirmed")
@@ -320,11 +323,11 @@ def collect_facts(root: str | Path = ".") -> dict[str, Any]:
         (item for item in plan_milestones if item not in closed_milestones), None
     )
     if current_milestone is None:
-        latest = _latest_drawing(events)
+        latest = _latest_drawing_for(events)
         current_milestone = latest.get("milestone") if isinstance(latest, dict) else None
     drawing_event = _latest_drawing_for(events, current_milestone)
     if drawing_event is None and not plan_milestones:
-        drawing_event = _latest_drawing(events)
+        drawing_event = _latest_drawing_for(events)
 
     prd = None
     if isinstance(prd_event, dict):
@@ -343,9 +346,7 @@ def collect_facts(root: str | Path = ".") -> dict[str, Any]:
     milestones = None
     if isinstance(milestones_event, dict):
         milestones = {
-            "prd_id": milestones_event.get("prd_id"),
-            "prd_rev": milestones_event.get("prd_rev"),
-            "arch": milestones_event.get("arch"),
+            key: milestones_event.get(key) for key in ("prd_id", "prd_rev", "arch", "plan_digest")
         }
 
     drawing = _read_drawing(base, drawing_event) if isinstance(drawing_event, dict) else None
@@ -415,9 +416,10 @@ def collect_facts(root: str | Path = ".") -> dict[str, Any]:
     prd_document = (
         prd_documents[0].relative_to(base).as_posix() if prd_documents else None
     )
+    active_contract, current_task = _current_task(base, events)
     return {
         "prd": prd,
-        "arch": arch,
+        "arch": arch, "arch_candidate": arch_candidate,
         "milestones": milestones,
         "drawing": drawing,
         "drawing_candidate": drawing_candidate,
@@ -427,6 +429,7 @@ def collect_facts(root: str | Path = ".") -> dict[str, Any]:
         ),
         "milestone": milestone,
         "task_states": states,
+        "current_task": current_task, "active_contract": active_contract,
         "milestone_closed": _milestone_closed(events, milestone),
         "reviews": reviews,
         "dry_run": bool(
@@ -439,152 +442,6 @@ def collect_facts(root: str | Path = ".") -> dict[str, Any]:
     }
 
 
-# ---------------------------------------------------------------- 默认路径（T01）
-
-def _local_pending(facts: Mapping[str, Any]) -> dict[str, Any] | None:
-    drawing = facts.get("drawing") if isinstance(facts.get("drawing"), dict) else {}
-    states = facts.get("task_states") if isinstance(facts.get("task_states"), dict) else {}
-    for task in drawing.get("tasks") or []:
-        if not isinstance(task, dict):
-            continue
-        task_id = task.get("task_id")
-        if isinstance(task_id, str) and states.get(task_id) not in ("accepted", "skipped"):
-            return task
-    return None
-
-
-def _dep_done(dep: Any, done: set[str], drawing_id: str) -> bool:
-    if not isinstance(dep, str):
-        return False
-    if dep in done:
-        return True
-    prefix = f"{drawing_id}/"
-    if dep.startswith(prefix):
-        return dep[len(prefix):] in done
-    return False
-
-
-def _local_ready(facts: Mapping[str, Any]) -> dict[str, Any] | None:
-    """按 ``depends_on`` 选第一个真正可派工的任务；依赖未受理的不算。"""
-    drawing = facts.get("drawing") if isinstance(facts.get("drawing"), dict) else {}
-    drawing_id = drawing.get("id") if isinstance(drawing.get("id"), str) else ""
-    states = facts.get("task_states") if isinstance(facts.get("task_states"), dict) else {}
-    done = {task_id for task_id, state in states.items() if state in ("accepted", "skipped")}
-    for task in drawing.get("tasks") or []:
-        if not isinstance(task, dict):
-            continue
-        task_id = task.get("task_id")
-        if not isinstance(task_id, str) or task_id in done:
-            continue
-        deps = task.get("depends_on") or []
-        if all(_dep_done(dep, done, drawing_id) for dep in deps):
-            return task
-    return None
-
-
-def _missing_deps(facts: Mapping[str, Any], task: Mapping[str, Any]) -> list[str]:
-    drawing = facts.get("drawing") if isinstance(facts.get("drawing"), dict) else {}
-    drawing_id = drawing.get("id") if isinstance(drawing.get("id"), str) else ""
-    states = facts.get("task_states") if isinstance(facts.get("task_states"), dict) else {}
-    done = {task_id for task_id, state in states.items() if state in ("accepted", "skipped")}
-    return sorted(
-        dep for dep in task.get("depends_on") or []
-        if isinstance(dep, str) and not _dep_done(dep, done, drawing_id)
-    )
-
-
-def _local_stage(facts: Mapping[str, Any]) -> str:
-    if not isinstance(facts.get("prd"), dict):
-        return "prd"
-    if not isinstance(facts.get("arch"), dict):
-        return "arch"
-    if not isinstance(facts.get("milestones"), dict):
-        return "milestones"
-    if not isinstance(facts.get("drawing"), dict):
-        return "drawing"
-    if facts.get("drawing_drift") is True:
-        return "dispatch"
-    if facts.get("milestone_closed") is True:
-        return "done"
-    if _local_pending(facts) is not None:
-        return "dispatch"
-    return "close"
-
-
-def _local_action(stage: str, facts: Mapping[str, Any]) -> str:
-    if stage == "prd":
-        target = facts.get("prd_document")
-        if isinstance(target, str) and target:
-            return f"写并注册 PRD：{{python}} -m codist.prd register {target}"
-        return "创建 prd/PRD-0001.md 并用 {python} -m codist.prd register 注册"
-    if stage == "arch":
-        return "写并注册 ARCH：{python} -m codist.arch register arch/ARCH-0001.md"
-    if stage == "milestones":
-        return (
-            "写 docs/MILESTONES.draft.md 并用 "
-            "{python} -m codist.milestones confirm docs/MILESTONES.draft.md 确认"
-        )
-    drawing = facts.get("drawing") if isinstance(facts.get("drawing"), dict) else {}
-    drawing_id = drawing.get("id") if isinstance(drawing.get("id"), str) else "图纸"
-    if stage == "drawing":
-        milestone = facts.get("milestone") or "当前里程碑"
-        return f"写 {milestone} 的第一张图纸并用 {{python}} -m codist.drawing check 注册"
-    if stage == "dispatch":
-        if facts.get("drawing_drift") is True:
-            return f"修复图纸漂移并重新注册：{{python}} -m codist.drawing check drawings/{drawing_id}.md"
-        task = _local_ready(facts)
-        if isinstance(task, dict):
-            task_id = task.get("task_id")
-            title = task.get("title")
-            suffix = f"「{title}」" if isinstance(title, str) and title else ""
-            return f"派工 {drawing_id}/{task_id}{suffix}"
-        pending = _local_pending(facts)
-        if isinstance(pending, dict) and isinstance(pending.get("task_id"), str):
-            deps = _missing_deps(facts, pending)
-            return (
-                f"先完成 {pending['task_id']} 的依赖 {', '.join(deps)}"
-                if deps
-                else f"{drawing_id} 当前没有可派工任务"
-            )
-        return f"派工 {drawing_id} 的下一个未受理任务"
-    if stage == "close":
-        milestone = facts.get("milestone") or "当前里程碑"
-        return f"收口 {milestone}：完成剩余任务后跑 {{python}} -m codist.milestones check"
-    return "读取下一个里程碑的下一步，或开始新一轮需求"
-
-
-def _local_blocker(stage: str, facts: Mapping[str, Any]) -> str:
-    if stage == "prd":
-        return "账本没有 prd.registered 事件"
-    if stage == "arch":
-        return "账本没有 arch.registered 事件"
-    if stage == "milestones":
-        return "账本没有 milestones.confirmed 事件"
-    if stage == "drawing":
-        return "账本没有当前里程碑的 drawing.validated 事件"
-    drawing = facts.get("drawing") if isinstance(facts.get("drawing"), dict) else {}
-    drawing_id = drawing.get("id") if isinstance(drawing.get("id"), str) else "图纸"
-    if stage == "dispatch":
-        if facts.get("drawing_drift") is True:
-            return str(facts.get("drawing_drift_reason") or "图纸正文与注册事件不一致")
-        task = _local_ready(facts)
-        if isinstance(task, dict) and isinstance(task.get("task_id"), str):
-            return (
-                f"{drawing_id}/{task['task_id']} 尚未受理"
-                "（账本缺 task.completed / task.accepted 事件）"
-            )
-        pending = _local_pending(facts)
-        if isinstance(pending, dict) and isinstance(pending.get("task_id"), str):
-            deps = _missing_deps(facts, pending)
-            return (
-                f"{drawing_id}/{pending['task_id']} 依赖 {', '.join(deps)} 尚未受理"
-            )
-        return f"{drawing_id} 还有未受理任务"
-    if stage == "close":
-        return f"{drawing_id} 的任务已全部受理，但里程碑尚未收口（缺 milestone.closed 事件）"
-    return "当前里程碑已收口，没有新的可执行任务"
-
-
 def _local_document(facts: Mapping[str, Any]) -> dict[str, Any]:
     stage = _local_stage(facts)
     return {
@@ -592,7 +449,11 @@ def _local_document(facts: Mapping[str, Any]) -> dict[str, Any]:
         "action": _local_action(stage, facts),
         "skill": _SKILLS[stage],
         "blocked_by": [_local_blocker(stage, facts)],
+        **route_fields(stage, facts),
     }
+
+
+recommendation = _local_document
 
 
 # ---------------------------------------------------------------- CLI
@@ -644,12 +505,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"E_LEDGER: {exc}", file=sys.stderr)
         return 3
 
-    if args.preflight:
-        from . import next_model  # T02 的纯判定；默认路径不依赖它
-
-        document = next_model.preflight_document(facts)
-    else:
-        document = _local_document(facts)
+    document = preflight_document(facts) if args.preflight else recommendation(facts)
     _emit(document, as_json=args.json or args.preflight)
     return 0
 

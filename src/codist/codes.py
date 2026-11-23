@@ -93,6 +93,13 @@ def spec(code: str) -> Code:
         raise KeyError(f"未登记的校验码：{code}") from exc
 
 
+WORKER_CODES: dict[str, Code] = {
+    "BLOCK_ROUTE_MISMATCH": Code("重跑 py -m codist.next --json，按工具给出的三轴和目标重新派发"),
+    "BLOCK_WORKER_DENYLIST": Code("核对错误路径或本轮 denylist.json，向督导申请修复后重新派发"),
+    "BLOCK_WORKER_CONTEXT": Code("核对账本当前任务、注册 pin 与制品；修复缺失或漂移后重跑 worker run"),
+}
+
+
 def finding(code: str, path: str, message: str) -> dict[str, str]:
     """构造一条校验结果。字段顺序固定，便于人读与测试比对。"""
     code_spec = spec(code)

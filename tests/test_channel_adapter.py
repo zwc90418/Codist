@@ -73,6 +73,52 @@ class ChannelAdapter(unittest.TestCase):
         agents_config.global_path().write_text(json.dumps({"defaults": [group]}), encoding="utf-8")
         return agents_config.resolve(self.root, include_legacy=False).review["code"][0]
 
+    def test_dsh_bridge_timeout_does_not_verify_remote_terminal(self):
+        adapter = channel_adapter.ChannelAdapter(runner=lambda *args, **kwargs: channel_adapter.ProcessResult(1, True))
+        with patch.object(channel_adapter, "_dsh_workspace", return_value="fixture-workspace"):
+            result = adapter.execute(self.group("dsh"), self.request)
+        state = channel_adapter.TERMINAL_STATE_UNVERIFIABLE
+        self.assertEqual((result.ok, result.terminal, result.error, result.session_terminal), (False, state, state, None))
+
+    def test_dsh_bridge_local_stream_failure_does_not_start_process(self):
+        original_open = Path.open
+
+        def open_file(path, mode="r", *args, **kwargs):
+            if path.name == "stdout.log" and mode == "xb":
+                raise PermissionError("fixture output file unavailable")
+            return original_open(path, mode, *args, **kwargs)
+
+        with (patch.object(channel_adapter, "_dsh_workspace", return_value="fixture-workspace"),
+              patch.object(Path, "open", open_file), patch.object(subprocess, "Popen") as spawn):
+            result = channel_adapter.ChannelAdapter().execute(self.group("dsh"), self.request)
+        spawn.assert_not_called()
+        self.assertEqual((result.ok, result.terminal, result.error, result.exit_code),
+                         (False, "failed", "process_launch_failed", None))
+
+    @unittest.skipUnless(os.name == "nt" or sys.platform == "linux", "adapter needs a supported process owner")
+    def test_dsh_bridge_linux_pipe_and_status_setup_fail_before_spawn(self):
+        for failure in ("pipe", "fdopen"):
+            with (self.subTest(failure=failure), patch.object(os, failure, side_effect=OSError("fixture setup failure")),
+                  patch.object(channel_adapter, "_windows_process", channel_adapter._linux_process),
+                  patch.object(channel_adapter, "_dsh_workspace", return_value="fixture-workspace"),
+                  patch.object(subprocess, "Popen") as spawn):
+                result = channel_adapter.ChannelAdapter().execute(self.group("dsh"), self.request)
+            spawn.assert_not_called()
+            self.assertEqual((result.terminal, result.error), ("failed", "process_launch_failed"))
+
+    @unittest.skipUnless(os.name == "nt", "Windows job API")
+    def test_dsh_bridge_windows_job_setup_fails_before_spawn(self):
+        import ctypes
+
+        for failure in ("CreateJobObjectW", "SetInformationJobObject"):
+            with (self.subTest(failure=failure), patch.object(ctypes, "WinDLL") as load,
+                  patch.object(channel_adapter, "_dsh_workspace", return_value="fixture-workspace"),
+                  patch.object(subprocess, "Popen") as spawn):
+                getattr(load.return_value, failure).return_value = 0
+                result = channel_adapter.ChannelAdapter().execute(self.group("dsh"), self.request)
+            spawn.assert_not_called()
+            self.assertEqual((result.terminal, result.error), ("failed", "process_launch_failed"))
+
     def test_offline_adapter_contract_custom_cli_and_process_tree(self):
         seen = []
 
@@ -373,7 +419,8 @@ class ChannelAdapter(unittest.TestCase):
             for request in (self.request, replace(self.request, request_id="ac194-attempt-2")):
                 result = adapter.execute(group, request)
                 self.assertEqual((result.ok, result.terminal, result.error, result.exit_code, result.receipt_hash),
-                                 (False, "terminal_state_unverifiable", "terminal_state_unverifiable", 0, ""))
+                                 (False, channel_adapter.TERMINAL_STATE_UNVERIFIABLE,
+                                  "terminal_state_unverifiable", 0, ""))
             workspace_file.write_text(json.dumps({"tables": {"workspaces": wrong}}), encoding="utf-8")
             self.assertFalse(adapter.probe(group).attempts[0].ok)
             self.assertFalse(adapter.execute(group, self.request).ok)

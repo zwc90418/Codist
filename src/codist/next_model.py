@@ -3,25 +3,7 @@
 本模块是 **domain 纯函数**：不读文件、不取墙钟、不写账本。调用方把只读事实
 整理成 ``facts``，这里只按事实排序与判定，因此同一份事实两次输出的字节相同。
 
-``facts`` 的形状（缺省值一律按“未知”处理，不猜）：
-
-    {
-      "prd": {"id": str, "revision": int} | None,
-      "arch": {"id": str, "revision": int} | None,
-      "milestones": {"prd_rev": int} | None,
-      "drawing": {"id": str, "revision": int, "milestone": str,
-                  "tasks": [{"task_id": str, "title": str}]} | None,
-      "task_states": {"T01": "pending" | "active" | ...},
-      "milestone_closed": bool,
-      "reviews": {
-          "prd": {"id": str, "revision": int, "record": bool, "placeholder": bool},
-          "arch": {...}, "drawing": {...}
-      },
-      "dry_run": bool,
-      "impact_record": bool,
-      "pins": {"prd": bool | None, "arch": bool | None},
-      "prd_document": str | None,
-    }
+``facts`` 由 ``next.collect_facts`` 提供，缺省值按“未知”处理。
 
 阶段判定只按已注册事实的前后顺序推进；预检一次性返回该阶段全部缺口，按
 ``(kind, object, reason)`` 排序，不依赖目录遍历顺序或当前时间。
@@ -56,9 +38,6 @@ MISSING_KINDS = (
     "upstream_pin",
     "impact_record",
 )
-
-_STAGE_RANK = {stage: index for index, stage in enumerate(STAGES)}
-
 
 def _sequence(value: Any) -> list[Any]:
     return list(value) if isinstance(value, (list, tuple)) else []
@@ -134,7 +113,7 @@ def select_stage(facts: Mapping[str, Any]) -> str:
         return "dispatch"
     if facts.get("milestone_closed") is True:
         return "done"
-    if _pending_task(facts) is not None:
+    if facts.get("current_task") or _pending_task(facts) is not None:
         return "dispatch"
     return "close"
 
@@ -167,14 +146,14 @@ def unique_action(stage: str, facts: Mapping[str, Any]) -> str:
         )
     if stage == "dispatch":
         drawing_id = drawing.get("id") if isinstance(drawing.get("id"), str) else "图纸"
+        if target := route_fields(stage, facts)["target"]:
+            title = facts["current_task"].get("title")
+            return f"派工 {target}" + (f"「{title}」" if isinstance(title, str) and title else "")
         if facts.get("drawing_drift") is True:
             return f"修复图纸漂移并重新注册：{{python}} -m codist.drawing check drawings/{drawing_id}.md"
         task = _ready_task(facts)
         if isinstance(task, dict):
-            task_id = task.get("task_id")
-            title = task.get("title")
-            suffix = f"「{title}」" if isinstance(title, str) and title else ""
-            return f"派工 {drawing_id}/{task_id}{suffix}"
+            return f"激活候选 {drawing_id}/{task['task_id']}"
         pending = _pending_task(facts)
         if isinstance(pending, dict) and isinstance(pending.get("task_id"), str):
             deps = _missing_deps(facts, pending)
@@ -183,7 +162,7 @@ def unique_action(stage: str, facts: Mapping[str, Any]) -> str:
                 if deps
                 else f"{drawing_id} 当前没有可派工任务"
             )
-        return f"派工 {drawing_id} 的下一个未受理任务"
+        return f"确认 {drawing_id} 的下一个未受理任务"
     if stage == "close":
         milestone = facts.get("milestone") or "当前里程碑"
         return f"收口 {milestone}：完成剩余任务后跑 {{python}} -m codist.milestones check"
@@ -341,14 +320,13 @@ def _default_blocker(stage: str, facts: Mapping[str, Any]) -> str:
     drawing = facts.get("drawing") if isinstance(facts.get("drawing"), dict) else {}
     drawing_id = drawing.get("id") if isinstance(drawing.get("id"), str) else "图纸"
     if stage == "dispatch":
+        if target := route_fields(stage, facts)["target"]:
+            return f"{target} 尚未受理（账本缺 task.completed / task.accepted 事件）"
         if facts.get("drawing_drift") is True:
             return str(facts.get("drawing_drift_reason") or "图纸正文与注册事件不一致")
         task = _ready_task(facts)
         if isinstance(task, dict) and isinstance(task.get("task_id"), str):
-            return (
-                f"{drawing_id}/{task['task_id']} 尚未受理"
-                "（账本缺 task.completed / task.accepted 事件）"
-            )
+            return f"{drawing_id}/{task['task_id']} 尚未激活为 current_task"
         pending = _pending_task(facts)
         if isinstance(pending, dict) and isinstance(pending.get("task_id"), str):
             deps = _missing_deps(facts, pending)
@@ -367,6 +345,22 @@ def blocked_reasons(stage: str, facts: Mapping[str, Any]) -> list[str]:
     return sorted(dict.fromkeys(reasons))
 
 
+def route_fields(stage: str, facts: Mapping[str, Any]) -> dict[str, Any]:
+    """Project the executable route separately from the suggested action."""
+    roles = {
+        "prd": "requirements", "arch": "arch", "milestones": "management", "drawing": "management",
+    }
+    role, artifact, target = roles.get(stage), None, None
+    task = facts.get("current_task")
+    if role is not None:
+        artifact = stage
+    elif stage == "dispatch" and isinstance(task, dict):
+        role, artifact = "code", "code"
+        target = f"{facts['active_contract']['drawing_id']}/{task['task_id']}"
+    return {"worker_type": role, "artifact_kind": artifact, "target": target,
+            "task_kind": task.get("kind") if target else None}
+
+
 def preflight_document(facts: Mapping[str, Any]) -> dict[str, Any]:
     """阶段预检文档；JSON 序列化时由调用方固定 ``sort_keys`` / 缩进。"""
     stage = select_stage(facts)
@@ -377,6 +371,7 @@ def preflight_document(facts: Mapping[str, Any]) -> dict[str, Any]:
         "skill": skill_for(stage),
         "missing": missing_artifacts(facts),
         "blocked_by": blocked_reasons(stage, facts),
+        **route_fields(stage, facts),
     }
     return document
 
