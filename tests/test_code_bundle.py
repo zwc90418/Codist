@@ -1,11 +1,13 @@
 import json
+import shutil
 import unittest
 from copy import deepcopy
 from unittest.mock import patch
 
-from codist import code_bundle, review, review_schema, submit
+from codist import channel_adapter, code_bundle, review, review_schema, submit
 from codist.canonical import sha256_hex
-from tests.test_worker_contract import CODE_TASK, _SubmissionFixture, _call
+from tests.review_fakes import FakeAdapter, baseline_answer, configure_readonly, confirm_discipline
+from tests.test_worker_contract import CODE_TASK, REUSE_CONFIG, _SubmissionFixture, _call
 
 
 class _BundleFixture(_SubmissionFixture):
@@ -14,10 +16,15 @@ class _BundleFixture(_SubmissionFixture):
     evidence = f"dispatch/{task}/task.diff"
     source = "example.py"
     support = "support.py"
-    fake = {"ok": True, "payload": {"config_sha256": "a" * 64, "probe_sha256": "b" * 64}}
+    fake = {"ok": True, "payload": {"config_sha256": "a" * 64, "probe_sha256": "b" * 64, "actual_group_index": 0,
+            "actual_group": dict(kind="fixture", provider="offline", model="fake-1", effort="high", priority=1, timeout_s=10)}}
 
     def setUp(self):
         super().setUp()
+        confirm_discipline(self.root)
+        for name in ("reviewers.json", "review-reuse.json"):
+            shutil.copy2(REUSE_CONFIG / name, self.root / name)
+        configure_readonly(self.root)
         self.bundle_path = self.root / self.bundle
         self.bundle_path.parent.mkdir(parents=True)
         (self.root / self.evidence).write_bytes(
@@ -32,10 +39,11 @@ class _BundleFixture(_SubmissionFixture):
     def _build(self, paths, facts):
         drawing_id, task_id = self.task.split("/")
         return code_bundle.build_bundle(self.root, drawing_id, task_id, paths, self.changed,
-                                        {**facts, "diff_path": self.evidence}, self.at)
+                                        {**facts, "diff_path": self.evidence, "arch_check": {"exit": 0}, "tests": {"exit": 0}}, self.at)
 
     def _run(self, flag, value):
-        return _call(["run", "--type", "code", flag, value, "--root", str(self.root), "--json"])
+        with patch.object(channel_adapter, "_default", FakeAdapter(baseline_answer())):
+            return _call(["run", "--type", "code", flag, value, "--root", str(self.root), "--json"])
 
     def _run_ok(self, flag, value):
         code, output, error = self._run(flag, value)

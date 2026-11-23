@@ -66,12 +66,13 @@ import json
 import os
 import re
 import stat
+import tempfile
 from collections.abc import Collection
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable
 
-from . import channel_probe
+from . import channel_probe, review_lenses
 from .codes import is_known
 
 #: 通道配置与旁路文件的固定名字；``root`` 是命令行原样传入的树根。
@@ -1207,6 +1208,64 @@ def reuse(*, known_codes: Collection[str], root: str, type: str, artifact: str, 
 # --------------------------------------------------------------------------- #
 # backoff：全失败后的 15m / 1h / 3h 三段；只产生 retry_after，不调度
 # --------------------------------------------------------------------------- #
+
+
+def review_once(groups, probe_result, prompt, execute, request):
+    group, proof = review_lenses.readonly_group(groups, probe_result)
+    with tempfile.TemporaryDirectory(prefix="codist-review-") as directory:
+        log_dir = Path(directory)
+        path = log_dir / review_lenses.ANSWER_FILE
+        execute(group, request(log_dir.name, prompt(str(path)), log_dir, read_only=True))
+        try:
+            if not path.is_symlink() and path.is_file():
+                with path.open("rb") as stream:
+                    return stream.read(review_lenses.MAX_ANSWER_BYTES + 1), proof
+        except OSError:
+            pass
+        return b"", proof
+
+
+def verify_run_channel(text, proof):
+    probe = json.loads(text.partition("```json\n")[2].partition("\n```")[0])["probe"]
+    choice = probe["actual_group"]
+    if probe["actual_group_index"] != proof["group_index"] or any(choice[key] != proof[key] for key in ("provider", "model")):
+        raise review_lenses.LensError(review_lenses.STALE, "/reviewer/channel", "声明通道与探针实际选组不一致")
+
+
+def publish_run_files(root, files, publish, checked_path):
+    candidate = next(reversed(files))
+    if not candidate.endswith("/candidate.json") or candidate.startswith(f"{REPORT_DIR}/"):
+        _publish_run_batch(root, files, publish, checked_path)
+        return
+    lock = checked_path(root, candidate.rsplit("/", 1)[0] + "/.publish.lock")
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with lock.open("a+b") as handle:
+        try:
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            raise review_lenses.LensError("E_CAPABILITY", candidate, "同一派发轮次正在发布，稍后重试") from exc
+        _publish_run_batch(root, files, publish, checked_path)
+
+
+def _publish_run_batch(root, files, publish, checked_path):
+    created = []
+    try:
+        for relative, data in files.items():
+            publish(root, relative, data, created)
+    except (OSError, review_lenses.LensError):
+        for relative, identity in reversed(created):
+            try:
+                path = checked_path(root, relative)
+                if os.path.samestat(identity, path.stat(follow_symlinks=False)) and path.read_bytes() == files[relative]:
+                    path.unlink()
+            except (OSError, review_lenses.LensError):
+                continue
+        raise
 
 
 def _already_dispatched(root: str, data: dict[str, Any]) -> tuple[bool | None, tuple[str, str] | None]:

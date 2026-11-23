@@ -14,8 +14,7 @@
 ``arch.registered`` / ``milestones.confirmed`` / ``drawing.validated`` /
 ``task.*`` / ``milestone.closed`` / ``drawing.closed`` 的既有事实推进。
 
-判据函数签名是 ``(root, type, artifact)``：不读墙钟、不写盘、不接受报告里的
-``mode``/``stage`` 作为输入；时钟根本不需要（三轴是注册事实的函数）。
+判据不读墙钟、不写盘；code 的 delta 由调用方显式绑定的前报确定。
 """
 
 from __future__ import annotations
@@ -473,11 +472,10 @@ def _closure(
     return closed_seq, reopened_seq
 
 
-def axes(root: str | Path, type: str, artifact: str) -> dict[str, Any]:
+def axes(root: str | Path, type: str, artifact: str, *, prior_report: Any = None) -> dict[str, Any]:
     """机器算出的三轴（``type`` / ``mode`` / ``stage``）与推导证据。
 
-    签名就是 ``(root, type, artifact)``：**不接收报告**，也没有 ``declared`` 参数，
-    报告里的 ``mode``/``stage`` 只能拿 :func:`check_axes` 来核对，无法覆盖机器值。
+    调用方可为 code 注入前报绑定，不能声明 mode/stage 来覆盖机器值。
 
     返回::
 
@@ -485,10 +483,7 @@ def axes(root: str | Path, type: str, artifact: str) -> dict[str, Any]:
          "revision_source", "declared_revision", "previous_revisions",
          "evidence": {...}}
 
-    ``mode`` 的判据只有一条：有已注册上一版 → ``delta``，否则 ``baseline``。
-    ``revision`` 是**本次实际定位到**的目标版本；``revision_source`` 说明它来自
-    路径快照（``snapshot``）、图内声明（``declared``）还是读不到声明时的回落
-    （``fallback-next``），因此报告里的 ``rev`` 可以回到这里复核。
+    有注册的上一版（制品）或显式前报（code）才是 delta。
     """
     artifact_type = type
     if artifact_type not in review_schema.TYPES:
@@ -497,7 +492,11 @@ def axes(root: str | Path, type: str, artifact: str) -> dict[str, Any]:
         )
     ident = identify(artifact_type, artifact)
     if artifact_type == "code":
-        kind, artifact_id, revision = "code", _fallback_id(artifact), 1
+        if prior_report is not None and not (isinstance(prior_report, Mapping)
+                and isinstance(prior_report.get("report_sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", prior_report["report_sha256"])
+                and isinstance(prior_report.get("round"), int) and not isinstance(prior_report["round"], bool) and prior_report["round"] >= 2):
+            raise AxisError("E_FIELD_OUT_OF_RANGE", "code delta 需要前报 sha256 和第二轮或之后的轮次", path="/prior-review")
+        kind, artifact_id = "code", _fallback_id(artifact)
         revisions: list[int] = []
         resolved, source, declared = 1, "code", None
     elif artifact_type == "milestones":
@@ -526,7 +525,8 @@ def axes(root: str | Path, type: str, artifact: str) -> dict[str, Any]:
             counts[name] = counts.get(name, 0) + 1
     return {
         "type": artifact_type,
-        "mode": "delta" if previous else "baseline",
+        "mode": "delta" if previous or (artifact_type == "code" and prior_report is not None) else "baseline",
+        **({"prior_report_sha256": prior_report["report_sha256"], "round": prior_report["round"]} if artifact_type == "code" and prior_report is not None else {}),
         "stage": stage(root, artifact_type, artifact),
         "kind": kind,
         "artifact_id": artifact_id,
@@ -545,9 +545,8 @@ def axes(root: str | Path, type: str, artifact: str) -> dict[str, Any]:
     }
 
 
-def check_axes(
-    root: str | Path, type: str, artifact: str, declared: Any
-) -> list[dict[str, str]]:
+def check_axes(root: str | Path, type: str, artifact: str, declared: Any, *,
+               prior_report: Any = None) -> list[dict[str, str]]:
     """核对报告声明的 ``type`` / ``mode`` / ``stage`` 与机器值。
 
     - 缺 ``mode`` 或 ``stage`` → ``E_FIELD_MISSING``（AC-153/c4）；
@@ -564,7 +563,7 @@ def check_axes(
             f"报告声明必须是对象（含 type/mode/stage），实际 {declared.__class__.__name__}",
         )]
     try:
-        machine = axes(root, artifact_type, artifact)
+        machine = axes(root, artifact_type, artifact, prior_report=prior_report)
     except AxisError as exc:
         return [_finding(exc.code, exc.path, exc.detail)]
     problems: list[dict[str, str]] = []

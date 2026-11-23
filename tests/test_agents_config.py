@@ -10,7 +10,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from codist import agents_config, channel_probe, config, review, review_channel
+from codist import agents_config, channel_adapter, channel_probe, config, review, review_channel, review_schema
+from codist.ledger_store import Ledger
+from tests.review_fakes import FakeAdapter, baseline_answer, configure_readonly, confirm_discipline
 from tests.test_worker_contract import _code_bundle_fixture
 
 
@@ -28,6 +30,7 @@ class AgentsConfig(unittest.TestCase):
         path.write_text(json.dumps(data), encoding="utf-8")
 
     def code_artifact(self, source):
+        confirm_discipline(self.root)
         manifest = _code_bundle_fixture(self.root, source, "2026-11-20T02:00:00+00:00")
         return manifest.relative_to(self.root).as_posix()
 
@@ -128,7 +131,9 @@ class AgentsConfig(unittest.TestCase):
 
     def test_configured_review_limit_blocks_next_run_before_channel(self):
         self.write_json(self.home / "agents.json", {"max_self_review_rounds": 4})
-        self.write_json(self.root / ".codist" / "agents.json", {"max_self_review_rounds": 2})
+        self.write_json(self.root / ".codist" / "agents.json", {"max_self_review_rounds": 2, "review": [
+            self.group("fake-1", provider="offline", read_only=True, timeout_s=10),
+        ]})
         artifact = self.root / "src" / "example.py"
         artifact.parent.mkdir()
         artifact.write_text("value = 1\n", encoding="utf-8")
@@ -137,17 +142,39 @@ class AgentsConfig(unittest.TestCase):
         os.chdir(self.root)
         argv = ["run", "--type", "code", "--artifact", relative, "--root", str(self.root)]
         args = review.build_parser().parse_args(argv)
-        pending = {"findings": [{"severity": "p1"}]}
-        with (patch.object(review, "_invoke_channel", return_value=({"ok": True}, [], 0)) as channel,
-              patch.object(review, "_run_report", return_value=(pending, [])),
-              patch.object(review, "_render_report", side_effect=lambda *args: json.dumps(args[-1])),
+        answer = baseline_answer()
+        answer["findings"] = [dict(id="F1", lens="break", severity="P1", code="fixture", path="src/example.py",
+                                   line=1, message="pending break issue", evidence="value = 1")]
+        adapter = FakeAdapter(answer)
+        probe = {"ok": True, "payload": {"actual_group_index": 0, "actual_group": dict(
+            kind="fixture", provider="offline", model="fake-1", effort="high", priority=1, timeout_s=10)}}
+        def seed_request():
+            Ledger(self.root).append("review.requested", {"role": "supervisor", "id": "fixture"},
+                                    {"kind": "review", "id": "fixture-review"}, {
+                "review_id": "fixture-review", "dispatch_id": "fixture-dispatch",
+                "package": {"artifact": {"path": relative}}, "channels": [],
+                "rubric": review_schema.RUBRIC, "checklist": {},
+            }, at="2026-11-20T02:00:00+00:00")
+
+        with (patch.object(review, "_invoke_channel", return_value=(probe, [], 0)) as channel,
+              patch.object(channel_adapter, "_default", adapter),
               redirect_stdout(io.StringIO())):
+            self.assertEqual(review.run(args, dispatch_id="fixture-dispatch", self_review_round=1), 0)
+            prior, = self.root.glob("dispatch/**/candidate.json")
+            seed_request()
+            adapter.answer = {**answer, "findings": [{**answer["findings"][0], "recheck": "value remains 1"}]}
+            args.prior_review = prior.relative_to(self.root).as_posix()
+            args.report = "reviews/delta.report.md"
+            channel.reset_mock()
             self.assertEqual(review.run(args, dispatch_id="fixture-dispatch", self_review_round=2), 0)
             self.assertEqual(channel.call_count, 2)
-            report, = (self.root / "reviews").iterdir()
+            report = self.root / args.report
+            existing_reports = set((self.root / "reviews").iterdir())
             before = report.read_bytes()
-            self.assertEqual(json.loads(before), pending)
+            self.assertEqual(review._machine_document(before.decode("utf-8"))["findings"], adapter.answer["findings"])
+            self.assertEqual(len(adapter.calls), 2)
             channel.reset_mock()
+            seed_request()
             with self.assertRaises(agents_config.ConfigError) as rejected:
                 review.run(args, dispatch_id="fixture-dispatch", self_review_round=3)
             self.assertEqual(rejected.exception.code, "E_FIELD_OUT_OF_RANGE")
@@ -159,8 +186,9 @@ class AgentsConfig(unittest.TestCase):
                 ]), 2)
             self.assertIn("E_FIELD_OUT_OF_RANGE: /self_review_round: max_rounds_reached", stderr.getvalue())
             channel.assert_not_called()
+            self.assertEqual(len(adapter.calls), 2)
             self.assertEqual(report.read_bytes(), before)
-            self.assertEqual(list((self.root / "reviews").iterdir()), [report])
+            self.assertEqual(set((self.root / "reviews").iterdir()), existing_reports)
             self.assertFalse((self.root / "run").exists())
 
     def test_rejects_zero_and_negative_review_limits(self):
@@ -354,11 +382,17 @@ class AgentsConfig(unittest.TestCase):
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(fixture.parents[2])
         stderr = io.StringIO()
-        with redirect_stdout(io.StringIO()), redirect_stderr(stderr):
-            code = review.main([
-                "run", "--type", "code", "--artifact", relative,
-                "--root", str(self.root),
-            ])
+        original_config = written.read_bytes()
+        configure_readonly(self.root)
+        try:
+            with (redirect_stdout(io.StringIO()), redirect_stderr(stderr),
+                  patch.object(channel_adapter, "_default", FakeAdapter(baseline_answer()))):
+                code = review.main([
+                    "run", "--type", "code", "--artifact", relative,
+                    "--root", str(self.root),
+                ])
+        finally:
+            written.write_bytes(original_config)
         self.assertEqual(code, 0, stderr.getvalue())
         self.assertEqual({path: path.read_bytes() for path in legacy}, before)
 

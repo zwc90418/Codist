@@ -29,8 +29,10 @@ import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from codist import code_bundle, doctor, review, review_schema
+from codist import channel_adapter, code_bundle, doctor, review, review_schema
+from tests.review_fakes import FakeAdapter, baseline_answer, configure_readonly, confirm_discipline
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "review"
@@ -50,8 +52,9 @@ def _code_bundle_fixture(root: Path, source: Path, at: str) -> Path:
                                          fromfile=b"/dev/null", tofile=f"b/{source_path}".encode("utf-8"))))
     drawing_id, task_id = CODE_TASK.split("/")
     paths = [source_path]
-    bundle = code_bundle.build_bundle(root, drawing_id, task_id, paths, paths,
-                                     {"diff_path": diff.relative_to(root).as_posix()}, at)
+    bundle = code_bundle.build_bundle(root, drawing_id, task_id, paths, paths, {
+        "diff_path": diff.relative_to(root).as_posix(), "arch_check": {"exit": 0}, "tests": {"exit": 0},
+    }, at)
     manifest.write_bytes(bundle.to_bytes())
     return manifest
 
@@ -369,10 +372,13 @@ class ReviewEntry(unittest.TestCase):
             source.parent.mkdir(parents=True)
             shutil.copy2(ROOT / CHANNEL_ARTIFACT, source)
             artifact = _code_bundle_fixture(root, source, "2026-11-20T02:00:00+00:00").relative_to(root).as_posix()
-            code, _out, err = _call([
-                "run", "--type", "code", "--artifact", artifact,
-                "--root", str(root),
-            ])
+            confirm_discipline(root)
+            configure_readonly(root)
+            with patch.object(channel_adapter, "_default", FakeAdapter(baseline_answer())):
+                code, _out, err = _call([
+                    "run", "--type", "code", "--artifact", artifact,
+                    "--root", str(root),
+                ])
             self.assertEqual(code, 0, err)
             reports = sorted((root / "reviews").glob("*.report.md"))
             self.assertEqual(len(reports), 1, reports)

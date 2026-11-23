@@ -1,0 +1,26 @@
+{
+  "conclusion": "changes-required",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/review_lenses.py",
+      "line": 358,
+      "message": "Above the comparison cutoff, an earlier occurrence of the same bytes can disqualify a genuinely appended line.",
+      "evidence": "Take a 4,001-line task-created file with `call()` on line 2 and a distinct marker on line 4,001. Change line 1 and append `call()` after the marker. The equal prefix is empty, so the fallback runs. It marks line 4,002 as matched solely because `call()` existed on line 2, and rejects a new P1/P2 on that appended call. The 4,000-line fixture exercises prefix trimming, not this fallback."
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_channel.py",
+      "line": 1246,
+      "message": "A failed batch can delete evidence already accepted by a successful concurrent run of the same round.",
+      "evidence": "Run A publishes the evidence and pauses before Markdown. Run B, which passed preflight before any candidate existed, reuses the identical evidence and publishes its Markdown and candidate. If A then gets an I/O error publishing to a different Markdown path, its rollback unlinks the shared evidence. The inode check succeeds because B reused those exact files; B's successful candidate now lacks its pinned answer and snapshot."
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review.py",
+      "line": 892,
+      "message": "A Markdown publication error after the hard link succeeds can still block a retry with a different answer.",
+      "evidence": "If staging-directory cleanup raises `OSError` after the Markdown target is linked, `_publish_run_file` exits without returning its identity. The batch rolls back the earlier evidence but not the Markdown, and never publishes a candidate. A different valid answer retried at the same `--report` path is then rejected at line 854. The fixture raises before `os.link` creates the target."
+    }
+  ]
+}

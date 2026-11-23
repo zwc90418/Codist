@@ -14,7 +14,7 @@ from secrets import token_hex
 from types import MappingProxyType
 from typing import Any
 
-from . import channel_probe, review_schema, worker_config
+from . import channel_probe, review_lenses, review_schema, worker_config
 from .canonical import canonical_bytes, content_hash, sha256_hex
 
 REVIEW_TYPES = review_schema.TYPES
@@ -30,7 +30,7 @@ _OPAQUE_IDENTITY = re.compile(r"(?:^|/|[_-])[A-Za-z0-9]{24,}(?:$|/|[_-])")
 _UUID_IDENTITY = re.compile(r"(?<![a-f0-9])[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}(?![a-f0-9])", re.IGNORECASE)
 _BOOTSTRAP_IDENTITY = re.compile(r"(?<![a-z0-9])[a-z0-9]{6}\.[a-z0-9]{16}(?![a-z0-9])", re.IGNORECASE)
 _CHANNELS = channel_probe.CHANNELS | {"agy", "custom-cli", "fake"}
-_GROUP_FIELDS = {*_IDENTITY_FIELDS, "project", "timeout_s", "priority", "argv"}
+_GROUP_FIELDS = {*_IDENTITY_FIELDS, "project", "timeout_s", "priority", "argv", "read_only"}
 _SECTIONS = {"defaults", "review", "worker", "max_self_review_rounds"}
 
 
@@ -156,16 +156,16 @@ def _groups(value: object, root: Path, path: str) -> tuple[channel_probe.Group, 
             if not isinstance(argv, list) or not argv or any(not isinstance(arg, str) for arg in argv):
                 raise ConfigError("E_TYPE_MISMATCH", f"{location}/argv", "expected a nonempty string list")
             group["argv"] = tuple(argv)
-        groups.append(MappingProxyType(group))
+        groups.append(MappingProxyType(group | {"read_only": entry["read_only"] is True} if "read_only" in entry else group))
     return channel_probe.ordered_groups(groups)
 
 
 def _layer(data: dict[str, Any], root: Path, label: str) -> dict[str, Any]:
     if data.keys() - _SECTIONS:
         raise ConfigError("E_FIELD_OUT_OF_RANGE", label, "unrecognized configuration section")
-    parsed = {}
+    parsed = review_lenses.review_defaults(data.get("defaults"))
     for key in ("defaults", "review"):
-        if key in data:
+        if key in data and (key != "defaults" or "review_read_only" not in parsed):
             parsed[key] = _groups(data[key], root, f"{label}/{key}")
     if "worker" in data:
         workers = data["worker"]
@@ -253,8 +253,9 @@ def resolve(
     effective = base | project
     defaults = effective.get("defaults", ())
     review_groups = effective.get("review", defaults)
-    review = (_legacy_review(root) if include_legacy and not review_groups
-              else dict.fromkeys(REVIEW_TYPES, review_groups))
+    review = _legacy_review(root) if include_legacy and not review_groups else dict.fromkeys(REVIEW_TYPES, review_groups)
+    if effective.get("review_read_only") is True:
+        review = {role: tuple(MappingProxyType({"read_only": True, **group}) for group in groups) for role, groups in review.items()}
     overrides = base.get("worker", {}) | project.get("worker", {})
     worker = {role: overrides.get(role, defaults) for role in WORKER_TYPES}
     if include_legacy:

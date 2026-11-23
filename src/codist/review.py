@@ -1,6 +1,6 @@
 """评审命令面（REQ-127 / AC-152）：run / check / status / request / tick / argue / waive。
 
-类型与角色由 review_schema 判定；run 只写 reviews/。code 清单相对 --root，其他制品相对启动目录。
+类型与角色由 review_schema 判定；run 写运行记录与 code 候选收据。code 清单相对 --root，其他制品相对启动目录。
 """
 
 from __future__ import annotations
@@ -13,12 +13,13 @@ import os
 import re
 import stat
 import sys
+import tempfile
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
-from . import agents_config, code_bundle, review_schema
+from . import agents_config, code_bundle, review_channel, review_lenses, review_model, review_schema
 from .code_registry import KNOWN_REJECT_CODES, is_known_reject_code
 from .ledger_core import PRD_AUTHORIZATION, review_fact_payload
 
@@ -173,12 +174,14 @@ def build_parser() -> argparse.ArgumentParser:
     locator.add_argument("--artifact", default="", help="制品路径；code 为 --root 下的任务清单")
     locator.add_argument("--task", help="仅 type=code：用 DRW-xxxx/Txx 定位同一清单")
     run.add_argument("--report", default="", help="报告文件（必须落在 <root>/reviews/）")
+    run.add_argument("--prior-review", help="仅 type=code：显式指定同任务上一轮报告")
     run.add_argument("--dispatch-id", help="调用方注入的派发 ID（与自审轮次一起传入）")
     run.add_argument("--self-review-round", type=int, help="调用方注入的本次自审轮次（从 1 开始）")
 
     check = sub.add_parser("check", parents=[common],
                            help="只读校验指定 type 的评审记录/占位与 @2 报告")
     check.add_argument("--type", required=True, choices=review_schema.TYPE_CHOICES)
+    check.add_argument("--report", default="", help="同时核对指定的运行报告（<root>/reviews/ 的直接子文件）")
 
     status = sub.add_parser("status", parents=[common], help="只读状态汇总")
     status.add_argument("--type", default="", choices=("",) + review_schema.TYPES)
@@ -757,12 +760,18 @@ def _requested_payload(
 def command_run(args: argparse.Namespace) -> int:
     try:
         return run(args, dispatch_id=args.dispatch_id, self_review_round=args.self_review_round)
+    except review_lenses.LensError as exc:
+        return _emit([{"code": exc.code, "severity": "block", "path": exc.path, "message": exc.detail}], as_json=args.json)
     except code_bundle.BundleError as exc:
+        return _emit([review_schema.finding(exc.code, exc.path, exc.detail)], as_json=args.json)
+    except review_model.AxisError as exc:
         return _emit([review_schema.finding(exc.code, exc.path, exc.detail)], as_json=args.json)
     except agents_config.ConfigError as exc:
         if exc.code == "E_INTERNAL":
             return _internal(exc.message, as_json=args.json)
         return _emit([review_schema.finding(exc.code, exc.path, exc.message)], as_json=args.json)
+    except OSError as exc:
+        return _internal(f"无法完成评审文件操作：{exc}", as_json=args.json)
 
 
 def run(
@@ -781,32 +790,26 @@ def run(
     if findings:
         return _emit(findings, as_json=args.json)
 
-    if dispatch_id is not None or self_review_round is not None:
-        if not isinstance(dispatch_id, str) or not dispatch_id.strip() or self_review_round is None:
-            raise agents_config.ConfigError(
-                "E_FIELD_MISSING", "/self_review_round", "dispatch ID and self-review round are required together",
-            )
-        if type(self_review_round) is not int or self_review_round < 1:
-            raise agents_config.ConfigError("E_FIELD_OUT_OF_RANGE", "/self_review_round", "expected a positive round")
-        limit = agents_config.resolve(args.root, include_legacy=False).max_self_review_rounds
-        if self_review_round > limit:
-            raise agents_config.ConfigError(
-                "E_FIELD_OUT_OF_RANGE", "/self_review_round", f"max_rounds_reached: configured limit is {limit}",
-            )
-
-    bundle = None
+    if (dispatch_id is not None or self_review_round is not None) and (not isinstance(dispatch_id, str) or not dispatch_id.strip() or self_review_round is None):
+        raise agents_config.ConfigError("E_FIELD_MISSING", "/self_review_round", "dispatch ID and self-review round are required together")
+    if self_review_round is not None and (type(self_review_round) is not int or self_review_round < 1):
+        raise agents_config.ConfigError("E_FIELD_OUT_OF_RANGE", "/self_review_round", "expected a positive round")
+    bundle, rules = None, []
     try:
         if args.type == "code":
             bundle, binding = code_bundle.verify_bundle(args.root, args.artifact)
             digest, size = binding.sha256, binding.bytes_len
+            rules = review_lenses.preflight(bundle.code_facts, _load_json(Path(args.root) / "arch" / "discipline.json")[0])
         else:
             data = artifact_bytes(args.artifact)
             digest, size = hashlib.sha256(data).hexdigest(), len(data)
     except OSError as exc:
-        return _emit([review_schema.finding(
-            "E_FIELD_MISSING", "/artifact", f"读不到 --artifact={args.artifact!r}：{exc}",
-        )], as_json=args.json)
+        return _emit([review_schema.finding("E_FIELD_MISSING", "/artifact", f"读不到 --artifact={args.artifact!r}：{exc}")], as_json=args.json)
 
+    config = agents_config.resolve(args.root, include_legacy=bundle is not None) if bundle or dispatch_id else None
+    round_number, dispatch = review_lenses.round_context(review_model._events(args.root), bundle.task, args.artifact, dispatch_id) if bundle else (1, "")
+    if config and (round_number if bundle else self_review_round) > config.max_self_review_rounds:
+        raise agents_config.ConfigError("E_FIELD_OUT_OF_RANGE", "/self_review_round", f"max_rounds_reached: configured limit is {config.max_self_review_rounds}")
     channel = {}
     phases = ("reuse", "probe") if args.type == "code" else ("probe", "reuse")
     for phase in phases:
@@ -829,7 +832,7 @@ def run(
         )], as_json=args.json)
 
     # 报告正文先算出来（默认文件名带内容后缀），再对真实目标做写前复检。
-    document, problems = _run_report(args, digest, channel, size, bundle)
+    document, problems, evidence = _run_report(args, digest, channel, size, bundle, rules, (round_number, dispatch, config))
     if problems:
         return _emit(problems, as_json=args.json)
     body = _render_report(args, digest, channel, document)
@@ -838,86 +841,112 @@ def run(
     problems = check_report_target(args.root, protected, args.report or f"{REPORT_DIR}/{target.name}")
     if problems:
         return _emit(problems, as_json=args.json)
-    container = reviews_container(args.root)
-    if target.parent.resolve() != container:
-        return _emit([review_schema.finding(
-            "E_CAPABILITY", "/report",
-            "报告必须是 <root>/reviews/ 的直接子文件；子目录会被拒绝",
-        )], as_json=args.json)
-    if bundle is not None:
-        code_bundle.verify_bundle(args.root, args.artifact, expected=(args.artifact, digest, size))
-    try:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        # 绑定已验目录的 (dev, ino)：绑定前后都拒链接；父目录被换掉就丢弃临时文件、不发布。
-        identity, problem = _bind_directory(container)
-        if identity is None:
-            return _emit([review_schema.finding(
-                "E_CAPABILITY", "/report", f"无法绑定报告目录：{problem}",
-            )], as_json=args.json)
-        if target.exists():
-            if _is_reparse_link(target):
-                return _emit([review_schema.finding(
-                    "E_CAPABILITY", "/report", f"报告目标 {target} 是链接/junction",
-                )], as_json=args.json)
-            if target.stat().st_nlink > 1:
-                return _emit([review_schema.finding(
-                    "E_CAPABILITY", "/report",
-                    f"报告目标 {target} 已有多个硬链接：不得借共享 inode 覆盖其它文件",
-                )], as_json=args.json)
-        problems = check_path_links(args.root, target)
-        if problems:
-            return _emit(problems, as_json=args.json)
-        body_bytes = body.encode("utf-8")
-        try:
-            descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
-        except FileExistsError:
-            # 目标已存在：同字节幂等；不同字节拒绝，绝不覆盖/删除。
-            if not _same_bytes(target, body_bytes):
-                return _emit([review_schema.finding(
-                    "E_CAPABILITY", "/report",
-                    f"报告目标 {target} 已存在且内容不同：评审不得覆盖既有文件",
-                )], as_json=args.json)
-        else:
-            with os.fdopen(descriptor, "wb") as handle:
-                handle.write(body_bytes)
-                handle.flush()
-                os.fsync(handle.fileno())
-        if _dir_changed(container, identity) or target.parent.resolve() != container:
-            return _internal("报告发布后目录标识变化：结果不可信，请重跑", as_json=args.json)
-    except (OSError, TypeError, ValueError) as exc:
-        return _internal(f"写报告 {target} 失败：{type(exc).__name__}: {exc}",
-                         as_json=args.json)
-    container = reviews_container(args.root)
-    relative = target.relative_to(container) if _within(target, container) else target
+    if target.parent.resolve() != (container := reviews_container(args.root)):
+        return _emit([review_schema.finding("E_CAPABILITY", "/report", "报告必须是 <root>/reviews/ 的直接子文件；子目录会被拒绝")], as_json=args.json)
+    relative = target.relative_to(container.parent).as_posix()
+    if bundle:
+        document["input"]["run_report"] = relative
+        body = _render_report(args, digest, channel, document)
+        candidate, _, _, _ = review_lenses.pins(document)
+        canonical = review_schema.validate_report(document)[1]
+        if (target_candidate := _run_path(container.parent, candidate)).exists() and not _same_bytes(target_candidate, canonical):
+            raise review_lenses.LensError("E_CAPABILITY", candidate, "不同的候选已存在；不得覆盖")
+    files = evidence | {relative: body.encode("utf-8")} | ({candidate: canonical} if bundle else {})
+    review_channel.publish_run_files(container.parent, files, _publish_run_file, _run_path)
     payload = {
         "type": args.type, "artifact": args.artifact, "sha256": digest,
-        "report": relative.as_posix(), "channel": channel,
+        "report": target.relative_to(container).as_posix(), "channel": channel,
     }
     if args.json:
         print(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True))
     else:
         print(
             f"review run: type={args.type} artifact={args.artifact} "
-            f"sha256={digest} report={relative.as_posix()}"
+            f"sha256={digest} report={payload['report']}"
         )
     return 0
 
 
+def _run_path(root: Path, relative: str) -> Path:
+    path = root / relative
+    if not path.is_relative_to(root) or ".." in path.parts or any(_is_reparse_link(item) for item in (path, *path.parents) if item.is_relative_to(root)):
+        raise review_lenses.LensError("E_CAPABILITY", relative, "报告证据路径存在链接/junction 或越界")
+    return path
+
+
+def _publish_run_file(root: Path, relative: str, data: bytes, created: list[tuple[str, os.stat_result]]) -> None:
+    target = _run_path(root, relative)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    identity, problem = _bind_directory(target.parent)
+    if identity is None or (target.exists() and target.stat().st_nlink > 1):
+        raise review_lenses.LensError("E_CAPABILITY", relative, problem or "报告目标已有多个硬链接")
+    with tempfile.TemporaryDirectory(dir=target.parent) as stage:
+        pending = Path(stage) / "record"
+        with pending.open("wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+            owned = os.fstat(handle.fileno())
+        state = _publish_no_clobber(pending, target, data) if not _dir_changed(target.parent, identity) and _run_path(root, relative) == target else "occupied"
+        if state == "published":
+            created.append((relative, owned))
+        if state != "occupied" and not _dir_changed(target.parent, identity):
+            return
+        raise review_lenses.LensError("E_CAPABILITY", relative, "目录标识已变化或报告目标内容不同；不得覆盖既有文件")
+
+
+def _prior_receipt(root, path, expected_sha=None):
+    raw = _run_path(root, path).read_bytes()
+    if expected_sha is not None and review_lenses.digest(raw) != expected_sha:
+        raise review_lenses.LensError(review_lenses.STALE, "/input/prior", "前报字节或 delta diff 绑定已变化")
+    prior = review_lenses.json_object(raw)
+    if review_schema.validate_report(prior)[0]:
+        raise review_lenses.LensError(review_lenses.INVALID, "/prior-review", "前报不是完整评审记录")
+    _, answer, _, _ = review_lenses.pins(prior)
+    answer_raw = _run_path(root, answer["path"]).read_bytes()
+    return raw, prior, answer_raw, review_lenses.prior_binding(path, raw, answer_raw)
+
+
+def _verify_run_evidence(root, document, candidate, answer_raw, prior):
+    snapshot = _run_path(root, candidate.rsplit("/", 1)[0] + "/code-bundle.json").read_bytes()
+    diff = review_lenses.snapshot_diff(document, snapshot)
+    actual = _prior_receipt(root, prior["path"], prior.get("report_sha256"))[3] if prior else None
+    review_lenses.verify_pins(document, answer_raw, actual, diff)
+
+
 def _run_report(
     args: argparse.Namespace, digest: str, channel: dict[str, Any],
-    size: int | None = None, bundle: code_bundle.CodeBundle | None = None,
-) -> tuple[dict[str, Any], list[dict[str, str]]]:
-    """机器计算三轴；本运行记录没有 coverage 或独立性声明，不作为放行依据。"""
-    from . import review_model
+    size: int | None = None, bundle: code_bundle.CodeBundle | None = None, rules: list[str] | None = None, context=(1, "", None),
+) -> tuple[dict[str, Any], list[dict[str, str]], dict[str, bytes]]:
+    """机器计算三轴；本运行记录没有独立性声明，不作为放行依据。"""
+    from . import channel_adapter, drawing_inputs
 
     try:
-        machine = review_model.axes(args.root, args.type, args.artifact)
-        if size is None:
-            size = len(artifact_bytes(args.artifact))
-    except review_model.AxisError as exc:
-        return {}, [review_schema.finding(exc.code, exc.path, exc.detail)]
-    except OSError as exc:
-        return {}, [review_schema.finding("E_FIELD_MISSING", "/artifact", str(exc))]
+        root, (round_number, dispatch, config) = Path(args.root).resolve(), context
+        prior_raw, prior, evidence, old_sources = None, {}, {}, {}
+        if bundle:
+            scope = review_lenses.run_base(args.artifact, dispatch)
+            base = f"{scope}/{round_number}"
+            prior_path = review_lenses.prior_path(getattr(args, "prior_review", None), scope, round_number)
+            if prior_path is None and (round_number > 1 or dispatch and any(_run_path(root, scope).glob("[0-9]*/candidate.json"))):
+                expected = f"{scope}/{max(1, round_number - 1)}/candidate.json"
+                raise review_lenses.LensError(review_lenses.MISSING, "/prior-review", f"需明确提供前报；请用 --prior-review {expected}")
+            elif prior_path is not None:
+                prior_raw, prior_document, prior_answer, prior = _prior_receipt(root, prior_path)
+                prior_candidate, _, previous, _ = review_lenses.pins(prior_document)
+                _verify_run_evidence(root, prior_document, prior_candidate, prior_answer, previous)
+                old_sources = {path: review_lenses.source_bytes(_run_path(root, f"{prior_candidate.rsplit('/', 1)[0]}/sources/{sha}").read_bytes(), sha) for path in bundle.changed if (sha := prior_document["input"]["materials"].get(f"file:{path}"))}
+        machine = review_model.axes(args.root, args.type, args.artifact, prior_report={"report_sha256": prior["report_sha256"], "round": round_number} if prior else None)
+        if bundle:
+            sources = {item.path: review_lenses.source_bytes(_run_path(root, item.path).read_bytes(), item.sha256) for item in bundle.files if item.path in bundle.changed}
+            lenses = review_lenses.ReviewLenses(rules=rules, code_facts=bundle.code_facts, changed=bundle.changed, declared=bundle.declared, diff_hash=bundle.diff_hash, sources=sources, old_sources=old_sources,
+                diff=review_lenses.source_bytes(_run_path(root, bundle.code_facts["diff_path"]).read_bytes(), bundle.diff_hash).decode("utf-8"), task=bundle.task, artifact=args.artifact, round_number=round_number, dispatch=dispatch, prior_raw=prior_raw, prior_sha=prior.get("report_sha256", ""), traces=review_lenses.trace_scope(drawing_inputs.read_repo_drawing(root, bundle.drawing_id), bundle.task_id))
+            raw, proof = review_channel.review_once(config.review["code"], channel["probe"], lenses.prompt, channel_adapter.execute, channel_adapter.ExecRequest)
+            verdict = {**lenses.evaluate(review_lenses.answer_object(raw)), "channel": proof}
+            evidence = {**{f"{base}/sources/{review_lenses.digest(data)}": data for data in sources.values()}, f"{base}/code-bundle.json": bundle.to_bytes(), f"{base}/{review_lenses.ANSWER_FILE}": raw}
+        size = len(artifact_bytes(args.artifact)) if size is None else size
+    except (OSError, UnicodeError) as exc:
+        return {}, [review_schema.finding("E_FIELD_MISSING", "/artifact", str(exc))], {}
     document: dict[str, Any] = {
         "schema": review_schema.SCHEMA,
         "type": args.type,
@@ -938,26 +967,32 @@ def _run_report(
             "materials": bundle.materials() if bundle else {
                 "channel": hashlib.sha256(review_schema.canonical_bytes(channel)).hexdigest(),
             },
+            **({"lens_answer": review_lenses.receipt(f"{base}/{review_lenses.ANSWER_FILE}", raw)} if bundle else {}),
+            **({"prior": prior} if prior else {}),
         },
         "coverage": {field: [] for field in review_schema.COVERAGE_FIELDS},
-        "findings": [],
+        "findings": verdict["answer"]["findings"] if bundle else [],
+        **({"rubric": {"lenses": verdict}} if bundle else {}),
         "exits": [],
         "conclusion": "pass-with-notes",
         "reviewer": {
             "by": "codist.review",
             "role": "reviewer",
             "independence_declared": False,
+            **({"channel": proof} if bundle else {}),
         },
         "at": args.at or review_schema.AT_UNSPECIFIED,
         "brief": (
             f"{args.type} 评审运行记录：mode={machine['mode']} "
-            f"stage={machine['stage']}；本轮只完成通道探针与报告落盘，"
-            "rubric 结论由后续评审任务产生；coverage 为空、未声明独立性，"
+            f"stage={machine['stage']}；{'三透镜作答已校验' if bundle else '通道探针已完成'}，"
+            "coverage 为空、未声明独立性，"
             "本报告不作为放行依据。"
         ),
     }
-    problems, _canonical = review_schema.validate_report(document)
-    return document, problems
+    problems, _ = review_schema.validate_report(document)
+    if bundle and not problems:
+        code_bundle.verify_bundle(root, args.artifact, expected=(args.artifact, digest, size))
+    return document, problems, evidence
 
 
 def _render_report(
@@ -1003,10 +1038,13 @@ def _render_report(
 def command_check(args: argparse.Namespace) -> int:
     findings, _actor = _common("check", args)
     findings.extend(_check_root(args.root))
+    if args.report:
+        findings.extend(check_report_target(args.root, "", args.report))
     if findings:
         return _emit(findings, as_json=args.json)
     findings = _record_findings(Path(args.root), args.type)
-    findings.extend(_report_findings(Path(args.root), args.type))
+    root = Path(args.root).resolve()
+    findings.extend(_report_findings(root, args.type, report_path(args.root, "", args.report) if args.report else None))
     if findings:
         return _emit(findings, as_json=args.json)
     payload = {"type": args.type, "root": args.root, "records": "ok"}
@@ -1032,7 +1070,7 @@ def _machine_document(text: str) -> object | None:
     if start < 0:
         return None
     start += len(marker)
-    end = text.find("```", start)
+    end = text.find("\n```", start)
     if end < 0:
         return _BAD_MACHINE
     try:
@@ -1042,7 +1080,7 @@ def _machine_document(text: str) -> object | None:
     return document if isinstance(document, dict) else _BAD_MACHINE
 
 
-def _report_findings(root: Path, artifact_type: str) -> list[dict[str, str]]:
+def _report_findings(root: Path, artifact_type: str, requested: Path | None = None) -> list[dict[str, str]]:
     """``review check`` 也校验真实 ``*.report.md`` 的 ``@2`` 机器面。
 
     AC-152/c2 要求五个合法 type 都进入检查、缺轴/缺 coverage/缺 pins 一样拒；
@@ -1052,17 +1090,20 @@ def _report_findings(root: Path, artifact_type: str) -> list[dict[str, str]]:
     """
     findings: list[dict[str, str]] = []
     directory = root / REPORT_DIR
-    for path in sorted(directory.glob("*.report.md")):
+    candidates = root.glob("dispatch/DRW-*/T*/review-runs/*/*/candidate.json") if artifact_type == "code" else ()
+    for path in [requested] if requested is not None else sorted([*directory.glob("*.report.md"), *candidates]):
         try:
-            text = path.read_text(encoding="utf-8")
-        except (OSError, UnicodeError) as exc:
+            text = _run_path(root, path.relative_to(root).as_posix()).read_text(encoding="utf-8")
+        except (OSError, ValueError) as exc:
             findings.append(review_schema.finding(
                 "E_TYPE_MISMATCH", path.as_posix(),
                 f"{path.name} 读不了（{type(exc).__name__}: {exc}）：@2 机器面无从核对",
             ))
             continue
-        machine = _machine_document(text)
+        machine = _machine_document(text) if path.parent == directory else review_lenses.json_object(text)
         if machine is None:
+            if requested is not None:
+                findings.append(review_schema.finding(review_lenses.INVALID, path.as_posix(), "指定文件缺少评审机器面"))
             continue
         if machine is _BAD_MACHINE:
             findings.append(review_schema.finding(
@@ -1074,9 +1115,30 @@ def _report_findings(root: Path, artifact_type: str) -> list[dict[str, str]]:
         declared = machine.get("type")
         # 只有**合法**的其它 type 才按类型过滤；custom / "" / 未知字符串必须交给
         # validate_report 的 check_type 去拒，不能被五类 check 全部跳过洗白。
-        if review_schema.is_supported_type(declared) and declared != artifact_type:
+        if requested is not None and declared != artifact_type:
+            findings.append(review_schema.finding(review_lenses.INVALID, path.as_posix(), "指定报告的 type 不匹配"))
+            continue
+        if path.parent == directory and review_schema.is_supported_type(declared) and declared != artifact_type:
             continue
         problems, _canonical = review_schema.validate_report(machine)
+        if not problems and (path.parent != directory or declared == "code" and (requested is not None or review_lenses.is_code_run(machine))):
+            try:
+                candidate, answer, prior, _ = review_lenses.pins(machine)
+                declared_path = machine["input"].get("run_report", "")
+                if not isinstance(declared_path, str) or declared_path != f"{REPORT_DIR}/{Path(declared_path).name}" or (path.parent == directory and declared_path != path.relative_to(root).as_posix()):
+                    raise review_lenses.LensError(review_lenses.INVALID, "/input/run_report", "声明报告路径与实参路径不一致")
+                _verify_run_evidence(root, machine, candidate, _run_path(root, answer["path"]).read_bytes(), prior)
+                if (path.parent != directory and path != root / candidate) or _run_path(root, candidate).read_bytes() != _canonical:
+                    raise ValueError("持久化候选与运行记录不一致")
+                if path.parent != directory:
+                    text = _run_path(root, declared_path).read_text(encoding="utf-8")
+                    if _machine_document(text) != machine:
+                        raise ValueError("声明报告与持久化候选不一致")
+                review_channel.verify_run_channel(text, machine["reviewer"]["channel"])
+            except review_lenses.LensError as exc:
+                problems = [review_schema.finding(exc.code, exc.path, exc.detail)]
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                problems = [review_schema.finding(review_lenses.STALE, getattr(exc, "path", "/input"), str(exc))]
         findings.extend(_relocate(problems, path))
     return findings
 

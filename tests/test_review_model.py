@@ -236,7 +236,7 @@ class TargetRevisionFromDeclaration(unittest.TestCase):
         previous = Path.cwd()
         os.chdir(root)
         try:
-            document, _problems = review._run_report(
+            document, _problems, _raw = review._run_report(
                 args, review.artifact_digest(artifact), {"probe": "fixture"},
             )
         finally:

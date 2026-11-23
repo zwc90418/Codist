@@ -27,8 +27,9 @@ from pathlib import Path
 from unittest import mock
 
 from codist.code_registry import KNOWN_REJECT_CODES
-from codist import review, review_channel
+from codist import channel_adapter, review, review_channel
 from codist.ledger_store import Ledger
+from tests.review_fakes import FakeAdapter, baseline_answer, configure_readonly, confirm_discipline
 from tests.support import ROOT
 from tests.test_worker_contract import _code_bundle_fixture
 
@@ -56,6 +57,8 @@ def _artifact_arg() -> str:
 
 
 def _code_artifact_arg(root: Path) -> str:
+    confirm_discipline(root)
+    configure_readonly(root)
     source = root / ARTIFACT
     source.parent.mkdir(parents=True)
     shutil.copy2(ROOT / ARTIFACT, source)
@@ -523,13 +526,15 @@ class Reuse(_TempFixture):
         """
         root = self.copy_fixture("reuse-config")
         reports: dict[str, tuple[Path, dict]] = {}
+        adapter = FakeAdapter(baseline_answer())
         for type_value in ("code", "drawing"):
             before = set(_reports(root))
-            code, _out, err = _call([
-                "run", "--type", type_value, "--artifact",
-                _code_artifact_arg(root) if type_value == "code" else _artifact_arg(),
-                "--root", str(root),
-            ])
+            with mock.patch.object(channel_adapter, "_default", adapter):
+                code, _out, err = _call([
+                    "run", "--type", type_value, "--artifact",
+                    _code_artifact_arg(root) if type_value == "code" else _artifact_arg(),
+                    "--root", str(root),
+                ])
             self.assertEqual(code, 0, err)
             # 不按文件名排序取“最后一份”（内容哈希后缀不代表生成顺序）：
             # 只认本轮新增的那一份，并核它的 type 头，避免两轮比较同一份报告。
@@ -549,6 +554,13 @@ class Reuse(_TempFixture):
         self.assertIs(code_report["reuse"]["shared"], True)
         self.assertIs(code_report["reuse"]["dedicated_config"], False)
         self.assertIs(drawing_report["reuse"]["shared"], True)
+        self.assertEqual(len(adapter.calls), 1)
+        (root / "arch" / "discipline.json").unlink()
+        with mock.patch.object(channel_adapter, "_default", adapter):
+            code, _out, err = _call(["run", "--type", "code", "--task", "DRW-9901/T01", "--root", str(root)])
+        self.assertEqual(code, 2, err)
+        self.assertIn("BLOCK_CONFIRM_REQUIRED", err)
+        self.assertEqual(len(adapter.calls), 1)
 
         # 没有 code 复用声明时，统一入口的代码评审必须拒绝（不许另写配置）。
         temporary = self.copy_fixture("reuse-config")
