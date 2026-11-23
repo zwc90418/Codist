@@ -1,0 +1,242 @@
+== steps ==
+[
+ {
+  "n": 1,
+  "do": "写 DebtDue 的 red 探针：debt_due 双锚解析、三表切换与 RUN-DEBT 收口门尚未实现",
+  "intent": "red",
+  "expect": "AssertionError: test_c1 期待双锚 M<N>[A-Z]?@YYYY-MM-DD 解析与整数拒绝；entrypoint:EP-01 的 debt_due 尚未接线",
+  "run": {
+   "id": "C-01",
+   "cmd": "{python} -m unittest tests.test_gate_decoupling.DebtDue",
+   "expect_exit": 1
+  }
+ },
+ {
+  "n": 2,
+  "do": "实现 OTHER_CODES 迁 codes.py、新建 debt_due.py 并接入 arch_layers/arch_clock/arch_review/plan_inputs/closure 后跑 DebtDue",
+  "intent": "green",
+  "expect": "tests.test_gate_decoupling.DebtDue 退出 0，AC-182/c1 AC-182/c2 AC-182/c3 AC-182/c4",
+  "run": {
+   "id": "C-02",
+   "cmd": "{python} -m unittest tests.test_gate_decoupling.DebtDue",
+   "expect_exit": 0
+  }
+ },
+ {
+  "n": 3,
+  "do": "写 LegacyAndPlanned 的 red 探针：legacy_schema 继承与 arch check 在建模块放行尚未实现",
+  "intent": "red",
+  "expect": "AssertionError: test_c1 期待老图 amend 未改动历史任务按父快照校验；entrypoint:EP-02 尚未接线",
+  "run": {
+   "id": "C-03",
+   "cmd": "{python} -m unittest tests.test_gate_decoupling.LegacyAndPlanned",
+   "expect_exit": 1
+  }
+ },
+ {
+  "n": 4,
+  "do": "实现 declarations.effective_task_schema、drawing_schema/drawing_checks 接线及 arch_model/arch/arch_register 在建模块开关后跑 LegacyAndPlanned",
+  "intent": "green",
+  "expect": "tests.test_gate_decoupling.LegacyAndPlanned 退出 0，AC-183/c1 AC-183/c2 AC-183/c3 AC-183/c4",
+  "run": {
+   "id": "C-04",
+   "cmd": "{python} -m unittest tests.test_gate_decoupling.LegacyAndPlanned",
+   "expect_exit": 0
+  }
+ }
+]
+
+== expected ==
+[
+ {
+  "id": "X-01",
+  "kind": "machine",
+  "run": "C-02",
+  "assert": "三张 ARCH 例外表支持双锚 M<N>[A-Z]?@YYYY-MM-DD（含 M7B），升 ARCH 不阻断、里程碑收口或日期过期任一即逾期，新增整数报 E_DEBT_DUE_BINDS_REV，closure 拦截锚在本里程碑或逾期例外及 RUN-DEBT malformed/expired，四张硬日期债表口径不变"
+ },
+ {
+  "id": "X-02",
+  "kind": "machine",
+  "run": "C-04",
+  "assert": "老图 amend 显式 legacy_schema 逐字节匹配父快照放行、篡改报 E_LEGACY_TASK_MODIFIED、rev1 禁用；arch_model 默认严格、register 显式传 False、仅 arch check CLI 报 W_ARCH_PLANNED_MATERIALIZED 并退 0；OTHER_CODES 迁移后 KNOWN_REJECT_CODES 不变"
+ }
+]
+
+== deliverables (first 4) ==
+[
+ {
+  "id": "D-01",
+  "kind": "artifact",
+  "name": "src/codist/debt_due.py",
+  "shape": "domain 模块（<=200 行）：parse_due(value) 与 is_overdue(due, closed_milestones, today)，支持 M<N>[A-Z]?@YYYY-MM-DD，存量整数只读兼容，新增整数报 E_DEBT_DUE_BINDS_REV",
+  "req_refs": [
+   "REQ-156"
+  ],
+  "infrastructure": {
+   "owner": "debt_due",
+   "reason": "T01 新建的双锚到期领域模块"
+  },
+  "produces": [
+   {
+    "kind": "symbol",
+    "ref": "debt_due#parse_due"
+   }
+  ]
+ },
+ {
+  "id": "D-02",
+  "kind": "artifact",
+  "name": "src/codist/codes.py",
+  "shape": "承接从 drawing_codes.py 整块迁出的 OTHER_CODES 终态码表",
+  "req_refs": [
+   "REQ-156",
+   "REQ-157"
+  ],
+  "infrastructure": {
+   "owner": "codes",
+   "reason": "T01 第 0 步腾余量目标模块"
+  },
+  "produces": [
+   {
+    "kind": "symbol",
+    "ref": "codes#OTHER_CODES"
+   }
+  ]
+ },
+ {
+  "id": "D-03",
+  "kind": "artifact",
+  "name": "src/codist/drawing_codes.py",
+  "shape": "保留一行 OTHER_CODES 再导出并登记 T01 新图纸侧码，净增 <= 0",
+  "req_refs": [
+   "REQ-157"
+  ],
+  "infrastructure": {
+   "owner": "drawing_codes",
+   "reason": "T01 零余量抽取与新码登记"
+  },
+  "produces": [
+   {
+    "kind": "symbol",
+    "ref": "drawing_codes#reexport_other_codes"
+   }
+  ]
+ },
+ {
+  "id": "D-04",
+  "kind": "artifact",
+  "name": "src/codist/arch_model.py",
+  "shape": "check_completeness(..., allow_planned_on_disk: bool = False) 默认严格，仅显式 True 时对已登记 planned 且在 target_state 的落盘模块给 W_ARCH_PLANNED_MATERIALIZED",
+  "req_refs": [
+   "REQ-157"
+  ],
+  "infrastructure": {
+   "owner": "arch_model",
+   "reason": "T01 在建模块校验入口"
+  },
+  "produces": [
+   {
+    "kind": "symbol",
+    "ref": "arch_model#check_completeness"
+   }
+  ]
+ }
+]
+
+== declarations ==
+{
+ "authority_of": [
+  "debt_due#parse_due",
+  "codes#OTHER_CODES",
+  "drawing_codes#reexport_other_codes",
+  "arch_model#check_completeness",
+  "arch#main",
+  "arch_register#register_strict_planned",
+  "arch_layers#check_imports",
+  "arch_clock#check_allowlist",
+  "arch_review#check_ratchet",
+  "plan_inputs#load_debt_tables",
+  "closure#check_debt_tables",
+  "declarations#effective_task_schema",
+  "drawing_schema#validate_task_keys",
+  "drawing_checks#run_checks"
+ ],
+ "owners": [
+  {
+   "path": "docs/DRAWING-CODES.md",
+   "owner": "DRW-0022/T01",
+   "reason": "M7B 新增拒绝码与码表文档同步（从 DRW-0008/T03 承接）"
+  },
+  {
+   "path": "tests/test_code_capability_trace.py",
+   "owner": "DRW-0022/T01",
+   "reason": "M7B 同步能力基线冻结哈希 FROZEN_BASELINE_DIGEST（横切测试，从 DRW-0013/T01 承接）"
+  }
+ ],
+ "writes": [
+  {
+   "path": "docs/DRAWING-CODES.md",
+   "reason": "T01 新增图纸侧拒绝码后同步码表文档"
+  },
+  {
+   "path": "docs/capability-baseline.json",
+   "reason": "T01 新增公开拒绝码后同步能力基线与 ratchet.total"
+  }
+ ],
+ "modified": [
+  {
+   "path": "tests/test_code_capability_trace.py",
+   "fields": [
+    "FROZEN_BASELINE_DIGEST"
+   ],
+   "reason": "T01 同步能力基线冻结哈希"
+  }
+ ],
+ "created": [
+  {
+   "path": "src/codist/debt_due.py",
+   "reason": "T01 新建双锚债务到期纯领域模块"
+  },
+  {
+   "path": "tests/test_gate_decoupling.py",
+   "reason": "T01 新建搭便车解耦离线测试（设计 T0 清单路径 1/10）"
+  }
+ ],
+ "contracts": [
+  {
+   "name": "codist/drawing@7",
+   "version": "7",
+   "breaking": false
+  }
+ ],
+ "time": {
+  "clock": "debt_due.is_overdue 的 today 与 closed_milestones 均由调用方注入，不读系统时钟",
+  "tz": "Asia/Shanghai",
+  "snapshot": "双锚格式 M<N>[A-Z]?@YYYY-MM-DD 与注入日期比较"
+ },
+ "determinism": {
+  "sort_keys": true,
+  "clock": "注入 today，纯函数确定性判定",
+  "input_hash": "legacy_schema 剥离后按 canonical 逐字节比对父快照"
+ },
+ "error_taxonomy": [
+  "business_reject",
+  "input"
+ ]
+}
+
+== done_when ==
+{
+ "evidence": [
+  "C-01",
+  "C-02",
+  "C-03",
+  "C-04"
+ ],
+ "fail": [
+  "drawing_codes.py / arch_layers.py / drawing_schema.py / drawing_checks.py 任一净增 > 0 行：违反 §2.3 零余量约束",
+  "arch_model.check_completeness 默认值设为 True 或 arch register 放行已落盘 planned 模块：收口与注册严格门失守",
+  "改写四张原本硬日期的债表格式或漏掉 closure 对 RUN-DEBT malformed/expired 的拦截",
+  "declarations 自己读盘取父快照，或允许 rev1 新图带 legacy_schema"
+ ]
+}
