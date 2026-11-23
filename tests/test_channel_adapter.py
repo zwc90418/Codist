@@ -1,0 +1,388 @@
+"""AC-194: local Python children and replayed native responses only."""
+
+import base64
+import hashlib
+import hmac
+import io
+import json
+import os
+import re
+import runpy
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from contextlib import redirect_stdout
+from dataclasses import replace
+from datetime import UTC, datetime
+from pathlib import Path
+from types import MappingProxyType
+from unittest.mock import patch
+
+from codist import agents_config, channel_adapter
+from codist.canonical import content_hash
+
+
+def _alive(pid):
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        kernel.OpenProcess.restype = wintypes.HANDLE
+        kernel.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+        handle = kernel.OpenProcess(0x100000, False, pid)
+        if not handle:
+            if ctypes.get_last_error() != 87:
+                raise ctypes.WinError(ctypes.get_last_error())
+            return False
+        try:
+            return kernel.WaitForSingleObject(handle, 0) == 258
+        finally:
+            kernel.CloseHandle(handle)
+    if sys.platform.startswith("linux"):
+        try:
+            return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
+        except FileNotFoundError:
+            return False
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+
+
+class ChannelAdapter(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.home = self.root / "codist-home"
+        self.home.mkdir()
+        self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(self.home)}))
+        self.request = channel_adapter.ExecRequest("ac194-attempt-1", "read me until EOF\n& literal", self.root)
+
+    def group(self, channel="fake", **overrides):
+        return {"channel": channel, "provider": "provider-test", "model": "model-test",
+                "effort": "high", "priority": 2, "project": str(self.root),
+                "timeout_s": 10, **overrides}
+
+    def configured(self, argv, timeout=10):
+        group = self.group("custom-cli", argv=argv, timeout_s=timeout, project="current")
+        agents_config.global_path().write_text(json.dumps({"defaults": [group]}), encoding="utf-8")
+        return agents_config.resolve(self.root, include_legacy=False).review["code"][0]
+
+    def test_offline_adapter_contract_custom_cli_and_process_tree(self):
+        seen = []
+
+        def available(group):
+            seen.append(group["priority"])
+            return group["priority"] == 2
+
+        adapter = channel_adapter.ChannelAdapter(fake_available=available)
+        groups = [self.group(priority=priority) for priority in (3, 2, 1)]
+        now = datetime(2026, 11, 23, tzinfo=UTC)
+        selection = channel_adapter.select_with_backoff(groups, adapter, now=now).probe
+        self.assertEqual(seen, [1, 2])
+        self.assertEqual([attempt.ok for attempt in selection.attempts], [False, True])
+        self.assertEqual(selection.groups[selection.actual_index], groups[1])
+        self.assertTrue(adapter.execute(selection.groups[selection.actual_index], self.request).ok)
+
+        child_code = (
+            "import json, pathlib, sys; "
+            "data = sys.stdin.buffer.read(); "
+            "assert data == pathlib.Path(sys.argv[5]).read_bytes(); "
+            "pathlib.Path(sys.argv[6]).write_text(json.dumps(sys.argv[1:5] + sys.argv[7:])); "
+            "sys.stdout.buffer.write(data + b'A' * 1048576); "
+            "sys.stderr.buffer.write(b'B' * 1048576)"
+        )
+        template = [sys.executable, "-c", child_code, "{provider}", "{model}", "{effort}",
+                    "{project}", "{prompt_file}", "{output_file}", "x & echo shell > unexpected"]
+        configured = self.configured(template)
+        self.assertTrue(adapter.probe(configured).attempts[0].ok)
+        with patch.object(channel_adapter.subprocess, "Popen", wraps=subprocess.Popen) as popen:
+            result = adapter.execute(configured, self.request)
+            self.assertIs(popen.call_args.kwargs["shell"], False)
+        self.assertTrue(result.ok, result)
+        self.assertEqual(result.terminal, "succeeded")
+        self.assertEqual(result.stdout.read_bytes(), self.request.prompt.encode() + b"A" * 1048576)
+        self.assertEqual(result.stderr.read_bytes(), b"B" * 1048576)
+        self.assertEqual(json.loads(result.stdout.with_name("output.json").read_text()),
+                         ["provider-test", "model-test", "high", str(self.root), template[-1]])
+        self.assertFalse((self.root / "unexpected").exists())
+        changed = self.configured([sys.executable, "-c", "print('changed by config')"])
+        self.assertEqual(adapter.execute(changed, self.request).stdout.read_text().strip(), "changed by config")
+        self.assert_probe_uses_project_root(now)
+
+        descendant = "import time; time.sleep(60)"
+        parent = ("import os, subprocess, sys, time; "
+                  f"child = subprocess.Popen([sys.executable, '-c', {descendant!r}], "
+                  "start_new_session=os.name != 'nt', "
+                  "creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == 'nt' else 0); "
+                  "print(os.getpid(), child.pid, flush=True); time.sleep(60)")
+        timed = adapter.execute(self.configured([sys.executable, "-c", parent], timeout=2), self.request)
+        self.assertEqual((timed.ok, timed.terminal, timed.error), (False, "timed_out", "process_timeout"))
+        parent_pid, child_pid = map(int, timed.stdout.read_text().split())
+        deadline = time.monotonic() + 5
+        while any(map(_alive, (parent_pid, child_pid))) and time.monotonic() < deadline:
+            time.sleep(0.025)
+        self.assertFalse(_alive(parent_pid), "parent still running")
+        self.assertFalse(_alive(child_pid), "child still running")
+
+    def assert_probe_uses_project_root(self, now):
+        host, project = self.root / "host", self.root / "project"
+        token = "tools/local.exe" if os.name == "nt" else "tools/local"
+        for root in (host, project):
+            resolved = root / token
+            resolved.parent.mkdir(parents=True)
+            resolved.touch(mode=0o700)
+        previous = Path.cwd()
+        try:
+            os.chdir(host)
+            self.assertEqual(channel_adapter._direct_executable(token, project), str(project / token))
+            missing = self.group("custom-cli", argv=[sys.executable], project=str(self.root / "missing"), priority=1)
+            configured = self.group("custom-cli", argv=[token], project=str(project),
+                                    legacy_probe=MappingProxyType({"options": {"legacy": True}}))
+            selected = channel_adapter.select_with_backoff([configured, missing], channel_adapter.ChannelAdapter(), now=now).probe
+            self.assertEqual(selected.actual_index, 1)
+            self.assertEqual(selected.attempts[0].reason, "E_FIELD_OUT_OF_RANGE")
+            invalid_fake = self.group(project=str(self.root / "missing"), priority=1)
+            adapter = channel_adapter.ChannelAdapter(legacy_timeout_s=7)
+            choice = channel_adapter.select_with_backoff([self.group(timeout_s=None), invalid_fake], adapter, now=now).probe
+            self.assertEqual(choice.actual_index, 1)
+            self.assertEqual(adapter.execute(invalid_fake, self.request).error, "E_FIELD_OUT_OF_RANGE")
+            legacy = self.group("custom-cli", project=str(project), argv=[sys.executable, "-c", "print('legacy')"], timeout_s=None)
+            self.assertTrue(adapter.probe(legacy).attempts[0].ok)
+            self.assertTrue(adapter.execute(legacy, self.request).ok)
+            if os.name == "nt":
+                (host / "tool.cmd").touch()
+                (project / "tool.exe").touch()
+                with patch.dict(os.environ, {"PATH": os.pathsep.join(map(str, (host, project))), "PATHEXT": ".CMD;.EXE"}):
+                    self.assertEqual(channel_adapter._direct_executable("tool", project), str(project / "tool.exe"))
+            else:
+                interpreter = project / "python-link"
+                interpreter.symlink_to(sys.executable)
+                self.assertEqual(channel_adapter._direct_executable("./python-link", project), str(interpreter))
+        finally:
+            os.chdir(previous)
+
+    def assert_rejected_template(self, token):
+        calls = []
+        adapter = channel_adapter.ChannelAdapter(runner=lambda *args, **kwargs: calls.append(args))
+        group = self.configured([sys.executable, token])
+        before = set(self.root.iterdir())
+        result = adapter.execute(group, self.request)
+        self.assertEqual((result.ok, result.terminal, result.error), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
+        self.assertEqual(adapter.probe(group).attempts[0].reason, "E_FIELD_OUT_OF_RANGE")
+        self.assertEqual(len(calls), 0)
+        self.assertEqual(set(self.root.iterdir()), before)
+
+    def test_unsafe_placeholder_and_budget_free_backoff(self):
+        for token in ("{input}", "{model!r}", "{effort:>3}", "{project.name}", "{model[0]}",
+                      "{}", "{{model}}", "{prompt_file", "extra}"):
+            with self.subTest(token=token):
+                self.assert_rejected_template(token)
+
+        seen = []
+
+        def unavailable(group):
+            seen.append(group["priority"])
+            return False
+
+        adapter = channel_adapter.ChannelAdapter(fake_available=unavailable)
+        groups = [self.group(priority=priority) for priority in (3, 2, 1)]
+        now = datetime(2026, 11, 23, tzinfo=UTC)
+        failures = 0
+        for seconds in (15 * 60, 60 * 60, 3 * 60 * 60):
+            decision = channel_adapter.select_with_backoff(groups, adapter, now=now, consecutive_failures=failures)
+            self.assertIsNone(decision.probe.actual_index)
+            self.assertEqual(decision.business_rounds_used, 0)
+            self.assertEqual((decision.next_probe_at - now).total_seconds(), seconds)
+            now, failures = decision.next_probe_at, decision.consecutive_failures
+        self.assertEqual(seen, [1, 2, 3] * 3)
+        exhausted = channel_adapter.select_with_backoff(groups, adapter, now=now, consecutive_failures=failures)
+        self.assertIsNone(exhausted.next_probe_at)
+        self.assertEqual(exhausted.business_rounds_used, 0)
+        recovered = channel_adapter.select_with_backoff(
+            groups, channel_adapter.ChannelAdapter(), now=now, consecutive_failures=failures)
+        self.assertEqual((recovered.probe.actual_index, recovered.consecutive_failures), (0, 0))
+        self.assertEqual(recovered.business_rounds_used, 0)
+        calls = []
+        guarded = channel_adapter.ChannelAdapter(runner=lambda *args, **kwargs: calls.append(args))
+        for channel in ("custom-cli", "codex"):
+            group = self.group(channel, argv=[sys.executable])
+            before = set(self.root.iterdir())
+            rejected = guarded.execute(group, replace(self.request, prompt=None))
+            self.assertEqual((rejected.ok, rejected.error), (False, "E_FIELD_OUT_OF_RANGE"))
+            self.assertEqual(set(self.root.iterdir()), before)
+        self.assertEqual(calls, [])
+
+    def test_recorded_native_channel_argv_workspace_root_and_terminal_state(self):
+        nested = self.root / "nested"
+        nested.mkdir()
+        aliased_root = str(nested / "..")
+        recorded = []
+        agy_state = "succeeded"
+        codex_event, codex_receipt, codex_exit = "turn.completed", "current", 0
+
+        def replay(argv, *, cwd, prompt_file, stdout, stderr, timeout):
+            recorded.append((argv, cwd, timeout))
+            self.assertEqual(cwd, self.root)
+            text = prompt_file.read_text(encoding="utf-8")
+            self.assertTrue(text.startswith(self.request.prompt))
+            request_hash = re.search(r'"request_hash":"([a-f0-9]{64})"', text)[1]
+            stderr.write_bytes(b"")
+            if argv[0] == "agy":
+                events = [{"type": "assistant", "message": {"content": "interim"}}]
+                events.append({"type": "result", "is_error": False,
+                               "structured_output": {"request_hash": request_hash, "state": agy_state}})
+                code = 0
+            else:
+                self.assertEqual(argv[0], "codex")
+                output = Path(argv[argv.index("--output-last-message") + 1])
+                events = [{"type": "thread.started", "thread_id": "recorded-thread"},
+                          {"type": "turn.started"}]
+                if codex_event:
+                    events.append({"type": codex_event})
+                if codex_receipt:
+                    output.write_text(json.dumps({"request_hash": "0" * 64 if codex_receipt == "stale" else request_hash,
+                                                  "result": "\ud800" if codex_receipt == "invalid_unicode" else "recorded review"}), encoding="utf-8")
+                code = codex_exit
+            stdout.write_text("".join(json.dumps(event) + "\n" for event in events), encoding="utf-8")
+            return channel_adapter.ProcessResult(code)
+
+        adapter = channel_adapter.ChannelAdapter(runner=replay)
+        agy = self.group("agy", provider="antigravity-test", model="review-model", effort="low",
+                         project=aliased_root, timeout_s=7)
+        readonly = replace(self.request, read_only=True)
+        reviewed = adapter.execute(agy, readonly)
+        argv, cwd, timeout = recorded[-1]
+        self.assertEqual((cwd, timeout), (self.root, 7))
+        self.assertEqual(argv[:4], ("agy", "--print", "--output-format", "stream-json"))
+        for flag, value in (("--model", "review-model"), ("--effort", "low"), ("--mode", "plan")):
+            self.assertEqual(argv[argv.index(flag) + 1], value)
+        self.assertNotIn("--sandbox", argv)
+        schema = json.loads(argv[argv.index("--json-schema") + 1])
+        self.assertEqual(schema["properties"]["request_hash"]["const"], reviewed.request_hash)
+        self.assertEqual((reviewed.ok, reviewed.session_terminal), (True, "succeeded"))
+        self.assertTrue(reviewed.receipt_hash)
+        self.assertTrue(adapter.execute(agy, self.request).ok)
+        argv = recorded[-1][0]
+        self.assertEqual(argv[argv.index("--mode") + 1], "accept-edits")
+        self.assertIn("--sandbox", argv)
+        self.assertNotIn("--add-dir", argv)
+        self.assertNotIn("--allowed-tools", argv)
+        agy_state = "not-a-terminal"
+        self.assertEqual(adapter.execute(agy, readonly).terminal, "terminal_state_unverifiable")
+
+        codex = self.group("codex", project=aliased_root, model="code-model", effort="medium")
+        done = adapter.execute(codex, readonly)
+        argv = recorded[-1][0]
+        self.assertNotIn("--json-schema", argv)
+        self.assertIn("--json", argv)
+        self.assertEqual(argv[argv.index("--sandbox") + 1], "read-only")
+        self.assertEqual(argv[argv.index("--cd") + 1], str(self.root))
+        self.assertEqual(argv[argv.index("--model") + 1], "code-model")
+        self.assertIn('model_reasoning_effort="medium"', argv)
+        self.assertEqual((done.ok, done.terminal, done.exit_code, done.session_terminal),
+                         (True, "succeeded", 0, "succeeded"))
+        self.assertEqual(done.receipt_hash, content_hash(json.loads(done.stdout.with_name("output.json").read_bytes())))
+        for event, receipt, exit_code, expected in (
+            ("turn.completed", "", 0, "receipt_unverifiable"),
+            ("turn.completed", "stale", 0, "receipt_unverifiable"),
+            ("turn.completed", "invalid_unicode", 0, "receipt_unverifiable"),
+            ("turn.completed", "current", 8, "process_failed"),
+            ("turn.failed", "current", 0, "session_failed"),
+            ("turn.failed", "stale", 0, "receipt_unverifiable"),
+            ("", "current", 0, "terminal_state_unverifiable"),
+        ):
+            with self.subTest(event=event, receipt=receipt, exit_code=exit_code):
+                codex_event, codex_receipt, codex_exit = event, receipt, exit_code
+                result = adapter.execute(codex, readonly)
+                self.assertEqual((result.ok, result.error, result.exit_code), (False, expected, exit_code))
+                if event == "turn.failed":
+                    self.assertEqual(result.session_terminal, "failed")
+                    self.assertEqual(bool(result.receipt_hash), receipt == "current")
+                if receipt == "invalid_unicode":
+                    self.assertEqual((result.session_terminal, result.receipt_hash), ("succeeded", ""))
+
+        self.assert_dsh_signed_replay(aliased_root)
+        self.assert_rejected_template("{input}")
+
+    def assert_dsh_signed_replay(self, aliased_root):
+        home = self.root / "dsh-home"
+        home.mkdir()
+        storages = home / "storages"
+        storages.mkdir()
+        authority = "localhost:55000"
+        key = bytes(range(32))
+        encoded = base64.urlsafe_b64encode(key).decode().rstrip("=")
+        (home / ".credentials.yaml").write_text(
+            "records:\n  client-connection/browser-session:\n    kind: client-connection\n"
+            f"    payload:\n      secret: {encoded}\n", encoding="utf-8")
+        workspace_file = storages / "workspace.json"
+        linked = self.root / "linked"
+        if os.name != "nt":
+            deeper = self.root / "nested" / "deeper"
+            deeper.mkdir()
+            linked.symlink_to(deeper, target_is_directory=True)
+            self.assertNotEqual((linked / "..").resolve(), self.root)
+        wrong = {"wrong-case-workspace": {"path": str(self.root).upper()},
+                 "wrong-lexical-workspace": {"path": str(linked / "..")}}
+        workspace_file.write_text(json.dumps({"tables": {"workspaces": wrong | {
+            "recorded-workspace": {"path": str(self.root)}}}}), encoding="utf-8")
+        sessions = iter(("recorded-session-one", "recorded-session-two"))
+        rpc_calls = []
+
+        def answer(request, *, timeout):
+            self.assertGreater(timeout, 0)
+            rpc = json.loads(request.data)
+            method = rpc["method"]
+            self.assertTrue(request.full_url.endswith("/api/" + method))
+            name, version, payload, signature = re.fullmatch(
+                r"([^=]+)=(v1)\.([\w-]+)\.([\w-]+)", request.get_header("Cookie")).groups()
+            self.assertEqual(version, "v1")
+            self.assertEqual(name, "dsh-auth-" + base64.urlsafe_b64encode(hashlib.sha256(authority.encode()).digest()).decode().rstrip("="))
+            self.assertEqual(json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))["authority"], authority)
+            self.assertEqual(signature, base64.urlsafe_b64encode(hmac.digest(key, payload.encode(), "sha256")).decode().rstrip("="))
+            rpc_calls.append((method, rpc["payload"]["args"]["request"]))
+            value = {"sessionId": next(sessions)} if method == "session/create" else {}
+            return io.BytesIO(json.dumps({"result": {"ok": True, "value": value}}).encode())
+
+        def replay(argv, *, cwd, prompt_file, stdout, stderr, timeout):
+            self.assertEqual((argv[0], argv[2], cwd, timeout), (sys.executable, "new", self.root, 10))
+            self.assertEqual(argv[argv.index("--workspace") + 1], "recorded-workspace")
+            self.assertNotIn("--json-schema", argv)
+            with patch.object(sys, "path", sys.path[:]):
+                bridge = runpy.run_path(argv[1])["main"]
+            with (patch.dict(bridge.__globals__, {"build_opener": lambda: type("Replay", (), {"open": staticmethod(answer)})()}),
+                  stdout.open("w", encoding="utf-8") as transcript, redirect_stdout(transcript)):
+                code = bridge(list(argv[2:]))
+            stderr.write_bytes(b"")
+            prompt_file.with_name("output.json").write_text('{"result":"file exists"}', encoding="utf-8")
+            return channel_adapter.ProcessResult(code)
+
+        adapter = channel_adapter.ChannelAdapter(runner=replay)
+        group = self.group("dsh", provider="dsh-provider", model="dsh-model", project=aliased_root)
+        with patch.dict(os.environ, {"DSH_HOME": str(home), "DSH_WEB_URL": "http://" + authority}):
+            self.assertTrue(adapter.probe(group).attempts[0].ok)
+            for request in (self.request, replace(self.request, request_id="ac194-attempt-2")):
+                result = adapter.execute(group, request)
+                self.assertEqual((result.ok, result.terminal, result.error, result.exit_code, result.receipt_hash),
+                                 (False, "terminal_state_unverifiable", "terminal_state_unverifiable", 0, ""))
+            workspace_file.write_text(json.dumps({"tables": {"workspaces": wrong}}), encoding="utf-8")
+            self.assertFalse(adapter.probe(group).attempts[0].ok)
+            self.assertFalse(adapter.execute(group, self.request).ok)
+        for index, session_id in ((0, "recorded-session-one"), (3, "recorded-session-two")):
+            create, pin, prompt = rpc_calls[index:index + 3]
+            self.assertEqual(create, ("session/create", {"workspaceId": "recorded-workspace", "agentPreset": "standard"}))
+            self.assertEqual(pin, ("session/selectModel", {"sessionId": session_id, "provider": "dsh-provider",
+                                                           "model": "dsh-model", "reasoningEffort": "high"}))
+            self.assertEqual(prompt[0], "session/prompt")
+            self.assertEqual((prompt[1]["sessionId"], prompt[1]["mode"]), (session_id, "queue"))
+        self.assertEqual(len(rpc_calls), 6)
+
+
+if __name__ == "__main__":
+    unittest.main()
