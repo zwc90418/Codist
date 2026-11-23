@@ -1,0 +1,18 @@
+﻿PYTHONPATH=src
+py -m unittest tests.test_worker_entry.WorkerEntry.test_routes_all_artifacts_and_align
+E
+======================================================================
+ERROR: test_worker_entry (unittest.loader._FailedTest.test_worker_entry)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_worker_entry
+Traceback (most recent call last):
+    module = __import__(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'tests.test_worker_entry'
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+System.Management.Automation.RemoteException
+FAILED (errors=1)
+exit=1

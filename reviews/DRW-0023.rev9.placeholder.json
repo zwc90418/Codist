@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "29a1f7da568996a894c1178225fe399c764cca9c7c326fab3cf2a305fb7d5be3",
+    "id": "DRW-0023",
+    "kind": "drawing",
+    "rev": 9
+  },
+  "at": "2026-11-23T13:40:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：图纸 DRW-0023 rev9 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0023.rev9.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "M8a 图纸 rev9：8 个 planned 模块（配置/通道/入口/状态与通知/L1-L2 投影/延迟恢复）的施工设计，已由独立只读干跑核对；独立评审待首次施工回执后补。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M8"
+}

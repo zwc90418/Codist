@@ -133,3 +133,29 @@
 排任务时注意三条已定口径：① 图纸的 `modules` 只能取 ARCH 的子集，且 8 个模块都在 rev29 里是 `planned`；
 ② 引用 `REQ-14`/`REQ-17` 的图会落在 `align_required` 名单里，M8a 尽量不碰这两条，避免自带重核债；
 ③ 施工期 `arch check` 对已落盘的 planned 模块只出 `W_ARCH_PLANNED_MATERIALIZED`，**转正（rev30）前禁止收口**。
+
+## 13. M8a 施工进度（2026-11-23T19:00+08:00）
+
+| 任务 | 状态 | 验证 |
+|---|---|---|
+| T01 agents_config + config + review 轮次裁决 | 代码完成、督导已验 | `AgentsConfig` 6 例绿 |
+| T02 channel_adapter | 代码完成、督导已验 | 3 例绿，R5 pass |
+| T03 worker_status | 代码完成、督导已验 | 2 例绿，R3 pass |
+| T04 worker_notifier | 代码完成、督导已验 | 7 例绿，R3 pass |
+| T05 ledger_view + ledger view | 代码完成、督导已验 | 26 投影/132 回归绿，R9 pass，L1=575B |
+| T06 deferred_resume + task.skipped | 代码完成、督导已验 | 12 专项/202 回归绿，R10 pass |
+| T07 worker 编排 | **未开工**：缺账本前置 | 见下 |
+
+**T07 拒开工的理由（我判为成立）**：`DRW-0023` rev9 已注册但**未激活**，账本 `current_task` 为 `null`，
+`codist.next --json` 仍指向 `DRW-0023/T01`。按 `docs/DISPATCH-TEMPLATE.md`，没有激活与当前任务不许施工。
+
+**这是督导侧的记账债，不是 worker 的问题**：T01–T06 我只在回执与提交里验收，**没有落 `task.accepted` 事件**，
+也没有把图纸激活、把 `current_task` 推成 T07。下一次开工按这个顺序补：
+
+1. `py -m codist.flow dispatch activate`（或 `codist.dispatch activate`）激活 `DRW-0023` rev9；
+2. 逐条落 T01–T06 的 `task.accepted`（带证据引用：测试名 + 回执路径 + 自评审轮次）；
+3. `current_task` 推成 `DRW-0023/T07`；
+4. 重派 T07（prompt 已在 `dispatch/DRW-0023/T07/prompt.md`，含三份裁定）。
+
+**图纸版本史**：rev1→rev11 一路被干跑与施工回执逼出 9 次修订，每次都在 `drawings/DRW-0023.revN.json` 留快照；
+rev9 是当前有效版（`29a1f7da…`）。
