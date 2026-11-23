@@ -1,0 +1,34 @@
+{
+  "verdict": "needs-fix",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/submit.py",
+      "line": 169,
+      "evidence": "放行只核对清单路径、哈希、长度和 materials，没有核对清单所属任务与派工目标。现有正例就暴露了错配：tests/test_worker_contract.py 的夹具把 dispatch.requested.target 和收据 artifact.id 设为 FIXTURE-CODE，tests/test_code_bundle.py 却用 DRW-9901/T01 的清单和报告断言 accepted。字节相符不能证明验收的是本次派工的任务。",
+      "fix": "从已验证清单取得规范任务 ID，在 code 放行时与派工目标、收据 artifact.id 和报告 input.artifact.id 核对。修正正例的任务 ID，并增加两个真实任务错配时拒绝的负例。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/code_bundle.py",
+      "line": 101,
+      "evidence": "diff_hash 哈希的是 changed 路径和文件最终字节绑定，不是变更本身。相同路径从不同旧内容改到相同新内容，若 changed 只列代码文件，两份不同 diff 会得到完全相同的 diff_hash。夹具把 task.diff 手工加入 changed，证明的是已列文件会判 stale，未证明 REQ-159 要求的 diff 哈希。",
+      "fix": "给任务 diff 指定明确的证据来源，对其字节或包含变更前后信息的规范差异记录计算 diff_hash，并在共用重验函数中重算。增加最终代码相同、仅 diff 不同的负例。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/submit.py",
+      "line": 654,
+      "evidence": "begin_code_review 只用通用 _artifact 读取文件，就可为裸制品追加 review.requested。最终 accept_code 虽会拒绝裸制品，但同一 dispatch 改交正确清单时，_code_review_request 会因既有请求绑定了另一条路径而返回 E_STAGE_SKIP。一次非法输入因此占用了不可替换的评审请求。",
+      "fix": "保留既有请求的换件拒绝顺序；仅在准备首次追加 review.requested 时，先调用共用清单重验。增加裸制品被拒、账本不变、同一 dispatch 随后能提交正确清单的断言。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/code_bundle.py",
+      "line": 69,
+      "evidence": "_paths 按区分大小写的字符串去重，undeclared 也按字符串作差。在大小写不敏感的 Windows 工作区，changed 中的 src/Foo.py 与 declared 中的 src/foo.py 可指向同一文件，却会产生越界事实；若两种拼写都在 changed 中，同一文件还会得到两份材料绑定。",
+      "fix": "在构建和重验时统一校验 changed、declared 的路径身份；对同一文件的不一致拼写明确拒绝，不把它们当作两个文件。补一个大小写不敏感文件系统上的边界用例。"
+    }
+  ],
+  "summary": "两种定位归一到同一清单；已列材料变化时，评审与放行共用只读重验。三个迁移夹具的原断言仍在，review.py 净减 6 行，submit.py 净增 0 行。阻断项是派工任务身份和实际 diff 未绑定。本次仅作静态检查，未运行测试，未写文件、Git 或账本。"
+}

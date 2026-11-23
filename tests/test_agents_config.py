@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from codist import agents_config, channel_probe, config, review, review_channel
+from tests.test_worker_contract import _code_bundle_fixture
 
 
 class AgentsConfig(unittest.TestCase):
@@ -25,6 +26,10 @@ class AgentsConfig(unittest.TestCase):
     def write_json(self, path, data):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data), encoding="utf-8")
+
+    def code_artifact(self, source):
+        manifest = _code_bundle_fixture(self.root, source, "2026-11-20T02:00:00+00:00")
+        return manifest.relative_to(self.root).as_posix()
 
     def group(self, model="model", priority=1, **extra):
         return {
@@ -127,9 +132,10 @@ class AgentsConfig(unittest.TestCase):
         artifact = self.root / "src" / "example.py"
         artifact.parent.mkdir()
         artifact.write_text("value = 1\n", encoding="utf-8")
+        relative = self.code_artifact(artifact)
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(self.root)
-        argv = ["run", "--type", "code", "--artifact", "src/example.py", "--root", str(self.root)]
+        argv = ["run", "--type", "code", "--artifact", relative, "--root", str(self.root)]
         args = review.build_parser().parse_args(argv)
         pending = {"findings": [{"severity": "p1"}]}
         with (patch.object(review, "_invoke_channel", return_value=({"ok": True}, [], 0)) as channel,
@@ -341,12 +347,16 @@ class AgentsConfig(unittest.TestCase):
         self.assertEqual(agents_config.resolve(self.root).review, resolved.review)
         self.assertEqual(agents_config.resolve(self.root).worker, resolved.worker)
 
+        source = self.root / "tests" / "fixtures" / "review-channel" / "drawing.md"
+        source.parent.mkdir(parents=True)
+        shutil.copyfile(fixture / "drawing.md", source)
+        relative = self.code_artifact(source)
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(fixture.parents[2])
         stderr = io.StringIO()
         with redirect_stdout(io.StringIO()), redirect_stderr(stderr):
             code = review.main([
-                "run", "--type", "code", "--artifact", "tests/fixtures/review-channel/drawing.md",
+                "run", "--type", "code", "--artifact", relative,
                 "--root", str(self.root),
             ])
         self.assertEqual(code, 0, stderr.getvalue())
@@ -415,7 +425,7 @@ class AgentsConfig(unittest.TestCase):
               patch.object(review, "_invoke_channel", side_effect=switch_reviewers_after_reuse),
               patch.object(review_channel, "TRANSPORT") as legacy_transport):
             code = review.main([
-                "run", "--type", "code", "--artifact", "tests/fixtures/review-channel/drawing.md",
+                "run", "--type", "code", "--artifact", relative,
                 "--root", str(self.root),
             ])
         self.assertEqual(code, 2)
@@ -438,7 +448,7 @@ class AgentsConfig(unittest.TestCase):
         with (redirect_stdout(io.StringIO()), redirect_stderr(stderr),
               patch.object(review_channel, "TRANSPORT", return_value={"ok": False}) as legacy_transport):
             code = review.main([
-                "run", "--type", "code", "--artifact", "tests/fixtures/review-channel/drawing.md",
+                "run", "--type", "code", "--artifact", relative,
                 "--root", str(self.root),
             ])
         self.assertEqual(code, 2)

@@ -1,0 +1,5 @@
+{
+  "verdict": "pass",
+  "findings": [],
+  "summary": "T01 原四项均已修复。P1：验收核对清单、报告、派工目标与收据的任务 ID；diff_path 无需列入 changed，其原始字节直接决定 diff_hash，并由评审与验收共用重验。P2：首次评审请求先重验再落账，裸文件不占用派工，已有请求仍拒绝换件；构建与重验均拒绝 changed、declared、diff_path 间的大小写别名。反例覆盖最终代码相同但 diff 不同，以及仅改代码或证据时两条入口均判 stale。裁定一的原断言保留；review.py 净减 6 行，submit.py 净增 0 行，符合预算。未发现新增 P0/P1/P2。仅作静态复审，未运行测试，未写文件、Git 或账本。"
+}

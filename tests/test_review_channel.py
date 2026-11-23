@@ -30,6 +30,7 @@ from codist.code_registry import KNOWN_REJECT_CODES
 from codist import review, review_channel
 from codist.ledger_store import Ledger
 from tests.support import ROOT
+from tests.test_worker_contract import _code_bundle_fixture
 
 FIXTURES = ROOT / "tests" / "fixtures" / "review-channel"
 ARTIFACT = "tests/fixtures/review-channel/drawing.md"
@@ -52,6 +53,13 @@ def _artifact_arg() -> str:
         return (ROOT / ARTIFACT).relative_to(Path.cwd()).as_posix()
     except ValueError:  # pragma: no cover - 测试从仓库根跑
         return ARTIFACT
+
+
+def _code_artifact_arg(root: Path) -> str:
+    source = root / ARTIFACT
+    source.parent.mkdir(parents=True)
+    shutil.copy2(ROOT / ARTIFACT, source)
+    return _code_bundle_fixture(root, source, SEED_AT).relative_to(root).as_posix()
 
 
 def _probe(root: Path) -> dict:
@@ -518,7 +526,8 @@ class Reuse(_TempFixture):
         for type_value in ("code", "drawing"):
             before = set(_reports(root))
             code, _out, err = _call([
-                "run", "--type", type_value, "--artifact", _artifact_arg(),
+                "run", "--type", type_value, "--artifact",
+                _code_artifact_arg(root) if type_value == "code" else _artifact_arg(),
                 "--root", str(root),
             ])
             self.assertEqual(code, 0, err)
@@ -545,7 +554,7 @@ class Reuse(_TempFixture):
         temporary = self.copy_fixture("reuse-config")
         (temporary / review_channel.REUSE_NAME).unlink()
         code, _out, err = _call([
-            "run", "--type", "code", "--artifact", _artifact_arg(),
+            "run", "--type", "code", "--artifact", _code_artifact_arg(temporary),
             "--root", str(temporary),
         ])
         self.assertEqual(code, 2)

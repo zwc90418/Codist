@@ -1,10 +1,6 @@
 """评审命令面（REQ-127 / AC-152）：run / check / status / request / tick / argue / waive。
 
-类型与角色由 review_schema 判定；check/status 只读，run 只写 reviews/ 报告，
-其余事件按 ledger_core 的角色能力表申请，worker 只可经 argue 申请 finding.disputed。
---root 绑定配置、账本与报告，--artifact 仍从启动目录解析仓库相对路径（DRW-0019/T02）。
-run 可接收同一次派发的 ID 和自审轮次，在调用通道前裁决上限（AC-193/c3）。
-旧通道接口由 _invoke_channel 惰性装配，签名见 CHANNEL_SIGNATURES。
+类型与角色由 review_schema 判定；run 只写 reviews/。code 清单相对 --root，其他制品相对启动目录。
 """
 
 from __future__ import annotations
@@ -22,7 +18,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
-from . import agents_config, review_schema
+from . import agents_config, code_bundle, review_schema
 from .code_registry import KNOWN_REJECT_CODES, is_known_reject_code
 from .ledger_core import PRD_AUTHORIZATION, review_fact_payload
 
@@ -173,7 +169,9 @@ def build_parser() -> argparse.ArgumentParser:
     run = sub.add_parser("run", parents=[common],
                          help="跑一轮评审：只写 reviews/ 下的报告")
     run.add_argument("--type", required=True, choices=review_schema.TYPE_CHOICES)
-    run.add_argument("--artifact", required=True, help="仓库相对 POSIX 路径（不从 --root 解析）")
+    locator = run.add_mutually_exclusive_group(required=True)
+    locator.add_argument("--artifact", default="", help="制品路径；code 为 --root 下的任务清单")
+    locator.add_argument("--task", help="仅 type=code：用 DRW-xxxx/Txx 定位同一清单")
     run.add_argument("--report", default="", help="报告文件（必须落在 <root>/reviews/）")
     run.add_argument("--dispatch-id", help="调用方注入的派发 ID（与自审轮次一起传入）")
     run.add_argument("--self-review-round", type=int, help="调用方注入的本次自审轮次（从 1 开始）")
@@ -759,6 +757,8 @@ def _requested_payload(
 def command_run(args: argparse.Namespace) -> int:
     try:
         return run(args, dispatch_id=args.dispatch_id, self_review_round=args.self_review_round)
+    except code_bundle.BundleError as exc:
+        return _emit([review_schema.finding(exc.code, exc.path, exc.detail)], as_json=args.json)
     except agents_config.ConfigError as exc:
         if exc.code == "E_INTERNAL":
             return _internal(exc.message, as_json=args.json)
@@ -769,10 +769,15 @@ def run(
     args: argparse.Namespace, *, dispatch_id: str | None = None, self_review_round: int | None = None,
 ) -> int:
     findings, _actor = _common("run", args)
+    if getattr(args, "task", None) is not None:
+        if args.type != "code":
+            return _emit([review_schema.finding("E_FIELD_OUT_OF_RANGE", "/task", "--task requires type=code")], as_json=args.json)
+        args = argparse.Namespace(**(vars(args) | {"artifact": code_bundle.task_path(args.task)}))
+    protected = str(Path(args.root) / args.artifact) if args.type == "code" else args.artifact
     findings.extend(check_artifact(args.artifact))
     findings.extend(_check_root(args.root))
     findings.extend(_write_problem("run", "report"))
-    findings.extend(check_report_target(args.root, args.artifact, args.report))
+    findings.extend(check_report_target(args.root, protected, args.report))
     if findings:
         return _emit(findings, as_json=args.json)
 
@@ -789,8 +794,14 @@ def run(
                 "E_FIELD_OUT_OF_RANGE", "/self_review_round", f"max_rounds_reached: configured limit is {limit}",
             )
 
+    bundle = None
     try:
-        digest = artifact_digest(args.artifact)
+        if args.type == "code":
+            bundle, binding = code_bundle.verify_bundle(args.root, args.artifact)
+            digest, size = binding.sha256, binding.bytes_len
+        else:
+            data = artifact_bytes(args.artifact)
+            digest, size = hashlib.sha256(data).hexdigest(), len(data)
     except OSError as exc:
         return _emit([review_schema.finding(
             "E_FIELD_MISSING", "/artifact", f"读不到 --artifact={args.artifact!r}：{exc}",
@@ -818,16 +829,13 @@ def run(
         )], as_json=args.json)
 
     # 报告正文先算出来（默认文件名带内容后缀），再对真实目标做写前复检。
-    document, problems = _run_report(args, digest, channel)
+    document, problems = _run_report(args, digest, channel, size, bundle)
     if problems:
         return _emit(problems, as_json=args.json)
     body = _render_report(args, digest, channel, document)
     suffix = "" if args.report else hashlib.sha256(body.encode("utf-8")).hexdigest()[:12]
     target = report_path(args.root, args.artifact, args.report, suffix)
-    problems = check_report_target(
-        args.root, args.artifact,
-        args.report or f"{REPORT_DIR}/{target.name}",
-    )
+    problems = check_report_target(args.root, protected, args.report or f"{REPORT_DIR}/{target.name}")
     if problems:
         return _emit(problems, as_json=args.json)
     container = reviews_container(args.root)
@@ -836,6 +844,8 @@ def run(
             "E_CAPABILITY", "/report",
             "报告必须是 <root>/reviews/ 的直接子文件；子目录会被拒绝",
         )], as_json=args.json)
+    if bundle is not None:
+        code_bundle.verify_bundle(args.root, args.artifact, expected=(args.artifact, digest, size))
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
         # 绑定已验目录的 (dev, ino)：绑定前后都拒链接；父目录被换掉就丢弃临时文件、不发布。
@@ -894,34 +904,20 @@ def run(
 
 
 def _run_report(
-    args: argparse.Namespace, digest: str, channel: dict[str, Any]
+    args: argparse.Namespace, digest: str, channel: dict[str, Any],
+    size: int | None = None, bundle: code_bundle.CodeBundle | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, str]]]:
-    """把一次 ``run`` 落成 ``codist/review@2`` 文档（写报告路径的唯一入口）。
-
-    三轴（``mode`` / ``stage``）来自 :func:`codist.review_model.axes`——**机器算**，
-    不是命令行声明。报告随后过 :func:`codist.review_schema.validate_report`（上限/
-    排序/形状只在那一处），因此 ``review.py`` 不复制任何上限常量。
-
-    这样产生的运行记录**不是放行依据**：``coverage`` 为空、``reviewer`` 没有声明
-    独立性、``at`` 在未注入时钟时是 :data:`review_schema.AT_UNSPECIFIED`；
-    :func:`review_schema.check_release_basis` 会拒绝它。真实评审结论由后续
-    rubric 任务写进 ``reviews/*.review.json``。
-    """
+    """机器计算三轴；本运行记录没有 coverage 或独立性声明，不作为放行依据。"""
     from . import review_model
 
     try:
         machine = review_model.axes(args.root, args.type, args.artifact)
+        if size is None:
+            size = len(artifact_bytes(args.artifact))
     except review_model.AxisError as exc:
         return {}, [review_schema.finding(exc.code, exc.path, exc.detail)]
-    # 报告里的 rev 必须是**本次实际定位到**的目标版本：图内声明 / 路径快照 /
-    # 读不到声明时的「最新已注册 + 1」回落。不能用另一套推导覆盖它。
-    resolved_revision = machine["revision"]
-    try:
-        size = len(artifact_bytes(args.artifact))
     except OSError as exc:
-        return {}, [review_schema.finding(
-            "E_FIELD_MISSING", "/artifact", f"读不到 --artifact={args.artifact!r}：{exc}",
-        )]
+        return {}, [review_schema.finding("E_FIELD_MISSING", "/artifact", str(exc))]
     document: dict[str, Any] = {
         "schema": review_schema.SCHEMA,
         "type": args.type,
@@ -930,8 +926,8 @@ def _run_report(
         "input": {
             "artifact": {
                 "kind": machine["kind"],
-                "id": machine["artifact_id"],
-                "rev": resolved_revision,
+                "id": bundle.task if bundle else machine["artifact_id"],
+                "rev": machine["revision"],
                 "label": args.artifact,
                 "sha256": digest,
                 "bytes_len": size,
@@ -939,10 +935,8 @@ def _run_report(
             },
             "pins": [],
             "rubric": RUBRIC,
-            "materials": {
-                "channel": hashlib.sha256(
-                    review_schema.canonical_bytes(channel)
-                ).hexdigest(),
+            "materials": bundle.materials() if bundle else {
+                "channel": hashlib.sha256(review_schema.canonical_bytes(channel)).hexdigest(),
             },
         },
         "coverage": {field: [] for field in review_schema.COVERAGE_FIELDS},

@@ -8,7 +8,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Iterable, Mapping
 
-from . import review_checks, review_debt, review_schema, worker_config, worker_receipt, worker_runtime
+from . import code_bundle, review_checks, review_debt, review_schema, worker_config, worker_receipt, worker_runtime
 from .canonical import content_hash, sha256_hex
 from .ledger_core import MAX_PAYLOAD_BYTES, REVIEW_WAIVED, CapabilityError, LedgerError
 from .ledger_store import Ledger, utc_now_ms
@@ -143,11 +143,10 @@ def _report(
     if not relative.startswith("reviews/") or ":" in relative or ".." in relative.split("/"):
         raise SubmitError("E_FIELD_OUT_OF_RANGE", "report_path must be repository-relative under reviews/")
     try:
-        resolved_root = root.resolve()
+        root = root.resolve()
         path = (root / relative).resolve()
-        if not path.is_relative_to(resolved_root / "reviews"):
+        if not path.is_relative_to(root / "reviews"):
             raise SubmitError("E_FIELD_OUT_OF_RANGE", "report_path resolves outside reviews/")
-        report_path = path.relative_to(resolved_root).as_posix()
         raw = path.read_bytes()
         report = json.loads(raw)
     except SubmitError:
@@ -156,20 +155,27 @@ def _report(
         raise SubmitError("E_SUBMIT_NO_REVIEW", f"cannot read review JSON: {relative}") from exc
     if not isinstance(report, dict) or report.get("schema") != review_schema.SCHEMA:
         raise SubmitError("E_SUBMIT_NO_REVIEW", f"{kind} requires a {review_schema.SCHEMA} report")
-    problems = review_schema.check_type(report.get("type"))
-    if problems or report["type"] != kind:
+    if report.get("type") != kind:
         raise SubmitError("E_WORKER_KIND_MISMATCH", f"expected review type {kind}, got {report.get('type')!r}")
     problems, _ = review_schema.validate_report(report)
     if problems:
         issue = problems[0]
         raise SubmitError(issue["code"], f"{issue['path']}: {issue['message']}")
     bound = report["input"]["artifact"]
-    relative, digest, size = artifact
-    if bound["sha256"] != digest:
-        raise SubmitError("E_REVIEW_RECORD_STALE", f"report sha256: expected {bound['sha256']}, actual {digest}")
-    if (bound["path"].replace("\\", "/"), bound["bytes_len"], bound["kind"]) != (relative, size, kind):
+    if kind == "code":
+        _bundle_task(root, artifact, report["input"])
+    elif bound["sha256"] != artifact[1]:
+        raise SubmitError("E_REVIEW_RECORD_STALE", f"report sha256: expected {bound['sha256']}, actual {artifact[1]}")
+    elif (bound["path"].replace("\\", "/"), bound["bytes_len"], bound["kind"]) != (artifact[0], artifact[2], kind):
         raise SubmitError("E_FIELD_OUT_OF_RANGE", "review artifact path, kind, or length differs from submission")
-    return report, sha256_hex(raw), report_path
+    return report, sha256_hex(raw), path.relative_to(root).as_posix()
+
+
+def _bundle_task(root: str | Path, artifact: tuple[str, str, int], report_input: dict[str, Any] | None = None) -> str:
+    try:
+        return code_bundle.verify_bundle(root, artifact[0], report_input=report_input, expected=artifact)[0].task
+    except code_bundle.BundleError as exc:
+        raise SubmitError(exc.code, f"{exc.path}: {exc.detail}") from exc
 
 
 def _release_basis(report: dict[str, Any]) -> None:
@@ -181,7 +187,7 @@ def _release_basis(report: dict[str, Any]) -> None:
 
 def _receipt(
     submission: dict[str, Any], events: list[dict[str, Any]], axes: tuple[str, str, str],
-    digest: str, *, report_digest: str | None = None, first_submission: bool = False,
+    digest: str, *, report_digest: str | None = None, first_submission: bool = False, code_task: str | None = None,
 ) -> None:
     receipt = submission.get("receipt")
     dispatch_id = _text(submission.get("dispatch_id"), "dispatch_id")
@@ -201,6 +207,8 @@ def _receipt(
         raise SubmitError(exc.code, ", ".join(exc.keys)) from exc
     if (receipt["worker_type"], receipt["artifact"]["kind"], receipt["stage"]) != axes:
         raise SubmitError("E_RECEIPT_DISPATCH_MISMATCH", "submission axes differ from receipt")
+    if code_task is not None and not (code_task == lifecycle.requested["payload"].get("target") == receipt["artifact"]["id"]):
+        raise SubmitError("E_RECEIPT_DISPATCH_MISMATCH", f"receipt and dispatch must target {code_task}")
     if receipt["artifact"]["hash"] != digest:
         raise SubmitError("E_REVIEW_RECORD_STALE", "receipt artifact hash differs from current content")
     if report_digest is not None and receipt["review"]["report_sha256"] != report_digest:
@@ -614,8 +622,7 @@ def register_submission(root: str | Path, submission: dict[str, Any], *, actor: 
 
 def _code_review_key(submission: dict[str, Any], artifact: tuple[str, str, int]) -> tuple[str, str, str, str]:
     dispatch_id = _text(submission.get("dispatch_id"), "dispatch_id")
-    path, digest, _ = artifact
-    return f"code:{dispatch_id}", dispatch_id, path, digest
+    return f"code:{dispatch_id}", dispatch_id, artifact[0], artifact[1]
 
 
 def _code_review_request(
@@ -633,46 +640,39 @@ def _code_review_request(
         bound_path = bound.get("path") if isinstance(bound, dict) else None
         if not isinstance(bound_path, str) or (bound_path.replace("\\", "/"), bound.get("sha256")) != (path, digest):
             raise SubmitError("E_STAGE_SKIP", "code review request is bound to a different artifact")
-        if matched is None:
-            matched = event
+        matched = matched or event
     return matched
 
 
 def begin_code_review(root: str | Path, submission: dict[str, Any], *, actor: dict[str, str]) -> dict[str, Any]:
-    """Move a completed code submission into the supervisor's reviewing phase."""
     if actor.get("role") != "supervisor":
         raise SubmitError("E_CAPABILITY", "starting code review requires supervisor")
     axes = _axes(submission, code=True)
-    if submission.get("status") != "completed" or any(
-        submission.get(field) is not None for field in ("report_path", "report")
-    ):
+    if submission.get("status") != "completed" or any(submission.get(field) is not None
+                                                      for field in ("report_path", "report")):
         raise SubmitError("E_STAGE_SKIP", "reviewing must follow code completion")
     store = Ledger(root)
     with store.locked():
         events = _events(store)
         artifact = _artifact(Path(root), submission)
-        _receipt(submission, events, axes, artifact[1], first_submission=True)
         review_id, dispatch_id, path, digest = _code_review_key(submission, artifact)
         request = _code_review_request(events, review_id, dispatch_id, path, digest)
+        task = _bundle_task(root, artifact) if request is None else None
+        _receipt(submission, events, axes, digest, first_submission=True, code_task=task)
         if request is None:
-            obj = {"kind": "review", "id": review_id}
             payload = {
-                "review_id": review_id,
-                "dispatch_id": dispatch_id,
+                "review_id": review_id, "dispatch_id": dispatch_id,
                 "package": {"artifact": {"path": path, "sha256": digest}},
-                "channels": [],
-                "rubric": review_schema.RUBRIC,
-                "checklist": {},
+                "channels": [], "rubric": review_schema.RUBRIC, "checklist": {},
             }
             try:
-                request = store.append("review.requested", actor, obj, payload, locked=True)
+                request = store.append("review.requested", actor, {"kind": "review", "id": review_id}, payload, locked=True)
             except CapabilityError as exc:
                 raise SubmitError("E_CAPABILITY", str(exc)) from exc
     return {"status": "reviewing", "review_id": request["payload"]["review_id"]}
 
 
 def accept_code(root: str | Path, submission: dict[str, Any], *, actor: dict[str, str]) -> dict[str, Any]:
-    """Complete the code dispatch, then accept the reviewed content from reviewing."""
     submission = _object(submission, "submission")
     axes = _axes(submission, code=True)
     artifact = _artifact(Path(root), submission)
@@ -686,5 +686,5 @@ def accept_code(root: str | Path, submission: dict[str, Any], *, actor: dict[str
         raise SubmitError("E_STAGE_SKIP", "code acceptance requires a supervisor review request")
     report, report_digest, _ = _report(Path(root), submission, "code", artifact)
     _release_basis(report)
-    _receipt(submission, events, axes, artifact[1], report_digest=report_digest)
+    _receipt(submission, events, axes, artifact[1], report_digest=report_digest, code_task=report["input"]["artifact"]["id"])
     return {"status": "accepted", "report_sha256": report_digest}

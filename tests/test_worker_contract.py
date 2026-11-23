@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import contextlib
 import copy
+from difflib import diff_bytes, unified_diff
 import hashlib
 import importlib
 import io
@@ -29,7 +30,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from codist import doctor, review, review_schema
+from codist import code_bundle, doctor, review, review_schema
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "review"
@@ -37,6 +38,22 @@ REUSE_CONFIG = ROOT / "tests" / "fixtures" / "review-channel" / "reuse-config"
 CHANNEL_ARTIFACT = "tests/fixtures/review-channel/drawing.md"
 DRAWING_ARTIFACT = "tests/fixtures/review/drawing/DRW-9901.md"
 READONLY_ARTIFACT = "tests/fixtures/review/readonly/PRD-9901.md"
+CODE_TASK = "DRW-9901/T01"
+
+
+def _code_bundle_fixture(root: Path, source: Path, at: str) -> Path:
+    manifest = root / code_bundle.task_path(CODE_TASK)
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    diff = manifest.with_name("task.diff")
+    source_path = source.relative_to(root).as_posix()
+    diff.write_bytes(b"".join(diff_bytes(unified_diff, [], source.read_bytes().splitlines(keepends=True),
+                                         fromfile=b"/dev/null", tofile=f"b/{source_path}".encode("utf-8"))))
+    drawing_id, task_id = CODE_TASK.split("/")
+    paths = [source_path]
+    bundle = code_bundle.build_bundle(root, drawing_id, task_id, paths, paths,
+                                     {"diff_path": diff.relative_to(root).as_posix()}, at)
+    manifest.write_bytes(bundle.to_bytes())
+    return manifest
 
 
 def _call(argv: list[str]) -> tuple[int, str, str]:
@@ -348,8 +365,12 @@ class ReviewEntry(unittest.TestCase):
             root = Path(temporary)
             for name in ("reviewers.json", "review-reuse.json"):
                 shutil.copy2(REUSE_CONFIG / name, root / name)
+            source = root / CHANNEL_ARTIFACT
+            source.parent.mkdir(parents=True)
+            shutil.copy2(ROOT / CHANNEL_ARTIFACT, source)
+            artifact = _code_bundle_fixture(root, source, "2026-11-20T02:00:00+00:00").relative_to(root).as_posix()
             code, _out, err = _call([
-                "run", "--type", "code", "--artifact", CHANNEL_ARTIFACT,
+                "run", "--type", "code", "--artifact", artifact,
                 "--root", str(root),
             ])
             self.assertEqual(code, 0, err)
@@ -2380,16 +2401,29 @@ class _SubmissionFixture:
 
         return submit
 
+    def _code_artifact(self, *, rebuild=False):
+        path = self.root / code_bundle.task_path(CODE_TASK)
+        if rebuild or not path.exists():
+            return _code_bundle_fixture(self.root, self.draft, self.at)
+        return path
+
     def _report(self, kind, findings=(), *, artifact_path=None):
         from hashlib import sha256
 
-        artifact_path = self.draft if artifact_path is None else artifact_path
+        source = self._code_artifact() if kind == "code" else self.draft
+        artifact_path = source if artifact_path is None else artifact_path
+        relative = artifact_path.relative_to(self.root).as_posix()
         draft = artifact_path.read_bytes()
         report = _minimal_report(kind)
         artifact = report["input"]["artifact"]
-        artifact.update(path=artifact_path.name, label=artifact_path.name, bytes_len=len(draft),
+        artifact.update(path=relative, label=relative, bytes_len=len(draft),
                         sha256=sha256(draft).hexdigest())
-        report["input"]["materials"] = {artifact_path.name: artifact["sha256"]}
+        materials = {relative: artifact["sha256"]}
+        if kind == "code":
+            bundle, _ = code_bundle.verify_bundle(self.root, source.relative_to(self.root).as_posix())
+            artifact["id"] = bundle.task
+            materials = bundle.materials()
+        report["input"]["materials"] = materials
         report.update(at=self.at, findings=list(findings), conclusion="pass")
         report["reviewer"]["independence_declared"] = True
         self.assertEqual(review_schema.check_type(kind), [])
@@ -2414,7 +2448,7 @@ class _SubmissionFixture:
         return dict(draft, report_path=relative, report=report, receipt=dict(draft["receipt"], review=review))
 
     def _submission(self, *, stage="prd", report=None, requested_config=None, discussion_history=True,
-                    dispatch_id=None, outcome="returned", exit_code=0):
+                    dispatch_id=None, outcome="returned", exit_code=0, code_target=None):
         from hashlib import sha256
 
         from codist import worker_receipt
@@ -2429,17 +2463,19 @@ class _SubmissionFixture:
         template = ROOT / "tests" / "fixtures" / "worker" / "receipt" / "complete.json"
         events = json.loads(template.read_text(encoding="utf-8"))
         receipt = events["receipt"]
-        digest = sha256(self.draft.read_bytes()).hexdigest()
+        artifact_path = self._code_artifact() if stage == "build" else self.draft
+        digest = sha256(artifact_path.read_bytes()).hexdigest()
         axes = {"worker_type": worker_type, "artifact_kind": kind, "stage": stage}
         receipt.update(worker_type=worker_type, stage=stage, by=self.worker["id"],
-                       artifact={"kind": kind, "id": _artifact(kind)["id"], "rev": 1, "hash": digest})
+                       artifact={"kind": kind, "id": CODE_TASK if stage == "build" else _artifact(kind)["id"],
+                                 "rev": 1, "hash": digest})
         if stage in ("discussion", "build"):
             receipt["review"] = "not_applicable" if stage == "discussion" else "pending"
         config = receipt["config"]
         dispatch_id = dispatch_id or f"D-submit-{stage}"
         obj = {"kind": "dispatch", "id": dispatch_id}
         requested = {**events["requested"]["payload"], **axes, "dispatch_id": dispatch_id,
-                     "target": receipt["artifact"]["id"],
+                     "target": code_target or receipt["artifact"]["id"],
                      "worker_md": {"sha256": config["worker_md_sha256"]},
                      "config_digest": config["config_digest"] if requested_config is None else requested_config}
         self.store.append("dispatch.requested", self.supervisor, obj, requested, at=events["requested"]["at"])
@@ -2451,7 +2487,8 @@ class _SubmissionFixture:
         }, at=receipt["budget"]["ended_at"])
         receipt = json.loads(worker_receipt.serialize(receipt, started=started, ended=ended))
         draft = {**axes, "dispatch_id": dispatch_id,
-                 "artifact": {"path": self.draft.name, "sha256": digest}, "receipt": receipt}
+                 "artifact": {"path": artifact_path.relative_to(self.root).as_posix(), "sha256": digest},
+                 "receipt": receipt}
         return self._with_report(draft, report) if report is not None else draft
 
     def _snapshot(self):
@@ -2628,11 +2665,15 @@ class Lifecycle(_SubmissionFixture, unittest.TestCase):
         self.assertEqual(self.store.verified_events(), events)
         print(f"request.seq={request['seq']} artifact.A={draft['artifact']} retry.ledger_delta=0")
 
-        draft_bytes = self.draft.read_bytes()
+        original = self._code_artifact()
+        draft_bytes = original.read_bytes()
         revised_bytes = (self.fixtures / "revised.txt").read_bytes()
-        renamed = self.root / "replacement.txt"
-        for artifact_path, artifact_bytes in ((renamed, draft_bytes), (self.draft, revised_bytes),
-                                              (renamed, revised_bytes)):
+        renamed = original.with_name("replacement.json")
+        for artifact_path, revised in ((renamed, False), (original, True), (renamed, True)):
+            if revised:
+                self.draft.write_bytes(revised_bytes)
+                self._code_artifact(rebuild=True)
+            artifact_bytes = original.read_bytes() if revised else draft_bytes
             artifact_path.write_bytes(artifact_bytes)
             report = self._report("code", artifact_path=artifact_path)
             artifact = {field: report["input"]["artifact"][field] for field in ("path", "sha256")}
