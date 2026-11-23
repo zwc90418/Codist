@@ -77,3 +77,59 @@
 ## 8. 下一次开工的第一件事
 
 **出 ARCH rev29**：`prd` pin 改 rev37；为 M8 登记新模块（`worker` 入口、薄通道适配器、`status`/`notifier`、`ledger_view`、`agents_config`、`code_bundle`、`skeleton`/teaching），分层与 `gates`/`drivers` 按 REQ-158…168 的边界写；随后 `codist.arch check` → 注册 → `impact record` → `milestones confirm` → `plan --write`。
+
+## 9. ARCH rev29 注册（2026-11-23T08:44+08:00）
+
+- **13 个 planned 模块**（不是 8 个）：`review_lenses`/`arch_rubric`/`review_report`/`code_bundle`（review）、
+  `worker`/`worker_status`/`worker_notifier`（worker-runtime）、`ledger_view`（ledger）、
+  `deferred_resume`（plan）、`teaching_cards`（tooling）、`agents_config`/`config`（agent-channels）、
+  `channel_adapter`（agent-channels/`io`）。`target_state` 新增 `M8` 行（16 条 REQ），`REQ-169` 归 M9 不登记模块。
+- **独立评审 8 轮**（`dispatch/M8/ARCH29/review-r1..r8.json`）：r1 fail（3 P1：`adapter` 层无人依赖 →
+  真实装配入口无法静态导入；M8 目标行声称四层投影；ADR-019 未限定 `type=code`）→ r2…r8 全部 pass。
+  **34→8 轮共 21 条 finding 全部判成立并修**，无驳回。r8 剩 1 条 P3（ADR-016 历史触发条件）记为已知项，
+  随 rev30 处理。
+- **已注册**：`arch.registered` seq=326，hash `c889055e…`，快照 `arch/ARCH-0001.rev29.md`。
+- 教训：我一开始把 `worker` 写成 8 个模块，审查后按 12 条 REQ 的 AC 反推成 **13 个**（`config` 与
+  `agents_config` 必须分层切开，否则 `codist config` 没有 cli 入口）；`channel_adapter` 归 `io` 不归
+  `adapter`——**`adapter` 层没有任何层 `depends_on` 它**，落那里只能动态导入或永久 fake。
+
+## 10. 影响面 / 里程碑 / 计划（2026-11-23T09:00+08:00）
+
+- `PRD-0001.rev37__ARCH-0001.rev29` 是 **改过 REQ/AC 的对**，`impact@1` 被拒（`E_IMPACT_CONE_UNANSWERED`
+  之外的硬规则），必须走 `codist.impact_cone record` 生 `impact@2`：
+  `arch/impacts/PRD-0001.rev37__ARCH-0001.rev29.json`，`contract_break` **64 项逐项作答**
+  （1 ADR + 15 图 + 33 模块 + 15 任务），其中 **9 项 `align_required`**（DRW-0001/0002/0013/0019 与
+  DRW-0001/T03、DRW-0011/T02-T04、DRW-0021/T06），理由是它们引用了 rev37 原地修订过的 REQ。
+  `--defenses dispatch/M8/ARCH29/defenses.json`；生成器 `dispatch/M8/tools/build_defenses.py`（判据可复核：
+  图与任务按「其 req_refs 是否与修订 REQ 有交集」判定）。
+- `impact check` 还有一道 **PRD 侧地板**（`E_IMPACT_PRD_FLOOR`）：`impact_cone record` 只按 ARCH 差集算
+  affected，PRD 侧候选集更大，两者取并才过。工具：`dispatch/M8/tools/widen_impact.py`（只加宽不缩）。
+- **MILESTONES rev27 已 confirm**：`milestones.confirmed` seq=327；`docs/plan.milestones.json` 12 个里程碑 /
+  169 条需求；`plan --write` 重生成 `docs/PROGRESS.md`。确认门要 `reviews/MILESTONES.rev27.placeholder.json`，
+  **占位必须用 `review_placeholder.make_placeholder` 生成**（手写 prompt 会被 `E_PLACEHOLDER_SHAPE` 拒）。
+- 影响面解除走 **通道①**（两侧都升 + 非 major）。
+
+## 11. 门禁快照（2026-11-23T09:05+08:00，未跑全量套件与收口）
+
+| 门 | 结果 |
+|---|---|
+| 02 prd / 03 sources / 04 claims | exit 0 |
+| 05 arch | **exit 0**（4 条既有 warning） |
+| 06 milestones | **exit 0** |
+| 07a impact / 07b impact_cone | **exit 0** |
+| 08a doctor / 08b doctor--skills | exit 0 |
+| 10 plan | **exit 0** |
+| 11a portability（`--all`）/ 11b ledger verify --full | exit 0 / exit 0 |
+| 12 review_debt | exit 0 |
+| 01 full-suite / 09 closure | 未跑（按禁则留到批量收口前） |
+
+## 12. 下一次开工的第一件事：出 M8a 图（只出 M8a，M8b 等 M8a 完工后再出）
+
+**M8a 范围（已定，别再摇摆）**：worker 工具化 —— `REQ-160`/`161`/`162`/`163`/`164`/`165`/`167`/`168`，
+对应模块 `worker`/`worker_status`/`worker_notifier`/`ledger_view`/`deferred_resume`/`agents_config`/
+`config`/`channel_adapter`。
+**M8b 留后**：`REQ-12`/`13`/`14`/`16`/`17`/`158`/`159`/`166`（评审报告与透镜、code-bundle、骨架与教学卡）。
+
+排任务时注意三条已定口径：① 图纸的 `modules` 只能取 ARCH 的子集，且 8 个模块都在 rev29 里是 `planned`；
+② 引用 `REQ-14`/`REQ-17` 的图会落在 `align_required` 名单里，M8a 尽量不碰这两条，避免自带重核债；
+③ 施工期 `arch check` 对已落盘的 planned 模块只出 `W_ARCH_PLANNED_MATERIALIZED`，**转正（rev30）前禁止收口**。
