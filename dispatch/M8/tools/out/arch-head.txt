@@ -1,0 +1,40 @@
+﻿# ARCH-0001
+
+## rev28 变更说明（M7B T6 转正：六模块全部 existing）
+
+> 变更范围：① `prd` pin 保持 **PRD-0001 rev36**；② M7B 预登记的 6 个模块全部转 `status: "existing"`
+> （`debt_due`/`slice_digest`/`impact_points`/`impact_cone_inputs`/`impact_cone` 已在 T1–T3 施工中随源码落地，
+> 本版补 `alignment`（`gates`/`domain`，`src/codist/alignment.py`）），`target_state` 六项全部兑现；
+> ③ 散文区**原样保留 rev25 的棘轮基线标记行**（`marker == parent_marker`）：本版源码行数只降不升，
+> 不需要新基线文件、不写 `grant.recorded`、不改 `arch/ratchet.json`；把基线收紧到实测行数留到下一个
+> 变更 ARCH 的里程碑一次做（owner=supervisor，due=M8），避免为「只降」再造一次授权。
+> ④ ADR-018 与组件认领不变。
+
+## rev26 变更说明（M7B T0 草稿：预登记 6 个 planned 模块与 ADR-018，钉 PRD rev35）
+
+> 本版是 **M7B T0 草稿**（未签字、未注册；交由督导评审与正式 `arch register`）。
+> 变更范围：① `prd` pin 从 rev34 升到 **PRD-0001 rev35**（`5cdc9d62…`）；② 预登记 6 个 M7B `planned`
+> 模块并写入 `target_state`：`debt_due`（`spec-arch`/`domain`）、`slice_digest`（`gates`/`domain`）、
+> `impact_points`（`spec-arch`/`domain`）、`alignment`（`gates`/`domain`）、
+> `impact_cone_inputs`（`spec-arch`/`io`）、`impact_cone`（`spec-arch`/`service`）；
+> ③ 组件 `req_refs` 认领 `REQ-153..157`（`spec-arch` 认领 `REQ-153`/`REQ-156`/`REQ-157`，`gates` 认领
+> `REQ-154`/`REQ-155`）；④ 新增 **ADR-018**（需求变更冲击锥与无自锁对齐流）。
+> ⑤ 散文区原样保留 rev25 的棘轮基线标记行（`marker == parent_marker`），不新增基线文件、不改
+> `arch/ratchet.json`；6 个计划模块保持 `status: "planned"`，不为尚未存在的源码填写 `current_state` 证据。
+
+## rev23 变更说明（C10：规模棘轮基线锚定，关闭 D-C8-RATCHET-BASELINE）
+
+> 不新增需求、不删模块/ADR/组件；新增 1 个 io 模块 `ratchet_inputs`（spec-arch），
+> 并把 `arch_ratchet` 由 `domain` 改归 `service`（它现在读盘再判定）。
+> 并在散文区加唯一 marker 指向固定基线快照 `arch/ratchet-baselines/ARCH-0001.rev23.json`。
+> `arch check`/`arch register` 只信已注册 ARCH 快照 + 已验证账本的 `grant.recorded`；
+> 工作区 `arch/ratchet.json` 只作候选。@1–@4 只读兼容，ledger 事件 schema 不变。
+
+<!-- codist-ratchet-baseline@1 path=arch/ratchet-baselines/ARCH-0001.rev25.json sha256=bac74d8ad3e7b07129d9e86f2eed79a82b5eacd05698cfb1f8203121f577aa1c -->
+
+- **基线锚**：marker 是 `codist-ratchet-baseline@1` 单行；缺失/重复/路径越界/非小写 64 hash/
+  文件缺失/字节 hash 不符一律 block。
+- **授权**：基线变化必须带 supervisor-only `grant.recorded`，`reason` 是规范化 JSON
+  （parent/new sha256、changes、目标 ARCH revision）；`capability_ref` 指向 `grant.recorded#<seq>`。
+- **首份建锚**：当前 46 条 + 5 条既有额度固定为 rev23 基线；既有 4 条
+  `W_ARCH_RATCHET_APPROVED` 逐字保留，不新增 warning。

@@ -1,0 +1,196 @@
+== layers ==
+[
+ {
+  "id": "domain",
+  "role": "domain",
+  "definition": "领域规则与不变量：机器块形状、哈希口径、状态转移。不放 I/O 与参数解析。",
+  "depends_on": [],
+  "rejects": [
+   "任何 read_text / Path / argparse 调用都不属于这一层"
+  ]
+ },
+ {
+  "id": "service",
+  "role": "service",
+  "definition": "编排与判定：注册门、影响面判定、收口计算。读写经 io 层，入口在 cli 层。",
+  "depends_on": [
+   "domain",
+   "io"
+  ],
+  "rejects": [
+   "把 CLI 参数解析写进 service（那会把入口契约混进判定）"
+  ]
+ },
+ {
+  "id": "io",
+  "role": "io",
+  "definition": "外部状态：账本读写、registry 投影、快照、inbox。不做业务判定。",
+  "depends_on": [
+   "domain"
+  ],
+  "rejects": [
+   "在 io 层判断「这个 PRD 算不算影响面 major」"
+  ]
+ },
+ {
+  "id": "cli",
+  "role": "delivery",
+  "definition": "交付入口：`python -m codist.<模块>` 的子命令、开关与退出码。",
+  "depends_on": [
+   "service",
+   "domain",
+   "io"
+  ],
+  "rejects": [
+   "在 cli 层直接 append 账本或写 registry（要经 service/io）"
+  ]
+ },
+ {
+  "id": "adapter",
+  "role": "io",
+  "definition": "外部适配器：DSH bridge 等宿主通道。失败要分类，不冒充业务拒绝。",
+  "depends_on": [
+   "io",
+   "domain"
+  ],
+  "rejects": [
+   "把宿主凭据或主机名写进仓库"
+  ]
+ },
+ {
+  "id": "agent",
+  "role": "delivery",
+  "definition": "agent 交互面：提示词模板、note、评审占位提示。只回当前会话，不新开会话。",
+  "depends_on": [
+   "cli",
+   "service"
+  ],
+  "rejects": [
+   "在 agent 层自行决定「要不要评审」——那是评审门的事"
+  ]
+ }
+]
+
+== target_state all ==
+{
+ "id": "M3",
+ "statement": "§2.2 的历史目标：状态机、派工、收件箱与评估；本版按文件集标为现有。",
+ "modules": [
+  "flow_model",
+  "flow",
+  "dispatch",
+  "note",
+  "evaluate"
+ ],
+ "req_refs": [
+  "REQ-06",
+  "REQ-35",
+  "REQ-36",
+  "REQ-37",
+  "REQ-38",
+  "REQ-68"
+ ]
+}
+{
+ "id": "M7",
+ "statement": "§2.3 的配置、收据、运行时、通道、提交、激活、干跑和教学尚属规划。",
+ "modules": [
+  "worker_config",
+  "worker_receipt",
+  "worker_runtime",
+  "channel_probe",
+  "submit",
+  "activation",
+  "dry_run",
+  "teaching"
+ ],
+ "req_refs": [
+  "REQ-140",
+  "REQ-141",
+  "REQ-142",
+  "REQ-143",
+  "REQ-144",
+  "REQ-145",
+  "REQ-146",
+  "REQ-147",
+  "REQ-148",
+  "REQ-149",
+  "REQ-150",
+  "REQ-151",
+  "REQ-152"
+ ]
+}
+{
+ "id": "M7B",
+ "statement": "M7B 需求变更冲击锥与无自锁对齐流：双锚债务、切片摘要、钉死输入冲击锥与对齐流六个规划模块（T1–T5 落地，T6 转正）。",
+ "modules": [
+  "debt_due",
+  "slice_digest",
+  "impact_points",
+  "alignment",
+  "impact_cone_inputs",
+  "impact_cone"
+ ],
+ "req_refs": [
+  "REQ-153",
+  "REQ-154",
+  "REQ-155",
+  "REQ-156",
+  "REQ-157"
+ ]
+}
+{
+ "id": "M8",
+ "statement": "M8 的 worker 入口、评审报告与透镜、通道配置与薄适配、账本 L1/L2 只读投影、延迟恢复提示、教学卡与骨架：13 个规划模块按 REQ-12/13/14/16/17 与 REQ-158..168 落地；L3/L4 投影随 M9 的 REQ-169 交付，不在本行。",
+ "modules": [
+  "review_lenses",
+  "arch_rubric",
+  "review_report",
+  "code_bundle",
+  "worker",
+  "worker_status",
+  "worker_notifier",
+  "ledger_view",
+  "deferred_resume",
+  "teaching_cards",
+  "agents_config",
+  "config",
+  "channel_adapter"
+ ],
+ "req_refs": [
+  "REQ-12",
+  "REQ-13",
+  "REQ-14",
+  "REQ-16",
+  "REQ-17",
+  "REQ-158",
+  "REQ-159",
+  "REQ-160",
+  "REQ-161",
+  "REQ-162",
+  "REQ-163",
+  "REQ-164",
+  "REQ-165",
+  "REQ-166",
+  "REQ-167",
+  "REQ-168"
+ ]
+}
+
+== components ==
+ledger: ['_ledger_recover', 'canonical', 'clock', 'codes', 'ledger', 'ledger_codes', 'ledger_core', 'ledger_shapes', 'ledger_store', 'ledger_view']
+spec-prd: ['prd_checks', 'prd_consistency', 'prd_contract_baseline', 'prd_parse', 'prd_revision', 'prd_schema']
+spec-drawing: ['drawing_arch', 'drawing_arch_pin', 'drawing_artifact', 'drawing_audit', 'drawing_checks', 'drawing_codes', 'drawing_graph', 'drawing_inputs', 'drawing_parse', 'drawing_prd', 'drawing_readers', 'drawing_relations', 'drawing_schema', 'drawing_selfproof', 'drawing_task', 'entry_authority', 'run_debt']
+spec-sources: ['anchor_claims', 'claims', 'claims_check', 'claims_store', 'prd_duplicates', 'sources', 'sources_inputs', 'sources_model']
+spec-arch: ['arch_cas', 'arch_clock', 'arch_contract', 'arch_drivers', 'arch_evidence', 'arch_impact', 'arch_layers', 'arch_model', 'arch_ratchet', 'arch_review', 'arch_schema', 'arch_snapshot', 'arch_truth', 'check_context', 'debt_due', 'impact_cone', 'impact_cone_inputs', 'impact_points', 'impact_prd', 'ratchet_inputs']
+gates: ['__main__', 'alignment', 'arch', 'arch_cli', 'arch_register', 'checklist', 'checklist_inputs', 'decision', 'drawing', 'drawing_registry', 'impact', 'milestones', 'prd', 'prd_registration', 'prd_registry', 'review_record_gate', 'slice_digest']
+ownership: ['activation', 'declarations', 'ownership', 'scope_drift']
+plan: ['plan', 'plan_inputs', 'plan_model', 'plan_render', 'deferred_resume']
+closure: ['closure', 'closure_model', 'teaching']
+review: ['evaluate', 'findings', 'review', 'review_checks', 'review_debt', 'review_inputs', 'review_model', 'review_placeholder', 'review_rubric', 'review_schema', 'review_store', 'review_lenses', 'arch_rubric', 'review_report', 'code_bundle']
+dispatch: ['dispatch', 'dry_run', 'flow', 'flow_model', 'next', 'next_model', 'note']
+worker-runtime: ['worker_config', 'worker_receipt', 'worker_runtime', 'worker', 'worker_status', 'worker_notifier']
+agent-channels: ['channel_probe', 'agents_config', 'config', 'channel_adapter']
+submit-gate: ['submit']
+adapters: ['dsh_bridge', 'review_channel']
+tooling: ['bootstrap', 'code_registry', 'doctor', 'host_selfcheck', 'portability', 'rules', 'scaffold', 'scaffold_model', 'teaching_cards']

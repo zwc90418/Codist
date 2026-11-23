@@ -1,0 +1,18 @@
+top keys: ['acceptance', 'confirmation', 'constraints', 'glossary', 'goal', 'out_of_scope', 'prd_id', 'requirements', 'revision', 'schema', 'title', 'undecided']
+schema: codist/prd@2
+prd_id: PRD-0001
+revision: 37
+title: codist：AI 编码施工链的工程管理工具
+goal: 把需求讨论、PRD、图纸、评审、派工串成一条 append-only 事件账本驱动的可复核施工链，任何遗漏都必须显式暴露而不是静默通过。
+requirements: list len=169
+  first: {"req_id": "REQ-01", "statement": "真值只有 ledger/ 下的 append-only JSONL（带 prev_hash 链），同一时刻只有一个物理写者。status、current_task、progress、评审待办全部由 fold(events) 派生，不落盘；快照是可删缓存，与链不一致即丢弃重建。不引入持久数据库参与任何判据。", "origin": "user", "source_refs": ["codist/REQUIREMENTS.draft#01", "codist/REQUIREMENTS.draft#02", "codist/REQUIREMENTS.draft#03", "codist/REQUIREMENTS.draft#15"], "acceptance": ["AC-01", "AC-02"]}
+acceptance: list len=195
+  first: {"ac_id": "AC-01", "criterion": "账本哈希链自检通过，含归档段。", "verify": {"kind": "command", "cmd": "{python} -m codist.ledger verify --full", "expect_exit": 0}}
+out_of_scope: list len=5
+  first: {"item": "token / usage 采集与成本报表", "reason": "已确认暂缓，不是遗忘；真正的工程量在三个通道适配器解析 usage"}
+undecided: list len=0
+constraints: list len=4
+  first: "Python ≥ 3.12，只用标准库"
+glossary: list len=12
+  first: {"term": "HEAD", "definition": "账本缓存指针：记录当前段的 seg、首末 seq 与 head_hash。它只是缓存，不是真值；丢失或与链不一致时按全量回放重建。", "writer": "账本写者（codist.ledger）", "when": "每次追加事件、切段或修复后重写", "fields": "seg / first_seq / last_seq / head_hash", "empty_state": "冷启动缺失按重建处理，不算损坏", "source_refs": ["codist/REQUIREMENTS.draft#03"]}
+confirmation: dict keys=['by', 'at', 'digest', 'authorization']

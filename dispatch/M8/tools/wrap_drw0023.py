@@ -35,9 +35,9 @@ PROSE = """# DRW-0023 M8a：worker 工具化
 | T02 | `channel_adapter` | io | REQ-168 / AC-194 |
 | T03 | `worker_status` | io | REQ-162 / AC-188 |
 | T04 | `worker_notifier` | io | REQ-163 / AC-189 |
-| T05 | `worker` | cli | REQ-160 / AC-186、REQ-161 / AC-187 |
-| T06 | `ledger_view` | service | REQ-164 / AC-190 |
-| T07 | `deferred_resume` | domain | REQ-165 / AC-191 |
+| T05 | `ledger_view` + `ledger view` | service / cli | REQ-164 / AC-190 |
+| T06 | `deferred_resume` + `dispatch.skipped` | domain / io | REQ-165 / AC-191 |
+| T07 | `worker` + `codes.BLOCK_ROUTE_MISMATCH` | cli / domain | REQ-160 / AC-186、REQ-161 / AC-187 |
 
 顺序理由：配置面先成立（T01），通道才能读同一份 `agents.json`（T02）；`status`/`notifier` 是执行期的两个
 输出面（T03/T04），`worker` 入口在它们之上编排（T05）；只读投影与恢复提示不依赖执行面，放最后（T06/T07）。

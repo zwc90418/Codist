@@ -1,0 +1,22 @@
+claims: 20
+  6  src/codist/arch_register.py   {"path": "src/codist/arch_register.py", "line": 455, "kind": "code"}
+  3  src/codist/arch_impact.py   {"path": "src/codist/arch_impact.py", "line": 191, "kind": "code"}
+  3  src/codist/milestones.py   {"path": "src/codist/milestones.py", "line": 435, "kind": "code"}
+  3  src/codist/ledger_core.py   {"path": "src/codist/ledger_core.py", "line": 100, "kind": "code"}
+  2  src/codist/arch_schema.py   {"path": "src/codist/arch_schema.py", "line": 29, "kind": "code"}
+  2  src/codist/arch_layers.py   {"path": "src/codist/arch_layers.py", "line": 53, "kind": "code"}
+  2  src/codist/arch_snapshot.py   {"path": "src/codist/arch_snapshot.py", "line": 83, "kind": "code"}
+  2  src/codist/drawing_arch_pin.py   {"path": "src/codist/drawing_arch_pin.py", "line": 523, "kind": "code"}
+  1  src/codist/arch_contract.py   {"path": "src/codist/arch_contract.py", "line": 98, "kind": "code"}
+  1  src/codist/dispatch.py   {"path": "src/codist/dispatch.py", "line": 422, "kind": "code"}
+  1  src/codist/closure.py   {"path": "src/codist/closure.py", "line": 1077, "kind": "code"}
+  1  src/codist/review_placeholder.py   {"path": "src/codist/review_placeholder.py", "line": 399, "kind": "code"}
+  1  src/codist/review_debt.py   {"path": "src/codist/review_debt.py", "line": 262, "kind": "code"}
+  1  src/codist/worker_config.py   {"path": "src/codist/worker_config.py", "line": 32, "kind": "code"}
+  1  src/codist/worker_runtime.py   {"path": "src/codist/worker_runtime.py", "line": 52, "kind": "code"}
+  1  src/codist/worker_receipt.py   {"path": "src/codist/worker_receipt.py", "line": 132, "kind": "code"}
+  1  src/codist/channel_probe.py   {"path": "src/codist/channel_probe.py", "line": 119, "kind": "code"}
+  1  src/codist/submit.py   {"path": "src/codist/submit.py", "line": 554, "kind": "code"}
+  1  src/codist/activation.py   {"path": "src/codist/activation.py", "line": 63, "kind": "code"}
+  1  src/codist/dry_run.py   {"path": "src/codist/dry_run.py", "line": 239, "kind": "code"}
+  1  src/codist/teaching.py   {"path": "src/codist/teaching.py", "line": 53, "kind": "code"}

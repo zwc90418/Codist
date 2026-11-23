@@ -1,0 +1,32 @@
+﻿
+Name                             Length LastWriteTime         
+----                             ------ -------------         
+ARCH-0001.rev10.placeholder.json    594 11/8/2026 5:25:01 PM  
+ARCH-0001.rev11.placeholder.json    664 11/8/2026 6:05:48 PM  
+ARCH-0001.rev12.placeholder.json    637 11/8/2026 6:14:13 PM  
+ARCH-0001.rev13.placeholder.json    637 11/8/2026 6:21:37 PM  
+ARCH-0001.rev14.placeholder.json    637 11/8/2026 6:36:37 PM  
+ARCH-0001.rev15.placeholder.json    649 11/9/2026 8:07:27 PM  
+ARCH-0001.rev16.placeholder.json    701 11/11/2026 9:07:59 PM 
+ARCH-0001.rev17.placeholder.json    730 11/12/2026 10:21:30 PM
+ARCH-0001.rev18.review.json        4145 11/16/2026 1:36:23 AM 
+ARCH-0001.rev19.placeholder.json    745 11/16/2026 2:41:53 AM 
+ARCH-0001.rev19.review.json        8422 11/17/2026 12:22:24 AM
+ARCH-0001.rev20.review.json        9105 11/18/2026 10:34:45 PM
+ARCH-0001.rev21.review.json        3469 11/19/2026 4:33:51 PM 
+ARCH-0001.rev22.review.json        3170 11/20/2026 5:31:52 AM 
+ARCH-0001.rev23.review.json        3167 11/20/2026 8:59:29 AM 
+ARCH-0001.rev24.review.json        3155 11/20/2026 1:24:10 PM 
+ARCH-0001.rev25.review.json        3245 11/20/2026 11:22:35 PM
+ARCH-0001.rev26.placeholder.json    620 11/22/2026 9:05:16 AM 
+ARCH-0001.rev27.placeholder.json    604 11/22/2026 9:12:07 AM 
+ARCH-0001.rev28.placeholder.json    700 11/22/2026 8:47:44 PM 
+ARCH-0001.rev4.placeholder.json     714 11/6/2026 12:30:44 AM 
+ARCH-0001.rev5.placeholder.json     742 11/7/2026 11:16:21 AM 
+ARCH-0001.rev6.placeholder.json     736 11/7/2026 2:29:04 PM  
+ARCH-0001.rev7.placeholder.json     776 11/7/2026 4:28:42 PM  
+ARCH-0001.rev8.placeholder.json     710 11/7/2026 6:49:13 PM  
+ARCH-0001.rev9.placeholder.json     681 11/8/2026 10:59:48 AM 
+
+
+total reviews: 154

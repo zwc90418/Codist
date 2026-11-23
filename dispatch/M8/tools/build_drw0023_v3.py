@@ -69,13 +69,12 @@ CONSUMER = {
 #: 谁真的消费谁（可复核）：通道读配置；worker 把其余六个模块编排进一次派发。
 CONSUMES = {
     "T02": ["agents_config"],
-    "T07": ["agents_config", "channel_adapter", "worker_status", "worker_notifier",
+    "T07": ["agents_config", "config", "channel_adapter", "worker_status", "worker_notifier",
             "ledger_view", "deferred_resume"],
 }
 
 #: 无仓内消费者的 CLI 入口：必须显式声明 not_consumed 并写理由，否则 E_ARTIFACT_UNUSED。
 NOT_CONSUMED = {
-    "config": "config 是 cli 入口，由人/督导直接执行，仓内没有消费者",
     "worker": "worker 是 cli 入口，由督导派工调用；它消费其余六个模块，自己不被仓内模块消费",
 }
 
@@ -94,6 +93,63 @@ FORBIDDEN = ["prd/**", "arch/ARCH-0001*.md", "drawings/DRW-*.md", "ledger/**", "
              "docs/prd-contract-baseline.json", "review_debt.py", "arch_ratchet.py",
              "closure_model.py", "portability.py"]
 CEILINGS = {"file_lines": 900, "method_lines": 150, "type_members": 24}
+
+
+#: 干跑指出的「装配缺口」：这几个模块必须同时改既有文件，否则 AC 的机检条款没有落点。
+EXTRA = {
+    "T01": {
+        "deliverables": [{
+            "id": "D-03", "kind": "artifact", "name": "src/codist/review.py",
+            "shape": "`codist.review run` 在**调用通道之前**裁决自审轮次：读 agents_config.resolve 的有效上限，"
+                     "超限即拒跑并落 max_rounds_reached（AC-193/c3）",
+            "req_refs": ["REQ-167"],
+            "infrastructure": {"owner": "agents_config", "reason": "T01 为 AC-193/c3 在 run 入口增裁决点"},
+            "produces": [{"kind": "symbol", "ref": "review#self_review_round_limit"}],
+        }],
+        "modified": [{"path": "src/codist/review.py", "fields": [],
+                      "reason": "T01 在 review.run 调通道前增「第 N+1 轮拒绝并落 max_rounds_reached」（AC-193/c3）"}],
+    },
+    "T05": {
+        "deliverables": [{
+            "id": "D-02", "kind": "artifact", "name": "src/codist/ledger.py",
+            "shape": "在既有 rotate/verify/recover 之外增 `view --tier {1,2}` 子命令，参数校验后委派 ledger_view.build_tier，不新增写路径",
+            "req_refs": ["REQ-164"],
+            "infrastructure": {"owner": "ledger_view", "reason": "T05 为 REQ-164 增只读子命令"},
+            "produces": [{"kind": "symbol", "ref": "ledger#view"}],
+        }],
+        "modified": [{"path": "src/codist/ledger.py", "fields": [],
+                      "reason": "T05 增 view 子命令并接 ledger_view"}],
+    },
+    "T06": {
+        "deliverables": [{
+            "id": "D-02", "kind": "artifact", "name": "src/codist/flow_model.py",
+            "shape": "`dispatch.skipped` 的事件形状（flow_model 的事件字段表）增可选 `resume_after`（依赖任务 id），形状校验：必须是本图内的已知任务 id，"
+                     "未填的既有记录只读兼容；不写第二份状态真值",
+            "req_refs": ["REQ-165"],
+            "infrastructure": {"owner": "deferred_resume", "reason": "T06 为 REQ-165 增落账字段"},
+            "produces": [{"kind": "symbol", "ref": "flow_model#resume_after"}],
+        }],
+        "modified": [{"path": "src/codist/flow_model.py", "fields": [],
+                      "reason": "T06 给 dispatch.skipped 的事件形状增可选 resume_after（REQ-165）"}],
+    },
+    "T07": {
+        "deliverables": [{
+            "id": "D-02", "kind": "artifact", "name": "src/codist/codes.py",
+            "shape": "登记 `BLOCK_ROUTE_MISMATCH`（stage 由工具给、worker 自报不符即拒）与 worker 侧新码，"
+                     "每条带可执行 fix，不删既有码",
+            "req_refs": ["REQ-160"],
+            "infrastructure": {"owner": "worker", "reason": "T07 登记 REQ-160 的路由拒绝码"},
+            "produces": [{"kind": "symbol", "ref": "codes#BLOCK_ROUTE_MISMATCH"}],
+        }],
+        "modified": [{"path": "src/codist/codes.py", "fields": [],
+                      "reason": "T07 登记 BLOCK_ROUTE_MISMATCH 与可执行 fix（REQ-160）"}],
+    },
+}
+
+#: 干跑要求的「装配真实性」：worker 必须真的按这条链调用，而不是只写 consumes。
+T07_CHAIN = ("worker.run 依序调用 agents_config.resolve → channel_adapter.execute → "
+             "worker_status.write_status → worker_notifier.deliver，并在组装上下文时调用 "
+             "ledger_view.build_tier（L1 内联 / L2 按活跃事项）与 deferred_resume.resume_hint")
 
 
 def prd_acs() -> dict[str, dict]:
@@ -141,14 +197,14 @@ def main() -> int:
             wiring.append({"id": f"W-{n:02d}", "from": f"entrypoint:{ep}", "to": SYMBOLS[mid],
                            "negative_case": NEGATIVE[mid],
                            "e2e": {"cmd": cmd, "expect_exit": 0},
-                           "negative": {"cmd": f"{cmd}.test_c1", "expect_exit": 1,
+                           "negative": {"cmd": pairs[-1][2], "expect_exit": 0,
                                         "error_code": "E_FIELD_OUT_OF_RANGE"}})
 
         ep0 = [e["id"] for e in entrypoints if e["created_by"] == tid][0]
         steps = [{"n": 1,
                   "do": f"写 {test_file} 的 red 探针：{', '.join(m[0] for m in mods)} 与 {', '.join(ac_ids)} 的机检条款尚未实现",
                   "intent": "red",
-                  "expect": f"AssertionError: {pairs[0][0]}/{pairs[0][1]} 尚未实现；entrypoint:{ep0} 尚未接线；{test_file} 与 src/codist/{mods[0][0]}.py 都不存在",
+                  "expect": f"AssertionError: {pairs[0][0]}/{pairs[0][1]} 尚未实现（测试文件未建时为 ImportError，两者都算 red）；entrypoint:{ep0} 尚未接线；{test_file} 与 src/codist/{mods[0][0]}.py 都不存在",
                   "run": {"id": "C-01", "cmd": pairs[0][2], "expect_exit": 1}}]
         expected = []
         for idx, (ac_id, case, cmd) in enumerate(pairs, start=2):
@@ -159,7 +215,7 @@ def main() -> int:
                           "expect": f"{cmd} 退出 0，{ac_id}/{case}；{test_file} 与 src/codist/{mods[0][0]}.py 由本任务创建",
                           "run": {"id": cid, "cmd": cmd, "expect_exit": 0}})
             expected.append({"id": f"X-{idx - 1:02d}", "kind": "machine", "run": cid,
-                             "assert": f"{ac_id}/{case}：{acs[ac_id].get('criterion', '')[:170]}"})
+                             "assert": f"{ac_id}/{case}：" + str(acs[ac_id].get("criterion", "")).split("；")[0][:240]})
 
         deliverables = []
         for k, (mid, _l, resp, _w) in enumerate(mods):
@@ -169,6 +225,11 @@ def main() -> int:
                 "infrastructure": {"owner": mid, "reason": f"{tid} 新建的 M8a 模块"},
                 "produces": [{"kind": "symbol", "ref": SYMBOLS[mid]}],
             }
+            if tid == "T07":
+                item["consumes"] = [{"kind": "symbol", "ref": SYMBOLS[m]}
+                                     for m in ["agents_config", "config", "channel_adapter",
+                                               "worker_status", "worker_notifier",
+                                               "ledger_view", "deferred_resume"]]
             if mid in NOT_CONSUMED:
                 item["not_consumed"] = {"owner": mid, "reason": NOT_CONSUMED[mid]}
             deliverables.append(item)
@@ -182,6 +243,14 @@ def main() -> int:
         if consumed:
             test_item["consumes"] = consumed
         deliverables.append(test_item)
+        for extra in EXTRA.get(tid, {}).get("deliverables", []):
+            item = copy.deepcopy(extra)
+            # 改既有文件的交付物只登记 infrastructure + modified，不 produces 图外符号，
+            # 也不占 consumes（否则 produces 指向图内不存在的模块、consumes 指向未产的符号）。
+            item.pop("produces", None)
+            item.pop("consumes", None)
+            item["id"] = f"D-{len(deliverables) + 1:02d}"
+            deliverables.append(item)
 
         tasks.append({
             "task_id": tid,
@@ -206,7 +275,7 @@ def main() -> int:
             "touches": ["contract"],
             "declarations": {
                 "authority_of": [SYMBOLS[m[0]] for m in mods],
-                "owners": [], "writes": [], "modified": [],
+                "owners": [], "writes": [], "modified": [copy.deepcopy(x) for x in EXTRA.get(tid, {}).get("modified", [])],
                 "created": ([{"path": f"src/codist/{m[0]}.py", "reason": f"{tid} 新建 {m[0]}"} for m in mods]
                             + [{"path": test_file, "reason": f"{tid} 新建 {', '.join(ac_ids)} 的离线测试"}]),
                 "contracts": copy.deepcopy(base["tasks"][0]["declarations"]["contracts"]),

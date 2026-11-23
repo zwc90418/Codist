@@ -1,0 +1,104 @@
+{
+  "conclusion": "issues",
+  "brief": "不宜注册。8个模块未越界；23个case均有命令、证据编号和已声明的测试文件，但T01漏接真实评审入口，T06选错事件，T07装配只在测试侧闭合。full检查因只读环境无法取得账本锁，未获通过收据。",
+  "findings": [
+    {
+      "code": "INVALID_MODIFIED",
+      "path": "drawings/DRW-0023.md:766、1499、1685、1964；src/codist/ownership.py:934",
+      "severity": "P1",
+      "message": "T01、T05、T06、T07 对既有源码都声明了 modified，但 fields 为空、没有 lines，当前 OWNERS 也没有将这些路径交给对应任务。按现有声明校验规则，四处都会触发 E_SCOPE_DECL_INVALID；最早在 T01 就会返工。",
+      "fix": "按 DRW-0022 的写法区分模块移交与局部修改：既有模块补真实 handover 和任务归属；确属局部修改的，补对应 owner 及非空 fields 或 lines。不要把声明改成 worker 路径白名单。"
+    },
+    {
+      "code": "REVIEW_ENTRY_BYPASS",
+      "path": "tasks[T01].steps[C-04]、deliverables[D-04]；src/codist/review.py:801；arch/ARCH-0001.md:28",
+      "severity": "P1",
+      "message": "AC-193/c3 要求第 N+1 次真实 review run 在调用通道前被拒。T01 只交付 review_checks.py 中的判定，现有 review run 却直接调用 probe。单测即使直接调用新判定并变绿，生产入口仍可探测通道；T07 也未要求复用该判定交付终态。",
+      "fix": "把 review run 的调用点列为交付物，在 probe 前调用唯一判定。用 N=2、仍有 P1 的夹具从真实入口发起第 3 次请求，断言通道调用 0 次；在 T07 断言同一结果经 notifier 交付，并含封存材料引用。"
+    },
+    {
+      "code": "CONFIG_NOT_EFFECTIVE",
+      "path": "tasks[T01].steps[C-02,C-07]、deliverables；src/codist/review_channel.py:977、1169",
+      "severity": "P1",
+      "message": "T01 声明 agents.json 是唯一配置面，却没有把现有评审读取方接过去。probe 和 reuse 仍直接读 reviewers.json。只提供新版 agents.json 时，resolve 的单测可以通过，而真实评审读不到所配通道；新旧配置并存时也可能命中不同组。",
+      "fix": "让评审入口和 worker 入口消费同一配置解析结果，旧布局仅作兼容输入。用「仅新版」「仅旧版」「新旧值冲突」三组离线夹具检查实际命中组，并验证写入后旧文件字节不变。"
+    },
+    {
+      "code": "WRONG_SKIP_EVENT",
+      "path": "drawings/DRW-0023.md:1650；src/codist/ledger_shapes.py:162；src/codist/plan_model.py:94",
+      "severity": "P1",
+      "message": "T06 要给 dispatch.skipped 增加 resume_after，但账本登记和计划折叠使用的是 task.skipped(kind=deferred)。按图写出的事件不在闭集；只改 dispatch.py，也不会让真实跳过记录进入 L1/L2 恢复提示。",
+      "fix": "扩展现有 task.skipped 的事件形状与校验，不新增事件类型。用真实事件串验证：提交或评审通过不提示，依赖 accepted 后两层立即高亮，恢复或过期后滚出；旧记录不带该字段时行为不变。"
+    },
+    {
+      "code": "EARLY_DISPATCH_PROOF",
+      "path": "tasks[T05].steps[C-04]、tasks[T06].deliverables[D-01]、tasks[T07].depends_on",
+      "severity": "P1",
+      "message": "依赖图本身无环，但 T05 就要求证明 AC-190/c3 的普通派发输入包；此时 T07 的 worker 组包入口尚不存在，且 T05 只交付投影和 ledger CLI。测试自拼一个包可以提前变绿，却不能证明真实派发内联 L1、完全省略空 L2。T06 的恢复提示同样缺少到投影的生产接线。",
+      "fix": "T05 验投影字节和只读性；T06 把 resume_hint 接入同一投影；把 AC-190/c3 的真实派发命令及收口证据放到 T07，用无提示、依赖已验收、提示已滚出三种状态检查实际输入包。"
+    },
+    {
+      "code": "TEST_ONLY_CONSUMERS",
+      "path": "tasks[T02].deliverables[D-02].consumes、tasks[T07].deliverables[D-01,D-02]、architecture.entrypoints",
+      "severity": "P1",
+      "message": "8 条 wiring 的目标都能对上声明的 produces，但起点全是测试。T07 的六个 consumes 全挂在 test_worker_entry.py，worker.py 自身没有；T02 也把配置消费挂在测试文件。删掉生产调用、保留测试直调，图上的消费关系仍成立。config 和 worker 作为外部 CLI 可以 not_consumed，但这只解释谁调用它们，不证明它们调用了谁。",
+      "fix": "把 consumes 挂到实际调用的生产交付物，区分直接与间接消费；保留两个 CLI 的输出豁免。用真实 config、worker run/status/watch 入口配离线通道，检查命中配置、执行流、状态、输入包和最终信封。"
+    },
+    {
+      "code": "NEGATIVE_NOT_EXERCISED",
+      "path": "architecture.wiring[W-01..W-08].negative.cmd、negative_case",
+      "severity": "P1",
+      "message": "八条反例命令均未绑定对应的坏输入断言。W-01/02 跑旧布局兼容，W-03 跑原生通道回放，W-04 跑正常 watch，W-05 跑无回调，W-06 跑普通派发，W-07 跑未验收或已恢复，W-08 跑禁止写集越权。即使这些用例全绿，也不能证明所写的八种拒绝及其副作用。",
+      "fix": "为每条边指定真正注入该坏输入的测试，断言实际错误码及禁止的副作用。可复用覆盖相同坏输入的 AC 测试，例如 W-03 用非法占位符 case；不要只复用同模块中任意退出 0 的测试。"
+    },
+    {
+      "code": "ROUTE_CODE_CONFLICT",
+      "path": "architecture.wiring[W-08].negative.error_code、tasks[T07].deliverables[D-03]；src/codist/worker_runtime.py:66",
+      "severity": "P1",
+      "message": "对于两个均合法但不相等的 stage，W-08 要求 E_FIELD_OUT_OF_RANGE，T07 和现有 check_axes 却要求 BLOCK_ROUTE_MISMATCH。两者是不同拒绝：前者适用于未知 stage 值，后者适用于合法值与工具路由冲突。",
+      "fix": "分开两种输入、分别断言，两者都不得写 dispatch.started。若注册前 wiring 只能绑定已登记码，就让 W-08 验未知枚举值，另在 T07 登记并实测合法 stage 冲突，不要用前者代证后者。"
+    },
+    {
+      "code": "TRUNCATED_EXPECTED",
+      "path": "drawings/DRW-0023.md:632、644、662、882、894",
+      "severity": "P1",
+      "message": "23 个 case 的命令都能配到 green 步骤、done_when.evidence 和 expected.run；缺的不是编号，而是判据。T01 六条 assert 复制同一段并截在「仍有 P」，c3 后半及 c4–c6 不见；T02 三条都截在「--output-form」，c3 的 DSH 钉模型、工作区和终态判定不见。仅看这些收据，必须靠人翻 PRD 才知道测全没有。",
+      "fix": "每条 expected 只写本 case 的输入、可观察输出和禁止副作用，不复制整条 AC。较长的 AC-194/c3 在同一测试内按通道分子用例，逐项比对录制 argv、解析后的项目根和终态收据。"
+    },
+    {
+      "code": "DENYLIST_BLIND_SPOTS",
+      "path": "tasks[T07].expected[X-04,X-05]；prd/PRD-0001.md:1997",
+      "severity": "P1",
+      "message": "AC-187 的步骤只明说合法业务编辑和受保护内容被修改。若实现只对派发前后都存在的路径比较哈希，它仍可通过这些例子，却漏掉新增或删除的注册表；若对已注册制品整文件比较，又会误拒只改草稿正文的合法操作。两者均违反 REQ-161。",
+      "fix": "把收尾测试参数化为新增、删除、内容变化，分别断言定位对象、留痕、拒绝；另加同一制品「只改正文通过、只改确认块拒绝」的对照，并检查派工、沙箱及提交门都不按 declared 白名单拦截。"
+    },
+    {
+      "code": "SKELETON_SEAM",
+      "path": "drawings/DRW-0023.md:5；tasks[T07].steps[C-02]、expected[X-01]；prd/PRD-0001.md:1986",
+      "severity": "P2",
+      "message": "未发现图中承接 M9 的 tick、L3/L4，或 M8b 的三透镜、code-bundle、教学卡。但 REQ-160 的 management 图纸路由必须消费骨架，而骨架生成明确留给 M8b。T07 只写「最小权威依据」：遗漏骨架与提前实现生成器，都没有明确的失败判据。",
+      "fix": "M8a 只定义并测试消费接缝：注入带标记的现成骨架夹具，断言图纸路由包含它及本里程碑的 PRD 切片、模块表；对其他路由分别断言应有和不应有的材料。生成合法骨架仍归 M8b。"
+    },
+    {
+      "code": "FALSE_RED",
+      "path": "tasks[T01..T07].steps[n=1].do、expect、run.expect_exit",
+      "severity": "P2",
+      "message": "七个 red 步骤都要求先写测试，又把测试文件本身不存在导致的 ImportError 算作成功 red。两者都能给出退出码 1；漏建文件或拼错测试名也可进入 done_when.evidence，并不能证明测试触发过目标行为。",
+      "fix": "red 前先确认目标测试可被加载并实际运行；只接受预定行为断言失败，或由该测试明确断言的目标生产符号缺失。拒绝测试发现失败，green 再运行同一用例。"
+    },
+    {
+      "code": "UNRESOLVED_HANDOVER",
+      "path": "drawings/DRW-0023.md:477、483、489、495、501、507、513、519",
+      "severity": "P2",
+      "message": "八条 handover.capability_ref 指向七份目前不存在的任务 prompt。注册前按引用复核，无法找到对应授权；非空路径不是可核实的授权记录。",
+      "fix": "注册前改指已存在、载明模块和承接任务的授权记录及锚点，或先形成对应记录，再逐条核对引用。"
+    },
+    {
+      "code": "STALE_TASK_ORDER",
+      "path": "drawings/DRW-0023.md:29；tasks[T01..T07].order_reason",
+      "severity": "P3",
+      "message": "散文和七个 order_reason 都把 T05 写成 worker 编排者，并称 T06/T07 做投影与恢复；任务表和机器任务实际是 T05 投影、T06 恢复、T07 编排。按散文派工会把真实入口提前两项。",
+      "fix": "按最终依赖顺序改写散文，并让每个 order_reason 说明本任务所需的具体前序产物，不再复用同一句。"
+    }
+  ]
+}

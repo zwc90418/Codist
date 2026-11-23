@@ -1,0 +1,86 @@
+== ADR last two ==
+{
+ "id": "ADR-017",
+ "gap": "派发身份与阶段由谁决定",
+ "options": "worker 自报 / 配置声明 / 工具给",
+ "decision": "三轴独立（worker_type / artifact_kind / stage），stage 一律由工具给，worker 只校验，不符即 BLOCK_ROUTE_MISMATCH 且不写 dispatch.started",
+ "owner": "operator",
+ "revisit": "若出现同一制品需要多阶段并行，先加显式阶段集合，而不是让 worker 自报"
+}
+{
+ "id": "ADR-018",
+ "gap": "需求变更时全链重钉传染、二阶波及靠人工、静态门阻断收敛动作本身",
+ "options": "继续全量重钉与人工填 affected / 放宽影响面与注册强门 / 消费切片等价 + 钉死输入冲击锥 impact@2 + fail-closed 局部隔离与无自锁对齐流",
+ "decision": "三条同向 fail-closed 规则：1) 上游 pin 统一经 slice_digest.verify_upstream_pin 按写死订阅集判切片等价，不可证即阻断；2) impact@2 在 cone.inputs[] 钉死上下对 PRD/ARCH 及当时全部已注册图纸最新版并按字典序排序算 sha256，后续改源码或注册无关图不改哈希；3) 四点位收敛至 impact_points 做局部隔离，收敛动作与 kind:align 始终放行且 retire 谓词可机检，全仓状态码经 AST 扫描与可执行跃迁证明零 override 可解除",
+ "owner": "operator",
+ "revisit": "若 layers 全图变化或里程碑整份计划 pin 在 M8 引发高频无关重评，升级为按组件可达层切片与计划快照切片，不得退回静默放行或取消影响面强门"
+}
+
+== technology ids ==
+["language_runtime", "framework_libraries", "oss_reuse", "frontend_api_boundary", "data_storage", "deployment_topology", "extension_points", "concurrency_model", "security_boundary", "observability", "configuration"]
+
+== build_buy ids ==
+[{"id": null, "decision": null}, {"id": null, "decision": null}, {"id": null, "decision": null}, {"id": null, "decision": null}, {"id": null, "decision": null}]
+
+== migrations ==
+[
+ {
+  "id": "S1",
+  "step": 1,
+  "owner": "supervisor",
+  "retire_at": "A4",
+  "scope": "arch@2、67+M3 模块映射与现状证据"
+ },
+ {
+  "id": "S2",
+  "step": 2,
+  "owner": "supervisor",
+  "retire_at": "A5",
+  "scope": "drawing@6 ARCH pin、stale 扫描与候选稿时序；G-2/G-5"
+ },
+ {
+  "id": "S3",
+  "step": 3,
+  "owner": "supervisor",
+  "retire_at": "B2",
+  "scope": "flow_model/flow、CheckContext 迁移与写者收敛；G-3/G-4 仍按 M3 收口"
+ },
+ {
+  "id": "S4",
+  "step": 4,
+  "owner": "supervisor",
+  "retire_at": "B3",
+  "scope": "dispatch/note、dispatch 事件、blocked 四档与 inbox"
+ },
+ {
+  "id": "S5",
+  "step": 5,
+  "owner": "supervisor",
+  "retire_at": "B5",
+  "scope": "evaluate 的 REQ-68 确定性 JSON"
+ },
+ {
+  "id": "S6",
+  "step": 6,
+  "owner": "supervisor",
+  "retire_at": "M3",
+  "scope": "ARCH 内容快照与 registry 重建；M3 收口前退役旧只写事件路径"
+ }
+]
+
+== confirmation ==
+{
+ "by": "supervisor",
+ "at": "2026-11-22T10:00:00+08:00",
+ "capability_ref": "operator@2026-11-22T09:00+08:00:M7B-T0-A",
+ "reason": "M7B T0：ARCH rev27 只把 PRD pin 从 rev35 跟到 rev36（T0 复审修订）；模块与 ADR 不变。"
+}
+
+== arch_head ==
+{
+ "schema": "codist/arch@4",
+ "arch_id": "ARCH-0001",
+ "revision": 28,
+ "title": "codist 的系统架构（rev28：M7B 六模块转正）",
+ "mode": "standard"
+}
