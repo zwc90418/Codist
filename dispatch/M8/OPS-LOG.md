@@ -265,3 +265,32 @@ R6 1P1 → **R7 pass / 0 findings**）。九条 finding 逐条处置在 `report.
 **M8 还剩**（不在 M8a）：M8b 图纸（`REQ-12`/`13`/`14`/`16`/`17`/`158`/`159`/`166`）+ ARCH rev30
 （13 个 planned→existing、棘轮基线收紧并 `grant.recorded`）。
 
+## 17. M8b T01/T02 与「工具五处硬伤」修补单（2026-11-24T00:10+08:00）
+
+**T01 已验收**：`code_bundle` 唯一受审对象清单，`review run` 与 `accept_code` 共用束内重验；
+`task.completed` seq384 / `task.accepted` seq385，提交 `e9e0d1f`；2 专项 + 218 回归绿。
+
+**T02（`review_lenses`）连停四轮**，每一轮 `propose` 都指向一处**缺失的权威**，不是施工能力问题：
+受审对象（裁定一）、纪律清单（裁定三 → 新合同 `codist/discipline@1`，`arch/discipline.json`）、
+夹具迁移授权（裁定二/四）。第五轮在跑。
+
+**operator 手动派的评审给出五条根因，我逐条核过代码后裁决如下**：
+
+| 根因 | 我的裁决 | 依据（我核过的位置） |
+|---|---|---|
+| ① 干跑门禁假绿 | **采纳**（F01） | `drawing_relations._gaps` 只在含"缺口"的标题下取编号，`## P1` 一出现即 false；`fresh` 用 `or` 放行 `revN` |
+| ② `consumes` 不查层方向 + 无合法消费槽位 | **采纳一半**（F04） | `_check_layer_edge` 只有 wiring 一个调用点；但**槽位已经有了**——`drawing_artifact.py:319/587` 支持 `entrypoints[].consumes`，不需要改 schema |
+| ③ `amend` 四重锁死 | **采纳三处、改判一处**（F02/F03） | 漏传 `now`（`drawing.py:1420` vs `:1450`）、list 分支漏包 `run_with_reason`（`:324` vs `:364`）、已钉头的图被 hold（`impact_points.py:191`）都实际成立；**"amend 自动重放受理事实"不采纳**——工具复制受理等于伪造"同一验收对新块成立"，改为显式报告 + `--ack-drop-accepted` + 督导重写 |
+| ④ 契约收紧缺夹具影响面扫描 | **采纳，并入 F05** | 不做全仓扫描；改成派工前 grep 命令入口 → 列出写集外的受影响测试（warn） |
+| ⑤ 派工绕过 `codist.worker` | **采纳判据、不换通道** | 前置四项（当前任务/三轴/回归模块存在/写集被授权）由 `codist.worker preflight` 拦；**通道仍是 `codex exec`**，换 DSH 独立会话是 M9 的设备侧工作，登记 `M8-DISPATCH-CHANNEL` |
+
+**REPAIR-01 已立单**：`dispatch/M8/REPAIR-01/SPEC.md`（写集以此为准）+ `F01`–`F05` 五份 prompt。
+顺序 `F01 → F03 → F02 → 我做 DRW-0024 rev2 → F04 → F05 → T03/T04/T05`：
+先堵假绿，再解 hold，再解时钟与受理；F04 放在 rev2 之后是故意的（先修图的账，再上更严的检查器）。
+
+**棘轮**：`drawing.py` 恰好卡在 1473/1473，F02 必然增长，已授权到 **1560**（approval 由我签，
+到期日 = M8 收口批；届时按实际行数收紧，不保留余量）。
+
+**已知副作用（预期，不救）**：F01 会让 `dispatch/DRW-0024/dry-run.md`（我手写的自由格式）与新门禁冲突；
+F04 会让 DRW-0024 rev1 的 `T02/D-01.consumes` 假边变红。两者都由 rev2 一起修，**不许 worker 代改**。
+

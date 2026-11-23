@@ -1,0 +1,33 @@
+{
+  "schema": "codist/discipline@1",
+  "confirmed": true,
+  "confirmed_by": "operator",
+  "confirmed_at": "2026-11-23T01:45:00+08:00",
+  "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签",
+  "rules": [
+    "M1",
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "R7",
+    "R8",
+    "R9",
+    "R10",
+    "R11",
+    "R12",
+    "R13",
+    "R14",
+    "R15",
+    "R16",
+    "R17",
+    "R18",
+    "R19",
+    "R20",
+    "R21",
+    "R22"
+  ],
+  "note": "本仓沿用 AGENTS.md 的 R1–R22 + M1 作为已确认的架构纪律基线（M8b/AC-19）"
+}
