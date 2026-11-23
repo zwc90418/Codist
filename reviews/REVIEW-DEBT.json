@@ -350,10 +350,23 @@
       "due": "2026-12-31",
       "target_milestone": "M8",
       "reason": "M8a 图 rev9（九轮修订后注册，drawing_hash=29a1f7da…）。评审记录是占位放行 reviews/DRW-0023.rev9.placeholder.json（里程碑确认用）；独立干跑原文在 dispatch/DRW-0023/dry-run.md（r3 的 10 条 P1 中 7 条作为已知风险随图走，其余三条 rev2–rev9 已改）。正式图纸评审在 M8a 施工收口后补审。"
+    },
+    {
+      "artifact": {
+        "kind": "drawing",
+        "id": "DRW-0024",
+        "rev": 1,
+        "hash": "5063bb63cf25e2b54fa19081139a1abc39c384c2ad4c5c8d9bbdfd47ed698850"
+      },
+      "status": "placeholder",
+      "owner": "supervisor",
+      "due": "2026-12-31",
+      "target_milestone": "M8",
+      "reason": "M8b 图 rev1（三次独立干跑：20 条 P1 中 12 条已改图，8 条按「注册不掩盖」写进各任务 prompt；处置表 dispatch/M8/M8B/dry-run-disposition3.md）。正式图纸评审在 M8b 施工后补。"
     }
   ],
   "note": "M1–M6 的图纸与 ARCH 在 M6 评审机器化之前以占位/未评审注册，2026-11-16 夜间补审清零：12 张图由独立 codex gpt-6-astra/high 出具 codist/review@2 记录（reviews/<ID>.rev<N>.review.json），4 条由后继版本或既有评审链代偿（ARCH rev3/4/16 → rev18；PRD rev19 → rev32；DRW-0016 rev1 / DRW-0019 rev3 → rev4），DRW-0017 rev1 补登既有 @1 评审链，DRW-0005/0007/0008/0009/0010 补登注册前评审记录。补审发现的 P1/P2 findings 一律留在各自评审记录的 findings[] 里，未降级、未删除；历史只读图按 A5 D4 不重开，处置裁决与清单见 docs/TODO.md 的「历史补审 findings」一节。本清单条目一条未删（E_REVIEW_DEBT_COVERAGE），只把 status 从 placeholder/unreviewed 改成 reviewed。",
   "owner": "supervisor",
   "schema": "codist/review-debt@1",
-  "updated_at": "2026-11-23T20:03:24+08:00"
+  "updated_at": "2026-11-23T22:46:58+08:00"
 }
