@@ -1,7 +1,7 @@
 {
   "schema": "codist/drawing@7",
   "drawing_id": "DRW-0023",
-  "revision": 3,
+  "revision": 4,
   "milestone": "M8",
   "title": "M8a：worker 工具化（配置、通道、入口、状态与通知、账本 L1/L2）",
   "prd": {
@@ -309,7 +309,7 @@
           "expect_exit": 0
         },
         "negative": {
-          "cmd": "{python} -m unittest tests.test_channel_adapter.ChannelAdapter.test_recorded_native_channel_argv_workspace_root_and_terminal_state",
+          "cmd": "{python} -m unittest tests.test_channel_adapter.ChannelAdapter.test_unsafe_placeholder_and_budget_free_backoff",
           "expect_exit": 0,
           "error_code": "E_FIELD_OUT_OF_RANGE"
         }
@@ -1998,8 +1998,8 @@
   ],
   "confirmation": {
     "by": "supervisor",
-    "at": "2026-11-23T14:50:00+08:00",
+    "at": "2026-11-23T15:20:00+08:00",
     "capability_ref": "operator@2026-11-23T01:45+08:00:M8-NIGHT-AUTOSIGN",
-    "drawing_hash": "0d6de6fe3f3da06cb5e3a6c1b5a96dd8bea5a36d5963315e0e4f3e402db94036"
+    "drawing_hash": "4bbf188b90b528388f18809a2953dda87b07e61413f9c40c1e1883ab402270e9"
   }
 }
