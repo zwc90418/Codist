@@ -1,0 +1,5 @@
+{
+  "verdict": "pass",
+  "findings": [],
+  "summary": "第八轮 P2 已关闭。图纸折叠只将激活时已登记的修订按 seq 记入 valid_activations；任务折叠消费同一序列，不再独立解释原始激活。新增回归覆盖未登记 rev3 激活后显式完成 rev2/T01：当前图仍为 rev2，任务为 completed，attempt=1，blocked_codes=[]；真实 CLI 的 L2 退出码为 0，stdout、stderr 均为 0 字节。C-01.out 保留了测试模块尚不存在时的原始失败（exit=1）；r9-evidence.out 记录 C-02 至 C-04、CLI help、26 项投影测试及 132 项相邻回归通过。两种独立算法复算 UTF-8 长度一致：C-02、C-04、真实 CLI 的 L1 分别为 575、503、506 字节，均不超过 1024 字节；真实 CLI 的活跃 L2 为 111 字节。架构告警由 9 项增至 10 项，仅新增 ledger_view.py 的 W_ARCH_PLANNED_MATERIALIZED，无移除。本轮未运行测试，未写工作区或 Git。"
+}

@@ -56,3 +56,23 @@ P0/P1/P2 修完再复审，`pass` 后才写回执。
 - 所以 T05 的 C-04 判据按「提供方」执行，不要求出现 worker.py。图纸 §5 的 NOTE 会在下一版补，你不必等。
 
 其余照原合同：C-02 起逐条变绿、ledger view --tier 的 --help 与真实 tier 两层证据、L1 字节数实测。
+
+## 督导裁定已落 dispatch/DRW-0023/T05/ruling.md（先读它，再继续）
+
+要点三条：
+
+1. **轮次按 	ask_id 从账本派生**，ctive_drawing 的 revision 只能用来选当前图，**不许当轮次键**。
+2. **历史歧义显式暴露**：无法归属 task 的旧记录进 L2 的 mbiguous_history[]，不并入任何轮次/失败摘要。
+3. **授权**：可改 src/codist/ledger_shapes.py（事件形状补可选 	ask_id）与 src/codist/dispatch.py
+   （只读辅助；不加写路径、不改既有事件语义）。越出这两点即越权。
+
+修完把自评审跑到 pass 再写回执；L1 字节实测（587/515/518）保留。
+
+## 第二份裁定（先读 dispatch/DRW-0023/T05/ruling-2.md）
+
+1. **自审上限** = gents_config.resolve 的 max_self_review_rounds（配置权威，不进账本）。
+2. **当前自审轮次** = eview.requested 中 payload.task_id == 本任务 的条数；**不是** dispatch.ended 计数。
+3. 没有 	ask_id 的旧 eview.requested 进 mbiguous_history[] 不计数；无法归属时
+   self_review.rounds = null（**不许写 0**），并带 mbiguous: k。
+
+按这三条实现并把自评审跑到 pass 再写回执。

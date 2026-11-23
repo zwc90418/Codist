@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from . import arch_impact, dispatch, drawing_checks, drawing_inputs, flow_model, impact_points
+from . import agents_config, arch_impact, dispatch, drawing_checks, drawing_inputs, flow_model, impact_points
 from . import ledger_core, ledger_store, plan_model, review_debt
 from .canonical import canonical_bytes
 
@@ -15,6 +15,8 @@ from .canonical import canonical_bytes
 TIERS = (1, 2)
 _TASK_TARGETS = {row.authority: row.target for row in flow_model.TRANSITIONS
                  if row.authority.startswith("task.") and row.authority != "task.unblocked"}
+_TASK_EVENTS = _TASK_TARGETS.keys() | {"task.unblocked", "task.resumed"}
+_REVIEW_REQUESTED = "review.requested"
 
 
 class ViewInputError(ValueError):
@@ -36,35 +38,36 @@ def _unexpired(item: Mapping[str, Any], now: datetime) -> bool:
     return expires is not None and now < expires
 
 
-def _active_registration(activations: dict, registrations: dict, closures: dict) -> tuple[dict | None, dict, int]:
+def _active_registration(activations: dict, registrations: dict, closures: dict) -> tuple[dict | None, dict]:
     for drawing_id in reversed(activations):
         lifecycle = drawing_checks.reopen_state({"drawing_id": drawing_id}, closures.get(drawing_id))
         if not lifecycle.closed or lifecycle.reopened:
-            identity, seq = activations[drawing_id]
-            return identity, registrations[drawing_id, identity["rev"]], seq
-    return None, {}, 0
+            identity = activations[drawing_id]
+            return identity, registrations[drawing_id, identity["rev"]]
+    return None, {}
 
 
-def _drawing(events: list[dict]) -> tuple[dict | None, dict, int, dict[int, dict | None]]:
-    registrations, activations, closures, task_fact_drawings = {}, {}, {}, {}
+def _drawing(events: list[dict]) -> tuple[dict | None, dict, dict[int, dict | None], dict[int, dict]]:
+    registrations, activations, closures, task_fact_drawings, valid_activations = {}, {}, {}, {}, {}
+    payload_objects = {ledger_core.GRANT_RECORDED, ledger_core.REVIEW_WAIVED}
     for event in events:
-        payload = event["payload"]
-        if event["type"] == "drawing.validated":
+        kind, payload = event["type"], event["payload"]
+        if kind == "drawing.validated":
             registrations[payload["drawing_id"], payload["revision"]] = payload
-        elif event["type"] == ledger_core.DRAWING_ACTIVATED:
+        elif kind == ledger_core.DRAWING_ACTIVATED:
             identity = payload["drawing"]
             drawing_id = identity["id"]
             key = (drawing_id, identity["rev"])
             if key in registrations:
                 activations.pop(drawing_id, None)
-                activations[drawing_id] = (identity, event["seq"])
-        elif event["type"] in {"drawing.closed", "drawing.reopened"}:
+                activations[drawing_id] = valid_activations[event["seq"]] = identity
+        elif kind in {"drawing.closed", "drawing.reopened"}:
             closures.setdefault(payload["drawing_id"], []).append(event)
-        elif event["type"] in {ledger_core.GRANT_RECORDED, ledger_core.REVIEW_WAIVED}:
-            obj = payload["object"]
+        elif kind in _TASK_EVENTS or kind in payload_objects or kind == _REVIEW_REQUESTED:
+            obj = payload["object"] if kind in payload_objects else event["object"]
             if obj["kind"] == "task" and "/" not in obj["id"]:
                 task_fact_drawings[event["seq"]] = _active_registration(activations, registrations, closures)[0]
-    return (*_active_registration(activations, registrations, closures), task_fact_drawings)
+    return (*_active_registration(activations, registrations, closures), task_fact_drawings, valid_activations)
 
 
 def _contract(root: Path, drawing: dict, registration: dict) -> dict:
@@ -78,33 +81,44 @@ def _contract(root: Path, drawing: dict, registration: dict) -> dict:
     return current
 
 
-def _task_snapshot(events: list[dict], drawing: dict | None, activated: int) -> tuple[str | None, dict, dict, dict]:
+def _task_snapshot(events: list[dict], drawing: dict | None,
+                   task_fact_drawings: dict[int, dict | None], valid_activations: dict[int, dict]) -> tuple[str | None, dict, dict, dict]:
     if drawing is None:
         return None, {}, {}, {}
     drawing_id = drawing["id"]
-    selected, event_drawing = None, None
-    states, blocks, recovered, requests, revisions = {}, {}, {}, {}, {}
+    selected = None
+    states, blocks, recovered, requests, ended, revisions = {}, {}, {}, {}, {}, {}
+    activated_revisions = set()
     for event in events:
         kind, payload = event["type"], event["payload"]
-        if kind == ledger_core.DRAWING_ACTIVATED:
-            event_drawing = payload["drawing"]
-            revisions[event_drawing["id"]] = event_drawing["rev"]
-        if kind == ledger_core.DISPATCH_REQUESTED and event["seq"] > activated:
-            requests[payload["dispatch_id"]] = _task_ref(payload["target"])
-        if kind == "review.requested":
+        if identity := valid_activations.get(event["seq"]):
+            revisions[identity["id"]] = identity["rev"]
+            if identity["id"] == drawing_id:
+                activated_revisions.add(identity["rev"])
+        elif kind == ledger_core.DISPATCH_REQUESTED and activated_revisions == {drawing["rev"]}:
+            if (ref := _task_ref(payload["target"])) and ref[0] == drawing_id:
+                requests[payload["dispatch_id"]] = (ref, payload)
+        elif kind == ledger_core.DISPATCH_ENDED and payload["dispatch_id"] in requests:
+            ended[payload["dispatch_id"]] = payload
+        event_drawing = task_fact_drawings.get(event["seq"])
+        if kind == _REVIEW_REQUESTED:
             obj = event["object"]
+            if _task_revision(obj, drawing_id, revisions) != drawing["rev"]:
+                continue
             if obj["kind"] == "task":
                 ref = _task_ref(obj.get("id"), event_drawing and event_drawing["id"])
-                if not _task_revision_matches(obj, drawing, revisions):
+            elif association := requests.get(payload["dispatch_id"]):
+                ref, request = association
+                _, identity_error = _dispatch_identity(request, ended.get(payload["dispatch_id"], {}), ref)
+                if identity_error:
                     continue
             else:
-                ref = requests.get(payload["dispatch_id"])
-                if obj["kind"] == "drawing" and not _task_revision_matches(obj, drawing, revisions):
-                    continue
-            if ref and ref[0] == drawing_id and states.get(ref[1]) == flow_model.COMPLETED:
+                continue
+            if (ref and ref == (drawing_id, payload.get("task_id", ref[1]))
+                    and states.get(ref[1]) == flow_model.COMPLETED):
                 states[ref[1]], = flow_model.next_states(flow_model.COMPLETED, kind)
             continue
-        if kind not in _TASK_TARGETS and kind not in {"task.unblocked", "task.resumed"}:
+        if kind not in _TASK_EVENTS:
             continue
         obj = event["object"]
         explicit = _task_ref(obj.get("id")) if obj["kind"] == "task" else None
@@ -113,20 +127,19 @@ def _task_snapshot(events: list[dict], drawing: dict | None, activated: int) -> 
         task_id = payload["task_id"]
         if owner != drawing_id or (explicit is not None and explicit != (drawing_id, task_id)):
             continue
-        if not _task_revision_matches(obj, drawing, revisions):
-            continue
+        revision = _task_revision(obj, drawing_id, revisions)
         if kind == "task.unblocked":
             state = payload["to"]
             if state not in flow_model.next_states(flow_model.BLOCKED, kind):
                 continue
-            recovered[task_id] = event["seq"]
-        elif kind == "task.resumed":
-            state = flow_model.PENDING
-            recovered[task_id] = event["seq"]
         else:
-            state = _TASK_TARGETS[kind]
-            if state == flow_model.COMPLETED:
-                recovered[task_id] = event["seq"]
+            state = _TASK_TARGETS.get(kind, flow_model.PENDING)
+        if revision is not None and revision == revisions.get(drawing_id) and (
+            kind in {"task.unblocked", "task.resumed"} or state in flow_model.TERMINAL_STATES | {flow_model.COMPLETED}
+        ):
+            recovered[task_id] = event["seq"]
+        if revision != drawing["rev"]:
+            continue
         states[task_id] = state
         if kind == "task.blocked":
             blocks[task_id] = payload["code"]
@@ -134,18 +147,15 @@ def _task_snapshot(events: list[dict], drawing: dict | None, activated: int) -> 
             blocks.pop(task_id, None)
         if kind in {"task.activated", "task.repairing"} or (kind == "task.unblocked" and state == flow_model.CURRENT):
             selected = task_id
-    if states.get(selected) in flow_model.TERMINAL_STATES | {flow_model.PENDING}:
-        selected = None
+    selected = None if states.get(selected) in flow_model.TERMINAL_STATES | {flow_model.PENDING} else selected
     return selected, states, blocks, recovered
 
 
-def _task_revision_matches(obj: dict, drawing: dict, revisions: dict[str, int]) -> bool:
-    if obj["kind"] == "drawing" and obj.get("id") != drawing["id"]:
-        return False
+def _task_revision(obj: dict, drawing_id: str, revisions: dict[str, int]) -> int | None:
+    if obj["kind"] == "drawing" and obj.get("id") != drawing_id:
+        return None
     revision = obj.get("rev", obj.get("revision")) if obj["kind"] in {"task", "drawing"} else None
-    if revision is None:
-        revision = revisions.get(drawing["id"])
-    return type(revision) is int and revision == drawing["rev"]
+    return revisions.get(drawing_id) if revision is None else revision if type(revision) is int else None
 
 
 def _task_ref(target: object, drawing_id: str | None = None) -> tuple[str, str] | None:
@@ -158,25 +168,49 @@ def _task_ref(target: object, drawing_id: str | None = None) -> tuple[str, str] 
     return plan_model.split_ref(normalized, drawing_id)
 
 
-def _dispatches(events: list[dict], target: tuple[str, str] | None, activated: int,
-                recovered: int) -> tuple[str | None, int, dict | None]:
-    if target is None:
-        return None, 0, None
-    requests = set()
-    stage, started, ended = None, {}, {}
+def _dispatch_identity(request: dict, result: dict, target: tuple[str, str] | None) -> tuple[str | None, str | None]:
+    keys = {payload["task_id"] for payload in (request, result) if "task_id" in payload}
+    if len(keys) != 1 or (target and target[1] not in keys):
+        return None, "conflicting_task_id" if keys else "missing_task_id"
+    return keys.pop(), None
+
+
+def _dispatches(events: list[dict], target: tuple[str, str] | None,
+                recovered: int) -> tuple[str | None, int, dict | None, list[dict]]:
+    histories = {kind: {} for kind in (ledger_core.DISPATCH_REQUESTED, ledger_core.DISPATCH_STARTED, ledger_core.DISPATCH_ENDED)}
     for event in events:
-        kind, payload = event["type"], event["payload"]
-        if kind == ledger_core.DISPATCH_REQUESTED and event["seq"] > activated and _task_ref(payload["target"]) == target:
-            requests.add(payload["dispatch_id"])
-            stage = payload.get("stage")
-        elif payload.get("dispatch_id") in requests:
-            if kind == ledger_core.DISPATCH_STARTED:
-                started[payload["dispatch_id"]] = event["seq"]
-            elif kind == ledger_core.DISPATCH_ENDED:
-                ended[payload["dispatch_id"]] = payload
-    latest = next((ended[dispatch_id] for dispatch_id in reversed(started)
-                   if dispatch_id in ended and started[dispatch_id] > recovered), None)
-    return stage, len(started), latest
+        if event["type"] in histories:
+            histories[event["type"]][event["payload"]["dispatch_id"]] = event
+    requests, started, ended = histories.values()
+    stage, finished, ambiguous = None, {}, []
+    for dispatch_id in requests.keys() | ended.keys():
+        request = requests.get(dispatch_id)
+        result = ended.get(dispatch_id)
+        request_payload = request["payload"] if request else {}
+        request_target = _task_ref(request_payload.get("target"), "")
+        task_id, reason = _dispatch_identity(request_payload, result["payload"] if result else {}, request_target)
+        if reason:
+            if reason != "missing_task_id" or not request or request_target or request_payload["kind"] == "worker":
+                ambiguous.extend({"seq": fact["seq"], "reason": reason} for fact in (request, result) if fact)
+            continue
+        if target is None or target[1] != task_id or (request_target and request_target[0] not in {"", target[0]}):
+            continue
+        if request and (stage is None or request["seq"] > stage[0]):
+            stage = (request["seq"], request_payload.get("stage"))
+        if result:
+            finished[(started.get(dispatch_id) or request or result)["seq"]] = result
+    success = max((order for order, result in finished.items() if result["payload"]["outcome"] == "returned"), default=0)
+    visible = (result for order, result in finished.items() if order > recovered and order >= success)
+    latest = max(visible, key=lambda result: result["seq"], default=None)
+    return stage[1] if stage else None, len(finished), latest and latest["payload"], ambiguous
+
+
+def _review_history(events: list[dict], task: str | None) -> tuple[int, list[dict]]:
+    reviews = [event for event in events if event["type"] == _REVIEW_REQUESTED]
+    rounds = sum(task is not None and event["payload"].get("task_id") == task for event in reviews)
+    ambiguous = [{"seq": event["seq"], "reason": "missing_task_id"}
+                 for event in reviews if "task_id" not in event["payload"]]
+    return rounds, ambiguous
 
 
 def _scope_matches(scope: Mapping[str, Any], drawing: dict | None, task: str | None) -> bool:
@@ -228,10 +262,16 @@ def _governance(events: list[dict], now: datetime, drawing: dict | None, task: s
     revoked_refs, revoked_seqs = {}, {}
     target = plan_model.qualified(drawing["id"], task) if drawing and task else None
     plan_revision = _plan_revision(events, pins)
+    last_reopen = next((event for event in reversed(events) if event["type"] == "drawing.reopened"
+                        and drawing and event["payload"]["drawing_id"] == drawing["id"]), None)
     relevant_waivers = []
     for event in events:
         kind, payload = event["type"], event["payload"]
         if kind == "operator.override" and _scope_matches(payload["scope"], drawing, task):
+            if "module" in payload["scope"]:
+                evidence = (last_reopen, event) if last_reopen else (event,)
+                if not drawing_checks._approved_reclaims(evidence, drawing["id"], drawing["rev"]):
+                    continue
             overrides[canonical_bytes(payload["scope"])] = payload
         elif kind == "grant.issued":
             grants[payload["grant_id"]] = event
@@ -291,35 +331,32 @@ def _debt_waivers(root: Path, now: datetime) -> list[dict]:
 
 
 def build_tier(
-    root: str | Path, tier: int, *, now: datetime, max_self_review_rounds: int | None = None,
-    self_review_round: int = 0, stage: str | None = None, resume_hints: Iterable[Mapping[str, Any]] = (),
+    root: str | Path, tier: int, *, now: datetime, stage: str | None = None,
+    resume_hints: Iterable[Mapping[str, Any]] = (),
 ) -> bytes | None:
-    """Build canonical UTF-8 bytes; None means L2 must be omitted entirely.
-
-    Pass the effective configuration limit and current round from the caller's
-    runtime. Resume hints are already-derived facts from the REQ-165 provider;
-    this projection does not decide when a deferred task is ready to resume.
-    """
+    """Build canonical UTF-8 bytes (None omits L2); consume REQ-165 hints as given."""
     if type(tier) is not int or tier not in TIERS:
         raise ViewInputError("E_FIELD_OUT_OF_RANGE", "tier must be 1 or 2")
     if not isinstance(now, datetime) or now.utcoffset() is None:
         raise ValueError("now must be a timezone-aware datetime")
-    if tier == 1 and (type(max_self_review_rounds) is not int or max_self_review_rounds < 1
-                      or type(self_review_round) is not int or not 0 <= self_review_round <= max_self_review_rounds):
-        raise ViewInputError("E_FIELD_OUT_OF_RANGE", "L1 needs a positive self-review limit and a current round within that limit")
     base = Path(root)
     events = [event for event in ledger_store.Ledger(base).verified_events()
               if event["actor"]["role"] in ledger_core.allowed_roles(event["type"])
               and (at := _moment(event["at"])) is not None and at <= now]
-    drawing, registration, activated, task_fact_drawings = _drawing(events)
+    drawing, registration, task_fact_drawings, valid_activations = _drawing(events)
     contract = _contract(base, drawing, registration) if drawing else {}
-    task, states, blocks, recovered = _task_snapshot(events, drawing, activated)
+    task, states, blocks, recovered = _task_snapshot(events, drawing, task_fact_drawings, valid_activations)
     task_contract = next((row for row in contract.get("tasks", ()) if row["task_id"] == task), {})
     target = (drawing["id"], task) if drawing and task else None
-    dispatch_stage, attempts, ended = _dispatches(events, target, activated, recovered.get(task, 0))
+    last_close = next((event["seq"] for event in reversed(events) if drawing
+                       and event["type"] == "drawing.closed" and event["payload"]["drawing_id"] == drawing["id"]), 0)
+    dispatch_stage, attempts, ended, ambiguous_dispatches = _dispatches(
+        events, target, max(recovered.get(task, 0), last_close),
+    )
+    review_rounds, ambiguous_reviews = _review_history(events, task)
     pins = {}
-    if registration.get("prd"):
-        pins["prd"] = registration["prd"]
+    if prd := registration.get("prd"):
+        pins["prd"] = prd
     if arch := contract.get("architecture", {}).get("arch"):
         pins["arch"] = arch
     milestone = registration.get("milestone", contract.get("milestone"))
@@ -336,6 +373,8 @@ def build_tier(
             )}
         active = {key: sorted(value, key=canonical_bytes) if isinstance(value, list) else value
                   for key, value in special.items() if value}
+        if ambiguity := ambiguous_dispatches + ambiguous_reviews:
+            active["ambiguous_history"] = sorted(ambiguity, key=lambda entry: entry["seq"])
         return canonical_bytes(active) if active else None
 
     block_codes = set(blocks.values())
@@ -344,11 +383,15 @@ def build_tier(
     current = None if task is None else {
         "id": task, "state": states[task], "goal": task_contract.get("title"), "attempt": attempts,
     }
+    limit = agents_config.resolve(base, include_legacy=False).max_self_review_rounds
+    self_review = {"limit": limit, "rounds": review_rounds if task is not None else None}
+    if task is not None and ambiguous_reviews:
+        self_review.update(rounds=None, ambiguous=len(ambiguous_reviews))
     projection = {
         "milestone": milestone, "stage": stage if stage is not None else dispatch_stage,
         "pins": pins, "active_drawing": drawing, "current_task": current,
         "forbidden": sorted(set(contract.get("forbidden", ()))), "blocked_codes": sorted(block_codes),
-        "max_self_review_rounds": max_self_review_rounds, "self_review_round": self_review_round,
+        "self_review": self_review,
     }
     if hints:
         projection["deferred"] = sorted(hints, key=canonical_bytes)

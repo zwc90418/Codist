@@ -172,13 +172,12 @@ SHAPES: dict[str, Shape] = {
     "review.requested": Shape(
         # ``reqdiscuss/codist/REVIEW.draft.md`` §7 的逐键契约。
         required=_requires(
-            review_id=str,
-            dispatch_id=str,
-            package=dict,
-            channels=list,
+            review_id=str, dispatch_id=str,
+            package=dict, channels=list,
             rubric=str,
             checklist=dict,
         ),
+        optional=_optional(task_id=str),
     ),
     "review.received": Shape(
         required=_requires(
@@ -222,9 +221,7 @@ SHAPES: dict[str, Shape] = {
             fingerprint=str,
         ),
         optional=_optional(
-            worker_type=str,
-            artifact_kind=str,
-            stage=str,
+            worker_type=str, artifact_kind=str, stage=str, task_id=str,
             worker_md=(dict, _NONE),
             config_digest=str,
         ),
@@ -248,7 +245,7 @@ SHAPES: dict[str, Shape] = {
             tier=(int, _NONE),
             blocked_code=(str, _NONE),
         ),
-        optional=_optional(review=str, receipt=str),
+        optional=_optional(review=str, receipt=str, task_id=str),
     ),
     # ---------------------------------------------------------------- 申请与报告
     "proposal.raised": Shape(
@@ -402,6 +399,9 @@ def violations(event_type: str, payload: Any) -> list[str]:
             problems.append(
                 f"{key} 必须是 {type_name(expected)}，实际是 {type(payload[key]).__name__}"
             )
+        elif (key == "task_id" and event_type in {"dispatch.requested", "dispatch.ended", "review.requested"}
+              and not payload[key].strip()):
+            problems.append("task_id 必须是非空字符串")
         elif event_type == "dispatch.requested" and key == "worker_md" and payload[key] is not None:
             worker_md = payload[key]
             if (set(worker_md) != {"sha256"} or type(worker_md["sha256"]) is not str

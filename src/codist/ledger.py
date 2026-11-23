@@ -42,10 +42,7 @@ def _view(args: argparse.Namespace) -> int:
         return 3
     tier = int(args.tier)
     try:
-        limit = (agents_config.resolve(args.root, include_legacy=False).max_self_review_rounds
-                 if tier == 1 else None)
-        view = ledger_view.build_tier(args.root, tier, now=clock.utc_now(), max_self_review_rounds=limit,
-                                      self_review_round=args.self_review_round)
+        view = ledger_view.build_tier(args.root, tier, now=clock.utc_now())
     except agents_config.ConfigError as exc:
         print(exc, file=sys.stderr)
         return 3
@@ -79,8 +76,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     view = subcommands.add_parser("view", help="只读投影：L1 当前态，L2 活跃提示")
     view.add_argument("--tier", metavar="{1,2}", required=True)
     view.add_argument("--root", default=".")
-    view.add_argument("--self-review-round", type=int, default=0,
-                      help="L1 调用方已知的当前自审轮次（默认 0：未注入轮次）")
     try:
         args = parser.parse_args(argv)
     except ValueError as exc:

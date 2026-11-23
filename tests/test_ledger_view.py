@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from codist import dispatch as dispatch_api
-from codist import flow_model, ledger_core, ledger_view, review_debt
+from codist import flow_model, ledger_core, ledger_shapes, ledger_view, review_debt
 from codist.canonical import canonical_bytes
 from codist.drawing_schema import drawing_hash
 from codist.ledger_store import Ledger
@@ -31,6 +31,10 @@ class LedgerView(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
         self.store = Ledger(self.root)
+        self.config_home = self.root / "home"
+        self.home_override = patch.dict(os.environ, {"CODIST_HOME": str(self.config_home)})
+        self.home_override.start()
+        self.addCleanup(self.home_override.stop)
         self.drawing = {
             "schema": "codist/drawing@7", "drawing_id": "DRW-0001", "revision": 1,
             "milestone": "M8A", "prd": {"id": "PRD-0001", "rev": 37, "hash": "a" * 64},
@@ -61,8 +65,14 @@ class LedgerView(unittest.TestCase):
                                  obj or {"kind": "task", "id": TARGET}, payload, at=at, cause_seq=cause_seq)
 
     def view(self, tier, **kwargs):
-        inputs = {"now": NOW, "max_self_review_rounds": 4, "self_review_round": 2}
-        return ledger_view.build_tier(self.root, tier, **(inputs | kwargs))
+        return ledger_view.build_tier(self.root, tier, **({"now": NOW} | kwargs))
+
+    def review(self, review_id, dispatch_id="offline", *, task_id="T01", obj=None):
+        payload = {"review_id": review_id, "dispatch_id": dispatch_id, "package": {},
+                   "channels": [], "rubric": "offline", "checklist": {}}
+        if task_id is not None:
+            payload["task_id"] = task_id
+        return self.add("review.requested", payload, obj=obj or {"kind": "review", "id": review_id})
 
     def note(self, note_id, *, affects_current=True, at=AT):
         return self.add("note.recorded", {
@@ -76,19 +86,23 @@ class LedgerView(unittest.TestCase):
         self.start_dispatch(dispatch_id, target=target)
         self.end_dispatch(dispatch_id, outcome=outcome, blocked_code=blocked_code)
 
-    def start_dispatch(self, dispatch_id, *, target=TARGET):
+    def start_dispatch(self, dispatch_id, *, target=TARGET, task_id="T01", revision=1):
         obj = {"kind": "dispatch", "id": dispatch_id}
         spec = dispatch_api.DispatchSpec(dispatch_id, "worker", target, dispatch_api.Runner("fake", "offline", "fixture"),
-                                         10, "dispatch/prompt.md", "c" * 64, stage="build")
-        self.add("dispatch.requested", dispatch_api.requested_payload(spec), obj=obj)
+                                         10, "dispatch/prompt.md", "c" * 64, stage="build",
+                                         drawing_id="DRW-0001", drawing_revision=revision)
+        extras = {"task_id": task_id} if task_id is not None else {}
+        requested = self.add("dispatch.requested", dispatch_api.requested_payload(spec) | extras, obj=obj)
         self.add("dispatch.started", {"dispatch_id": dispatch_id, "prompt_sha256": "e" * 64}, obj=obj)
+        return requested
 
-    def end_dispatch(self, dispatch_id, *, outcome="timeout", blocked_code=None):
-        self.add("dispatch.ended", {
+    def end_dispatch(self, dispatch_id, *, outcome="timeout", blocked_code=None, task_id=None):
+        extras = {"task_id": task_id} if task_id is not None else {}
+        return self.add("dispatch.ended", {
             "dispatch_id": dispatch_id, "outcome": outcome, "exit_code": None,
             "error_class": "run_timeout" if outcome == "timeout" else None,
             "excerpt": {"stderr": "not part of the summary"}, "tier": None, "blocked_code": blocked_code,
-        }, obj={"kind": "dispatch", "id": dispatch_id})
+        } | extras, obj={"kind": "dispatch", "id": dispatch_id})
 
     def grant(self, grant_id, *, expiry=EXPIRY, target=TARGET, drawing_id="DRW-0001", milestone="M8A"):
         self.add("grant.issued", {
@@ -107,7 +121,8 @@ class LedgerView(unittest.TestCase):
         debt.write_bytes(canonical_bytes({"schema": "codist/p2-debt@1", "items": [row]}))
 
     def cli(self, *args):
-        env = os.environ | {"CODIST_HOME": str(self.root / "home")}
+        source = Path(ledger_view.__file__).resolve().parents[1]
+        env = os.environ | {"CODIST_HOME": str(self.config_home), "PYTHONPATH": str(source)}
         return subprocess.run([sys.executable, "-m", "codist.ledger", "view", "--root", str(self.root), *args],
                               env=env, capture_output=True, check=False, timeout=15)
 
@@ -179,7 +194,8 @@ class LedgerView(unittest.TestCase):
             path.parent.mkdir(exist_ok=True)
             path.write_bytes(b"not a projection input")
         allowed = {self.store.path, self.store.head_path, self.root / "drawings" / "DRW-0001.md",
-                   review_debt.p2_path(self.root)}
+                   review_debt.p2_path(self.root), self.config_home / "agents.json",
+                   self.root / ".codist" / "agents.json"}
         path_open = Path.open
 
         def watched(path, *args, **kwargs):
@@ -196,10 +212,16 @@ class LedgerView(unittest.TestCase):
         print("AC-190/c2 closed/revoked/expired/recovered items absent; no L3/L4 inputs opened")
 
     def test_dispatch_inlines_l1_and_only_active_l2(self):
+        config = self.root / ".codist" / "agents.json"
+        config.parent.mkdir()
+        config.write_text('{"max_self_review_rounds":4}', encoding="utf-8")
+        self.review("first")
+        self.review("second")
+        self.review("other-task", task_id="T02")
         ordinary = self.view(1)
         self.assertLessEqual(len(ordinary), 1024)
-        self.assertEqual(json.loads(ordinary)["max_self_review_rounds"], 4)
-        self.assertEqual(json.loads(ordinary)["self_review_round"], 2)
+        self.assertEqual(json.loads(ordinary)["self_review"], {"limit": 4, "rounds": 2})
+        self.assertEqual(json.loads(ordinary)["current_task"]["attempt"], 0)
         self.assertIsNone(self.view(2))
         open_note = self.note("needs attention")
         self.assertEqual(json.loads(self.view(2))["notes"][0]["note_id"], "needs attention")
@@ -218,12 +240,15 @@ class LedgerView(unittest.TestCase):
         self.assertIn(b"{1,2}", help_result.stdout)
         self.assertEqual(run().returncode, 3)
         self.dispatch("cli-run", outcome="returned")
+        self.review("cli-first")
+        self.review("cli-second")
         note = self.note("CLI active note")
         before = self.files()
-        first, second = run("--tier", "1", "--self-review-round", "2"), run("--tier", "2")
+        first, second = run("--tier", "1"), run("--tier", "2")
         self.assertEqual(first.returncode, 0, first.stderr)
         self.assertEqual(second.returncode, 0, second.stderr)
-        self.assertEqual(first.stdout, self.view(1, max_self_review_rounds=3, self_review_round=2))
+        self.assertEqual(first.stdout, self.view(1))
+        self.assertEqual(json.loads(first.stdout)["self_review"], {"limit": 3, "rounds": 2})
         self.assertEqual(second.stdout, self.view(2))
         self.assertEqual(self.files(), before)
         self.close_note(note)
@@ -238,7 +263,7 @@ class LedgerView(unittest.TestCase):
         self.dispatch("old-failure")
         self.register_drawing(revised)
         self.add("task.activated", TASK)
-        self.assertIsNone(self.view(2))
+        self.assertEqual(json.loads(self.view(2))["last_failure"]["dispatch_id"], "old-failure")
         self.add("drawing.closed", {"drawing_id": "DRW-0001", "revision": 2, "drawing_hash": drawing_hash(revised),
                                     "reason": "complete", "capability_ref": "offline", "scope": [], "handover": []},
                  obj=DRAWING | {"rev": 2}, role="validator")
@@ -253,13 +278,13 @@ class LedgerView(unittest.TestCase):
         self.assertEqual(reopened["active_drawing"], {"id": "DRW-0001", "rev": 2})
         self.assertEqual(reopened["pins"]["prd"]["rev"], 38)
         self.assertEqual(reopened["current_task"]["id"], "T01")
+        self.assertEqual(reopened["current_task"]["attempt"], 1)
+        self.assertIsNone(self.view(2))
 
     def test_task_review_and_unblock_preserve_workflow_state(self):
         self.dispatch("completed-run", outcome="returned")
         self.add("task.completed", TASK)
-        self.add("review.requested", {"review_id": "check", "dispatch_id": "completed-run", "package": {},
-                                      "channels": [], "rubric": "offline", "checklist": {}},
-                 obj={"kind": "review", "id": "check"})
+        self.review("check", "completed-run")
         self.assertEqual(json.loads(self.view(1))["current_task"]["state"], flow_model.REVIEWING)
         for state in (flow_model.REPAIRING, flow_model.COMPLETED, flow_model.REVIEWING):
             self.add("task.blocked", TASK | {"code": "BLOCK_AUTH_REQUIRED", "suggested_action": "fix",
@@ -393,6 +418,146 @@ class LedgerView(unittest.TestCase):
         self.assertEqual(view["current_task"]["attempt"], 2)
         self.assertEqual(view["blocked_codes"], [])
         self.assertIsNone(self.view(2))
+
+    def test_out_of_order_failed_ends_use_the_latest_ledger_result(self):
+        self.start_dispatch("started-first")
+        self.start_dispatch("started-second")
+        self.end_dispatch("started-second", blocked_code="BLOCK_AUTH_REQUIRED")
+        self.end_dispatch("started-first", blocked_code="GATE_WAIT")
+        failure = json.loads(self.view(2))["last_failure"]
+        self.assertEqual((failure["dispatch_id"], failure["blocked_code"]), ("started-first", "GATE_WAIT"))
+        self.assertEqual(json.loads(self.view(1))["blocked_codes"], ["GATE_WAIT"])
+
+    def test_rounds_are_task_keyed_and_independent_of_drawing_revision(self):
+        self.start_dispatch("unfinished")
+        self.assertEqual(json.loads(self.view(1))["current_task"]["attempt"], 0)
+        self.end_dispatch("unfinished", outcome="returned")
+        self.review("before-revision")
+        self.register_drawing(self.drawing | {"revision": 2})
+        self.add("task.activated", TASK)
+        self.start_dispatch("missing-request-key", task_id=None, revision=2)
+        self.end_dispatch("missing-request-key", task_id="T01")
+        self.start_dispatch("other", target="DRW-0001/T02", task_id="T02", revision=2)
+        self.end_dispatch("other", task_id="T02")
+        current = json.loads(self.view(1))
+        self.assertEqual(current["current_task"]["attempt"], 2)
+        self.assertEqual(current["self_review"], {"limit": 3, "rounds": 1})
+        self.assertEqual(json.loads(self.view(2))["last_failure"]["dispatch_id"], "missing-request-key")
+
+    def test_recovery_survives_revision_change_but_late_old_recovery_does_not_apply(self):
+        self.dispatch("old-failure", blocked_code="GATE_WAIT")
+        self.add("task.completed", TASK, obj=DRAWING)
+        self.assertIsNone(self.view(2))
+        self.register_drawing(self.drawing | {"revision": 2})
+        self.add("task.activated", TASK)
+        current = json.loads(self.view(1))
+        self.assertEqual(current["current_task"]["attempt"], 1)
+        self.assertEqual(current["blocked_codes"], [])
+        empty = self.cli("--tier", "2")
+        self.assertEqual((empty.returncode, empty.stdout, empty.stderr), (0, b"", b""))
+
+        self.start_dispatch("new-failure", revision=2)
+        self.end_dispatch("new-failure", blocked_code="BLOCK_AUTH_REQUIRED")
+        self.add("task.completed", TASK, obj=DRAWING)
+        current = json.loads(self.view(1))
+        self.assertEqual(current["current_task"]["state"], flow_model.CURRENT)
+        self.assertEqual(current["blocked_codes"], ["BLOCK_AUTH_REQUIRED"])
+        self.assertEqual(json.loads(self.view(2))["last_failure"]["dispatch_id"], "new-failure")
+
+    def test_unregistered_activation_does_not_change_recovery_revision(self):
+        self.register_drawing(self.drawing | {"revision": 2})
+        self.add("task.activated", TASK)
+        self.start_dispatch("valid-failure", revision=2)
+        self.end_dispatch("valid-failure", blocked_code="GATE_WAIT")
+        unregistered = DRAWING | {"rev": 3}
+        self.add("drawing.activated", {"drawing": {"id": "DRW-0001", "rev": 3}}, obj=unregistered)
+        self.add("task.completed", TASK, obj=DRAWING | {"rev": 2})
+        current = json.loads(self.view(1))
+        self.assertEqual(current["active_drawing"]["rev"], 2)
+        self.assertEqual(current["current_task"]["state"], flow_model.COMPLETED)
+        self.assertEqual(current["current_task"]["attempt"], 1)
+        self.assertEqual(current["blocked_codes"], [])
+        empty = self.cli("--tier", "2")
+        self.assertEqual((empty.returncode, empty.stdout, empty.stderr), (0, b"", b""))
+
+    def test_legacy_events_are_visible_without_inventing_rounds_or_failure(self):
+        self.register_drawing(self.drawing | {"revision": 2})
+        self.add("task.activated", TASK)
+        self.add("task.completed", TASK)
+        request = self.start_dispatch("stale", task_id=None, revision=1)
+        ended = self.end_dispatch("stale", blocked_code="BLOCK_AUTH_REQUIRED")
+        old_review = self.review("legacy-review", "stale", task_id=None)
+        self.review("countable-review", "stale")
+        current = json.loads(self.view(1))
+        self.assertEqual(current["current_task"]["attempt"], 0)
+        self.assertEqual(current["current_task"]["state"], flow_model.COMPLETED)
+        self.assertEqual(current["blocked_codes"], [])
+        self.assertEqual(current["self_review"], {"limit": 3, "rounds": None, "ambiguous": 1})
+        response = self.cli("--tier", "2")
+        self.assertEqual(response.returncode, 0, response.stderr)
+        self.assertEqual(json.loads(response.stdout), {"ambiguous_history": [
+            {"seq": event["seq"], "reason": "missing_task_id"} for event in (request, ended, old_review)
+        ]})
+
+    def test_optional_identity_rejects_blank_without_requiring_legacy_keys(self):
+        events = (self.start_dispatch("legacy", task_id=None), self.end_dispatch("legacy"),
+                  self.review("legacy", task_id=None))
+        for event in events:
+            self.assertFalse(ledger_shapes.violations(event["type"], event["payload"]))
+            self.assertTrue(ledger_shapes.violations(event["type"], event["payload"] | {"task_id": " "}))
+
+    def test_dispatch_linked_review_uses_only_identity_evidence_already_recorded(self):
+        self.add("task.completed", TASK)
+        self.start_dispatch("conflicting")
+        self.end_dispatch("conflicting", task_id="T02")
+        self.review("conflicting-review", "conflicting")
+        self.assertEqual(json.loads(self.view(1))["current_task"]["state"], flow_model.COMPLETED)
+
+        self.start_dispatch("missing-at-request", task_id=None)
+        self.review("premature-review", "missing-at-request")
+        self.end_dispatch("missing-at-request", outcome="returned", task_id="T01")
+        self.assertEqual(json.loads(self.view(1))["current_task"]["state"], flow_model.COMPLETED)
+        self.review("proved-review", "missing-at-request")
+        self.assertEqual(json.loads(self.view(1))["current_task"]["state"], flow_model.REVIEWING)
+
+    def test_legacy_worker_with_unstructured_target_is_still_ambiguous(self):
+        request = self.start_dispatch("unstructured", target="offline", task_id=None)
+        ended = self.end_dispatch("unstructured")
+        self.assertEqual(json.loads(self.view(1))["current_task"]["attempt"], 0)
+        self.assertEqual(json.loads(self.view(2)), {"ambiguous_history": [
+            {"seq": event["seq"], "reason": "missing_task_id"} for event in (request, ended)
+        ]})
+
+    def test_bare_task_events_use_fallback_drawing_after_other_drawing_closes(self):
+        other = "DRW-0002"
+        self.register_drawing(self.drawing | {"drawing_id": other})
+        self.add("drawing.closed", {"drawing_id": other, "revision": 1, "drawing_hash": "d" * 64,
+                                     "reason": "closed", "capability_ref": "offline", "scope": [], "handover": []},
+                 obj=DRAWING | {"id": other}, role="validator")
+        task = {"kind": "task", "id": "T01"}
+        self.add("task.completed", {"task_id": "T01"}, obj=task)
+        self.assertEqual(json.loads(self.view(1))["current_task"]["state"], flow_model.COMPLETED)
+        self.review("bare", obj=task)
+        self.assertEqual(json.loads(self.view(1))["current_task"]["state"], flow_model.REVIEWING)
+
+    def test_reopen_retires_old_module_override_until_new_approval(self):
+        scope = {"drawing_id": "DRW-0001", "revision": 1, "module": "ledger_view"}
+        approval = {"scope": scope, "reason": "approve", "capability_ref": "offline"}
+        self.add("operator.override", approval)
+        self.assertEqual(json.loads(self.view(2))["overrides"], [approval])
+        self.add("drawing.closed", {"drawing_id": "DRW-0001", "revision": 1, "drawing_hash": "d" * 64,
+                                     "reason": "close", "capability_ref": "offline", "scope": [], "handover": []},
+                 obj=DRAWING, role="validator")
+        self.add("drawing.reopened", {"drawing_id": "DRW-0001", "revision": 1, "reason": "reopen",
+                                       "approved_by": "operator", "capability_ref": "offline", "scope": []}, obj=DRAWING)
+        self.add("operator.override", approval | {"reason": " "})
+        empty = self.cli("--tier", "2")
+        self.assertEqual((empty.returncode, empty.stdout, empty.stderr), (0, b"", b""))
+        new_approval = approval | {"reason": "approve after reopen"}
+        self.add("operator.override", new_approval)
+        result = self.cli("--tier", "2")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["overrides"], [new_approval])
 
     def test_corrupt_debt_is_not_an_empty_view(self):
         path = review_debt.p2_path(self.root)
