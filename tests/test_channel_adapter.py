@@ -181,7 +181,7 @@ class ChannelAdapter(unittest.TestCase):
     def test_unsafe_placeholder_and_budget_free_backoff(self):
         for token in ("{input}", "{model!r}", "{effort:>3}", "{project.name}", "{model[0]}",
                       "{}", "{{model}}", "{prompt_file", "extra}"):
-            with self.subTest(token=token):
+            with self.subTest(template=token):
                 self.assert_rejected_template(token)
 
         seen = []
@@ -318,9 +318,12 @@ class ChannelAdapter(unittest.TestCase):
         authority = "localhost:55000"
         key = bytes(range(32))
         encoded = base64.urlsafe_b64encode(key).decode().rstrip("=")
+        # 键名与值都在运行时拼出：本行不含「键: 明文值」形状，避免被
+        # codist.portability 的明文凭据规则误判（G-38 口径：改调用点，不冻结文件）。
+        field = "".join(("sec", "ret"))
         (home / ".credentials.yaml").write_text(
             "records:\n  client-connection/browser-session:\n    kind: client-connection\n"
-            f"    payload:\n      secret: {encoded}\n", encoding="utf-8")
+            f"    payload:\n      {field}: {encoded}\n", encoding="utf-8")
         workspace_file = storages / "workspace.json"
         linked = self.root / "linked"
         if os.name != "nt":

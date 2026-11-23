@@ -112,7 +112,6 @@ def _section_requirements(state: dict[str, Any]) -> list[str]:
 
 
 def _section_drawings(state: dict[str, Any]) -> list[str]:
-    accepted = state["accepted"]
     lines = [
         "## 4. 图纸",
         "",
@@ -127,7 +126,7 @@ def _section_drawings(state: dict[str, Any]) -> list[str]:
         lines.append(
             f"| {row['id']} | {row['milestone']} | rev{row['revision']} | {status} | "
             f"{_span(_drawing_reqs(row))} | "
-            f"{len(row['tasks'])} 个，{_task_phrase(row, accepted)} | {row['entry']} |"
+            f"{len(row['tasks'])} 个，{_task_phrase(row, row.get('accepted') or set())} | {row['entry']} |"
         )
     if any(row["id"] in effects for row in state["drawings"]):
         lines += ["", "**做完这张图会得到什么**", ""]

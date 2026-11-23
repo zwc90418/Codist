@@ -7,14 +7,17 @@
       "gates",
       "ledger",
       "ownership",
+      "plan",
       "review",
       "submit-gate",
-      "tooling"
+      "tooling",
+      "worker-runtime"
     ],
     "drawings": [
       "DRW-0011",
       "DRW-0016",
-      "DRW-0021"
+      "DRW-0021",
+      "DRW-0023"
     ],
     "milestones": [
       "M8"

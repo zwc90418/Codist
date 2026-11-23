@@ -26,8 +26,12 @@ class TaskStateTest(unittest.TestCase):
         self.assertEqual(task_state(events, "DRW-0004", "T01"), "accepted")
         self.assertEqual(task_state(events, "DRW-0007", "T01"), "active")
 
-    def test_skipped_and_unknown(self) -> None:
-        self.assertEqual(task_state([event("task.skipped", "T02")], "DRW-0004", "T02"), "skipped")
+    def test_skipped_requires_attribution(self) -> None:
+        # T06 判决（「不猜无归属旧记录」）：无归属的旧 task.skipped 不归给任何图纸，
+        # 只有带 drawing_id 的暂缓才算 skipped；三条断言分别锁住这三种情形。
+        self.assertEqual(task_state([event("task.skipped", "T02")], "DRW-0004", "T02"), "pending")
+        self.assertEqual(task_state([event("task.skipped", "T02", "DRW-0004")], "DRW-0004", "T02"), "skipped")
+        self.assertEqual(task_state([event("task.skipped", "T02", "DRW-0007")], "DRW-0004", "T02"), "pending")
         self.assertEqual(task_state([], "DRW-0004", "T09"), "pending")
 
 

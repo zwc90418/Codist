@@ -1,7 +1,14 @@
 # T07：worker 标准入口（REQ-160 / AC-186、REQ-161 / AC-187）
 
-你是施工 worker。按 `drawings/DRW-0023.md`（**rev8**）的 **T07** 施工，交付 `AC-186` 与 `AC-187` 全部 case 通过。
+你是施工 worker。按 `drawings/DRW-0023.md`（**rev9**，`drawing_hash=29a1f7da…`）的 **T07** 施工，
+交付 `AC-186` 与 `AC-187` 全部 case 通过。
 这是 M8a 的收口任务：前面六个模块由你**编排进一次真实派发**。
+
+## 派工前置（督导已落账，可直接开工）
+
+- `DRW-0023` rev9 已激活（`drawing.activated`）；T01–T06 已受理（`task.accepted`），`current_task = DRW-0023/T07`。
+- 自查命令：`py -m codist.next --json` 应给出「派工 DRW-0023/T07」；`py -m codist.ledger view --tier 1` 的
+  `current_task.id` 应为 `T07`、`state` 为 `current`。
 
 ## 硬规矩
 
@@ -56,19 +63,18 @@ P0/P1/P2 修完再复审，`pass` 后才写回执。
 ## 督导裁定（图升 **rev9**，hash 29a1f7da…）
 
 1. **授权改 src/codist/next.py 与 src/codist/next_model.py**（已补登进 T07 的 modified）。
-   codist.next 必须结构化给出**三轴**：worker_type / rtifact_kind / stage，外加目标任务标识；
-   stage **一律由工具给**（ADR-017），worker 只校验不自报。形状照 codist/next@1 的既有 JSON 输出扩字段，不许重写语义。
-2. **拒绝码口径已统一**（rev9 已改 W-08 的 
-egative_case）：wiring 负例验的是**非法 stage 输入** → E_FIELD_OUT_OF_RANGE
-   且不写 dispatch.started；**路由不符**的业务码 BLOCK_ROUTE_MISMATCH 由你在 codes.py 登记（带可执行 fix），
-   由 AC-186 的断言验证。两个码不混用：一个管输入形状，一个管路由合同。
+   `codist.next` 必须结构化给出**三轴**：`worker_type` / `artifact_kind` / `stage`，外加目标任务标识；
+   stage **一律由工具给**（ADR-017），worker 只校验不自报。形状照 `codist/next@1` 的既有 JSON 输出扩字段，不许重写语义。
+2. **拒绝码口径已统一**（rev9 已改 W-08 的 `negative_case`）：wiring 负例验的是**非法 stage 输入** →
+   `E_FIELD_OUT_OF_RANGE` 且不写 `dispatch.started`；**路由不符**的业务码 `BLOCK_ROUTE_MISMATCH` 由你在
+   `codes.py` 登记（带可执行 fix），由 AC-186 的断言验证。两个码不混用：一个管输入形状，一个管路由合同。
 3. 越出 rev9 的九个文件即越权。修完把自评审跑到 pass 再写回执。
 
 ## 第三份裁定（先读 dispatch/DRW-0023/T07/ruling-3.md）
 
-1. **不改 scripts/dispatch_session.py**。桥接只确认入队是既有事实。
-2. 真实通道拿不到终态时：终态记 **channel_deferred** + reason 	erminal_state_unverifiable、信封照常落 inbox、
-   **不做禁止写集收尾核查、不声称通过、不写 dispatch.ended 成功分支**。
+1. **不改 `scripts/dispatch_session.py`**。桥接只确认入队是既有事实。
+2. 真实通道拿不到终态时：终态记 **`channel_deferred`** + reason `terminal_state_unverifiable`、信封照常落 inbox、
+   **不做禁止写集收尾核查、不声称通过、不写 `dispatch.ended` 成功分支**。
 3. **AC-187 用 fake 通道验收**（有确定终态，能真核查三类变化）；真实通道只验「不谎报成功」。
-4. 授权改 src/codist/channel_adapter.py 与 	ests/test_channel_adapter.py，**仅**用于把
-   	erminal_state_unverifiable 作为一等终态暴露，不新增桥接能力。越出即越权。
+4. 授权改 `src/codist/channel_adapter.py` 与 `tests/test_channel_adapter.py`，**仅**用于把
+   `terminal_state_unverifiable` 作为一等终态暴露，不新增桥接能力。越出即越权。

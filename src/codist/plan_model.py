@@ -266,12 +266,13 @@ def registered_drawings(events: list[dict[str, Any]]) -> dict[str, dict[str, Any
     return latest
 
 
-def task_ids(events: list[dict[str, Any]], event_type: str) -> set[str]:
+def task_ids(events: list[dict[str, Any]], event_type: str, drawing_id: str | None = None) -> set[str]:
     found = set()
     for event in events:
-        if event.get("type") != event_type:
-            continue
         payload = event.get("payload") or {}
+        if event.get("type") != event_type or (drawing_id is not None and payload.get("drawing_id")
+                                               not in (None, drawing_id)):
+            continue
         task_id = payload.get("task_id")
         if not isinstance(task_id, str):
             task_id = (event.get("object") or {}).get("id")
@@ -315,7 +316,7 @@ def current_task(drawing: dict[str, Any] | None, accepted: set[str]) -> str | No
 
 
 def drawing_table(
-    drawings: list[dict[str, Any]], registered: dict[str, dict[str, Any]]
+    drawings: list[dict[str, Any]], registered: dict[str, dict[str, Any]], events: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
     rows = []
     for drawing in drawings:
@@ -331,6 +332,7 @@ def drawing_table(
                 "seq": entry.get("seq"),
                 "entry": drawing.get("entry"),
                 "tasks": drawing.get("tasks") or [],
+                "accepted": task_ids(events, "task.accepted", drawing_id),
             }
         )
     return rows
@@ -509,14 +511,12 @@ def fold(
 ) -> dict[str, Any]:
     editorial, gaps = editorial_inputs
     prd_ok = (prd.get("prd_id"), prd.get("revision")) in registered_prd(events)
-    tables = drawing_table(drawings, registered_drawings(events))
-    accepted = task_ids(events, "task.accepted")
+    tables = drawing_table(drawings, registered_drawings(events), events)
     activated = task_ids(events, "task.activated")
-    incomplete = (
-        row for row in tables if row["registered"]
-        and any(task.get("task_id") not in accepted for task in row["tasks"])
-    )
+    incomplete = (row for row in tables if row["registered"]
+                  and any(task.get("task_id") not in row["accepted"] for task in row["tasks"]))
     active = next(incomplete, None)
+    accepted = active["accepted"] if active else set()
     current = current_task(active, accepted)
     ac_owner, req_owner = owners(drawings)
     active_tasks = {task.get("task_id") for task in (active["tasks"] if active else [])}
