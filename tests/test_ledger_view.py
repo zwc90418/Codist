@@ -1,0 +1,406 @@
+"""AC-190: canonical L1/L2 bytes from a real temporary ledger."""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from datetime import datetime
+from pathlib import Path
+from unittest.mock import patch
+
+from codist import dispatch as dispatch_api
+from codist import flow_model, ledger_core, ledger_view, review_debt
+from codist.canonical import canonical_bytes
+from codist.drawing_schema import drawing_hash
+from codist.ledger_store import Ledger
+
+
+AT = "2026-01-01T00:00:00Z"
+NOW = datetime.fromisoformat("2026-01-02T00:00:00Z")
+EXPIRY = "2026-01-03T00:00:00Z"
+DRAWING = {"kind": "drawing", "id": "DRW-0001", "rev": 1}
+TASK = {"task_id": "T01", "drawing_id": "DRW-0001"}
+TARGET = "DRW-0001/T01"
+
+
+class LedgerView(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.store = Ledger(self.root)
+        self.drawing = {
+            "schema": "codist/drawing@7", "drawing_id": "DRW-0001", "revision": 1,
+            "milestone": "M8A", "prd": {"id": "PRD-0001", "rev": 37, "hash": "a" * 64},
+            "architecture": {"arch": {"arch_id": "ARCH-0001", "revision": 25, "hash": "b" * 64}},
+            "tasks": [{"task_id": "T01", "title": "实现账本只读投影", "traces": {"ac_refs": ["AC-190"]}}],
+            "forbidden": ["ledger/**", "**/REGISTRY.json"],
+        }
+        self.register_drawing(self.drawing)
+        self.add("task.activated", TASK)
+
+    def register_drawing(self, drawing):
+        drawing_id = drawing["drawing_id"]
+        path = self.root / "drawings" / f"{drawing_id}.md"
+        path.parent.mkdir(exist_ok=True)
+        fence = chr(96) * 3
+        path.write_text(f"{fence}codist-drawing\n{json.dumps(drawing)}\n{fence}\n", encoding="utf-8")
+        revision = drawing["revision"]
+        obj = {"kind": "drawing", "id": drawing_id, "rev": revision}
+        self.add("drawing.validated", {
+            "drawing_id": drawing_id, "revision": revision, "prd": drawing["prd"],
+            "drawing_hash": drawing_hash(drawing), "json_hash": "c" * 64,
+            "task_ids": ["T01"], "milestone": "M8A",
+        }, obj=obj, role="validator")
+        self.add("drawing.activated", {"drawing": {"id": drawing_id, "rev": revision}}, obj=obj)
+
+    def add(self, event_type, payload, *, obj=None, role="supervisor", at=AT, cause_seq=None):
+        return self.store.append(event_type, {"role": role, "id": "offline"},
+                                 obj or {"kind": "task", "id": TARGET}, payload, at=at, cause_seq=cause_seq)
+
+    def view(self, tier, **kwargs):
+        inputs = {"now": NOW, "max_self_review_rounds": 4, "self_review_round": 2}
+        return ledger_view.build_tier(self.root, tier, **(inputs | kwargs))
+
+    def note(self, note_id, *, affects_current=True, at=AT):
+        return self.add("note.recorded", {
+            "note_id": note_id, "kind": "risk", "affects_current": affects_current, "text": note_id,
+        }, obj={"kind": "note", "id": note_id}, role="worker", at=at)
+
+    def close_note(self, note):
+        self.add("note.closed", {"note_seq": note["seq"], "disposition": "resolved", "reason": "done"})
+
+    def dispatch(self, dispatch_id, *, outcome="timeout", target=TARGET, blocked_code=None):
+        self.start_dispatch(dispatch_id, target=target)
+        self.end_dispatch(dispatch_id, outcome=outcome, blocked_code=blocked_code)
+
+    def start_dispatch(self, dispatch_id, *, target=TARGET):
+        obj = {"kind": "dispatch", "id": dispatch_id}
+        spec = dispatch_api.DispatchSpec(dispatch_id, "worker", target, dispatch_api.Runner("fake", "offline", "fixture"),
+                                         10, "dispatch/prompt.md", "c" * 64, stage="build")
+        self.add("dispatch.requested", dispatch_api.requested_payload(spec), obj=obj)
+        self.add("dispatch.started", {"dispatch_id": dispatch_id, "prompt_sha256": "e" * 64}, obj=obj)
+
+    def end_dispatch(self, dispatch_id, *, outcome="timeout", blocked_code=None):
+        self.add("dispatch.ended", {
+            "dispatch_id": dispatch_id, "outcome": outcome, "exit_code": None,
+            "error_class": "run_timeout" if outcome == "timeout" else None,
+            "excerpt": {"stderr": "not part of the summary"}, "tier": None, "blocked_code": blocked_code,
+        }, obj={"kind": "dispatch", "id": dispatch_id})
+
+    def grant(self, grant_id, *, expiry=EXPIRY, target=TARGET, drawing_id="DRW-0001", milestone="M8A"):
+        self.add("grant.issued", {
+            "grant_id": grant_id, "task": target, "owner": "operator",
+            "scope": {"drawings": [drawing_id], "milestones": [milestone]},
+            "expires_at": expiry, "capability_ref": "offline", "reason": "fixture",
+        }, obj={"kind": "grant", "id": grant_id})
+
+    def write_debt(self, status):
+        debt = review_debt.p2_path(self.root)
+        debt.parent.mkdir(exist_ok=True)
+        row = {"id": "debt-waiver", "severity": "p2", "status": status, "artifact": "drawings/DRW-0001.md",
+               "owner": "offline", "due": "2026-01-03", "summary": "fixture"}
+        if status == "waived":
+            row["waiver"] = {"authorization": "operator@offline:fixture", "expires_at": EXPIRY}
+        debt.write_bytes(canonical_bytes({"schema": "codist/p2-debt@1", "items": [row]}))
+
+    def cli(self, *args):
+        env = os.environ | {"CODIST_HOME": str(self.root / "home")}
+        return subprocess.run([sys.executable, "-m", "codist.ledger", "view", "--root", str(self.root), *args],
+                              env=env, capture_output=True, check=False, timeout=15)
+
+    def review_fact(self, identity, *, grant=False, expiry=EXPIRY):
+        method = self.store.record_grant if grant else self.store.record_waiver
+        event, created = method({"object": identity, "reason": "temporary", "expires_at": expiry,
+                                 "authorization": "operator@offline:fixture"},
+                                actor={"role": "supervisor", "id": "offline"}, at=AT)
+        self.assertTrue(created)
+        return event
+
+    def files(self):
+        return {path.relative_to(self.root): path.read_bytes() for path in self.root.rglob("*") if path.is_file()}
+
+    def test_rebuilds_l1_l2_byte_for_byte(self):
+        self.dispatch("round-1")
+        self.dispatch("round-2", target="drw-0001/T01")
+        self.add("task.blocked", TASK | {"code": "GATE_WAIT", "suggested_action": "fix", "default_if_ignored": "wait"})
+        self.add("operator.override", {"scope": {"drawing_id": "DRW-0001", "revision": 1},
+                                       "reason": "approved", "capability_ref": "offline"})
+        self.grant("live-grant")
+        self.grant("unrelated-grant", target="DRW-0002/T01")
+        self.note("wake")
+        self.note("audit only", affects_current=False)
+        self.write_debt("waived")
+        hint = {"task": "DRW-0001/T02", "resume_after": "T01"}
+        original = self.files()
+        first, second = (self.view(tier, resume_hints=[hint]) for tier in (1, 2))
+        self.assertEqual(self.files(), original)
+        l1, l2 = json.loads(first), json.loads(second)
+        self.assertLessEqual(len(first), 1024)
+        self.assertEqual(l1["milestone"], "M8A")
+        self.assertEqual(l1["stage"], "build")
+        self.assertEqual(l1["active_drawing"], {"id": "DRW-0001", "rev": 1})
+        self.assertEqual(l1["pins"], {"prd": self.drawing["prd"], "arch": self.drawing["architecture"]["arch"]})
+        self.assertEqual(l1["current_task"], {"id": "T01", "goal": "实现账本只读投影", "state": "blocked", "attempt": 2})
+        self.assertEqual(l1["blocked_codes"], ["GATE_WAIT"])
+        self.assertEqual(l1["forbidden"], ["**/REGISTRY.json", "ledger/**"])
+        self.assertEqual(set(l2), {"overrides", "grants", "waivers", "deferred", "notes", "last_failure"})
+        self.assertEqual(l2["overrides"][0]["reason"], "approved")
+        self.assertEqual([item["grant_id"] for item in l2["grants"]], ["live-grant"])
+        self.assertEqual([item["id"] for item in l2["waivers"]], ["debt-waiver"])
+        self.assertEqual(l2["deferred"], [hint])
+        self.assertEqual([item["note_id"] for item in l2["notes"]], ["wake"])
+        self.assertEqual(l2["last_failure"]["dispatch_id"], "round-2")
+        self.assertNotIn(b"not part of the summary", second)
+        self.store.head_path.unlink()
+        cacheless = self.files()
+        for tier, expected in ((1, first), (2, second)):
+            self.assertEqual(self.view(tier, resume_hints=[hint]), expected)
+        self.assertEqual(self.files(), cacheless)
+        print(f"AC-190/c1 canonical L1={len(first)} bytes, L2={len(second)} bytes; no writes, cacheless replay identical")
+
+    def test_excludes_closed_items_and_higher_tiers(self):
+        self.close_note(self.note("closed"))
+        self.note("silent", affects_current=False)
+        self.note("future", at="2026-01-03T00:00:00Z")
+        self.grant("revoked")
+        self.add("grant.revoked", {"grant_id": "revoked", "reason": "done", "capability_ref": "offline"})
+        self.grant("expired", expiry=NOW.isoformat())
+        self.dispatch("failed")
+        self.dispatch("fixed", outcome="returned")
+        self.write_debt("closed")
+        identity = {"kind": "drawing", "id": "DRW-0001", "revision": 1}
+        self.review_fact(identity, expiry=NOW.isoformat())
+        for relative in ("ledger/tier-3.json", "ledger/tier-4.json", "drawings/RUN-DEBT.json",
+                         "arch/layers-allowlist.json", "reviews/REVIEW-DEBT.json"):
+            path = self.root / relative
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(b"not a projection input")
+        allowed = {self.store.path, self.store.head_path, self.root / "drawings" / "DRW-0001.md",
+                   review_debt.p2_path(self.root)}
+        path_open = Path.open
+
+        def watched(path, *args, **kwargs):
+            self.assertIn(path, allowed, f"unexpected input: {path.name}")
+            return path_open(path, *args, **kwargs)
+
+        with patch.object(Path, "open", watched):
+            self.assertIsNotNone(self.view(1))
+            self.assertIsNone(self.view(2))
+            for tier in (3, 4):
+                with self.assertRaises(ledger_view.ViewInputError) as rejected:
+                    self.view(tier)
+                self.assertEqual(rejected.exception.code, "E_FIELD_OUT_OF_RANGE")
+        print("AC-190/c2 closed/revoked/expired/recovered items absent; no L3/L4 inputs opened")
+
+    def test_dispatch_inlines_l1_and_only_active_l2(self):
+        ordinary = self.view(1)
+        self.assertLessEqual(len(ordinary), 1024)
+        self.assertEqual(json.loads(ordinary)["max_self_review_rounds"], 4)
+        self.assertEqual(json.loads(ordinary)["self_review_round"], 2)
+        self.assertIsNone(self.view(2))
+        open_note = self.note("needs attention")
+        self.assertEqual(json.loads(self.view(2))["notes"][0]["note_id"], "needs attention")
+        self.close_note(open_note)
+        self.assertIsNone(self.view(2))
+        denied = self.cli("--tier", "3")
+        self.assertEqual((denied.returncode, denied.stdout), (3, b""))
+        self.assertTrue(denied.stderr.startswith(b"E_FIELD_OUT_OF_RANGE:"), denied.stderr)
+        print(f"AC-190/c3 provider L1={len(ordinary)} bytes; self-review 2/4; L2 None -> present -> None")
+        print("W-06 invalid tier exit=3 E_FIELD_OUT_OF_RANGE; stdout=0 bytes")
+
+    def test_cli_emits_real_tiers_and_no_empty_l2_placeholder(self):
+        run = self.cli
+        help_result = run("--tier", "1", "--help")
+        self.assertEqual(help_result.returncode, 0, help_result.stderr)
+        self.assertIn(b"{1,2}", help_result.stdout)
+        self.assertEqual(run().returncode, 3)
+        self.dispatch("cli-run", outcome="returned")
+        note = self.note("CLI active note")
+        before = self.files()
+        first, second = run("--tier", "1", "--self-review-round", "2"), run("--tier", "2")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertEqual(first.stdout, self.view(1, max_self_review_rounds=3, self_review_round=2))
+        self.assertEqual(second.stdout, self.view(2))
+        self.assertEqual(self.files(), before)
+        self.close_note(note)
+        empty = run("--tier", "2")
+        self.assertEqual((empty.returncode, empty.stdout, empty.stderr), (0, b"", b""))
+        print(f"CLI_PROOF tier=1 exit=0 bytes={len(first.stdout)} {first.stdout.decode('utf-8')}")
+        print(f"CLI_PROOF tier=2 exit=0 bytes={len(second.stdout)} {second.stdout.decode('utf-8')}")
+        print("CLI_PROOF empty tier=2 exit=0 bytes=0; help exit=0; missing tier exit=3")
+
+    def test_close_and_reopen_latest_activation_without_revision_fallback(self):
+        revised = self.drawing | {"revision": 2, "prd": self.drawing["prd"] | {"rev": 38}}
+        self.dispatch("old-failure")
+        self.register_drawing(revised)
+        self.add("task.activated", TASK)
+        self.assertIsNone(self.view(2))
+        self.add("drawing.closed", {"drawing_id": "DRW-0001", "revision": 2, "drawing_hash": drawing_hash(revised),
+                                    "reason": "complete", "capability_ref": "offline", "scope": [], "handover": []},
+                 obj=DRAWING | {"rev": 2}, role="validator")
+        closed = json.loads(self.view(1))
+        self.assertIsNone(closed["active_drawing"])
+        self.assertIsNone(closed["current_task"])
+        self.assertIsNone(self.view(2))
+        self.add("drawing.reopened", {"drawing_id": "DRW-0001", "revision": 2, "reason": "new review",
+                                      "approved_by": "operator", "capability_ref": "offline", "scope": []},
+                 obj=DRAWING | {"rev": 2})
+        reopened = json.loads(self.view(1))
+        self.assertEqual(reopened["active_drawing"], {"id": "DRW-0001", "rev": 2})
+        self.assertEqual(reopened["pins"]["prd"]["rev"], 38)
+        self.assertEqual(reopened["current_task"]["id"], "T01")
+
+    def test_task_review_and_unblock_preserve_workflow_state(self):
+        self.dispatch("completed-run", outcome="returned")
+        self.add("task.completed", TASK)
+        self.add("review.requested", {"review_id": "check", "dispatch_id": "completed-run", "package": {},
+                                      "channels": [], "rubric": "offline", "checklist": {}},
+                 obj={"kind": "review", "id": "check"})
+        self.assertEqual(json.loads(self.view(1))["current_task"]["state"], flow_model.REVIEWING)
+        for state in (flow_model.REPAIRING, flow_model.COMPLETED, flow_model.REVIEWING):
+            self.add("task.blocked", TASK | {"code": "BLOCK_AUTH_REQUIRED", "suggested_action": "fix",
+                                            "default_if_ignored": "wait"})
+            self.add("task.unblocked", TASK | {"to": state})
+            self.assertEqual(json.loads(self.view(1))["current_task"]["state"], state)
+
+    def test_late_events_for_old_revision_cannot_change_current_task(self):
+        self.register_drawing(self.drawing | {"revision": 2})
+        current = {"kind": "task", "id": TARGET, "rev": 2}
+        stale = current | {"rev": 1}
+        self.add("task.activated", TASK, obj=current)
+        self.add("task.completed", TASK, obj=current)
+        self.add("review.requested", {"review_id": "stale", "dispatch_id": "offline", "package": {},
+                                      "channels": [], "rubric": "offline", "checklist": {}}, obj=stale)
+        self.assertEqual(json.loads(self.view(1))["current_task"]["state"], flow_model.COMPLETED)
+        code = "BLOCK_AUTH_REQUIRED"
+        self.add("task.blocked", TASK | {"code": code, "suggested_action": "fix", "default_if_ignored": "wait"}, obj=current)
+        self.add("task.accepted", TASK, obj=stale)
+        self.add("task.accepted", TASK, obj=DRAWING)
+        self.add("task.unblocked", TASK | {"to": flow_model.CURRENT}, obj=stale)
+        view = json.loads(self.view(1))
+        self.assertEqual(view["active_drawing"]["rev"], 2)
+        self.assertEqual(view["current_task"]["state"], flow_model.BLOCKED)
+        self.assertEqual(view["blocked_codes"], [code])
+
+    def test_unblock_retires_failure_without_new_dispatch(self):
+        code = "BLOCK_AUTH_REQUIRED"
+        self.dispatch("blocked-run", blocked_code=code)
+        self.add("task.blocked", TASK | {"code": code, "suggested_action": "allow", "default_if_ignored": "wait"})
+        self.assertEqual(json.loads(self.view(1))["blocked_codes"], [code])
+        self.assertEqual(json.loads(self.view(2))["last_failure"]["dispatch_id"], "blocked-run")
+        self.add("task.unblocked", TASK | {"to": flow_model.CURRENT})
+        self.assertEqual(json.loads(self.view(1))["blocked_codes"], [])
+        self.assertIsNone(self.view(2))
+        self.dispatch("failed-again", blocked_code=code)
+        self.assertEqual(json.loads(self.view(2))["last_failure"]["dispatch_id"], "failed-again")
+        self.add("task.completed", TASK)
+        self.assertEqual(json.loads(self.view(1))["blocked_codes"], [])
+        self.assertIsNone(self.view(2))
+
+    def test_recorded_grants_revoke_by_each_authoritative_link(self):
+        identities = [{"kind": "arch", "id": "ARCH-0001", "revision": 25},
+                      {"kind": "prd", "id": "PRD-0001", "revision": 37},
+                      {"kind": "drawing", "id": "DRW-0001", "revision": 1}]
+        events = [self.review_fact(identity, grant=True) for identity in identities]
+        self.assertEqual(len(json.loads(self.view(2))["grants"]), 3)
+        for index, (event, field) in enumerate(zip(events, ("grant_id", "capability_ref", "cause_seq"), strict=True)):
+            payload = {"grant_id": "offline", "capability_ref": "offline", "reason": "withdrawn"}
+            if field != "cause_seq":
+                payload[field] = f"{ledger_core.GRANT_RECORDED}#{event['seq']}"
+            self.add("grant.revoked", payload, cause_seq=event["seq"] if field == "cause_seq" else None)
+            result = self.view(2)
+            if index == 2:
+                self.assertIsNone(result)
+            else:
+                self.assertCountEqual([entry["object"] for entry in json.loads(result)["grants"]], identities[index + 1:])
+
+    def test_passing_review_does_not_revoke_waiver_before_expiry(self):
+        identity = {"kind": "arch", "id": "ARCH-0001", "revision": 25}
+        self.review_fact(identity)
+        self.add("review.received", {"review_id": "clean", "dispatch_id": "offline", "verdict": "pass",
+                                     "counts": {}, "findings": [], "report": {}},
+                 obj={"kind": "arch", "id": "ARCH-0001", "rev": 25}, role="reviewer")
+        self.assertEqual(json.loads(self.view(2))["waivers"][0]["object"], identity)
+        self.assertIsNone(self.view(2, now=datetime.fromisoformat(EXPIRY)))
+        cli = self.cli("--tier", "2")
+        self.assertEqual((cli.returncode, cli.stdout, cli.stderr), (0, b"", b""))
+
+    def test_issued_grants_are_scoped_to_task_drawing_and_milestone(self):
+        self.grant("other-drawing", drawing_id="DRW-0002")
+        self.grant("other-milestone", milestone="M9")
+        self.assertIsNone(self.view(2))
+        self.grant("matches")
+        self.assertEqual([grant["grant_id"] for grant in json.loads(self.view(2))["grants"]], ["matches"])
+
+    def test_waivers_and_grants_follow_current_ac_and_prd_revision(self):
+        identity = {"kind": "ac", "id": "AC-190", "revision": 37}
+        self.review_fact(identity | {"id": "AC-191"})
+        self.review_fact(identity | {"revision": 36}, grant=True)
+        self.assertIsNone(self.view(2))
+        self.review_fact(identity)
+        self.review_fact(identity, grant=True)
+        projected = json.loads(self.view(2))
+        self.assertEqual([row["object"] for row in projected["waivers"]], [identity])
+        self.assertEqual([row["object"] for row in projected["grants"]], [identity])
+        self.assertIsNone(self.view(2, now=datetime.fromisoformat(EXPIRY)))
+
+    def test_bare_task_facts_do_not_follow_same_task_id_to_another_drawing(self):
+        identity = {"kind": "task", "id": "T01", "revision": 1}
+        live_for_cli = "2099-01-01T00:00:00Z"
+        self.review_fact(identity, expiry=live_for_cli)
+        self.review_fact(identity, grant=True, expiry=live_for_cli)
+        self.review_fact(identity | {"id": TARGET}, grant=True, expiry=live_for_cli)
+        initial = self.cli("--tier", "2")
+        self.assertEqual(initial.returncode, 0, initial.stderr)
+        self.assertEqual(set(json.loads(initial.stdout)), {"grants", "waivers"})
+        next_drawing = "DRW-0002"
+        self.register_drawing(self.drawing | {"drawing_id": next_drawing})
+        self.add("task.activated", TASK | {"drawing_id": next_drawing}, obj={"kind": "task", "id": "DRW-0002/T01"})
+        self.assertIsNone(self.view(2))
+        moved = self.cli("--tier", "2")
+        self.assertEqual((moved.returncode, moved.stdout, moved.stderr), (0, b"", b""))
+
+    def test_milestone_facts_require_confirmed_plan_matching_current_pins(self):
+        old = {"kind": "milestone", "id": "M8A", "revision": 1}
+        plan = {"kind": "milestone", "id": "PLAN", "revision": 2}
+        artifact = plan | {"id": "MILESTONES"}
+        self.review_fact(old)
+        self.review_fact(plan, grant=True)
+        self.review_fact(artifact)
+        self.assertIsNone(self.view(2))
+        prd = self.drawing["prd"]
+        arch = self.drawing["architecture"]["arch"]
+        payload = {"prd_id": prd["id"], "prd_rev": prd["rev"], "milestone_count": 1, "requirement_count": 1,
+                   "arch": {"id": arch["arch_id"], "rev": arch["revision"], "hash": arch["hash"]}}
+        for revision in (1, 2, 3):
+            pinned = payload if revision != 3 else payload | {"prd_rev": prd["rev"] + 1}
+            self.add("milestones.confirmed", pinned, obj={"kind": "milestone", "id": "PLAN", "rev": revision}, role="validator")
+        active = json.loads(self.view(2))
+        self.assertEqual([row["object"] for row in active["grants"]], [plan])
+        self.assertEqual([row["object"] for row in active["waivers"]], [artifact])
+
+    def test_out_of_order_ends_do_not_restore_a_superseded_failure(self):
+        code = "BLOCK_AUTH_REQUIRED"
+        self.start_dispatch("attempt-a")
+        self.start_dispatch("attempt-b")
+        self.end_dispatch("attempt-b", outcome="returned")
+        self.end_dispatch("attempt-a", blocked_code=code)
+        view = json.loads(self.view(1))
+        self.assertEqual(view["current_task"]["attempt"], 2)
+        self.assertEqual(view["blocked_codes"], [])
+        self.assertIsNone(self.view(2))
+
+    def test_corrupt_debt_is_not_an_empty_view(self):
+        path = review_debt.p2_path(self.root)
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(b"invalid JSON")
+        result = self.cli("--tier", "2")
+        self.assertEqual((result.returncode, result.stdout), (2, b""))
+        self.assertTrue(result.stderr.startswith(b"E_REVIEW_DEBT_SHAPE:"), result.stderr)
+        invalid_tier = self.cli("--tier", "4")
+        self.assertEqual((invalid_tier.returncode, invalid_tier.stdout), (3, b""))
+        self.assertTrue(invalid_tier.stderr.startswith(b"E_FIELD_OUT_OF_RANGE:"), invalid_tier.stderr)

@@ -1,0 +1,38 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/ledger_view.py",
+      "line": 170,
+      "rule": "R4/R15 · REQ-164 ARCH pin 契约",
+      "issue": "真实图纸的 ARCH pin 使用 arch_id/revision/hash，只有 PRD pin 使用 id/rev/hash。当前图纸存在 ARCH pin 时，只要账本有一条 ARCH 的 grant.recorded 或 review.waived，L2 匹配就会访问不存在的 pin[\"id\"] 并抛出 KeyError，连已经撤销或过期的记录也会触发。r2 三种撤销引用测试使用了真实 record_grant，但图纸夹具把 ARCH pin 写成了 PRD 形状，因此没有发现这个错误。",
+      "fix": "按各自的权威字段提取 PRD 与 ARCH 的版本身份。把夹具改为与 DRW-0023 相同的 ARCH pin 形状，复验三种撤销引用、ARCH 豁免、过期边界及最后一项退出后 CLI 输出 0 字节。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/ledger_view.py",
+      "line": 207,
+      "rule": "R3/R15 · REQ-164 生效授权",
+      "issue": "grant.issued 只按任务名和到期时间入选，不检查 scope。若授权的 task 是当前任务，但 scope.milestones 仅含另一个里程碑，现有 impact_points.grant_allows 会拒绝，L2 却仍把它列为生效授权。现有正例使用空对象 scope，没有覆盖这个分歧。",
+      "fix": "对未撤销、未过期的事件授权复用现有作用域匹配判据，传入当前任务、图号和里程碑。用合法 scope 分别验证命中、图号不符、里程碑不符；不匹配的授权是唯一候选时，L2 应完全缺席。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/ledger_view.py",
+      "line": 98,
+      "rule": "R3/R11 · REQ-164 当前任务的修订归属",
+      "issue": "任务事件按最近一次 drawing.activated 判断修订，没有核对事件对象显式携带的 rev。若 rev2/T01 已激活，随后才收到对象明确为 rev1/T01 的 task.accepted，该事件会把 rev2/T01 标为 accepted，令 L1 的 current_task 消失。现有多修订用例只覆盖旧事件先于新修订激活的顺序。",
+      "fix": "折叠任务及任务级 review.requested 时优先核对显式对象版本；仅对没有版本的兼容事件使用可证明的激活或派发上下文。增加旧修订事件晚到的夹具，验证新修订的当前任务和阻塞状态均不变。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/ledger_view.py",
+      "line": 169,
+      "rule": "R4/R15 · REQ-164 验收项授权与豁免",
+      "issue": "ledger_core 允许对 ac 对象调用 record_grant 和 record_waiver，但 _object_matches 没有 ac 分支，而 pins 只有 prd 和 arch。因此，即使当前任务的 traces.ac_refs 明确包含 AC-190，且记录版本与该任务的 PRD pin 一致，有效授权或豁免仍会被静默丢弃；它是唯一事项时，CLI 会错误地输出 0 字节。",
+      "fix": "用已核验任务的 traces.ac_refs 和对应 PRD 修订匹配 ac 对象。用真实 record_waiver 或 record_grant 验证当前 AC 入选、其他 AC 和旧修订不入选，以及到期后 L2 恢复缺席。"
+    }
+  ],
+  "summary": "T05 提供方复审不通过。既有证据支持 C-01 真失败、C-02/C-03/C-04 各自通过，也支持真实 CLI 的 --help、L1 508 字节且当前自审轮次为 2、活跃 L2、空 L2 恰为 0 字节，以及非法 tier 返回 E_FIELD_OUT_OF_RANGE。r1 的解阻清除失败摘要、通过评审保留豁免、小写图号归一化和债务表单次读取后严格校验均已核对；三种撤销引用及同图收口重开的夹具通过，但没有覆盖上述真实 pin 和跨修订晚到事件。未将既有架构告警、T06 恢复判定、T07 prompt 接线或 M9 的 L3/L4 列为缺陷。本次仅只读审阅，未运行测试、未写工作区或 Git。"
+}

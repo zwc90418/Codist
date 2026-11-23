@@ -1,0 +1,5 @@
+﻿Isolated reproduction with dispatch.requested_payload and a real temporary ledger.
+spec_revision=1; persisted_revision=None; fields=['dispatch_id', 'fingerprint', 'kind', 'prompt', 'runner', 'stage', 'target', 'timeout_s']
+spec_revision=2; persisted_revision=None; fields=['dispatch_id', 'fingerprint', 'kind', 'prompt', 'runner', 'stage', 'target', 'timeout_s']
+active_revision=2; projected_attempt=1; projected_failure=old-revision
+reproduction_exit=0

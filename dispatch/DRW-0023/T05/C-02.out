@@ -1,0 +1,8 @@
+﻿command=py -m unittest tests.test_ledger_view.LedgerView.test_rebuilds_l1_l2_byte_for_byte
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.307s
+
+OK
+AC-190/c1 canonical L1=587 bytes, L2=756 bytes; no writes, cacheless replay identical
+exit=0

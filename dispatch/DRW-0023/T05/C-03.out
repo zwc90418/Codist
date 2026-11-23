@@ -1,0 +1,8 @@
+﻿command=py -m unittest tests.test_ledger_view.LedgerView.test_excludes_closed_items_and_higher_tiers
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.382s
+
+OK
+AC-190/c2 closed/revoked/expired/recovered items absent; no L3/L4 inputs opened
+exit=0

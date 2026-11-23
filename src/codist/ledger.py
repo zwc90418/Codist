@@ -6,7 +6,7 @@ import argparse
 import sys
 from typing import Sequence
 
-from . import ledger_core, ledger_store
+from . import agents_config, clock, ledger_core, ledger_store, ledger_view
 
 
 class _ArgumentParser(argparse.ArgumentParser):
@@ -36,6 +36,30 @@ def _report(args: argparse.Namespace) -> int:
     return 0
 
 
+def _view(args: argparse.Namespace) -> int:
+    if args.tier not in tuple(map(str, ledger_view.TIERS)):
+        print("E_FIELD_OUT_OF_RANGE: --tier must be 1 or 2", file=sys.stderr)
+        return 3
+    tier = int(args.tier)
+    try:
+        limit = (agents_config.resolve(args.root, include_legacy=False).max_self_review_rounds
+                 if tier == 1 else None)
+        view = ledger_view.build_tier(args.root, tier, now=clock.utc_now(), max_self_review_rounds=limit,
+                                      self_review_round=args.self_review_round)
+    except agents_config.ConfigError as exc:
+        print(exc, file=sys.stderr)
+        return 3
+    except ledger_view.ViewInputError as exc:
+        print(f"{exc.code}: {exc}", file=sys.stderr)
+        return 3 if exc.code == "E_FIELD_OUT_OF_RANGE" else 2
+    except (OSError, ValueError) as exc:
+        print(f"E_LEDGER_VIEW: {exc}", file=sys.stderr)
+        return 2
+    if view is not None:
+        sys.stdout.buffer.write(view)
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _ArgumentParser(prog="python -m codist.ledger")
     subcommands = parser.add_subparsers(dest="command", required=True)
@@ -52,6 +76,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     verify.add_argument("--root", default=".")
     recover = subcommands.add_parser("recover", help="从完整事件链恢复 HEAD 与缺失的空 current")
     recover.add_argument("--root", default=".")
+    view = subcommands.add_parser("view", help="只读投影：L1 当前态，L2 活跃提示")
+    view.add_argument("--tier", metavar="{1,2}", required=True)
+    view.add_argument("--root", default=".")
+    view.add_argument("--self-review-round", type=int, default=0,
+                      help="L1 调用方已知的当前自审轮次（默认 0：未注入轮次）")
     try:
         args = parser.parse_args(argv)
     except ValueError as exc:
@@ -62,6 +91,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             ledger_store.rotate(args.root)
         elif args.command == "recover":
             ledger_store.recover(args.root)
+        elif args.command == "view":
+            return _view(args)
         elif args.command == "verify" and (args.schema or args.payload_limit):
             return _report(args)
         else:
