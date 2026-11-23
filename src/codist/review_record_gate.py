@@ -36,6 +36,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 from typing import Any
 
@@ -155,7 +156,12 @@ def gate(
     ``legacy_fix`` 只装饰 **legacy** 分支的 findings（里程碑门历来为每条拒绝附
     ``fix:`` 行）；``@2`` findings 保持 gate 的原样形状，不掺入调用方的 fix。
     """
-    report = review_placeholder.load_review(root, artifact_id, revision)
+    report_path = review_placeholder.review_path(root, artifact_id, revision)
+    try:
+        raw = report_path.read_bytes()
+        report = json.loads(raw.decode("utf-8"))
+    except (OSError, ValueError):
+        report = None
     if not (
         isinstance(report, dict) and report.get("schema") == review_schema.SCHEMA
     ):
@@ -181,6 +187,7 @@ def gate(
     verdict = review_checks.gates(
         root,
         report=report,
+        report_source=(report_path.relative_to(root).as_posix(), hashlib.sha256(raw).hexdigest()),
         artifact=artifact,
         required_pins=required_pins,
         pin_only=pin_only,

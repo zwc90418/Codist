@@ -1,0 +1,8 @@
+W_ARCH_PLANNED_MATERIALIZED /modules: src/codist/arch_rubric.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）
+  fix: 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/arch_register.py: src/codist/arch_register.py 从 476 增到 489，审批上限 493。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/closure.py: src/codist/closure.py 从 1211 增到 1438，审批上限 1440。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/doctor.py: src/codist/doctor.py 从 1029 增到 1041，审批上限 1120。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/review.py: src/codist/review.py 从 2052 增到 2100，审批上限 2102。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/review_channel.py: src/codist/review_channel.py 从 1373 增到 1414，审批上限 1415。复核审批依据与行数上限
+W_ARCH_BUDGET_UNCALIBRATED /drivers/7/calibrated: 预算尚未校准

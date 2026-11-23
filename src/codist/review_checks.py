@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 import re
+from functools import cache
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
@@ -778,21 +779,7 @@ def evidence_refs(items: Any) -> dict[str, list[str]]:
     """
     return review_rubric.parse_evidence(items)
 
-def evidence_problems(
-    report: Any, allowed: Iterable[str] = ("anchor", "req"),
-) -> list[dict[str, str]]:
-    """报告里每条 finding 的证据是否可解析；返回评审域 findings（空表即通过）。"""
-    problems: list[dict[str, str]] = []
-    items = report.get("findings") if isinstance(report, Mapping) else None
-    if not isinstance(items, list):
-        return problems
-    for index, item in enumerate(items):
-        if not isinstance(item, Mapping):
-            continue
-        review_rubric.check_evidence(
-            problems, f"/findings/{index}/evidence", item.get("evidence"), allowed,
-        )
-    return problems
+evidence_problems = review_rubric.evidence_problems
 
 def _candidate_reqs(candidates: Iterable[Any]) -> list[str]:
     result: set[str] = set()
@@ -1166,8 +1153,12 @@ def arch_candidates(root: str | Path) -> tuple[list[dict[str, Any]], list[dict[s
     candidates = arch_omission_candidates(prd_block, arch_block, drawings)
     return candidates, []
 
-def check_arch_review(root: str | Path, report: Any) -> dict[str, Any]:
+_arch_history = cache(lambda: _read_json(Path(__file__).resolve().parents[2] / "tests/fixtures/arch-history-45.json"))
+
+def check_arch_review(root: str | Path, report: Any, *, report_source: tuple[str, str] | None = None) -> dict[str, Any]:
     """ARCH 评审的 service 入口：候选集机器先算，双线/判级/fundamental 在 rubric。"""
+    if report_source is not None and (replay := review_rubric.replay_arch_history(report, report_source, _arch_history())) is not None:
+        return replay
     candidates, problems = arch_candidates(root)
     result = review_rubric.arch_review(report, candidates)
     result["payload"]["machine_candidates"] = candidates
@@ -1296,7 +1287,6 @@ def check_drawing_review(
 #: 门判定结果的 schema（只读投影，不落盘）。
 GATES_SCHEMA = "codist/review-gates@1"
 #: 报告里的“已修”状态写法统一折成 ``closed``；``review_debt.cleared`` 是唯一判据。
-_FIXED_STATUSES = frozenset({"resolved", "closed", "fixed", "cleared"})
 
 def _gate_finding(code: str, path: str, message: str) -> dict[str, str]:
     """门判定只返回既有码表里的码（``review_debt.GATE_CODES``）。"""
@@ -1317,7 +1307,7 @@ def _entry_view(item: Any) -> dict[str, Any] | None:
         return None
     status = item.get("status")
     status = status if isinstance(status, str) else "open"
-    if status in _FIXED_STATUSES:
+    if status in review_rubric.FIXED_FINDING_STATUSES:
         status = "closed"
     view: dict[str, Any] = {
         "severity": severity,
@@ -1401,6 +1391,7 @@ def gates(
     root: str | Path,
     *,
     report: Any = None,
+    report_source: tuple[str, str] | None = None,
     findings: Any = None,
     conclusion: str | None = None,
     artifact: Any = None,
@@ -1464,6 +1455,7 @@ def gates(
 
     # ---------------- 注册门 ----------------
     registration = _gate_result("registration")
+    registration["findings"].extend(review_rubric.arch_guard_problems(report, report_source, _arch_history() if report_source else None, artifact))
     pin_coverage = False
     if isinstance(report, Mapping) and isinstance(artifact, Mapping) and not legacy:
         problems = _artifact_mismatch(report, artifact)

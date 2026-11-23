@@ -72,3 +72,36 @@ py -X utf8 dispatch/M8/tools/src_slack.py                 # review_rubric.py 余
 结论 → 六步 C-01..C-06 的命令+退出码（C-01 先红后绿，贴红的那次）→ 搬迁清单（旧文件行段 → 新文件）与
 `review_rubric.py` 净行数 → 五条判据各自的成对反例 → 45 份回放的字节校验方式（sha256 从哪来、怎么比对）→
 自评审轮次与结论 → 未做/不确定项。末行 `STATUS: done` 或 `STATUS: propose`。
+
+## 督导裁定一（先读 dispatch/DRW-0024/T03/ruling-1.md）——45 份回放的口径
+
+1. **清单口径**：`tests/fixtures/arch-history-45.json` 收录 `at ≤ DRW-0024 rev1 注册(seq 381, 2026-11-23T22:46:48+08:00)`
+   的全部 `codist/review@2` 报告 → 实测 **47** 份（`count: 47`，`ac_reference: 45`，`source` 写 seq/at）。
+   **不要为凑 45 挑条目**；回执写明 47 = 45 + 2（哪两份、何时加）。
+2. **不追溯**：`pre_gate` 列 `reviews/RV-0007.json` 与 `reviews/ARCH-0001.rev30.review.json`（门禁前已注册）——
+   只回放字节，不要求 `rubric.lenses.arch`；新 arch 报告才要求三栏。不许用报告自填 `at` 或"缺栏"认定历史。
+3. **权威**：账本没有 review 注册事件，权威就是这份清单（我签发、`capability_ref` 可核），检查器每次重算 sha256 比对。
+4. **一个入口**：`arch_rubric.history()`，检查器与 `review_record_gate.py` 共用。
+5. 回放逐条：字节 sha256 一致 + 旧 conclusion/findings 原样回放；8 份无 lenses.arch 的历史 arch 报告照旧通过。
+6. 额度：`review_rubric.py` 余量 0 → 净额搬迁；`review_checks.py` +6 够接线；C-01 先红再绿；自评审到 0 P1；`arch check` exit 0。
+
+## 督导裁定二（先读 dispatch/DRW-0024/T03/ruling-2.md）
+
+1. **实测 9 份不是 8 份**：清单写 `"arch_without_lenses": 9`，**按实测写**，回执说明"AC 写 8、实测 9"的差异；
+   测试断言 `>= 8` 且这 9 份逐条按原字节回放、结论不变。
+2. **写集增加 `src/codist/review_record_gate.py`**（229/400，余量 171）：允许在**同一次读取**里把 `(path, sha256)`
+   与解析对象一起下传，不重读、不靠内容相同去猜字节相同；与 `arch_rubric.history()` 共用同一入口，别复制清单逻辑。
+3. **授权写 `dispatch/DRW-0024/T03/**`**（回执、自评审 JSON、中间证据）；`dispatch/` 其它部分仍禁写。
+4. 其余不变：C-01 先红再绿、六步全跑、`review_rubric.py` 净额搬迁、`review_checks.py` +6、自评审 0 P1、`arch check` exit 0。
+
+## 督导裁定三（先读 dispatch/DRW-0024/T03/ruling-3.md）——旧 ARCH 夹具按**范围**授权迁移
+
+1. **范围授权**：凡是为 `type=arch` 评审记录构造夹具的测试工厂，都可迁移——只允许**在夹具建立处补数据**
+   （新题面块 `rubric.lenses.arch` 或等价结构）与**为新行为新增断言**。
+2. **不许**删用例、改 `skip`、放宽门禁判据、改被测语义、改 `tests/fixtures/arch-history-45.json` 的字节。
+   13 项回归必须在**真实文件**上转绿，不许用内存补丁交差。
+3. 回执必须给：逐条 `文件:行` + 旧夹具缺什么 + 补了什么 + 为什么不是放宽；13 项失败迁移前后同名命令对照；
+   `review_rubric.py` 净减与搬迁清单（旧行段 → `arch_rubric.py`）；自评审最新结论。
+4. 写集 = T03 的 created/modified + 上述夹具工厂 + `dispatch/DRW-0024/T03/**`；
+   仍禁写 `prd/**`、`arch/**`、`drawings/**`、`ledger/**`、`reviews/**`、`arch/ratchet.json`。
+5. `arch check` 必须 exit 0 且不新增 `E_ARCH_RATCHET*`。

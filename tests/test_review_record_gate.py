@@ -66,6 +66,27 @@ def events(root: Path) -> list[dict]:
     return ledger.events() if ledger.path.is_file() else []
 
 
+def arch_review_lenses() -> dict:
+    return {
+        "biz": {"evidence": "The reviewed CLI covers the local registration workflow."},
+        "break": {"evidence": "A rejected registration leaves the previous revision intact."},
+        "arch": {"guards": {
+            "entry_smoke": {"real_entry_e2e": True, "offline_external_isolation": True,
+                            "evidence": [{"module": "cli", "observation": "An offline smoke test drives the actual entry."}]},
+            "startup_config": {"centralized": True, "startup_validated": True,
+                               "evidence": [{"module": "config", "observation": "Startup validates a single config source."}]},
+            "narrow_design": {"narrow_flat": True, "responsibility_sliced": True,
+                              "io_separated": True, "speculative_framework": False,
+                              "evidence": [{"design_point": "registration boundary", "observation": "Parsing is separate from local I/O."}]},
+            "simple_stack": {"overlapping_libraries": False, "unneeded_reimplementation": False,
+                             "unneeded_distributed_components": False,
+                             "evidence": [{"design_point": "dependency list", "observation": "The local CLI uses only the standard library."}]},
+            "shared_writes": {"concurrent_shared_writes": False, "protected": False,
+                              "evidence": [{"design_point": "local writer", "observation": "The reviewed path has one writer."}]},
+        }},
+    }
+
+
 def report_of(
     root: Path,
     *,
@@ -84,7 +105,7 @@ def report_of(
     raw = path.read_bytes()
     actual = hashlib.sha256(raw).hexdigest()
     label = relative(root, path)
-    return {
+    report = {
         "schema": review_schema.SCHEMA,
         "type": kind,
         "mode": "delta",
@@ -115,6 +136,9 @@ def report_of(
         "at": REPORT_AT,
         "brief": "夹具：@2 报告绑定本版字节、上游 pin 与机器块 scope。",
     }
+    if kind == "arch":
+        report["rubric"] = {"lenses": arch_review_lenses()}
+    return report
 
 
 def write_report(

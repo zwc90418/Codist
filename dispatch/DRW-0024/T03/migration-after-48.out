@@ -1,0 +1,80 @@
+test_c1 (tests.test_m6_review.ArchReview.test_c1)
+c1：coverage 缺 macro 或 micro 被拒；两条线各自独立入口。 ... ok
+test_c2 (tests.test_m6_review.ArchReview.test_c2)
+c2：双线结论不一致却给单一结论被拒。 ... ok
+test_c3 (tests.test_m6_review.ArchReview.test_c3)
+c3：候选集里的缺口未逐条判级被拒（机器先算，评审逐条判）。 ... ok
+test_c4 (tests.test_m6_review.ArchReview.test_c4)
+c4：fundamental 被降成 P2 债被拒；必须 fail + P0 + operator 决策。 ... ok
+test_c5 (tests.test_m6_review.ArchReview.test_c5)
+c5：双线齐全且候选集逐条判级时通过。 ... ok
+test_c1 (tests.review_rubric.arch_macro.probe.Probe.test_c1) ... ok
+test_layer_change_requires_req94_coverage (tests.test_review_record_gate.ArchRegisterGateTest.test_layer_change_requires_req94_coverage) ... ok
+test_layer_change_reuses_verified_prd_and_blocks_unreadable_prd (tests.test_review_record_gate.ArchRegisterGateTest.test_layer_change_reuses_verified_prd_and_blocks_unreadable_prd) ... ok
+test_layer_change_without_req94_reports_unresolved_scope (tests.test_review_record_gate.ArchRegisterGateTest.test_layer_change_without_req94_reports_unresolved_scope) ... ok
+test_t12_review2_path_calls_the_single_gate_once (tests.test_review_record_gate.ArchRegisterGateTest.test_t12_review2_path_calls_the_single_gate_once)
+t12：``@2`` 路径下 ``review_checks.gates`` 恰好被调用一次。 ... ok
+test_t1_review2_pass_registers_an_unregistered_revision (tests.test_review_record_gate.ArchRegisterGateTest.test_t1_review2_pass_registers_an_unregistered_revision)
+t1（死锁修复）：rev2 未注册、``@2`` pass → 注册成功，恰好多一条事件。 ... ok
+test_t1b_crlf_source_bytes_are_the_reviewed_bytes (tests.test_review_record_gate.ArchRegisterGateTest.test_t1b_crlf_source_bytes_are_the_reviewed_bytes)
+P2（自评审 r1）：CRLF 源文件不得因为换行归一化误报 stale。 ... ok
+test_t1c_tampered_previous_snapshot_is_refused (tests.test_review_record_gate.ArchRegisterGateTest.test_t1c_tampered_previous_snapshot_is_refused)
+P1（自评审 r1）：差集的“上一版”必须先钉回注册内容。 ... ok
+test_t1d_projection_only_revision_cannot_shrink_the_scope (tests.test_review_record_gate.ArchRegisterGateTest.test_t1d_projection_only_revision_cannot_shrink_the_scope)
+P1（自评审 r2）：上一版必须来自账本事件，投影不能补造注册事实。 ... ok
+test_t1e_conflicting_registration_events_are_refused (tests.test_review_record_gate.ArchRegisterGateTest.test_t1e_conflicting_registration_events_are_refused)
+P1（自评审 r3）：同一 rev 的冲突注册事件不得按最后一条静默取胜。 ... ok
+test_t2_review2_open_p1_is_refused_by_the_gate (tests.test_review_record_gate.ArchRegisterGateTest.test_t2_review2_open_p1_is_refused_by_the_gate)
+t2：``@2`` 带未闭环 P1 → 拒；码来自 gates，不是 legacy 形状。 ... ok
+test_t2b_review2_open_p0_is_refused_by_the_gate (tests.test_review_record_gate.ArchRegisterGateTest.test_t2b_review2_open_p0_is_refused_by_the_gate)
+t2b：``@2`` 带未闭环 P0 → 同一张档位表拒绝，无事件。 ... ok
+test_t3_review2_stale_sha256_is_refused (tests.test_review_record_gate.ArchRegisterGateTest.test_t3_review2_stale_sha256_is_refused)
+t3：``@2`` 的 ``input.artifact.sha256`` 与文件字节不符 → 拒，无事件。 ... ok
+test_t4_required_prd_pin_is_enforced (tests.test_review_record_gate.ArchRegisterGateTest.test_t4_required_prd_pin_is_enforced)
+t4：报告缺 prd pin / hash 与已注册 PRD 不符 → 拒绝码来自 pin 判定。 ... ok
+test_t4b_explicit_required_pin_shape_is_validated (tests.test_review_record_gate.ArchRegisterGateTest.test_t4b_explicit_required_pin_shape_is_validated)
+P2（自评审 r1）：显式必需 pin 的坏形状不得漏过，也不得抛 TypeError。 ... ok
+test_t4c_report_side_bad_pin_shape_does_not_crash (tests.test_review_record_gate.ArchRegisterGateTest.test_t4c_report_side_bad_pin_shape_does_not_crash)
+P2（自评审 r2）：报告侧坏 pin 不得在必需 pin 匹配时抛 TypeError。 ... ok
+test_t4d_projection_only_upstream_pin_is_refused (tests.test_review_record_gate.ArchRegisterGateTest.test_t4d_projection_only_upstream_pin_is_refused)
+P1（自评审 r3）：没有账本注册事件的“已注册版本”不能当上游 pin。 ... ok
+test_t4e_projection_pin_for_another_id_is_refused (tests.test_review_record_gate.ArchRegisterGateTest.test_t4e_projection_pin_for_another_id_is_refused)
+P1（自评审 r4）：同类已有事件时，另一个 id 的纯投影版本不能当上游。 ... ok
+test_t4f_conflicting_events_on_the_artifact_itself_are_refused (tests.test_review_record_gate.ArchRegisterGateTest.test_t4f_conflicting_events_on_the_artifact_itself_are_refused)
+P1（自评审 r4）：被评制品自己的冲突事件也不能 last-wins。 ... ok
+test_t4g_registration_requires_an_event_for_every_upstream_pin (tests.test_review_record_gate.ArchRegisterGateTest.test_t4g_registration_requires_an_event_for_every_upstream_pin)
+P1（自评审 r5）：注册门要求上游 pin 有账本事件，整类无事件也不放过。 ... ok
+test_t5_empty_artifact_scope_is_refused (tests.test_review_record_gate.ArchRegisterGateTest.test_t5_empty_artifact_scope_is_refused)
+t5：本版没有新增 REQ（scope.req_refs 空）→ 拒 ``/artifact/scope``。 ... ok
+test_t8_review2_pass_opens_an_unregistered_drawing (tests.test_review_record_gate.DrawingReviewGateTest.test_t8_review2_pass_opens_an_unregistered_drawing)
+t8：新图未注册 + ``@2`` pass → 注册门放行（无 findings）。 ... ok
+test_t8b_submitted_block_must_match_the_reviewed_file (tests.test_review_record_gate.DrawingReviewGateTest.test_t8b_submitted_block_must_match_the_reviewed_file)
+P1（自评审 r1）：评审 A 却提交内容不同的 B → 拒，不得拿 A 的字节放行。 ... ok
+test_t9_missing_arch_pin_is_refused (tests.test_review_record_gate.DrawingReviewGateTest.test_t9_missing_arch_pin_is_refused)
+t9：报告缺 ARCH pin → 拒绝；码来自 pin 判定。 ... ok
+test_t10_legacy_review_record_still_passes (tests.test_review_record_gate.LegacyReviewGateTest.test_t10_legacy_review_record_still_passes) ... ok
+test_t10_placeholder_only_still_passes (tests.test_review_record_gate.LegacyReviewGateTest.test_t10_placeholder_only_still_passes) ... ok
+test_pin_only_plan_pin_requires_ledger_digest (tests.test_review_record_gate.MilestonesReviewGateTest.test_pin_only_plan_pin_requires_ledger_digest) ... ok
+test_t6_review2_pass_confirms_an_unregistered_plan (tests.test_review_record_gate.MilestonesReviewGateTest.test_t6_review2_pass_confirms_an_unregistered_plan)
+t6：新 plan rev 未注册 + ``@2`` pass → 确认成功、写事件与产物。 ... ok
+test_t7_wrong_arch_pin_hash_is_refused (tests.test_review_record_gate.MilestonesReviewGateTest.test_t7_wrong_arch_pin_hash_is_refused)
+t7：报告 pin 的 arch hash 与已注册 ARCH 不符 → 拒绝，不写事件。 ... ok
+test_component_change_without_repin_is_refused (tests.test_review_record_gate.PinOnlyRegistrationTest.test_component_change_without_repin_is_refused) ... ok
+test_pin_only_does_not_waive_report_shape_or_independence (tests.test_review_record_gate.PinOnlyRegistrationTest.test_pin_only_does_not_waive_report_shape_or_independence) ... ok
+test_repin_checks_every_declared_pin (tests.test_review_record_gate.PinOnlyRegistrationTest.test_repin_checks_every_declared_pin) ... ok
+test_repin_with_deleted_component_is_refused (tests.test_review_record_gate.PinOnlyRegistrationTest.test_repin_with_deleted_component_is_refused) ... ok
+test_repin_with_latest_prd_registers (tests.test_review_record_gate.PinOnlyRegistrationTest.test_repin_with_latest_prd_registers) ... ok
+test_repin_with_previous_prd_is_refused (tests.test_review_record_gate.PinOnlyRegistrationTest.test_repin_with_previous_prd_is_refused) ... ok
+test_repin_without_pins_is_refused (tests.test_review_record_gate.PinOnlyRegistrationTest.test_repin_without_pins_is_refused) ... ok
+test_req_delta_still_needs_coverage (tests.test_review_record_gate.PinOnlyRegistrationTest.test_req_delta_still_needs_coverage) ... ok
+test_revision_bump_without_repin_is_refused (tests.test_review_record_gate.PinOnlyRegistrationTest.test_revision_bump_without_repin_is_refused) ... ok
+test_bad_records_are_json_objects (tests.test_review_gate_roots.BadRootCompletenessTest.test_bad_records_are_json_objects) ... ok
+test_each_bad_record_has_exactly_one_target_defect (tests.test_review_gate_roots.BadRootCompletenessTest.test_each_bad_record_has_exactly_one_target_defect) ... ok
+test_every_bad_root_has_a_capability_baseline (tests.test_review_gate_roots.BadRootCompletenessTest.test_every_bad_root_has_a_capability_baseline) ... ok
+test_each_bad_record_is_rejected_by_its_target_code (tests.test_review_gate_roots.TargetFindingTest.test_each_bad_record_is_rejected_by_its_target_code) ... ok
+test_removing_the_target_check_removes_the_code (tests.test_review_gate_roots.TargetFindingTest.test_removing_the_target_check_removes_the_code) ... ok
+
+----------------------------------------------------------------------
+Ran 48 tests in 3.796s
+
+OK

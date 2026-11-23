@@ -1,0 +1,34 @@
+test_c1 (tests.review_rubric.prd_baseline.probe.Probe.test_c1) ... ok
+test_c1 (tests.review_rubric.arch_macro.probe.Probe.test_c1) ... ok
+test_c1 (tests.review_checks.bind_inputs.probe.Probe.test_c1) ... ok
+test_arch_requires_confirmed_rules (tests.test_review_lenses.ReviewLenses.test_arch_requires_confirmed_rules) ... ok
+test_baseline_rejects_each_missing_lens (tests.test_review_lenses.ReviewLenses.test_baseline_rejects_each_missing_lens) ... ok
+test_baseline_single_call_three_lenses_boundaries_no_tests_and_fake_assertions (tests.test_review_lenses.ReviewLenses.test_baseline_single_call_three_lenses_boundaries_no_tests_and_fake_assertions) ... ok
+test_delta_rejects_new_p1_on_unchanged_lines (tests.test_review_lenses.ReviewLenses.test_delta_rejects_new_p1_on_unchanged_lines) ... ok
+test_nonempty_undeclared_requires_finding (tests.test_review_lenses.ReviewLenses.test_nonempty_undeclared_requires_finding) ... ok
+test_prescreen_failure_exits_without_channel_call (tests.test_review_lenses.ReviewLenses.test_prescreen_failure_exits_without_channel_call) ... ok
+test_registered_drawing_pin_skips_the_gate (tests.test_review_record.RegistrationGateReachabilityTest.test_registered_drawing_pin_skips_the_gate) ... ok
+test_registered_prd_without_any_registered_drawing_requires_record (tests.test_review_record.RegistrationGateReachabilityTest.test_registered_prd_without_any_registered_drawing_requires_record) ... ok
+test_registered_rev17_candidate_is_not_retroactive (tests.test_review_record.RegistrationGateReachabilityTest.test_registered_rev17_candidate_is_not_retroactive) ... ok
+test_same_root_passes_once_record_exists (tests.test_review_record.RegistrationGateReachabilityTest.test_same_root_passes_once_record_exists) ... ok
+test_architecture_verdicts_cover_every_req_with_rules (tests.test_review_record.ReviewRecordShapeTest.test_architecture_verdicts_cover_every_req_with_rules) ... ok
+test_artifact_matches_rev17 (tests.test_review_record.ReviewRecordShapeTest.test_artifact_matches_rev17) ... ok
+test_atomicity_covers_every_machine_candidate (tests.test_review_record.ReviewRecordShapeTest.test_atomicity_covers_every_machine_candidate) ... ok
+test_blind_extraction_direction_matches_the_two_runs (tests.test_review_record.ReviewRecordShapeTest.test_blind_extraction_direction_matches_the_two_runs) ... ok
+test_blind_extraction_is_early_and_dispositioned (tests.test_review_record.ReviewRecordShapeTest.test_blind_extraction_is_early_and_dispositioned) ... ok
+test_capabilities_are_produced_by_real_drawings (tests.test_review_record.ReviewRecordShapeTest.test_capabilities_are_produced_by_real_drawings) ... ok
+test_markdown_projection_exists_and_mentions_every_req (tests.test_review_record.ReviewRecordShapeTest.test_markdown_projection_exists_and_mentions_every_req) ... ok
+test_novice_choice_is_complete (tests.test_review_record.ReviewRecordShapeTest.test_novice_choice_is_complete) ... ok
+test_real_root_with_real_record_has_zero_findings (tests.test_review_record.ReviewRecordShapeTest.test_real_root_with_real_record_has_zero_findings)
+真实记录 + 它绑定的那一版 PRD（rev17）跑全链：0 finding、机器 8/8、pending 为空。 ... ok
+test_reviewer_declares_independence (tests.test_review_record.ReviewRecordShapeTest.test_reviewer_declares_independence) ... ok
+test_bad_records_are_json_objects (tests.test_review_gate_roots.BadRootCompletenessTest.test_bad_records_are_json_objects) ... ok
+test_each_bad_record_has_exactly_one_target_defect (tests.test_review_gate_roots.BadRootCompletenessTest.test_each_bad_record_has_exactly_one_target_defect) ... ok
+test_every_bad_root_has_a_capability_baseline (tests.test_review_gate_roots.BadRootCompletenessTest.test_every_bad_root_has_a_capability_baseline) ... ok
+test_each_bad_record_is_rejected_by_its_target_code (tests.test_review_gate_roots.TargetFindingTest.test_each_bad_record_is_rejected_by_its_target_code) ... ok
+test_removing_the_target_check_removes_the_code (tests.test_review_gate_roots.TargetFindingTest.test_removing_the_target_check_removes_the_code) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 6.718s
+
+OK

@@ -43,20 +43,21 @@ import re
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping
 
-from . import review_schema
+from . import arch_rubric, review_schema
+from .arch_rubric import ARCH_LINE_FOCUS, ARCH_LINES, FUNDAMENTAL_CODE
 
 #: 题面版本与报告契约里的 ``input.rubric`` 同一个常量（不另写一份）。
 RUBRIC = review_schema.RUBRIC
 
 #: findings 的分级闭集（与 ``codist/review@2`` 一致）；``block`` 是题面拒绝级。
 SEVERITIES = ("P0", "P1", "P2", "P3", "block")
+FIXED_FINDING_STATUSES = frozenset({"resolved", "closed", "fixed", "cleared"})
+_ARCH_INACTIVE_FINDING_STATUSES = FIXED_FINDING_STATUSES | {"waived"}
 #: 被判为“降级债”的码：不参与 ``ok``，但必须带 owner/到期（由债模块消费）。
 DOWNGRADED_CODES = frozenset({
     "E_RUBRIC_OMISSION_UNGROUNDED",
     "E_RUBRIC_DRAWING_LEGACY",
 })
-#: ARCH 的根本性结论码：必须 ``fail``，禁止降成 P2。
-FUNDAMENTAL_CODE = "E_RUBRIC_ARCH_FUNDAMENTAL"
 
 
 @dataclass(frozen=True, slots=True)
@@ -314,6 +315,10 @@ _RULES: tuple[Rule, ...] = (
     ),
 )
 
+_RULES += (Rule(arch_rubric.LENS_PROBLEM, "ARCH 五条护城河作答不成立", "补齐三栏和结构化事实，按模块或设计点提供观察证据"), *(
+    Rule(trigger.code, trigger.message, "对该模块或设计点补有证据的阻断 finding，并处理观察到的缺口")
+    for guard in arch_rubric.GUARDS.values() for trigger in guard.triggers
+))
 RULES: dict[str, Rule] = {rule.code: rule for rule in _RULES}
 #: 评审域码闭集；``review_checks``/CLI 从这里取，不另写码表。
 RUBRIC_CODES = frozenset(RULES)
@@ -394,13 +399,6 @@ LEVEL_ALLOWED: dict[str, tuple[str, ...]] = {
 #: 删除/废除 REQ 的三处下游处置（REQ-133）。
 PRD_DELTA_DISPOSITIONS: tuple[str, ...] = ("drawing", "code", "arch")
 
-#: ARCH 双线闭集（REQ-134）。
-ARCH_LINES: tuple[str, ...] = ("macro", "micro")
-#: 每条线必须逐条判的固定关注点。
-ARCH_LINE_FOCUS: dict[str, tuple[str, ...]] = {
-    "macro": ("technology", "build_buy", "structure"),
-    "micro": ("components", "layers", "lifecycle", "dependencies"),
-}
 #: 机器先算的四类遗漏候选（REQ-134）。
 ARCH_CANDIDATE_KINDS: tuple[str, ...] = (
     "req_without_component",
@@ -1014,55 +1012,69 @@ def prd_delta(
 # --------------------------------------------------------------------------- #
 
 
-def _check_line(
-    report: Any, line: str, findings_list: list[dict[str, str]],
-) -> str | None:
-    """单线判定（macro/micro 各自独立入口）：在、结论合法、关注点逐条、证据可解析。"""
-    coverage = _report_value(report).get("coverage")
-    lines = coverage.get("lines") if isinstance(coverage, Mapping) else None
-    value = lines.get(line) if isinstance(lines, Mapping) else None
-    path = f"/coverage/lines/{line}"
-    if not isinstance(value, Mapping):
-        findings_list.append(finding(
-            "E_RUBRIC_ARCH_LINE_MISSING", path,
-            f"ARCH 双线缺 {line} 线：coverage.lines 必须同时有 macro 与 micro，"
-            "双线独立判、缺一不得出结论（AC-159/c1）",
-        ))
+def evidence_problems(
+    report: Any, allowed: Iterable[str] = ("anchor", "req"),
+) -> list[dict[str, str]]:
+    """报告里每条 finding 的证据是否可解析；返回评审域 findings（空表即通过）。"""
+    problems: list[dict[str, str]] = []
+    items = report.get("findings") if isinstance(report, Mapping) else None
+    if not isinstance(items, list):
+        return problems
+    for index, item in enumerate(items):
+        if not isinstance(item, Mapping):
+            continue
+        check_evidence(
+            problems, f"/findings/{index}/evidence", item.get("evidence"), allowed,
+        )
+    return problems
+
+
+def _arch_problem(code: str, path: str, message: str) -> dict[str, str]:
+    return (review_schema.finding if code == "E_FIELD_MISSING" else finding)(code, path, message)
+
+
+def _arch_guards(report: Any, findings_list: list, *, line: str | None = None) -> dict:
+    answers, problems, findings = arch_rubric.ArchRubric(report).assess(_ARCH_INACTIVE_FINDING_STATUSES, line=line)
+    findings_list.extend(_arch_problem(*problem) for problem in problems)
+    findings_list.extend(dict(finding(trigger.code, path, trigger.message, severity=severity), evidence=evidence)
+                         for trigger, path, severity, evidence in findings)
+    return answers
+
+
+def arch_guard_problems(report: Any, source: arch_rubric.ReportSource | None, manifest: Any, artifact: Any) -> list:
+    """注册门只消费新增题面的阻断问题；是否放行仍由既有门合成。"""
+    value = _report_value(report)
+    if value.get("schema") != review_schema.SCHEMA:
+        return []
+    if _report_value(artifact).get("kind") == "arch" and value.get("type") != "arch":
+        return _scope_gate(report, "arch", None)
+    if value.get("type") != "arch" or arch_rubric.history(manifest, source):
+        return []
+    _, problems, _ = arch_rubric.ArchRubric(report).assess(_ARCH_INACTIVE_FINDING_STATUSES)
+    return [_arch_problem(*problem) for problem in problems]
+
+
+def replay_arch_history(report: Any, source: arch_rubric.ReportSource | None, manifest: Any) -> dict | None:
+    """历史记录按旧通用校验器回放，不拿新增题面重做历史判决。"""
+    if not arch_rubric.history(manifest, source):
         return None
-    conclusion = value.get("conclusion")
-    if conclusion not in review_schema.CONCLUSIONS:
-        findings_list.append(finding(
-            "E_RUBRIC_ARCH_LINE_MISSING", f"{path}/conclusion",
-            f"{line} 线的 conclusion={conclusion!r}：只能是 "
-            f"{review_schema.CONCLUSIONS}",
-        ))
-    focus = value.get("focus")
-    focus_items = (
-        [item for item in focus if isinstance(item, str)] if isinstance(focus, list) else []
-    )
-    missing_focus = [item for item in ARCH_LINE_FOCUS[line] if item not in focus_items]
-    if missing_focus:
-        findings_list.append(finding(
-            "E_RUBRIC_ARCH_LINE_MISSING", f"{path}/focus",
-            f"{line} 线没逐条判固定关注点 {missing_focus}（该线关注 "
-            f"{ARCH_LINE_FOCUS[line]}）：只判一侧不算双线",
-        ))
-    check_evidence(findings_list, f"{path}/evidence", value.get("evidence"))
-    return conclusion if isinstance(conclusion, str) else None
+    problems, _ = review_schema.validate_report(report)
+    value = _report_value(report)
+    return _result(problems, {"conclusion": value.get("conclusion"), "findings": value.get("findings")})
 
 
 def arch_macro(report: Any) -> dict[str, Any]:
     """ARCH macro 线独立判定（技术选型/标准库框架/重复造轮子/整体结构）。"""
     findings_list: list[dict[str, str]] = _scope_gate(report, "arch", None)
-    conclusion = _check_line(report, "macro", findings_list)
-    return _result(findings_list, {"line": "macro", "conclusion": conclusion})
+    conclusion = arch_rubric.check_line(report, "macro", findings_list, finding, check_evidence)
+    return _result(findings_list, {"line": "macro", "conclusion": conclusion, "arch_guards": _arch_guards(report, findings_list, line="macro")})
 
 
 def arch_micro(report: Any) -> dict[str, Any]:
     """ARCH micro 线独立判定（组件/模块/分层/生命周期/依赖方向）。"""
     findings_list: list[dict[str, str]] = _scope_gate(report, "arch", None)
-    conclusion = _check_line(report, "micro", findings_list)
-    return _result(findings_list, {"line": "micro", "conclusion": conclusion})
+    conclusion = arch_rubric.check_line(report, "micro", findings_list, finding, check_evidence)
+    return _result(findings_list, {"line": "micro", "conclusion": conclusion, "arch_guards": _arch_guards(report, findings_list, line="micro")})
 
 
 def _check_disagreement(
@@ -1102,52 +1114,6 @@ def _check_disagreement(
             f"双线结论都是 {macro!r}，报告 conclusion 却是 {conclusion!r}："
             "单一结论必须与双线一致（不得只判一侧）",
         ))
-
-
-def _check_fundamental(
-    report: Any, findings_list: list[dict[str, str]],
-) -> bool:
-    """fundamental：必须 fail + P0 + fundamental:true + operator 决策，禁止 P2 债。"""
-    value = _report_value(report)
-    fundamental = _rubric_section(report).get("fundamental")
-    flagged = [
-        item for item in _report_findings(report)
-        if item.get("fundamental") is True or item.get("code") == FUNDAMENTAL_CODE
-    ]
-    if not fundamental and not flagged:
-        return False
-    path = "/rubric/fundamental"
-    if value.get("conclusion") != "fail":
-        findings_list.append(finding(
-            "E_RUBRIC_ARCH_FUNDAMENTAL_DOWNGRADED", path,
-            f"架构根本性不成立必须 conclusion=fail，实际 {value.get('conclusion')!r}："
-            "禁止把 fundamental 做成 pass-with-notes 或 P2 债；只能 operator 决策"
-            "（AC-159/c4）",
-        ))
-        return True
-    downgraded = [item for item in flagged if item.get("severity") != "P0"]
-    if not flagged or downgraded:
-        findings_list.append(finding(
-            "E_RUBRIC_ARCH_FUNDAMENTAL_DOWNGRADED", "/findings",
-            "fundamental 必须有一条 severity=P0 且 fundamental:true 的 finding："
-            "降成 P2/P3 债就是绕开「只能 operator 决策」的出口",
-        ))
-    # ``fundamental:true`` 是合同的一项，不能靠固定码蒙混：码对了但布尔缺/false 也拒。
-    unmarked = [item for item in flagged if item.get("fundamental") is not True]
-    if unmarked:
-        findings_list.append(finding(
-            "E_RUBRIC_ARCH_FUNDAMENTAL_DOWNGRADED", "/findings",
-            "fundamental finding 必须显式写 ``fundamental: true``"
-            "（缺字段或 false 都不成立）：四项强制合同缺一不可（AC-159/c4）",
-        ))
-    decision = _rubric_section(report).get("operator_decision")
-    if not isinstance(decision, str) or not decision.strip():
-        findings_list.append(finding(
-            "E_RUBRIC_ARCH_FUNDAMENTAL_DOWNGRADED", "/rubric/operator_decision",
-            "fundamental 只能由 operator 决策：补 rubric.operator_decision"
-            "（谁、依据、结论），评审者不能自行降级或放行",
-        ))
-    return True
 
 
 def _check_arch_candidates(
@@ -1213,11 +1179,11 @@ def arch_review(report: Any, candidates: Iterable[Any] = ()) -> dict[str, Any]:
     """
     findings_list: list[dict[str, str]] = _scope_gate(report, "arch", None)
     expected = [item for item in candidates or ()]
-    macro = _check_line(report, "macro", findings_list)
-    micro = _check_line(report, "micro", findings_list)
+    macro = arch_rubric.check_line(report, "macro", findings_list, finding, check_evidence)
+    micro = arch_rubric.check_line(report, "micro", findings_list, finding, check_evidence)
     _check_disagreement(report, macro, micro, findings_list)
     judged, downgraded = _check_arch_candidates(report, expected, findings_list)
-    fundamental = _check_fundamental(report, findings_list)
+    fundamental = arch_rubric.check_fundamental(report, findings_list, finding)
     payload = {
         "lines": {"macro": macro, "micro": micro},
         "candidates": sorted(
@@ -1227,6 +1193,7 @@ def arch_review(report: Any, candidates: Iterable[Any] = ()) -> dict[str, Any]:
         "judged": judged,
         "downgraded": downgraded,
         "fundamental": fundamental,
+        "arch_guards": _arch_guards(report, findings_list),
     }
     return _result(findings_list, payload)
 

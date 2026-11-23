@@ -42,6 +42,7 @@ from codist.ledger_store import Ledger
 from tests import design_chain_support
 from tests.drawing_support import drawing_markdown
 from tests.support import ROOT, sample_block, sample_markdown
+from tests.test_review_record_gate import arch_review_lenses
 
 FIXTURES = ROOT / "tests" / "fixtures" / "review"
 DRAWING_ARTIFACT = "tests/fixtures/review/drawing/DRW-9901.md"
@@ -204,19 +205,21 @@ class ReviewEntry(unittest.TestCase):
                 reuse=lambda **kwargs: {"ok": True, "code": "", "message": "",
                                         "payload": {"reused": True}},
             )
-            real_open = os.open
+            real_link = os.link
             swapped = {"done": False}
 
-            def swapping_open(path, *args, **kwargs):
-                if str(path).endswith(".report.md") and not swapped["done"]:
+            def swapping_link(src, dst, *args, **kwargs):
+                # 发布路径已从"直接打开 .report.md"改成 `_publish_no_clobber` 的硬链接，
+                # 所以触发点也移到 link 上：在发布那一刻把 reviews/ 换掉。
+                if not swapped["done"] and str(dst).endswith(".report.md"):
                     reviews.rename(swapped_root / "reviews-old")
                     reviews.mkdir()
                     swapped["done"] = True
-                return real_open(path, *args, **kwargs)
+                return real_link(src, dst, *args, **kwargs)
 
             artifact_before = (ROOT / READONLY_ARTIFACT).read_bytes()
             with mock.patch.object(review.importlib, "import_module", return_value=ok_channel):
-                with mock.patch.object(review.os, "open", side_effect=swapping_open):
+                with mock.patch.object(review.os, "link", side_effect=swapping_link):
                     code, _out, err = _call([
                         "run", "--type", "prd", "--artifact", READONLY_ARTIFACT,
                         "--root", str(swapped_root),
@@ -1089,9 +1092,10 @@ class ReviewAxes(unittest.TestCase):
             "type": "drawing", "mode": "delta", "stage": "已开工",
         }), [])
         # 判据入口不接收报告：报告只能被核对，不能被采纳。
+        # `prior_report` 是**绑定**（report_sha256 + round），不是报告对象；报告正文任何时候都不进 `axes`。
         self.assertEqual(
             list(inspect.signature(review_model.axes).parameters),
-            ["root", "type", "artifact"],
+            ["root", "type", "artifact", "prior_report"],
         )
         self.assertNotIn("report", inspect.signature(review_model.check_axes).parameters)
         self.assertNotIn("declared", inspect.signature(review_model.axes).parameters)
@@ -1926,7 +1930,8 @@ def _arch_report(
         "ac_refs": ["AC-159"], "tasks": [], "lines": lines,
     }
     report["findings"] = list(findings or [])
-    report["rubric"] = rubric if rubric is not None else {"omissions": []}
+    report["rubric"] = dict(rubric) if rubric is not None else {"omissions": []}
+    report["rubric"].setdefault("lenses", arch_review_lenses())
     return report
 
 

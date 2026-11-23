@@ -39,6 +39,8 @@ def _rubric():
 
 def _report(lines: dict) -> dict:
     """一份 ARCH 报告（只给指定的双线）；缺 macro 就删掉它。"""
+    from tests.test_review_record_gate import arch_review_lenses
+
     return {
         "schema": "codist/review@2",
         "type": "arch",
@@ -55,7 +57,7 @@ def _report(lines: dict) -> dict:
                      "independence_declared": True},
         "at": "2026-11-14T18:20:00+08:00",
         "brief": "ARCH 双线探针。",
-        "rubric": {"omissions": []},
+        "rubric": {"omissions": [], "lenses": arch_review_lenses()},
     }
 
 
