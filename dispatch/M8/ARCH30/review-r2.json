@@ -1,0 +1,41 @@
+{
+  "conclusion": "fail",
+  "brief": "arch check 退出 0，工作基线与 rev30 快照逐字节相同，标记正确。五项额度匹配 #391，双锚到期可挡 M8 收口，四个小文件第 401 行仍被拒。阻断项是旧图 stale 误判及不可执行的合并修订计划。",
+  "findings": [
+    {
+      "code": "PIN_EFFECTIVE_SEQ",
+      "path": "arch/ARCH-0001.md:3065；src/codist/drawing_arch_pin.py:119、206；ledger/current.jsonl 的 seq 363、380、381",
+      "severity": "P1",
+      "message": "两张图的 pin hash 都匹配 rev29；rev30 的 arch_hash 已变，两张图的消费切片也都实测为 slice_changed。但精确注册的 DRW-0023 rev10（#363）和 DRW-0024 rev1（#381）均早于待注册的 rev30，判定器在检查影响面和 closed 之前就豁免旧图。因此 DRW-0024 rev1 不会仅因未收口而报 E_ARCH_STALE，DRW-0023 也不依赖 closed 才获豁免。",
+      "fix": "把说明分成已注册原版和下一次升版：两张原版均不强制重钉；DRW-0024 修订时不能继承 rev1 的注册序号，应重新核 pin，并在候选图上验证 rev30 对齐结果。"
+    },
+    {
+      "code": "ALIGN_MIXES_REPAIR",
+      "path": "arch/ARCH-0001.md:3066；dispatch/M8/OPS-LOG.md:295、335；src/codist/alignment.py:37、53、212",
+      "severity": "P1",
+      "message": "文档让 DRW-0024 rev2 用 --reason align 一并处理既定修订，但该债务包含修改普通任务 T02/D-01.consumes。align 门比较普通任务除 traces 外的内容；即使新增合法 align 任务，改 consumes 仍会触发 E_ALIGN_REQUIRED。",
+      "fix": "按真实差集拆版：先在不改普通任务声明的对齐版重钉并验证，再用独立 repair 版修 T02 的假消费边；同步更新债务记录中的版本和验收顺序。"
+    },
+    {
+      "code": "GRANT_REF_MISMATCH",
+      "path": "arch/ratchet.json:68、215、226、245、264；arch/ARCH-0001.md:3029；ledger/current.jsonl 的 #391.payload.authorization",
+      "severity": "P2",
+      "message": "#391 的父摘要、子摘要和五个额度差额均匹配，基线授权有效。但五个 approval.capability_ref 和 confirmation.capability_ref 写的是 rev30c，#391 的授权标识是 rev30b。沿字段回查不能得到文档所指的授权；arch check 通过不证明两个标识相同。",
+      "fix": "统一为可追溯的授权标识。若改基线字段，重新生成冻结快照、更新 marker，并让新授权绑定新摘要；若保留 rev30c，则补上该标识的真实授权记录并明确它与 #391 的关系。"
+    },
+    {
+      "code": "CAP_BASIS_GAP",
+      "path": "arch/ARCH-0001.md:3056、3058；src/codist/arch_review.py:311",
+      "severity": "P2",
+      "message": "review.py 的 2038 是 HEAD 行数；按门禁口径实测工作树为 2052，正好对应表内已用的 +14。上限 2400 相对现状放宽 348 行，列出的后续净增约 120 行，剩余 228 行没有量化依据。门禁本身没失效：2053 至 2400 行会报 W_ARCH_RATCHET_APPROVED，2401 行起会阻断。",
+      "fix": "把 2038 标为 T02 前实测、2052 标为本次工作树实测；给剩余 228 行列出对应任务和估算，或收紧到有依据的额度并重新冻结、授权。"
+    },
+    {
+      "code": "REV_NOTE_ORDER",
+      "path": "arch/ARCH-0001.md:3、3035、3075",
+      "severity": "P3",
+      "message": "文件开头仍是 rev29；rev30 说明在机器块之后，末尾还有一个空的 rev29 标题。按约定从开头阅读，会先看到与本版实际收紧安排不同的历史承诺。",
+      "fix": "把完整 rev30 说明移到原 rev29 说明之前，删除末尾空标题，保持机器块和唯一 marker 不变。"
+    }
+  ]
+}

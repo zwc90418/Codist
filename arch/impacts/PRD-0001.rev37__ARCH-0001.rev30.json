@@ -1,0 +1,93 @@
+{
+  "affected": {
+    "components": [
+      "agent-channels",
+      "closure",
+      "dispatch",
+      "ledger",
+      "ownership",
+      "plan",
+      "review",
+      "submit-gate",
+      "tooling",
+      "worker-runtime"
+    ],
+    "drawings": [
+      "DRW-0011",
+      "DRW-0021",
+      "DRW-0023",
+      "DRW-0024"
+    ],
+    "milestones": [],
+    "modules": [
+      "activation",
+      "agents_config",
+      "arch_rubric",
+      "channel_adapter",
+      "channel_probe",
+      "closure",
+      "code_bundle",
+      "config",
+      "deferred_resume",
+      "dispatch",
+      "doctor",
+      "dry_run",
+      "flow",
+      "flow_model",
+      "ledger_core",
+      "ledger_view",
+      "note",
+      "review_lenses",
+      "review_report",
+      "submit",
+      "teaching",
+      "teaching_cards",
+      "worker",
+      "worker_notifier",
+      "worker_status"
+    ]
+  },
+  "at": "2026-11-24T03:22:00+08:00",
+  "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签#impact-rev30",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "c889055e3ec3bfc0d5ed3d3baedf12989543ab2a4fc4c84618fb9a19b49d62d3",
+        "revision": 29
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "c9ed2391933747399947cdf10890e2b32a152300a73b26c0e274572a1a402272",
+        "revision": 30
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "d3586aa611181c1b058b7abfce71c6113f3d712d78fd1d4c271306fbedf48a23",
+    "summary": "ARCH rev30：10 个已落盘 planned 模块转正（status only）+ 棘轮例外带 due；组件/层/wiring/target_state 与 PRD pin 均未变",
+    "verified_content": true
+  },
+  "level": "none",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 30,
+    "prd_id": "PRD-0001",
+    "prd_rev": 37
+  },
+  "rationale": "模块 status 不改变接口、依赖方向与验收口径；候选集按 PRD floor 全量加宽，等级仍为 none：本版不新增功能、不删能力。图纸按注册时序豁免，下一次升版再对齐 rev30。",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

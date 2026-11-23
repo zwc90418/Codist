@@ -1,0 +1,61 @@
+{
+  "conclusion": "changes-required",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/review_lenses.py",
+      "line": 100,
+      "message": "Omitting `--prior-review` lets a later round of the same dispatch skip every open finding.",
+      "evidence": "Start with the round-one open P1 and matching `review.requested` event from `tests/test_review_lenses.py:223`. Run again without `--prior-review`, with complete baseline coverage and `findings: []`. `prior_path` permits `None` at round 2; `src/codist/review.py:904` computes baseline, and `src/codist/review_lenses.py:344` sets `pending` to `[]`. The fake answer can therefore produce `review-runs/2.json` without rechecking the P1."
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review.py",
+      "line": 887,
+      "message": "Moving a candidate to the formal prior path bypasses its persisted answer and can erase an open P1.",
+      "evidence": "`tests/test_review_lenses.py:305` copies a candidate to `reviews/RV-fixture.json` and uses it as the prior. Do the same with a candidate containing an open P1, but clear only its top-level `findings`, leaving the embedded answer and `input.lens_answer` unchanged. `_check_prior` verifies those pins only for `dispatch/` paths. `src/codist/review_lenses.py:224` then reads the empty top-level list, so round two can omit the P1 despite contradictory persisted evidence."
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review.py",
+      "line": 1060,
+      "message": "`review check` skips the emitted report when `--report` uses a custom name.",
+      "evidence": "Use `--report reviews/custom.md` as in `tests/test_review_lenses.py:196`, then change only `input.lens_answer.sha256` in that Markdown file. The scan includes `*.report.md` and candidate JSON, not `custom.md`. The unchanged candidate passes and `check` returns 0. The test at line 199 changes the shared answer file instead, which is detectable through the candidate alone."
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review.py",
+      "line": 1088,
+      "message": "A legitimate third-round diff makes the previous delta permanently fail the repository-wide check.",
+      "evidence": "Retain a valid round-two delta for diff A, then build the same task's round-three bundle for diff B. Line 1060 scans both persisted rounds, and line 1088 obtains the diff hash for each from the same current `code-bundle.json`. `src/codist/review_lenses.py:165` compares B with round two's recorded A and reports stale even though no historical report, prior, or answer changed."
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_lenses.py",
+      "line": 143,
+      "message": "Rounds are numbered per dispatch, but their no-clobber storage paths are shared across dispatches.",
+      "evidence": "Complete round one for dispatch A, then start dispatch B for the same task with no requests yet for B. `round_context` at line 129 correctly derives round one for B, but both dispatches target `review-runs/1/lens-answer.json` and `review-runs/1.json`. Even with identical answer bytes, the candidate differs in `dispatch_id`; publication at `src/codist/review.py:964` refuses it after the fake Adapter has already executed."
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_lenses.py",
+      "line": 254,
+      "message": "Missing task traces disable baseline coverage validation instead of making coverage unverifiable.",
+      "evidence": "Use a drawing whose `tasks` omits the bundle's task, or whose matching task omits `traces`. `trace_scope` at line 227 returns `{}`, so the equality checks never run. An otherwise complete fake answer with a single `not-applicable` row for unrelated `REQ-9999` and `AC-9999` is accepted. The test at `tests/test_review_lenses.py:159` covers a populated trace map, not its absence."
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_lenses.py",
+      "line": 327,
+      "message": "Reusing an architecture finding ID can replace the cited rule with a new blocker on an unchanged line.",
+      "evidence": "Confirm R1 and R2. Start with an open architecture P1 citing R1 on an unchanged line. In the delta keep its ID, lens, location, code, message and severity, but change `rule` to R2 and supply new observation, reproduction and recheck text. Line 293 accepts either confirmed rule; line 327 does not compare `rule`, and line 332 skips the changed-range check because severity stayed P1. The R1 issue is lost and the new R2 blocker is accepted on the old line."
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_lenses.py",
+      "line": 168,
+      "message": "`check` compares two copies of the channel claim, not the claim against the recorded probe selection.",
+      "evidence": "In a valid one-group run, change `group_index` from 0 to 99 in both `reviewer.channel` and `rubric.lenses.channel` in the candidate and matching report, retaining canonical candidate serialization. Leave the report's probe at `actual_group_index: 0` and the answer bytes unchanged. Line 169 requires only an integer, and `src/codist/review.py:1069` reads only the machine document for validation. The matching copies pass even though group 99 was never selected."
+    }
+  ]
+}

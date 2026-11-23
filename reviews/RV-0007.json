@@ -1,0 +1,47 @@
+{
+  "schema": "codist/review@2",
+  "type": "code",
+  "mode": "baseline",
+  "stage": "已完工",
+  "input": {
+    "artifact": {
+      "kind": "code",
+      "id": "DRW-9997/T01",
+      "rev": 1,
+      "label": "DRW-9997/T01 code bundle（AC-23 的 --blast 夹具）",
+      "path": "dispatch/DRW-9997/T01/code-bundle.json",
+      "sha256": "7b78d29ee088f636c9cfb9497d6f3f77627c7fd31309f6e60627692cdde4877c",
+      "bytes_len": 494
+    },
+    "materials": {
+      "diff": "17d74d05c9cb0412786525077a0051d3459bb9ff286c927108e6971b06af7058",
+      "file:dispatch/DRW-9997/T01/task.diff": "17d74d05c9cb0412786525077a0051d3459bb9ff286c927108e6971b06af7058"
+    },
+    "pins": [],
+    "rubric": "codist/review-rubric@1"
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [],
+    "ac_refs": [],
+    "tasks": [
+      "DRW-9997/T01"
+    ]
+  },
+  "findings": [],
+  "exits": [
+    {
+      "cmd": "python -m codist.review check reviews/RV-0007 --blast",
+      "exit_code": 0,
+      "note": "夹具自检：束与报告逐字节绑定，undeclared 为空"
+    }
+  ],
+  "conclusion": "pass",
+  "reviewer": {
+    "by": "supervisor-fixture",
+    "role": "independent-reviewer",
+    "independence_declared": true
+  },
+  "at": "2026-11-24T02:00:00+08:00",
+  "brief": "AC-23 的仓库内夹具：一份 type=code 的 @2 报告，绑定 DRW-9997/T01 的 code 束；受审材料只有样例文件与 diff，changed 为空所以 undeclared 为空，--blast 只需证明「报告与束逐字节绑定、无未报改动」这条正例可过。非空 undeclared 的拒收由 T04 的负例用例覆盖，不塞进仓库夹具。"
+}

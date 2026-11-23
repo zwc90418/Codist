@@ -1,5 +1,6 @@
 # F04：`deliverables[].consumes` 不查层方向（假消费边的温床）
 
+<!-- preflight: task=REPAIR-01/F04 order=dispatch/M8/REPAIR-01/F04/order.json stage=build write=src/codist/drawing_arch.py,tests/test_drawing_arch_layers.py,tests/test_drawing_arch_pin.py -->
 你是施工 worker。按 `dispatch/M8/REPAIR-01/SPEC.md` 的 **F04** 施工。**先读 SPEC。**
 
 ## 缺陷（已由督导复现）

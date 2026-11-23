@@ -1,0 +1,29 @@
+{
+  "artifact": {
+    "kind": "arch",
+    "id": "ARCH-0001",
+    "rev": 30,
+    "label": "ARCH-0001 rev30（棘轮基线按批准额度重铺，机器块不动）",
+    "path": "arch/ARCH-0001.md",
+    "sha256": "9c425a7d329e2e8e97ad55d19563f123edbe4861e30a8b45f5a4dc9da99d6875",
+    "bytes_len": 139544
+  },
+  "pins": [
+    {
+      "kind": "prd",
+      "id": "PRD-0001",
+      "rev": 37,
+      "hash": "0fe9b7a3f007bce842b5d40df89a6707be28c0be6e259163e8d93fbf46c5d9c4"
+    }
+  ],
+  "rubric": "codist/review-rubric@1",
+  "materials": {
+    "arch/ARCH-0001.md": "9c425a7d329e2e8e97ad55d19563f123edbe4861e30a8b45f5a4dc9da99d6875",
+    "arch/ratchet.json": "d66260fd242d50495e730acc91629aed7d3949449b0f1251c78fdbaf22dddb77",
+    "arch/ratchet-baselines/ARCH-0001.rev30.json": "d66260fd242d50495e730acc91629aed7d3949449b0f1251c78fdbaf22dddb77",
+    "arch/ratchet-baselines/ARCH-0001.rev25.json": "bac74d8ad3e7b07129d9e86f2eed79a82b5eacd05698cfb1f8203121f577aa1c",
+    "src/codist/arch_ratchet.py": "6a969d0030ccef82106e9a9a92fae5291d79f7b56d7517b07f766606aa9f5763",
+    "src/codist/arch_review.py": "22b2a059b279325c8a3b0760f7675cc491ef391ee0dc470cd93fdf3d4d55123e",
+    "docs/MILESTONES.draft.md": "2f2f15abf5c01cfccfe624bee5ac25056405fec110cc6a32a5aae0385296916a"
+  }
+}

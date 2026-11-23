@@ -1,5 +1,6 @@
 # F01：干跑门禁假绿（REPAIR-01，最高优先）
 
+<!-- preflight: task=REPAIR-01/F01 order=dispatch/M8/REPAIR-01/F01/order.json stage=build write=src/codist/drawing_relations.py,tests/test_drawing_relations.py,tests/change_support.py,tests/test_artifact_closure.py -->
 你是施工 worker。按 `dispatch/M8/REPAIR-01/SPEC.md` 的 **F01** 施工。**先读 SPEC。**
 
 ## 缺陷（已由督导复现，你不需要再找一遍根因）

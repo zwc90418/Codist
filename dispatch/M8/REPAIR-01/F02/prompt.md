@@ -1,5 +1,6 @@
 # F02：`drawing amend` 的时钟、list 分支与受理丢失（升版死锁的另一半）
 
+<!-- preflight: task=REPAIR-01/F02 order=dispatch/M8/REPAIR-01/F02/order.json stage=build write=src/codist/drawing.py,src/codist/drawing_codes.py,tests/test_drawing_amend.py,tests/test_audit_impact_grant_gate.py,tests/gate_remedies.py,arch/ratchet.json -->
 你是施工 worker。按 `dispatch/M8/REPAIR-01/SPEC.md` 的 **F02** 施工。**先读 SPEC。**
 
 ## 三处缺陷（已由督导复现）

@@ -1,5 +1,6 @@
 # F03：已钉当前头的图被判"必须重钉"（升版死锁的一半）
 
+<!-- preflight: task=REPAIR-01/F03 order=dispatch/M8/REPAIR-01/F03/order.json stage=build write=src/codist/alignment.py,src/codist/impact_points.py,tests/test_alignment_flow.py,tests/test_arch_impact_gate.py -->
 你是施工 worker。按 `dispatch/M8/REPAIR-01/SPEC.md` 的 **F03** 施工。**先读 SPEC。**
 
 ## 缺陷（已由督导复现）

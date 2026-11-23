@@ -50,6 +50,27 @@ M8b 剩下的 T03–T05 每一次派工都要经过 `drawing check` / `impact` /
 ## 顺序
 
 F01（先把假绿堵死）→ F03（解 hold 死锁）→ F02（解时钟与受理）→ 督导做 DRW-0024 rev2 → F04（此时 rev2 已把假消费边挪走）→ F05。
+
+## 当前落点（2026-11-24T01:00 修订，以此为准）
+
+上面的"顺序"是**逻辑顺序**，不是今晚的可执行顺序。实测发现两个硬约束，把五个任务里的五处都挡在门外：
+
+1. **行数额度**：`drawing.py` 1473/1473、`drawing_relations.py` 397（400 上限）、`impact_points.py` 400、
+   `worker.py` 400 —— F01/F02/F03/F05 的真实修复都要加行，一律 `E_ARCH_RATCHET_GROWTH` / `E_ARCH_RATCHET_NEW`。
+   唯一合法的加行方式是 ARCH rev30 的 `approval`（R1 例外通道）；改 `arch/ratchet.json` 会直接判
+   `E_ARCH_RATCHET /ratchet/baseline`（基线 sha 锚在注册修订上）。
+2. **rev30 与在建图纸互锁**：rev30 注册要求"磁盘上存在的模块不得仍标 planned"（`E_ARCH_MODULE_UNMAPPED` 9 条），
+   于是必须转正 9 个模块 → 模块切片变化 → 钉 rev29 的 `DRW-0024` 立刻失效 → 必须重钉 → 重钉走 `amend`
+   → 而 `amend` 正是 F02/F03 要修的 → **环形依赖**。
+3. F04 改的是 `drawing_arch.py`（271/400，有 129 行余量，额度不是问题），但它一上就会把 `DRW-0024` rev1 的
+   假消费边判红，gate 全红到 rev2 为止。
+
+**因此**：`F01/F02/F03/F05` 的执行时点 = **M8b 收口（DRW-0024 关图）→ ARCH rev30（转正 + 基线按实测重铺 + 收紧）
+之后**；`F04` 的执行时点 = **rev2 之后、且放在 rev30 之后与其余四项一起跑**。本单不作废，
+`order.json` 与 prompt 保持就绪，届时按顺序连续派工。
+
+**今夜**：按 `DRW-0024` 把 T02/T03/T04/T05 送完并关图（余量表见 `dispatch/M8/tools/src_slack.py`：
+`review.py` +14、`review_channel.py` +18、新模块 ≤400、`channel_adapter.py` 0）。
 F04 放在 rev2 之后是故意的：先修图的账，再上更严的检查器，避免"检查器先红、图还没改"的中间态。
 
 ## 回执格式

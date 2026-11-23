@@ -62,6 +62,13 @@
     "owner": "supervisor"
   },
   "src/codist/drawing.py": {
+    "approval": {
+      "at": "2026-11-24T03:10+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签#ratchet-rebaseline-rev30b",
+      "lines": 1533
+    },
+    "due": "M8@2026-12-31",
     "lines": 1473,
     "owner": "supervisor"
   },
@@ -202,10 +209,24 @@
     "owner": "supervisor"
   },
   "src/codist/review.py": {
+    "approval": {
+      "at": "2026-11-24T03:10+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签#ratchet-rebaseline-rev30b",
+      "lines": 2102
+    },
+    "due": "M8@2026-12-31",
     "lines": 2052,
     "owner": "supervisor"
   },
   "src/codist/review_channel.py": {
+    "approval": {
+      "at": "2026-11-24T03:10+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签#ratchet-rebaseline-rev30b",
+      "lines": 1415
+    },
+    "due": "M8@2026-12-31",
     "lines": 1373,
     "owner": "supervisor"
   },
@@ -218,6 +239,13 @@
     "owner": "supervisor"
   },
   "src/codist/review_model.py": {
+    "approval": {
+      "at": "2026-11-24T03:10+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签#ratchet-rebaseline-rev30b",
+      "lines": 647
+    },
+    "due": "M8@2026-12-31",
     "lines": 617,
     "owner": "supervisor"
   },
@@ -230,6 +258,13 @@
     "owner": "supervisor"
   },
   "src/codist/review_schema.py": {
+    "approval": {
+      "at": "2026-11-24T03:10+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签#ratchet-rebaseline-rev30b",
+      "lines": 1016
+    },
+    "due": "M8@2026-12-31",
     "lines": 976,
     "owner": "supervisor"
   },

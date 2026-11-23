@@ -1,5 +1,6 @@
 # F05：派工前置失守（`codist.worker preflight`）
 
+<!-- preflight: task=REPAIR-01/F05 order=dispatch/M8/REPAIR-01/F05/order.json stage=build write=src/codist/worker.py,src/codist/codes.py,tests/test_worker_contract.py,dispatch/M8/tools/run_worker.py -->
 你是施工 worker。按 `dispatch/M8/REPAIR-01/SPEC.md` 的 **F05** 施工。**先读 SPEC。**
 
 ## 缺陷（本夜真实发生，不是推演）
@@ -27,12 +28,17 @@ M8a T07 交付了 `src/codist/worker.py`：它**运行时**才算三轴路由（
 prompt 前 10 行必须有一行：
 
 ```
-<!-- preflight: task=DRW-0024/T02 drawing=DRW-0024 stage=build write=src/codist/review_lenses.py,tests/test_review_lenses.py -->
 ```
 
-- `task` = `DRW-####/T##`，`drawing` = `DRW-####`，`stage` ∈ `STAGES`，`write` = 逗号分隔的相对路径（可空）。
-- 缺这一行 → block `E_PREFLIGHT_HEADER_MISSING`（message 给出上面这行的模板）。
+- `task` = `DRW-####/T##` 或修补单任务 `REPAIR-01/F0x`，`stage` ∈ `STAGES`，`write` = 逗号分隔的相对路径（可空）。
+- 两种模式（由 `drawing=` 还是 `order=` 决定）：
+  - **图纸任务**：`drawing=DRW-####` 给出图号；
+  - **修补单任务**：`order=dispatch/M8/REPAIR-01/F0x/order.json`，其内容为
+    `{schema:"codist/repair-order@1", task, write[], no_write[], spec}`（我已落五份）。
+- 缺这一行 → block `E_PREFLIGHT_HEADER_MISSING`（message 给出上面这行的两种模板）。
 - 字段取值非法 → block `E_FIELD_OUT_OF_RANGE`（复用既有码）。
+- 用 `order=` 时，**第 1 条（当前任务）跳过**（修补单不在图纸任务集里），其余照判：
+  写集权威来自 `order.json` 的 `write[]`，且 `order.task` 必须等于 `task`。
 
 ### 四类判（block 级别）
 
@@ -43,9 +49,10 @@ prompt 前 10 行必须有一行：
    不一致 → `BLOCK_ROUTE_MISMATCH`（沿用 `_run` 现有判据与文案口径）。
 3. **回归命令存在**：prompt 全文匹配 `tests\.(test_[A-Za-z0-9_]+)` 的每个模块，
    `tests/<name>.py` 必须存在；缺 → `E_PREFLIGHT_TEST_MISSING`（新码，登记进 `codes`），message 列出缺失模块。
-4. **写集被图纸授权**：机器头 `write=` 的每个路径，必须出现在该 `task` 的
-   `declarations.created` / `declarations.modified` 里（`path` 字段，逐字比对）；
-   不在 → `E_PREFLIGHT_WRITE_UNAUTHORIZED`（新码），message 列出越权路径与"图纸里有哪几条"。
+4. **写集被授权**：机器头 `write=` 的每个路径，必须出现在**权威声明**里（逐字比对）：
+   图纸任务 → 该 `task` 的 `declarations.created` / `declarations.modified` 的 `path` 字段；
+   修补单任务 → `order.json` 的 `write[]`。
+   不在 → `E_PREFLIGHT_WRITE_UNAUTHORIZED`（新码），message 列出越权路径与权威声明的条目。
 
 ### 一类 warn（不 block，但必须出现在回执里）
 
@@ -76,6 +83,8 @@ prompt 前 10 行必须有一行：
 4. `test_preflight_blocks_write_outside_declarations`（`write=` 含未授权路径 → `E_PREFLIGHT_WRITE_UNAUTHORIZED`）
 5. `test_preflight_warns_affected_test_outside_writes`（warn 命中且 `ok` 仍为 true）
 6. `test_preflight_is_read_only`（跑完账本字节、registry 字节、`dispatch/` 下的文件都没变）
+7. `test_preflight_accepts_repair_order_mode`（`order=` 头 + 写集 ⊆ `order.write` → `ok` 为 true；
+   把写集里塞一个不在 `write[]` 的路径 → `E_PREFLIGHT_WRITE_UNAUTHORIZED`）
 
 ## 红证据
 
