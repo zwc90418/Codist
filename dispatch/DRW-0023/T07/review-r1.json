@@ -1,0 +1,69 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "file": "src/codist/worker.py",
+      "line": 302,
+      "issue": "The requirements route fails on a freshly initialized project. `next` recognizes an empty `ledger/` as zero events, but `build_tier` calls `Ledger.verified_events()`, which rejects an existing ledger directory without `current.jsonl`. The five-route fixture starts without that directory, so it misses the normal cold-start case.",
+      "fix": "Make the tier provider recognize the same empty-skeleton condition as `next`, without writing a ledger or suppressing corruption errors. Exercise `worker.main` with an initialized empty `ledger/` and verify that the requirements prompt reaches the fake channel."
+    },
+    {
+      "severity": "P1",
+      "file": "src/codist/worker.py",
+      "line": 302,
+      "issue": "The embedded L1 is not byte-for-byte the ledger's ordinary tier-1 view. Passing `stage=route[\"stage\"]` replaces the event-derived dispatch stage: in the code fixture the ordinary view has `stage: null`, while the prompt has `stage: \"dispatch\"`. The assertion at `tests/test_worker_entry.py:201` repeats the override and therefore cannot detect the difference.",
+      "fix": "Keep the `next` stage in `Route` and embed the unmodified result of `build_tier(root, 1, now=stamp)`. Compare the captured prompt bytes with that independent, no-override projection."
+    },
+    {
+      "severity": "P1",
+      "file": "src/codist/worker.py",
+      "line": 170,
+      "issue": "The drawing route can mix revisions. Its skeleton uses the confirmed plan's PRD/ARCH pins, but its REQ/AC slice and module table come from the latest registrations in `facts`. Registering a new PRD or ARCH after confirming the plan leaves its digest unchanged, so the prompt can label new content with old pins.",
+      "fix": "Verify the plan and load the PRD and ARCH by its exact registered pins, or refuse a stale plan before channel execution. Add a `worker.main` case with a newer registration whose IDs still match but whose requirement or module content differs."
+    },
+    {
+      "severity": "P1",
+      "file": "src/codist/next.py",
+      "line": 590,
+      "issue": "The new code-route target is the first dependency-ready task in drawing order, not necessarily the supervisor's current task. With two ready tasks and the second activated, `next` advertises the first and `worker` rejects its own recommendation at `worker.py:109`. The fixture activates the first task and cannot expose this.",
+      "fix": "Derive the executable target from the revision-scoped current-task projection in `next`; distinguish a suggested task to activate from one authorized to run. Use the same target in normal and preflight output, and test the second-ready-task case through `worker.main`."
+    },
+    {
+      "severity": "P1",
+      "file": "src/codist/worker.py",
+      "line": 227,
+      "issue": "A protected Markdown file that becomes invalid UTF-8 during a terminal fake run makes the final snapshot raise before `denylist.json` or the terminal inbox envelope is written. `main` reports a generic context error instead of identifying and auditing the changed object. The existing negative case changes a still-parseable confirmation only.",
+      "fix": "Represent an unreadable or undecodable post-run protected object as a path-specific audit failure, persist the audit, and deliver a failed envelope before returning. Test invalid UTF-8 written to a registered artifact during a fake run."
+    },
+    {
+      "severity": "P1",
+      "file": "src/codist/worker.py",
+      "line": 220,
+      "issue": "For a pre-existing protected symlink, the snapshot hashes only the link destination string, not the protected content. A linked `REGISTRY.json` can therefore change contents while comparing equal, allowing `ready_to_accept`. Registered artifacts beneath a linked parent are skipped altogether at line 237.",
+      "fix": "Fail closed before dispatch on protected links or linked ancestors that cannot be audited, or safely verify both identity and content within the intended root. Add a regression case proving an unverifiable protected object cannot yield acceptance."
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/worker.py",
+      "line": 202,
+      "issue": "Every past registration marks the live `<id>.md` path as protected without checking which revision currently occupies it. If that path already holds an unregistered next-revision draft, editing its draft confirmation is reported as a breach even though the registered snapshot is untouched. The positive test edits prose or a differently named draft, not this case.",
+      "fix": "Associate protected confirmations with registered artifact identity and revision, not just the filename. Test a registered revision snapshot alongside a newer draft at the canonical Markdown path: the draft edit must pass and the registered confirmation edit must fail."
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/worker.py",
+      "line": 124,
+      "issue": "Module scoping ignores `declarations.retires` and `authority_of`, and guesses additional ARCH IDs from file basenames. An align task can therefore omit constraints for the module it retires, while a same-named file under a different package can pull in an unrelated module. The align test checks the retirement path survives in the task body, not that its owning module's constraints are present.",
+      "fix": "Resolve ownership from the drawing's module mappings and explicit symbol declarations, including path-bearing retirement predicates. Test an align task whose retired module differs from its created module, plus a basename collision that must not expand the slice."
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/worker.py",
+      "line": 314,
+      "issue": "A valid configured channel group is silently skipped whenever its `project` resolves somewhere other than the authority root. This can select a lower-priority group or report `no_available_channel` without probing the configured implementation workspace.",
+      "fix": "Distinguish the authority root from the configured execution workspace and audit the applicable protected roots. If that configuration is unsupported, reject it explicitly rather than reporting channel unavailability. Cover a non-`current` project through `worker.main`."
+    }
+  ],
+  "summary": "Static review only; no files were edited, tests run, or dispatches initiated. All seven declared consumers are reachable, including T06 through `build_tier → resume_hints → resume_hint`. The tests enter through `worker.main` and cover invalid versus mismatched stage, absent/active/closed L2, and ordinary added/deleted/modified audit records. I found no write allowlist or bridge change. Enqueue-only DSH results deliver `channel_deferred` to the inbox without a final audit or success event. Those paths do not resolve the routing, pin, L1, and audit defects above. The known real-root HEAD failure is excluded."
+}

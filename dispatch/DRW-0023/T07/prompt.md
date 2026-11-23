@@ -1,12 +1,16 @@
 # T07：worker 标准入口（REQ-160 / AC-186、REQ-161 / AC-187）
 
-你是施工 worker。按 `drawings/DRW-0023.md`（**rev9**，`drawing_hash=29a1f7da…`）的 **T07** 施工，
+你是施工 worker。按 `drawings/DRW-0023.md`（**rev10**，`drawing_hash=915156fa…`）的 **T07** 施工，
 交付 `AC-186` 与 `AC-187` 全部 case 通过。
 这是 M8a 的收口任务：前面六个模块由你**编排进一次真实派发**。
 
+**第 2 轮**：第 1 轮你按规矩停在边界外（`propose(repair)`，见 `propose-r1.md`），自评审 R1 报 6 条 P1 + 3 条 P2。
+裁定已落 `ruling-4.md`：图纸升 rev10 授权 `src/codist/ledger_view.py`，九条 finding 按该文件的口径逐条修，pass 后交回执。
+
 ## 派工前置（督导已落账，可直接开工）
 
-- `DRW-0023` rev9 已激活（`drawing.activated`）；T01–T06 已受理（`task.accepted`），`current_task = DRW-0023/T07`。
+- `DRW-0023` **rev10** 已激活（`drawing.activated`）；T01–T06 已受理（`task.accepted`，已按 rev10 重绑），
+  `current_task = DRW-0023/T07`。
 - 自查命令：`py -m codist.next --json` 应给出「派工 DRW-0023/T07」；`py -m codist.ledger view --tier 1` 的
   `current_task.id` 应为 `T07`、`state` 为 `current`。
 
@@ -60,7 +64,7 @@ P0/P1/P2 修完再复审，`pass` 后才写回执。
 结论、改了哪些文件（逐个列）、每条 case 的命令+退出码+关键输出（含 **L1 内联字节数**与**禁止写集三类核查的证据**）、
 自评审轮次与最终结论、§5 已知风险（本任务重点是 FALSE_CONSUMER：`consumes` 声称的调用链必须真的存在；DENYLIST_DIFF：三类变化都要覆盖）。
 
-## 督导裁定（图升 **rev9**，hash 29a1f7da…）
+## 督导裁定（图升 **rev9**，hash 29a1f7da…；rev10 追加见文末第四份裁定）
 
 1. **授权改 src/codist/next.py 与 src/codist/next_model.py**（已补登进 T07 的 modified）。
    `codist.next` 必须结构化给出**三轴**：`worker_type` / `artifact_kind` / `stage`，外加目标任务标识；
@@ -78,3 +82,16 @@ P0/P1/P2 修完再复审，`pass` 后才写回执。
 3. **AC-187 用 fake 通道验收**（有确定终态，能真核查三类变化）；真实通道只验「不谎报成功」。
 4. 授权改 `src/codist/channel_adapter.py` 与 `tests/test_channel_adapter.py`，**仅**用于把
    `terminal_state_unverifiable` 作为一等终态暴露，不新增桥接能力。越出即越权。
+
+## 第四份裁定（先读 dispatch/DRW-0023/T07/ruling-4.md）
+
+1. **图纸升 rev10**（`drawing_hash=915156fa…`），T07 的授权修改集**唯一新增** `src/codist/ledger_view.py`：
+   只为「`ledger_store.empty_skeleton` 判定的合法空骨架 = 零事件」这一条改 `build_tier`（并补它自己的测试）。
+   **损坏账本照旧拒绝**；**不许改 `ledger_store.py`**；其余九个文件授权不变。
+2. 这条修复对应你 `propose-r1.md` 的第 1 条 P1：`next` 已按 `empty_skeleton` 把空骨架当零事件，
+   `build_tier` 没跟上——是投影层的口径缺口，不是调用方问题。
+3. **自评审 R1 的 9 条 finding 全部要求在回执里逐条处置**（修了给命令+退出码，驳了给依据），
+   口径见 `ruling-4.md` §2；其中 P1#2（L1 不许用 `stage=` 覆盖、要用独立投影逐字节比对）、
+   P1#3（按 plan 的 pin 读 PRD/ARCH，pin 过期即拒）、P1#4（`next` 的目标取 revision-scoped `current_task`）
+   不修到 pass 不算完。
+4. 收尾仍是：自评审 pass（P0/P1/P2=0）→ 写 `report.md` → **不写 Git**。
