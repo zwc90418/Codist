@@ -207,3 +207,61 @@ T01–T06 的 `reason` 里带证据：测试名与用例数、`report.md` 路径
 没看 `drawing.activated`，所以 PROGRESS §1/§5 仍指向 DRW-0001 而不是 M8a 的图；改它要动 `active` 选择语义，
 单独开任务做，不在这轮顺手改。
 
+## 15. T07 第 1 轮：worker 停在边界外，我判 propose 成立并升 rev10（2026-11-23T20:22+08:00）
+
+**第 1 轮结果**：T07 按「只申请不自裁」停手，`propose(repair)` 点名要 `src/codist/ledger_view.py` 的授权；
+C-01 red、C-02…C-06 全绿、专项 7 项通过；夹具 L1=463B；真实 DSH 走 `channel_deferred` 且不谎报成功。
+自评审 R1 = `fail`（P1 6 条、P2 3 条），它**没有**写正式回执、没有写 Git——这是对的，不是拖延。
+
+**我核了它的核心指控（成立）**：`codist init` 建的空 `ledger/` 骨架，`next` 按
+`ledger_store.empty_skeleton` 当零事件（`next.py:39`），`ledger_view.build_tier` 却把同一状态当损坏拒绝 →
+全新仓里需求 worker 派不出去。「空账本是什么意思」出现两套解释，归投影层（REQ-164），不是调用方姿势。
+
+**处置：图纸升 rev10**（`amend --reason repair --of 9`，`drawing_hash=915156fa…`）
+- 唯一变化：T07 的 `declarations.modified` 增加 `src/codist/ledger_view.py`；
+- 授权边界写死在 `dispatch/DRW-0023/T07/ruling-4.md`：**只准**把 `empty_skeleton` 判定的合法空骨架当零事件；
+  有 `HEAD`/归档段/非 JSON/链断一律照旧拒绝；不许改 `ledger_store.py`；
+- 另外八条 finding 全部要求在回执里逐条处置（P1#2 L1 不许 `stage=` 覆盖、P1#3 按 plan pin 读 PRD/ARCH、
+  P1#4 `next` 目标取 revision-scoped `current_task`、P1#5 不可读对象落 path 级审计、P1#6 受保护链接 fail-closed、
+  P2#7 确认绑定 `(id,rev)`、P2#8 模块归属读 `retires`/`authority_of`、P2#9 channel `project` 非 current 显式拒绝或按解析根审计）。
+
+**amend 暴露的第二个问题（已处置）**：升版后 `ledger_view` 按 `object.rev` 精确匹配，
+rev9 上落的 T01–T06 受理事实**全部失效**（L1 `current_task` 变 null）。补 13 条事件按 rev10 重述同一批事实
+（seq 365–377，不改内容只重绑版本），L1 恢复 `current_task=T07/current`。
+**这是图纸 amend 的通用坑**：以后每次 amend 都要重绑在办任务的受理事实，记在这里；更彻底的做法
+（task 事实与 revision 解耦）挂 M8b 的 P2 一起看。
+
+**门禁**：12 道全 0（rev10 后重跑）。**T07 第 2 轮已重派**（prompt 升 rev10、指向 ruling-4，第 1 轮回执留 `propose-r1.md`）。
+
+## 16. T07 第 2 轮交付并验收，DRW-0023 关图（M8a 收口，2026-11-23T21:40+08:00）
+
+**交付**：9 个文件、2260s、自评审 **7 轮**（R1 6P1+3P2 → R2 4P1+1P2 → R3/R4 各 1P1+1P2 → R5 1P1+1P2 →
+R6 1P1 → **R7 pass / 0 findings**）。九条 finding 逐条处置在 `report.md` §3，每条都有新用例名与退出码。
+
+**我的独立复验（不采信回执自述）**
+- `tests.test_worker_entry.WorkerEntry` **25 例全绿**；`worker run --help` 退出 0；
+  `arch check` 退出 0、8 条 `W_ARCH_PLANNED_MATERIALIZED`（新增 `worker.py` 这一条，符合预期）。
+- 另写脚本复验空骨架：空 `ledger/` → L1 合法（`active_drawing=null`、`self_review.limit=3`）、L2 缺席；
+  **有 `HEAD.json` 无当前段 → 仍拒**；**非 JSON 行 → 仍拒**（没放宽损坏判定）。
+- 全新临时仓跑 `next`：`stage=prd`、`worker_type=requirements`、`artifact_kind=prd`，
+  preflight 同样；真仓 `next --json` 三轴齐、`target=DRW-0023/T07`。
+- 定向回归 140 例：只有 `test_real_root_enters_m8_drawing_after_m7b_closed` 红——它是 M7B 时点的历史快照，
+  M8 图纸存在后必然不成立（HEAD 上就是红的，不在本轮范畴）。
+- 账本：worker 全程未写（seg 停在 377），`ledger verify --full` 绿。
+
+**全量套件（3542 例，1150s）**：**18 红 / 3 skip**。对照 HEAD 基线 22 红 → 净减 5、新增 1：
+- 新增的 1 条是 T07 新测试的副作用：`tests/test_ledger_view.py:85` 提到 `current.jsonl` 但没登记白名单，
+  被 `test_current_segment_references_have_explicit_repository_allowlist` 拦下。**我补的**：
+  `tests/test_plan_segments.py` 的 `DISPLAY_REFERENCES` 加一条（该文件不在 T07 授权集内，属督导记账面），转绿。
+- 净减的 5 条：`plan check`、ledger 只读、portability 冻结数、评审债文档、入口表（前两条 §14 修，后三条本轮
+  连带转绿）。剩下 17 条全是施工期已红的真实仓状态断言（`arch/REGISTRY` 缺 rev29、能力清单 393、
+  评审债枚举、gate_liveness c5、M7B 快照等），按批收口前处理。
+
+**验收与关图**：`task.completed` seq378、`task.accepted` seq379（提交 `5e4fefc`）；
+`drawing.closed` **seq380**（rev10，reason 列七任务与八条 AC，写权交回督导）。
+关图后 `ledger view --tier 1` 回到空投影，`next` 判 `stage=close`：**M8a 图已无可派任务，等 M8 里程碑收口（M8b）**。
+门禁 12 道全 0。
+
+**M8 还剩**（不在 M8a）：M8b 图纸（`REQ-12`/`13`/`14`/`16`/`17`/`158`/`159`/`166`）+ ARCH rev30
+（13 个 planned→existing、棘轮基线收紧并 `grant.recorded`）。
+

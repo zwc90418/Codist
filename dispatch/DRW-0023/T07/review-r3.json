@@ -1,0 +1,20 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "file": "src/codist/channel_adapter.py",
+      "line": 355,
+      "issue": "A returned DSH bridge timeout correctly becomes terminal_state_unverifiable. But if prompt-file cleanup raises after the bridge returns, the handler at line 357 discards that result and reports process_launch_failed. The remote session may already be enqueued. worker.py:345 then performs the final audit and delivers failed without a verified remote terminal.",
+      "fix": "Separate pre-launch failures from cleanup failures after bridge invocation. Preserve terminal_state_unverifiable for DSH once enqueue is possible, and record cleanup trouble separately. Add an offline worker.main case using the real adapter with an injected bridge runner and a cleanup failure; assert channel_deferred, no final audit receipt, and a delivered inbox envelope."
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/next.py",
+      "line": 517,
+      "issue": "The structured target uses the supervisor’s active drawing and task, but the visible action still says to dispatch the first ready task from the latest validated drawing. In the fixture at tests/test_worker_entry.py:350, target is DRW-0001/T01 while action says to dispatch DRW-0002/T01. Preflight repeats the mismatch at next_model.py:151. The regression asserts target but not action.",
+      "fix": "Derive the dispatch instruction from the same active drawing/task pair as target in both normal and preflight output. When no task is active, label the ready task as a candidate for activation, not as authorized to dispatch. Assert both action and target in the second-ready-task and later-validated-drawing cases."
+    }
+  ],
+  "summary": "Static review only; no files changed, tests run, or dispatches started. Rechecked all five R2 findings and nine R1 obligations. The named R2 cases have fixes and regression assertions: exclusive receipt creation with a path-specific fallback, active-drawing selection, returned DSH timeout, recursive confirmation decoding, and canonical plan comparison. The DSH timeout test enters the adapter; a separate worker.main test checks deferral using a supplied adapter result. All seven declared producer-consumer calls are reachable. The code prompt contains route metadata, the current task, linked REQ/AC and module constraints, unmodified L1, and L2 only when active. Protected links and linked ancestors fail closed; the internal-directory-alias test covers both unchanged work and detection of a registry edit at its real path. The compiled rev10 drawing JSON has no confirmation field. The known real-root M8 assertion is excluded, and the enqueue-only DSH smoke is not acceptance evidence."
+}

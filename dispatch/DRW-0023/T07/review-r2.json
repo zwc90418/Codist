@@ -1,0 +1,41 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "file": "src/codist/worker.py",
+      "line": 266,
+      "issue": "The worker writes `denylist.json` after taking the final snapshot. `write_bytes` follows an existing file link in the channel-accessible run directory. If the receipt path aliases a protected file, the audit write itself can modify that file after verification and still produce `ready_to_accept`.",
+      "fix": "Publish the receipt without following an existing destination, using a verified run-directory parent and a fresh file. Treat an unexpected receipt destination as an audit failure and deliver a failed envelope. Cover this through `worker.main`, asserting that the protected file stays byte-identical."
+    },
+    {
+      "severity": "P1",
+      "file": "src/codist/next.py",
+      "line": 300,
+      "issue": "The second-ready-task case is fixed within one drawing, but the executable target still depends on the latest validated drawing for the milestone. If drawing A has the supervisor's current task and drawing B is validated for the same milestone without being activated, this comparison discards A's current task. `worker.main` then rejects the route even though L1 still identifies A as active.",
+      "fix": "Derive the executable drawing and task together from the active registration and revision-scoped task projection. Keep the latest validated drawing available separately for planning suggestions. Test A active and B validated but not activated through `worker.main`."
+    },
+    {
+      "severity": "P1",
+      "file": "src/codist/worker.py",
+      "line": 345,
+      "issue": "A normal DSH enqueue acknowledgement correctly skips final audit, but a bridge process timeout does not. `channel_adapter.py:359` returns `timed_out` before checking the native terminal state. The worker then runs `_verify` and delivers `timed_out`, although termination of the local bridge does not establish that an already-enqueued remote session stopped writing.",
+      "fix": "For a DSH bridge timeout with no verified remote terminal, deliver `channel_deferred` with reason `terminal_state_unverifiable` and skip the final audit. Preserve timeout handling for channels whose execution actually terminated."
+    },
+    {
+      "severity": "P1",
+      "file": "src/codist/worker.py",
+      "line": 256,
+      "issue": "The invalid-UTF-8 regression is covered, but a registered confirmation document whose JSON exceeds the decoder's nesting limit raises `RecursionError`. Neither the per-path handler nor `main` catches it, so the terminal run loses both `denylist.json` and its failed inbox envelope.",
+      "fix": "Convert decoder or fingerprint recursion failures into path-specific audit errors in `_snapshot`. Add a `worker.main` case that verifies the affected path is recorded and a failed envelope is delivered."
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/worker.py",
+      "line": 203,
+      "issue": "Any historical `milestones.confirmed` event puts the entire live plan file in the raw-byte denylist. Reformatting the JSON therefore fails the run even though the canonical `plan_digest` used by milestone confirmation is unchanged. This protects file serialization rather than the confirmed fact.",
+      "fix": "Compare the plan using its registered confirmation identity and canonical digest, not raw file bytes. Test that formatting-only changes pass while a change to confirmed plan data produces a path-specific breach."
+    }
+  ],
+  "summary": "Static review only; no edits, tests, or dispatches. All nine R1 findings were compared. All seven declared consumers are wired, and the targeted worker tests enter through `worker.main`. The empty-skeleton projection change is narrow; byte-exact L1, inactive L2 omission, stale same-ID pins, same-drawing second-ready selection, draft confirmation scoping, retired and same-basename modules, and explicit workspace rejection are covered. Ordinary added/deleted/modified checks and enqueue-only DSH deferral are present. The compiled drawing JSON was not treated as carrying a confirmation field, and the known real-root failure was excluded."
+}

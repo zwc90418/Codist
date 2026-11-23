@@ -1,0 +1,20 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "file": "src/codist/channel_adapter.py",
+      "line": 354,
+      "issue": "The adapter treats `_ProcessNotStarted` in `exc.__context__` as proof that the current attempt never started. If a runner handles a pre-launch failure, retries, and the retry raises `TimeoutExpired`, Python retains the earlier failure as context. The adapter then returns `timed_out`; the worker performs the final audit instead of delivering `channel_deferred`, even though the retry may have enqueued a session.",
+      "fix": "Classify the runner's own outcome separately from prompt cleanup. Treat a directly raised `_ProcessNotStarted` as a known launch failure, but defer a DSH `TimeoutExpired` regardless of incidental exception context. Add a worker regression for a retry timeout that checks the delivered envelope, null receipt, and absence of a final audit."
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/channel_adapter.py",
+      "line": 202,
+      "issue": "The default runner marks prompt, stdout, and stderr open failures as pre-launch, but not all local setup failures. On Linux, `os.pipe()` or opening the status stream can fail before `Popen`; on Windows, job creation or configuration can fail before `Popen`. These errors still produce `terminal_state_unverifiable` even though no process was spawned.",
+      "fix": "Mark failures in the strictly pre-spawn portions of both platform runners as `_ProcessNotStarted`. Keep errors after possible launch deferred. Cover a failing Linux pipe setup and Windows job setup, asserting `process_launch_failed` and no `Popen` call."
+    }
+  ],
+  "summary": "The two new R4 tests cover their stated cases: the ordinary raised timeout reaches the inbox with a null receipt and no final audit, and the stdout-open failure returns `process_launch_failed` without spawning. R3 post-invocation cleanup failures and R2 returned DSH timeouts still defer; known non-DSH terminals retain their handling. No other R1–R3 regression was identified. Neither fix requires changing the enqueue-only bridge or adding remote confirmation. Static review only; no edits, tests, or dispatches."
+}

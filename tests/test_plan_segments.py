@@ -53,6 +53,10 @@ DISPLAY_REFERENCES = {
     "src/codist/plan_render.py": {
         '"| 注册状态 | `prd/REGISTRY.json`、`drawings/REGISTRY.json` 与 `ledger/current.jsonl` |",',
     },
+    # T07：空骨架回归在临时仓里造 HEAD/archive/current.jsonl 三种损坏形态，只作名字引用。
+    "tests/test_ledger_view.py": {
+        'for name in ("HEAD.json", "archive", "current.jsonl"):',
+    },
 }
 
 

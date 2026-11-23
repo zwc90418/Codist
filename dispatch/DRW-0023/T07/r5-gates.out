@@ -1,0 +1,116 @@
+Independent discovery: worker=24, related=94
+PS> py -m unittest tests.test_worker_entry.WorkerEntry.test_routes_all_artifacts_and_align
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.826s
+
+OK
+exit=0
+PS> py -m unittest tests.test_worker_entry.WorkerEntry.test_code_context_excludes_unrelated_tasks
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.668s
+
+OK
+L1=457 UTF-8 bytes; L2 absent/active/absent
+exit=0
+PS> py -m unittest tests.test_worker_entry.WorkerEntry.test_code_slice_includes_linked_requirements_and_module_constraints
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.263s
+
+OK
+exit=0
+PS> py -m unittest tests.test_worker_entry.WorkerEntry.test_legitimate_workspace_edits_without_allowlist
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.261s
+
+OK
+exit=0
+PS> py -m unittest tests.test_worker_entry.WorkerEntry.test_denylist_breach_is_detected_and_audited
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.407s
+
+OK
+W-08 E_FIELD_OUT_OF_RANGE before dispatch; denylist changes={"drawings/DRW-0001.md": "modified", "ledger/added.txt": "added", "ledger/replace-me.txt": "modified", "nested/project/REGISTRY.json": "deleted", "other/REGISTRY.json": "added"}
+exit=0
+PS> py -m unittest tests.test_worker_entry.WorkerEntry.test_dsh_bridge_raised_timeout_delivers_deferred_envelope
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.283s
+
+OK
+exit=0
+PS> py -m unittest tests.test_channel_adapter.ChannelAdapter.test_dsh_bridge_local_stream_failure_does_not_start_process
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.008s
+
+OK
+exit=0
+PS> py -m unittest tests.test_worker_entry.WorkerEntry
+........................
+----------------------------------------------------------------------
+Ran 24 tests in 7.540s
+
+OK
+L1=457 UTF-8 bytes; L2 absent/active/absent
+W-08 E_FIELD_OUT_OF_RANGE before dispatch; denylist changes={"drawings/DRW-0001.md": "modified", "ledger/added.txt": "added", "ledger/replace-me.txt": "modified", "nested/project/REGISTRY.json": "deleted", "other/REGISTRY.json": "added"}
+exit=0
+PS> py -m unittest tests.test_worker_entry.WorkerEntry tests.test_ledger_view.LedgerView tests.test_channel_adapter tests.test_deferred_resume tests.test_worker_status tests.test_worker_notifier tests.test_next tests.test_next_model_preflight tests.test_next_model_preflight_readonly
+..............................................................................................
+----------------------------------------------------------------------
+Ran 94 tests in 27.148s
+
+OK
+L1=457 UTF-8 bytes; L2 absent/active/absent
+W-08 E_FIELD_OUT_OF_RANGE before dispatch; denylist changes={"drawings/DRW-0001.md": "modified", "ledger/added.txt": "added", "ledger/replace-me.txt": "modified", "nested/project/REGISTRY.json": "deleted", "other/REGISTRY.json": "added"}
+CLI_PROOF tier=1 exit=0 bytes=506 {"active_drawing":{"id":"DRW-0001","rev":1},"blocked_codes":[],"current_task":{"attempt":1,"goal":"实现账本只读投影","id":"T01","state":"current"},"forbidden":["**/REGISTRY.json","ledger/**"],"milestone":"M8A","pins":{"arch":{"arch_id":"ARCH-0001","hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","revision":25},"prd":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"PRD-0001","rev":37}},"self_review":{"limit":3,"rounds":2},"stage":"build"}
+CLI_PROOF tier=2 exit=0 bytes=111 {"notes":[{"affects_current":true,"kind":"risk","note_id":"CLI active note","seq":9,"text":"CLI active note"}]}
+CLI_PROOF empty tier=2 exit=0 bytes=0; help exit=0; missing tier exit=3
+AC-190/c3 provider L1=503 bytes; self-review 2/4; L2 None -> present -> None
+W-06 invalid tier exit=3 E_FIELD_OUT_OF_RANGE; stdout=0 bytes
+AC-190/c2 closed/revoked/expired/recovered items absent; no L3/L4 inputs opened
+AC-190/c1 canonical L1=666 bytes, L2=847 bytes; no writes, cacheless replay identical
+exit=0
+PS> py -m codist.worker run --help
+usage: python -m codist.worker run [-h] [--root ROOT] [--run-dir RUN_DIR]
+                                   [--worker-type WORKER_TYPE]
+                                   [--artifact-kind ARTIFACT_KIND]
+                                   [--stage STAGE] [--target TARGET]
+
+options:
+  -h, --help            show this help message and exit
+  --root ROOT
+  --run-dir RUN_DIR     fresh run output directory
+  --worker-type WORKER_TYPE
+                        expected value to check against codist.next
+  --artifact-kind ARTIFACT_KIND
+                        expected value to check against codist.next
+  --stage STAGE         expected value to check against codist.next
+  --target TARGET       expected value to check against codist.next
+exit=0
+PS> py -m codist.arch check arch/ARCH-0001.md
+W_ARCH_PLANNED_MATERIALIZED /modules: src/codist/agents_config.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）
+  fix: 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口
+W_ARCH_PLANNED_MATERIALIZED /modules: src/codist/channel_adapter.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）
+  fix: 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口
+W_ARCH_PLANNED_MATERIALIZED /modules: src/codist/config.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）
+  fix: 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口
+W_ARCH_PLANNED_MATERIALIZED /modules: src/codist/deferred_resume.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）
+  fix: 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口
+W_ARCH_PLANNED_MATERIALIZED /modules: src/codist/ledger_view.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）
+  fix: 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口
+W_ARCH_PLANNED_MATERIALIZED /modules: src/codist/worker.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）
+  fix: 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口
+W_ARCH_PLANNED_MATERIALIZED /modules: src/codist/worker_notifier.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）
+  fix: 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口
+W_ARCH_PLANNED_MATERIALIZED /modules: src/codist/worker_status.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）
+  fix: 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/arch_register.py: src/codist/arch_register.py 从 476 增到 489，审批上限 493。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/closure.py: src/codist/closure.py 从 1211 增到 1438，审批上限 1440。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/doctor.py: src/codist/doctor.py 从 1029 增到 1041，审批上限 1120。复核审批依据与行数上限
+W_ARCH_BUDGET_UNCALIBRATED /drivers/7/calibrated: 预算尚未校准
+exit=0
