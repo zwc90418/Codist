@@ -1,0 +1,107 @@
+....................................................EEEEE..............................................................................................................................................
+======================================================================
+ERROR: test_deferred_must_not_carry_superseded_by (tests.test_skip_resume.SkipLedgerShapeTest.test_deferred_must_not_carry_superseded_by)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_skip_resume.py", line 163, in test_deferred_must_not_carry_superseded_by
+    self.assert_refused(lambda: payload)
+  File "F:\codist\tests\test_skip_resume.py", line 144, in assert_refused
+    self.assertEqual(ledger.events(), [], "拒收的 payload 不得落账")
+                     ^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_store.py", line 149, in events
+    return [event for _, records in self._scan() for event in records]
+                                    ^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_store.py", line 133, in _scan
+    names = self._segments()
+            ^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_store.py", line 92, in _segments
+    raise _refusal("current.jsonl", 1, "当前段缺失")
+codist.ledger_core.LedgerError: current.jsonl seq=1: 当前段缺失
+
+======================================================================
+ERROR: test_missing_capability_ref_is_refused (tests.test_skip_resume.SkipLedgerShapeTest.test_missing_capability_ref_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_skip_resume.py", line 149, in test_missing_capability_ref_is_refused
+    self.assert_refused(lambda: payload)
+  File "F:\codist\tests\test_skip_resume.py", line 144, in assert_refused
+    self.assertEqual(ledger.events(), [], "拒收的 payload 不得落账")
+                     ^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_store.py", line 149, in events
+    return [event for _, records in self._scan() for event in records]
+                                    ^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_store.py", line 133, in _scan
+    names = self._segments()
+            ^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_store.py", line 92, in _segments
+    raise _refusal("current.jsonl", 1, "当前段缺失")
+codist.ledger_core.LedgerError: current.jsonl seq=1: 当前段缺失
+
+======================================================================
+ERROR: test_missing_reason_is_refused (tests.test_skip_resume.SkipLedgerShapeTest.test_missing_reason_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_skip_resume.py", line 154, in test_missing_reason_is_refused
+    self.assert_refused(lambda: payload)
+  File "F:\codist\tests\test_skip_resume.py", line 144, in assert_refused
+    self.assertEqual(ledger.events(), [], "拒收的 payload 不得落账")
+                     ^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_store.py", line 149, in events
+    return [event for _, records in self._scan() for event in records]
+                                    ^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_store.py", line 133, in _scan
+    names = self._segments()
+            ^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_store.py", line 92, in _segments
+    raise _refusal("current.jsonl", 1, "当前段缺失")
+codist.ledger_core.LedgerError: current.jsonl seq=1: 当前段缺失
+
+======================================================================
+ERROR: test_resume_must_not_carry_kind (tests.test_skip_resume.SkipLedgerShapeTest.test_resume_must_not_carry_kind)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_skip_resume.py", line 168, in test_resume_must_not_carry_kind
+    self.assert_refused(lambda: payload, event_type="task.resumed")
+  File "F:\codist\tests\test_skip_resume.py", line 144, in assert_refused
+    self.assertEqual(ledger.events(), [], "拒收的 payload 不得落账")
+                     ^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_store.py", line 149, in events
+    return [event for _, records in self._scan() for event in records]
+                                    ^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_store.py", line 133, in _scan
+    names = self._segments()
+            ^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_store.py", line 92, in _segments
+    raise _refusal("current.jsonl", 1, "当前段缺失")
+codist.ledger_core.LedgerError: current.jsonl seq=1: 当前段缺失
+
+======================================================================
+ERROR: test_superseded_requires_superseded_by (tests.test_skip_resume.SkipLedgerShapeTest.test_superseded_requires_superseded_by)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_skip_resume.py", line 158, in test_superseded_requires_superseded_by
+    self.assert_refused(lambda: payload)
+  File "F:\codist\tests\test_skip_resume.py", line 144, in assert_refused
+    self.assertEqual(ledger.events(), [], "拒收的 payload 不得落账")
+                     ^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_store.py", line 149, in events
+    return [event for _, records in self._scan() for event in records]
+                                    ^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_store.py", line 133, in _scan
+    names = self._segments()
+            ^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_store.py", line 92, in _segments
+    raise _refusal("current.jsonl", 1, "当前段缺失")
+codist.ledger_core.LedgerError: current.jsonl seq=1: 当前段缺失
+
+----------------------------------------------------------------------
+Ran 199 tests in 15.208s
+
+FAILED (errors=5)
+CLI_PROOF tier=1 exit=0 bytes=506 {"active_drawing":{"id":"DRW-0001","rev":1},"blocked_codes":[],"current_task":{"attempt":1,"goal":"实现账本只读投影","id":"T01","state":"current"},"forbidden":["**/REGISTRY.json","ledger/**"],"milestone":"M8A","pins":{"arch":{"arch_id":"ARCH-0001","hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","revision":25},"prd":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"PRD-0001","rev":37}},"self_review":{"limit":3,"rounds":2},"stage":"build"}
+CLI_PROOF tier=2 exit=0 bytes=111 {"notes":[{"affects_current":true,"kind":"risk","note_id":"CLI active note","seq":9,"text":"CLI active note"}]}
+CLI_PROOF empty tier=2 exit=0 bytes=0; help exit=0; missing tier exit=3
+AC-190/c3 provider L1=503 bytes; self-review 2/4; L2 None -> present -> None
+W-06 invalid tier exit=3 E_FIELD_OUT_OF_RANGE; stdout=0 bytes
+AC-190/c2 closed/revoked/expired/recovered items absent; no L3/L4 inputs opened
+AC-190/c1 canonical L1=666 bytes, L2=847 bytes; no writes, cacheless replay identical

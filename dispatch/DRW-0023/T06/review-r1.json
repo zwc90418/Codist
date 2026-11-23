@@ -1,0 +1,47 @@
+{
+  "verdict": "fail",
+  "counts": {"P0": 0, "P1": 3, "P2": 2},
+  "findings": [
+    {
+      "severity": "P1",
+      "rule": "R4",
+      "path": "src/codist/ledger_view.py",
+      "line": 365,
+      "detail": "Caller-supplied resume_hints are appended to the verified result without checking for a skip or acceptance. tests/test_ledger_view.py:153 exercises this bypass: both tiers display a hint without an accepted dependency. The same argument can reintroduce a hint after retirement.",
+      "fix": "Make verified ledger facts the sole source of the deferred field. Remove the injection path or prevent it from adding entries absent from the derived result. Replace the injection-based assertion with a ledger-backed fixture."
+    },
+    {
+      "severity": "P1",
+      "rule": "R11",
+      "path": "src/codist/deferred_resume.py",
+      "line": 120,
+      "detail": "Retirement only sees facts keyed by the skip's revision. Defer T01 and accept T02 in rev1, activate rev2 of the same drawing with T01 retained, then resume T01 there. The existing skip fold clears the skip by drawing/task identity, but L2 still shows the rev1 hint until milestone closure.",
+      "fix": "Keep dependency acceptance scoped to its registered revision, but retire a skip using subsequent resume or replacement-skip facts for the same drawing and original task, consistent with the existing skip lifecycle. Add the rev1-to-rev2 resume case to c2."
+    },
+    {
+      "severity": "P1",
+      "rule": "R15",
+      "path": "src/codist/deferred_resume.py",
+      "line": 93,
+      "detail": "A valid historical drawing.validated payload may omit milestone. Even when the authenticated drawing names M8, the skip stores milestone=None, so milestone.closed(M8) never retires its hint. ledger_view.py:362 already handles this fallback for the tier's milestone; the deferred projection does not.",
+      "fix": "Resolve a missing milestone from the authenticated contract for the skip's exact drawing and revision. Add a fixture with milestone omitted from the registration but present in the drawing, and assert that closing it removes the L2 hint without deleting history."
+    },
+    {
+      "severity": "P2",
+      "rule": "R3",
+      "path": "src/codist/deferred_resume.py",
+      "line": 46,
+      "detail": "Write admission resolves activations against all registrations present at append time, while the view only honors an activation whose registration existed at the activation's sequence. Activate registered rev1, record an activation for not-yet-registered rev2, then register rev2 with a new T05. An unversioned skip referencing T05 is admitted using rev2 but projected against rev1, where T05 does not exist.",
+      "fix": "Use one sequence-ordered registration/activation resolver for admission and replay. Add this event order to W-07 and verify the skip is refused before append with E_FIELD_OUT_OF_RANGE."
+    },
+    {
+      "severity": "P2",
+      "rule": "R15",
+      "path": "src/codist/deferred_resume.py",
+      "line": 36,
+      "detail": "For a task object with id T01 and no optional payload.drawing_id, the read path can resolve the owner from the active registered drawing, but write admission supplies no context and returns an empty task list. A deferred skip referencing T02 is therefore rejected even when T01 and T02 both belong to the unambiguously active drawing. The new fixtures always supply both a qualified object and drawing_id.",
+      "fix": "Resolve bare task coordinates from the same verified active-drawing context used by replay, while continuing to reject unresolved or conflicting coordinates. Test a bare task object with and without an active registered drawing."
+    }
+  ],
+  "summary": "The recorded AC-191 cases and corrected 193-test regression run passed, but they do not cover these admission, provenance, and retirement failures. T06 requires a passing re-review before report.md is written. No files were edited and no tests were run during this review."
+}

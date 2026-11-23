@@ -162,7 +162,7 @@ SHAPES: dict[str, Shape] = {
     "task.skipped": Shape(
         # 深校验在 ``ledger_core._validate_skip_payload``；这里只锁顶层形状。
         required=_requires(task_id=str, capability_ref=str, reason=str),
-        optional=_optional(drawing_id=str, kind=str, superseded_by=str),
+        optional=_optional(drawing_id=str, kind=str, superseded_by=str, resume_after=str),
     ),
     "task.resumed": Shape(
         required=_requires(task_id=str, capability_ref=str, reason=str),

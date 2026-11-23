@@ -1,0 +1,39 @@
+{
+  "verdict": "fail",
+  "counts": {"P0": 0, "P1": 3, "P2": 1},
+  "findings": [
+    {
+      "severity": "P1",
+      "rule": "R22",
+      "path": "src/codist/ledger_view.py",
+      "line": 331,
+      "detail": "Admission and as-of replay can assign the same skip to different revisions. Activate rev1 and accept T02 there; register rev2 with T01 and T02; append its activation at 12:02, then append an unversioned T01 skip at 12:01 with resume_after=T02. Admission uses rev2 by sequence. A view at 12:01 filters out the rev2 activation before resolving the skip, assigns it to rev1, and emits a hint from rev1's acceptance. T02 was never accepted in rev2.",
+      "fix": "Resolve each fact's drawing and revision against its verified sequence prefix. Apply the as-of cutoff without reassigning facts whose registration or activation is not yet visible. Add this out-of-order timestamp case to both tiers."
+    },
+    {
+      "severity": "P1",
+      "rule": "R15",
+      "path": "src/codist/ledger_view.py",
+      "line": 356,
+      "detail": "An unverifiable historical milestone is treated as an open milestone. In the c2 fixture, keep rev2 active, remove the rev1 archive or change its hash, then close M8. The rev1 registration omits milestone; the fallback converts authentication failure to {}, obtains None, and both tiers continue to advertise the expired rev1 skip.",
+      "fix": "Distinguish an unavailable or unauthentic contract from an authenticated contract with no milestone. When expiry depends on that lookup, do not publish a live hint without proof; surface the verification failure. Cover missing and hash-mismatched archives."
+    },
+    {
+      "severity": "P1",
+      "rule": "R15",
+      "path": "src/codist/ledger_core.py",
+      "line": 232,
+      "detail": "Bare-task admission resolves the drawing but discards it before append. With drawing A active, append a bare T01 skip without payload.drawing_id. The tier view assigns it to A. When validating drawing B against that same ledger, drawing_checks.check_skip_state calls fold_skips(events, B); plan_model._event_owner falls back to B, so B/T01 is also treated as skipped. A dependency on B/T01 can be rejected even though the supervisor skipped only A/T01.",
+      "fix": "Give the skip-state fold the same sequence-resolved drawing ownership as admission and the tier view, or persist the resolved owner for new contextual facts and handle historical bare facts consistently. Test two drawings that reuse T01 and verify that only A's dependency is affected."
+    },
+    {
+      "severity": "P2",
+      "rule": "R4",
+      "path": "src/codist/deferred_resume.py",
+      "line": 147,
+      "detail": "Only the dependency is checked against the registered task list. With a drawing containing T01 and T02, append a deferred skip for DRW-0001/T99 with resume_after=T02, then accept T02. Admission succeeds and both tiers direct the operator to resume T99, a task absent from that revision.",
+      "fix": "For skips carrying resume_after, require the original task and dependency to belong to the resolved registration before append. Apply the same membership check before projecting a historical hint, without changing reads of legacy skips that omit resume_after."
+    }
+  ],
+  "summary": "The five round-one regression scenarios are covered, including removal of injected hints and cross-revision retirement. The final receipt hashes match gates.log; the receipts record 5 focused tests and 195 regression tests passing. Those cases do not cover the four failures above. Review was read-only; no tests were run and no report was written."
+}

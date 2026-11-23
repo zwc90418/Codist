@@ -1,0 +1,31 @@
+.EF..F.
+======================================================================
+ERROR: test_as_of_does_not_reassign_a_backdated_skip (tests.test_deferred_resume.DeferredResume.test_as_of_does_not_reassign_a_backdated_skip)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 213, in test_as_of_does_not_reassign_a_backdated_skip
+    self.assertEqual(l1["current_task"]["id"], "T01")
+                     ~~~~~~~~~~~~~~~~~~^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+
+======================================================================
+FAIL: test_bare_task_uses_the_active_registered_drawing (tests.test_deferred_resume.DeferredResume.test_bare_task_uses_the_active_registered_drawing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 184, in test_bare_task_uses_the_active_registered_drawing
+    self.assertEqual(resumed["payload"].get("drawing_id"), DRAWING_ID)
+AssertionError: None != 'DRW-0001'
+
+======================================================================
+FAIL: test_no_early_or_retired_resume_hint (tests.test_deferred_resume.DeferredResume.test_no_early_or_retired_resume_hint)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 119, in test_no_early_or_retired_resume_hint
+    with self.assertRaises(PayloadSchemaError) as refused:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: PayloadSchemaError not raised
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.915s
+
+FAILED (failures=2, errors=1)

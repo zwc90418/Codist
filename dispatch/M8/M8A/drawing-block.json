@@ -1,7 +1,7 @@
 {
   "schema": "codist/drawing@7",
   "drawing_id": "DRW-0023",
-  "revision": 4,
+  "revision": 8,
   "milestone": "M8",
   "title": "M8a：worker 工具化（配置、通道、入口、状态与通知、账本 L1/L2）",
   "prd": {
@@ -1610,7 +1610,7 @@
           "id": "D-03",
           "kind": "artifact",
           "name": "src/codist/flow_model.py",
-          "shape": "`dispatch.skipped` 的事件形状（flow_model 的事件字段表）增可选 `resume_after`（依赖任务 id），形状校验：必须是本图内的已知任务 id，未填的既有记录只读兼容；不写第二份状态真值",
+          "shape": "Reuse existing task.skipped (kind=deferred); add optional resume_after (same-drawing task id) to its shape table; old records stay read-compatible",
           "req_refs": [
             "REQ-165"
           ],
@@ -1646,7 +1646,37 @@
           {
             "path": "src/codist/flow_model.py",
             "fields": [],
-            "reason": "T06 给 dispatch.skipped 的事件形状增可选 resume_after（REQ-165）"
+            "reason": "T06: task.skipped event shape gains optional resume_after (REQ-165)"
+          },
+          {
+            "path": "src/codist/ledger_shapes.py",
+            "fields": [],
+            "reason": "T06: task.skipped resume_after enters ledger shape check (read-compat)"
+          },
+          {
+            "path": "src/codist/ledger_core.py",
+            "fields": [],
+            "reason": "T06: event closed set allows task.skipped with resume_after"
+          },
+          {
+            "path": "src/codist/ledger_view.py",
+            "fields": [],
+            "reason": "T06: L2 derives resume hint from accepted facts"
+          },
+          {
+            "path": "src/codist/ledger_store.py",
+            "fields": [],
+            "reason": "T06: skip write path validates resume_after against same-drawing task ids"
+          },
+          {
+            "path": "tests/test_ledger_view.py",
+            "fields": [],
+            "reason": "T06: L2 derives resume hints from real events; drop caller-injection fixture"
+          },
+          {
+            "path": "src/codist/plan_model.py",
+            "fields": [],
+            "reason": "T06: fold_skips must not attribute unattributed legacy skips to the caller drawing"
           }
         ],
         "created": [
@@ -1998,8 +2028,8 @@
   ],
   "confirmation": {
     "by": "supervisor",
-    "at": "2026-11-23T15:20:00+08:00",
+    "at": "2026-11-23T17:55:00+08:00",
     "capability_ref": "operator@2026-11-23T01:45+08:00:M8-NIGHT-AUTOSIGN",
-    "drawing_hash": "4bbf188b90b528388f18809a2953dda87b07e61413f9c40c1e1883ab402270e9"
+    "drawing_hash": "ad1d37e63c86ea27a88355705028981373544827e21f109ba951d3f779d2763e"
   }
 }

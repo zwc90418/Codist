@@ -1,5 +1,9 @@
+E_DRY_RUN_OPEN dispatch\DRW-0023\dry-run.md: 干跑记录不是这一稿（既没有本块 revision，也没有 drawing_hash 前 8 位）
+  fix: 把 dry-run.md 里每条缺口标成已处置（有落点或 DEC）
 W_WIRING_NEGATIVE_REUSED /architecture/wiring/0/negative/cmd: wiring [0, 1] 的 to 不同却复用同一条 negative.cmd（{python} -m unittest tests.test_agents_config.AgentsConfig.test_validation_and_receipt_redaction）；换一条能区分这两条边的输入，或在 negative_case 里写「同一条命令」/shared-by-design 说明为什么这一条命令能同时证明两条边
   fix: 两条 to 不同的 wiring 不要复用同一条 negative.cmd：换一条能区分这两条边的输入；确实只能共用时在 negative_case 里写「同一条命令」或 shared-by-design 说明理由
+E_PLACEHOLDER_MISSING /: DRW-0023 rev8 既没有占位（DRW-0023.rev8.placeholder.json）也没有评审记录（DRW-0023.rev8.review.json）：注册前必须落一条
+  fix: 写 reviews/<id>.rev<n>.placeholder.json（用 codist.review_placeholder），或补该版本的评审记录
 W_ARTIFACT_UNUSED_EXEMPT /tasks/6/deliverables/0/not_consumed: 交付物 D-01 的产物无人消费已豁免：owner=worker，reason=worker 是 cli 入口，由督导派工调用；它消费其余六个模块，自己不被仓内模块消费
   fix: 豁免已记录：确认 owner 与 reason 仍然成立；产物有消费者后删掉 not_consumed
 W_ORDER_DECLARED_ONLY /tasks/2/depends_on/0: 任务 T03 依赖 T02 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明

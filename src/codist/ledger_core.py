@@ -13,7 +13,7 @@ import re
 from datetime import datetime
 from typing import Any, Iterable
 
-from . import ledger_shapes
+from . import deferred_resume, flow_model, ledger_shapes, plan_model
 from .canonical import canonical_bytes, sha256_hex
 from .ledger_codes import spec
 
@@ -170,7 +170,7 @@ class LedgerError(RuntimeError):
     """带闭集拒绝码的账本错误；保留旧异常类型与单参数调用。"""
 
     def __init__(self, detail: str, *, code: str = "E_SEGMENT_TAMPERED") -> None:
-        if code != "E_LEDGER_SCHEMA":
+        if code not in {"E_LEDGER_SCHEMA", flow_model.FIELD_OUT_OF_RANGE}:
             spec(code)
         self.code = code
         self.detail = detail
@@ -222,6 +222,18 @@ def validate_dispatch_predecessors(
             raise DispatchLifecycleError(f"dispatch.started 缺同 id 的 dispatch.requested：{dispatch_id}")
     elif event_type == DISPATCH_ENDED:
         require_dispatch_started(dispatch_id, started)
+
+
+def prepare_append_payload(event_type: str, obj: dict, payload: dict, events: list[dict]) -> dict:
+    """Check verified predecessors and pin the drawing owner of new skip/resume facts."""
+    if event_type in DISPATCH_EVENT_TYPES:
+        validate_dispatch_predecessors(event_type, obj, payload["dispatch_id"], events)
+    elif deferred_resume.is_lifecycle(event_type, payload):
+        payload, issue = deferred_resume.prepare_lifecycle_payload(event_type, obj, payload, events, allowed_roles)
+        if issue:
+            raise PayloadSchemaError(issue.detail, code=issue.code)
+        validate_payload(event_type, payload)
+    return payload
 
 
 class LedgerBusy(LedgerError):
@@ -816,42 +828,27 @@ def _validate_plan_payload(payload: dict[str, Any]) -> None:
         raise LedgerError("milestones.confirmed.plan_digest 必须是 64 位十六进制")
 
 
-#: ``task.skipped`` / ``task.resumed`` 的 payload 形状（REQ-40）。
-SKIP_PAYLOAD_REQUIRED = frozenset({"task_id", "capability_ref", "reason"})
-SKIP_PAYLOAD_KEYS = SKIP_PAYLOAD_REQUIRED | {"drawing_id", "kind", "superseded_by"}
-SKIP_KINDS = frozenset({"superseded", "deferred"})
-
-
 def _validate_skip_payload(event_type: str, payload: dict[str, Any]) -> None:
-    """skip/resume 的授权字段与 superseded_by 形状；状态语义（只许复活 deferred）在 fold 层。
-
-    ``task.skipped`` 必带 ``kind``；``superseded`` 必带 ``superseded_by``。
-    ``task.resumed`` 不带 ``kind``（复活的是哪一类由 fold 按账本里的 skip 记录判）。
-    """
-    if not SKIP_PAYLOAD_REQUIRED <= set(payload) or set(payload) - SKIP_PAYLOAD_KEYS:
-        raise LedgerError(f"{event_type} payload 字段不匹配")
-    if not isinstance(payload["task_id"], str) or not payload["task_id"]:
+    """Check authorization and payload shape without consulting current registrations."""
+    if not payload["task_id"]:
         raise LedgerError(f"{event_type}.task_id 必须是非空字符串")
     for key in ("capability_ref", "reason"):
-        if not isinstance(payload[key], str) or not payload[key].strip():
+        if not payload[key].strip():
             raise LedgerError(f"{event_type}.{key} 必须是非空字符串（谁授权、为什么）")
-    if "drawing_id" in payload and (
-        not isinstance(payload["drawing_id"], str) or not payload["drawing_id"]
-    ):
+    if "drawing_id" in payload and not payload["drawing_id"]:
         raise LedgerError(f"{event_type}.drawing_id 必须是非空字符串")
     if event_type == "task.resumed":
-        if "kind" in payload or "superseded_by" in payload:
-            raise LedgerError("task.resumed 不带 kind / superseded_by；复活对象由账本里的 skip 记录判")
         return
     kind = payload.get("kind")
-    if kind not in SKIP_KINDS:
+    if kind not in plan_model.SKIP_KINDS:
         raise LedgerError("task.skipped.kind 只能是 superseded / deferred")
     if kind == "superseded":
-        replacement = payload.get("superseded_by")
-        if not isinstance(replacement, str) or not replacement.strip():
+        if not payload.get("superseded_by", "").strip():
             raise LedgerError("task.skipped 是 superseded，必须带 superseded_by 指向接手任务")
     elif "superseded_by" in payload:
         raise LedgerError("task.skipped 是 deferred，不该带 superseded_by")
+    if issue := flow_model.validate_skip_payload(payload):
+        raise LedgerError(issue.detail)
 
 
 def envelope_report(events: Iterable[dict[str, Any]]) -> dict[str, int]:

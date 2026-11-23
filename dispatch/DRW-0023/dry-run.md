@@ -1,6 +1,6 @@
 # DRW-0023 干跑记录（rev1，未注册）
 
-> 对象：`drawings/DRW-0023.md` **rev4** 候选稿，`drawing_hash = 4bbf188b…`（以机器块 `confirmation` 为准；rev1/rev2 的干跑记录见 git 历史）；
+> 对象：`drawings/DRW-0023.md` **rev8** 候选稿，`drawing_hash = ad1d37e6…`（以机器块 `confirmation` 为准；rev1/rev2 的干跑记录见 git 历史）；
 > 7 个任务 / 8 个模块 / 8 个入口 / 8 条 wiring，钉 PRD rev37 / ARCH rev29。
 > 干跑方：独立只读评审通道 `codex-gpt-6.2-astra`（high），无出图上下文，全程只读，未跑套件。
 > 干跑结论：**issues（暂不注册）**——10 条 P1、3 条 P2。本记录保留报告原文与逐条处置。

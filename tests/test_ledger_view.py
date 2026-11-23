@@ -39,7 +39,11 @@ class LedgerView(unittest.TestCase):
             "schema": "codist/drawing@7", "drawing_id": "DRW-0001", "revision": 1,
             "milestone": "M8A", "prd": {"id": "PRD-0001", "rev": 37, "hash": "a" * 64},
             "architecture": {"arch": {"arch_id": "ARCH-0001", "revision": 25, "hash": "b" * 64}},
-            "tasks": [{"task_id": "T01", "title": "实现账本只读投影", "traces": {"ac_refs": ["AC-190"]}}],
+            "tasks": [
+                {"task_id": "T01", "title": "实现账本只读投影", "traces": {"ac_refs": ["AC-190"]}},
+                {"task_id": "T02", "title": "暂缓的工作"},
+                {"task_id": "T03", "title": "独立依赖"},
+            ],
             "forbidden": ["ledger/**", "**/REGISTRY.json"],
         }
         self.register_drawing(self.drawing)
@@ -56,7 +60,7 @@ class LedgerView(unittest.TestCase):
         self.add("drawing.validated", {
             "drawing_id": drawing_id, "revision": revision, "prd": drawing["prd"],
             "drawing_hash": drawing_hash(drawing), "json_hash": "c" * 64,
-            "task_ids": ["T01"], "milestone": "M8A",
+            "task_ids": [task["task_id"] for task in drawing["tasks"]], "milestone": "M8A",
         }, obj=obj, role="validator")
         self.add("drawing.activated", {"drawing": {"id": drawing_id, "rev": revision}}, obj=obj)
 
@@ -148,9 +152,17 @@ class LedgerView(unittest.TestCase):
         self.note("wake")
         self.note("audit only", affects_current=False)
         self.write_debt("waived")
-        hint = {"task": "DRW-0001/T02", "resume_after": "T01"}
+        skip = self.add("task.skipped", {
+            "task_id": "T02", "kind": "deferred", "resume_after": "T03", "reason": "wait",
+            "capability_ref": "offline",
+        }, obj={"kind": "task", "id": "DRW-0001/T02"})
+        for tier in (1, 2):
+            self.assertNotIn("deferred", json.loads(self.view(tier)))
+        accepted = self.add("task.accepted", {"task_id": "T03"}, obj={"kind": "task", "id": "DRW-0001/T03"})
+        hint = {"drawing_id": "DRW-0001", "revision": 1, "task_id": "T02", "skip_seq": skip["seq"],
+                "resume_after": "T03", "accepted_seq": accepted["seq"], "hint": "待恢复原任务"}
         original = self.files()
-        first, second = (self.view(tier, resume_hints=[hint]) for tier in (1, 2))
+        first, second = (self.view(tier) for tier in (1, 2))
         self.assertEqual(self.files(), original)
         l1, l2 = json.loads(first), json.loads(second)
         self.assertLessEqual(len(first), 1024)
@@ -165,6 +177,7 @@ class LedgerView(unittest.TestCase):
         self.assertEqual(l2["overrides"][0]["reason"], "approved")
         self.assertEqual([item["grant_id"] for item in l2["grants"]], ["live-grant"])
         self.assertEqual([item["id"] for item in l2["waivers"]], ["debt-waiver"])
+        self.assertEqual(l1["deferred"], [hint])
         self.assertEqual(l2["deferred"], [hint])
         self.assertEqual([item["note_id"] for item in l2["notes"]], ["wake"])
         self.assertEqual(l2["last_failure"]["dispatch_id"], "round-2")
@@ -172,7 +185,7 @@ class LedgerView(unittest.TestCase):
         self.store.head_path.unlink()
         cacheless = self.files()
         for tier, expected in ((1, first), (2, second)):
-            self.assertEqual(self.view(tier, resume_hints=[hint]), expected)
+            self.assertEqual(self.view(tier), expected)
         self.assertEqual(self.files(), cacheless)
         print(f"AC-190/c1 canonical L1={len(first)} bytes, L2={len(second)} bytes; no writes, cacheless replay identical")
 

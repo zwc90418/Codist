@@ -1,0 +1,47 @@
+...FF.FFF...
+======================================================================
+FAIL: test_bare_task_uses_the_active_registered_drawing (tests.test_deferred_resume.DeferredResume.test_bare_task_uses_the_active_registered_drawing) (replacement_owner='qualified')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 189, in test_bare_task_uses_the_active_registered_drawing
+    self.assertEqual(replacement["payload"].get("drawing_id"), DRAWING_ID)
+AssertionError: None != 'DRW-0001'
+
+======================================================================
+FAIL: test_bare_task_uses_the_active_registered_drawing (tests.test_deferred_resume.DeferredResume.test_bare_task_uses_the_active_registered_drawing) (replacement_owner='bare')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 189, in test_bare_task_uses_the_active_registered_drawing
+    self.assertEqual(replacement["payload"].get("drawing_id"), DRAWING_ID)
+AssertionError: None != 'DRW-0001'
+
+======================================================================
+FAIL: test_conflicting_skip_and_resume_coordinates_are_refused (tests.test_deferred_resume.DeferredResume.test_conflicting_skip_and_resume_coordinates_are_refused) (kind='task.resumed')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 212, in test_conflicting_skip_and_resume_coordinates_are_refused
+    with self.assertRaises(PayloadSchemaError) as refused:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: PayloadSchemaError not raised
+
+======================================================================
+FAIL: test_conflicting_skip_and_resume_coordinates_are_refused (tests.test_deferred_resume.DeferredResume.test_conflicting_skip_and_resume_coordinates_are_refused) (kind='task.skipped')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 212, in test_conflicting_skip_and_resume_coordinates_are_refused
+    with self.assertRaises(PayloadSchemaError) as refused:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: PayloadSchemaError not raised
+
+======================================================================
+FAIL: test_conflicting_skip_and_resume_coordinates_are_refused (tests.test_deferred_resume.DeferredResume.test_conflicting_skip_and_resume_coordinates_are_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 215, in test_conflicting_skip_and_resume_coordinates_are_refused
+    self.assertEqual(self.store.path.read_bytes(), before)
+AssertionError: b'{"a[2853 chars]:1}\n{"actor":{"id":"offline","role":"supervis[929 chars]1}\n' != b'{"a[2853 chars]:1}\n'
+
+----------------------------------------------------------------------
+Ran 9 tests in 2.100s
+
+FAILED (failures=5)

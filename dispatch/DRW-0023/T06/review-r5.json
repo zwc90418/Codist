@@ -1,0 +1,22 @@
+{
+  "verdict": "fail",
+  "counts": {"P0": 0, "P1": 2, "P2": 0},
+  "findings": [
+    {
+      "severity": "P1",
+      "rule": "R15",
+      "path": "src/codist/deferred_resume.py",
+      "line": 16,
+      "detail": "Repeat the round-four two-drawing fixture, omitting only payload.drawing_id from the replacement skip. Its qualified object A/T01 still identifies A. Because the replacement has no resume_after, the writer does not persist that owner. pin_resume then leaves the bare resume unpinned. After the resume, fold_skips(events, A) is empty, but fold_skips(events, B) applies the replacement and resume to B/T01 and leaves the original A/T01 skip live. B can therefore reject a dependency on a task that A has already resumed.",
+      "fix": "When appending a new replacement skip, preserve its verified explicit object owner in the payload even when resume_after is absent. Extend the two-drawing fixture with a qualified-object-only replacement; assert both final folds are empty and prior events are unchanged."
+    },
+    {
+      "severity": "P1",
+      "rule": "R3",
+      "path": "src/codist/deferred_resume.py",
+      "line": 17,
+      "detail": "Defer A/T01 until A/T02 and accept A/T02. Append task.resumed with object B/T01, payload.task_id=T01 and payload.drawing_id=A. The writer accepts it because supplying drawing_id bypasses contextual validation. fold_skips retires A/T01 using the payload, but task_fact_drawing rejects the conflicting coordinates during projection, so L1 and L2 still advertise A/T01 as awaiting resume. The same ledger thus says both that the task was resumed and that it still needs resuming.",
+      "fix": "Reject contradictory explicit object and payload owners on new resume events before append, using the shared coordinate validator. Add a refusal case that checks the ledger bytes are unchanged, followed by a consistent resume that clears both the hint and the skip fold."
+    }
+  ],
+  "summary": "The exact round-one through round-four reproductions are addressed. Receipt 44 records both round-four failures; receipts 45–49 record passing c1/c2, 8 focused tests, 198 regression tests, and an architecture check with warnings only. W-07 checks both task IDs before append, and SKIP_EVENT extends task.skipped(kind=deferred) without adding a dispatch event. Two uncovered ownership cases still make consumers disagree. This review was read-only; no tests or workers were launched."}

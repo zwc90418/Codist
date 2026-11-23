@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from . import agents_config, arch_impact, dispatch, drawing_checks, drawing_inputs, flow_model, impact_points
+from . import agents_config, arch_impact, deferred_resume, dispatch, drawing_checks, drawing_inputs, flow_model, impact_points
 from . import ledger_core, ledger_store, plan_model, review_debt
 from .canonical import canonical_bytes
 
@@ -38,40 +38,23 @@ def _unexpired(item: Mapping[str, Any], now: datetime) -> bool:
     return expires is not None and now < expires
 
 
-def _active_registration(activations: dict, registrations: dict, closures: dict) -> tuple[dict | None, dict]:
-    for drawing_id in reversed(activations):
-        lifecycle = drawing_checks.reopen_state({"drawing_id": drawing_id}, closures.get(drawing_id))
-        if not lifecycle.closed or lifecycle.reopened:
-            identity = activations[drawing_id]
-            return identity, registrations[drawing_id, identity["rev"]]
-    return None, {}
-
-
 def _drawing(events: list[dict]) -> tuple[dict | None, dict, dict[int, dict | None], dict[int, dict]]:
-    registrations, activations, closures, task_fact_drawings, valid_activations = {}, {}, {}, {}, {}
+    context = deferred_resume.DrawingContext()
+    task_fact_drawings, valid_activations = {}, {}
     payload_objects = {ledger_core.GRANT_RECORDED, ledger_core.REVIEW_WAIVED}
     for event in events:
-        kind, payload = event["type"], event["payload"]
-        if kind == "drawing.validated":
-            registrations[payload["drawing_id"], payload["revision"]] = payload
-        elif kind == ledger_core.DRAWING_ACTIVATED:
-            identity = payload["drawing"]
-            drawing_id = identity["id"]
-            key = (drawing_id, identity["rev"])
-            if key in registrations:
-                activations.pop(drawing_id, None)
-                activations[drawing_id] = valid_activations[event["seq"]] = identity
-        elif kind in {"drawing.closed", "drawing.reopened"}:
-            closures.setdefault(payload["drawing_id"], []).append(event)
+        kind, payload, seq = event["type"], event["payload"], event["seq"]
+        if identity := context.record(event):
+            valid_activations[seq] = identity
         elif kind in _TASK_EVENTS or kind in payload_objects or kind == _REVIEW_REQUESTED:
             obj = payload["object"] if kind in payload_objects else event["object"]
             if obj["kind"] == "task" and "/" not in obj["id"]:
-                task_fact_drawings[event["seq"]] = _active_registration(activations, registrations, closures)[0]
-    return (*_active_registration(activations, registrations, closures), task_fact_drawings, valid_activations)
+                task_fact_drawings[seq] = context.active_registration()[0]
+    return (*context.active_registration(), task_fact_drawings, valid_activations)
 
 
-def _contract(root: Path, drawing: dict, registration: dict) -> dict:
-    drawing_id, revision = drawing["id"], drawing["rev"]
+def _registered_contract(root: Path, registration: dict) -> dict:
+    drawing_id, revision = registration["drawing_id"], registration["revision"]
     current = drawing_inputs.read_repo_drawing(root, drawing_id)
     if current is None or current.get("revision") != revision:
         current = drawing_inputs._read_historical_block(root, drawing_id, revision)
@@ -81,7 +64,7 @@ def _contract(root: Path, drawing: dict, registration: dict) -> dict:
     return current
 
 
-def _task_snapshot(events: list[dict], drawing: dict | None,
+def _task_snapshot(events: list[dict], drawing: dict | None, scopes: deferred_resume.TaskScopes,
                    task_fact_drawings: dict[int, dict | None], valid_activations: dict[int, dict]) -> tuple[str | None, dict, dict, dict]:
     if drawing is None:
         return None, {}, {}, {}
@@ -125,9 +108,16 @@ def _task_snapshot(events: list[dict], drawing: dict | None,
         contextual_owner = obj.get("id") if obj["kind"] == "drawing" else event_drawing and event_drawing["id"]
         owner = payload.get("drawing_id") or (explicit[0] if explicit else contextual_owner)
         task_id = payload["task_id"]
+        revision = _task_revision(obj, drawing_id, revisions)
+        if coordinates := scopes.get(event["seq"]):
+            if not coordinates[1]:
+                continue
+            registered = coordinates[0].registration
+            owner, revision = registered["drawing_id"], registered["revision"]
+        elif kind in deferred_resume.HINT_FACTS and (kind != "task.skipped" or flow_model.RESUME_AFTER in payload):
+            continue
         if owner != drawing_id or (explicit is not None and explicit != (drawing_id, task_id)):
             continue
-        revision = _task_revision(obj, drawing_id, revisions)
         if kind == "task.unblocked":
             state = payload["to"]
             if state not in flow_model.next_states(flow_model.BLOCKED, kind):
@@ -332,20 +322,20 @@ def _debt_waivers(root: Path, now: datetime) -> list[dict]:
 
 def build_tier(
     root: str | Path, tier: int, *, now: datetime, stage: str | None = None,
-    resume_hints: Iterable[Mapping[str, Any]] = (),
 ) -> bytes | None:
-    """Build canonical UTF-8 bytes (None omits L2); consume REQ-165 hints as given."""
+    """Build canonical UTF-8 bytes (None omits L2), deriving REQ-165 hints from verified facts."""
     if type(tier) is not int or tier not in TIERS:
         raise ViewInputError("E_FIELD_OUT_OF_RANGE", "tier must be 1 or 2")
     if not isinstance(now, datetime) or now.utcoffset() is None:
         raise ValueError("now must be a timezone-aware datetime")
     base = Path(root)
-    events = [event for event in ledger_store.Ledger(base).verified_events()
-              if event["actor"]["role"] in ledger_core.allowed_roles(event["type"])
-              and (at := _moment(event["at"])) is not None and at <= now]
+    verified = [event for event in ledger_store.Ledger(base).verified_events()
+                if event["actor"]["role"] in ledger_core.allowed_roles(event["type"])]
+    events = [event for event in verified if (at := _moment(event["at"])) is not None and at <= now]
     drawing, registration, task_fact_drawings, valid_activations = _drawing(events)
-    contract = _contract(base, drawing, registration) if drawing else {}
-    task, states, blocks, recovered = _task_snapshot(events, drawing, task_fact_drawings, valid_activations)
+    contract = _registered_contract(base, registration) if drawing else {}
+    scopes = deferred_resume.task_scopes(verified, {event["seq"] for event in events})
+    task, states, blocks, recovered = _task_snapshot(events, drawing, scopes, task_fact_drawings, valid_activations)
     task_contract = next((row for row in contract.get("tasks", ()) if row["task_id"] == task), {})
     target = (drawing["id"], task) if drawing and task else None
     last_close = next((event["seq"] for event in reversed(events) if drawing
@@ -361,7 +351,16 @@ def build_tier(
         pins["arch"] = arch
     milestone = registration.get("milestone", contract.get("milestone"))
     failure = ended if ended and ended["outcome"] != "returned" else None
-    hints = [dict(item) for item in resume_hints]
+    historical_milestones = {}
+
+    def milestone_for(pinned: dict) -> str | None:
+        key = pinned["drawing_id"], pinned["revision"], pinned["drawing_hash"]
+        if key not in historical_milestones:
+            pinned_contract = contract if pinned == registration else _registered_contract(base, pinned)
+            historical_milestones[key] = pinned_contract.get("milestone")
+        return historical_milestones[key]
+
+    hints = deferred_resume.resume_hints(events, scopes, milestone_for)
     if tier == 2:
         ac_refs = frozenset(task_contract.get("traces", {}).get("ac_refs", ()))
         special = _governance(events, now, drawing, task, pins, milestone, ac_refs, task_fact_drawings)

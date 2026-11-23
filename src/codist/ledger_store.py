@@ -11,13 +11,13 @@ from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from typing import Any, Iterator
 
-from . import clock
+from . import clock, deferred_resume, flow_model
 from ._ledger_recover import _recover
 from .canonical import canonical_bytes
 from .ledger_core import (
     DISPATCH_EVENT_TYPES, EVENT_TYPES, GRANT_RECORDED, OBJECT_KINDS, REVIEW_WAIVED, ZERO_HASH,
     CapabilityError, LedgerBusy, LedgerError, PayloadSchemaError,
-    allowed_roles, envelope_hash, should_rotate, validate_dispatch_predecessors, validate_payload, verify_chain,
+    allowed_roles, envelope_hash, prepare_append_payload, should_rotate, validate_payload, verify_chain,
 )
 
 def utc_now_ms() -> str:
@@ -320,15 +320,15 @@ class Ledger:
         if role not in allowed_roles(event_type):
             self._record_denial(event_type, actor, obj, "role not allowed")
             raise CapabilityError(f"{role} 无权产生 {event_type}")
-        validate_payload(event_type, payload)
-        guard = nullcontext() if locked else self.locked()
-        with guard:
-            if event_type in DISPATCH_EVENT_TYPES:
-                predecessors = self.verified_events()
-                validate_dispatch_predecessors(event_type, obj, payload["dispatch_id"], predecessors)
-                previous = predecessors[-1] if predecessors else None
-            else:
-                previous = self.last(locked=True)
+        lifecycle = deferred_resume.is_lifecycle(event_type, payload)
+        if not lifecycle or event_type != "task.skipped" or flow_model.RESUME_AFTER not in payload:
+            validate_payload(event_type, payload)
+        with nullcontext() if locked else self.locked():
+            history = event_type in DISPATCH_EVENT_TYPES or (lifecycle and deferred_resume.needs_history(obj, payload))
+            predecessors = self.verified_events() if history else None
+            if lifecycle or predecessors is not None:
+                payload = prepare_append_payload(event_type, obj, payload, predecessors or [])
+            previous = self.last(locked=True) if predecessors is None else next(reversed(predecessors), None)
             size = self.path.stat().st_size if self.path.exists() else 0
             first = self._read_first("current.jsonl") if size else None
             count = previous["seq"] - first["seq"] + 1 if first and previous else 0

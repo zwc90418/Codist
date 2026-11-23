@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Callable, Iterable, Sequence
+from typing import Any, Callable, Collection, Iterable, Mapping, Sequence
 
 #: 状态机表自身的契约版本；改表必须同时改测试。
 SCHEMA = "codist/flow-model@1"
@@ -59,6 +59,8 @@ LOOP_BLOCKED_CODES = frozenset(
 DEAD_END = "E_FLOW_DEAD_END"
 BLOCK_CODE_INVALID = "E_BLOCK_CODE_INVALID"
 FLOW_CODES = frozenset({DEAD_END, BLOCK_CODE_INVALID})
+RESUME_AFTER = "resume_after"
+FIELD_OUT_OF_RANGE = "E_FIELD_OUT_OF_RANGE"
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +69,21 @@ class Issue:
 
     code: str
     detail: str
+
+
+def validate_skip_payload(
+    payload: Mapping[str, Any], task_ids: Collection[str] | None = None,
+) -> Issue | None:
+    """Check the optional deferred dependency; None means shape-only historical read."""
+    if RESUME_AFTER not in payload:
+        return None
+    dependency, original = payload[RESUME_AFTER], payload.get("task_id")
+    if (payload.get("kind") != "deferred" or not isinstance(dependency, str)
+            or not dependency.strip()
+            or (task_ids is not None and (not isinstance(original, str)
+                                          or original not in task_ids or dependency not in task_ids))):
+        return Issue(FIELD_OUT_OF_RANGE, "task.skipped.resume_after 仅用于 deferred，task_id 和依赖都必须是本图已存在的任务 id")
+    return None
 
 
 @dataclass(frozen=True, slots=True)

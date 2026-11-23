@@ -1,0 +1,7 @@
+# DRW-0023 rev7 / T06 — read-only code review, round 6
+
+Review the T06 patch for PRD-0001 rev37 REQ-165 / AC-191 and W-07. Read the T06 machine block, §5 of drawings/DRW-0023.md and latest supervisor ruling. Scope is exactly rev7's six modified files and two new files. Ignore unrelated worktree changes.
+
+Verify closure of review-r1.json through review-r5.json. In particular, check the unified pre-append ownership path for task.skipped and task.resumed: payload-owned, qualified-object-only and active bare coordinates produce the same verified owner; conflicting explicit coordinates are refused without append; no predecessor scan is needed for explicit ownership without a dependency; historical records are still shape-checked only. Check the two real fold_skips consumers, earlier as-of and closure behavior, W-07 and both AC-191 cases. Inspect the red regressions and final receipts under run/. Review AC behavior, SKIP_EVENT/read compatibility and provenance, and AGENTS.md M1/R1–R22 for current reproducible correctness or contract failures.
+
+Read only. Do not edit files, write Git, run tests, launch workers, or write report.md. Return one JSON object without Markdown: {"verdict":"pass" or "fail","counts":{"P0":0,"P1":0,"P2":0},"findings":[{"severity":"P1","rule":"R15","path":"path","line":1,"detail":"reproduction and impact","fix":"change"}],"summary":"..."}. Use pass only with zero P0/P1/P2 findings and make counts match findings.

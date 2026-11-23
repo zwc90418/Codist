@@ -1,0 +1,9 @@
+# DRW-0023 rev6 / T06 — read-only code review, round 1
+
+Review the T06 implementation of PRD-0001 rev37 REQ-165 / AC-191 and W-07. Read the T06 machine block and §5 of drawings/DRW-0023.md, the two PRD entries, and the last supervisor rulings in dispatch/DRW-0023/T06/prompt.md. The current ruling is task.skipped(kind=deferred), not dispatch.skipped. Its optional resume_after refers to an existing task in the same registered drawing. Do not treat unrelated working-tree changes as part of T06.
+
+Authorised implementation scope: src/codist/flow_model.py, src/codist/ledger_shapes.py, src/codist/ledger_core.py, src/codist/ledger_store.py, src/codist/ledger_view.py, new src/codist/deferred_resume.py and tests/test_deferred_resume.py. Inspect the patch, the two new files, and the evidence in dispatch/DRW-0023/T06/run/. You may inspect surrounding code read-only. Do not edit files, write Git, run test suites, launch workers, or use the live ledger for writes.
+
+Review three passes: (1) AC-191 end-to-end and whether tests detect missing behavior; (2) SKIP_EVENT/read compatibility, write-before-append validation, scoped provenance, ledger integrity, retirement and time semantics; (3) AGENTS.md architecture R1–R22 where applicable, especially single authority, deterministic derivation and producer/consumer seams. Review only resolved, reproducible correctness or contract risks as findings; cite repo-relative path and line, explain the failing case and how to fix it. Verify that the report must wait for a passing review; do not write the report yourself.
+
+Return a single JSON object with no Markdown wrapper: {"verdict":"pass" or "fail","counts":{"P0":0,"P1":0,"P2":0},"findings":[{"severity":"P1","rule":"R15","path":"path","line":1,"detail":"why","fix":"change"}],"summary":"..."}. Use pass only with no P0/P1/P2 findings, and ensure counts match findings.
