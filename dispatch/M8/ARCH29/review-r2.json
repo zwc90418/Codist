@@ -1,0 +1,27 @@
+{
+  "conclusion": "pass",
+  "brief": "① /prd 与 rev37 登记相符；②③④ 13 个 planned 模块覆盖 M8，六组件归属及生产装配成立；⑤ ADR-019 限定代码清单，两项均可复议；⑥ 仍有散文偏差；⑦ 无需回退 PRD 或重分层。arch check 退出 0。",
+  "findings": [
+    {
+      "code": "ARCH-LAYER-PROSE",
+      "path": "arch/ARCH-0001.md 第 444、450 行",
+      "severity": "P2",
+      "message": "r1 的生产装配阻塞已修：/modules/133/layer 为 io，第 31–33 行指定 CLI 构造并注入，channel_adapter 可同层导入 channel_probe。但 §3 仍称 adapter「只被 cli/service 调用」，且只列 adapter → io。若按此说明从 CLI 或 service 静态导入 adapter，arch_layers.py:332 会判越层；机器块实际允许 adapter → io/domain。",
+      "fix": "将 §3 改为与 /layers 一致：adapter 可依赖 io/domain，CLI 和 service 不直接导入 adapter 层；M8 的真实通道实现归 io，由 CLI 构造并注入。无需修改机器层图。"
+    },
+    {
+      "code": "ARCH-HANDOFF-REF",
+      "path": "arch/ARCH-0001.md 第 790–795 行",
+      "severity": "P3",
+      "message": "r1 指出的交付边界已修，但第 791 行引用了不存在的 ARCH target_state/M9 行。/target_state 只有 M3、M7、M7B、M8；M9 的 tick 与 L3/L4 分别由里程碑草案 M9 行的 REQ-08/11 与 REQ-169 承接。",
+      "fix": "改为「M8 见本 ARCH /target_state/3 与里程碑草案 M8 行；M9 见里程碑草案 M9 行」。不要为修引用新增 M9 模块。"
+    },
+    {
+      "code": "ARCH-HANDOFF-DRIFT",
+      "path": "arch/ARCH-0001.md 第 628、697、703–705、806–807 行",
+      "severity": "P2",
+      "message": "第 790 行只宣布旧表的「顺延」列失效。表后的「顺延规则写死在这里」仍把代码评审给 M9；第 697 行还指示收口按旧债表核对，其中 D-M7-3/4 把 tick 接线列为 M8 到期。按该指令验收，会把 M9 的自动 tick 当成 M8 缺件，与 AC-189 及里程碑草案第 405–406 行冲突。",
+      "fix": "保留历史原文，在 §7.1、§9.1 和第 806 行注明旧轮次不再作为收口依据：M8 验代码评审、通道退避行为与完工信封；M9 验督导消费信封、自动 tick 与下一棒派工。"
+    }
+  ]
+}

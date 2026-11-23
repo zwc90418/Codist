@@ -1,0 +1,18 @@
+{
+  "conclusion": "pass",
+  "brief": "rev37 pin 匹配登记；13 个 planned 模块承接 M8 全部 16 条需求，归层与六组件认领一致。ADR-019 可复议，代码清单不约束其他类型。r7 真值表已修；REQ-169 归 M9，棘轮留 rev30，无须回退或重分层。arch check 通过。",
+  "findings": [
+    {
+      "code": "ARCH-ADR-STALE-TRIGGER",
+      "path": "/adrs/15/revisit",
+      "severity": "P3",
+      "message": "第 555–560 行已明确五类评审以单文件 JSON 为真值，不验收 review.jsonl，r7 问题已修。但历史 ADR-016 仍以「建 review.jsonl 后」作为区分占位与评审记录的触发条件。按此字段解释现行注册规则，rev37 的合规报告不会触发该条件。",
+      "fix": "保留 ADR-016 原文，在第 560 行后补一句：ADR-016 的文件名触发条件仅属历史；现行占位按 waiver 识别，不等同于已评审，也不等待生成 review.jsonl。"
+    }
+  ],
+  "coverage_req_refs": [
+    "REQ-12", "REQ-13", "REQ-14", "REQ-16", "REQ-17", "REQ-94",
+    "REQ-158", "REQ-159", "REQ-160", "REQ-161", "REQ-162", "REQ-163",
+    "REQ-164", "REQ-165", "REQ-166", "REQ-167", "REQ-168", "REQ-169"
+  ]
+}

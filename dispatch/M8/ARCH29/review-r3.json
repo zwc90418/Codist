@@ -1,0 +1,27 @@
+{
+  "conclusion": "pass",
+  "brief": "PRD rev37 pin 与登记哈希一致；/target_state/3 的 13 个 planned 模块、六组件及 16 条 M8 需求对齐。ADR-019 保留非代码报告规则；r2 三项实质问题已修，棘轮留待 rev30。arch check 通过，无须回退 PRD 或重分层。",
+  "findings": [
+    {
+      "code": "ARCH-AGENT-LAYER-PROSE",
+      "path": "arch/ARCH-0001.md 第 453 行；/layers/5/depends_on",
+      "severity": "P3",
+      "message": "§3 说 agent 不导入任何 Python 模块，但机器块允许 agent 依赖 cli 和 service；按 arch_layers.py 第 332–335 行，agent → service 不会被判越层。当前 13 个 M8 模块均不在 agent 层，不影响本次装配。",
+      "fix": "区分外部 agent 进程与仓内 agent 层：前者只经 MCP/HTTP，后者的静态依赖以 /layers/5/depends_on 为准。"
+    },
+    {
+      "code": "ARCH-LAYER-EXAMPLE",
+      "path": "/layers/4/definition；/modules/58/layer",
+      "severity": "P3",
+      "message": "adapter 层定义仍以 DSH bridge 为例，但 dsh_bridge 实际登记为 io，第 31–33 行也以它说明真实通道为何归 io。拿该示例给新通道归层，会得到与本次装配决策相反的答案。",
+      "fix": "删去 /layers/4/definition 中的 DSH bridge 示例；保留既有依赖图和 dsh_bridge、channel_adapter 的 io 归层。"
+    },
+    {
+      "code": "ARCH-HANDOFF-LOCATOR",
+      "path": "arch/ARCH-0001.md 第 630、825 行",
+      "severity": "P3",
+      "message": "两处都指向“§9.1 前的边界说明”。实际说明在第 695 行的 §9.1 标题之后、第 701–707 行的债表之前。M8 验通知接缝、M9 验消费与 tick 的内容一致，仅定位有误。",
+      "fix": "两处统一改为“见 §9.1 债表前的 rev29 边界说明”。"
+    }
+  ]
+}

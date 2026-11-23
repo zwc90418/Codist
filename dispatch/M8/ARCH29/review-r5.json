@@ -1,0 +1,27 @@
+{
+  "conclusion": "pass",
+  "brief": "/prd 匹配已登记 rev37；/target_state/3 的13个计划模块承接16条需求，六组件归属一致。§2计数、§3层向已修正；ADR-019不改非代码报告。M9边界与rev30棘轮安排成立，arch check仅有既有告警，无需回退PRD或重分层。",
+  "findings": [
+    {
+      "code": "ARCH-MILESTONE-FIELD",
+      "path": "docs/MILESTONES.draft.md 第11–12行；/milestones/10、/milestones/11",
+      "severity": "P3",
+      "message": "r4 要求的现行范围与历史散文已分清，但新说明指向了错误字段：草案机器块没有 requirement_milestone，M8/M9 行也没有 statement。实际归属在 req_refs，交付状态在 to_state。按说明查字段会取不到值，不影响两行本身的归属。",
+      "fix": "把括号改为「需求归属见两行的 req_refs，起止状态见 from_state / to_state」。"
+    },
+    {
+      "code": "ARCH-NOTIFIER-SCOPE",
+      "path": "docs/MILESTONES.draft.md 第385行；arch/ARCH-0001.md 第710、829行；prd/PRD-0001.md 第5279行",
+      "severity": "P3",
+      "message": "M8 的 to_state 仍把 SupervisorNotifier 写成「占位」。按占位实现，配置了回调也不执行，便违反 AC-189/c1：每个 run_id 必须恰好回调一次并交付同一信封。归 M9 的是督导消费信封并唤醒 tick，不是通知交付。",
+      "fix": "把「SupervisorNotifier 占位」改为「终态信封原子落盘；已配置回调交付同一信封一次，未配置不调用；自动唤醒归 M9」。"
+    },
+    {
+      "code": "ARCH-LAYER-SLICE-IMPACT",
+      "path": "arch/ARCH-0001.md 第31–33行；/layers/4/definition；src/codist/slice_digest.py 第251、264行",
+      "severity": "P3",
+      "message": "r4 指出的依赖方向已修正，depends_on 没变；但 rev29 同时改了机器块里的 adapter 定义，而完整 layers 参与消费切片哈希。只读复算 rev28→rev29：仅订阅既有 canonical 模块也得到 slice_changed，唯一差异是 layers。变更说明交代了归层理由，未交代这次旧 pin 不能按切片等价放行。",
+      "fix": "在第⑨项补记 /layers/4/definition 的变更及其切片影响，说明旧图按既有影响面流程核对；不改依赖方向，也不放宽门禁。"
+    }
+  ]
+}

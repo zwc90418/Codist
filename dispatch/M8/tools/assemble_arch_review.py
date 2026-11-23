@@ -63,8 +63,15 @@ def main(argv: list[str] | None = None) -> int:
                 "path": str(item.get("path", "")),
                 "severity": str(item.get("severity", "P2")),
                 "message": message,
+                # 注册门对 pass 报告里的每条 finding 都要求 owner + YYYY-MM-DD 到期，
+                # 这是督导侧的债务登记字段，不是评审者的判定，故由装配器补。
+                "owner": str(item.get("owner") or "supervisor"),
+                "due": str(item.get("due") or "2026-12-31"),
             }
         )
+
+    req_refs = verdict.get("coverage_req_refs") or M8_REQS
+    req_refs = sorted({str(item) for item in req_refs})
 
     report = {
         "schema": "codist/review@2",
@@ -79,8 +86,8 @@ def main(argv: list[str] | None = None) -> int:
         },
         "coverage": {
             "anchors": [],
-            "req_refs": M8_REQS,
-            "ac_refs": ac_refs_for(prd, M8_REQS),
+            "req_refs": req_refs,
+            "ac_refs": ac_refs_for(prd, req_refs),
             "tasks": [],
         },
         "findings": findings,
@@ -98,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
     print(f"写出 {args.out}：conclusion={report['conclusion']} findings={len(findings)} "
-          f"req_refs={len(M8_REQS)} ac_refs={len(report['coverage']['ac_refs'])}")
+          f"req_refs={len(req_refs)} ac_refs={len(report['coverage']['ac_refs'])}")
     return 0
 
 

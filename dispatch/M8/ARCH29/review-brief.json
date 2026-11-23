@@ -1,0 +1,35 @@
+{
+  "artifact": {
+    "kind": "arch",
+    "id": "ARCH-0001",
+    "rev": 29,
+    "label": "ARCH-0001 rev29（M8 十三模块 planned + 钉 PRD rev37 + ADR-019）",
+    "path": "arch/ARCH-0001.md",
+    "sha256": "60ff4eac1dd05d986199d858b312d6576dc388de41ee725c265ecfa167d85596",
+    "bytes_len": 134394
+  },
+  "pins": [
+    {
+      "kind": "prd",
+      "id": "PRD-0001",
+      "rev": 37,
+      "hash": "0fe9b7a3f007bce842b5d40df89a6707be28c0be6e259163e8d93fbf46c5d9c4"
+    }
+  ],
+  "rubric": "codist/review-rubric@1",
+  "materials": {
+    "arch/ARCH-0001.md": "60ff4eac1dd05d986199d858b312d6576dc388de41ee725c265ecfa167d85596",
+    "arch/ARCH-0001.rev28.md": "121ff4e7e41f2048c22b64483e465e4c0dcc68b3f438bbfa4e6bb438bbbc0a86",
+    "prd/PRD-0001.md": "43ab5c42682e604a3f534daf86f33a3ecc4d9430d6d3b6a5449cfccc7f9c7ad5",
+    "prd/REGISTRY.json": "5e63b2e0ce15c245876ef1130fe7c00b8d75cc6cb6ccd7421e8b5e0deb787190",
+    "arch/ratchet.json": "bac74d8ad3e7b07129d9e86f2eed79a82b5eacd05698cfb1f8203121f577aa1c",
+    "arch/layers-allowlist.json": "a5338d955b09046ec0b16f3a9625b7955c763aae07dc722e474e6078745f932f",
+    "arch/clock-allowlist.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "src/codist/arch_model.py": "edbb83dbf32a06b373da5bda4d53fb7042bc8dd96311bbfd68676224a3c624a8",
+    "src/codist/arch_schema.py": "5b6b1a2af5e2801213d71436719576dcebe5fe64d24126dad9a3fe6c579c21d9",
+    "src/codist/arch_evidence.py": "e341b38026d5cdfe6dcb324a0883753e2c664ec241d4c5f4631a326a70a408be",
+    "src/codist/arch_layers.py": "2b1b1a24a73843a6313785a488718a6112cc417e1316a8e2ce02ef8e46d0a476",
+    "src/codist/arch_ratchet.py": "6a969d0030ccef82106e9a9a92fae5291d79f7b56d7517b07f766606aa9f5763",
+    "docs/MILESTONES.draft.md": "f924c495ac06e903eb76001f2ae9c2ce819401a567f8fbed84532e276847ca5c"
+  }
+}

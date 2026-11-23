@@ -144,29 +144,30 @@ def main() -> int:
     (OUT / "review-brief.json").write_text(
         json.dumps(brief, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
-    (OUT / "review-prompt.md").write_text(PROMPT, encoding="utf-8", newline="\n")
-
     import sys
 
-    if "--round2" in sys.argv:
-        prior = json.loads((OUT / "review-r1.json").read_text(encoding="utf-8"))
-        rows = ["\n\n## 上一轮（r1）的 finding 与督导处置（**逐条核，别只看结论**）\n"]
-        rows.append("r1 结论：`%s`，共 %d 条。督导**全部判为成立**，处置如下：\n"
-                    % (prior["conclusion"], len(prior["findings"])))
+    rnd = 1
+    if "--round" in sys.argv:
+        rnd = int(sys.argv[sys.argv.index("--round") + 1])
+    if rnd >= 2:
+        prior = json.loads((OUT / f"review-r{rnd - 1}.json").read_text(encoding="utf-8"))
+        rows = [f"\n\n## 上一轮（r{rnd - 1}）的 finding 与督导处置（**逐条核，别只看结论**）\n"]
+        rows.append("r%d 结论：`%s`，共 %d 条。督导**全部判为成立**，处置如下：\n"
+                    % (rnd - 1, prior["conclusion"], len(prior["findings"])))
         for item in prior["findings"]:
             rows.append(f"- `{item['code']}`（{item['severity']}，`{item['path']}`）：{item['message'][:200]}")
             rows.append(f"  - 修法：{item.get('fix', '')[:240]}")
         rows.append(
-            "\n**本轮要做的事**：① 逐条确认上面每条是否**真的**被修好（去文档里找证据，别信这段自述）；"
-            "② 找修法引入的新问题（尤其是 `channel_adapter` 改归 `io` 后 §3 的分层描述、"
+            f"\n**本轮要做的事**：① 逐条确认上面每条是否**真的**被修好（去文档里找证据，别信这段自述）；"
+            "② 找修法引入的新问题（尤其是 §3 的分层描述与机器块 `/layers` 是否一致、"
             "ADR-019 限定 type=code 后是否与其他类型的现有报告规则打架、"
-            "以及 §12.2 那句「已被 rev29 取代」的说明是否与 `target_state` 的机器行一致）；"
+            "以及各条「已被 rev29 取代」的说明彼此是否矛盾）；"
             "③ 仍然只输出约定 JSON。\n"
+            "如果确实已经没有 P0/P1/P2，就判 `pass` 并只列 P3 或空 findings。\n"
         )
-        (OUT / "review-prompt-r2.md").write_text(
-            PROMPT + "\n".join(rows), encoding="utf-8", newline="\n"
-        )
-        print(f"r2 prompt written: {OUT / 'review-prompt-r2.md'} (prior findings {len(prior['findings'])})")
+        target = OUT / f"review-prompt-r{rnd}.md"
+        target.write_text(PROMPT + "\n".join(rows), encoding="utf-8", newline="\n")
+        print(f"r{rnd} prompt written: {target} (prior findings {len(prior['findings'])})")
     print(f"brief sha256={brief['artifact']['sha256'][:16]}… bytes={brief['artifact']['bytes_len']} "
           f"materials={len(materials)}")
     return 0

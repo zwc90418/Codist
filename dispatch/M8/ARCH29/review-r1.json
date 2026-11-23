@@ -1,0 +1,62 @@
+{
+  "conclusion": "fail",
+  "brief": "PRD rev37 的 pin 与登记一致；13 个 planned 模块、六组件及 M8 的 16 条 REQ 对齐，arch check 仅报既有告警。阻断项是通道缺合法装配边、四层投影误入 M8、ADR 未限定代码评审。不需回退 PRD。",
+  "findings": [
+    {
+      "code": "ARCH-LAYER",
+      "path": "/modules/133/layer",
+      "severity": "P1",
+      "message": "channel_adapter → channel_probe 合法，缺的是反向使用路径：worker、review、config 都是 CLI，而 /layers/3/depends_on 不含 adapter，service 和 io 也不能导入它。按第 440 行从入口接入真实适配器时，静态导入会触发 E_ARCH_LAYER_IMPORT；只注入 fake 不能证明生产装配成立。worker → status/notifier、ledger_view/review_report → io、config → agents_config 则均有合法边。",
+      "fix": "指定生产装配入口。可将 channel_adapter 与既有 dsh_bridge 同归 io，由 CLI 构造适配器并注入运行服务；若保留 adapter 层，则显式允许 CLI → adapter，并同步第 13 行与 §3。不要用动态导入绕过门禁。"
+    },
+    {
+      "code": "ARCH-M8-SCOPE",
+      "path": "/target_state/3/statement",
+      "severity": "P1",
+      "message": "M8 的机器目标写成「只读四层投影」，但同一行 req_refs 只认领 REQ-164，不含 REQ-169。按 statement 验收会要求 M8 交付 L3/L4，与第 15 行、AC-190 及里程碑草案第 379、406 行直接冲突。",
+      "fix": "将 statement 改为「账本 L1/L2 只读投影；L3/L4 随 M9 的 REQ-169 交付」。保留现有模块数和 M8 req_refs，不新增 M9 模块。"
+    },
+    {
+      "code": "ARCH-ADR-SCOPE",
+      "path": "/adrs/18/decision",
+      "severity": "P1",
+      "message": "ADR-019 是架构决策，但「受审对象只有一个」「报告不得脱离清单验收」没有 type=code 前提。按字面验收本次 type=arch 评审，就必须提供任务 code-bundle；REQ-159 只对代码评审作此要求，REQ-14 与 AC-184 还要求非代码 @2 报告保持原判。",
+      "fix": "将单一签名明确限定为 type=code，并写明 prd/arch/milestones/drawing 继续绑定各自制品。通道薄协议另起一句，保留其跨类型适用范围。"
+    },
+    {
+      "code": "ARCH-ADR-REVISIT",
+      "path": "/adrs/18/revisit",
+      "severity": "P2",
+      "message": "现有推翻条件可用于判断代码清单是否足以表示受审对象，却不覆盖同一 ADR 的另一项决定：即使必接通道无法用 probe/execute 表达 REQ-168 的执行与终态，现有 revisit 也不会触发。",
+      "fix": "分别写出两项决定的复议条件。通道侧可规定：必接通道有离线回放证明，两方法和共用进程基座无法完成 AC-194 的一项必验行为时，复议协议。"
+    },
+    {
+      "code": "ARCH-AC-OWNER",
+      "path": "/components/12/req_refs",
+      "severity": "P2",
+      "message": "REQ-167 已归 agent-channels，但 AC-193/c3 不只是配置校验：N=2 且第二轮仍有 P0/P1 时，第三次 review run 必须在调用通道前拒绝，并落 max_rounds_reached、移交督导。配置、评审入口和终态通知都有模块可承接；第 7–13 行及 M8 目标行没有指出谁执行这道跨组件门。",
+      "fix": "在 rev29 职责说明中指定一个轮次裁决点：agents_config 仅提供有效上限，review run 在通道调用前执行裁决，worker 收尾复用该结果并交 worker_notifier 通知。引用 AC-193/c3，不必增加模块。"
+    },
+    {
+      "code": "ARCH-PROSE-DRIFT",
+      "path": "arch/ARCH-0001.md 第 14–15 行",
+      "severity": "P3",
+      "message": "rev29 说明列出了 target_state 的 REQ 变动，却漏述六个组件的 req_refs 也已变更。其中 /components/0/req_refs/14 新增 REQ-169，是 ledger 对 M9 能力的长期归属，不是 M8 模块登记。",
+      "fix": "补一句区分组件归属与里程碑交付：「六组件同步补 req_refs；ledger 预认领 M9 的 REQ-169，M8 行仍止于 REQ-168。」"
+    },
+    {
+      "code": "ARCH-HANDOFF-DRIFT",
+      "path": "arch/ARCH-0001.md 第 789–790 行",
+      "severity": "P2",
+      "message": "旧切片的「顺延规则写死在这里」仍把督导 tick 归 M8、type=code 报告归 M9，恰与当前里程碑机器块第 379、406 行相反。按这段编 M8 图纸会漏掉代码评审并提前接入督导。",
+      "fix": "保留 rev18 的历史说明，但在该表及顺延规则前标明已由 rev29 取代，指向当前 M8/M9 机器行；明确 M8 交付代码评审和完工通知，不自动唤醒 tick。"
+    },
+    {
+      "code": "ARCH-CONFIRMATION",
+      "path": "/confirmation/reason",
+      "severity": "P3",
+      "message": "签署理由称「ARCH rev28 只钉 PRD rev36」，与第 27–30 行及 rev28 机器块不符：rev28 还将 M7B 六个模块转为 existing。该表述会让签署记录误述父版变更。",
+      "fix": "改为「从已完成 M7B 六模块转正、钉 PRD rev36 的 ARCH rev28 升版」，其后单独列出 rev29 的变更。"
+    }
+  ]
+}

@@ -8,6 +8,13 @@
 （M1…M6、M5B、M5C、M7、M7B、M8、M9），REQ 归属与 from_state / to_state 以「M7B」「rev23」两节与
 文末机器块为准。
 
+> ⚠ **rev29 起，M8 / M9 的现行范围只取文末机器块的 `M8` / `M9` 两行**
+> （需求归属见两行的 `req_refs`，起止状态见 `from_state` / `to_state`）；下面「M7B」「rev23」
+> 两节里凡谈到 M8/M9 归属的散文都退为历史。
+> 一句话口径：**M8 = 代码评审 `REQ-12/13/14/16/17` + worker 工具化 `REQ-158..168`**（含完工通知接缝，
+> 不自动唤醒 tick）；**M9 = 督导消费信封与自动 tick、下一棒派工、`L3`/`L4` 投影（`REQ-169`）**。
+> 排图纸按这行排，不要按下面两节的散文排。
+
 | 里程碑 | 名称 | 起点 | 目标 | 需求数 |
 |---|---|---|---|---|
 | M1 | 地基与契约 | 空仓库，只有工具骨架 | 讨论、PRD、里程碑、图纸四段跑通，账本读取面与消费者出口可用 | 32 |
@@ -376,7 +383,7 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
         "M7B"
       ],
       "from_state": "M7B 已收口：评审能挡、对齐流不自锁；但 worker 没有标准入口（督导手写一次性派发脚本）、通道各写各的配方、配置分裂在 reviewers.json 与 worker/*.json、代码评审三遍串行成本高且无增量锁焦、账本只有整本读取面",
-      "to_state": "REQ-12/13/14/16/17 改写与 REQ-158…168 落地：codist.worker 标准入口与四阶段最小上下文切片、只守禁止写集不设允许写集、status.json + status/watch 廉价进度监听与完工通知 SupervisorNotifier 占位、账本 L1/L2 只读投影与 deferred.resume_after、.skeleton 与 ≤60 行作战卡及防带偏安全阀、agents.json 统一配置（CODIST_HOME 与项目覆盖）、agy/codex/dsh/custom-cli/fake 五通道薄适配器与串行探针退避、代码评审本地零 Token 预筛 + 单次三透镜必答 + delta 锁焦复审与 code-bundle 报告契约，全部离线可跑通",
+      "to_state": "REQ-12/13/14/16/17 改写与 REQ-158…168 落地：codist.worker 标准入口与四阶段最小上下文切片、只守禁止写集不设允许写集、status.json + status/watch 廉价进度监听、七种终态信封原子落盘与已配置回调交付同一信封一次（未配置不调用，自动唤醒归 M9）、账本 L1/L2 只读投影与 deferred.resume_after、.skeleton 与 ≤60 行作战卡及防带偏安全阀、agents.json 统一配置（CODIST_HOME 与项目覆盖）、agy/codex/dsh/custom-cli/fake 五通道薄适配器与串行探针退避、代码评审本地零 Token 预筛 + 单次三透镜必答 + delta 锁焦复审与 code-bundle 报告契约，全部离线可跑通",
       "req_refs": [
         "REQ-12",
         "REQ-13",

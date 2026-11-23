@@ -1,0 +1,122 @@
+{
+  "schema": "codist/review@2",
+  "type": "arch",
+  "mode": "delta",
+  "stage": "已完工",
+  "input": {
+    "artifact": {
+      "kind": "arch",
+      "id": "ARCH-0001",
+      "rev": 29,
+      "label": "ARCH-0001 rev29（M8 十三模块 planned + 钉 PRD rev37 + ADR-019）",
+      "path": "arch/ARCH-0001.md",
+      "sha256": "60ff4eac1dd05d986199d858b312d6576dc388de41ee725c265ecfa167d85596",
+      "bytes_len": 134394
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 37,
+        "hash": "0fe9b7a3f007bce842b5d40df89a6707be28c0be6e259163e8d93fbf46c5d9c4"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "arch/ARCH-0001.md": "60ff4eac1dd05d986199d858b312d6576dc388de41ee725c265ecfa167d85596",
+      "arch/ARCH-0001.rev28.md": "121ff4e7e41f2048c22b64483e465e4c0dcc68b3f438bbfa4e6bb438bbbc0a86",
+      "prd/PRD-0001.md": "43ab5c42682e604a3f534daf86f33a3ecc4d9430d6d3b6a5449cfccc7f9c7ad5",
+      "prd/REGISTRY.json": "5e63b2e0ce15c245876ef1130fe7c00b8d75cc6cb6ccd7421e8b5e0deb787190",
+      "arch/ratchet.json": "bac74d8ad3e7b07129d9e86f2eed79a82b5eacd05698cfb1f8203121f577aa1c",
+      "arch/layers-allowlist.json": "a5338d955b09046ec0b16f3a9625b7955c763aae07dc722e474e6078745f932f",
+      "arch/clock-allowlist.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "src/codist/arch_model.py": "edbb83dbf32a06b373da5bda4d53fb7042bc8dd96311bbfd68676224a3c624a8",
+      "src/codist/arch_schema.py": "5b6b1a2af5e2801213d71436719576dcebe5fe64d24126dad9a3fe6c579c21d9",
+      "src/codist/arch_evidence.py": "e341b38026d5cdfe6dcb324a0883753e2c664ec241d4c5f4631a326a70a408be",
+      "src/codist/arch_layers.py": "2b1b1a24a73843a6313785a488718a6112cc417e1316a8e2ce02ef8e46d0a476",
+      "src/codist/arch_ratchet.py": "6a969d0030ccef82106e9a9a92fae5291d79f7b56d7517b07f766606aa9f5763",
+      "docs/MILESTONES.draft.md": "f924c495ac06e903eb76001f2ae9c2ce819401a567f8fbed84532e276847ca5c"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-12",
+      "REQ-13",
+      "REQ-14",
+      "REQ-158",
+      "REQ-159",
+      "REQ-16",
+      "REQ-160",
+      "REQ-161",
+      "REQ-162",
+      "REQ-163",
+      "REQ-164",
+      "REQ-165",
+      "REQ-166",
+      "REQ-167",
+      "REQ-168",
+      "REQ-169",
+      "REQ-17",
+      "REQ-94"
+    ],
+    "ac_refs": [
+      "AC-18",
+      "AC-19",
+      "AC-20",
+      "AC-21",
+      "AC-23",
+      "AC-24",
+      "AC-25",
+      "AC-113",
+      "AC-184",
+      "AC-185",
+      "AC-186",
+      "AC-187",
+      "AC-188",
+      "AC-189",
+      "AC-190",
+      "AC-191",
+      "AC-192",
+      "AC-193",
+      "AC-194",
+      "AC-195"
+    ],
+    "tasks": []
+  },
+  "findings": [
+    {
+      "code": "ARCH-ADR-STALE-TRIGGER",
+      "path": "/adrs/15/revisit",
+      "severity": "P3",
+      "message": "第 555–560 行已明确五类评审以单文件 JSON 为真值，不验收 review.jsonl，r7 问题已修。但历史 ADR-016 仍以「建 review.jsonl 后」作为区分占位与评审记录的触发条件。按此字段解释现行注册规则，rev37 的合规报告不会触发该条件。；修法：保留 ADR-016 原文，在第 560 行后补一句：ADR-016 的文件名触发条件仅属历史；现行占位按 waiver 识别，不等同于已评审，也不等待生成 review.jsonl。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    }
+  ],
+  "exits": [
+    {
+      "cmd": "py scripts/review.py --prompt-file dispatch/M8/ARCH29/review-prompt-rN.md --out dispatch/M8/ARCH29/review-rN.json --model gpt-6.2-astra --effort high --timeout 900 --retries 2",
+      "exit_code": 0,
+      "note": "独立只读评审 8 轮：r1 fail（3 P1 / 3 P2 / 2 P3）→ r2 pass（2 P2 / 1 P3）→ r3 pass（3 P3）→ r4 pass（4 P3）→ r5 pass（3 P3）→ r6 pass（0）→ r7 pass（1 P3，补 coverage 至 18 条）→ r8 pass（1 P3）。每轮 finding 全部判为成立并修，无驳回；r8 的 P3（ADR-016 历史触发条件）记为已知项，随 rev30 一并处理。"
+    },
+    {
+      "cmd": "py -m codist.arch check arch/ARCH-0001.md",
+      "exit_code": 0,
+      "note": "0 block；4 条既有 warning（3 条 W_ARCH_RATCHET_APPROVED + 1 条 W_ARCH_BUDGET_UNCALIBRATED），无本版新增"
+    },
+    {
+      "cmd": "py -m codist.review check --type arch",
+      "exit_code": 0,
+      "note": "装配后的 @2 报告自检通过（records=ok）"
+    }
+  ],
+  "conclusion": "pass",
+  "reviewer": {
+    "by": "codex-gpt-6.2-astra",
+    "role": "independent-reviewer",
+    "independence_declared": true
+  },
+  "at": "2026-11-23T08:45:59+08:00",
+  "brief": "rev37 pin 匹配登记；13 个 planned 模块承接 M8 全部 16 条需求，归层与六组件认领一致。ADR-019 可复议，代码清单不约束其他类型。r7 真值表已修；REQ-169 归 M9，棘轮留 rev30，无须回退或重分层。arch check 通过。"
+}
