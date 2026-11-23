@@ -420,8 +420,8 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
   ],
   "arch": {
     "id": "ARCH-0001",
-    "rev": 27,
-    "hash": "ffb76a232169538a1b8389e3340bc3ba7a175fd42b1d705bef007848435a6930"
+    "rev": 29,
+    "hash": "c889055e3ec3bfc0d5ed3d3baedf12989543ab2a4fc4c84618fb9a19b49d62d3"
   },
   "scale_hint": {
     "mode": "target_count",

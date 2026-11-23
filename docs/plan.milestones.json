@@ -1,8 +1,8 @@
 {
   "arch": {
-    "hash": "ffb76a232169538a1b8389e3340bc3ba7a175fd42b1d705bef007848435a6930",
+    "hash": "c889055e3ec3bfc0d5ed3d3baedf12989543ab2a4fc4c84618fb9a19b49d62d3",
     "id": "ARCH-0001",
-    "rev": 27
+    "rev": 29
   },
   "milestones": [
     {
@@ -97,25 +97,25 @@
       "after": [
         "M7B"
       ],
-      "from_state": "评审能挡，但没有当班督导执行裁决、重试与 repair 插入",
+      "from_state": "M7B 已收口：评审能挡、对齐流不自锁；但 worker 没有标准入口（督导手写一次性派发脚本）、通道各写各的配方、配置分裂在 reviewers.json 与 worker/*.json、代码评审三遍串行成本高且无增量锁焦、账本只有整本读取面",
       "id": "M8",
-      "scope": "督导运行时：tick、预算、裁决与 repair",
-      "to_state": "REQ-08/11 落地：tick 调度、重试预算、findings 裁决、repair 插入与会话交接可离线跑通"
+      "scope": "Worker 标准工具化与评审收口：worker 入口、薄通道适配器、统一 agent 配置、账本 L1/L2 投影、教学三件套与评审三段改造",
+      "to_state": "REQ-12/13/14/16/17 改写与 REQ-158…168 落地：codist.worker 标准入口与四阶段最小上下文切片、只守禁止写集不设允许写集、status.json + status/watch 廉价进度监听、七种终态信封原子落盘与已配置回调交付同一信封一次（未配置不调用，自动唤醒归 M9）、账本 L1/L2 只读投影与 deferred.resume_after、.skeleton 与 ≤60 行作战卡及防带偏安全阀、agents.json 统一配置（CODIST_HOME 与项目覆盖）、agy/codex/dsh/custom-cli/fake 五通道薄适配器与串行探针退避、代码评审本地零 Token 预筛 + 单次三透镜必答 + delta 锁焦复审与 code-bundle 报告契约，全部离线可跑通"
     },
     {
       "after": [
         "M8"
       ],
-      "from_state": "只有制品评审，代码改动没有评审通路",
+      "from_state": "M8 已收口：worker 与评审都有标准入口与完工通知接缝，但督导仍靠人工值守——没有自动 tick、没有消费完工信箱唤醒下一棒、历史检索与收口清债仍靠人工翻账本",
       "id": "M9",
-      "scope": "代码三遍评审：复用制品评审骨架",
-      "to_state": "REQ-12/13/14/16/17 的三遍代码评审复用 M6 的类型/通道/报告骨架并接上真实 diff 与运行证据"
+      "scope": "督导自动运行时：tick、预算、裁决、repair、会话交接与 L3/L4 历史检索、收口清债",
+      "to_state": "REQ-08/11 落地：tick 调度、重试预算、findings 裁决、repair 插入、会话交接；并消费 run/inbox 完工通知唤醒下一棒、按 15m/1h/3h 退避恢复；REQ-169 落地：ledger query 历史检索与 stage=close 的 L4 清债台账，全部离线可跑通"
     }
   ],
   "prd": {
-    "hash": "8569d3809638e5e13707e2a415d75ad3d8ae387ca0cbba792fa90a4c662b84bf",
+    "hash": "0fe9b7a3f007bce842b5d40df89a6707be28c0be6e259163e8d93fbf46c5d9c4",
     "id": "PRD-0001",
-    "rev": 36
+    "rev": 37
   },
   "requirement_milestone": {
     "REQ-01": "M1",
@@ -125,7 +125,7 @@
     "REQ-05": "M1",
     "REQ-06": "M3",
     "REQ-07": "M3",
-    "REQ-08": "M8",
+    "REQ-08": "M9",
     "REQ-09": "M3",
     "REQ-10": "M3",
     "REQ-100": "M4",
@@ -138,7 +138,7 @@
     "REQ-107": "M5",
     "REQ-108": "M6",
     "REQ-109": "M6",
-    "REQ-11": "M8",
+    "REQ-11": "M9",
     "REQ-110": "M6",
     "REQ-111": "M6",
     "REQ-112": "M6",
@@ -149,7 +149,7 @@
     "REQ-117": "M5B",
     "REQ-118": "M5B",
     "REQ-119": "M5B",
-    "REQ-12": "M9",
+    "REQ-12": "M8",
     "REQ-120": "M5B",
     "REQ-121": "M5B",
     "REQ-122": "M5B",
@@ -160,7 +160,7 @@
     "REQ-127": "M6",
     "REQ-128": "M6",
     "REQ-129": "M6",
-    "REQ-13": "M9",
+    "REQ-13": "M8",
     "REQ-130": "M6",
     "REQ-131": "M6",
     "REQ-132": "M6",
@@ -171,7 +171,7 @@
     "REQ-137": "M6",
     "REQ-138": "M6",
     "REQ-139": "M6",
-    "REQ-14": "M9",
+    "REQ-14": "M8",
     "REQ-140": "M7",
     "REQ-141": "M7",
     "REQ-142": "M7",
@@ -191,8 +191,20 @@
     "REQ-155": "M7B",
     "REQ-156": "M7B",
     "REQ-157": "M7B",
-    "REQ-16": "M9",
-    "REQ-17": "M9",
+    "REQ-158": "M8",
+    "REQ-159": "M8",
+    "REQ-16": "M8",
+    "REQ-160": "M8",
+    "REQ-161": "M8",
+    "REQ-162": "M8",
+    "REQ-163": "M8",
+    "REQ-164": "M8",
+    "REQ-165": "M8",
+    "REQ-166": "M8",
+    "REQ-167": "M8",
+    "REQ-168": "M8",
+    "REQ-169": "M9",
+    "REQ-17": "M8",
     "REQ-18": "M6",
     "REQ-19": "M6",
     "REQ-20": "M1",

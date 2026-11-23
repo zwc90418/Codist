@@ -1,0 +1,46 @@
+second_order sizes: {'adrs': 0, 'drawings': 15, 'modules': 41, 'tasks': 9}
+contract_break n=75
+
+== first 5 rows ==
+{
+ "evidence": "drawings/DRW-0001.md",
+ "kind": "drawing",
+ "rationale": "���տڻ�ֻ����ʷͼֽ DRW-0001 ͨ�� wiring/ref ��ӹ���һ��ģ�飻REQ-66/126/129 �޶��Լ�����ע��ͼֽ���������ݣ���׷���ƻ���ʷͼֽ��",
+ "target": "DRW-0001",
+ "verdict": "no_break"
+}
+{
+ "evidence": "drawings/DRW-0002.md",
+ "kind": "drawing",
+ "rationale": "���տڻ�ֻ����ʷͼֽ DRW-0002 ͨ�� wiring/ref ��ӹ���һ��ģ�飻REQ-66/126/129 �޶��Լ�����ע��ͼֽ���������ݣ���׷���ƻ���ʷͼֽ��",
+ "target": "DRW-0002",
+ "verdict": "no_break"
+}
+{
+ "evidence": "drawings/DRW-0003.md",
+ "kind": "drawing",
+ "rationale": "���տڻ�ֻ����ʷͼֽ DRW-0003 ͨ�� wiring/ref ��ӹ���һ��ģ�飻REQ-66/126/129 �޶��Լ�����ע��ͼֽ���������ݣ���׷���ƻ���ʷͼֽ��",
+ "target": "DRW-0003",
+ "verdict": "no_break"
+}
+{
+ "evidence": "drawings/DRW-0004.md",
+ "kind": "drawing",
+ "rationale": "���տڻ�ֻ����ʷͼֽ DRW-0004 ͨ�� wiring/ref ��ӹ���һ��ģ�飻REQ-66/126/129 �޶��Լ�����ע��ͼֽ���������ݣ���׷���ƻ���ʷͼֽ��",
+ "target": "DRW-0004",
+ "verdict": "no_break"
+}
+{
+ "evidence": "drawings/DRW-0005.md",
+ "kind": "drawing",
+ "rationale": "���տڻ�ֻ����ʷͼֽ DRW-0005 ͨ�� wiring/ref ��ӹ���һ��ģ�飻REQ-66/126/129 �޶��Լ�����ע��ͼֽ���������ݣ���׷���ƻ���ʷͼֽ��",
+ "target": "DRW-0005",
+ "verdict": "no_break"
+}
+
+== verdict distribution ==
+verdicts: {'no_break': 70, 'align_required': 5}
+kinds: {'drawing': 15, 'task': 9, 'module': 51}
+
+scope_drift: ���� REQ-153..157 �� AC-179..183 ������ M7B/DRW-0022���������׶��REQ-66/126/129 �޶��ϸ��޶��� M7B T1�CT2 �ѵǼ�ģ��߽��ڣ��������޹���̱���
+silent_degrade: cone.inputs[] ���� 24 �����¶�����ע��ͼֽ���ղ����˱��¼����飻ȱ��¼��cone.sha256 ���������δ��������ʱ�ĸ�Ӱ����������һ�� fail-closed �� 2������Ĭ������
