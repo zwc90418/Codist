@@ -1,0 +1,48 @@
+{
+  "lenses": {
+    "biz": {
+      "coverage": [
+        {
+          "req": "REQ-12",
+          "ac": "AC-23",
+          "assertion": "not-applicable",
+          "reason": "The uncalled fixture function is not a changed test; AC-23 checks blast reporting.",
+          "evidence": "dispatch/DRW-9997/T01/sample.py:5 returns 42; the diff lists this previously undeclared path."
+        }
+      ]
+    },
+    "break": {
+      "diff": "Checked added sample.py hunk against the empty declaration.",
+      "callers": "The standalone fixture has no callers.",
+      "boundaries": {
+        "concurrency": {
+          "status": "not-applicable",
+          "evidence": "No concurrent code."
+        },
+        "exceptions": {
+          "status": "not-applicable",
+          "evidence": "Constant assignment."
+        },
+        "resources": {
+          "status": "not-applicable",
+          "evidence": "No resources opened."
+        }
+      }
+    },
+    "arch": {
+      "evidence": "Standalone sample adds no dependencies."
+    }
+  },
+  "findings": [
+    {
+      "id": "F-001",
+      "severity": "P3",
+      "lens": "break",
+      "path": "dispatch/DRW-9997/T01/sample.py",
+      "line": 4,
+      "code": "BREAK_UNDECLARED_FILE",
+      "message": "新增样例未列入任务声明。",
+      "evidence": "dispatch/DRW-9997/T01/task.diff 包含该文件的新增 hunk。"
+    }
+  ]
+}
