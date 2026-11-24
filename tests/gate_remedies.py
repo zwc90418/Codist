@@ -711,4 +711,39 @@ CORRUPT_ENV: dict[str, dict[str, Any]] = {
         [["{python}", "-m", "codist.doctor", "--root", "{root}"]],
         note="运行期内部故障，须排查宿主环境后重试",
     ),
+    "E_CONFIG_WRITE_CONFLICT": _corrupt(
+        [["{python}", "-m", "codist.config", "write", "--root", "{root}", "--scope", "{scope}"]],
+        state_changes=[
+            "inspect_original_and_current_config_dir_for_scope",
+            "restore_real_config_dir_and_pipe_verified_layer_json_to_stdin",
+        ],
+        verify=[
+            ["{python}", "-m", "codist.config", "validate", "--root", "{root}"],
+            ["{python}", "-m", "codist.config", "read", "--root", "{root}"],
+        ],
+        note=(
+            "agents.json 原子替换完成后父目录标识复核失败（写入期间目录被移动或替换）；"
+            "先核查原目录与当前目录在目标 scope（global 对应 $CODIST_HOME/agents.json，未设 CODIST_HOME 时为 ~/.codist/agents.json；"
+            "project 对应 <root>/.codist/agents.json）的实际落盘，"
+            "恢复真实目录后必须从 stdin 读入经核对的整层 JSON 喂给 codist.config write 重写该层（空输入不能重写），"
+            "再执行 config validate 与 read 复验"
+        ),
+    ),
+    "E_LEDGER_VIEW": _corrupt(
+        [
+            ["{python}", "-m", "codist.ledger", "recover", "--root", "{root}"],
+            ["{python}", "-m", "codist.drawing", "registry", "rebuild", "--root", "{root}"],
+        ],
+        state_changes=["locate_and_restore_corrupted_registered_drawing_or_view_source_from_exception"],
+        verify=[
+            ["{python}", "-m", "codist.ledger", "view", "--tier", "{tier}", "--root", "{root}"],
+            ["{python}", "-m", "codist.ledger", "verify", "--full", "--root", "{root}"],
+        ],
+        note=(
+            "ledger view 投影兜底捕获 OSError/ValueError（含已注册图纸无法通过真实性核验或底层账本/债务文件损坏）；"
+            "ledger recover 仅修复 HEAD/缺失空 current、registry rebuild 不修复坏图纸，"
+            "须先按异常明细定位并按损坏对象修复（恢复损坏的已注册图纸、账本段或债务文件），必要时再执行 ledger recover 与 drawing registry rebuild，"
+            "最后用 ledger view --tier {tier} 重放原调用层并执行 ledger verify --full 全链校验（原调用是 L2 时必须重放 L2，L1 成功不算恢复收据）"
+        ),
+    ),
 }

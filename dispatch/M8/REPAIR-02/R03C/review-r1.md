@@ -1,0 +1,9 @@
+**总评：`pass`。P0=0 / P1=0 / P2=0 / P3=0。** 两条 `BLOCK_*` 的改判已记录为督导裁定并落实；两条 `CORRUPT_ENV` 的恢复路径已补齐。本次仅作只读检查，未修改文件，未运行测试或门禁。
+
+| 评审题 | 判定 | P0/P1/P2/P3 | 具体依据 |
+|---|---|---|---|
+| 1. `BLOCK_*` 改判 | `pass` | 0/0/0/0 | `dispatch/M8/REPAIR-02/R03C/prompt.md:9` 明记督导改判，`:16` 指定删除并回填。两码现列于 `tests/fixtures/emitted-codes.json:6`、`tests/fixtures/emitted-codes.json:7`；`tests/gate_remedies.py:109` 起的 `STATE_GATES` 与 `HEAD` 无差异，全文件无两码条目或残留注释。 |
+| 2. `CORRUPT_ENV` 恢复路径 | `pass` | 0/0/0/0 | `tests/gate_remedies.py:714` 明确按 `scope` 核对落盘：全局为 `$CODIST_HOME/agents.json`，未设时为 `~/.codist/agents.json`，项目为 `<root>/.codist/agents.json`；从 stdin 输入经核对的整层 JSON，空输入不能重写，随后 `validate`、`read`。与 `src/codist/config.py:89`、`src/codist/agents_config.py:84` 一致。`tests/gate_remedies.py:732` 要求先按异常修复损坏对象，必要时再 `recover`、`registry rebuild`，最后以原 `{tier}` 重放并 `verify --full`；明确 L1 成功不能替代原 L2 收据。参数与 `src/codist/ledger.py:67`、`src/codist/drawing.py:1368` 一致，L2 专属分支见 `src/codist/ledger_view.py:367`。 |
+| 3. 夹具完整性 | `pass` | 0/0/0/0 | 对 `tests/fixtures/emitted-codes.json:4` 独立复算：`363 + 33 − 2 = 394`，唯一值也是 394，逐项严格升序。原始字节可严格按 UTF-8 解码，无 BOM、无 CR，以 LF 结尾。 |
+| 4. 既有条目与禁写集 | `pass` | 0/0/0/0 | 相对 `HEAD`，`tests/gate_remedies.py:714` 起仅新增两条，共 `+35/-0`，既有条目未改。按 `dispatch/M8/REPAIR-02/R03C/order.json:13` 全部八项逐路径检查，均无已跟踪差异或新增未跟踪文件，包括 `src/**` 和 `tests/test_gate_liveness.py`。 |
+| 5. 收据与三分类 | `pass` | 0/0/0/0 | `dispatch/M8/REPAIR-02/R03C/evidence.log:14` 记录人工裁决项通过，`:26`、`:28` 记录 6/6 OK，`:32` 为 `394 True 454 True [] []`。独立静态清点为 `31 STATE_GATES + 29 CORRUPT_ENV + 394 EDIT_CANDIDATE = 454`，三个两两交集均为空，`human_decision_only=True` 恰为 9 条。该日志 `:36` 至 `:47` 的 12 道门禁逐行均为 `exit=0`。 |
