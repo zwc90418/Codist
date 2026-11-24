@@ -1,8 +1,8 @@
 {
   "arch": {
-    "hash": "c889055e3ec3bfc0d5ed3d3baedf12989543ab2a4fc4c84618fb9a19b49d62d3",
+    "hash": "f17ac64e296bacb38b1659447fc5f1174902649baa197d514d136fb848cbb763",
     "id": "ARCH-0001",
-    "rev": 29
+    "rev": 32
   },
   "milestones": [
     {
@@ -205,6 +205,8 @@
     "REQ-168": "M8",
     "REQ-169": "M9",
     "REQ-17": "M8",
+    "REQ-170": "M9",
+    "REQ-171": "M9",
     "REQ-18": "M6",
     "REQ-19": "M6",
     "REQ-20": "M1",
@@ -286,9 +288,7 @@
     "REQ-96": "M4",
     "REQ-97": "M4",
     "REQ-98": "M4",
-    "REQ-99": "M4",
-    "REQ-170": "M9",
-    "REQ-171": "M9"
+    "REQ-99": "M4"
   },
   "scale_hint": {
     "derived_count": 12,

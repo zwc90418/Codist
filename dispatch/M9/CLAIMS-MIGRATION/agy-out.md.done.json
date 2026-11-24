@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-24T17:45:36+00:00",
+  "channel": "agy",
+  "effort": "high",
+  "elapsed_s": 334,
+  "exit": 0,
+  "log": "dispatch/M9/CLAIMS-MIGRATION/agy-out.md.log",
+  "mode": "accept-edits",
+  "model": "gemini-4-neon-high",
+  "note": "ok out_bytes=2052",
+  "out_bytes": 2052,
+  "prompt_file": "dispatch/M9/CLAIMS-MIGRATION/prompt.md",
+  "prompt_sha256": "80dff2ed19f7e3c0bb0ec644812f8c65f49ac6cd9f582be782d8e2ff77e5b86d",
+  "report": "dispatch/M9/CLAIMS-MIGRATION/agy-out.md",
+  "schema": "codist/worker-run@1"
+}

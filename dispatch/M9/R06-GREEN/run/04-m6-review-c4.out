@@ -1,0 +1,7 @@
+test_c4 (tests.test_m6_review.ReviewInput.test_c4)
+c4：coverage 完整覆盖 scope → 放行（且哈希与当前注册版本一致）。 ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.395s
+
+OK

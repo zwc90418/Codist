@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "352c5d04f9b5e45d56dfd9b6c9c151cbdf7974c6b1baf64b01858f13f5752c4b",
+    "id": "MILESTONES",
+    "kind": "milestones",
+    "rev": 28
+  },
+  "at": "2026-11-25T01:47:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：里程碑计划 MILESTONES rev28 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/MILESTONES.rev28.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "M8C 立项（PRD rev38 / ARCH rev32）后补钉计划：plan.milestones.json 的 arch pin 仍停在 rev29，且 rev38 之后没有 milestones.confirmed（最后一条 seq327 是 prd_rev37）。本版只把 arch pin 同步到 rev32 并重确认，M9 行不改；M9 里程碑细化在 PRD rev39 之后另行升版。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M9"
+}

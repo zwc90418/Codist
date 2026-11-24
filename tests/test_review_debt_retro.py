@@ -1095,10 +1095,11 @@ class RealRepositoryRetroGateTest(unittest.TestCase):
         self.assertEqual(review_debt.check(ROOT), [])
         bindings = review_debt.binding_report(ROOT)
         self.assertEqual(sorted(bindings.values()), ["superseded"] * 12 + ["verified"])
-        # 随 drawing.validated#336/#381 更新：历史未清仍为零，只有后来登记的两条 M8 占位债。
+        # 随 drawing.validated#336/#381 更新：历史未清仍为零，现有两条 M8 图纸占位债，
+        # 以及 PRD-0001 rev38 / ARCH-0001 rev32 两条 M8C 立项占位债（due=2026-12-31）。
         self.assertEqual(
             [row["artifact"]["id"] for row in review_debt.outstanding(ROOT)],
-            ["DRW-0023", "DRW-0024"],
+            ["DRW-0023", "DRW-0024", "PRD-0001", "ARCH-0001"],
         )
 
 

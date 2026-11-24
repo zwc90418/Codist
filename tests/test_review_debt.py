@@ -52,12 +52,19 @@ class RealRepositoryDebtTest(unittest.TestCase):
                                     if row["artifact"]["kind"] == "arch"})
         self.assertIn("PRD-0001", {row["artifact"]["id"] for row in rows
                                    if row["artifact"]["kind"] == "prd"})
-        # 随 drawing.validated#336/#381 更新：M8 两张新图各登记一条占位债，历史债仍已清。
-        self.assertEqual(len(rows), 28)
+        # 随 drawing.validated#336/#381 更新：M8 两张新图各登记一条占位债，历史债仍已清；
+        # rev38 PRD 与 rev32 ARCH 各一条占位债（reviews/PRD-0001.rev38.placeholder.json、
+        # reviews/ARCH-0001.rev32.placeholder.json）。
+        self.assertEqual(len(rows), 30)
         self.assertEqual(
             [(row["artifact"]["id"], row["artifact"]["rev"], row["status"])
              for row in review_debt.outstanding(ROOT)],
-            [("DRW-0023", 9, "placeholder"), ("DRW-0024", 1, "placeholder")],
+            [
+                ("DRW-0023", 9, "placeholder"),
+                ("DRW-0024", 1, "placeholder"),
+                ("PRD-0001", 38, "placeholder"),
+                ("ARCH-0001", 32, "placeholder"),
+            ],
         )
 
 
