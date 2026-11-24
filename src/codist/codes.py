@@ -62,6 +62,9 @@ CODES: dict[str, Code] = {
     "E_REGISTRY_MISMATCH": Code("registry、账本事件与产物不一致：跑 prd register 重建索引与产物"),
     # 实现时补的两个空洞（见 docs/PRD.draft.md 变更记录）
     "E_FIELD_OUT_OF_RANGE": Code("按字段约束改正取值：长度、范围、枚举"),
+    "E_PREFLIGHT_HEADER_MISSING": Code("按报错模板在 prompt 前 10 行插入机器头，重跑 py -m codist.next preflight --prompt-file <p>"),
+    "E_PREFLIGHT_TEST_MISSING": Code("将报错中的 tests.test_* 改成 tests/ 下实际存在的模块，再运行该 unittest 命令"),
+    "E_PREFLIGHT_WRITE_UNAUTHORIZED": Code("从 prompt 的 write= 移除越权路径，或先请督导更新已注册图纸/修补单，再重跑预检"),
     "E_AC_UNKNOWN_REF": Code("把引用改成已定义的 AC id，或补上该验收条目"),
     # 需求可追溯性：PRD 里的每条需求都必须有来路（见 reqdiscuss/codist/2026-10-21-traceability.md）
     "E_REQ_NO_SOURCE": Code(

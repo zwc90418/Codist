@@ -83,6 +83,17 @@ def main() -> int:
         raise SystemExit(f"转正结果不对：{flipped}（期望 {list(FLIP_MODULES)}）")
     block["revision"] = 31
     block["title"] = TITLE
+    # target_state 的 M8 行写的是"13 个规划模块按 REQ-12/13/14/16/17 与 REQ-158..168 落地"，
+    # 转正之后这句话在"规划"上已经不真：改成"13 个模块已全部转正（planned→existing）"。
+    for row in block.get("target_state") or []:
+        if isinstance(row, dict) and row.get("id") == "M8":
+            statement = str(row.get("statement") or "")
+            if "13 个规划模块" in statement:
+                row["statement"] = statement.replace(
+                    "13 个规划模块按 REQ-12/13/14/16/17 与 REQ-158..168 落地",
+                    "13 个模块已全部转正（planned→existing）按 REQ-12/13/14/16/17 与 REQ-158..168 落地")
+            else:
+                row["statement"] = statement.rstrip("。") + "；本版把最后 3 个 planned 模块转正，M8 模块全部为 existing。"
     block["confirmation"] = {"by": "supervisor", "at": AT, "capability_ref": CAPABILITY,
                              "reason": reason_text(slack)}
     rendered = "```codist-arch\n" + json.dumps(block, ensure_ascii=False, indent=2) + "\n```"

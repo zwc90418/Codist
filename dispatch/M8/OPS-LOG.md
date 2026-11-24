@@ -522,3 +522,30 @@ F05 的 preflight 从 `worker.py` 移到 **`next.py`**（`worker.py` 400/400 未
 `arch/ratchet.json` 从写集里**删掉**（rev30 的 approval 已就位，改它而不同时升 ARCH 就是
 `E_ARCH_RATCHET /ratchet/baseline`），上限从 1560 改成 **1533**；F01/F03 补上「净 ≤ 0」的硬要求与搬迁落点。
 `SPEC.md` 的执行顺序也一并改成「五件修补 → rev31 → rev2 一次升版 → 关图」。
+
+## 26. F05 交付与一次我造成的事故：`check --stage full` 会注册修订（2026-11-24T10:55+08:00）
+
+**F05（派工前置）**：`codist.next preflight` 落地在 `next.py`（514→635/658），`codes.py` 加 3 个码，
+`tests/test_next_preflight.py` 13 例；`run_worker.py` 在 block 时**不启动通道**（`[worker] preflight blocked;
+channel not started`，`Popen` 调用为 0），`--skip-preflight` 必须给非空理由并写进 `done.json`。
+自评审 R1 报 2 P1（终态路由可被放行、`no_write` 读进来却丢掉）+ 2 P2（`tests.` 前导词边界漏扫、`.done.json`
+陈旧可见），全部修复；R2 `pass`。我的独立复验：13/13 + `test_worker_entry` 25/25 + `arch check` 0 且
+`worker.py` 一字未改；真仓坏 prompt 实跑两条 block、退出 2。
+
+**事故（我造成的）**：我把 `codist.drawing check <候选> --stage full` 当成只读自检跑了——
+**它会落 `drawing.validated` 并写 `drawings/DRW-0024.rev2.json` 与 REGISTRY**。
+于是账本多出 seq 406（rev2，hash `1640c8b1…`），而正文还是 rev1 → `next` 报
+"图纸正文 revision=1 与注册事件 rev2 不一致"，派工目标归零。**教训：候选图纸只许 `--stage list` 或
+`probe_amend.py`（纯函数、不写盘）。**
+
+**怎么收的**：那个 rev2 的内容正是我已经验证过、也确实想签的那一版（重钉 rev30 + 声明回登 + 消费边改挂 +
+契约补登，`probe_amend` 0 blocking），所以我**没有去擦账本**（append-only，擦不掉也不该擦），而是把
+`dispatch/M8/M8B/DRW-0024.rev2.md` 原样写回 `drawings/DRW-0024.md`，让正文与注册头对齐。
+`next` 随即回到 `stage=close`（"任务已全部受理，等里程碑收口"）。
+后续 rev31 落地后再升 **rev3**（`--of 2`，只把 pin 换到 rev31），已写进 `CLOSURE-RUNBOOK.md`。
+
+**副作用与替代判据**：图纸任务已全部受理 → `next` 的 stage 是 `close` → F05 的 route 轴会拦**任何**修补单
+（order 模式只在 dispatch 阶段豁免）。所以 F01–F04 改用 `dispatch/M8/tools/manual_preflight.py`
+把仍然适用的两轴判死（测试模块存在、写集 ⊆ `order.write` 且不撞 `no_write`），派工时配
+`--skip-preflight "<写明理由>"`；理由是"route 轴在 close 阶段不适用"，不是"懒得判"。
+这条差异记进收口债：**order 模式应自带阶段语义**（F05 的 P1 判定的延伸）。

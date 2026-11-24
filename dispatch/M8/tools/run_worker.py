@@ -9,7 +9,7 @@
 用法：
     python dispatch/M8/tools/run_worker.py --prompt-file <p.md> --out <run/report.md>
 
-退出码：0 = 已落盘；2 = 失败（挂起/非零退出/空输出）。
+退出码：0 = 已落盘；2 = 预检拦截或 worker 失败（挂起/非零退出/空输出）。
 """
 
 from __future__ import annotations
@@ -24,6 +24,8 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+
+from codist.next import preflight
 
 DEFAULT_MODEL = "gpt-6.2-sol"
 DEFAULT_CODEX = "codex"
@@ -59,10 +61,7 @@ def _write_done(path: Path, payload: dict) -> None:
 
 def _attempt(prompt: str, out: Path, log: Path, args) -> tuple[int, str]:
     out.parent.mkdir(parents=True, exist_ok=True)
-    log.parent.mkdir(parents=True, exist_ok=True)
-    if out.exists():
-        out.unlink()
-    with open(log, "wb") as logf:
+    with open(log, "ab") as logf:
         proc = subprocess.Popen(
             [
                 *_argv0(), "exec", "--skip-git-repo-check",
@@ -113,26 +112,54 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--sandbox", default="danger-full-access")
     ap.add_argument("--timeout", type=float, default=7200.0)
     ap.add_argument("--repo", default=str(Path(__file__).resolve().parents[3]))
+    ap.add_argument("--skip-preflight", metavar="理由", help="跳过预检并把理由记入完成回执")
     args = ap.parse_args(argv)
+    skip_reason = args.skip_preflight.strip() if args.skip_preflight is not None else None
+    if skip_reason == "":
+        ap.error("--skip-preflight 必须给非空理由")
 
     out = Path(args.out)
     log = Path(args.log) if args.log else out.with_suffix(out.suffix + ".log")
     done = Path(args.done) if args.done else out.with_suffix(out.suffix + ".done.json")
-    prompt_bytes = Path(args.prompt_file).read_bytes()
-    prompt = prompt_bytes.decode("utf-8")
+    prompt_path = Path(args.prompt_file)
+    if len({path.resolve() for path in (prompt_path, out, log, done)}) != 4:
+        ap.error("prompt、out、log、done 必须是不同路径")
+    done.unlink(missing_ok=True)
+    out.unlink(missing_ok=True)
     started = time.monotonic()
-    code, note = _attempt(prompt, out, log, args)
+    prompt_bytes = None
+    try:
+        prompt_bytes = prompt_path.read_bytes()
+        prompt = prompt_bytes.decode("utf-8")
+    except (OSError, UnicodeError) as exc:
+        receipt = {"ok": False, "task": None, "route": {}, "warns": [], "blocks": [
+            {"code": "E_FIELD_OUT_OF_RANGE", "message": f"读不到 UTF-8 prompt：{exc}", "path": prompt_path.as_posix()}]}
+        if skip_reason is not None:
+            receipt["skip_requested"] = skip_reason
+    else:
+        receipt = ({"skipped": True, "reason": skip_reason} if skip_reason is not None
+                   else preflight(prompt_path, args.repo, text=prompt))
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text("[preflight] " + json.dumps(receipt, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
+    if receipt.get("skipped") or receipt.get("ok"):
+        try:
+            code, note = _attempt(prompt, out, log, args)
+        except OSError as exc:
+            code, note = 2, f"worker launch failed: {exc}"
+    else:
+        code, note = 2, "preflight blocked; channel not started"
     elapsed = int(time.monotonic() - started)
     payload = {
         "schema": "codist/worker-run@1",
         "exit": code,
         "note": note,
+        "preflight": receipt,
         "elapsed_s": elapsed,
         "model": args.model,
         "effort": args.effort,
         "sandbox": args.sandbox,
         "prompt_file": str(Path(args.prompt_file).as_posix()),
-        "prompt_sha256": hashlib.sha256(prompt_bytes).hexdigest(),
+        "prompt_sha256": hashlib.sha256(prompt_bytes).hexdigest() if prompt_bytes is not None else None,
         "report": str(out.as_posix()),
         "log": str(log.as_posix()),
         "out_bytes": out.stat().st_size if out.exists() else 0,

@@ -7,17 +7,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 from . import deferred_resume, drawing_parse, flow_model, ledger_core, ledger_store, ledger_view, prd_parse, review_placeholder
+from .alignment import is_safe_rel_path
 from .arch_schema import parse as parse_arch
 from .drawing_schema import drawing_hash
 from .ledger_core import LedgerError
 from .ledger_store import Ledger
 from .next_model import _default_blocker as _local_blocker
-from .next_model import preflight_document, route_fields, select_stage as _local_stage, unique_action as _local_action
+from .next_model import STAGES, preflight_document, route_fields, select_stage as _local_stage, unique_action as _local_action
 from .plan_model import TASK_STATES
 
 _SKILLS = {
@@ -456,6 +459,127 @@ def _local_document(facts: Mapping[str, Any]) -> dict[str, Any]:
 recommendation = _local_document
 
 
+_HEADER = re.compile(r"<!-- preflight: task=(\S+) (drawing|order)=(\S+) stage=(\S+) write=(\S*) -->")
+_HEADER_EXAMPLE = "<!-- preflight: task=DRW-0024/T05 drawing=DRW-0024 stage=build write=src/codist/a.py -->"
+_TEST_MODULE = re.compile(r"tests\.(test_[A-Za-z0-9_]+)")
+_ENTRY = re.compile(r"(?<!\w)-m[ \t]+codist\.\w+(?:\.\w+)*(?:[ \t]+[a-z][a-z0-9_-]*(?![\w./-]))?")
+_ROUTE_KEYS = ("worker_type", "artifact_kind", "stage", "target", "task_kind")
+
+
+def _preflight_path(path):
+    return (is_safe_rel_path(path) and not re.search(r'[<>|?*"]', path)
+            and not any(part.endswith((".", " ")) for part in path.split("/")))
+
+
+def _preflight_authority(root, facts, events, task, mode, source):
+    if mode == "order":
+        path = (root / source).resolve()
+        if not path.is_relative_to(root.resolve()):
+            raise ValueError("order 必须位于仓库内")
+        order = json.loads(path.read_text(encoding="utf-8"))
+        if (not isinstance(order, dict) or order.get("schema") != "codist/repair-order@1"
+                or order.get("task") != task or not _preflight_path(order.get("spec"))
+                or not isinstance(order.get("write"), list) or not all(map(_preflight_path, order["write"]))
+                or not isinstance(order.get("no_write"), list) or not all(map(is_safe_rel_path, order["no_write"]))):
+            raise ValueError(f"order 形状无效，或 order.task 与 {task} 不同")
+        if denied := sorted({path for path in order["write"] if any(
+                fnmatchcase(path.casefold(), pattern.casefold()) for pattern in order["no_write"])}):
+            raise ValueError(f"order.write 与 no_write 冲突：{denied}")
+        return set(order["write"])
+    contract = facts.get("active_contract")
+    if not contract or contract.get("drawing_id") != source:
+        registration = _latest_drawing_for(event for event in events if _payload(event).get("drawing_id") == source
+                                           and event["actor"]["role"] in ledger_core.allowed_roles(event["type"]))
+        contract = ledger_view._registered_contract(root, registration) if registration else {}
+    declarations = next((item.get("declarations", {}) for item in contract.get("tasks", [])
+                         if item["task_id"] == task.split("/")[1]), {})
+    return {entry["path"] for key in ("created", "modified") for entry in declarations.get(key, [])}
+
+
+def preflight(prompt_file: str | Path, root: str | Path = ".", *, text: str | None = None) -> dict[str, Any]:
+    """Gate a dispatch without writing; the launcher can supply the exact text it will send."""
+    root, prompt = Path(root), Path(prompt_file)
+    blocks, warns, route = [], [], {}
+    result = {"ok": False, "blocks": blocks, "warns": warns, "route": route, "task": None}
+
+    def add(code, message, path=prompt.as_posix(), *, issues=blocks):
+        issues.append({"code": code, "message": message, "path": path})
+
+    def invalid(message):
+        add("E_FIELD_OUT_OF_RANGE", message)
+        return result
+
+    try:
+        if text is None:
+            text = (root / prompt).read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        return invalid(f"读不到 UTF-8 prompt：{exc}")
+    headers = [line for line in text.splitlines()[:10] if line.startswith("<!-- preflight:")]
+    if not headers:
+        add("E_PREFLIGHT_HEADER_MISSING", f"请在前 10 行加入机器头：{_HEADER_EXAMPLE}")
+        return result
+    if len(headers) != 1 or not (header := _HEADER.fullmatch(headers[0])):
+        return invalid(f"前 10 行必须有唯一合法机器头：{_HEADER_EXAMPLE}")
+    task, mode, source, stage, write = header.groups()
+    result["task"] = task
+    writes = set(write.split(",")) if write else set()
+    if (mode == "drawing" and (not re.fullmatch(r"DRW-[0-9]{4}/T[0-9]{2}", task) or task.split("/")[0] != source)
+            or mode == "order" and (not re.fullmatch(r"REPAIR-01/F0[1-9]", task)
+                                    or not _preflight_path(source) or not source.endswith(".json"))
+            or not all(map(_preflight_path, writes)) or (stage not in STAGES and stage != "build")):
+        return invalid("task、drawing/order、stage 或 write 不合法；路径必须是安全的仓库相对 POSIX 路径")
+    try:
+        facts = collect_facts(root, events=(events := _events(root)))
+    except NextError as exc:
+        add("E_LEDGER", str(exc))
+        return result
+    recommended = recommendation(facts)
+    route.update({key: recommended[key] for key in _ROUTE_KEYS})
+    declared_stage = "dispatch" if stage == "build" else stage
+    repair_dispatch = mode == "order" and route["stage"] == "dispatch"
+    if (declared_stage != route["stage"] or (mode == "drawing" and task != route["target"])
+            or not (route["worker_type"] or repair_dispatch)):
+        add("BLOCK_ROUTE_MISMATCH", f"expected next route {route}; prompt task={task}, stage={stage}")
+    missing = sorted(name for name in set(_TEST_MODULE.findall(text)) if not (root / "tests" / f"{name}.py").is_file())
+    if missing:
+        add("E_PREFLIGHT_TEST_MISSING", "缺失测试模块：" + ", ".join(f"tests.{name}" for name in missing))
+    authority_error = ""
+    try:
+        authority = _preflight_authority(root, facts, events, task, mode, source)
+    except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
+        authority_error = f"；不能核验写集权威 {source}：{exc}"
+        if mode == "order" or not writes:
+            return invalid(authority_error[1:])
+        authority = set()
+    if unauthorized := sorted(writes - authority):
+        add("E_PREFLIGHT_WRITE_UNAUTHORIZED", f"越权路径：{unauthorized}；{source} 已核验授权：{sorted(authority)}" + authority_error)
+    if entries := set(_ENTRY.findall(text)):
+        pattern = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, sorted(entries))) + r")(?![\w.-])")
+        try:
+            for path in sorted((root / "tests").glob("*.py")):
+                relative = path.relative_to(root).as_posix()
+                if relative not in writes and path.is_file() and pattern.search(path.read_text(encoding="utf-8", errors="replace")):
+                    add("W_AFFECTED_TEST_OUTSIDE_WRITES", "命令入口关联的测试不在 write 中", relative, issues=warns)
+        except OSError as exc:
+            return invalid(f"不能扫描受影响测试：{exc}")
+    result["ok"] = not blocks
+    return result
+
+
+def _preflight_cli(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="python -m codist.next preflight", description="只读派工预检")
+    parser.add_argument("--prompt-file", required=True)
+    parser.add_argument("--json", action="store_true", help="输出确定性 JSON")
+    args = parser.parse_args(argv)
+    document = preflight(args.prompt_file)
+    if args.json:
+        print(json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True))
+    else:
+        for item in document["blocks"] + document["warns"]:
+            print(f"{item['code']} {item['path']}: {item['message']}")
+    return 0 if document["ok"] else 2
+
+
 # ---------------------------------------------------------------- CLI
 
 def _render(document: Mapping[str, Any]) -> str:
@@ -489,15 +613,18 @@ def _emit(document: Mapping[str, Any], *, as_json: bool) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m codist.next", description="只读阶段判定")
-    parser.add_argument("--preflight", action="store_true", help="一次列全阶段缺口")
-    parser.add_argument("--json", action="store_true", help="输出确定性 JSON")
-    args = parser.parse_args(argv)
-
     try:
         sys.stdout.reconfigure(encoding="utf-8")
     except (AttributeError, ValueError):
         pass
+
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["preflight"]:
+        return _preflight_cli(argv[1:])
+    parser = argparse.ArgumentParser(prog="python -m codist.next", description="只读阶段判定；preflight 子命令检查派工 prompt")
+    parser.add_argument("--preflight", action="store_true", help="一次列全阶段缺口")
+    parser.add_argument("--json", action="store_true", help="输出确定性 JSON")
+    args = parser.parse_args(argv)
 
     try:
         facts = collect_facts(".")
