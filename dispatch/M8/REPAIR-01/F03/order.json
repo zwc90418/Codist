@@ -10,7 +10,9 @@
     "src/codist/alignment.py",
     "src/codist/impact_points.py",
     "tests/test_alignment_flow.py",
-    "tests/test_arch_impact_gate.py"
+    "tests/test_arch_impact_gate.py",
+    "src/codist/arch_impact.py",
+    "tests/test_impact_cone.py"
   ],
   "no_write": [
     "prd/**",

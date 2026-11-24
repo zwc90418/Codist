@@ -1336,6 +1336,12 @@ def point_verdict(
     prior_doc = _registered_drawing_doc(root, events, drawing_id, max_rev=prior_max) if (point == "drawing_register" and drawing_id) else None
     curr_prd = m if (point == "drawing_register" and reason == "align" and (eh := prd_hash_of(events, decision["pair"]["prd_rev"], decision["pair"]["prd_id"])) and (m := _prd_machine_from_artifact(root, decision["pair"]["prd_id"], decision["pair"]["prd_rev"])) is not None and m.get("prd_id") == decision["pair"]["prd_id"] and m.get("revision") == decision["pair"]["prd_rev"] and prd_hash(m) == eh) else None
     latest_docs, pinned_docs, rev_docs = _cone_drawing_docs(root, events, decision["state"])
+    record = decision["state"].get("record")
+    if (
+        point == "dispatch_request" and block is None and drawing_id is not None
+        and reg_doc is not None and isinstance(record, Mapping) and record.get("schema") == SCHEMA
+    ):
+        pinned_docs[drawing_id] = reg_doc
     if (aligned := _alignment_gate(decision, point, events, modules=align_mods, drawing_id=drawing_id, drawing_closed=drawing_closed, milestone=milestone, milestones=wanted, task=task, reason=reason, task_kind=task_kind, block=block, prior_block=prior_doc, cone_drawings=latest_docs, pinned_drawings=pinned_docs, drawing_revs=rev_docs, prd_block=curr_prd, grant_lookup=grant_allows)) is not None:
         a_hold, a_gate = aligned
         grant = grant_allows(decision["grants"], task=task, drawing_id=drawing_id, milestone=milestone, milestones=wanted) if not a_hold else None

@@ -792,11 +792,13 @@ class ImpactCone(unittest.TestCase):
             self.assertNotIn("E_IMPACT_HOLD", drw2_out.getvalue() + drw2_err.getvalue())
             dispatch.impact_gate(root, _spec("DRW-0002/T02"), now=support.FIXED_AT)
             self.assertEqual(closure._impact_hold_findings(root, "M2", now=support.FIXED_AT), [])
-            # 受影响图纸 DRW-0001 / 派工 DRW-0001/T01 / 里程碑 M1 仍挡
+            # 钉头候选仅由独立 scope 判据拦截；派工 DRW-0001/T01 与里程碑 M1 仍受 hold。
             drw1_out, drw1_err = io.StringIO(), io.StringIO()
             with contextlib.redirect_stdout(drw1_out), contextlib.redirect_stderr(drw1_err):
                 self.assertEqual(drawing.main(["check", str(cand_d1), "--root", str(root), "--now", support.FIXED_AT]), 2)
-            self.assertIn("E_IMPACT_HOLD", drw1_out.getvalue() + drw1_err.getvalue())
+            drw1_findings = drw1_out.getvalue() + drw1_err.getvalue()
+            self.assertIn("E_ALIGNMENT_REQUIRED /scope:", drw1_findings)
+            self.assertNotIn("E_IMPACT_HOLD", drw1_findings)
             with self.assertRaises(dispatch.DispatchError) as d1_exc:
                 dispatch.impact_gate(root, _spec("DRW-0001/T01"), now=support.FIXED_AT)
             self.assertIn("E_IMPACT_HOLD", d1_exc.exception.detail)

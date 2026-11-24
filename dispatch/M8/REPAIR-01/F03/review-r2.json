@@ -1,0 +1,30 @@
+{
+  "round": 2,
+  "conclusion": "propose",
+  "counts": {"P0": 0, "P1": 1, "P2": 0},
+  "findings": [
+    {
+      "id": "F03-R2-01",
+      "severity": "P1",
+      "location": "src/codist/arch_impact.py:1339",
+      "finding": "Candidate-less dispatch still holds a current drawing under a valid minor codist/impact@1 record. The caller loads the verified registered target at line 1329, but does not pass it to the gate. For @1, the cone loader returns empty maps, leaving impact_points.py:359 with neither a candidate nor a pinned target. This explains the supplied offline probe: DRW-0001 matched pair (19, 4) but received E_IMPACT_HOLD. The passing @2 gate tests do not exercise this path.",
+      "fixable_within_controlling_write_set": false,
+      "proposal": "Authorize a narrow change to src/codist/arch_impact.py to pass the verified target for candidate-less @1 dispatch without changing @2 cone-snapshot semantics. Add a public dispatch regression in tests/test_alignment_flow.py: a current affected target passes; a stale or unverifiable affected target remains held."
+    }
+  ],
+  "known_blockers": [
+    {
+      "location": "tests/test_impact_cone.py:799",
+      "blocker": "The unchanged assertion requires E_IMPACT_HOLD for a current-pin amendment. The amendment should still be rejected for the independent scope violation, not for needing a repin.",
+      "proposal": "Request supervisor authorization to retain the exit-code-2 assertion, require E_ALIGNMENT_REQUIRED at /scope, and assert E_IMPACT_HOLD is absent for this amendment. Leave the separate dispatch and milestone assertions intact."
+    },
+    {
+      "status": "round_1_write_set_finding_resolved",
+      "evidence": "tests/test_arch_impact_gate.py has no diff against HEAD. The relocated @1 candidate regression is at tests/test_alignment_flow.py:906, inside SPEC.md:38. No remaining P0/P1/P2 is fixable solely within the controlling write set."
+    },
+    {
+      "status": "static_checks_verified",
+      "evidence": "A supplied candidate takes precedence even when malformed; only an absent candidate uses the target-keyed pinned map. Both nonblank IDs and both positive, non-boolean integer revisions must match, so stale or malformed pins gain no exemption. For ordinary repair/build, invalid or incomplete @2 records block before a pin can allow the action. Other drawings and their pending tasks remain subject to cross-drawing checks; pending REQ/AC scope checks remain active. A matching pin does not lift the global major hold. impact_points.py went from 400 to 396 lines, consistent with 8 additions and 12 deletions (net -4). No tests were run, files edited, or agents spawned."
+    }
+  ]
+}

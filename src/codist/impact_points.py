@@ -166,7 +166,7 @@ def cone_block_findings(state: Mapping[str, Any], point: str) -> list[dict[str, 
             for i in raw if isinstance(i, Mapping) and i.get("code") in CONE_BLOCK_CODES]
 
 
-def point_hold(decision: Mapping[str, Any], point: str, *, modules: Iterable[str] | None = (), drawing_id: str | None = None, drawing_closed: bool = False, milestone: str | None = None, milestones: Iterable[str] | None = (), task: str | None = None, grant_lookup: Callable[..., dict[str, Any] | None] = grant_allows) -> str | None:
+def point_hold(decision: Mapping[str, Any], point: str, *, modules: Iterable[str] | None = (), drawing_id: str | None = None, drawing_closed: bool = False, milestone: str | None = None, milestones: Iterable[str] | None = (), task: str | None = None, grant_lookup: Callable[..., dict[str, Any] | None] = grant_allows, pin_block: Mapping[str, Any] | None = None) -> str | None:
     state = decision["state"]
     if state.get("bootstrap") or state["level"] == "none" or channel_available(decision, "②", "③"):
         return None
@@ -182,15 +182,7 @@ def point_hold(decision: Mapping[str, Any], point: str, *, modules: Iterable[str
         if point == "milestone_close":
             return f"里程碑 {milestone} 受影响，先重新确认再收口" if (milestone is not None and milestone in (affected.get("milestones") or [])) else None
         if point in ("drawing_register", "dispatch_request"):
-            has_aff = bool(affected.get("drawings") or affected.get("modules"))
-            if point == "dispatch_request" and drawing_id is None and has_aff:
-                return "派工目标定位不到受影响集合（target 请写 DRW-xxxx 或 DRW-xxxx/Txx），无法证明它不受影响"
-            if modules is None and has_aff:
-                return "读不到本图声明的模块集合（drawings/<id>.md 缺失或机器块不合法），无法证明它不受影响"
-            touched = sorted(set(modules or ()) & set(affected.get("modules") or []))
-            if drawing_id is not None and drawing_id in (affected.get("drawings") or []):
-                return f"图纸 {drawing_id} 受影响，必须升版重钉"
-            return f"这些模块受影响：{touched}（本图引用了它们）" if touched else None
+            return None if drawing_id is not None and alignment.pinned_at_head(pin_block, record.get("pair")) else alignment.affected_drawing_hold(point, affected, drawing_id=drawing_id, modules=modules)
         return None
     return None if (point in ("drawing_register", "dispatch_request") and drawing_closed) else "major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行"
 
@@ -364,7 +356,11 @@ def alignment_gate(
         msg = f"必须先落合规 {SCHEMA_V2} 记录（通道与 grant 均不可放行）：{detail}" if state.get("v2_blocked") else detail
         hold = [mk_finding("E_IMPACT_HOLD", f"/{point}", msg)]
         return hold + ([mk_finding(CODE_ALIGN_REQUIRED, f"/{point}", "影响面记录缺失或不合规：常规 build/fix 一律冻结")] if point in ("drawing_register", "dispatch_request") else []), None
+    pin_block = block if block is not None else (pinned_drawings or {}).get(drawing_id)
     if rec.get("schema") != SCHEMA_V2:
+        if rec.get("schema") == SCHEMA_V1 and point in ("drawing_register", "dispatch_request") and state["level"] == "minor" and drawing_id is not None and alignment.pinned_at_head(pin_block, rec.get("pair")):
+            grant = grant_lookup(decision["grants"], task=task, drawing_id=drawing_id, milestone=milestone, milestones=wanted)
+            return [], gate_of(decision, point, True, grant=grant, drawing_closed=drawing_closed, wanted=wanted)
         return None
     cone = rec.get("cone") if isinstance(rec.get("cone"), Mapping) else {}
     if cone.get("status") != "complete":
@@ -382,10 +378,10 @@ def alignment_gate(
         return None
     if point == "drawing_register" and drawing_closed:
         return [], {"kind": "closed", "impact": state["level"]}
-    pol = ([mk_finding(CODE_ALIGN_REQUIRED, "/dispatch_request", "；".join(rs))] if (rs := alignment.dispatch_conflicts(pend, drawing_id=drawing_id, task=task, modules=modules)) else []) if point == "dispatch_request" else alignment.check_drawing_policy(block, cone, pend, reason=reason, is_existing=alignment.is_existing_drawing(drawing_id, events), drawing_id=drawing_id, modules=modules, prior_block=prior_block, prd_block=prd_block)
+    pol = ([mk_finding(CODE_ALIGN_REQUIRED, "/dispatch_request", "；".join(rs))] if (rs := alignment.dispatch_conflicts(pend, drawing_id=drawing_id, task=task, modules=modules, pin_block=pin_block, head_pair=rec.get("pair"))) else []) if point == "dispatch_request" else alignment.check_drawing_policy(block, cone, pend, reason=reason, is_existing=alignment.is_existing_drawing(drawing_id, events), drawing_id=drawing_id, modules=modules, prior_block=prior_block, prd_block=prd_block, pin_block=pin_block, head_pair=rec.get("pair"))
     if not pol:
         return None if state["level"] == "major" else ([], (gate_of(decision, point, True, grant=grant, drawing_closed=drawing_closed, wanted=wanted) if grant is not None else {"kind": "impact", "impact": state["level"]}))
-    why = point_hold(decision, point, modules=modules, drawing_id=drawing_id, drawing_closed=drawing_closed, milestone=milestone, milestones=wanted, task=task, grant_lookup=grant_lookup)
+    why = point_hold(decision, point, modules=modules, drawing_id=drawing_id, drawing_closed=drawing_closed, milestone=milestone, milestones=wanted, task=task, grant_lookup=grant_lookup, pin_block=pin_block)
     return ([mk_finding("E_IMPACT_HOLD", f"/{point}", why)] if why else []) + pol, None
 
 

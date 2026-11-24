@@ -1,0 +1,14 @@
+{
+  "round": 3,
+  "conclusion": "pass",
+  "counts": {"P0": 0, "P1": 0, "P2": 0},
+  "findings": [],
+  "verification_summary": [
+    "Reviewed the five specified file diffs against F03, ruling-1.md, and review-r2.json; ignored unrelated changes.",
+    "Candidate-less impact@1 dispatch receives the caller-verified registered document only. Stale, missing, or unverifiable pins gain no exemption. impact@2 retains its cone snapshot.",
+    "All four pin fields require exact matches; revisions must be positive non-boolean integers. Supplied candidates take precedence, including malformed candidates.",
+    "cone_block_findings and v2_blocked precede the exemption. Independent scope and cross-drawing checks remain; matching pins do not lift the major hold.",
+    "Required paired coverage and the public dispatch regression are present. The cone assertion retains exit 2, requires E_ALIGNMENT_REQUIRED /scope, and excludes E_IMPACT_HOLD; dispatch and milestone assertions remain intact.",
+    "impact_points.py has 396 lines, independently confirmed against the 400-line limit. Diff whitespace checks passed. No tests, edits, workers, or agents were run; executable gates remain the worker's responsibility."
+  ]
+}

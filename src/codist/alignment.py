@@ -20,6 +20,32 @@ def _str_list(items: Any) -> list[str]:
     return sorted({x for x in (items or ()) if isinstance(x, str) and x.strip()})
 def _is_rev(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 1
+
+def pinned_at_head(block: Mapping[str, Any] | None, pair: Any) -> bool:
+    if not isinstance(block, Mapping) or not isinstance(pair, Mapping):
+        return False
+    prd, architecture = block.get("prd"), block.get("architecture")
+    if not isinstance(prd, Mapping) or not isinstance(architecture, Mapping) or not isinstance(arch := architecture.get("arch"), Mapping):
+        return False
+    return all(
+        isinstance(actual, str) and bool(actual.strip()) and actual == pair.get(key)
+        for key, actual in (("prd_id", prd.get("id")), ("arch_id", arch.get("arch_id")))
+    ) and all(
+        _is_rev(actual) and _is_rev(expected := pair.get(key)) and actual == expected
+        for key, actual in (("prd_rev", prd.get("rev")), ("arch_rev", arch.get("revision")))
+    )
+
+def affected_drawing_hold(point: str, affected: Mapping[str, Any], *, drawing_id: str | None, modules: Iterable[str] | None) -> str | None:
+    has_aff = bool(affected.get("drawings") or affected.get("modules"))
+    if point == "dispatch_request" and drawing_id is None and has_aff:
+        return "派工目标定位不到受影响集合（target 请写 DRW-xxxx 或 DRW-xxxx/Txx），无法证明它不受影响"
+    if modules is None and has_aff:
+        return "读不到本图声明的模块集合（drawings/<id>.md 缺失或机器块不合法），无法证明它不受影响"
+    touched = sorted(set(modules or ()) & set(affected.get("modules") or []))
+    if drawing_id is not None and drawing_id in (affected.get("drawings") or []):
+        return f"图纸 {drawing_id} 受影响，必须升版重钉"
+    return f"这些模块受影响：{touched}（本图引用了它们）" if touched else None
+
 def is_safe_rel_path(value: Any) -> bool:
     return isinstance(value, str) and bool(t := value.strip()) and t == value and not (t.startswith(("/", "\\")) or ":" in t or "\\" in t or any(ord(c) < 32 for c in t)) and all(p and p not in (".", "..") for p in t.split("/"))
 def _task_refs(task: Mapping[str, Any]) -> tuple[set[str], set[str]]:
@@ -192,12 +218,14 @@ def pending(cone: Mapping[str, Any], events: Iterable[Mapping[str, Any]] | None,
 
 def is_cleared(cone: Mapping[str, Any], pend: Mapping[str, Any]) -> bool:
     return isinstance(cone, Mapping) and cone.get("status") == "complete" and not (pend.get("drawings") or ()) and not (pend.get("tasks") or ()) and not (pend.get("modules") or ())
-def dispatch_conflicts(pend: Mapping[str, Any], *, drawing_id: str | None = None, task: str | None = None, modules: Iterable[str] | None = ()) -> list[str]:
+def dispatch_conflicts(pend: Mapping[str, Any], *, drawing_id: str | None = None, task: str | None = None, modules: Iterable[str] | None = (), pin_block: Mapping[str, Any] | None = None, head_pair: Any = None) -> list[str]:
     p_d, p_t, p_m = set(pend.get("drawings") or ()), set(pend.get("tasks") or ()), set(pend.get("modules") or ())
     if not (p_d or p_t or p_m):
         return []
     if drawing_id is None:
         return ["派工目标无法定位图纸，且存在待对齐集合（fail-closed）"]
+    if pinned_at_head(pin_block, head_pair):
+        return [f"任务 {task} 仍在待对齐集合中"] if task is not None and task in p_t and not task.startswith(f"{drawing_id}/") else []
     reasons = ([f"图纸 {drawing_id} 仍在待对齐集合中，请先完成 kind:align 任务"] if drawing_id in p_d else []) + ([f"任务 {task} 仍在待对齐集合中"] if (task is not None and task in p_t) else [])
     if modules is None:
         reasons.append(f"读不到 {drawing_id} 声明的模块集合，无法证明与待对齐模块无交集")
@@ -205,13 +233,17 @@ def dispatch_conflicts(pend: Mapping[str, Any], *, drawing_id: str | None = None
         reasons.append(f"目标引用了待对齐模块 {touched}")
     return reasons
 
-def check_drawing_policy(block: Mapping[str, Any] | None, cone: Mapping[str, Any], pend: Mapping[str, Any], *, reason: str | None = None, is_existing: bool = False, drawing_id: str | None = None, modules: Iterable[str] | None = (), prior_block: Mapping[str, Any] | None = None, prd_block: Mapping[str, Any] | None = None) -> list[dict[str, str]]:
+def check_drawing_policy(block: Mapping[str, Any] | None, cone: Mapping[str, Any], pend: Mapping[str, Any], *, reason: str | None = None, is_existing: bool = False, drawing_id: str | None = None, modules: Iterable[str] | None = (), prior_block: Mapping[str, Any] | None = None, prd_block: Mapping[str, Any] | None = None, pin_block: Mapping[str, Any] | None = None, head_pair: Any = None) -> list[dict[str, str]]:
     """记录后图纸注册策略（设计 §3 T4 第 3 条）：区分锥内图 / 新 drawing_id / 既有图新版本。"""
     del cone
     did = block.get("drawing_id") if isinstance(block, Mapping) and isinstance(block.get("drawing_id"), str) else drawing_id
     if reason == "align":
         return [] if has_new_align_work(block, prior_block, is_existing=is_existing, drawing_id=drawing_id, prd_block=prd_block) else [drawing_finding(CODE_ALIGN_REQUIRED, "/tasks", "drawing amend --reason align 必绑定同一已注册图当前注册头、引入实质 align 变更且不夹带普通任务增删改")]
     p_d, p_t, p_m = set(pend.get("drawings") or ()), set(pend.get("tasks") or ()), set(pend.get("modules") or ())
+    if did is not None and pinned_at_head(block if block is not None else pin_block, head_pair):
+        p_d.discard(did)
+        p_t = {target for target in p_t if not target.startswith(f"{did}/")}
+        p_m.clear()
     if did is not None and did in p_d:
         return [drawing_finding(CODE_ALIGN_REQUIRED, "/drawing_id", f"锥内图纸 {did} 的新版本只能经 drawing amend --reason align 注册")]
     if block is None and (p_d or p_t):
@@ -330,4 +362,4 @@ def ast_has_symbol(source_text: str, symbol: str) -> bool:
     """用 AST 检查源码中是否仍存在指定顶层或点分符号（语法错直接上抛以 fail-closed）。"""
     return _body_has_parts(ast.parse(source_text).body, tuple(symbol.split(".")))
 
-__all__ = ["CODE_ALIGN_REQUIRED", "CODE_RETIRE_REQUIRED", "RETIRE_KINDS", "align_claimed_acs", "ast_has_symbol", "check_drawing_policy", "dispatch_conflicts", "drawing_cross_targets", "has_additive_only", "has_align_task", "has_new_align_work", "is_additive_only", "is_cleared", "is_existing_drawing", "is_safe_rel_path", "pending", "validate_retires"]
+__all__ = ["CODE_ALIGN_REQUIRED", "CODE_RETIRE_REQUIRED", "RETIRE_KINDS", "affected_drawing_hold", "align_claimed_acs", "ast_has_symbol", "check_drawing_policy", "dispatch_conflicts", "drawing_cross_targets", "has_additive_only", "has_align_task", "has_new_align_work", "is_additive_only", "is_cleared", "is_existing_drawing", "is_safe_rel_path", "pending", "pinned_at_head", "validate_retires"]

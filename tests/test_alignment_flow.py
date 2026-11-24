@@ -35,6 +35,7 @@ from codist import (
 )
 from codist.canonical import prd_digest, prd_hash, sha256_hex
 from codist.drawing_schema import drawing_hash
+from codist.impact_points import CODE_MISMATCH, SCHEMA_V2, alignment_gate, mk_finding
 from codist.ledger_store import Ledger
 
 from tests import change_support as c_support
@@ -636,11 +637,9 @@ class AlignmentFlow(unittest.TestCase):
             f2_ok = drawing.amend_file(_write_candidate(root, d2_ok), reason="scope", of=1, root=root, today=FIXED_DAY)
             self.assertEqual([i for i in f2_ok if i["severity"] == "block"], [], f2_ok)
 
-            # 5) 锥内图 DRW-0001 普通升版被拒；经 align amend 并受理后，DRW-0004 依赖解除放行
+            # 5) 锥内图 DRW-0001 沿用旧钉普通升版被拒；经 align amend 并受理后，DRW-0004 依赖解除放行
             d1_normal = copy.deepcopy(env["d1"])
             d1_normal["revision"] = 2
-            d1_normal["prd"] = env["pin_p2"]
-            d1_normal["architecture"]["arch"] = env["pin_a5"]
             h1_norm = arch_impact.check_hold(root, "drawing_register", events=support.events(root), drawing_id="DRW-0001", modules=["alpha"], block=_resign(d1_normal), now=NOW)
             self.assertIn("E_ALIGNMENT_REQUIRED", _codes(h1_norm))
 
@@ -818,6 +817,139 @@ class AlignmentFlow(unittest.TestCase):
             with contextlib.redirect_stdout(cl_out), contextlib.redirect_stderr(cl_err):
                 cl_rc = closure.main(["check", "--milestone", "M1", "--root", str(root), "--now", NOW])
             self.assertEqual(cl_rc, 0, cl_out.getvalue() + cl_err.getvalue())
+
+
+class PinnedHeadAlignmentTest(unittest.TestCase):
+    drawing_id = "DRW-0001"
+
+    def setUp(self) -> None:
+        self.head = {
+            "drawing_id": self.drawing_id, "revision": 2,
+            "prd": {"id": "PRD-0001", "rev": 37},
+            "architecture": {"arch": {"arch_id": "ARCH-0001", "revision": 29},
+                             "modules": [{"id": "alpha"}]},
+        }
+        self.old = copy.deepcopy(self.head)
+        self.old["prd"]["rev"] = 36
+        self.old["architecture"]["arch"]["revision"] = 28
+        self.prior = {**self.head, "revision": 1}
+        self.events = [{"type": "drawing.validated", "payload": {
+            "drawing_id": self.drawing_id, "revision": 1, "prd": self.prior["prd"],
+        }}]
+        self.record = {
+            "schema": SCHEMA_V2,
+            "pair": {"prd_id": "PRD-0001", "prd_rev": 37, "arch_id": "ARCH-0001", "arch_rev": 29},
+            "affected": {"drawings": [self.drawing_id], "modules": ["alpha"]},
+            "cone": {"status": "complete", "first_order": {"modules": ["alpha"]}},
+        }
+        self.decision = {"state": {"level": "minor", "record": self.record}, "channels": [], "grants": []}
+
+    def gate(self, point, *, block=None, pinned=None):
+        return alignment_gate(
+            self.decision, point, self.events, drawing_id=self.drawing_id, modules=["alpha"],
+            task=f"{self.drawing_id}/T01" if point == "dispatch_request" else None,
+            reason="repair" if point == "drawing_register" else None,
+            block=block, prior_block=self.prior,
+            pinned_drawings={self.drawing_id: pinned} if pinned is not None else None,
+        )
+
+    def test_amend_repair_allowed_when_drawing_pinned_at_head(self) -> None:
+        verdict = self.gate("drawing_register", block=self.head, pinned=self.old)
+        self.assertIsNotNone(verdict)
+        self.assertEqual(verdict[0], [])
+
+    def test_amend_repair_still_held_when_drawing_pins_old_head(self) -> None:
+        findings, _ = self.gate("drawing_register", block=self.old, pinned=self.head)
+        self.assertEqual(_codes(findings), ["E_IMPACT_HOLD", alignment.CODE_ALIGN_REQUIRED])
+        self.assertIn("涉及待对齐模块", findings[1]["message"])
+
+    def test_dispatch_request_allowed_only_for_pinned_head(self) -> None:
+        self.record["cone"]["first_order"].update(
+            drawings=[self.drawing_id], tasks=[f"{self.drawing_id}/T01"],
+        )
+        findings, _ = self.gate("dispatch_request", pinned=self.old)
+        self.assertEqual(_codes(findings), ["E_IMPACT_HOLD", alignment.CODE_ALIGN_REQUIRED])
+        findings, _ = self.gate("dispatch_request", pinned=self.head)
+        self.assertEqual(findings, [])
+
+    def test_pinned_judgement_ignores_missing_arch_pin(self) -> None:
+        for arch_pin in ({}, {"arch": {"arch_id": "ARCH-0001"}}, {"arch": None}):
+            with self.subTest(arch_pin=arch_pin):
+                block = {**self.head, "architecture": arch_pin}
+                findings, _ = self.gate("drawing_register", block=block, pinned=self.head)
+                self.assertEqual(_codes(findings), ["E_IMPACT_HOLD", alignment.CODE_ALIGN_REQUIRED])
+
+    def test_each_pin_field_requires_an_exact_match(self) -> None:
+        for section, key, value in (
+            ("prd", "id", "PRD-0002"), ("prd", "rev", 36),
+            ("arch", "arch_id", "ARCH-0002"), ("arch", "revision", 28),
+            ("arch", "revision", "29"),
+        ):
+            with self.subTest(section=section, key=key, value=value):
+                block = copy.deepcopy(self.head)
+                pin = block["prd"] if section == "prd" else block["architecture"]["arch"]
+                pin[key] = value
+                findings, _ = self.gate("drawing_register", block=block)
+                self.assertEqual(_codes(findings), ["E_IMPACT_HOLD", alignment.CODE_ALIGN_REQUIRED])
+
+    def test_pinned_head_cannot_bypass_invalid_v2(self) -> None:
+        for state_update, code in (
+            ({"v2_blocked": True}, "E_IMPACT_HOLD"),
+            ({"problems": [mk_finding(CODE_MISMATCH, "/cone", "冲击锥不匹配")]}, CODE_MISMATCH),
+        ):
+            with self.subTest(state_update=state_update):
+                with mock.patch.dict(self.decision["state"], state_update):
+                    for point in ("drawing_register", "dispatch_request"):
+                        findings, _ = self.gate(point, block=self.head)
+                        self.assertEqual(_codes(findings), [code, alignment.CODE_ALIGN_REQUIRED])
+
+    def test_minor_v1_affected_hold_exempts_current_candidate_only(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            support.append_prd(root, 19)
+            support.append_arch(root, support.arch_block(revision=4))
+            support.write_impact(root, level="minor", arch_rev=4, affected={
+                "components": [], "modules": ["alpha"], "drawings": [self.drawing_id], "milestones": [],
+            })
+            events = support.events(root)
+            for arch_rev, expected in ((3, ["E_IMPACT_HOLD"]), (4, [])):
+                with self.subTest(arch_rev=arch_rev):
+                    block = copy.deepcopy(self.head)
+                    block["prd"]["rev"] = 19
+                    block["architecture"]["arch"]["revision"] = arch_rev
+                    findings = arch_impact.check_hold(
+                        root, "drawing_register", events=events, drawing_id=self.drawing_id,
+                        modules=["alpha"], block=block, reason="repair", now=NOW,
+                    )
+                    self.assertEqual(_codes(findings), expected, findings)
+
+    def test_minor_v1_public_dispatch_requires_verified_current_pin(self) -> None:
+        for case, arch_rev in (("current", 4), ("stale", 3), ("unverifiable", 4)):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                support.append_prd(root, 19)
+                arch = support.append_arch(root, support.arch_block(revision=4))
+                block = _compliant_v7_drawing(
+                    _prd_doc(19, [], []), self.drawing_id, 1, "M1",
+                    {"arch_id": "ARCH-0001", "revision": arch_rev, "hash": arch["digest"]},
+                    module="alpha", req_refs=["REQ-01"], ac_refs=["AC-01"],
+                    ac_cmd="{python} -m unittest tests.test_alpha", test_file="tests/test_alpha.py",
+                )
+                _register_drawing(root, block)
+                support.write_impact(root, level="minor", arch_rev=4, affected={
+                    "components": [], "modules": ["alpha"], "drawings": [self.drawing_id], "milestones": [],
+                })
+                if case == "unverifiable":
+                    (root / "drawings" / f"{self.drawing_id}.rev1.json").unlink()
+                    (root / "drawings" / "archive" / f"{self.drawing_id}.rev1.md").unlink()
+                    c_support.write_block(root, {**block, "title": "未注册的修改"})
+                spec = _spec(root, f"{self.drawing_id}/T01")
+                if case == "current":
+                    dispatch.impact_gate(root, spec, now=NOW)
+                else:
+                    with self.assertRaises(dispatch.DispatchError) as held:
+                        dispatch.impact_gate(root, spec, now=NOW)
+                    self.assertIn("E_IMPACT_HOLD /dispatch_request", held.exception.detail)
 
 
 class AlignmentUnitTest(unittest.TestCase):
