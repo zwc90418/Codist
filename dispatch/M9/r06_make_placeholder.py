@@ -40,9 +40,9 @@ def main(argv: list[str] | None = None) -> int:
     data = review_placeholder.make_placeholder(
         "milestones", "MILESTONES", revision, digest,
         reason=(
-            "M8C 立项（PRD rev38 / ARCH rev32）后补钉计划：plan.milestones.json 的 arch pin "
-            "仍停在 rev29，且 rev38 之后没有 milestones.confirmed（最后一条 seq327 是 prd_rev37）。"
-            "本版只把 arch pin 同步到 rev32 并重确认，M9 行不改；M9 里程碑细化在 PRD rev39 之后另行升版。"
+            "PRD rev39（REQ-172…REQ-181）与 ARCH rev33（supervisor 组件 + 12 个 planned 模块）落地后"
+            "重确认计划：prd pin 38→39、arch pin 32→33，M9 行细化（title/to_state/req_refs 补到 15 条）。"
+            "M1–M8 行与各自 req_refs 一字未动。"
         ),
         target_milestone="M9",
         created_by="supervisor",

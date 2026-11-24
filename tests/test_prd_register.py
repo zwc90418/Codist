@@ -79,7 +79,7 @@ class RegisterTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             block = signed_sample()
-            block["requirements"][0]["statement"] += " 派工前写 `supervisor.handover`。"
+            block["requirements"][0]["statement"] += " 派工前写 `supervisor.improvised`。"
             block["confirmation"]["projection"] = {
                 "requirements": copy.deepcopy(block["requirements"]),
                 "acceptance": copy.deepcopy(block["acceptance"]),

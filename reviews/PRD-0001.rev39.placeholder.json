@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "35fdee149a2f34a0ed4dcf5a24304a11c84e0f8be1a88ea739973743eb84f1b5",
+    "id": "PRD-0001",
+    "kind": "prd",
+    "rev": 39
+  },
+  "at": "2026-11-25T02:35:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：PRD PRD-0001 rev39 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/PRD-0001.rev39.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "rev39 新增 REQ-172…REQ-181 与 AC-198…AC-207（M9 督导运行时十条能力），M1–M8 已收口条款零改动、goal/out_of_scope/undecided 零改动；独立复核并入 M9 收口前一次性 astra 批次（与 R05-A..D、claims 迁移同批）。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M9"
+}

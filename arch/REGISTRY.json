@@ -681,6 +681,29 @@
         "path": "arch/ARCH-0001.rev32.md",
         "sha256": "3447c039ea2a9bb9d8f046c1a07e111462a0ecae31e679523d7347353dff99e0"
       }
+    },
+    {
+      "arch_hash": "a9ee91d312f1e7609ed16d94ad9cba28e287dcbe7f42dac2fe3fa34fc75c11c1",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-25T02:33:13+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-25:supervisor-handover#ARCH33",
+        "reason": "钉 PRD rev39 + 登记 M9 supervisor 组件与 12 个 planned 模块 + supervisor.handover 事件；零删层/零删边/零 ADR 改动/零 technology 增删。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "35fdee149a2f34a0ed4dcf5a24304a11c84e0f8be1a88ea739973743eb84f1b5",
+        "id": "PRD-0001",
+        "rev": 39
+      },
+      "revision": 33,
+      "rollback_of": null,
+      "seq": 419,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev33.md",
+        "sha256": "91831c252b3fc039167df27fc9e0c6564bd0f6defde427b9f6c6e9e232c6a1b1"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

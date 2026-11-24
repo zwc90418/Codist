@@ -1493,6 +1493,71 @@
       "title": "明确不做（`out_of_scope`，不是需求）",
       "verdict": "out_of_scope"
     },
+    "codist/2026-11-24-m9-supervisor#01": {
+      "reason": "非独立需求：本节是来源与排期边界，内含 5 条『明确不做』（逐单唤醒督导复核提示词、把四层账本落成四份可写状态文件、软预算到点盲目强杀、旧督导失联时死等旧督导澄清、允许 Worker/Reviewer 调督导管理接口或督导亲自写码自审）。『M1–M8 条款一字不改』由 rev39 的实际差集承担，不单列 REQ。",
+      "title": "来源、排期边界与明确不做的部分（不是独立需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-24-m9-supervisor#02": {
+      "target": "REQ-172",
+      "title": "机器督导常驻单实例守护、崩溃在途对账与双层运行日志",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#03": {
+      "target": "REQ-173",
+      "title": "有序图纸队列（1 激活 + 多 Pending）、抢占式修复压栈与全链委派推进",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#04": {
+      "target": "REQ-174",
+      "title": "终态信箱秒级分流、双栈唤醒机制与运行期假死自愈",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#05": {
+      "target": "REQ-175",
+      "title": "开工前整图提示词一次性预检微调与非常规派工督导直写",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#06": {
+      "target": "REQ-176",
+      "title": "持久化督导运行配置：单任务软预算督导介入与过夜总轮次熔断器",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#07": {
+      "target": "REQ-177",
+      "title": "手机一屏晨报与停机简报固定目录按日期归档",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#08": {
+      "target": "REQ-178",
+      "title": "Agent 督导最高代决权限、四条机器硬禁区与禁止亲自下场红线",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#09": {
+      "target": "REQ-179",
+      "title": "反复返工与评审不收敛的阶梯熔断、Repair 路由与择机记债",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#10": {
+      "target": "REQ-180",
+      "title": "会话交接班双模机制（温交接核查与冷接管对账）与仓外租约防伪",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#11": {
+      "target": "REQ-181",
+      "title": "用户临时单独任务支持与工作区读写排他协调",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#12": {
+      "reason": "映射说明：规定 rev39 怎么改 rev37 的条款（原地细化 REQ-08/11/169、完全不动 M1–M8、新增 M9 专属 REQ），本身不是需求；兑现由 rev39 机器块的 diff 与 REQ-172…REQ-181 的 source_refs 承担。",
+      "title": "与现行 PRD（rev37）映射关系与零冲击升版对齐说明（不是独立需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-24-m9-supervisor#13": {
+      "reason": "决策记录（8 项拍板：队列载体、PRD 代签口径、ARCH 硬拦窄口径、Push 仅 DSH、claims 不退役改机械迁移、零行为抽模块、治理税、提交时机），非独立需求；逐条落在 #03/#04/#06/#08/#09 与 REQ-172…REQ-181 的正文里。",
+      "title": "本轮拍板补充：载体、授权口径与落地前置（2026-11-24 决策记录，非独立需求）",
+      "verdict": "out_of_scope"
+    },
     "codist/DRAWING.draft#01": {
       "group": "G21",
       "target": "REQ-21",

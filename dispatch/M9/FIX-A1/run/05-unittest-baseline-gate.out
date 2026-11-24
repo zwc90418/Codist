@@ -1,0 +1,10 @@
+test_baseline_ids_are_present_and_pass (tests.test_baseline_gate.BaselineGateTest.test_baseline_ids_are_present_and_pass) ... ok
+test_missing_discovered_id_fails (tests.test_baseline_gate.BaselineGateTest.test_missing_discovered_id_fails) ... ok
+test_registered_rename_resolves_explicitly (tests.test_baseline_gate.BaselineGateTest.test_registered_rename_resolves_explicitly) ... ok
+test_removed_baseline_line_fails (tests.test_baseline_gate.BaselineGateTest.test_removed_baseline_line_fails) ... ok
+test_unregistered_rename_fails (tests.test_baseline_gate.BaselineGateTest.test_unregistered_rename_fails) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 17.839s
+
+OK

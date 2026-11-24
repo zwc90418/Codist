@@ -58,15 +58,8 @@ SHAPES: dict[str, Shape] = {
         # 写入的工具模块，``authorization`` 记代签的授权来源。历史事件没有它们，
         # 必填面不动（ratchet）；新格式事件的完整性由 ``ledger_core`` 的深校验锁住。
         required=_requires(
-            prd_id=str,
-            revision=int,
-            prd_hash=str,
-            digest=str,
-            title=str,
-            req_count=int,
-            ac_count=int,
-            confirmed_by=str,
-            confirmed_at=str,
+            prd_id=str, revision=int, prd_hash=str, digest=str, title=str,
+            req_count=int, ac_count=int, confirmed_by=str, confirmed_at=str,
         ),
         optional=_optional(schema=str, validator=str, authorization=str),
     ),
@@ -347,12 +340,14 @@ SHAPES: dict[str, Shape] = {
     # ---------------------------------------------------------------- 能力拒绝
     "capability.denied": Shape(
         # ``ledger_store._record_denial``：被拒的尝试本身要留痕（AC-05）。
+        required=_requires(attempted_type=str, actor_role=str, actor_id=str, reason=str),
+    ),
+    "supervisor.handover": Shape(
+        # M9 督导会话交接（REQ-11 / REQ-180）：mode ∈ {"warm", "takeover"}。
         required=_requires(
-            attempted_type=str,
-            actor_role=str,
-            actor_id=str,
-            reason=str,
+            from_session=str, to_session=str, epoch=int, mode=str, reason=str,
         ),
+        optional=_optional(snapshot=(dict, str), capability_ref=str),
     ),
 }
 
@@ -371,6 +366,7 @@ def _matches(value: Any, expected: FieldType) -> bool:
 
 
 DISPATCH_OUTCOMES = frozenset({"returned", "timeout", "error"})
+HANDOVER_MODES = frozenset({"warm", "takeover"})
 
 
 def violations(event_type: str, payload: Any) -> list[str]:
@@ -415,6 +411,8 @@ def violations(event_type: str, payload: Any) -> list[str]:
                 problems.append("tried_groups 必须是非空字符串组成的列表")
         elif event_type == "dispatch.ended" and key == "outcome" and payload[key] not in DISPATCH_OUTCOMES:
             problems.append("E_FIELD_OUT_OF_RANGE: outcome 必须是 returned、timeout 或 error")
+        elif event_type == "supervisor.handover" and key == "mode" and payload[key] not in HANDOVER_MODES:
+            problems.append("E_FIELD_OUT_OF_RANGE: mode 必须是 warm 或 takeover")
     return problems
 
 

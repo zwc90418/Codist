@@ -114,8 +114,8 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
   "schema": "codist/milestones@2",
   "prd": {
     "id": "PRD-0001",
-    "rev": 38,
-    "hash": "5bf82bfa91d9c31b545203db18189e20ac76adb5704c6db5763ff69fb689d05b"
+    "rev": 39,
+    "hash": "35fdee149a2f34a0ed4dcf5a24304a11c84e0f8be1a88ea739973743eb84f1b5"
   },
   "milestones": [
     {
@@ -405,25 +405,35 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
     },
     {
       "id": "M9",
-      "title": "督导自动运行时：tick、预算、裁决、repair、会话交接与 L3/L4 历史检索、收口清债",
+      "title": "机器督导常驻运行时：单实例守护、有序图纸队列、终态分流与双栈唤醒、软预算与熔断、交接班租约与临时任务",
       "after": [
         "M8"
       ],
       "from_state": "M8 已收口：worker 与评审都有标准入口与完工通知接缝，但督导仍靠人工值守——没有自动 tick、没有消费完工信箱唤醒下一棒、历史检索与收口清债仍靠人工翻账本",
-      "to_state": "REQ-08/11 落地：tick 调度、重试预算、findings 裁决、repair 插入、会话交接；并消费 run/inbox 完工通知唤醒下一棒、按 15m/1h/3h 退避恢复；REQ-169 落地：ledger query 历史检索与 stage=close 的 L4 清债台账，全部离线可跑通",
+      "to_state": "REQ-08/11/169 与 REQ-170…REQ-181 落地：2s tick 与 15m/1h/3h 退避、findings 裁决与 repair 插入、单实例守护锁与孤儿在途对账、1 激活 + 有序 pending 图纸队列与 repair 压栈、.done.json 终态分流与 Pull/Push 双栈唤醒及 stall_timeout_s 自愈、开工前 preview 与非常规直写、agents.json supervisor 段（task_budget_s 软水位 kill/extend 与 max_duty_dispatches/on_breaker）、按日期归档的一屏简报、代决权与四禁区硬拦、K 次不收敛阶梯熔断、仓外租约 epoch 与温/冷双模交接、临时单独任务读写排他；ledger query 历史检索与 stage=close 的 L4 清债台账，全部离线可跑通",
       "req_refs": [
         "REQ-08",
         "REQ-11",
         "REQ-169",
         "REQ-170",
-        "REQ-171"
+        "REQ-171",
+        "REQ-172",
+        "REQ-173",
+        "REQ-174",
+        "REQ-175",
+        "REQ-176",
+        "REQ-177",
+        "REQ-178",
+        "REQ-179",
+        "REQ-180",
+        "REQ-181"
       ]
     }
   ],
   "arch": {
     "id": "ARCH-0001",
-    "rev": 32,
-    "hash": "f17ac64e296bacb38b1659447fc5f1174902649baa197d514d136fb848cbb763"
+    "rev": 33,
+    "hash": "a9ee91d312f1e7609ed16d94ad9cba28e287dcbe7f42dac2fe3fa34fc75c11c1"
   },
   "scale_hint": {
     "mode": "target_count",

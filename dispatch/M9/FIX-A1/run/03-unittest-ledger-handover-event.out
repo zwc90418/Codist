@@ -1,0 +1,8 @@
+test_event_is_registered_in_both_event_types_and_shapes (tests.test_ledger_handover_event.SupervisorHandoverEventTest.test_event_is_registered_in_both_event_types_and_shapes) ... ok
+test_missing_to_session_and_invalid_mode_are_refused (tests.test_ledger_handover_event.SupervisorHandoverEventTest.test_missing_to_session_and_invalid_mode_are_refused) ... ok
+test_valid_payload_appends_and_passes_ledger_verify_full (tests.test_ledger_handover_event.SupervisorHandoverEventTest.test_valid_payload_appends_and_passes_ledger_verify_full) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.082s
+
+OK

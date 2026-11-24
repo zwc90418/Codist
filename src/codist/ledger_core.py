@@ -106,6 +106,7 @@ EVENT_TYPES = frozenset(
         "milestone.closed",
         "arch.registered",
         "capability.denied",
+        "supervisor.handover",
     }
 )
 
@@ -126,6 +127,7 @@ _CAPABILITIES: dict[str, frozenset[str]] = {
     "milestone.closed": frozenset({"validator"}),
     "arch.registered": frozenset({"validator"}),
     "capability.denied": frozenset({"validator"}),
+    "supervisor.handover": frozenset({"validator"}),  # 交接由督导校验 CLI 核验租约后落账
     "system.recovered": frozenset({"validator"}),
     "proposal.raised": frozenset({"worker"}),
     "note.recorded": frozenset({"worker"}),
@@ -781,9 +783,7 @@ def _validate_arch_payload(payload: dict[str, Any]) -> None:
 
 
 #: ``milestones.confirmed`` 的必填子集（旧事件只有这些）。
-PLAN_PAYLOAD_REQUIRED = frozenset(
-    {"prd_id", "prd_rev", "milestone_count", "requirement_count"}
-)
+PLAN_PAYLOAD_REQUIRED = frozenset({"prd_id", "prd_rev", "milestone_count", "requirement_count"})
 #: ``plan-milestones@2`` 起新增的可选键：ARCH 引用块与规模提示摘要。
 #: 可选键的**唯一来源**是 :mod:`codist.ledger_shapes` 的同一行；这里只把深校验
 #: 额外需要的两个键名并进来，避免第二张表与顶层表漂移（T12 的 ``plan_digest``

@@ -5,24 +5,24 @@
 
 ## 1. 一句话现状
 
-M1 已出图并注册（DRW-0001 rev30），7 个任务全部未开工，当前任务是 **T01「跨段读取面、切段与 HEAD」**。171 条需求里 166 条已被 M1 图纸覆盖，51 条正在实施，其余 5 条只有 PRD、还没有图纸。
+M1 已出图并注册（DRW-0001 rev30），7 个任务全部未开工，当前任务是 **T01「跨段读取面、切段与 HEAD」**。181 条需求里 166 条已被 M1 图纸覆盖，51 条正在实施，其余 15 条只有 PRD、还没有图纸。
 
 ## 2. 里程碑总览
 
 | 里程碑 | 交付范围 | 图纸 | 覆盖需求 | 覆盖验收 | 状态 |
 |---|---|---|---|---|---|
-| M1 | 地基与契约 | DRW-0001 rev30 | 32 / 171 | 41 / 197 | 当前实施 |
-| M2 | 可执行性与收口 | DRW-0003 rev17 | 24 / 171 | 24 / 197 | 已注册 |
-| M3 | 施工闭环 | DRW-0011 rev2 | 17 / 171 | 20 / 197 | 已注册 |
-| M4 | 设计链闭环与评审占位 | DRW-0014 rev3 | 12 / 171 | 17 / 197 | 已注册 |
-| M5 | 冷启动缺口修复 | DRW-0015 rev3 | 7 / 171 | 7 / 197 | 已注册 |
-| M5B | 修复轮：图纸静态检查与契约格式 | DRW-0017 rev1 | 7 / 171 | 7 / 197 | 已注册 |
-| M5C | 图纸契约提升：两条误报规则与 @7 生效点 | DRW-0018 rev4 | 3 / 171 | 3 / 197 | 已注册 |
-| M6 | 四类制品评审：工具、契约、门禁与通道 | DRW-0016 rev5 | 30 / 171 | 35 / 197 | 已注册 |
-| M7 | worker 运行时：四类 worker、三轴派发、提交门与收据 | DRW-0020 rev2 | 13 / 171 | 13 / 197 | 已注册 |
-| M7B | 需求变更冲击锥与无自锁对齐流 | DRW-0022 rev2 | 5 / 171 | 5 / 197 | 已注册 |
-| M8 | Worker 标准工具化与评审收口：worker 入口、薄通道适配器、统一 agent 配置、账本 L1/L2 投影、教学三件套与评审三段改造 | DRW-0023 rev10 | 16 / 171 | 18 / 197 | 已注册 |
-| M9 | 督导自动运行时：tick、预算、裁决、repair、会话交接与 L3/L4 历史检索、收口清债 | 无 | 5 / 171 | 7 / 197 | 未出图 |
+| M1 | 地基与契约 | DRW-0001 rev30 | 32 / 181 | 41 / 207 | 当前实施 |
+| M2 | 可执行性与收口 | DRW-0003 rev17 | 24 / 181 | 24 / 207 | 已注册 |
+| M3 | 施工闭环 | DRW-0011 rev2 | 17 / 181 | 20 / 207 | 已注册 |
+| M4 | 设计链闭环与评审占位 | DRW-0014 rev3 | 12 / 181 | 17 / 207 | 已注册 |
+| M5 | 冷启动缺口修复 | DRW-0015 rev3 | 7 / 181 | 7 / 207 | 已注册 |
+| M5B | 修复轮：图纸静态检查与契约格式 | DRW-0017 rev1 | 7 / 181 | 7 / 207 | 已注册 |
+| M5C | 图纸契约提升：两条误报规则与 @7 生效点 | DRW-0018 rev4 | 3 / 181 | 3 / 207 | 已注册 |
+| M6 | 四类制品评审：工具、契约、门禁与通道 | DRW-0016 rev5 | 30 / 181 | 35 / 207 | 已注册 |
+| M7 | worker 运行时：四类 worker、三轴派发、提交门与收据 | DRW-0020 rev2 | 13 / 181 | 13 / 207 | 已注册 |
+| M7B | 需求变更冲击锥与无自锁对齐流 | DRW-0022 rev2 | 5 / 181 | 5 / 207 | 已注册 |
+| M8 | Worker 标准工具化与评审收口：worker 入口、薄通道适配器、统一 agent 配置、账本 L1/L2 投影、教学三件套与评审三段改造 | DRW-0023 rev10 | 16 / 181 | 18 / 207 | 已注册 |
+| M9 | 机器督导常驻运行时：单实例守护、有序图纸队列、终态分流与双栈唤醒、软预算与熔断、交接班租约与临时任务 | 无 | 15 / 181 | 17 / 207 | 未出图 |
 
 M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，最终口径仍是 PRD 的 acceptance。
 
@@ -201,6 +201,16 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-169 | ledger view --tier 3|4 与 L1/L2 共用只读投影，四层均由事件和受管债务表派生，删缓存重算逐字节一致。L3 用 ledger query 按 --task/--object/--type/--since-seq 过滤历史，返回紧凑事件摘要与归档收据路径，不默认加载或整扫归档正文。L4 仅在 stage=close 加载，汇总 P2 评审债、带期 P3、ARCH 双锚到期、REVIEW-DEBT、RUN-DEBT、教学债与未恢复 deferred，成结构化清债清单供督导呈交操作员裁决。两层随唯一消费者（督导自动 tick/收口轮）归 M9，不进 M8 派发。 | 用户 | M9 | PRD 已注册 | — |
 | REQ-170 | 生产 Worker 通道 agy 适配器按极性精确隔离：提示词经单个 --print=<prompt> 传入且不超 30000 字符；只读用 --mode plan --sandbox，写用 --mode accept-edits --dangerously-skip-permissions --add-dir <root>，--sandbox 只许在只读侧。退出 0 但工具权限被自动拒绝判通道失败，终态两种 result 形状都认，命令行超 65534 字节启动前拒绝。 | 用户 | M9 | PRD 已注册 | — |
 | REQ-171 | 图纸注册前隔离与无假阳性收敛：托管 worker 禁止写集覆盖 dispatch/**/dry-run.md 与 reviews/**/*.placeholder.json（命中即 BLOCK_WORKER_DENYLIST）；首次注册干跑须带完整 64 位 drawing_hash 与带时区 at 且不晚于注册时刻；ADR 两位三位等价、同版不报 E_ARCH_STALE；impact@2 回退 .revN.json 从 traces 恢复 refs 并集且异常或空集 fail-closed；首注册逐字节归档。 | 用户 | M9 | PRD 已注册 | — |
+| REQ-172 | 机器督导单项目单实例：run/supervisor/supervisor.lock 排他，重复启动报 E_SUPERVISOR_ALREADY_RUNNING 退出不破在途；2 秒 tick、心跳 ≥5 秒节流原子写、空转 tick 零账本写入；冷启动对账悬空 dispatch.started（信封完整补 dispatch.ended，无终态补 supervisor_interrupted 不扣尝试预算并封存差异）；日志 run/supervisor/ops.jsonl ≤2MB 轮转不入 Git，codist.supervisor logs 可按 tail/since/level 过滤。 | 用户 | M9 | PRD 已注册 | — |
+| REQ-173 | 图纸调度以账本 drawing.activated/drawing.closed 为唯一权威：1 激活+有序 pending 队列落 run/supervisor/queue.json（codist/supervisor-queue@1，不入账本），只经 codist.supervisor queue add|drop|list 原子写，入队校验已注册与跨图 depends_on 不倒置；前图 closed 下 tick 弹队首；独立 repair 图压栈、closed 后弹回主图；有阶段代签委派可从已注册 PRD 推至施工，无委派停 BLOCK_CONFIRM_REQUIRED。 | 用户 | M9 | PRD 已注册 | — |
+| REQ-174 | 完工分流：run/inbox/*.done.json与note(affects_current=true)触发；门禁/提交门/禁写集/@2全绿落task.completed→task.accepted派下任务不唤督导；argue/propose/max_rounds/软预算/返工/风险note/stage=close写run/supervisor/wake_packet.json暂停；双栈唤醒（Pull supervisor wait按mtime/size零Token，Push仅DSH失败退Pull记ops.jsonl）；stall_timeout_s(默认300s)静默回收进程树切通道组。 | 用户 | M9 | PRD 已注册 | — |
+| REQ-175 | 开工前一次性预检：codist.supervisor preview --drawing <ID> 预派生整图任务提示词，督导通览后只以 task_guidance 增量补充、不改已注册契约字段与禁写集，其后常规首派 attempt=1 由机器零等待直发；重试 attempt≥2、修轮、插 repair、临时任务不设二次复核门，督导依权威切片与现场摘要直接编写提示词，机器只记路径与 sha256 入 dispatch.requested 并核禁写集与三轴。 | 用户 | M9 | PRD 已注册 | — |
+| REQ-176 | agents.json 增持久化 supervisor 段（默认~/.codist/agents.json，CODIST_HOME与项目级覆盖，经codist config校验，缺省兼容）：task_budget_s 为四类stage可覆盖软水位，达限严禁kill，须写介入唤醒包（status.json+stream.log尾）由督导下kill或extend --extra-seconds；max_duty_dispatches 计单次值班自动派发上限，达限按on_breaker=pause|continue写简报后停或续；失联安全垫仅超宽限且触timeout_s物理回收。 | 用户 | M9 | PRD 已注册 | — |
+| REQ-177 | 停机与阶段简报按日期归档：触发熔断、BLOCK_* 停机、图纸队列跑空、里程碑 stage=close 时写 dispatch/briefs/YYYY-MM-DD.md（同日 -NN 递增、天然按日期有序、单次 ≤30 行），只在在途轮收尾后写并纳入 worker 禁写集；正文只含当期完成图纸与任务统计、队列进度、代裁决与代签列表（附 seq 与一句理由）、运行状态、需人工拍板的唯一下一步或 A/B。 | 用户 | M9 | PRD 已注册 | — |
+| REQ-178 | 当班 Agent 督导无人值守期拥有除四条硬禁区外的最高现场决策与代签权：一切裁决、代签、插 repair、记债、交接须经机器 CLI 落权威账本（REQ-11：摘要 + 当时快照 + 证据哈希）并入 ops.jsonl，禁手改 JSON/JSONL；四条禁区由校验器硬拦（无当次授权串的 PRD 注册/重签、ARCH 四类根基变更、缩减已确认范围/免 P2 债/调高 REQ-39 硬上限、二次 argue 强行自裁 → BLOCK_VERDICT_CONFLICT）；督导不得自写业务代码、测试或制品正文，不得冒充独立评审。 | 用户 | M9 | PRD 已注册 | — |
+| REQ-179 | 同一任务累计未收敛达 K（默认 2，对齐 REQ-39）即暂停并封锁无改动重派；督导须经 CLI 择一：插 repair（原图 amend --reason repair 或压栈独立图）、改图/里程碑/架构微调、记债或 task.skipped{kind:"deferred",resume_after}、换更强通道组重派、升级人类；修复介入后再次连续不收敛或撞 BLOCK_AMEND_BUDGET 时强制转 task.blocked 停机，防无人值守自我循环改图。 | 用户 | M9 | PRD 已注册 | — |
+| REQ-180 | 仓外$CODIST_HOME/runtime/<项目>/lease.json维护{supervisor_pid,session_id,epoch,lease_key}：单Agent会话禁混绑多项目，单项目可跨会话交接且机器常驻；Worker/Reviewer与过期epoch调督导管理命令一律拒并落capability.denied；交接写supervisor.handover{from_session,to_session,epoch,mode,reason,快照摘要}、epoch+1、不生loop.stopped/started；温交接缺项拒接，冷接管--takeover对账后吊销旧租约。 | 用户 | M9 | PRD 已注册 | — |
+| REQ-181 | 临时单独任务经 agents.json 探针选通道组并以 target="adhoc/<标识>" 记 dispatch.requested/started/ended，禁账外私派、禁督导亲自写；只读类可与主施工轮并发；含写操作时须先排空取得工作区独占（pause --drain 或按用户显式指令中断当前轮）再派，完成后恢复主图纸队列推进。 | 用户 | M9 | PRD 已注册 | — |
 
 ## 4. 图纸
 
@@ -417,8 +427,18 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-169 | AC-195 | 0 / 1 | — | AC-195 |
 | REQ-170 | AC-196 | 0 / 1 | — | AC-196 |
 | REQ-171 | AC-197 | 0 / 1 | — | AC-197 |
+| REQ-172 | AC-198 | 0 / 1 | — | AC-198 |
+| REQ-173 | AC-199 | 0 / 1 | — | AC-199 |
+| REQ-174 | AC-200 | 0 / 1 | — | AC-200 |
+| REQ-175 | AC-201 | 0 / 1 | — | AC-201 |
+| REQ-176 | AC-202 | 0 / 1 | — | AC-202 |
+| REQ-177 | AC-203 | 0 / 1 | — | AC-203 |
+| REQ-178 | AC-204 | 0 / 1 | — | AC-204 |
+| REQ-179 | AC-205 | 0 / 1 | — | AC-205 |
+| REQ-180 | AC-206 | 0 / 1 | — | AC-206 |
+| REQ-181 | AC-207 | 0 / 1 | — | AC-207 |
 
-合计：197 条验收，189 条已由任务认领，8 条待出图。
+合计：207 条验收，189 条已由任务认领，18 条待出图。
 
 ## 7. 底层支撑与实现缺口
 

@@ -30,12 +30,14 @@ class RequirementRefsTest(unittest.TestCase):
         return [f["message"] for f in findings if f["code"] == code]
 
     def test_unknown_event_name_is_reported(self) -> None:
-        findings = self._run(_body(statement="派工前写 `supervisor.handover`。"))
+        findings = self._run(_body(statement="派工前写 `supervisor.improvised`。"))
         self.assertIn("E_REQ_REF_UNKNOWN", [f["code"] for f in findings])
 
     def test_known_event_name_passes(self) -> None:
         findings = self._run(_body(statement="写一条 `prd.registered`。"))
         self.assertEqual(self._codes(findings, "E_REQ_REF_UNKNOWN"), [])
+        handover = self._run(_body(statement="派工前写 `supervisor.handover`。"))
+        self.assertEqual(self._codes(handover, "E_REQ_REF_UNKNOWN"), [])
 
     def test_unknown_predicate_is_reported(self) -> None:
         findings = self._run(_body(statement="前置写 `env(PYTHONPATH=src)`。"))

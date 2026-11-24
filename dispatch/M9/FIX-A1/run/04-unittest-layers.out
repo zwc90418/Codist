@@ -1,0 +1,12 @@
+test_archived_head_hit_uses_zero_full_reads (tests.test_layers.LayersTest.test_archived_head_hit_uses_zero_full_reads) ... ok
+test_cli_does_not_reexport_legacy_symbols (tests.test_layers.LayersTest.test_cli_does_not_reexport_legacy_symbols) ... ok
+test_codes_only_imports_future (tests.test_layers.LayersTest.test_codes_only_imports_future) ... ok
+test_current_head_hit_uses_zero_full_reads (tests.test_layers.LayersTest.test_current_head_hit_uses_zero_full_reads) ... ok
+test_domain_does_not_depend_on_io_cli_or_filesystem (tests.test_layers.LayersTest.test_domain_does_not_depend_on_io_cli_or_filesystem) ... ok
+test_no_module_imports_ledger_cli (tests.test_layers.LayersTest.test_no_module_imports_ledger_cli) ... ok
+test_store_does_not_import_cli (tests.test_layers.LayersTest.test_store_does_not_import_cli) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.972s
+
+OK

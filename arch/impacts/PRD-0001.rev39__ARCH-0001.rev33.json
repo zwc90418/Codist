@@ -1,0 +1,86 @@
+{
+  "affected": {
+    "components": [
+      "supervisor"
+    ],
+    "drawings": [],
+    "milestones": [
+      "M9"
+    ],
+    "modules": [
+      "supervisor",
+      "supervisor_adhoc",
+      "supervisor_brief",
+      "supervisor_budget",
+      "supervisor_config",
+      "supervisor_handover",
+      "supervisor_lease",
+      "supervisor_loop",
+      "supervisor_preview",
+      "supervisor_queue",
+      "supervisor_reconcile",
+      "supervisor_wake"
+    ]
+  },
+  "at": "2026-11-25T02:51:00+08:00",
+  "capability_ref": "operator@2026-11-25:supervisor-handover#IMPACT39",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "f17ac64e296bacb38b1659447fc5f1174902649baa197d514d136fb848cbb763",
+        "revision": 32
+      },
+      "components": {
+        "added": [
+          "supervisor"
+        ],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [
+        "components",
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "a9ee91d312f1e7609ed16d94ad9cba28e287dcbe7f42dac2fe3fa34fc75c11c1",
+        "revision": 33
+      },
+      "modules": {
+        "added": [
+          "supervisor",
+          "supervisor_adhoc",
+          "supervisor_brief",
+          "supervisor_budget",
+          "supervisor_config",
+          "supervisor_handover",
+          "supervisor_lease",
+          "supervisor_loop",
+          "supervisor_preview",
+          "supervisor_queue",
+          "supervisor_reconcile",
+          "supervisor_wake"
+        ],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "2ccfe007dfd4132345ecde8d45ee9a9d7d389197cc6b7c9113ec9a9937ed747a",
+    "summary": "PRD rev39 新增 REQ-172…REQ-181 与 AC-198…AC-207，ARCH rev33 新增 supervisor 组件与 12 个 planned 模块并把 supervisor.handover 登记进事件闭集",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 33,
+    "prd_id": "PRD-0001",
+    "prd_rev": 39
+  },
+  "rationale": "纯新增（加性）：既有 171 条 REQ/197 条 AC 逐条 0 改动，ARCH 零删层/零删边/零 ADR 改动/零 technology 增删；新增的 supervisor 组件与 12 个模块全是 planned，尚无已注册 M9 图纸引用，故无既有制品需要重钉；受影响面记 M9 计划行与新增的组件/模块本身",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

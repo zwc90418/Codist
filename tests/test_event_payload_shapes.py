@@ -249,6 +249,13 @@ GOOD: dict[str, dict] = {
         "actor_id": "w-01",
         "reason": "role not allowed",
     },
+    "supervisor.handover": {
+        "from_session": "sup-01",
+        "to_session": "sup-02",
+        "epoch": 2,
+        "mode": "warm",
+        "reason": "交接班",
+    },
 }
 
 

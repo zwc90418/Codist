@@ -1,0 +1,2 @@
+E_MS_PRD_MISMATCH /arch: 三方 pin 不一致：PRD 账本已注册 PRD-0001 rev39（35fdee149a2f…），ARCH 注册事件钉的是 PRD-0001 rev38（5bf82bfa91d9…）
+  fix: prd 的 id / rev / hash 必须与已注册的 PRD 一致

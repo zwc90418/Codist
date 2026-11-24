@@ -1,0 +1,25 @@
+test_changed_content_after_registry_loss_is_rejected (tests.test_prd_register.RegisterTest.test_changed_content_after_registry_loss_is_rejected) ... ok
+test_cli_register (tests.test_prd_register.RegisterTest.test_cli_register) ... ok
+test_cli_register_rejects (tests.test_prd_register.RegisterTest.test_cli_register_rejects) ... ok
+test_coverage_gate_blocks_undecided_discussion (tests.test_prd_register.RegisterTest.test_coverage_gate_blocks_undecided_discussion)
+采用了 reqdiscuss 就必须先把覆盖账本走通，否则不给注册。 ... ok
+test_coverage_gate_passes_when_ledger_is_green (tests.test_prd_register.RegisterTest.test_coverage_gate_passes_when_ledger_is_green) ... ok
+test_first_revision_must_be_one (tests.test_prd_register.RegisterTest.test_first_revision_must_be_one) ... ok
+test_half_ledger_check_is_coded_rejection (tests.test_prd_register.RegisterTest.test_half_ledger_check_is_coded_rejection) ... ok
+test_missing_artifact_is_repaired (tests.test_prd_register.RegisterTest.test_missing_artifact_is_repaired) ... ok
+test_missing_ledger_event_is_rebuilt (tests.test_prd_register.RegisterTest.test_missing_ledger_event_is_rebuilt) ... ok
+test_register_is_idempotent (tests.test_prd_register.RegisterTest.test_register_is_idempotent) ... ok
+test_register_surfaces_requirement_warnings (tests.test_prd_register.RegisterTest.test_register_surfaces_requirement_warnings)
+注册不因 warning 拒绝，但也不许静默：未知事件名要能从返回值里看见。 ... ok
+test_register_writes_event_artifact_and_registry (tests.test_prd_register.RegisterTest.test_register_writes_event_artifact_and_registry) ... ok
+test_registered_revision_is_not_blocked_by_a_later_gate (tests.test_prd_register.RegisterTest.test_registered_revision_is_not_blocked_by_a_later_gate)
+已注册的同一版重放不受账本后改影响，否则补索引就永远补不回来。 ... ok
+test_registry_loss_is_repaired (tests.test_prd_register.RegisterTest.test_registry_loss_is_repaired) ... ok
+test_revision_rewrite_is_rejected (tests.test_prd_register.RegisterTest.test_revision_rewrite_is_rejected) ... ok
+test_stale_digest_is_rejected_without_new_event (tests.test_prd_register.RegisterTest.test_stale_digest_is_rejected_without_new_event) ... ok
+test_unsigned_prd_is_rejected_without_side_effects (tests.test_prd_register.RegisterTest.test_unsigned_prd_is_rejected_without_side_effects) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.763s
+
+OK
