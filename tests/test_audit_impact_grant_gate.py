@@ -127,6 +127,41 @@ class GrantGateBase(unittest.TestCase):
         self.assertFalse(self.plan_path().exists())
 
 
+class DrawingAmendGrantTest(unittest.TestCase):
+    def test_amend_passes_clock_to_impact_gate(self) -> None:
+        from unittest import mock
+
+        from codist import drawing
+        from tests import test_alignment_flow as align_fx
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            env = align_fx._seed_two_pair_repo(root)
+            align_fx._write_v2_record(root, env["base_pair"], env["head_pair"], env["a4"], env["a5"], level="major")
+            candidate = align_fx._compliant_v7_drawing(
+                env["p2"], "DRW-0002", 2, "M2", env["pin_a5"], module="beta",
+                req_refs=["REQ-02"], ac_refs=["AC-02"],
+                ac_cmd=env["p2"]["acceptance"][2]["verify"]["cmd"], test_file="tests/test_beta.py",
+            )
+            support.write_placeholder(root, kind="drawing", artifact_id="DRW-0002", revision=2,
+                                      digest=candidate["confirmation"]["drawing_hash"])
+            path = align_fx._write_candidate(root, candidate)
+            argv = ["amend", str(path), "--reason", "repair", "--of", "1", "--root", str(root), "--json"]
+            without_grant = io.StringIO()
+            with contextlib.redirect_stdout(without_grant):
+                self.assertEqual(drawing.main(argv), 2)
+            self.assertIn("E_IMPACT_HOLD", [item["code"] for item in json.loads(without_grant.getvalue())])
+
+            support.write_grant(root, task="DRW-0002/T01", drawings=["DRW-0002"])
+            with_grant = io.StringIO()
+            with mock.patch.object(drawing.clock, "utc_now", return_value=drawing.clock_arg(NOW)), contextlib.redirect_stdout(with_grant):
+                exit_code = drawing.main(argv)
+            findings = json.loads(with_grant.getvalue())
+            self.assertNotIn("E_IMPACT_GRANT_SHAPE", [item["code"] for item in findings], findings)
+            self.assertNotIn("E_IMPACT_HOLD", [item["code"] for item in findings], findings)
+            self.assertEqual(exit_code, 0, findings)
+
+
 class ValidGrantTest(GrantGateBase):
     def test_hit_passes_and_leaves_grant_facts_in_the_trail(self) -> None:
         self.draft_plan()

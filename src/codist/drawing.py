@@ -17,13 +17,15 @@ import sys
 from contextlib import nullcontext
 from datetime import date
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Iterable, Mapping, Sequence, TextIO
 
 from . import clock
+from .alignment import _subst
 from .arch_impact import clock_arg, now_iso, run_with_reason, verdict_day
 from .canonical import sha256_hex
 from .code_registry import KNOWN_REJECT_CODES
 from .declarations import register_check
+from .deferred_resume import DrawingContext
 from .drawing_audit import (
     CheckModule as CheckModule,
     audit_drawing,
@@ -67,6 +69,7 @@ from .drawing_registry import (
     write_registry,
 )
 from .drawing_schema import (
+    _task_map,
     accepted_freeze,
     add,
     amend_delta,
@@ -327,7 +330,7 @@ def check_file(
             return prd_findings
         ledger = Ledger(root)
         events = ledger.verified_events()
-        return prd_findings + validate_machine(
+        return prd_findings + run_with_reason(None, block, lambda: validate_machine(
             block,
             stage="list",
             prd_block=prd_block,
@@ -345,7 +348,7 @@ def check_file(
             strict=strict,
             advisories=advisories,
             now=now, today=today,
-        )
+        ))
 
     prd_block, prd_findings = read_prd_block(root, block)
     ledger = Ledger(root)
@@ -671,6 +674,7 @@ def _full_findings(
     events: Iterable[dict[str, Any]],
     *,
     today: date,
+    now: str | None,
     strict: bool = True,
 ) -> list[dict[str, str]]:
     """与 ``check_file`` 的 full 分支同一套校验（不含收口/冻结与提交）。"""
@@ -694,7 +698,7 @@ def _full_findings(
         missing_checkers=missing,
         root=root,
         strict=strict,
-        today=today,
+        now=now, today=today,
     )
     findings = prd_findings + findings
     register_check(
@@ -712,6 +716,25 @@ def _full_findings(
 AMEND_REASONS = ("repair", "scope", "align")
 
 
+def _amend_drops(prior: dict[str, Any], block: dict[str, Any], events: list[dict[str, Any]]) -> dict[str, str]:
+    drawing_id, revision = prior["drawing_id"], prior["revision"]
+    context = DrawingContext()
+    accepted_events = []
+    for event in events:
+        context.record(event)
+        if event["type"] != "task.accepted":
+            continue
+        scope = context.task_registration(event["object"], event["payload"])
+        if scope and (scope.registration["drawing_id"], scope.registration["revision"]) == (drawing_id, revision):
+            accepted_events.append(event)
+    before, after = _task_map(prior), _task_map(block)
+    return {
+        task_id: "被删" if task_id not in after else "块变了"
+        for task_id in sorted(_frozen_tasks(accepted_events, drawing_id) & before.keys())
+        if task_id not in after or _subst(before[task_id]) != _subst(after[task_id])
+    }
+
+
 def amend_findings(
     block: dict[str, Any],
     *,
@@ -719,10 +742,12 @@ def amend_findings(
     of: Any,
     root: str | Path,
     events: Iterable[dict[str, Any]],
-    today: date,
+    today: date | None = None,
+    now: str | None = None,
+    ack_drop_accepted: bool = False,
     strict: bool = True,
-) -> tuple[list[dict[str, str]], dict[str, Any] | None]:
-    """``amend`` 的差集门 + 完整 full 校验；返回 ``(findings, 范围记录)``。
+) -> tuple[list[dict[str, str]], dict[str, Any] | None, list[str]]:
+    """``amend`` 的差集门 + 完整 full 校验；返回 findings、范围记录与丢受理任务号。
 
     差集门先判：``--of`` 必须正好是候选块的上一版，且上一版必须是**已注册**产物。
     ``repair`` 走 ``amend_delta``（只许新增 repair/fix-only、traces 不许越界）；
@@ -735,7 +760,7 @@ def amend_findings(
     revision = block.get("revision")
     if not is_str(drawing_id) or not isinstance(revision, int) or isinstance(revision, bool):
         add(findings, "E_REVISION_NOT_MONOTONIC", "/revision", "amend 需要 drawing_id 与整数 revision")
-        return findings, None
+        return findings, None, []
     expected = revision - 1
     if not isinstance(of, int) or isinstance(of, bool) or of != expected:
         add(
@@ -744,7 +769,8 @@ def amend_findings(
             "/revision",
             f"--of 必须是上一版 rev{expected}（候选块声明 rev{revision}，实际 --of {of!r}）",
         )
-        return findings, None
+        return findings, None, []
+    events = list(events)
     prior = prior_revision(root, drawing_id, expected, events=events)
     if prior is None:
         add(
@@ -753,16 +779,15 @@ def amend_findings(
             "/revision",
             f"找不到 {drawing_id} rev{expected} 的已注册产物；amend 不能凭空比对新旧版本",
         )
-        return findings, None
-    events = list(events)
+        return findings, None, []
     if drawing_closed(block, events):
         add(findings, "E_SCOPE_FROZEN", "/drawing_id",
             "图已收口；要 amend 先由 operator 授权重开（drawing.reopened）")
-        return findings, None
+        return findings, None, []
     if _milestone_frozen(block, events):
         add(findings, "E_MILESTONE_NOT_READY", "/milestone",
             f"{block.get('milestone')}：{_FROZEN_MESSAGE}")
-        return findings, None
+        return findings, None, []
     frozen = _frozen_tasks(events, drawing_id)
     if reason == "repair":
         record = amend_delta(prior, block, frozen, findings)
@@ -776,9 +801,14 @@ def amend_findings(
         if reason == "scope" and not record["added_refs"] and not record["removed_refs"]:
             add(findings, "E_SCOPE_FROZEN", "/scope",
                 "--reason scope 必须真的增删 scope；只是修描述请用 --reason repair")
-    findings.extend(run_with_reason(reason, block, lambda: _full_findings(block, root, events, strict=strict, today=today)))
+    drops = _amend_drops(prior, block, events)
+    if drops and not ack_drop_accepted:
+        add(findings, "E_AMEND_DROPS_ACCEPTED", "/tasks",
+            "升版会丢失已受理任务：" + "、".join(f"{task_id}（{why}）" for task_id, why in drops.items()))
+    today = verdict_day(now, today)
+    findings.extend(run_with_reason(reason, block, lambda: _full_findings(block, root, events, strict=strict, now=now, today=today)))
     # repair 只写 reason；范围记录是 scope 变更的审计载体（REQ-35/38）。
-    return findings, (record if reason == "scope" or (reason == "align" and (record["added_refs"] or record["removed_refs"])) else None)
+    return findings, (record if reason == "scope" or (reason == "align" and (record["added_refs"] or record["removed_refs"])) else None), list(drops)
 
 
 def amend_file(
@@ -786,7 +816,10 @@ def amend_file(
     *,
     reason: str,
     of: Any,
-    today: date,
+    today: date | None = None,
+    now: str | None = None,
+    ack_drop_accepted: bool = False,
+    dropped: list[str] | None = None,
     root: str | Path = ".",
     strict: bool = True,
 ) -> list[dict[str, str]]:
@@ -796,6 +829,7 @@ def amend_file(
     **提交前失败**（序列化 / 临时文件 / registry 合并 / 事件 append）时磁盘上三个持久化
     点一个字节都不变；**替换阶段失败**（append 之后）事件已在链里，产物或索引可能落后，
     重跑同一条 amend 会按 ``drawing.validated`` 幂等重建两个派生物，不会重复落事件。
+    ``dropped`` 若提供，仅在提交成功后追加失去受理的任务号。
     """
     block, parse_findings = read_document(path)
     if block is None or parse_findings:
@@ -803,12 +837,15 @@ def amend_file(
     ledger = Ledger(root)
     with ledger.locked():
         events = ledger.verified_events()
-        findings, record = amend_findings(
-            block, reason=reason, of=of, root=root, events=events, strict=strict, today=today
+        findings, record, drops = amend_findings(
+            block, reason=reason, of=of, root=root, events=events, strict=strict, now=now,
+            today=today, ack_drop_accepted=ack_drop_accepted,
         )
         if is_blocking(findings):
             return findings
         _amend_commit(root, block, ledger=ledger, reason=("scope" if reason == "align" and record else (None if reason == "align" else reason)), scope_change=record)
+    if dropped is not None:
+        dropped.extend(drops)
     return findings
 
 
@@ -887,19 +924,19 @@ class _ArgumentParser(argparse.ArgumentParser):
         raise ValueError(message)
 
 
-def _print_findings(findings: list[dict[str, str]], as_json: bool) -> None:
+def _print_findings(findings: list[dict[str, str]], as_json: bool, *, stream: TextIO | None = None) -> None:
     if as_json:
-        print(json.dumps(findings, ensure_ascii=False, indent=2))
+        print(json.dumps(findings, ensure_ascii=False, indent=2), file=stream)
         return
     if not findings:
-        print("pass")
+        print("pass", file=stream)
         return
     rows = terminal_rows()
     for item in findings:
-        print(f"{item['code']} {item['path']}: {item['message']}")
+        print(f"{item['code']} {item['path']}: {item['message']}", file=stream)
         row = rows.get(item["code"])
         if row is not None:
-            print(f"  fix: {row['fix']}")
+            print(f"  fix: {row['fix']}", file=stream)
 
 
 class DrawingStateError(ValueError):
@@ -1314,6 +1351,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="上一版 revision；必须正好是候选块的 revision - 1",
     )
     amend.add_argument("--json", action="store_true", dest="as_json", help="输出 findings JSON")
+    amend.add_argument("--ack-drop-accepted", action="store_true", help="确认任务块变更造成的受理丢失")
+    amend.add_argument("--now", default=None, type=clock_arg, help="判定时钟（带时区 ISO-8601）")
     amend.add_argument("--root", default=".", help="项目根目录（registry / 账本相对它定位）")
     amend.add_argument(
         "--strict",
@@ -1417,15 +1456,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         return 0
 
+    now = now_iso(args.now or clock.utc_now())
     if args.command == "amend":
         try:
+            dropped: list[str] = []
             findings = amend_file(
                 args.file,
                 reason=args.reason,
                 of=args.of,
                 root=args.root,
                 strict=args.strict,
-                today=clock.utc_now().astimezone().date(),
+                now=now, ack_drop_accepted=args.ack_drop_accepted, dropped=dropped,
             )
         except LedgerBusy as exc:
             print(f"{exc.code}: {exc.detail}", file=sys.stderr)
@@ -1439,6 +1480,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         except (ValueError, RuntimeError) as exc:
             print(f"E_INTERNAL: {exc}", file=sys.stderr)
             return 3
+        if dropped:
+            print(f"dropped={','.join(dropped)}")
+            if findings:
+                _print_findings(findings, args.as_json, stream=sys.stderr)
+            return 0
         _print_findings(findings, args.as_json)
         return 2 if is_blocking(findings) else 0
 
@@ -1447,7 +1493,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         findings = check_file(
             args.file, stage=args.stage, root=args.root,
             require_checks=args.require_checks, strict=args.strict,
-            advisories=advisories, now=now_iso(args.now or clock.utc_now()),
+            advisories=advisories, now=now,
         )
     except LedgerBusy as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)

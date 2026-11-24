@@ -1,0 +1,11 @@
+{
+  "verdict": "pass",
+  "findings": [],
+  "notes": [
+    "R1 P1 resolved: acceptances use event-time DrawingContext.task_registration and must match the previous drawing ID and revision. Regressions cover omitted revisions, contextual bare task IDs, and isolation across drawing activations.",
+    "R1 P2 resolved: the shared resolver rejects conflicting object and payload task identities. The regression verifies that this does not produce E_AMEND_DROPS_ACCEPTED.",
+    "No new in-scope P0/P1/P2 found in the five ordered files.",
+    "Static review only: no writes, tests, agents, or full drawing checks. Worker-reported green regressions were not rerun.",
+    "Overall closure still requires the separately tracked docs/DRAWING-CODES.md registry row and tests/test_gate_liveness.py human-decision count update."
+  ]
+}

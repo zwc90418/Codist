@@ -318,6 +318,10 @@ DRAWING_CODES: dict[str, Code] = {
         "scope_change.removed_refs 里每条的 ref/to/approved_by/at，"
         "且旧任务不得再认领已移出的条目"
     ),
+    "E_AMEND_DROPS_ACCEPTED": Code(
+        "上一版已受理任务块实质变更或被删且未确认：恢复任务块，"
+        "或由操作员确认清单后加 --ack-drop-accepted 再跑同一条 drawing amend（不解除冻结门）"
+    ),
     "E_DEPEND_UNKNOWN_DRAWING": Code(
         "把 DRW-xxxx/Txx 改成已注册图纸里真实存在的任务，或改用本图的 Txx；"
         "跨图依赖不能指向本图，也不能指向未注册的图/任务"
@@ -622,7 +626,7 @@ _GROUPED_CODES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("8.16.1 重开（REQ-74）", ("E_REOPEN_TASK_KIND", "E_REOPEN_ACCEPTED_CHANGED",
                               "E_REOPEN_OWNER_RECLAIM")),
     ("8.18 变更与依赖（REQ-34/35/36/38/40）",
-     ("E_REVISION_DROPS_ACCEPTED", "E_SCOPE_FROZEN", "E_AMEND_OUT_OF_SCOPE",
+     ("E_REVISION_DROPS_ACCEPTED", "E_SCOPE_FROZEN", "E_AMEND_OUT_OF_SCOPE", "E_AMEND_DROPS_ACCEPTED",
       "E_DEPEND_UNKNOWN_DRAWING", "E_DEPEND_SKIPPED")),
     ("8.19 设计链（M4.2）",
      ("E_ARCH_TECH_MISSING", "E_ARCH_TECH_SHAPE",
@@ -686,6 +690,7 @@ for _code, _task in (
     ("E_REVISION_DROPS_ACCEPTED", "T01"),
     ("E_SCOPE_FROZEN", "T04"),
     ("E_AMEND_OUT_OF_SCOPE", "T04"),
+    ("E_AMEND_DROPS_ACCEPTED", "REPAIR-01/F02"),
     ("E_DEPEND_UNKNOWN_DRAWING", "T03"),
     ("E_DEPEND_SKIPPED", "T05"),
 ):

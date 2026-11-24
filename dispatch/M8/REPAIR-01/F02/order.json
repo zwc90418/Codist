@@ -11,7 +11,9 @@
     "src/codist/drawing_codes.py",
     "tests/test_drawing_amend.py",
     "tests/test_audit_impact_grant_gate.py",
-    "tests/gate_remedies.py"
+    "tests/gate_remedies.py",
+    "docs/DRAWING-CODES.md",
+    "tests/test_gate_liveness.py"
   ],
   "no_write": [
     "prd/**",

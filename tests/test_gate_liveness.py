@@ -2181,9 +2181,9 @@ class GateLiveness(unittest.TestCase):
                 )
 
     def test_human_decision_remedies_are_executable_not_readonly_diagnostics(self) -> None:
-        """P1-3 回归：8 条 human_decision_only 人工裁决条目全部声明真实可执行操作员命令且实跑退 0。"""
+        """9 条 human_decision_only 人工裁决条目全部声明真实可执行操作员命令且实跑退 0。"""
         human_codes = sorted(c for c, m in STATE_GATES.items() if m["human_decision_only"])
-        self.assertEqual(len(human_codes), 8)
+        self.assertEqual(len(human_codes), 9)
         for code in human_codes:
             for cmd in STATE_GATES[code]["remedy"]:
                 joined = " ".join(cmd)
@@ -2289,6 +2289,30 @@ class GateLiveness(unittest.TestCase):
             self.assertEqual(rc, 0, f"BLOCK_LEDGER_UNRECOVERABLE remedy:\n{so}\n{se}")
             rc, so, se = _run_cli(_render_verify(STATE_GATES, "BLOCK_LEDGER_UNRECOVERABLE", {"root": str(root)})[0])
             self.assertEqual(rc, 0, f"BLOCK_LEDGER_UNRECOVERABLE verify:\n{so}\n{se}")
+
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            candidate = c_support.repair_candidate(c_support.build_root(root))
+            Ledger(root).append(
+                "task.accepted", {"role": "supervisor", "id": "sup"},
+                {"kind": "task", "id": "DRW-9002/T01", "rev": 1},
+                {"drawing_id": "DRW-9002", "task_id": "T01"},
+            )
+            accepted = next(task for task in candidate["tasks"] if task["task_id"] == "T01")
+            accepted["deliverables"][0]["shape"] += "；明确返回值约束"
+            path = c_support.write_candidate(root, c_support.resign(candidate))
+            code = "E_AMEND_DROPS_ACCEPTED"
+            [remedy] = _render_remedy(STATE_GATES, code, {
+                "drawing_file": str(path), "of_rev": "1", "reason": "repair", "root": str(root),
+            })
+            rc, so, se = _run_cli([arg for arg in remedy if arg != "--ack-drop-accepted"] + ["--json"])
+            self.assertEqual(rc, 2, (code, so, se))
+            self.assertEqual(_parse_json_codes(so), {code})
+            rc, so, se = _run_cli(remedy)
+            self.assertEqual(rc, 0, (code, so, se))
+            self.assertEqual(so.splitlines(), ["dropped=T01"])
+            self.assertTrue((root / "drawings" / "DRW-9002.rev2.json").is_file())
 
 
 if __name__ == "__main__":  # pragma: no cover

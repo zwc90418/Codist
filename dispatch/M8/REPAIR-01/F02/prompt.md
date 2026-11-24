@@ -1,6 +1,6 @@
 # F02：`drawing amend` 的时钟、list 分支与受理丢失（升版死锁的另一半）
 
-<!-- preflight: task=REPAIR-01/F02 order=dispatch/M8/REPAIR-01/F02/order.json stage=build write=src/codist/drawing.py,src/codist/drawing_codes.py,tests/test_drawing_amend.py,tests/test_audit_impact_grant_gate.py,tests/gate_remedies.py -->
+<!-- preflight: task=REPAIR-01/F02 order=dispatch/M8/REPAIR-01/F02/order.json stage=build write=src/codist/drawing.py,src/codist/drawing_codes.py,tests/test_drawing_amend.py,tests/test_audit_impact_grant_gate.py,tests/gate_remedies.py,docs/DRAWING-CODES.md,tests/test_gate_liveness.py -->
 你是施工 worker。按 `dispatch/M8/REPAIR-01/SPEC.md` 的 **F02** 施工。**先读 SPEC。**
 
 ## 三处缺陷（已由督导复现）
@@ -86,3 +86,22 @@ $env:PYTHONPATH="F:\codist\src"; py -X utf8 -m codist.drawing check drawings/DRW
 回执 `dispatch/M8/REPAIR-01/F02/report.md`：结论 → 三处红证据原文 → 改动文件与行数（`drawing.py` 改前后行数）→
 5 条用例逐条 → 真仓两条 check 的码名对照（改前/改后）→ 新码的注册位置（码表+闭集+remedy）→
 自评审轮次与结论 → 未做/不确定项。末行 `STATUS: done` 或 `STATUS: propose`。
+
+## 督导裁定一（授权两处场外文件，其余不变）
+
+你停得对：新增 `E_AMEND_DROPS_ACCEPTED` 之后，码表契约与门禁存活用例都必须跟着动，而这两处不在原写集里。
+**授权补进写集**（只这两个，别顺手改别的）：
+
+1. `docs/DRAWING-CODES.md` —— 给 `E_AMEND_DROPS_ACCEPTED` 补一行契约（码名、触发条件、remedy、闭集归属），
+   格式与相邻行一致，不重排既有行。
+2. `tests/test_gate_liveness.py` —— 该码若属 `human_decision_only`，把 `test_human_decision_remedies_are_executable_not_readonly_diagnostics`
+   的期望条数从 8 改成 **9**，并给它补一段**真实可执行**的 remedy 实跑（退 0），风格照抄既有 8 条的写法；
+   若它不属于人工裁决，就说明为什么不用改，并在回执里贴 `STATE_GATES` 的判定依据。
+
+**不许**为了让那条用例变绿而把它改成"跳过新增码"、也不许把 8 硬编成 `len(...)` 之外的弱断言——
+条数要写实数，新增码必须真的被覆盖。
+
+其余签收条件不变：5 条必测用例 + 定向回归全绿、`arch check` 无阻塞、`drawing.py` ≤ 1533、
+`arch/ratchet.json` 未改、不写 Git/账本。做完把自评审跑到 `pass`，写 `STATUS: done`。
+**报告交接**：`run_worker` 用 `codex -o` 把你的最后一条聊天消息写进 `report.md`，
+所以最后一条消息必须是完整回执本体。

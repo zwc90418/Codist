@@ -107,6 +107,13 @@ def _corrupt(
 #: 非 human_decision_only 条目必须全部在 test_gate_liveness.py 的场景族里被真实触发、
 #: 逐码渲染并实跑其 remedy/verify 命令直至清零。
 STATE_GATES: dict[str, dict[str, Any]] = {
+    "E_AMEND_DROPS_ACCEPTED": _state(
+        "HUMAN",
+        [["{python}", "-m", "codist.drawing", "amend", "{drawing_file}", "--of", "{of_rev}",
+          "--reason", "{reason}", "--root", "{root}", "--ack-drop-accepted"]],
+        human_decision_only=True,
+        note="操作员复核任务清单后确认丢受理，或恢复已受理任务块；不会自动重放受理事件",
+    ),
     # --- 预算封顶 / 人工裁决类 BLOCK_*（8 条，全部 human_decision_only=True，均为可执行操作员决定命令） ---
     "BLOCK_AMEND_BUDGET": _state(
         "HUMAN",

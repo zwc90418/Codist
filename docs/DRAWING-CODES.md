@@ -337,6 +337,7 @@ finding 消失（同 `path_prefix` 的旧图兼容分支也可能兜住），但
 | `E_REVISION_DROPS_ACCEPTED` | 8.18 变更与依赖（REQ-34/35/36/38/40） | 把上一版已派发/已受理的任务原样留在新 revision 里：id、traces、expected、done_when.evidence 都不改；确实要删就另开一张图，别用升 revision 绕过冻结 | T01 |
 | `E_SCOPE_FROZEN` | 8.18 变更与依赖（REQ-34/35/36/38/40） | scope / milestone / 已派发任务的改动不能靠 amend 顺带完成：先把这些字段恢复成上一版，要改就由 operator 授权重开或另开图（amend 只允许 repair/fix-only 的新增任务） | T04 |
 | `E_AMEND_OUT_OF_SCOPE` | 8.18 变更与依赖（REQ-34/35/36/38/40） | repair 新增任务的 traces 只能落在本图 scope 内；scope 缩减必须写全 scope_change.removed_refs 里每条的 ref/to/approved_by/at，且旧任务不得再认领已移出的条目 | T04 |
+| `E_AMEND_DROPS_ACCEPTED` | 8.18 变更与依赖（REQ-34/35/36/38/40） | 上一版已受理任务块实质变更或被删且未确认：恢复任务块，或由操作员确认清单后加 --ack-drop-accepted 再跑同一条 drawing amend（不解除冻结门） | REPAIR-01/F02 |
 | `E_DEPEND_UNKNOWN_DRAWING` | 8.18 变更与依赖（REQ-34/35/36/38/40） | 把 DRW-xxxx/Txx 改成已注册图纸里真实存在的任务，或改用本图的 Txx；跨图依赖不能指向本图，也不能指向未注册的图/任务 | T03 |
 | `E_DEPEND_SKIPPED` | 8.18 变更与依赖（REQ-34/35/36/38/40） | 把 depends_on 改成 skipped 任务的接手任务（superseded_by），或删掉这条边；superseded 不会复活，deferred 未 resume 前不是已清账的依赖；skip/resume 事件本身 fold 不了（复活 superseded、缺授权字段）也报这个码 | T05 |
 
