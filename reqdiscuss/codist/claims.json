@@ -9406,6 +9406,90 @@
       "target": "REQ-168",
       "verdict": "prd"
     },
+    "codist/2026-11-24-m8c-convergence#01#c01": {
+      "anchor": "codist/2026-11-24-m8c-convergence#01",
+      "digest": "487dc61e42ff6d7e",
+      "target": "REQ-170",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m8c-convergence#01#c02": {
+      "anchor": "codist/2026-11-24-m8c-convergence#01",
+      "digest": "f0ad09faac2eca9b",
+      "target": "REQ-170",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m8c-convergence#01#c03": {
+      "anchor": "codist/2026-11-24-m8c-convergence#01",
+      "digest": "ab198c330d70298a",
+      "target": "REQ-170",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m8c-convergence#01#c04": {
+      "anchor": "codist/2026-11-24-m8c-convergence#01",
+      "digest": "ce7903d5b6eacdcb",
+      "target": "REQ-170",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m8c-convergence#01#c05": {
+      "anchor": "codist/2026-11-24-m8c-convergence#01",
+      "digest": "c76a173140e79cde",
+      "target": "REQ-170",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m8c-convergence#02#c01": {
+      "anchor": "codist/2026-11-24-m8c-convergence#02",
+      "digest": "28af758c6acb74ff",
+      "target": "REQ-171",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m8c-convergence#02#c02": {
+      "anchor": "codist/2026-11-24-m8c-convergence#02",
+      "digest": "602895e93fd6d848",
+      "target": "REQ-171",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m8c-convergence#02#c03": {
+      "anchor": "codist/2026-11-24-m8c-convergence#02",
+      "digest": "35c8dbf0c995affc",
+      "target": "REQ-171",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m8c-convergence#02#c04": {
+      "anchor": "codist/2026-11-24-m8c-convergence#02",
+      "digest": "11754e340599bb00",
+      "target": "REQ-171",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m8c-convergence#02#c05": {
+      "anchor": "codist/2026-11-24-m8c-convergence#02",
+      "digest": "fac1ade3d6c5f38f",
+      "target": "REQ-171",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m8c-convergence#03#c01": {
+      "anchor": "codist/2026-11-24-m8c-convergence#03",
+      "digest": "8e47a09dddae21f9",
+      "reason": "不做：见本节说明。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-24-m8c-convergence#03#c02": {
+      "anchor": "codist/2026-11-24-m8c-convergence#03",
+      "digest": "cd04998235658d8f",
+      "reason": "不做：见本节说明。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-24-m8c-convergence#03#c03": {
+      "anchor": "codist/2026-11-24-m8c-convergence#03",
+      "digest": "bc51be0e58e3d2a6",
+      "reason": "不做：见本节说明。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-24-m8c-convergence#03#c04": {
+      "anchor": "codist/2026-11-24-m8c-convergence#03",
+      "digest": "341461d61ebacf04",
+      "reason": "不做：见本节说明。",
+      "verdict": "out_of_scope"
+    },
     "codist/DRAWING.draft#01#c01": {
       "anchor": "codist/DRAWING.draft#01",
       "basis": "section",

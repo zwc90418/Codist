@@ -5,24 +5,24 @@
 
 ## 1. 一句话现状
 
-M1 已出图并注册（DRW-0001 rev30），7 个任务全部未开工，当前任务是 **T01「跨段读取面、切段与 HEAD」**。169 条需求里 166 条已被 M1 图纸覆盖，51 条正在实施，其余 3 条只有 PRD、还没有图纸。
+M1 已出图并注册（DRW-0001 rev30），7 个任务全部未开工，当前任务是 **T01「跨段读取面、切段与 HEAD」**。171 条需求里 166 条已被 M1 图纸覆盖，51 条正在实施，其余 5 条只有 PRD、还没有图纸。
 
 ## 2. 里程碑总览
 
 | 里程碑 | 交付范围 | 图纸 | 覆盖需求 | 覆盖验收 | 状态 |
 |---|---|---|---|---|---|
-| M1 | 地基与契约 | DRW-0001 rev30 | 32 / 169 | 41 / 195 | 当前实施 |
-| M2 | 可执行性与收口 | DRW-0003 rev17 | 24 / 169 | 24 / 195 | 已注册 |
-| M3 | 施工闭环 | DRW-0011 rev2 | 17 / 169 | 20 / 195 | 已注册 |
-| M4 | 设计链闭环与评审占位 | DRW-0014 rev3 | 12 / 169 | 17 / 195 | 已注册 |
-| M5 | 冷启动缺口修复 | DRW-0015 rev3 | 7 / 169 | 7 / 195 | 已注册 |
-| M5B | 修复轮：图纸静态检查与契约格式 | DRW-0017 rev1 | 7 / 169 | 7 / 195 | 已注册 |
-| M5C | 图纸契约提升：两条误报规则与 @7 生效点 | DRW-0018 rev4 | 3 / 169 | 3 / 195 | 已注册 |
-| M6 | 四类制品评审：工具、契约、门禁与通道 | DRW-0016 rev5 | 30 / 169 | 35 / 195 | 已注册 |
-| M7 | worker 运行时：四类 worker、三轴派发、提交门与收据 | DRW-0020 rev2 | 13 / 169 | 13 / 195 | 已注册 |
-| M7B | 需求变更冲击锥与无自锁对齐流 | DRW-0022 rev2 | 5 / 169 | 5 / 195 | 已注册 |
-| M8 | Worker 标准工具化与评审收口：worker 入口、薄通道适配器、统一 agent 配置、账本 L1/L2 投影、教学三件套与评审三段改造 | DRW-0023 rev10 | 16 / 169 | 18 / 195 | 已注册 |
-| M9 | 督导自动运行时：tick、预算、裁决、repair、会话交接与 L3/L4 历史检索、收口清债 | 无 | 3 / 169 | 5 / 195 | 未出图 |
+| M1 | 地基与契约 | DRW-0001 rev30 | 32 / 171 | 41 / 197 | 当前实施 |
+| M2 | 可执行性与收口 | DRW-0003 rev17 | 24 / 171 | 24 / 197 | 已注册 |
+| M3 | 施工闭环 | DRW-0011 rev2 | 17 / 171 | 20 / 197 | 已注册 |
+| M4 | 设计链闭环与评审占位 | DRW-0014 rev3 | 12 / 171 | 17 / 197 | 已注册 |
+| M5 | 冷启动缺口修复 | DRW-0015 rev3 | 7 / 171 | 7 / 197 | 已注册 |
+| M5B | 修复轮：图纸静态检查与契约格式 | DRW-0017 rev1 | 7 / 171 | 7 / 197 | 已注册 |
+| M5C | 图纸契约提升：两条误报规则与 @7 生效点 | DRW-0018 rev4 | 3 / 171 | 3 / 197 | 已注册 |
+| M6 | 四类制品评审：工具、契约、门禁与通道 | DRW-0016 rev5 | 30 / 171 | 35 / 197 | 已注册 |
+| M7 | worker 运行时：四类 worker、三轴派发、提交门与收据 | DRW-0020 rev2 | 13 / 171 | 13 / 197 | 已注册 |
+| M7B | 需求变更冲击锥与无自锁对齐流 | DRW-0022 rev2 | 5 / 171 | 5 / 197 | 已注册 |
+| M8 | Worker 标准工具化与评审收口：worker 入口、薄通道适配器、统一 agent 配置、账本 L1/L2 投影、教学三件套与评审三段改造 | DRW-0023 rev10 | 16 / 171 | 18 / 197 | 已注册 |
+| M9 | 督导自动运行时：tick、预算、裁决、repair、会话交接与 L3/L4 历史检索、收口清债 | 无 | 5 / 171 | 7 / 197 | 未出图 |
 
 M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，最终口径仍是 PRD 的 acceptance。
 
@@ -199,6 +199,8 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-167 | ~/.codist/agents.json（CODIST_HOME 改目录），项目根 .codist/agents.json 覆写。评审/worker 共用 AC-193 字段，缺省继承顶层 defaults（1–5组）。max_self_review_rounds 正整数，默认3。codist config 读/写/校验/连通探针；project 缺省 current→项目根。只写 agents.json；reviewers.json、worker/*.json、review-reuse.json 只读兼容，末项 M9 收口由 retires[] 退役。账本/收据脱敏见 AC-193。 | 用户 | M8 | 当前任务 | T01 |
 | REQ-168 | 薄通道协议仅 probe(group)->ProbeResult / execute(group,request)->ExecResult，原生接 agy/codex/dsh，保留离线 fake。custom-cli 仅许 {provider}/{model}/{effort}/{project}/{prompt_file}/{output_file} 占位，shell=False。按 priority 串行探针锁定首个可用组；全不可用按 15m/1h/3h 退避，不扣业务轮次。真实通道探针只可选，默认套件用 fake 夹具；共用进程基座管 EOF、流式输出与超时进程树回收。 | 用户 | M8 | 当前实施图纸 | T02 |
 | REQ-169 | ledger view --tier 3|4 与 L1/L2 共用只读投影，四层均由事件和受管债务表派生，删缓存重算逐字节一致。L3 用 ledger query 按 --task/--object/--type/--since-seq 过滤历史，返回紧凑事件摘要与归档收据路径，不默认加载或整扫归档正文。L4 仅在 stage=close 加载，汇总 P2 评审债、带期 P3、ARCH 双锚到期、REVIEW-DEBT、RUN-DEBT、教学债与未恢复 deferred，成结构化清债清单供督导呈交操作员裁决。两层随唯一消费者（督导自动 tick/收口轮）归 M9，不进 M8 派发。 | 用户 | M9 | PRD 已注册 | — |
+| REQ-170 | 生产 Worker 通道 agy 适配器按极性精确隔离：提示词经单个 --print=<prompt> 传入且不超 30000 字符；只读用 --mode plan --sandbox，写用 --mode accept-edits --dangerously-skip-permissions --add-dir <root>，--sandbox 只许在只读侧。退出 0 但工具权限被自动拒绝判通道失败，终态两种 result 形状都认，命令行超 65534 字节启动前拒绝。 | 用户 | M9 | PRD 已注册 | — |
+| REQ-171 | 图纸注册前隔离与无假阳性收敛：托管 worker 禁止写集覆盖 dispatch/**/dry-run.md 与 reviews/**/*.placeholder.json（命中即 BLOCK_WORKER_DENYLIST）；首次注册干跑须带完整 64 位 drawing_hash 与带时区 at 且不晚于注册时刻；ADR 两位三位等价、同版不报 E_ARCH_STALE；impact@2 回退 .revN.json 从 traces 恢复 refs 并集且异常或空集 fail-closed；首注册逐字节归档。 | 用户 | M9 | PRD 已注册 | — |
 
 ## 4. 图纸
 
@@ -413,8 +415,10 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-167 | AC-193 | 1 / 1 | T01 | — |
 | REQ-168 | AC-194 | 1 / 1 | T02 | — |
 | REQ-169 | AC-195 | 0 / 1 | — | AC-195 |
+| REQ-170 | AC-196 | 0 / 1 | — | AC-196 |
+| REQ-171 | AC-197 | 0 / 1 | — | AC-197 |
 
-合计：195 条验收，189 条已由任务认领，6 条待出图。
+合计：197 条验收，189 条已由任务认领，8 条待出图。
 
 ## 7. 底层支撑与实现缺口
 

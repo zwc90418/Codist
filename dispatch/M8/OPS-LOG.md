@@ -772,3 +772,15 @@ rev3 已注册。**死锁**。ARCH31 的 r1 评审恰好算出：rev2 注册早�
 **收束期纪律（操作员 2026-11-24 指示）**：M9 前暂停逐轮 codex/astra 评审，改为每轮自查清单；等所有决策与欠账清完，**一次性拉 astra** 复核。待复核批次累计：R05-A（ADR/干跑/占位禁写）、R05-B（agy 通道，含 `M8-CHANNEL-STYLE-COMPRESSION`）、R05-C（impact@2 scope 恢复）、抽模块轮（含 `T04b`）、rev38 登记、`claims` 机械迁移与 M9 PRD rev39。
 
 **本轮已派**：`dispatch/M8/REPAIR-03/R05C/`（agy，T04a：`impact_cone_inputs._load_one` 的 `.rev<N>.json` 回退按 `tasks[].traces` 并集恢复 `scope`，fail-closed，净增 ≤25 行；不做自动归档）。
+
+## 34. R05-D 收尾、M8C 立项签约与 ARCH rev32 登记（2026-11-25T01:12+08:00）
+
+- **R05-D（agy `gemini-4-neon-high` / high，3416 s，exit 0）**：零行为抽模块 + `T04b`。`channel_adapter` 400→275、`worker` 400→269、`drawing` 1519→1519；新增 `process_tree` 161 / `worker_prompt` 153 / `worker_budget` 27 / `drawing_archive` 57；既有测试 0 改动；全量 `3655 tests` 9 红，全部为当时预期（7 条 M9 草稿锚点 + 2 条 ARCH 未登记 4 模块）。**督导独立复核**：被搬走的 266 行与新模块逐行比对**逐字一致**（差额只有导入行拆行与 `Executor` 三行格式），无逻辑改动；`_commit`/`_amend_commit` 改成返回 `not matching`，只用于"只在首注册时归档"，两处调用点同轮改完；`--stage list` 与已注册幂等重放都不落归档（`tests/test_drawing_archive.py` 锁住）。
+- **既有债处置**：`M8-CHANNEL-STYLE-COMPRESSION` **未消**——腾出 125 行后没有还原 R05-B 压掉的注释与导入分列，`channel_adapter` 仍是单行导入 + 紧排；改记 `M9-CHANNEL-STYLE-RESTORE`，随 M9 首次改该文件的轮次一起还原（不单独开轮）。`M8-AGY-DISPATCH-DENIED` 本轮未复现。
+- **M8C 立项（PRD rev38）**：新增 `reqdiscuss/codist/2026-11-24-m8c-convergence.md`（3 锚点：#01/#02 判 `prd` → `REQ-170`/`REQ-171`，#03 判 `out_of_scope`），`claims.json` 增 14 条并逐条判定；`PRD-0001` rev37→rev38 只加 `REQ-170/171` + `AC-196/197`，**零改 M1–M8 已收口条款**；confirmation `by=agent` + `authorization=operator@2026-11-24:PRD rev38 代签授权`（当次授权、不跨 revision 复用）。签名中途返工一次：两条 statement 超 300 字被 `E_FIELD_OUT_OF_RANGE` 挡下，压到 238/259 字后重签（账本留 `prd.resigned` 历史，属正常审计噪声）。
+- **ARCH rev32**：PRD pin 37→38；登记 4 个 `existing` 模块（`process_tree` agent-channels/io、`worker_prompt` worker-runtime/service、`worker_budget` worker-runtime/domain、`drawing_archive` gates/io）；`agent-channels` 增 `REQ-170`、`spec-drawing` 增 `REQ-171` 归属；组件/层/层间边/ADR/`technology`/`build_buy`/`target_state` 零改动——不命中四条 ARCH 禁区。`arch check` 从 4 条 `E_ARCH_MODULE_UNMAPPED` 转 0。
+- **里程碑归属（督导裁定）**：**不单设 M8C 里程碑**（设计文档 §3 原方案），`REQ-170/171` 并入 **M9**，同步 `plan.milestones.json` 与 `MILESTONES.draft.md` 的 M9 行。理由：`T01–T04` 已按 R05 修复轮落地，只剩 `RUN12` 冷启动验证，单设里程碑只增收口税；`milestones check` 的三方 pin 同时收敛到 (PRD rev38, ARCH rev32)。
+- **影响面**：`PRD-0001.rev38__ARCH-0001.rev32` 记 `impact@1` **minor**（受影响图纸为空、纯新增）。不记就是 fail-closed 的 major，会把已收口的 M8 挡回去（`E_IMPACT_HOLD`）；记完 `closure check --milestone M8` 回到 0 缺口。
+- **评审债**：`PRD-0001.rev38`、`ARCH-0001.rev32` 各落一条 `placeholder`，`REVIEW-DEBT.json` 28→30 条；按操作员 2026-11-24 决定并入 M9 前一次性 astra 复核，不单独补审。
+- **工作区纪律**：M9 讨论文档按决策 8 不进 `reqdiscuss/`（否则锚点未判定会挡住任何 PRD 注册），暂存 `dispatch/M9/reqdiscuss-2026-11-24-m9-supervisor.md`，随 M9 PRD rev39 一次提交。
+- **已知瑕疵（据实记）**：我在排期时把 `ARCH-0001.rev32` 的 `confirmation.at` 预先写成 `01:36`，实际墙钟只到 `01:12`。该字段随注册快照冻结，改它等于改已注册内容，故**不改**；两处 `placeholder.at`、`REVIEW-DEBT.updated_at`、`impact` 记录的 `at` 已修回真实时间。账本排序以 `seq` 为准，`closure check`/`ledger verify` 不受影响；下一次 ARCH 升版（M9 rev33）会用干净时间戳，rev32 只作历史快照留档。

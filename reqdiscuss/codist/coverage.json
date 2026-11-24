@@ -1478,6 +1478,21 @@
       "title": "补充：薄通道适配器与统一探针退避（承载 `REQ-168`）",
       "verdict": "prd"
     },
+    "codist/2026-11-24-m8c-convergence#01": {
+      "target": "REQ-170",
+      "title": "agy 生产通道适配器（`REQ-170`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m8c-convergence#02": {
+      "target": "REQ-171",
+      "title": "图纸注册前隔离、干跑时序与 ADR 编号等价（`REQ-171`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m8c-convergence#03": {
+      "reason": "四条明确不做的取舍：不为干跑扩事件/CLI/签名表、不引入允许写集、不放宽 teaching registered 门槛、不单设 M8C 里程碑（并入 M9 收口）。",
+      "title": "明确不做（`out_of_scope`，不是需求）",
+      "verdict": "out_of_scope"
+    },
     "codist/DRAWING.draft#01": {
       "group": "G21",
       "target": "REQ-21",

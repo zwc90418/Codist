@@ -113,9 +113,9 @@
     }
   ],
   "prd": {
-    "hash": "0fe9b7a3f007bce842b5d40df89a6707be28c0be6e259163e8d93fbf46c5d9c4",
+    "hash": "5bf82bfa91d9c31b545203db18189e20ac76adb5704c6db5763ff69fb689d05b",
     "id": "PRD-0001",
-    "rev": 37
+    "rev": 38
   },
   "requirement_milestone": {
     "REQ-01": "M1",
@@ -286,7 +286,9 @@
     "REQ-96": "M4",
     "REQ-97": "M4",
     "REQ-98": "M4",
-    "REQ-99": "M4"
+    "REQ-99": "M4",
+    "REQ-170": "M9",
+    "REQ-171": "M9"
   },
   "scale_hint": {
     "derived_count": 12,

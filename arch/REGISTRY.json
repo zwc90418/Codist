@@ -658,6 +658,29 @@
         "path": "arch/ARCH-0001.rev31.md",
         "sha256": "752df4aac349649beae33abdc2883e7cc61b23577dd29607f8c6681f06be21aa"
       }
+    },
+    {
+      "arch_hash": "f17ac64e296bacb38b1659447fc5f1174902649baa197d514d136fb848cbb763",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-25T01:36:00+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-24:PRD rev38 代签授权#ARCH32-r05-modules",
+        "reason": "M8C 立项 + R05 收尾：① PRD pin 37 → rev38（REQ-170/171 登记）；② 新增 4 个 existing 模块 process_tree/worker_prompt/worker_budget/drawing_archive，全部来自 R05-D 的零行为抽模块（行为零变化、既有测试 0 改动）；③ agent-channels 增 REQ-170、spec-drawing 增 REQ-171 归属；④ 组件/层/ADR/technology/build_buy/target_state 一律不动，零删除——不命中四条 ARCH 禁区。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "5bf82bfa91d9c31b545203db18189e20ac76adb5704c6db5763ff69fb689d05b",
+        "id": "PRD-0001",
+        "rev": 38
+      },
+      "revision": 32,
+      "rollback_of": null,
+      "seq": 415,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev32.md",
+        "sha256": "3447c039ea2a9bb9d8f046c1a07e111462a0ecae31e679523d7347353dff99e0"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

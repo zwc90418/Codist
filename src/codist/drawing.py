@@ -26,6 +26,7 @@ from .canonical import sha256_hex
 from .code_registry import KNOWN_REJECT_CODES
 from .declarations import register_check
 from .deferred_resume import DrawingContext
+from .drawing_archive import archive_snapshot
 from .drawing_audit import (
     CheckModule as CheckModule,
     audit_drawing,
@@ -44,7 +45,7 @@ from .drawing_inputs import (
     load_referenced_drawings as load_referenced_drawings,
     load_registered_entrypoints as load_registered_entrypoints,
 )
-from .drawing_parse import parse_document as parse_document
+from .drawing_parse import parse_document as parse_document, parse_document_bytes
 from .drawing_prd import (
     _unreachable_ac_findings as _unreachable_ac_findings,
     check_prd_consistency,
@@ -321,7 +322,8 @@ def check_file(
 ) -> list[dict[str, str]]:
     """校验图纸，full 通过后持锁落盘。判定日期取 ``now`` 的本地日历日或单独给定的 ``today``。"""
     today = verdict_day(now, today)
-    block, parse_findings = read_document(path)
+    source = Path(path).read_bytes()
+    block, parse_findings = parse_document_bytes(source)
     if block is None or parse_findings:
         return parse_findings
     if stage == "list":
@@ -403,15 +405,9 @@ def check_file(
         )
         if is_blocking(findings):
             return findings
-        _commit(
-            root,
-            block,
-            ledger=ledger,
-            locked=True,
-            events=events,
-            reason="scope" if record else None,
-            scope_change=record,
-        )
+        if _commit(root, block, ledger=ledger, locked=True, events=events,
+                   reason="scope" if record else None, scope_change=record):
+            archive_snapshot(root, block["drawing_id"], block["revision"], source)
     # 只有 warning 时仍然注册/落盘，并把 warning 原样交回调用方——不许静默吞掉。
     return findings
 
@@ -466,7 +462,7 @@ def _commit(
     events: Iterable[dict[str, Any]] | None = None,
     reason: str | None = None,
     scope_change: dict[str, Any] | None = None,
-) -> None:
+) -> bool:
     """事件 → 产物 → registry；重复校验幂等，不新增事件、不改字节。
 
     ``milestone`` 随新事件进链（差集门的可信比较面）。**重放不补记**：repeat
@@ -509,6 +505,7 @@ def _commit(
         write_artifact(root, block)
         append_registry(root, _registry_entry(block, payload, event["at"]))
         write_owners(block, root=root)
+        return not matching
 
 
 # ---------------------------------------------------------------- 差集门与 amend（REQ-34/35/38）
@@ -831,7 +828,8 @@ def amend_file(
     重跑同一条 amend 会按 ``drawing.validated`` 幂等重建两个派生物，不会重复落事件。
     ``dropped`` 若提供，仅在提交成功后追加失去受理的任务号。
     """
-    block, parse_findings = read_document(path)
+    source = Path(path).read_bytes()
+    block, parse_findings = parse_document_bytes(source)
     if block is None or parse_findings:
         return parse_findings
     ledger = Ledger(root)
@@ -843,7 +841,8 @@ def amend_file(
         )
         if is_blocking(findings):
             return findings
-        _amend_commit(root, block, ledger=ledger, reason=("scope" if reason == "align" and record else (None if reason == "align" else reason)), scope_change=record)
+        if _amend_commit(root, block, ledger=ledger, reason=("scope" if reason == "align" and record else (None if reason == "align" else reason)), scope_change=record):
+            archive_snapshot(root, block["drawing_id"], block["revision"], source)
     if dropped is not None:
         dropped.extend(drops)
     return findings
@@ -856,7 +855,7 @@ def _amend_commit(
     ledger: Ledger,
     reason: str,
     scope_change: dict[str, Any] | None,
-) -> None:
+) -> bool:
     """amend 的原子提交：临时文件先写好，事件最后追加，再原子替换两个派生物。
 
     失败语义分两段，测试分别锁住（``CommitAtomicityTest``）：
@@ -909,6 +908,7 @@ def _amend_commit(
         os.replace(artifact_tmp, artifact)
         os.replace(registry_tmp, registry)
         write_owners(block, root=root)
+        return not matching
     finally:
         for temporary in (artifact_tmp, registry_tmp):
             try:
