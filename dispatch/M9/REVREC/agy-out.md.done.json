@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-24T20:28:02+00:00",
+  "channel": "agy",
+  "effort": "high",
+  "elapsed_s": 301,
+  "exit": 0,
+  "log": "dispatch/M9/REVREC/agy-out.md.log",
+  "mode": "accept-edits",
+  "model": "gemini-4-neon-high",
+  "note": "ok out_bytes=3301",
+  "out_bytes": 3301,
+  "prompt_file": "dispatch/M9/REVREC/prompt.md",
+  "prompt_sha256": "91eea6854c064097f7acb9f0835050173787d21755808eea56a7c8272c307627",
+  "report": "dispatch/M9/REVREC/agy-out.md",
+  "schema": "codist/worker-run@1"
+}

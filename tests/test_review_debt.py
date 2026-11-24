@@ -55,8 +55,10 @@ class RealRepositoryDebtTest(unittest.TestCase):
         # 随 drawing.validated#336/#381 更新：M8 两张新图各登记一条占位债，历史债仍已清；
         # rev38 PRD 与 rev32 ARCH 各一条占位债（reviews/PRD-0001.rev38.placeholder.json、
         # reviews/ARCH-0001.rev32.placeholder.json）；
-        # rev39 PRD 与 rev33 ARCH 各一条占位债（M9 立项：REQ-172…181 / supervisor 组件与 12 个 planned 模块）。
-        self.assertEqual(len(rows), 32)
+        # rev39 PRD 与 rev33 ARCH 各一条占位债（M9 立项：REQ-172…181 / supervisor 组件与 12 个 planned 模块）；
+        # rev34 ARCH 一条（M9 钉版：PRD pin 39→40，架构内容与 rev33 逐字节相同）。
+        # PRD rev40 不留债——它有真实的 codist/review@2 记录（r1–r4 到 pass）。
+        self.assertEqual(len(rows), 33)
         self.assertEqual(
             [(row["artifact"]["id"], row["artifact"]["rev"], row["status"])
              for row in review_debt.outstanding(ROOT)],
@@ -67,6 +69,7 @@ class RealRepositoryDebtTest(unittest.TestCase):
                 ("ARCH-0001", 32, "placeholder"),
                 ("PRD-0001", 39, "placeholder"),
                 ("ARCH-0001", 33, "placeholder"),
+                ("ARCH-0001", 34, "placeholder"),
             ],
         )
 

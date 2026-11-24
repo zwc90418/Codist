@@ -377,7 +377,9 @@
       "PRD-0001.rev32.review.json",
       "PRD-0001.rev33.review.json",
       "PRD-0001.rev34.review.json",
-      "PRD-0001.rev37.review.json"
+      "PRD-0001.rev37.review.json",
+      "PRD-0001.rev39.review.json",
+      "PRD-0001.rev40.review.json"
     ],
     "non_v2_records": [
       "PRD-0001.rev17.review.json",
@@ -395,7 +397,9 @@
       "PRD-0001.rev32.review.json",
       "PRD-0001.rev33.review.json",
       "PRD-0001.rev34.review.json",
-      "PRD-0001.rev37.review.json"
+      "PRD-0001.rev37.review.json",
+      "PRD-0001.rev39.review.json",
+      "PRD-0001.rev40.review.json"
     ],
     "pin_check_rejected": [
       "ARCH-0001.rev18.review.json",
@@ -451,7 +455,7 @@
       "PRD-0001.rev30.review.json",
       "PRD-0001.rev31.review.json"
     ],
-    "total": 56
+    "total": 58
   },
   "prd_adjacent_pairs": [
     {

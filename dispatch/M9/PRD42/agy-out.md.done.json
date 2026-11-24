@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-24T20:21:08+00:00",
+  "channel": "agy",
+  "effort": "high",
+  "elapsed_s": 291,
+  "exit": 0,
+  "log": "dispatch/M9/PRD42/agy-out.md.log",
+  "mode": "accept-edits",
+  "model": "gemini-4-neon-high",
+  "note": "ok out_bytes=2235",
+  "out_bytes": 2235,
+  "prompt_file": "dispatch/M9/PRD42/prompt.md",
+  "prompt_sha256": "edb1519de2137a5fe5407274745f5d0982a1831c696bab1d9f054398d3ef618e",
+  "report": "dispatch/M9/PRD42/agy-out.md",
+  "schema": "codist/worker-run@1"
+}

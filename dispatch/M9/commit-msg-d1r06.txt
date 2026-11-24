@@ -1,0 +1,20 @@
+M9 前置清欠账：claims 机械迁移（strict 365→0）+ R06 绿基线（7 红→0）
+
+D1 claims 迁移（agy gemini-4-neon-high/high）：
+- 117 条骨架判定缺 kind/text/full_digest/section_digest → 按「entry.digest == 文档 digest」
+  机械补齐，零判定改动（verdict/target/reason 逐条比对 0 差异）；claims.json 纯 +468 字段行
+- 新增 scripts/claims_migrate.py（默认只报不改，--apply 走 claims_store.save，幂等）
+  与 tests/test_claims_migrate.py（5 条）；无残留，故不建 claims-baseline.json
+- claims check --strict：365 → 0；非 strict 保持 0
+
+R06 绿基线（agy，写集只 3 个测试文件）：
+- 根因 A：rev38 用 --by agent 代签且无 waiver → 补 dispatch/M8/waivers/operator-signature-rev38.md
+  ＋ test_artifact_review 两条断言的 rev38 分支（引用 waiver，rev39 起 --by operator）
+- 根因 B：plan.milestones.json 的 arch pin 停在 rev29、rev38 后无 milestones.confirmed
+  → milestones confirm（seq 416，arch pin 32 / prd rev 38，capability_ref #MS28），
+  连带修好 test_c4 / test_scaffold_gate / test_t12fix2（M6 的 AC-154/c4 同一根因）
+  与 reviews/MILESTONES.rev28.placeholder.json
+- 期望更新：review_debt 28→30（rev38/rev32 两条占位债）、retro 未清列表补两条
+
+验证：12 道门禁全 exit 0；全量套件 Ran 3660 tests / OK (skipped=3)，日志 dispatch/M9/fullsuite-r06.log
+授权：operator@2026-11-25:supervisor-handover#MS28（见 dispatch/M9/HANDOVER-GO.md）

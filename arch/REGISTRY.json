@@ -704,6 +704,29 @@
         "path": "arch/ARCH-0001.rev33.md",
         "sha256": "91831c252b3fc039167df27fc9e0c6564bd0f6defde427b9f6c6e9e232c6a1b1"
       }
+    },
+    {
+      "arch_hash": "4e52872e85b0e2cec0f5ed558eddd61a0578dc96e8cb9a4c3964424382a7438b",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-25T05:18:06+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-25:supervisor-handover#ARCH34",
+        "reason": "纯钉版：PRD pin rev39 → rev40（54fae0af…，REQ-172…181 / AC-198…207 定稿过独立评审 r1–r4，P0/P1/P2 全 0）。组件、层、层间边、ADR、technology、build_buy、target_state 与 150 个模块一行未改，零删除——不命中四条 ARCH 禁区。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "54fae0aff72f32e36cdd1bfa88491ec106980b3c5c6408368ec4cfddf70284cd",
+        "id": "PRD-0001",
+        "rev": 40
+      },
+      "revision": 34,
+      "rollback_of": null,
+      "seq": 423,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev34.md",
+        "sha256": "9b5246cf4606fc27a1dd86bf2fbcbf7ab58c334adadcc8025f342226afd376bc"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

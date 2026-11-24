@@ -1,0 +1,44 @@
+[
+  {
+    "code": "E_DRY_RUN_MISSING",
+    "severity": "block",
+    "path": "dispatch\\DRW-0025\\dry-run.md",
+    "message": "没有干跑记录 dispatch\\DRW-0025\\dry-run.md；首次注册必须先干跑并逐条处置缺口"
+  },
+  {
+    "code": "E_DECISION_MISSING",
+    "severity": "block",
+    "path": "/prd",
+    "message": "REQ-78/79/80/81：PRD-0001 rev39 还没有任何已注册图钉它，但没有独立评审记录 reviews/PRD-0001.rev39.review.json；缺记录不得注册。fix（二选一）：① 补 @2 报告 reviews/PRD-0001.rev39.review.json：coverage.req_refs / coverage.ac_refs 覆盖 PRD-0001 rev39 的全部 REQ/AC，conclusion 为 pass 或 pass-with-notes，input.artifact 绑定 prd/PRD-0001.md 的当前字节（sha256 + bytes_len）；② 或补 legacy 记录 reviews/PRD-0001.rev39.review.json：顶层 artifact{kind,id,rev,hash}，且含 atomicity / architecture / architecture_novice / capabilities / blind_extraction 段，reviewer.read_prd / read_first_extraction 为 false"
+  },
+  {
+    "code": "E_PLACEHOLDER_MISSING",
+    "severity": "block",
+    "path": "/",
+    "message": "DRW-0025 rev1 既没有占位（DRW-0025.rev1.placeholder.json）也没有评审记录（DRW-0025.rev1.review.json）：注册前必须落一条"
+  },
+  {
+    "code": "W_ARTIFACT_UNUSED_EXEMPT",
+    "severity": "warn",
+    "path": "/tasks/2/deliverables/0/not_consumed",
+    "message": "交付物 D-01 的产物无人消费已豁免：owner=supervisor，reason=supervisor_reconcile 纯域对账逻辑由同任务接线的 supervisor_loop 冷启动首轮单向调用，M9a 图内无第二个消费模块"
+  },
+  {
+    "code": "W_ARTIFACT_UNUSED_EXEMPT",
+    "severity": "warn",
+    "path": "/tasks/3/deliverables/0/not_consumed",
+    "message": "交付物 D-01 的产物无人消费已豁免：owner=supervisor，reason=supervisor_queue 由同任务接线的 supervisor.py（queue add|drop|list）与 M9b 全链调度直接调用，M9a 图内无下游任务消费"
+  },
+  {
+    "code": "W_ARTIFACT_UNUSED_EXEMPT",
+    "severity": "warn",
+    "path": "/tasks/4/deliverables/0/not_consumed",
+    "message": "交付物 D-01 的产物无人消费已豁免：owner=supervisor，reason=supervisor_wake 由同任务接线的 supervisor.py（wait 子命令）与 supervisor_loop tick 直接消费，M9a 图内无下游任务消费"
+  },
+  {
+    "code": "W_ARTIFACT_UNUSED_EXEMPT",
+    "severity": "warn",
+    "path": "/tasks/5/deliverables/0/not_consumed",
+    "message": "交付物 D-01 的产物无人消费已豁免：owner=supervisor，reason=supervisor_budget 纯域判定由同任务接线的 supervisor.py（intervene 子命令）与 M9b 简报/循环调用，M9a 图内无下游任务消费"
+  }
+]

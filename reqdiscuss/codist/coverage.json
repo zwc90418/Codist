@@ -1554,7 +1554,7 @@
       "verdict": "out_of_scope"
     },
     "codist/2026-11-24-m9-supervisor#13": {
-      "reason": "决策记录（8 项拍板：队列载体、PRD 代签口径、ARCH 硬拦窄口径、Push 仅 DSH、claims 不退役改机械迁移、零行为抽模块、治理税、提交时机），非独立需求；逐条落在 #03/#04/#06/#08/#09 与 REQ-172…REQ-181 的正文里。",
+      "reason": "决策记录（8 项拍板），非独立需求；各项承接处逐一指明：队列载体→REQ-173；PRD 代签口径→REQ-178（并与 REQ-72 同口径）；ARCH 硬拦窄口径→REQ-178；Push 仅 DSH→REQ-174；claims 不退役改机械迁移→OPS-LOG §36.1 与 scripts/claims_migrate.py（不进 PRD 条款）；零行为抽模块→ARCH rev33 已登记的 4 个 existing 模块（process_tree/worker_prompt/worker_budget/drawing_archive，见 OPS-LOG §34）；治理税→ARCH rev33 的 supervisor.handover 事件与后续施工轮的新错误码，其中 docs/capability-baseline.json 的重冻由 M9 施工首轮（新增 supervisor CLI 与错误码时按 test_code_capability_trace 重冻）承接；提交时机→OPS-LOG §36.4。",
       "title": "本轮拍板补充：载体、授权口径与落地前置（2026-11-24 决策记录，非独立需求）",
       "verdict": "out_of_scope"
     },
