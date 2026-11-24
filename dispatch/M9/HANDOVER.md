@@ -6,12 +6,32 @@
 
 ---
 
+## ⚠ 勘误 v2（2026-11-25T01:45，接任者逐条实测后更正，以本节为准）
+
+接任督导核出我最初 7 处说错的地方，全部成立，逐条改：
+
+1. **HEAD 是 `f350629`**（交接提交本身），不是 `929e09b`（它的父）。见 §3 / §9.1。
+2. **全量套件在 `f350629` 上是 7 红**（`Ran 3655 tests / failures=7`，日志 `dispatch/M9/fullsuite-pre-ack.log`），根因两条：
+   ① `rev38` 用 `--by agent` 签、又没有 waiver 文件 → `test_artifact_review` ×2；
+   ② 多处期望仍钉 rev37 / 28 条债，且 rev38 之后没有 `milestones.confirmed` → `test_c4`、`test_review_debt`、
+   `test_review_debt_retro`、`test_scaffold_gate`、`test_t12fix2_write_isolation`（M6 收口 gap `AC-154/c4` 同一个根因）。
+   **这是前任的疏漏**：`929e09b` 之后我没跑全量套件（跑了的那次又被我自己 kill 掉），交接书里"应全绿"不成立。
+   → §5.1 增加 **R06 绿基线**，先修这个再往下走。
+3. **PRD 代签要 `--by operator`**（不是 `--by agent`），仓库既有特例口径是 "operator + `--authorized-by` 串"。§7.3 已改。
+   `rev38` 已按 `--by agent` 落进 append-only 账本，**不追改**；用 waiver 文件 + 测试分支补记（R06 的活）。
+4. `claims --strict` 实测 **117 `E_CLAIM_SHAPE` / 234 `E_CLAIM_STALE` / 14 `E_REQ_NO_CLAIM`**（不是 103/206/12；差 14 条是 M8C 新增条款）。
+5. 机器**只校验授权串形状**（`^operator@[^:\s]+:\S.*$`），**不判**跨 revision 复用 / 过期 / 范围外——那部分只能靠督导纪律 + 事后审计。§1 原表述夸大了机器能力。
+6. M9 讨论稿是 **10 个需求锚**（`#02`–`#11`，`#10`+`#11` 合 1 条）→ **新增 9 条 REQ（`REQ-172…REQ-180`）**；`#01`/`#12`/`#13` 不是需求（`#01` 内含 5 条 `out_of_scope`）。
+7. `HANDOVER.md` 是 §0–§9 共 **10 节**；另外 M9 自己的图是"**最后一次没有 `supervisor preview` 的出图**"，要写进 CLOSURE，别让后人以为图是那工具产出的。
+
+---
+
 ## 0. 一句话现状
 
 M8 已收口（`closure check --milestone M8` 零缺口，`milestone.closed M8` @ seq 411），
 PRD 已到 **rev38**（新增 `REQ-170/171`、`AC-196/197`，由操作员当次授权督导代签），
 ARCH 已到 **rev32**（登记 4 个 R05 抽出的模块、钉 PRD rev38），
-**M9 尚未开图纸**：M9 的 13 个需求锚点还在 `dispatch/M9/` 里没判定，PRD rev39 还没写。
+**M9 尚未开图纸**：M9 的 13 个锚点（其中 10 个是需求锚）还在 `dispatch/M9/` 里没判定，PRD rev39 还没写。
 你的任务：把 M9 从需求一直推到收口，中途不停。
 
 ---
@@ -66,7 +86,7 @@ ARCH 已到 **rev32**（登记 4 个 R05 抽出的模块、钉 PRD rev38），
 
 | 项 | 值 |
 |---|---|
-| HEAD | `929e09b`（R05-D 抽模块 + M8C 立项） |
+| HEAD | `f350629`（交接提交；父提交 `929e09b` = R05-D 抽模块 + M8C 立项） |
 | 之前 | `ee69842`（R05-C）→ `19506f8`（R05-B）→ `1fe03a4`（R05-A）→ `97a8c03`（M8 收口） |
 | PRD | `PRD-0001` **rev38**，`prd_hash=5bf82bfa91d9c31b…`，`confirmation.by=agent` + `authorization=operator@2026-11-24:PRD rev38 代签授权` |
 | ARCH | `ARCH-0001` **rev32**，`hash=f17ac64e296bacb3…`，138 个模块（新增 `process_tree`/`worker_prompt`/`worker_budget`/`drawing_archive`） |
@@ -107,19 +127,24 @@ ARCH 已到 **rev32**（登记 4 个 R05 抽出的模块、钉 PRD rev38），
 
 ### 5.1 收束欠账（先清，否则 M9 一开工就顶着债）
 
+0. **R06 绿基线（最优先，前任漏的）**：`f350629` 全量套件 7 红，两条根因：①`rev38` 用 `--by agent` 签且无 waiver → `test_artifact_review` ×2；②多处期望仍钉 rev37 / 28 条债、rev38 后没有 `milestones.confirmed` → `test_c4`、`test_review_debt`、`test_review_debt_retro`、`test_scaffold_gate`、`test_t12fix2_write_isolation`（M6 的 `AC-154/c4` 同一根因）。
+   - 派一轮 worker（写集精确到 5 个测试文件 + 1 个 waiver 文档），**不改账本历史、不重签 rev38**；
+   - waiver 要写明"rev38 是前任督导在操作员 2026-11-24 显式授权下代签、账本 append-only 不追改"；
+   - 督导自己的机器动作：补一条 `milestones.confirmed`（`prd_rev=38` + 当前 plan digest）；
+   - 验收线：`unittest discover` `3655 tests / 0 失败`（不允许"已知红"长期挂着）。
 1. **`claims --strict` 机械迁移**（操作员 2026-11-24 决策 5，`docs`/OPS-LOG §33 有完整纪律）：
    - 用当前切分器重算 `kind` 与条款摘要，**保留既有 `target`**；
    - 迁移脚本**只报不改**：未匹配的条款列清单，**不许按相似度猜 target**；
    - 只有"旧摘要在新旧切分器下都能对上"（说明文本没变）才允许只换 digest；
    - 残留存量进 `reqdiscuss/codist/claims-baseline.json`（owner + 到期日），**绑定该文件 sha256**，文件一变基线失效；
    - 新增两条测试：新条款必须判定；基线随文件变化失效。
-   - 现状：`claims check`（非 strict）绿；`--strict` 红（103 `E_CLAIM_SHAPE` + 206 `E_CLAIM_STALE` + 12 `E_REQ_NO_CLAIM`，是存量，不是本轮引入）。
+   - 现状：`claims check`（非 strict）绿；`--strict` 红（实测 117 `E_CLAIM_SHAPE` + 234 `E_CLAIM_STALE` + 14 `E_REQ_NO_CLAIM`，存量 + M8C 新增条款）。
 2. `M9-CHANNEL-STYLE-RESTORE`：`channel_adapter.py` 仍是 R05-B 压出来的"单行 import + 紧排"，抽出 125 行后没有还原注释与导入分列。**不单独开轮**，随 M9 首次改该文件的轮次一起还原。
 3. 4 条未清评审债：`PRD-0001.rev38`、`ARCH-0001.rev32` 并入 M9 前一次性 astra 复核；`DRW-0023 rev9`/`DRW-0024 rev1` 到期 2026-12-31。
 
 ### 5.2 M9 需求 → PRD rev39
 
-- 输入：`dispatch/M9/reqdiscuss-2026-11-24-m9-supervisor.md`（13 个锚点，`#01`–`#11` 是需求、`#12` 是映射说明、`#13` 是 8 项拍板记录）+ `docs/M8C-CONVERGENCE-DESIGN.md` §6。
+- 输入：`dispatch/M9/reqdiscuss-2026-11-24-m9-supervisor.md`（13 个锚点：**10 个需求锚 = `#02`–`#11`**，`#10`+`#11` 合 1 条 → 9 条新 REQ `REQ-172…REQ-180`；`#01` 是来源与「明确不做」（内含 5 条 `out_of_scope`）、`#12` 是 rev37 映射说明、`#13` 是 8 项拍板记录）+ `docs/M8C-CONVERGENCE-DESIGN.md` §6。
 - 步骤：把这个文件**移回** `reqdiscuss/codist/2026-11-24-m9-supervisor.md` → `codist.claims init --write` 增骨架 → 逐条判 `verdict/target` → `coverage.json` 写 13 条判定 → 写 PRD rev39（新增 `REQ-172…`、细化 `REQ-08/11/169`、**零改 M1–M8 条款**）→ `prd confirm --by agent --authorized-by "<§1 的授权串>"` → 重冻 `prd-contract-baseline` → 占位/评审 → `prd register`。
 - **注意**：rev39 一旦注册，`REQ-170/171` 的 M9 归属就已成立；`plan.milestones.json` 与 `MILESTONES.draft.md` 的 M9 `req_refs` 要同步加上 `REQ-172…`。
 
@@ -198,11 +223,12 @@ cd F:\codist; Get-Content <review-task.md> -Raw -Encoding UTF8 | codex exec --sk
 
 ### 7.3 PRD 代签的标准形态（照抄）
 ```powershell
-py -X utf8 -m codist.prd confirm prd/PRD-0001.md --by agent `
+py -X utf8 -m codist.prd confirm prd/PRD-0001.md --by operator `
    --authorized-by "operator@2026-11-25:supervisor-handover#PRD39" --resign
 ```
 `--authorized-by` 必须是 `operator@<时点或决定号>:<理由>` 形状；签完立刻重冻
 `docs/prd-contract-baseline.json` 的 `prd` pin 并同步 `plan.milestones.json` / `MILESTONES.draft.md`。
+**必须 `--by operator`**：`tests/test_artifact_review.py` 要求每版 `confirmed_by == "operator"`；用 `--by agent` 会红两条（rev38 就是这么红的，靠 waiver 补记）。
 
 ### 7.4 记债 / 记裁决
 - 受管债务表与 L1–L4 派生**只经机器入口**写（`codist.closure`、`review_debt`、`dispatch` 三事件），不手改 `ledger/`。
@@ -228,5 +254,5 @@ py -X utf8 -m codist.prd confirm prd/PRD-0001.md --by agent `
 1. `git log --oneline -6` 应为 `929e09b` 打头（见 §3）。
 2. `py -X utf8 -m codist.closure check --milestone M8` 零缺口。
 3. `py -X utf8 -m codist.arch check arch/ARCH-0001.md`、`py -X utf8 -m codist.impact check` 绿。
-4. 全量套件按 §6 跑一遍确认 0 失败（这是 `929e09b` 复跑，别跳过）。
+4. 全量套件按 §6 跑一遍：`f350629` 上**预期 7 红**（见勘误 v2 第 2 条），跑完先做 §5.1 的 **R06 绿基线**，把红打到 0 再往下。
 5. 然后按 §5.1 → §5.2 继续，**不要**停下来问"要不要开始"。
