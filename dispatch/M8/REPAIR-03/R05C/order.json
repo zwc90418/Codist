@@ -1,0 +1,29 @@
+{
+  "schema": "codist/repair-order@1",
+  "order": "REPAIR-03",
+  "task": "REPAIR-03/R05C",
+  "issued_by": "supervisor",
+  "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签",
+  "at": "2026-11-24T23:40:00+08:00",
+  "spec": "dispatch/M8/REPAIR-03/R05C/prompt.md",
+  "debt": "M8C T04a：impact@2 回退丢 scope / amend 互锁",
+  "review_mode": "self-check（操作员 2026-11-24 决定：M9 前暂停逐轮 astra，收束后一次性复核）",
+  "write": [
+    "src/codist/impact_cone_inputs.py",
+    "tests/test_impact_cone.py",
+    "tests/fixtures/",
+    "dispatch/M8/REPAIR-03/R05C/"
+  ],
+  "no_write": [
+    "src/codist/drawing.py",
+    "src/codist/worker.py",
+    "src/codist/channel_adapter.py",
+    "src/codist/impact_points.py",
+    "prd/**",
+    "arch/**",
+    "ledger/**",
+    "drawings/**",
+    "docs/**",
+    "dispatch/M8/OPS-LOG.md"
+  ]
+}

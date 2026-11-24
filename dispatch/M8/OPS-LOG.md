@@ -755,3 +755,20 @@ rev3 已注册。**死锁**。ARCH31 的 r1 评审恰好算出：rev2 注册早�
   - `M8-CHANNEL-STYLE-COMPRESSION`：为守 400 行把导入合并、删了若干 docstring/注释（违反"功能性提交不混入格式化"）。修法：M9 抽模块轮把 Windows 作业对象/进程树抽成 `process_tree.py`，腾出的行恢复注释。
   - `M8-AGY-DISPATCH-DENIED`：`agy` 已自动升到 1.5.16，派工脚本在收尾阶段命中工具权限 `auto-denied`（退 0 但没做事）；靠 fail-closed 抓住。M9 的通道自愈与假绿拦截必须覆盖"派工通道本身被拒"这条路径。
 - **全量套件红项归属**：本轮 `3641 tests` 有 7 条红，**全部**是 `codist.sources` / `codist.claims`，根因是操作员 22:46 新建的 `reqdiscuss/codist/2026-11-24-m9-supervisor.md`（12 个锚点未判定，111 条 `E_SRC_NO_DISPOSITION`）。R05-A 复跑（21:35）时该文档尚不存在，故那一次 3640 全绿；**与本轮代码无关**。按 `undecided` 落盘或等 M9 PRD 升版后即绿。
+
+## 33. M9 取舍拍板（2026-11-24T23:45+08:00）与收束期批次
+
+操作员对 8 项取舍的拍板，逐条落进 `reqdiscuss/codist/2026-11-24-m9-supervisor.md`（就地改 `#03`/`#04`/`#08`，新增 `#13` 决策记录）：
+
+1. **图纸队列**：`run/supervisor/queue.json`，不入账本；Agent/机器督导都只能经同一条 `codist.supervisor queue` CLI 原子写；账本仍以 `drawing.activated/closed` 为激活权威。
+2. **PRD 代签**：默认 operator 亲签；例外是用户在当班 Agent 会话里逐次授权（`capability_ref` 限该 revision），机器只放行该次；不得跨 revision 复用。rev38 的既有授权仍然有效。
+3. **ARCH 硬拦窄口径**：只拦删 ADR / 推翻 ADR / 删层或删层间边 / `technology` 增删；其余放行。
+4. **Push**：M9 必做但仅 DSH；codex/agy 只做 Pull（债 `M9-PUSH-CODEX-AGY`）。
+5. **`claims --strict` 不退役**：机械迁移 + 存量冻结基线。实现纪律（督导定的，防风险）：迁移脚本**只报不改**（未匹配条款列清单，不许按相似度猜 target）；只有"旧摘要在新旧切分器下都能对上"（说明文本没变、只是切分/格式变化）才允许只换 digest；基线条目绑定当次文件 sha256，文件一变基线即失效（同 `prd-contract-baseline` 手法）。
+6. **零行为抽模块**：`process_tree.py` / `worker_prompt.py` / `worker_budget.py`，作为 M9 首个施工任务；`T04b`（注册时自动归档 `drawings/archive/<id>.rev<rev>.md`，要动 1519 行冻结的 `drawing.py`）并入该轮做。
+7. **治理税**：接受新增错误码与 `supervisor.handover` 事件，能力基线随新模块重冻一次。
+8. **提交时机**：M9 讨论文件在 PRD 升版前不提交。
+
+**收束期纪律（操作员 2026-11-24 指示）**：M9 前暂停逐轮 codex/astra 评审，改为每轮自查清单；等所有决策与欠账清完，**一次性拉 astra** 复核。待复核批次累计：R05-A（ADR/干跑/占位禁写）、R05-B（agy 通道，含 `M8-CHANNEL-STYLE-COMPRESSION`）、R05-C（impact@2 scope 恢复）、抽模块轮（含 `T04b`）、rev38 登记、`claims` 机械迁移与 M9 PRD rev39。
+
+**本轮已派**：`dispatch/M8/REPAIR-03/R05C/`（agy，T04a：`impact_cone_inputs._load_one` 的 `.rev<N>.json` 回退按 `tasks[].traces` 并集恢复 `scope`，fail-closed，净增 ≤25 行；不做自动归档）。

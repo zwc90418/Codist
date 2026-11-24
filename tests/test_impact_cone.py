@@ -1351,6 +1351,158 @@ class ImpactCone(unittest.TestCase):
             c_same, o_same, _ = _run_cli(["check", "--pair", pair_str, "--root", str(root)])
             self.assertEqual(c_same, 0, o_same)
 
+    def test_r05c_drawing_json_scope_recovery_and_negatives(self) -> None:
+        """R05-C：无顶层 scope 的 drawing-json@1 按 tasks[].traces 并集补出 scope；畸形或哈希不匹配 fail-closed 返回 None。"""
+        dhash = "a" * 64
+        base_doc: dict[str, Any] = {
+            "schema": "codist/drawing-json@1",
+            "drawing_id": "DRW-9100",
+            "revision": 1,
+            "drawing_hash": dhash,
+            "tasks": [
+                {"task_id": "T01", "traces": {"req_refs": ["REQ-02", "REQ-01"], "ac_refs": ["AC-02"]}},
+                {"task_id": "T02", "traces": {"req_refs": ["REQ-01", "REQ-03"], "ac_refs": ["AC-01", "AC-02"]}},
+            ],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            art = root / "drawings" / "DRW-9100.rev1.json"
+            art.parent.mkdir(parents=True, exist_ok=True)
+            raw = json.dumps(base_doc, ensure_ascii=False, sort_keys=True).encode("utf-8")
+            art.write_bytes(raw)
+            jhash = sha256_hex(raw)
+
+            blk, got_h = impact_cone_inputs._load_one(root, "drawing", "DRW-9100", 1, exp=dhash, jhash=jhash)
+            self.assertIsNotNone(blk)
+            assert blk is not None
+            self.assertEqual(got_h, dhash)
+            self.assertEqual(blk["drawing_hash"], dhash)
+            self.assertEqual(blk["scope"], {"req_refs": ["REQ-01", "REQ-02", "REQ-03"], "ac_refs": ["AC-01", "AC-02"]})
+            self.assertTrue(impact_cone_inputs.has_scope(blk))
+
+            # 反例：drawing_hash / jhash 不匹配
+            self.assertEqual(impact_cone_inputs._load_one(root, "drawing", "DRW-9100", 1, exp="b" * 64, jhash=jhash), (None, None))
+            self.assertEqual(impact_cone_inputs._load_one(root, "drawing", "DRW-9100", 1, exp=dhash, jhash="c" * 64), (None, None))
+
+            # 反例：tasks / traces 结构异常一律 fail-closed 返回 None（不拼部分 scope）
+            bad_cases: list[tuple[str, dict[str, Any]]] = [
+                ("task_missing_traces", {**base_doc, "tasks": [base_doc["tasks"][0], {"task_id": "T02"}]}),
+                ("req_refs_is_str", {**base_doc, "tasks": [{"task_id": "T01", "traces": {"req_refs": "REQ-01", "ac_refs": ["AC-01"]}}]}),
+                ("ac_refs_non_str", {**base_doc, "tasks": [{"task_id": "T01", "traces": {"req_refs": ["REQ-01"], "ac_refs": [123]}}]}),
+                ("tasks_not_list", {**base_doc, "tasks": {"T01": {}}}),
+                ("task_not_dict", {**base_doc, "tasks": ["T01"]}),
+            ]
+            for label, doc in bad_cases:
+                with self.subTest(case=label):
+                    raw_bad = json.dumps(doc, ensure_ascii=False, sort_keys=True).encode("utf-8")
+                    art.write_bytes(raw_bad)
+                    self.assertEqual(
+                        impact_cone_inputs._load_one(root, "drawing", "DRW-9100", 1, exp=dhash, jhash=sha256_hex(raw_bad)),
+                        (None, None),
+                    )
+
+    def test_r05c_amend_repair_with_json_only_and_impact_v2_e2e(self) -> None:
+        """R05-C e2e：amend-cycle 副本仅留 DRW-9002.rev1.json（无 archive md）且挂 impact@2 时，amend --reason repair --of 1 退 0 并落 drawing.validated。"""
+        from codist.drawing_parse import parse_document as parse_drawing
+        from tests import change_support
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "amend-cycle"
+            shutil.copytree(ROOT / "tests" / "fixtures" / "amend-cycle", root)
+            for stale in (root / "drawings" / "archive" / "DRW-9002.rev1.md", root / "drawings" / "DRW-9002.rev1.md"):
+                if stale.exists():
+                    stale.unlink()
+            rev1_json = json.loads((root / "drawings" / "DRW-9002.rev1.json").read_text(encoding="utf-8"))
+            self.assertNotIn("scope", rev1_json)
+
+            # 升级 ARCH-9001 到 rev2(@3) + PRD-0001 rev1->rev2（仅改 REQ-02，DRW-9002 未受影响）并落 impact@2 钉死 DRW-9002.rev1
+            arch1_text = (root / "arch" / "ARCH-9001.md").read_text(encoding="utf-8")
+            (root / "arch" / "ARCH-9001.rev1.md").write_text(arch1_text, encoding="utf-8", newline="\n")
+            p1 = _prd_doc(
+                1,
+                [
+                    {"req_id": "REQ-01", "statement": "旧条款一", "origin": "user", "acceptance": ["AC-01"]},
+                    {"req_id": "REQ-02", "statement": "旧条款二", "origin": "user", "acceptance": ["AC-02"]},
+                ],
+                [
+                    {"ac_id": "AC-01", "criterion": "验一", "verify": {"kind": "command", "cmd": "x", "expect_exit": 0}},
+                    {"ac_id": "AC-02", "criterion": "验二", "verify": {"kind": "command", "cmd": "y", "expect_exit": 0}},
+                ],
+            )
+            _register_prd(root, p1)
+            p2 = _prd_doc(
+                2,
+                [
+                    {"req_id": "REQ-01", "statement": "旧条款一", "origin": "user", "acceptance": ["AC-01"]},
+                    {"req_id": "REQ-02", "statement": "修订条款二（不影响 DRW-9002）", "origin": "user", "acceptance": ["AC-02"]},
+                ],
+                [
+                    {"ac_id": "AC-01", "criterion": "验一", "verify": {"kind": "command", "cmd": "x", "expect_exit": 0}},
+                    {"ac_id": "AC-02", "criterion": "验二", "verify": {"kind": "command", "cmd": "y", "expect_exit": 0}},
+                ],
+            )
+            h2 = _register_prd(root, p2)
+
+            a1, fnd_a1 = parse_arch(arch1_text)
+            self.assertEqual(fnd_a1, [])
+            assert a1 is not None
+            a2 = support.arch_block(
+                arch_id="ARCH-9001", revision=2, prd={"id": "PRD-0001", "rev": 2, "hash": h2},
+                components=[
+                    {"id": "demo", "req_refs": ["REQ-01"], "rejects": ["r1"]},
+                    {"id": "other", "req_refs": ["REQ-02"], "rejects": ["r2"]},
+                ],
+                modules=[{**m, "status": "existing"} for m in a1["modules"]] + [{"id": "other_mod", "component": "other", "layer": "domain", "status": "existing"}],
+            )
+            inst2 = support.append_arch(root, a2)
+
+            bp = {"prd_id": "PRD-0001", "prd_rev": 1, "arch_id": "ARCH-9001", "arch_rev": 1}
+            hp = {"prd_id": "PRD-0001", "prd_rev": 2, "arch_id": "ARCH-9001", "arch_rev": 2}
+            bundle = impact_cone_inputs.load_cone_inputs(root, base_pair=bp, head_pair=hp)
+            self.assertEqual(bundle["missing"], [])
+            cone = impact_cone.compute(bundle)
+            self.assertEqual(cone["status"], "complete")
+            self.assertIn(("drawing", "DRW-9002", 1), {(i["kind"], i["id"], i["rev"]) for i in cone["inputs"]})
+            diff = arch_impact.diff_blocks(a1, a2, drawings=impact_cone.drawings_modules_index(bundle["drawings"]))
+            v2_rec: dict[str, Any] = {
+                "schema": impact_cone.SCHEMA_V2, "pair": hp, "level": "minor",
+                "affected": {
+                    "components": sorted(set(cone["first_order"]["components"]) | set(diff["components"]["added"])),
+                    "modules": sorted(set(cone["first_order"]["modules"]) | set(diff["modules"]["added"])),
+                    "milestones": ["M10"],
+                    "drawings": sorted(cone["first_order"]["drawings"]),
+                },
+                "evidence": {"diff_sha256": arch_impact.diff_digest(diff), "summary": "r05c e2e", "diff": diff, "verified_content": True},
+                "rationale": "修订 REQ-02（不影响 DRW-9002）", "decided_by": "operator", "at": support.FIXED_AT, "revision": 1,
+                "cone": cone, "three_defenses": _build_defenses(root, cone), "source_callers_hint": [],
+            }
+            impact_cone.write_record(root, v2_rec)
+            chk_code, chk_out, _ = _run_cli(["check", "--pair", "PRD-0001.rev2__ARCH-9001.rev2", "--root", str(root)])
+            self.assertEqual(chk_code, 0, chk_out)
+
+            # 候选 rev2 重钉 ARCH-9001 rev2 并补齐 dry-run 与 rev2 占位；rev1 仍只有 DRW-9002.rev1.json
+            cand, cand_fnd = parse_drawing((root / "drawings" / "DRW-9002.md").read_text(encoding="utf-8"))
+            self.assertEqual(cand_fnd, [])
+            assert cand is not None
+            cand["architecture"]["arch"] = {"arch_id": "ARCH-9001", "revision": 2, "hash": inst2["digest"]}
+            cand = change_support.resign(cand)
+            cand_path = change_support.write_candidate(root, cand)
+            support.write_placeholder(root, kind="drawing", artifact_id="DRW-9002", revision=2, digest=drawing_hash(cand))
+
+            out_buf, err_buf = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out_buf), contextlib.redirect_stderr(err_buf):
+                rc = drawing.main([
+                    "amend", str(cand_path),
+                    "--reason", "repair", "--of", "1", "--root", str(root), "--now", support.FIXED_AT,
+                ])
+            self.assertEqual(rc, 0, out_buf.getvalue() + err_buf.getvalue())
+            validated = [
+                ev["payload"] for ev in Ledger(root).verified_events()
+                if ev.get("type") == "drawing.validated" and ev["payload"].get("drawing_id") == "DRW-9002"
+            ]
+            self.assertEqual([p["revision"] for p in validated], [1, 2])
+            self.assertEqual(validated[1].get("reason"), "repair")
+
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

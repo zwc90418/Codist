@@ -30,6 +30,22 @@ def _ledger_index(events: Iterable[Mapping[str, Any]]) -> dict[tuple[str, str, i
             idx[("drawing", p["drawing_id"], int(p["revision"]))] = {"hash": p.get("drawing_hash"), "json_hash": p.get("json_hash"), "seq": seq, "prd_rev": pin.get("rev")}
     return idx
 
+def _scope_from_traces(doc: Mapping[str, Any]) -> dict[str, list[str]] | None:
+    tasks = doc.get("tasks")
+    if not isinstance(tasks, list) or not tasks:
+        return None
+    reqs: set[str] = set()
+    acs: set[str] = set()
+    for t in tasks:
+        if not isinstance(t, dict) or not isinstance(tr := t.get("traces"), dict):
+            return None
+        rr, ar = tr.get("req_refs"), tr.get("ac_refs")
+        if not (isinstance(rr, list) and isinstance(ar, list) and all(isinstance(x, str) and x.strip() for x in rr) and all(isinstance(x, str) and x.strip() for x in ar)):
+            return None
+        reqs.update(rr)
+        acs.update(ar)
+    return {"req_refs": sorted(reqs), "ac_refs": sorted(acs)} if (reqs and acs) else None
+
 def _load_one(root: Path, kind: str, oid: str, rev: int, exp: str | None = None, jhash: str | None = None, working: bool = False) -> tuple[dict[str, Any] | None, str | None]:
     if kind == "prd":
         for path, is_json in ((root / "prd" / f"{oid}.rev{rev}.json", True), *((root / "prd" / f"{oid}.md", False),) * int(working or exp is not None)):
@@ -53,8 +69,10 @@ def _load_one(root: Path, kind: str, oid: str, rev: int, exp: str | None = None,
     try:
         raw = (root / "drawings" / f"{oid}.rev{rev}.json").read_bytes()
         d = json.loads(raw.decode("utf-8"))
-        if isinstance(d, dict) and d.get("drawing_id") == oid and d.get("revision") == rev and has_scope(d) and isinstance(h := d.get("drawing_hash"), str) and (exp is None or h == exp) and (jhash is None or sha256_hex(raw) == jhash):
-            return d, h
+        if isinstance(d, dict):
+            view = d if has_scope(d) else ({**d, "scope": sc} if (sc := _scope_from_traces(d)) is not None else d)
+            if view.get("drawing_id") == oid and view.get("revision") == rev and has_scope(view) and isinstance(h := view.get("drawing_hash"), str) and (exp is None or h == exp) and (jhash is None or sha256_hex(raw) == jhash):
+                return view, h
     except (OSError, ValueError, UnicodeError):
         pass
     return None, None
