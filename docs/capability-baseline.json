@@ -1,5 +1,5 @@
 {
-  "frozen_at": "2026-11-07",
+  "frozen_at": "2026-11-24",
   "items": [
     {
       "capability": "cli:codist.__main__",
@@ -170,6 +170,48 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.config",
+      "claimed_by": "REQ-167",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.config#opt:--project",
+      "claimed_by": "REQ-167",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.config#opt:--review",
+      "claimed_by": "REQ-167",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.config#opt:--root",
+      "claimed_by": "REQ-167",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.config#opt:--scope",
+      "claimed_by": "REQ-167",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.config#opt:--worker",
+      "claimed_by": "REQ-167",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.dispatch",
       "claimed_by": "REQ-150",
       "due": "M7",
@@ -261,6 +303,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.doctor#opt:--worker-cards",
+      "claimed_by": "REQ-166",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.drawing",
       "claimed_by": "REQ-24",
       "due": "M4",
@@ -292,6 +341,13 @@
       "capability": "cli:codist.drawing#close",
       "claimed_by": "REQ-24",
       "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#opt:--ack-drop-accepted",
+      "claimed_by": "REQ-34",
+      "due": "M8",
       "kind": "cli",
       "owner": "supervisor"
     },
@@ -1003,6 +1059,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.ledger#opt:--tier",
+      "claimed_by": "REQ-164",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.ledger#recover",
       "claimed_by": "REQ-01",
       "due": "M4",
@@ -1020,6 +1083,13 @@
       "capability": "cli:codist.ledger#verify",
       "claimed_by": "REQ-01",
       "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.ledger#view",
+      "claimed_by": "REQ-164",
+      "due": "M8",
       "kind": "cli",
       "owner": "supervisor"
     },
@@ -1076,6 +1146,13 @@
       "capability": "cli:codist.next#opt:--preflight",
       "claimed_by": "AC-126",
       "due": "M5",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.next#opt:--prompt-file",
+      "claimed_by": "AC-126",
+      "due": "M8",
       "kind": "cli",
       "owner": "supervisor"
     },
@@ -1339,6 +1416,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.review#opt:--blast",
+      "claimed_by": "REQ-12",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.review#opt:--dispatch-id",
       "claimed_by": "AC-152",
       "due": "M6",
@@ -1363,6 +1447,13 @@
       "capability": "cli:codist.review#opt:--json",
       "claimed_by": "AC-152",
       "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--prior-review",
+      "claimed_by": "REQ-142",
+      "due": "M8",
       "kind": "cli",
       "owner": "supervisor"
     },
@@ -1409,9 +1500,30 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.review#opt:--self-review-round",
+      "claimed_by": "REQ-142",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--task",
+      "claimed_by": "REQ-159",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.review#opt:--type",
       "claimed_by": "AC-152",
       "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--view",
+      "claimed_by": "REQ-17",
+      "due": "M8",
       "kind": "cli",
       "owner": "supervisor"
     },
@@ -1535,9 +1647,23 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.scaffold#opt:--drawing",
+      "claimed_by": "REQ-166",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.scaffold#opt:--milestone",
       "claimed_by": "REQ-67",
       "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.scaffold#opt:--out",
+      "claimed_by": "REQ-166",
+      "due": "M8",
       "kind": "cli",
       "owner": "supervisor"
     },
@@ -1556,9 +1682,23 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.scaffold#opt:--root",
+      "claimed_by": "REQ-166",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.scaffold#propose",
       "claimed_by": "REQ-67",
       "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.scaffold#skeleton",
+      "claimed_by": "REQ-166",
+      "due": "M8",
       "kind": "cli",
       "owner": "supervisor"
     },
@@ -1661,6 +1801,55 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.worker",
+      "claimed_by": "REQ-160",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.worker#opt:--once",
+      "claimed_by": "REQ-160",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.worker#opt:--root",
+      "claimed_by": "REQ-160",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.worker#opt:--run-dir",
+      "claimed_by": "REQ-163",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.worker#run",
+      "claimed_by": "REQ-160",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.worker#status",
+      "claimed_by": "REQ-160",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.worker#watch",
+      "claimed_by": "REQ-160",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "code:E_AC_CASE_UNBOUND",
       "claimed_by": "AC-139",
       "due": "M6",
@@ -1720,6 +1909,13 @@
       "capability": "code:E_ALIGN_RETIRE_REQUIRED",
       "claimed_by": "REQ-155",
       "due": "M7B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_AMEND_DROPS_ACCEPTED",
+      "claimed_by": "REQ-34",
+      "due": "M8",
       "kind": "code",
       "owner": "supervisor"
     },
@@ -2578,6 +2774,27 @@
       "owner": "supervisor"
     },
     {
+      "capability": "code:E_PREFLIGHT_HEADER_MISSING",
+      "claimed_by": "AC-126",
+      "due": "M8",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_PREFLIGHT_TEST_MISSING",
+      "claimed_by": "AC-126",
+      "due": "M8",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_PREFLIGHT_WRITE_UNAUTHORIZED",
+      "claimed_by": "AC-126",
+      "due": "M8",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
       "capability": "code:E_PREREQUISITE_UNKNOWN",
       "claimed_by": "REQ-42",
       "due": "M4",
@@ -2999,7 +3216,7 @@
     }
   ],
   "ratchet": {
-    "total": 428
+    "total": 459
   },
   "schema": "codist/capability-baseline@1"
 }
