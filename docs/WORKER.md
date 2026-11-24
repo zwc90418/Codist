@@ -156,5 +156,25 @@ py -m unittest tests.test_worker_contract.Teaching
 - **老图 `amend` 显式 `legacy_schema` 与在建 `planned` 模块**：老图升顶层 `@7`（`revision >= 2`）时，未改动历史任务可声明 `legacy_schema`（低于顶层且须等于父快照注册版本），去掉该键后与父快照同名任务逐字节一致即按父版规则验；篡改、新增任务或 `rev1` 使用分别报 `E_LEGACY_TASK_MODIFIED` / `E_FIELD_UNKNOWN`。施工期仅 `codist.arch check` CLI 对已登记 `planned` 且在 `target_state` 的落盘模块给 `W_ARCH_PLANNED_MATERIALIZED`（warning，exit 0）；`arch register` 与收口仍按严格门拒绝。
 - **双锚例外 `M<N>[A-Z]?@YYYY-MM-DD` 与收口债门**：只适用于原绑 `arch_rev` 的三张 ARCH 侧例外表（`arch/layers-allowlist.json`、`arch/clock-allowlist.json`、`arch/ratchet.json` 行内可选 `due`）；里程碑已收口或注入日期已过任一成立即逾期，新增整数报 `E_DEBT_DUE_BINDS_REV`，锚定在当前收口里程碑的例外拒收口。四张既有日期表（`REVIEW-DEBT`/`P2-DEBT`/`RUN-DEBT`/`PORTABILITY-EXEMPTIONS`）保持 `YYYY-MM-DD` 不改；收口同时由 `closure.py` 拦截 `RUN-DEBT` 畸形/过期，并配合 `codist.review_debt check` 核销评审债。
 
+### M8 评审真值、派工前置与作战卡
 
-
+- **派工前先过 `codist.next preflight`**：`{python} -m codist.next preflight --prompt-file <派工书> [--json]`
+  判四类——目标任务是否 `current_task`、三轴是否与 `recommendation` 一致、回归命令里的 `tests.<module>`
+  是否存在、写集是否逐字落在权威声明（图纸任务看 `declarations.created/modified`，修补单看 `order.json`
+  的 `write[]`）；不合规退出 2，`dispatch/M8/tools/run_worker.py` 拿到非 0 **不启动**通道。机器头写在
+  前 10 行：`<!-- preflight: task=<图纸id/Txx|单号/Fxx> drawing=DRW-#### stage=<stage> write=<逗号分隔> -->`
+  （修补单用 `order=` 代替 `drawing=`）。
+- **正式评审报告是单文件 `codist/review@2` JSON**：`reviews/**/review.jsonl` 与纯 Markdown 一律拒收；
+  `review check <报告> [--blast] [--view]` 是唯一读取面（`--view` 只写 stdout、不落盘），
+  `submit.accept_code` 与 `review check` 共用同一条验证链（束内字节重验、当轮快照与作答收据、前报两级绑定）。
+  发布不变量：**正式 JSON 可见 ⟺ 整批已提交**，可见之后不回滚；启动时探测同目录硬链接与 `st_nlink`，
+  不可用直接 `E_CAPABILITY /publish`，不降级 copy+rename。
+- **四张作战卡与 60 行口径**：`worker/{arch,code,management,requirements}.md` 各 ≤60 行，首段必须有
+  防带偏安全阀、命令流之前必须有禁止写集红线、命令流是本类型标准四步、实证坑 ≤5 条；
+  `{python} -m codist.doctor`（或 `--worker-cards`）判这五类并**定位到文件与行**，`skills/**` 仍按 200/50 判。
+  派发前的候选骨架用 `{python} -m codist.scaffold skeleton --drawing <图纸> --out <x.skeleton>`，
+  形状从 `codist.drawing` 的权威 schema 派生，只出候选、不判绿、不注册。
+- **只读自检与干跑**：`drawing check <候选> --stage list` 是只读自检；`--stage full` **会落
+  `drawing.validated` 并写 `drawings/<id>.rev<N>.json`**，只对将要注册的那一版用，别拿它试候选。
+  干跑记录按机器结论行（`干跑结论：无缺口` / `有缺口 N`）+ 编号清单 + `## 处置` 表判，
+  缺一样即 `E_DRY_RUN_OPEN`。

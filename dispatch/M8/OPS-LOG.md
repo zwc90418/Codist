@@ -549,3 +549,75 @@ channel not started`，`Popen` 调用为 0），`--skip-preflight` 必须给非�
 把仍然适用的两轴判死（测试模块存在、写集 ⊆ `order.write` 且不撞 `no_write`），派工时配
 `--skip-preflight "<写明理由>"`；理由是"route 轴在 close 阶段不适用"，不是"懒得判"。
 这条差异记进收口债：**order 模式应自带阶段语义**（F05 的 P1 判定的延伸）。
+
+## 27. REPAIR-01 五件全落地 + ARCH rev31 注册 + DRW-0024 关图（2026-11-24T14:00+08:00）
+
+**五件修补**（每次都是 worker 自评审清零后我独立复验再提交）：
+
+| 件 | 结果 | 关键判据 |
+|---|---|---|
+| F05 | `codist.next preflight`（route/测试模块/写集三轴 + 受影响测试 warn），`run_worker` 拦截时**不启动**通道 | `next.py` 514→635/658，`worker.py` 一字未改；13/13 + `worker_entry` 25/25 |
+| F02 | `amend` 与 `check` 共用判定时钟、`list` 分支带候选上下文、受理丢失显式化（`E_AMEND_DROPS_ACCEPTED` + 人工门禁第 9 项） | `drawing.py` 1519/1533；30 + 10 + 21 例绿 |
+| F03 | 已钉当前头的图不再被判"必须重钉"（`pinned_at_head` 单点判定 + `@1` 派工传已核验钉子） | `impact_points.py` 400→396；成对用例证没拆旧拦截 |
+| F01 | 干跑门禁堵假绿：缺口解析 fail-closed、新鲜度绑 hash、结论与解析矛盾即红 | `drawing_relations.py` 397→341，解析器落 `dry_run.py`（消依赖环）；44 + 129 例绿 |
+| F04 | `deliverables/entrypoints` 的 `consumes` 与 `wiring` 共用层方向判定 | `drawing_arch.py` 335/400；DRW-0024 rev1 快照检出 2 条 `E_LAYER_VIOLATION`，rev2 零 |
+
+**ARCH rev31（seq 409）**：最后 3 个模块转正；**整份棘轮基线按实测重冻**——22 处有效额度全部收紧、
+零放宽（`arch_impact` 1768→1571、`ledger_store` 800→499、`review_schema` 1016→976…），
+4 处只是把等额 `approval` 折进 `lines`；**删掉全部 approval**，`due` 只留 `ownership.py → M9@2027-03-31`
+（`closure.py:878` 只对带 due 的行判到期，所以真正欠债的那行必须留锚）。gaps 据实处置：关掉 4 条已被实现
+取代的记录、`ownership` 规模债顺延 M9、新增 service→io 文件系统访问的 gap（`review_report` 与 `teaching_cards`）。
+**六轮评审判定**（r1 3 P1、r2 1 P1、r3 pass、r4/r5 fail 在措辞、r6 pass、r7 补三栏 lens 作答），
+最终 `reviews/ARCH-0001.rev31.review.json` = pass，0 findings，coverage 17 条（含 REQ-94）。
+
+**顺手修掉两个仓库级问题**（都是评审点出来的）：
+① `.gitattributes` 给 `arch/ARCH-0001*.md` 加 `-text`，rev21/29/30 按 CRLF 原始字节重新入库——
+否则干净签出复核父锚必挂 `E_ARCH_SNAPSHOT_HASH`；② AC-23 的夹具 `dispatch/DRW-9997/T01/**` 入库，
+干净检出可复跑 `check reviews/RV-0007 --blast`。
+
+**DRW-0024 rev2 关图（seq 410）**：干跑记录按 F01 的新门禁重写成"机器结论 + 编号清单 + 逐条处置"，
+8 条缺口逐条对应到具体任务与提交；`drawing check --stage full` 退出 0 且**不新增事件**（幂等重放）。
+
+**rev3 为什么放弃（这条要记住）**：想把钉子从 rev30 推到 rev31，但 `impact@2` 的 `cone.inputs` 钉的是
+`drawing:DRW-0024.rev2`，而 `impact_cone_inputs._load_one` 读图纸 pin 时**先读 live doc**——
+live doc 一旦变成 rev3，记录立刻 `E_IMPACT_CONE_MISMATCH`，`amend` 又被这条挡住；而重录 impact 需要
+rev3 已注册。**死锁**。ARCH31 的 r1 评审恰好算出：rev2 注册早于 rev31，命中旧图豁免，**不会**报
+`E_ARCH_STALE`，"必须重钉"本来就不成立。所以按豁免关图，把两笔账写进关图理由与 M9：
+`M8-DRAWING-PIN-BEHIND`（钉子落后一头）与 `M8-T02-DECL-MISCLASS`（`tests/review_fakes.py` 错分为 modified）。
+
+**教训**：`drawing check --stage full` **不是只读**——它落 `drawing.validated` 并写 `drawings/<id>.rev<N>.json`。
+候选图纸只许 `--stage list` 或 `probe_amend.py`。这一条已写进 `CLOSURE-RUNBOOK.md`。
+
+## 28. 通道切换：agy（`gemini-4-neon-high`）升为第一优先，codex 转第二（2026-11-24T14:45+08:00）
+
+操作员的原话是**有条件**的：「如果根据目前进度 agy worker 已经可以正确实现并派工，那么从下个任务开始
+第一优先级 agy + Gemini4 Neon + high，codex gpt-6.2-sol/high 转第二」。我按条件做了三次实测，结论是：
+**CLI 可用，但 codist 自带的 agy 配方是坏的，而且它的失败会伪装成成功**。所以切换要连带修派工器。
+
+| 实测 | 结果 |
+|---|---|
+| `agy --version` / `agy models` | 1.5.14；模型 id 是 `gemini-4-neon-high`（Gemini 4 Neon High，档位已编码进模型名） |
+| 短提示（`--print="…"`） | 10s 内回「可以」，退出 0 |
+| `--print` 不带值 / 走 stdin / `--input-format stream-json` | **全部报错**：agy 要求 `--print=<提示词>` 作为**单一 argv**，不吃 stdin |
+| 不带 `--dangerously-skip-permissions` 跑需要读文件的活 | **退出 0**，stdout 只有一句 `jetski: no output produced … auto-denied`——工具调用被静默拒绝 |
+
+由此两条硬结论：
+
+1. `src/codist/channel_adapter.py` 的 agy 配方（`("agy", "--print", "--output-format", …)`）在 1.5.14 上
+   **是坏的**：`--print` 把 `--output-format` 当成提示词，真正的提示词被丢掉。这条记为
+   `M8-AGY-ADAPTER-ARGV`（`channel_adapter` 现在 400/400，要修必须净 ≤ 0），在 M9 修。
+2. 派工器必须**对「退出 0 但没干活」fail-closed**。新派工器 `dispatch/M8/tools/run_worker_agy.py`
+   已经这么做：识别到 auto-denied 的文案即记 exit 2，不把拒绝说明当回执。
+
+**验证（不是看它说成功，是看它算对没算对）**：用只读自检单让它读三个文件报数字，45s 返回
+「棘轮 46 条 / due 1 / approval 0；账本末 3 条 408 grant.recorded、409 arch.registered、410 drawing.closed；
+教学 increments 3 条、debt M8-NO-COLDSTART/waived」——与我核的完全一致（`dispatch/M8/_smoke/agy-probe.md`）。
+
+**新顺序（从下个任务起）**：
+
+1. **agy / `gemini-4-neon-high` / effort=high**（`--mode accept-edits` + `--dangerously-skip-permissions`）——
+   用 `dispatch/M8/tools/run_worker_agy.py` 派工；
+2. codex / `gpt-6.2-sol` / effort=high（`dispatch/M8/tools/run_worker.py`）作第二通道/兜底；
+3. 评审通道仍是 codex `gpt-6.2-astra`（`scripts/review.py`），不随本次切换改变。
+
+正在跑的那一轮（E4 收口单）是切换前用 codex 派的，让它跑完；从它之后的任务开始走 agy。
