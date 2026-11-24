@@ -86,6 +86,34 @@ PRE_T1_KNOWN_COUNT = 275
 PRE_T1_KNOWN_DIGEST = "01c9cf96d9054814c26ff9ae55d93f265237c49f67e3bdf7c190ed5d662f5769"
 PRE_T1_OTHER_COUNT = 51
 PRE_T1_OTHER_DIGEST = "4eda8ca0b3ea5531602dbe26f79b79c64082456b224e45b8648cacf7f1b55294"
+# 随 34af6eb 更新：正式评审报告把这 18 个阻断码登记到 OTHER_CODES。
+M8_REPORT_CODES = frozenset({
+    "E_REVIEW_BLAST_UNREPORTED",
+    "E_REVIEW_CODE_UNKNOWN",
+    "E_REVIEW_DUP_FID",
+    "E_REVIEW_FILE_MISSING",
+    "E_REVIEW_FINDING_OUTSIDE_PASS",
+    "E_REVIEW_FORBIDDEN_HIT",
+    "E_REVIEW_JSONL_FORBIDDEN",
+    "E_REVIEW_LINE_NOT_JSON",
+    "E_REVIEW_LOCUS_INVALID",
+    "E_REVIEW_NO_END",
+    "E_REVIEW_NO_START",
+    "E_REVIEW_PACKAGE_MISMATCH",
+    "E_REVIEW_PASS_FIELD_MISSING",
+    "E_REVIEW_PASS_ORDER",
+    "E_REVIEW_PASS_UNCLOSED",
+    "E_REVIEW_SEQ_GAP",
+    "E_REVIEW_SEVERITY_INVALID",
+    "E_REVIEW_VERDICT_MISMATCH",
+})
+# 随 054c3b9 / 99298ed 更新：amend 丢受理与预检的四个阻断码也进入总闭集。
+M8_OTHER_ADDITIONS = frozenset({
+    "E_AMEND_DROPS_ACCEPTED",
+    "E_PREFLIGHT_HEADER_MISSING",
+    "E_PREFLIGHT_TEST_MISSING",
+    "E_PREFLIGHT_WRITE_UNAUTHORIZED",
+})
 
 
 def _codes(rows: list[dict[str, str]]) -> set[str]:
@@ -832,11 +860,12 @@ class LegacyAndPlanned(unittest.TestCase):
             self.assertEqual(status3, 2, raw3)
             self.assertTrue({"E_ARCH_MODULE_GHOST", "E_ARCH_MODULE_UNMAPPED"} <= _codes(json.loads(raw3)["findings"]))
 
-        # 4) P2-3：固定迁移前集合排序摘要；断言仅新增合同 3 个码，删任何一个旧码必红（W-11 / W-31）
+        # 4) P2-3：固定迁移前集合排序摘要；仅扣除逐条登记的增量，删任何旧码必红（W-11 / W-31）。
         self.assertIs(drawing_codes.OTHER_CODES, codes.OTHER_CODES)
-        added_codes = T1_NEW_CODES | T0_M7B_CODES
+        added_codes = T1_NEW_CODES | T0_M7B_CODES | M8_REPORT_CODES | M8_OTHER_ADDITIONS
         self.assertTrue(added_codes <= code_registry.KNOWN_REJECT_CODES)
-        other_sorted = sorted(codes.OTHER_CODES)
+        self.assertTrue(M8_REPORT_CODES <= codes.OTHER_CODES.keys())
+        other_sorted = sorted(codes.OTHER_CODES.keys() - M8_REPORT_CODES)
         self.assertEqual(len(other_sorted), PRE_T1_OTHER_COUNT)
         self.assertEqual(
             hashlib.sha256(json.dumps(other_sorted).encode("utf-8")).hexdigest(),

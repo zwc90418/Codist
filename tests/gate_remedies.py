@@ -585,6 +585,13 @@ STATE_GATES: dict[str, dict[str, Any]] = {
 
 #: 账本、派生缓存/快照或宿主环境损坏：解除命令为 ledger recover / arch rebuild / drawing registry rebuild / doctor。
 CORRUPT_ENV: dict[str, dict[str, Any]] = {
+    # 随 34af6eb 更新：旁路 JSONL 污染整个评审目录，同一候选报告无需修改。
+    "E_REVIEW_JSONL_FORBIDDEN": _corrupt(
+        [],
+        state_changes=["archive_review_jsonl_outside_reviews"],
+        verify=[["{python}", "-m", "codist.review", "check", "{report}", "--blast", "--root", "{root}"]],
+        note="把 reviews/ 下所有 review.jsonl 原样移出该目录，再验证原候选；不得改写正式 JSON 报告",
+    ),
     "E_LEDGER": _corrupt(
         [["{python}", "-m", "codist.ledger", "recover", "--root", "{root}"]],
         verify=[["{python}", "-m", "codist.ledger", "verify", "--full", "--root", "{root}"]],

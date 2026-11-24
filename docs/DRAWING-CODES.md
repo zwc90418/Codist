@@ -585,5 +585,28 @@ hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四
 - `E_ALIGNMENT_REQUIRED`：影响面记录缺失/校验不过/`status != "complete"` 冻结常规 `build`/`fix`，或目标与待对齐集合相交（锥内图新版本未走 `drawing amend --reason align`、记录后新图跨图 `ref`/`depends_on` 指向待对齐集合、既有图新版本改动锥覆盖条款、`align` 目标 AC 收口实跑未通过）；请先落合规 `impact@2`、走 `drawing amend --reason align` 并完成对齐任务后重试。
 - `E_ALIGN_RETIRE_REQUIRED`：`kind:"align"` 任务的 `declarations.retires[]` 缺失/为空/超出四谓词（`absent_symbol`、`absent_literal(len>=3)`、`absent_file`、`additive_only`），或伪造 `additive_only`（修改/删除了既有条款），或收口时 `retires[]` 谓词在工作树上尚未成立；补齐真实谓词并删清旧符号/字面量/文件后复核。
 
+## 9.8 评审报告（M8b T04）
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_REVIEW_BLAST_UNREPORTED` | 评审报告 | 在三透镜作答的 break 栏为每条未声明路径补一条 finding 并重出绑定报告 | T04 |
+| `E_REVIEW_CODE_UNKNOWN` | 评审报告 | 按实际问题选用 CODE_REVIEW_FINDING_CODES 中的码，非代码报告维持原分类 | T04 |
+| `E_REVIEW_DUP_FID` | 评审报告 | 给重复 finding 改用唯一 ID，并同步所有引用 | T04 |
+| `E_REVIEW_FILE_MISSING` | 评审报告 | 传入已有的 codist/review@2 JSON 报告路径；不要传 review.md | T04 |
+| `E_REVIEW_FINDING_OUTSIDE_PASS` | 评审报告 | 将 finding 归回产生它的 pass，再导出报告 | T04 |
+| `E_REVIEW_FORBIDDEN_HIT` | 评审报告 | 撤回命中禁止写集的改动并重新生成受审束，再跑评审 | T04 |
+| `E_REVIEW_JSONL_FORBIDDEN` | 评审报告 | 归档并移出 reviews/ 下的 review.jsonl；仅保留 @2 JSON 报告作为放行依据 | T04 |
+| `E_REVIEW_LINE_NOT_JSON` | 评审报告 | 将报告保存为 UTF-8 JSON 对象，修正解析位置的引号、逗号或括号 | T04 |
+| `E_REVIEW_LOCUS_INVALID` | 评审报告 | 将 finding 的 path 和行号指向受审制品中的实际位置 | T04 |
+| `E_REVIEW_NO_END` | 评审报告 | 等评审完整结束再提交；没有结束收据就重跑 | T04 |
+| `E_REVIEW_NO_START` | 评审报告 | 重跑评审，保留通道的开始收据 | T04 |
+| `E_REVIEW_PACKAGE_MISMATCH` | 评审报告 | 按当前受审制品和派工收据重新生成绑定报告，不复用旧报告 | T04 |
+| `E_REVIEW_PASS_FIELD_MISSING` | 评审报告 | 按评审题面补齐该 pass 的必填字段和证据 | T04 |
+| `E_REVIEW_PASS_ORDER` | 评审报告 | 按题面给定的 pass 顺序重跑评审 | T04 |
+| `E_REVIEW_PASS_UNCLOSED` | 评审报告 | 完成该 pass 并补齐其结束收据，再提交报告 | T04 |
+| `E_REVIEW_SEQ_GAP` | 评审报告 | 从原始收据恢复缺失的序号；无法恢复就重跑评审 | T04 |
+| `E_REVIEW_SEVERITY_INVALID` | 评审报告 | 按真实影响将 finding 的 severity 填为 P0、P1、P2 或 P3 | T04 |
+| `E_REVIEW_VERDICT_MISMATCH` | 评审报告 | 用现有放行规则重算结论；未解决的阻断项不得判通过 | T04 |
+
 
 

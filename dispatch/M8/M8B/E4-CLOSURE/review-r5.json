@@ -1,0 +1,30 @@
+{
+  "verdict": "pass",
+  "findings": [],
+  "retained_blockers": [
+    {
+      "path": "tests/test_gate_liveness.py",
+      "line": 1982,
+      "why": "R4 的 P2 已修复：原零字节 touch()、原 CLI 参数和拒绝断言均保留；新增非空用例用同一组参数先断言退出 2 且错误码为 E_REVIEW_JSONL_FORBIDDEN，再将旁路文件原样移出 reviews/，断言退出 0，并逐字节核对归档内容和候选报告。EDIT_CANDIDATE 清单与全集相等断言均未改。原日志的 34 个未分类码中，本次只解决这 1 个，仍有 33 个。",
+      "fix": "由督导另派，按实际触发条件和恢复权限为剩余码补分类及恢复证据；不得放宽全集断言或批量归入可编辑候选。"
+    },
+    {
+      "path": "tests/test_artifact_review.py",
+      "line": 239,
+      "why": "PRD rev37 缺少明确针对该版本的操作员确认，历史逐版确认与当前机器块签名检查仍受阻；agent 签名不能替代操作员确认。",
+      "fix": "由督导取得操作员对 rev37 的明确确认，按正式流程登记，不回写历史账本。"
+    },
+    {
+      "path": "tests/test_arch_registry_complete.py",
+      "line": 27,
+      "why": "原日志中账本有 29 个已注册 ARCH 版本，注册表投影只有 26 个，缺 rev29、rev30、rev31。本轮未改投影或完整性断言。",
+      "fix": "由具备投影写权限的任务正式重建注册表，逐项比对版本，而不只核对总数。"
+    },
+    {
+      "path": "tests/test_code_capability_trace.py",
+      "line": 75,
+      "why": "原日志中当前能力枚举为 459 项、冻结基线为 428 项；另有 24 个真实能力未获认领。31 项清单差额与 24 项认领缺口不是同一指标。",
+      "fix": "由督导另派逐项核对 REQ、AC 或已注册图纸中的基础设施登记，再按授权流程更新基线；保留真实未认领能力和注入探针的拒绝断言。"
+    }
+  ]
+}

@@ -285,8 +285,9 @@ class EightEntrypointsE2ETest(unittest.TestCase):
         self.assertEqual(first_line(ep02.stdout), "pass", self.detail("EP-02"))
         self.assertNotIn("E_PRD_HASH_MISMATCH", ep02.stdout, self.detail("EP-02"))
         lines = ep02.stdout.splitlines()
-        self.assertEqual(len(lines), 6, self.detail("EP-02"))
-        self.assertEqual(lines[1], "historical: 4 张已收口图不追溯（REQ-37 / A5 D4）")
+        # 随 prd.registered#325 更新：rev37 的变动另触及已收口的 DRW-0011 和 DRW-0021。
+        self.assertEqual(len(lines), 8, self.detail("EP-02"))
+        self.assertEqual(lines[1], "historical: 6 张已收口图不追溯（REQ-37 / A5 D4）")
         latest = latest_prd_rev(Ledger(self.copy).verified_events(), "PRD-0001")
         self.assertIsNotNone(latest)
         self.assertRegex(
@@ -295,7 +296,8 @@ class EightEntrypointsE2ETest(unittest.TestCase):
             r" milestone=M2 closure=milestone\.closed changed=\S+$",
         )
         self.assertEqual([line.split()[0] for line in lines[3:]],
-                         ["DRW-0013", "DRW-0016", "DRW-0018"], self.detail("EP-02"))
+                         ["DRW-0011", "DRW-0013", "DRW-0016", "DRW-0018", "DRW-0021"],
+                         self.detail("EP-02"))
         self.assertEqual(first_line(self.results["EP-03"].stdout), "")
         self.assertIn("OK", self.results["EP-03"].stderr)
         self.assertRegex(first_line(self.results["EP-04"].stdout),

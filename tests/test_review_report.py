@@ -76,6 +76,16 @@ class ReviewReport(unittest.TestCase):
         prohibited.parent.mkdir()
         prohibited.touch()
         self.assert_rejected(check(root, "reviews/RV-0007", "--blast"), "E_REVIEW_JSONL_FORBIDDEN")
+        legacy_content = b'{"legacy":true}\n'
+        prohibited.write_bytes(legacy_content)
+        original = (root / REPORT).read_bytes()
+        args = (REPORT.as_posix(), "--blast", "--root", str(root))
+        self.assert_rejected(check(root, *args), "E_REVIEW_JSONL_FORBIDDEN")
+        archived = prohibited.rename(root / "historical-review.jsonl")
+        restored = check(root, *args)
+        self.assertEqual(restored.returncode, 0, (restored.stdout, restored.stderr))
+        self.assertEqual(archived.read_bytes(), legacy_content)
+        self.assertEqual((root / REPORT).read_bytes(), original)
 
     def test_derived_view_regenerates_identically(self):
         root, _, _ = self.fixture()

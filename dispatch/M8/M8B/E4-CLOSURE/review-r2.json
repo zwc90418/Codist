@@ -1,0 +1,59 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "tests/fixtures/emitted-codes.json",
+      "line": 261,
+      "why": "首轮对 E_REVIEW_JSONL_FORBIDDEN 的修正成立：新夹具保留报告字节，用同一条 CLI 先断言指定拒绝码，再移出旁路文件并断言退出 0。但 E_REVIEW_LINE_NOT_JSON 仍有同类反例：`review check --type code` 会扫描整个 reviews/；另一份 `reviews/RV-other.json` 只要不是合法 JSON，就会在 `src/codist/review_report.py:337` 产出该码。修改当前报告不能让这次扫描通过。",
+      "fix": "用临时根固定一份合法报告，对同一条 `check --type code` 命令验证旁路坏文件造成的拒绝与恢复。分类须覆盖目录污染；若三分表不能表达同一码的候选错误和环境错误，就保留红项并 propose，不要改用单文件检查绕开反例。"
+    },
+    {
+      "severity": "P1",
+      "path": "tests/fixtures/emitted-codes.json",
+      "line": 252,
+      "why": "E_REVIEW_CODE_UNKNOWN 不只校验本次提交的报告。`src/codist/review_report.py:213` 会重新读取派工目录里持久化的候选，校验失败时原样返回该码。正式报告不变、仅持久化副本里的 finding.code 损坏，就足以拒绝；编辑正式报告也不能修好副本。相邻的 E_REVIEW_BLAST_UNREPORTED 还会在第 227 行回溯前轮后，对前轮报告和快照重新检查。",
+      "fix": "分别覆盖当前报告错误与已绑定收据链错误：保持当前报告字节不变，验证损坏发生在哪个对象、应由谁恢复。不能用当前候选解除的分支应登记恢复路径或保留红项；不要让 worker 改写历史收据。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/fixtures/emitted-codes.json",
+      "line": 260,
+      "why": "E_REVIEW_FORBIDDEN_HIT 的修复说明确实指向撤回受审候选中的越权改动，而不是修改报告措辞；但当前生产代码中能定位到的是 `src/codist/codes.py:138` 的码表声明。现有测试检查码名和 fix 文案，没有证明命中禁止写集时实际返回这个阻断码。`BREAK_FORBIDDEN_HIT` 是另一种 finding，不能充当该码的触发证据。",
+      "fix": "区分“契约规定如何修”与“现有入口已能拒绝并恢复”。如找不到实际产码分支，保留该项待派，由督导另派生产实现或契约核对；不要把码表成员关系当作运行证据。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/fixtures/emitted-codes.json",
+      "line": 385,
+      "why": "W_AFFECTED_TEST_OUTSIDE_WRITES 是可保留的非阻断告警，不保证改提示词就能合法消除。`tests/test_next_preflight.py:66` 已给出反例：保留真实命令入口时，授权写集外的 `tests/test_outside.py` 会触发告警；把它加进 write 又会越权。删去真实命令只是让扫描失去输入。",
+      "fix": "区分“允许带告警通过”和“仅改候选可以消除”。对该夹具同时保留原告警和越权阻断断言；确需修改外部测试时由督导扩权，不通过隐去命令消警。"
+    }
+  ],
+  "retained_blockers": [
+    {
+      "path": "tests/test_artifact_review.py",
+      "line": 239,
+      "why": "首轮 operator 断言放宽已撤回。逐版账本断言和第 260 行的当前机器块断言都未给 rev37 增设例外；缺少绑定该版的独立 operator 确认，两项应继续保红。",
+      "fix": "由督导取得明确绑定 rev37 的操作员证据，按正式流程处理；不改历史账本，不把 agent 签名解释为 operator 确认。"
+    },
+    {
+      "path": "tests/test_arch_registry_complete.py",
+      "line": 27,
+      "why": "原日志记录真实 ARCH 投影只有 26 项，按已注册事件重建应有 29 项，缺 rev29–31。本轮未改完整性断言或投影。",
+      "fix": "另派有投影写权限的任务执行正式 `arch rebuild`，再逐项核对列表，而非只核对数量。"
+    },
+    {
+      "path": "tests/test_code_capability_trace.py",
+      "line": 75,
+      "why": "原日志中实际能力清单为 459 项、冻结基线为 428 项；第 147 行的独立断言另外检出 24 项真实未认领能力。基线差额和未认领数不是同一指标。",
+      "fix": "另派逐项认领和基线核对，保留“真实未认领为零”和“只报告注入探针”的断言。"
+    },
+    {
+      "path": "tests/test_gate_liveness.py",
+      "line": 1982,
+      "why": "原日志中的 BLOCK_WORKER_CONTEXT、BLOCK_WORKER_DENYLIST、E_CONFIG_WRITE_CONFLICT、E_LEDGER_VIEW 仍不在三类清单内。即使修正本轮新增分类，全集相等断言也不能据此报绿。",
+      "fix": "另派核对四码的实际触发条件、解除权限和恢复入口，取得证据后再分类；不要为凑齐全集将其补入 EDIT_CANDIDATE。"
+    }
+  ]
+}

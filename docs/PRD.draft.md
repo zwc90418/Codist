@@ -436,6 +436,16 @@ Q-01 不阻塞：无论是否允许在 dispatch 中间切段，切段逻辑本�
 | 一致性 | `E_REGISTRY_MISMATCH` | registry、账本事件、注册产物三者不一致，或产物缺失 |
 | 一致性 | `E_SRC_COVERAGE_OPEN` | 需求讨论的覆盖账本没走通（仍有 pending / target 不存在 / REQ 无来路）；明细见 `codist.sources check --prd` |
 
+#### 派工预检码（`codist.next preflight`）
+
+以下三个阻断码属于派工预检，不计入上面的 PRD 校验小计。
+
+| 码 | 触发与修复 |
+|---|---|
+| `E_PREFLIGHT_HEADER_MISSING` | 派工提示词缺预检机器头；按报错模板在前 10 行补齐机器头再重跑预检。 |
+| `E_PREFLIGHT_TEST_MISSING` | 提示词引用的 `tests.test_*` 模块未找到；拼写有误则更正，图纸指定文件缺失则恢复原文件，再运行该测试。 |
+| `E_PREFLIGHT_WRITE_UNAUTHORIZED` | 声明的写集超出可核验的已注册图纸或修补单授权；移除多余路径，必要路径无法核验则请督导修复授权依据后重跑。 |
+
 ### 5.3 校验顺序
 
 1. 结构（解析、schema、字段、类型）—— 有错即**短路**，避免噪音；

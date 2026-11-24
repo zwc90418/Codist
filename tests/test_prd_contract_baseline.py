@@ -307,8 +307,9 @@ class RealPrdBaselineTest(unittest.TestCase):
             (item["ac_id"], item["rule"]) for item in baseline["items"]
         }
         self.assertEqual(self._expected_keys(block, findings), registered)
-        self.assertEqual(len(registered), 57)
-        self.assertEqual(len(findings), 117)
+        # 随 ff16fae 更新：PRD rev37 重冻删除 4 个已清偿的基线键和 8 条政策发现。
+        self.assertEqual(len(registered), 53)
+        self.assertEqual(len(findings), 109)
 
     def test_real_prd_has_no_contract_block_under_the_pinned_baseline(self) -> None:
         block, findings = self._policy_findings()

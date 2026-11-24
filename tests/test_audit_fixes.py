@@ -45,6 +45,7 @@ from tests.support import sample_block, sample_markdown
 from tests.test_arch_register import PRD_BLOCK as ARCH_PRD_BLOCK
 from tests.test_arch_register import SAMPLE as ARCH_SAMPLE
 from tests.test_arch_register import arch_events, write_arch, write_prd_registry
+from tests.test_arch_rubric import GUARDS
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES_TIMEOUT = 120
@@ -353,6 +354,7 @@ class ReviewRecord(unittest.TestCase):
             是 ARCH 机器块声明的 PRD rev17；``materials`` / ``coverage`` 也齐全。
             """
             digest = hashlib.sha256(raw).hexdigest()
+            proof = {"design_point": relative, "observation": "夹具只检查本地 ARCH 注册，无外部服务。"}
             return {
                 "schema": "codist/review@2",
                 "type": "arch",
@@ -381,6 +383,14 @@ class ReviewRecord(unittest.TestCase):
                     "anchors": [], "req_refs": list(req_refs),
                     "ac_refs": [], "tasks": [],
                 },
+                # 随 ec9a6b7 更新：新 ARCH 评审报告必须对三栏和五项护城河给出证据。
+                "rubric": {"lenses": {
+                    "biz": {"evidence": f"{relative} 声明由暂存根提供的 PRD pin。"},
+                    "break": {"evidence": f"{relative} 通过原始字节摘要防止候选替换。"},
+                    "arch": {"guards": {
+                        guard: {**answers, "evidence": [proof]} for guard, answers in GUARDS.items()
+                    }},
+                }},
                 "findings": list(issues),
                 "exits": [],
                 "conclusion": "pass-with-notes",
@@ -409,7 +419,10 @@ class ReviewRecord(unittest.TestCase):
         self.assertEqual(events[0]["payload"]["arch_id"], "ARCH-0001")
 
         # 合法 = 没有未关闭的 P0/P1：同样的 @2 报告带一条 open p1 时必须拒。
-        blocking = dict(p2, id="F-02", fid="9f8e7d6c", severity="P1")
+        blocking = dict(
+            p2, id="F-02", fid="9f8e7d6c", severity="P1",
+            evidence=[{"design_point": "ARCH 注册", "observation": "关键操作没有恢复路径。"}],
+        )
         result_block, events_block = self._gate(
             None,
             make_record=lambda root, path: v2(

@@ -330,6 +330,9 @@
       "ARCH-0001.rev23.review.json",
       "ARCH-0001.rev24.review.json",
       "ARCH-0001.rev25.review.json",
+      "ARCH-0001.rev29.review.json",
+      "ARCH-0001.rev30.review.json",
+      "ARCH-0001.rev31.review.json",
       "DRW-0001.rev28.review.json",
       "DRW-0001.rev29.review.json",
       "DRW-0001.rev30.review.json",
@@ -373,7 +376,8 @@
       "PRD-0001.rev31.review.json",
       "PRD-0001.rev32.review.json",
       "PRD-0001.rev33.review.json",
-      "PRD-0001.rev34.review.json"
+      "PRD-0001.rev34.review.json",
+      "PRD-0001.rev37.review.json"
     ],
     "non_v2_records": [
       "PRD-0001.rev17.review.json",
@@ -385,10 +389,13 @@
       "PRD-0001.rev31.review.json"
     ],
     "pin_check_ok": [
-      "DRW-0022.rev2.review.json",
+      "ARCH-0001.rev29.review.json",
+      "ARCH-0001.rev30.review.json",
+      "ARCH-0001.rev31.review.json",
       "PRD-0001.rev32.review.json",
       "PRD-0001.rev33.review.json",
-      "PRD-0001.rev34.review.json"
+      "PRD-0001.rev34.review.json",
+      "PRD-0001.rev37.review.json"
     ],
     "pin_check_rejected": [
       "ARCH-0001.rev18.review.json",
@@ -431,6 +438,7 @@
       "DRW-0020.rev2.review.json",
       "DRW-0021.rev1.review.json",
       "DRW-0021.rev2.review.json",
+      "DRW-0022.rev2.review.json",
       "MILESTONES.rev23.review.json"
     ],
     "scope_unavailable": [
@@ -443,7 +451,7 @@
       "PRD-0001.rev30.review.json",
       "PRD-0001.rev31.review.json"
     ],
-    "total": 52
+    "total": 56
   },
   "prd_adjacent_pairs": [
     {

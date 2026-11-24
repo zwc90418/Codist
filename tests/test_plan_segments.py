@@ -57,6 +57,15 @@ DISPLAY_REFERENCES = {
     "tests/test_ledger_view.py": {
         'for name in ("HEAD.json", "archive", "current.jsonl"):',
     },
+    # 随 99298ed 更新：预检负例只声明受保护路径，不读写段。
+    "tests/test_next_preflight.py": {
+        'for pattern in ("ledger/current.jsonl", "ledger/**"):',
+        'path = "ledger/current.jsonl"',
+    },
+    # 随 c8e5558 更新：评审夹具只检查临时根没有生成账本段。
+    "tests/test_review_lenses.py": {
+        'self.assertFalse((root / "ledger" / "current.jsonl").exists())',
+    },
 }
 
 

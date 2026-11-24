@@ -1093,10 +1093,12 @@ class RealRepositoryRetroGateTest(unittest.TestCase):
         from tests.support import ROOT
 
         self.assertEqual(review_debt.check(ROOT), [])
-        # 历史 12 条补审记录与 M7B 的 DRW-0022（由 rev2 独立评审核销 B-07）全部有归宿，未清清零。
+        bindings = review_debt.binding_report(ROOT)
+        self.assertEqual(sorted(bindings.values()), ["superseded"] * 12 + ["verified"])
+        # 随 drawing.validated#336/#381 更新：历史未清仍为零，只有后来登记的两条 M8 占位债。
         self.assertEqual(
             [row["artifact"]["id"] for row in review_debt.outstanding(ROOT)],
-            [],
+            ["DRW-0023", "DRW-0024"],
         )
 
 

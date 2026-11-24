@@ -1,0 +1,45 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "tests/fixtures/emitted-codes.json",
+      "line": 231,
+      "why": "E_PREFLIGHT_WRITE_UNAUTHORIZED 不只表示提示词多写了路径。src/codist/next.py:548 核验图纸写集失败时，只要提示词声明了非空写集，就把权威写集置空，并在第 555 行报同一码。因此，即使提示词逐字声明了已获准的必写路径，已注册图纸无法核验也会报错。删掉必写路径不是恢复；现有夹具只证明了删除多余路径有效。",
+      "fix": "从 EDIT_CANDIDATE 撤回该码，保留严格红并 propose。另派区分“已核验且越权”和“授权来源无法核验”；后者用原提示词不变、恢复可核验图纸后通过的夹具验收。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/fixtures/emitted-codes.json",
+      "line": 230,
+      "why": "E_PREFLIGHT_TEST_MISSING 同样不能一概靠改提示词解除。src/codist/next.py:543 只检查模块文件是否存在，不区分模块名写错与规定的测试文件缺失。例如 drawings/DRW-0023.md:317 明定调用 tests.test_worker_entry；若工作副本缺少该文件，完全正确的命令也会触发此码。换一个存在的模块虽然能消码，却没有验证原图纸要求。",
+      "fix": "撤回该码的无条件 EDIT_CANDIDATE 分类。另派用同一条已注册命令固定提示词，验证缺文件时拒绝、恢复原文件后通过；与仅修正拼错模块名的场景分别登记。"
+    }
+  ],
+  "retained_blockers": [
+    {
+      "path": "tests/test_gate_liveness.py",
+      "line": 1982,
+      "why": "R2 四项错误分类已撤回；JSONL 夹具也保留了同一命令、报告字节不变、移出旁路文件后退出 0 的恢复证据。严格全集等式未放宽：其余评审码、架构审查码、W_AFFECTED_TEST_OUTSIDE_WRITES，以及 BLOCK_WORKER_CONTEXT、BLOCK_WORKER_DENYLIST、E_CONFIG_WRITE_CONFLICT、E_LEDGER_VIEW 仍有分类缺口。",
+      "fix": "由督导按实际触发对象和恢复权限另派。区分当前报告与持久化收据；为 E_REVIEW_FORBIDDEN_HIT 核实实际产码入口；对写集外测试保留告警，不删真实命令消警。"
+    },
+    {
+      "path": "tests/test_artifact_review.py",
+      "line": 239,
+      "why": "rev37 的逐版 operator 确认断言与第 260 行的当前机器块断言均未改动。现有 agent 签名不能证明 operator 确认了该版。",
+      "fix": "由督导取得明确绑定 rev37 的操作员证据，按正式流程处理，不回写历史账本。"
+    },
+    {
+      "path": "tests/test_arch_registry_complete.py",
+      "line": 27,
+      "why": "原日志中已注册 ARCH 版本为 29 项，实际投影只有 26 项，缺 rev29–31；本轮未改完整性断言。",
+      "fix": "另派具备投影写权限的任务正式重建，再逐项核对注册版本，而非只核对数量。"
+    },
+    {
+      "path": "tests/test_code_capability_trace.py",
+      "line": 75,
+      "why": "原日志中实际能力清单为 459 项、冻结基线为 428 项；另有 24 项真实能力未认领。清单差额与未认领数不是同一指标。",
+      "fix": "另派逐项核对能力、REQ/AC 与已注册图纸的认领关系，再按授权流程处理基线；保留“真实未认领为零”和“只报注入探针”的断言。"
+    }
+  ]
+}

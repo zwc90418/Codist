@@ -9,8 +9,10 @@ from pathlib import Path
 from codist import milestones
 from codist import next as next_cli
 from codist import next_model
+from codist.ledger_store import Ledger
 
 ROOT = Path(__file__).resolve().parents[1]
+M7B_CLOSED = ROOT / "tests" / "fixtures" / "next-m7b-closed"
 
 
 def _facts(**overrides):
@@ -243,7 +245,11 @@ class StageBoundaryTest(unittest.TestCase):
 
     def test_real_root_enters_m8_drawing_after_m7b_closed(self) -> None:
         """M7B 收口（seq310）后，真实根进入 M8 出图阶段。"""
-        facts = next_cli.collect_facts(ROOT)
+        events = [event for event in Ledger(ROOT).verified_events() if event["seq"] <= 310]
+        self.assertEqual(events[-1]["seq"], 310)
+        self.assertEqual(events[-1]["type"], "milestone.closed")
+        self.assertEqual(events[-1]["payload"]["milestone_id"], "M7B")
+        facts = next_cli.collect_facts(M7B_CLOSED, events=events)
         self.assertEqual(facts["milestone"], "M8")
         self.assertIsNone(facts["drawing"])
         self.assertEqual(next_model.select_stage(facts), "drawing")

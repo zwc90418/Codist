@@ -1,0 +1,33 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "tests/test_artifact_review.py",
+      "line": 213,
+      "why": "rev37 的两个测试现在都把 `agent`、夜间授权字符串和时间戳相等当作当版 operator 确认。三个值都来自被验记录；即使没有操作员对 rev37 的独立确认，两条测试也会通过。AC-91 要求逐版确认，这不是 A 类派生值漂移。",
+      "fix": "保留逐版确认判据。若 rev37 有操作员针对该版的确认或明确豁免，独立核验其授权对象与 rev37 的绑定；不能仅回读签名块或注册事件自证。没有该证据就保留红项并 propose，由督导处理，不改历史账本。"
+    },
+    {
+      "severity": "P1",
+      "path": "tests/fixtures/emitted-codes.json",
+      "line": 261,
+      "why": "`E_REVIEW_JSONL_FORBIDDEN` 被归入“只改当前候选即可解除”的 EDIT_CANDIDATE。但 `src/codist/review_report.py:81` 扫描整个 reviews 目录；`tests/test_review_report.py:75` 已有反例：仅增加旁路文件 `reviews/archive/review.jsonl` 就会拒绝原报告。无论怎样修改候选报告都解除不了。新分类使全集相等断言变绿，却跳过了真实恢复路径。",
+      "fix": "从 EDIT_CANDIDATE 移除此码，在隔离夹具中证明候选字节不变、处理旁路文件后同一检查恢复。逐项复核本轮新增码，尤其是修复说明要求撤回越权改动并重建受审束的 `E_REVIEW_FORBIDDEN_HIT`；若现有分类或正式恢复入口无法表达，保留红项并 propose。"
+    }
+  ],
+  "retained_blockers": [
+    {
+      "path": "tests/test_arch_registry_complete.py",
+      "line": 27,
+      "why": "账本有 29 个已注册 ARCH 版本，`arch/REGISTRY.json` 只有 26 项，止于 rev28，缺 rev29–31。原测试比较真实投影，不是写死了旧数量。",
+      "fix": "督导另派有 ARCH 投影写权限的任务，用正式 rebuild 入口重建，再核对完整列表；E4 不改投影或断言。"
+    },
+    {
+      "path": "tests/test_code_capability_trace.py",
+      "line": 75,
+      "why": "原日志显示能力枚举 459 项、冻结基线 428 项，相差 31 项；同文件第 147 行还检出 24 项真实未认领能力。注入 3 个探针后得到 27 个 finding，独立印证这 24 项不是探针噪声。只改数量或冻结摘要会掩盖认领缺口。",
+      "fix": "督导另派能力认领任务，逐项绑定真实 REQ、AC 或已注册图纸任务，再按批准流程更新基线。保留“真实未认领为零”和“只报注入探针”的精确断言。"
+    }
+  ]
+}

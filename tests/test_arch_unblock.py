@@ -365,7 +365,8 @@ class DrawingClockInjectionTest(unittest.TestCase):
         }
         _rewrite_at7(self.root, self.path, block)
         support.write_impact(
-            self.root, level="minor", prd_rev=1, arch_rev=4,
+            # 随 1bd233c 更新：minor 已钉头会直接放行；用 major 隔离验证授权时钟。
+            self.root, level="major", prd_rev=1, arch_rev=4,
             affected={"components": [], "modules": ["demo.domain"],
                       "milestones": ["M1"], "drawings": []},
         )

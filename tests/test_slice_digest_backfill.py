@@ -192,6 +192,7 @@ class SliceDigestBackfill(unittest.TestCase):
         review_summary = _compute_existing_reviews(ROOT)
         after_hashes = _reviews_snapshot_hashes(ROOT)
         self.assertEqual(before_hashes, after_hashes)
+        # 随 arch.registered#409 / prd.registered#325 更新：新记录入枚举，旧 rev28 pin 不再等价。
         self.assertEqual(review_summary, golden["existing_reviews"])
         self.assertGreater(review_summary["total"], 0)
 
@@ -254,5 +255,21 @@ class SliceDigestBackfill(unittest.TestCase):
             self.assertNotIn("E_ARCH_STALE", [f["code"] for f in clean_findings])
 
 
+def _write_golden() -> None:
+    data = {
+        "schema": "codist/slice-digest-history-golden@1",
+        "prd_range": [1, 34],
+        "arch_range": [3, 25],
+        "prd_adjacent_pairs": _compute_prd_pairs(ROOT),
+        "arch_adjacent_pairs": _compute_arch_pairs(ROOT),
+        "existing_reviews": _compute_existing_reviews(ROOT),
+    }
+    GOLDEN_PATH.write_text(json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+                           encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
-    unittest.main()
+    if sys.argv[1:] == ["--write-golden"]:
+        _write_golden()
+    else:
+        unittest.main()
