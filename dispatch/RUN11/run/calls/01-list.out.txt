@@ -1,0 +1,8 @@
+E_ARCH_STALE /architecture/arch/revision: ARCH-0001 rev1 的消费切片无法与当前 rev1 证明等价，请核对订阅和快照，必要时升 drawing revision 重钉 rev1
+  fix: 该 ARCH 已升版：图纸升 revision，把 architecture.arch.revision/hash 重钉到最新已注册 revision
+W_E2E_COVERS_DECLARED /architecture/entrypoints/3/e2e/covers: 入口 EP-04 的 e2e 是测试命令 {python} -m unittest tests.test_contract_ledger_rotation.ContractTests.test_valid，与 invoke {python} -m codist.ledger rotate --force --root tests/fixtures/m1_ledger 不同签名；按 e2e.covers='codist.ledger' 声明它证明的是 codist.ledger （warning，不 block）——确认这条测试真的覆盖该模块，能同签名时优先同签名
+  fix: e2e 用 target + 逐字节规范 unittest 命令声明了它证明的模块；确认 covers 正是 invoke 指向的模块、且这条测试真的覆盖它；能同签名时优先同签名
+W_E2E_COVERS_DECLARED /architecture/entrypoints/4/e2e/covers: 入口 EP-05 的 e2e 是测试命令 {python} -m unittest tests.test_contract_cache_recovery.ContractTests.test_valid，与 invoke {python} -m codist.ledger recover --root tests/fixtures/m1_ledger 不同签名；按 e2e.covers='codist.ledger' 声明它证明的是 codist.ledger （warning，不 block）——确认这条测试真的覆盖该模块，能同签名时优先同签名
+  fix: e2e 用 target + 逐字节规范 unittest 命令声明了它证明的模块；确认 covers 正是 invoke 指向的模块、且这条测试真的覆盖它；能同签名时优先同签名
+W_ARTIFACT_UNUSED_EXEMPT /tasks/7/deliverables/0/not_consumed: 交付物 D-01 的产物无人消费已豁免：owner=T08，reason=M1 终态集成测试交付物，供 M1 里程碑收口复跑与后续 M2 图纸继承消费
+  fix: 豁免已记录：确认 owner 与 reason 仍然成立；产物有消费者后删掉 not_consumed

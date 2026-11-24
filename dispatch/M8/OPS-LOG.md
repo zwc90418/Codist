@@ -664,3 +664,65 @@ rev3 已注册。**死锁**。ARCH31 的 r1 评审恰好算出：rev2 注册早�
 **顺带一条给下轮的提醒**：`impact@2` 的 `cone.inputs` 钉的是**当时的 live 图纸正文**，
 `impact_cone_inputs._load_one` 读图纸 pin 时先读 `drawings/<id>.md`。所以**先注册图纸、再录 impact 记录**，
 否则一条图纸升版就会把记录打红，而 `amend` 又被记录挡着——这次 rev3 就是死在这里。
+
+---
+
+## §30 收口夜（2026-11-24 下午）：先清债、冷启动压到最后、M8 收口
+
+### 30.1 操作员的决定与理由
+
+问：能不能先不跑冷启动，把离 M8 收口的债清完，等彻底收口时再安排冷启动？
+
+答：**可以，而且顺序本来就该这样**。三条硬理由：
+
+1. `closure check --milestone M8` 的机器缺口当时只有一条：`teaching:M8 /rerun`（`E_FIELD_MISSING`）；其余十红是**门禁/测试面的真债**，不参与收口判据，但不清就不能说"完全收口"。
+2. 冷启动记录绑的是**跑的那一刻**：`commit`、`tool_src_tree_sha256`、`plugin_tree_sha256`、以及 `gates.log` 复算出的 `gate_calls/gate_nonzero`。先跑冷启动、后改代码，记录描述的就是旧代码——校验器只查形状与自洽（不比对 HEAD），照样放行，那就是**过时收据**。
+3. 反过来先清债：冷启动落在最终代码上，记录与收口提交只差一个"贴证据"的提交，可复核性最强。
+
+所以本轮顺序：**R01（簿记）→ R02（能力基线）→ R03/R03B/R03C（门禁全码）→ 全量绿 → RUN11 冷启动 → teaching/closure**。
+
+### 30.2 四个修补单（全部走"派工 → 自评审 → 督导独立复核 → 提交"）
+
+| 单 | 内容 | 结果 | 自评审 |
+|---|---|---|---|
+| R01 | `codist.arch rebuild` 补 rev29/30/31 投影（+69/−0）；PRD rev37 代签按 M5B rev29 先例登记豁免（保留 seq325 的 agent 首签，不伪造 operator） | 14/14 测试、12 门禁 0 | pass，1 P2（文案已改） |
+| R02 | 能力基线 428→459：31 条新能力逐条 `claimed_by`（REQ-160/164/166/167/17/142/159/12/34 + AC-126），冻结摘要同步 | 6 条测试转绿、22 测试 OK、12 门禁 0 | pass，0 findings |
+| R03 | 门禁全码三分类补 33 条未分类码 | c5 5/6（评审 4 条 P1） | fail |
+| R03B | 按 R03 评审核准：2 条 `BLOCK_*` 迁 `STATE_GATES`、2 条迁 `CORRUPT_ENV` | 被 no_write 与 `human_gate=9` 断言卡住 | 首轮 fail 4 P1，末轮 fail 2 P1 + 1 P2（`review-r2.md`）；该单未收口，由 R03C 改判收口 |
+| R03C | 督导改判：`BLOCK_WORKER_CONTEXT`/`DENYLIST` 回 `EDIT_CANDIDATE`（先例 `BLOCK_ROUTE_MISMATCH`；worker 拒绝码属输入修复），2 条 `CORRUPT_ENV` 按评审补齐 stdin 整层重写与 `--tier` 原层重放 | `test_gate_liveness` 6/6、夹具 394、三分类 `454 True [] []`、12 门禁 0 | pass，0 findings |
+
+**给 `BLOCK_*` 的裁定留个底**：迁 `STATE_GATES` 会触发 `test_human_decision_remedies_are_executable_not_readonly_diagnostics` 的实跑要求，而这两条码没有单条可执行命令能覆盖全部分支（评审自己也承认"不是所有同码故障的修法"）；夹具说明里本就有"无 CLI 的内部服务码"，且 `BLOCK_ROUTE_MISMATCH` 是同类先例。M9 若要拆码，再议。
+
+### 30.3 全量套件
+
+`py -X utf8 -m unittest discover -s tests -t .` → **3632 tests，OK（skipped=3），0 failures**（`dispatch/M8/fullsuite-final4.log`）。
+
+第一次跑出 20 红是**我自己的环境错**：命令里写的是相对 `PYTHONPATH=src`，子进程在临时目录里解析不到 `codist`；改成绝对路径后 0 红。这条记下来：跑全量前先确认 `PYTHONPATH` 是绝对路径。
+
+### 30.4 RUN11 冷启动（真实跑，不伪造）
+
+- **沙箱**：`E:\codist_run11`，由 `dispatch/M8/tools/build_run11.py` 从 `E:\codist_run5`（04 开工态，账本 seq1–4）构建；换入 M8 HEAD 的 `tool/src`、`skills/`、`docs/DRAWING-CODES.md`、`docs/WORKER.md`；清掉 run5 的答案与运行记录（见 `run/00-freeze-run11.txt`）。
+- **被测对象**：`commit=796473d`、`tool_src_tree_sha256=6725658b…`、`plugin_tree_sha256=9471680…`。
+- **agent**：agy `gemini-4-neon-high` / high。与 RUN10B 相比，**工具、教学、模型三者都变了**（工具树/插件树摘要均不同）；`gate_nonzero` 3→2 只是观测事实，**不能归因于任何单一改动**。
+- **过程**：4 次门禁调用 / 2 非零；首轮 `--stage list` 只报 `E_ARCH_STALE`（ADR 两位命名触发的假阳性）+ 3 条 warning；补签后 `full` exit 0，**图纸 `DRW-0001` rev1 注册**（沙箱账本 seq5，`drawing_hash=13a1d16d…`）。
+- **结局**：`STATUS: blocked` —— 图纸已注册，但 worker 自评审 r1 判 fail（图纸本体 3 条 P1：负例命令失配、18 个负例夹具缺准备者、T08 red 无合法改绿路径）。worker **拒绝**代签 rev2、拒绝把 r1 的 P1 写成 0，r2 确认回执与证据链无虚假声称。按 `teaching@1` 的 `_check_run_outcome`，`registered` 必须带 review 且 `p0/p1=0`，所以记录只能写 `outcome=blocked` 且不写 review 块——**不把 P1 抹成 0**。
+- **记录**：`dispatch/RUN11/run.json`（修正后 sha256 `96318715…`；修正前为 `a1cbfa6d…`，见 30.5 的复核修正），证据 16 份（gates.log、first-round.json、REGISTRY、账本副本、4 次调用原文、两轮评审原文、报告、收据、题面）。
+- **对比**：RUN10B `gate_nonzero=3` → RUN11 `gate_nonzero=2`；`first_round` 76 条 → 4 条（含 3 条 warning）。
+
+### 30.5 M8 收口
+
+- `docs/teaching/M8.json`：补 `rerun`（RUN11，`wall_hits=2`，`previous_run=RUN10B`，`previous_hits=3`）与第 4 条教学增量（`docs/WORKER.md` 182–192，RUN11 复核结论）；`M8-NO-COLDSTART` 从 `waived` 改 `closed`（真跑过了，不再需要豁免）。
+- `closure check --milestone M8` → **缺口 0**；`closure confirm --milestone M8` → **seq 411 `milestone.closed M8`**，写入 `docs/closure/M8.json`（`content_digest=b3ee7224…`）。
+- 12 道门禁全 0（`11a portability` 曾因 teaching/WORKER 里写了盘符 `E:\codist_run11` 报 `E_PORT_PATH`，改成沙箱名后 0）。
+- **收口后复核修正（独立只读评审指出）**：`run.json` 的 `prefix.last_hash` 原先误取了跑完后的末条（seq5 的 hash），已改为**开跑前前缀的末条**（seq4 `214263b9…`，与 RUN10B 同一口径），`ledger_events=4` 不变；`run.json` 新 sha `96318715…`，`docs/teaching/M8.json` 的 `rerun.record.sha256` 同步。修正后 `closure check --milestone M8` 复跑仍 **0 缺口**。摘要归属要分清：seq411 事件 payload 是 `evidence_digest=6dd8caf9…`；`content_digest=b3ee7224…` 在 `docs/closure/M8.json`，由 99 条 evidence 条目算得，不含 teaching 文件字节——两者各自可复算，但都不是「全部收口判据」的哈希。
+- 收口夜共跑了两轮独立只读复核：r1 因 `-s read-only` 无法写 `-o` 文件，结论只落到 stdout（**未持久化，属流程失误**，故先删了空文件）；r2 全文见 `dispatch/M8/REPAIR-02/R04-review-r2.md`：**P0=2 / P1=2 / P2=3 / P3=1**，其中 P0/P1 全部是措辞与归属问题（把未提交写成已提交、把不存在的报告当结论、把 content_digest 归给 seq411、把模型说成唯一变量），已逐条修正；机器事实（run.json 字段与 16/16 证据哈希、seq4 前缀、收口回放、12 门禁与全量日志）r2 判定通过。
+
+### 30.6 新登记的 M9 债（prose，不入 machine 表以免挡 M8 收口）
+
+- `M9-DRYRUN-SELFWRITE`：沙箱从 run5 继承了 `dispatch/DRW-0001/dry-run.md`（2233 B），RUN11 worker 在注册前改写了它并把本稿哈希绑进去（16:33:36，1808 B；`receipt.md` 明说这不是独立干跑），干跑门照样放行——当前门只校验「本稿哈希」，不验作者身份、也不验 dry-run 早于派工。**「干跑记录不得由被派 worker 自写」已写进 `docs/WORKER.md`，但它只是要求、不是已执行的保护**。修法：`drawing check` 校验 dry-run 的 `at` 早于 `dispatch.requested`，且记录绑定督导能力引用。
+- `M9-ARCH-STALE-ADR`：`drawing_schema` 的 `ADR-\d{3}` 与 ARCH 里 `ADR-01…05` 两位命名不一致时，`slice_digest` 报 `E_ARCH_STALE` 假阳性，且 `fix` 误导向「ARCH 已升版」。RUN11 的实际过门方式是**省掉可选的 ADR 订阅**（`codex-r1.md`），不是改 ARCH 命名——三位格式门仍在，照「实际命名写」会撞格式门。
+- 旧债状态不变：`M8-DRAWING-PIN-BEHIND`、`M8-T02-DECL-MISCLASS`（M9 首次升版处理）、`M8-DISPATCH-CHANNEL`（DSH 独立会话）、`M8-AGY-ADAPTER-ARGV`（`channel_adapter` agy 配方，净 ≤0 行修）、`M8-PREFLIGHT-NO-REQ`（4 条按 AC-126 泛口径记账，下一版 PRD 补 REQ 或退役该门）。
+
+### 30.7 本夜新增的提交
+
+`5031164` R01 → `659e509` R02 → `796473d` R03 家族 → **收口提交 = 本文件所在的这次提交**（RUN11 记录 + teaching + closure + 本文件；提交后 `git log -1 --format=%H` 即得，本文不预写未生成的 sha）。

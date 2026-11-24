@@ -178,3 +178,17 @@ py -m unittest tests.test_worker_contract.Teaching
   `drawing.validated` 并写 `drawings/<id>.rev<N>.json`**，只对将要注册的那一版用，别拿它试候选。
   干跑记录按机器结论行（`干跑结论：无缺口` / `有缺口 N`）+ 编号清单 + `## 处置` 表判，
   缺一样即 `E_DRY_RUN_OPEN`。
+
+### M8 冷启动复跑（RUN11）复核结论
+
+- **自评审必须早于 `drawing check --stage full`**：`full` 一过就落 `drawing.validated` 并把该 revision
+  锁死（`E_REVISION_REWRITTEN`），此后再自评审发现的图纸问题只能靠升 revision，不能原地改（`full` 不检查自评审，
+  前置是操作要求）。RUN11 因此停在
+  `STATUS: blocked`：图纸 rev1 已注册，但自评审 r1 判 fail（图纸本体 3 条 P1，与工具无关）。
+- **待签提示里的 `by: "operator"` 只是示例**：代签必须先拿到带 `capability_ref` 的操作员授权，并严格只签
+  授权范围；RUN11 只签了 `codist_run11` 的 `DRW-0001` rev1，明确拒绝代签 rev2。
+- **干跑记录不能由被派 worker 自己写**：RUN11 用预置的 `dispatch/DRW-0001/dry-run.md` 让干跑门空转；
+  干跑记录只能由督导或工具在注册前落盘；当前机器只校验本稿哈希、不验作者，**这是要求不是保护**（M9 债 `M9-DRYRUN-SELFWRITE`）。
+- **ADR 命名**：ARCH 用两位 `ADR-01…05`、而 `drawing_schema` 按三位 `ADR-\d{3}` 校验时，`slice_digest`
+  会报 `E_ARCH_STALE` 假阳性（`fix` 还误导向「ARCH 已升版」）。**ADR 订阅是可选的**：本段实际过门方式是省掉该可选订阅，
+  不是改 ARCH 命名（三位 `ADR-xxx` 格式门仍在）；M9 修命名/切片匹配（`M9-ARCH-STALE-ADR`）。

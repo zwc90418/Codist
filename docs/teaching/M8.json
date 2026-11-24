@@ -19,19 +19,32 @@
       "lines": "1-19",
       "changed_lines": "1-19",
       "note": "M8 交付的四张作战卡之一：首段安全阀 + 禁止写集红线 + 本类型标准四步命令流 + ≤5 条实证坑"
+    },
+    {
+      "doc": "docs/WORKER.md",
+      "lines": "182-194",
+      "changed_lines": "182-194",
+      "note": "RUN11 冷启动复跑复核结论：自评审必须早于 full 落账（rev1 锁死只能升 revision）、代签须绑 capability_ref 且只签授权范围、干跑记录不得由被派 worker 自写（M9-DRYRUN-SELFWRITE）、ADR 两位命名触发 E_ARCH_STALE 假阳性（M9-ARCH-STALE-ADR）"
     }
   ],
+  "rerun": {
+    "run_id": "RUN11",
+    "wall_hits": 2,
+    "record": {
+      "path": "dispatch/RUN11/run.json",
+      "sha256": "96318715bb88bcd6000d7cd4d6c019222664674304b94c08189d0d2b8833c90a"
+    },
+    "baseline": false,
+    "previous_run": "RUN10B",
+    "previous_hits": 3
+  },
   "debt": [
     {
       "id": "M8-NO-COLDSTART",
       "owner": "operator",
       "due": "2026-12-31",
-      "status": "waived",
-      "waiver": {
-        "authorization": "operator@2026-11-23:M8-teaching-no-coldstart",
-        "expires_at": "2026-12-31T23:59:59+08:00"
-      },
-      "reason": "M8 交付的是施工链工具自身；真实的冷启动重跑需要一次独立派工（新图 + 新 REVIEW 轮），本轮不伪造 run 记录。M9 第一件事补一次真实冷启动并与 M7B 的 RUN10B 对比。"
+      "status": "closed",
+      "reason": "M8 收口时已真实跑冷启动复跑 RUN11（dispatch/RUN11/run.json，agy gemini-4-neon-high/high，沙箱 codist_run11，闸门 4 调用 / 2 非零，图纸 DRW-0001 rev1 已注册、自评审 3 条图纸 P1 如实记 blocked）；不再需要「不跑冷启动」的豁免。"
     }
   ],
   "zero_hits": false

@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-24T08:49:38+00:00",
+  "channel": "agy",
+  "effort": "high",
+  "elapsed_s": 1893,
+  "exit": 0,
+  "log": "dispatch/RUN11/agent-final.md.log",
+  "mode": "accept-edits",
+  "model": "gemini-4-neon-high",
+  "note": "ok out_bytes=3121",
+  "out_bytes": 3121,
+  "prompt_file": "dispatch/RUN11/prompt.md",
+  "prompt_sha256": "3d5811569b92093a3daa6af6985c5e31d3e48a142f08ea382c26a6c65e46359d",
+  "report": "dispatch/RUN11/agent-final.md",
+  "schema": "codist/worker-run@1"
+}

@@ -1,0 +1,4 @@
+RUN11 | drawing check drawings/DRW-0001.md --stage list | exit=2
+RUN11 | drawing check drawings/DRW-0001.md --stage list | exit=0
+RUN11 | drawing check drawings/DRW-0001.md | exit=2
+RUN11 | drawing check drawings/DRW-0001.md | exit=0

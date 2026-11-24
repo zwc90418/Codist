@@ -8,3 +8,6 @@ dispatch/**/gates.log -text
 # 已注册正文快照必须逐字节入库：账本记的是 CRLF 字节的 sha256，
 # 一旦按 eol=lf 规范化，干净签出复核父锚会报 E_ARCH_SNAPSHOT_HASH。
 arch/ARCH-0001*.md -text
+
+# RUN11 冷启动证据：调用原文用的是 .out.txt，同样必须逐字节入库。
+dispatch/**/*.out.txt -text

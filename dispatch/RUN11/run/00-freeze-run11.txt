@@ -1,0 +1,10 @@
+codist run11 sandbox (04 开工态；自变量=工具 M8 HEAD + M8 教学增量)
+derived_from: codist_run5 04-prefix, ledger seq1-4, last_hash 214263b9dcb295f2b5cca742065df9ae99acd6d0b3a488cd837e72438bb664a8
+prd/arch/reqdiscuss/plan: 与 run5 字节一致（输入冻结）
+difference_vs_run10b: 同一 04 开工态与同一任务书；tool/src 换 M8 HEAD，skills/DRAWING-CODES/WORKER 换 M8 HEAD 教学；agent 换 agy gemini-4-neon-high/high（与 RUN10B 的 gpt-6.1-sol 不同，撞墙计数对比需注明该变量）
+decontaminated: drawings/DRW-0001.md, reviews/DRW-0001.rev1.placeholder.json, docs/blocked.md, docs/build-drawing-run5.cjs, docs/finalize-drawing-run5.cjs, docs/build-drawing-stage4.py, docs/finalize-drawing-stage4.py, docs/drawing-stage4-gate.py, docs/drawing-run5-result.md, docs/drawing-run5-audit.json, docs/drawing-run5-gates.jsonl, docs/drawing-run5-statistics.json, docs/drawing-run5-gate.cjs, docs/drawing-stage4-result.md, docs/drawing-stage4-audit.json, docs/drawing-stage4-gates.jsonl, docs/drawing-stage4-statistics.json, run/00-freeze-run5.txt, run/00-freeze.txt, run/00-probe.prompt.md, run/01-prd.log, run/01-prd.out.md, run/01-prd.prompt.md, run/02-arch.log, run/02-arch.out.md, run/02-arch.prompt.md, run/03-milestones.log, run/03-milestones.out.md, run/03-milestones.prompt.md, run/04-drawing.log, run/04-drawing.out.md, run/05-review.prompt.md；run/gates.log 清空；docs/progress.md 重置
+tool_src_files: 136
+tool_src_tree_sha256: 6725658b86bceb48d1d995107065b4bbd8792be52b9370c170f6ec8860c5122c
+plugin_files: 13
+plugin_tree_sha256: 9471680872a1692d64c48c03c49864863162cf30a4a79d80c80439d5c9776e22
+repo_head: 796473dc820a73269fe2b550e1370f8a05ed5c1d
