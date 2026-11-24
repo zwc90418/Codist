@@ -27,13 +27,11 @@ from .drawing_codes import drawing_finding
 from . import drawing_inputs
 from .drawing_registry import load_registry
 from .drawing_schema import drawing_hash, is_dict, is_str
+from .dry_run import _gaps, reports_open_gaps, unresolved_gaps
 from .ledger_store import Ledger, LedgerError
 
 _TASK_ACCEPTED = re.compile(r"task_accepted\(\s*([^)]+?)\s*\)")
-_GAP_HEADING = re.compile(r"^#{1,6}\s*(.*)$")
-_GAP_ITEM = re.compile(r"^\s*(\d+)[.、)]\s+\S")
 _OPTIONAL_SEGMENT = re.compile(r"\[[^\]]*\]")
-_OPEN_WORDS = ("未处置", "待定", "TODO", "open")
 
 
 def _items(value: Any) -> list[dict[str, Any]]:
@@ -259,52 +257,6 @@ def _registered(block: dict[str, Any], root: str | Path) -> bool:
     return False
 
 
-def _gaps(text: str) -> list[int]:
-    numbers: list[int] = []
-    in_gap_section = False
-    for raw in text.splitlines():
-        heading = _GAP_HEADING.match(raw)
-        if heading:
-            title = heading.group(1)
-            in_gap_section = "缺口" in title or "gap" in title.lower()
-            continue
-        if not in_gap_section:
-            continue
-        item = _GAP_ITEM.match(raw)
-        if item:
-            numbers.append(int(item.group(1)))
-    return numbers
-
-
-def _dispositions(text: str) -> dict[int, list[str]]:
-    """Collect every disposition table; duplicate numbers stay as separate rows."""
-    lines = text.splitlines()
-    result: dict[int, list[str]] = {}
-    for position, line in enumerate(lines):
-        if not line.strip().startswith("|"):
-            continue
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        column = next((index for index, cell in enumerate(cells)
-                       if "处置" in cell or cell.lower() == "disposition"), None)
-        if column is None:
-            continue
-        # A data row also contains 处置; only a non-numeric first cell is a header.
-        if cells and re.fullmatch(r"\d+", cells[0]):
-            continue
-        for row in lines[position + 1:]:
-            if not row.strip().startswith("|"):
-                break
-            row_cells = [cell.strip() for cell in row.strip().strip("|").split("|")]
-            if row_cells and all(set(cell) <= set("-: ") for cell in row_cells):
-                continue
-            number = re.search(r"\d+", row_cells[0]) if row_cells else None
-            if number is None:
-                continue
-            disposition = row_cells[column] if column < len(row_cells) else ""
-            result.setdefault(int(number.group()), []).append(disposition)
-    return result
-
-
 def _is_repo_drawing(block: dict[str, Any], root: str | Path) -> bool:
     """Dry-run gate applies only to a real ``drawings/<id>.md`` of this block (R1/F1).
 
@@ -341,44 +293,36 @@ def _check_dry_run(block: dict[str, Any], findings: list[dict[str, str]],
         return
 
     if not _registered(block, root):
-        revision = block.get("revision")
         try:
-            prefix = drawing_hash(block)[:8]
+            prefix = drawing_hash(block)[:8].lower()
         except (TypeError, ValueError, KeyError):
             prefix = ""
-        fresh = False
-        if isinstance(revision, int):
-            # ``rev1`` must not match ``rev10``/``rev12``. A token boundary is
-            # required on both sides of the revision number.
-            fresh = re.search(rf"(?<![0-9A-Za-z])rev{revision}(?![0-9])", text) is not None
-        fresh = fresh or (bool(prefix) and prefix in text)
-        if not fresh:
+        if not prefix or prefix not in text.lower():
             findings.append(drawing_finding(
                 "E_DRY_RUN_OPEN",
                 str(path),
-                "干跑记录不是这一稿（既没有本块 revision，也没有 drawing_hash 前 8 位）",
+                "干跑记录不是这一稿（没有本块 drawing_hash 前 8 位）",
             ))
 
     numbers = _gaps(text)
+    if not numbers and reports_open_gaps(text):
+        findings.append(drawing_finding(
+            "E_DRY_RUN_OPEN",
+            str(path),
+            "干跑结论说有缺口，但没有可解析的缺口清单",
+        ))
     if len(numbers) != len(set(numbers)):
         findings.append(drawing_finding(
             "E_DRY_RUN_OPEN",
             str(path),
             "干跑缺口编号重复，无法判定逐条处置",
         ))
-    dispositions = _dispositions(text)
-    for gap in dict.fromkeys(numbers):
-        rows = dispositions.get(gap, [])
-        invalid = not rows or any(
-            not row or any(word.lower() in row.lower() for word in _OPEN_WORDS)
-            for row in rows
-        )
-        if invalid:
-            findings.append(drawing_finding(
-                "E_DRY_RUN_OPEN",
-                str(path),
-                f"干跑缺口 {gap} 没有有效处置",
-            ))
+    for gap in unresolved_gaps(text, numbers):
+        findings.append(drawing_finding(
+            "E_DRY_RUN_OPEN",
+            str(path),
+            f"干跑缺口 {gap} 没有有效处置",
+        ))
 
 
 def check_relations(block: dict[str, Any], findings: list[dict[str, str]],

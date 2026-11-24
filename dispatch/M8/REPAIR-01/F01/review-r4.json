@@ -1,0 +1,20 @@
+{
+  "task": "REPAIR-01/F01",
+  "round": 4,
+  "verdict": "needs_changes",
+  "findings": [
+    {
+      "severity": "P1",
+      "file": "src/codist/drawing_relations.py",
+      "line": 28,
+      "message": "依赖环仍未处置：drawing_relations 导入 drawing_audit 的解析器，而 drawing_audit.py:169 的 load_checker 又导入 drawing_relations。需督导授权调整解析器归属或扩大写集；延迟或隐藏导入不能消除依赖环。"
+    },
+    {
+      "severity": "P1",
+      "file": "src/codist/drawing_audit.py",
+      "line": 82,
+      "message": "U+2028 修复未覆盖处置表解析：_dispositions 仍用 splitlines()。若 criteria_map 的一个字符串用 U+2028 分隔示例表头「|编号|处置|」和示例行「|1|已修复|」，真实 producer 会将其写在同一条 JSON 元数据中；这里却会读成处置表，使真实缺口 1 在没有实际处置时放行。应按 LF 分行，并补一例含真实缺口、仅元数据中有示例处置的拒绝断言。"
+    }
+  ],
+  "summary": "静态复核确认，零缺口否定结论及 0、0.、1、0.5 的受理边界已有正反断言。真实 producer 夹具覆盖了 U+2028 元数据不应制造缺口，但其 gaps 为空，未覆盖元数据冒充处置。本轮未运行测试或门禁。"
+}

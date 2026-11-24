@@ -11,7 +11,8 @@
     "src/codist/drawing_audit.py",
     "tests/test_drawing_relations.py",
     "tests/change_support.py",
-    "tests/test_artifact_closure.py"
+    "tests/test_artifact_closure.py",
+    "src/codist/dry_run.py"
   ],
   "no_write": [
     "prd/**",

@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-24T04:43:20+00:00",
+  "effort": "high",
+  "elapsed_s": 1633,
+  "exit": 0,
+  "log": "dispatch/M8/REPAIR-01/F01/report.md.log",
+  "model": "gpt-6.2-sol",
+  "note": "ok out_bytes=4234",
+  "out_bytes": 4234,
+  "preflight": {
+    "reason": "route 轴不适用：图纸任务已全部受理，next 的 stage=close；测试模块存在与写集授权两轴已用 manual_preflight.py 判过 ok=true（裁定一把 src/codist/dry_run.py 补进 order.write 与机器头）",
+    "skipped": true
+  },
+  "prompt_file": "dispatch/M8/REPAIR-01/F01/prompt.md",
+  "prompt_sha256": "194bdfab444a4dabfe78c624c2c1c98e0475325006d1cce458edd53e48ee46b4",
+  "report": "dispatch/M8/REPAIR-01/F01/report.md",
+  "sandbox": "danger-full-access",
+  "schema": "codist/worker-run@1"
+}

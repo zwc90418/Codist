@@ -1,0 +1,14 @@
+{
+  "task": "REPAIR-01/F01",
+  "round": 5,
+  "verdict": "needs_changes",
+  "findings": [
+    {
+      "severity": "P1",
+      "file": "src/codist/drawing_relations.py",
+      "line": 28,
+      "message": "drawing_relations 从 drawing_audit 导入解析函数，而 drawing_audit.py:169 的 load_checker 又导入 drawing_relations，仍违反 R2。延迟导入不消除依赖环。需督导变更解析函数的搬迁目标，或扩大授权写集以拆除反向依赖。"
+    }
+  ],
+  "summary": "r4 的 U+2028 P1 经静态复核已关闭：drawing_audit.py:82 的 _dispositions 只按 LF 分行，producer 元数据中的示例表头和表行不会成为物理表行。tests/test_drawing_relations.py:501 起的正反夹具均经真实 _report 和 _format_record 生成记录：无真实缺口时预期无干跑错误；有真实缺口 1、仅元数据含示例处置时，预期报缺口 1 没有有效处置。本轮未运行测试；R2 依赖环仍阻塞通过。"
+}

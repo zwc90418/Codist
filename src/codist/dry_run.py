@@ -9,7 +9,7 @@ from hashlib import file_digest
 from pathlib import Path
 from shutil import copyfile, copytree
 from tempfile import NamedTemporaryFile, TemporaryDirectory
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 from . import dispatch
 from .drawing_parse import parse_document_bytes
@@ -19,6 +19,113 @@ from .worker_runtime import DispatchError, parse_event_at
 
 _PROTECTED = ("src", "tests", "prd", "arch", "drawings", "worker", "reviews", "ledger", "prompts")
 _REVIEW = "not_applicable"
+_METADATA_FIELDS = ("task_boundaries", "criteria_map")
+_GAP_HEADING = re.compile(r"^#{1,6}\s*(.*)$")
+_GAP_TITLE = re.compile(r"缺口|gap|P[012]", re.IGNORECASE)
+_GAP_ITEM = re.compile(r"^\s*(\d+)[.、)]\s+\S")
+_COUNT_NUMBER = r"(?:[0-9]+(?:\.[0-9]+)?|[零〇一二两三四五六七八九十百千万亿]+|几|若干)"
+_COUNT_UNIT = r"[ \t]*(?:[个项条件处][ \t]*)?"
+_COUNT_BULLET = r"(?:[-*+•][ \t]+)?"
+_OPEN_CONCLUSION = re.compile(
+    r"(?:(?<![没无所])有|(?<![不未])存在)"
+    rf"(?:[ \t]*(?P<gap_count>{_COUNT_NUMBER}){_COUNT_UNIT})?[ \t]*缺口|"
+    r"(?<!不存在)(?<!没有)(?<!无)(?:缺口[均都仍尚]*未关闭|"
+    r"(?P<unresolved>未关闭的?缺口|未处置))"
+)
+_COUNT_START = re.compile(r"[ \t]*(?:项数?|数量?)?[ \t]*(?:为|[:：=])?\s*" + _COUNT_BULLET)
+_COUNT_SEPARATOR = re.compile(r"[ \t]*[.。！!;；,，、\n]+\s*" + _COUNT_BULLET)
+_COUNT_VALUE = re.compile(
+    rf"(?:(?P<leading>P[012])[ \t]*(?:为|[:：=])?[ \t]*)?(?P<value>{_COUNT_NUMBER})(?!\d|\.\d)"
+    rf"{_COUNT_UNIT}(?:[ \t]*(?P<trailing>P[012]))?(?=[ \t]*(?:$|[.。！!;；,，、\n]))",
+    re.IGNORECASE,
+)
+_OPEN_WORDS = ("未处置", "待定", "TODO", "open")
+
+
+def _gaps(text: str) -> list[int]:
+    numbers: list[int] = []
+    in_gap_section = False
+    for raw in text.split("\n"):
+        heading = _GAP_HEADING.match(raw)
+        if heading:
+            in_gap_section = bool(_GAP_TITLE.search(heading.group(1)))
+            continue
+        if not in_gap_section:
+            continue
+        item = _GAP_ITEM.match(raw)
+        if item:
+            numbers.append(int(item.group(1)))
+    return numbers
+
+
+def _dispositions(text: str) -> dict[int, list[str]]:
+    """Collect every disposition table; duplicate numbers stay as separate rows."""
+    lines = text.split("\n")
+    result: dict[int, list[str]] = {}
+    for position, line in enumerate(lines):
+        if not line.strip().startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        column = next((index for index, cell in enumerate(cells)
+                       if "处置" in cell or cell.lower() == "disposition"), None)
+        if column is None or (cells and re.fullmatch(r"\d+", cells[0])):
+            continue
+        for row in lines[position + 1:]:
+            if not row.strip().startswith("|"):
+                break
+            row_cells = [cell.strip() for cell in row.strip().strip("|").split("|")]
+            if row_cells and all(set(cell) <= set("-: ") for cell in row_cells):
+                continue
+            number = re.search(r"\d+", row_cells[0]) if row_cells else None
+            if number is None:
+                continue
+            disposition = row_cells[column] if column < len(row_cells) else ""
+            result.setdefault(int(number.group()), []).append(disposition)
+    return result
+
+
+def _only_zero_counts(text: str, start: int) -> bool:
+    count = _COUNT_VALUE.match(text, _COUNT_START.match(text, start).end())
+    while count and not count["value"].strip("0.零〇"):
+        separator = _COUNT_SEPARATOR.match(text, count.end())
+        count = _COUNT_VALUE.match(text, separator.end()) if separator else None
+        if not count or not (count["leading"] or count["trailing"]):
+            return True
+    return False
+
+
+def reports_open_gaps(text: str) -> bool:
+    in_runner_metadata = False
+    conclusion_lines = []
+    for line in text.split("\n"):
+        heading = _GAP_HEADING.match(line)
+        if heading:
+            in_runner_metadata = heading.group(1).strip() in _METADATA_FIELDS
+        if in_runner_metadata and line.startswith("- "):
+            try:
+                json.loads(line[2:])
+            except (ValueError, RecursionError):
+                pass
+            else:
+                continue
+        conclusion_lines.append(line)
+    conclusion = "\n".join(conclusion_lines)
+    return any(
+        bool(count.strip("0.零〇")) if (count := match["gap_count"]) is not None
+        else not match["unresolved"] or not _only_zero_counts(conclusion, match.end())
+        for match in _OPEN_CONCLUSION.finditer(conclusion)
+    )
+
+
+def unresolved_gaps(text: str, numbers: Iterable[int]) -> Iterable[int]:
+    dispositions = _dispositions(text)
+    for gap in dict.fromkeys(numbers):
+        rows = dispositions.get(gap, [])
+        if not rows or any(
+            not row or any(word.lower() in row.lower() for word in _OPEN_WORDS)
+            for row in rows
+        ):
+            yield gap
 
 
 class DryRunError(RuntimeError):
@@ -179,7 +286,7 @@ def _report(output: str, block: dict[str, Any]) -> dict[str, Any]:
             criteria.append({"task_id": task["task_id"], "ac_refs": traces.get("ac_refs", []) if is_dict(traces) else [],
                              "expected": task.get("expected", [])})
         report["criteria_map"] = criteria
-    for field in ("task_boundaries", "criteria_map"):
+    for field in _METADATA_FIELDS:
         value = report[field]
         if not isinstance(value, (list, dict)):
             raise DryRunError("E_FIELD_OUT_OF_RANGE", f"runner {field} must be an array or object")
@@ -211,7 +318,7 @@ def _format_record(block: dict[str, Any], at: str, report: dict[str, Any]) -> st
         f"drawing_id: {drawing_id}", f"revision: {revision}",
         f"drawing_hash: {drawing_hash(block)}", f"at: {at}", f"review: {_REVIEW}", "",
     ]
-    for field in ("task_boundaries", "criteria_map"):
+    for field in _METADATA_FIELDS:
         rows = report[field] if isinstance(report[field], list) else [report[field]]
         lines.extend((f"## {field}", ""))
         lines.extend(f"- {json.dumps(row, ensure_ascii=False, sort_keys=True)}" for row in rows)

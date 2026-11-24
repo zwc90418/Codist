@@ -1,0 +1,26 @@
+{
+  "task": "REPAIR-01/F01",
+  "round": 2,
+  "verdict": "needs_changes",
+  "findings": [
+    {
+      "severity": "P1",
+      "file": "src/codist/drawing_relations.py",
+      "line": 28,
+      "message": "C 仍在：此处从 drawing_audit 导入解析器，而 drawing_audit.py:164 的 load_checker 显式导回 drawing_relations。延迟导入不消除生产依赖环。在解析器必须归属 audit、relations._gaps 探针保留、注册与体检仍加载原关系检查器、且只许改这两个生产文件的条件下，未找到不改变职责的直接修法。应先 propose：请督导授权将解析器放入既有无反向依赖的模块，或扩大写集以调整检查器装配；不要用动态寻址隐藏反向边。"
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/drawing_audit.py",
+      "line": 115,
+      "message": "B 只修复了对象行。dry_run.py:182 的 _report 要求元数据列表覆盖所有任务，但不拒绝额外的字符串行；_format_record 会把额外的「有缺口时应拒绝」输出为以 `- \"` 开头的行。即使 gaps 为空、所有任务均已覆盖，该行仍被当作结论，误报 E_DRY_RUN_OPEN。应按生产者的元数据列表边界跳过数据行，而非只跳过 `- {`，并补混合行夹具。"
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/drawing_audit.py",
+      "line": 59,
+      "message": "A 的原句已修复，但仅把句末写成英文句点「无缺口，未处置项为 0.」就会再次误报：`(?![\\d.])` 将句末点号也视作数字延续，使「未处置」重新命中。应区分句末点与后接数字的小数点，并保留非零未处置数量必须报错的对照断言。"
+    }
+  ],
+  "summary": "静态复核：六个指定测试均存在；R1 已移除仅凭 revN 放行的分支，已注册重放仍跳过新鲜度而保留已有记录的缺口检查。R2 的 P0/P1/P2 编号项解析及 R4 的重复编号、缺处置、任一处置行含开放词的拒绝逻辑均保留。补丁限于授权五文件，drawing_relations.py 为 341 行（净减 56），drawing_audit.py 为 359 行，均符合尺寸约束。未运行测试或门禁。"
+}

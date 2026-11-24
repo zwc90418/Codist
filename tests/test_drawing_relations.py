@@ -12,6 +12,7 @@ from codist import drawing_inputs
 from codist.drawing_parse import parse_document
 from codist.drawing_relations import check_relations
 from codist.drawing_schema import drawing_hash
+from codist.dry_run import _format_record, _report
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "relations"
@@ -44,8 +45,12 @@ def findings_for(block: dict, root: Path = ROOT) -> list[dict[str, str]]:
 
 
 def dry_run(root: Path, block: dict, text: str) -> None:
+    write_dry_run_text(root, block, f"drawing_hash: {drawing_hash(block)}\n{text}")
+
+
+def write_dry_run_text(root: Path, block: dict, text: str) -> None:
     path = root / "dispatch" / str(block["drawing_id"]) / "dry-run.md"
-    path.parent.mkdir(parents=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
 
 
@@ -203,7 +208,7 @@ class RelationTest(unittest.TestCase):
                             and "可执行命令" in item["message"] for item in findings))
 
 
-class DryRunTest(unittest.TestCase):
+class DryRunGate(unittest.TestCase):
     def block(self) -> dict:
         block = load("baseline-with-mustnot.md")
         block["drawing_id"] = "DRW-9991"
@@ -343,20 +348,21 @@ class DryRunTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             repo_drawing(root, block)
-            dry_run(root, block, (
+            write_dry_run_text(root, block, (
                 "# dry-run\n\nrev10\n\n## 缺口\n\n1. gap one\n\n"
                 "## 处置\n\n| # | 处置 |\n|---|---|\n| 1 | 已处置 |\n"))
             findings = findings_for(block, root)
         self.assertTrue(any(item["code"] == "E_DRY_RUN_OPEN"
                             and "不是这一稿" in item["message"] for item in findings))
 
-    def test_rev1_token_matches_rev1(self) -> None:
+    def test_uppercase_current_hash_prefix_is_fresh(self) -> None:
         block = self.block()
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             repo_drawing(root, block)
-            dry_run(root, block, (
-                "# dry-run\n\nrev1\n\n## 缺口\n\n1. gap one\n\n"
+            write_dry_run_text(root, block, (
+                f"drawing_hash: {drawing_hash(block)[:8].upper()}\n"
+                "# dry-run\n\n## 缺口\n\n1. gap one\n\n"
                 "## 处置\n\n| # | 处置 |\n|---|---|\n| 1 | 已处置 |\n"))
             self.assertNotIn("E_DRY_RUN_OPEN", codes(block, root))
 
@@ -365,7 +371,7 @@ class DryRunTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             repo_drawing(root, block)
-            dry_run(root, block, (
+            write_dry_run_text(root, block, (
                 "# dry-run\n\nrev-1\n\n## 缺口\n\n1. gap one\n\n"
                 "## 处置\n\n| # | 处置 |\n|---|---|\n| 1 | 已处置 |\n"))
             findings = findings_for(block, root)
@@ -388,7 +394,7 @@ class DryRunTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             repo_drawing(root, block)
-            dry_run(root, block, (
+            write_dry_run_text(root, block, (
                 "# dry-run\n\nrev2\n\n## 缺口\n\n1. gap one\n\n"
                 "## 处置\n\n| # | 处置 |\n|---|---|\n| 1 | 已处置 |\n"))
             findings = findings_for(block, root)
@@ -401,7 +407,7 @@ class DryRunTest(unittest.TestCase):
             root = Path(temporary)
             repo_drawing(root, block)
             registry(root, block)
-            dry_run(root, block, (
+            write_dry_run_text(root, block, (
                 "# dry-run\n\n## 缺口\n\n1. gap one\n\n"
                 "## 处置\n\n| # | 处置 |\n|---|---|\n| 1 | 未处置 |\n"))
             findings = findings_for(block, root)
@@ -409,13 +415,13 @@ class DryRunTest(unittest.TestCase):
         self.assertTrue(any(item["code"] == "E_DRY_RUN_OPEN"
                             and "缺口 1" in item["message"] for item in findings))
 
-    def test_no_gap_section_means_no_open_gap(self) -> None:
+    def test_stale_hash_with_revision_token_only_is_rejected(self) -> None:
         block = self.block()
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             repo_drawing(root, block)
-            dry_run(root, block, "# dry-run\n\nrev1\n")
-            self.assertNotIn("E_DRY_RUN_OPEN", codes(block, root))
+            write_dry_run_text(root, block, "# dry-run\n\nrev1\n")
+            self.assertIn("E_DRY_RUN_OPEN", codes(block, root))
 
     def test_missing_file_uses_root_not_cwd(self) -> None:
         block = self.block()
@@ -425,6 +431,119 @@ class DryRunTest(unittest.TestCase):
             findings = findings_for(block, root)
         self.assertTrue(any(item["code"] == "E_DRY_RUN_MISSING"
                             and item["path"].startswith(str(root)) for item in findings))
+
+    def test_conclusion_with_gaps_under_p1_heading_is_not_silently_empty(self) -> None:
+        block = self.block()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo_drawing(root, block)
+            dry_run(root, block, "# 干跑结论：有缺口\n\n## P1（必须改）\n\n1. a\n2. b\n")
+            findings = findings_for(block, root)
+        self.assertEqual(
+            [item["message"] for item in findings if item["code"] == "E_DRY_RUN_OPEN"],
+            ["干跑缺口 1 没有有效处置", "干跑缺口 2 没有有效处置"],
+        )
+
+    def test_hash_prefix_of_previous_revision_is_stale(self) -> None:
+        previous = self.block()
+        block = {**previous, "revision": previous["revision"] + 1}
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo_drawing(root, block)
+            write_dry_run_text(root, block, f"drawing_hash: {drawing_hash(previous)[:8]}\n")
+            self.assertIn("E_DRY_RUN_OPEN", codes(block, root))
+
+    def test_no_gap_conclusion_is_accepted(self) -> None:
+        block = self.block()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo_drawing(root, block)
+            for conclusion in (
+                "无缺口", "没有缺口", "不存在缺口", "无缺口，未处置项为 0", "无缺口，未处置项为 0.",
+                "无缺口，不存在未处置项", "无缺口，未处置项为 0.0",
+                "所有缺口均已关闭，未处置项为 0", "未处置：0 个 P0，0 个 P1",
+                "未处置项为 0.0，所有缺口均已关闭", "未处置：0 个 P0；\n0 个 P1",
+                "所有缺口均已关闭，未关闭的缺口为 0", "未处置：0 个 P0；\n- 0 个 P1",
+                "未处置：\n- 0 个 P0\n- 0 个 P1", "未处置：P0：0 件，P1：0 个",
+                "仍有 0 个缺口",
+                "未处置：\n- P0：0 个。\n- P1：0 个",
+            ):
+                with self.subTest(conclusion=conclusion):
+                    dry_run(root, block, f"# 干跑结论：{conclusion}\n")
+                    self.assertFalse(any(code.startswith("E_DRY_RUN_") for code in codes(block, root)))
+
+    def test_open_word_in_disposition_is_rejected(self) -> None:
+        block = self.block()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo_drawing(root, block)
+            for disposition in ("待定", "未处置"):
+                with self.subTest(disposition=disposition):
+                    dry_run(root, block, (
+                        "## p2（建议改）\n\n3. gap\n\n"
+                        "## 逐条处置\n\n| # | 处置 |\n|---|---|\n"
+                        f"| 3 | {disposition} |\n"))
+                    self.assertEqual(
+                        [item["message"] for item in findings_for(block, root)
+                         if item["code"] == "E_DRY_RUN_OPEN"],
+                        ["干跑缺口 3 没有有效处置"],
+                    )
+
+    def test_structured_record_with_no_gaps_is_accepted(self) -> None:
+        block = self.block()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo_drawing(root, block)
+            dry_run(root, block, "\n## gaps\n\nNo gaps reported by the runner.\n")
+            self.assertFalse(any(code.startswith("E_DRY_RUN_") for code in codes(block, root)))
+
+    def test_runner_metadata_is_not_a_conclusion_or_disposition(self) -> None:
+        block = self.block()
+        boundaries = [{"task_id": task["task_id"], "must_not": "未处置时不得继续"} for task in block["tasks"]]
+        criteria = [{"task_id": task["task_id"], "expected": ["有缺口时应拒绝注册"]} for task in block["tasks"]]
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo_drawing(root, block)
+            for gaps, expected in (([], []), (["实际缺口"], ["干跑缺口 1 没有有效处置"])):
+                with self.subTest(gaps=gaps):
+                    report = _report(json.dumps({
+                        "task_boundaries": boundaries,
+                        "criteria_map": [
+                            *criteria, "有缺口时应拒绝注册",
+                            "示例\u2028## P1\u20281. 有缺口时应拒绝注册",
+                            "示例\u2028| 编号 | 处置 |\u2028| 1 | 已修复 |\u2028",
+                        ],
+                        "gaps": gaps,
+                    }), block)
+                    write_dry_run_text(root, block, _format_record(block, "2026-11-24T00:00:00Z", report))
+                    self.assertEqual(
+                        [item["message"] for item in findings_for(block, root)
+                         if item["code"].startswith("E_DRY_RUN_")],
+                        expected,
+                    )
+
+    def test_conclusion_with_gaps_but_no_parseable_list_is_rejected(self) -> None:
+        block = self.block()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo_drawing(root, block)
+            for conclusion in (
+                "有缺口", "存在缺口", "未处置", "存在未处置项", "存在未处置项 1",
+                "未处置项为 1", "未处置项为 0.5", "存在未处置项 0.5",
+                "未处置：0 个 P0，2 个 P1",
+                "未处置：0 个 P0；\n2 个 P1", "所有缺口均未关闭",
+                "未处置：0 个 P0；\n- 2 个 P1", "所有缺口都未关闭",
+                "未关闭的缺口为 1",
+                "未处置：0 个 P0；\n- P1：2 个", "仍有 2 个缺口", "存在两个缺口",
+                "未处置：\n- P0：0 个。\n- P1：2 个",
+            ):
+                with self.subTest(conclusion=conclusion):
+                    dry_run(root, block, (
+                        f"# 干跑结论：{conclusion}\n\n## gaps\n\n"
+                        "No gaps reported by the runner.\n"))
+                    self.assertTrue(any(item["code"] == "E_DRY_RUN_OPEN"
+                                        and "没有可解析的缺口清单" in item["message"]
+                                        for item in findings_for(block, root)))
 
 
 if __name__ == "__main__":  # pragma: no cover

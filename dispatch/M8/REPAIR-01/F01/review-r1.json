@@ -1,0 +1,26 @@
+{
+  "task": "REPAIR-01/F01",
+  "round": 1,
+  "verdict": "needs_changes",
+  "findings": [
+    {
+      "severity": "P1",
+      "file": "src/codist/drawing_audit.py",
+      "line": 57,
+      "message": "结论“无缺口，未处置项为 0”会命中“未处置”。即使 hash 正确、没有编号项，门禁也会报 E_DRY_RUN_OPEN。应区分零数量与肯定存在未处置项，并为这两种结论补一对回归断言。"
+    },
+    {
+      "severity": "P1",
+      "file": "src/codist/drawing_audit.py",
+      "line": 107,
+      "message": "结论判定搜索整份记录。真实生产者 dry_run.py:217 会把验收条件写在 criteria_map 中；若其中有“有缺口时应拒绝注册”，即使 runner 返回空 gaps 并输出标准零缺口句，消费者仍会误报。应排除结构化记录中的任务和验收条件，同时保留对显式矛盾结论的检查，并用生产者生成的记录覆盖此例。"
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/drawing_relations.py",
+      "line": 28,
+      "message": "新增导入闭合了生产依赖环：drawing_relations 导入 drawing_audit，而 drawing_audit.py:152 的 load_checker 又导入 drawing_relations。延迟导入避免了初始化时报错，但没有消除 R2 禁止的依赖环。应让审计编排与关系检查之间只保留单向依赖。"
+    }
+  ],
+  "summary": "只读复审发现两条可导致合法零缺口记录被拒的路径，以及一处生产依赖环。静态检查可见 revN 放行分支已删除，已注册重放仍只豁免新鲜度，指定六例均在补丁中。drawing_relations.py 为 341 行，drawing_audit.py 为 347 行，均未超限。未运行测试套件。"
+}
