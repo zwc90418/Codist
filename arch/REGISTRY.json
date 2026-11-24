@@ -589,6 +589,75 @@
         "path": "arch/ARCH-0001.rev28.md",
         "sha256": "121ff4e7e41f2048c22b64483e465e4c0dcc68b3f438bbfa4e6bb438bbbc0a86"
       }
+    },
+    {
+      "arch_hash": "c889055e3ec3bfc0d5ed3d3baedf12989543ab2a4fc4c84618fb9a19b49d62d3",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-23T08:35:00+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-23T01:45+08:00:M8-ARCH29",
+        "reason": "M8 夜间值守（操作员授权全链代签）：父版 ARCH rev28 已完成 M7B 六模块转正并钉 PRD rev36；本版把 pin 跟到 PRD rev37，预登记 M8 的 13 个 planned 模块、补 target_state 的 M8 行、六个组件的 req_refs 与 ADR-019。模块保持 planned，源码落地后另升一版（rev30）转正，并在同版一并收紧规模棘轮基线。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "0fe9b7a3f007bce842b5d40df89a6707be28c0be6e259163e8d93fbf46c5d9c4",
+        "id": "PRD-0001",
+        "rev": 37
+      },
+      "revision": 29,
+      "rollback_of": null,
+      "seq": 326,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev29.md",
+        "sha256": "60ff4eac1dd05d986199d858b312d6576dc388de41ee725c265ecfa167d85596"
+      }
+    },
+    {
+      "arch_hash": "c9ed2391933747399947cdf10890e2b32a152300a73b26c0e274572a1a402272",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-24T03:10+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签#ratchet-rebaseline-rev30b",
+        "reason": "M8 夜间值守（操作员授权全链代签）：rev29 的 13 个 planned 模块已有 10 个落盘（register 要求转正），且其基线把 review.py/review_schema.py/drawing.py 等卡在当前行数。本版：① 10 模块转正；② 只给 5 个超过 400 行的文件登记带 owner 与 due(M8@2026-12-31) 的临时 exception，上限 = 实测 + 逐项量化净增、基线行数不虚增；≤400 行文件不登记、保持 400 硬限；M8 收口前必须清掉这些 exception，并由 rev31 把整份基线按实测重冻（含回收 rev28/29 遗留余量）。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "0fe9b7a3f007bce842b5d40df89a6707be28c0be6e259163e8d93fbf46c5d9c4",
+        "id": "PRD-0001",
+        "rev": 37
+      },
+      "revision": 30,
+      "rollback_of": null,
+      "seq": 394,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev30.md",
+        "sha256": "9c425a7d329e2e8e97ad55d19563f123edbe4861e30a8b45f5a4dc9da99d6875"
+      }
+    },
+    {
+      "arch_hash": "040a05e0979594d9610a44c5d3f1a6c45c601bbbbfa8cad00b871144c82fbfb2",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-24T13:30:00+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签#ARCH31-ratchet-freeze",
+        "reason": "M8 收口批（操作员授权全链代签）：① arch_rubric/review_report/teaching_cards 三个 planned 模块转正；② 兑现 rev30 写进 ARCH 的收口条件——把整份棘轮基线按工作树实测重新冻结：22 处有效额度全部收紧、零放宽（src/codist/arch_impact.py 1768→1571、src/codist/arch_register.py 493→489、src/codist/closure.py 1440→1438、src/codist/dispatch.py 800→791 等）；另有 4 处有效额度不变（src/codist/arch_schema.py、src/codist/milestones.py、src/codist/review.py、src/codist/review_channel.py）：其中两处把审批额度折进裸 lines、两处只删冗余审批；③ 删掉全部 approval，并移除原 5 个 M8 临时 due；只保留一个到期锚 ownership.py → M9@2027-03-31（规模债据实顺延，M9 收口时收口门会真的拦）。注意：46 个已登记路径当前无余量；未登记路径仍适用 400 行硬限，超过 400 才触发规模棘轮；④ 按两轮评审处置 gaps：关掉 4 条已被实现取代的层扫描/层边记录、ownership 规模债顺延 M9、新增 service→io 文件系统访问的 gap（review_report 与 teaching_cards）。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "0fe9b7a3f007bce842b5d40df89a6707be28c0be6e259163e8d93fbf46c5d9c4",
+        "id": "PRD-0001",
+        "rev": 37
+      },
+      "revision": 31,
+      "rollback_of": null,
+      "seq": 409,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev31.md",
+        "sha256": "752df4aac349649beae33abdc2883e7cc61b23577dd29607f8c6681f06be21aa"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

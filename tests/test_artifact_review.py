@@ -235,6 +235,11 @@ class PrdOperatorConfirmationTest(unittest.TestCase):
             elif revision in (35, 36):
                 self.assertTrue((ROOT / "dispatch/M7B/waivers/operator-signature-rev35-36.md").is_file())
                 self.assertEqual(payload.get("confirmed_by"), "agent")
+            elif revision == 37:
+                # agent 代签，操作员 2026-11-23T01:45+08:00 授权 M8 夜间全链代签；
+                # 账本 append-only，不追改 seq325；见 waiver。rev38 起恢复 operator 首签。
+                self.assertTrue((ROOT / "dispatch/M8/waivers/operator-signature-rev37.md").is_file())
+                self.assertEqual(payload.get("confirmed_by"), "agent")
             else:
                 self.assertEqual(
                     payload.get("confirmed_by"), "operator",
@@ -255,6 +260,11 @@ class PrdOperatorConfirmationTest(unittest.TestCase):
             self.assertEqual(confirmation.get("by"), "agent")
         elif block.get("revision") in (35, 36):
             self.assertTrue((ROOT / "dispatch/M7B/waivers/operator-signature-rev35-36.md").is_file())
+            self.assertEqual(confirmation.get("by"), "agent")
+        elif block.get("revision") == 37:
+            # agent 代签，操作员 2026-11-23T01:45+08:00 授权 M8 夜间全链代签；
+            # 账本 append-only，不追改 seq325；见 waiver。rev38 起恢复 operator 首签。
+            self.assertTrue((ROOT / "dispatch/M8/waivers/operator-signature-rev37.md").is_file())
             self.assertEqual(confirmation.get("by"), "agent")
         else:
             self.assertEqual(confirmation.get("by"), "operator")
