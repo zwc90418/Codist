@@ -1,0 +1,82 @@
+{
+  "conclusion": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 160,
+      "problem": "R3 的最新轮验收问题已核销：生产者最后发布 candidate.json，accept_code 按同派发的已发布轮次取最大值，不把仅有请求的轮次算作完成。通用 check 仍可核验第一轮，使用当轮快照，快照缺失不回落。剩余缺口在前报重验：把第一轮未独立签收的运行报告原样复制成 reviews/RV-copy.json，直接 check 会因实参路径不等于 input.run_report 而拒绝；第二轮引用同一副本时，prior_receipt 和递归校验却不执行这条路径判据。轮号和摘要都正确，仍不能证明该副本是合格的正式前报。",
+      "fix": "对 reviews/ 下的正式前报复用当前报告的路径与独立签收判据；同派发上一轮的 candidate.json 保留专用入口。增加原报告、未签收副本、独立签收报告三组对照，分别检查直接 check、生成第二轮和验收第二轮。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review.py",
+      "line": 1101,
+      "problem": "R3 的候选结构和正式文件硬链接两项已在显式 check 与 accept_code 核销：两者校验候选结构和闭集，绑定 type、stage、input、mode、rubric、findings 与 reviewer.channel；独立签收可另填身份、覆盖、结论、时间和 exits。正式文件共用硬链接检查，tests/test_review_lenses.py:64 也已恢复全量扫描断言。但扫描候选时，缺少 break 覆盖会抛出 E_REVIEW_BLAST_UNREPORTED，第 1101 行把它交给不收该码的 review_schema.finding，再抛 ValueError。显式检查能返回登记的阻断码，全量扫描却不能。",
+      "fix": "让候选扫描复用正式检查的错误转换，保留 block 码、路径和 fix，不改 review_schema 的闭集。用候选与发布报告一致、仅缺 break 覆盖的样本，断言全量扫描和显式检查均退出 2 并返回同一登记码。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_checks.py",
+      "line": 1458,
+      "problem": "R3 的 ARCH 问题只在实际注册调用点核销：arch_register → review_record_gate.gate 已不传 report_source，现有测试也覆盖这条路径。但公开的注册判定 review_checks.gates 仍接受 report_source；传入冻结身份就读取清单，arch_guard_problems 命中后直接跳过当前 ARCH 透镜。其他门可能继续拒绝，不改变冻结身份已经影响 registration 判据这一事实。",
+      "fix": "从 registration 判定中移除清单读取和历史短路，只让专用回放入口消费冻结身份。直接对 gates 的 registration 结果做有无冻结身份的对照，并把清单读取替换为抛错哨兵。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_report.py",
+      "line": 237,
+      "problem": "显式加载一律传 replay=not scan。对 reviews/nested/build.json 执行正式 check --blast 时，会先进入 history_location 读取清单才拒绝；accept_code 对同一路径直接拒绝。现有“不读清单”测试只覆盖 reviews/ 的合法直接子文件。旧 RV-0007 和 rev34 的文件摘要与冻结值一致，--view 成功路径只写 stdout；问题是正式拒绝路径仍依赖回放数据。",
+      "fix": "正式检查先判直接子文件，不启用回放；把冻结夹具的精确路径和摘要核对放在明确的兼容入口。用清单读取抛错哨兵覆盖嵌套路径的 check --blast 与 accept_code，同时保留旧字节回放正例。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_review_report.py",
+      "line": 198,
+      "problem": "R3 的 RV-0007 正例已核销：baseline 有非空 biz.coverage，唯一未声明路径有对应 break finding，且第 178–186 行用生产 ReviewLenses.evaluate 对照持久化判定。C-07 负例却只清空正式报告的顶层 findings，原始作答和候选仍保留该 finding。它能证明 blast 错误先返回，不能证明在其余收据全部有效时，唯一拒绝原因就是缺少 break 覆盖。",
+      "fix": "在临时根保留束和未声明路径，只改变 break 覆盖；同步重建原始作答、作答摘要、候选及发布报告。先证明它们彼此绑定，再断言真实 CLI 退出 2、首码为 E_REVIEW_BLAST_UNREPORTED。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_submit_review_report.py",
+      "line": 154,
+      "problem": "异派发前报负例期待 E_REVIEW_RECORD_STALE，但其前报摘要有效，首先失败的是 review_lenses._prior_findings 的同派发判据。该处使用 _require 的默认码 E_FIELD_OUT_OF_RANGE，共享检查不把它转换为 stale。按当前源码，两入口都会拒绝，但测试期待的首码不成立。",
+      "fix": "明确异派发前报的合同码，并统一生产判据和两入口断言；保留摘要正确、轮号紧邻、只有派发不同的输入，不要把断言放宽为任意失败。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_channel.py",
+      "line": 1242,
+      "problem": "R3 遗留：首次发布时先创建 .publish.lock，若正式目标已被不同字节占用，批次只回滚 created 中的文件，锁文件和新建轮目录仍可能留下。",
+      "fix": "补目标占位失败前后的目录快照断言；在不破坏并发互斥的前提下调整锁的位置或生命周期，不直接删除其他发布者可能仍在使用的锁。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_report.py",
+      "line": 249,
+      "problem": "R3 遗留：非 RV- 命名的正式报告损坏为非 JSON 时，全量扫描静默跳过。非 code 自定义报告没有候选兜底，显式 check 拒绝而 check --type 仍可返回 records=ok。R3 的大写 .JSON 发布问题则已由 review.py:798 的写前检查核销。",
+      "fix": "让扫描能识别已发布的自定义报告，而不依赖损坏后已无法解析的 schema；增加非 code 自定义报告损坏后的显式与全量检查对照。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_worker_contract.py",
+      "line": 2416,
+      "problem": "R3 遗留：worker 合同的 code 正例仍只构造束与材料，没有本派发的轮次、作答、候选和通道收据；第 383 行也仍只读取新运行的 Markdown。相邻的 tests/test_code_bundle.py:82 已传真实派发并保留 reviewer.channel，不能替代此处的合同证据。",
+      "fix": "按裁定五在夹具建立处补齐本派发的运行收据，保留无收据拒绝例；将新产物断言迁移到单文件 JSON，不恢复 Markdown 双写。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_agents_config.py",
+      "line": 146,
+      "problem": "R3 遗留：轮次上限测试仍用闭集外的 fixture 作为首轮 finding code，第二轮又指定 delta.report.md。它在要证明的第三轮通道调用前拒绝之前就会失败。",
+      "fix": "改用闭集内 finding 和单文件 JSON 前报，保留第三轮拒绝、通道调用数不增加、产物不变化三项断言。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_m6_review.py",
+      "line": 160,
+      "problem": "R3 遗留：ReviewEntry 成功例仍只枚举 DRW-9901.*.report.md，第 214 行的目录替换故障注入也只匹配 .report.md。实际发布单文件 JSON，因此前者找不到产物，后者没有命中要验证的竞态。",
+      "fix": "让产物识别和故障注入匹配实际 JSON 发布目标；保留成功数量、只读边界和失败回滚断言，并明确断言故障注入确实触发。"
+    }
+  ]
+}

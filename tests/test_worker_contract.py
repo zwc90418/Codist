@@ -375,18 +375,15 @@ class ReviewEntry(unittest.TestCase):
             confirm_discipline(root)
             configure_readonly(root)
             with patch.object(channel_adapter, "_default", FakeAdapter(baseline_answer())):
-                code, _out, err = _call([
+                code, out, err = _call([
                     "run", "--type", "code", "--artifact", artifact,
-                    "--root", str(root),
+                    "--root", str(root), "--json",
                 ])
             self.assertEqual(code, 0, err)
-            reports = sorted((root / "reviews").glob("*.report.md"))
-            self.assertEqual(len(reports), 1, reports)
-            text = reports[0].read_text(encoding="utf-8")
-            self.assertIn("```" + review_schema.SCHEMA, text)
-            machine = text.split("```" + review_schema.SCHEMA, 1)[1]
-            machine = machine.split("```", 1)[0]
-            document = json.loads(machine)
+            report_path = root / "reviews" / json.loads(out)["report"]
+            self.assertEqual(list((root / "reviews").glob("*.json")), [report_path])
+            document = json.loads(report_path.read_bytes())
+            self.assertEqual(document["schema"], review_schema.SCHEMA)
             self.assertEqual(document["type"], "code")
             self.assertEqual(document["input"]["artifact"]["kind"], "code")
             self.assertEqual(review_schema.validate_report(document)[0], [])
@@ -2607,7 +2604,20 @@ class Lifecycle(_SubmissionFixture, unittest.TestCase):
         completed = api.accept_code(self.root, draft, actor=self.worker)
         self.assertEqual(completed, {"status": "completed"})
         self.assertEqual(self._snapshot(), before)
-        reviewed = self._with_report(draft, self._report("code"))
+        confirm_discipline(self.root)
+        for source in ("reviewers.json", "review-reuse.json"):
+            shutil.copyfile(REUSE_CONFIG / source, self.root / source)
+        configure_readonly(self.root)
+        with patch.object(channel_adapter, "_default", FakeAdapter(baseline_answer())):
+            code, output, error = _call(["run", "--type", "code", "--task", CODE_TASK, "--root", str(self.root),
+                                         "--dispatch-id", draft["dispatch_id"], "--self-review-round", "1", "--json"])
+        self.assertEqual(code, 0, error)
+        path = self.root / "reviews" / json.loads(output)["report"]
+        report = json.loads(path.read_bytes())
+        report.update(at=self.at, conclusion="pass")
+        report["coverage"]["tasks"] = [CODE_TASK]
+        report["reviewer"].update(by="independent-fixture", independence_declared=True)
+        reviewed = self._with_report(draft, report)
         self._reject(api, "E_STAGE_SKIP", api.accept_code, self.root, reviewed, actor=self.supervisor)
         self._reject(api, "E_STAGE_SKIP", api.accept_code, self.root, dict(reviewed, status="reviewing"),
                      actor=self.supervisor)

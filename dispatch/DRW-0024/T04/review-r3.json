@@ -1,0 +1,96 @@
+{
+  "conclusion": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/submit.py",
+      "line": 709,
+      "problem": "验收已绑定可信 dispatch_id，但没有绑定该派发已完成的轮次。同一派发、同一束的第二轮已发布后，第一轮原封不动的 baseline 及其作答、候选仍能通过共享校验；提交收据只核对所选报告的摘要。现有负例保留 round=2 再删前报，没有覆盖改交真实第一轮报告。",
+      "fix": "在当前验收路径从可信的已完成轮次记录确定应验轮次，再与候选和报告比对。增加同派发、同束、两轮均已完成的负例：第一轮不能放行，第二轮须重验紧邻前报；不要把仅已请求、尚未完成的轮次当成完成。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 139,
+      "problem": "共享校验读取 candidate.json 后只比较 input、mode、rubric 和 reviewer.channel，不校验候选本身的 schema、type 或顶层 findings。候选缺少 schema，或只有候选的顶层 finding 被改为闭集外码时，显式 check 和 accept_code 仍可通过；按类型扫描候选却会拒绝。",
+      "fix": "对持久化候选本身执行闭集、结构及作答一致性校验，再比较不可变运行字段。明确独立报告允许补充哪些签收字段，并增加只改候选 schema 或 findings、正式报告不变的双入口负例。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/submit.py",
+      "line": 157,
+      "problem": "正式路径边界仍有分叉：显式 check 在 review.py:449 拒绝多硬链接的报告文件，accept_code 只检查直接子文件、符号链接和 reparse point，不检查 st_nlink。同一份有效报告多一个硬链接后，check 拒绝，验收仍可放行。",
+      "fix": "将正式报告的直接子文件、链接及硬链接检查收归共享读取入口，让显式 check、扫描和 accept_code 使用同一规则；增加同一报告字节的双入口硬链接负例。"
+    },
+    {
+      "severity": "P1",
+      "path": "reviews/RV-0007.json",
+      "line": 87,
+      "problem": "RV-0007 的非空越界路径、break finding、束和作答摘要确实对应；但该报告是 baseline，原始作答的 biz.coverage 为空，报告却将 biz 标为 accepted。生产判定 review_lenses.py:243 明确拒绝这种 baseline。当前正例证明了手工拼装的收据彼此一致，不能证明这是一份生产者可接受的本轮作答。",
+      "fix": "在已授权的 RV-0007 和 DRW-9997 夹具范围内，用生产三栏判定可接受的 baseline 作答重建候选、作答收据和正式报告；保留同一个非空越界路径以及仅去掉 break 覆盖的负例，不改冻结旧字节。"
+    },
+    {
+      "severity": "P1",
+      "path": "tests/test_review_lenses.py",
+      "line": 64,
+      "problem": "旧正例的 check --type code 全量扫描被改成了带具体报告路径的单文件检查。裁定四授权的是改产物路径与 JSON 解析，不是取消已有扫描判据。这两条命令走不同分支；单文件通过不能证明候选和其他记录的批量检查通过。",
+      "fix": "恢复原扫描断言，单文件检查可作为新增断言。若历史轮与当前活束的语义使原扫描不应再通过，先单列冲突并申请裁定，不要以缩小测试对象代替修复。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_rubric.py",
+      "line": 1051,
+      "problem": "冻结清单在既有 ARCH 注册链中不只用于回放：review_checks.py:1458 将清单传入注册判据，arch_guard_problems 命中 path+sha256 就返回空问题，跳过当前架构检查。其他门仍可能拒绝，但清单命中已经改变了正式放行判据。",
+      "fix": "这是 T04 写集外的既有组件，须另获授权。将历史豁免限定到显式回放入口，正式注册不得因清单命中跳过当前判据；分别锁定原字节回放原判和同一文件不能借历史身份放行。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_channel.py",
+      "line": 1242,
+      "problem": "R2 的失败残留未核销。首次发布一轮时先创建 .publish.lock，正式 JSON 目标被不同字节占用时，批次回滚报告和本轮证据，但锁不在 created 中。此分支没有留下新报告或视图，却不满足失败零产物。",
+      "fix": "先在授权范围内补目标占位时的目录前后快照断言。锁生命周期属于写集外的 review_channel，须另获授权再修；不能直接删除可能仍承担并发互斥的锁。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_report.py",
+      "line": 209,
+      "problem": "R2 的自定义命名扫描问题只修了一部分。合法的 build.json 现在会扫描，但它一旦损坏为非 JSON，扫描就因名称不以 RV- 开头而静默忽略。非 code 的自定义运行报告没有旁路候选可兜底，显式 check 拒绝时，check --type 仍可返回 records=ok。",
+      "fix": "统一发布端和扫描端识别正式报告的办法，使已发布的自定义报告损坏后仍能被发现；保留对目录内其他合法 JSON 类型的区分。增加自定义非 code 报告损坏后的显式与批量检查对照。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review.py",
+      "line": 798,
+      "problem": "生产写前检查对后缀转小写，允许发布 code 报告 build.JSON；共享运行收据在 review_report.py:127 却只接受区分大小写的 .json。生产命令可以成功写出自己的正式检查立即拒绝的报告。",
+      "fix": "在发布前和重验时复用同一个后缀规则；若正式约定是小写 .json，应在调用通道和写盘前拒绝其他拼写，并锁定失败零产物。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_code_bundle.py",
+      "line": 83,
+      "problem": "旧活束回归虽已改为读取单文件 JSON，却在建立派发前无 dispatch_id 地生成报告，又整体替换 reviewer，丢掉 channel。第 92 行期待 accepted，但报告既不属于 D-submit-build，也缺通道凭据，后续源文件和 diff 变字节断言无法由这个用例证明。",
+      "fix": "裁定四对该旧文件只授权格式迁移；改变派发时序和收据夹具须另获授权。用同派发生成报告并保留原通道，只补独立签收字段，保持原 stale 判据。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_worker_contract.py",
+      "line": 2656,
+      "problem": "旧 worker 合同正例要求手工最小 code 报告被接受，但第 2416 行的构造器只补束和材料，没有轮次、作答、候选与通道收据。同文件第 383 行还只查找并解析新运行产生的 Markdown。两处旧判据均未完成迁移。",
+      "fix": "该文件不在 T04 写集，须另获授权。正例改用完整、本派发的运行收据，产物断言改读 JSON；保留无收据报告作为拒绝例，不恢复 Markdown 双写。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_agents_config.py",
+      "line": 146,
+      "problem": "旧轮次上限测试以闭集外 code=fixture 作为首轮成功输入，第二轮又指定 delta.report.md 并解析围栏。按当前生产源码，它不能走到原本要证明的第三轮通道调用前拒绝。",
+      "fix": "另获该旧测试的迁移授权，换成闭集内 finding 和 JSON 报告，保留第三轮拒绝、通道未调用及产物未变化的原断言。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_m6_review.py",
+      "line": 160,
+      "problem": "旧 ReviewEntry 成功例仍只枚举 DRW-9901.*.report.md，第 214 行的目录替换故障注入也只匹配 .report.md。新发布器写 JSON，成功产物匹配和竞态注入都失效。裁定二列出的三个 M6 类不包含 ReviewEntry，不能用那组命令证明这两项。",
+      "fix": "另获 ReviewEntry 迁移授权后更新产物识别和故障注入目标；保留原成功数量、只读边界和失败回滚断言。"
+    }
+  ]
+}

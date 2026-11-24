@@ -12,7 +12,7 @@
   "frozen_by": "supervisor",
   "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签#arch-history",
   "pre_gate": [
-    "reviews/RV-0007.json",
+    "tests/fixtures/arch-history/RV-0007.json",
     "reviews/ARCH-0001.rev30.review.json"
   ],
   "pre_gate_entries": [
@@ -54,7 +54,7 @@
       }
     },
     {
-      "path": "reviews/RV-0007.json",
+      "path": "tests/fixtures/arch-history/RV-0007.json",
       "sha256": "dd1734fa56b63380d1328bf240ad949e15cdef68b988e6edb6c91d9b4a39aadb",
       "type": "code",
       "at": "2026-11-24T02:00:00+08:00",

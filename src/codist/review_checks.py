@@ -1455,7 +1455,7 @@ def gates(
 
     # ---------------- 注册门 ----------------
     registration = _gate_result("registration")
-    registration["findings"].extend(review_rubric.arch_guard_problems(report, report_source, _arch_history() if report_source else None, artifact))
+    registration["findings"].extend(review_rubric.arch_guard_problems(report, None, None, artifact))
     pin_coverage = False
     if isinstance(report, Mapping) and isinstance(artifact, Mapping) and not legacy:
         problems = _artifact_mismatch(report, artifact)

@@ -1,0 +1,83 @@
+{
+  "conclusion": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/review.py",
+      "line": 859,
+      "problem": "AC-20 的正式发布链没有接通。run 在 reviews/ 写入的是带 JSON 围栏的 Markdown 正文；即使显式指定 .json 文件名，写入的仍是 Markdown。code 路径的纯 JSON 只写到 dispatch 下的 candidate.json，不能直接交给要求 reviews/ 下 JSON 的 accept_code。C-02 读的是预置 RV-0007，不会发现这个断点。",
+      "fix": "在正式发布点由 review_report 校验并写出 reviews/ 下的单文件 @2 JSON，返回该路径；候选仍是候选，不因发布自动获得独立性或放行资格。历史 .report.md 保留只读入口。补一条生产者到真实放行门的测试：合格 JSON 可用，删除它只留派生视图时拒绝。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/submit.py",
+      "line": 160,
+      "problem": "真实 code 放行门绕过 AC-24。accept_code 经 _report 调用纯结构校验和束校验，再调用 check_release_basis；两处都不检查 12 码闭集，也不重验外部作答和前报。其余放行条件满足时，同一份 JSON 可以被 review check 拒绝，却被 accept_code 接受。",
+      "fix": "申请扩写授权，在 code 放行分支对本次实际读取、计算收据哈希的同一份报告字节调用 review_report 的闭集与证据校验，再执行原放行条件。用其余收据齐全的提交分别验证未知码、作答变字节均不得返回 accepted；不要改 review_schema。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review.py",
+      "line": 978,
+      "problem": "code 生产者只调用 review_schema.validate_report；第 856 行生成候选、1123 行检查运行候选也使用纯结构校验。闭集外码可以被写入候选并通过候选检查；换到正式 RV JSON 入口才被拒绝。对这种失败输入，生产路径已经写出了报告和证据。",
+      "fix": "在首次发布前及运行候选重验时统一调用 review_report.validate_document，遇到未知码先返回 E_REVIEW_CODE_UNKNOWN，再谈发布。补一个真实 run 负例，断言没有新候选、运行报告或作答收据；非 code 历史保持原规则。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 94,
+      "problem": "是否必须核验作答由待验报告自己决定。baseline 运行报告去掉 input.lens_answer、input.run_report 和 rubric.lenses.round 后，就退回只验束的分支。束仍是当前版本时，内嵌作答不再与原始字节比对；甚至可以让顶层 findings 为空，仅在内嵌作答放一个 break 条目就通过 --blast。",
+      "fix": "依据可信的生产来源区分运行报告和裁定一允许的静态夹具，不以待验字段是否存在降级。运行报告缺收据即拒；静态报告也要验证用于 blast 的 finding 是正式 findings 中的完整对应项。保留 RV-0007 正例，并加删除运行收据及仅内嵌虚报覆盖两个负例。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 96,
+      "problem": "带轮次的正式 JSON 只核验 review-runs 中束快照的摘要和作答，不读取当前受审束或受审文件；第 101 行的 verify_bundle 只在无轮次分支执行。因此改动受审源文件或任务 diff 后，正式报告的 check --blast 仍可能成功。现有 stale 用例只覆盖无轮次 RV-0007。",
+      "fix": "分开历史回放和正式报告的当前有效性检查：回放继续使用轮次快照；正式 check 在验证快照、作答之后，再对 input.artifact.path 调用 verify_bundle 并核对同一份 report_input。补带轮次正式报告的源文件及 diff 变字节负例，要求 E_REVIEW_RECORD_STALE 且不生成视图。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 86,
+      "problem": "delta 读取前报后只把重新计算的摘要交给 verify_pins。对 reviews/RV-*.json 前报，没有复核它是否属于当前任务、同一派发的紧邻上一轮；第 76 行也只做纯结构校验。摘要可以正确绑定到一份不该引用、甚至含闭集外码的前报。",
+      "fix": "对读取到的前报执行 code 闭集校验，并复用 T02 的任务、dispatch_id、round − 1 判据；核对其自身作答收据和内嵌作答后，再比较当前报告声明的两个摘要。补一个摘要全部匹配但引用另一派发前报的负例。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 106,
+      "problem": "--blast 只认 lens == \"break\"，漏掉 T02 已接受的显式引用：biz finding 指向越界路径且其 ID 列在 answer.lenses.break.finding_ids 时，生产者认为 break 已覆盖，报告检查却报 E_REVIEW_BLAST_UNREPORTED。裁定一排除的是“只在其他栏、break 未引用”，不是这类已引用项。",
+      "fix": "与 T02 共用覆盖规则：按有效 finding ID 解析 break 显式引用，与直接 break finding 的路径取并集，再逐条比较 changed − declared。补一对只相差 finding_ids 的用例：有引用通过、无引用拒绝。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review.py",
+      "line": 1179,
+      "problem": "按类型扫描 *.review.json 只调用 validate_document，不验束、作答和前报；完整的 ReviewReport.load 扫描只覆盖 RV-*.json。因此同一份过期 code 报告使用 *.review.json 名称时，显式路径检查会拒绝，check --type code 却可能返回 records=ok。",
+      "fix": "把两种正式文件名下的 @2 code JSON 都交给同一个证据加载器，保留既有非 @2 历史分支。用同一份过期报告验证按路径与按类型扫描返回同一拒绝码。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_report.py",
+      "line": 174,
+      "problem": "所有正式报告的派生视图都写到同一个 reviews/review.md，而发布器禁止覆盖不同字节。先给报告 A 生成视图，再给报告 B 生成视图，B 会因 A 的视图占位而失败。AC-21 测试只对同一报告删除后重建，未覆盖两份报告共存。",
+      "fix": "给每份 JSON 推导独立的视图路径，例如 reviews/views/<报告名>/review.md，保留不覆盖保护。验证 A、B 可分别生成，删除并重建 B 后字节相同且 A 不变。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_review_lenses.py",
+      "line": 108,
+      "problem": "授权外 T02 回归已确认：共享 finding 构造器写入 code=\"fixture\"，第 458 行把含该码的候选复制为正式 RV 报告。闭集拒绝是正确行为，但测试因此不能证明后续 delta 前报字节绑定。",
+      "fix": "由 T02 获授权后按各测试 finding 的实际含义选用登记码；专门的未知码负例仍保留非法码。不要把 fixture 加入生产闭集，也不要放宽正式报告检查。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/fixtures/arch-history-45.json",
+      "line": 58,
+      "problem": "授权外 T03 回归已确认：pre_gate 钉住旧 RV-0007 的 dd1734fa… 摘要和空 findings；裁定一重建后的文件摘要为 c1b1657f…，含 F-001。test_arch_rubric.py:214 先在摘要断言失败；只换摘要，还会在第 223 行的原判对比失败。",
+      "fix": "由 T03 获授权后把旧 RV-0007 原字节冻结为独立回放夹具，让 pre_gate 用该快照验证旧摘要和旧 findings；当前 reviews/RV-0007.json 继续服务 AC-23。不要回滚重建报告，也不要删除历史断言。"
+    }
+  ],
+  "summary": "不建议验收。未发现 P0。只读复算确认 RV-0007 的束为 694 字节，束、样例、diff 的 SHA-256 均匹配；changed − declared 恰为 sample.py，直接 break finding 覆盖该路径。PRD rev34 原字节摘要匹配；review_schema.py 与 HEAD 无差异。review.py 2100 行、review_schema.py 976 行、review_report.py 与专项测试各 181 行、codes.py 净增 30 行，均在裁定额度内。C-01 预期红、C-02～C-07 绿为已有实测；它们未覆盖上述生产、放行及证据分支。本次未运行测试套件、未修改文件、未派工、未写 Git 或账本。"
+}

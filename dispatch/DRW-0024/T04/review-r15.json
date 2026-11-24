@@ -1,0 +1,54 @@
+{
+  "conclusion": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 271,
+      "problem": "未签收副本会阻断有效签收。把第一轮正式报告原样复制到另一个文件名后，副本因 independence_declared 为 false 被当作正式报告，又因 run_report 不等于副本路径而触发 E_REVIEW_RECORD_STALE。这与 tests/test_submit_review_report.py:422 明确要求第一轮仍可签收的断言冲突。",
+      "fix": "区分候选指向的正式路径与额外副本。原路径仍有匹配的正式报告时，副本不参与最高轮计算，但显式将副本用作前报仍应拒绝。保留正式路径自身损坏时的拒绝用例。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 258,
+      "problem": "只删除第二轮正式报告的 schema 字段，仍会让最高轮退回 1：归属提取先按 schema 和 type 过滤，丢掉了仍完好的 run_report、派发和作答路径；候选分支又只处理正文等于空对象的目标。即使第二轮候选完好，第一轮也能再次签收。现有损坏用例没有覆盖这个单字段变化。",
+      "fix": "先用正式路径、候选声明和作答路径识别待核验报告，再校验 schema、type 和轮次；已识别的正式报告损坏应返回 E_REVIEW_RECORD_STALE。补测仅删除 schema 或改变 type，分别验证候选存在和缺失时旧轮均不能签收。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review.py",
+      "line": 940,
+      "problem": "改名前暂存路径消失仍会被误判为已提交。若在预登记后、改名前暂存目录被移走，改名失败且 pending.is_file() 为假，正式路径便留在 created 末项。外层据此跳过回滚，虽然正式 JSON 从未落位，候选和证据却被保留。当前改名前中断用例保留了暂存文件，未覆盖此分支。",
+      "fix": "异常分支核对正式目标是否取得本次暂存文件的身份，单独处理已确认的同字节幂等命中，不以暂存路径消失或日志末项证明提交。补测预登记后移走暂存目录再改名失败，断言正式目标不存在、本批证据已回滚。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_report.py",
+      "line": 333,
+      "problem": "允许发布的自定义正式文件如 reviews/build.json 损坏为非 JSON 后，显式 check 拒绝，全量扫描却因文件名不以 RV- 开头而忽略它。",
+      "fix": "让发布与扫描共用不依赖正文可解析的正式文件识别规则，并覆盖自定义名称的 code 和非 code 报告。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_channel.py",
+      "line": 1258,
+      "problem": "首次发布在提交前失败仍可留下新建轮目录、.publish.lock 和空证据目录。中断断言只枚举文件，不能发现空目录残留。",
+      "fix": "明确持久锁的生命周期，只回收本批独占创建的空目录；用失败前后的完整目录树断言验证，不删除其他发布者可能使用的锁。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_worker_contract.py",
+      "line": 383,
+      "problem": "真实 run 成功后的消费者仍只查找 *.report.md 并解析 Markdown 围栏，没有读取回执指向的正式 JSON。",
+      "fix": "从 run 回执取得 report 路径，直接解析该 JSON，保留对 @2 schema、type 和 artifact.kind 的断言。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_agents_config.py",
+      "line": 146,
+      "problem": "轮次上限用例首轮使用闭集外 finding 码 fixture，第二轮仍请求 delta.report.md 并解析围栏，无法证明第三轮是因达到上限而被拒。",
+      "fix": "使用闭集内 finding 码，保留真实前轮候选绑定，第二轮改读正式 JSON；继续断言第三轮的拒绝码、通道零调用和既有产物字节不变。"
+    }
+  ]
+}

@@ -140,11 +140,11 @@ class AgentsConfig(unittest.TestCase):
         relative = self.code_artifact(artifact)
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(self.root)
-        argv = ["run", "--type", "code", "--artifact", relative, "--root", str(self.root)]
+        argv = ["run", "--type", "code", "--artifact", relative, "--root", str(self.root), "--json"]
         args = review.build_parser().parse_args(argv)
         answer = baseline_answer()
-        answer["findings"] = [dict(id="F1", lens="break", severity="P1", code="fixture", path="src/example.py",
-                                   line=1, message="pending break issue", evidence="value = 1")]
+        answer["findings"] = [dict(id="F1", lens="break", severity="P1", code="BREAK_API_CHANGED",
+                                   path="src/example.py", line=1, message="pending break issue", evidence="value = 1")]
         adapter = FakeAdapter(answer)
         probe = {"ok": True, "payload": {"actual_group_index": 0, "actual_group": dict(
             kind="fixture", provider="offline", model="fake-1", effort="high", priority=1, timeout_s=10)}}
@@ -158,23 +158,26 @@ class AgentsConfig(unittest.TestCase):
 
         with (patch.object(review, "_invoke_channel", return_value=(probe, [], 0)) as channel,
               patch.object(channel_adapter, "_default", adapter),
-              redirect_stdout(io.StringIO())):
+              redirect_stdout(io.StringIO()) as output):
             self.assertEqual(review.run(args, dispatch_id="fixture-dispatch", self_review_round=1), 0)
-            prior, = self.root.glob("dispatch/**/candidate.json")
+            prior = Path("reviews") / json.loads(output.getvalue())["report"]
             seed_request()
             adapter.answer = {**answer, "findings": [{**answer["findings"][0], "recheck": "value remains 1"}]}
-            args.prior_review = prior.relative_to(self.root).as_posix()
-            args.report = "reviews/delta.report.md"
+            args.prior_review = prior.as_posix()
+            args.report = "reviews/RV-delta.json"
             channel.reset_mock()
+            output.seek(0)
+            output.truncate()
             self.assertEqual(review.run(args, dispatch_id="fixture-dispatch", self_review_round=2), 0)
             self.assertEqual(channel.call_count, 2)
-            report = self.root / args.report
-            existing_reports = set((self.root / "reviews").iterdir())
-            before = report.read_bytes()
-            self.assertEqual(review._machine_document(before.decode("utf-8"))["findings"], adapter.answer["findings"])
+            report = Path("reviews") / json.loads(output.getvalue())["report"]
+            self.assertEqual(report.as_posix(), args.report)
+            self.assertEqual(json.loads((self.root / report).read_bytes())["findings"], adapter.answer["findings"])
             self.assertEqual(len(adapter.calls), 2)
             channel.reset_mock()
             seed_request()
+            existing_reports = set((self.root / "reviews").iterdir())
+            before = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file()}
             with self.assertRaises(agents_config.ConfigError) as rejected:
                 review.run(args, dispatch_id="fixture-dispatch", self_review_round=3)
             self.assertEqual(rejected.exception.code, "E_FIELD_OUT_OF_RANGE")
@@ -187,7 +190,7 @@ class AgentsConfig(unittest.TestCase):
             self.assertIn("E_FIELD_OUT_OF_RANGE: /self_review_round: max_rounds_reached", stderr.getvalue())
             channel.assert_not_called()
             self.assertEqual(len(adapter.calls), 2)
-            self.assertEqual(report.read_bytes(), before)
+            self.assertEqual({path: path.read_bytes() for path in self.root.rglob("*") if path.is_file()}, before)
             self.assertEqual(set((self.root / "reviews").iterdir()), existing_reports)
             self.assertFalse((self.root / "run").exists())
 

@@ -41,17 +41,16 @@ class _BundleFixture(_SubmissionFixture):
         return code_bundle.build_bundle(self.root, drawing_id, task_id, paths, self.changed,
                                         {**facts, "diff_path": self.evidence, "arch_check": {"exit": 0}, "tests": {"exit": 0}}, self.at)
 
-    def _run(self, flag, value):
+    def _run(self, flag, value, *extra):
         with patch.object(channel_adapter, "_default", FakeAdapter(baseline_answer())):
-            return _call(["run", "--type", "code", flag, value, "--root", str(self.root), "--json"])
+            return _call(["run", "--type", "code", flag, value, "--root", str(self.root), "--json", *extra])
 
-    def _run_ok(self, flag, value):
-        code, output, error = self._run(flag, value)
+    def _run_ok(self, flag, value, *extra):
+        code, output, error = self._run(flag, value, *extra)
         self.assertEqual(code, 0, f"review run must locate the code-bundle: {error}")
         payload = json.loads(output)
         path = self.root / "reviews" / payload["report"]
-        document = path.read_text(encoding="utf-8").split(f"```{review_schema.SCHEMA}\n", 1)[1]
-        return payload, path, json.loads(document.split("```", 1)[0])
+        return payload, path, json.loads(path.read_bytes())
 
 
 class CodeBundle(_BundleFixture, unittest.TestCase):
@@ -79,12 +78,12 @@ class CodeBundle(_BundleFixture, unittest.TestCase):
 
     def test_changed_reviewed_byte_is_stale(self):
         with patch.object(review, "_invoke_channel", return_value=(self.fake, [], 0)) as channel:
-            _, run_report_path, report = self._run_ok("--artifact", self.bundle)
-            report["coverage"].update(req_refs=["REQ-159"], ac_refs=["AC-185"], tasks=[self.task])
-            report.update(at=self.at, conclusion="pass", reviewer={
-                "by": "fixture-reviewer", "role": "reviewer", "independence_declared": True,
-            })
             draft = self._submission(stage="build")
+            _, run_report_path, report = self._run_ok("--artifact", self.bundle, "--dispatch-id",
+                                                     draft["dispatch_id"], "--self-review-round", "1")
+            report["coverage"].update(req_refs=["REQ-159"], ac_refs=["AC-185"], tasks=[self.task])
+            report.update(at=self.at, conclusion="pass")
+            report["reviewer"].update(by="fixture-reviewer", role="reviewer", independence_declared=True)
             binding = report["input"]["artifact"]
             self.assertEqual(draft["artifact"], {field: binding[field] for field in ("path", "sha256")})
             completed = submit.accept_code(self.root, draft, actor=self.worker)

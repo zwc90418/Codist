@@ -1,0 +1,5 @@
+# DRW-0024/T02 read-only review
+
+Read the T02 entries in drawings/DRW-0024.md rev1, AC-18/19 in prd/PRD-0001.md, and the T02 rulings (10 supersedes stdout). Review the worktree changes specifically in src/codist/review{,_channel,_model,_lenses}.py and tests/{review_fakes,test_review_lenses,test_review_channel,test_code_bundle,test_worker_contract}.py. Ignore unrelated worktree changes.
+
+Check each AC case, domain direction, dict validation, once-only file answer (missing answer fails closed), delta prior/round/evidence, block for unconfirmed discipline, and regressions or bypasses. Report material P0/P1/P2, plus P3 notes, with file/line and reproducible reasoning. The narrow fake-Adapter path is required; other configured channels that cannot write the file must fail closed per ruling 10. Pay particular attention to whether its read-only invocation is viable with the unchanged native adapter. No edits, no tests or suites, no Git writes, no ledger/reviews writes. Return one JSON object: {"conclusion":"pass|changes-required","findings":[{"severity":"P0|P1|P2|P3","path":"...","line":1,"message":"...","evidence":"..."}]}.

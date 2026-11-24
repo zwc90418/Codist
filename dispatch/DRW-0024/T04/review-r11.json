@@ -1,0 +1,68 @@
+{
+  "conclusion": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 230,
+      "problem": "R10 的提交点三态和无关 JSON 崩溃反例已核销：正式硬链接出现前不计新轮，出现后即计入，删除候选也不会回退；无关数组不会触发异常。但若第二轮正式 JSON 仍在，仅将其 round 从 2 损坏为 true，扫描会静默跳过它并返回 1。此时第一轮的有效签收可再次放行，违反最高轮缺证即拒。",
+      "fix": "区分无关 JSON 与本派发已落位但绑定损坏的正式文件：用轮内候选定位正式路径，正式文件不存在时不把 staging 算作发布，存在但绑定不符时返回 E_REVIEW_RECORD_STALE；同时保留候选缺失时从正式文件识别最高轮的路径。补测仅损坏第二轮正式报告后提交第一轮。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review.py",
+      "line": 1052,
+      "problem": "全量 `check --type code` 仍直接枚举 candidate.json。在真实发布钩子已经观察到候选存在、正式 JSON 尚未落位的窗口，扫描会读取候选声明的正式路径，因文件不存在而报 stale。此时同一派发的最新轮扫描仍正确返回第一轮，两种扫描对同一个提交点给出不同结果。",
+      "fix": "让全量扫描从已落位的正式 JSON 出发重验候选，历史 Markdown 单独走兼容入口。在现有 stop_before_commit 钩子里同时断言全量 check 不受 staging 影响；提交后删除候选则必须拒绝。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_channel.py",
+      "line": 1260,
+      "problem": "整批回滚没有区分提交前失败与提交后清理失败。正式 JSON 的 os.link 成功后，其他读者已经能观察到新轮；如果随后退出 TemporaryDirectory 时清理失败并抛出 OSError，这里仍会删除正式 JSON 和整批证据，使已经可见的第二轮消失，旧轮重新可验收。反方向上，提交前的 KeyboardInterrupt 又不进入回滚，会留下已写候选。",
+      "fix": "以正式硬链接成功为不可撤销的提交点。提交前用 finally 按所有权清理本批文件并传播中断；提交后将临时链接清理失败单独处理，不撤销正式报告。分别在候选落位后中断、正式链接成功后清理失败处补回归。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review.py",
+      "line": 883,
+      "problem": "ReviewEntry 已恢复对 JSON 回执、替换钩子确实触发、制品字节不变和新目录为空的断言，但只覆盖绑定目录之后的替换。代码轮先发布候选，直到最后写正式报告时才首次绑定 reviews/ 的目录身份；若在候选落位后将已检查的 reviews/ 换成另一个普通目录，这里会绑定新目录，run 仍能成功并把正式报告写进去。",
+      "fix": "在开始发布整批证据前绑定已检查的 reviews/ 身份，将该身份传到最后的正式发布动作并复核。补一个在候选落位后、正式文件绑定前替换目录的用例，断言非零退出、制品不变、新目录为空、本批证据回滚。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 193,
+      "problem": "R10 的前报签收路径反例已核销，原运行报告里 true 与 1 混同的反例也已核销。但这里比较的仍是解析后的 JSON 对象，不是发布字节。仅给原运行报告追加一个换行，候选和独立签收报告保持不变，check 与 accept_code 仍可通过，未落实裁定六要求的字节摘要匹配。",
+      "fix": "保留结构、类型和运行字段校验，并比较原运行报告与同批候选的原始字节或 SHA-256；不要要求另存的独立签收报告与候选整份相等。补测只改原报告空白时两个正式入口均拒绝。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_report.py",
+      "line": 286,
+      "problem": "自定义名称的非 code 正式报告仍可能漏扫。例如已发布的 reviews/build.json 损坏为非 JSON 后，显式 check 拒绝，全量扫描却因文件名不以 RV- 开头而静默跳过；非 code 报告没有轮内候选兜底。",
+      "fix": "让发布与扫描共用可识别的正式文件命名或身份规则，不靠损坏后仍能解析正文来识别报告。补 build.json 损坏后的单查与全扫对照。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_channel.py",
+      "line": 1241,
+      "problem": "首次发布失败仍会留下新建的轮目录、.publish.lock 及可能的空证据目录。现有中断用例只枚举文件，并明确允许锁留下；它证明候选已回滚，但没有证明失败前后目录树一致。",
+      "fix": "将持久锁放在生命周期明确的位置，分别追踪和清理本批创建的空目录，不删除其他发布者可能持有的锁。用首次发布目标冲突前后的完整目录树做对照。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_worker_contract.py",
+      "line": 383,
+      "problem": "真实 review run 成功后的消费者仍只查找 *.report.md 并解析围栏，不能验证当前生产者实际写出的单文件 JSON。",
+      "fix": "从 run 回执的 report 字段定位文件，按 JSON 解析，保留对 type、artifact.kind 和 @2 结构的原断言。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_agents_config.py",
+      "line": 146,
+      "problem": "轮次上限用例仍把闭集外 finding 码 fixture 当作首轮成功输入，第二轮又指定 delta.report.md 并解析围栏。用例到不了第三轮，因此不能证明命中上限后通道未调用、产物未变化。",
+      "fix": "首轮使用闭集内 finding，第二轮保留真实上一轮候选并改读正式 JSON；保留第三轮拒绝码、通道调用次数和产物字节不变的断言。"
+    }
+  ]
+}

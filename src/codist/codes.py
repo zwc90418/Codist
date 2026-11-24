@@ -111,8 +111,38 @@ def finding(code: str, path: str, message: str) -> dict[str, str]:
     }
 
 
+CODE_REVIEW_FINDING_CODES = frozenset({
+    "BIZ_NOT_IMPLEMENTED", "BIZ_AC_MISMATCH", "BIZ_WIRING_MISSING", "BIZ_WIRING_STRICT_PARSE_MISSING",
+    "BREAK_UNDECLARED_FILE", "BREAK_API_CHANGED", "BREAK_TEST_REMOVED", "BREAK_FORBIDDEN_HIT",
+    "ARCH_LAYER_VIOLATION", "ARCH_GOD_TYPE", "ARCH_DUPLICATE_TRUTH", "ARCH_NAMING",
+})
+
+REVIEW_BLOCK_CODES = {
+    "E_REVIEW_FILE_MISSING": Code("传入已有的 codist/review@2 JSON 报告路径；不要传 review.md"),
+    "E_REVIEW_LINE_NOT_JSON": Code("将报告保存为 UTF-8 JSON 对象，修正解析位置的引号、逗号或括号"),
+    "E_REVIEW_SEQ_GAP": Code("从原始收据恢复缺失的序号；无法恢复就重跑评审"),
+    "E_REVIEW_NO_START": Code("重跑评审，保留通道的开始收据"),
+    "E_REVIEW_NO_END": Code("等评审完整结束再提交；没有结束收据就重跑"),
+    "E_REVIEW_PASS_ORDER": Code("按题面给定的 pass 顺序重跑评审"),
+    "E_REVIEW_PASS_UNCLOSED": Code("完成该 pass 并补齐其结束收据，再提交报告"),
+    "E_REVIEW_FINDING_OUTSIDE_PASS": Code("将 finding 归回产生它的 pass，再导出报告"),
+    "E_REVIEW_DUP_FID": Code("给重复 finding 改用唯一 ID，并同步所有引用"),
+    "E_REVIEW_SEVERITY_INVALID": Code("按真实影响将 finding 的 severity 填为 P0、P1、P2 或 P3"),
+    "E_REVIEW_PASS_FIELD_MISSING": Code("按评审题面补齐该 pass 的必填字段和证据"),
+    "E_REVIEW_LOCUS_INVALID": Code("将 finding 的 path 和行号指向受审制品中的实际位置"),
+    "E_REVIEW_CODE_UNKNOWN": Code("按实际问题选用 CODE_REVIEW_FINDING_CODES 中的码，非代码报告维持原分类"),
+    "E_REVIEW_BLAST_UNREPORTED": Code("在三透镜作答的 break 栏为每条未声明路径补一条 finding 并重出绑定报告"),
+    "E_REVIEW_FORBIDDEN_HIT": Code("撤回命中禁止写集的改动并重新生成受审束，再跑评审"),
+    "E_REVIEW_VERDICT_MISMATCH": Code("用现有放行规则重算结论；未解决的阻断项不得判通过"),
+    "E_REVIEW_PACKAGE_MISMATCH": Code("按当前受审制品和派工收据重新生成绑定报告，不复用旧报告"),
+}
+REVIEW_JSONL_FORBIDDEN = "E_REVIEW_JSONL_FORBIDDEN"
+
+
 # 其他入口的终态码：不进 drawing_finding 的闭集，由 drawing_codes 再导出并统一登记进码表文档。
 OTHER_CODES: dict[str, dict[str, str]] = {
+    **{code: {"group": "评审报告", "owner": "T04", "fix": spec.fix} for code, spec in REVIEW_BLOCK_CODES.items()},
+    REVIEW_JSONL_FORBIDDEN: {"group": "评审报告", "owner": "T04", "fix": "归档并移出 reviews/ 下的 review.jsonl；仅保留 @2 JSON 报告作为放行依据"},
     **{code: {"group": "8.5 架构", "owner": "C4", "fix": fix}
         for code, fix in {
             "E_ARCH_MODE": "声明 standard 或 minimal",

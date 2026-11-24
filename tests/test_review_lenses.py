@@ -7,7 +7,7 @@ from copy import deepcopy
 from difflib import unified_diff
 from unittest.mock import patch
 
-from codist import channel_adapter, code_bundle, review_model, review_schema
+from codist import channel_adapter, code_bundle, review_channel, review_model, review_schema
 from codist.ledger_store import Ledger
 from tests.review_fakes import FakeAdapter, baseline_answer, configure_readonly, confirm_discipline
 from tests.test_review_channel import SEED_AT, _TempFixture, _call, _reset_ledger
@@ -56,8 +56,7 @@ class ReviewLenses(_TempFixture):
         payload = json.loads(output)
         self.assertEqual(set(payload["channel"]), {"reuse", "probe"})
         path = root / "reviews" / payload["report"]
-        text = path.read_text(encoding="utf-8").split(f"```{review_schema.SCHEMA}\n", 1)[1]
-        document = json.loads(text.split("\n```", 1)[0])
+        document = json.loads(path.read_bytes())
         self.assertEqual(document["rubric"]["lenses"]["answer"], answer)
         self.assertEqual(document["rubric"]["lenses"]["verdict"], dict.fromkeys(("biz", "break", "arch"), "accepted"))
         self.assertCountEqual(document["findings"], answer["findings"])
@@ -105,7 +104,8 @@ class ReviewLenses(_TempFixture):
 
     def _finding(self, *, identity="F1", lens="break", path="example.py", line=1, severity="P3", **fields):
         return dict(id=identity, lens=lens, path=path, line=line, severity=severity,
-                    code="fixture", message="reviewed the changed value", evidence="value = 1 on line 1", **fields)
+                    code={"biz": "BIZ_AC_MISMATCH", "break": "BREAK_API_CHANGED", "arch": "ARCH_LAYER_VIOLATION"}[lens],
+                    message="reviewed the changed value", evidence="value = 1 on line 1", **fields)
 
     def test_baseline_single_call_three_lenses_boundaries_no_tests_and_fake_assertions(self):
         root = self._fixture()
@@ -186,76 +186,76 @@ class ReviewLenses(_TempFixture):
         for malformed in (None, '{"lenses":', "not JSON", "[]"):
             with self.subTest(malformed=malformed):
                 self._assert_refused(self._run(root, malformed), "/lenses", error_code="E_FIELD_MISSING")
-        self.assertFalse(list((root / "reviews").glob("*.report.md")))
+        self.assertFalse(list((root / "reviews").glob("RV-*.json")))
         answer = baseline_answer()
-        occupied = root / "reviews" / "occupied.md"
+        occupied = root / "reviews" / "occupied.json"
         occupied.parent.mkdir(exist_ok=True)
         occupied.write_bytes(b"existing report")
-        self._assert_refused(self._run(root, answer, "--report", "reviews/occupied.md"), "不得覆盖", error_code="E_CAPABILITY")
+        self._assert_refused(self._run(root, answer, "--report", "reviews/occupied.json"), "不得覆盖", error_code="E_CAPABILITY")
         self.assertEqual(occupied.read_bytes(), b"existing report")
         self.assertFalse(list(root.glob("dispatch/**/candidate.json")))
         failed_root = self._fixture()
         blocked_answer = failed_root / "dispatch/DRW-9901/T01/review-runs" / self.dispatch / "1/lens-answer.json"
         blocked_answer.mkdir(parents=True)
         self._assert_refused(self._run(failed_root, answer), "不得覆盖", error_code="E_CAPABILITY")
-        self.assertFalse(list((failed_root / "reviews").glob("*.report.md")))
+        self.assertFalse(list((failed_root / "reviews").glob("RV-*.json")))
         self.assertFalse(list(failed_root.glob("dispatch/**/candidate.json")))
         blocked_answer.rmdir()
         retry = {**answer, "findings": [self._finding()]}
         self._assert_report(failed_root, self._run(failed_root, retry), retry, retain=True)
-        markdown_root = self._fixture()
-        original_link = os.link
-        target = markdown_root / "reviews" / "publish.md"
+        publish_root = self._fixture()
+        rename = review_channel.rename_no_clobber
+        target = publish_root / "reviews" / "publish.json"
         contenders = []
-        def fail_markdown(source, destination):
+        def fail_commit(source, destination):
             if destination == target:
-                contenders.append(self._run(markdown_root, answer, "--report", "reviews/competing.md"))
-                raise OSError("fixture transient Markdown failure")
-            return original_link(source, destination)
+                contenders.append(self._run(publish_root, answer, "--report", "reviews/competing.json"))
+                raise OSError("fixture pre-commit failure")
+            return rename(source, destination)
 
-        with patch.object(os, "link", side_effect=fail_markdown):
-            failed = self._run(markdown_root, answer, "--report", "reviews/publish.md")
-        self.assertEqual((failed[0], len(failed[3])), (3, 1), failed[2])
+        with patch.object(review_channel, "rename_no_clobber", side_effect=fail_commit):
+            failed = self._run(publish_root, answer, "--report", "reviews/publish.json")
+        self.assertEqual((failed[0], len(failed[3])), (2, 1), failed[2])
         contender, = contenders
         self._assert_refused(contender, "同一派发轮次正在发布", error_code="E_CAPABILITY")
-        self.assertIn("fixture transient Markdown failure", failed[2])
+        self.assertIn("fixture pre-commit failure", failed[2])
         self.assertFalse(target.exists())
-        self.assertFalse(list(markdown_root.glob("dispatch/**/lens-answer.json")))
-        self.assertFalse(list(markdown_root.glob("dispatch/**/candidate.json")))
-        self._assert_report(markdown_root, self._run(markdown_root, retry, "--report", "reviews/publish.md"), retry, retain=True)
+        self.assertFalse(list(publish_root.glob("dispatch/**/lens-answer.json")))
+        self.assertFalse(list(publish_root.glob("dispatch/**/candidate.json")))
+        self._assert_report(publish_root, self._run(publish_root, retry, "--report", "reviews/publish.json"), retry, retain=True)
         cleanup_root = self._fixture()
+        cleanup_target = cleanup_root / "reviews" / "cleanup.json"
         cleanup = TemporaryDirectory.__exit__
-        def fail_after_link(staging, *exc):
+        def fail_after_commit(staging, *exc):
             result = cleanup(staging, *exc)
-            if Path(staging.name).parent == cleanup_root / "reviews":
-                raise OSError("fixture stage cleanup failure after link")
+            if Path(staging.name).parent == cleanup_target.parent and cleanup_target.exists():
+                raise OSError("fixture stage cleanup failure after commit")
             return result
 
-        with patch.object(TemporaryDirectory, "__exit__", fail_after_link):
-            failed = self._run(cleanup_root, answer, "--report", "reviews/cleanup.md")
-        self.assertEqual((failed[0], len(failed[3])), (3, 1), failed[2])
-        self.assertIn("fixture stage cleanup failure after link", failed[2])
-        self.assertFalse((cleanup_root / "reviews" / "cleanup.md").exists())
-        self._assert_report(cleanup_root, self._run(cleanup_root, retry, "--report", "reviews/cleanup.md"), retry, retain=True)
+        with patch.object(TemporaryDirectory, "__exit__", fail_after_commit):
+            committed = self._run(cleanup_root, answer, "--report", "reviews/cleanup.json")
+        self._assert_refused(committed, "fixture stage cleanup failure", error_code="E_CAPABILITY", calls=1)
+        self.assertEqual(_call(["check", "reviews/cleanup.json", "--blast", "--root", str(cleanup_root)])[0], 0)
         stat_root = self._fixture()
-        stat_target = stat_root / "reviews" / "stat.md"
-        linked = []
+        stat_target = stat_root / "reviews" / "stat.json"
+        published = []
         original_stat = Path.stat
-        def mark_link(source, destination):
-            original_link(source, destination)
+        def mark_commit(source, destination):
+            rename(source, destination)
             if destination == stat_target:
-                linked.append(destination.parent)
+                published.append(destination.parent)
 
         def fail_stat(path, *args, **kwargs):
-            if linked and path == linked[-1] and kwargs.get("follow_symlinks") is False:
-                linked.pop()
+            if published and path == published[-1] and kwargs.get("follow_symlinks") is False:
+                published.pop()
                 raise OSError("fixture transient directory stat failure")
             return original_stat(path, *args, **kwargs)
 
-        with patch.object(os, "link", side_effect=mark_link), patch.object(Path, "stat", fail_stat):
-            self._assert_refused(self._run(stat_root, answer, "--report", "reviews/stat.md"), "目录标识已变化", error_code="E_CAPABILITY")
-        self.assertFalse(stat_target.exists())
-        self._assert_report(stat_root, self._run(stat_root, retry, "--report", "reviews/stat.md"), retry, retain=True)
+        with patch.object(review_channel, "rename_no_clobber", side_effect=mark_commit), patch.object(Path, "stat", fail_stat):
+            committed = self._run(stat_root, answer, "--report", "reviews/stat.json")
+        self.assertTrue(stat_target.exists())
+        self._assert_refused(committed, "正式报告已提交，不撤回", error_code="E_CAPABILITY", calls=1)
+        self.assertEqual(_call(["check", "reviews/stat.json", "--blast", "--root", str(stat_root)])[0], 0)
         for options, fragment in (({"declared": False}, "read_only: true"),
                                   ({"declared": True, "argv": ["fixture", "--sandbox=workspace-write"]}, "read_only: true"),
                                   ({"model": "not-the-probed-model"}, "实际送审组与探针不一致")):
@@ -271,19 +271,19 @@ class ReviewLenses(_TempFixture):
         settings.write_text(json.dumps({"defaults": {"review": {"read_only": True}}}), encoding="utf-8")
         _, document, _ = self._assert_report(root, self._run(root, answer), answer)
         self.assertEqual(document["reviewer"]["channel"]["read_only"], "declared")
-        result = self._run(root, answer, "--report", "reviews/custom.md")
+        result = self._run(root, answer, "--report", "reviews/custom.json")
         report, document, candidate = self._assert_report(root, result, answer, retain=True)
         check_specific = ["check", "--type", "code", "--root", str(root), "--report"]
-        self.assertEqual(_call([*check_specific, "reviews/custom.md"])[0], 0)
-        alias = report.with_name("copied.md")
+        self.assertEqual(_call([*check_specific, "reviews/custom.json"])[0], 0)
+        alias = report.with_name("copied.json")
         original = report.read_bytes()
         report.write_bytes(original.replace(code_bundle.task_path(self.task).encode(), b"example.py"))
-        code, _, error = _call([*check_specific, "reviews/custom.md"])
+        code, _, error = _call([*check_specific, "reviews/custom.json"])
         self.assertEqual(code, 2, error)
         self.assertIn("E_REVIEW_RECORD_STALE", error)
         report.write_bytes(original)
         alias.write_bytes(original)
-        code, _, error = _call([*check_specific, "reviews/copied.md"])
+        code, _, error = _call([*check_specific, "reviews/copied.json"])
         self.assertEqual(code, 2, error)
         self.assertIn("E_FIELD_OUT_OF_RANGE", error)
         tampered = deepcopy(document)
@@ -291,14 +291,13 @@ class ReviewLenses(_TempFixture):
         tampered["rubric"]["lenses"]["channel"]["group_index"] = 99
         canonical = candidate.read_bytes()
         candidate.write_bytes(review_schema.validate_report(tampered)[1])
-        fence = f"```{review_schema.SCHEMA}\n".encode()
-        report.write_bytes(original.partition(fence)[0] + fence + json.dumps(tampered).encode() + b"\n```\n")
-        code, _, error = _call([*check_specific, "reviews/custom.md"])
+        report.write_bytes(review_schema.serialize_report(tampered))
+        code, _, error = _call([*check_specific, "reviews/custom.json"])
         self.assertEqual(code, 2, error)
         self.assertIn("声明通道与探针实际选组不一致", error)
         report.write_bytes(original.replace(document["input"]["lens_answer"]["sha256"].encode(), b"0" * 64))
         candidate.write_bytes(canonical)
-        for args in (check_specific[:-1], [*check_specific, "reviews/custom.md"]):
+        for args in (check_specific[:-1], [*check_specific, "reviews/custom.json"]):
             code, _, error = _call(args)
             self.assertEqual(code, 2, error)
             self.assertIn("E_REVIEW_RECORD_STALE", error)
@@ -323,7 +322,7 @@ class ReviewLenses(_TempFixture):
                     self._assert_refused(self._run(root, baseline_answer()), f"/code_facts/{gate}/exit", calls=0,
                                          error_code="E_FIELD_OUT_OF_RANGE" if receipt == {"exit": 1} else "E_FIELD_MISSING")
                     self.assertFalse((root / "ledger" / "current.jsonl").exists())
-                    self.assertFalse(list((root / "reviews").glob("*.report.md")))
+                    self.assertFalse(list((root / "reviews").glob("RV-*.json")))
         damaged = self._fixture()
         _reset_ledger(damaged)
         Ledger(damaged).path.write_bytes(b"not a ledger event\n")
@@ -366,7 +365,7 @@ class ReviewLenses(_TempFixture):
         self._assert_refused(self._run(root, answer, "--prior-review", json.dumps(fragment)), "/prior-review", calls=0)
         first.write_text(json.dumps(fragment), encoding="utf-8")
         try:
-            self._assert_refused(self._run(root, answer, *prior), "不是完整评审记录", calls=0)
+            self._assert_refused(self._run(root, answer, *prior), "schema 必须是 codist/review@2", calls=0)
         finally:
             first.write_bytes(original_prior)
         (root / "example.py").write_bytes(b"value = 2\nstable = 2\n")
@@ -404,9 +403,9 @@ class ReviewLenses(_TempFixture):
         original = report.read_bytes()
         for field in ("prior_report_sha256", "delta_diff_sha256"):
             with self.subTest(field=field):
-                pin = verdict[field]
-                needle = f'"{field}": "{pin}"'.encode()
-                report.write_bytes(original.replace(needle, f'"{field}": "{"0" * 64}"'.encode()))
+                tampered = json.loads(original)
+                tampered["rubric"]["lenses"][field] = "0" * 64
+                report.write_text(json.dumps(tampered), encoding="utf-8")
                 try:
                     code, _, error = _call(["check", "--type", "code", "--root", str(root)])
                     self.assertEqual(code, 2, error)
@@ -415,7 +414,7 @@ class ReviewLenses(_TempFixture):
                     report.write_bytes(original)
         saved = root / document["input"]["lens_answer"]["path"]
         for path, altered in ((first, original_prior + b"\n"), (saved, saved.read_bytes() + b"\n"),
-                              (report, original.replace(b'"read_only": "declared"', b'"read_only": "argv"', 1))):
+                              (report, original.replace(b'"read_only":"declared"', b'"read_only":"argv"', 1))):
             before = path.read_bytes()
             try:
                 path.write_bytes(altered)
@@ -453,9 +452,9 @@ class ReviewLenses(_TempFixture):
         other = self._fixture()
         base_answer = baseline_answer()
         base_answer["findings"] = [old]
-        _, _, prior_candidate = self._assert_report(other, self._run(other, base_answer), base_answer, retain=True)
-        official = other / "reviews" / "RV-fixture.json"
-        official.write_bytes(prior_candidate.read_bytes())
+        official, _, prior_candidate = self._assert_report(
+            other, self._run(other, base_answer, "--report", "reviews/RV-fixture.json"), base_answer, retain=True,
+        )
         official_prior = self._second_round(other, official)
         base_answer["lenses"]["biz"]["coverage"] = []
         erased = json.loads(official.read_bytes())
@@ -563,13 +562,13 @@ class ReviewLenses(_TempFixture):
         answer = baseline_answer()
         answer["findings"] = [self._finding(lens="arch", rule="R1")]
         self._assert_report(root, self._run(root, answer), answer)
-        before = sorted((root / "reviews").glob("*.report.md"))
+        before = sorted((root / "reviews").glob("RV-*.json"))
         path.unlink()
         self._assert_refused(self._run(root, answer), "BLOCK_CONFIRM_REQUIRED", calls=0, error_code="BLOCK_CONFIRM_REQUIRED")
         for contents in ("not JSON", json.dumps({**confirmed, "confirmed": False}), json.dumps({**confirmed, "rules": []})):
             path.write_text(contents, encoding="utf-8")
             self._assert_refused(self._run(root, answer), "BLOCK_CONFIRM_REQUIRED", calls=0, error_code="BLOCK_CONFIRM_REQUIRED")
-        self.assertEqual(sorted((root / "reviews").glob("*.report.md")), before)
+        self.assertEqual(sorted((root / "reviews").glob("RV-*.json")), before)
         confirm_discipline(root)
         answer["findings"][0]["rule"] = "R999"
         self._assert_refused(self._run(root, answer), "/findings/rule")

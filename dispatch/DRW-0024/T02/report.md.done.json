@@ -1,0 +1,15 @@
+{
+  "at": "2026-11-23T19:57:45+00:00",
+  "effort": "high",
+  "elapsed_s": 5400,
+  "exit": 124,
+  "log": "dispatch/DRW-0024/T02/report.md.log",
+  "model": "gpt-6.2-sol",
+  "note": "timeout 5400s",
+  "out_bytes": 0,
+  "prompt_file": "dispatch/DRW-0024/T02/prompt.md",
+  "prompt_sha256": "f8ffc186f5d8c966e163055371eba58d2860eb08acda861f4204e03d1fbe7640",
+  "report": "dispatch/DRW-0024/T02/report.md",
+  "sandbox": "danger-full-access",
+  "schema": "codist/worker-run@1"
+}

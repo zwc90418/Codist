@@ -187,7 +187,6 @@ def gate(
     verdict = review_checks.gates(
         root,
         report=report,
-        report_source=(report_path.relative_to(root).as_posix(), hashlib.sha256(raw).hexdigest()),
         artifact=artifact,
         required_pins=required_pins,
         pin_only=pin_only,

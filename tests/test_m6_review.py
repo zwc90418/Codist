@@ -157,9 +157,10 @@ class ReviewEntry(unittest.TestCase):
                     "--root", relative_root,
                 ])
             self.assertEqual(code, 0, err)
-            reports = list((root / "reviews").glob("DRW-9901.*.report.md"))
+            reports = list((root / "reviews").glob("*.json"))
             self.assertEqual(len(reports), 1, out)
-            self.assertIn("report=DRW-9901.", out)
+            self.assertEqual(json.loads(reports[0].read_bytes())["schema"], review_schema.SCHEMA)
+            self.assertEqual(out.split()[-1], f"report={reports[0].name}")
 
     def test_c3(self) -> None:
         """c3：评审只读——写制品/账本被拒，越权角色被拒，能力表只有一张。"""
@@ -205,34 +206,34 @@ class ReviewEntry(unittest.TestCase):
                 reuse=lambda **kwargs: {"ok": True, "code": "", "message": "",
                                         "payload": {"reused": True}},
             )
-            real_link = os.link
+            rename = review.review_channel.rename_no_clobber
             swapped = {"done": False}
 
-            def swapping_link(src, dst, *args, **kwargs):
-                # 发布路径已从"直接打开 .report.md"改成 `_publish_no_clobber` 的硬链接，
-                # 所以触发点也移到 link 上：在发布那一刻把 reviews/ 换掉。
-                if not swapped["done"] and str(dst).endswith(".report.md"):
+            def swapping_rename(src, dst):
+                if not swapped["done"] and Path(dst).parent == reviews and Path(dst).suffix == ".json":
                     reviews.rename(swapped_root / "reviews-old")
                     reviews.mkdir()
                     swapped["done"] = True
-                return real_link(src, dst, *args, **kwargs)
+                return rename(src, dst)
 
             artifact_before = (ROOT / READONLY_ARTIFACT).read_bytes()
             with mock.patch.object(review.importlib, "import_module", return_value=ok_channel):
-                with mock.patch.object(review.os, "link", side_effect=swapping_link):
+                with mock.patch.object(review.review_channel, "rename_no_clobber", side_effect=swapping_rename):
                     code, _out, err = _call([
                         "run", "--type", "prd", "--artifact", READONLY_ARTIFACT,
                         "--root", str(swapped_root),
                     ])
+            self.assertTrue(swapped["done"])
             self.assertNotEqual(code, 0, err)
             self.assertEqual((ROOT / READONLY_ARTIFACT).read_bytes(), artifact_before)
+            self.assertEqual(list(reviews.iterdir()), [])
 
         # 首次绑定 identity 前把 reviews/ 换成 junction：绑定必须看穿并拒绝。
         with tempfile.TemporaryDirectory(dir=str(ROOT)) as temporary:
             linked_root = Path(temporary)
             victims = linked_root / "artifacts"
             victims.mkdir()
-            victim = victims / "victim.md"
+            victim = victims / "victim.json"
             victim.write_text("VICTIM ARTIFACT\n", encoding="utf-8", newline="\n")
             junction = linked_root / "reviews"
             junction.mkdir()
@@ -263,7 +264,7 @@ class ReviewEntry(unittest.TestCase):
                 with mock.patch.object(review, "_bind_directory", side_effect=swapping_bind):
                     code, _out, err = _call([
                         "run", "--type", "prd", "--artifact", READONLY_ARTIFACT,
-                        "--root", str(linked_root), "--report", "reviews/victim.md",
+                        "--root", str(linked_root), "--report", "reviews/victim.json",
                     ])
             self.assertEqual(code, 2, err)
             self.assertTrue(err.splitlines()[0].startswith("E_CAPABILITY: "), err)

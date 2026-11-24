@@ -61,11 +61,13 @@
 
 from __future__ import annotations
 
+import ctypes
 import hashlib
 import json
 import os
 import re
 import stat
+import sys
 import tempfile
 from collections.abc import Collection
 from datetime import datetime, timedelta
@@ -1232,11 +1234,26 @@ def verify_run_channel(text, proof):
         raise review_lenses.LensError(review_lenses.STALE, "/reviewer/channel", "声明通道与探针实际选组不一致")
 
 
-def publish_run_files(root, files, publish, checked_path):
-    candidate = next(reversed(files))
-    if not candidate.endswith("/candidate.json") or candidate.startswith(f"{REPORT_DIR}/"):
-        _publish_run_batch(root, files, publish, checked_path)
-        return
+def rename_no_clobber(source: Path, target: Path) -> None:
+    """Commit a file atomically without replacement or a second visible link."""
+    if os.name == "nt":
+        return os.rename(source, target)
+    libc = ctypes.CDLL(None, use_errno=True)
+    if sys.platform == "linux" and hasattr(libc, "renameat2"):
+        status = libc.renameat2(-100, os.fsencode(source), -100, os.fsencode(target), 1)
+    elif sys.platform == "darwin" and hasattr(libc, "renamex_np"):
+        status = libc.renamex_np(os.fsencode(source), os.fsencode(target), 4)
+    else:
+        raise OSError("atomic no-replace rename is unavailable")
+    if status:
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error), target)
+
+
+def publish_run_files(root, candidate, checked_path, publish_batch):
+    """Hold the code round lock through the entire publication transaction."""
+    if candidate is None:
+        return publish_batch()
     lock = checked_path(root, candidate.rsplit("/", 1)[0] + "/.publish.lock")
     lock.parent.mkdir(parents=True, exist_ok=True)
     with lock.open("a+b") as handle:
@@ -1249,23 +1266,7 @@ def publish_run_files(root, files, publish, checked_path):
                 fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as exc:
             raise review_lenses.LensError("E_CAPABILITY", candidate, "同一派发轮次正在发布，稍后重试") from exc
-        _publish_run_batch(root, files, publish, checked_path)
-
-
-def _publish_run_batch(root, files, publish, checked_path):
-    created = []
-    try:
-        for relative, data in files.items():
-            publish(root, relative, data, created)
-    except (OSError, review_lenses.LensError):
-        for relative, identity in reversed(created):
-            try:
-                path = checked_path(root, relative)
-                if os.path.samestat(identity, path.stat(follow_symlinks=False)) and path.read_bytes() == files[relative]:
-                    path.unlink()
-            except (OSError, review_lenses.LensError):
-                continue
-        raise
+        return publish_batch()
 
 
 def _already_dispatched(root: str, data: dict[str, Any]) -> tuple[bool | None, tuple[str, str] | None]:

@@ -20,6 +20,8 @@ from pathlib import Path
 from typing import Any, Callable, Sequence
 
 from . import agents_config, code_bundle, review_channel, review_lenses, review_model, review_schema
+from . import review_report
+from .review_report import evidence_path as _run_path
 from .code_registry import KNOWN_REJECT_CODES, is_known_reject_code
 from .ledger_core import PRD_AUTHORIZATION, review_fact_payload
 
@@ -124,10 +126,10 @@ def _publish_no_clobber(temp: Path, target: Path, data: bytes) -> str:
         return "same" if _same_bytes(target, data) else "occupied"
 
 
-def _reconfigure() -> None:
+def _reconfigure(*, newline: str | None = None) -> None:
     for stream in (sys.stdout, sys.stderr):
         try:
-            stream.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
+            stream.reconfigure(encoding="utf-8", newline=newline)  # type: ignore[attr-defined]
         except (AttributeError, ValueError):
             pass
 
@@ -179,9 +181,13 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--self-review-round", type=int, help="调用方注入的本次自审轮次（从 1 开始）")
 
     check = sub.add_parser("check", parents=[common],
-                           help="只读校验指定 type 的评审记录/占位与 @2 报告")
-    check.add_argument("--type", required=True, choices=review_schema.TYPE_CHOICES)
-    check.add_argument("--report", default="", help="同时核对指定的运行报告（<root>/reviews/ 的直接子文件）")
+                           help="校验评审记录或单文件 @2 JSON 报告")
+    check.add_argument("--type", choices=review_schema.TYPE_CHOICES)
+    selection = check.add_mutually_exclusive_group()
+    selection.add_argument("report_path", nargs="?", help="<root>/reviews/ 下的 @2 JSON 报告，可省略 .json")
+    selection.add_argument("--report", default="", help="显式报告路径（兼容旧运行报告）")
+    check.add_argument("--blast", action="store_true", help="核对未声明改动的 break finding 覆盖")
+    check.add_argument("--view", action="store_true", help="校验成功后将派生 Markdown 输出到 stdout，不写盘")
 
     status = sub.add_parser("status", parents=[common], help="只读状态汇总")
     status.add_argument("--type", default="", choices=("",) + review_schema.TYPES)
@@ -763,7 +769,7 @@ def command_run(args: argparse.Namespace) -> int:
     except review_lenses.LensError as exc:
         return _emit([{"code": exc.code, "severity": "block", "path": exc.path, "message": exc.detail}], as_json=args.json)
     except code_bundle.BundleError as exc:
-        return _emit([review_schema.finding(exc.code, exc.path, exc.detail)], as_json=args.json)
+        return _emit([review_report.evidence_finding(exc)], as_json=args.json)
     except review_model.AxisError as exc:
         return _emit([review_schema.finding(exc.code, exc.path, exc.detail)], as_json=args.json)
     except agents_config.ConfigError as exc:
@@ -787,6 +793,10 @@ def run(
     findings.extend(_check_root(args.root))
     findings.extend(_write_problem("run", "report"))
     findings.extend(check_report_target(args.root, protected, args.report))
+    if not findings:
+        findings.extend(review_report.jsonl_findings(Path(args.root).resolve()))
+        if args.report and Path(args.report).suffix != ".json":
+            findings.append(review_schema.finding("E_FIELD_OUT_OF_RANGE", "/report", "新报告必须使用 .json 后缀"))
     if findings:
         return _emit(findings, as_json=args.json)
 
@@ -810,9 +820,14 @@ def run(
     round_number, dispatch = review_lenses.round_context(review_model._events(args.root), bundle.task, args.artifact, dispatch_id) if bundle else (1, "")
     if config and (round_number if bundle else self_review_round) > config.max_self_review_rounds:
         raise agents_config.ConfigError("E_FIELD_OUT_OF_RANGE", "/self_review_round", f"max_rounds_reached: configured limit is {config.max_self_review_rounds}")
+    container = reviews_container(args.root)
+    container.mkdir(exist_ok=True)
+    identity, problem = _bind_directory(container)
+    if identity is None:
+        raise review_lenses.LensError("E_CAPABILITY", "/publish", problem)
+    review_report.probe_publication(container, review_channel.rename_no_clobber)
     channel = {}
-    phases = ("reuse", "probe") if args.type == "code" else ("probe", "reuse")
-    for phase in phases:
+    for phase in (("reuse", "probe") if args.type == "code" else ("probe", "reuse")):
         result, problems, code = _invoke_channel(
             phase, root=args.root, type=args.type, artifact=args.artifact, artifact_hash=digest,
         )
@@ -835,24 +850,23 @@ def run(
     document, problems, evidence = _run_report(args, digest, channel, size, bundle, rules, (round_number, dispatch, config))
     if problems:
         return _emit(problems, as_json=args.json)
-    body = _render_report(args, digest, channel, document)
-    suffix = "" if args.report else hashlib.sha256(body.encode("utf-8")).hexdigest()[:12]
-    target = report_path(args.root, args.artifact, args.report, suffix)
-    problems = check_report_target(args.root, protected, args.report or f"{REPORT_DIR}/{target.name}")
-    if problems:
+    canonical = review_schema.serialize_report(document)
+    suffix = hashlib.sha256(canonical).hexdigest()[:12]
+    target = report_path(args.root, args.artifact, args.report or f"{REPORT_DIR}/RV-{args.type}-{suffix}.json")
+    if problems := check_report_target(args.root, protected, args.report or f"{REPORT_DIR}/{target.name}"):
         return _emit(problems, as_json=args.json)
-    if target.parent.resolve() != (container := reviews_container(args.root)):
+    if target.parent.resolve() != container:
         return _emit([review_schema.finding("E_CAPABILITY", "/report", "报告必须是 <root>/reviews/ 的直接子文件；子目录会被拒绝")], as_json=args.json)
     relative = target.relative_to(container.parent).as_posix()
     if bundle:
         document["input"]["run_report"] = relative
-        body = _render_report(args, digest, channel, document)
         candidate, _, _, _ = review_lenses.pins(document)
-        canonical = review_schema.validate_report(document)[1]
-        if (target_candidate := _run_path(container.parent, candidate)).exists() and not _same_bytes(target_candidate, canonical):
-            raise review_lenses.LensError("E_CAPABILITY", candidate, "不同的候选已存在；不得覆盖")
-    files = evidence | {relative: body.encode("utf-8")} | ({candidate: canonical} if bundle else {})
-    review_channel.publish_run_files(container.parent, files, _publish_run_file, _run_path)
+        problems, canonical = review_report.validate_document(document)
+        if problems:
+            return _emit(problems, as_json=args.json)
+    files = evidence | ({candidate: canonical} if bundle else {}) | {relative: canonical}
+    review_channel.publish_run_files(container.parent, candidate if bundle else None, _run_path,
+                                     lambda: _publish_run_batch(container.parent, files, relative, identity))
     payload = {
         "type": args.type, "artifact": args.artifact, "sha256": digest,
         "report": target.relative_to(container).as_posix(), "channel": channel,
@@ -867,51 +881,69 @@ def run(
     return 0
 
 
-def _run_path(root: Path, relative: str) -> Path:
-    path = root / relative
-    if not path.is_relative_to(root) or ".." in path.parts or any(_is_reparse_link(item) for item in (path, *path.parents) if item.is_relative_to(root)):
-        raise review_lenses.LensError("E_CAPABILITY", relative, "报告证据路径存在链接/junction 或越界")
-    return path
+def _publish_run_batch(root, files, report, report_identity):
+    """Roll back owned evidence only while no formal report has been committed."""
+    if (target := _run_path(root, report)).exists() and not _same_bytes(target, files[report]):
+        raise review_lenses.LensError("E_CAPABILITY", "/publish", f"不得覆盖既有文件：{report}")
+    created = []
+    try:
+        for relative in [path for path in files if path != report] + [report]:
+            _publish_run_file(root, relative, files[relative], created,
+                              parent_identity=report_identity if relative == report else None)
+        review_report.verify_publication(root, report, files)
+    except BaseException as exc:
+        if created and created[-1][0] == report:
+            if isinstance(exc, (OSError, review_lenses.LensError)):
+                raise review_lenses.LensError("E_CAPABILITY", "/publish", f"正式报告已提交，不撤回；发布自检不一致：{exc}") from exc
+            raise
+        for path, identity in reversed(created):
+            try:
+                if (target := _owned_run_file(root, path, identity, files[path])) is not None:
+                    target.unlink()
+            except OSError:
+                continue
+        raise
 
 
-def _publish_run_file(root: Path, relative: str, data: bytes, created: list[tuple[str, os.stat_result]]) -> None:
+def _owned_run_file(root, relative, identity, data):
+    try:
+        path = _run_path(root, relative)
+        if os.path.samestat(identity, path.stat(follow_symlinks=False)) and path.read_bytes() == data:
+            return path
+    except (OSError, review_lenses.LensError):
+        pass
+    return None
+
+
+def _publish_run_file(root: Path, relative: str, data: bytes, created: list[tuple[str, os.stat_result]], *, parent_identity=None) -> None:
     target = _run_path(root, relative)
     target.parent.mkdir(parents=True, exist_ok=True)
     identity, problem = _bind_directory(target.parent)
+    if parent_identity is not None and identity != parent_identity:
+        raise review_lenses.LensError("E_CAPABILITY", relative, problem or "发布前 reviews/ 目录已被替换")
     if identity is None or (target.exists() and target.stat().st_nlink > 1):
         raise review_lenses.LensError("E_CAPABILITY", relative, problem or "报告目标已有多个硬链接")
-    with tempfile.TemporaryDirectory(dir=target.parent) as stage:
+    with tempfile.TemporaryDirectory(prefix=".publish-", dir=target.parent) as stage:
         pending = Path(stage) / "record"
         with pending.open("wb") as handle:
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
             owned = os.fstat(handle.fileno())
-        state = _publish_no_clobber(pending, target, data) if not _dir_changed(target.parent, identity) and _run_path(root, relative) == target else "occupied"
-        if state == "published":
+        if _dir_changed(target.parent, identity) or _run_path(root, relative) != target:
+            raise review_lenses.LensError("E_CAPABILITY", relative, "发布前目录标识已变化")
+        try:
             created.append((relative, owned))
-        if state != "occupied" and not _dir_changed(target.parent, identity):
-            return
-        raise review_lenses.LensError("E_CAPABILITY", relative, "目录标识已变化或报告目标内容不同；不得覆盖既有文件")
-
-
-def _prior_receipt(root, path, expected_sha=None):
-    raw = _run_path(root, path).read_bytes()
-    if expected_sha is not None and review_lenses.digest(raw) != expected_sha:
-        raise review_lenses.LensError(review_lenses.STALE, "/input/prior", "前报字节或 delta diff 绑定已变化")
-    prior = review_lenses.json_object(raw)
-    if review_schema.validate_report(prior)[0]:
-        raise review_lenses.LensError(review_lenses.INVALID, "/prior-review", "前报不是完整评审记录")
-    _, answer, _, _ = review_lenses.pins(prior)
-    answer_raw = _run_path(root, answer["path"]).read_bytes()
-    return raw, prior, answer_raw, review_lenses.prior_binding(path, raw, answer_raw)
-
-
-def _verify_run_evidence(root, document, candidate, answer_raw, prior):
-    snapshot = _run_path(root, candidate.rsplit("/", 1)[0] + "/code-bundle.json").read_bytes()
-    diff = review_lenses.snapshot_diff(document, snapshot)
-    actual = _prior_receipt(root, prior["path"], prior.get("report_sha256"))[3] if prior else None
-    review_lenses.verify_pins(document, answer_raw, actual, diff)
+            review_channel.rename_no_clobber(pending, target)
+        except BaseException as exc:
+            if not (isinstance(exc, FileExistsError) and _same_bytes(target, data)):
+                if created and created[-1][0] == relative and not (target.exists() and os.path.samestat(owned, target.lstat())):
+                    created.pop()
+                if not isinstance(exc, OSError):
+                    raise
+                raise review_lenses.LensError("E_CAPABILITY", "/publish", f"发布失败：{relative}：{exc}；不得覆盖既有文件，请核对目标并使用本地卷") from exc
+    if _dir_changed(target.parent, identity):
+        raise review_lenses.LensError("E_CAPABILITY", relative, "发布后目录标识已变化")
 
 
 def _run_report(
@@ -928,20 +960,20 @@ def _run_report(
             scope = review_lenses.run_base(args.artifact, dispatch)
             base = f"{scope}/{round_number}"
             prior_path = review_lenses.prior_path(getattr(args, "prior_review", None), scope, round_number)
-            if prior_path is None and (round_number > 1 or dispatch and any(_run_path(root, scope).glob("[0-9]*/candidate.json"))):
+            if prior_path is None and (round_number > 1 or dispatch and review_report.latest_completed_round(root, args.artifact, dispatch)):
                 expected = f"{scope}/{max(1, round_number - 1)}/candidate.json"
                 raise review_lenses.LensError(review_lenses.MISSING, "/prior-review", f"需明确提供前报；请用 --prior-review {expected}")
             elif prior_path is not None:
-                prior_raw, prior_document, prior_answer, prior = _prior_receipt(root, prior_path)
+                prior_raw, prior_document, prior_answer, prior = review_report.prior_receipt(root, prior_path, path_for=_run_path)
                 prior_candidate, _, previous, _ = review_lenses.pins(prior_document)
-                _verify_run_evidence(root, prior_document, prior_candidate, prior_answer, previous)
+                review_report.verify_run_evidence(root, prior_document, prior_candidate, prior_answer, previous, path_for=_run_path)
                 old_sources = {path: review_lenses.source_bytes(_run_path(root, f"{prior_candidate.rsplit('/', 1)[0]}/sources/{sha}").read_bytes(), sha) for path in bundle.changed if (sha := prior_document["input"]["materials"].get(f"file:{path}"))}
         machine = review_model.axes(args.root, args.type, args.artifact, prior_report={"report_sha256": prior["report_sha256"], "round": round_number} if prior else None)
         if bundle:
             sources = {item.path: review_lenses.source_bytes(_run_path(root, item.path).read_bytes(), item.sha256) for item in bundle.files if item.path in bundle.changed}
             lenses = review_lenses.ReviewLenses(rules=rules, code_facts=bundle.code_facts, changed=bundle.changed, declared=bundle.declared, diff_hash=bundle.diff_hash, sources=sources, old_sources=old_sources,
                 diff=review_lenses.source_bytes(_run_path(root, bundle.code_facts["diff_path"]).read_bytes(), bundle.diff_hash).decode("utf-8"), task=bundle.task, artifact=args.artifact, round_number=round_number, dispatch=dispatch, prior_raw=prior_raw, prior_sha=prior.get("report_sha256", ""), traces=review_lenses.trace_scope(drawing_inputs.read_repo_drawing(root, bundle.drawing_id), bundle.task_id))
-            raw, proof = review_channel.review_once(config.review["code"], channel["probe"], lenses.prompt, channel_adapter.execute, channel_adapter.ExecRequest)
+            raw, proof = review_channel.review_once(config.review["code"], channel["probe"], lambda path: review_report.code_prompt(lenses.prompt(path)), channel_adapter.execute, channel_adapter.ExecRequest)
             verdict = {**lenses.evaluate(review_lenses.answer_object(raw)), "channel": proof}
             evidence = {**{f"{base}/sources/{review_lenses.digest(data)}": data for data in sources.values()}, f"{base}/code-bundle.json": bundle.to_bytes(), f"{base}/{review_lenses.ANSWER_FILE}": raw}
         size = len(artifact_bytes(args.artifact)) if size is None else size
@@ -972,7 +1004,7 @@ def _run_report(
         },
         "coverage": {field: [] for field in review_schema.COVERAGE_FIELDS},
         "findings": verdict["answer"]["findings"] if bundle else [],
-        **({"rubric": {"lenses": verdict}} if bundle else {}),
+        "rubric": {"run_channel": channel, **({"lenses": verdict} if bundle else {})},
         "exits": [],
         "conclusion": "pass-with-notes",
         "reviewer": {
@@ -989,62 +1021,37 @@ def _run_report(
             "本报告不作为放行依据。"
         ),
     }
-    problems, _ = review_schema.validate_report(document)
+    problems, _ = review_report.validate_document(document)
     if bundle and not problems:
         code_bundle.verify_bundle(root, args.artifact, expected=(args.artifact, digest, size))
     return document, problems, evidence
 
 
-def _render_report(
-    args: argparse.Namespace, digest: str, channel: dict[str, Any],
-    document: dict[str, Any],
-) -> str:
-    """确定性报告（不读墙钟）：同一输入快照 + 同一参数 → 同一字节。
-
-    人读部分是头部 + 通道 JSON 围栏（T02 的消费者按 `` ```json `` 解析）；
-    机器面是第二段围栏里的 ``codist/review@2`` 报告本身。
-    """
-    header = [
-        f"# 评审报告：{args.artifact}",
-        "",
-        f"- schema: {document['schema']}",
-        f"- type: {document['type']}",
-        f"- mode: {document['mode']}",
-        f"- stage: {document['stage']}",
-        f"- artifact: {args.artifact}",
-        f"- artifact_sha256: {digest}",
-        f"- root: {args.root}",
-        f"- at: {document['at']}",
-        f"- rubric: {RUBRIC}",
-        f"- conclusion: {document['conclusion']}",
-        "",
-        f"brief: {document['brief']}",
-        "",
-        "```json",
-        json.dumps(channel, ensure_ascii=False, indent=2, sort_keys=True),
-        "```",
-        "",
-        f"```{review_schema.SCHEMA}",
-        json.dumps(
-            review_schema.normalize_report(document),
-            ensure_ascii=False, indent=2, sort_keys=True,
-        ),
-        "```",
-        "",
-    ]
-    return "\n".join(header)
-
-
 def command_check(args: argparse.Namespace) -> int:
     findings, _actor = _common("check", args)
     findings.extend(_check_root(args.root))
-    if args.report:
-        findings.extend(check_report_target(args.root, "", args.report))
+    root = Path(args.root).resolve()
+    requested = review_report.json_request(args.report_path, args.report)
+    path = report_path(args.root, "", requested) if requested else None
+    findings.extend(check_report_target(args.root, "", args.report) if args.report and not requested else check_reviews_container(args.root))
+    if not findings:
+        findings.extend(review_report.jsonl_findings(root))
     if findings:
         return _emit(findings, as_json=args.json)
-    findings = _record_findings(Path(args.root), args.type)
-    root = Path(args.root).resolve()
-    findings.extend(_report_findings(root, args.type, report_path(args.root, "", args.report) if args.report else None))
+    if requested:
+        report, findings = review_report.ReviewReport.load(root, path, expected_type=args.type, blast=args.blast, path_for=_run_path)
+        if report:
+            args.type = report.document["type"]
+            if args.view:
+                sys.stdout.write(report.markdown().decode("utf-8"))
+                return 0
+    elif args.blast or args.view or not args.type:
+        findings = [review_schema.finding("E_FIELD_MISSING", "/argv", "指定 @2 JSON 报告路径，或用 --type 扫描记录")]
+    else:
+        findings = _record_findings(root, args.type)
+        if not args.report:
+            findings.extend(review_report.scan(root, args.type, path_for=_run_path))
+        findings.extend(_report_findings(root, args.type, report_path(args.root, "", args.report) if args.report else None))
     if findings:
         return _emit(findings, as_json=args.json)
     payload = {"type": args.type, "root": args.root, "records": "ok"}
@@ -1090,8 +1097,7 @@ def _report_findings(root: Path, artifact_type: str, requested: Path | None = No
     """
     findings: list[dict[str, str]] = []
     directory = root / REPORT_DIR
-    candidates = root.glob("dispatch/DRW-*/T*/review-runs/*/*/candidate.json") if artifact_type == "code" else ()
-    for path in [requested] if requested is not None else sorted([*directory.glob("*.report.md"), *candidates]):
+    for path in [requested] if requested is not None else sorted(directory.glob("*.report.md")):
         try:
             text = _run_path(root, path.relative_to(root).as_posix()).read_text(encoding="utf-8")
         except (OSError, ValueError) as exc:
@@ -1120,23 +1126,19 @@ def _report_findings(root: Path, artifact_type: str, requested: Path | None = No
             continue
         if path.parent == directory and review_schema.is_supported_type(declared) and declared != artifact_type:
             continue
-        problems, _canonical = review_schema.validate_report(machine)
-        if not problems and (path.parent != directory or declared == "code" and (requested is not None or review_lenses.is_code_run(machine))):
+        problems, _canonical = review_report.validate_document(machine)
+        if not problems and declared == "code" and (requested is not None or review_lenses.is_code_run(machine)):
             try:
                 candidate, answer, prior, _ = review_lenses.pins(machine)
                 declared_path = machine["input"].get("run_report", "")
-                if not isinstance(declared_path, str) or declared_path != f"{REPORT_DIR}/{Path(declared_path).name}" or (path.parent == directory and declared_path != path.relative_to(root).as_posix()):
+                if not review_report.report_location(declared_path) or declared_path != path.relative_to(root).as_posix():
                     raise review_lenses.LensError(review_lenses.INVALID, "/input/run_report", "声明报告路径与实参路径不一致")
-                _verify_run_evidence(root, machine, candidate, _run_path(root, answer["path"]).read_bytes(), prior)
-                if (path.parent != directory and path != root / candidate) or _run_path(root, candidate).read_bytes() != _canonical:
+                if _run_path(root, candidate).read_bytes() != _canonical:
                     raise ValueError("持久化候选与运行记录不一致")
-                if path.parent != directory:
-                    text = _run_path(root, declared_path).read_text(encoding="utf-8")
-                    if _machine_document(text) != machine:
-                        raise ValueError("声明报告与持久化候选不一致")
                 review_channel.verify_run_channel(text, machine["reviewer"]["channel"])
+                review_report.verify_run_evidence(root, machine, candidate, _run_path(root, answer["path"]).read_bytes(), prior, path_for=_run_path, legacy=True)
             except review_lenses.LensError as exc:
-                problems = [review_schema.finding(exc.code, exc.path, exc.detail)]
+                problems = [review_report.evidence_finding(exc)]
             except (OSError, ValueError, KeyError, TypeError) as exc:
                 problems = [review_schema.finding(review_lenses.STALE, getattr(exc, "path", "/input"), str(exc))]
         findings.extend(_relocate(problems, path))
@@ -1176,7 +1178,7 @@ def _record_findings(root: Path, artifact_type: str) -> list[dict[str, str]]:
             declared = data.get("type")
             if review_schema.is_supported_type(declared) and declared != artifact_type:
                 continue
-            problems, _canonical = review_schema.validate_report(data)
+            _, problems = review_report.ReviewReport.load(root, path, expected_type=artifact_type, path_for=_run_path)
             findings.extend(_relocate(problems, path))
             continue
         artifact = data.get("artifact")
@@ -1207,7 +1209,7 @@ def _load_json(path: Path) -> tuple[dict[str, Any] | None, str]:
 
 def _relocate(findings: list[dict[str, str]], path: Path) -> list[dict[str, str]]:
     return [
-        {"code": item["code"], "severity": item.get("severity", "block"),
+        {**item, "severity": item.get("severity", "block"),
          "path": f"{path.as_posix()}{item['path']}", "message": item["message"]}
         for item in findings
     ]
@@ -1221,7 +1223,7 @@ def command_status(args: argparse.Namespace) -> int:
     directory = Path(args.root) / REPORT_DIR
     placeholders = sorted(directory.glob("*.placeholder.json"))
     records = sorted(directory.glob("*.review.json"))
-    reports = sorted(directory.glob("*.report.md"))
+    reports = sorted([*directory.glob("*.report.md"), *directory.glob("RV-*.json")])
     if args.type:
         placeholders = [path for path in placeholders if _file_kind(path) == args.type]
         records = [path for path in records if _file_kind(path) == args.type]
@@ -1706,7 +1708,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ReviewParser.as_json = "--json" in values
     parser = build_parser()
     args = parser.parse_args(values)
-    _reconfigure()
+    _reconfigure(newline="\n" if args.command == "check" and review_report.json_request(args.report_path, args.report) else None)
     handler = _HANDLERS.get(args.command)
     if handler is None:  # pragma: no cover - argparse 已保证闭集
         return _reject("E_FIELD_OUT_OF_RANGE", f"未知子命令 {args.command!r}")

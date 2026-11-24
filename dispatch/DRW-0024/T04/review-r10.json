@@ -1,0 +1,82 @@
+{
+  "conclusion": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 253,
+      "problem": "R3「最新轮验收」只部分核销：同派发、同束的第二轮完整发布后，第一轮不能验收；只有 review.requested 或空轮目录时，第一轮仍可验收。但发布器先写正式 JSON、最后写 candidate.json，这里只要能从正式 JSON 解析出轮次就计为完成。第二轮尚在发布、甚至随后回滚时，也会提前阻断第一轮。另外，第 238 行取目录名而非候选实际绑定的轮号。",
+      "fix": "让验收读取与发布提交点一致的完成凭据，绑定派发、任务、轮号和报告身份；区分发布中、发布完成及完成后证据损坏。增加停在“正式 JSON 已写、候选尚未提交”时的对照；不要给历史 check 增加最新轮限制。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 137,
+      "problem": "紧邻前报的轮号、派发、摘要和快照都会重验，但前报的正式路径规则不一致。通用 check 和 review run 不传 require_independence，未签收的运行报告副本可作为前报，尽管单独 check 该副本会拒绝。反过来，验收第二轮时使用 strict=True，会拒绝合法另存、已独立签收且仍正确指向原运行报告的前报。tests/test_submit_review_report.py:136 直接改写第一轮发布报告和候选，掩盖了后者。",
+      "fix": "正式路径前报复用单文件的路径与签收规则；同派发上一轮 candidate.json 保留独立的候选入口。用未签收副本、另存的独立签收报告、原始候选分别验证，不改写已发布候选。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 198,
+      "problem": "R3「候选结构与闭集」的原反例已核销：候选缺 schema 或含未知 finding 码都会拒绝；type、stage、input、mode、rubric、findings、reviewer.channel 按运行字段严格比较，独立签收可另填身份、coverage、exits、时间和结论。剩余分叉在原运行报告：这里用 Python 对象相等而非严格 JSON 类型比较。仅把原运行报告的 round 从整数 1 改成 true，直接 check 该报告会拒绝，但检查或验收未变的独立签收报告仍可通过。",
+      "fix": "对原运行报告也执行结构校验，并按严格 JSON 类型与候选比较。增加只改变原运行报告、候选和签收报告均不变的三入口对照。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 246,
+      "problem": "验收每次枚举 reviews/ 下所有 JSON，直接把解析值传给 pins。一个与本派发无关、内容为数组或 null 的 JSON 就会在 pins 调用 .get 时抛出未捕获的 AttributeError，使原本完整的代码提交无法验收，也得不到分类拒绝码。",
+      "fix": "只枚举本派发的可信完成记录，不让无关文件参与验收。对属于本派发但形状损坏的记录明确报 stale；补无关非对象 JSON 不影响正常验收的测试。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_report.py",
+      "line": 292,
+      "problem": "R3「正式路径含硬链接」在直接子文件上已核销：check、扫描和 accept_code 共用 read_report，多硬链接会被拒；大写 .JSON 也不再能发布或作为正式报告读取。R3「ARCH 注册」已核销：注册门不再把冻结身份传给架构判据。但显式 check --blast 对 reviews/ 之外的路径仍启用 replay，先读冻结清单才拒绝；清单在与不在甚至会改变旧 RV-0007 的首码。只读复算确认旧 RV-0007 与 rev34 的摘要均匹配冻结值，rev34 保留 pass 和 P2-JOINT-AC；成功的 --view 分支只写 stdout。",
+      "fix": "在任何清单查询前区分正式检查与历史回放。--blast 对非正式路径直接拒绝；只有历史回放才按路径和原字节摘要查清单。用清单读取哨兵覆盖合法路径和拒绝路径。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_report.py",
+      "line": 304,
+      "problem": "R3「保留全量扫描断言」已核销，tests/test_review_lenses.py:64 仍调用不带报告路径的 check --type code。通用 check 使用本轮快照，快照缺失报 stale，不回落活束。遗留问题是自定义命名的非 code 正式报告：build.json 损坏为非 JSON 后，显式 check 拒绝，全量扫描却静默跳过，也没有候选兜底。",
+      "fix": "用发布时确定的身份识别正式报告，不靠 RV- 前缀或仍可解析的正文识别；保留目录中其他 JSON 类型，补自定义非 code 报告损坏的单查与全扫对照。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_report.py",
+      "line": 151,
+      "problem": "历史 Markdown 运行记录的兼容分支不可达：legacy=True 时，这一行同时要求 report_location 接受路径（必须以 .json 结尾）和路径以 .report.md 结尾。旧 code 运行报告即使快照、作答和通道证据齐全，兼容扫描也必然拒绝。",
+      "fix": "拆开只读历史路径和正式 JSON 路径的判定。用一份有真实收据的旧 Markdown 记录证明它可以回放，但不能用于 --blast 或 accept_code。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_channel.py",
+      "line": 1241,
+      "problem": "R3 的失败残留仍在：首次发布会先创建轮目录和 .publish.lock，随后若正式目标被不同字节占用，回滚只删除 created 中的文件，锁和新目录仍可能留下。这个残留本身不等于轮次已完成。",
+      "fix": "补首次发布目标冲突时的完整目录树前后对照；在取得写集授权后调整锁与目录生命周期，不删除其他发布者仍在使用的锁。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_worker_contract.py",
+      "line": 383,
+      "problem": "R3 的 worker 正例已改为同派发真实运行后独立签收，test_code_bundle 的活束回归也已保留通道；但这里在真实 review run 后仍只查找 *.report.md 并解析围栏，找不到当前生产者发布的单文件 JSON。",
+      "fix": "从运行回执定位唯一 JSON 报告，保留对 type、artifact.kind 和 @2 结构的断言，不恢复 Markdown 双写。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_agents_config.py",
+      "line": 146,
+      "problem": "R3 的轮次上限用例仍以闭集外码 fixture 作为首轮成功输入，第二轮又指定 delta.report.md 并解析围栏。按生产路径，它到不了要验证的第三轮，因此不能证明上限命中后通道未调用、产物未变化。",
+      "fix": "改用闭集内 finding、上一轮真实候选和正式 JSON 报告；保留第三轮在通道调用前拒绝、调用次数不增及产物不变断言。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_m6_review.py",
+      "line": 227,
+      "problem": "R3 的 ReviewEntry 文件后缀已迁移：成功例查找 JSON，目录替换注入也匹配 JSON。但故障例只断言退出非零及制品未变，没有断言 swapped 已触发，也没有核查新旧报告目录；任何更早的无关失败都能让用例通过。",
+      "fix": "断言目录替换确已发生，并核对预期拒绝原因和两个目录中的发布残留。R3「RV-0007 非空 baseline」无需返工：当前夹具的 biz.coverage 非空，break finding 指向唯一未声明路径，专项测试用生产 ReviewLenses.evaluate 核对判定；C-07 最终负例也已同步重建作答、收据、候选和正式报告。本次仅静态核对，未运行测试套件。"
+    }
+  ]
+}

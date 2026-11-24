@@ -193,7 +193,15 @@ class ArchRubric(unittest.TestCase):
                         path=target, pins=[], scope=document["coverage"],
                     )
                 self.assertEqual([review_path], seen)
-                self.assertEqual(altered, LENS_PATH in lens_paths(problems), problems)
+                self.assertIn(LENS_PATH, lens_paths(problems), problems)
+                seen.clear()
+                with patch.object(review_checks, "_arch_history", side_effect=AssertionError("registration read replay data")), patch.object(Path, "read_bytes", read_once):
+                    without_history = review_record_gate.gate(
+                        root, kind="arch", artifact_id="ARCH-0001", revision=30,
+                        path=target, pins=[], scope=document["coverage"],
+                    )
+                self.assertEqual([review_path], seen)
+                self.assertEqual(without_history, problems)
 
     def _replay_history(self):
         fixture = json.loads(FIXTURE.read_bytes())
@@ -205,7 +213,7 @@ class ArchRubric(unittest.TestCase):
         cutoff = datetime.fromisoformat(fixture["source"]["at"])
         pre_gate = fixture["pre_gate_entries"]
         self.assertEqual(set(fixture["pre_gate"]), {entry["path"] for entry in pre_gate})
-        self.assertEqual({"reviews/RV-0007.json", "reviews/ARCH-0001.rev30.review.json"}, set(fixture["pre_gate"]))
+        self.assertEqual({"tests/fixtures/arch-history/RV-0007.json", "reviews/ARCH-0001.rev30.review.json"}, set(fixture["pre_gate"]))
         missing_arch = 0
         for entry in entries + pre_gate:
             with self.subTest(replay=entry["path"]):

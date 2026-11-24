@@ -1,0 +1,75 @@
+{
+  "conclusion": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 187,
+      "problem": "R3「候选结构与作答」未完全核销。缺 schema、闭集外 finding 已会拒绝，但候选与正式报告仍用 Python 对象相等比较。仅把候选的 rubric.lenses.round 从整数 1 改为布尔值 true，通用 @2 结构校验不会检查该字段，且 true 与 1 比较相等。显式 check 和 accept_code 对正式报告调用 pins，因此可以通过；全量扫描对候选本身调用 pins，却会拒绝。",
+      "fix": "对候选本身执行轮次、作答和通道校验，再按保留 JSON 类型的方式比较运行字段：type、stage、input、mode、rubric、findings、reviewer.channel。独立签收的 reviewer 身份与独立声明、coverage、exits、conclusion、at、brief 不要求等于候选。增加仅改变候选字段类型的三入口对照。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 215,
+      "problem": "R3「最新轮验收」在完整发布时已核销：第二轮的 candidate.json 最后发布，能阻断第一轮验收；只有 review.requested 不算完成。新增缺口是发布后缺件：若第二轮正式 JSON、作答和快照仍在，唯独 candidate.json 丢失，max 会退回 1。同派发、同束的第一轮便可再次验收，而不是报告第二轮证据损坏。这不同于通用 check 合法地检查历史第一轮。",
+      "fix": "验收时区分「仅请求下一轮」和「已有较高轮正式报告但发布凭据缺失」；后者应拒绝，不得回退。补同派发、同束对照：仅请求第二轮时第一轮可验收，第二轮完整发布或发布后候选丢失时第一轮均不可验收；历史 check 仍按自己的快照判定。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_checks.py",
+      "line": 1458,
+      "problem": "R3「ARCH 注册不读冻结清单」只在一个调用点核销。arch_register 经 review_record_gate.gate 已不传 report_source；但公开的 review.gates 仍转发该参数，review_checks.gates 据此读取 _arch_history()，arch_guard_problems 命中冻结身份便跳过现行 ARCH 判据。其他门可能继续拒绝，不改变清单已影响 registration 判定的事实。",
+      "fix": "从 registration 判据移除清单读取和历史短路，只让专用回放入口消费冻结身份。在公开 gates 入口用读取即抛错的哨兵，对同一报告分别传入和不传冻结身份，断言现行 ARCH findings 完全相同。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_report.py",
+      "line": 253,
+      "problem": "R3「正式路径含硬链接」对直接子文件已核销，显式 check 与 accept_code 共用 read_report；但显式加载一律启用 replay。正式 check --blast 遇到 reviews/ 子目录时会先读取冻结清单再拒绝，accept_code 则直接拒绝。合法路径上的不读清单测试未覆盖这条拒绝路径。",
+      "fix": "正式检查先按路径边界拒绝，不查询清单；仅在明确的历史兼容路径上核对冻结路径和摘要。保留旧 RV-0007 原字节只可回放、不能用于 blast 或验收的断言。静态核对中，旧 RV-0007 和 rev34 摘要均与冻结值一致；rev34 原判为 pass，保留 P2-JOINT-AC，--view 成功分支只写 stdout。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_review_report.py",
+      "line": 211,
+      "problem": "R3「RV-0007 非空 baseline」已核销：biz.coverage 非空，break finding 指向唯一未声明路径，第 185 行以生产 ReviewLenses.evaluate 对照持久化判定。C-07 负例仍未隔离失败原因：移除 break 引用后只重写正式报告，没有同步原始作答、摘要和候选。它证明 blast 错误先返回，不能证明其他收据均有效。",
+      "fix": "从第 210 行的正例只删除 break 引用，保持束、未声明路径及 finding 不变；同步重建作答字节、摘要、候选和正式报告，再断言真实 CLI 退出 2 且首码为 E_REVIEW_BLAST_UNREPORTED。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_report.py",
+      "line": 265,
+      "problem": "R3「保留全量扫描断言」已核销：tests/test_review_lenses.py:64 仍调用无报告路径的 check --type code。通用检查也确实使用当轮快照，缺快照不回落，第二轮及以后沿绑定重验同派发紧邻前报。但 R3 的自定义文件名扫描问题仍在：非 RV- 的非 code 正式报告损坏为非 JSON 后，显式检查拒绝，全量扫描却静默跳过，且没有候选可兜底。",
+      "fix": "统一发布端与扫描端对正式报告的识别，使识别不依赖已损坏的正文，又能区分目录内其他 JSON。增加自定义非 code 报告损坏后的显式与全量检查对照。原大写 .JSON 发布问题已由 review.py:798 的写前检查核销。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_channel.py",
+      "line": 1242,
+      "problem": "R3 失败残留仍在。首次发布先创建轮目录和 .publish.lock；若正式目标被不同字节占用，批次只回滚 created 中的文件，不包含该锁和新目录。没有留下新正式报告，不等于失败零产物。",
+      "fix": "补正式目标已占位时的完整目录树前后对照，并调整锁的位置或生命周期；不能直接删除并发发布者仍可能依赖的锁。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_worker_contract.py",
+      "line": 383,
+      "problem": "R3 的旧活束夹具已核销：tests/test_code_bundle.py:82 使用本派发并保留 reviewer.channel；worker 的 Lifecycle 正例也已改用本派发的运行收据。但此处在真实 review run 后仍只枚举 *.report.md 并解析围栏，不能验证新发布的单文件 JSON。",
+      "fix": "从 run 的结构化输出定位正式 JSON，保留恰有一个报告、type 与 artifact.kind 均为 code、@2 结构有效的原断言，不恢复 Markdown 双写。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_agents_config.py",
+      "line": 146,
+      "problem": "R3 轮次上限回归仍以闭集外的 fixture 作为首轮成功输入，第二轮又指定 delta.report.md。按当前生产路径，该用例在到达要证明的第三轮上限前就会失败。",
+      "fix": "改用闭集内 finding 和正式 JSON 前报；保留第三轮在调用通道前被拒、调用次数不增加、产物不变三项断言。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_m6_review.py",
+      "line": 160,
+      "problem": "R3 的 ReviewEntry 回归仍未迁移：成功例只枚举 DRW-9901.*.report.md，第 214 行的目录替换故障注入也只匹配 .report.md。新发布器写 JSON，前者找不到成功产物，后者未触发预期故障。",
+      "fix": "用真实 JSON 目标定位成功产物和注入点，并显式断言注入已触发；保留原报告数量、只读边界和失败回滚断言。本次仅静态核对，未运行测试套件。"
+    }
+  ]
+}

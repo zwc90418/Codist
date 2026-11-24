@@ -81,7 +81,7 @@ def _reuse(root: Path, type_value: str = "drawing") -> dict:
 
 def _reports(root: Path) -> list[Path]:
     directory = root / review_channel.REPORT_DIR
-    return sorted(directory.glob("*.report.md")) if directory.is_dir() else []
+    return sorted(directory.glob("RV-*.json")) if directory.is_dir() else []
 
 
 def _failed_records(root: Path) -> list[Path]:
@@ -103,11 +103,7 @@ def _write_json(path: Path, data: object) -> None:
 
 
 def _report_channel(report: Path) -> dict:
-    text = report.read_text(encoding="utf-8")
-    marker = "```json\n"
-    start = text.index(marker) + len(marker)
-    end = text.index("\n```", start)
-    return json.loads(text[start:end])
+    return json.loads(report.read_bytes())["rubric"]["run_channel"]
 
 
 def _set_clock(root: Path, at: str) -> None:
@@ -541,7 +537,7 @@ class Reuse(_TempFixture):
             added = set(_reports(root)) - before
             self.assertEqual(len(added), 1, (type_value, sorted(added)))
             path = added.pop()
-            self.assertIn(f"- type: {type_value}", path.read_text(encoding="utf-8"))
+            self.assertEqual(json.loads(path.read_bytes())["type"], type_value)
             reports[type_value] = (path, _report_channel(path))
         self.assertNotEqual(reports["code"][0], reports["drawing"][0])
         code_report, drawing_report = reports["code"][1], reports["drawing"][1]

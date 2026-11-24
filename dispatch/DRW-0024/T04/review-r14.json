@@ -1,0 +1,68 @@
+{
+  "conclusion": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 273,
+      "problem": "R13 的整数轮号回退已由 pins 拦住，但派发绑定损坏仍会让旧轮放行。第二轮正式报告若仅缺失 dispatch_id，扫描会在调用 pins 前跳过它；即使第二轮候选完好，后续分支也只处理正文为 {} 的目标。结果是最高轮退回 1，第一轮可再次签收。",
+      "fix": "用正式路径及已有作答收据交叉核对归属，不要先按待验证的 dispatch_id 排除报告。正式报告的派发与收据路径矛盾时返回 E_REVIEW_RECORD_STALE；分别覆盖第二轮候选存在和缺失的情况。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 279,
+      "problem": "合法非 code 报告占位的反例已修复，但已有空 JSON 对象或不可解析文件占位时，markers.get(location) == {} 仍成立。第二轮候选一落位，第一轮签收便临时变成 stale；不可覆盖改名失败并回滚后又恢复放行。整个过程中第二轮正式报告从未提交。",
+      "fix": "在轮锁内、写入任何候选或证据前拒绝已存在且字节不同的正式目标，最终改名仍保留不可覆盖语义。补测空对象和不可解析占位，断言第一轮签收结论及占位字节始终不变。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review.py",
+      "line": 935,
+      "problem": "改名调用内的前后中断已覆盖，但 created.append 仍在保护改名的 try 之外。若在预登记后、进入 try 前中断，批处理仅凭 created 末项是正式路径就认定已提交，跳过回滚；此时正式文件不存在，候选和证据却保留下来。",
+      "fix": "让批处理的异常分支按正式目标是否已取得本次暂存文件的身份判定提交，不以 created 末项作为证明；另行处理同字节幂等命中。补测预登记与进入改名保护段之间的中断。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 78,
+      "problem": "发布入口允许 reviews/.publish-result.json 这样的正式文件名，自检却把所有 .publish-* 都当作残留。该报告完成提交后，run 必定报错且不能回滚；文件留在 reviews/，后续其他报告也会因同一文件自检失败。",
+      "fix": "在评审通道调用和任何发布写入之前拒绝保留前缀，或让自检准确区分暂存目录和正式文件。补测该名称不会留下使后续正常发布失败的文件，同时保留真实暂存目录残留的拒绝用例。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_report.py",
+      "line": 334,
+      "problem": "自定义名称的正式报告仍会漏扫：reviews/build.json 损坏为非 JSON 后，显式 check 拒绝，全量扫描却忽略它。",
+      "fix": "让发布与扫描共用不依赖正文可解析的正式文件命名规则，同时覆盖自定义名称的 code 和非 code 报告。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_channel.py",
+      "line": 1258,
+      "problem": "首次发布在提交前失败，仍可能留下新建轮目录、.publish.lock 和空证据目录。中断用例允许锁文件留下，没有核对完整目录树。",
+      "fix": "明确持久锁的归属和生命周期，安全回收本批独占创建的空目录；比较失败前后的完整目录树，并保留其他发布者可能使用的锁。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_worker_contract.py",
+      "line": 383,
+      "problem": "真实 run 成功后的消费者仍只搜索 *.report.md 并解析围栏，没有读取回执指向的正式 JSON。",
+      "fix": "从 run 回执取得 report 并读取对应 JSON，保留对 @2 schema、type 和 artifact.kind 的断言。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_agents_config.py",
+      "line": 146,
+      "problem": "轮次上限用例首轮使用闭集外 finding 码 fixture，第二轮仍请求 delta.report.md 并解析围栏，不能证明第三轮因达到上限而被拒。",
+      "fix": "使用闭集内 finding 码，保留真实前轮候选绑定，第二轮改读正式 JSON；保留第三轮拒绝码、通道零调用及产物字节不变的断言。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_submit_review_report.py",
+      "line": 294,
+      "problem": "原语缺失和 NotImplementedError 两个分支已核对退出码、/publish 和产物不变，但没有断言评审通道零调用；零调用断言只在 OSError 分支执行。",
+      "fix": "让这两个分支也能观察 _invoke_channel 的调用次数，分别断言为零，以锁定能力探测必须先于评审通道的顺序。"
+    }
+  ]
+}
