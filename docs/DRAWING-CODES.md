@@ -68,7 +68,7 @@
 | `E_AUTHORITY_EMPTY` | 8.5 架构 | 补 declarations.authority_of:["模块id#符号"]，写清本任务交付的能力 | DRW-0001（存量） |
 | `E_ARCH_PIN_UNKNOWN` | 8.5 架构 | 先 arch register 一份 ARCH，再把 architecture.arch 的 arch_id/revision 改成账本里已有的 arch.registered 事件；缺 pin 或指向未注册版本一律不注册 | A5 |
 | `E_ARCH_PIN_HASH` | 8.5 架构 | pin.hash、arch.registered 事件的 arch_hash、arch/<id>.md 重算值必须三方一致；ARCH 正文改过就重新 arch register，图纸跟着重钉 | A5 |
-| `E_ARCH_STALE` | 8.5 架构 | 该 ARCH 已升版：图纸升 revision，把 architecture.arch.revision/hash 重钉到最新已注册 revision | A5 |
+| `E_ARCH_STALE` | 8.5 架构 | 上游 ARCH 已升版则图纸升 revision 并把 architecture.arch.revision/hash 重钉到最新已注册 revision；若同版（pin 与最新同 revision）切片对不上则核对 architecture.adr 编号（两位/三位等价）与 modules/req_refs 订阅，同版不要升 revision | A5 |
 | `E_ARCH_MODULE_UNKNOWN` | 8.5 架构 | 把 architecture.modules[].id 改成 ARCH 里存在的模块 id，或先在 ARCH 里登记该模块 | A5 |
 | `E_ARCH_LAYER_UNKNOWN` | 8.5 架构 | 把 layers[].id / modules[].layer 改成 ARCH 六层闭集 domain/service/io/cli/adapter/agent 里的层 | A5 |
 | `E_ARCH_MODE` | 8.5 架构 | 声明 standard 或 minimal | C4 |

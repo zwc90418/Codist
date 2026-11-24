@@ -231,12 +231,24 @@ def _chosen_names(text: str) -> set[str]:
             else: names.add(part)
     return names
 
+_ADR_NUM = re.compile(r"ADR-([0-9]+)\Z")
+def _norm_adr(aid: str) -> str: return f"ADR-{m.group(1).lstrip('0') or '0'}" if (m := _ADR_NUM.fullmatch(aid)) else aid
+def _resolve_adrs(adrs: set[str], by_id: Mapping[str, Mapping[str, Any]]) -> set[str] | None:
+    by_norm: dict[str, list[str]] = {}
+    for k in by_id: by_norm.setdefault(_norm_adr(k), []).append(k)
+    resolved: set[str] = set()
+    for aid in adrs:
+        if aid in by_id: resolved.add(aid)
+        elif len(hits := by_norm.get(_norm_adr(aid), ())) == 1: resolved.add(hits[0])
+        else: return None
+    return resolved
+
 def _arch_slice(block: Mapping[str, Any], mods: set[str], reqs: set[str], adrs: set[str], tech: set[str]) -> dict[str, Any] | None:
     mods_by_id, comps_by_id, adrs_by_id = _keyed(block.get("modules"), "id"), _keyed(block.get("components"), "id"), _keyed(block.get("adrs"), "id")
     v3, v4, raw_layers = block["schema"] in arch_schema.DECLARED_SCHEMAS, block["schema"] == arch_schema.SCHEMA, block.get("layers") or ()
     if not raw_layers or not all(isinstance(i, Mapping) and _is_str(i.get("id")) and (not v3 or (_in_enum(i.get("role"), _LAYER_ROLES) and _is_str(i.get("definition")) and _str_list(i.get("depends_on")) and _str_list(i.get("rejects"), nonempty=True))) for i in raw_layers): return None
     layer_ids = {i["id"] for i in raw_layers}
-    if any(aid not in adrs_by_id or not _is_str(adrs_by_id[aid].get("decision")) or not _is_str(adrs_by_id[aid].get("gap")) for aid in adrs): return None
+    if (resolved_adrs := _resolve_adrs(adrs, adrs_by_id)) is None or any(not _is_str(adrs_by_id[aid].get("decision")) or not _is_str(adrs_by_id[aid].get("gap")) for aid in resolved_adrs): return None
     sub_mods, owned, sub_comps = {}, set(), {}
     for mid in sorted(mods):
         mod = mods_by_id.get(mid)
@@ -249,7 +261,7 @@ def _arch_slice(block: Mapping[str, Any], mods: set[str], reqs: set[str], adrs: 
         if reqs: row["req_refs"] = sorted(r for r in (comp.get("req_refs") or ()) if isinstance(r, str) and r in reqs)
         sub_comps[cid] = row
     layers = sorted(raw_layers, key=lambda i: str(i.get("id", "")))
-    rel_adrs = sorted((a for a in (block.get("adrs") or ()) if isinstance(a, Mapping) and (a.get("id") in adrs or bool(set(a.get("modules") or ()) & mods) or bool(set(a.get("components") or ()) & owned) or bool(set(a.get("req_refs") or ()) & reqs))), key=lambda i: str(i.get("id", "")))
+    rel_adrs = sorted((a for a in (block.get("adrs") or ()) if isinstance(a, Mapping) and (a.get("id") in resolved_adrs or bool(set(a.get("modules") or ()) & mods) or bool(set(a.get("components") or ()) & owned) or bool(set(a.get("req_refs") or ()) & reqs))), key=lambda i: str(i.get("id", "")))
     if any(not (_is_str(a.get("id")) and _is_str(a.get("gap")) and _is_str(a.get("decision"))) for a in rel_adrs): return None
     rel_ts = sorted((r for r in (block.get("target_state") or ()) if isinstance(r, Mapping) and (bool(set(r.get("modules") or ()) & mods) or bool(set(r.get("req_refs") or ()) & reqs))), key=lambda i: (str(i.get("id", "")), canonical_bytes(i)))
     if v4 and any(not (_is_str(r.get("id")) and _is_str(r.get("statement")) and _str_list(r.get("modules"), nonempty=True) and _str_list(r.get("req_refs"), nonempty=True)) for r in rel_ts): return None

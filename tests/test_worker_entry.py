@@ -288,6 +288,55 @@ class WorkerEntry(unittest.TestCase):
         self.assertTrue(all(row["before"] != row["after"] for row in audit["changes"]))
         print(f"W-08 E_FIELD_OUT_OF_RANGE before dispatch; denylist changes={json.dumps(changes, sort_keys=True)}")
 
+    def test_denylist_blocks_placeholder_and_dry_run_but_allows_review_report(self):
+        self.code_fixture()
+        run_dir, result, _ = self.run_worker(action=lambda: self.put("reviews/DRW-0001.report.md", "# review report\n"))
+        self.assertEqual(result["terminal_state"], "ready_to_accept")
+        self.assertEqual(json.loads((run_dir / "denylist.json").read_bytes())["changes"], [])
+        for rel in ("reviews/DRW-0001.rev1.placeholder.json", "dispatch/DRW-0001/dry-run.md"):
+            with self.subTest(path=rel):
+                run_dir, result, envelope = self.run_worker(action=lambda p=rel: self.put(p, "forged"), expect=2)
+                self.assertEqual((result["terminal_state"], envelope["suggested_action"]), ("failed", "BLOCK_WORKER_DENYLIST"))
+                audit = json.loads((run_dir / "denylist.json").read_bytes())
+                self.assertEqual([(row["path"], row["change"]) for row in audit["changes"]], [(rel, "added")])
+                (self.root / rel).unlink()
+
+    def test_protected_tree_internal_directory_link_is_blocked(self):
+        self.code_fixture()
+        staging = self.root / "staging-target"
+        staging.mkdir()
+        (staging / "dry-run.md").write_text("forged", encoding="utf-8")
+        (staging / "DRW-0001.rev1.placeholder.json").write_text("{}", encoding="utf-8")
+
+        def make_link(link_path: Path) -> None:
+            link_path.parent.mkdir(parents=True, exist_ok=True)
+            if os.name == "nt":
+                created = subprocess.run(["cmd", "/c", "mklink", "/J", str(link_path), str(staging)],
+                                         capture_output=True, check=False)
+                self.assertEqual(created.returncode, 0, created.stderr)
+            else:
+                link_path.symlink_to(staging, target_is_directory=True)
+
+        def remove_link(link_path: Path) -> None:
+            if os.name == "nt":
+                link_path.rmdir()
+            else:
+                link_path.unlink()
+
+        for rel in ("dispatch/DRW-0001", "reviews/linked"):
+            link_path = self.root / rel
+            with self.subTest(phase="during", rel=rel):
+                run_dir, result, envelope = self.run_worker(action=lambda lp=link_path: make_link(lp), expect=2)
+                self.assertEqual((result["terminal_state"], envelope["suggested_action"]), ("failed", "BLOCK_WORKER_DENYLIST"))
+                audit = json.loads((run_dir / "denylist.json").read_bytes())
+                self.assertEqual([issue["path"] for issue in audit["errors"]], [rel])
+            with self.subTest(phase="before", rel=rel):
+                run_dir, error, _ = self.run_worker(expect=2)
+                self.assertIn("BLOCK_WORKER_DENYLIST", error)
+                self.assertIn(rel, error)
+                self.assertFalse(run_dir.exists())
+            remove_link(link_path)
+
     def test_unverifiable_terminal_defers_without_final_check(self):
         self.code_fixture()
         state = channel_adapter.TERMINAL_STATE_UNVERIFIABLE

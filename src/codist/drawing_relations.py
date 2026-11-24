@@ -20,6 +20,7 @@ REQ-58's cross-owner traversal rules belong to M2 and are deliberately absent.
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
@@ -32,6 +33,15 @@ from .ledger_store import Ledger, LedgerError
 
 _TASK_ACCEPTED = re.compile(r"task_accepted\(\s*([^)]+?)\s*\)")
 _OPTIONAL_SEGMENT = re.compile(r"\[[^\]]*\]")
+_DRY_RUN_HASH = re.compile(r"^drawing_hash:[ \t]*(.*?)[ \t]*$")
+_DRY_RUN_AT = re.compile(r"^at:[ \t]*(.*?)[ \t]*$")
+
+
+def _valid_at(value: str) -> bool:
+    try:
+        return bool(value) and datetime.fromisoformat(value).tzinfo is not None
+    except ValueError:
+        return False
 
 
 def _items(value: Any) -> list[dict[str, Any]]:
@@ -294,14 +304,19 @@ def _check_dry_run(block: dict[str, Any], findings: list[dict[str, str]],
 
     if not _registered(block, root):
         try:
-            prefix = drawing_hash(block)[:8].lower()
+            digest = drawing_hash(block).lower()
         except (TypeError, ValueError, KeyError):
-            prefix = ""
-        if not prefix or prefix not in text.lower():
+            digest = ""
+        lines = text.splitlines()
+        hashes = [m.group(1) for line in lines if (m := _DRY_RUN_HASH.match(line))]
+        if not digest or not hashes or any(h.lower() != digest for h in hashes):
             findings.append(drawing_finding(
-                "E_DRY_RUN_OPEN",
-                str(path),
-                "干跑记录不是这一稿（没有本块 drawing_hash 前 8 位）",
+                "E_DRY_RUN_OPEN", str(path), "干跑记录不是这一稿（需完整 64 位 drawing_hash: 行）",
+            ))
+        times = [m.group(1) for line in lines if (m := _DRY_RUN_AT.match(line))]
+        if not times or any(not _valid_at(value) for value in times):
+            findings.append(drawing_finding(
+                "E_DRY_RUN_OPEN", str(path), "干跑记录缺少合法带时区 at: 行",
             ))
 
     numbers = _gaps(text)

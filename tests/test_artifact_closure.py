@@ -511,6 +511,7 @@ class FullStageCliTest(unittest.TestCase):
         )
         (root / "dispatch" / "DRW-0001" / "dry-run.md").write_text(
             f"drawing_hash: {drawing_hash(block)}\n"
+            "at: 2026-11-24T20:00:00+08:00\n"
             "# 干跑记录\n\n本稿 rev1 没有缺口。\n", encoding="utf-8"
         )
         argv = [

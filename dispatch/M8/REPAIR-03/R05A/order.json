@@ -1,0 +1,36 @@
+{
+  "schema": "codist/repair-order@1",
+  "order": "REPAIR-03",
+  "task": "REPAIR-03/R05A",
+  "issued_by": "supervisor",
+  "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签",
+  "at": "2026-11-24T20:40:00+08:00",
+  "spec": "dispatch/M8/REPAIR-03/R05A/prompt.md",
+  "ruling": "docs/M8C-CONVERGENCE-DESIGN.md#6-督导裁定2026-11-24-开工前与正文冲突时以本节为准",
+  "write": [
+    "src/codist/drawing_schema.py",
+    "src/codist/slice_digest.py",
+    "src/codist/drawing_codes.py",
+    "src/codist/worker.py",
+    "src/codist/drawing_relations.py",
+    "tests/test_slice_digest.py",
+    "tests/test_drawing_relations.py",
+    "tests/test_worker_entry.py",
+    "tests/change_support.py",
+    "tests/test_adr_id_format.py",
+    "dispatch/M8/REPAIR-03/R05A/"
+  ],
+  "no_write": [
+    "src/codist/drawing_arch_pin.py",
+    "src/codist/teaching.py",
+    "src/codist/impact_cone_inputs.py",
+    "src/codist/drawing.py",
+    "prd/**",
+    "arch/**",
+    "drawings/**",
+    "ledger/**",
+    "reviews/**",
+    "docs/**",
+    "dispatch/M8/OPS-LOG.md"
+  ]
+}

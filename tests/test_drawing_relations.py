@@ -45,7 +45,7 @@ def findings_for(block: dict, root: Path = ROOT) -> list[dict[str, str]]:
 
 
 def dry_run(root: Path, block: dict, text: str) -> None:
-    write_dry_run_text(root, block, f"drawing_hash: {drawing_hash(block)}\n{text}")
+    write_dry_run_text(root, block, f"drawing_hash: {drawing_hash(block)}\nat: 2026-11-24T20:00:00+08:00\n{text}")
 
 
 def write_dry_run_text(root: Path, block: dict, text: str) -> None:
@@ -361,9 +361,38 @@ class DryRunGate(unittest.TestCase):
             root = Path(temporary)
             repo_drawing(root, block)
             write_dry_run_text(root, block, (
-                f"drawing_hash: {drawing_hash(block)[:8].upper()}\n"
+                f"drawing_hash: {drawing_hash(block).upper()}\n"
+                "at: 2026-11-24T20:00:00+08:00\n"
                 "# dry-run\n\n## 缺口\n\n1. gap one\n\n"
                 "## 处置\n\n| # | 处置 |\n|---|---|\n| 1 | 已处置 |\n"))
+            self.assertNotIn("E_DRY_RUN_OPEN", codes(block, root))
+
+    def test_dry_run_header_requires_full_hash_and_tz_at(self) -> None:
+        block = self.block()
+        digest = drawing_hash(block)
+        wrong_hash = ("0" if digest[0] != "0" else "1") + digest[1:]
+        cases = (
+            ("short_8_prefix_only", f"drawing_hash: {digest[:8]}\nat: 2026-11-24T20:00:00+08:00\n", True),
+            ("wrong_64_hash", f"drawing_hash: {wrong_hash}\nat: 2026-11-24T20:00:00+08:00\n", True),
+            ("full_hash_missing_at", f"drawing_hash: {digest}\n", True),
+            ("full_hash_naive_at", f"drawing_hash: {digest}\nat: 2026-11-24T20:00:00\n", True),
+            ("full_hash_and_tz_at", f"drawing_hash: {digest}\nat: 2026-11-24T20:00:00+08:00\n", False),
+        )
+        for label, header, expect_open in cases:
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                repo_drawing(root, block)
+                write_dry_run_text(root, block, header + "# 干跑结论：无缺口\n")
+                found = codes(block, root)
+                if expect_open:
+                    self.assertIn("E_DRY_RUN_OPEN", found)
+                else:
+                    self.assertNotIn("E_DRY_RUN_OPEN", found)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo_drawing(root, block)
+            registry(root, block)
+            write_dry_run_text(root, block, f"drawing_hash: {digest[:8]}\n# 干跑结论：无缺口\n")
             self.assertNotIn("E_DRY_RUN_OPEN", codes(block, root))
 
     def test_rev_dash_one_does_not_match_rev1(self) -> None:

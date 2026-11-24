@@ -1,6 +1,9 @@
 # DRW-9004 rev2 干跑记录
 
-- 稿别：rev2；drawing_hash 前缀 `83f7882e`
+drawing_hash: 83f7882ee5129116df73aa9da453b9ec722c4ea1c3a66b8b90a09a90ba08411c
+at: 2026-11-24T20:00:00+08:00
+
+- 稿别：rev2
 - 依据：夹具 PRD-9001 rev1；测试 ARCH-9001 rev1；`codist/drawing@7`
 
 ## 缺口

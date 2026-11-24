@@ -1437,6 +1437,80 @@ class SliceDigest(unittest.TestCase):
                 verdict = slice_digest.verify_upstream_pin("arch", before, after, {"modules": ["mod_a"], "tech": [name]})
                 self.assertEqual(verdict.reason, reason)
 
+    def test_adr_normalization_and_same_rev_pin_regression(self) -> None:
+        """R05A T02: 两位/三位 ADR 归一、精确优先不串号、同号歧义 fail-closed 及同版 E_ARCH_STALE 回归。"""
+        adr01 = {"id": "ADR-01", "gap": "两位编号", "options": "A/B", "decision": "A", "owner": "op", "revisit": "无"}
+        arch_two_digit = _sample_arch(revision=1, adrs=[adr01])
+        for sub_adr in ("ADR-01", "ADR-001"):
+            with self.subTest(sub_adr=sub_adr):
+                verdict = slice_digest.verify_upstream_pin(
+                    "arch", arch_two_digit, arch_two_digit, {"modules": ["mod_a"], "adrs": [sub_adr]},
+                )
+                self.assertTrue(verdict.equivalent)
+                self.assertEqual(verdict.reason, "slice_equal")
+        arch_two_digit_changed = _sample_arch(revision=2, adrs=[{**adr01, "decision": "B"}])
+        changed = slice_digest.verify_upstream_pin(
+            "arch", arch_two_digit, arch_two_digit_changed, {"modules": ["mod_a"], "adrs": ["ADR-001"]},
+        )
+        self.assertFalse(changed.equivalent)
+        self.assertEqual(changed.reason, "slice_changed")
+
+        # 精确优先不串号：ARCH 同时含 ADR-01 与 ADR-001
+        adr001 = {"id": "ADR-001", "gap": "三位编号", "options": "X/Y", "decision": "X", "owner": "op", "revisit": "无"}
+        arch_both = _sample_arch(revision=1, adrs=[adr01, adr001])
+        arch_edit_01 = _sample_arch(revision=2, adrs=[{**adr01, "decision": "B"}, adr001])
+        arch_edit_001 = _sample_arch(revision=2, adrs=[adr01, {**adr001, "decision": "Y"}])
+        self.assertTrue(slice_digest.verify_upstream_pin(
+            "arch", arch_both, arch_edit_01, {"modules": ["mod_a"], "adrs": ["ADR-001"]},
+        ).equivalent)
+        self.assertFalse(slice_digest.verify_upstream_pin(
+            "arch", arch_both, arch_edit_001, {"modules": ["mod_a"], "adrs": ["ADR-001"]},
+        ).equivalent)
+        self.assertTrue(slice_digest.verify_upstream_pin(
+            "arch", arch_both, arch_edit_001, {"modules": ["mod_a"], "adrs": ["ADR-01"]},
+        ).equivalent)
+        self.assertFalse(slice_digest.verify_upstream_pin(
+            "arch", arch_both, arch_edit_01, {"modules": ["mod_a"], "adrs": ["ADR-01"]},
+        ).equivalent)
+
+        # 同号多义 fail-closed：ARCH 含同号多条，订阅非精确等价写法必须判 False
+        ambiguous = slice_digest.verify_upstream_pin(
+            "arch", arch_both, arch_both, {"modules": ["mod_a"], "adrs": ["ADR-0001"]},
+        )
+        self.assertFalse(ambiguous.equivalent)
+        self.assertEqual(ambiguous.reason, "missing_subscribed_item")
+        arch_two_same_num = _sample_arch(revision=1, adrs=[adr01, {**adr001, "id": "ADR-0001"}])
+        ambiguous2 = slice_digest.verify_upstream_pin(
+            "arch", arch_two_same_num, arch_two_same_num, {"modules": ["mod_a"], "adrs": ["ADR-001"]},
+        )
+        self.assertFalse(ambiguous2.equivalent)
+        self.assertEqual(ambiguous2.reason, "missing_subscribed_item")
+
+        # 超长数字 ADR 编号不抛 ValueError
+        arch_huge_num = _sample_arch(revision=1, adrs=[adr01, {**adr001, "id": "ADR-" + "9" * 5000}])
+        huge_ok = slice_digest.verify_upstream_pin(
+            "arch", arch_huge_num, arch_huge_num, {"modules": ["mod_a"], "adrs": ["ADR-001"]},
+        )
+        self.assertTrue(huge_ok.equivalent)
+        self.assertEqual(huge_ok.reason, "slice_equal")
+
+        # 端到端回归：ARCH rev1 只有 ADR-01、图纸 pin rev1 订阅 ADR-001 → 不再误报 E_ARCH_STALE
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            hashes = _seed_prd_and_arch_repo(root, _sample_prd(rev=1), _sample_prd(rev=2), copy.deepcopy(arch_two_digit))
+            drw = _sample_drawing(
+                prd_rev=1, prd_hash_hex=hashes["prd1"],
+                arch_rev=1, arch_hash_hex=hashes["arch1"],
+                modules=["mod_a"], adrs=["ADR-001"],
+            )
+            events = ledger_store.Ledger(root).verified_events()
+            pin_findings: list[dict[str, str]] = []
+            drawing_arch_pin.check_arch_pin(drw, pin_findings, root, events=events)
+            self.assertNotIn("E_ARCH_STALE", [f["code"] for f in pin_findings])
+            self.assertFalse(drawing_arch_pin.stale_between(
+                drw, root, events, arch_id="ARCH-0001", pinned_revision=1, newest=1,
+            ))
+
 
 if __name__ == "__main__":
     unittest.main()

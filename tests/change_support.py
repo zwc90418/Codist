@@ -116,12 +116,13 @@ def write_block(root: Path, block: dict, name: str | None = None) -> Path:
 
 
 def write_dry_run(root: Path, block: dict) -> Path:
-    """首稿/新稿的干跑记录必须含本稿的 drawing_hash 前缀。"""
+    """首稿/新稿的干跑记录必须含本稿完整 64 位 drawing_hash 行与带时区 at 行。"""
     path = root / "dispatch" / block["drawing_id"] / "dry-run.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     text = (
         f"# {block['drawing_id']} rev{block['revision']} 干跑记录\n\n"
-        f"drawing_hash: {drawing_hash(block)}\n\n"
+        f"drawing_hash: {drawing_hash(block)}\n"
+        "at: 2026-11-24T20:00:00+08:00\n\n"
         "- 依据：夹具 PRD-9001 rev1；测试 ARCH-9001 rev1；`codist/drawing@7`\n\n"
         "## 缺口\n\n"
         "1. 夹具缺口：临时根没有 src/ 源码树。\n\n"

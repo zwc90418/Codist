@@ -726,3 +726,22 @@ rev3 已注册。**死锁**。ARCH31 的 r1 评审恰好算出：rev2 注册早�
 ### 30.7 本夜新增的提交
 
 `5031164` R01 → `659e509` R02 → `796473d` R03 家族 → **收口提交 = 本文件所在的这次提交**（RUN11 记录 + teaching + closure + 本文件；提交后 `git log -1 --format=%H` 即得，本文不预写未生成的 sha）。
+
+## 31. R05 修复轮 R05-A（T02 ADR 归一 + T03 干跑/占位禁写，2026-11-24T21:45+08:00）
+
+- **派工**：`dispatch/M8/REPAIR-03/R05A/`，agy `gemini-4-neon-high` / high，exit 0，耗时 2632 s；worker 自报 `STATUS: blocked` —— 不是失败，是它按硬规矩拒绝越权改 `docs/DRAWING-CODES.md` 与三处夹具、主动申请补授权，行为正确。
+- **设计核定（写进 `docs/M8C-CONVERGENCE-DESIGN.md` §6）**：
+  1. `reviews/**` 不能整片进 Worker 禁写集：`worker._verify` 是整段前后快照 diff，而 `codist.review run` 的报告就写在 `reviews/` 下——整片禁写会掐死合法自审。改为只护 `reviews/**/*.placeholder.json` 与已存在报告。
+  2. "先 `--stage list` 到 0、再干跑"跑不通：`drawing_relations` 挂在 `CHECK_MODULES` 上，list 同样执行，缺 `dry-run.md` 直接报 block 级 `E_DRY_RUN_MISSING`。改为**干跑 → list → 评审 →（改内容则重跑干跑）→ full**。
+  3. "点名缺失 ADR 编号"取消：`drawing_arch_pin.py` 713/713 冻结、`PinVerdict` 不带明细；只改 `drawing_codes` 的 fix 为两因（0 行）。
+- **落地**：
+  - `drawing_schema.ADR_ID_PATTERN` → `ADR-[0-9]{2,3}`（1011→1011）；
+  - `slice_digest` 加 `_norm_adr` / `_resolve_adrs`（精确优先、序号唯一归一、同号多义 fail-closed），350→362；
+  - `drawing_codes.E_ARCH_STALE.fix` 两因（746→746）；`drawing_arch_pin.py` 零改动（713）；
+  - `worker._protected` 纳入 `reviews/**/*.placeholder.json` 与 `dispatch/**/dry-run.md`，并拒受保护树内目录链接（400→400，净增 0）；
+  - `drawing_relations._check_dry_run` 首注册要求完整 64 位 `drawing_hash:` + 带时区 `at:`（341→356）；
+  - 新增 `tests/test_adr_id_format.py`（77 行），扩充 `test_slice_digest` / `test_drawing_relations` / `test_worker_entry`，`change_support.write_dry_run` 补 `at:`。
+- **督导补的写集外同步**（worker 按规矩申请、未越权）：`docs/DRAWING-CODES.md` 的 `E_ARCH_STALE` 行、`tests/test_artifact_closure.py` 内联 dry-run、两处 e2e 夹具（`amend-cycle/DRW-9002`、`scope-change/DRW-9004`）换完整 hash + `at:`。
+- **验证**：全量 `3640 tests OK（skipped=3）`（`dispatch/M8/REPAIR-03/R05A/fullsuite-r05a.log`）；12 道门禁按 M8 收口同一口径全 0（`claims` 用非 strict）。
+- **既有红（不是本轮引入）**：`codist.claims check --strict` 在 HEAD 与本轮都红（`E_CLAIM_SHAPE` / `E_CLAIM_STALE` 数百条，`claims.json` 与新切分器的形状不一致）；M8 收口的 04 门用的是非 strict 口径，所以此前没暴露。记债 `M9-CLAIMS-STRICT`：要么按新切分器重生成 `claims.json` 并按 strict 收口，要么明确退役 strict 门。
+- **授权记录**：操作员 2026-11-24 授权 supervisor 代签 `PRD-0001` rev38，范围仅本轮 M8C 收敛的 `REQ-170/171` + `AC-196/197`；`capability_ref` 记该授权原文，不外推成常规（rev37 的一次性豁免同理）。

@@ -174,8 +174,8 @@ def _protected(root, events):
         try:
             if not _link(path):
                 return False
-            if path == root or not path.resolve(strict=True).is_relative_to(root):
-                errors[path] = "linked directory is outside the audited tree"
+            if path == root or not path.resolve(strict=True).is_relative_to(root) or path.relative_to(root).parts[0].lower() in ("ledger", "reviews", "dispatch"):
+                errors[path] = "linked directory is outside the audited tree or under a protected tree"
         except (OSError, RuntimeError) as exc:
             errors[path] = str(exc)
         return True
@@ -183,9 +183,9 @@ def _protected(root, events):
         return paths, errors
     for directory, dirs, files in os.walk(root, followlinks=False, onerror=walk_error):
         parent = Path(directory)
-        paths.update((parent / name, None) for name in dirs + files
-                     if (parent / name).is_relative_to(root / "ledger")
-                     or os.path.normcase(name) == os.path.normcase("REGISTRY.json"))
+        paths.update((p, None) for n in dirs + files for p, t, c in ((parent / n, (parent / n).relative_to(root).parts[0].lower(), n.lower()),)
+                     if t == "ledger" or c == "registry.json"
+                     or (t == "reviews" and c.endswith(".placeholder.json")) or (t == "dispatch" and c == "dry-run.md"))
         dirs[:] = [name for name in dirs if not cannot_walk(parent / name)]
     for event in events:
         event_type, payload = event["type"], event["payload"]

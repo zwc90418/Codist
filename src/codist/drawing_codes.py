@@ -71,8 +71,8 @@ DRAWING_CODES: dict[str, Code] = {
         "ARCH 正文改过就重新 arch register，图纸跟着重钉"
     ),
     "E_ARCH_STALE": Code(
-        "该 ARCH 已升版：图纸升 revision，把 architecture.arch.revision/hash 重钉到"
-        "最新已注册 revision"
+        "上游 ARCH 已升版则图纸升 revision 并把 architecture.arch.revision/hash 重钉到最新已注册 revision；"
+        "若同版（pin 与最新同 revision）切片对不上则核对 architecture.adr 编号（两位/三位等价）与 modules/req_refs 订阅，同版不要升 revision"
     ),
     "E_ARCH_MODULE_UNKNOWN": Code(
         "把 architecture.modules[].id 改成 ARCH 里存在的模块 id，或先在 ARCH 里登记该模块"
