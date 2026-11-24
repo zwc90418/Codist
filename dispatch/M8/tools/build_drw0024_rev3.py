@@ -25,7 +25,7 @@ DOC = ROOT / "drawings/DRW-0024.md"
 OUT = ROOT / "dispatch/M8/M8B/DRW-0024.rev3.md"
 BLOCK_OUT = ROOT / "dispatch/M8/M8B/DRW-0024.rev3.block.json"
 CAP = "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签#DRW-0024-rev3-repin-rev31"
-AT = "2026-11-24T12:00:00+08:00"
+AT = "2026-11-24T14:05:00+08:00"
 
 OLD_ARCH_ROW = "| ARCH | ARCH-0001 rev31（rev30 转正 10 个模块、rev31 转正最后 3 个并把棘轮基线按实测重冻；本图 rev2 重钉到 rev31） |"
 NEW_ARCH_ROW = "| ARCH | ARCH-0001 rev31（rev30 转正 10 个模块、rev31 转正最后 3 个并把棘轮基线按实测重冻；本图 rev3 钉 rev31） |"
@@ -34,14 +34,22 @@ SECTION = """## 7. rev3 变更说明（2026-11-24：重钉 ARCH rev31）
 
 > rev2 注册时 ARCH 头还是 **rev30**（rev31 的整份基线重冻排在五件工具修补之后）。rev31 落账后，
 > 本图若还钉 rev30 就会在收口批被判 `E_ARCH_STALE`（rev31 不是"注册早于最新 ARCH"的豁免对象）。
-> 本版只做一件事：`architecture.arch` **rev30 → rev31**，其余（范围、任务、声明、消费边）一字不动。
+> 本版做两件事：`architecture.arch` **rev30 → rev31**；外加**一处声明勘误**——`T02.declarations` 里的 `tests/review_fakes.py` 从 `modified` 移到 `created`
+> （干跑实测：该文件在 `c8e5558` 的父树里不存在，是新建；rev2 错分，督导授权在本版改正）。
+> 范围、任务、AC、消费边一字不动。
 >
 > 附带说明两件已经发生的事，避免审计时误读：
+> ⓪ 顺序澄清：**rev2 钉的是 rev30**（不是 rev31）；ARCH rev31 在 rev2 之后才落账，本版 rev3 才把钉子推到 rev31。
 > ① rev2 是我误跑 `drawing check --stage full` 注册进去的——那个开关会落 `drawing.validated` 并写
 >    `drawings/DRW-0024.rev2.json`，不是纯自检。rev2 的内容就是"重钉 rev30 + 28 条声明回登 +
->    消费边改挂 + 契约补登"，本身没有错；错的是它被注册这一动作的**时机与方式**。
+>    消费边改挂 + 契约补登"，内容基本成立，但**有一处声明错分**（见上）与一处 ARCH 版本误述（本版一并改正）。
 >    账本 append-only，所以不擦 rev2，用 rev3 把钉子推到 rev31。
 > ② rev3 之后本图的正文与注册头一致，`drawing check --stage full` 是幂等重放（不再新增事件）。
+> ③ 两处**审计单列**（干跑点出，不混进普通施工声明）：`reviews/RV-0007.json` 是 T04 按 `dispatch/DRW-0024/T04/ruling-1.md`
+>    的特批重建的 AC-23 正例夹具（任务合同禁止写 `reviews/**`，这一处是督导特批）；同一提交里的
+>    `ledger/current.jsonl` 变动是督导事件 seq 395–400，不是任务的写集。
+> ④ AC-23 的可复验性：正例依赖的束/样例/diff/当轮快照与透镜作答已随 `dispatch/DRW-9997/T01/**` 入库，
+>    干净检出即可复跑 `review check reviews/RV-0007 --blast`（rev3 之前只在本机存在，干跑 P1-2 指出）。
 
 """
 
@@ -68,6 +76,17 @@ def main() -> int:
     if pin.get("revision") != 31:
         raise SystemExit(f"ARCH 头还不是 rev31（读到 {pin}）；先注册 rev31")
     new = copy.deepcopy(block)
+    # 干跑 P1-1：tests/review_fakes.py 在 c8e5558 的父树里不存在，是**新建**不是修改。
+    t02 = next(task for task in new["tasks"] if task["task_id"] == "T02")
+    decl = t02["declarations"]
+    moved = [item for item in decl.get("modified") or [] if item.get("path") == "tests/review_fakes.py"]
+    decl["modified"] = [item for item in decl.get("modified") or []
+                        if item.get("path") != "tests/review_fakes.py"]
+    for _item in moved:
+        decl.setdefault("created", []).append({
+            "path": "tests/review_fakes.py",
+            "reason": "T02 新建假通道与基准作答夹具（父树里不存在；rev2 误登记为 modified，rev3 改正）",
+        })
     new["revision"] = 3
     new["architecture"]["arch"] = pin
     new.pop("confirmation", None)

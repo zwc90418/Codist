@@ -25,7 +25,7 @@ def main() -> int:
         return 2
     ledger = Ledger(ROOT)
     events = ledger.verified_events()
-    findings, record = drawing.amend_findings(
+    outcome = drawing.amend_findings(
         block,
         reason=reason,
         of=block["revision"] - 1,
@@ -33,6 +33,7 @@ def main() -> int:
         events=events,
         today=date(2026, 11, 24),
     )
+    findings, record = outcome[0], outcome[1]
     blocking = [f for f in findings if str(f.get("severity", "error")).lower() in ("error", "block")]
     print(f"reason={reason} findings={len(findings)} blocking={len(blocking)} record={record}")
     for f in findings:

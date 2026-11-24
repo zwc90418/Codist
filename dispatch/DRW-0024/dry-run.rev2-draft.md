@@ -1,0 +1,21 @@
+> 对象：`drawings/DRW-0024.md` rev2，`drawing_hash = 93e60276…`（重算一致，独立 JSON 与内嵌机器块一致）
+# 干跑结论：有缺口
+## P1（必须改）
+1. [`drawings/DRW-0024.md:719` `T02/X-01`；`drawings/DRW-0024.md:1132` `T04.order_reason`] **T02 的验收依赖后棒。** T02 要求真实 `run` 产生三栏且由真实 `check` 接收，但正式 JSON 写出与接收归 T04，T04 又等 T02。现有 `run` 只做 `reuse/probe`，随后写带空 coverage 的不可放行记录，并没有返回三栏作答的调用口（`src/codist/review.py:799`、`src/codist/review.py:896`）。→ 把最小 `run → 单次评审调用 → @2 JSON → check` 接缝前移，或重切任务；AC 命令不变，假通道必须替换真实调用边界，而不是替换报告组装或校验。
+2. [`drawings/DRW-0024.md:507` `T01/D-01`；`src/codist/submit.py:641`] **清单的生产者和首次绑定时点没接上。** `begin_code_review` 用首次提交的 artifact 和收据哈希绑定评审请求，`accept_code` 再按同一路径和摘要找请求；只改 `run` 和最终放行重验，不能保证首次提交、请求、`--task` 和 `--artifact` 指向同一份清单。→ 指定在首次提交前由哪个生产入口生成、定位并绑定清单，跑通 `completed → reviewing → accepted`，再保持清单原字节不动、分别改代码和任务证据，验证拒收。
+3. [`drawings/DRW-0024.md:1276` `T04/D-01`；`drawings/DRW-0024.md:1356` `T04.declarations.modified`] **CLI 接收与代码放行可能形成两套判定。** `submit.accept_code` 直接走 `_report` / `_release_basis`，不经过 `review_record_gate` 或 `review check`（`src/codist/submit.py:137`、`src/codist/submit.py:687`）。只给 `review_schema` 加 12 码闭集，不能保证外部提交的报告也过三透镜、delta 和越界检查。→ 指定由 `run`、`check`、`accept_code` 共用的语义校验入口；`review_schema` 保留通用形状，JSON 发布复用既有不覆盖保护。用同一份坏报告直接打 CLI 和放行入口，证明不能绕过。
+4. [`drawings/DRW-0024.md:1132` `T04.prerequisite`；`drawings/DRW-0024.md:1249` `T04/X-03`] **AC-23 目前仍跑不通，且夹具交接不可复核。** 两个 `RV-0007` 路径均不存在；当前 `check` 只收 `--type`（`src/codist/review.py:181`）。图纸指定了督导，但 `prerequisite` 只有 PRD 注册，`done_when.fail` 不能阻止提前派工；附件是定位器还是另一份 code bundle、从哪里独立读取 diff 和任务声明，也没定。→ 派 T04 前由督导交带哈希的夹具收据，钉死报告、唯一清单、diff、任务声明的解析和绑定，证明独立算出的 `undeclared` 非空。把临时根负例直接绑定到 `C-07`：只破坏 break 覆盖、保持其他门有效，断言退出 `2` 和首码；worker 不写仓库 `reviews/**`。
+5. [`drawings/DRW-0024.md:974` `T03/X-01`；`drawings/DRW-0024.md:1021` `T03/D-01`；`src/codist/review_checks.py:1169`、`src/codist/review_checks.py:1465`] **历史测试清单没有解决生产门的切换。** 当前 ARCH rubric 入口和注册门是两条检查路径；图纸没定义两处如何共用“历史豁免 / 新报告必答”的判定，也没钉死新题面从哪个真实入口生成。尤其 rev29 本身也是无 `lenses.arch` 的 ARCH 报告。→ 用可信历史事实界定豁免，不能用“字段缺失”或报告自填时间判旧；同一规则落到题面、检查与注册门，验证新报告删栏或 P1 缺证据必拒、历史原字节仍原判。
+6. [`drawings/DRW-0024.md:779` `T02/D-01.consumes`；`arch/ARCH-0001.md:2016`] **`review_lenses` 的生产消费边与层级冲突。** 图纸让 domain 交付物消费 service 的 `code_bundle#CodeBundle`；直接引用越层，只传事实却仍声明消费该服务符号，则机器图不实。→ 由 CLI/service 读取清单、注入有明确契约的纯 `code_facts`，修改 `consumes` 指向真实消费者；`arch_rubric` 保持纯判据，由既有 `review_rubric` 单向装配。
+7. [`drawings/DRW-0024.md:1255` `T04/X-04`；`reqdiscuss/codist/REVIEW.draft.md:174`] **AC-24 可以只登记码表就测绿，却没有保住 17 码的 block 语义。** 当前断言只明确要求未知 finding code 走生产拒绝；旧表中的 `SEQ_GAP`、`PASS_UNCLOSED` 等原绑定 JSONL/串行 pass，而新报告不再有这些结构。→ 逐码指定 @2 等价坏输入，或明确其只保留在哪条兼容拒收路径；用真实拒绝和可执行修法验证，不以常量相等代替行为。
+
+## P2（建议改）
+1. [`drawings/DRW-0024.md:288` `W-01`；`drawings/DRW-0024.md:333` `W-04`；`drawings/DRW-0024.md:363` `W-06`] `W-01` 写“清单哈希随之变化”，与 `T01/C-03` 的旧清单不动冲突；`W-04/W-06` 的两个 stale 测试不在任何任务的 `steps` 或 `done_when.evidence`，`C-07` 是另一个越界负例。→ 统一为“重验束内字节发现不符”，把两个 stale 命令纳入证据计划。
+2. [`drawings/DRW-0024.md:1483` `T05/D-01`；`drawings/DRW-0024.md:1527` `authority_of`；`src/codist/scaffold.py:12`] `W-05` 和 `authority_of` 都指向 `teaching_cards#TeachingCards`，但 `D-01` 未声明 `produces`。现有 `scaffold` 只有打印候选的 `propose`。→ 补齐符号，写清哪些制品用哪个权威校验器、骨架如何在派发前被消费，并区分派发 `stage` 与 `review_model.axes` 的报告 `stage`。
+3. [`drawings/DRW-0024.md:195` `architecture.ceilings`；`arch/ratchet.json:204`、`arch/ratchet.json:228`] 本版新文件上限是 **400**，不是 900；存量按棘轮，`review_model.py`、`review_rubric.py`、`review_schema.py` 已贴基线。→ T01/T02/T04 共改 `review.py`，先分配迁移和净行数预算；尤其 T04 把 JSON 切换、派生视图、越界及码表压在一棒，还应列出既有 `.report.md` 路径、`status` 和旧测试的迁移证据（`src/codist/review.py:265`、`src/codist/review.py:1160`、`tests/test_m6_review.py:159`）。
+4. [`drawings/DRW-0024.md:719` `T02/X-01`] 已覆盖四种假绿和低概率抽象反例，但未明确断言**三栏各自有证据**及 break 的“不适用须说明”。→ 增加只删一栏证据、只删不适用理由的对照，确保不是三键齐全就绿。
+
+## 我确认没问题的点（简短）
+- **10 条 AC、20 个验收命令**逐字与 PRD 一致，退出码均为 `0`，各有唯一正确的 `expected.run`：T01 `C-02/03` → AC-185 c1/c2；T02 `C-02…06` → AC-18 c1…c5、`C-07` → AC-19；T03 `C-02…06` → AC-184 c1…c5；T04 `C-02…06` → AC-20/21/23/24/25；T05 `C-02/03` → AC-192 c1/c2。另有五个同字面、退出 `1` 的红测和一个辅助负例，不是漏绑的 PRD case。
+- `depends_on` 无环；T03/T05 对 T01 只作排程依赖，与散文一致。T01–T04 的 `produces`、`authority_of` 和 wiring 目标字面相符；六个 entrypoint 的正向命令均有对应步骤。
+- 图纸没有漏写恒真断言识别、缺证据 P1 拒收或历史回放不变；17/12 个码名与讨论 §5 逐项相同。盘上读到 47 份 `@2` JSON，剔除图纸点名的两份后为 45 份，其中 8 份历史 ARCH 无 `lenses.arch`。**历史判定、AC 实际退出和改造后行数未核**；本次未运行测试、未写文件、未改 Git、未注册。
