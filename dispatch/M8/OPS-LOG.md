@@ -784,3 +784,13 @@ rev3 已注册。**死锁**。ARCH31 的 r1 评审恰好算出：rev2 注册早�
 - **评审债**：`PRD-0001.rev38`、`ARCH-0001.rev32` 各落一条 `placeholder`，`REVIEW-DEBT.json` 28→30 条；按操作员 2026-11-24 决定并入 M9 前一次性 astra 复核，不单独补审。
 - **工作区纪律**：M9 讨论文档按决策 8 不进 `reqdiscuss/`（否则锚点未判定会挡住任何 PRD 注册），暂存 `dispatch/M9/reqdiscuss-2026-11-24-m9-supervisor.md`，随 M9 PRD rev39 一次提交。
 - **已知瑕疵（据实记）**：我在排期时把 `ARCH-0001.rev32` 的 `confirmation.at` 预先写成 `01:36`，实际墙钟只到 `01:12`。该字段随注册快照冻结，改它等于改已注册内容，故**不改**；两处 `placeholder.at`、`REVIEW-DEBT.updated_at`、`impact` 记录的 `at` 已修回真实时间。账本排序以 `seq` 为准，`closure check`/`ledger verify` 不受影响；下一次 ARCH 升版（M9 rev33）会用干净时间戳，rev32 只作历史快照留档。
+
+## 35. 督导交接（操作员 2026-11-25 指令，01:2x）
+
+操作员要求：**新的 PRD 签完后开一个新 DSH 会话接任无人值守督导**，把工作整体移交，并**代操作员转交授权**
+（新督导与原督导同等代决权，除四条禁区），一直推到 M9 收口；移交后必须先确认新督导理解正确才放行。
+
+- 交接材料：`dispatch/M9/HANDOVER.md`（9 节：权限边界 / 通道配置 / 事实基线 / 上一任的活与踩坑 / M9 全链路 / 门禁 / 配方 / 何时才停 / 交接自检）、`dispatch/M9/HANDOVER-PROMPT.md`（新会话的第一条提示）。
+- M9 讨论草稿从 `reqdiscuss/` 移到 `dispatch/M9/reqdiscuss-2026-11-24-m9-supervisor.md`：它 13 个锚点未判定，**留在 `reqdiscuss/` 会挡住一切 PRD 注册**（同 §34 的说明）；升 rev39 时再移回并连同 `coverage.json`/`claims.json`/PRD 一次提交。
+- 通道配置（操作员 2026-11-25 指定）：worker ①`agy gemini-4-neon-high`/high ②`codex gpt-6.2 sol`/high；review ①`codex gpt-6.2 astra`/high ②`agy gemini-4-carbon`/high；全不可用按 `15m → 1h → 3h` 退避。冷启动实验尽量不做，若做则按 run9/10 配方用 `codex 6.1 sol` 作对照。
+- 放行方式：新督导先写 `dispatch/M9/HANDOVER-ACK.md`（理解确认书），我核对无误后落 `dispatch/M9/HANDOVER-GO.md`，它见到 GO 才开工。
