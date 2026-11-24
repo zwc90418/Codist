@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-24T14:53:09+00:00",
+  "channel": "agy",
+  "effort": "high",
+  "elapsed_s": 4441,
+  "exit": 2,
+  "log": "dispatch/M8/REPAIR-03/R05B/agy-out.md.log",
+  "mode": "accept-edits",
+  "model": "gemini-4-neon-high",
+  "note": "tool permission auto-denied (agy exited 0 without doing the work)",
+  "out_bytes": 0,
+  "prompt_file": "dispatch/M8/REPAIR-03/R05B/prompt.md",
+  "prompt_sha256": "1d928f10d085be0a5b1d8c3acef41b44ac02a3037248fc7355ae7528cfb184c9",
+  "report": "dispatch/M8/REPAIR-03/R05B/agy-out.md",
+  "schema": "codist/worker-run@1"
+}

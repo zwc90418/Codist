@@ -305,20 +305,34 @@ class ChannelAdapter(unittest.TestCase):
         reviewed = adapter.execute(agy, readonly)
         argv, cwd, timeout = recorded[-1]
         self.assertEqual((cwd, timeout), (self.root, 7))
-        self.assertEqual(argv[:4], ("agy", "--print", "--output-format", "stream-json"))
-        for flag, value in (("--model", "review-model"), ("--effort", "low"), ("--mode", "plan")):
+        # 旧断言锁的是 M8-AGY-ADAPTER-ARGV：旧代码把 --print 写成无值开关且把 --sandbox 极性写反、漏传 --dangerously-skip-permissions/--add-dir。
+        self.assertEqual(argv[:3], ("agy", "--output-format", "stream-json"))
+        self.assertNotIn("--print", argv)
+        print_args = [arg for arg in argv if arg == "--print" or arg.startswith("--print=")]
+        self.assertEqual(len(print_args), 1)
+        self.assertTrue(print_args[0].startswith(f"--print={self.request.prompt}"))
+        self.assertIn(f'"request_hash":"{reviewed.request_hash}"', print_args[0])
+        for flag, value in (("--model", "review-model"), ("--effort", "low"), ("--mode", "plan"), ("--print-timeout", "7s")):
             self.assertEqual(argv[argv.index(flag) + 1], value)
-        self.assertNotIn("--sandbox", argv)
+        self.assertIn("--sandbox", argv)
+        self.assertNotIn("--dangerously-skip-permissions", argv)
+        self.assertNotIn("--add-dir", argv)
         schema = json.loads(argv[argv.index("--json-schema") + 1])
         self.assertEqual(schema["properties"]["request_hash"]["const"], reviewed.request_hash)
         self.assertEqual((reviewed.ok, reviewed.session_terminal), (True, "succeeded"))
         self.assertTrue(reviewed.receipt_hash)
-        self.assertTrue(adapter.execute(agy, self.request).ok)
+        written = adapter.execute(agy, self.request)
+        self.assertTrue(written.ok)
         argv = recorded[-1][0]
         self.assertEqual(argv[argv.index("--mode") + 1], "accept-edits")
-        self.assertIn("--sandbox", argv)
-        self.assertNotIn("--add-dir", argv)
+        self.assertIn("--dangerously-skip-permissions", argv)
+        self.assertEqual(argv[argv.index("--add-dir") + 1], str(self.root))
+        self.assertNotIn("--sandbox", argv)
         self.assertNotIn("--allowed-tools", argv)
+        write_prints = [arg for arg in argv if arg == "--print" or arg.startswith("--print=")]
+        self.assertEqual(len(write_prints), 1)
+        self.assertTrue(write_prints[0].startswith(f"--print={self.request.prompt}"))
+        self.assertIn(f'"request_hash":"{written.request_hash}"', write_prints[0])
         agy_state = "not-a-terminal"
         self.assertEqual(adapter.execute(agy, readonly).terminal, "terminal_state_unverifiable")
 
@@ -432,6 +446,115 @@ class ChannelAdapter(unittest.TestCase):
             self.assertEqual(prompt[0], "session/prompt")
             self.assertEqual((prompt[1]["sessionId"], prompt[1]["mode"]), (session_id, "queue"))
         self.assertEqual(len(rpc_calls), 6)
+
+    def test_agy_false_green_denial_stream_json_and_prompt_guard(self):
+        agy = self.group("agy", provider="antigravity-test", model="review-model", effort="low", timeout_s=15)
+        calls = []
+
+        def run_case(stdout_data, stderr_text="", *, exit_code=0, req=None, write_stderr=True):
+            def runner(argv, *, cwd, prompt_file, stdout, stderr, timeout):
+                calls.append(argv)
+                text = prompt_file.read_text(encoding="utf-8")
+                h = re.search(r'"request_hash":"([a-f0-9]{64})"', text)[1]
+                payload = stdout_data(h) if callable(stdout_data) else stdout_data.replace("__HASH__", h)
+                stdout.write_bytes(payload if isinstance(payload, bytes) else payload.encode("utf-8"))
+                if write_stderr:
+                    stderr.write_text(stderr_text, encoding="utf-8")
+                return channel_adapter.ProcessResult(exit_code)
+            return channel_adapter.ChannelAdapter(runner=runner).execute(agy, req or self.request)
+
+        # Paired replay: quoting the exact denial constants in tool output / response and benign plain text succeed (no false-kill).
+        source_quote = '_AGY_DENIED = (b"auto-denied", b\'required the "command" permission\')'
+        normal = (
+            "info: starting agy session\n"
+            + json.dumps({"event": "step_update", "step_update": {"step_type": "tool", "tool_info": {"output": source_quote}}}) + "\n"
+            + json.dumps({"event": "result", "result": {
+                "status": "SUCCESS", "response": f"Reviewed {source_quote}",
+                "structured_output": {"request_hash": "__HASH__", "state": "succeeded"},
+            }}) + "\n"
+        )
+        ok_res = run_case(normal)
+        self.assertEqual((ok_res.ok, ok_res.terminal, ok_res.session_terminal), (True, "succeeded", "succeeded"))
+        self.assertTrue(ok_res.receipt_hash)
+
+        # False-green interceptions with exit 0: stderr, raw stdout, denied_actions, error str/obj, missing status.
+        green_json = json.dumps({"event": "result", "result": {
+            "status": "SUCCESS", "structured_output": {"request_hash": "__HASH__", "state": "succeeded"},
+        }}) + "\n"
+        for label, out_s, err_s in (
+            ("stderr_auto_denied", green_json, "jetski: no output produced — so it was auto-denied.\n"),
+            ("stderr_cmd_perm", green_json, 'jetski: a tool required the "command" permission\n'),
+            ("stdout_raw_auto_denied", "jetski: auto-denied\n" + green_json, ""),
+            ("result_denied_actions", json.dumps({"event": "result", "result": {
+                "status": "SUCCESS", "denied_actions": [{"action": "command"}],
+                "structured_output": {"request_hash": "__HASH__", "state": "succeeded"},
+            }}) + "\n", ""),
+            ("outer_is_error", json.dumps({"event": "result", "is_error": True, "result": {
+                "status": "SUCCESS", "structured_output": {"request_hash": "__HASH__", "state": "succeeded"},
+            }}) + "\n", ""),
+            ("outer_denied_actions", json.dumps({"event": "result", "denied_actions": [{"action": "command"}], "result": {
+                "status": "SUCCESS", "structured_output": {"request_hash": "__HASH__", "state": "succeeded"},
+            }}) + "\n", ""),
+            ("result_status_error", json.dumps({"event": "result", "result": {"status": "ERROR", "error": "boom"}}) + "\n", ""),
+            ("result_success_with_str_error", json.dumps({"event": "result", "result": {
+                "status": "SUCCESS", "error": "boom",
+                "structured_output": {"request_hash": "__HASH__", "state": "succeeded"},
+            }}) + "\n", ""),
+            ("result_success_with_obj_error", json.dumps({"event": "result", "result": {
+                "status": "SUCCESS", "error": {"code": 500},
+                "structured_output": {"request_hash": "__HASH__", "state": "succeeded"},
+            }}) + "\n", ""),
+            ("result_missing_status", json.dumps({"event": "result", "result": {
+                "structured_output": {"request_hash": "__HASH__", "state": "succeeded"},
+            }}) + "\n", ""),
+        ):
+            with self.subTest(case=label):
+                res = run_case(out_s, err_s, exit_code=0)
+                self.assertEqual((res.ok, res.terminal, res.error, res.exit_code, res.session_terminal),
+                                 (False, "failed", "session_failed", 0, "failed"))
+
+        # Unverifiable cases: hash mismatch, unreadable stderr, oversized (>1 MiB), deeply nested, or huge-int line.
+        big_pad = "x" * (channel_adapter._MAX_RECORD_BYTES + 64)
+        deep_result = '{"event":"result","d":' + "[" * 2000 + "0" + "]" * 2000 + "}\n"
+        huge_int_result = '{"event":"result","n":' + "9" * 5000 + "}\n"
+        for label, out_s, write_err in (
+            ("hash_mismatch", json.dumps({"event": "result", "result": {
+                "status": "SUCCESS", "structured_output": {"request_hash": "0" * 64, "state": "succeeded"},
+            }}) + "\n", True),
+            ("unreadable_stderr", green_json, False),
+            ("oversized_denial_line", f"jetski: auto-denied {big_pad}\n" + green_json, True),
+            ("oversized_second_result", green_json + json.dumps({"event": "result", "pad": big_pad}) + "\n", True),
+            ("deeply_nested_second_result", green_json + deep_result, True),
+            ("huge_int_second_result", green_json + huge_int_result, True),
+            ("truncated_json_object_second_result", green_json + '{"event":"result","result":{"status":"ERROR"}\n', True),
+            ("bom_truncated_json_object", lambda h: b'\xef\xbb\xbf{"event":"result","result":{"status":"ERROR"}\n' + green_json.replace("__HASH__", h).encode("utf-8"), True),
+            ("utf16_encoded_receipt", lambda h: green_json.replace("__HASH__", h).encode("utf-16"), True),
+            ("utf16be_no_bom_error_after_green", lambda h: green_json.replace("__HASH__", h).encode("utf-8") + '{"event":"result","result":{"status":"ERROR"}}\n'.encode("utf-16-be"), True),
+            ("nul_with_denied_word_after_green", lambda h: green_json.replace("__HASH__", h).encode("utf-8") + b"\x00auto-denied\n", True),
+        ):
+            with self.subTest(unverifiable=label):
+                res = run_case(out_s, "", exit_code=0, write_stderr=write_err)
+                self.assertEqual((res.ok, res.terminal), (False, channel_adapter.TERMINAL_STATE_UNVERIFIABLE))
+
+        # Prompt length guard: exact 30,000 passes on all OS; 30,001 rejected; Windows CreateProcessW check is _AGY_WIN32-only.
+        exact_ok = run_case(green_json, req=replace(self.request, prompt="x" * 30000))
+        self.assertEqual((exact_ok.ok, exact_ok.terminal), (True, "succeeded"))
+        for label, bad_prompt, is_win in (
+            ("over_30000_chars", "x" * 30001, False),
+            ("quote_escape_overflow_nt", '"' * 20000, True),
+            ("non_bmp_utf16_overflow_nt", "\U0001f600" * 17000, True),
+        ):
+            with self.subTest(guard=label), patch.object(channel_adapter, "_AGY_WIN32", is_win):
+                calls.clear()
+                before = set(self.root.iterdir())
+                rejected = channel_adapter.ChannelAdapter(runner=lambda *a, **kw: calls.append(a)).execute(
+                    agy, replace(self.request, prompt=bad_prompt))
+                self.assertEqual((rejected.ok, rejected.terminal, rejected.error), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
+                self.assertEqual(calls, [])
+                self.assertEqual(set(self.root.iterdir()), before)
+        with patch.object(channel_adapter, "_AGY_WIN32", False):
+            posix_emoji = run_case(green_json, req=replace(self.request, prompt="\U0001f600" * 17000))
+            self.assertEqual((posix_emoji.ok, posix_emoji.terminal), (True, "succeeded"))
 
 
 if __name__ == "__main__":

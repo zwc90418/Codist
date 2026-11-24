@@ -745,3 +745,13 @@ rev3 已注册。**死锁**。ARCH31 的 r1 评审恰好算出：rev2 注册早�
 - **验证**：全量 `3640 tests OK（skipped=3）`（`dispatch/M8/REPAIR-03/R05A/fullsuite-r05a.log`）；12 道门禁按 M8 收口同一口径全 0（`claims` 用非 strict）。
 - **既有红（不是本轮引入）**：`codist.claims check --strict` 在 HEAD 与本轮都红（`E_CLAIM_SHAPE` / `E_CLAIM_STALE` 数百条，`claims.json` 与新切分器的形状不一致）；M8 收口的 04 门用的是非 strict 口径，所以此前没暴露。记债 `M9-CLAIMS-STRICT`：要么按新切分器重生成 `claims.json` 并按 strict 收口，要么明确退役 strict 门。
 - **授权记录**：操作员 2026-11-24 授权 supervisor 代签 `PRD-0001` rev38，范围仅本轮 M8C 收敛的 `REQ-170/171` + `AC-196/197`；`capability_ref` 记该授权原文，不外推成常规（rev37 的一次性豁免同理）。
+
+## 32. R05 修复轮 R05-B（生产 agy 通道适配器，2026-11-24T23:30+08:00）
+
+- **派工**：`dispatch/M8/REPAIR-03/R05B/`，agy `gemini-4-neon-high` / high，4441 s。派工脚本按 `auto-denied` fail-closed 判 exit 1，但工作已完成（报告/8-8/真机冒烟/Codex PASS 均落盘）。
+- **修了什么**：`--print` 从无值开关改成单参数 `--print=<完整提示词>`；极性拨正（只读 `--mode plan --sandbox`，写入 `--mode accept-edits --dangerously-skip-permissions --add-dir <root>`，写入不传 `--sandbox`）；`--print-timeout` 跟随 `timeout_s`；输出里出现 `auto-denied` / `required the "command" permission` / `is_error` / `status != SUCCESS` 时即使 exit 0 也判 failed；>30000 字符或 Windows 命令行 ≥65534 UTF-16LE 字节走既有 `rejected / E_FIELD_OUT_OF_RANGE`（零新码）；`channel_adapter.py` 400→400。
+- **测试**：`tests.test_channel_adapter` 8/8 OK；旧测试里 3 处"把 bug 写成断言"的断言已改并加注；Codex 只读 8 轮收敛 `PASS — P0/P1/P2 = 0`；真机冒烟 `ok=True / succeeded / exit 0`。
+- **两条新债**：
+  - `M8-CHANNEL-STYLE-COMPRESSION`：为守 400 行把导入合并、删了若干 docstring/注释（违反"功能性提交不混入格式化"）。修法：M9 抽模块轮把 Windows 作业对象/进程树抽成 `process_tree.py`，腾出的行恢复注释。
+  - `M8-AGY-DISPATCH-DENIED`：`agy` 已自动升到 1.5.16，派工脚本在收尾阶段命中工具权限 `auto-denied`（退 0 但没做事）；靠 fail-closed 抓住。M9 的通道自愈与假绿拦截必须覆盖"派工通道本身被拒"这条路径。
+- **全量套件红项归属**：本轮 `3641 tests` 有 7 条红，**全部**是 `codist.sources` / `codist.claims`，根因是操作员 22:46 新建的 `reqdiscuss/codist/2026-11-24-m9-supervisor.md`（12 个锚点未判定，111 条 `E_SRC_NO_DISPOSITION`）。R05-A 复跑（21:35）时该文档尚不存在，故那一次 3640 全绿；**与本轮代码无关**。按 `undecided` 落盘或等 M9 PRD 升版后即绿。
