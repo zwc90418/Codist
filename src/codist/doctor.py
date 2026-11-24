@@ -935,10 +935,12 @@ def _print_human(checks: dict[str, Check]) -> None:
         print(f"{key}: {check.status}{suffix}")
 
 
-def _print_json(checks: dict[str, Check], missing: list[str]) -> None:
+def _print_json(checks: dict[str, Check], missing: list[str], *, cards: list[dict[str, str]]) -> None:
     payload = {key: checks[key].status for key in SUMMARY_KEYS}
     payload["missing"] = missing
     payload["skipped"] = _skipped(checks)
+    if cards:
+        payload["worker_cards"] = cards
     print(json.dumps(payload, ensure_ascii=False))
 
 
@@ -993,6 +995,11 @@ def _skills_command(root: Path) -> int:
     return 0
 
 
+def _print_card_findings(findings: list[dict[str, str]], *, stream: Any) -> None:
+    for item in findings:
+        print(f"{item['code']} {item['path']}: {item['message']}；fix: {item['fix']}", file=stream)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _Parser(prog="{python} -m codist.doctor")
     parser.add_argument("--json", action="store_true", help="print the summary as JSON")
@@ -1002,9 +1009,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                        help="列五片 skill 与路由，并核对 skill 引用的命令（REQ-30/31）")
     group.add_argument("--rules", action="store_true",
                        help="检测项目实际在用的规则文件并注入规则块（REQ-29）")
+    group.add_argument("--worker-cards", action="store_true",
+                       help="只检查 worker 作战卡的 60 行与内容门禁（AC-192）")
     parser.add_argument("--confirmed", action="store_true",
                         help="首次注入已获项目方确认（只与 --rules 一起用）")
-    parser.add_argument("--root", default=".", help="--skills / --rules 的项目根")
+    parser.add_argument("--root", default=".", help="技能、规则和 worker 作战卡的项目根")
     try:
         args = parser.parse_args(argv)
     except ValueError:
@@ -1025,16 +1034,31 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.rules:
         return _rules_command(root, confirmed=args.confirmed, as_json=args.json)
 
+    cards = []
+    if args.worker_cards or (root / "worker").exists() or (root / "src/codist/worker_config.py").is_file():
+        from .teaching_cards import MAX_LINES, check_worker_cards
+
+        cards = check_worker_cards(root)
+        if args.worker_cards:
+            if args.json:
+                print(json.dumps(cards, ensure_ascii=False))
+            elif cards:
+                _print_card_findings(cards, stream=sys.stderr)
+            else:
+                print(f"worker 作战卡通过（每张 ≤{MAX_LINES} 行）")
+            return 2 if cards else 0
+
     checks = inspect(args.credentials)
     missing = _missing(checks)
     if args.json:
-        _print_json(checks, missing)
+        _print_json(checks, missing, cards=cards)
     else:
         _print_human(checks)
+        _print_card_findings(cards, stream=sys.stderr)
     if missing:
         print(f"{MISSING_CODE}: {'; '.join(missing)}", file=sys.stderr)
         return 2
-    return 0
+    return 2 if cards else 0
 
 
 if __name__ == "__main__":  # pragma: no cover
