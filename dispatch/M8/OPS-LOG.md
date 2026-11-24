@@ -377,6 +377,94 @@ T02（`review_lenses`）到目前停了 **8 次**，每一次 `propose` 都指�
 第 13 轮已派工，并明确"不要再因为额度 propose"：三处额度已算清（schema 0 行、agents_config 1 行、
 review.py 净 0）。若仍停，按它的原话必须写成"差第几行、这段为什么不能搬进 review_lenses"。
 
+## 21. 我拍板把 ARCH rev30 提前，四轮评审后落账（2026-11-24T03:30+08:00）
+
+**触发**：T02 第 13 轮把自评审从 8 P1 压到 5 P1，但四处的余量同时归零（`review.py` 2052/2052、
+`agents_config` 400/400、`review_model` 616/617、`review_lenses` 386/400）。这不是 worker 能力问题，
+是**M8b 在 rev29 的棘轮下做不完**。我判断这已经不是"我漏定契约"，而是结构性阻塞，于是做了取舍：
+把原定收口批的 ARCH rev30 提前到施工中执行。
+
+**代价与风险我真的付了**：rev30 一注册，钉 rev29 的图纸就有失效风险；而重钉要走 `amend`，
+`amend` 正是 REPAIR-01 要修的东西——我在 §18 里写过这个环。这次是硬着头皮拆的，结果：
+`drawing_arch_pin._registered_before_latest_arch` 对**注册早于 rev30** 的图豁免，`DRW-0024` rev1 根本不需要重钉。
+**这一条我一开始判错了**（写在 rev30 变更说明里"必然 stale"），是独立评审 r2 纠正的。
+
+**四轮评审的实际拦截（全部成立，全部采纳）**：
+
+| 轮 | P1 | 内容 |
+|---|---|---|
+| r1 | 5 | approval 没有 `due`（`grant.expires_at` ≠ 额度到期日）；四个 ≤400 行文件的"401 预占"会让第 401 行**静默放行**；容量无依据；图纸 stale 误判；`review_lenses` 已落盘未转正 |
+| r2 | 2 | 时序豁免被我误述；`--reason align` 不能夹带 T02 的 consumes 变更（必须拆 rev2/rev3） |
+| r3 | 2 | 缺 `PRD37×ARCH30` 影响面记录（缺它 rev3 会 `E_IMPACT_HOLD`）；收口只清新例外、**放过旧余量**（`arch_impact` 1768/1565、`next` 658/514） |
+| r4 | **pass** | 剩 2 P2 + 1 P3（P3 已采纳：align 任务必须带非空 `declares.retires`） |
+
+**落账**：`arch.registered` **seq 394**（`arch_hash=c9ed2391…`）；`PRD37×ARCH30` impact@2 等级 none；
+12 道门禁全 0；提交 `f1e9e25`。棘轮只给 5 个本就 >400 行的文件登记例外（`due=M8@2026-12-31`），
+上限 = 实测 + 逐项量化净增（`drawing.py` 1533、`review.py` 2102、`review_model.py` 647、
+`review_schema.py` 1016、`review_channel.py` 1415）。
+
+**收口条件写进 rev30 正文**：M8 收口前必须清掉这 5 条例外，**并且把整份基线按实测重冻**（回收 rev28/29 旧余量）。
+只清新例外等于只兑现一半承诺——这是评审 r3 的原话，我照抄进来，免得收口时自己忘。
+
+## 22. T02 验收：90 分钟超时，但 P1 已清零（2026-11-24T04:00+08:00）
+
+第 14 轮（裁定十五给的额度）**跑到 90 分钟被超时杀掉**，`report.md` 为空——但它的自评审已经推进到 r9，
+r8 时 **0 P1 + 2 P2**。也就是说：代码做完了，只差回执。
+
+我没有重跑，而是自己独立复验（这是督导该做的，不是采信自述）：
+
+| 项 | 结果 |
+|---|---|
+| 六条 AC 用例 | `tests.test_review_lenses.ReviewLenses` **6 例 OK**（6.3s） |
+| 回归 | `test_review_model test_review_channel test_agents_config test_code_bundle test_worker_contract` **233 例 OK（skip=1）** |
+| 门禁 | `arch check` exit 0，无新增 `E_ARCH_RATCHET*` |
+| 行数 | `review.py` 2100/2102、`review_channel` 1414/1415、`review_lenses` 400/400、`agents_config` 400/400 |
+| 代码实证 | `_prior_receipt` 重读前报与作答、按字节判 STALE；`round_context` 按 `dispatch_id` 派生轮次；`review-runs/<dispatch_id>/<round>/` 隔离 |
+
+**验收**：提交 `c8e5558`；`task.completed` seq 395 / `task.accepted` seq 396（证据串写的是上面这张表）。
+**遗留 2 项 P2 记债务**（不阻断 AC-18，但要进收口清单）：
+① 大文件里重复行的 delta 扫描是二次时间；② Markdown 落盘与回滚登记之间还有一次可失败检查。
+**教训**：`run_worker.py` 的 90 分钟上限对"实现 + 多轮自评审"的任务不够；T03 起改用 7200s。
+
+## 23. T04 第 10 轮"done"被我打回，第 11 轮才签（2026-11-24T08:25+08:00）
+
+**第 10 轮回执写 `STATUS: done` + R18 自评审 `pass`（0 P0 / 0 P1 / 4 P2）**。我没签，因为
+**R18 自己把两条"HEAD 绿、现在红"的测试降级成了 P2**：
+
+| 测试 | HEAD（`ec9a6b7` 工作树实跑） | 第 10 轮工作树 |
+|---|---|---|
+| `tests.test_worker_contract.ReviewEntry.test_c5` | `OK` | `FAIL`（`len(reports)==0`，还在找 `*.report.md`） |
+| `tests.test_agents_config.test_configured_review_limit_blocks_next_run_before_channel` | 6 例全 `OK` | `FAIL`（`review.run` 返回 2，还在产 `delta.report.md`） |
+
+**裁定十**：判据固定为「**HEAD 绿、现在红 = P1**」，不接受"旧测试/不在原写集/消费者未迁移"三种说法；
+写集只补 `tests/test_agents_config.py` 一个文件；两条必须**迁移**（不许删、不许 skip、不许放宽断言）。
+第 11 轮 462s 交付，两条迁移都是**加强**（agents_config 改成整树字节快照；test_c5 断言"`reviews/` 里恰好一份 JSON"）。
+
+**我的独立复验**（不采信回执自述）：`worker_contract 178` / `agents_config 6` / `m6_review 66` /
+`review_report 7` / `submit_review_report 14` / `code_bundle 5` 全 `OK`；`check reviews/RV-0007 --blast`
+不带 `--type` exit 0；`arch check` exit 0；`review_schema.py` 与 HEAD **逐字节相同**
+（`63ab7df7…`，注意 `git show | py` 会把 LF 变 CRLF，比哈希要用文件读，别用管道）；
+`src_slack.py` exit 0（`review.py` 2102/2102、`review_channel` 1415/1415、`review_report` 400/400）；
+`git diff --check` exit 0。提交 `34af6eb`，`task.completed` seq 401 / `task.accepted` seq 402。
+
+**两个流程事故，都写进工具/裁定，不再靠记性**：
+
+1. **回执被自己的最后一条消息覆盖**：`run_worker` 用 `codex -o` 落 `report.md`，写的是**最后一条聊天消息**。
+   第 10 轮 worker 先 `apply_patch` 写了一版详细回执、还自验了末行 `STATUS: done`，然后结束时输出一段 5 行摘要，
+   把详细回执覆盖掉了。→ 裁定十第 4 条（最后一条消息必须就是完整回执），T05 的裁定也照抄。
+   已把那一版从日志的双重编码里还原成 `dispatch/DRW-0024/T04/report-detail.md`（工具 `t04_recover_report.py`）。
+2. **我算错了一次哈希**：`git show HEAD:file | py -c` 经过 PowerShell 管道会把 LF 换成 CRLF，我据此判"文件变了"。
+   → 比字节必须**读文件**，不许过管道。
+
+**新工具 `dispatch/M8/tools/drawing_decl_audit.py`**：按提交信息认领 `<Tnn> 施工`，把「图纸声明的写集」与
+「实际改的文件」逐条对齐，输出 `UNDECLARED` / `PHANTOM`。第一次跑就给出 rev3 的完整清单（T01 3 个、T02 8 个、
+T03 3 个 `UNDECLARED`），不再靠回忆写 repair 单。
+
+**T05 已派工**（`task.activated` seq 403）：`teaching_cards` + 四张作战卡，写集含 `doctor.py`（1041/1120）与
+`scaffold.py`（35 行，额度 +365）；裁定里补了「`dispatch/**` 禁令只例外你自己的回执与 `review-r*.json`」
+（T03 犯过同一个错）与「HEAD 绿现在必须绿」。
+
+
 
 
 

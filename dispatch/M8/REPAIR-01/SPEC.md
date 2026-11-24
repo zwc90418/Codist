@@ -51,26 +51,27 @@ M8b 剩下的 T03–T05 每一次派工都要经过 `drawing check` / `impact` /
 
 F01（先把假绿堵死）→ F03（解 hold 死锁）→ F02（解时钟与受理）→ 督导做 DRW-0024 rev2 → F04（此时 rev2 已把假消费边挪走）→ F05。
 
-## 当前落点（2026-11-24T01:00 修订，以此为准）
+## 当前落点（2026-11-24T04:10 修订，以此为准）
 
-上面的"顺序"是**逻辑顺序**，不是今晚的可执行顺序。实测发现两个硬约束，把五个任务里的五处都挡在门外：
+上面第 1 条"行数额度"的阻塞**已于 2026-11-24 03:2x 解除**：`ARCH rev30` 已注册（`arch.registered` seq 394，
+`arch_hash=c9ed2391…`，四轮独立评审 pass 后落账）。本单五个任务的额度现状：
 
-1. **行数额度**：`drawing.py` 1473/1473、`drawing_relations.py` 397（400 上限）、`impact_points.py` 400、
-   `worker.py` 400 —— F01/F02/F03/F05 的真实修复都要加行，一律 `E_ARCH_RATCHET_GROWTH` / `E_ARCH_RATCHET_NEW`。
-   唯一合法的加行方式是 ARCH rev30 的 `approval`（R1 例外通道）；改 `arch/ratchet.json` 会直接判
-   `E_ARCH_RATCHET /ratchet/baseline`（基线 sha 锚在注册修订上）。
-2. **rev30 与在建图纸互锁**：rev30 注册要求"磁盘上存在的模块不得仍标 planned"（`E_ARCH_MODULE_UNMAPPED` 9 条），
-   于是必须转正 9 个模块 → 模块切片变化 → 钉 rev29 的 `DRW-0024` 立刻失效 → 必须重钉 → 重钉走 `amend`
-   → 而 `amend` 正是 F02/F03 要修的 → **环形依赖**。
-3. F04 改的是 `drawing_arch.py`（271/400，有 129 行余量，额度不是问题），但它一上就会把 `DRW-0024` rev1 的
-   假消费边判红，gate 全红到 rev2 为止。
+| 任务 | 需要改的文件 | 新上限 | 可用 | 可否现在执行 |
+|---|---|---|---|---|
+| F01 | `drawing_relations.py` | 400（硬限，未登记） | 3 行 | **否**——需净减/搬迁（把缺口解析搬进 `drawing_audit.py`） |
+| F02 | `drawing.py` | 1533 | +60 | 可 |
+| F03 | `impact_points.py` | 400（硬限） | 0 | **否**——需把豁免判定放 `alignment.py`，`point_hold` 只留 2 行调用 |
+| F04 | `drawing_arch.py` | 400（硬限） | +129 | 可（但会红 rev1，见下） |
+| F05 | `worker.py` | 400（硬限） | 0 | **否**——preflight 放 `next.py`（余量 144） |
 
-**因此**：`F01/F02/F03/F05` 的执行时点 = **M8b 收口（DRW-0024 关图）→ ARCH rev30（转正 + 基线按实测重铺 + 收紧）
-之后**；`F04` 的执行时点 = **rev2 之后、且放在 rev30 之后与其余四项一起跑**。本单不作废，
-`order.json` 与 prompt 保持就绪，届时按顺序连续派工。
+第 2 条"rev30 与在建图纸互锁"也已解除，且**不需要重钉**：`drawing_arch_pin._registered_before_latest_arch`
+对注册早于 rev30 的图豁免，`DRW-0024` rev1 不受影响（详见 rev30 变更说明）。
 
-**今夜**：按 `DRW-0024` 把 T02/T03/T04/T05 送完并关图（余量表见 `dispatch/M8/tools/src_slack.py`：
-`review.py` +14、`review_channel.py` +18、新模块 ≤400、`channel_adapter.py` 0）。
+第 3 条仍成立：F04 一上就会把 `DRW-0024` rev1 的假消费边判红，所以它必须排在
+**DRW-0024 rev3（repair）之后**；F01/F02/F03/F05 可在 M8b 关图后与 rev3 并行/串行执行。
+
+**执行时点（最终）**：T03/T04/T05 交付并关图 → DRW-0024 rev2（align）→ rev3（repair）→
+F05 → F02 → F03 → F01 → F04 → ARCH rev31（整份基线按实测重冻 + 剩余 3 模块转正）→ M8 收口。
 F04 放在 rev2 之后是故意的：先修图的账，再上更严的检查器，避免"检查器先红、图还没改"的中间态。
 
 ## 回执格式

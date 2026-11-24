@@ -1,7 +1,7 @@
 {
   "schema": "codist/drawing@7",
   "drawing_id": "DRW-0023",
-  "revision": 8,
+  "revision": 10,
   "milestone": "M8",
   "title": "M8a：worker 工具化（配置、通道、入口、状态与通知、账本 L1/L2）",
   "prd": {
@@ -378,7 +378,7 @@
         "id": "W-08",
         "from": "entrypoint:EP-08",
         "to": "worker#main",
-        "negative_case": "worker run 的 stage 由工具给，worker 自报不符时返回 E_FIELD_OUT_OF_RANGE 且不写 dispatch.started",
+        "negative_case": "worker 自报的 stage 不在工具给的闭集内时先返回 E_FIELD_OUT_OF_RANGE 且不写 dispatch.started；路由不符的业务码 BLOCK_ROUTE_MISMATCH 由 T07 在 codes.py 登记后由 AC-186 断言",
         "e2e": {
           "cmd": "{python} -m unittest tests.test_worker_entry.WorkerEntry.test_routes_all_artifacts_and_align",
           "expect_exit": 0
@@ -1990,6 +1990,21 @@
             "path": "src/codist/codes.py",
             "fields": [],
             "reason": "T07 登记 BLOCK_ROUTE_MISMATCH 与可执行 fix（REQ-160）"
+          },
+          {
+            "path": "src/codist/next.py",
+            "fields": [],
+            "reason": "T07: next exposes worker_type/artifact_kind/stage + target task structurally (REQ-160)"
+          },
+          {
+            "path": "src/codist/next_model.py",
+            "fields": [],
+            "reason": "T07: three-axis routing model for codist.next (REQ-160/ADR-017)"
+          },
+          {
+            "path": "src/codist/ledger_view.py",
+            "fields": [],
+            "reason": "T07 修复 P1：codist init 的空 ledger/ 骨架在 build_tier 被当损坏拒绝，与 next 的 empty_skeleton 口径不一致；只把合法空骨架视为零事件（AC-190 投影面的冷启动）"
           }
         ],
         "created": [
@@ -2028,8 +2043,8 @@
   ],
   "confirmation": {
     "by": "supervisor",
-    "at": "2026-11-23T17:55:00+08:00",
-    "capability_ref": "operator@2026-11-23T01:45+08:00:M8-NIGHT-AUTOSIGN",
-    "drawing_hash": "ad1d37e63c86ea27a88355705028981373544827e21f109ba951d3f779d2763e"
+    "at": "2026-11-23T20:23:37+08:00",
+    "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签",
+    "drawing_hash": "915156fa67da630ed987fa08a7ff5a63840214f4330f692fc1bfafd75396f6c2"
   }
 }
