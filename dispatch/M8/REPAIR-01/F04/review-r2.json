@@ -1,0 +1,21 @@
+{
+  "verdict": "revise",
+  "counts": {"P0": 0, "P1": 0, "P2": 2},
+  "findings": [
+    {
+      "severity": "P2",
+      "path": "src/codist/drawing_arch.py",
+      "line": 292,
+      "problem": "符号端只检查非空且不含第二个 `#`。`service# run` 的右半不是符号名，却仍解析为 service；domain 消费它时会误报阻断性的 `E_LAYER_VIOLATION`。",
+      "fix": "去除整个 ref 的外侧空白后，校验右半是合法符号名，不要把内部空白归一化。增加 `service# run` 不产生层诊断的回归，保留外侧空白仍能检出违规的正例。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/drawing_arch.py",
+      "line": 280,
+      "problem": "目录匹配只检查字符串前缀。登记 `src/codist/service_cli` 时，`{python} -m codist.service_cli.` 也能命中；末尾点号后没有子模块，入口却被归入 service，可能误报层违规。",
+      "fix": "在目录前缀匹配时要求剩余部分是明确的子模块名，各段均非空。增加末尾空段不匹配的回归，并保留 `.extra` 可匹配的正例。"
+    }
+  ],
+  "summary": "首轮 1 个 P1、3 个 P2 的原始反例均有对应修复与回归。静态比对确认 wiring 与 consumes 共用层判定，旧 wiring 诊断码、路径及文案不变；交付物只取 infrastructure.owner，入口不猜任务或虚构层，消费路径保留原始 JSON 下标，may、must_not 和两种 forbidden 判据均保留。仍有上述两种不可解析端点会被误判。11 条定向回归由施工者运行；本轮仅静态评审，未运行测试或 drawing check，未写盘。"
+}

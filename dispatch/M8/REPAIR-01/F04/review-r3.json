@@ -1,0 +1,6 @@
+{
+  "verdict": "pass",
+  "counts": {"P0": 0, "P1": 0, "P2": 0},
+  "findings": [],
+  "summary": "第二轮两个 P2 均已关闭：ref 仅去除整体首尾空白，符号内部空白不解析；invoke 含末尾或中间空段时不归属已登记目录，合法的 .extra 仍可归属目录，但不归属单文件。施工日志逐项记录了修前的 4 个失败子用例：两种 ref、两种 invoke，与新增断言对应。首轮 1 个 P1、3 个 P2 均保持关闭。任务 R1–R5 已核对：交付物源端只取 infrastructure.owner，入口源端按 invoke 匹配唯一最具体的登记模块；两类 consumes 共用目标解析，无法解析时跳过，诊断路径保留原始下标。旧 wiring 的 E_LAYER_VIOLATION、路径、文案及顺序不变；may_depend_on、must_not_depend_on 和按层对、模块 ID 对声明的 forbidden_edges 均保留。F04 代码与测试变更限于授权的两个文件。本轮仅做静态评审，未运行测试或 drawing check，未写盘。"
+}

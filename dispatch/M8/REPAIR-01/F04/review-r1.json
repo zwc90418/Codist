@@ -1,0 +1,35 @@
+{
+  "verdict": "revise",
+  "counts": {"P0": 0, "P1": 1, "P2": 3},
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/drawing_arch.py",
+      "line": 239,
+      "problem": "消费边使用原始 ref 查模块，但产物闭环会先对 ref 执行 strip()。因此 domain 消费 \" service#run\" 时，闭环能认出 service#run，层检查却因找不到 \" service\" 静默跳过。同一条已解析的违规依赖可以漏报。",
+      "fix": "在 consumes 入口按产物契约去除 ref 首尾空白，再解析模块；不要改变旧 wiring 的解析。补一例带前导空白的 domain→service 消费，断言仍报 E_LAYER_VIOLATION。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/drawing_arch.py",
+      "line": 265,
+      "problem": "入口归属对单文件登记也做子模块前缀匹配。若仅登记 src/codist/service_cli.py，invoke 为 \"{python} -m codist.service_cli.extra\"，代码仍会把入口归给 service_cli 并可能报阻断；该文件登记并未覆盖这个子模块。",
+      "fix": "匹配时保留原始 path_prefix：单文件只允许模块名精确相等，包目录才允许匹配子模块。补一对单文件不匹配、目录可匹配的入口用例。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/drawing_arch.py",
+      "line": 239,
+      "problem": "新调用复用的 _module_of 只检查有没有 #，不检查右半是否为符号。ref 为 \"service#\" 时也会把 service 当成已解析目标，产生 E_LAYER_VIOLATION，不符合无法解析的消费端点应跳过的要求。",
+      "fix": "在 consumes 的 ref 解析处校验 module#Symbol 形状，至少要求两侧非空且只有一个分隔符；用 \"service#\" 和 \"service##run\" 锁定跳过行为。保留旧 wiring 的诊断。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/drawing_arch.py",
+      "line": 237,
+      "problem": "consumes 经 items() 过滤非对象后才编号。入口若写 consumes: [null, {\"kind\":\"symbol\",\"ref\":\"service#run\"}]，第二项的层违规会被定位到 /consumes/0，即指向 null，而非实际违规的 /consumes/1。",
+      "fix": "按原始 consumes 数组枚举下标，再跳过非对象；两类消费来源都保留原始下标。补一例断言层违规路径以 /consumes/1 结尾。"
+    }
+  ],
+  "summary": "静态对照确认：wiring 与 consumes 共用一个层判定；旧 wiring 的诊断码、路径、文案和顺序保留；deliverable 只取 infrastructure.owner；may、must_not 及两种 forbidden 判据均保留。新增导入双方均登记为 domain，未见反向依赖。现有 8 个用例未覆盖上述边界。本次未运行测试、drawing check 或写盘命令；运行结果仅来自题述证据。"
+}
