@@ -1,0 +1,191 @@
+{
+  "schema": "codist/review@2",
+  "type": "arch",
+  "mode": "delta",
+  "stage": "已完工",
+  "input": {
+    "artifact": {
+      "kind": "arch",
+      "id": "ARCH-0001",
+      "rev": 31,
+      "label": "ARCH-0001 rev31（最后 3 模块转正 + 整份棘轮基线按实测重冻、删全部 approval/due）",
+      "path": "arch/ARCH-0001.md",
+      "sha256": "752df4aac349649beae33abdc2883e7cc61b23577dd29607f8c6681f06be21aa",
+      "bytes_len": 145366
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 37,
+        "hash": "0fe9b7a3f007bce842b5d40df89a6707be28c0be6e259163e8d93fbf46c5d9c4"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "arch/ARCH-0001.md": "752df4aac349649beae33abdc2883e7cc61b23577dd29607f8c6681f06be21aa",
+      "arch/ratchet.json": "321b00d83980d0b08a116aa0218af400cb26de6bf57cb43483eeb6c16faec593",
+      "arch/ratchet-baselines/ARCH-0001.rev31.json": "321b00d83980d0b08a116aa0218af400cb26de6bf57cb43483eeb6c16faec593",
+      "arch/ratchet-baselines/ARCH-0001.rev30.json": "d66260fd242d50495e730acc91629aed7d3949449b0f1251c78fdbaf22dddb77",
+      "src/codist/arch_ratchet.py": "6a969d0030ccef82106e9a9a92fae5291d79f7b56d7517b07f766606aa9f5763",
+      "src/codist/arch_review.py": "22b2a059b279325c8a3b0760f7675cc491ef391ee0dc470cd93fdf3d4d55123e",
+      "docs/MILESTONES.draft.md": "2f2f15abf5c01cfccfe624bee5ac25056405fec110cc6a32a5aae0385296916a"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-12",
+      "REQ-13",
+      "REQ-14",
+      "REQ-158",
+      "REQ-159",
+      "REQ-16",
+      "REQ-160",
+      "REQ-161",
+      "REQ-162",
+      "REQ-163",
+      "REQ-164",
+      "REQ-165",
+      "REQ-166",
+      "REQ-167",
+      "REQ-168",
+      "REQ-17",
+      "REQ-94"
+    ],
+    "ac_refs": [
+      "AC-18",
+      "AC-19",
+      "AC-20",
+      "AC-21",
+      "AC-23",
+      "AC-24",
+      "AC-25",
+      "AC-113",
+      "AC-184",
+      "AC-185",
+      "AC-186",
+      "AC-187",
+      "AC-188",
+      "AC-189",
+      "AC-190",
+      "AC-191",
+      "AC-192",
+      "AC-193",
+      "AC-194"
+    ],
+    "tasks": []
+  },
+  "findings": [],
+  "exits": [
+    {
+      "cmd": "py -X utf8 -m codist.arch check arch/ARCH-0001.md",
+      "exit_code": 0,
+      "note": "督导实测：rev31 草稿 check 退出 0（只读，PYTHONPATH=src）"
+    },
+    {
+      "cmd": "py -X utf8 -m codist.ledger verify --full",
+      "exit_code": 0,
+      "note": "督导实测：账本整本校验通过（含 grant.recorded seq 407）"
+    },
+    {
+      "cmd": "py -X utf8 dispatch/M8/tools/src_slack.py",
+      "exit_code": 0,
+      "note": "督导实测：46 行基线全部按实测重冻后无一超限"
+    }
+  ],
+  "conclusion": "pass",
+  "reviewer": {
+    "by": "codex-gpt-6.2-astra",
+    "role": "independent-reviewer",
+    "independence_declared": true
+  },
+  "at": "2026-11-24T13:26:52+08:00",
+  "brief": "沿用 r6 的 pass。按指定对象数组作答；注册时 biz/break 须提取 observation 为字符串数组，否则门禁拒绝。",
+  "rubric": {
+    "schema": "codist/review-rubric@1",
+    "lenses": {
+      "arch": {
+        "guards": {
+          "entry_smoke": {
+            "real_entry_e2e": true,
+            "offline_external_isolation": true,
+            "evidence": [
+              {
+                "module": "tests/test_ledger_e2e.py",
+                "observation": "测试在临时目录铺设固定事件，以真实子进程运行 codist.ledger 的 rotate、verify、recover，逐步比对归档字节和 current.jsonl；无需外部服务。本轮只读了测试，未执行。"
+              }
+            ]
+          },
+          "startup_config": {
+            "centralized": true,
+            "startup_validated": true,
+            "evidence": [
+              {
+                "module": "src/codist/agents_config.py",
+                "observation": "评审和 worker 的通道参数、自审轮次上限由 resolve 统一解析为冻结的 ResolvedConfig；解析器拒绝未知组字段、缺失必填项和非正整数。"
+              },
+              {
+                "module": "src/codist/worker.py",
+                "observation": "worker 派工准备阶段的 _config 先解析配置，再核对 config read 的退出码和 config_digest；校验失败或两次读取不一致即抛出 WorkerError。"
+              }
+            ]
+          },
+          "narrow_design": {
+            "narrow_flat": true,
+            "responsibility_sliced": true,
+            "io_separated": true,
+            "speculative_framework": false,
+            "evidence": [
+              {
+                "module": "src/codist/arch_rubric.py",
+                "observation": "ArchRubric.assess 对传入的报告判定五项布尔事实和证据，不读写报告文件。rev31 将 arch_rubric、review_report、teaching_cards 转为 existing，未新增层、组件或装配边。"
+              },
+              {
+                "module": "src/codist/review_report.py",
+                "observation": "I/O 分离判定针对本次设计增量，不表示全仓已无例外：review_report 仍直接探测文件系统并读取报告字节；rev31 将此存量边界问题登记为 G-LAYER-IO-REVIEW-REPORT，顺延 M9。"
+              }
+            ]
+          },
+          "simple_stack": {
+            "overlapping_libraries": false,
+            "unneeded_reimplementation": false,
+            "unneeded_distributed_components": false,
+            "evidence": [
+              {
+                "module": "arch/ARCH-0001.md",
+                "observation": "与 rev30 的机器块相比，三个模块只改 status，组件、分层、装配和 ADR 均未变；棘轮沿用原有基线机制，没有为重冻引入替代库、第二套实现或分布式服务。"
+              }
+            ]
+          },
+          "shared_writes": {
+            "concurrent_shared_writes": true,
+            "protected": true,
+            "evidence": [
+              {
+                "module": "src/codist/ledger_store.py",
+                "observation": "多个进程可写同一账本；append 默认在 self.locked() 内执行，调用方已持锁时才复用现有临界区。"
+              },
+              {
+                "module": "tests/test_ledger_lock_process.py",
+                "observation": "跨进程测试断言：另一进程持锁时追加返回 E_LEDGER_BUSY，账本序号不变；持锁进程退出或被终止后可追加下一序号，并通过 verify --full。本轮未执行该测试。"
+              }
+            ]
+          }
+        }
+      },
+      "biz": {
+        "conclusion": "support",
+        "evidence": [
+          "M8 的 target_state 只更新第 4 行 statement，未改模块清单或需求引用；三个模块转正不扩大交付范围。ownership.py 的 1206 行欠账仍保留 M9 到期锚，没有把顺延写成完成。"
+        ]
+      },
+      "break": {
+        "conclusion": "support",
+        "evidence": [
+          "父子基线的差异仅涉及 lines、approval、due。rev31 工作基线与冻结快照内容一致，无残留 approval；唯一保留的 due 是 ownership.py 的 M9@2027-03-31。删除临时审批没有同时抹掉这条未偿债务的到期检查。"
+        ]
+      }
+    }
+  }
+}

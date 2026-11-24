@@ -1,0 +1,29 @@
+{
+  "artifact": {
+    "kind": "arch",
+    "id": "ARCH-0001",
+    "rev": 31,
+    "label": "ARCH-0001 rev31（最后 3 模块转正 + 整份棘轮基线按实测重冻、删全部 approval/due）",
+    "path": "arch/ARCH-0001.md",
+    "sha256": "752df4aac349649beae33abdc2883e7cc61b23577dd29607f8c6681f06be21aa",
+    "bytes_len": 145366
+  },
+  "pins": [
+    {
+      "kind": "prd",
+      "id": "PRD-0001",
+      "rev": 37,
+      "hash": "0fe9b7a3f007bce842b5d40df89a6707be28c0be6e259163e8d93fbf46c5d9c4"
+    }
+  ],
+  "rubric": "codist/review-rubric@1",
+  "materials": {
+    "arch/ARCH-0001.md": "752df4aac349649beae33abdc2883e7cc61b23577dd29607f8c6681f06be21aa",
+    "arch/ratchet.json": "321b00d83980d0b08a116aa0218af400cb26de6bf57cb43483eeb6c16faec593",
+    "arch/ratchet-baselines/ARCH-0001.rev31.json": "321b00d83980d0b08a116aa0218af400cb26de6bf57cb43483eeb6c16faec593",
+    "arch/ratchet-baselines/ARCH-0001.rev30.json": "d66260fd242d50495e730acc91629aed7d3949449b0f1251c78fdbaf22dddb77",
+    "src/codist/arch_ratchet.py": "6a969d0030ccef82106e9a9a92fae5291d79f7b56d7517b07f766606aa9f5763",
+    "src/codist/arch_review.py": "22b2a059b279325c8a3b0760f7675cc491ef391ee0dc470cd93fdf3d4d55123e",
+    "docs/MILESTONES.draft.md": "2f2f15abf5c01cfccfe624bee5ac25056405fec110cc6a32a5aae0385296916a"
+  }
+}

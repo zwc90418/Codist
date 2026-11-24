@@ -1,0 +1,70 @@
+{
+  "conclusion": "fail",
+  "brief": "46 行与实测相等，22 处有效额度收紧、零放宽，3 个模块转正属实。但干净签出无法复核父快照，正文误判图纸必须重钉，M8 到期规模债也未处置。只读 arch check 仅报既有预算告警，未跑套件。",
+  "coverage_req_refs": ["REQ-94", "REQ-12", "REQ-13", "REQ-14", "REQ-16", "REQ-17", "REQ-158", "REQ-159", "REQ-160", "REQ-161", "REQ-162", "REQ-163", "REQ-164", "REQ-165", "REQ-166", "REQ-167", "REQ-168"],
+  "findings": [
+    {
+      "code": "R1-ALLOWANCE-TABLE",
+      "path": "arch/ARCH-0001.md:19",
+      "severity": "P2",
+      "message": "第1问：零放宽成立。工作基线与 rev31 冻结快照逐字节相同；46 个路径均等于实测，无 approval、due，无漏登的超 400 行文件。按 arch_ratchet.py:129 的 max(lines, approval.lines) 逐行复算，以下为 src/codist/ 下各 .py 的有效额度：arch_impact 1768→1571；arch_register 493→489；closure 1440→1438；dispatch 800→791；doctor 1120→1065；drawing 1533→1519；drawing_arch_pin 727→713；drawing_checks 2362→2358；drawing_codes 808→746；drawing_registry 537→524；ledger_core 1120→978；ledger_shapes 520→443；ledger_store 800→499；next 658→641；next_model 414→409；ownership 1207→1206；prd_revision 1559→1491；review_checks 1831→1817；review_model 647→616；review_rubric 1658→1625；review_schema 1016→976；submit 800→712。22 降、24 平，合计收回 1191 行。正文表却按裸 lines 算净额，把 closure 写成 +227，并漏列四个实际收紧项。",
+      "fix": "以 _changes 的 22 项重建额度表；如需展示裸 lines，单列且不称为额度净额。第17行的“任何文件增长”应限于已冻结且当前顶格的文件；未登记文件在 400 行以内仍可增长。"
+    },
+    {
+      "code": "R14-DUE-BLIND-SPOT",
+      "path": "arch/ARCH-0001.md#/gaps/20；src/codist/closure.py:878",
+      "severity": "P1",
+      "message": "第2问：删除五个临时 due 后，增长门仍有效，但到期门没有条目可查。arch_review.py:294 仅对有 due 的行判到期，closure.py:878 对无 due 的行直接跳过。已有具体反例：G-DEBT-OWNERSHIP-SIZE 承诺 M8 前将 ownership.py 降至 400 行，却仍写“机器基线 1207”；新基线与实测均为 1206。它即使在 M8 收口时一行未再减少，这条到期门也不会报错。冻结上限不能替代偿债。",
+      "fix": "M8 收口前处置这笔债：降到 400 后关闭 gap；若操作员批准顺延，则据实更新 gap、owner 和目标，在 M9 重开可机检的 due，并保留 1206 的增长上限。不要恢复已经兑现的五项临时增量。"
+    },
+    {
+      "code": "SERVICE-IO-BOUNDARY",
+      "path": "arch/ARCH-0001.md#/modules/123/layer；arch/ARCH-0001.md#/modules/130/layer；arch/ARCH-0001.md#/layers/1/definition",
+      "severity": "P2",
+      "message": "第3问：三个 existing 均有实际能力，未发现用空壳转正。模块行没有 responsibility 字段；按组件职责和消费者核对：review_rubric.py:1037 调用 ArchRubric.assess；review.py:1042 调用 ReviewReport.load；scaffold.py:27 和 doctor.py:1041 分别消费教学骨架和作战卡检查。实际偏差是分层：service 定义要求读写经 io 层，但 review_report.py:53 直接创建临时目录、写文件和建硬链接，teaching_cards.py:141、160 直接读盘和枚举目录。",
+      "fix": "保留三项 existing；把两处文件系统操作移入 io 边界，或在本版 gaps 登记具体调用、owner 和退役点，不要把“功能已落地”当成“实现符合层契约”。"
+    },
+    {
+      "code": "TARGET-DIFF",
+      "path": "arch/ARCH-0001.md:12；arch/ARCH-0001.md#/target_state/3/statement",
+      "severity": "P3",
+      "message": "第4问：M8 行列出的 13 个模块全部为 existing，模块名单和 16 条 req_refs 未变。arch_model.py:69 从 target_state[*].modules 取目标集合，81–87 行分别检查 existing 文件存在和非 existing 模块是否在目标集合；改 statement 不会绕过 E_ARCH_MODULE_GHOST。错误在于正文声称 target_state“一字不改”，与父子机器块差分相反。",
+      "fix": "把 /target_state/3/statement 列入变更范围，注明只改陈述，不改 modules 和 req_refs。"
+    },
+    {
+      "code": "GRANT-ACCOUNTING",
+      "path": "arch/ARCH-0001.md:37；ledger/current.jsonl#seq=407/payload/reason",
+      "severity": "P3",
+      "message": "第5问：22 项中没有多要授权的项。按 _reason 用父 SHA、目标标记及排序后的 _changes 重算，与 seq 407 的 reason 逐字相同；_authorize 授权的是整份新快照，不是逐文件发 22 次授权。正文表中的 review.py 2102→2102、review_channel.py 1415→1415 只是把 approval 折进 lines；arch_schema.py 489→489、milestones.py 948→948 也只移除了等额 approval。这四项都不在授权变化清单。",
+      "fix": "把等额折入和清除冗余 approval 单列为“额度不变”；无需补发或撤销 seq 407。"
+    },
+    {
+      "code": "DRAWING-STALE-ORDER",
+      "path": "arch/ARCH-0001.md:46；src/codist/drawing_arch_pin.py:99；src/codist/drawing_arch_pin.py:206",
+      "severity": "P1",
+      "message": "第6问：已注册的 DRW-0024 rev2 不会仅因 rev31 入账而报 E_ARCH_STALE。rev2 钉 rev30，当前块重算 hash 为 1640c8b1…，与 drawing.validated #406 精确匹配。其订阅切片确实变了（modules、target_state），但 #406 早于未来的 rev31 注册事件；_stale_applies 在第206行命中旧图豁免，先于影响面判定返回 False。故“必须再升一版重钉”不成立。正文还要求把消费边挂 EP-06，而 OPS-LOG §24 已记录这会造成同任务自证；已注册 rev2 实际挂 EP-02。",
+      "fix": "将第46–48行改为已发生的顺序和 EP-02，无须为消除 stale 单独升 rev3。同步纠正收口手册；若另有独立理由修订图纸，新候选不继承 #406 的精确注册豁免，届时再判。"
+    },
+    {
+      "code": "PARENT-SNAPSHOT-BYTES",
+      "path": "ledger/current.jsonl#seq=394/payload/snapshot/sha256；arch/ARCH-0001.rev30.md；src/codist/arch_ratchet.py:77",
+      "severity": "P1",
+      "message": "第7问：当前工作树能过 arch check，但同一父锚无法从 Git 干净签出复核。#394 登记的 rev30 正文快照 SHA-256 为 9c425a7d…，本机 CRLF 文件与之相符；直接读取 HEAD:arch/ARCH-0001.rev30.md 得到的 Git 内容是 LF，SHA-256 为 ed15ce1c…。按 .gitattributes:1 干净签出后，rev31 校验父锚会在 _registered_marker 报 E_ARCH_SNAPSHOT_HASH。这是继承的正文快照问题，不是两份 rev31 基线 JSON 不相等。",
+      "fix": "保留 #394 不动；对已注册正文快照禁用 Git 行尾转换，把与已登记 SHA 相符的原始字节逐字节入库。用 Git 对象或独立干净签出复核父 SHA，再检查 rev31。"
+    },
+    {
+      "code": "RESOLVED-GAPS",
+      "path": "arch/ARCH-0001.md#/gaps/16；arch/ARCH-0001.md#/gaps/17；arch/ARCH-0001.md#/gaps/18；arch/ARCH-0001.md#/gaps/19",
+      "severity": "P2",
+      "message": "第7问另有四条现状记录已失真：G-ARCH-LAYER-SCAN 仍称真实源码导入没有机器比对，但 arch_register.py:239 已调用 arch_layers.check_imports；G-LAYER-EDGE-1/2 所称 code_registry 导入已分别由 drawing_checks.py:29、review_channel.py:78 的 codes.is_known 取代；G-LAYER-EDGE-3 所称 arch_clock 导入 drawing.CHECK_MODULES 已不存在，arch_clock.py:36 已自行扫描源码目录。这些与尚未偿还的 ownership 债应区别处理。",
+      "fix": "按现有接线和源码关闭或改写这四条 gap，保留复核位置；不要顺带把仍为 1206 行的 ownership 债标成完成。"
+    },
+    {
+      "code": "HISTORY-EOL",
+      "path": "arch/ARCH-0001.md:50",
+      "severity": "P2",
+      "message": "第7问另有一处超范围字节变更：候选正文含 950 个 CRCRLF，父快照为 0。历史表格等行经通用换行读取会多出空行；git ls-files --eol 也将候选工作文件识别为 w/-text。这不是机器块的语义差异，却会固化进注册正文快照。",
+      "fix": "从父版历史文本重新组装候选，保留其逻辑换行，只改本版说明、基线标记和已申明的机器字段；固定候选字节后再绑定评审和注册快照。"
+    }
+  ]
+}

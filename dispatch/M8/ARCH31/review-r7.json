@@ -1,0 +1,110 @@
+{
+  "conclusion": "pass",
+  "brief": "沿用 r6 的 pass。按指定对象数组作答；注册时 biz/break 须提取 observation 为字符串数组，否则门禁拒绝。",
+  "coverage_req_refs": [
+    "REQ-94",
+    "REQ-12",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-17",
+    "REQ-158",
+    "REQ-159",
+    "REQ-160",
+    "REQ-161",
+    "REQ-162",
+    "REQ-163",
+    "REQ-164",
+    "REQ-165",
+    "REQ-166",
+    "REQ-167",
+    "REQ-168"
+  ],
+  "findings": [],
+  "rubric": {
+    "schema": "codist/review-rubric@1",
+    "lenses": {
+      "arch": {
+        "guards": {
+          "entry_smoke": {
+            "real_entry_e2e": true,
+            "offline_external_isolation": true,
+            "evidence": [
+              {
+                "module": "tests/test_ledger_e2e.py",
+                "observation": "测试在临时目录铺设固定事件，以真实子进程运行 codist.ledger 的 rotate、verify、recover，逐步比对归档字节和 current.jsonl；无需外部服务。本轮只读了测试，未执行。"
+              }
+            ]
+          },
+          "startup_config": {
+            "centralized": true,
+            "startup_validated": true,
+            "evidence": [
+              {
+                "module": "src/codist/agents_config.py",
+                "observation": "评审和 worker 的通道参数、自审轮次上限由 resolve 统一解析为冻结的 ResolvedConfig；解析器拒绝未知组字段、缺失必填项和非正整数。"
+              },
+              {
+                "module": "src/codist/worker.py",
+                "observation": "worker 派工准备阶段的 _config 先解析配置，再核对 config read 的退出码和 config_digest；校验失败或两次读取不一致即抛出 WorkerError。"
+              }
+            ]
+          },
+          "narrow_design": {
+            "narrow_flat": true,
+            "responsibility_sliced": true,
+            "io_separated": true,
+            "speculative_framework": false,
+            "evidence": [
+              {
+                "module": "src/codist/arch_rubric.py",
+                "observation": "ArchRubric.assess 对传入的报告判定五项布尔事实和证据，不读写报告文件。rev31 将 arch_rubric、review_report、teaching_cards 转为 existing，未新增层、组件或装配边。"
+              },
+              {
+                "module": "src/codist/review_report.py",
+                "observation": "I/O 分离判定针对本次设计增量，不表示全仓已无例外：review_report 仍直接探测文件系统并读取报告字节；rev31 将此存量边界问题登记为 G-LAYER-IO-REVIEW-REPORT，顺延 M9。"
+              }
+            ]
+          },
+          "simple_stack": {
+            "overlapping_libraries": false,
+            "unneeded_reimplementation": false,
+            "unneeded_distributed_components": false,
+            "evidence": [
+              {
+                "module": "arch/ARCH-0001.md",
+                "observation": "与 rev30 的机器块相比，三个模块只改 status，组件、分层、装配和 ADR 均未变；棘轮沿用原有基线机制，没有为重冻引入替代库、第二套实现或分布式服务。"
+              }
+            ]
+          },
+          "shared_writes": {
+            "concurrent_shared_writes": true,
+            "protected": true,
+            "evidence": [
+              {
+                "module": "src/codist/ledger_store.py",
+                "observation": "多个进程可写同一账本；append 默认在 self.locked() 内执行，调用方已持锁时才复用现有临界区。"
+              },
+              {
+                "module": "tests/test_ledger_lock_process.py",
+                "observation": "跨进程测试断言：另一进程持锁时追加返回 E_LEDGER_BUSY，账本序号不变；持锁进程退出或被终止后可追加下一序号，并通过 verify --full。本轮未执行该测试。"
+              }
+            ]
+          }
+        }
+      },
+      "biz": {
+        "conclusion": "support",
+        "evidence": [
+          "M8 的 target_state 只更新第 4 行 statement，未改模块清单或需求引用；三个模块转正不扩大交付范围。ownership.py 的 1206 行欠账仍保留 M9 到期锚，没有把顺延写成完成。"
+        ]
+      },
+      "break": {
+        "conclusion": "support",
+        "evidence": [
+          "父子基线的差异仅涉及 lines、approval、due。rev31 工作基线与冻结快照内容一致，无残留 approval；唯一保留的 due 是 ownership.py 的 M9@2027-03-31。删除临时审批没有同时抹掉这条未偿债务的到期检查。"
+        ]
+      }
+    }
+  }
+}

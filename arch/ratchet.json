@@ -1,25 +1,13 @@
 {
   "src/codist/arch_impact.py": {
-    "lines": 1768,
+    "lines": 1571,
     "owner": "supervisor"
   },
   "src/codist/arch_register.py": {
-    "approval": {
-      "at": "2026-11-18T19:35+08:00",
-      "by": "operator",
-      "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue#ratchet-growth",
-      "lines": 493
-    },
-    "lines": 476,
+    "lines": 489,
     "owner": "supervisor"
   },
   "src/codist/arch_schema.py": {
-    "approval": {
-      "at": "2026-11-18T19:35+08:00",
-      "by": "operator",
-      "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue#ratchet-growth",
-      "lines": 489
-    },
     "lines": 489,
     "owner": "supervisor"
   },
@@ -28,13 +16,7 @@
     "owner": "supervisor"
   },
   "src/codist/closure.py": {
-    "approval": {
-      "at": "2026-11-20T13:30:00+08:00",
-      "by": "supervisor",
-      "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
-      "lines": 1440
-    },
-    "lines": 1211,
+    "lines": 1438,
     "owner": "supervisor"
   },
   "src/codist/closure_model.py": {
@@ -42,44 +24,19 @@
     "owner": "supervisor"
   },
   "src/codist/dispatch.py": {
-    "approval": {
-      "at": "2026-11-20T18:00:00+08:00",
-      "by": "supervisor",
-      "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
-      "lines": 800
-    },
     "lines": 791,
     "owner": "supervisor"
   },
   "src/codist/doctor.py": {
-    "approval": {
-      "at": "2026-11-20T13:30:00+08:00",
-      "by": "supervisor",
-      "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
-      "lines": 1120
-    },
-    "lines": 1029,
+    "lines": 1065,
     "owner": "supervisor"
   },
   "src/codist/drawing.py": {
-    "approval": {
-      "at": "2026-11-24T03:10+08:00",
-      "by": "supervisor",
-      "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签#ratchet-rebaseline-rev30b",
-      "lines": 1533
-    },
-    "due": "M8@2026-12-31",
-    "lines": 1473,
+    "lines": 1519,
     "owner": "supervisor"
   },
   "src/codist/drawing_arch_pin.py": {
-    "approval": {
-      "at": "2026-11-18T19:35+08:00",
-      "by": "operator",
-      "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue#ratchet-growth",
-      "lines": 727
-    },
-    "lines": 715,
+    "lines": 713,
     "owner": "supervisor"
   },
   "src/codist/drawing_artifact.py": {
@@ -87,17 +44,11 @@
     "owner": "supervisor"
   },
   "src/codist/drawing_checks.py": {
-    "lines": 2362,
+    "lines": 2358,
     "owner": "supervisor"
   },
   "src/codist/drawing_codes.py": {
-    "approval": {
-      "at": "2026-11-18T19:35+08:00",
-      "by": "operator",
-      "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue#ratchet-growth",
-      "lines": 808
-    },
-    "lines": 808,
+    "lines": 746,
     "owner": "supervisor"
   },
   "src/codist/drawing_graph.py": {
@@ -105,7 +56,7 @@
     "owner": "supervisor"
   },
   "src/codist/drawing_registry.py": {
-    "lines": 537,
+    "lines": 524,
     "owner": "supervisor"
   },
   "src/codist/drawing_schema.py": {
@@ -129,55 +80,32 @@
     "owner": "supervisor"
   },
   "src/codist/ledger_core.py": {
-    "approval": {
-      "at": "2026-11-20T13:30:00+08:00",
-      "by": "supervisor",
-      "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
-      "lines": 1120
-    },
-    "lines": 981,
+    "lines": 978,
     "owner": "supervisor"
   },
   "src/codist/ledger_shapes.py": {
-    "approval": {
-      "at": "2026-11-20T13:30:00+08:00",
-      "by": "supervisor",
-      "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
-      "lines": 520
-    },
     "lines": 443,
     "owner": "supervisor"
   },
   "src/codist/ledger_store.py": {
-    "approval": {
-      "at": "2026-11-20T18:00:00+08:00",
-      "by": "supervisor",
-      "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
-      "lines": 800
-    },
     "lines": 499,
     "owner": "supervisor"
   },
   "src/codist/milestones.py": {
-    "approval": {
-      "at": "2026-11-18T19:35+08:00",
-      "by": "operator",
-      "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue#ratchet-growth",
-      "lines": 948
-    },
     "lines": 948,
     "owner": "supervisor"
   },
   "src/codist/next.py": {
-    "lines": 658,
+    "lines": 641,
     "owner": "supervisor"
   },
   "src/codist/next_model.py": {
-    "lines": 414,
+    "lines": 409,
     "owner": "supervisor"
   },
   "src/codist/ownership.py": {
-    "lines": 1207,
+    "due": "M9@2027-03-31",
+    "lines": 1206,
     "owner": "supervisor"
   },
   "src/codist/plan_model.py": {
@@ -201,7 +129,7 @@
     "owner": "supervisor"
   },
   "src/codist/prd_revision.py": {
-    "lines": 1559,
+    "lines": 1491,
     "owner": "supervisor"
   },
   "src/codist/prd_schema.py": {
@@ -209,29 +137,15 @@
     "owner": "supervisor"
   },
   "src/codist/review.py": {
-    "approval": {
-      "at": "2026-11-24T03:10+08:00",
-      "by": "supervisor",
-      "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签#ratchet-rebaseline-rev30b",
-      "lines": 2102
-    },
-    "due": "M8@2026-12-31",
-    "lines": 2052,
+    "lines": 2102,
     "owner": "supervisor"
   },
   "src/codist/review_channel.py": {
-    "approval": {
-      "at": "2026-11-24T03:10+08:00",
-      "by": "supervisor",
-      "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签#ratchet-rebaseline-rev30b",
-      "lines": 1415
-    },
-    "due": "M8@2026-12-31",
-    "lines": 1373,
+    "lines": 1415,
     "owner": "supervisor"
   },
   "src/codist/review_checks.py": {
-    "lines": 1831,
+    "lines": 1817,
     "owner": "supervisor"
   },
   "src/codist/review_debt.py": {
@@ -239,14 +153,7 @@
     "owner": "supervisor"
   },
   "src/codist/review_model.py": {
-    "approval": {
-      "at": "2026-11-24T03:10+08:00",
-      "by": "supervisor",
-      "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签#ratchet-rebaseline-rev30b",
-      "lines": 647
-    },
-    "due": "M8@2026-12-31",
-    "lines": 617,
+    "lines": 616,
     "owner": "supervisor"
   },
   "src/codist/review_placeholder.py": {
@@ -254,17 +161,10 @@
     "owner": "supervisor"
   },
   "src/codist/review_rubric.py": {
-    "lines": 1658,
+    "lines": 1625,
     "owner": "supervisor"
   },
   "src/codist/review_schema.py": {
-    "approval": {
-      "at": "2026-11-24T03:10+08:00",
-      "by": "supervisor",
-      "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签#ratchet-rebaseline-rev30b",
-      "lines": 1016
-    },
-    "due": "M8@2026-12-31",
     "lines": 976,
     "owner": "supervisor"
   },
@@ -281,13 +181,7 @@
     "owner": "supervisor"
   },
   "src/codist/submit.py": {
-    "approval": {
-      "at": "2026-11-20T18:00:00+08:00",
-      "by": "supervisor",
-      "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
-      "lines": 800
-    },
-    "lines": 690,
+    "lines": 712,
     "owner": "supervisor"
   }
 }

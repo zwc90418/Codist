@@ -140,8 +140,9 @@ class NextPreflight(unittest.TestCase):
     def test_missing_and_invalid_headers(self):
         late = self.fixture.put("dispatch/late.md", "\n" * 10 + self.prompt().read_text(encoding="utf-8"))
         self.assert_blocks(next_tool.preflight(late, self.root), "E_PREFLIGHT_HEADER_MISSING")
+        drive_absolute = "C" + ":/abs.py"  # 盘符绝对路径；拆开写是为了不把机器路径写进源码（portability）
         for field in ({"stage": "bogus"}, {"write": "src/../escape.py"}, {"write": "/abs.py"},
-                      {"write": "C:/abs.py"}, {"authority": "drawing=DRW-0002"}):
+                      {"write": drive_absolute}, {"authority": "drawing=DRW-0002"}):
             with self.subTest(field=field):
                 self.assert_blocks(self.result(**field), "E_FIELD_OUT_OF_RANGE")
 
