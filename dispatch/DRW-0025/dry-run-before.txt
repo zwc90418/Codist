@@ -1,0 +1,68 @@
+﻿E_DRY_RUN_MISSING dispatch\DRW-0025\dry-run.md: 没有干跑记录 dispatch\DRW-0025\dry-run.md；首次注册必须先干跑并逐条处置缺口
+  fix: 先写 dispatch/<图纸>/dry-run.md 再首次注册
+E_AC_CASE_UNPROVEN /tasks/0/traces/ac_refs/0: 任务 T01 认领的 AC-202 的 case c4 没有任何一步 expect 点名；在证明它的步骤 expect 里写 `AC-202/c4`
+  fix: 在证明该 case 的步骤 expect 里点名 `AC-xx/cN`（/ 或空格分隔，大小写不敏感）；每个 cases 型 AC 的每个 case 都要有本任务某一步点名。本条只判 expect 是否点名，该步是否真的执行这条 case 由收口执行与 E_AC_NOT_EXECUTED 判
+E_AC_CASE_UNPROVEN /tasks/1/traces/ac_refs/0: 任务 T02 认领的 AC-198 的 case c4 没有任何一步 expect 点名；在证明它的步骤 expect 里写 `AC-198/c4`
+  fix: 在证明该 case 的步骤 expect 里点名 `AC-xx/cN`（/ 或空格分隔，大小写不敏感）；每个 cases 型 AC 的每个 case 都要有本任务某一步点名。本条只判 expect 是否点名，该步是否真的执行这条 case 由收口执行与 E_AC_NOT_EXECUTED 判
+E_AC_CASE_UNPROVEN /tasks/1/traces/ac_refs/0: 任务 T02 认领的 AC-198 的 case c5 没有任何一步 expect 点名；在证明它的步骤 expect 里写 `AC-198/c5`
+  fix: 在证明该 case 的步骤 expect 里点名 `AC-xx/cN`（/ 或空格分隔，大小写不敏感）；每个 cases 型 AC 的每个 case 都要有本任务某一步点名。本条只判 expect 是否点名，该步是否真的执行这条 case 由收口执行与 E_AC_NOT_EXECUTED 判
+E_AC_CASE_UNPROVEN /tasks/1/traces/ac_refs/0: 任务 T02 认领的 AC-198 的 case c6 没有任何一步 expect 点名；在证明它的步骤 expect 里写 `AC-198/c6`
+  fix: 在证明该 case 的步骤 expect 里点名 `AC-xx/cN`（/ 或空格分隔，大小写不敏感）；每个 cases 型 AC 的每个 case 都要有本任务某一步点名。本条只判 expect 是否点名，该步是否真的执行这条 case 由收口执行与 E_AC_NOT_EXECUTED 判
+E_AC_CASE_UNPROVEN /tasks/2/traces/ac_refs/0: 任务 T03 认领的 AC-198 的 case c4 没有任何一步 expect 点名；在证明它的步骤 expect 里写 `AC-198/c4`
+  fix: 在证明该 case 的步骤 expect 里点名 `AC-xx/cN`（/ 或空格分隔，大小写不敏感）；每个 cases 型 AC 的每个 case 都要有本任务某一步点名。本条只判 expect 是否点名，该步是否真的执行这条 case 由收口执行与 E_AC_NOT_EXECUTED 判
+E_AC_CASE_UNPROVEN /tasks/2/traces/ac_refs/0: 任务 T03 认领的 AC-198 的 case c5 没有任何一步 expect 点名；在证明它的步骤 expect 里写 `AC-198/c5`
+  fix: 在证明该 case 的步骤 expect 里点名 `AC-xx/cN`（/ 或空格分隔，大小写不敏感）；每个 cases 型 AC 的每个 case 都要有本任务某一步点名。本条只判 expect 是否点名，该步是否真的执行这条 case 由收口执行与 E_AC_NOT_EXECUTED 判
+E_AC_CASE_UNPROVEN /tasks/2/traces/ac_refs/0: 任务 T03 认领的 AC-198 的 case c6 没有任何一步 expect 点名；在证明它的步骤 expect 里写 `AC-198/c6`
+  fix: 在证明该 case 的步骤 expect 里点名 `AC-xx/cN`（/ 或空格分隔，大小写不敏感）；每个 cases 型 AC 的每个 case 都要有本任务某一步点名。本条只判 expect 是否点名，该步是否真的执行这条 case 由收口执行与 E_AC_NOT_EXECUTED 判
+E_AC_CASE_UNPROVEN /tasks/3/traces/ac_refs/0: 任务 T04 认领的 AC-199 的 case c4 没有任何一步 expect 点名；在证明它的步骤 expect 里写 `AC-199/c4`
+  fix: 在证明该 case 的步骤 expect 里点名 `AC-xx/cN`（/ 或空格分隔，大小写不敏感）；每个 cases 型 AC 的每个 case 都要有本任务某一步点名。本条只判 expect 是否点名，该步是否真的执行这条 case 由收口执行与 E_AC_NOT_EXECUTED 判
+E_AC_CASE_UNPROVEN /tasks/3/traces/ac_refs/0: 任务 T04 认领的 AC-199 的 case c5 没有任何一步 expect 点名；在证明它的步骤 expect 里写 `AC-199/c5`
+  fix: 在证明该 case 的步骤 expect 里点名 `AC-xx/cN`（/ 或空格分隔，大小写不敏感）；每个 cases 型 AC 的每个 case 都要有本任务某一步点名。本条只判 expect 是否点名，该步是否真的执行这条 case 由收口执行与 E_AC_NOT_EXECUTED 判
+E_AC_CASE_UNPROVEN /tasks/4/traces/ac_refs/0: 任务 T05 认领的 AC-200 的 case c4 没有任何一步 expect 点名；在证明它的步骤 expect 里写 `AC-200/c4`
+  fix: 在证明该 case 的步骤 expect 里点名 `AC-xx/cN`（/ 或空格分隔，大小写不敏感）；每个 cases 型 AC 的每个 case 都要有本任务某一步点名。本条只判 expect 是否点名，该步是否真的执行这条 case 由收口执行与 E_AC_NOT_EXECUTED 判
+E_AC_CASE_UNPROVEN /tasks/5/traces/ac_refs/0: 任务 T06 认领的 AC-202 的 case c4 没有任何一步 expect 点名；在证明它的步骤 expect 里写 `AC-202/c4`
+  fix: 在证明该 case 的步骤 expect 里点名 `AC-xx/cN`（/ 或空格分隔，大小写不敏感）；每个 cases 型 AC 的每个 case 都要有本任务某一步点名。本条只判 expect 是否点名，该步是否真的执行这条 case 由收口执行与 E_AC_NOT_EXECUTED 判
+E_PLACEHOLDER_MISSING /: DRW-0025 rev1 既没有占位（DRW-0025.rev1.placeholder.json）也没有评审记录（DRW-0025.rev1.review.json）：注册前必须落一条
+  fix: 写 reviews/<id>.rev<n>.placeholder.json（用 codist.review_placeholder），或补该版本的评审记录
+E_AC_NOT_EXECUTED /tasks/0/traces/ac_refs/0: 任务 T01 认领了 AC-202，但没有任何步骤执行它的case c1 的验收命令 {python} -m unittest tests.test_supervisor_budget.Config.test_supervisor_section_roundtrip_and_worker_type_axis
+  fix: 把 AC 的 verify.cmd 原样放进认领它的任务的某一 step.run.cmd；或把该 AC 从 traces.ac_refs 摘掉
+E_AC_NOT_EXECUTED /tasks/0/traces/ac_refs/0: 任务 T01 认领了 AC-202，但没有任何步骤执行它的case c3 的验收命令 {python} -m unittest tests.test_supervisor_budget.SoftBudget.test_unreachable_safety_net_three_states
+  fix: 把 AC 的 verify.cmd 原样放进认领它的任务的某一 step.run.cmd；或把该 AC 从 traces.ac_refs 摘掉
+E_AC_NOT_EXECUTED /tasks/1/traces/ac_refs/0: 任务 T02 认领了 AC-198，但没有任何步骤执行它的case c3 的验收命令 {python} -m unittest tests.test_supervisor_loop.Reconcile.test_orphan_dead_process_reconciled_without_ended_or_backoff
+  fix: 把 AC 的 verify.cmd 原样放进认领它的任务的某一 step.run.cmd；或把该 AC 从 traces.ac_refs 摘掉
+E_AC_NOT_EXECUTED /tasks/1/traces/ac_refs/0: 任务 T02 认领了 AC-198，但没有任何步骤执行它的case c4 的验收命令 {python} -m unittest tests.test_supervisor_loop.Reconcile.test_orphan_alive_process_not_settled_or_redispatched
+  fix: 把 AC 的 verify.cmd 原样放进认领它的任务的某一 step.run.cmd；或把该 AC 从 traces.ac_refs 摘掉
+E_AC_NOT_EXECUTED /tasks/1/traces/ac_refs/0: 任务 T02 认领了 AC-198，但没有任何步骤执行它的case c5 的验收命令 {python} -m unittest tests.test_supervisor_loop.Telemetry.test_idle_zero_ledger_heartbeat_throttle_rotation_and_logs_filter
+  fix: 把 AC 的 verify.cmd 原样放进认领它的任务的某一 step.run.cmd；或把该 AC 从 traces.ac_refs 摘掉
+E_AC_NOT_EXECUTED /tasks/1/traces/ac_refs/0: 任务 T02 认领了 AC-198，但没有任何步骤执行它的case c6 的验收命令 {python} -m unittest tests.test_supervisor_loop.Reconcile.test_reconciled_event_preserves_attempts_backoff_and_history_replay
+  fix: 把 AC 的 verify.cmd 原样放进认领它的任务的某一 step.run.cmd；或把该 AC 从 traces.ac_refs 摘掉
+E_AC_NOT_EXECUTED /tasks/2/traces/ac_refs/0: 任务 T03 认领了 AC-198，但没有任何步骤执行它的case c3 的验收命令 {python} -m unittest tests.test_supervisor_loop.Reconcile.test_orphan_dead_process_reconciled_without_ended_or_backoff
+  fix: 把 AC 的 verify.cmd 原样放进认领它的任务的某一 step.run.cmd；或把该 AC 从 traces.ac_refs 摘掉
+E_AC_NOT_EXECUTED /tasks/2/traces/ac_refs/0: 任务 T03 认领了 AC-198，但没有任何步骤执行它的case c4 的验收命令 {python} -m unittest tests.test_supervisor_loop.Reconcile.test_orphan_alive_process_not_settled_or_redispatched
+  fix: 把 AC 的 verify.cmd 原样放进认领它的任务的某一 step.run.cmd；或把该 AC 从 traces.ac_refs 摘掉
+E_AC_NOT_EXECUTED /tasks/2/traces/ac_refs/0: 任务 T03 认领了 AC-198，但没有任何步骤执行它的case c5 的验收命令 {python} -m unittest tests.test_supervisor_loop.Telemetry.test_idle_zero_ledger_heartbeat_throttle_rotation_and_logs_filter
+  fix: 把 AC 的 verify.cmd 原样放进认领它的任务的某一 step.run.cmd；或把该 AC 从 traces.ac_refs 摘掉
+E_AC_NOT_EXECUTED /tasks/2/traces/ac_refs/0: 任务 T03 认领了 AC-198，但没有任何步骤执行它的case c6 的验收命令 {python} -m unittest tests.test_supervisor_loop.Reconcile.test_reconciled_event_preserves_attempts_backoff_and_history_replay
+  fix: 把 AC 的 verify.cmd 原样放进认领它的任务的某一 step.run.cmd；或把该 AC 从 traces.ac_refs 摘掉
+E_AC_NOT_EXECUTED /tasks/3/traces/ac_refs/0: 任务 T04 认领了 AC-199，但没有任何步骤执行它的case c4 的验收命令 {python} -m unittest tests.test_supervisor_queue.Delegation.test_stage_delegation_advances_and_missing_blocks_confirm
+  fix: 把 AC 的 verify.cmd 原样放进认领它的任务的某一 step.run.cmd；或把该 AC 从 traces.ac_refs 摘掉
+E_AC_NOT_EXECUTED /tasks/3/traces/ac_refs/0: 任务 T04 认领了 AC-199，但没有任何步骤执行它的case c5 的验收命令 {python} -m unittest tests.test_supervisor_queue.QueueExhausted.test_milestone_coverage_gates_stage_close
+  fix: 把 AC 的 verify.cmd 原样放进认领它的任务的某一 step.run.cmd；或把该 AC 从 traces.ac_refs 摘掉
+E_AC_NOT_EXECUTED /tasks/4/traces/ac_refs/0: 任务 T05 认领了 AC-200，但没有任何步骤执行它的case c1 的验收命令 {python} -m unittest tests.test_supervisor_wake.DirectDispatch.test_one_action_per_tick_reviewing_chain_zero_new_review_and_supervisor
+  fix: 把 AC 的 verify.cmd 原样放进认领它的任务的某一 step.run.cmd；或把该 AC 从 traces.ac_refs 摘掉
+E_AC_NOT_EXECUTED /tasks/4/traces/ac_refs/0: 任务 T05 认领了 AC-200，但没有任何步骤执行它的case c2 的验收命令 {python} -m unittest tests.test_supervisor_wake.WakePacket.test_three_triggers_and_risk_note_with_unrelated_control
+  fix: 把 AC 的 verify.cmd 原样放进认领它的任务的某一 step.run.cmd；或把该 AC 从 traces.ac_refs 摘掉
+E_AC_NOT_EXECUTED /tasks/4/traces/ac_refs/0: 任务 T05 认领了 AC-200，但没有任何步骤执行它的case c3 的验收命令 {python} -m unittest tests.test_supervisor_wake.PushDelivery.test_dsh_push_success_fallback_and_non_dsh_skip
+  fix: 把 AC 的 verify.cmd 原样放进认领它的任务的某一 step.run.cmd；或把该 AC 从 traces.ac_refs 摘掉
+E_AC_NOT_EXECUTED /tasks/5/traces/ac_refs/0: 任务 T06 认领了 AC-202，但没有任何步骤执行它的case c1 的验收命令 {python} -m unittest tests.test_supervisor_budget.Config.test_supervisor_section_roundtrip_and_worker_type_axis
+  fix: 把 AC 的 verify.cmd 原样放进认领它的任务的某一 step.run.cmd；或把该 AC 从 traces.ac_refs 摘掉
+E_AC_NOT_EXECUTED /tasks/5/traces/ac_refs/0: 任务 T06 认领了 AC-202，但没有任何步骤执行它的case c3 的验收命令 {python} -m unittest tests.test_supervisor_budget.SoftBudget.test_unreachable_safety_net_three_states
+  fix: 把 AC 的 verify.cmd 原样放进认领它的任务的某一 step.run.cmd；或把该 AC 从 traces.ac_refs 摘掉
+W_ARTIFACT_UNUSED_EXEMPT /tasks/2/deliverables/0/not_consumed: 交付物 D-01 的产物无人消费已豁免：owner=supervisor，reason=supervisor_reconcile 纯域对账逻辑由同任务接线的 supervisor_loop 冷启动首轮单向调用，M9a 图内无第二个消费模块
+  fix: 豁免已记录：确认 owner 与 reason 仍然成立；产物有消费者后删掉 not_consumed
+W_ARTIFACT_UNUSED_EXEMPT /tasks/3/deliverables/0/not_consumed: 交付物 D-01 的产物无人消费已豁免：owner=supervisor，reason=supervisor_queue 由同任务接线的 supervisor.py（queue add|drop|list）与 M9b 全链调度直接调用，M9a 图内无下游任务消费
+  fix: 豁免已记录：确认 owner 与 reason 仍然成立；产物有消费者后删掉 not_consumed
+W_ARTIFACT_UNUSED_EXEMPT /tasks/4/deliverables/0/not_consumed: 交付物 D-01 的产物无人消费已豁免：owner=supervisor，reason=supervisor_wake 由同任务接线的 supervisor.py（wait 子命令）与 supervisor_loop tick 直接消费，M9a 图内无下游任务消费
+  fix: 豁免已记录：确认 owner 与 reason 仍然成立；产物有消费者后删掉 not_consumed
+W_ARTIFACT_UNUSED_EXEMPT /tasks/5/deliverables/0/not_consumed: 交付物 D-01 的产物无人消费已豁免：owner=supervisor，reason=supervisor_budget 纯域判定由同任务接线的 supervisor.py（intervene 子命令）与 M9b 简报/循环调用，M9a 图内无下游任务消费
+  fix: 豁免已记录：确认 owner 与 reason 仍然成立；产物有消费者后删掉 not_consumed

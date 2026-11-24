@@ -1,0 +1,10 @@
+﻿E_PLACEHOLDER_MISSING /: DRW-0025 rev1 既没有占位（DRW-0025.rev1.placeholder.json）也没有评审记录（DRW-0025.rev1.review.json）：注册前必须落一条
+  fix: 写 reviews/<id>.rev<n>.placeholder.json（用 codist.review_placeholder），或补该版本的评审记录
+W_ARTIFACT_UNUSED_EXEMPT /tasks/2/deliverables/0/not_consumed: 交付物 D-01 的产物无人消费已豁免：owner=supervisor，reason=supervisor_reconcile 纯域对账逻辑由同任务接线的 supervisor_loop 冷启动首轮单向调用，M9a 图内无第二个消费模块
+  fix: 豁免已记录：确认 owner 与 reason 仍然成立；产物有消费者后删掉 not_consumed
+W_ARTIFACT_UNUSED_EXEMPT /tasks/3/deliverables/0/not_consumed: 交付物 D-01 的产物无人消费已豁免：owner=supervisor，reason=supervisor_queue 由同任务接线的 supervisor.py（queue add|drop|list）与 M9b 全链调度直接调用，M9a 图内无下游任务消费
+  fix: 豁免已记录：确认 owner 与 reason 仍然成立；产物有消费者后删掉 not_consumed
+W_ARTIFACT_UNUSED_EXEMPT /tasks/4/deliverables/0/not_consumed: 交付物 D-01 的产物无人消费已豁免：owner=supervisor，reason=supervisor_wake 由同任务接线的 supervisor.py（wait 子命令）与 supervisor_loop tick 直接消费，M9a 图内无下游任务消费
+  fix: 豁免已记录：确认 owner 与 reason 仍然成立；产物有消费者后删掉 not_consumed
+W_ARTIFACT_UNUSED_EXEMPT /tasks/5/deliverables/0/not_consumed: 交付物 D-01 的产物无人消费已豁免：owner=supervisor，reason=supervisor_budget 纯域判定由同任务接线的 supervisor.py（intervene 子命令）与 M9b 简报/循环调用，M9a 图内无下游任务消费
+  fix: 豁免已记录：确认 owner 与 reason 仍然成立；产物有消费者后删掉 not_consumed

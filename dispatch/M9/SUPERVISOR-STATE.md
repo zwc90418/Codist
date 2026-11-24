@@ -10,7 +10,8 @@
 | `ce2c919` | 清欠账：claims 机械迁移（strict **365→0**）+ R06 绿基线（7 红→0，3660 tests OK） |
 | `64f9d33` | 立项：PRD rev39（后被评审打回）、ARCH rev33（seq 419）、计划 rev29（seq 420）、impact minor |
 | `99c7b23` | 放行 GO（operator） |
-| 本批（未提交） | **PRD rev40 定稿（seq 422，`prd_hash=54fae0af…`）+ ARCH rev34 纯钉版（seq 423，`4e52872e…`）+ impact@2 minor + 计划 rev30（seq 424）+ 债务 33 条 + 全量 3663 tests OK** |
+| `694d8df` | 钉版链：PRD rev40（seq 422）+ ARCH rev34（seq 423）+ impact@2 + 计划 rev30（seq 424）+ 债 33 |
+| 本批（未提交） | **M9a 图纸 DRW-0025 注册（`drawing.validated` seq 425）**：6 任务、19 个 AC case 对齐、干跑 4 缺口全处置、债 34、impact r2 加宽、PROGRESS 重生成、全量 3663 OK |
 
 ## 二、PRD 四轮独立评审（本轮最重要的产出）
 
@@ -39,16 +40,24 @@
 必须 `codist.impact_cone record` 并逐条回答 12 个 `supervisor_*` 模块的 second_order）→ `milestones confirm`(424，通道①) →
 `plan --write` → `arch rebuild`(31→32)。
 
-## 四、下一段：出图 M9a（DRW-0025）
+## 四、下一段：M9a 施工（DRW-0025 已注册，6 任务）
 
-1. `dispatch/M9/DRAW-M9A/DRW-0025.draft.md` → `drawings/DRW-0025.md`（**草稿不能留在 `drawings/`，`review_debt` 会把带
-   `confirmation` 的 `drawings/*.md` 当已注册图**）。移入时先把机器块 `prd` pin 改 rev40 / `54fae0af…`，
-   `architecture.arch` pin 改 rev34 / `4e52872e…`。
-2. `codist.drawing check --stage list drawings/DRW-0025.md` 收敛到 0（不写盘）。
-3. 干跑证据落 `dispatch/DRW-0025/dry-run.md`（`drawing_hash:` 要完整 64 hex、`at:` 带时区）。
-4. 图纸占位/评审 → `confirmation` → `codist.drawing check --stage full`（写产物 + 注册）→ `dispatch/DRW-0025/<T0x>/prompt.md` 派工。
-5. T01–T06 逐任务派工（独立 DSH 会话，`deepseek-flash/high`），验收看 `report.md` + 证据；代码评审 `P0/P1=0`。
-6. M9b（DRW-0026）：briefs / preview / authority / converge / lease+handover / adhoc。
+图纸：`drawings/DRW-0025.md`（`drawing_hash=bfc7db20…`，rev1，`drawing.validated` seq 425）。
+任务顺序 `T01 → T02 → T03 → T04 → T05 → T06`（`depends_on` 无环，entry=T01）：
+
+| 任务 | 交付 | 主证 AC |
+|---|---|---|
+| T01 | `supervisor.py`（CLI 骨架）+ `supervisor_config.py`（配置段）+ 码表登记 | AC-202/c1（配置面，c2–c4 归 T06） |
+| T02 | `supervisor_loop.py`（单实例锁、2s tick、心跳、`ops.jsonl` 轮转） | AC-198/c1,c5 |
+| T03 | `supervisor_reconcile.py`（崩溃孤儿对账、`dispatch.reconciled`） | AC-198/c2,c3,c4,c6 |
+| T04 | `supervisor_queue.py`（`queue.json` 原子读写、repair 压栈/弹回） | AC-199 全部 |
+| T05 | `supervisor_wake.py`（终态信箱、`wake_packet`、wait/Push、假死自愈） | AC-200 全部 |
+| T06 | `supervisor_budget.py`（软预算 kill/extend、值班熔断） | AC-202/c1–c4 |
+
+派工：`py scripts/dispatch_session.py new --title "M9a T01 …" --prompt-file dispatch/DRW-0025/T01/prompt.md --workspace-path .`
+（worker 走独立 DSH 会话；合同写在 prompt 里：硬规矩、要读的文件、证据命令、自评审、`report.md` 格式）。
+验收：`report.md` + 证据文件逐条核；代码评审 `codist.review run --type code` 要求 `P0/P1=0` 才 accepted。
+六任务完工 → `closure check --milestone M9` → 出 M9b（`DRW-0026`：briefs/preview/authority/converge/lease+handover/adhoc）。
 
 ## 五、出门前必跑的验收（每轮提交前，全绿才提交）
 
