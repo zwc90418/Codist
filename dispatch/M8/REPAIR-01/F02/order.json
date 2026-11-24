@@ -11,12 +11,12 @@
     "src/codist/drawing_codes.py",
     "tests/test_drawing_amend.py",
     "tests/test_audit_impact_grant_gate.py",
-    "tests/gate_remedies.py",
-    "arch/ratchet.json"
+    "tests/gate_remedies.py"
   ],
   "no_write": [
     "prd/**",
     "arch/ARCH-0001*.md",
+    "arch/ratchet.json",
     "drawings/**",
     "ledger/**",
     "reviews/**",

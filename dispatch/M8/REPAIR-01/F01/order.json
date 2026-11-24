@@ -8,16 +8,17 @@
   "spec": "dispatch/M8/REPAIR-01/SPEC.md",
   "write": [
     "src/codist/drawing_relations.py",
+    "src/codist/drawing_audit.py",
     "tests/test_drawing_relations.py",
     "tests/change_support.py",
     "tests/test_artifact_closure.py"
   ],
   "no_write": [
     "prd/**",
-    "arch/ARCH-0001*.md",
+    "arch/**",
     "drawings/**",
     "ledger/**",
     "reviews/**",
-    "dispatch/DRW-*/dry-run*.md"
+    "dispatch/**"
   ]
 }

@@ -482,7 +482,9 @@ class ReviewLenses(_TempFixture):
         quoted_prior = self._second_round(quoted_root, quoted_first)
         quoted_path = "新.py"
         (quoted_root / quoted_path).write_bytes(b"value = 1\n")
-        (quoted_root / "task.diff").write_bytes(b'--- /dev/null\n+++ "b/\\346\\226\\260.py"\n@@ -0,0 +1 @@\n+value = 1\n')
+        octal = "".join(chr(92) + str(code) for code in (346, 226, 260))  # git 引号路径的 \ooo 文本
+        (quoted_root / "task.diff").write_bytes(
+            f'--- /dev/null\n+++ "b/{octal}.py"\n@@ -0,0 +1 @@\n+value = 1\n'.encode("utf-8"))
         self._bundle(quoted_root, changed=(quoted_path,), declared=(quoted_path,))
         quoted_base["findings"] = [self._finding(path=quoted_path, severity="P1")]
         self._assert_report(quoted_root, self._run(quoted_root, quoted_base, *quoted_prior), quoted_base, retain=True)

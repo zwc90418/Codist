@@ -37,7 +37,7 @@ M8b 剩下的 T03–T05 每一次派工都要经过 `drawing check` / `impact` /
 | F02 | amend 锁死 | `src/codist/drawing.py`、`tests/test_drawing_amend*.py`、`arch/ratchet.json`（只许改 `src/codist/drawing.py` 的 approval 行） | list 分支不再假红；带 grant 的 amend 不再报 `E_IMPACT_GRANT_SHAPE`；丢受理必须显式报告 |
 | F03 | 重钉死锁 | `src/codist/impact_points.py`、`src/codist/alignment.py`、`tests/test_impact_points*.py`、`tests/test_alignment_flow.py` | 已钉头的图 `amend --reason repair` 不再被 hold；未钉头的图**照旧**被 hold（成对用例） |
 | F04 | 消费边层方向 | `src/codist/drawing_arch.py`、`tests/test_drawing_arch*.py` | domain→service 的 consumes 报错、合法方向不报错（成对） |
-| F05 | 派工前置 | `src/codist/worker.py`、`tests/test_worker_contract.py`、`dispatch/M8/tools/run_worker.py` | 四项拦截各自有红→绿用例；`run_worker.py` 在拦截生效时**不启动**子进程 |
+| F05 | 派工前置 | `src/codist/next.py`、`src/codist/codes.py`、`tests/test_next_preflight.py`（新建）、`dispatch/M8/tools/run_worker.py` | 四项拦截各自有红→绿用例；`run_worker.py` 在拦截生效时**不启动**子进程 |
 
 ## 共同硬规矩（每份 prompt 都重申）
 
@@ -62,7 +62,7 @@ F01（先把假绿堵死）→ F03（解 hold 死锁）→ F02（解时钟与受
 | F02 | `drawing.py` | 1533 | +60 | 可 |
 | F03 | `impact_points.py` | 400（硬限） | 0 | **否**——需把豁免判定放 `alignment.py`，`point_hold` 只留 2 行调用 |
 | F04 | `drawing_arch.py` | 400（硬限） | +129 | 可（但会红 rev1，见下） |
-| F05 | `worker.py` | 400（硬限） | 0 | **否**——preflight 放 `next.py`（余量 144） |
+| F05 | `worker.py` | 400（硬限） | 0 | **否**——preflight 放 `next.py`（余量 144），`worker.py` 一个字都不改 |
 
 第 2 条"rev30 与在建图纸互锁"也已解除，且**不需要重钉**：`drawing_arch_pin._registered_before_latest_arch`
 对注册早于 rev30 的图豁免，`DRW-0024` rev1 不受影响（详见 rev30 变更说明）。
@@ -70,9 +70,21 @@ F01（先把假绿堵死）→ F03（解 hold 死锁）→ F02（解时钟与受
 第 3 条仍成立：F04 一上就会把 `DRW-0024` rev1 的假消费边判红，所以它必须排在
 **DRW-0024 rev3（repair）之后**；F01/F02/F03/F05 可在 M8b 关图后与 rev3 并行/串行执行。
 
-**执行时点（最终）**：T03/T04/T05 交付并关图 → DRW-0024 rev2（align）→ rev3（repair）→
-F05 → F02 → F03 → F01 → F04 → ARCH rev31（整份基线按实测重冻 + 剩余 3 模块转正）→ M8 收口。
-F04 放在 rev2 之后是故意的：先修图的账，再上更严的检查器，避免"检查器先红、图还没改"的中间态。
+**执行时点（2026-11-24T09:10 修订，最终）**：T05 交付并受理 →
+**F05 → F02 → F03 → F01 → F04** → **ARCH rev31**（整份基线按实测重冻 + 剩余 3 模块转正、删掉全部
+`approval`/`due`）→ **DRW-0024 rev2（一次升版做完三件事：重钉到 rev31、声明回登、消费边与契约补登）**
+→ 12 道门禁 → `drawing.closed` → M8 收口。
+
+改这一版顺序的三个实测依据（不是口味）：
+
+1. **不再拆 rev2/rev3**：`alignment.pending` 实测**不含** `DRW-0024`（`PRD37×ARCH30` 的 impact@2 是 `level=none`），
+   所以 `--reason align` 反而被 `E_ALIGNMENT_REQUIRED` 拒（"须引入实质 align 变更"），而
+   `accepted_freeze` 的冻结字段只有 `traces` / `expected` / `done_when.evidence`，
+   **`declarations` 不冻结**——重钉 + 声明回登可以一次 `--reason repair` 做完。
+2. **rev31 排在图纸升版之前**：rev31 会再改 ARCH 头，先重钉到 rev30 就得再钉一次。
+3. **rev31 必须排在所有代码增长之后**：整份基线按实测重冻意味着"当下行数 = 新上限"，
+   早冻等于把五件修补的加行空间冻死。
+
 
 ## 回执格式
 

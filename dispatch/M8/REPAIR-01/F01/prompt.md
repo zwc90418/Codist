@@ -1,7 +1,19 @@
 # F01：干跑门禁假绿（REPAIR-01，最高优先）
 
-<!-- preflight: task=REPAIR-01/F01 order=dispatch/M8/REPAIR-01/F01/order.json stage=build write=src/codist/drawing_relations.py,tests/test_drawing_relations.py,tests/change_support.py,tests/test_artifact_closure.py -->
+<!-- preflight: task=REPAIR-01/F01 order=dispatch/M8/REPAIR-01/F01/order.json stage=build write=src/codist/drawing_relations.py,src/codist/drawing_audit.py,tests/test_drawing_relations.py,tests/change_support.py,tests/test_artifact_closure.py -->
 你是施工 worker。按 `dispatch/M8/REPAIR-01/SPEC.md` 的 **F01** 施工。**先读 SPEC。**
+
+## 行数硬约束（先看这条，它决定你怎么改）
+
+`src/codist/drawing_relations.py` 现在 **397 行**，而它**不在棘轮基线里**（rev30 故意没登记）——
+**400 是硬限，第 401 行直接 `E_ARCH_RATCHET_NEW`**，而**改 `arch/ratchet.json` 是禁止的**
+（没有同时升 ARCH 就是 `E_ARCH_RATCHET /ratchet/baseline`）。所以本单要求 **净行数 ≤ 0**：
+
+- 把"缺口解析 + 处置解析"（`_gaps`、`_dispositions`，以及只服务它们的正则/常量）**整体搬进
+  `src/codist/drawing_audit.py`**（现在 280/400，有余量），`drawing_relations.py` 只留调用；
+- 搬完再按 R1–R3 加新判据，**最终 `drawing_relations.py` ≤ 397 行**（回执要贴实测行数）；
+- `drawing_audit.py` 是既有模块（不许新建 `src/codist/*.py`：新模块没进 ARCH 会让 `arch check` 报
+  `E_ARCH_MODULE_UNMAPPED`，而 ARCH 升版排在五件修补**之后**）。
 
 ## 缺陷（已由督导复现，你不需要再找一遍根因）
 
@@ -32,12 +44,14 @@
 
 ## 授权写集（越界先 propose）
 
-- `src/codist/drawing_relations.py`
+- `src/codist/drawing_relations.py`（**净 ≤ 0**：搬走解析、只留调用与新判据）
+- `src/codist/drawing_audit.py`（接收搬过来的缺口/处置解析，+行数不限但 ≤ 400）
 - `tests/test_drawing_relations.py`
 - `tests/change_support.py`（只许改 `write_dry_run`，让它写入 `drawing_hash:` 行）
 - `tests/test_artifact_closure.py`（只许给它自己手写的那份 dry-run 文本加 `drawing_hash:` 行）
 
-**不许**碰 `dispatch/**`（干跑记录是督导的文件）、`drawings/**`、`ledger/**`、`prd/**`、`arch/**`。
+**不许**碰 `dispatch/**`（干跑记录是督导的文件）、`drawings/**`、`ledger/**`、`prd/**`、`arch/**`；
+**不许**新建 `src/codist/*.py`。
 
 ## 必须的用例（类 `DryRunGate`，追加到 `tests/test_drawing_relations.py`）
 

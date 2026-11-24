@@ -1,6 +1,6 @@
 # F02：`drawing amend` 的时钟、list 分支与受理丢失（升版死锁的另一半）
 
-<!-- preflight: task=REPAIR-01/F02 order=dispatch/M8/REPAIR-01/F02/order.json stage=build write=src/codist/drawing.py,src/codist/drawing_codes.py,tests/test_drawing_amend.py,tests/test_audit_impact_grant_gate.py,tests/gate_remedies.py,arch/ratchet.json -->
+<!-- preflight: task=REPAIR-01/F02 order=dispatch/M8/REPAIR-01/F02/order.json stage=build write=src/codist/drawing.py,src/codist/drawing_codes.py,tests/test_drawing_amend.py,tests/test_audit_impact_grant_gate.py,tests/gate_remedies.py -->
 你是施工 worker。按 `dispatch/M8/REPAIR-01/SPEC.md` 的 **F02** 施工。**先读 SPEC。**
 
 ## 三处缺陷（已由督导复现）
@@ -41,8 +41,9 @@
 
 ## 授权写集（越界先 propose）
 
-- `src/codist/drawing.py`（棘轮已授权到 **1560** 行，见 `arch/ratchet.json` 的 approval）
-- `src/codist/drawing_codes.py`（只许加 `E_AMEND_DROPS_ACCEPTED` 一条码）
+- `src/codist/drawing.py`（**额度 1473 → 上限 1533**，即 +60 行；`arch/ratchet.json` 的 approval 已由
+  ARCH rev30 签好，**不许改 `arch/ratchet.json`**——改它而不同时升 ARCH 会直接判 `E_ARCH_RATCHET /ratchet/baseline`）
+- `src/codist/drawing_codes.py`（741/808，只许加 `E_AMEND_DROPS_ACCEPTED` 一条码）
 - `tests/test_drawing_amend.py`
 - `tests/test_audit_impact_grant_gate.py`（只许加 amend 走 grant 的用例）
 - `tests/gate_remedies.py`（仅当新码要求 remedy 条目时）

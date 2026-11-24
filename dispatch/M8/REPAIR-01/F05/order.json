@@ -7,9 +7,9 @@
   "at": "2026-11-24T00:25:00+08:00",
   "spec": "dispatch/M8/REPAIR-01/SPEC.md",
   "write": [
-    "src/codist/worker.py",
+    "src/codist/next.py",
     "src/codist/codes.py",
-    "tests/test_worker_contract.py",
+    "tests/test_next_preflight.py",
     "dispatch/M8/tools/run_worker.py"
   ],
   "no_write": [
@@ -18,6 +18,9 @@
     "drawings/**",
     "ledger/**",
     "reviews/**",
-    "dispatch/DRW-*/dry-run*.md"
+    "dispatch/DRW-*/dry-run*.md",
+    "src/codist/worker.py",
+    "src/codist/worker_runtime.py",
+    "arch/ratchet.json"
   ]
 }

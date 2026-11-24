@@ -3,6 +3,17 @@
 <!-- preflight: task=REPAIR-01/F03 order=dispatch/M8/REPAIR-01/F03/order.json stage=build write=src/codist/alignment.py,src/codist/impact_points.py,tests/test_alignment_flow.py,tests/test_arch_impact_gate.py -->
 你是施工 worker。按 `dispatch/M8/REPAIR-01/SPEC.md` 的 **F03** 施工。**先读 SPEC。**
 
+## 行数硬约束（先看这条）
+
+`src/codist/impact_points.py` 现在 **恰好 400 行**，且**不在棘轮基线里**（未登记）——
+**第 401 行直接 `E_ARCH_RATCHET_NEW`**，而改 `arch/ratchet.json` 是禁止的（没有同时升 ARCH 就是
+`E_ARCH_RATCHET /ratchet/baseline`）。所以：
+
+- 判定函数**放 `alignment.py`**（333/400，有余量）；`impact_points.py` 里把原来那段内联比较
+  **换成一次调用**，最终 **≤ 400 行**（回执贴实测）；
+- 若换完仍长，就把 `point_hold` 里只服务 hold 判定的局部常量/注释搬进 `alignment.py`，**不许新建
+  `src/codist/*.py`**（新模块未进 ARCH → `arch check` 报 `E_ARCH_MODULE_UNMAPPED`，ARCH 升版在五件修补之后）。
+
 ## 缺陷（已由督导复现）
 
 一条**新建**的施工图在注册时就钉了当前 `(PRD rev37, ARCH rev29)`；注册后 `impact_prd` 的 floor 把它写进
@@ -37,12 +48,13 @@ block["architecture"]["arch"] -> arch_id / revision
 
 ## 授权写集（越界先 propose）
 
-- `src/codist/alignment.py`
-- `src/codist/impact_points.py`
+- `src/codist/alignment.py`（判定函数 `pinned_at_head` 放这里，+行数有 67 行余量）
+- `src/codist/impact_points.py`（**净 ≤ 0**：内联比较换成调用）
 - `tests/test_alignment_flow.py`
 - `tests/test_arch_impact_gate.py`
 
-**不许**碰 `src/codist/impact_prd.py`（那是覆盖下限，不是 hold 的来源）、`arch/**`、`drawings/**`、`dispatch/**`、`ledger/**`。
+**不许**碰 `src/codist/impact_prd.py`（那是覆盖下限，不是 hold 的来源）、`arch/**`、`drawings/**`、
+`dispatch/**`、`ledger/**`；**不许**新建 `src/codist/*.py`。
 
 ## 必须的用例（成对，红→绿）
 
