@@ -621,3 +621,46 @@ rev3 已注册。**死锁**。ARCH31 的 r1 评审恰好算出：rev2 注册早�
 3. 评审通道仍是 codex `gpt-6.2-astra`（`scripts/review.py`），不随本次切换改变。
 
 正在跑的那一轮（E4 收口单）是切换前用 codex 派的，让它跑完；从它之后的任务开始走 agy。
+
+## 29. E4 收口结果与 M8 真实状态（2026-11-24T15:05+08:00）
+
+**E4（全量红项收口）**：30 failures → **10 failures / 0 errors / 3 skips**，3632 项，无新增失败 ID；
+12 道门禁全 0，`arch check` 0，五轮自评审 `pass`。改动 16 个文件（全是测试与契约文档，`src/**` 一字未改）：
+
+- **派生漂移**（随提交更新，带注释）：码表 32→35（三个预检码）、评审债枚举 26→28、PRD 契约基线 57→53/117→109、
+  slice-digest golden 重生成（评审 52→56，新增 ARCH rev29/30/31 与 PRD rev37）；
+- **历史快照**：`test_next_stage` 的"M7B 收口后"改成用**回放夹具** `tests/fixtures/next-m7b-closed/`
+  （账本 seq≤310 的事件 + 当时的计划），不再拿"现在的仓"冒充历史；
+- **契约文档**：`docs/PRD.draft.md` 补 3 条预检码、`docs/DRAWING-CODES.md` 补 4 条。
+
+**剩下 10 项不是测试写错，是四组真债**（E4 的 worker 判 D 类，我复核同意，没有一条能靠改断言消掉）：
+
+| 组 | 数量 | 实情 | 为什么今晚不硬做 |
+|---|---|---|---|
+| 能力认领 | 6 | 实时能力 459 对冻结基线 428，31 项差里有 **24 项未认领**（M8 新加的码与入口带来的） | 每条都要绑真实 REQ/AC 或已注册图纸任务，再走批准流程重冻基线；这是**治理动作**，不是改代码 |
+| 门禁分类 | 1 | `test_gate_liveness.test_c5` 有 **33 个码未分类**（17 评审 + 8 架构评审 + 3 预检 + 1 告警 + 4 worker/配置/账本） | 每个码要按"实际触发对象与恢复权限"分类，分类错了就是把门禁判据写错 |
+| ARCH 注册表 | 1 | `test_arch_registry_complete` 期望 26 项，实算 29 项——缺 rev29/30/31 的登记 | 要补注册表的投影，属于 ARCH 侧账本的结构性补齐 |
+| PRD 签署 | 2 | `test_artifact_review` 要求"当版由 operator 确认"，而 rev37 是**代签**（我的 capability 是 operator 授权，但记录里的签署者不是 operator 本人） | 这是**治理口径**问题：代签算不算 operator 确认，必须由操作员定，我不替它改断言 |
+
+**所以 M8 今晚不能收口，卡在两处，都写清楚了**：
+
+1. `codist.closure check --milestone M8` 只剩**一个**缺口：`teaching:M8 /rerun`——M8 的**冷启动重跑**没有真实 run
+   记录。教学材料 `docs/teaching/M8.json` 已落（3 条增量 + `M8-NO-COLDSTART` 豁免债），但 `rerun`
+   字段要的是一份真跑出来的 `codist/run@…` 记录（commit / 两棵源码树哈希 / 账本前缀 / 门禁调用数 /
+   首轮码分布 / 结局 / 图纸 / 评审 / 证据）。**我不伪造它**——那正是这套工具要防的事。
+2. 全量套件还有上面 10 条红（四组真债），E6 的"0 红"没到。
+
+**下一轮（M9 或本会话续）的开工顺序**（按依赖排）：
+
+1. **冷启动重跑**（补 `teaching:M8 /rerun`）：在隔离沙箱里按 RUN10/RUN10B 的配方真跑一遍
+   需求→图纸→派工→评审→注册，产出 `dispatch/RUN11/run.json`，与 RUN10B **对比**（wall_hits / 首轮码分布）；
+   这一次同时就是 agy 第一优先通道的端到端验证。
+2. **能力认领 24 条**：逐条绑 REQ/AC/图纸任务 → 走批准流程重冻 `capability baseline`。
+3. **门禁分类 33 码**：按触发对象与恢复权限分类进 `STATE_GATES` / `CORRUPT_ENV` / `EDIT_CANDIDATE`。
+4. **ARCH 注册表投影**补齐 rev29–31。
+5. **PRD 代签口径**：由操作员定"代签 = operator 确认"是否成立；成立就改判据，不成立就补一次真签署。
+6. 正式图纸评审（DRW-0023 rev10/rev11、DRW-0024 rev1/rev2 的 placeholder）到期 2026-12-31。
+
+**顺带一条给下轮的提醒**：`impact@2` 的 `cone.inputs` 钉的是**当时的 live 图纸正文**，
+`impact_cone_inputs._load_one` 读图纸 pin 时先读 `drawings/<id>.md`。所以**先注册图纸、再录 impact 记录**，
+否则一条图纸升版就会把记录打红，而 `amend` 又被记录挡着——这次 rev3 就是死在这里。
