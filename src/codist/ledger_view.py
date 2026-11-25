@@ -1,4 +1,4 @@
-"""Read-only, canonical L1/L2 projections for the CLI and dispatch."""
+"""Read-only, canonical L1/L2/L3 projections for the CLI and dispatch."""
 
 from __future__ import annotations
 
@@ -8,29 +8,16 @@ from pathlib import Path
 from typing import Any
 
 from . import agents_config, arch_impact, deferred_resume, dispatch, drawing_checks, drawing_inputs, flow_model, impact_points
-from . import ledger_core, ledger_store, plan_model, review_debt
+from . import ledger_core, ledger_query, plan_model, review_debt
 from .canonical import canonical_bytes
+from .ledger_query import ViewInputError, moment as _moment
 
 
-TIERS = (1, 2)
+TIERS = (1, 2, 3)
 _TASK_TARGETS = {row.authority: row.target for row in flow_model.TRANSITIONS
                  if row.authority.startswith("task.") and row.authority != "task.unblocked"}
 _TASK_EVENTS = _TASK_TARGETS.keys() | {"task.unblocked", "task.resumed"}
 _REVIEW_REQUESTED = "review.requested"
-
-
-class ViewInputError(ValueError):
-    def __init__(self, code: str, detail: str) -> None:
-        self.code = code
-        super().__init__(detail)
-
-
-def _moment(value: Any) -> datetime | None:
-    try:
-        parsed = datetime.fromisoformat(value)
-    except (TypeError, ValueError):
-        return None
-    return parsed if parsed.utcoffset() is not None else None
 
 
 def _unexpired(item: Mapping[str, Any], now: datetime) -> bool:
@@ -327,14 +314,11 @@ def build_tier(
 ) -> bytes | None:
     """Build canonical UTF-8 bytes (None omits L2), deriving REQ-165 hints from verified facts."""
     if type(tier) is not int or tier not in TIERS:
-        raise ViewInputError("E_FIELD_OUT_OF_RANGE", "tier must be 1 or 2")
-    if not isinstance(now, datetime) or now.utcoffset() is None:
-        raise ValueError("now must be a timezone-aware datetime")
+        raise ViewInputError("E_FIELD_OUT_OF_RANGE", f"tier must be one of {TIERS}")
     base = Path(root)
-    stored = () if ledger_store.empty_skeleton(base) else ledger_store.Ledger(base).verified_events()
-    verified = [event for event in stored
-                if event["actor"]["role"] in ledger_core.allowed_roles(event["type"])]
-    events = [event for event in verified if (at := _moment(event["at"])) is not None and at <= now]
+    verified, events = ledger_query.load_verified_events(base, now=now)
+    if tier == 3:
+        return ledger_query.build_tier3(events)
     drawing, registration, task_fact_drawings, valid_activations = _drawing(events)
     contract = _registered_contract(base, registration) if drawing else {}
     scopes = deferred_resume.task_scopes(verified, {event["seq"] for event in events})

@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-25T19:00:11+00:00",
+  "channel": "agy",
+  "effort": "high",
+  "elapsed_s": 724,
+  "exit": 0,
+  "log": "dispatch/M9/DRAW-M9B/worker-DRW-0027.md.log",
+  "mode": "accept-edits",
+  "model": "gemini-4-neon-high",
+  "note": "ok out_bytes=2893",
+  "out_bytes": 2893,
+  "prompt_file": "dispatch/M9/DRAW-M9B/prompt-DRW-0027.md",
+  "prompt_sha256": "5894b29dc1a1f0dbaf79ecf2713a3c4d4fd447b1af1e4c2ce2405da479a91c6a",
+  "report": "dispatch/M9/DRAW-M9B/worker-DRW-0027.md",
+  "schema": "codist/worker-run@1"
+}

@@ -1,4 +1,4 @@
-"""AC-82 / REQ-63：公共能力覆盖棘轮（DRW-0013 T01）。
+﻿"""AC-82 / REQ-63：公共能力覆盖棘轮（DRW-0013 T01）。
 
 断言全部离线、确定性：
 
@@ -48,7 +48,7 @@ FIXTURES = ROOT / "tests" / "fixtures" / "capability-trace"
 #: M9a T04 新增 2 条（REQ-173）：queue 与 --repair（470 → 472）。
 #: M9 T05：新增 2 条 supervisor Pull 栈能力（472 → 474）。
 #: M9 T06：新增 intervene 子命令与 6 个开关（REQ-176），logs 的 3 个开关恢复显式声明（474 → 481）。
-FROZEN_BASELINE_DIGEST = "4c166d28d64e0a6c7247b2c2abf7891405fb5fe220d3b028fe9505a0b8f6664e"
+FROZEN_BASELINE_DIGEST = "f118d74c485845418407691feba63515ed7b903a9cb707f7e80bc4a407493640"
 
 
 def _json(path: Path) -> dict:

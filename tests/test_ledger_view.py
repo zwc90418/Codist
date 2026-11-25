@@ -244,7 +244,7 @@ class LedgerView(unittest.TestCase):
         with patch.object(Path, "open", watched):
             self.assertIsNotNone(self.view(1))
             self.assertIsNone(self.view(2))
-            for tier in (3, 4):
+            for tier in (4, 5):
                 with self.assertRaises(ledger_view.ViewInputError) as rejected:
                     self.view(tier)
                 self.assertEqual(rejected.exception.code, "E_FIELD_OUT_OF_RANGE")
@@ -266,7 +266,7 @@ class LedgerView(unittest.TestCase):
         self.assertEqual(json.loads(self.view(2))["notes"][0]["note_id"], "needs attention")
         self.close_note(open_note)
         self.assertIsNone(self.view(2))
-        denied = self.cli("--tier", "3")
+        denied = self.cli("--tier", "5")
         self.assertEqual((denied.returncode, denied.stdout), (3, b""))
         self.assertTrue(denied.stderr.startswith(b"E_FIELD_OUT_OF_RANGE:"), denied.stderr)
         print(f"AC-190/c3 provider L1={len(ordinary)} bytes; self-review 2/4; L2 None -> present -> None")
@@ -276,7 +276,7 @@ class LedgerView(unittest.TestCase):
         run = self.cli
         help_result = run("--tier", "1", "--help")
         self.assertEqual(help_result.returncode, 0, help_result.stderr)
-        self.assertIn(b"{1,2}", help_result.stdout)
+        self.assertIn(b"{1,2,3}", help_result.stdout)
         self.assertEqual(run().returncode, 3)
         self.dispatch("cli-run", outcome="returned")
         self.review("cli-first")

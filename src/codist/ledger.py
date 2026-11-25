@@ -6,7 +6,7 @@ import argparse
 import sys
 from typing import Sequence
 
-from . import agents_config, clock, ledger_core, ledger_store, ledger_view
+from . import agents_config, clock, ledger_core, ledger_query, ledger_store, ledger_view
 
 
 class _ArgumentParser(argparse.ArgumentParser):
@@ -38,7 +38,8 @@ def _report(args: argparse.Namespace) -> int:
 
 def _view(args: argparse.Namespace) -> int:
     if args.tier not in tuple(map(str, ledger_view.TIERS)):
-        print("E_FIELD_OUT_OF_RANGE: --tier must be 1 or 2", file=sys.stderr)
+        allowed = ",".join(map(str, ledger_view.TIERS))
+        print(f"E_FIELD_OUT_OF_RANGE: --tier must be one of {{{allowed}}}", file=sys.stderr)
         return 3
     tier = int(args.tier)
     try:
@@ -54,6 +55,25 @@ def _view(args: argparse.Namespace) -> int:
         return 2
     if view is not None:
         sys.stdout.buffer.write(view)
+    return 0
+
+
+def _query(args: argparse.Namespace) -> int:
+    try:
+        payload = ledger_query.LedgerQuery(args.root).query_bytes(
+            now=clock.utc_now(),
+            task=args.task,
+            obj=args.object_ref,
+            event_type=args.event_type,
+            since_seq=args.since_seq,
+        )
+    except ledger_query.ViewInputError as exc:
+        print(f"{exc.code}: {exc}", file=sys.stderr)
+        return 3 if exc.code == "E_FIELD_OUT_OF_RANGE" else 2
+    except (OSError, ValueError) as exc:
+        print(f"E_LEDGER_VIEW: {exc}", file=sys.stderr)
+        return 2
+    sys.stdout.buffer.write(payload)
     return 0
 
 
@@ -73,9 +93,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     verify.add_argument("--root", default=".")
     recover = subcommands.add_parser("recover", help="从完整事件链恢复 HEAD 与缺失的空 current")
     recover.add_argument("--root", default=".")
-    view = subcommands.add_parser("view", help="只读投影：L1 当前态，L2 活跃提示")
-    view.add_argument("--tier", metavar="{1,2}", required=True)
+    view = subcommands.add_parser("view", help="只读投影：L1 当前态，L2 活跃提示，L3 历史摘要")
+    view.add_argument("--tier", metavar="{1,2,3}", required=True)
     view.add_argument("--root", default=".")
+    query = subcommands.add_parser("query", help="L3 历史只读查询：事件摘要与归档收据路径")
+    query.add_argument("--task")
+    query.add_argument("--object", dest="object_ref")
+    query.add_argument("--type", dest="event_type")
+    query.add_argument("--since-seq", dest="since_seq")
+    query.add_argument("--root", default=".")
     try:
         args = parser.parse_args(argv)
     except ValueError as exc:
@@ -88,6 +114,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             ledger_store.recover(args.root)
         elif args.command == "view":
             return _view(args)
+        elif args.command == "query":
+            return _query(args)
         elif args.command == "verify" and (args.schema or args.payload_limit):
             return _report(args)
         else:
@@ -103,6 +131,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
         return 2
     return 0
+
+
+class LedgerCli:
+    """Unified ledger CLI authority symbol (DRW-0026 ledger#LedgerCli)."""
+
+    run = staticmethod(main)
 
 
 if __name__ == "__main__":

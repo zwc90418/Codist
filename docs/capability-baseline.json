@@ -1038,6 +1038,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.ledger#opt:--object",
+      "claimed_by": "REQ-169",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.ledger#opt:--payload-limit",
       "claimed_by": "REQ-01",
       "due": "M4",
@@ -1059,9 +1066,37 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.ledger#opt:--since-seq",
+      "claimed_by": "REQ-169",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.ledger#opt:--task",
+      "claimed_by": "REQ-169",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.ledger#opt:--tier",
       "claimed_by": "REQ-164",
       "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.ledger#opt:--type",
+      "claimed_by": "REQ-169",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.ledger#query",
+      "claimed_by": "REQ-169",
+      "due": "M9",
       "kind": "cli",
       "owner": "supervisor"
     },
@@ -3370,7 +3405,7 @@
     }
   ],
   "ratchet": {
-    "total": 481
+    "total": 486
   },
   "schema": "codist/capability-baseline@1"
 }

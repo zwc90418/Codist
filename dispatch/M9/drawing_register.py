@@ -76,16 +76,16 @@ print("wrote", target_path)
 
 ph = Path("reviews") / f"{args.drawing_id}.rev{rev}.placeholder.json"
 if not ph.is_file():
-    ph.write_text(json.dumps({
-        "artifact": {"hash": digest, "id": args.drawing_id, "kind": "drawing", "rev": rev},
-        "at": at,
-        "created_by": "supervisor",
-        "prompt": (f"此处待开发：图纸 {args.drawing_id} rev{rev} 尚未评审。当前为占位，注册后由督导组织一次独立评审；"
-                   f"评审结论落 reviews/{args.drawing_id}.rev{rev}.review.json。"),
-        "reason": f"{args.reason}。占位文件 {ph.as_posix()}。",
-        "schema": "codist/placeholder@1",
-        "target_milestone": block.get("milestone", "M9"),
-    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    from codist import review_placeholder  # noqa: PLC0415
+
+    data = review_placeholder.make_placeholder(
+        "drawing", args.drawing_id, rev, digest,
+        reason=f"{args.reason}。占位文件 {ph.as_posix()}。",
+        target_milestone=block.get("milestone", "M9"),
+        created_by="supervisor",
+        at=at,
+    )
+    ph.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     print("wrote", ph)
 
 if args.prepare_only:

@@ -12,8 +12,9 @@
 | `supervisor_authority` | `domain` | 四禁区代决权校验（PRD 代签授权串 / ARCH 禁区 / 缩范围与免 P2 / 二次 argue） |
 | `supervisor_converge` | `domain` | 未收敛轮键 `dispatch_id` 阶梯、`amend` 动作闭集、`task.skipped(deferred,resume_after)` |
 
-督导会先出 **ARCH rev41** 把这三个模块登记为 `planned`，然后才派这本派工书。**你起草时若 `drawing check` 报模块不存在，立刻 stop 并在 `report.md` 首行写 `STATUS: blocked`（说明 rev41 未落地），不要自己改 ARCH。**
-你起草时这三个模块的 `status` 就是 `planned`，照 DRW-0025 当年声明 `planned` 模块的写法写。
+督导已出 **ARCH rev41** 把 `supervisor_judge` / `supervisor_authority` / `supervisor_converge` 三个模块登记为 `planned`
+（现行为 rev42，另有 `ledger_query`）。你起草时按 `arch/REGISTRY.json` 最新一条钉 `architecture.arch`（读法见 README §1）。
+**你起草时若 `drawing check` 报模块不存在，立刻 stop 并在 `report.md` 首行写 `STATUS: blocked`（说明具体缺哪个模块），不要自己改 ARCH。**
 
 ## 范围
 
