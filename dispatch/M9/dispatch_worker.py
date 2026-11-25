@@ -22,6 +22,9 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
+from codist import supervisor_queue  # noqa: E402
 AGY = ROOT / "dispatch/M8/tools/run_worker_agy.py"
 CODEX = ROOT / "dispatch/M8/tools/run_worker.py"
 
@@ -78,6 +81,7 @@ def main() -> int:
     use_agy = bool(attempts and attempts[-1]["ok"])
     channel, model = ("agy", args.agy_model) if use_agy else ("codex", args.codex_model)
     code = run(channel, model, args)
+    anchor = supervisor_queue.delegate_anchor()
     record = {
         "at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "channel": channel,
@@ -87,10 +91,12 @@ def main() -> int:
         "prompt_file": args.prompt_file,
         "out": args.out,
         "schema": "codist/worker-dispatch@1",
+        **anchor,
     }
     Path(args.out + ".channel.json").write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n",
                                                 encoding="utf-8", newline="\n")
-    print(f"[dispatch] channel={channel} model={model} exit={code} record={args.out}.channel.json")
+    print(f"[dispatch] channel={channel} model={model} exit={code} record={args.out}.channel.json"
+          f" delegated_to={anchor['delegated_to']} next_agent_action={anchor['next_agent_action']}")
     return 0 if code == 0 else 1
 
 
