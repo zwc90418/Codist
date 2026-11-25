@@ -43,6 +43,8 @@
    `run/baseline.md` 只读，不改不删。
 5. **验收不可删**：不许为了过门删步骤 / 删交付物 / 删 AC case / 把 red 改成 green；
    施工卡住就写 `blocked.md` 的 `STATUS: blocked` + 卡点，干跑缺口随只读回报交给督导。
+6. **不建宿主 Goal**：严禁启用宿主 Goal / `/goal` / Stop-Hook 自循环；worker 写完 `report.md` 立即收尾回 idle。
+7. **长程推进入队后结束 Turn**：长程目标只由 `codist.supervisor` 持有；入队（`supervisor queue add`）或派工完成后立即结束 Turn 等待唤醒，不 `sleep` 硬扛。
 
 ## 要读的文件
 
@@ -67,10 +69,16 @@ py -m unittest discover -s tests -t .   > run/02-unittest-all.out 2>&1
 干跑记 `review=not_applicable`，由督导或工具只写 `dispatch/<图>/dry-run.md`，
 不写评审题目和评审报告。以下步骤仅用于施工轮。
 
-题目写 `dispatch/<图纸>/<任务>/review-task-r1.md`，只读、不跑测试套件：
+题目写 `dispatch/<图纸>/<任务>/review-task-r1.md`，只读、不跑测试套件（**不写裸 `codex`**，见 D-CH13；优先用固定入口 `scripts/review.py` 或 `cmd /c codex exec`）：
 
-```bat
-Get-Content dispatch/<图纸>/<任务>/review-task-r1.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort="high" -s read-only -C <repo> -o dispatch/<图纸>/<任务>/codex-r1.md -
+```powershell
+py -X utf8 scripts/review.py --prompt-file dispatch/<图纸>/<任务>/review-task-r1.md --out dispatch/<图纸>/<任务>/codex-r1.md --model gpt-6.2-astra --timeout 1800
+```
+
+若直接调用 CLI，必须走 `cmd /c codex exec`（不要写裸 `codex`）：
+
+```powershell
+Get-Content dispatch/<图纸>/<任务>/review-task-r1.md -Raw -Encoding UTF8 | cmd /c codex exec --skip-git-repo-check -m gpt-6.2-astra -c model_reasoning_effort="high" -s read-only -C <repo> -o dispatch/<图纸>/<任务>/codex-r1.md -
 ```
 
 `--skip-git-repo-check` 不能省（仓库不在 codex trusted 列表时会直接失败）。
@@ -153,7 +161,7 @@ worker 与 review 都走 codex CLI，不再是 DSH 会话。差异与硬约束�
 
 | 项 | worker | review |
 |---|---|---|
-| 命令 | `Get-Content -Raw <prompt.md> \| codex exec --skip-git-repo-check -m gpt-6.2-sol -c model_reasoning_effort="high" -s workspace-write -C <repo> -o <out>.md -` | 同上，但 `-m gpt-6.2-astra`、`-s read-only` |
+| 命令 | `Get-Content -Raw <prompt.md> \| cmd /c codex exec --skip-git-repo-check -m gpt-6.2-sol -c model_reasoning_effort="high" -s workspace-write -C <repo> -o <out>.md -` | `py -X utf8 scripts/review.py --prompt-file <review-task.md> --out <out>.md --model gpt-6.2-astra --timeout 1800`（或 `cmd /c codex exec` + `-m gpt-6.2-astra` + `-s read-only`，不写裸 `codex`） |
 | 写权 | 仓库内按合同白名单 | 只能写 `dispatch/<任务>/**` |
 | 自评审 | **不能**：codex worker 里起不了嵌套 codex（`failed to initialize in-process app-server client: 拒绝访问`），评审必须由督导另起一条 astra 命令 | — |
 | 解释器 | worker 侧用 `python`（它环境里 `py` 启动器不可用） | 只读，不需要 |

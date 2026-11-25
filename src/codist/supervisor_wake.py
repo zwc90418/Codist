@@ -10,14 +10,12 @@ from uuid import uuid4
 from . import channel_adapter, code_bundle, dispatch, dsh_bridge, ledger_view, next_model, plan_model, process_tree, submit, supervisor_budget, supervisor_loop, supervisor_queue, supervisor_reconcile, worker_budget, worker_receipt, worker_status
 from .canonical import canonical_bytes, content_hash, sha256_hex
 from .worker_receipt import _out_actual_exit, _parse_red_records, _verify_red_evidence
-WAKE_PATH, STALL_PATH = supervisor_queue.WAKE_PATH, supervisor_loop.SUPERVISOR_DIR / "stall.json"
-STALL_SCHEMA, ACTOR = "codist/supervisor-stall@1", {"role": "supervisor", "id": "codist.supervisor"}
+WAKE_PATH, STALL_PATH, STALL_SCHEMA, ACTOR = supervisor_queue.WAKE_PATH, supervisor_loop.SUPERVISOR_DIR / "stall.json", "codist/supervisor-stall@1", {"role": "supervisor", "id": "codist.supervisor"}
 WAKE_INVALID, STALE, RED_MISSING = "E_SUPERVISOR_WAKE_INVALID", "E_PROGRESS_STALE", "red_evidence_missing"
-MAX_STALLS, REMOTE_UNCONFIRMED = 2, "remote_unconfirmed"
+MAX_STALLS, REMOTE_UNCONFIRMED, _BIND_ROOT = 2, "remote_unconfirmed", object()
 def _invalid(message): return supervisor_loop.SupervisorLoopError(WAKE_INVALID, "/run/inbox", message)
 def _read(root, relative, limit=65536):
-    parts = supervisor_reconcile.validate_rel_posix_dir(relative, "/evidence")
-    result = supervisor_loop._read_safe_bytes(root, tuple(parts.split("/")), f"/{relative}", limit=limit)
+    parts = supervisor_reconcile.validate_rel_posix_dir(relative, "/evidence"); result = supervisor_loop._read_safe_bytes(root, tuple(parts.split("/")), f"/{relative}", limit=limit)
     if result is None or len(result[0]) > limit: raise _invalid(f"evidence unavailable: {relative}")
     return result[0]
 def _proposal_target(row, drawing_id, task_id, target):
@@ -73,12 +71,14 @@ def wait(root, *, timeout_s=None, sleep=time.sleep, monotonic=time.monotonic):
             return packet
         if deadline is not None and monotonic() >= deadline: return None
         sleep(0.05 if deadline is None else max(0, min(0.05, deadline - monotonic())))
-def dsh_transport():
+def dsh_transport(root=None):
     base, home, session = (os.environ.get(key) for key in ("DSH_WEB_URL", "DSH_HOME", "DSH_SESSION_ID"))
     if not (base and home and session): return None
-    def push(packet):
-        dsh_bridge.send_prompt(base, dsh_bridge.sign_cookie(base, dsh_bridge._read_secret(Path(home) / ".credentials.yaml")), session, "Codist paused. Read " + WAKE_PATH.as_posix() + "; trigger: " + packet["trigger"], timeout=2)
-    return push
+    def push(packet, target_root=root):
+        resolved = Path(target_root).resolve() if target_root is not None else Path.cwd().resolve(); raw = _read(resolved, WAKE_PATH.as_posix()); disk = json.loads(raw.decode("utf-8"), object_pairs_hook=supervisor_budget._unique_keys)
+        if canonical_bytes(disk) != canonical_bytes(dict(packet)): raise _invalid("wake packet changed before push")
+        dsh_bridge.send_prompt(base, dsh_bridge.sign_cookie(base, dsh_bridge._read_secret(Path(home) / ".credentials.yaml")), session, f"Codist paused. Read {WAKE_PATH.as_posix()} (root={resolved}); trigger: {disk['trigger']}; at: {disk.get('at', '')}; sha256:{sha256_hex(raw)}; 收不到/校验不过就别动。", timeout=2)
+    push._bind_root = _BIND_ROOT if root is None else None; return push
 @dataclass
 class ActiveRun:
     run: object; started: dict; control: process_tree.TreeControl; future: object; stalled: bool = False; reclaim_reason: str | None = None
@@ -103,7 +103,7 @@ class WakeService:
     def _push_wake(self, packet, at):
         if self.push is not None:
             def deliver():
-                try: self.push(packet)
+                try: self.push(packet, self.root) if getattr(self.push, "_bind_root", None) is _BIND_ROOT else self.push(packet)
                 except Exception: self.loop.ops_log.append("warn", "supervisor.wake.push_fallback", at=at, data={"trigger": packet["trigger"], "delivery": "pull"})
                 else: self.loop.ops_log.append("info", "supervisor.wake.pushed", at=at, data={"trigger": packet["trigger"]})
             self.delivery = self.pool.submit(deliver)

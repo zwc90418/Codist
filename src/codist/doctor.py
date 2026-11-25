@@ -46,17 +46,12 @@ WORKER_MODULES = ("channel_probe", "submit", "activation", "dry_run", "teaching"
 # --------------------------------------------------------------------------- #
 
 #: 规则文件的四种候选（按项目实际在用的那个检测；**没有默认值**）。
-RULE_CANDIDATES: tuple[str, ...] = (
-    "AGENTS.md",
-    "CLAUDE.md",
-    ".cursorrules",
-    ".github/copilot-instructions.md",
-)
+RULE_CANDIDATES: tuple[str, ...] = ("AGENTS.md", "CLAUDE.md", ".cursorrules", ".github/copilot-instructions.md")
 RULES_BEGIN = "<!-- codist-rules:begin -->"
 RULES_END = "<!-- codist-rules:end -->"
 RULES_VERSION_KEY = "codist-rules-version"
 RULES_DIGEST_KEY = "codist-rules-digest"
-RULES_VERSION = 1
+RULES_VERSION = 2
 #: 注入块的正文。改这里就必须同时升 ``RULES_VERSION``，旧块会因此报 STALE。
 RULES_BODY = """\
 # codist 施工规则（工具注入，勿手改本块）
@@ -65,6 +60,7 @@ RULES_BODY = """\
 - 一次只加载一片 skill（五片 skill + 一片路由见 `skills/`）；加载两片以上视为阶段判断错误。
 - 账本、注册表与进度报告只由工具写：不手改 `ledger/`、`REGISTRY.json`、`docs/PROGRESS.md`。
 - 每个阶段先过门禁再进下一阶段；卡住就停下来问人，不绕过门禁、不改校验器求绿。
+- 长程目标只由 codist.supervisor 持有：不启用宿主 Goal / `/goal` / 自循环；入队或派工后结束 Turn，不 sleep 硬扛。
 - 本块的版本与 digest 要与 `{python} -m codist.rules check` 一致；报 STALE 就停下重新注入。
 """
 RULES_STATES = ("OK", "STALE", "DRIFT", "MISSING")

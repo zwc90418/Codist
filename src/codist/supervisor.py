@@ -324,7 +324,7 @@ class SupervisorCli:
                 elif args.queue_action == "drop": state = queue.drop(args.drawing_id, runtime.facts, runtime.dependencies)
                 else: state = queue.read()
                 active = runtime.facts().active
-            print(json.dumps({**state.document(), "active": asdict(active) if active else None, "ok": True}, sort_keys=True)); return 0
+            print(json.dumps({**state.document(), **queue_model.delegate_anchor(), "active": asdict(active) if active else None, "ok": True}, sort_keys=True)); return 0
         except queue_model.QueueError as exc:
             if args.json: print(json.dumps({"ok": False, "code": exc.code, "message": exc.detail, "kind": exc.kind, "fix": exc.fix}, ensure_ascii=False, sort_keys=True), file=sys.stderr)
             else: print(exc, file=sys.stderr)
@@ -368,7 +368,7 @@ class SupervisorCli:
                 loop = supervisor_loop.SupervisorLoop(root, resolved.supervisor, expected_root_id=root_id, on_tick=on_tick, lifetime=lambda: wake)
                 def start(run, at, pool): return supervisor_wake.start_dispatch(root, runtime.store, run, at, pool, clock.utc_now, worker.execute_prepared)
                 wake = supervisor_wake.WakeService(root, loop, runtime.store, start=start, prepare=worker.prepare,
-                                                   collect_facts=next_route.collect_facts, gate_receipts=worker.gate_receipts, push=supervisor_wake.dsh_transport())
+                                                   collect_facts=next_route.collect_facts, gate_receipts=worker.gate_receipts, push=supervisor_wake.dsh_transport(root))
                 summary = loop.run(max_ticks=max_ticks)
         except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc:
             print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2

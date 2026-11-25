@@ -222,7 +222,8 @@ def _prepare(args, now, *, dispatch_id=None, run_id=None, guidance=""):
     evidence = _context(root, route, facts, json.loads(l1))
     sections = [("Route", canonical_bytes(route)), ("L1", l1),
                 ("L2", ledger_view.build_tier(root, 2, now=stamp)), ("Authority", canonical_bytes(evidence))]
-    prompt = ("Follow the tool-provided route. Do not alter the ledger, registries, or registered confirmations. "
+    prompt = ("禁止启用宿主 Goal / 自循环；本会话写完 report.md 就收尾。\n"
+              "Follow the tool-provided route. Do not alter the ledger, registries, or registered confirmations. "
               "Do not change the current task or declare acceptance. If blocked, propose(repair | fix-only | continue).\n"
               + "".join(f"{key}: {value.decode()}\n" for key, value in sections if value is not None))
     resolved = _config(root)

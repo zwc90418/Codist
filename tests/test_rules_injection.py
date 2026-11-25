@@ -228,7 +228,7 @@ class RuleCheck(_ProjectCase):
         status = doctor.check_rules(self.from_fixture("stale"))
         self.assertEqual(status.state, "STALE")
         self.assertEqual(status.code, "", "STALE 没有已登记码，不许伪造")
-        self.assertEqual(status.version, doctor.RULES_VERSION)
+        self.assertEqual(status.version, 1)
         self.assertNotEqual(status.digest, doctor.rules_digest())
         self.assertIn("过期", status.message)
 
@@ -286,7 +286,7 @@ class RuleCheck(_ProjectCase):
         for name, text in (
             ("version", f"{doctor.RULES_BEGIN}\n{doctor.RULES_VERSION_KEY}: x\n"
                         f"{doctor.RULES_DIGEST_KEY}: {'0' * 64}\n\nbody\n{doctor.RULES_END}\n"),
-            ("digest", f"{doctor.RULES_BEGIN}\n{doctor.RULES_VERSION_KEY}: 1\n"
+            ("digest", f"{doctor.RULES_BEGIN}\n{doctor.RULES_VERSION_KEY}: {doctor.RULES_VERSION}\n"
                        f"{doctor.RULES_DIGEST_KEY}: not-a-digest\n\nbody\n{doctor.RULES_END}\n"),
         ):
             with self.subTest(field=name):

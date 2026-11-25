@@ -35,6 +35,13 @@ QUEUE_TZ = ZoneInfo("Asia/Shanghai")
 Category = Literal["business_reject", "input_error", "conflict", "system_error"]
 
 
+def delegate_anchor() -> dict[str, str]:
+    return {
+        "delegated_to": "codist.supervisor",
+        "next_agent_action": "end_turn_and_wait_for_wake_without_host_goal",
+    }
+
+
 class QueueError(ValueError):
     def __init__(self, code: str, detail: str, kind: Category = "input_error") -> None:
         self.code, self.kind, self.detail = code, kind, detail
