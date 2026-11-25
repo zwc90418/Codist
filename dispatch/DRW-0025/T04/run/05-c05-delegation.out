@@ -1,0 +1,7 @@
+cmd=py -X utf8 -m unittest tests.test_supervisor_queue.Delegation.test_stage_delegation_advances_and_missing_blocks_confirm
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.362s
+
+OK
+exit=0

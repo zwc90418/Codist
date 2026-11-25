@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-25T10:08:00+00:00",
+  "effort": "high",
+  "elapsed_s": 936,
+  "exit": 0,
+  "log": "dispatch/DRW-0025/T04/codex-r1.md.log",
+  "model": "gpt-6.2-sol",
+  "note": "ok out_bytes=979",
+  "out_bytes": 979,
+  "preflight": {
+    "reason": "T04 首步是新建 tests/test_supervisor_queue.py 的 red 探针；本单同时按裁定 R1 新增 E_DEPENDS_CYCLE，测试模块尚不存在，预检不适用",
+    "skipped": true
+  },
+  "prompt_file": "dispatch/DRW-0025/T04/ruling-1.md",
+  "prompt_sha256": "e2411834aae10912d6c509c106882246e86db36ea5fd10a9a4289774535b560a",
+  "report": "dispatch/DRW-0025/T04/codex-r1.md",
+  "sandbox": "workspace-write",
+  "schema": "codist/worker-run@1"
+}

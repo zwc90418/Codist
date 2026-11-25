@@ -614,6 +614,7 @@ hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四
 |---|---|---|---|
 | `E_SUPERVISOR_ALREADY_RUNNING` | 9.9 机器督导 | 确认已有 supervisor run 持有 run/supervisor/supervisor.lock；不要删锁文件，等旧实例退出或先优雅停机再重试 | T01 |
 | `E_SUPERVISOR_QUEUE_INVALID` | 9.9 机器督导 | 按 codist/supervisor-queue@1 修正 run/supervisor/queue.json；损坏文件先备份再用 queue add/list 重建，不要手改账本 | T01 |
+| `E_DEPENDS_CYCLE` | 9.9 机器督导 | 先注册图纸，再按跨图 depends_on 的拓扑顺序入队；有环时先修正依赖并重新注册 | T04 |
 | `E_SUPERVISOR_QUEUE_CYCLE` | 9.9 机器督导 | 检查 queue.json 的 depends_on 与 pending 链，删掉回指边或调整入队顺序，保证 DAG 无环后重新 queue add | T01 |
 | `E_SUPERVISOR_WAKE_INVALID` | 9.9 机器督导 | 按 wake_packet.json 契约补齐 trigger/reason/actions 与证据路径；异常分支先落合法唤醒包再继续 | T01 |
 | `E_SUPERVISOR_BUDGET_ACTION` | 9.9 机器督导 | 人工 --action kill 立即回收进程树；--action extend 必须带正整数 --extra-seconds；只有无人响应时的自动回收才须同时满足失联宽限与 timeout_s | T01 |

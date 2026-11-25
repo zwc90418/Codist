@@ -1,0 +1,9 @@
+cmd=py -X utf8 -m unittest -v tests.test_supervisor_queue.Delegation.test_other_grant_for_same_arch_does_not_confirm_stage
+runtime=Python 3.12.9 direct (py launcher finds no installation; workspace TEMP/TMP)
+test_other_grant_for_same_arch_does_not_confirm_stage (tests.test_supervisor_queue.Delegation.test_other_grant_for_same_arch_does_not_confirm_stage) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.054s
+System.Management.Automation.RemoteException
+OK
+exit=0

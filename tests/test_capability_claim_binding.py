@@ -33,7 +33,7 @@ class SubcommandClaimBindingTest(unittest.TestCase):
 class MigratedBaselineRatchetTest(unittest.TestCase):
     """W3：8 项迁回基线文件后，棘轮对真实清单仍为 0，凭空注入仍逐条拒绝。"""
 
-    def test_real_inventory_of_393_has_no_unclaimed_capability(self) -> None:
+    def test_real_inventory_has_no_unclaimed_capability(self) -> None:
         items, error = checklist.load_baseline(ROOT)
         self.assertEqual(error, "")
         assert items is not None
@@ -57,8 +57,9 @@ class MigratedBaselineRatchetTest(unittest.TestCase):
         # M8 收口：+31 条（config/worker/ledger view/scaffold skeleton/review delta 开关/preflight 码），基线 428→459，摘要同步。
         # M9a T01：+4 条 supervisor CLI 能力（模块 + --json/--project/--root），基线 459→463。
         # M9a T02：+7 条 supervisor CLI 能力（check-config/run/logs 子命令 + --max-ticks/--tail/--since/--level），基线 463→470。
-        self.assertEqual(len(inventory), 470)
-        self.assertEqual(len(baseline), 470)
+        # M9a T04 新增 2 条（REQ-173）：queue 与 --repair（470 → 472）。
+        self.assertEqual(len(inventory), 472)
+        self.assertEqual(len(baseline), 472)
         claims = checklist.repo_capability_claims(ROOT)
         self.assertEqual(
             checklist.unclaimed_capabilities(inventory, baseline, claims), []

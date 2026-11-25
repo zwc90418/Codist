@@ -1,0 +1,7 @@
+cmd=py -X utf8 -m unittest tests.test_supervisor_queue.QueueOrder.test_dependency_inversion_rejected
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.100s
+
+OK
+exit=0

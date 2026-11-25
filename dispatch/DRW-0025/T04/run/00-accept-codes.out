@@ -1,0 +1,7 @@
+cmd=py -X utf8 -m unittest tests.test_gate_decoupling tests.test_codes_have_fix tests.test_drawing_codes_have_fix
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 2.693s
+
+OK
+exit=0

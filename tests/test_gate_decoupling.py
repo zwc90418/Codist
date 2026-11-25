@@ -122,6 +122,9 @@ M9_SUPERVISOR_CODES = frozenset({
     "E_SUPERVISOR_WAKE_INVALID",
     "E_SUPERVISOR_BUDGET_ACTION",
 })
+# 该码在 DRAWING-CODES 里早有，但 codes.OTHER_CODES 本轮才登记；
+# 它不计入全仓并集新增，但要从 OTHER_CODES 的存量比对里扣除。
+M9_PRE_DOCUMENTED_CODES = frozenset({"E_DEPENDS_CYCLE"})
 
 
 def _codes(rows: list[dict[str, str]]) -> set[str]:
@@ -873,7 +876,7 @@ class LegacyAndPlanned(unittest.TestCase):
         added_codes = T1_NEW_CODES | T0_M7B_CODES | M8_REPORT_CODES | M8_OTHER_ADDITIONS | M9_SUPERVISOR_CODES
         self.assertTrue(added_codes <= code_registry.KNOWN_REJECT_CODES)
         self.assertTrue(M8_REPORT_CODES <= codes.OTHER_CODES.keys())
-        other_sorted = sorted(codes.OTHER_CODES.keys() - M8_REPORT_CODES - M9_SUPERVISOR_CODES)
+        other_sorted = sorted(codes.OTHER_CODES.keys() - M8_REPORT_CODES - M9_SUPERVISOR_CODES - M9_PRE_DOCUMENTED_CODES)
         self.assertEqual(len(other_sorted), PRE_T1_OTHER_COUNT)
         self.assertEqual(
             hashlib.sha256(json.dumps(other_sorted).encode("utf-8")).hexdigest(),

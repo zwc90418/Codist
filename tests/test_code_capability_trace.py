@@ -45,7 +45,8 @@ FIXTURES = ROOT / "tests" / "fixtures" / "capability-trace"
 #: M8 收口新增 31 条（428 → 459）。
 #: M9a T01 新增 4 条 supervisor CLI 能力（459 → 463）。
 #: M9a T02 新增 7 条 supervisor CLI 能力（463 → 470）。
-FROZEN_BASELINE_DIGEST = "0f9fe5a0a5ee3a9edd270080eb45026c08cc32e25ed8681cb0ba7174c66e9d7f"
+#: M9a T04 新增 2 条（REQ-173）：queue 与 --repair（470 → 472）。
+FROZEN_BASELINE_DIGEST = "b7976d05c85fef9d83d853595d91f023fd09e9fad43d7afe9f34b465d4d611bb"
 
 
 def _json(path: Path) -> dict:

@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-25T10:21:42+00:00",
+  "effort": "high",
+  "elapsed_s": 797,
+  "exit": 0,
+  "log": "dispatch/DRW-0025/T04/codex-r2.md.log",
+  "model": "gpt-6.2-sol",
+  "note": "ok out_bytes=780",
+  "out_bytes": 780,
+  "preflight": {
+    "reason": "T04 施工轮：测试模块已由上一轮创建，但预检仍要求 write 集内测试与命令完全对齐；本轮按裁定 R2 续做",
+    "skipped": true
+  },
+  "prompt_file": "dispatch/DRW-0025/T04/ruling-2.md",
+  "prompt_sha256": "db4bf7411066a0cf70878f83413098df12868297a53d6ba2f12916a3fc66daba",
+  "report": "dispatch/DRW-0025/T04/codex-r2.md",
+  "sandbox": "workspace-write",
+  "schema": "codist/worker-run@1"
+}

@@ -44,6 +44,8 @@ DIRECT_ACCESS_ALLOWLIST = frozenset({
     "tests/test_prd_register.py",
     # T02 用临时根的空 current.jsonl 证明「空转 tick 零账本写入」，不触碰仓库账本。
     "tests/test_supervisor_loop.py",
+    # T04 队列用例在临时根里直读 ledger/current.jsonl 造在途/已终态事实，不触碰仓库账本。
+    "tests/test_supervisor_queue.py",
     "tests/test_watermark.py",
     # DRW-0014 rev3 的 PlanTest 在临时根里布置初态（已注册 rev2 + 未注册 rev3 草稿），
     # 直接写该根的 ledger/current.jsonl；不触碰仓库账本。

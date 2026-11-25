@@ -1,0 +1,7 @@
+cmd=py -X utf8 -m unittest tests.test_supervisor_queue.RepairStack.test_pop_back_to_main
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.405s
+
+OK
+exit=0

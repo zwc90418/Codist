@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-25T10:43:41+00:00",
+  "effort": "high",
+  "elapsed_s": 160,
+  "exit": 0,
+  "log": "dispatch/DRW-0025/T04/codex-r4.md.log",
+  "model": "gpt-6.2-sol",
+  "note": "ok out_bytes=842",
+  "out_bytes": 842,
+  "preflight": {
+    "reason": "T04 再审修轮：修 capability_ref 冒号解析 + 写死 L4 缺口；测试模块已存在",
+    "skipped": true
+  },
+  "prompt_file": "dispatch/DRW-0025/T04/fix-prompt-2.md",
+  "prompt_sha256": "c31277001fd884b3529770e5955df8d883b25d0a9bea9615cfe1fb2d2629100e",
+  "report": "dispatch/DRW-0025/T04/codex-r4.md",
+  "sandbox": "workspace-write",
+  "schema": "codist/worker-run@1"
+}

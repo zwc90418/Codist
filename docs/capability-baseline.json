@@ -1850,6 +1850,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.supervisor#opt:--repair",
+      "claimed_by": "REQ-173",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.supervisor#opt:--root",
       "claimed_by": "REQ-172",
       "due": "2026-12-31",
@@ -1866,6 +1873,13 @@
     {
       "capability": "cli:codist.supervisor#opt:--tail",
       "claimed_by": "REQ-172",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#queue",
+      "claimed_by": "REQ-173",
       "due": "2026-12-31",
       "kind": "cli",
       "owner": "supervisor"
@@ -3293,7 +3307,7 @@
     }
   ],
   "ratchet": {
-    "total": 470
+    "total": 472
   },
   "schema": "codist/capability-baseline@1"
 }

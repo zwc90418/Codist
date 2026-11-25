@@ -1,0 +1,10 @@
+cmd=py -X utf8 -m unittest -v tests.test_supervisor_queue.Delegation.test_pending_does_not_bypass_confirmation tests.test_supervisor_queue.Delegation.test_add_then_drop_stops_in_standby
+runtime=Python 3.12.9 direct (py launcher finds no installation; workspace TEMP/TMP)
+test_pending_does_not_bypass_confirmation (tests.test_supervisor_queue.Delegation.test_pending_does_not_bypass_confirmation) ... ok
+test_add_then_drop_stops_in_standby (tests.test_supervisor_queue.Delegation.test_add_then_drop_stops_in_standby) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 2 tests in 0.863s
+System.Management.Automation.RemoteException
+OK
+exit=0

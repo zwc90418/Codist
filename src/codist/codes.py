@@ -253,6 +253,10 @@ OTHER_CODES: dict[str, dict[str, str]] = {
         "group": "9.9 机器督导", "owner": "T01",
         "fix": "按 codist/supervisor-queue@1 修正 run/supervisor/queue.json；损坏文件先备份再用 queue add/list 重建，不要手改账本",
     },
+    "E_DEPENDS_CYCLE": {
+        "group": "9.9 机器督导", "owner": "T04",
+        "fix": "先注册图纸，再按跨图 depends_on 的拓扑顺序入队；有环时先修正依赖并重新注册",
+    },
     "E_SUPERVISOR_QUEUE_CYCLE": {
         "group": "9.9 机器督导", "owner": "T01",
         "fix": "检查 queue.json 的 depends_on 与 pending 链，删掉回指边或调整入队顺序，保证 DAG 无环后重新 queue add",

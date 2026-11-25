@@ -1,0 +1,7 @@
+cmd=py -X utf8 -m unittest tests.test_supervisor_queue.QueueOrder.test_three_drawings_in_order
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.589s
+
+OK
+exit=0
