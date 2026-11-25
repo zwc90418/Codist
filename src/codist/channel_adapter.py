@@ -66,7 +66,7 @@ def _default_runner(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdo
     return _process_tree._run_tree(argv, cwd=cwd, prompt_file=prompt_file, stdout=stdout,
                                    stderr=stderr, timeout=timeout, windows=_windows_process, linux=_linux_process)
 def _native_argv(group: Group, request: ExecRequest, root: Path, prompt: Path, output: Path,
-                 request_hash: str, workspace: str, text: str, timeout: int) -> tuple[str, ...]:
+                 request_hash: str, workspace: str, text: str, timeout: int | None) -> tuple[str, ...]:
     channel, provider, model, effort = (group[k] for k in ("channel", "provider", "model", "effort"))
     if channel == "agy":
         schema = {"type": "object", "additionalProperties": False, "required": ["request_hash", "state"],
@@ -74,8 +74,9 @@ def _native_argv(group: Group, request: ExecRequest, root: Path, prompt: Path, o
                                  "state": {"enum": ["succeeded", "failed"]}}}
         mode = (("--mode", "plan", "--sandbox") if request.read_only
                 else ("--mode", "accept-edits", "--dangerously-skip-permissions", "--add-dir", str(root)))
+        timeout_args = () if timeout is None else ("--print-timeout", f"{timeout}s")
         return ("agy", "--output-format", "stream-json", "--model", model, "--effort", effort, *mode,
-                "--print-timeout", f"{timeout}s", "--json-schema", canonical_bytes(schema).decode(), f"--print={text}")
+                *timeout_args, "--json-schema", canonical_bytes(schema).decode(), f"--print={text}")
     if channel == "codex":
         return ("codex", "--ask-for-approval", "never", "exec", "--json", "--ephemeral",
                 "--model", model, "-c", f"model_provider={json.dumps(provider)}",
@@ -161,23 +162,30 @@ def _native_terminal(channel: str, stdout: Path, stderr: Path, output: Path, req
     except (OSError, ValueError, RecursionError):
         pass
     return state, ""
-def _execution_context(group: Group, legacy_timeout_s: int) -> tuple[Path, int]:
+def _execution_context(group: Group, legacy_timeout_s: int | None, *, supervised: bool = False) -> tuple[Path, int | None]:
     root = Path(group["project"]).resolve(strict=True)
-    timeout = legacy_timeout_s if group["timeout_s"] is None else group["timeout_s"]
-    if (not root.is_dir() or type(timeout) is not int or timeout <= 0
+    timeout = (None if supervised else legacy_timeout_s) if group["timeout_s"] is None else group["timeout_s"]
+    bad_timeout = (timeout is not None and (type(timeout) is not int or timeout <= 0)) if supervised else (type(timeout) is not int or timeout <= 0)
+    if (not root.is_dir() or bad_timeout
             or any(not isinstance(group[key], str) or "\0" in group[key] for key in ("provider", "model", "effort"))):
         raise ValueError("invalid project, timeout or identity")
     return root, timeout
 class ChannelAdapter:
     def __init__(self, *, runner: Callable[..., ProcessResult] | None = None,
-                 fake_available: Callable[[Group], bool] = lambda group: True, legacy_timeout_s: int = MAX_WALL_S):
-        self._runner = _default_runner if runner is None else runner
+                 fake_available: Callable[[Group], bool] = lambda group: True,
+                 legacy_timeout_s: int | None = MAX_WALL_S,
+                 control: _process_tree.TreeControl | None = None):
+        if control is not None and not isinstance(control, _process_tree.TreeControl):
+            raise TypeError("control must be a TreeControl")
+        bound = getattr(runner, "__self__", None) if getattr(runner, "__func__", None) is _process_tree.TreeControl.runner else None
+        self._control = control if control is not None else (bound if isinstance(bound, _process_tree.TreeControl) else None)
+        self._runner = (self._control.runner if self._control is not None else _default_runner) if runner is None else runner
         self._fake_available, self._legacy_timeout_s = fake_available, legacy_timeout_s
     def probe(self, group: Group) -> ProbeResult: return probe_serial((group,), self._availability, identify=_identify)
     def _availability(self, group: Group) -> dict:
         channel = group["channel"]
         try:
-            root, _ = _execution_context(group, self._legacy_timeout_s)
+            root, _ = _execution_context(group, self._legacy_timeout_s, supervised=self._control is not None)
             executable = _custom_template(group)[0].format_map(dict(group) | {"project": str(root)}) if channel == "custom-cli" else channel
         except (KeyError, ValueError, TypeError, OSError, RuntimeError):
             return {"ok": False, "reason": _BAD_FIELD}
@@ -200,7 +208,7 @@ class ChannelAdapter:
             return ExecResult(False, "rejected", _BAD_FIELD)
         try:
             template = _custom_template(group) if channel == "custom-cli" else ()
-            root, timeout = _execution_context(group, self._legacy_timeout_s)
+            root, timeout = _execution_context(group, self._legacy_timeout_s, supervised=self._control is not None)
             request_hash = content_hash({"id": request.request_id, "prompt": request.prompt, "read_only": request.read_only,
                                          "group": _identify(dict(group) | {"project": str(root)})})
             text, agy_argv = request.prompt, ()

@@ -1,0 +1,18 @@
+cmd: {python} -m unittest tests.test_supervisor_budget.SoftBudget.test_kill_and_extend
+expected_exit: 1
+actual_exit: 1
+
+F
+======================================================================
+FAIL: test_kill_and_extend (tests.test_supervisor_budget.SoftBudget.test_kill_and_extend)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_budget.py", line 387, in test_kill_and_extend
+    self.assertEqual(code, 0, stderr.getvalue())
+AssertionError: 2 != 0 : E_FIELD_OUT_OF_RANGE: /command: subcommand 'intervene' is not implemented yet
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.230s
+
+FAILED (failures=1)

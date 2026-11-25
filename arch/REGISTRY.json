@@ -842,6 +842,29 @@
         "path": "arch/ARCH-0001.rev39.md",
         "sha256": "d9290c66321bc6800db9ca7db3d7f2cc0b0978181e16ff85c0eea32abd06b0da"
       }
+    },
+    {
+      "arch_hash": "5a82e8d2c636a3a6e7455477c75138308f10295adb595dabad75a292cf208a02",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-26T01:15:00+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-25:unattended-M9#ARCH40",
+        "reason": "M9a：supervisor_budget（task_budget_s 软水位两阶段发包、kill/extend 幂等介入、失联三态安全垫、max_duty_dispatches 值班熔断两态）已落盘 src/codist/supervisor_budget.py 与 tests/test_supervisor_budget.py，由 planned 转 existing。同批：常驻消费接线落在 supervisor_wake（读 effective_budget_s、按本轮身份清失效软预算包、熔断门控派发），执行器新增受督导无独立截止模式（channel_adapter/process_tree 仅在传入 TreeControl 且 timeout=None 时生效，默认路径逐字节不变），红步骤核验助手迁入 worker_receipt 以守住 400 行。PRD pin 仍为 rev40；组件、层、层间边、ADR、technology、build_buy、current_state、gaps、migrations、target_state 与其余模块一字未改，零删除——不命中四条 ARCH 禁区。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "54fae0aff72f32e36cdd1bfa88491ec106980b3c5c6408368ec4cfddf70284cd",
+        "id": "PRD-0001",
+        "rev": 40
+      },
+      "revision": 40,
+      "rollback_of": null,
+      "seq": 443,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev40.md",
+        "sha256": "7db1d2059c3345c5755ed997e55786d9529562b032e926bd123188bbaa341e87"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

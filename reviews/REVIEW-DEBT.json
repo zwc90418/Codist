@@ -506,10 +506,23 @@
       "reason": "ARCH rev39：supervisor_wake 由 planned 转 existing（T05 已落盘）。占位文件 reviews/ARCH-0001.rev39.placeholder.json；独立复核并入 M9 收口前一次性 astra 批次后销账。",
       "status": "placeholder",
       "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "5a82e8d2c636a3a6e7455477c75138308f10295adb595dabad75a292cf208a02",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 40
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "ARCH rev40：supervisor_budget 由 planned 转 existing（T06 已落盘）。占位文件 reviews/ARCH-0001.rev40.placeholder.json；独立复核并入 M9 收口前一次性 astra 批次后销账。",
+      "status": "placeholder",
+      "target_milestone": "M9"
     }
   ],
   "note": "M1–M6 的图纸与 ARCH 在 M6 评审机器化之前以占位/未评审注册，2026-11-16 夜间补审清零：12 张图由独立 codex gpt-6-astra/high 出具 codist/review@2 记录（reviews/<ID>.rev<N>.review.json），4 条由后继版本或既有评审链代偿（ARCH rev3/4/16 → rev18；PRD rev19 → rev32；DRW-0016 rev1 / DRW-0019 rev3 → rev4），DRW-0017 rev1 补登既有 @1 评审链，DRW-0005/0007/0008/0009/0010 补登注册前评审记录。补审发现的 P1/P2 findings 一律留在各自评审记录的 findings[] 里，未降级、未删除；历史只读图按 A5 D4 不重开，处置裁决与清单见 docs/TODO.md 的「历史补审 findings」一节。本清单条目一条未删（E_REVIEW_DEBT_COVERAGE），只把 status 从 placeholder/unreviewed 改成 reviewed。",
   "owner": "supervisor",
   "schema": "codist/review-debt@1",
-  "updated_at": "2026-11-25T20:46:12+08:00"
+  "updated_at": "2026-11-26T01:08:21+08:00"
 }

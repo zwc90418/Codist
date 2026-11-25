@@ -18,6 +18,8 @@ _CONFIG_INPUTS = ("group_id", "prompt_sha256", "worker_md_sha256")
 _BUDGET_FIELDS = ("started_at", "ended_at", "duration_s")
 _SEVERITIES = ("P0", "P1", "P2", "P3")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
+_EXIT_COL, _ACTUAL_KEY, _ACTUAL_EXIT = re.compile(r"(-?\d+)"), re.compile(r"actual_exit\s*:", re.I), re.compile(r"actual_exit:\s*(-?\d+)")
+_GATE_OUT, _GATE_SHA, _GATE_EXIT = re.compile(r"\bout=(run/[^\s|]+\.out)\b"), re.compile(r"\bsha256=([0-9a-f]{64})\b"), re.compile(r"\bexit=(-?\d+)\b")
 
 
 def terminal_evidence(read, requested, started, ended):
@@ -338,3 +340,58 @@ def require_receipt_for_submit(submission: object, requested: object) -> None:
         raise ReceiptError("E_FIELD_OUT_OF_RANGE", "review")
     budget = _event_times(started, request.get("ended"), dispatch_id=dispatch["dispatch_id"])
     _check_event_times(receipt, budget)
+
+
+def _out_actual_exit(raw):
+    exits = []
+    for line in raw.decode("utf-8", errors="replace").lstrip("\ufeff").splitlines():
+        if not (stripped := line.strip()): break
+        if _ACTUAL_KEY.match(stripped): exits.append(int(match.group(1)) if (match := _ACTUAL_EXIT.fullmatch(stripped)) else None)
+    return exits[0] if len(exits) == 1 else None
+
+
+def _parse_red_records(root, target, gate, *, read=None):
+    read = read or (lambda rel, limit=65536: (root / rel).read_bytes())
+    report_recs, log_recs, base, gate_id, expect = [], [], f"dispatch/{target}", gate["id"], gate["expect_exit"]
+    id_pat = re.compile(rf"(?<![A-Za-z0-9]){re.escape(gate_id)}(?![A-Za-z0-9])")
+    if (root / base / "report.md").exists():
+        for line in read(f"{base}/report.md", 1024 * 1024).decode("utf-8", errors="replace").splitlines():
+            if "|" not in line: continue
+            cells = [cell.strip().strip("`") for cell in line.strip().strip("|").split("|")]
+            if len(cells) >= 4 and cells[0] == gate_id:
+                out_rel, m_code, m_sha = cells[1], _EXIT_COL.match(cells[2]), _SHA256.fullmatch(cells[3])
+                if not (out_rel.startswith("run/") and out_rel.endswith(".out") and m_code and m_sha): return None, None, f"malformed report.md red evidence row for {gate_id}"
+                report_recs.append((out_rel, m_sha.group(0), int(m_code.group(1))))
+    report_outs = {out_rel for out_rel, _, _ in report_recs}
+    if (root / base / "run" / "gates.log").exists():
+        for line in read(f"{base}/run/gates.log", 1024 * 1024).decode("utf-8", errors="replace").splitlines():
+            parts = [part.strip() for part in line.split("|")]
+            if not parts or not parts[0] or parts[0].upper() == "ANNOTATION": continue
+            m_out, m_sha, m_exit = _GATE_OUT.search(line), _GATE_SHA.search(line), _GATE_EXIT.search(line)
+            if not (m_out and m_sha and m_exit): continue
+            out_rel, sha, code = m_out.group(1), m_sha.group(1), int(m_exit.group(1))
+            if id_pat.search(out_rel) or out_rel in report_outs or (len(parts) >= 3 and parts[2] == gate["cmd"] and code == expect): log_recs.append((out_rel, sha, code))
+    return report_recs, log_recs, None
+
+
+def _verify_red_evidence(root, target, gate, artifact, receipt_gate, *, read=None):
+    read = read or (lambda rel, limit=65536: (root / rel).read_bytes())
+    gate_id, expect = gate["id"], gate["expect_exit"]
+    if expect == 0: return None, f"red step {gate_id} requires non-zero expect_exit"
+    if not isinstance(receipt_gate, dict) or receipt_gate.get("cmd") != gate["cmd"] or type(receipt_gate.get("exit_code")) is not int or receipt_gate["exit_code"] != expect: return None, f"missing or mismatched worker receipt entry for red gate {gate_id}"
+    try: report_recs, log_recs, err = _parse_red_records(root, target, gate, read=read)
+    except (ValueError, OSError) as exc: return None, str(exc)
+    if err or not report_recs or not log_recs: return None, err or f"missing historical failure record for {gate_id} in {'report.md' if not report_recs else 'gates.log'}"
+    if any(code != expect for _, _, code in report_recs + log_recs): return None, f"red evidence exit code mismatch for {gate_id}"
+    unique = {(out_rel, sha) for out_rel, sha, _ in report_recs + log_recs}
+    if len(unique) != 1: return None, f"conflicting red evidence records for {gate_id}"
+    (out_rel, sha), = unique; full_rel = f"dispatch/{target}/{out_rel}"
+    try: raw = read(full_rel, 16 * 1024 * 1024)
+    except (ValueError, OSError): return None, f"missing or unreadable red evidence file: {full_rel}"
+    if sha256_hex(raw) != sha: return None, f"red evidence hash mismatch for {full_rel}"
+    if receipt_gate.get("output_sha256") != sha: return None, f"red evidence hash differs from worker receipt for {gate_id}"
+    if (actual := _out_actual_exit(raw)) is None or actual == 0 or actual != expect: return None, f"red evidence {full_rel} actual_exit {actual} invalid (expected {expect})"
+    changed = json.loads(read(artifact, 1024 * 1024)).get("changed", ())
+    impl = [rel for rel in changed if not rel.startswith("tests/")] or list(changed)
+    impl_mtime = min((root / rel).stat().st_mtime_ns for rel in impl) if impl else (root / artifact).stat().st_mtime_ns
+    return (None, f"red evidence {full_rel} is not older than implementation") if (root / full_rel).stat().st_mtime_ns >= impl_mtime else ((full_rel, sha), None)

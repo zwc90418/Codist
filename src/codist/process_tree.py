@@ -60,14 +60,17 @@ def _wait(process, timeout, control):
     if control is None:
         process.wait(timeout=timeout)
         return False
-    deadline = time.monotonic() + timeout
+    deadline = None if timeout is None else time.monotonic() + timeout
     while process.poll() is None:
         if control.cancelled.is_set():
             return True
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            raise subprocess.TimeoutExpired(process.args, timeout)
-        control.cancelled.wait(min(0.05, remaining))
+        if deadline is not None:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise subprocess.TimeoutExpired(process.args, timeout)
+            control.cancelled.wait(min(0.05, remaining))
+        else:
+            control.cancelled.wait(0.05)
     return False
 
 
@@ -80,7 +83,7 @@ def _before_spawn():
 
 
 def _windows_process(argv: tuple[str, ...], cwd: Path, stdin: BinaryIO,
-                     stdout: BinaryIO, stderr: BinaryIO, timeout: int, control=None) -> ProcessResult:
+                     stdout: BinaryIO, stderr: BinaryIO, timeout: int | None, control=None) -> ProcessResult:
     import ctypes
     from ctypes import wintypes
     class JobLimits(ctypes.Structure):
@@ -166,9 +169,10 @@ cancel_fd = int(sys.argv[3])
 process = subprocess.Popen(sys.argv[4:], start_new_session=True, shell=False)
 timed_out = False
 try:
-    deadline = time.monotonic() + int(sys.argv[2])
+    raw_timeout = int(sys.argv[2])
+    deadline = None if (cancel_fd >= 0 and raw_timeout == 0) else time.monotonic() + raw_timeout
     while process.poll() is None:
-        if time.monotonic() >= deadline or (cancel_fd >= 0 and select.select([cancel_fd], [], [], 0.05)[0]):
+        if (deadline is not None and time.monotonic() >= deadline) or (cancel_fd >= 0 and select.select([cancel_fd], [], [], 0.05)[0]):
             timed_out = True
             break
         if cancel_fd < 0:
@@ -191,7 +195,10 @@ os.write(int(sys.argv[1]), f'{process.returncode} {int(timed_out)}'.encode())
 
 
 def _run_tree(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Path,
-              stderr: Path, timeout: int, windows, linux, control=None) -> ProcessResult:
+              stderr: Path, timeout: int | None, windows, linux, control=None) -> ProcessResult:
+    bad_timeout = (timeout is not None and (type(timeout) is not int or timeout <= 0)) if control is not None else (type(timeout) is not int or timeout <= 0)
+    if bad_timeout:
+        raise ValueError("E_FIELD_OUT_OF_RANGE: timeout must be a positive integer unless supervised by TreeControl")
     with ExitStack() as streams:
         with _before_spawn():
             if (executable := _direct_executable(argv[0], cwd)) is None:
@@ -206,7 +213,7 @@ def _run_tree(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Pa
 
 
 def run_process(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Path,
-                stderr: Path, timeout: int, control: TreeControl | None = None) -> ProcessResult:
+                stderr: Path, timeout: int | None, control: TreeControl | None = None) -> ProcessResult:
     return _run_tree(argv, cwd=cwd, prompt_file=prompt_file, stdout=stdout, stderr=stderr,
                      timeout=timeout, windows=_windows_process, linux=_linux_process, control=control)
 
@@ -224,7 +231,8 @@ def _linux_process(argv, cwd, source, out, err, timeout, control=None):
                 writer.callback(os.close, cancel_read)
                 cancellation.callback(os.close, cancel_write)
                 inherited += (cancel_read,)
-        process = subprocess.Popen((sys.executable, "-I", "-c", _LINUX_OWNER, str(write_fd), str(timeout), str(cancel_read), *argv),
+        timeout_arg = "0" if (control is not None and timeout is None) else str(timeout)
+        process = subprocess.Popen((sys.executable, "-I", "-c", _LINUX_OWNER, str(write_fd), timeout_arg, str(cancel_read), *argv),
                                    cwd=cwd, stdin=source, stdout=out, stderr=err, shell=False, pass_fds=inherited)
         writer.close()
         if control is not None:
