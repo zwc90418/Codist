@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-25T09:16:57+00:00",
+  "channel": "agy",
+  "effort": "high",
+  "elapsed_s": 137,
+  "exit": 0,
+  "log": "dispatch/M9/RECONCILED-TABLES/agy-out.md.log",
+  "mode": "accept-edits",
+  "model": "gemini-4-neon-high",
+  "note": "ok out_bytes=1932",
+  "out_bytes": 1932,
+  "prompt_file": "dispatch/M9/RECONCILED-TABLES/prompt.md",
+  "prompt_sha256": "b473dbc06a38b2beba95ae4275de2234a065c7bf276104d0e04d9724b6a37569",
+  "report": "dispatch/M9/RECONCILED-TABLES/agy-out.md",
+  "schema": "codist/worker-run@1"
+}

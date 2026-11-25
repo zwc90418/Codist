@@ -175,6 +175,10 @@ GOOD: dict[str, dict] = {
         "tier": None,
         "blocked_code": None,
     },
+    "dispatch.reconciled": {
+        "dispatch_id": "D-0001",
+        "reason": "supervisor_interrupted",
+    },
     "proposal.raised": {
         "proposal_id": "P-0001",
         "kind": "continue",

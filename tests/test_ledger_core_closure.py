@@ -153,6 +153,7 @@ class MilestoneClosedContractTest(unittest.TestCase):
     # 这不是把 32 写死：新增类型时，必须同时改这份历史基线与能力表。
     # M6/DRW-0016/T03 新增 review.waived / grant.recorded / prd.resigned
     # （REQ-110 / REQ-111），所以它们和既有五类一起列在差集里。
+    # M9/T03 新增 dispatch.reconciled（REQ-172 的加性闭集）。
     def test_only_milestone_closed_was_added_to_the_legacy_set(self) -> None:
         self.assertEqual(
             set(EVENT_TYPES) - {"milestone.closed", "arch.registered",
@@ -160,6 +161,7 @@ class MilestoneClosedContractTest(unittest.TestCase):
                                 "task.resumed", "review.waived",
                                 "grant.recorded", "prd.resigned",
                                 "dispatch.started", "dispatch.deferred",
+                                "dispatch.reconciled",
                                 "drawing.activated", "supervisor.handover"},
             LEGACY_EVENT_TYPES,
             "除 M2/M3 的既有类型与 M6 的豁免/授权/重签三类外，事件闭集必须与 31 类历史基线完全一致",

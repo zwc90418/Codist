@@ -47,6 +47,11 @@
       "due": "2027-06-30"
     },
     {
+      "path": "tests/test_supervisor_loop.py",
+      "reason": "T03 对账路径校验反例：盘符前缀、CON 设备名与点段逃逸用来证明 validate_rel_posix_dir 的拒绝分支；不指向真实机器路径",
+      "due": "2027-06-30"
+    },
+    {
       "path": "reviews/DRW-0017.rev1.review.r2.json",
       "reason": "评审记录引用的测试反例字符串：JSON 转义的双反斜杠被 UNC 规则误判；按 R1 登记 reason 与 due，到期重扫，评审内容不改",
       "due": "2027-06-30"

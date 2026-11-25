@@ -205,18 +205,12 @@ SHAPES: dict[str, Shape] = {
     "dispatch.requested": Shape(
         # ``dispatch.requested_payload``：runner / prompt / fingerprint 都是对象或串。
         required=_requires(
-            dispatch_id=str,
-            kind=str,
-            target=str,
-            runner=dict,
-            timeout_s=int,
-            prompt=dict,
-            fingerprint=str,
+            dispatch_id=str, kind=str, target=str, runner=dict,
+            timeout_s=int, prompt=dict, fingerprint=str,
         ),
         optional=_optional(
             worker_type=str, artifact_kind=str, stage=str, task_id=str,
-            worker_md=(dict, _NONE),
-            config_digest=str,
+            worker_md=(dict, _NONE), config_digest=str,
         ),
     ),
     "dispatch.started": Shape(
@@ -230,15 +224,14 @@ SHAPES: dict[str, Shape] = {
     "dispatch.ended": Shape(
         # 超时/崩溃时这些键确实为 null（``dispatch.ended_payload``）。
         required=_requires(
-            dispatch_id=str,
-            outcome=str,
-            exit_code=(int, _NONE),
-            error_class=(str, _NONE),
-            excerpt=dict,
-            tier=(int, _NONE),
-            blocked_code=(str, _NONE),
+            dispatch_id=str, outcome=str, exit_code=(int, _NONE), error_class=(str, _NONE),
+            excerpt=dict, tier=(int, _NONE), blocked_code=(str, _NONE),
         ),
         optional=_optional(review=str, receipt=str, task_id=str),
+    ),
+    "dispatch.reconciled": Shape(
+        # M9a（REQ-172）：无信封死进程冷启动对账结清在途，不写 dispatch.ended、不改 DISPATCH_OUTCOMES。
+        required=_requires(dispatch_id=str, reason=str),
     ),
     # ---------------------------------------------------------------- 申请与报告
     "proposal.raised": Shape(
@@ -366,6 +359,7 @@ def _matches(value: Any, expected: FieldType) -> bool:
 
 
 DISPATCH_OUTCOMES = frozenset({"returned", "timeout", "error"})
+DISPATCH_RECONCILE_REASONS = frozenset({"supervisor_interrupted"})
 HANDOVER_MODES = frozenset({"warm", "takeover"})
 
 
@@ -411,6 +405,10 @@ def violations(event_type: str, payload: Any) -> list[str]:
                 problems.append("tried_groups 必须是非空字符串组成的列表")
         elif event_type == "dispatch.ended" and key == "outcome" and payload[key] not in DISPATCH_OUTCOMES:
             problems.append("E_FIELD_OUT_OF_RANGE: outcome 必须是 returned、timeout 或 error")
+        elif event_type == "dispatch.reconciled" and key == "dispatch_id" and not payload[key].strip():
+            problems.append("dispatch_id 必须是非空字符串")
+        elif event_type == "dispatch.reconciled" and key == "reason" and payload[key] not in DISPATCH_RECONCILE_REASONS:
+            problems.append("E_FIELD_OUT_OF_RANGE: reason 必须是 supervisor_interrupted")
         elif event_type == "supervisor.handover" and key == "mode" and payload[key] not in HANDOVER_MODES:
             problems.append("E_FIELD_OUT_OF_RANGE: mode 必须是 warm 或 takeover")
     return problems

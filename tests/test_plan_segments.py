@@ -25,6 +25,8 @@ STALE_PLAN = ROOT / "tests/fixtures/stale-plan"
 DIRECT_ACCESS_ALLOWLIST = frozenset({
     "src/codist/ledger_store.py",
     "src/codist/_ledger_recover.py",
+    # T03 的对账读账本段以定位在途 dispatch.started；只读，不写账本。
+    "src/codist/supervisor_loop.py",
     "tests/test_ledger.py",
     "tests/test_ledger_e2e.py",
     "tests/test_ledger_recover.py",

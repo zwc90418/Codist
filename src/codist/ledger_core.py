@@ -20,26 +20,17 @@ from .ledger_codes import spec
 ZERO_HASH = "0" * 64
 DRAWING_ACTIVATED = "drawing.activated"
 DRAWING_ACTIVATION_ID = re.compile(r"DRW-[0-9]+")
-DISPATCH_REQUESTED = "dispatch.requested"
-DISPATCH_STARTED = "dispatch.started"
-DISPATCH_ENDED = "dispatch.ended"
-DISPATCH_DEFERRED = "dispatch.deferred"
-DISPATCH_EVENT_TYPES = frozenset({DISPATCH_REQUESTED, DISPATCH_STARTED, DISPATCH_ENDED, DISPATCH_DEFERRED})
-MAX_SEGMENT_BYTES = 8 * 1024 * 1024
-MAX_SEGMENT_EVENTS = 20000
-HIGH_WATER_PERCENT = 90
-# 单条事件的 payload 上限：按规范化 JSON 的 UTF-8 字节数算（与哈希同口径）。
-MAX_PAYLOAD_BYTES = 4 * 1024
+DISPATCH_REQUESTED, DISPATCH_STARTED = "dispatch.requested", "dispatch.started"
+DISPATCH_ENDED, DISPATCH_DEFERRED, DISPATCH_RECONCILED = "dispatch.ended", "dispatch.deferred", "dispatch.reconciled"
+DISPATCH_EVENT_TYPES = frozenset({DISPATCH_REQUESTED, DISPATCH_STARTED, DISPATCH_ENDED, DISPATCH_DEFERRED, DISPATCH_RECONCILED})
+MAX_SEGMENT_BYTES, MAX_SEGMENT_EVENTS, HIGH_WATER_PERCENT, MAX_PAYLOAD_BYTES = 8 * 1024 * 1024, 20000, 90, 4 * 1024
 
 
 def should_rotate(byte_count: int, event_count: int) -> bool:
     """追加前用整数比较水线，不以写后大小拒绝或回滚事件。"""
     if type(byte_count) is not int or type(event_count) is not int or min(byte_count, event_count) < 0:
         raise ValueError("段用量必须是非负整数")
-    return (
-        byte_count * 100 >= MAX_SEGMENT_BYTES * HIGH_WATER_PERCENT
-        or event_count * 100 >= MAX_SEGMENT_EVENTS * HIGH_WATER_PERCENT
-    )
+    return byte_count * 100 >= MAX_SEGMENT_BYTES * HIGH_WATER_PERCENT or event_count * 100 >= MAX_SEGMENT_EVENTS * HIGH_WATER_PERCENT
 
 
 ENVELOPE_KEYS = frozenset(
@@ -152,6 +143,7 @@ _CAPABILITIES: dict[str, frozenset[str]] = {
     DISPATCH_STARTED: frozenset({"supervisor"}),
     DISPATCH_ENDED: frozenset({"supervisor"}),
     DISPATCH_DEFERRED: frozenset({"supervisor"}),
+    DISPATCH_RECONCILED: frozenset({"supervisor"}),
     "proposal.decided": frozenset({"supervisor"}),
     "grant.issued": frozenset({"supervisor"}),
     "grant.recorded": frozenset({"supervisor"}),
@@ -192,29 +184,35 @@ class DispatchLifecycleError(LedgerError):
     error_class = "dispatch_lifecycle"
 
 
-def require_dispatch_started(dispatch_id: str, started: dict[str, Any] | None) -> None:
-    """Require a verified predecessor when writing ended. Historical reads skip this gate."""
+def require_dispatch_started(
+    dispatch_id: str, started: dict[str, Any] | None, *, event_type: str = DISPATCH_ENDED,
+) -> None:
+    """Require a verified predecessor when writing ended/reconciled. Historical reads skip this gate."""
     if (started is None or started["type"] != DISPATCH_STARTED
             or started["payload"]["dispatch_id"] != dispatch_id
             or started["object"] != {"kind": "dispatch", "id": dispatch_id}):
-        raise DispatchLifecycleError(f"dispatch.ended 缺同 id 的 dispatch.started：{dispatch_id}")
+        raise DispatchLifecycleError(f"{event_type} 缺同 id 的 dispatch.started：{dispatch_id}")
 
 
 def validate_dispatch_predecessors(
     event_type: str, obj: dict[str, Any], dispatch_id: str, events: Iterable[dict[str, Any]],
 ) -> None:
     """Check lifecycle writes against verified events without changing historical replay."""
-    if obj["kind"] == "dispatch" and obj.get("id") != dispatch_id:
+    if (obj["kind"] == "dispatch" and obj.get("id") != dispatch_id) or (
+        event_type == DISPATCH_RECONCILED and obj != {"kind": "dispatch", "id": dispatch_id}
+    ):
         raise DispatchLifecycleError(f"{event_type} 的 object.id 与 dispatch_id 不一致：{dispatch_id}")
     if event_type == DISPATCH_REQUESTED:
         return
     predecessors = {
         event["type"]: event for event in events
-        if event["type"] in (DISPATCH_REQUESTED, DISPATCH_STARTED, DISPATCH_ENDED)
+        if event["type"] in (DISPATCH_REQUESTED, DISPATCH_STARTED, DISPATCH_ENDED, DISPATCH_RECONCILED)
         and event["payload"]["dispatch_id"] == dispatch_id
     }
     if DISPATCH_ENDED in predecessors:
         raise DispatchLifecycleError(f"{event_type} 不能在 dispatch.ended 后写入：{dispatch_id}")
+    if DISPATCH_RECONCILED in predecessors:
+        raise DispatchLifecycleError(f"{event_type} 不能在 dispatch.reconciled 后写入：{dispatch_id}")
     started = predecessors.get(DISPATCH_STARTED)
     if event_type in (DISPATCH_STARTED, DISPATCH_DEFERRED) and started is not None:
         raise DispatchLifecycleError(f"{event_type} 不能在 dispatch.started 后写入：{dispatch_id}")
@@ -222,8 +220,8 @@ def validate_dispatch_predecessors(
         requested = predecessors.get(DISPATCH_REQUESTED)
         if requested is None or requested["object"] != {"kind": "dispatch", "id": dispatch_id}:
             raise DispatchLifecycleError(f"dispatch.started 缺同 id 的 dispatch.requested：{dispatch_id}")
-    elif event_type == DISPATCH_ENDED:
-        require_dispatch_started(dispatch_id, started)
+    elif event_type in (DISPATCH_ENDED, DISPATCH_RECONCILED):
+        require_dispatch_started(dispatch_id, started, event_type=event_type)
 
 
 def prepare_append_payload(event_type: str, obj: dict, payload: dict, events: list[dict]) -> dict:

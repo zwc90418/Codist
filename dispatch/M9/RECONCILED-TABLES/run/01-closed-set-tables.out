@@ -1,0 +1,8 @@
+# cmd: py -X utf8 -m unittest tests.test_arch_schema_versions tests.test_ledger_core_closure tests.test_event_payload_shapes tests.test_plan_segments
+# exit: 0
+
+.....................................................
+----------------------------------------------------------------------
+Ran 53 tests in 2.204s
+
+OK
