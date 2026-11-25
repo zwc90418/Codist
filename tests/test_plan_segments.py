@@ -27,6 +27,8 @@ DIRECT_ACCESS_ALLOWLIST = frozenset({
     "src/codist/_ledger_recover.py",
     # T03 的对账读账本段以定位在途 dispatch.started；只读，不写账本。
     "src/codist/supervisor_loop.py",
+    # T05 信封发布端只读账本核验 note.recorded/proposal.raised 的追加，不写账本。
+    "src/codist/worker.py",
     "tests/test_ledger.py",
     "tests/test_ledger_e2e.py",
     "tests/test_ledger_recover.py",
@@ -71,6 +73,10 @@ DISPLAY_REFERENCES = {
     # 随 c8e5558 更新：评审夹具只检查临时根没有生成账本段。
     "tests/test_review_lenses.py": {
         'self.assertFalse((root / "ledger" / "current.jsonl").exists())',
+    },
+    # T05：只断言临时根 denylist 的键名，不读写账本段。
+    "tests/test_supervisor_wake.py": {
+        'self.assertIn("ledger/current.jsonl", json.loads((run_dir / "denylist-before.json").read_bytes()))',
     },
 }
 
