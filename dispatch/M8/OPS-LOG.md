@@ -1217,3 +1217,51 @@ R3 裁定的两条 P2 由 worker 修完并 `codex-r8` 复审 `pass`（P0=P1=P2=0
 `rev36` 的 `confirmation.reason` 里仍写着「（src/codist/supervisor.py、src/codist/supervisor_config.py…）」——
 那是我从 rev35 复制模板时没清干净的上下文，与实际转正对象（`supervisor_loop`）不符。
 rev36 已注册、内容不可改（同版本不许改写），故只在 OPS-LOG 留痕，收口评审时据实说明。
+
+## 46. T04 施工：通道降级、评审驱动的三轮修复、`E_DEPENDS_CYCLE` 与 L4 缺口（2026-11-25）
+
+### 46.1 通道：agy 掉了，改走 codex worker
+
+`run_worker_agy.py` 首派 5 秒即失败：`error: Eligibility check failed: Get ".../userinfo": EOF`
+（`dispatch/DRW-0025/T04/agy-out.md.log`）。判定为 agy 侧凭据/网络不可用，按 HANDOVER §2 落次选
+`run_worker.py --model gpt-6.2-sol --sandbox workspace-write`，记录在 `dispatch/DRW-0025/T04/channel-fallback.md`。
+**附带发现**：codex worker 里再起 `codex exec` 会被嵌套沙箱拒绝，所以「worker 自评审」这条在 codex 通道上走不通——
+改由**督导侧**用 `scripts/review.py`（gpt-6.2-astra，read-only）发起独立评审。本轮三份评审记录：
+`review-r1.md`（fail 4×P1+2×P2+1×P3）、`review-r2.md`（fail 1×P1+1×P2）、`review-r3.md`（**pass-with-notes 0/0/0/0**）。
+
+### 46.2 `run_worker.py` 的预检要求「测试模块已存在」，与「先写红探针」冲突
+
+`E_PREFLIGHT_TEST_MISSING`：预检读了 brief 的 `write` 集，要求 `tests.test_supervisor_queue` 已经在盘上。
+但图纸第一步就是新建该文件。处置：`--skip-preflight "理由"`，理由进 `done.json` 的 `preflight` 字段（可审计）。
+**这不是绕过门禁**：预检的 route 与 write 集仍由 brief 头部的 `<!-- preflight: … -->` 声明。
+
+### 46.3 `E_DEPENDS_CYCLE`：图纸要求的新码，与「不许新增错误码」冲突
+
+我在 T04 派工书里写了「不新增错误码」，但图纸 `W-05`（`drawings/DRW-0025.md:416/424`）明确要求
+`E_DEPENDS_CYCLE`。**以图纸为准**，裁定 R1 收回那条并授权登记；同时发现它**早已在 `docs/DRAWING-CODES.md`**
+却不在 `codes.OTHER_CODES`，于是「全仓并集增量」与「OTHER_CODES 增量」差 1。裁定 R2 的处置：
+`M9_SUPERVISOR_CODES` 恢复 T01 的 5 个，另设 `M9_PRE_DOCUMENTED_CODES = {"E_DEPENDS_CYCLE"}`
+只从「OTHER_CODES 存量比对」里扣除，**不改任何断言表达式与冻结值**。
+
+### 46.4 L4 缺口：记 `spec-gap`，不放假 L4
+
+`AC-199/c5` 要求收口时「交 REQ-169 产 L4」。`src/codist/ledger_view.py` 只有 1/2 级投影，REQ-169 的 L4
+生成入口**不存在**。T04 的正确做法是：唤醒包写 `missing_projection: REQ-169`、测试断言包内**没有** `l4`、
+并把 `R2-L4`（含解除条件、owner、due 2026-12-31）写进 `dispatch/DRW-0025/T04/known-risks.md`。
+r3 评审据 `REQ-173`/`AC-199/c5` 原文**认可这个处置**并把它转为 `spec-gap`（不计实现侧 P1/P2）。
+**M9 收口评审必须正面回答这条，或由 operator 显式接受缺口** —— 不许静默过关。
+
+### 46.5 连带登记（都是设计要求的变更探测器）
+
+| 表 | 改动 |
+|---|---|
+| `docs/capability-baseline.json` | `queue` 子命令与 `--repair` 等参数入基线，`claimed_by=REQ-173` |
+| `tests/test_code_capability_trace.py` / `test_capability_claim_binding.py` | 冻结计数更新（见 report） |
+| `tests/test_gate_decoupling.py` | `M9_PRE_DOCUMENTED_CODES` 拆口径（见 §46.3） |
+| `tests/test_plan_segments.py` | 白名单登记 `tests/test_supervisor_queue.py`（临时根直读账本） |
+| `tests/support.py` | 评审债常量 37/11 → 38/12（rev38 占位债） |
+
+### 46.6 ARCH rev38
+
+`arch.registered` **seq 437**（`arch_hash=6bb6bd13…`），`supervisor_queue` 转 `existing`（planned 8 → 7）；
+占位 `reviews/ARCH-0001.rev38.placeholder.json`、`REVIEW-DEBT` 第 38 行、影响面 `PRD-0001.rev40__ARCH-0001.rev38.json`。

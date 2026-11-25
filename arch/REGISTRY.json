@@ -796,6 +796,29 @@
         "path": "arch/ARCH-0001.rev37.md",
         "sha256": "8219387f7d2f6c857589a5858652713b7659a6840d9805d1485f4be344557823"
       }
+    },
+    {
+      "arch_hash": "6bb6bd13fa366da0b1dd3c510fb5942a0ede2fdd7eae7da37403721832faa460",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-25T19:15:00+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-25:unattended-M9#ARCH38",
+        "reason": "M9a：supervisor_queue（queue.json codist/supervisor-queue@1 原子读写、入队校验含账本 drawing.validated 核对与跨图 depends_on 倒置/成环、repair 压栈与弹回、队列耗尽分流）已落盘 src/codist/supervisor_queue.py 与 tests/test_supervisor_queue.py，由 planned 转 existing。同批登记 E_DEPENDS_CYCLE（图纸 W-05）。独立评审三轮：r1 fail(4×P1+2×P2+1×P3) → 全修 → r2 fail(1×P1) → 修 → r3 pass-with-notes(0/0/0/0，L4 缺口转 spec-gap 入 known-risks)。PRD pin 仍为 rev40；组件、层、层间边、ADR、technology、build_buy、current_state、gaps、migrations、target_state 与其余模块一字未改，零删除——不命中四条 ARCH 禁区。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "54fae0aff72f32e36cdd1bfa88491ec106980b3c5c6408368ec4cfddf70284cd",
+        "id": "PRD-0001",
+        "rev": 40
+      },
+      "revision": 38,
+      "rollback_of": null,
+      "seq": 437,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev38.md",
+        "sha256": "c95c94db661d8f4f05aa54aeb1d40d73ccb2d9477d76463cbe0477be368447bf"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"
