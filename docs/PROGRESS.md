@@ -5,7 +5,7 @@
 
 ## 1. 一句话现状
 
-M1 已出图并注册（DRW-0001 rev30），7 个任务全部未开工，当前任务是 **T01「跨段读取面、切段与 HEAD」**。181 条需求里 170 条已被 M1 图纸覆盖，53 条正在实施，其余 11 条只有 PRD、还没有图纸。
+M1 已出图并注册（DRW-0001 rev30），7 个任务全部未开工，当前任务是 **T01「跨段读取面、切段与 HEAD」**。181 条需求里 171 条已被 M1 图纸覆盖，54 条正在实施，其余 10 条只有 PRD、还没有图纸。
 
 ## 2. 里程碑总览
 
@@ -198,7 +198,7 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-166 | 派发前由权威 schema 生成合法 .skeleton 骨架，预填 schema 版本、上游 id/rev/hash、机器判定 mode/stage 与必填空槽，填最小业务值即可过对应校验。worker/<type>.md 改为 ≤60 行作战卡：禁止写集红线、本阶段标准 4 步命令流、≤5 条实证坑；首段固定防带偏安全阀：示例仅作结构参考，冲突以校验器 code/fix 为准，不猜参数，同一门禁错连续修 2 次仍未解或触及越权即停手并 propose 交督导。doctor 只对 worker/*.md 用 60 行限，skills 原限不变，不建教学库。 | 用户 | M8 | 当前实施图纸 | T05 |
 | REQ-167 | ~/.codist/agents.json（CODIST_HOME 改目录），项目根 .codist/agents.json 覆写。评审/worker 共用 AC-193 字段，缺省继承顶层 defaults（1–5组）。max_self_review_rounds 正整数，默认3。codist config 读/写/校验/连通探针；project 缺省 current→项目根。只写 agents.json；reviewers.json、worker/*.json、review-reuse.json 只读兼容，末项 M9 收口由 retires[] 退役。账本/收据脱敏见 AC-193。 | 用户 | M8 | 当前任务 | T01 |
 | REQ-168 | 薄通道协议仅 probe(group)->ProbeResult / execute(group,request)->ExecResult，原生接 agy/codex/dsh，保留离线 fake。custom-cli 仅许 {provider}/{model}/{effort}/{project}/{prompt_file}/{output_file} 占位，shell=False。按 priority 串行探针锁定首个可用组；全不可用按 15m/1h/3h 退避，不扣业务轮次。真实通道探针只可选，默认套件用 fake 夹具；共用进程基座管 EOF、流式输出与超时进程树回收。 | 用户 | M8 | 当前实施图纸 | T02 |
-| REQ-169 | ledger view --tier 3|4 与 L1/L2 共用只读投影，四层均由事件和受管债务表派生，删缓存重算逐字节一致。L3 用 ledger query 按 --task/--object/--type/--since-seq 过滤历史，返回紧凑事件摘要与归档收据路径，不默认加载或整扫归档正文。L4 仅在 stage=close 加载，汇总 P2 评审债、带期 P3、ARCH 双锚到期、REVIEW-DEBT、RUN-DEBT、教学债与未恢复 deferred，成结构化清债清单供督导呈交操作员裁决。两层随唯一消费者（督导自动 tick/收口轮）归 M9，不进 M8 派发。 | 用户 | M9 | PRD 已注册 | — |
+| REQ-169 | ledger view --tier 3|4 与 L1/L2 共用只读投影，四层均由事件和受管债务表派生，删缓存重算逐字节一致。L3 用 ledger query 按 --task/--object/--type/--since-seq 过滤历史，返回紧凑事件摘要与归档收据路径，不默认加载或整扫归档正文。L4 仅在 stage=close 加载，汇总 P2 评审债、带期 P3、ARCH 双锚到期、REVIEW-DEBT、RUN-DEBT、教学债与未恢复 deferred，成结构化清债清单供督导呈交操作员裁决。两层随唯一消费者（督导自动 tick/收口轮）归 M9，不进 M8 派发。 | 用户 | M9 | 当前任务 | T01 T02 T03 |
 | REQ-170 | 生产 Worker 通道 agy 适配器按极性精确隔离：提示词经单个 --print=<prompt> 传入且不超 30000 字符；只读用 --mode plan --sandbox，写用 --mode accept-edits --dangerously-skip-permissions --add-dir <root>，--sandbox 只许在只读侧。退出 0 但工具权限被自动拒绝判通道失败，终态两种 result 形状都认，命令行超 65534 字节启动前拒绝。 | 用户 | M9 | PRD 已注册 | — |
 | REQ-171 | 图纸注册前隔离与无假阳性收敛：托管 worker 禁止写集覆盖 dispatch/**/dry-run.md 与 reviews/**/*.placeholder.json（命中即 BLOCK_WORKER_DENYLIST）；首次注册干跑须带完整 64 位 drawing_hash 与带时区 at 且不晚于注册时刻；ADR 两位三位等价、同版不报 E_ARCH_STALE；impact@2 回退 .revN.json 从 traces 恢复 refs 并集且异常或空集 fail-closed；首注册逐字节归档。 | 用户 | M9 | PRD 已注册 | — |
 | REQ-172 | run/supervisor/supervisor.lock排他E_SUPERVISOR_ALREADY_RUNNING；2s tick、≥5s心跳、空转零账；悬空dispatch.started：信封补dispatch.ended，无信封死补dispatch.reconciled{dispatch_id,reason:"supervisor_interrupted"}(M9加性闭集非ARCH禁区，不写前者不改DISPATCH_OUTCOMES，fold关在途免attempts退避，REQ-08不变)封差异，活不重派；ops.jsonl≤2MB轮转，logs:tail/since/level。 | 用户 | M9 | 当前任务 | T01 T02 T03 |
@@ -240,6 +240,7 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | DRW-0023 | M8 | rev10 | 已注册（账本 seq 363） | REQ-167 … REQ-161 | 7 个，全部已完成 | T01 |
 | DRW-0024 | M8 | rev2 | 已注册（账本 seq 406） | REQ-159 … REQ-166 | 5 个，全部已完成 | T01 |
 | DRW-0025 | M9 | rev1 | 已注册（账本 seq 425） | REQ-176 … REQ-174 | 6 个，全部未开工 | T01 |
+| DRW-0026 | M9 | rev1 | 已注册（账本 seq 447） | REQ-169 | 3 个，全部未开工 | T01 |
 
 ## 5. 任务映射
 
@@ -425,7 +426,7 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-166 | AC-192 | 1 / 1 | T05 | — |
 | REQ-167 | AC-193 | 1 / 1 | T01 | — |
 | REQ-168 | AC-194 | 1 / 1 | T02 | — |
-| REQ-169 | AC-195 | 0 / 1 | — | AC-195 |
+| REQ-169 | AC-195 | 1 / 1 | T01 T02 T03 | — |
 | REQ-170 | AC-196 | 0 / 1 | — | AC-196 |
 | REQ-171 | AC-197 | 0 / 1 | — | AC-197 |
 | REQ-172 | AC-198 | 1 / 1 | T02 T03 | — |
@@ -439,7 +440,7 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-180 | AC-206 | 0 / 1 | — | AC-206 |
 | REQ-181 | AC-207 | 0 / 1 | — | AC-207 |
 
-合计：207 条验收，193 条已由任务认领，14 条待出图。
+合计：207 条验收，194 条已由任务认领，13 条待出图。
 
 ## 7. 底层支撑与实现缺口
 
