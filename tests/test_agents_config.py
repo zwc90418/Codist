@@ -169,7 +169,8 @@ class AgentsConfig(unittest.TestCase):
             output.seek(0)
             output.truncate()
             self.assertEqual(review.run(args, dispatch_id="fixture-dispatch", self_review_round=2), 0)
-            self.assertEqual(channel.call_count, 2)
+            self.assertEqual(channel.call_count, 1)
+            self.assertEqual([call.args[0] for call in channel.call_args_list], ["probe"])
             report = Path("reviews") / json.loads(output.getvalue())["report"]
             self.assertEqual(report.as_posix(), args.report)
             self.assertEqual(json.loads((self.root / report).read_bytes())["findings"], adapter.answer["findings"])

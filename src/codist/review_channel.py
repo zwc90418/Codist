@@ -1,4 +1,4 @@
-"""reviewer 通道：1–5 组串行探针、三段退避、代码评审复用（DRW-0019/T02）。
+"""reviewer 通道：1–5 组串行探针、三段退避、代码评审复用与 agents.json 回落（DRW-0019/T02）。
 
 ``codist.review`` 在 ``run`` / ``tick`` 里惰性导入本模块并传入拒绝码闭集::
 
@@ -6,57 +6,17 @@
     reuse(*, known_codes, root, type, artifact, artifact_hash) -> dict
     backoff(*, known_codes, root, at="") -> dict
 
-三个接口的返回结构相同::
+三个接口统一返回 ``{"ok": bool, "code": "E_...", "message": "单行", "payload": {}}``。
+``ok=False`` 时 ``code`` 取自 :data:`CODES`（全部在 ``codist.code_registry.KNOWN_REJECT_CODES``
+登记）；``ok=True`` 时 ``backoff.payload.due`` 为数组、``retry_after`` 为 ``(900, 3600, 10800)``。
 
-    {"ok": bool, "code": "E_...", "message": "单行", "payload": {}}
-
-``ok=False`` 时 ``code`` 只从 :data:`CODES` 取，且每个码都在
-``codist.code_registry.KNOWN_REJECT_CODES`` 里登记；``ok=True`` 时 ``backoff`` 的
-``payload.due`` 是数组、``payload.retry_after`` 恰好三段非负整数秒（15m / 1h / 3h）。
-
-判定口径（REQ-19 / AC-27 / AC-28）
-----------------------------------
-
-- **1–5 组**：``<root>/reviewers.json`` 的 ``channels`` 数组；0 组或 6 组在探针之前
-  就以 ``E_FIELD_OUT_OF_RANGE`` 拒绝（W-03）。
-- **串行探针、首个成功即用**：按 ``priority`` 升序逐组探针，第一个 ``ok`` 的组即
-  ``actual_group``；它之后的组不再探。探针失败不是评审失败，直接试下一组。
-- **全失败不放行**：所有组都失败时写一份 ``review.failed`` 记录（见下）并返回
-  ``ok=False``；``review run`` 原样以该码退 2，不写报告。
-- **三段退避**：:data:`RETRY_AFTER` = ``(900, 3600, 10800)``。全失败只产生
-  ``retry_after`` 与一份失败记录，不造常驻调度器；``review tick`` 到期后按记录重试
-  （真正的调度归 M7）。
-- **未到点重复发起被拒**：``probe`` 先读同一 ``(config, artifact, artifact_hash)`` 的
-  失败记录；退避窗口未到即 ``E_FIELD_OUT_OF_RANGE``，不跑探针、不写第二条。
-- **代码评审复用**（M8）：``type="code"`` 是 ``review_schema`` 闭集里的第五类
-  （AC-152/c2），但它**不另写配置**：``<root>/review-reuse.json`` 的 ``code`` 复用
-  声明必须指向本树 ``reviewers.json`` 的 ``config_sha256`` 与探针计划
-  ``probe_sha256``；两份合法配置之间漂移即拒绝（``E_FIELD_OUT_OF_RANGE``）。字段
-  类型不符（``channels`` 不是数组、``priority`` 不是整数）由本模块的严格配置校验
-  报 ``E_TYPE_MISMATCH``（W-04）。
-
-时钟与网络（可注入、离线）
---------------------------
-
-- 本模块**不读墙钟**：``backoff(at=...)`` 用命令行注入的 ISO-8601；``probe`` 没有
-  ``at`` 形参（T07 的合同写死），它的时点只来自 ``<root>/review-clock.json``（夹具/
-  operator 写入的注入时钟，schema ``codist/review-clock@1``）。没有注入时钟时，
-  不能判定退避窗口就 fail-closed（``E_FIELD_MISSING``），不猜“现在”。
-- 探针传输是可注入接缝 :data:`TRANSPORT`（``(channel, *, timeout_s) -> dict``）。
-  默认实现优先读取离线夹具声明 ``{"probe": {"transport": "fixture", "ok": true|false}}``，
-  其余组走 worker 与评审共享的内置传输。未接入适配器的通道返回
-  ``transport_unavailable``，全失败即不放行。
-
-``review.failed`` 的归宿
-------------------------
-
-``review.failed`` 目前**不是** ``ledger_core.EVENT_TYPES`` 里登记的事件（账本 owner
-尚未登记，见 ``docs/M6-REVIEW-REQUIREMENTS.md`` §4.3）；本任务无权改
-``ledger_core`` / ``ledger_shapes``。所以全失败把 ``review.failed`` 落成
-``<root>/reviews/<stem>.<artifact_hash[:12]>.<config_hash[:12]>.review.failed.json``
-（形状取自 §4.3，含 ``reason`` / ``attempts`` / ``retry_after`` / ``at`` /
-``released: false``），并由 ``ok=False`` 保证不放行。事件登记另提
-``dispatch/DRW-0019/T02/propose.md`` 的 ``propose(repair)``。
+- **1–5 组与串行探针**：按 ``priority`` 升序逐组探测，首个成功即 ``actual_group``；全失败写
+  ``<root>/reviews/<stem>.<artifact_hash[:12]>.<config_hash[:12]>.review.failed.json`` 并拒绝放行，
+  退避窗口未到前重复发起直接拒（不跑探针、不写第二条）。
+- **代码评审配置**：存在旧版 ``reviewers.json`` 时按 ``review-reuse.json`` 严格绑定
+  ``config_sha256`` / ``probe_sha256``；无旧文件时 ``type="code"`` 由 ``agents.json`` 驱动探针。
+- **可注入时钟与离线传输**：本模块不读墙钟（时钟取自 ``--at`` 或 ``review-clock.json``），
+  默认传输优先读离线夹具，其余走共享适配器/本地传输（可经 :data:`TRANSPORT` 注入）。
 """
 
 from __future__ import annotations
@@ -503,13 +463,11 @@ def _prompt_digest(data: dict[str, Any]) -> tuple[str, Path, tuple[str, str] | N
     value = data.get("prompt")
     prompt = DEFAULT_PROMPT if value is None else str(value)
     path = Path(prompt)
+    source = path if path.exists() or value is not None else Path(__file__).resolve().parent / "prompts" / "review.md"
     try:
-        raw = path.read_bytes()
+        raw = source.read_bytes()
     except OSError as exc:
-        return "", path, (
-            "E_FIELD_MISSING",
-            f"读不到评审提示词 {prompt}：{exc.__class__.__name__}: {exc}；报告必须记录提示词哈希",
-        )
+        return "", path, ("E_FIELD_MISSING", f"读不到评审提示词 {prompt}：{exc.__class__.__name__}: {exc}；报告必须记录提示词哈希")
     return _sha256(raw), path, None
 
 
@@ -549,14 +507,18 @@ def _clock(root: str) -> tuple[str, datetime | None, tuple[str, str] | None]:
 
 def default_transport(channel: dict[str, Any], *, timeout_s: int) -> dict[str, Any]:
     """优先使用离线夹具，其他组按通道名适配共享的默认传输。"""
+    if (group := channel.get("_agent_group")) is not None:
+        if group["channel"] == "local":
+            return {"ok": True, "reason": "", "latency_ms": 0}
+        from . import channel_adapter
+        attempt, = channel_adapter.probe(group).attempts
+        return {"ok": attempt.ok, "reason": attempt.reason, "latency_ms": attempt.latency_ms}
     spec = channel.get("probe")
     if not isinstance(spec, dict) or spec.get("transport") != "fixture":
         return channel_probe.default_transport({"channel": channel.get("kind")})
-    ok = spec.get("ok") is True
-    latency = spec.get("latency_ms", 0)
+    ok, latency = spec.get("ok") is True, spec.get("latency_ms", 0)
     return {
-        "ok": ok,
-        "reason": "" if ok else str(spec.get("reason") or "probe_failed"),
+        "ok": ok, "reason": "" if ok else str(spec.get("reason") or "probe_failed"),
         "latency_ms": latency if _is_int(latency) and latency >= 0 else 0,
     }
 
@@ -963,35 +925,59 @@ def _timeout(channel: dict[str, Any], global_probe: Any) -> int:
     return 10
 
 
-def probe(*, known_codes: Collection[str], root: str, type: str, artifact: str, artifact_hash: str) -> dict:
-    """跑一轮通道探针；第一个成功即用，全失败落 ``review.failed`` 并拒绝放行。
+def legacy_config_present(root: str | Path) -> bool:
+    """旧版 ``reviewers.json`` 在仓库根或 ``CODIST_HOME`` 任一处存在即为真。"""
+    if os.path.lexists(Path(root) / CONFIG_NAME):
+        return True
+    home = os.environ.get("CODIST_HOME")
+    return os.path.lexists((Path(home) if home else Path.home() / ".codist") / CONFIG_NAME)
 
-    这是 AC-27 的 c1–c4 与 AC-28/c4 的产品面：``codist.review run`` 在写任何报告
-    之前调用它；``ok=False`` 时 CLI 原样以 ``code`` 退 2（不发起评审）。
-    """
+
+def _agents_probe_data(root: str, type_value: str) -> tuple[dict[str, Any] | None, str, tuple[str, str] | None]:
+    from . import agents_config
+
+    try:
+        resolved = agents_config.resolve(root, include_legacy=False)
+    except agents_config.ConfigError as exc:
+        return None, "", (exc.code if exc.code in CODES else "E_FIELD_OUT_OF_RANGE", f"{exc.path} {exc.message}")
+    groups = resolved.review.get(type_value) or ()
+    if not groups:
+        return None, "", ("E_FIELD_MISSING", f"agents.json 缺 review.{type_value} 通道组")
+    channels = [{
+        "name": f"group-{index + 1}", "kind": group["channel"], "provider": group["provider"], "model": group["model"],
+        "effort": group["effort"], "priority": group["priority"], "timeout_s": group["timeout_s"], "_agent_group": group,
+    } for index, group in enumerate(groups)]
+    return {"schema": CONFIG_SCHEMA, "channels": channels}, resolved.config_digest, None
+
+
+def probe(*, known_codes: Collection[str], root: str, type: str, artifact: str, artifact_hash: str) -> dict:
+    """跑一轮通道探针；第一个成功即用，全失败落 ``review.failed`` 并拒绝放行。"""
     _check_reject_codes(known_codes)
     type_value = type
-    problem = _artifact_problem(type_value, artifact, artifact_hash)
-    if problem:
+    if problem := _artifact_problem(type_value, artifact, artifact_hash):
         return _refuse(problem[0], problem[1])
-    path = Path(root) / CONFIG_NAME
-    data, raw, read_problem = _read_json(path)
-    if read_problem:
-        return _refuse(read_problem[0], read_problem[1])
-    assert data is not None
-    schema_problem = _schema_problem(data, CONFIG_SCHEMA)
-    if schema_problem:
-        return _refuse(schema_problem[0], schema_problem[1])
-    channels_problem = _channels_problem(data)
-    if channels_problem:
+    legacy = type_value != "code" or legacy_config_present(root)
+    if legacy:
+        data, raw, read_problem = _read_json(Path(root) / CONFIG_NAME)
+        if read_problem:
+            return _refuse(read_problem[0], read_problem[1])
+        assert data is not None
+        if schema_problem := _schema_problem(data, CONFIG_SCHEMA):
+            return _refuse(schema_problem[0], schema_problem[1])
+        config_sha = _sha256(raw)
+    else:
+        data, config_sha, read_problem = _agents_probe_data(root, type_value)
+        if read_problem:
+            return _refuse(read_problem[0], read_problem[1])
+        assert data is not None
+    if channels_problem := _channels_problem(data):
         return _refuse(channels_problem[0], channels_problem[1])
     channels: list[dict[str, Any]] = list(data["channels"])
-
     prompt_sha, prompt_path, prompt_problem = _prompt_digest(data)
     if prompt_problem:
         return _refuse(prompt_problem[0], prompt_problem[1])
-    config_sha, plan_sha = _sha256(raw), plan_digest(data)
-    if missing_reuse_declaration(type_value):
+    plan_sha = plan_digest(data)
+    if legacy and missing_reuse_declaration(type_value):
         _, refusal = _reuse_binding(root, type_value, config_sha, plan_sha)
         if refusal:
             return refusal

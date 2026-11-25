@@ -1,0 +1,15 @@
+$ py -X utf8 -m unittest tests.test_agents_config
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.683s
+
+OK
+exit=0
+
+$ py -X utf8 -m unittest tests.test_review_run_path tests.test_review_channel
+.....................................
+----------------------------------------------------------------------
+Ran 37 tests in 1.119s
+
+OK
+exit=0

@@ -827,10 +827,9 @@ def run(
         raise review_lenses.LensError("E_CAPABILITY", "/publish", problem)
     review_report.probe_publication(container, review_channel.rename_no_clobber)
     channel = {}
-    for phase in (("reuse", "probe") if args.type == "code" else ("probe", "reuse")):
-        result, problems, code = _invoke_channel(
-            phase, root=args.root, type=args.type, artifact=args.artifact, artifact_hash=digest,
-        )
+    phases = (("reuse", "probe") if review_channel.legacy_config_present(args.root) else ("probe",)) if args.type == "code" else ("probe", "reuse")
+    for phase in phases:
+        result, problems, code = _invoke_channel(phase, root=args.root, type=args.type, artifact=args.artifact, artifact_hash=digest)
         if problems:
             return _emit(problems, as_json=args.json) if code == 2 else _internal(
                 "; ".join(item["message"] for item in problems), as_json=args.json,
@@ -840,8 +839,8 @@ def run(
             return _channel_refusal(phase, result, as_json=args.json)
         channel[phase] = result.get("payload") or {}
 
-    if args.type == "code" and any(channel["probe"].get(key) != channel["reuse"].get(key)
-                                  for key in ("config_sha256", "probe_sha256")):
+    if args.type == "code" and "reuse" in channel and any(channel["probe"].get(key) != channel["reuse"].get(key)
+                                                          for key in ("config_sha256", "probe_sha256")):
         return _emit([review_schema.finding(
             "E_FIELD_OUT_OF_RANGE", "/channel", "legacy review configuration changed during preflight",
         )], as_json=args.json)
