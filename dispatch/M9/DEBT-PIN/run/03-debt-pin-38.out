@@ -1,0 +1,15 @@
+Runtime: 3.12.9 (direct python.exe; py launcher found no installed Python)
+
+$ python.exe -X utf8 -m unittest tests.test_review_debt tests.test_review_debt_retro
+....................................................
+----------------------------------------------------------------------
+Ran 52 tests in 3.364s
+
+OK
+exit=0
+
+$ python.exe -X utf8 -m codist.review_debt check
+评审债务清单可用：38 条，未清 12 条
+补审绑定：verified 2 条、superseded 12 条、unconsumed 0 条
+exit=0
+

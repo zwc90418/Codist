@@ -91,6 +91,7 @@ if not ph.is_file():
 if args.prepare_only:
     raise SystemExit(0)
 
+previous = target_path.read_text(encoding="utf-8") if target_path.is_file() else None
 proc = subprocess.run([sys.executable, "-X", "utf8", "-m", "codist.drawing", "check", str(target_path),
                        "--stage", "full", "--json"], capture_output=True, text=True,
                       encoding="utf-8", errors="replace")
@@ -98,5 +99,10 @@ print(proc.stdout[-3000:])
 if proc.stderr:
     print(proc.stderr[-1500:], file=sys.stderr)
 if proc.returncode != 0:
+    # 注册失败时必须把已被覆盖的 drawings/<ID>.md 还原成注册版，否则工作稿与 registry 漂移
+    # （07-impact 会报 E_IMPACT_PRD_DRAWING，候选集拿漂移后的 scope 算不对）。
+    if previous is not None:
+        target_path.write_text(previous, encoding="utf-8", newline="\n")
+        print(f"restored {target_path} to the previously registered bytes")
     raise SystemExit(f"stage full failed: exit {proc.returncode}")
 print("registered", args.drawing_id, "rev", rev)

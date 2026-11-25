@@ -957,6 +957,29 @@
         "path": "arch/ARCH-0001.rev44.md",
         "sha256": "05a783c0af3114382b92117f9350cf1e73184ab70d39da43b4193243912dab24"
       }
+    },
+    {
+      "arch_hash": "4488baf5a003a7c1fcd04ab24741c589ac5e3000007c77ae3cd3f6e36d7c3207",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-26T05:25:18+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-25:unattended-M9#ARCH45",
+        "reason": "M9b：ledger_close 已落盘（DRW-0026/T02 已落盘 src/codist/ledger_close.py（387 行）与 tests/test_ledger_query.py 的 L4 用例（50 例全绿）），由 planned 转 existing。PRD pin 仍 rev40；其余模块、层、层间边、ADR、technology、build_buy、current_state、gaps、migrations、target_state 一字未改，零删除——不命中四条 ARCH 禁区。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "54fae0aff72f32e36cdd1bfa88491ec106980b3c5c6408368ec4cfddf70284cd",
+        "id": "PRD-0001",
+        "rev": 40
+      },
+      "revision": 45,
+      "rollback_of": null,
+      "seq": 455,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev45.md",
+        "sha256": "09781dfd1844eceb3ad2f0bbd3a3e22d2157ca0c0ae2d605fe480c540c4cca64"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

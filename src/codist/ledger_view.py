@@ -1,4 +1,4 @@
-"""Read-only, canonical L1/L2/L3 projections for the CLI and dispatch."""
+"""Read-only, canonical L1/L2/L3/L4 projections for the CLI and dispatch."""
 
 from __future__ import annotations
 
@@ -8,12 +8,12 @@ from pathlib import Path
 from typing import Any
 
 from . import agents_config, arch_impact, deferred_resume, dispatch, drawing_checks, drawing_inputs, flow_model, impact_points
-from . import ledger_core, ledger_query, plan_model, review_debt
+from . import ledger_close, ledger_core, ledger_query, plan_model, review_debt
 from .canonical import canonical_bytes
 from .ledger_query import ViewInputError, moment as _moment
 
 
-TIERS = (1, 2, 3)
+TIERS = (1, 2, 3, 4)
 _TASK_TARGETS = {row.authority: row.target for row in flow_model.TRANSITIONS
                  if row.authority.startswith("task.") and row.authority != "task.unblocked"}
 _TASK_EVENTS = _TASK_TARGETS.keys() | {"task.unblocked", "task.resumed"}
@@ -319,6 +319,8 @@ def build_tier(
     verified, events = ledger_query.load_verified_events(base, now=now)
     if tier == 3:
         return ledger_query.build_tier3(events)
+    if tier == 4:
+        return CloseDebtProjection(base).render(verified, events, now=now, stage=stage)
     drawing, registration, task_fact_drawings, valid_activations = _drawing(events)
     contract = _registered_contract(base, registration) if drawing else {}
     scopes = deferred_resume.task_scopes(verified, {event["seq"] for event in events})
@@ -382,3 +384,13 @@ def build_tier(
     if hints:
         projection["deferred"] = sorted(hints, key=canonical_bytes)
     return canonical_bytes(projection)
+
+
+class CloseDebtProjection:
+    """Thin tier-4 entry forwarding to ledger_close (DRW-0026 ledger_view#CloseDebtProjection)."""
+    def __init__(self, root: str | Path) -> None:
+        self.root = Path(root)
+    def render(self, verified: list[dict], events: list[dict], *, now: datetime, stage: str | None = None) -> bytes:
+        return ledger_close.CloseDebtLedger(self.root).build_from_events(verified, events, now=now, stage=stage)
+    def build(self, *, now: datetime, stage: str | None = None) -> bytes:
+        return build_tier(self.root, 4, now=now, stage=stage)  # type: ignore[return-value]

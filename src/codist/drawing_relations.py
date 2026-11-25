@@ -20,7 +20,7 @@ REQ-58's cross-owner traversal rules belong to M2 and are deliberately absent.
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
@@ -35,13 +35,40 @@ _TASK_ACCEPTED = re.compile(r"task_accepted\(\s*([^)]+?)\s*\)")
 _OPTIONAL_SEGMENT = re.compile(r"\[[^\]]*\]")
 _DRY_RUN_HASH = re.compile(r"^drawing_hash:[ \t]*(.*?)[ \t]*$")
 _DRY_RUN_AT = re.compile(r"^at:[ \t]*(.*?)[ \t]*$")
+_ISO_AT = re.compile(
+    r"^(?P<head>\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2})"
+    r"(?:[.,](?P<frac>\d+))?(?P<tz>[Zz]|[+-](?:[01]\d|2[0-3]):?[0-5]\d)$",
+    re.ASCII,
+)
+_EPOCH = datetime(1970, 1, 1)
 
 
-def _valid_at(value: str) -> bool:
+def _parse_at(value: Any) -> tuple[int, str] | None:
+    match = _ISO_AT.fullmatch(value) if is_str(value) else None
+    if match is None:
+        return None
     try:
-        return bool(value) and datetime.fromisoformat(value).tzinfo is not None
+        base = datetime.fromisoformat(f"{match.group('head')}{match.group('tz')}")
     except ValueError:
-        return False
+        return None
+    offset = base.utcoffset()
+    if offset is None:
+        return None
+    whole = (base.replace(tzinfo=None) - _EPOCH - offset) // timedelta(seconds=1)
+    return whole, (match.group("frac") or "").rstrip("0")
+
+
+def _registration_at(block: dict[str, Any], now: str | None) -> tuple[tuple[int, str] | None, bool]:
+    if now is not None:
+        parsed = _parse_at(now)
+        if parsed is None:
+            raise ValueError(f"now 必须是带时区 ISO-8601 字符串：{now!r}")
+        return parsed, False
+    if "confirmation" not in block or block["confirmation"] is None:
+        return None, False
+    confirmation = block["confirmation"]
+    parsed = _parse_at(confirmation.get("at")) if is_dict(confirmation) else None
+    return parsed, parsed is None
 
 
 def _items(value: Any) -> list[dict[str, Any]]:
@@ -285,7 +312,8 @@ def _is_repo_drawing(block: dict[str, Any], root: str | Path) -> bool:
 
 
 def _check_dry_run(block: dict[str, Any], findings: list[dict[str, str]],
-                   root: str | Path, path: Path, text: str | None) -> None:
+                   root: str | Path, path: Path, text: str | None,
+                   *, now: str | None = None) -> None:
     drawing_id = block.get("drawing_id")
     if not is_str(drawing_id):
         return
@@ -314,9 +342,21 @@ def _check_dry_run(block: dict[str, Any], findings: list[dict[str, str]],
                 "E_DRY_RUN_OPEN", str(path), "干跑记录不是这一稿（需完整 64 位 drawing_hash: 行）",
             ))
         times = [m.group(1) for line in lines if (m := _DRY_RUN_AT.match(line))]
-        if not times or any(not _valid_at(value) for value in times):
+        parsed_times = [_parse_at(value) for value in times]
+        if not parsed_times or any(item is None for item in parsed_times):
             findings.append(drawing_finding(
                 "E_DRY_RUN_OPEN", str(path), "干跑记录缺少合法带时区 at: 行",
+            ))
+        registered_at, bad_confirmation = _registration_at(block, now)
+        if bad_confirmation:
+            findings.append(drawing_finding(
+                "E_DRY_RUN_OPEN", str(path), "图纸 confirmation.at 缺少合法带时区时间，无法校验干跑早于注册时刻",
+            ))
+        elif registered_at is not None and any(
+            item is not None and item > registered_at for item in parsed_times
+        ):
+            findings.append(drawing_finding(
+                "E_DRY_RUN_OPEN", str(path), "干跑记录 at 晚于注册时刻",
             ))
 
     numbers = _gaps(text)
@@ -341,8 +381,10 @@ def _check_dry_run(block: dict[str, Any], findings: list[dict[str, str]],
 
 
 def check_relations(block: dict[str, Any], findings: list[dict[str, str]],
-                    root: str | Path = ".") -> None:
+                    root: str | Path = ".", *, now: str | None = None) -> None:
     """Append relation, dry-run and baseline findings; read-only and cwd-free."""
+    if now is not None and _parse_at(now) is None:
+        raise ValueError(f"now 必须是带时区 ISO-8601 字符串：{now!r}")
     _check_steps(block, findings)
     _check_entrypoint_creators(block, findings)
     _check_modules(block, findings)
@@ -353,4 +395,4 @@ def check_relations(block: dict[str, Any], findings: list[dict[str, str]],
     if not is_str(drawing_id):
         return
     path, text = drawing_inputs.dry_run_input(root, drawing_id)
-    _check_dry_run(block, findings, root, path, text)
+    _check_dry_run(block, findings, root, path, text, now=now)
