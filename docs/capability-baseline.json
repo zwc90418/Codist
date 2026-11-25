@@ -1815,8 +1815,43 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.supervisor#intervene",
+      "claimed_by": "REQ-176",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.supervisor#logs",
       "claimed_by": "REQ-172",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--action",
+      "claimed_by": "REQ-176",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--dispatch-id",
+      "claimed_by": "REQ-176",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--extra-seconds",
+      "claimed_by": "REQ-176",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--idempotency-key",
+      "claimed_by": "REQ-176",
       "due": "2026-12-31",
       "kind": "cli",
       "owner": "supervisor"
@@ -1880,6 +1915,20 @@
     {
       "capability": "cli:codist.supervisor#opt:--timeout-s",
       "claimed_by": "REQ-174",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--wait-timeout-s",
+      "claimed_by": "REQ-176",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--wake-id",
+      "claimed_by": "REQ-176",
       "due": "2026-12-31",
       "kind": "cli",
       "owner": "supervisor"
@@ -3321,7 +3370,7 @@
     }
   ],
   "ratchet": {
-    "total": 474
+    "total": 481
   },
   "schema": "codist/capability-baseline@1"
 }

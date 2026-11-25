@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-25T17:34:53+00:00",
+  "channel": "agy",
+  "effort": "high",
+  "elapsed_s": 1516,
+  "exit": 0,
+  "log": "dispatch/M9/T06-RATCHETS/worker-r1.md.log",
+  "mode": "accept-edits",
+  "model": "gemini-4-neon-high",
+  "note": "ok out_bytes=2985",
+  "out_bytes": 2985,
+  "prompt_file": "dispatch/M9/T06-RATCHETS/prompt.md",
+  "prompt_sha256": "a709594f2bf945eb9b7a3043407496727acd52ef683e3045816edd4817d7692c",
+  "report": "dispatch/M9/T06-RATCHETS/worker-r1.md",
+  "schema": "codist/worker-run@1"
+}

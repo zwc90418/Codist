@@ -1412,5 +1412,47 @@ operator 转达独立审核：DSH 的 Goal / Antigravity `/goal` / Codex 的 Sto
 - **产品侧**：`dsh_transport()` 除了 D-CH18 的 root+at+sha256，还要在推送文本里带上**发起方的项目根**；
   收方（当班 agent）先比对自己 `pwd`，不一致就只留痕不动作——这样即便测试再漏，也不会被当成真的停机信号。
 
+## 50. T06 施工：软预算与值班熔断，三轮 blocked 与一次「守行数反被行数坑」（2026-11-26 01:30）
+
+### 50.1 三轮的形态
+
+| 轮 | 结果 | 卡点 |
+|---|---|---|
+| R1 | `blocked.md` | 自评审 FAIL(0/7/3/0)，7 项白名单内修完；3 项 P1 要动 `supervisor_wake.py`（满 400 行）与 `channel_adapter.py` → 停手申请 |
+| R2（裁定 R1） | `blocked.md` | 常驻接线做完、48 项定向绿；复审 FAIL(0/4/2/0)：一项要改执行器「无独立截止」，一项与 T05 两条 `Stall` 断言互斥，余项要 30–35 行空间 |
+| R3（裁定 R2） | **PASS(0/0/1/0)** | 五项全落：执行器受督导无截止、T05 两条断言改语义、47 行核验助手迁 `worker_receipt`、四项加固转债 M9b |
+
+评审轨迹 `codex-r1..r5`：7 → 7 → 5 → 4 → 0 个 P1。**R2 的关键一步是我把验收面钉死成 AC-202 的 c1–c4**，
+明确「不引用 AC-202 或图纸 expect/must_not 的只算 advisory」——这与 T02 那次（D-CH8）是同一个病，第二次了。
+
+### 50.2 真问题一：图纸的 `not_consumed` 写错了（D-CH20）
+
+T06 的 `deliverables[0].not_consumed` 声称 `supervisor_budget` 在 M9a 图内无下游消费；事实是 T05 的
+`WakeService._poll/_advance` 已经在按 `config.budget_for("code")` 判软预算。于是 `intervene extend` 之后，
+循环会在下一 tick 按旧水位**再暂停一次**——「延长」本身是坏的。裁定放行写 `supervisor_wake` 做常驻接线，
+rev2 里更正该字段。这条说明：**图纸里「谁消费」的断言也要被施工反过来核对**。
+
+### 50.3 真问题二：为守 400 行把 argparse 写成循环，反被能力棘轮打回
+
+worker 把 `logs` 的 `--level/--since/--tail` 与 `intervene` 的六个开关写成
+`for flag in (...): parser.add_argument(flag)` 与并列 `;` 语句。结果 AST 口径的 `enumerate_inventory`
+**看不见循环里的开关**，实测库存 472 ≠ 基线 474，并且 `inv-base` 多出未认领的 `#intervene`——
+看起来同时「删了三条存量能力 + 添了一条没认领的」。
+
+修法是**把参数声明写回显式**（枚举器口径不能改，否则等于松闸）+ 登记 7 条新能力（`claimed_by: REQ-176`，
+`AC-202` 属它），基线 474 → 481，评审债常量 40/14。`dispatch/M9/T06-RATCHETS/` 一次过。
+
+教训（写进派工模板）：**上限压力不许用「让机器看不见」的方式化解**——行数上限的解法是压缩/迁移，
+不是折叠语法。反过来，能力棘轮这次立了功：它把「为了省行数而藏起来的 API」当成「删除能力」抓住了。
+
+### 50.4 数字
+
+- ARCH **rev40**：`supervisor_budget` 由 `planned → existing`，`arch_hash=5a82e8d2…`、`arch.registered seq=443`、评审债 **40/14**。
+- 行数：`supervisor_budget` 396、`supervisor_wake` 351、`supervisor.py` 396、`worker_receipt` 397、
+  `channel_adapter` 283、`process_tree` 246 —— 全部 ≤400，无 `arch/**` 例外。
+- 转债（owner=supervisor、due=M9b）：R4 P1 #1（快速完成/重启的 `dispatch.started` 幂等补账）、
+  P1 #3（重启带旧包的孤儿核验）、P2 #1（`.del` 恢复）、P2 #2（`@1` 快照兼容）。
+
+
 
 

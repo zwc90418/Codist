@@ -163,6 +163,9 @@ py -X utf8 -m codist.doctor
 | D-CH17 | 「机器督导发现无 wake_packet 却反复 `running: true` 就记 `WARN: unexpected_supervisor_activity`」**当前不可实施**：`dsh_bridge` 只有 `send_prompt`，没有会话状态读接口，要做得先加 `session/list` 客户端 + 轮询 + 阈值，且「督导正在思考/在跑门禁」与「宿主 Goal 空转」在无 wake packet 时不可区分，误报率极高 | `src/codist/dsh_bridge.py`（仅 `send_prompt`）| **不做**：判据不可靠，宁缺勿假。改由 §九 的三条可确证证据（终态通知积压、`Start-Sleep`、交接书句式）兜住，owner=supervisor、due=M9b（若届时有了会话状态接口再评估） |
 | D-CH18 | **唤醒推送不可验证**：22:15 到达一条 `trigger: stage=close` 的推送，但本仓无 `run/supervisor/`、无 `wake_packet.json`、无 `codist.supervisor` 进程，且 stage 与施工中的现实相反；推送文本只有相对路径 + trigger，没有 root / at / packet digest，收方无法区分「真推送」「陈旧重放」「伪造」 | OPS-LOG §49；`src/codist/supervisor_wake.py:122` | 并入 R1：推送文本带绝对 root + `at` + `sha256(packet)`，并写明「校验不过就别动」；收方规则（校验不过 = 不动作 + 留痕）同步写进交接书与派工模板 |
 | D-CH19 | **测试能把假唤醒推到操作员的真实会话**（D-CH18 的源头）：`tests/test_supervisor_loop.py:86` 真起 `codist.supervisor run` 子进程，`_subprocess_env()` 是全量 `os.environ.copy()`，把 `DSH_WEB_URL`/`DSH_HOME`/`DSH_SESSION_ID` 原样传给被测进程；该进程用 `dsh_transport()` 建 Push 栈，于是 `trigger: stage=close` 被真实投递到当班会话（四次都落在套件运行期间）。`tests/support.py` 无任何 `DSH_` 清洗 | OPS-LOG §49.3；`tests/test_supervisor_loop.py:86,100`；`tests/support.py` | 并入 R2：①`tests/support.py` autouse 置空三个 `DSH_*`，`_subprocess_env()` 显式过滤；断言「任何用例都拿不到非 None 的 push」；②产品侧推送文本带发起方项目根，收方比对 `pwd` 不符只留痕不动作 |
+| D-CH20 | `DRW-0025` 的 T06 `deliverables[0].not_consumed` 写着「`supervisor_budget` 纯域判定…M9a 图内无下游任务消费」，与事实矛盾：T05 的 `WakeService._poll/_advance` 已经按 `config.budget_for("code")` 判软预算，因此 `intervene extend` 之后循环会在下一 tick 按旧水位**再次暂停**——图把「谁消费」写错了 | `drawings/DRW-0025.md` T06 deliverables[0]；`src/codist/supervisor_wake.py:265,310`；T06 自评审 P1-1 | 裁定 R1 已放行写 `supervisor_wake.py` 做常驻接线（净增 0 行）；`DRW-0025` rev2 的变更说明里更正 `not_consumed` 措辞 |
+| D-CH21 | **为守 400 行把 argparse 写成 `for flag in (...): add_argument(flag)`，反被能力棘轮当成「删了三条存量能力」**：AST 口径的 `enumerate_inventory` 看不见循环里的开关，于是库存 472≠基线 474 且多出未认领的 `#intervene` | `src/codist/supervisor.py:71-73`；`dispatch/M9/T06-RATCHETS/`；实测差集见 OPS-LOG §50.3 | 已修：参数声明写回显式 + 登记 7 条新能力（REQ-176），基线 474→481。**派工模板要加一条**：行数上限只能靠压缩/迁移，不许用「让机器看不见」的折叠语法 |
+| D-CH22 | T06 复审越权（D-CH8 第二次复发）：`codex-r1..r5` 的 P1 计数 7→7→5→4→0，其中「重启对账」「`.del` 恢复」「`@1` 兼容」都不在 AC-202 里 | `dispatch/DRW-0025/T06/blocked.md` §阻断点 3；`codex-r4.md` | 裁定 R2 已把验收面钉死为 AC-202 c1–c4 并要求「不引用 AC 或图纸 expect/must_not 的只算 advisory」；四项转债 M9b |
 
 ## 九、裁定：宿主 Goal 与 codist 长程编排权（2026-11-25，operator 转达审核）
 
@@ -179,12 +182,17 @@ py -X utf8 -m codist.doctor
 | L3 建会话锁 `agentPreset: "standard"` | **已满足，无需改动** | `scripts/dispatch_session.py:67` 已经是 `"agentPreset": "standard"`；全仓只有这一处建会话，没有第二入口 |
 | L3 `WARN: unexpected_supervisor_activity` | **不采纳（D-CH17）** | `dsh_bridge` 没有会话状态读接口，要做得先造 `session/list` 客户端 + 轮询 + 阈值；且「无 wake packet 时督导在思考」与「宿主 Goal 空转」不可区分，误报率极高。**诊断不需要这条告警也能落地**：禁句 + 停轮锚点 + 交接书改句式已覆盖成因 |
 
-### 9.2 落地顺序（不改动当前施工队列）
+### 9.2 落地顺序（2026-11-25 23:15 调整：把 D-CH19 提到最前）
 
 1. **现在（督导自己写，零代码、零套件影响）**：`AGENTS.md` 新节、`HANDOVER-PROMPT.md` 两处、本文件 §九、OPS-LOG §48。
-2. **T06 收口后**：先派 `dispatch/M9/HOST-GOAL/`（R1，约 30 行 + 4 条靶向断言 + `docs/DISPATCH-TEMPLATE.md` 的自评审命令一并改成 `cmd /c codex`，捎带 D-CH13）。
-3. **紧接着**：派 `dispatch/M9/CHANNEL-ROBUST/`（R2，D-CH11/12/14/15）。
-4. **收口批次**：`DRW-0025` rev2（T06 用例拆文件、`confirmation.at`）、欠账销账、`CLOSURE.md`。
+2. **T06 收口后第一单：R0 = D-CH19 测试隔离**（只动 `tests/`，约 10 行：`tests/support.py` autouse 置空三个 `DSH_*`
+   + `test_supervisor_loop._subprocess_env()` 显式 pop + 一条「清洗后 transport 必为 None」的断言）。
+   提前的理由：T06 的 07 步会跑 `tests.test_supervisor_loop`（真起 supervisor），**每跑一次就往操作员会话喷一条假唤醒**；
+   这条不修，后面每一轮施工都在给 operator 制造噪声，而且分不清真假停机信号。
+3. **紧接着：R1 = `dispatch/M9/HOST-GOAL/`**（停轮锚点 + 规则注入 + 推送带 root/at/sha256，约 30 行 + 4 条断言）。
+4. **再：R2 = `dispatch/M9/CHANNEL-ROBUST/`**（D-CH11/12/14/15 + 交付 4 的产品侧 root 比对）。
+5. **收口批次**：`DRW-0025` rev2（T06 用例拆文件、`confirmation.at`）、欠账销账、`CLOSURE.md`。
+
 
 ### 9.3 对审核的一处纠正
 
