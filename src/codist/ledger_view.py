@@ -24,7 +24,6 @@ def _unexpired(item: Mapping[str, Any], now: datetime) -> bool:
     expires = _moment(item.get("expires_at"))
     return expires is not None and now < expires
 
-
 def _drawing(events: list[dict]) -> tuple[dict | None, dict, dict[int, dict | None], dict[int, dict]]:
     context = deferred_resume.DrawingContext()
     task_fact_drawings, valid_activations = {}, {}
@@ -39,7 +38,6 @@ def _drawing(events: list[dict]) -> tuple[dict | None, dict, dict[int, dict | No
                 task_fact_drawings[seq] = context.active_registration()[0]
     return (*context.active_registration(), task_fact_drawings, valid_activations)
 
-
 def _registered_contract(root: Path, registration: dict) -> dict:
     drawing_id, revision = registration["drawing_id"], registration["revision"]
     current = drawing_inputs.read_repo_drawing(root, drawing_id)
@@ -49,7 +47,6 @@ def _registered_contract(root: Path, registration: dict) -> dict:
             or not drawing_inputs._block_authentic(current, [registration])):
         raise ValueError(f"cannot verify registered drawing {drawing_id} rev{revision}")
     return current
-
 
 def _task_snapshot(events: list[dict], drawing: dict | None, scopes: deferred_resume.TaskScopes,
                    task_fact_drawings: dict[int, dict | None], valid_activations: dict[int, dict]) -> tuple[str | None, dict, dict, dict]:
@@ -129,13 +126,11 @@ def _task_snapshot(events: list[dict], drawing: dict | None, scopes: deferred_re
     selected = None if states.get(selected) in flow_model.TERMINAL_STATES | {flow_model.PENDING} else selected
     return selected, states, blocks, recovered
 
-
 def _task_revision(obj: dict, drawing_id: str, revisions: dict[str, int]) -> int | None:
     if obj["kind"] == "drawing" and obj.get("id") != drawing_id:
         return None
     revision = obj.get("rev", obj.get("revision")) if obj["kind"] in {"task", "drawing"} else None
     return revisions.get(drawing_id) if revision is None else revision if type(revision) is int else None
-
 
 def _task_ref(target: object, drawing_id: str | None = None) -> tuple[str, str] | None:
     if not isinstance(target, str):
@@ -146,13 +141,11 @@ def _task_ref(target: object, drawing_id: str | None = None) -> tuple[str, str] 
         return None
     return plan_model.split_ref(normalized, drawing_id)
 
-
 def _dispatch_identity(request: dict, result: dict, target: tuple[str, str] | None) -> tuple[str | None, str | None]:
     keys = {payload["task_id"] for payload in (request, result) if "task_id" in payload}
     if len(keys) != 1 or (target and target[1] not in keys):
         return None, "conflicting_task_id" if keys else "missing_task_id"
     return keys.pop(), None
-
 
 def _dispatches(events: list[dict], target: tuple[str, str] | None,
                 recovered: int) -> tuple[str | None, int, dict | None, list[dict]]:
@@ -183,7 +176,6 @@ def _dispatches(events: list[dict], target: tuple[str, str] | None,
     latest = max(visible, key=lambda result: result["seq"], default=None)
     return stage[1] if stage else None, len(finished), latest and latest["payload"], ambiguous
 
-
 def _review_history(events: list[dict], task: str | None) -> tuple[int, list[dict]]:
     reviews = [event for event in events if event["type"] == _REVIEW_REQUESTED]
     rounds = sum(task is not None and event["payload"].get("task_id") == task for event in reviews)
@@ -191,12 +183,10 @@ def _review_history(events: list[dict], task: str | None) -> tuple[int, list[dic
                  for event in reviews if "task_id" not in event["payload"]]
     return rounds, ambiguous
 
-
 def _scope_matches(scope: Mapping[str, Any], drawing: dict | None, task: str | None) -> bool:
     return (drawing is not None and scope.get("drawing_id") == drawing["id"]
             and scope.get("revision", drawing["rev"]) == drawing["rev"]
             and ("task_id" not in scope or scope["task_id"] == task))
-
 
 def _object_matches(identity: dict, drawing: dict | None, task: str | None, pins: dict, milestone: str | None,
                     ac_refs: frozenset[str], plan_revision: int | None, fact_drawing: dict | None) -> bool:
@@ -217,7 +207,6 @@ def _object_matches(identity: dict, drawing: dict | None, task: str | None, pins
     pin = pins.get("prd", {})
     return kind == "prd" and (object_id, revision) == (pin.get("id"), pin.get("rev"))
 
-
 def _plan_revision(events: list[dict], pins: dict) -> int | None:
     prd = pins.get("prd", {})
     arch = pins.get("arch")
@@ -232,7 +221,6 @@ def _plan_revision(events: list[dict], pins: dict) -> int | None:
                 and payload.get("arch") == plan_arch):
             return revision
     return None
-
 
 def _governance(events: list[dict], now: datetime, drawing: dict | None, task: str | None,
                 pins: dict, milestone: str | None, ac_refs: frozenset[str],
@@ -297,26 +285,17 @@ def _governance(events: list[dict], now: datetime, drawing: dict | None, task: s
         "notes": list(notes.values()),
     }
 
-
 def _debt_waivers(root: Path, now: datetime) -> list[dict]:
-    document, present = review_debt._read_p2(root)
+    document, present = ledger_close._read_p2_cached(root)
     if not present:
         return []
     if problems := review_debt.validate_p2(document):
-        first = problems[0]
-        raise ViewInputError(first["code"], first["message"])
+        raise ViewInputError(problems[0]["code"], problems[0]["message"])
     return [{"id": row["id"], "artifact": row["artifact"], "waiver": row["waiver"]}
             for row in document["items"] if review_debt.waiver_active(row, now=now.isoformat())]
 
-
-def build_tier(
-    root: str | Path, tier: int, *, now: datetime, stage: str | None = None,
-) -> bytes | None:
-    """Build canonical UTF-8 bytes (None omits L2), deriving REQ-165 hints from verified facts."""
-    if type(tier) is not int or tier not in TIERS:
-        raise ViewInputError("E_FIELD_OUT_OF_RANGE", f"tier must be one of {TIERS}")
-    base = Path(root)
-    verified, events = ledger_query.load_verified_events(base, now=now)
+def _project_tier(base: Path, tier: int, verified: list[dict], events: list[dict], *,
+                  now: datetime, stage: str | None = None) -> bytes | None:
     if tier == 3:
         return ledger_query.build_tier3(events)
     if tier == 4:
@@ -385,6 +364,27 @@ def build_tier(
         projection["deferred"] = sorted(hints, key=canonical_bytes)
     return canonical_bytes(projection)
 
+def build_tier(root: str | Path, tier: int, *, now: datetime, stage: str | None = None) -> bytes | None:
+    """Build canonical UTF-8 bytes (None omits L2), deriving REQ-165 hints from verified facts."""
+    return FourTierRebuild(root).build(tier, now=now, stage=stage)
+
+class FourTierRebuild:
+    """Unified four-tier read-only rebuild authority (DRW-0026 ledger_view#FourTierRebuild)."""
+    def __init__(self, root: str | Path) -> None:
+        self.root = Path(root)
+    def build(self, tier: int, *, now: datetime, stage: str | None = None) -> bytes | None:
+        if type(tier) is not int or tier not in TIERS:
+            raise ViewInputError("E_FIELD_OUT_OF_RANGE", f"tier must be one of {TIERS}")
+        verified, events = ledger_query.load_verified_events(self.root, now=now)
+        return _project_tier(self.root, tier, verified, events, now=now, stage=stage)
+    def rebuild_all(self, *, now: datetime, stage: str | None = None,
+                    tiers: tuple[int, ...] = TIERS) -> dict[int, bytes | None]:
+        selected = tuple(tiers) if isinstance(tiers, (tuple, list)) else ()
+        if not selected or any(type(t) is not int or t not in TIERS for t in selected) or len(set(selected)) != len(selected):
+            raise ViewInputError("E_FIELD_OUT_OF_RANGE", f"tiers must be unique elements of {TIERS}")
+        verified, events = ledger_query.load_verified_events(self.root, now=now)
+        with ledger_close._p2_snapshot_scope():
+            return {t: _project_tier(self.root, t, verified, events, now=now, stage=stage) for t in selected}
 
 class CloseDebtProjection:
     """Thin tier-4 entry forwarding to ledger_close (DRW-0026 ledger_view#CloseDebtProjection)."""

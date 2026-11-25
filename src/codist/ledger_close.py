@@ -4,15 +4,15 @@ from __future__ import annotations
 
 import json
 import os
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from . import (
-    arch_ratchet, debt_due, deferred_resume, drawing_parse, ledger_query,
-    plan_inputs, plan_model, review_debt, review_schema, run_debt, supervisor_queue, teaching,
-)
+from . import arch_ratchet, debt_due, deferred_resume, drawing_parse, ledger_query
+from . import plan_inputs, plan_model, review_debt, review_schema, run_debt, supervisor_queue, teaching
 from .canonical import canonical_bytes, content_hash, sha256_hex
 from .drawing_schema import drawing_hash
 from .ledger_query import ViewInputError
@@ -100,10 +100,8 @@ def _check_queue_exhausted(root: Path, dfacts: supervisor_queue.DrawingFacts, no
         if (item.revision, item.drawing_hash) != (previous.revision, previous.drawing_hash):
             raise ViewInputError(supervisor_queue.INVALID, f"ledger and queue disagree on {item.drawing_id}")
 
-def _derive_close_context(
-    root: Path, events: list[dict[str, Any]], task_scopes: dict[int, tuple[str, int, dict[str, Any]]],
-    *, now: datetime, stage: str | None,
-) -> tuple[str, int | None, frozenset[str]]:
+def _derive_close_context(root: Path, events: list[dict[str, Any]], task_scopes: dict[int, tuple[str, int, dict[str, Any]]],
+                          *, now: datetime, stage: str | None) -> tuple[str, int | None, frozenset[str]]:
     """Derive close-stage milestone via supervisor queue & exhaustion rules without reading L4 debt files."""
     if stage is not None and stage != "close":
         _reject_stage(f"tier 4 is only allowed in stage=close, got stage={stage!r}")
@@ -156,9 +154,25 @@ def _derive_close_context(
             _reject_stage(f"tier 4 requires stage=close ({pin.drawing_id} has non-terminal task)")
     return milestone, arch_rev, closed
 
-def _collect_p2_and_p3(root: Path, *, now_iso: str, today: date) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+_P2_CACHE: ContextVar[dict[Path, tuple[Any, bool]] | None] = ContextVar("_p2_cache", default=None)
+@contextmanager
+def _p2_snapshot_scope() -> Iterator[None]:
+    token = _P2_CACHE.set({})
+    try:
+        yield
+    finally:
+        _P2_CACHE.reset(token)
+def _read_p2_cached(root: Path) -> tuple[Any, bool]:
+    cache, key = _P2_CACHE.get(), root.resolve()
+    if cache is not None and key in cache:
+        return cache[key]
     _check_file_kind(review_debt.p2_path(root), "E_REVIEW_DEBT_SHAPE")
-    document, present = review_debt._read_p2(root)
+    loaded = review_debt._read_p2(root)
+    if cache is not None:
+        cache[key] = loaded
+    return loaded
+def _collect_p2_and_p3(root: Path, *, now_iso: str, today: date) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    document, present = _read_p2_cached(root)
     if not present:
         return [], []
     if problems := review_debt.validate_p2(document):
@@ -178,10 +192,8 @@ def _collect_p2_and_p3(root: Path, *, now_iso: str, today: date) -> tuple[list[d
     blocking_items.sort(key=lambda item: (review_debt.SEVERITIES.index(item["severity"]), item["id"], item["artifact"]))
     return blocking_items, sorted(p3_items, key=lambda item: (item["due"], item["id"], item["artifact"]))
 
-def _arch_due_row(
-    table_key: str, subject: str, row: Mapping[str, Any], shape_code: str,
-    milestone: str, closed: frozenset[str], today: date, arch_rev: int | None, *, path_key: str | None = None,
-) -> dict[str, Any] | None:
+def _arch_due_row(table_key: str, subject: str, row: Mapping[str, Any], shape_code: str, milestone: str,
+                  closed: frozenset[str], today: date, arch_rev: int | None, *, path_key: str | None = None) -> dict[str, Any] | None:
     due, err = debt_due.parse_due(row["due"], path=f"{subject}/due", identity=debt_due.entry_identity(table_key, row, path_key=path_key))
     if err is not None:
         raise ViewInputError(err["code"] if err["code"] == "E_DEBT_DUE_BINDS_REV" else shape_code, err["message"])
@@ -321,10 +333,8 @@ def _collect_teaching_debt(root: Path, milestone: str, *, now_iso: str) -> list[
             items.append({"id": item_id, "owner": owner, "due": due, "status": status, "reason": str(row.get("reason") or "")})
     return sorted(items, key=lambda item: (item["id"], item["due"]))
 
-def _collect_unresumed_deferred(
-    root: Path, verified: list[dict[str, Any]], events: list[dict[str, Any]],
-    task_scopes: dict[int, tuple[str, int, dict[str, Any]]], closed: frozenset[str],
-) -> list[dict[str, Any]]:
+def _collect_unresumed_deferred(root: Path, verified: list[dict[str, Any]], events: list[dict[str, Any]],
+                                task_scopes: dict[int, tuple[str, int, dict[str, Any]]], closed: frozenset[str]) -> list[dict[str, Any]]:
     scopes, milestone_cache = deferred_resume.task_scopes(verified, {event["seq"] for event in events}), {}
     def milestone_for(reg: dict[str, Any]) -> str | None:
         if isinstance(reg.get("milestone"), str):

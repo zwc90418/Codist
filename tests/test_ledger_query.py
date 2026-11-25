@@ -18,7 +18,7 @@ from unittest.mock import patch
 from codist import clock, closure, next as next_tool, next_model, review_debt, worker
 from codist import dispatch as dispatch_api
 from codist import ledger as ledger_cli
-from codist import ledger_close, ledger_query, ledger_view
+from codist import ledger_close, ledger_core, ledger_query, ledger_view
 from codist.arch_schema import content_digest as arch_digest
 from codist.bootstrap import init_skeleton
 from codist.canonical import canonical_bytes, content_hash, prd_hash, sha256_hex
@@ -258,6 +258,21 @@ class LedgerQuery(unittest.TestCase):
         env = os.environ | {"CODIST_HOME": str(self.config_home), "PYTHONPATH": str(source)}
         return subprocess.run(
             [sys.executable, "-m", "codist.ledger", *args],
+            env=env, capture_output=True, check=False, timeout=20,
+        )
+
+    def _run_cli_at(self, *args: str, now: datetime = NOW) -> subprocess.CompletedProcess[bytes]:
+        source = Path(ledger_view.__file__).resolve().parents[1]
+        env = os.environ | {"CODIST_HOME": str(self.config_home), "PYTHONPATH": str(source)}
+        runner = (
+            "import sys; from datetime import datetime; from unittest.mock import patch; "
+            "from codist import clock, ledger; "
+            "fixed = datetime.fromisoformat(sys.argv[1]); "
+            "patch.object(clock, 'utc_now', return_value=fixed).start(); "
+            "raise SystemExit(ledger.main(sys.argv[2:]))"
+        )
+        return subprocess.run(
+            [sys.executable, "-c", runner, now.isoformat(), *args],
             env=env, capture_output=True, check=False, timeout=20,
         )
 
@@ -608,7 +623,7 @@ class LedgerQuery(unittest.TestCase):
         return code, out.buffer.getvalue(), err.getvalue()
 
     def _make_close_workspace(self, *, close_stage: bool = True, close_drawing: bool | None = None,
-                              extra_reqs: tuple[str, ...] = ()) -> dict:
+                              extra_reqs: tuple[str, ...] = (), rotate_mid: bool = False) -> dict:
         if close_drawing is None:
             close_drawing = close_stage
         directory = tempfile.TemporaryDirectory()
@@ -825,6 +840,8 @@ class LedgerQuery(unittest.TestCase):
             "counts": {"p0": 0, "p1": 0, "p2": 0}, "findings": [],
             "report": {"path": review_rel, "sha256": "1" * 64},
         }, obj={"kind": "review", "id": "REV-901"}, role="reviewer")
+        if rotate_mid:
+            self.assertTrue(store.rotate())
 
         if close_stage:
             add("task.accepted", {"task_id": "T01", "drawing_id": "DRW-0001"}, obj={"kind": "task", "id": "DRW-0001/T01"})
@@ -1705,6 +1722,328 @@ class LedgerQuery(unittest.TestCase):
         )
         self.assertEqual((c_bq, r_bq), (2, b""), e_bq)
         self.assertTrue(e_bq.startswith("E_SUPERVISOR_QUEUE_INVALID:"), e_bq)
+
+    def test_view_tiers_3_and_4_and_rebuilds_all_tiers(self) -> None:
+        # 1. Multi-segment stage=close fixture with all 7 debt categories + active L2 waivers/deferred/notes
+        close_fx = self._make_close_workspace(close_stage=True, rotate_mid=True)
+        close_root = close_fx["root"]
+        close_fx["add"]("note.recorded", {
+            "note_id": "N-CLOSE-1", "kind": "risk", "affects_current": True,
+            "text": "close stage active note",
+        }, obj={"kind": "note", "id": "N-CLOSE-1"}, role="worker")
+        self.assertEqual(next_model.select_stage(next_tool.collect_facts(close_root)), "close")
+        archived_segments = sorted((close_root / "ledger" / "archive").glob("segment-*.jsonl"))
+        self.assertTrue(archived_segments, "close fixture must span archived and current segments")
+        self.assertTrue(close_fx["store"].head_path.is_file())
+
+        before_files = {p.relative_to(close_root): p.read_bytes() for p in sorted(close_root.rglob("*")) if p.is_file()}
+        cli_before: dict[int, bytes] = {}
+        l12_forbidden = close_fx["archive_paths"] | {
+            p for k, p in close_fx["paths"].items()
+            if k in {"layers", "clock", "ratchet", "review_debt", "run_debt", "teaching"}
+        }
+        for tier in (1, 2, 3, 4):
+            guarded = l12_forbidden if tier in (1, 2) else close_fx["archive_paths"]
+            code, raw, err = self._run_inprocess_at(
+                close_root, ["view", "--root", str(close_root), "--tier", str(tier)],
+                now=NOW, forbidden_paths=guarded,
+            )
+            self.assertEqual(code, 0, f"stage=close view --tier {tier} failed: {err}")
+            self.assertTrue(raw, f"stage=close view --tier {tier} must return canonical JSON bytes")
+            cli_before[tier] = raw
+
+        # Sanity-check tier 3 (cross-segment summaries + receipt paths, no body) & tier 4 (7 debt categories)
+        l2_obj = json.loads(cli_before[2])
+        self.assertTrue({"waivers", "deferred", "notes"} <= set(l2_obj))
+        l3_obj = json.loads(cli_before[3])
+        self.assertEqual(l3_obj["tier"], 3)
+        self.assertGreater(l3_obj["total"], 10)
+        self.assertIn("dispatch/DRW-0001/T01/D-901-receipt.json", l3_obj["receipt_paths"])
+        self.assertNotIn(b"SECRET_L4_ARCHIVE_BODY", cli_before[3])
+        l4_obj = json.loads(cli_before[4])
+        self.assertEqual((l4_obj["tier"], l4_obj["stage"], l4_obj["milestone"]), (4, "close", "M9"))
+        for cat in ("p2_review", "dated_p3", "arch_due", "review_debt", "run_debt", "teaching_debt", "unresumed_deferred"):
+            self.assertTrue(l4_obj["debts"][cat], f"expected non-empty L4 category {cat}")
+        self.assertEqual(
+            {p.relative_to(close_root): p.read_bytes() for p in sorted(close_root.rglob("*")) if p.is_file()},
+            before_files,
+        )
+
+        # Verify T03 authority symbol ledger_view#FourTierRebuild exists and is wired into real CLI production path
+        rebuilder_cls = getattr(ledger_view, "FourTierRebuild", None)
+        self.assertIsNotNone(rebuilder_cls, "DRW-0026/T03 requires ledger_view#FourTierRebuild authority")
+        seen_tiers: list[int] = []
+        real_rebuild_one = rebuilder_cls.build
+
+        def spy_build(inst, tier, *, now, stage=None):
+            seen_tiers.append(tier)
+            return real_rebuild_one(inst, tier, now=now, stage=stage)
+
+        with patch.object(rebuilder_cls, "build", spy_build):
+            for tier in (1, 2, 3, 4):
+                code, raw, err = self._run_inprocess_at(
+                    close_root, ["view", "--root", str(close_root), "--tier", str(tier)],
+                    now=NOW, forbidden_paths=close_fx["archive_paths"],
+                )
+                self.assertEqual(code, 0, err)
+                self.assertEqual(raw, cli_before[tier])
+        self.assertEqual(seen_tiers, [1, 2, 3, 4])
+        self.assertEqual(rebuilder_cls(close_root).rebuild_all(now=NOW), cli_before)
+
+        # Fail-closed validation on invalid tiers passed to FourTierRebuild.rebuild_all
+        for bad_tiers in ((), (0,), (5,), (True,), (1, 1), ([1],), "123"):
+            with self.assertRaises(ledger_query.ViewInputError) as rejected:
+                rebuilder_cls(close_root).rebuild_all(now=NOW, tiers=bad_tiers)
+            self.assertEqual(rejected.exception.code, "E_FIELD_OUT_OF_RANGE")
+
+        # R1-P2 (mutable tiers list): mutating list during load_verified_events cannot bypass validation
+        mutable_tiers = [3]
+        real_load = ledger_query.load_verified_events
+
+        def mutate_then_load(r, *, now):
+            mutable_tiers[0] = 5
+            return real_load(r, now=now)
+
+        with patch.object(ledger_query, "load_verified_events", mutate_then_load):
+            res_mut = rebuilder_cls(close_root).rebuild_all(now=NOW, tiers=mutable_tiers)
+        self.assertEqual(res_mut, {3: cli_before[3]})
+
+        # R1-P2 (P2 snapshot consistency): rebuild_all reads P2-DEBT.json at most once across L2 and L4
+        p2_doc_waived = json.loads(close_fx["paths"]["p2"].read_text(encoding="utf-8"))
+        p2_doc_open = json.loads(json.dumps(p2_doc_waived))
+        for row in p2_doc_open["items"]:
+            if row["id"] == "P2-WAIVED-OK":
+                row["status"] = "open"
+                row.pop("waiver", None)
+        for tier_order in ((1, 2, 3, 4), (4, 2)):
+            p2_reads = {"n": 0}
+
+            def flip_p2(_root):
+                p2_reads["n"] += 1
+                return (p2_doc_waived, True) if p2_reads["n"] == 1 else (p2_doc_open, True)
+
+            with patch.object(review_debt, "_read_p2", flip_p2):
+                snap_res = rebuilder_cls(close_root).rebuild_all(now=NOW, tiers=tier_order)
+            self.assertEqual(p2_reads["n"], 1, f"P2-DEBT.json must be read once for tiers={tier_order}")
+            self.assertIn("P2-WAIVED-OK", [w["id"] for w in json.loads(snap_res[2])["waivers"]])
+            self.assertNotIn("P2-WAIVED-OK", [i["id"] for i in json.loads(snap_res[4])["debts"]["p2_review"]])
+
+        # R2-P2 (no cross-request/cross-root P2 cache leakage): public L4 APIs do not accept external cache
+        import inspect
+        for fn in (
+            ledger_close.project_l4, ledger_close.build_tier4,
+            ledger_close.CloseDebtLedger.build_from_events, ledger_view.CloseDebtProjection.render,
+        ):
+            self.assertNotIn("p2_cache", inspect.signature(fn).parameters)
+
+        # CLI view --help exposes all 4 tiers {1,2,3,4}
+        help_proc = self._run_cli("view", "--help")
+        self.assertEqual(help_proc.returncode, 0, help_proc.stderr)
+        self.assertIn(b"{1,2,3,4}", help_proc.stdout)
+
+        # Capture subprocess baseline at frozen NOW across ALL 4 tiers BEFORE deleting HEAD.json
+        sub_before: dict[int, bytes] = {}
+        for tier in (1, 2, 3, 4):
+            proc = self._run_cli_at("view", "--root", str(close_root), "--tier", str(tier), now=NOW)
+            self.assertEqual(proc.returncode, 0, f"subprocess baseline tier {tier} failed: {proc.stderr!r}")
+            self.assertEqual(proc.stdout, cli_before[tier], f"subprocess baseline tier {tier} diverged from in-process NOW")
+            sub_before[tier] = proc.stdout
+
+        # 2. Delete ledger/HEAD.json and recompute all 4 tiers -> byte-for-byte identical, zero writes
+        close_fx["store"].head_path.unlink()
+        self.assertFalse(close_fx["store"].head_path.exists())
+        cacheless_files = {p.relative_to(close_root): p.read_bytes() for p in sorted(close_root.rglob("*")) if p.is_file()}
+        for tier in (1, 2, 3, 4):
+            guarded = l12_forbidden if tier in (1, 2) else close_fx["archive_paths"]
+            code, raw, err = self._run_inprocess_at(
+                close_root, ["view", "--root", str(close_root), "--tier", str(tier)],
+                now=NOW, forbidden_paths=guarded,
+            )
+            self.assertEqual(code, 0, f"cacheless view --tier {tier} failed: {err}")
+            self.assertEqual(raw, cli_before[tier], f"tier {tier} drifted after deleting HEAD.json")
+        self.assertEqual(rebuilder_cls(close_root).rebuild_all(now=NOW), cli_before)
+        # Same instant in Asia/Shanghai (+08:00) also matches byte-for-byte without HEAD.json
+        same_sh = datetime.fromisoformat("2026-01-02T08:00:00+08:00")
+        self.assertEqual(rebuilder_cls(close_root).rebuild_all(now=same_sh), cli_before)
+        self.assertFalse(close_fx["store"].head_path.exists(), "rebuild must never recreate HEAD.json")
+        self.assertEqual(
+            {p.relative_to(close_root): p.read_bytes() for p in sorted(close_root.rglob("*")) if p.is_file()},
+            cacheless_files,
+        )
+
+        # Subprocess parity at the EXACT same frozen NOW across ALL 4 tiers after deleting HEAD.json
+        for tier in (1, 2, 3, 4):
+            proc = self._run_cli_at("view", "--root", str(close_root), "--tier", str(tier), now=NOW)
+            self.assertEqual(proc.returncode, 0, f"subprocess tier {tier} failed: {proc.stderr!r}")
+            self.assertEqual(proc.stdout, sub_before[tier], f"subprocess tier {tier} drifted after deleting HEAD.json")
+            self.assertEqual(proc.stdout, cli_before[tier], f"subprocess tier {tier} diverged from in-process NOW")
+        self.assertFalse(close_fx["store"].head_path.exists())
+        self.assertEqual(
+            {p.relative_to(close_root): p.read_bytes() for p in sorted(close_root.rglob("*")) if p.is_file()},
+            cacheless_files,
+        )
+
+        # 3. Rotate again so current.jsonl is 0 bytes (all events in multiple archive segments) + delete HEAD.json
+        self.assertTrue(close_fx["store"].rotate())
+        self.assertEqual(close_fx["store"].path.stat().st_size, 0)
+        self.assertGreaterEqual(len(list((close_root / "ledger" / "archive").glob("segment-*.jsonl"))), 2)
+        close_fx["store"].head_path.unlink()
+        empty_cur_files = {p.relative_to(close_root): p.read_bytes() for p in sorted(close_root.rglob("*")) if p.is_file()}
+        self.assertEqual(rebuilder_cls(close_root).rebuild_all(now=NOW), cli_before)
+        self.assertFalse(close_fx["store"].head_path.exists())
+        self.assertEqual(
+            {p.relative_to(close_root): p.read_bytes() for p in sorted(close_root.rglob("*")) if p.is_file()},
+            empty_cur_files,
+        )
+
+        # 4. Active (non-close) multi-segment task fixture: L1/L2/L3 byte-for-byte identical after deleting HEAD.json; L4 rejected
+        act_fx = self._make_close_workspace(close_stage=False, rotate_mid=True)
+        act_root = act_fx["root"]
+        act_fx["add"]("note.recorded", {
+            "note_id": "N-ACT-1", "kind": "risk", "affects_current": True,
+            "text": "active task note",
+        }, obj={"kind": "note", "id": "N-ACT-1"}, role="worker")
+        self.assertEqual(next_model.select_stage(next_tool.collect_facts(act_root)), "dispatch")
+        act_before: dict[int, bytes] = {}
+        for tier in (1, 2, 3):
+            code, raw, err = self._run_inprocess_at(
+                act_root, ["view", "--root", str(act_root), "--tier", str(tier)],
+                now=NOW, forbidden_paths=act_fx["archive_paths"],
+            )
+            self.assertEqual(code, 0, f"active view --tier {tier} failed: {err}")
+            self.assertTrue(raw)
+            act_before[tier] = raw
+        c4, r4, e4 = self._run_inprocess_at(
+            act_root, ["view", "--root", str(act_root), "--tier", "4"],
+            now=NOW, forbidden_paths=act_fx["debt_files"],
+        )
+        self.assertEqual((c4, r4), (3, b""), e4)
+        self.assertTrue(e4.startswith("E_FIELD_OUT_OF_RANGE:"), e4)
+
+        act_fx["store"].head_path.unlink()
+        act_cacheless = {p.relative_to(act_root): p.read_bytes() for p in sorted(act_root.rglob("*")) if p.is_file()}
+        for tier in (1, 2, 3):
+            code, raw, err = self._run_inprocess_at(
+                act_root, ["view", "--root", str(act_root), "--tier", str(tier)],
+                now=NOW, forbidden_paths=act_fx["archive_paths"],
+            )
+            self.assertEqual(code, 0, err)
+            self.assertEqual(raw, act_before[tier], f"active tier {tier} drifted without HEAD.json")
+        self.assertEqual(rebuilder_cls(act_root).rebuild_all(now=NOW, tiers=(1, 2, 3)), act_before)
+        with self.assertRaises(ledger_query.ViewInputError) as act_t4:
+            rebuilder_cls(act_root).rebuild_all(now=NOW, tiers=(1, 2, 3, 4))
+        self.assertEqual(act_t4.exception.code, "E_FIELD_OUT_OF_RANGE")
+        self.assertFalse(act_fx["store"].head_path.exists())
+        self.assertEqual(
+            {p.relative_to(act_root): p.read_bytes() for p in sorted(act_root.rglob("*")) if p.is_file()},
+            act_cacheless,
+        )
+
+    def test_tampered_ledger_rejected_across_all_tiers(self) -> None:
+        # Multi-segment stage=close workspace where ALL 4 tiers and query succeed before tampering
+        fx = self._make_close_workspace(close_stage=True, rotate_mid=True)
+        root = fx["root"]
+        store = fx["store"]
+        archived = sorted((root / "ledger" / "archive").glob("segment-*.jsonl"))
+        self.assertTrue(archived, "fixture must have at least one archived segment")
+        orig_archive = archived[0].read_bytes()
+        orig_current = store.path.read_bytes()
+        orig_head = store.head_path.read_bytes()
+        guarded = fx["debt_files"] | fx["archive_paths"]
+
+        commands = [
+            ["view", "--root", str(root), "--tier", "1"],
+            ["view", "--root", str(root), "--tier", "2"],
+            ["view", "--root", str(root), "--tier", "3"],
+            ["view", "--root", str(root), "--tier", "4"],
+            ["query", "--root", str(root)],
+        ]
+        # Confirm baseline: all 5 commands succeed before tampering
+        for argv in commands:
+            code, raw, err = self._run_inprocess_at(root, argv, now=NOW, forbidden_paths=fx["archive_paths"])
+            self.assertEqual(code, 0, f"baseline {argv} failed: {err}")
+            self.assertTrue(raw)
+
+        def assert_all_tampered(label: str, *, check_subprocess: bool = False) -> None:
+            snap = {p.relative_to(root): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+            for argv in commands:
+                code, raw, err = self._run_inprocess_at(root, argv, now=NOW, forbidden_paths=guarded)
+                self.assertEqual((code, raw), (2, b""), f"{label} {argv}: code={code}, err={err!r}")
+                self.assertTrue(err.startswith("E_SEGMENT_TAMPERED:"), f"{label} {argv}: {err!r}")
+            guarded_resolved = {p.resolve() for p in guarded}
+            real_path_open, real_builtin_open = Path.open, builtins.open
+
+            def guard_path(path_obj: Path, *args, **kwargs):
+                self.assertNotIn(path_obj.resolve(), guarded_resolved, f"{label} rebuild_all opened forbidden {path_obj}")
+                return real_path_open(path_obj, *args, **kwargs)
+
+            def guard_open(file, *args, **kwargs):
+                if isinstance(file, (str, os.PathLike)):
+                    self.assertNotIn(Path(file).resolve(), guarded_resolved, f"{label} rebuild_all opened forbidden {file}")
+                return real_builtin_open(file, *args, **kwargs)
+
+            with patch.object(Path, "open", guard_path), patch.object(builtins, "open", guard_open):
+                with self.assertRaises(ledger_core.LedgerError) as raised:
+                    ledger_view.FourTierRebuild(root).rebuild_all(now=NOW)
+            self.assertEqual(raised.exception.code, "E_SEGMENT_TAMPERED", label)
+            if check_subprocess:
+                for sub_args in (
+                    ("view", "--root", str(root), "--tier", "1"),
+                    ("view", "--root", str(root), "--tier", "2"),
+                    ("view", "--root", str(root), "--tier", "3"),
+                    ("view", "--root", str(root), "--tier", "4"),
+                    ("query", "--root", str(root)),
+                ):
+                    proc = self._run_cli(*sub_args)
+                    self.assertEqual((proc.returncode, proc.stdout), (2, b""), f"{label} sub {sub_args}: {proc.stderr!r}")
+                    self.assertTrue(proc.stderr.startswith(b"E_SEGMENT_TAMPERED:"), f"{label} sub {sub_args}: {proc.stderr!r}")
+            self.assertEqual(
+                {p.relative_to(root): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()},
+                snap,
+                f"{label}: tamper rejection must not write files",
+            )
+
+        # Case 1: Tamper archived segment payload + delete HEAD.json (cacheless rebuild)
+        store.head_path.unlink()
+        arch_lines = orig_archive.decode("utf-8").splitlines()
+        tampered_ev = json.loads(arch_lines[0])
+        tampered_ev["payload"]["title"] = "TAMPERED_ARCHIVE_TITLE"
+        arch_lines[0] = json.dumps(tampered_ev, ensure_ascii=False)
+        archived[0].write_text("\n".join(arch_lines) + "\n", encoding="utf-8")
+        assert_all_tampered("tampered_archive_cacheless", check_subprocess=True)
+
+        # Case 2: Delete middle line in archived segment (seq gap / broken chain) + no HEAD.json
+        arch_lines_orig = orig_archive.decode("utf-8").splitlines()
+        self.assertGreaterEqual(len(arch_lines_orig), 3)
+        archived[0].write_text("\n".join([arch_lines_orig[0], *arch_lines_orig[2:]]) + "\n", encoding="utf-8")
+        assert_all_tampered("archive_seq_gap_cacheless")
+
+        # Case 2b: Truncate final complete line of archived segment (cross-segment tail truncation) + no HEAD.json
+        archived[0].write_text("\n".join(arch_lines_orig[:-1]) + "\n", encoding="utf-8")
+        assert_all_tampered("archive_tail_truncation_cacheless")
+
+        # Case 3: Missing archived segment (current.jsonl starts at seq > 1) + no HEAD.json
+        archived[0].unlink()
+        assert_all_tampered("missing_archive_segment_cacheless")
+        archived[0].write_bytes(orig_archive)
+
+        # Case 4: Tamper current.jsonl payload + no HEAD.json
+        cur_lines = orig_current.decode("utf-8").splitlines()
+        cur_ev = json.loads(cur_lines[-1])
+        cur_ev["payload"]["reason"] = "TAMPERED_CURRENT_REASON"
+        cur_lines[-1] = json.dumps(cur_ev, ensure_ascii=False)
+        store.path.write_text("\n".join(cur_lines) + "\n", encoding="utf-8")
+        assert_all_tampered("tampered_current_cacheless")
+
+        # Case 5: Partial/corrupt JSON tail appended to current.jsonl + no HEAD.json
+        store.path.write_bytes(orig_current + b'{"seq":999,"broken":\n')
+        assert_all_tampered("corrupt_tail_json_cacheless")
+
+        # Case 6: Restore current + HEAD.json, then truncate last complete line of current.jsonl (HEAD vs chain mismatch)
+        store.head_path.write_bytes(orig_head)
+        cur_lines_orig = orig_current.decode("utf-8").splitlines()
+        store.path.write_text("\n".join(cur_lines_orig[:-1]) + "\n", encoding="utf-8")
+        assert_all_tampered("head_tail_truncation")
 
 
 if __name__ == "__main__":  # pragma: no cover

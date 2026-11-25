@@ -1,4 +1,4 @@
-drawing_hash: cc82851aaaf1aacc88c31caf0b99100a78169729e5c921cb71a78f17dba37e7b
+drawing_hash: 8faf9d3386d26dbb63048f847634edc10f38bfefa9f317507fe9be47e0267ec8
 at: 2026-11-26T04:20:00+08:00
 # 干跑结论：无缺口
 
@@ -11,7 +11,7 @@ rev1 第 1 条处置里「L4 也放 `ledger_query`」这一半，由本版纠正
 
 ## 我确认没问题的点
 
-- `drawing_hash` 已随 rev2 变化（`cc82851a…`）、`revision` 为 `2`；`arch` 钉 rev44（`8f859d3f…`，与 `arch/REGISTRY.json` 最新一条一致）。
+- `drawing_hash` 已随 rev2 变化（`8faf9d33…`）、`revision` 为 `2`；`arch` 钉 rev45（`4488baf5…`，与 `arch/REGISTRY.json` 最新一条一致）。
 - 模块表 4 条：`ledger_view`（existing）、`ledger`（existing）、`ledger_query`（existing，现只做 L3）、`ledger_close`（planned，只做 L4）。
 - 三条 `run.cmd` 与 rev1 逐字一致（`AC-195` 的 c1/c2/c3 各归 T01/T02/T03）。
 - `--stage list` 仍只剩 `E_PLACEHOLDER_MISSING`（注册 rev2 时落占位）与 `W_ARTIFACT_UNUSED_EXEMPT`（T03 的 `not_consumed`）。
