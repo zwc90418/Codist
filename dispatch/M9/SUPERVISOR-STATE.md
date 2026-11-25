@@ -11,7 +11,34 @@
 | `64f9d33` | 立项：PRD rev39（后被评审打回）、ARCH rev33（seq 419）、计划 rev29（seq 420）、impact minor |
 | `99c7b23` | 放行 GO（operator） |
 | `694d8df` | 钉版链：PRD rev40（seq 422）+ ARCH rev34（seq 423）+ impact@2 + 计划 rev30（seq 424）+ 债 33 |
-| 本批（未提交） | **M9a 图纸 DRW-0025 注册（`drawing.validated` seq 425）**：6 任务、19 个 AC case 对齐、干跑 4 缺口全处置、债 34、impact r2 加宽、PROGRESS 重生成、全量 3663 OK |
+| `0767522` | M9a 出图：DRW-0025 rev1 注册（`drawing.validated` seq 425）、19 个 AC case 对齐、干跑 4 缺口全处置、债 34、impact r2 |
+| `3521ac6` | 激活 DRW-0025 rev1（`drawing.activated` seq 426）+ 干跑时间戳据实（`dispatch/DRW-0025/timestamps.md`，含一处我写错的 `confirmation.at`） |
+| **T01 在途** | worker 会话 `session-e61b51ce-d812-46e6-ae35-3fc8e7357390`（`deepseek-flash/high`）：代码已写完、自评审 **r6 pass**、`C-01…C-05` 全绿；卡在**全量 8 红**（治理冻结基线 + ARCH 转正），已发**裁定一/裁定二**（见 `dispatch/DRW-0025/T01/ruling-1.md`、`ruling-2.md`）。**施工在途，督导不写 Git** |
+
+### T01 当前的分歧点（下一任必须做决定，别回避）
+
+**进度（09:40，最新）**：裁定二的 1、2 组已修完（`docs/capability-baseline.json` 4 条能力 + `459→463`、
+`tests/fixtures/emitted-codes.json`、`test_capability_claim_binding`/`test_code_capability_trace`/
+`test_gate_decoupling`/`DRAWING-CODES.md`），`claimed_by` 又按 REQ-63 改成图纸真实声明过的 ref。
+定向复核：`tests.test_code_capability_trace` 18 例 **OK**。
+
+**全量剩 1 红**（`Ran 3668 tests, FAILED (failures=2)` 的前一条已修）：
+`tests.test_t12fix2_write_isolation...test_m6_check_adds_no_prd_resigned_to_copy_ledger` →
+`E_ARCH_MODULE_UNMAPPED`：`supervisor.py`/`supervisor_config.py` 在 ARCH rev34 仍是 `planned`。
+
+**这一步必须有人做决定（我留在这里，不再自己动）**：
+
+- **(a) 提前出 ARCH rev35 转正**（推荐，能保持"全量绿才提交"）：ARCH 里两模块 `planned`→`existing` +
+  `revision 34→35` + `title`/`confirmation`（`operator@2026-11-25:supervisor-handover#ARCH35`）→
+  棘轮重冻（`arch/ratchet-baselines/ARCH-0001.rev35.json`）→ `reviews/ARCH-0001.rev35.placeholder.json` +
+  债表 +1 → `codist.arch register` → `codist.arch rebuild` → **图纸 amend 到 rev2 只改 arch pin**
+  （`codist.drawing amend --reason repair --of 1` + 新 dry-run 绑 rev2 的 `drawing_hash` + rev2 占位）→
+  worker 复跑全量 → 全绿后一起提交（T01 代码 + ARCH rev35 + 图纸 rev2 + 债 + 测试期望）。
+- **(b) 接受这 1 条为施工期已知红、挂 M9 收口批**：纪律代价是必须先在 OPS-LOG 写清"哪条、为什么、收口批怎么验"，
+  **并且不能在红树下提交 T01 代码**——也就是 T01 的代码与证据只能留在工作树里等收口批之后一起提交。
+
+**T01 的代码交付已完成且自评审 r6 pass**（`supervisor_config.py` 131 行、`supervisor.py` 90 行、
+`agents_config.py` 400 行净增 0、5 个 `E_SUPERVISOR_*` 码 + 文档、`tests/test_supervisor_budget.py` 352 行）。
 
 ## 二、PRD 四轮独立评审（本轮最重要的产出）
 
@@ -59,6 +86,15 @@
 验收：`report.md` + 证据文件逐条核；代码评审 `codist.review run --type code` 要求 `P0/P1=0` 才 accepted。
 六任务完工 → `closure check --milestone M9` → 出 M9b（`DRW-0026`：briefs/preview/authority/converge/lease+handover/adhoc）。
 
+### 4.1 施工期纪律（容易忘的三条）
+
+1. **在途不写 Git**：worker 跑着的时候不 commit、不 amend、不动它要读的文件；等 `report.md` 落盘再验收。
+2. **验收只认证据**：`report.md` 里每条 `C-0x` 都要有 `run/*.out` 原始输出 + 退出码 + `gates.log` 行；
+   红线是「先红后绿」的 `C-01` 必须是 `AssertionError`（不是 ImportError）。
+3. **评审由 worker 发起**（`py scripts/review.py ...`），督导不代跑；若它报沙箱权限失败，督导改用
+   `py scripts/review_sandbox.py --root <沙箱> --prompt <review-task.md> --out <codex-r1.md> --add-dir dispatch`。
+4. 每个任务验收通过后：`py -m codist.next` 看下一个该激活谁，再派下一轮；**不要一次派两个**。
+
 ## 五、出门前必跑的验收（每轮提交前，全绿才提交）
 
 ```powershell
@@ -104,3 +140,14 @@ py -X utf8 -m codist.doctor
 2. 每个任务按 `REQ-160` 最小切片派工，验收只认 `report.md` + 证据文件；施工在途不写 Git。
 3. 收口前必须把未清的 7 条占位债一次性拉 astra 销账，且**分两档**：撤销版（rev38/rev39/rev32/rev33）给"已撤回"结论，
    现行版（rev40/rev34）给 pass/fail；DRW-0023/0024/0025/0026 各自结清。
+
+## 八、待收口缺陷（M9 收口前必须逐条给结论）
+
+| 编号 | 缺陷 | 证据/位置 | 处置 |
+|---|---|---|---|
+| D-CH1 | AC-193 c1 要求「未预设 CODIST_HOME 的默认测试入口自动注入临时目录」，实测**从未实现**：`tests/__init__.py` 只加 `sys.path`，无 conftest、无共享入口，9 个测试类各自手工 patch | OPS-LOG §41.3 | 收口前决定：补默认注入（需 escape hatch）或写 PRD 偏差说明；不改 `project_root` 判据 |
+| D-CH2 | `dispatch/DRW-0025/dry-run.md` 的 `confirmation.at=2026-11-25T07:10` 晚于图纸注册点 `06:52:02` | `dispatch/DRW-0025/timestamps.md` | 若 ARCH rev35 触发图纸 amend，则随 rev2 一并改正；否则收口评审登记 |
+| D-CH3 | `dispatch.requested/started/ended` 至今**没有任何 CLI 会写**：`codist.dispatch` 只有 `activate`，`dispatch.request()` 无调用方，外部脚本不落账 | OPS-LOG §41.1、`src/codist/dispatch.py` | M9 收口前验证 R15 接缝（由 `supervisor_loop` 写），否则 M9 的 supervisor 常驻运行时无法自证 |
+| D-CH4 | M9 前两轮施工走了 DSH 会话而非 §2 的 agy→codex 优先级，且未显式钉模型 | OPS-LOG §41.1 | 已改为 agy 首选；收口评审据实登记 |
+| D-CH5 | `drawing check --stage list` 对 `DRW-0025` 报 9 条 `E_CREATED_COVERAGE`：T01 落盘的 `tests/test_supervisor_budget.py` 使 T06 步骤引用的 `SoftBudget/Breaker` 方法必须按 AST 存在 | OPS-LOG §42.3、`dispatch/DRW-0025/list-after.txt` | 出 `DRW-0025` rev2：T06 用例拆到独立文件（建议把 T01 的文件改名 `tests/test_supervisor_config.py`）|
+| D-CH6 | `tests/test_review_lenses.py::test_baseline_rejects_each_missing_lens` 读宿主全局配置，全局 `review` 段一生效就顶掉它的伪造探针组 | OPS-LOG §42.5 | 用例侧隔离 `CODIST_HOME`，不放松断言（已派 TESTS-FIX）|

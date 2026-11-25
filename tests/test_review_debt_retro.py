@@ -1100,11 +1100,12 @@ class RealRepositoryRetroGateTest(unittest.TestCase):
         self.assertEqual(sorted(bindings.values()), ["superseded"] * 12 + ["verified"] * 2)
         # 随 drawing.validated#336/#381 更新：历史未清仍为零，现有三条 M8/M9 图纸占位债
         # （DRW-0023、DRW-0024、DRW-0025），以及 PRD-0001 rev38 / ARCH-0001 rev32（M8C）、
-        # PRD-0001 rev39 / ARCH-0001 rev33（M9 立项）、ARCH-0001 rev34（M9 钉版）四条立项占位债。
+        # PRD-0001 rev39 / ARCH-0001 rev33（M9 立项）、ARCH-0001 rev34（M9 钉版）、
+        # ARCH-0001 rev35（M9a：两个 supervisor 模块转正）六条上游占位债。
         # 重复的 PRD-0001/ARCH-0001 是不同 revision，不是笔误。
         self.assertEqual(
             [row["artifact"]["id"] for row in review_debt.outstanding(ROOT)],
-            ["DRW-0023", "DRW-0024", "PRD-0001", "ARCH-0001", "PRD-0001", "ARCH-0001", "ARCH-0001", "DRW-0025"],
+            ["DRW-0023", "DRW-0024", "PRD-0001", "ARCH-0001", "PRD-0001", "ARCH-0001", "ARCH-0001", "DRW-0025", "ARCH-0001"],
         )
 
 

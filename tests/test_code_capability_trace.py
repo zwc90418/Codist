@@ -43,7 +43,8 @@ FIXTURES = ROOT / "tests" / "fixtures" / "capability-trace"
 #: 这样“新增能力 + 同步追加基线”不可能悄悄通过，至少会在测试 diff 里留下第二处修改。
 #: M7B T1 新增 E_DEBT_DUE_BINDS_REV / E_LEGACY_TASK_MODIFIED / W_ARCH_PLANNED_MATERIALIZED。
 #: M8 收口新增 31 条（428 → 459）。
-FROZEN_BASELINE_DIGEST = "dbee30d8386c41a51a1f004abc8ce79cbbc2ea2571577591e5359379cbab115b"
+#: M9a T01 新增 4 条 supervisor CLI 能力（459 → 463）。
+FROZEN_BASELINE_DIGEST = "df545863f9f655a4a566a6be11a349f47114143d0d362d61e1dcb4ec860bcbf7"
 
 
 def _json(path: Path) -> dict:

@@ -1,0 +1,1 @@
+{"config_digest": "7191064084cacce03871209fc960c61cf27fa55158d4f2dd0988384c72d21a33", "ok": true, "supervisor": {"heartbeat_s": 5, "max_duty_dispatches": null, "on_breaker": "pause", "stall_timeout_s": 300, "task_budget_s": {"arch": 1800, "code": 1800, "default": 1800, "management": 1800, "requirements": 1800}, "tick_s": 2}}

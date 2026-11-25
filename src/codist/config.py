@@ -12,21 +12,6 @@ from . import agents_config, channel_probe, review_channel
 from .canonical import content_hash
 
 
-def _project_root(project: str, root: Path | None) -> Path:
-    if project != "current" or root is not None:
-        explicit = Path(project) if project != "current" else root
-        if explicit.is_dir():
-            return explicit.resolve()
-        raise agents_config.ConfigError("E_FIELD_OUT_OF_RANGE", "/project", "expected an existing project directory")
-    start = Path.cwd().resolve()
-    global_directory = agents_config.global_path().parent.resolve()
-    for candidate in (start, *start.parents):
-        marker = candidate / ".codist"
-        if (candidate / ".git").exists() or (marker.is_dir() and marker.resolve() != global_directory):
-            return candidate
-    raise agents_config.ConfigError("E_FIELD_MISSING", "/project", "project root not found; pass --root")
-
-
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m codist.config")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -58,6 +43,7 @@ def _read_view(resolved: agents_config.ResolvedConfig) -> dict:
     return {
         "review": visible_roles(resolved.review), "worker": visible_roles(resolved.worker),
         "max_self_review_rounds": resolved.max_self_review_rounds,
+        "supervisor": resolved.supervisor.view(),
     }
 
 
@@ -84,7 +70,7 @@ def _probe(resolved: agents_config.ResolvedConfig, args: argparse.Namespace, tra
 def main(argv: Sequence[str] | None = None, *, transport: channel_probe.Transport = _probe_transport) -> int:
     args = _parser().parse_args(argv)
     try:
-        root = _project_root(args.project, args.root)
+        root = agents_config.project_root(args.project, args.root)
         if args.command == "write":
             resolved = agents_config.write(root, args.scope, agents_config.parse(sys.stdin.read()))
         else:

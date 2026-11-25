@@ -727,6 +727,29 @@
         "path": "arch/ARCH-0001.rev34.md",
         "sha256": "9b5246cf4606fc27a1dd86bf2fbcbf7ab58c334adadcc8025f342226afd376bc"
       }
+    },
+    {
+      "arch_hash": "95848892128073c1bc539c45d6b92d9ff9534b442265ac4c0f1c8a85dbebb3dd",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-25T11:10:45+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-25:unattended-M9#ARCH35",
+        "reason": "M9a：supervisor 与 supervisor_config 两个模块已落盘（src/codist/supervisor.py、src/codist/supervisor_config.py，含离线测试 tests/test_supervisor_budget.py），ARCH rev34 仍记为 planned 导致已存在文件被判 E_ARCH_MODULE_UNMAPPED，故转正为 existing。PRD pin 仍为 rev40；组件、层、层间边、ADR、technology、build_buy、current_state、gaps、migrations、target_state 与其余 148 个模块一字未改，零删除——不命中四条 ARCH 禁区。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "54fae0aff72f32e36cdd1bfa88491ec106980b3c5c6408368ec4cfddf70284cd",
+        "id": "PRD-0001",
+        "rev": 40
+      },
+      "revision": 35,
+      "rollback_of": null,
+      "seq": 428,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev35.md",
+        "sha256": "e9e95c91fb1bfaa8a94c439078eab91e2f1fca50ee32f4c9665efa54a975bfc4"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

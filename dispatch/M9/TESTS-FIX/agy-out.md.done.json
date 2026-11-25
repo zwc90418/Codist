@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-25T04:04:05+00:00",
+  "channel": "agy",
+  "effort": "high",
+  "elapsed_s": 243,
+  "exit": 0,
+  "log": "dispatch/M9/TESTS-FIX/agy-out.md.log",
+  "mode": "accept-edits",
+  "model": "gemini-4-neon-high",
+  "note": "ok out_bytes=3138",
+  "out_bytes": 3138,
+  "prompt_file": "dispatch/M9/TESTS-FIX/prompt.md",
+  "prompt_sha256": "f934990ebc4a1c270c220bf6f43c38cdbfc5f57c48f62055d6b5eb881254ed18",
+  "report": "dispatch/M9/TESTS-FIX/agy-out.md",
+  "schema": "codist/worker-run@1"
+}

@@ -309,8 +309,28 @@ class AgentsConfig(unittest.TestCase):
         plain_directory = fake_home / "not-a-project"
         plain_directory.mkdir()
         os.chdir(plain_directory)
-        with patch.dict(os.environ), patch.object(Path, "home", return_value=fake_home):
-            del os.environ["CODIST_HOME"]
+        # On Windows %TEMP% sits under the real user profile, so walking start.parents
+        # would otherwise reach the host's real ~/.codist (or a parent .git) outside
+        # this TemporaryDirectory sandbox.
+        sandbox_ancestors = frozenset(
+            os.path.normcase(str(parent)) for parent in self.root.parent.resolve().parents
+        )
+        real_exists, real_is_dir = Path.exists, Path.is_dir
+
+        def isolated_exists(path, *args, **kwargs):
+            if path.name in (".git", ".codist") and os.path.normcase(str(path.parent)) in sandbox_ancestors:
+                return False
+            return real_exists(path, *args, **kwargs)
+
+        def isolated_is_dir(path, *args, **kwargs):
+            if path.name in (".git", ".codist") and os.path.normcase(str(path.parent)) in sandbox_ancestors:
+                return False
+            return real_is_dir(path, *args, **kwargs)
+
+        with (patch.dict(os.environ), patch.object(Path, "home", return_value=fake_home),
+              patch.object(Path, "exists", new=isolated_exists),
+              patch.object(Path, "is_dir", new=isolated_is_dir)):
+            os.environ.pop("CODIST_HOME", None)
             for root_args, expected_error in (((), "E_FIELD_MISSING"),
                                               (("--root", str(fake_home)), "E_CAPABILITY"),
                                               (("--root", str(fake_home), "--scope", "global"), "E_CAPABILITY")):

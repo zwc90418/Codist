@@ -114,6 +114,14 @@ M8_OTHER_ADDITIONS = frozenset({
     "E_PREFLIGHT_TEST_MISSING",
     "E_PREFLIGHT_WRITE_UNAUTHORIZED",
 })
+# M9a T01：五个督导码进本批增量集，PRE_T1_* 基线常量保持不变。
+M9_SUPERVISOR_CODES = frozenset({
+    "E_SUPERVISOR_ALREADY_RUNNING",
+    "E_SUPERVISOR_QUEUE_INVALID",
+    "E_SUPERVISOR_QUEUE_CYCLE",
+    "E_SUPERVISOR_WAKE_INVALID",
+    "E_SUPERVISOR_BUDGET_ACTION",
+})
 
 
 def _codes(rows: list[dict[str, str]]) -> set[str]:
@@ -862,10 +870,10 @@ class LegacyAndPlanned(unittest.TestCase):
 
         # 4) P2-3：固定迁移前集合排序摘要；仅扣除逐条登记的增量，删任何旧码必红（W-11 / W-31）。
         self.assertIs(drawing_codes.OTHER_CODES, codes.OTHER_CODES)
-        added_codes = T1_NEW_CODES | T0_M7B_CODES | M8_REPORT_CODES | M8_OTHER_ADDITIONS
+        added_codes = T1_NEW_CODES | T0_M7B_CODES | M8_REPORT_CODES | M8_OTHER_ADDITIONS | M9_SUPERVISOR_CODES
         self.assertTrue(added_codes <= code_registry.KNOWN_REJECT_CODES)
         self.assertTrue(M8_REPORT_CODES <= codes.OTHER_CODES.keys())
-        other_sorted = sorted(codes.OTHER_CODES.keys() - M8_REPORT_CODES)
+        other_sorted = sorted(codes.OTHER_CODES.keys() - M8_REPORT_CODES - M9_SUPERVISOR_CODES)
         self.assertEqual(len(other_sorted), PRE_T1_OTHER_COUNT)
         self.assertEqual(
             hashlib.sha256(json.dumps(other_sorted).encode("utf-8")).hexdigest(),

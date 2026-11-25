@@ -14,7 +14,7 @@ from secrets import token_hex
 from types import MappingProxyType
 from typing import Any
 
-from . import channel_probe, review_lenses, review_schema, worker_config
+from . import channel_probe, review_lenses, review_schema, supervisor_config, worker_config
 from .canonical import canonical_bytes, content_hash, sha256_hex
 
 REVIEW_TYPES = review_schema.TYPES
@@ -31,39 +31,30 @@ _UUID_IDENTITY = re.compile(r"(?<![a-f0-9])[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-
 _BOOTSTRAP_IDENTITY = re.compile(r"(?<![a-z0-9])[a-z0-9]{6}\.[a-z0-9]{16}(?![a-z0-9])", re.IGNORECASE)
 _CHANNELS = channel_probe.CHANNELS | {"agy", "custom-cli", "fake"}
 _GROUP_FIELDS = {*_IDENTITY_FIELDS, "project", "timeout_s", "priority", "argv", "read_only"}
-_SECTIONS = {"defaults", "review", "worker", "max_self_review_rounds"}
-
+_SECTIONS = {"defaults", "review", "worker", "supervisor", "max_self_review_rounds"}
 
 class ConfigError(ValueError):
     def __init__(self, code: str, path: str, message: str) -> None:
-        self.code = code
-        self.path = path
-        self.message = message
+        self.code, self.path, self.message = code, path, message
         super().__init__(f"{code}: {path}: {message}")
-
 
 class ConfigWriteConflict(ConfigError):
     def __init__(self) -> None:
         super().__init__("E_CONFIG_WRITE_CONFLICT", "/agents.json",
                          "replacement completed in the original directory, but the configured directory moved")
-
-
 @dataclass(frozen=True, slots=True)
 class ResolvedConfig:
     review: Mapping[str, tuple[channel_probe.Group, ...]]
     worker: Mapping[str, tuple[channel_probe.Group, ...]]
     max_self_review_rounds: int
+    supervisor: supervisor_config.SupervisorConfig
     config_digest: str
 
     def receipt(self, group: channel_probe.Group) -> dict[str, Any]:
         return {"config_digest": self.config_digest, "actual": _identity(group)}
 
-
 def _identity(group: channel_probe.Group) -> dict[str, str]:
-    return {
-        field: _public_identity(group[field]) for field in _IDENTITY_FIELDS
-    }
-
+    return {field: _public_identity(group[field]) for field in _IDENTITY_FIELDS}
 
 def _public_identity(value: str) -> str:
     """Export public identifier syntax, never known credential or opaque identifier forms."""
@@ -75,19 +66,28 @@ def _public_identity(value: str) -> str:
         return value
     return "[redacted]"
 
-
 def _digest_view(group: channel_probe.Group) -> dict[str, Any]:
     return {**_identity(group), "timeout_s": group["timeout_s"], "priority": group["priority"]}
-
 
 def global_path() -> Path:
     home = os.environ.get("CODIST_HOME")
     return (Path(home) if home else Path.home() / ".codist") / "agents.json"
 
-
 def project_path(root: Path) -> Path:
     return root / ".codist" / "agents.json"
 
+def project_root(project: str, root: Path | None) -> Path:
+    if project != "current" or root is not None:
+        explicit = Path(project) if project != "current" else root
+        if explicit.is_dir():
+            return explicit.resolve()
+        raise ConfigError("E_FIELD_OUT_OF_RANGE", "/project", "expected an existing project directory")
+    start, global_directory = Path.cwd().resolve(), global_path().parent.resolve()
+    for candidate in (start, *start.parents):
+        marker = candidate / ".codist"
+        if (candidate / ".git").exists() or (marker.is_dir() and marker.resolve() != global_directory):
+            return candidate
+    raise ConfigError("E_FIELD_MISSING", "/project", "project root not found; pass --root")
 
 def _read(path: Path, label: str) -> dict[str, Any]:
     try:
@@ -100,7 +100,6 @@ def _read(path: Path, label: str) -> dict[str, Any]:
         raise ConfigError("E_INTERNAL", label, "cannot read configuration") from None
     return parse(raw, label)
 
-
 def parse(raw: str, label: str = "agents.json") -> dict[str, Any]:
     try:
         data = json.loads(raw)
@@ -110,14 +109,12 @@ def parse(raw: str, label: str = "agents.json") -> dict[str, Any]:
         raise ConfigError("E_TYPE_MISMATCH", label, "expected a JSON object")
     return data
 
-
 def _positive(value: object, path: str) -> int:
     if type(value) is not int:
         raise ConfigError("E_TYPE_MISMATCH", path, "expected an integer")
     if value < 1:
         raise ConfigError("E_FIELD_OUT_OF_RANGE", path, "expected a positive integer")
     return value
-
 
 def _string(value: object, path: str) -> str:
     if not isinstance(value, str) or not value.strip():
@@ -177,6 +174,8 @@ def _layer(data: dict[str, Any], root: Path, label: str) -> dict[str, Any]:
             role: _groups(workers[role], root, f"{label}/worker/{role}")
             for role in WORKER_TYPES if role in workers
         }
+    if "supervisor" in data:
+        parsed["supervisor"] = supervisor_config.parse_layer(data["supervisor"], f"{label}/supervisor", error=ConfigError)
     if "max_self_review_rounds" in data:
         parsed["max_self_review_rounds"] = _positive(
             data["max_self_review_rounds"], f"{label}/max_self_review_rounds",
@@ -261,12 +260,13 @@ def resolve(
     if include_legacy:
         worker = {role: groups or _legacy_worker(root, role) for role, groups in worker.items()}
     limit = effective.get("max_self_review_rounds", 3)
+    supervisor = supervisor_config.resolve_layers(base.get("supervisor"), project.get("supervisor"))
     digest = content_hash({
         "review": {role: [_digest_view(group) for group in groups] for role, groups in review.items()},
         "worker": {role: [_digest_view(group) for group in groups] for role, groups in worker.items()},
         "max_self_review_rounds": limit,
-    })
-    return ResolvedConfig(MappingProxyType(review), MappingProxyType(worker), limit, digest)
+    } | ({"supervisor": supervisor.view()} if supervisor.present else {}))
+    return ResolvedConfig(MappingProxyType(review), MappingProxyType(worker), limit, supervisor, digest)
 
 
 def _linked(info: os.stat_result) -> bool:

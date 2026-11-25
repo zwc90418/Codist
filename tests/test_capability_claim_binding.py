@@ -55,8 +55,9 @@ class MigratedBaselineRatchetTest(unittest.TestCase):
         # M7B/T1 再加 3 个公开码（E_DEBT_DUE_BINDS_REV / E_LEGACY_TASK_MODIFIED /
         # W_ARCH_PLANNED_MATERIALIZED），能力基线 399 → 402；两边必须同步。
         # M8 收口：+31 条（config/worker/ledger view/scaffold skeleton/review delta 开关/preflight 码），基线 428→459，摘要同步。
-        self.assertEqual(len(inventory), 459)
-        self.assertEqual(len(baseline), 459)
+        # M9a T01：+4 条 supervisor CLI 能力（模块 + --json/--project/--root），基线 459→463。
+        self.assertEqual(len(inventory), 463)
+        self.assertEqual(len(baseline), 463)
         claims = checklist.repo_capability_claims(ROOT)
         self.assertEqual(
             checklist.unclaimed_capabilities(inventory, baseline, claims), []

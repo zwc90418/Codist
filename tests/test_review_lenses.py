@@ -18,6 +18,13 @@ class ReviewLenses(_TempFixture):
     dispatch = "D-lenses-fixture"
     diff = "--- a/example.py\n+++ b/example.py\n@@ -1,2 +1,2 @@\n-value = 0\n+value = 1\n stable = 2\n"
 
+    def setUp(self):
+        super().setUp()
+        temporary = self.enterContext(TemporaryDirectory())
+        self.codist_home = Path(temporary).resolve() / "codist-home"
+        self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(self.codist_home)}))
+        self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
+
     def _fixture(self, *, facts=None, declared=("example.py",)):
         root = self.copy_fixture("reuse-config")
         confirm_discipline(root)

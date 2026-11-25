@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-25T04:11:38+00:00",
+  "channel": "agy",
+  "effort": "high",
+  "elapsed_s": 433,
+  "exit": 0,
+  "log": "dispatch/DRW-0025/T01/agy-close.md.log",
+  "mode": "accept-edits",
+  "model": "gemini-4-neon-high",
+  "note": "ok out_bytes=3580",
+  "out_bytes": 3580,
+  "prompt_file": "dispatch/DRW-0025/T01/close-prompt.md",
+  "prompt_sha256": "5b17dca4b53e55bb578ec94d285f83b174c7cce82ed448a8dbb43d503cb32ba1",
+  "report": "dispatch/DRW-0025/T01/agy-close.md",
+  "schema": "codist/worker-run@1"
+}

@@ -1023,3 +1023,78 @@ AC 必须与既有条款逐条对撞，不能只对锚点。
 
 `dispatch/DRW-0025/T01…T06` 逐任务派工（独立 DSH 会话），验收看 `report.md` + 证据文件，代码评审 `P0/P1=0`；
 六任务完工后 `closure check --milestone M9`，再出 M9b（`DRW-0026`）。
+
+## 41. M9a 开工前的事故与纠正（2026-11-25）
+
+### 41.1 通道偏差（已认）
+
+M9 的前两轮施工（`DRAW-M9A-FIX`、`T01`）走的是 `scripts/dispatch_session.py`（DSH 会话），没有按 `HANDOVER.md` §2 的 worker 优先级（① agy/gemini-4-neon-high → ② codex/gpt-6.2-sol）；两轮都没显式 `--model` 钉模型，第一个会话也未正式关闭。判定：把「督导自用通道」当 worker 通道用了，属偏差。自 `T01FIX` 起改回 `run_worker_agy.py --model gemini-4-neon-high --effort high`（实测 `[agy] ok out_bytes=3494 elapsed=482s`，fail-closed 生效）。
+
+### 41.2 全局 agents.json 被测试覆盖（事故，已修复）
+
+- 现象：11-25 10:46:55，`C:\Users\cui\.codist\agents.json` 被写成 29 字节 `{"max_self_review_rounds": 5}`，覆盖了刚按 §2 落盘的 worker 组。
+- 机制：`tests/test_agents_config.py` 的一个用例故意 `os.environ.pop("CODIST_HOME")` + `patch.object(Path, "home", return_value=fake_home)`，再 `os.chdir` 到 `%TEMP%` 下的目录并调用 `codist config write`。此时 `global_path()` 指向 `fake_home/.codist`，真实 `C:\Users\cui\.codist` 在进程内不再「等于全局目录」，`project_root()` 向上走把它当项目根（`C:\Users\cui\.git` 不存在，但 `.codist` 目录在），`project_path()` 恰好等于真实全局路径 → 写进真实配置。
+- 修复（T01FIX worker）：给该用例加沙箱祖先屏蔽（对 `self.root.parent` 的祖先让 `Path.exists`/`Path.is_dir` 返回 False），**原断言一字未改**；复跑 6 例 OK，并验证真实配置的字节与 mtime 前后不变。
+- 结论：**不要在 `src` 里加「结果不得等于 `global_path()`」的守卫**——同一批伪造（pop `CODIST_HOME` + patch `Path.home`）会把这道守卫一起绕过，改了也不挡。
+
+### 41.3 缺口：AC-193 c1 的「默认注入临时 CODIST_HOME」从未实现
+
+- AC-193 c1 原文要求：「未预设 CODIST_HOME 的默认测试入口自动注入临时目录，不读写真实用户主目录」。
+- 实测：`tests/__init__.py` 只把 `src` 插进 `sys.path`；无 `conftest.py`、无共享测试入口；9 个测试类各自手工 `patch.dict(os.environ, {"CODIST_HOME": ...})`。
+- 判定：M1 意义上的缺口（实现/检查/收据不全），不是测试卫生问题。登记为欠账，M9 收口前给结论；**不改 `project_root` 的判据**——那会动 AC-193 c5 的解析语义，属 PRD 级改动。
+
+### 41.4 按 ARCH 剔除 planned 模块的夹具方案被证伪（撤销）
+
+- 方案：按 ARCH rev34 把 12 个 planned 模块从 `%TEMP%` 副本里删掉，让 `arch_model.check_completeness` 归零。
+- 实测：`check_completeness` 确实返回 `[]`，但 M6 证据子进程立刻 `ImportError`——`agents_config.py`（existing）在模块顶层 import `supervisor_config`，而 `closure.py` 给证据子进程设的 `PYTHONPATH` 是 `<副本>/src`。收据：`dispatch/DRW-0025/T01FIX/run/02-m6-prune-blocker.out`。
+- 决定：改走 **ARCH rev35**，把 `supervisor` / `supervisor_config` 转 `existing`（两个文件确实已落盘），副本不动、生产门禁不加任何豁免。
+
+## 42. ARCH rev35 落地与两处口径更正（2026-11-25）
+
+### 42.1 rev35 做了什么
+
+- `arch/ARCH-0001.md`：`revision 34→35`、`title` 跟版、模块 `supervisor`（cli）与 `supervisor_config`（domain）
+  `status: planned → existing`、`confirmation` 换版本号（`operator@2026-11-25:unattended-M9#ARCH35`）；
+  PRD pin 仍 **rev40**；其余 148 个模块、层、层间边、ADR、technology、build_buy、target_state 一字未改。
+- 注册：`arch.registered` **seq 428**，`arch_hash=95848892128073c1bc539c45d6b92d9ff9534b442265ac4c0f1c8a85dbebb3dd`，
+  快照 `arch/ARCH-0001.rev35.md`（sha256 `e9e95c91…`）；`arch rebuild` → 33 个 revision、0 孤儿。
+- 占位与债：`reviews/ARCH-0001.rev35.placeholder.json` + `REVIEW-DEBT.json` 第 35 行（未清 8→9）。
+- 影响面：`arch/impacts/PRD-0001.rev40__ARCH-0001.rev35.json`（impact@2，revision 1，level minor）。
+
+### 42.2 影响面记录必须由督导加宽（工具的硬约束）
+
+`impact_cone record` 的 `cone.base_pair` 必须等于账本权威的上一对，rev35 的上一对是 **(PRD 40, ARCH 34)**；
+而 `impact check` 的 PRD floor 要求 `affected` 不低于 PRD rev40 的候选集
+（`components=[supervisor]`、7 个 supervisor 模块、`drawings=[DRW-0025]`）。只改 status 位的版本
+diff 出来是空的，两个要求互斥时唯一出路是**督导显式加宽**（"只能加宽，不能低于候选集"），
+落盘脚本 `dispatch/M9/impact35_write.py`（`record` 取锥 → 加宽 `affected` → `write_record`）。
+越过 `cone.base_pair` 硬改成 (39,33) 会被 `E_IMPACT_CONE_MISMATCH` 拒——这条别试。
+
+### 42.3 更正：`E_CREATED_COVERAGE` 不是 rev35 引起的
+
+注册 rev35 后我一度把 `drawing check --stage list` 的 9 条 `E_CREATED_COVERAGE` 归因给 rev35。**说错了**。
+实测对比注册前的 `dispatch/DRW-0025/list-after.txt`：那 9 条的真因是 **T01 把
+`tests/test_supervisor_budget.py` 落盘了**——该文件一旦存在，`drawing_checks` 就按 AST 校验 T06 步骤里
+引用的 `SoftBudget/Breaker` 方法是否真实存在（REQ-125 的豁免只对"尚未创建"的文件生效）。
+注册 rev35 之前文件还没落盘，所以当时是 0 条 E。登记为 **D-CH5**，处置：出 `DRW-0025` rev2，
+把 T06 的用例从 T01 的文件里拆出去（建议把 T01 的文件改名为 `tests/test_supervisor_config.py`，
+让 `tests/test_supervisor_budget.py` 回到 T06 独占——语义也更准，T01 的用例里并没有预算)。
+
+### 42.4 全局 `review` 段的真实形状（踩过一次）
+
+`~/.codist/agents.json` 的 `review` 是**扁平组列表**（一张表管 `prd/arch/milestones/drawing/code`），
+**不是**按类型分键；`worker` 才是按 `worker_type` 分键的对象。写成对象会报
+`E_TYPE_MISMATCH global/review: expected a list of groups`。现在的解析结果：
+`review = codex/gpt-6.2-astra(1) → agy/gemini-4-carbon(2)`，`worker.code = agy/gemini-4-neon-high(1) → codex/gpt-6.2-sol(2)`。
+
+### 42.5 又一处宿主依赖：`test_review_lenses` 读真实全局配置
+
+全局 `review` 段落盘后，`tests/test_review_lenses.py::test_baseline_rejects_each_missing_lens` 转红：
+`E_FIELD_OUT_OF_RANGE /reviewer/channel: 实际送审组与探针不一致`——该用例在真实仓库里跑且没有隔离
+`CODIST_HOME`，于是宿主全局配置一有 `review` 段就把它的伪造探针组顶掉。与 **D-CH1** 同一类缺陷
+（测试读开发机全局配置），登记为 **D-CH6**；修法用例侧隔离，不许放松断言。
+
+### 42.6 12 道门的 milestone 名
+
+`closure check` 的 `--milestone` 必须是 `docs/plan.milestones.json` 里已确认的 id
+（`M1…M8, M9`）；写 `M8C` 会报 `E_MILESTONE_UNKNOWN`。M9 未收口期间，门 09 用最近一个已确认收口的 **M8**。

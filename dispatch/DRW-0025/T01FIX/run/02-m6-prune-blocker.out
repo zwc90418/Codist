@@ -1,0 +1,24 @@
+EXIT: 0
+---
+ARCH_REV: 34
+CLOSED_MILESTONES: ['M1', 'M2', 'M3', 'M4', 'M5', 'M5B', 'M5C', 'M6', 'M7', 'M7B', 'M8']
+PRUNED: [('supervisor', 'M9'), ('supervisor_config', 'M9')]
+CHECK_COMPLETENESS_AFTER_PRUNE: []
+=== M6 T03/C-03 (codist.ledger) EXIT=1 ===
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\cui\AppData\Local\Temp\codist-m9a-repro-f22hskk0\root\src\codist\ledger.py", line 9, in <module>
+    from . import agents_config, clock, ledger_core, ledger_store, ledger_view
+  File "C:\Users\cui\AppData\Local\Temp\codist-m9a-repro-f22hskk0\root\src\codist\agents_config.py", line 17, in <module>
+    from . import channel_probe, review_lenses, review_schema, supervisor_config, worker_config
+ImportError: cannot import name 'supervisor_config' from 'codist' (C:\Users\cui\AppData\Local\Temp\codist-m9a-repro-f22hskk0\root\src\codist\__init__.py)
+=== M6 T07/C-03 (codist.review) EXIT=1 ===
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\cui\AppData\Local\Temp\codist-m9a-repro-f22hskk0\root\src\codist\review.py", line 22, in <module>
+    from . import agents_config, code_bundle, review_channel, review_lenses, review_model, review_schema
+  File "C:\Users\cui\AppData\Local\Temp\codist-m9a-repro-f22hskk0\root\src\codist\agents_config.py", line 17, in <module>
+    from . import channel_probe, review_lenses, review_schema, supervisor_config, worker_config
+ImportError: cannot import name 'supervisor_config' from 'codist' (C:\Users\cui\AppData\Local\Temp\codist-m9a-repro-f22hskk0\root\src\codist\__init__.py)
