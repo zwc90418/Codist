@@ -32,22 +32,18 @@ REQUESTED = ledger_core.DISPATCH_REQUESTED
 STARTED = ledger_core.DISPATCH_STARTED
 DEFERRED = ledger_core.DISPATCH_DEFERRED
 ENDED = ledger_core.DISPATCH_ENDED
-KINDS = frozenset({"worker", "review"})
-_AXES = ("worker_type", "artifact_kind", "stage")
+KINDS, _AXES = frozenset({"worker", "review"}), ("worker_type", "artifact_kind", "stage")
 DRY_RUN_AXES = ("code", "drawing", "drawing")
 REQUESTED_OPTIONAL_FIELDS = frozenset((*_AXES, "worker_md", "config_digest"))
 #: dsh/claude/codex 来自 PRD §3.4；local 只用于离线夹具与测试通道。
 CHANNELS = channel_probe.CHANNELS
 ERROR_CLASSES = frozenset({"provider_overload", "auth", "crash"})
-SPEC_FILE = "dispatch.json"
-RUNS_DIR = "dispatch-runs"
-EXCERPT_LINES = 100
-MAX_EXCERPT_BYTES = 64 * 1024
+SPEC_FILE, RUNS_DIR = "dispatch.json", "dispatch-runs"
+EXCERPT_LINES, MAX_EXCERPT_BYTES = 100, 64 * 1024
 _DISPATCH_ID = re.compile(r"D-[A-Za-z0-9][A-Za-z0-9._-]{0,63}\Z")
 _ACTOR = {"role": "supervisor", "id": "codist.dispatch"}
 _CLI_ACTOR = {"role": "operator", "id": "codist.flow"}
-_FAILURE_TIERS = {"timeout": 1, "crash": 2, "provider_overload": 3, "auth": 4}
-_BLOCK_CODE = {"auth": "BLOCK_AUTH_REQUIRED"}
+_FAILURE_TIERS, _BLOCK_CODE = {"timeout": 1, "crash": 2, "provider_overload": 3, "auth": 4}, {"auth": "BLOCK_AUTH_REQUIRED"}
 
 @dataclass(frozen=True, slots=True)
 class Runner:
@@ -56,12 +52,14 @@ class Runner:
     model: str
     effort: str | None = None
     readonly: bool = False
+    run_id: str | None = None
+    group_id: str | None = None
 
-    def as_payload(self) -> dict[str, str]:
+    def as_payload(self) -> dict[str, str | None]:
         payload = {"channel": self.channel, "vendor": self.vendor, "model": self.model}
         if self.effort is not None:
             payload["effort"] = self.effort
-        return payload
+        return payload if self.run_id is None else payload | {"run_id": self.run_id, "group_id": self.group_id}
 
 
 @dataclass(frozen=True, slots=True)
@@ -395,6 +393,8 @@ def request(
     payload = requested_payload(spec, fields=fields)
     return ledger.append(REQUESTED, initiator, {"kind": "dispatch", "id": spec.dispatch_id},
                          payload, at=at, locked=locked)
+
+
 def end(ledger: "ledger_store.Ledger", spec: DispatchSpec, outcome: Outcome, excerpt: dict[str, str], at: str,
         *, locked: bool = False, actor: dict[str, str] | None = None) -> dict:
     """追加 ended，在同一把锁下核对同一 dispatch_id 的 started。"""

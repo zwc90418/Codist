@@ -1,0 +1,12 @@
+cmd: py -X utf8 -m unittest -v tests.test_supervisor_wake.Stall.test_soft_budget_pause_still_reclaims_and_cools_silent_channel
+interpreter: Python 3.12.14 (-X utf8; direct interpreter because py has no registered Python)
+expected_exit: 0
+actual_exit: 0
+
+test_soft_budget_pause_still_reclaims_and_cools_silent_channel (tests.test_supervisor_wake.Stall.test_soft_budget_pause_still_reclaims_and_cools_silent_channel) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.262s
+System.Management.Automation.RemoteException
+OK
+

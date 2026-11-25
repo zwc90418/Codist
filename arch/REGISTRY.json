@@ -819,6 +819,29 @@
         "path": "arch/ARCH-0001.rev38.md",
         "sha256": "c95c94db661d8f4f05aa54aeb1d40d73ccb2d9477d76463cbe0477be368447bf"
       }
+    },
+    {
+      "arch_hash": "72c2746c763232707d700cdd79199fee4f463c7c212cfa2a01e2e244e46f699d",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-25T21:00:00+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-25:unattended-M9#ARCH39",
+        "reason": "M9a：supervisor_wake（终态信箱分流、wake_packet 异常分流、Pull/DSH Push 双栈、stall_timeout_s 假死自愈与切组、tick 内单动作链）已落盘 src/codist/supervisor_wake.py 与 tests/test_supervisor_wake.py，由 planned 转 existing。同批补齐 dispatch.requested/started/ended 的生产者与终态信封的 dispatch_id/run_id/report_path（run_id 只在 runner dict 内）。PRD pin 仍为 rev40；组件、层、层间边、ADR、technology、build_buy、current_state、gaps、migrations、target_state 与其余模块一字未改，零删除——不命中四条 ARCH 禁区。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "54fae0aff72f32e36cdd1bfa88491ec106980b3c5c6408368ec4cfddf70284cd",
+        "id": "PRD-0001",
+        "rev": 40
+      },
+      "revision": 39,
+      "rollback_of": null,
+      "seq": 440,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev39.md",
+        "sha256": "d9290c66321bc6800db9ca7db3d7f2cc0b0978181e16ff85c0eea32abd06b0da"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

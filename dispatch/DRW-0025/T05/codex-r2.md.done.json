@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-25T12:40:02+00:00",
+  "effort": "high",
+  "elapsed_s": 1969,
+  "exit": 0,
+  "log": "dispatch/DRW-0025/T05/codex-r2.md.log",
+  "model": "gpt-6.2-sol",
+  "note": "ok out_bytes=719",
+  "out_bytes": 719,
+  "preflight": {
+    "reason": "T05 repair R2：run_id 口径已定（runner dict），写集扩到信封发布端；测试模块尚需新建",
+    "skipped": true
+  },
+  "prompt_file": "dispatch/DRW-0025/T05/ruling-2.md",
+  "prompt_sha256": "68589f4fee6ed45a163dd9c9b4314560f3abdea4d9473fbb5257fa66832ce260",
+  "report": "dispatch/DRW-0025/T05/codex-r2.md",
+  "sandbox": "workspace-write",
+  "schema": "codist/worker-run@1"
+}

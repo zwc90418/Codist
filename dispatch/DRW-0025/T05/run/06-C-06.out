@@ -1,0 +1,10 @@
+﻿cmd: {python} -m unittest tests.test_supervisor_wake.DirectDispatch.test_one_action_per_tick_reviewing_chain_zero_new_review_and_supervisor
+interpreter: Python 3.12.14 (-X utf8); TEMP/TMP under workspace
+expected_exit: 0
+actual_exit: 0
+
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.827s
+
+OK

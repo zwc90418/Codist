@@ -1,9 +1,24 @@
 """Process-tree isolated subprocess execution for agent channels."""
 from __future__ import annotations
-import os, platform, subprocess, sys
+import os, platform, subprocess, sys, threading, time
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
+from shlex import split as split_command
+from tempfile import TemporaryFile
 from typing import BinaryIO, NamedTuple
+
+from .worker_budget import stall_exceeded
+
+
+def run_registered_gate(root, gate, timeout_s):
+    interpreter, *args = split_command(gate["cmd"])
+    if interpreter != "{python}":
+        raise ValueError("registered gate must use {python}")
+    with TemporaryFile() as output:
+        result = subprocess.run([sys.executable, "-X", "utf8", *args], cwd=root, stdin=subprocess.DEVNULL,
+                                stdout=output, stderr=subprocess.STDOUT, timeout=timeout_s, check=False)
+        output.seek(0)
+        return result.returncode, output.read(4096).decode("utf-8", errors="replace")
 
 
 class ProcessResult(NamedTuple):
@@ -12,6 +27,48 @@ class ProcessResult(NamedTuple):
 
 
 class _ProcessNotStarted(OSError): ...
+
+
+class TreeControl:
+    """Single-use cancellation signal owned by the coordinator, never a bare PID."""
+
+    def __init__(self):
+        self.cancelled = threading.Event()
+        self.error: OSError | None = None
+
+    def cancel(self):
+        self.cancelled.set()
+
+    def runner(self, argv, **kwargs):
+        if self.cancelled.is_set():
+            return ProcessResult(1, True)
+        try:
+            return run_process(argv, control=self, **kwargs)
+        except OSError as exc:
+            self.error = exc
+            raise
+
+
+def reclaim_if_stalled(control, last_activity, stall_timeout_s, *, now) -> bool:
+    if not stall_exceeded(last_activity, stall_timeout_s, now=now):
+        return False
+    control.cancel()
+    return True
+
+
+def _wait(process, timeout, control):
+    if control is None:
+        process.wait(timeout=timeout)
+        return False
+    deadline = time.monotonic() + timeout
+    while process.poll() is None:
+        if control.cancelled.is_set():
+            return True
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise subprocess.TimeoutExpired(process.args, timeout)
+        control.cancelled.wait(min(0.05, remaining))
+    return False
 
 
 @contextmanager
@@ -23,7 +80,7 @@ def _before_spawn():
 
 
 def _windows_process(argv: tuple[str, ...], cwd: Path, stdin: BinaryIO,
-                     stdout: BinaryIO, stderr: BinaryIO, timeout: int) -> ProcessResult:
+                     stdout: BinaryIO, stderr: BinaryIO, timeout: int, control=None) -> ProcessResult:
     import ctypes
     from ctypes import wintypes
     class JobLimits(ctypes.Structure):
@@ -42,6 +99,7 @@ def _windows_process(argv: tuple[str, ...], cwd: Path, stdin: BinaryIO,
         create = api("CreateJobObjectW", pointer, wintypes.LPCWSTR, result=handle_type)
         configure = api("SetInformationJobObject", handle_type, ctypes.c_int, pointer, dword)
         assign = api("AssignProcessToJobObject", handle_type, handle_type)
+        terminate = api("TerminateJobObject", handle_type, wintypes.UINT)
         open_process = api("OpenProcess", dword, wintypes.BOOL, dword, result=handle_type)
         close = api("CloseHandle", handle_type)
         resume = ctypes.WinDLL("ntdll").NtResumeProcess
@@ -69,7 +127,9 @@ def _windows_process(argv: tuple[str, ...], cwd: Path, stdin: BinaryIO,
         finally:
             close(handle)
         try:
-            process.wait(timeout=timeout)
+            timed_out = _wait(process, timeout, control)
+            if timed_out and not terminate(job, 1):
+                raise ctypes.WinError(ctypes.get_last_error())
         except subprocess.TimeoutExpired:
             timed_out = True
     finally:
@@ -96,18 +156,23 @@ def _direct_executable(token: str, cwd: Path) -> str | None:
 
 
 _LINUX_OWNER = """
-import ctypes, os, signal, subprocess, sys, time
+import ctypes, os, select, signal, subprocess, sys, time
 from contextlib import suppress
 from pathlib import Path
 children = Path('/proc/thread-self/children')
 if not children.is_file() or ctypes.CDLL(None).prctl(36, 1, 0, 0, 0) != 0:
     sys.exit(125)
-process = subprocess.Popen(sys.argv[3:], start_new_session=True, shell=False)
+cancel_fd = int(sys.argv[3])
+process = subprocess.Popen(sys.argv[4:], start_new_session=True, shell=False)
 timed_out = False
 try:
-    process.wait(timeout=int(sys.argv[2]))
-except subprocess.TimeoutExpired:
-    timed_out = True
+    deadline = time.monotonic() + int(sys.argv[2])
+    while process.poll() is None:
+        if time.monotonic() >= deadline or (cancel_fd >= 0 and select.select([cancel_fd], [], [], 0.05)[0]):
+            timed_out = True
+            break
+        if cancel_fd < 0:
+            time.sleep(0.05)
 finally:
     with suppress(ProcessLookupError):
         os.killpg(process.pid, signal.SIGKILL)
@@ -126,7 +191,7 @@ os.write(int(sys.argv[1]), f'{process.returncode} {int(timed_out)}'.encode())
 
 
 def _run_tree(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Path,
-              stderr: Path, timeout: int, windows, linux) -> ProcessResult:
+              stderr: Path, timeout: int, windows, linux, control=None) -> ProcessResult:
     with ExitStack() as streams:
         with _before_spawn():
             if (executable := _direct_executable(argv[0], cwd)) is None:
@@ -136,25 +201,37 @@ def _run_tree(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Pa
         if os.name != "nt" and sys.platform != "linux":
             raise _ProcessNotStarted("no process tree owner for this platform")
         runner = windows if os.name == "nt" else linux
-        return runner((executable, *argv[1:]), cwd, source, out, err, timeout)
+        args = ((executable, *argv[1:]), cwd, source, out, err, timeout)
+        return runner(*args) if control is None else runner(*args, control=control)
 
 
 def run_process(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Path,
-                stderr: Path, timeout: int) -> ProcessResult:
+                stderr: Path, timeout: int, control: TreeControl | None = None) -> ProcessResult:
     return _run_tree(argv, cwd=cwd, prompt_file=prompt_file, stdout=stdout, stderr=stderr,
-                     timeout=timeout, windows=_windows_process, linux=_linux_process)
+                     timeout=timeout, windows=_windows_process, linux=_linux_process, control=control)
 
 
-def _linux_process(argv, cwd, source, out, err, timeout):
-    with ExitStack() as streams, ExitStack() as writer:
+def _linux_process(argv, cwd, source, out, err, timeout, control=None):
+    with ExitStack() as streams, ExitStack() as writer, ExitStack() as cancellation:
         with _before_spawn():
             read_fd, write_fd = os.pipe()
             writer.callback(os.close, write_fd)
             streams.callback(os.close, read_fd)
             status = streams.enter_context(os.fdopen(read_fd, "rb", closefd=False))
-        process = subprocess.Popen((sys.executable, "-I", "-c", _LINUX_OWNER, str(write_fd), str(timeout), *argv),
-                                   cwd=cwd, stdin=source, stdout=out, stderr=err, shell=False, pass_fds=(write_fd,))
+            cancel_read, inherited = -1, (write_fd,)
+            if control is not None:
+                cancel_read, cancel_write = os.pipe()
+                writer.callback(os.close, cancel_read)
+                cancellation.callback(os.close, cancel_write)
+                inherited += (cancel_read,)
+        process = subprocess.Popen((sys.executable, "-I", "-c", _LINUX_OWNER, str(write_fd), str(timeout), str(cancel_read), *argv),
+                                   cwd=cwd, stdin=source, stdout=out, stderr=err, shell=False, pass_fds=inherited)
         writer.close()
+        if control is not None:
+            while process.poll() is None:
+                if control.cancelled.wait(0.05):
+                    cancellation.close()
+                    break
         if process.wait() != 0:
             raise OSError("process tree owner failed")
         code, timed_out = map(int, status.read().split())

@@ -19,6 +19,7 @@ TERMINAL_STATES = frozenset({
     "channel_deferred", "failed", "timed_out",
 })
 ENVELOPE_KEYS = frozenset({"run_id", "terminal_state", "duration_s", "receipt_path", "report_path", "suggested_action"})
+ENVELOPE_OPTIONAL = frozenset({"dispatch_id", "notes", "evidence"})
 INFLIGHT_ALLOWED_KEYS = frozenset({"dispatch_id", "run_id", "pid", "inbox_dir"})
 _SAFE_TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
 _TASK_TARGET_RE = re.compile(r"DRW-\d+/(T\d+)\Z")
@@ -43,7 +44,7 @@ class ReconcileError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class OrphanDispatch:
-    dispatch_id: str; started_seq: int; started_at: str; target: str | None = None; task_id: str | None = None
+    dispatch_id: str; started_seq: int; started_at: str; target: str | None = None; task_id: str | None = None; run_id: str | None = None; channel: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,15 +162,25 @@ def _check_canonical_payload(payload: Mapping[str, Any], path: str) -> None:
         raise ReconcileError("E_TYPE_MISMATCH", path, f"payload exceeds {ledger_core.MAX_PAYLOAD_BYTES} bytes")
 
 
-def parse_done_envelope(raw_bytes: bytes, *, expected_run_id: str | None = None, path: str = "/run/inbox") -> dict[str, Any]:
+def parse_done_envelope(raw_bytes: bytes, *, expected_run_id: str | None = None, expected_dispatch_id: str | None = None, path: str = "/run/inbox") -> dict[str, Any]:
     """严格解析并校验 DoneEnvelope 原始字节；截断/坏类型/超大数/缺键/未知键/不可 UTF-8 编码均报 E_TYPE_MISMATCH。"""
     data = _parse_json_dict(raw_bytes, path)
-    missing, extra = sorted(ENVELOPE_KEYS - set(data)), sorted(set(data) - ENVELOPE_KEYS)
+    missing, extra = sorted(ENVELOPE_KEYS - set(data)), sorted(set(data) - ENVELOPE_KEYS - ENVELOPE_OPTIONAL)
     if missing or extra:
         raise ReconcileError("E_TYPE_MISMATCH", path, f"envelope keys mismatch: missing={missing}, extra={extra}")
     run_id = validate_safe_token(data["run_id"], f"{path}/run_id", code="E_TYPE_MISMATCH")
     if expected_run_id is not None and run_id != expected_run_id:
         raise ReconcileError("E_TYPE_MISMATCH", f"{path}/run_id", f"envelope run_id {run_id!r} != {expected_run_id!r}")
+    if "dispatch_id" in data or expected_dispatch_id is not None:
+        did = validate_safe_token(data.get("dispatch_id"), f"{path}/dispatch_id")
+        if expected_dispatch_id is not None and did != expected_dispatch_id:
+            raise ReconcileError("E_TYPE_MISMATCH", f"{path}/dispatch_id", "envelope belongs to another dispatch")
+    if "notes" in data and (not isinstance(data["notes"], list) or any(not isinstance(note, str) for note in data["notes"])):
+        raise ReconcileError("E_TYPE_MISMATCH", f"{path}/notes", "expected a list of messages")
+    if "evidence" in data and (not isinstance(data["evidence"], dict) or any(
+            key not in {"audit", "receipt", "report"} or not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None
+            for key, value in data["evidence"].items())):
+        raise ReconcileError("E_TYPE_MISMATCH", f"{path}/evidence", "invalid evidence sha256")
     terminal_state = data["terminal_state"]
     if type(terminal_state) is not str or terminal_state not in TERMINAL_STATES:
         raise ReconcileError("E_TYPE_MISMATCH", f"{path}/terminal_state", f"invalid terminal_state {terminal_state!r}")
@@ -276,13 +287,13 @@ def fold_dispatch_states(events: Iterable[Mapping[str, Any]]) -> FoldState:
             requested[dispatch_id] = payload
         elif event_type == ledger_core.DISPATCH_STARTED:
             req = requested.get(dispatch_id)
-            target = req.get("target") if (req and isinstance(req.get("target"), str)) else None
-            in_flight[dispatch_id] = OrphanDispatch(dispatch_id, int(event.get("seq", 0)), str(event.get("at", "")), target, _task_id_from_request(req) if req else None)
+            target, runner = (req.get("target") if (req and isinstance(req.get("target"), str)) else None), (req or {}).get("runner", {})
+            in_flight[dispatch_id] = OrphanDispatch(dispatch_id, int(event.get("seq", 0)), str(event.get("at", "")), target, _task_id_from_request(req) if req else None, runner.get("run_id"), runner.get("channel"))
         elif event_type == ledger_core.DISPATCH_ENDED:
             in_flight.pop(dispatch_id, None)
             ended_ids.add(dispatch_id)
             key = _task_key(requested.get(dispatch_id), dispatch_id)
-            attempts_by_task[key] = attempts_by_task.get(key, 0) + 1
+            attempts_by_task[key] = attempts_by_task.get(key, 0) + int(payload.get("excerpt", {}).get("reason") != "E_PROGRESS_STALE")
             backoff_tier_by_task[key] = 0 if payload.get("outcome") == "returned" else min(backoff_tier_by_task.get(key, 0) + 1, max_tier)
         elif event_type == ledger_core.DISPATCH_DEFERRED:
             key = _task_key(requested.get(dispatch_id), dispatch_id)
@@ -294,8 +305,7 @@ def fold_dispatch_states(events: Iterable[Mapping[str, Any]]) -> FoldState:
     return FoldState(orphans, attempts_by_task, backoff_tier_by_task, frozenset(ended_ids), frozenset(reconciled_ids))
 
 
-def find_orphans(events: Iterable[Mapping[str, Any]]) -> tuple[OrphanDispatch, ...]:
-    return fold_dispatch_states(events).in_flight
+def find_orphans(events: Iterable[Mapping[str, Any]]) -> tuple[OrphanDispatch, ...]: return fold_dispatch_states(events).in_flight
 
 
 def ended_payload_from_envelope(
@@ -307,7 +317,7 @@ def ended_payload_from_envelope(
     assert outcome in ledger_shapes.DISPATCH_OUTCOMES
     excerpt: dict[str, Any] = {
         "envelope_path": envelope_path, "envelope_sha256": sha256_hex(bytes(raw_bytes)),
-        "run_id": str(envelope["run_id"]), "suggested_action": str(envelope["suggested_action"]), "terminal_state": terminal,
+        "suggested_action": str(envelope["suggested_action"]), "terminal_state": terminal,
     }
     if file_id is not None: excerpt["envelope_file_id"] = [file_id[0], file_id[1]]
     payload: dict[str, Any] = {
@@ -342,7 +352,7 @@ class SupervisorReconcile:
     def fold(events: Iterable[Mapping[str, Any]]) -> FoldState: return fold_dispatch_states(events)
     def plan(
         self, events: Iterable[Mapping[str, Any]], *, envelopes: Mapping[str, EnvelopeSnapshot],
-        reconcile_at: str, inflight: Mapping[str, InflightMeta] | None = None, process_states: Mapping[str, str] | None = None,
+        reconcile_at: str, inflight: Mapping[str, InflightMeta] | None = None, process_states: Mapping[str, str] | None = None, defer_early: bool = False,
     ) -> tuple[ReconcileAction, ...]:
         at_dt, ev_list = _parse_iso_aware(reconcile_at, "/reconcile_at"), list(events)
         folded, meta_map, states = fold_dispatch_states(ev_list), inflight or {}, process_states or {}
@@ -353,7 +363,7 @@ class SupervisorReconcile:
             if at_dt < started_dt:
                 raise ReconcileError("E_FIELD_OUT_OF_RANGE", f"/dispatch/{orphan.dispatch_id}/reconcile_at", "reconcile_at must not precede dispatch.started.at")
             meta = meta_map.get(orphan.dispatch_id)
-            expected_ids = candidate_run_ids(orphan.dispatch_id, meta)
+            expected_ids = (orphan.run_id,) if orphan.run_id is not None else candidate_run_ids(orphan.dispatch_id, meta)
             if (snap := envelopes.get(orphan.dispatch_id)) is not None:
                 norm_path = snap.path.replace("\\", "/")
                 batch_keys: list[tuple[str, Any]] = [("path", norm_path)]
@@ -370,18 +380,20 @@ class SupervisorReconcile:
                 for ck in batch_keys: batch_claimed[ck] = orphan.dispatch_id
                 if snap.run_id not in expected_ids:
                     raise ReconcileError("E_TYPE_MISMATCH", f"{snap.path}/run_id", f"snapshot run_id {snap.run_id!r} not in expected {expected_ids!r}")
-                parsed = parse_done_envelope(snap.raw_bytes, expected_run_id=snap.run_id, path=snap.path)
+                parsed = parse_done_envelope(snap.raw_bytes, expected_run_id=snap.run_id, expected_dispatch_id=orphan.dispatch_id if orphan.run_id else None, path=snap.path)
+                if parsed.get("dispatch_id", orphan.dispatch_id) != orphan.dispatch_id: raise ReconcileError("E_TYPE_MISMATCH", f"{snap.path}/dispatch_id", "envelope belongs to another dispatch")
                 try: ended_dt = started_dt + timedelta(seconds=float(parsed["duration_s"]))
                 except OverflowError as exc: raise ReconcileError("E_TYPE_MISMATCH", f"{snap.path}/duration_s", "envelope duration_s overflows datetime range") from exc
-                if ended_dt > at_dt:
+                if ended_dt > at_dt and not defer_early:
                     raise ReconcileError("E_TYPE_MISMATCH", f"{snap.path}/duration_s", "envelope duration_s exceeds elapsed time until reconcile_at")
+                if ended_dt > at_dt: continue
                 payload = ended_payload_from_envelope(orphan, parsed, envelope_path=snap.path, raw_bytes=snap.raw_bytes, file_id=snap.file_id)
                 actions.append(ReconcileAction("record_ended", orphan.dispatch_id, str(parsed["run_id"]), ledger_core.DISPATCH_ENDED, ended_dt.isoformat(), {"kind": "dispatch", "id": orphan.dispatch_id}, payload, False, None, f"envelope:{parsed['terminal_state']}"))
                 continue
             state = states.get(orphan.dispatch_id, "unknown")
             if state not in PROCESS_STATES:
                 raise ReconcileError("E_FIELD_OUT_OF_RANGE", f"/dispatch/{orphan.dispatch_id}/process_state", f"invalid process state {state!r}")
-            if state == "dead":
+            if state == "dead" and orphan.channel != "dsh":
                 actions.append(ReconcileAction("record_reconciled", orphan.dispatch_id, expected_ids[0], ledger_core.DISPATCH_RECONCILED, at_dt.isoformat(), {"kind": "dispatch", "id": orphan.dispatch_id}, reconciled_payload(orphan.dispatch_id), True, patch_relpath(orphan.dispatch_id), RECONCILE_REASON))
             else:
                 actions.append(ReconcileAction("keep_running", orphan.dispatch_id, expected_ids[0], None, None, None, None, False, None, f"process_{state}"))

@@ -1,0 +1,24 @@
+cmd: py -X utf8 -m unittest tests.test_supervisor_wake tests.test_supervisor_loop tests.test_supervisor_queue
+interpreter: Python 3.12.14 (-X utf8; direct interpreter because py has no registered Python)
+expected_exit: 0
+actual_exit: 0
+
+.....................warning: unable to access 'C:\Users\cui/.config/git/ignore': Permission denied
+warning: unable to access 'C:\Users\cui/.config/git/ignore': Permission denied
+..................
+----------------------------------------------------------------------
+Ran 39 tests in 18.596s
+System.Management.Automation.RemoteException
+OK
+
+cmd: py -X utf8 -m unittest tests.test_review_debt tests.test_review_debt_retro tests.test_agents_config
+interpreter: Python 3.12.14 (-X utf8; direct interpreter because py has no registered Python)
+expected_exit: 0
+actual_exit: 0
+
+..........................................................
+----------------------------------------------------------------------
+Ran 58 tests in 3.360s
+System.Management.Automation.RemoteException
+OK
+

@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-25T12:05:51+00:00",
+  "effort": "high",
+  "elapsed_s": 414,
+  "exit": 0,
+  "log": "dispatch/DRW-0025/T05/codex-r1.md.log",
+  "model": "gpt-6.2-sol",
+  "note": "ok out_bytes=910",
+  "out_bytes": 910,
+  "preflight": {
+    "reason": "T05 repair 轮：写集已按裁定 R1 扩到 dispatch/process_tree/worker_receipt；测试模块尚需新建，预检不适用",
+    "skipped": true
+  },
+  "prompt_file": "dispatch/DRW-0025/T05/ruling-1.md",
+  "prompt_sha256": "8b5ecefd0b654e0212eeb4e0bc6d4c2b729d3c63e1e0d65d4911349bbdae6f9f",
+  "report": "dispatch/DRW-0025/T05/codex-r1.md",
+  "sandbox": "workspace-write",
+  "schema": "codist/worker-run@1"
+}

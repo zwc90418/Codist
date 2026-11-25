@@ -16,13 +16,12 @@ from tempfile import TemporaryDirectory
 from . import activation, agents_config, arch_register, arch_schema, clock, drawing, drawing_arch_pin
 from . import drawing_registry, drawing_schema, ledger_core, ledger_store, milestones
 from . import next as next_route
-from . import next_model, plan_inputs, supervisor_loop
+from . import next_model, plan_inputs, supervisor_loop, supervisor_wake, worker
 from . import supervisor_queue as queue_model
-from .canonical import canonical_bytes
 from .drawing_codes import is_blocking
 
 COMMANDS = ("check-config", "run", "logs", "queue", "wait", "intervene")
-IMPLEMENTED = ("check-config", "run", "logs", "queue")
+IMPLEMENTED = ("check-config", "run", "logs", "queue", "wait")
 USAGE = "usage: python -m codist.supervisor {" + ",".join(COMMANDS) + "} ..."
 
 
@@ -54,6 +53,7 @@ def _parser() -> argparse.ArgumentParser:
     logs.add_argument("--tail")
     logs.add_argument("--since")
     logs.add_argument("--level")
+    wait = sub.add_parser("wait", allow_abbrev=False); _add_common(wait); wait.add_argument("--timeout-s")
     queue = sub.add_parser("queue", allow_abbrev=False)
     actions = queue.add_subparsers(dest="queue_action")
     for action in ("add", "drop", "list"):
@@ -96,7 +96,7 @@ class _QueueRuntime:
         self.events = (self.store.verified_events() if (self.root / "ledger").exists()
                        and not ledger_store.empty_skeleton(self.root) else [])
         snapshot = queue_model.drawing_facts(self.events)
-        self.closed, self.registered = snapshot.closed, snapshot.registered
+        self.closed, self.registered, self.active = snapshot.closed, snapshot.registered, snapshot.active
         return snapshot
 
     def registrations(self) -> dict[tuple[str, int], queue_model.DrawingPin]:
@@ -264,6 +264,13 @@ class SupervisorCli:
             return self._run(args)
         if command == "queue":
             return self._queue(args)
+        if command == "wait":
+            try:
+                root, timeout = agents_config.project_root(args.project, args.root), _parse_positive_int(args.timeout_s, "/timeout-s")
+                if args.root is None and args.project == "current" and not (root / supervisor_wake.WAKE_PATH.parent).is_dir(): raise ValueError("implicit wait is not implemented for an uninitialized supervisor; use --root to wait before startup")
+                print(json.dumps(packet := supervisor_wake.wait(root, timeout_s=timeout), ensure_ascii=False, sort_keys=True)); return 0 if packet else 1
+            except (OSError, ValueError) as exc:
+                print(f"{supervisor_wake.WAKE_INVALID}: {exc}", file=sys.stderr); return 2
         return self._logs(args)
 
     def _queue(self, args: argparse.Namespace) -> int:
@@ -332,34 +339,28 @@ class SupervisorCli:
                     nonlocal progress
                     runtime.queue.now_fn = lambda: at
                     try:
-                        if (confirmation := runtime.design_confirmation(at)) is not None:
+                        if not (root / supervisor_wake.WAKE_PATH).is_file() and (confirmation := runtime.design_confirmation(at)) is not None:
                             progress = confirmation
                             loop.ops_log.append("info", "supervisor.queue.design_confirmation", at=at, data=confirmation)
                             if "blocker" in confirmation:
                                 loop.request_stop()
                             return
-                        if not runtime.closed and not runtime.queue.path.exists():
+                        if (action := wake.tick(at, runtime.events, drawing_active=runtime.active)) is not None:
+                            progress = action
                             return
-                        decision = runtime.tick()
+                        progress = supervisor_wake.queue_tick(runtime, wake, tick_number, at) or progress
                     except queue_model.QueueError as exc:
                         loop.ops_log.append("warn", "supervisor.queue.rejected", at=at,
                                             data={"code": exc.code, "fix": exc.fix, "kind": exc.kind})
                         if exc.kind != "conflict":
                             loop.request_stop()
                         return
-                    if decision.action in ("standby", "close"):
-                        data = {"action": decision.action, "tick": tick_number}
-                        if decision.milestone is not None:
-                            data["stage"] = "close"
-                            data["wake_packet"] = queue_model.WAKE_PATH.as_posix()
-                            packet = queue_model.close_packet(decision.milestone, runtime.events[-1]["seq"], at)
-                            supervisor_loop._write_atomic_pinned(loop.lock.verify_live(), queue_model.WAKE_PATH.name,
-                                                                 canonical_bytes(packet) + b"\n", data["wake_packet"])
-                        progress = data
-                        loop.ops_log.append("info", "supervisor.queue.exhausted", at=at, data=data)
-                        loop.request_stop()
 
-                loop = supervisor_loop.SupervisorLoop(root, resolved.supervisor, expected_root_id=root_id, on_tick=on_tick)
+                loop = supervisor_loop.SupervisorLoop(root, resolved.supervisor, expected_root_id=root_id, on_tick=on_tick, lifetime=lambda: wake)
+                def start(run, at, pool):
+                    return supervisor_wake.start_dispatch(root, runtime.store, run, at, pool, clock.utc_now, worker.execute_prepared)
+                wake = supervisor_wake.WakeService(root, loop, runtime.store, start=start, prepare=worker.prepare,
+                                                   collect_facts=next_route.collect_facts, gate_receipts=worker.gate_receipts, push=supervisor_wake.dsh_transport())
                 summary = loop.run(max_ticks=max_ticks)
         except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc:
             print(exc, file=sys.stderr)

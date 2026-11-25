@@ -1,0 +1,12 @@
+cmd: py -X utf8 -m unittest -v tests.test_supervisor_wake.DirectDispatch.test_cold_start_consumes_envelope_arriving_on_next_tick
+interpreter: Python 3.12.14 (-X utf8; direct interpreter because py has no registered Python)
+expected_exit: 0
+actual_exit: 0
+
+test_cold_start_consumes_envelope_arriving_on_next_tick (tests.test_supervisor_wake.DirectDispatch.test_cold_start_consumes_envelope_arriving_on_next_tick) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.610s
+System.Management.Automation.RemoteException
+OK
+

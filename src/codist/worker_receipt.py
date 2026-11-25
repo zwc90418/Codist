@@ -1,12 +1,16 @@
-"""Pure validation and serialization for codist/worker-receipt@1."""
+"""Worker receipts and verification of evidence bound to a completed run."""
 
 from __future__ import annotations
 
+import json
+import os
 import re
 from datetime import datetime
+from hashlib import sha256
 from typing import Any
 
-from .canonical import canonical_bytes, content_hash
+from . import supervisor_reconcile
+from .canonical import canonical_bytes, content_hash, sha256_hex
 
 SCHEMA = "codist/worker-receipt@1"
 _FIELDS = ("schema", "worker_type", "artifact", "stage", "review", "gates", "propose", "config", "budget", "at", "by")
@@ -14,6 +18,83 @@ _CONFIG_INPUTS = ("group_id", "prompt_sha256", "worker_md_sha256")
 _BUDGET_FIELDS = ("started_at", "ended_at", "duration_s")
 _SEVERITIES = ("P0", "P1", "P2", "P3")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
+
+
+def terminal_evidence(read, requested, started, ended):
+    payload = requested["payload"]
+    did, run_id = payload["dispatch_id"], payload["runner"]["run_id"]
+    if not started or started["payload"].get("runner") != payload["runner"] or (
+            started["payload"]["prompt_sha256"] != payload["prompt"]["sha256"]):
+        raise ValueError("requested and started do not bind the same worker run")
+    if sha256_hex(read(payload["prompt"]["path"])) != payload["prompt"]["sha256"]:
+        raise ValueError("prompt bytes differ from dispatch.requested")
+    excerpt = ended["payload"]["excerpt"]
+    path = f"run/inbox/{run_id}.done.json"
+    raw = read(path)
+    if (excerpt.get("envelope_path"), excerpt.get("envelope_sha256")) != (path, sha256_hex(raw)):
+        raise ValueError("terminal envelope bytes differ from dispatch.ended")
+    envelope = supervisor_reconcile.parse_done_envelope(raw, expected_run_id=run_id, expected_dispatch_id=did)
+    if not envelope["report_path"] or not envelope["receipt_path"]:
+        raise ValueError("; ".join(envelope.get("notes", ())) or "missing same-dispatch report or submit receipt")
+    base = f"run/workers/{run_id}"
+    report_path = envelope["report_path"]
+    if envelope["receipt_path"] != f"{base}/receipt.json":
+        raise ValueError("evidence paths are not scoped to this run")
+    audit, receipt, report = (read(f"{base}/denylist.json", 1024 * 1024), read(envelope["receipt_path"]), read(report_path))
+    if envelope.get("evidence") != {key: sha256_hex(data) for key, data in zip(("audit", "receipt", "report"), (audit, receipt, report))}:
+        raise ValueError("worker evidence hashes do not match")
+    audit = json.loads(audit)
+    if audit.get("changes") != [] or audit.get("errors") != [] or not audit.get("checked"):
+        raise ValueError("worker denylist audit is not green")
+    return path, base, report_path, json.loads(receipt), envelope["evidence"]["report"]
+
+
+def gate_receipts(run_dir, gates):
+    path = run_dir / "gate-results.json"
+    if not path.exists():
+        return []
+    if path.is_symlink() or path.is_junction() or path.stat().st_size > 65536:
+        raise ValueError("unsafe gate results")
+    rows = json.loads(path.read_bytes())
+    if not isinstance(rows, list) or len(rows) != len(gates):
+        raise ValueError("gate result count differs from registered steps")
+    receipts = []
+    for gate, row in zip(gates, rows, strict=True):
+        if row["cmd"] != gate["cmd"] or type(row["exit_code"]) is not int:
+            raise ValueError(f"missing or non-matching gate: {gate['cmd']}")
+        output = run_dir / row["output"]
+        if (not output.is_relative_to(run_dir) or output.resolve(strict=True) != output
+                or not output.is_file() or output.stat().st_size > 16 * 1024 * 1024):
+            raise ValueError("unsafe gate output")
+        receipts.append({"cmd": row["cmd"], "exit_code": row["exit_code"], "output_sha256": sha256_hex(output.read_bytes())})
+    return receipts
+
+
+def verify_ledger_append(store, events, target, prior_fingerprint):
+    after = store.verified_events()
+    if after[:len(events)] != events or len(after) == len(events):
+        return False
+    drawing_id, _, task_id = (target or "").partition("/")
+    for row in after[len(events):]:
+        if row["type"] == "note.recorded":
+            continue
+        data = row["payload"]
+        if (row["type"] != "proposal.raised" or not task_id or data.get("drawing_id") != drawing_id
+                or data.get("task_id") not in (task_id, target)):
+            return False
+    if not store._read_head() or store.verify() != len(after):
+        return False
+    suffix = b"".join(canonical_bytes(row) + b"\n" for row in after[len(events):])
+    digest = sha256()
+    with store.path.open("rb") as handle:
+        remaining = os.fstat(handle.fileno()).st_size - len(suffix)
+        if remaining < 0:
+            return False
+        while remaining and (chunk := handle.read(min(remaining, 65536))):
+            digest.update(chunk)
+            remaining -= len(chunk)
+        return (remaining == 0 and (prior_fingerprint or "file:" + sha256(b"").hexdigest()) == "file:" + digest.hexdigest()
+                and handle.read(len(suffix) + 1) == suffix)
 
 
 class ReceiptError(ValueError):
@@ -222,6 +303,26 @@ def serialize(receipt: object, *, started: dict, ended: dict) -> bytes:
     _check_event_times(value, budget)
     value["budget"] = budget
     return canonical_bytes(value)
+
+
+def code_receipt(report: dict, report_sha256: str, gates: list, proposals: list, *,
+                 requested: dict, started: dict, ended_at: str) -> bytes:
+    """Build a receipt from actual report bytes and supervisor-issued start facts."""
+    payload = _event_payload(started, "dispatch.started")
+    request = _event_payload(requested, "dispatch.requested")
+    source = report["input"]["artifact"]
+    config = dict(group_id=payload["group_id"], prompt_sha256=payload["prompt_sha256"], worker_md_sha256=None)
+    findings = report["findings"]
+    receipt = {"schema": SCHEMA, "worker_type": "code", "stage": request["stage"], "by": "codist.worker",
+               "artifact": {"kind": source["kind"], "id": source["id"], "rev": source["rev"], "hash": source["sha256"]},
+               "review": {"report_sha256": report_sha256, "conclusion": report["conclusion"],
+                          "counts": {level: sum(row["severity"] == level for row in findings) for level in _SEVERITIES},
+                          "handoff": [row["id"] for row in findings if row["severity"] == "P2"]},
+               "gates": gates, "propose": proposals, "config": config | {"config_digest": content_hash(config)},
+               "at": ended_at, "budget": {"started_at": started["at"], "ended_at": ended_at,
+                                          "duration_s": _duration(started["at"], ended_at)}}
+    check_receipt(receipt, requested, started)
+    return canonical_bytes(receipt)
 
 
 def require_receipt_for_submit(submission: object, requested: object) -> None:

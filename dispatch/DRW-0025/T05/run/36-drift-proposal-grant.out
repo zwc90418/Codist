@@ -1,0 +1,12 @@
+cmd: py -X utf8 -m unittest -v tests.test_supervisor_wake.DirectDispatch.test_other_task_grant_issued_and_proposal_decided_during_validation_advance tests.test_supervisor_wake.DirectDispatch.test_same_task_event_or_evidence_change_during_validation_pauses tests.test_supervisor_wake.DirectDispatch.test_unrelated_note_during_validation_still_advances_to_accept
+expected_exit: 0
+actual_exit: 0
+
+test_other_task_grant_issued_and_proposal_decided_during_validation_advance (tests.test_supervisor_wake.DirectDispatch.test_other_task_grant_issued_and_proposal_decided_during_validation_advance) ... ok
+test_same_task_event_or_evidence_change_during_validation_pauses (tests.test_supervisor_wake.DirectDispatch.test_same_task_event_or_evidence_change_during_validation_pauses) ... ok
+test_unrelated_note_during_validation_still_advances_to_accept (tests.test_supervisor_wake.DirectDispatch.test_unrelated_note_during_validation_still_advances_to_accept) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 3.862s
+
+OK

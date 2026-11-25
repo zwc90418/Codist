@@ -1,0 +1,12 @@
+cmd: py -X utf8 -m unittest -v tests.test_supervisor_wake.DirectDispatch.test_red_and_green_same_command_advances_with_historical_red_evidence tests.test_supervisor_wake.DirectDispatch.test_red_step_missing_or_invalid_evidence_wakes tests.test_supervisor_wake.DirectDispatch.test_real_gate_failure_overrides_worker_exit_zero
+expected_exit: 0
+actual_exit: 0
+
+test_red_and_green_same_command_advances_with_historical_red_evidence (tests.test_supervisor_wake.DirectDispatch.test_red_and_green_same_command_advances_with_historical_red_evidence) ... ok
+test_red_step_missing_or_invalid_evidence_wakes (tests.test_supervisor_wake.DirectDispatch.test_red_step_missing_or_invalid_evidence_wakes) ... ok
+test_real_gate_failure_overrides_worker_exit_zero (tests.test_supervisor_wake.DirectDispatch.test_real_gate_failure_overrides_worker_exit_zero) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 5.366s
+
+OK

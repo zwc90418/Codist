@@ -1,0 +1,258 @@
+{
+  "affected": {
+    "components": [
+      "supervisor"
+    ],
+    "drawings": [
+      "DRW-0025"
+    ],
+    "milestones": [],
+    "modules": [
+      "supervisor",
+      "supervisor_budget",
+      "supervisor_config",
+      "supervisor_loop",
+      "supervisor_queue",
+      "supervisor_reconcile",
+      "supervisor_wake"
+    ]
+  },
+  "at": "2026-11-25T20:46:12+08:00",
+  "capability_ref": "operator@2026-11-25:unattended-M9#ARCH39",
+  "cone": {
+    "base_pair": {
+      "arch_id": "ARCH-0001",
+      "arch_rev": 38,
+      "prd_id": "PRD-0001",
+      "prd_rev": 40
+    },
+    "first_order": {
+      "acs": [],
+      "components": [],
+      "drawings": [],
+      "modules": [],
+      "reqs": [],
+      "tasks": []
+    },
+    "inputs": [
+      {
+        "hash": "6bb6bd13fa366da0b1dd3c510fb5942a0ede2fdd7eae7da37403721832faa460",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 38
+      },
+      {
+        "hash": "72c2746c763232707d700cdd79199fee4f463c7c212cfa2a01e2e244e46f699d",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 39
+      },
+      {
+        "hash": "058659a318d160753a85252a7223a092a75a43043545c26b4862aba8625e191f",
+        "id": "DRW-0001",
+        "kind": "drawing",
+        "rev": 30
+      },
+      {
+        "hash": "89c02af6a951a370c2d8b2e083148669d12188ead46cd1f5146956cbedfec4fa",
+        "id": "DRW-0002",
+        "kind": "drawing",
+        "rev": 26
+      },
+      {
+        "hash": "3f0cdfaffeb411e793c2d1b5a02dd2470a3e62425743da5185937335cb4a43d5",
+        "id": "DRW-0003",
+        "kind": "drawing",
+        "rev": 17
+      },
+      {
+        "hash": "888d07746391f342c3ea6bf27433c18c1d8a4ef114247aac3d0f91d6c59c9393",
+        "id": "DRW-0004",
+        "kind": "drawing",
+        "rev": 6
+      },
+      {
+        "hash": "d05a0f83c12e9b119883797911b36ecb1942cfa427afff5eeec174e27bd38e43",
+        "id": "DRW-0005",
+        "kind": "drawing",
+        "rev": 5
+      },
+      {
+        "hash": "68d02b9c5d2c1f82804ef50ba6d59018073f12a6255b036c2b051f897acae0f6",
+        "id": "DRW-0007",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "8351a14baa39db2b258d5ff6f6a9b2964cda7f6f344008adbf5e19e8ac1476d4",
+        "id": "DRW-0008",
+        "kind": "drawing",
+        "rev": 5
+      },
+      {
+        "hash": "4324391cdfbf59b8df9674e7f8871ad2b926884f3e8e2a0e784bba7a57f62bf6",
+        "id": "DRW-0009",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "e42ad59d3d93b005a27065e0089fd172ea5bde6731a78cc6f23ee7ae94c678f1",
+        "id": "DRW-0010",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "1d8be3febe3028f1c5b5bad4a078db2379a11117cd9716470ca3c7f3d9cc2972",
+        "id": "DRW-0011",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "a33906cb8554030930432533839159dbc152bd96fced01dbdf06cb01907b00e4",
+        "id": "DRW-0012",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "a695503e20de18b40da07b14cfd9d5b49c357e5f7065572b42ad9be71ba2f4c9",
+        "id": "DRW-0013",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "9621d1583306a42dc6062844d7d2441494642538d8868c8c6aa8e0efa0b0b3d6",
+        "id": "DRW-0014",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "58b5ecee0c45a4cc8109e52520fa7b304b3f1da815afdf90982ae20404cf2e34",
+        "id": "DRW-0015",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "30f834ac83879eb5b1efe2ded46cfafce4ecb78536c230311e2b1a1dfa73c414",
+        "id": "DRW-0016",
+        "kind": "drawing",
+        "rev": 5
+      },
+      {
+        "hash": "fb9ca2444421746df4b1ebfe6677b6779ffac50aee652dd12acbcd83dcf6af9c",
+        "id": "DRW-0017",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "98fcdcaca8e9a0e5fd2d597b8c54ed368c9ab34e1df7a5dc16ea8c7346269662",
+        "id": "DRW-0018",
+        "kind": "drawing",
+        "rev": 4
+      },
+      {
+        "hash": "9deb2cf71b5fceed452bc1ea7c5e9a0d28b15dcb32cca132517376aae1bccebf",
+        "id": "DRW-0019",
+        "kind": "drawing",
+        "rev": 5
+      },
+      {
+        "hash": "b0fbcd5f0cdf004b33d9ade6aa5a711ea6144b8add95e288040b87271a3daf82",
+        "id": "DRW-0020",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "d253d48a141104210125149e847d5387ed54c9ce445becc4968cbe40b2417a4a",
+        "id": "DRW-0021",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "3a16d9e558009687b6b8c2fe8913085160e59500268ba425cfe77ee17f517ed9",
+        "id": "DRW-0022",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "915156fa67da630ed987fa08a7ff5a63840214f4330f692fc1bfafd75396f6c2",
+        "id": "DRW-0023",
+        "kind": "drawing",
+        "rev": 10
+      },
+      {
+        "hash": "1640c8b1bd3d86f691ca8e1165b349c223bfb054fb81df2137651dc1032a3247",
+        "id": "DRW-0024",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "bfc7db209fc36478d7e8e136bdd4e8b0029a6bc5687476da0d23b45e02897c3e",
+        "id": "DRW-0025",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "54fae0aff72f32e36cdd1bfa88491ec106980b3c5c6408368ec4cfddf70284cd",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 40
+      }
+    ],
+    "ledger_seq": 440,
+    "second_order": {
+      "adrs": [],
+      "drawings": [],
+      "modules": [],
+      "tasks": []
+    },
+    "sha256": "ef33054da646d6a36ea8351a338624ce3aa1fe0c54002d9c3b2fe39d0cb243ab",
+    "status": "complete"
+  },
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "6bb6bd13fa366da0b1dd3c510fb5942a0ede2fdd7eae7da37403721832faa460",
+        "revision": 38
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "72c2746c763232707d700cdd79199fee4f463c7c212cfa2a01e2e244e46f699d",
+        "revision": 39
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "6097da67d118fcb04254e0a5d009959e62528a381b84a05041c07daddc1e8215",
+    "summary": "ARCH rev39：supervisor_wake 由 planned 转 existing（状态位变更，无新增组件/层/边）",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 39,
+    "prd_id": "PRD-0001",
+    "prd_rev": 40
+  },
+  "rationale": "T05 已落盘 supervisor_wake；本版只改 status 位与 confirmation，PRD pin 仍 rev40，其余模块与层/层间边/ADR/technology 一字未改、零删除。按 PRD rev40 的 M9 候选集加宽 affected。",
+  "revision": 1,
+  "schema": "codist/impact@2",
+  "source_callers_hint": [],
+  "three_defenses": {
+    "contract_break": [],
+    "scope_drift": "本版只改两个模块的 status 位（planned→existing）与 confirmation：不新增/删除模块、层、层间边、ADR、technology、build_buy 条目，PRD pin 保持 rev40（54fae0af…），没有新的 REQ/AC，因此不产生范围漂移；DRW-0025 的 T01 已按 rev34 时登记的同一组模块边界施工，不需要重画任务边界。",
+    "silent_degrade": "没有降级路径：supervisor 与 supervisor_config 的落盘与离线测试（tests/test_supervisor_budget.py）先于本版存在，本版不触碰任何运行时判定代码；planned→existing 只是让 check_completeness 承认已存在的文件，判定强度不变，不存在把 E 降级为 W 或反向放水的改动。"
+  }
+}

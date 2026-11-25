@@ -2,7 +2,7 @@
 from __future__ import annotations
 import errno, json, os, secrets, signal, stat, struct, subprocess, threading, time
 from collections.abc import Callable, Iterator, Mapping
-from contextlib import ExitStack, contextmanager, suppress
+from contextlib import ExitStack, contextmanager, nullcontext, suppress
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -281,13 +281,15 @@ def read_ops_logs(root: Path, *, tail: int | None = None, since: str | None = No
         finally: _close_fds(*fds)
     return matched[::-1]
 def _is_link(st: os.stat_result) -> bool: return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
-def _read_safe_bytes(root: Path, parts: tuple[str, ...], logical: str, *, code: str = "E_TYPE_MISMATCH") -> tuple[bytes, _FileId] | None:
+def _read_safe_bytes(root: Path, parts: tuple[str, ...], logical: str, *, code: str = "E_TYPE_MISMATCH", limit: int = 65536) -> tuple[bytes, _FileId] | None:
     cur, base = root, root.resolve()
     for idx, part in enumerate(parts):
         try: st = (cur := cur / part).lstat()
         except FileNotFoundError: return None
         if _is_link(st) or (idx < len(parts) - 1 and not stat.S_ISDIR(st.st_mode)) or (idx == len(parts) - 1 and not stat.S_ISREG(st.st_mode)) or not cur.resolve().is_relative_to(base): raise _err(logical, "symlink or out-of-root file is not allowed", code)
-    with cur.open("rb") as fh: fst = os.fstat(fh.fileno()); return fh.read(), (fst.st_dev, fst.st_ino)
+    with cur.open("rb") as fh: fst = os.fstat(fh.fileno()); data = fh.read(limit + 1)
+    if len(data) > limit or (fst.st_dev, fst.st_ino) != (st.st_dev, st.st_ino): raise _err(logical, "oversized or replaced evidence", code)
+    return data, (fst.st_dev, fst.st_ino)
 def _git_ro(root: Path, args: list[str], *, ok_codes: tuple[int, ...] = (0,)) -> subprocess.CompletedProcess[bytes]:
     try: proc = subprocess.run(["git", *args], cwd=root, capture_output=True, check=False, timeout=15)
     except (OSError, subprocess.SubprocessError) as exc: raise _err("/worktree", f"git diff capture failed: {exc}", "E_INTERNAL") from exc
@@ -319,8 +321,7 @@ def write_inflight_meta(root: Path, dispatch_id: str, *, run_id: str | None = No
     except supervisor_reconcile.ReconcileError as exc: raise SupervisorLoopError(exc.code, exc.path, exc.message) from exc
     with _pin_dir(Path(root), create=True) as pinned: assert pinned is not None; return Path(root) / _write_subdir_atomic(pinned[0], "inflight", f"{dispatch_id}.json", data)
 def _find_envelope(root: Path, did: str, meta: supervisor_reconcile.InflightMeta | None) -> supervisor_reconcile.EnvelopeSnapshot | None:
-    parts = supervisor_reconcile.inbox_rel_parts(meta); rel_dir = "/".join(parts)
-    return next((supervisor_reconcile.EnvelopeSnapshot(rid, f"{rel_dir}/{rid}.done.json", got[0], got[1]) for rid in supervisor_reconcile.candidate_run_ids(did, meta) if (got := _read_safe_bytes(root, (*parts, f"{rid}.done.json"), f"/{rel_dir}/{rid}.done.json")) is not None), None)
+    parts = supervisor_reconcile.inbox_rel_parts(meta); rel_dir = "/".join(parts); return next((supervisor_reconcile.EnvelopeSnapshot(rid, f"{rel_dir}/{rid}.done.json", *got) for rid in supervisor_reconcile.candidate_run_ids(did, meta) if (got := _read_safe_bytes(root, (*parts, f"{rid}.done.json"), f"/{rel_dir}/{rid}.done.json")) is not None), None)
 def _probe_pid(probe: Callable[[int], bool | str], pid: int) -> str:
     try: return supervisor_reconcile.normalize_process_state(probe(pid))
     except (OSError, OverflowError): return "unknown"
@@ -333,12 +334,12 @@ def _reconcile_startup(root: Path, now_fn: Callable[[], datetime], pinned: _Pinn
         for o in orphans:
             did = supervisor_reconcile.validate_safe_token(o.dispatch_id, "/dispatch_id")
             if (rm := _read_safe_bytes(root, ("run", "supervisor", "inflight", f"{did}.json"), f"/run/supervisor/inflight/{did}.json")) is not None: inflight[did] = supervisor_reconcile.parse_inflight_meta(rm[0], expected_dispatch_id=did, path=f"/run/supervisor/inflight/{did}.json")
+            if o.run_id is not None: inflight[did] = supervisor_reconcile.InflightMeta(did, supervisor_reconcile.validate_safe_token(o.run_id, "/runner/run_id"), inflight.get(did, supervisor_reconcile.InflightMeta(did)).pid)
             if (snap := _find_envelope(root, did, meta := inflight.get(did))) is not None: envelopes[did] = snap; continue
-            state = _probe_pid(is_pid_alive, meta.pid) if (meta is not None and meta.pid is not None) else "unknown"
+            state = _probe_pid(is_pid_alive, meta.pid) if (o.channel != "dsh" and meta is not None and meta.pid is not None) else "unknown"
             if state == "dead" and (snap2 := _find_envelope(root, did, meta)) is not None: envelopes[did] = snap2
             else: pstates[did] = state
-        obs_at = now_fn()
-        actions = supervisor_reconcile.SupervisorReconcile().plan(events, envelopes=envelopes, reconcile_at=obs_at.isoformat(), inflight=inflight, process_states=pstates)
+        obs_at = now_fn(); actions = supervisor_reconcile.SupervisorReconcile().plan(events, envelopes=envelopes, reconcile_at=obs_at.isoformat(), inflight=inflight, process_states=pstates)
     except (supervisor_reconcile.ReconcileError, SupervisorLoopError) as exc:
         ops_log.append("error", "supervisor.reconcile_rejected", at=now_fn(), data={"code": exc.code, "message": exc.message, "path": exc.path}, pinned=pinned); raise SupervisorLoopError(exc.code, exc.path, exc.message) from exc
     patches = {a.dispatch_id: (_write_subdir_atomic(pinned[0], "patches", Path(a.patch_relpath).name, diff_bytes), sha256_hex(diff_bytes)) for a in actions if a.archive_patch and a.patch_relpath is not None} if (any(a.archive_patch for a in actions) and (diff_bytes := diff_provider(root))) else {}
@@ -362,12 +363,12 @@ def _signal_guard(handler: Callable[[int, object], None], enabled: bool) -> Iter
             with suppress(OSError, ValueError): signal.signal(sig, old)
 class SupervisorLoop:
     """单实例 2s tick 守护主循环：排他锁、冷启动在途对账、优雅停机、节流原子心跳与诊断日志。"""
-    def __init__(self, root: Path, config: supervisor_config.SupervisorConfig, *, now_fn: Callable[[], datetime] | None = None, sleep_fn: Callable[[float], None] | None = None, stop_check: Callable[[], bool] | None = None, on_startup: Callable[[datetime], None] | None = None, on_tick: Callable[[int, datetime], None] | None = None, ops_max_bytes: int = DEFAULT_OPS_MAX_BYTES, install_signals: bool = True, expected_root_id: _FileId | None = None, is_pid_alive: Callable[[int], bool | str] | None = None, diff_provider: Callable[[Path], bytes] | None = None) -> None:
+    def __init__(self, root: Path, config: supervisor_config.SupervisorConfig, *, now_fn: Callable[[], datetime] | None = None, sleep_fn: Callable[[float], None] | None = None, stop_check: Callable[[], bool] | None = None, on_startup: Callable[[datetime], None] | None = None, on_tick: Callable[[int, datetime], None] | None = None, lifetime: Callable | None = None, ops_max_bytes: int = DEFAULT_OPS_MAX_BYTES, install_signals: bool = True, expected_root_id: _FileId | None = None, is_pid_alive: Callable[[int], bool | str] | None = None, diff_provider: Callable[[Path], bytes] | None = None) -> None:
         self.root, self.config, self._now, self._sleep, self._stop_check = Path(root), config, (clock.utc_now if now_fn is None else now_fn), sleep_fn, stop_check
         self._on_startup, self._on_tick, self._install_signals = on_startup, on_tick, install_signals
         self._is_pid_alive, self._diff_provider = (_default_is_pid_alive if is_pid_alive is None else is_pid_alive), (_default_worktree_diff if diff_provider is None else diff_provider)
         self.lock, self.ops_log = SupervisorLock(self.root, now_fn=self._now, expected_root_id=expected_root_id), OpsLog(self.root, max_bytes=ops_max_bytes)
-        self._stop_cause: str | None = None; self._ticks = self._heartbeat_writes = 0; self._last_heartbeat_at: datetime | None = None
+        self._stop_cause: str | None = None; self._ticks = self._heartbeat_writes = 0; self._last_heartbeat_at: datetime | None = None; self._lifetime = lifetime
     def request_stop(self, signum: int = 0) -> None: self._stop_cause = "signal" if self._stop_cause is None else self._stop_cause
     def _stop_reason(self, max_ticks: int | None) -> str | None:
         if self._stop_cause is None: self._stop_cause = "stop_check" if (self._stop_check is not None and self._stop_check()) else ("max_ticks" if (max_ticks is not None and self._ticks >= max_ticks) else None)
@@ -386,7 +387,7 @@ class SupervisorLoop:
     def run(self, *, max_ticks: int | None = None) -> LoopSummary:
         if max_ticks is not None and (type(max_ticks) is not int or max_ticks < 1): raise _err("/max-ticks", "expected a positive integer")
         self._stop_cause, self._ticks, self._heartbeat_writes, self._last_heartbeat_at = None, 0, 0, None
-        with _signal_guard(lambda sig, _f: self.request_stop(sig), self._install_signals), self.lock:
+        with _signal_guard(lambda sig, _f: self.request_stop(sig), self._install_signals), self.lock, (self._lifetime or nullcontext)():
             pinned, start_at = self.lock.verify_live(), self._now(); self.ops_log.append("info", "supervisor.started", at=start_at, data={"heartbeat_s": self.config.heartbeat_s, "pid": os.getpid(), "tick_s": self.config.tick_s}, pinned=pinned)
             reconcile = _reconcile_startup(self.root, self._now, pinned, self.ops_log, self._is_pid_alive, self._diff_provider)
             if self._on_startup is not None: self._on_startup(start_at)

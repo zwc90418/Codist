@@ -1,0 +1,12 @@
+cmd: py -X utf8 -m unittest -v tests.test_supervisor_wake.DirectDispatch.test_failed_report_pauses_for_repair_with_task_and_reason
+interpreter: Python 3.12.14 (-X utf8; direct interpreter because py has no registered Python)
+expected_exit: 0
+actual_exit: 0
+
+test_failed_report_pauses_for_repair_with_task_and_reason (tests.test_supervisor_wake.DirectDispatch.test_failed_report_pauses_for_repair_with_task_and_reason) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.466s
+System.Management.Automation.RemoteException
+OK
+

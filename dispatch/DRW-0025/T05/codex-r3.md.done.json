@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-25T13:05:30+00:00",
+  "effort": "high",
+  "elapsed_s": 1121,
+  "exit": 0,
+  "log": "dispatch/DRW-0025/T05/codex-r3.md.log",
+  "model": "gpt-6.2-sol",
+  "note": "ok out_bytes=496",
+  "out_bytes": 496,
+  "preflight": {
+    "reason": "T05 评审修复轮：7 条 findings 逐条修 + 评审债常量 +1；测试模块已存在",
+    "skipped": true
+  },
+  "prompt_file": "dispatch/DRW-0025/T05/fix-prompt-1.md",
+  "prompt_sha256": "de2eb1098cdcdf9c18ca0728fd1977e75db0c49265454e4afe7ee498b6cb6e2f",
+  "report": "dispatch/DRW-0025/T05/codex-r3.md",
+  "sandbox": "workspace-write",
+  "schema": "codist/worker-run@1"
+}

@@ -1,0 +1,8 @@
+﻿cmd: {python} -m codist.arch check arch/ARCH-0001.md
+interpreter: Python 3.12.14 (-X utf8); TEMP/TMP under workspace
+expected_exit: 0
+actual_exit: 0
+
+W_ARCH_PLANNED_MATERIALIZED /modules: src/codist/supervisor_wake.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）
+  fix: 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口
+W_ARCH_BUDGET_UNCALIBRATED /drivers/7/calibrated: 预算尚未校准
