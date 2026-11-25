@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import shutil
+from collections.abc import Mapping, MutableMapping
 from pathlib import Path
+from typing import TypeVar
 
 from codist import prd
 from codist.canonical import prd_digest, prd_hash
@@ -13,6 +16,37 @@ from codist.ledger_store import Ledger
 
 ROOT = Path(__file__).resolve().parents[1]
 PRD_DOC = ROOT / "docs" / "PRD.draft.md"
+
+#: 测试隔离（D-CH19）需过滤的 DSH 会话环境变量；这是测试隔离，不是产品行为。
+DSH_ENV_KEYS: tuple[str, ...] = ("DSH_WEB_URL", "DSH_HOME", "DSH_SESSION_ID")
+_EnvT = TypeVar("_EnvT", bound=MutableMapping[str, str])
+
+
+def scrub_dsh_env(env: _EnvT) -> _EnvT:
+    """就地过滤 ``DSH_WEB_URL`` / ``DSH_HOME`` / ``DSH_SESSION_ID`` 并返回 ``env``。
+
+    这是测试隔离辅助函数，不是产品行为；用于子进程 ``env`` 复制后显式净化，
+    避免仅依赖 ``tests/__init__.py`` 的包导入期净化。
+    """
+    for key in DSH_ENV_KEYS:
+        env.pop(key, None)
+    if os.name == "nt":
+        targets = frozenset(DSH_ENV_KEYS)
+        for existing in [k for k in list(env) if k.upper() in targets]:
+            env.pop(existing, None)
+    return env
+
+
+def assert_no_live_dsh(env: Mapping[str, str] | None = None) -> None:
+    """断言环境中不存在非空 ``DSH_*`` 会话变量（测试隔离断言助手）。"""
+    mapping = os.environ if env is None else env
+    if os.name == "nt" and mapping is not os.environ:
+        targets = frozenset(DSH_ENV_KEYS)
+        leaked = sorted(k for k, v in mapping.items() if k.upper() in targets and v)
+    else:
+        leaked = [key for key in DSH_ENV_KEYS if mapping.get(key)]
+    if leaked:
+        raise AssertionError(f"live DSH env leaked into test: {', '.join(leaked)}")
 
 #: REQ-109：操作员签名的显式授权来源。样例 PRD 来自 docs（历史格式，没有这个字段）；
 #: 测试支持补上它，让“operator 必须带授权来源”的新判据不会把所有既有夹具判红。
@@ -22,12 +56,12 @@ SAMPLE_AUTHORIZATION = "operator@2026-10-20T00:00:00Z:样例 PRD 的操作员确
 #: 每次注册新的图纸 / PRD / ARCH revision 产生占位债（或清账）时，只需同步这一处；
 #: 不得放宽断言（如改用 >= / 子集），也不得从 REVIEW-DEBT.json 自身推导期望值，
 #: 否则会失去对未预期债务增删/重排的变更探测能力。
-#: 当前基线：26 条已清、14 条未清；顺序按实测 review_debt.outstanding('.') 固定。
+#: 当前基线：26 条已清、15 条未清；顺序按实测 review_debt.outstanding('.') 固定。
 #: 末三项来自 ARCH rev38（supervisor_queue 转正、arch.registered seq 437）、
 #: ARCH rev39（supervisor_wake 转正、arch.registered seq 440），
 #: 末项来自 ARCH rev40（supervisor_budget 转正、arch.registered seq 443）的占位评审。
 #: 注：PRD-0001 rev40 有真实 codist/review@2 记录（r1–r7 到 pass），不留占位债。
-EXPECTED_DEBT_TOTAL: int = 40
+EXPECTED_DEBT_TOTAL: int = 41
 EXPECTED_DEBT_OUTSTANDING: tuple[tuple[str, int, str], ...] = (
     ("DRW-0023", 9, "placeholder"),
     ("DRW-0024", 1, "placeholder"),
@@ -43,6 +77,7 @@ EXPECTED_DEBT_OUTSTANDING: tuple[tuple[str, int, str], ...] = (
     ("ARCH-0001", 38, "placeholder"),
     ("ARCH-0001", 39, "placeholder"),
     ("ARCH-0001", 40, "placeholder"),
+    ("ARCH-0001", 41, "placeholder"),
 )
 
 

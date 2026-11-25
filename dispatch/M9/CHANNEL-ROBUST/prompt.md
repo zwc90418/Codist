@@ -60,20 +60,24 @@ py -X utf8 -m unittest tests.test_review_channel tests.test_review tests.test_wo
   把 `*.done.json` 与日志存进 `dispatch/M9/CHANNEL-ROBUST/run/`。
 - 不新增错误码，不改门禁强度，不跑全量套件（督导跑）。
 
-## 交付 4（追加，D-CH19）：测试不许拿到真实的 DSH 推送栈
+## 交付 4（追加，D-CH19）：测试不许拿到真实的 DSH 推送栈 —— **已由 R0 落地，本轮只做核验**
 
 **已发生的真实事故**：`tests/test_supervisor_loop.py:86` 起真 `codist.supervisor run` 子进程，`_subprocess_env()`（同文件 :100）
 是全量 `os.environ.copy()`，把 `DSH_WEB_URL` / `DSH_HOME` / `DSH_SESSION_ID` 原样交给被测进程；该进程建 Push 栈后
 把 `trigger: stage=close` 的唤醒**真实推给了操作员本人**（四次都落在套件运行期间，见 `dispatch/M8/OPS-LOG.md` §49.3）。
 
-要做的三件事：
+R0（`dispatch/M9/TEST-ISOLATION/report.md`，已收口）已经把这三件事做完：
 
-1. `tests/support.py` 加 autouse 清洗：`DSH_WEB_URL` / `DSH_HOME` / `DSH_SESSION_ID` 一律置空（`patch.dict` + `clear=False`），
-   并补一条断言用例：在清洗后的环境里 `supervisor_wake.dsh_transport()` 必须返回 `None`。
-2. `tests/test_supervisor_loop.py::_subprocess_env()` 显式 `pop` 掉这三个键（不要只依赖 support 的 autouse，子进程 env 是复制出去的）。
-3. 产品侧：`supervisor_wake.dsh_transport()` 的推送文本补上**发起方项目根**与 packet 的 `sha256`（与 R1 的 D-CH18 同一处改动，
-   若 R1 已落则只补「收方比对 `pwd`，不符只留痕不动作」这条规则到交接书/派工模板）。
+1. `tests/__init__.py` 包导入期 `os.environ.pop` 三个键；
+2. `tests/support.py` 导出 `DSH_ENV_KEYS` / `scrub_dsh_env()` / `assert_no_live_dsh()`；
+3. `tests/test_supervisor_loop.py::_subprocess_env()` 改成 `scrub_dsh_env(os.environ.copy())`，并新增
+   `test_subprocess_env_scrubs_dsh_vars` 与 `tests/test_supervisor_wake.py::DshIsolation` 三条用例。
 
-验收：全量套件跑完后，`run/supervisor/` 在**真仓**里不应出现任何新文件；`grep DSH_ tests/support.py` 非空；
-并附一条「清洗前 transport 会返回非 None、清洗后返回 None」的对照证据。
+**所以本轮不要重做上面三条**。你只做剩下的产品侧那条：
+
+- `supervisor_wake.dsh_transport()` 的推送文本补上**发起方项目根**与 packet 的 `sha256`，并加一句「校验不过就别动」
+  （与 R1 的 D-CH18 是同一处改动：**若 R1 已落则跳过，只在 `report.md` 里记明「已由 R1 覆盖」并贴证据**）。
+
+核验：`grep DSH_ tests/support.py` 非空；`py -X utf8 -m unittest tests.test_supervisor_loop tests.test_supervisor_wake` 全绿。
+
 

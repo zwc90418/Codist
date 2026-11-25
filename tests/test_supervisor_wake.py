@@ -17,6 +17,7 @@ from codist import agents_config, channel_adapter, code_bundle, next as next_rou
 from codist import supervisor, supervisor_loop, supervisor_queue, supervisor_reconcile, supervisor_wake, worker, worker_notifier
 from codist.canonical import sha256_hex
 from tests.review_fakes import FakeAdapter, baseline_answer, configure_readonly, confirm_discipline
+from tests.support import DSH_ENV_KEYS, ROOT, assert_no_live_dsh, scrub_dsh_env
 from tests.test_code_bundle import _BundleFixture
 from tests.test_worker_contract import REUSE_CONFIG, _call
 from tests import test_worker_entry as worker_fixtures
@@ -561,6 +562,49 @@ class PushDelivery(Fixture):
             wake.pause("test_push", self.now, TARGET, "offline non-DSH fixture")
             self.assertEqual(self.pull()["trigger"], "test_push")
             self.assertEqual(send.call_count, 2)
+
+
+class DshIsolation(unittest.TestCase):
+    def test_scrubbed_process_env_disables_dsh_transport(self):
+        for key in DSH_ENV_KEYS:
+            self.assertFalse(os.environ.get(key), f"{key} must be empty in test process")
+        assert_no_live_dsh()
+        self.assertIsNone(supervisor_wake.dsh_transport())
+
+    def test_tests_package_import_scrubs_inherited_dsh_env_in_fresh_process(self):
+        env = os.environ.copy()
+        env.update({
+            "DSH_WEB_URL": "http://127.0.0.1:1",
+            "DSH_HOME": "offline-dsh-home",
+            "DSH_SESSION_ID": "offline-dsh-session",
+        })
+        script = (
+            "import os, tests; "
+            "from codist import supervisor_wake; "
+            "assert all(not os.environ.get(k) for k in ('DSH_WEB_URL', 'DSH_HOME', 'DSH_SESSION_ID')); "
+            "assert supervisor_wake.dsh_transport() is None"
+        )
+        proc = subprocess.run(
+            [sys.executable, "-X", "utf8", "-c", script],
+            cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=15, check=False,
+        )
+        self.assertEqual(proc.returncode, 0, f"stdout={proc.stdout!r} stderr={proc.stderr!r}")
+
+    def test_scrub_dsh_env_filters_in_place_and_assert_catches_leak(self):
+        env = {
+            "DSH_WEB_URL": "http://127.0.0.1:1",
+            "DSH_HOME": "offline-dsh-home",
+            "DSH_SESSION_ID": "offline-dsh-session",
+            "KEEP_ME": "yes",
+        }
+        with self.assertRaises(AssertionError):
+            assert_no_live_dsh(env)
+        returned = scrub_dsh_env(env)
+        self.assertIs(returned, env)
+        for key in DSH_ENV_KEYS:
+            self.assertNotIn(key, env)
+        self.assertEqual(env["KEEP_ME"], "yes")
+        assert_no_live_dsh(env)
 
 
 class Stall(Fixture):

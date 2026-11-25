@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-25T18:19:34+00:00",
+  "channel": "agy",
+  "effort": "high",
+  "elapsed_s": 912,
+  "exit": 0,
+  "log": "dispatch/M9/TEST-ISOLATION/worker-r1.md.log",
+  "mode": "accept-edits",
+  "model": "gemini-4-neon-high",
+  "note": "ok out_bytes=3062",
+  "out_bytes": 3062,
+  "prompt_file": "dispatch/M9/TEST-ISOLATION/prompt.md",
+  "prompt_sha256": "2f4e98b244484c4df9e30a398a9020efe7f6e88006fa8a23cf507fd13ed9eaa9",
+  "report": "dispatch/M9/TEST-ISOLATION/worker-r1.md",
+  "schema": "codist/worker-run@1"
+}

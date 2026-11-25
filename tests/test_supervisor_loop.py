@@ -11,13 +11,14 @@ from unittest.mock import patch
 
 from codist import drawing_schema, ledger_core, ledger_shapes, ledger_store, ledger_view, supervisor, supervisor_config, supervisor_loop, supervisor_reconcile, worker_notifier, worker_runtime
 from codist.canonical import canonical_bytes, sha256_hex
+from tests.support import DSH_ENV_KEYS, assert_no_live_dsh, scrub_dsh_env
 
 ROOT_SRC = Path(__file__).resolve().parents[1] / "src"
 SHANGHAI = timezone(timedelta(hours=8))
 
 
 def _subprocess_env(home: Path) -> dict[str, str]:
-    env = os.environ.copy()
+    env = scrub_dsh_env(os.environ.copy())
     env["CODIST_HOME"] = str(home)
     existing = env.get("PYTHONPATH", "")
     env["PYTHONPATH"] = f"{ROOT_SRC}{os.pathsep}{existing}" if existing else str(ROOT_SRC)
@@ -227,6 +228,18 @@ class SingleInstance(unittest.TestCase):
             with self.assertRaises(supervisor_loop.SupervisorLoopError) as raised:
                 supervisor_loop.SupervisorLock(self.root, now_fn=fake.now).acquire()
         self.assertEqual(raised.exception.code, "E_INTERNAL")
+
+    def test_subprocess_env_scrubs_dsh_vars(self) -> None:
+        with patch.dict(os.environ, {
+            "DSH_WEB_URL": "http://127.0.0.1:1",
+            "DSH_HOME": str(self.home),
+            "DSH_SESSION_ID": "offline-leaked-session",
+        }):
+            env = _subprocess_env(self.home)
+        for key in DSH_ENV_KEYS:
+            self.assertNotIn(key, env)
+        assert_no_live_dsh(env)
+        self.assertEqual(env["CODIST_HOME"], str(self.home))
 
 
 class Telemetry(unittest.TestCase):

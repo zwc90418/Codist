@@ -1,0 +1,5 @@
+{
+  "contract_break": [],
+  "scope_drift": "本版只在 modules 里新增三条 planned 条目（supervisor_judge / supervisor_authority / supervisor_converge，均 component=supervisor、layer=domain），并把 M9 target_state 行的模块清单与「规划模块数」由 12 改 15：不删任何模块/层/层间边/ADR/technology/build_buy，不改任何既有模块的 status，PRD pin 保持 rev40（54fae0af…），没有新的 REQ/AC，因此不产生范围漂移。三个新模块是 DRW-0029（REQ-178/179/08/11）出图的前件，边界已在 M9 target_state 的陈述里写明（判断接口 / 四禁区校验 / 未收敛阶梯）。",
+  "silent_degrade": "没有降级路径：三个新模块尚无落盘文件，arch check 的 completeness 判定因此不会因为它们而放宽或收紧；本版不触碰任何运行时判定代码、不改错误码、不改门禁强度，也不存在把 E 降级为 W 的改动。真正转正（planned→existing）要等 M9b 施工落盘后另起一版。"
+}

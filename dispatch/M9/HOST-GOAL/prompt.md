@@ -17,11 +17,11 @@ DSH 宿主自带的 Goal（以及其它宿主的 `/goal`、Stop-Hook 自循环�
 | 文件 | 改什么 |
 |---|---|
 | `src/codist/supervisor_queue.py` | 新增小函数 `delegate_anchor()` → 返回 `{"delegated_to": "codist.supervisor", "next_agent_action": "end_turn_and_wait_for_wake_without_host_goal"}`（常量式，不读环境、不读时钟） |
-| `src/codist/supervisor.py` | `queue` 子命令的 stdout 包装（现第 298 行）把 `**supervisor_queue.delegate_anchor()` 并进去。**该文件硬上限 400 行且已 400 行，必须净增 0 行**（就地合并，别换行） |
+| `src/codist/supervisor.py` | `_queue()` 里那一行 stdout（**现第 327 行**，`print(json.dumps({**state.document(), ...}))`）把 `**supervisor_queue.delegate_anchor()` 并进去。该文件现 **396 行**、上限 400，**净增 0 行**（就地合并，别换行） |
 | `scripts/dispatch_session.py` | `new` 子命令的 stdout JSON（现第 75 行）并进同两个字段 |
 | `dispatch/M9/dispatch_worker.py` | 最终记录与 `<out>.channel.json` 里并进同两个字段 |
 | `src/codist/worker.py` | 生成的 worker 提示词**首行**加一句：`禁止启用宿主 Goal / 自循环；本会话写完 report.md 就收尾。`（该文件 399 行，最多净增 1 行） |
-| `src/codist/supervisor_wake.py` | `dsh_transport()` 推给当班 agent 的那句话（现第 122 行）补三样东西：**绝对 root**、`at`、`sha256(packet)`；并加一句「收不到/校验不过就别动」。同一行内改，**该文件已 397–400 行，必须净增 0 行** |
+| `src/codist/supervisor_wake.py` | `_push_wake()` 里推给当班 agent 的那句话（**现第 80 行**，`"Codist paused. Read " + WAKE_PATH.as_posix() + ...`）补三样东西：**绝对 root**、`at`、`sha256(packet)`；并加一句「收不到/校验不过就别动」。同一行内改，该文件现 **351 行**、上限 400，**净增 0 行** |
 | `src/codist/doctor.py` | `RULES_BODY` 增一条硬规则（见下），`RULES_VERSION` 由 `1` 升到 `2` |
 | `docs/DISPATCH-TEMPLATE.md` | ①自评审命令一律写 `cmd /c codex exec …` 或 `py -X utf8 scripts/review.py …`（**不写裸 `codex`**，见 D-CH13）；②模板「硬规矩」加两条：不建宿主 Goal、长程推进入队后结束 Turn |
 | `tests/test_delegation_anchor.py` | **新建**：本单四条断言（见「验收判据」） |
@@ -49,7 +49,7 @@ DSH 宿主自带的 Goal（以及其它宿主的 `/goal`、Stop-Hook 自循环�
 2. 改 `scripts/dispatch_session.py` + `dispatch/M9/dispatch_worker.py`。
 3. 改 `src/codist/worker.py` 首句 + `src/codist/doctor.py`（`RULES_BODY` + `RULES_VERSION=2`）+ `tests/test_rules_injection.py` 那处字面量。
 4. 改 `docs/DISPATCH-TEMPLATE.md` 两处。
-5. 转绿：靶向用例全绿，再跑 12 道门禁（`--no-suite`）。
+5. 转绿：靶向用例全绿，再跑 13 道门禁（`--no-suite`）。
 6. 自评审 → 按 findings 修 → 写 `report.md`。
 
 ## 验收判据（自评审 findings 必须引用其中一条，否则只能记 advisory）
@@ -71,7 +71,13 @@ py -X utf8 -m codist.dispatch check-config 2>&1 | Tee-Object -Append run/gates.l
 py -X utf8 dispatch/M9/gates.py --milestone M8 --no-suite 2>&1 | Tee-Object -Append run/gates.log
 ```
 
-（`gates.py` 那一条会输出 12 道门禁的逐条 `exit=`，全 0 才算过。解释器若 `py` 不在 PATH，用交接书里的绝对路径 `python.exe`，并在报告里注明。）
+（`gates.py` 那一条会输出 13 道门禁的逐条 `exit=`，全 0 才算过。解释器若 `py` 不在 PATH，用交接书里的绝对路径 `python.exe`，并在报告里注明。）
+
+## 两条硬约束（T06 的教训，别再犯）
+
+1. **行数上限只能靠压缩或迁移，不许用让 AST 看不见的折叠语法**：把 `add_argument` 折叠进 `for` 循环会让 `enumerate_inventory` 数不到那些开关，
+   能力棘轮会判成「删了存量能力」。要腾行数就把逻辑迁到别的模块，不要藏 API（D-CH21）。
+2. **改动必须能被机器验到**：每条判据都要有一条可执行的 `run` 命令；「计划检查」不算检查。
 
 ## 自评审
 

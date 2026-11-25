@@ -198,7 +198,7 @@ py -X utf8 -m codist.doctor
 
 审核说「连同上一问合计不到 35 行改动、通吃所有宿主」。**规则与锚点部分成立**；L3 的会话侧告警不成立——它要么不可实施（无接口），要么得新增 HTTP 客户端与轮询（远超 35 行）。本仓按 R19「宁缺勿假」处理：宁可少一层告警，不落一个会误报的判据。
 
-## 十、M9 剩余路线图（`closure check --milestone M9` = 97 gap，2026-11-25 22:40）
+## 十、M9 剩余路线图（`closure check --milestone M9` 2026-11-26 02:12 = **91 gap**：`E_MILESTONE_NOT_READY` 58 / `E_AC_UNREACHABLE` 31 / `E_ARCH_RATCHET` 1 / `E_TEACHING_MISSING` 1；T06 收口后从 97 降到 91）
 
 `DRW-0025` 只覆盖 REQ-172/173/174。M9 还有 **10 条需求**没有任何图纸覆盖，按能力聚合成 5 张图（每张 3–5 个任务）：
 
@@ -215,5 +215,39 @@ py -X utf8 -m codist.doctor
 - **REQ-08 / REQ-11**（fold 里的重试与预算、判断归 agent 落账归代码）：`docs/plan.milestones.json` 确实把它们映射到 M9，但 DRW-0025 的 `scope.req_refs` 没含它们。**先判是「该图漏登」还是「还没做」**——`AC-13` 当前退出 2、`AC-16` 退出 1 且目标模块 `test_supervisor_judge` 不存在，看起来至少 `AC-16`/REQ-11 的 judge 接口**还没实现**（→ 归入 DRW-0029 或单开一小图）；判完再决定是 amend DRW-0025 还是补图。
 - **`E_ARCH_RATCHET` ownership.py**：例外 `due=M9@2027-03-31` 锚在当前收口里程碑上，收口动作会自己引爆它——必须排在收口批次**倒数第二步**之前处理（真拆或改锚 M9b + owner/due）。
 - `docs/teaching/M9.json`、`AC-13/16/17/45` 的人工记录：收口批次内补齐。
+
+### 10.1 AC 命令级实测盘点（2026-11-26 02:10，逐条跑过）
+
+把 M9 剩余 11 条需求的 AC `verify.cases[].cmd` 抽出来，逐条查「测试方法是否存在」，**并跑了已存在的那些**：
+
+| AC | case | 目标测试 | 状态 |
+|---|---|---|---|
+| AC-195（REQ-169） | c1/c2/c3 | `tests/test_ledger_query.py` 三个方法 | **全缺** → 真有活 |
+| AC-196（REQ-170） | c1/c2/c3 | `test_channel_adapter.py:267/450/227` | **已存在且绿** |
+| AC-197（REQ-171） | c1–c5 | `test_worker_entry.py:291` 等五个 | **已存在且绿** |
+| AC-201（REQ-175） | c1–c5 | `tests/test_supervisor_preview.py` 五个 | **全缺** |
+| AC-203（REQ-177） | c1–c4 | `tests/test_supervisor_briefs.py` 四个 | **全缺** |
+| AC-204（REQ-178） | c1–c5 | `tests/test_supervisor_authority.py` 五个 | **全缺** |
+| AC-205（REQ-179） | c1–c5 | `tests/test_supervisor_converge.py` 五个 | **全缺** |
+| AC-206（REQ-180） | c1–c4 | `tests/test_supervisor_handover.py` 四个 | **全缺** |
+| AC-207（REQ-181） | c1–c4 | `tests/test_supervisor_adhoc.py` 四个 | **全缺** |
+| AC-13（REQ-08） | — | `supervisor dry-run --ticks 1` | 缺子命令 |
+| AC-16（REQ-11） | — | `tests.test_supervisor_judge` | 缺模块 |
+
+两条结论，直接影响 M9 剩余量的估算：
+
+1. **REQ-170 / REQ-171 已经在 M8C 落地**（ARCH rev32 / PRD rev38 那批，8 条 AC 测试全绿），
+   只是 `docs/plan.milestones.json` 把归属记在 M9，于是被算成「无图纸覆盖」。
+   → `DRW-0027` 应写成 **`align` 图**（kind ∈ {build, fix, integration, baseline, repair, fix-only, align}），
+   产出是「已满足 / 有偏差 / 缺失」三栏表 + 证据步，**不是重写**。重写等于自造返工。
+2. **REQ-11 的 judge 接口需要新模块 `supervisor_judge`**（`supervisor.py` 已 396/400，`supervisor_budget` 396/400，
+   三个 service/domain 模块也都顶格）。ARCH 现有清单里没有它 → 出 `DRW-0029` 前必须先做一次 **ARCH rev41**：
+   只在 `modules[]` 增一条 `{id: supervisor_judge, component: supervisor, layer: domain, status: planned}`，
+   M9 `target_state` 行模块列表同步 +1、陈述里「12 个规划模块」改「13 个」。
+   这**不命中四条 ARCH 禁区**（不是删/推翻 ADR、不是删层或既有层间边、不是增删 technology），可由督导凭
+   `capability_ref` 自签，不必等操作员。
+
+M9 剩余真实施工量（按 AC case 数）：`DRW-0026` 3 + `DRW-0028` 9 + `DRW-0029` 10 + `DRW-0030` 8 + `DRW-0027` ≈0 = **30 个 case**，
+比原来估的「97 gap 全要新写」小得多——gap 数把「无图纸覆盖」和「未实现」算成了一件事。
 
 
