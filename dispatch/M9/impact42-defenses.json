@@ -1,0 +1,5 @@
+{
+  "contract_break": [],
+  "scope_drift": "本版只在 modules 里新增一条 planned 条目 ledger_query（component=ledger、layer=service），并把 M9 target_state 行的模块清单与「规划模块数」由 15 改 16：不删任何模块/层/层间边/ADR/technology，不改任何既有模块的 status，PRD pin 保持 rev40（54fae0af…），没有新的 REQ/AC，因此不产生范围漂移。ledger_query 是 DRW-0026（REQ-169，账本四层投影与历史查询）的出图前件：ledger_view 已 400/400、ledger_store 499/499、ledger_shapes 439/443，L3 过滤与 L4 收口投影无处安放，其边界（四项过滤 + 紧凑摘要 + 归档收据路径 + L3/L4 投影，不加载归档正文）已在 M9 target_state 的陈述里写明。",
+  "silent_degrade": "没有降级路径：ledger_query 尚无落盘文件，arch check 的 completeness 判定不会因为它而放宽或收紧；本版不触碰任何运行时判定代码、不改错误码、不改门禁强度，也不存在把 E 降级为 W 的改动。L3/L4 的投影强度由 DRW-0026 的三条 AC-195 case 命令承担，注册图纸时才可能提高而不是降低判定强度。"
+}

@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "5c93037d26c2614a4ec73a629a104c32bc14f8a2f1159209b9937cea7d16dbf6",
+    "id": "ARCH-0001",
+    "kind": "arch",
+    "rev": 42
+  },
+  "at": "2026-11-26T02:44:32+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev42 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev42.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "rev42 新增 planned 模块 ledger_query（service，component=ledger），文件尚未落盘；PRD pin 仍 rev40，其余模块状态与层/边/ADR/technology 一字未改、零删除。独立复核并入 M9 收口前一次性 astra 批次。。占位文件 reviews/ARCH-0001.rev42.placeholder.json。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M9"
+}
