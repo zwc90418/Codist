@@ -1,0 +1,13 @@
+................................F....
+======================================================================
+FAIL: test_configured_review_limit_blocks_next_run_before_channel (tests.test_agents_config.AgentsConfig.test_configured_review_limit_blocks_next_run_before_channel)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_agents_config.py", line 172, in test_configured_review_limit_blocks_next_run_before_channel
+    self.assertEqual(channel.call_count, 2)
+AssertionError: 1 != 2
+
+----------------------------------------------------------------------
+Ran 37 tests in 33.590s
+
+FAILED (failures=1)

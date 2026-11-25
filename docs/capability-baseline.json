@@ -1808,7 +1808,35 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.supervisor#check-config",
+      "claimed_by": "REQ-172",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#logs",
+      "claimed_by": "REQ-172",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.supervisor#opt:--json",
+      "claimed_by": "REQ-172",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--level",
+      "claimed_by": "REQ-172",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--max-ticks",
       "claimed_by": "REQ-172",
       "due": "2026-12-31",
       "kind": "cli",
@@ -1823,6 +1851,27 @@
     },
     {
       "capability": "cli:codist.supervisor#opt:--root",
+      "claimed_by": "REQ-172",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--since",
+      "claimed_by": "REQ-172",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--tail",
+      "claimed_by": "REQ-172",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#run",
       "claimed_by": "REQ-172",
       "due": "2026-12-31",
       "kind": "cli",
@@ -3244,7 +3293,7 @@
     }
   ],
   "ratchet": {
-    "total": 463
+    "total": 470
   },
   "schema": "codist/capability-baseline@1"
 }

@@ -44,7 +44,8 @@ FIXTURES = ROOT / "tests" / "fixtures" / "capability-trace"
 #: M7B T1 新增 E_DEBT_DUE_BINDS_REV / E_LEGACY_TASK_MODIFIED / W_ARCH_PLANNED_MATERIALIZED。
 #: M8 收口新增 31 条（428 → 459）。
 #: M9a T01 新增 4 条 supervisor CLI 能力（459 → 463）。
-FROZEN_BASELINE_DIGEST = "df545863f9f655a4a566a6be11a349f47114143d0d362d61e1dcb4ec860bcbf7"
+#: M9a T02 新增 7 条 supervisor CLI 能力（463 → 470）。
+FROZEN_BASELINE_DIGEST = "0f9fe5a0a5ee3a9edd270080eb45026c08cc32e25ed8681cb0ba7174c66e9d7f"
 
 
 def _json(path: Path) -> dict:

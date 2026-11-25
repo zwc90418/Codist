@@ -252,7 +252,7 @@ class SupervisorCli(unittest.TestCase):
         self.assertEqual(payload["config_digest"], agents_config.resolve(self.root).config_digest)
         self.assertEqual(self.snapshot(), before)
 
-        for command in ("run", "logs", "queue", "wait", "intervene"):
+        for command in ("queue", "wait", "intervene"):
             with self.subTest(command=command):
                 stdout, stderr = io.StringIO(), io.StringIO()
                 with redirect_stdout(stdout), redirect_stderr(stderr):

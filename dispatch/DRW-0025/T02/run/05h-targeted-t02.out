@@ -1,0 +1,37 @@
+...E...........................
+======================================================================
+ERROR: test_idle_zero_ledger_heartbeat_throttle_rotation_and_logs_filter (tests.test_supervisor_loop.Telemetry.test_idle_zero_ledger_heartbeat_throttle_rotation_and_logs_filter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\src\codist\supervisor_loop.py", line 91, in _pin_dir
+    try: stack.callback(_k32.CloseHandle, _win_open(cur, 0x80000000, 0x03, 3, _FL_DIR, want_dir=True, single_link=False, logical="/run/supervisor"))
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor_loop.py", line 71, in _win_open
+    if h == _INVALID: raise ctypes.WinError(ctypes.get_last_error())
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] 系统找不到指定的文件。
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_loop.py", line 259, in test_idle_zero_ledger_heartbeat_throttle_rotation_and_logs_filter
+    self._assert_heartbeat_and_rotation_boundaries(fake, cfg, loop, ops_path, backup_path, real_rotate)
+  File "F:\codist\tests\test_supervisor_loop.py", line 358, in _assert_heartbeat_and_rotation_boundaries
+    big_log.append("info", "old.entry", at=datetime(2026, 11, 25, 10, 0, idx, tzinfo=SHANGHAI), data={"i": idx, "p": "a" * 40})
+  File "F:\codist\src\codist\supervisor_loop.py", line 256, in append
+    pin = pinned if pinned is not None else stack.enter_context(_pin_dir(self.root, create=True)); assert pin is not None
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\contextlib.py", line 526, in enter_context
+    result = _enter(cm)
+             ^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor_loop.py", line 94, in _pin_dir
+    raise _err("/run/supervisor", "directory not found")
+codist.supervisor_loop.SupervisorLoopError: E_FIELD_OUT_OF_RANGE: /run/supervisor: directory not found
+
+----------------------------------------------------------------------
+Ran 31 tests in 30.976s
+
+FAILED (errors=1)

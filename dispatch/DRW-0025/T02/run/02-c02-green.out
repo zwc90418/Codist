@@ -1,0 +1,19 @@
+E
+======================================================================
+ERROR: test_second_instance_rejected (tests.test_supervisor_loop.SingleInstance.test_second_instance_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_loop.py", line 140, in test_second_instance_rejected
+    out1, err1 = proc1.communicate(timeout=5)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\subprocess.py", line 1211, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\subprocess.py", line 1632, in _communicate
+    raise TimeoutExpired(self.args, orig_timeout)
+subprocess.TimeoutExpired: Command '['C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe', '-m', 'codist.supervisor', 'run', '--root', 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmpfchs_6c9\\project']' timed out after 5 seconds
+
+----------------------------------------------------------------------
+Ran 1 test in 5.556s
+
+FAILED (errors=1)

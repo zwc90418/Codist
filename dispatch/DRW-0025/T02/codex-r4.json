@@ -1,0 +1,42 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/supervisor.py:123",
+      "evidence": "项目配置仍按路径读取；POSIX 根入口在读取期间变化、取锁前恢复时，最终根身份校验不能识别来自另一项目的配置。",
+      "fix": "从已钉住的根 fd 读取项目配置及旧版配置，覆盖入口变化后恢复的情形。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/supervisor_loop.py:388",
+      "evidence": "三级身份核验只发生在 tick 之前；run 重建后，新实例可在旧实例的 on_tick 尚未退出时取得另一份锁并开始 tick。",
+      "fix": "将 POSIX 排他锁绑定到稳定项目对象，并验证在途 tick 结束前第二实例不能启动。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/supervisor_loop.py:297",
+      "evidence": "查询可持有旧当前文件及新裁剪备份；二者 inode 不同但包含相同尾部事件，现有重试不生效。",
+      "fix": "验证两次打开属于一致快照；增加迁移横跨读者两次打开的断言。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_supervisor_loop.py:340",
+      "evidence": "全局 os.open 模拟在 POSIX 先拦截取锁时的根目录打开，产生 E_FIELD_OUT_OF_RANGE，没有到达心跳临时文件创建。",
+      "fix": "仅对心跳临时文件的独占创建注入 PermissionError，并确认命中且返回 E_INTERNAL。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/supervisor_loop.py:275",
+      "evidence": "备份维护在当前记录 fsync 后执行；维护失败使 append 报错但事件已持久化，重试会重复写入。",
+      "fix": "先完成必要的备份维护，再提交当前记录；断言维护失败不改变当前日志。"
+    },
+    {
+      "severity": "P3",
+      "path": "src/codist/supervisor_loop.py:363",
+      "evidence": "stop_check 执行期间已锁存的 signal，可在回调返回真时被无条件改写为 stop_check。",
+      "fix": "所有停止来源使用同一首次原因锁存操作，覆盖回调期间信号先到的顺序。"
+    }
+  ],
+  "summary": "P0=0，P1=2，P2=3，P3=1。r3 七项未全部闭合。规模、470 条基线冻结摘要及 39/39 份收据哈希核对一致；05l 为 31/31，06d 退出 0 并有告警。05m 为 37 例 1 失败，tests/test_agents_config.py:172 的调用次数差异与外部 REVIEW-PATH 记录一致，由督导裁定五模块门禁，不计入 T02 缺陷。只读静态复审，未修改文件，未运行测试套件。"
+}

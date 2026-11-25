@@ -56,8 +56,9 @@ class MigratedBaselineRatchetTest(unittest.TestCase):
         # W_ARCH_PLANNED_MATERIALIZED），能力基线 399 → 402；两边必须同步。
         # M8 收口：+31 条（config/worker/ledger view/scaffold skeleton/review delta 开关/preflight 码），基线 428→459，摘要同步。
         # M9a T01：+4 条 supervisor CLI 能力（模块 + --json/--project/--root），基线 459→463。
-        self.assertEqual(len(inventory), 463)
-        self.assertEqual(len(baseline), 463)
+        # M9a T02：+7 条 supervisor CLI 能力（check-config/run/logs 子命令 + --max-ticks/--tail/--since/--level），基线 463→470。
+        self.assertEqual(len(inventory), 470)
+        self.assertEqual(len(baseline), 470)
         claims = checklist.repo_capability_claims(ROOT)
         self.assertEqual(
             checklist.unclaimed_capabilities(inventory, baseline, claims), []
