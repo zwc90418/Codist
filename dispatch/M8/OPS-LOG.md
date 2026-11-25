@@ -1098,3 +1098,34 @@ diff 出来是空的，两个要求互斥时唯一出路是**督导显式加宽*
 
 `closure check` 的 `--milestone` 必须是 `docs/plan.milestones.json` 里已确认的 id
 （`M1…M8, M9`）；写 `M8C` 会报 `E_MILESTONE_UNKNOWN`。M9 未收口期间，门 09 用最近一个已确认收口的 **M8**。
+
+## 43. T01 收口链：到 `task.completed` 为止，`task.accepted` 卡在工具缺口（2026-11-25）
+
+### 43.1 已完成
+
+| 步骤 | 结果 |
+|---|---|
+| 提交 | **`65ba05f`**「T01: supervisor CLI 骨架 + supervisor_config + ARCH rev35 转正」（125 文件，含 T01 交付、ARCH rev35、impact@2、债务第 35 行、三条真实仓库变更探测器、OPS-LOG §41–42） |
+| 门禁 | 全量 **3668 tests OK（skipped=3）**；12 道门全 `exit=0`（closure 用 `--milestone M8`） |
+| 工作树 | 提交后干净（`git status` 无未暂存改动） |
+| `code-bundle@1` | `dispatch/M9/t01_bundle.py` 生成：12 个 T01 授权写集文件 + `task.diff`（44503 B），`undeclared=[]`，`verify_bundle` 通过 |
+| 账本 | `task.completed` **seq 429**（`commit=65ba05f`，`capability_ref=operator@2026-11-25:unattended-M9#T01-close`） |
+
+R3 裁定的两条 P2 由 worker 修完并 `codex-r8` 复审 `pass`（P0=P1=P2=0）：
+`supervisor.py` 顶层 `_Parser(allow_abbrev=False)`（`--he` 不再被当成 `--help`）+ `E_SUPERVISOR_BUDGET_ACTION`
+的 fix 文案改成「人工 kill 立即回收；只有无人响应的自动回收才须同时满足失联宽限与 timeout_s」。
+
+### 43.2 缺口 D-CH7：`codist.review run --type code` 在没有 `reviewers.json` 的仓库里跑不起来
+
+- `py -X utf8 -m codist.review run --type code --task DRW-0025/T01 --at …` →
+  `E_FIELD_MISSING /channel/reuse: 读不到 reviewers.json`。
+- 机制：`review.run` 对 `type=code` 用 `agents_config.resolve(root, include_legacy=True)`，并按
+  `("reuse", "probe")` 顺序调用通道；`review_channel.reuse` **直接读旧文件 `reviewers.json`**（非可选），
+  而本仓按 PRD 只保留 `agents.json`（旧三类文件只读兼容、M9 收口退役）。
+- 结论：**代码类评审这条链在本仓从未被真实跑通过**——`task.accepted` 需要 `codist/review@2` 的
+  `type=code` 记录，而这条记录现在产不出来。这不是配置写错，是工具与 PRD 的口径不一致。
+- 处置（下一轮）：改 `src/codist/review_channel.py`（或 `review.py` 的 reuse 阶段），让 `agents.json`
+  的 `review` 段为权威、旧 `reviewers.json` 缺失时退回 agents 配置而不是报错；补离线测试
+  （有 `reviewers.json` / 无 `reviewers.json` 两态）；**不许**为了让工具跑通而手工造 `reviewers.json`。
+- 状态：T01 停在 `completed`（`task.activated` seq 427 → `task.completed` seq 429），**未** `task.accepted`；
+  T02 的派工等 T01 受理或由督导显式放行，两者都不许跳过账本事件。

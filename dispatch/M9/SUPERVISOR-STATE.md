@@ -151,3 +151,4 @@ py -X utf8 -m codist.doctor
 | D-CH4 | M9 前两轮施工走了 DSH 会话而非 §2 的 agy→codex 优先级，且未显式钉模型 | OPS-LOG §41.1 | 已改为 agy 首选；收口评审据实登记 |
 | D-CH5 | `drawing check --stage list` 对 `DRW-0025` 报 9 条 `E_CREATED_COVERAGE`：T01 落盘的 `tests/test_supervisor_budget.py` 使 T06 步骤引用的 `SoftBudget/Breaker` 方法必须按 AST 存在 | OPS-LOG §42.3、`dispatch/DRW-0025/list-after.txt` | 出 `DRW-0025` rev2：T06 用例拆到独立文件（建议把 T01 的文件改名 `tests/test_supervisor_config.py`）|
 | D-CH6 | `tests/test_review_lenses.py::test_baseline_rejects_each_missing_lens` 读宿主全局配置，全局 `review` 段一生效就顶掉它的伪造探针组 | OPS-LOG §42.5 | 用例侧隔离 `CODIST_HOME`，不放松断言（已派 TESTS-FIX）|
+| D-CH7 | `codist.review run --type code` 在无 `reviewers.json` 的仓库里直接 `E_FIELD_MISSING /channel/reuse`：`review_channel.reuse` 非可选地读旧文件，而 PRD 只保留 `agents.json`；导致 `task.accepted` 的 `codist/review@2 type=code` 记录产不出来（代码评审链在本仓从未真实跑通）| OPS-LOG §43.2 | 改 `review_channel`/`review.run` 的 reuse 阶段：`agents.json` 为权威、旧文件缺失时退回它；补两态离线测试；禁止手工造 `reviewers.json` |
