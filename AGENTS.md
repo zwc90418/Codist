@@ -76,6 +76,14 @@ codist 是施工链工具（需求 → 图纸 → 账本 → 督导 → 派工 �
 
 - 不重启、不停 DSH 服务；新建会话是纯 API 操作。配方见 `docs/DSH-BRIDGE.md`：用 `$DSH_HOME/.credentials.yaml` 里 `client-connection/browser-session` 的密钥本地签 `dsh-auth-<authority>` cookie，再 POST `/api/session/create`。**密钥只放内存**，不进文件、日志、prompt、账本；`?token=` 那条路 agent 用不了（token 只在进程内存里）。
 
+### 长程编排权归属（宿主 Goal 与 codist 冲突）
+
+- **`codist.supervisor` 是唯一的长程目标引擎**：队列、预算、熔断、唤醒都在常驻进程里；agent 督导只是「按需唤醒的中断处理器」。
+- 本仓**严禁**启用宿主自带的长程机制（DSH Goal、Antigravity `/goal`、Codex/Claude 的 Stop-Hook 自循环）。宿主 Goal 会与 supervisor 抢方向盘，把「合法停机等人类」顶成无限唤醒，并诱发越权改文件。
+- 收到「推进到某阶段 / 做到收口」这类长程指令时，正确动作是：`supervisor queue add`（或派工）→ 确认后台 `supervisor run` 在跑 → **立即结束当前 Turn 待命**。「没干完就停」不算违约，长程任务已由后台接管。
+- worker 会话同样禁止开宿主 Goal：写完 `report.md` 必须回到 idle，否则收尾卡死。
+- 交接书与派工书不写「你的目标：…」这种句式（会被宿主当成 goal 触发词），写「本班职责：…」。
+
 ### DSH 通道派工（施工 worker 一律走独立会话）
 
 - **施工 worker 必须是新建的独立 DSH 会话，不用子代理**：子代理没有自己的派发能力，worker 会丧失再派工/再评审的手段。

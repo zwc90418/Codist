@@ -154,3 +154,58 @@ py -X utf8 -m codist.doctor
 | D-CH7 | `codist.review run --type code` 在无 `reviewers.json` 的仓库里直接 `E_FIELD_MISSING /channel/reuse`：`review_channel.reuse` 非可选地读旧文件，而 PRD 只保留 `agents.json`；导致 `task.accepted` 的 `codist/review@2 type=code` 记录产不出来（代码评审链在本仓从未真实跑通）| OPS-LOG §43.2 | 改 `review_channel`/`review.run` 的 reuse 阶段：`agents.json` 为权威、旧文件缺失时退回它；补两态离线测试；禁止手工造 `reviewers.json` |
 | D-CH8 | 自评审范围外扩：T02 连跑 4 轮，P1 数量 3→5→2→2，每轮都长出图里没写的加固项（目录重建竞态、硬链接/FIFO/junction、根身份 TOCTOU、备份尾部重复）| OPS-LOG §44.2、`dispatch/DRW-0025/T02/known-risks.md` | 已裁定：只修契约内项，范围外 5 条写入 known-risks（owner=supervisor, due=2026-12-31, M9b 加固）；后续每张图的自评审提示必须要求 findings 引用 drawing expect/must_not 或 PRD AC，否则只能记 advisory |
 | D-CH9 | `codist.review run --type code` 还要两个隐式前提：`--dispatch-id`+`--self-review-round` 成对传入（否则 `round_context` 从前一条 `review.requested` 推出 round>1 并要求 `--prior-review`）、review 组必须带 `read_only: true`（否则「组缺可用的只读执行凭据」）| OPS-LOG §44.1 | 已写进 OPS-LOG；M9 收口时决定是否让 CLI 在无 `review.requested` 时默认 round=1，以及 `review` 组缺 `read_only` 时是否给出更早的提示 |
+| D-CH11 | 预检与 TDD 打架（独立审核已定位）：next.py:543 先算缺失测试模块、:548 才算写集权威，没取差集 → 新建测试文件的 TDD 任务 100% 误杀；run_worker.py --skip-preflight 直接不跑 preflight，连路由门与越权门一起跳过 | operator 转达的独立审核（2026-11-25）、src/codist/next.py:543-548、dispatch/M8/tools/run_worker.py | 一轮极小修补（T06 收尾后）：① next.py 用图纸 declarations.created 与 repair-order write 的并集做差集，只有「磁盘不存在且未获准新建」才报 E_PREFLIGHT_TEST_MISSING；② --skip-preflight 仍跑 preflight()，只豁免 E_PREFLIGHT_* 静态项，绝不豁免 BLOCK_ROUTE_MISMATCH / E_PREFLIGHT_WRITE_UNAUTHORIZED |
+| D-CH12 | E_DEPENDS_CYCLE 双表重名 + 文档一码两行（当前 HEAD 的隐藏 bug，由 T04 commit 引入）：codes.py:256(OTHER_CODES) 与 drawing_codes.py:38(DRAWING_CODES) 同名，drawing_codes.py:716 的 DRAWING_CODES|OTHER_CODES 并集静默覆盖原 8.3 图定义；DRAWING-CODES.md:37 与 :617 同名两行；tests/test_drawing_codes_have_fix.py:29 的 rows[code]= 后盖前漏检 | operator 转达的独立审核（2026-11-25）、src/codist/drawing_codes.py:716、docs/DRAWING-CODES.md:37/617 | 同一轮极小修补：删 OTHER_CODES 与文档 617 行、保留 8.3 图唯一权威；删 M9_PRE_DOCUMENTED_CODES 补丁；supervisor_queue 的 QueueError fix 查表改为并认两表；补两条防呆断言（set(DRAWING_CODES).isdisjoint(OTHER_CODES)；文档解析遇重复 code 直接 fail） |
+| D-CH13 | worker 自评审起不来（非沙箱限制）：在 codex worker 的 shell 里直接调 `codex` 会解析到 `codex.ps1`，被 PowerShell ExecutionPolicy 拒绝（`SecurityError: UnauthorizedAccess`）；实测 `cmd /c codex --version` 退 0。`scripts/review.py` 本来就有 `.cmd` 垫片处理，所以督导侧一直能跑 | 实测（2026-11-25）：`dispatch/M9/channel-probe/nested-codex.md`（fail）与 `nested-codex-cmd.md`（pass） | 派工书与 `docs/DISPATCH-TEMPLATE.md` 的自评审命令一律写 `cmd /c codex exec …` 或 `py -X utf8 scripts/review.py …`；不再写裸 `codex`。如需固化成门禁，在 `next.py --preflight` 里对 `codex exec` 字面量给 warn |
+| D-CH14 | 通道入口与探针缺产品级容错（operator 要求治本）：① Windows 上直接 exec `codex`/`agy` 会命中 `.ps1`，被 ExecutionPolicy 拒（嵌套 shell 必现）；② 探针一次瞬时失败（agy `userinfo: EOF`）即判组不可用并降级，不分 transient/terminal、不重试、不留尝试记录 | 实测 `dispatch/M9/channel-probe/nested-codex*.md`、`dispatch/DRW-0025/T04/agy-out.md.log`；设计见 `dispatch/M9/CHANNEL-ROBUST/DESIGN.md` | 独立一轮 `M9-CHANNEL-ROBUST`（T06 之后）：统一 `resolve_cli`（.exe/.cmd/.ps1/裸名四态，Windows 永不 exec .ps1）、`classify_probe_error` + `probe_retries/probe_backoff_s`（transient 重试、terminal 立即降级、全组失败才 15m/1h/3h）、ops 尝试记录（脱敏）、`codist.review self` 作为 worker 自评审正式入口；不改门禁强度、不新增错误码 |
+| D-CH15 | `scripts/review.py` 对「从未产出字节的挂起」无判据：一次 codex 评审挂死 25 分钟、日志 0 字节、CPU 1.1s，`STABLE_SECONDS=20` 不触发；杀掉后 420s 超时重试，43 秒返回 | OPS-LOG §47.4 | 并入 `M9-CHANNEL-ROBUST`：加**首字节超时**（默认 90s 无输出即杀整棵进程树并重试一次） |
+| D-CH16 | **宿主 Goal 与 codist 争方向盘**（operator 转达的独立审核）：宿主 Goal 是死循环调度器，会把「合法停机等人类」顶成无限唤醒，诱发 sleep 硬扛 → 终态通知积压；worker 误开 Goal 则写完 `report.md` 仍不收尾。根因之一是交接书「你的目标：…」句式会被当成 goal 触发词 | `dispatch/M9/HANDOVER-PROMPT.md`、D-CH17；裁定见 §九 | 分三层处置：规则重绑定 + 停轮锚点已派 `dispatch/M9/HOST-GOAL/`（T06 收口后立即派）；`agentPreset` 已满足；会话侧告警见 D-CH17（不做） |
+| D-CH17 | 「机器督导发现无 wake_packet 却反复 `running: true` 就记 `WARN: unexpected_supervisor_activity`」**当前不可实施**：`dsh_bridge` 只有 `send_prompt`，没有会话状态读接口，要做得先加 `session/list` 客户端 + 轮询 + 阈值，且「督导正在思考/在跑门禁」与「宿主 Goal 空转」在无 wake packet 时不可区分，误报率极高 | `src/codist/dsh_bridge.py`（仅 `send_prompt`）| **不做**：判据不可靠，宁缺勿假。改由 §九 的三条可确证证据（终态通知积压、`Start-Sleep`、交接书句式）兜住，owner=supervisor、due=M9b（若届时有了会话状态接口再评估） |
+| D-CH18 | **唤醒推送不可验证**：22:15 到达一条 `trigger: stage=close` 的推送，但本仓无 `run/supervisor/`、无 `wake_packet.json`、无 `codist.supervisor` 进程，且 stage 与施工中的现实相反；推送文本只有相对路径 + trigger，没有 root / at / packet digest，收方无法区分「真推送」「陈旧重放」「伪造」 | OPS-LOG §49；`src/codist/supervisor_wake.py:122` | 并入 R1：推送文本带绝对 root + `at` + `sha256(packet)`，并写明「校验不过就别动」；收方规则（校验不过 = 不动作 + 留痕）同步写进交接书与派工模板 |
+| D-CH19 | **测试能把假唤醒推到操作员的真实会话**（D-CH18 的源头）：`tests/test_supervisor_loop.py:86` 真起 `codist.supervisor run` 子进程，`_subprocess_env()` 是全量 `os.environ.copy()`，把 `DSH_WEB_URL`/`DSH_HOME`/`DSH_SESSION_ID` 原样传给被测进程；该进程用 `dsh_transport()` 建 Push 栈，于是 `trigger: stage=close` 被真实投递到当班会话（四次都落在套件运行期间）。`tests/support.py` 无任何 `DSH_` 清洗 | OPS-LOG §49.3；`tests/test_supervisor_loop.py:86,100`；`tests/support.py` | 并入 R2：①`tests/support.py` autouse 置空三个 `DSH_*`，`_subprocess_env()` 显式过滤；断言「任何用例都拿不到非 None 的 push」；②产品侧推送文本带发起方项目根，收方比对 `pwd` 不符只留痕不动作 |
+
+## 九、裁定：宿主 Goal 与 codist 长程编排权（2026-11-25，operator 转达审核）
+
+**结论**：审核的**诊断成立、分层方向正确**，但三条细则里有**一条已满足、一条不可实施**，按「只采纳能落地且能证伪的部分」处置。
+
+### 9.1 逐层裁定
+
+| 审核建议 | 裁定 | 依据 / 落点 |
+|---|---|---|
+| L1 规则重绑定（`doctor.py RULES_BODY`）| **采纳**，但**代码在 R1 单、本仓规则现在就落** | `RULES_BODY` 改正文必须同时升 `RULES_VERSION`（1→2）并修 `tests/test_rules_injection.py:289` 硬写的版本字面量；本仓 `AGENTS.md` 没有注入块（`rules check` 长期 MISSING），所以本仓规则由督导直接写进 `AGENTS.md` 新增的「长程编排权归属」节 |
+| L1 交接书句式 | **采纳**（这条是本次事故的真根因）| `dispatch/M9/HANDOVER-PROMPT.md` 的「你的目标：…」已改为「**本班职责**：…」并加禁令；本会话确实照着那句建过一次宿主 Goal，症状与审核预测完全一致（等全量套件时用 `Start-Sleep` 占 Turn，终态通知在队列里积压）。当前宿主侧 goal 已为空 |
+| L2 CLI 停轮锚点（`delegated_to` / `next_agent_action`）| **采纳但窄化** | 只加在**派工/入队这两个「我要去等」的出口**：`supervisor queue` 的 stdout 包装、`scripts/dispatch_session.py new`、`dispatch/M9/dispatch_worker.py`。**不加**到 `codist.next` 与 `run/supervisor/wake.json`（`codist/next@1` 与 `codist/supervisor-wake@1` 都有消费者，包装层加字段才是纯加性）；`supervisor.py` 已顶 400 行上限，必须净增 0 行 |
+| L2 worker 提示词首句 | **采纳** | `src/codist/worker.py` 399 行，最多净增 1 行 |
+| L3 建会话锁 `agentPreset: "standard"` | **已满足，无需改动** | `scripts/dispatch_session.py:67` 已经是 `"agentPreset": "standard"`；全仓只有这一处建会话，没有第二入口 |
+| L3 `WARN: unexpected_supervisor_activity` | **不采纳（D-CH17）** | `dsh_bridge` 没有会话状态读接口，要做得先造 `session/list` 客户端 + 轮询 + 阈值；且「无 wake packet 时督导在思考」与「宿主 Goal 空转」不可区分，误报率极高。**诊断不需要这条告警也能落地**：禁句 + 停轮锚点 + 交接书改句式已覆盖成因 |
+
+### 9.2 落地顺序（不改动当前施工队列）
+
+1. **现在（督导自己写，零代码、零套件影响）**：`AGENTS.md` 新节、`HANDOVER-PROMPT.md` 两处、本文件 §九、OPS-LOG §48。
+2. **T06 收口后**：先派 `dispatch/M9/HOST-GOAL/`（R1，约 30 行 + 4 条靶向断言 + `docs/DISPATCH-TEMPLATE.md` 的自评审命令一并改成 `cmd /c codex`，捎带 D-CH13）。
+3. **紧接着**：派 `dispatch/M9/CHANNEL-ROBUST/`（R2，D-CH11/12/14/15）。
+4. **收口批次**：`DRW-0025` rev2（T06 用例拆文件、`confirmation.at`）、欠账销账、`CLOSURE.md`。
+
+### 9.3 对审核的一处纠正
+
+审核说「连同上一问合计不到 35 行改动、通吃所有宿主」。**规则与锚点部分成立**；L3 的会话侧告警不成立——它要么不可实施（无接口），要么得新增 HTTP 客户端与轮询（远超 35 行）。本仓按 R19「宁缺勿假」处理：宁可少一层告警，不落一个会误报的判据。
+
+## 十、M9 剩余路线图（`closure check --milestone M9` = 97 gap，2026-11-25 22:40）
+
+`DRW-0025` 只覆盖 REQ-172/173/174。M9 还有 **10 条需求**没有任何图纸覆盖，按能力聚合成 5 张图（每张 3–5 个任务）：
+
+| 图（建议号） | 覆盖 REQ | 要落的东西 | 关键验收 |
+|---|---|---|---|
+| DRW-0026 | REQ-169 | `ledger view --tier 3\|4` + `ledger query`（过滤/归档收据/L4 只在 stage=close）| 四层投影删缓存重算逐字节一致；L3 不整扫归档 |
+| DRW-0027 | REQ-170 + REQ-171 | agy 适配器极性隔离（`--mode plan` vs `accept-edits`）+ 注册干跑隔离（禁写 `dry-run.md`/`placeholder.json`）| 只读侧不许出现 `accept-edits`/`dangerously-skip-permissions`；干跑 hash/at 完整 |
+| DRW-0028 | REQ-175 + REQ-177 | `supervisor preview --drawing`（预派生提示词 + 三轴校验）+ `dispatch/briefs/YYYY-MM-DD.md` | 削弱禁写集必拒；同日多次触发递增到 `-NN`、≤30 行 |
+| DRW-0029 | REQ-178 + REQ-179 | 四禁区代决权落账 + 未收敛轮键阶梯（K=2 停重派）| 同键 review/信封计 1、异键 +1；二次 argue 挂 `BLOCK_VERDICT_CONFLICT` |
+| DRW-0030 | REQ-180 + REQ-181 | lease/handover（单会话单项目、epoch+1）+ adhoc 临时任务 | worker/reviewer/旧 epoch 一律 `capability.denied`；写类 adhoc 必须先排空 |
+
+另两条要单独判：
+
+- **REQ-08 / REQ-11**（fold 里的重试与预算、判断归 agent 落账归代码）：`docs/plan.milestones.json` 确实把它们映射到 M9，但 DRW-0025 的 `scope.req_refs` 没含它们。**先判是「该图漏登」还是「还没做」**——`AC-13` 当前退出 2、`AC-16` 退出 1 且目标模块 `test_supervisor_judge` 不存在，看起来至少 `AC-16`/REQ-11 的 judge 接口**还没实现**（→ 归入 DRW-0029 或单开一小图）；判完再决定是 amend DRW-0025 还是补图。
+- **`E_ARCH_RATCHET` ownership.py**：例外 `due=M9@2027-03-31` 锚在当前收口里程碑上，收口动作会自己引爆它——必须排在收口批次**倒数第二步**之前处理（真拆或改锚 M9b + owner/due）。
+- `docs/teaching/M9.json`、`AC-13/16/17/45` 的人工记录：收口批次内补齐。
+
+
