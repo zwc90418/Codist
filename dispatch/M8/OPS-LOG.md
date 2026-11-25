@@ -1175,3 +1175,45 @@ R3 裁定的两条 P2 由 worker 修完并 `codex-r8` 复审 `pass`（P0=P1=P2=0
 每次转正/新图都会让 `test_review_debt`（总数）与 `test_review_debt_retro`（未清列表）各 +1。
 已把两处硬编码收成 `tests/support.py` 的 `EXPECTED_DEBT_TOTAL` / `EXPECTED_DEBT_OUTSTANDING`
 （仍是精确相等，仍属变更探测器），以后每次登记只改这一处。
+
+## 45. T03 施工：`dispatch.reconciled` 加性闭集与四张 ratchet 表的连带登记（2026-11-25）
+
+### 45.1 T03 交付
+
+- `src/codist/supervisor_reconcile.py`（domain，≤400 行）：冷启动一次性对账，由 `supervisor_loop` **持锁后**首轮单向调用；四支行为
+  （有完整 `.done.json` 信封 → 补 `dispatch.ended`；无信封且子进程已消亡 → 补
+  `dispatch.reconciled{reason:"supervisor_interrupted"}`；无信封但进程仍活 → 不结算不重派；信封损坏/截断 → fail-closed `E_TYPE_MISMATCH`）。
+- `dispatch.reconciled` 进入 `ledger_core` 的事件闭集与能力表（角色 `supervisor`，与既有 `dispatch.*` 一致），
+  `ledger_shapes` 登记 `{dispatch_id, reason}` 且 `reason` 只允许 `"supervisor_interrupted"`；
+  **未改** `DISPATCH_OUTCOMES`、**不冒充** `dispatch.ended`、fold 关在途**不扣** attempts/退避（REQ-172 口径）。
+- `tests/test_supervisor_loop.py` 追加 `Reconcile` 类（7 例）+ `SingleInstance`/`Telemetry` 回归。
+- 自评审 5 轮收敛：`codex-r5` = `pass`，`P0=P1=P2=0`，唯一 P3 为 advisory（T05 写集交接项）。
+  评审提示里写死了「findings 必须能引用 drawing `expect`/`must_not` 或 PRD AC，否则只能记 advisory」——
+  这是 D-CH8 之后的第一张图，效果可见：范围外扩项从 T02 的 5 条降到 1 条 advisory。
+
+### 45.2 新事件必然连带四张 ratchet 表（设计如此，不是放松）
+
+`dispatch.reconciled` 一落，四张**显式变更探测器**按设计转红，必须同轮登记：
+
+| 表 | 改动 |
+|---|---|
+| `tests/test_arch_schema_versions.py:148` | 闭集大小 **43 → 44**，并 `assertIn("dispatch.reconciled")` |
+| `tests/test_ledger_core_closure.py`（断言 6 差集） | 差集字面量加入 `"dispatch.reconciled"`，使差集仍等于 31 类历史基线 |
+| `tests/test_event_payload_shapes.py` | 为 `dispatch.reconciled` 补一条**正向样例**（4 个 ERROR + 1 个 FAIL 都源于缺它） |
+| `tests/test_plan_segments.py` | `DIRECT_ACCESS_ALLOWLIST` 登记 `src/codist/supervisor_loop.py`（对账只读账本段以定位在途派发） |
+
+另：`docs/PORTABILITY-EXEMPTIONS.json` 登记 `tests/test_supervisor_loop.py`——对账用例**故意**含盘符前缀、
+`CON` 设备名与点段逃逸字符串来证明 `validate_rel_posix_dir` 会拒（不指向真实机器路径），due 2027-06-30。
+
+### 45.3 ARCH rev37
+
+`arch.registered` **seq 434**（`arch_hash=517a9eb1…`，快照 `arch/ARCH-0001.rev37.md`），
+`supervisor_reconcile` 转 `existing`（`planned` 9 → 8），prose 登记 `dispatch.reconciled` 的加性闭集口径；
+占位 `reviews/ARCH-0001.rev37.placeholder.json`、`REVIEW-DEBT` 第 37 行、影响面
+`arch/impacts/PRD-0001.rev40__ARCH-0001.rev37.json`。
+
+### 45.4 记一笔小瑕疵
+
+`rev36` 的 `confirmation.reason` 里仍写着「（src/codist/supervisor.py、src/codist/supervisor_config.py…）」——
+那是我从 rev35 复制模板时没清干净的上下文，与实际转正对象（`supervisor_loop`）不符。
+rev36 已注册、内容不可改（同版本不许改写），故只在 OPS-LOG 留痕，收口评审时据实说明。

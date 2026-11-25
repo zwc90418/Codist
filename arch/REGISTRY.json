@@ -773,6 +773,29 @@
         "path": "arch/ARCH-0001.rev36.md",
         "sha256": "95c123667adbf5bd682d33911f57819e77de89b2819d3121b09c033966fa405f"
       }
+    },
+    {
+      "arch_hash": "517a9eb1866b6705599d1f649a0b9f232537e1f9f6f2442681e788aeadf55e78",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-25T16:30:00+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-25:unattended-M9#ARCH37",
+        "reason": "M9a：supervisor_reconcile（崩溃在途对账：有信封补 dispatch.ended / 无信封死补 dispatch.reconciled / 活进程不结算不重派 / 损坏信封 fail-closed）已落盘 src/codist/supervisor_reconcile.py 与 tests/test_supervisor_loop.py 的 Reconcile 类，由 planned 转 existing；同版 prose 登记 dispatch.reconciled 的加性闭集口径。PRD pin 仍为 rev40；组件、层、层间边、ADR、technology、build_buy、current_state、gaps、migrations、target_state 与其余模块一字未改，零删除——不命中四条 ARCH 禁区。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "54fae0aff72f32e36cdd1bfa88491ec106980b3c5c6408368ec4cfddf70284cd",
+        "id": "PRD-0001",
+        "rev": 40
+      },
+      "revision": 37,
+      "rollback_of": null,
+      "seq": 434,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev37.md",
+        "sha256": "8219387f7d2f6c857589a5858652713b7659a6840d9805d1485f4be344557823"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"
