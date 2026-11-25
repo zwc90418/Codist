@@ -1090,7 +1090,11 @@ class RealRepositoryRetroGateTest(unittest.TestCase):
 
         补审证明“评审过”，不证明“通过”；这些记录满足新的补审判据，26 条全部有归宿。
         """
-        from tests.support import ROOT
+        from tests.support import (
+            EXPECTED_DEBT_OUTSTANDING,
+            EXPECTED_DEBT_TOTAL,
+            ROOT,
+        )
 
         self.assertEqual(review_debt.check(ROOT), [])
         bindings = review_debt.binding_report(ROOT)
@@ -1098,14 +1102,14 @@ class RealRepositoryRetroGateTest(unittest.TestCase):
         # 注意 prd rev39 是 **fail** 记录（r1 22 条 findings）也照绑：绑定模式只看
         # 「有没有绑定该版注册快照字节的记录」，清不清用 outstanding 判——它仍在未清里。
         self.assertEqual(sorted(bindings.values()), ["superseded"] * 12 + ["verified"] * 2)
-        # 随 drawing.validated#336/#381 更新：历史未清仍为零，现有三条 M8/M9 图纸占位债
-        # （DRW-0023、DRW-0024、DRW-0025），以及 PRD-0001 rev38 / ARCH-0001 rev32（M8C）、
-        # PRD-0001 rev39 / ARCH-0001 rev33（M9 立项）、ARCH-0001 rev34（M9 钉版）、
-        # ARCH-0001 rev35（M9a：两个 supervisor 模块转正）六条上游占位债。
-        # 重复的 PRD-0001/ARCH-0001 是不同 revision，不是笔误。
+        # 精确总数与有序未清清单统一钉在 tests.support（新增占位债或清账时只改那一处）。
+        self.assertEqual(len(review_debt.rows(ROOT)), EXPECTED_DEBT_TOTAL)
         self.assertEqual(
-            [row["artifact"]["id"] for row in review_debt.outstanding(ROOT)],
-            ["DRW-0023", "DRW-0024", "PRD-0001", "ARCH-0001", "PRD-0001", "ARCH-0001", "ARCH-0001", "DRW-0025", "ARCH-0001"],
+            tuple(
+                (row["artifact"]["id"], row["artifact"]["rev"], row["status"])
+                for row in review_debt.outstanding(ROOT)
+            ),
+            EXPECTED_DEBT_OUTSTANDING,
         )
 
 

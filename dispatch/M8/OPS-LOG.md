@@ -1129,3 +1129,49 @@ R3 裁定的两条 P2 由 worker 修完并 `codex-r8` 复审 `pass`（P0=P1=P2=0
   （有 `reviewers.json` / 无 `reviewers.json` 两态）；**不许**为了让工具跑通而手工造 `reviewers.json`。
 - 状态：T01 停在 `completed`（`task.activated` seq 427 → `task.completed` seq 429），**未** `task.accepted`；
   T02 的派工等 T01 受理或由督导显式放行，两者都不许跳过账本事件。
+
+## 44. T02 施工与「评审范围外扩」的处置（2026-11-25）
+
+### 44.1 代码评审通道打通（D-CH7 修复）
+
+- `src/codist/review.py`：`type=code` 的阶段改为按 `review_channel.legacy_config_present(root)` 选：
+  有旧 `reviewers.json` → `("reuse","probe")`（行为不变）；没有 → 只 `probe`；`probe`↔`reuse` 的摘要比对
+  加 `"reuse" in channel` 保护。
+- `src/codist/review_channel.py`：新增只读 `legacy_config_present()`；`probe()` 在 `type=code` 且无旧文件时
+  经 `_agents_probe_data()` 从 `agents_config.resolve(root, include_legacy=False)` 取 `review` 组；
+  `default_transport()` 对 agents 组走 `channel_adapter.probe()`；`_prompt_digest()` 在未显式配置 `prompt`
+  时回落到包内 `prompts/review.md`。`reuse()` 一字未动。
+- `tests/test_review_run_path.py`（新建 3 例）：只有 `agents.json` → 跑通并绑定 bundle 字节；
+  有旧文件 → 仍 `reuse`+`probe`；组与探针不一致仍被拒。
+- 连带修：`tests/test_agents_config.py:172` 原来断言「第二轮跑两个阶段」，现在无旧文件只有 `probe`，
+  改成 `call_count == 1` **并加** `[c.args[0] for c in channel.call_args_list] == ["probe"]`（断言变强不变弱）。
+- 全局 `~/.codist/agents.json` 的 `review` 组补 `read_only: true`（否则 `review run` 报
+  「组缺可用的只读执行凭据」）；`review` 是**扁平组列表**，不是按类型分键。
+
+### 44.2 T02：4 轮自评审不收敛 → 按范围分层收口（督导裁定 R2）
+
+- 交付：`supervisor_loop.py` 397 行（单实例排他锁、2s tick、≥5s 节流原子心跳、空转零落账、
+  `ops.jsonl` ≤2MB 轮转、`logs --tail/--since/--level`）、`supervisor.py` 接入 `run`/`logs`（178 行）、
+  `tests/test_supervisor_loop.py` 563 行；`tests/test_supervisor_budget.py` 的「未实现子命令」集合按 R1 收缩。
+- 自评审四轮：`P1 3 → 5 → 2 → 2`，每轮都长出**图里没写**的加固项（目录重建竞态、硬链接/FIFO/junction、
+  根身份 TOCTOU、备份尾部重复、stop 归因覆盖）。按 K=2 不收敛规则，督导裁定：
+  ① 只再修一条**测试自身 mock 范围**缺陷；② 其余 29 条里未采纳的 5 条逐条写入
+  `dispatch/DRW-0025/T02/known-risks.md`（引用图里 `expect`/`must_not` 说明为何不在契约内，
+  归属 `M9b/M10 加固待办`，owner=supervisor，due=2026-12-31）；③ 不再跑第 5 轮。
+- **这是「四禁区外最高代决权」的用法**：拒绝评审把范围外扩，不是免除契约内的 P1；所有未采纳项都留痕且带 owner/due。
+- 教训：往后每张图的派工书都要在自评审提示里写明「findings 必须能引用图里 expect/must_not 或 PRD AC，
+  否则只能记为 advisory」，否则每个任务都会烧 4–6 轮在加固面上。
+
+### 44.3 ARCH rev36：`supervisor_loop` 转正
+
+`arch.registered` **seq 431**（`arch_hash=887f6081…`，快照 `arch/ARCH-0001.rev36.md`），
+`planned` 由 10 降到 9；占位 `reviews/ARCH-0001.rev36.placeholder.json`，`REVIEW-DEBT` 第 36 行；
+影响面 `arch/impacts/PRD-0001.rev40__ARCH-0001.rev36.json`（按候选集加宽）。
+**每个任务落盘都要跟着一次 ARCH 转正**，否则 `arch check` 会出 `W_ARCH_PLANNED_MATERIALIZED`，
+而 12 道门第 5 条明确要求它为零。
+
+### 44.4 评审债计数的反复 +1
+
+每次转正/新图都会让 `test_review_debt`（总数）与 `test_review_debt_retro`（未清列表）各 +1。
+已把两处硬编码收成 `tests/support.py` 的 `EXPECTED_DEBT_TOTAL` / `EXPECTED_DEBT_OUTSTANDING`
+（仍是精确相等，仍属变更探测器），以后每次登记只改这一处。

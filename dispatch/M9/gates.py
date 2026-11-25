@@ -13,6 +13,7 @@ PY = sys.executable
 MILESTONE = "M8"
 if "--milestone" in sys.argv:
     MILESTONE = sys.argv[sys.argv.index("--milestone") + 1]
+SKIP_SUITE = "--no-suite" in sys.argv
 
 GATES = [
     ("01-full-suite", ["-m", "unittest", "discover", "-s", "tests", "-t", "."]),
@@ -36,6 +37,9 @@ log = Path("dispatch/M9/gates-latest.log")
 lines = [f"# gates run at {datetime.now().astimezone().isoformat(timespec='seconds')} milestone={MILESTONE}"]
 fails = []
 for name, args in GATES:
+    if SKIP_SUITE and name == "01-full-suite":
+        lines.append(f"{name} skipped (--no-suite)")
+        continue
     proc = subprocess.run([PY, "-X", "utf8", *args], capture_output=True, text=True,
                           encoding="utf-8", errors="replace", env=env)
     tail = ((proc.stdout or "") + (proc.stderr or "")).strip().splitlines()

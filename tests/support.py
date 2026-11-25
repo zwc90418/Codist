@@ -18,6 +18,28 @@ PRD_DOC = ROOT / "docs" / "PRD.draft.md"
 #: 测试支持补上它，让“operator 必须带授权来源”的新判据不会把所有既有夹具判红。
 SAMPLE_AUTHORIZATION = "operator@2026-10-20T00:00:00Z:样例 PRD 的操作员确认（docs/PRD.draft.md §4.2）"
 
+#: 真实仓库 ``reviews/REVIEW-DEBT.json`` 的精确评审债期望（单处维护）。
+#: 每次注册新的图纸 / PRD / ARCH revision 产生占位债（或清账）时，只需同步这一处；
+#: 不得放宽断言（如改用 >= / 子集），也不得从 REVIEW-DEBT.json 自身推导期望值，
+#: 否则会失去对未预期债务增删/重排的变更探测能力。
+#: 当前基线：历史 26 条已清；未清 10 条含 M8/M9 图纸占位债（DRW-0023 rev9、DRW-0024 rev1、
+#: DRW-0025 rev1）与上游占位债（PRD-0001 rev38/39、ARCH-0001 rev32/33/34/35/36，
+#: 其中 ARCH-0001 rev36 为 supervisor_loop 转正、arch.registered seq 431）。
+#: 注：PRD-0001 rev40 有真实 codist/review@2 记录（r1–r7 到 pass），不留占位债。
+EXPECTED_DEBT_TOTAL: int = 36
+EXPECTED_DEBT_OUTSTANDING: tuple[tuple[str, int, str], ...] = (
+    ("DRW-0023", 9, "placeholder"),
+    ("DRW-0024", 1, "placeholder"),
+    ("PRD-0001", 38, "placeholder"),
+    ("ARCH-0001", 32, "placeholder"),
+    ("PRD-0001", 39, "placeholder"),
+    ("ARCH-0001", 33, "placeholder"),
+    ("ARCH-0001", 34, "placeholder"),
+    ("DRW-0025", 1, "placeholder"),
+    ("ARCH-0001", 35, "placeholder"),
+    ("ARCH-0001", 36, "placeholder"),
+)
+
 
 def sample_block(*, compliant: bool = True) -> dict:
     """取 ``docs/PRD.draft.md`` §4.2 的机器块（深拷贝，可随意改）。
