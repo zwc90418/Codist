@@ -934,6 +934,29 @@
         "path": "arch/ARCH-0001.rev43.md",
         "sha256": "cd4e309772075ebc39a42502c50b6c04b7925f8fc152dcfec736bca7843dbf35"
       }
+    },
+    {
+      "arch_hash": "8f859d3fc07a3002f3ecbfe8c626a26bc3f944b8aa061219e0dcf133ef1c9ce1",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-26T04:09:58+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-25:unattended-M9#ARCH44",
+        "reason": "rev44 新增 planned 模块 ledger_close（service，component=ledger），文件尚未落盘；PRD pin 仍 rev40，其余模块状态与层/边/ADR/technology 一字未改、零删除。独立复核并入 M9 收口前一次性 astra 批次。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "54fae0aff72f32e36cdd1bfa88491ec106980b3c5c6408368ec4cfddf70284cd",
+        "id": "PRD-0001",
+        "rev": 40
+      },
+      "revision": 44,
+      "rollback_of": null,
+      "seq": 454,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev44.md",
+        "sha256": "05a783c0af3114382b92117f9350cf1e73184ab70d39da43b4193243912dab24"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

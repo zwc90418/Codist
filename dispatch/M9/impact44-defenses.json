@@ -1,0 +1,5 @@
+{
+  "contract_break": [],
+  "scope_drift": "本版只在 modules 里新增一条 planned 条目 ledger_close（component=ledger、layer=service），并把 M9 target_state 行的模块清单与「规划模块数」由 16 改 17：不删任何模块/层/层间边/ADR/technology，不改任何既有模块的 status，PRD pin 保持 rev40（54fae0af…），没有新的 REQ/AC，因此不产生范围漂移。ledger_close 是 DRW-0026/T02 的 repair 前件：L4 的 stage=close 推导与七类欠账聚合实测 ~228 行，ledger_query 已 392 行、ledger_view 384 行、ledger.py 属 cli 层不可承接，边界已在正文里写明（只做 L4，不加载归档正文、不写第二套状态）。",
+  "silent_degrade": "没有降级路径：ledger_close 尚无落盘文件，arch check 的 completeness 判定不会因为它而放宽或收紧；本版不触碰任何运行时判定代码、不改错误码、不改门禁强度。L4 的判定强度仍由 AC-195/c2 的测试命令承担（`test_close_projection_no_self_waiver`），拆模块只是把同一个判据放到能装下的文件里，不降低任何断言。"
+}
