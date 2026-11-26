@@ -20,9 +20,9 @@ REQ-58's cross-owner traversal rules belong to M2 and are deliberately absent.
 from __future__ import annotations
 
 import re
-from datetime import datetime, timedelta
+from datetime import date, datetime, time
 from pathlib import Path
-from typing import Any, Iterable, Sequence
+from typing import Any
 
 from .drawing_codes import drawing_finding
 from . import drawing_inputs
@@ -30,45 +30,73 @@ from .drawing_registry import load_registry
 from .drawing_schema import drawing_hash, is_dict, is_str
 from .dry_run import _gaps, reports_open_gaps, unresolved_gaps
 from .ledger_store import Ledger, LedgerError
+from .worker_runtime import DispatchError, parse_event_at
 
 _TASK_ACCEPTED = re.compile(r"task_accepted\(\s*([^)]+?)\s*\)")
 _OPTIONAL_SEGMENT = re.compile(r"\[[^\]]*\]")
-_DRY_RUN_HASH = re.compile(r"^drawing_hash:[ \t]*(.*?)[ \t]*$")
-_DRY_RUN_AT = re.compile(r"^at:[ \t]*(.*?)[ \t]*$")
-_ISO_AT = re.compile(
-    r"^(?P<head>\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2})"
-    r"(?:[.,](?P<frac>\d+))?(?P<tz>[Zz]|[+-](?:[01]\d|2[0-3]):?[0-5]\d)$",
-    re.ASCII,
-)
-_EPOCH = datetime(1970, 1, 1)
+_DRY_RUN_HASH = re.compile(r"^drawing_hash:[ \t]*(.*?)[ \t]*\Z")
+_DRY_RUN_AT = re.compile(r"^at:[ \t]*(.*?)[ \t]*\Z")
 
 
-def _parse_at(value: Any) -> tuple[int, str] | None:
-    match = _ISO_AT.fullmatch(value) if is_str(value) else None
-    if match is None:
-        return None
+def _frac_digits(part: str) -> str | None:
+    sep = max(part.find("."), part.find(","))
+    frac = "" if sep < 0 else part[sep + 1:]
+    return None if sep >= 0 and not (frac and frac.isascii() and frac.isdigit()) else frac
+
+
+def _combine_sub(clock_sub: str, tz_sub: str, tz_sign: int) -> tuple[int, str]:
+    if not tz_sub:
+        return 0, clock_sub
+    width = max(len(clock_sub), len(tz_sub))
+    carry, out = 0, []
+    for x, y in zip(reversed(clock_sub.ljust(width, "0")), reversed(tz_sub.ljust(width, "0"))):
+        carry, digit = divmod(int(x) - tz_sign * int(y) + carry, 10)
+        out.append(str(digit))
+    return carry, "".join(reversed(out)).rstrip("0")
+
+
+def _moment(value: Any) -> tuple[int, str] | None:
+    """Return a single total-order key ``(utc_us, sub_usec_tail)`` or ``None``."""
     try:
-        base = datetime.fromisoformat(f"{match.group('head')}{match.group('tz')}")
-    except ValueError:
+        parsed = parse_event_at(value, "at")
+    except DispatchError:
         return None
-    offset = base.utcoffset()
-    if offset is None:
+    offset, tpart = parsed.utcoffset(), None
+    for pos in (10, 8, 7):
+        if pos < len(value):
+            try:
+                if date.fromisoformat(value[:pos]) == parsed.date() and time.fromisoformat(value[pos + 1:]) == parsed.timetz():
+                    tpart = value[pos + 1:]
+                    break
+            except ValueError:
+                continue
+    if tpart is None or offset is None:
         return None
-    whole = (base.replace(tzinfo=None) - _EPOCH - offset) // timedelta(seconds=1)
-    return whole, (match.group("frac") or "").rstrip("0")
+    tz_idx = max(tpart.rfind("+"), tpart.rfind("-"), tpart.rfind("Z"))
+    clock_frac, tz_frac = _frac_digits(tpart[:tz_idx]), _frac_digits(tpart[tz_idx + 1:])
+    if clock_frac is None or tz_frac is None:
+        return None
+    tz_sign = -1 if tpart[tz_idx] == "-" else 1
+    offset_us = (offset.days * 86_400 + offset.seconds) * 1_000_000 + offset.microseconds
+    if offset_us == 0 and tz_frac:
+        offset_us = tz_sign * int(tz_frac[:6].ljust(6, "0"))
+    local_us = ((parsed.toordinal() * 86_400 + parsed.hour * 3_600 + parsed.minute * 60 + parsed.second) * 1_000_000
+                + parsed.microsecond)
+    carry, sub = _combine_sub(clock_frac[6:].rstrip("0"), tz_frac[6:].rstrip("0"), tz_sign)
+    return local_us - offset_us + carry, sub
 
 
 def _registration_at(block: dict[str, Any], now: str | None) -> tuple[tuple[int, str] | None, bool]:
     if now is not None:
-        parsed = _parse_at(now)
-        if parsed is None:
+        moment = _moment(now)
+        if moment is None:
             raise ValueError(f"now 必须是带时区 ISO-8601 字符串：{now!r}")
-        return parsed, False
-    if "confirmation" not in block or block["confirmation"] is None:
+        return moment, False
+    confirmation = block.get("confirmation")
+    if confirmation is None:
         return None, False
-    confirmation = block["confirmation"]
-    parsed = _parse_at(confirmation.get("at")) if is_dict(confirmation) else None
-    return parsed, parsed is None
+    moment = _moment(confirmation.get("at")) if is_dict(confirmation) else None
+    return moment, moment is None
 
 
 def _items(value: Any) -> list[dict[str, Any]]:
@@ -311,23 +339,15 @@ def _is_repo_drawing(block: dict[str, Any], root: str | Path) -> bool:
         return False
 
 
-def _check_dry_run(block: dict[str, Any], findings: list[dict[str, str]],
-                   root: str | Path, path: Path, text: str | None,
-                   *, now: str | None = None) -> None:
+def _check_dry_run(block: dict[str, Any], findings: list[dict[str, str]], root: str | Path,
+                   path: Path, text: str | None, *, now: str | None = None) -> None:
     drawing_id = block.get("drawing_id")
     if not is_str(drawing_id):
         return
     if text is None:
-        # DEC-08: an already registered revision is a repeat validation; it does not
-        # re-judge the draft or its timestamp. No file also means no gap status to
-        # re-judge, so only a first registration reports E_DRY_RUN_MISSING.
-        if _registered(block, root):
-            return
-        findings.append(drawing_finding(
-            "E_DRY_RUN_MISSING",
-            str(path),
-            f"没有干跑记录 {path}；首次注册必须先干跑并逐条处置缺口",
-        ))
+        # DEC-08: already-registered revisions skip missing-record / timestamp re-checks.
+        if not _registered(block, root):
+            findings.append(drawing_finding("E_DRY_RUN_MISSING", str(path), f"没有干跑记录 {path}；首次注册必须先干跑并逐条处置缺口"))
         return
 
     if not _registered(block, root):
@@ -335,55 +355,32 @@ def _check_dry_run(block: dict[str, Any], findings: list[dict[str, str]],
             digest = drawing_hash(block).lower()
         except (TypeError, ValueError, KeyError):
             digest = ""
-        lines = text.splitlines()
+        lines = [line.removesuffix("\r") for line in text.split("\n")]
         hashes = [m.group(1) for line in lines if (m := _DRY_RUN_HASH.match(line))]
         if not digest or not hashes or any(h.lower() != digest for h in hashes):
-            findings.append(drawing_finding(
-                "E_DRY_RUN_OPEN", str(path), "干跑记录不是这一稿（需完整 64 位 drawing_hash: 行）",
-            ))
-        times = [m.group(1) for line in lines if (m := _DRY_RUN_AT.match(line))]
-        parsed_times = [_parse_at(value) for value in times]
-        if not parsed_times or any(item is None for item in parsed_times):
-            findings.append(drawing_finding(
-                "E_DRY_RUN_OPEN", str(path), "干跑记录缺少合法带时区 at: 行",
-            ))
+            findings.append(drawing_finding("E_DRY_RUN_OPEN", str(path), "干跑记录不是这一稿（需完整 64 位 drawing_hash: 行）"))
+        moments = [_moment(m.group(1)) for line in lines if (m := _DRY_RUN_AT.match(line))]
+        if not moments or any(item is None for item in moments):
+            findings.append(drawing_finding("E_DRY_RUN_OPEN", str(path), "干跑记录缺少合法带时区 at: 行"))
         registered_at, bad_confirmation = _registration_at(block, now)
         if bad_confirmation:
-            findings.append(drawing_finding(
-                "E_DRY_RUN_OPEN", str(path), "图纸 confirmation.at 缺少合法带时区时间，无法校验干跑早于注册时刻",
-            ))
-        elif registered_at is not None and any(
-            item is not None and item > registered_at for item in parsed_times
-        ):
-            findings.append(drawing_finding(
-                "E_DRY_RUN_OPEN", str(path), "干跑记录 at 晚于注册时刻",
-            ))
+            findings.append(drawing_finding("E_DRY_RUN_OPEN", str(path), "图纸 confirmation.at 缺少合法带时区时间，无法校验干跑早于注册时刻"))
+        elif registered_at is not None and any(item is not None and item > registered_at for item in moments):
+            findings.append(drawing_finding("E_DRY_RUN_OPEN", str(path), "干跑记录 at 晚于注册时刻"))
 
     numbers = _gaps(text)
     if not numbers and reports_open_gaps(text):
-        findings.append(drawing_finding(
-            "E_DRY_RUN_OPEN",
-            str(path),
-            "干跑结论说有缺口，但没有可解析的缺口清单",
-        ))
+        findings.append(drawing_finding("E_DRY_RUN_OPEN", str(path), "干跑结论说有缺口，但没有可解析的缺口清单"))
     if len(numbers) != len(set(numbers)):
-        findings.append(drawing_finding(
-            "E_DRY_RUN_OPEN",
-            str(path),
-            "干跑缺口编号重复，无法判定逐条处置",
-        ))
+        findings.append(drawing_finding("E_DRY_RUN_OPEN", str(path), "干跑缺口编号重复，无法判定逐条处置"))
     for gap in unresolved_gaps(text, numbers):
-        findings.append(drawing_finding(
-            "E_DRY_RUN_OPEN",
-            str(path),
-            f"干跑缺口 {gap} 没有有效处置",
-        ))
+        findings.append(drawing_finding("E_DRY_RUN_OPEN", str(path), f"干跑缺口 {gap} 没有有效处置"))
 
 
 def check_relations(block: dict[str, Any], findings: list[dict[str, str]],
                     root: str | Path = ".", *, now: str | None = None) -> None:
     """Append relation, dry-run and baseline findings; read-only and cwd-free."""
-    if now is not None and _parse_at(now) is None:
+    if now is not None and _moment(now) is None:
         raise ValueError(f"now 必须是带时区 ISO-8601 字符串：{now!r}")
     _check_steps(block, findings)
     _check_entrypoint_creators(block, findings)

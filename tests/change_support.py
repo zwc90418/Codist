@@ -116,11 +116,11 @@ def write_block(root: Path, block: dict, name: str | None = None) -> Path:
 
 
 def _dry_run_at(block: dict) -> str:
-    from codist.drawing_relations import _parse_at
+    from codist.drawing_relations import _moment
 
     confirmation = block.get("confirmation")
     raw = confirmation.get("at") if isinstance(confirmation, dict) else None
-    if isinstance(raw, str) and _parse_at(raw) is not None:
+    if isinstance(raw, str) and _moment(raw) is not None:
         return raw
     return "2026-11-05T00:00:00.000Z"
 

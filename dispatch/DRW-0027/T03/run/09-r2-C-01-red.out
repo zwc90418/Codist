@@ -1,0 +1,25 @@
+FF
+======================================================================
+FAIL: test_dry_run_at_after_registration_is_blocked (tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_at_after_registration_is_blocked) (case='basic_utc')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dry_run_timestamp_gate.py", line 102, in test_dry_run_at_after_registration_is_blocked
+    self._assert_blocked(_check_findings(block, root), contains="晚于注册时刻")
+  File "F:\codist\tests\test_dry_run_timestamp_gate.py", line 83, in _assert_blocked
+    self.assertTrue(ok, findings)
+AssertionError: False is not true : [{'code': 'E_DRY_RUN_OPEN', 'severity': 'block', 'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmpy93p8t99\\dispatch\\DRW-9971\\dry-run.md', 'message': '干跑记录缺少合法带时区 at: 行'}]
+
+======================================================================
+FAIL: test_dry_run_at_after_registration_is_blocked (tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_at_after_registration_is_blocked) (case='basic_tz')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dry_run_timestamp_gate.py", line 102, in test_dry_run_at_after_registration_is_blocked
+    self._assert_blocked(_check_findings(block, root), contains="晚于注册时刻")
+  File "F:\codist\tests\test_dry_run_timestamp_gate.py", line 83, in _assert_blocked
+    self.assertTrue(ok, findings)
+AssertionError: False is not true : [{'code': 'E_DRY_RUN_OPEN', 'severity': 'block', 'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmpttm6uz9u\\dispatch\\DRW-9971\\dry-run.md', 'message': '干跑记录缺少合法带时区 at: 行'}]
+
+----------------------------------------------------------------------
+Ran 1 test in 0.122s
+
+FAILED (failures=2)

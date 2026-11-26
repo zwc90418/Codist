@@ -1,0 +1,55 @@
+cmd: {python} -m unittest tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_runner_minute_precision_e2e
+expected_exit: 1
+actual_exit: 1
+
+FFF
+======================================================================
+FAIL: test_dry_run_runner_minute_precision_e2e (tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_runner_minute_precision_e2e) (pass_at='2026-11-17T16:00+00:00')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dry_run_timestamp_gate.py", line 175, in test_dry_run_runner_minute_precision_e2e
+    self.assertEqual(_dry_run_findings(_check_findings(reg_block, root)), [])
+AssertionError: Lists differ: [{'code': 'E_DRY_RUN_OPEN', 'severity': 'b[127 chars] 行'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_DRY_RUN_OPEN', 'severity': 'block', 'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmpulu8jr73\\dispatch\\DRW-9910\\dry-run.md', 'message': '干跑记录缺少合法带时区 at: 行'}
+
++ []
+- [{'code': 'E_DRY_RUN_OPEN',
+-   'message': '干跑记录缺少合法带时区 at: 行',
+-   'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmpulu8jr73\\dispatch\\DRW-9910\\dry-run.md',
+-   'severity': 'block'}]
+
+======================================================================
+FAIL: test_dry_run_runner_minute_precision_e2e (tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_runner_minute_precision_e2e) (pass_at='2026-11-18 00:00+08')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dry_run_timestamp_gate.py", line 175, in test_dry_run_runner_minute_precision_e2e
+    self.assertEqual(_dry_run_findings(_check_findings(reg_block, root)), [])
+AssertionError: Lists differ: [{'code': 'E_DRY_RUN_OPEN', 'severity': 'b[127 chars] 行'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_DRY_RUN_OPEN', 'severity': 'block', 'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmpulu8jr73\\dispatch\\DRW-9910\\dry-run.md', 'message': '干跑记录缺少合法带时区 at: 行'}
+
++ []
+- [{'code': 'E_DRY_RUN_OPEN',
+-   'message': '干跑记录缺少合法带时区 at: 行',
+-   'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmpulu8jr73\\dispatch\\DRW-9910\\dry-run.md',
+-   'severity': 'block'}]
+
+======================================================================
+FAIL: test_dry_run_runner_minute_precision_e2e (tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_runner_minute_precision_e2e)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dry_run_timestamp_gate.py", line 177, in test_dry_run_runner_minute_precision_e2e
+    self._assert_blocked(_check_findings(reg_block, root), contains="晚于注册时刻")
+  File "F:\codist\tests\test_dry_run_timestamp_gate.py", line 77, in _assert_blocked
+    self.assertTrue(ok, findings)
+AssertionError: False is not true : [{'code': 'E_DRY_RUN_OPEN', 'severity': 'block', 'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmpulu8jr73\\dispatch\\DRW-9910\\dry-run.md', 'message': '干跑记录缺少合法带时区 at: 行'}]
+
+----------------------------------------------------------------------
+Ran 1 test in 0.190s
+
+FAILED (failures=3)

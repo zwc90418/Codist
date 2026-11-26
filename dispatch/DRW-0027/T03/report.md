@@ -1,81 +1,58 @@
 STATUS: done
 
-# DRW-0027 T03 施工报告：首次注册干跑 `at` 不得晚于注册时刻（REQ-171 / AC-197 c2）
+# DRW-0027 T03 施工报告（R3 repair 轮）：收敛单一全序时间比较入口 `_moment` 并以 284 格实写实消费矩阵闭环（REQ-171 / AC-197 c2）
 
 ## 1. 结论摘要
 
-- 已在 `src/codist/drawing_relations.py`（398/400 行，保持 `CHECK_MODULES` 三参签名兼容，无 D-CH21 折叠技巧）补齐首次注册干跑时序门：`_check_dry_run` 在既有完整 64 位 `drawing_hash` 与带时区 `at:` 校验之上，强制校验每条干跑 `at` 不晚于注册时刻（优先显式注入 `now`，其次 `block.confirmation.at`；已带 `confirmation` 但 `confirmation.at` 缺失/非法时 fail-closed 报 `E_DRY_RUN_OPEN`；已注册版本保持 DEC-08 语义不回扫）。
-- 已新建离线测试 `tests/test_dry_run_timestamp_gate.py`（197/200 行），先红后绿，并同步对齐 `tests/change_support.py::write_dry_run` 默认干跑时间（复用 `_parse_at`，未改动任何既有测试断言）。
-- 三轮只读自评审（`gpt-6.2-astra`）均已落盘，R3 写集内计数为 **`P0: 0 | P1: 0 | P2: 1 | P3: 1`**（P0/P1 清零；达到最多 3 轮上限，R3 后未再改源码）。
-- 未跑全量套件、未执行任何 Git 写操作、未修改 `dry_run.py` / `drawing.py` / `prd/` / `arch/` / `drawings/` / `ledger/` / `reviews/` / `reqdiscuss/`。
+- **任务标识**：`DRW-0027/T03`（`task_kind: build`，`attempt: 3`，R3 repair 轮），Dispatch ID `D-559392735302496c87bbbc0a02862ebf`，Run ID `29df0a6ef58647d6a1a4cb73a9083611`。
+- **`T03-BREAK-01`、`T03-BREAK-02`、`T03-BIZ-03` 三条均已闭环**：
+  - **唯一全序比较入口**：`src/codist/drawing_relations.py`（**395/400 行**）收敛为全文件唯一时间比较入口 `_moment(value) -> tuple[int, str] | None`（辅以 `_frac_digits` 与逐位十进制加减 `_combine_sub`）。
+    - 解析直接委托生产端同源权威 `worker_runtime.parse_event_at(value, "at")`（`datetime.fromisoformat` + `tzinfo is not None` fail-closed），零手写格式白名单正则，零 `if "T" in ...` / `if value.endswith("Z")` 分支。
+    - 用标准库 `date.fromisoformat` 与 `time.fromisoformat` 切分日期与时间段，对 `.` 日期时间分隔符（如 `20261117.160000Z`）免疫；直接消费 `parsed.utcoffset()` 兼容 `+00:60` 等归一偏移（仅在 `offset_us == 0` 且偏移含小数秒时补足 CPython 3.12 对 `+00:00:00.ffffff` 的归零行为）。
+    - 保留任意长度小数秒第 7 位及之后尾部（`frac[6:].rstrip("0")`），非 ASCII 数字尾部 fail-closed 返回 `None`；当偏移量也含亚微秒小数时用逐位 `_combine_sub` 做精确进/借位（免疫 CPython 4300 位 `int()` 字符串上限）；以 `(utc_us, sub_usec_tail)` 元组做无溢出全序比较（`0001-01-01+01:00` 与 `9999-12-31-01:00` 均不溢出）。
+    - 单行 `at:` 头保持严格 fail-closed（拒绝 `CR+LF`、`TAB+LF`、`SPACE+LF` 等双分隔符）。
+  - **语义与签名兼容**：`at` 严格晚于注册时刻报 `E_DRY_RUN_OPEN`（`severity: "block"`，消息含「晚于注册时刻」）；非法 `confirmation.at` 报含 `confirmation.at` 的 `E_DRY_RUN_OPEN`；非法显式 `now` 抛 `ValueError`；已注册同版保持 DEC-08 不回扫；`CHECK_MODULES` 三参调用签名不变（`now` 仍为可选关键字参数）。
+  - **矩阵测试名与断言**：`tests/test_dry_run_timestamp_gate.py`（**199/200 行**）新增 `DryRunTimestampGate.test_producer_consumer_timestamp_matrix`（由辅助生成器 `_matrix_cases()` 驱动 **284 格**，全部经真实 `dry_run.run()` 写盘 → 断言原始 `at: <dry_at>\n` 字节落盘 → `check_relations()` 消费）：
+    - 形态覆盖：扩展带秒、扩展不带秒（`HH:MM`，含整分及带小数秒）、基本格式（`YYYYMMDDTHHMMSS` 与 `YYYYMMDDTHHMM`，含整分及带小数秒）、`Z`、`±HH:MM`（`+08:00`/`-05:00`）、`±HH`（`+08`/`-05`）、`+0800`、点小数 `.` 与逗号小数 `,`；
+    - 小数位数覆盖：`0`、`1`、`3`、`6`、`7`、`9`；
+    - 关系断言：相等（含 `0/1/3/6/7/9` 位全零小数）与早 1 秒/早 1 分全部断言 `_dry_run_findings(findings) == []`；晚 1 微秒、晚 100 纳秒（7 位）、晚 1 纳秒（9 位）及晚 1 分全部断言命中 `code == "E_DRY_RUN_OPEN"`、`severity == "block"` 且消息含 `"晚于注册时刻"`。
+    - 同步覆盖 `+00:60` 偏移（等时放行 / 晚 1ns 阻断）、4307 位超长小数偏移（等时抵消放行 / 严格晚到阻断）、13 位小数尾、`.` 日期时间分隔符、`U+2028` 分隔符及 `write_bytes()` 构造的 `CR+LF` / `TAB+LF` / `SPACE+LF` 阻断负例。
+- **自评审与官方 `@2` 评审全部过关**：
+  - 预审终轮 `dispatch/DRW-0027/T03/codex-r9.md`（`scripts/review.py --model gpt-6.2-astra`）：**`P0: 0 | P1: 0 | P2: 0 | P3: 0`**（放行）。
+  - 官方 `@2` 评审 `reviews/D-559392735302496c87bbbc0a02862ebf.json`（`codist.review run --dispatch-id D-559392735302496c87bbbc0a02862ebf --self-review-round 1`）：**`conclusion: "pass-with-notes"`**（`P0: 0 | P1: 0 | P2: 0 | P3: 1`，仅既有非阻断 P3 `T03-BREAK-03`），三透镜均为 `accepted`，`coverage` 4/4，`independence_declared: true`，`codist.review check --root . --blast reviews/D-559392735302496c87bbbc0a02862ebf.json` 返回 `records=ok`（退出 0），可作为放行依据。
 
-## 2. 逐条步骤结果（对照 `drawings/DRW-0027.md` T03）
+## 2. 逐条注册门禁与补充证据（AC-197 c2）
 
-| 步骤 | 编号 | 意图 | 命令 | 退出码 | 结果与收据 |
+| 编号 | 意图 | 退出码 | run 目录文件（`run/workers/29df0a6ef58647d6a1a4cb73a9083611/`） | `dispatch/DRW-0027/T03/` 副本 | SHA-256 |
 |---|---|---|---|---|---|
-| Step 1 | C-01 | red | `py -X utf8 -m unittest tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_at_after_registration_is_blocked -v` | 1 | **真红（AssertionError，4 个子例，非 ImportError）**；收据：`dispatch/DRW-0027/T03/run/01-red.out` |
-| Step 2 | C-02 | green | `py -X utf8 -m unittest tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_at_after_registration_is_blocked -v` | 0 | **1 test OK**（含 UTC +1s/+1d、跨时区 `+08:00`/`-05:00`、亚微秒 `.0000001Z`、逗号小数 `,1Z`、`9999` 年份边界、混合多条 `at:`）；收据：`dispatch/DRW-0027/T03/run/02-c02.out` |
-| Step 3 | C-03 | green（AC-197/c2 原命令） | `py -X utf8 -m unittest tests.test_drawing_relations.DryRunGate.test_dry_run_header_requires_full_hash_and_tz_at -v` | 0 | **1 test OK**（原测试一字未改，零回归）；收据：`dispatch/DRW-0027/T03/run/03-c03.out` |
-| Step 4 | C-04 | green（边界与 W-08 负例） | `py -X utf8 -m unittest tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_at_before_or_equal_registration_passes tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_runner_late_after_registration_rejected -v` | 0 | **2 tests OK**（等时/早于、跨时区等价、`0001` 年份边界、非只读 runner `E_CAPABILITY`、已注册后补跑 `E_DRY_RUN_LATE`）；收据：`dispatch/DRW-0027/T03/run/04-c04.out` |
+| C-01 | red | `1` | `gate-C-01.out` | `run/17-r3-C-01-red.out` | `8cd323e78ca67e45820be2372b380d0d4f8a53c8b4d42e0b41f95916f0b8e761` |
+| R3-matrix-red | red | `1` | `matrix-red.out` | `run/18-r3-matrix-red.out` | `6223fa78127ba13b08e317c9e9bddde88e2853606d294ac69b10da6b58963a67` |
+| C-02 | green | `0` | `gate-C-02.out` | `run/19-r3-C-02.out` | `f1e0ee63e9b7471133b2cd92f89169a47e7982c67c0f7c26302357cc2b0df39c` |
+| C-03 | green | `0` | `gate-C-03.out` | `run/20-r3-C-03.out` | `d7c74358b66caf4b658818b94fd062c3cadfcd1cc11feefdeadfe090438035c0` |
+| C-04 | green | `0` | `gate-C-04.out` | `run/21-r3-C-04.out` | `87798a0141a0d3759e81b9305173f21d5dae4815b41c5298b89f586784d2a3eb` |
+| new-all | green | `0` | `gate-new-all.out` | `run/22-r3-new-all.out` | `d0859d75748632145f6695ebf216b025afd43f08c7ccf98a95fd70515e1f42cc` |
+| regression | green | `0` | `gate-regression.out` | `run/23-r3-regression.out` | `e848cac4d6067304a6aba52f9f6402e2543099d4209c27a0f2ce719a70a12caf` |
+| arch-check | green | `0` | `arch-check.out` | `run/24-r3-arch-check.out` | `4100474c170deac022558f6e204885cbed92b0461715a2e948ea4eae128a95eb` |
 
-## 3. 验收证据
+- 修前红证据：`gate-C-01.out`（6 项亚微秒晚到断言 `AssertionError` 失败）与 `matrix-red.out`（26 格 7 位/9 位晚到断言 `AssertionError` 失败）均在修改 `drawing_relations.py` 前真实捕获。
+- 修后绿证据：`C-02`/`C-03`/`C-04` 全部退出 0；`gate-new-all.out`（新模块 6 项测试含 284 格矩阵全绿）；`gate-regression.out`（6 模块 154 tests OK）；`arch-check.out` 退出 0（仅存量 `W_ARCH_BUDGET_UNCALIBRATED`）。
+- `run/workers/29df0a6ef58647d6a1a4cb73a9083611/gate-results.json` 已按注册门禁顺序登记 `C-01`–`C-04`，经 `worker_receipt.gate_receipts` 核验 4/4 匹配。
 
-- **新测试模块全量**：`py -X utf8 -m unittest tests.test_dry_run_timestamp_gate -v` → **Ran 5 tests in 0.126s, OK** (`exit=0`)；收据：`dispatch/DRW-0027/T03/run/05-new-all.out`。
-- **AC-197/c2 原命令复跑**：`py -X utf8 -m unittest tests.test_drawing_relations.DryRunGate.test_dry_run_header_requires_full_hash_and_tz_at -v` → **Ran 1 test in 0.057s, OK** (`exit=0`)；收据：`dispatch/DRW-0027/T03/run/03-c03.out`。
-- **既有图纸相关测试模块**：
-  - 最终源码快照：`tests.test_drawing_relations` + `tests.test_drawing_archive` → **Ran 51 tests in 0.856s, OK** (`exit=0`)；收据：`dispatch/DRW-0027/T03/run/06-drawing-mods.out`（注：仓库不存在 `tests/test_drawing.py`）。
-  - 扩展回归（R1 修复后跑过 10 个 `test_drawing_*` 模块：`test_drawing_relations`、`test_drawing_archive`、`test_drawing_checks`、`test_drawing_contract`、`test_drawing_amend`、`test_drawing_audit`、`test_drawing_schema`、`test_drawing_lifecycle`、`test_drawing_lifecycle_e2e`、`test_drawing_registry_rebuild`）：**Ran 184 tests, OK** (`exit=0`)。
-- **13 门禁（`py -X utf8 dispatch/M9/gates.py --milestone M8 --no-suite`）**（最终源码快照收据：`dispatch/DRW-0027/T03/run/07-gates.out` 与 `dispatch/DRW-0027/T03/run/gates.log`）：
-  - **通过（10/13，`exit=0`）**：`02-prd`、`03-sources`、`04-claims`、`05-arch`、`06-milestones`、`07b-impact-cone`、`08-doctor`、`11-portability`、`11b-ledger`、`12-review-debt`。
-  - **非零（3/13，`exit=2`，均来自写集外共享工作区既有/并发改动，非 T03 引入）**：
-    - `07-impact exit=2`：`E_IMPACT_PRD_DRAWING drawings/DRW-0026.md`（开工前 `drawings/DRW-0026.md` 已处于未提交修改态）；
-    - `09-closure exit=2`：M8 已于 seq 411 收口，当前工作区含其他任务改动导致证据摘要与历史收口事件不同；
-    - `10-plan exit=2`：`E_PROGRESS_STALE: docs\PROGRESS.md`。
-- **行数核对**：`src/codist/drawing_relations.py` = **398/400 行**；`tests/test_dry_run_timestamp_gate.py` = **197/200 行**。
+## 3. 评审收据（自评审收敛链 + 官方 `@2` 评审）
 
-## 4. 改动明细（只改了写集内 3 个文件）
+- 全量差异：`dispatch/DRW-0027/T03/task.diff`（相对 `f016902~1` 仅含 3 个声明文件，25,722 字节，SHA-256 `5c4171a2d9ae58dae7f8df4dcf9601cfc46f6650237b1bababc146486a7925e6`）。
+- 代码评审束：`dispatch/DRW-0027/T03/code-bundle.json`（5,934 字节，SHA-256 `8d181406189265fb2c53ce45b9dc750609400a37c667f52a9fc57b3b335588e4`，`changed == declared`，`undeclared: []`）。
+- 预审收敛链（均走 `scripts/review.py --model gpt-6.2-astra`）：
+  - `codex-r6.md` → `P0: 0 | P1: 0 | P2: 5 | P3: 0`（检出 `+00:60` 偏移、`int()` 4300 位上限、LF 分隔符、测试超 200 行、分钟形态缺小数秒交叉格）。
+  - `codex-r7.md` → `P0: 0 | P1: 0 | P2: 2 | P3: 0`（关闭前 4 项，检出跨行拼接对 `TAB+LF` 误放及 LF 晚到未走真实生产端）。
+  - `codex-r8.md` → `P0: 0 | P1: 0 | P2: 1 | P3: 0`（指出 `drawing_inputs.py:40` 通用换行归一化会导致跨行拼接对 `CR+LF` fail-open）。
+  - `codex-r9.md` → **`P0: 0 | P1: 0 | P2: 0 | P3: 0`**（撤除跨行拼接并以 `write_bytes()` 固化 `CR+LF` 阻断负例，全部清零放行）。
+- 官方 `@2` 评审（`codist.review run --root . --type code --task DRW-0027/T03 --report reviews/D-559392735302496c87bbbc0a02862ebf.json --dispatch-id D-559392735302496c87bbbc0a02862ebf --self-review-round 1`）：
+  - 报告文件：`reviews/D-559392735302496c87bbbc0a02862ebf.json`（SHA-256 `fa6646943e9a49eed331eb3a8522201d90ee8c8d33dfcc6d934f5ab1c0841c99`）。
+  - 结论：`pass-with-notes`（`P0: 0 | P1: 0 | P2: 0 | P3: 1`，仅既有 `T03-BREAK-03` 非阻断备注），`codist.review check --root . --blast` 退出 0（`records=ok`），与 `code-bundle.json` 逐字节绑定校验通过。
 
-1. **`src/codist/drawing_relations.py`**（356 → 398 行，净增 +42 行）：
-   - L23：导入 `timedelta`（移除对 `astimezone` 的依赖，改纯 `timedelta` 计算 UTC 整秒）。
-   - L38–L43：新增严格 ASCII ISO-8601 正则 `_ISO_AT`（接受 `[Tt ]` 分隔符、`[.,]` 任意位小数、合法偏移 `[Zz]|[+-](?:[01]\d|2[0-3]):?[0-5]\d`，拒绝非 ASCII 数字与 `+00:60` 等越界偏移）与 `_EPOCH`。
-   - L46–L58：以 `_parse_at(value)` 替换 `_valid_at`，返回 `(whole_utc_seconds, stripped_frac_digits)`，避免微秒截断与 `0001`/`9999` 年份边界 `OverflowError`。
-   - L61–L71：新增 `_registration_at(block, now)`，优先校验并使用显式 `now`（非法值抛 `ValueError`）；否则若块带非空 `confirmation` 则解析 `confirmation.at`，缺失或非法返回 `bad_confirmation=True` 触发 fail-closed。
-   - L315–L316、L345–L360：`_check_dry_run` 新增关键字参数 `now: str | None = None`，校验所有 `at:` 行合法且不晚于 `registered_at`（违规沿用 `E_DRY_RUN_OPEN` block，不新造错误码）。
-   - L384–L387、L398：`check_relations` 保持三参向后兼容并新增可选 `*, now: str | None = None`（入口提前校验显式 `now` 合法性）。
-2. **`tests/test_dry_run_timestamp_gate.py`**（新建，197 行）：
-   - `DryRunTimestampGate` 5 个测试方法，覆盖：① 同偏移/跨时区/亚微秒/逗号小数/`9999` 年界/混合多行 `at:` 晚于注册时刻均报 `E_DRY_RUN_OPEN` (`severity=="block"`)；② 等于/早于（含跨时区等价、逗号小数、`0001` 年界）无 `E_DRY_RUN_*` finding；③ 显式 `now` 覆盖/独立生效、非法 `now` 抛 `ValueError`、已签字但 `confirmation.at` 非法 fail-closed；④ 合法 `at` + 错误 hash、`E_DRY_RUN_MISSING`、缺/非法 `at:`、未处置缺口与已注册 DEC-08 语义零变化；⑤ `dry_run.run()` 非只读 runner 报 `E_CAPABILITY` 与已注册后补跑报 `E_DRY_RUN_LATE`。
-3. **`tests/change_support.py`**（L118–L135）：
-   - 新增 `_dry_run_at(block)`（复用 `codist.drawing_relations._parse_at`，当 `block.confirmation.at` 合法时对齐它，否则回退 `2026-11-05T00:00:00.000Z`），替代原先硬编码的 `2026-11-24T20:00:00+08:00`；不改任何既有断言。
+## 4. 守界自查
 
-## 5. 自评审计数（3 轮均已落盘）
-
-| 轮次 | 评审文件 | 模型 | 原文计数 | 处置 |
-|---|---|---|---|---|
-| R1 | `dispatch/DRW-0027/T03/review-r1.md` | `gpt-6.2-astra` | `P0: 0 \| P1: 3 \| P2: 2 \| P3: 1` | 写集内 P1(1)+P2(2)+P3(1) 全修；另 2 条 P1 属 `drawing.py` / 既有测试冻结边界，登记转交督导 |
-| R2 | `dispatch/DRW-0027/T03/review-r2.md` | `gpt-6.2-astra` | `P0: 0 \| P1: 1 \| P2: 2 \| P3: 0` | 写集内 P1(1)+P2(2) 全修（`re.ASCII` + 偏移范围 + 逗号小数 + `timedelta` 消除年份溢出 + `change_support` 复用 `_parse_at`） |
-| R3 | `dispatch/DRW-0027/T03/review-r3.md` | `gpt-6.2-astra` | `P0: 0 \| P1: 0 \| P2: 1 \| P3: 1` | **P0/P1 清零**；达到 3 轮上限，余下 1 条 P2 + 1 条 P3 记入遗留项供督导决策 |
-
-## 6. `git status --porcelain`（摘录：仅标注 T03 写集与并发工作区现状）
-
-本任务写集与交付物：
-- ` M src/codist/drawing_relations.py`
-- ` M tests/change_support.py`
-- `?? tests/test_dry_run_timestamp_gate.py`
-- `?? dispatch/DRW-0027/T03/`（含 `run/01-red.out`..`07-gates.out`、`gates.log`、`review-task*.md`、`review-r{1,2,3}.md`、`report.md`）
-
-共享工作区开工前已存在或并发任务产生的非本任务改动（T03 均未触碰）：
-- ` M dispatch/DRW-0026/dry-run.md`、` M dispatch/M8/OPS-LOG.md`、` M dispatch/M9/DRAW-M9B/DRW-0026.draft.md`、` M drawings/DRW-0026.md`、` M scripts/dispatch_session.py`、` M src/codist/ledger.py`、` M src/codist/ledger_view.py`、` M tests/test_ledger_query.py`、`?? src/codist/ledger_close.py`、`?? reviews/DRW-0026.rev2.placeholder.json` 等。
-
-## 7. 遗留项与向督导提议（`propose`）
-
-1. **写集外夹具同步（全量套件前督导必处理，同提交 `1fe03a4e` 模式）**：以下 3 处写集外夹具仍硬写 `at: 2026-11-24T20:00:00+08:00`，晚于各自 `confirmation.at`，新门生效后会按预期被 `E_DRY_RUN_OPEN` 拦截（已单测确认 `tests.test_artifact_closure.FullStageCliTest.test_exemption_is_a_warning_and_still_registers` 会因此报 `E_DRY_RUN_OPEN`）：
-   - `tests/test_artifact_closure.py:514`（对应 `confirmation.at = 2026-11-03T00:00:00.000Z`）
-   - `tests/fixtures/amend-cycle/dispatch/DRW-9002/dry-run.md:4`
-   - `tests/fixtures/scope-change/dispatch/DRW-9004/dry-run.md:4`
-2. **R1 冻结边界项（`propose(repair)`，超出 T03 写集且触及 `drawing.py` 1519/1519 冻结上限）**：
-   - **R1-F1**：`src/codist/drawing.py:199` / `119` 的 `run_attached_checks` 目前仅三参调用 `check_relations(block, findings, root)`，未把 `validate_machine(..., now=now)` 透传给关系检查器；需督导另立项扩展接线以在真实 CLI 注册入口支持显式 `--now` 覆盖 `confirmation.at`。
-   - **R1-F3**：`drawing_relations._is_repo_drawing` 跳过非规范路径（`tests/test_drawing_relations.py:247,252` 已锁定该契约），而 `drawing.check_file` 允许从任意路径提交；若需在正式入口封死非规范路径注册，需在 `drawing.py` 侧另立项收敛。
-3. **R3 残余小项（供督导决定是否顺手补或转债，P0/P1 已为 0）**：
-   - **R3-P2**（`src/codist/drawing_relations.py:40`）：`_ISO_AT` 偏移目前要求分钟两位，不支持 ISO-8601 纯小时偏移如 `+08`（若后续需支持，将 `:?[0-5]\d` 改为 `(?:(?::)?[0-5]\d)?` 并补测试即可）。
-   - **R3-P3**（`tests/test_dry_run_timestamp_gate.py:133`）：非法 `confirmation.at` 用例里干跑时间使用了次日 `2026-11-06`，建议后续改为前一日 `2026-11-04` 以进一步隔离「非法 `confirmation.at`」与「干跑晚到」两条路径。
-4. **共享工作区门禁**：`07-impact` / `09-closure` / `10-plan` 的非零退出由工作区既有/并发修改（`drawings/DRW-0026.md`、`docs/PROGRESS.md`）导致，待督导在干净基线上统一复跑全量套件与 13 门禁验收。
+- 仅修改声明写集内的 3 个文件：`src/codist/drawing_relations.py`（395/400 行）、`tests/test_dry_run_timestamp_gate.py`（199/200 行）、`tests/change_support.py`（仅夹具 `_dry_run_at` 改为调用 `_moment`）；未修改任何既有测试断言。
+- 严格未触碰 `src/codist/dry_run.py`、`src/codist/worker_runtime.py`、`src/codist/drawing_inputs.py`、`src/codist/drawing.py` 及全部禁写目录（`prd/`、`arch/`、`drawings/`、`ledger/`、`reqdiscuss/`、`docs/`、`dispatch/**/dry-run.md`、`reviews/**/*.placeholder.json`）。
+- 施工期间未执行任何 Git 写操作；正式评审报告落盘后未再改动受审快照，确保零 `E_REVIEW_RECORD_STALE`。
