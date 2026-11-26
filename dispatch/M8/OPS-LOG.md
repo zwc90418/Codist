@@ -1695,3 +1695,78 @@ ext.py 已在上限（splitlines 641 vs Get-Content 639 两个口径），把 15
 
 dispatch/M9/FIXTURES-DRYRUN/：只许改测试夹具/允许清单/BOM，**不许**放宽 E_DRY_RUN_OPEN，**不许**动 src/**。
 判据 C-05 要求「只剩 2 条 EXPECTED_DEBT_TOTAL 的既有失败」。
+
+## 57. 机器督导真正接手（2026-11-26 11:22–11:27）
+
+### 57.1 它自己派了工
+
+清掉预存红、
+ext 投影修好之后，队列第一次被真正消费：
+
+`
+seq 475 task.activated      DRW-0027/T01
+seq 476 dispatch.requested  D-2890...
+seq 477 dispatch.started    D-2890...
+budget: target=DRW-0027/T01 worker_type=code timeout_s=7200 status=running
+run/workers/a4d8.../prompt.txt 10388B   ← worker.prepare 从图纸+账本 L1/L2 合成，没有我手写派工书
+`
+
+这是 M9 第一次「派工不经我手」：supervisor queue → 	ick → worker.prepare → 通道进程，一条链全在常驻进程里。
+
+### 57.2 我踩的坑：--max-ticks 探测把在飞的 worker 带走了
+
+为了「看它会不会派工」我用了 --max-ticks 3，第 3 tick 派工成功、进程随即退出，agy 子进程一起死；
+下一轮启动时 fold 记 dispatch.ended(outcome=timeout, reason=timed_out)，而 _tick 里
+if ended and (excerpt.get("reason") != STALE ...) 恒真 → 每次 tick 都重新 pause('timed_out') 并推同一条唤醒。
+表现就是「一启动就推唤醒、立刻停机」，看起来像死循环。记 D-CH34。
+
+**恢复三步**（已实测有效）：新写一条 	ask.activated（让 equested > activation_seq 落空）→ 归档并删
+un/supervisor/{budget,wake_packet}.json（旧 dispatch 永远 status=running）→ 重启 supervisor run。
+
+治本方向记进 M9b 债：**非 STALE 的「无 envelope 结束」应当可重派，而不是永久 pause**。
+
+### 57.3 现状
+
+supervisor run 常驻进程 pid 21132 在跑（tick 30+），新 dispatch D-41c1...、worker un/workers/538b09...
+（agy pid 9768，phase=execution，stream_bytes 持续增长）。这一轮起，「派工—评审—回执—验收」全部由机器督导驱动，
+我只处理它推出的唤醒与禁区请求。
+
+## 58. 机器督导第一次被真的卡住：代码评审通道拿不到三栏（2026-11-26 11:26–11:40）
+
+### 58.1 它自己派工、自己跑完、自己停下来申请
+
+DRW-0027/T01（align，零改码）在 agy 上跑了 380 秒，三条 AC-196 门禁全绿（gate-C-0{1,2,3}.out，exit=0），
+	ask.diff 与 code-bundle.json 也生成并自校验通过。然后它按合同跑自评审：
+
+`
+codist.review run --type code --task DRW-0027/T01 --dispatch-id D-41c130… --self-review-round 1
+→ exit 1  E_FIELD_MISSING: /lenses: 通道没提供结构化作答：必须包含 biz、break、arch 三栏
+`
+
+它**没有伪造评审报告**，而是写 	erminal.json: propose_pending + eport.md 说明阻塞，然后结束。
+督导读回执时 eceipt.propose 命中，推 	rigger=propose_pending 唤醒并停机。这是设计意图第一次被完整走通。
+
+### 58.2 根因是两层
+
+1. eview.channel.review_once 用 ead_only=True 跑通道（codex --sandbox read-only），
+   却要求评审者把 JSON **写进** log_dir/lens-answer.json——只读沙盒写不了盘，读回空字节就报 /lenses。
+   而且它既不检查 ExecResult，也不在失败时回退 priority=2 的 agy。
+2. eview.code[0].provider 是 openai，本机 codex 配置是 model_provider = "custom"（F:\_df_agent_home\codex\config.toml），
+   于是 -c model_provider="openai" 把通道顶到 api.openai.com，直接 401。
+
+第 2 层我当场处理了：项目级 .codist/agents.json 把 codex 的 provider 改成 custom（config_digest 由 7191… 变 4dd05b4a…）。
+单独验证 codex exec -c model_provider="custom" → pong、exit=0，说明通道本身可用。
+第 1 层不是配置能修的，派 dispatch/M9/REVIEW-LENSES/：只读通道改从 --output-last-message/终端响应取答，
+解析失败要能定位，一号失败回退二号，全失败才报错并列出每路原因。
+
+### 58.3 停机与恢复
+
+propose_pending 与 	imed_out 走的是同一条 _terminal 路径（D-CH34 的同一个坑）：
+只要那条 dispatch.ended 还在，_tick 每次都会重新 pause。恢复仍是三步，且第 ① 步要等评审通道修好再做，
+否则重派出去的 worker 还会卡在同一处。
+
+### 58.4 一条要记住的口径
+
+**worker 提 propose 不是失败，是正确行为**。它没有伪造 eviews/D-41c1….json，
+没有绕过 ead_only，也没有自己去改 eview_channel——这正是 AGENTS.md 的「worker 只申请，不自裁」。
+督导这边的责任是把通道修好再重派，而不是让它「想办法把评审跑绿」。

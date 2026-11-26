@@ -19,6 +19,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -984,6 +985,969 @@ class Negatives(_TempFixture):
         )
         for code in review_channel.CODES:
             self.assertTrue(is_known_reject_code(code), code)
+
+
+class ReadonlyReviewOnce(unittest.TestCase):
+    """只读评审通道取答（不写盘）、可定位解析错误、priority 回退与全失败汇总。"""
+
+    def _groups(self, root: Path, *, second_readonly: bool = True) -> list[dict]:
+        second = {
+            "channel": "agy", "provider": "google", "model": "gemini-4-carbon",
+            "effort": "high", "priority": 2, "timeout_s": 60, "project": str(root),
+        }
+        if second_readonly:
+            second["read_only"] = True
+        return [
+            {
+                "channel": "codex", "provider": "custom", "model": "gpt-6.2-astra",
+                "effort": "high", "priority": 1, "timeout_s": 60, "project": str(root),
+                "read_only": True,
+            },
+            second,
+        ]
+
+    def _probe_for(self, groups: list[dict], index: int = 0) -> dict:
+        grp = groups[index]
+        return {
+            "actual_group_index": index,
+            "actual_group": {
+                "name": f"group-{index + 1}", "kind": grp["channel"],
+                "provider": grp["provider"], "model": grp["model"],
+                "effort": grp["effort"], "priority": grp["priority"], "timeout_s": grp["timeout_s"],
+            },
+        }
+
+    def _prompt(self, path: str) -> str:
+        return (
+            f"代码评审 baseline。只把结构化作答写成 JSON 对象到此文件：{path}\n"
+            "作答文件必须是完整三栏 JSON：{lenses:{biz:{...},break:{...},arch:{...}},findings:[...]}。"
+            "不要在消息中回正文；不得运行测试命令、改源码或重跑门禁。\n"
+        )
+
+    def test_readonly_codex_and_agy_extract_without_disk_answer_file(self) -> None:
+        answer = baseline_answer()
+        answer_json = json.dumps(answer, ensure_ascii=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            groups = self._groups(root)
+
+            # 1) codex via --output-last-message receipt (no lens-answer.json written)
+            seen_prompts: list[str] = []
+            def exec_codex_receipt(group, req):
+                self.assertTrue(req.read_only)
+                seen_prompts.append(req.prompt)
+                spool = req.log_dir / "channel-1"
+                spool.mkdir()
+                stdout = spool / "stdout.log"
+                stdout.write_text('{"type":"turn.completed"}\n', encoding="utf-8")
+                req_hash = "a" * 64
+                (spool / "output.json").write_text(
+                    json.dumps({"request_hash": req_hash, "result": answer_json}, ensure_ascii=False),
+                    encoding="utf-8",
+                )
+                return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout, request_hash=req_hash)
+
+            raw, proof = review_channel.review_once(groups, self._probe_for(groups, 0), self._prompt, exec_codex_receipt, channel_adapter.ExecRequest)
+            self.assertEqual(json.loads(raw), answer)
+            self.assertEqual(proof, {"provider": "custom", "model": "gpt-6.2-astra", "group_index": 0, "read_only": "declared"})
+            self.assertIn("无法写盘", seen_prompts[0].splitlines()[0])
+            self.assertNotIn("不要在消息中回正文", seen_prompts[0])
+
+            # 2) real ChannelAdapter + codex stdout-only receipt (no output.json written)
+            def replay_stdout_only(argv, *, cwd, prompt_file, stdout, stderr, timeout):
+                text = prompt_file.read_text(encoding="utf-8")
+                req_hash = re.search(r'"request_hash":"([a-f0-9]{64})"', text)[1]
+                stderr.write_bytes(b"")
+                receipt = json.dumps({"request_hash": req_hash, "result": f"```json\n{answer_json}\n```"}, ensure_ascii=False)
+                stdout.write_text(
+                    json.dumps({"type": "item.completed", "item": {"id": "item_1", "type": "agent_message", "text": receipt}}, ensure_ascii=False) + "\n"
+                    '{"type":"turn.completed"}\n',
+                    encoding="utf-8",
+                )
+                return channel_adapter.ProcessResult(0)
+
+            real_adapter = channel_adapter.ChannelAdapter(runner=replay_stdout_only)
+            raw2, _ = review_channel.review_once(groups, self._probe_for(groups, 0), self._prompt, real_adapter.execute, channel_adapter.ExecRequest)
+            self.assertEqual(json.loads(raw2), answer)
+
+            # 3) agy via stream-json event=result response text (no lens-answer.json written)
+            def exec_agy_result(group, req):
+                spool = req.log_dir / "channel-3"
+                spool.mkdir()
+                stdout = spool / "stdout.log"
+                stdout.write_text(
+                    json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": f"```json\n{answer_json}\n```"}}, ensure_ascii=False) + "\n",
+                    encoding="utf-8",
+                )
+                return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout)
+
+            raw3, proof3 = review_channel.review_once(groups, self._probe_for(groups, 1), self._prompt, exec_agy_result, channel_adapter.ExecRequest)
+            self.assertEqual(json.loads(raw3), answer)
+            self.assertEqual(proof3["model"], "gemini-4-carbon")
+
+            # 4) channel output takes priority over lens-answer.json when both exist
+            channel_answer = {**answer, "findings": [{
+                "id": "F-CH", "lens": "break", "severity": "P3", "code": "BREAK_API_CHANGED",
+                "path": "a.py", "line": 1, "message": "from channel", "evidence": "line 1",
+            }]}
+            def exec_both(group, req):
+                (req.log_dir / "lens-answer.json").write_text(answer_json, encoding="utf-8")
+                spool = req.log_dir / "channel-4"
+                spool.mkdir()
+                stdout = spool / "stdout.log"
+                stdout.write_text("", encoding="utf-8")
+                (spool / "output.json").write_text(
+                    json.dumps({"request_hash": "c" * 64, "result": json.dumps(channel_answer, ensure_ascii=False)}, ensure_ascii=False),
+                    encoding="utf-8",
+                )
+                return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout, request_hash="c" * 64)
+
+            raw4, _ = review_channel.review_once(groups, self._probe_for(groups, 0), self._prompt, exec_both, channel_adapter.ExecRequest)
+            self.assertEqual(json.loads(raw4)["findings"][0]["id"], "F-CH")
+
+    def test_parse_failure_gives_diagnosable_error(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            single = [self._groups(root)[0]]
+            for label, payload, expected_fragment in (
+                ("missing_lens", json.dumps({"lenses": {"biz": {}, "break": {}}, "findings": []}), "lenses 缺少 ['arch']"),
+                ("prose_only", "I looked at the code and it seems fine.", "非合法 JSON"),
+                ("empty", "", "无通道输出"),
+            ):
+                with self.subTest(case=label):
+                    def exec_bad(group, req, body=payload):
+                        spool = req.log_dir / "channel-bad"
+                        spool.mkdir()
+                        stdout = spool / "stdout.log"
+                        stdout.write_text('{"type":"turn.completed"}\n', encoding="utf-8")
+                        if body:
+                            (spool / "output.json").write_text(
+                                json.dumps({"request_hash": "d" * 64, "result": body}), encoding="utf-8",
+                            )
+                        return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout, request_hash="d" * 64)
+
+                    with self.assertRaises(review_channel.review_lenses.LensError) as ctx:
+                        review_channel.review_once(single, self._probe_for(single, 0), self._prompt, exec_bad, channel_adapter.ExecRequest)
+                    self.assertEqual(ctx.exception.code, "E_FIELD_MISSING")
+                    self.assertEqual(ctx.exception.path, "/lenses")
+                    self.assertIn("priority=1 codex/custom/gpt-6.2-astra", ctx.exception.detail)
+                    self.assertIn(expected_fragment, ctx.exception.detail)
+                    if payload:
+                        self.assertIn(f"bytes={len(payload.encode('utf-8'))}", ctx.exception.detail)
+                        self.assertIn("preview=", ctx.exception.detail)
+
+    def test_primary_failure_falls_back_to_priority_two_and_records_fallback(self) -> None:
+        answer = baseline_answer()
+        answer_json = json.dumps(answer, ensure_ascii=False)
+        for mode, expected_reason in (
+            ("nonzero_exit", "exit=1"),
+            ("timeout", "process_timeout"),
+            ("unparseable", "非合法 JSON"),
+        ):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                groups = self._groups(root)
+                probe_result = self._probe_for(groups, 0)
+                tried: list[str] = []
+
+                def exec_fb(group, req, fail_mode=mode):
+                    tried.append(group["channel"])
+                    spool = req.log_dir / f"channel-{group['channel']}"
+                    spool.mkdir()
+                    stdout = spool / "stdout.log"
+                    stderr = spool / "stderr.log"
+                    if group["channel"] == "codex":
+                        if fail_mode == "nonzero_exit":
+                            stderr.write_text("401 unauthorized upstream\n", encoding="utf-8")
+                            return channel_adapter.ExecResult(ok=False, terminal="failed", error="process_failed", exit_code=1, stdout=stdout, stderr=stderr)
+                        if fail_mode == "timeout":
+                            return channel_adapter.ExecResult(ok=False, terminal="timed_out", error="process_timeout", exit_code=None, stdout=stdout, stderr=stderr)
+                        stdout.write_text('{"type":"turn.completed"}\n', encoding="utf-8")
+                        (spool / "output.json").write_text(json.dumps({"request_hash": "e" * 64, "result": "plain prose without json"}), encoding="utf-8")
+                        return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout, request_hash="e" * 64)
+                    stdout.write_text(
+                        json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": answer_json}]}}, ensure_ascii=False) + "\n",
+                        encoding="utf-8",
+                    )
+                    return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout)
+
+                err_buf = io.StringIO()
+                with contextlib.redirect_stderr(err_buf):
+                    raw, proof = review_channel.review_once(groups, probe_result, self._prompt, exec_fb, channel_adapter.ExecRequest)
+                self.assertEqual(tried, ["codex", "agy"])
+                self.assertEqual(json.loads(raw), answer)
+                self.assertEqual((proof["group_index"], proof["provider"], proof["model"]), (1, "google", "gemini-4-carbon"))
+                self.assertEqual(proof["fallback_from"], [0])
+                self.assertEqual(len(probe_result["fallback"]), 1)
+                self.assertEqual(probe_result["fallback"][0]["channel"], "codex")
+                self.assertIn(expected_reason, probe_result["fallback"][0]["reason"])
+                self.assertEqual(probe_result["initial_group_index"], 0)
+                self.assertEqual(probe_result["initial_group"]["model"], "gpt-6.2-astra")
+                self.assertEqual(probe_result["actual_group_index"], 1)
+                self.assertEqual(probe_result["actual_group"]["model"], "gemini-4-carbon")
+                self.assertIn("fallback to priority=2 agy/gemini-4-carbon", err_buf.getvalue())
+
+    def test_all_channels_failed_lists_every_channel_reason_and_skips_non_readonly_fallback(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            groups = self._groups(root)
+
+            def exec_all_fail(group, req):
+                spool = req.log_dir / f"channel-{group['channel']}"
+                spool.mkdir()
+                stdout = spool / "stdout.log"
+                stderr = spool / "stderr.log"
+                if group["channel"] == "codex":
+                    stderr.write_text("codex upstream 503\n", encoding="utf-8")
+                    return channel_adapter.ExecResult(ok=False, terminal="failed", error="process_failed", exit_code=2, stdout=stdout, stderr=stderr)
+                stdout.write_text(
+                    json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": '{"lenses":{"biz":{}}}'}}) + "\n",
+                    encoding="utf-8",
+                )
+                return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout)
+
+            with self.assertRaises(review_channel.review_lenses.LensError) as ctx:
+                review_channel.review_once(groups, self._probe_for(groups, 0), self._prompt, exec_all_fail, channel_adapter.ExecRequest)
+            msg = ctx.exception.detail
+            self.assertIn("已尝试 2 路全部失败", msg)
+            self.assertIn("priority=1 codex/custom/gpt-6.2-astra", msg)
+            self.assertIn("exit=2", msg)
+            self.assertIn("codex upstream 503", msg)
+            self.assertIn("priority=2 agy/google/gemini-4-carbon", msg)
+            self.assertIn("lenses 缺少 ['break', 'arch']", msg)
+
+            # Non-readonly priority=2 must never be executed
+            unsafe_groups = self._groups(root, second_readonly=False)
+            called: list[str] = []
+            def exec_primary_only(group, req):
+                called.append(group["channel"])
+                return channel_adapter.ExecResult(ok=False, terminal="timed_out", error="process_timeout")
+
+            with self.assertRaises(review_channel.review_lenses.LensError) as ctx2:
+                review_channel.review_once(unsafe_groups, self._probe_for(unsafe_groups, 0), self._prompt, exec_primary_only, channel_adapter.ExecRequest)
+            self.assertEqual(called, ["codex"])
+            self.assertIn("只读校验未过", ctx2.exception.detail)
+
+    def test_e2e_fallback_report_passes_review_check(self) -> None:
+        """回退到 priority=2 产出的正式报告能通过 `codist.review check` 全部绑定核验。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            confirm_discipline(root)
+            (root / ".codist").mkdir()
+            _write_json(root / ".codist" / "agents.json", {
+                "review": [
+                    {"channel": "fake", "provider": "p1", "model": "m1", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True},
+                    {"channel": "fake", "provider": "p2", "model": "m2", "effort": "high", "priority": 2, "timeout_s": 10, "read_only": True},
+                ],
+            })
+            source = root / ARTIFACT
+            source.parent.mkdir(parents=True)
+            shutil.copy2(ROOT / ARTIFACT, source)
+            artifact = _code_bundle_fixture(root, source, SEED_AT).relative_to(root).as_posix()
+            answer = baseline_answer()
+
+            class FallbackAdapter:
+                def __init__(self):
+                    self.calls = []
+                def probe(self, group):
+                    return channel_adapter.ChannelAdapter().probe(group)
+                def execute(self, group, req):
+                    self.calls.append(group["model"])
+                    if group["model"] == "m1":
+                        return channel_adapter.ExecResult(ok=False, terminal="failed", error="process_failed", exit_code=1)
+                    spool = req.log_dir / "spool"
+                    spool.mkdir()
+                    stdout = spool / "stdout.log"
+                    stdout.write_text(json.dumps(answer, ensure_ascii=False), encoding="utf-8")
+                    return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout)
+
+            adapter = FallbackAdapter()
+            with mock.patch.object(channel_adapter, "_default", adapter):
+                code, _out, err = _call([
+                    "run", "--type", "code", "--artifact", artifact,
+                    "--root", str(root), "--report", "reviews/RV-FALLBACK.json",
+                    "--dispatch-id", "D-FB", "--self-review-round", "1",
+                ])
+            self.assertEqual(code, 0, err)
+            self.assertEqual(adapter.calls, ["m1", "m2"])
+            check_code, _out, check_err = _call(["check", "--type", "code", "--report", "reviews/RV-FALLBACK.json", "--root", str(root)])
+            self.assertEqual(check_code, 0, check_err)
+            doc = json.loads((root / "reviews" / "RV-FALLBACK.json").read_bytes())
+            self.assertEqual(doc["reviewer"]["channel"]["model"], "m2")
+            self.assertEqual(doc["reviewer"]["channel"]["fallback_from"], [0])
+            self.assertEqual(doc["rubric"]["run_channel"]["probe"]["fallback"][0]["model"], "m1")
+            self.assertEqual(doc["rubric"]["run_channel"]["probe"]["initial_group"]["model"], "m1")
+            self.assertEqual(doc["rubric"]["run_channel"]["probe"]["actual_group"]["model"], "m2")
+
+    def test_security_and_resource_guards_for_final_message_parsing(self) -> None:
+        """封堵历史草稿复用、receipt hash 错绑绕过、异常 Unicode、围栏回溯、混合夹具回退与截断诊断。"""
+        import re as _re
+        import time as _time
+
+        answer = baseline_answer()
+        answer_json = json.dumps(answer, ensure_ascii=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            groups = self._groups(root)
+
+            # 1) Historical draft must NOT override non-JSON final output (codex & agy)
+            def exec_retracted_draft(group, req):
+                spool = req.log_dir / f"s-{group['channel']}"
+                spool.mkdir()
+                stdout = spool / "stdout.log"
+                if group["channel"] == "codex":
+                    stdout.write_text(
+                        json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": answer_json}}) + "\n",
+                        encoding="utf-8",
+                    )
+                    (spool / "output.json").write_text(json.dumps({"request_hash": "a" * 64, "result": "retracted"}), encoding="utf-8")
+                    return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout, request_hash="a" * 64)
+                stdout.write_text(
+                    json.dumps({"type": "assistant", "message": {"content": answer_json}}) + "\n"
+                    + json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": "retracted"}}) + "\n",
+                    encoding="utf-8",
+                )
+                return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout)
+
+            with self.assertRaises(review_channel.review_lenses.LensError) as ctx:
+                review_channel.review_once(groups, self._probe_for(groups, 0), self._prompt, exec_retracted_draft, channel_adapter.ExecRequest)
+            self.assertIn("已尝试 2 路全部失败", ctx.exception.detail)
+
+            # 2) Mismatched receipt request_hash must NOT be unwrapped by review_channel
+            def exec_wrong_hash(group, req):
+                spool = req.log_dir / f"h-{group['channel']}"
+                spool.mkdir()
+                stdout = spool / "stdout.log"
+                if group["channel"] == "codex":
+                    stdout.write_text("", encoding="utf-8")
+                    (spool / "output.json").write_text(json.dumps({"request_hash": "0" * 64, "result": answer_json}), encoding="utf-8")
+                    return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout, request_hash="f" * 64)
+                stdout.write_text(json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": answer_json}}) + "\n", encoding="utf-8")
+                return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout)
+
+            probe = self._probe_for(groups, 0)
+            raw, proof = review_channel.review_once(groups, probe, self._prompt, exec_wrong_hash, channel_adapter.ExecRequest)
+            self.assertEqual((proof["group_index"], proof["fallback_from"]), (1, [0]))
+            self.assertIn("receipt_mismatch", probe["fallback"][0]["reason"])
+            self.assertEqual(json.loads(raw), answer)
+
+            # 3) Lone surrogate in stdout falls back cleanly instead of escaping as UnicodeEncodeError
+            def exec_surrogate(group, req):
+                spool = req.log_dir / f"u-{group['channel']}"
+                spool.mkdir()
+                stdout = spool / "stdout.log"
+                if group["channel"] == "codex":
+                    stdout.write_text('{"type":"item.completed","item":{"type":"agent_message","text":"\\ud800"}}\n', encoding="utf-8")
+                    return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout, request_hash="a" * 64)
+                stdout.write_text(json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": answer_json}}) + "\n", encoding="utf-8")
+                return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout)
+
+            probe_u = self._probe_for(groups, 0)
+            raw_u, proof_u = review_channel.review_once(groups, probe_u, self._prompt, exec_surrogate, channel_adapter.ExecRequest)
+            self.assertEqual((proof_u["group_index"], json.loads(raw_u)), (1, answer))
+            self.assertIn("encoding_error", probe_u["fallback"][0]["reason"])
+
+            # 4) Byte-budgeted brace scan: total UTF-8 bytes handed to raw_decode stays <= MAX_ANSWER_BYTES even on unclosed strings
+            adversarial = ('```json\n' + '{' * 5000 + ' "lenses" "' + '测' * 2000 + '\n') * 15
+            handed_bytes: list[int] = []
+            orig_raw_decode = json.JSONDecoder.raw_decode
+            def counting_decode(self_dec, s, *args, **kwargs):
+                handed_bytes.append(len(s.encode("utf-8")))
+                return orig_raw_decode(self_dec, s, *args, **kwargs)
+            t0 = _time.monotonic()
+            with mock.patch.object(json.JSONDecoder, "raw_decode", counting_decode):
+                scan_found, _ = review_channel._scan_lenses_text(adversarial)
+            self.assertIsNone(scan_found)
+            self.assertLess(_time.monotonic() - t0, 1.0)
+            self.assertTrue(handed_bytes)
+            self.assertLessEqual(sum(handed_bytes), review_channel.review_lenses.MAX_ANSWER_BYTES)
+            handed_bytes.clear()
+            with mock.patch.object(json.JSONDecoder, "raw_decode", counting_decode):
+                parsed, diag = review_channel._extract_lenses(adversarial.encode("utf-8"))
+            self.assertIsNone(parsed)
+            self.assertLessEqual(sum(handed_bytes), review_channel.review_lenses.MAX_ANSWER_BYTES * 2)
+            self.assertIn("非合法 JSON", diag)
+
+            # 4a) Huge integer ValueError & non-UTF-8 (UTF-16) & bad biz.coverage [{}] & codex side-file bypass all fall back cleanly
+            huge_int_payload = '{"lenses":{"biz":{"n":' + ("9" * 5000) + '}}}'
+            bad_cov = baseline_answer()
+            bad_cov["lenses"]["biz"]["coverage"] = [{}]
+            # Short valid {} prefixes & U+00A0-wrapped 600KB JSON string (with inner braces) stay strictly <= MAX_ANSWER_BYTES
+            # and verify unwrapped string does NOT fall through to outer _fenced_blocks / _brace_positions
+            for label_b, attack_s in (
+                ("short_braces", ("{} " * 20) + ("a" * 300000) + ' "lenses"'),
+                ("nbsp_wrapped_json_str", "\u00a0" + json.dumps(("{" * 20) + "a" * 500000 + ' "lenses" {}') + "\u00a0"),
+            ):
+                with self.subTest(budget_case=label_b):
+                    handed_bytes.clear()
+                    fenced_calls, brace_calls = [], []
+                    orig_fb, orig_bp = review_channel._fenced_blocks, review_channel._brace_positions
+                    with (mock.patch.object(json.JSONDecoder, "raw_decode", counting_decode),
+                          mock.patch.object(review_channel, "_fenced_blocks", side_effect=lambda t, **kw: (fenced_calls.append(t), orig_fb(t, **kw))[1]),
+                          mock.patch.object(review_channel, "_brace_positions", side_effect=lambda t, **kw: (brace_calls.append(t), orig_bp(t, **kw))[1])):
+                        p_sp, _ = review_channel._scan_lenses_text(attack_s)
+                    self.assertIsNone(p_sp)
+                    self.assertTrue(handed_bytes)
+                    self.assertLessEqual(sum(handed_bytes), review_channel.review_lenses.MAX_ANSWER_BYTES)
+                    if label_b == "nbsp_wrapped_json_str":
+                        self.assertEqual(len(fenced_calls), 1)
+                        self.assertEqual(len(brace_calls), 1)
+                        self.assertFalse(fenced_calls[0].startswith('"'))
+                        self.assertFalse(brace_calls[0].startswith('"'))
+
+            # Unfenced prose with nested valid example object (findings=[]) MUST NOT shadow outer answer's P1 finding,
+            # AND if outer answer has invalid finding code, nested valid example MUST NOT let primary pass (must fall back!)
+            outer_with_nested = {
+                **baseline_answer(),
+                "findings": [{"id": "P1-OUTER", "lens": "break", "severity": "P1", "code": "BREAK_API_CHANGED",
+                              "path": "a.py", "line": 1, "message": "outer p1", "evidence": "line 1"}],
+                "example": baseline_answer(),
+            }
+            prose_nested = "Here is the review:\n" + json.dumps(outer_with_nested, ensure_ascii=False)
+            p_nest, diag_nest = review_channel._extract_lenses(prose_nested.encode("utf-8"), strict_shape=True)
+            self.assertIsNotNone(p_nest, diag_nest)
+            self.assertEqual([f["id"] for f in json.loads(p_nest)["findings"]], ["P1-OUTER"])
+
+            outer_bad_with_valid_nested = {
+                **baseline_answer(),
+                "findings": [{"id": "P1-BAD", "lens": "break", "severity": "P1", "code": "UNKNOWN_BAD_CODE",
+                              "path": "a.py", "line": 1, "message": "bad", "evidence": "line 1"}],
+                "example": baseline_answer(),
+            }
+            prose_bad_nested = "Preface:\n" + json.dumps(outer_bad_with_valid_nested, ensure_ascii=False)
+            def exec_bad_nested(group, req):
+                spool = req.log_dir / f"bn-{group['channel']}"
+                spool.mkdir()
+                stdout = spool / "stdout.log"
+                if group["channel"] == "codex":
+                    stdout.write_text("", encoding="utf-8")
+                    (spool / "output.json").write_text(json.dumps({"request_hash": "a" * 64, "result": prose_bad_nested}), encoding="utf-8")
+                    return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout, request_hash="a" * 64)
+                stdout.write_text(json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": answer_json}}) + "\n", encoding="utf-8")
+                return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout)
+            probe_bn = self._probe_for(groups, 0)
+            raw_bn, proof_bn = review_channel.review_once(groups, probe_bn, self._prompt, exec_bad_nested, channel_adapter.ExecRequest)
+            self.assertEqual((proof_bn["group_index"], json.loads(raw_bn)), (1, answer))
+            self.assertIn("UNKNOWN_BAD_CODE", probe_bn["fallback"][0]["reason"])
+
+            # Same check when outer "lenses" key is Unicode-escaped ("l\u0065nses") -> still rejects & falls back
+            prose_bad_escaped = prose_bad_nested.replace('"lenses"', '"l\\u0065nses"', 1)
+            def exec_bad_escaped(group, req):
+                spool = req.log_dir / f"be-{group['channel']}"
+                spool.mkdir()
+                stdout = spool / "stdout.log"
+                if group["channel"] == "codex":
+                    stdout.write_text("", encoding="utf-8")
+                    (spool / "output.json").write_text(json.dumps({"request_hash": "a" * 64, "result": prose_bad_escaped}), encoding="utf-8")
+                    return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout, request_hash="a" * 64)
+                stdout.write_text(json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": answer_json}}) + "\n", encoding="utf-8")
+                return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout)
+            probe_be = self._probe_for(groups, 0)
+            raw_be, proof_be = review_channel.review_once(groups, probe_be, self._prompt, exec_bad_escaped, channel_adapter.ExecRequest)
+            self.assertEqual((proof_be["group_index"], json.loads(raw_be)), (1, answer))
+            self.assertIn("UNKNOWN_BAD_CODE", probe_be["fallback"][0]["reason"])
+
+            # Earlier fenced empty-findings example MUST NOT shadow later unfenced final answer with P1 finding,
+            # even when prose between them contains a stray '"' character; and a broken trailing-comma final object
+            # MUST fail (trigger fallback) instead of falling back to the earlier fenced example!
+            final_p1 = {
+                **baseline_answer(),
+                "findings": [{"id": "P1-FINAL", "lens": "break", "severity": "P1", "code": "BREAK_API_CHANGED",
+                              "path": "a.py", "line": 1, "message": "final p1", "evidence": "line 1"}],
+            }
+            earlier_fence_later_final = (
+                "Format example:\n```json\n" + answer_json + '\n```\n此处缺少一个 " 字符且含 "{" 字面量，最终结论：\n'
+                + json.dumps(final_p1, ensure_ascii=False)
+            )
+            p_ef, diag_ef = review_channel._extract_lenses(earlier_fence_later_final.encode("utf-8"), strict_shape=True)
+            self.assertIsNotNone(p_ef, diag_ef)
+            self.assertEqual([f["id"] for f in json.loads(p_ef)["findings"]], ["P1-FINAL"])
+
+            # Truncated OR closed-but-missing-lenses latest formal object MUST fail & trigger fallback
+            # instead of selecting an earlier empty example
+            for tag, expected_diag, bad_final in (
+                ("tf", "最新候选 JSON 未闭合", "Format example:\n```json\n" + answer_json + "\n```\n最终结论：\n"
+                 + json.dumps(final_p1, ensure_ascii=False)[:-1]),
+                ("tff", "最新候选 JSON 未闭合", "Format example:\n```json\n" + answer_json
+                 + '\n```\n最终结论：\n{"findings":[{"id":"P1-FINAL","severity":"P1"}],'),
+                ("cml", "缺少 lenses", "Format example:\n```json\n" + answer_json
+                 + '\n```\n最终结论：{"findings":[{"id":"P1-FINAL","severity":"P1"}]}'),
+                ("ufn", "缺少 lenses", "Format example:\n```json\n" + answer_json
+                 + '\n```\n{"note":\n最终结论：{"findings":[{"id":"P1-FINAL","severity":"P1"}]}'),
+                ("ufs", "缺少 lenses", "Format example:\n```json\n" + answer_json
+                 + '\n```\n{"note":"草稿\n最终结论：{"findings":[{"id":"P1-FINAL","severity":"P1"}]}'),
+                ("ufb", "缺少 lenses", "Format example:\n```json\n" + answer_json
+                 + '\n```\n{"note":"草稿\\\n最终结论：{"findings":[{"id":"P1-FINAL","severity":"P1"}]}'),
+            ):
+                def exec_bad_final(group, req, _payload=bad_final, _tag=tag):
+                    spool = req.log_dir / f"{_tag}-{group['channel']}"
+                    spool.mkdir()
+                    stdout = spool / "stdout.log"
+                    if group["channel"] == "codex":
+                        stdout.write_text("", encoding="utf-8")
+                        (spool / "output.json").write_text(json.dumps({"request_hash": "a" * 64, "result": _payload}), encoding="utf-8")
+                        return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout, request_hash="a" * 64)
+                    stdout.write_text(json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": answer_json}}) + "\n", encoding="utf-8")
+                    return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout)
+                probe_tf = self._probe_for(groups, 0)
+                raw_tf, proof_tf = review_channel.review_once(groups, probe_tf, self._prompt, exec_bad_final, channel_adapter.ExecRequest)
+                self.assertEqual((proof_tf["group_index"], json.loads(raw_tf)), (1, answer))
+                self.assertIn(expected_diag, probe_tf["fallback"][0]["reason"])
+
+            # Earlier incomplete fenced snippet (both ``` and ~~~) MUST NOT shadow a later complete fenced formal answer
+            for ftag, fence in (("bt", "```"), ("tl", "~~~")):
+                earlier_broken_fence = (
+                    f"说明片段：\n{fence}json\n{{\"lenses\":\n{fence}\n最终结论：\n{fence}json\n"
+                    + json.dumps(final_p1, ensure_ascii=False)
+                    + f"\n{fence}"
+                )
+                p_ebf, diag_ebf = review_channel._extract_lenses(earlier_broken_fence.encode("utf-8"), strict_shape=True)
+                self.assertIsNotNone(p_ebf, diag_ebf)
+                self.assertEqual([f["id"] for f in json.loads(p_ebf)["findings"]], ["P1-FINAL"])
+                def exec_ebf(group, req, _payload=earlier_broken_fence, _ftag=ftag):
+                    spool = req.log_dir / f"ebf-{_ftag}-{group['channel']}"
+                    spool.mkdir()
+                    stdout = spool / "stdout.log"
+                    stdout.write_text("", encoding="utf-8")
+                    (spool / "output.json").write_text(json.dumps({"request_hash": "a" * 64, "result": _payload}), encoding="utf-8")
+                    return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout, request_hash="a" * 64)
+                probe_ebf = self._probe_for(groups, 0)
+                raw_ebf, proof_ebf = review_channel.review_once(groups, probe_ebf, self._prompt, exec_ebf, channel_adapter.ExecRequest)
+                self.assertEqual(proof_ebf["group_index"], 0)
+                self.assertEqual([f["id"] for f in json.loads(raw_ebf)["findings"]], ["P1-FINAL"])
+
+            # Escaped key near-limit object stays <= MAX_ANSWER_BYTES and invokes raw_decode ONLY on the full candidate (zero key json.loads)
+            near_esc = {**baseline_answer(), "findings": []}
+            near_esc["lenses"]["arch"]["evidence"] = "e" * (review_channel.review_lenses.MAX_ANSWER_BYTES - 1024)
+            esc_cand = json.dumps(near_esc, ensure_ascii=False, separators=(",", ":")).replace('"lenses"', '"l\\u0065nses"', 1)
+            esc_prose = "Preface:\n" + esc_cand
+            handed_bytes.clear()
+            with mock.patch.object(json.JSONDecoder, "raw_decode", counting_decode):
+                p_esc, diag_esc = review_channel._scan_lenses_text(esc_prose, strict_shape=True)
+            self.assertIsNotNone(p_esc, diag_esc)
+            self.assertLessEqual(sum(handed_bytes), review_channel.review_lenses.MAX_ANSWER_BYTES)
+            self.assertEqual(handed_bytes, [len(esc_cand.encode("utf-8"))])
+
+            broken_final = (
+                "Format example:\n```json\n" + answer_json + "\n```\n最终结论：\n"
+                + json.dumps(final_p1, ensure_ascii=False)[:-1] + ",}"
+            )
+            p_bf, diag_bf = review_channel._extract_lenses(broken_final.encode("utf-8"), strict_shape=True)
+            self.assertIsNone(p_bf)
+            self.assertIn("最新候选 JSON 解析失败", diag_bf)
+
+            # Linear O(N) span filtering on 30,000 sibling {"lenses":{}} objects AND 5,000 LF-only broken draft lines (< 1.0s)
+            many_siblings = ('{"lenses":{}} ' * 30000)
+            t_sib = _time.monotonic()
+            sib_spans = review_channel._outer_lenses_spans(many_siblings)
+            self.assertEqual(len(sib_spans), 30000)
+            self.assertLess(_time.monotonic() - t_sib, 1.0)
+            many_broken_lf = ('{"note":"草稿\n' * 5000) + json.dumps(final_p1, ensure_ascii=False)
+            t_lf = _time.monotonic()
+            p_lf, diag_lf = review_channel._extract_lenses(many_broken_lf.encode("utf-8"), strict_shape=True)
+            self.assertLess(_time.monotonic() - t_lf, 1.0)
+            self.assertIsNotNone(p_lf, diag_lf)
+            self.assertEqual([f["id"] for f in json.loads(p_lf)["findings"]], ["P1-FINAL"])
+
+            # Unfenced prose with finding whose message IS "lenses" + 600KB evidence BEFORE real "lenses": {...} key
+            big_ordered = {"findings": [{"id": "F1", "lens": "break", "severity": "P3", "code": "BREAK_API_CHANGED",
+                                         "path": "a.py", "line": 1, "message": "lenses", "evidence": "e" * 600000}],
+                           "lenses": baseline_answer()["lenses"]}
+            prose_ordered = "Review result:\n" + json.dumps(big_ordered, ensure_ascii=False, separators=(",", ":"))
+            p_ord, diag_ord = review_channel._extract_lenses(prose_ordered.encode("utf-8"), strict_shape=True)
+            self.assertIsNotNone(p_ord, diag_ord)
+            self.assertEqual(json.loads(p_ord)["findings"][0]["id"], "F1")
+
+            # Double-encoded JSON string containing escaped lone surrogate is rejected as encoding_error (not rewritten to '?')
+            surr_str_wrapped = json.dumps('{"lenses":{"biz":{"coverage":[]},"break":{"diff":"d","callers":"c","boundaries":{"concurrency":{"status":"not-applicable","evidence":"e"},"exceptions":{"status":"not-applicable","evidence":"e"},"resources":{"status":"not-applicable","evidence":"e"}}},"arch":{"evidence":"\ud800"}},"findings":[]}', ensure_ascii=True)
+            p_sw, diag_sw = review_channel._extract_lenses(surr_str_wrapped.encode("utf-8"), strict_shape=True)
+            self.assertIsNone(p_sw)
+            self.assertIn("encoding_error", diag_sw)
+
+            # Near-1MiB compact valid JSON (compact <= MAX < default spaced dumps) is accepted without false rejection
+            near_limit = baseline_answer()
+            near_limit["lenses"]["biz"]["coverage"] = [
+                {"req": "REQ-12", "ac": "AC-18", "evidence": "e" * 20, "assertion": "not-applicable", "reason": "r"}
+                for _ in range(9500)
+            ]
+            compact_raw = json.dumps(near_limit, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            spaced_raw = json.dumps(near_limit, ensure_ascii=False).encode("utf-8")
+            self.assertLessEqual(len(compact_raw), review_channel.review_lenses.MAX_ANSWER_BYTES)
+            self.assertGreater(len(spaced_raw), review_channel.review_lenses.MAX_ANSWER_BYTES)
+            p_cl, diag_cl = review_channel._extract_lenses(compact_raw, strict_shape=True)
+            self.assertEqual(p_cl, compact_raw, diag_cl)
+
+            # Malformed / duplicate terminal in agy compat read rejects and never falls back to post-terminal assistant
+            spool_dup = root / "spool-dup"
+            spool_dup.mkdir()
+            st_mal = spool_dup / "mal.log"
+            st_mal.write_text(
+                json.dumps({"event": "result", "result": 123}) + "\n"
+                + json.dumps({"type": "assistant", "message": {"content": answer_json}}) + "\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(channel_adapter.read_channel_outputs("agy", channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=st_mal), root=root)[0][0], "agy_malformed_terminal")
+            st_dup = spool_dup / "dup.log"
+            st_dup.write_text(
+                json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": "first"}}) + "\n"
+                + json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": answer_json}}) + "\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(channel_adapter.read_channel_outputs("agy", channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=st_dup), root=root)[0][0], "agy_duplicate_terminal")
+
+            # AGY compat path rejects status=FAILED & string result with outer is_error=True, triggering fallback
+            st_af = spool_dup / "agy_fail.log"
+            st_af.write_text(
+                json.dumps({"event": "result", "result": {"status": "FAILED", "response": answer_json}}) + "\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(channel_adapter.read_channel_outputs("agy", channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=st_af), root=root)[0][0], "agy_session_failed")
+            agy_first_groups = [
+                {**groups[1], "priority": 1},
+                {**groups[0], "priority": 2},
+            ]
+            def exec_agy_str_err(group, req):
+                spool = req.log_dir / f"ase-{group['channel']}"
+                spool.mkdir()
+                stdout = spool / "stdout.log"
+                if group["channel"] == "agy":
+                    stdout.write_text(json.dumps({"event": "result", "is_error": True, "result": answer_json}) + "\n", encoding="utf-8")
+                    return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout)
+                stdout.write_text("", encoding="utf-8")
+                (spool / "output.json").write_text(json.dumps({"request_hash": "a" * 64, "result": answer_json}), encoding="utf-8")
+                return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout, request_hash="a" * 64)
+            probe_ase = self._probe_for(agy_first_groups, 0)
+            raw_ase, proof_ase = review_channel.review_once(agy_first_groups, probe_ase, self._prompt, exec_agy_str_err, channel_adapter.ExecRequest)
+            self.assertEqual((proof_ase["group_index"], json.loads(raw_ase)), (1, answer))
+            self.assertIn("agy_session_failed", probe_ase["fallback"][0]["reason"])
+
+            # Codex compat path checks stdout turn.failed / duplicate terminal BEFORE trusting output.json
+            st_cf = spool_dup / "codex_fail.log"
+            st_cf.write_text('{"type":"turn.failed"}\n', encoding="utf-8")
+            (spool_dup / "output.json").write_text(json.dumps({"request_hash": "a" * 64, "result": answer_json}), encoding="utf-8")
+            self.assertEqual(channel_adapter.read_channel_outputs("codex", channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=st_cf, request_hash="a" * 64), root=root)[0][0], "codex_turn_failed")
+            st_cd = spool_dup / "codex_dup.log"
+            st_cd.write_text('{"type":"turn.completed"}\n{"type":"turn.completed"}\n', encoding="utf-8")
+            self.assertEqual(channel_adapter.read_channel_outputs("codex", channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=st_cd, request_hash="a" * 64), root=root)[0][0], "codex_duplicate_terminal")
+
+            # Post-terminal messages in agy and codex are ignored (frozen at terminal event)
+            def replay_post_term_agy(argv, *, cwd, prompt_file, stdout, stderr, timeout):
+                req_hash = re.search(r'"request_hash":"([a-f0-9]{64})"', prompt_file.read_text(encoding="utf-8"))[1]
+                stderr.write_bytes(b"")
+                stdout.write_text(
+                    json.dumps({"type": "result", "is_error": False, "structured_output": {"request_hash": req_hash, "state": "succeeded"}}) + "\n"
+                    + json.dumps({"type": "assistant", "message": {"content": answer_json}}) + "\n",
+                    encoding="utf-8",
+                )
+                return channel_adapter.ProcessResult(0)
+
+            res_pta = channel_adapter.ChannelAdapter(runner=replay_post_term_agy).execute(groups[1], channel_adapter.ExecRequest("pt-agy", "prompt", root, read_only=True))
+            self.assertTrue(res_pta.ok)
+            self.assertEqual(channel_adapter.read_channel_outputs("agy", res_pta, root=root), ())
+
+            def replay_post_term_codex(argv, *, cwd, prompt_file, stdout, stderr, timeout):
+                req_hash = re.search(r'"request_hash":"([a-f0-9]{64})"', prompt_file.read_text(encoding="utf-8"))[1]
+                stderr.write_bytes(b"")
+                receipt = json.dumps({"request_hash": req_hash, "result": answer_json}, ensure_ascii=False)
+                stdout.write_text(
+                    '{"type":"turn.completed"}\n'
+                    + json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": receipt}}) + "\n",
+                    encoding="utf-8",
+                )
+                return channel_adapter.ProcessResult(0)
+
+            res_ptc = channel_adapter.ChannelAdapter(runner=replay_post_term_codex).execute(groups[0], channel_adapter.ExecRequest("pt-codex", "prompt", root, read_only=True))
+            self.assertFalse(res_ptc.ok)
+            self.assertEqual(res_ptc.error, "receipt_unverifiable")
+
+            # Baseline empty biz.coverage & P1 arch finding missing basis trigger fallback; valid P1 arch finding does NOT
+            empty_base = baseline_answer()
+            empty_base["lenses"]["biz"]["coverage"] = []
+            bad_arch = baseline_answer()
+            bad_arch["findings"] = [{"id": "A1", "lens": "arch", "severity": "P1", "code": "ARCH_LAYER_VIOLATION",
+                                     "path": "a.py", "line": 1, "message": "bad", "evidence": "x", "rule": "R1", "basis": "hypothetical"}]
+            good_arch = baseline_answer()
+            # Snapshot with U+2028 + traces/rules: valid P1 arch finding accepted by review_once (no fallback);
+            # missing trace AC or unconfirmed rule triggers fallback to priority=2
+            snap_with_u2028 = {
+                "rules": ["R1"], "prior_report_sha256": "",
+                "code_facts": {"known_defects": [], "undeclared": []},
+                "diff": "line1\u2028line2",
+                "traces": {"req_refs": ["REQ-12"], "ac_refs": ["AC-18"]},
+            }
+            prompt_snap = lambda p: self._prompt(p) + "输入快照（JSON）：\n" + json.dumps(snap_with_u2028, ensure_ascii=False) + "\nfinding.code 必须取自：ARCH_LAYER_VIOLATION"
+            good_arch["findings"] = [{"id": "A1", "lens": "arch", "severity": "P1", "code": "ARCH_LAYER_VIOLATION",
+                                      "path": "a.py", "line": 1, "message": "real", "evidence": "x", "rule": "R1",
+                                      "basis": "observed", "observation": "module A imports B", "reproduction": "run arch check"}]
+            called_ga: list[str] = []
+            received_prompts: list[str] = []
+            def exec_good_arch(group, req):
+                called_ga.append(group["channel"])
+                received_prompts.append(req.prompt)
+                spool = req.log_dir / "ga"
+                spool.mkdir()
+                stdout = spool / "stdout.log"
+                stdout.write_text("", encoding="utf-8")
+                (spool / "output.json").write_text(json.dumps({"request_hash": "a" * 64, "result": json.dumps(good_arch, ensure_ascii=False)}), encoding="utf-8")
+                return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout, request_hash="a" * 64)
+            raw_ga, proof_ga = review_channel.review_once(groups, self._probe_for(groups, 0), prompt_snap, exec_good_arch, channel_adapter.ExecRequest)
+            self.assertEqual((called_ga, proof_ga["group_index"], json.loads(raw_ga)["findings"][0]["id"]), (["codex"], 0, "A1"))
+            # Verify actual prompt sent to execute still has intact JSON snapshot with U+2028 (not corrupted by splitlines)
+            sent_snap_line = received_prompts[0].split("输入快照（JSON）：\n", 1)[1].split("\n", 1)[0]
+            self.assertEqual(json.loads(sent_snap_line), snap_with_u2028)
+
+            # Unknown finding code & delta missing pending finding both trigger fallback to priority=2
+            unknown_code_ans = baseline_answer()
+            unknown_code_ans["findings"] = [{**good_arch["findings"][0], "lens": "break", "code": "UNKNOWN_CUSTOM_CODE"}]
+            unconfirmed_rule = baseline_answer()
+            unconfirmed_rule["findings"] = [{**good_arch["findings"][0], "rule": "R999"}]
+            for bad_case, bad_payload, exp_frag, use_prompt in (
+                ("unconfirmed_rule", unconfirmed_rule, "rule 不在项目已确认清单", prompt_snap),
+                ("unknown_finding_code", unknown_code_ans, "未知代码评审 finding 码", prompt_snap),
+                ("delta_missing_pending", baseline_answer(), "delta 遗漏旧未结 finding",
+                 lambda p: self._prompt(p).replace("baseline", "delta", 1) + "输入快照（JSON）：\n" + json.dumps({
+                     "rules": ["R1"], "prior_report_sha256": "a" * 64, "code_facts": {"known_defects": [], "undeclared": []},
+                     "diff": "", "changed": [], "pending": [{"id": "OLD-1", "lens": "break", "severity": "P1", "code": "BREAK_API_CHANGED",
+                                                             "path": "a.py", "line": 1, "message": "old", "evidence": "e"}],
+                 }, ensure_ascii=False)),
+            ):
+                with self.subTest(strict_fallback=bad_case):
+                    fallback_ok = baseline_answer()
+                    if bad_case == "delta_missing_pending":
+                        fallback_ok["findings"] = [{"id": "OLD-1", "lens": "break", "severity": "P1", "code": "BREAK_API_CHANGED",
+                                                    "path": "a.py", "line": 1, "message": "old", "evidence": "e", "recheck": "still open"}]
+                    def exec_strict_fb(group, req, p1=bad_payload, p2=fallback_ok):
+                        spool = req.log_dir / f"sf-{group['channel']}"
+                        spool.mkdir()
+                        stdout = spool / "stdout.log"
+                        if group["channel"] == "codex":
+                            stdout.write_text("", encoding="utf-8")
+                            (spool / "output.json").write_text(json.dumps({"request_hash": "a" * 64, "result": json.dumps(p1, ensure_ascii=False)}), encoding="utf-8")
+                            return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout, request_hash="a" * 64)
+                        stdout.write_text(json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": json.dumps(p2, ensure_ascii=False)}}) + "\n", encoding="utf-8")
+                        return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout)
+                    probe_sf = self._probe_for(groups, 0)
+                    raw_sf, proof_sf = review_channel.review_once(groups, probe_sf, use_prompt, exec_strict_fb, channel_adapter.ExecRequest)
+                    self.assertEqual((proof_sf["group_index"], json.loads(raw_sf)), (1, fallback_ok))
+                    self.assertIn(exp_frag, probe_sf["fallback"][0]["reason"])
+            # Real ReviewLenses.evaluate reused in review_once: delta P1 on cumulative-diff unchanged line falls back to priority=2
+            prior_doc = {
+                "schema": "codist/review@2", "type": "code",
+                "input": {"artifact": {"id": "DRW-9901/T01", "path": "dispatch/DRW-9901/T01/code-bundle.json"}},
+                "rubric": {"lenses": {"round": 1, "dispatch_id": "D-DELTA"}}, "findings": [],
+            }
+            delta_lenses = review_channel.review_lenses.ReviewLenses(
+                rules=["R1"], code_facts={"arch_check": {"exit": 0}, "tests": {"exit": 0}, "undeclared": []},
+                changed=["example.py"], declared=["example.py"],
+                diff="--- /dev/null\n+++ b/example.py\n@@ -0,0 +1,2 @@\n+old_line = 1\n+new_line = 2\n",
+                diff_hash="b" * 64,
+                sources={"example.py": b"old_line = 1\nnew_line = 2\n"},
+                old_sources={"example.py": b"old_line = 1\n"},
+                task="DRW-9901/T01", artifact="dispatch/DRW-9901/T01/code-bundle.json",
+                round_number=2, dispatch="D-DELTA",
+                prior_raw=json.dumps(prior_doc).encode("utf-8"), prior_sha="c" * 64, traces=None,
+            )
+            bad_delta_line = {**baseline_answer(), "findings": [{"id": "N1", "lens": "break", "severity": "P1", "code": "BREAK_API_CHANGED",
+                                                                 "path": "example.py", "line": 1, "message": "unchanged line", "evidence": "old_line = 1"}]}
+            good_delta_line = {**baseline_answer(), "findings": [{"id": "N1", "lens": "break", "severity": "P1", "code": "BREAK_API_CHANGED",
+                                                                  "path": "example.py", "line": 2, "message": "changed line", "evidence": "new_line = 2"}]}
+            def exec_delta_unchanged(group, req):
+                spool = req.log_dir / f"du-{group['channel']}"
+                spool.mkdir()
+                stdout = spool / "stdout.log"
+                if group["channel"] == "codex":
+                    stdout.write_text("", encoding="utf-8")
+                    (spool / "output.json").write_text(json.dumps({"request_hash": "a" * 64, "result": json.dumps(bad_delta_line)}), encoding="utf-8")
+                    return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout, request_hash="a" * 64)
+                stdout.write_text(json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": json.dumps(good_delta_line)}}) + "\n", encoding="utf-8")
+                return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout)
+            probe_du = self._probe_for(groups, 0)
+            raw_du, proof_du = review_channel.review_once(groups, probe_du, lambda p: delta_lenses.prompt(p), exec_delta_unchanged, channel_adapter.ExecRequest)
+            self.assertEqual((proof_du["group_index"], json.loads(raw_du)), (1, good_delta_line))
+            self.assertIn("delta 在未改旧行新增阻塞 finding", probe_du["fallback"][0]["reason"])
+
+            for label, mode_body in (
+                ("huge_int", huge_int_payload),
+                ("bad_biz_coverage", json.dumps(bad_cov, ensure_ascii=False)),
+                ("baseline_empty_coverage", json.dumps(empty_base, ensure_ascii=False)),
+                ("arch_missing_basis", json.dumps(bad_arch, ensure_ascii=False)),
+                ("codex_side_file_blocked", "retracted"),
+            ):
+                with self.subTest(guard=label):
+                    def exec_guard(group, req, body=mode_body, case=label):
+                        spool = req.log_dir / f"g-{case}-{group['channel']}"
+                        spool.mkdir()
+                        stdout = spool / "stdout.log"
+                        if group["channel"] == "codex":
+                            if case == "codex_side_file_blocked":
+                                (req.log_dir / "lens-answer.json").write_text(answer_json, encoding="utf-8")
+                            stdout.write_text("", encoding="utf-8")
+                            (spool / "output.json").write_text(json.dumps({"request_hash": "a" * 64, "result": body}), encoding="utf-8")
+                            return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout, request_hash="a" * 64)
+                        stdout.write_text(json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": answer_json}}) + "\n", encoding="utf-8")
+                        return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout)
+
+                    probe_g = self._probe_for(groups, 0)
+                    raw_g, proof_g = review_channel.review_once(groups, probe_g, self._prompt, exec_guard, channel_adapter.ExecRequest)
+                    self.assertEqual((proof_g["group_index"], json.loads(raw_g)), (1, answer))
+
+            # Non-UTF-8 (UTF-16) raw bytes rejected before json.loads
+            utf16_raw = answer_json.encode("utf-16")
+            p_u16, diag_u16 = review_channel._extract_lenses(utf16_raw, strict_shape=True)
+            self.assertIsNone(p_u16)
+            self.assertIn("非 UTF-8", diag_u16)
+
+            # Single-pass agy binding: modifying stdout.log after ChannelAdapter.execute does NOT change read_channel_outputs
+            def replay_agy_bind(argv, *, cwd, prompt_file, stdout, stderr, timeout):
+                req_hash = re.search(r'"request_hash":"([a-f0-9]{64})"', prompt_file.read_text(encoding="utf-8"))[1]
+                stderr.write_bytes(b"")
+                stdout.write_text(json.dumps({"event": "result", "result": {
+                    "status": "SUCCESS", "response": answer_json,
+                    "structured_output": {"request_hash": req_hash, "state": "succeeded"},
+                }}) + "\n", encoding="utf-8")
+                return channel_adapter.ProcessResult(0)
+
+            agy_res = channel_adapter.ChannelAdapter(runner=replay_agy_bind).execute(groups[1], channel_adapter.ExecRequest("agy-bind", "prompt", root, read_only=True))
+            self.assertTrue(agy_res.ok)
+            agy_res.stdout.write_text('{"event":"result","result":{"status":"SUCCESS","response":"TAMPERED"}}\n', encoding="utf-8")
+            self.assertEqual(json.loads(channel_adapter.read_last_message("agy", agy_res, root=root)), answer)
+
+            # Mid-scan OSError discards earlier draft; hardlinked stderr is never leaked into result_summary
+            spool_io = root / "spool-io"
+            spool_io.mkdir()
+            st_io = spool_io / "stdout.log"
+            st_io.write_text(json.dumps({"type": "assistant", "message": {"content": answer_json}}) + "\n", encoding="utf-8")
+            def failing_records(*args, **kwargs):
+                yield {"type": "assistant", "message": {"content": answer_json}}
+                raise OSError("disk read failure mid-stream")
+            with mock.patch.object(channel_adapter, "_records", failing_records):
+                io_out = channel_adapter.read_channel_outputs("agy", channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=st_io), root=root)
+            self.assertEqual(io_out[0][0], "stdout_read_error")
+
+            secret = root.parent / f"hardlink-secret-{root.name}.txt"
+            secret.write_text("TOP_SECRET_OUTSIDE\n", encoding="utf-8")
+            self.addCleanup(lambda: secret.unlink(missing_ok=True))
+            hl_stderr = spool_io / "stderr.log"
+            os.link(secret, hl_stderr)
+            summary_hl = channel_adapter.result_summary(channel_adapter.ExecResult(ok=False, terminal="failed", error="process_failed", exit_code=1, stderr=hl_stderr), root=root)
+            self.assertNotIn("TOP_SECRET_OUTSIDE", summary_hl)
+
+            # 4b) Inner escaped lone surrogate inside 3-lens object reports encoding_error (not 'lenses 缺少 []')
+            surr_inner = '{"lenses":{"biz":{"coverage":[]},"break":{"diff":"d","callers":"c","boundaries":{"concurrency":{"status":"not-applicable","evidence":"e"},"exceptions":{"status":"not-applicable","evidence":"e"},"resources":{"status":"not-applicable","evidence":"e"}}},"arch":{"evidence":"\\ud800"}},"findings":[]}'
+            p_s, diag_s = review_channel._extract_lenses(surr_inner.encode("utf-8"), strict_shape=True)
+            self.assertIsNone(p_s)
+            self.assertIn("encoding_error", diag_s)
+            self.assertNotIn("lenses 缺少 []", diag_s)
+
+            # 4c) Structurally incomplete 3-lens object (missing findings) triggers fallback to priority=2
+            def exec_incomplete_primary(group, req):
+                spool = req.log_dir / f"inc-{group['channel']}"
+                spool.mkdir()
+                stdout = spool / "stdout.log"
+                if group["channel"] == "codex":
+                    stdout.write_text("", encoding="utf-8")
+                    (spool / "output.json").write_text(json.dumps({"request_hash": "a" * 64, "result": json.dumps({"lenses": {"biz": {}, "break": {}, "arch": {}}})}), encoding="utf-8")
+                    return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout, request_hash="a" * 64)
+                stdout.write_text(json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": answer_json}}) + "\n", encoding="utf-8")
+                return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout)
+
+            probe_inc = self._probe_for(groups, 0)
+            raw_inc, proof_inc = review_channel.review_once(groups, probe_inc, self._prompt, exec_incomplete_primary, channel_adapter.ExecRequest)
+            self.assertEqual((proof_inc["group_index"], json.loads(raw_inc)), (1, answer))
+            self.assertIn("答案结构不合格", probe_inc["fallback"][0]["reason"])
+
+            # 4d) Empty final assistant message clears earlier draft; receipt_hash mismatch rejected
+            spool_e = root / "spool-empty"
+            spool_e.mkdir()
+            st_e = spool_e / "stdout.log"
+            st_e.write_text(
+                json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": answer_json}}) + "\n"
+                + json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": ""}}) + "\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(channel_adapter.read_channel_outputs("codex", channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=st_e), root=root), ())
+            st_ea = spool_e / "agy.log"
+            st_ea.write_text(
+                json.dumps({"type": "assistant", "message": {"content": answer_json}}) + "\n"
+                + json.dumps({"type": "assistant", "message": {"content": ""}}) + "\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(channel_adapter.read_channel_outputs("agy", channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=st_ea), root=root), ())
+            (spool_e / "output.json").write_text(json.dumps({"request_hash": "a" * 64, "result": answer_json}), encoding="utf-8")
+            rcpt_bad = channel_adapter.read_channel_outputs("codex", channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=st_e, request_hash="a" * 64, receipt_hash="1" * 64), root=root)
+            self.assertEqual(rcpt_bad[0][0], "output_file_receipt_mismatch")
+
+            # 5) Mixed fixture primary + real agy backup still falls back to agy; pure fixture stays single-call even on ok=False
+            mixed = [
+                {"channel": "fake", "provider": "offline", "model": "fake-1", "effort": "high", "priority": 1, "timeout_s": 10, "project": str(root), "read_only": True},
+                groups[1],
+            ]
+            mixed_probe = {"actual_group_index": 0, "actual_group": {"kind": "fixture", "provider": "offline", "model": "fake-1", "effort": "high", "priority": 1, "timeout_s": 10}}
+            def exec_mixed(group, req):
+                if group["channel"] == "fake":
+                    return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0)
+                spool = req.log_dir / "mix-agy"
+                spool.mkdir()
+                stdout = spool / "stdout.log"
+                stdout.write_text(json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": answer_json}}) + "\n", encoding="utf-8")
+                return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout)
+
+            raw_m, proof_m = review_channel.review_once(mixed, mixed_probe, self._prompt, exec_mixed, channel_adapter.ExecRequest)
+            self.assertEqual((proof_m["group_index"], json.loads(raw_m)), (1, answer))
+
+            pure_fakes = [
+                {"channel": "fake", "provider": "offline", "model": "fake-1", "effort": "high", "priority": 1, "timeout_s": 10, "project": str(root), "read_only": True},
+                {"channel": "fake", "provider": "offline", "model": "fake-2", "effort": "high", "priority": 2, "timeout_s": 10, "project": str(root), "read_only": True},
+            ]
+            pure_probe = {"actual_group_index": 0, "actual_group": {"kind": "fixture", "provider": "offline", "model": "fake-1", "effort": "high", "priority": 1, "timeout_s": 10}}
+            pure_calls = []
+            with self.assertRaises(review_channel.review_lenses.LensError):
+                review_channel.review_once(pure_fakes, pure_probe, self._prompt, lambda g, r: (pure_calls.append(g["model"]), channel_adapter.ExecResult(ok=False, terminal="failed", error="process_failed", exit_code=1))[1], channel_adapter.ExecRequest)
+            self.assertEqual(pure_calls, ["fake-1"])
+
+            # 6) Real ChannelAdapter probes fallback group into fallback_probes (original attempts untouched); refuses unavailable fallback
+            with mock.patch.object(channel_adapter, "_default", channel_adapter.ChannelAdapter(fake_available=lambda g: g["model"] == "m1")):
+                fakes = [
+                    {"channel": "fake", "provider": "p1", "model": "m1", "effort": "high", "priority": 1, "timeout_s": 10, "project": str(root), "read_only": True},
+                    {"channel": "fake", "provider": "p2", "model": "m2", "effort": "high", "priority": 2, "timeout_s": 10, "project": str(root), "read_only": True},
+                ]
+                fake_probe = {
+                    "actual_group_index": 0, "attempts": [{"index": 0, "name": "group-1", "ok": True, "latency_ms": 0, "reason": ""}],
+                    "actual_group": {"kind": "fake", "provider": "p1", "model": "m1", "effort": "high", "priority": 1, "timeout_s": 10},
+                }
+                with self.assertRaises(review_channel.review_lenses.LensError) as ctx_p:
+                    review_channel.review_once(fakes, fake_probe, self._prompt, channel_adapter.execute, channel_adapter.ExecRequest)
+                self.assertIn("回退探针失败", ctx_p.exception.detail)
+                self.assertEqual(len(fake_probe["attempts"]), 1)
+                self.assertEqual(len(fake_probe["fallback_probes"]), 1)
+                self.assertFalse(fake_probe["fallback_probes"][0]["ok"])
+
+            # 7) Truncated stdout discards prefix draft and reports stdout_truncated; '..' traversal & junction rejected
+            spool_t = root / "spool-t"
+            spool_t.mkdir()
+            valid_prefix = json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": answer_json}}) + "\n"
+            oversized_line = '{"type":"item.completed","pad":"' + ("x" * (channel_adapter._MAX_RECORD_BYTES + 32)) + '"}\n'
+            user_msg = json.dumps({"type": "message", "role": "user", "content": answer_json}) + "\n"
+            stdout_t = spool_t / "stdout.log"
+            stdout_t.write_text(valid_prefix + user_msg + oversized_line, encoding="utf-8")
+            res_t = channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout_t)
+            outs_t = channel_adapter.read_channel_outputs("codex", res_t, root=root)
+            self.assertEqual(outs_t[0][0], "stdout_truncated")
+
+            outside = root.parent / f"outside-{root.name}.txt"
+            outside.write_text(answer_json, encoding="utf-8")
+            self.addCleanup(lambda: outside.unlink(missing_ok=True))
+            self.assertIsNone(channel_adapter.read_bounded_file(outside, root=root))
+            self.assertIsNone(channel_adapter.read_bounded_file(spool_t / ".." / ".." / outside.name, root=root))
+            if os.name == "nt":
+                junc = spool_t / "junc"
+                victim_dir = root.parent / f"victim-{root.name}"
+                victim_dir.mkdir(exist_ok=True)
+                self.addCleanup(lambda: shutil.rmtree(victim_dir, ignore_errors=True))
+                (victim_dir / "output.json").write_text(answer_json, encoding="utf-8")
+                subprocess.run(["cmd", "/c", "mklink", "/J", str(junc), str(victim_dir)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                self.addCleanup(lambda: subprocess.run(["cmd", "/c", "rmdir", str(junc)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+                self.assertIsNone(channel_adapter.read_bounded_file(junc / "output.json", root=root))
 
 
 if __name__ == "__main__":  # pragma: no cover
