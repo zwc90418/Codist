@@ -1608,3 +1608,90 @@ T01 已经建了 `tests/test_ledger_query.py`（30 例），而 T02/T03 的 `AC-
 **结论**：这类「amend 时后续任务的测试尚未落盘」的图纸，注册顺序必须是
 **先按草稿施工 → 测试方法落地 → 再注册 rev2**。这不是门禁的缺陷，而是它正确地要求「图纸不许引用幻影测试」。
 派工书里要明写这条顺序（`dispatch/DRW-0026/T02/prompt-r2.md` 的「注意」段就是这么写的）。
+
+## 55. 机器督导首跑暴露 D-CH32：队列激活没投影进 next 路由（2026-11-26 08:33–08:54）
+
+### 55.1 交接动作
+
+`DRW-0025`/`DRW-0026` 全部任务先 `task.activated`/`task.completed`，再九条 `task.accepted`（seq 463–471），
+然后 `codist.drawing close` 各写一条 `drawing.closed`（DRW-0026 seq 472、DRW-0025 seq 473）。
+四张待建图入队：`queue add DRW-0027/0028/0030/0029`，`queue.json` epoch 5，`active` 第一次真正指向 `DRW-0027`。
+
+注意入队顺序的硬约束：`DRW-0029` 依赖 `DRW-0026`，在 0026 闭图之前被 `E_DEPENDS_CYCLE` 拒；
+闭图后重新 `queue add` 才通过。**入队的拓扑序由 `drawing.closed` 与 pending 先后共同决定**，不是只按 REQ 顺序。
+
+### 55.2 首跑结果：没有派工，先自杀了
+
+```
+py -X utf8 -m codist.supervisor run --max-ticks 2 --json
+{"action":"wake","trigger":"stage=close","head_seq":474,"milestone":"M9",
+ "reason":"queue exhausted and closed drawings cover the milestone",
+ "missing_projection":"REQ-169","stopped_by":"signal","ticks":2}
+```
+
+`head_seq 474` 正是队列写入的 `drawing.activated DRW-0027`。探针复核：
+
+```
+stage close | active_drawing null | drawing {"id":"DRW-0026","revision":2}
+task_states {"T01":"accepted","T02":"accepted","T03":"accepted"} | pending_task null
+```
+
+根因在 `src/codist/next.py::_latest_drawing_for`：它只遍历 `drawing.validated`，
+所以最后一张 validated 的图（DRW-0026，已 closed）抢了位置，`select_stage` 返回 `close`，
+`supervisor_wake._tick` 据此发唤醒并 `request_stop`。唤醒包里 `missing_projection: REQ-169` 是工具自己标的缺口——
+**此前 `run/supervisor/queue.json` 从未生成过**，这条路径一次都没跑过，所以不是回归。
+
+### 55.3 假唤醒的处置
+
+唤醒包 `sha256:1208b960…aebf99` 校验通过（内容未被篡改），但结论是错的：
+当时 112 条收口 gap 未清、三张图还在 pending。按 on-call 处置：原文归档到
+`dispatch/M9/wake-false-close-2026-11-26T0046.json`，删掉 `run/supervisor/wake_packet.json` 解除 paused，
+**不执行 `closure close`**。
+
+### 55.4 修复单
+
+`dispatch/M9/QUEUE-PROJECTION/prompt.md`：只改 `next.py`（635/641 行）+ 新增用例，
+把 `drawing.activated` 且未 closed 的图作为当前图，无激活事件时回退旧语义。
+第一轮 agy 后端 `empty conversation id`（5s 失败，不是 prompt 问题），重派后正常跑。
+
+### 55.5 待操作员决定的一条
+
+`arch/ratchet.json` 里 `src/codist/ownership.py`（1154 行，上限 1206）挂的是 `due: "M9@2027-03-31"`——
+ARCH rev31 当时立的「M9 之前处理掉」的承诺。M9 是最后一个里程碑，所以收口时会自爆成 `E_ARCH_RATCHET`。
+两条路：真拆 `ownership.py`（1154 行，需另出图 + ARCH 增模块），或把它降级成与另外 45 个文件相同的存量基线。
+这属于价值取舍，不在无人值守可代决范围内。
+
+
+## 56. 交接实跑：D-CH32 修好，同时暴露 D-CH33（门禁绿 ≠ 套件绿）（2026-11-26 08:57–10:20）
+
+### 56.1 修复轮
+
+dispatch/M9/QUEUE-PROJECTION/：首轮 agy 5 秒空 conversation（重派即好）、二轮 worker 停手
+propose 报了两个真冲突（	est_ledger_query 的 close 工作区、	est_worker_entry L477 的选图断言），
+我出裁定 R1 选**第三种语义**：按「该图最后一次 validated|activated 的 seq」在**未闭图**之间取最大，全闭时兜底取最后 validated。
+三轮施工 + 三轮 astra 评审，结果是 
+ext.py 641/641 行（净增 0）、	est_next_stage.py +191 行、真实账本
+stage=dispatch / DRW-0027 / T01、13 门禁 ALL GREEN。提交 93bc9ae。
+
+worker 这轮做对了两件事：一是**没有**改既有断言，而是把冲突报上来；二是它自己发现
+
+ext.py 已在上限（splitlines 641 vs Get-Content 639 两个口径），把 15 行注释/空行压掉换出空间。
+
+### 56.2 顺手炸出来的 D-CH33
+
+它按判据跑全量套件：Ran 3750 tests / FAILED (failures=8, errors=2, skipped=3)。
+我用 git worktree add 在 8e3f011（未打补丁）同环境复现，**同样 10 条**，证明是预存红不是回归：
+
+| 类别 | 条数 | 来源 |
+|---|---|---|
+| E_DRY_RUN_OPEN: 干跑记录 at 晚于注册时刻 | 6 | 016902（DRW-0027/T03 的时序门）上线后，4 个模块的夹具没跟着改 |
+| SyntaxError: U+FEFF | 2 | 	ests/test_capability_claim_binding.py、	ests/test_code_capability_trace.py 带 BOM（PowerShell 写文件） |
+| current.jsonl 引用未登记 | 2 | 	ests/test_ledger_query.py 新注释里的字面量没进允许清单 |
+
+结论：**「13 门禁 ALL GREEN」不等于「套件绿」**——gates.py --no-suite 根本不跑 unittest。
+前几轮我拿门禁当收口判据，连续漏了 10 条红。收口判据从此加一条：提交前必须 unittest discover 全量。
+
+### 56.3 在飞
+
+dispatch/M9/FIXTURES-DRYRUN/：只许改测试夹具/允许清单/BOM，**不许**放宽 E_DRY_RUN_OPEN，**不许**动 src/**。
+判据 C-05 要求「只剩 2 条 EXPECTED_DEBT_TOTAL 的既有失败」。
