@@ -216,9 +216,7 @@ def verify_run_evidence(root, document, candidate, answer_raw, prior, *, path_fo
             if problems:
                 issue = problems[0]
                 raise review_lenses.LensError(issue["code"], issue["path"], issue["message"])
-            if (any(not _strict_equal(saved.get(key), document[key]) for key in
-                    ("type", "stage", "input", "mode", "rubric", "findings"))
-                    or not _strict_equal(_object(saved.get("reviewer")).get("channel"), proof)):
+            if not _same_run_receipt(saved, document):
                 raise review_lenses.LensError(review_lenses.STALE, "/input", "报告运行收据和持久化候选不一致")
             if read_report(root, run_report, path_for=path_for) != saved_raw:
                 raise review_lenses.LensError(review_lenses.STALE, "/input/run_report", "发布报告与持久化候选不一致")
@@ -259,6 +257,8 @@ def _publication_binding(document):
             verdict.get("round"), _object(section.get("lens_answer")).get("path"))
 
 
+def _same_run_receipt(left, right):
+    return all(_strict_equal(left.get(key), right.get(key)) for key in ("schema", "type", "stage", "input", "mode", "rubric", "findings")) and _strict_equal(_object(left.get("reviewer")).get("channel"), _object(right.get("reviewer")).get("channel")) and (left.get("conclusion") != "fail" or right.get("conclusion") == "fail")
 def latest_completed_round(root, artifact, dispatch):
     """Only formal paths mark publication; either copy can identify a damaged round."""
     markers = {path.relative_to(root).as_posix(): _publication_bytes(root, path)
@@ -266,9 +266,8 @@ def latest_completed_round(root, artifact, dispatch):
     latest, scope = 0, review_lenses.run_base(artifact, dispatch)
     for location, raw in markers.items():
         declared, target, owner, _, answer = _publication_binding(document := review_lenses.json_object(raw))
-        if (declared == location or _object(document.get("reviewer")).get("independence_declared") is False
-                and not (isinstance(declared, str) and _strict_equal(review_lenses.json_object(markers.get(declared)), document))) and (
-                (target, owner) == (artifact, dispatch) or isinstance(answer, str) and answer.startswith(f"{scope}/")):
+        origin = review_lenses.json_object(markers.get(declared)) if isinstance(declared, str) else {}
+        if (declared == location or not (origin and (_strict_equal(origin, document) or _object(document.get("reviewer")).get("independence_declared") is True and _same_run_receipt(origin, document)))) and ((target, owner) == (artifact, dispatch) or isinstance(answer, str) and answer.startswith(f"{scope}/")):
             if (declared, target, owner, document.get("schema"), document.get("type")) != (
                 location, artifact, dispatch, review_schema.SCHEMA, "code"
             ):

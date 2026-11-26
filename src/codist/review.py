@@ -817,7 +817,8 @@ def run(
         return _emit([review_schema.finding("E_FIELD_MISSING", "/artifact", f"读不到 --artifact={args.artifact!r}：{exc}")], as_json=args.json)
 
     config = agents_config.resolve(args.root, include_legacy=bundle is not None) if bundle or dispatch_id else None
-    round_number, dispatch = review_lenses.round_context(review_model._events(args.root), bundle.task, args.artifact, dispatch_id) if bundle else (1, "")
+    events = review_model._events(args.root) if bundle else ()
+    round_number, dispatch = review_lenses.round_context(events, bundle.task, args.artifact, dispatch_id) if bundle else (1, "")
     if config and (round_number if bundle else self_review_round) > config.max_self_review_rounds:
         raise agents_config.ConfigError("E_FIELD_OUT_OF_RANGE", "/self_review_round", f"max_rounds_reached: configured limit is {config.max_self_review_rounds}")
     container = reviews_container(args.root)
@@ -846,7 +847,7 @@ def run(
         )], as_json=args.json)
 
     # 报告正文先算出来（默认文件名带内容后缀），再对真实目标做写前复检。
-    document, problems, evidence = _run_report(args, digest, channel, size, bundle, rules, (round_number, dispatch, config))
+    document, problems, evidence = _run_report(args, digest, channel, size, bundle, rules, (round_number, dispatch, config, events))
     if problems:
         return _emit(problems, as_json=args.json)
     canonical = review_schema.serialize_report(document)
@@ -949,11 +950,11 @@ def _run_report(
     args: argparse.Namespace, digest: str, channel: dict[str, Any],
     size: int | None = None, bundle: code_bundle.CodeBundle | None = None, rules: list[str] | None = None, context=(1, "", None),
 ) -> tuple[dict[str, Any], list[dict[str, str]], dict[str, bytes]]:
-    """机器计算三轴；本运行记录没有独立性声明，不作为放行依据。"""
-    from . import channel_adapter, drawing_inputs
+    """机器计算三轴；按实际汇总声明 coverage 与独立性。"""
+    from . import channel_adapter, drawing_inputs, review_inputs
 
     try:
-        root, (round_number, dispatch, config) = Path(args.root).resolve(), context
+        root, (round_number, dispatch, config, *rest) = Path(args.root).resolve(), context
         prior_raw, prior, evidence, old_sources = None, {}, {}, {}
         if bundle:
             scope = review_lenses.run_base(args.artifact, dispatch)
@@ -971,13 +972,15 @@ def _run_report(
         if bundle:
             sources = {item.path: review_lenses.source_bytes(_run_path(root, item.path).read_bytes(), item.sha256) for item in bundle.files if item.path in bundle.changed}
             lenses = review_lenses.ReviewLenses(rules=rules, code_facts=bundle.code_facts, changed=bundle.changed, declared=bundle.declared, diff_hash=bundle.diff_hash, sources=sources, old_sources=old_sources,
-                diff=review_lenses.source_bytes(_run_path(root, bundle.code_facts["diff_path"]).read_bytes(), bundle.diff_hash).decode("utf-8"), task=bundle.task, artifact=args.artifact, round_number=round_number, dispatch=dispatch, prior_raw=prior_raw, prior_sha=prior.get("report_sha256", ""), traces=review_lenses.trace_scope(drawing_inputs.read_repo_drawing(root, bundle.drawing_id), bundle.task_id))
+                diff=review_lenses.source_bytes(_run_path(root, bundle.code_facts["diff_path"]).read_bytes(), bundle.diff_hash).decode("utf-8"), task=bundle.task, artifact=args.artifact, round_number=round_number, dispatch=dispatch, prior_raw=prior_raw, prior_sha=prior.get("report_sha256", ""), traces=review_lenses.trace_scope(drawing := drawing_inputs.read_repo_drawing(root, bundle.drawing_id), bundle.task_id))
             raw, proof = review_channel.review_once(config.review["code"], channel["probe"], lambda path: review_report.code_prompt(lenses.prompt(path)), channel_adapter.execute, channel_adapter.ExecRequest)
             verdict = {**lenses.evaluate(review_lenses.answer_object(raw)), "channel": proof}
             evidence = {**{f"{base}/sources/{review_lenses.digest(data)}": data for data in sources.values()}, f"{base}/code-bundle.json": bundle.to_bytes(), f"{base}/{review_lenses.ANSWER_FILE}": raw}
         size = len(artifact_bytes(args.artifact)) if size is None else size
     except (OSError, UnicodeError) as exc:
         return {}, [review_schema.finding("E_FIELD_MISSING", "/artifact", str(exc))], {}
+    coverage = review_schema.coverage_from_lenses(verdict, task_id=bundle.task, anchors=review_inputs.trace_anchors(root, lenses.context["traces"], drawing)) if bundle else {field: [] for field in review_schema.COVERAGE_FIELDS}
+    independent, note = review_schema.independence_from_proof(proof if bundle else None, review_schema.worker_channel_from_context(rest[0] if rest else (), bundle.code_facts, dispatch_id=dispatch, task_id=bundle.task) if bundle else None)
     document: dict[str, Any] = {
         "schema": review_schema.SCHEMA,
         "type": args.type,
@@ -1001,24 +1004,19 @@ def _run_report(
             **({"lens_answer": review_lenses.receipt(f"{base}/{review_lenses.ANSWER_FILE}", raw)} if bundle else {}),
             **({"prior": prior} if prior else {}),
         },
-        "coverage": {field: [] for field in review_schema.COVERAGE_FIELDS},
+        "coverage": coverage,
         "findings": verdict["answer"]["findings"] if bundle else [],
         "rubric": {"run_channel": channel, **({"lenses": verdict} if bundle else {})},
         "exits": [],
-        "conclusion": "pass-with-notes",
+        "conclusion": (conclusion := review_schema.conclusion_from_findings(verdict["answer"]["findings"]) if bundle else "pass-with-notes"),
         "reviewer": {
             "by": "codist.review",
             "role": "reviewer",
-            "independence_declared": False,
+            "independence_declared": independent,
             **({"channel": proof} if bundle else {}),
         },
         "at": args.at or review_schema.AT_UNSPECIFIED,
-        "brief": (
-            f"{args.type} 评审运行记录：mode={machine['mode']} "
-            f"stage={machine['stage']}；{'三透镜作答已校验' if bundle else '通道探针已完成'}，"
-            "coverage 为空、未声明独立性，"
-            "本报告不作为放行依据。"
-        ),
+        "brief": review_schema.run_brief(args.type, machine["mode"], machine["stage"], has_lenses=bool(bundle), coverage=coverage, independent=independent, independence_note=note, at=args.at or review_schema.AT_UNSPECIFIED, conclusion=conclusion),
     }
     problems, _ = review_report.validate_document(document)
     if bundle and not problems:

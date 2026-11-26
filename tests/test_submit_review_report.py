@@ -56,7 +56,7 @@ class SubmitReviewReport(_BundleFixture, unittest.TestCase):
         draft = self.reviewing()
         self.assertFalse(list((self.root / "reviews").glob("*.report.md")))
         raw_review = self._with_report(draft, document) | {"report_path": relative}
-        self._reject(submit, "E_FIELD_MISSING", submit.accept_code, self.root, raw_review, actor=self.supervisor)
+        self._reject(submit, "E_CAPABILITY", submit.accept_code, self.root, raw_review, actor=self.supervisor)
         reviewed = self._with_report(draft, self.independent(document))
         result = check(self.root, reviewed["report_path"], "--view")
         self.assertEqual(result.returncode, 0, result.stderr)
