@@ -332,8 +332,7 @@ class DirectDispatch(Fixture):
     def test_red_step_missing_or_invalid_evidence_wakes(self):
         modes = (
             "missing", "bad_hash", "too_new", "out_exit_zero", "all_exit_zero",
-            "out_exit_mismatch", "no_actual_exit", "no_gates_log_line",
-            "no_report_row", "no_receipt_gate", "dup_actual_exit_invalid",
+            "out_exit_mismatch", "no_report_row", "no_receipt_gate", "dup_actual_exit_invalid",
         )
         for mode in modes:
             with self.subTest(mode=mode):
@@ -346,6 +345,16 @@ class DirectDispatch(Fixture):
                 self.assertEqual(wake["trigger"], "red_evidence_missing")
                 self.assertEqual(wake["target"], TARGET)
                 self.assertFalse(self.events("task.completed", "task.accepted"))
+
+    def test_red_evidence_without_optional_annotations_still_advances(self):
+        # 仓库里没有任何生产者会写 `actual_exit:` 尾行或 run/gates.log；这两者只作一致性旁证，缺失不得阻断。
+        for mode in ("no_actual_exit", "no_gates_log_line"):
+            with self.subTest(mode=mode):
+                self.setUp(steps=RED_GREEN_STEPS)
+                self.service()
+                self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+                for action in ("complete", "reviewing", "accept"):
+                    self.assertEqual(self.tick()["action"], action, mode)
 
     def test_red_evidence_same_path_other_command_rejected(self):
         self.setUp(steps=RED_GREEN_STEPS)

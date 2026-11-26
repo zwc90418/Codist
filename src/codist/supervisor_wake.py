@@ -9,7 +9,7 @@ from pathlib import Path
 from uuid import uuid4
 from . import channel_adapter, code_bundle, dispatch, dsh_bridge, ledger_view, next_model, plan_model, process_tree, submit, supervisor_budget, supervisor_loop, supervisor_queue, supervisor_reconcile, worker_budget, worker_receipt, worker_status
 from .canonical import canonical_bytes, content_hash, sha256_hex
-from .worker_receipt import _out_actual_exit, _parse_red_records, _verify_red_evidence
+from .worker_receipt import _parse_red_records, _verify_red_evidence
 WAKE_PATH, STALL_PATH, STALL_SCHEMA, ACTOR = supervisor_queue.WAKE_PATH, supervisor_loop.SUPERVISOR_DIR / "stall.json", "codist/supervisor-stall@1", {"role": "supervisor", "id": "codist.supervisor"}
 WAKE_INVALID, STALE, RED_MISSING = "E_SUPERVISOR_WAKE_INVALID", "E_PROGRESS_STALE", "red_evidence_missing"
 MAX_STALLS, REMOTE_UNCONFIRMED, _BIND_ROOT = 2, "remote_unconfirmed", object()
