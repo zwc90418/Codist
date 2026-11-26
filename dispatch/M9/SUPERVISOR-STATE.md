@@ -175,20 +175,23 @@ py -X utf8 -m codist.doctor
 | D-CH29 | **占位评审必须走模板**：`reviews/<ID>.rev<N>.placeholder.json` 的 `prompt` 要逐字节等于 `review_placeholder.make_placeholder` 的结果，手写被 `E_PLACEHOLDER_SHAPE` 拒 | `drawing check --stage full` 对 `DRW-0026` 的首次注册 | 统一用 `dispatch/M9/placeholder_make.py` / `drawing_register.py`；ARCH 侧三份手写占位也一并重生成 |
 | D-CH30 | **注册不写债务表**：`--stage full` 成功只写 `drawings/REGISTRY.json` 与快照，`REVIEW-DEBT` 那条要另跑脚本，否则 `E_REVIEW_DEBT_COVERAGE` 红 | `DRW-0026` 注册后 09-closure/12-review-debt 双红 | `debt_add_drawing.py` 固化这一步；每加一条债同步 `EXPECTED_DEBT_TOTAL` 与 `OUTSTANDING`（本轮 40→48） |
 | D-CH31 | **干跑「处置」列出现 `open` 字样即为未闭环**：`dry_run._dispositions` 按 `open/TODO/待定/未处置` 判，我在 `DRW-0027` 的处置里写了错误码 `E_DRY_RUN_OPEN`，被判成「缺口 1 没有有效处置」 | `drawing check --stage full` 的 `E_DRY_RUN_OPEN / 干跑缺口 1 没有有效处置` | 写处置时不引错误码原文；`dry-run.md` 模板注释里写明这条 |
+| D-CH32 | **队列激活没投影进 next 路由，机器督导一接手就误判「可以收口」并自我停机**：`next._latest_drawing_for` 只遍历 `drawing.validated`，不看 `drawing.activated`/`drawing.closed`；DRW-0027 已被队列激活（seq 474）但 `collect_facts` 仍取最后一张 validated 且已 closed 的 DRW-0026（三任务全 accepted），`select_stage` 于是返回 `close`，`supervisor_wake._tick` 发 `stage=close` 唤醒并 `request_stop` | `supervisor run --max-ticks 2` 实跑：`{"trigger":"stage=close","head_seq":474,"missing_projection":"REQ-169"}`；事实探针 `stage=close / drawing=DRW-0026 / active_drawing=null / pending_task=null` | 派 `dispatch/M9/QUEUE-PROJECTION/`（只改 `next.py` + 新增用例，`next.py` 上限 641/现 635）；唤醒包里 `missing_projection: REQ-169` 本就是工具自己标出来的缺口，只是此前队列从没被写入过（`queue.json` 从未存在），这条路径一次都没跑过 |
 
 
-### 10.2 M9b 施工进度与下一步（2026-11-26 05:05 快照）
+### 10.2 M9b 施工进度与下一步（2026-11-26 08:50 快照）
 
-五张图 rev1 全部注册（`DRW-0030` 已 rev2、`DRW-0026` 的 rev2 草稿就绪待注册）。ARCH 已到 **rev44**。
+**2026-11-26 08:45 起状态切换**：`DRW-0025`、`DRW-0026` 已 `drawing.closed`（seq 472/473），九条 `task.accepted` 落账（seq 463–471）；
+四张待建图全部入队（`DRW-0027`/`DRW-0028`/`DRW-0030`/`DRW-0029`，`queue.json` epoch 5），队列 `active` 第一次真正指向 `DRW-0027`。
+机器督导首跑（`--max-ticks 2`）暴露 D-CH32，修复单在 `dispatch/M9/QUEUE-PROJECTION/`。
+
+五张图 rev1 全部注册（`DRW-0030` 已 rev2、`DRW-0026` 已 rev2）。ARCH 已到 **rev45**。
 任务级进度：
 
 | 图 | 任务 | 状态 | 证据 / 备注 |
 |---|---|---|---|
-| `DRW-0025` | T01–T06 | completed | 账本 seq 444；ARCH rev40 收口 |
-| `DRW-0026` | T01 | **accepted 待落账** | `ledger_query.py` 392 行、30 例全绿、ARCH rev43 转正；2 条 P2 记债 |
-| `DRW-0026` | T02 | 施工中（第 3 轮评审） | 撞 400 行墙 → ARCH rev44 增 `ledger_close` → 本单在 `ledger_close.py`（392 行）重做 L4；review-r2 仍有 5 条 P1（阶段门禁与漏债），在修 |
-| `DRW-0026` | T03 | 未开工 | 依赖 T02 |
-| `DRW-0027` | T01/T02 | 未开工（`align`，零改码） | 只需逐字复跑 8 条既有 AC 命令并留收据 |
+| `DRW-0025` | T01–T06 | **accepted + closed** | seq 463–468 受理；seq 473 闭图 |
+| `DRW-0026` | T01–T03 | **accepted + closed** | seq 469–471 受理；seq 472 闭图（rev2） |
+| `DRW-0027` | T01/T02 | 未开工（`align`，零改码） | 只需逐字复跑 8 条既有 AC 命令并留收据；队列 active 已指向本图 |
 | `DRW-0027` | T03 | **done 待验收** | 干跑时序门（`at ≤ 注册时刻`）已补：`drawing_relations.py` 398/400、新测试 197/200、R3 `P0=0/P1=0`；督导已复跑 56 tests OK |
 | `DRW-0028` | T01–T04 | 未开工 | 派工书 `dispatch/DRW-0028/T01/prompt.md` 已就绪（`supervisor.py` 396/400，先腾再增 ≤4 行） |
 | `DRW-0029` | T01–T05 | 未开工 | 三个 planned 域模块（judge/authority/converge）待落盘 |
