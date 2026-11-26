@@ -183,9 +183,9 @@ py -X utf8 -m codist.doctor
 | D-CH37 | **L1 派工视图超过 1 KiB 契约，所有 M9 任务一律 `BLOCK_WORKER_CONTEXT`**：`worker._prepare` 在 `ledger_view.build_tier(root,1) > 1024` 时直接拒绝开工，而 M9 的 forbidden 清单本身就有 20 项 | 探针 `BLOCK_WORKER_CONTEXT: L1 exceeds the 1 KiB dispatch contract (1025 bytes)` | `ledger_view` 分级压缩（先 `forbidden` 折成 `{count,sha256}`，再丢 `current_task.goal`，最后压 `deferred`），`worker` 把完整 forbidden 注入 Authority 并严格校验 digest/count；16 个 M9 任务全部 ≤1024（最大 1017） |
 | D-CH38 | **督导自己写账本，把「文档与派生一致」这条门禁打红**：`docs/PROGRESS.md` 是从账本派生的快照，任何 `ledger` append 都会让它变旧；`10-plan` 与套件里各有一条测试对它做**逐字节比对**。于是常驻督导每落一条 `task.completed`/`task.accepted`，下一轮门禁与全量套件就必红——不是代码坏了，是没人刷新快照 | 2026-11-26 两处实测：套件 5 条 `E_PROGRESS_STALE`（督导在轮内写了事件）；T03 收口后 `10-plan` 直接红，必须手动 `codist.plan --write` 才恢复绿 | **未修**。修法二选一：① 督导每次 append 后同步刷新 `docs/PROGRESS.md`（在 `_append_at_head` 收口）；② 把该测试改成「与 `plan --check` 当场派生结果比」而不是与提交的字节比。倾向 ①，但要先确认 400 行红线（`supervisor_wake.py` 352/400） |
 | D-CH39 | **红步骤核验器要求的东西，仓库里没有任何生产者**：`_parse_red_records` 按**固定列位**解析 `report.md` 证据行（`\| id \| run/x.out \| exit \| sha \|`），`_verify_red_evidence` 还要求 `run/gates.log` 里有对应行、`.out` 里有 `actual_exit:` 尾行。但派工提示只声明 `run/<run_id>/gate-results.json` 是机器记录，`DISPATCH-TEMPLATE.md` 从未规定表格列序，全仓没有工具写 `gates.log`（PRE-M6 第 8 条），也没有任何工具写 `actual_exit:`——这两者只存在于 `test_supervisor_wake.py` 的合成夹具里。`DRW-0027/T03` 是**第一张带红步骤（`expect_exit=1`）的图纸**，这条路径第一次真跑就三条全不满足 | `supervisor.wake.pushed trigger=red_evidence_missing`，`reason=malformed report.md red evidence row for C-01`；实测报告行是 6 列（与已受理的 T01/T02 一致）、`dispatch/DRW-0027/T03/run/gates.log` 停在 16:52 且尾部是 UTF-16 乱码、两份红 `.out` 都没有 `actual_exit` 行 | 消费者改按**形状**取单元格（恰好一个 `run/*.out`、一个退出码、一个 64 位 sha），列序不再固定；`gates.log` 行与 `actual_exit:` 尾行降为**可选一致性旁证**（有则必须与报告/receipt 一致，无则不阻断）；字节哈希、receipt `output_sha256`、`gate-results.json`、mtime「先红后绿」四道检查一字未删。新增 `tests/test_red_evidence.py`（14 例），`worker_receipt.py` 400/400；`test_supervisor_wake.py` 中 `no_actual_exit`/`no_gates_log_line` 两个模式从「必须唤醒」改为「必须放行」 |
+| D-CH42 | **指导校验器把「动作—宾语」绑定锁在单行内，跨行 Markdown 列表直接绕过**：`validate_task_guidance` 逐行 `splitlines()` 调用 `_targets_protected`，动作标题行与列路径的列表项各占一行时，路径行没有前置动作词、动作行没有宾语，两行各自通过，而 worker 收到的是完整指令。这不只影响 `preview`：写入、预览、派发复核**复用同一个函数**，等于派工侧这道闸门对跨行写法是敞开的 | `DRW-0028/T01` 修轮 2 官方 `@2` `N01 (P1)`：`src/codist/supervisor_preview.py:114`，静态核对「动作标题 + 换行列表项」仅此分支漏拒 | 修轮 3 裁定：维护「当前生效动作」上下文，空行/新标题/新动作词处重置，继承后仍走原有 W/P/R 判定；否定前导行只豁免被否定的动作；双向用例各五例 |
 
-
-### 10.1a 未修缺陷与开放问题台账（2026-11-26 18:40 快照）
+### 10.1a 未修缺陷与开放问题台账（2026-11-26 21:05 快照）
 
 上表是「发现过什么」；这张表是「现在还坏着什么」。只有这里清零，才谈得上 M9 收口。
 
@@ -200,6 +200,14 @@ py -X utf8 -m codist.doctor
 | 文档债 D | `dispatch/DRW-0027/T03/run/gates.log` 尾部是 UTF-16 乱码（442 行里末段不可读），且全仓没有写它的工具（PRE-M6 第 8 条）。D-CH39 已把「必须有它」降为旁证，但文件本身仍脏 | 已知 | 只追加 `ANNOTATION` 说明该段损坏、不得据以判读；不删旧行 | 收口举证时要说明 |
 | 流程说明 E | 施工轮内跑 `09-closure`/`05-arch` 必红：worker 一落 `src/codist/<planned 模块>.py`，`E_ARCH_MODULE_UNMAPPED` 立刻出现（2026-11-26 18:38 实测：`supervisor_preview.py` 24 KB 刚落地，`09-closure exit=2`）。这是 ARCH rev40 已写明的口径「施工期告警、转正前禁止 register 与收口」 | 已知设计，不是回归 | 判定门禁只在轮末 ARCH 把 `planned → existing` 转正之后跑；轮内只跑靶向测试，**不拿 13 门禁当轮内健康信号** | 每次派工都适用 |
 | 编号说明 | `D-CH10` 从未使用（表里 1–9 后直接 11），不是漏记 | — | 保留空号，方便对齐历史对话 | — |
+
+**2026-11-26 21:02 起：`DRW-0028/T01` 修轮 3 在飞**（`dispatch D-ef844a73ed…`，`run f8bb6a3ad8…`）。
+官方 `@2`（`reviews/D-9d1bb5ec…`，`fail`，`P1×1 / P2×2 / P3×3`）裁定为：`N01`（D-CH42 跨行归属）、`N02`（回滚失败被 `suppress(Exception)` 静默吞掉）、`N03`（逐任务装配 `OSError` 从 CLI 逸出）三条阻断；`A01`（预览与正式派工重复定义指令段）维持非阻断，由 `C-03` 全文比较器兜住，不重构；`U01`/`U02` 为已授权的冻结常量同步。
+起点条件 `B01`–`B05` 已由修轮 2 全量闭环，`@2` 一条未再出现。
+`.codist/agents.json` 的 `supervisor.task_budget_s` 已改 `{default:1800, code:3600}`，本轮 `budget.json` 实测 `base_budget_s=3600`（配置在进程启动时解析，旧进程用 1800、新进程用 3600）。
+
+**修轮 3 结果（21:34 官方 `@3`，`reviews/D-ef844a73…`，仍 `fail`）**：`N02`（回滚静默）已闭环；`B06`(P1)/`B07`/`B08`/`N01`/`N03` 新开或未闭。其中 `N01` 是 R3 修法的**反向副作用**——跨行继承让「已结束的写句」把写意图传给下一段中性资料清单，合法指导被拒。
+**21:38 起：修轮 4 在飞**，裁定不再打补丁而是换机制：W-02 从「猜意图」翻成**默认拒绝**（敏感提及 = 禁写集路径 / 契约字段名；句内未被否定的写动词一票否决；只读标记可同句绑定或从只读引导行继承；**写上下文一律不继承**）。理由：「跨行丢关联」是意图推断的固有面，补一个边界长一个边界，三轮已证。附带裁定：`N03` 在失败点分类、`B07` 读者与写方共用同一把锁、`B08` 写路径 `OSError` 统一分类。
 
 ### 10.2 M9b 施工进度与下一步（2026-11-26 08:50 快照）
 

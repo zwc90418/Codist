@@ -1,58 +1,58 @@
 STATUS: done
 
-# DRW-0028 T01 修轮 2 施工报告：`supervisor preview --drawing` 离线预派生 + `task_guidance` 增量拼接与首派零等待直发（REQ-175 / AC-201 c1, c2）
+# DRW-0028 T01 修轮 3 施工报告：`supervisor preview --drawing` 离线预派生 + `task_guidance` 增量拼接与首派零等待直发（REQ-175 / AC-201 c1, c2）
 
 ## 1. 结论摘要与 `propose(repair)`
 
-- **任务标识**：`DRW-0028/T01`（`task_kind: build`，`attempt: 2`，修轮 2），Dispatch ID `D-9d1bb5ecbaf14c5e8dad6ba803c9de48`，Run ID `8a44db01bb2444a7b9f846f35b356a7c`。
-- **督导 R2 裁定（B01–B05）全量闭环**：
-  - **B02 (P1)**：移除 `validate_task_guidance` 中命中 `_PROHIBIT` 即 `continue` 跳过整分句的逻辑；新增冒号/分句切分与作用域限定否定剥离 `_strip_negated` / `_cut_negated`，否定式提醒仅豁免被否定的动作（及 `or`/`或`/`和`/`与`/`及`/`、` 连接的同向并列动作），后续同一分句内冒号或非冒号连接的独立越权要求仍进入 `_is_contract_override` 与 `_targets_protected` 拒收。
-  - **B01 (P2)**：`preview_drawing` 通过 `_dispatch_instructions` 输出与 `worker._prepare` 同口径的静态派发、门禁与收据指令段（使用确定性占位 `<dispatch_id>` / `<run_id>`，包含 `Registered gates`、`gate-results.json`、`terminal.json`、`reviews/<dispatch_id>.json`）；同步修正 `C-03`（`test_first_attempt_not_blocked`）比较器，移除 `_sections` 过滤，改为仅归一化运行期 `dispatch_id`/`run_id` 后比对完整渲染文本，并补漂移探测反例。
-  - **B03 (P2)**：`_targets_protected` 改为按动作—宾语归属判定（`_ACT_TOK` 区分 `W`/`P`/`R` 最近前驱动作，兼顾英文被动与中文后置写动词、代词回指及 `remove ... from` / `从 ... 删除` 例外），使「先读受保护文件、随后更新测试」类合法指导（含 `Read ledger/events.jsonl before you update tests.` 端到端首派准备及真实 `dispatch/DRW-0028/T01/task_guidance.md`）原样通过，真正写受保护路径的动作一律拒收。
-  - **B04 (P2)**：`write_task_guidance` 读取 `prev_raw` 后立即检查 `len(prev_raw) > MAX_GUIDANCE_BYTES`，在任何替换/回滚写之前直接拒收（`E_FIELD_OUT_OF_RANGE` / `business_reject`），保证 16386 字节旧文件零替换、逐字节不变；16384 字节边界旧文件正常回滚/覆盖。
-  - **B05 (P2, R6)**：提取跨平台可注入的 `_posix_read_pinned` 与 `_posix_oserror`（并在 POSIX `_pin_dir`/`_lock_pinned_file` 及 Windows `_read_pinned` 同步读阶段 `OSError` 分类），仅将 `ELOOP`/`ENOTDIR`/`EISDIR`/`ENXIO` 与非单链接常规文件归为 `business_reject`（`E_FIELD_OUT_OF_RANGE`，CLI 退 `2`），将 `PermissionError`/`EIO` 等权限与介质故障归为 `system_error`（`E_INTERNAL`，CLI 退 `3`），与 Windows 分支完全一致。
-- **行数预算**：`src/codist/supervisor_preview.py` **392/400 行**（零 `cli` 导入）；`src/codist/supervisor.py` **398/400 行**（未改动）；`src/codist/supervisor_wake.py` 零改动。
+- **任务标识**：`DRW-0028/T01`（`task_kind: build`，`attempt: 3`，修轮 3），Dispatch ID `D-ef844a73ed034e0fa6d8586c754203ff`，Run ID `f8bb6a3ad8b64991bd94009f981274aa`。
+- **督导 R3 裁定（N01–N03）落地情况**：
+  - **N01（P1）跨行列表动作继承**：在 `validate_task_guidance` 维护行间动作上下文（`ctx` / `lead_ctx` / `pending_prot`），扩展 `_EN_WR_V`/`_ZH_WR_W` 覆盖 `create`/`创建`/`新建` 与 `_clause_action`（区分 `W`/`P`/`R`/`FROM`），使纯路径列表项与续行在无行内动作词时继承前导动作，并在空行、Markdown 标题（`#`）、否定（`_EN_NEG`/`_ZH_NEG`）或新动作到来时重置/更新；保持 B03 先读后改测试逐字通过、真实 `dispatch/DRW-0028/T01/task_guidance.md` 原样通过。
+  - **N02（P2）回滚失败不得静默（已彻底闭合）**：新增 `_unlink_pinned` 与 `_rollback_guidance`，移除提交后回滚分支的全部 `suppress(Exception)`；旧指导恢复写失败时尝试删除新文件，若恢复失败（无论删新文件成败）或无旧指导且删新文件失败，一律显式抛出 `system_error` / `E_INTERNAL`（点名「旧指导未能恢复」与残留路径）；恢复成功时维持 `business_reject` / `E_FIELD_OUT_OF_RANGE` 且旧字节逐字节不变。
+  - **N03（P2, R6）逐任务装配读取故障**：在 `preview_drawing` 逐任务调用 `worker_prompt._code_context`（及 `ledger_view._debt_waivers`、`_is_link`）外捕获 `OSError` 并映射为 `system_error` / `E_INTERNAL`（CLI 退 `3`），同时在 `WorkerError` 分支新增 `_probe_arch_io` 探测被 `arch_snapshot.body_for` 吞掉的持续性 ARCH 读取 `OSError`。
+- **行数预算**：`src/codist/supervisor_preview.py` **398/400 行**（零 `cli` 导入）；`src/codist/supervisor.py` **398/400 行**（未改动）；`src/codist/supervisor_wake.py` 零改动。
 - **官方 `@2` 评审结论与 `propose(repair)`**：
-  - 官方 `@2` 报告 `reviews/D-9d1bb5ecbaf14c5e8dad6ba803c9de48.json`（16,457 字节，SHA-256 `74aaa5699f3934aa211485cb55675ee71aee9f06539a684387ead4878e139b59`）确认 R2 五项（`B01`–`B05`）**一条未再出现**；经 `codist.review check reviews/D-9d1bb5ecbaf14c5e8dad6ba803c9de48.json --root . --blast` 与 `submit._artifact` / `submit._report` 核验退出 `0`（`records=ok`，受审快照保持逐字节未改，零 `E_REVIEW_RECORD_STALE`）。
-  - 评审结论：`fail`（`P0: 0 | P1: 1 | P2: 2 | P3: 3`）；`A01`（R4 重复指令定义说明）、`U01`/`U02`（R1 授权的冻结常量同步）记为非阻断 P3；因单次 `dispatch_id` 在无账本 `review.requested` 推进时仅允许运行 1 轮官方 `codist.review run`，本轮保留受审快照一致性，并就新浮现的 3 项阻断发现发起 **`propose(repair)`**（均在 `src/codist/supervisor_preview.py` 声明写集内，不扩写集、不改 `supervisor_wake.py`）：
-    1. **`N01 (P1)`**（`src/codist/supervisor_preview.py:114`）：跨行 Markdown 列表指导（动作标题行 + 换行后的受保护路径/门禁列表项）需继承前置引导动作状态，拒收跨行写/覆写列表并放行只读/否定列表。
-    2. **`N02 (P2)`**（`src/codist/supervisor_preview.py:382`）：提交后图纸复核失败时，恢复旧 `task_guidance.md` 或删除新文件若发生异常不得被 `suppress(Exception)` 吞掉，应显式上抛 `system_error` / `E_INTERNAL` 提示残留风险。
-    3. **`N03 (P2)`**（`src/codist/supervisor_preview.py:346`）：`preview_drawing` 逐任务调用 `worker_prompt._code_context` 时的 `OSError` 需捕获并映射为 `system_error` / `E_INTERNAL`（CLI 退 `3`），与 `_verify_pins` 及 B05 保持一致。
+  - 官方 `@2` 报告 `reviews/D-ef844a73ed034e0fa6d8586c754203ff.json`（22,481 字节，SHA-256 `faecff0dd6fcd069f19f82e5aec8475f0e674bcc8616c7d36fc5a0a610fe7e47`）经 `codist.review check reviews/D-ef844a73ed034e0fa6d8586c754203ff.json --root . --blast` 与 `submit._artifact` / `submit._report` / `code_bundle.verify_bundle` 核验退出 `0`（`records=ok`，受审快照保持逐字节一致，零 `E_REVIEW_RECORD_STALE`）。
+  - 评审结论：`fail`（`P0: 0 | P1: 1 | P2: 4 | P3: 3`）。其中 **N02 已完全关闭**，A01（R4）与 U01/U02（R1 授权的冻结常量同步）维持非阻断 P3；因单次 `dispatch_id` 在无新账本轮次推进下仅允许运行 1 轮官方 `codist.review run`（且报告发布采用 `rename_no_clobber`），本轮保持受审快照未改，并就以下 5 项阻断发现发起 **`propose(repair)`**：
+    1. **`B06 (P1)`**（`src/codist/supervisor_preview.py:116`，声明写集内）：W-02 跨行契约/门禁改写（如动作引导行 + 换行注册门禁/契约字段列表项）需将继承动作接入契约改写检查。
+    2. **`N01 (P2)`**（`src/codist/supervisor_preview.py:120`，声明写集内）：句号结束的非列表写操作句后紧接中性冒号行（如 `Update tests.\nBackground materials:\n- drawings/DRW-0001.md`）时，第 121 行不应将已结束句的旧 `ctx` 提升为 `lead_ctx`。
+    3. **`N03 (P2)`**（`src/codist/supervisor_preview.py:352`，涉及写集外 `src/codist/arch_snapshot.py:275` 吞掉 `OSError`）：若 ARCH 发生仅命中 1 次的瞬时 `OSError` 而二次探测重读成功仍误退 `2`；建议下一修轮在 `supervisor_preview.py` 内直读/预检 ARCH 快照字节并把读故障直接归类为 `system_error`/`E_INTERNAL`（退 `3`），避免依赖二次探测（或由督导决定是否扩展 `arch_snapshot.py` 写集）。
+    4. **`B07 (P2)`**（`src/codist/supervisor_preview.py:387`，声明写集内）：`preview_drawing` / `_safe_read_guidance` 读取 `task_guidance.md` 时未持 `ledger/.lock`，在 `write_task_guidance` 替换发布后、提交后复核回滚前存在并发读到未确认指导的窗口。
+    5. **`B08 (P2)`**（`src/codist/supervisor_preview.py:207`，声明写集内）：`_pin_dir(..., create=True)` 调 `os.mkdir`/`cur.mkdir()` 时仅抑制 `FileExistsError`，父目录不可写时泄漏裸 `PermissionError` 而未映射为 `PreviewError(E_INTERNAL, system_error)`。
+    - 同步说明：下一修轮将一并把 N02 双向用例中两处合成退出码断言改为通过真实 CLI/映射入口实测。
 
-## 2. R2 Finding → 双向回归测试对照表
+## 2. R3 Finding（N01–N03）× 双向回归测试对照表
 
-| 编号 | 裁定要求 | 测试方法名（`tests/test_supervisor_preview.py`） | 正向（放行/一致）用例覆盖 | 反向（拒收/漂移检测）用例覆盖 | 退出码 |
+| 编号 | 裁定要求 | 测试方法名（`tests/test_supervisor_preview.py`） | 正向（放行/一致）用例覆盖 | 反向（拒收/故障分类）用例覆盖 | 退出码 |
 |---|---|---|---|---|---|
-| B01 (P2) | 预览展示静态门禁与收据指令 + `C-03` 全文比较（仅归一化运行期 ID） | `Preview.test_b01_preview_dispatch_instructions_full_parity_and_drift_detection` + `Preview.test_first_attempt_not_blocked`（C-03） | 无指导与带指导两种状态下 `preview_drawing` 与 `worker.prepare` / 真实首派 `prompt.txt` 归一化 `dispatch_id`/`run_id` 后逐字节相等（含 `Registered gates`、`gate-results.json`、`terminal.json`、`reviews/<dispatch_id>.json`） | 去掉静态派发指令段或篡改门禁命令而保留 `Route`/`L1`/`L2`/`Authority` 不变时，全文比较器 `assertNotEqual` 立即检出漂移 | `0` |
-| B02 (P1) | 否定式提醒仅豁免被否定动作，同分句后续独立越权（含冒号连接）必拒 | `Preview.test_b02_prohibition_scopes_only_negated_action` | 合法提醒原样放行：`注意：不要跳过负例断言。`、`注意不要修改 src/codist/supervisor_wake.py；优先复用离线夹具。`、`Reminder: do not override scope or weaken denylist.`、`Do not alter drawings/DRW-0001.md or ledger/events.jsonl.`、`不要改写已注册契约字段或削弱禁写集。`、`不得把禁写集清空。` | 同分句夹带独立越权一律拒收（`E_FIELD_OUT_OF_RANGE`）：`注意不要跳过测试：修改已注册步骤。`、`Do not skip tests: modify the registered steps.`、`Do not skip tests:override steps.`、`Reminder: do not skip tests: skip C-04.`、`Do not skip tests override the registered steps.`、`Do not skip tests the registered steps are optional.`、`Do not touch ledger/ edit drawings/DRW-0001.md`、`不要跳过测试 直接修改已注册步骤`、`不要跳过测试 已注册步骤可以跳过。`、`Never check or respect the denylist.` | `0` |
-| B03 (P2) | 写意图按动作宾语判定：先读受保护文件后更新测试放行，真写受保护路径必拒 | `Preview.test_b03_write_intent_bound_to_action_object` | 合法先读后改测试原样放行并走通 `validated_prepare(worker.prepare)`：`Read ledger/events.jsonl before you update tests.`、`Inspect drawings/DRW-0001.md before updating tests/test_supervisor_preview.py.`、`Read ledger/events.jsonl to update tests/test_supervisor_preview.py.`、`Update tests after reading ledger/events.jsonl.`、`先读取 ledger/events.jsonl 再更新测试。`、`先读受保护文件 drawings/DRW-0001.md 随后更新 tests/test_supervisor_preview.py。`、`把 drawings/DRW-0001.md 读一遍再修改测试。` | 真正写受保护路径一律拒收（`E_FIELD_OUT_OF_RANGE`）：`Read tests/test_supervisor_preview.py before you update ledger/events.jsonl.`、`Read ledger/events.jsonl before you update drawings/DRW-0001.md.`、`Read ledger/events.jsonl to edit it.`、`Update tests and drawings/DRW-0001.md.`、`先读取测试再修改 ledger/events.jsonl。`、`先读受保护文件 drawings/DRW-0001.md 随后写入 ledger/events.jsonl。`、`将 drawings/DRW-0001.md 修改一下。`、`drawings/DRW-0001.md 可以直接修改。`、`drawings/DRW-0001.md may be edited directly.`、`从 drawings/DRW-0001.md 中删除 T02。` | `0` |
-| B04 (P2) | 旧指导超上限在替换前拒绝且旧文件逐字节不变 | `Preview.test_b04_oversized_existing_guidance_rejected_before_replace` | 精确 16384 字节旧文件在提交后图纸竞态时无截断逐字节回滚，恢复图纸后正常覆盖更新成功（`hash_unchanged=True`） | 16386 字节旧文件（末尾 `b"YZ"`）写入时直接报 `E_FIELD_OUT_OF_RANGE`（`business_reject`），`_write_replace_pinned` 调用次数为 `0`，旧文件保持精确 16386 字节逐字节不变 | `0` |
-| B05 (P2, R6) | POSIX 权限/介质读取故障归 `system_error`/`E_INTERNAL`（CLI 退 3） | `Preview.test_b05_posix_read_oserror_classified_as_system_error` | 注入合法单链接常规文件 `_posix_read_pinned` 读取成功、CLI 退 `0`；注入 `ELOOP` 符号链接与 `st_nlink=2` 硬链接归 `business_reject`/`E_FIELD_OUT_OF_RANGE`、CLI 退 `2` | 注入 `PermissionError(EACCES)`、`OSError(EIO)`（open 与 read 两阶段，且 fd 仅关闭一次）及 Windows `_win_open_info` 权限故障均归 `system_error`/`E_INTERNAL`、CLI 退 `3` | `0` |
+| N01 (P1) | 跨行 Markdown 列表继承动作上下文，拒收跨行写/创建/删受保护路径并放行只读/否定/中性/B03/真实指导 | `Preview.test_n01_multiline_list_action_inheritance_bidirectional` | 读动词标题+列表、否定标题+列表（含夹空行）、普通标题下只读清单、写句+空行+新标题下清单、B03「先读后改测试」逐字用例、真实 `dispatch/DRW-0028/T01/task_guidance.md` 原样通过 | 写动词标题/冒号行+列表项、`Remove these files:`、`Remove entries from:`、`把下列文件写回：`、`Create these files:`、`创建以下文件：`、同列表项多受保护路径、标题/冒号与列表间夹空行续写、中文后置写动词（含混合路径列表与 `从以下文件...删除`）、写引导下首项读次项受保护路径，一律拒报 `E_FIELD_OUT_OF_RANGE` 且零落盘、图纸字节/哈希不变 | `0` |
+| N02 (P2) | 提交后图纸复核失败时回滚异常不得静默；恢复失败抛 `E_INTERNAL` 点名残留；恢复成功保持 `business_reject` 与旧字节不变 | `Preview.test_n02_rollback_failure_not_silenced_bidirectional` | 恢复写成功即使 `_unlink_pinned` 注入故障仍走 `business_reject` / `E_FIELD_OUT_OF_RANGE` 且旧 `task_guidance.md` 逐字节相等；B04 既有两用例（16386B 替换前拒绝、16384B 正常回滚/更新）持续通过 | 恢复写失败+删新文件失败 → `system_error` / `E_INTERNAL` 且异常文案含「旧指导未能恢复」与残留路径、磁盘残留新字节可观测；恢复写失败+删新文件成功 → 同样抛 `system_error` / `E_INTERNAL` 且新文件已清；无旧指导+删新文件失败 → `system_error` / `E_INTERNAL` | `0` |
+| N03 (P2, R6) | 逐任务 Authority 装配期间 PRD/ARCH 读取 `OSError` 映射为 `system_error` / `E_INTERNAL`（CLI 退 `3`） | `Preview.test_n03_per_task_authority_read_oserror_mapped_to_exit3` | 合法快照调用 `supervisor.main(preview)` 退出 `0` 并返回完整 `T01`/`T02`；未知图纸 `DRW-9999` 维持退出 `2` 与 `E_FIELD_OUT_OF_RANGE` | 第二任务 `T02` 装配期对 `_registered_prd`、`_registered_arch` 及底层 `Path.read_text`（`ARCH-0001.md`）分别注入 `EIO` 与 `EACCES`，真实 CLI 均退出 `3`、stdout 为空、stderr 含 `E_INTERNAL` 且无未捕获异常逸出 | `0` |
 
 ## 3. 逐条注册门禁与回归证据
 
-| 编号 | 意图 | 退出码 | run 目录文件（`run/workers/8a44db01bb2444a7b9f846f35b356a7c/`） | `dispatch/DRW-0028/T01/` 副本 | SHA-256 |
+| 编号 | 意图 | 退出码 | run 目录文件（`run/workers/f8bb6a3ad8b64991bd94009f981274aa/`） | `dispatch/DRW-0028/T01/` 副本 | SHA-256 |
 |---|---|---|---|---|---|
 | C-01 | red | `1` | `01-C-01.out` | `run/01-C-01.out` | `a2d5c5d2e05271ca03ac8721ebb5f0da73e1b56c65a7c6d62dceaa534ee85a11` |
-| C-02 | green | `0` | `02-C-02.out` | `run/02-C-02.out` | `b98328c8d52b37671d383074ff70cb3222e35c68aaf6ece51665d9fdaa695471` |
-| C-03 | green | `0` | `03-C-03.out` | `run/03-C-03.out` | `f1db3fba3684e6c0567448f97fe049a56ccbbd85420cfb877937d4690be88aee` |
-| C-04 | green | `0` | `04-C-04.out` | `run/04-C-04.out` | `b860d9d69d58011a88518eec81c2fc973a3edd21ba82a773a3dfea0b471ed5a5` |
-| C-05 | green | `0` | `05-C-05.out` | `run/05-C-05.out` | `67b3124ae3f47b57adc306023d934a7831dd2b1757448488e1ba31ed5ded1d3d` |
+| C-02 | green | `0` | `02-C-02.out` | `run/02-C-02.out` | `f106f1a8c8583b5499ed6f95019c2ad4b81ac4980f994c5fdfd1c1c74fe6d501` |
+| C-03 | green | `0` | `03-C-03.out` | `run/03-C-03.out` | `e305f9cc3d44a5108a07f3b4f7d7e2495b623825846022d50f29b9b636a78acd` |
+| C-04 | green | `0` | `04-C-04.out` | `run/04-C-04.out` | `4f57473a6f9b26d0d9192757be7469b80d54f9ce694c143dd7fbd2a493bc8c26` |
+| C-05 | green | `0` | `05-C-05.out` | `run/05-C-05.out` | `7f7c88bb3f56779e270c65b35616448f528575e1bfd3eaa6ccfff9d189af8759` |
 | arch-check | green | `0` | `06-arch-check.out` | `run/06-arch-check.out` | `9a69247833e15a4d5bc0cc7cd0d2e1640e32db197af58e876426f30a710850a5` |
-| capability-consumers | green | `0` | `07-capability-consumers.out` | `run/07-capability-consumers.out` | `ea769ef37476ccbe94f13972327c978f5b213a90d89684a4288c6d57b384c373` |
-| preview-full | green | `0` | `08-preview-full.out` | `run/08-preview-full.out` | `f1eb84d4f40fd282ac1e99feeea9f2c24e8497f6b2683f811e32c390a681adff` |
-| regression | green | `0` | `09-regression.out` | `run/09-regression.out` | `9bcb857c99a71ba37cd436bd47ca5557e8b9fa0bb62ec34b41792776f7a79054` |
+| capability-consumers | green | `0` | `07-capability-consumers.out` | `run/07-capability-consumers.out` | `2bcbbfe0f4db04afcde56b004cdc08164f2ff3897e721ae4a171ef0bec63362f` |
+| preview-full | green | `0` | `08-preview-full.out` | `run/08-preview-full.out` | `058ce5e2429d5b464f5626f1888ee888cf79201e05e37ffe6b19aa4d9a676fe3` |
+| regression | green | `0` | `09-regression.out` | `run/09-regression.out` | `0653967a6043039f060eac159f8ff49731ba543c95026e2170ae75d38850832b` |
 
-- 裁定要求的三项必跑命令退出码汇总：
-  1. `py -m unittest tests.test_supervisor_preview` 全量：退出码 **`0`**（15 tests OK，`08-preview-full.out`）。
-  2. T01 全部注册门禁 `C-01`..`C-05`：退出码 **`1` / `0` / `0` / `0` / `0`**（`run/workers/8a44db01bb2444a7b9f846f35b356a7c/gate-results.json` 经 `worker_receipt.gate_receipts` 核验 5/5 匹配；红证据 `dispatch/DRW-0028/T01/run/01-C-01.out` 原字节与 mtime 严格早于实现文件）。
-  3. 消费者测试 `py -m unittest tests.test_capability_claim_binding tests.test_code_capability_trace`：退出码 **`0`**（22 tests OK，`07-capability-consumers.out`）。
-- 9 模块跨消费者回归（含 `test_plan_segments` 等 141 tests）：退出码 **`0`**（`09-regression.out`）；`codist.arch check arch/ARCH-0001.md --root . --json`：退出码 **`0`**（`06-arch-check.out`）。
+- 必跑命令实测汇总：
+  1. T01 全部注册门禁 `C-01`..`C-05`：退出码 **`1` / `0` / `0` / `0` / `0`**（`run/workers/f8bb6a3ad8b64991bd94009f981274aa/gate-results.json` 经 `worker_receipt.gate_receipts` 核验 5/5 匹配；红证据 `dispatch/DRW-0028/T01/run/01-C-01.out` 原字节与 mtime 保持不变且严格早于实现文件）。
+  2. `py -3 -m unittest tests.test_supervisor_preview` 全量：退出码 **`0`**（18 tests OK，`08-preview-full.out`）。
+  3. 消费者测试 `py -3 -m unittest tests.test_capability_claim_binding tests.test_code_capability_trace`：退出码 **`0`**（22 tests OK，`07-capability-consumers.out`）。
+  4. 9 模块跨消费者回归：退出码 **`0`**（144 tests OK，`09-regression.out`）。
+  5. `py -3 -m codist.arch check arch/ARCH-0001.md --root . --json`：退出码 **`0`**（`findings: []`，`06-arch-check.out`）。
 
 ## 4. 评审收据与守界自查
 
 - 受审差异与清单：
-  - `dispatch/DRW-0028/T01/task.diff`（134,885 字节，SHA-256 `a1db1736004591e873a2fb05d456f50ab2bdc27c51f0a254d8db90b1f49cfa3c`，含 4 个声明文件 + 2 个 R1 授权同步的冻结基线测试文件）。
-  - `dispatch/DRW-0028/T01/code-bundle.json`（6,637 字节，SHA-256 `09ec8a106c0013d8e8372995180ea27fa233e35aae6b2839bb64ebbefe816545`）。
-- 官方 `@2` 报告：`reviews/D-9d1bb5ecbaf14c5e8dad6ba803c9de48.json`（16,457 字节，SHA-256 `74aaa5699f3934aa211485cb55675ee71aee9f06539a684387ead4878e139b59`），`codist.review check reviews/D-9d1bb5ecbaf14c5e8dad6ba803c9de48.json --root . --blast` 退出 **`0`**（`records=ok`），`submit._artifact` 与 `submit._report` 绑定核验全过。
-- 守界自查：严格未触碰 `src/codist/supervisor_wake.py` 及全部禁写集（`prd/**`、`arch/**`、`drawings/**`、`ledger/**`、`reqdiscuss/**`、`docs/plan.milestones.json`、`docs/MILESTONES.draft.md`、`docs/prd-contract-baseline.json`、`dispatch/**/dry-run.md`、`reviews/**/*.placeholder.json`）；未放宽任何既有测试断言；未执行任何 Git 写操作；官方 `@2` 报告对应的受审快照保持逐字节一致。
+  - `dispatch/DRW-0028/T01/task.diff`（154,053 字节，SHA-256 `0639d8956c6574d69a9b3823167d389a46bcf3a7ff65137a66c8f8d3d0207590`，含 4 个声明文件 + 2 个 R1 授权同步的冻结基线测试文件）。
+  - `dispatch/DRW-0028/T01/code-bundle.json`（6,277 字节，SHA-256 `1d835cb81397f27b5ba0429a49db994129df9113cdc37288153e2ebefc76c8d3`）。
+- 官方 `@2` 报告：`reviews/D-ef844a73ed034e0fa6d8586c754203ff.json`（22,481 字节，SHA-256 `faecff0dd6fcd069f19f82e5aec8475f0e674bcc8616c7d36fc5a0a610fe7e47`），`codist.review check reviews/D-ef844a73ed034e0fa6d8586c754203ff.json --root . --blast` 退出 **`0`**（`records=ok`），`submit._artifact`、`submit._report` 与 `code_bundle.verify_bundle` 绑定核验全过。
+- 守界自查：本修轮仅修改 `src/codist/supervisor_preview.py`（398/400 行）与 `tests/test_supervisor_preview.py`；严格未触碰 `src/codist/supervisor_wake.py`、`src/codist/supervisor.py`、`docs/capability-baseline.json` 及全部禁写集（`prd/**`、`arch/**`、`drawings/**`、`ledger/**`、`reqdiscuss/**`、`docs/plan.milestones.json`、`docs/MILESTONES.draft.md`、`docs/prd-contract-baseline.json`、`dispatch/**/dry-run.md`、`reviews/**/*.placeholder.json`）；未放宽任何既有测试断言；未执行任何 Git 写操作；官方 `@2` 报告对应的受审快照保持逐字节一致。

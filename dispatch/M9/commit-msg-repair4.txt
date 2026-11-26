@@ -1,0 +1,11 @@
+R3 轮评审再 fail；R4 翻默认拒绝换机制
+
+结论：DRW-0028/T01 修轮 3 仍 fail（P1×1 B06、P2×4 B07/B08/N01/N03），其中 N01 是 R3 修法的
+反向副作用（跨行继承把写意图传给中性资料清单，合法指导被拒）。修轮 4 不再打补丁，把 W-02 从
+「猜意图」翻成「默认拒绝」。
+
+- reviews/D-ef844a73…（修轮 3 官方 @3，fail）
+- dispatch/DRW-0028/T01/：report.md、codex-r1..r5、review-task-*.md、task.diff、code-bundle.json、
+  run/ 与 review-runs/、task_guidance.md（R4 裁定：默认拒绝 + 只读标记 + 失败点分类 + 读者锁）
+- dispatch/M9/SUPERVISOR-STATE.md：D-CH42（跨行归属漏拒，派工侧共用同一函数）、修轮 3/4 记录
+- dispatch/M9/supervisor-runtime-archive/20261126-2135/
