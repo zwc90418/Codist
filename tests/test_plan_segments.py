@@ -78,6 +78,14 @@ DISPLAY_REFERENCES = {
     "tests/test_supervisor_wake.py": {
         'self.assertIn("ledger/current.jsonl", json.loads((run_dir / "denylist-before.json").read_bytes()))',
     },
+    # DRW-0026/T03：仅测试注释描述场景，不直读仓库账本段。
+    "tests/test_ledger_query.py": {
+        "# 3. Rotate again so current.jsonl is 0 bytes (all events in multiple archive segments) + delete HEAD.json",
+        "# Case 3: Missing archived segment (current.jsonl starts at seq > 1) + no HEAD.json",
+        "# Case 4: Tamper current.jsonl payload + no HEAD.json",
+        "# Case 5: Partial/corrupt JSON tail appended to current.jsonl + no HEAD.json",
+        "# Case 6: Restore current + HEAD.json, then truncate last complete line of current.jsonl (HEAD vs chain mismatch)",
+    },
 }
 
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import builtins
+import importlib
 import io
 import json
 import os
@@ -17,7 +18,6 @@ from unittest.mock import patch
 
 from codist import clock, closure, next as next_tool, next_model, review_debt, worker
 from codist import dispatch as dispatch_api
-from codist import ledger as ledger_cli
 from codist import ledger_close, ledger_core, ledger_query, ledger_view
 from codist.arch_schema import content_digest as arch_digest
 from codist.bootstrap import init_skeleton
@@ -243,6 +243,8 @@ class LedgerQuery(unittest.TestCase):
                 self.assertNotIn(resolved, forbidden, f"L3 must never open archive file via builtins.open: {resolved}")
             return real_builtin_open(file, *args, **kwargs)
 
+        # 入口模块只许 -m 运行，进程内测试按 test_ledger_busy 先例经由 importlib 取引用。
+        ledger_cli = importlib.import_module("codist.ledger")
         with (
             patch.object(clock, "utc_now", return_value=now),
             patch.object(Path, "open", guarded_path_open),
@@ -612,6 +614,8 @@ class LedgerQuery(unittest.TestCase):
                 self.assertNotIn(resolved, forbidden, f"forbidden file opened via builtins.open: {resolved}")
             return real_builtin_open(file, *args, **kwargs)
 
+        # 入口模块只许 -m 运行，进程内测试按 test_ledger_busy 先例经由 importlib 取引用。
+        ledger_cli = importlib.import_module("codist.ledger")
         with (
             patch.object(clock, "utc_now", return_value=now),
             patch.object(Path, "open", guarded_path_open),

@@ -1,0 +1,10 @@
+COMMAND: C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -X utf8 -m unittest tests.test_artifact_closure tests.test_change_dependency_e2e
+EXIT_CODE: 0
+--- STDOUT ---
+
+--- STDERR ---
+...............................................
+----------------------------------------------------------------------
+Ran 47 tests in 4.341s
+
+OK

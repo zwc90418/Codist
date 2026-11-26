@@ -1,0 +1,10 @@
+COMMAND: C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -X utf8 -m unittest tests.test_code_capability_trace tests.test_capability_claim_binding
+EXIT_CODE: 0
+--- STDOUT ---
+
+--- STDERR ---
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 30.307s
+
+OK
