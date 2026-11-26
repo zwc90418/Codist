@@ -1,0 +1,14 @@
+督导交班完成：新会话接任，理解零偏差
+
+结论：当班督导已移交给新 DSH 会话 session-ba3dde30，理解确认与回执文件握手完成，
+交班自 DONE 落盘起生效。旧会话不再处理唤醒。
+
+- dispatch/M9/HANDOVER-20261126-2225.md：交接书（§9 九问清单、§10 交班记录）
+- dispatch/M9/HANDOVER-PROMPT-20261126-2225.md：给新会话的本班职责与只读约束
+- dispatch/M9/HANDOVER-CONFIRM-20261126-2225.md：新督导的 9 条复述（含它自己倾向 D 的理由）
+- dispatch/M9/HANDOVER-ACK-20261126-2225.md：旧督导回执 ACK: ok + 3 条补充
+  （D 是净减行而非加行；probe_guidance 只覆盖现形状；B 与 T05 窗口会撞车应并成一次 rev2）
+- dispatch/M9/HANDOVER-DONE-20261126-2225.md：完成标记
+
+交接时点事实：账本 seq=544，队列 epoch 6，督导进程 0，DRW-0028/T01 停派中，
+等操作员一句「按 D／A／B／C 走」。
