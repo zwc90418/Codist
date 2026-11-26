@@ -39,8 +39,6 @@ class NextError(RuntimeError):
 
 
 def _events(root: Path) -> list[dict[str, Any]]:
-    # ``codist init`` 建的空骨架不写账本事件（AC-127）：按"零事件"处理，
-    # 只有真损坏（有 HEAD/归档段却缺当前段、段里非 JSON）才拒绝。
     if ledger_store.empty_skeleton(root):
         return []
     try:
@@ -48,11 +46,9 @@ def _events(root: Path) -> list[dict[str, Any]]:
     except (LedgerError, OSError, ValueError) as exc:
         raise NextError(str(exc)) from exc
 
-
 def _payload(event: Mapping[str, Any]) -> dict[str, Any]:
     value = event.get("payload")
     return value if isinstance(value, dict) else {}
-
 
 def _latest(events: Iterable[Mapping[str, Any]], event_type: str) -> dict[str, Any] | None:
     found: dict[str, Any] | None = None
@@ -61,23 +57,36 @@ def _latest(events: Iterable[Mapping[str, Any]], event_type: str) -> dict[str, A
             found = _payload(event)
     return found
 
-
 def _latest_drawing_for(
     events: Iterable[Mapping[str, Any]], milestone: str | None = None
 ) -> dict[str, Any] | None:
-    found: dict[str, Any] | None = None
-    for event in events:
-        if event.get("type") != "drawing.validated":
+    validated, registered, last_seq, closed, fallback = {}, set(), {}, set(), None
+    for index, event in enumerate(events):
+        kind, payload, actor = event.get("type"), _payload(event), event.get("actor")
+        if not isinstance(actor, Mapping) or actor.get("role") not in ledger_core.allowed_roles(str(kind)):
             continue
-        payload = _payload(event)
-        if milestone is not None and payload.get("milestone") != milestone:
-            continue
-        if isinstance(payload.get("drawing_id"), str) and isinstance(
-            payload.get("revision"), int
-        ):
-            found = payload
-    return found
-
+        order = (event["seq"] if type(event.get("seq")) is int else index, index)
+        if kind == "drawing.validated":
+            did, rev = payload.get("drawing_id"), payload.get("revision")
+            if isinstance(did, str) and type(rev) is int:
+                validated[did], last_seq[did] = payload, max(last_seq.get(did, order), order)
+                registered.add((did, rev))
+                if milestone is None or payload.get("milestone") == milestone:
+                    fallback = payload
+        elif kind == "drawing.activated":
+            drawing = payload.get("drawing")
+            did, rev = (drawing.get("id"), drawing.get("rev")) if isinstance(drawing, dict) else (None, None)
+            if isinstance(did, str) and type(rev) is int and (did, rev) in registered:
+                last_seq[did] = max(last_seq.get(did, order), order)
+        elif kind == "drawing.closed" and isinstance(payload.get("drawing_id"), str):
+            closed.add(payload["drawing_id"])
+        elif kind == "drawing.reopened" and isinstance(payload.get("drawing_id"), str):
+            closed.discard(payload["drawing_id"])
+    candidates = [
+        (last_seq[did], payload) for did, payload in validated.items()
+        if did not in closed and (milestone is None or payload.get("milestone") == milestone)
+    ]
+    return max(candidates, key=lambda item: item[0])[1] if candidates else fallback
 
 def _read_drawing(root: Path, payload: Mapping[str, Any]) -> dict[str, Any]:
     drawing_id = payload.get("drawing_id")
@@ -154,7 +163,6 @@ def _task_states(
         states[task_id] = state
     return states
 
-
 def _milestone_closed(events: Iterable[Mapping[str, Any]], milestone: Any) -> bool:
     if not isinstance(milestone, str) or not milestone:
         return False
@@ -165,7 +173,6 @@ def _milestone_closed(events: Iterable[Mapping[str, Any]], milestone: Any) -> bo
         if payload.get("milestone_id") == milestone:
             return True
     return False
-
 
 def _review_fact(
     root: Path, artifact_id: Any, revision: Any
@@ -180,7 +187,6 @@ def _review_fact(
             root, artifact_id, revision
         ).is_file(),
     }
-
 
 def _impact_record_exists(root: Path, prd: Any, arch: Any) -> bool:
     if not isinstance(prd, dict) or not isinstance(arch, dict):
@@ -197,7 +203,6 @@ def _impact_record_exists(root: Path, prd: Any, arch: Any) -> bool:
     )
     return path.is_file()
 
-
 def _drawing_pin_ok(drawing: Mapping[str, Any], prd: Any, arch: Any) -> bool:
     prd_pin = drawing.get("prd_pin")
     arch_pin = drawing.get("arch_pin")
@@ -213,7 +218,6 @@ def _drawing_pin_ok(drawing: Mapping[str, Any], prd: Any, arch: Any) -> bool:
         and arch_pin.get("revision") == arch.get("revision")
         and arch_pin.get("hash") == arch.get("hash")
     )
-
 
 def _plan_milestones(root: Path) -> list[str]:
     """已确认计划里的里程碑顺序；文件缺失返回空表，不猜。"""
@@ -369,7 +373,6 @@ def collect_facts(root: str | Path = ".", *, events: list[dict[str, Any]] | None
             and milestones.get("prd_rev") == prd.get("revision")
         )
     if isinstance(arch, dict) and isinstance(prd, dict):
-        # ARCH 事件里的 prd pin 是 {id, rev, hash}；用事件自身的事实比较。
         arch_prd = arch_event.get("prd") if isinstance(arch_event, dict) else None
         pins["prd"] = (
             isinstance(arch_prd, dict)
@@ -389,7 +392,6 @@ def collect_facts(root: str | Path = ".", *, events: list[dict[str, Any]] | None
         pins["prd"] = pins["prd"] is not False and _drawing_pin_ok(drawing, prd, arch)
         pins["arch"] = pins["arch"] is not False and _drawing_pin_ok(drawing, prd, arch)
 
-    # 候选制品：即使还没注册，也要能按正文 id/revision 查评审记录/占位。
     prd_candidate = prd or _prd_candidate(base)
     arch_candidate = arch or _arch_candidate(base)
     drawing_candidate = drawing or _drawing_candidate(base, current_milestone)
@@ -579,8 +581,6 @@ def _preflight_cli(argv: list[str]) -> int:
             print(f"{item['code']} {item['path']}: {item['message']}")
     return 0 if document["ok"] else 2
 
-
-# ---------------------------------------------------------------- CLI
 
 def _render(document: Mapping[str, Any]) -> str:
     lines = [

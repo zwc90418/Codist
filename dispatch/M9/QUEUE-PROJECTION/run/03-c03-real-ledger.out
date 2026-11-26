@@ -1,0 +1,6 @@
+﻿stage: dispatch
+has active_drawing key: False
+drawing.id: DRW-0027
+drawing.revision: 1
+pending_task: T01
+task_states: {}

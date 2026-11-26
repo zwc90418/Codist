@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-26T00:47:32+00:00",
+  "channel": "agy",
+  "effort": "high",
+  "elapsed_s": 5,
+  "exit": 1,
+  "log": "dispatch/M9/QUEUE-PROJECTION/worker-r1.md.log",
+  "mode": "accept-edits",
+  "model": "gemini-4-neon-high",
+  "note": "exit=1",
+  "out_bytes": 0,
+  "prompt_file": "dispatch/M9/QUEUE-PROJECTION/prompt.md",
+  "prompt_sha256": "0bdb0bf31542250cf0170d43ef301df1f1c6f8d6f1044c449f8760ff2eaa2dd6",
+  "report": "dispatch/M9/QUEUE-PROJECTION/worker-r1.md",
+  "schema": "codist/worker-run@1"
+}

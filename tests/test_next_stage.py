@@ -262,6 +262,197 @@ class StageBoundaryTest(unittest.TestCase):
             ["账本没有当前里程碑的 drawing.validated 事件"],
         )
 
+    def _build_projection_root(self, root: Path, drawing_ids: tuple[str, ...]) -> dict[str, str]:
+        from codist.drawing_schema import drawing_hash
+
+        (root / "docs").mkdir(parents=True, exist_ok=True)
+        (root / "docs" / "plan.milestones.json").write_text(
+            json.dumps({"milestones": [{"id": "M9"}]}), encoding="utf-8",
+        )
+        (root / "drawings").mkdir(parents=True, exist_ok=True)
+        hashes: dict[str, str] = {}
+        prd_pin = {"id": "PRD-0001", "rev": 1, "hash": "a" * 64}
+        arch_pin = {"arch_id": "ARCH-0001", "revision": 1, "hash": "b" * 64}
+        for did in drawing_ids:
+            block = {
+                "schema": "codist/drawing@7",
+                "drawing_id": did,
+                "revision": 1,
+                "milestone": "M9",
+                "prd": prd_pin,
+                "architecture": {"arch": arch_pin},
+                "tasks": [{"task_id": "T01", "title": f"{did} task", "kind": "build"}],
+                "forbidden": ["ledger/**"],
+            }
+            hashes[did] = drawing_hash(block)
+            (root / "drawings" / f"{did}.md").write_text(
+                f"```codist-drawing\n{json.dumps(block, ensure_ascii=False)}\n```\n",
+                encoding="utf-8",
+            )
+        return hashes
+
+    def _projection_events(self, hashes: dict[str, str], steps: list[tuple[str, str]]) -> list[dict]:
+        prd_pin = {"id": "PRD-0001", "rev": 1, "hash": "a" * 64}
+        arch_pin = {"id": "ARCH-0001", "rev": 1, "hash": "b" * 64}
+        events: list[dict] = []
+
+        def emit(kind: str, payload: dict, obj: dict, role: str = "validator") -> None:
+            events.append({
+                "seq": len(events) + 1, "type": kind,
+                "actor": {"role": role, "id": "test"}, "object": obj, "payload": payload,
+            })
+
+        emit("prd.registered", {"prd_id": "PRD-0001", "revision": 1, "prd_hash": "a" * 64},
+             {"kind": "prd", "id": "PRD-0001", "rev": 1})
+        emit("arch.registered", {"arch_id": "ARCH-0001", "revision": 1, "arch_hash": "b" * 64, "prd": prd_pin},
+             {"kind": "arch", "id": "ARCH-0001", "rev": 1})
+        emit("milestones.confirmed", {
+            "prd_id": "PRD-0001", "prd_rev": 1,
+            "arch": {"id": "ARCH-0001", "rev": 1, "hash": "b" * 64}, "plan_digest": "c" * 64,
+        }, {"kind": "milestone", "id": "PLAN", "rev": 1})
+        for action, did in steps:
+            if action == "validated":
+                emit("drawing.validated", {
+                    "drawing_id": did, "revision": 1, "prd": prd_pin,
+                    "drawing_hash": hashes[did], "json_hash": "d" * 64,
+                    "milestone": "M9", "task_ids": ["T01"],
+                }, {"kind": "drawing", "id": did, "rev": 1})
+            elif action == "activated":
+                emit("drawing.activated", {"drawing": {"id": did, "rev": 1}},
+                     {"kind": "drawing", "id": did}, role="supervisor")
+            elif action == "accepted":
+                emit("task.accepted", {"task_id": "T01", "drawing_id": did},
+                     {"kind": "task", "id": f"{did}/T01"}, role="supervisor")
+            elif action == "closed":
+                emit("drawing.closed", {
+                    "drawing_id": did, "revision": 1, "drawing_hash": hashes[did],
+                    "reason": "done", "capability_ref": "op#close", "scope": ["T01"], "handover": [],
+                }, {"kind": "drawing", "id": did, "rev": 1})
+            elif action == "reopened":
+                emit("drawing.reopened", {
+                    "drawing_id": did, "revision": 1, "reason": "reopen",
+                    "approved_by": "operator", "capability_ref": "op#reopen", "scope": ["T01"],
+                }, {"kind": "drawing", "id": did, "rev": 1}, role="supervisor")
+            elif action == "activated_rev2":
+                emit("drawing.activated", {"drawing": {"id": did, "rev": 2}},
+                     {"kind": "drawing", "id": did}, role="supervisor")
+            elif action == "unauthorized_activated":
+                emit("drawing.activated", {"drawing": {"id": did, "rev": 1}},
+                     {"kind": "drawing", "id": did}, role="worker")
+            elif action == "unauthorized_closed":
+                emit("drawing.closed", {
+                    "drawing_id": did, "revision": 1, "drawing_hash": hashes[did],
+                    "reason": "forged", "capability_ref": "op#forged", "scope": ["T01"], "handover": [],
+                }, {"kind": "drawing", "id": did, "rev": 1}, role="worker")
+            elif action == "unauthorized_reopened":
+                emit("drawing.reopened", {
+                    "drawing_id": did, "revision": 1, "reason": "forged",
+                    "approved_by": "worker", "capability_ref": "op#forged", "scope": ["T01"],
+                }, {"kind": "drawing", "id": did, "rev": 1}, role="worker")
+            elif action == "milestone_closed":
+                emit("milestone.closed", {"milestone_id": did, "evidence_digest": "1" * 64},
+                     {"kind": "milestone", "id": did})
+        return events
+
+    def test_closed_drawing_excluded_and_latest_event_unclosed_selected(self) -> None:
+        """裁定 R1：闭图不得进入候选集，未闭图按 validated/activated 最晚 seq 选出。"""
+        import tempfile
+
+        cases = [
+            (
+                "r1_closed_a_then_validated_and_activated_b",
+                [("validated", "DRW-0001"), ("activated", "DRW-0001"), ("accepted", "DRW-0001"),
+                 ("closed", "DRW-0001"), ("validated", "DRW-0002"), ("activated", "DRW-0002")],
+                "DRW-0002",
+            ),
+            (
+                "m9b_closed_a_validated_later_than_b_then_b_activated",
+                [("validated", "DRW-0002"), ("validated", "DRW-0001"), ("activated", "DRW-0001"),
+                 ("accepted", "DRW-0001"), ("closed", "DRW-0001"), ("activated", "DRW-0002")],
+                "DRW-0002",
+            ),
+            (
+                "unclosed_activated_beats_later_validated_unclosed",
+                [("validated", "DRW-0002"), ("validated", "DRW-0003"), ("activated", "DRW-0002")],
+                "DRW-0002",
+            ),
+            (
+                "closed_a_never_selected_while_unclosed_b_exists",
+                [("validated", "DRW-0002"), ("validated", "DRW-0001"), ("accepted", "DRW-0001"),
+                 ("closed", "DRW-0001")],
+                "DRW-0002",
+            ),
+            (
+                "reopened_drawing_reenters_unclosed_candidates",
+                [("validated", "DRW-0002"), ("validated", "DRW-0001"), ("closed", "DRW-0001"),
+                 ("reopened", "DRW-0001")],
+                "DRW-0001",
+            ),
+            (
+                "unregistered_revision_activation_is_ignored",
+                [("validated", "DRW-0001"), ("validated", "DRW-0002"), ("activated_rev2", "DRW-0001")],
+                "DRW-0002",
+            ),
+            (
+                "unauthorized_actor_events_do_not_change_selection",
+                [("validated", "DRW-0001"), ("validated", "DRW-0002"),
+                 ("unauthorized_activated", "DRW-0001"), ("unauthorized_closed", "DRW-0002")],
+                "DRW-0002",
+            ),
+            (
+                "unauthorized_reopen_does_not_revive_closed_drawing",
+                [("validated", "DRW-0002"), ("validated", "DRW-0001"), ("closed", "DRW-0001"),
+                 ("unauthorized_reopened", "DRW-0001")],
+                "DRW-0002",
+            ),
+        ]
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            hashes = self._build_projection_root(root, ("DRW-0001", "DRW-0002", "DRW-0003"))
+            for label, steps, expected_id in cases:
+                with self.subTest(case=label):
+                    facts = next_cli.collect_facts(root, events=self._projection_events(hashes, steps))
+                    self.assertNotIn("active_drawing", facts)
+                    self.assertEqual(facts["drawing"]["id"], expected_id)
+                    self.assertEqual(next_model.select_stage(facts), "dispatch")
+                    self.assertEqual(next_model._pending_task(facts)["task_id"], "T01")
+
+    def test_all_closed_drawings_fallback_to_last_validated_close_stage(self) -> None:
+        """裁定 R1：当前里程碑无未闭图时兜底最后 validated，仍派生 close / done 阶段。"""
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            hashes = self._build_projection_root(root, ("DRW-0001", "DRW-0002"))
+            single_events = self._projection_events(
+                hashes,
+                [("validated", "DRW-0001"), ("activated", "DRW-0001"),
+                 ("accepted", "DRW-0001"), ("closed", "DRW-0001")],
+            )
+            facts = next_cli.collect_facts(root, events=single_events)
+            self.assertNotIn("active_drawing", facts)
+            self.assertEqual(facts["drawing"]["id"], "DRW-0001")
+            self.assertEqual(next_model.select_stage(facts), "close")
+            self.assertIsNone(next_model._pending_task(facts))
+
+            # 双图全闭：最后注册的是 DRW-0002，最后激活并关闭的是 DRW-0001，兜底仍选 DRW-0002；
+            # 里程碑关闭后从 close 推进到 done。
+            dual_steps = [
+                ("validated", "DRW-0001"), ("validated", "DRW-0002"),
+                ("activated", "DRW-0002"), ("accepted", "DRW-0002"), ("closed", "DRW-0002"),
+                ("activated", "DRW-0001"), ("accepted", "DRW-0001"), ("closed", "DRW-0001"),
+            ]
+            dual_facts = next_cli.collect_facts(root, events=self._projection_events(hashes, dual_steps))
+            self.assertEqual(dual_facts["drawing"]["id"], "DRW-0002")
+            self.assertEqual(next_model.select_stage(dual_facts), "close")
+            self.assertIsNone(next_model._pending_task(dual_facts))
+
+            done_facts = next_cli.collect_facts(
+                root, events=self._projection_events(hashes, [*dual_steps, ("milestone_closed", "M9")]),
+            )
+            self.assertEqual(done_facts["drawing"]["id"], "DRW-0002")
+            self.assertEqual(next_model.select_stage(done_facts), "done")
+
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()
