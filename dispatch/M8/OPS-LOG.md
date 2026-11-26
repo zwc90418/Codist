@@ -1770,3 +1770,36 @@ propose_pending 与 	imed_out 走的是同一条 _terminal 路径（D-CH34 的�
 **worker 提 propose 不是失败，是正确行为**。它没有伪造 eviews/D-41c1….json，
 没有绕过 ead_only，也没有自己去改 eview_channel——这正是 AGENTS.md 的「worker 只申请，不自裁」。
 督导这边的责任是把通道修好再重派，而不是让它「想办法把评审跑绿」。
+
+## 59. 评审通道修好之后，下一层坑露出来：报告天生不可放行（2026-11-26 13:40–13:50）
+
+### 59.1 T01 第二次重派，跑通了全部动作
+
+新 dispatch D-9f632927…、worker 85df3c2…：三条门禁绿、code-bundle 自校验、**codist.review run 这次成功**，
+产出 eviews/D-9f63292….json：conclusion=pass-with-notes、三栏 ccepted、P0=0/P1=0/P2=0/P3=1，eview check 报 ecords=ok。
+worker 写 STATUS: ready_to_accept。
+
+### 59.2 然后被督导自己拒掉
+
+`
+supervisor.wake.rejected  E_FIELD_MISSING: /coverage:
+coverage 四个面全空：没有覆盖任何锚点/REQ/AC/task 的报告不能放行
+`
+
+查报告：coverage={ac_refs:[],anchors:[],req_refs:[],tasks:[]}、eviewer.independence_declared=false。
+病根在 eview.py L1004/L1012：**组装报告时把这两个字段写死**成「空/假」，brief 还自述「本报告不作为放行依据」。
+而事实其实都在——ubric.lenses 里每栏都有 coverage 段（eview_lenses.py:241 校验过 eq,ac,assertion,evidence），
+通道证明里也有 ead_only: "declared" 与 provider/model。**只是没人汇总到顶层。**
+
+### 59.3 处置
+
+派 dispatch/M9/REVIEW-BASIS/：在 eview_schema.py（889/976 行）加两个纯函数
+（coverage_from_lenses / independence_from_proof），eview.py（2101/2102，只 1 行余量）做等量替换；
+判据是 RELEASE-PROBE 报告能通过放行判定，**明确禁止**放宽 check_release_basis —— 要补的是事实汇总，不是降门槛。
+
+### 59.4 一条规律
+
+这已经是同一条链上第三个「从未被真实执行过」的缺口：
+ext 投影（D-CH32）、评审取答（D-CH35）、报告放行判据（D-CH36）。
+它们共同的前提是「un/supervisor/queue.json 从未被写入过」——手工派工时代根本走不到这些分支。
+现在每个轮次都会逼出一条，这是**机器督导开始真正工作**的代价，也是它唯一有效的验收方式。

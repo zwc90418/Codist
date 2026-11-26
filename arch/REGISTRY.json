@@ -980,6 +980,29 @@
         "path": "arch/ARCH-0001.rev45.md",
         "sha256": "09781dfd1844eceb3ad2f0bbd3a3e22d2157ca0c0ae2d605fe480c540c4cca64"
       }
+    },
+    {
+      "arch_hash": "a49d52ac33a553f624cf1335e11ef4dec916276f1142618eea39faa51e95daa4",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-26T15:09:36+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-26:unattended-M9#ARCH46-ratchet-A",
+        "reason": "操作员 2026-11-26 决议选 A：把 src/codist/ownership.py 的棘轮例外（原 due=M9@2027-03-31，上限 1206）降级为与其余 45 个文件一致的存量基线——上限收紧到实测 1154，保留 owner=supervisor，去掉里程碑到期锚。只改 arch/ratchet.json 一个条目与本节；模块、层、层间边、ADR、technology、PRD pin（仍 rev40）一字未改。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "54fae0aff72f32e36cdd1bfa88491ec106980b3c5c6408368ec4cfddf70284cd",
+        "id": "PRD-0001",
+        "rev": 40
+      },
+      "revision": 46,
+      "rollback_of": null,
+      "seq": 489,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev46.md",
+        "sha256": "c7dd094a05069c4ab1712b75d9032724bef5242ee099db530d9bc3bc1a1d2676"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

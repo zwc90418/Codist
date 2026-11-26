@@ -104,7 +104,6 @@
     "owner": "supervisor"
   },
   "src/codist/ownership.py": {
-    "due": "M9@2027-03-31",
     "lines": 1206,
     "owner": "supervisor"
   },
