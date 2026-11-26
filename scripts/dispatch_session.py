@@ -20,7 +20,7 @@ from urllib.request import Request, build_opener
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from codist import dsh_bridge as bridge  # noqa: E402
+from codist import dsh_bridge as bridge, supervisor_queue  # noqa: E402
 
 DEFAULT_PROVIDER = "deepseek-account"
 DEFAULT_MODEL = "deepseek-flash"
@@ -74,7 +74,8 @@ def cmd_new(args: argparse.Namespace) -> int:
            "content": [{"type": "text", "text": text}]})
     print(json.dumps({"sessionId": session_id, "workspaceId": workspace,
                       "provider": args.provider, "model": args.model,
-                      "effort": args.effort}, ensure_ascii=False))
+                      "effort": args.effort, **supervisor_queue.delegate_anchor()},
+                     ensure_ascii=False))
     return 0
 
 
