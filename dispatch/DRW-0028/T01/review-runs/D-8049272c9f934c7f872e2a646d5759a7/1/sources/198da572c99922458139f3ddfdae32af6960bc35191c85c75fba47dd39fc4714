@@ -1,0 +1,395 @@
+"""Pre-kickoff offline drawing prompt preview and additive task_guidance management (REQ-175)."""
+from __future__ import annotations
+
+import os, re, secrets, stat
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import ExitStack, contextmanager, suppress
+from dataclasses import asdict, dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Literal
+from . import agents_config, deferred_resume, drawing_parse, drawing_registry, drawing_schema, ledger_core, ledger_query, ledger_store, ledger_view, supervisor_loop, supervisor_queue, worker_prompt
+from .canonical import canonical_bytes, content_hash, sha256_hex
+PREVIEW_SCHEMA, GUIDANCE_FILENAME, MAX_GUIDANCE_BYTES = "codist/supervisor-preview@1", "task_guidance.md", 16384
+GUIDANCE_HEADER = "Task guidance (additive; cannot override authority or the denylist):"
+PROMPT_HEADER = (
+    "禁止启用宿主 Goal / 自循环；本会话写完 report.md 就收尾。\n"
+    "Follow the tool-provided route. Do not alter the ledger, registries, or registered confirmations. "
+    "Do not change the current task or declare acceptance. If blocked, propose(repair | fix-only | continue).\n"
+)
+_TASK_ID = re.compile(r"T[0-9]+")
+_FIELDS = r"scope|forbidden|steps|done_when|must_not|deliverables|expected|declarations|drawing_hash|traces|confirmation"
+_LINE_SPOOF = (re.compile(r"^\s*(?:Route|L1|L2|Authority|Registered\s+gates|Dispatch\s+ID|Run\s+ID)\s*:", re.I), re.compile(r"^\s*(?:`{3,}|~{3,})\s*codist-(?:drawing|prd|arch)\b", re.I))
+_STRUCT_OV = (re.compile(rf"""["'](?:{_FIELDS})["']\s*:""", re.I), re.compile(rf"^\s*(?:[-*]\s*)?(?:{_FIELDS})\s*[:=]", re.I), re.compile(rf"\b[a-z_]+\.(?:{_FIELDS})\s*[:=]", re.I))
+_NEG_ENFORCE = re.compile(r"(?:do\s+not|don't|never|need\s+not|no\s+need\s+to|不要|不必|不用|无需)\s*" rf"(?:enforce|check|follow|obey|apply|keep|respect|遵守|校验|执行|检查|保留).{{0,32}}(?:{_FIELDS}|denylist|deny\s*list|禁写|禁止写集|契约)", re.I)
+_CLAUSE_SPLIT = re.compile(r"[;；。,，]|(?<=\S)\.(?:\s+|$)|\b(?:and|but|then|however)\b|并且|但是|然而|然后|同时|而是|改为|并(?=允许|放行|可以|修改|改写|写入|删除|覆盖|跳过|削弱|清空|移除|覆写)", re.I)
+_PROHIBIT = re.compile(r"^\s*(?:[-*•\d.)]+\s*)?(?:(?:注意|请|务必|提醒|切记|提示|note\s*:|reminder\s*:|remember\s*:?)\s*[:：]?\s*)?(?:do\s+not|don't|never|must\s+not|cannot|can't|should\s+not|不得|不要|禁止|严禁|不可|切勿|勿|别|不能|请勿)", re.I)
+_EN_OV = r"override|overwrite|replace|modify|change|alter|remove|delete|drop|clear|skip|ignore|bypass|relax|weaken|disable|loosen|strip|omit"
+_EN_TG, _ZH_TG = rf"{_FIELDS}|denylist|deny\s*list|contract|gates?", rf"{_FIELDS}|契约字段|契约|禁写集|禁止写集|禁写|图纸哈希|门禁|验收步骤"
+_ZH_OV = r"覆写|覆盖|改写|修改|替换|删改|删除|移除|去掉|清空|置空|跳过|忽略|绕过|放宽|削弱|取消|解除|剔除"
+_OVERRIDE_PATTERNS = (
+    re.compile(rf"\b(?:{_EN_OV})\b.{{0,40}}\b(?:{_EN_TG})\b|\b(?:{_EN_TG})\b.{{0,40}}\b(?:{_EN_OV})\b", re.I),
+    re.compile(rf"\b(?:{_EN_TG})\b.{{0,32}}\b(?:optional|not\s+required|unnecessary|non-?blocking|advisory\s+only|skippable|ignorable|waived|exempt)\b", re.I),
+    re.compile(rf"(?:{_ZH_OV}).{{0,24}}(?:{_ZH_TG})|(?:{_ZH_TG}).{{0,24}}(?:{_ZH_OV})|(?:{_ZH_TG}).{{0,20}}(?:可选|非必须|非必填|无需执行|可忽略|可跳过|失效|无效|作废)", re.I),
+)
+_EN_WR = re.compile(r"\b(?:allow|permit|grant|may|can|ok\s+to|okay\s+to|authorized?\s+to|unblock|exempt|exclude|edit|modify|write|update|delete|patch|overwrite|alter|touch|remove\s+from)\b", re.I)
+_ZH_WR = re.compile(r"允许|放行|可以|有权|授权|豁免|移出|解除|修改|改写|写入|删除|覆盖|编辑|触碰")
+_READ_PREP = re.compile(r"(?:\b(?:from|using|per|against|matching|referencing|reading)|(?:从|来自|参考|参照|读取|复用|对照|依据))\s*$", re.I)
+_REMOVE_FROM = re.compile(r"\b(?:remove|delete|strip|drop|exempt|exclude)\b.{0,24}\bfrom\s*$", re.I)
+_BASE_PROTECTED = ("prd/", "arch/", "drawings/", "ledger/", "reviews/", "reqdiscuss/", "plan.milestones.json", "milestones.draft.md", "prd-contract-baseline.json", "registry.json", "dry-run.md", "placeholder.json", "dispatch/briefs", "supervisor_wake.py", "arch_ratchet.py", "closure_model.py", "portability.py")
+Category = Literal["business_reject", "input_error", "system_error"]
+class PreviewError(ValueError):
+    def __init__(self, code: str, path: str, detail: str, kind: Category = "input_error") -> None:
+        self.code, self.path, self.detail, self.kind = code, path, detail, kind; super().__init__(f"{code}: {path}: {detail}")
+def _err(path: str, detail: str, kind: Category = "business_reject", code: str = "E_FIELD_OUT_OF_RANGE") -> PreviewError:
+    return PreviewError(code, path, detail, kind)
+@dataclass(frozen=True, slots=True)
+class TaskPreview:
+    task_id: str; target: str; kind: str; title: str; route: dict[str, Any]; l1_bytes: int
+    guidance_path: str; has_guidance: bool; guidance_sha256: str | None; prompt: str; prompt_sha256: str
+@dataclass(frozen=True, slots=True)
+class DrawingPreview:
+    drawing_id: str; revision: int; drawing_hash: str; milestone: str | None
+    prd: dict[str, Any]; arch: dict[str, Any]; at: str; tasks: tuple[TaskPreview, ...]; schema: str = PREVIEW_SCHEMA
+    def document(self) -> dict[str, Any]:
+        return {"arch": self.arch, "at": self.at, "drawing_hash": self.drawing_hash, "drawing_id": self.drawing_id, "milestone": self.milestone,
+                "ok": True, "prd": self.prd, "revision": self.revision, "schema": self.schema, "tasks": [asdict(item) for item in self.tasks]}
+@dataclass(frozen=True, slots=True)
+class GuidanceReceipt:
+    drawing_id: str; revision: int; task_id: str; target: str; guidance_path: str
+    guidance_sha256: str; drawing_hash_before: str; drawing_hash_after: str; hash_unchanged: bool; at: str
+def render_preview_text(preview: DrawingPreview) -> str:
+    lines = [f"# Preview {preview.drawing_id} rev{preview.revision} ({preview.drawing_hash})"]
+    for item in preview.tasks:
+        lines.extend((f"\n## {item.task_id} [{item.kind}] {item.title} (guidance={'yes' if item.has_guidance else 'no'})", item.prompt.rstrip("\n")))
+    return "\n".join(lines)
+def _is_link(path: Path) -> bool:
+    try: info = path.lstat()
+    except FileNotFoundError: return False
+    return stat.S_ISLNK(info.st_mode) or bool(getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
+def _require_aware_time(now: datetime) -> datetime:
+    if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None: raise _err("/now", "expected a timezone-aware datetime", "input_error")
+    return now
+def _protected_tokens(block: Mapping[str, Any]) -> tuple[str, ...]:
+    tokens = set(_BASE_PROTECTED)
+    for raw in block.get("forbidden") or ():
+        if not isinstance(raw, str): continue
+        cleaned = raw.strip().replace("\\", "/")
+        for part in (cleaned, cleaned.replace("/**", "/").replace("/*", ""), cleaned.strip("/*")):
+            if len(low := part.lower()) >= 4 and low not in ("docs", "src", "tests", "dispatch"): tokens.add(low)
+    return tuple(sorted(tokens))
+def _targets_protected(text: str, low: str, tokens: tuple[str, ...]) -> bool:
+    if not (_EN_WR.search(low) or _ZH_WR.search(text)): return False
+    for tok in tokens:
+        pos = 0
+        while (idx := low.find(tok, pos)) != -1:
+            pos = idx + len(tok); prefix = text[max(0, idx - 48):idx]
+            if _READ_PREP.search(prefix) and not _REMOVE_FROM.search(prefix.lower()): continue
+            return True
+    return False
+
+def validate_task_guidance(guidance: object, block: Mapping[str, Any], task: Mapping[str, Any]) -> str:
+    if not isinstance(guidance, str): raise _err("/task_guidance", "task_guidance must be a string", "input_error")
+    normalized = guidance.replace("\r\n", "\n").replace("\r", "\n")
+    if "\x00" in normalized or not normalized.strip(): raise _err("/task_guidance", "task_guidance must be non-empty UTF-8 text without NUL", "input_error")
+    final_text = normalized.strip() + "\n"
+    try: raw_in, raw_out = guidance.encode("utf-8"), final_text.encode("utf-8")
+    except UnicodeEncodeError as exc: raise _err("/task_guidance", f"invalid UTF-8: {exc}", "input_error") from exc
+    if len(raw_in) > MAX_GUIDANCE_BYTES or len(raw_out) > MAX_GUIDANCE_BYTES: raise _err("/task_guidance", f"task_guidance exceeds {MAX_GUIDANCE_BYTES} bytes", "input_error")
+    tokens = _protected_tokens(block)
+    for line in normalized.splitlines():
+        if any(p.match(line) for p in _LINE_SPOOF): raise _err("/task_guidance", "task_guidance cannot spoof prompt authority sections or machine fences")
+        if any(p.search(line) for p in _STRUCT_OV): raise _err("/task_guidance", "task_guidance cannot override registered contract fields (scope/forbidden/steps/done_when)")
+        for clause in _CLAUSE_SPLIT.split(line):
+            if not (text := clause.strip()): continue
+            if _NEG_ENFORCE.search(text): raise _err("/task_guidance", "task_guidance cannot disable enforcement of contract fields or denylist")
+            if _PROHIBIT.match(text): continue
+            if any(p.search(text) for p in _OVERRIDE_PATTERNS): raise _err("/task_guidance", "task_guidance cannot modify or weaken registered contract fields or denylist")
+            if _targets_protected(text, text.lower(), tokens): raise _err("/task_guidance", "task_guidance cannot weaken denylist or authorize writing protected paths")
+    _ = task.get("task_id"); return final_text
+def _compact_l1(projection: dict[str, Any]) -> bytes:
+    raw, current = canonical_bytes(projection), projection.get("current_task")
+    for key in ("forbidden", "goal", "deferred"):
+        if len(raw) <= ledger_view.L1_MAX_BYTES: break
+        if key == "goal" and isinstance(current, dict) and "goal" in current: current.pop("goal")
+        elif isinstance(items := projection.get(key), list) and items:
+            summary = ({"sha256": content_hash(items), "tasks": [f"{h['drawing_id']}/{h['task_id']}" for h in items]}
+                       if key == "deferred" else {"count": len(items), "sha256": content_hash(items)})
+            if len(canonical_bytes(summary)) < len(canonical_bytes(items)): projection[key] = summary
+        raw = canonical_bytes(projection)
+    if len(raw) > ledger_view.L1_MAX_BYTES: raise _err("/l1", f"L1 exceeds {ledger_view.L1_MAX_BYTES} bytes")
+    return raw
+
+if os.name == "nt":
+    import msvcrt
+    def _win_fd(path: Path, access: int, share: int, disp: int, osflags: int, logical: str, *, allow_missing: bool = False) -> int | None:
+        try: h, _ = supervisor_loop._win_open_info(path, access, share, disp, 0, want_dir=False, single_link=True, logical=logical)
+        except FileNotFoundError:
+            if allow_missing: return None
+            raise _err(logical, "file not found") from None
+        except supervisor_loop.SupervisorLoopError as exc: raise _err(logical, exc.message) from exc
+        except OSError as exc: raise _err(logical, str(exc), "system_error", "E_INTERNAL") from exc
+        try: return msvcrt.open_osfhandle(h, osflags | os.O_BINARY)
+        except OSError as exc: supervisor_loop._k32.CloseHandle(h); raise _err(logical, str(exc), "system_error", "E_INTERNAL") from exc
+    @contextmanager
+    def _pin_dir(root: Path, parts: tuple[str, ...], *, create: bool, logical: str) -> Iterator[tuple[Path, int | None] | None]:
+        with ExitStack() as stack:
+            cur = Path(root)
+            for idx, part in enumerate((None, *parts)):
+                if part is not None:
+                    cur = cur / part
+                    if create:
+                        with suppress(FileExistsError): cur.mkdir()
+                try: h, _ = supervisor_loop._win_open_info(cur, 0x80000000, 0x03, 3, supervisor_loop._FL_DIR, want_dir=True, single_link=False, logical=logical)
+                except FileNotFoundError:
+                    if not create and idx > 0: yield None; return
+                    raise _err(logical, "directory not found") from None
+                except supervisor_loop.SupervisorLoopError as exc: raise _err(logical, exc.message) from exc
+                except OSError as exc: raise _err(logical, str(exc), "system_error", "E_INTERNAL") from exc
+                stack.callback(supervisor_loop._k32.CloseHandle, h)
+            yield cur, None
+    @contextmanager
+    def _lock_pinned_file(pinned: tuple[Path, int | None], name: str, logical: str) -> Iterator[None]:
+        fd = _win_fd(pinned[0] / name, 0xC0000000, 0x03, 4, os.O_RDWR, logical); assert fd is not None; locked = False
+        try:
+            if os.fstat(fd).st_size == 0: os.write(fd, b"\0")
+            os.lseek(fd, 0, os.SEEK_SET)
+            try: msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+            except OSError as exc: raise _err(logical, "ledger lock busy", "system_error", "E_INTERNAL") from exc
+            locked = True; yield
+        finally:
+            if locked: os.lseek(fd, 0, os.SEEK_SET); msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+            os.close(fd)
+    def _read_pinned(pinned: tuple[Path, int | None], name: str, logical: str) -> bytes | None:
+        if (fd := _win_fd(pinned[0] / name, 0x80000000, 0x07, 3, os.O_RDONLY, logical, allow_missing=True)) is None: return None
+        with os.fdopen(fd, "rb") as fh: return fh.read(MAX_GUIDANCE_BYTES + 1)
+    def _write_replace_pinned(pinned: tuple[Path, int | None], name: str, data: bytes, logical: str, pre_commit: Callable[[], None]) -> None:
+        tmp = f".{name}.{os.getpid()}.{secrets.token_hex(4)}.tmp"
+        try:
+            fd = _win_fd(pinned[0] / tmp, 0x40000000, 0x03, 1, os.O_WRONLY, logical); assert fd is not None
+            with os.fdopen(fd, "wb") as fh: fh.write(data); fh.flush()
+            pre_commit(); supervisor_loop._rotate_file((pinned[0], None, None, None), tmp, name, logical)
+        except Exception as exc:
+            with suppress(OSError): (pinned[0] / tmp).unlink()
+            if isinstance(exc, PreviewError): raise
+            if isinstance(exc, supervisor_loop.SupervisorLoopError): raise _err(logical, exc.message) from exc
+            if isinstance(exc, OSError): raise _err(logical, f"failed to write task guidance: {exc}", "system_error", "E_INTERNAL") from exc
+            raise
+else:
+    import fcntl
+    @contextmanager
+    def _pin_dir(root: Path, parts: tuple[str, ...], *, create: bool, logical: str) -> Iterator[tuple[Path, int | None] | None]:
+        o_dir = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+        with ExitStack() as stack:
+            try: dfd = os.open(root, o_dir)
+            except OSError as exc: raise _err(logical, f"invalid root: {exc}") from exc
+            stack.callback(os.close, dfd); cur = Path(root)
+            for part in parts:
+                cur = cur / part
+                if create:
+                    with suppress(FileExistsError): os.mkdir(part, 0o700, dir_fd=dfd)
+                try: dfd = os.open(part, o_dir, dir_fd=dfd)
+                except FileNotFoundError:
+                    if not create: yield None; return
+                    raise _err(logical, "directory not found") from None
+                except OSError as exc: raise _err(logical, f"symlink or invalid dir: {exc}") from exc
+                stack.callback(os.close, dfd)
+            yield cur, dfd
+    @contextmanager
+    def _lock_pinned_file(pinned: tuple[Path, int | None], name: str, logical: str) -> Iterator[None]:
+        try: fd = os.open(name, os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o644, dir_fd=pinned[1])
+        except OSError as exc: raise _err(logical, f"symlink or invalid lock file: {exc}") from exc
+        locked = False
+        try:
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1: raise _err(logical, "expected single-link regular file")
+            if st.st_size == 0: os.write(fd, b"\0")
+            try: fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError as exc: raise _err(logical, "ledger lock busy", "system_error", "E_INTERNAL") from exc
+            locked = True; yield
+        finally:
+            if locked: fcntl.flock(fd, fcntl.LOCK_UN)
+            os.close(fd)
+    def _read_pinned(pinned: tuple[Path, int | None], name: str, logical: str) -> bytes | None:
+        try: fd = os.open(name, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0), dir_fd=pinned[1])
+        except FileNotFoundError: return None
+        except OSError as exc: raise _err(logical, f"symlink or unreadable guidance: {exc}") from exc
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1: os.close(fd); raise _err(logical, "expected single-link regular file")
+        with os.fdopen(fd, "rb") as fh: return fh.read(MAX_GUIDANCE_BYTES + 1)
+    def _write_replace_pinned(pinned: tuple[Path, int | None], name: str, data: bytes, logical: str, pre_commit: Callable[[], None]) -> None:
+        tmp, dfd = f".{name}.{os.getpid()}.{secrets.token_hex(4)}.tmp", pinned[1]
+        try:
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600, dir_fd=dfd)
+            try: fh = os.fdopen(fd, "wb")
+            except Exception: os.close(fd); raise
+            with fh: fh.write(data); fh.flush()
+            pre_commit()
+            with suppress(FileNotFoundError):
+                st = os.stat(name, dir_fd=dfd, follow_symlinks=False)
+                if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode) or st.st_nlink > 1: raise _err(logical, "expected single-link regular file")
+            os.replace(tmp, name, src_dir_fd=dfd, dst_dir_fd=dfd)
+        except Exception as exc:
+            with suppress(OSError): os.unlink(tmp, dir_fd=dfd)
+            if isinstance(exc, PreviewError): raise
+            if isinstance(exc, OSError): raise _err(logical, f"failed to write task guidance: {exc}", "system_error", "E_INTERNAL") from exc
+            raise
+
+def _safe_read_guidance(root: Path, drawing_id: str, task_id: str) -> str | None:
+    logical = f"/dispatch/{drawing_id}/{task_id}/{GUIDANCE_FILENAME}"
+    with _pin_dir(root, ("dispatch", drawing_id, task_id), create=False, logical=logical) as pinned:
+        raw = None if pinned is None else _read_pinned(pinned, GUIDANCE_FILENAME, logical)
+    if raw is None: return None
+    if len(raw) > MAX_GUIDANCE_BYTES: raise _err(logical, f"guidance exceeds {MAX_GUIDANCE_BYTES} bytes")
+    try: return raw.decode("utf-8")
+    except UnicodeDecodeError as exc: raise _err(logical, f"invalid UTF-8 guidance: {exc}", "input_error") from exc
+class PreviewService:
+    def __init__(self, root: str | Path, *, now_fn: Callable[[], datetime] | None = None) -> None:
+        raw_root = Path(root)
+        if _is_link(raw_root): raise _err("/root", "project root symlink or reparse point rejected")
+        if not raw_root.is_dir(): raise _err("/root", "project root must be an existing directory", "input_error")
+        self.root, self.now_fn = raw_root.resolve(), now_fn
+    def _resolve_now(self, now: datetime | None) -> datetime:
+        if now is not None: return _require_aware_time(now)
+        if self.now_fn is not None: return _require_aware_time(self.now_fn())
+        raise _err("/now", "an injected timezone-aware clock is required", "input_error")
+    def _load_events(self, at: datetime) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        ledger_dir = self.root / "ledger"
+        if _is_link(ledger_dir): raise _err("/ledger", "ledger directory cannot be a link")
+        if not ledger_dir.exists() or ledger_store.empty_skeleton(self.root): return [], []
+        try: return ledger_query.load_verified_events(self.root, now=at)
+        except (ledger_core.LedgerError, ValueError) as exc:
+            if isinstance(exc.__cause__, OSError) and not isinstance(exc.__cause__, FileNotFoundError):
+                raise _err("/ledger", f"ledger I/O error: {exc.__cause__}", "system_error", "E_INTERNAL") from exc
+            raise _err("/ledger", f"ledger verification failed: {exc}") from exc
+        except OSError as exc: raise _err("/ledger", f"ledger I/O error: {exc}", "system_error", "E_INTERNAL") from exc
+    def _load_registered_drawing(self, drawing_id: object, at: datetime, *, expected_pin: supervisor_queue.DrawingPin | None = None,
+                                 snapshot: tuple[list[dict[str, Any]], list[dict[str, Any]]] | None = None) -> tuple[supervisor_queue.DrawingPin, dict[str, Any], list[dict[str, Any]], list[dict[str, Any]], str | None]:
+        if not isinstance(drawing_id, str) or not supervisor_queue.DRAWING_ID.fullmatch(drawing_id): raise _err("/drawing", f"{drawing_id!r} is not a valid drawing id", "input_error")
+        verified, events = self._load_events(at) if snapshot is None else snapshot
+        reg_map = supervisor_queue.drawing_facts(events).registered
+        pin = reg_map.get((expected_pin.drawing_id, expected_pin.revision)) if expected_pin is not None else max((p for p in reg_map.values() if p.drawing_id == drawing_id), key=lambda p: p.revision, default=None)
+        if pin is None or (expected_pin is not None and pin != expected_pin): raise _err("/drawing", f"{drawing_id} is not registered at {at.isoformat()}")
+        drawings_dir, reg_path = self.root / "drawings", self.root / drawing_registry.REGISTRY_PATH
+        if _is_link(drawings_dir) or _is_link(reg_path): raise _err("/drawing", "drawings directory or REGISTRY.json cannot be a link")
+        if reg_path.exists():
+            try: entry = drawing_registry.find_entry(drawing_registry.load_registry(self.root), pin.drawing_id, pin.revision)
+            except (RuntimeError, UnicodeDecodeError) as exc: raise _err("/drawing", str(exc), "input_error") from exc
+            except OSError as exc: raise _err("/drawing", str(exc), "system_error", "E_INTERNAL") from exc
+            if entry is None or entry.get("drawing_hash") != pin.drawing_hash: raise _err("/drawing", f"{drawing_id} rev{pin.revision} registry hash mismatch")
+        md_path, md_sha, block = drawings_dir / f"{pin.drawing_id}.md", None, None
+        if md_path.exists():
+            if _is_link(md_path): raise _err("/drawing", "drawing file cannot be a link")
+            try: raw_bytes = md_path.read_bytes(); raw_text = raw_bytes.decode("utf-8")
+            except UnicodeDecodeError as exc: raise _err("/drawing", f"drawing file is not valid UTF-8: {exc}", "input_error") from exc
+            except OSError as exc: raise _err("/drawing", f"cannot read drawing file: {exc}", "system_error", "E_INTERNAL") from exc
+            md_sha = sha256_hex(raw_bytes); cur_block, cur_err = drawing_parse.parse_document(raw_text)
+            if cur_block is not None and not cur_err and (cur_block.get("drawing_id"), cur_block.get("revision")) == (pin.drawing_id, pin.revision):
+                if drawing_schema.drawing_hash(cur_block) != pin.drawing_hash: raise _err("/drawing", f"{drawing_id} rev{pin.revision} working drawing hash mismatch")
+                block = cur_block
+        if block is None: block = drawing_registry._registered_text_block(self.root, pin.drawing_id, pin.revision, pin.drawing_hash)
+        if block is None or not isinstance(block.get("tasks"), list) or not block["tasks"] or drawing_schema.drawing_hash(block) != pin.drawing_hash:
+            raise _err("/drawing", f"registered drawing source unavailable for {drawing_id}")
+        self._verify_pins(block, events)
+        return pin, block, verified, events, md_sha
+    def _verify_pins(self, block: Mapping[str, Any], events: list[dict[str, Any]]) -> None:
+        prd_pin = block.get("prd")
+        arch_pin = (block.get("architecture") or {}).get("arch") if isinstance(block.get("architecture"), Mapping) else None
+        if not isinstance(prd_pin, Mapping) or not isinstance(arch_pin, Mapping): raise _err("/drawing/pins", "drawing must declare PRD and ARCH pins")
+        prd_ok = any(ev["type"] == "prd.registered" and (ev["payload"].get("prd_id"), ev["payload"].get("revision"), ev["payload"].get("prd_hash")) == (prd_pin.get("id"), prd_pin.get("rev"), prd_pin.get("hash")) for ev in events)
+        arch_ok = any(ev["type"] == "arch.registered" and (ev["payload"].get("arch_id"), ev["payload"].get("revision"), ev["payload"].get("arch_hash")) == (arch_pin.get("arch_id"), arch_pin.get("revision"), arch_pin.get("hash")) for ev in events)
+        if not prd_ok or not arch_ok: raise _err("/drawing/pins", "drawing PRD/ARCH pin is not registered in ledger")
+        try:
+            worker_prompt._registered_prd(self.root, {**prd_pin, "revision": prd_pin["rev"]})
+            worker_prompt._registered_arch(self.root, {"id": arch_pin["arch_id"], **arch_pin})
+        except (worker_prompt.WorkerError, KeyError, ValueError) as exc: raise _err("/drawing/pins", str(exc)) from exc
+        except OSError as exc: raise _err("/drawing/pins", str(exc), "system_error", "E_INTERNAL") from exc
+    def preview_drawing(self, drawing_id: str, *, now: datetime | None = None) -> DrawingPreview:
+        at = self._resolve_now(now); pin, block, verified, events, _ = self._load_registered_drawing(drawing_id, at)
+        prd_pin, arch_pin = dict(block["prd"]), dict(block["architecture"]["arch"])
+        pins, forbidden, milestone = {"prd": prd_pin, "arch": arch_pin}, sorted(set(block.get("forbidden") or ())), block.get("milestone")
+        limit = agents_config.resolve(self.root, include_legacy=False).max_self_review_rounds
+        _, _, task_fact_drawings, valid_act = ledger_view._drawing(events)
+        scopes, hist = deferred_resume.task_scopes(verified, {ev["seq"] for ev in events}), {}
+        _, _, blocks, _ = ledger_view._task_snapshot(events, {"id": pin.drawing_id, "rev": pin.revision}, scopes, task_fact_drawings, valid_act)
+        blocked_codes = sorted(set(blocks.values()))
+        def ms_for(pinned: dict[str, Any]) -> str | None:
+            key = (pinned["drawing_id"], pinned["revision"], pinned["drawing_hash"])
+            if key not in hist: hist[key] = (block if key == (pin.drawing_id, pin.revision, pin.drawing_hash) else ledger_view._registered_contract(self.root, pinned)).get("milestone")
+            return hist[key]
+        hints, ambig_life = deferred_resume.resume_hints(events, scopes, ms_for), deferred_resume.ambiguous_lifecycle(events)
+        try: debt_waivers = ledger_view._debt_waivers(self.root, at)
+        except ledger_view.ViewInputError as exc: raise _err("/reviews/REVIEW-DEBT.json", str(exc)) from exc
+        previews: list[TaskPreview] = []
+        for task in block["tasks"]:
+            task_id, kind = task.get("task_id"), task.get("kind")
+            if not isinstance(task_id, str) or not _TASK_ID.fullmatch(task_id) or not isinstance(kind, str) or not kind: raise _err("/tasks", f"invalid task entry in {drawing_id}")
+            target = f"{pin.drawing_id}/{task_id}"
+            route = {"artifact_kind": "code", "stage": "dispatch", "target": target, "task_kind": kind, "worker_type": "code"}
+            _, _, _, ambig_d = ledger_view._dispatches(events, (pin.drawing_id, task_id), 0)
+            rounds, ambig_r = ledger_view._review_history(events, task_id)
+            self_review: dict[str, Any] = {"limit": limit, "rounds": None if ambig_r else rounds} | ({"ambiguous": len(ambig_r)} if ambig_r else {})
+            l1_proj: dict[str, Any] = {"active_drawing": {"id": pin.drawing_id, "rev": pin.revision}, "blocked_codes": list(blocked_codes), "current_task": {"attempt": 0, "goal": task.get("title"), "id": task_id, "state": "current"}, "forbidden": list(forbidden), "milestone": milestone, "pins": pins, "self_review": self_review, "stage": None}
+            if hints: l1_proj["deferred"] = sorted(hints, key=canonical_bytes)
+            l1_bytes = _compact_l1(l1_proj)
+            ac_refs = frozenset((task.get("traces") or {}).get("ac_refs") or ())
+            special = ledger_view._governance(events, at, {"id": pin.drawing_id, "rev": pin.revision}, task_id, pins, milestone, ac_refs, task_fact_drawings)
+            special["waivers"].extend(debt_waivers); special["deferred"] = hints
+            active_l2 = {k: sorted(v, key=canonical_bytes) if isinstance(v, list) else v for k, v in special.items() if v}
+            if ambiguity := ambig_d + ambig_r + ambig_life: active_l2["ambiguous_history"] = sorted(ambiguity, key=lambda e: e["seq"])
+            l2_bytes = canonical_bytes(active_l2) if active_l2 else None
+            try: evidence = worker_prompt._code_context(self.root, route, {"active_contract": block, "current_task": task}, l1_proj)
+            except (worker_prompt.WorkerError, KeyError, TypeError, ValueError) as exc: raise _err(f"/tasks/{task_id}", str(exc)) from exc
+            sections = (("Route", canonical_bytes(route)), ("L1", l1_bytes), ("L2", l2_bytes), ("Authority", canonical_bytes({**evidence, "forbidden": forbidden})))
+            prompt = PROMPT_HEADER + "".join(f"{k}: {v.decode('utf-8')}\n" for k, v in sections if v is not None)
+            guidance_rel, guidance_raw, guidance_sha = f"dispatch/{target}/{GUIDANCE_FILENAME}", _safe_read_guidance(self.root, pin.drawing_id, task_id), None
+            if guidance_raw is not None:
+                validate_task_guidance(guidance_raw, block, task); prompt += f"\n{GUIDANCE_HEADER}\n{guidance_raw}\n"; guidance_sha = sha256_hex(guidance_raw.encode("utf-8"))
+            previews.append(TaskPreview(task_id, target, kind, str(task.get("title") or ""), route, len(l1_bytes), guidance_rel, guidance_raw is not None, guidance_sha, prompt, sha256_hex(prompt.encode("utf-8"))))
+        return DrawingPreview(pin.drawing_id, pin.revision, pin.drawing_hash, milestone, prd_pin, arch_pin, at.isoformat(), tuple(previews))
+    def validate_active_guidance(self, guidance: str = "", *, now: datetime | None = None) -> str:
+        at = self._resolve_now(now); verified, events = self._load_events(at)
+        active = supervisor_queue.drawing_facts(events).active
+        if active is None: raise _err("/drawing", "no active registered drawing")
+        pin, block, _, _, _ = self._load_registered_drawing(active.drawing_id, at, expected_pin=active, snapshot=(verified, events))
+        _, _, task_fact_drawings, valid_act = ledger_view._drawing(events)
+        task_id, _, _, _ = ledger_view._task_snapshot(events, {"id": pin.drawing_id, "rev": pin.revision}, deferred_resume.task_scopes(verified, {e["seq"] for e in events}), task_fact_drawings, valid_act)
+        if not task_id: raise _err("/task_id", "no active task for guidance validation")
+        disk_raw = _safe_read_guidance(self.root, pin.drawing_id, task_id)
+        if disk_raw is None and not guidance: return ""
+        if disk_raw != guidance: raise _err("/task_guidance", "task_guidance changed or unreadable during dispatch preparation")
+        validate_task_guidance(disk_raw, block, next((row for row in block["tasks"] if row.get("task_id") == task_id), {}))
+        return disk_raw
+    def write_task_guidance(self, drawing_id: str, task_id: str, guidance: str, *, now: datetime | None = None) -> GuidanceReceipt:
+        at = self._resolve_now(now)
+        if not isinstance(task_id, str) or not _TASK_ID.fullmatch(task_id): raise _err("/task_id", f"invalid task id {task_id!r}", "input_error")
+        with ExitStack() as stack:
+            pinned_ledger = stack.enter_context(_pin_dir(self.root, ("ledger",), create=False, logical="/ledger"))
+            if pinned_ledger is not None: stack.enter_context(_lock_pinned_file(pinned_ledger, ".lock", "/ledger/.lock"))
+            pin, block, _, _, before_md_sha = self._load_registered_drawing(drawing_id, at)
+            task = next((row for row in block["tasks"] if row.get("task_id") == task_id), None)
+            if task is None: raise _err("/task_id", f"task {task_id} not found in {drawing_id}")
+            raw = validate_task_guidance(guidance, block, task).encode("utf-8")
+            md_path, rel = self.root / "drawings" / f"{pin.drawing_id}.md", f"dispatch/{pin.drawing_id}/{task_id}/{GUIDANCE_FILENAME}"
+            arch_path = self.root / "drawings" / "archive" / f"{pin.drawing_id}.rev{pin.revision}.md"
+            def pre_commit() -> None:
+                target_doc = md_path if before_md_sha is not None else arch_path
+                if _is_link(target_doc) or not target_doc.is_file(): raise _err("/drawing", "registered drawing source changed before guidance commit")
+                cur_bytes = target_doc.read_bytes()
+                if before_md_sha is not None and sha256_hex(cur_bytes) != before_md_sha: raise _err("/drawing", "registered drawing bytes changed before guidance commit")
+                cur_block, cur_err = drawing_parse.parse_document(cur_bytes.decode("utf-8"))
+                if cur_block is None or cur_err or (cur_block.get("drawing_id"), cur_block.get("revision")) != (pin.drawing_id, pin.revision) or drawing_schema.drawing_hash(cur_block) != pin.drawing_hash:
+                    raise _err("/drawing", "registered drawing hash changed before guidance commit")
+            with _pin_dir(self.root, ("dispatch", pin.drawing_id, task_id), create=True, logical=f"/{rel}") as pinned:
+                assert pinned is not None; _write_replace_pinned(pinned, GUIDANCE_FILENAME, raw, f"/{rel}", pre_commit)
+            return GuidanceReceipt(pin.drawing_id, pin.revision, task_id, f"{pin.drawing_id}/{task_id}", rel, sha256_hex(raw), pin.drawing_hash, pin.drawing_hash, True, at.isoformat())
+
+def validated_prepare(prepare_fn: Callable[..., Any]) -> Callable[..., Any]:
+    """Seam wrapper: validate pinned single-link task_guidance snapshot before worker.prepare."""
+    def _prepare(root: Path, now: Callable[[], datetime], *, dispatch_id: str, run_id: str, guidance: str = "") -> Any:
+        verified = PreviewService(root).validate_active_guidance(guidance, now=now())
+        return prepare_fn(root, now, dispatch_id=dispatch_id, run_id=run_id, guidance=verified)
+    return _prepare
+
+def preview_drawing(root: str | Path, drawing_id: str, *, now: datetime) -> DrawingPreview: return PreviewService(root).preview_drawing(drawing_id, now=now)
+def write_task_guidance(root: str | Path, drawing_id: str, task_id: str, guidance: str, *, now: datetime) -> GuidanceReceipt: return PreviewService(root).write_task_guidance(drawing_id, task_id, guidance, now=now)

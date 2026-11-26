@@ -1,0 +1,22 @@
+[
+  {
+    "cmd": "{python} -m unittest tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_at_after_registration_is_blocked",
+    "exit_code": 1,
+    "output": "gate-C-01.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_at_after_registration_is_blocked",
+    "exit_code": 0,
+    "output": "gate-C-02.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_drawing_relations.DryRunGate.test_dry_run_header_requires_full_hash_and_tz_at",
+    "exit_code": 0,
+    "output": "gate-C-03.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_at_before_or_equal_registration_passes tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_runner_late_after_registration_rejected",
+    "exit_code": 0,
+    "output": "gate-C-04.out"
+  }
+]

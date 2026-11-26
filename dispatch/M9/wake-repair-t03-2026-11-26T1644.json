@@ -1,0 +1,1 @@
+{"actions":["inspect","repair","continue"],"at":"2026-11-26T08:44:11.103559+00:00","evidence":["reviews/D-7d315e490ad044a1b6e3519b713d376f.json"],"reason":"T03-BREAK-01: 首次注册会拒绝干跑工具能正常写出的分钟精度时间，即使它与注册时刻相等。应保留带时区 HH:MM 的兼容性，并用生产端生成的记录锁定该边界。","schema":"codist/supervisor-wake@1","stage":"dispatch","target":"DRW-0027/T03","trigger":"repair"}

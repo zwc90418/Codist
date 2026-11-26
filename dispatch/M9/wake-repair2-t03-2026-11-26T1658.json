@@ -1,0 +1,1 @@
+{"actions":["inspect","repair","continue"],"at":"2026-11-26T08:58:07.519467+00:00","evidence":["reviews/D-675c67c4e41f46428a0ba40c4c27c2bc.json"],"reason":"T03-BREAK-02: 首次注册会拒绝 dry_run.run 可生成、且与确认时刻相等的 ISO-8601 基本格式记录。","schema":"codist/supervisor-wake@1","stage":"dispatch","target":"DRW-0027/T03","trigger":"repair"}

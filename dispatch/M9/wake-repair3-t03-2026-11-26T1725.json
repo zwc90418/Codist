@@ -1,0 +1,1 @@
+{"actions":["inspect","repair","continue"],"at":"2026-11-26T09:25:33.882725+00:00","evidence":["reviews/D-d993588cf0254a9facead60ab2dccc78.json"],"reason":"T03-BIZ-03: 生产者接受超过六位的小数秒，但首次注册用微秒精度比较，会把严格晚到的记录当作相等放行。","schema":"codist/supervisor-wake@1","stage":"dispatch","target":"DRW-0027/T03","trigger":"repair"}

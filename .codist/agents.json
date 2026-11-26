@@ -1,4 +1,10 @@
 {
+  "supervisor": {
+    "task_budget_s": {
+      "default": 1800,
+      "code": 3600
+    }
+  },
   "review": [
     {
       "channel": "codex",

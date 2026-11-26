@@ -1,0 +1,1 @@
+{"actions":["inspect","repair","continue"],"at":"2026-11-26T07:19:27.286831+00:00","evidence":["run/supervisor/ops.jsonl"],"reason":"L1 exceeds the 1 KiB dispatch contract (1025 bytes)","schema":"codist/supervisor-wake@1","stage":"dispatch","target":null,"trigger":"E_SUPERVISOR_WAKE_INVALID"}

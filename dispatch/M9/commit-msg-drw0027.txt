@@ -1,0 +1,13 @@
+DRW-0027 三任务收口，队列推进到 DRW-0028
+
+结论：T03 第三轮修完时间比较全序（T03-BREAK-01/02、T03-BIZ-03 同源闭环），机器督导
+自动受理后收口整图，队列自己拉起了下一张。
+
+- T03 worker 轮 3 跑 2485s：`_moment()` 单一全序入口 + 284 格参数化矩阵（真实生产端写出
+  再消费），自评审 r9 与官方 @2 均 P0/P1/P2=0。
+- 督导验收：C-01 红证据核验通过（ops `supervisor.gate.red_verified`，sha 8cd323e7…），
+  C-02/C-03/C-04 现场执行全绿；账本 seq 520 task.completed -> 521 review.requested ->
+  522 task.accepted。
+- 收口：seq 523 drawing.closed（operator@2026-11-26:unattended-M9#DRW-0027-close）。
+- 重启后督导自取队列：seq 525 task.activated DRW-0028/T01、526/527 dispatch.requested/started。
+- 13 门禁 --no-suite 全绿（dispatch/M9/gates-after-drw0027-close.out），docs/PROGRESS.md 已 --write。

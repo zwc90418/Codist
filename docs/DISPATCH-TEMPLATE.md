@@ -93,6 +93,19 @@ P0/P1/P2 修完再复审一轮（`codex-r2.md`），P3 记录。
 `report.md`（首行 `STATUS: done`）+ `receipt.md`：改了哪些行、每条改动对应的实现 `file:line`、
 测试通过情况、全量套件结果（tests/失败数）、评审计数、明确没碰的目录与「没 Git」。
 评审未完成时只写 `blocked.md`（首行 `STATUS: blocked`），不写 `report.md`。
+
+**证据表行格式（红步骤必填，督导核验按此取值）**。红步骤（`expect_exit != 0`）必须在 `report.md`
+的表格里留一行，六列依次为：门禁编号、意图（`red`/`green`）、命令、退出码、`run/*.out` 副本路径、
+64 位 SHA-256。示例：
+
+```
+| C-01 | red | `py -m unittest tests.test_x.Demo.test_red` | `1` | `run/17-r3-C-01-red.out` | `8cd323e7…（64 位）` |
+```
+
+- 该行必须能在 `dispatch/<图>/<任务>/run/` 下指到真实文件，且文件的 SHA-256 与 receipt 里
+  `output_sha256` 一致；文件 mtime 必须早于实现改动（先红后绿）。
+- 列序不强制（消费者按形状取：恰好一个 `run/*.out`、一个退出码、一个 64 位 hash），但六列最省事。
+- `run/gates.log` 行与输出里的 `actual_exit:` 尾行**可选**：写了必须一致，没写不阻断。
 ````
 
 ## 硬规矩 3：报告只能在评审产物落盘后写

@@ -1,0 +1,42 @@
+[
+  {
+    "cmd": "{python} -m unittest tests.test_worker_entry.WorkerEntry.test_denylist_blocks_placeholder_and_dry_run_but_allows_review_report",
+    "exit_code": 0,
+    "output": "gate-C-01.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_worker_entry.WorkerEntry.test_protected_tree_internal_directory_link_is_blocked",
+    "exit_code": 0,
+    "output": "gate-C-02.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_adr_id_format.AdrIdFormatTest.test_same_rev_arch_with_two_digit_adr_and_three_digit_pin_no_stale",
+    "exit_code": 0,
+    "output": "gate-C-03.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_adr_id_format.AdrIdFormatTest.test_one_and_four_digit_adr_ids_fail_schema",
+    "exit_code": 0,
+    "output": "gate-C-04.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_impact_cone.ImpactCone.test_r05c_amend_repair_with_json_only_and_impact_v2_e2e",
+    "exit_code": 0,
+    "output": "gate-C-05.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_impact_cone.ImpactCone.test_r05c_drawing_json_scope_recovery_and_negatives",
+    "exit_code": 0,
+    "output": "gate-C-06.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_drawing_archive.DrawingArchiveRegistrationTest.test_full_check_and_amend_archive_exact_source_bytes_without_overwrite",
+    "exit_code": 0,
+    "output": "gate-C-07.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_drawing_archive.DrawingArchiveRegistrationTest.test_stage_list_produces_no_archive_file tests.test_drawing_archive.DrawingArchiveUnitTest.test_rejects_invalid_arguments",
+    "exit_code": 0,
+    "output": "gate-C-08.out"
+  }
+]
