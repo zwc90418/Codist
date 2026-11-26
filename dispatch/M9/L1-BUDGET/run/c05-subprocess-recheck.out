@@ -1,0 +1,12 @@
+..................................
+----------------------------------------------------------------------
+Ran 34 tests in 28.151s
+
+OK
+[worker] preflight blocked; channel not started elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmp44wpl1hu\dispatch\report.md.done.json
+[worker] preflight blocked; channel not started elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmpd4o6_dd3\dispatch\report.md.done.json
+[worker] preflight blocked; channel not started elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmpd4o6_dd3\dispatch\report.md.done.json
+[worker] preflight blocked; channel not started elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmpi6uxsbdt\dispatch\report.md.done.json
+[worker] preflight blocked; channel not started elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmppw1i6cxz\dispatch\report.md.done.json
+[worker] preflight blocked; channel not started elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmppw1i6cxz\dispatch\report.md.done.json
+[worker] offline elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmpn3l9zyou\dispatch\report.md.done.json

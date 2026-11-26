@@ -9,16 +9,14 @@ from typing import Any
 
 from . import agents_config, arch_impact, deferred_resume, dispatch, drawing_checks, drawing_inputs, flow_model, impact_points
 from . import ledger_close, ledger_core, ledger_query, plan_model, review_debt
-from .canonical import canonical_bytes
+from .canonical import canonical_bytes, content_hash
 from .ledger_query import ViewInputError, moment as _moment
 
-
-TIERS = (1, 2, 3, 4)
+TIERS, L1_MAX_BYTES = (1, 2, 3, 4), 1024
 _TASK_TARGETS = {row.authority: row.target for row in flow_model.TRANSITIONS
                  if row.authority.startswith("task.") and row.authority != "task.unblocked"}
 _TASK_EVENTS = _TASK_TARGETS.keys() | {"task.unblocked", "task.resumed"}
 _REVIEW_REQUESTED = "review.requested"
-
 
 def _unexpired(item: Mapping[str, Any], now: datetime) -> bool:
     expires = _moment(item.get("expires_at"))
@@ -308,9 +306,7 @@ def _project_tier(base: Path, tier: int, verified: list[dict], events: list[dict
     target = (drawing["id"], task) if drawing and task else None
     last_close = next((event["seq"] for event in reversed(events) if drawing
                        and event["type"] == "drawing.closed" and event["payload"]["drawing_id"] == drawing["id"]), 0)
-    dispatch_stage, attempts, ended, ambiguous_dispatches = _dispatches(
-        events, target, max(recovered.get(task, 0), last_close),
-    )
+    dispatch_stage, attempts, ended, ambiguous_dispatches = _dispatches(events, target, max(recovered.get(task, 0), last_close))
     review_rounds, ambiguous_reviews = _review_history(events, task)
     pins = {}
     if prd := registration.get("prd"):
@@ -335,9 +331,7 @@ def _project_tier(base: Path, tier: int, verified: list[dict], events: list[dict
         special["waivers"].extend(_debt_waivers(base, now))
         special["deferred"] = hints
         if failure:
-            special["last_failure"] = {key: failure[key] for key in (
-                "dispatch_id", "outcome", "exit_code", "error_class", "blocked_code",
-            )}
+            special["last_failure"] = {key: failure[key] for key in ("dispatch_id", "outcome", "exit_code", "error_class", "blocked_code")}
         active = {key: sorted(value, key=canonical_bytes) if isinstance(value, list) else value
                   for key, value in special.items() if value}
         if ambiguity := ambiguous_dispatches + ambiguous_reviews + deferred_resume.ambiguous_lifecycle(events):
@@ -347,22 +341,29 @@ def _project_tier(base: Path, tier: int, verified: list[dict], events: list[dict
     block_codes = set(blocks.values())
     if failure and failure["blocked_code"]:
         block_codes.add(failure["blocked_code"])
-    current = None if task is None else {
-        "id": task, "state": states[task], "goal": task_contract.get("title"), "attempt": attempts,
-    }
+    current = None if task is None else {"id": task, "state": states[task], "goal": task_contract.get("title"), "attempt": attempts}
     limit = agents_config.resolve(base, include_legacy=False).max_self_review_rounds
     self_review = {"limit": limit, "rounds": review_rounds if task is not None else None}
     if task is not None and ambiguous_reviews:
         self_review.update(rounds=None, ambiguous=len(ambiguous_reviews))
-    projection = {
-        "milestone": milestone, "stage": stage if stage is not None else dispatch_stage,
-        "pins": pins, "active_drawing": drawing, "current_task": current,
-        "forbidden": sorted(set(contract.get("forbidden", ()))), "blocked_codes": sorted(block_codes),
-        "self_review": self_review,
-    }
+    projection = {"milestone": milestone, "stage": stage if stage is not None else dispatch_stage, "pins": pins,
+                  "active_drawing": drawing, "current_task": current, "forbidden": sorted(set(contract.get("forbidden", ()))),
+                  "blocked_codes": sorted(block_codes), "self_review": self_review}
     if hints:
         projection["deferred"] = sorted(hints, key=canonical_bytes)
-    return canonical_bytes(projection)
+    raw = canonical_bytes(projection)
+    for key in ("forbidden", "goal", "deferred"):
+        if len(raw) <= L1_MAX_BYTES:
+            break
+        if key == "goal" and isinstance(current, dict) and "goal" in current:
+            current.pop("goal")
+        elif isinstance(items := projection.get(key), list) and items:
+            summary = ({"sha256": content_hash(items), "tasks": [f"{h['drawing_id']}/{h['task_id']}" for h in items]}
+                       if key == "deferred" else {"count": len(items), "sha256": content_hash(items)})
+            if len(canonical_bytes(summary)) < len(canonical_bytes(items)):
+                projection[key] = summary
+        raw = canonical_bytes(projection)
+    return raw
 
 def build_tier(root: str | Path, tier: int, *, now: datetime, stage: str | None = None) -> bytes | None:
     """Build canonical UTF-8 bytes (None omits L2), deriving REQ-165 hints from verified facts."""

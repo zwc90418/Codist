@@ -1,0 +1,34 @@
+target=DRW-0027/T02 task_kind=align
+l1_bytes=658 (<=1024: True)
+prompt_bytes=19919
+L1: {"active_drawing":{"id":"DRW-0027","rev":1},"blocked_codes":[],"current_task":{"attempt":0,"goal":"对齐既有禁写集、ADR 等价、impact@2 回退与注册归档证据（REQ-171 / AC-197 c1,c3,c4,c5）","id":"T02","state":"current"},"forbidden":{"count":19,"sha256":"e9d25281fa2a861554091dc63288881a2e41078fd981bb00832674a40276485c"},"milestone":"M9","pins":{"arch":{"arch_id":"ARCH-0001","hash":"5c93037d26c2614a4ec73a629a104c32bc14f8a2f1159209b9937cea7d16dbf6","revision":42},"prd":{"hash":"54fae0aff72f32e36cdd1bfa88491ec106980b3c5c6408368ec4cfddf70284cd","id":"PRD-0001","rev":40}},"self_review":{"ambiguous":2,"limit":3,"rounds":null},"stage":null}
+Authority.forbidden count=19 matches_drawing=True
+Authority.current_task.id=T02 title=对齐既有禁写集、ADR 等价、impact@2 回退与注册归档证据（REQ-171 / AC-197 c1,c3,c4,c5）
+--- grep forbidden entries in prepared.prompt ---
+  [OK] arch/**
+  [OK] dispatch/**/dry-run.md
+  [OK] docs/MILESTONES.draft.md
+  [OK] docs/plan.milestones.json
+  [OK] docs/prd-contract-baseline.json
+  [OK] drawings/**
+  [OK] ledger/**
+  [OK] prd/**
+  [OK] reqdiscuss/**
+  [OK] reviews/**
+  [OK] reviews/**/*.placeholder.json
+  [OK] src/codist/channel_adapter.py
+  [OK] src/codist/drawing.py
+  [OK] src/codist/drawing_archive.py
+  [OK] src/codist/dry_run.py
+  [OK] src/codist/impact_cone_inputs.py
+  [OK] src/codist/review_placeholder.py
+  [OK] src/codist/slice_digest.py
+  [OK] src/codist/worker.py
+--- grep required identity tokens in prepared.prompt ---
+  [OK] task_id: T02
+  [OK] task_state: "state":"current"
+  [OK] task_goal: 对齐既有禁写集、ADR 等价、impact@2 回退与注册归档证据（REQ-171 / AC-197 c1,c3,c4,c5）
+  [OK] prd_id: PRD-0001
+  [OK] arch_id: ARCH-0001
+  [OK] drawing_id: DRW-0027
+  [OK] milestone: M9

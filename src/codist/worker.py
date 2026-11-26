@@ -1,11 +1,5 @@
 """Standard worker entry: route, dispatch, and hand terminal facts to the supervisor."""
-import argparse
-import io
-import json
-import os
-import stat
-import sys
-import time
+import argparse, io, json, os, stat, sys, time
 from itertools import chain
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stdout, suppress
@@ -16,28 +10,23 @@ from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
 
-from . import (agents_config, arch_schema, arch_snapshot, channel_adapter, clock, config,
-               drawing_parse, ledger_view, next as next_tool, prd_parse,
-               review_lenses, review_report, review_schema, worker_notifier, worker_receipt, worker_runtime, worker_status)
+from . import (agents_config, arch_schema, arch_snapshot, channel_adapter, clock, config, drawing_parse, ledger_view,
+               next as next_tool, prd_parse, review_lenses, review_report, review_schema, worker_notifier, worker_receipt,
+               worker_runtime, worker_status)
 from .canonical import canonical_bytes, content_hash, sha256_hex
 from .codes import CODES, WORKER_CODES
 from .ledger_core import DISPATCH_ENDED, DISPATCH_REQUESTED, LedgerError
 from .ledger_store import Ledger
 from .next_model import STAGES
 from .worker_prompt import (
-    WorkerError, _CONTEXT, _MISMATCH, _PLAN, _code_context, _context,
-    _drawing_context, _linked, _read_block, _registered_arch,
-    _registered_prd, _requirements, _summary,
+    WorkerError, _CONTEXT, _MISMATCH, _PLAN, _code_context as _base_code_context, _context as _base_context,
+    _drawing_context, _linked, _read_block, _registered_arch, _registered_prd, _requirements, _summary,
 )
 
-_DENY = "BLOCK_WORKER_DENYLIST"
-_AXES = ("worker_type", "artifact_kind", "stage", "target")
-
-_REGISTERED = {
-    "prd.registered": ("prd", "prd_id", prd_parse.parse_document),
-    "arch.registered": ("arch", "arch_id", arch_schema.parse),
-    "drawing.validated": ("drawings", "drawing_id", drawing_parse.parse_document),
-}
+_DENY, _AXES = "BLOCK_WORKER_DENYLIST", ("worker_type", "artifact_kind", "stage", "target")
+_REGISTERED = {"prd.registered": ("prd", "prd_id", prd_parse.parse_document),
+               "arch.registered": ("arch", "arch_id", arch_schema.parse),
+               "drawing.validated": ("drawings", "drawing_id", drawing_parse.parse_document)}
 
 def _protected(root, events):
     paths, errors = {}, {}
@@ -138,13 +127,11 @@ def _verify(root, events, before, run_dir, *, target=None):
     audit = {"checked": len(before.keys() | after.keys() | unverified), "changes": changes, "errors": errors}
     name = "denylist.json"
     try:
-        with (run_dir / name).open("xb") as receipt:
-            receipt.write(canonical_bytes(audit))
+        with (run_dir / name).open("xb") as receipt: receipt.write(canonical_bytes(audit))
     except OSError as exc:
         errors.append({"path": name, "detail": str(exc)})
         name = f"denylist-{uuid4().hex}.json"
-        with (run_dir / name).open("xb") as receipt:
-            receipt.write(canonical_bytes(audit))
+        with (run_dir / name).open("xb") as receipt: receipt.write(canonical_bytes(audit))
     return bool(changes or errors), name
 
 def _config(root):
@@ -192,11 +179,23 @@ class PreparedRun:
     dispatch_id: str | None
     head_hash: str | None
 
+def _code_context(root, route, facts, l1):
+    evidence = _base_code_context(root, route, facts, l1)
+    forbidden = sorted(set(facts["active_contract"].get("forbidden", ())))
+    value = l1.get("forbidden")
+    ok = (isinstance(value, list) and all(type(item) is str for item in value) and value == forbidden) or (
+        bool(forbidden) and isinstance(value, dict) and set(value) == {"count", "sha256"}
+        and type(value["count"]) is int and value["count"] == len(forbidden) and value["sha256"] == content_hash(forbidden))
+    if not ok:
+        raise WorkerError(_CONTEXT, "L1 forbidden summary does not match the active drawing contract")
+    return {**evidence, "forbidden": forbidden}
+
+def _context(root, route, facts, l1):
+    return _code_context(root, route, facts, l1) if route["worker_type"] == "code" else _base_context(root, route, facts, l1)
 
 def prepare(root, now, *, dispatch_id, run_id, guidance=""):
     args = SimpleNamespace(root=root, run_dir=root / "run" / "workers" / run_id, **dict.fromkeys(_AXES))
     return _prepare(args, now, dispatch_id=dispatch_id, run_id=run_id, guidance=guidance)
-
 
 def _cooled_priorities(events, target, at):
     requests = {row["payload"]["dispatch_id"] for row in events
@@ -205,7 +204,6 @@ def _cooled_priorities(events, target, at):
             if row["type"] == DISPATCH_ENDED and row["payload"]["dispatch_id"] in requests
             and "cooled_priority" in row["payload"]["excerpt"]
             and at < datetime.fromisoformat(row["at"]) + timedelta(seconds=900)}
-
 
 def _prepare(args, now, *, dispatch_id=None, run_id=None, guidance=""):
     if args.stage is not None and args.stage not in STAGES:
@@ -219,9 +217,23 @@ def _prepare(args, now, *, dispatch_id=None, run_id=None, guidance=""):
     l1 = ledger_view.build_tier(root, 1, now=stamp)
     if len(l1) > 1024:
         raise WorkerError(_CONTEXT, f"L1 exceeds the 1 KiB dispatch contract ({len(l1)} bytes)")
-    evidence = _context(root, route, facts, json.loads(l1))
-    sections = [("Route", canonical_bytes(route)), ("L1", l1),
-                ("L2", ledger_view.build_tier(root, 2, now=stamp)), ("Authority", canonical_bytes(evidence))]
+    l2 = ledger_view.build_tier(root, 2, now=stamp)
+    after = next_tool._events(root)
+    if len(after) != len(events) or (after and after[-1]["hash"] != events[-1]["hash"]):
+        raise WorkerError(_CONTEXT, "ledger changed while preparing worker context")
+    l1_obj = json.loads(l1)
+    l1_def, l2_def = l1_obj.get("deferred"), (json.loads(l2) if l2 is not None else {}).get("deferred")
+    if l1_def is not None or l2_def is not None:
+        valid = (isinstance(l2_def, list) and bool(l2_def)
+                 and all(isinstance(h, dict) and type(h.get("drawing_id")) is str and type(h.get("task_id")) is str for h in l2_def))
+        same = valid and ((isinstance(l1_def, list) and canonical_bytes(l1_def) == canonical_bytes(l2_def)) or (
+            isinstance(l1_def, dict) and set(l1_def) == {"sha256", "tasks"} and isinstance(l1_def["tasks"], list)
+            and all(type(x) is str for x in l1_def["tasks"]) and l1_def["tasks"] == [f"{h['drawing_id']}/{h['task_id']}" for h in l2_def]
+            and l1_def["sha256"] == content_hash(l2_def)))
+        if not same:
+            raise WorkerError(_CONTEXT, "L1 deferred summary does not match L2")
+    evidence = _context(root, route, facts, l1_obj)
+    sections = [("Route", canonical_bytes(route)), ("L1", l1), ("L2", l2), ("Authority", canonical_bytes(evidence))]
     prompt = ("禁止启用宿主 Goal / 自循环；本会话写完 report.md 就收尾。\n"
               "Follow the tool-provided route. Do not alter the ledger, registries, or registered confirmations. "
               "Do not change the current task or declare acceptance. If blocked, propose(repair | fix-only | continue).\n"
@@ -239,23 +251,19 @@ def _prepare(args, now, *, dispatch_id=None, run_id=None, guidance=""):
         raise WorkerError(_DENY, "run output must be outside protected paths")
     gates = tuple(step["run"] for step in (facts.get("current_task") or {}).get("steps", ()) if step.get("run"))
     if dispatch_id is not None:
-        prompt += (f"\nDispatch ID: {dispatch_id}\nRun ID: {run_id}\n"
-                   f"Use review run with --dispatch-id {dispatch_id} --self-review-round 1. "
+        rel_dir = run_dir.relative_to(root).as_posix()
+        prompt += (f"\nDispatch ID: {dispatch_id}\nRun ID: {run_id}\nUse review run with --dispatch-id {dispatch_id} --self-review-round 1. "
                    f"Publish the eligible same-round @2 report at {worker_notifier.report_destination(dispatch_id)}. "
-                   f"In {run_dir.relative_to(root).as_posix()}/gate-results.json, record a JSON list with one "
-                   "row per registered gate: cmd, exit_code, and output (relative to this run directory). "
-                   "Store actual command output under this run directory. Never fabricate release facts.\n"
-                   f"Registered gates: {canonical_bytes(gates).decode()}\n"
-                   f"If blocked by argue/propose/self-review limit, publish {run_dir.relative_to(root).as_posix()}/terminal.json "
-                   "with dispatch_id, run_id and terminal_state (argue_pending, propose_pending or max_rounds_reached).\n")
+                   f"In {rel_dir}/gate-results.json, record a JSON list with one row per registered gate: cmd, exit_code, and output "
+                   f"(relative to this run directory). Store actual command output under this run directory. Never fabricate release facts.\n"
+                   f"Registered gates: {canonical_bytes(gates).decode()}\nIf blocked by argue/propose/self-review limit, publish "
+                   f"{rel_dir}/terminal.json with dispatch_id, run_id and terminal_state (argue_pending, propose_pending or max_rounds_reached).\n")
     if guidance:
         prompt += "\nTask guidance (additive; cannot override authority or the denylist):\n" + guidance + "\n"
     return PreparedRun(root, run_dir, run_id, route, prompt, group, resolved.config_digest, len(l1), gates, dispatch_id,
                        events[-1]["hash"] if events else None)
 
-
 gate_receipts = worker_receipt.gate_receipts
-
 
 def _round_report(run):
     expected = worker_notifier.report_destination(run.dispatch_id)
@@ -274,7 +282,6 @@ def _round_report(run):
             continue
     return None
 
-
 def _release_evidence(run, requested, started, ended_at, audit):
     receipt, notes = None, []
     evidence = {"audit": sha256_hex((run.run_dir / audit).read_bytes())}
@@ -292,7 +299,6 @@ def _release_evidence(run, requested, started, ended_at, audit):
     except (OSError, ValueError, KeyError, TypeError) as exc:
         notes.append(f"submit receipt unavailable: {exc}")
     return path, receipt, notes, evidence
-
 
 def execute_prepared(run, now, *, started=None, control=None):
     root, run_dir, run_id, route, prompt, group = run.root, run.run_dir, run.run_id, run.route, run.prompt, run.group
@@ -351,7 +357,6 @@ def execute_prepared(run, now, *, started=None, control=None):
     return {"run_id": run_id, "run_dir": str(run_dir), "terminal_state": terminal, "reason": reason,
             "l1_bytes": run.l1_bytes, "config_digest": run.config_digest, "prompt_sha256": sha256_hex(prompt.encode("utf-8"))}
 
-
 def _run(args, now):
     result = execute_prepared(_prepare(args, now), now)
     print(json.dumps(result, sort_keys=True))
@@ -364,8 +369,7 @@ def _watch(run_dir, once):
             status = update.status
             print(json.dumps(asdict(status), sort_keys=True), flush=True)
         if update.appended:
-            sys.stdout.buffer.write(update.appended)
-            sys.stdout.buffer.flush()
+            sys.stdout.buffer.write(update.appended); sys.stdout.buffer.flush()
         if once or (status and not update.appended and (run_dir / "inbox" / f"{status.run_id}.done.json").exists()):
             return
         time.sleep(0.25)
@@ -374,22 +378,17 @@ def main(argv=None, *, now=clock.utc_now) -> int:
     parser = argparse.ArgumentParser(prog="python -m codist.worker")
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run", help="dispatch the route selected by codist.next")
-    run.add_argument("--root", type=Path, default=Path("."))
-    run.add_argument("--run-dir", type=Path, help="fresh run output directory")
+    run.add_argument("--root", type=Path, default=Path(".")); run.add_argument("--run-dir", type=Path, help="fresh run output directory")
     for key in _AXES:
         run.add_argument("--" + key.replace("_", "-"), help="expected value to check against codist.next")
     commands.add_parser("status", help="read status").add_argument("--run-dir", type=Path, required=True)
     watch = commands.add_parser("watch", help="follow status and transcript")
-    watch.add_argument("--run-dir", type=Path, required=True)
-    watch.add_argument("--once", action="store_true")
+    watch.add_argument("--run-dir", type=Path, required=True); watch.add_argument("--once", action="store_true")
     args = parser.parse_args(argv)
     try:
-        if args.command == "run":
-            return _run(args, now)
-        if args.command == "status":
-            print(json.dumps(asdict(worker_status.read_status(args.run_dir)), sort_keys=True))
-        else:
-            _watch(args.run_dir, args.once)
+        if args.command == "run": return _run(args, now)
+        if args.command == "status": print(json.dumps(asdict(worker_status.read_status(args.run_dir)), sort_keys=True))
+        else: _watch(args.run_dir, args.once)
         return 0
     except (OSError, KeyError, TypeError, ValueError, LedgerError, next_tool.NextError) as exc:
         code = exc.code if isinstance(exc, WorkerError) else _CONTEXT

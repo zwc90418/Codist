@@ -4274,3 +4274,348 @@ class Regression(unittest.TestCase):
             self.assertEqual({event["type"] for event in Ledger(root).events()}, {"grant.recorded", "review.waived"})
             self.assertEqual(ledger_bytes(), before)
 
+
+class L1BudgetContract(unittest.TestCase):
+    """L1 <= 1 KiB budget compaction with full forbidden/goal preserved in Authority."""
+
+    AT = "2026-11-26T00:00:00Z"
+
+    def _seed_workspace(self, root: Path, *, drawing: dict, prd: dict, arch: dict,
+                        task_id: str, extra_ambiguous: int = 0) -> None:
+        from codist import arch_snapshot, prd_registry
+        from codist.canonical import content_hash, prd_hash
+        from codist.drawing_arch_pin import arch_hash
+        from codist.drawing_schema import drawing_hash
+        from codist.ledger_store import Ledger
+
+        def write_doc(rel: str, fence: str, block: dict) -> Path:
+            path = root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(f"```{fence}\n{json.dumps(block, ensure_ascii=False)}\n```\n", encoding="utf-8")
+            return path
+
+        home = root / "isolated-home"
+        home.mkdir(parents=True, exist_ok=True)
+        (home / "agents.json").write_text(json.dumps({
+            "defaults": [{"channel": "fake", "provider": "offline", "model": "fixture",
+                          "effort": "high", "timeout_s": 1, "priority": 1}],
+            "max_self_review_rounds": 3,
+        }), encoding="utf-8")
+
+        store = Ledger(root)
+
+        def add(ev_type: str, payload: dict, obj_kind: str, obj_id: str, *, role: str = "supervisor", rev: int = 1):
+            return store.append(ev_type, {"role": role, "id": "offline"},
+                                {"kind": obj_kind, "id": obj_id, "rev": rev}, payload, at=self.AT)
+
+        p_hash = prd_hash(prd)
+        p_rev = prd["revision"]
+        p_pin = {"id": prd["prd_id"], "rev": p_rev, "hash": p_hash}
+        write_doc(f"prd/{prd['prd_id']}.md", "codist-prd", prd)
+        prd_registry.artifact_path(root, prd).write_bytes(prd_registry.artifact_bytes(prd, p_hash, "d" * 64))
+        add("prd.registered", {
+            "prd_id": prd["prd_id"], "revision": p_rev, "prd_hash": p_hash, "digest": "d" * 64,
+            "title": prd["title"], "req_count": len(prd["requirements"]), "ac_count": len(prd["acceptance"]),
+            "confirmed_by": "operator", "confirmed_at": self.AT,
+        }, "prd", prd["prd_id"], role="validator", rev=p_rev)
+
+        a_hash = arch_hash(arch)
+        a_rev = arch["revision"]
+        a_pin = {"id": arch["arch_id"], "rev": a_rev, "hash": a_hash}
+        write_doc(f"arch/{arch['arch_id']}.md", "codist-arch", arch)
+        snap = arch_snapshot.snapshot_path(root, arch["arch_id"], a_rev)
+        snap.parent.mkdir(parents=True, exist_ok=True)
+        snap.write_bytes((root / f"arch/{arch['arch_id']}.md").read_bytes())
+        add("arch.registered", {
+            "arch_id": arch["arch_id"], "revision": a_rev, "arch_hash": a_hash, "prd": p_pin,
+        }, "arch", arch["arch_id"], role="validator", rev=a_rev)
+
+        plan = {"prd": p_pin, "arch": a_pin, "milestones": [{"id": drawing["milestone"]}],
+                "requirement_milestone": {r["req_id"]: drawing["milestone"] for r in prd["requirements"]}}
+        (root / "docs").mkdir(parents=True, exist_ok=True)
+        (root / "docs" / "plan.milestones.json").write_text(json.dumps(plan), encoding="utf-8")
+        add("milestones.confirmed", {
+            "prd_id": prd["prd_id"], "prd_rev": p_rev, "arch": a_pin, "plan_digest": content_hash(plan),
+            "requirement_count": len(prd["requirements"]), "milestone_count": 1,
+        }, "milestone", "PLAN", role="validator")
+
+        drw_id, drw_rev = drawing["drawing_id"], drawing["revision"]
+        write_doc(f"drawings/{drw_id}.md", "codist-drawing", drawing)
+        add("drawing.validated", {
+            "drawing_id": drw_id, "revision": drw_rev, "prd": drawing["prd"],
+            "drawing_hash": drawing_hash(drawing), "json_hash": "c" * 64,
+            "milestone": drawing["milestone"], "task_ids": [t["task_id"] for t in drawing["tasks"]],
+        }, "drawing", drw_id, role="validator", rev=drw_rev)
+        add("drawing.activated", {"drawing": {"id": drw_id, "rev": drw_rev}}, "drawing", drw_id, rev=drw_rev)
+        for idx in range(extra_ambiguous):
+            add("review.requested", {"review_id": f"R-amb-{idx}", "dispatch_id": "legacy",
+                                     "package": {}, "channels": [], "rubric": "code", "checklist": {}},
+                "review", f"R-amb-{idx}")
+        add("task.activated", {"task_id": task_id, "drawing_id": drw_id}, "task", f"{drw_id}/{task_id}", rev=drw_rev)
+
+    def _minimal_blocks(self, *, forbidden: list[str], title: str, extra_tasks: list[dict] | None = None):
+        from codist.canonical import prd_hash
+        from codist.drawing_arch_pin import arch_hash
+
+        prd = {"schema": "codist/prd@2", "prd_id": "PRD-0001", "revision": 1,
+               "title": "Minimal PRD", "goal": "L1 budget test", "confirmation": {"by": "operator"},
+               "requirements": [{"req_id": "REQ-01", "statement": "Req 1", "acceptance": ["AC-01"]}],
+               "acceptance": [{"ac_id": "AC-01", "criterion": "Crit 1"}]}
+        prd_pin = {"id": "PRD-0001", "rev": 1, "hash": prd_hash(prd)}
+        arch = {"schema": "codist/arch@4", "arch_id": "ARCH-0001", "revision": 1,
+                "title": "Minimal ARCH", "confirmation": {"by": "operator"},
+                "modules": [{"id": "thing", "component": "svc", "layer": "service"}],
+                "layers": [{"id": "service", "definition": "service layer"}],
+                "components": [{"id": "svc", "constraints": ["keep small"]}]}
+        a_hash = arch_hash(arch)
+        tasks = [{
+            "task_id": "T01", "title": title, "kind": "build",
+            "traces": {"req_refs": ["REQ-01"], "ac_refs": ["AC-01"]},
+            "declarations": {"created": [{"path": "src/thing.py"}], "authority_of": ["thing#run"]},
+        }, *(extra_tasks or [])]
+        drawing = {
+            "schema": "codist/drawing@7", "drawing_id": "DRW-0099", "revision": 1,
+            "milestone": "M9", "prd": prd_pin, "confirmation": {"by": "supervisor", "at": self.AT},
+            "architecture": {"arch": {"arch_id": "ARCH-0001", "revision": 1, "hash": a_hash},
+                             "modules": [{"id": "thing", "path_prefix": "src/thing.py", "layer": "service"}]},
+            "tasks": tasks, "forbidden": forbidden,
+        }
+        return prd, arch, drawing
+
+    def test_large_forbidden_compacts_l1_and_keeps_authority_and_hard_gate(self) -> None:
+        import os
+        from datetime import datetime, timezone
+        from codist import ledger_view, worker
+        from codist.canonical import content_hash
+        from codist.worker_prompt import WorkerError
+
+        now = datetime(2026, 11, 26, 8, 0, 0, tzinfo=timezone.utc)
+        forbidden = [f"src/codist/protected_module_{idx:02d}.py" for idx in range(25)]
+        title = "校验超长禁写集在 L1 压缩后仍完整保留于 Authority 提示词段"
+        prd, arch, drawing = self._minimal_blocks(forbidden=forbidden, title=title)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            self._seed_workspace(root, drawing=drawing, prd=prd, arch=arch, task_id="T01", extra_ambiguous=2)
+            with patch.dict(os.environ, {"CODIST_HOME": str(root / "isolated-home")}):
+                l1_raw = ledger_view.build_tier(root, 1, now=now)
+                self.assertLessEqual(len(l1_raw), 1024)
+                l1 = json.loads(l1_raw)
+                expected_sorted = sorted(set(forbidden))
+                self.assertEqual(l1["forbidden"], {"count": len(expected_sorted), "sha256": content_hash(expected_sorted)})
+                self.assertEqual(l1["current_task"]["id"], "T01")
+                self.assertEqual(l1["current_task"]["state"], "current")
+                # Cacheless replay produces byte-for-byte identical compacted L1.
+                (root / "ledger" / "HEAD.json").unlink()
+                self.assertEqual(ledger_view.build_tier(root, 1, now=now), l1_raw)
+
+                prepared = worker.prepare(root, lambda: now, dispatch_id="D-L1-01", run_id="run-l1-01")
+                self.assertEqual(prepared.l1_bytes, len(l1_raw))
+                self.assertLessEqual(prepared.l1_bytes, 1024)
+                sections = {line.partition(": ")[0]: json.loads(line.partition(": ")[2])
+                            for line in prepared.prompt.splitlines()
+                            if line.partition(": ")[0] in ("L1", "Authority")}
+                self.assertEqual(sections["Authority"]["forbidden"], expected_sorted)
+                self.assertEqual(sections["Authority"]["current_task"]["title"], title)
+                for path in expected_sorted:
+                    self.assertIn(path, prepared.prompt)
+                for token in (title, "DRW-0099", "T01", "PRD-0001", "ARCH-0001", "M9"):
+                    self.assertIn(token, prepared.prompt)
+
+                # Tampered L1 forbidden summary (wrong count/hash AND valid-hash wrong-type count) is rejected.
+                valid_sha = content_hash(expected_sorted)
+                for bad_forbidden in (
+                    {"count": 1, "sha256": "0" * 64},
+                    {"count": float(len(expected_sorted)), "sha256": valid_sha},
+                    {"count": len(expected_sorted), "sha256": valid_sha, "extra": 1},
+                ):
+                    tampered = json.dumps(l1 | {"forbidden": bad_forbidden}).encode("utf-8")
+                    with patch.object(ledger_view, "build_tier", side_effect=[tampered, None]):
+                        with self.assertRaises(WorkerError) as bad:
+                            worker.prepare(root, lambda: now, dispatch_id="D-BAD", run_id="run-bad")
+                        self.assertEqual(bad.exception.code, "BLOCK_WORKER_CONTEXT")
+
+                # Hard 1 KiB guard in worker._prepare remains strictly enforced.
+                with patch.object(ledger_view, "build_tier", return_value=b"x" * 1025):
+                    with self.assertRaises(WorkerError) as oversized:
+                        worker.prepare(root, lambda: now, dispatch_id="D-BIG", run_id="run-big")
+                    self.assertEqual(oversized.exception.code, "BLOCK_WORKER_CONTEXT")
+
+    def test_bool_count_and_concurrent_l1_l2_snapshot_drift_rejected(self) -> None:
+        import os
+        from datetime import datetime, timezone
+        from codist import ledger_view, worker
+        from codist.canonical import content_hash
+        from codist.ledger_store import Ledger
+        from codist.worker_prompt import WorkerError
+
+        now = datetime(2026, 11, 26, 8, 0, 0, tzinfo=timezone.utc)
+        prd, arch, drawing = self._minimal_blocks(forbidden=["ledger/**"], title="Single forbidden entry")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            self._seed_workspace(root, drawing=drawing, prd=prd, arch=arch, task_id="T01")
+            with patch.dict(os.environ, {"CODIST_HOME": str(root / "isolated-home")}):
+                l1 = json.loads(ledger_view.build_tier(root, 1, now=now))
+                valid_sha = content_hash(["ledger/**"])
+                # Python True == 1 must NOT pass strict int check even with valid sha256.
+                bool_summary = json.dumps(l1 | {"forbidden": {"count": True, "sha256": valid_sha}}).encode("utf-8")
+                with patch.object(ledger_view, "build_tier", side_effect=[bool_summary, None]):
+                    with self.assertRaises(WorkerError) as bad_bool:
+                        worker.prepare(root, lambda: now, dispatch_id="D-BOOL", run_id="run-bool")
+                    self.assertEqual(bad_bool.exception.code, "BLOCK_WORKER_CONTEXT")
+
+                # Appending a ledger event (at <= stamp) between build_tier(1) and build_tier(2) must fail closed.
+                real_build = ledger_view.build_tier
+
+                def racy_build(base, tier, *, now, stage=None):
+                    if tier == 2:
+                        Ledger(root).append("note.recorded", {"role": "worker", "id": "offline"},
+                                            {"kind": "note", "id": "N-race"},
+                                            {"note_id": "N-race", "kind": "risk", "affects_current": True, "text": "race"},
+                                            at=self.AT)
+                    return real_build(base, tier, now=now, stage=stage)
+
+                with patch.object(ledger_view, "build_tier", side_effect=racy_build):
+                    with self.assertRaises(WorkerError) as raced:
+                        worker.prepare(root, lambda: now, dispatch_id="D-RACE", run_id="run-race")
+                    self.assertEqual(raced.exception.code, "BLOCK_WORKER_CONTEXT")
+                    self.assertIn("ledger changed", str(raced.exception))
+
+        # Switching active task between collect_facts and build_tier(1) must report BLOCK_WORKER_CONTEXT (not ROUTE_MISMATCH).
+        extra = [{"task_id": "T02", "title": "Second task", "kind": "build",
+                  "traces": {"req_refs": ["REQ-01"], "ac_refs": ["AC-01"]}, "declarations": {}}]
+        prd2, arch2, drw2 = self._minimal_blocks(forbidden=["ledger/**"], title="First task", extra_tasks=extra)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            self._seed_workspace(root, drawing=drw2, prd=prd2, arch=arch2, task_id="T01")
+            with patch.dict(os.environ, {"CODIST_HOME": str(root / "isolated-home")}):
+                real_build = ledger_view.build_tier
+
+                def switch_before_l1(base, tier, *, now, stage=None):
+                    if tier == 1:
+                        Ledger(root).append("task.activated", {"role": "supervisor", "id": "offline"},
+                                            {"kind": "task", "id": "DRW-0099/T02", "rev": 1},
+                                            {"task_id": "T02", "drawing_id": "DRW-0099"}, at=self.AT)
+                    return real_build(base, tier, now=now, stage=stage)
+
+                with patch.object(ledger_view, "build_tier", side_effect=switch_before_l1):
+                    with self.assertRaises(WorkerError) as switched:
+                        worker.prepare(root, lambda: now, dispatch_id="D-SWITCH", run_id="run-switch")
+                    self.assertEqual(switched.exception.code, "BLOCK_WORKER_CONTEXT")
+                    self.assertIn("ledger changed", str(switched.exception))
+
+    def test_extreme_goal_and_deferred_compaction_fits_l1_without_bloating_small_forbidden(self) -> None:
+        import os
+        from datetime import datetime, timezone
+        from codist import ledger_view, worker
+        from codist.canonical import content_hash
+        from codist.ledger_store import Ledger
+        from codist.worker_prompt import WorkerError
+
+        now = datetime(2026, 11, 26, 8, 0, 0, tzinfo=timezone.utc)
+        long_title = "超长任务目标" + "说明" * 180
+        extra_tasks = [
+            {"task_id": f"T{i:02d}", "title": f"Deferred {i}", "kind": "build",
+             "traces": {"req_refs": ["REQ-01"], "ac_refs": ["AC-01"]}, "declarations": {}}
+            for i in range(2, 9)
+        ]
+        prd, arch, drawing = self._minimal_blocks(forbidden=["ledger/**"], title=long_title, extra_tasks=extra_tasks)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            self._seed_workspace(root, drawing=drawing, prd=prd, arch=arch, task_id="T01")
+            store = Ledger(root)
+            for idx in range(2, 7):
+                store.append("task.skipped", {"role": "supervisor", "id": "offline"},
+                             {"kind": "task", "id": f"DRW-0099/T{idx:02d}", "rev": 1},
+                             {"task_id": f"T{idx:02d}", "kind": "deferred", "resume_after": "T07",
+                              "reason": "wait", "capability_ref": "offline"}, at=self.AT)
+            store.append("task.accepted", {"role": "supervisor", "id": "offline"},
+                         {"kind": "task", "id": "DRW-0099/T07", "rev": 1},
+                         {"task_id": "T07", "drawing_id": "DRW-0099"}, at=self.AT)
+            with patch.dict(os.environ, {"CODIST_HOME": str(root / "isolated-home")}):
+                l1_raw = ledger_view.build_tier(root, 1, now=now)
+                l2_raw = ledger_view.build_tier(root, 2, now=now)
+                self.assertLessEqual(len(l1_raw), 1024)
+                l1, l2 = json.loads(l1_raw), json.loads(l2_raw)
+                # Small forbidden list is NOT bloated into a 90-byte hash summary.
+                self.assertEqual(l1["forbidden"], ["ledger/**"])
+                self.assertNotIn("goal", l1["current_task"])
+                expected_tasks = [f"{h['drawing_id']}/{h['task_id']}" for h in l2["deferred"]]
+                self.assertEqual(sorted(expected_tasks), [f"DRW-0099/T{i:02d}" for i in range(2, 7)])
+                self.assertEqual(l1["deferred"], {"sha256": content_hash(l2["deferred"]), "tasks": expected_tasks})
+                prepared = worker.prepare(root, lambda: now, dispatch_id="D-EXT", run_id="run-ext")
+                self.assertIn(long_title, prepared.prompt)
+                self.assertIn("ledger/**", prepared.prompt)
+                # Mismatched L1/L2 deferred summary, type-coerced inline list, and malformed L2 entry must all raise BLOCK_WORKER_CONTEXT.
+                bad_l1 = json.dumps(l1 | {"deferred": {"sha256": "0" * 64, "tasks": expected_tasks}}).encode("utf-8")
+                with patch.object(ledger_view, "build_tier", side_effect=[bad_l1, l2_raw]):
+                    with self.assertRaises(WorkerError) as bad_def:
+                        worker.prepare(root, lambda: now, dispatch_id="D-DEF", run_id="run-def")
+                    self.assertEqual(bad_def.exception.code, "BLOCK_WORKER_CONTEXT")
+                single_hint = l2["deferred"][0]
+                l2_one = json.dumps({"deferred": [single_hint]}).encode("utf-8")
+                for bad_rev in (True, 1.0):
+                    coerced_l1 = json.dumps(l1 | {"deferred": [single_hint | {"revision": bad_rev}]}).encode("utf-8")
+                    with patch.object(ledger_view, "build_tier", side_effect=[coerced_l1, l2_one]):
+                        with self.assertRaises(WorkerError) as coerced:
+                            worker.prepare(root, lambda: now, dispatch_id="D-COERCE", run_id="run-coerce")
+                        self.assertEqual(coerced.exception.code, "BLOCK_WORKER_CONTEXT")
+                malformed_l2 = json.dumps({"deferred": [{"drawing_id": "DRW-0099"}]}).encode("utf-8")
+                with patch.object(ledger_view, "build_tier", side_effect=[l1_raw, malformed_l2]):
+                    with self.assertRaises(WorkerError) as bad_shape:
+                        worker.prepare(root, lambda: now, dispatch_id="D-SHAPE", run_id="run-shape")
+                    self.assertEqual(bad_shape.exception.code, "BLOCK_WORKER_CONTEXT")
+
+    def test_m9_all_16_tasks_fit_l1_and_prepare_cleanly(self) -> None:
+        import os
+        from datetime import datetime, timezone
+        from codist import arch_schema, arch_snapshot, drawing_parse, ledger_view, worker
+        from codist.canonical import canonical_bytes, prd_hash
+
+        now = datetime(2026, 11, 26, 8, 0, 0, tzinfo=timezone.utc)
+        checked = 0
+        for drw_id in ("DRW-0027", "DRW-0028", "DRW-0029", "DRW-0030"):
+            drawing, findings = drawing_parse.parse_document((ROOT / "drawings" / f"{drw_id}.md").read_text(encoding="utf-8"))
+            self.assertEqual(findings, [], drw_id)
+            prd_pin = drawing["prd"]
+            prd_snap = ROOT / "prd" / f"{prd_pin['id']}.rev{prd_pin['rev']}.json"
+            prd_block = json.loads(prd_snap.read_bytes())["machine"]
+            self.assertEqual(prd_hash(prd_block), prd_pin["hash"], drw_id)
+            arch_pin = drawing["architecture"]["arch"]
+            arch_text = arch_snapshot.body_for(ROOT, arch_pin["arch_id"], arch_pin["revision"])
+            self.assertIsNotNone(arch_text, drw_id)
+            arch_block, arch_findings = arch_schema.parse(arch_text)
+            self.assertEqual(arch_findings, [], drw_id)
+            expected_forbidden = sorted(set(drawing.get("forbidden", ())))
+            for task in drawing["tasks"]:
+                tid = task["task_id"]
+                checked += 1
+                with self.subTest(drawing=drw_id, task=tid), tempfile.TemporaryDirectory() as directory:
+                    root = Path(directory).resolve()
+                    self._seed_workspace(root, drawing=drawing, prd=prd_block, arch=arch_block,
+                                         task_id=tid, extra_ambiguous=2)
+                    with patch.dict(os.environ, {"CODIST_HOME": str(root / "isolated-home")}):
+                        l1_raw = ledger_view.build_tier(root, 1, now=now)
+                        self.assertLessEqual(len(l1_raw), 1024, f"{drw_id}/{tid} L1={len(l1_raw)}")
+                        prepared = worker.prepare(root, lambda: now, dispatch_id=f"D-{drw_id}-{tid}", run_id=f"r-{tid}")
+                        self.assertEqual(prepared.l1_bytes, len(l1_raw))
+                        sections = {line.partition(": ")[0]: json.loads(line.partition(": ")[2])
+                                    for line in prepared.prompt.splitlines()
+                                    if line.partition(": ")[0] in ("L1", "Authority")}
+                        expected_drawing = {"id": drw_id, "rev": drawing["revision"]}
+                        expected_pins = {"prd": prd_pin, "arch": arch_pin}
+                        self.assertEqual(canonical_bytes(sections["L1"]["active_drawing"]), canonical_bytes(expected_drawing))
+                        self.assertEqual(canonical_bytes(sections["L1"]["milestone"]), canonical_bytes(drawing["milestone"]))
+                        self.assertEqual(canonical_bytes(sections["L1"]["pins"]), canonical_bytes(expected_pins))
+                        self.assertEqual(canonical_bytes(sections["L1"]["current_task"]["id"]), canonical_bytes(tid))
+                        self.assertEqual(canonical_bytes(sections["L1"]["current_task"]["state"]), canonical_bytes("current"))
+                        self.assertEqual(canonical_bytes(sections["Authority"]["current_task"]["task_id"]), canonical_bytes(tid))
+                        self.assertEqual(canonical_bytes(sections["Authority"]["current_task"]["title"]), canonical_bytes(task["title"]))
+                        self.assertEqual(canonical_bytes(sections["Authority"]["forbidden"]), canonical_bytes(expected_forbidden))
+                        for path in expected_forbidden:
+                            self.assertIn(path, prepared.prompt)
+        # Negative type-coercion check: canonical_bytes distinguishes int from bool/float (1 vs True, 40 vs 40.0).
+        self.assertNotEqual(canonical_bytes({"id": "DRW-0027", "rev": True}), canonical_bytes({"id": "DRW-0027", "rev": 1}))
+        self.assertNotEqual(canonical_bytes({"rev": 40.0}), canonical_bytes({"rev": 40}))
+        self.assertEqual(checked, 16)
+
+

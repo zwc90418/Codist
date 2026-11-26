@@ -1,0 +1,12 @@
+**VERDICT**: `NEEDS_FIX`  
+**COUNTS**: `P0=0, P1=2, P2=4, Note=1`
+
+**FINDINGS**
+
+- [P1] `src/codist/ledger_view.py:363` — **REQ-165 / AC-191 c1 / R12**。三级压缩把 `L1.deferred` 整体替换为 `{count, sha256}`。此时 `ledger --tier 1` 只能告诉读者“有几项”，不能指出“哪个原任务待恢复”。`prd/PRD-0001.md:2046` 明确要求 **L1 和 L2** 都高亮待恢复原任务；L2 保有明细不能替代 L1。新增测试 `tests/test_worker_contract.py:4472` 反而把这个行为锁成了预期。应让 L1 至少保留可辨识的恢复目标，并用多条提示的超限夹具同时断言任务身份与字节上限；若必须采用纯摘要，应先 `propose(repair)` 解决合同与已注册 PRD 的冲突。
+- [P1] `dispatch/M9/L1-BUDGET/run/c04.out:10` — **M1 / 合同 C-04**。`10-plan` 实际为 `exit=2 / E_PROGRESS_STALE`，收据结尾是 `FAILED`，不是要求的 `ALL GREEN`。这阻止验收，但不能据此认定是本补丁引起。`docs/**` 属禁改路径，应由有权限的一方处理进度派生物后重跑 C-04；当前证据目录也未见 C-05 收据，不应宣称全套通过。
+- [P2] `src/codist/worker_prompt.py:86` — **R5 / 摘要严格一致性**。元组成员判断使用 Python 的字典相等语义。19 项名单配正确哈希、但 `count` 写成 JSON `19.0`，仍会通过；一项名单的 `count: true` 也等于整数 `1`。应对摘要要求 `type(count) is int`，并精确校验键集、数量、哈希；负例要保持哈希正确，只篡改类型，否则测不到这个漏洞。
+- [P2] `src/codist/worker.py:219`、`src/codist/worker.py:224` — **R18 / R15**。L1 摘要和承载 `deferred` 明细的 L2 分两次读账本。共用 `stamp` 不等于共用事件快照：若两次读取之间追加了 `at <= stamp` 的恢复事实，提示词可同时包含旧摘要和新明细，而 `prepare` 不会拒绝。可复用 `src/codist/ledger_view.py:380` 的 `rebuild_all(..., tiers=(1, 2))` 一次取数，保留原 1024 硬门，并测试同一提示词内摘要与明细一致。
+- [P2] `tests/test_worker_contract.py:4483`、`tests/test_worker_contract.py:4508` — **R15 / R22 / 合同判据 2**。16 个任务测试确实调用了 `prepare`，但 PRD 取自可变的当前 Markdown，而非各图纸钉住的版本；末尾又只在提示词全文搜索 ID 等字符串，错 pin 的 revision/hash 或漏掉 drawing rev 仍可能绿。应按图纸 pin 加载 PRD 快照，解析实际 `L1:`、`Authority:` 段，逐任务精确比较完整 pins、drawing id/rev、任务 id/state/title、milestone 和禁写集。
+- [P2] `dispatch/M9/L1-BUDGET/prompt.md:52`、`src/codist/worker_prompt.py:84` — **合同硬写集**。`worker_prompt` 确是 ARCH 已登记的既有 service 模块（`arch/ARCH-0001.md:2552`），也是 `worker` 实际导入 `_code_context` 的位置（`src/codist/worker.py:27`）。问题不在分层，而在授权：合同的生产写集列了 `ledger_view.py`、`worker.py`，未列 `worker_prompt.py`。应由督导显式补正写集，不必把实现搬回已满 400 行的入口。另，工作树里的 `ledger/current.jsonl` 差异包含合同背景已引用的 seq 494–497，不能仅凭脏树认定是本轮越权写账。
+- [Note] `src/codist/worker.py:220`、`src/codist/ledger_view.py:354` — **已核实项**。1024 字节硬门及抛错未改；压缩按 `forbidden → goal → deferred` 执行，预算内直接保留原字段，短列表不会被更长摘要替换。三个模块实测分别为 **396 / 400 / 157 行**，未见新增 CLI 反向依赖。所点名的三个既有测试文件相对 `HEAD` 零差异，AC-190 c1 的精确字段断言仍在。C-01 有 **16 个不同任务，最大 1017 字节**；C-02 的真实 T02 为 **658 字节，19 条禁写项全部匹配**。新增用例确有删 `HEAD.json` 后逐字节重放、摘要篡改拒绝和 1025 字节拒绝。以上为只读核查及已有收据核验；未改文件，未运行完整套件。

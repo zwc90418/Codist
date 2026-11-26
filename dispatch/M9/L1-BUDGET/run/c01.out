@@ -1,0 +1,20 @@
+Task           Rev L1 Bytes <=1024 Compacted Prompt Bytes
+----------------------------------------------------------
+DRW-0027/T01     1     1003    YES     False        10750
+DRW-0027/T02     1      658    YES      True        19912
+DRW-0027/T03     1     1017    YES     False        17409
+DRW-0028/T01     1      867    YES     False        17478
+DRW-0028/T02     1      871    YES     False        14758
+DRW-0028/T03     1      879    YES     False        16997
+DRW-0028/T04     1      871    YES     False        19672
+DRW-0029/T01     1      933    YES     False        18635
+DRW-0029/T02     1      944    YES     False        13964
+DRW-0029/T03     1      939    YES     False        21679
+DRW-0029/T04     1      921    YES     False        15884
+DRW-0029/T05     1      945    YES     False        22060
+DRW-0030/T01     2      998    YES     False        17318
+DRW-0030/T02     2     1006    YES     False        19696
+DRW-0030/T03     2     1003    YES     False        18746
+DRW-0030/T04     2     1015    YES     False        22997
+----------------------------------------------------------
+Total tasks checked: 16 | Max L1 bytes: 1017 (DRW-0027/T03) | All <= 1024: True
