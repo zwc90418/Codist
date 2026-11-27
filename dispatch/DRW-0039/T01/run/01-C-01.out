@@ -1,0 +1,13 @@
+..F
+======================================================================
+FAIL: test_unleased_queue_cli_rejected (tests.test_supervisor_lease_guard.FailClosed.test_unleased_queue_cli_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_lease_guard.py", line 136, in test_unleased_queue_cli_rejected
+    self.assertEqual(code_add, 2, f"unleased queue add must fail closed, got code={code_add} out={out_add!r} err={err_add!r}")
+AssertionError: 0 != 2 : unleased queue add must fail closed, got code=0 out='{"active": null, "delegated_to": "codist.supervisor", "epoch": 1, "next_agent_action": "end_turn_and_wait_for_wake_without_host_goal", "ok": true, "pending": [{"by": "supervisor", "drawing_hash": "356d1e07514b89ecfed4a9dc37c21eb412ad8c9b4bca277af68fe2dc4ef0a08c", "drawing_id": "DRW-0001", "enqueued_at": "2026-11-28T05:40:00+08:00", "revision": 1}], "schema": "codist/supervisor-queue@1", "updated_at": "2026-11-28T05:40:00+08:00"}\n' err=''
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.342s
+
+FAILED (failures=1)
