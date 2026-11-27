@@ -143,6 +143,24 @@
       "severity": "p2",
       "status": "open",
       "summary": "[BIZ_AC_MISMATCH] 提示词回归测试会从输入快照匹配字段名，无法锁定发给模型的七字段指令。"
+    },
+    {
+      "artifact": "DRW-0028/T01:src/codist/supervisor_preview.py:369",
+      "due": "2026-12-28",
+      "id": "D-71858d1ee4ef416bb24fac6c0fc6749a:F-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BIZ_AC_MISMATCH] 指导已经替换成功时，图纸复核失败仍只返回普通错误；调用方拿不到收据，但下一轮可以读到本次新指导。"
+    },
+    {
+      "artifact": "DRW-0028/T01:src/codist/supervisor_preview.py:262",
+      "due": "2026-12-28",
+      "id": "D-71858d1ee4ef416bb24fac6c0fc6749a:F-02",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[ARCH_LAYER_VIOLATION] 图纸正文和归档绕过已有受限读取边界；预览与常规首派都可能在哈希校验前阻塞或读入任意大小的文件。"
     }
   ],
   "schema": "codist/p2-debt@1"

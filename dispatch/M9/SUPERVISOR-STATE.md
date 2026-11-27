@@ -636,3 +636,46 @@ guidance 组成，**没有这句规格**，worker 只能猜；`dispatch/DRW-0028
   复核 6 例（`test_review_debt.RealRepositoryDebtTest` ×2、retro ×1、新用例 ×3）全绿。
 - 已重派第 2 轮（guidance `66880ac7…`、`task.activated` 808），督导重启。
   **教训：以后每张新图登记完，第一件事就是补欠账行与基线期望，再派工。**
+
+## 10.11 2026-11-28 00:40 根因浮出：未提交的工作树把「别人的代码」灌进每个派发的受审 diff
+
+- 现象：`DRW-0028/T01` 连续两轮 baseline 评审的 P1 都落在**别的图**的文件上（`review_lenses.py:329`，属 DRW-0036）。
+- 根因：工作区有 **601 个未提交改动**（上一笔提交是交班那次），`git diff HEAD` 于是把 0031–0036 的全部代码
+  卷进每一个任务的受审 diff；评审照着整棵树挑错，worker 又不能越权修 → 必然 `propose(repair)`。
+  这与「验证后立即提交、小提交、只暂存本任务精确文件」直接冲突，是我这半天欠下的账。
+- 处置：三笔提交（`a290a76` 修复链代码、`858a1fc` 记录与配置、`9d273bf` 派工与运行证据），
+  只把 `supervisor.py`／`supervisor_preview.py`／`tests/test_supervisor_preview.py` 留给 DRW-0028/T01 的 diff。
+  之后每张图验收完就立刻提交，不再攒。
+- 遗留真缺陷（记住，收口前修）：`review_lenses._delta` 的受保护字段是七项，**不含 `severity`**——
+  delta 复审里旧未结 P1 可被降级成 P3 并通过。修法与 DRW-0036 同源（把 severity 纳入逐字比对 + 用例），
+  建议并入收口轮的 tooling 修复（连同 `close_packet` 硬编码与 `exhaustion()` 口径）。
+
+## 10.12 2026-11-28 00:47 DRW-0028/T01 终于过了；随后撞上「跨图依赖」运行时不认账
+
+- `D-71858d1ee4ef`：五门全绿、一轮 baseline 评审放行，`task.completed` 854 → `review.requested` 855 → `task.accepted` 856。
+  提交修复（§10.11）确实解决了「外来代码进 diff」的churn。
+- 紧接着督导发 `E_SUPERVISOR_WAKE_INVALID: no verified ready task`：T02 的 `depends_on` 是
+  `["T01","DRW-0025/T05"]`，而 `next_model._dep_done` 只认本图任务号与 `<当前图>/` 前缀，
+  **跨图依赖永远判未满足**——即使 `DRW-0025/T05`、`T06` 早已 accepted。T03 同理（依赖 T02 与 DRW-0025/T05,T06）。
+- 处置：督导按依赖事实手工 `task.activated` T02（seq 857），派工照常。
+- 工具缺陷（收口轮一起修）：`_dep_done` 需要能查其它图的 accepted 状态（facts 里现在是单图视图），
+  否则 4 任务图从 T02 起就再也自动推进不了。
+
+## 10.13 2026-11-28 01:25 DRW-0028/T02 第 1 轮：worker 干完了，督导自己把它判死
+
+- `D-50cd49403ce4`（2310 s，agy `gemini-4-neon-high`）：三轮自审把 8 条 P1/P2 修掉、`C-01`–`C-04`
+  与 `codist.arch check`、`tests.test_supervisor_preview` 45/45 全绿、写集零越界；第 3 轮 delta 仍开 1 条 P1
+  （`supervisor_preview.py:291-296`：以冒号结尾的禁改清单声明若冒号后只有注释或空行、下一行才是方括号列表，
+  逐项完整性核对被整段跳过）+ 2 条 P2，worker 依 `self_review.limit=3` 写 `terminal.json(max_rounds_reached)`
+  收尾，`report.md` 完整落盘（7713 字节）。
+- 终局却写成 `failed` / `BLOCK_WORKER_DENYLIST`、`report_path: null`：禁改快照
+  （`run/workers/b7705dff…/denylist-before.json` → `denylist.json`）里唯一一条变更是
+  `dispatch/M9/DRAW-0037/dry-run.md` —— **我在它跑的 38 分钟里为新图准备的候选稿**，不是 worker 写的。
+- 两条工具缺陷（收口轮一起修）：
+  1. 禁改快照按「派发前/后受保护路径的哈希」归因，分不清**督导自己**写的文件；督导任何一次落在 glob 内的写
+     都会把在途派工判死，而 `dispatch/*/dry-run.md` 正好在受保护 glob 里。
+  2. 判死后终局被改写成 `failed`、`report_path: null`，worker 真实的 `max_rounds_reached` 与报告一起被丢掉，
+     验收再也看不到 —— 归因失败不该吞掉 worker 的交付物。
+- 立即规避（本轮已做）：候选稿暂存区挪到 `run/investigations/staging/`（`drw37_build.py` 同步改路径），
+  **施工轮内不往 `dispatch/**` 写任何东西**。
+- 处置：T02 按「只修 `F-01` 一条 P1」重派第 2 轮（同任务上限 2 轮），`F-02`/`F-11` 两条 P2 交督导落账。
