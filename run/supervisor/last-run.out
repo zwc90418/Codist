@@ -69,3 +69,4 @@
 {"action": "wake", "heartbeat_writes": 349, "ok": true, "stopped_by": "signal", "ticks": 1046, "trigger": "propose_pending", "wake_packet": "run/supervisor/wake_packet.json"}
 {"action": "wake", "heartbeat_writes": 147, "ok": true, "stopped_by": "signal", "ticks": 440, "trigger": "red_evidence_missing", "wake_packet": "run/supervisor/wake_packet.json"}
 {"action": "wake", "heartbeat_writes": 88, "ok": true, "stopped_by": "signal", "ticks": 257, "trigger": "stage=close", "wake_packet": "run/supervisor/wake_packet.json"}
+{"action": "wake", "heartbeat_writes": 112, "ok": true, "stopped_by": "signal", "ticks": 334, "trigger": "argue_pending", "wake_packet": "run/supervisor/wake_packet.json"}

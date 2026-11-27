@@ -1,23 +1,27 @@
 STATUS: blocked
 
-# DRW-0030/T01 施工报告：`propose(repair)`（Dispatch `D-3553606412b545aea427ff378c4cc527` / Run `79c609907b0d4f14bdadfd85412452df`）
+# DRW-0030/T01 施工报告（第 2 轮）：`argue_pending`（Dispatch `D-59a3c8c5b3614827821112e6b64f2102` / Run `9b90f6a4ec7b47ad883e5f0e8bf46107`）
 
 ## 1. 结论摘要
 
-- **收尾状态**：**`propose(repair)`**（已落盘 `run/workers/79c609907b0d4f14bdadfd85412452df/terminal.json`，`terminal_state = "propose_pending"`）。
-- **已交付且全部通过的实现与验证**：
-  - 新建 `src/codist/supervisor_lease.py`（`io` 层，**`397` 行** `<= 400`，零 `service`/`cli` 反向依赖、零墙钟调用）：仓外 `$CODIST_HOME/runtime/<项目>/lease.json` 原子落盘（同目录临时文件 + `fsync` + 原子替换）、拒绝符号链接/reparse point/硬链接、禁止租约落入项目工作树、跨项目运行时锁保护单会话限单项目（`E_FIELD_OUT_OF_RANGE` 且原项目租约逐字节不变）、`epoch` 严格单调递增、`bind` 禁覆写已有活动租约、`rotate` 强校 `expected_epoch` 与可选 `current_lease_key`、`lease_key` 常量时间核验且永不泄漏到账本/错误/日志/`repr`，拒绝统一经 `ledger_store` 追加 `capability.denied`。
-  - 修改 `src/codist/supervisor.py`（`cli` 层，先腾再增，**`386` 行** `<= 400`，零新增 CLI 开关、全部既有 `add_parser`/`add_argument` 保持显式原样，`docs/capability-baseline.json` 488 项与冻结摘要零漂移）：新增 `SupervisorLeaseGuard`（`authorize` 与 `authorize_cli` 默认均 fail-closed），并接入 `queue add/drop`、`intervene` 与显式 caller 的 `run`。
-  - 新建 `tests/test_supervisor_handover.py`（`488` 行）：覆盖 `AC-206/c1`、`AC-206/c2`、`W-01`、`W-02`、仓内 `CODIST_HOME` 拒收、链接/损坏租约 fail-closed、并发同 `session_id` 跨项目竞争、`bind` 禁覆写与 `rotate` 强校 `expected_epoch`。
-  - 全部 3 条注册门（`C-01` red、`C-02` green、`C-03` green）、`codist.arch check`（`findings=[]`）与全部 11 个相邻回归模块（含 `test_supervisor_queue`、`test_supervisor_budget`、`test_code_capability_trace`、`test_capability_claim_binding`）均退出 `0`；仓库工作树内**零** `lease.json`。
-- **唯一阻塞项（`propose(repair)` 理由）**：
-  - 第 2 轮 delta 评审（`reviews/D-3553606412b545aea427ff378c4cc527-r2.json`）已关闭 `F-02`（P2 → `resolved`，开放 P2 为 **`0`** 条），仅余 **`F-01`（P1，`BIZ_AC_MISMATCH`）**：评审要求 `SupervisorCli._queue`（`src/codist/supervisor.py:321`）与 `SupervisorCli._intervene`（`src/codist/supervisor.py:299`）在**无 `lease.json` 且无 `CODIST_SUPERVISOR_*` 环境变量**的全新项目上也必须无条件拒收（不能传 `allow_unleased=True`）。
-  - 但仓库内两份既有回归测试（**均不在 T01 声明写集内，且任务指导明令禁止修改既有测试**）在无 `lease.json`、无租约环境变量条件下直接调用上述 CLI 并断言退出码 `0`：
-    1. `tests/test_supervisor_queue.py:85`（`QueueFixture.run_cli` 驱动 `queue add`/`queue drop` 全部队列用例）；
-    2. `tests/test_supervisor_budget.py:449,1203,1506`（`SoftBudget._intervene_cli` 与 `DaemonClosedLoop` 含真实子进程 `python -m codist.supervisor intervene`）。
-  - 若在 T01 写集内强行删除 `allow_unleased=True`，上述两份既有回归会立即爆红；若保留 `allow_unleased=True`，`F-01` 保持 P1 open 无法清零。按硬规矩（worker 只申请、不自裁、不碰写集外测试），特提 `propose(repair)` 请督导裁定。
-- **preflight 说明**：`codist.next --preflight --json` 报三条上游 pin 缺口（`ARCH`、`PRD`、`里程碑→PRD`），属图纸侧待对齐，本任务不处理。
-- **约束遵守**：未修改任何禁写集文件（未动 `supervisor_wake.py`/`supervisor_queue.py`/`supervisor_loop.py`/`ledger_core.py`/`ledger_shapes.py`、图纸、账本、注册表、既有用例断言）；未执行任何 Git 写操作。
+- **收尾状态**：**`argue_pending`**（已落盘 `run/workers/9b90f6a4ec7b47ad883e5f0e8bf46107/terminal.json`，`terminal_state = "argue_pending"`）。
+- **验证全绿**：在 `DRW-0039` 收紧守卫（`src/codist/supervisor.py` 已无条件 fail-closed，移除 `allow_unleased`）后，本轮零改动源码与测试，重跑全部 3 条注册门（`C-01` 沿用上一轮未动红证、`C-02` 与 `C-03` 均退出 `0`）、`codist.arch check`（退出 `0`，`findings=[]`）以及全部 12 个相邻回归模块（**155/155** 用例在 `CODIST_LIVE_PROBE=1` 下全部退出 `0`）。
+- **模块行数与仓外租约不变式**：
+  - `src/codist/supervisor_lease.py`：**`397` 行**（上限 `<= 400`，本轮零改动）；
+  - `src/codist/supervisor.py`：**`384` 行**（上限 `<= 400`，本轮零改动，严格保留已验收关闭的 `DRW-0039` 产物）；
+  - `tests/test_supervisor_handover.py`：**`488` 行**（本轮零改动）；
+  - 仓库工作树内 `lease.json` 扫描结果：`[]`；`~/.codist` 目录项：`['agents.json']`。
+- **同派发 baseline 评审结果与争议说明**：
+  - 主通道一次成功：`reviews/D-59a3c8c5b3614827821112e6b64f2102.json`（`mode = baseline`，`round = 1`，通道 `priority=1 codex/custom/gpt-6.2-astra`，`effort=high`，`codist.review check --blast` 退出 `0` `records="ok"`）。
+  - 计数：**P0 = `0`，P1 = `1`（仅 `F-01`），开放 P2 = `0`，P3 = `0`**；结论 `fail`。
+  - **唯一 P1（`F-01`，`BIZ_WIRING_MISSING`，`src/codist/supervisor.py:343`）存在明确范围/事实争议**：
+    - 评审称 `SupervisorCli._run`（`src/codist/supervisor.py:343`）的 `if (caller := supervisor_lease.caller_from_env()) is not None: SupervisorLeaseGuard(root).authorize("run", caller)` 在未设置 `CODIST_SUPERVISOR_*` 环境变量时跳过 `authorize`，与 `queue add/drop`、`intervene` 不一致。
+    - **争议理由（四条硬事实）**：
+      1. **非本轮改动且禁改**：`src/codist/supervisor.py:343` 属于已验收关闭的 `DRW-0039` 产物（提交 `f2faa156`，本轮工作树与 `HEAD` 零差异）；`task_guidance.md` §2 明令「不许再改 `src/codist/supervisor.py` 的守卫（那是已验收关闭的独立图产物）；确有必要改，先报告再动」。
+      2. **不在 `REQ-180` / `AC-206/c1` 范围内**：`AC-206/c1` 明确约束「Worker/Reviewer 或持旧 epoch 会话调**换图、交接、裁决命令** 100% 被拒并留 `capability.denied`」；`supervisor run` 是常驻督导守护进程启动入口，而非换图/交接/裁决管理命令（且当调用方带任何 `CODIST_SUPERVISOR_*` 身份时，第 343 行仍会严格鉴权并拒收 Worker/Reviewer/旧 epoch）。
+      3. **强改会直接打断线上常驻启动器与既有回归**：常驻督导启动脚本 `scripts/supervisor_watch.py:85` 以无 `CODIST_SUPERVISOR_*` 环境变量方式拉起 `python -m codist.supervisor run --json`；同时 `tests/test_supervisor_wake.py` 存在 7 处无租约环境变量的 `supervisor.main(["run", ...])` 调用（第 172、187、273、287、482、491、500 行，均在 T01 写集外）。若改为无条件 fail-closed，常驻督导与 `test_supervisor_wake` 将立即全红。
+      4. **`DRW-0039` 审验收口已认可当前边界**：`DRW-0039`（`reviews/D-b76e888df31a48ec89563489067d16a1.json`，`P0=0/P1=0/P2=0`）专门将 `queue add/drop`、`intervene` 与 `authorize_cli` 收紧为无条件 fail-closed，保留 `_run` 第 343 行不动，并已验收关闭。
+    - 依硬规矩（不擅改已验收守卫、不自裁放行、不改写集外文件），本轮落 `argue_pending` 交督导裁决。
 
 ---
 
@@ -29,63 +33,71 @@ STATUS: blocked
 |---|---|---|---|---|---|
 | C-01 | red | {python} -m unittest tests.test_supervisor_handover.Lease.test_denied_for_worker_and_stale_epoch | 1 | run/01-C-01.out | 202e716c27f336e4bcb6cb3ab5d103ce79b035111dce6cb47e9a0e92c5cab373 |
 
-### 2.2 全部三条注册门汇总（`run/workers/79c609907b0d4f14bdadfd85412452df/gate-results.json`）
+### 2.2 全部三条注册门汇总（`run/workers/9b90f6a4ec7b47ad883e5f0e8bf46107/gate-results.json`）
 
 | 门禁 | 意图 | 命令 | 退出码 | 证据文件 | SHA-256 |
 |---|---|---|---|---|---|
 | C-01 | red | {python} -m unittest tests.test_supervisor_handover.Lease.test_denied_for_worker_and_stale_epoch | 1 | run/01-C-01.out | 202e716c27f336e4bcb6cb3ab5d103ce79b035111dce6cb47e9a0e92c5cab373 |
-| C-02 | green | {python} -m unittest tests.test_supervisor_handover.Lease.test_denied_for_worker_and_stale_epoch | 0 | run/02-C-02.out | 510f2cbdc60d908b6e41cb3b0dd9b683c33c8365172ffa4818c9f2bae0f76f37 |
-| C-03 | green | {python} -m unittest tests.test_supervisor_handover.Lease.test_same_session_second_project_rejected | 0 | run/03-C-03.out | 44e7188ec1c14f3eba72c65c54072611644a74c36b1271325b91006e9007fce5 |
+| C-02 | green | {python} -m unittest tests.test_supervisor_handover.Lease.test_denied_for_worker_and_stale_epoch | 0 | run/02-C-02.out | e305f9cc3d44a5108a07f3b4f7d7e2495b623825846022d50f29b9b636a78acd |
+| C-03 | green | {python} -m unittest tests.test_supervisor_handover.Lease.test_same_session_second_project_rejected | 0 | run/03-C-03.out | 3c0907c0a24c928bffaa73e5b49d526ff81093e572dd86488466db2d02b3652e |
 
-> 说明：`C-01` 红证在任何 `src/` 改动之前实跑捕获（真实 `AssertionError: 0 != 2`，非 `ImportError`），落盘 `dispatch/DRW-0030/T01/run/01-C-01.out` 并按字节镜像至 `run/workers/79c609907b0d4f14bdadfd85412452df/01-C-01.out`，事后零覆盖。
+> 说明：
+> - `dispatch/DRW-0030/T01/run/01-C-01.out` 严格沿用上一轮改前红证（`722` 字节，mtime `1795812041.3394766`，字节与修改时间均零变动），并原样镜像至 `run/workers/9b90f6a4ec7b47ad883e5f0e8bf46107/01-C-01.out`。
+> - `C-02`（`1.27s`）与 `C-03`（`0.92s`）同步写入 `run/workers/9b90f6a4ec7b47ad883e5f0e8bf46107/02-C-02.out`、`03-C-03.out` 与 `dispatch/DRW-0030/T01/run/02-C-02.out`、`03-C-03.out`。
 
 ### 2.3 架构检查与相邻模块回归
 
-- `codist.arch check arch/ARCH-0001.md --root . --json`：退出码 **`0`**，`findings=[]`（仅含既有的施工期 `W_ARCH_PLANNED_MATERIALIZED` 与 `W_ARCH_BUDGET_UNCALIBRATED` 告警）；证据 `run/workers/79c609907b0d4f14bdadfd85412452df/04-arch-check.out`（SHA-256 `79324ffb9c7e7bd6610b67774e380893408d74f7ad1525be602470975113ddbf`）。
-- `tests.test_supervisor_handover` 全量（3/3 OK）：退出码 **`0`**；证据 `run/workers/79c609907b0d4f14bdadfd85412452df/05-handover-full.out`（SHA-256 `7c28b92e3acede952d5bd272329df475113c99c21a28480bf8917db3c5aff9c4`）。
-- 相邻模块回归（清除会话继承的 `CODIST_LIVE_PROBE=1` 后离线实跑全部 11 模块）：总退出码 **`0`**；证据 `run/workers/79c609907b0d4f14bdadfd85412452df/06-adjacent-regression.out`（SHA-256 `68c9b821999e80d839e61e873d804005f37941176abac32f3740d50fb34fa360`）：
-  - `tests.test_supervisor_handover` (`rc=0`), `tests.test_supervisor_queue` (`rc=0`), `tests.test_supervisor_budget` (`rc=0`), `tests.test_supervisor_loop` (`rc=0`), `tests.test_supervisor_wake` (`rc=0`), `tests.test_supervisor_preview` (`rc=0`), `tests.test_supervisor_briefs` (`rc=0`), `tests.test_ledger_capability_denied` (`rc=0`), `tests.test_ledger_handover_event` (`rc=0`), `tests.test_capability_claim_binding` (`rc=0`), `tests.test_code_capability_trace` (`rc=0`)。
+- `codist.arch check arch/ARCH-0001.md --root . --json`：退出码 **`0`**（`2.00s`），`findings=[]`（仅含既有的施工期 `W_ARCH_PLANNED_MATERIALIZED` 与 `W_ARCH_BUDGET_UNCALIBRATED` 告警）；证据 `run/workers/9b90f6a4ec7b47ad883e5f0e8bf46107/04-arch-check.out`（SHA-256 `79324ffb9c7e7bd6610b67774e380893408d74f7ad1525be602470975113ddbf`）。
+- `tests.test_supervisor_handover` 全量（3/3 OK）：退出码 **`0`**（`2.27s`）；证据 `run/workers/9b90f6a4ec7b47ad883e5f0e8bf46107/05-handover-full.out`（SHA-256 `7fbd789b44f9732c21f9a93ec26a761a877d71c1d7fd316c6c64c33a8cea2703`）。
+- 相邻 12 模块全量回归（继承 `CODIST_LIVE_PROBE=1` 环境实跑，**155/155 OK**）：退出码 **`0`**（`137.23s`）；证据 `run/workers/9b90f6a4ec7b47ad883e5f0e8bf46107/06-adjacent-regression.out`（SHA-256 `e039df0ef755126e8b04b0ff7659adcd36f46edeecd098d4d816399ebde05ad9`）：
+  - `tests.test_supervisor_handover`、`tests.test_supervisor_lease_guard`、`tests.test_supervisor_queue`、`tests.test_supervisor_budget`、`tests.test_supervisor_loop`、`tests.test_supervisor_wake`、`tests.test_supervisor_preview`、`tests.test_supervisor_briefs`、`tests.test_ledger_capability_denied`、`tests.test_ledger_handover_event`、`tests.test_capability_claim_binding`、`tests.test_code_capability_trace`。
 
-### 2.4 模块实测行数与工作树零 `lease.json` 证明
+### 2.4 模块实测行数
 
 | 模块 | 实测行数 | 上限 | 状态 |
 |---|---|---|---|
-| `src/codist/supervisor_lease.py` | `397` | `<= 400` | 合规（余量 3 行） |
-| `src/codist/supervisor.py` | `386` | `<= 400` | 合规（余量 14 行） |
-
-- **工作树内零 `lease.json` 证明**：
-  1. 静态边界：`LeaseStore._assert_outside_repo()` 在每次 `read`/`bind`/`rotate` 与 `_pin_path` 前后均双向核验 `runtime_root` 及解析后真实路径与 `project_root` 互不包含（包含即拒 `E_FIELD_OUT_OF_RANGE`），且单测 `test_in_repo_codist_home_symlink_and_corrupt_lease_rejected` 实证 `CODIST_HOME=<project>/.codist` 被硬拒。
-  2. 运行后全仓库扫描：`[p.as_posix() for p in Path('.').rglob('*') if p.name.casefold() == 'lease.json']` 实测返回 `[]`（零文件），同时 `test_supervisor_handover.py` 的每条用例均在隔离临时 `CODIST_HOME` 断言项目工作树内零 `lease.json` 且零 `lease_key` 字节泄漏。
+| `src/codist/supervisor_lease.py` | `397` | `<= 400` | 合规（本轮零改动） |
+| `src/codist/supervisor.py` | `384` | `<= 400` | 合规（本轮零改动） |
 
 ---
 
-## 3. 本轮受审束与评审记录
+## 3. 本轮受审束与 baseline 评审详情
 
-- **最新受审束（Round 2）**：
-  - `dispatch/DRW-0030/T01/task.diff`：SHA-256 `09e08241bf84d5c0bf02bb7ae52ac7aec016364347448793d55369093c20129a`（`changed=["src/codist/supervisor.py","src/codist/supervisor_lease.py","tests/test_supervisor_handover.py"]`，`undeclared=[]`）
-  - `dispatch/DRW-0030/T01/code-bundle.json`：SHA-256 `ef4abb5891388a36385021a1841f9d031700521ba0b317d2e972ac92bb3e6f11`（`code_bundle.verify_bundle` 通过）
-- **评审记录**：
-  - 第 1 轮（前报）：`reviews/D-3553606412b545aea427ff378c4cc527.json`（SHA-256 `0613859f76fb311643e3cf87fbcbaf49627e7d7c500a8a311141f2577d944e7c`，`mode=baseline`，`round=1`，`P0=0, P1=1, P2=1, P3=0`，`conclusion=fail`；`review check --blast` 退出码 `0`）
-  - **第 2 轮（最终）**：`reviews/D-3553606412b545aea427ff378c4cc527-r2.json`（SHA-256 `9f4ee6bb3df115d7fb9055261873fef9dc602220cdd0913c0602977672a94139`）
-    - `mode`：`delta`（`round=2`，`at=2026-11-28T05:23:42+08:00`，通道 `codex/custom/gpt-6.2-astra`）
-    - 计数：**`P0=0, P1=1, P2=0 (开放 0；F-02 已 resolved), P3=0`**
-    - 结论：**`fail`**（仅因开放 P1 `F-01`）
-    - 机器校验：`codist.review check reviews/D-3553606412b545aea427ff378c4cc527-r2.json --blast --json` 退出码 **`0`**（`records="ok"`，证据 `run/workers/79c609907b0d4f14bdadfd85412452df/10-review-check-r2.out`）
+- **受审束（已通过 `code_bundle.verify_bundle`）**：
+  - `dispatch/DRW-0030/T01/task.diff`：`85,325` 字节，SHA-256 `54d5fee8d26304706170bd447144e2373f95a3084685451a7c839120dcdf5e03`（覆盖 `src/codist/supervisor.py` 相对开工前基线 `ba822814` 的完整改动，以及新建的 `src/codist/supervisor_lease.py` 与 `tests/test_supervisor_handover.py`）
+  - `dispatch/DRW-0030/T01/code-bundle.json`：`3,691` 字节，SHA-256 `b3a821525d7d7f482a37df16f5de657a102bf79c5b9d294564a3bfa5a86b26d9`（`at = 2026-11-28T06:50:22+08:00`，`changed = ["src/codist/supervisor.py", "src/codist/supervisor_lease.py", "tests/test_supervisor_handover.py"]`，`undeclared = []`）
+- **评审运行与产出**：
+  - 命令：`python -X utf8 -m codist.review run --root . --type code --task DRW-0030/T01 --dispatch-id D-59a3c8c5b3614827821112e6b64f2102 --self-review-round 1 --at 2026-11-28T06:50:22+08:00 --report reviews/D-59a3c8c5b3614827821112e6b64f2102.json --json`
+  - 运行日志：`run/workers/9b90f6a4ec7b47ad883e5f0e8bf46107/07-review-run-1.out`（退出码 `0`，耗时 `258.95s`，SHA-256 `c0d6c084957f46e50926faf1cc161439c43dafe2b23a5f613ea96a522ef9aff1`）
+  - 评审记录：`reviews/D-59a3c8c5b3614827821112e6b64f2102.json`（`6,733` 字节，SHA-256 `3af9dc021010feccc1370395ec2e3656794d63710594f7cd354099f855331f68`）
+  - 透镜原答：`dispatch/DRW-0030/T01/review-runs/D-59a3c8c5b3614827821112e6b64f2102/1/lens-answer.json`（`3,014` 字节，SHA-256 `f0719ec21c6ecfb9ed3966275462c884b0e1e72da0d14b93cc8c0b4dafa38096`）
+  - 通道：`priority=1 codex/custom/gpt-6.2-astra`（`effort=high`，探针 `ok=true` `latency_ms=10703`，主通道一次成功、无失败回退）
+  - `mode`：`baseline`（`round = 1`）
+  - 计数：**P0 = `0`，P1 = `1`，开放 P2 = `0`，P3 = `0`**
+  - 结论：**`fail`**（三透镜 `arch=accepted`、`biz=accepted`、`break=accepted`，`trace_coverage=verified`；仅因开放 P1 `F-01`）
+  - 机器复核：`codist.review check reviews/D-59a3c8c5b3614827821112e6b64f2102.json --root . --blast --json` 退出码 **`0`**（`records="ok"`，证据 `run/workers/9b90f6a4ec7b47ad883e5f0e8bf46107/08-review-check.out`，SHA-256 `849be324e40a2ae6fabdd7f072433c9029e1c5ae289ee075144e8c08f89d7a00`）
 
-### 3.1 评审发现逐条清单
+### 3.1 评审发现与开放 P2 清单
 
 | 编号 | 级别与状态 | 文件与行 | 现象与处置说明 |
 |---|---|---|---|
-| `F-01` | `P1`（`open`，`BIZ_AC_MISMATCH`） | `src/codist/supervisor.py:299,321`（报告 `path` 记 `supervisor_lease.py:80`） | `SupervisorLeaseGuard.authorize_cli` 默认已改为 `allow_unleased=False`（fail-closed），但 `SupervisorCli._queue` 与 `_intervene` 仍传 `allow_unleased=True` 以兼容写集外既有测试（`tests/test_supervisor_queue.py:85`、`tests/test_supervisor_budget.py:449,1203,1506`）；导致无租约且无 caller 环境变量的匿名 CLI 调用在 fresh project 上未被拒收。 |
-| `F-02` | `P2`（`resolved`，`BREAK_FORBIDDEN_HIT`） | `src/codist/supervisor_lease.py:373` | Round 2 已修复并由评审确认 `resolved`：`bind()` 拒绝覆写已有活动租约（`E_SCOPE_DRIFT`/`conflict` + `capability.denied`），`rotate()` 强制要求 `expected_epoch`（除非 `takeover=True`）并支持核验 `current_lease_key`。 |
+| `F-01` | `P1`（`open`，`BIZ_WIRING_MISSING`，**本轮提争议 `argue_pending`**） | `src/codist/supervisor.py:343` | 评审指出 `SupervisorCli._run` 仅在 `caller_from_env() is not None` 时调用 `SupervisorLeaseGuard(root).authorize("run", caller)`，无 `CODIST_SUPERVISOR_*` 凭据时会进入 `loop.run`。该行为为已验收关闭的 `DRW-0039` 既定边界（守护进程启动入口 `scripts/supervisor_watch.py:85` 与 `tests/test_supervisor_wake.py` 7 处用例均不带租约环境变量启动 `supervisor run`，且 `AC-206/c1` 约束的是换图/交接/裁决管理命令）。 |
 
-- **开放 P2 清单**：无（`0` 条开放 P2）。
+- **开放 P2 清单**：**无**（`0` 条开放 P2）。
 
 ---
 
-## 4. `propose(repair)` 可执行的下一步（请督导裁定）
+## 4. 可执行的下一步（请督导裁决）
 
-请在以下两条路径中择一裁定后重派：
+1. **方案 A（推荐：驳回 `F-01` 争议 / 明确 `supervisor run` 属守护启动入口）**：
+   - 确认 `supervisor._run` 保留 `if caller_from_env() is not None` 为既定设计（非 `AC-206/c1` 换图/交接/裁决命令，且 `scripts/supervisor_watch.py:85` 与 `tests/test_supervisor_wake.py` 依赖无环境变量拉起守护进程）；
+   - 督导可按争议裁决 `F-01` 为 `dismissed`（或重派并在 `code-bundle` 中以 `HEAD` 为基线仅审 `DRW-0030/T01` 尚未提交的两份文件 `src/codist/supervisor_lease.py` 与 `tests/test_supervisor_handover.py`，并在 `scope_note` 中明示 `src/codist/supervisor.py` 已由 `DRW-0039` 验收提交、`_run` 启动入口有意保留无凭据自启）。
+2. **方案 B（若督导确需让 `supervisor run` 也无条件要求预绑租约）**：
+   - 请通过独立修补图或扩大写集，同时纳入 `src/codist/supervisor.py`、`scripts/supervisor_watch.py` 与 `tests/test_supervisor_wake.py`（及其他调用 `supervisor run` 的夹具），再改造 `_run` 与对应启动/测试夹具。
 
-1. **方案 A（推荐，彻底消除 `F-01`、无 R9 双路径）**：通过图纸修补/放宽写集，将 `tests/test_supervisor_queue.py` 与 `tests/test_supervisor_budget.py` 纳入写集（仅补租约夹具，不放宽既有用例断言）；随后在 `src/codist/supervisor.py` 删除 `_queue`/`_intervene` 的 `allow_unleased=True`（实现 100% 无条件 fail-closed），并完成第 3 轮 delta 复审（清零 `F-01`）后验收。
-2. **方案 B（R9 过渡期裁定，保持现有测试零改动）**：督导对 `F-01` 做正式裁决（确认在既有测试夹具迁移至租约模式前，允许 `SupervisorCli._queue`/`_intervene` 在「无 `lease.json` 且无 caller 环境变量」时走 R9 过渡路径，并明确退役计划落在 `DRW-0030/T04` 或独立迁移修补单）。
+---
+
+## 5. 纪律核对
+
+- 未修改 `src/codist/supervisor.py`、`src/codist/supervisor_lease.py`、`tests/test_supervisor_handover.py`、`tests/test_supervisor_queue.py`、`tests/test_supervisor_budget.py`、`tests/test_supervisor_lease_guard.py` 及任何禁写集文件（`prd/**`、`arch/**`、`drawings/**`、`ledger/**`、`reqdiscuss/**`、`dispatch/**/dry-run.md`、`reviews/**/*.placeholder.json` 等；`reviews/D-59a3c8c5b3614827821112e6b64f2102.json` 仅由 `codist.review run` 生成）。
+- 未执行任何 Git 写操作；未启用宿主 Goal / 自循环；未宣布验收。
