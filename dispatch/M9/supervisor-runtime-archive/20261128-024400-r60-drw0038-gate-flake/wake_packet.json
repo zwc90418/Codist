@@ -1,0 +1,1 @@
+{"actions":["inspect","repair","continue"],"at":"2026-11-27T18:42:30.482281+00:00","evidence":["run/supervisor/ops.jsonl"],"reason":"gate C-02 exited 1; expected 0","schema":"codist/supervisor-wake@1","stage":"dispatch","target":"DRW-0038/T01","trigger":"E_SUPERVISOR_WAKE_INVALID"}
