@@ -170,6 +170,15 @@
       "severity": "p2",
       "status": "open",
       "summary": "[BIZ_AC_MISMATCH] custom_dispatch 的收口检查读取未按 at 截断的完整账本，未来时间戳的 drawing.closed 事件可能阻塞当前时刻本应合法的派工。"
+    },
+    {
+      "artifact": "DRW-0030/T02:src/codist/supervisor.py:300",
+      "due": "2026-12-28",
+      "id": "D-9b4d1b343eed4e02ac40b5c466f2b9bd:F-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BIZ_NOT_IMPLEMENTED] 无现有租约时的冷接管分支先调用 rotate，随后仍断言 existing 非空；该状态没有结构化拒绝路径，可能以断言异常结束并留下部分状态。"
     }
   ],
   "schema": "codist/p2-debt@1"

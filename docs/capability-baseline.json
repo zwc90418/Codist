@@ -1850,6 +1850,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.supervisor#handover",
+      "claimed_by": "REQ-180",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.supervisor#intervene",
       "claimed_by": "REQ-176",
       "due": "2026-12-31",
@@ -1867,6 +1874,20 @@
       "capability": "cli:codist.supervisor#opt:--action",
       "claimed_by": "REQ-176",
       "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--capability-ref",
+      "claimed_by": "REQ-180",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--check",
+      "claimed_by": "REQ-180",
+      "due": "M9",
       "kind": "cli",
       "owner": "supervisor"
     },
@@ -1927,6 +1948,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.supervisor#opt:--reason",
+      "claimed_by": "REQ-180",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.supervisor#opt:--repair",
       "claimed_by": "REQ-173",
       "due": "2026-12-31",
@@ -1955,9 +1983,23 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.supervisor#opt:--takeover",
+      "claimed_by": "REQ-180",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.supervisor#opt:--timeout-s",
       "claimed_by": "REQ-174",
       "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--to-session",
+      "claimed_by": "REQ-180",
+      "due": "M9",
       "kind": "cli",
       "owner": "supervisor"
     },
@@ -3419,7 +3461,7 @@
     }
   ],
   "ratchet": {
-    "total": 488
+    "total": 494
   },
   "schema": "codist/capability-baseline@1"
 }

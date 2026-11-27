@@ -1,0 +1,1391 @@
+diff --git a/docs/capability-baseline.json b/docs/capability-baseline.json
+--- a/docs/capability-baseline.json
++++ b/docs/capability-baseline.json
+@@ -1850,6 +1850,13 @@
+       "owner": "supervisor"
+     },
+     {
++      "capability": "cli:codist.supervisor#handover",
++      "claimed_by": "REQ-180",
++      "due": "M9",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
++    {
+       "capability": "cli:codist.supervisor#intervene",
+       "claimed_by": "REQ-176",
+       "due": "2026-12-31",
+@@ -1871,6 +1878,20 @@
+       "owner": "supervisor"
+     },
+     {
++      "capability": "cli:codist.supervisor#opt:--capability-ref",
++      "claimed_by": "REQ-180",
++      "due": "M9",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
++    {
++      "capability": "cli:codist.supervisor#opt:--check",
++      "claimed_by": "REQ-180",
++      "due": "M9",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
++    {
+       "capability": "cli:codist.supervisor#opt:--dispatch-id",
+       "claimed_by": "REQ-176",
+       "due": "2026-12-31",
+@@ -1927,6 +1948,13 @@
+       "owner": "supervisor"
+     },
+     {
++      "capability": "cli:codist.supervisor#opt:--reason",
++      "claimed_by": "REQ-180",
++      "due": "M9",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
++    {
+       "capability": "cli:codist.supervisor#opt:--repair",
+       "claimed_by": "REQ-173",
+       "due": "2026-12-31",
+@@ -1955,6 +1983,13 @@
+       "owner": "supervisor"
+     },
+     {
++      "capability": "cli:codist.supervisor#opt:--takeover",
++      "claimed_by": "REQ-180",
++      "due": "M9",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
++    {
+       "capability": "cli:codist.supervisor#opt:--timeout-s",
+       "claimed_by": "REQ-174",
+       "due": "2026-12-31",
+@@ -1962,6 +1997,13 @@
+       "owner": "supervisor"
+     },
+     {
++      "capability": "cli:codist.supervisor#opt:--to-session",
++      "claimed_by": "REQ-180",
++      "due": "M9",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
++    {
+       "capability": "cli:codist.supervisor#opt:--wait-timeout-s",
+       "claimed_by": "REQ-176",
+       "due": "2026-12-31",
+@@ -3419,7 +3461,7 @@
+     }
+   ],
+   "ratchet": {
+-    "total": 488
++    "total": 494
+   },
+   "schema": "codist/capability-baseline@1"
+ }
+diff --git a/src/codist/supervisor.py b/src/codist/supervisor.py
+--- a/src/codist/supervisor.py
++++ b/src/codist/supervisor.py
+@@ -13,16 +13,17 @@
+ 
+ from . import activation, agents_config, arch_register, arch_schema, clock, drawing, drawing_arch_pin
+ from . import drawing_registry, drawing_schema, ledger_core, ledger_store, milestones, next as next_route
+-from . import next_model, plan_inputs, supervisor_brief, supervisor_budget, supervisor_lease, supervisor_loop
+-from . import supervisor_preview, supervisor_queue as queue_model, supervisor_reconcile, supervisor_wake, worker
++from . import next_model, plan_inputs, supervisor_brief, supervisor_budget, supervisor_handover, supervisor_lease
++from . import supervisor_loop, supervisor_preview, supervisor_queue as queue_model, supervisor_reconcile, supervisor_wake, worker
+ from .drawing_codes import is_blocking
+ 
+-COMMANDS = ("check-config", "run", "logs", "queue", "wait", "intervene", "preview")
++COMMANDS = ("check-config", "run", "logs", "queue", "wait", "intervene", "preview", "handover")
+ IMPLEMENTED = COMMANDS
+ USAGE = "usage: python -m codist.supervisor {" + ",".join(COMMANDS) + "} ..."
+ _CONTROLS_LOCK = threading.Lock()
+ _ACTIVE_CONTROLS: dict[tuple[Path, str], tuple[object, Callable[[], object] | None]] = {}
+ _SUPERVISOR = {"id": "supervisor", "role": "supervisor"}
++_HANDOVER_OBJ = {"kind": "system", "id": "supervisor"}
+ 
+ 
+ @contextmanager
+@@ -33,16 +34,13 @@
+     finally:
+         with _CONTROLS_LOCK:
+             if _ACTIVE_CONTROLS.get(key) == entry: del _ACTIVE_CONTROLS[key]
+-
+ def _reclaim_bound_control(root: Path, dispatch_id: str) -> bool:
+-    key = (Path(root).resolve(), dispatch_id)
+-    with _CONTROLS_LOCK: entry = _ACTIVE_CONTROLS.get(key)
++    with _CONTROLS_LOCK: entry = _ACTIVE_CONTROLS.get((Path(root).resolve(), dispatch_id))
+     if entry is None or not hasattr(entry[0], "cancel"): return False
+     entry[0].cancel()
+     if entry[1] is None: return False
+     try: return bool(entry[1]())
+     except TimeoutError: return False
+-
+ def _wait_kill_confirmed(budget: supervisor_budget.SupervisorBudget, dispatch_id: str, timeout_s: float) -> supervisor_budget.RunBudgetState | None:
+     deadline, last_marker = time.monotonic() + timeout_s, None
+     while True:
+@@ -50,11 +48,9 @@
+         except OSError: marker = None
+         if marker != last_marker:
+             last_marker = marker
+-            active = budget.read().active
+-            if active is not None and active.dispatch_id == dispatch_id and active.status == "killed": return active
++            if (active := budget.read().active) is not None and active.dispatch_id == dispatch_id and active.status == "killed": return active
+         if time.monotonic() >= deadline: return None
+         time.sleep(min(0.05, max(0.0, deadline - time.monotonic())))
+-
+ class SupervisorLeaseGuard:
+     """督导管理命令的仓外租约、角色与 epoch 统一守卫（被拒统一经 supervisor_lease 落 capability.denied）。"""
+     def __init__(self, root: str | Path, *, codist_home: str | Path | None = None, project_id: str | None = None, now_fn: Callable[[], datetime] | None = None, key_fn: Callable[[], str] | None = None, ledger: ledger_store.Ledger | None = None) -> None:
+@@ -68,11 +64,9 @@
+             if exc.denial is not None: supervisor_lease.record_capability_denied(self.root, exc.denial, now=at, obj=obj, ledger=self._ledger)
+             raise
+     def bind(self, session_id: str, *, supervisor_pid: int | None = None, expected_epoch: int | None = None, now: datetime | None = None, actor_role: str = "supervisor") -> supervisor_lease.LeaseRecord:
+-        at = self._at(now)
+-        return self._run_guarded(lambda: self.store.bind(session_id, supervisor_pid=supervisor_pid, expected_epoch=expected_epoch, now=at, actor_role=actor_role), now=at)
++        at = self._at(now); return self._run_guarded(lambda: self.store.bind(session_id, supervisor_pid=supervisor_pid, expected_epoch=expected_epoch, now=at, actor_role=actor_role), now=at)
+     def rotate(self, to_session: str, *, expected_epoch: int | None = None, supervisor_pid: int | None = None, now: datetime | None = None, actor_role: str = "supervisor", current_lease_key: str | None = None, takeover: bool = False) -> supervisor_lease.LeaseRecord:
+-        at = self._at(now)
+-        return self._run_guarded(lambda: self.store.rotate(to_session, expected_epoch=expected_epoch, supervisor_pid=supervisor_pid, now=at, actor_role=actor_role, current_lease_key=current_lease_key, takeover=takeover), now=at)
++        at = self._at(now); return self._run_guarded(lambda: self.store.rotate(to_session, expected_epoch=expected_epoch, supervisor_pid=supervisor_pid, now=at, actor_role=actor_role, current_lease_key=current_lease_key, takeover=takeover), now=at)
+     def authorize(self, command: str, caller: supervisor_lease.CallerIdentity | None, *, now: datetime | None = None, obj: Mapping[str, Any] | None = None) -> supervisor_lease.LeaseRecord:
+         return self._run_guarded(lambda: self.store.verify(caller, command=command), now=now, obj=obj)
+     def authorize_cli(self, command: str, *, env: Mapping[str, str] | None = None, now: datetime | None = None, obj: Mapping[str, Any] | None = None) -> supervisor_lease.LeaseRecord:
+@@ -89,8 +83,7 @@
+             if boot:
+                 logical = f"/runtime/{self.store.project_id}/{sl.LEASE_FILENAME}"
+                 with suppress(sl.LeaseError, OSError), self.store._runtime_locked(), sl._pin_path(self.store.home, (sl.RUNTIME_DIRNAME, self.store.project_id), create=False, logical=logical) as pdir:
+-                    if pdir is not None and (raw := sl._read_pinned_bytes(pdir, sl.LEASE_FILENAME, logical)) is not None and (cur := sl._parse_lease(raw, logical, expected_project=self.store.project_id)) and (cur.session_id, cur.epoch) == (lease.session_id, lease.epoch) and hmac.compare_digest(cur.lease_key, lease.lease_key):
+-                        sl._unlink_pinned(pdir, sl.LEASE_FILENAME)
++                    if pdir is not None and (raw := sl._read_pinned_bytes(pdir, sl.LEASE_FILENAME, logical)) is not None and (cur := sl._parse_lease(raw, logical, expected_project=self.store.project_id)) and (cur.session_id, cur.epoch) == (lease.session_id, lease.epoch) and hmac.compare_digest(cur.lease_key, lease.lease_key): sl._unlink_pinned(pdir, sl.LEASE_FILENAME)
+ 
+ class _ParserError(ValueError): pass
+ class _Parser(argparse.ArgumentParser):
+@@ -101,20 +94,15 @@
+     parser = _Parser(prog="python -m codist.supervisor", allow_abbrev=False); sub = parser.add_subparsers(dest="command")
+     _add_common(sub.add_parser("check-config", allow_abbrev=False))
+     run = sub.add_parser("run", allow_abbrev=False); _add_common(run); run.add_argument("--max-ticks")
+-    logs = sub.add_parser("logs", allow_abbrev=False); _add_common(logs)
+-    logs.add_argument("--tail")
+-    logs.add_argument("--since")
+-    logs.add_argument("--level")
++    logs = sub.add_parser("logs", allow_abbrev=False); _add_common(logs); logs.add_argument("--tail"); logs.add_argument("--since"); logs.add_argument("--level")
+     wait = sub.add_parser("wait", allow_abbrev=False); _add_common(wait); wait.add_argument("--timeout-s")
+-    intervene = sub.add_parser("intervene", allow_abbrev=False); _add_common(intervene)
+-    intervene.add_argument("--action")
+-    intervene.add_argument("--extra-seconds")
+-    intervene.add_argument("--dispatch-id")
+-    intervene.add_argument("--wake-id")
+-    intervene.add_argument("--idempotency-key")
+-    intervene.add_argument("--wait-timeout-s")
+-    preview = sub.add_parser("preview", allow_abbrev=False); _add_common(preview)
+-    preview.add_argument("--drawing")
++    iv = sub.add_parser("intervene", allow_abbrev=False); _add_common(iv)
++    iv.add_argument("--action"); iv.add_argument("--extra-seconds"); iv.add_argument("--dispatch-id")
++    iv.add_argument("--wake-id"); iv.add_argument("--idempotency-key"); iv.add_argument("--wait-timeout-s")
++    preview = sub.add_parser("preview", allow_abbrev=False); _add_common(preview); preview.add_argument("--drawing")
++    ho = sub.add_parser("handover", allow_abbrev=False); _add_common(ho)
++    ho.add_argument("--check", action="store_true"); ho.add_argument("--to-session"); ho.add_argument("--reason")
++    ho.add_argument("--takeover", action="store_true"); ho.add_argument("--capability-ref")
+     actions = sub.add_parser("queue", allow_abbrev=False).add_subparsers(dest="queue_action")
+     for action in ("add", "drop", "list"):
+         command = actions.add_parser(action, allow_abbrev=False); _add_common(command)
+@@ -127,6 +115,14 @@
+     except ValueError: value = 0
+     if value < 1: raise supervisor_loop.SupervisorLoopError("E_FIELD_OUT_OF_RANGE", path, "expected a positive integer")
+     return value
++def _read_wake_packet(root: Path) -> dict[str, Any] | None:
++    if not (root / supervisor_wake.WAKE_PATH).exists(): return None
++    try:
++        raw = supervisor_loop._read_safe_bytes(root, supervisor_wake.WAKE_PATH.parts, f"/{supervisor_wake.WAKE_PATH.as_posix()}", limit=65536)
++        data = json.loads(raw[0].decode("utf-8"), object_pairs_hook=supervisor_budget._unique_keys) if raw else None
++        return data if isinstance(data, dict) else {"trigger": "invalid_wake_packet", "reason": "unreadable wake_packet.json"}
++    except (OSError, ValueError, UnicodeError, RecursionError):
++        return {"trigger": "invalid_wake_packet", "reason": "unreadable wake_packet.json"}
+ 
+ 
+ class _QueueRuntime:
+@@ -207,8 +203,7 @@
+             return drawing.check_file(signed, root=self.root, now=at.isoformat())
+ 
+ class _BriefHook:
+-    def __init__(self, root: Path) -> None:
+-        self.writer, self.seen_trips, self.recorded_trips, self.last_block, self.emitted = supervisor_brief.BriefWriter(root), None, set(), None, set()
++    def __init__(self, root: Path) -> None: self.writer, self.seen_trips, self.recorded_trips, self.last_block, self.emitted = supervisor_brief.BriefWriter(root), None, set(), None, set()
+     def _block_code(self, data: dict, events: list[dict]) -> str | None:
+         for key in ("blocker", "trigger", "blocked_code"):
+             if isinstance(val := data.get(key), str) and val.startswith("BLOCK_"): return val
+@@ -221,104 +216,116 @@
+     def seed(self, duty: supervisor_budget.DutyBreakerState) -> None:
+         if self.seen_trips is None: self.seen_trips = duty.breaker_trips - 1 if duty.status == "draining_to_pause" else duty.breaker_trips
+     def after_tick(self, runtime: _QueueRuntime, wake: supervisor_wake.WakeService, loop: supervisor_loop.SupervisorLoop, data: dict, at: datetime) -> None:
+-        runtime.facts(); snap = wake.budget.read(); duty = snap.duty; self.seed(duty)
+-        assert self.seen_trips is not None
++        runtime.facts(); snap = wake.budget.read(); duty = snap.duty; self.seed(duty); assert self.seen_trips is not None
+         in_flight = wake.active is not None or (snap.active is not None and snap.active.is_active) or bool(supervisor_reconcile.fold_dispatch_states(runtime.events).in_flight)
+         if duty.breaker_trips > self.seen_trips or (data.get("trigger") == "duty_breaker" and duty.breaker_trips not in self.recorded_trips):
+-            self.seen_trips = duty.breaker_trips; self.recorded_trips.add(duty.breaker_trips)
+-            mode = (duty.last_brief or {}).get("mode", duty.on_breaker)
++            self.seen_trips = duty.breaker_trips; self.recorded_trips.add(duty.breaker_trips); mode = (duty.last_brief or {}).get("mode", duty.on_breaker)
+             st = f"熔断暂停（on_breaker=pause，dispatch {duty.dispatches}/{duty.max_duty_dispatches}）" if mode == "pause" else f"熔断留痕自动续跑（on_breaker=continue，累计触发 #{duty.breaker_trips}）"
+             nxt = "A：核对简报与账本后重启 supervisor run 续跑；B：调整 agents.json 的 max_duty_dispatches/on_breaker 后再启" if mode == "pause" else "已按 on_breaker=continue 自动重置计数续跑；如需暂停请改为 on_breaker=pause"
+             self.writer.register_intent("breaker", status=st, next_step=nxt, now=at)
+-        if (bcode := self._block_code(data, runtime.events)) is not None:
+-            sig = (bcode, runtime.events[-1]["seq"] if runtime.events else 0)
+-            if sig != self.last_block:
+-                self.last_block = sig
+-                self.writer.register_intent("blocked", status=f"阻塞停机（{bcode}）", next_step="A：按阻塞码补齐确认或修复后重启 supervisor run；B：核对 run/supervisor/wake_packet.json 人工裁决", now=at)
++        if (bcode := self._block_code(data, runtime.events)) is not None and (sig := (bcode, runtime.events[-1]["seq"] if runtime.events else 0)) != self.last_block:
++            self.last_block = sig; self.writer.register_intent("blocked", status=f"阻塞停机（{bcode}）", next_step="A：按阻塞码补齐确认或修复后重启 supervisor run；B：核对 run/supervisor/wake_packet.json 人工裁决", now=at)
+         if (data.get("trigger") == "stage=close" or data.get("stage") == "close" or data.get("action") == "close") and "stage_close" not in self.emitted:
+-            self.emitted.add("stage_close")
+-            self.writer.register_intent("stage_close", status="里程碑收口（stage=close）", next_step="A：核对 L4 清债台账与全部 AC 证据后执行里程碑收口；B：若有未清 P2 债先补修复图或登记豁免", now=at)
++            self.emitted.add("stage_close"); self.writer.register_intent("stage_close", status="里程碑收口（stage=close）", next_step="A：核对 L4 清债台账与全部 AC 证据后执行里程碑收口；B：若有未清 P2 债先补修复图或登记豁免", now=at)
+         elif data.get("action") == "standby" and "queue_empty" not in self.emitted:
+-            self.emitted.add("queue_empty")
+-            self.writer.register_intent("queue_empty", status="队列跑空停机待命（standby）", next_step="A：执行 codist.supervisor queue add <DRW-ID> 入队下一张已注册图纸后重启；B：确认阶段目标已完备则进入收口", now=at)
++            self.emitted.add("queue_empty"); self.writer.register_intent("queue_empty", status="队列跑空停机待命（standby）", next_step="A：执行 codist.supervisor queue add <DRW-ID> 入队下一张已注册图纸后重启；B：确认阶段目标已完备则进入收口", now=at)
+         if in_flight or not self.writer.has_pending: return
+         try: pending = tuple(item.drawing_id for item in runtime.queue.read().pending)
+         except queue_model.QueueError: pending = ()
+         try:
+             for rec in self.writer.flush_after_inflight(in_flight=False, events=runtime.events, pending_drawings=pending, active_drawing=runtime.active.drawing_id if runtime.active else None, now=at):
+                 loop.ops_log.append("info", "supervisor.brief.written", at=at, data={"after_wake": bool(data.get("wake_packet")), "lines": rec.line_count, "path": rec.path, "sha256": rec.sha256, "trigger": rec.trigger})
+-        except supervisor_brief.BriefError as exc:
+-            loop.ops_log.append("error", "supervisor.brief.rejected", at=at, data={"code": exc.code, "kind": exc.kind, "path": exc.path}); loop.request_stop()
+-
++        except supervisor_brief.BriefError as exc: loop.ops_log.append("error", "supervisor.brief.rejected", at=at, data={"code": exc.code, "kind": exc.kind, "path": exc.path}); loop.request_stop()
+ class SupervisorPreviewCli:
+     def __init__(self, *, now_fn: Callable[[], datetime] | None = None) -> None: self.now_fn = now_fn
+     def run(self, args: argparse.Namespace) -> int:
+         try:
+-            if not isinstance(args.drawing, str) or not args.drawing.strip():
+-                raise supervisor_preview.PreviewError("E_FIELD_OUT_OF_RANGE", "/drawing", "--drawing is required")
++            if not isinstance(args.drawing, str) or not args.drawing.strip(): raise supervisor_preview.PreviewError("E_FIELD_OUT_OF_RANGE", "/drawing", "--drawing is required")
+             at = self.now_fn() if self.now_fn is not None else clock.utc_now()
+-            with supervisor_loop.pin_project_root(args.project, args.root) as (root, _):
+-                preview = supervisor_preview.PreviewService(root).preview_drawing(args.drawing, now=at)
++            with supervisor_loop.pin_project_root(args.project, args.root) as (root, _): preview = supervisor_preview.PreviewService(root).preview_drawing(args.drawing, now=at)
+         except supervisor_preview.PreviewError as exc: print(exc, file=sys.stderr); return 3 if exc.kind == "system_error" else 2
+         except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc: print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
+-        print(json.dumps(preview.document(), ensure_ascii=False, sort_keys=True) if args.json else supervisor_preview.render_preview_text(preview))
+-        return 0
++        print(json.dumps(preview.document(), ensure_ascii=False, sort_keys=True) if args.json else supervisor_preview.render_preview_text(preview)); return 0
+ class SupervisorCli:
+-    def __init__(self, argv: Sequence[str] | None = None) -> None:
+-        self.argv = list(sys.argv[1:] if argv is None else argv)
+-
++    def __init__(self, argv: Sequence[str] | None = None) -> None: self.argv = list(sys.argv[1:] if argv is None else argv)
+     def run(self) -> int:
+         parser = _parser()
+-        if not self.argv:
+-            parser.parse_args([]); print(USAGE, file=sys.stderr); return 2
++        if not self.argv: parser.parse_args([]); print(USAGE, file=sys.stderr); return 2
+         command = self.argv[0]
+         if command in ("-h", "--help"):
+             try: parser.parse_args(self.argv)
+             except SystemExit as exc: return int(exc.code or 0)
+             return 0
+-        if command not in COMMANDS:
+-            print(f"E_FIELD_OUT_OF_RANGE: /command: unknown subcommand {command!r}", file=sys.stderr); return 2
+-        if command not in IMPLEMENTED:
+-            print(f"E_FIELD_OUT_OF_RANGE: /command: subcommand {command!r} is not implemented yet", file=sys.stderr); return 2
++        if command not in COMMANDS: print(f"E_FIELD_OUT_OF_RANGE: /command: unknown subcommand {command!r}", file=sys.stderr); return 2
++        if command not in IMPLEMENTED: print(f"E_FIELD_OUT_OF_RANGE: /command: subcommand {command!r} is not implemented yet", file=sys.stderr); return 2
+         try: args = parser.parse_args(self.argv)
+-        except _ParserError as exc:
+-            print(f"E_FIELD_OUT_OF_RANGE: /args: {exc}", file=sys.stderr); return 2
+-        except SystemExit as exc:
+-            return int(exc.code or 0)
+-        if command == "check-config": return self._check_config(args)
+-        if command == "run": return self._run(args)
+-        if command == "queue": return self._queue(args)
+-        if command == "intervene": return self._intervene(args)
+-        if command == "preview": return SupervisorPreviewCli().run(args)
++        except _ParserError as exc: print(f"E_FIELD_OUT_OF_RANGE: /args: {exc}", file=sys.stderr); return 2
++        except SystemExit as exc: return int(exc.code or 0)
++        dispatch_map = {"check-config": self._check_config, "run": self._run, "queue": self._queue, "intervene": self._intervene, "handover": self._handover, "preview": SupervisorPreviewCli().run}
++        if command in dispatch_map: return dispatch_map[command](args)
+         if command == "wait":
+             try:
+                 root, timeout = agents_config.project_root(args.project, args.root), _parse_positive_int(args.timeout_s, "/timeout-s")
+                 if args.root is None and args.project == "current" and not (root / supervisor_wake.WAKE_PATH.parent).is_dir():
+                     raise ValueError("implicit wait is not implemented for an uninitialized supervisor; use --root to wait before startup")
+                 print(json.dumps(packet := supervisor_wake.wait(root, timeout_s=timeout), ensure_ascii=False, sort_keys=True)); return 0 if packet else 1
+-            except (OSError, ValueError) as exc:
+-                print(f"{supervisor_wake.WAKE_INVALID}: {exc}", file=sys.stderr); return 2
++            except (OSError, ValueError) as exc: print(f"{supervisor_wake.WAKE_INVALID}: {exc}", file=sys.stderr); return 2
+         return self._logs(args)
+ 
++    def _handover(self, args: argparse.Namespace) -> int:
++        if args.check and args.takeover:
++            err = supervisor_handover.HandoverError("E_FIELD_OUT_OF_RANGE", "/args", "--check and --takeover cannot be combined", "input_error")
++            print(json.dumps(err.to_dict(), ensure_ascii=False, sort_keys=True) if args.json else err, file=sys.stderr); return 2
++        try:
++            with supervisor_loop.pin_project_root(args.project, args.root) as (root, _):
++                now, policy, store = clock.utc_now(), supervisor_handover.HandoverPolicy(), ledger_store.Ledger(root)
++                guard = SupervisorLeaseGuard(root, now_fn=lambda: now, ledger=store)
++                events = store.verified_events() if (root / "ledger").exists() and not ledger_store.empty_skeleton(root) else []
++                wake_pkt = _read_wake_packet(root)
++                try: pending = tuple(item.drawing_id for item in queue_model.SupervisorQueue(root, now_fn=lambda: now).read().pending)
++                except (queue_model.QueueError, OSError): pending = ()
++                if args.takeover:
++                    caller, existing = supervisor_lease.caller_from_env(), guard.store.read()
++                    if caller is not None and (caller.role != "supervisor" or (caller.epoch is not None and (existing is None or caller.epoch != existing.epoch)) or (caller.lease_key is not None and (existing is None or not hmac.compare_digest(caller.lease_key, existing.lease_key)))):
++                        guard.authorize("handover.takeover", caller, now=now, obj=_HANDOVER_OBJ)
++                    try: cap = policy.validate_capability_ref(args.capability_ref)
++                    except supervisor_handover.HandoverError as exc:
++                        role, aid = supervisor_lease._safe_actor(caller.role if caller else None, caller.actor_id if caller else None, caller.session_id if caller else args.to_session)
++                        supervisor_lease.record_capability_denied(root, supervisor_lease.LeaseDenial(exc.code, exc.path, "supervisor.handover.takeover", role, aid, exc.detail), now=now, obj=_HANDOVER_OBJ, ledger=store); raise
++                    if existing is None: guard.rotate(args.to_session or "missing", now=now, actor_role="supervisor", takeover=True)
++                    assert existing is not None
++                    plan = policy.plan_takeover(events, from_session=existing.session_id, to_session=args.to_session, reason=args.reason, current_epoch=existing.epoch, capability_ref=cap, now=now, wake_packet=wake_pkt, pending_drawings=pending)
++                    new_lease = guard.rotate(plan.to_session, expected_epoch=existing.epoch, now=now, actor_role="supervisor", takeover=True)
++                else:
++                    existing = guard.authorize_cli("handover", now=now, obj=_HANDOVER_OBJ)
++                    if args.check:
++                        res = policy.check_warm(events, from_session=existing.session_id, to_session=args.to_session, reason=args.reason, current_epoch=existing.epoch, now=now, wake_packet=wake_pkt, pending_drawings=pending)
++                        if not res.ok: raise supervisor_handover.HandoverError(res.code or "E_FIELD_MISSING", "/handover/check", f"warm check refused (missing={len(res.missing)}, dangling={len(res.dangling)})", "business_reject", missing=res.missing, dangling=res.dangling)
++                        print(json.dumps(res.to_dict(), ensure_ascii=False, sort_keys=True) if args.json else f"ok: handover check passed (epoch={existing.epoch})"); return 0
++                    plan = policy.plan_warm(events, from_session=existing.session_id, to_session=args.to_session, reason=args.reason, current_epoch=existing.epoch, now=now, wake_packet=wake_pkt, pending_drawings=pending)
++                    new_lease = guard.rotate(plan.to_session, expected_epoch=existing.epoch, current_lease_key=existing.lease_key, now=now, actor_role="supervisor")
++                ev = store.append("supervisor.handover", supervisor_lease.VALIDATOR_ACTOR, _HANDOVER_OBJ, plan.payload, at=plan.at)
++                supervisor_loop.OpsLog(root).append("info", "supervisor.handover.completed", at=now, data=plan.ops_data(ev["seq"]))
++            print(json.dumps(plan.cli_result(ev["seq"]), ensure_ascii=False, sort_keys=True) if args.json else f"ok: mode={plan.mode} epoch={new_lease.epoch} from={plan.from_session} to={plan.to_session}"); return 0
++        except supervisor_handover.HandoverError as exc: print(json.dumps(exc.to_dict(), ensure_ascii=False, sort_keys=True) if args.json else exc, file=sys.stderr); return 2
++        except supervisor_lease.LeaseError as exc: print(json.dumps({"ok": False, "code": exc.code, "message": exc.detail, "kind": exc.kind, "fix": exc.fix}, ensure_ascii=False, sort_keys=True) if args.json else exc, file=sys.stderr); return 3 if exc.kind == "system_error" else 2
++        except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError, ledger_core.LedgerError) as exc: print(exc, file=sys.stderr); return 3 if getattr(exc, "code", None) == "E_INTERNAL" else 2
++        except (OSError, ValueError, RuntimeError) as exc: print(exc, file=sys.stderr); return 3
++
+     def _intervene(self, args: argparse.Namespace) -> int:
+-        if args.action is None and args.extra_seconds is None:
+-            print("E_FIELD_OUT_OF_RANGE: /action: bare intervene is not implemented; specify --action kill or --action extend --extra-seconds <N>", file=sys.stderr); return 2
+-        try:
+-            cmd = supervisor_budget.validate_intervene_args(args.action, args.extra_seconds)
+-            wait_s = supervisor_budget.parse_positive_int_arg(args.wait_timeout_s, "/wait-timeout-s") if args.wait_timeout_s is not None else 5
++        if args.action is None and args.extra_seconds is None: print("E_FIELD_OUT_OF_RANGE: /action: bare intervene is not implemented; specify --action kill or --action extend --extra-seconds <N>", file=sys.stderr); return 2
++        try:
++            cmd, wait_s = supervisor_budget.validate_intervene_args(args.action, args.extra_seconds), (supervisor_budget.parse_positive_int_arg(args.wait_timeout_s, "/wait-timeout-s") if args.wait_timeout_s is not None else 5)
+             with supervisor_loop.pin_project_root(args.project, args.root) as (root, _):
+                 now = clock.utc_now()
+                 SupervisorLeaseGuard(root, now_fn=lambda: now).authorize_cli("intervene", now=now, obj={"kind": "dispatch", "id": args.dispatch_id or "active"})
+-                resolved = agents_config.resolve(root)
+-                budget = supervisor_budget.SupervisorBudget(root, resolved.supervisor, now_fn=lambda: now)
++                budget = supervisor_budget.SupervisorBudget(root, agents_config.resolve(root).supervisor, now_fn=lambda: now)
+                 result = budget.intervene(action=cmd.action, extra_seconds=cmd.extra_seconds, dispatch_id=args.dispatch_id, wake_id=args.wake_id, idempotency_key=args.idempotency_key, confirm_kill=False, now=now)
+                 state, reclaimed_live = result.state, False
+                 if result.reclaim and state.status != "killed":
+-                    if _reclaim_bound_control(root, state.dispatch_id): state = budget.confirm_killed(state.dispatch_id, now=clock.utc_now()); reclaimed_live = True
+-                    else:
+-                        if (confirmed := _wait_kill_confirmed(budget, state.dispatch_id, float(wait_s))) is None:
+-                            raise supervisor_budget.BudgetError(supervisor_budget.ACTION_ERROR, "/active", "kill requested but process-tree reclamation was not confirmed", "conflict")
+-                        state, reclaimed_live = confirmed, True
++                    if _reclaim_bound_control(root, state.dispatch_id): state, reclaimed_live = budget.confirm_killed(state.dispatch_id, now=clock.utc_now()), True
++                    elif (confirmed := _wait_kill_confirmed(budget, state.dispatch_id, float(wait_s))) is not None: state, reclaimed_live = confirmed, True
++                    else: raise supervisor_budget.BudgetError(supervisor_budget.ACTION_ERROR, "/active", "kill requested but process-tree reclamation was not confirmed", "conflict")
+                 elif result.reclaim and state.status == "killed": reclaimed_live = True
+                 supervisor_loop.OpsLog(root).append("info", "supervisor.budget.intervene", at=now, data={"action": result.action, "dispatch_id": state.dispatch_id, "effective_budget_s": result.effective_budget_s, "extra_seconds": result.extra_seconds, "reclaim": result.reclaim, "reclaimed_live": reclaimed_live, "replayed": result.replayed})
+         except (supervisor_budget.BudgetError, supervisor_lease.LeaseError) as exc: print(exc, file=sys.stderr); return 3 if exc.kind == "system_error" else 2
+@@ -346,18 +353,16 @@
+         except (OSError, ValueError, RuntimeError) as exc: print(queue_model.QueueError(queue_model.INVALID, str(exc), "system_error"), file=sys.stderr); return 3
+ 
+     def _check_config(self, args: argparse.Namespace) -> int:
+-        try: root = agents_config.project_root(args.project, args.root); resolved = agents_config.resolve(root)
++        try: resolved = agents_config.resolve(agents_config.project_root(args.project, args.root))
+         except agents_config.ConfigError as exc: print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
+         print(json.dumps({"ok": True, "config_digest": resolved.config_digest, "supervisor": resolved.supervisor.view()}, ensure_ascii=False, sort_keys=True)); return 0
+-
+     def _run(self, args: argparse.Namespace) -> int:
+         try:
+             max_ticks = _parse_positive_int(args.max_ticks, "/max-ticks")
+             with supervisor_loop.pin_project_root(args.project, args.root) as (root, root_id), SupervisorLeaseGuard(root).run_lease() as (lease, boot, rec):
+                 resolved, runtime, progress = agents_config.resolve(root), _QueueRuntime(root), {}
+                 def on_tick(tick_number: int, at: datetime) -> None:
+-                    nonlocal progress
+-                    runtime.queue.now_fn, step_data = lambda: at, {}
++                    nonlocal progress; runtime.queue.now_fn, step_data = lambda: at, {}
+                     try:
+                         wake.budget.flush_pending_clear(now=at); runtime.facts()
+                         if not (root / supervisor_wake.WAKE_PATH).is_file() and (confirmation := runtime.design_confirmation(at)) is not None:
+@@ -380,20 +385,14 @@
+         except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc: print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
+         except (OSError, ledger_core.LedgerError, activation.ActivationError, queue_model.QueueError) as exc: print(exc, file=sys.stderr); return 3
+         print(json.dumps({**progress, "heartbeat_writes": summary.heartbeat_writes, "ok": True, "stopped_by": summary.stopped_by, "ticks": summary.ticks}, ensure_ascii=False, sort_keys=True) if args.json else f"ok: ticks={summary.ticks} heartbeat_writes={summary.heartbeat_writes} stopped_by={summary.stopped_by}"); return 0
+-
+     def _logs(self, args: argparse.Namespace) -> int:
+         try:
+-            tail = _parse_positive_int(args.tail, "/tail")
+-            supervisor_loop.validate_log_filters(tail=tail, since=args.since, level=args.level)
+-            with supervisor_loop.pin_project_root(args.project, args.root) as (root, root_id):
+-                entries = supervisor_loop.read_ops_logs(root, tail=tail, since=args.since, level=args.level, expected_root_id=root_id)
+-        except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc:
+-            print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
++            tail = _parse_positive_int(args.tail, "/tail"); supervisor_loop.validate_log_filters(tail=tail, since=args.since, level=args.level)
++            with supervisor_loop.pin_project_root(args.project, args.root) as (root, root_id): entries = supervisor_loop.read_ops_logs(root, tail=tail, since=args.since, level=args.level, expected_root_id=root_id)
++        except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc: print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
+         if args.json: print(json.dumps({"count": len(entries), "entries": entries, "ok": True}, ensure_ascii=False, sort_keys=True))
+         else:
+             for entry in entries: print(json.dumps(entry, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
+         return 0
+-
+-
+ def main(argv: Sequence[str] | None = None) -> int: return SupervisorCli(argv).run()
+ if __name__ == "__main__": raise SystemExit(main())
+diff --git a/src/codist/supervisor_handover.py b/src/codist/supervisor_handover.py
+new file mode 100644
+--- /dev/null
++++ b/src/codist/supervisor_handover.py
+@@ -0,0 +1,380 @@
++"""双模督导会话交接纯域模块（domain 层，零 IO、零墙钟、不导入 supervisor_lease）。"""
++
++from __future__ import annotations
++
++import re
++from collections.abc import Mapping, Sequence
++from dataclasses import dataclass
++from datetime import datetime
++from typing import Any, Literal
++from zoneinfo import ZoneInfo
++
++from . import codes, ledger_core, ledger_shapes, supervisor_reconcile
++from .canonical import canonical_bytes, sha256_hex
++
++HANDOVER_EVENT, HANDOVER_MODES, HANDOVER_TZ = "supervisor.handover", ledger_shapes.HANDOVER_MODES, ZoneInfo("Asia/Shanghai")
++FIELD_MISSING, FIELD_RANGE, SCOPE_DRIFT = "E_FIELD_MISSING", "E_FIELD_OUT_OF_RANGE", "E_SCOPE_DRIFT"
++CAPABILITY_REF_RE = re.compile(r"^operator@[^:\s]+:\S.*\Z")
++SESSION_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}\Z")
++MAX_SNAPSHOT_ITEMS = 12
++Category = Literal["business_reject", "input_error", "conflict"]
++_DECISION_EVENTS = frozenset({
++    "finding.adjudicated", "proposal.decided", "review.waived", "operator.override",
++    "grant.recorded", "grant.issued", "task.skipped", "task.blocked",
++    "task.unblocked", "task.repairing", "escalation.raised", "note.closed",
++})
++_DELEGATED_SIGN_EVENTS = frozenset({
++    "arch.registered", "milestones.confirmed", "drawing.validated", "prd.registered", "prd.resigned",
++})
++
++
++@dataclass(frozen=True, slots=True)
++class DanglingItem:
++    kind: str; ref: str; seq: int; detail: str
++    def to_dict(self) -> dict[str, Any]: return {"detail": self.detail, "kind": self.kind, "ref": self.ref, "seq": self.seq}
++    def compact_dict(self) -> dict[str, Any]: return {"detail": _truncate(self.detail, 96), "kind": self.kind, "ref": self.ref, "seq": self.seq}
++
++
++@dataclass(frozen=True, slots=True)
++class JudgmentRecord:
++    seq: int; event_type: str; at: str; target: str | None; reason: str
++    def to_dict(self) -> dict[str, Any]: return {"at": self.at, "event_type": self.event_type, "reason": self.reason, "seq": self.seq, "target": self.target}
++    def compact_dict(self) -> dict[str, Any]: return {"event_type": self.event_type, "reason": _truncate(self.reason, 96), "seq": self.seq, "target": self.target}
++
++
++class HandoverError(ValueError):
++    """结构化会话交接拒绝错误（business_reject / input_error / conflict）。"""
++
++    def __init__(self, code: str, path: str, detail: str, kind: Category = "business_reject", *, missing: Sequence[str] = (), dangling: Sequence[DanglingItem] = ()) -> None:
++        self.code, self.path, self.detail, self.kind = code, path, detail, kind
++        self.missing, self.dangling = tuple(sorted(set(missing))), tuple(dangling)
++        self.fix = codes.OTHER_CODES[code]["fix"] if code in codes.OTHER_CODES else (codes.CODES[code].fix if code in codes.CODES else "")
++        super().__init__(f"{code}: {path}: {detail}")
++
++    def to_dict(self) -> dict[str, Any]:
++        return {"code": self.code, "dangling": [item.to_dict() for item in self.dangling], "fix": self.fix, "kind": self.kind, "message": self.detail, "missing": list(self.missing), "ok": False, "path": self.path}
++
++
++@dataclass(frozen=True, slots=True)
++class HandoverCheckResult:
++    ok: bool; mode: str; code: str | None; missing: tuple[str, ...]; dangling: tuple[DanglingItem, ...]
++    judgments: tuple[JudgmentRecord, ...]; active_drawing: str | None; current_task: str | None
++    pending_drawings: tuple[str, ...]; input_hash: str; checked_at: str
++    def to_dict(self) -> dict[str, Any]:
++        return {"active_drawing": self.active_drawing, "check_only": True, "checked_at": self.checked_at, "code": self.code, "current_task": self.current_task, "dangling": [i.to_dict() for i in self.dangling], "input_hash": self.input_hash, "judgments": [j.to_dict() for j in self.judgments], "missing": list(self.missing), "mode": self.mode, "ok": self.ok, "pending_drawings": list(self.pending_drawings)}
++
++@dataclass(frozen=True, slots=True)
++class ReconciliationStatement:
++    mode: str; at: str; from_session: str; to_session: str; epoch: int
++    active_drawing: str | None; current_task: str | None; pending_drawings: tuple[str, ...]
++    dangling: tuple[DanglingItem, ...]; judgments: tuple[JudgmentRecord, ...]; input_hash: str
++    def to_dict(self) -> dict[str, Any]:
++        return {"active_drawing": self.active_drawing, "at": self.at, "current_task": self.current_task, "dangling": [i.to_dict() for i in self.dangling], "dangling_count": len(self.dangling), "epoch": self.epoch, "from_session": self.from_session, "input_hash": self.input_hash, "judgment_count": len(self.judgments), "judgments": [j.to_dict() for j in self.judgments], "mode": self.mode, "pending_drawings": list(self.pending_drawings), "to_session": self.to_session}
++
++@dataclass(frozen=True, slots=True)
++class HandoverPlan:
++    mode: str; from_session: str; to_session: str; next_epoch: int; reason: str
++    capability_ref: str | None; statement: ReconciliationStatement; payload: dict[str, Any]; at: str
++    def cli_result(self, seq: int) -> dict[str, Any]:
++        return {"capability_ref": self.capability_ref, "dangling_count": len(self.statement.dangling), "epoch": self.next_epoch, "from_session": self.from_session, "input_hash": self.statement.input_hash, "mode": self.mode, "ok": True, "reason": self.reason, "seq": seq, "to_session": self.to_session}
++    def ops_data(self, seq: int) -> dict[str, Any]:
++        return {"dangling_count": len(self.statement.dangling), "epoch": self.next_epoch, "from_session": self.from_session, "mode": self.mode, "seq": seq, "to_session": self.to_session}
++
++
++def _truncate(text: str, limit: int) -> str:
++    flat = " ".join(text.replace("\r", "\n").split())
++    return flat if len(flat) <= limit else flat[: limit - 1].rstrip() + "…"
++
++
++def _check_aware(value: object, path: str = "/now") -> datetime:
++    if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
++        raise HandoverError(FIELD_RANGE, path, "injected timezone-aware clock is required", "input_error")
++    return value
++
++
++def _parse_iso(raw: object) -> datetime | None:
++    if not isinstance(raw, str) or not raw.strip(): return None
++    try: parsed = datetime.fromisoformat(raw[:-1] + "+00:00" if raw.endswith("Z") else raw)
++    except ValueError: return None
++    return parsed if parsed.tzinfo is not None and parsed.utcoffset() is not None else None
++
++
++def _ordered_events(events: Sequence[Mapping[str, Any]], *, now: datetime | None = None, up_to_seq: int | None = None) -> list[Mapping[str, Any]]:
++    cutoff = None if now is None else _check_aware(now)
++    filtered: list[Mapping[str, Any]] = []
++    for ev in events:
++        if not isinstance(ev, Mapping) or type(seq := ev.get("seq")) is not int or seq < 1: continue
++        if up_to_seq is not None and seq > up_to_seq: continue
++        if cutoff is not None and ((m := _parse_iso(ev.get("at"))) is None or m > cutoff): continue
++        etype, actor = ev.get("type"), ev.get("actor")
++        if isinstance(etype, str) and etype in ledger_core.EVENT_TYPES and isinstance(actor, Mapping) and actor.get("role") not in ledger_core.allowed_roles(etype): continue
++        filtered.append(ev)
++    filtered.sort(key=lambda item: int(item["seq"]))
++    return filtered
++
++
++def _extract_reason(event: Mapping[str, Any]) -> str:
++    payload = event.get("payload") if isinstance(event.get("payload"), Mapping) else {}
++    for key in ("reason", "rationale", "summary", "decision", "verdict", "authorization", "capability_ref"):
++        if isinstance(val := payload.get(key), str) and val.strip(): return _truncate(val.strip(), 160)
++    if isinstance(conf := payload.get("confirmation"), Mapping):
++        for key in ("reason", "capability_ref"):
++            if isinstance(val := conf.get(key), str) and val.strip(): return _truncate(val.strip(), 160)
++    return str(event.get("type") or "decision")
++
++
++def _is_delegated_sign(event: Mapping[str, Any]) -> bool:
++    if event.get("type") not in _DELEGATED_SIGN_EVENTS: return False
++    payload = event.get("payload") if isinstance(event.get("payload"), Mapping) else {}
++    conf = payload.get("confirmation") if isinstance(payload.get("confirmation"), Mapping) else {}
++    return payload.get("confirmed_by") == "supervisor" or conf.get("by") == "supervisor" or bool(payload.get("capability_ref") or conf.get("capability_ref"))
++
++
++def _derive_work_context(ordered: Sequence[Mapping[str, Any]]) -> tuple[str | None, str | None]:
++    active_drawing: str | None = None
++    current_task: str | None = None
++    for ev in ordered:
++        etype = ev.get("type")
++        payload = ev.get("payload") if isinstance(ev.get("payload"), Mapping) else {}
++        obj = ev.get("object") if isinstance(ev.get("object"), Mapping) else {}
++        if etype == "drawing.activated" and isinstance(drw := payload.get("drawing"), Mapping) and isinstance(drw.get("id"), str):
++            active_drawing, current_task = drw["id"], None
++        elif etype == "drawing.closed" and payload.get("drawing_id") == active_drawing:
++            active_drawing, current_task = None, None
++        elif etype in ("task.activated", "task.repairing") or (etype == "task.unblocked" and payload.get("to") == "current"):
++            tid = obj.get("id") if isinstance(obj.get("id"), str) and "/" in obj["id"] else payload.get("task_id")
++            if isinstance(tid, str) and tid.strip():
++                current_task = f"{active_drawing}/{tid}" if active_drawing and "/" not in tid else tid
++        elif etype in ("task.accepted", "task.skipped"):
++            tid = obj.get("id") if isinstance(obj.get("id"), str) else payload.get("task_id")
++            if current_task and isinstance(tid, str) and (tid == current_task or current_task.endswith(f"/{tid}")):
++                current_task = None
++    return active_drawing, current_task
++
++
++def _check_session_value(value: object, field: str, missing: list[str]) -> str | None:
++    if value is None or (isinstance(value, str) and not value.strip()):
++        missing.append(field); return None
++    if not isinstance(value, str) or ".." in value or not SESSION_ID_RE.fullmatch(value.strip()):
++        raise HandoverError(FIELD_RANGE, f"/handover/{field}", f"invalid {field}: expected safe non-empty session_id", "input_error")
++    return value.strip()
++
++
++def _check_reason_value(value: object, missing: list[str]) -> str | None:
++    if value is None or (isinstance(value, str) and not value.strip()):
++        missing.append("reason"); return None
++    if not isinstance(value, str) or any(ch in value for ch in ("\r", "\n", "\0")):
++        raise HandoverError(FIELD_RANGE, "/handover/reason", "reason must be a single-line non-empty string", "input_error")
++    return value.strip()
++
++
++def _check_epoch(value: object) -> int:
++    if type(value) is not int or value < 1:
++        raise HandoverError(FIELD_RANGE, "/handover/epoch", "current_epoch must be a positive integer", "input_error")
++    return value
++
++
++def _input_hash(dangling: Sequence[DanglingItem], judgments: Sequence[JudgmentRecord], active_drawing: str | None, current_task: str | None, pending_drawings: Sequence[str]) -> str:
++    return sha256_hex(canonical_bytes({
++        "active_drawing": active_drawing, "current_task": current_task,
++        "dangling": [item.to_dict() for item in dangling],
++        "judgments": [item.to_dict() for item in judgments],
++        "pending_drawings": list(pending_drawings),
++    }))
++
++
++def _bounded_payload(*, from_session: str, to_session: str, epoch: int, mode: str, reason: str, statement: ReconciliationStatement, capability_ref: str | None = None) -> dict[str, Any]:
++    for d_lim, j_lim, p_lim in ((MAX_SNAPSHOT_ITEMS, MAX_SNAPSHOT_ITEMS, 8), (6, 6, 4), (3, 3, 2), (0, 3, 0), (0, 0, 0)):
++        d_items = [item.compact_dict() for item in statement.dangling[:d_lim]]
++        j_items = [item.compact_dict() for item in statement.judgments[-j_lim:]] if j_lim else []
++        p_items = list(statement.pending_drawings[:p_lim])
++        truncated = len(d_items) < len(statement.dangling) or len(j_items) < len(statement.judgments) or len(p_items) < len(statement.pending_drawings)
++        snapshot: dict[str, Any] = {
++            "active_drawing": statement.active_drawing, "at": statement.at, "current_task": statement.current_task,
++            "dangling": d_items, "dangling_count": len(statement.dangling), "input_hash": statement.input_hash,
++            "judgment_count": len(statement.judgments), "judgments": j_items, "mode": statement.mode,
++            "pending_drawings": p_items, "truncated": truncated,
++        }
++        payload: dict[str, Any] = {"epoch": epoch, "from_session": from_session, "mode": mode, "reason": reason, "snapshot": snapshot, "to_session": to_session}
++        if capability_ref is not None: payload["capability_ref"] = capability_ref
++        if len(canonical_bytes(payload)) <= ledger_core.MAX_PAYLOAD_BYTES:
++            ledger_core.validate_payload(HANDOVER_EVENT, payload)
++            return payload
++    raise HandoverError(FIELD_RANGE, "/handover/payload", f"supervisor.handover payload exceeds {ledger_core.MAX_PAYLOAD_BYTES} bytes", "input_error")
++
++
++def _extract_handover_payload(event: Mapping[str, Any]) -> Mapping[str, Any]:
++    if not isinstance(event, Mapping) or event.get("type") != HANDOVER_EVENT:
++        raise HandoverError(FIELD_RANGE, "/event/type", f"expected a {HANDOVER_EVENT} ledger event", "input_error")
++    payload = event.get("payload")
++    if not isinstance(payload, Mapping):
++        raise HandoverError(FIELD_RANGE, "/event/payload", "handover event payload must be a JSON object", "input_error")
++    if problems := ledger_shapes.violations(HANDOVER_EVENT, dict(payload)):
++        raise HandoverError(FIELD_RANGE, "/event/payload", "; ".join(problems), "input_error")
++    return payload
++
++
++class HandoverPolicy:
++    """双模督导会话交接纯域策略：温交接 --check、冷接管 --takeover 授权对账与新旧读取视图兼容。"""
++
++    @staticmethod
++    def validate_capability_ref(capability_ref: object) -> str:
++        if not isinstance(capability_ref, str) or not capability_ref.strip() or any(ch in capability_ref for ch in ("\r", "\n", "\0")):
++            raise HandoverError(FIELD_MISSING, "/handover/capability_ref", "cold takeover requires valid operator capability_ref (operator@<id>:<reason>)", "business_reject", missing=("capability_ref",))
++        cleaned = capability_ref.strip()
++        if CAPABILITY_REF_RE.fullmatch(cleaned) is None:
++            raise HandoverError(FIELD_MISSING, "/handover/capability_ref", "invalid capability_ref format; expected operator@<id>:<reason>", "business_reject", missing=("capability_ref",))
++        return cleaned
++
++    @staticmethod
++    def scan_dangling(events: Sequence[Mapping[str, Any]], *, wake_packet: Mapping[str, Any] | None = None, now: datetime | None = None) -> tuple[DanglingItem, ...]:
++        ordered = _ordered_events(events, now=now)
++        items: list[DanglingItem] = [
++            DanglingItem("in_flight_dispatch", o.dispatch_id, o.started_seq, f"in-flight dispatch {o.dispatch_id} ({o.target or 'unknown'})")
++            for o in supervisor_reconcile.fold_dispatch_states(ordered).in_flight
++        ]
++        decided = {ev["payload"].get("proposal_id") for ev in ordered if ev.get("type") == "proposal.decided" and isinstance(ev.get("payload"), Mapping)}
++        closed = {ev["payload"].get("note_seq") for ev in ordered if ev.get("type") == "note.closed" and isinstance(ev.get("payload"), Mapping)}
++        open_disputes: dict[tuple[str, str], tuple[int, str, str]] = {}
++        for ev in ordered:
++            etype, seq = ev.get("type"), int(ev["seq"])
++            payload = ev.get("payload") if isinstance(ev.get("payload"), Mapping) else {}
++            if etype == "proposal.raised" and (pid := str(payload.get("proposal_id") or "")) and pid not in decided:
++                items.append(DanglingItem("pending_proposal", pid, seq, f"undecided proposal {pid} ({payload.get('kind', '')}): {_truncate(str(payload.get('reason', '')), 80)}"))
++            elif etype == "note.recorded" and seq not in closed and payload.get("kind") == "risk" and payload.get("affects_current") is True:
++                nid = str(payload.get("note_id") or f"seq-{seq}")
++                items.append(DanglingItem("open_risk_note", nid, seq, f"open risk note {nid} (seq={seq}): {_truncate(str(payload.get('text', '')), 80)}"))
++            elif etype == "finding.disputed" and (fid := str(payload.get("fid") or "")):
++                open_disputes[(str(payload.get("review_id") or "").casefold(), fid.casefold())] = (seq, fid, str(payload.get("reason") or ""))
++            elif etype == "finding.adjudicated" and (fid := str(payload.get("fid") or "")):
++                open_disputes.pop((str(payload.get("review_id") or "").casefold(), fid.casefold()), None)
++        for seq, fid, reason in open_disputes.values():
++            items.append(DanglingItem("open_dispute", fid, seq, f"unadjudicated dispute {fid}: {_truncate(reason, 80)}"))
++        if wake_packet is not None:
++            trig = str(wake_packet.get("trigger") or "unknown") if isinstance(wake_packet, Mapping) else "unknown"
++            why = str(wake_packet.get("reason") or "uncleared wake packet") if isinstance(wake_packet, Mapping) else "uncleared wake packet"
++            items.append(DanglingItem("uncleared_wake_packet", "run/supervisor/wake_packet.json", 0, f"uncleared wake_packet (trigger={trig}): {_truncate(why, 80)}"))
++        items.sort(key=lambda row: (row.kind, row.seq, row.ref))
++        return tuple(items)
++
++    @staticmethod
++    def extract_judgments(events: Sequence[Mapping[str, Any]], *, up_to_seq: int | None = None, now: datetime | None = None) -> tuple[JudgmentRecord, ...]:
++        records: list[JudgmentRecord] = []
++        for ev in _ordered_events(events, now=now, up_to_seq=up_to_seq):
++            etype = str(ev.get("type") or "")
++            if etype in _DECISION_EVENTS or _is_delegated_sign(ev):
++                obj = ev.get("object") if isinstance(ev.get("object"), Mapping) else {}
++                target = obj.get("id") if isinstance(obj.get("id"), str) and obj["id"].strip() else None
++                records.append(JudgmentRecord(int(ev["seq"]), etype, str(ev.get("at") or ""), target, _extract_reason(ev)))
++        records.sort(key=lambda item: (item.seq, item.event_type))
++        return tuple(records)
++
++    @classmethod
++    def check_warm(
++        cls, events: Sequence[Mapping[str, Any]], *, from_session: str | None, to_session: str | None,
++        reason: str | None, current_epoch: int, now: datetime, wake_packet: Mapping[str, Any] | None = None,
++        active_drawing: str | None = None, current_task: str | None = None, pending_drawings: Sequence[str] = (),
++    ) -> HandoverCheckResult:
++        moment = _check_aware(now).astimezone(HANDOVER_TZ)
++        _check_epoch(current_epoch)
++        missing: list[str] = []
++        src, dst = _check_session_value(from_session, "from_session", missing), _check_session_value(to_session, "to_session", missing)
++        _check_reason_value(reason, missing)
++        if src is not None and dst is not None and src == dst:
++            raise HandoverError(FIELD_RANGE, "/handover/to_session", "to_session must differ from from_session", "input_error")
++        ordered = _ordered_events(events, now=moment)
++        derived_drw, derived_task = _derive_work_context(ordered)
++        drw, task = (derived_drw if active_drawing is None else active_drawing), (derived_task if current_task is None else current_task)
++        pending = tuple(str(i).strip() for i in pending_drawings if str(i).strip())
++        dangling, judgments = cls.scan_dangling(ordered, wake_packet=wake_packet), cls.extract_judgments(ordered)
++        miss_tuple = tuple(sorted(set(missing)))
++        ok = not miss_tuple and not dangling
++        return HandoverCheckResult(ok, "warm", None if ok else FIELD_MISSING, miss_tuple, dangling, judgments, drw, task, pending, _input_hash(dangling, judgments, drw, task, pending), moment.isoformat())
++
++    @classmethod
++    def plan_warm(
++        cls, events: Sequence[Mapping[str, Any]], *, from_session: str | None, to_session: str | None,
++        reason: str | None, current_epoch: int, now: datetime, wake_packet: Mapping[str, Any] | None = None,
++        active_drawing: str | None = None, current_task: str | None = None, pending_drawings: Sequence[str] = (),
++    ) -> HandoverPlan:
++        checked = cls.check_warm(events, from_session=from_session, to_session=to_session, reason=reason, current_epoch=current_epoch, now=now, wake_packet=wake_packet, active_drawing=active_drawing, current_task=current_task, pending_drawings=pending_drawings)
++        if not checked.ok:
++            parts = ([f"missing={','.join(checked.missing)}"] if checked.missing else []) + ([f"dangling={len(checked.dangling)}"] if checked.dangling else [])
++            raise HandoverError(FIELD_MISSING, "/handover/warm", f"warm handover refused ({'; '.join(parts)})", "business_reject", missing=checked.missing, dangling=checked.dangling)
++        assert from_session is not None and to_session is not None and reason is not None
++        src, dst, why, next_epoch = from_session.strip(), to_session.strip(), reason.strip(), current_epoch + 1
++        stmt = ReconciliationStatement("warm", checked.checked_at, src, dst, next_epoch, checked.active_drawing, checked.current_task, checked.pending_drawings, (), checked.judgments, checked.input_hash)
++        return HandoverPlan("warm", src, dst, next_epoch, why, None, stmt, _bounded_payload(from_session=src, to_session=dst, epoch=next_epoch, mode="warm", reason=why, statement=stmt), checked.checked_at)
++
++    @classmethod
++    def plan_takeover(
++        cls, events: Sequence[Mapping[str, Any]], *, from_session: str | None, to_session: str | None,
++        reason: str | None, current_epoch: int, capability_ref: str | None, now: datetime,
++        wake_packet: Mapping[str, Any] | None = None, active_drawing: str | None = None,
++        current_task: str | None = None, pending_drawings: Sequence[str] = (),
++    ) -> HandoverPlan:
++        moment, cap = _check_aware(now).astimezone(HANDOVER_TZ), cls.validate_capability_ref(capability_ref)
++        _check_epoch(current_epoch)
++        missing: list[str] = []
++        src, dst, why = _check_session_value(from_session, "from_session", missing), _check_session_value(to_session, "to_session", missing), _check_reason_value(reason, missing)
++        if missing:
++            raise HandoverError(FIELD_MISSING, "/handover/takeover", f"cold takeover missing required fields: {', '.join(sorted(set(missing)))}", "business_reject", missing=missing)
++        assert src is not None and dst is not None and why is not None
++        if src == dst:
++            raise HandoverError(FIELD_RANGE, "/handover/to_session", "to_session must differ from from_session", "input_error")
++        ordered = _ordered_events(events, now=moment)
++        derived_drw, derived_task = _derive_work_context(ordered)
++        drw, task = (derived_drw if active_drawing is None else active_drawing), (derived_task if current_task is None else current_task)
++        pending = tuple(str(i).strip() for i in pending_drawings if str(i).strip())
++        dangling, judgments = cls.scan_dangling(ordered, wake_packet=wake_packet), cls.extract_judgments(ordered)
++        next_epoch, at_iso = current_epoch + 1, moment.isoformat()
++        stmt = ReconciliationStatement("takeover", at_iso, src, dst, next_epoch, drw, task, pending, dangling, judgments, _input_hash(dangling, judgments, drw, task, pending))
++        return HandoverPlan("takeover", src, dst, next_epoch, why, cap, stmt, _bounded_payload(from_session=src, to_session=dst, epoch=next_epoch, mode="takeover", reason=why, statement=stmt, capability_ref=cap), at_iso)
++
++    @staticmethod
++    def build_payload(*, from_session: str, to_session: str, epoch: int, mode: str, reason: str, snapshot: dict[str, Any] | str | None = None, capability_ref: str | None = None) -> dict[str, Any]:
++        payload: dict[str, Any] = {"epoch": epoch, "from_session": from_session, "mode": mode, "reason": reason, "to_session": to_session}
++        if snapshot is not None: payload["snapshot"] = snapshot
++        if capability_ref is not None: payload["capability_ref"] = capability_ref
++        ledger_core.validate_payload(HANDOVER_EVENT, payload)
++        if len(canonical_bytes(payload)) > ledger_core.MAX_PAYLOAD_BYTES:
++            raise HandoverError(FIELD_RANGE, "/handover/payload", f"payload exceeds {ledger_core.MAX_PAYLOAD_BYTES} bytes", "input_error")
++        return payload
++
++    @classmethod
++    def read_view(cls, event: Mapping[str, Any], *, events: Sequence[Mapping[str, Any]] | None = None) -> dict[str, Any]:
++        payload = _extract_handover_payload(event)
++        snap = payload.get("snapshot") if isinstance(payload.get("snapshot"), Mapping) else {}
++        seq = event.get("seq") if type(event.get("seq")) is int else None
++        judgments = [j.to_dict() for j in cls.extract_judgments(events, up_to_seq=seq)] if events is not None else list(snap.get("judgments") or ())
++        dangling = list(snap.get("dangling") or ())
++        derived_drw, derived_task = _derive_work_context(_ordered_events(events, up_to_seq=seq)) if events is not None else (None, None)
++        summary = {
++            "active_drawing": snap["active_drawing"] if "active_drawing" in snap else derived_drw,
++            "current_task": snap["current_task"] if "current_task" in snap else derived_task,
++            "dangling_count": snap.get("dangling_count", len(dangling)),
++            "judgment_count": len(judgments), "pending_drawings": list(snap.get("pending_drawings") or ()),
++        }
++        view: dict[str, Any] = {
++            "at": event.get("at"), "dangling": dangling, "epoch": payload["epoch"], "from_session": payload["from_session"],
++            "judgments": judgments, "mode": payload["mode"], "reason": payload["reason"], "seq": seq,
++            "summary": summary, "to_session": payload["to_session"],
++        }
++        if "snapshot" in payload: view["snapshot"] = payload["snapshot"]
++        if "capability_ref" in payload: view["capability_ref"] = payload["capability_ref"]
++        return view
++
++    @classmethod
++    def read_legacy_view(cls, event: Mapping[str, Any], *, events: Sequence[Mapping[str, Any]] | None = None) -> dict[str, Any]:
++        v = cls.read_view(event, events=events)
++        return {"at": v["at"], "epoch": v["epoch"], "from": v["from_session"], "judgments": v["judgments"], "mode": v["mode"], "reason": v["reason"], "seq": v["seq"], "summary": v["summary"], "to": v["to_session"]}
++
++    @classmethod
++    def read_latest_view(cls, events: Sequence[Mapping[str, Any]], *, legacy: bool = False) -> dict[str, Any] | None:
++        ordered = _ordered_events(events)
++        latest = next((ev for ev in reversed(ordered) if ev.get("type") == HANDOVER_EVENT), None)
++        return None if latest is None else (cls.read_legacy_view(latest, events=ordered) if legacy else cls.read_view(latest, events=ordered))
++
++
++read_handover_view = HandoverPolicy.read_view
++read_legacy_handover_view = HandoverPolicy.read_legacy_view
+diff --git a/tests/test_supervisor_handover.py b/tests/test_supervisor_handover.py
+--- a/tests/test_supervisor_handover.py
++++ b/tests/test_supervisor_handover.py
+@@ -484,5 +484,564 @@
+         self.assertEqual(codes_seen, ["E_FIELD_OUT_OF_RANGE", "ok"], outcomes)
+ 
+ 
++def _seed_handover_project(root: Path) -> ledger_store.Ledger:
++    store = _seed_project(root)
++    store.append(
++        "drawing.activated",
++        {"role": "supervisor", "id": "sup-sess-01"},
++        {"kind": "drawing", "id": "DRW-0001", "rev": 1},
++        {"drawing": {"id": "DRW-0001", "rev": 1}},
++        at=(NOW + timedelta(seconds=1)).isoformat(),
++    )
++    store.append(
++        "task.activated",
++        {"role": "supervisor", "id": "sup-sess-01"},
++        {"kind": "task", "id": "DRW-0001/T01", "rev": 1},
++        {"task_id": "T01", "drawing_id": "DRW-0001"},
++        at=(NOW + timedelta(seconds=2)).isoformat(),
++    )
++    store.append(
++        "operator.override",
++        {"role": "supervisor", "id": "sup-sess-01"},
++        {"kind": "drawing", "id": "DRW-0001", "rev": 1},
++        {
++            "capability_ref": "operator@2026-11-28:prior-decision#1",
++            "reason": "前任督导确认先完成 T01 再推进 T02",
++            "scope": {"drawing_id": "DRW-0001", "revision": 1},
++        },
++        at=(NOW + timedelta(seconds=3)).isoformat(),
++    )
++    return store
++
++
++def _seed_dangling_state(root: Path, store: ledger_store.Ledger) -> tuple[str, str, int]:
++    t4 = (NOW + timedelta(seconds=4)).isoformat()
++    t5 = (NOW + timedelta(seconds=5)).isoformat()
++    t6 = (NOW + timedelta(seconds=6)).isoformat()
++    t7 = (NOW + timedelta(seconds=7)).isoformat()
++    dispatch_id = "D-handover-inflight-01"
++    store.append(
++        "dispatch.requested",
++        {"role": "supervisor", "id": "sup-sess-01"},
++        {"kind": "dispatch", "id": dispatch_id},
++        {
++            "dispatch_id": dispatch_id,
++            "kind": "worker",
++            "target": "DRW-0001/T01",
++            "runner": {"channel": "codex", "provider": "p", "model": "m", "effort": "high", "run_id": "r-ho-1"},
++            "timeout_s": 600,
++            "prompt": {"path": "run/workers/r-ho-1/prompt.txt", "sha256": "b" * 64},
++            "fingerprint": "c" * 64,
++            "task_id": "T01",
++        },
++        at=t4,
++    )
++    store.append(
++        "dispatch.started",
++        {"role": "supervisor", "id": "sup-sess-01"},
++        {"kind": "dispatch", "id": dispatch_id},
++        {"dispatch_id": dispatch_id, "prompt_sha256": "b" * 64},
++        at=t5,
++    )
++    proposal_id = "P-handover-01"
++    store.append(
++        "proposal.raised",
++        {"role": "worker", "id": "worker-01"},
++        {"kind": "proposal", "id": proposal_id},
++        {"proposal_id": proposal_id, "kind": "continue", "reason": "请求确认边界策略", "drawing_id": "DRW-0001", "task_id": "T01"},
++        at=t6,
++    )
++    note_ev = store.append(
++        "note.recorded",
++        {"role": "worker", "id": "worker-01"},
++        {"kind": "note", "id": "N-risk-01"},
++        {"note_id": "N-risk-01", "kind": "risk", "affects_current": True, "text": "存在未决风险需督导确认"},
++        at=t7,
++    )
++    wake_path = root / "run" / "supervisor" / "wake_packet.json"
++    wake_path.parent.mkdir(parents=True, exist_ok=True)
++    wake_path.write_text(
++        json.dumps(
++            {
++                "schema": "codist/supervisor-wake@1",
++                "trigger": "propose_pending",
++                "at": t7,
++                "target": "DRW-0001/T01",
++                "reason": "待处理提案唤醒包未清",
++                "actions": ["inspect", "continue"],
++                "evidence": ["run/supervisor/ops.jsonl"],
++            },
++            ensure_ascii=False,
++            sort_keys=True,
++        ) + "\n",
++        encoding="utf-8",
++    )
++    return dispatch_id, proposal_id, int(note_ev["seq"])
++
++
++class Handover(unittest.TestCase):
++    def setUp(self) -> None:
++        tmp = self.enterContext(TemporaryDirectory())
++        self.base = Path(tmp).resolve()
++        self.home = self.base / "codist_home"
++        self.root = self.base / "project_handover"
++        self.store = _seed_handover_project(self.root)
++        self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(self.home)}))
++        self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
++        for key in (
++            "CODIST_SUPERVISOR_ROLE",
++            "CODIST_SUPERVISOR_SESSION_ID",
++            "CODIST_SUPERVISOR_EPOCH",
++            "CODIST_SUPERVISOR_LEASE_KEY",
++            "CODIST_SUPERVISOR_ACTOR_ID",
++        ):
++            os.environ.pop(key, None)
++
++    def _require_handover_impl(self):
++        spec = importlib.util.find_spec("codist.supervisor_handover")
++        self.assertIsNotNone(spec, "codist.supervisor_handover is not implemented yet")
++        return importlib.import_module("codist.supervisor_handover")
++
++    def _events(self, *types: str) -> list[dict]:
++        wanted = set(types)
++        events = self.store.verified_events()
++        return [ev for ev in events if ev["type"] in wanted] if wanted else events
++
++    def _assert_no_lease_in_worktree(self) -> None:
++        found = [p for p in self.root.rglob("*") if p.name.casefold() == "lease.json"]
++        self.assertEqual(found, [], f"lease.json must never exist in worktree: {found}")
++
++    def _assert_secret_absent(self, *secrets: str) -> None:
++        for path in self.root.rglob("*"):
++            if not path.is_file():
++                continue
++            raw = path.read_bytes()
++            for secret in secrets:
++                self.assertNotIn(secret.encode("utf-8"), raw, f"lease_key leaked into {path}")
++
++    def test_warm_check_refuses_then_succeeds_with_legacy_view_compat(self) -> None:
++        keys = iter(["hw1_" + "a" * 32, "hw2_" + "b" * 32])
++        guard = supervisor.SupervisorLeaseGuard(self.root, now_fn=lambda: NOW, key_fn=lambda: next(keys))
++        lease1 = guard.bind("sup-sess-01", supervisor_pid=61001, now=NOW)
++        env1 = {
++            "CODIST_SUPERVISOR_ROLE": "supervisor",
++            "CODIST_SUPERVISOR_SESSION_ID": lease1.session_id,
++            "CODIST_SUPERVISOR_EPOCH": str(lease1.epoch),
++            "CODIST_SUPERVISOR_LEASE_KEY": lease1.lease_key,
++        }
++        dispatch_id, proposal_id, note_seq = _seed_dangling_state(self.root, self.store)
++        lease1_bytes = guard.store.path.read_bytes()
++
++        # 1. Warm --check while dangling items exist must refuse with E_FIELD_MISSING
++        t_check = NOW + timedelta(seconds=20)
++        with patch.object(supervisor.clock, "utc_now", return_value=t_check):
++            code, out, err = _run_cli(
++                "handover", "--check", "--to-session", "sup-sess-02", "--reason", "值班督导温交接",
++                "--root", str(self.root), "--json",
++                env_overrides=env1,
++            )
++        self.assertEqual((code, out), (2, ""), f"warm --check with dangling items must fail cleanly: code={code} out={out!r} err={err!r}")
++        self.assertIn("E_FIELD_MISSING", err, f"expected E_FIELD_MISSING for dangling warm check, got: {err!r}")
++        err_doc = json.loads(err)
++        self.assertEqual(err_doc["code"], "E_FIELD_MISSING")
++        dangling_kinds = {item["kind"] for item in err_doc["dangling"]}
++        self.assertTrue(
++            {"in_flight_dispatch", "pending_proposal", "open_risk_note", "uncleared_wake_packet"} <= dangling_kinds,
++            err_doc,
++        )
++        self.assertEqual(guard.store.path.read_bytes(), lease1_bytes)
++        self.assertEqual(self._events("supervisor.handover"), [])
++
++        # 2. Direct warm handover without --check while dangling items remain must ALSO refuse
++        with patch.object(supervisor.clock, "utc_now", return_value=t_check):
++            c_dir, o_dir, e_dir = _run_cli(
++                "handover", "--to-session", "sup-sess-02", "--reason", "值班督导温交接",
++                "--root", str(self.root), "--json",
++                env_overrides=env1,
++            )
++        self.assertEqual((c_dir, o_dir), (2, ""))
++        self.assertEqual(json.loads(e_dir)["code"], "E_FIELD_MISSING")
++        self.assertEqual(guard.store.path.read_bytes(), lease1_bytes)
++        self.assertEqual(self._events("supervisor.handover"), [])
++
++        # 3. Clear all dangling items cleanly via ledger and remove wake_packet
++        t_clear = NOW + timedelta(seconds=30)
++        self.store.append(
++            "dispatch.ended",
++            {"role": "supervisor", "id": "sup-sess-01"},
++            {"kind": "dispatch", "id": dispatch_id},
++            {
++                "dispatch_id": dispatch_id,
++                "outcome": "returned",
++                "exit_code": 0,
++                "error_class": None,
++                "excerpt": {"summary": "done"},
++                "tier": None,
++                "blocked_code": None,
++                "task_id": "T01",
++            },
++            at=t_clear.isoformat(),
++        )
++        self.store.append(
++            "proposal.decided",
++            {"role": "supervisor", "id": "sup-sess-01"},
++            {"kind": "proposal", "id": proposal_id},
++            {"proposal_id": proposal_id, "decision": "continue", "reason": "边界策略已确认继续推进"},
++            at=(t_clear + timedelta(seconds=1)).isoformat(),
++        )
++        self.store.append(
++            "note.closed",
++            {"role": "supervisor", "id": "sup-sess-01"},
++            {"kind": "note", "id": "N-risk-01"},
++            {"note_seq": note_seq, "disposition": "resolved", "reason": "风险已核查闭环"},
++            at=(t_clear + timedelta(seconds=2)).isoformat(),
++        )
++        (self.root / "run" / "supervisor" / "wake_packet.json").unlink()
++
++        # 3b. Missing required fields (--to-session / --reason) still refused with E_FIELD_MISSING
++        t_miss = NOW + timedelta(seconds=35)
++        with patch.object(supervisor.clock, "utc_now", return_value=t_miss):
++            c_m, o_m, e_m = _run_cli("handover", "--check", "--root", str(self.root), "--json", env_overrides=env1)
++        self.assertEqual((c_m, o_m), (2, ""))
++        m_doc = json.loads(e_m)
++        self.assertEqual(m_doc["code"], "E_FIELD_MISSING")
++        self.assertTrue({"to_session", "reason"} <= set(m_doc["missing"]), m_doc)
++
++        # 4. Warm --check passes cleanly without mutating lease or ledger
++        t_ok = NOW + timedelta(seconds=40)
++        with patch.object(supervisor.clock, "utc_now", return_value=t_ok):
++            c_chk, o_chk, e_chk = _run_cli(
++                "handover", "--check", "--to-session", "sup-sess-02", "--reason", "值班督导温交接",
++                "--root", str(self.root), "--json",
++                env_overrides=env1,
++            )
++        self.assertEqual((c_chk, e_chk), (0, ""), f"cleared warm --check failed: {e_chk!r}")
++        chk_doc = json.loads(o_chk)
++        self.assertTrue(chk_doc["ok"])
++        self.assertEqual(guard.store.path.read_bytes(), lease1_bytes)
++        self.assertEqual(self._events("supervisor.handover"), [])
++
++        # 5. Execute warm handover -> rotates lease to epoch 2, writes supervisor.handover, loop uninterrupted
++        t_ho = NOW + timedelta(seconds=50)
++        with patch.object(supervisor.clock, "utc_now", return_value=t_ho):
++            c_ho, o_ho, e_ho = _run_cli(
++                "handover", "--to-session", "sup-sess-02", "--reason", "值班督导温交接",
++                "--root", str(self.root), "--json",
++                env_overrides=env1,
++            )
++        self.assertEqual((c_ho, e_ho), (0, ""), f"warm handover failed: {e_ho!r}")
++        ho_doc = json.loads(o_ho)
++        self.assertTrue(ho_doc["ok"])
++        self.assertEqual(ho_doc["mode"], "warm")
++        self.assertEqual(ho_doc["epoch"], 2)
++        self.assertNotIn(lease1.lease_key, o_ho)
++
++        lease2 = guard.store.read()
++        self.assertIsNotNone(lease2)
++        assert lease2 is not None
++        self.assertEqual((lease2.session_id, lease2.epoch), ("sup-sess-02", 2))
++        self.assertNotEqual(lease2.lease_key, lease1.lease_key)
++        self.assertNotIn(lease2.lease_key, o_ho)
++
++        # 6. Verify ledger event + dual read views (new view & legacy view) + zero loop.stopped/started
++        ho_events = self._events("supervisor.handover")
++        self.assertEqual(len(ho_events), 1)
++        ho_ev = ho_events[0]
++        self.assertEqual(ho_ev["actor"]["role"], "validator")
++        payload = ho_ev["payload"]
++        self.assertEqual(payload["from_session"], "sup-sess-01")
++        self.assertEqual(payload["to_session"], "sup-sess-02")
++        self.assertEqual(payload["epoch"], 2)
++        self.assertEqual(payload["mode"], "warm")
++        self.assertEqual(payload["reason"], "值班督导温交接")
++        self.assertEqual(self._events("loop.stopped", "loop.started"), [])
++
++        handover_mod = self._require_handover_impl()
++        all_events = self.store.verified_events()
++        new_view = handover_mod.HandoverPolicy.read_view(ho_ev, events=all_events)
++        legacy_view = handover_mod.HandoverPolicy.read_legacy_view(ho_ev, events=all_events)
++        self.assertEqual(new_view["from_session"], payload["from_session"])
++        self.assertEqual(new_view["to_session"], payload["to_session"])
++        self.assertEqual(new_view["epoch"], 2)
++        self.assertEqual(new_view["mode"], "warm")
++        self.assertEqual(new_view["reason"], payload["reason"])
++        self.assertEqual(legacy_view["from"], payload["from_session"])
++        self.assertEqual(legacy_view["to"], payload["to_session"])
++        self.assertEqual(legacy_view["reason"], payload["reason"])
++        judgment_reasons = [item["reason"] for item in legacy_view["judgments"]]
++        self.assertIn("前任督导确认先完成 T01 再推进 T02", judgment_reasons)
++        self.assertIn("边界策略已确认继续推进", judgment_reasons)
++        self.assertEqual(legacy_view["summary"]["active_drawing"], "DRW-0001")
++
++        # 7. Stale epoch 1 subsequent commands are 100% rejected with capability.denied
++        before_denials = len(self._events("capability.denied"))
++        t_stale = NOW + timedelta(seconds=60)
++        with patch.object(supervisor.clock, "utc_now", return_value=t_stale):
++            c_q, _, e_q = _run_cli("queue", "add", "DRW-0002", "--root", str(self.root), "--json", env_overrides=env1)
++            c_h2, _, e_h2 = _run_cli(
++                "handover", "--to-session", "sup-sess-03", "--reason", "旧会话越权交接",
++                "--root", str(self.root), "--json", env_overrides=env1,
++            )
++        self.assertEqual(c_q, 2)
++        self.assertEqual(json.loads(e_q)["code"], "E_SCOPE_DRIFT")
++        self.assertEqual(c_h2, 2)
++        self.assertEqual(json.loads(e_h2)["code"], "E_SCOPE_DRIFT")
++        self.assertEqual(len(self._events("capability.denied")), before_denials + 2)
++
++        # 8. New epoch 2 supervisor succeeds cleanly
++        env2 = {
++            "CODIST_SUPERVISOR_ROLE": "supervisor",
++            "CODIST_SUPERVISOR_SESSION_ID": lease2.session_id,
++            "CODIST_SUPERVISOR_EPOCH": str(lease2.epoch),
++            "CODIST_SUPERVISOR_LEASE_KEY": lease2.lease_key,
++        }
++        with patch.object(supervisor.clock, "utc_now", return_value=t_stale):
++            c_ok2, o_ok2, e_ok2 = _run_cli("queue", "add", "DRW-0002", "--root", str(self.root), "--json", env_overrides=env2)
++        self.assertEqual((c_ok2, e_ok2), (0, ""))
++        self.assertTrue(json.loads(o_ok2)["ok"])
++
++        self.assertGreater(self.store.verify(), 0)
++        self._assert_no_lease_in_worktree()
++        self._assert_secret_absent(lease1.lease_key, lease2.lease_key)
++
++    def test_cold_takeover_requires_auth_then_succeeds(self) -> None:
++        keys = iter(["ht1_" + "c" * 32, "ht2_" + "d" * 32])
++        guard = supervisor.SupervisorLeaseGuard(self.root, now_fn=lambda: NOW, key_fn=lambda: next(keys))
++        lease1 = guard.bind("sup-sess-lost", supervisor_pid=62001, now=NOW)
++        env_lost = {
++            "CODIST_SUPERVISOR_ROLE": "supervisor",
++            "CODIST_SUPERVISOR_SESSION_ID": lease1.session_id,
++            "CODIST_SUPERVISOR_EPOCH": str(lease1.epoch),
++            "CODIST_SUPERVISOR_LEASE_KEY": lease1.lease_key,
++        }
++        _seed_dangling_state(self.root, self.store)
++        lease1_bytes = guard.store.path.read_bytes()
++
++        # 1. Worker / Reviewer attempting --takeover even WITH capability_ref is rejected with E_SCOPE_DRIFT + capability.denied
++        t_bad = NOW + timedelta(seconds=20)
++        before_worker = len(self._events("capability.denied"))
++        for bad_role, bad_actor in (("worker", "worker-takeover"), ("reviewer", "reviewer-takeover")):
++            with patch.object(supervisor.clock, "utc_now", return_value=t_bad):
++                c_w, o_w, e_w = _run_cli(
++                    "handover", "--takeover", "--to-session", "sup-sess-hijack",
++                    "--reason", "越权冷接管", "--capability-ref", "operator@2026-11-28:takeover#bad",
++                    "--root", str(self.root), "--json",
++                    env_overrides={"CODIST_SUPERVISOR_ROLE": bad_role, "CODIST_SUPERVISOR_ACTOR_ID": bad_actor},
++                )
++            self.assertEqual((c_w, o_w), (2, ""))
++            self.assertEqual(json.loads(e_w)["code"], "E_SCOPE_DRIFT")
++            self.assertNotIn(lease1.lease_key, e_w)
++        self.assertEqual(guard.store.path.read_bytes(), lease1_bytes)
++        self.assertEqual(len(self._events("capability.denied")), before_worker + 2)
++        self.assertEqual(self._events("supervisor.handover"), [])
++
++        # 2. Unauthorized --takeover (missing capability_ref) is rejected with E_FIELD_MISSING, lease unchanged, capability.denied logged
++        before_unauth = len(self._events("capability.denied"))
++        t_unauth = NOW + timedelta(seconds=25)
++        with patch.object(supervisor.clock, "utc_now", return_value=t_unauth):
++            c_noauth, o_noauth, e_noauth = _run_cli(
++                "handover", "--takeover", "--to-session", "sup-sess-new", "--reason", "旧督导失联冷接管",
++                "--root", str(self.root), "--json",
++            )
++        self.assertEqual((c_noauth, o_noauth), (2, ""), f"unauthorized --takeover must fail: code={c_noauth} out={o_noauth!r} err={e_noauth!r}")
++        noauth_doc = json.loads(e_noauth)
++        self.assertEqual(noauth_doc["code"], "E_FIELD_MISSING")
++        self.assertIn("capability_ref", noauth_doc["missing"])
++        self.assertEqual(guard.store.path.read_bytes(), lease1_bytes)
++        self.assertEqual(self._events("supervisor.handover"), [])
++        denials_after = self._events("capability.denied")
++        self.assertEqual(len(denials_after), before_unauth + 1)
++        self.assertEqual(denials_after[-1]["actor"]["role"], "validator")
++        self.assertEqual(denials_after[-1]["payload"]["attempted_type"], "supervisor.handover.takeover")
++        self.assertNotIn(lease1.lease_key, json.dumps(denials_after[-1]))
++
++        # 2b. Malformed capability_ref is ALSO rejected with E_FIELD_MISSING + capability.denied, lease unchanged
++        for bad_cap in ("not-an-operator", "operator@missing-reason", "operator@2026-11-28:", "operator@bad space:reason"):
++            before_mal = len(self._events("capability.denied"))
++            with patch.object(supervisor.clock, "utc_now", return_value=t_unauth):
++                c_m, o_m, e_m = _run_cli(
++                    "handover", "--takeover", "--to-session", "sup-sess-new", "--reason", "旧督导失联冷接管",
++                    "--capability-ref", bad_cap, "--root", str(self.root), "--json",
++                )
++            self.assertEqual((c_m, o_m), (2, ""), bad_cap)
++            self.assertEqual(json.loads(e_m)["code"], "E_FIELD_MISSING", bad_cap)
++            self.assertEqual(guard.store.path.read_bytes(), lease1_bytes)
++            self.assertEqual(len(self._events("capability.denied")), before_mal + 1)
++
++        # 3. Authorized --takeover succeeds despite unresolved dangling items (no deadlock!), emits reconciliation snapshot
++        cap_ref = "operator@2026-11-28:cold-takeover#1"
++        t_take = NOW + timedelta(seconds=40)
++        with patch.object(supervisor.clock, "utc_now", return_value=t_take):
++            c_ok, o_ok, e_ok = _run_cli(
++                "handover", "--takeover", "--to-session", "sup-sess-new",
++                "--reason", "旧督导崩溃失联授权冷接管", "--capability-ref", cap_ref,
++                "--root", str(self.root), "--json",
++            )
++        self.assertEqual((c_ok, e_ok), (0, ""), f"authorized --takeover failed: {e_ok!r}")
++        ok_doc = json.loads(o_ok)
++        self.assertTrue(ok_doc["ok"])
++        self.assertEqual(ok_doc["mode"], "takeover")
++        self.assertEqual(ok_doc["epoch"], 2)
++        self.assertEqual(ok_doc["capability_ref"], cap_ref)
++        self.assertNotIn(lease1.lease_key, o_ok)
++
++        lease2 = guard.store.read()
++        self.assertIsNotNone(lease2)
++        assert lease2 is not None
++        self.assertEqual((lease2.session_id, lease2.epoch), ("sup-sess-new", 2))
++        self.assertNotEqual(lease2.lease_key, lease1.lease_key)
++        self.assertNotIn(lease2.lease_key, o_ok)
++
++        # 4. Verify ledger supervisor.handover{mode="takeover"}, reconciliation statement, dual views, zero loop.stopped/started
++        ho_events = self._events("supervisor.handover")
++        self.assertEqual(len(ho_events), 1)
++        ho_ev = ho_events[0]
++        payload = ho_ev["payload"]
++        self.assertEqual(payload["from_session"], "sup-sess-lost")
++        self.assertEqual(payload["to_session"], "sup-sess-new")
++        self.assertEqual(payload["epoch"], 2)
++        self.assertEqual(payload["mode"], "takeover")
++        self.assertEqual(payload["reason"], "旧督导崩溃失联授权冷接管")
++        self.assertEqual(payload["capability_ref"], cap_ref)
++        snap = payload["snapshot"]
++        self.assertIsInstance(snap, dict)
++        self.assertEqual(snap["mode"], "takeover")
++        self.assertGreaterEqual(snap["dangling_count"], 4)
++        snap_kinds = {item["kind"] for item in snap["dangling"]}
++        self.assertTrue(
++            {"in_flight_dispatch", "pending_proposal", "open_risk_note", "uncleared_wake_packet"} <= snap_kinds,
++            snap,
++        )
++        self.assertEqual(len(snap["input_hash"]), 64)
++        self.assertEqual(self._events("loop.stopped", "loop.started"), [])
++
++        handover_mod = self._require_handover_impl()
++        all_events = self.store.verified_events()
++        legacy = handover_mod.HandoverPolicy.read_legacy_view(ho_ev, events=all_events)
++        new_view = handover_mod.HandoverPolicy.read_view(ho_ev, events=all_events)
++        self.assertEqual((legacy["from"], legacy["to"], legacy["reason"]), (payload["from_session"], payload["to_session"], payload["reason"]))
++        self.assertEqual(new_view["capability_ref"], cap_ref)
++        self.assertIn("前任督导确认先完成 T01 再推进 T02", [j["reason"] for j in legacy["judgments"]])
++
++        # Determinism: same events + injected clock produce identical canonical payload and input_hash
++        pre_events = [ev for ev in all_events if ev["type"] != "supervisor.handover"]
++        wake_doc = json.loads((self.root / "run" / "supervisor" / "wake_packet.json").read_text(encoding="utf-8"))
++        plan_a = handover_mod.HandoverPolicy.plan_takeover(
++            pre_events, from_session="sup-sess-lost", to_session="sup-sess-new",
++            reason="旧督导崩溃失联授权冷接管", current_epoch=1, capability_ref=cap_ref,
++            now=t_take, wake_packet=wake_doc,
++        )
++        plan_b = handover_mod.HandoverPolicy.plan_takeover(
++            pre_events, from_session="sup-sess-lost", to_session="sup-sess-new",
++            reason="旧督导崩溃失联授权冷接管", current_epoch=1, capability_ref=cap_ref,
++            now=t_take, wake_packet=wake_doc,
++        )
++        self.assertEqual(plan_a.statement.input_hash, plan_b.statement.input_hash)
++        self.assertEqual(plan_a.payload, plan_b.payload)
++
++        # 5. Stale lost epoch 1 is immediately rejected; new epoch 2 succeeds
++        t_after = NOW + timedelta(seconds=50)
++        with patch.object(supervisor.clock, "utc_now", return_value=t_after):
++            c_old, _, e_old = _run_cli("queue", "add", "DRW-0002", "--root", str(self.root), "--json", env_overrides=env_lost)
++            c_old_tk, _, e_old_tk = _run_cli(
++                "handover", "--takeover", "--to-session", "sup-sess-stale-take",
++                "--reason", "旧代数冷接管", "--capability-ref", cap_ref,
++                "--root", str(self.root), "--json", env_overrides=env_lost,
++            )
++        self.assertEqual((c_old, json.loads(e_old)["code"]), (2, "E_SCOPE_DRIFT"))
++        self.assertEqual((c_old_tk, json.loads(e_old_tk)["code"]), (2, "E_SCOPE_DRIFT"))
++
++        env_new = {
++            "CODIST_SUPERVISOR_ROLE": "supervisor",
++            "CODIST_SUPERVISOR_SESSION_ID": lease2.session_id,
++            "CODIST_SUPERVISOR_EPOCH": str(lease2.epoch),
++            "CODIST_SUPERVISOR_LEASE_KEY": lease2.lease_key,
++        }
++        with patch.object(supervisor.clock, "utc_now", return_value=t_after):
++            c_new, o_new, e_new = _run_cli("queue", "add", "DRW-0002", "--root", str(self.root), "--json", env_overrides=env_new)
++        self.assertEqual((c_new, e_new), (0, ""))
++        self.assertTrue(json.loads(o_new)["ok"])
++
++        self.assertGreater(self.store.verify(), 0)
++        self._assert_no_lease_in_worktree()
++        self._assert_secret_absent(lease1.lease_key, lease2.lease_key)
++
++    def test_handover_boundaries_disputes_and_bounded_snapshot(self) -> None:
++        handover_mod = self._require_handover_impl()
++        policy = handover_mod.HandoverPolicy
++        # 1. Naive clock and same-session transfer rejected with E_FIELD_OUT_OF_RANGE
++        with self.assertRaises(handover_mod.HandoverError) as naive_err:
++            policy.check_warm([], from_session="s1", to_session="s2", reason="r", current_epoch=1, now=datetime(2026, 11, 28, 5, 0, 0))
++        self.assertEqual((naive_err.exception.code, naive_err.exception.kind), ("E_FIELD_OUT_OF_RANGE", "input_error"))
++        with self.assertRaises(handover_mod.HandoverError) as same_err:
++            policy.check_warm([], from_session="s1", to_session="s1", reason="r", current_epoch=1, now=NOW)
++        self.assertEqual(same_err.exception.code, "E_FIELD_OUT_OF_RANGE")
++
++        # 2. Combined --check and --takeover rejected by CLI
++        c_both, o_both, e_both = _run_cli("handover", "--check", "--takeover", "--root", str(self.root), "--json")
++        self.assertEqual((c_both, o_both, json.loads(e_both)["code"]), (2, "", "E_FIELD_OUT_OF_RANGE"))
++
++        # 3. Open dispute blocks warm check and clears after finding.adjudicated
++        t1 = NOW + timedelta(seconds=10)
++        self.store.append(
++            "finding.disputed", {"role": "worker", "id": "w1"}, {"kind": "review", "id": "code:D-1"},
++            {"fid": "F-01", "reason": "请求复核", "review_id": "code:D-1"}, at=t1.isoformat(),
++        )
++        res_open = policy.check_warm(
++            self.store.verified_events(), from_session="s1", to_session="s2", reason="温交接", current_epoch=1, now=t1 + timedelta(seconds=1),
++        )
++        self.assertFalse(res_open.ok)
++        self.assertEqual([d.kind for d in res_open.dangling], ["open_dispute"])
++        self.store.append(
++            "finding.adjudicated", {"role": "reviewer", "id": "r1"}, {"kind": "review", "id": "code:D-1"},
++            {"fid": "F-01", "verdict": "upheld", "reason": "维持原判", "review_id": "code:D-1"}, at=(t1 + timedelta(seconds=2)).isoformat(),
++        )
++        res_closed = policy.check_warm(
++            self.store.verified_events(), from_session="s1", to_session="s2", reason="温交接", current_epoch=1, now=t1 + timedelta(seconds=3),
++        )
++        self.assertTrue(res_closed.ok)
++
++        # 4. Large dangling & judgment history still stays within ledger MAX_PAYLOAD_BYTES and works with events=None read views
++        synthetic = [
++            {
++                "seq": idx + 1, "type": "proposal.raised", "at": NOW.isoformat(),
++                "actor": {"role": "worker", "id": "w"}, "object": {"kind": "proposal", "id": f"P-{idx:03d}"},
++                "payload": {"proposal_id": f"P-{idx:03d}", "kind": "continue", "reason": "详细理由" * 20},
++            }
++            for idx in range(30)
++        ]
++        plan = policy.plan_takeover(
++            synthetic, from_session="s-old", to_session="s-new", reason="超长悬空冷接管",
++            current_epoch=1, capability_ref="operator@2026-11-28:big#1", now=NOW + timedelta(seconds=5),
++        )
++        self.assertTrue(plan.payload["snapshot"]["truncated"])
++        self.assertEqual(plan.payload["snapshot"]["dangling_count"], 30)
++        ev = self.store.append("supervisor.handover", {"role": "validator", "id": "codist.supervisor"}, {"kind": "system", "id": "supervisor"}, plan.payload, at=plan.at)
++        legacy_no_events = policy.read_legacy_view(ev)
++        self.assertEqual((legacy_no_events["from"], legacy_no_events["to"], legacy_no_events["reason"]), ("s-old", "s-new", "超长悬空冷接管"))
++        self.assertEqual(legacy_no_events["summary"]["dangling_count"], 30)
++
++        # 5. Cold takeover targeting another project's active session is rejected without modifying either lease
++        other = self.base / "project_other"
++        _seed_project(other)
++        guard_other = supervisor.SupervisorLeaseGuard(other, now_fn=lambda: NOW)
++        other_lease = guard_other.bind("sup-sess-other-active", supervisor_pid=77001, now=NOW)
++        other_bytes = guard_other.store.path.read_bytes()
++        guard_self = supervisor.SupervisorLeaseGuard(self.root, now_fn=lambda: NOW)
++        self_lease = guard_self.bind("sup-sess-self-lost", supervisor_pid=77002, now=NOW)
++        self_bytes = guard_self.store.path.read_bytes()
++        before_ho = len(self._events("supervisor.handover"))
++        with patch.object(supervisor.clock, "utc_now", return_value=NOW + timedelta(seconds=15)):
++            c_col, o_col, e_col = _run_cli(
++                "handover", "--takeover", "--to-session", other_lease.session_id,
++                "--reason", "跨项目混绑冷接管", "--capability-ref", "operator@2026-11-28:collision#1",
++                "--root", str(self.root), "--json",
++            )
++        self.assertEqual((c_col, o_col, json.loads(e_col)["code"]), (2, "", "E_FIELD_OUT_OF_RANGE"))
++        self.assertEqual(guard_other.store.path.read_bytes(), other_bytes)
++        self.assertEqual(guard_self.store.path.read_bytes(), self_bytes)
++        self.assertEqual(len(self._events("supervisor.handover")), before_ho)
++
++
+ if __name__ == "__main__":
+     unittest.main()

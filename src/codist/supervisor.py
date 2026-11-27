@@ -13,16 +13,17 @@ from typing import Any
 
 from . import activation, agents_config, arch_register, arch_schema, clock, drawing, drawing_arch_pin
 from . import drawing_registry, drawing_schema, ledger_core, ledger_store, milestones, next as next_route
-from . import next_model, plan_inputs, supervisor_brief, supervisor_budget, supervisor_lease, supervisor_loop
-from . import supervisor_preview, supervisor_queue as queue_model, supervisor_reconcile, supervisor_wake, worker
+from . import next_model, plan_inputs, supervisor_brief, supervisor_budget, supervisor_handover, supervisor_lease
+from . import supervisor_loop, supervisor_preview, supervisor_queue as queue_model, supervisor_reconcile, supervisor_wake, worker
 from .drawing_codes import is_blocking
 
-COMMANDS = ("check-config", "run", "logs", "queue", "wait", "intervene", "preview")
+COMMANDS = ("check-config", "run", "logs", "queue", "wait", "intervene", "preview", "handover")
 IMPLEMENTED = COMMANDS
 USAGE = "usage: python -m codist.supervisor {" + ",".join(COMMANDS) + "} ..."
 _CONTROLS_LOCK = threading.Lock()
 _ACTIVE_CONTROLS: dict[tuple[Path, str], tuple[object, Callable[[], object] | None]] = {}
 _SUPERVISOR = {"id": "supervisor", "role": "supervisor"}
+_HANDOVER_OBJ = {"kind": "system", "id": "supervisor"}
 
 
 @contextmanager
@@ -33,16 +34,13 @@ def bind_control(root: Path, dispatch_id: str, control: object, *, wait_reclaime
     finally:
         with _CONTROLS_LOCK:
             if _ACTIVE_CONTROLS.get(key) == entry: del _ACTIVE_CONTROLS[key]
-
 def _reclaim_bound_control(root: Path, dispatch_id: str) -> bool:
-    key = (Path(root).resolve(), dispatch_id)
-    with _CONTROLS_LOCK: entry = _ACTIVE_CONTROLS.get(key)
+    with _CONTROLS_LOCK: entry = _ACTIVE_CONTROLS.get((Path(root).resolve(), dispatch_id))
     if entry is None or not hasattr(entry[0], "cancel"): return False
     entry[0].cancel()
     if entry[1] is None: return False
     try: return bool(entry[1]())
     except TimeoutError: return False
-
 def _wait_kill_confirmed(budget: supervisor_budget.SupervisorBudget, dispatch_id: str, timeout_s: float) -> supervisor_budget.RunBudgetState | None:
     deadline, last_marker = time.monotonic() + timeout_s, None
     while True:
@@ -50,11 +48,9 @@ def _wait_kill_confirmed(budget: supervisor_budget.SupervisorBudget, dispatch_id
         except OSError: marker = None
         if marker != last_marker:
             last_marker = marker
-            active = budget.read().active
-            if active is not None and active.dispatch_id == dispatch_id and active.status == "killed": return active
+            if (active := budget.read().active) is not None and active.dispatch_id == dispatch_id and active.status == "killed": return active
         if time.monotonic() >= deadline: return None
         time.sleep(min(0.05, max(0.0, deadline - time.monotonic())))
-
 class SupervisorLeaseGuard:
     """督导管理命令的仓外租约、角色与 epoch 统一守卫（被拒统一经 supervisor_lease 落 capability.denied）。"""
     def __init__(self, root: str | Path, *, codist_home: str | Path | None = None, project_id: str | None = None, now_fn: Callable[[], datetime] | None = None, key_fn: Callable[[], str] | None = None, ledger: ledger_store.Ledger | None = None) -> None:
@@ -68,11 +64,9 @@ class SupervisorLeaseGuard:
             if exc.denial is not None: supervisor_lease.record_capability_denied(self.root, exc.denial, now=at, obj=obj, ledger=self._ledger)
             raise
     def bind(self, session_id: str, *, supervisor_pid: int | None = None, expected_epoch: int | None = None, now: datetime | None = None, actor_role: str = "supervisor") -> supervisor_lease.LeaseRecord:
-        at = self._at(now)
-        return self._run_guarded(lambda: self.store.bind(session_id, supervisor_pid=supervisor_pid, expected_epoch=expected_epoch, now=at, actor_role=actor_role), now=at)
+        at = self._at(now); return self._run_guarded(lambda: self.store.bind(session_id, supervisor_pid=supervisor_pid, expected_epoch=expected_epoch, now=at, actor_role=actor_role), now=at)
     def rotate(self, to_session: str, *, expected_epoch: int | None = None, supervisor_pid: int | None = None, now: datetime | None = None, actor_role: str = "supervisor", current_lease_key: str | None = None, takeover: bool = False) -> supervisor_lease.LeaseRecord:
-        at = self._at(now)
-        return self._run_guarded(lambda: self.store.rotate(to_session, expected_epoch=expected_epoch, supervisor_pid=supervisor_pid, now=at, actor_role=actor_role, current_lease_key=current_lease_key, takeover=takeover), now=at)
+        at = self._at(now); return self._run_guarded(lambda: self.store.rotate(to_session, expected_epoch=expected_epoch, supervisor_pid=supervisor_pid, now=at, actor_role=actor_role, current_lease_key=current_lease_key, takeover=takeover), now=at)
     def authorize(self, command: str, caller: supervisor_lease.CallerIdentity | None, *, now: datetime | None = None, obj: Mapping[str, Any] | None = None) -> supervisor_lease.LeaseRecord:
         return self._run_guarded(lambda: self.store.verify(caller, command=command), now=now, obj=obj)
     def authorize_cli(self, command: str, *, env: Mapping[str, str] | None = None, now: datetime | None = None, obj: Mapping[str, Any] | None = None) -> supervisor_lease.LeaseRecord:
@@ -89,8 +83,7 @@ class SupervisorLeaseGuard:
             if boot:
                 logical = f"/runtime/{self.store.project_id}/{sl.LEASE_FILENAME}"
                 with suppress(sl.LeaseError, OSError), self.store._runtime_locked(), sl._pin_path(self.store.home, (sl.RUNTIME_DIRNAME, self.store.project_id), create=False, logical=logical) as pdir:
-                    if pdir is not None and (raw := sl._read_pinned_bytes(pdir, sl.LEASE_FILENAME, logical)) is not None and (cur := sl._parse_lease(raw, logical, expected_project=self.store.project_id)) and (cur.session_id, cur.epoch) == (lease.session_id, lease.epoch) and hmac.compare_digest(cur.lease_key, lease.lease_key):
-                        sl._unlink_pinned(pdir, sl.LEASE_FILENAME)
+                    if pdir is not None and (raw := sl._read_pinned_bytes(pdir, sl.LEASE_FILENAME, logical)) is not None and (cur := sl._parse_lease(raw, logical, expected_project=self.store.project_id)) and (cur.session_id, cur.epoch) == (lease.session_id, lease.epoch) and hmac.compare_digest(cur.lease_key, lease.lease_key): sl._unlink_pinned(pdir, sl.LEASE_FILENAME)
 
 class _ParserError(ValueError): pass
 class _Parser(argparse.ArgumentParser):
@@ -101,20 +94,15 @@ def _parser() -> argparse.ArgumentParser:
     parser = _Parser(prog="python -m codist.supervisor", allow_abbrev=False); sub = parser.add_subparsers(dest="command")
     _add_common(sub.add_parser("check-config", allow_abbrev=False))
     run = sub.add_parser("run", allow_abbrev=False); _add_common(run); run.add_argument("--max-ticks")
-    logs = sub.add_parser("logs", allow_abbrev=False); _add_common(logs)
-    logs.add_argument("--tail")
-    logs.add_argument("--since")
-    logs.add_argument("--level")
+    logs = sub.add_parser("logs", allow_abbrev=False); _add_common(logs); logs.add_argument("--tail"); logs.add_argument("--since"); logs.add_argument("--level")
     wait = sub.add_parser("wait", allow_abbrev=False); _add_common(wait); wait.add_argument("--timeout-s")
-    intervene = sub.add_parser("intervene", allow_abbrev=False); _add_common(intervene)
-    intervene.add_argument("--action")
-    intervene.add_argument("--extra-seconds")
-    intervene.add_argument("--dispatch-id")
-    intervene.add_argument("--wake-id")
-    intervene.add_argument("--idempotency-key")
-    intervene.add_argument("--wait-timeout-s")
-    preview = sub.add_parser("preview", allow_abbrev=False); _add_common(preview)
-    preview.add_argument("--drawing")
+    iv = sub.add_parser("intervene", allow_abbrev=False); _add_common(iv)
+    iv.add_argument("--action"); iv.add_argument("--extra-seconds"); iv.add_argument("--dispatch-id")
+    iv.add_argument("--wake-id"); iv.add_argument("--idempotency-key"); iv.add_argument("--wait-timeout-s")
+    preview = sub.add_parser("preview", allow_abbrev=False); _add_common(preview); preview.add_argument("--drawing")
+    ho = sub.add_parser("handover", allow_abbrev=False); _add_common(ho)
+    ho.add_argument("--check", action="store_true"); ho.add_argument("--to-session"); ho.add_argument("--reason")
+    ho.add_argument("--takeover", action="store_true"); ho.add_argument("--capability-ref")
     actions = sub.add_parser("queue", allow_abbrev=False).add_subparsers(dest="queue_action")
     for action in ("add", "drop", "list"):
         command = actions.add_parser(action, allow_abbrev=False); _add_common(command)
@@ -127,6 +115,14 @@ def _parse_positive_int(raw: str | None, path: str) -> int | None:
     except ValueError: value = 0
     if value < 1: raise supervisor_loop.SupervisorLoopError("E_FIELD_OUT_OF_RANGE", path, "expected a positive integer")
     return value
+def _read_wake_packet(root: Path) -> dict[str, Any] | None:
+    if not (root / supervisor_wake.WAKE_PATH).exists(): return None
+    try:
+        raw = supervisor_loop._read_safe_bytes(root, supervisor_wake.WAKE_PATH.parts, f"/{supervisor_wake.WAKE_PATH.as_posix()}", limit=65536)
+        data = json.loads(raw[0].decode("utf-8"), object_pairs_hook=supervisor_budget._unique_keys) if raw else None
+        return data if isinstance(data, dict) else {"trigger": "invalid_wake_packet", "reason": "unreadable wake_packet.json"}
+    except (OSError, ValueError, UnicodeError, RecursionError):
+        return {"trigger": "invalid_wake_packet", "reason": "unreadable wake_packet.json"}
 
 
 class _QueueRuntime:
@@ -207,8 +203,7 @@ class _QueueRuntime:
             return drawing.check_file(signed, root=self.root, now=at.isoformat())
 
 class _BriefHook:
-    def __init__(self, root: Path) -> None:
-        self.writer, self.seen_trips, self.recorded_trips, self.last_block, self.emitted = supervisor_brief.BriefWriter(root), None, set(), None, set()
+    def __init__(self, root: Path) -> None: self.writer, self.seen_trips, self.recorded_trips, self.last_block, self.emitted = supervisor_brief.BriefWriter(root), None, set(), None, set()
     def _block_code(self, data: dict, events: list[dict]) -> str | None:
         for key in ("blocker", "trigger", "blocked_code"):
             if isinstance(val := data.get(key), str) and val.startswith("BLOCK_"): return val
@@ -221,104 +216,116 @@ class _BriefHook:
     def seed(self, duty: supervisor_budget.DutyBreakerState) -> None:
         if self.seen_trips is None: self.seen_trips = duty.breaker_trips - 1 if duty.status == "draining_to_pause" else duty.breaker_trips
     def after_tick(self, runtime: _QueueRuntime, wake: supervisor_wake.WakeService, loop: supervisor_loop.SupervisorLoop, data: dict, at: datetime) -> None:
-        runtime.facts(); snap = wake.budget.read(); duty = snap.duty; self.seed(duty)
-        assert self.seen_trips is not None
+        runtime.facts(); snap = wake.budget.read(); duty = snap.duty; self.seed(duty); assert self.seen_trips is not None
         in_flight = wake.active is not None or (snap.active is not None and snap.active.is_active) or bool(supervisor_reconcile.fold_dispatch_states(runtime.events).in_flight)
         if duty.breaker_trips > self.seen_trips or (data.get("trigger") == "duty_breaker" and duty.breaker_trips not in self.recorded_trips):
-            self.seen_trips = duty.breaker_trips; self.recorded_trips.add(duty.breaker_trips)
-            mode = (duty.last_brief or {}).get("mode", duty.on_breaker)
+            self.seen_trips = duty.breaker_trips; self.recorded_trips.add(duty.breaker_trips); mode = (duty.last_brief or {}).get("mode", duty.on_breaker)
             st = f"熔断暂停（on_breaker=pause，dispatch {duty.dispatches}/{duty.max_duty_dispatches}）" if mode == "pause" else f"熔断留痕自动续跑（on_breaker=continue，累计触发 #{duty.breaker_trips}）"
             nxt = "A：核对简报与账本后重启 supervisor run 续跑；B：调整 agents.json 的 max_duty_dispatches/on_breaker 后再启" if mode == "pause" else "已按 on_breaker=continue 自动重置计数续跑；如需暂停请改为 on_breaker=pause"
             self.writer.register_intent("breaker", status=st, next_step=nxt, now=at)
-        if (bcode := self._block_code(data, runtime.events)) is not None:
-            sig = (bcode, runtime.events[-1]["seq"] if runtime.events else 0)
-            if sig != self.last_block:
-                self.last_block = sig
-                self.writer.register_intent("blocked", status=f"阻塞停机（{bcode}）", next_step="A：按阻塞码补齐确认或修复后重启 supervisor run；B：核对 run/supervisor/wake_packet.json 人工裁决", now=at)
+        if (bcode := self._block_code(data, runtime.events)) is not None and (sig := (bcode, runtime.events[-1]["seq"] if runtime.events else 0)) != self.last_block:
+            self.last_block = sig; self.writer.register_intent("blocked", status=f"阻塞停机（{bcode}）", next_step="A：按阻塞码补齐确认或修复后重启 supervisor run；B：核对 run/supervisor/wake_packet.json 人工裁决", now=at)
         if (data.get("trigger") == "stage=close" or data.get("stage") == "close" or data.get("action") == "close") and "stage_close" not in self.emitted:
-            self.emitted.add("stage_close")
-            self.writer.register_intent("stage_close", status="里程碑收口（stage=close）", next_step="A：核对 L4 清债台账与全部 AC 证据后执行里程碑收口；B：若有未清 P2 债先补修复图或登记豁免", now=at)
+            self.emitted.add("stage_close"); self.writer.register_intent("stage_close", status="里程碑收口（stage=close）", next_step="A：核对 L4 清债台账与全部 AC 证据后执行里程碑收口；B：若有未清 P2 债先补修复图或登记豁免", now=at)
         elif data.get("action") == "standby" and "queue_empty" not in self.emitted:
-            self.emitted.add("queue_empty")
-            self.writer.register_intent("queue_empty", status="队列跑空停机待命（standby）", next_step="A：执行 codist.supervisor queue add <DRW-ID> 入队下一张已注册图纸后重启；B：确认阶段目标已完备则进入收口", now=at)
+            self.emitted.add("queue_empty"); self.writer.register_intent("queue_empty", status="队列跑空停机待命（standby）", next_step="A：执行 codist.supervisor queue add <DRW-ID> 入队下一张已注册图纸后重启；B：确认阶段目标已完备则进入收口", now=at)
         if in_flight or not self.writer.has_pending: return
         try: pending = tuple(item.drawing_id for item in runtime.queue.read().pending)
         except queue_model.QueueError: pending = ()
         try:
             for rec in self.writer.flush_after_inflight(in_flight=False, events=runtime.events, pending_drawings=pending, active_drawing=runtime.active.drawing_id if runtime.active else None, now=at):
                 loop.ops_log.append("info", "supervisor.brief.written", at=at, data={"after_wake": bool(data.get("wake_packet")), "lines": rec.line_count, "path": rec.path, "sha256": rec.sha256, "trigger": rec.trigger})
-        except supervisor_brief.BriefError as exc:
-            loop.ops_log.append("error", "supervisor.brief.rejected", at=at, data={"code": exc.code, "kind": exc.kind, "path": exc.path}); loop.request_stop()
-
+        except supervisor_brief.BriefError as exc: loop.ops_log.append("error", "supervisor.brief.rejected", at=at, data={"code": exc.code, "kind": exc.kind, "path": exc.path}); loop.request_stop()
 class SupervisorPreviewCli:
     def __init__(self, *, now_fn: Callable[[], datetime] | None = None) -> None: self.now_fn = now_fn
     def run(self, args: argparse.Namespace) -> int:
         try:
-            if not isinstance(args.drawing, str) or not args.drawing.strip():
-                raise supervisor_preview.PreviewError("E_FIELD_OUT_OF_RANGE", "/drawing", "--drawing is required")
+            if not isinstance(args.drawing, str) or not args.drawing.strip(): raise supervisor_preview.PreviewError("E_FIELD_OUT_OF_RANGE", "/drawing", "--drawing is required")
             at = self.now_fn() if self.now_fn is not None else clock.utc_now()
-            with supervisor_loop.pin_project_root(args.project, args.root) as (root, _):
-                preview = supervisor_preview.PreviewService(root).preview_drawing(args.drawing, now=at)
+            with supervisor_loop.pin_project_root(args.project, args.root) as (root, _): preview = supervisor_preview.PreviewService(root).preview_drawing(args.drawing, now=at)
         except supervisor_preview.PreviewError as exc: print(exc, file=sys.stderr); return 3 if exc.kind == "system_error" else 2
         except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc: print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
-        print(json.dumps(preview.document(), ensure_ascii=False, sort_keys=True) if args.json else supervisor_preview.render_preview_text(preview))
-        return 0
+        print(json.dumps(preview.document(), ensure_ascii=False, sort_keys=True) if args.json else supervisor_preview.render_preview_text(preview)); return 0
 class SupervisorCli:
-    def __init__(self, argv: Sequence[str] | None = None) -> None:
-        self.argv = list(sys.argv[1:] if argv is None else argv)
-
+    def __init__(self, argv: Sequence[str] | None = None) -> None: self.argv = list(sys.argv[1:] if argv is None else argv)
     def run(self) -> int:
         parser = _parser()
-        if not self.argv:
-            parser.parse_args([]); print(USAGE, file=sys.stderr); return 2
+        if not self.argv: parser.parse_args([]); print(USAGE, file=sys.stderr); return 2
         command = self.argv[0]
         if command in ("-h", "--help"):
             try: parser.parse_args(self.argv)
             except SystemExit as exc: return int(exc.code or 0)
             return 0
-        if command not in COMMANDS:
-            print(f"E_FIELD_OUT_OF_RANGE: /command: unknown subcommand {command!r}", file=sys.stderr); return 2
-        if command not in IMPLEMENTED:
-            print(f"E_FIELD_OUT_OF_RANGE: /command: subcommand {command!r} is not implemented yet", file=sys.stderr); return 2
+        if command not in COMMANDS: print(f"E_FIELD_OUT_OF_RANGE: /command: unknown subcommand {command!r}", file=sys.stderr); return 2
+        if command not in IMPLEMENTED: print(f"E_FIELD_OUT_OF_RANGE: /command: subcommand {command!r} is not implemented yet", file=sys.stderr); return 2
         try: args = parser.parse_args(self.argv)
-        except _ParserError as exc:
-            print(f"E_FIELD_OUT_OF_RANGE: /args: {exc}", file=sys.stderr); return 2
-        except SystemExit as exc:
-            return int(exc.code or 0)
-        if command == "check-config": return self._check_config(args)
-        if command == "run": return self._run(args)
-        if command == "queue": return self._queue(args)
-        if command == "intervene": return self._intervene(args)
-        if command == "preview": return SupervisorPreviewCli().run(args)
+        except _ParserError as exc: print(f"E_FIELD_OUT_OF_RANGE: /args: {exc}", file=sys.stderr); return 2
+        except SystemExit as exc: return int(exc.code or 0)
+        dispatch_map = {"check-config": self._check_config, "run": self._run, "queue": self._queue, "intervene": self._intervene, "handover": self._handover, "preview": SupervisorPreviewCli().run}
+        if command in dispatch_map: return dispatch_map[command](args)
         if command == "wait":
             try:
                 root, timeout = agents_config.project_root(args.project, args.root), _parse_positive_int(args.timeout_s, "/timeout-s")
                 if args.root is None and args.project == "current" and not (root / supervisor_wake.WAKE_PATH.parent).is_dir():
                     raise ValueError("implicit wait is not implemented for an uninitialized supervisor; use --root to wait before startup")
                 print(json.dumps(packet := supervisor_wake.wait(root, timeout_s=timeout), ensure_ascii=False, sort_keys=True)); return 0 if packet else 1
-            except (OSError, ValueError) as exc:
-                print(f"{supervisor_wake.WAKE_INVALID}: {exc}", file=sys.stderr); return 2
+            except (OSError, ValueError) as exc: print(f"{supervisor_wake.WAKE_INVALID}: {exc}", file=sys.stderr); return 2
         return self._logs(args)
 
-    def _intervene(self, args: argparse.Namespace) -> int:
-        if args.action is None and args.extra_seconds is None:
-            print("E_FIELD_OUT_OF_RANGE: /action: bare intervene is not implemented; specify --action kill or --action extend --extra-seconds <N>", file=sys.stderr); return 2
+    def _handover(self, args: argparse.Namespace) -> int:
+        if args.check and args.takeover:
+            err = supervisor_handover.HandoverError("E_FIELD_OUT_OF_RANGE", "/args", "--check and --takeover cannot be combined", "input_error")
+            print(json.dumps(err.to_dict(), ensure_ascii=False, sort_keys=True) if args.json else err, file=sys.stderr); return 2
         try:
-            cmd = supervisor_budget.validate_intervene_args(args.action, args.extra_seconds)
-            wait_s = supervisor_budget.parse_positive_int_arg(args.wait_timeout_s, "/wait-timeout-s") if args.wait_timeout_s is not None else 5
+            with supervisor_loop.pin_project_root(args.project, args.root) as (root, _):
+                now, policy, store = clock.utc_now(), supervisor_handover.HandoverPolicy(), ledger_store.Ledger(root)
+                guard = SupervisorLeaseGuard(root, now_fn=lambda: now, ledger=store)
+                events = store.verified_events() if (root / "ledger").exists() and not ledger_store.empty_skeleton(root) else []
+                wake_pkt = _read_wake_packet(root)
+                try: pending = tuple(item.drawing_id for item in queue_model.SupervisorQueue(root, now_fn=lambda: now).read().pending)
+                except (queue_model.QueueError, OSError): pending = ()
+                if args.takeover:
+                    caller, existing = supervisor_lease.caller_from_env(), guard.store.read()
+                    if caller is not None and (caller.role != "supervisor" or (caller.epoch is not None and (existing is None or caller.epoch != existing.epoch)) or (caller.lease_key is not None and (existing is None or not hmac.compare_digest(caller.lease_key, existing.lease_key)))):
+                        guard.authorize("handover.takeover", caller, now=now, obj=_HANDOVER_OBJ)
+                    try: cap = policy.validate_capability_ref(args.capability_ref)
+                    except supervisor_handover.HandoverError as exc:
+                        role, aid = supervisor_lease._safe_actor(caller.role if caller else None, caller.actor_id if caller else None, caller.session_id if caller else args.to_session)
+                        supervisor_lease.record_capability_denied(root, supervisor_lease.LeaseDenial(exc.code, exc.path, "supervisor.handover.takeover", role, aid, exc.detail), now=now, obj=_HANDOVER_OBJ, ledger=store); raise
+                    if existing is None: guard.rotate(args.to_session or "missing", now=now, actor_role="supervisor", takeover=True)
+                    assert existing is not None
+                    plan = policy.plan_takeover(events, from_session=existing.session_id, to_session=args.to_session, reason=args.reason, current_epoch=existing.epoch, capability_ref=cap, now=now, wake_packet=wake_pkt, pending_drawings=pending)
+                    new_lease = guard.rotate(plan.to_session, expected_epoch=existing.epoch, now=now, actor_role="supervisor", takeover=True)
+                else:
+                    existing = guard.authorize_cli("handover", now=now, obj=_HANDOVER_OBJ)
+                    if args.check:
+                        res = policy.check_warm(events, from_session=existing.session_id, to_session=args.to_session, reason=args.reason, current_epoch=existing.epoch, now=now, wake_packet=wake_pkt, pending_drawings=pending)
+                        if not res.ok: raise supervisor_handover.HandoverError(res.code or "E_FIELD_MISSING", "/handover/check", f"warm check refused (missing={len(res.missing)}, dangling={len(res.dangling)})", "business_reject", missing=res.missing, dangling=res.dangling)
+                        print(json.dumps(res.to_dict(), ensure_ascii=False, sort_keys=True) if args.json else f"ok: handover check passed (epoch={existing.epoch})"); return 0
+                    plan = policy.plan_warm(events, from_session=existing.session_id, to_session=args.to_session, reason=args.reason, current_epoch=existing.epoch, now=now, wake_packet=wake_pkt, pending_drawings=pending)
+                    new_lease = guard.rotate(plan.to_session, expected_epoch=existing.epoch, current_lease_key=existing.lease_key, now=now, actor_role="supervisor")
+                ev = store.append("supervisor.handover", supervisor_lease.VALIDATOR_ACTOR, _HANDOVER_OBJ, plan.payload, at=plan.at)
+                supervisor_loop.OpsLog(root).append("info", "supervisor.handover.completed", at=now, data=plan.ops_data(ev["seq"]))
+            print(json.dumps(plan.cli_result(ev["seq"]), ensure_ascii=False, sort_keys=True) if args.json else f"ok: mode={plan.mode} epoch={new_lease.epoch} from={plan.from_session} to={plan.to_session}"); return 0
+        except supervisor_handover.HandoverError as exc: print(json.dumps(exc.to_dict(), ensure_ascii=False, sort_keys=True) if args.json else exc, file=sys.stderr); return 2
+        except supervisor_lease.LeaseError as exc: print(json.dumps({"ok": False, "code": exc.code, "message": exc.detail, "kind": exc.kind, "fix": exc.fix}, ensure_ascii=False, sort_keys=True) if args.json else exc, file=sys.stderr); return 3 if exc.kind == "system_error" else 2
+        except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError, ledger_core.LedgerError) as exc: print(exc, file=sys.stderr); return 3 if getattr(exc, "code", None) == "E_INTERNAL" else 2
+        except (OSError, ValueError, RuntimeError) as exc: print(exc, file=sys.stderr); return 3
+
+    def _intervene(self, args: argparse.Namespace) -> int:
+        if args.action is None and args.extra_seconds is None: print("E_FIELD_OUT_OF_RANGE: /action: bare intervene is not implemented; specify --action kill or --action extend --extra-seconds <N>", file=sys.stderr); return 2
+        try:
+            cmd, wait_s = supervisor_budget.validate_intervene_args(args.action, args.extra_seconds), (supervisor_budget.parse_positive_int_arg(args.wait_timeout_s, "/wait-timeout-s") if args.wait_timeout_s is not None else 5)
             with supervisor_loop.pin_project_root(args.project, args.root) as (root, _):
                 now = clock.utc_now()
                 SupervisorLeaseGuard(root, now_fn=lambda: now).authorize_cli("intervene", now=now, obj={"kind": "dispatch", "id": args.dispatch_id or "active"})
-                resolved = agents_config.resolve(root)
-                budget = supervisor_budget.SupervisorBudget(root, resolved.supervisor, now_fn=lambda: now)
+                budget = supervisor_budget.SupervisorBudget(root, agents_config.resolve(root).supervisor, now_fn=lambda: now)
                 result = budget.intervene(action=cmd.action, extra_seconds=cmd.extra_seconds, dispatch_id=args.dispatch_id, wake_id=args.wake_id, idempotency_key=args.idempotency_key, confirm_kill=False, now=now)
                 state, reclaimed_live = result.state, False
                 if result.reclaim and state.status != "killed":
-                    if _reclaim_bound_control(root, state.dispatch_id): state = budget.confirm_killed(state.dispatch_id, now=clock.utc_now()); reclaimed_live = True
-                    else:
-                        if (confirmed := _wait_kill_confirmed(budget, state.dispatch_id, float(wait_s))) is None:
-                            raise supervisor_budget.BudgetError(supervisor_budget.ACTION_ERROR, "/active", "kill requested but process-tree reclamation was not confirmed", "conflict")
-                        state, reclaimed_live = confirmed, True
+                    if _reclaim_bound_control(root, state.dispatch_id): state, reclaimed_live = budget.confirm_killed(state.dispatch_id, now=clock.utc_now()), True
+                    elif (confirmed := _wait_kill_confirmed(budget, state.dispatch_id, float(wait_s))) is not None: state, reclaimed_live = confirmed, True
+                    else: raise supervisor_budget.BudgetError(supervisor_budget.ACTION_ERROR, "/active", "kill requested but process-tree reclamation was not confirmed", "conflict")
                 elif result.reclaim and state.status == "killed": reclaimed_live = True
                 supervisor_loop.OpsLog(root).append("info", "supervisor.budget.intervene", at=now, data={"action": result.action, "dispatch_id": state.dispatch_id, "effective_budget_s": result.effective_budget_s, "extra_seconds": result.extra_seconds, "reclaim": result.reclaim, "reclaimed_live": reclaimed_live, "replayed": result.replayed})
         except (supervisor_budget.BudgetError, supervisor_lease.LeaseError) as exc: print(exc, file=sys.stderr); return 3 if exc.kind == "system_error" else 2
@@ -346,18 +353,16 @@ class SupervisorCli:
         except (OSError, ValueError, RuntimeError) as exc: print(queue_model.QueueError(queue_model.INVALID, str(exc), "system_error"), file=sys.stderr); return 3
 
     def _check_config(self, args: argparse.Namespace) -> int:
-        try: root = agents_config.project_root(args.project, args.root); resolved = agents_config.resolve(root)
+        try: resolved = agents_config.resolve(agents_config.project_root(args.project, args.root))
         except agents_config.ConfigError as exc: print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
         print(json.dumps({"ok": True, "config_digest": resolved.config_digest, "supervisor": resolved.supervisor.view()}, ensure_ascii=False, sort_keys=True)); return 0
-
     def _run(self, args: argparse.Namespace) -> int:
         try:
             max_ticks = _parse_positive_int(args.max_ticks, "/max-ticks")
             with supervisor_loop.pin_project_root(args.project, args.root) as (root, root_id), SupervisorLeaseGuard(root).run_lease() as (lease, boot, rec):
                 resolved, runtime, progress = agents_config.resolve(root), _QueueRuntime(root), {}
                 def on_tick(tick_number: int, at: datetime) -> None:
-                    nonlocal progress
-                    runtime.queue.now_fn, step_data = lambda: at, {}
+                    nonlocal progress; runtime.queue.now_fn, step_data = lambda: at, {}
                     try:
                         wake.budget.flush_pending_clear(now=at); runtime.facts()
                         if not (root / supervisor_wake.WAKE_PATH).is_file() and (confirmation := runtime.design_confirmation(at)) is not None:
@@ -380,20 +385,14 @@ class SupervisorCli:
         except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc: print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
         except (OSError, ledger_core.LedgerError, activation.ActivationError, queue_model.QueueError) as exc: print(exc, file=sys.stderr); return 3
         print(json.dumps({**progress, "heartbeat_writes": summary.heartbeat_writes, "ok": True, "stopped_by": summary.stopped_by, "ticks": summary.ticks}, ensure_ascii=False, sort_keys=True) if args.json else f"ok: ticks={summary.ticks} heartbeat_writes={summary.heartbeat_writes} stopped_by={summary.stopped_by}"); return 0
-
     def _logs(self, args: argparse.Namespace) -> int:
         try:
-            tail = _parse_positive_int(args.tail, "/tail")
-            supervisor_loop.validate_log_filters(tail=tail, since=args.since, level=args.level)
-            with supervisor_loop.pin_project_root(args.project, args.root) as (root, root_id):
-                entries = supervisor_loop.read_ops_logs(root, tail=tail, since=args.since, level=args.level, expected_root_id=root_id)
-        except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc:
-            print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
+            tail = _parse_positive_int(args.tail, "/tail"); supervisor_loop.validate_log_filters(tail=tail, since=args.since, level=args.level)
+            with supervisor_loop.pin_project_root(args.project, args.root) as (root, root_id): entries = supervisor_loop.read_ops_logs(root, tail=tail, since=args.since, level=args.level, expected_root_id=root_id)
+        except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc: print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
         if args.json: print(json.dumps({"count": len(entries), "entries": entries, "ok": True}, ensure_ascii=False, sort_keys=True))
         else:
             for entry in entries: print(json.dumps(entry, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
         return 0
-
-
 def main(argv: Sequence[str] | None = None) -> int: return SupervisorCli(argv).run()
 if __name__ == "__main__": raise SystemExit(main())

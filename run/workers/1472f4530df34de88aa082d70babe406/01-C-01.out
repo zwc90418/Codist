@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_warm_check_refuses_then_succeeds_with_legacy_view_compat (tests.test_supervisor_handover.Handover.test_warm_check_refuses_then_succeeds_with_legacy_view_compat)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_handover.py", line 644, in test_warm_check_refuses_then_succeeds_with_legacy_view_compat
+    self.assertIn("E_FIELD_MISSING", err, f"expected E_FIELD_MISSING for dangling warm check, got: {err!r}")
+AssertionError: 'E_FIELD_MISSING' not found in "E_FIELD_OUT_OF_RANGE: /command: unknown subcommand 'handover'\n" : expected E_FIELD_MISSING for dangling warm check, got: "E_FIELD_OUT_OF_RANGE: /command: unknown subcommand 'handover'\n"
+
+----------------------------------------------------------------------
+Ran 1 test in 0.244s
+
+FAILED (failures=1)
