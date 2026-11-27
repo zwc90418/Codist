@@ -1105,6 +1105,31 @@ class ReadonlyReviewOnce(unittest.TestCase):
             raw4, _ = review_channel.review_once(groups, self._probe_for(groups, 0), self._prompt, exec_both, channel_adapter.ExecRequest)
             self.assertEqual(json.loads(raw4)["findings"][0]["id"], "F-CH")
 
+    def test_codex_receipt_accepts_object_result_and_prompt_says_so(self) -> None:
+        answer = baseline_answer()
+        prompt = review_channel._readonly_prompt(self._prompt("/tmp/lens-answer.json"), "/tmp/lens-answer.json", "codex")
+        self.assertIn("无法写盘", prompt.splitlines()[0])
+        self.assertIn('"result":{"lenses"', prompt)
+        self.assertNotIn("序列化成 JSON 字符串", prompt)
+        self.assertIn("request_hash", prompt)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            groups = self._groups(root)
+
+            def exec_codex_object(group, req):
+                spool = req.log_dir / "channel-object"
+                spool.mkdir()
+                stdout = spool / "stdout.log"
+                stdout.write_text('{"type":"turn.completed"}\n', encoding="utf-8")
+                (spool / "output.json").write_text(
+                    json.dumps({"request_hash": "a" * 64, "result": answer}, ensure_ascii=False), encoding="utf-8")
+                return channel_adapter.ExecResult(ok=True, terminal="succeeded", exit_code=0, stdout=stdout, request_hash="a" * 64)
+
+            raw, proof = review_channel.review_once(
+                groups, self._probe_for(groups, 0), self._prompt, exec_codex_object, channel_adapter.ExecRequest)
+            self.assertEqual(json.loads(raw), answer)
+            self.assertEqual(proof["group_index"], 0)
+
     def test_parse_failure_gives_diagnosable_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

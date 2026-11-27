@@ -1,14 +1,9 @@
 """机器督导单实例守护循环、崩溃在途对账接线、节流原子心跳、ops.jsonl 轮转与流式日志查询。"""
 from __future__ import annotations
 import errno, json, os, secrets, signal, stat, struct, subprocess, threading, time
-from collections.abc import Callable, Iterator, Mapping
-from contextlib import ExitStack, contextmanager, nullcontext, suppress
-from dataclasses import dataclass
-from datetime import datetime
-from pathlib import Path
-from typing import Any, BinaryIO
-from . import agents_config, clock, ledger_store, supervisor_config, supervisor_reconcile
-from .canonical import canonical_bytes, sha256_hex
+from collections.abc import Callable, Iterator, Mapping; from contextlib import ExitStack, contextmanager, nullcontext, suppress
+from dataclasses import dataclass; from datetime import datetime; from pathlib import Path; from typing import Any, BinaryIO
+from . import agents_config, clock, ledger_store, supervisor_config, supervisor_reconcile; from .canonical import canonical_bytes, sha256_hex
 SUPERVISOR_DIR, HEARTBEAT_SCHEMA, _RECONCILE_ACTOR = Path("run") / "supervisor", "codist/supervisor-heartbeat@1", {"role": "supervisor", "id": "codist.supervisor"}
 LOCK_FILENAME, HEARTBEAT_FILENAME, OPS_FILENAME, OPS_BACKUP_FILENAME = "supervisor.lock", "heartbeat.json", "ops.jsonl", "ops.jsonl.1"
 DEFAULT_OPS_MAX_BYTES, LOG_LEVELS, _LOCK_OFFSET, _TAIL_CHUNK_BYTES = 2 * 1024 * 1024, ("debug", "info", "warn", "error"), 4096, 65536
@@ -22,9 +17,9 @@ class _HeartbeatSharingConflict(OSError): pass
 class LoopSummary: ticks: int; heartbeat_writes: int; stopped_by: str; reconcile: supervisor_reconcile.ReconcileSummary | None = None
 def _err(path: str, msg: str, code: str = "E_FIELD_OUT_OF_RANGE") -> SupervisorLoopError: return SupervisorLoopError(code, path, msg)
 def _is_replace_sharing_error(exc: OSError) -> bool: return isinstance(exc, _HeartbeatSharingConflict) or getattr(exc, "winerror", None) in (32, 33)
+def _root_open_code(exc: OSError) -> str: return "E_FIELD_OUT_OF_RANGE" if (isinstance(exc, (FileNotFoundError, NotADirectoryError)) or exc.errno in (errno.ENOENT, errno.ENOTDIR, errno.ENAMETOOLONG, getattr(errno, "ELOOP", -1)) or getattr(exc, "winerror", None) in (2, 3, 123, 161, 206, 267)) else "E_INTERNAL"
 if os.name == "nt":
-    import ctypes, msvcrt
-    from ctypes import wintypes
+    import ctypes, msvcrt; from ctypes import wintypes
     _k32, _DW, _HD, _LP, _BL = ctypes.WinDLL("kernel32", use_last_error=True), wintypes.DWORD, wintypes.HANDLE, wintypes.LPVOID, wintypes.BOOL
     for _fn, _at, _rt in (("CreateFileW", (wintypes.LPCWSTR, _DW, _DW, _LP, _DW, _DW, _HD), _HD), ("GetFileInformationByHandle", (_HD, _LP), _BL), ("SetFileInformationByHandle", (_HD, ctypes.c_int, _LP, _DW), _BL), ("OpenProcess", (_DW, _BL, _DW), _HD), ("GetExitCodeProcess", (_HD, ctypes.POINTER(_DW)), _BL), ("CloseHandle", (_HD,), _BL)):
         getattr(_k32, _fn).argtypes, getattr(_k32, _fn).restype = _at, _rt
@@ -42,8 +37,11 @@ if os.name == "nt":
     def _pin_root_handle(raw: Path) -> Iterator[tuple[Path, _FileId]]:
         try: h, fid = _win_open_info(raw, 0x80000000, 0x03, 3, _FL_DIR, want_dir=True, single_link=False, logical="/project")
         except FileNotFoundError: raise _err("/project", "expected an existing project directory") from None
-        except OSError as exc: raise _err("/project", f"invalid project root: {exc}") from exc
-        try: yield raw.resolve(), fid
+        except OSError as exc: raise _err("/project", f"invalid project root: {exc}", _root_open_code(exc)) from exc
+        try:
+            try: resolved = raw.resolve()
+            except OSError as exc: raise _err("/project", f"cannot resolve project root: {exc}", _root_open_code(exc)) from exc
+            yield resolved, fid
         finally: _k32.CloseHandle(h)
     @contextmanager
     def _pin_dir(root: Path, *, create: bool, expected_root_id: _FileId | None = None) -> Iterator[_Pinned | None]:
@@ -86,8 +84,11 @@ else:
     def _pin_root_handle(raw: Path) -> Iterator[tuple[Path, _FileId]]:
         try: rfd = os.open(raw, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0))
         except FileNotFoundError: raise _err("/project", "expected an existing project directory") from None
-        except OSError as exc: raise _err("/project", f"project root symlink or invalid dir: {exc}") from exc
-        try: yield raw.resolve(), ((st := os.fstat(rfd)).st_dev, st.st_ino)
+        except OSError as exc: raise _err("/project", f"project root symlink or invalid dir: {exc}", _root_open_code(exc)) from exc
+        try:
+            try: resolved, st = raw.resolve(), os.fstat(rfd)
+            except OSError as exc: raise _err("/project", f"cannot inspect project root: {exc}", _root_open_code(exc)) from exc
+            yield resolved, (st.st_dev, st.st_ino)
         finally: os.close(rfd)
     @contextmanager
     def _pin_dir(root: Path, *, create: bool, expected_root_id: _FileId | None = None) -> Iterator[_Pinned | None]:
@@ -110,13 +111,16 @@ else:
                 stack.callback(os.close, dfd); run_dfd = dfd if part == "run" else run_dfd
             yield cur, dfd, run_dfd, root_dfd
     def _open_file_fd(pinned: _Pinned, name: str, mode: str, logical: str) -> int:
-        flags = {"lock": os.O_RDWR | os.O_CREAT, "append": os.O_WRONLY | os.O_CREAT | os.O_APPEND, "read": os.O_RDONLY}[mode]
-        try: fd = os.open(name, flags | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0), 0o600, dir_fd=pinned[1])
+        try: fd = os.open(name, {"lock": os.O_RDWR | os.O_CREAT, "append": os.O_WRONLY | os.O_CREAT | os.O_APPEND, "read": os.O_RDONLY}[mode] | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0), 0o600, dir_fd=pinned[1])
         except OSError as exc:
             if exc.errno in (errno.ELOOP, errno.EISDIR, errno.ENXIO): raise _err(logical, "symlink or special file is not allowed") from exc
             raise
-        if not stat.S_ISREG((st := os.fstat(fd)).st_mode) or (mode != "read" and st.st_nlink > 1): os.close(fd); raise _err(logical, "expected single-link regular file")
-        return fd
+        try:
+            if not stat.S_ISREG((st := os.fstat(fd)).st_mode) or (mode != "read" and st.st_nlink > 1): raise _err(logical, "expected single-link regular file")
+            return fd
+        except BaseException:
+            with suppress(OSError): os.close(fd)
+            raise
     def _rotate_file(pinned: _Pinned, src_name: str, dst_name: str, logical: str) -> None:
         with suppress(FileNotFoundError):
             if stat.S_ISLNK((st := os.stat(dst_name, dir_fd=pinned[1], follow_symlinks=False)).st_mode) or not stat.S_ISREG(st.st_mode) or st.st_nlink > 1: raise _err(logical, "expected single-link regular file")
@@ -198,8 +202,7 @@ class SupervisorLock:
             if fd is not None:
                 with suppress(OSError): _flock_op(fd, acquire=False)
                 os.close(fd)
-        finally:
-            if stack is not None: stack.close()
+        finally: stack.close() if stack is not None else None
     def __enter__(self) -> SupervisorLock: self.acquire(); return self
     def __exit__(self, *exc: object) -> None: self.release()
 def _tail_bytes_fitting(pinned: _Pinned, filename: str, max_bytes: int, logical: str) -> bytes:
@@ -220,8 +223,7 @@ class OpsLog:
         if oversized: _write_atomic_pinned(pin, OPS_BACKUP_FILENAME, _tail_bytes_fitting(pin, OPS_BACKUP_FILENAME, self.max_bytes, "/run/supervisor/ops.jsonl.1"), "/run/supervisor/ops.jsonl.1")
     def append(self, level: str, event: str, *, at: datetime, data: Mapping[str, Any] | None = None, pinned: _Pinned | None = None) -> dict[str, Any]:
         if level not in LOG_LEVELS: raise _err("/level", f"unknown log level {level!r}")
-        entry: dict[str, Any] = {"at": _format_iso(at), "event": event, "level": level} | ({"data": dict(data)} if data else {})
-        line = canonical_bytes(entry) + b"\n"
+        entry: dict[str, Any] = {"at": _format_iso(at), "event": event, "level": level} | ({"data": dict(data)} if data else {}); line = canonical_bytes(entry) + b"\n"
         if len(line) > self.max_bytes:
             entry = {"at": entry["at"], "event": event, "level": level, "truncated": True}; line = canonical_bytes(entry) + b"\n"
             if len(line) > self.max_bytes: raise _err("/ops_max_bytes", "single log entry exceeds max_bytes")
@@ -245,8 +247,7 @@ def _match_record(raw: bytes, level: str | None, since_dt: datetime | None) -> d
     try: rec = json.loads(raw.decode("utf-8")); return None if (not isinstance(rec, dict) or (level is not None and rec.get("level") != level) or (since_dt is not None and parse_iso_aware(rec.get("at"), "/at") < since_dt)) else rec
     except (UnicodeError, ValueError, SupervisorLoopError): return None
 def _close_fds(*fds: int | None) -> None:
-    for fd in fds:
-        if fd is not None: os.close(fd)
+    for fd in (f for f in fds if f is not None): os.close(fd)
 def _open_log_pair(pinned: _Pinned) -> list[int]:
     for attempt in range(4):
         cur_fd = cur_id = bak_fd = bak_id = None
@@ -365,8 +366,7 @@ class SupervisorLoop:
     """单实例 2s tick 守护主循环：排他锁、冷启动在途对账、优雅停机、节流原子心跳与诊断日志。"""
     def __init__(self, root: Path, config: supervisor_config.SupervisorConfig, *, now_fn: Callable[[], datetime] | None = None, sleep_fn: Callable[[float], None] | None = None, stop_check: Callable[[], bool] | None = None, on_startup: Callable[[datetime], None] | None = None, on_tick: Callable[[int, datetime], None] | None = None, lifetime: Callable | None = None, ops_max_bytes: int = DEFAULT_OPS_MAX_BYTES, install_signals: bool = True, expected_root_id: _FileId | None = None, is_pid_alive: Callable[[int], bool | str] | None = None, diff_provider: Callable[[Path], bytes] | None = None) -> None:
         self.root, self.config, self._now, self._sleep, self._stop_check = Path(root), config, (clock.utc_now if now_fn is None else now_fn), sleep_fn, stop_check
-        self._on_startup, self._on_tick, self._install_signals = on_startup, on_tick, install_signals
-        self._is_pid_alive, self._diff_provider = (_default_is_pid_alive if is_pid_alive is None else is_pid_alive), (_default_worktree_diff if diff_provider is None else diff_provider)
+        self._on_startup, self._on_tick, self._install_signals, self._is_pid_alive, self._diff_provider = on_startup, on_tick, install_signals, (_default_is_pid_alive if is_pid_alive is None else is_pid_alive), (_default_worktree_diff if diff_provider is None else diff_provider)
         self.lock, self.ops_log = SupervisorLock(self.root, now_fn=self._now, expected_root_id=expected_root_id), OpsLog(self.root, max_bytes=ops_max_bytes)
         self._stop_cause: str | None = None; self._ticks = self._heartbeat_writes = 0; self._last_heartbeat_at: datetime | None = None; self._lifetime = lifetime
     def request_stop(self, signum: int = 0) -> None: self._stop_cause = "signal" if self._stop_cause is None else self._stop_cause

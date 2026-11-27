@@ -4,10 +4,10 @@ import json, os, subprocess, time
 from concurrent.futures import ThreadPoolExecutor, wait as wait_futures
 from contextlib import suppress
 from dataclasses import asdict, dataclass, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
-from . import channel_adapter, code_bundle, dispatch, dsh_bridge, ledger_view, next_model, plan_model, process_tree, submit, supervisor_budget, supervisor_loop, supervisor_queue, supervisor_reconcile, worker_budget, worker_receipt, worker_status
+from . import channel_adapter, code_bundle, dispatch, dsh_bridge, ledger_view, next_model, plan_model, process_tree, review_debt, submit, supervisor_budget, supervisor_loop, supervisor_queue, supervisor_reconcile, worker_budget, worker_receipt, worker_status
 from .canonical import canonical_bytes, content_hash, sha256_hex
 from .worker_receipt import _parse_red_records, _verify_red_evidence
 WAKE_PATH, STALL_PATH, STALL_SCHEMA, ACTOR = supervisor_queue.WAKE_PATH, supervisor_loop.SUPERVISOR_DIR / "stall.json", "codist/supervisor-stall@1", {"role": "supervisor", "id": "codist.supervisor"}
@@ -285,9 +285,17 @@ class WakeService:
         report_doc, digest, _ = submit._report(self.root, submission | {"report_path": report_path}, "code", binding, dispatch=did)
         if digest != report_sha: raise _invalid("report changed during validation")
         submit._check_receipt_report(receipt, digest)
-        blocking = [f"{row['id']}: {row['message']}" for row in report_doc["findings"] if row["severity"] in ("P0", "P1", "P2")]
-        if report_doc["conclusion"] == "fail" or blocking: return self.pause("repair", at, target, "; ".join(blocking) or "review concluded fail", evidence=[report_path])
-        submit._release_basis(report_doc); steps = [step for step in task.get("steps", ()) if step.get("run")]; gates = [step["run"] for step in steps]
+        argued, blocking, open_p2 = _classify_findings(report_doc["findings"], at, events, report_path, digest, did)
+        if argued: return self.pause("argue_pending", at, target, "; ".join(argued), evidence=[report_path])
+        if blocking or report_doc["conclusion"] == "fail": return self.pause("repair", at, target, "; ".join(blocking) or "review concluded fail", evidence=[report_path])
+        submit._release_basis(report_doc)
+        if open_p2:
+            handoff = receipt["review"].get("handoff") if isinstance(receipt.get("review"), dict) else None
+            if not isinstance(handoff, list): raise submit.SubmitError("E_FIELD_OUT_OF_RANGE", "receipt.review.handoff must be a list")
+            listed = {item.strip() for item in handoff if isinstance(item, str) and item.strip()}
+            if len({fid for fid, _ in open_p2}) != len(open_p2): raise submit.SubmitError("E_FIELD_OUT_OF_RANGE", "duplicate open P2 finding id")
+            if missing := [fid for fid, _ in open_p2 if fid not in listed]: raise submit.SubmitError("E_FIELD_OUT_OF_RANGE", f"receipt.review.handoff missing open P2: {', '.join(missing)}")
+        steps = [step for step in task.get("steps", ()) if step.get("run")]; gates = [step["run"] for step in steps]
         if receipt["gates"] and self.gate_receipts(self.root / base, gates) != receipt["gates"]: raise _invalid("worker gate reference changed after receipt creation")
         digests = {path: ended["payload"]["excerpt"]["envelope_sha256"], f"{base}/receipt.json": sha256_hex(_read(self.root, f"{base}/receipt.json")), report_path: digest}
         for idx, step in enumerate(steps):
@@ -309,13 +317,52 @@ class WakeService:
             submit.begin_code_review(self.root, submission | {"status": "completed"}, actor=ACTOR); return {"action": "reviewing", "target": target}
         accepted = submit.accept_code(self.root, submission | {"status": "reviewing", "report_path": report_path}, actor=ACTOR)
         if accepted["report_sha256"] != digest: raise _invalid("report changed during acceptance")
-        self._task_event("task.accepted", target, at, events, dispatch_id=did, digests=digests, review_id=review_id)
+        def land_p2():
+            if at.tzinfo is None or at.utcoffset() is None: raise _invalid("acceptance timestamp requires timezone offset")
+            due = (at.astimezone(supervisor_queue.QUEUE_TZ).date() + timedelta(days=30)).isoformat()
+            review_debt.add_rows(self.root, [_p2_debt_row(did, target, row, due) for _, row in open_p2])
+        self._task_event("task.accepted", target, at, events, dispatch_id=did, digests=digests, review_id=review_id, before_append=land_p2 if open_p2 else None)
         return {"action": "accept", "target": target, "report_sha256": digest}
-    def _task_event(self, kind, target, at, events, *, dispatch_id=None, digests=None, **extra):
+    def _task_event(self, kind, target, at, events, *, dispatch_id=None, digests=None, before_append=None, **extra):
         drawing_id, task_id = target.split("/")
-        self._append_at_head(events, kind, {"kind": "task", "id": target}, dict(task_id=task_id, drawing_id=drawing_id, **extra), at.isoformat(), target=target, dispatch_id=dispatch_id, digests=digests)
-    def _append_at_head(self, events, kind, obj, payload, stamp, *, target=None, dispatch_id=None, digests=None):
-        with self.store.locked(): _verify_no_drift_check(self.root, self.store, events, target=target, dispatch_id=dispatch_id, digests=digests); return self.store.append(kind, ACTOR, obj, payload, at=stamp, locked=True)
+        self._append_at_head(events, kind, {"kind": "task", "id": target}, dict(task_id=task_id, drawing_id=drawing_id, **extra), at.isoformat(), target=target, dispatch_id=dispatch_id, digests=digests, before_append=before_append)
+    def _append_at_head(self, events, kind, obj, payload, stamp, *, target=None, dispatch_id=None, digests=None, before_append=None):
+        with self.store.locked():
+            _verify_no_drift_check(self.root, self.store, events, target=target, dispatch_id=dispatch_id, digests=digests)
+            if before_append is not None: before_append()
+            return self.store.append(kind, ACTOR, obj, payload, at=stamp, locked=True)
+def _finding_disputes(events, report_path, digest, did, fids):
+    rpath = Path(report_path)
+    scope = {report_path.casefold(), rpath.name.casefold(), rpath.stem.casefold(), f"code:{did}".casefold()}
+    by_fold, disputed, closed = {}, set(), set()
+    for item in fids: by_fold.setdefault(item.casefold(), []).append(item)
+    for ev in events:
+        if ev["type"] not in ("finding.disputed", "finding.adjudicated"): continue
+        data = ev["payload"]; rid = data.get("review_id")
+        if not (isinstance(rid := rid if isinstance(rid, str) and rid.strip() else (ev["object"].get("id") if isinstance(ev.get("object"), dict) and ev["object"].get("kind") == "review" else None), str) and rid.strip().casefold() in scope): continue
+        fid = data.get("fid"); key = fid.strip() if isinstance(fid, str) else ""
+        targets = (key,) if key in fids else tuple(by_fold.get(key.casefold(), ()))
+        if not targets: continue
+        if ev["type"] == "finding.disputed": disputed.update(targets); closed.difference_update(targets)
+        elif len(targets) == 1 and data.get("report_sha256") == digest and data.get("verdict") in submit._CLOSING_VERDICTS:
+            disputed.discard(targets[0]); closed.add(targets[0])
+    return disputed, closed
+def _classify_findings(findings, at, events, report_path, digest, did):
+    fids = {review_debt.finding_id(row) for row in findings}
+    disputed, closed = _finding_disputes(events, report_path, digest, did, fids)
+    now_iso, argued, blocking, open_p2 = at.isoformat(), [], [], []
+    for row in findings:
+        norm = review_debt.debt_row_from_finding(row); fid = norm["id"]
+        if fid in disputed or (norm["status"] == "argued" and fid not in closed): argued.append(f"{fid}: {row['message']}"); continue
+        if norm["status"] == "argued": continue
+        if review_debt.cleared(norm, now=now_iso) and (norm["status"] != "waived" or submit._valid_waiver(norm.get("waiver"), now=now_iso)): continue
+        if norm["severity"] in review_debt.BLOCKING_SEVERITIES: blocking.append(f"{fid}: {row['message']}")
+        elif norm["severity"] in review_debt.CLOSURE_DEBT_SEVERITIES: open_p2.append((fid, row))
+    return argued, blocking, open_p2
+def _p2_debt_row(did, target, row, due):
+    fid, line = review_debt.finding_id(row), row.get("line")
+    artifact = f"{target}:{row['path']}:{line}" if type(line) is int and line > 0 else f"{target}:{row['path']}"
+    return {"id": f"{did}:{fid}", "severity": "p2", "status": "open", "owner": "supervisor", "due": due, "artifact": artifact, "summary": f"[{row['code']}] {row['message']}"}
 def _verify_no_drift_check(root, store, events, *, target=None, dispatch_id=None, digests=None):
     for rel, expected in (digests or {}).items():
         if sha256_hex(_read(root, rel)) != expected: raise _invalid(f"evidence changed during validation: {rel}")

@@ -196,8 +196,9 @@ class RunBriefAndTraceAnchorsTest(unittest.TestCase):
         self.assertEqual(review_schema.conclusion_from_findings([{"severity": "P3"}]), "pass-with-notes")
         for status in ("cleared", "closed", "resolved", "fixed"):
             self.assertEqual(review_schema.conclusion_from_findings([{"severity": "P1", "status": status}]), "pass-with-notes")
-        for sev in ("P0", "P1", "P2"):
+        for sev in ("P0", "P1"):
             self.assertEqual(review_schema.conclusion_from_findings([{"severity": sev}]), "fail")
+        self.assertEqual(review_schema.conclusion_from_findings([{"severity": "P2"}]), "pass-with-notes")
 
     def test_run_brief_preserves_missing_reasons_even_under_long_coverage_lists(self) -> None:
         cov = {

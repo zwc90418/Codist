@@ -897,8 +897,8 @@ _CLOSED_FINDING_STATUSES = frozenset({"cleared", "closed", "resolved", "fixed"})
 
 
 def conclusion_from_findings(findings: Any) -> str:
-    """存在未核销的 P0/P1/P2 阻断发现时结论为 fail，否则为 pass-with-notes。"""
-    if isinstance(findings, list) and any(isinstance(i, Mapping) and i.get("status", "open") not in _CLOSED_FINDING_STATUSES and i.get("severity") in ("P0", "P1", "P2") for i in findings):
+    """存在未核销的 P0/P1 阻断发现或 status=argued 时结论为 fail，否则为 pass-with-notes。"""
+    if isinstance(findings, list) and any(isinstance(i, Mapping) and (i.get("status") == "argued" or (i.get("status", "open") not in _CLOSED_FINDING_STATUSES and i.get("severity") in ("P0", "P1"))) for i in findings):
         return "fail"
     return "pass-with-notes"
 

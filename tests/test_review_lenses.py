@@ -5,9 +5,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from copy import deepcopy
 from difflib import unified_diff
+import unittest
 from unittest.mock import patch
 
-from codist import channel_adapter, code_bundle, review_channel, review_model, review_schema
+from codist import channel_adapter, code_bundle, review_channel, review_lenses, review_model, review_schema
 from codist.ledger_store import Ledger
 from tests.review_fakes import FakeAdapter, baseline_answer, configure_readonly, confirm_discipline
 from tests.test_review_channel import SEED_AT, _TempFixture, _call, _reset_ledger
@@ -581,3 +582,213 @@ class ReviewLenses(_TempFixture):
         confirm_discipline(root)
         answer["findings"][0]["rule"] = "R999"
         self._assert_refused(self._run(root, answer), "/findings/rule")
+
+    def _example_lenses(self):
+        return review_lenses.ReviewLenses(
+            rules=["M1", "R1"], code_facts={"arch_check": {"exit": 0}, "tests": {"exit": 0}, "undeclared": []},
+            changed=("src/example.py",), declared=("src/example.py",), diff=self.diff, diff_hash="0" * 64,
+            sources={}, old_sources={}, task=self.task, artifact=code_bundle.task_path(self.task),
+            round_number=1, dispatch=self.dispatch, traces={"req_refs": ["REQ-101"], "ac_refs": ["AC-101", "AC-102"]},
+        )
+
+    def test_prompt_example_passes_evaluate_without_relaxing_rules(self):
+        lenses = self._example_lenses()
+        prompt_text = lenses.prompt("lens-answer.json")
+        rendered_example = json.dumps(review_lenses.ANSWER_EXAMPLE, ensure_ascii=False, sort_keys=True)
+        self.assertIn(rendered_example, prompt_text)
+        for phrase in ("REQ-101", "AC-101", "AC-102", "必须替换为本任务", "逐字相同", "不得出现 defect 键",
+                       "写 null 也算带了", "不许以“:数字”结尾", "绝不能带 test 字段", "空串或 null 也算带了", "不许写 resolved"):
+            self.assertIn(phrase, prompt_text)
+        result = lenses.evaluate(deepcopy(review_lenses.ANSWER_EXAMPLE))
+        self.assertEqual(result["verdict"], {"biz": "accepted", "break": "accepted", "arch": "accepted"})
+        self.assertEqual(result["trace_coverage"], "verified")
+        self.assertEqual(review_channel._structural_problem(deepcopy(review_lenses.ANSWER_EXAMPLE),
+                                                            ctx=lenses.context, evaluator=lenses.evaluate), "")
+
+    def test_prompt_example_rejects_mismatched_observed_and_malformed_answers(self):
+        lenses = self._example_lenses()
+        mismatched = deepcopy(review_lenses.ANSWER_EXAMPLE)
+        mismatched["lenses"]["biz"]["coverage"][0]["observed"] = "mismatch"
+        with self.assertRaises(review_lenses.LensError) as caught:
+            lenses.evaluate(mismatched)
+        self.assertEqual(caught.exception.code, "E_FIELD_OUT_OF_RANGE")
+        self.assertEqual(caught.exception.path, "/lenses/biz/coverage")
+        for label, mutate, expected_path in (
+            ("not_applicable_with_test", lambda d: d["lenses"]["biz"]["coverage"][1].__setitem__("test", "N/A"), "/lenses/biz/coverage"),
+            ("verified_location_only_evidence", lambda d: d["lenses"]["biz"]["coverage"][0].__setitem__("evidence", "见 tests/test_example.py:12"), "/lenses/biz/coverage"),
+            ("invalid_ac_format", lambda d: d["lenses"]["biz"]["coverage"][0].__setitem__("ac", "AC-101 c1,c2"), "/lenses/biz/coverage"),
+            ("baseline_resolved_finding", lambda d: d["findings"][0].__setitem__("status", "resolved"), "/findings"),
+            ("invalid_assertion_chinese", lambda d: d["lenses"]["biz"]["coverage"][0].__setitem__("assertion", "已验证"), "/lenses/biz/coverage"),
+        ):
+            with self.subTest(case=label):
+                bad = deepcopy(review_lenses.ANSWER_EXAMPLE)
+                mutate(bad)
+                with self.assertRaises(review_lenses.LensError) as err:
+                    lenses.evaluate(bad)
+                self.assertEqual(err.exception.code, "E_FIELD_OUT_OF_RANGE")
+                self.assertEqual(err.exception.path, expected_path)
+
+    def test_r23_f03_forbidden_coverage_keys_reject_null_and_empty_string(self):
+        """R23 F-03: verified rows must omit defect key entirely and not-applicable rows must omit test key entirely (null and empty string are both rejected)."""
+        lenses = self._example_lenses()
+        # Positive control: example without forbidden keys passes.
+        self.assertEqual(lenses.evaluate(deepcopy(review_lenses.ANSWER_EXAMPLE))["verdict"],
+                         {"biz": "accepted", "break": "accepted", "arch": "accepted"})
+        for label, row_idx, key, val in (
+            ("verified_defect_null", 0, "defect", None),
+            ("verified_defect_empty", 0, "defect", ""),
+            ("verified_defect_str", 0, "defect", "tautology"),
+            ("not_applicable_test_null", 1, "test", None),
+            ("not_applicable_test_empty", 1, "test", ""),
+            ("not_applicable_test_na", 1, "test", "N/A"),
+        ):
+            with self.subTest(case=label):
+                bad = deepcopy(review_lenses.ANSWER_EXAMPLE)
+                bad["lenses"]["biz"]["coverage"][row_idx][key] = val
+                with self.assertRaises(review_lenses.LensError) as err:
+                    lenses.evaluate(bad)
+                self.assertEqual(err.exception.code, "E_FIELD_OUT_OF_RANGE")
+                self.assertEqual(err.exception.path, "/lenses/biz/coverage")
+
+class CrossDispatchPriorTest(unittest.TestCase):
+    """R30 F-03：前报必须绑定同一任务、同一派发、紧邻上一轮；保留 prior_path 既定形状。"""
+
+    ARTIFACT = "dispatch/DRW-9901/T01/code-bundle.json"
+
+    def test_prior_path_accepts_review_record_for_earlier_round(self):
+        base = "dispatch/DRW-9901/T01/review-runs/D-new"
+        self.assertEqual(review_lenses.prior_path("reviews/D-old.json", base, 2), "reviews/D-old.json")
+        self.assertEqual(review_lenses.prior_path(f"{base}/1/candidate.json", base, 2), f"{base}/1/candidate.json")
+        for bad in ("reviews/D-old.json", "dispatch/DRW-9901/T01/other.json", "../reviews/D-old.json"):
+            with self.subTest(path=bad):
+                with self.assertRaises(review_lenses.LensError):
+                    review_lenses.prior_path(bad, base, 1 if bad.startswith("reviews/") else 2)
+
+    def test_r30_f03_prior_findings_requires_same_task_same_dispatch_and_adjacent_round(self):
+        prior = {
+            "schema": "codist/review@2", "type": "code",
+            "input": {"artifact": {"id": "T01", "path": self.ARTIFACT}},
+            "rubric": {"lenses": {"round": 1, "dispatch_id": "D-cur"}},
+            "findings": [
+                {"id": "F-01", "lens": "break", "severity": "P2", "status": "open",
+                 "code": "BREAK_API_CHANGED", "path": "src/example.py", "line": 1,
+                 "message": "旧未结项", "evidence": "src/example.py:1 旧证据"},
+                {"id": "F-02", "lens": "break", "severity": "P3", "status": "resolved",
+                 "code": "BREAK_API_CHANGED", "path": "src/example.py", "line": 2,
+                 "message": "已核销", "evidence": "src/example.py:2 已解决"},
+            ],
+        }
+        kept = review_lenses._prior_findings(prior, "T01", self.ARTIFACT, 2, "D-cur")
+        self.assertEqual([item["id"] for item in kept], ["F-01"])
+        kept_r3 = review_lenses._prior_findings(
+            {**prior, "rubric": {"lenses": {"round": 2, "dispatch_id": "D-cur"}}}, "T01", self.ARTIFACT, 3, "D-cur",
+        )
+        self.assertEqual([item["id"] for item in kept_r3], ["F-01"])
+        for label, doc, rnd, disp, expected_msg in (
+            ("different_dispatch", {**prior, "rubric": {"lenses": {"round": 1, "dispatch_id": "D-old"}}}, 2, "D-cur", "同一派发"),
+            ("empty_dispatch", prior, 2, "", "同一派发"),
+            ("skipped_round_1_to_3", prior, 3, "D-cur", "上一轮"),
+            ("same_round_2_to_2", {**prior, "rubric": {"lenses": {"round": 2, "dispatch_id": "D-cur"}}}, 2, "D-cur", "上一轮"),
+            ("round_one_current", prior, 1, "D-cur", "上一轮"),
+            ("bool_round", {**prior, "rubric": {"lenses": {"round": True, "dispatch_id": "D-cur"}}}, 2, "D-cur", "上一轮"),
+            ("wrong_task", {**prior, "input": {"artifact": {"id": "T02", "path": self.ARTIFACT}}}, 2, "D-cur", "同一任务"),
+            ("wrong_artifact", {**prior, "input": {"artifact": {"id": "T01", "path": "dispatch/DRW-9901/T02/code-bundle.json"}}}, 2, "D-cur", "同一任务"),
+        ):
+            with self.subTest(case=label):
+                with self.assertRaises(review_lenses.LensError) as caught:
+                    review_lenses._prior_findings(doc, "T01", self.ARTIFACT, rnd, disp)
+                self.assertEqual(caught.exception.code, "E_FIELD_OUT_OF_RANGE")
+                self.assertEqual(caught.exception.path, "/prior-review")
+                self.assertIn(expected_msg, caught.exception.detail)
+
+
+class DeltaRound(unittest.TestCase):
+    """DRW-0036 T01：delta 复审七字段逐字保留契约与点名失配字段拒收。"""
+
+    TASK = "DRW-9901/T01"
+    ARTIFACT = "dispatch/DRW-9901/T01/code-bundle.json"
+    DISPATCH = "D-delta-contract"
+
+    def _delta_case(self):
+        pending = {
+            "id": "F-01",
+            "lens": "arch",
+            "severity": "P1",
+            "status": "open",
+            "code": "ARCH_LAYER_VIOLATION",
+            "path": "src/example.py",
+            "line": 1,
+            "end_line": 2,
+            "message": "domain 层直接依赖 service 模块",
+            "rule": "R1",
+            "basis": "observed",
+            "observation": "src/example.py 第 1-2 行导入了编排层符号",
+            "reproduction": "检查 src/example.py 第 1-2 行导入语句即可复现",
+            "evidence": "src/example.py:1-2 违规导入高层依赖",
+        }
+        prior = {
+            "schema": "codist/review@2",
+            "type": "code",
+            "input": {"artifact": {"id": self.TASK, "path": self.ARTIFACT}},
+            "rubric": {"lenses": {"round": 1, "dispatch_id": self.DISPATCH}},
+            "findings": [pending],
+        }
+        prior_raw = json.dumps(prior, ensure_ascii=False).encode("utf-8")
+        diff = "--- a/src/example.py\n+++ b/src/example.py\n@@ -1,2 +1,2 @@\n-old = 1\n+new = 1\n keep = 2\n"
+        lenses = review_lenses.ReviewLenses(
+            rules=["M1", "R1", "R2"],
+            code_facts={"arch_check": {"exit": 0}, "tests": {"exit": 0}, "undeclared": []},
+            changed=("src/example.py",),
+            declared=("src/example.py",),
+            diff=diff,
+            diff_hash="1" * 64,
+            sources={"src/example.py": b"new = 1\nkeep = 2\n"},
+            old_sources={"src/example.py": b"old = 1\nkeep = 2\n"},
+            task=self.TASK,
+            artifact=self.ARTIFACT,
+            round_number=2,
+            dispatch=self.DISPATCH,
+            prior_raw=prior_raw,
+            prior_sha=hashlib.sha256(prior_raw).hexdigest(),
+        )
+        answer = baseline_answer()
+        answer["lenses"]["biz"]["coverage"] = []
+        return lenses, pending, answer
+
+    def test_delta_refusal_names_the_drifted_field(self):
+        lenses, pending, answer = self._delta_case()
+        mutated = {**pending, "message": "已顺手改写的说明", "status": "resolved", "recheck": "已核对修复完成"}
+        with self.assertRaises(review_lenses.LensError) as caught:
+            lenses.evaluate({**answer, "findings": [mutated]})
+        self.assertEqual(caught.exception.code, "E_FIELD_OUT_OF_RANGE")
+        self.assertEqual(caught.exception.path, "/findings")
+        self.assertIn("旧未结 finding 被替换而不是核对：F-01", caught.exception.detail)
+        self.assertIn("message", caught.exception.detail)
+        self.assertIn("失配字段：message）", caught.exception.detail)
+        for label, updates, expected_fields in (
+            ("lens", {"lens": "break"}, "lens"),
+            ("path", {"path": "src/other.py"}, "path"),
+            ("line", {"line": 2}, "line"),
+            ("end_line", {"end_line": 3}, "end_line"),
+            ("code", {"code": "ARCH_OTHER"}, "code"),
+            ("rule", {"rule": "R2"}, "rule"),
+            ("code_and_message", {"code": "ARCH_OTHER", "message": "改写"}, "code, message"),
+        ):
+            with self.subTest(drifted=label):
+                item = {**pending, **updates, "status": "resolved", "recheck": "已核对"}
+                with self.assertRaises(review_lenses.LensError) as err:
+                    lenses.evaluate({**answer, "findings": [item]})
+                self.assertEqual(err.exception.code, "E_FIELD_OUT_OF_RANGE")
+                self.assertEqual(err.exception.path, "/findings")
+                self.assertIn(f"失配字段：{expected_fields}）", err.exception.detail)
+        prompt_text = lenses.prompt("lens-answer.json")
+        for token in ("lens", "path", "line", "end_line", "code", "message", "rule", "逐字保留", "recheck", "status"):
+            self.assertIn(token, prompt_text)
+
+    def test_delta_accepts_verbatim_seven_fields_with_recheck_and_resolved(self):
+        lenses, pending, answer = self._delta_case()
+        resolved = {**pending, "status": "resolved", "recheck": "核对增量 diff 第 1 行已移除违规导入，问题已消除"}
+        result = lenses.evaluate({**answer, "findings": [resolved]})
+        self.assertEqual(result["verdict"], {"biz": "accepted", "break": "accepted", "arch": "accepted"})
+        self.assertEqual(result["trace_coverage"], "out-of-scope")
+        self.assertEqual(result["round"], 2)

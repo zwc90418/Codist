@@ -21,15 +21,23 @@ def working_drawing_paths(root: str | Path = ".") -> list[Path]:
     return sorted(directory.glob("DRW-*.md")) if directory.is_dir() else []
 
 
-def read_repo_drawing(root: str | Path, drawing_id: str) -> dict[str, Any] | None:
+def read_repo_drawing(
+    root: str | Path, drawing_id: str, *, strict_io: bool = False
+) -> dict[str, Any] | None:
     path = Path(root) / "drawings" / f"{drawing_id}.md"
     try:
         text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeError):
+    except (FileNotFoundError, UnicodeError):
         return None
+    except OSError as exc:
+        if not strict_io:
+            return None
+        if not exc.filename:
+            exc.filename = str(path)
+        raise
     try:
         block, findings = parse_document(text)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, RecursionError):
         return None
     return block if block is not None and not findings else None
 
@@ -99,7 +107,7 @@ def load_milestone_after(root: str | Path = ".") -> dict[str, tuple[str, ...]] |
     path = Path(root) / "docs" / "plan.milestones.json"
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, json.JSONDecodeError):
+    except (OSError, UnicodeError, ValueError, RecursionError):
         return None
     raw = data.get("milestones") if is_dict(data) else None
     if not isinstance(raw, list) or not raw:
@@ -209,8 +217,19 @@ def _read_bytes(path: Path) -> bytes | None:
         return None
 
 
-def _read_markdown_block(path: Path) -> dict[str, Any] | None:
-    raw = _read_bytes(path)
+def _read_bytes_strict(path: Path) -> bytes | None:
+    try:
+        return path.read_bytes()
+    except FileNotFoundError:
+        return None
+    except OSError as exc:
+        if not exc.filename:
+            exc.filename = str(path)
+        raise
+
+
+def _read_markdown_block(path: Path, *, strict_io: bool = False) -> dict[str, Any] | None:
+    raw = _read_bytes_strict(path) if strict_io else _read_bytes(path)
     if raw is None:
         return None
     try:
@@ -219,7 +238,7 @@ def _read_markdown_block(path: Path) -> dict[str, Any] | None:
         return None
     try:
         parsed, findings = parse_document(text)
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, RecursionError):
         return None
     return parsed if parsed is not None and not findings else None
 
@@ -235,10 +254,12 @@ def _read_historical_block(
     """``drawings/archive/<id>.rev<rev>.md`` 的机器块；不是该 revision 时返回 ``None``。
 
     只认**恰好**该 revision 的快照：主 md 已升版时用它补回原图契约版本与声明序
-    wiring；快照不存在就不猜（``E_ENTRY_REF_RESOLUTION`` 照旧拒绝不可证的引用）。
+    wiring；快照不存在就不猜（``E_ENTRY_REF_RESOLUTION`` 照旧拒绝不可证的引用），
+    快照存在但存在权限/IO 故障时原样上抛 ``OSError``。
     """
     block = _read_markdown_block(
-        root / HISTORICAL_DRAWINGS / f"{drawing_id}.rev{revision}.md"
+        root / HISTORICAL_DRAWINGS / f"{drawing_id}.rev{revision}.md",
+        strict_io=True,
     )
     if block is None or block.get("revision") != revision:
         return None
@@ -250,7 +271,7 @@ def _parse_json(raw: bytes | None) -> Any:
         return None
     try:
         return json.loads(raw.decode("utf-8"))
-    except (UnicodeError, json.JSONDecodeError):
+    except (UnicodeError, ValueError, RecursionError):
         return None
 
 
@@ -293,7 +314,10 @@ def _read_referenced_drawing(
     markdown = _read_markdown_block(root / "drawings" / f"{drawing_id}.md")
     contract = markdown
     if contract is None or contract.get("revision") != revision:
-        contract = _read_historical_block(root, drawing_id, revision)
+        try:
+            contract = _read_historical_block(root, drawing_id, revision)
+        except OSError:
+            contract = None
     raw = _read_bytes(root / "drawings" / f"{drawing_id}.rev{revision}.json")
     artifact = _parse_json(raw)
     payloads = index.get((drawing_id, revision), [])

@@ -20,7 +20,7 @@ from pathlib import Path
 from types import MappingProxyType
 from unittest.mock import patch
 
-from codist import agents_config, channel_adapter
+from codist import agents_config, channel_adapter, channel_probe
 from codist.canonical import content_hash
 
 
@@ -555,6 +555,99 @@ class ChannelAdapter(unittest.TestCase):
         with patch.object(channel_adapter, "_AGY_WIN32", False):
             posix_emoji = run_case(green_json, req=replace(self.request, prompt="\U0001f600" * 17000))
             self.assertEqual((posix_emoji.ok, posix_emoji.terminal), (True, "succeeded"))
+
+
+    def test_codex_receipt_accepts_object_result_bytes(self):
+        answer = {"lenses": {"biz": {}, "break": {}, "arch": {}}, "findings": [], "note": "中文"}
+        expected = json.dumps(answer, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+        def replay(argv, *, cwd, prompt_file, stdout, stderr, timeout):
+            request_hash = re.search(r'"request_hash":"([a-f0-9]{64})"', prompt_file.read_text(encoding="utf-8"))[1]
+            stderr.write_bytes(b"")
+            stdout.write_text('{"type":"turn.completed"}\n', encoding="utf-8")
+            Path(argv[argv.index("--output-last-message") + 1]).write_text(
+                json.dumps({"request_hash": request_hash, "result": answer}, ensure_ascii=False), encoding="utf-8")
+            return channel_adapter.ProcessResult(0)
+
+        executed = channel_adapter.ChannelAdapter(runner=replay).execute(
+            self.group("codex"), replace(self.request, read_only=True))
+        self.assertEqual((executed.ok, executed.session_terminal), (True, "succeeded"))
+        self.assertEqual(channel_adapter.read_channel_outputs("codex", executed, root=self.root), (("verified_output", expected),))
+        self.assertIn("中文".encode("utf-8"), executed.last_message)
+        self.assertNotIn(b"\\u4e2d", executed.last_message)
+
+        # 第二处：last_message 为空时走 output.json 的 receipt 解包（_unwrap_codex_receipt）。
+        spool = self.root / "spool-object"
+        spool.mkdir()
+        (spool / "stdout.log").write_text('{"type":"turn.completed"}\n', encoding="utf-8")
+        (spool / "output.json").write_text(
+            json.dumps({"request_hash": "e" * 64, "result": answer}, ensure_ascii=False), encoding="utf-8")
+        raw = channel_adapter.ExecResult(True, "succeeded", exit_code=0, stdout=spool / "stdout.log", request_hash="e" * 64)
+        self.assertEqual(channel_adapter.read_channel_outputs("codex", raw, root=self.root), (("output_receipt", expected),))
+        # 非 str/dict 的 result 仍然拒收（不放宽判据）。
+        (spool / "output.json").write_text(json.dumps({"request_hash": "e" * 64, "result": [1]}), encoding="utf-8")
+        self.assertEqual(channel_adapter.read_channel_outputs("codex", raw, root=self.root),
+                         (("output_file_receipt_invalid", b"receipt_result_invalid"),))
+
+    def test_live_probe_only_for_native_channels_and_logs_sanitized(self):
+        log = self.root / "probes.jsonl"
+        group = self.group("custom-cli", argv=[sys.executable, "-c", "print('ok')"])
+        calls, attempts = [], []
+
+        def once_then_ok(argv, *, cwd, prompt_file, stdout, stderr, timeout):
+            calls.append((argv, timeout))
+            attempts.append(1)
+            if len(attempts) == 1:  # transient：先失败，重试后成功
+                stderr.write_text("connection reset by peer", encoding="utf-8")
+                stdout.write_bytes(b"")
+                return channel_adapter.ProcessResult(1)
+            stderr.write_text(f"token sk-abcdefgh12345678 at {Path.home()}/x\n", encoding="utf-8")
+            stdout.write_bytes(b"ok\n")
+            return channel_adapter.ProcessResult(0)
+
+        with patch.object(channel_adapter, "_PROBE_LOG", log), patch.object(channel_probe, "PROBE_BACKOFF_S", (0, 0)):
+            probed = channel_adapter.ChannelAdapter(runner=once_then_ok, live_probe=True).probe(group)
+        self.assertEqual((probed.attempts[0].ok, probed.attempts[0].reason, len(attempts)), (True, "", 2))
+        self.assertEqual(calls[0][1], channel_probe.PROBE_TIMEOUT_S)
+        rows = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(([row["verdict"] for row in rows], [row["class"] for row in rows]), (["failed", "ok"], ["transient", ""]))
+        self.assertEqual((rows[1]["channel"], rows[1]["model"], rows[1]["attempt"]), ("custom-cli", "model-test", 2))
+        self.assertNotIn("sk-abcdefgh12345678", rows[1]["excerpt"])
+        self.assertNotIn(str(Path.home()), rows[1]["excerpt"])
+        self.assertIn("~", rows[1]["excerpt"])
+
+        # terminal：鉴权失败一次即降级，不重试、不等待。
+        denied = []
+        def denied_runner(argv, *, cwd, prompt_file, stdout, stderr, timeout):
+            denied.append(1)
+            stderr.write_text("401 Unauthorized", encoding="utf-8")
+            stdout.write_bytes(b"")
+            return channel_adapter.ProcessResult(1)
+
+        with patch.object(channel_adapter, "_PROBE_LOG", log):
+            terminal = channel_adapter.ChannelAdapter(runner=denied_runner, live_probe=True).probe(group)
+        self.assertEqual((terminal.attempts[0].ok, terminal.attempts[0].reason, len(denied)), (False, "terminal:auth", 1))
+
+        # 离线/非原生通道行为不许变：不跑 runner、不写探测日志。
+        log.unlink()
+        offline = channel_adapter.ChannelAdapter(runner=lambda *a, **kw: calls.append(a), live_probe=False).probe(group)
+        fake = channel_adapter.ChannelAdapter(runner=lambda *a, **kw: calls.append(a), live_probe=True).probe(self.group("fake"))
+        self.assertEqual((offline.attempts[0].ok, fake.attempts[0].ok), (True, True))
+        self.assertFalse(log.exists())
+
+        # agy 只读模式要「command」权限，headless 必被 auto-denied，无法做真探针；
+        # live_probe=True 时它也不跑 runner、不写探测记录，仍按可执行文件判可用。
+        agy = self.group("agy", provider="antigravity-test", model="model-test")
+        agy_calls = []
+        with patch.object(channel_adapter, "_direct_executable", return_value="agy"), patch.object(channel_adapter, "_PROBE_LOG", log):
+            probed_agy = channel_adapter.ChannelAdapter(
+                runner=lambda *a, **kw: agy_calls.append(a), live_probe=True).probe(agy)
+        self.assertEqual((probed_agy.attempts[0].ok, probed_agy.attempts[0].reason, agy_calls), (True, "", []))
+        self.assertFalse(log.exists())
+        with patch.object(channel_adapter, "_direct_executable", return_value=None):
+            absent = channel_adapter.ChannelAdapter(
+                runner=lambda *a, **kw: agy_calls.append(a), live_probe=True).probe(agy)
+        self.assertEqual((absent.attempts[0].ok, absent.attempts[0].reason, agy_calls), (False, "executable_unavailable", []))
 
 
 if __name__ == "__main__":

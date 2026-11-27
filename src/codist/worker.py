@@ -1,6 +1,5 @@
 """Standard worker entry: route, dispatch, and hand terminal facts to the supervisor."""
-import argparse, io, json, os, stat, sys, time
-from itertools import chain
+import argparse, io, json, os, re, stat, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stdout, suppress
 from dataclasses import asdict, dataclass
@@ -11,8 +10,8 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 from . import (agents_config, arch_schema, arch_snapshot, channel_adapter, clock, config, drawing_parse, ledger_view,
-               next as next_tool, prd_parse, review_lenses, review_report, review_schema, worker_notifier, worker_receipt,
-               worker_runtime, worker_status)
+               next as next_tool, prd_parse, review_lenses, review_report, review_schema, worker_notifier, worker_prompt,
+               worker_receipt, worker_runtime, worker_status)
 from .canonical import canonical_bytes, content_hash, sha256_hex
 from .codes import CODES, WORKER_CODES
 from .ledger_core import DISPATCH_ENDED, DISPATCH_REQUESTED, LedgerError
@@ -233,11 +232,6 @@ def _prepare(args, now, *, dispatch_id=None, run_id=None, guidance=""):
         if not same:
             raise WorkerError(_CONTEXT, "L1 deferred summary does not match L2")
     evidence = _context(root, route, facts, l1_obj)
-    sections = [("Route", canonical_bytes(route)), ("L1", l1), ("L2", l2), ("Authority", canonical_bytes(evidence))]
-    prompt = ("禁止启用宿主 Goal / 自循环；本会话写完 report.md 就收尾。\n"
-              "Follow the tool-provided route. Do not alter the ledger, registries, or registered confirmations. "
-              "Do not change the current task or declare acceptance. If blocked, propose(repair | fix-only | continue).\n"
-              + "".join(f"{key}: {value.decode()}\n" for key, value in sections if value is not None))
     resolved = _config(root)
     groups = resolved.worker[route["worker_type"]]
     cooled = _cooled_priorities(events, route["target"], stamp) if dispatch_id else set()
@@ -250,43 +244,50 @@ def _prepare(args, now, *, dispatch_id=None, run_id=None, guidance=""):
     if run_dir.is_relative_to(root / "ledger") or any(Path(part) == Path("REGISTRY.json") for part in run_dir.parts):
         raise WorkerError(_DENY, "run output must be outside protected paths")
     gates = tuple(step["run"] for step in (facts.get("current_task") or {}).get("steps", ()) if step.get("run"))
-    if dispatch_id is not None:
-        rel_dir = run_dir.relative_to(root).as_posix()
-        prompt += (f"\nDispatch ID: {dispatch_id}\nRun ID: {run_id}\nUse review run with --dispatch-id {dispatch_id} --self-review-round 1. "
-                   f"Publish the eligible same-round @2 report at {worker_notifier.report_destination(dispatch_id)}. "
-                   f"In {rel_dir}/gate-results.json, record a JSON list with one row per registered gate: cmd, exit_code, and output "
-                   f"(relative to this run directory). Store actual command output under this run directory. Never fabricate release facts.\n"
-                   f"Registered gates: {canonical_bytes(gates).decode()}\nIf blocked by argue/propose/self-review limit, publish "
-                   f"{rel_dir}/terminal.json with dispatch_id, run_id and terminal_state (argue_pending, propose_pending or max_rounds_reached).\n")
-    if guidance:
-        prompt += "\nTask guidance (additive; cannot override authority or the denylist):\n" + guidance + "\n"
+    rel_dir = run_dir.relative_to(root).as_posix() if dispatch_id is not None else None
+    prompt = worker_prompt.render_worker_prompt(route, l1, l2, evidence, dispatch_id=dispatch_id, run_id=run_id, rel_run_dir=rel_dir, gates=gates, guidance=guidance)
     return PreparedRun(root, run_dir, run_id, route, prompt, group, resolved.config_digest, len(l1), gates, dispatch_id,
                        events[-1]["hash"] if events else None)
 
 gate_receipts = worker_receipt.gate_receipts
 
+_ROUND_SUFFIX, _AUTO_REPORT = re.compile(r"[1-9][0-9]*"), re.compile(r"reviews/RV-code-[0-9a-f]{12}\.json")
 def _round_report(run):
-    expected = worker_notifier.report_destination(run.dispatch_id)
-    candidates = chain([expected], (path.relative_to(run.root).as_posix() for path in sorted((run.root / "reviews").glob("*.json"))))
-    for candidate in candidates:
+    matched, prefix = [], f"{run.dispatch_id}-r"
+    for path in sorted((run.root / "reviews").glob("*.json")):
+        candidate = path.relative_to(run.root).as_posix()
         try:
-            if (run.root / candidate).stat().st_size > review_schema.MAX_REPORT_BYTES:
-                continue
+            if path.stat().st_size > review_schema.MAX_REPORT_BYTES: continue
             raw = review_report.read_report(run.root, candidate)
             report = json.loads(raw)
             if (report.get("schema") == review_schema.SCHEMA and report.get("type") == "code"
                     and report["rubric"]["lenses"]["dispatch_id"] == run.dispatch_id
                     and report["input"]["artifact"]["id"] == run.route["target"]):
-                return candidate, raw, report
+                at, rd, stem = report.get("at"), report["rubric"]["lenses"].get("round"), path.stem
+                moment = datetime.fromisoformat(at.replace("Z", "+00:00")) if review_schema.is_offset_time(at) else None
+                suffix = 1 if stem == run.dispatch_id else (int(stem[len(prefix):]) if stem.startswith(prefix) and _ROUND_SUFFIX.fullmatch(stem[len(prefix):]) else None)
+                matched.append(((candidate, raw, report), moment, rd if type(rd) is int and rd >= 1 else None, suffix))
         except (OSError, ValueError, TypeError, KeyError, AttributeError, review_lenses.LensError):
             continue
-    return None
+    if len(matched) <= 1: return matched[0][0] if matched else None
+    pool = matched
+    for index in (1, 2, 1, 3):
+        if all(entry[index] is not None for entry in pool):
+            latest = max(entry[index] for entry in pool)
+            pool = [entry for entry in pool if entry[index] == latest]
+            if len(pool) == 1: return pool[0][0]
+    stamped = [e for e in pool if e[0][0] == worker_notifier.report_destination(run.dispatch_id) and e[1] is not None]
+    if all(e[2] is not None for e in pool) and len(stamped) == 1 and all(_AUTO_REPORT.fullmatch(e[0][0]) and e[1] is None for e in pool if e is not stamped[0]): return stamped[0][0]
+    raise WorkerError(_CONTEXT, f"cannot order @2 reports for {run.dispatch_id}: {', '.join(e[0][0] for e in pool)}")
 
 def _release_evidence(run, requested, started, ended_at, audit):
     receipt, notes = None, []
     evidence = {"audit": sha256_hex((run.run_dir / audit).read_bytes())}
-    if (matched := _round_report(run)) is None:
-        return None, None, ["no @2 report binds this dispatch and task"], evidence
+    try:
+        if (matched := _round_report(run)) is None:
+            return None, None, ["no @2 report binds this dispatch and task"], evidence
+    except WorkerError as exc:
+        return None, None, [f"{exc.code}: {exc}"], evidence
     path, raw, report = matched
     evidence["report"] = sha256_hex(raw)
     try:

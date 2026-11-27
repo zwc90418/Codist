@@ -1,6 +1,6 @@
 """Process-backed agent channels and serial, budget-free selection."""
 from __future__ import annotations
-import json, os, re, stat, subprocess, sys, tempfile
+import json, os, re, stat, subprocess, sys, tempfile, time
 from collections.abc import Callable, Sequence
 from contextlib import ExitStack, suppress
 from dataclasses import dataclass
@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Protocol
 from . import process_tree as _process_tree
 from .canonical import canonical_bytes, content_hash
-from .channel_probe import Group, ProbeResult, probe_serial
+from .channel_probe import Group, ProbeResult, PROBE_TIMEOUT_S, probe_serial, probe_with_retries, record_probe
 from .process_tree import (ProcessResult, _LINUX_OWNER, _ProcessNotStarted, _before_spawn,
                            _direct_executable, _linux_process, _windows_process, run_process)
 from .review_channel import MAX_WALL_S, RETRY_AFTER
@@ -21,6 +21,7 @@ _DSH_BRIDGE = Path(__file__).resolve().parents[2] / "scripts" / "dispatch_sessio
 _IDENTITY = ("channel", "provider", "model", "effort", "project", "timeout_s", "priority", "argv")
 _AGY_MAX_PROMPT, _AGY_MAX_CMD_BYTES, _AGY_WIN32 = 30000, 65534, os.name == "nt"
 _AGY_DENIED = (b"auto-denied", b'required the "command" permission')
+_PROBE_PROMPT, _PROBE_LOG = "只回 OK。不要调用工具、不要写文件。", Path(__file__).resolve().parents[2] / "run" / "channel-probes.jsonl"
 @dataclass(frozen=True, slots=True)
 class ExecRequest:
     request_id: str
@@ -46,11 +47,9 @@ def _identify(group: Group) -> str: return content_hash({key: group[key] for key
 def _custom_template(group: Group) -> tuple[str, ...]:
     argv = group.get("argv")
     if (not isinstance(argv, (list, tuple)) or not argv or not argv[0]
-            or any(not isinstance(arg, str) or "\0" in arg for arg in argv)):
-        raise ValueError("expected nonempty argv")
+            or any(not isinstance(arg, str) or "\0" in arg for arg in argv)): raise ValueError("expected nonempty argv")
     remainder = _PLACEHOLDER.sub(lambda match: "" if match[1] in _FIELDS else match[0], "\0".join(argv))
-    if "{" in remainder or "}" in remainder or {"prompt_file", "output_file"} & set(_PLACEHOLDER.findall(argv[0])):
-        raise ValueError("invalid argv placeholder")
+    if "{" in remainder or "}" in remainder or {"prompt_file", "output_file"} & set(_PLACEHOLDER.findall(argv[0])): raise ValueError("invalid argv placeholder")
     return tuple(argv)
 def _dsh_workspace(root: Path) -> str:
     home = Path(os.environ["DSH_HOME"])
@@ -59,13 +58,10 @@ def _dsh_workspace(root: Path) -> str:
     workspaces = _read_object(home / "storages" / "workspace.json")["tables"]["workspaces"]
     workspace, = (key for key, value in workspaces.items() if isinstance(value, dict)
                   and isinstance(value.get("path"), str) and str(Path(value["path"])) == str(root))
-    if not workspace:
-        raise ValueError("empty DSH workspace ID")
+    if not workspace: raise ValueError("empty DSH workspace ID")
     return workspace
-def _default_runner(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Path,
-                    stderr: Path, timeout: int) -> ProcessResult:
-    return _process_tree._run_tree(argv, cwd=cwd, prompt_file=prompt_file, stdout=stdout,
-                                   stderr=stderr, timeout=timeout, windows=_windows_process, linux=_linux_process)
+def _default_runner(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Path, stderr: Path, timeout: int) -> ProcessResult:
+    return _process_tree._run_tree(argv, cwd=cwd, prompt_file=prompt_file, stdout=stdout, stderr=stderr, timeout=timeout, windows=_windows_process, linux=_linux_process)
 def _native_argv(group: Group, request: ExecRequest, root: Path, prompt: Path, output: Path,
                  request_hash: str, workspace: str, text: str, timeout: int | None) -> tuple[str, ...]:
     channel, provider, model, effort = (group[k] for k in ("channel", "provider", "model", "effort"))
@@ -105,8 +101,8 @@ def _records(path: Path, *, root: Path | None = None, raw_non_json: bool = False
             elif raw_non_json: yield raw
         if rem == 0 and stream.read(1): yield None
 def _read_object(path: Path) -> dict:
-    if (body := read_bounded_file(path, root=path.parent, limit=_MAX_RECORD_BYTES)) is None: raise OSError("unsafe or unreadable object")
-    if len(body) > _MAX_RECORD_BYTES or not isinstance(value := json.loads(body), dict): raise ValueError("expected a bounded JSON object")
+    body = read_bounded_file(path, root=path.parent, limit=_MAX_RECORD_BYTES)
+    if body is None or len(body) > _MAX_RECORD_BYTES or not isinstance(value := json.loads(body), dict): raise ValueError("expected a bounded JSON object")
     return value
 def _has_denied(path: Path) -> bool:
     if (stream := _open_safe(path, path.parent)) is None: raise OSError("unsafe or unreadable stderr")
@@ -163,29 +159,25 @@ def _native_terminal(channel: str, stdout: Path, stderr: Path, output: Path, req
             receipt = json.loads(receipt_src)
             if (isinstance(receipt, dict) and set(receipt) == {"request_hash", "result"}
                     and receipt["request_hash"] == request_hash
-                    and isinstance(receipt["result"], str) and receipt["result"].strip()
-                    and (encoded := _utf8_bytes(receipt["result"])) is not None):
+                    and (encoded := _receipt_bytes(receipt["result"])) is not None):
                 return state, content_hash(receipt), encoded
     return state, "", None
 def _execution_context(group: Group, legacy_timeout_s: int | None, *, supervised: bool = False) -> tuple[Path, int | None]:
     root = Path(group["project"]).resolve(strict=True)
     timeout = (None if supervised else legacy_timeout_s) if group["timeout_s"] is None else group["timeout_s"]
     bad_timeout = (timeout is not None and (type(timeout) is not int or timeout <= 0)) if supervised else (type(timeout) is not int or timeout <= 0)
-    if (not root.is_dir() or bad_timeout
-            or any(not isinstance(group[key], str) or "\0" in group[key] for key in ("provider", "model", "effort"))):
-        raise ValueError("invalid project, timeout or identity")
+    if (not root.is_dir() or bad_timeout or any(not isinstance(group[key], str) or "\0" in group[key] for key in ("provider", "model", "effort"))): raise ValueError("invalid project, timeout or identity")
     return root, timeout
 class ChannelAdapter:
     def __init__(self, *, runner: Callable[..., ProcessResult] | None = None,
                  fake_available: Callable[[Group], bool] = lambda group: True,
                  legacy_timeout_s: int | None = MAX_WALL_S,
-                 control: _process_tree.TreeControl | None = None):
-        if control is not None and not isinstance(control, _process_tree.TreeControl):
-            raise TypeError("control must be a TreeControl")
+                 control: _process_tree.TreeControl | None = None, live_probe: bool = False):
+        if control is not None and not isinstance(control, _process_tree.TreeControl): raise TypeError("control must be a TreeControl")
         bound = getattr(runner, "__self__", None) if getattr(runner, "__func__", None) is _process_tree.TreeControl.runner else None
         self._control = control if control is not None else (bound if isinstance(bound, _process_tree.TreeControl) else None)
         self._runner = (self._control.runner if self._control is not None else _default_runner) if runner is None else runner
-        self._fake_available, self._legacy_timeout_s = fake_available, legacy_timeout_s
+        self._fake_available, self._legacy_timeout_s, self._live_probe = fake_available, legacy_timeout_s, live_probe
     def probe(self, group: Group) -> ProbeResult: return probe_serial((group,), self._availability, identify=_identify)
     def _availability(self, group: Group) -> dict:
         channel = group["channel"]
@@ -194,23 +186,32 @@ class ChannelAdapter:
             executable = _custom_template(group)[0].format_map(dict(group) | {"project": str(root)}) if channel == "custom-cli" else channel
         except (KeyError, ValueError, TypeError, OSError, RuntimeError):
             return {"ok": False, "reason": _BAD_FIELD}
-        if channel == "fake":
-            return {"ok": self._fake_available(group), "reason": "fake_unavailable"}
-        if os.name != "nt" and sys.platform != "linux":
-            return {"ok": False, "reason": "process_tree_unsupported"}
+        if channel == "fake": return {"ok": self._fake_available(group), "reason": "fake_unavailable"}
+        if os.name != "nt" and sys.platform != "linux": return {"ok": False, "reason": "process_tree_unsupported"}
         if channel == "dsh":
-            try:
-                return {"ok": bool(_dsh_workspace(root))}
-            except (KeyError, ValueError, TypeError, OSError, RuntimeError, AttributeError):
-                return {"ok": False, "reason": "bridge_unavailable"}
-        return {"ok": (channel in ("agy", "codex", "custom-cli") and _direct_executable(executable, root) is not None),
-                "reason": "executable_unavailable"}
+            try: return {"ok": bool(_dsh_workspace(root))}
+            except (KeyError, ValueError, TypeError, OSError, RuntimeError, AttributeError): return {"ok": False, "reason": "bridge_unavailable"}
+        if not (channel in ("agy", "codex", "custom-cli") and _direct_executable(executable, root) is not None):
+            return {"ok": False, "reason": "executable_unavailable"}
+        if not (self._live_probe and channel in ("codex", "custom-cli")): return {"ok": True}  # agy 只读模式必被命令权限拒，headless 无法探针；仍按可执行文件判可用
+        summary = self._live(group)
+        return {"ok": summary["ok"], "latency_ms": summary["latency_ms"], "reason": summary["reason"] or "probe_failed"}
+    def _live(self, group: Group) -> dict:
+        seen = [0]
+        with tempfile.TemporaryDirectory(prefix="codist-probe-") as directory:
+            def once():
+                seen[0] += 1; request = ExecRequest(f"probe-{_identify(group)[:12]}-{seen[0]}", _PROBE_PROMPT, Path(directory), read_only=True)
+                started = time.monotonic(); result = self.execute(dict(group) | {"timeout_s": PROBE_TIMEOUT_S}, request)
+                stderr = (read_bounded_file(result.stderr, root=request.log_dir, limit=4096) or b"").decode("utf-8", "replace")
+                record_probe(_PROBE_LOG, channel=group["channel"], model=group["model"], group_id=_identify(group), attempt=seen[0], verdict="ok" if result.ok else "failed",
+                             exit_code=result.exit_code, latency_ms=int((time.monotonic() - started) * 1000), excerpt=stderr)
+                return {"ok": result.ok, "exit_code": result.exit_code, "stderr": stderr}
+            return probe_with_retries(once)
     def execute(self, group: Group, request: ExecRequest) -> ExecResult:
         channel = group.get("channel")
         if (channel not in (*_NATIVE, "custom-cli", "fake") or not isinstance(request, ExecRequest) or not isinstance(request.request_id, str)
                 or not request.request_id.strip() or not isinstance(request.prompt, str)
-                or not isinstance(request.log_dir, Path) or type(request.read_only) is not bool):
-            return ExecResult(False, "rejected", _BAD_FIELD)
+                or not isinstance(request.log_dir, Path) or type(request.read_only) is not bool): return ExecResult(False, "rejected", _BAD_FIELD)
         try:
             template = _custom_template(group) if channel == "custom-cli" else ()
             root, timeout = _execution_context(group, self._legacy_timeout_s, supervised=self._control is not None)
@@ -218,7 +219,7 @@ class ChannelAdapter:
                                          "group": _identify(dict(group) | {"project": str(root)})})
             text, agy_argv = request.prompt, ()
             if channel in ("agy", "codex"):
-                fields = '"state":"succeeded" or "failed"' if channel == "agy" else '"result": a nonempty string'
+                fields = '"state":"succeeded" or "failed"' if channel == "agy" else '"result": the complete JSON object itself, not a string'
                 text += f'\n\nFinish with a JSON receipt containing "request_hash":"{request_hash}" and {fields}.\n'
             if channel == "agy":
                 agy_argv = _native_argv(group, request, root, root, root, request_hash, "", text, timeout)
@@ -280,14 +281,12 @@ def select_with_backoff(groups: Sequence[Group], adapter: Adapter, *, now: datet
         attempt, = adapter.probe(group).attempts
         return {"ok": attempt.ok, "reason": attempt.reason, "latency_ms": attempt.latency_ms}
     result = probe_serial(groups, availability, identify=_identify)
-    failed = result.actual_index is None
-    due = now + timedelta(seconds=RETRY_AFTER[consecutive_failures]) if failed and consecutive_failures < len(RETRY_AFTER) else None
+    due = now + timedelta(seconds=RETRY_AFTER[consecutive_failures]) if (failed := result.actual_index is None) and consecutive_failures < len(RETRY_AFTER) else None
     return Selection(result, due, consecutive_failures + 1 if failed else 0)
 def _safe_chain(path: Path, root: Path | None) -> bool:
     rep = lambda p: p.is_symlink() or (os.name == "nt" and bool(p.lstat().st_file_attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)))
-    if ".." in path.parts: return False
     with suppress(OSError):
-        if rep(path): return False
+        if ".." in path.parts or rep(path): return False
         if root is None: return True
         target = root.resolve(strict=True)
         if not path.resolve().is_relative_to(target): return False
@@ -315,6 +314,11 @@ def read_bounded_file(path: Path | None, *, root: Path | None = None, limit: int
 def _utf8_bytes(text: str) -> bytes | None:
     with suppress(UnicodeEncodeError): return text.encode("utf-8")
     return None
+def _receipt_bytes(value: object) -> bytes | None:
+    if isinstance(value, str): return _utf8_bytes(value) if value.strip() else None
+    with suppress(UnicodeError, ValueError, TypeError, RecursionError):
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8") if isinstance(value, dict) else None
+    return None
 def _content_text(value: object) -> str:
     return value if isinstance(value, str) else ("\n".join(p["text"] for p in value if isinstance(p, dict) and isinstance(p.get("text"), str)) if isinstance(value, list) else "")
 def _codex_msg(rec: dict) -> str | None:
@@ -326,9 +330,7 @@ def _unwrap_codex_receipt(raw: bytes, *, source: str = "output_file", request_ha
         if isinstance(obj, dict) and set(obj) == {"request_hash", "result"}:
             if request_hash and obj["request_hash"] != request_hash:
                 return f"{source}_receipt_mismatch", f"receipt_hash_mismatch expected={request_hash[:12]}".encode("utf-8")
-            if not isinstance(obj["result"], str): return f"{source}_receipt_invalid", b"receipt_result_not_string"
-            if (encoded := _utf8_bytes(obj["result"])) is None:
-                return f"{source}_encoding_error", b"invalid_unicode_surrogate_in_receipt"
+            if (encoded := _receipt_bytes(obj["result"])) is None: return f"{source}_receipt_invalid", b"receipt_result_invalid"
             if receipt_hash and content_hash(obj) != receipt_hash:
                 return f"{source}_receipt_mismatch", f"receipt_digest_mismatch expected={receipt_hash[:12]}".encode("utf-8")
             return ("output_receipt" if source == "output_file" else f"{source}_receipt"), encoded
@@ -392,6 +394,6 @@ def result_summary(result: ExecResult, *, root: Path | None = None, max_stderr: 
     if (raw := read_bounded_file(result.stderr, root=(root if root is not None else (result.stderr.parent if result.stderr is not None else None)), limit=max_stderr * 4)) and (preview := " ".join(raw.decode("utf-8", errors="replace").split())[:max_stderr]):
         parts.append(f"stderr={preview!r}")
     return " ".join(parts)
-_default = ChannelAdapter()
+_default = ChannelAdapter(live_probe=os.environ.get("CODIST_LIVE_PROBE") == "1")
 probe = _default.probe
 def execute(group: Group, request: ExecRequest) -> ExecResult: return _default.execute(group, request)

@@ -950,8 +950,9 @@ def reuse(*, known_codes: Collection[str], root: str, type: str, artifact: str, 
 
 def _readonly_prompt(text: str, answer_path: str, channel: str) -> str:
     notes = {
-        "codex": (f"当前为只读沙盒（无法写盘，勿尝试写入 {answer_path}）：请把完整三栏 JSON 对象序列化成 JSON 字符串，"
-                  '放进末尾要求的 JSON receipt 的 "result" 字段输出（例如 {"request_hash":"...","result":"{\\"lenses\\":...,\\"findings\\":[]}"}），不要用 markdown 代码块包裹最外层 receipt。'),
+        "codex": (f"当前为只读沙盒（无法写盘，勿尝试写入 {answer_path}）：请把完整三栏 JSON 对象本身放进末尾要求的 JSON receipt 的 \"result\" 字段，"
+                  "不要把 result 序列化成字符串。receipt 形如 "
+                  '{"request_hash":"...","result":{"lenses":{...},"findings":[...]}}；不要用 markdown 代码块包裹最外层 receipt。'),
         "agy": f"当前为只读沙盒（无法写盘，勿尝试写入 {answer_path}）：请在最终文本回复中直接输出完整三栏 JSON 对象，并按末尾要求完成 JSON receipt。",
     }
     note = notes.get(channel, f"当前为只读沙盒（无法写盘，勿尝试写入 {answer_path}；离线/可写兼容通道仍可用该路径）：请直接输出完整三栏 JSON 对象。")

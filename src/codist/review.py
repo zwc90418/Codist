@@ -958,15 +958,30 @@ def _run_report(
         prior_raw, prior, evidence, old_sources = None, {}, {}, {}
         if bundle:
             scope = review_lenses.run_base(args.artifact, dispatch)
-            base = f"{scope}/{round_number}"
-            prior_path = review_lenses.prior_path(getattr(args, "prior_review", None), scope, round_number)
-            if prior_path is None and (round_number > 1 or dispatch and review_report.latest_completed_round(root, args.artifact, dispatch)):
-                expected = f"{scope}/{max(1, round_number - 1)}/candidate.json"
-                raise review_lenses.LensError(review_lenses.MISSING, "/prior-review", f"需明确提供前报；请用 --prior-review {expected}")
-            elif prior_path is not None:
+            prior_arg = getattr(args, "prior_review", None)
+            if prior_arg and prior_arg.startswith("reviews/"):
+                prior_path = review_lenses.prior_path(prior_arg, scope, 2)
                 prior_raw, prior_document, prior_answer, prior = review_report.prior_receipt(root, prior_path, path_for=_run_path)
-                prior_candidate, _, previous, _ = review_lenses.pins(prior_document)
+                prior_candidate, _, previous, prior_verdict = review_lenses.pins(prior_document)
                 review_report.verify_run_evidence(root, prior_document, prior_candidate, prior_answer, previous, path_for=_run_path)
+                next_round = prior_verdict["round"] + 1
+                completed = review_report.latest_completed_round(root, args.artifact, dispatch) if dispatch else 0
+                if next_round < round_number or (completed and next_round <= completed):
+                    raise review_lenses.LensError(review_lenses.INVALID, "/prior-review", f"前报轮次过旧（round={prior_verdict['round']}，当前至少应为第 {max(round_number, completed + 1)} 轮）")
+                round_number = next_round
+                if config and round_number > config.max_self_review_rounds:
+                    raise agents_config.ConfigError("E_FIELD_OUT_OF_RANGE", "/self_review_round", f"max_rounds_reached: configured limit is {config.max_self_review_rounds}")
+            else:
+                prior_path = review_lenses.prior_path(prior_arg, scope, round_number)
+                if prior_path is None and (round_number > 1 or dispatch and review_report.latest_completed_round(root, args.artifact, dispatch)):
+                    expected = f"{scope}/{max(1, round_number - 1)}/candidate.json"
+                    raise review_lenses.LensError(review_lenses.MISSING, "/prior-review", f"需明确提供前报；请用 --prior-review {expected}")
+                elif prior_path is not None:
+                    prior_raw, prior_document, prior_answer, prior = review_report.prior_receipt(root, prior_path, path_for=_run_path)
+                    prior_candidate, _, previous, _ = review_lenses.pins(prior_document)
+                    review_report.verify_run_evidence(root, prior_document, prior_candidate, prior_answer, previous, path_for=_run_path)
+            base = f"{scope}/{round_number}"
+            if prior_path is not None:
                 old_sources = {path: review_lenses.source_bytes(_run_path(root, f"{prior_candidate.rsplit('/', 1)[0]}/sources/{sha}").read_bytes(), sha) for path in bundle.changed if (sha := prior_document["input"]["materials"].get(f"file:{path}"))}
         machine = review_model.axes(args.root, args.type, args.artifact, prior_report={"report_sha256": prior["report_sha256"], "round": round_number} if prior else None)
         if bundle:
@@ -1344,24 +1359,6 @@ def command_tick(args: argparse.Namespace) -> int:
     return 0
 
 
-def _find_verified_event(
-    ledger: Any, event: str, fid: str, review_id: str
-) -> dict[str, Any] | None:
-    """锁内按**规范化** ``(fid, review_id)`` 找既有事件；必须过哈希链验证后才算权威。"""
-    wanted_fid = _canonical_slug(fid)
-    wanted_review = _canonical_slug(review_id)
-    for item in ledger.verified_events():
-        if item.get("type") != event:
-            continue
-        payload = item.get("payload") or {}
-        if (
-            _canonical_slug(payload.get("fid")) == wanted_fid
-            and _canonical_slug(payload.get("review_id")) == wanted_review
-        ):
-            return item
-    return None
-
-
 def _render_argue(
     fid: str, review_id: str, actor: str, at: str, reason: str
 ) -> str:
@@ -1443,11 +1440,13 @@ def command_argue(args: argparse.Namespace) -> int:
         )], as_json=args.json)
     body = _render_argue(args.fid, review_id, actor, args.at, args.reason)
     pending = target.with_name(f".{target.name}.pending")
+    from . import review_debt
     from .ledger_core import EnvelopeError, LedgerBusy, LedgerError
 
     ledger = _ledger(args.root)
+    updated_row: dict[str, Any] | None = None
     try:
-        # 临界区从“取锁”开始：恢复文件只由持锁者创建；落账与发布同一把锁。
+        # 临界区从“取锁”开始：落争议与债表状态推进交由 review_debt.argue 单次持债表锁完成。
         with ledger.locked():
             for candidate in (raw_target, pending):
                 problems = check_path_links(args.root, candidate)
@@ -1460,34 +1459,38 @@ def command_argue(args: argparse.Namespace) -> int:
                             "E_CAPABILITY", "/path",
                             f"{candidate} 是目录/链接：恢复文件与反证都必须是普通文件",
                         )], as_json=args.json)
-            existing = _find_verified_event(ledger, event or "", args.fid, review_id)
-            if existing is not None:
-                # 一条 finding 只落一次事件；重放/并发时以账本事实为准，文件跟随事件。
-                recorded = existing.get("payload") or {}
-                recorded_actor = (existing.get("actor") or {}).get("role") or actor
-                sequence = int(existing["seq"])
-                body = _render_argue(
-                    str(recorded.get("fid") or args.fid),
-                    str(recorded.get("review_id") or review_id),
-                    str(recorded_actor),
-                    args.at,
-                    str(recorded.get("reason") or args.reason),
+            try:
+                appended, updated_row = review_debt.argue(
+                    args.root, fid=args.fid, review_id=review_id, reason=args.reason,
+                    evidence=evidence, at=args.at or None, ledger=ledger, actor=actor,
+                    event_type=event or "finding.disputed", require_row=False,
+                    match_review=True, ledger_locked=True,
                 )
-            else:
-                payload: dict[str, Any] = {
-                    "fid": args.fid, "reason": args.reason, "review_id": review_id,
-                }
-                if evidence:
-                    payload["evidence"] = evidence
-                appended = ledger.append(
-                    event or "",
-                    {"role": actor, "id": "codist.review"},
-                    {"kind": "review", "id": review_id, "rev": 1},
-                    payload,
-                    at=args.at or None,
-                    locked=True,
-                )
-                sequence = int(appended["seq"])
+            except review_debt.ArguePersistError as exc:
+                payload = [{"code": exc.code, "path": "/ledger", "message": str(exc), "state": exc.state, "rolled_back": exc.rolled_back, "pending": exc.pending}]
+                print(f"{exc.code}: /ledger: {exc}", file=sys.stderr)
+                if args.json:
+                    print(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True))
+                return 3
+            except ValueError as exc:
+                code, _, detail = str(exc).partition(": ")
+                if code == "E_FIELD_OUT_OF_RANGE":
+                    return _emit([review_schema.finding(code, "/fid", detail)], as_json=args.json)
+                if code == "E_FIELD_MISSING":
+                    return _emit([review_schema.finding(code, "/reason", detail)], as_json=args.json)
+                return _internal(f"argue 状态落不进共享表：{exc}", as_json=args.json)
+            if updated_row is not None and updated_row.get("status") != "argued":
+                return _internal(f"argue 状态未推进为 argued：{updated_row.get('status')}", as_json=args.json)
+            recorded = appended.get("payload") or {}
+            recorded_actor = (appended.get("actor") or {}).get("role") or actor
+            sequence = int(appended["seq"])
+            body = _render_argue(
+                str(recorded.get("fid") or args.fid),
+                str(recorded.get("review_id") or review_id),
+                str(recorded_actor),
+                args.at,
+                str(recorded.get("reason") or args.reason),
+            )
             target.parent.mkdir(parents=True, exist_ok=True)
             argue_dir = target.parent
             container_identity, problem = _bind_directory(container)
@@ -1543,27 +1546,20 @@ def command_argue(args: argparse.Namespace) -> int:
         return _ledger_refusal(exc, as_json=args.json)  # 先输出原始码，不按可疑路径清理
     except OSError as exc:
         return _internal(
-            f"发布 argue 反证失败（账本事件已落；恢复材料 {pending}）："
+            f"发布 argue 反证失败（恢复材料 {pending}）："
             f"{type(exc).__name__}: {exc}",
             as_json=args.json,
         )
     except Exception as exc:  # noqa: BLE001 - 非账本异常统一走 E_INTERNAL/3
         return _ledger_refusal(exc, as_json=args.json)
     output = {"fid": args.fid, "seq": sequence, "evidence": target.name}
-    if registered is not None:
-        # argue 只改状态、不改变结论：状态 = argued，仍按未清处理（AC-162/c2）。
-        try:
-            from . import review_debt
-
-            review_debt.set_status(args.root, str(registered["id"]), "argued")
-        except ValueError as exc:
-            return _internal(f"argue 状态落不进共享表：{exc}", as_json=args.json)
-        output["status"] = "argued"
+    if updated_row is not None:
+        output["status"] = str(updated_row["status"])
         output["cleared"] = False
     if args.json:
         print(json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True))
     else:
-        suffix = " status=argued" if registered is not None else ""
+        suffix = f" status={updated_row['status']}" if updated_row is not None else ""
         print(f"review argue: fid={args.fid} seq={sequence} "
               f"evidence={target.name}{suffix}")
     return 0
@@ -1805,58 +1801,36 @@ def argue(
     at: str | None = None,
     ledger: Any = None,
 ) -> dict[str, Any]:
-    """**argue 占位**：把一条已登记的 finding 从 open/fixing 改成 argued。
-
-    - 缺理由或证据引用 → :class:`ArgueError`（``E_FIELD_MISSING``），不写事件；
-    - finding 不在共享债务表里 → 拒（argue 的是登记过的 finding，不是任意字符串）；
-    - 已清（closed/waived）→ 拒；已 argued → 幂等，不追加第二条事件；
-    - 落一条可核 ``finding.disputed`` 事件（payload 带 evidence），**不**发唤醒、
-      **不**写裁决事件；被 argue 的 finding 在裁决前仍按未清处理（AC-162/c2）。
-    """
+    """**argue 占位**：把一条已登记的 finding 从 open/fixing 改成 argued（经 review_debt.argue 单次持锁完成）。"""
     from . import review_debt
 
     problems = _argue_problems(reason, evidence)
     if problems:
         raise ArgueError("E_FIELD_MISSING", "；".join(problems))
-    row = _find_finding(root, fid)
-    if row is None:
-        raise ArgueError(
-            "E_FIELD_MISSING",
-            f"{fid!r} 不在 {review_debt.P2_PATH.as_posix()}：先登记 finding 再 argue",
-        )
-    status = str(row.get("status"))
-    if status in review_debt.CLEARED_STATUSES:
-        raise ArgueError(
-            "E_FIELD_OUT_OF_RANGE",
-            f"{fid} 已是 {status}：已清的 finding 不能再 argue",
-        )
     clean_evidence = [item.strip() for item in evidence]
-    events = _argue_events(root, fid)
-    existing = events[-1] if events else None
     review_value = review_id or "argue"
-    if existing is None:
-        if ledger is None:
-            from .ledger_store import Ledger
-
-            ledger = Ledger(root)
-        appended = ledger.append(
-            "finding.disputed",
-            {"role": "worker", "id": "codist.review"},
-            {"kind": "review", "id": review_value, "rev": 1},
-            {"fid": fid, "reason": reason, "review_id": review_value,
-             "evidence": clean_evidence},
-            at=at or None,
+    try:
+        appended, updated = review_debt.argue(
+            root, fid=fid, review_id=review_value, reason=reason,
+            evidence=clean_evidence, at=at or None, ledger=ledger,
         )
-    else:
-        appended = existing
-    review_debt.set_status(root, str(row["id"]), "argued")
+    except ValueError as exc:
+        code, _, detail = str(exc).partition(": ")
+        if code in ("E_FIELD_MISSING", "E_FIELD_OUT_OF_RANGE"):
+            raise ArgueError(code, detail) from exc
+        raise
+    if updated is None or updated.get("status") != "argued":
+        raise ArgueError(
+            "E_REVIEW_DEBT_SHAPE",
+            f"{fid} 状态未推进为 argued：{None if updated is None else updated.get('status')}",
+        )
     return {
         "fid": fid,
         "review_id": review_value,
-        "status": "argued",
-        "severity": row.get("severity"),
-        "owner": row.get("owner"),
-        "due": row.get("due"),
+        "status": str(updated["status"]),
+        "severity": updated.get("severity"),
+        "owner": updated.get("owner"),
+        "due": updated.get("due"),
         "evidence": list((appended.get("payload") or {}).get("evidence") or clean_evidence),
         "event_seq": int(appended["seq"]),
         "cleared": False,
