@@ -21,7 +21,7 @@ _DSH_BRIDGE = Path(__file__).resolve().parents[2] / "scripts" / "dispatch_sessio
 _IDENTITY = ("channel", "provider", "model", "effort", "project", "timeout_s", "priority", "argv")
 _AGY_MAX_PROMPT, _AGY_MAX_CMD_BYTES, _AGY_WIN32 = 30000, 65534, os.name == "nt"
 _AGY_DENIED = (b"auto-denied", b'required the "command" permission')
-_PROBE_PROMPT, _PROBE_LOG = "只回 OK。不要调用工具、不要写文件。", Path(__file__).resolve().parents[2] / "run" / "channel-probes.jsonl"
+_PROBE_PROMPT, _PROBE_LOG = '仅输出下方要求的单个 JSON 回执对象（result 填 {"probe":true}），不要附加其他文字或 Markdown 代码块，不要调用工具、不要写文件。', Path(__file__).resolve().parents[2] / "run" / "channel-probes.jsonl"
 @dataclass(frozen=True, slots=True)
 class ExecRequest:
     request_id: str

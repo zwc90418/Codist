@@ -649,6 +649,46 @@ class ChannelAdapter(unittest.TestCase):
                 runner=lambda *a, **kw: agy_calls.append(a), live_probe=True).probe(agy)
         self.assertEqual((absent.attempts[0].ok, absent.attempts[0].reason, agy_calls), (False, "executable_unavailable", []))
 
+    def test_probe_prompt_matches_receipt_contract(self):
+        codex = self.group("codex", provider="custom", model="gpt-6.2-astra", effort="high")
+        log = self.root / "probe-contract.jsonl"
+        captured_prompts = []
+
+        def make_runner(prefix_text: str):
+            def replay(argv, *, cwd, prompt_file, stdout, stderr, timeout):
+                text = prompt_file.read_text(encoding="utf-8")
+                captured_prompts.append(text)
+                request_hash = re.search(r'"request_hash":"([a-f0-9]{64})"', text)[1]
+                stderr.write_bytes(b"")
+                stdout.write_text('{"type":"turn.completed"}\n', encoding="utf-8")
+                receipt = json.dumps({"request_hash": request_hash, "result": {"probe": True}}, ensure_ascii=False)
+                Path(argv[argv.index("--output-last-message") + 1]).write_text(prefix_text + receipt, encoding="utf-8")
+                return channel_adapter.ProcessResult(0)
+            return replay
+
+        with (patch.object(channel_adapter, "_direct_executable", return_value="codex"),
+              patch.object(channel_adapter, "_PROBE_LOG", log),
+              patch.object(channel_probe, "PROBE_BACKOFF_S", (0, 0))):
+            clean = channel_adapter.ChannelAdapter(runner=make_runner(""), live_probe=True).probe(codex)
+            dirty_probe = channel_adapter.ChannelAdapter(runner=make_runner("OK\n"), live_probe=True).probe(codex)
+            dirty_exec = channel_adapter.ChannelAdapter(runner=make_runner("OK\n")).execute(
+                codex, channel_adapter.ExecRequest("probe-dirty-1", channel_adapter._PROBE_PROMPT, self.root, read_only=True))
+
+        self.assertTrue(captured_prompts)
+        probe_prefix, sep, _ = captured_prompts[0].partition("\n\nFinish with a JSON receipt")
+        self.assertTrue(sep)
+        self.assertNotRegex(probe_prefix, r"(?i)\bOK\b")
+        self.assertIn("JSON", probe_prefix)
+        self.assertIn("回执", probe_prefix)
+
+        self.assertEqual((clean.attempts[0].ok, clean.attempts[0].reason), (True, ""))
+        self.assertFalse(dirty_probe.attempts[0].ok)
+        self.assertEqual(
+            (dirty_exec.ok, dirty_exec.terminal, dirty_exec.error, dirty_exec.exit_code,
+             dirty_exec.session_terminal, dirty_exec.receipt_hash),
+            (False, "failed", "receipt_unverifiable", 0, "succeeded", ""),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,64 @@
+禁止启用宿主 Goal / 自循环；本会话写完 report.md 就收尾。
+Follow the tool-provided route. Do not alter the ledger, registries, or registered confirmations. Do not change the current task or declare acceptance. If blocked, propose(repair | fix-only | continue).
+Route: {"artifact_kind":"code","stage":"dispatch","target":"DRW-0038/T01","task_kind":"fix-only","worker_type":"code"}
+L1: {"active_drawing":{"id":"DRW-0038","rev":1},"blocked_codes":[],"current_task":{"attempt":0,"goal":"通道自检提示词与回执契约一致：探针只许要一份 JSON 回执","id":"T01","state":"current"},"forbidden":[".codist/agents.json",".git/**","arch/**","dispatch/**/dry-run.md","drawings/**","ledger/**","prd/**","reviews/**","run/supervisor/**","src/codist/channel_probe.py","src/codist/review.py","src/codist/review_channel.py","src/codist/review_debt.py","src/codist/review_report.py","src/codist/review_schema.py","src/codist/supervisor_wake.py","tests/test_channel_probe.py"],"milestone":"M9","pins":{"arch":{"arch_id":"ARCH-0001","hash":"68f57278cd69a580ef2f7a9e4f8d4ee08c92566a74f4848c07a6b7f2cc5dbd34","revision":47},"prd":{"hash":"72944783618d535635e1f70ce3176d233016b135c2768650fa006bee66271181","id":"PRD-0001","rev":43}},"self_review":{"limit":3,"rounds":0},"stage":null}
+L2: {"ambiguous_history":[{"reason":"missing_task_id","seq":568},{"reason":"missing_task_id","seq":570},{"reason":"missing_task_id","seq":575},{"reason":"missing_task_id","seq":577},{"reason":"missing_task_id","seq":606},{"reason":"missing_task_id","seq":608},{"reason":"missing_task_id","seq":613}]}
+Authority: {"acceptance":[{"ac_id":"AC-196","criterion":"c1 只读与写两种极性的 argv 各自含正确 flag，--sandbox 只出现在只读极性，提示词经单个 --print= 参数传入；c2 退出码 0 但流记录出现 auto-denied 或 required the \"command\" 权限拒绝时判失败终态，两种 result 记录形状都能识别，is_error/denied_actions/status 异常判失败；c3 命令行超过 65534 字节在启动前拒绝并给修复提示，不截断提示词硬跑。","verify":{"cases":[{"cmd":"{python} -m unittest tests.test_channel_adapter.ChannelAdapter.test_recorded_native_channel_argv_workspace_root_and_terminal_state","expect_exit":0,"id":"c1"},{"cmd":"{python} -m unittest tests.test_channel_adapter.ChannelAdapter.test_agy_false_green_denial_stream_json_and_prompt_guard","expect_exit":0,"id":"c2"},{"cmd":"{python} -m unittest tests.test_channel_adapter.ChannelAdapter.test_unsafe_placeholder_and_budget_free_backoff","expect_exit":0,"id":"c3"}],"kind":"cases"}}],"current_task":{"declarations":{"authority_of":["channel_adapter#ChannelAdapter"],"created":[],"modified":[{"path":"src/codist/channel_adapter.py","reason":"T01 让自检提示词只要求一份 JSON 回执，与派发时追加的回执契约一致"},{"path":"tests/test_channel_adapter.py","reason":"T01 追加自检契约用例（提示词不得要裸文本、两种回执形态的判定）"}],"owners":[],"writes":[]},"deliverables":[{"id":"D-01","infrastructure":{"owner":"channel_adapter","reason":"既有 io 模块（ARCH rev47 component=agent-channels、layer=io、status=existing）；只改一句提示词，不新建模块"},"kind":"artifact","name":"src/codist/channel_adapter.py","req_refs":["REQ-170"],"shape":"自检提示词改为只要求一份 JSON 回执；回执解析与终态判定保持原样"},{"id":"D-02","infrastructure":{"owner":"T01","reason":"既有通道用例文件；只追加用例，不改既有断言"},"kind":"artifact","name":"tests/test_channel_adapter.py","req_refs":["REQ-170"],"shape":"追加自检契约用例：提示词不得要裸文本 OK，干净回执通过、裸文本加回执判失败"},{"id":"D-03","infrastructure":{"owner":"T01","reason":"回归证据复用既有测试目录（不改内容），本图只执行"},"kind":"artifact","name":"tests/","req_refs":["REQ-170"],"shape":"只读复用既有离线用例集：相邻模块原样执行，不改内容"}],"depends_on":[],"done_when":{"evidence":["C-01","C-02","C-03","C-04","C-05","C-06"],"fail":["自检提示词仍要求裸文本 OK，或改用容错解析把「裸文本 + 回执」当合法","回执缺失或夹带额外文字时不再判失败（判定被放宽）","改了本图之外的模块或既有用例断言","命令行超限被截断硬跑，或绕过 30000/65534 两个上限"]},"expected":[{"assert":"自检提示词只要求一份 JSON 回执，探针不再被自身提示词判死；回执解析与终态判定强度不变。","id":"X-01","kind":"machine","run":"C-02"},{"assert":"AC-196/c1：两种极性的 argv 与终端态判定原样通过。","id":"X-02","kind":"machine","run":"C-03"},{"assert":"AC-196/c2：退出 0 但权限被拒仍判失败，两种 result 形状都认，未放宽。","id":"X-03","kind":"machine","run":"C-04"},{"assert":"AC-196/c3：命令行超限仍启动前拒绝，不截断提示词硬跑。","id":"X-04","kind":"machine","run":"C-05"},{"assert":"相邻模块零改动通过：探针记录与评审通道选组未被放宽。","id":"X-05","kind":"machine","run":"C-06"}],"kind":"fix-only","must_not":["不得放宽回执判定：输出文件里除回执外还有别的文字仍须判 `receipt_unverifiable`，不得改成容错截取","不得改 src/codist/channel_probe.py、src/codist/review_channel.py、.codist/agents.json","不得改既有用例断言（只许新增用例）","不得绕过 30000 字符与 65534 字节的上限，也不得在超限时截断提示词硬跑","不得改 prd/arch/drawings/ledger/reviews/run 下任何文件，不得做 Git 写操作"],"order_reason":"评审通道现在整条不可用：2026-11-28 01:17–01:27（+08）连续 15 次 codex 自检全部 failed，实测输出文件是「裸文本 OK 换行再一段回执」，严格 JSON 解析必然失败判 `receipt_unverifiable`。根因是自检提示词要「只回 OK」，而同一次调用又会追加「以一段 JSON 回执收尾」，两个要求互斥。只改这一句提示词让两者一致，解析与判定一行不放宽；因此单任务、单文件、净新增 ≤ 1 行。","prerequisite":["prd_registered(PRD-0001,43)","milestone_confirmed(M9)"],"steps":[{"do":"在既有 `tests/test_channel_adapter.py` 追加一个自检契约用例 `test_probe_prompt_matches_receipt_contract`：① 断言下发给模型的自检提示词只要求一份 JSON 回执，不得再要「只回 OK」这类裸文本；② 用假 runner 模拟两种输出文件——干净回执判通过、裸文本后跟回执（`OK` 换行再一段 JSON）判失败；此时 `_PROBE_PROMPT` 仍是旧的，用例必须失败（断言失败，不是导入错误）。","expect":"新用例 `test_probe_prompt_matches_receipt_contract` 已加入 tests/test_channel_adapter.py 并驱动真实 ChannelAdapter（入口 `entrypoint:EP-01`、调用边 `W-01`），因自检提示词仍要求裸文本 OK 而失败（AssertionError，不是导入错误）。","intent":"red","n":1,"run":{"cmd":"{python} -m unittest tests.test_channel_adapter","expect_exit":1,"id":"C-01"}},{"do":"把 `src/codist/channel_adapter.py` 的自检提示词改成只要求一份 JSON 回执（与派发时追加的回执契约一致），回执解析与终态判定一行不放宽：输出文件里除回执外还有别的文字时仍判 `receipt_unverifiable`。","expect":"C-01 退出 0，AC-196 的契约前提成立：自检提示词与回执契约一致，探针不再被自身提示词拖死。","intent":"green","n":2,"run":{"cmd":"{python} -m unittest tests.test_channel_adapter","expect_exit":0,"id":"C-02"}},{"do":"原样执行该验收命令（AC-196/c1：两种极性的 argv 与终端态判定）。","expect":"AC-196/c1 退出 0：只读与写两种极性的 argv 各自含正确 flag，提示词经单个 --print= 传入。","intent":"green","n":3,"run":{"cmd":"{python} -m unittest tests.test_channel_adapter.ChannelAdapter.test_recorded_native_channel_argv_workspace_root_and_terminal_state","expect_exit":0,"id":"C-03"}},{"do":"原样执行该验收命令（AC-196/c2：退出 0 但权限被拒判失败，两种 result 形状都认）。","expect":"AC-196/c2 退出 0：假绿与权限拒绝仍判失败终态，未被本次改动放宽。","intent":"green","n":4,"run":{"cmd":"{python} -m unittest tests.test_channel_adapter.ChannelAdapter.test_agy_false_green_denial_stream_json_and_prompt_guard","expect_exit":0,"id":"C-04"}},{"do":"原样执行该验收命令（AC-196/c3：命令行超限启动前拒绝）。","expect":"AC-196/c3 退出 0：超过 65534 字节仍启动前拒绝并给修复提示，不截断提示词硬跑。","intent":"green","n":5,"run":{"cmd":"{python} -m unittest tests.test_channel_adapter.ChannelAdapter.test_unsafe_placeholder_and_budget_free_backoff","expect_exit":0,"id":"C-05"}},{"do":"原样执行相邻模块的既有用例，确认探针记录与评审通道选组没被放宽。","expect":"相邻模块全绿：`tests.test_channel_probe` 与 `tests.test_review_channel` 的既有断言零改动通过。","intent":"green","n":6,"run":{"cmd":"{python} -m unittest tests.test_channel_probe tests.test_review_channel","expect_exit":0,"id":"C-06"}}],"task_id":"T01","title":"通道自检提示词与回执契约一致：探针只许要一份 JSON 回执","touches":[],"traces":{"ac_refs":["AC-196"],"prd":{"hash":"72944783618d535635e1f70ce3176d233016b135c2768650fa006bee66271181","id":"PRD-0001","rev":43},"req_refs":["REQ-170"]}},"forbidden":[".codist/agents.json",".git/**","arch/**","dispatch/**/dry-run.md","drawings/**","ledger/**","prd/**","reviews/**","run/supervisor/**","src/codist/channel_probe.py","src/codist/review.py","src/codist/review_channel.py","src/codist/review_debt.py","src/codist/review_report.py","src/codist/review_schema.py","src/codist/supervisor_wake.py","tests/test_channel_probe.py"],"module_constraints":{"arch_modules":[{"component":"agent-channels","id":"channel_adapter","layer":"io","status":"existing"}],"components":[{"id":"agent-channels","rejects":["拒绝把所有通道失败误报为可用（目标态）。"],"req_refs":["REQ-145","REQ-167","REQ-168","REQ-170"]}],"drawing_modules":[{"change_reason":"REQ-170 / AC-196：自检提示词与同一调用追加的回执契约互斥，模型把裸文本与回执一起写进输出文件，严格解析必然判 receipt_unverifiable，自检 15/15 失败使评审通道整条不可用；本图只让提示词与回执契约一致，判定强度不变","id":"channel_adapter","layer":"io","path_prefix":"src/codist/channel_adapter.py","responsibility":"通道执行适配器（io）：按组执行 agy/codex/dsh/custom-cli 一次调用，解析终端回执与退出态，给督导与 worker 提供统一的自检（探针）与执行结果"}],"forbidden_edges":[{"from":"domain","reason":"纯函数层不得触碰文件系统","to":"io"},{"from":"io","reason":"存储层不得反向依赖编排层","to":"service"},{"from":"io","reason":"存储层不得依赖入口","to":"cli"}],"layers":[{"definition":"外部状态：账本读写、registry 投影、快照、inbox。不做业务判定。","depends_on":["domain"],"id":"io","rejects":["在 io 层判断「这个 PRD 算不算影响面 major」"],"role":"io"}]},"requirements":[{"acceptance":["AC-196"],"origin":"user","req_id":"REQ-170","source_refs":["codist/2026-11-24-m8c-convergence#01"],"statement":"生产 Worker 通道 agy 适配器按极性精确隔离：提示词经单个 --print=<prompt> 传入且不超 30000 字符；只读用 --mode plan --sandbox，写用 --mode accept-edits --dangerously-skip-permissions --add-dir <root>，--sandbox 只许在只读侧。退出 0 但工具权限被自动拒绝判通道失败，终态两种 result 形状都认，命令行超 65534 字节启动前拒绝。"}]}
+
+Dispatch ID: D-43a58400253f4db6b0614cf710c586ad
+Run ID: 2f8b64e4ba0b4e7c9153904a629ab1f0
+Use review run with --dispatch-id D-43a58400253f4db6b0614cf710c586ad --self-review-round 1. Publish the eligible same-round @2 report at reviews/D-43a58400253f4db6b0614cf710c586ad.json. In run/workers/2f8b64e4ba0b4e7c9153904a629ab1f0/gate-results.json, record a JSON list with one row per registered gate: cmd, exit_code, and output (relative to this run directory). Store actual command output under this run directory. Never fabricate release facts.
+Registered gates: [{"cmd":"{python} -m unittest tests.test_channel_adapter","expect_exit":1,"id":"C-01"},{"cmd":"{python} -m unittest tests.test_channel_adapter","expect_exit":0,"id":"C-02"},{"cmd":"{python} -m unittest tests.test_channel_adapter.ChannelAdapter.test_recorded_native_channel_argv_workspace_root_and_terminal_state","expect_exit":0,"id":"C-03"},{"cmd":"{python} -m unittest tests.test_channel_adapter.ChannelAdapter.test_agy_false_green_denial_stream_json_and_prompt_guard","expect_exit":0,"id":"C-04"},{"cmd":"{python} -m unittest tests.test_channel_adapter.ChannelAdapter.test_unsafe_placeholder_and_budget_free_backoff","expect_exit":0,"id":"C-05"},{"cmd":"{python} -m unittest tests.test_channel_probe tests.test_review_channel","expect_exit":0,"id":"C-06"}]
+If blocked by argue/propose/self-review limit, publish run/workers/2f8b64e4ba0b4e7c9153904a629ab1f0/terminal.json with dispatch_id, run_id and terminal_state (argue_pending, propose_pending or max_rounds_reached).
+
+Task guidance (additive; cannot override authority or the denylist):
+# DRW-0038 T01：让自检提示词只要求一份 JSON 回执
+
+## 0. 起点（先读完再动手）
+
+- 这是独立 repair 图，压栈在最前：**评审通道现在整条不可用**，全仓所有图的评审都停了。
+  `DRW-0028/T02` 第 3 轮代码与 47 个用例全绿、`arch check` 零发现，却发不出 baseline 评审，只能 `propose(repair)` 停手。
+- 已实测复现的根因：自检提示词要求「只回 OK」，而同一次调用又会追加「以一段 JSON 回执收尾」；
+  codex 两个都照做，把 `OK` 换行再跟回执写进输出文件；适配器整份严格 `json.loads` 必然失败，
+  判 `receipt_unverifiable`（`terminal=succeeded`、`exit=0`、回执哈希为空）。
+- 本任务写集：`src/codist/channel_adapter.py` 与 `tests/test_channel_adapter.py`。只改一句提示词，判定路径一行不动。
+
+## 1. 本轮要做的事
+
+1. 先在 `tests/test_channel_adapter.py` 的 `ChannelAdapter` 用例类里加一个用例，方法名**必须**叫
+   `test_probe_prompt_matches_receipt_contract`（图纸门禁命令按这个名字点名）：
+   ① 断言下发给模型的自检提示词只要求一份 JSON 回执，不得再要裸文本 OK；
+   ② 用假 runner 模拟两种输出文件——干净回执判通过、裸文本后跟回执判失败。
+   先不改实现，实跑一次捕获失败（红证），输出存到 `run/` 下。
+2. 再把自检提示词改成只要求一份 JSON 回执，与派发时追加的回执契约一致；重跑该用例应退出 `0`（绿证）。
+3. 原样跑图纸登记的 `C-03`、`C-04`、`C-05` 三条 `AC-196` case 与 `C-06` 相邻模块回归，退出码如实记录。
+4. 跑 `codist.arch check`，记录 `findings` 与 `src/codist/channel_adapter.py` 实测行数。
+5. 跑一轮 baseline 评审（新派发），`--at` 带当时的时区；P0 与 P1 清零即发 `READY_TO_ACCEPT`。
+   **注意**：评审通道正是本任务要修的东西——若评审仍失败，先确认自检是否已恢复，把探针日志与失败分类写进报告，
+   再按协议停手，不要伪造评审记录。
+
+## 2. 本轮不许做
+
+- 不许放宽回执判定：输出文件里除回执外还有别的文字，仍须判失败；不许改成容错截取、按行取最后一段、或剥掉前缀 JSON。
+- 不许改 `review.py`、`review_schema.py`、`review_report.py`、`review_debt.py`、`review_channel.py`、
+  `channel_probe.py`、`supervisor_wake.py`、`.codist` 下的通道配置、图纸、账本、评审记录。
+- 不许改既有用例断言（只许新增）。
+- 不许绕过 30000 字符与 65534 字节两个上限，也不许超限时截断提示词硬跑。
+- 不许做任何 Git 写操作——提交由督导做。
+
+## 3. 必报
+
+- 红证与绿证的命令、退出码、证据文件名；`C-03`–`C-06` 的退出码与证据文件名。
+- `codist.arch check` 的 `findings` 与 `src/codist/channel_adapter.py` 实测行数。
+- 新用例断言了哪两件事（提示词形态、两种回执形态的判定）。
+- 本轮评审记录路径、`mode`、P0/P1/开放 P2 计数、结论；若评审仍失败，给出失败的通道、分类与探针日志位置。
+- 开放 P2 逐条清单（编号、文件与行、一句话现象）。
+
+## 只读引用
+
+- drawings/DRW-0038.md
+- src/codist/channel_adapter.py
+- tests/test_channel_adapter.py
+- run/channel-probes.jsonl
+- reviews/P2-DEBT.json
+
