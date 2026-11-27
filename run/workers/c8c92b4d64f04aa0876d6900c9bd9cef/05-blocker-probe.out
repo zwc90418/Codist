@@ -1,0 +1,4 @@
+WorkerEntry.root=C:\Users\cui\AppData\Local\Temp\tmpqnolme4u
+WorkerEntry.CODIST_HOME=C:\Users\cui\AppData\Local\Temp\tmpqnolme4u\isolated-home
+CODIST_HOME_inside_root=True
+LeaseStore.read=REJECTED code=E_FIELD_OUT_OF_RANGE kind=business_reject detail=lease storage must reside outside the project worktree under $CODIST_HOME/runtime
