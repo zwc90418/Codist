@@ -1,0 +1,75 @@
+$ {python} -m unittest tests.test_closure_idempotent tests.test_closure_isolation tests.test_milestone_close -v
+Python 3.12.9 | PYTHONPATH=.;src
+Exit code: 0
+
+test_bad_plan_milestones_type_is_an_input_error (tests.test_closure_idempotent.ClosureIdempotentTest.test_bad_plan_milestones_type_is_an_input_error)
+codex P2：plan 的 milestones 不是数组时，必须是 E_TYPE_MISMATCH，不是 traceback。 ... ok
+test_bare_unittest_gets_the_suite_timeout (tests.test_closure_idempotent.ClosureIdempotentTest.test_bare_unittest_gets_the_suite_timeout)
+裸 ``python -m unittest`` 等价 discover（M5B 收口 C-09 的真实证据命令）。 ... ok
+test_changed_evidence_appends_a_new_event_and_latest_wins (tests.test_closure_idempotent.ClosureIdempotentTest.test_changed_evidence_appends_a_new_event_and_latest_wins)
+重收口：旧事件保留为历史，check 只拿最新一条判 event_digest_matches。 ... ok
+test_check_does_not_take_the_ledger_lock (tests.test_closure_idempotent.ClosureIdempotentTest.test_check_does_not_take_the_ledger_lock) ... ok
+test_check_without_milestone_exits_3_with_usage (tests.test_closure_idempotent.ClosureIdempotentTest.test_check_without_milestone_exits_3_with_usage)
+缺 --milestone 是用法错误（3），不是判据缺口（2）也不是内部错误。 ... ok
+test_check_works_while_another_writer_holds_the_lock (tests.test_closure_idempotent.ClosureIdempotentTest.test_check_works_while_another_writer_holds_the_lock) ... ok
+test_content_digest_keeps_meaningful_numbers (tests.test_closure_idempotent.ClosureIdempotentTest.test_content_digest_keeps_meaningful_numbers) ... ok
+test_discover_gets_the_suite_timeout (tests.test_closure_idempotent.ClosureIdempotentTest.test_discover_gets_the_suite_timeout) ... ok
+test_fixture_root_is_self_contained (tests.test_closure_idempotent.ClosureIdempotentTest.test_fixture_root_is_self_contained) ... ok
+test_posix_temp_paths_are_normalized (tests.test_closure_idempotent.ClosureIdempotentTest.test_posix_temp_paths_are_normalized) ... ok
+test_print_fix_covers_ledger_codes (tests.test_closure_idempotent.ClosureIdempotentTest.test_print_fix_covers_ledger_codes)
+codex P1：账本码的拒绝也要带 fix，不能在 _print_fix 里 NameError。 ... ok
+test_regular_command_keeps_the_short_timeout (tests.test_closure_idempotent.ClosureIdempotentTest.test_regular_command_keeps_the_short_timeout) ... ok
+test_run_command_passes_the_suite_timeout_to_subprocess (tests.test_closure_idempotent.ClosureIdempotentTest.test_run_command_passes_the_suite_timeout_to_subprocess) ... ok
+test_second_confirm_returns_zero_and_does_not_append (tests.test_closure_idempotent.ClosureIdempotentTest.test_second_confirm_returns_zero_and_does_not_append) ... ok
+test_stable_digest_ignores_timings_and_counts (tests.test_closure_idempotent.ClosureIdempotentTest.test_stable_digest_ignores_timings_and_counts) ... ok
+test_temp_paths_are_normalized_in_both_digests (tests.test_closure_idempotent.ClosureIdempotentTest.test_temp_paths_are_normalized_in_both_digests) ... ok
+test_timeout_becomes_a_gap_instead_of_a_crash (tests.test_closure_idempotent.ClosureIdempotentTest.test_timeout_becomes_a_gap_instead_of_a_crash) ... ok
+test_unknown_milestone_is_an_input_error (tests.test_closure_idempotent.ClosureIdempotentTest.test_unknown_milestone_is_an_input_error) ... ok
+test_words_in_other_commands_do_not_borrow_the_suite_timeout (tests.test_closure_idempotent.ClosureIdempotentTest.test_words_in_other_commands_do_not_borrow_the_suite_timeout) ... ok
+test_ledger_rotate_with_root_not_isolated (tests.test_closure_isolation.ExistingIsolationBehaviourTest.test_ledger_rotate_with_root_not_isolated) ... ok
+test_ledger_rotate_without_root_still_isolated (tests.test_closure_isolation.ExistingIsolationBehaviourTest.test_ledger_rotate_without_root_still_isolated) ... ok
+test_write_flag_still_isolated (tests.test_closure_isolation.ExistingIsolationBehaviourTest.test_write_flag_still_isolated) ... ok
+test_dotdot_leaves_fixtures (tests.test_closure_isolation.FixtureIsolationNegativeTest.test_dotdot_leaves_fixtures) ... ok
+test_drawing_check_is_read_only (tests.test_closure_isolation.FixtureIsolationNegativeTest.test_drawing_check_is_read_only) ... ok
+test_drawing_without_root (tests.test_closure_isolation.FixtureIsolationNegativeTest.test_drawing_without_root) ... ok
+test_fixtures_directory_itself (tests.test_closure_isolation.FixtureIsolationNegativeTest.test_fixtures_directory_itself) ... ok
+test_missing_root_value (tests.test_closure_isolation.FixtureIsolationNegativeTest.test_missing_root_value) ... ok
+test_non_drawing_command (tests.test_closure_isolation.FixtureIsolationNegativeTest.test_non_drawing_command) ... ok
+test_not_python_m (tests.test_closure_isolation.FixtureIsolationNegativeTest.test_not_python_m) ... ok
+test_resolve_failure_is_not_isolated (tests.test_closure_isolation.FixtureIsolationNegativeTest.test_resolve_failure_is_not_isolated) ... ok
+test_root_build (tests.test_closure_isolation.FixtureIsolationNegativeTest.test_root_build) ... ok
+test_root_other_tests_dir (tests.test_closure_isolation.FixtureIsolationNegativeTest.test_root_other_tests_dir) ... ok
+test_sibling_prefix_is_not_a_child (tests.test_closure_isolation.FixtureIsolationNegativeTest.test_sibling_prefix_is_not_a_child) ... ok
+test_unrelated_python_module (tests.test_closure_isolation.FixtureIsolationNegativeTest.test_unrelated_python_module) ... ok
+test_amend_cycle_relative (tests.test_closure_isolation.FixtureIsolationPositiveTest.test_amend_cycle_relative) ... ok
+test_case_insensitive (tests.test_closure_isolation.FixtureIsolationPositiveTest.test_case_insensitive) ... ok
+test_close_cycle_relative (tests.test_closure_isolation.FixtureIsolationPositiveTest.test_close_cycle_relative) ... ok
+test_relative_root_resolved_against_repo_not_process_cwd (tests.test_closure_isolation.FixtureIsolationPositiveTest.test_relative_root_resolved_against_repo_not_process_cwd) ... ok
+test_reopen_cycle_relative (tests.test_closure_isolation.FixtureIsolationPositiveTest.test_reopen_cycle_relative) ... ok
+test_root_equals_form (tests.test_closure_isolation.FixtureIsolationPositiveTest.test_root_equals_form) ... ok
+test_scope_change_absolute (tests.test_closure_isolation.FixtureIsolationPositiveTest.test_scope_change_absolute) ... ok
+test_scope_change_dotdot (tests.test_closure_isolation.FixtureIsolationPositiveTest.test_scope_change_dotdot) ... ok
+test_read_only_next_is_not_isolated (tests.test_closure_isolation.InitIsolationTest.test_read_only_next_is_not_isolated) ... ok
+test_unified_init_is_isolated (tests.test_closure_isolation.InitIsolationTest.test_unified_init_is_isolated) ... ok
+test_absolute_paths_are_remapped_into_copy (tests.test_closure_isolation.IsolationExecutionTest.test_absolute_paths_are_remapped_into_copy) ... ok
+test_absolute_root_equals_form_is_remapped (tests.test_closure_isolation.IsolationExecutionTest.test_absolute_root_equals_form_is_remapped) ... ok
+test_execution_writes_copy_not_real_fixture (tests.test_closure_isolation.IsolationExecutionTest.test_execution_writes_copy_not_real_fixture) ... ok
+test_ac_deferred_removal_uncovers_the_ac (tests.test_milestone_close.MilestoneCloseTest.test_ac_deferred_removal_uncovers_the_ac) ... ok
+test_broken_ac_command_is_rejected (tests.test_milestone_close.MilestoneCloseTest.test_broken_ac_command_is_rejected) ... ok
+test_changed_evidence_after_close_appends_a_new_event (tests.test_milestone_close.MilestoneCloseTest.test_changed_evidence_after_close_appends_a_new_event)
+append-only：证据变了追加一条新的 ``milestone.closed``，旧事件原样保留。 ... ok
+test_check_lists_every_gap (tests.test_milestone_close.MilestoneCloseTest.test_check_lists_every_gap) ... ok
+test_confirm_refuses_gaps_without_writing (tests.test_milestone_close.MilestoneCloseTest.test_confirm_refuses_gaps_without_writing) ... ok
+test_confirm_writes_one_event_and_keeps_the_projection (tests.test_milestone_close.MilestoneCloseTest.test_confirm_writes_one_event_and_keeps_the_projection) ... ok
+test_evidence_exit_mismatch_is_rejected (tests.test_milestone_close.MilestoneCloseTest.test_evidence_exit_mismatch_is_rejected) ... ok
+test_file_evidence_missing_is_a_gap (tests.test_milestone_close.MilestoneCloseTest.test_file_evidence_missing_is_a_gap) ... ok
+test_green_check_exits_zero_before_any_event (tests.test_milestone_close.MilestoneCloseTest.test_green_check_exits_zero_before_any_event) ... ok
+test_missing_manual_record_is_rejected (tests.test_milestone_close.MilestoneCloseTest.test_missing_manual_record_is_rejected) ... ok
+test_missing_req_coverage_is_rejected (tests.test_milestone_close.MilestoneCloseTest.test_missing_req_coverage_is_rejected) ... ok
+test_repeat_confirm_is_idempotent (tests.test_milestone_close.MilestoneCloseTest.test_repeat_confirm_is_idempotent) ... ok
+test_reverse_scope_is_not_a_gap (tests.test_milestone_close.MilestoneCloseTest.test_reverse_scope_is_not_a_gap) ... ok
+
+----------------------------------------------------------------------
+Ran 60 tests in 2.987s
+
+OK

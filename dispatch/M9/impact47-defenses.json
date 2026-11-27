@@ -1,0 +1,13 @@
+{
+  "contract_break": [
+    {
+      "kind": "task",
+      "target": "DRW-0021/T06",
+      "verdict": "no_break",
+      "rationale": "ARCH rev47 只做账实对齐：把已落盘的 supervisor_preview 由 planned 转 existing，并把 PRD pin 从 rev40 换到 rev43。层、层间边、ADR、technology、target_state 零改动，DRW-0021/T06 已交付的评审契约行为与用例不受影响。",
+      "evidence": "drawings/DRW-0021.md"
+    }
+  ],
+  "scope_drift": "不适用：本版没有增删需求、组件、模块、层或层间边，也没有改目标态；转正只是把「文件已落盘」这一事实写回 ARCH，PRD 侧改动已在 rev43 定稿并过 r3 评审。",
+  "silent_degrade": "没有降级路径：零代码改动、零门禁强度变化；棘轮基线 marker 仍指 rev46 快照（内容零变化），行数上限一个都没放宽。钉版可核：ARCH rev47 内容摘要与 PRD rev43 的 prd_hash 一起进注册事件。"
+}

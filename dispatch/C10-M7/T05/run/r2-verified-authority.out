@@ -1,0 +1,18 @@
+Python 3.12.9 | PYTHONPATH=src
+$ python -m unittest -v tests.test_worker_contract.Authority
+test_allowed_worker_event_appended (tests.test_worker_contract.Authority.test_allowed_worker_event_appended) ... ok
+test_c1 (tests.test_worker_contract.Authority.test_c1) ... ok
+test_c2 (tests.test_worker_contract.Authority.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Authority.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Authority.test_c4) ... ok
+test_c5 (tests.test_worker_contract.Authority.test_c5) ... ok
+test_coverage_candidates_are_not_final_judgments (tests.test_worker_contract.Authority.test_coverage_candidates_are_not_final_judgments) ... ok
+test_non_current_task_rejected (tests.test_worker_contract.Authority.test_non_current_task_rejected) ... ok
+test_worker_register_event_denied (tests.test_worker_contract.Authority.test_worker_register_event_denied) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 1.477s
+
+OK
+
+exit=0

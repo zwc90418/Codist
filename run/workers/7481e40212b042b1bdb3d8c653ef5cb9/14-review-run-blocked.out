@@ -1,0 +1,9 @@
+[
+  {
+    "code": "E_FIELD_OUT_OF_RANGE",
+    "message": "本地硬门禁失败：exit=2",
+    "path": "/code_facts/arch_check/exit",
+    "severity": "block"
+  }
+]
+E_FIELD_OUT_OF_RANGE: /code_facts/arch_check/exit: 本地硬门禁失败：exit=2

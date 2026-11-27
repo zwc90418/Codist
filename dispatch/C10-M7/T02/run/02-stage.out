@@ -1,0 +1,7 @@
+﻿python -m unittest tests.test_worker_contract.Stage
+exit: 0
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 1.413s
+
+OK

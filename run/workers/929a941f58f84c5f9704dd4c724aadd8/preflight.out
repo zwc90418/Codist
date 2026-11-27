@@ -1,0 +1,1 @@
+preflight OK: 12 declared/changed paths, 13 bindings, 23 rules, 5 gates; bundle=9be2bc5688d1e2b43d50254c3e25d3b8aa898ffcb90cd95c064ab65d4c5455d1; diff=2ba4249c64fd5e4fdfe66b809db9bd9fa036ad04d6b832b40c91a36c766e1085; worker_run_id=929a941f58f84c5f9704dd4c724aadd8 (google/gemini-4-neon-high)

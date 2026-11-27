@@ -1,0 +1,9 @@
+Python 3.12.9, PYTHONPATH=src
+python -m unittest tests.test_worker_contract.SelfReview
+exit: 0
+
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.062s
+
+OK

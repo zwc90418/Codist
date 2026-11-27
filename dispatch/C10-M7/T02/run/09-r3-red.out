@@ -1,0 +1,26 @@
+python -m unittest tests.test_worker_contract.Stage.test_supervisor_worker_kind_mismatch_blocks_runner tests.test_dispatch_events.DispatchCliTest.test_operator_denial_precedes_multi_artifact_validation
+exit: 1
+FF
+======================================================================
+FAIL: test_supervisor_worker_kind_mismatch_blocks_runner (tests.test_worker_contract.Stage.test_supervisor_worker_kind_mismatch_blocks_runner)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 744, in test_supervisor_worker_kind_mismatch_blocks_runner
+    failure = self._assert_blocked(data, self._next_stage(), "E_WORKER_KIND_MISMATCH")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_worker_contract.py", line 717, in _assert_blocked
+    with self.assertRaisesRegex(dispatch.DispatchError, code) as failure:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: DispatchError not raised
+======================================================================
+FAIL: test_operator_denial_precedes_multi_artifact_validation (tests.test_dispatch_events.DispatchCliTest.test_operator_denial_precedes_multi_artifact_validation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 474, in test_operator_denial_precedes_multi_artifact_validation
+    self.assert_operator_dispatch_denied(result)
+  File "F:\codist\tests\test_dispatch_events.py", line 456, in assert_operator_dispatch_denied
+    self.assertTrue(result.stderr.startswith("E_CAPABILITY"), result.stderr)
+AssertionError: False is not true : dispatch invalid_input: E_DISPATCH_MULTI_ARTIFACT: exactly one artifact is required
+----------------------------------------------------------------------
+Ran 2 tests in 0.527s
+FAILED (failures=2)

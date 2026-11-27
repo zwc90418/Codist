@@ -1,0 +1,2116 @@
+{
+  "anchors": {
+    "codist/2026-10-21-decisions#01": {
+      "reason": "背景叙述：说明这轮裁决的来历，不是需求",
+      "title": "背景",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-decisions#02": {
+      "reason": "用户原话引用，用于核对意图与措辞；裁决在 #04",
+      "title": "原始诉求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-decisions#03": {
+      "target": "codist/2026-10-21-decisions#04",
+      "title": "讨论结论",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-decisions#04": {
+      "group": "G19/G28/G29/G30",
+      "target": "REQ-19",
+      "title": "已确认",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-decisions#05": {
+      "target": "codist/2026-10-21-supervisor#04",
+      "title": "待确认",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-decisions#06": {
+      "reason": "影响清单，不是需求",
+      "title": "影响",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-decisions#07": {
+      "reason": "文档自身的变更历史",
+      "title": "变更记录",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-delivery#01": {
+      "reason": "背景叙述：说明为什么要拆 skill，不是需求",
+      "title": "背景",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-delivery#02": {
+      "target": "REQ-30",
+      "title": "交付形态：一个工具、五片 skill、一份注入规则",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-delivery#03": {
+      "target": "codist/2026-10-21-delivery#02",
+      "title": "五片 skill 与七个域不是一回事",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-delivery#04": {
+      "target": "REQ-31",
+      "title": "skill 与工具不许漂移",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-delivery#05": {
+      "target": "REQ-32",
+      "title": "下一步由工具判，不由 agent 猜",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-delivery#06": {
+      "reason": "边界声明：重复上轮已定的扩展面结论，不新增需求",
+      "title": "不做什么",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-milestones#01": {
+      "reason": "背景叙述：说明里程碑为什么不该手写 JSON，不是需求",
+      "title": "背景",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-milestones#02": {
+      "reason": "用户原话引用，用于核对意图；成形后的需求在 #04",
+      "title": "原始诉求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-milestones#03": {
+      "target": "codist/2026-10-21-milestones#04",
+      "title": "讨论结论",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-milestones#04": {
+      "group": "G20",
+      "target": "REQ-20",
+      "title": "已确认",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-milestones#05": {
+      "target": "REQ-20",
+      "title": "待确认",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-milestones#06": {
+      "reason": "影响清单（改了哪些文件、哪条说法作废），不是需求",
+      "title": "影响",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-milestones#07": {
+      "reason": "文档自身的变更历史",
+      "title": "变更记录",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-progress-report#01": {
+      "reason": "背景叙述：说明为什么需要进度表；需求本身在 #04",
+      "title": "背景",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-progress-report#02": {
+      "reason": "用户原话引用，用于核对意图；成形后的需求在 #04",
+      "title": "原始诉求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-progress-report#03": {
+      "target": "codist/2026-10-21-progress-report#04",
+      "title": "讨论结论",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-progress-report#04": {
+      "group": "G30",
+      "target": "REQ-33",
+      "title": "已确认",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-progress-report#05": {
+      "target": "codist/2026-10-21-decisions#04",
+      "title": "待确认",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-progress-report#06": {
+      "reason": "实现影响清单（改了哪些文件、测试数），不是需求",
+      "title": "影响",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-progress-report#07": {
+      "reason": "文档自身的变更历史",
+      "title": "变更记录",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-repair#01": {
+      "reason": "背景叙述：说明这条真空怎么来的，不是需求",
+      "title": "背景",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-repair#02": {
+      "target": "REQ-38",
+      "title": "缺口：申请发得出，落笔没入口",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-repair#03": {
+      "target": "codist/2026-10-21-repair#02",
+      "title": "一个事实：全项目都没有版本差集校验",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-repair#04": {
+      "target": "REQ-38",
+      "title": "入口要做，但它不是生成器",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-repair#05": {
+      "target": "REQ-38",
+      "title": "默认允许督导插 repair，并自动更新注册图",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-repair#06": {
+      "target": "REQ-38",
+      "title": "三条细则（提案，待签）",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-repair#07": {
+      "target": "codist/2026-10-21-repair#04",
+      "title": "为什么不许工具自动生成任务",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-rule-injection#01": {
+      "reason": "背景叙述：说明为什么约束性提示词要给 agent 看，不是需求",
+      "title": "背景",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-rule-injection#02": {
+      "reason": "用户原话引用，用于核对意图；成形后的需求在 #04",
+      "title": "原始诉求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-rule-injection#03": {
+      "target": "codist/2026-10-21-rule-injection#04",
+      "title": "讨论结论",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-rule-injection#04": {
+      "group": "G29",
+      "target": "REQ-29",
+      "title": "已确认",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rule-injection#05": {
+      "target": "REQ-29",
+      "title": "待确认",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rule-injection#06": {
+      "reason": "影响清单（施工链多一个前置动作），不是需求",
+      "title": "影响",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-rule-injection#07": {
+      "reason": "文档自身的变更历史",
+      "title": "变更记录",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-rulings#01": {
+      "reason": "背景叙述：交代这一轮的来历与范围，不是需求",
+      "title": "背景",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-rulings#02": {
+      "target": "REQ-20",
+      "title": "U-01 里程碑划分由校验器写，但生成前必须先跟人确认",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#03": {
+      "target": "REQ-20",
+      "title": "U-02 改里程碑不重签 PRD",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#04": {
+      "target": "REQ-20",
+      "title": "U-03 里程碑 id 就是 M1、M2、M3",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#05": {
+      "target": "REQ-11",
+      "title": "U-04 督导交接要有自己的事件",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#06": {
+      "target": "REQ-11",
+      "title": "U-05 判断落账分三层：摘要、快照、证据",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#07": {
+      "target": "REQ-29",
+      "title": "U-06 规则块是否过期，只在 doctor 一处判定",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#08": {
+      "target": "REQ-29",
+      "title": "U-07 写进哪个文件：按项目里实际在用的 agent 检测",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#09": {
+      "target": "REQ-29",
+      "title": "U-08 整块复制到规则文件尾部",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#10": {
+      "target": "REQ-29",
+      "title": "U-09 没注入或没确认：阻塞开工，但可以人工强行放行",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#11": {
+      "target": "REQ-34",
+      "title": "已经施工了一部分的图纸，怎么改里程碑",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#12": {
+      "target": "REQ-30",
+      "title": "一个工具加五个 skill：这件事还没定",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-rulings#13": {
+      "reason": "工作方法：不改历史讨论记录，已体现在 AGENTS.md 的锚点纪律里，不是产品需求",
+      "title": "不改历史记录",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-scope-drift#01": {
+      "reason": "背景叙述：说明这个阻塞怎么暴露出来的，不是需求",
+      "title": "背景",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-scope-drift#02": {
+      "target": "REQ-35",
+      "title": "三把锁：一个真实需求被挡在哪",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-scope-drift#03": {
+      "target": "REQ-35",
+      "title": "第一条：冻结的单位是\"已受理的任务\"，不是\"完工的部分\"",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-scope-drift#04": {
+      "target": "REQ-36",
+      "title": "第二条：默认长新图，改现行图要预算",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-scope-drift#05": {
+      "target": "REQ-37",
+      "title": "第三条：PRD 升版不追溯历史图纸",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-scope-drift#06": {
+      "target": "codist/2026-10-21-scope-drift#03",
+      "title": "你的方案里我认为要改的地方",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-scope-drift#07": {
+      "target": "codist/2026-10-21-scope-drift#03",
+      "title": "图纸进度怎么保存",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-scope-drift#08": {
+      "target": "REQ-39",
+      "title": "变更上限：默认值、随时可调、到顶必须问人",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-scope-drift#09": {
+      "target": "REQ-35",
+      "title": "落点",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-skip#01": {
+      "reason": "背景叙述：说明这个问题怎么被问出来的，不是需求",
+      "title": "背景",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-skip#02": {
+      "target": "REQ-06",
+      "title": "三处对不上，其中一处是静默死锁",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-skip#03": {
+      "target": "REQ-40",
+      "title": "提案：跳过有两种，只有一种能复活",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-skip#04": {
+      "target": "REQ-40",
+      "title": "提案：复活不插队，顺序由图决定",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-skip#05": {
+      "target": "REQ-40",
+      "title": "提案：不许有人依赖一个被跳过的任务",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-skip#06": {
+      "target": "REQ-40",
+      "title": "落点",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-supervisor#01": {
+      "reason": "背景叙述：指出上一轮把督导当成纯代码的错误前提，不是需求",
+      "title": "背景",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-supervisor#02": {
+      "reason": "用户原话引用，用于核对意图；成形后的需求在 #04",
+      "title": "原始诉求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-supervisor#03": {
+      "target": "codist/2026-10-21-supervisor#04",
+      "title": "讨论结论",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-supervisor#04": {
+      "group": "G11",
+      "target": "REQ-11",
+      "title": "已确认",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-supervisor#05": {
+      "target": "REQ-11",
+      "title": "待确认",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-supervisor#06": {
+      "reason": "影响清单（改了哪条契约、测试策略怎么变），不是需求",
+      "title": "影响",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-supervisor#07": {
+      "reason": "文档自身的变更历史",
+      "title": "变更记录",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-traceability#01": {
+      "reason": "背景叙述：审计发现的问题，不是需求",
+      "title": "背景",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-traceability#02": {
+      "reason": "用户原话引用，用于核对意图；方案在 #04",
+      "title": "原始诉求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-traceability#03": {
+      "target": "codist/2026-10-21-traceability#04",
+      "title": "讨论结论",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-traceability#04": {
+      "group": "G28",
+      "target": "REQ-28",
+      "title": "已确认",
+      "verdict": "prd"
+    },
+    "codist/2026-10-21-traceability#05": {
+      "target": "codist/2026-10-21-decisions#04",
+      "title": "待确认",
+      "verdict": "merged"
+    },
+    "codist/2026-10-21-traceability#06": {
+      "reason": "实现影响清单，不是需求",
+      "title": "影响",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-21-traceability#07": {
+      "reason": "文档自身的变更历史",
+      "title": "变更记录",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-22-drawing-refine#01": {
+      "reason": "方法论：L0/L1/L2 的类比与取舍说明，不是需求本身",
+      "title": "结论",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-22-drawing-refine#02": {
+      "target": "REQ-04",
+      "title": "P1 切段用高水位，不用硬墙",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#03": {
+      "target": "REQ-41",
+      "title": "P2 术语表",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#04": {
+      "target": "REQ-27",
+      "title": "P3 代码上限也走高水位",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#05": {
+      "target": "REQ-42",
+      "title": "P4 字段必须被需求认领",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#06": {
+      "target": "REQ-43",
+      "title": "D1 图纸 L1：关系完整性",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#07": {
+      "target": "REQ-42",
+      "title": "D2 红测试的收据",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#08": {
+      "target": "REQ-42",
+      "title": "D3 prerequisite 是 DSL，不是散文",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#09": {
+      "target": "REQ-45",
+      "title": "M1 里程碑写现状，并允许 baseline 任务",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#10": {
+      "target": "REQ-46",
+      "title": "M2 里程碑允许声明先后",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#11": {
+      "target": "REQ-37",
+      "title": "S1 新需求走正常流程，图纸按需失效",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#12": {
+      "target": "REQ-44",
+      "title": "S2 干跑是出图门禁",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-drawing-refine#13": {
+      "reason": "索引：落点已写进各条新需求的 source_refs，本节只是给读者对照",
+      "title": "落点",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-22-requirement-consistency#01": {
+      "reason": "背景叙述",
+      "title": "01 背景",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-22-requirement-consistency#02": {
+      "target": "REQ-52",
+      "title": "02 两条规则",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-requirement-consistency#03": {
+      "target": "REQ-52",
+      "title": "03 为什么只报不拦",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-requirement-consistency#04": {
+      "target": "REQ-53",
+      "title": "04 落点",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-review-round2#01": {
+      "reason": "背景叙述：复述这一轮评审的来历，不是需求",
+      "title": "01 背景",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-22-review-round2#02": {
+      "target": "REQ-47",
+      "title": "02 历史读取面必须有需求",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-review-round2#03": {
+      "target": "REQ-48",
+      "title": "03 system.recovered 的发起者：给工具，不给 worker",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-review-round2#04": {
+      "target": "REQ-49",
+      "title": "04 部署方式：可编辑安装，不搞启动器",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-review-round2#05": {
+      "target": "REQ-50",
+      "title": "05 空段轮转的语义",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-review-round2#06": {
+      "target": "REQ-25",
+      "title": "06 校验器补两条码",
+      "verdict": "prd"
+    },
+    "codist/2026-10-22-review-round2#07": {
+      "target": "REQ-51",
+      "title": "07 import 行迁移算不算越界",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#01": {
+      "reason": "背景叙述：说明这次为什么补收口门禁，不是需求",
+      "title": "背景",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-closure#02": {
+      "reason": "用户原话引用；裁决在 #04–#13、#16",
+      "title": "原始诉求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-closure#03": {
+      "target": "codist/2026-10-23-closure#04",
+      "title": "讨论结论",
+      "verdict": "merged"
+    },
+    "codist/2026-10-23-closure#04": {
+      "target": "REQ-56",
+      "title": "已确认：里程碑的\"完成\"只能有一个权威",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#05": {
+      "target": "REQ-56",
+      "title": "已确认：判据分三层，因为\"完成\"有三层含义",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#06": {
+      "target": "REQ-56",
+      "title": "已确认：收口的证据必须是可重算的",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#07": {
+      "target": "REQ-56",
+      "title": "已确认：manual 验收不许静默通过",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#08": {
+      "target": "REQ-56",
+      "title": "已确认：欠账必须显式，沉默不等于同意",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#09": {
+      "target": "REQ-56",
+      "title": "已确认：图纸收口是派生谓词，不另立事件",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#10": {
+      "target": "REQ-57",
+      "title": "已确认：评审发现要有关闭义务",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#11": {
+      "target": "REQ-58",
+      "title": "已确认：入口与属主必须一致",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#12": {
+      "target": "REQ-59",
+      "title": "已确认：至少一条对真实宿主的验收",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#13": {
+      "reason": "里程碑归属是编辑判断，落点是 milestones rev，不是需求",
+      "title": "已确认：归属 M2",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-closure#14": {
+      "reason": "两条未决已单列为 #17/#18，本节不是需求",
+      "title": "待确认",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-closure#15": {
+      "reason": "影响清单（文件、里程碑、顺序），不是需求",
+      "title": "影响",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-closure#16": {
+      "target": "REQ-60",
+      "title": "补充：讨论记录本身是追加式账本",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#17": {
+      "target": "REQ-58",
+      "title": "已决：`created_by` 的语义（2026-10-23）",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#18": {
+      "target": "REQ-59",
+      "title": "已决：`doctor` 是否探测凭据（2026-10-23）",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#19": {
+      "reason": "对 #04–#15 的确认与排序（收哪几条、M2 改名、不塞进在飞轮），不新增需求",
+      "title": "操作员确认：三件事",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-closure#20": {
+      "target": "REQ-61",
+      "title": "已确认：图纸契约的完备性（闭集、属主、裁决留痕、注册清单）",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#21": {
+      "target": "REQ-61",
+      "title": "已决：写权只按模块 path_prefix（P4，2026-10-23）",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-closure#22": {
+      "target": "REQ-56",
+      "title": "已决：里程碑里 AC 级延后必须显式（P5，2026-10-23）",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-rev7#01": {
+      "reason": "背景叙述：说明这轮为什么要动 PRD，不是需求",
+      "title": "背景",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-rev7#02": {
+      "reason": "用户原话引用，用于核对意图与措辞；裁决在 #04–#06",
+      "title": "原始诉求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-rev7#03": {
+      "target": "codist/2026-10-23-rev7#04",
+      "title": "讨论结论",
+      "verdict": "merged"
+    },
+    "codist/2026-10-23-rev7#04": {
+      "target": "REQ-54",
+      "title": "已确认：账本结构损坏时消费者的出口",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-rev7#05": {
+      "target": "REQ-55",
+      "title": "已确认：DSH 会话通道",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-rev7#06": {
+      "target": "REQ-51",
+      "title": "已确认：测试文件的属主按模块名前缀认",
+      "verdict": "prd"
+    },
+    "codist/2026-10-23-rev7#07": {
+      "reason": "本轮没有待确认项：无",
+      "title": "待确认",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-10-23-rev7#08": {
+      "reason": "影响清单（文件与里程碑），不是需求",
+      "title": "影响",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-01-drawing-lifecycle#01": {
+      "target": "REQ-73",
+      "title": "L1 一张图的最后一步是收口并移交",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-drawing-lifecycle#02": {
+      "target": "REQ-74",
+      "title": "L2 已收口的图可以重开做 repair",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-drawing-lifecycle#03": {
+      "target": "REQ-75",
+      "title": "L3 证据要能判失败码",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-drawing-lifecycle#04": {
+      "reason": "索引与取舍：不做事件驱动的失效扫描（归 REQ-66）、不做重开历史视图（归 M6 汇报）；本节只是落点对照，不作为需求的来路",
+      "title": "取舍与索引",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-01-glossary#01": {
+      "reason": "决定本身已落成 PRD rev12 的 glossary[]，并入术语表需求 REQ-41 的讨论",
+      "target": "codist/2026-10-22-drawing-refine#03",
+      "title": "决定：术语表进 PRD 机器块",
+      "verdict": "merged"
+    },
+    "codist/2026-11-01-glossary#02": {
+      "reason": "代签与验收口径属 AC-57 的判定记录，并入同一条术语表需求",
+      "target": "codist/2026-10-22-drawing-refine#03",
+      "title": "决定：AC-57 代签与验收口径",
+      "verdict": "merged"
+    },
+    "codist/2026-11-01-m2-executability#01": {
+      "target": "REQ-62",
+      "title": "P1 交付物与 AC 必须被认领任务真跑",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#02": {
+      "target": "REQ-63",
+      "title": "P2 公开码、开关、子命令反向追溯",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#03": {
+      "target": "REQ-64",
+      "title": "P3 不可达 AC 在出图与收口是硬门",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#04": {
+      "target": "REQ-65",
+      "title": "P4 里程碑覆盖闭包由计算得出",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#05": {
+      "target": "REQ-66",
+      "title": "P5 PRD 升版的影响面",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#06": {
+      "target": "REQ-67",
+      "title": "P6 骨架生成器与注册门",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#07": {
+      "target": "REQ-68",
+      "title": "P7 评估器：机器通过率与待评审清单",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#08": {
+      "target": "REQ-69",
+      "title": "P8 图纸自证一致性",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#09": {
+      "target": "REQ-70",
+      "title": "P9 锚点内容哈希",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#10": {
+      "target": "REQ-71",
+      "title": "P10 产物闭包：先产后用",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#11": {
+      "target": "REQ-72",
+      "title": "P11 制品评审：机器校验之后再过一遍",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#12": {
+      "target": "REQ-35",
+      "title": "P12 范围变更账并入 REQ-35",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#13": {
+      "reason": "取舍记录：capabilities[]/prd@3、子句 id、术语闭环、步骤级产物、符号类产物本轮都不做，理由见本节；落点已在 P1–P12 与 REQ-72 里，本节不作为需求的来路",
+      "title": "不做与暂缓的取舍",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-01-m2-executability#14": {
+      "reason": "索引：锚点到 REQ/AC 的对照表，落点已写进各条需求的 source_refs，本节只是给读者查",
+      "title": "落点索引",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-architecture#01": {
+      "reason": "原始诉求与背景：说明为什么要现在做架构、为什么用两份样例评审；具体需求在 #03–#10",
+      "title": "原始诉求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-architecture#02": {
+      "reason": "评审证据与教训，不是需求；它约束 #03–#10 的写法（现状必须有代码/迁移证据），本身不单独成条",
+      "title": "评审事实：为什么架构必须\"代码接地\"",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-architecture#03": {
+      "target": "REQ-82",
+      "title": "架构阶段与产物（REQ-82）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#04": {
+      "target": "REQ-83",
+      "title": "现状证据与差距（REQ-83）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#05": {
+      "target": "REQ-84",
+      "title": "驱动、优先级与时钟（REQ-84）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#06": {
+      "target": "REQ-85",
+      "title": "分解、层与检查器契约（REQ-85）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#07": {
+      "target": "REQ-86",
+      "title": "真值与提交顺序（REQ-86）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#08": {
+      "target": "REQ-87",
+      "title": "并发与写者（REQ-87）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#09": {
+      "target": "REQ-88",
+      "title": "ADR、评审与演进（REQ-88）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#10": {
+      "target": "REQ-89",
+      "title": "非专家默认与 minimal（REQ-89）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#11": {
+      "reason": "明确不做的取舍：UML/图形化、自动生成架构、M2 重写模块、未校准预算当门禁、搬 DF 的 df_app、九任务压一图",
+      "title": "明确不做",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-prd-validation#01": {
+      "reason": "原始诉求与背景：说明这七类检查为什么被提出，具体需求在 #04–#09，不单独成为可验收需求",
+      "title": "原始诉求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-prd-validation#02": {
+      "target": "codist/2026-11-02-prd-validation#04",
+      "title": "裁决总表",
+      "verdict": "merged"
+    },
+    "codist/2026-11-02-prd-validation#03": {
+      "reason": "计数与影响说明，不是需求；具体条款见 #04–#09，里程碑归属由 plan.milestones.json 承载",
+      "title": "计数与影响",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-prd-validation#04": {
+      "target": "REQ-76",
+      "title": "条款级覆盖（REQ-76）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#05": {
+      "target": "REQ-77",
+      "title": "结构重复与近似重复（REQ-77）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#06": {
+      "target": "REQ-78",
+      "title": "需求原子性（REQ-78）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#07": {
+      "target": "REQ-79",
+      "title": "架构承载（REQ-79）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#08": {
+      "target": "REQ-80",
+      "title": "中间能力（REQ-80）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#09": {
+      "target": "REQ-81",
+      "title": "独立抽取复核（REQ-81）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#10": {
+      "reason": "明确不做的取舍：不做向量/模型判重、不改 L0 口径、不重写既有 REQ、78–81 不进 M2、不做一次性全量豁免",
+      "title": "明确不做",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-04-multihop#01": {
+      "reason": "背景叙述：复盘四张图卡在双属主上限的实测事实，不是需求",
+      "title": "01 背景：M2 四张图卡在“双属主上限”",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-04-multihop#02": {
+      "target": "REQ-90",
+      "title": "02 operator 的决定：选 A，升需求 + 契约",
+      "verdict": "prd"
+    },
+    "codist/2026-11-04-multihop#03": {
+      "target": "REQ-90",
+      "title": "03 口径：有序数组、逐跳校验、只失败不放行",
+      "verdict": "prd"
+    },
+    "codist/2026-11-04-multihop#04": {
+      "reason": "本轮明确不做：不改 @1–@4 既有语义、不放宽无主符号、不动 M1/claims/其它 PRD 条目",
+      "title": "04 本轮不做与边界",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-04-multihop#05": {
+      "reason": "保留欠账的登记，不是本轮需求：DRW-0001 重签与 claims 条款级细判仍归后续维护轮",
+      "title": "05 任务之外的保留欠账",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-05-architecture-milestones#01": {
+      "reason": "背景与范围说明，不是需求；本轮只记讨论与判定",
+      "title": "背景与范围",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-05-architecture-milestones#02": {
+      "target": "REQ-91",
+      "title": "架构阶段与顺序",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#03": {
+      "target": "REQ-92",
+      "title": "技术选型与设计点齐全清单",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#04": {
+      "target": "REQ-93",
+      "title": "建 vs 买与开源复用",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#05": {
+      "target": "REQ-94",
+      "title": "层集合与项目自确认",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#06": {
+      "target": "REQ-95",
+      "title": "架构签字与代签",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#07": {
+      "target": "REQ-96",
+      "title": "架构版本、回滚与内容快照",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#08": {
+      "target": "REQ-97",
+      "title": "影响面判定：成对记录、三级、证据、生效点",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#09": {
+      "target": "REQ-98",
+      "title": "影响面处置：阻塞点、四条通道、独立任务豁免",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#10": {
+      "target": "REQ-91",
+      "title": "里程碑架构门",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#11": {
+      "target": "REQ-99",
+      "title": "里程碑规模提示与推导",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#12": {
+      "target": "REQ-100",
+      "title": "评审占位与历史评审债务",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#13": {
+      "target": "REQ-101",
+      "title": "记录、事件与 schema 版本化",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#14": {
+      "target": "REQ-101",
+      "title": "测试矩阵与码表",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#15": {
+      "reason": "本轮明确不做，逐条列在第 15 节",
+      "title": "明确不做",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-05-architecture-milestones#16": {
+      "reason": "里程碑归属与收口判据属计划变更，记录在 MILESTONES.draft/plan，不是产品需求",
+      "title": "与 M5 的边界与里程碑归属",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-07-coldstart-gaps#01": {
+      "target": "REQ-102",
+      "title": "实验暴露的问题清单",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#02": {
+      "reason": "D1 的机器化（技术选型必须写复用判定）要改 AC-111 的判据，会命中 DRW-0014 的 scope，而该图没有复用判定的字段校验——重钉等于假绿。收紧随 M5 一起落：M5 加字段校验 → 改 AC-111 → 重钉 DRW-0014。清单见 docs/TODO.md「随 M5 一起落的六处 AC 收紧」。",
+      "title": "D1 复用优先是判断义务，不是硬门",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-07-coldstart-gaps#03": {
+      "target": "REQ-102",
+      "title": "D2 评审严格性不变，但要让 agent 看见流程",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#04": {
+      "reason": "D3 的留痕（声明替换、过解析门、账本记录替换条数）要改 AC-81 的判据，会命中 DRW-0005 与 REQ-62 的 scope，而该图没有替换声明机制——重钉等于假绿。收紧随 M5 一起落：M5 加替换声明 → 改 AC-81 → 重钉 DRW-0005。清单见 docs/TODO.md 同一节。",
+      "title": "D3 AC 命令允许规范化等价，但必须留痕",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-07-coldstart-gaps#05": {
+      "target": "REQ-17",
+      "title": "D4 评审机器顺延 M6，实验发现不进基线",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#06": {
+      "target": "REQ-107",
+      "title": "D5 PRD 侧影响候选：不能只有 ARCH 的 diff",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#07": {
+      "target": "REQ-106",
+      "title": "新 M5 的范围：从一个空目录走到第一张图纸",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#08": {
+      "reason": "明确不做：不提供绕门开关、不放松评审早于注册、不做依赖准入白名单、不把实验的 68 项发现当产品基线、不为升版新增评审债、不把 next 做成猜阶段的黑盒",
+      "title": "明确不做",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-07-coldstart-gaps#09": {
+      "target": "REQ-103",
+      "title": "空目录开工：init 生成骨架",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#10": {
+      "target": "REQ-104",
+      "title": "统一入口：子命令与模块入口等价",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#11": {
+      "target": "REQ-105",
+      "title": "升版重签：prd confirm 重算摘要",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#01": {
+      "reason": "背景与病因归并：说明第二轮评审 8 项的归并结论，本身不是需求",
+      "title": "第二轮独立评审的事实",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-ac-contract#02": {
+      "target": "REQ-115",
+      "title": "AC 契约增加 cases：一条 AC 由若干条各自有期望的 case 组成",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#03": {
+      "target": "REQ-116",
+      "title": "收口与出图按 case 逐条执行，逐条留痕",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#04": {
+      "target": "REQ-114",
+      "title": "与 REQ-37 的冲突收口：下游认的是「它自己钉住的那一版」",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#05": {
+      "reason": "明确不做：评分、p0–p3 分级与 accepted 状态机留到 M6 重新设计",
+      "title": "本轮不做：评分、p0–p3 与 accepted 状态机",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-ac-contract#06": {
+      "reason": "明确不做：不引入 pytest 或其它第三方 runner，验收的可执行面只用标准库",
+      "title": "本轮不做：不引入 pytest 或其它第三方 runner",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-audit-gaps#01": {
+      "reason": "背景与判定过程：说明三路审查与操作员的取舍，本身不是需求",
+      "title": "审查来源与判定",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-audit-gaps#02": {
+      "target": "REQ-108",
+      "title": "评审记录必须可核",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#03": {
+      "target": "REQ-109",
+      "title": "签名身份必须绑定",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#04": {
+      "target": "REQ-110",
+      "title": "豁免与占位必须入账",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#05": {
+      "target": "REQ-111",
+      "title": "升版重签必须可用",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#06": {
+      "target": "REQ-112",
+      "title": "AC 可解析门不得因缺源码树关闭",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#07": {
+      "target": "REQ-113",
+      "title": "入口必须有生产者",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#08": {
+      "target": "REQ-114",
+      "title": "上游事实只认已注册版本",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#09": {
+      "reason": "明确取舍：评审细节能力留 M6 重新设计；批 2/批 3 条目本轮不做，理由见正文",
+      "title": "本轮不做",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#01": {
+      "reason": "来源与用法说明，不是需求",
+      "title": "来源与用法（不是需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#02": {
+      "target": "REQ-115",
+      "title": "验收必须用 cases 表达成对判据",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#03": {
+      "target": "REQ-117",
+      "title": "图纸的每一步必须写清红绿意图",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#04": {
+      "target": "REQ-118",
+      "title": "组件必须标出它承载的需求",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#05": {
+      "target": "REQ-119",
+      "title": "图纸必须给出每条中间能力的生产索引",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#06": {
+      "reason": "review 侧语义（评审必须早于注册），按 2026-11-09 裁定移 M6，不在 M5B 升版",
+      "title": "评审必须早于它放行的那个版本注册",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#07": {
+      "target": "REQ-120",
+      "title": "步骤不能引用比它更晚才存在的文件",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#08": {
+      "target": "REQ-121",
+      "title": "图纸的技术选型不得超出架构已定的范围",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#09": {
+      "reason": "常量单一权威需要 ARCH 的 arch@4 常量登记表；rev29 不含它，归 M6",
+      "title": "同一常量只能有一个权威",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#10": {
+      "target": "REQ-120",
+      "title": "被引用的测试与夹具必须有生产者",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#11": {
+      "target": "REQ-122",
+      "title": "接线图必须能从入口走到端口",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#12": {
+      "target": "REQ-123",
+      "title": "任务的触发器必须如实写",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m5c-drawing-contract#01": {
+      "reason": "来源说明与边界，不是需求",
+      "title": "来源与不做的部分（不是需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-11-m5c-drawing-contract#02": {
+      "target": "REQ-124",
+      "title": "图纸技术选型的判据只认显式声明",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m5c-drawing-contract#03": {
+      "target": "REQ-125",
+      "title": "本图创建的测试文件不做方法级 AST",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m5c-drawing-contract#04": {
+      "target": "REQ-126",
+      "title": "`@7` 的生效点提升为强制注册",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#01": {
+      "reason": "来源说明与里程碑拆分，不是需求",
+      "title": "来源、拆分与不做的部分（不是需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-11-m6-review#02": {
+      "target": "REQ-127",
+      "title": "评审工具与类型闭集",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#03": {
+      "target": "REQ-128",
+      "title": "三轴：类型 × 模式 × 档位由机器判定",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#04": {
+      "target": "REQ-129",
+      "title": "输入包、哈希绑定与覆盖声明",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#05": {
+      "target": "REQ-130",
+      "title": "报告契约 `codist/review@2`",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#06": {
+      "target": "REQ-131",
+      "title": "findings 分级 P0–P3 与三道门",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#07": {
+      "target": "REQ-132",
+      "title": "PRD 评审：baseline 六问",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#08": {
+      "target": "REQ-133",
+      "title": "PRD 评审：delta、影响面与档位出口",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#09": {
+      "target": "REQ-134",
+      "title": "ARCH 评审：宏观与微观双线",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#10": {
+      "target": "REQ-135",
+      "title": "里程碑评审：反模式与图纸最小改动",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#11": {
+      "target": "REQ-136",
+      "title": "图纸评审：四问与逐 AC 可验证性",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#12": {
+      "target": "REQ-137",
+      "title": "argue 占位：写事件、给提示词、不裁决",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#13": {
+      "target": "REQ-19",
+      "title": "全局 reviewer 通道：1–5 组、探针、退避",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#14": {
+      "target": "REQ-138",
+      "title": "历史评审记录与债务归属",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#15": {
+      "target": "REQ-139",
+      "title": "争议裁决合同（M6 只落合同，M7 实现）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#01": {
+      "reason": "本轮取舍与影响面清单，不是需求",
+      "title": "来源与取舍（不是需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-15-m7-worker#02": {
+      "reason": "操作员 2026-11-15 取消：人类不直接 CLI 发起，避免多角色权限分支",
+      "title": "不做：人类用户绕过督导直接用 CLI 发起 worker",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-15-m7-worker#03": {
+      "target": "REQ-140",
+      "title": "worker 类型闭集与制品映射",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#04": {
+      "target": "REQ-141",
+      "title": "三轴分离：类型、制品、阶段",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#05": {
+      "target": "REQ-142",
+      "title": "每类的生命周期与提交合同",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#06": {
+      "target": "REQ-143",
+      "title": "提交门与评审处理条件",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#07": {
+      "target": "REQ-144",
+      "title": "派工前置门：干跑与图纸激活",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#08": {
+      "target": "REQ-145",
+      "title": "agent 通道：多组优先级、探针与退避",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#09": {
+      "target": "REQ-146",
+      "title": "三层预算口径",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#10": {
+      "target": "REQ-147",
+      "title": "类型 md 注入与提示词优先级",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#11": {
+      "target": "REQ-148",
+      "title": "收据契约 codist/worker-receipt@1",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#12": {
+      "target": "REQ-149",
+      "title": "worker 的权限边界与自评审约束",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#13": {
+      "target": "REQ-152",
+      "title": "教学升级随每个里程碑收口（操作员 2026-11-15 补充）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#14": {
+      "target": "REQ-150",
+      "title": "激活合同与派发前置（2026-11-15 补充）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#15": {
+      "target": "REQ-151",
+      "title": "自评审边界（2026-11-15 补充）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#01": {
+      "target": "REQ-153",
+      "title": "冲击锥钉死输入与 impact@2",
+      "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#02": {
+      "target": "REQ-154",
+      "title": "上游切片等价与订阅集来源",
+      "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#03": {
+      "target": "REQ-155",
+      "title": "无自锁对齐流与 kind:align",
+      "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#04": {
+      "target": "REQ-156",
+      "title": "双锚债务到期与收口门禁",
+      "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#05": {
+      "target": "REQ-157",
+      "title": "旧图 amend 显式 legacy_schema 与在建模块 CLI 放行",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#01": {
+      "reason": "来源与里程碑双向置换说明（不是需求）：置换由 plan.milestones.json 承担，三条明确不做与暂缓项不产生新 REQ。",
+      "title": "来源、里程碑重排与明确不做的部分（不是需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#02": {
+      "target": "REQ-158",
+      "title": "架构评审护城河升级：面向薄弱基础用户的五条实质判据",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#03": {
+      "target": "REQ-12",
+      "title": "代码评审高效化：零 Token 机器预筛、单次三透镜必答与增量锁焦复审",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#04": {
+      "target": "REQ-14",
+      "title": "代码评审报告契约与结论门统一",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#05": {
+      "target": "REQ-142",
+      "title": "代码 Worker 轮内标准自审闭环与可配置上限",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#06": {
+      "target": "REQ-160",
+      "title": "Worker 标准工具化与阶段最小上下文切片",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#07": {
+      "target": "REQ-162",
+      "title": "低代价 Worker 进度监听与完工通知督导占位",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#08": {
+      "target": "REQ-164",
+      "title": "四层机器账本投影视图：极省上下文的按需读取面",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#09": {
+      "target": "REQ-166",
+      "title": "Worker 精巧教学引导：合法骨架预填、60 行作战卡与防误导安全阀",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#10": {
+      "target": "REQ-167",
+      "title": "全局统一 Agent 配置、串行探针退避与可扩展薄适配器（含 agy）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11": {
+      "reason": "与 rev36 的冲突处置映射与编号草案（不是独立需求）：逐条语义已由 #03/#04/#05 的原地修订条款与 #02/#06/#07/#08/#09/#10 的新增条款承载；旧机制退役口径并入 REQ-167。",
+      "title": "与现行 PRD（rev36）冲突修订与防重复映射说明（不是独立需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#12": {
+      "target": "REQ-159",
+      "title": "补充：code-bundle 受审清单（承载 `REQ-159`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#13": {
+      "target": "REQ-161",
+      "title": "补充：只守禁止写集（承载 `REQ-161`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#14": {
+      "target": "REQ-163",
+      "title": "补充：完工通知与督导回调（承载 `REQ-163`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#15": {
+      "target": "REQ-165",
+      "title": "补充：跳过任务的恢复提示（承载 `REQ-165`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#16": {
+      "target": "REQ-167",
+      "title": "补充：统一 Agent 配置入口（承载 `REQ-167`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#17": {
+      "target": "REQ-169",
+      "title": "补充：L3/L4 账本检索与收口清债（承载 `REQ-169`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#18": {
+      "target": "REQ-168",
+      "title": "补充：薄通道适配器与统一探针退避（承载 `REQ-168`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m8c-convergence#01": {
+      "target": "REQ-170",
+      "title": "agy 生产通道适配器（`REQ-170`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m8c-convergence#02": {
+      "target": "REQ-171",
+      "title": "图纸注册前隔离、干跑时序与 ADR 编号等价（`REQ-171`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m8c-convergence#03": {
+      "reason": "四条明确不做的取舍：不为干跑扩事件/CLI/签名表、不引入允许写集、不放宽 teaching registered 门槛、不单设 M8C 里程碑（并入 M9 收口）。",
+      "title": "明确不做（`out_of_scope`，不是需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-24-m9-supervisor#01": {
+      "reason": "非独立需求：本节是来源与排期边界，内含 5 条『明确不做』（逐单唤醒督导复核提示词、把四层账本落成四份可写状态文件、软预算到点盲目强杀、旧督导失联时死等旧督导澄清、允许 Worker/Reviewer 调督导管理接口或督导亲自写码自审）。『M1–M8 条款一字不改』由 rev39 的实际差集承担，不单列 REQ。",
+      "title": "来源、排期边界与明确不做的部分（不是独立需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-24-m9-supervisor#02": {
+      "target": "REQ-172",
+      "title": "机器督导常驻单实例守护、崩溃在途对账与双层运行日志",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#03": {
+      "target": "REQ-173",
+      "title": "有序图纸队列（1 激活 + 多 Pending）、抢占式修复压栈与全链委派推进",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#04": {
+      "target": "REQ-174",
+      "title": "终态信箱秒级分流、双栈唤醒机制与运行期假死自愈",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#05": {
+      "target": "REQ-175",
+      "title": "开工前整图提示词一次性预检微调与非常规派工督导直写",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#06": {
+      "target": "REQ-176",
+      "title": "持久化督导运行配置：单任务软预算督导介入与过夜总轮次熔断器",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#07": {
+      "target": "REQ-177",
+      "title": "手机一屏晨报与停机简报固定目录按日期归档",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#08": {
+      "target": "REQ-178",
+      "title": "Agent 督导最高代决权限、四条机器硬禁区与禁止亲自下场红线",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#09": {
+      "target": "REQ-179",
+      "title": "反复返工与评审不收敛的阶梯熔断、Repair 路由与择机记债",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#10": {
+      "target": "REQ-180",
+      "title": "会话交接班双模机制（温交接核查与冷接管对账）与仓外租约防伪",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#11": {
+      "target": "REQ-181",
+      "title": "用户临时单独任务支持与工作区读写排他协调",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#12": {
+      "reason": "映射说明：规定 rev39 怎么改 rev37 的条款（原地细化 REQ-08/11/169、完全不动 M1–M8、新增 M9 专属 REQ），本身不是需求；兑现由 rev39 机器块的 diff 与 REQ-172…REQ-181 的 source_refs 承担。",
+      "title": "与现行 PRD（rev37）映射关系与零冲击升版对齐说明（不是独立需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-24-m9-supervisor#13": {
+      "reason": "决策记录（8 项拍板），非独立需求；各项承接处逐一指明：队列载体→REQ-173；PRD 代签口径→REQ-178（并与 REQ-72 同口径）；ARCH 硬拦窄口径→REQ-178；Push 仅 DSH→REQ-174；claims 不退役改机械迁移→OPS-LOG §36.1 与 scripts/claims_migrate.py（不进 PRD 条款）；零行为抽模块→ARCH rev33 已登记的 4 个 existing 模块（process_tree/worker_prompt/worker_budget/drawing_archive，见 OPS-LOG §34）；治理税→ARCH rev33 的 supervisor.handover 事件与后续施工轮的新错误码，其中 docs/capability-baseline.json 的重冻由 M9 施工首轮（新增 supervisor CLI 与错误码时按 test_code_capability_trace 重冻）承接；提交时机→OPS-LOG §36.4。",
+      "title": "本轮拍板补充：载体、授权口径与落地前置（2026-11-24 决策记录，非独立需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/DRAWING.draft#01": {
+      "group": "G21",
+      "target": "REQ-21",
+      "title": "0. 一句话",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#02": {
+      "group": "G21",
+      "target": "REQ-21",
+      "title": "1. 与 PRD 的分工",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#03": {
+      "group": "G21",
+      "target": "REQ-21",
+      "title": "2. 文件与产物",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#04": {
+      "group": "G22",
+      "target": "REQ-22",
+      "title": "3. 图级字段",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#05": {
+      "group": "G22",
+      "target": "REQ-22",
+      "title": "3.1 `architecture`",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#06": {
+      "group": "G22",
+      "target": "REQ-22",
+      "title": "3.2 确认（谁签收）",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#07": {
+      "group": "G22",
+      "target": "REQ-22",
+      "title": "3.3 `scope`：图纸按里程碑切分，覆盖按图判定",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#08": {
+      "group": "G23",
+      "target": "REQ-23",
+      "title": "4. 任务块",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#09": {
+      "group": "G23",
+      "target": "REQ-23",
+      "title": "4.1 `deliverables` / `expected` / `must_not`：任务到底交付什么",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#10": {
+      "group": "G23",
+      "target": "REQ-23",
+      "title": "5. 触发器 → 声明",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#11": {
+      "group": "G23",
+      "target": "REQ-23",
+      "title": "6. 接线合同（\"绿灯跑不起来\"的解药）",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#12": {
+      "target": "codist/DRAWING.draft#13",
+      "title": "7. 校验与错误",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#13": {
+      "group": "G24",
+      "target": "REQ-24",
+      "title": "7.1 入口与退出码",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#14": {
+      "group": "G24",
+      "target": "REQ-24",
+      "title": "7.2 错误对象：agent 靠它改",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#15": {
+      "group": "G24",
+      "target": "REQ-24",
+      "title": "7.3 修复循环",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#16": {
+      "group": "G24",
+      "target": "REQ-24",
+      "title": "7.4 顺序与短路",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#17": {
+      "group": "G25",
+      "target": "REQ-25",
+      "title": "8. 码表（48 个，全部 block）",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#18": {
+      "target": "codist/DRAWING.draft#17",
+      "title": "8.1 结构（10）",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#19": {
+      "target": "codist/DRAWING.draft#17",
+      "title": "8.2 标识（4）",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#20": {
+      "target": "codist/DRAWING.draft#17",
+      "title": "8.3 图（6）",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#21": {
+      "target": "codist/DRAWING.draft#17",
+      "title": "8.4 追溯（5）",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#22": {
+      "target": "codist/DRAWING.draft#17",
+      "title": "8.5 架构（8）",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#23": {
+      "target": "codist/DRAWING.draft#17",
+      "title": "8.6 接线（4）",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#24": {
+      "target": "codist/DRAWING.draft#17",
+      "title": "8.7 步骤（6）",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#25": {
+      "target": "codist/DRAWING.draft#17",
+      "title": "8.8 其他（2）",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#26": {
+      "target": "codist/DRAWING.draft#17",
+      "title": "8.9 确认与一致性（3）",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#27": {
+      "group": "G26",
+      "target": "REQ-26",
+      "title": "9. 生成的 json",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#28": {
+      "target": "codist/DRAWING.draft#29",
+      "title": "10. 样例：`drawings/DRW-0001.md`",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#29": {
+      "reason": "样例正文：示范图纸正文写什么；格式契约在 §3–§6",
+      "title": "10.1 正文",
+      "verdict": "out_of_scope"
+    },
+    "codist/DRAWING.draft#30": {
+      "reason": "样例机器块（671 行）：格式示范，不是需求",
+      "title": "10.2 机器块",
+      "verdict": "out_of_scope"
+    },
+    "codist/DRAWING.draft#31": {
+      "target": "codist/DRAWING.draft#32",
+      "title": "11. 已定（2026-10-19 第二轮）",
+      "verdict": "merged"
+    },
+    "codist/DRAWING.draft#32": {
+      "group": "G27",
+      "target": "REQ-27",
+      "title": "11.1 `ceilings` 取 400 / 15 / 60（有实测依据）",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#33": {
+      "group": "G27",
+      "target": "REQ-27",
+      "title": "11.2 图纸确认：可以代签，PRD 不行",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#34": {
+      "group": "G27",
+      "target": "REQ-27",
+      "title": "11.3 集成任务：0 或 1",
+      "verdict": "prd"
+    },
+    "codist/DRAWING.draft#35": {
+      "reason": "文档自身的变更历史",
+      "title": "12. 变更记录",
+      "verdict": "out_of_scope"
+    },
+    "codist/FLOW.draft#01": {
+      "group": "G06",
+      "target": "REQ-06",
+      "title": "0. 一句话",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#02": {
+      "group": "G06",
+      "target": "REQ-06",
+      "title": "1. 两个词：停摆 与 阻塞",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#03": {
+      "target": "codist/FLOW.draft#04",
+      "title": "2. 状态与转移",
+      "verdict": "merged"
+    },
+    "codist/FLOW.draft#04": {
+      "group": "G06",
+      "target": "REQ-06",
+      "title": "2.1 八个状态",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#05": {
+      "group": "G06",
+      "target": "REQ-06",
+      "title": "2.2 转移表",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#06": {
+      "group": "G06",
+      "target": "REQ-06",
+      "title": "2.3 出口表（每个状态至少一条合法动作）",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#07": {
+      "target": "codist/FLOW.draft#08",
+      "title": "3. 四档兜底",
+      "verdict": "merged"
+    },
+    "codist/FLOW.draft#08": {
+      "group": "G07",
+      "target": "REQ-07",
+      "title": "3.1 阶梯",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#09": {
+      "group": "G07",
+      "target": "REQ-07",
+      "title": "3.2 按环节",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#10": {
+      "group": "G07",
+      "target": "REQ-07",
+      "title": "3.3 允许阻塞的闭集（7 个）",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#11": {
+      "target": "codist/FLOW.draft#12",
+      "title": "4. 重试与预算",
+      "verdict": "merged"
+    },
+    "codist/FLOW.draft#12": {
+      "group": "G08",
+      "target": "REQ-08",
+      "title": "4.1 常量",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#13": {
+      "group": "G08",
+      "target": "REQ-08",
+      "title": "4.2 `next_retry_at` 怎么来",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#14": {
+      "group": "G08",
+      "target": "REQ-08",
+      "title": "5. tick 判定顺序",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#15": {
+      "group": "G08",
+      "target": "REQ-08",
+      "title": "6. 死锁检查（设计期，离线）",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#16": {
+      "group": "G08",
+      "target": "REQ-08",
+      "title": "7. 升级与通知",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#17": {
+      "group": "G08",
+      "target": "REQ-08",
+      "title": "8. 状态词与事件的对应（给 fold 实现者）",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#18": {
+      "group": "G08",
+      "target": "REQ-08",
+      "title": "9. 量化门槛",
+      "verdict": "prd"
+    },
+    "codist/FLOW.draft#19": {
+      "target": "codist/2026-10-21-decisions#04",
+      "title": "10. 待确认",
+      "verdict": "merged"
+    },
+    "codist/FLOW.draft#20": {
+      "reason": "文档自身的变更历史",
+      "title": "11. 变更记录",
+      "verdict": "out_of_scope"
+    },
+    "codist/REQUIREMENTS.draft#01": {
+      "group": "G01",
+      "target": "REQ-01",
+      "title": "0. 一句话",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#02": {
+      "group": "G01",
+      "target": "REQ-01",
+      "title": "1. 存储（已确认）",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#03": {
+      "group": "G01",
+      "target": "REQ-01",
+      "title": "1.1 大对象三层规则",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#04": {
+      "group": "G06",
+      "target": "REQ-06",
+      "title": "2. 流程（已确认）",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#05": {
+      "target": "codist/REQUIREMENTS.draft#06",
+      "title": "3. 账本契约（已确认，成本相关项除外）",
+      "verdict": "merged"
+    },
+    "codist/REQUIREMENTS.draft#06": {
+      "group": "G02",
+      "target": "REQ-02",
+      "title": "3.1 封套（11 字段，固定）",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#07": {
+      "group": "G02",
+      "target": "REQ-02",
+      "title": "3.2 事件全集（29 类）",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#08": {
+      "group": "G03",
+      "target": "REQ-03",
+      "title": "3.3 权限（能力清单，只在一处判定）",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#09": {
+      "group": "G09",
+      "target": "REQ-09",
+      "title": "3.4 dispatch = 一次 agent 启动",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#10": {
+      "group": "G05",
+      "target": "REQ-05",
+      "title": "3.5 机器无关规则（所有哈希、指纹、路径共同遵守）",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#11": {
+      "group": "G05",
+      "target": "REQ-05",
+      "title": "3.6 可迁移运行（机器无关的运行层）",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#12": {
+      "group": "G10",
+      "target": "REQ-10",
+      "title": "4. note（已确认）",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#13": {
+      "group": "G04",
+      "target": "REQ-04",
+      "title": "5. 归档（已确认需求；参数待定）",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#14": {
+      "reason": "已确认不做（token/耗时/成本报表、usage 适配器）；记下来是为了「不是遗忘」，不进 PRD",
+      "title": "6. 暂缓（已确认不做，不是遗忘）",
+      "verdict": "out_of_scope"
+    },
+    "codist/REQUIREMENTS.draft#15": {
+      "group": "G01",
+      "target": "REQ-01",
+      "title": "7. 已定（2026-10-20）",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#16": {
+      "target": "codist/REQUIREMENTS.draft#17",
+      "title": "8. review（草稿，含两处待确认）",
+      "verdict": "merged"
+    },
+    "codist/REQUIREMENTS.draft#17": {
+      "group": "G19",
+      "target": "REQ-19",
+      "title": "8.1 六条需求",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#18": {
+      "group": "G19",
+      "target": "REQ-19",
+      "title": "8.2 裁决（D1 = 进程 + 受限裁判）",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#19": {
+      "group": "G19",
+      "target": "REQ-19",
+      "title": "8.3 severity",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#20": {
+      "group": "G19",
+      "target": "REQ-19",
+      "title": "8.4 预算（D3）",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#21": {
+      "group": "G19",
+      "target": "REQ-19",
+      "title": "8.5 数据增量",
+      "verdict": "prd"
+    },
+    "codist/REQUIREMENTS.draft#22": {
+      "reason": "文档自身的变更历史",
+      "title": "9. 变更记录",
+      "verdict": "out_of_scope"
+    },
+    "codist/REVIEW.draft#01": {
+      "group": "G12",
+      "target": "REQ-12",
+      "title": "0. 一句话",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#02": {
+      "target": "codist/REVIEW.draft#03",
+      "title": "1. 三遍串行",
+      "verdict": "merged"
+    },
+    "codist/REVIEW.draft#03": {
+      "group": "G12",
+      "target": "REQ-12",
+      "title": "1.1 为什么分三遍",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#04": {
+      "group": "G12",
+      "target": "REQ-12",
+      "title": "1.2 顺序与边界",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#05": {
+      "group": "G13",
+      "target": "REQ-13",
+      "title": "1.3 架构纪律从哪来：每个项目自己确认",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#06": {
+      "target": "codist/REVIEW.draft#07",
+      "title": "2. 报告格式",
+      "verdict": "merged"
+    },
+    "codist/REVIEW.draft#07": {
+      "group": "G14",
+      "target": "REQ-14",
+      "title": "2.1 `reviews/RV-0007/review.jsonl`（唯一真值，append-only）",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#08": {
+      "reason": "样例 review.jsonl：格式示范；格式契约在 §2.1",
+      "title": "2.2 样例",
+      "verdict": "out_of_scope"
+    },
+    "codist/REVIEW.draft#09": {
+      "group": "G14",
+      "target": "REQ-14",
+      "title": "2.3 人类可读版是派生物",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#10": {
+      "group": "G15",
+      "target": "REQ-15",
+      "title": "3. p0–p3 口径（必须原文写进评审提示词）",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#11": {
+      "group": "G16",
+      "target": "REQ-16",
+      "title": "4. pass 2：越界改动怎么查（没有写集也能查）",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#12": {
+      "target": "codist/REVIEW.draft#13",
+      "title": "5. 机器校验与 json",
+      "verdict": "merged"
+    },
+    "codist/REVIEW.draft#13": {
+      "group": "G17",
+      "target": "REQ-17",
+      "title": "5.1 入口",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#14": {
+      "group": "G17",
+      "target": "REQ-17",
+      "title": "5.2 `reviews/RV-0007/review.json`",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#15": {
+      "group": "G17",
+      "target": "REQ-17",
+      "title": "5.3 码表（17 个）",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#16": {
+      "group": "G17",
+      "target": "REQ-17",
+      "title": "5.4 finding code 闭集（12 个）",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#17": {
+      "group": "G18",
+      "target": "REQ-18",
+      "title": "6. p3 的一生",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#18": {
+      "group": "G17",
+      "target": "REQ-17",
+      "title": "7. 与账本的接口",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#19": {
+      "group": "G17",
+      "target": "REQ-17",
+      "title": "8. 已定（2026-10-19 第二轮）",
+      "verdict": "prd"
+    },
+    "codist/REVIEW.draft#20": {
+      "reason": "文档自身的变更历史",
+      "title": "9. 变更记录",
+      "verdict": "out_of_scope"
+    }
+  },
+  "schema": "codist/source-coverage@1"
+}

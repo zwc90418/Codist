@@ -1,0 +1,104 @@
+FFFFF.FFFF
+======================================================================
+FAIL: test_argued_p2_still_fails (tests.test_p2_debt_gate.ConclusionGrading.test_argued_p2_still_fails) (severity='P3')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_p2_debt_gate.py", line 129, in test_argued_p2_still_fails
+    self.assertEqual(review_schema.conclusion_from_findings(findings), "fail")
+AssertionError: 'pass-with-notes' != 'fail'
+- pass-with-notes
++ fail
+
+
+======================================================================
+FAIL: test_only_open_p2_p3_is_pass_with_notes (tests.test_p2_debt_gate.ConclusionGrading.test_only_open_p2_p3_is_pass_with_notes) (findings=[{'id': 'F-01', 'lens': 'break', 'path': 'example.py', 'line': 1, 'severity': 'P2', 'code': 'BREAK_API_CHANGED', 'message': 'P2 finding F-01', 'evidence': 'value = 1 on line 1', 'status': 'open'}])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_p2_debt_gate.py", line 122, in test_only_open_p2_p3_is_pass_with_notes
+    self.assertEqual(review_schema.conclusion_from_findings(findings), "pass-with-notes")
+AssertionError: 'fail' != 'pass-with-notes'
+- fail
++ pass-with-notes
+
+
+======================================================================
+FAIL: test_only_open_p2_p3_is_pass_with_notes (tests.test_p2_debt_gate.ConclusionGrading.test_only_open_p2_p3_is_pass_with_notes) (findings=[{'id': 'F-01', 'lens': 'break', 'path': 'example.py', 'line': 1, 'severity': 'P2', 'code': 'BREAK_API_CHANGED', 'message': 'P2 finding F-01', 'evidence': 'value = 1 on line 1'}])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_p2_debt_gate.py", line 122, in test_only_open_p2_p3_is_pass_with_notes
+    self.assertEqual(review_schema.conclusion_from_findings(findings), "pass-with-notes")
+AssertionError: 'fail' != 'pass-with-notes'
+- fail
++ pass-with-notes
+
+
+======================================================================
+FAIL: test_only_open_p2_p3_is_pass_with_notes (tests.test_p2_debt_gate.ConclusionGrading.test_only_open_p2_p3_is_pass_with_notes) (findings=[{'id': 'F-01', 'lens': 'break', 'path': 'example.py', 'line': 1, 'severity': 'P2', 'code': 'BREAK_API_CHANGED', 'message': 'P2 finding F-01', 'evidence': 'value = 1 on line 1', 'status': 'open'}, {'id': 'F-02', 'lens': 'break', 'path': 'example.py', 'line': 1, 'severity': 'P3', 'code': 'BREAK_API_CHANGED', 'message': 'P3 finding F-02', 'evidence': 'value = 1 on line 1'}])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_p2_debt_gate.py", line 122, in test_only_open_p2_p3_is_pass_with_notes
+    self.assertEqual(review_schema.conclusion_from_findings(findings), "pass-with-notes")
+AssertionError: 'fail' != 'pass-with-notes'
+- fail
++ pass-with-notes
+
+
+======================================================================
+FAIL: test_only_open_p2_p3_is_pass_with_notes (tests.test_p2_debt_gate.ConclusionGrading.test_only_open_p2_p3_is_pass_with_notes) (findings=[{'id': 'F-00', 'lens': 'break', 'path': 'example.py', 'line': 1, 'severity': 'P0', 'code': 'BREAK_API_CHANGED', 'message': 'P0 finding F-00', 'evidence': 'value = 1 on line 1', 'status': 'cleared'}, {'id': 'F-01', 'lens': 'break', 'path': 'example.py', 'line': 1, 'severity': 'P1', 'code': 'BREAK_API_CHANGED', 'message': 'P1 finding F-01', 'evidence': 'value = 1 on line 1', 'status': 'closed'}, {'id': 'F-02', 'lens': 'break', 'path': 'example.py', 'line': 1, 'severity': 'P1', 'code': 'BREAK_API_CHANGED', 'message': 'P1 finding F-02', 'evidence': 'value = 1 on line 1', 'status': 'resolved'}, {'id': 'F-03', 'lens': 'break', 'path': 'example.py', 'line': 1, 'severity': 'P1', 'code': 'BREAK_API_CHANGED', 'message': 'P1 finding F-03', 'evidence': 'value = 1 on line 1', 'status': 'fixed'}, {'id': 'F-04', 'lens': 'break', 'path': 'example.py', 'line': 1, 'severity': 'P2', 'code': 'BREAK_API_CHANGED', 'message': 'P2 finding F-04', 'evidence': 'value = 1 on line 1', 'status': 'open'}])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_p2_debt_gate.py", line 122, in test_only_open_p2_p3_is_pass_with_notes
+    self.assertEqual(review_schema.conclusion_from_findings(findings), "pass-with-notes")
+AssertionError: 'fail' != 'pass-with-notes'
+- fail
++ pass-with-notes
+
+
+======================================================================
+FAIL: test_delta_resolved_p1_with_open_p2_reaches_accepted (tests.test_p2_debt_gate.P2Debt.test_delta_resolved_p1_with_open_p2_reaches_accepted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_p2_debt_gate.py", line 363, in test_delta_resolved_p1_with_open_p2_reaches_accepted
+    self.assertEqual(result["action"], action, result)
+AssertionError: 'wake' != 'complete'
+- wake
++ complete
+ : {'action': 'wake', 'trigger': 'repair', 'wake_packet': 'run/supervisor/wake_packet.json'}
+
+======================================================================
+FAIL: test_missing_p2_handoff_rejected (tests.test_p2_debt_gate.P2Debt.test_missing_p2_handoff_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_p2_debt_gate.py", line 476, in test_missing_p2_handoff_rejected
+    self.assertEqual(result["trigger"], supervisor_wake.WAKE_INVALID, wake)
+AssertionError: 'repair' != 'E_SUPERVISOR_WAKE_INVALID'
+- repair
++ E_SUPERVISOR_WAKE_INVALID
+ : {'actions': ['inspect', 'repair', 'continue'], 'at': '2026-01-02T00:00:02+00:00', 'evidence': ['reviews/D-d2dfb41dcc8e4e7696625afdaf029405.json'], 'reason': 'F-01: first open p2; F-02: second open p2 omitted from handoff', 'schema': 'codist/supervisor-wake@1', 'stage': 'dispatch', 'target': 'DRW-0001/T01', 'trigger': 'repair'}
+
+======================================================================
+FAIL: test_p2_only_round_reaches_accepted_and_lands_debt (tests.test_p2_debt_gate.P2Debt.test_p2_only_round_reaches_accepted_and_lands_debt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_p2_debt_gate.py", line 276, in test_p2_only_round_reaches_accepted_and_lands_debt
+    self.assertEqual(result["action"], action, result)
+AssertionError: 'wake' != 'complete'
+- wake
++ complete
+ : {'action': 'wake', 'trigger': 'repair', 'wake_packet': 'run/supervisor/wake_packet.json'}
+
+======================================================================
+FAIL: test_unresolved_p1_still_pauses_repair (tests.test_p2_debt_gate.P2Debt.test_unresolved_p1_still_pauses_repair)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_p2_debt_gate.py", line 435, in test_unresolved_p1_still_pauses_repair
+    self.assertEqual(result["trigger"], "argue_pending", wake)
+AssertionError: 'repair' != 'argue_pending'
+- repair
++ argue_pending
+ : {'actions': ['inspect', 'repair', 'continue'], 'at': '2026-01-02T00:00:02+00:00', 'evidence': ['reviews/D-2028f00b8b7a4abea2aee007785aa086.json'], 'reason': 'F-02: disputed p2', 'schema': 'codist/supervisor-wake@1', 'stage': 'dispatch', 'target': 'DRW-0001/T01', 'trigger': 'repair'}
+
+----------------------------------------------------------------------
+Ran 7 tests in 2.585s
+
+FAILED (failures=9)

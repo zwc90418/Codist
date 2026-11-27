@@ -1,5 +1,13 @@
 {
-  "contract_break": [],
-  "scope_drift": "本版只把 ledger_query 的 status 由 planned 改为 existing，并跟版 revision/title/confirmation：不新增或删除模块、层、层间边、ADR、technology、build_buy 条目，PRD pin 保持 rev40（54fae0af…），没有新的 REQ/AC。ledger_query 的职责边界在 rev42 已登记（四项过滤、紧凑事件摘要与归档收据路径、L3 历史投影、L4 收口清债投影，且不加载/整扫归档正文），本版只承认 src/codist/ledger_query.py 已落盘（392 行）这一事实，不扩大边界。",
-  "silent_degrade": "没有降级路径：ledger_query.py 与 tests/test_ledger_query.py（575 行、30 条用例）先于本版存在，全绿后才转正；本版不触碰任何运行时判定代码、不改错误码、不改门禁强度。转正只是让 arch check 的 completeness 承认已存在的文件，判定强度不变；原先由 ledger_view 承担的 L1/L2 投影语义零改变（ledger_view 400→384 行，减的是迁出的辅助函数）。"
+  "contract_break": [
+    {
+      "kind": "task",
+      "target": "DRW-0021/T06",
+      "verdict": "no_break",
+      "rationale": "DRW-0021/T06 按旧口径（同派发紧邻上一轮）交付并验收。rev43 只改讨论记录与评审收据的表述，需求正文与验收条目逐字不变：同派发紧邻上一轮仍是默认形态，既有报告、用例与已发生转移不改写。",
+      "evidence": "drawings/DRW-0021.md"
+    }
+  ],
+  "scope_drift": "rev43 是 r2 的三条 P1 纠错，零需求正文改动：①讨论锚点 #19 改为「只取代 #03#c07 的同派发限制」，并写明 #05 的轮内自审规则一字不动；②#19 的五条条款按切分器补齐 kind/text/摘要绑定，claims strict 通过；③撤回 rev41 的误建收据（结论写成 pass、绑定空文件摘要），以 r1 原报的 fail 为准。REQ/AC 计数、范围字段与 53 条契约债均未变，ARCH 仍 rev46。",
+  "silent_degrade": "没有降级路径：本版零代码改动、零判定强度变化；被撤回的只是督导自己误建的一份收据，撤回方向是让证据更严（原本会被当成 pass 依据）。钉版可核：rev43 的 prd_hash 是 72944783618d535635e1f70ce3176d233016b135c2768650fa006bee66271181；r1/r2 原报都在 dispatch/M9/REVIEW-PRD41/ 下逐字节留档。"
 }

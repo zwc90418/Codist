@@ -1,0 +1,6 @@
+﻿$ Get-Content -Raw -Encoding UTF8 dispatch\C10-D4\review-task-r1.md | codex exec -m gpt-6.2-astra -c model_reasoning_effort="high" -s read-only -C F:\codist -o dispatch/C10-D4\codex-r1.md -
+Exit code: unavailable (PowerShell did not launch the command)
+
+Observed PowerShell error (captured from the tool console):
+PSSecurityException / UnauthorizedAccess: 无法加载 codex.ps1，因为在此系统上禁止运行脚本。
+No Codex review process was launched.

@@ -1,0 +1,26 @@
+COMMAND: {python} -m unittest tests.test_manual_milestone -v
+
+RESULT: current working tree run recorded for r2 comparison
+
+STDERR:
+test_derived_m1_set_equals_frozen_constant (tests.test_manual_milestone.M1ManualAcTest.test_derived_m1_set_equals_frozen_constant) ... ok
+test_explicit_m1_argument_matches_the_default (tests.test_manual_milestone.M1ManualAcTest.test_explicit_m1_argument_matches_the_default) ... ok
+test_legacy_m1_records_are_still_read_and_judged (tests.test_manual_milestone.M1ManualAcTest.test_legacy_m1_records_are_still_read_and_judged) ... ok
+test_derived_m2_set_is_the_manual_acs_from_plan (tests.test_manual_milestone.M2ManualAcTest.test_derived_m2_set_is_the_manual_acs_from_plan) ... ok
+test_m2_record_in_its_own_file_is_verified (tests.test_manual_milestone.M2ManualAcTest.test_m2_record_in_its_own_file_is_verified) ... ok
+test_m1_path_is_the_legacy_literal (tests.test_manual_milestone.MilestonePathTest.test_m1_path_is_the_legacy_literal) ... ok
+test_only_m_digit_ids_are_accepted (tests.test_manual_milestone.MilestonePathTest.test_only_m_digit_ids_are_accepted) ... ok
+test_bare_root_has_no_manual_facts (tests.test_manual_milestone.MissingRecordTest.test_bare_root_has_no_manual_facts) ... ok
+test_no_records_is_unverified_and_pending_lists_it (tests.test_manual_milestone.MissingRecordTest.test_no_records_is_unverified_and_pending_lists_it) ... ok
+test_open_record_is_unverified_and_pending_lists_it (tests.test_manual_milestone.MissingRecordTest.test_open_record_is_unverified_and_pending_lists_it) ... ok
+test_underivable_set_raises_instead_of_going_green (tests.test_manual_milestone.MissingRecordTest.test_underivable_set_raises_instead_of_going_green) ... ok
+test_invalid_milestone_raises (tests.test_manual_milestone.UnderivableManualSetTest.test_invalid_milestone_raises) ... ok
+test_missing_acceptance_raises (tests.test_manual_milestone.UnderivableManualSetTest.test_missing_acceptance_raises) ... ok
+test_missing_verify_raises (tests.test_manual_milestone.UnderivableManualSetTest.test_missing_verify_raises) ... ok
+test_non_string_acceptance_ref_raises (tests.test_manual_milestone.UnderivableManualSetTest.test_non_string_acceptance_ref_raises) ... ok
+test_tiny_root_is_derivable (tests.test_manual_milestone.UnderivableManualSetTest.test_tiny_root_is_derivable) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.139s
+
+OK

@@ -1,0 +1,5 @@
+- **P1｜首次建锚可以把审批绑定到无关的旧 grant。** `_authorize` 会核对 bootstrap grant 的目标哈希，但首次建锚时跳过逐条 `approval` 绑定。随后，`_check_approval_grants` 接受同一 ARCH 下仍有效且 `revision <= source_revision` 的事件，没有核对该事件是否授权了这条额度。这样，注册后撤销真正的 bootstrap grant，只要被引用的旧事件仍有效，复用锚点仍可得到 `W_ARCH_RATCHET_APPROVED`。首次引入的事件引用应绑定本次 grant，只有既有五条 `operator@…` 审批沿用兼容规则。[首次绑定](F:/codist/src/codist/arch_ratchet.py:184) · [复用校验](F:/codist/src/codist/arch_ratchet.py:163)
+- **P2｜锁内拒绝注册后，回执仍可能报告审批有效。** 如果 grant 在预检后、取得注册锁前过期或被撤销，锁内复核会拒绝写入，但返回值保留预检的 `warnings`。同一回执因此可同时包含 `E_ARCH_RATCHET_GROWTH` 和该路径的 `W_ARCH_RATCHET_APPROVED`。现有生命周期测试在预检前就让授权失效，未覆盖这个窗口。应由锁内复核结果替换预检的棘轮诊断。[注册回执](F:/codist/src/codist/arch_register.py:428) · [生命周期测试](F:/codist/tests/test_arch_ratchet_anchor.py:322)
+- **P2｜合法回滚可能无法恢复历史审批。** 回滚目标与当前父版的 `approval` 不同时，`_authorize` 要求历史基线里的 `capability_ref` 等于本次回滚 grant 的新序号。已固定的历史文件保留旧引用，即使历史审批仍有效、回滚 grant 也准确绑定父哈希、目标哈希和额度变化，注册仍会被拒。回滚应分别核验本次变更授权和历史审批引用。[审批比较](F:/codist/src/codist/arch_ratchet.py:184) · [回滚入口](F:/codist/src/codist/arch_ratchet.py:235)
+
+REVIEW: block

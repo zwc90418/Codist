@@ -1,0 +1,151 @@
+$ git diff --stat
+Exit code: 0
+ src/codist/closure.py | 24 ++++++++++++++++++++----
+ 1 file changed, 20 insertions(+), 4 deletions(-)
+
+$ git diff
+Exit code: 0
+diff --git a/src/codist/closure.py b/src/codist/closure.py
+index e901f41..c61d139 100644
+--- a/src/codist/closure.py
++++ b/src/codist/closure.py
+@@ -19,7 +19,7 @@ import shutil
+ import subprocess
+ import sys
+ import tempfile
+-from datetime import date, datetime
++from datetime import date
+ from pathlib import Path
+ from typing import Any, Mapping, Sequence
+ 
+@@ -999,12 +999,24 @@ def _review_debt_gate(root: Path, *, now: str | None = None) -> int | None:
+ 
+ 
+ 
++def _verdict_day(now: str) -> date:
++    """校验 closure 的时钟，并按本地日历日归一化。"""
++    if not isinstance(now, str) or not now.strip():
++        raise ValueError("closure 的 now 必须是非空、带时区的 ISO-8601 字符串")
++    try:
++        return arch_impact.verdict_day(now, None)
++    except ValueError as exc:
++        raise ValueError(f"closure 的 now 必须是带时区的 ISO-8601 字符串（{exc}）") from exc
++
++
+ def check(milestone: str, root: Path, as_json: bool = False, *, now: str) -> int:
++    """检查收口条件。``now`` 必须带时区，无时区时抛出 ``ValueError``。"""
++    today = _verdict_day(now)
+     root = Path(root).resolve()
+     blocked = _review_debt_gate(root, now=now)
+     if blocked is not None:
+         return blocked
+-    data = _collect(root, milestone, today=datetime.fromisoformat(now).astimezone().date())
++    data = _collect(root, milestone, today=today)
+     # REQ-98 的「里程碑收口」阻塞点与 confirm 同源：check 也必须在报告里看到
+     # 影响面 hold；hold 只作为缺口出现，不进入证据摘要（check 与 confirm 的
+     # evidence_digest 仍按同一条口径计算）。
+@@ -1093,7 +1105,10 @@ def confirm(milestone: str, root: Path, as_json: bool = False, *, now: str) -> i
+     ``milestone.closed`` 是 append-only 历史：同一里程碑可以有多条，``check`` 只拿
+     **最新**一条的 ``evidence_digest`` 判 ``event_digest_matches``，旧事件原样保留。
+     这样重收口（图升版/证据变化后）不必删旧事件，也不会把历史改写成“当前”。
++
++    ``now`` 必须带时区，无时区时抛出 ``ValueError``。
+     """
++    today = _verdict_day(now)
+     root = Path(root).resolve()
+     blocked = _review_debt_gate(root, now=now)
+     if blocked is not None:
+@@ -1103,7 +1118,7 @@ def confirm(milestone: str, root: Path, as_json: bool = False, *, now: str) -> i
+         for item in hold:
+             print(f"{item['code']} {item['path']}: {item['message']}", file=sys.stderr)
+         return 2
+-    data = _collect(root, milestone, today=datetime.fromisoformat(now).astimezone().date())
++    data = _collect(root, milestone, today=today)
+     digest, event = data["digest"], data["event"]
+     if data["gaps"]:
+         _report(data, "confirm", as_json)
+@@ -1152,7 +1167,8 @@ def main(argv: Sequence[str] | None = None) -> int:
+         command.add_argument("--root", default=".")
+         command.add_argument(
+             "--now", default=None, type=arch_impact.clock_arg,
+-            help="判定时钟（带时区 ISO-8601），缺省取系统时钟，日期口径为本地日历日",
++            help=("判定时钟（带时区 ISO-8601），缺省取系统时钟，日期口径为本地日历日。"
++                  "无时区直接拒绝，不会按本地时间猜。"),
+         )
+         command.add_argument("--json", action="store_true")
+     try:
+
+$ git diff --no-index --stat -- NUL tests/test_closure_clock.py
+Exit code: 1
+ NUL => tests/test_closure_clock.py | 58 ++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 58 insertions(+)
+
+$ git diff --no-index -- NUL tests/test_closure_clock.py
+Exit code: 1
+diff --git a/tests/test_closure_clock.py b/tests/test_closure_clock.py
+new file mode 100644
+index 0000000..7468338
+--- /dev/null
++++ b/tests/test_closure_clock.py
+@@ -0,0 +1,58 @@
++"""锁定 closure 公共入口的时钟校验和账本写入边界。"""
++
++import contextlib
++import io
++import tempfile
++import unittest
++from unittest.mock import patch
++
++from codist import closure
++from tests.test_milestone_close import build_root, events
++
++
++NAIVE_NOW = "2026-11-18T20:00:00"
++OFFSET_NOW = "2026-11-18T20:00:00+08:00"
++UTC_NOW = "2026-11-18T12:00:00Z"
++
++
++class ClosureClockTest(unittest.TestCase):
++    def setUp(self) -> None:
++        temporary = self.enterContext(tempfile.TemporaryDirectory())
++        self.root = build_root(temporary)
++        self.output = self.enterContext(contextlib.redirect_stdout(io.StringIO()))
++        self.errors = self.enterContext(contextlib.redirect_stderr(io.StringIO()))
++
++    def test_check_rejects_naive_clock_before_gate_without_writing(self) -> None:
++        before = len(events(self.root))
++        with patch.object(closure, "_review_debt_gate", return_value=2) as gate:
++            with self.assertRaisesRegex(ValueError, "时区"):
++                closure.check("M1", self.root, now=NAIVE_NOW)
++            gate.assert_not_called()
++        self.assertEqual(len(events(self.root)), before)
++
++    def test_confirm_rejects_naive_clock_before_gate_without_writing(self) -> None:
++        before = len(events(self.root))
++        with patch.object(closure, "_review_debt_gate", return_value=2) as gate:
++            with self.assertRaisesRegex(ValueError, "时区"):
++                closure.confirm("M1", self.root, now=NAIVE_NOW)
++            gate.assert_not_called()
++        self.assertEqual(len(events(self.root)), before)
++
++    def test_check_accepts_explicit_offset(self) -> None:
++        code = closure.check("M1", self.root, now=OFFSET_NOW)
++        self.assertEqual(code, 0, self.output.getvalue() + self.errors.getvalue())
++
++    def test_confirm_accepts_explicit_offset_and_appends_one_event(self) -> None:
++        before = len(events(self.root))
++        code = closure.confirm("M1", self.root, now=OFFSET_NOW)
++        self.assertEqual(code, 0, self.output.getvalue() + self.errors.getvalue())
++        self.assertEqual(len(events(self.root)), before + 1)
++
++    def test_check_accepts_utc_z(self) -> None:
++        code = closure.check("M1", self.root, now=UTC_NOW)
++        self.assertEqual(code, 0, self.output.getvalue() + self.errors.getvalue())
++
++    def test_check_rejects_malformed_or_empty_clock(self) -> None:
++        for now in ("不是时间", "", " "):
++            with self.subTest(now=now), self.assertRaises(ValueError):
++                closure.check("M1", self.root, now=now)
+
+$ git diff --check
+Exit code: 0

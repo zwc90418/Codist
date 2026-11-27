@@ -1,0 +1,7 @@
+$ {python} -m codist.closure check --milestone M7 --now "2026-11-18T20:00:00"
+Python 3.12.9 | PYTHONPATH=.;src
+Exit code: 3
+
+usage: python -m codist.closure [-h] {check,confirm} ...
+E_USAGE: argument --now: invalid clock_arg value: '2026-11-18T20:00:00'
+fix: 用 --milestone M1 --root . 形式调用；只接受 --milestone/--root/--json

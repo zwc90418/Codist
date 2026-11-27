@@ -1,0 +1,396 @@
+"""DRW-0033/T01 原子性回归：争议事件与债表状态同锁原子（REQ-169 / AC-195）。
+
+覆盖三条性质：
+1. Atomic.test_dispute_before_lock_is_observed（W-01）：拿锁窗口内落争议不许漏，
+   核销与 argue 串行化，不允许出现「账本已争议 + 债表已 closed」的撕裂；
+2. Atomic.test_cli_argue_holds_debt_lock（W-02）：argue 子命令写账本事件期间必须
+   已持有债表锁，且全程单次持锁不绕道单独调 set_status；
+3. Atomic.test_status_write_failure_leaves_no_partial_dispute：状态写盘或账本追加
+   任一步失败均上抛且不留「已争议未推进」半截；评审入口消费返回值不静默丢弃。
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import os
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from codist import review, review_debt
+from codist.ledger_store import Ledger
+
+
+def _row(
+    item_id: str,
+    *,
+    severity: str = "p2",
+    status: str = "open",
+    owner: str = "supervisor",
+    due: str = "2026-12-31",
+) -> dict[str, object]:
+    return {
+        "id": item_id,
+        "severity": severity,
+        "status": status,
+        "owner": owner,
+        "due": due,
+        "artifact": "DRW-0033/T01:src/codist/review_debt.py:1",
+        "summary": "dispute atomic regression",
+    }
+
+
+def _seed_ledger(root: Path) -> Ledger:
+    store = Ledger(root)
+    store.append(
+        "note.recorded",
+        {"role": "worker", "id": "test"},
+        {"kind": "note", "id": "seed"},
+        {"note_id": "seed", "kind": "note", "text": "seed", "affects_current": False},
+        at="2026-11-27T17:00:00+08:00",
+    )
+    return store
+
+
+def _dispute_events(root: Path, fid: str | None = None) -> list[dict[str, object]]:
+    events = [
+        ev for ev in Ledger(root).verified_events()
+        if ev.get("type") == "finding.disputed"
+    ]
+    if fid is None:
+        return events
+    wanted = fid.strip().casefold()
+    return [
+        ev for ev in events
+        if str((ev.get("payload") or {}).get("fid", "")).strip().casefold() == wanted
+    ]
+
+
+def _call_cli(argv: list[str]) -> tuple[int, str, str]:
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = review.main(argv)
+    return code, out.getvalue(), err.getvalue()
+
+
+def _debt_lock_is_held(root: Path) -> bool:
+    lock_path = review_debt.p2_path(root).with_name(review_debt.P2_PATH.name + ".lock")
+    if not lock_path.exists():
+        return False
+    fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o644)
+    try:
+        try:
+            review_debt._flock(fd, False)
+        except (PermissionError if os.name == "nt" else BlockingIOError):
+            return True
+        review_debt._flock(fd, True)
+        return False
+    finally:
+        os.close(fd)
+
+
+def _status_of(root: Path, item_id: str) -> str:
+    rows = {str(item["id"]): str(item["status"]) for item in review_debt.p2_rows(root)}
+    return rows[item_id]
+
+
+class Atomic(unittest.TestCase):
+    """DRW-0033/T01 争议与债表状态同锁原子性回归。"""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory(prefix="codist-argue-atomic-")
+        self.root = Path(self._tmp.name)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_dispute_before_lock_is_observed(self) -> None:
+        """W-01：核销与 argue 在同一债表锁下串行，窗口内争议不漏且不产生 closed+disputed 撕裂。"""
+        _seed_ledger(self.root)
+        review_debt.add_rows(self.root, [_row("P2-0001"), _row("P2-0002")])
+
+        # 场景 A（F-01 复现）：close_p2 持锁通过争议检查并停在 os.replace 前；
+        # 此时另一线程发起真实 review.argue，必须被债表锁阻塞，不能先写账本再落入 closed。
+        before_replace = threading.Event()
+        release_replace = threading.Event()
+        argue_entered = threading.Event()
+        argue_appended = threading.Event()
+        close_tid: list[int] = []
+        argue_result: list[dict[str, object]] = []
+        argue_errors: list[BaseException] = []
+        close_errors: list[BaseException] = []
+
+        real_replace = os.replace
+        real_append = Ledger.append
+
+        def paused_replace(src: str | os.PathLike[str], dst: str | os.PathLike[str]) -> None:
+            if (
+                close_tid
+                and threading.get_ident() == close_tid[0]
+                and Path(dst) == review_debt.p2_path(self.root)
+                and not before_replace.is_set()
+            ):
+                before_replace.set()
+                self.assertTrue(release_replace.wait(timeout=5.0), "等待释放 os.replace 超时")
+            real_replace(src, dst)
+
+        def tracked_append(self_ledger: Ledger, event_type: str, *args: object, **kwargs: object) -> dict[str, object]:
+            out = real_append(self_ledger, event_type, *args, **kwargs)
+            if event_type == "finding.disputed":
+                argue_appended.set()
+            return out
+
+        def closer() -> None:
+            close_tid.append(threading.get_ident())
+            try:
+                review_debt.close_p2(self.root, "P2-0001")
+            except BaseException as exc:  # pragma: no cover
+                close_errors.append(exc)
+
+        def arguer() -> None:
+            try:
+                self.assertTrue(before_replace.wait(timeout=5.0), "close_p2 未进入替换前窗口")
+                argue_entered.set()
+                argue_result.append(review.argue(
+                    self.root,
+                    fid="P2-0001",
+                    review_id="RV-01",
+                    reason="证据不成立",
+                    evidence=["reviews/RV-01/argue/p2-0001.md"],
+                    at="2026-11-27T17:10:00+08:00",
+                ))
+            except BaseException as exc:
+                argue_errors.append(exc)
+
+        with (
+            mock.patch.object(os, "replace", side_effect=paused_replace),
+            mock.patch.object(Ledger, "append", side_effect=tracked_append, autospec=True),
+        ):
+            t_close = threading.Thread(target=closer)
+            t_argue = threading.Thread(target=arguer)
+            t_close.start()
+            t_argue.start()
+            self.assertTrue(argue_entered.wait(timeout=5.0))
+            # 核销持锁期间，argue 必须被债表锁拦住，不能偷偷追加 finding.disputed。
+            appended_while_locked = argue_appended.wait(timeout=0.15)
+            release_replace.set()
+            t_close.join(timeout=10.0)
+            t_argue.join(timeout=10.0)
+
+        self.assertEqual(close_errors, [])
+        self.assertFalse(
+            appended_while_locked,
+            "close_p2 持债表锁期间，argue 不得绕过锁追加 finding.disputed",
+        )
+        self.assertEqual(_status_of(self.root, "P2-0001"), "closed")
+        self.assertEqual(
+            _dispute_events(self.root, "P2-0001"),
+            [],
+            "已核销条目不得在账本留下未裁决 finding.disputed",
+        )
+        self.assertEqual(argue_result, [], "对已核销条目的 argue 不得返回成功")
+        self.assertEqual(len(argue_errors), 1)
+        self.assertIsInstance(argue_errors[0], review.ArgueError)
+        assert isinstance(argue_errors[0], review.ArgueError)
+        self.assertEqual(argue_errors[0].code, "E_FIELD_OUT_OF_RANGE")
+
+        # 场景 B：另一线程在 close_p2 拿锁前一刻完成真实 argue（事件+状态同锁落盘），
+        # close_p2 取锁后锁内复检必须看见该争议并拒绝核销，收口门继续阻塞。
+        pre_lock = threading.Event()
+        dispute_done = threading.Event()
+        close2_tid: list[int] = []
+        close2_errors: list[BaseException] = []
+        real_flock = review_debt._flock
+
+        def pause_before_lock(fd: int, unlock: bool) -> None:
+            if (
+                not unlock
+                and close2_tid
+                and threading.get_ident() == close2_tid[0]
+                and not pre_lock.is_set()
+            ):
+                pre_lock.set()
+                self.assertTrue(dispute_done.wait(timeout=5.0), "并发 argue 超时未完成")
+            real_flock(fd, unlock)
+
+        def closer2() -> None:
+            close2_tid.append(threading.get_ident())
+            try:
+                review_debt.close_p2(self.root, "P2-0002")
+            except BaseException as exc:
+                close2_errors.append(exc)
+
+        def arguer2() -> None:
+            try:
+                self.assertTrue(pre_lock.wait(timeout=5.0), "close_p2 未进入拿锁前窗口")
+                res = review.argue(
+                    self.root,
+                    fid="P2-0002",
+                    review_id="RV-02",
+                    reason="窗口内争议",
+                    evidence=["reviews/RV-02/argue/p2-0002.md"],
+                    at="2026-11-27T17:11:00+08:00",
+                )
+                self.assertEqual(res["status"], "argued")
+            finally:
+                dispute_done.set()
+
+        with mock.patch.object(review_debt, "_flock", side_effect=pause_before_lock):
+            t_close2 = threading.Thread(target=closer2)
+            t_argue2 = threading.Thread(target=arguer2)
+            t_close2.start()
+            t_argue2.start()
+            t_close2.join(timeout=10.0)
+            t_argue2.join(timeout=10.0)
+
+        self.assertEqual(len(close2_errors), 1)
+        self.assertIsInstance(close2_errors[0], ValueError)
+        self.assertIn("E_DECISION_MISSING", str(close2_errors[0]))
+        self.assertEqual(_status_of(self.root, "P2-0002"), "argued")
+        self.assertEqual(len(_dispute_events(self.root, "P2-0002")), 1)
+        gate_findings = review_debt.closure_gate(self.root)
+        self.assertTrue(
+            any(item["code"] == "E_MILESTONE_NOT_READY" and "P2-0002" in item["message"] for item in gate_findings),
+            gate_findings,
+        )
+
+    def test_cli_argue_holds_debt_lock(self) -> None:
+        """W-02：CLI argue 子命令写账本期间债表锁必须被持有，且全程单次持锁不单独调 set_status。"""
+        _seed_ledger(self.root)
+        review_debt.add_rows(self.root, [_row("P2-0001")])
+
+        lock_states: list[bool] = []
+        acquires = 0
+        real_append = Ledger.append
+        real_flock = review_debt._flock
+
+        def probe_append(self_ledger: Ledger, event_type: str, *args: object, **kwargs: object) -> dict[str, object]:
+            if event_type == "finding.disputed":
+                lock_states.append(_debt_lock_is_held(self.root))
+            return real_append(self_ledger, event_type, *args, **kwargs)
+
+        def count_flock(fd: int, unlock: bool) -> None:
+            nonlocal acquires
+            real_flock(fd, unlock)
+            if not unlock:
+                acquires += 1
+
+        with (
+            mock.patch.object(Ledger, "append", side_effect=probe_append, autospec=True),
+            mock.patch.object(review_debt, "_flock", side_effect=count_flock),
+            mock.patch.object(review_debt, "set_status", side_effect=AssertionError("CLI argue 不得单独调 set_status")),
+        ):
+            code, out, err = _call_cli([
+                "argue",
+                "--fid", "P2-0001",
+                "--reason", "证据见 reviews/RV-01/argue/p2-0001.md",
+                "--review-id", "RV-01",
+                "--root", str(self.root),
+                "--at", "2026-11-27T17:12:00+08:00",
+            ])
+
+        self.assertEqual(code, 0, err)
+        self.assertIn("status=argued", out)
+        self.assertEqual(lock_states, [True], "CLI argue 追加 finding.disputed 时未持有债表锁")
+        self.assertEqual(acquires, 1, f"一次 argue 只应取一次债表锁，实际取了 {acquires} 次")
+        self.assertEqual(_status_of(self.root, "P2-0001"), "argued")
+        self.assertEqual(len(_dispute_events(self.root, "P2-0001")), 1)
+        self.assertFalse(_debt_lock_is_held(self.root), "argue 结束后债表锁必须释放")
+
+    def test_status_write_failure_leaves_no_partial_dispute(self) -> None:
+        """状态落盘或账本追加失败均上抛且不留「已争议未推进」半截；评审入口消费返回值。"""
+        _seed_ledger(self.root)
+        review_debt.add_rows(self.root, [_row("P2-0001"), _row("P2-0002"), _row("P2-CLOSED", status="closed")])
+
+        real_replace = os.replace
+
+        def fail_debt_replace(src: str | os.PathLike[str], dst: str | os.PathLike[str]) -> None:
+            if Path(dst) == review_debt.p2_path(self.root):
+                raise OSError("injected debt replace failure")
+            real_replace(src, dst)
+
+        # 1) API 路径：债表替换失败 → 抛 OSError，债表仍 open，账本 0 条 finding.disputed。
+        with mock.patch.object(os, "replace", side_effect=fail_debt_replace):
+            with self.assertRaises(OSError):
+                review.argue(
+                    self.root,
+                    fid="P2-0001",
+                    review_id="RV-FAIL-1",
+                    reason="反证",
+                    evidence=["reviews/RV-FAIL-1/argue/p2-0001.md"],
+                    at="2026-11-27T17:13:00+08:00",
+                )
+        self.assertEqual(_status_of(self.root, "P2-0001"), "open")
+        self.assertEqual(
+            _dispute_events(self.root, "P2-0001"),
+            [],
+            "债表写入失败后账本不得留下半截 finding.disputed",
+        )
+
+        # 2) CLI 路径：债表替换失败 → 非零退出，债表仍 open，账本 0 条 finding.disputed。
+        with mock.patch.object(os, "replace", side_effect=fail_debt_replace):
+            code, _out, err = _call_cli([
+                "argue",
+                "--fid", "P2-0001",
+                "--reason", "反证 reviews/RV-FAIL-2/argue/p2-0001.md",
+                "--review-id", "RV-FAIL-2",
+                "--root", str(self.root),
+                "--at", "2026-11-27T17:14:00+08:00",
+            ])
+        self.assertEqual(code, 3, err)
+        self.assertEqual(_status_of(self.root, "P2-0001"), "open")
+        self.assertEqual(_dispute_events(self.root, "P2-0001"), [])
+
+        # 3) 账本追加失败 → 抛 OSError，债表回滚回 open，账本 0 条 finding.disputed。
+        with mock.patch.object(Ledger, "append", side_effect=OSError("injected ledger failure")):
+            with self.assertRaises(OSError):
+                review.argue(
+                    self.root,
+                    fid="P2-0002",
+                    review_id="RV-FAIL-3",
+                    reason="反证",
+                    evidence=["reviews/RV-FAIL-3/argue/p2-0002.md"],
+                    at="2026-11-27T17:15:00+08:00",
+                )
+        self.assertEqual(_status_of(self.root, "P2-0002"), "open")
+        self.assertEqual(_dispute_events(self.root, "P2-0002"), [])
+
+        # 4) 评审入口必须消费返回值：若底层返回非 argued 行，API 与 CLI 均拒绝而非静默成功。
+        fake_event = {"seq": 99, "payload": {"fid": "P2-0001", "review_id": "RV-RET", "reason": "反证", "evidence": ["reviews/x.md"]}, "actor": {"role": "worker"}}
+        stale_row = _row("P2-0001", status="closed")
+        with mock.patch.object(review_debt, "argue", return_value=(fake_event, stale_row)):
+            with self.assertRaises(review.ArgueError):
+                review.argue(
+                    self.root,
+                    fid="P2-0001",
+                    review_id="RV-RET",
+                    reason="反证",
+                    evidence=["reviews/x.md"],
+                )
+            code, _out, err = _call_cli([
+                "argue",
+                "--fid", "P2-0001",
+                "--reason", "反证 reviews/x.md",
+                "--review-id", "RV-RET",
+                "--root", str(self.root),
+            ])
+            self.assertEqual(code, 3, err)
+
+        # 5) 既有拒绝判据不放宽：已清 finding 仍拒且不写事件。
+        with self.assertRaises(review.ArgueError) as caught:
+            review.argue(
+                self.root,
+                fid="P2-CLOSED",
+                review_id="RV-CLOSED",
+                reason="反证",
+                evidence=["reviews/x.md"],
+            )
+        self.assertEqual(caught.exception.code, "E_FIELD_OUT_OF_RANGE")
+        self.assertEqual(_dispute_events(self.root, "P2-CLOSED"), [])
+
+
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()

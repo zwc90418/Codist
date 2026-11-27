@@ -1,0 +1,14 @@
+T07 验收通过并关图：DRW-0023 rev10 七任务全部受理，M8a 收口；12 道门禁全 0
+
+验收事实：task.completed seq378、task.accepted seq379（提交 5e4fefc）；drawing.closed seq380（rev10）。
+T07 第 2 轮 9 个文件、自评审 R1→R7 七轮、R7 pass/0 findings；九条 finding 逐条处置见 report.md §3。
+
+督导独立复验：WorkerEntry 25 例绿；空骨架→合法 L1/L2 缺席，HEAD 缺段与非 JSON 仍拒（另跑脚本）；
+全新临时仓 next=prd/requirements，真仓 next 三轴齐；定向回归 140 例只剩 M7B 历史快照红；
+账本 worker 未写、verify --full 绿；arch check 0 错 8 告警。
+
+全量 3542 例 18 红/3 skip（HEAD 基线 22 → 净减 5）。新增的 1 条是 T07 新测试引用 current.jsonl
+未登记白名单，督导在 tests/test_plan_segments.py 的 DISPLAY_REFERENCES 补一条后转绿。
+剩余 17 条均为施工期已红的真实仓状态断言，按批收口前处理。
+
+关图后 L1 回到空投影，next 判 stage=close；M8 里程碑未收口，剩 M8b 图纸与 ARCH rev30。

@@ -1,0 +1,21 @@
+Python 3.12.14
+src/codist/arch_ratchet.py: 331
+src/codist/arch_register.py: 476
+src/codist/ratchet_inputs.py: 34
+git diff --stat
+ src/codist/arch_ratchet.py  | 297 ++++++++++++++++++++++++++++++++++++++++++--
+ src/codist/arch_register.py |  53 ++++----
+ src/codist/arch_snapshot.py |   4 +
+ 3 files changed, 317 insertions(+), 37 deletions(-)
+exit=0
+git diff --check
+
+exit=0
+git diff --no-index --stat -- NUL src/codist/ratchet_inputs.py
+ NUL => src/codist/ratchet_inputs.py | 34 ++++++++++++++++++++++++++++++++++
+ 1 file changed, 34 insertions(+)
+exit=1
+git diff --no-index --stat -- NUL tests/test_arch_ratchet_anchor.py
+ NUL => tests/test_arch_ratchet_anchor.py | 427 +++++++++++++++++++++++++++++++
+ 1 file changed, 427 insertions(+)
+exit=1

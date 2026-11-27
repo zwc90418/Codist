@@ -1,0 +1,4 @@
+src/codist/supervisor_preview.py: lines=397, over200=0, max=196
+src/codist/supervisor.py: lines=395, over200=0, max=190
+real task_guidance.md: bytes=4849, lines=52
+validate_task_guidance: REJECT E_FIELD_OUT_OF_RANGE: /task_guidance: task_guidance 正文禁止出现契约元字段标识符或中文同义词

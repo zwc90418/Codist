@@ -1,0 +1,122 @@
+diff --git a/src/codist/review_lenses.py b/src/codist/review_lenses.py
+--- a/src/codist/review_lenses.py
++++ b/src/codist/review_lenses.py
+@@ -326,8 +326,8 @@
+         identity = item["id"]
+         previous = remaining.pop(identity, None)
+         if previous is not None:
+-            _require(all(item.get(key) == previous.get(key) for key in ("lens", "path", "line", "end_line", "code", "message", "rule")), "/findings",
+-                     f"旧未结 finding 被替换而不是核对：{identity}")
++            drifted = [key for key in ("lens", "path", "line", "end_line", "code", "message", "rule") if item.get(key) != previous.get(key)]
++            _require(not drifted, "/findings", f"旧未结 finding 被替换而不是核对：{identity}（失配字段：{', '.join(drifted)}）")
+             _require(_text(item.get("recheck")), "/findings/recheck", f"旧未结 finding 缺本轮核对证据：{identity}")
+         else:
+             _require(item.get("status", "open") == "open", "/findings", f"新增 finding 不能声明已核销：{identity}")
+@@ -375,7 +375,7 @@
+             "verified 行必须填非空 test、call、expected、observed，expected 与 observed 去掉首尾空白后必须逐字相同，且该行不得出现 defect 键（写 null 也算带了）；evidence 不许以“:数字”结尾（如 见 tests/test_x.py:120 会被判成仅引用行号），把文件与行号写在句子中间、后接实测现象。",
+             "not-applicable 只填 reason 与 evidence，绝不能带 test 字段（写 \"N/A\"、空串或 null 也算带了）；恒真/未调用/漏条件用 tautology / not-called / missing-condition，写 test 与 reason；逐条处置 known_defects 的 path:line。",
+             "break 填 diff、callers 与 boundaries.{concurrency,exceptions,resources}.{status:checked|not-applicable,evidence}，每个 undeclared 路径须有 break finding 或 finding_ids 引用；arch.evidence 写证据，arch finding 另填 rule(须在 rules 内)与 basis，P0–P2 升级须 observed、observation、reproduction，不得因假设升级，抽象建议以 action:add-abstraction 标识。",
+-            "findings 每条必填 id、lens(biz|break|arch)、severity(只能取 P0 到 P3)、code、path(仓库相对 POSIX)、line(正整数)、message、evidence；baseline 下所有 finding 的 status 必须是 open，不许写 resolved；delta 下旧未结项沿用 id 并填 recheck，status:resolved 须说明核销依据，仅增量改动行可新增 P1/P2（P0 例外）。",
++            "findings 每条必填 id、lens(biz|break|arch)、severity(只能取 P0 到 P3)、code、path(仓库相对 POSIX)、line(正整数)、message、evidence；baseline 下所有 finding 的 status 必须是 open，不许写 resolved；delta 下旧未结项沿用 id，其 lens、path、line、end_line、code、message、rule 七个字段必须逐字保留（不得改写或增删），只许新增 recheck 并按实情改 status（status:resolved 须说明核销依据），仅增量改动行可新增 P1/P2（P0 例外）。",
+             "合格作答样例（仅说明结构形状，判据一条不放宽；样例里的 REQ-101、AC-101、AC-102 只是占位符，必须替换为本任务图纸节点 traces.req_refs / traces.ac_refs 的实际编号）：",
+             json.dumps(ANSWER_EXAMPLE, ensure_ascii=False, sort_keys=True),
+             "输入快照（JSON）：", json.dumps(self.context, ensure_ascii=False, sort_keys=True),
+diff --git a/tests/test_review_lenses.py b/tests/test_review_lenses.py
+--- a/tests/test_review_lenses.py
++++ b/tests/test_review_lenses.py
+@@ -700,3 +700,95 @@
+                 self.assertEqual(caught.exception.code, "E_FIELD_OUT_OF_RANGE")
+                 self.assertEqual(caught.exception.path, "/prior-review")
+                 self.assertIn(expected_msg, caught.exception.detail)
++
++
++class DeltaRound(unittest.TestCase):
++    """DRW-0036 T01：delta 复审七字段逐字保留契约与点名失配字段拒收。"""
++
++    TASK = "DRW-9901/T01"
++    ARTIFACT = "dispatch/DRW-9901/T01/code-bundle.json"
++    DISPATCH = "D-delta-contract"
++
++    def _delta_case(self):
++        pending = {
++            "id": "F-01",
++            "lens": "arch",
++            "severity": "P1",
++            "status": "open",
++            "code": "ARCH_LAYER_VIOLATION",
++            "path": "src/example.py",
++            "line": 1,
++            "end_line": 2,
++            "message": "domain 层直接依赖 service 模块",
++            "rule": "R1",
++            "basis": "observed",
++            "observation": "src/example.py 第 1-2 行导入了编排层符号",
++            "reproduction": "检查 src/example.py 第 1-2 行导入语句即可复现",
++            "evidence": "src/example.py:1-2 违规导入高层依赖",
++        }
++        prior = {
++            "schema": "codist/review@2",
++            "type": "code",
++            "input": {"artifact": {"id": self.TASK, "path": self.ARTIFACT}},
++            "rubric": {"lenses": {"round": 1, "dispatch_id": self.DISPATCH}},
++            "findings": [pending],
++        }
++        prior_raw = json.dumps(prior, ensure_ascii=False).encode("utf-8")
++        diff = "--- a/src/example.py\n+++ b/src/example.py\n@@ -1,2 +1,2 @@\n-old = 1\n+new = 1\n keep = 2\n"
++        lenses = review_lenses.ReviewLenses(
++            rules=["M1", "R1", "R2"],
++            code_facts={"arch_check": {"exit": 0}, "tests": {"exit": 0}, "undeclared": []},
++            changed=("src/example.py",),
++            declared=("src/example.py",),
++            diff=diff,
++            diff_hash="1" * 64,
++            sources={"src/example.py": b"new = 1\nkeep = 2\n"},
++            old_sources={"src/example.py": b"old = 1\nkeep = 2\n"},
++            task=self.TASK,
++            artifact=self.ARTIFACT,
++            round_number=2,
++            dispatch=self.DISPATCH,
++            prior_raw=prior_raw,
++            prior_sha=hashlib.sha256(prior_raw).hexdigest(),
++        )
++        answer = baseline_answer()
++        answer["lenses"]["biz"]["coverage"] = []
++        return lenses, pending, answer
++
++    def test_delta_refusal_names_the_drifted_field(self):
++        lenses, pending, answer = self._delta_case()
++        mutated = {**pending, "message": "已顺手改写的说明", "status": "resolved", "recheck": "已核对修复完成"}
++        with self.assertRaises(review_lenses.LensError) as caught:
++            lenses.evaluate({**answer, "findings": [mutated]})
++        self.assertEqual(caught.exception.code, "E_FIELD_OUT_OF_RANGE")
++        self.assertEqual(caught.exception.path, "/findings")
++        self.assertIn("旧未结 finding 被替换而不是核对：F-01", caught.exception.detail)
++        self.assertIn("message", caught.exception.detail)
++        self.assertIn("失配字段：message）", caught.exception.detail)
++        for label, updates, expected_fields in (
++            ("lens", {"lens": "break"}, "lens"),
++            ("path", {"path": "src/other.py"}, "path"),
++            ("line", {"line": 2}, "line"),
++            ("end_line", {"end_line": 3}, "end_line"),
++            ("code", {"code": "ARCH_OTHER"}, "code"),
++            ("rule", {"rule": "R2"}, "rule"),
++            ("code_and_message", {"code": "ARCH_OTHER", "message": "改写"}, "code, message"),
++        ):
++            with self.subTest(drifted=label):
++                item = {**pending, **updates, "status": "resolved", "recheck": "已核对"}
++                with self.assertRaises(review_lenses.LensError) as err:
++                    lenses.evaluate({**answer, "findings": [item]})
++                self.assertEqual(err.exception.code, "E_FIELD_OUT_OF_RANGE")
++                self.assertEqual(err.exception.path, "/findings")
++                self.assertIn(f"失配字段：{expected_fields}）", err.exception.detail)
++        prompt_text = lenses.prompt("lens-answer.json")
++        for token in ("lens", "path", "line", "end_line", "code", "message", "rule", "逐字保留", "recheck", "status"):
++            self.assertIn(token, prompt_text)
++
++    def test_delta_accepts_verbatim_seven_fields_with_recheck_and_resolved(self):
++        lenses, pending, answer = self._delta_case()
++        resolved = {**pending, "status": "resolved", "recheck": "核对增量 diff 第 1 行已移除违规导入，问题已消除"}
++        result = lenses.evaluate({**answer, "findings": [resolved]})
++        self.assertEqual(result["verdict"], {"biz": "accepted", "break": "accepted", "arch": "accepted"})
++        self.assertEqual(result["trace_coverage"], "out-of-scope")
++        self.assertEqual(result["round"], 2)

@@ -1,0 +1,4 @@
+{
+  "request_hash": "523ba14d520192f867e6a63833c93ce7838a2ec49a7a8cc3b89cdc44559889a0",
+  "result": "propose(fix-only)：R9 离线验证通过，五道注册门禁实测 1/0/0/0/0，回归 280 通过、1 跳过。第 1 轮正式评审因受审束字节过期（E_REVIEW_RECORD_STALE）退出 2，未发布 @2 报告，未宣布验收。已写入 dispatch/DRW-0028/T01/report.md 和 propose_pending 终态；下一步请督导授权刷新受审束后重跑评审。"
+}

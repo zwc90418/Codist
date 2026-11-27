@@ -1,0 +1,55 @@
+FFF
+======================================================================
+FAIL: test_cli_argue_holds_debt_lock (tests.test_review_debt_dispute_atomic.Atomic.test_cli_argue_holds_debt_lock)
+W-02：CLI argue 子命令写账本期间债表锁必须被持有，且全程单次持锁不单独调 set_status。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_debt_dispute_atomic.py", line 286, in test_cli_argue_holds_debt_lock
+    code, out, err = _call_cli([
+                     ^^^^^^^^^^^
+  File "F:\codist\tests\test_review_debt_dispute_atomic.py", line 75, in _call_cli
+    code = review.main(argv)
+           ^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\review.py", line 1714, in main
+    return handler(args)
+           ^^^^^^^^^^^^^
+  File "F:\codist\src\codist\review.py", line 1560, in command_argue
+    review_debt.set_status(args.root, str(registered["id"]), "argued")
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1198, in _execute_mock_call
+    raise effect
+AssertionError: CLI argue 不得单独调 set_status
+
+======================================================================
+FAIL: test_dispute_before_lock_is_observed (tests.test_review_debt_dispute_atomic.Atomic.test_dispute_before_lock_is_observed)
+W-01：核销与 argue 在同一债表锁下串行，窗口内争议不漏且不产生 closed+disputed 撕裂。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_debt_dispute_atomic.py", line 184, in test_dispute_before_lock_is_observed
+    self.assertFalse(
+AssertionError: True is not false : close_p2 持债表锁期间，argue 不得绕过锁追加 finding.disputed
+
+======================================================================
+FAIL: test_status_write_failure_leaves_no_partial_dispute (tests.test_review_debt_dispute_atomic.Atomic.test_status_write_failure_leaves_no_partial_dispute)
+状态落盘或账本追加失败均上抛且不留「已争议未推进」半截；评审入口消费返回值。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_debt_dispute_atomic.py", line 327, in test_status_write_failure_leaves_no_partial_dispute
+    self.assertEqual(
+AssertionError: Lists differ: [{'actor': {'id': 'codist.review', 'role':[500 chars]: 1}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'actor': {'id': 'codist.review', 'role': 'worker'}, 'at': '2026-11-27T17:13:00+08:00', 'cause_seq': None, 'event_id': '01a21c6d-1548-7148-ac8d-d5e1a4e9a890', 'hash': 'ac35fa941979bf953f087df1aef67eb0332cc21457ce596e45abec0f58288fdb', 'object': {'id': 'RV-FAIL-1', 'kind': 'review', 'rev': 1}, 'payload': {'evidence': ['reviews/RV-FAIL-1/argue/p2-0001.md'], 'fid': 'P2-0001', 'reason': '反证', 'review_id': 'RV-FAIL-1'}, 'prev_hash': '8b016fa4d84a452bd9a4360331bdb7395e3baf4fbf07dd7e3a6e65e16263ec94', 'seq': 2, 'type': 'finding.disputed', 'v': 1}
+
+Diff is 643 characters long. Set self.maxDiff to None to see it. : 债表写入失败后账本不得留下半截 finding.disputed
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.153s
+
+FAILED (failures=3)

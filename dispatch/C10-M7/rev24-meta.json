@@ -1,0 +1,42 @@
+{
+  "path": "arch/ratchet-baselines/ARCH-0001.rev24.json",
+  "sha256": "a6481e5c8e7234d9f9fcfb4070897bc71b36f3e7334ead9d70150fdb747c3a02",
+  "parent_sha256": "c1fc5ccf76d74b502dd02ab692a580f895a32150a2ba3c1d01ef4143a856bba4",
+  "changes": [
+    {
+      "path": "src/codist/closure.py",
+      "from": 1208,
+      "to": 1440
+    },
+    {
+      "path": "src/codist/dispatch.py",
+      "from": 540,
+      "to": 720
+    },
+    {
+      "path": "src/codist/doctor.py",
+      "from": 997,
+      "to": 1120
+    },
+    {
+      "path": "src/codist/ledger_core.py",
+      "from": 921,
+      "to": 1120
+    },
+    {
+      "path": "src/codist/ledger_shapes.py",
+      "from": 409,
+      "to": 520
+    }
+  ],
+  "reason": "{\"changes\":[{\"from\":1208,\"path\":\"src/codist/closure.py\",\"to\":1440},{\"from\":540,\"path\":\"src/codist/dispatch.py\",\"to\":720},{\"from\":997,\"path\":\"src/codist/doctor.py\",\"to\":1120},{\"from\":921,\"path\":\"src/codist/ledger_core.py\",\"to\":1120},{\"from\":409,\"path\":\"src/codist/ledger_shapes.py\",\"to\":520}],\"format\":1,\"kind\":\"ratchet_baseline\",\"parent_sha256\":\"c1fc5ccf76d74b502dd02ab692a580f895a32150a2ba3c1d01ef4143a856bba4\",\"path\":\"arch/ratchet-baselines/ARCH-0001.rev24.json\",\"sha256\":\"a6481e5c8e7234d9f9fcfb4070897bc71b36f3e7334ead9d70150fdb747c3a02\"}",
+  "arch_hash": "712f2bf96a9eb455885072489ffdd2b43f8f9e0be246541eaba6fde078afd8df",
+  "artifact_sha256": "3c6aaed85fa4a89a419adece2ade9cccbfa3d0d36337508e99bb55757a7c05f4",
+  "caps": {
+    "src/codist/doctor.py": 1120,
+    "src/codist/ledger_shapes.py": 520,
+    "src/codist/dispatch.py": 720,
+    "src/codist/ledger_core.py": 1120,
+    "src/codist/closure.py": 1440
+  }
+}

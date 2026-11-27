@@ -1,0 +1,12 @@
+$ git show 10b7f00:drawings/DRW-0002.md
+exit_code=0
+bytes=212290
+archive=drawings/archive/DRW-0002.rev21.md
+archive_equals_git_blob=True
+drawing_id=DRW-0002
+revision=21
+drawing_hash=aba6005cc9494a20b699e724bfce75d87e893df4c6785cc076168a30c00cffa3
+ledger_seq99_drawing_hash=aba6005cc9494a20b699e724bfce75d87e893df4c6785cc076168a30c00cffa3
+drawing_hash_matches_seq99=True
+handover_count=17
+handover_to_DRW-0005=3

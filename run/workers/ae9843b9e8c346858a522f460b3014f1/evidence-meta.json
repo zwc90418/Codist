@@ -1,0 +1,89 @@
+{
+  "arch_check": {
+    "cmd": "{python} -m codist.arch check arch/ARCH-0001.md --root . --json",
+    "exit": 0,
+    "output": "run/workers/ae9843b9e8c346858a522f460b3014f1/06-arch-check.out",
+    "output_sha256": "9a69247833e15a4d5bc0cc7cd0d2e1640e32db197af58e876426f30a710850a5"
+  },
+  "gates": [
+    {
+      "cmd": "{python} -m unittest tests.test_supervisor_preview.Preview.test_guidance_appended_without_hash_change",
+      "exit_code": 1,
+      "id": "C-01",
+      "output": "run/workers/ae9843b9e8c346858a522f460b3014f1/01-C-01.out",
+      "output_sha256": "b9928665ba5f45f2bba980ecab972976a59e71c1d65b1336f2f031b70b307775"
+    },
+    {
+      "cmd": "{python} -m unittest tests.test_supervisor_preview.Preview.test_guidance_appended_without_hash_change",
+      "exit_code": 0,
+      "id": "C-02",
+      "output": "run/workers/ae9843b9e8c346858a522f460b3014f1/02-C-02.out",
+      "output_sha256": "d2f53648beebba7f27222710d9981c55e6777823495dd64e35826631de379f4f"
+    },
+    {
+      "cmd": "{python} -m unittest tests.test_supervisor_preview.Preview.test_first_attempt_not_blocked",
+      "exit_code": 0,
+      "id": "C-03",
+      "output": "run/workers/ae9843b9e8c346858a522f460b3014f1/03-C-03.out",
+      "output_sha256": "5174f017c9602487e4eff440b32191a504a32c10d12106fc61765fff24c3e903"
+    },
+    {
+      "cmd": "{python} -m unittest tests.test_supervisor_preview.Preview.test_preview_unknown_drawing_rejected",
+      "exit_code": 0,
+      "id": "C-04",
+      "output": "run/workers/ae9843b9e8c346858a522f460b3014f1/04-C-04.out",
+      "output_sha256": "406fdb1d8f4dd584a7bf040cffde5114a7d84b76d3694b4edee0b729e6628460"
+    },
+    {
+      "cmd": "{python} -m unittest tests.test_supervisor_preview.Preview.test_guidance_contract_override_rejected",
+      "exit_code": 0,
+      "id": "C-05",
+      "output": "run/workers/ae9843b9e8c346858a522f460b3014f1/05-C-05.out",
+      "output_sha256": "ca185a15628a05b6839719f5dfef147fa7b45cda51c292f0362bee832246135e"
+    }
+  ],
+  "extra": [
+    {
+      "cmd": "{python} -m unittest tests.test_supervisor_preview.Preview.test_prompt_matches_dispatch",
+      "exit_code": 0,
+      "id": "W-07-pos",
+      "output": "run/workers/ae9843b9e8c346858a522f460b3014f1/05b-W07-pos.out",
+      "output_sha256": "e4754c4461afab5153408e57bbc5b63349799f396e753e22a347af0399823c3b"
+    },
+    {
+      "cmd": "{python} -m unittest tests.test_supervisor_preview.Preview.test_prompt_source_divergence_rejected",
+      "exit_code": 0,
+      "id": "W-07-neg",
+      "output": "run/workers/ae9843b9e8c346858a522f460b3014f1/05c-W07-neg.out",
+      "output_sha256": "ec4d7c49fb20f5ffe06616ffaddc26d55a392b619c06479f6f6f98db430d3424"
+    },
+    {
+      "cmd": "{python} -m unittest tests.test_capability_claim_binding tests.test_code_capability_trace",
+      "exit_code": 0,
+      "id": "capability-consumers",
+      "output": "run/workers/ae9843b9e8c346858a522f460b3014f1/07-capability-consumers.out",
+      "output_sha256": "b3ea6f6f966bcf2059d1c0cee11835f3b7eaf4cd0699f478c12e2fad15e49aba"
+    },
+    {
+      "cmd": "{python} -m unittest tests.test_supervisor_preview",
+      "exit_code": 0,
+      "id": "T01-preview-full",
+      "output": "run/workers/ae9843b9e8c346858a522f460b3014f1/08-preview-full.out",
+      "output_sha256": "de450c7e683417f8fda183c5985a15ea34bc095af838d94d75557fcd0a28b29c"
+    },
+    {
+      "cmd": "{python} -m unittest tests.test_ledger_view",
+      "exit_code": 0,
+      "id": "T01-ledger-view",
+      "output": "run/workers/ae9843b9e8c346858a522f460b3014f1/08b-ledger-view.out",
+      "output_sha256": "633879e7dc848e153d956cd45a39fe850e27458839a45eb448fd0c33f80ef602"
+    },
+    {
+      "cmd": "{python} -m unittest tests.test_supervisor_preview tests.test_ledger_view tests.test_worker_entry tests.test_worker_contract tests.test_capability_claim_binding tests.test_code_capability_trace",
+      "exit_code": 0,
+      "id": "T01-regression",
+      "output": "run/workers/ae9843b9e8c346858a522f460b3014f1/09-regression.out",
+      "output_sha256": "691aa188f6cb0413051e95c0c9be3a94f3b627c2f4eb55a4f8ddf10bc91dedce"
+    }
+  ]
+}

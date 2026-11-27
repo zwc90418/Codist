@@ -1,0 +1,37 @@
+[
+  {
+    "cmd": "{python} -m unittest tests.test_p2_debt_gate",
+    "exit_code": 1,
+    "output": "01-C-01.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_p2_debt_gate tests.test_review_schema",
+    "exit_code": 0,
+    "output": "02-C-02.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_wake.DirectDispatch.test_one_action_per_tick_reviewing_chain_zero_new_review_and_supervisor",
+    "exit_code": 0,
+    "output": "03-C-03.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_wake.WakePacket.test_three_triggers_and_risk_note_with_unrelated_control",
+    "exit_code": 0,
+    "output": "04-C-04.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_wake.PushDelivery.test_dsh_push_success_fallback_and_non_dsh_skip",
+    "exit_code": 0,
+    "output": "05-C-05.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_wake.Stall.test_channel_switch",
+    "exit_code": 0,
+    "output": "06-C-06.out"
+  },
+  {
+    "cmd": "{python} -m unittest discover -s tests -t .",
+    "exit_code": 1,
+    "output": "07-C-07.out"
+  }
+]

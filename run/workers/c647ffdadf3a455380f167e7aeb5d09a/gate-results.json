@@ -1,0 +1,32 @@
+[
+  {
+    "cmd": "{python} -m unittest tests.test_p2_debt_single_read",
+    "exit_code": 1,
+    "output": "01-C-01.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_p2_debt_single_read",
+    "exit_code": 0,
+    "output": "02-C-02.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_ledger_query.LedgerQuery.test_query_filters_archive_receipt_references",
+    "exit_code": 0,
+    "output": "03-C-03.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_ledger_query.LedgerQuery.test_close_projection_no_self_waiver",
+    "exit_code": 0,
+    "output": "04-C-04.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_ledger_query.LedgerQuery.test_view_tiers_3_and_4_and_rebuilds_all_tiers",
+    "exit_code": 0,
+    "output": "05-C-05.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_p2_debt_single_read tests.test_p2_debt_concurrency tests.test_review_debt tests.test_review_debt_retro tests.test_p2_debt_gate tests.test_review_schema tests.test_supervisor_wake tests.test_gate_decoupling tests.test_submit_review_report tests.test_supervisor_preview tests.test_review_lenses tests.test_review_report tests.test_review_channel tests.test_findings tests.test_worker_contract",
+    "exit_code": 1,
+    "output": "06-C-06.out"
+  }
+]

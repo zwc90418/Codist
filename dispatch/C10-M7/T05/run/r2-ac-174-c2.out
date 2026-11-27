@@ -1,0 +1,30 @@
+Python 3.12.9 | PYTHONPATH=src
+$ python -m unittest -v tests.test_worker_contract.Authority.test_c2
+test_c2 (tests.test_worker_contract.Authority.test_c2) ... ERROR
+
+======================================================================
+ERROR: test_c2 (tests.test_worker_contract.Authority.test_c2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 1447, in test_c2
+    self._audit("code", "code.write", non_current_obj, code="E_FIELD_OUT_OF_RANGE", **non_current)
+  File "F:\codist\tests\test_worker_contract.py", line 1427, in _audit
+    self.append_worker_event(self.store, worker_type, action, actor, obj, {}, **context)
+  File "F:\codist\src\codist\worker_runtime.py", line 274, in append_worker_event
+    authorize_worker_request(
+  File "F:\codist\src\codist\worker_runtime.py", line 264, in authorize_worker_request
+    raise LedgerError(reason, code=decision.code)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_core.py", line 169, in __init__
+    spec(code)
+  File "F:\codist\src\codist\ledger_codes.py", line 16, in spec
+    return LEDGER_CODES[code]
+           ~~~~~~~~~~~~^^^^^^
+KeyError: 'E_FIELD_OUT_OF_RANGE'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.027s
+
+FAILED (errors=1)
+
+exit=1

@@ -1,0 +1,9 @@
+﻿python - (offline event evidence)
+exit: 0
+codist.next --json: exit=0 stage=prd
+next-mismatch: conflict: BLOCK_ROUTE_MISMATCH: stage 'arch' != 'prd'; started=0->0; runner_calls=0
+missing-stage: invalid_input: E_DISPATCH_NO_STAGE: stage is required; started=0->0; runner_calls=0
+two-artifacts: invalid_input: E_DISPATCH_MULTI_ARTIFACT: exactly one artifact is required; started=0->0; runner_calls=0
+operator: exit=2; started=0->0; runner_called=False
+E_CAPABILITY: operator 无权产生 dispatch.requested
+{"type": "capability.denied", "actor": {"id": "codist.ledger", "role": "validator"}, "object": {"id": "D-stage-operator", "kind": "dispatch"}, "payload": {"actor_id": "codist.flow", "actor_role": "operator", "attempted_type": "dispatch.requested", "reason": "role not allowed"}}

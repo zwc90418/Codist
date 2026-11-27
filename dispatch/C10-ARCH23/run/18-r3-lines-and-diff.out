@@ -1,0 +1,4 @@
+﻿src/codist/arch_ratchet.py 354
+src/codist/arch_register.py 476
+git diff --check
+exit=0

@@ -1,0 +1,13 @@
+{
+  "blocks": [],
+  "ok": true,
+  "route": {
+    "artifact_kind": "code",
+    "stage": "dispatch",
+    "target": "DRW-0028/T01",
+    "task_kind": "build",
+    "worker_type": "code"
+  },
+  "task": "DRW-0028/T01",
+  "warns": []
+}

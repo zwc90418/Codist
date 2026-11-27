@@ -1,0 +1,8 @@
+$ Python 3.12.9 -m unittest tests.test_worker_contract.Stage tests.test_worker_contract.Types tests.test_worker_contract.PromptDocs tests.test_dispatch_events tests.test_skills_inventory tests.test_m6_review
+..............................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 190 tests in 9.266s
+
+OK
+
+exit=0

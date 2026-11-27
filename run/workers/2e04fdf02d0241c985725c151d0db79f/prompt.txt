@@ -1,0 +1,73 @@
+禁止启用宿主 Goal / 自循环；本会话写完 report.md 就收尾。
+Follow the tool-provided route. Do not alter the ledger, registries, or registered confirmations. Do not change the current task or declare acceptance. If blocked, propose(repair | fix-only | continue).
+Route: {"artifact_kind":"code","stage":"dispatch","target":"DRW-0032/T01","task_kind":"fix-only","worker_type":"code"}
+L1: {"active_drawing":{"id":"DRW-0032","rev":1},"blocked_codes":[],"current_task":{"attempt":0,"goal":"P2 债表互斥与合并写：并发写者不丢条目、不覆盖核销","id":"T01","state":"current"},"forbidden":[".git/**","arch/**","dispatch/**/dry-run.md","drawings/**","ledger/**","prd/**","reviews/**","run/supervisor/**","src/codist/ledger_view.py","src/codist/review_schema.py","src/codist/submit.py","src/codist/supervisor_preview.py","src/codist/supervisor_wake.py","tests/test_p2_debt_gate.py"],"milestone":"M9","pins":{"arch":{"arch_id":"ARCH-0001","hash":"68f57278cd69a580ef2f7a9e4f8d4ee08c92566a74f4848c07a6b7f2cc5dbd34","revision":47},"prd":{"hash":"72944783618d535635e1f70ce3176d233016b135c2768650fa006bee66271181","id":"PRD-0001","rev":43}},"self_review":{"limit":3,"rounds":0},"stage":null}
+L2: {"ambiguous_history":[{"reason":"missing_task_id","seq":568},{"reason":"missing_task_id","seq":570},{"reason":"missing_task_id","seq":575},{"reason":"missing_task_id","seq":577},{"reason":"missing_task_id","seq":606},{"reason":"missing_task_id","seq":608},{"reason":"missing_task_id","seq":613}]}
+Authority: {"acceptance":[{"ac_id":"AC-195","criterion":"c1 L3 四个过滤项精准命中，只读事件摘要和归档收据路径而不扫归档正文；c2 L4 只在 close 加载且所列欠账与未恢复 deferred 无遗漏，M8 派发不注入；仅生成清单或仅有督导的延期建议时，未修复且无 operator.override 的 P2 仍阻塞收口；c3 在 close 夹具中 ledger view --tier 3 与 --tier 4 均可调用，四层分别删缓存重算，输出各自逐字节一致。","verify":{"cases":[{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_query_filters_archive_receipt_references","expect_exit":0,"id":"c1"},{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_close_projection_no_self_waiver","expect_exit":0,"id":"c2"},{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_view_tiers_3_and_4_and_rebuilds_all_tiers","expect_exit":0,"id":"c3"}],"kind":"cases"}}],"current_task":{"declarations":{"authority_of":["review_debt#add_rows","review_debt#set_status","review_debt#close_p2"],"created":[{"path":"tests/test_p2_debt_concurrency.py","reason":"T01 新增三条并发回归（交错写不丢、终点态优先、失败不留半截）"}],"modified":[{"path":"src/codist/review_debt.py","reason":"T01 把 P2 债表读改写收成一处：互斥 + 重读合并 + 形状校验后原子替换"}],"owners":[],"writes":[]},"deliverables":[{"id":"D-01","infrastructure":{"owner":"review_debt","reason":"既有 service 模块（ARCH rev47 layer=service、status=existing）；本轮只把它的写路径收成一处，不新建模块。"},"kind":"artifact","name":"src/codist/review_debt.py","req_refs":["REQ-169"],"shape":"P2 债表读改写收口：文件级互斥 + 落盘前重读并按 id 合并（终点态优先、未知条目保留）+ 形状校验后再原子替换；三个写入口共用"},{"id":"D-02","infrastructure":{"owner":"T01","reason":"新文件承载并发回归；既有债务用例是单写者语义，不混进去。"},"kind":"artifact","name":"tests/test_p2_debt_concurrency.py","req_refs":["REQ-169"],"shape":"三条并发用例：交错写不丢条目、同 id 取终点态、写入失败不留半截文件"},{"id":"D-03","infrastructure":{"owner":"T01","reason":"回归证据复用既有测试目录（不改内容），本图只执行。"},"kind":"artifact","name":"tests/","req_refs":["REQ-169"],"shape":"只读复用既有离线用例集：AC-195 三条命令与相关模块原样执行，不改任何断言"}],"depends_on":[],"done_when":{"evidence":["C-01","C-02","C-03","C-04","C-05","C-06"],"fail":["并发交错后仍有条目或核销丢失","同 id 的 closed 冤案被 open 覆盖，或 argued 被普通登记覆盖","写入失败留下半截或空文件","债表形状校验、收口门或提交门被放宽，或改了本图之外的模块"]},"expected":[{"assert":"AC-195/c2：并发写者交错时，验收刚落账的 P2 债与另一写者的核销都不丢；收口清债清单因此不再漏项（跑 L4 用例证明）。","id":"X-01","kind":"machine","run":"C-02"},{"assert":"同 id 的两次写按终点序合并：closed 不被 open 覆盖，argued 不被普通登记覆盖。写入失败时债表要么旧内容要么新内容，不留半截。","id":"X-02","kind":"machine","run":"C-02"},{"assert":"判据不变：债表形状校验、收口门、提交门一律不放宽；既有用例全绿。","id":"X-03","kind":"machine","run":"C-06"}],"kind":"fix-only","must_not":["不得放宽债表形状校验或收口门：本图只加互斥与合并写，不改任何拒绝条件","不得修改 submit.py、supervisor_wake.py、review_schema.py 与 DRW-0031 的写集文件","不得新增第三套写入口：add_rows / set_status / close_p2 必须走同一条合并写路径","不得为腾行数删改既有判据或用格式化手段压行数","不得改写 reviews/P2-DEBT.json 的既有条目（用例只能用临时根）"],"order_reason":"验收链在 DRW-0031 里开始写 P2 债表，与既有的 set_status/close_p2 形成多个无锁写者；同一份 JSON 的读改写必须在一个地方收口，否则任何一处补锁都会被另一处绕过。所以只做一个任务、只改债务模块与它的新用例。行数：债务模块 1988 行已在棘轮基线，改动必须最小（目标净增 ≤20 行，且不得为腾行数改判据）。","prerequisite":["prd_registered(PRD-0001,43)","milestone_confirmed(M9)"],"steps":[{"action":"先把并发丢债写成用例","do":"新建用例文件，写三条：① 慢写者持有旧快照（先读、后写）期间，另一写者追加一条新债并核销旧债；慢写者落盘后，新债仍在、核销仍在（旧实现会把整份旧快照写回，两件都丢）；② 同一 id 的两次写，状态按终点序保留（closed 不被 open 覆盖）；③ 写入过程任一步抛错时，磁盘上的债表要么是旧内容、要么是新内容，不能是半截或空文件。此步只写这一个新测试文件，不动实现。","expect":"C-01 退出 1：`Interleave.test_concurrent_close_survives_stale_writer` 在 `entrypoint:EP-01、review_debt#add_rows`（W-01）这条边上抛 AssertionError——旧实现整文件覆盖，另一写者新增的条目与核销都消失。","intent":"red","n":1,"run":{"cmd":"{python} -m unittest tests.test_p2_debt_concurrency","expect_exit":1,"id":"C-01"}},{"action":"加互斥与合并写","do":"给 P2 债表的读改写加一道文件级互斥（独占创建锁文件，用完释放），并把落盘改成「先重读当前文件、按 id 合并、再原子替换」：合并时同 id 取更终点的状态（open < argued < closed < waived），当前文件里有、本次快照里没有的条目必须保留；合并结果过一次形状校验再落盘，校验不过就整体放弃写入。add_rows / set_status / close_p2 三个入口都要走同一条路径，不许各自再写一份。","expect":"C-02 退出 0：三条用例全绿——交错写不丢条目、同 id 取终点态、写入失败不留半截文件。","intent":"green","n":2,"run":{"cmd":"{python} -m unittest tests.test_p2_debt_concurrency","expect_exit":0,"id":"C-02"}},{"action":"回归 AC-195/c1：L3 过滤与归档收据","do":"原样执行该验收命令，确认债表改动没有碰坏账本查询路径。","expect":"C-03 退出 0：AC-195/c1 L3 四个过滤项精准命中，只读事件摘要与归档收据路径。","intent":"green","n":3,"run":{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_query_filters_archive_receipt_references","expect_exit":0,"id":"C-03"}},{"action":"回归 AC-195/c2：L4 只在 close 加载","do":"原样执行该验收命令，确认 L4 清债清单的读取口径没变。","expect":"C-04 退出 0：AC-195/c2 L4 只在 close 加载，所列欠账无遗漏，派工不注入。","intent":"green","n":4,"run":{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_close_projection_no_self_waiver","expect_exit":0,"id":"C-04"}},{"action":"回归 AC-195/c3：四层投影逐字节一致","do":"原样执行该验收命令，确认删缓存重算后四层输出各自稳定。","expect":"C-05 退出 0：AC-195/c3 四层投影删缓存重算逐字节一致。","intent":"green","n":5,"run":{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_view_tiers_3_and_4_and_rebuilds_all_tiers","expect_exit":0,"id":"C-05"}},{"action":"专项离线回归","do":"跑与本轮写集相关的既有模块：债务清单、收口、提交门、验收链与新增用例，确认没有放宽任何判据。","expect":"C-06 退出 0：相关模块全绿，无 skip（Windows 既有 skip 除外）；债表形状校验与收口门判据未被放宽。","intent":"green","n":6,"run":{"cmd":"{python} -m unittest tests.test_p2_debt_concurrency tests.test_review_debt tests.test_review_debt_retro tests.test_gate_decoupling tests.test_p2_debt_gate tests.test_submit_review_report tests.test_supervisor_wake","expect_exit":0,"id":"C-06"}}],"task_id":"T01","title":"P2 债表互斥与合并写：并发写者不丢条目、不覆盖核销","touches":[],"traces":{"ac_refs":["AC-195"],"prd":{"hash":"72944783618d535635e1f70ce3176d233016b135c2768650fa006bee66271181","id":"PRD-0001","rev":43},"req_refs":["REQ-169"]}},"forbidden":[".git/**","arch/**","dispatch/**/dry-run.md","drawings/**","ledger/**","prd/**","reviews/**","run/supervisor/**","src/codist/ledger_view.py","src/codist/review_schema.py","src/codist/submit.py","src/codist/supervisor_preview.py","src/codist/supervisor_wake.py","tests/test_p2_debt_gate.py"],"module_constraints":{"arch_modules":[{"component":"review","id":"review_debt","layer":"service","status":"existing"}],"components":[{"id":"review","rejects":["拒绝缺证据定位的阻塞评审发现。"],"req_refs":["REQ-12","REQ-13","REQ-14","REQ-15","REQ-16","REQ-17","REQ-18","REQ-19","REQ-68","REQ-72","REQ-108","REQ-109","REQ-110","REQ-111","REQ-127","REQ-128","REQ-129","REQ-130","REQ-137","REQ-138","REQ-139","REQ-158","REQ-159"]}],"drawing_modules":[{"change_reason":"REQ-169 / AC-195：验收链现在会写 P2 债表（DRW-0031 引入），与 set_status/close_p2 并发时旧快照可能覆盖新债；本图补互斥+合并写，零新增模块","id":"review_debt","layer":"service","path_prefix":"src/codist/review_debt.py","responsibility":"评审债务读写（service）：给 reviews/P2-DEBT.json 的读改写加一道互斥与合并写——任何写者在落盘前重读当前文件，按 id 合并并把更“终点”的状态（closed/waived/argued）留住，并发写者新增的条目不许丢，从而让验收落债与后续核销不会互相覆盖"}],"forbidden_edges":[{"from":"domain","reason":"纯函数层不得反向依赖编排层","to":"service"},{"from":"io","reason":"存储层不得反向依赖编排层","to":"service"},{"from":"service","reason":"编排层不得依赖入口","to":"cli"}],"layers":[{"definition":"编排与判定：注册门、影响面判定、收口计算。读写经 io 层，入口在 cli 层。","depends_on":["domain","io"],"id":"service","rejects":["把 CLI 参数解析写进 service（那会把入口契约混进判定）"],"role":"service"}]},"requirements":[{"acceptance":["AC-195"],"origin":"user","req_id":"REQ-169","source_refs":["codist/2026-11-23-m8-worker-review-channels#08","codist/2026-11-23-m8-worker-review-channels#17"],"statement":"ledger view --tier 3|4 与 L1/L2 共用只读投影，四层均由事件和受管债务表派生，删缓存重算逐字节一致。L3 用 ledger query 按 --task/--object/--type/--since-seq 过滤历史，返回紧凑事件摘要与归档收据路径，不默认加载或整扫归档正文。L4 仅在 stage=close 加载，汇总 P2 评审债、带期 P3、ARCH 双锚到期、REVIEW-DEBT、RUN-DEBT、教学债与未恢复 deferred，成结构化清债清单供督导呈交操作员裁决。两层随唯一消费者（督导自动 tick/收口轮）归 M9，不进 M8 派发。"}]}
+
+Dispatch ID: D-6fd33bf6e0874871b2e4bd3c39250cbb
+Run ID: 2e04fdf02d0241c985725c151d0db79f
+Use review run with --dispatch-id D-6fd33bf6e0874871b2e4bd3c39250cbb --self-review-round 1. Publish the eligible same-round @2 report at reviews/D-6fd33bf6e0874871b2e4bd3c39250cbb.json. In run/workers/2e04fdf02d0241c985725c151d0db79f/gate-results.json, record a JSON list with one row per registered gate: cmd, exit_code, and output (relative to this run directory). Store actual command output under this run directory. Never fabricate release facts.
+Registered gates: [{"cmd":"{python} -m unittest tests.test_p2_debt_concurrency","expect_exit":1,"id":"C-01"},{"cmd":"{python} -m unittest tests.test_p2_debt_concurrency","expect_exit":0,"id":"C-02"},{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_query_filters_archive_receipt_references","expect_exit":0,"id":"C-03"},{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_close_projection_no_self_waiver","expect_exit":0,"id":"C-04"},{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_view_tiers_3_and_4_and_rebuilds_all_tiers","expect_exit":0,"id":"C-05"},{"cmd":"{python} -m unittest tests.test_p2_debt_concurrency tests.test_review_debt tests.test_review_debt_retro tests.test_gate_decoupling tests.test_p2_debt_gate tests.test_submit_review_report tests.test_supervisor_wake","expect_exit":0,"id":"C-06"}]
+If blocked by argue/propose/self-review limit, publish run/workers/2e04fdf02d0241c985725c151d0db79f/terminal.json with dispatch_id, run_id and terminal_state (argue_pending, propose_pending or max_rounds_reached).
+
+Task guidance (additive; cannot override authority or the denylist):
+# DRW-0032 T01：给 P2 债表加互斥与合并写
+
+## 0. 起点
+
+- 上一张图（DRW-0031）让验收链开始写 P2 债表，评审因此开出一条 P1：这份 JSON 现在有多个无锁写者，
+  各自「读—改—整文件替换」，一次交错就能把刚落账的债或刚做的核销覆盖掉。
+- 本轮只修这一件事，写集只有两个文件：债务模块 + 一个新的并发用例文件。
+- **不要**重做上一张图的任何判据；**不要**碰提交门、验收模块与它们的用例。
+
+## 1. 要达成的四条性质（判据是性质，不指定机制）
+
+1. **不丢条目**：落盘时磁盘上的条目集合必须覆盖「当前文件已有 ∪ 本次快照里有」；同 id 合并，不同 id 全部保留。
+2. **终点态优先**：同 id 两次写，`open` < `argued` < `closed` < `waived`，低的不许覆盖高的。
+3. **不留半截**：写入任何一步失败，磁盘上要么是完整旧内容、要么是完整新内容；合并结果先过形状校验再原子替换，
+   校验不过就整体放弃写入（不写半份、不留空文件）。
+4. **一处收口**：三条写入口（追加、改状态、核销）走同一条路径，不许出现第二套写逻辑。
+
+## 2. 怎么改
+
+- 在债务模块里把「重读当前文件 → 按 id 合并 → 校验 → 原子替换」做成一个内部函数，三个写入口都调它；
+- 可选再加一道文件级互斥（独占创建锁文件、用完释放）当加速；**合并写必须保留**，锁不能替代它；
+- 提交门里那处直写不要动（它在禁改清单里、而且已顶格）；只要它调的是同一个底层写函数，
+  它也会自动获得合并保护——报告里要写清楚「哪几处调用这个底层写函数」，证明收口是真的。
+
+## 3. 行数（硬约束）
+
+- 债务模块现在 **1988 行**，已在棘轮基线：**目标净增 ≤20 行**，不许为腾行数删改判据或做格式化压缩。
+- 新用例文件 ≤400 行，只写三条用例（交错写不丢、终点态优先、写入失败不留半截）。
+
+## 4. 评审怎么发（不照做会当场卡住）
+
+```powershell
+py -X utf8 scripts/review.py --prompt-file dispatch/DRW-0032/T01/review-task.md --out dispatch/DRW-0032/T01/review-r1.md --model gpt-6.2-astra --at <当前时刻的带时区 ISO-8601>
+```
+
+时点必须带时区，否则验收链会在放行前以 `E_FIELD_OUT_OF_RANGE` 拒绝（时点字段不合格）。
+本轮从零开始计轮次，第 1 轮是 baseline。
+
+## 5. 不许做的
+
+- 不许放宽债表形状校验、收口门、提交门的任何拒绝条件；不许删既有用例；不许伪造评审记录。
+- 不许改图纸、账本、注册表、注册确认、需求正文、ARCH 正文。
+- 不许用「先删后写」「整目录替换」之类会留下空窗的做法；不许把并发用例写成串行跑。
+- 不许开宿主长程目标或自循环；回执写完就收尾。
+
+## 6. 必报
+
+- 四条性质各自的实现点与证明用例；三条写入口是否真的收口到同一函数（列出调用点）。
+- 两个文件实测行数（债务模块净增多少行）。
+- 六条门的退出码与证据文件名；`codist.arch check` 的 `findings` 是否为空。
+- 评审：记录路径、`mode` 是否 `baseline`、逐条发现计数与结论；有 P2 就说明写没写进债。
+
+## 只读引用
+
+- drawings/DRW-0032.md
+- src/codist/review_debt.py
+- src/codist/submit.py
+- tests/test_review_debt.py
+

@@ -1,0 +1,8 @@
+$ Python 3.12.9 -m unittest tests.test_worker_contract.Budget.test_c1
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.126s
+
+OK
+
+exit=0

@@ -1,0 +1,618 @@
+================================================================================
+TASK T01  通道配置与串行探针：按 worker_type 的组、优先级探针、全失败落 dispatch.deferred
+depends_on: []
+prerequisite: [
+ "prd_registered(PRD-0001,33)",
+ "milestone_confirmed(M7)",
+ "package_installed(codist.worker_config)",
+ "package_installed(codist.worker_receipt)",
+ "package_installed(codist.worker_runtime)"
+]
+touches: [
+ "config",
+ "contract",
+ "time",
+ "errors"
+]
+--- deliverable shapes ---
+[D-01] artifact src/codist/channel_probe.py
+  shape: 读取 worker/<type> 的通道组（可继承全局默认），每组 {vendor,model,effort,channel}；按优先级串行探针，第一个通过即返回 {group_id,config_digest}；全失败写 dispatch.deferred{dispatch_id,worker_type,artifact_kind,stage,tried_groups,reason}，绝不写 started/ended。这是评审与 worker 共用的唯一探针实现：`review_channel` 只做调用适配，不复制优先级算法（参数化边界写进收据）
+[D-02] artifact src/codist/dispatch.py
+  shape: once 在 requested 之后、started 之前调用 channel_probe；started 带实际组 id / runner.effort / config_digest / prompt_sha256；探针全失败只写 dispatch.deferred{dispatch_id,worker_type,artifact_kind,stage,tried_groups,reason}——deferred 没有「实际组」，也不写 started/ended
+[D-03] artifact tests/test_worker_contract.py
+  shape: 新增 Channels 类 c1…c4：优先级串行（前两组失败用第三组）、全失败 deferred 且无 started/ended、使用组与优先级不符被拒、worker 改通道被拒并留 capability.denied；类内另补一条接缝：评审入口与 worker 入口对同一配置调用同一 probe 函数、得到同一 group_id（证明没有第二套实现）；断言退出码与账本/收据副作用，不用 skipTest 或空断言
+[D-05] artifact src/codist/review_channel.py
+  shape: 把评审侧的串行探针循环改成调用 channel_probe.probe_serial（同一函数、两组配置），不复制优先级算法；只改调用点，不改 argue/退避的既有符号
+[D-04] receipt dispatch/DRW-0021/T01/receipt.md
+  shape: 逐条命令与退出码、实际组 id 与 config_digest、deferred 的 try 列表，以及 red 探针在施工前的失败原文
+--- steps ---
+{
+ "do": "先写 Channels 的 red 探针：通道组、优先级与 deferred 落点都还没有实现",
+ "expect": "AssertionError: test_c1 期待前两组探针失败后用第三组并记录组 id；entrypoint:EP-01 的串行探针尚未接线",
+ "intent": "red",
+ "n": 1,
+ "run": {
+  "cmd": "{python} -m unittest tests.test_worker_contract.Channels",
+  "expect_exit": 1,
+  "id": "C-01"
+ }
+}
+{
+ "do": "跑 Channels 全量：优先级串行、全失败 deferred、组记录与配置拒绝",
+ "expect": "tests.test_worker_contract.Channels 退出 0，AC-170/c1 AC-170/c2 AC-170/c3 AC-170/c4",
+ "intent": "green",
+ "n": 2,
+ "run": {
+  "cmd": "{python} -m unittest tests.test_worker_contract.Channels",
+  "expect_exit": 0,
+  "id": "C-02"
+ }
+}
+--- done_when ---
+{
+ "evidence": [
+  "C-01",
+  "C-02"
+ ],
+ "fail": [
+  "前两组探针失败就放弃、或跳过探针直接按第一组派发：第三条显然能用，但「第一个通过即用」已经被跳过，不算完成",
+  "全失败仍写 dispatch.started/ended 并计一次消费：事件看起来齐全，预算与重试口径已被污染，不算完成",
+  "报告或收据只写「用了某通道」不写实际组 id 与提示词哈希：事后对不上到底走的是哪一组，不算完成",
+  "让 worker 自己选组或在提示词里改通道配置：跑通也不算完成，配置选择权只在督导侧"
+ ]
+}
+--- expected ---
+[
+ {
+  "assert": "前两组失败、第三组通过时实际使用第三组并把组 id 写进报告与收据；全失败只落 dispatch.deferred（tried_groups/reason 齐全），无 started/ended、不耗任何一层预算；实际使用组与配置优先级不符被拒；worker 请求改通道被拒并留 capability.denied",
+  "id": "X-01",
+  "kind": "machine",
+  "run": "C-02"
+ }
+]
+--- must_not ---
+[
+ "不得为 worker 侧另造一套通道机制：`channel_probe` 是评审与 worker 共用的唯一探针实现，`review_channel` 只做调用适配（本图不改它的符号）；收据必须写清「同一函数、两组配置」的对账",
+ "不得在全失败时写 started/ended、计 attempts 或消耗预算；退避只由 deferred.at 的 fold 推算",
+ "不得让 worker 改配置、选组或覆盖 config_digest；组的选择与记录只由督导侧工具写",
+ "不得把通道组写成只有「供应商+模型」两项：思考强度与通道也是组的一部分，缺一项就不是同一个组"
+]
+================================================================================
+TASK T02  提交合同与提交门：阶段序列、四件套、@2 报告与内容哈希、P0/P1/P2、review type、代码 reviewing 补齐
+depends_on: ['T01']
+prerequisite: [
+ "prd_registered(PRD-0001,33)",
+ "milestone_confirmed(M7)",
+ "package_installed(codist.worker_config)",
+ "package_installed(codist.worker_receipt)",
+ "package_installed(codist.worker_runtime)"
+]
+touches: [
+ "contract",
+ "state",
+ "errors"
+]
+--- deliverable shapes ---
+[D-01] artifact src/codist/submit.py
+  shape: stage_chain：四类 worker 的固定阶段序列与越级拒绝；submit_gate：提交内容按类型判（制品类=草稿/评审报告/findings/收据，代码=代码+收据）、@2 报告与内容哈希绑定、P0/P1 归零、P2 需显式移交并由督导接收落账、argue 未裁决视为未达成、review type 与 worker_type 匹配；代码 worker 返回 completed 并在 reviewing 补齐 code 报告后才允许 accepted
+[D-02] artifact tests/test_worker_contract.py
+  shape: 新增 Lifecycle 类 c1…c7 与 Submit 类 c1…c11：按 AC 的判据构造夹具（报告、收据、findings、债务），断言退出码与账本副作用；断言 stale/缺报告/越级/移交未接收等每个拒绝点，不用 skipTest 或空断言。类内另补三条不占 case 编号的接缝测试：review type 与 worker_type 不匹配、缺收据不得提交、收据 config 摘要与 dispatch.requested 的 config_digest 不一致
+[D-03] receipt dispatch/DRW-0021/T02/receipt.md
+  shape: 逐条命令与退出码、11 条 Submit case 与 7 条 Lifecycle case 的对照、stale 的哈希前后值、P2 移交与接收的两条落账引用
+--- steps ---
+{
+ "do": "先写 Lifecycle 的 red 探针：阶段序列与提交合同还没有实现",
+ "expect": "AssertionError: test_c2 期待 PRD 阶段缺评审报告时提交被拒；entrypoint:EP-02 的阶段序列尚未接线",
+ "intent": "red",
+ "n": 1,
+ "run": {
+  "cmd": "{python} -m unittest tests.test_worker_contract.Lifecycle",
+  "expect_exit": 1,
+  "id": "C-01"
+ }
+}
+{
+ "do": "跑 Lifecycle 全量：讨论豁免、缺报告、越级、stale、签署不判 stale、代码 reviewing 补齐",
+ "expect": "tests.test_worker_contract.Lifecycle 退出 0，AC-167/c1 AC-167/c2 AC-167/c3 AC-167/c4 AC-167/c5 AC-167/c6 AC-167/c7",
+ "intent": "green",
+ "n": 2,
+ "run": {
+  "cmd": "{python} -m unittest tests.test_worker_contract.Lifecycle",
+  "expect_exit": 0,
+  "id": "C-02"
+ }
+}
+{
+ "do": "先写 Submit 的 red 探针：提交门对 findings 的处理条件还没有实现",
+ "expect": "AssertionError: test_c2 期待 P1 未闭环时提交被拒；entrypoint:EP-03 的提交门尚未接线",
+ "intent": "red",
+ "n": 3,
+ "run": {
+  "cmd": "{python} -m unittest tests.test_worker_contract.Submit",
+  "expect_exit": 1,
+  "id": "C-03"
+ }
+}
+{
+ "do": "跑 Submit 全量：无报告、P0/P1 未清、讨论豁免、argue、waive、stale、P2 移交与未接收",
+ "expect": "tests.test_worker_contract.Submit 退出 0，AC-168/c1 AC-168/c2 AC-168/c3 AC-168/c4 AC-168/c5 AC-168/c6 AC-168/c7 AC-168/c8 AC-168/c9 AC-168/c10 AC-168/c11",
+ "intent": "green",
+ "n": 4,
+ "run": {
+  "cmd": "{python} -m unittest tests.test_worker_contract.Submit",
+  "expect_exit": 0,
+  "id": "C-04"
+ }
+}
+--- done_when ---
+{
+ "evidence": [
+  "C-01",
+  "C-02",
+  "C-03",
+  "C-04"
+ ],
+ "fail": [
+  "只按「有没有 report 字段」放行：报告在、哈希不符也过门，等于让改过的制品带着旧评审注册，不算完成",
+  "P1 还在、或 argue 未裁决就先收 P2 债放行：债务清单好看，处理条件没达成，不算完成",
+  "把讨论阶段也要求 @2 报告（或把代码 worker 塞进提交门）：两个方向各错一半，不算完成",
+  "提交之后签署时又判一次 stale：签署只改 confirmation，若把 signing 当内容变化，合法路径永远走不通",
+  "代码 worker 在 reviewing 结束前 accepted：报告还没补齐就受理，AC-167/c7 没兑现"
+ ]
+}
+--- expected ---
+[
+ {
+  "assert": "讨论阶段无报告可提交（review=not_applicable）；PRD 阶段缺报告被拒；类型匹配但越级（跳过本类型第一阶段）被拒；提交后改内容 stale 拒；提交→签署→注册合法路径通过；签署只改 confirmation 不判 stale；代码无报告提交进 completed、reviewing 补齐报告后才 accepted",
+  "id": "X-01",
+  "kind": "machine",
+  "run": "C-02"
+ },
+ {
+  "assert": "需评审阶段无 @2 报告被拒；P0 与 P1 未清各自被拒；讨论阶段豁免放行；argue 未裁决被拒；worker 发 review.waived 被拒并记 capability.denied；报告与内容哈希不符 stale 拒；worker 自挂 P2 债被拒；P2 齐备且督导已接收落账才放行；P2 漏 finding 或债务缺 owner/到期被拒；申请齐全但督导未接收落账被拒",
+  "id": "X-02",
+  "kind": "machine",
+  "run": "C-04"
+ }
+]
+--- must_not ---
+[
+ "不得把提交门套到代码 worker 上：代码 worker 的提交只带代码与收据，报告与 findings 在 reviewing 补齐后才 accepted",
+ "不得让 worker 自己挂 P2 债、自己写 owner/到期，或把 argue 未裁决的 finding 当已处置",
+ "不得接受 @1 报告或与内容哈希不符的报告；waive 只有督导能发",
+ "不得为提交门另写一套 P0–P3 判定：复用 review_checks.gates 的同一口径（跨图消费；本图不声明 review_checks 模块与符号，避免与 DRW-0016 的属主重复，消费事实由 Submit 测试在施工轮证明）",
+ "不得把签署当成内容变更：签署只改 confirmation，不改评审绑定的内容哈希"
+]
+================================================================================
+TASK T03  图纸激活与幂等：drawing.activated、(drawing id, revision) 幂等键、旧版不放行新版、未激活拒派
+depends_on: ['T02']
+prerequisite: [
+ "prd_registered(PRD-0001,33)",
+ "milestone_confirmed(M7)",
+ "package_installed(codist.worker_config)",
+ "package_installed(codist.worker_receipt)",
+ "package_installed(codist.worker_runtime)"
+]
+touches: [
+ "persistence",
+ "state",
+ "time",
+ "errors",
+ "typing"
+]
+--- deliverable shapes ---
+[D-01] artifact src/codist/activation.py
+  shape: activate(drawing_id, revision) 写 drawing.activated{drawing:{id,rev}}，键 (id,rev)；重复激活返回既有事件不追加；require_active(drawing_id, revision, mode) 对代码 worker 判「该版本已激活」，干跑模式豁免；旧版本激活不等于新版本已激活
+[D-02] artifact src/codist/dispatch.py
+  shape: main 增加 activate 子命令（M7 手工触发器），与 M8 的 tick 共用 activation.activate；once 在 requested 之后调用 require_active（artifact_kind=code 时），干跑分支跳过
+[D-03] artifact tests/test_worker_contract.py
+  shape: 新增 Activation 类 c1…c5：未激活拒派、同版本幂等、旧版不放行新版、非督导拒绝、手工与 tick 同事件；断言事件条数与 payload 相等。本任务同时落 drawing.activated 的闭集登记，测试才能真写账本
+[D-04] receipt dispatch/DRW-0021/T03/receipt.md
+  shape: 逐条命令与退出码、两次激活的账本事件对照（同键只一条）、旧版/新版两次激活各自的判定、两种触发器的事件 diff
+[D-05] artifact src/codist/ledger_core.py
+  shape: EVENT_TYPES 增加 drawing.activated；allowed_roles 只给 supervisor；validate_payload 把 {drawing:{id,rev}} 交给形状表校验；不改 dispatch.deferred / dispatch.started 的既有归属
+[D-06] artifact src/codist/ledger_shapes.py
+  shape: 在 payload 形状表里补 drawing.activated 的必填面 {drawing:{id,rev}}：id 为 DRW-xxxx、rev 为正整数；缺字段按 E_LEDGER_SCHEMA 拒。该模块不在 ARCH rev19 的 modules 表里，本图不声明它，只登记交付归宿
+--- steps ---
+{
+ "do": "先写 Activation 的 red 探针：drawing.activated 与幂等键都还没有实现",
+ "expect": "AssertionError: test_c1 期待未激活图纸派代码 worker 被拒；entrypoint:EP-04 的激活门尚未接线",
+ "intent": "red",
+ "n": 1,
+ "run": {
+  "cmd": "{python} -m unittest tests.test_worker_contract.Activation",
+  "expect_exit": 1,
+  "id": "C-01"
+ }
+}
+{
+ "do": "跑 Activation 全量：未激活拒派、同版本幂等、旧版不放行新版、非督导拒绝、两种触发器同事件",
+ "expect": "tests.test_worker_contract.Activation 退出 0，AC-175/c1 AC-175/c2 AC-175/c3 AC-175/c4 AC-175/c5",
+ "intent": "green",
+ "n": 2,
+ "run": {
+  "cmd": "{python} -m unittest tests.test_worker_contract.Activation",
+  "expect_exit": 0,
+  "id": "C-02"
+ }
+}
+--- done_when ---
+{
+ "evidence": [
+  "C-01",
+  "C-02"
+ ],
+ "fail": [
+  "同版本重复激活追加第二条有效事件：账本里两个「有效」，幂等键等于没有，不算完成",
+  "旧版本激活被当成新版本的开工凭据：绘图流程看起来连续，版本边界失守，不算完成",
+  "把激活绑在图纸 id 上而不绑 revision：幂等与旧版两种反例都判不了，不算完成",
+  "把触发器写进门里（只有手工命令能过、tick 走另一条判定）：事件与门随触发器漂移，不算完成"
+ ]
+}
+--- expected ---
+[
+ {
+  "assert": "未激活图纸派代码 worker 被拒（E_DRAWING_NOT_ACTIVE 口径）；drawing.activated 真写进账本（闭集与能力表在本任务落地，只允许 supervisor）；同图同版本重复激活只留一条有效；旧版本激活不能放行新版本；非督导发起被拒；手工命令与 tick 两种触发器写出同一形状的事件（除 at 外逐字相同）",
+  "id": "X-01",
+  "kind": "machine",
+  "run": "C-02"
+ }
+]
+--- must_not ---
+[
+ "不得把幂等键写成只含 drawing id：版本是键的一半，否则旧版会替新版开门",
+ "不得让非督导角色写 drawing.activated；能力表只允许 supervisor",
+ "不得把激活判定写进手工命令本身：触发器可换（M7 手工、M8 tick），事件与门不变",
+ "不得为干跑补一条激活事件：干跑豁免「必须已激活」，不是「先激活再干跑」"
+]
+================================================================================
+TASK T04  干跑只读执行：三轴、只读 runner、豁免激活与 current、dry-run.md 绑图 hash 与 at
+depends_on: ['T03']
+prerequisite: [
+ "prd_registered(PRD-0001,33)",
+ "milestone_confirmed(M7)",
+ "package_installed(codist.worker_config)",
+ "package_installed(codist.worker_receipt)",
+ "package_installed(codist.worker_runtime)"
+]
+touches: [
+ "output",
+ "time",
+ "errors"
+]
+--- deliverable shapes ---
+[D-01] artifact src/codist/dry_run.py
+  shape: run(spec)：校验 artifact_kind=drawing、stage=已出图未开工、runner.readonly；豁免 require_active 与 current 任务前置；产出 {task_boundaries, criteria_map, gaps[]}；写 dispatch/<图>/dry-run.md，绑定图纸内容哈希与 at；不写仓库、不提交、review=not_applicable
+[D-02] artifact tests/test_worker_contract.py
+  shape: 新增 DryRun 类 c1…c5：未激活可干跑、写权 runner 拒、记录晚于注册拒、写仓库拒、未注册图纸完整成功路径；断言落盘路径、内容哈希绑定与 review=not_applicable
+[D-03] receipt dispatch/DRW-0021/T04/receipt.md
+  shape: 逐条命令与退出码、dry-run.md 的图纸内容哈希与 at、缺口逐条处置、以及「未写仓库」的 changed 差值
+--- steps ---
+{
+ "do": "先写 DryRun 的 red 探针：只读 runner 与豁免路径都还没有实现",
+ "expect": "AssertionError: test_c1 期待未激活图纸仍可干跑；entrypoint:EP-05 的干跑分支尚未接线",
+ "intent": "red",
+ "n": 1,
+ "run": {
+  "cmd": "{python} -m unittest tests.test_worker_contract.DryRun",
+  "expect_exit": 1,
+  "id": "C-01"
+ }
+}
+{
+ "do": "跑 DryRun 全量：未激活可干跑、写权 runner 拒、记录晚于注册拒、写仓库拒、未注册图纸完整成功路径",
+ "expect": "tests.test_worker_contract.DryRun 退出 0，AC-169/c1 AC-169/c2 AC-169/c3 AC-169/c4 AC-169/c5",
+ "intent": "green",
+ "n": 2,
+ "run": {
+  "cmd": "{python} -m unittest tests.test_worker_contract.DryRun",
+  "expect_exit": 0,
+  "id": "C-02"
+ }
+}
+--- done_when ---
+{
+ "evidence": [
+  "C-01",
+  "C-02"
+ ],
+ "fail": [
+  "干跑顺手写了仓库（哪怕只是格式化）：回报再完整，只读合同已破，不算完成",
+  "干跑记录不绑图纸内容哈希或 at：记录在、也和这一稿无关，签署前核对不了，不算完成",
+  "干跑记录晚于注册时间：顺序反了，等于事后补一份「看起来跑过」，不算完成",
+  "把干跑塞进提交门或要求 review 报告：干跑不提交、review 记 not_applicable，串门就不算完成"
+ ]
+}
+--- expected ---
+[
+ {
+  "assert": "未激活图纸可干跑（豁免激活与 current 前置）；runner 带写权被拒；干跑记录晚于注册被拒；干跑尝试写仓库被拒；未注册图纸从派发、只读执行到回报被接收走完整成功路径；记录落 dispatch/<图>/dry-run.md 且绑定图纸内容哈希与 at，review 记 not_applicable",
+  "id": "X-01",
+  "kind": "machine",
+  "run": "C-02"
+ }
+]
+--- must_not ---
+[
+ "不得让干跑写仓库、提交、进提交门，或要求它产出评审报告；review 记 not_applicable",
+ "不得把干跑当「先激活再执行」：干跑豁免「必须已激活」，这是 REQ-150 的唯一豁免",
+ "不得把记录落进图纸机器块或 confirmation：记录绑内容哈希与 at，落在 dispatch/<图>/dry-run.md",
+ "不得让干跑复用可写 runner：runner 只读是干跑合同的一部分，不是配置项"
+]
+================================================================================
+TASK T05  里程碑教学门：教学增量与冷启动复跑证据、缺项拒收口、教学债 owner+到期
+depends_on: ['T04']
+prerequisite: [
+ "prd_registered(PRD-0001,33)",
+ "milestone_confirmed(M7)",
+ "package_installed(codist.worker_config)",
+ "package_installed(codist.worker_receipt)",
+ "package_installed(codist.worker_runtime)"
+]
+touches: [
+ "output",
+ "time",
+ "errors"
+]
+--- deliverable shapes ---
+[D-01] artifact src/codist/teaching.py
+  shape: require_increment(milestone, materials)：逐条踩坑 → {doc,lines,changed_lines}；复跑证据 {run_id,wall_hits,baseline,previous_run?,previous_hits?}——首次里程碑（M7）以本次冷启动复跑建基线，baseline=true 时 previous_* 允许缺席；baseline=false 时 previous_run/previous_hits 缺一即拒；零踩坑要写明并列出复查行；教学债与 P2 债同形状校验（owner+due）；scope 从 M7 起生效
+[D-02] artifact src/codist/closure.py
+  shape: check（与 confirm 的入口）在收口判定前调用 teaching.require_increment；M7 起的里程碑缺教学增量或复跑证据即拒，M6 及更早保持既有口径
+[D-03] artifact tests/test_worker_contract.py
+  shape: 新增 Teaching 类 c1…c4：缺增量拒、踩坑对不到行拒、有复跑与撞墙计数通过、教学债 owner/到期；类内另补两条接缝：首次 baseline=true 无 previous_* 通过、后续 baseline=false 缺 previous_* 拒绝
+[D-04] receipt dispatch/DRW-0021/T05/receipt.md
+  shape: 逐条命令与退出码、四条 case 与 M6 夹具的对照、教学债条目（owner/到期）与清零记录、RUN10 冷启动基线（首次）或与上轮撞墙计数的对比（后续）的引用
+[D-05] artifact tests/fixtures/review/p2-debt/closed
+  shape: 既有 M6 收口夹具（本图只消费）：教学门只对 M7 起生效，用它证明 M6 口径不变
+--- steps ---
+{
+ "do": "先写 Teaching 的 red 探针：教学增量与复跑证据的判定还没有实现",
+ "expect": "AssertionError: test_c1 期待缺教学增量时收口被拒；entrypoint:EP-06 的教学门尚未接线",
+ "intent": "red",
+ "n": 1,
+ "run": {
+  "cmd": "{python} -m unittest tests.test_worker_contract.Teaching",
+  "expect_exit": 1,
+  "id": "C-01"
+ }
+}
+{
+ "do": "跑 Teaching 全量：缺增量拒、踩坑对不到行拒、有复跑与撞墙计数通过、教学债 owner/到期",
+ "expect": "tests.test_worker_contract.Teaching 退出 0，AC-177/c1 AC-177/c2 AC-177/c3 AC-177/c4",
+ "intent": "green",
+ "n": 2,
+ "run": {
+  "cmd": "{python} -m unittest tests.test_worker_contract.Teaching",
+  "expect_exit": 0,
+  "id": "C-02"
+ }
+}
+{
+ "do": "跑 M6 收口夹具：教学门只对 M7 及以后生效，M6 及更早的收口口径不因本图变红",
+ "expect": "codist.closure check --milestone M6 退出 0，输出「L0 … L1 …」与摘要；M6 不受教学门影响，AC-177/c1 的边界成立",
+ "intent": "green",
+ "n": 3,
+ "run": {
+  "cmd": "{python} -m codist.closure check --milestone M6 --root tests/fixtures/review/p2-debt/closed",
+  "expect_exit": 0,
+  "id": "C-03"
+ }
+}
+--- done_when ---
+{
+ "evidence": [
+  "C-01",
+  "C-02",
+  "C-03"
+ ],
+ "fail": [
+  "只写「已复盘」不写对到哪份文档哪几行：文字再诚恳也判不了教学是否落地，不算完成",
+  "后续里程碑有踩坑清单与改动行、却没有上轮撞墙次数对比（或首次里程碑不写 baseline=true 就直接缺省 previous_*）：比较关系不成立，不算完成",
+  "把教学债当 P3 放着或自动降级：到期与 owner 都不写，不算完成；教学债与 P2 债同形状",
+  "把 M6 及更早的既有收口也拿去判教学门：历史口径被追溯打红，不算完成"
+ ]
+}
+--- expected ---
+[
+ {
+  "assert": "缺教学增量拒绝收口；踩坑条目对不到文档真实行拒绝；首次里程碑（baseline=true、无上轮数据）用本次冷启动复跑建基线并通过；后续里程碑缺 previous_run/previous_hits 拒绝；有复跑证据与撞墙计数对比则通过；零踩坑时写明「无新增踩坑」并列出复查过的文档行亦通过；教学债必须有 owner 与到期，收口前清零",
+  "id": "X-01",
+  "kind": "machine",
+  "run": "C-02"
+ },
+ {
+  "assert": "M6 收口夹具仍按既有口径通过（教学门不追溯）；只有 M7 及以后的收口要求教学增量与复跑证据",
+  "id": "X-02",
+  "kind": "machine",
+  "run": "C-03"
+ }
+]
+--- must_not ---
+[
+ "不得只收「教学已更新」的声明：必须有点名到文档与行的对应关系；首次里程碑记录冷启动基线（baseline=true，可无上轮），后续里程碑必须带撞墙次数与上轮的对比",
+ "不得把教学债降级成 P3 或免掉 owner/到期；与 P2 债同等处理",
+ "不得把教学门追溯套到 M6 及更早的收口上；适用范围自 M7 起",
+ "不得让 worker 自己判定教学是否合格：判定在 teaching，收口材料由督导提交、worker 只写候选"
+]
+================================================================================
+TASK T06  回归接线与收口：新模块进 doctor、两条 docs 对账、十条集成回归
+depends_on: ['T01', 'T02', 'T03', 'T04', 'T05']
+prerequisite: [
+ "prd_registered(PRD-0001,33)",
+ "milestone_confirmed(M7)",
+ "package_installed(codist.worker_config)",
+ "package_installed(codist.worker_receipt)",
+ "package_installed(codist.worker_runtime)"
+]
+touches: [
+ "errors",
+ "contract"
+]
+--- deliverable shapes ---
+[D-02] artifact src/codist/doctor.py
+  shape: doctor 的模块/能力清单纳入 channel_probe / submit / activation / dry_run / teaching；任一模块缺席或与 ARCH rev19 的 modules 集合不一致即报 E_DOCTOR_MISSING
+[D-03] artifact tests/test_worker_contract.py
+  shape: 新增 Regression 类：doctor 看见五个新模块、drawing.activated 进闭集且只允许 supervisor、dispatch.deferred 的消费不改归属；断言退出码与输出 token
+[D-04] artifact docs/WORKER.md
+  shape: 按 REQ-140…152 的口径更新：四类 worker 的阶段与提交内容、通道组与探针、收据、激活与干跑、教学门；与本图 §4/§6 的阶段名与门名逐项对齐
+[D-05] artifact docs/DISPATCH-TEMPLATE.md
+  shape: 派工模板补三轴、通道组记录、deferred、激活与干跑豁免、提交门与 review type；与 docs/WORKER.md 同一口径，不另造阶段名
+[D-06] receipt dispatch/DRW-0021/T06/receipt.md
+  shape: 十个回归步骤的命令与退出码、doctor 输出里五个模块名、账本 schema 前后的闭集差异、两份 docs 与图的逐项对账表
+[D-07] artifact tests/fixtures/audit/waived
+  shape: 既有账本 schema 夹具（本图只消费）：drawing.activated 进闭集后用它跑 --schema
+--- steps ---
+{
+ "do": "回归：通道探针与 deferred 接线后重跑 Channels",
+ "expect": "tests.test_worker_contract.Channels 退出 0，AC-170/c1 AC-170/c2 AC-170/c3 AC-170/c4 无退化",
+ "intent": "green",
+ "n": 1,
+ "run": {
+  "cmd": "{python} -m unittest tests.test_worker_contract.Channels",
+  "expect_exit": 0,
+  "id": "C-01"
+ }
+}
+{
+ "do": "回归：提交后重跑 Lifecycle",
+ "expect": "tests.test_worker_contract.Lifecycle 退出 0，AC-167 的七条 case 仍由 T02 整条认领（本步只回归，不新增认领）",
+ "intent": "green",
+ "n": 2,
+ "run": {
+  "cmd": "{python} -m unittest tests.test_worker_contract.Lifecycle",
+  "expect_exit": 0,
+  "id": "C-02"
+ }
+}
+{
+ "do": "回归：提交后重跑 Submit",
+ "expect": "tests.test_worker_contract.Submit 退出 0，AC-168 的十一条 case 仍由 T02 整条认领（本步只回归）",
+ "intent": "green",
+ "n": 3,
+ "run": {
+  "cmd": "{python} -m unittest tests.test_worker_contract.Submit",
+  "expect_exit": 0,
+  "id": "C-03"
+ }
+}
+{
+ "do": "回归：激活接线后重跑 Activation",
+ "expect": "tests.test_worker_contract.Activation 退出 0，AC-175/c1 AC-175/c2 AC-175/c3 AC-175/c4 AC-175/c5 无退化",
+ "intent": "green",
+ "n": 4,
+ "run": {
+  "cmd": "{python} -m unittest tests.test_worker_contract.Activation",
+  "expect_exit": 0,
+  "id": "C-04"
+ }
+}
+{
+ "do": "回归：干跑分支接线后重跑 DryRun",
+ "expect": "tests.test_worker_contract.DryRun 退出 0，AC-169 的五条 case 仍由 T04 整条认领（本步只回归）",
+ "intent": "green",
+ "n": 5,
+ "run": {
+  "cmd": "{python} -m unittest tests.test_worker_contract.DryRun",
+  "expect_exit": 0,
+  "id": "C-05"
+ }
+}
+{
+ "do": "回归：教学门接入收口后重跑 Teaching",
+ "expect": "tests.test_worker_contract.Teaching 退出 0，AC-177 的四条 case 仍由 T05 整条认领（本步只回归）",
+ "intent": "green",
+ "n": 6,
+ "run": {
+  "cmd": "{python} -m unittest tests.test_worker_contract.Teaching",
+  "expect_exit": 0,
+  "id": "C-06"
+ }
+}
+{
+ "do": "回归：教学门接入后跑 M6 收口夹具，确认历史口径不变",
+ "expect": "codist.closure check --milestone M6 退出 0；M6 及更早不受教学门影响",
+ "intent": "green",
+ "n": 7,
+ "run": {
+  "cmd": "{python} -m codist.closure check --milestone M6 --root tests/fixtures/review/p2-debt/closed",
+  "expect_exit": 0,
+  "id": "C-07"
+ }
+}
+{
+ "do": "接线证明：doctor 的自检面必须看见五个新模块",
+ "expect": "codist.doctor --skills 退出 0，输出含 channel_probe / submit / activation / dry_run / teaching 五个模块名；缺一项即 E_DOCTOR_MISSING",
+ "intent": "green",
+ "n": 8,
+ "run": {
+  "cmd": "{python} -m codist.doctor --skills",
+  "expect_exit": 0,
+  "id": "C-08"
+ }
+}
+{
+ "do": "回归：事件闭集改动后既有账本仍通过 schema 校验",
+ "expect": "codist.ledger verify --schema 退出 0；既有 review.waived / grant.recorded 事件不被新闭集打红（drawing.activated 的正反例由 C-10 覆盖）",
+ "intent": "green",
+ "n": 9,
+ "run": {
+  "cmd": "{python} -m codist.ledger verify --schema --root tests/fixtures/audit/waived",
+  "expect_exit": 0,
+  "id": "C-09"
+ }
+}
+{
+ "do": "跑 Regression 类：doctor 清单、事件闭集与能力表、deferred 消费不改归属",
+ "expect": "tests.test_worker_contract.Regression 退出 0，覆盖 doctor 清单与 drawing.activated 闭集两组断言",
+ "intent": "green",
+ "n": 10,
+ "run": {
+  "cmd": "{python} -m unittest tests.test_worker_contract.Regression",
+  "expect_exit": 0,
+  "id": "C-10"
+ }
+}
+--- done_when ---
+{
+ "evidence": [
+  "C-01",
+  "C-02",
+  "C-03",
+  "C-04",
+  "C-05",
+  "C-06",
+  "C-07",
+  "C-08",
+  "C-09",
+  "C-10"
+ ],
+ "fail": [
+  "五个新模块只在代码里有、doctor 看不见：环境自检仍报干净，部署漂移发现不了，不算完成",
+  "drawing.activated 只写进正文、没进事件闭集与能力表：事件写不进账本，激活门没有可核事实，不算完成",
+  "把 dispatch.deferred 也抢来登记（DRW-0020 已认领同一批事件）：同一事实两处登记，不算完成",
+  "docs/WORKER.md 与 docs/DISPATCH-TEMPLATE.md 与图里的口径对不上（阶段、门、repoint 的写法各一份）：文档成了第二真相，不算完成"
+ ]
+}
+--- expected ---
+[
+ {
+  "assert": "doctor 输出含 channel_probe / submit / activation / dry_run / teaching 五个新模块；任一缺席按 E_DOCTOR_MISSING 报漂移",
+  "id": "X-01",
+  "kind": "machine",
+  "run": "C-08"
+ },
+ {
+  "assert": "Regression 断言 drawing.activated 在事件闭集内、allowed_roles 只有 supervisor、payload 形状 {drawing:{id,rev}}、越权角色被拒；账本 --schema 校验通过",
+  "id": "X-02",
+  "kind": "machine",
+  "run": "C-10"
+ }
+]
+--- must_not ---
+[
+ "不得把新模块只写进 docs 而不进 doctor：文档不是接线证据",
+ "不得把 DRW-0020 的 dispatch.started / dispatch.deferred 抢来重复登记；本图只把 drawing.activated 补进闭集",
+ "不得让两份 docs 与图纸各写一套阶段/门口径；对账以本图与 PRD rev33 为准",
+ "不得声称六个 AC 已通过：本图是施工合同，回归步骤在施工轮才可能转绿"
+]

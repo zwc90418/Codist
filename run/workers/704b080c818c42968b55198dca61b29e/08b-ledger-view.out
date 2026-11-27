@@ -1,0 +1,12 @@
+............................
+----------------------------------------------------------------------
+Ran 28 tests in 12.385s
+
+OK
+CLI_PROOF tier=1 exit=0 bytes=506 {"active_drawing":{"id":"DRW-0001","rev":1},"blocked_codes":[],"current_task":{"attempt":1,"goal":"实现账本只读投影","id":"T01","state":"current"},"forbidden":["**/REGISTRY.json","ledger/**"],"milestone":"M8A","pins":{"arch":{"arch_id":"ARCH-0001","hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","revision":25},"prd":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"PRD-0001","rev":37}},"self_review":{"limit":3,"rounds":2},"stage":"build"}
+CLI_PROOF tier=2 exit=0 bytes=111 {"notes":[{"affects_current":true,"kind":"risk","note_id":"CLI active note","seq":9,"text":"CLI active note"}]}
+CLI_PROOF empty tier=2 exit=0 bytes=0; help exit=0; missing tier exit=3
+AC-190/c3 provider L1=503 bytes; self-review 2/4; L2 None -> present -> None
+W-06 invalid tier exit=3 E_FIELD_OUT_OF_RANGE; stdout=0 bytes
+AC-190/c2 closed/revoked/expired/recovered items absent; no L3/L4 inputs opened
+AC-190/c1 canonical L1=666 bytes, L2=847 bytes; no writes, cacheless replay identical

@@ -1,0 +1,7 @@
+$ {python} - < inline type-guard probe
+Exit code: 0
+
+check(now=0): ValueError: closure 的 now 必须是带时区的 ISO-8601 字符串; gate calls=0; events=0->0
+check(now=datetime.now(timezone.utc)): ValueError: closure 的 now 必须是带时区的 ISO-8601 字符串; gate calls=0; events=0->0
+confirm(now=0): ValueError: closure 的 now 必须是带时区的 ISO-8601 字符串; gate calls=0; events=0->0
+confirm(now=datetime.now(timezone.utc)): ValueError: closure 的 now 必须是带时区的 ISO-8601 字符串; gate calls=0; events=0->0

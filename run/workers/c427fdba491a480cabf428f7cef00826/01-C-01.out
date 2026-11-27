@@ -1,0 +1,14 @@
+F..
+======================================================================
+FAIL: test_no_wal_reads_table_once (tests.test_p2_debt_single_read.SingleRead.test_no_wal_reads_table_once)
+① 无恢复记录时一次只读投影只读一次债表；预览作用域多任务共享快照且不受中途变更影响。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_p2_debt_single_read.py", line 130, in test_no_wal_reads_table_once
+    self.assertEqual(reads, 1, f"无恢复记录时只允许读一次债表，实测 {reads} 次")
+AssertionError: 2 != 1 : 无恢复记录时只允许读一次债表，实测 2 次
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.180s
+
+FAILED (failures=1)

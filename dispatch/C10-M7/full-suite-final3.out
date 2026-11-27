@@ -1,0 +1,190 @@
+﻿py : .............................................................s...............s....................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+...............................usage: {python} -m codist.drawing [-h]
+所在位置 行:1 字符: 187
++ ... nv:PYTHONUTF8='1'; py -m unittest discover -s tests -t . 2>&1 | Out-F ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (..................st.drawing [-h]:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+                                  {check,audit,close,reopen,amend,registry}
+                                  ...
+codist.drawing: argument --reason: invalid choice: 'build' (choose from repair, scope)
+pass
+E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）
+  fix: 把 revision 改成 drawings/REGISTRY.json 里最大 revision + 1
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.....................................................................................................................E_
+IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已创建
+已存在（未改动） demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已存在（未改动）
+E_MS_SCHEMA_NOT_REGISTERABLE /schema: confirm 必须 codist/milestones@2；codist/milestones@1 只能 check（补齐 arch 与 scale_hint）
+  fix: confirm 只接受 "codist/milestones@2"：补 arch 与 scale_hint 后重跑
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，2 条需求
+账本事件 milestones.confirmed seq=3
+E_MS_ARCH_HOLD /arch: PRD-0001.rev19__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+E_MS_ARCH_HOLD /arch: PRD-0001.rev1__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=4
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.........................E_PROGRESS_MISSING: docs\PROGRESS.md 不存在；先跑 --write
+已写入 docs\PROGRESS.md
+.E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+已写入 docs\PROGRESS.md
+docs\PROGRESS.md 与派生结果一致
+AC-86 temporary registration: drawing.validated DRW-9002 rev1 drawing_hash=22aa360141191726f458047c8daef290a9a94b3109d9aedc92e9c3da18186413 json_hash=40e43cb3816ff7210ced129a7d3ebf574d935da8a0ad00275f8a7f776d974665
+AC-86 temporary registration refused: {"code": "E_ENTRY_UNREACHABLE", "message": "T02 也没有依赖；入口只能有一个", "path": "/tasks/1/depends_on", "severity": "block"}
+{"affected_tasks": 23, "missing_dependency": {"code": "E_ENTRY_UNREACHABLE", "message": "T02 也没有依赖；入口只能有一个", "path": "/tasks/1/depends_on", "severity": "block"}, "repaired_graph": []}
+AC-86 M2: stdout sha256=f5af348a85223994d61e998a2939d4b4ac7cf719db48c32808d7e3f356c59dae; checked 256 registered-artifact tree files and plan for byte changes
+AC-86 M2: raw stdout deliverables for REQ-67: tests/test_scaffold_gate.py
+C:\Users\cui\AppData\Local\Temp\tmp2od5krl3\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpanab75rz\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpob09xylm\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：3 个章节锚点
+
+| 锚点 | 行 | 标题 |
+|---|---|---|
+| demo/sample#01 | 3 | 背景 |
+| demo/sample#02 | 7 | 待确认 |
+| demo/sample#03 | 15 | 讨论结论 |
+C:\Users\cui\AppData\Local\Temp\tmp0p2zf3xe\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：3 个问题
+  E_SRC_NO_DISPOSITION  demo/sample#01  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#02  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#03  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+C:\Users\cui\AppData\Local\Temp\tmpn_z0r88o\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpvdctqkop\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpzew3h0j1\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：1 个问题
+  E_SRC_BACKREF_MISSING  demo/sample#01  锚点 demo/sample#01 判定为 prd 指向 REQ-01，但 REQ-01 没回指它
+      → 给该需求的 source_refs 补上这个锚点 id（两个方向都要有）
+C:\Users\cui\AppData\Local\Temp\tmpwgemk_5c\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+alpha：全部章节都有判定
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+........................................................................reqdiscuss/ 下没有项目目录：nope
+C:\Users\cui\AppData\Local\Temp\tmp6jc135ic\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.PRD 机器块不可用：E_BLOCK_MISSING；先跑 codist.prd check --stage list
+C:\Users\cui\AppData\Local\Temp\tmpewsykdc7\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpygyxzlzs\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpazfu4q4h\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpj47cwemr\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpy3f31_rb\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+first_seq=2 second_seq=2 same_segment_bytes=True archive_replay=True
+rev1=active rev2_before=E_DRAWING_NOT_ACTIVE rev2_after=active dispatch_exit=0
+manual_tick_diff={"at": ["2026-11-20T00:00:00+08:00", "2026-11-20T00:00:01+08:00"], "hash": ["cb678fbb5b363922e8988c38b992f034526d777e8ebb1317f7354abd224f26fe", "7aca4d3781e6934c7ba57afc36d3f4d64bbcb4e0da0ade42f445068e34328942"]}
+real_root_hashes_unchanged=True scratch_removed=True E_DRY_RUN_WROTE_REPO: changed in temporary workspace: arch/runner-write.txt, drawings/runner-write.txt, ledger/runner-write.txt, prd/runner-write.txt, prompts/runner-write.txt, reviews/runner-write.txt, src/runner-write.txt, tests/runner-write.txt, worker/runner-write.txt
+drawing_hash: 607ac62fdb6b160c8985b58b72ffe3a766fbf1dffe761aedc2e583640d574d13
+at: 2026-11-19T00:00:00+08:00
+review: not_applicable
+changed=['dispatch/DRW-9910/dry-run.md']
+# DRW-9910 rev1 dry run
+
+drawing_id: DRW-9910
+revision: 1
+drawing_hash: 607ac62fdb6b160c8985b58b72ffe3a766fbf1dffe761aedc2e583640d574d13
+at: 2026-11-19T00:00:00+08:00
+review: not_applicable
+
+## task_boundaries
+
+- {"depends_on": [], "task_id": "T01", "title": "dry-run task"}
+- {"depends_on": ["T01"], "task_id": "T02", "title": "second dry-run task"}
+
+## criteria_map
+
+- {"ac_refs": ["AC-169"], "expected": [], "task_id": "T01"}
+- {"ac_refs": ["AC-169"], "expected": [], "task_id": "T02"}
+
+## gaps
+
+1. T01 has no declared evidence
+
+artifact.sha256 before=c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842 after=fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2
+review_id=code:D-submit-build first_seq=7 retry_seq=7 ledger_delta=1
+request.seq=4 artifact.A={'path': 'draft.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'} retry.ledger_delta=0
+request.seq=4 artifact.B={'path': 'replacement.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'}
+request.seq=4 artifact.B={'path': 'draft.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}
+request.seq=4 artifact.B={'path': 'replacement.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}
+paths=('reviews/arch.json', 'reviews/./arch.json') old_at=2026-11-20T02:00:00+00:00 new_at=2026-11-20T02:00:00+00:00 old_sha256=b0378d6934b6dd6d2bb2ce90288fc7fdc63cca0d5572853f17c85178f7c77e5b new_sha256=3310731dca306a5c34fe71900819eefbed8a2d8f3db7935ebb7b1271114f8086
+fresh_adjudication_sha256=3310731dca306a5c34fe71900819eefbed8a2d8f3db7935ebb7b1271114f8086 at=2026-11-20T02:00:00+00:00
+p3 dispute arch.json seq=5 closed by arch seq=7
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.resolved event.review_id=reviews/other.json verdict=None expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/other.json verdict=resolved expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=upheld expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=accepted expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=accepted expected=submitted
+legacy handoff=14206e2b575d6be0d877ffcd5078f7d59b7feb4a92f980ea8fad3d34c6c6969b r2 handoff=b40b73b0a6e11b6dfc61d354c9aa85acd5cdc5ed00b946735c30dd6cb7185850 report_sha256=c5600adc8d3136ea8bc756c2a03468f38263136e7ba406de64814c3068488042 finding_sha256=4ca78ca6be11684c8f47f7c37efa32734577f7ffc44ac81af8803f4cfa71e889
+reviews/P2-DEBT.json before=f4ac6d5096f9417e8346cbdddc3c528e934ee7b8ee7132c43a85c1640fe87957 items=[] note.seq=4
+reviews/P2-DEBT.json after=374e445709acb980f8cc231165b31c6043b3e2fe5d4c4c11bd4243392f3906ff row={"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"} acceptance.seq=5
+rows_bytes=7443 full_note_closed_bytes=662 limit=4096
+rows_a=[{"artifact": "draft.txt", "due": "2026-12-20", "id": "P2-submit-fixture", "owner": "fixture-supervisor", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}] rows_b=[{"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}] acceptance_seq=5 reason={"path":"reviews/P2-DEBT.json","rows_sha256":"417328044acbe7653d65b1ee2d84060ee15f244a5cb954f46ecfec74ff4a6bba"}
+damaged_items=[]
+damaged_items=[{"artifact": "draft.txt", "id": "P2-submit-fixture", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}]
+severity=p0 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p0 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p2 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_FIELD_MISSING
+M7 rerun: {'run_id': 'RUN10', 'wall_hits': 12, 'baseline': True}
+T-01 open: rejected
+T-01 debt: rejected
+T-01 argued: rejected
+T-01 unknown: rejected
+.......................................................................................................................
+.......................................................................................................................
+............................................
+----------------------------------------------------------------------
+Ran 3380 tests in 835.699s
+
+OK (skipped=2)

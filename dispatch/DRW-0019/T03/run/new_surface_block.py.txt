@@ -1,0 +1,323 @@
+class _CommandNode:
+    """命令树的一个节点：子命令、以及**只属于这个节点**的开关。"""
+
+    __slots__ = ("name", "children", "flags", "is_root")
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.children: dict[str, "_CommandNode"] = {}
+        self.flags: set[str] = set()
+        self.is_root = False
+
+    def child(self, name: str) -> "_CommandNode":
+        node = self.children.get(name)
+        if node is None:
+            node = _CommandNode(name)
+            self.children[name] = node
+        return node
+
+    def walk(self) -> list["_CommandNode"]:
+        rows = [self]
+        for child in self.children.values():
+            rows.extend(child.walk())
+        return rows
+
+
+class _SubParsers:
+    """``add_subparsers()`` 的返回值：它挂在某个父节点上。"""
+
+    __slots__ = ("parent",)
+
+    def __init__(self, parent: "_CommandNode | None") -> None:
+        self.parent = parent
+
+
+_UNKNOWN = object()
+
+
+def _literal_values(node: ast.AST) -> list[object]:
+    """``("a", "b")`` / ``["a"]`` 这类常量序列。"""
+    if not isinstance(node, (ast.Tuple, ast.List)):
+        return []
+    return [
+        element.value
+        for element in node.elts
+        if isinstance(element, ast.Constant)
+    ]
+
+
+class _SurfaceBuilder:
+    """在模块 AST 上执行一遍“建 parser”的语句，重建命令树。
+
+    覆盖本仓现有 CLI 的写法：``x = *Parser(...)``、``x = y.add_subparsers(...)``、
+    ``x = y.add_parser(name)``、``x.add_argument(...)``、``for name in ("a", "b"): ...``、
+    ``if name == "check": ...``，以及**零参数模块函数的内联**（``parser = _parser()``）。
+
+    判断不了的循环/条件按“两边都算”处理（宁可放过真命令，不误报）；能常量折叠的
+    条件按实际分支走——``arch`` 的 ``--placeholder`` 因此只属于 ``check``。
+    """
+
+    def __init__(self, tree: ast.Module) -> None:
+        self.functions = {
+            node.name: node
+            for node in tree.body
+            if isinstance(node, ast.FunctionDef)
+        }
+        self.constants: dict[str, ast.AST] = {}
+        for node in tree.body:
+            if not isinstance(node, ast.Assign) or len(node.targets) != 1:
+                continue
+            target = node.targets[0]
+            if isinstance(target, ast.Name):
+                self.constants[target.id] = node.value
+        self.created: list[_CommandNode] = []
+        self.depth = 0
+
+    def build(self) -> "_CommandNode | None":
+        main = self.functions.get("main")
+        if main is None:
+            return None
+        self._block(main.body, {})
+        if not self.created:
+            return None
+        # 根 = 子命令最多 / 节点最多 / 开关最多的那个解析器节点。
+        return max(
+            self.created,
+            key=lambda node: (len(node.children), len(node.walk()), len(node.flags)),
+        )
+
+    def _bind(self, target: ast.AST, value: object, env: dict[str, object]) -> None:
+        if isinstance(target, ast.Name):
+            env[target.id] = value
+            return
+        if isinstance(target, (ast.Tuple, ast.List)):
+            values = value if isinstance(value, tuple) else ()
+            for index, element in enumerate(target.elts):
+                self._bind(
+                    element,
+                    values[index] if index < len(values) else _UNKNOWN,
+                    env,
+                )
+
+    def _block(self, statements: list[ast.stmt], env: dict[str, object]) -> object:
+        for statement in statements:
+            if isinstance(statement, ast.Assign):
+                value = self._expr(statement.value, env)
+                for target in statement.targets:
+                    self._bind(target, value, env)
+            elif isinstance(statement, ast.AnnAssign) and statement.value is not None:
+                self._bind(statement.target, self._expr(statement.value, env), env)
+            elif isinstance(statement, ast.Expr):
+                self._expr(statement.value, env)
+            elif isinstance(statement, ast.Return):
+                return self._expr(statement.value, env) if statement.value else _UNKNOWN
+            elif isinstance(statement, ast.For):
+                for value in self._iter_values(statement.iter, env):
+                    loop_env = dict(env)
+                    self._bind(statement.target, value, loop_env)
+                    self._block(statement.body, loop_env)
+                self._block(statement.orelse, env)
+            elif isinstance(statement, ast.If):
+                decision = self._test(statement.test, env)
+                if decision is True:
+                    self._block(statement.body, env)
+                elif decision is False:
+                    self._block(statement.orelse, env)
+                else:  # 判不了就两边都算：宁可放过真命令，不误报
+                    self._block(statement.body, env)
+                    self._block(statement.orelse, env)
+            elif isinstance(statement, ast.Try):
+                self._block(statement.body, env)
+                for handler in statement.handlers:
+                    self._block(handler.body, env)
+                self._block(statement.orelse, env)
+                self._block(statement.finalbody, env)
+            elif isinstance(statement, (ast.With, ast.AsyncWith)):
+                self._block(statement.body, env)
+        return _UNKNOWN
+
+    def _iter_values(self, node: ast.AST, env: dict[str, object]) -> list[object]:
+        values = _literal_values(node)
+        if values:
+            return values
+        if (
+            isinstance(node, ast.Attribute)
+            and node.attr == "items"
+            and isinstance(node.value, ast.Name)
+        ):
+            literal = self.constants.get(node.value.id)
+            if isinstance(literal, ast.Dict):
+                keys = [
+                    key.value
+                    for key in literal.keys
+                    if isinstance(key, ast.Constant) and isinstance(key.value, str)
+                ]
+                return [(key, _UNKNOWN) for key in keys]
+        return []
+
+    def _test(self, node: ast.AST, env: dict[str, object]) -> bool | None:
+        if (
+            not isinstance(node, ast.Compare)
+            or len(node.ops) != 1
+            or len(node.comparators) != 1
+        ):
+            return None
+        left = self._value(node.left, env)
+        right = self._value(node.comparators[0], env)
+        if left is _UNKNOWN or right is _UNKNOWN:
+            return None
+        operator = node.ops[0]
+        try:
+            if isinstance(operator, ast.Eq):
+                return left == right
+            if isinstance(operator, ast.NotEq):
+                return left != right
+            if isinstance(operator, ast.In):
+                return left in right
+            if isinstance(operator, ast.NotIn):
+                return left not in right
+        except TypeError:  # pragma: no cover - 类型不可比时不猜
+            return None
+        return None
+
+    def _value(self, node: ast.AST, env: dict[str, object]) -> object:
+        if isinstance(node, ast.Constant):
+            return node.value
+        if isinstance(node, ast.Name):
+            return env.get(node.id, _UNKNOWN)
+        return _UNKNOWN
+
+    def _expr(self, node: ast.AST, env: dict[str, object]) -> object:
+        if not isinstance(node, ast.Call):
+            return _UNKNOWN
+        func = node.func
+        if isinstance(func, ast.Attribute):
+            name = func.attr
+        elif isinstance(func, ast.Name):
+            name = func.id
+        else:
+            name = ""
+        if name.endswith("Parser"):
+            root = _CommandNode("")
+            root.is_root = True
+            self.created.append(root)
+            return root
+        if name == "add_subparsers":
+            return _SubParsers(self._as_node(self._expr(func.value, env)))
+        if name == "add_parser":
+            parent = self._expr(func.value, env)
+            owner = parent.parent if isinstance(parent, _SubParsers) else None
+            first = node.args[0] if node.args else None
+            label = self._value(first, env) if first is not None else _UNKNOWN
+            if owner is None or not isinstance(label, str):
+                return _UNKNOWN
+            return owner.child(label)
+        if name == "add_argument":
+            target = self._as_node(self._expr(func.value, env))
+            if target is None:
+                return _UNKNOWN
+            for argument in node.args:
+                if not (
+                    isinstance(argument, ast.Constant)
+                    and isinstance(argument.value, str)
+                ):
+                    continue
+                if argument.value.startswith("-"):
+                    target.flags.add(argument.value.split("=", 1)[0])
+                    continue
+                if argument.value not in ("command", "subcommand", "cmd", "action"):
+                    continue
+                for keyword in node.keywords:
+                    if keyword.arg != "choices":
+                        continue
+                    for choice in _literal_values(keyword.value):
+                        if isinstance(choice, str):
+                            target.child(choice)
+            return _UNKNOWN
+        function = self.functions.get(name) if isinstance(func, ast.Name) else None
+        if function is not None and not any(
+            argument.arg for argument in function.args.args
+        ):
+            if self.depth >= 4:  # pragma: no cover - 防内联成环
+                return _UNKNOWN
+            self.depth += 1
+            try:
+                return self._block(function.body, {})
+            finally:
+                self.depth -= 1
+        if isinstance(func, ast.Attribute):
+            # 接收者也要建出来：``_parser().parse_args`` 里的 ``_parser()`` 不能漏。
+            self._expr(func.value, env)
+        return _UNKNOWN
+
+    @staticmethod
+    def _as_node(value: object) -> "_CommandNode | None":
+        if isinstance(value, _CommandNode):
+            return value
+        if isinstance(value, _SubParsers):
+            return value.parent
+        return None
+
+
+def _static_surface(source: str) -> "_CommandNode | None":
+    """从一个模块源码重建命令树；解析不了返回 ``None``。"""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:  # pragma: no cover - 源码坏了由别的门禁报
+        return None
+    return _SurfaceBuilder(tree).build()
+
+
+def _tool_surface() -> dict[str, _CommandNode]:
+    """工具真实支持的命令面：CLI 模块集合来自 ``checklist``，树来自同一份 AST。"""
+    from .checklist import enumerate_inventory
+
+    modules = {
+        capability[len("cli:"):].split("#", 1)[0]
+        for capability in enumerate_inventory()
+        if capability.startswith("cli:codist.")
+    }
+    base = Path(__file__).resolve().parent
+    surface: dict[str, _CommandNode] = {}
+    for module in sorted(modules):
+        path = base / f"{module.split('.', 1)[1]}.py"
+        if not path.is_file():  # pragma: no cover - inventory 指向不存在的文件
+            continue
+        root = _static_surface(path.read_text(encoding="utf-8", errors="replace"))
+        if root is not None:
+            surface[module] = root
+    return surface
+
+
+def _command_problem(reference: CommandRef, surface: dict[str, _CommandNode]) -> str:
+    """一条引用与工具命令树的差异；空串即被支持。"""
+    root = surface.get(reference.module)
+    if root is None:
+        return (
+            f"SKILL_DRIFT：{reference.module} 不是工具模块（skill 指向不存在的命令）"
+        )
+    node = root
+    allowed = set(root.flags)
+    for part in reference.path:
+        child = node.children.get(part)
+        if child is None:
+            where = node.name or reference.module
+            return (
+                f"SKILL_DRIFT：{where} 不支持子命令 {part!r}"
+                f"（支持：{', '.join(sorted(node.children)) or '无'}）"
+            )
+        node = child
+        allowed |= node.flags
+    if node.children:
+        return (
+            f"SKILL_DRIFT：{reference.module} {' '.join(reference.path)} 需要子命令"
+            f"（支持：{', '.join(sorted(node.children))}）"
+        )
+    for flag in reference.flags:
+        if flag not in allowed:
+            where = " ".join((reference.module, *reference.path))
+            return (
+                f"SKILL_DRIFT：{where} 不支持开关 {flag}"
+                "（skill 写的命令工具不认，agent 会绕过去继续往下走）"
+            )
+    return ""

@@ -1,0 +1,19 @@
+python -m unittest tests.worker_receipt.check_receipt.probe
+exit: 1
+
+F
+======================================================================
+FAIL: test_missing_fields_listed (tests.worker_receipt.check_receipt.probe.ReceiptProbe.test_missing_fields_listed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\worker_receipt\check_receipt\probe.py", line 7, in test_missing_fields_listed
+    from codist.worker_receipt import ReceiptError, check_receipt
+ModuleNotFoundError: No module named 'codist.worker_receipt'
+During handling of the above exception, another exception occurred:
+Traceback (most recent call last):
+  File "tests\worker_receipt\check_receipt\probe.py", line 11, in test_missing_fields_listed
+    self.fail("worker_receipt#check_receipt must reject and list missing keys: at, by, schema")
+AssertionError: worker_receipt#check_receipt must reject and list missing keys: at, by, schema
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+FAILED (failures=1)

@@ -1,0 +1,17 @@
+DRW-0023 rev10：授权 ledger_view 修空骨架误判；T01–T06 按 rev10 重绑；T07 九条 finding 处置口径落 ruling-4
+
+T07 第 1 轮按「只申请不自裁」停在边界外：propose(repair) 请求把 src/codist/ledger_view.py 纳入授权，
+理由是 codist init 的空 ledger/ 骨架被 build_tier 当损坏拒绝，需求 worker 在全新仓里派不出去。
+核对成立：next 已用 ledger_store.empty_skeleton 把空骨架当零事件（next.py:39），build_tier 没跟上。
+这是投影层口径缺口，不是调用方姿势问题。
+
+图纸 rev9→rev10（amend --reason repair --of 9）：T07.declarations.modified 唯一新增 ledger_view.py，
+授权边界写死在 ruling-4.md（只准动“合法空骨架=零事件”；损坏账本照旧拒绝；不许改 ledger_store）。
+dry-run.md 与 reviews/DRW-0023.rev10.placeholder.json 已重指到 915156fa…；confirmation 重签。
+
+账本 seq 363–377：drawing.validated(rev10) + drawing.activated(rev10) + T01–T06 按 rev10 重述
+task.completed/task.accepted（amend 后旧 revision 的 task 事实不再计入，重述同一批事实、不改内容）+ T07 激活。
+现态：ledger view --tier 1 → active_drawing=rev10、current_task=T07/current；next 三轴齐（worker_type=code、
+artifact_kind=code、stage=dispatch、target=DRW-0023/T07）。
+
+门禁 12 道全 0。prompt 升 rev10 并指向 ruling-4；第 1 轮回执留 propose-r1.md。

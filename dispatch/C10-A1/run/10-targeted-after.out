@@ -1,0 +1,9 @@
+COMMAND: {python} -m unittest tests.test_contract_checklist tests.test_review_model tests.test_code_capability_trace tests.test_capability_claim_binding tests.test_manual_milestone
+EXIT_CODE: 0
+
+STDERR:
+........................................................................................
+----------------------------------------------------------------------
+Ran 88 tests in 32.595s
+
+OK

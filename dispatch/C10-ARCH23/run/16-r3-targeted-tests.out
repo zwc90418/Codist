@@ -1,0 +1,98 @@
+﻿{python} -m unittest tests.test_arch_ratchet_anchor tests.test_arch_review tests.test_arch_register tests.test_arch_snapshot tests.test_arch_v4_gates tests.test_arch_schema_versions tests.test_arch_progression -v
+test_authorized_growth_stops_at_its_new_ceiling (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_authorized_growth_stops_at_its_new_ceiling) ... ok
+test_bootstrap_preserves_the_four_legacy_warnings (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_bootstrap_preserves_the_four_legacy_warnings) ... ok
+test_bootstrap_rejects_approval_referencing_another_active_grant (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_bootstrap_rejects_approval_referencing_another_active_grant) ... ok
+test_concurrent_candidates_cannot_publish_different_snapshots (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_concurrent_candidates_cannot_publish_different_snapshots) ... ok
+test_grant_for_previous_parent_is_stale_even_if_ceiling_is_unchanged (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_grant_for_previous_parent_is_stale_even_if_ceiling_is_unchanged) ... ok
+test_growth_grant_rejects_wrong_identity_hash_expiry_and_changes (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_growth_grant_rejects_wrong_identity_hash_expiry_and_changes) ... ok
+test_marker_must_be_unique_in_prose_and_use_a_fixed_path (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_marker_must_be_unique_in_prose_and_use_a_fixed_path) ... ok
+test_rebuild_reports_orphan_baseline_without_writing (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_rebuild_reports_orphan_baseline_without_writing) ... ok
+test_registered_approval_grant_lifecycle (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_registered_approval_grant_lifecycle) ... ok
+test_registered_rev22_reports_unmapped_module_and_import (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_registered_rev22_reports_unmapped_module_and_import) ... ok
+test_registration_discards_warning_after_grant_revoked_between_checks (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_registration_discards_warning_after_grant_revoked_between_checks) ... ok
+test_registration_rereads_parent_after_successful_preflight (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_registration_rereads_parent_after_successful_preflight) ... ok
+test_replay_is_byte_exact_and_does_not_reauthorize (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_replay_is_byte_exact_and_does_not_reauthorize) ... ok
+test_reuse_rejects_historical_grant_bound_to_different_baseline (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_reuse_rejects_historical_grant_bound_to_different_baseline) ... ok
+test_rollback_requires_current_grant_and_preserves_historical_approval (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_rollback_requires_current_grant_and_preserves_historical_approval) ... ok
+test_snapshot_with_verified_hash_cannot_omit_the_marker_after_bootstrap_revision (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_snapshot_with_verified_hash_cannot_omit_the_marker_after_bootstrap_revision) ... ok
+test_workspace_approval_reference_edit_rejects_unchanged_ceiling (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_workspace_approval_reference_edit_rejects_unchanged_ceiling) ... ok
+test_workspace_edits_cannot_raise_the_400_line_limit (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_workspace_edits_cannot_raise_the_400_line_limit) ... ok
+test_adr_complete_passes (tests.test_arch_review.ReviewTest.test_adr_complete_passes) ... ok
+test_adr_missing_and_unfalsifiable (tests.test_arch_review.ReviewTest.test_adr_missing_and_unfalsifiable) ... ok
+test_ratchet_growth_but_not_overdue (tests.test_arch_review.ReviewTest.test_ratchet_growth_but_not_overdue) ... ok
+test_review_must_check_facts_and_give_boundary (tests.test_arch_review.ReviewTest.test_review_must_check_facts_and_give_boundary) ... ok
+test_arch1_cannot_be_registered (tests.test_arch_register.RegisterTest.test_arch1_cannot_be_registered) ... ok
+test_arch2_cannot_be_registered (tests.test_arch_register.RegisterTest.test_arch2_cannot_be_registered) ... ok
+test_bad_mapping_is_rejected_without_event (tests.test_arch_register.RegisterTest.test_bad_mapping_is_rejected_without_event) ... ok
+test_missing_evidence_is_rejected (tests.test_arch_register.RegisterTest.test_missing_evidence_is_rejected) ... ok
+test_register_then_idempotent (tests.test_arch_register.RegisterTest.test_register_then_idempotent) ... ok
+test_registration_requires_review_placeholder (tests.test_arch_register.RegisterTest.test_registration_requires_review_placeholder) ... ok
+test_reregister_does_not_rewrite_the_snapshot (tests.test_arch_register.RegisterTest.test_reregister_does_not_rewrite_the_snapshot)
+幂等重放不重写快照：只改 confirmation 时内容 hash 相同，但字节变了。 ... ok
+test_review_scope_adds_req94_for_changed_layers_or_modules (tests.test_arch_register.RegisterTest.test_review_scope_adds_req94_for_changed_layers_or_modules) ... ok
+test_review_scope_ignores_reqs_still_carried_by_another_component (tests.test_arch_register.RegisterTest.test_review_scope_ignores_reqs_still_carried_by_another_component) ... ok
+test_review_scope_ignores_title_and_canonical_key_order (tests.test_arch_register.RegisterTest.test_review_scope_ignores_title_and_canonical_key_order) ... ok
+test_same_revision_with_a_different_hash_is_refused (tests.test_arch_register.RegisterTest.test_same_revision_with_a_different_hash_is_refused)
+同一 (arch_id, revision) 改内容后不许再注册（快照路径相同，会打坏旧事件）。 ... ok
+test_stale_prd_pin_is_rejected (tests.test_arch_register.RegisterTest.test_stale_prd_pin_is_rejected) ... ok
+test_unreadable_ledger_blocks_unregistered_arch (tests.test_arch_register.RegisterTest.test_unreadable_ledger_blocks_unregistered_arch)
+RV-03 r2：账本不可验证时不许退回“无组件规则”的旧路径。 ... ok
+test_wrong_prd_hash_is_rejected (tests.test_arch_register.RegisterTest.test_wrong_prd_hash_is_rejected) ... ok
+test_removing_the_verifier_removes_the_code (tests.test_arch_snapshot.SnapshotMutationTest.test_removing_the_verifier_removes_the_code) ... ok
+test_at3_event_without_snapshot_is_refused (tests.test_arch_snapshot.SnapshotTest.test_at3_event_without_snapshot_is_refused)
+``schema=@3`` 却没有 snapshot：不是 legacy，是残缺事件（不许当历史放过）。 ... ok
+test_body_for_falls_back_to_the_current_body (tests.test_arch_snapshot.SnapshotTest.test_body_for_falls_back_to_the_current_body) ... ok
+test_dry_run_does_not_write (tests.test_arch_snapshot.SnapshotTest.test_dry_run_does_not_write) ... ok
+test_empty_legacy_body_is_refused (tests.test_arch_snapshot.SnapshotTest.test_empty_legacy_body_is_refused)
+物化正文存在但是空文件：不能因为"没有内容"就跳过核验。 ... ok
+test_legacy_events_without_snapshot_are_tolerated (tests.test_arch_snapshot.SnapshotTest.test_legacy_events_without_snapshot_are_tolerated) ... ok
+test_missing_snapshot_refuses_to_rebuild (tests.test_arch_snapshot.SnapshotTest.test_missing_snapshot_refuses_to_rebuild) ... ok
+test_orphan_snapshots_are_reported_not_deleted (tests.test_arch_snapshot.SnapshotTest.test_orphan_snapshots_are_reported_not_deleted) ... ok
+test_rebuild_from_events_and_snapshot (tests.test_arch_snapshot.SnapshotTest.test_rebuild_from_events_and_snapshot) ... ok
+test_register_writes_the_full_body_snapshot (tests.test_arch_snapshot.SnapshotTest.test_register_writes_the_full_body_snapshot) ... ok
+test_snapshot_must_be_the_registered_content (tests.test_arch_snapshot.SnapshotTest.test_snapshot_must_be_the_registered_content)
+字节一致但内容 hash 对不上：同样是篡改（不是只比 sha256）。 ... ok
+test_tampered_legacy_body_is_refused (tests.test_arch_snapshot.SnapshotTest.test_tampered_legacy_body_is_refused)
+物化的历史正文（事件里没有 snapshot 字段）被改过：rebuild 必须拒。 ... ok
+test_tampered_snapshot_refuses_to_rebuild (tests.test_arch_snapshot.SnapshotTest.test_tampered_snapshot_refuses_to_rebuild) ... ok
+test_clock_invalid_allowlist_rows_cannot_cover_calls (tests.test_arch_v4_gates.ArchV4GatesTest.test_clock_invalid_allowlist_rows_cannot_cover_calls) ... ok
+test_clock_known_added_expired_and_fixed (tests.test_arch_v4_gates.ArchV4GatesTest.test_clock_known_added_expired_and_fixed) ... ok
+test_errors_and_warnings_identical_at_both_entries_no_event (tests.test_arch_v4_gates.ArchV4GatesTest.test_errors_and_warnings_identical_at_both_entries_no_event) ... ok
+test_minimal_with_waiver_and_materialized_artifact_passes (tests.test_arch_v4_gates.ArchV4GatesTest.test_minimal_with_waiver_and_materialized_artifact_passes) ... ok
+test_original_slice_deadlines_are_ordered_on_one_axis (tests.test_arch_v4_gates.ArchV4GatesTest.test_original_slice_deadlines_are_ordered_on_one_axis) ... ok
+test_ratchet_approval_is_bounded (tests.test_arch_v4_gates.ArchV4GatesTest.test_ratchet_approval_is_bounded) ... ok
+test_ratchet_legacy_due_does_not_block_until_source_grows (tests.test_arch_v4_gates.ArchV4GatesTest.test_ratchet_legacy_due_does_not_block_until_source_grows) ... ok
+test_ratchet_listed_new_growth_and_paid (tests.test_arch_v4_gates.ArchV4GatesTest.test_ratchet_listed_new_growth_and_paid) ... ok
+test_single_field_mutations_via_production_check (tests.test_arch_v4_gates.ArchV4GatesTest.test_single_field_mutations_via_production_check) ... ok
+test_uncalibrated_warns_does_not_block_and_cli_is_deterministic (tests.test_arch_v4_gates.ArchV4GatesTest.test_uncalibrated_warns_does_not_block_and_cli_is_deterministic) ... ok
+test_unsigned_draft_checks_but_cannot_register (tests.test_arch_v4_gates.ArchV4GatesTest.test_unsigned_draft_checks_but_cannot_register) ... ok
+test_at6_without_pin_is_refused (tests.test_arch_schema_versions.DrawingVersionTest.test_at6_without_pin_is_refused) ... ok
+test_drawing_before_at6_has_no_pin_gate (tests.test_arch_schema_versions.DrawingVersionTest.test_drawing_before_at6_has_no_pin_gate) ... ok
+test_bad_confirmation_is_refused (tests.test_arch_schema_versions.PayloadCompatTest.test_bad_confirmation_is_refused) ... ok
+test_bad_plan_extras_are_refused (tests.test_arch_schema_versions.PayloadCompatTest.test_bad_plan_extras_are_refused) ... ok
+test_bad_rollback_is_refused (tests.test_arch_schema_versions.PayloadCompatTest.test_bad_rollback_is_refused) ... ok
+test_bad_snapshot_is_refused (tests.test_arch_schema_versions.PayloadCompatTest.test_bad_snapshot_is_refused) ... ok
+test_current_arch_event_validates (tests.test_arch_schema_versions.PayloadCompatTest.test_current_arch_event_validates) ... ok
+test_current_plan_event_validates (tests.test_arch_schema_versions.PayloadCompatTest.test_current_plan_event_validates) ... ok
+test_event_closed_set_is_unchanged (tests.test_arch_schema_versions.PayloadCompatTest.test_event_closed_set_is_unchanged) ... ok
+test_legacy_arch_event_still_validates (tests.test_arch_schema_versions.PayloadCompatTest.test_legacy_arch_event_still_validates) ... ok
+test_legacy_plan_event_still_validates (tests.test_arch_schema_versions.PayloadCompatTest.test_legacy_plan_event_still_validates) ... ok
+test_unknown_arch_key_is_refused (tests.test_arch_schema_versions.PayloadCompatTest.test_unknown_arch_key_is_refused) ... ok
+test_arch_versions_read_compatibility (tests.test_arch_schema_versions.SchemaVersionTest.test_arch_versions_read_compatibility) ... ok
+test_current_versions_are_the_m4_2_ones (tests.test_arch_schema_versions.SchemaVersionTest.test_current_versions_are_the_m4_2_ones) ... ok
+test_future_at5_is_rejected (tests.test_arch_schema_versions.SchemaVersionTest.test_future_at5_is_rejected) ... ok
+test_real_arch_rev3_is_read_only_compatible (tests.test_arch_schema_versions.SchemaVersionTest.test_real_arch_rev3_is_read_only_compatible) ... ok
+test_rev19_snapshot_is_read_only (tests.test_arch_schema_versions.SchemaVersionTest.test_rev19_snapshot_is_read_only) ... ok
+test_unknown_arch_version_is_rejected (tests.test_arch_schema_versions.SchemaVersionTest.test_unknown_arch_version_is_rejected) ... ok
+test_arch_source_codes_are_registered (tests.test_arch_progression.ArchProgressionTest.test_arch_source_codes_are_registered) ... ok
+test_four_components (tests.test_arch_progression.ArchProgressionTest.test_four_components) ... ok
+test_missing_mode (tests.test_arch_progression.ArchProgressionTest.test_missing_mode) ... ok
+test_missing_reason (tests.test_arch_progression.ArchProgressionTest.test_missing_reason) ... ok
+test_real_standard (tests.test_arch_progression.ArchProgressionTest.test_real_standard) ... ok
+test_valid_minimal (tests.test_arch_progression.ArchProgressionTest.test_valid_minimal) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 84 tests in 17.198s
+System.Management.Automation.RemoteException
+OK
+exit=0

@@ -1,0 +1,73 @@
+禁止启用宿主 Goal / 自循环；本会话写完 report.md 就收尾。
+Follow the tool-provided route. Do not alter the ledger, registries, or registered confirmations. Do not change the current task or declare acceptance. If blocked, propose(repair | fix-only | continue).
+Route: {"artifact_kind":"code","stage":"dispatch","target":"DRW-0033/T01","task_kind":"fix-only","worker_type":"code"}
+L1: {"active_drawing":{"id":"DRW-0033","rev":1},"blocked_codes":[],"current_task":{"attempt":3,"goal":"争议事件与债表状态同锁原子：argue 一次持锁完成并消费返回值","id":"T01","state":"current"},"forbidden":[".git/**","arch/**","dispatch/**/dry-run.md","drawings/**","ledger/**","prd/**","reviews/**","run/supervisor/**","src/codist/review_schema.py","src/codist/submit.py","src/codist/supervisor_preview.py","src/codist/supervisor_wake.py","tests/test_p2_debt_concurrency.py","tests/test_p2_debt_gate.py"],"milestone":"M9","pins":{"arch":{"arch_id":"ARCH-0001","hash":"68f57278cd69a580ef2f7a9e4f8d4ee08c92566a74f4848c07a6b7f2cc5dbd34","revision":47},"prd":{"hash":"72944783618d535635e1f70ce3176d233016b135c2768650fa006bee66271181","id":"PRD-0001","rev":43}},"self_review":{"limit":3,"rounds":0},"stage":"build"}
+L2: {"ambiguous_history":[{"reason":"missing_task_id","seq":568},{"reason":"missing_task_id","seq":570},{"reason":"missing_task_id","seq":575},{"reason":"missing_task_id","seq":577},{"reason":"missing_task_id","seq":606},{"reason":"missing_task_id","seq":608},{"reason":"missing_task_id","seq":613}],"last_failure":{"blocked_code":null,"dispatch_id":"D-9a6e05e394e24f0380a16118af409fdd","error_class":"crash","exit_code":null,"outcome":"error"}}
+Authority: {"acceptance":[{"ac_id":"AC-195","criterion":"c1 L3 四个过滤项精准命中，只读事件摘要和归档收据路径而不扫归档正文；c2 L4 只在 close 加载且所列欠账与未恢复 deferred 无遗漏，M8 派发不注入；仅生成清单或仅有督导的延期建议时，未修复且无 operator.override 的 P2 仍阻塞收口；c3 在 close 夹具中 ledger view --tier 3 与 --tier 4 均可调用，四层分别删缓存重算，输出各自逐字节一致。","verify":{"cases":[{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_query_filters_archive_receipt_references","expect_exit":0,"id":"c1"},{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_close_projection_no_self_waiver","expect_exit":0,"id":"c2"},{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_view_tiers_3_and_4_and_rebuilds_all_tiers","expect_exit":0,"id":"c3"}],"kind":"cases"}}],"current_task":{"declarations":{"authority_of":["review_debt#argue","review#argue"],"created":[{"path":"tests/test_review_debt_dispute_atomic.py","reason":"T01 新增三条原子性回归（锁前争议可见、全程持锁、失败不留半截）"}],"modified":[{"path":"src/codist/review_debt.py","reason":"T01 新增持锁原子操作，把争议事件与状态推进收成一次调用"},{"path":"src/codist/review.py","reason":"T01 argue 子命令改为调用该原子操作并消费返回值"}],"owners":[],"writes":[]},"deliverables":[{"id":"D-01","infrastructure":{"owner":"review_debt","reason":"既有 service 模块；锁与合并写已经在这里，原子操作必须和它们同处一地。"},"kind":"artifact","name":"src/codist/review_debt.py","req_refs":["REQ-169"],"shape":"新增持锁原子操作：取锁→复检争议与状态→追加争议事件→锁内推进状态→返回结果；失败上抛"},{"id":"D-02","infrastructure":{"owner":"review","reason":"既有 cli 模块；只改调用点，净减行数。"},"kind":"artifact","name":"src/codist/review.py","req_refs":["REQ-169"],"shape":"argue 子命令改为一次调用持锁操作并消费返回值；删掉自己追加事件+单独改状态的老路径"},{"id":"D-03","infrastructure":{"owner":"T01","reason":"新文件承载原子性回归；既有债务用例是单写者语义。"},"kind":"artifact","name":"tests/test_review_debt_dispute_atomic.py","req_refs":["REQ-169"],"shape":"三条原子性用例：锁前争议可见、argue 全程持锁、状态失败不留半截"},{"id":"D-04","infrastructure":{"owner":"T01","reason":"回归证据复用既有测试目录（不改内容）。"},"kind":"artifact","name":"tests/","req_refs":["REQ-169"],"shape":"只读复用既有离线用例集：AC-195 三条命令与相关模块原样执行"}],"depends_on":[],"done_when":{"evidence":["C-01","C-02","C-03","C-04","C-05","C-06"],"fail":["argue 仍然先写账本再单独改状态（窗口没封）","状态写入失败被静默吞掉，留下「已争议未推进」的半截","评审入口自己取锁或自己改状态，出现第二套写路径","任何拒绝判据被放宽，或改了本图之外的模块"]},"expected":[{"assert":"AC-195/c2：记争议与推进状态在同一把锁内完成；窗口内落下的争议一定被看见，已清条目不会被误推进，收口清债清单不漏项。","id":"X-01","kind":"machine","run":"C-02"},{"assert":"状态写入失败时上抛且不留下「已争议未推进」的半截；评审入口消费返回值而非静默丢弃。","id":"X-02","kind":"machine","run":"C-02"},{"assert":"判据不变：argue 的拒绝条件、债表形状校验、收口门一律不放宽；既有用例全绿。","id":"X-03","kind":"machine","run":"C-06"}],"kind":"fix-only","must_not":["不得放宽任何拒绝判据；本图只把写序列收口，不改判定条件","不得修改 submit.py、supervisor_wake.py、review_schema.py、supervisor_preview.py","不得在评审入口里再自己取一次锁或再自己改一次状态（必须只调用一个持锁操作）","不得为腾行数删改判据或做纯格式化压缩","不得改写既有评审记录与账本历史"],"order_reason":"争议写在账本、状态写在债表，两处分离就是那条 P1：评审入口先追加事件、再单独改状态，中间可以插进另一个写者，于是「已争议」与「已推进」不一致。修法只有一个落点——把这条序列收进债务模块的锁里，评审入口只调用一次。两个文件必须同一轮改，否则中间态更糟。行数：评审入口 2101 行（棘轮 2102）、债务模块 1988 行（棘轮 1988）——评审入口应净减，债务模块净增部分必须先从同文件里等量腾出；实在腾不动就在报告里给出超出量，由督导决定是否升棘轮。","prerequisite":["prd_registered(PRD-0001,43)","milestone_confirmed(M9)"],"steps":[{"action":"先把「争议与状态分离」的窗口写成用例","do":"新建用例文件写三条：① 另一线程在拿锁前一刻记录争议，持锁方复检时必须看见（旧实现看不见，会把条目推进到已清）；② `argue` 子命令执行期间，债表锁必须被持有（用可重入探测或锁文件占用探测），旧实现是先写账本再单独改状态；③ 状态写入失败时账本事件不许留下「已争议但债表未推进」的半截（旧实现忽略返回值）。此步只写新测试文件。","expect":"C-01 退出 1：`Atomic.test_dispute_before_lock_is_observed` 在 `entrypoint:EP-01、review_debt#argue`（W-01）这条边上抛 AssertionError——旧实现先写账本再改状态，锁内没有复检窗口内的争议。","intent":"red","n":1,"run":{"cmd":"{python} -m unittest tests.test_review_debt_dispute_atomic","expect_exit":1,"id":"C-01"}},{"action":"把序列收口到债务模块的锁里","do":"在债务模块新增一个持锁的公开操作：取锁 → 复检争议与状态 → 追加 `finding.disputed` 到账本 → 在锁内把债表状态推进到 argued →返回事件与状态；评审入口的 argue 子命令改成调用它，并消费返回值（写失败必须上抛）。不许在评审入口里再自己取锁或再自己改状态。","expect":"C-02 退出 0：三条用例全绿——锁内复检看见窗口内争议、argue 全程持锁、状态写失败不留半截。","intent":"green","n":2,"run":{"cmd":"{python} -m unittest tests.test_review_debt_dispute_atomic","expect_exit":0,"id":"C-02"}},{"action":"回归 AC-195/c1","do":"原样执行该验收命令。","expect":"C-03 退出 0：AC-195/c1 L3 四个过滤项精准命中，只读摘要与归档收据路径。","intent":"green","n":3,"run":{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_query_filters_archive_receipt_references","expect_exit":0,"id":"C-03"}},{"action":"回归 AC-195/c2","do":"原样执行该验收命令。","expect":"C-04 退出 0：AC-195/c2 L4 只在 close 加载，欠账无遗漏，派工不注入。","intent":"green","n":4,"run":{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_close_projection_no_self_waiver","expect_exit":0,"id":"C-04"}},{"action":"回归 AC-195/c3","do":"原样执行该验收命令。","expect":"C-05 退出 0：AC-195/c3 四层投影删缓存重算逐字节一致。","intent":"green","n":5,"run":{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_view_tiers_3_and_4_and_rebuilds_all_tiers","expect_exit":0,"id":"C-05"}},{"action":"专项离线回归","do":"跑评审与债务相关的既有模块与两个新用例文件，确认 argue 语义、收口门与债表判据都没被放宽。","expect":"C-06 退出 0：相关模块全绿；argue 的拒绝判据（已清的 finding 不能再 argue）保持原样。","intent":"green","n":6,"run":{"cmd":"{python} -m unittest tests.test_review_debt_dispute_atomic tests.test_m6_review tests.test_review_debt tests.test_review_debt_retro tests.test_p2_debt_concurrency tests.test_p2_debt_gate tests.test_findings","expect_exit":0,"id":"C-06"}}],"task_id":"T01","title":"争议事件与债表状态同锁原子：argue 一次持锁完成并消费返回值","touches":[],"traces":{"ac_refs":["AC-195"],"prd":{"hash":"72944783618d535635e1f70ce3176d233016b135c2768650fa006bee66271181","id":"PRD-0001","rev":43},"req_refs":["REQ-169"]}},"forbidden":[".git/**","arch/**","dispatch/**/dry-run.md","drawings/**","ledger/**","prd/**","reviews/**","run/supervisor/**","src/codist/review_schema.py","src/codist/submit.py","src/codist/supervisor_preview.py","src/codist/supervisor_wake.py","tests/test_p2_debt_concurrency.py","tests/test_p2_debt_gate.py"],"module_constraints":{"arch_modules":[{"component":"review","id":"review","layer":"cli","status":"existing"},{"component":"review","id":"review_debt","layer":"service","status":"existing"}],"components":[{"id":"review","rejects":["拒绝缺证据定位的阻塞评审发现。"],"req_refs":["REQ-12","REQ-13","REQ-14","REQ-15","REQ-16","REQ-17","REQ-18","REQ-19","REQ-68","REQ-72","REQ-108","REQ-109","REQ-110","REQ-111","REQ-127","REQ-128","REQ-129","REQ-130","REQ-137","REQ-138","REQ-139","REQ-158","REQ-159"]}],"drawing_modules":[{"change_reason":"REQ-169 / AC-195：争议事件写在账本、状态写在债表，两处分离导致 TOCTOU 窗口；本图把这条序列收口到债务模块的锁里","id":"review_debt","layer":"service","path_prefix":"src/codist/review_debt.py","responsibility":"评审债务读写（service）：把「记争议事件 + 把债表状态推进到 argued」收成一个持锁的原子操作，供评审入口直接调用；锁内复检已清/已争议状态，避免两个写者交错漏记争议"},{"change_reason":"REQ-169：review.py 现在在锁外追加 finding.disputed 并忽略 set_status 的返回值，正是评审开出的 P1 根因；改成一次持锁调用后行数净减","id":"review","layer":"cli","path_prefix":"src/codist/review.py","responsibility":"评审唯一入口（cli）：argue 子命令改为调用债务模块的持锁原子操作，不再自己先追加事件再单独改状态；状态写入的返回值必须被消费，不许静默丢弃"}],"forbidden_edges":[{"from":"domain","reason":"纯函数层不得反向依赖编排层","to":"service"},{"from":"domain","reason":"纯函数层不得依赖入口","to":"cli"},{"from":"io","reason":"存储层不得反向依赖编排层","to":"service"},{"from":"io","reason":"存储层不得依赖入口","to":"cli"},{"from":"service","reason":"编排层不得依赖入口","to":"cli"}],"layers":[{"definition":"编排与判定：注册门、影响面判定、收口计算。读写经 io 层，入口在 cli 层。","depends_on":["domain","io"],"id":"service","rejects":["把 CLI 参数解析写进 service（那会把入口契约混进判定）"],"role":"service"},{"definition":"交付入口：`python -m codist.<模块>` 的子命令、开关与退出码。","depends_on":["service","domain","io"],"id":"cli","rejects":["在 cli 层直接 append 账本或写 registry（要经 service/io）"],"role":"delivery"}]},"requirements":[{"acceptance":["AC-195"],"origin":"user","req_id":"REQ-169","source_refs":["codist/2026-11-23-m8-worker-review-channels#08","codist/2026-11-23-m8-worker-review-channels#17"],"statement":"ledger view --tier 3|4 与 L1/L2 共用只读投影，四层均由事件和受管债务表派生，删缓存重算逐字节一致。L3 用 ledger query 按 --task/--object/--type/--since-seq 过滤历史，返回紧凑事件摘要与归档收据路径，不默认加载或整扫归档正文。L4 仅在 stage=close 加载，汇总 P2 评审债、带期 P3、ARCH 双锚到期、REVIEW-DEBT、RUN-DEBT、教学债与未恢复 deferred，成结构化清债清单供督导呈交操作员裁决。两层随唯一消费者（督导自动 tick/收口轮）归 M9，不进 M8 派发。"}]}
+
+Dispatch ID: D-80c70ea70c3649359b02a53df2b4e23f
+Run ID: f3f19bbe73334804895318b762c08966
+Use review run with --dispatch-id D-80c70ea70c3649359b02a53df2b4e23f --self-review-round 1. Publish the eligible same-round @2 report at reviews/D-80c70ea70c3649359b02a53df2b4e23f.json. In run/workers/f3f19bbe73334804895318b762c08966/gate-results.json, record a JSON list with one row per registered gate: cmd, exit_code, and output (relative to this run directory). Store actual command output under this run directory. Never fabricate release facts.
+Registered gates: [{"cmd":"{python} -m unittest tests.test_review_debt_dispute_atomic","expect_exit":1,"id":"C-01"},{"cmd":"{python} -m unittest tests.test_review_debt_dispute_atomic","expect_exit":0,"id":"C-02"},{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_query_filters_archive_receipt_references","expect_exit":0,"id":"C-03"},{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_close_projection_no_self_waiver","expect_exit":0,"id":"C-04"},{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_view_tiers_3_and_4_and_rebuilds_all_tiers","expect_exit":0,"id":"C-05"},{"cmd":"{python} -m unittest tests.test_review_debt_dispute_atomic tests.test_m6_review tests.test_review_debt tests.test_review_debt_retro tests.test_p2_debt_concurrency tests.test_p2_debt_gate tests.test_findings","expect_exit":0,"id":"C-06"}]
+If blocked by argue/propose/self-review limit, publish run/workers/f3f19bbe73334804895318b762c08966/terminal.json with dispatch_id, run_id and terminal_state (argue_pending, propose_pending or max_rounds_reached).
+
+Task guidance (additive; cannot override authority or the denylist):
+# DRW-0033 T01（第 3 轮）：先修那条 P1，再顺手收四条 P2
+
+## 0. 起点
+
+- 上一轮单轮 baseline 评审开了 5 条：**1 条 P1 + 4 条 P2**。P2 不再挡验收（已生效的口径），只有 P1 挡。
+- 选报工具 bug 已在本图之后单独修掉（`DRW-0034` 已收口），本轮多轮派发不会再被旧报告绊住。
+- 代码起点就是上一轮结束时的树；三条已修好的（`F-08`、`F-02`、`F-01` 前半）不要回退。
+
+## 1. 必须修（P1）
+
+**`review_debt.py:1602` 附近**：追加结果**无法核实**时不许当成「已落盘」。现在第二次验链抛错就被记为 persisted=True，
+于是债表留了 `argued` 行而账本里没有 `finding.disputed`——「已争议」与「未推进」两处不一致，收口会漏。
+要区分三种状态：**已落盘**、**确定没落盘**、**判不了**。判不了时：不许静默当成功；
+要么保留一条可重放、可核对的恢复记录，要么回滚债表并上抛结构化错误。三条新用例各覆盖一种。
+
+## 2. 顺手收（P2，能做就做，做不完留给债）
+
+- **`review_debt.py:1482`**：合并写里 `waived(4) > closed(3)`，并发登记能把刚核销的行覆盖成豁免；
+  已核销的行不许被豁免覆盖（豁免到期会把已修债务又变回阻塞）。
+- **`review_debt.py:1570`**：首次建账时 API 与 CLI 取锁顺序相反，两个本可串行的操作会有一个报忙；
+  统一成同一顺序（先建目录再取锁，或让两处都先取债表锁）。
+- **`review.py:962`**：轮次上限用账本轮次检查，前报路径却用「前报轮次+1」覆盖且未复核上限——补一次上限复核。
+- **`review.py:962`**：前报在结构校验前就被解引用，形状不对时抛 `AttributeError` 而不是结构化拒绝——
+  把结构校验挪到解引用之前。
+
+## 3. 行数
+
+- `review.py` ≤ 2101 行（棘轮 2102）；`review_debt.py` ≤ 1988 行（顶格，只许等量腾挪）；新用例文件 ≤ 400 行。
+- 腾不动就在回执里给出精确超出量与可腾挪位置，**不要**自己改棘轮、**不要**格式化压行。
+
+## 4. 评审
+
+```powershell
+py -X utf8 scripts/review.py --prompt-file dispatch/DRW-0033/T01/review-task.md --out dispatch/DRW-0033/T01/review-r1.md --model gpt-6.2-astra --at <当前时刻的带时区 ISO-8601>
+```
+
+时点必须带时区。最多 3 轮；第 1 轮 baseline，之后 delta。**P1 清零即可发 `READY_TO_ACCEPT`**，
+开放 P2 由督导验收时落账，不要为清 P2 续轮。
+
+## 5. 不许做的
+
+- 不许放宽任何拒绝判据（argue 的「已清 finding 不能再 argue」原样保留）。
+- 不许改既有评审记录、账本、图纸、注册表、需求与 ARCH 正文。
+- 不许在评审入口里再取一次锁（会死锁）或再自己改一次状态。
+- 不许开宿主长程目标或自循环；回执写完就收尾。
+
+## 6. 必报
+
+- P1 的改法与三种状态各自的用例证据；四条 P2 各自修了没修、没修的原因。
+- 两个源文件与用例文件实测行数；六条门与 `arch check` 的退出码。
+- 评审记录路径、`mode`、P0/P1/开放 P2 计数与结论。
+
+## 只读引用
+
+- drawings/DRW-0033.md
+- src/codist/review_debt.py
+- src/codist/review.py
+- reviews/D-28e341c7de5e4d88940e643858394bb9.json
+

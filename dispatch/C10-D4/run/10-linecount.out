@@ -1,0 +1,4 @@
+$ {python} -c "from pathlib import Path; print(len(Path('src/codist/closure.py').read_text(encoding='utf-8').splitlines()))"
+Exit code: 0
+
+1208

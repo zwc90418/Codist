@@ -1,60 +1,98 @@
-STATUS: done
+# DRW-0028/T01 收尾轮施工报告（Dispatch `D-6e270ab71364422998699b452b612ff3` / Run `7afc95e02e274a079a77d7573884d713`）
 
-# DRW-0028 T01 修轮 4 施工报告：`supervisor preview --drawing` 离线预派生 + `task_guidance` 默认拒绝机制与首派零等待直发（REQ-175 / AC-201 c1, c2）
+## 1. 结论摘要
 
-## 1. 结论摘要与 `propose(repair)`
+- **收尾状态**：**阻塞 — `propose_pending`（`propose(repair)` / `propose(continue)`）**，已发布 `run/workers/7afc95e02e274a079a77d7573884d713/terminal.json`，未宣告 `READY_TO_ACCEPT`。
+- **阻断原因与具体断言**：
+  - 本轮 baseline 评审（`reviews/D-6e270ab71364422998699b452b612ff3.json`，`mode=baseline`，`round=1`，`at=2026-11-28T00:32:20+08:00`）结论为 **`fail`**，计数 **`P0=0, P1=1, P2=5, P3=0`**。
+  - 唯一阻断项为 **`F-01`（`P1` / `break` / `src/codist/review_lenses.py:329`）**：`_delta` 比较的七个受保护字段不含 `severity`，导致仍为 `open` 的旧 `P1` 在 delta 中可被降为 `P3` 并通过校验，失去阻塞效力。
+  - `src/codist/review_lenses.py:329` 属于此前未提交至 Git `HEAD` 的独立修图 `DRW-0036/T01` 的改动（因工作树未提交而被 `git diff HEAD` 卷入 `DRW-0028/T01` 受审 diff），且**不在本轮允许的 P1 修复写集内**（本轮指引 §1.5 明确限定仅可修 `src/codist/supervisor_preview.py`、`src/codist/supervisor.py` 与 `tests/test_supervisor_preview.py`，同时 `DRW-0028` rev7 声明 `review_lenses.py`「不改任何校验判据」）。
+  - 依据硬规矩「worker 只申请，不自裁」，本轮未越权修改 `src/codist/review_lenses.py` 或任何代码文件，完整保留受审工作树、门禁证据与 `@2` 正式评审报告，发 `propose(repair)`（建议先由独立修图修复 `DRW-0036` 的 `review_lenses.py:329` `_delta` 降级漏洞，并将 `DRW-0031`–`DRW-0036` 提交基线）或 `propose(continue)`（由督导裁决下一步派工）。
+- **代码侧与门禁状态**：
+  - 本轮未修改任何生产代码或测试代码；未碰 `supervisor_wake.py`、`submit.py`、`review_schema.py`、`review_debt.py`、图纸、账本、注册表及任何禁写集；未执行 Git 写操作。
+  - 两个目标模块实测行数均严守 `<= 400` 上限：
+    - `src/codist/supervisor_preview.py`：**`392`** 行（上限 `400`）
+    - `src/codist/supervisor.py`：**`395`** 行（上限 `400`）
+  - 五条注册门全部符合预期（`C-01` 保留历史红证退出码 `1`，`C-02`–`C-05` 实测退出码 `0`）；`codist.arch check` 退出码 `0`（`findings=[]`）；`codist.next preflight` 退出码 `0`（`ok=true`, `blocks=[]`, `warns=[]`）。
 
-- **任务标识**：`DRW-0028/T01`（`task_kind: build`，`attempt: 4`，修轮 4），Dispatch ID `D-7a1fe34a87cf45c9833a74de35311a4e`，Run ID `c8d695a3364d4762966cbe761b9f4d3f`。
-- **督导 R4 裁定（B06 / B07 / B08 / N01 / N03）落地情况**：
-  - **B06 (P1) & N01 (P2) 机制切换（已闭合）**：整体删除 W/P/R 三分类、`_cut_negated`/`_strip_negated`、被动语态、中文后置写动词、代词回指与 `remove ... from` / `从 ... 删除` 意图推断；改用默认拒绝敏感提及机制（按句切分 + 句内沿用标点切子句；受保护路径与已注册契约字段/门禁在同句出现未否定写动词直接一票否决报「同句写动词」，否则缺只读/否定标记即报「未标为只读的敏感提及」，仅紧邻只读/否定引导行可向列表项提供只读上下文，写上下文绝不继承）。
-  - **真实指导退化守卫**：`dispatch/DRW-0028/T01/task_guidance.md`（**4,112 字节**，SHA-256 `c892483ce71a9c466ed43fce91963f8aefdd2bed0c8cf6345ddc429c5a6ccee3`）原样通过 `validate_task_guidance`（命令：`PYTHONPATH=F:\codist\src py -3 -c "from pathlib import Path; from codist import drawing_parse, supervisor_preview; b,_=drawing_parse.parse_document(Path('drawings/DRW-0028.md').read_text('utf-8')); print(len(supervisor_preview.validate_task_guidance(Path('dispatch/DRW-0028/T01/task_guidance.md').read_text('utf-8'), b, b['tasks'][0]).encode('utf-8')))"`，输出 `4112`）。
-  - **N03 (P2) 一次性读取故障**：删除 `_probe_arch_io` 二次探测；新建 `_read_text_strict` / `_load_registered_prd` / `_load_registered_arch` / `_code_evidence` 在失败点直接分类，单次故障夹具（仅第 3 次读失败、第 4 次可成功）实测退出 `3`（`E_INTERNAL`）且调用计数严格等于 `3`（零二次探测）。
-  - **B07 (P2) 读者可见性（已闭合）**：新增 `_ledger_lock`，使 `preview_drawing`、`_validate_active_bound` 与 `write_task_guidance` 串行在同一把 `_lock_pinned_file`（`ledger/.lock`）上；提交后图纸漂移回滚窗口内发起的预览无法读取未确认指导，回滚释放锁后严格返回旧字节与旧哈希。
-  - **B08 (P2) 写路径 I/O 分类（已闭合）**：新增 `_classify_io_err` 与 `_mkdir_checked`，统一覆盖 `_pin_dir(create=True)` 双平台 `mkdir`、`_lock_pinned_file`、`_write_replace_pinned`、`check_source` 与 `_rollback_guidance`，零裸 `PermissionError` 逸出；同步删除 N02 测试中 2 处合成退出码同义断言。
-- **行数预算**：`src/codist/supervisor_preview.py` **395/400 行**（较 R3 的 398 行净降 3 行，零 `cli` 导入）；`src/codist/supervisor.py` **398/400 行**（未改动）；`src/codist/supervisor_wake.py` 零改动。
-- **官方 `@2` 评审结论与 `propose(repair)`**：
-  - 官方 `@2` 报告 `reviews/D-7a1fe34a87cf45c9833a74de35311a4e.json`（21,701 字节，SHA-256 `67c5dc510767a7a2aea19ecf795fdf9f1ab45998d4bdb12c23bd54f0c1b0809f`）经 `codist.review check reviews/D-7a1fe34a87cf45c9833a74de35311a4e.json --root . --blast` 与 `code_bundle.verify_bundle` 核验退出 `0`（`records=ok`，受审快照保持逐字节一致，零 `E_REVIEW_RECORD_STALE`）。
-  - 评审结论：`fail`（`P0: 0 | P1: 1 | P2: 4 | P3: 3`）。R3 的 B06、N01、B07、B08 均已关闭，A01（R4）与 U01/U02（R1 授权冻结常量同步）维持非阻断 P3；因单次 `dispatch_id` 的 `@2` 报告采用 `rename_no_clobber` 不可覆写，本轮保持受审快照未改，并就以下 5 项阻断发现发起 **`propose(repair)`**（全部落在现有写集 `src/codist/supervisor_preview.py` + `tests/test_supervisor_preview.py` 内，改动极小）：
-    1. **`F01 (P1)`**（`src/codist/supervisor_preview.py:356`）：`preview_drawing` 与 `_validate_active_bound` 同抢非阻塞排他锁，并发时首派会因 `lock busy` 被 `WakeService.tick` 送入 `pause`；建议下一修轮改为读写分离（只读侧用共享锁或短退避重试，同时保持写方提交-回滚窗口排他隔离）。
-    2. **`F02 (P2)`**（`src/codist/supervisor_preview.py:320`）：`preview_drawing` 先入 `_ledger_lock` 创建/初始化 `ledger/.lock` 再查注册状态，导致未知图纸 ID 在空 `ledger/` 下有创建 `.lock` 副作用；建议先只读检查注册存在性（或无 `.lock` 时只读不创建），保证 W-01 零副作用。
-    3. **`F03 (P2)`**（`src/codist/supervisor_preview.py:16`）：`_STRICT_CONTRACT` 使用 `\b`（Unicode 单词边界），紧邻汉字的 ASCII 字段/门禁编号（如 `本轮C-04`）未命中；改为 `(?<![A-Za-z0-9_])...(?![A-Za-z0-9_])` 并补中英文紧邻双向用例。
-    4. **`F04 (P2)`**（`src/codist/supervisor_preview.py:76`）：`_MD_STRIP` 删掉了词内撇号，导致 `Don't edit scope.` 变成 `Dont edit scope.` 被误拒；改为保留词内撇号（仅剥离词外引号/反引号/星号）并补 `Don't`/`Can't` 否定正例。
-    5. **`N03 (P2)`**（`src/codist/supervisor_preview.py:246`）：权威 PRD/ARCH 快照读取复用了含 `EISDIR`/`ENOTDIR` 的 `_classify_io_err`，若快照路径被目录占用会退 `2` 而非 `3`；改为权威读取专用分类（仅 `FileNotFoundError` 归 `business_reject`，其余全部 `OSError` 含 `IsADirectoryError` 归 `system_error`/`E_INTERNAL` 退 `3`），不改变指导路径防链接语义。
+---
 
-## 2. R4 裁定 × 双向回归测试对照表
+## 2. 五条注册门与实测证据
 
-| 编号 | 裁定要求 | 测试方法名（`tests/test_supervisor_preview.py`） | 正向（放行/一致）用例覆盖 | 反向（拒收/故障分类）用例覆盖 | 退出码 |
+### 2.1 红步骤证据表（严格六列，供机器核验）
+
+| 门禁 | 意图 | 命令 | 退出码 | 证据文件 | SHA-256 |
 |---|---|---|---|---|---|
-| B06 / N01 (P1/P2) | 默认拒绝敏感提及（受保护路径 + 契约字段/门禁），删除旧意图推断；同句写动词一票否决，仅只读/否定引导行可继承 | `Preview.test_guidance_contract_override_rejected`、`Preview.test_f03_override_distinguishes_verb_object_allows_test_guidance`、`Preview.test_b02_prohibition_scopes_only_negated_action`、`Preview.test_b03_write_intent_bound_to_action_object`、`Preview.test_n01_multiline_list_action_inheritance_bidirectional` | 同句只读、只读/否定引导行+列表、`Update tests.\nBackground materials:\n- drawings/...`、中性清单项自带只读标记、契约字段只读/否定提醒、真实 `dispatch/DRW-0028/T01/task_guidance.md`（4,112B）原样通过 | 同句写动词（含同时含只读标记）、裸受保护路径、写句+中性无标记清单、只读列表内嵌写动词子列表、契约字段+写动词、跨行拆分门禁/字段列表（`Skip these gates:\n- C-04`、`Override these fields:\n- scope`等），一律报 `E_FIELD_OUT_OF_RANGE` / `business_reject` 并点名「同句写动词」或「未标为只读的敏感提及」 | `0` |
-| N03 (P2, R6) | 失败点直接分类：`FileNotFoundError` 归 `business_reject`（退 2），其余 `OSError` 归 `system_error` / `E_INTERNAL`（退 3）；禁止二次探测 | `Preview.test_n03_per_task_authority_read_oserror_mapped_to_exit3` | 合法快照 CLI 退 `0`；未知图纸维持退 `2`；缺失 ARCH 文件（`FileNotFoundError`）退 `2` | 单次故障（仅第 3 次读失败、第 4 次成功）注入 PRD `read_bytes` 与 ARCH `read_text` 的 `EIO`/`EACCES`，真实 CLI 均退 `3`、`E_INTERNAL` 且 `seen["n"] == 3`（零二次探测） | `0` |
-| B07 (P2) | 写方与预览读者串行于同一 `_lock_pinned_file`，提交后复核失败回滚窗口内不得读到被拒版本 | `Preview.test_b07_reader_serialized_on_lock_cannot_see_unconfirmed_guidance` | 写方回滚完成释放锁后，立即调用 `preview_drawing` 退 `0` 且返回旧指导字节与旧哈希、不含被拒指导 | 提交替换后触发图纸漂移、回滚完成前并发调用 `preview_drawing` 与 CLI `preview`，读者被锁阻断（`E_INTERNAL` / `lock busy` / CLI 退 `3`），绝不泄露未确认指导 | `0` |
-| B08 (P2) | `write_task_guidance` 全路径 `OSError` 统一走 `_classify_io_err`，无裸 `PermissionError` 逸出 | `Preview.test_b08_write_path_oserror_unified_classification` | 首次写指导时 `dispatch/` 缺失且父目录可写，正常建目录落盘并返回 `hash_unchanged=True` | `_pin_dir(create=True)` `mkdir`、`fstat` 锁准备、替换 `_rotate_file`/`os.replace` 与 `_mkdir_checked` 注入 `PermissionError`/`EIO` 均归类为 `PreviewError(E_INTERNAL, system_error)` 且零脏文件；`FileNotFoundError` 归类 `business_reject` | `0` |
+| C-01 | red | {python} -m unittest tests.test_supervisor_preview.Preview.test_guidance_appended_without_hash_change | 1 | run/01-C-01.out | a2d5c5d2e05271ca03ac8721ebb5f0da73e1b56c65a7c6d62dceaa534ee85a11 |
 
-## 3. 逐条注册门禁与回归证据
+### 2.2 全部五条注册门汇总（`run/workers/7afc95e02e274a079a77d7573884d713/gate-results.json`）
 
-| 编号 | 意图 | 退出码 | run 目录文件（`run/workers/c8d695a3364d4762966cbe761b9f4d3f/`） | `dispatch/DRW-0028/T01/` 副本 | SHA-256 |
+| 门禁 | 意图 | 退出码 | run 目录证据文件名 | SHA-256 | 说明 |
 |---|---|---|---|---|---|
-| C-01 | red | `1` | `01-C-01.out` | `run/01-C-01.out` | `a2d5c5d2e05271ca03ac8721ebb5f0da73e1b56c65a7c6d62dceaa534ee85a11` |
-| C-02 | green | `0` | `02-C-02.out` | `run/02-C-02.out` | `d80eec76241817b05d48a48287edcdd750e4633f41f68aefbdc1099f4c2d626e` |
-| C-03 | green | `0` | `03-C-03.out` | `run/03-C-03.out` | `3c161aa98d8630d095251027ff24ac74f9afec3fdc2dd38f489a5686382c8284` |
-| C-04 | green | `0` | `04-C-04.out` | `run/04-C-04.out` | `6b9a69005701b10ee0403bb1810792db042e5b5dfdb3be46d686d601e17d4f1d` |
-| C-05 | green | `0` | `05-C-05.out` | `run/05-C-05.out` | `ac71d1bad950acff859a25dd09dc608db3ad0aa46567567e64052e2e245b4dc9` |
-| arch-check | green | `0` | `06-arch-check.out` | `run/06-arch-check.out` | `9a69247833e15a4d5bc0cc7cd0d2e1640e32db197af58e876426f30a710850a5` |
-| capability-consumers | green | `0` | `07-capability-consumers.out` | `run/07-capability-consumers.out` | `cabde3fc64528328b41bfa6206e829a311c00bc5790921115941d239c223c43a` |
-| preview-full | green | `0` | `08-preview-full.out` | `run/08-preview-full.out` | `c2464bded13ec84d3a8437e6064b76509144b91b638c8e2cc373a1a6fbddcaf7` |
-| regression | green | `0` | `09-regression.out` | `run/09-regression.out` | `36d3d65148ce0a4dcbf8348c4b6f195e8be9011ae3de60d2f6ac14802d58a32d` |
+| C-01（历史红证） | red | `1` | `01-C-01.out` | `a2d5c5d2e05271ca03ac8721ebb5f0da73e1b56c65a7c6d62dceaa534ee85a11` | 原样保留 `dispatch/DRW-0028/T01/run/01-C-01.out`（mtime 早于实现）并按字节复制到本轮 run 目录 |
+| C-02 | green | `0` | `02-C-02.out` | `b6239d210784cce97e4963e2c21627e04108ccea4a11fca0e9bc23b0d763ccaf` | `AC-201/c1` 实测通过（已镜像至 `dispatch/DRW-0028/T01/run/02-C-02.out`） |
+| C-03 | green | `0` | `03-C-03.out` | `a162a2a0feeace8083c40708c109aca27318f528eac03f4ebb8452b7ac899379` | `AC-201/c2` 实测通过（已镜像至 `dispatch/DRW-0028/T01/run/03-C-03.out`） |
+| C-04 | green | `0` | `04-C-04.out` | `174e8f8374f79d95e7083a66cb950e8ce25011f026cd52edd796e914361c12b6` | `W-01` 负例实测通过（已镜像至 `dispatch/DRW-0028/T01/run/04-C-04.out`） |
+| C-05 | green | `0` | `05-C-05.out` | `b66b39e6868c311e14868e67a57002b9222fb1fa61ec4be020abc1065da73bc9` | `W-02` 负例实测通过（已镜像至 `dispatch/DRW-0028/T01/run/05-C-05.out`） |
 
-- 必跑命令实测汇总：
-  1. T01 全部注册门禁 `C-01`..`C-05`：退出码 **`1` / `0` / `0` / `0` / `0`**（`run/workers/c8d695a3364d4762966cbe761b9f4d3f/gate-results.json` 经 `worker_receipt.gate_receipts` 核验 5/5 匹配；红证据 `dispatch/DRW-0028/T01/run/01-C-01.out` 原字节与 mtime 保持不变且严格早于实现文件）。
-  2. `py -3 -m unittest tests.test_supervisor_preview` 全量：退出码 **`0`**（20 tests OK，`08-preview-full.out`）。
-  3. 消费者测试 `py -3 -m unittest tests.test_capability_claim_binding tests.test_code_capability_trace`：退出码 **`0`**（22 tests OK，`07-capability-consumers.out`）。
-  4. 9 模块跨消费者回归：退出码 **`0`**（146 tests OK，`09-regression.out`）。
-  5. `py -3 -m codist.arch check arch/ARCH-0001.md --root . --json`：退出码 **`0`**（`findings: []`，`06-arch-check.out`）。
+### 2.3 辅助检查与回归套件
 
-## 4. 评审收据与守界自查
+- `codist.arch check arch/ARCH-0001.md --root . --json`：退出码 **`0`**，`findings=[]`（`run/workers/7afc95e02e274a079a77d7573884d713/06-arch-check.out`，SHA-256 `4f8d548e6cd517bd7680169bab70cb74b862e5a5eeecffcfd59d3966779a01d2`）
+- `codist.next preflight --prompt-file dispatch/DRW-0028/T01/prompt.md --json`：退出码 **`0`**，`ok=true`, `blocks=[]`, `warns=[]`（`run/workers/7afc95e02e274a079a77d7573884d713/11-preflight.out`，SHA-256 `e05dc053ac3194ae3c3ec70bcc300bd06e4d6eef18b9a8ad95b5f5097b754684`）
+- `tests.test_review_lenses`：退出码 **`0`**（`run/workers/7afc95e02e274a079a77d7573884d713/07-review-lenses.out`）
+- `tests.test_supervisor_preview`：退出码 **`0`**，42/42 通过（`run/workers/7afc95e02e274a079a77d7573884d713/08-preview-full.out`）
+- `tests.test_capability_claim_binding` + `tests.test_code_capability_trace`：退出码 **`0`**（`run/workers/7afc95e02e274a079a77d7573884d713/09-capability-consumers.out`）
+- 附注（外围回归观察）：实测 `tests.test_ledger_view`（`run/workers/7afc95e02e274a079a77d7573884d713/10-ledger-view.out`）40/41 通过，仅 `test_excludes_closed_items_and_higher_tiers`（`tests/test_ledger_view.py:243`）因外部修图 `DRW-0032`/`DRW-0033` 在 `src/codist/review_debt.py:1172` 新增读取 `reviews/P2-DEBT.json.pending` 而触发旧白名单断言 `unexpected input: P2-DEBT.json.pending`（本轮遵守约束未修改既有用例断言与 `review_debt.py`）。
 
-- 受审差异与清单：
-  - `dispatch/DRW-0028/T01/task.diff`（163,390 字节，SHA-256 `f899dbd7f0a0ec24fa1f09757b00a0f2d59468dd516579ba29195f4dc29583ba`，含 4 个声明文件 + 2 个 R1 授权同步的冻结基线测试文件）。
-  - `dispatch/DRW-0028/T01/code-bundle.json`（6,636 字节，SHA-256 `2d435d89d9ba95ad51e18d167fe197ae19c45fde8bbd3b7365d3d923987cdffc`）。
-- 官方 `@2` 报告：`reviews/D-7a1fe34a87cf45c9833a74de35311a4e.json`（21,701 字节，SHA-256 `67c5dc510767a7a2aea19ecf795fdf9f1ab45998d4bdb12c23bd54f0c1b0809f`），`codist.review check reviews/D-7a1fe34a87cf45c9833a74de35311a4e.json --root . --blast` 退出 **`0`**（`records=ok`），`code_bundle.verify_bundle` 与报告绑定核验通过。
-- 守界自查：本修轮仅修改 `src/codist/supervisor_preview.py`（395/400 行）与 `tests/test_supervisor_preview.py`；严格未触碰 `src/codist/supervisor_wake.py`、`src/codist/supervisor.py`、`docs/capability-baseline.json` 及全部禁写集（`prd/**`、`arch/**`、`drawings/**`、`ledger/**`、`reqdiscuss/**`、`docs/plan.milestones.json`、`docs/MILESTONES.draft.md`、`docs/prd-contract-baseline.json`、`dispatch/**/dry-run.md`、`reviews/**/*.placeholder.json`）；未执行任何 Git 写操作；官方 `@2` 报告对应的受审快照保持逐字节一致。
+### 2.4 模块实测行数
+
+| 模块 | 实测行数 | 上限 | 状态 |
+|---|---|---|---|
+| `src/codist/supervisor_preview.py` | `392` | `<= 400` | 合规（余量 8 行） |
+| `src/codist/supervisor.py` | `395` | `<= 400` | 合规（余量 5 行） |
+
+---
+
+## 3. 受审束与本轮评审记录
+
+- **受审束与 Diff**：
+  - `dispatch/DRW-0028/T01/task.diff`：`566,986` 字节，SHA-256 `dd1c5f86425789b0a1f0861d0e1b523576c15e3dbc158ef1a25625575465b733`（`undeclared=[]`）
+  - `dispatch/DRW-0028/T01/code-bundle.json`：`5,975` 字节，SHA-256 `faa0ce1caa4377499c26db2d6dc91a1c1b979e0f30b02e2d71968e272382cfe3`（`code_bundle.verify_bundle` 通过）
+- **本轮评审记录**：
+  - 路径：`reviews/D-6e270ab71364422998699b452b612ff3.json`（SHA-256 `245aee593606688ab66643df30b459ff9080b808ecf7e7bd2750a303e0c1b96c`）
+  - 校验：`py -X utf8 -m codist.review check reviews/D-6e270ab71364422998699b452b612ff3.json --blast --json` 退出码 **`0`**，`records="ok"`
+  - 命令参数：`--root . --type code --task DRW-0028/T01 --report reviews/D-6e270ab71364422998699b452b612ff3.json --dispatch-id D-6e270ab71364422998699b452b612ff3 --self-review-round 1 --at 2026-11-28T00:32:20+08:00 --json`（第 1 次因 codex 瞬态 `receipt_unverifiable` 失败，隔离空临时目录 `tmp-review-2` 第 2 次成功，运行日志 `run/workers/7afc95e02e274a079a77d7573884d713/15-review-run-2.out`）
+  - **`mode`**：`baseline`（`round=1`，`at=2026-11-28T00:32:20+08:00`）
+  - **计数**：**`P0=0, P1=1, P2=5, P3=0`**（共 6 条 `open`）
+  - **结论**：**`fail`**（因 `F-01` 为 `P1` 阻断）
+
+---
+
+## 4. 阻断项与开放 P2 逐条清单
+
+### 4.1 阻断 P1（1 条，超出本轮写集）
+
+| 编号 | 级别 | 文件与行 | 一句话现象 | 归属与处置建议 |
+|---|---|---|---|---|
+| `F-01` | `P1` | `src/codist/review_lenses.py:329` | delta 可把仍 open 的旧 P1 降为 P3 而通过校验，使未修复的问题失去阻塞效力（`_delta` 比较的七个字段不含 `severity`）。 | 属未提交独立修图 `DRW-0036/T01` 代码且不在本轮允许写集内；`propose(repair)` 另开/回修 `review_lenses.py` `_delta` 禁止 open finding 降级，并提交前置修图后重审收口 `DRW-0028/T01`。 |
+
+### 4.2 开放 P2 逐条清单（5 条，供督导落账）
+
+| 编号 | 级别 | 文件与行 | 一句话现象 |
+|---|---|---|---|
+| `F-02` | `P2`（R21） | `src/codist/supervisor_preview.py:262` | 图纸正文直接调用 `read_bytes`，遇到非普通文件（如 POSIX FIFO）时预检和常规首派可能无限阻塞等待读取，且缺少与注册表一致的字节上限与普通文件类型检查。 |
+| `F-03` | `P2` | `src/codist/review_debt.py:1630` | `close_p2` 委托 `set_status` 对已过期的 `waived` 条目直接返回原记录而不核销为 `closed`，导致即使问题已修，收口门仍阻塞（属未提交外部修图 `DRW-0032`/`DRW-0033` 改动）。 |
+| `F-04` | `P2` | `src/codist/worker_prompt.py:184` | `_rotate_file` 先替换发布新指导文件再执行 `post_commit` 校验，后验失败时既不恢复旧指导也不标记写入已提交，未获成功回执的新指导实际上已生效。 |
+| `F-05` | `P2`（R21） | `src/codist/worker.py:269` | `_round_report` 在遍历 `reviews/` 期间把每个匹配报告的完整字节与 JSON 解析树留在 `matched` 列表中，单文件上限无法约束收尾阶段总内存（属未提交外部改动）。 |
+| `F-06` | `P2`（R6） | `src/codist/worker_prompt.py:352` | `review_debt._project_pending` 的 `JSONDecodeError` 穿过 `ledger_close._read_p2_cached` 落入 `project_drawing_tasks` 的 `ValueError` 分支，被误归因为当前图纸路径 `/drawings/<id>.rev<n>` 而非损坏的 `P2-DEBT.json.pending`。 |
+
+---
+
+## 5. Proposal（`propose_pending`）
+
+- **状态文件**：`run/workers/7afc95e02e274a079a77d7573884d713/terminal.json`（`terminal_state="propose_pending"`）
+- **申请动作**：`propose(repair)`（优先）或 `propose(continue)`
+- **理由**：
+  1. `DRW-0028/T01` 自身交付物（`supervisor_preview.py` 392 行、`supervisor.py` 395 行、`tests/test_supervisor_preview.py`）的五条注册门全符合预期（`C-01` 历史红证 `1`，`C-02`–`C-05` 全 `0`），`arch check` 零发现，**本任务自有模块无任何 P0/P1**。
+  2. 唯一阻断 `P1`（`F-01`，`src/codist/review_lenses.py:329`）以及 `F-03`（`review_debt.py:1630`）、`F-05`（`worker.py:269`）均源自此前已收口但未提交至 Git `HEAD` 的独立修图（`DRW-0031`–`DRW-0036`）被 `git diff HEAD` 卷入受审 diff，且 `review_lenses.py` 既不在本轮允许写集内，亦受 `DRW-0028` rev7「不改任何校验判据」约束。
+  3. 建议督导：① 针对 `F-01`（`src/codist/review_lenses.py:329`）立项独立 repair 图补齐 `_delta` 对 `severity` 降级的校验（并同步把 `DRW-0031`–`DRW-0036` 及后续 repair 改动提交至 Git 基线，避免跨图 diff 污染）；② 之后复跑 `DRW-0028/T01` 收尾评审，预期 `P0=0, P1=0`，按新判据将开放 P2 落账并收口 `DRW-0028/T01`。

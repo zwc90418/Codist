@@ -1,0 +1,5 @@
+﻿src/codist/arch_ratchet.py 320
+src/codist/arch_register.py 477
+src/codist/ratchet_inputs.py 34
+src/codist/arch_snapshot.py 318
+tests/test_arch_ratchet_anchor.py 323

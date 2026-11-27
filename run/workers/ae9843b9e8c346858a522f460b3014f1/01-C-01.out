@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_guidance_appended_without_hash_change (tests.test_supervisor_preview.Preview.test_guidance_appended_without_hash_change)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\c01-red-t5cmn1d3\tests\test_supervisor_preview.py", line 239, in test_guidance_appended_without_hash_change
+    self.assertEqual(code, 0, f"expected preview exit 0, got {code}; stderr={err!r}")
+AssertionError: 2 != 0 : expected preview exit 0, got 2; stderr="E_FIELD_OUT_OF_RANGE: /command: unknown subcommand 'preview'\n"
+
+----------------------------------------------------------------------
+Ran 1 test in 0.163s
+
+FAILED (failures=1)

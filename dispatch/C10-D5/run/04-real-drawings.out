@@ -1,0 +1,21 @@
+$ python -m codist.drawing check drawings/DRW-0001.md --stage full
+exit_code=0
+W_ORDER_DECLARED_ONLY /tasks/3/depends_on/0: 任务 T05 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明
+  fix: 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序
+W_ORDER_DECLARED_ONLY /tasks/5/depends_on/0: 任务 T07 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明
+  fix: 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序
+
+$ python -m codist.drawing check drawings/DRW-0002.md --stage full
+exit_code=0
+pass
+
+$ python -m codist.drawing check drawings/DRW-0005.md --stage full
+exit_code=0
+pass
+advisory: RUN-DEBT DRW-0005 rev5 T05/C-03: 存量 help-flag：只打印用法，不校验收口；图纸本轮不改，M5 换成可断言的检查子命令 (owner=supervisor, due=2026-12-31, target=M5)
+advisory: RUN-DEBT DRW-0005 rev5 T05/C-05: 存量裸模块：doctor 无参数即体检并退出 0，但输出没有可解析的断言段；M5 加 --json 断言 (owner=supervisor, due=2026-12-31, target=M5)
+
+$ python -m codist.drawing check drawings/DRW-0012.md --stage full
+exit_code=0
+pass
+

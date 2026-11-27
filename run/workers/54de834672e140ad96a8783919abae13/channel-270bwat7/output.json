@@ -1,0 +1,13 @@
+**已完成**
+- 修复 `src/codist/supervisor_preview.py:52` 的路径词法折叠：处理 `.`、内部 `..`，拒绝绝对路径、盘符路径及仓库外越界。
+- 补充三类 R17 回归用例；独立退出码均为 `0`。
+- 注册门禁：C-01 保留历史红证据，C-02–C-05 全部 `0`。
+- 重建任务 diff 与受审束：
+  - `dispatch/DRW-0028/T01/task.diff`：SHA-256 `3ce09f88f52da73e547af77922ae0508b6890224c23ff8731bec31f3e56c2cf4`
+  - `dispatch/DRW-0028/T01/code-bundle.json`：SHA-256 `b33289dd0558067802e88ff9484305118dbed6d0cf8a74f66a73d67306f4cb04`
+- 已写入 `dispatch/DRW-0028/T01/report.md`。
+- @1 评审按要求重试 4 次，但登记通道未提供结构化作答；未伪造 @2 报告、结论或 acceptance。
+
+```json
+{"request_hash":"a4e5179e707201f71f3dcefe70dcdea3e09a4957297e9102e5c31acf8d6529a4","result":"R17 路径别名校验与离线证据已完成并写入 report.md；评审因已登记通道不可用而阻塞，未发布虚假的 @2 评审记录。"}
+```

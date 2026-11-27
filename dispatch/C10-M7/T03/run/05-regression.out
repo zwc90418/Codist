@@ -1,0 +1,246 @@
+$ python -m unittest tests.test_worker_contract.Stage tests.test_worker_contract.Types tests.test_worker_contract.PromptDocs tests.test_dispatch_events tests.test_skills_inventory tests.test_m6_review
+....E...F..................F...EE.EE..FF.FFFEEEEEFF..E........................................................................................................................................
+======================================================================
+ERROR: test_c4 (tests.test_worker_contract.Stage.test_c4)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 766, in test_c4
+    requested, ended = self.store.verified_events()
+    ^^^^^^^^^^^^^^^^
+ValueError: too many values to unpack (expected 2)
+
+======================================================================
+ERROR: test_auth_failure_is_tier_four_and_uses_closed_code (tests.test_dispatch_events.DispatchFailureTest.test_auth_failure_is_tier_four_and_uses_closed_code)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 401, in test_auth_failure_is_tier_four_and_uses_closed_code
+    _, payload = self.run_with(dispatch.RawResult(2, "denied"), classify={"2": "auth"})
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_dispatch_events.py", line 376, in run_with
+    requested, ended = events_of(self.root)
+    ^^^^^^^^^^^^^^^^
+ValueError: too many values to unpack (expected 2)
+
+======================================================================
+ERROR: test_crash_is_tier_two (tests.test_dispatch_events.DispatchFailureTest.test_crash_is_tier_two)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 388, in test_crash_is_tier_two
+    _, payload = self.run_with(dispatch.RawResult(None, "boom", failure="crash"))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_dispatch_events.py", line 376, in run_with
+    requested, ended = events_of(self.root)
+    ^^^^^^^^^^^^^^^^
+ValueError: too many values to unpack (expected 2)
+
+======================================================================
+ERROR: test_provider_overload_is_tier_three (tests.test_dispatch_events.DispatchFailureTest.test_provider_overload_is_tier_three)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 394, in test_provider_overload_is_tier_three
+    _, payload = self.run_with(
+                 ^^^^^^^^^^^^^^
+  File "tests\test_dispatch_events.py", line 376, in run_with
+    requested, ended = events_of(self.root)
+    ^^^^^^^^^^^^^^^^
+ValueError: too many values to unpack (expected 2)
+
+======================================================================
+ERROR: test_timeout_is_tier_one_without_blocked_code (tests.test_dispatch_events.DispatchFailureTest.test_timeout_is_tier_one_without_blocked_code)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 382, in test_timeout_is_tier_one_without_blocked_code
+    result, payload = self.run_with(dispatch.RawResult(None, "slow", timed_out=True))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_dispatch_events.py", line 376, in run_with
+    requested, ended = events_of(self.root)
+    ^^^^^^^^^^^^^^^^
+ValueError: too many values to unpack (expected 2)
+
+======================================================================
+ERROR: test_backwards_clock_records_no_events (tests.test_dispatch_events.DispatchPairTest.test_backwards_clock_records_no_events)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 184, in test_backwards_clock_records_no_events
+    self.assertEqual(events_of(self.root), [])
+                     ^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_dispatch_events.py", line 75, in events_of
+    return Ledger(root).events()
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "src\codist\ledger_store.py", line 149, in events
+    return [event for _, records in self._scan() for event in records]
+                                    ^^^^^^^^^^^^
+  File "src\codist\ledger_store.py", line 133, in _scan
+    names = self._segments()
+            ^^^^^^^^^^^^^^^^
+  File "src\codist\ledger_store.py", line 92, in _segments
+    raise _refusal("current.jsonl", 1, "当前段缺失")
+codist.ledger_core.LedgerError: current.jsonl seq=1: 当前段缺失
+
+======================================================================
+ERROR: test_different_dispatch_ids_are_not_paired (tests.test_dispatch_events.DispatchPairTest.test_different_dispatch_ids_are_not_paired)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 188, in test_different_dispatch_ids_are_not_paired
+    requested, ended = events_of(self.root)
+    ^^^^^^^^^^^^^^^^
+ValueError: too many values to unpack (expected 2)
+
+======================================================================
+ERROR: test_duration_is_derived_from_event_at (tests.test_dispatch_events.DispatchPairTest.test_duration_is_derived_from_event_at)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 161, in test_duration_is_derived_from_event_at
+    self.assertEqual(dispatch.pair_duration(events[0], events[1]), 12.5)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src\codist\dispatch.py", line 321, in pair_duration
+    return worker_runtime.dispatch_duration(requested, ended, anchor=REQUESTED)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src\codist\worker_runtime.py", line 115, in dispatch_duration
+    raise DispatchError("invalid_input", f"耗时只能由 {anchor}/{DISPATCH_ENDED} 派生")
+codist.worker_runtime.DispatchError: invalid_input: 耗时只能由 dispatch.requested/dispatch.ended 派生
+
+======================================================================
+ERROR: test_ended_payload_has_outcome_and_no_duration (tests.test_dispatch_events.DispatchPairTest.test_ended_payload_has_outcome_and_no_duration)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 144, in test_ended_payload_has_outcome_and_no_duration
+    self.assertEqual(ended["outcome"], "returned")
+                     ~~~~~^^^^^^^^^^^
+KeyError: 'outcome'
+
+======================================================================
+ERROR: test_excerpt_is_truncated_to_100_lines_and_hashed (tests.test_dispatch_events.DispatchPairTest.test_excerpt_is_truncated_to_100_lines_and_hashed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 205, in test_excerpt_is_truncated_to_100_lines_and_hashed
+    ended = events_of(self.root)[1]["payload"]["excerpt"]
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'excerpt'
+
+======================================================================
+ERROR: test_reversed_pair_is_rejected (tests.test_dispatch_events.DispatchPairTest.test_reversed_pair_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 170, in test_reversed_pair_is_rejected
+    requested, ended = events_of(self.root)
+    ^^^^^^^^^^^^^^^^
+ValueError: too many values to unpack (expected 2)
+
+======================================================================
+FAIL: test_supervisor_stage_and_legacy_spec (tests.test_worker_contract.Stage.test_supervisor_stage_and_legacy_spec)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 788, in test_supervisor_stage_and_legacy_spec
+    self.assertEqual((requested["type"], ended["type"]), (dispatch.REQUESTED, dispatch.ENDED))
+AssertionError: Tuples differ: ('dispatch.started', 'dispatch.ended') != ('dispatch.requested', 'dispatch.ended')
+
+First differing element 0:
+'dispatch.started'
+'dispatch.requested'
+
+- ('dispatch.started', 'dispatch.ended')
+?             ---
+
++ ('dispatch.requested', 'dispatch.ended')
+?            +++++
+
+
+======================================================================
+FAIL: test_dispatch_failure_has_its_own_exit_code (tests.test_dispatch_events.DispatchCliTest.test_dispatch_failure_has_its_own_exit_code)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 500, in test_dispatch_failure_has_its_own_exit_code
+    self.assertEqual([event["type"] for event in events], [dispatch.REQUESTED, dispatch.ENDED])
+AssertionError: Lists differ: ['dispatch.requested', 'dispatch.started', 'dispatch.ended'] != ['dispatch.requested', 'dispatch.ended']
+
+First differing element 1:
+'dispatch.started'
+'dispatch.ended'
+
+First list contains 1 additional elements.
+First extra element 2:
+'dispatch.ended'
+
+- ['dispatch.requested', 'dispatch.started', 'dispatch.ended']
+?                        --------------------
+
++ ['dispatch.requested', 'dispatch.ended']
+
+======================================================================
+FAIL: test_lock_recheck_blocks_a_second_pair (tests.test_dispatch_events.DispatchIdempotencyTest.test_lock_recheck_blocks_a_second_pair)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 304, in test_lock_recheck_blocks_a_second_pair
+    self.assertEqual(result.status, "duplicate")
+AssertionError: 'recorded' != 'duplicate'
+- recorded
++ duplicate
+
+
+======================================================================
+FAIL: test_new_dispatch_id_writes_a_new_pair (tests.test_dispatch_events.DispatchIdempotencyTest.test_new_dispatch_id_writes_a_new_pair)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 261, in test_new_dispatch_id_writes_a_new_pair
+    self.assertTrue(all(types == [dispatch.REQUESTED, dispatch.ENDED]
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_same_id_with_different_command_is_conflict (tests.test_dispatch_events.DispatchIdempotencyTest.test_same_id_with_different_command_is_conflict)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 274, in test_same_id_with_different_command_is_conflict
+    self.assertEqual(len(events_of(self.root)), 2)
+AssertionError: 3 != 2
+
+======================================================================
+FAIL: test_same_id_with_different_request_is_conflict (tests.test_dispatch_events.DispatchIdempotencyTest.test_same_id_with_different_request_is_conflict)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 238, in test_same_id_with_different_request_is_conflict
+    self.assertEqual(len(events_of(self.root)), 2)
+AssertionError: 3 != 2
+
+======================================================================
+FAIL: test_second_once_is_noop_and_does_not_run_runner (tests.test_dispatch_events.DispatchIdempotencyTest.test_second_once_is_noop_and_does_not_run_runner)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 228, in test_second_once_is_noop_and_does_not_run_runner
+    self.assertEqual(len(events_of(self.root)), 2)
+AssertionError: 3 != 2
+
+======================================================================
+FAIL: test_once_records_exactly_one_pair (tests.test_dispatch_events.DispatchPairTest.test_once_records_exactly_one_pair)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 121, in test_once_records_exactly_one_pair
+    self.assertEqual([event["type"] for event in events],
+AssertionError: Lists differ: ['dispatch.requested', 'dispatch.started', 'dispatch.ended'] != ['dispatch.requested', 'dispatch.ended']
+
+First differing element 1:
+'dispatch.started'
+'dispatch.ended'
+
+First list contains 1 additional elements.
+First extra element 2:
+'dispatch.ended'
+
+- ['dispatch.requested', 'dispatch.started', 'dispatch.ended']
+?                        --------------------
+
++ ['dispatch.requested', 'dispatch.ended']
+
+======================================================================
+FAIL: test_pair_passes_ledger_chain_verification (tests.test_dispatch_events.DispatchPairTest.test_pair_passes_ledger_chain_verification)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 196, in test_pair_passes_ledger_chain_verification
+    self.assertEqual(Ledger(self.root).verify(), 2)
+AssertionError: 3 != 2
+
+----------------------------------------------------------------------
+Ran 190 tests in 8.839s
+
+FAILED (failures=9, errors=11)
+exit=1

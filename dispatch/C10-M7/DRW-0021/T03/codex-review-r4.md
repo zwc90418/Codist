@@ -1,0 +1,5 @@
+**P1：大小写变体仍可绕过激活门。** 对新派工，仅将 `DRW-0022/T03` 的前缀改为小写或混合大小写，保留原施工命令和 prompt，无 `drawing_id`、无三轴时，区分大小写的 `startswith("DRW-")` 会放行。随后 `artifact_kind` 为空，派工跳过 `require_active`，可调用原 runner。即使契约只接受大写图号，这类输入也应在进入 legacy 分支前拒绝。这条旁路在 r5 前已存在。[前缀判定](F:/codist/src/codist/dispatch.py:568) · [legacy 分支](F:/codist/src/codist/dispatch.py:608) · [激活门](F:/codist/src/codist/dispatch.py:647) · [runner 调用](F:/codist/src/codist/dispatch.py:666)
+
+r3 的前导空白问题已修复。`" DRW-0022/T03"` 无图号、无三轴时返回 `E_DISPATCH_NO_STAGE`，runner 调用 0 次，账本新增 0 条。前导 tab、全角空格和尾随 `/` 均不会绕过大写前缀判定。标准跨图请求返回 `E_DRAWING_NOT_ACTIVE`，仅追加 `requested`，runner 调用 0 次。普通 `T01`、`offline` 仍走 legacy。以上为只读核对，r5 回归日志记录 300 项通过。[空白断言](F:/codist/tests/test_dispatch_events.py:106) · [跨图断言](F:/codist/tests/test_worker_contract.py:1268) · [回归日志](F:/codist/dispatch/DRW-0021/T03/run/r5-regression.out:4)
+
+REVIEW: block

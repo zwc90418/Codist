@@ -1,0 +1,13 @@
+test_arch_requires_confirmed_rules (tests.test_review_lenses.ReviewLenses.test_arch_requires_confirmed_rules) ... ok
+test_baseline_rejects_each_missing_lens (tests.test_review_lenses.ReviewLenses.test_baseline_rejects_each_missing_lens) ... ok
+test_baseline_single_call_three_lenses_boundaries_no_tests_and_fake_assertions (tests.test_review_lenses.ReviewLenses.test_baseline_single_call_three_lenses_boundaries_no_tests_and_fake_assertions) ... ok
+test_delta_rejects_new_p1_on_unchanged_lines (tests.test_review_lenses.ReviewLenses.test_delta_rejects_new_p1_on_unchanged_lines) ... ok
+test_nonempty_undeclared_requires_finding (tests.test_review_lenses.ReviewLenses.test_nonempty_undeclared_requires_finding) ... ok
+test_prescreen_failure_exits_without_channel_call (tests.test_review_lenses.ReviewLenses.test_prescreen_failure_exits_without_channel_call) ... ok
+test_prompt_example_passes_evaluate_without_relaxing_rules (tests.test_review_lenses.ReviewLenses.test_prompt_example_passes_evaluate_without_relaxing_rules) ... ok
+test_prompt_example_rejects_mismatched_observed_and_malformed_answers (tests.test_review_lenses.ReviewLenses.test_prompt_example_rejects_mismatched_observed_and_malformed_answers) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 5.604s
+
+OK

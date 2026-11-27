@@ -1,0 +1,7 @@
+src/codist/ledger_view.py: lines=398/400, over200=0, max=191
+src/codist/worker_prompt.py: lines=364/400, over200=0, max=184
+src/codist/worker.py: lines=386/400, over200=0, max=165
+src/codist/supervisor_preview.py: lines=240/240, over200=0, max=196
+src/codist/supervisor.py: lines=395/400, over200=0, max=190
+real task_guidance.md: bytes=3969, lines=49
+validate_task_guidance: ACCEPT exit=0 normalized_bytes=3969

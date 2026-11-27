@@ -1,0 +1,43 @@
+FFF
+======================================================================
+FAIL: test_concurrent_close_survives_stale_writer (tests.test_p2_debt_concurrency.Interleave.test_concurrent_close_survives_stale_writer)
+W-01：慢写者持旧快照落盘时，并发写者的新增条目与核销都必须保留。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_p2_debt_concurrency.py", line 122, in test_concurrent_close_survives_stale_writer
+    self.assertEqual(set(by_id), {"P2-0001", "P2-SLOW", "P2-FAST"})
+AssertionError: Items in the second set but not the first:
+'P2-FAST'
+
+======================================================================
+FAIL: test_failed_write_leaves_whole_file (tests.test_p2_debt_concurrency.Interleave.test_failed_write_leaves_whole_file)
+W-03：形状校验失败或落盘任一步抛错时，磁盘保留完整旧文件（或缺文件），不留半截或锁。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_p2_debt_concurrency.py", line 262, in test_failed_write_leaves_whole_file
+    self.assertEqual(self._leftovers(), [])
+AssertionError: Lists differ: ['P2-DEBT.json.tmp'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'P2-DEBT.json.tmp'
+
+- ['P2-DEBT.json.tmp']
++ []
+
+======================================================================
+FAIL: test_stale_writer_does_not_reopen_closed (tests.test_p2_debt_concurrency.Interleave.test_stale_writer_does_not_reopen_closed)
+W-02：同 id 按终点序合并（open < argued < closed < waived），低态不覆盖高态。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_p2_debt_concurrency.py", line 217, in test_stale_writer_does_not_reopen_closed
+    self.assertEqual(stale_result[0]["status"], "closed")
+AssertionError: 'argued' != 'closed'
+- argued
++ closed
+
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.028s
+
+FAILED (failures=3)

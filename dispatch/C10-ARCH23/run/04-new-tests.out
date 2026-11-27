@@ -1,0 +1,13 @@
+﻿test_authorized_growth_stops_at_its_new_ceiling (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_authorized_growth_stops_at_its_new_ceiling) ... ok
+test_bootstrap_preserves_the_four_legacy_warnings (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_bootstrap_preserves_the_four_legacy_warnings) ... ok
+test_concurrent_candidates_cannot_publish_different_snapshots (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_concurrent_candidates_cannot_publish_different_snapshots) ... ok
+test_grant_for_previous_parent_is_stale_even_if_ceiling_is_unchanged (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_grant_for_previous_parent_is_stale_even_if_ceiling_is_unchanged) ... ok
+test_growth_grant_rejects_wrong_identity_hash_expiry_and_changes (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_growth_grant_rejects_wrong_identity_hash_expiry_and_changes) ... ok
+test_marker_must_be_unique_in_prose_and_use_a_fixed_path (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_marker_must_be_unique_in_prose_and_use_a_fixed_path) ... ok
+test_replay_is_byte_exact_and_does_not_reauthorize (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_replay_is_byte_exact_and_does_not_reauthorize) ... ok
+test_workspace_edits_cannot_raise_the_400_line_limit (tests.test_arch_ratchet_anchor.ArchRatchetAnchorTest.test_workspace_edits_cannot_raise_the_400_line_limit) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 8 tests in 3.845s
+System.Management.Automation.RemoteException
+OK

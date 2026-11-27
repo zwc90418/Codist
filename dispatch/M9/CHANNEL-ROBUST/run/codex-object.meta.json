@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "terminal": "succeeded",
+  "error": "",
+  "exit_code": 0,
+  "session_terminal": "succeeded",
+  "request_hash": "541a9d7c51161cf05f57ca7a333102b0e98247da619362c8e5831dd2397995d0",
+  "receipt_hash": "15c5fe9c6cdd8a888bdd818847d65ba516e4238b29818138b4f1472697b8cfd8",
+  "outputs_source": "verified_output",
+  "outputs_bytes": 51,
+  "outputs_sha256": "9e2c27ca449bd091192c44d55d0c29139b4dc7c0b3620b3e6263fb17b0acb8bf",
+  "outputs_parsed": {
+    "ok": true,
+    "note": "对象形式",
+    "中文": "原样"
+  },
+  "stdout": "F:\\codist\\dispatch\\M9\\CHANNEL-ROBUST\\run\\channel-zg6pejvp\\stdout.log",
+  "stderr": "F:\\codist\\dispatch\\M9\\CHANNEL-ROBUST\\run\\channel-zg6pejvp\\stderr.log"
+}

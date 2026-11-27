@@ -1,0 +1,1 @@
+{"actions":["inspect","repair","continue"],"at":"2026-11-27T10:24:56.019962+00:00","evidence":["reviews/D-28e341c7de5e4d88940e643858394bb9.json"],"reason":"F-01: 追加结果无法核实时直接认定事件已落盘，会留下 argued 债表行却没有 finding.disputed。","schema":"codist/supervisor-wake@1","stage":"dispatch","target":"DRW-0033/T01","trigger":"repair"}

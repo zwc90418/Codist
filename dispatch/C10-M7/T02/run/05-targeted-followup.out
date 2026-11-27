@@ -1,0 +1,41 @@
+﻿python -m unittest tests.worker_runtime.check_axes.probe
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.006s
+
+OK
+python -m unittest tests.test_dispatch_events.DispatchCliTest
+exit: 1
+.FFF
+======================================================================
+FAIL: test_dispatch_failure_has_its_own_exit_code (tests.test_dispatch_events.DispatchCliTest.test_dispatch_failure_has_its_own_exit_code)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 481, in test_dispatch_failure_has_its_own_exit_code
+    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+AssertionError: 2 != 1 : E_CAPABILITY: operator 无权产生 dispatch.requested
+
+
+======================================================================
+FAIL: test_dispatch_once_writes_one_pair_and_is_repeatable (tests.test_dispatch_events.DispatchCliTest.test_dispatch_once_writes_one_pair_and_is_repeatable)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 456, in test_dispatch_once_writes_one_pair_and_is_repeatable
+    self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+AssertionError: 2 != 0 : E_CAPABILITY: operator 无权产生 dispatch.requested
+
+
+======================================================================
+FAIL: test_relative_root_matches_drawing_e2e (tests.test_dispatch_events.DispatchCliTest.test_relative_root_matches_drawing_e2e)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_dispatch_events.py", line 472, in test_relative_root_matches_drawing_e2e
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_CAPABILITY: operator 无权产生 dispatch.requested
+
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.953s
+
+FAILED (failures=3)

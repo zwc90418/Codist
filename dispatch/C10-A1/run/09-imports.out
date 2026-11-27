@@ -1,0 +1,8 @@
+COMMAND: {python} -c "import codist.checklist, codist.review_model; print('ok')"
+EXIT_CODE: 0
+ok
+
+
+COMMAND: rg -n "importlib|import_module" src/codist/checklist.py src/codist/review_model.py
+EXIT_CODE: 1
+(no matches)

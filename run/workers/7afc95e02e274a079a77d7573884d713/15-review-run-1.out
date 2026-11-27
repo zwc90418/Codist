@@ -1,0 +1,9 @@
+[
+  {
+    "code": "E_FIELD_MISSING",
+    "message": "通道没提供结构化作答（已尝试 2 路全部失败）：[priority=1 codex/custom/gpt-6.2-astra] 执行失败：terminal=failed error=receipt_unverifiable exit=0；[priority=2 agy/google/gemini-4-carbon] 执行失败：terminal=rejected error=E_FIELD_OUT_OF_RANGE exit=None",
+    "path": "/lenses",
+    "severity": "block"
+  }
+]
+E_FIELD_MISSING: /lenses: 通道没提供结构化作答（已尝试 2 路全部失败）：[priority=1 codex/custom/gpt-6.2-astra] 执行失败：terminal=failed error=receipt_unverifiable exit=0；[priority=2 agy/google/gemini-4-carbon] 执行失败：terminal=rejected error=E_FIELD_OUT_OF_RANGE exit=None

@@ -1,0 +1,32 @@
+﻿python -m unittest tests.test_worker_contract.Stage.test_c1
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.311s
+
+OK
+
+python -m unittest tests.test_worker_contract.Stage.test_c2
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.204s
+
+OK
+
+python -m unittest tests.test_worker_contract.Stage.test_c3
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.295s
+
+OK
+
+python -m unittest tests.test_worker_contract.Stage.test_c4
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.298s
+
+OK
+

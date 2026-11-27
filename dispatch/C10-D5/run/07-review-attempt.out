@@ -1,0 +1,5 @@
+$ codex exec -m gpt-6.2-astra -c model_reasoning_effort=\"high\" -s read-only -C F:\codist -o dispatch/C10-D5/codex-r1.md -
+exit_code=1
+WARNING: failed to clean up stale arg0 temp dirs: 拒绝访问。 (os error 5)
+WARNING: proceeding, even though we could not create PATH aliases: 拒绝访问。 (os error 5) at path "F:\\_df_agent_home\\codex\\tmp\\arg0-windows\\codex-arg0i5kN0N"
+Error: failed to initialize in-process app-server client: 拒绝访问。 (os error 5)

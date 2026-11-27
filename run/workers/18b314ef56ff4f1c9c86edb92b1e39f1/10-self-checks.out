@@ -1,0 +1,6 @@
+src/codist/supervisor_preview.py: lines=240, over200=0, max=196
+src/codist/worker_prompt.py: lines=387, over200=0, max=171
+src/codist/worker.py: lines=386, over200=0, max=165
+src/codist/supervisor.py: lines=395, over200=0, max=190
+real task_guidance.md: bytes=3395, lines=48
+validate_task_guidance: ACCEPT normalized_bytes=3395

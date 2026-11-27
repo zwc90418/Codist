@@ -1,0 +1,27 @@
+..................................................................................................[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_file_receipt_mismatch: bytes=43 非合法 JSON 且未找到包含 biz/break/arch 三栏的对象 preview='receipt_hash_mismatch expected=ffffffffffff'
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): stdout_encoding_error: bytes=35 非合法 JSON 且未找到包含 biz/break/arch 三栏的对象 preview='invalid_unicode_surrogate_in_stdout'
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=1444 答案结构不合格(/findings/code: 未知代码评审 finding 码：'UNKNOWN_BAD_CODE') preview='Preface: {"lenses": {"biz": {"coverage": [{"req": "RE
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=1449 答案结构不合格(/findings/code: 未知代码评审 finding 码：'UNKNOWN_BAD_CODE') preview='Preface: {"l\\u0065nses": {"biz": {"coverage": [{"req
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=1474 最新候选 JSON 未闭合（截断） preview='Format example: ```json {"lenses": {"biz": {"coverage": [{"req": "REQ-12", "ac": "AC-18", "evidence": "e
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=731 最新候选 JSON 未闭合（截断） preview='Format example: ```json {"lenses": {"biz": {"coverage": [{"req": "REQ-12", "ac": "AC-18", "evidence": "ex
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=730 最新候选缺少 lenses 三栏（biz/break/arch） preview='Format example: ```json {"lenses": {"biz": {"coverage": [{"req": "REQ-12", "ac": "AC-18", "e
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=739 最新候选缺少 lenses 三栏（biz/break/arch） preview='Format example: ```json {"lenses": {"biz": {"coverage": [{"req": "REQ-12", "ac": "AC-18", "e
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=746 最新候选缺少 lenses 三栏（biz/break/arch） preview='Format example: ```json {"lenses": {"biz": {"coverage": [{"req": "REQ-12", "ac": "AC-18", "e
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=747 最新候选缺少 lenses 三栏（biz/break/arch） preview='Format example: ```json {"lenses": {"biz": {"coverage": [{"req": "REQ-12", "ac": "AC-18", "e
+[review_channel] fallback to priority=2 codex/gpt-6.2-astra after 1 failed channel(s): agy_session_failed: bytes=19 非合法 JSON 且未找到包含 biz/break/arch 三栏的对象 preview='agy_terminal_failed'
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=887 答案结构不合格(/findings/rule: rule 不在项目已确认清单) preview='{"lenses": {"biz": {"coverage": [{"req": "REQ-12", "ac": "AC-18", "eviden
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=885 答案结构不合格(/findings/code: 未知代码评审 finding 码：'UNKNOWN_CUSTOM_CODE') preview='{"lenses": {"biz": {"coverage": [{"req": "REQ-12", 
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=638 答案结构不合格(/findings: delta 遗漏旧未结 finding：OLD-1) preview='{"lenses": {"biz": {"coverage": [{"req": "REQ-12", "ac": "AC-18", "eviden
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=804 答案结构不合格(/findings/line: delta 在未改旧行新增阻塞 finding：N1) preview='{"lenses": {"biz": {"coverage": [{"req": "REQ-12", "ac": "A
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=5025 最新候选 JSON 解析失败：Exceeds the limit (4300 digits) for integer string conversion: value has 5000 digits; use sys.set_int_max_str_digits() t
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=487 答案结构不合格(/lenses/biz/coverage: 缺合法 REQ/AC 或覆盖证据) preview='{"lenses": {"biz": {"coverage": [{}]}, "break": {"diff": "reviewed 
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=485 答案结构不合格(/lenses/biz/coverage: biz 必须逐条回答适用的 REQ/AC) preview='{"lenses": {"biz": {"coverage": []}, "break": {"diff": "revie
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=817 答案结构不合格(/findings/rule: rule 不在项目已确认清单) preview='{"lenses": {"biz": {"coverage": [{"req": "REQ-12", "ac": "AC-18", "eviden
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=9 非合法 JSON 且未找到包含 biz/break/arch 三栏的对象 preview='retracted'
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=48 答案结构不合格(/findings: findings 必须是数组（无发现也须写 []）) preview='{"lenses": {"biz": {}, "break": {}, "arch": {}}}'
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): 无通道输出且未写入 lens-answer.json(0B)
+....
+----------------------------------------------------------------------
+Ran 102 tests in 58.357s
+
+OK

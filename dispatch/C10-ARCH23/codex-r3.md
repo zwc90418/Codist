@@ -1,0 +1,4 @@
+- **P1　新增额度仍可沿用旧审批的豁免。** `_approval_refs` 按 `operator@` 前缀跳过审批，没有核对路径、引用和额度上限是否与 rev23 固定基线中的 5 条旧审批一致。正向增长时，新额度仍需有效 grant 才能注册，但若该条使用 `operator@…`，注册后即使引入它的 grant 已撤销或过期，`_check_approval_grants` 仍会跳过它，继续给出 `W_ARCH_RATCHET_APPROVED`。应只豁免从固定基线原样继承的审批。 [arch_ratchet.py:161](F:/codist/src/codist/arch_ratchet.py:161)
+- **P2　rev23 草稿对同一条门禁给出了相反的操作说明。** §9 连续两段分别写着当前 `arch check`「未接线」和「已接锚」，§2.1 的 `arch_ratchet` 行也仍标为「检查器未接线」。本次实跑草稿退出 0，并产生了 4 条棘轮审批 warning。应把旧说明标明为历史状态，让 §2.1 和 §9 对 rev23 的描述一致。 [§2.1](F:/codist/dispatch/C10-ARCH23/ARCH-0001.rev23.draft.md:327) [§9](F:/codist/dispatch/C10-ARCH23/ARCH-0001.rev23.draft.md:628)
+
+REVIEW: block

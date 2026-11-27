@@ -1,0 +1,18 @@
+DRW-0024 注册（M8b，rev1，seq381）+ 激活；三次独立干跑 20 条 P1 处置；12 道门禁全 0
+
+图纸：drawings/DRW-0024.md（5 任务/5 模块/6 入口/6 接线，25 步 20 条 AC case 一一绑定），
+drawing_hash=5063bb63…，scope = REQ-12/13/14/16/17/158/159/166 × AC-18/19/20/21/23/24/25/184/185/192。
+注册后立刻 drawing.activated(rev1) seq382；impact affected.drawings 已加 DRW-0024（07a 复绿）；
+评审债补 DRW-0024 rev1（placeholder，未清 1 条）。
+
+出图前检查 dispatch/M8/M8B/PRE-TODO.md：M8 五条顺延债逐条定性（channel-adapter 由 M8a T02 关闭；
+ratchet/next-align/plan.active/17 条全量红归 M8 收口批）；新增两条收口批项（drawing.py list 分支
+block=None 假红 = M8-DRAWING-LIST-BLOCK，受棘轮 1473 行限制与 ARCH rev30 一起做；next align 阶段）。
+
+干跑：三次独立只读跑（r1-old/r2/终稿）。第一轮 7 P1 全改（补 modified 真接 review.py/review_model.py/
+review_schema.py/codes.py/submit.py/review_rubric.py/review_checks.py/scaffold.py/doctor.py、AC-18 反例、
+45 份历史样本、码表闭集、T05 生产物）；第二轮 5 P1 全改（夹具前置、blast 负例、accept_code 共用重验、
+T02/T04 切分、T03 注册门）；第三轮 8 P1 + 5 P2 按「注册不掩盖」写进各任务 prompt（处置表
+dry-run-disposition3.md，owner=supervisor，due=M8b 收口前）。
+
+门禁 12 道全 0（注册+激活后复跑）。

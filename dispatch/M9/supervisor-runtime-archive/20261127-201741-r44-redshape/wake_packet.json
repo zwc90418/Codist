@@ -1,0 +1,1 @@
+{"actions":["inspect","repair","continue"],"at":"2026-11-27T12:14:30.204461+00:00","evidence":["run/inbox/1bfad8b809d34e439d8f3cfe9b808705.done.json"],"reason":"malformed report.md red evidence row for C-01","schema":"codist/supervisor-wake@1","stage":"dispatch","target":"DRW-0033/T01","trigger":"red_evidence_missing"}

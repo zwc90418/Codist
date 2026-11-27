@@ -1,0 +1,16 @@
+$ python -m unittest tests.worker_runtime.round_budget.probe
+F
+======================================================================
+FAIL: test_ended_without_started_rejected (tests.worker_runtime.round_budget.probe.RoundBudgetProbe.test_ended_without_started_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\worker_runtime\round_budget\probe.py", line 17, in test_ended_without_started_rejected
+    with self.assertRaises(ledger_core.LedgerError, msg="ended without started was accepted"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: LedgerError not raised : ended without started was accepted
+
+----------------------------------------------------------------------
+Ran 1 test in 0.032s
+
+FAILED (failures=1)
+exit=1
