@@ -1003,6 +1003,29 @@
         "path": "arch/ARCH-0001.rev46.md",
         "sha256": "c7dd094a05069c4ab1712b75d9032724bef5242ee099db530d9bc3bc1a1d2676"
       }
+    },
+    {
+      "arch_hash": "68f57278cd69a580ef2f7a9e4f8d4ee08c92566a74f4848c07a6b7f2cc5dbd34",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-27T14:11:51+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-27:unattended-M9#REQ142-delta",
+        "reason": "账实对齐：① 模块 supervisor_preview 已落盘（T01 交付 src/codist/supervisor_preview.py 与离线用例），按「施工期告警、转正前禁止 register 与收口」的口径由 planned 转 existing；② ARCH 钉住的 PRD 从 rev40 换到 rev43（REQ-142 的 delta 前报口径 + AC-167/c11）。其余模块、层、层间边、ADR、technology、build_buy、current_state、gaps、migrations、target_state 一字未改，零删除。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "72944783618d535635e1f70ce3176d233016b135c2768650fa006bee66271181",
+        "id": "PRD-0001",
+        "rev": 43
+      },
+      "revision": 47,
+      "rollback_of": null,
+      "seq": 705,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev47.md",
+        "sha256": "b517c1f84b70f2abea953c4ffc75071ac49bd7664a75144f969b9ef55003f3a3"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

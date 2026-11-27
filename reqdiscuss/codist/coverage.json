@@ -1478,6 +1478,11 @@
       "title": "补充：薄通道适配器与统一探针退避（承载 `REQ-168`）",
       "verdict": "prd"
     },
+    "codist/2026-11-23-m8-worker-review-channels#19": {
+      "target": "REQ-142",
+      "title": "补充：修复轮增量评审的前报口径（操作员 2026-11-27 裁定 A，承载 `REQ-142`）",
+      "verdict": "prd"
+    },
     "codist/2026-11-24-m8c-convergence#01": {
       "target": "REQ-170",
       "title": "agy 生产通道适配器（`REQ-170`）",

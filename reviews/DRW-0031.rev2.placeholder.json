@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0031",
+    "rev": 2,
+    "hash": "ce57cd45c5f714fbe2371a864010420b217c65aad63e125af9edd5cf20686c1a"
+  },
+  "reason": "rev2：把 T01 的 kind 从 repair 改成 fix-only —— 常驻督导对字面量 repair 类任务有硬停（pause(repair, repair",
+  "target_milestone": "M9",
+  "prompt": "此处待开发：图纸 DRW-0031 rev2 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0031.rev2.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-27T14:58:00+08:00"
+}

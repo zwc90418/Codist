@@ -71,6 +71,78 @@
       "severity": "p2",
       "status": "closed",
       "summary": "已修复（2026-11-17 补审裁决轮）：retro_debt_problems / legacy_debt_problems 把 review_debt.check 的全部 E_REVIEW_DEBT_SHAPE / E_REVIEW_DEBT_COVERAGE / E_REVIEW_DEBT_UNKNOWN / E_REVIEW_DEBT_UNCONSUMED 原样传给 closure，不再按 artifact 形状或 items 是否为空过滤；顶层 /schema、artifact 缺失/null/非对象、rev 字符串、非空 items 的 COVERAGE 都有经 review_checks.gates 断言为 fail 的负例。裸 owner/due 占位表保留既有兼容（仅该形态跳过补审传播，owner/due 校验仍跑）。证据：tests/test_review_debt_retro.py 28 tests OK（run/03-retro-tests.out），定向 tests.test_review_debt + tests.test_review_debt_retro 39 tests OK（run/07-targeted-tests.out），review_debt check exit 0（run/02-debt-check.out）。"
+    },
+    {
+      "artifact": "DRW-0033/T01:src/codist/review.py:1467",
+      "due": "2026-12-27",
+      "id": "D-24d8b22554354feb940cf70e3720d4f6:F-05",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[ARCH_LAYER_VIOLATION] CLI 仍自行取得事务的账本锁，再用 ledger_locked=True 让债务服务跳过取锁。图纸明确要求评审入口只调用一个持锁操作；现在 CLI 和 API 仍分别决定事务从哪里开始。"
+    },
+    {
+      "artifact": "DRW-0033/T01:src/codist/review_debt.py:1183",
+      "due": "2026-12-27",
+      "id": "D-24d8b22554354feb940cf70e3720d4f6:F-06",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BREAK_API_CHANGED] 只读投影在最后一次文件采样之后才读账本。同一争议回滚后重试成功时，L4 可将重试的事件套到旧债表，重新列出一条当时已经关闭的债务。应在读取账本并计算投影后复核 WAL 和主表，变化时重试。"
+    },
+    {
+      "artifact": "DRW-0032/T01:src/codist/review_debt.py:1431",
+      "due": "2026-12-27",
+      "id": "D-ceeceaf88bb5441ab4a155183bce215a:F-32-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BIZ_AC_MISMATCH] 同一 ID 的核销先落盘时，合并会丢弃随后提交的有效豁免；结果取决于谁先写，而不是图纸规定的 closed < waived。"
+    },
+    {
+      "artifact": "DRW-0032/T01:src/codist/review_debt.py:1203",
+      "due": "2026-12-27",
+      "id": "D-ceeceaf88bb5441ab4a155183bce215a:F-32-02",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BREAK_API_CHANGED] 可重试的快照竞争被写入口误报为债表损坏，调用方无法据错误码决定重试。"
+    },
+    {
+      "artifact": "DRW-0032/T01:src/codist/review_debt.py:1178",
+      "due": "2026-12-27",
+      "id": "D-ceeceaf88bb5441ab4a155183bce215a:F-32-03",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BREAK_API_CHANGED] 即使债表稳定且没有恢复记录，一次 L2/L4 快照也会完整读取、解析债表两次；现有的单读回归看不到第二次 I/O。"
+    },
+    {
+      "artifact": "DRW-0031/T01:tests/test_p2_debt_gate.py:383",
+      "due": "2026-12-28",
+      "id": "D-c8f3d1067bc7422bb700642fd66487e1:F-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BIZ_AC_MISMATCH] 大小写别名修复没有被回归用例锁住：即使移除 casefold 回退，现有大小写用例的结果也不会改变。"
+    },
+    {
+      "artifact": "DRW-0036/T01:src/codist/review_lenses.py:329",
+      "due": "2026-12-28",
+      "id": "D-5c37a92c782c45a59156fc9f9cdc1874:F-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BIZ_AC_MISMATCH] delta 将缺少 rule 与显式 rule:null 视为相同，允许旧 finding 增删受保护的键。"
+    },
+    {
+      "artifact": "DRW-0036/T01:tests/test_review_lenses.py:785",
+      "due": "2026-12-28",
+      "id": "D-5c37a92c782c45a59156fc9f9cdc1874:F-02",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BIZ_AC_MISMATCH] 提示词回归测试会从输入快照匹配字段名，无法锁定发给模型的七字段指令。"
     }
   ],
   "schema": "codist/p2-debt@1"

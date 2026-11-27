@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0032",
+    "rev": 1,
+    "hash": "173f990469e3574ceb5db775394cba622a1052db2bdcd3e9126b5062e1614a0d"
+  },
+  "reason": "rev1 首次注册：独立 repair 图，接在 DRW-0031 之后压栈，修上一轮 P1 F-02（P2 债表多写者无互斥/无合并写）。评审在 T01 施工时发起，本占位仅满足注册门。",
+  "target_milestone": "M9",
+  "prompt": "此处待开发：图纸 DRW-0032 rev1 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0032.rev1.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-27T16:53:00+08:00"
+}

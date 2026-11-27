@@ -9818,6 +9818,60 @@
       "text": "两方法协议 `probe(group)->ProbeResult` / `execute(group,request)->ExecResult`，原生接 `agy`/`codex`/`dsh`，保留离线 `fake`；`custom-cli` 只许白名单占位且 `shell=False`；按 `priority` 串行探针锁定首组，全不可用按 15m/1h/3h 退避且不扣业务轮次。",
       "verdict": "prd"
     },
+    "codist/2026-11-23-m8-worker-review-channels#19#c01": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#19",
+      "digest": "c6e736e899d2b0eb",
+      "full_digest": "c6e736e899d2b0eb",
+      "kind": "bullet",
+      "reason": "现象（修复轮恒为第 1 轮/baseline）是本次改口径的事实依据。",
+      "section_digest": "836c009d087956bd",
+      "target": "REQ-142",
+      "text": "现象：codist 里每个修复轮都是新派发（新 `dispatch_id`），而 rev40 的 `REQ-142` 把 delta 前报限定为「同派发同任务上份落盘报告」，于是修复轮永远落在第 1 轮 / baseline，整份任务 diff 反复全量重审。账本实证：代码评审 27 条全为 `mode=baseline / round=1`，delta 记录 0 条。",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#19#c02": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#19",
+      "digest": "d083c08b3debd02e",
+      "full_digest": "d083c08b3debd02e",
+      "kind": "bullet",
+      "reason": "操作员裁定 A 本身：修复轮沿用同任务增量评审。",
+      "section_digest": "836c009d087956bd",
+      "target": "REQ-142",
+      "text": "裁定（操作员 2026-11-27，A）：**修复轮沿用同任务的增量评审**，不再全量重审；口径改写为「delta 前报取同一任务最近一份已落盘报告」。",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#19#c03": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#19",
+      "digest": "32d578bd4945e4b0",
+      "full_digest": "32d578bd4945e4b0",
+      "kind": "bullet",
+      "reason": "取代 #05 的「同派发」旧口径，同派发连轮仍保留为默认形态。",
+      "section_digest": "836c009d087956bd",
+      "target": "REQ-142",
+      "text": "取代关系：本节**只取代** `#03#c07` 里「前报限于本次派发」的那条限制（该条款判在 `REQ-12` 名下，不是 `#05`）；`#05` 的轮内自审规则（首轮 baseline、可配置 N 轮上限、超限封存交督导）一字不动，本节不改它。同派发内连轮评审仍绑紧邻上一轮，作为默认形态保留。",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#19#c04": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#19",
+      "digest": "b23baff84df62a56",
+      "full_digest": "b23baff84df62a56",
+      "kind": "bullet",
+      "reason": "权威归属：前报由工具按任务发布顺序唯一确定，调用方不得改选、不得跳轮。",
+      "section_digest": "836c009d087956bd",
+      "target": "REQ-142",
+      "text": "权威归属：前报由**工具**按「同一任务的发布顺序」唯一确定，调用方不得自行改选更早一轮，跳轮一律拒绝；判定只用可复核事实（任务坐标、报告自身的轮次、该任务已发布报告的最近一份），不采信调用方给的轮次，也不用文件时间或摘要相等代替发布顺序。",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#19#c05": {
+      "anchor": "codist/2026-11-23-m8-worker-review-channels#19",
+      "digest": "8c3a85295aba295c",
+      "full_digest": "8c3a85295aba295c",
+      "kind": "bullet",
+      "reason": "明确不做：不改写历史 27 条 baseline 记录；不为跨派发另造并行机制（避免两条真值）。",
+      "section_digest": "836c009d087956bd",
+      "text": "不做的事：历史 27 条 baseline 记录不改写（它们合规于旧口径）；不为跨派发另造一套并行机制，避免两条真值。",
+      "verdict": "out_of_scope"
+    },
     "codist/2026-11-24-m8c-convergence#01#c01": {
       "anchor": "codist/2026-11-24-m8c-convergence#01",
       "digest": "487dc61e42ff6d7e",

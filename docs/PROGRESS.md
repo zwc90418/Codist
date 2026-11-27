@@ -171,7 +171,7 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | REQ-139 | findings 争议按三段处理：机械筛 → 督导判（通道不同于 findings 来源）→ 争议方仍反驳才 BLOCK_VERDICT_CONFLICT 问人；督导可发回证据自查并计一次重派；裁决前任务状态不得改变，裁决后按结论推进。裁决实现见已确认的里程碑计划。 | 用户 | M6 | 图纸已注册 | T12 |
 | REQ-140 | worker 分四类闭集：需求、架构设计、工程管理、代码；类型到 {artifact_kind, 写权} 的映射表是唯一权威（需求：reqdiscuss 文档与 PRD 草稿；架构设计：ARCH 草稿；工程管理：MILESTONES 或图纸草稿，一次一个；代码：已激活图纸的 current 任务内代码），扩类必须走 PRD 升版；映射表、worker/ 配置目录与 skill 描述三者不一致即 doctor 报漂移。 | 用户 | M7 | 当前任务 | T01 |
 | REQ-141 | 派发的三根轴各自独立：worker_type（谁干）、artifact_kind（对什么干）、stage（什么阶段）；stage 一律由工具给（codist.next 或派发命令的必填参数），worker 只校验不判断，不符即 BLOCK_ROUTE_MISMATCH 且不写 dispatch.started；一次派发只产出一个制品，多制品拆多次派发。派发只能由督导发起；operator 直接发 CLI 被拒并留 capability.denied。 | 用户 | M7 | 当前实施图纸 | T02 |
-| REQ-142 | 越级拒：讨论→PRD，架构单段，管理 milestones/drawing 并列，代码认 current。制品交草稿/报告/findings/收据；讨论 not_applicable。代码轮内自审过才 submit；按配置 N 轮未过或 argue/propose 即封存代码/报告/收据交督导；N 轮有 P0/P1 则调通道前拒第 N+1 次 review run。首轮 rev=1/baseline，后续 rev=k/delta；input.materials 绑同派发同任务上份落盘 prior_report、delta_diff 的 sha256。提交→reviewing→accepted。 | 用户 | M7 | 当前实施图纸 | T02 |
+| REQ-142 | 越级拒：讨论→PRD，架构单段，管理 milestones/drawing 并列，代码认 current。制品交草稿/报告/findings/收据；讨论 not_applicable。代码轮内自审过才 submit；按配置 N 轮未过或 argue/propose 即封存代码/报告/收据交督导；N 轮有 P0/P1 则调通道前拒第 N+1 次 review run。首轮 rev=1/baseline，后续 rev=k/delta；delta 前报按任务发布序取最近一份（工具定，不得改选或跳轮），绑前报与 delta_diff 两个 sha256。提交→reviewing→accepted。 | 用户 | M7 | 当前实施图纸 | T02 |
 | REQ-143 | 制品与代码均过提交门：无有效哈希绑定的 @2 报告不得提交。P0/P1 归零；P2 完整列出并由督导落账；argue 未裁决视为未达成。pending 仅限旧收据只读回放，新代码提交须带完整评审收据。评审 type 与 worker_type 匹配（需求→prd、架构→arch、工程管理→milestones|drawing、代码→code）。worker 只可调 run/check/status/argue，不得 waive，不得改已注册报告/图纸/账本；图纸草稿写权按 REQ-140/149。签注/激活/确认归督导，授权确认归操作员。 | 用户 | M7 | 当前实施图纸 | T02 |
 | REQ-144 | 图纸签署前必须干跑：由代码 worker 在只读 runner 执行，干跑豁免「必须已激活」与 current 任务前置，回报任务边界、判据映射与缺口，记录落 dispatch/<图>/dry-run.md，必须早于该图注册时间；干跑不得写仓库。干跑走同一三轴（artifact_kind=drawing、stage=已出图未开工、runner 只读）；输出由督导或工具落盘到 dispatch/<图>/dry-run.md，绑定图纸内容哈希与 at。干跑不提交、不进提交门，review 记 not_applicable；未注册图纸从派发到只读执行再到回报被接收是完整成功路径。 | 用户 | M7 | 当前实施图纸 | T04 |
 | REQ-145 | agent 通道按类型各自一份（可继承全局默认），每组 = 供应商 + 模型 + 思考强度 + 通道；派发前按优先级串行探针，第一个通过即用；全失败落 dispatch.deferred（不写 started/ended），退避由 fold 从 deferred.at 推算，不增加 attempts、不消耗预算；报告与收据记录实际组与提示词哈希，worker 不能改配置、不能选组。与 REQ-19 同一实现，不新增第二套机制。 | 用户 | M7 | 当前任务 | T01 T06 |
@@ -242,7 +242,7 @@ M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，�
 | DRW-0025 | M9 | rev1 | 已注册（账本 seq 425） | REQ-176 … REQ-174 | 6 个，全部已完成 | T01 |
 | DRW-0026 | M9 | rev2 | 已注册（账本 seq 456） | REQ-169 | 3 个，全部已完成 | T01 |
 | DRW-0027 | M9 | rev1 | 已注册（账本 seq 448） | REQ-170 REQ-171 | 3 个，全部已完成 | T01 |
-| DRW-0028 | M9 | rev1 | 已注册（账本 seq 449） | REQ-175 REQ-177 | 4 个，全部未开工 | T01 |
+| DRW-0028 | M9 | rev7 | 已注册（账本 seq 637） | REQ-175 REQ-177 | 4 个，全部未开工 | T01 |
 | DRW-0029 | M9 | rev1 | 已注册（账本 seq 450） | REQ-08 … REQ-179 | 5 个，全部未开工 | T01 |
 | DRW-0030 | M9 | rev2 | 已注册（账本 seq 453） | REQ-180 REQ-181 | 4 个，全部未开工 | T01 |
 

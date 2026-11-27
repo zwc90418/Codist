@@ -74,6 +74,13 @@ codist 是施工链工具（需求 → 图纸 → 账本 → 督导 → 派工 �
 
 ## 运行
 
+- **不许把回合挂在「等」上（2026-11-27 实测事故）**：报告与唤醒都是**外部投递**，agent 的回合不结束就收不到。所以 `scripts/supervisor_watch.py`、`scripts/dispatch_session.py wait`、任何轮询脚本都**只许用受管后台任务启动**（`run_in_background`），启动后**立刻结束本回合**；**禁止**在同一回合里用 `job_output(wait=true)`／`job_output(wait)`／`Start-Sleep` 循环去等结果。实测：08:20:18 的 repair 唤醒包已经发出并被操作员收到，agent 却卡在 `job_output(wait=true)` 上到 08:50 都没收到，白等半小时。判据：回合内出现任何「阻塞等某个文件或作业」的调用，就是违规——等待只能以「结束回合等通知」的形式存在。
+- **启动常驻督导只用一条命令，且必须挂成受管后台任务**：`py -X utf8 scripts/supervisor_watch.py`。它**退出即代表收到唤醒**（退出码 0=有唤醒包并打印该包／1=等待超时／2=督导异常退出且无包）。**禁止**用独立进程起 `codist.supervisor run`（`Start-Process`、`.NET Process.Start`、`start /b`）——那样宿主不知道进程何时停，「后台任务已结束」这条唤醒通知永远不会到达 agent（2026-11-26 实测：49 分钟无人值守，worker 已 `propose_pending`，agent 收不到任何提示）。
+- **图纸 amend 升版后，起督导前必须走完一张三步清单**（2026-11-27 实测，rev2→rev3 连踩两次）：
+  1. **把候选稿搬进正本**：`drawing amend` 只注册，不搬文件；候选稿停在 `dispatch/M9/DRAW-*/`，`drawings/<DRW>.md` 还是旧版，`next` 会报「图纸正文 revision 与注册事件不一致」（`drawing_drift`），督导照样停。
+  2. **补两条激活**（任务级 + 图级），`--at` 一律取**当前时刻**：`py -X utf8 dispatch/M9/ledger_task_event.py --type task.activated --drawing-id <DRW> --task-id <T> --revision <新 rev> --capability-ref … --at <now> --write`，再 `--type drawing.activated --drawing-id <DRW> --revision <新 rev> --reason … --at <now> --write`。活动图引脚只认 `drawing.activated`，任务级事件不会刷新它；不补这一步，督导第一个 tick 就报 `E_SUPERVISOR_WAKE_INVALID: active drawing does not match the verified next route` 并停机（rev1→rev2 那次）。
+  3. **别写未来时间**：账本读取按 `now` 过滤事件，写成「几分钟以后」的事件在到点前对督导**不可见**，表现是「账本里明明有 rev3 激活，督导仍按 rev2 停」（rev3 那次；`HEAD.json` 已经到 557，读出来只有 555 条）。
+- **起督导前确认没有遗留唤醒包**：`run/supervisor/wake_packet.json` 留着上一轮的包时，新督导会把它当成「已唤醒」立刻停机，或让 watch 脚本误判（2026-11-27 实测：新督导 25 秒内被杀，R7 根本没派工）。`scripts/supervisor_watch.py` 现在会先记下遗留包、只有内容变化才认，并把子进程输出落到 `run/supervisor/last-run.{out,err}`；手工排查时先看这两份日志。
 - 不重启、不停 DSH 服务；新建会话是纯 API 操作。配方见 `docs/DSH-BRIDGE.md`：用 `$DSH_HOME/.credentials.yaml` 里 `client-connection/browser-session` 的密钥本地签 `dsh-auth-<authority>` cookie，再 POST `/api/session/create`。**密钥只放内存**，不进文件、日志、prompt、账本；`?token=` 那条路 agent 用不了（token 只在进程内存里）。
 
 ### 长程编排权归属（宿主 Goal 与 codist 冲突）
@@ -100,12 +107,14 @@ codist 是施工链工具（需求 → 图纸 → 账本 → 督导 → 派工 �
   - 新建会话默认不吃 `agent-default-model`，**必须显式 `session/selectModel` 钉模型**，否则会落到 V4。
   - 不写 `max`/`xhigh`：本仓默认 `high`。
 - worker 的合同写在 `dispatch/<图纸>/<任务>/prompt.md`：硬规矩、要读的文件、证据命令、自评审流程、收据与 `report.md` 格式。
-- 评审由 **worker 自己发起**：`codex exec -m gpt-6-astra -c model_reasoning_effort="high" -s read-only -C <repo> -o <out.md> -`，
-  提示从 stdin 传入；评审者只读、不许跑测试套件（会挂死）。P0/P1/P2 修完再复审。
+- 评审由 **worker 自己发起**：`codex exec -m gpt-6.2-astra -c model_reasoning_effort="high" -s read-only -C <repo> -o <out.md> -`
+  （或等价入口 `py -X utf8 scripts/review.py --prompt-file <f> --out <f> --model gpt-6.2-astra --effort high`），
+  提示从 stdin 传入；评审者只读、不许跑测试套件（会挂死）。P0/P1/P2 修完再复审。**模型名必须写全 `gpt-6.2-astra`**：`gpt-6-astra` 是旧模板里的笔误（2026-11-27 实测，用它会静默落到旧模型）。
 - 督导只做两件事：派工、按 `report.md` + 证据文件验收；不在施工轮里代改代码，也不替 worker 发起评审。
 - 常驻进程必须有心跳、健康状态与优雅停机；轮询按 `mtime/size` 廉价判断，不整文件解析大 JSON。
 - 越权动作一律拒绝并留痕；权限是一份能力清单，只在一处判定。
 - 仓库内不写机器路径、主机名或凭据；环境是否达标只在 `codist.doctor` 一处判定；缓存缺失按冷启动处理，不算损坏。
+- **agy 启动自检偶发 EOF 属通道瞬断，不判通道损坏、不按间隔退避**（2026-11-27 实测 + 前任督导复核）：`Eligibility check failed … EOF` 与 `backend returned an empty conversation id` 都是启动自检访问 Google 账号接口（`oauth2/v2/userinfo`、`v1internal:loadCodeAssist`）时的瞬时网络失败。**与「距上一轮结束的间隔」无因果关系**：314 秒后崩、310 秒后成功；间隔 <1 分钟的派工成功 8 次以上。所以处置是：不降级、不改通道、不按间隔退避；把这类崩溃当**可重试的通道启动失败**在督导内部吸收（有界重试 2–3 次、间隔 20–30 秒、独立错误类 `channel_startup_transient`），只有重试耗尽才唤醒 agent。真正的缺口是启动崩溃这条路既不重试也不冷却（冷却只挂在超时路径）。
 - 派工模板（硬规矩、证据命令、自评审、回执格式，含「报告只能在评审落盘后写」「`gates.log` 只许工具追加」两条可执行判据）：模板见 `docs/DISPATCH-TEMPLATE.md`。
 
 ## 汇报

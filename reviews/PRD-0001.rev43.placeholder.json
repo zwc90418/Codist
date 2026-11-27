@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "72944783618d535635e1f70ce3176d233016b135c2768650fa006bee66271181",
+    "id": "PRD-0001",
+    "kind": "prd",
+    "rev": 43
+  },
+  "at": "2026-11-27T14:12:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：PRD PRD-0001 rev43 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/PRD-0001.rev43.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "rev43 只按 r2 的三条 P1 纠错（取代关系改指 #03#c07、五条条款全量绑定过 strict、撤回 rev41 的误建收据），需求与验收逐字不变；复审 r3 通过后落正式记录。授权：operator@2026-11-27:unattended-M9#REQ142-delta。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M9"
+}

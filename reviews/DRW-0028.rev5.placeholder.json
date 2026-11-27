@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0028",
+    "rev": 5,
+    "hash": "4c04b1be444ae9bd2855ccc46713e1eca118da57c5a4030b85f60dca9cdcda44"
+  },
+  "reason": "M9b-3 rev5：按操作员指令恢复派工选组真探针、去掉冷却，并给评审作答提示词补合格样例",
+  "target_milestone": "M9",
+  "prompt": "此处待开发：图纸 DRW-0028 rev5 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0028.rev5.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-27T07:40:16+08:00"
+}
