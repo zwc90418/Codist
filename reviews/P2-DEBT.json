@@ -161,6 +161,15 @@
       "severity": "p2",
       "status": "open",
       "summary": "[ARCH_LAYER_VIOLATION] 图纸正文和归档绕过已有受限读取边界；预览与常规首派都可能在哈希校验前阻塞或读入任意大小的文件。"
+    },
+    {
+      "artifact": "DRW-0028/T02:src/codist/supervisor_preview.py:368",
+      "due": "2026-12-28",
+      "id": "D-7cd482aa47624f4c8ed5b259737e3c1e:F-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BIZ_AC_MISMATCH] custom_dispatch 的收口检查读取未按 at 截断的完整账本，未来时间戳的 drawing.closed 事件可能阻塞当前时刻本应合法的派工。"
     }
   ],
   "schema": "codist/p2-debt@1"
