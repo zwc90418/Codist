@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 import argparse, io, json, sys, threading, time
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Any
 
 from . import activation, agents_config, arch_register, arch_schema, clock, drawing, drawing_arch_pin
 from . import drawing_registry, drawing_schema, ledger_core, ledger_store, milestones, next as next_route
-from . import next_model, plan_inputs, supervisor_brief, supervisor_budget, supervisor_loop, supervisor_preview
-from . import supervisor_queue as queue_model, supervisor_reconcile, supervisor_wake, worker
+from . import next_model, plan_inputs, supervisor_brief, supervisor_budget, supervisor_lease, supervisor_loop
+from . import supervisor_preview, supervisor_queue as queue_model, supervisor_reconcile, supervisor_wake, worker
 from .drawing_codes import is_blocking
 
 COMMANDS = ("check-config", "run", "logs", "queue", "wait", "intervene", "preview")
@@ -26,14 +27,12 @@ _SUPERVISOR = {"id": "supervisor", "role": "supervisor"}
 
 @contextmanager
 def bind_control(root: Path, dispatch_id: str, control: object, *, wait_reclaimed: Callable[[], object] | None = None) -> Iterator[None]:
-    key = (Path(root).resolve(), dispatch_id)
-    entry = (control, wait_reclaimed)
+    key, entry = (Path(root).resolve(), dispatch_id), (control, wait_reclaimed)
     with _CONTROLS_LOCK: _ACTIVE_CONTROLS[key] = entry
     try: yield
     finally:
         with _CONTROLS_LOCK:
             if _ACTIVE_CONTROLS.get(key) == entry: del _ACTIVE_CONTROLS[key]
-
 
 def _reclaim_bound_control(root: Path, dispatch_id: str) -> bool:
     key = (Path(root).resolve(), dispatch_id)
@@ -43,7 +42,6 @@ def _reclaim_bound_control(root: Path, dispatch_id: str) -> bool:
     if entry[1] is None: return False
     try: return bool(entry[1]())
     except TimeoutError: return False
-
 
 def _wait_kill_confirmed(budget: supervisor_budget.SupervisorBudget, dispatch_id: str, timeout_s: float) -> supervisor_budget.RunBudgetState | None:
     deadline, last_marker = time.monotonic() + timeout_s, None
@@ -57,6 +55,28 @@ def _wait_kill_confirmed(budget: supervisor_budget.SupervisorBudget, dispatch_id
         if time.monotonic() >= deadline: return None
         time.sleep(min(0.05, max(0.0, deadline - time.monotonic())))
 
+class SupervisorLeaseGuard:
+    """督导管理命令的仓外租约、角色与 epoch 统一守卫（被拒统一经 supervisor_lease 落 capability.denied）。"""
+    def __init__(self, root: str | Path, *, codist_home: str | Path | None = None, project_id: str | None = None, now_fn: Callable[[], datetime] | None = None, key_fn: Callable[[], str] | None = None, ledger: ledger_store.Ledger | None = None) -> None:
+        self.root, self._now_fn, self._ledger = Path(root), (clock.utc_now if now_fn is None else now_fn), ledger
+        self.store = supervisor_lease.LeaseStore(self.root, codist_home=codist_home, project_id=project_id, now_fn=self._now_fn, key_fn=key_fn)
+    def _at(self, now: datetime | None) -> datetime: return self._now_fn() if now is None else now
+    def _run_guarded(self, fn: Callable[[], supervisor_lease.LeaseRecord], *, now: datetime | None, obj: Mapping[str, Any] | None = None) -> supervisor_lease.LeaseRecord:
+        at = self._at(now)
+        try: return fn()
+        except supervisor_lease.LeaseError as exc:
+            if exc.denial is not None: supervisor_lease.record_capability_denied(self.root, exc.denial, now=at, obj=obj, ledger=self._ledger)
+            raise
+    def bind(self, session_id: str, *, supervisor_pid: int | None = None, expected_epoch: int | None = None, now: datetime | None = None, actor_role: str = "supervisor") -> supervisor_lease.LeaseRecord:
+        at = self._at(now)
+        return self._run_guarded(lambda: self.store.bind(session_id, supervisor_pid=supervisor_pid, expected_epoch=expected_epoch, now=at, actor_role=actor_role), now=at)
+    def rotate(self, to_session: str, *, expected_epoch: int | None = None, supervisor_pid: int | None = None, now: datetime | None = None, actor_role: str = "supervisor", current_lease_key: str | None = None, takeover: bool = False) -> supervisor_lease.LeaseRecord:
+        at = self._at(now)
+        return self._run_guarded(lambda: self.store.rotate(to_session, expected_epoch=expected_epoch, supervisor_pid=supervisor_pid, now=at, actor_role=actor_role, current_lease_key=current_lease_key, takeover=takeover), now=at)
+    def authorize(self, command: str, caller: supervisor_lease.CallerIdentity | None, *, now: datetime | None = None, obj: Mapping[str, Any] | None = None) -> supervisor_lease.LeaseRecord:
+        return self._run_guarded(lambda: self.store.verify(caller, command=command), now=now, obj=obj)
+    def authorize_cli(self, command: str, *, env: Mapping[str, str] | None = None, now: datetime | None = None, obj: Mapping[str, Any] | None = None) -> supervisor_lease.LeaseRecord:
+        return self.authorize(command, supervisor_lease.caller_from_env(env), now=now, obj=obj)
 
 class _ParserError(ValueError): pass
 class _Parser(argparse.ArgumentParser):
@@ -98,20 +118,15 @@ def _parse_positive_int(raw: str | None, path: str) -> int | None:
 class _QueueRuntime:
     def __init__(self, root: Path) -> None:
         self.root, self.queue, self.store = root, queue_model.SupervisorQueue(root, now_fn=clock.utc_now), ledger_store.Ledger(root)
-        self.events, self.closed, self.registered = [], {}, {}
-        self.active, self.registry, self.blocks = None, None, {}
+        self.events, self.closed, self.registered, self.active, self.registry, self.blocks = [], {}, {}, None, None, {}
     def facts(self) -> queue_model.DrawingFacts:
         self.events = (self.store.verified_events() if (self.root / "ledger").exists() and not ledger_store.empty_skeleton(self.root) else [])
-        snapshot = queue_model.drawing_facts(self.events)
-        self.closed, self.registered, self.active = snapshot.closed, snapshot.registered, snapshot.active
-        return snapshot
+        snapshot = queue_model.drawing_facts(self.events); self.closed, self.registered, self.active = snapshot.closed, snapshot.registered, snapshot.active; return snapshot
     def registrations(self) -> dict[tuple[str, int], queue_model.DrawingPin]:
-        if self.registry is None:
-            self.registry = {(r["drawing_id"], r["revision"]): queue_model.DrawingPin(r["drawing_id"], r["revision"], r["drawing_hash"]) for r in drawing_registry.load_registry(self.root)}
+        if self.registry is None: self.registry = {(r["drawing_id"], r["revision"]): queue_model.DrawingPin(r["drawing_id"], r["revision"], r["drawing_hash"]) for r in drawing_registry.load_registry(self.root)}
         return self.registry
     def select(self, drawing_id: str, *, repair: bool) -> queue_model.DrawingPin:
-        if not queue_model.DRAWING_ID.fullmatch(drawing_id):
-            raise queue_model.QueueError(queue_model.CYCLE, f"{drawing_id!r} is not a registered drawing", "business_reject")
+        if not queue_model.DRAWING_ID.fullmatch(drawing_id): raise queue_model.QueueError(queue_model.CYCLE, f"{drawing_id!r} is not a registered drawing", "business_reject")
         pin = max((p for p in self.registrations().values() if p.drawing_id == drawing_id), key=lambda p: p.revision, default=None)
         if pin is None: raise queue_model.QueueError(queue_model.CYCLE, f"{drawing_id} is not registered", "business_reject")
         tasks = self.block(pin)["tasks"]
@@ -124,8 +139,7 @@ class _QueueRuntime:
             if not queue_model.DRAWING_ID.fullmatch(pin.drawing_id) or any(row is None or row.drawing_hash != pin.drawing_hash for row in (self.registrations().get(key), self.registered.get(key))):
                 raise queue_model.QueueError(queue_model.CYCLE, f"{pin.drawing_id} rev{pin.revision} is not registered", "business_reject")
             block = drawing_registry._registered_text_block(self.root, pin.drawing_id, pin.revision, pin.drawing_hash)
-            if block is None or not isinstance(block.get("tasks"), list):
-                raise queue_model.QueueError(queue_model.INVALID, f"registered drawing source is unavailable for {pin.drawing_id}")
+            if block is None or not isinstance(block.get("tasks"), list): raise queue_model.QueueError(queue_model.INVALID, f"registered drawing source is unavailable for {pin.drawing_id}")
             self.blocks[pin] = block
         return self.blocks[pin]
     def dependencies(self, pin: queue_model.DrawingPin) -> frozenset[str]: return queue_model.dependencies(self.block(pin), pin.drawing_id)
@@ -135,66 +149,47 @@ class _QueueRuntime:
         except FileNotFoundError: return queue_model.TickDecision("standby")
         return queue_model.exhaustion(plan, self.events, self.closed, self.block)
     def tick(self, *, expected: queue_model.DrawingPin | None = None) -> queue_model.TickDecision:
-        self.registry, self.blocks = None, {}
-        return self.queue.tick(self.facts, self.dependencies, self.activate, self.exhausted, expected=expected)
-
+        self.registry, self.blocks = None, {}; return self.queue.tick(self.facts, self.dependencies, self.activate, self.exhausted, expected=expected)
     def design_confirmation(self, at: datetime) -> dict | None:
         snapshot = self.facts()
-        if snapshot.active or snapshot.closed or not any(event["type"] == "prd.registered" for event in self.events):
-            return None
-        facts = next_route.collect_facts(self.root, events=self.events)
-        stage = next_model.select_stage(facts)
+        if snapshot.active or snapshot.closed or not any(event["type"] == "prd.registered" for event in self.events): return None
+        facts = next_route.collect_facts(self.root, events=self.events); stage = next_model.select_stage(facts)
         state = self.queue.read() if stage in ("drawing", "dispatch", "close") else queue_model.QueueState()
-        if (target := queue_model.confirmation_target(stage, facts, state, milestones.next_rev(self.events))) is None:
-            return None
-        stage, identity = target
-        pending = state.pending[0] if state.pending else None
-        grant = queue_model.stage_grant(stage, identity, self.events, at)
-        if grant is None:
-            return {"stage": stage, "blocker": "BLOCK_CONFIRM_REQUIRED"}
+        if (target := queue_model.confirmation_target(stage, facts, state, milestones.next_rev(self.events))) is None: return None
+        stage, identity = target; pending = state.pending[0] if state.pending else None
+        if (grant := queue_model.stage_grant(stage, identity, self.events, at)) is None: return {"stage": stage, "blocker": "BLOCK_CONFIRM_REQUIRED"}
         blocked = {"stage": stage, "grant_seq": grant["seq"], "blocker": "BLOCK_CONFIRM_REQUIRED"}
         if stage == "arch":
             with self.store.locked():
                 if queue_model.stage_grant(stage, identity, self.store.verified_events(), at) != grant or not arch_schema.ID.fullmatch(identity["id"]): return blocked
-                source = self.root / "arch" / f"{identity['id']}.md"; raw = source.read_bytes(); text = raw.decode("utf-8")
-                block, findings = arch_schema.parse(text)
+                source = self.root / "arch" / f"{identity['id']}.md"; raw = source.read_bytes(); text = raw.decode("utf-8"); block, findings = arch_schema.parse(text)
                 if not block or findings or (block.get("arch_id"), block.get("revision")) != (identity["id"], identity["revision"]): return {**blocked, "findings": findings}
-                signed = queue_model.signed_arch(text, block, grant, at)
-                validated, findings = arch_register.load_text(signed, self.root, path=source, review_snapshot=raw)
+                signed = queue_model.signed_arch(text, block, grant, at); validated, findings = arch_register.load_text(signed, self.root, path=source, review_snapshot=raw)
                 if validated is None or is_blocking(findings): return {**blocked, "findings": findings}
-                report = arch_register._commit_registration(self.root, validated, signed, arch_register._split_findings(findings), self.store)
-                if not report["ok"]: return {**blocked, "findings": report["findings"]}
+                if not (report := arch_register._commit_registration(self.root, validated, signed, arch_register._split_findings(findings), self.store))["ok"]: return {**blocked, "findings": report["findings"]}
         elif stage == "milestones":
             if not (self.root / "docs/MILESTONES.draft.md").is_file(): return blocked
-            with redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
-                status = milestones.main(["confirm", "--root", str(self.root), "--now", at.isoformat(), "--json"])
+            with redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors: status = milestones.main(["confirm", "--root", str(self.root), "--now", at.isoformat(), "--json"])
             if status: return {**blocked, "detail": output.getvalue() or errors.getvalue()}
         else:
             if not all(facts["pins"].values()): return blocked
             if pending is None and facts["drawing"] is None:
                 if is_blocking(findings := self.register_candidate(identity, grant, at)): return {**blocked, "findings": findings}
                 self.facts()
-            pin = pending or self.registered.get((identity["id"], identity["revision"]))
-            if pin is None: return blocked
+            if (pin := pending or self.registered.get((identity["id"], identity["revision"]))) is None: return blocked
             registered = next_route._read_drawing(self.root, asdict(pin))
-            if (registered["drift"] or registered["milestone"] != facts["milestone"]
-                    or not next_route._drawing_pin_ok(registered, facts["prd"], facts["arch"])): return blocked
+            if registered["drift"] or registered["milestone"] != facts["milestone"] or not next_route._drawing_pin_ok(registered, facts["prd"], facts["arch"]): return blocked
             if pending is not None: self.tick(expected=pending)
             else: queue_model.check_order((pin,), self.closed, self.dependencies); self.activate(pin, at)
         return {"stage": next_model.select_stage(next_route.collect_facts(self.root)), "from_stage": stage, "grant_seq": grant["seq"]}
-
     def register_candidate(self, identity: dict, grant: dict, at: datetime) -> list[dict[str, str]]:
         owner, revision = identity["id"], identity["revision"]
-        if not queue_model.DRAWING_ID.fullmatch(owner):
-            raise queue_model.QueueError(queue_model.INVALID, "invalid candidate drawing ID")
-        text = (self.root / "drawings" / f"{owner}.md").read_text(encoding="utf-8")
-        block, findings = queue_model.candidate_block(text, owner, revision)
+        if not queue_model.DRAWING_ID.fullmatch(owner): raise queue_model.QueueError(queue_model.INVALID, "invalid candidate drawing ID")
+        text = (self.root / "drawings" / f"{owner}.md").read_text(encoding="utf-8"); block, findings = queue_model.candidate_block(text, owner, revision)
         if block is None: return findings
-        findings = drawing_arch_pin._review_findings(block, self.root, owner, revision, now=at.isoformat())
-        if is_blocking(findings): return findings
+        if is_blocking(findings := drawing_arch_pin._review_findings(block, self.root, owner, revision, now=at.isoformat())): return findings
         with TemporaryDirectory(dir=self.queue.path.parent) as temp:
-            signed = Path(temp) / f"{owner}.md"
-            signed.write_text(queue_model.signed_drawing(text, block, grant, at), encoding="utf-8")
+            signed = Path(temp) / f"{owner}.md"; signed.write_text(queue_model.signed_drawing(text, block, grant, at), encoding="utf-8")
             return drawing.check_file(signed, root=self.root, now=at.isoformat())
 
 class _BriefHook:
@@ -298,20 +293,21 @@ class SupervisorCli:
             cmd = supervisor_budget.validate_intervene_args(args.action, args.extra_seconds)
             wait_s = supervisor_budget.parse_positive_int_arg(args.wait_timeout_s, "/wait-timeout-s") if args.wait_timeout_s is not None else 5
             with supervisor_loop.pin_project_root(args.project, args.root) as (root, _):
-                resolved, now = agents_config.resolve(root), clock.utc_now()
+                now = clock.utc_now()
+                SupervisorLeaseGuard(root, now_fn=lambda: now).authorize_cli("intervene", now=now, obj={"kind": "dispatch", "id": args.dispatch_id or "active"})
+                resolved = agents_config.resolve(root)
                 budget = supervisor_budget.SupervisorBudget(root, resolved.supervisor, now_fn=lambda: now)
                 result = budget.intervene(action=cmd.action, extra_seconds=cmd.extra_seconds, dispatch_id=args.dispatch_id, wake_id=args.wake_id, idempotency_key=args.idempotency_key, confirm_kill=False, now=now)
                 state, reclaimed_live = result.state, False
                 if result.reclaim and state.status != "killed":
-                    if _reclaim_bound_control(root, state.dispatch_id):
-                        state = budget.confirm_killed(state.dispatch_id, now=clock.utc_now()); reclaimed_live = True
+                    if _reclaim_bound_control(root, state.dispatch_id): state = budget.confirm_killed(state.dispatch_id, now=clock.utc_now()); reclaimed_live = True
                     else:
                         if (confirmed := _wait_kill_confirmed(budget, state.dispatch_id, float(wait_s))) is None:
                             raise supervisor_budget.BudgetError(supervisor_budget.ACTION_ERROR, "/active", "kill requested but process-tree reclamation was not confirmed", "conflict")
                         state, reclaimed_live = confirmed, True
                 elif result.reclaim and state.status == "killed": reclaimed_live = True
                 supervisor_loop.OpsLog(root).append("info", "supervisor.budget.intervene", at=now, data={"action": result.action, "dispatch_id": state.dispatch_id, "effective_budget_s": result.effective_budget_s, "extra_seconds": result.extra_seconds, "reclaim": result.reclaim, "reclaimed_live": reclaimed_live, "replayed": result.replayed})
-        except supervisor_budget.BudgetError as exc: print(exc, file=sys.stderr); return 3 if exc.kind == "system_error" else 2
+        except (supervisor_budget.BudgetError, supervisor_lease.LeaseError) as exc: print(exc, file=sys.stderr); return 3 if exc.kind == "system_error" else 2
         except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc: print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
         payload = {"action": result.action, "base_budget_s": state.base_budget_s, "dispatch_id": state.dispatch_id, "effective_budget_s": result.effective_budget_s, "extensions": state.extensions, "extra_seconds": state.extra_seconds, "ok": True, "reclaim": result.reclaim, "reclaimed_live": reclaimed_live, "replayed": result.replayed, "status": state.status, "target": state.target}
         print(json.dumps(payload, ensure_ascii=False, sort_keys=True) if args.json else f"ok: action={result.action} status={state.status} effective_budget_s={result.effective_budget_s}"); return 0
@@ -320,6 +316,7 @@ class SupervisorCli:
         if args.queue_action is None: print("E_FIELD_OUT_OF_RANGE: /args: bare queue is not implemented; specify add, drop or list", file=sys.stderr); return 2
         try:
             with supervisor_loop.pin_project_root(args.project, args.root) as (root, _):
+                if args.queue_action in ("add", "drop"): SupervisorLeaseGuard(root).authorize_cli(f"queue.{args.queue_action}", obj={"kind": "drawing", "id": args.drawing_id})
                 runtime = _QueueRuntime(root); queue = runtime.queue
                 if args.queue_action == "add":
                     select = lambda: runtime.select(args.drawing_id, repair=args.repair)
@@ -329,7 +326,7 @@ class SupervisorCli:
                 else: state = queue.read()
                 active = runtime.facts().active
             print(json.dumps({**state.document(), **queue_model.delegate_anchor(), "active": asdict(active) if active else None, "ok": True}, sort_keys=True)); return 0
-        except queue_model.QueueError as exc:
+        except (queue_model.QueueError, supervisor_lease.LeaseError) as exc:
             print(json.dumps({"ok": False, "code": exc.code, "message": exc.detail, "kind": exc.kind, "fix": exc.fix}, ensure_ascii=False, sort_keys=True) if args.json else exc, file=sys.stderr); return 3 if exc.kind == "system_error" else 2
         except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError, ledger_core.LedgerError, activation.ActivationError) as exc: print(exc, file=sys.stderr); return 3 if getattr(exc, "code", None) == "E_INTERNAL" else 2
         except (OSError, ValueError, RuntimeError) as exc: print(queue_model.QueueError(queue_model.INVALID, str(exc), "system_error"), file=sys.stderr); return 3
@@ -343,42 +340,31 @@ class SupervisorCli:
         try:
             max_ticks = _parse_positive_int(args.max_ticks, "/max-ticks")
             with supervisor_loop.pin_project_root(args.project, args.root) as (root, root_id):
+                if (caller := supervisor_lease.caller_from_env()) is not None: SupervisorLeaseGuard(root).authorize("run", caller)
                 resolved, runtime, progress = agents_config.resolve(root), _QueueRuntime(root), {}
-
                 def on_tick(tick_number: int, at: datetime) -> None:
                     nonlocal progress
-                    runtime.queue.now_fn = lambda: at
-                    step_data: dict = {}
+                    runtime.queue.now_fn, step_data = lambda: at, {}
                     try:
                         wake.budget.flush_pending_clear(now=at); runtime.facts()
                         if not (root / supervisor_wake.WAKE_PATH).is_file() and (confirmation := runtime.design_confirmation(at)) is not None:
-                            progress = step_data = confirmation
-                            loop.ops_log.append("info", "supervisor.queue.design_confirmation", at=at, data=confirmation)
+                            progress = step_data = confirmation; loop.ops_log.append("info", "supervisor.queue.design_confirmation", at=at, data=confirmation)
                             if "blocker" in confirmation: loop.request_stop()
-                        elif (action := wake.tick(at, runtime.events, drawing_active=runtime.active)) is not None:
-                            progress = step_data = action
-                        elif (qdata := supervisor_wake.queue_tick(runtime, wake, tick_number, at)) is not None:
-                            progress = step_data = qdata
+                        elif (action := wake.tick(at, runtime.events, drawing_active=runtime.active)) is not None: progress = step_data = action
+                        elif (qdata := supervisor_wake.queue_tick(runtime, wake, tick_number, at)) is not None: progress = step_data = qdata
                     except queue_model.QueueError as exc:
                         loop.ops_log.append("warn", "supervisor.queue.rejected", at=at, data={"code": exc.code, "fix": exc.fix, "kind": exc.kind})
                         if exc.kind != "conflict": loop.request_stop()
                     brief_hook.after_tick(runtime, wake, loop, step_data, at)
-
                 def on_startup(_at: datetime) -> None: brief_hook.seed(wake.budget.read().duty)
-
                 loop = supervisor_loop.SupervisorLoop(root, resolved.supervisor, expected_root_id=root_id, on_startup=on_startup, on_tick=on_tick, lifetime=lambda: wake)
                 def start(run, at, pool): return supervisor_wake.start_dispatch(root, runtime.store, run, at, pool, clock.utc_now, worker.execute_prepared)
-                wake = supervisor_wake.WakeService(root, loop, runtime.store, start=start, prepare=supervisor_preview.validated_prepare(worker.prepare),
-                                                   collect_facts=next_route.collect_facts, gate_receipts=worker.gate_receipts, push=supervisor_wake.dsh_transport(root))
-                brief_hook = _BriefHook(root)
-                summary = loop.run(max_ticks=max_ticks)
-        except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc:
-            print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
-        except (OSError, ledger_core.LedgerError, activation.ActivationError, queue_model.QueueError) as exc:
-            print(exc, file=sys.stderr); return 3
-        print(json.dumps({**progress, "heartbeat_writes": summary.heartbeat_writes, "ok": True, "stopped_by": summary.stopped_by, "ticks": summary.ticks}, ensure_ascii=False, sort_keys=True)
-              if args.json else f"ok: ticks={summary.ticks} heartbeat_writes={summary.heartbeat_writes} stopped_by={summary.stopped_by}")
-        return 0
+                wake = supervisor_wake.WakeService(root, loop, runtime.store, start=start, prepare=supervisor_preview.validated_prepare(worker.prepare), collect_facts=next_route.collect_facts, gate_receipts=worker.gate_receipts, push=supervisor_wake.dsh_transport(root))
+                brief_hook = _BriefHook(root); summary = loop.run(max_ticks=max_ticks)
+        except supervisor_lease.LeaseError as exc: print(exc, file=sys.stderr); return 3 if exc.kind == "system_error" else 2
+        except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc: print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
+        except (OSError, ledger_core.LedgerError, activation.ActivationError, queue_model.QueueError) as exc: print(exc, file=sys.stderr); return 3
+        print(json.dumps({**progress, "heartbeat_writes": summary.heartbeat_writes, "ok": True, "stopped_by": summary.stopped_by, "ticks": summary.ticks}, ensure_ascii=False, sort_keys=True) if args.json else f"ok: ticks={summary.ticks} heartbeat_writes={summary.heartbeat_writes} stopped_by={summary.stopped_by}"); return 0
 
     def _logs(self, args: argparse.Namespace) -> int:
         try:

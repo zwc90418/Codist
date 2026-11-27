@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 from codist import activation, arch_impact, arch_schema, drawing_registry, ledger_store, ledger_view, milestones, next_model, review_placeholder
 from codist import next as next_route
-from codist import drawing_parse, prd_registry, supervisor, supervisor_loop, supervisor_queue
+from codist import channel_adapter, drawing_parse, prd_registry, supervisor, supervisor_lease, supervisor_loop, supervisor_queue
 from codist.canonical import content_hash, prd_digest, prd_hash
 from codist.declarations import drawing_hash
 from tests import drawing_support
@@ -34,9 +34,26 @@ FIRST, SECOND, THIRD = "DRW-0001", "DRW-0002", "DRW-0003"
 
 class QueueFixture(unittest.TestCase):
     def setUp(self):
-        self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
-        self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(self.root / "home")}))
+        base = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self.home = base / "home"
+        self.root = base / "project"
+        self.root.mkdir()
         self.store = ledger_store.Ledger(self.root)
+        self.enterContext(patch.dict(os.environ, {}, clear=False))
+        for key in (*supervisor_lease.ENV_KEYS, "CODIST_LIVE_PROBE"):
+            os.environ.pop(key, None)
+        self.enterContext(patch.object(channel_adapter._default, "_live_probe", False))
+        self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
+        lease = supervisor.SupervisorLeaseGuard(
+            self.root, codist_home=self.home, now_fn=lambda: NOW, ledger=self.store,
+        ).bind("fixture-queue-session", now=NOW)
+        self.enterContext(patch.dict(os.environ, {
+            "CODIST_HOME": str(self.home),
+            "CODIST_SUPERVISOR_ROLE": "supervisor",
+            "CODIST_SUPERVISOR_SESSION_ID": lease.session_id,
+            "CODIST_SUPERVISOR_EPOCH": str(lease.epoch),
+            "CODIST_SUPERVISOR_LEASE_KEY": lease.lease_key,
+        }))
         self.queue = self.root / supervisor_queue.QUEUE_PATH
         self.pins = {}
 

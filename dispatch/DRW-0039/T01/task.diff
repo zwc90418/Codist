@@ -33,10 +33,36 @@ diff --git a/src/codist/supervisor.py b/src/codist/supervisor.py
                  if args.queue_action == "add":
                      select = lambda: runtime.select(args.drawing_id, repair=args.repair)
 diff --git a/tests/test_supervisor_budget.py b/tests/test_supervisor_budget.py
-index da625726..2c3e7ef1 100644
+index da625726..040dd64a 100644
 --- a/tests/test_supervisor_budget.py
 +++ b/tests/test_supervisor_budget.py
-@@ -410,6 +410,25 @@ class SoftBudget(unittest.TestCase):
+@@ -12,7 +12,7 @@ from pathlib import Path
+ from tempfile import TemporaryDirectory
+ from unittest.mock import patch
+ 
+-from codist import agents_config, codes, config
++from codist import agents_config, channel_adapter, codes, config, supervisor_lease
+ from codist.drawing_codes import terminal_rows
+ 
+ DOC = Path(__file__).resolve().parents[1] / "docs" / "DRAWING-CODES.md"
+@@ -240,6 +240,8 @@ class SupervisorCli(unittest.TestCase):
+         self.root = base / "project"
+         self.root.mkdir()
+         self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(self.home)}))
++        for key in (*supervisor_lease.ENV_KEYS, "CODIST_LIVE_PROBE"):
++            os.environ.pop(key, None)
+         self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
+         self.write_json(self.home / "agents.json", {"supervisor": {
+             "task_budget_s": 900, "max_duty_dispatches": 3, "on_breaker": "pause",
+@@ -404,12 +406,33 @@ class SoftBudget(unittest.TestCase):
+         self.root = base / "project"
+         self.root.mkdir()
+         self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(self.home)}))
++        for key in (*supervisor_lease.ENV_KEYS, "CODIST_LIVE_PROBE"):
++            os.environ.pop(key, None)
+         self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
+         self.home.mkdir(parents=True, exist_ok=True)
+         (self.home / "agents.json").write_text(
              json.dumps({"supervisor": {"task_budget_s": {"default": 60, "code": 60}}}),
              encoding="utf-8",
          )
@@ -62,7 +88,7 @@ index da625726..2c3e7ef1 100644
  
      def _spawn_worker(self, name: str, *, timeout: int = 30):
          import sys
-@@ -444,8 +463,14 @@ class SoftBudget(unittest.TestCase):
+@@ -444,8 +467,14 @@ class SoftBudget(unittest.TestCase):
      def _intervene_cli(self, *argv: str) -> tuple[int, str, str]:
          from codist import supervisor
  
@@ -78,7 +104,31 @@ index da625726..2c3e7ef1 100644
              code = supervisor.main(["intervene", *argv])
          return code, stdout.getvalue(), stderr.getvalue()
  
-@@ -1161,6 +1186,24 @@ class DaemonClosedLoop(unittest.TestCase):
+@@ -879,6 +908,9 @@ class Breaker(unittest.TestCase):
+         self.root = base / "project"
+         self.root.mkdir()
+         self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(self.home)}))
++        for key in (*supervisor_lease.ENV_KEYS, "CODIST_LIVE_PROBE"):
++            os.environ.pop(key, None)
++        self.enterContext(patch.object(channel_adapter._default, "_live_probe", False))
+         self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
+         self.home.mkdir(parents=True, exist_ok=True)
+ 
+@@ -1103,6 +1135,13 @@ class DaemonClosedLoop(unittest.TestCase):
+         "print('worker-exiting-cleanly', flush=True)\n"
+     )
+ 
++    def setUp(self) -> None:
++        self.enterContext(patch.dict(os.environ, {}, clear=False))
++        for key in (*supervisor_lease.ENV_KEYS, "CODIST_LIVE_PROBE"):
++            os.environ.pop(key, None)
++        self.enterContext(patch.object(channel_adapter._default, "_live_probe", False))
++        self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
++
+     def _setup_live_daemon(self, *, task_budget_s, timeout_s: int, grace_s: int, stall_timeout_s: int = 300, msg: str = "step-1: working past soft budget"):
+         import sys
+         from codist import agents_config, supervisor_loop, supervisor_wake, worker
+@@ -1161,6 +1200,24 @@ class DaemonClosedLoop(unittest.TestCase):
                  time.sleep(0.02)
          return pid
  
@@ -103,7 +153,7 @@ index da625726..2c3e7ef1 100644
      def test_daemon_extend_keeps_running_and_accepts(self) -> None:
          from types import SimpleNamespace
          from codist import supervisor, supervisor_loop, supervisor_wake
-@@ -1199,7 +1242,7 @@ class DaemonClosedLoop(unittest.TestCase):
+@@ -1199,7 +1256,7 @@ class DaemonClosedLoop(unittest.TestCase):
  
          # Extend +40s via real supervisor CLI with bound dispatch_id/wake_id/idempotency_key -> effective_budget_s becomes 60s.
          stdout, stderr = io.StringIO(), io.StringIO()
@@ -112,7 +162,16 @@ index da625726..2c3e7ef1 100644
              code = supervisor.main([
                  "intervene", "--action", "extend", "--extra-seconds", "40",
                  "--dispatch-id", pkt["dispatch_id"], "--wake-id", pkt["wake_id"], "--idempotency-key", "daemon-ext-1",
-@@ -1501,7 +1544,8 @@ class DaemonClosedLoop(unittest.TestCase):
+@@ -1299,7 +1356,7 @@ class DaemonClosedLoop(unittest.TestCase):
+         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as err_rs, patch.object(supervisor_wake, "start_dispatch", side_effect=AssertionError("should stop cleanly or dispatch only after flush")):
+             # Put unrelated wake? No, let flush clear stale packet, then check no AttributeError & pending_clear_wake_id cleared!
+             pass
+-        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as err_rs, patch.object(supervisor_wake.WakeService, "_launch", return_value={"action": "stub"}):
++        with patch.dict(os.environ, self._bind_lease_env(fx_rs, "daemon-restart-session")), redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as err_rs, patch.object(supervisor_wake.WakeService, "_launch", return_value={"action": "stub"}):
+             rc_rs = supervisor.main(["run", "--root", str(fx_rs.root), "--max-ticks", "1"])
+         self.assertEqual((rc_rs, err_rs.getvalue()), (0, ""))
+         self.assertFalse((fx_rs.root / supervisor_wake.WAKE_PATH).exists())
+@@ -1501,7 +1558,8 @@ class DaemonClosedLoop(unittest.TestCase):
          poller = threading.Thread(target=daemon_poller, daemon=True)
          poller.start()
          try:
@@ -123,10 +182,19 @@ index da625726..2c3e7ef1 100644
                  [sys.executable, "-X", "utf8", "-m", "codist.supervisor", "intervene",
                   "--action", "kill", "--dispatch-id", pkt["dispatch_id"], "--wake-id", pkt["wake_id"],
 diff --git a/tests/test_supervisor_queue.py b/tests/test_supervisor_queue.py
-index 09543ea3..0bebe20f 100644
+index 09543ea3..01e33d22 100644
 --- a/tests/test_supervisor_queue.py
 +++ b/tests/test_supervisor_queue.py
-@@ -34,9 +34,21 @@ FIRST, SECOND, THIRD = "DRW-0001", "DRW-0002", "DRW-0003"
+@@ -14,7 +14,7 @@ from unittest.mock import patch
+ 
+ from codist import activation, arch_impact, arch_schema, drawing_registry, ledger_store, ledger_view, milestones, next_model, review_placeholder
+ from codist import next as next_route
+-from codist import drawing_parse, prd_registry, supervisor, supervisor_loop, supervisor_queue
++from codist import channel_adapter, drawing_parse, prd_registry, supervisor, supervisor_lease, supervisor_loop, supervisor_queue
+ from codist.canonical import content_hash, prd_digest, prd_hash
+ from codist.declarations import drawing_hash
+ from tests import drawing_support
+@@ -34,9 +34,26 @@ FIRST, SECOND, THIRD = "DRW-0001", "DRW-0002", "DRW-0003"
  
  class QueueFixture(unittest.TestCase):
      def setUp(self):
@@ -137,6 +205,11 @@ index 09543ea3..0bebe20f 100644
 +        self.root = base / "project"
 +        self.root.mkdir()
          self.store = ledger_store.Ledger(self.root)
++        self.enterContext(patch.dict(os.environ, {}, clear=False))
++        for key in (*supervisor_lease.ENV_KEYS, "CODIST_LIVE_PROBE"):
++            os.environ.pop(key, None)
++        self.enterContext(patch.object(channel_adapter._default, "_live_probe", False))
++        self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
 +        lease = supervisor.SupervisorLeaseGuard(
 +            self.root, codist_home=self.home, now_fn=lambda: NOW, ledger=self.store,
 +        ).bind("fixture-queue-session", now=NOW)

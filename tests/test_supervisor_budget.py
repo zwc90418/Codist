@@ -12,7 +12,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from codist import agents_config, codes, config
+from codist import agents_config, channel_adapter, codes, config, supervisor_lease
 from codist.drawing_codes import terminal_rows
 
 DOC = Path(__file__).resolve().parents[1] / "docs" / "DRAWING-CODES.md"
@@ -240,6 +240,8 @@ class SupervisorCli(unittest.TestCase):
         self.root = base / "project"
         self.root.mkdir()
         self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(self.home)}))
+        for key in (*supervisor_lease.ENV_KEYS, "CODIST_LIVE_PROBE"):
+            os.environ.pop(key, None)
         self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
         self.write_json(self.home / "agents.json", {"supervisor": {
             "task_budget_s": 900, "max_duty_dispatches": 3, "on_breaker": "pause",
@@ -404,12 +406,33 @@ class SoftBudget(unittest.TestCase):
         self.root = base / "project"
         self.root.mkdir()
         self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(self.home)}))
+        for key in (*supervisor_lease.ENV_KEYS, "CODIST_LIVE_PROBE"):
+            os.environ.pop(key, None)
         self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
         self.home.mkdir(parents=True, exist_ok=True)
         (self.home / "agents.json").write_text(
             json.dumps({"supervisor": {"task_budget_s": {"default": 60, "code": 60}}}),
             encoding="utf-8",
         )
+        self._leases: dict[Path, dict[str, str]] = {}
+
+    def _lease_env(self, root: Path) -> dict[str, str]:
+        from datetime import datetime, timezone
+        from codist import supervisor
+
+        key = root.resolve()
+        if key not in self._leases:
+            now = datetime(2026, 11, 25, 10, 0, 0, tzinfo=timezone.utc)
+            lease = supervisor.SupervisorLeaseGuard(key, codist_home=self.home, now_fn=lambda: now).bind(
+                f"budget-soft-{len(self._leases) + 1}", now=now,
+            )
+            self._leases[key] = {
+                "CODIST_SUPERVISOR_ROLE": "supervisor",
+                "CODIST_SUPERVISOR_SESSION_ID": lease.session_id,
+                "CODIST_SUPERVISOR_EPOCH": str(lease.epoch),
+                "CODIST_SUPERVISOR_LEASE_KEY": lease.lease_key,
+            }
+        return self._leases[key]
 
     def _spawn_worker(self, name: str, *, timeout: int = 30):
         import sys
@@ -444,8 +467,14 @@ class SoftBudget(unittest.TestCase):
     def _intervene_cli(self, *argv: str) -> tuple[int, str, str]:
         from codist import supervisor
 
+        target_root = self.root
+        for idx, token in enumerate(argv[:-1]):
+            if token == "--root":
+                target_root = Path(argv[idx + 1])
+                break
+        lease_env = self._lease_env(target_root) if target_root.is_dir() else {}
         stdout, stderr = io.StringIO(), io.StringIO()
-        with redirect_stdout(stdout), redirect_stderr(stderr):
+        with patch.dict(os.environ, lease_env), redirect_stdout(stdout), redirect_stderr(stderr):
             code = supervisor.main(["intervene", *argv])
         return code, stdout.getvalue(), stderr.getvalue()
 
@@ -879,6 +908,9 @@ class Breaker(unittest.TestCase):
         self.root = base / "project"
         self.root.mkdir()
         self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(self.home)}))
+        for key in (*supervisor_lease.ENV_KEYS, "CODIST_LIVE_PROBE"):
+            os.environ.pop(key, None)
+        self.enterContext(patch.object(channel_adapter._default, "_live_probe", False))
         self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
         self.home.mkdir(parents=True, exist_ok=True)
 
@@ -1103,6 +1135,13 @@ class DaemonClosedLoop(unittest.TestCase):
         "print('worker-exiting-cleanly', flush=True)\n"
     )
 
+    def setUp(self) -> None:
+        self.enterContext(patch.dict(os.environ, {}, clear=False))
+        for key in (*supervisor_lease.ENV_KEYS, "CODIST_LIVE_PROBE"):
+            os.environ.pop(key, None)
+        self.enterContext(patch.object(channel_adapter._default, "_live_probe", False))
+        self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
+
     def _setup_live_daemon(self, *, task_budget_s, timeout_s: int, grace_s: int, stall_timeout_s: int = 300, msg: str = "step-1: working past soft budget"):
         import sys
         from codist import agents_config, supervisor_loop, supervisor_wake, worker
@@ -1161,6 +1200,24 @@ class DaemonClosedLoop(unittest.TestCase):
                 time.sleep(0.02)
         return pid
 
+    def _bind_lease_env(self, fx, session_id: str) -> dict[str, str]:
+        from codist import supervisor
+
+        lease_home = Path(self.enterContext(TemporaryDirectory())).resolve()
+        agents_src = fx.fixture.home / "agents.json"
+        if agents_src.is_file():
+            (lease_home / "agents.json").write_bytes(agents_src.read_bytes())
+        lease = supervisor.SupervisorLeaseGuard(fx.root, codist_home=lease_home, now_fn=lambda: fx.now).bind(
+            session_id, now=fx.now,
+        )
+        return {
+            "CODIST_HOME": str(lease_home),
+            "CODIST_SUPERVISOR_ROLE": "supervisor",
+            "CODIST_SUPERVISOR_SESSION_ID": lease.session_id,
+            "CODIST_SUPERVISOR_EPOCH": str(lease.epoch),
+            "CODIST_SUPERVISOR_LEASE_KEY": lease.lease_key,
+        }
+
     def test_daemon_extend_keeps_running_and_accepts(self) -> None:
         from types import SimpleNamespace
         from codist import supervisor, supervisor_loop, supervisor_wake
@@ -1199,7 +1256,7 @@ class DaemonClosedLoop(unittest.TestCase):
 
         # Extend +40s via real supervisor CLI with bound dispatch_id/wake_id/idempotency_key -> effective_budget_s becomes 60s.
         stdout, stderr = io.StringIO(), io.StringIO()
-        with redirect_stdout(stdout), redirect_stderr(stderr):
+        with patch.dict(os.environ, self._bind_lease_env(fx, "daemon-extend-session")), redirect_stdout(stdout), redirect_stderr(stderr):
             code = supervisor.main([
                 "intervene", "--action", "extend", "--extra-seconds", "40",
                 "--dispatch-id", pkt["dispatch_id"], "--wake-id", pkt["wake_id"], "--idempotency-key", "daemon-ext-1",
@@ -1299,7 +1356,7 @@ class DaemonClosedLoop(unittest.TestCase):
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as err_rs, patch.object(supervisor_wake, "start_dispatch", side_effect=AssertionError("should stop cleanly or dispatch only after flush")):
             # Put unrelated wake? No, let flush clear stale packet, then check no AttributeError & pending_clear_wake_id cleared!
             pass
-        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as err_rs, patch.object(supervisor_wake.WakeService, "_launch", return_value={"action": "stub"}):
+        with patch.dict(os.environ, self._bind_lease_env(fx_rs, "daemon-restart-session")), redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as err_rs, patch.object(supervisor_wake.WakeService, "_launch", return_value={"action": "stub"}):
             rc_rs = supervisor.main(["run", "--root", str(fx_rs.root), "--max-ticks", "1"])
         self.assertEqual((rc_rs, err_rs.getvalue()), (0, ""))
         self.assertFalse((fx_rs.root / supervisor_wake.WAKE_PATH).exists())
@@ -1501,7 +1558,8 @@ class DaemonClosedLoop(unittest.TestCase):
         poller = threading.Thread(target=daemon_poller, daemon=True)
         poller.start()
         try:
-            env = dict(os.environ, CODIST_HOME=str(fx.fixture.home), PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"))
+            lease_env = self._bind_lease_env(fx, "daemon-kill-session")
+            env = {**os.environ, **lease_env, "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")}
             proc = subprocess.run(
                 [sys.executable, "-X", "utf8", "-m", "codist.supervisor", "intervene",
                  "--action", "kill", "--dispatch-id", pkt["dispatch_id"], "--wake-id", pkt["wake_id"],
