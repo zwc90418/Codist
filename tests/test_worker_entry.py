@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from codist import channel_adapter, config, deferred_resume, ledger_view, next as next_tool
-from codist import bootstrap, next_model, prd_registry, worker, worker_notifier, worker_status
+from codist import bootstrap, next_model, prd_registry, supervisor_lease, worker, worker_notifier, worker_status
 from codist.canonical import content_hash, prd_hash
 from codist.codes import WORKER_CODES
 from codist.drawing_arch_pin import arch_hash
@@ -30,10 +30,14 @@ DRAWING_DOC = "drawings/DRW-0001.md"
 
 class WorkerEntry(unittest.TestCase):
     def setUp(self):
-        self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        base = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.root = base / "project"
+        self.root.mkdir()
         self.storage = self.root / "run-output"
-        self.home = self.root / "isolated-home"
+        self.home = base / "isolated-home"
         self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(self.home)}))
+        for key in supervisor_lease.ENV_KEYS:
+            os.environ.pop(key, None)
         self.put("isolated-home/agents.json", {"defaults": [{"channel": "fake", "provider": "offline",
                  "model": "fixture", "effort": "high", "timeout_s": 1, "priority": 1}],
                  "max_self_review_rounds": 4})
@@ -56,7 +60,8 @@ class WorkerEntry(unittest.TestCase):
         self.arch_pin = {"id": "ARCH-0001", "rev": 1, "hash": arch_hash(self.arch)}
 
     def put(self, relative, value):
-        path = self.root / relative
+        rel = Path(relative).as_posix()
+        path = (self.home / rel.removeprefix("isolated-home/")) if rel.startswith("isolated-home/") else (self.root / relative)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(value if isinstance(value, str) else json.dumps(value), encoding="utf-8")
         return path

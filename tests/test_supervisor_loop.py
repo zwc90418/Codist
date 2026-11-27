@@ -9,7 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from codist import drawing_schema, ledger_core, ledger_shapes, ledger_store, ledger_view, supervisor, supervisor_config, supervisor_loop, supervisor_reconcile, worker_notifier, worker_runtime
+from codist import drawing_schema, ledger_core, ledger_shapes, ledger_store, ledger_view, supervisor, supervisor_config, supervisor_lease, supervisor_loop, supervisor_reconcile, worker_notifier, worker_runtime
 from codist.canonical import canonical_bytes, sha256_hex
 from tests.support import DSH_ENV_KEYS, assert_no_live_dsh, scrub_dsh_env
 
@@ -19,6 +19,8 @@ SHANGHAI = timezone(timedelta(hours=8))
 
 def _subprocess_env(home: Path) -> dict[str, str]:
     env = scrub_dsh_env(os.environ.copy())
+    for key in supervisor_lease.ENV_KEYS:
+        env.pop(key, None)
     env["CODIST_HOME"] = str(home)
     existing = env.get("PYTHONPATH", "")
     env["PYTHONPATH"] = f"{ROOT_SRC}{os.pathsep}{existing}" if existing else str(ROOT_SRC)
@@ -127,7 +129,7 @@ class SingleInstance(unittest.TestCase):
             out2, err2 = proc2.communicate(timeout=5)
             self.assertNotEqual(proc2.returncode, 0)
             self.assertEqual(out2, "")
-            self.assertIn("E_SUPERVISOR_ALREADY_RUNNING", err2)
+            self.assertIn("E_SCOPE_DRIFT", err2)
 
             after = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in tracked}
             self.assertEqual(after, before, "second instance must not mutate in-flight supervisor files")
@@ -491,6 +493,8 @@ class LoopAndLogs(unittest.TestCase):
         self.home, self.root = base / "home", base / "project"
         self.root.mkdir()
         self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(self.home)}))
+        for key in supervisor_lease.ENV_KEYS:
+            os.environ.pop(key, None)
         self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
 
     def test_invalid_logs_filter_rejected(self) -> None:
@@ -579,6 +583,8 @@ class Reconcile(unittest.TestCase):
         self.home, self.root = base / "home", base / "project"
         self.root.mkdir()
         self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(self.home)}))
+        for key in supervisor_lease.ENV_KEYS:
+            os.environ.pop(key, None)
         self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
         self.actor = {"role": "supervisor", "id": "codist.supervisor"}
 

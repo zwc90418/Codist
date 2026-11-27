@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import argparse, io, json, sys, threading, time
+import argparse, hmac, io, json, os, secrets, sys, threading, time
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from contextlib import contextmanager, redirect_stderr, redirect_stdout
+from contextlib import contextmanager, redirect_stderr, redirect_stdout, suppress
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
@@ -77,6 +77,20 @@ class SupervisorLeaseGuard:
         return self._run_guarded(lambda: self.store.verify(caller, command=command), now=now, obj=obj)
     def authorize_cli(self, command: str, *, env: Mapping[str, str] | None = None, now: datetime | None = None, obj: Mapping[str, Any] | None = None) -> supervisor_lease.LeaseRecord:
         return self.authorize(command, supervisor_lease.caller_from_env(env), now=now, obj=obj)
+    @contextmanager
+    def run_lease(self, *, env: Mapping[str, str] | None = None, now: datetime | None = None) -> Iterator[tuple[supervisor_lease.LeaseRecord, bool, bool]]:
+        at, sl = self._at(now), supervisor_lease
+        if (caller := sl.caller_from_env(env)) is not None: lease, boot, rec = self.authorize("run", caller, now=at), False, False
+        elif (cur := self.store.read()) is None: lease, boot, rec = self.bind(f"bootstrap:{os.getpid()}:{secrets.token_hex(4)}", supervisor_pid=os.getpid(), now=at), True, False
+        elif cur.session_id.startswith("bootstrap:") and supervisor_loop._default_is_pid_alive(cur.supervisor_pid) == "dead": lease, boot, rec = self.rotate(f"bootstrap:{os.getpid()}:{secrets.token_hex(4)}", expected_epoch=cur.epoch, supervisor_pid=os.getpid(), current_lease_key=cur.lease_key, now=at), True, True
+        else: lease, boot, rec = self.authorize("run", None, now=at), False, False
+        try: yield lease, boot, rec
+        finally:
+            if boot:
+                logical = f"/runtime/{self.store.project_id}/{sl.LEASE_FILENAME}"
+                with suppress(sl.LeaseError, OSError), self.store._runtime_locked(), sl._pin_path(self.store.home, (sl.RUNTIME_DIRNAME, self.store.project_id), create=False, logical=logical) as pdir:
+                    if pdir is not None and (raw := sl._read_pinned_bytes(pdir, sl.LEASE_FILENAME, logical)) is not None and (cur := sl._parse_lease(raw, logical, expected_project=self.store.project_id)) and (cur.session_id, cur.epoch) == (lease.session_id, lease.epoch) and hmac.compare_digest(cur.lease_key, lease.lease_key):
+                        sl._unlink_pinned(pdir, sl.LEASE_FILENAME)
 
 class _ParserError(ValueError): pass
 class _Parser(argparse.ArgumentParser):
@@ -339,8 +353,7 @@ class SupervisorCli:
     def _run(self, args: argparse.Namespace) -> int:
         try:
             max_ticks = _parse_positive_int(args.max_ticks, "/max-ticks")
-            with supervisor_loop.pin_project_root(args.project, args.root) as (root, root_id):
-                if (caller := supervisor_lease.caller_from_env()) is not None: SupervisorLeaseGuard(root).authorize("run", caller)
+            with supervisor_loop.pin_project_root(args.project, args.root) as (root, root_id), SupervisorLeaseGuard(root).run_lease() as (lease, boot, rec):
                 resolved, runtime, progress = agents_config.resolve(root), _QueueRuntime(root), {}
                 def on_tick(tick_number: int, at: datetime) -> None:
                     nonlocal progress
@@ -356,7 +369,9 @@ class SupervisorCli:
                         loop.ops_log.append("warn", "supervisor.queue.rejected", at=at, data={"code": exc.code, "fix": exc.fix, "kind": exc.kind})
                         if exc.kind != "conflict": loop.request_stop()
                     brief_hook.after_tick(runtime, wake, loop, step_data, at)
-                def on_startup(_at: datetime) -> None: brief_hook.seed(wake.budget.read().duty)
+                def on_startup(at: datetime) -> None:
+                    if boot: loop.ops_log.append("info", "supervisor.lease.bootstrapped", at=at, data={"epoch": lease.epoch, "project_id": lease.project_id, "recovered": rec, "session_id": lease.session_id, "supervisor_pid": lease.supervisor_pid})
+                    brief_hook.seed(wake.budget.read().duty)
                 loop = supervisor_loop.SupervisorLoop(root, resolved.supervisor, expected_root_id=root_id, on_startup=on_startup, on_tick=on_tick, lifetime=lambda: wake)
                 def start(run, at, pool): return supervisor_wake.start_dispatch(root, runtime.store, run, at, pool, clock.utc_now, worker.execute_prepared)
                 wake = supervisor_wake.WakeService(root, loop, runtime.store, start=start, prepare=supervisor_preview.validated_prepare(worker.prepare), collect_facts=next_route.collect_facts, gate_receipts=worker.gate_receipts, push=supervisor_wake.dsh_transport(root))
