@@ -12,11 +12,11 @@ from tempfile import TemporaryDirectory
 
 from . import activation, agents_config, arch_register, arch_schema, clock, drawing, drawing_arch_pin
 from . import drawing_registry, drawing_schema, ledger_core, ledger_store, milestones, next as next_route
-from . import next_model, plan_inputs, supervisor_budget, supervisor_loop, supervisor_wake, worker
+from . import next_model, plan_inputs, supervisor_budget, supervisor_loop, supervisor_preview, supervisor_wake, worker
 from . import supervisor_queue as queue_model
 from .drawing_codes import is_blocking
 
-COMMANDS = ("check-config", "run", "logs", "queue", "wait", "intervene")
+COMMANDS = ("check-config", "run", "logs", "queue", "wait", "intervene", "preview")
 IMPLEMENTED = COMMANDS
 USAGE = "usage: python -m codist.supervisor {" + ",".join(COMMANDS) + "} ..."
 _CONTROLS_LOCK = threading.Lock()
@@ -79,6 +79,8 @@ def _parser() -> argparse.ArgumentParser:
     intervene.add_argument("--wake-id")
     intervene.add_argument("--idempotency-key")
     intervene.add_argument("--wait-timeout-s")
+    preview = sub.add_parser("preview", allow_abbrev=False); _add_common(preview)
+    preview.add_argument("--drawing")
     actions = sub.add_parser("queue", allow_abbrev=False).add_subparsers(dest="queue_action")
     for action in ("add", "drop", "list"):
         command = actions.add_parser(action, allow_abbrev=False); _add_common(command)
@@ -177,51 +179,33 @@ class _QueueRuntime:
         blocked = {"stage": stage, "grant_seq": grant["seq"], "blocker": "BLOCK_CONFIRM_REQUIRED"}
         if stage == "arch":
             with self.store.locked():
-                current_grant = queue_model.stage_grant(stage, identity, self.store.verified_events(), at)
-                if current_grant != grant or not arch_schema.ID.fullmatch(identity["id"]):
-                    return blocked
-                source = self.root / "arch" / f"{identity['id']}.md"
-                raw = source.read_bytes()
-                text = raw.decode("utf-8")
+                if queue_model.stage_grant(stage, identity, self.store.verified_events(), at) != grant or not arch_schema.ID.fullmatch(identity["id"]): return blocked
+                source = self.root / "arch" / f"{identity['id']}.md"; raw = source.read_bytes(); text = raw.decode("utf-8")
                 block, findings = arch_schema.parse(text)
-                if not block or findings or (block.get("arch_id"), block.get("revision")) != (identity["id"], identity["revision"]):
-                    return {**blocked, "findings": findings}
+                if not block or findings or (block.get("arch_id"), block.get("revision")) != (identity["id"], identity["revision"]): return {**blocked, "findings": findings}
                 signed = queue_model.signed_arch(text, block, grant, at)
                 validated, findings = arch_register.load_text(signed, self.root, path=source, review_snapshot=raw)
-                if validated is None or is_blocking(findings):
-                    return {**blocked, "findings": findings}
+                if validated is None or is_blocking(findings): return {**blocked, "findings": findings}
                 report = arch_register._commit_registration(self.root, validated, signed, arch_register._split_findings(findings), self.store)
-                if not report["ok"]:
-                    return {**blocked, "findings": report["findings"]}
+                if not report["ok"]: return {**blocked, "findings": report["findings"]}
         elif stage == "milestones":
-            if not (self.root / "docs/MILESTONES.draft.md").is_file():
-                return blocked
+            if not (self.root / "docs/MILESTONES.draft.md").is_file(): return blocked
             with redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
                 status = milestones.main(["confirm", "--root", str(self.root), "--now", at.isoformat(), "--json"])
-            if status:
-                return {**blocked, "detail": output.getvalue() or errors.getvalue()}
+            if status: return {**blocked, "detail": output.getvalue() or errors.getvalue()}
         else:
-            if not all(facts["pins"].values()):
-                return blocked
+            if not all(facts["pins"].values()): return blocked
             if pending is None and facts["drawing"] is None:
-                findings = self.register_candidate(identity, grant, at)
-                if is_blocking(findings):
-                    return {**blocked, "findings": findings}
+                if is_blocking(findings := self.register_candidate(identity, grant, at)): return {**blocked, "findings": findings}
                 self.facts()
             pin = pending or self.registered.get((identity["id"], identity["revision"]))
-            if pin is None:
-                return blocked
+            if pin is None: return blocked
             registered = next_route._read_drawing(self.root, asdict(pin))
             if (registered["drift"] or registered["milestone"] != facts["milestone"]
-                    or not next_route._drawing_pin_ok(registered, facts["prd"], facts["arch"])):
-                return blocked
-            if pending is not None:
-                self.tick(expected=pending)
-            else:
-                queue_model.check_order((pin,), self.closed, self.dependencies)
-                self.activate(pin, at)
-        updated = next_route.collect_facts(self.root)
-        return {"stage": next_model.select_stage(updated), "from_stage": stage, "grant_seq": grant["seq"]}
+                    or not next_route._drawing_pin_ok(registered, facts["prd"], facts["arch"])): return blocked
+            if pending is not None: self.tick(expected=pending)
+            else: queue_model.check_order((pin,), self.closed, self.dependencies); self.activate(pin, at)
+        return {"stage": next_model.select_stage(next_route.collect_facts(self.root)), "from_stage": stage, "grant_seq": grant["seq"]}
 
     def register_candidate(self, identity: dict, grant: dict, at: datetime) -> list[dict[str, str]]:
         owner, revision = identity["id"], identity["revision"]
@@ -237,6 +221,19 @@ class _QueueRuntime:
             signed.write_text(queue_model.signed_drawing(text, block, grant, at), encoding="utf-8")
             return drawing.check_file(signed, root=self.root, now=at.isoformat())
 
+class SupervisorPreviewCli:
+    def __init__(self, *, now_fn: Callable[[], datetime] | None = None) -> None: self.now_fn = now_fn
+    def run(self, args: argparse.Namespace) -> int:
+        try:
+            if not isinstance(args.drawing, str) or not args.drawing.strip():
+                raise supervisor_preview.PreviewError("E_FIELD_OUT_OF_RANGE", "/drawing", "--drawing is required")
+            at = self.now_fn() if self.now_fn is not None else clock.utc_now()
+            with supervisor_loop.pin_project_root(args.project, args.root) as (root, _):
+                preview = supervisor_preview.PreviewService(root).preview_drawing(args.drawing, now=at)
+        except supervisor_preview.PreviewError as exc: print(exc, file=sys.stderr); return 3 if exc.kind == "system_error" else 2
+        except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc: print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
+        print(json.dumps(preview.document(), ensure_ascii=False, sort_keys=True) if args.json else supervisor_preview.render_preview_text(preview))
+        return 0
 class SupervisorCli:
     def __init__(self, argv: Sequence[str] | None = None) -> None:
         self.argv = list(sys.argv[1:] if argv is None else argv)
@@ -263,10 +260,12 @@ class SupervisorCli:
         if command == "run": return self._run(args)
         if command == "queue": return self._queue(args)
         if command == "intervene": return self._intervene(args)
+        if command == "preview": return SupervisorPreviewCli().run(args)
         if command == "wait":
             try:
                 root, timeout = agents_config.project_root(args.project, args.root), _parse_positive_int(args.timeout_s, "/timeout-s")
-                if args.root is None and args.project == "current" and not (root / supervisor_wake.WAKE_PATH.parent).is_dir(): raise ValueError("implicit wait is not implemented for an uninitialized supervisor; use --root to wait before startup")
+                if args.root is None and args.project == "current" and not (root / supervisor_wake.WAKE_PATH.parent).is_dir():
+                    raise ValueError("implicit wait is not implemented for an uninitialized supervisor; use --root to wait before startup")
                 print(json.dumps(packet := supervisor_wake.wait(root, timeout_s=timeout), ensure_ascii=False, sort_keys=True)); return 0 if packet else 1
             except (OSError, ValueError) as exc:
                 print(f"{supervisor_wake.WAKE_INVALID}: {exc}", file=sys.stderr); return 2
@@ -367,7 +366,7 @@ class SupervisorCli:
 
                 loop = supervisor_loop.SupervisorLoop(root, resolved.supervisor, expected_root_id=root_id, on_tick=on_tick, lifetime=lambda: wake)
                 def start(run, at, pool): return supervisor_wake.start_dispatch(root, runtime.store, run, at, pool, clock.utc_now, worker.execute_prepared)
-                wake = supervisor_wake.WakeService(root, loop, runtime.store, start=start, prepare=worker.prepare,
+                wake = supervisor_wake.WakeService(root, loop, runtime.store, start=start, prepare=supervisor_preview.validated_prepare(worker.prepare),
                                                    collect_facts=next_route.collect_facts, gate_receipts=worker.gate_receipts, push=supervisor_wake.dsh_transport(root))
                 summary = loop.run(max_ticks=max_ticks)
         except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc:
