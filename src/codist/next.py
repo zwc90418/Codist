@@ -13,25 +13,15 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
-from . import deferred_resume, drawing_parse, flow_model, ledger_core, ledger_store, ledger_view, prd_parse, review_placeholder
+from . import deferred_resume, drawing_parse, flow_model, ledger_core, ledger_store, ledger_view, plan_model, prd_parse, review_placeholder
 from .alignment import is_safe_rel_path
 from .arch_schema import parse as parse_arch
 from .drawing_schema import drawing_hash
 from .ledger_core import LedgerError
 from .ledger_store import Ledger
 from .next_model import _default_blocker as _local_blocker
-from .next_model import STAGES, preflight_document, route_fields, select_stage as _local_stage, unique_action as _local_action
-from .plan_model import TASK_STATES
-
-_SKILLS = {
-    "prd": "codist-prd",
-    "arch": "codist-arch",
-    "milestones": "codist-milestones",
-    "drawing": "codist-drawing",
-    "dispatch": "codist-supervisor",
-    "close": "codist-supervisor",
-    "done": "codist-supervisor",
-}
+from .next_model import STAGES, preflight_document, render_text, route_fields, select_stage as _local_stage, skill_for, unique_action as _local_action
+from .plan_model import TASK_STATES, SkipStateError
 
 
 class NextError(RuntimeError):
@@ -57,13 +47,25 @@ def _latest(events: Iterable[Mapping[str, Any]], event_type: str) -> dict[str, A
             found = _payload(event)
     return found
 
+def _role_allowed(event: Mapping[str, Any]) -> bool:
+    actor = event.get("actor")
+    return isinstance(actor, Mapping) and actor.get("role") in ledger_core.allowed_roles(str(event.get("type")))
+
+
+def _event_owner(event: Mapping[str, Any], payload: Mapping[str, Any]) -> str | None:
+    if "object" in event:
+        return deferred_resume.task_fact_drawing(event["object"], payload, "") if isinstance(event["object"], Mapping) else None
+    owner = payload.get("drawing_id")
+    return "" if owner is None else (owner if isinstance(owner, str) and owner else None)
+
+
 def _latest_drawing_for(
     events: Iterable[Mapping[str, Any]], milestone: str | None = None
 ) -> dict[str, Any] | None:
     validated, registered, last_seq, closed, fallback = {}, set(), {}, set(), None
     for index, event in enumerate(events):
-        kind, payload, actor = event.get("type"), _payload(event), event.get("actor")
-        if not isinstance(actor, Mapping) or actor.get("role") not in ledger_core.allowed_roles(str(kind)):
+        kind, payload = event.get("type"), _payload(event)
+        if not _role_allowed(event):
             continue
         order = (event["seq"] if type(event.get("seq")) is int else index, index)
         if kind == "drawing.validated":
@@ -146,22 +148,27 @@ def _read_drawing(root: Path, payload: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def _task_states(
-    events: Iterable[Mapping[str, Any]], drawing_id: str
-) -> dict[str, str]:
-    states: dict[str, str] = {}
+def _task_events(events: Iterable[Mapping[str, Any]]):
     for event in events:
-        state = TASK_STATES.get(str(event.get("type")))
-        if state is None:
+        kind = str(event.get("type"))
+        if (state := TASK_STATES.get(kind)) is None or not _role_allowed(event):
             continue
         payload = _payload(event)
-        task_id = payload.get("task_id")
-        if not isinstance(task_id, str):
-            continue
-        if payload.get("drawing_id") not in (None, drawing_id):
-            continue
-        states[task_id] = state
-    return states
+        task_id, owner = payload.get("task_id"), _event_owner(event, payload)
+        if isinstance(task_id, str) and owner is not None:
+            yield kind, state, owner, task_id
+
+
+def _task_states(events: Iterable[Mapping[str, Any]], drawing_id: str) -> dict[str, str]:
+    return {
+        task_id: state for kind, state, owner, task_id in _task_events(events)
+        if owner == drawing_id or (owner == "" and kind not in ("task.skipped", "task.resumed"))
+    }
+
+
+def _accepted_tasks(events: Iterable[Mapping[str, Any]]) -> list[str]:
+    states = {(owner, task_id): state for _, state, owner, task_id in _task_events(events) if owner}
+    return sorted(plan_model.qualified(owner, tid) for (owner, tid), st in states.items() if st == "accepted")
 
 def _milestone_closed(events: Iterable[Mapping[str, Any]], milestone: Any) -> bool:
     if not isinstance(milestone, str) or not milestone:
@@ -301,7 +308,7 @@ def _drawing_candidate(
 
 
 def _current_task(root: Path, events: list[dict[str, Any]]) -> tuple[dict | None, dict | None]:
-    verified = [event for event in events if event["actor"]["role"] in ledger_core.allowed_roles(event["type"])]
+    verified = [event for event in events if _role_allowed(event)]
     active, registration, task_drawings, activations = ledger_view._drawing(verified)
     if active is None:
         return None, None
@@ -360,11 +367,16 @@ def collect_facts(root: str | Path = ".", *, events: list[dict[str, Any]] | None
     milestone = current_milestone or (
         drawing.get("milestone") if isinstance(drawing, dict) else None
     )
+    verified = [event for event in events if _role_allowed(event)]
     states = (
-        _task_states(events, str(drawing["id"]))
+        _task_states(verified, str(drawing["id"]))
         if isinstance(drawing, dict) and isinstance(drawing.get("id"), str)
         else {}
     )
+    try:
+        skips = dict(sorted(plan_model.fold_skips(verified).items()))
+    except SkipStateError as exc:
+        raise NextError(str(exc)) from exc
 
     pins: dict[str, bool | None] = {"prd": None, "arch": None, "milestones": None}
     if isinstance(milestones, dict) and isinstance(prd, dict):
@@ -433,7 +445,7 @@ def collect_facts(root: str | Path = ".", *, events: list[dict[str, Any]] | None
             drawing.get("drift") if isinstance(drawing, dict) else ""
         ),
         "milestone": milestone,
-        "task_states": states,
+        "task_states": states, "accepted_tasks": _accepted_tasks(verified), "skips": skips,
         "current_task": current_task, "active_contract": active_contract,
         "milestone_closed": _milestone_closed(events, milestone),
         "reviews": reviews,
@@ -452,7 +464,7 @@ def _local_document(facts: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "stage": stage,
         "action": _local_action(stage, facts),
-        "skill": _SKILLS[stage],
+        "skill": skill_for(stage),
         "blocked_by": [_local_blocker(stage, facts)],
         **route_fields(stage, facts),
     }
@@ -491,7 +503,7 @@ def _preflight_authority(root, facts, events, task, mode, source):
     contract = facts.get("active_contract")
     if not contract or contract.get("drawing_id") != source:
         registration = _latest_drawing_for(event for event in events if _payload(event).get("drawing_id") == source
-                                           and event["actor"]["role"] in ledger_core.allowed_roles(event["type"]))
+                                           and _role_allowed(event))
         contract = ledger_view._registered_contract(root, registration) if registration else {}
     declarations = next((item.get("declarations", {}) for item in contract.get("tasks", [])
                          if item["task_id"] == task.split("/")[1]), {})
@@ -582,34 +594,11 @@ def _preflight_cli(argv: list[str]) -> int:
     return 0 if document["ok"] else 2
 
 
-def _render(document: Mapping[str, Any]) -> str:
-    lines = [
-        f"阶段: {document.get('stage')}",
-        f"建议动作: {document.get('action')}",
-        f"skill: {document.get('skill')}",
-        "阻塞原因:",
-    ]
-    blocked = document.get("blocked_by")
-    if isinstance(blocked, list) and blocked:
-        lines.extend(f"- {item}" for item in blocked if isinstance(item, str))
-    else:
-        lines.append("- —")
-    missing = document.get("missing")
-    if isinstance(missing, list) and missing:
-        lines.append("缺口:")
-        lines.extend(
-            f"- [{item['kind']}] {item['object']}: {item['reason']}"
-            for item in missing
-            if isinstance(item, dict)
-        )
-    return "\n".join(lines) + "\n"
-
-
 def _emit(document: Mapping[str, Any], *, as_json: bool) -> None:
     if as_json:
         print(json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True))
     else:
-        print(_render(document), end="")
+        print(render_text(document), end="")
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -11,7 +11,9 @@
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping
+
+from . import plan_model
 
 PREFLIGHT_SCHEMA = "codist/next-preflight@1"
 
@@ -47,55 +49,51 @@ def _task_done(state: Any) -> bool:
     return state in ("accepted", "skipped")
 
 
-def _pending_task(facts: Mapping[str, Any]) -> dict[str, Any] | None:
+def _dep_context(facts: Mapping[str, Any]) -> tuple[dict[str, Any], str, dict[str, Any], set[str], dict[str, dict[str, Any]]]:
     drawing = facts.get("drawing") if isinstance(facts.get("drawing"), dict) else {}
+    drawing_id = drawing.get("id") if isinstance(drawing.get("id"), str) else ""
     states = facts.get("task_states") if isinstance(facts.get("task_states"), dict) else {}
+    accepted = {ref for tid, st in states.items() if isinstance(tid, str) and st == "accepted"
+                for ref in ((tid, plan_model.qualified(drawing_id, tid)) if drawing_id else (tid,))}
+    if isinstance(raw := facts.get("accepted_tasks"), (list, tuple, set, frozenset)):
+        accepted.update(item for item in raw if isinstance(item, str))
+    skips = {k: v for k, v in raw_s.items() if isinstance(k, str) and isinstance(v, dict)} if isinstance(raw_s := facts.get("skips"), dict) else {}
+    return drawing, drawing_id, states, accepted, skips
+
+
+def _pending_task(facts: Mapping[str, Any]) -> dict[str, Any] | None:
+    drawing, drawing_id, states, _, skips = _dep_context(facts)
     for task in _sequence(drawing.get("tasks")):
-        if not isinstance(task, dict):
-            continue
-        task_id = task.get("task_id")
-        if isinstance(task_id, str) and not _task_done(states.get(task_id)):
+        task_id = task.get("task_id") if isinstance(task, dict) else None
+        if isinstance(task_id, str) and not _task_done(states.get(task_id)) and not (drawing_id and plan_model.qualified(drawing_id, task_id) in skips):
             return task
     return None
 
 
-def _dep_done(dep: Any, done: set[str], drawing_id: str) -> bool:
-    if not isinstance(dep, str):
-        return False
-    if dep in done:
-        return True
-    prefix = f"{drawing_id}/"
-    if dep.startswith(prefix):
-        return dep[len(prefix):] in done
-    return False
+def _dep_done(dep: Any, accepted: set[str], drawing_id: str, skips: dict[str, dict[str, Any]]) -> bool:
+    target, err = plan_model.resolve_dependency(dep, drawing_id, skips)
+    node = plan_model.split_ref(target, drawing_id) if err is None else None
+    return bool(node) and plan_model.qualified(*node) not in skips and plan_model.dependency_met(target, drawing_id, accepted)
 
 
 def _ready_task(facts: Mapping[str, Any]) -> dict[str, Any] | None:
     """按 ``depends_on`` 选第一个真正可派工的任务；依赖未受理的不算。"""
-    drawing = facts.get("drawing") if isinstance(facts.get("drawing"), dict) else {}
-    drawing_id = drawing.get("id") if isinstance(drawing.get("id"), str) else ""
-    states = facts.get("task_states") if isinstance(facts.get("task_states"), dict) else {}
+    drawing, drawing_id, states, accepted, skips = _dep_context(facts)
     done = {task_id for task_id, state in states.items() if _task_done(state)}
     for task in _sequence(drawing.get("tasks")):
-        if not isinstance(task, dict):
+        task_id = task.get("task_id") if isinstance(task, dict) else None
+        if not isinstance(task_id, str) or task_id in done or (drawing_id and plan_model.qualified(drawing_id, task_id) in skips):
             continue
-        task_id = task.get("task_id")
-        if not isinstance(task_id, str) or task_id in done:
-            continue
-        deps = task.get("depends_on") or []
-        if all(_dep_done(dep, done, drawing_id) for dep in deps):
+        if all(_dep_done(dep, accepted, drawing_id, skips) for dep in task.get("depends_on") or []):
             return task
     return None
 
 
 def _missing_deps(facts: Mapping[str, Any], task: Mapping[str, Any]) -> list[str]:
-    drawing = facts.get("drawing") if isinstance(facts.get("drawing"), dict) else {}
-    drawing_id = drawing.get("id") if isinstance(drawing.get("id"), str) else ""
-    states = facts.get("task_states") if isinstance(facts.get("task_states"), dict) else {}
-    done = {task_id for task_id, state in states.items() if _task_done(state)}
+    _, drawing_id, _, accepted, skips = _dep_context(facts)
     return sorted(
         dep for dep in task.get("depends_on") or []
-        if isinstance(dep, str) and not _dep_done(dep, done, drawing_id)
+        if isinstance(dep, str) and not _dep_done(dep, accepted, drawing_id, skips)
     )
 
 
@@ -386,7 +384,7 @@ def render_text(document: Mapping[str, Any]) -> str:
     ]
     blocked = document.get("blocked_by")
     if isinstance(blocked, list) and blocked:
-        lines.extend(f"- {item}" for item in blocked)
+        lines.extend(f"- {item}" for item in blocked if isinstance(item, str))
     else:
         lines.append("- —")
     missing = document.get("missing")

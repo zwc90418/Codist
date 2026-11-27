@@ -1,0 +1,47 @@
+FFFFF
+======================================================================
+FAIL: test_cross_drawing_accepted_satisfies_dependency (tests.test_next_cross_deps.CrossDependencyTest.test_cross_drawing_accepted_satisfies_dependency)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_next_cross_deps.py", line 121, in test_cross_drawing_accepted_satisfies_dependency
+    self.assertIsNotNone(ready)
+AssertionError: unexpectedly None
+
+======================================================================
+FAIL: test_deferred_skip_does_not_satisfy_dependency (tests.test_next_cross_deps.CrossDependencyTest.test_deferred_skip_does_not_satisfy_dependency)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_next_cross_deps.py", line 171, in test_deferred_skip_does_not_satisfy_dependency
+    self.assertIsNone(next_model._ready_task(facts))
+AssertionError: {'task_id': 'T02', 'title': '依赖本图延期', 'kind': 'build', 'depends_on': ['T01']} is not None
+
+======================================================================
+FAIL: test_forged_worker_accepted_is_ignored (tests.test_next_cross_deps.CrossDependencyTest.test_forged_worker_accepted_is_ignored)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_next_cross_deps.py", line 300, in test_forged_worker_accepted_is_ignored
+    self.assertEqual(facts["task_states"], {})
+AssertionError: {'T01': 'accepted'} != {}
+- {'T01': 'accepted'}
++ {}
+
+======================================================================
+FAIL: test_legacy_synthetic_facts_compatibility (tests.test_next_cross_deps.CrossDependencyTest.test_legacy_synthetic_facts_compatibility)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_next_cross_deps.py", line 334, in test_legacy_synthetic_facts_compatibility
+    self.assertIsNone(next_model._ready_task(skipped_facts))
+AssertionError: {'task_id': 'T02', 'depends_on': ['T01']} is not None
+
+======================================================================
+FAIL: test_superseded_retarget_and_fail_closed (tests.test_next_cross_deps.CrossDependencyTest.test_superseded_retarget_and_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_next_cross_deps.py", line 229, in test_superseded_retarget_and_fail_closed
+    self.assertIsNotNone(ready)
+AssertionError: unexpectedly None
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.030s
+
+FAILED (failures=5)

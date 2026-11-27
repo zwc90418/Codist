@@ -1,0 +1,22 @@
+[
+  {
+    "cmd": "{python} -m unittest tests.test_next_cross_deps",
+    "exit_code": 1,
+    "output": "01-C-01.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_next_cross_deps tests.test_next_stage tests.test_next_model_preflight tests.test_next_preflight",
+    "exit_code": 0,
+    "output": "02-C-02.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_wake tests.test_supervisor_queue",
+    "exit_code": 0,
+    "output": "03-C-03.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_delegation_anchor",
+    "exit_code": 0,
+    "output": "04-C-04.out"
+  }
+]
