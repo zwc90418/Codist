@@ -1,0 +1,37 @@
+[
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_briefs.Brief.test_worker_write_briefs_dir_rejected",
+    "exit_code": 1,
+    "output": "01-C-01.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_briefs.Brief.test_worker_write_briefs_dir_rejected",
+    "exit_code": 0,
+    "output": "02-C-02.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_briefs.Brief.test_brief_wake_non_overlapping_and_worker_link_rejected",
+    "exit_code": 0,
+    "output": "03-C-03.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_preview.Preview.test_guidance_appended_without_hash_change",
+    "exit_code": 0,
+    "output": "04-C-04.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_preview.Preview.test_first_attempt_not_blocked",
+    "exit_code": 0,
+    "output": "05-C-05.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_preview.Preview.test_custom_prompt_recorded",
+    "exit_code": 0,
+    "output": "06-C-06.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_briefs.Brief.test_four_triggers_after_inflight_finish",
+    "exit_code": 0,
+    "output": "07-C-07.out"
+  }
+]

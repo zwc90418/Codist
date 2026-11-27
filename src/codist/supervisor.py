@@ -12,8 +12,8 @@ from tempfile import TemporaryDirectory
 
 from . import activation, agents_config, arch_register, arch_schema, clock, drawing, drawing_arch_pin
 from . import drawing_registry, drawing_schema, ledger_core, ledger_store, milestones, next as next_route
-from . import next_model, plan_inputs, supervisor_budget, supervisor_loop, supervisor_preview, supervisor_wake, worker
-from . import supervisor_queue as queue_model
+from . import next_model, plan_inputs, supervisor_brief, supervisor_budget, supervisor_loop, supervisor_preview
+from . import supervisor_queue as queue_model, supervisor_reconcile, supervisor_wake, worker
 from .drawing_codes import is_blocking
 
 COMMANDS = ("check-config", "run", "logs", "queue", "wait", "intervene", "preview")
@@ -97,67 +97,43 @@ def _parse_positive_int(raw: str | None, path: str) -> int | None:
 
 class _QueueRuntime:
     def __init__(self, root: Path) -> None:
-        self.root = root
-        self.queue = queue_model.SupervisorQueue(root, now_fn=clock.utc_now)
-        self.store = ledger_store.Ledger(root)
-        self.events: list[dict] = []
-        self.closed: dict[str, queue_model.DrawingPin] = {}
-        self.registered: dict[tuple[str, int], queue_model.DrawingPin] = {}
-        self.active: queue_model.DrawingPin | None = None
-        self.registry: dict[tuple[str, int], queue_model.DrawingPin] | None = None
-        self.blocks: dict[queue_model.DrawingPin, dict] = {}
-
+        self.root, self.queue, self.store = root, queue_model.SupervisorQueue(root, now_fn=clock.utc_now), ledger_store.Ledger(root)
+        self.events, self.closed, self.registered = [], {}, {}
+        self.active, self.registry, self.blocks = None, None, {}
     def facts(self) -> queue_model.DrawingFacts:
-        self.events = (self.store.verified_events() if (self.root / "ledger").exists()
-                       and not ledger_store.empty_skeleton(self.root) else [])
+        self.events = (self.store.verified_events() if (self.root / "ledger").exists() and not ledger_store.empty_skeleton(self.root) else [])
         snapshot = queue_model.drawing_facts(self.events)
         self.closed, self.registered, self.active = snapshot.closed, snapshot.registered, snapshot.active
         return snapshot
-
     def registrations(self) -> dict[tuple[str, int], queue_model.DrawingPin]:
         if self.registry is None:
-            self.registry = {(row["drawing_id"], row["revision"]): queue_model.DrawingPin(
-                row["drawing_id"], row["revision"], row["drawing_hash"])
-                for row in drawing_registry.load_registry(self.root)}
+            self.registry = {(r["drawing_id"], r["revision"]): queue_model.DrawingPin(r["drawing_id"], r["revision"], r["drawing_hash"]) for r in drawing_registry.load_registry(self.root)}
         return self.registry
-
     def select(self, drawing_id: str, *, repair: bool) -> queue_model.DrawingPin:
         if not queue_model.DRAWING_ID.fullmatch(drawing_id):
             raise queue_model.QueueError(queue_model.CYCLE, f"{drawing_id!r} is not a registered drawing", "business_reject")
-        pin = max((pin for pin in self.registrations().values() if pin.drawing_id == drawing_id),
-                  key=lambda pin: pin.revision, default=None)
-        if pin is None:
-            raise queue_model.QueueError(queue_model.CYCLE, f"{drawing_id} is not registered", "business_reject")
+        pin = max((p for p in self.registrations().values() if p.drawing_id == drawing_id), key=lambda p: p.revision, default=None)
+        if pin is None: raise queue_model.QueueError(queue_model.CYCLE, f"{drawing_id} is not registered", "business_reject")
         tasks = self.block(pin)["tasks"]
         if repair and (not tasks or any(task["kind"] not in drawing_schema.REPAIR_TASK_KINDS for task in tasks)):
             raise queue_model.QueueError(queue_model.INVALID, "--repair requires an independent repair drawing", "business_reject")
         return pin
-
     def block(self, pin: queue_model.DrawingPin) -> dict:
         if pin not in self.blocks:
             key = pin.drawing_id, pin.revision
-            if (not queue_model.DRAWING_ID.fullmatch(pin.drawing_id)
-                    or any(row is None or row.drawing_hash != pin.drawing_hash
-                           for row in (self.registrations().get(key), self.registered.get(key)))):
-                raise queue_model.QueueError(queue_model.CYCLE, f"{pin.drawing_id} rev{pin.revision} is not registered",
-                                             "business_reject")
+            if not queue_model.DRAWING_ID.fullmatch(pin.drawing_id) or any(row is None or row.drawing_hash != pin.drawing_hash for row in (self.registrations().get(key), self.registered.get(key))):
+                raise queue_model.QueueError(queue_model.CYCLE, f"{pin.drawing_id} rev{pin.revision} is not registered", "business_reject")
             block = drawing_registry._registered_text_block(self.root, pin.drawing_id, pin.revision, pin.drawing_hash)
             if block is None or not isinstance(block.get("tasks"), list):
                 raise queue_model.QueueError(queue_model.INVALID, f"registered drawing source is unavailable for {pin.drawing_id}")
             self.blocks[pin] = block
         return self.blocks[pin]
-
-    def dependencies(self, pin: queue_model.DrawingPin) -> frozenset[str]:
-        return queue_model.dependencies(self.block(pin), pin.drawing_id)
-
-    def activate(self, pin: queue_model.DrawingPin, at: datetime) -> None:
-        activation.activate(self.root, pin.drawing_id, pin.revision, actor=_SUPERVISOR, at=at.isoformat(), ledger=self.store)
-
+    def dependencies(self, pin: queue_model.DrawingPin) -> frozenset[str]: return queue_model.dependencies(self.block(pin), pin.drawing_id)
+    def activate(self, pin: queue_model.DrawingPin, at: datetime) -> None: activation.activate(self.root, pin.drawing_id, pin.revision, actor=_SUPERVISOR, at=at.isoformat(), ledger=self.store)
     def exhausted(self) -> queue_model.TickDecision:
         try: plan = plan_inputs.read_milestone_json(self.root)
         except FileNotFoundError: return queue_model.TickDecision("standby")
         return queue_model.exhaustion(plan, self.events, self.closed, self.block)
-
     def tick(self, *, expected: queue_model.DrawingPin | None = None) -> queue_model.TickDecision:
         self.registry, self.blocks = None, {}
         return self.queue.tick(self.facts, self.dependencies, self.activate, self.exhausted, expected=expected)
@@ -221,6 +197,50 @@ class _QueueRuntime:
             signed.write_text(queue_model.signed_drawing(text, block, grant, at), encoding="utf-8")
             return drawing.check_file(signed, root=self.root, now=at.isoformat())
 
+class _BriefHook:
+    def __init__(self, root: Path) -> None:
+        self.writer, self.seen_trips, self.recorded_trips, self.last_block, self.emitted = supervisor_brief.BriefWriter(root), None, set(), None, set()
+    def _block_code(self, data: dict, events: list[dict]) -> str | None:
+        for key in ("blocker", "trigger", "blocked_code"):
+            if isinstance(val := data.get(key), str) and val.startswith("BLOCK_"): return val
+        if events:
+            ev, pay = events[-1], events[-1].get("payload") or {}
+            if ev["type"] == "task.blocked": return str(pay.get("code") or "BLOCK_TASK")
+            for val in (pay.get("blocked_code"), (pay.get("excerpt") or {}).get("suggested_action")):
+                if isinstance(val, str) and val.startswith("BLOCK_"): return val
+        return None
+    def seed(self, duty: supervisor_budget.DutyBreakerState) -> None:
+        if self.seen_trips is None: self.seen_trips = duty.breaker_trips - 1 if duty.status == "draining_to_pause" else duty.breaker_trips
+    def after_tick(self, runtime: _QueueRuntime, wake: supervisor_wake.WakeService, loop: supervisor_loop.SupervisorLoop, data: dict, at: datetime) -> None:
+        runtime.facts(); snap = wake.budget.read(); duty = snap.duty; self.seed(duty)
+        assert self.seen_trips is not None
+        in_flight = wake.active is not None or (snap.active is not None and snap.active.is_active) or bool(supervisor_reconcile.fold_dispatch_states(runtime.events).in_flight)
+        if duty.breaker_trips > self.seen_trips or (data.get("trigger") == "duty_breaker" and duty.breaker_trips not in self.recorded_trips):
+            self.seen_trips = duty.breaker_trips; self.recorded_trips.add(duty.breaker_trips)
+            mode = (duty.last_brief or {}).get("mode", duty.on_breaker)
+            st = f"熔断暂停（on_breaker=pause，dispatch {duty.dispatches}/{duty.max_duty_dispatches}）" if mode == "pause" else f"熔断留痕自动续跑（on_breaker=continue，累计触发 #{duty.breaker_trips}）"
+            nxt = "A：核对简报与账本后重启 supervisor run 续跑；B：调整 agents.json 的 max_duty_dispatches/on_breaker 后再启" if mode == "pause" else "已按 on_breaker=continue 自动重置计数续跑；如需暂停请改为 on_breaker=pause"
+            self.writer.register_intent("breaker", status=st, next_step=nxt, now=at)
+        if (bcode := self._block_code(data, runtime.events)) is not None:
+            sig = (bcode, runtime.events[-1]["seq"] if runtime.events else 0)
+            if sig != self.last_block:
+                self.last_block = sig
+                self.writer.register_intent("blocked", status=f"阻塞停机（{bcode}）", next_step="A：按阻塞码补齐确认或修复后重启 supervisor run；B：核对 run/supervisor/wake_packet.json 人工裁决", now=at)
+        if (data.get("trigger") == "stage=close" or data.get("stage") == "close" or data.get("action") == "close") and "stage_close" not in self.emitted:
+            self.emitted.add("stage_close")
+            self.writer.register_intent("stage_close", status="里程碑收口（stage=close）", next_step="A：核对 L4 清债台账与全部 AC 证据后执行里程碑收口；B：若有未清 P2 债先补修复图或登记豁免", now=at)
+        elif data.get("action") == "standby" and "queue_empty" not in self.emitted:
+            self.emitted.add("queue_empty")
+            self.writer.register_intent("queue_empty", status="队列跑空停机待命（standby）", next_step="A：执行 codist.supervisor queue add <DRW-ID> 入队下一张已注册图纸后重启；B：确认阶段目标已完备则进入收口", now=at)
+        if in_flight or not self.writer.has_pending: return
+        try: pending = tuple(item.drawing_id for item in runtime.queue.read().pending)
+        except queue_model.QueueError: pending = ()
+        try:
+            for rec in self.writer.flush_after_inflight(in_flight=False, events=runtime.events, pending_drawings=pending, active_drawing=runtime.active.drawing_id if runtime.active else None, now=at):
+                loop.ops_log.append("info", "supervisor.brief.written", at=at, data={"after_wake": bool(data.get("wake_packet")), "lines": rec.line_count, "path": rec.path, "sha256": rec.sha256, "trigger": rec.trigger})
+        except supervisor_brief.BriefError as exc:
+            loop.ops_log.append("error", "supervisor.brief.rejected", at=at, data={"code": exc.code, "kind": exc.kind, "path": exc.path}); loop.request_stop()
+
 class SupervisorPreviewCli:
     def __init__(self, *, now_fn: Callable[[], datetime] | None = None) -> None: self.now_fn = now_fn
     def run(self, args: argparse.Namespace) -> int:
@@ -273,46 +293,31 @@ class SupervisorCli:
 
     def _intervene(self, args: argparse.Namespace) -> int:
         if args.action is None and args.extra_seconds is None:
-            print("E_FIELD_OUT_OF_RANGE: /action: bare intervene is not implemented; specify --action kill or --action extend --extra-seconds <N>", file=sys.stderr)
-            return 2
+            print("E_FIELD_OUT_OF_RANGE: /action: bare intervene is not implemented; specify --action kill or --action extend --extra-seconds <N>", file=sys.stderr); return 2
         try:
             cmd = supervisor_budget.validate_intervene_args(args.action, args.extra_seconds)
             wait_s = supervisor_budget.parse_positive_int_arg(args.wait_timeout_s, "/wait-timeout-s") if args.wait_timeout_s is not None else 5
             with supervisor_loop.pin_project_root(args.project, args.root) as (root, _):
                 resolved, now = agents_config.resolve(root), clock.utc_now()
                 budget = supervisor_budget.SupervisorBudget(root, resolved.supervisor, now_fn=lambda: now)
-                result = budget.intervene(action=cmd.action, extra_seconds=cmd.extra_seconds, dispatch_id=args.dispatch_id,
-                                          wake_id=args.wake_id, idempotency_key=args.idempotency_key, confirm_kill=False, now=now)
+                result = budget.intervene(action=cmd.action, extra_seconds=cmd.extra_seconds, dispatch_id=args.dispatch_id, wake_id=args.wake_id, idempotency_key=args.idempotency_key, confirm_kill=False, now=now)
                 state, reclaimed_live = result.state, False
                 if result.reclaim and state.status != "killed":
                     if _reclaim_bound_control(root, state.dispatch_id):
                         state = budget.confirm_killed(state.dispatch_id, now=clock.utc_now()); reclaimed_live = True
                     else:
-                        confirmed = _wait_kill_confirmed(budget, state.dispatch_id, float(wait_s))
-                        if confirmed is None:
+                        if (confirmed := _wait_kill_confirmed(budget, state.dispatch_id, float(wait_s))) is None:
                             raise supervisor_budget.BudgetError(supervisor_budget.ACTION_ERROR, "/active", "kill requested but process-tree reclamation was not confirmed", "conflict")
-                        state = confirmed; reclaimed_live = True
+                        state, reclaimed_live = confirmed, True
                 elif result.reclaim and state.status == "killed": reclaimed_live = True
-                supervisor_loop.OpsLog(root).append("info", "supervisor.budget.intervene", at=now, data={
-                    "action": result.action, "dispatch_id": state.dispatch_id, "effective_budget_s": result.effective_budget_s,
-                    "extra_seconds": result.extra_seconds, "reclaim": result.reclaim, "reclaimed_live": reclaimed_live, "replayed": result.replayed,
-                })
-        except supervisor_budget.BudgetError as exc:
-            print(exc, file=sys.stderr); return 3 if exc.kind == "system_error" else 2
-        except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc:
-            print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
-        payload = {
-            "action": result.action, "base_budget_s": state.base_budget_s, "dispatch_id": state.dispatch_id,
-            "effective_budget_s": result.effective_budget_s, "extensions": state.extensions, "extra_seconds": state.extra_seconds,
-            "ok": True, "reclaim": result.reclaim, "reclaimed_live": reclaimed_live, "replayed": result.replayed,
-            "status": state.status, "target": state.target,
-        }
-        print(json.dumps(payload, ensure_ascii=False, sort_keys=True) if args.json else f"ok: action={result.action} status={state.status} effective_budget_s={result.effective_budget_s}")
-        return 0
+                supervisor_loop.OpsLog(root).append("info", "supervisor.budget.intervene", at=now, data={"action": result.action, "dispatch_id": state.dispatch_id, "effective_budget_s": result.effective_budget_s, "extra_seconds": result.extra_seconds, "reclaim": result.reclaim, "reclaimed_live": reclaimed_live, "replayed": result.replayed})
+        except supervisor_budget.BudgetError as exc: print(exc, file=sys.stderr); return 3 if exc.kind == "system_error" else 2
+        except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc: print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
+        payload = {"action": result.action, "base_budget_s": state.base_budget_s, "dispatch_id": state.dispatch_id, "effective_budget_s": result.effective_budget_s, "extensions": state.extensions, "extra_seconds": state.extra_seconds, "ok": True, "reclaim": result.reclaim, "reclaimed_live": reclaimed_live, "replayed": result.replayed, "status": state.status, "target": state.target}
+        print(json.dumps(payload, ensure_ascii=False, sort_keys=True) if args.json else f"ok: action={result.action} status={state.status} effective_budget_s={result.effective_budget_s}"); return 0
 
     def _queue(self, args: argparse.Namespace) -> int:
-        if args.queue_action is None:
-            print("E_FIELD_OUT_OF_RANGE: /args: bare queue is not implemented; specify add, drop or list", file=sys.stderr); return 2
+        if args.queue_action is None: print("E_FIELD_OUT_OF_RANGE: /args: bare queue is not implemented; specify add, drop or list", file=sys.stderr); return 2
         try:
             with supervisor_loop.pin_project_root(args.project, args.root) as (root, _):
                 runtime = _QueueRuntime(root); queue = runtime.queue
@@ -325,21 +330,14 @@ class SupervisorCli:
                 active = runtime.facts().active
             print(json.dumps({**state.document(), **queue_model.delegate_anchor(), "active": asdict(active) if active else None, "ok": True}, sort_keys=True)); return 0
         except queue_model.QueueError as exc:
-            if args.json: print(json.dumps({"ok": False, "code": exc.code, "message": exc.detail, "kind": exc.kind, "fix": exc.fix}, ensure_ascii=False, sort_keys=True), file=sys.stderr)
-            else: print(exc, file=sys.stderr)
-            return 3 if exc.kind == "system_error" else 2
-        except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError, ledger_core.LedgerError, activation.ActivationError) as exc:
-            print(exc, file=sys.stderr); return 3 if getattr(exc, "code", None) == "E_INTERNAL" else 2
-        except (OSError, ValueError, RuntimeError) as exc:
-            print(queue_model.QueueError(queue_model.INVALID, str(exc), "system_error"), file=sys.stderr); return 3
+            print(json.dumps({"ok": False, "code": exc.code, "message": exc.detail, "kind": exc.kind, "fix": exc.fix}, ensure_ascii=False, sort_keys=True) if args.json else exc, file=sys.stderr); return 3 if exc.kind == "system_error" else 2
+        except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError, ledger_core.LedgerError, activation.ActivationError) as exc: print(exc, file=sys.stderr); return 3 if getattr(exc, "code", None) == "E_INTERNAL" else 2
+        except (OSError, ValueError, RuntimeError) as exc: print(queue_model.QueueError(queue_model.INVALID, str(exc), "system_error"), file=sys.stderr); return 3
 
     def _check_config(self, args: argparse.Namespace) -> int:
-        try:
-            root = agents_config.project_root(args.project, args.root); resolved = agents_config.resolve(root)
-        except agents_config.ConfigError as exc:
-            print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
-        print(json.dumps({"ok": True, "config_digest": resolved.config_digest, "supervisor": resolved.supervisor.view()}, ensure_ascii=False, sort_keys=True))
-        return 0
+        try: root = agents_config.project_root(args.project, args.root); resolved = agents_config.resolve(root)
+        except agents_config.ConfigError as exc: print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
+        print(json.dumps({"ok": True, "config_digest": resolved.config_digest, "supervisor": resolved.supervisor.view()}, ensure_ascii=False, sort_keys=True)); return 0
 
     def _run(self, args: argparse.Namespace) -> int:
         try:
@@ -350,24 +348,29 @@ class SupervisorCli:
                 def on_tick(tick_number: int, at: datetime) -> None:
                     nonlocal progress
                     runtime.queue.now_fn = lambda: at
+                    step_data: dict = {}
                     try:
                         wake.budget.flush_pending_clear(now=at); runtime.facts()
                         if not (root / supervisor_wake.WAKE_PATH).is_file() and (confirmation := runtime.design_confirmation(at)) is not None:
-                            progress = confirmation
+                            progress = step_data = confirmation
                             loop.ops_log.append("info", "supervisor.queue.design_confirmation", at=at, data=confirmation)
                             if "blocker" in confirmation: loop.request_stop()
-                            return
-                        if (action := wake.tick(at, runtime.events, drawing_active=runtime.active)) is not None:
-                            progress = action; return
-                        progress = supervisor_wake.queue_tick(runtime, wake, tick_number, at) or progress
+                        elif (action := wake.tick(at, runtime.events, drawing_active=runtime.active)) is not None:
+                            progress = step_data = action
+                        elif (qdata := supervisor_wake.queue_tick(runtime, wake, tick_number, at)) is not None:
+                            progress = step_data = qdata
                     except queue_model.QueueError as exc:
                         loop.ops_log.append("warn", "supervisor.queue.rejected", at=at, data={"code": exc.code, "fix": exc.fix, "kind": exc.kind})
                         if exc.kind != "conflict": loop.request_stop()
+                    brief_hook.after_tick(runtime, wake, loop, step_data, at)
 
-                loop = supervisor_loop.SupervisorLoop(root, resolved.supervisor, expected_root_id=root_id, on_tick=on_tick, lifetime=lambda: wake)
+                def on_startup(_at: datetime) -> None: brief_hook.seed(wake.budget.read().duty)
+
+                loop = supervisor_loop.SupervisorLoop(root, resolved.supervisor, expected_root_id=root_id, on_startup=on_startup, on_tick=on_tick, lifetime=lambda: wake)
                 def start(run, at, pool): return supervisor_wake.start_dispatch(root, runtime.store, run, at, pool, clock.utc_now, worker.execute_prepared)
                 wake = supervisor_wake.WakeService(root, loop, runtime.store, start=start, prepare=supervisor_preview.validated_prepare(worker.prepare),
                                                    collect_facts=next_route.collect_facts, gate_receipts=worker.gate_receipts, push=supervisor_wake.dsh_transport(root))
+                brief_hook = _BriefHook(root)
                 summary = loop.run(max_ticks=max_ticks)
         except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc:
             print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2

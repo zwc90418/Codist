@@ -27,33 +27,32 @@ _REGISTERED = {"prd.registered": ("prd", "prd_id", prd_parse.parse_document),
                "arch.registered": ("arch", "arch_id", arch_schema.parse),
                "drawing.validated": ("drawings", "drawing_id", drawing_parse.parse_document)}
 
+class WorkerBriefDenylist:
+    PREFIX, CODE = ("dispatch", "briefs"), _DENY
+    @staticmethod
+    def matches(parts): return len(parts) > 1 and parts[0].lower() == "dispatch" and parts[1].lower() == "briefs"
+
 def _protected(root, events):
     paths, errors = {}, {}
-    def walk_error(error):
-        errors[Path(error.filename) if error.filename else root] = str(error)
+    def walk_error(error): errors[Path(error.filename) if error.filename else root] = str(error)
     def cannot_walk(path):
         try:
-            if not _link(path):
-                return False
+            if not _link(path): return False
             if path == root or not path.resolve(strict=True).is_relative_to(root) or path.relative_to(root).parts[0].lower() in ("ledger", "reviews", "dispatch"):
                 errors[path] = "linked directory is outside the audited tree or under a protected tree"
-        except (OSError, RuntimeError) as exc:
-            errors[path] = str(exc)
+        except (OSError, RuntimeError) as exc: errors[path] = str(exc)
         return True
-    if cannot_walk(root):
-        return paths, errors
+    if cannot_walk(root): return paths, errors
     for directory, dirs, files in os.walk(root, followlinks=False, onerror=walk_error):
         parent = Path(directory)
-        paths.update((p, None) for n in dirs + files for p, t, c in ((parent / n, (parent / n).relative_to(root).parts[0].lower(), n.lower()),)
-                     if t == "ledger" or c == "registry.json"
+        paths.update((p, None) for n in dirs + files for p, r, c in ((parent / n, (parent / n).relative_to(root).parts, n.lower()),)
+                     if (t := r[0].lower()) == "ledger" or c == "registry.json" or WorkerBriefDenylist.matches(r)
                      or (t == "reviews" and c.endswith(".placeholder.json")) or (t == "dispatch" and c == "dry-run.md"))
         dirs[:] = [name for name in dirs if not cannot_walk(parent / name)]
     for event in events:
         event_type, payload = event["type"], event["payload"]
-        if event_type == "milestones.confirmed":
-            paths[root / _PLAN] = None
-        if not (contract := _REGISTERED.get(event_type)):
-            continue
+        if event_type == "milestones.confirmed": paths[root / _PLAN] = None
+        if not (contract := _REGISTERED.get(event_type)): continue
         folder, key, parser = contract
         base, name, version = root / folder, payload[key], payload["revision"]
         identity = (name, version)
@@ -241,7 +240,7 @@ def _prepare(args, now, *, dispatch_id=None, run_id=None, guidance=""):
                   and channel_adapter.probe(group).actual_index is not None), None)
     run_id = run_id or uuid4().hex
     run_dir = (args.run_dir or root / ".codist" / "runs" / run_id).resolve()
-    if run_dir.is_relative_to(root / "ledger") or any(Path(part) == Path("REGISTRY.json") for part in run_dir.parts):
+    if run_dir.is_relative_to(root / "ledger") or (run_dir.is_relative_to(root) and WorkerBriefDenylist.matches(run_dir.relative_to(root).parts)) or any(Path(part) == Path("REGISTRY.json") for part in run_dir.parts):
         raise WorkerError(_DENY, "run output must be outside protected paths")
     gates = tuple(step["run"] for step in (facts.get("current_task") or {}).get("steps", ()) if step.get("run"))
     rel_dir = run_dir.relative_to(root).as_posix() if dispatch_id is not None else None
