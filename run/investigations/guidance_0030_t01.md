@@ -17,8 +17,13 @@
    写入用「同目录临时文件 + fsync + 原子替换」，拒绝符号链接与 reparse point，**绝不写进工作树**；
    `lease_key` 明文不许进仓库文件、账本、日志与提示词。
 3. 在 `supervisor.py` 接入守卫：角色不符、epoch 过期一律拒；拒绝必须经帐本库追加落一条拒绝事实，不许手改账本。
+   新开关要逐个显式 `add_argument`（不许循环折叠），并同步更新 `docs/capability-baseline.json` 的能力清单。
 4. 补齐单会话限单项目：扫描并锁检活跃项目租约，同一会话绑第二个项目直接拒收，原项目的租约文件逐字节不变。
 5. 跑 `codist.arch check` 与相邻模块回归，退出码如实记录；跑一轮 baseline 评审，P0 与 P1 清零即发 `READY_TO_ACCEPT`。
+
+**关于 `codist.next --preflight` 报的三条 `upstream_pin`**：那是本图钉住的上游版本比现行注册版旧（图纸钉的是 PRD rev40 与 ARCH rev42，
+现行已注册的是 PRD rev43 与 ARCH rev47），属**已知的旁路提示**，不是本任务要修的东西——图纸不在你的写集里，别去动它，
+也别为它改任何 pin；在报告里如实写一句「preflight 报三条上游 pin 缺口，属图纸侧待对齐，本任务不处理」即可。
 
 ## 2. 红证据行怎么写（前几张图都栽过，照这五条抄）
 
