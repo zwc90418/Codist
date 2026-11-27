@@ -58,3 +58,4 @@
 {"action": "wake", "heartbeat_writes": 74, "ok": true, "stopped_by": "signal", "ticks": 216, "trigger": "E_SUPERVISOR_WAKE_INVALID", "wake_packet": "run/supervisor/wake_packet.json"}
 {"action": "wake", "heartbeat_writes": 369, "ok": true, "stopped_by": "signal", "ticks": 1106, "trigger": "failed", "wake_packet": "run/supervisor/wake_packet.json"}
 {"action": "wake", "heartbeat_writes": 189, "ok": true, "stopped_by": "signal", "ticks": 566, "trigger": "max_rounds_reached", "wake_packet": "run/supervisor/wake_packet.json"}
+{"action": "wake", "heartbeat_writes": 203, "ok": true, "stopped_by": "signal", "ticks": 608, "trigger": "propose_pending", "wake_packet": "run/supervisor/wake_packet.json"}
