@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_denied_for_worker_and_stale_epoch (tests.test_supervisor_handover.Lease.test_denied_for_worker_and_stale_epoch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_handover.py", line 146, in test_denied_for_worker_and_stale_epoch
+    self.assertEqual(pre_code, 2, f"Worker queue add must be rejected, got code={pre_code} err={pre_err!r}")
+AssertionError: 0 != 2 : Worker queue add must be rejected, got code=0 err=''
+
+----------------------------------------------------------------------
+Ran 1 test in 0.109s
+
+FAILED (failures=1)

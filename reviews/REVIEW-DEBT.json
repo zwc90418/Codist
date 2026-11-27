@@ -831,10 +831,36 @@
       "reason": "独立 fix-only 图 rev1：跨图依赖在运行时被一律判未满足（next_model._dep_done 只认本图任务号），导致 4 任务图从 T02 起无法自动推进；本图补跨图 accepted/skipped/deferred 判定与只读事实。占位文件在 reviews/DRW-0037.rev1.placeholder.json。",
       "status": "placeholder",
       "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "14a1dd784145002dabed3f702b7e5a634c4145f4f5fec451fbb172cc6c27a0fc",
+        "id": "DRW-0030",
+        "kind": "drawing",
+        "rev": 3
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "DRW-0030 rev3：追加 T05 把督导租约守卫收紧成无租约即拒（修 T01 评审 P1），并让两份既有夹具先建租约。占位文件在 reviews/DRW-0030.rev3.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "b16265d5c26634a58ec67a8830284ad4cf52cbde7688086b4e3c7e45443eb093",
+        "id": "DRW-0039",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "独立 repair 图 rev1：督导管理命令在无租约时一律拒（修 DRW-0030/T01 评审 P1），并把两处既有夹具改成先建租约。占位文件在 reviews/DRW-0039.rev1.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
     }
   ],
   "note": "M1–M6 的图纸与 ARCH 在 M6 评审机器化之前以占位/未评审注册，2026-11-16 夜间补审清零：12 张图由独立 codex gpt-6-astra/high 出具 codist/review@2 记录（reviews/<ID>.rev<N>.review.json），4 条由后继版本或既有评审链代偿（ARCH rev3/4/16 → rev18；PRD rev19 → rev32；DRW-0016 rev1 / DRW-0019 rev3 → rev4），DRW-0017 rev1 补登既有 @1 评审链，DRW-0005/0007/0008/0009/0010 补登注册前评审记录。补审发现的 P1/P2 findings 一律留在各自评审记录的 findings[] 里，未降级、未删除；历史只读图按 A5 D4 不重开，处置裁决与清单见 docs/TODO.md 的「历史补审 findings」一节。本清单条目一条未删（E_REVIEW_DEBT_COVERAGE），只把 status 从 placeholder/unreviewed 改成 reviewed。",
   "owner": "supervisor",
   "schema": "codist/review-debt@1",
-  "updated_at": "2026-11-28T03:00:13+08:00"
+  "updated_at": "2026-11-28T05:33:47+08:00"
 }
