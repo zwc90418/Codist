@@ -1,0 +1,54 @@
+FFFFF
+======================================================================
+FAIL: test_yaml_block_comment_flow_denylist_rejected (tests.test_supervisor_preview.Preview.test_yaml_block_comment_flow_denylist_rejected) (case='comment_then_weak_flow')
+F-01 regression: YAML forbidden:/denylist: header followed by comment/blank lines and a next-line flow list (or no dash items) must fail-closed with BLOCK_WORKER_DENYLIST and zero dispatch.requested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_preview.py", line 4603, in test_yaml_block_comment_flow_denylist_rejected
+    with self.assertRaises(supervisor_preview.CustomDispatchError) as raised:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: CustomDispatchError not raised
+
+======================================================================
+FAIL: test_yaml_block_comment_flow_denylist_rejected (tests.test_supervisor_preview.Preview.test_yaml_block_comment_flow_denylist_rejected) (case='comment_blank_then_weak_flow')
+F-01 regression: YAML forbidden:/denylist: header followed by comment/blank lines and a next-line flow list (or no dash items) must fail-closed with BLOCK_WORKER_DENYLIST and zero dispatch.requested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_preview.py", line 4603, in test_yaml_block_comment_flow_denylist_rejected
+    with self.assertRaises(supervisor_preview.CustomDispatchError) as raised:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: CustomDispatchError not raised
+
+======================================================================
+FAIL: test_yaml_block_comment_flow_denylist_rejected (tests.test_supervisor_preview.Preview.test_yaml_block_comment_flow_denylist_rejected) (case='comment_then_full_flow_unsupported')
+F-01 regression: YAML forbidden:/denylist: header followed by comment/blank lines and a next-line flow list (or no dash items) must fail-closed with BLOCK_WORKER_DENYLIST and zero dispatch.requested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_preview.py", line 4603, in test_yaml_block_comment_flow_denylist_rejected
+    with self.assertRaises(supervisor_preview.CustomDispatchError) as raised:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: CustomDispatchError not raised
+
+======================================================================
+FAIL: test_yaml_block_comment_flow_denylist_rejected (tests.test_supervisor_preview.Preview.test_yaml_block_comment_flow_denylist_rejected) (case='comment_only_empty_block')
+F-01 regression: YAML forbidden:/denylist: header followed by comment/blank lines and a next-line flow list (or no dash items) must fail-closed with BLOCK_WORKER_DENYLIST and zero dispatch.requested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_preview.py", line 4603, in test_yaml_block_comment_flow_denylist_rejected
+    with self.assertRaises(supervisor_preview.CustomDispatchError) as raised:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: CustomDispatchError not raised
+
+======================================================================
+FAIL: test_yaml_block_comment_flow_denylist_rejected (tests.test_supervisor_preview.Preview.test_yaml_block_comment_flow_denylist_rejected)
+F-01 regression: YAML forbidden:/denylist: header followed by comment/blank lines and a next-line flow list (or no dash items) must fail-closed with BLOCK_WORKER_DENYLIST and zero dispatch.requested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_preview.py", line 4626, in test_yaml_block_comment_flow_denylist_rejected
+    self.assertEqual(len(self.store.verified_events()), before_events)
+AssertionError: 10 != 6
+
+----------------------------------------------------------------------
+Ran 1 test in 0.263s
+
+FAILED (failures=5)
