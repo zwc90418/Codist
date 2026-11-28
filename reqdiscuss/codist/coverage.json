@@ -1579,6 +1579,11 @@
       "title": "03 边界与顺延",
       "verdict": "out_of_scope"
     },
+    "codist/2026-11-29-review-execution-bridge#04": {
+      "reason": "取舍记录：操作员拒绝为 manual 验收新增「忽略 codist 规则的跳过态」，理由（全局放宽门禁、自证利益冲突、需自带 REQ/用例/图纸）已冻结，不再重议；不构成新需求",
+      "title": "04 拒绝的选项：新增「忽略 codist 规则的跳过态」",
+      "verdict": "out_of_scope"
+    },
     "codist/DRAWING.draft#01": {
       "group": "G21",
       "target": "REQ-21",

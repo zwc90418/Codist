@@ -11145,73 +11145,206 @@
     "codist/2026-11-29-review-execution-bridge#01#c01": {
       "anchor": "codist/2026-11-29-review-execution-bridge#01",
       "digest": "cb88ef44c656e633",
-      "reason": "背景/边界叙述：记录实测与明确不做的事，不构成需求",
+      "full_digest": "67c0eaeebc28c038",
+      "kind": "bullet",
+      "reason": "背景叙述：记录实测证据与调查结论，不是可执行需求",
+      "section_digest": "4ad19e70a1acabc6",
+      "text": "worker 的 codex argv 固定带 `--sandbox workspace-write`，该沙箱约束所有子进程；嵌套 codex 连不出网，实测停在",
       "verdict": "out_of_scope"
     },
     "codist/2026-11-29-review-execution-bridge#01#c02": {
       "anchor": "codist/2026-11-29-review-execution-bridge#01",
       "digest": "7067f749e21687c5",
-      "reason": "背景/边界叙述：记录实测与明确不做的事，不构成需求",
+      "full_digest": "e75b8490c3061cc4",
+      "kind": "bullet",
+      "reason": "背景叙述：记录实测证据与调查结论，不是可执行需求",
+      "section_digest": "4ad19e70a1acabc6",
+      "text": "打开 `sandbox_workspace_write.network_access=true` 后 Windows 沙箱确实从 offline 切到 online，但同一公开",
       "verdict": "out_of_scope"
     },
     "codist/2026-11-29-review-execution-bridge#01#c03": {
       "anchor": "codist/2026-11-29-review-execution-bridge#01",
       "digest": "1d50e24c946057e1",
-      "reason": "背景/边界叙述：记录实测与明确不做的事，不构成需求",
+      "full_digest": "833a6f645c06cfba",
+      "kind": "bullet",
+      "reason": "背景叙述：记录实测证据与调查结论，不是可执行需求",
+      "section_digest": "4ad19e70a1acabc6",
+      "text": "把嵌套进程的 `CODEX_HOME` 放进工作区只解决目录写权限；把认证文件放进 worker 可写目录等于向 worker 暴露凭据。",
       "verdict": "out_of_scope"
     },
     "codist/2026-11-29-review-execution-bridge#01#c04": {
       "anchor": "codist/2026-11-29-review-execution-bridge#01",
       "digest": "0542f0862b5de10a",
-      "reason": "背景/边界叙述：记录实测与明确不做的事，不构成需求",
+      "full_digest": "0542f0862b5de10a",
+      "kind": "bullet",
+      "reason": "背景叙述：记录实测证据与调查结论，不是可执行需求",
+      "section_digest": "4ad19e70a1acabc6",
+      "text": "`agents.json` 的 `argv` 只有 `custom-cli` 分支使用，原生 codex 走固定 argv，无法透传参数。",
       "verdict": "out_of_scope"
     },
     "codist/2026-11-29-review-execution-bridge#02#c01": {
       "anchor": "codist/2026-11-29-review-execution-bridge#02",
       "digest": "956cd000a56919b9",
+      "full_digest": "62c6314b2e943380",
+      "kind": "bullet",
+      "reason": "决策条款：评审执行位置移到宿主，落成 REQ-182",
+      "section_digest": "899340f042359c9d",
       "target": "REQ-182",
+      "text": "worker 仍**触发**评审（时机由它决定），但只投递一份绑定请求：`task`、`dispatch_id`、`run_id`、自审轮次、类型",
       "verdict": "prd"
     },
     "codist/2026-11-29-review-execution-bridge#02#c02": {
       "anchor": "codist/2026-11-29-review-execution-bridge#02",
       "digest": "f8cb9cde2bcc1f6b",
+      "full_digest": "e3d9af49455e6e2b",
+      "kind": "bullet",
+      "reason": "决策条款：评审执行位置移到宿主，落成 REQ-182",
+      "section_digest": "899340f042359c9d",
       "target": "REQ-182",
+      "text": "宿主在 worker 执行窗口内扫描请求，代跑既有 `codist.review run`：通道组、模型、rubric 仍由 `agents.json`",
       "verdict": "prd"
     },
     "codist/2026-11-29-review-execution-bridge#02#c03": {
       "anchor": "codist/2026-11-29-review-execution-bridge#02",
       "digest": "4d5edb0ecbac2b4e",
+      "full_digest": "4d5edb0ecbac2b4e",
+      "kind": "sentence",
+      "reason": "决策条款：评审执行位置移到宿主，落成 REQ-182",
+      "section_digest": "899340f042359c9d",
       "target": "REQ-182",
+      "text": "决定，报告仍只读、仍与制品哈希绑定；worker 不得指定组、模型、rubric 或报告路径。",
       "verdict": "prd"
     },
     "codist/2026-11-29-review-execution-bridge#02#c04": {
       "anchor": "codist/2026-11-29-review-execution-bridge#02",
       "digest": "b419190def64dbe0",
+      "full_digest": "08f2c68d8f92dd35",
+      "kind": "bullet",
+      "reason": "决策条款：评审执行位置移到宿主，落成 REQ-182",
+      "section_digest": "899340f042359c9d",
       "target": "REQ-182",
+      "text": "单次执行有硬超时，超出轮次上限或重复投递一律拒绝且不启动进程；会话退出时残留评审进程被杀。",
       "verdict": "prd"
     },
     "codist/2026-11-29-review-execution-bridge#02#c05": {
       "anchor": "codist/2026-11-29-review-execution-bridge#02",
       "digest": "22ff7be0981ee757",
+      "full_digest": "22ff7be0981ee757",
+      "kind": "bullet",
+      "reason": "决策条款：评审执行位置移到宿主，落成 REQ-182",
+      "section_digest": "899340f042359c9d",
       "target": "REQ-182",
+      "text": "结果仍落 `reviews/<dispatch>.json`（第 N 轮 `-rN`），worker 读结论继续修；通道/模型/探针/独立性判定一条不改。",
       "verdict": "prd"
     },
     "codist/2026-11-29-review-execution-bridge#03#c01": {
       "anchor": "codist/2026-11-29-review-execution-bridge#03",
       "digest": "fe9712881a3891a2",
-      "reason": "背景/边界叙述：记录实测与明确不做的事，不构成需求",
+      "full_digest": "fe9712881a3891a2",
+      "kind": "bullet",
+      "reason": "边界叙述：明确不做的事与 M10 顺延，不构成新需求",
+      "section_digest": "97e85f7832e8a3a0",
+      "text": "本决策只改**执行位置**，不改 REQ-151 的边界（worker 触发、配置决定通道、报告只读绑哈希、worker 不得 waive）。",
       "verdict": "out_of_scope"
     },
     "codist/2026-11-29-review-execution-bridge#03#c02": {
       "anchor": "codist/2026-11-29-review-execution-bridge#03",
       "digest": "c5938379a79f2310",
-      "reason": "背景/边界叙述：记录实测与明确不做的事，不构成需求",
+      "full_digest": "54f43f31ed52c2a2",
+      "kind": "bullet",
+      "reason": "边界叙述：明确不做的事与 M10 顺延，不构成新需求",
+      "section_digest": "97e85f7832e8a3a0",
+      "text": "不在本图做的事：不动 `supervisor_wake.py`、`ledger_store.py`、`.codist/agents.json`；不新增架构模块；",
       "verdict": "out_of_scope"
     },
     "codist/2026-11-29-review-execution-bridge#03#c03": {
       "anchor": "codist/2026-11-29-review-execution-bridge#03",
       "digest": "3cc69820cf5cadac",
-      "reason": "背景/边界叙述：记录实测与明确不做的事，不构成需求",
+      "full_digest": "82e0ce8fc4f64412",
+      "kind": "bullet",
+      "reason": "边界叙述：明确不做的事与 M10 顺延，不构成新需求",
+      "section_digest": "97e85f7832e8a3a0",
+      "text": "文档类评审（PRD/ARCH/图纸/里程碑）的统一执行与占位退役顺延到 M10，复用同一份请求/回执协议，不另造传输。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-review-execution-bridge#04#c01": {
+      "anchor": "codist/2026-11-29-review-execution-bridge#04",
+      "digest": "e3a237046864c17e",
+      "full_digest": "e3a237046864c17e",
+      "kind": "bullet",
+      "reason": "取舍记录：操作员拒绝「忽略规则的跳过态」，理由已冻结，不构成新需求",
+      "section_digest": "558fd05169b9036e",
+      "text": "提议：为暂时无法机器判定的 manual 验收加一个「非终态跳过」状态，让临时 REQ 也能注册。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-review-execution-bridge#04#c02": {
+      "anchor": "codist/2026-11-29-review-execution-bridge#04",
+      "digest": "f81653b6f1e61dc1",
+      "full_digest": "f81653b6f1e61dc1",
+      "kind": "bullet",
+      "reason": "取舍记录：操作员拒绝「忽略规则的跳过态」，理由已冻结，不构成新需求",
+      "section_digest": "558fd05169b9036e",
+      "text": "操作员 2026-11-29 **拒绝**，督导执行该拒绝。理由固定如下，不再重议：",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-review-execution-bridge#04#c03": {
+      "anchor": "codist/2026-11-29-review-execution-bridge#04",
+      "digest": "c5bb57e5131ef295",
+      "full_digest": "c2de2b1de0f8ab79",
+      "kind": "bullet",
+      "reason": "取舍记录：操作员拒绝「忽略规则的跳过态」，理由已冻结，不构成新需求",
+      "section_digest": "558fd05169b9036e",
+      "text": "它把「判定不了」变成「不必判定」，等于在全局放宽门禁，不只是给某一条 REQ 开口子；本仓的硬规矩是",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-review-execution-bridge#04#c04": {
+      "anchor": "codist/2026-11-29-review-execution-bridge#04",
+      "digest": "f626ae391528731c",
+      "full_digest": "f626ae391528731c",
+      "kind": "sentence",
+      "reason": "取舍记录：操作员拒绝「忽略规则的跳过态」，理由已冻结，不构成新需求",
+      "section_digest": "558fd05169b9036e",
+      "text": "「门禁不得为通过而放宽」，这条会同时削弱以后每个里程碑的收口判据。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-review-execution-bridge#04#c05": {
+      "anchor": "codist/2026-11-29-review-execution-bridge#04",
+      "digest": "3d7c0e0639d589a1",
+      "full_digest": "cd256141a1084f64",
+      "kind": "bullet",
+      "reason": "取舍记录：操作员拒绝「忽略规则的跳过态」，理由已冻结，不构成新需求",
+      "section_digest": "558fd05169b9036e",
+      "text": "它服务的是本次改动的自证：推动它的人正是要被它放行的那个改动，利益冲突无法在机制内消除。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-review-execution-bridge#04#c06": {
+      "anchor": "codist/2026-11-29-review-execution-bridge#04",
+      "digest": "6b3492e1695117d3",
+      "full_digest": "e34718289b0aad0d",
+      "kind": "bullet",
+      "reason": "取舍记录：操作员拒绝「忽略规则的跳过态」，理由已冻结，不构成新需求",
+      "section_digest": "558fd05169b9036e",
+      "text": "它会让 `task/propose`、`closure`、`review` 三处都多一个「跳过」分支，而判定强度只降不升；真要新增状态，",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-review-execution-bridge#04#c07": {
+      "anchor": "codist/2026-11-29-review-execution-bridge#04",
+      "digest": "c6a26b73e4668ac1",
+      "full_digest": "c6a26b73e4668ac1",
+      "kind": "sentence",
+      "reason": "取舍记录：操作员拒绝「忽略规则的跳过态」，理由已冻结，不构成新需求",
+      "section_digest": "558fd05169b9036e",
+      "text": "必须自带 REQ、验收用例与图纸，不能以「临时」名义先上线。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-review-execution-bridge#04#c08": {
+      "anchor": "codist/2026-11-29-review-execution-bridge#04",
+      "digest": "d4f4985bc977515e",
+      "full_digest": "e133195961f0a7f4",
+      "kind": "bullet",
+      "reason": "取舍记录：操作员拒绝「忽略规则的跳过态」，理由已冻结，不构成新需求",
+      "section_digest": "558fd05169b9036e",
+      "text": "替代路径（本轮实际采用）：存量 manual 债务**不动语义**，只在 `docs/prd-contract-baseline.json` 里重冻 pin；",
       "verdict": "out_of_scope"
     },
     "codist/DRAWING.draft#01#c01": {

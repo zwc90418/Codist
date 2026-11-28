@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "arch",
+    "id": "ARCH-0001",
+    "rev": 48,
+    "hash": "ff416d9bf411f292f0406902ccad5f172be92268c9415a229ac7335872363673"
+  },
+  "reason": "M9 收口：7 个 supervisor_* 模块转正 + worker-runtime 认领 REQ-182 + PRD pin 到 rev47 的独立评审待跑",
+  "target_milestone": "M9",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev48 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev48.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-29T01:06:25+08:00"
+}

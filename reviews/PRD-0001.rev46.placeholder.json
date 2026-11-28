@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "prd",
+    "id": "PRD-0001",
+    "rev": 46,
+    "hash": "99f3b41156e3904d496f90f7698420e63baff7dbf6eff6f9a30b87b832c61e35"
+  },
+  "reason": "PRD rev46（按 astra r1 修订 REQ-182/AC-208）的复审待跑",
+  "target_milestone": "M9",
+  "prompt": "此处待开发：PRD PRD-0001 rev46 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/PRD-0001.rev46.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-29T00:59:34+08:00"
+}
