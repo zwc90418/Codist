@@ -129,7 +129,7 @@ def _parse_envelope_item(item: bytes | bytearray | Mapping[str, Any], idx: int) 
     except supervisor_reconcile.ReconcileError as exc: raise ConvergenceError(exc.code, exc.path, exc.message, "input_error") from exc
 def _override_int(ordered: Sequence[Mapping[str, Any]], drawing_id: str | None, task_id: str | None, keys: tuple[str, ...], default: int, *, check_task: bool = True) -> int:
     for ev in reversed(ordered):
-        if ev.get("type") != "operator.override" or not (cap := _s(ev["payload"], "capability_ref")) or ledger_core.PRD_AUTHORIZATION.fullmatch(cap) is None: continue
+        if ev.get("type") != "operator.override" or not supervisor_authority._is_valid_prd_auth(ev["payload"].get("capability_ref")): continue
         scope = ev["payload"].get("scope") if isinstance(ev["payload"].get("scope"), Mapping) else {}
         if scope.get("drawing_id") not in (None, "*", drawing_id) or (check_task and scope.get("task_id") not in (None, "*", task_id)): continue
         if (hit := next((val for k in keys if type(val := scope.get(k)) is int and val >= 1), None)) is not None: return hit

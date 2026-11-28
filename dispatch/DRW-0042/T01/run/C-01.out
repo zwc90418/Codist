@@ -1,0 +1,116 @@
+EFFFFFEEF
+======================================================================
+ERROR: test_figure_level_amend_budget_blocks_without_task (tests.test_supervisor_p2_042.SupervisorP2.test_figure_level_amend_budget_blocks_without_task)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_p2_042.py", line 104, in test_figure_level_amend_budget_blocks_without_task
+    result = self._gate(DRAWING, amend_action="amend_drawing")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_p2_042.py", line 76, in _gate
+    return self.cli.enforce_convergence_gate(self.root, target=target, env=self.env, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor.py", line 265, in enforce_convergence_gate
+    blk_rec = gate.block_state(events, task_key=dec.target, now=at)[0] if (commit_block and dec.stop_required and not dec.auto_blocked) else None; cur_bid = (blk_rec.blocked_seq, blk_rec.blocked_code) if blk_rec is not None else (0, dec.blocked_code); saved_wake = _pending_wake(pinned_root, dec.target, block_id=cur_bid) if (commit_block and dec.stop_required and not dec.auto_blocked) else None
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor_converge.py", line 345, in block_state
+    if _TARGET_RE.fullmatch(tk) is None: raise ConvergenceError(FIELD_RANGE, "/task_key", f"expected DRW-xxxx/Txx target, got {tk!r}", "input_error")
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+codist.supervisor_converge.ConvergenceError: E_FIELD_OUT_OF_RANGE: /task_key: expected DRW-xxxx/Txx target, got 'DRW-0029'
+
+======================================================================
+ERROR: test_public_budget_reader_ignores_unhashable_role (tests.test_supervisor_p2_042.SupervisorP2.test_public_budget_reader_ignores_unhashable_role) (role=[], kwargs={'now': datetime.datetime(2026, 11, 28, 14, 12, tzinfo=datetime.timezone(datetime.timedelta(seconds=28800)))})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_p2_042.py", line 99, in test_public_budget_reader_ignores_unhashable_role
+    self.assertEqual(supervisor_authority.effective_amend_budget(events, DRAWING, **kwargs), 3)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor_authority.py", line 181, in effective_amend_budget
+    evs = _ordered_events(ordered, now=_check_aware(now)) if now is not None else sorted([ev for ev in ordered if isinstance(ev, Mapping) and type(s := ev.get("seq")) is int and s >= 1 and _parse_iso_aware(ev.get("at")) is not None], key=lambda item: int(item["seq"]))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor_authority.py", line 88, in _ordered_events
+    def _ordered_events(events: Sequence[Mapping[str, Any]], *, now: datetime) -> list[Mapping[str, Any]]: return sorted([ev for ev in events if isinstance(ev, Mapping) and type(seq := ev.get("seq")) is int and seq >= 1 and (m := _parse_iso_aware(ev.get("at"))) is not None and m <= now and not (isinstance(et := ev.get("type"), str) and et in ledger_core.EVENT_TYPES and (not isinstance(a := ev.get("actor"), Mapping) or a.get("role") not in ledger_core.allowed_roles(et)))], key=lambda item: int(item["seq"]))
+                                                                                                                                                                                                                                                                                                                                                                                                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: unhashable type: 'list'
+
+======================================================================
+ERROR: test_public_budget_reader_ignores_unhashable_role (tests.test_supervisor_p2_042.SupervisorP2.test_public_budget_reader_ignores_unhashable_role) (role={}, kwargs={'now': datetime.datetime(2026, 11, 28, 14, 12, tzinfo=datetime.timezone(datetime.timedelta(seconds=28800)))})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_p2_042.py", line 99, in test_public_budget_reader_ignores_unhashable_role
+    self.assertEqual(supervisor_authority.effective_amend_budget(events, DRAWING, **kwargs), 3)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor_authority.py", line 181, in effective_amend_budget
+    evs = _ordered_events(ordered, now=_check_aware(now)) if now is not None else sorted([ev for ev in ordered if isinstance(ev, Mapping) and type(s := ev.get("seq")) is int and s >= 1 and _parse_iso_aware(ev.get("at")) is not None], key=lambda item: int(item["seq"]))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor_authority.py", line 88, in _ordered_events
+    def _ordered_events(events: Sequence[Mapping[str, Any]], *, now: datetime) -> list[Mapping[str, Any]]: return sorted([ev for ev in events if isinstance(ev, Mapping) and type(seq := ev.get("seq")) is int and seq >= 1 and (m := _parse_iso_aware(ev.get("at"))) is not None and m <= now and not (isinstance(et := ev.get("type"), str) and et in ledger_core.EVENT_TYPES and (not isinstance(a := ev.get("actor"), Mapping) or a.get("role") not in ledger_core.allowed_roles(et)))], key=lambda item: int(item["seq"]))
+                                                                                                                                                                                                                                                                                                                                                                                                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: unhashable type: 'dict'
+
+======================================================================
+FAIL: test_journal_wake_packet_must_match_decision (tests.test_supervisor_p2_042.SupervisorP2.test_journal_wake_packet_must_match_decision) (field='target')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_p2_042.py", line 179, in test_journal_wake_packet_must_match_decision
+    with self.assertRaises(supervisor_authority.AuthorityError) as rejected:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: AuthorityError not raised
+
+======================================================================
+FAIL: test_journal_wake_packet_must_match_decision (tests.test_supervisor_p2_042.SupervisorP2.test_journal_wake_packet_must_match_decision) (field='blocked_code')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_p2_042.py", line 179, in test_journal_wake_packet_must_match_decision
+    with self.assertRaises(supervisor_authority.AuthorityError) as rejected:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: AuthorityError not raised
+
+======================================================================
+FAIL: test_journal_wake_packet_must_match_decision (tests.test_supervisor_p2_042.SupervisorP2.test_journal_wake_packet_must_match_decision) (field='round_keys')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_p2_042.py", line 179, in test_journal_wake_packet_must_match_decision
+    with self.assertRaises(supervisor_authority.AuthorityError) as rejected:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: AuthorityError not raised
+
+======================================================================
+FAIL: test_leading_space_override_reads_same_budget_both_entries (tests.test_supervisor_p2_042.SupervisorP2.test_leading_space_override_reads_same_budget_both_entries)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_p2_042.py", line 92, in test_leading_space_override_reads_same_budget_both_entries
+    self.assertEqual(gate.evaluate_task(events, target=TARGET, now=AT).threshold_k, 3)
+AssertionError: 9 != 3
+
+======================================================================
+FAIL: test_pending_packet_code_mismatch_is_not_redelivered (tests.test_supervisor_p2_042.SupervisorP2.test_pending_packet_code_mismatch_is_not_redelivered)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_p2_042.py", line 142, in test_pending_packet_code_mismatch_is_not_redelivered
+    self.assertEqual(self._packet()["blocked_code"], "BLOCK_VERDICT_CONFLICT")
+AssertionError: 'BLOCK_AMEND_BUDGET' != 'BLOCK_VERDICT_CONFLICT'
+- BLOCK_AMEND_BUDGET
++ BLOCK_VERDICT_CONFLICT
+
+
+======================================================================
+FAIL: test_stop_decision_identity_distinguishes_reason_and_rounds (tests.test_supervisor_p2_042.SupervisorP2.test_stop_decision_identity_distinguishes_reason_and_rounds)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_p2_042.py", line 119, in test_stop_decision_identity_distinguishes_reason_and_rounds
+    self.assertEqual(self._packet()["round_keys"], ["D-first", "D-second", "D-third"])
+AssertionError: Lists differ: ['D-first', 'D-second'] != ['D-first', 'D-second', 'D-third']
+
+Second list contains 1 additional elements.
+First extra element 2:
+'D-third'
+
+- ['D-first', 'D-second']
++ ['D-first', 'D-second', 'D-third']
+?                       +++++++++++
+
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.786s
+
+FAILED (failures=6, errors=3)

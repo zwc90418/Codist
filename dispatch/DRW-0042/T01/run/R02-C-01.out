@@ -1,0 +1,28 @@
+.E....F.
+======================================================================
+ERROR: test_journal_unencodable_wake_packet_raises_conflict (tests.test_supervisor_p2_042.SupervisorP2.test_journal_unencodable_wake_packet_raises_conflict)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_p2_042.py", line 231, in test_journal_unencodable_wake_packet_raises_conflict
+    self.cli.record_adjudication(self.root, request, env=self.env)
+  File "F:\codist\src\codist\supervisor.py", line 242, in record_adjudication
+    if (recovered_record is not None and recovered_record.decision.to_dict() != rb["decision"]) or canonical_bytes(ent.get("wake_packet")) != canonical_bytes(recovered_wake): raise sa.AuthorityError(sa.FIELD_RANGE, "/journal", "pending wake packet diverges from verified adjudication", "conflict")
+                                                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\canonical.py", line 33, in canonical_bytes
+    return text.encode("utf-8")
+           ^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800' in position 451: surrogates not allowed
+
+======================================================================
+FAIL: test_reblocked_same_code_rejects_stale_wake_packet (tests.test_supervisor_p2_042.SupervisorP2.test_reblocked_same_code_rejects_stale_wake_packet)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_p2_042.py", line 168, in test_reblocked_same_code_rejects_stale_wake_packet
+    with self.assertRaises(supervisor_budget.BudgetError) as conflict:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: BudgetError not raised
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.821s
+
+FAILED (failures=1, errors=1)

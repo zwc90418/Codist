@@ -267,7 +267,7 @@
       "id": "D-dda81180d03144b2843f5ccc3f564d2d:F-01",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BIZ_AC_MISMATCH] 严格非法授权串只测了一个入口；同一条带前导空格的 override 在权威层预算为 3，在收敛层却为 9，现有绿色测试不能证明 X-01。"
     },
     {
@@ -276,7 +276,7 @@
       "id": "D-dda81180d03144b2843f5ccc3f564d2d:F-02",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BREAK_API_CHANGED] 公共预算读者传入 now 时，列表或字典类型的 actor.role 会抛出裸 TypeError，而不是忽略无效事件或返回分类输入错误。"
     },
     {
@@ -285,7 +285,7 @@
       "id": "D-061b953385144ce0b5ff42e71e4c193d:F-09",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BREAK_API_CHANGED] 无当前任务时，图级改图预算耗尽会抛出任务键格式错误，不再投递 BLOCK_AMEND_BUDGET。"
     },
     {
@@ -294,7 +294,7 @@
       "id": "D-061b953385144ce0b5ff42e71e4c193d:F-10",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BREAK_API_CHANGED] 没有活动阻塞事件的不同停机决定共用 (0, None)，重试会投递上一次决定的轮键。"
     },
     {
@@ -303,7 +303,7 @@
       "id": "D-061b953385144ce0b5ff42e71e4c193d:F-11",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BREAK_API_CHANGED] 已有活动阻塞且预算耗尽时，改图拒绝包被标成另一阻塞码的待投递包，后续派工检查会误投。"
     },
     {
@@ -312,8 +312,17 @@
       "id": "D-061b953385144ce0b5ff42e71e4c193d:F-12",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[ARCH_DUPLICATE_TRUTH] 裁决恢复把 journal 中未经核验的 wake_packet 当作投递依据，可以发布与已核验裁决不符的包并标记 committed。"
+    },
+    {
+      "artifact": "DRW-0042/T01:src/codist/supervisor.py:113",
+      "due": "2026-12-28",
+      "id": "D-7b71a743f7dc4374b2d8c8e84ca1daf2:F-02",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BIZ_AC_MISMATCH] 同码、同轮键的再次阻塞可把上一次的唤醒包认作已投递；时间相等不能证明阻塞序号相同。"
     }
   ],
   "schema": "codist/p2-debt@1"
