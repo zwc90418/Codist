@@ -1,0 +1,1386 @@
+diff --git a/docs/capability-baseline.json b/docs/capability-baseline.json
+index a88f9fab..1162a5be 100644
+--- a/docs/capability-baseline.json
++++ b/docs/capability-baseline.json
+@@ -1842,6 +1842,13 @@
+       "kind": "cli",
+       "owner": "supervisor"
+     },
++    {
++      "capability": "cli:codist.supervisor#adhoc",
++      "claimed_by": "REQ-181",
++      "due": "M9",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
+     {
+       "capability": "cli:codist.supervisor#check-config",
+       "claimed_by": "REQ-172",
+@@ -1849,6 +1856,13 @@
+       "kind": "cli",
+       "owner": "supervisor"
+     },
++    {
++      "capability": "cli:codist.supervisor#confirm",
++      "claimed_by": "REQ-181",
++      "due": "M9",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
+     {
+       "capability": "cli:codist.supervisor#handover",
+       "claimed_by": "REQ-180",
+@@ -1877,6 +1891,20 @@
+       "kind": "cli",
+       "owner": "supervisor"
+     },
++    {
++      "capability": "cli:codist.supervisor#opt:--artifact-kind",
++      "claimed_by": "REQ-181",
++      "due": "M9",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
++    {
++      "capability": "cli:codist.supervisor#opt:--authority-task",
++      "claimed_by": "REQ-181",
++      "due": "M9",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
+     {
+       "capability": "cli:codist.supervisor#opt:--capability-ref",
+       "claimed_by": "REQ-180",
+@@ -1898,6 +1926,13 @@
+       "kind": "cli",
+       "owner": "supervisor"
+     },
++    {
++      "capability": "cli:codist.supervisor#opt:--drain",
++      "claimed_by": "REQ-181",
++      "due": "M9",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
+     {
+       "capability": "cli:codist.supervisor#opt:--drawing",
+       "claimed_by": "REQ-175",
+@@ -1919,6 +1954,13 @@
+       "kind": "cli",
+       "owner": "supervisor"
+     },
++    {
++      "capability": "cli:codist.supervisor#opt:--interrupt",
++      "claimed_by": "REQ-181",
++      "due": "M9",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
+     {
+       "capability": "cli:codist.supervisor#opt:--json",
+       "claimed_by": "REQ-172",
+@@ -1947,6 +1989,20 @@
+       "kind": "cli",
+       "owner": "supervisor"
+     },
++    {
++      "capability": "cli:codist.supervisor#opt:--prompt",
++      "claimed_by": "REQ-181",
++      "due": "M9",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
++    {
++      "capability": "cli:codist.supervisor#opt:--readonly",
++      "claimed_by": "REQ-181",
++      "due": "M9",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
+     {
+       "capability": "cli:codist.supervisor#opt:--reason",
+       "claimed_by": "REQ-180",
+@@ -1989,6 +2045,13 @@
+       "kind": "cli",
+       "owner": "supervisor"
+     },
++    {
++      "capability": "cli:codist.supervisor#opt:--target",
++      "claimed_by": "REQ-181",
++      "due": "M9",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
+     {
+       "capability": "cli:codist.supervisor#opt:--timeout-s",
+       "claimed_by": "REQ-174",
+@@ -2003,6 +2066,13 @@
+       "kind": "cli",
+       "owner": "supervisor"
+     },
++    {
++      "capability": "cli:codist.supervisor#opt:--token",
++      "claimed_by": "REQ-181",
++      "due": "M9",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
+     {
+       "capability": "cli:codist.supervisor#opt:--wait-timeout-s",
+       "claimed_by": "REQ-176",
+@@ -2017,6 +2087,20 @@
+       "kind": "cli",
+       "owner": "supervisor"
+     },
++    {
++      "capability": "cli:codist.supervisor#opt:--worker-type",
++      "claimed_by": "REQ-181",
++      "due": "M9",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
++    {
++      "capability": "cli:codist.supervisor#pause",
++      "claimed_by": "REQ-181",
++      "due": "M9",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
+     {
+       "capability": "cli:codist.supervisor#preview",
+       "claimed_by": "REQ-175",
+@@ -3461,7 +3545,7 @@
+     }
+   ],
+   "ratchet": {
+-    "total": 494
++    "total": 506
+   },
+   "schema": "codist/capability-baseline@1"
+ }
+diff --git a/src/codist/supervisor.py b/src/codist/supervisor.py
+index 647d7224..325fbeb2 100644
+--- a/src/codist/supervisor.py
++++ b/src/codist/supervisor.py
+@@ -1,7 +1,5 @@
+ """python -m codist.supervisor：机器督导 CLI 入口。"""
+-
+ from __future__ import annotations
+-
+ import argparse, hmac, io, json, os, secrets, sys, threading, time
+ from collections.abc import Callable, Iterator, Mapping, Sequence
+ from contextlib import contextmanager, redirect_stderr, redirect_stdout, suppress
+@@ -10,22 +8,14 @@ from datetime import datetime
+ from pathlib import Path
+ from tempfile import TemporaryDirectory
+ from typing import Any
+-
+-from . import activation, agents_config, arch_register, arch_schema, clock, drawing, drawing_arch_pin
+-from . import drawing_registry, drawing_schema, ledger_core, ledger_store, milestones, next as next_route
+-from . import next_model, plan_inputs, supervisor_brief, supervisor_budget, supervisor_handover, supervisor_lease
+-from . import supervisor_loop, supervisor_preview, supervisor_queue as queue_model, supervisor_reconcile, supervisor_wake, worker
++from . import activation, agents_config, arch_register, arch_schema, clock, drawing, drawing_arch_pin, drawing_registry, drawing_schema
++from . import ledger_core, ledger_store, milestones, next as next_route, next_model, plan_inputs, supervisor_adhoc, supervisor_brief
++from . import supervisor_budget, supervisor_handover, supervisor_lease, supervisor_loop, supervisor_preview, supervisor_queue as queue_model, supervisor_reconcile, supervisor_wake, worker
+ from .drawing_codes import is_blocking
+-
+-COMMANDS = ("check-config", "run", "logs", "queue", "wait", "intervene", "preview", "handover")
+-IMPLEMENTED = COMMANDS
+-USAGE = "usage: python -m codist.supervisor {" + ",".join(COMMANDS) + "} ..."
+-_CONTROLS_LOCK = threading.Lock()
+-_ACTIVE_CONTROLS: dict[tuple[Path, str], tuple[object, Callable[[], object] | None]] = {}
+-_SUPERVISOR = {"id": "supervisor", "role": "supervisor"}
+-_HANDOVER_OBJ = {"kind": "system", "id": "supervisor"}
+-
+-
++COMMANDS = ("check-config", "run", "logs", "queue", "wait", "intervene", "preview", "handover", "pause", "adhoc")
++IMPLEMENTED, USAGE = COMMANDS, "usage: python -m codist.supervisor {" + ",".join(COMMANDS) + "} ..."
++_CONTROLS_LOCK, _ACTIVE_CONTROLS = threading.Lock(), {}
++_SUPERVISOR, _HANDOVER_OBJ = {"id": "supervisor", "role": "supervisor"}, {"kind": "system", "id": "supervisor"}
+ @contextmanager
+ def bind_control(root: Path, dispatch_id: str, control: object, *, wait_reclaimed: Callable[[], object] | None = None) -> Iterator[None]:
+     key, entry = (Path(root).resolve(), dispatch_id), (control, wait_reclaimed)
+@@ -38,8 +28,7 @@ def _reclaim_bound_control(root: Path, dispatch_id: str) -> bool:
+     with _CONTROLS_LOCK: entry = _ACTIVE_CONTROLS.get((Path(root).resolve(), dispatch_id))
+     if entry is None or not hasattr(entry[0], "cancel"): return False
+     entry[0].cancel()
+-    if entry[1] is None: return False
+-    try: return bool(entry[1]())
++    try: return False if entry[1] is None else bool(entry[1]())
+     except TimeoutError: return False
+ def _wait_kill_confirmed(budget: supervisor_budget.SupervisorBudget, dispatch_id: str, timeout_s: float) -> supervisor_budget.RunBudgetState | None:
+     deadline, last_marker = time.monotonic() + timeout_s, None
+@@ -84,12 +73,10 @@ class SupervisorLeaseGuard:
+                 logical = f"/runtime/{self.store.project_id}/{sl.LEASE_FILENAME}"
+                 with suppress(sl.LeaseError, OSError), self.store._runtime_locked(), sl._pin_path(self.store.home, (sl.RUNTIME_DIRNAME, self.store.project_id), create=False, logical=logical) as pdir:
+                     if pdir is not None and (raw := sl._read_pinned_bytes(pdir, sl.LEASE_FILENAME, logical)) is not None and (cur := sl._parse_lease(raw, logical, expected_project=self.store.project_id)) and (cur.session_id, cur.epoch) == (lease.session_id, lease.epoch) and hmac.compare_digest(cur.lease_key, lease.lease_key): sl._unlink_pinned(pdir, sl.LEASE_FILENAME)
+-
+ class _ParserError(ValueError): pass
+ class _Parser(argparse.ArgumentParser):
+     def error(self, message: str) -> None: raise _ParserError(message)
+-def _add_common(parser: argparse.ArgumentParser) -> None:
+-    parser.add_argument("--json", action="store_true"); parser.add_argument("--root", type=Path); parser.add_argument("--project", default="current")
++def _add_common(p: argparse.ArgumentParser) -> None: p.add_argument("--json", action="store_true"); p.add_argument("--root", type=Path); p.add_argument("--project", default="current")
+ def _parser() -> argparse.ArgumentParser:
+     parser = _Parser(prog="python -m codist.supervisor", allow_abbrev=False); sub = parser.add_subparsers(dest="command")
+     _add_common(sub.add_parser("check-config", allow_abbrev=False))
+@@ -103,6 +90,12 @@ def _parser() -> argparse.ArgumentParser:
+     ho = sub.add_parser("handover", allow_abbrev=False); _add_common(ho)
+     ho.add_argument("--check", action="store_true"); ho.add_argument("--to-session"); ho.add_argument("--reason")
+     ho.add_argument("--takeover", action="store_true"); ho.add_argument("--capability-ref")
++    ps = sub.add_parser("pause", allow_abbrev=False); _add_common(ps); ps.add_argument("--drain", action="store_true"); ps.add_argument("--interrupt", action="store_true")
++    adhoc = sub.add_parser("adhoc", allow_abbrev=False).add_subparsers(dest="adhoc_action")
++    ar = adhoc.add_parser("run", allow_abbrev=False); _add_common(ar)
++    ar.add_argument("--target"); ar.add_argument("--prompt"); ar.add_argument("--worker-type", default="code")
++    ar.add_argument("--artifact-kind"); ar.add_argument("--readonly", action="store_true"); ar.add_argument("--authority-task")
++    ac = adhoc.add_parser("confirm", allow_abbrev=False); _add_common(ac); ac.add_argument("--token")
+     actions = sub.add_parser("queue", allow_abbrev=False).add_subparsers(dest="queue_action")
+     for action in ("add", "drop", "list"):
+         command = actions.add_parser(action, allow_abbrev=False); _add_common(command)
+@@ -121,10 +114,7 @@ def _read_wake_packet(root: Path) -> dict[str, Any] | None:
+         raw = supervisor_loop._read_safe_bytes(root, supervisor_wake.WAKE_PATH.parts, f"/{supervisor_wake.WAKE_PATH.as_posix()}", limit=65536)
+         data = json.loads(raw[0].decode("utf-8"), object_pairs_hook=supervisor_budget._unique_keys) if raw else None
+         return data if isinstance(data, dict) else {"trigger": "invalid_wake_packet", "reason": "unreadable wake_packet.json"}
+-    except (OSError, ValueError, UnicodeError, RecursionError):
+-        return {"trigger": "invalid_wake_packet", "reason": "unreadable wake_packet.json"}
+-
+-
++    except (OSError, ValueError, UnicodeError, RecursionError): return {"trigger": "invalid_wake_packet", "reason": "unreadable wake_packet.json"}
+ class _QueueRuntime:
+     def __init__(self, root: Path) -> None:
+         self.root, self.queue, self.store = root, queue_model.SupervisorQueue(root, now_fn=clock.utc_now), ledger_store.Ledger(root)
+@@ -201,7 +191,6 @@ class _QueueRuntime:
+         with TemporaryDirectory(dir=self.queue.path.parent) as temp:
+             signed = Path(temp) / f"{owner}.md"; signed.write_text(queue_model.signed_drawing(text, block, grant, at), encoding="utf-8")
+             return drawing.check_file(signed, root=self.root, now=at.isoformat())
+-
+ class _BriefHook:
+     def __init__(self, root: Path) -> None: self.writer, self.seen_trips, self.recorded_trips, self.last_block, self.emitted = supervisor_brief.BriefWriter(root), None, set(), None, set()
+     def _block_code(self, data: dict, events: list[dict]) -> str | None:
+@@ -253,29 +242,52 @@ class SupervisorCli:
+         if not self.argv: parser.parse_args([]); print(USAGE, file=sys.stderr); return 2
+         command = self.argv[0]
+         if command in ("-h", "--help"):
+-            try: parser.parse_args(self.argv)
++            try: parser.parse_args(self.argv); return 0
+             except SystemExit as exc: return int(exc.code or 0)
+-            return 0
+         if command not in COMMANDS: print(f"E_FIELD_OUT_OF_RANGE: /command: unknown subcommand {command!r}", file=sys.stderr); return 2
+         if command not in IMPLEMENTED: print(f"E_FIELD_OUT_OF_RANGE: /command: subcommand {command!r} is not implemented yet", file=sys.stderr); return 2
+         try: args = parser.parse_args(self.argv)
+         except _ParserError as exc: print(f"E_FIELD_OUT_OF_RANGE: /args: {exc}", file=sys.stderr); return 2
+         except SystemExit as exc: return int(exc.code or 0)
+-        dispatch_map = {"check-config": self._check_config, "run": self._run, "queue": self._queue, "intervene": self._intervene, "handover": self._handover, "preview": SupervisorPreviewCli().run}
++        dispatch_map = {"check-config": self._check_config, "run": self._run, "queue": self._queue, "intervene": self._intervene, "handover": self._handover, "pause": self._pause, "adhoc": self._adhoc, "preview": SupervisorPreviewCli().run}
+         if command in dispatch_map: return dispatch_map[command](args)
+         if command == "wait":
+             try:
+                 root, timeout = agents_config.project_root(args.project, args.root), _parse_positive_int(args.timeout_s, "/timeout-s")
+-                if args.root is None and args.project == "current" and not (root / supervisor_wake.WAKE_PATH.parent).is_dir():
+-                    raise ValueError("implicit wait is not implemented for an uninitialized supervisor; use --root to wait before startup")
++                if args.root is None and args.project == "current" and not (root / supervisor_wake.WAKE_PATH.parent).is_dir(): raise ValueError("implicit wait is not implemented for an uninitialized supervisor; use --root to wait before startup")
+                 print(json.dumps(packet := supervisor_wake.wait(root, timeout_s=timeout), ensure_ascii=False, sort_keys=True)); return 0 if packet else 1
+             except (OSError, ValueError) as exc: print(f"{supervisor_wake.WAKE_INVALID}: {exc}", file=sys.stderr); return 2
+         return self._logs(args)
+-
++    def _emit_err(self, exc: Any, as_json: bool) -> int:
++        if hasattr(exc, "to_dict"): print(json.dumps(exc.to_dict(), ensure_ascii=False, sort_keys=True) if as_json else exc, file=sys.stderr)
++        elif isinstance(exc, (supervisor_lease.LeaseError, queue_model.QueueError)): print(json.dumps({"ok": False, "code": exc.code, "message": exc.detail, "kind": exc.kind, "fix": exc.fix}, ensure_ascii=False, sort_keys=True) if as_json else exc, file=sys.stderr)
++        else: print(exc, file=sys.stderr)
++        return 3 if getattr(exc, "kind", None) == "system_error" or getattr(exc, "code", None) == "E_INTERNAL" else 2
++    def _pause(self, args: argparse.Namespace) -> int:
++        try:
++            with supervisor_loop.pin_project_root(args.project, args.root) as (root, _):
++                now = clock.utc_now(); guard = SupervisorLeaseGuard(root, now_fn=lambda: now)
++                res = supervisor_adhoc.AdhocDispatcher(root, lease_store=guard.store, now_fn=lambda: now).pause_drain(supervisor_lease.caller_from_env(), drain=args.drain, interrupt=args.interrupt, now=now)
++                supervisor_loop.OpsLog(root).append("info", "supervisor.pause.recorded", at=now, data={"drain_mode": res["drain_mode"], "status": res["status"]})
++            print(json.dumps(res, ensure_ascii=False, sort_keys=True) if args.json else f"ok: status={res['status']} mode={res['drain_mode']}"); return 0
++        except (supervisor_adhoc.AdhocError, supervisor_lease.LeaseError, agents_config.ConfigError, supervisor_loop.SupervisorLoopError, ledger_core.LedgerError) as exc: return self._emit_err(exc, args.json)
++        except (OSError, ValueError, RuntimeError) as exc: print(exc, file=sys.stderr); return 3
++    def _adhoc(self, args: argparse.Namespace) -> int:
++        if args.adhoc_action is None: print("E_FIELD_OUT_OF_RANGE: /args: bare adhoc is not implemented; specify run or confirm", file=sys.stderr); return 2
++        try:
++            with supervisor_loop.pin_project_root(args.project, args.root) as (root, _):
++                guard = SupervisorLeaseGuard(root, now_fn=clock.utc_now); disp = supervisor_adhoc.AdhocDispatcher(root, lease_store=guard.store, now_fn=clock.utc_now); caller = supervisor_lease.caller_from_env()
++                if args.adhoc_action == "confirm":
++                    now = clock.utc_now(); res = disp.confirm(caller, token=args.token, now=now)
++                    supervisor_loop.OpsLog(root).append("info", "supervisor.adhoc.confirmed", at=now, data={"dispatch_id": res["confirmed_dispatch_id"], "status": res["status"]})
++                    print(json.dumps(res, ensure_ascii=False, sort_keys=True) if args.json else f"ok: confirmed dispatch_id={res['confirmed_dispatch_id']}"); return 0
++                out = disp.dispatch(caller, target=args.target, prompt_path=args.prompt, worker_type=args.worker_type, artifact_kind=args.artifact_kind, readonly=args.readonly, authority_task=args.authority_task)
++                supervisor_loop.OpsLog(root).append("info", "supervisor.adhoc.completed", at=clock.utc_now(), data={"dispatch_id": out.dispatch_id, "outcome": out.outcome, "readonly": out.readonly, "target": out.target})
++                print(json.dumps(out.to_dict(), ensure_ascii=False, sort_keys=True) if args.json else f"ok: dispatch_id={out.dispatch_id} outcome={out.outcome}"); return 0 if out.outcome == "returned" else 1
++        except (supervisor_adhoc.AdhocError, supervisor_lease.LeaseError, agents_config.ConfigError, supervisor_loop.SupervisorLoopError, ledger_core.LedgerError, supervisor_adhoc.DispatchError) as exc: return self._emit_err(exc, args.json)
++        except (OSError, ValueError, RuntimeError) as exc: print(exc, file=sys.stderr); return 3
+     def _handover(self, args: argparse.Namespace) -> int:
+-        if args.check and args.takeover:
+-            err = supervisor_handover.HandoverError("E_FIELD_OUT_OF_RANGE", "/args", "--check and --takeover cannot be combined", "input_error")
+-            print(json.dumps(err.to_dict(), ensure_ascii=False, sort_keys=True) if args.json else err, file=sys.stderr); return 2
++        if args.check and args.takeover: return self._emit_err(supervisor_handover.HandoverError("E_FIELD_OUT_OF_RANGE", "/args", "--check and --takeover cannot be combined", "input_error"), args.json)
+         try:
+             with supervisor_loop.pin_project_root(args.project, args.root) as (root, _):
+                 now, policy, store = clock.utc_now(), supervisor_handover.HandoverPolicy(), ledger_store.Ledger(root)
+@@ -307,18 +319,14 @@ class SupervisorCli:
+                 ev = store.append("supervisor.handover", supervisor_lease.VALIDATOR_ACTOR, _HANDOVER_OBJ, plan.payload, at=plan.at)
+                 supervisor_loop.OpsLog(root).append("info", "supervisor.handover.completed", at=now, data=plan.ops_data(ev["seq"]))
+             print(json.dumps(plan.cli_result(ev["seq"]), ensure_ascii=False, sort_keys=True) if args.json else f"ok: mode={plan.mode} epoch={new_lease.epoch} from={plan.from_session} to={plan.to_session}"); return 0
+-        except supervisor_handover.HandoverError as exc: print(json.dumps(exc.to_dict(), ensure_ascii=False, sort_keys=True) if args.json else exc, file=sys.stderr); return 2
+-        except supervisor_lease.LeaseError as exc: print(json.dumps({"ok": False, "code": exc.code, "message": exc.detail, "kind": exc.kind, "fix": exc.fix}, ensure_ascii=False, sort_keys=True) if args.json else exc, file=sys.stderr); return 3 if exc.kind == "system_error" else 2
+-        except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError, ledger_core.LedgerError) as exc: print(exc, file=sys.stderr); return 3 if getattr(exc, "code", None) == "E_INTERNAL" else 2
++        except (supervisor_handover.HandoverError, supervisor_lease.LeaseError, agents_config.ConfigError, supervisor_loop.SupervisorLoopError, ledger_core.LedgerError) as exc: return self._emit_err(exc, args.json)
+         except (OSError, ValueError, RuntimeError) as exc: print(exc, file=sys.stderr); return 3
+-
+     def _intervene(self, args: argparse.Namespace) -> int:
+         if args.action is None and args.extra_seconds is None: print("E_FIELD_OUT_OF_RANGE: /action: bare intervene is not implemented; specify --action kill or --action extend --extra-seconds <N>", file=sys.stderr); return 2
+         try:
+             cmd, wait_s = supervisor_budget.validate_intervene_args(args.action, args.extra_seconds), (supervisor_budget.parse_positive_int_arg(args.wait_timeout_s, "/wait-timeout-s") if args.wait_timeout_s is not None else 5)
+             with supervisor_loop.pin_project_root(args.project, args.root) as (root, _):
+-                now = clock.utc_now()
+-                SupervisorLeaseGuard(root, now_fn=lambda: now).authorize_cli("intervene", now=now, obj={"kind": "dispatch", "id": args.dispatch_id or "active"})
++                now = clock.utc_now(); SupervisorLeaseGuard(root, now_fn=lambda: now).authorize_cli("intervene", now=now, obj={"kind": "dispatch", "id": args.dispatch_id or "active"})
+                 budget = supervisor_budget.SupervisorBudget(root, agents_config.resolve(root).supervisor, now_fn=lambda: now)
+                 result = budget.intervene(action=cmd.action, extra_seconds=cmd.extra_seconds, dispatch_id=args.dispatch_id, wake_id=args.wake_id, idempotency_key=args.idempotency_key, confirm_kill=False, now=now)
+                 state, reclaimed_live = result.state, False
+@@ -328,11 +336,9 @@ class SupervisorCli:
+                     else: raise supervisor_budget.BudgetError(supervisor_budget.ACTION_ERROR, "/active", "kill requested but process-tree reclamation was not confirmed", "conflict")
+                 elif result.reclaim and state.status == "killed": reclaimed_live = True
+                 supervisor_loop.OpsLog(root).append("info", "supervisor.budget.intervene", at=now, data={"action": result.action, "dispatch_id": state.dispatch_id, "effective_budget_s": result.effective_budget_s, "extra_seconds": result.extra_seconds, "reclaim": result.reclaim, "reclaimed_live": reclaimed_live, "replayed": result.replayed})
+-        except (supervisor_budget.BudgetError, supervisor_lease.LeaseError) as exc: print(exc, file=sys.stderr); return 3 if exc.kind == "system_error" else 2
+-        except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc: print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
++        except (supervisor_budget.BudgetError, supervisor_lease.LeaseError, agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc: print(exc, file=sys.stderr); return 3 if getattr(exc, "kind", None) == "system_error" or getattr(exc, "code", None) == "E_INTERNAL" else 2
+         payload = {"action": result.action, "base_budget_s": state.base_budget_s, "dispatch_id": state.dispatch_id, "effective_budget_s": result.effective_budget_s, "extensions": state.extensions, "extra_seconds": state.extra_seconds, "ok": True, "reclaim": result.reclaim, "reclaimed_live": reclaimed_live, "replayed": result.replayed, "status": state.status, "target": state.target}
+         print(json.dumps(payload, ensure_ascii=False, sort_keys=True) if args.json else f"ok: action={result.action} status={state.status} effective_budget_s={result.effective_budget_s}"); return 0
+-
+     def _queue(self, args: argparse.Namespace) -> int:
+         if args.queue_action is None: print("E_FIELD_OUT_OF_RANGE: /args: bare queue is not implemented; specify add, drop or list", file=sys.stderr); return 2
+         try:
+@@ -347,11 +353,8 @@ class SupervisorCli:
+                 else: state = queue.read()
+                 active = runtime.facts().active
+             print(json.dumps({**state.document(), **queue_model.delegate_anchor(), "active": asdict(active) if active else None, "ok": True}, sort_keys=True)); return 0
+-        except (queue_model.QueueError, supervisor_lease.LeaseError) as exc:
+-            print(json.dumps({"ok": False, "code": exc.code, "message": exc.detail, "kind": exc.kind, "fix": exc.fix}, ensure_ascii=False, sort_keys=True) if args.json else exc, file=sys.stderr); return 3 if exc.kind == "system_error" else 2
+-        except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError, ledger_core.LedgerError, activation.ActivationError) as exc: print(exc, file=sys.stderr); return 3 if getattr(exc, "code", None) == "E_INTERNAL" else 2
++        except (queue_model.QueueError, supervisor_lease.LeaseError, agents_config.ConfigError, supervisor_loop.SupervisorLoopError, ledger_core.LedgerError, activation.ActivationError) as exc: return self._emit_err(exc, args.json)
+         except (OSError, ValueError, RuntimeError) as exc: print(queue_model.QueueError(queue_model.INVALID, str(exc), "system_error"), file=sys.stderr); return 3
+-
+     def _check_config(self, args: argparse.Namespace) -> int:
+         try: resolved = agents_config.resolve(agents_config.project_root(args.project, args.root))
+         except agents_config.ConfigError as exc: print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
+@@ -381,8 +384,7 @@ class SupervisorCli:
+                 def start(run, at, pool): return supervisor_wake.start_dispatch(root, runtime.store, run, at, pool, clock.utc_now, worker.execute_prepared)
+                 wake = supervisor_wake.WakeService(root, loop, runtime.store, start=start, prepare=supervisor_preview.validated_prepare(worker.prepare), collect_facts=next_route.collect_facts, gate_receipts=worker.gate_receipts, push=supervisor_wake.dsh_transport(root))
+                 brief_hook = _BriefHook(root); summary = loop.run(max_ticks=max_ticks)
+-        except supervisor_lease.LeaseError as exc: print(exc, file=sys.stderr); return 3 if exc.kind == "system_error" else 2
+-        except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc: print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
++        except (supervisor_lease.LeaseError, agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc: print(exc, file=sys.stderr); return 3 if getattr(exc, "kind", None) == "system_error" or getattr(exc, "code", None) == "E_INTERNAL" else 2
+         except (OSError, ledger_core.LedgerError, activation.ActivationError, queue_model.QueueError) as exc: print(exc, file=sys.stderr); return 3
+         print(json.dumps({**progress, "heartbeat_writes": summary.heartbeat_writes, "ok": True, "stopped_by": summary.stopped_by, "ticks": summary.ticks}, ensure_ascii=False, sort_keys=True) if args.json else f"ok: ticks={summary.ticks} heartbeat_writes={summary.heartbeat_writes} stopped_by={summary.stopped_by}"); return 0
+     def _logs(self, args: argparse.Namespace) -> int:
+@@ -391,8 +393,7 @@ class SupervisorCli:
+             with supervisor_loop.pin_project_root(args.project, args.root) as (root, root_id): entries = supervisor_loop.read_ops_logs(root, tail=tail, since=args.since, level=args.level, expected_root_id=root_id)
+         except (agents_config.ConfigError, supervisor_loop.SupervisorLoopError) as exc: print(exc, file=sys.stderr); return 3 if exc.code == "E_INTERNAL" else 2
+         if args.json: print(json.dumps({"count": len(entries), "entries": entries, "ok": True}, ensure_ascii=False, sort_keys=True))
+-        else:
+-            for entry in entries: print(json.dumps(entry, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
++        else: [print(json.dumps(e, ensure_ascii=False, sort_keys=True, separators=(",", ":"))) for e in entries]
+         return 0
+ def main(argv: Sequence[str] | None = None) -> int: return SupervisorCli(argv).run()
+ if __name__ == "__main__": raise SystemExit(main())
+diff --git a/src/codist/supervisor_adhoc.py b/src/codist/supervisor_adhoc.py
+new file mode 100644
+--- /dev/null
++++ b/src/codist/supervisor_adhoc.py
+@@ -0,0 +1,344 @@
++"""用户临时单独任务（target="adhoc/<标识>"）调度与双前提写权门服务（REQ-181 / AC-207，service 层）。"""
++from __future__ import annotations
++
++import json, os, secrets, stat
++from collections.abc import Callable, Mapping, Sequence
++from contextlib import suppress
++from dataclasses import dataclass
++from datetime import datetime
++from hashlib import sha256
++from pathlib import Path
++from typing import Any, Literal
++from uuid import uuid4
++from zoneinfo import ZoneInfo
++
++from . import (
++    activation, agents_config, channel_adapter, channel_probe, clock, codes, dispatch,
++    ledger_store, plan_model, supervisor_budget, supervisor_lease, supervisor_queue,
++    supervisor_reconcile, worker_config, worker_runtime,
++)
++from .canonical import canonical_bytes, content_hash
++
++ADHOC_STATE_SCHEMA, ADHOC_STATE_PATH = "codist/supervisor-adhoc@1", Path("run/supervisor/adhoc_state.json")
++ADHOC_TZ, ADHOC_ACTOR, ADHOC_OBJ = ZoneInfo("Asia/Shanghai"), {"role": "supervisor", "id": "codist.supervisor"}, {"kind": "system", "id": "supervisor"}
++SCOPE_DRIFT, RANGE_ERROR, CHANNEL_CONFIG, QUEUE_INVALID = "E_SCOPE_DRIFT", "E_FIELD_OUT_OF_RANGE", "E_CHANNEL_CONFIG", "E_SUPERVISOR_QUEUE_INVALID"
++MAX_PROMPT_BYTES, MAX_STATE_BYTES = 1024 * 1024, 65536
++Category = Literal["business_reject", "input_error", "conflict", "system_error"]
++caller_from_env, DispatchError = supervisor_lease.caller_from_env, dispatch.DispatchError
++WorkerRunner = Callable[[channel_probe.Group, dispatch.DispatchSpec, Path], dispatch.RawResult]
++
++
++class AdhocError(ValueError):
++    """结构化临时单独任务拒绝错误（business_reject / input_error / conflict / system_error）。"""
++    def __init__(self, code: str, path: str, detail: str, kind: Category = "business_reject") -> None:
++        self.code, self.path, self.detail, self.kind = code, path, detail, kind
++        self.fix = codes.OTHER_CODES[code]["fix"] if code in codes.OTHER_CODES else (codes.CODES[code].fix if code in codes.CODES else "")
++        super().__init__(f"{code}: {path}: {detail}")
++    def to_dict(self) -> dict[str, Any]:
++        return {"code": self.code, "fix": self.fix, "kind": self.kind, "message": self.detail, "ok": False, "path": self.path}
++
++
++@dataclass(frozen=True, slots=True)
++class AdhocState:
++    status: str = "idle"; drain_mode: str | None = None; drained_at: str | None = None
++    active_drawing: dict[str, Any] | None = None; last_adhoc_dispatch_id: str | None = None
++    confirm_token: str | None = None; confirmed_at: str | None = None
++    confirmed_dispatch_id: str | None = None; updated_at: str | None = None; schema: str = ADHOC_STATE_SCHEMA
++    def document(self) -> dict[str, Any]:
++        return {
++            "active_drawing": self.active_drawing, "confirm_token": self.confirm_token,
++            "confirmed_at": self.confirmed_at, "confirmed_dispatch_id": self.confirmed_dispatch_id,
++            "drain_mode": self.drain_mode, "drained_at": self.drained_at,
++            "last_adhoc_dispatch_id": self.last_adhoc_dispatch_id, "schema": self.schema,
++            "status": self.status, "updated_at": self.updated_at,
++        }
++
++
++@dataclass(frozen=True, slots=True)
++class AdhocResult:
++    dispatch_id: str; run_id: str; target: str; readonly: bool; worker_type: str; artifact_kind: str | None
++    group_id: str; selected_group: dict[str, Any]; config_digest: str; prompt_path: str; prompt_sha256: str
++    outcome: str; exit_code: int | None; requested_seq: int; started_seq: int; ended_seq: int
++    probe_attempts: tuple[dict[str, Any], ...]; confirm_token: str | None = None
++    def to_dict(self) -> dict[str, Any]:
++        return {
++            "artifact_kind": self.artifact_kind, "config_digest": self.config_digest, "confirm_token": self.confirm_token,
++            "dispatch_id": self.dispatch_id, "ended_seq": self.ended_seq, "exit_code": self.exit_code,
++            "group_id": self.group_id, "ok": self.outcome == "returned", "outcome": self.outcome,
++            "probe_attempts": list(self.probe_attempts), "prompt_path": self.prompt_path, "prompt_sha256": self.prompt_sha256,
++            "readonly": self.readonly, "requested_seq": self.requested_seq, "run_id": self.run_id,
++            "selected_group": dict(self.selected_group), "started_seq": self.started_seq, "target": self.target, "worker_type": self.worker_type,
++        }
++
++
++def _is_link(path: Path) -> bool:
++    st = path.lstat()
++    return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
++
++def _check_aware(value: object, path: str = "/clock") -> datetime:
++    if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
++        raise AdhocError(RANGE_ERROR, path, "injected timezone-aware clock is required", "input_error")
++    return value.astimezone(ADHOC_TZ)
++
++def _unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
++    if len(result := dict(pairs)) != len(pairs): raise ValueError("duplicate JSON key")
++    return result
++
++def _parse_iso_aware(raw: object) -> datetime | None:
++    if not isinstance(raw, str) or not raw.strip(): return None
++    try: parsed = datetime.fromisoformat(raw[:-1] + "+00:00" if raw.endswith("Z") else raw)
++    except ValueError: return None
++    return parsed if parsed.tzinfo is not None and parsed.utcoffset() is not None else None
++
++def _events_up_to(events: Sequence[Mapping[str, Any]], at: datetime) -> list[dict[str, Any]]:
++    return [dict(ev) for ev in events if isinstance(ev, Mapping) and (m := _parse_iso_aware(ev.get("at"))) is not None and m <= at]
++
++def adhoc_group_id(group: channel_probe.Group) -> str:
++    return content_hash({k: group[k] for k in ("channel", "provider", "model", "effort")})
++
++def validate_adhoc_target(target: object) -> str:
++    if not isinstance(target, str) or not target.startswith("adhoc/") or "\\" in target or ":" in target:
++        raise AdhocError(RANGE_ERROR, "/adhoc/target", "target must match 'adhoc/<id>'", "input_error")
++    parts = target.split("/")
++    if len(parts) != 2 or not parts[1]:
++        raise AdhocError(RANGE_ERROR, "/adhoc/target", "target must be a single safe segment under adhoc/", "input_error")
++    try: ident = supervisor_reconcile.validate_safe_token(parts[1], "/adhoc/target", code=RANGE_ERROR)
++    except supervisor_reconcile.ReconcileError as exc: raise AdhocError(RANGE_ERROR, "/adhoc/target", exc.message, "input_error") from exc
++    return f"adhoc/{ident}"
++
++
++def _read_safe_prompt(root: Path, prompt_path: object) -> tuple[str, str, str]:
++    if not isinstance(prompt_path, str) or not prompt_path.strip() or "\\" in prompt_path or prompt_path.startswith("/") or ":" in prompt_path:
++        raise AdhocError(RANGE_ERROR, "/adhoc/prompt", "prompt path must be a repository-relative POSIX path", "input_error")
++    parts = prompt_path.strip().split("/")
++    if any(part in ("", ".", "..") for part in parts):
++        raise AdhocError(RANGE_ERROR, "/adhoc/prompt", "prompt path contains empty or traversal segments", "input_error")
++    rel, cur, resolved_root = "/".join(parts), root, root.resolve()
++    for part in parts:
++        cur = cur / part
++        try:
++            if _is_link(cur): raise AdhocError(RANGE_ERROR, "/adhoc/prompt", "symlink or reparse point rejected in prompt path", "input_error")
++        except FileNotFoundError: raise AdhocError(RANGE_ERROR, "/adhoc/prompt", f"prompt file does not exist: {rel}", "input_error") from None
++    try:
++        st = cur.lstat()
++        if not stat.S_ISREG(st.st_mode) or not cur.resolve().is_relative_to(resolved_root):
++            raise AdhocError(RANGE_ERROR, "/adhoc/prompt", "prompt must be a regular file inside project root", "input_error")
++        with cur.open("rb") as fh: raw = fh.read(MAX_PROMPT_BYTES + 1)
++    except AdhocError: raise
++    except OSError as exc: raise AdhocError(RANGE_ERROR, "/adhoc/prompt", f"cannot read prompt file: {exc}", "system_error") from exc
++    if len(raw) > MAX_PROMPT_BYTES: raise AdhocError(RANGE_ERROR, "/adhoc/prompt", f"prompt file exceeds {MAX_PROMPT_BYTES} bytes", "input_error")
++    try: text = raw.decode("utf-8")
++    except UnicodeError as exc: raise AdhocError(RANGE_ERROR, "/adhoc/prompt", "prompt file must be valid UTF-8", "input_error") from exc
++    return rel, sha256(raw).hexdigest(), text
++
++
++def _write_state_atomic(root: Path, state: AdhocState) -> None:
++    target, cur, logical = root / ADHOC_STATE_PATH, root, f"/{ADHOC_STATE_PATH.as_posix()}"
++    for part in ADHOC_STATE_PATH.parent.parts:
++        cur = cur / part; cur.mkdir(exist_ok=True)
++        if _is_link(cur) or not cur.is_dir(): raise AdhocError(RANGE_ERROR, logical, "adhoc state directory is not a real directory", "system_error")
++    with suppress(FileNotFoundError):
++        if _is_link(target) or not target.is_file(): raise AdhocError(RANGE_ERROR, logical, "adhoc state path is not a regular file", "system_error")
++    raw, tmp = canonical_bytes(state.document()) + b"\n", target.parent / f".{target.name}.{os.getpid()}.{secrets.token_hex(4)}.tmp"
++    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
++    try:
++        with os.fdopen(fd, "wb") as fh: fh.write(raw); fh.flush(); os.fsync(fh.fileno())
++        os.replace(tmp, target)
++    except BaseException:
++        with suppress(OSError): tmp.unlink()
++        raise
++
++
++def _read_state(root: Path) -> AdhocState:
++    target, cur, logical = root / ADHOC_STATE_PATH, root, f"/{ADHOC_STATE_PATH.as_posix()}"
++    for part in ADHOC_STATE_PATH.parts:
++        cur = cur / part
++        try:
++            if _is_link(cur): raise AdhocError(RANGE_ERROR, logical, "symlink rejected in adhoc state path", "system_error")
++        except FileNotFoundError: return AdhocState()
++    try:
++        with target.open("rb") as fh: raw = fh.read(MAX_STATE_BYTES + 1)
++        if len(raw) > MAX_STATE_BYTES: raise AdhocError(RANGE_ERROR, logical, "adhoc state file exceeds size limit", "system_error")
++        data = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_keys)
++    except AdhocError: raise
++    except (OSError, ValueError, UnicodeError, RecursionError) as exc: raise AdhocError(RANGE_ERROR, logical, f"corrupt adhoc state: {exc}", "system_error") from exc
++    if not isinstance(data, dict) or data.get("schema") != ADHOC_STATE_SCHEMA or data.get("status") not in {"idle", "draining", "drained", "awaiting_confirm"}:
++        raise AdhocError(RANGE_ERROR, logical, "invalid adhoc state schema", "system_error")
++    return AdhocState(
++        status=str(data["status"]), drain_mode=data.get("drain_mode"), drained_at=data.get("drained_at"),
++        active_drawing=data.get("active_drawing"), last_adhoc_dispatch_id=data.get("last_adhoc_dispatch_id"),
++        confirm_token=data.get("confirm_token"), confirmed_at=data.get("confirmed_at"),
++        confirmed_dispatch_id=data.get("confirmed_dispatch_id"), updated_at=data.get("updated_at"),
++    )
++
++
++def _active_main_inflight(root: Path, events: Sequence[Mapping[str, Any]], *, now_fn: Callable[[], datetime]) -> list[str]:
++    in_flight = [item.dispatch_id for item in supervisor_reconcile.fold_dispatch_states(events).in_flight if not (item.target or "").startswith("adhoc/")]
++    try:
++        bp = root / supervisor_budget.BUDGET_PATH
++        if bp.is_file() and not _is_link(bp):
++            snap = supervisor_budget.SupervisorBudget(root, agents_config.resolve(root).supervisor, now_fn=now_fn).read()
++            if snap.active is not None and snap.active.is_active and not snap.active.target.startswith("adhoc/") and snap.active.dispatch_id not in in_flight:
++                in_flight.append(snap.active.dispatch_id)
++    except (supervisor_budget.BudgetError, agents_config.ConfigError, OSError): pass
++    return sorted(set(in_flight))
++
++
++def _active_current_tasks(events: Sequence[Mapping[str, Any]], drawing_id: str) -> set[str]:
++    seen = {
++        tid.strip() for ev in events
++        if isinstance(ev.get("type"), str) and ev["type"].startswith("task.")
++        and isinstance(pay := ev.get("payload"), Mapping) and pay.get("drawing_id") in (None, drawing_id)
++        and isinstance(tid := pay.get("task_id"), str) and tid.strip()
++    }
++    return {f"{drawing_id}/{tid}" for tid in seen if plan_model.task_state(list(events), drawing_id, tid) == "active"}
++
++
++def _default_probe(adapter: channel_adapter.ChannelAdapter) -> channel_probe.Transport:
++    def transport(group: channel_probe.Group) -> dict[str, Any]:
++        (attempt,) = adapter.probe(group).attempts
++        return {"ok": attempt.ok, "reason": attempt.reason, "latency_ms": attempt.latency_ms}
++    return transport
++
++
++def _exec_via_adapter(adapter: channel_adapter.ChannelAdapter, group: channel_probe.Group, spec: dispatch.DispatchSpec, root: Path, prompt_text: str) -> dispatch.RawResult:
++    log_dir = root / "run" / "adhoc" / (spec.runner.run_id or spec.dispatch_id)
++    log_dir.mkdir(parents=True, exist_ok=True)
++    res = adapter.execute(group, channel_adapter.ExecRequest(spec.runner.run_id or spec.dispatch_id, prompt_text, log_dir, read_only=spec.runner.readonly))
++    if res.terminal == "timed_out": return dispatch.RawResult(None, res.error or "process_timeout", timed_out=True)
++    if res.ok: return dispatch.RawResult(0, (res.last_message or b"").decode("utf-8", "replace"))
++    code = res.exit_code if isinstance(res.exit_code, int) and res.exit_code != 0 else None
++    return dispatch.RawResult(code, res.error or res.terminal, failure=None if code is not None else "crash")
++
++
++class AdhocDispatcher:
++    """临时单独任务调度服务：租约鉴权、探针选组、三事件记账、只读并发、写类排空+写权双前提门。"""
++
++    def __init__(
++        self, root: str | Path, *, lease_store: supervisor_lease.LeaseStore | None = None,
++        ledger: ledger_store.Ledger | None = None, now_fn: Callable[[], datetime] | None = None,
++        probe_transport: channel_probe.Transport | None = None, worker_runner: WorkerRunner | None = None,
++        adapter: channel_adapter.ChannelAdapter | None = None,
++    ) -> None:
++        self.root, self._now_fn = Path(root).resolve(), (clock.utc_now if now_fn is None else now_fn)
++        self.lease_store = lease_store or supervisor_lease.LeaseStore(self.root, now_fn=self._now_fn)
++        self.ledger = ledger or ledger_store.Ledger(self.root)
++        self._adapter = adapter or channel_adapter.ChannelAdapter(live_probe=os.environ.get("CODIST_LIVE_PROBE") == "1")
++        self._probe_transport, self._worker_runner = probe_transport, worker_runner
++
++    def _now(self, override: datetime | None = None) -> datetime:
++        return _check_aware(self._now_fn() if override is None else override, "/clock")
++    def _events(self, at: datetime) -> list[dict[str, Any]]:
++        raw = self.ledger.verified_events() if (self.root / "ledger").exists() and not ledger_store.empty_skeleton(self.root) else []
++        return _events_up_to(raw, at)
++    def _deny(self, caller: supervisor_lease.CallerIdentity | None, command: str, code: str, path: str, reason: str, at: datetime, *, kind: Category = "business_reject") -> AdhocError:
++        role, aid = supervisor_lease._safe_actor(caller.role if caller else None, caller.actor_id if caller else None, caller.session_id if caller else None)
++        supervisor_lease.record_capability_denied(self.root, supervisor_lease.LeaseDenial(code, path, f"supervisor.{command}", role, aid, reason, kind), now=at, obj=ADHOC_OBJ, ledger=self.ledger)
++        return AdhocError(code, path, reason, kind)
++    def _authorize(self, caller: supervisor_lease.CallerIdentity | None, command: str, at: datetime) -> supervisor_lease.LeaseRecord:
++        try: return self.lease_store.verify(caller, command=command)
++        except supervisor_lease.LeaseError as exc:
++            if exc.denial is not None: supervisor_lease.record_capability_denied(self.root, exc.denial, now=at, obj=ADHOC_OBJ, ledger=self.ledger)
++            raise
++    def read_state(self) -> AdhocState: return _read_state(self.root)
++
++    def pause_drain(self, caller: supervisor_lease.CallerIdentity | None, *, drain: bool = True, interrupt: bool = False, now: datetime | None = None) -> dict[str, Any]:
++        at = self._now(now); self._authorize(caller, "pause", at)
++        if not drain and not interrupt: raise AdhocError(RANGE_ERROR, "/pause", "pause requires --drain or --interrupt", "input_error")
++        events = self._events(at); in_flight = _active_main_inflight(self.root, events, now_fn=lambda: at)
++        active_pin = supervisor_queue.drawing_facts(events).active
++        drw_snap = {"id": active_pin.drawing_id, "rev": active_pin.revision} if active_pin is not None else None
++        if interrupt: state = AdhocState(status="drained", drain_mode="interrupt", drained_at=at.isoformat(), active_drawing=drw_snap, updated_at=at.isoformat())
++        elif in_flight: state = AdhocState(status="draining", drain_mode="drain", drained_at=None, active_drawing=drw_snap, updated_at=at.isoformat())
++        else: state = AdhocState(status="drained", drain_mode="drain", drained_at=at.isoformat(), active_drawing=drw_snap, updated_at=at.isoformat())
++        _write_state_atomic(self.root, state)
++        return {"active_drawing": drw_snap, "drain_mode": state.drain_mode, "in_flight": in_flight, "ok": True, "status": state.status, "updated_at": state.updated_at}
++
++    def confirm(self, caller: supervisor_lease.CallerIdentity | None, *, token: str | None = None, now: datetime | None = None) -> dict[str, Any]:
++        at = self._now(now); self._authorize(caller, "adhoc.confirm", at); state = _read_state(self.root)
++        if state.status != "awaiting_confirm" or not state.confirm_token:
++            raise AdhocError(QUEUE_INVALID, "/adhoc/confirm", "no completed write adhoc task awaiting confirmation", "conflict")
++        if token is not None and token != state.confirm_token:
++            raise AdhocError(RANGE_ERROR, "/adhoc/confirm/token", "confirmation token mismatch", "conflict")
++        next_state = AdhocState(status="idle", active_drawing=state.active_drawing, last_adhoc_dispatch_id=state.last_adhoc_dispatch_id, confirmed_at=at.isoformat(), confirmed_dispatch_id=state.last_adhoc_dispatch_id, updated_at=at.isoformat())
++        _write_state_atomic(self.root, next_state)
++        return {"confirmed_at": at.isoformat(), "confirmed_dispatch_id": state.last_adhoc_dispatch_id, "confirmed_once": True, "ok": True, "restored_drawing": state.active_drawing, "status": next_state.status}
++
++    def _check_write_gates(self, caller: supervisor_lease.CallerIdentity | None, events: Sequence[Mapping[str, Any]], worker_type: str, artifact_kind: str | None, authority_task: str | None, at: datetime) -> AdhocState:
++        state, in_flight = _read_state(self.root), _active_main_inflight(self.root, events, now_fn=lambda: at)
++        if state.status == "draining" and not in_flight:
++            state = AdhocState(status="drained", drain_mode=state.drain_mode or "drain", drained_at=at.isoformat(), active_drawing=state.active_drawing, updated_at=at.isoformat())
++            _write_state_atomic(self.root, state)
++        if state.status != "drained" or (in_flight and state.drain_mode != "interrupt"):
++            raise AdhocError(QUEUE_INVALID, "/adhoc/drain", "write-class adhoc task requires drained exclusive workspace (run pause --drain first)", "conflict")
++        if not isinstance(artifact_kind, str) or not artifact_kind.strip():
++            raise self._deny(caller, "adhoc.run", SCOPE_DRIFT, "/adhoc/write_authority", "write-class adhoc task requires explicit artifact_kind", at)
++        try: auth = worker_config.write_authority(worker_type, artifact_kind.strip())
++        except worker_config.WorkerConfigError as exc: raise self._deny(caller, "adhoc.run", SCOPE_DRIFT, "/adhoc/write_authority", str(exc), at) from exc
++        if auth == worker_config.WriteAuthority.WRITE_ACTIVE_CURRENT_CODE:
++            active_pin = supervisor_queue.drawing_facts(events).active
++            if active_pin is None or not activation.is_active(self.root, active_pin.drawing_id, active_pin.revision):
++                raise self._deny(caller, "adhoc.run", SCOPE_DRIFT, "/adhoc/write_authority", "unplanned code write rejected: no active drawing in ledger (REQ-140/REQ-149)", at)
++            bound = authority_task.strip() if isinstance(authority_task, str) and authority_task.strip() else None
++            if bound is None or bound not in _active_current_tasks(events, active_pin.drawing_id):
++                raise self._deny(caller, "adhoc.run", SCOPE_DRIFT, "/adhoc/write_authority", "unplanned code write rejected: missing active current task authority (REQ-140/REQ-149)", at)
++            if not (dec := worker_runtime.require_role("code", "code.write", target=bound, current_task=bound)).allowed:
++                raise self._deny(caller, "adhoc.run", SCOPE_DRIFT, "/adhoc/write_authority", dec.denial["reason"] if dec.denial else "code write unauthorized", at)
++        return state
++
++    def _select_channel(self, worker_type: str) -> tuple[agents_config.ResolvedConfig, channel_probe.Group, str, tuple[dict[str, Any], ...]]:
++        resolved = agents_config.resolve(self.root); groups = resolved.worker.get(worker_type, ())
++        if not groups: raise AdhocError(CHANNEL_CONFIG, f"/agents/worker/{worker_type}", f"no channel groups configured for worker_type {worker_type!r}", "business_reject")
++        if any(Path(g["project"]).resolve() != self.root for g in groups):
++            raise AdhocError(RANGE_ERROR, f"/agents/worker/{worker_type}/project", "channel project must resolve to project root", "input_error")
++        ordered = channel_probe.ordered_groups(groups)
++        transport = self._probe_transport if self._probe_transport is not None else _default_probe(self._adapter)
++        decision = channel_probe.probe_serial(ordered, transport, identify=adhoc_group_id)
++        attempts = tuple({"group_id": a.group_id, "latency_ms": a.latency_ms, "name": a.name, "ok": a.ok, "reason": a.reason} for a in decision.attempts)
++        if decision.actual_index is None: raise AdhocError(CHANNEL_CONFIG, "/adhoc/channel", "no available channel group after serial probe", "conflict")
++        return resolved, decision.groups[decision.actual_index], decision.attempts[decision.actual_index].group_id, attempts
++
++    def dispatch(
++        self, caller: supervisor_lease.CallerIdentity | None, *, target: str, prompt_path: str,
++        worker_type: str = "code", artifact_kind: str | None = None, readonly: bool = False,
++        authority_task: str | None = None, dispatch_id: str | None = None, run_id: str | None = None,
++        executor: str = "worker", record_ledger: bool = True, now: datetime | None = None,
++    ) -> AdhocResult:
++        req_dt = self._now(now); self._authorize(caller, "adhoc.run", req_dt)
++        if not record_ledger: raise self._deny(caller, "adhoc.run", SCOPE_DRIFT, "/adhoc/ledger", "off-ledger adhoc dispatch is forbidden", req_dt)
++        if executor != "worker": raise self._deny(caller, "adhoc.run", SCOPE_DRIFT, "/adhoc/executor", f"supervisor direct execution ({executor!r}) is forbidden", req_dt)
++        if type(readonly) is not bool: raise AdhocError(RANGE_ERROR, "/adhoc/readonly", "readonly must be a boolean", "input_error")
++        clean_target = validate_adhoc_target(target)
++        try: worker_config.type_map(worker_type)
++        except worker_config.WorkerConfigError as exc: raise AdhocError(RANGE_ERROR, "/adhoc/worker_type", str(exc), "input_error") from exc
++        rel_prompt, prompt_sha, prompt_text = _read_safe_prompt(self.root, prompt_path)
++        drain_state = None if readonly else self._check_write_gates(caller, self._events(req_dt), worker_type, artifact_kind, authority_task, req_dt)
++        resolved, group, gid, attempts = self._select_channel(worker_type)
++        timeout_s = channel_adapter.MAX_WALL_S if group["timeout_s"] is None else int(group["timeout_s"])
++        try: did = dispatch._require_dispatch_id(dispatch_id) if dispatch_id is not None else f"D-adhoc-{uuid4().hex[:16]}"
++        except dispatch.DispatchError as exc: raise AdhocError(RANGE_ERROR, "/adhoc/dispatch_id", exc.detail, "input_error") from exc
++        rid = supervisor_reconcile.validate_safe_token(run_id, "/adhoc/run_id", code=RANGE_ERROR) if run_id is not None else uuid4().hex
++        runner = dispatch.Runner(group["channel"], group["provider"], group["model"], group["effort"], readonly=readonly, run_id=rid, group_id=gid)
++        spec = dispatch.DispatchSpec(did, "worker", clean_target, runner, timeout_s, rel_prompt, prompt_sha, worker_type=worker_type, artifact_kind=None if readonly else artifact_kind.strip())
++        start_dt = req_dt if now is not None else self._now()
++        if start_dt < req_dt: raise AdhocError(RANGE_ERROR, "/clock", "started timestamp precedes requested timestamp", "input_error")
++        with self.ledger.locked():
++            req_ev = dispatch.request(self.ledger, spec, req_dt.isoformat(), locked=True, fields={"config_digest": resolved.config_digest}, actor=ADHOC_ACTOR)
++            st_ev = self.ledger.append(dispatch.STARTED, ADHOC_ACTOR, req_ev["object"], {"config_digest": resolved.config_digest, "dispatch_id": spec.dispatch_id, "group_id": gid, "prompt_sha256": spec.prompt_sha256, "runner": spec.runner.as_payload()}, at=start_dt.isoformat(), locked=True)
++        try: raw = self._worker_runner(group, spec, self.root) if self._worker_runner is not None else _exec_via_adapter(self._adapter, group, spec, self.root, prompt_text)
++        except TimeoutError: raw = dispatch.RawResult(None, "timeout", timed_out=True)
++        except Exception as exc: raw = dispatch.RawResult(None, type(exc).__name__, failure="crash")
++        end_dt = start_dt if now is not None else max(start_dt, self._now())
++        outcome = dispatch.classify_result(spec, raw)
++        end_ev = dispatch.end(self.ledger, spec, outcome, dispatch.write_excerpt(self.root, spec.dispatch_id, raw.output), end_dt.isoformat(), actor=ADHOC_ACTOR)
++        confirm_token: str | None = None
++        if not readonly:
++            confirm_token = f"confirm-{content_hash({'did': spec.dispatch_id, 'end_seq': end_ev['seq'], 'at': end_dt.isoformat()})[:16]}"
++            _write_state_atomic(self.root, AdhocState(
++                status="awaiting_confirm", drain_mode=drain_state.drain_mode if drain_state else "drain",
++                drained_at=drain_state.drained_at if drain_state else req_dt.isoformat(),
++                active_drawing=drain_state.active_drawing if drain_state else None,
++                last_adhoc_dispatch_id=spec.dispatch_id, confirm_token=confirm_token, updated_at=end_dt.isoformat(),
++            ))
++        sel = {"channel": group["channel"], "effort": group["effort"], "model": group["model"], "priority": group["priority"], "provider": group["provider"], "timeout_s": timeout_s}
++        return AdhocResult(spec.dispatch_id, rid, clean_target, readonly, worker_type, spec.artifact_kind, gid, sel, resolved.config_digest, rel_prompt, prompt_sha, outcome.outcome, outcome.exit_code, req_ev["seq"], st_ev["seq"], end_ev["seq"], attempts, confirm_token)
+diff --git a/tests/test_supervisor_adhoc.py b/tests/test_supervisor_adhoc.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_supervisor_adhoc.py
+@@ -0,0 +1,644 @@
++"""Offline acceptance for DRW-0030 T03: supervisor_adhoc channel probe reuse, 3-event accounting, readonly concurrency, and write dual-gate."""
++
++from __future__ import annotations
++
++import importlib
++import importlib.util
++import io
++import json
++import os
++import unittest
++from contextlib import redirect_stderr, redirect_stdout
++from datetime import datetime, timedelta, timezone
++from hashlib import sha256
++from pathlib import Path
++from tempfile import TemporaryDirectory
++from unittest.mock import patch
++
++from codist import (
++    activation,
++    agents_config,
++    dispatch,
++    drawing_registry,
++    ledger_store,
++    supervisor,
++    supervisor_budget,
++    supervisor_config,
++    supervisor_loop,
++    supervisor_queue,
++    supervisor_reconcile,
++)
++from codist.declarations import drawing_hash
++
++SHANGHAI = timezone(timedelta(hours=8))
++NOW = datetime(2026, 11, 28, 8, 0, 0, tzinfo=SHANGHAI)
++AT = NOW.isoformat()
++VALIDATOR = {"role": "validator", "id": "fixture-validator"}
++SUPERVISOR_ACTOR = {"role": "supervisor", "id": "codist.supervisor"}
++PRD = {"id": "PRD-0001", "rev": 40, "hash": "a" * 64}
++
++
++def _run_cli(*argv: str, env_overrides: dict[str, str] | None = None) -> tuple[int, str, str]:
++    stdout, stderr = io.StringIO(), io.StringIO()
++    ctx = patch.dict(os.environ, env_overrides, clear=False) if env_overrides is not None else None
++    if ctx is not None:
++        ctx.start()
++    try:
++        with redirect_stdout(stdout), redirect_stderr(stderr):
++            code = supervisor.main(list(argv))
++    finally:
++        if ctx is not None:
++            ctx.stop()
++    return code, stdout.getvalue(), stderr.getvalue()
++
++
++def _seed_agents(root: Path, groups: list[dict] | None = None) -> None:
++    cfg_dir = root / ".codist"
++    cfg_dir.mkdir(parents=True, exist_ok=True)
++    default_groups = groups or [
++        {
++            "channel": "fake",
++            "provider": "p-tier1",
++            "model": "m-tier1",
++            "effort": "high",
++            "project": "current",
++            "timeout_s": 120,
++            "priority": 1,
++        },
++        {
++            "channel": "fake",
++            "provider": "p-tier2",
++            "model": "m-tier2",
++            "effort": "high",
++            "project": "current",
++            "timeout_s": 120,
++            "priority": 2,
++        },
++        {
++            "channel": "fake",
++            "provider": "p-tier3",
++            "model": "m-tier3",
++            "effort": "medium",
++            "project": "current",
++            "timeout_s": 120,
++            "priority": 3,
++        },
++    ]
++    data = {
++        "defaults": default_groups,
++        "worker": {
++            "code": default_groups,
++            "requirements": default_groups,
++            "arch": default_groups,
++            "management": default_groups,
++        },
++    }
++    (cfg_dir / "agents.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
++
++
++def _seed_drawing(root: Path, store: ledger_store.Ledger, drawing_id: str = "DRW-0001", *, activate: bool = False, active_task: str | None = None) -> None:
++    block = {
++        "schema": "codist/drawing@7",
++        "drawing_id": drawing_id,
++        "revision": 1,
++        "milestone": "M9",
++        "prd": PRD,
++        "tasks": [
++            {"task_id": "T01", "kind": "build", "depends_on": [], "traces": {"req_refs": ["REQ-181"]}},
++            {"task_id": "T02", "kind": "build", "depends_on": ["T01"], "traces": {"req_refs": ["REQ-181"]}},
++        ],
++    }
++    path = root / "drawings" / f"{drawing_id}.md"
++    path.parent.mkdir(parents=True, exist_ok=True)
++    fence = "`" * 3
++    path.write_text(f"{fence}codist-drawing\n{json.dumps(block)}\n{fence}\n", encoding="utf-8")
++    digest = drawing_hash(block)
++    drawing_registry.append_registry(
++        root,
++        {"drawing_id": drawing_id, "revision": 1, "drawing_hash": digest, "prd_hash": PRD["hash"], "at": AT},
++    )
++    store.append(
++        "drawing.validated",
++        VALIDATOR,
++        {"kind": "drawing", "id": drawing_id, "rev": 1},
++        {
++            "drawing_id": drawing_id,
++            "revision": 1,
++            "drawing_hash": digest,
++            "json_hash": "d" * 64,
++            "prd": PRD,
++            "task_ids": ["T01", "T02"],
++            "milestone": "M9",
++        },
++        at=AT,
++    )
++    if activate:
++        activation.activate(root, drawing_id, 1, actor=SUPERVISOR_ACTOR, at=AT, ledger=store)
++    if active_task is not None:
++        store.append(
++            "task.activated",
++            SUPERVISOR_ACTOR,
++            {"kind": "task", "id": f"{drawing_id}/{active_task}"},
++            {"drawing_id": drawing_id, "task_id": active_task},
++            at=AT,
++        )
++
++
++def _seed_prompt(root: Path, rel: str = "dispatch/adhoc/p1.md", body: str = "adhoc task prompt\n") -> tuple[str, str]:
++    path = root / rel
++    path.parent.mkdir(parents=True, exist_ok=True)
++    raw = body.encode("utf-8")
++    path.write_bytes(raw)
++    return rel, sha256(raw).hexdigest()
++
++
++def _seed_inflight_main_round(root: Path, store: ledger_store.Ledger, *, dispatch_id: str = "D-main-001", target: str = "DRW-0001/T01") -> tuple[Path, Path]:
++    rel, digest = _seed_prompt(root, "dispatch/DRW-0001/T01/prompt.md", "main build prompt\n")
++    runner = dispatch.Runner("fake", "p-tier1", "m-tier1", "high", run_id="run-main-001", group_id="g" * 64)
++    spec = dispatch.DispatchSpec(
++        dispatch_id,
++        "worker",
++        target,
++        runner,
++        3600,
++        rel,
++        digest,
++        worker_type="code",
++        artifact_kind="code",
++        stage="build",
++    )
++    dispatch.request(store, spec, AT, actor=SUPERVISOR_ACTOR)
++    store.append(
++        dispatch.STARTED,
++        SUPERVISOR_ACTOR,
++        {"kind": "dispatch", "id": dispatch_id},
++        {
++            "dispatch_id": dispatch_id,
++            "prompt_sha256": digest,
++            "group_id": "g" * 64,
++            "config_digest": agents_config.resolve(root).config_digest,
++            "runner": runner.as_payload(),
++        },
++        at=(NOW + timedelta(seconds=1)).isoformat(),
++    )
++    cfg = supervisor_config.defaults()
++    budget = supervisor_budget.SupervisorBudget(root, cfg, now_fn=lambda: NOW)
++    budget.begin_run(
++        dispatch_id=dispatch_id,
++        run_id="run-main-001",
++        target=target,
++        worker_type="code",
++        started_at=(NOW + timedelta(seconds=1)).isoformat(),
++        timeout_s=3600,
++        now=NOW + timedelta(seconds=1),
++    )
++    inflight_path = supervisor_loop.write_inflight_meta(root, dispatch_id, run_id="run-main-001", pid=os.getpid())
++    return budget.path, inflight_path
++
++
++class Adhoc(unittest.TestCase):
++    def setUp(self) -> None:
++        tmp = self.enterContext(TemporaryDirectory())
++        self.base = Path(tmp).resolve()
++        self.home = self.base / "codist_home"
++        self.root = self.base / "project"
++        self.root.mkdir(parents=True, exist_ok=True)
++        self.store = ledger_store.Ledger(self.root)
++        _seed_agents(self.root)
++        self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(self.home)}))
++        self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
++        for key in (
++            "CODIST_SUPERVISOR_ROLE",
++            "CODIST_SUPERVISOR_SESSION_ID",
++            "CODIST_SUPERVISOR_EPOCH",
++            "CODIST_SUPERVISOR_LEASE_KEY",
++            "CODIST_SUPERVISOR_ACTOR_ID",
++        ):
++            os.environ.pop(key, None)
++        keys = iter(["ak1_" + "a" * 32, "ak2_" + "b" * 32])
++        self.guard = supervisor.SupervisorLeaseGuard(self.root, now_fn=lambda: NOW, key_fn=lambda: next(keys))
++        self.lease = self.guard.bind("sup-adhoc-01", supervisor_pid=51001, now=NOW)
++        self.sup_env = {
++            "CODIST_SUPERVISOR_ROLE": "supervisor",
++            "CODIST_SUPERVISOR_SESSION_ID": self.lease.session_id,
++            "CODIST_SUPERVISOR_EPOCH": str(self.lease.epoch),
++            "CODIST_SUPERVISOR_LEASE_KEY": self.lease.lease_key,
++        }
++
++    def _require_adhoc_impl(self):
++        spec = importlib.util.find_spec("codist.supervisor_adhoc")
++        self.assertIsNotNone(spec, "codist.supervisor_adhoc is not implemented yet")
++        return importlib.import_module("codist.supervisor_adhoc")
++
++    def _events(self, *types: str) -> list[dict]:
++        events = self.store.verified_events()
++        return [ev for ev in events if ev["type"] in types] if types else events
++
++    def _step_clock(self, start: datetime = NOW):
++        cur = [start]
++
++        def tick() -> datetime:
++            cur[0] = cur[0] + timedelta(seconds=1)
++            return cur[0]
++
++        return tick
++
++    def _assert_secret_absent(self, *secrets: str) -> None:
++        for path in self.root.rglob("*"):
++            if not path.is_file():
++                continue
++            raw = path.read_bytes()
++            for secret in secrets:
++                self.assertNotIn(secret.encode("utf-8"), raw, f"lease_key leaked into {path}")
++
++    def test_reuses_best_channel_and_events(self) -> None:
++        prompt_rel, prompt_sha = _seed_prompt(self.root, "dispatch/adhoc/audit.md", "audit repo state\n")
++        resolved = agents_config.resolve(self.root)
++
++        # 1. Drive real CLI entrypoint first (red probe fails with AssertionError before implementation)
++        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW)):
++            cli_code, cli_out, cli_err = _run_cli(
++                "adhoc", "run",
++                "--target", "adhoc/cli-smoke",
++                "--prompt", prompt_rel,
++                "--worker-type", "code",
++                "--readonly",
++                "--root", str(self.root),
++                "--json",
++                env_overrides=self.sup_env,
++            )
++        self.assertEqual((cli_code, cli_err), (0, ""), f"adhoc CLI failed: code={cli_code} out={cli_out!r} err={cli_err!r}")
++        cli_doc = json.loads(cli_out)
++        self.assertTrue(cli_doc["ok"])
++        self.assertEqual(cli_doc["target"], "adhoc/cli-smoke")
++        self.assertEqual(cli_doc["config_digest"], resolved.config_digest)
++        self.assertEqual(cli_doc["prompt_sha256"], prompt_sha)
++        self.assertEqual(cli_doc["selected_group"]["priority"], 1)
++        self.assertNotIn(self.lease.lease_key, cli_out)
++
++        # Verify 3 ledger events from CLI run
++        cli_did = cli_doc["dispatch_id"]
++        cli_evs = [ev for ev in self._events(dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED) if ev["payload"]["dispatch_id"] == cli_did]
++        self.assertEqual([ev["type"] for ev in cli_evs], [dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED])
++        self.assertEqual(cli_evs[0]["payload"]["target"], "adhoc/cli-smoke")
++        self.assertEqual(cli_evs[0]["payload"]["prompt"], {"path": prompt_rel, "sha256": prompt_sha})
++        self.assertEqual(cli_evs[0]["payload"]["config_digest"], resolved.config_digest)
++        self.assertEqual(cli_evs[1]["payload"]["prompt_sha256"], prompt_sha)
++        self.assertEqual(cli_evs[1]["payload"]["group_id"], cli_doc["group_id"])
++        self.assertEqual(cli_evs[1]["payload"]["config_digest"], resolved.config_digest)
++        self.assertEqual(cli_evs[1]["payload"]["runner"]["model"], "m-tier1")
++        self.assertEqual(cli_evs[2]["payload"]["outcome"], "returned")
++
++        # 2. Multi-priority probe selection: priority 1 fails, priority 2 succeeds, priority 3 NOT probed
++        adhoc_mod = self._require_adhoc_impl()
++        probed_priorities: list[int] = []
++        executed: list[tuple[dict, dispatch.DispatchSpec]] = []
++
++        def fake_probe(group):
++            probed_priorities.append(group["priority"])
++            if group["priority"] == 1:
++                return {"ok": False, "reason": "provider_overload", "latency_ms": 12}
++            return {"ok": True, "latency_ms": 5}
++
++        def fake_worker(group, spec, root):
++            executed.append((dict(group), spec))
++            return dispatch.RawResult(0, f"ran on {group['model']}")
++
++        dispatcher = adhoc_mod.AdhocDispatcher(
++            self.root,
++            lease_store=self.guard.store,
++            ledger=self.store,
++            now_fn=self._step_clock(NOW + timedelta(seconds=20)),
++            probe_transport=fake_probe,
++            worker_runner=fake_worker,
++        )
++        caller = adhoc_mod.caller_from_env(self.sup_env)
++        res = dispatcher.dispatch(
++            caller,
++            target="adhoc/probe-pick-p2",
++            prompt_path=prompt_rel,
++            worker_type="code",
++            readonly=True,
++        )
++        self.assertEqual(probed_priorities, [1, 2], "must probe in priority order and stop at first ok group")
++        self.assertEqual(len(executed), 1)
++        self.assertEqual(executed[0][0]["priority"], 2)
++        self.assertEqual(executed[0][0]["model"], "m-tier2")
++        self.assertEqual(res.selected_group["priority"], 2)
++        self.assertEqual(res.selected_group["model"], "m-tier2")
++        self.assertEqual(res.config_digest, resolved.config_digest)
++        self.assertEqual(res.prompt_path, prompt_rel)
++        self.assertEqual(res.prompt_sha256, prompt_sha)
++        self.assertEqual(res.outcome, "returned")
++
++        # Verify all 3 events in ledger with matching group_id, runner, prompt sha256, config_digest, fingerprint
++        evs = [ev for ev in self._events(dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED) if ev["payload"]["dispatch_id"] == res.dispatch_id]
++        self.assertEqual([ev["type"] for ev in evs], [dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED])
++        req_p, st_p, end_p = evs[0]["payload"], evs[1]["payload"], evs[2]["payload"]
++        self.assertEqual(req_p["target"], "adhoc/probe-pick-p2")
++        self.assertEqual(req_p["runner"]["vendor"], "p-tier2")
++        self.assertEqual(req_p["runner"]["model"], "m-tier2")
++        self.assertEqual(req_p["runner"]["group_id"], res.group_id)
++        self.assertEqual(req_p["prompt"], {"path": prompt_rel, "sha256": prompt_sha})
++        self.assertEqual(req_p["config_digest"], resolved.config_digest)
++        self.assertEqual(len(req_p["fingerprint"]), 64)
++        self.assertEqual(st_p["group_id"], res.group_id)
++        self.assertEqual(st_p["config_digest"], resolved.config_digest)
++        self.assertEqual(st_p["prompt_sha256"], prompt_sha)
++        self.assertEqual(st_p["runner"]["model"], "m-tier2")
++        self.assertEqual(end_p["outcome"], "returned")
++        self.assertEqual(end_p["exit_code"], 0)
++        self.assertLessEqual(evs[0]["at"], evs[1]["at"])
++        self.assertLessEqual(evs[1]["at"], evs[2]["at"])
++
++        # 3. Target validation & lease rejection & anti-bypass write zero dispatch.requested
++        before_req = len(self._events(dispatch.REQUESTED))
++        for bad_target in ("", "adhoc/", "adhoc/../x", "adhoc/a/b", "DRW-0001/T01", "adhoc/CON"):
++            with self.assertRaises(adhoc_mod.AdhocError) as caught:
++                dispatcher.dispatch(caller, target=bad_target, prompt_path=prompt_rel, readonly=True)
++            self.assertEqual(caught.exception.code, "E_FIELD_OUT_OF_RANGE", bad_target)
++
++        # Off-ledger & supervisor direct write forbidden
++        before_denials = len(self._events("capability.denied"))
++        with self.assertRaises(adhoc_mod.AdhocError) as off_err:
++            dispatcher.dispatch(caller, target="adhoc/off-ledger", prompt_path=prompt_rel, readonly=True, record_ledger=False)
++        self.assertEqual(off_err.exception.code, "E_SCOPE_DRIFT")
++        with self.assertRaises(adhoc_mod.AdhocError) as direct_err:
++            dispatcher.dispatch(caller, target="adhoc/sup-direct", prompt_path=prompt_rel, readonly=True, executor="supervisor")
++        self.assertEqual(direct_err.exception.code, "E_SCOPE_DRIFT")
++        self.assertEqual(len(self._events("capability.denied")), before_denials + 2)
++
++        # Worker caller rejected via CLI with E_SCOPE_DRIFT + capability.denied
++        w_code, w_out, w_err = _run_cli(
++            "adhoc", "run", "--target", "adhoc/worker-bad", "--prompt", prompt_rel, "--readonly",
++            "--root", str(self.root), "--json",
++            env_overrides={"CODIST_SUPERVISOR_ROLE": "worker", "CODIST_SUPERVISOR_ACTOR_ID": "w-01"},
++        )
++        self.assertEqual((w_code, w_out), (2, ""))
++        self.assertEqual(json.loads(w_err)["code"], "E_SCOPE_DRIFT")
++        self.assertEqual(len(self._events(dispatch.REQUESTED)), before_req)
++        self.assertGreater(self.store.verify(), 0)
++        self._assert_secret_absent(self.lease.lease_key)
++
++    def test_readonly_concurrent(self) -> None:
++        adhoc_mod = self._require_adhoc_impl()
++        _seed_drawing(self.root, self.store, "DRW-0001", activate=True, active_task="T01")
++        budget_path, inflight_path = _seed_inflight_main_round(self.root, self.store, dispatch_id="D-main-001", target="DRW-0001/T01")
++        budget_before = budget_path.read_bytes()
++        inflight_before = inflight_path.read_bytes()
++
++        # Verify main build round is indeed in-flight
++        folded_before = supervisor_reconcile.fold_dispatch_states(self.store.verified_events())
++        self.assertEqual([item.dispatch_id for item in folded_before.in_flight], ["D-main-001"])
++
++        prompt_rel, prompt_sha = _seed_prompt(self.root, "dispatch/adhoc/ro-inspect.md", "inspect logs readonly\n")
++        observed_readonly: list[bool] = []
++
++        def fake_worker(group, spec, root):
++            observed_readonly.append(spec.runner.readonly)
++            return dispatch.RawResult(0, "readonly ok")
++
++        # 1. Readonly adhoc passes immediately via AdhocDispatcher even while main build round is in-flight
++        dispatcher = adhoc_mod.AdhocDispatcher(
++            self.root,
++            lease_store=self.guard.store,
++            ledger=self.store,
++            now_fn=self._step_clock(NOW + timedelta(seconds=10)),
++            probe_transport=lambda g: {"ok": True, "latency_ms": 1},
++            worker_runner=fake_worker,
++        )
++        caller = adhoc_mod.caller_from_env(self.sup_env)
++        res = dispatcher.dispatch(
++            caller,
++            target="adhoc/ro-concurrent",
++            prompt_path=prompt_rel,
++            worker_type="code",
++            readonly=True,
++        )
++        self.assertTrue(res.readonly)
++        self.assertEqual(observed_readonly, [True])
++        self.assertEqual(res.outcome, "returned")
++
++        # 2. Also succeeds via real CLI while main build round is still in-flight
++        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW + timedelta(seconds=30))):
++            c_ro, o_ro, e_ro = _run_cli(
++                "adhoc", "run",
++                "--target", "adhoc/ro-cli-concurrent",
++                "--prompt", prompt_rel,
++                "--worker-type", "code",
++                "--readonly",
++                "--root", str(self.root),
++                "--json",
++                env_overrides=self.sup_env,
++            )
++        self.assertEqual((c_ro, e_ro), (0, ""), f"readonly concurrent CLI failed: {e_ro!r}")
++        cli_doc = json.loads(o_ro)
++        self.assertTrue(cli_doc["ok"])
++        self.assertTrue(cli_doc["readonly"])
++
++        # 3. Verify 3 events recorded for both readonly adhoc runs and main in-flight round completely untouched
++        for did in (res.dispatch_id, cli_doc["dispatch_id"]):
++            evs = [ev for ev in self._events(dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED) if ev["payload"]["dispatch_id"] == did]
++            self.assertEqual([ev["type"] for ev in evs], [dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED])
++            self.assertEqual(evs[0]["payload"]["prompt"], {"path": prompt_rel, "sha256": prompt_sha})
++
++        folded_after = supervisor_reconcile.fold_dispatch_states(self.store.verified_events())
++        self.assertEqual([item.dispatch_id for item in folded_after.in_flight], ["D-main-001"])
++        self.assertEqual(budget_path.read_bytes(), budget_before)
++        self.assertEqual(inflight_path.read_bytes(), inflight_before)
++        self.assertGreater(self.store.verify(), 0)
++        self._assert_secret_absent(self.lease.lease_key)
++
++    def test_drained_without_write_authority_rejected(self) -> None:
++        adhoc_mod = self._require_adhoc_impl()
++        prompt_rel, _ = _seed_prompt(self.root, "dispatch/adhoc/write.md", "attempt write task\n")
++        caller = adhoc_mod.caller_from_env(self.sup_env)
++        dispatcher = adhoc_mod.AdhocDispatcher(
++            self.root,
++            lease_store=self.guard.store,
++            ledger=self.store,
++            now_fn=self._step_clock(NOW + timedelta(seconds=10)),
++            probe_transport=lambda g: {"ok": True, "latency_ms": 1},
++            worker_runner=lambda g, spec, root: dispatch.RawResult(0, "ok"),
++        )
++
++        # 1. Before drain: write-class task (even with valid non-code draft authority) is rejected by drain gate
++        before_req = len(self._events(dispatch.REQUESTED))
++        with self.assertRaises(adhoc_mod.AdhocError) as undrained:
++            dispatcher.dispatch(
++                caller,
++                target="adhoc/draft-before-drain",
++                prompt_path=prompt_rel,
++                worker_type="requirements",
++                artifact_kind="prd",
++                readonly=False,
++            )
++        self.assertEqual(undrained.exception.code, "E_SUPERVISOR_QUEUE_INVALID")
++        self.assertEqual(len(self._events(dispatch.REQUESTED)), before_req)
++
++        # 2. Drain workspace via real CLI `pause --drain` (no active drawing / no current task) -> acquires workspace exclusive
++        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW + timedelta(seconds=20))):
++            c_p, o_p, e_p = _run_cli(
++                "pause", "--drain", "--root", str(self.root), "--json",
++                env_overrides=self.sup_env,
++            )
++        self.assertEqual((c_p, e_p), (0, ""), f"pause --drain failed: {e_p!r}")
++        p_doc = json.loads(o_p)
++        self.assertTrue(p_doc["ok"])
++        self.assertEqual(p_doc["status"], "drained")
++
++        # 3. AC-207/c4 & W-05: Drained (exclusive!) WITHOUT active current task -> unplanned code write MUST be rejected (E_SCOPE_DRIFT), zero dispatch.requested!
++        before_denials = len(self._events("capability.denied"))
++        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW + timedelta(seconds=30))):
++            c_unp, o_unp, e_unp = _run_cli(
++                "adhoc", "run",
++                "--target", "adhoc/unplanned-code",
++                "--prompt", prompt_rel,
++                "--worker-type", "code",
++                "--artifact-kind", "code",
++                "--root", str(self.root),
++                "--json",
++                env_overrides=self.sup_env,
++            )
++        self.assertEqual((c_unp, o_unp), (2, ""))
++        self.assertEqual(json.loads(e_unp)["code"], "E_SCOPE_DRIFT")
++        self.assertEqual(len(self._events(dispatch.REQUESTED)), before_req)
++        self.assertEqual(len(self._events("capability.denied")), before_denials + 1)
++
++        # 4. Drawing activated, T01 already accepted (not current!) -> unplanned code write STILL rejected with E_SCOPE_DRIFT
++        _seed_drawing(self.root, self.store, "DRW-0001", activate=True, active_task="T01")
++        self.store.append(
++            "task.accepted",
++            SUPERVISOR_ACTOR,
++            {"kind": "task", "id": "DRW-0001/T01"},
++            {"drawing_id": "DRW-0001", "task_id": "T01"},
++            at=(NOW + timedelta(seconds=35)).isoformat(),
++        )
++        with self.assertRaises(adhoc_mod.AdhocError) as accepted_err:
++            dispatcher.dispatch(
++                caller,
++                target="adhoc/code-after-accept",
++                prompt_path=prompt_rel,
++                worker_type="code",
++                artifact_kind="code",
++                readonly=False,
++                authority_task="DRW-0001/T01",
++                now=NOW + timedelta(seconds=36),
++            )
++        self.assertEqual(accepted_err.exception.code, "E_SCOPE_DRIFT")
++        self.assertEqual(len(self._events(dispatch.REQUESTED)), before_req)
++
++        # 5. Mismatched worker_type -> artifact_kind (REQ-140) and missing artifact_kind rejected with E_SCOPE_DRIFT
++        for wt, ak in (("requirements", "code"), ("arch", "prd"), ("management", "code"), ("code", None)):
++            with self.assertRaises(adhoc_mod.AdhocError) as mismatch_err:
++                dispatcher.dispatch(
++                    caller,
++                    target="adhoc/bad-authority",
++                    prompt_path=prompt_rel,
++                    worker_type=wt,
++                    artifact_kind=ak,
++                    readonly=False,
++                    now=NOW + timedelta(seconds=37),
++                )
++            self.assertEqual(mismatch_err.exception.code, "E_SCOPE_DRIFT", (wt, ak))
++        self.assertEqual(len(self._events(dispatch.REQUESTED)), before_req)
++
++        # 6. Anti-bypass while drained: off-ledger and supervisor self-write rejected with E_SCOPE_DRIFT
++        with self.assertRaises(adhoc_mod.AdhocError) as off_err:
++            dispatcher.dispatch(
++                caller,
++                target="adhoc/off-ledger-write",
++                prompt_path=prompt_rel,
++                worker_type="requirements",
++                artifact_kind="prd",
++                readonly=False,
++                record_ledger=False,
++                now=NOW + timedelta(seconds=38),
++            )
++        self.assertEqual(off_err.exception.code, "E_SCOPE_DRIFT")
++        with self.assertRaises(adhoc_mod.AdhocError) as self_err:
++            dispatcher.dispatch(
++                caller,
++                target="adhoc/sup-write",
++                prompt_path=prompt_rel,
++                worker_type="requirements",
++                artifact_kind="prd",
++                readonly=False,
++                executor="supervisor",
++                now=NOW + timedelta(seconds=39),
++            )
++        self.assertEqual(self_err.exception.code, "E_SCOPE_DRIFT")
++        self.assertEqual(len(self._events(dispatch.REQUESTED)), before_req)
++
++        # 7. Positive contrast: drained + valid non-code draft authority (requirements -> prd) succeeds & awaits single confirmation
++        res_draft = dispatcher.dispatch(
++            caller,
++            target="adhoc/prd-draft-fix",
++            prompt_path=prompt_rel,
++            worker_type="requirements",
++            artifact_kind="prd",
++            readonly=False,
++            now=NOW + timedelta(seconds=40),
++        )
++        self.assertEqual(res_draft.outcome, "returned")
++        self.assertIsNotNone(res_draft.confirm_token)
++        evs = [ev for ev in self._events(dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED) if ev["payload"]["dispatch_id"] == res_draft.dispatch_id]
++        self.assertEqual([ev["type"] for ev in evs], [dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED])
++
++        # Confirm via CLI succeeds once, second confirm is rejected (idempotent / no double resume)
++        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW + timedelta(seconds=60))):
++            c_cf1, o_cf1, e_cf1 = _run_cli(
++                "adhoc", "confirm", "--token", res_draft.confirm_token,
++                "--root", str(self.root), "--json",
++                env_overrides=self.sup_env,
++            )
++            c_cf2, o_cf2, e_cf2 = _run_cli(
++                "adhoc", "confirm", "--token", res_draft.confirm_token,
++                "--root", str(self.root), "--json",
++                env_overrides=self.sup_env,
++            )
++        self.assertEqual((c_cf1, e_cf1), (0, ""), f"first confirm failed: {e_cf1!r}")
++        self.assertTrue(json.loads(o_cf1)["confirmed_once"])
++        self.assertEqual((c_cf2, o_cf2), (2, ""))
++        self.assertEqual(json.loads(e_cf2)["code"], "E_SUPERVISOR_QUEUE_INVALID")
++
++        # 8. Positive contrast: drained + active current task (DRW-0001/T02) allows code write when explicitly bound
++        self.store.append(
++            "task.activated",
++            SUPERVISOR_ACTOR,
++            {"kind": "task", "id": "DRW-0001/T02"},
++            {"drawing_id": "DRW-0001", "task_id": "T02"},
++            at=(NOW + timedelta(seconds=70)).isoformat(),
++        )
++        dispatcher.pause_drain(caller, drain=True, now=NOW + timedelta(seconds=71))
++        # Wrong task binding still rejected
++        with self.assertRaises(adhoc_mod.AdhocError) as wrong_bind:
++            dispatcher.dispatch(
++                caller,
++                target="adhoc/code-wrong-bind",
++                prompt_path=prompt_rel,
++                worker_type="code",
++                artifact_kind="code",
++                readonly=False,
++                authority_task="DRW-0001/T01",
++                now=NOW + timedelta(seconds=72),
++            )
++        self.assertEqual(wrong_bind.exception.code, "E_SCOPE_DRIFT")
++        # Matching active current task succeeds
++        res_code = dispatcher.dispatch(
++            caller,
++            target="adhoc/code-valid-current",
++            prompt_path=prompt_rel,
++            worker_type="code",
++            artifact_kind="code",
++            readonly=False,
++            authority_task="DRW-0001/T02",
++            now=NOW + timedelta(seconds=73),
++        )
++        self.assertEqual(res_code.outcome, "returned")
++        self.assertGreater(self.store.verify(), 0)
++        self._assert_secret_absent(self.lease.lease_key)
++
++
++if __name__ == "__main__":
++    unittest.main()

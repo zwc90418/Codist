@@ -1843,9 +1843,23 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.supervisor#adhoc",
+      "claimed_by": "REQ-181",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.supervisor#check-config",
       "claimed_by": "REQ-172",
       "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#confirm",
+      "claimed_by": "REQ-181",
+      "due": "M9",
       "kind": "cli",
       "owner": "supervisor"
     },
@@ -1878,6 +1892,20 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.supervisor#opt:--artifact-kind",
+      "claimed_by": "REQ-181",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--authority-task",
+      "claimed_by": "REQ-181",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.supervisor#opt:--capability-ref",
       "claimed_by": "REQ-180",
       "due": "M9",
@@ -1899,6 +1927,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.supervisor#opt:--drain",
+      "claimed_by": "REQ-181",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.supervisor#opt:--drawing",
       "claimed_by": "REQ-175",
       "due": "M9",
@@ -1916,6 +1951,13 @@
       "capability": "cli:codist.supervisor#opt:--idempotency-key",
       "claimed_by": "REQ-176",
       "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--interrupt",
+      "claimed_by": "REQ-181",
+      "due": "M9",
       "kind": "cli",
       "owner": "supervisor"
     },
@@ -1944,6 +1986,20 @@
       "capability": "cli:codist.supervisor#opt:--project",
       "claimed_by": "REQ-172",
       "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--prompt",
+      "claimed_by": "REQ-181",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--readonly",
+      "claimed_by": "REQ-181",
+      "due": "M9",
       "kind": "cli",
       "owner": "supervisor"
     },
@@ -1990,6 +2046,13 @@
       "owner": "supervisor"
     },
     {
+      "capability": "cli:codist.supervisor#opt:--target",
+      "claimed_by": "REQ-181",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
       "capability": "cli:codist.supervisor#opt:--timeout-s",
       "claimed_by": "REQ-174",
       "due": "2026-12-31",
@@ -1999,6 +2062,13 @@
     {
       "capability": "cli:codist.supervisor#opt:--to-session",
       "claimed_by": "REQ-180",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--token",
+      "claimed_by": "REQ-181",
       "due": "M9",
       "kind": "cli",
       "owner": "supervisor"
@@ -2014,6 +2084,20 @@
       "capability": "cli:codist.supervisor#opt:--wake-id",
       "claimed_by": "REQ-176",
       "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--worker-type",
+      "claimed_by": "REQ-181",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#pause",
+      "claimed_by": "REQ-181",
+      "due": "M9",
       "kind": "cli",
       "owner": "supervisor"
     },
@@ -3461,7 +3545,7 @@
     }
   ],
   "ratchet": {
-    "total": 494
+    "total": 506
   },
   "schema": "codist/capability-baseline@1"
 }
