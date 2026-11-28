@@ -1,0 +1,22 @@
+[
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_amend_budget",
+    "exit_code": 1,
+    "output": "01-C-01.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_amend_budget",
+    "exit_code": 0,
+    "output": "02-C-02.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_amend_budget",
+    "exit_code": 0,
+    "output": "03-C-03.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_authority tests.test_supervisor_converge tests.test_supervisor_judge",
+    "exit_code": 0,
+    "output": "04-C-04.out"
+  }
+]

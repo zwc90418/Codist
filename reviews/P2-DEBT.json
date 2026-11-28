@@ -179,6 +179,105 @@
       "severity": "p2",
       "status": "open",
       "summary": "[BIZ_NOT_IMPLEMENTED] 无现有租约时的冷接管分支先调用 rotate，随后仍断言 existing 非空；该状态没有结构化拒绝路径，可能以断言异常结束并留下部分状态。"
+    },
+    {
+      "artifact": "DRW-0030/T03:src/codist/supervisor_adhoc.py:251",
+      "due": "2026-12-28",
+      "id": "D-21dc641190384708a2228c68630076c2:F-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BIZ_WIRING_MISSING] pause --drain/--interrupt 只持久化 adhoc 状态，没有接入 supervisor_wake 的主派工暂停、排空或中断路径；主督导仍可能启动新任务，--interrupt 也不会取消或回收已有主任务。"
+    },
+    {
+      "artifact": "DRW-0030/T04:src/codist/supervisor_adhoc.py:397",
+      "due": "2026-12-28",
+      "id": "D-96e8c1ea69414a8e84744f72371eaa9c:F-02",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BREAK_API_CHANGED] 冻结期间的 tick 跳过现有唤醒包停机逻辑；即使操作员已请求介入，常驻督导也只继续报告 adhoc_frozen。"
+    },
+    {
+      "artifact": "DRW-0030/T04:src/codist/supervisor_adhoc.py:125",
+      "due": "2026-12-28",
+      "id": "D-96e8c1ea69414a8e84744f72371eaa9c:F-03",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[ARCH_LAYER_VIOLATION] 行级审计限制了修改前文件的读取量，却无界读取修改后文件；终审可在持有账本锁时分配远超基线配额的内存。"
+    },
+    {
+      "artifact": "DRW-0030/T04:src/codist/supervisor_adhoc.py:93",
+      "due": "2026-12-28",
+      "id": "D-96e8c1ea69414a8e84744f72371eaa9c:F-09",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[ARCH_DUPLICATE_TRUTH] 确认已提交到仓外权威镜像后，工作区投影的写入失败仍可让 CLI 返回失败；调用方重试时令牌已被消费。"
+    },
+    {
+      "artifact": "DRW-0029/T01:src/codist/supervisor_judge.py:393",
+      "due": "2026-12-28",
+      "id": "D-2a25889b7f41474ca9a358c80e951781:F-06",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[ARCH_DUPLICATE_TRUTH] 报告的 input_hash 不绑定决定所用的事件内容，不同派工决定可以具有相同输入收据。"
+    },
+    {
+      "artifact": "DRW-0029/T03:src/codist/supervisor_authority.py:399",
+      "due": "2026-12-28",
+      "id": "D-33595e519efb41369de7d2d20e109a92:F-11",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BREAK_API_CHANGED] 升级前已写入的按键 journal 没有操作标签；升级后即使其 committed_seqs 与账本完全一致，也不能重放，pending 记录也不能继续恢复。"
+    },
+    {
+      "artifact": "DRW-0029/T03:src/codist/supervisor_authority.py:399",
+      "due": "2026-12-28",
+      "id": "D-33595e519efb41369de7d2d20e109a92:F-12",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BIZ_WIRING_STRICT_PARSE_MISSING] 拒绝回执为兼容 reason 标签而跳过了整个事件 payload 的一致性检查，重放可返回与已验证账本不同的 task.blocked 业务字段。"
+    },
+    {
+      "artifact": "DRW-0029/T04:src/codist/supervisor_converge.py:193",
+      "due": "2026-12-28",
+      "id": "D-136de55612c44271a51b1da9a13702f9:F-10",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[ARCH_DUPLICATE_TRUTH] 信封冲突校验早于时间过滤；同一 run 的未来副本会让原本可回放的历史快照抛错。"
+    },
+    {
+      "artifact": "DRW-0029/T04:src/codist/supervisor_converge.py:237",
+      "due": "2026-12-28",
+      "id": "D-136de55612c44271a51b1da9a13702f9:F-11",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[ARCH_DUPLICATE_TRUTH] 首次图级激活前的无版本任务激活被归入最新注册版本，使 repair 可以针对账本未选中的任务。"
+    },
+    {
+      "artifact": "DRW-0041/T01:tests/test_supervisor_amend_budget.py:342",
+      "due": "2026-12-28",
+      "id": "D-dda81180d03144b2843f5ccc3f564d2d:F-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BIZ_AC_MISMATCH] 严格非法授权串只测了一个入口；同一条带前导空格的 override 在权威层预算为 3，在收敛层却为 9，现有绿色测试不能证明 X-01。"
+    },
+    {
+      "artifact": "DRW-0041/T01:src/codist/supervisor_authority.py:181",
+      "due": "2026-12-28",
+      "id": "D-dda81180d03144b2843f5ccc3f564d2d:F-02",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BREAK_API_CHANGED] 公共预算读者传入 now 时，列表或字典类型的 actor.role 会抛出裸 TypeError，而不是忽略无效事件或返回分类输入错误。"
     }
   ],
   "schema": "codist/p2-debt@1"
