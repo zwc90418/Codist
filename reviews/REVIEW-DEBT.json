@@ -834,14 +834,14 @@
     },
     {
       "artifact": {
-        "hash": "14a1dd784145002dabed3f702b7e5a634c4145f4f5fec451fbb172cc6c27a0fc",
-        "id": "DRW-0030",
+        "hash": "83572fe4acd58438b50c9f37d79c617ca03487d3d279c9f11bbcbff57b80cb2e",
+        "id": "DRW-0041",
         "kind": "drawing",
-        "rev": 3
+        "rev": 1
       },
       "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "DRW-0030 rev3：追加 T05 把督导租约守卫收紧成无租约即拒（修 T01 评审 P1），并让两份既有夹具先建租约。占位文件在 reviews/DRW-0030.rev3.placeholder.json。",
+      "reason": "DRW-0041 rev1（修正登记）：单任务修复图——把改图预算的授权校验搬进 supervisor_authority 的权威读取函数并暴露公共读者，修 DRW-0029/T05 评审 F-07 的双权威读数与 F-14 的改写事件指纹。占位文件在 reviews/DRW-0041.rev1.placeholder.json。（原条目指向从未注册的 DRW-0030 rev3，按 E_REVIEW_DEBT_UNKNOWN 的修法改为真实已注册制品。）",
       "status": "placeholder",
       "target_milestone": "M9"
     },
@@ -870,10 +870,23 @@
       "reason": "独立 repair 图 rev1：守护进程入口 run 在无身份时静默放过（修 DRW-0030/T01 评审 P1），并把三处夹具的运行时目录挪出工作树。占位文件在 reviews/DRW-0040.rev1.placeholder.json。",
       "status": "placeholder",
       "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "5bff36a1f07272fd3a1a9cdd6c5d81318ce455e0f0c41ca1ddf6d07a0e3e3302",
+        "id": "DRW-0041",
+        "kind": "drawing",
+        "rev": 2
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "DRW-0041 rev2（amend）：任务 kind 由 repair 改为 fix-only——督导对所有 kind=repair 的任务会停顿等人工指引，本图是入队施工，按 DRW-0039 先例走 fix-only；除此之外与 rev1 逐字相同。占位文件在 reviews/DRW-0041.rev2.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
     }
   ],
   "note": "M1–M6 的图纸与 ARCH 在 M6 评审机器化之前以占位/未评审注册，2026-11-16 夜间补审清零：12 张图由独立 codex gpt-6-astra/high 出具 codist/review@2 记录（reviews/<ID>.rev<N>.review.json），4 条由后继版本或既有评审链代偿（ARCH rev3/4/16 → rev18；PRD rev19 → rev32；DRW-0016 rev1 / DRW-0019 rev3 → rev4），DRW-0017 rev1 补登既有 @1 评审链，DRW-0005/0007/0008/0009/0010 补登注册前评审记录。补审发现的 P1/P2 findings 一律留在各自评审记录的 findings[] 里，未降级、未删除；历史只读图按 A5 D4 不重开，处置裁决与清单见 docs/TODO.md 的「历史补审 findings」一节。本清单条目一条未删（E_REVIEW_DEBT_COVERAGE），只把 status 从 placeholder/unreviewed 改成 reviewed。",
   "owner": "supervisor",
   "schema": "codist/review-debt@1",
-  "updated_at": "2026-11-28T07:07:35+08:00"
+  "updated_at": "2026-11-28T22:13:47+08:00"
 }

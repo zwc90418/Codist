@@ -61,8 +61,9 @@ SAMPLE_AUTHORIZATION = "operator@2026-10-20T00:00:00Z:样例 PRD 的操作员确
 #: ARCH rev39（supervisor_wake 转正、arch.registered seq 440），
 #: 末项来自 ARCH rev40（supervisor_budget 转正、arch.registered seq 443）的占位评审。
 #: 注：PRD-0001 rev40 有真实 codist/review@2 记录（r1–r7 到 pass），不留占位债。
-EXPECTED_DEBT_TOTAL: int = 67
+EXPECTED_DEBT_TOTAL: int = 68
 EXPECTED_DEBT_OUTSTANDING: tuple[tuple[str, int, str], ...] = (
+    ("DRW-0041", 2, "placeholder"),
     ("DRW-0023", 9, "placeholder"),
     ("DRW-0024", 1, "placeholder"),
     ("PRD-0001", 38, "placeholder"),
