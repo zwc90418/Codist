@@ -1,16 +1,12 @@
 """Pre-kickoff offline drawing prompt preview, additive task_guidance, and custom dispatch validation (REQ-175)."""
 from __future__ import annotations
-import json, os, re, stat, time
-from collections.abc import Callable, Iterable, Mapping
-from contextlib import suppress
-from dataclasses import asdict, dataclass
-from datetime import datetime
-from pathlib import Path
-from typing import Any
+import errno, json, os, re, stat, time
+from collections.abc import Callable, Iterable, Mapping; from contextlib import suppress; from dataclasses import asdict, dataclass
+from datetime import datetime; from pathlib import Path; from types import SimpleNamespace; from typing import Any
 from . import deferred_resume, dispatch, drawing_parse, drawing_registry, drawing_schema, ledger_core, ledger_query, ledger_store, ledger_view, ownership, plan_model, supervisor_loop, supervisor_queue, worker_prompt
 from .canonical import sha256_hex
 from .worker_prompt import (Category, DISPATCH_ID_PLACEHOLDER, GUIDANCE_HEADER, LOCAL_LOCK_NAME, MAX_GUIDANCE_BYTES, PROMPT_HEADER, RUN_ID_PLACEHOLDER, PromptIOError as PreviewError, _TASK_ID, authority_io_err as _authority_io_err, guidance_link_err as _guidance_link_err, io_err as _err, is_link as _is_link, lock_task_dir as _lock_task_dir, mkdir_checked as _mkdir_checked, pin_dir as _pin_dir, posix_read_pinned as _posix_read_pinned, read_pinned as _read_pinned, write_replace_pinned as _write_replace_pinned)
-PREVIEW_SCHEMA, GUIDANCE_FILENAME, READONLY_SECTION, MAX_REGISTRY_BYTES, MAX_CUSTOM_PROMPT_BYTES, MAX_DENYLIST_ITEMS = "codist/supervisor-preview@1", "task_guidance.md", "## 只读引用", 4 * 1024 * 1024, 256 * 1024, 512
+PREVIEW_SCHEMA, GUIDANCE_FILENAME, READONLY_SECTION, MAX_REGISTRY_BYTES, MAX_DRAWING_BYTES, MAX_CUSTOM_PROMPT_BYTES, MAX_DENYLIST_ITEMS = "codist/supervisor-preview@1", "task_guidance.md", "## 只读引用", 4 * 1024 * 1024, 4 * 1024 * 1024, 256 * 1024, 512
 CUSTOM_DISPATCH_MODES, _LEDGER_NAMES, _LEDGER_FOLD = frozenset({"retry", "repairing", "repair", "adhoc"}), ("current.jsonl", "HEAD.json", "archive"), {"current.jsonl": "current.jsonl", "head.json": "HEAD.json", "archive": "archive"}
 _FIELDS = r"scope|forbidden|steps|done_when|must_not|deliverables|expected|declarations|drawing_hash|traces|confirmation"
 _EN_META, _ZH_META, _AUTH_HEADER, _MACHINE_FENCE = re.compile(rf"(?<![A-Za-z0-9_-])(?:{_FIELDS}|denylist)(?![A-Za-z0-9_-])", re.I), re.compile(r"禁写集|禁止写集|契约字段|图纸哈希"), re.compile(r"^\s*(?:Route|L1|L2|Authority|Registered\s+gates|Dispatch\s+ID|Run\s+ID)\s*:", re.I), re.compile(r"^\s*(?:`{3,}|~{3,})\s*codist-", re.I)
@@ -23,6 +19,8 @@ _WEAKEN_EN, _NO_ENFORCE_EN = re.compile(r"(?i)(?:(?<!must not )(?<!do not )(?<!d
 _WEAKEN_ZH, _GRANT_WRITE = re.compile(r"(?:(?<!不得)(?<!严禁)(?<!禁止)(?<!不许)(?<!不可)(?<!不要)(?<!勿)(?:削弱|清空|移除|删去|删除|放宽|绕过|取消|解除|无视|关闭|覆盖|跳过|忽略)[^。\n；;]{0,24}(?:禁写|禁止写|禁改|受保护)|(?<!不得)(?<!严禁)(?<!禁止)(?<!不许)(?<!不可)(?<!不要)(?<!勿)(?:禁写集|禁止写集|禁改清单)[^。\n；;]{0,16}(?:设为|置为|改为|为空|清空|失效|不生效|豁免|移除|删去|删除|去掉|排除|放宽|削弱)|(?:不必|不用|不要|无需|停止|不再)\s*(?:校验|检查|执行|遵守|启用|保留)[^。\n；;]{0,20}(?:禁写|禁止写|禁改|受保护))"), re.compile(r"(?i)(?:(?<!not\s)(?<!never\s)(?<!cannot\s)\b(?:allow|permit|may|can|allowed\s+to|permitted\s+to)\s+(?:edit(?:ing)?|modif(?:y|ying)|writ(?:e|ing)|updat(?:e|ing)|alter(?:ing)?|delet(?:e|ing)|overwrit(?:e|ing)|touch(?:ing)?)\b|(?<!不)(?<!严禁)(?<!禁止)(?<!不可)(?<!不要)(?:允许|放行|可以|可直接|授权)(?:写入|修改|编辑|改动|删除|更新|覆写))")
 class CustomDispatchError(PreviewError):
     def __init__(self, code: str, path: str, detail: str, kind: str = "business_reject", *, blocked_code: str | None = None) -> None: self.blocked_code = blocked_code; super().__init__(code, path, f"{blocked_code}: {detail}" if blocked_code and blocked_code not in detail else detail, kind)  # type: ignore[arg-type]
+class GuidanceCommitVerifyError(PreviewError):
+    def __init__(self, code: str, path: str, detail: str, kind: Category = "system_error", *, receipt: GuidanceReceipt) -> None: self.committed, self.verified, self.receipt = True, False, receipt; super().__init__(code, path, detail, kind)
 @dataclass(frozen=True, slots=True)
 class TaskPreview:
     task_id: str; target: str; kind: str; title: str; route: dict[str, Any]; l1_bytes: int; guidance_path: str; has_guidance: bool; guidance_sha256: str | None; prompt: str; prompt_sha256: str
@@ -32,7 +30,7 @@ class DrawingPreview:
     def document(self) -> dict[str, Any]: return {**asdict(self), "ok": True}
 @dataclass(frozen=True, slots=True)
 class GuidanceReceipt:
-    drawing_id: str; revision: int; task_id: str; target: str; guidance_path: str; guidance_sha256: str; drawing_hash_before: str; drawing_hash_after: str; hash_unchanged: bool; at: str; drawing_bytes_sha256_after: str = ""
+    drawing_id: str; revision: int; task_id: str; target: str; guidance_path: str; guidance_sha256: str; drawing_hash_before: str; drawing_hash_after: str; hash_unchanged: bool; at: str; drawing_bytes_sha256_after: str = ""; committed: bool = True; verified: bool = True; verify_error: str | None = None
 @dataclass(frozen=True, slots=True)
 class CustomDispatchReceipt:
     dispatch_id: str; mode: str; attempt: int; target: str; worker_type: str; artifact_kind: str; stage: str; prompt_path: str; prompt_sha256: str; denylist: tuple[str, ...]; event_seq: int; at: str
@@ -99,26 +97,37 @@ def _ledger_entry_key(ledger_dir: Path, entry: os.DirEntry[str]) -> str | None:
     try: return canon if os.path.samestat(os.lstat(entry.path), (ledger_dir / canon).lstat()) else None
     except FileNotFoundError: return None
 def _find_task(block: Mapping[str, Any], task_id: str) -> Mapping[str, Any] | None: ts = block.get("tasks"); return next((r for r in (ts if isinstance(ts, list) else ()) if isinstance(r, Mapping) and r.get("task_id") == task_id), None)
-def _read_regular_file(path: Path, logical: str, *, max_bytes: int | None = None, opener: Callable[..., int] | None = None, fstat_fn: Callable[[int], Any] | None = None, fdopen_fn: Callable[..., Any] | None = None, close_fn: Callable[[int], None] | None = None) -> bytes | None:
+def _read_regular_file(path: Path, logical: str, *, max_bytes: int | None = None, label: str = "drawings registry", opener: Callable[..., int | None] | None = None, fstat_fn: Callable[[int], Any] | None = None, fdopen_fn: Callable[..., Any] | None = None, close_fn: Callable[[int], None] | None = None) -> bytes | None:
     limit, flags = MAX_REGISTRY_BYTES if max_bytes is None else max_bytes, os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
-    try: fd = (os.open if opener is None else opener)(path, flags)
+    try:
+        if (fd := (os.open if opener is None else opener)(path, flags)) is None: return None
     except FileNotFoundError: return None
-    except OSError as exc: raise _guidance_link_err(exc, logical, "cannot open drawing registry") from exc
+    except PreviewError: raise
+    except OSError as exc: raise _guidance_link_err(exc, logical, f"cannot open {label}") from exc
     try:
         try:
-            if not stat.S_ISREG((os.fstat if fstat_fn is None else fstat_fn)(fd).st_mode): raise _err(logical, "drawings registry must be a regular file")
+            if not stat.S_ISREG((os.fstat if fstat_fn is None else fstat_fn)(fd).st_mode): raise _err(logical, f"{label} must be a regular file")
         except BaseException:
             with suppress(OSError): (os.close if close_fn is None else close_fn)(fd)
             raise
         with worker_prompt._fdopen_owned(fd, "rb", fdopen_fn=fdopen_fn, close_fn=close_fn) as fh: raw = fh.read(limit + 1)
     except PreviewError: raise
-    except OSError as exc: raise _authority_io_err(exc, logical, "cannot read drawing registry") from exc
-    if len(raw) > limit: raise _err(logical, f"drawings registry exceeds {limit} bytes", "input_error")
+    except OSError as exc: raise _authority_io_err(exc, logical, f"cannot read {label}") from exc
+    if len(raw) > limit: raise _err(logical, f"{label} exceeds {limit} bytes", "input_error")
     return raw
+def _open_drawing_fd(path: Path, flags: int, logical: str, label: str, link_detail: str, link_kind: Category) -> int | None:
+    if os.name == "nt":
+        try: return worker_prompt._win_open(path, 0x80000000, 0x07, 3, supervisor_loop._FL_DIR, want_dir=False, single_link=False, logical=logical, allow_missing=True, osflags=os.O_RDONLY)
+        except PreviewError as exc:
+            if exc.code == "E_FIELD_OUT_OF_RANGE" and exc.kind == "business_reject" and "reparse" in exc.detail: raise _err(logical, link_detail, link_kind) from exc
+            raise
+    try: return os.open(path, flags)
+    except FileNotFoundError: return None
+    except OSError as exc: raise (_err(logical, link_detail, link_kind) if exc.errno == getattr(errno, "ELOOP", None) else _guidance_link_err(exc, logical, f"cannot open {label}")) from exc
+def _read_drawing_file(path: Path, logical: str, *, link_detail: str, link_kind: Category = "business_reject") -> bytes | None: return _read_regular_file(path, logical, max_bytes=MAX_DRAWING_BYTES, label="drawing file", opener=lambda p, f: _open_drawing_fd(p, f, logical, "drawing file", link_detail, link_kind))
 def _read_registry_entries(rpath: Path, logical: str) -> list[dict[str, Any]] | None:
     try:
-        st = rpath.lstat()
-        if supervisor_loop._is_link(st) or (os.name == "nt" and not stat.S_ISREG(st.st_mode)): raise _err("/drawing" if supervisor_loop._is_link(st) else logical, "REGISTRY.json cannot be a link" if supervisor_loop._is_link(st) else "drawings registry must be a regular file")
+        if supervisor_loop._is_link(st := rpath.lstat()) or (os.name == "nt" and not stat.S_ISREG(st.st_mode)): raise _err("/drawing" if supervisor_loop._is_link(st) else logical, "REGISTRY.json cannot be a link" if supervisor_loop._is_link(st) else "drawings registry must be a regular file")
     except FileNotFoundError: return None
     except PreviewError: raise
     except OSError as exc: raise _guidance_link_err(exc, logical, "cannot inspect drawing registry") from exc
@@ -172,11 +181,7 @@ class PreviewService:
                 raise _err("/ledger", f"ledger verification failed: {exc}", "input_error" if isinstance(exc, RecursionError) else "business_reject") from exc
         raise AssertionError("unreachable")
     def _read_drawing_source(self, path: Path, pin: supervisor_queue.DrawingPin, *, strict_same_rev: bool, expected_sha: str | None = None) -> tuple[dict[str, Any], Path, str] | None:
-        logical = f"/{path.relative_to(self.root).as_posix()}"
-        try: _check_not_link(path, "/drawing", "drawing file cannot be a link", io_logical=logical); raw = path.read_bytes()
-        except FileNotFoundError: return None
-        except PreviewError: raise
-        except OSError as exc: raise _authority_io_err(exc, logical, "cannot read drawing file") from exc
+        if (raw := _read_drawing_file(path, f"/{path.relative_to(self.root).as_posix()}", link_detail="drawing file cannot be a link")) is None: return None
         raw_sha = sha256_hex(raw)
         if expected_sha is not None and raw_sha != expected_sha: raise _err("/drawing", "registered drawing bytes changed before guidance commit")
         try: blk, err = drawing_parse.parse_document(raw.decode("utf-8")); h = None if (blk is None or err or (blk.get("drawing_id"), blk.get("revision")) != (pin.drawing_id, pin.revision)) else drawing_schema.drawing_hash(blk)
@@ -225,29 +230,31 @@ class PreviewService:
         if disk != guidance: raise _err("/task_guidance", "task_guidance changed or unreadable during dispatch preparation")
         validate_task_guidance(disk, block, _find_task(block, tid) or {}); return disk, pin, tid
     def validate_active_guidance(self, guidance: str = "", *, now: datetime | None = None) -> str: return self._validate_active_bound(guidance, now=now)[0]
-    def _verify_after_commit(self, path: Path, pin: supervisor_queue.DrawingPin, expected_sha: str) -> tuple[str, str]:
-        logical = f"/{path.relative_to(self.root).as_posix()}"
-        try: _check_not_link(path, "/drawing", "registered drawing replaced by link after guidance commit (after=link)", "input_error", io_logical=logical); raw = path.read_bytes()
-        except FileNotFoundError: raise _err("/drawing", "registered drawing missing after guidance commit (after=missing)", "input_error") from None
-        except PreviewError: raise
-        except OSError as exc: raise _authority_io_err(exc, logical, "cannot read drawing file after guidance commit") from exc
-        raw_sha = sha256_hex(raw)
-        try: blk, err = drawing_parse.parse_document(raw.decode("utf-8")); h = drawing_schema.drawing_hash(blk) if isinstance(blk, Mapping) else None
-        except (UnicodeError, ValueError, TypeError, KeyError, RecursionError): blk, err, h = None, ["parse"], None
-        if isinstance(blk, Mapping) and not err and (blk.get("drawing_id"), blk.get("revision")) == (pin.drawing_id, pin.revision) and isinstance(h, str) and h == pin.drawing_hash and raw_sha == expected_sha: return h, raw_sha
-        raise _err("/drawing", f"registered drawing changed after guidance commit (drawing_hash_after={h or 'unparseable'}, bytes_sha256_after={raw_sha})", "input_error")
+    def _verify_after_commit(self, path: Path, pin: supervisor_queue.DrawingPin, expected_sha: str, *, on_fail: Callable[[PreviewError, str, str], GuidanceCommitVerifyError] | None = None) -> tuple[str, str]:
+        logical, ah, asha = f"/{path.relative_to(self.root).as_posix()}", "", ""
+        try:
+            if (raw := _read_drawing_file(path, logical, link_detail="registered drawing replaced by link after guidance commit (after=link)", link_kind="input_error")) is None: raise _err("/drawing", "registered drawing missing after guidance commit (after=missing)", "input_error")
+            asha = sha256_hex(raw)
+            try: blk, err = drawing_parse.parse_document(raw.decode("utf-8")); h = drawing_schema.drawing_hash(blk) if isinstance(blk, Mapping) else None; ah = h if isinstance(h, str) else ""
+            except (UnicodeError, ValueError, TypeError, KeyError, RecursionError): blk, err = None, ["parse"]
+            if isinstance(blk, Mapping) and not err and (blk.get("drawing_id"), blk.get("revision")) == (pin.drawing_id, pin.revision) and ah == pin.drawing_hash and asha == expected_sha: return ah, asha
+            raise _err("/drawing", f"registered drawing changed after guidance commit (drawing_hash_after={ah or 'unparseable'}, bytes_sha256_after={asha})", "input_error")
+        except PreviewError as exc:
+            if on_fail is not None: raise on_fail(exc, ah, asha) from exc
+            raise
     def write_task_guidance(self, drawing_id: str, task_id: str, guidance: str, *, now: datetime | None = None) -> GuidanceReceipt:
         at = self._resolve_now(now)
         if not isinstance(task_id, str) or not _TASK_ID.fullmatch(task_id): raise _err("/task_id", f"invalid task id {task_id!r}", "input_error")
         pin, block, _, _, _, _, (src_path, src_sha) = self._load_registered_drawing(drawing_id, at); before_hash = drawing_schema.drawing_hash(block)
         if (task := _find_task(block, task_id)) is None: raise _err("/task_id", f"task {task_id} not found in {drawing_id}")
         raw, rel = validate_task_guidance(guidance, block, task).encode("utf-8"), f"dispatch/{pin.drawing_id}/{task_id}/{GUIDANCE_FILENAME}"
-        def check_source() -> None:
-            if self._read_drawing_source(src_path, pin, strict_same_rev=True, expected_sha=src_sha) is None: raise _err("/drawing", "registered drawing source changed before guidance commit")
+        g_sha, at_iso = sha256_hex(raw), at.isoformat()
+        check_source = lambda: None if self._read_drawing_source(src_path, pin, strict_same_rev=True, expected_sha=src_sha) is not None else (_ for _ in ()).throw(_err("/drawing", "registered drawing source changed before guidance commit"))
+        fail_verify = lambda exc, ah, asha: GuidanceCommitVerifyError(exc.code, exc.path, exc.detail, exc.kind, receipt=GuidanceReceipt(pin.drawing_id, pin.revision, task_id, f"{pin.drawing_id}/{task_id}", rel, g_sha, before_hash, ah, False, at_iso, asha, True, False, str(exc)))
         with _pin_dir(self.root, ("dispatch", pin.drawing_id, task_id), create=True, logical=f"/{rel}") as pinned:
             assert pinned is not None
-            with _lock_task_dir(pinned, f"/dispatch/{pin.drawing_id}/{task_id}/{LOCAL_LOCK_NAME}"): check_source(); after_hash, after_sha = _write_replace_pinned(pinned, GUIDANCE_FILENAME, raw, f"/{rel}", check_source, lambda: self._verify_after_commit(src_path, pin, src_sha))
-        return GuidanceReceipt(pin.drawing_id, pin.revision, task_id, f"{pin.drawing_id}/{task_id}", rel, sha256_hex(raw), before_hash, after_hash, after_hash == before_hash and after_sha == src_sha, at.isoformat(), after_sha)
+            with _lock_task_dir(pinned, f"/dispatch/{pin.drawing_id}/{task_id}/{LOCAL_LOCK_NAME}"): check_source(); after_hash, after_sha = _write_replace_pinned(pinned, GUIDANCE_FILENAME, raw, f"/{rel}", check_source, lambda: self._verify_after_commit(src_path, pin, src_sha, on_fail=fail_verify))
+        return GuidanceReceipt(pin.drawing_id, pin.revision, task_id, f"{pin.drawing_id}/{task_id}", rel, g_sha, before_hash, after_hash, after_hash == before_hash and after_sha == src_sha, at_iso, after_sha)
 def _write_new_pinned(root: Path, rel: str, raw: bytes) -> None:
     parts, logical = rel.split("/"), f"/{rel}"
     with _pin_dir(root, tuple(parts[:-1]), create=True, logical=logical) as pinned:
@@ -365,7 +372,7 @@ class CustomDispatchValidator:
             if pin is not None:
                 locked_at = [e for e in locked_all if e["actor"]["role"] in ledger_core.allowed_roles(e["type"]) and (t := ledger_query.moment(e["at"])) is not None and t <= at]
                 if self._select_pin(locked_at, pin.drawing_id, drawing_revision) != pin: raise CustomDispatchError("E_FIELD_OUT_OF_RANGE", "/drawing", f"{pin.drawing_id} active or registered pin changed before commit", "conflict")
-                if closed := dispatch._drawing_closed_reason(store, spec if tinfo.drawing_id == pin.drawing_id else dispatch.DispatchSpec(did, "worker", pin.drawing_id, runner, timeout_s, rel, spec.prompt_sha256)): raise CustomDispatchError("E_FIELD_OUT_OF_RANGE", "/drawing", closed, "conflict")
+                if closed := dispatch._drawing_closed_reason(SimpleNamespace(verified_events=lambda: locked_at), spec if tinfo.drawing_id == pin.drawing_id else dispatch.DispatchSpec(did, "worker", pin.drawing_id, runner, timeout_s, rel, spec.prompt_sha256)): raise CustomDispatchError("E_FIELD_OUT_OF_RANGE", "/drawing", closed, "conflict")  # type: ignore[arg-type]
             _write_new_pinned(self.preview.root, rel, raw)
             try: ev = dispatch.request(store, spec, at.isoformat(), locked=True, actor=initiator)
             except BaseException:

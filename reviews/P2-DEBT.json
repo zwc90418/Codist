@@ -323,6 +323,15 @@
       "severity": "p2",
       "status": "open",
       "summary": "[BIZ_AC_MISMATCH] 同码、同轮键的再次阻塞可把上一次的唤醒包认作已投递；时间相等不能证明阻塞序号相同。"
+    },
+    {
+      "artifact": "DRW-0043/T02:tests/test_supervisor_preview.py:4954",
+      "due": "2026-12-29",
+      "id": "D-0ab6efd0d27d43439388702548df2334:F-02",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BIZ_WIRING_MISSING] 新增首派用例证明了超限图纸不会启动 worker，却没有证明它在读取或解析前被拒；实际首派会先无界读取并解析工作图纸。"
     }
   ],
   "schema": "codist/p2-debt@1"

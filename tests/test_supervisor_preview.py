@@ -1019,13 +1019,22 @@ class Preview(unittest.TestCase):
         preview = svc.preview_drawing(DRAWING_ID)
         self.assertEqual((preview.revision, preview.drawing_hash), (1, rev1_hash))
 
-        real_read = Path.read_bytes
-        def deny_archive(path):
-            if path == archive_path:
-                raise PermissionError(errno.EACCES, "archive denied")
-            return real_read(path)
+        if os.name == "nt":
+            real_win_open = supervisor_loop._win_open_info
+            def deny_archive(path, *a, **kw):
+                if Path(path) == archive_path:
+                    raise PermissionError(errno.EACCES, "archive denied")
+                return real_win_open(path, *a, **kw)
+            open_patch = patch.object(supervisor_loop, "_win_open_info", side_effect=deny_archive)
+        else:
+            real_open = os.open
+            def deny_archive(path, flags, *a, **kw):
+                if Path(path) == archive_path:
+                    raise PermissionError(errno.EACCES, "archive denied")
+                return real_open(path, flags, *a, **kw)
+            open_patch = patch.object(os, "open", side_effect=deny_archive)
 
-        with patch.object(Path, "read_bytes", deny_archive), patch.object(clock, "utc_now", return_value=self.now):
+        with open_patch, patch.object(clock, "utc_now", return_value=self.now):
             code, out, err = _run_supervisor("preview", "--drawing", DRAWING_ID, "--root", str(self.root), "--json")
         self.assertEqual((code, out), (3, ""))
         self.assertIn("E_INTERNAL: /drawings/archive/DRW-0001.rev1.md:", err)
@@ -2330,10 +2339,11 @@ class Preview(unittest.TestCase):
             trace.append("rotate_done")
             return res
 
-        def _spy_read_bytes(path_self: Path):
+        real_read_reg = supervisor_preview._read_regular_file
+        def _spy_read_bytes(path_self: Path, *args, **kwargs):
             if path_self == drawing_file:
                 trace.append("read_drawing_after" if rotated["done"] else "read_drawing_before")
-            return real_read_bytes(path_self)
+            return real_read_reg(path_self, *args, **kwargs)
 
         def _spy_dhash(blk):
             fresh = "".join(list(real_dhash(blk)))  # fresh non-interned str instance to prove provenance
@@ -2346,7 +2356,7 @@ class Preview(unittest.TestCase):
 
         with (
             patch.object(supervisor_loop, "_rotate_file", side_effect=_spy_rotate),
-            patch.object(Path, "read_bytes", _spy_read_bytes),
+            patch.object(supervisor_preview, "_read_regular_file", side_effect=_spy_read_bytes),
             patch.object(supervisor_preview.drawing_schema, "drawing_hash", side_effect=_spy_dhash),
         ):
             receipt = svc.write_task_guidance(DRAWING_ID, "T01", "R14 正例：提交后复核哈希。")
@@ -2445,11 +2455,21 @@ class Preview(unittest.TestCase):
             res = real_rotate(*args, **kwargs)
             fail_after["armed"] = True
             return res
-        def _deny_after_rotate(path_self: Path):
-            if fail_after["armed"] and path_self == drawing_file:
-                raise PermissionError(errno.EACCES, "post-commit read denied")
-            return real_read_bytes(path_self)
-        with patch.object(supervisor_loop, "_rotate_file", side_effect=_arm_after_rotate), patch.object(Path, "read_bytes", _deny_after_rotate):
+        if os.name == "nt":
+            real_win_open = supervisor_loop._win_open_info
+            def _deny_after_rotate(path_self, *args, **kwargs):
+                if fail_after["armed"] and Path(path_self) == drawing_file:
+                    raise PermissionError(errno.EACCES, "post-commit read denied")
+                return real_win_open(path_self, *args, **kwargs)
+            post_open_patch = patch.object(supervisor_loop, "_win_open_info", side_effect=_deny_after_rotate)
+        else:
+            real_open = os.open
+            def _deny_after_rotate(path_self, flags, *args, **kwargs):
+                if fail_after["armed"] and Path(path_self) == drawing_file:
+                    raise PermissionError(errno.EACCES, "post-commit read denied")
+                return real_open(path_self, flags, *args, **kwargs)
+            post_open_patch = patch.object(os, "open", side_effect=_deny_after_rotate)
+        with patch.object(supervisor_loop, "_rotate_file", side_effect=_arm_after_rotate), post_open_patch:
             with self.assertRaises(supervisor_preview.PreviewError) as io_err:
                 svc.write_task_guidance(DRAWING_ID, "T01", "R14 负例：提交后读权限故障。")
         self.assertEqual((io_err.exception.code, io_err.exception.kind), ("E_INTERNAL", "system_error"))
@@ -3140,7 +3160,8 @@ class Preview(unittest.TestCase):
         finally:
             reg_file.write_bytes(saved_reg)
 
-        # 3. Sibling probe cleanup: lstat EIO on REGISTRY.json, ledger dir, drawings dir, working drawing, archive dir, ledger scandir EIO, and root lstat/resolve EIO all map to E_INTERNAL with logical paths.
+        # 3. Sibling probe cleanup: lstat/open EIO on REGISTRY.json, ledger dir, drawings dir, working drawing, archive dir, ledger scandir EIO, and root lstat/resolve EIO all map to E_INTERNAL with logical paths.
+        real_win_open_3164 = getattr(supervisor_loop, "_win_open_info", None)
         for label, target_path, expected_logical in (
             ("registry_lstat", reg_file, "/drawings/REGISTRY.json"),
             ("ledger_lstat", self.root / "ledger", "/ledger"),
@@ -3151,7 +3172,22 @@ class Preview(unittest.TestCase):
                 if path_self == _t:
                     raise OSError(errno.EIO, f"lstat io fault on {_t.name}")
                 return orig_lstat(path_self, *args, **kwargs)
-            with self.subTest(sibling_lstat=label), patch.object(Path, "lstat", _eio_lstat), patch.object(clock, "utc_now", return_value=self.now):
+            if label == "drawing_doc_lstat":
+                if os.name == "nt":
+                    def _eio_drw_open(path_arg, *args, _t=target_path, **kwargs):
+                        if Path(path_arg) == _t:
+                            raise OSError(errno.EIO, f"open io fault on {_t.name}")
+                        return real_win_open_3164(path_arg, *args, **kwargs)
+                    probe_patch = patch.object(supervisor_loop, "_win_open_info", side_effect=_eio_drw_open)
+                else:
+                    def _eio_drw_open(path_arg, *args, _t=target_path, **kwargs):
+                        if Path(path_arg) == _t:
+                            raise OSError(errno.EIO, f"open io fault on {_t.name}")
+                        return orig_open(path_arg, *args, **kwargs)
+                    probe_patch = patch.object(os, "open", side_effect=_eio_drw_open)
+            else:
+                probe_patch = patch.object(Path, "lstat", _eio_lstat)
+            with self.subTest(sibling_lstat=label), probe_patch, patch.object(clock, "utc_now", return_value=self.now):
                 c_l, o_l, e_l = _run_supervisor("preview", "--drawing", DRAWING_ID, "--root", str(self.root), "--json")
             self.assertEqual((c_l, o_l), (3, ""), f"label={label} stderr={e_l!r}")
             self.assertIn("E_INTERNAL", e_l)
@@ -4803,6 +4839,584 @@ class Preview(unittest.TestCase):
                 )
                 self.assertEqual(ok_rec.prompt_sha256, sha256_hex((self.root / ok_rec.prompt_path).read_bytes()))
         self.assertEqual(len([ev for ev in self.store.verified_events() if ev["type"] == dispatch.REQUESTED]), len(valid_positives))
+
+    def test_oversized_drawing_body_rejected_before_hash(self) -> None:
+        """DRW-0043/T02 (D-71858d1e F-02): working & archive drawing reads use bounded regular-file IO on both initial read and post-commit verify, rejecting oversized/non-regular/link files before sha256 or parse."""
+        self.assertTrue(hasattr(supervisor_preview, "MAX_DRAWING_BYTES"), "supervisor_preview.MAX_DRAWING_BYTES must be defined")
+        svc = supervisor_preview.PreviewService(self.root, now_fn=lambda: self.now)
+        drawing_file = self.root / worker_fixtures.DRAWING_DOC
+        before_bytes = drawing_file.read_bytes()
+        archive_path = self.fixture.document("drawings/archive/DRW-0001.rev1.md", "codist-drawing", self.drawing)
+        archive_before = archive_path.read_bytes()
+        rev2_draft = dict(self.drawing, revision=2, title="Unregistered rev2 draft")
+
+        # 1. Oversized working drawing rejected before sha256_hex / parse_document on preview & CLI.
+        real_sha = supervisor_preview.sha256_hex
+        real_parse = drawing_parse.parse_document
+        sha_calls: list[int] = []
+        parse_calls: list[int] = []
+        def _spy_sha(data: bytes) -> str:
+            sha_calls.append(len(data))
+            return real_sha(data)
+        def _spy_parse(text: str):
+            parse_calls.append(len(text))
+            return real_parse(text)
+        with (
+            patch.object(supervisor_preview, "MAX_DRAWING_BYTES", 64),
+            patch.object(supervisor_preview, "sha256_hex", side_effect=_spy_sha),
+            patch.object(drawing_parse, "parse_document", side_effect=_spy_parse),
+        ):
+            with self.assertRaises(supervisor_preview.PreviewError) as big_err:
+                svc.preview_drawing(DRAWING_ID)
+        self.assertEqual((big_err.exception.code, big_err.exception.kind, big_err.exception.path),
+                         ("E_FIELD_OUT_OF_RANGE", "input_error", "/drawings/DRW-0001.md"))
+        self.assertIn("exceeds", big_err.exception.detail)
+        self.assertEqual(sha_calls, [], "oversized drawing must be rejected before sha256_hex")
+        self.assertEqual(parse_calls, [], "oversized drawing must be rejected before parse_document")
+        with patch.object(supervisor_preview, "MAX_DRAWING_BYTES", 64), patch.object(clock, "utc_now", return_value=self.now):
+            c_big, o_big, e_big = _run_supervisor("preview", "--drawing", DRAWING_ID, "--root", str(self.root), "--json")
+        self.assertEqual((c_big, o_big), (2, ""), f"stderr={e_big!r}")
+        self.assertIn("E_FIELD_OUT_OF_RANGE", e_big)
+
+        # 2. Oversized archive drawing rejected before sha256_hex / parse_document (when working copy is unregistered rev2).
+        self.fixture.document(worker_fixtures.DRAWING_DOC, "codist-drawing", rev2_draft)
+        try:
+            sha_calls.clear()
+            parse_calls.clear()
+            # Working copy is small enough if limit is between len(rev2) and len(archive_big), so pad archive only.
+            archive_path.write_bytes(archive_before + b"\n" + b"x" * 256)
+            limit = len(drawing_file.read_bytes()) + 32
+            with (
+                patch.object(supervisor_preview, "MAX_DRAWING_BYTES", limit),
+                patch.object(supervisor_preview, "sha256_hex", side_effect=_spy_sha),
+                patch.object(drawing_parse, "parse_document", side_effect=_spy_parse),
+            ):
+                with self.assertRaises(supervisor_preview.PreviewError) as arch_big:
+                    svc.preview_drawing(DRAWING_ID)
+            self.assertEqual((arch_big.exception.code, arch_big.exception.kind, arch_big.exception.path),
+                             ("E_FIELD_OUT_OF_RANGE", "input_error", "/drawings/archive/DRW-0001.rev1.md"))
+            self.assertIn("exceeds", arch_big.exception.detail)
+            # Only the small working rev2 draft may be hashed/parsed; oversized archive must NOT be hashed/parsed.
+            self.assertTrue(all(n <= limit for n in sha_calls), f"oversized archive bytes hashed: {sha_calls}")
+            self.assertTrue(all(n <= limit for n in parse_calls), f"oversized archive bytes parsed: {parse_calls}")
+        finally:
+            archive_path.write_bytes(archive_before)
+            drawing_file.write_bytes(before_bytes)
+
+        # 3. Non-regular file (FIFO/char/dir via fd fstat) for working & archive drawing rejected before hash and fd closed once.
+        orig_open_drw, orig_fstat, orig_close = supervisor_preview._open_drawing_fd, os.fstat, os.close
+        for target_label, target_path, use_archive in (
+            ("working_fifo", drawing_file, False),
+            ("archive_fifo", archive_path, True),
+        ):
+            with self.subTest(non_regular=target_label):
+                if use_archive:
+                    self.fixture.document(worker_fixtures.DRAWING_DOC, "codist-drawing", rev2_draft)
+                closed_fds: list[int] = []
+                opened_flags: list[int] = []
+                sha_calls.clear()
+                def _fifo_open(path_arg, flags, *a, _tp=target_path, _of=opened_flags, **kw):
+                    if Path(path_arg) == _tp:
+                        _of.append(flags)
+                        return 7373
+                    return orig_open_drw(path_arg, flags, *a, **kw)
+                def _fifo_fstat(fd):
+                    if fd == 7373:
+                        return SimpleNamespace(st_mode=stat.S_IFIFO | 0o600)
+                    return orig_fstat(fd)
+                def _fifo_close(fd, _cf=closed_fds):
+                    if fd == 7373:
+                        _cf.append(fd)
+                        return
+                    return orig_close(fd)
+                try:
+                    with (
+                        patch.object(supervisor_preview, "_open_drawing_fd", side_effect=_fifo_open),
+                        patch.object(os, "fstat", side_effect=_fifo_fstat),
+                        patch.object(os, "close", side_effect=_fifo_close),
+                        patch.object(supervisor_preview, "sha256_hex", side_effect=_spy_sha),
+                    ):
+                        with self.assertRaises(supervisor_preview.PreviewError) as nr_err:
+                            svc.preview_drawing(DRAWING_ID)
+                    expected_logical = f"/{target_path.relative_to(self.root).as_posix()}"
+                    self.assertEqual((nr_err.exception.code, nr_err.exception.kind, nr_err.exception.path),
+                                     ("E_FIELD_OUT_OF_RANGE", "business_reject", expected_logical))
+                    self.assertEqual(closed_fds, [7373])
+                    self.assertTrue(opened_flags)
+                    for flag_name in ("O_NOFOLLOW", "O_NONBLOCK"):
+                        if (flag_val := getattr(os, flag_name, 0)):
+                            self.assertTrue(opened_flags[0] & flag_val, f"missing {flag_name}")
+                    if not use_archive:
+                        self.assertEqual(sha_calls, [])
+                finally:
+                    drawing_file.write_bytes(before_bytes)
+
+        # 4. Real directory replacing working drawing rejected on opened handle as exit 2 (E_FIELD_OUT_OF_RANGE / business_reject), NOT E_INTERNAL.
+        drawing_file.unlink()
+        drawing_file.mkdir()
+        try:
+            with patch.object(clock, "utc_now", return_value=self.now):
+                c_dir, o_dir, e_dir = _run_supervisor("preview", "--drawing", DRAWING_ID, "--root", str(self.root), "--json")
+            self.assertEqual((c_dir, o_dir), (2, ""), f"stderr={e_dir!r}")
+            self.assertIn("E_FIELD_OUT_OF_RANGE", e_dir)
+            self.assertIn("/drawings/DRW-0001.md", e_dir)
+        finally:
+            drawing_file.rmdir()
+            drawing_file.write_bytes(before_bytes)
+
+        # 5. First-attempt dispatch guard validated_prepare rejects oversized & link drawing BEFORE worker.prepare, sha256_hex, or parse_document.
+        fx = worker_fixtures.WorkerEntry()
+        self.addCleanup(fx.doCleanups)
+        fx.setUp()
+        self._seed_fresh_activated(fx)
+        prep_calls: list[object] = []
+        guarded = supervisor_preview.validated_prepare(lambda *a, **kw: prep_calls.append((a, kw)))
+        sha_calls.clear()
+        parse_calls.clear()
+        with (
+            patch.object(supervisor_preview, "MAX_DRAWING_BYTES", 64),
+            patch.object(supervisor_preview, "sha256_hex", side_effect=_spy_sha),
+            patch.object(drawing_parse, "parse_document", side_effect=_spy_parse),
+        ):
+            with self.assertRaises(supervisor_preview.PreviewError) as vp_big:
+                guarded(fx.root, lambda: self.now, dispatch_id="D-vp-big", run_id="R-vp-big")
+        self.assertEqual((vp_big.exception.code, vp_big.exception.kind, vp_big.exception.path),
+                         ("E_FIELD_OUT_OF_RANGE", "input_error", "/drawings/DRW-0001.md"))
+        self.assertIn("exceeds", vp_big.exception.detail)
+        self.assertEqual(prep_calls, [], "validated_prepare must reject oversized drawing before calling worker.prepare")
+        self.assertEqual(sha_calls, [], "validated_prepare must reject oversized drawing before sha256_hex")
+        self.assertEqual(parse_calls, [], "validated_prepare must reject oversized drawing before parse_document")
+
+        # Integration check: WakeService.tick with validated_prepare rejects before worker.prepare runs and records the exact oversize reason (next.collect_facts is outside supervisor_preview).
+        started: list[object] = []
+        worker_prep_calls: list[object] = []
+        def _spy_worker_prepare(*a, **kw):
+            worker_prep_calls.append((a, kw))
+            return worker.prepare(*a, **kw)
+        cfg = agents_config.resolve(fx.root).supervisor
+        loop = supervisor_loop.SupervisorLoop(fx.root, cfg, now_fn=lambda: self.now, install_signals=False)
+        with (
+            patch.object(supervisor_preview, "MAX_DRAWING_BYTES", 64),
+            loop.lock,
+            supervisor_wake.WakeService(
+                fx.root, loop, fx.ledger,
+                start=lambda run, at, pool: started.append(run),
+                prepare=supervisor_preview.validated_prepare(_spy_worker_prepare),
+                collect_facts=next_route.collect_facts,
+                gate_receipts=worker.gate_receipts,
+            ) as wake,
+        ):
+            evs = fx.ledger.verified_events()
+            res = wake.tick(self.now, evs, drawing_active=supervisor_queue.drawing_facts(evs).active)
+        self.assertNotEqual(res.get("action"), "dispatch", res)
+        self.assertEqual(started, [])
+        self.assertEqual(worker_prep_calls, [], "worker.prepare must not execute when validated_prepare rejects oversized drawing")
+        wake_pkt = json.loads((fx.root / supervisor_wake.WAKE_PATH).read_text(encoding="utf-8"))
+        self.assertIn("exceeds", wake_pkt.get("reason", ""))
+
+        # 6. Post-commit verification also enforces bounded regular-file read (oversize & FIFO after _rotate_file).
+        real_rotate = supervisor_loop._rotate_file
+        pad_limit = len(before_bytes) + 64
+        def _bloat_after_rotate(*a, **kw):
+            res = real_rotate(*a, **kw)
+            drawing_file.write_bytes(before_bytes + b"\n" + b"z" * 256)
+            return res
+        try:
+            with (
+                patch.object(supervisor_preview, "MAX_DRAWING_BYTES", pad_limit),
+                patch.object(supervisor_loop, "_rotate_file", side_effect=_bloat_after_rotate),
+            ):
+                with self.assertRaises(supervisor_preview.GuidanceCommitVerifyError) as post_big:
+                    svc.write_task_guidance(DRAWING_ID, "T01", "T02 复核超限测试。")
+            self.assertEqual((post_big.exception.code, post_big.exception.kind, post_big.exception.path),
+                             ("E_FIELD_OUT_OF_RANGE", "input_error", "/drawings/DRW-0001.md"))
+            self.assertIn("exceeds", post_big.exception.detail)
+            self.assertTrue(post_big.exception.committed)
+            self.assertFalse(post_big.exception.verified)
+            self.assertTrue(post_big.exception.receipt.committed)
+            self.assertFalse(post_big.exception.receipt.verified)
+        finally:
+            drawing_file.write_bytes(before_bytes)
+
+        armed = {"on": False}
+        post_closed: list[int] = []
+        def _arm_fifo(*a, **kw):
+            res = real_rotate(*a, **kw)
+            armed["on"] = True
+            return res
+        def _post_fifo_open(path_arg, flags, *a, **kw):
+            if armed["on"] and Path(path_arg) == drawing_file:
+                return 7474
+            return orig_open_drw(path_arg, flags, *a, **kw)
+        def _post_fifo_fstat(fd):
+            if fd == 7474:
+                return SimpleNamespace(st_mode=stat.S_IFIFO | 0o600)
+            return orig_fstat(fd)
+        def _post_fifo_close(fd):
+            if fd == 7474:
+                post_closed.append(fd)
+                return
+            return orig_close(fd)
+        with (
+            patch.object(supervisor_loop, "_rotate_file", side_effect=_arm_fifo),
+            patch.object(supervisor_preview, "_open_drawing_fd", side_effect=_post_fifo_open),
+            patch.object(os, "fstat", side_effect=_post_fifo_fstat),
+            patch.object(os, "close", side_effect=_post_fifo_close),
+        ):
+            with self.assertRaises(supervisor_preview.GuidanceCommitVerifyError) as post_fifo:
+                svc.write_task_guidance(DRAWING_ID, "T01", "T02 复核 FIFO 测试。")
+        self.assertEqual((post_fifo.exception.code, post_fifo.exception.kind, post_fifo.exception.path),
+                         ("E_FIELD_OUT_OF_RANGE", "business_reject", "/drawings/DRW-0001.md"))
+        self.assertEqual(post_closed, [7474])
+        self.assertTrue(post_fifo.exception.committed)
+        self.assertFalse(post_fifo.exception.verified)
+
+        # 7. Real OS link/junction rejection on opened handle (single path resolution, zero lstat on drawing file, zero hash/parse) across working, archive, and post-commit verify.
+        outside_dir = self.root.parent / f"outside-link-{secrets.token_hex(4)}"
+        outside_dir.mkdir(parents=True, exist_ok=True)
+        self.addCleanup(shutil.rmtree, outside_dir, True)
+        orig_lstat = Path.lstat
+        lstat_drawing_hits: list[Path] = []
+        def _spy_lstat(path_self: Path):
+            if path_self in (drawing_file, archive_path):
+                lstat_drawing_hits.append(path_self)
+            return orig_lstat(path_self)
+        # 7a. Working drawing replaced by real junction (Windows) / symlink (POSIX).
+        drawing_file.unlink()
+        _make_dir_link(drawing_file, outside_dir)
+        try:
+            sha_calls.clear()
+            parse_calls.clear()
+            lstat_drawing_hits.clear()
+            with (
+                patch.object(Path, "lstat", _spy_lstat),
+                patch.object(supervisor_preview, "sha256_hex", side_effect=_spy_sha),
+                patch.object(drawing_parse, "parse_document", side_effect=_spy_parse),
+            ):
+                with self.assertRaises(supervisor_preview.PreviewError) as work_link_err:
+                    svc.preview_drawing(DRAWING_ID)
+            self.assertEqual((work_link_err.exception.code, work_link_err.exception.kind, work_link_err.exception.path),
+                             ("E_FIELD_OUT_OF_RANGE", "business_reject", "/drawings/DRW-0001.md"))
+            self.assertIn("link", work_link_err.exception.detail)
+            self.assertEqual(lstat_drawing_hits, [], "drawing open must reject link on the opened handle without lstat double-lookup")
+            self.assertEqual(sha_calls, [])
+            self.assertEqual(parse_calls, [])
+        finally:
+            if drawing_file.is_symlink() or (os.name == "nt" and drawing_file.exists()):
+                drawing_file.rmdir() if os.name == "nt" else drawing_file.unlink()
+            drawing_file.write_bytes(before_bytes)
+
+        # 7b. Archive drawing replaced by real junction/symlink.
+        self.fixture.document(worker_fixtures.DRAWING_DOC, "codist-drawing", rev2_draft)
+        archive_path.unlink()
+        _make_dir_link(archive_path, outside_dir)
+        try:
+            lstat_drawing_hits.clear()
+            with patch.object(Path, "lstat", _spy_lstat):
+                with self.assertRaises(supervisor_preview.PreviewError) as arch_link_err:
+                    svc.preview_drawing(DRAWING_ID)
+            self.assertEqual((arch_link_err.exception.code, arch_link_err.exception.kind, arch_link_err.exception.path),
+                             ("E_FIELD_OUT_OF_RANGE", "business_reject", "/drawings/archive/DRW-0001.rev1.md"))
+            self.assertIn("link", arch_link_err.exception.detail)
+            self.assertEqual(lstat_drawing_hits, [])
+        finally:
+            if archive_path.is_symlink() or (os.name == "nt" and archive_path.exists()):
+                archive_path.rmdir() if os.name == "nt" else archive_path.unlink()
+            archive_path.write_bytes(archive_before)
+            drawing_file.write_bytes(before_bytes)
+
+        # 7c. Post-commit working drawing replaced by real junction/symlink -> GuidanceCommitVerifyError with committed receipt & after=link.
+        def _link_after_rotate(*a, **kw):
+            res = real_rotate(*a, **kw)
+            drawing_file.unlink()
+            _make_dir_link(drawing_file, outside_dir)
+            return res
+        try:
+            lstat_drawing_hits.clear()
+            with (
+                patch.object(Path, "lstat", _spy_lstat),
+                patch.object(supervisor_loop, "_rotate_file", side_effect=_link_after_rotate),
+            ):
+                with self.assertRaises(supervisor_preview.GuidanceCommitVerifyError) as post_link_err:
+                    svc.write_task_guidance(DRAWING_ID, "T01", "T02 复核真实链接测试。")
+            self.assertEqual((post_link_err.exception.code, post_link_err.exception.kind, post_link_err.exception.path),
+                             ("E_FIELD_OUT_OF_RANGE", "input_error", "/drawings/DRW-0001.md"))
+            self.assertIn("after=link", post_link_err.exception.detail)
+            self.assertTrue(post_link_err.exception.committed)
+            self.assertFalse(post_link_err.exception.verified)
+            self.assertEqual(lstat_drawing_hits, [])
+        finally:
+            if drawing_file.is_symlink() or (os.name == "nt" and drawing_file.exists()):
+                drawing_file.rmdir() if os.name == "nt" else drawing_file.unlink()
+            drawing_file.write_bytes(before_bytes)
+
+    def test_guidance_post_commit_verify_failure_returns_distinguishable_receipt(self) -> None:
+        """DRW-0043/T02 (D-71858d1e F-01): callers distinguish pre-commit failure (not written) from post-commit verify failure (committed=True, verified=False, distinguishable receipt, no blind rollback)."""
+        err_cls = getattr(supervisor_preview, "GuidanceCommitVerifyError", None)
+        self.assertIsNotNone(err_cls, "supervisor_preview.GuidanceCommitVerifyError must be defined for F-01")
+        svc = supervisor_preview.PreviewService(self.root, now_fn=lambda: self.now)
+        drawing_file = self.root / worker_fixtures.DRAWING_DOC
+        before_bytes = drawing_file.read_bytes()
+        before_hash = drawing_hash(self.drawing)
+        gpath = self.root / f"dispatch/{TARGET}/task_guidance.md"
+
+        # Seed initial verified guidance.
+        init_rec = svc.write_task_guidance(DRAWING_ID, "T01", "初始有效指导。")
+        self.assertTrue(init_rec.committed)
+        self.assertTrue(init_rec.verified)
+        self.assertTrue(init_rec.hash_unchanged)
+        self.assertIsNone(init_rec.verify_error)
+        init_bytes = gpath.read_bytes()
+
+        # 1. Pre-commit failure: drawing unreadable during pre_commit -> NOT written, NOT GuidanceCommitVerifyError.
+        pre_fail = {"armed": False}
+        real_wr = supervisor_preview._write_replace_pinned
+        def _arm_before_pre(pinned, name, data, logical, pre_commit, post_commit=None):
+            def _wrapped_pre():
+                pre_fail["armed"] = True
+                return pre_commit()
+            return real_wr(pinned, name, data, logical, _wrapped_pre, post_commit)
+        if os.name == "nt":
+            real_win_open = supervisor_loop._win_open_info
+            def _deny_pre_open(path_arg, *a, **kw):
+                if pre_fail["armed"] and Path(path_arg) == drawing_file:
+                    raise PermissionError(errno.EACCES, "pre-commit read denied")
+                return real_win_open(path_arg, *a, **kw)
+            pre_open_patch = patch.object(supervisor_loop, "_win_open_info", side_effect=_deny_pre_open)
+        else:
+            real_open = os.open
+            def _deny_pre_open(path_arg, flags, *a, **kw):
+                if pre_fail["armed"] and Path(path_arg) == drawing_file:
+                    raise PermissionError(errno.EACCES, "pre-commit read denied")
+                return real_open(path_arg, flags, *a, **kw)
+            pre_open_patch = patch.object(os, "open", side_effect=_deny_pre_open)
+        with (
+            patch.object(supervisor_preview, "_write_replace_pinned", side_effect=_arm_before_pre),
+            pre_open_patch,
+        ):
+            with self.assertRaises(supervisor_preview.PreviewError) as pre_err:
+                svc.write_task_guidance(DRAWING_ID, "T01", "预检失败不得落盘。")
+        self.assertNotIsInstance(pre_err.exception, err_cls)
+        self.assertFalse(getattr(pre_err.exception, "committed", False))
+        self.assertIsNone(getattr(pre_err.exception, "receipt", None))
+        self.assertEqual(gpath.read_bytes(), init_bytes, "pre-commit failure must leave prior guidance untouched")
+
+        # 2. Post-commit read failure (EACCES after _rotate_file): raises GuidanceCommitVerifyError with committed receipt, no rollback.
+        real_rotate = supervisor_loop._rotate_file
+        post_fail = {"armed": False}
+        new_text = "已提交但复核读失败的新指导。"
+        expected_new_bytes = (new_text + "\n").encode("utf-8")
+        def _arm_after_rotate(*a, **kw):
+            res = real_rotate(*a, **kw)
+            post_fail["armed"] = True
+            return res
+        if os.name == "nt":
+            real_win_open2 = supervisor_loop._win_open_info
+            def _deny_post_open(path_arg, *a, **kw):
+                if post_fail["armed"] and Path(path_arg) == drawing_file:
+                    raise PermissionError(errno.EACCES, "post-commit read denied")
+                return real_win_open2(path_arg, *a, **kw)
+            post_open_patch = patch.object(supervisor_loop, "_win_open_info", side_effect=_deny_post_open)
+        else:
+            real_open2 = os.open
+            def _deny_post_open(path_arg, flags, *a, **kw):
+                if post_fail["armed"] and Path(path_arg) == drawing_file:
+                    raise PermissionError(errno.EACCES, "post-commit read denied")
+                return real_open2(path_arg, flags, *a, **kw)
+            post_open_patch = patch.object(os, "open", side_effect=_deny_post_open)
+        with (
+            patch.object(supervisor_loop, "_rotate_file", side_effect=_arm_after_rotate),
+            post_open_patch,
+        ):
+            with self.assertRaises(err_cls) as post_err:
+                svc.write_task_guidance(DRAWING_ID, "T01", new_text)
+        exc = post_err.exception
+        self.assertIsInstance(exc, supervisor_preview.PreviewError)
+        self.assertEqual((exc.code, exc.kind), ("E_INTERNAL", "system_error"))
+        self.assertTrue(exc.committed)
+        self.assertFalse(exc.verified)
+        rec = exc.receipt
+        self.assertIsInstance(rec, supervisor_preview.GuidanceReceipt)
+        self.assertTrue(rec.committed)
+        self.assertFalse(rec.verified)
+        self.assertFalse(rec.hash_unchanged)
+        self.assertEqual(rec.guidance_path, f"dispatch/{TARGET}/task_guidance.md")
+        self.assertEqual(rec.guidance_sha256, sha256_hex(expected_new_bytes))
+        self.assertEqual(rec.drawing_hash_before, before_hash)
+        self.assertEqual(rec.drawing_hash_after, "")
+        self.assertEqual(rec.at, self.now.isoformat())
+        self.assertTrue(rec.verify_error and "E_INTERNAL" in rec.verify_error)
+        # Committed replacement is NOT blindly rolled back; clearing read fault previews the committed guidance.
+        self.assertEqual(gpath.read_bytes(), expected_new_bytes)
+        recovered = svc.preview_drawing(DRAWING_ID)
+        self.assertIn(new_text, recovered.tasks[0].prompt)
+
+        # 3. Post-commit drawing mutation also raises GuidanceCommitVerifyError with committed receipt & observed post-commit hash.
+        mutated = dict(self.drawing, title="MUTATED_POST_COMMIT_F01")
+        mutated_hash = drawing_hash(mutated)
+        mut_text = "已提交但复核发现图纸漂移。"
+        def _mutate_after_rotate(*a, **kw):
+            res = real_rotate(*a, **kw)
+            self.fixture.document(worker_fixtures.DRAWING_DOC, "codist-drawing", mutated)
+            return res
+        try:
+            with patch.object(supervisor_loop, "_rotate_file", side_effect=_mutate_after_rotate):
+                with self.assertRaises(err_cls) as mut_err:
+                    svc.write_task_guidance(DRAWING_ID, "T01", mut_text)
+            self.assertEqual((mut_err.exception.code, mut_err.exception.kind), ("E_FIELD_OUT_OF_RANGE", "input_error"))
+            self.assertTrue(mut_err.exception.committed)
+            self.assertFalse(mut_err.exception.verified)
+            self.assertTrue(mut_err.exception.receipt.committed)
+            self.assertFalse(mut_err.exception.receipt.verified)
+            self.assertEqual(mut_err.exception.receipt.guidance_sha256, sha256_hex((mut_text + "\n").encode("utf-8")))
+            self.assertEqual(mut_err.exception.receipt.drawing_hash_after, mutated_hash)
+            self.assertEqual(gpath.read_bytes(), (mut_text + "\n").encode("utf-8"))
+        finally:
+            drawing_file.write_bytes(before_bytes)
+
+    def test_custom_dispatch_future_drawing_closed_does_not_block(self) -> None:
+        """DRW-0043/T02 (D-7cd482aa F-01): custom_dispatch closure check only considers events with moment(at) <= at (R17 clock parity)."""
+        runner = dispatch.Runner("local", "fake", "fake-model", effort="high")
+        before_hash = drawing_hash(self.drawing)
+
+        # 1. Future drawing.closed (at = now + 1 hour) must NOT block custom_dispatch at now for drawing target or adhoc-bound target.
+        fx = worker_fixtures.WorkerEntry()
+        self.addCleanup(fx.doCleanups)
+        fx.setUp()
+        self._seed_fresh_activated(fx)
+        future_close_at = self.now + timedelta(hours=1)
+        fx.ledger.append(
+            "drawing.closed",
+            {"role": "validator", "id": "offline"},
+            {"kind": "drawing", "id": DRAWING_ID},
+            {"drawing_id": DRAWING_ID, "revision": 1, "drawing_hash": before_hash, "reason": "future close", "capability_ref": "operator@test#close", "scope": ["REQ-01"], "handover": []},
+            at=future_close_at.isoformat(),
+        )
+        val = supervisor_preview.CustomDispatchValidator(fx.root, now_fn=lambda: self.now)
+        dl = list(val.required_denylist(DRAWING_ID, now=self.now))
+
+        rec_retry = val.custom_dispatch(
+            dispatch_id="D-fut-close-retry-01",
+            target=TARGET,
+            mode="retry",
+            attempt=2,
+            drawing_id=DRAWING_ID,
+            worker_type="code",
+            artifact_kind="code",
+            stage="build",
+            expected_stage="build",
+            prompt="未来收口不得阻塞当前时刻重试派工。\n",
+            denylist=dl,
+            runner=runner,
+            now=self.now + timedelta(seconds=10),
+            ledger=fx.ledger,
+        )
+        self.assertEqual(rec_retry.dispatch_id, "D-fut-close-retry-01")
+        self.assertEqual(rec_retry.prompt_sha256, sha256_hex((fx.root / rec_retry.prompt_path).read_bytes()))
+
+        rec_adhoc = val.custom_dispatch(
+            dispatch_id="D-fut-close-adhoc-01",
+            target="adhoc/future-close-ok",
+            mode="adhoc",
+            attempt=1,
+            drawing_id=DRAWING_ID,
+            worker_type="management",
+            artifact_kind="drawing",
+            stage="drawing",
+            expected_stage="drawing",
+            prompt="未来收口不得阻塞当前时刻绑定图纸的临时派工。\n",
+            denylist=dl,
+            runner=runner,
+            now=self.now + timedelta(seconds=20),
+            ledger=fx.ledger,
+        )
+        self.assertEqual(rec_adhoc.dispatch_id, "D-fut-close-adhoc-01")
+        self.assertEqual(len([e for e in fx.ledger.verified_events() if e["type"] == dispatch.REQUESTED]), 2)
+
+        # At exact close timestamp (t == future_close_at) and after, custom_dispatch MUST be rejected with conflict.
+        for label, probe_at in (("at_close", future_close_at), ("after_close", future_close_at + timedelta(seconds=1))):
+            did = f"D-closed-{label}"
+            with self.subTest(boundary=label):
+                with self.assertRaises(supervisor_preview.CustomDispatchError) as closed_err:
+                    val.custom_dispatch(
+                        dispatch_id=did,
+                        target=TARGET,
+                        mode="retry",
+                        attempt=2,
+                        drawing_id=DRAWING_ID,
+                        worker_type="code",
+                        artifact_kind="code",
+                        stage="build",
+                        expected_stage="build",
+                        prompt="到点收口后必须拒绝派工。\n",
+                        denylist=dl,
+                        runner=runner,
+                        now=probe_at,
+                        ledger=fx.ledger,
+                    )
+                self.assertEqual((closed_err.exception.code, closed_err.exception.kind), ("E_FIELD_OUT_OF_RANGE", "conflict"))
+                self.assertIn("E_SCOPE_FROZEN", closed_err.exception.detail)
+                self.assertFalse((fx.root / f"dispatch/custom/{did}/prompt.md").exists())
+
+        # 2. Past drawing.closed + future drawing.reopened: blocked at now (no future reopen leakage), allowed at reopen time.
+        fx2 = worker_fixtures.WorkerEntry()
+        self.addCleanup(fx2.doCleanups)
+        fx2.setUp()
+        self._seed_fresh_activated(fx2)
+        fx2.ledger.append(
+            "drawing.closed",
+            {"role": "validator", "id": "offline"},
+            {"kind": "drawing", "id": DRAWING_ID},
+            {"drawing_id": DRAWING_ID, "revision": 1, "drawing_hash": before_hash, "reason": "closed earlier", "capability_ref": "operator@test#close", "scope": ["REQ-01"], "handover": []},
+            at=(self.now - timedelta(minutes=10)).isoformat(),
+        )
+        future_reopen_at = self.now + timedelta(hours=1)
+        fx2.ledger.append(
+            "drawing.reopened",
+            {"role": "supervisor", "id": "offline"},
+            {"kind": "drawing", "id": DRAWING_ID},
+            {"drawing_id": DRAWING_ID, "revision": 1, "reason": "future reopen", "approved_by": "operator@test", "capability_ref": "operator@test#reopen", "scope": ["REQ-01"]},
+            at=future_reopen_at.isoformat(),
+        )
+        val2 = supervisor_preview.CustomDispatchValidator(fx2.root, now_fn=lambda: self.now)
+        dl2 = list(val2.required_denylist(DRAWING_ID, now=self.now))
+        with self.assertRaises(supervisor_preview.CustomDispatchError) as still_closed:
+            val2.custom_dispatch(
+                dispatch_id="D-future-reopen-blocked",
+                target=TARGET,
+                mode="retry",
+                attempt=2,
+                drawing_id=DRAWING_ID,
+                worker_type="code",
+                artifact_kind="code",
+                stage="build",
+                expected_stage="build",
+                prompt="未来重开不得在当前时刻生效。\n",
+                denylist=dl2,
+                runner=runner,
+                now=self.now,
+                ledger=fx2.ledger,
+            )
+        self.assertEqual((still_closed.exception.code, still_closed.exception.kind), ("E_FIELD_OUT_OF_RANGE", "conflict"))
+        self.assertFalse((fx2.root / "dispatch/custom/D-future-reopen-blocked/prompt.md").exists())
+
+        rec_reopened = val2.custom_dispatch(
+            dispatch_id="D-future-reopen-allowed",
+            target=TARGET,
+            mode="retry",
+            attempt=2,
+            drawing_id=DRAWING_ID,
+            worker_type="code",
+            artifact_kind="code",
+            stage="build",
+            expected_stage="build",
+            prompt="到达重开时刻后恢复合法派工。\n",
+            denylist=dl2,
+            runner=runner,
+            now=future_reopen_at,
+            ledger=fx2.ledger,
+        )
+        self.assertEqual(rec_reopened.dispatch_id, "D-future-reopen-allowed")
 
 
 if __name__ == "__main__":  # pragma: no cover

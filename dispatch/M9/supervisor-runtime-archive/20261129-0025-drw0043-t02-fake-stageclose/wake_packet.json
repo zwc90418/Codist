@@ -1,0 +1,1 @@
+{"actions":["close"],"at":"2026-11-28T16:24:59.839445+00:00","evidence":["run/supervisor/ops.jsonl"],"head_seq":1126,"milestone":"M9","missing_projection":"REQ-169","reason":"queue exhausted and closed drawings cover the milestone","schema":"codist/supervisor-wake@1","stage":"close","trigger":"stage=close"}
