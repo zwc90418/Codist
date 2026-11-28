@@ -1563,6 +1563,22 @@
       "title": "本轮拍板补充：载体、授权口径与落地前置（2026-11-24 决策记录，非独立需求）",
       "verdict": "out_of_scope"
     },
+    "codist/2026-11-29-review-execution-bridge#01": {
+      "reason": "背景叙述：记录实测证据与调查结论，不是可执行需求",
+      "title": "01 背景与实测",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-review-execution-bridge#02": {
+      "group": "G182",
+      "target": "REQ-182",
+      "title": "02 决策：执行位置移到宿主",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-review-execution-bridge#03": {
+      "reason": "边界叙述：明确不做的事与 M10 顺延，不构成新需求",
+      "title": "03 边界与顺延",
+      "verdict": "out_of_scope"
+    },
     "codist/DRAWING.draft#01": {
       "group": "G21",
       "target": "REQ-21",

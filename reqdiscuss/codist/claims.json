@@ -11142,6 +11142,78 @@
       "text": "**决策 8（提交时机）**：本文件在 M9 的 PRD 升版前**不提交**——未判定的 13 个锚点会让 `codist.sources check` 报上百条 `E_SRC_NO_DISPOSITION`、全量套件红 7 条。升版时与 `coverage.json`、`claims.json`、PRD 一次提交；在那之前它只作为工作区草稿存在。",
       "verdict": "out_of_scope"
     },
+    "codist/2026-11-29-review-execution-bridge#01#c01": {
+      "anchor": "codist/2026-11-29-review-execution-bridge#01",
+      "digest": "cb88ef44c656e633",
+      "reason": "背景/边界叙述：记录实测与明确不做的事，不构成需求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-review-execution-bridge#01#c02": {
+      "anchor": "codist/2026-11-29-review-execution-bridge#01",
+      "digest": "7067f749e21687c5",
+      "reason": "背景/边界叙述：记录实测与明确不做的事，不构成需求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-review-execution-bridge#01#c03": {
+      "anchor": "codist/2026-11-29-review-execution-bridge#01",
+      "digest": "1d50e24c946057e1",
+      "reason": "背景/边界叙述：记录实测与明确不做的事，不构成需求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-review-execution-bridge#01#c04": {
+      "anchor": "codist/2026-11-29-review-execution-bridge#01",
+      "digest": "0542f0862b5de10a",
+      "reason": "背景/边界叙述：记录实测与明确不做的事，不构成需求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-review-execution-bridge#02#c01": {
+      "anchor": "codist/2026-11-29-review-execution-bridge#02",
+      "digest": "956cd000a56919b9",
+      "target": "REQ-182",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-review-execution-bridge#02#c02": {
+      "anchor": "codist/2026-11-29-review-execution-bridge#02",
+      "digest": "f8cb9cde2bcc1f6b",
+      "target": "REQ-182",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-review-execution-bridge#02#c03": {
+      "anchor": "codist/2026-11-29-review-execution-bridge#02",
+      "digest": "4d5edb0ecbac2b4e",
+      "target": "REQ-182",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-review-execution-bridge#02#c04": {
+      "anchor": "codist/2026-11-29-review-execution-bridge#02",
+      "digest": "b419190def64dbe0",
+      "target": "REQ-182",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-review-execution-bridge#02#c05": {
+      "anchor": "codist/2026-11-29-review-execution-bridge#02",
+      "digest": "22ff7be0981ee757",
+      "target": "REQ-182",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-review-execution-bridge#03#c01": {
+      "anchor": "codist/2026-11-29-review-execution-bridge#03",
+      "digest": "fe9712881a3891a2",
+      "reason": "背景/边界叙述：记录实测与明确不做的事，不构成需求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-review-execution-bridge#03#c02": {
+      "anchor": "codist/2026-11-29-review-execution-bridge#03",
+      "digest": "c5938379a79f2310",
+      "reason": "背景/边界叙述：记录实测与明确不做的事，不构成需求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-review-execution-bridge#03#c03": {
+      "anchor": "codist/2026-11-29-review-execution-bridge#03",
+      "digest": "3cc69820cf5cadac",
+      "reason": "背景/边界叙述：记录实测与明确不做的事，不构成需求",
+      "verdict": "out_of_scope"
+    },
     "codist/DRAWING.draft#01#c01": {
       "anchor": "codist/DRAWING.draft#01",
       "basis": "section",
