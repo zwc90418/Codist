@@ -1,10 +1,10 @@
 {
   "supervisor": {
     "task_budget_s": {
-      "default": 3600,
-      "code": 3600
+      "default": 4800,
+      "code": 4800
     },
-    "stall_timeout_s": 3600
+    "stall_timeout_s": 4800
   },
   "review": [
     {

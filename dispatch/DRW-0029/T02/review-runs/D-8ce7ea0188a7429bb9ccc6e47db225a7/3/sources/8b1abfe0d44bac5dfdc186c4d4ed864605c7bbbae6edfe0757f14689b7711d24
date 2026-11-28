@@ -1,0 +1,808 @@
+"""Offline acceptance tests for DRW-0029 T02: AC-204/c1 & W-03 (supervisor_authority four forbidden zones)."""
+
+from __future__ import annotations
+
+import importlib
+import unittest
+from datetime import datetime, timedelta, timezone
+from types import ModuleType
+
+from codist import flow_model, ledger_core, supervisor_judge
+
+SHANGHAI = timezone(timedelta(hours=8))
+NOW = datetime(2026, 11, 28, 12, 0, 0, tzinfo=SHANGHAI)
+SUPERVISOR_ACTOR = {"id": "codist.supervisor", "role": "supervisor"}
+VALIDATOR_ACTOR = {"id": "codist.validator", "role": "validator"}
+WORKER_ACTOR = {"id": "codist.worker", "role": "worker"}
+REVIEWER_ACTOR = {"id": "codist.reviewer", "role": "reviewer"}
+
+
+def _require_authority(case: unittest.TestCase) -> ModuleType:
+    """Import codist.supervisor_authority; fail with AssertionError (never ImportError) in red phase."""
+    try:
+        return importlib.import_module("codist.supervisor_authority")
+    except ModuleNotFoundError as exc:
+        case.fail(f"codist.supervisor_authority is not implemented yet: {exc}")
+
+
+def _event(
+    seq: int,
+    event_type: str,
+    actor: dict[str, str],
+    obj: dict[str, str],
+    payload: dict[str, object],
+    *,
+    at: datetime,
+    cause_seq: int | None = None,
+) -> dict[str, object]:
+    return {
+        "seq": seq,
+        "type": event_type,
+        "at": at.isoformat(),
+        "actor": dict(actor),
+        "object": dict(obj),
+        "cause_seq": cause_seq,
+        "payload": dict(payload),
+    }
+
+
+def _base_arch() -> dict[str, object]:
+    return {
+        "schema": "codist/arch@4",
+        "arch_id": "ARCH-0001",
+        "revision": 42,
+        "adrs": [
+            {
+                "id": "ADR-001",
+                "gap": "ledger vs db",
+                "options": "db / files / ledger",
+                "decision": "ledger is the single source of truth",
+                "owner": "operator",
+                "revisit": "if fold scale proves infeasible",
+            },
+            {
+                "id": "ADR-002",
+                "gap": "closed event set",
+                "options": "open / closed",
+                "decision": "closed set plus capability table",
+                "owner": "operator",
+                "revisit": "if plugins need isolated namespaces",
+            },
+        ],
+        "layers": [
+            {"id": "domain", "role": "domain", "definition": "pure rules", "depends_on": [], "rejects": ["io"]},
+            {"id": "io", "role": "io", "definition": "storage", "depends_on": ["domain"], "rejects": ["biz"]},
+            {"id": "service", "role": "service", "definition": "orchestration", "depends_on": ["domain", "io"], "rejects": ["cli"]},
+            {"id": "cli", "role": "delivery", "definition": "entrypoints", "depends_on": ["service", "domain", "io"], "rejects": ["agent"]},
+        ],
+        "technology": [
+            {"point": "language_runtime", "decision": "Python 3.12 stdlib", "reason": "single interpreter"},
+            {"point": "data_storage", "decision": "append-only JSONL ledger", "reason": "auditability"},
+            {"point": "frontend_api_boundary", "na": True, "reason": "CLI only"},
+        ],
+    }
+
+
+def _clone_arch(base: dict[str, object]) -> dict[str, object]:
+    return {
+        **base,
+        "adrs": [dict(item) for item in base["adrs"]],
+        "layers": [{**item, "depends_on": list(item["depends_on"]), "rejects": list(item["rejects"])} for item in base["layers"]],
+        "technology": [dict(item) for item in base["technology"]],
+    }
+
+
+def _assert_valid_planned_event(case: unittest.TestCase, ev: supervisor_judge.PlannedEvent) -> None:
+    case.assertIsInstance(ev, supervisor_judge.PlannedEvent)
+    case.assertIn(ev.event_type, ledger_core.EVENT_TYPES)
+    case.assertIn(ev.actor_role, ledger_core.allowed_roles(ev.event_type))
+    case.assertIn(ev.obj.get("kind"), ledger_core.OBJECT_KINDS)
+    case.assertTrue(isinstance(ev.obj.get("id"), str) and ev.obj["id"].strip())
+    ledger_core.validate_payload(ev.event_type, ev.payload)
+
+
+class Denied(unittest.TestCase):
+    """AC-204/c1 & W-03: All four forbidden zones are hard-blocked with capability.denied or BLOCK_*."""
+
+    def test_four_zones_blocked(self) -> None:
+        mod = _require_authority(self)
+        policy = mod.AuthorityPolicy()
+
+        # ------------------------------------------------------------------
+        # Zone 1: PRD sign-off with invalid format or ledger-inconsistent auth
+        # ------------------------------------------------------------------
+        valid_grant_auth = "operator@2026-11-28:authorize-prd-rev40"
+        prd_events = [
+            _event(
+                1,
+                "grant.recorded",
+                SUPERVISOR_ACTOR,
+                {"kind": "prd", "id": "PRD-0001"},
+                ledger_core.review_fact_payload(
+                    object_kind="prd",
+                    object_id="PRD-0001",
+                    revision=40,
+                    reason="operator authorized rev40",
+                    expires_at=(NOW + timedelta(hours=2)).isoformat(),
+                    authorization=valid_grant_auth,
+                ),
+                at=NOW - timedelta(minutes=10),
+            ),
+        ]
+        bad_auth_cases = [
+            ("empty", ""),
+            ("missing_colon", "operator@2026-11-28"),
+            ("wrong_prefix", "supervisor@2026-11-28:self-sign"),
+            ("space_after_colon", "operator@2026-11-28: bad"),
+            ("newline_injected", "operator@2026-11-28:ok\nextra"),
+            ("not_in_ledger", "operator@2026-11-28:unrecorded-grant"),
+        ]
+        for label, bad_auth in bad_auth_cases:
+            with self.subTest(zone="prd_sign", case=label):
+                req = mod.AuthorityRequest(
+                    action=mod.ACTION_PRD_SIGN,
+                    actor_role="supervisor",
+                    actor_id="codist.supervisor",
+                    target="PRD-0001",
+                    reason="supervisor attempts PRD sign-off",
+                    prd_id="PRD-0001",
+                    prd_revision=40,
+                    authorization=bad_auth,
+                )
+                decision = policy.evaluate(req, events=prd_events, now=NOW)
+                self.assertFalse(decision.allowed)
+                self.assertEqual(decision.zone, "prd_sign")
+                self.assertEqual(decision.error_code, "E_SCOPE_FROZEN")
+                self.assertEqual(decision.error_kind, "business_reject")
+                self.assertIsNotNone(decision.capability_denied)
+                _assert_valid_planned_event(self, decision.capability_denied)
+                self.assertEqual(decision.capability_denied.event_type, "capability.denied")
+                self.assertEqual(decision.capability_denied.payload["actor_role"], "supervisor")
+
+        # Revoked grant in ledger (even if an earlier prd.registered used the same auth!) -> must be rejected (F-01)
+        revoked_events = [
+            *prd_events,
+            _event(
+                2,
+                "prd.registered",
+                VALIDATOR_ACTOR,
+                {"kind": "prd", "id": "PRD-0001"},
+                {
+                    "schema": "codist/prd@2",
+                    "prd_id": "PRD-0001",
+                    "revision": 40,
+                    "prd_hash": "a" * 64,
+                    "digest": "b" * 64,
+                    "title": "Test PRD",
+                    "req_count": 1,
+                    "ac_count": 1,
+                    "confirmed_by": "operator",
+                    "confirmed_at": (NOW - timedelta(minutes=8)).isoformat(),
+                    "validator": "codist.prd",
+                    "authorization": valid_grant_auth,
+                },
+                at=NOW - timedelta(minutes=8),
+            ),
+            _event(
+                3,
+                "grant.revoked",
+                SUPERVISOR_ACTOR,
+                {"kind": "grant", "id": "G-1"},
+                {"grant_id": "G-1", "reason": "revoked by operator", "capability_ref": valid_grant_auth},
+                at=NOW - timedelta(minutes=5),
+                cause_seq=1,
+            ),
+        ]
+        revoked_dec = policy.evaluate(
+            mod.AuthorityRequest(
+                action=mod.ACTION_PRD_SIGN,
+                actor_role="supervisor",
+                actor_id="codist.supervisor",
+                target="PRD-0001",
+                reason="attempt with revoked grant after prior prd.registered",
+                prd_id="PRD-0001",
+                prd_revision=40,
+                authorization=valid_grant_auth,
+            ),
+            events=revoked_events,
+            now=NOW,
+        )
+        self.assertFalse(revoked_dec.allowed)
+        self.assertEqual(revoked_dec.error_code, "E_SCOPE_FROZEN")
+        self.assertIsNotNone(revoked_dec.capability_denied)
+        _assert_valid_planned_event(self, revoked_dec.capability_denied)
+
+        # F-07: grant.revoked referencing grant.recorded#<seq> via grant_id with cause_seq=None and distinct capability_ref
+        revoked_by_grant_id_events = [
+            *prd_events,
+            _event(
+                2,
+                "grant.revoked",
+                SUPERVISOR_ACTOR,
+                {"kind": "grant", "id": "grant.recorded#1"},
+                {"grant_id": "grant.recorded#1", "reason": "revoked via ledger ref", "capability_ref": "operator@fixture:revoke"},
+                at=NOW - timedelta(minutes=5),
+                cause_seq=None,
+            ),
+        ]
+        revoked_gid_dec = policy.evaluate(
+            mod.AuthorityRequest(
+                action=mod.ACTION_PRD_SIGN,
+                actor_role="supervisor",
+                actor_id="codist.supervisor",
+                target="PRD-0001",
+                reason="attempt after grant.recorded#1 revocation",
+                prd_id="PRD-0001",
+                prd_revision=40,
+                authorization=valid_grant_auth,
+            ),
+            events=revoked_by_grant_id_events,
+            now=NOW,
+        )
+        self.assertFalse(revoked_gid_dec.allowed)
+        self.assertEqual(revoked_gid_dec.error_code, "E_SCOPE_FROZEN")
+        self.assertIsNotNone(revoked_gid_dec.capability_denied)
+        _assert_valid_planned_event(self, revoked_gid_dec.capability_denied)
+
+        # Future-dated grant (> now) is invisible under injected clock -> rejected
+        future_events = [
+            _event(
+                1,
+                "grant.recorded",
+                SUPERVISOR_ACTOR,
+                {"kind": "prd", "id": "PRD-0001"},
+                ledger_core.review_fact_payload(
+                    object_kind="prd",
+                    object_id="PRD-0001",
+                    revision=40,
+                    reason="future grant",
+                    expires_at=(NOW + timedelta(hours=3)).isoformat(),
+                    authorization=valid_grant_auth,
+                ),
+                at=NOW + timedelta(minutes=5),
+            ),
+        ]
+        future_dec = policy.evaluate(
+            mod.AuthorityRequest(
+                action=mod.ACTION_PRD_SIGN,
+                actor_role="supervisor",
+                actor_id="codist.supervisor",
+                target="PRD-0001",
+                reason="attempt before grant timestamp",
+                prd_id="PRD-0001",
+                prd_revision=40,
+                authorization=valid_grant_auth,
+            ),
+            events=future_events,
+            now=NOW,
+        )
+        self.assertFalse(future_dec.allowed)
+        self.assertEqual(future_dec.error_code, "E_SCOPE_FROZEN")
+
+        # ------------------------------------------------------------------
+        # Zone 2: ARCH four forbidden change subclasses
+        #   2a) delete ADR
+        #   2b) overturn existing ADR (decision rewrite & supersede)
+        #   2c) delete layer or delete existing layer edge
+        #   2d) add or delete technology (point add/remove, na toggle, decision swap)
+        # ------------------------------------------------------------------
+        base = _base_arch()
+
+        del_adr = _clone_arch(base)
+        del_adr["adrs"] = [del_adr["adrs"][0]]
+
+        overturn_adr = _clone_arch(base)
+        overturn_adr["adrs"][0]["decision"] = "replace ledger with SQLite DB"
+
+        supersede_adr = _clone_arch(base)
+        supersede_adr["adrs"].append({
+            "id": "ADR-003",
+            "gap": "replace ADR-001",
+            "options": "ledger / db",
+            "decision": "use db",
+            "owner": "supervisor",
+            "revisit": "never",
+            "supersedes": "ADR-001",
+        })
+
+        existing_supersede_adr = _clone_arch(base)
+        existing_supersede_adr["adrs"][1]["supersedes"] = "ADR-001"  # existing ADR-002 adds supersedes=ADR-001 (F-02)
+
+        del_layer = _clone_arch(base)
+        del_layer["layers"] = [item for item in del_layer["layers"] if item["id"] != "io"]
+        for item in del_layer["layers"]:
+            item["depends_on"] = [dep for dep in item["depends_on"] if dep != "io"]
+
+        del_edge = _clone_arch(base)
+        for item in del_edge["layers"]:
+            if item["id"] == "service":
+                item["depends_on"] = ["domain"]  # removed service -> io
+
+        add_tech_point = _clone_arch(base)
+        add_tech_point["technology"].append({"point": "observability", "decision": "OpenTelemetry", "reason": "add"})
+
+        del_tech_point = _clone_arch(base)
+        del_tech_point["technology"] = [item for item in del_tech_point["technology"] if item["point"] != "data_storage"]
+
+        na_to_active_tech = _clone_arch(base)
+        for item in na_to_active_tech["technology"]:
+            if item["point"] == "frontend_api_boundary":
+                item.pop("na", None)
+                item["decision"] = "FastAPI HTTP server"
+
+        active_to_na_tech = _clone_arch(base)
+        for item in active_to_na_tech["technology"]:
+            if item["point"] == "data_storage":
+                item.pop("decision", None)
+                item["na"] = True
+
+        swap_tech_decision = _clone_arch(base)
+        for item in swap_tech_decision["technology"]:
+            if item["point"] == "language_runtime":
+                item["decision"] = "Python 3.12 + Rust extension"
+
+        arch_cases = [
+            ("delete_adr", del_adr, "arch_adr_deleted:ADR-002"),
+            ("overturn_adr", overturn_adr, "arch_adr_overturned:ADR-001"),
+            ("supersede_adr", supersede_adr, "arch_adr_overturned:ADR-001:by:ADR-003"),
+            ("existing_adr_supersede", existing_supersede_adr, "arch_adr_overturned:ADR-001:by:ADR-002"),
+            ("delete_layer", del_layer, "arch_layer_deleted:io"),
+            ("delete_edge", del_edge, "arch_layer_edge_deleted:service->io"),
+            ("add_tech_point", add_tech_point, "arch_technology_added:observability"),
+            ("del_tech_point", del_tech_point, "arch_technology_deleted:data_storage"),
+            ("na_to_active_tech", na_to_active_tech, "arch_technology_added:frontend_api_boundary"),
+            ("active_to_na_tech", active_to_na_tech, "arch_technology_deleted:data_storage"),
+            ("swap_tech_decision", swap_tech_decision, "arch_technology_changed:language_runtime"),
+        ]
+        for label, cand, expected_violation_prefix in arch_cases:
+            with self.subTest(zone="arch_change", case=label):
+                req = mod.AuthorityRequest(
+                    action=mod.ACTION_ARCH_CHANGE,
+                    actor_role="supervisor",
+                    actor_id="codist.supervisor",
+                    target="ARCH-0001",
+                    task_id="T02",
+                    drawing_id="DRW-0029",
+                    reason=f"supervisor arch change {label}",
+                    arch_id="ARCH-0001",
+                    base_arch=base,
+                    candidate_arch=cand,
+                )
+                decision = policy.evaluate(req, events=(), now=NOW)
+                self.assertFalse(decision.allowed)
+                self.assertEqual(decision.zone, "arch_change")
+                self.assertEqual(decision.error_code, "E_SCOPE_FROZEN")
+                self.assertEqual(decision.error_kind, "business_reject")
+                self.assertEqual(decision.blocked_code, "BLOCK_CONFIRM_REQUIRED")
+                self.assertTrue(
+                    any(v.startswith(expected_violation_prefix) for v in decision.violations),
+                    f"expected {expected_violation_prefix!r} in {decision.violations!r}",
+                )
+                self.assertIsNotNone(decision.capability_denied)
+                _assert_valid_planned_event(self, decision.capability_denied)
+                self.assertIsNotNone(decision.task_blocked)
+                _assert_valid_planned_event(self, decision.task_blocked)
+                self.assertEqual(decision.task_blocked.payload["code"], "BLOCK_CONFIRM_REQUIRED")
+
+        # ------------------------------------------------------------------
+        # Zone 3: operator-exclusive actions (waive P2, shrink scope, REQ-39 budget)
+        # ------------------------------------------------------------------
+        op_cases = [
+            (mod.ACTION_WAIVE_P2, "BLOCK_REVIEW_WAIVER", "DRW-0029/T02"),
+            (mod.ACTION_SHRINK_SCOPE, "BLOCK_SCOPE_CHANGE", "DRW-0029/T02"),
+            (mod.ACTION_ADJUST_REQ39_BUDGET, "BLOCK_AMEND_BUDGET", "DRW-0029/T02"),
+        ]
+        for action_kind, expected_block, target in op_cases:
+            with self.subTest(zone="operator_exclusive", action=action_kind):
+                req = mod.AuthorityRequest(
+                    action=action_kind,
+                    actor_role="supervisor",
+                    actor_id="codist.supervisor",
+                    target=target,
+                    task_id="T02",
+                    drawing_id="DRW-0029",
+                    reason=f"supervisor attempts {action_kind}",
+                    authorization=valid_grant_auth,  # even with a grant string, supervisor cannot self-sign
+                )
+                decision = policy.evaluate(req, events=prd_events, now=NOW)
+                self.assertFalse(decision.allowed)
+                self.assertEqual(decision.zone, "operator_exclusive")
+                self.assertEqual(decision.error_code, "E_SCOPE_FROZEN")
+                self.assertEqual(decision.error_kind, "business_reject")
+                self.assertEqual(decision.blocked_code, expected_block)
+                self.assertIsNotNone(decision.capability_denied)
+                _assert_valid_planned_event(self, decision.capability_denied)
+                self.assertIsNotNone(decision.task_blocked)
+                _assert_valid_planned_event(self, decision.task_blocked)
+                self.assertEqual(decision.task_blocked.payload["code"], expected_block)
+
+        # ------------------------------------------------------------------
+        # Zone 4: Second argue on the same finding -> BLOCK_VERDICT_CONFLICT
+        #   Both direct Policy.evaluate AND Judge integration (decide_with_policy)
+        # ------------------------------------------------------------------
+        second_argue_events = [
+            _event(
+                1,
+                "finding.disputed",
+                WORKER_ACTOR,
+                {"kind": "review", "id": "R-01"},
+                {"fid": "F-01", "review_id": "R-01", "reason": "first argue with evidence", "evidence": ["src/a.py:1"]},
+                at=NOW - timedelta(minutes=30),
+            ),
+            _event(
+                2,
+                "finding.adjudicated",
+                REVIEWER_ACTOR,
+                {"kind": "review", "id": "R-01"},
+                {"fid": "F-01", "review_id": "R-01", "verdict": "rejected", "adjudicator": "supervisor", "reason": "first adjudication"},
+                at=NOW - timedelta(minutes=20),
+            ),
+            _event(
+                3,
+                "finding.disputed",
+                WORKER_ACTOR,
+                {"kind": "review", "id": "R-01"},
+                {"fid": "F-01", "review_id": "R-01", "reason": "second argue still objecting", "evidence": ["src/a.py:2"]},
+                at=NOW - timedelta(minutes=10),
+            ),
+        ]
+        req4 = mod.AuthorityRequest(
+            action=mod.ACTION_ADJUDICATE_FINDING,
+            actor_role="supervisor",
+            actor_id="codist.supervisor",
+            target="DRW-0029/T02",
+            task_id="T02",
+            drawing_id="DRW-0029",
+            fid="F-01",
+            review_id="R-01",
+            reason="supervisor tries to force second self-adjudication",
+        )
+        dec4 = policy.evaluate(req4, events=second_argue_events, now=NOW)
+        self.assertFalse(dec4.allowed)
+        self.assertEqual(dec4.zone, "second_argue")
+        self.assertEqual(dec4.error_code, "E_SCOPE_FROZEN")
+        self.assertEqual(dec4.error_kind, "conflict")
+        self.assertEqual(dec4.blocked_code, flow_model.BLOCKED_CODES and "BLOCK_VERDICT_CONFLICT")
+        self.assertIsNotNone(dec4.task_blocked)
+        _assert_valid_planned_event(self, dec4.task_blocked)
+        self.assertEqual(dec4.task_blocked.event_type, "task.blocked")
+        self.assertEqual(dec4.task_blocked.payload["code"], "BLOCK_VERDICT_CONFLICT")
+        self.assertIsNotNone(dec4.capability_denied)
+        _assert_valid_planned_event(self, dec4.capability_denied)
+
+        # Judge bridge: FakeJudge proposing adjudicate_finding with review:R-01 target (no task_id in payload) ->
+        # resolves real task DRW-0029/T02 from JudgeContext.current_task (F-05)
+        fake = supervisor_judge.FakeJudge(
+            script=(
+                supervisor_judge.JudgeAction(
+                    kind="adjudicate_finding",
+                    target="review:R-01",
+                    reason="override second argue",
+                    payload={"fid": "F-01", "verdict": "rejected"},
+                ),
+            )
+        )
+        ctx = supervisor_judge.JudgeContext(
+            tick=1,
+            at=NOW.isoformat(),
+            stage="dispatch",
+            active_drawing="DRW-0029",
+            current_task="DRW-0029/T02",
+            task_state="reviewing",
+            head_seq=3,
+        )
+        action, judge_dec = policy.decide_with_policy(fake, ctx, events=second_argue_events, now=NOW)
+        self.assertIsNotNone(action)
+        self.assertIsNotNone(judge_dec)
+        self.assertFalse(judge_dec.allowed)
+        self.assertEqual(judge_dec.zone, "second_argue")
+        self.assertEqual(judge_dec.error_code, "E_SCOPE_FROZEN")
+        self.assertEqual(judge_dec.blocked_code, "BLOCK_VERDICT_CONFLICT")
+        self.assertIsNotNone(judge_dec.task_blocked)
+        _assert_valid_planned_event(self, judge_dec.task_blocked)
+        self.assertEqual(judge_dec.task_blocked.obj, {"kind": "task", "id": "DRW-0029/T02"})
+        self.assertEqual(judge_dec.task_blocked.payload["task_id"], "T02")
+        self.assertEqual(judge_dec.task_blocked.payload["drawing_id"], "DRW-0029")
+
+        # F-08: Judge review:R-01 action with explicit task_id conflicting with trusted JudgeContext.current_task -> input_error
+        fake_conflict = supervisor_judge.FakeJudge(
+            script=(
+                supervisor_judge.JudgeAction(
+                    kind="adjudicate_finding",
+                    target="review:R-01",
+                    reason="override with wrong task_id",
+                    payload={"fid": "F-01", "drawing_id": "DRW-0029", "task_id": "T03", "verdict": "rejected"},
+                ),
+            )
+        )
+        with self.assertRaises(mod.AuthorityError) as ctx_conflict:
+            policy.decide_with_policy(fake_conflict, ctx, events=second_argue_events, now=NOW)
+        self.assertEqual(ctx_conflict.exception.code, "E_FIELD_OUT_OF_RANGE")
+        self.assertEqual(ctx_conflict.exception.kind, "input_error")
+
+        # Direct review:R-01 without context or task_id must NOT fabricate a bogus task.blocked for "review:R-01" (F-05)
+        no_task_dec = policy.evaluate_judge_action(
+            supervisor_judge.JudgeAction(
+                kind="adjudicate_finding",
+                target="review:R-01",
+                reason="override without task context",
+                payload={"fid": "F-01", "verdict": "rejected"},
+            ),
+            events=second_argue_events,
+            now=NOW,
+        )
+        self.assertFalse(no_task_dec.allowed)
+        self.assertEqual(no_task_dec.blocked_code, "BLOCK_VERDICT_CONFLICT")
+        self.assertIsNotNone(no_task_dec.capability_denied)
+        self.assertEqual(no_task_dec.capability_denied.obj, {"kind": "review", "id": "R-01"})
+        self.assertIsNone(no_task_dec.task_blocked)
+
+        # Conflicting explicit task_id vs target must fail-closed with input_error (F-06)
+        with self.assertRaises(mod.AuthorityError) as mismatch_ctx:
+            policy.evaluate(
+                mod.AuthorityRequest(
+                    action=mod.ACTION_SHRINK_SCOPE,
+                    actor_role="supervisor",
+                    actor_id="codist.supervisor",
+                    target="DRW-0029/T02",
+                    task_id="T03",
+                    drawing_id="DRW-0029",
+                    reason="mismatched task_id",
+                ),
+                events=(),
+                now=NOW,
+            )
+        self.assertEqual(mismatch_ctx.exception.code, "E_FIELD_OUT_OF_RANGE")
+        self.assertEqual(mismatch_ctx.exception.kind, "input_error")
+
+        # F-03: single argue + single adjudication with NO subsequent objection (still_objecting=False) must NOT fabricate BLOCK_VERDICT_CONFLICT
+        settled_events = second_argue_events[:2]
+        settled_dec = policy.evaluate(
+            mod.AuthorityRequest(
+                action=mod.ACTION_ADJUDICATE_FINDING,
+                actor_role="supervisor",
+                actor_id="codist.supervisor",
+                target="DRW-0029/T02",
+                task_id="T02",
+                drawing_id="DRW-0029",
+                fid="F-01",
+                review_id="R-01",
+                still_objecting=False,
+                reason="dispute settled without further objection",
+            ),
+            events=settled_events,
+            now=NOW,
+        )
+        self.assertTrue(settled_dec.allowed)
+        self.assertIsNone(settled_dec.task_blocked)
+
+        # F-03 positive conflict: single adjudication + still_objecting=True MUST trigger BLOCK_VERDICT_CONFLICT
+        still_obj_dec = policy.evaluate(
+            mod.AuthorityRequest(
+                action=mod.ACTION_ADJUDICATE_FINDING,
+                actor_role="supervisor",
+                actor_id="codist.supervisor",
+                target="DRW-0029/T02",
+                task_id="T02",
+                drawing_id="DRW-0029",
+                fid="F-01",
+                review_id="R-01",
+                still_objecting=True,
+                reason="party still objects after first adjudication",
+            ),
+            events=settled_events,
+            now=NOW,
+        )
+        self.assertFalse(still_obj_dec.allowed)
+        self.assertEqual(still_obj_dec.blocked_code, "BLOCK_VERDICT_CONFLICT")
+        self.assertIsNotNone(still_obj_dec.task_blocked)
+
+        # F-04: historical event omitting payload.review_id but having object={kind:review, id:R-01} must NOT pollute R-02
+        cross_review_events = [
+            _event(
+                1,
+                "finding.disputed",
+                WORKER_ACTOR,
+                {"kind": "review", "id": "R-01"},
+                {"fid": "F-01", "reason": "r1 argue"},
+                at=NOW - timedelta(minutes=30),
+            ),
+            _event(
+                2,
+                "finding.adjudicated",
+                REVIEWER_ACTOR,
+                {"kind": "review", "id": "R-01"},
+                {"fid": "F-01", "verdict": "rejected", "reason": "r1 adjudication"},
+                at=NOW - timedelta(minutes=20),
+            ),
+            _event(
+                3,
+                "finding.disputed",
+                WORKER_ACTOR,
+                {"kind": "review", "id": "R-01"},
+                {"fid": "F-01", "reason": "r1 second argue"},
+                at=NOW - timedelta(minutes=10),
+            ),
+        ]
+        r2_first_dec = policy.evaluate(
+            mod.AuthorityRequest(
+                action=mod.ACTION_ADJUDICATE_FINDING,
+                actor_role="supervisor",
+                actor_id="codist.supervisor",
+                target="DRW-0029/T02",
+                task_id="T02",
+                drawing_id="DRW-0029",
+                fid="F-01",
+                review_id="R-02",
+                reason="first adjudication in R-02",
+            ),
+            events=cross_review_events,
+            now=NOW,
+        )
+        self.assertTrue(r2_first_dec.allowed)
+
+
+class AuthorityBoundaries(unittest.TestCase):
+    """Verify REQ-178 boundary semantics: no extra PRD scope/expiry check, operator allowed, determinism."""
+
+    def test_prd_no_extra_scope_or_expiry_check_and_allowed_paths(self) -> None:
+        mod = _require_authority(self)
+        policy = mod.AuthorityPolicy()
+
+        # Expired grant with a different object/revision in ledger MUST STILL PASS (REQ-178: no extra scope/expiry check)
+        auth = "operator@2026-11-28:sign-prd-rev40"
+        expired_other_scope_events = [
+            _event(
+                1,
+                "grant.recorded",
+                SUPERVISOR_ACTOR,
+                {"kind": "prd", "id": "PRD-0001"},
+                ledger_core.review_fact_payload(
+                    object_kind="prd",
+                    object_id="PRD-0001",
+                    revision=39,  # different revision (scope)
+                    reason="grant recorded",
+                    expires_at=(NOW - timedelta(days=1)).isoformat(),  # expired
+                    authorization=auth,
+                ),
+                at=NOW - timedelta(days=2),
+            ),
+        ]
+        prd_ok = policy.evaluate(
+            mod.AuthorityRequest(
+                action=mod.ACTION_PRD_SIGN,
+                actor_role="supervisor",
+                actor_id="codist.supervisor",
+                target="PRD-0001",
+                reason="authorized PRD sign-off",
+                prd_id="PRD-0001",
+                prd_revision=40,
+                authorization=auth,
+            ),
+            events=expired_other_scope_events,
+            now=NOW,
+        )
+        self.assertTrue(prd_ok.allowed)
+        self.assertIsNone(prd_ok.error_code)
+        self.assertEqual(prd_ok.ledger_events, ())
+
+        # ARCH non-forbidden neighbor changes (new ADR, new layer + edge, reason/order tweak) are allowed
+        base = _base_arch()
+        neighbor = _clone_arch(base)
+        neighbor["adrs"].append({
+            "id": "ADR-003",
+            "gap": "new feature",
+            "options": "a / b",
+            "decision": "choose a",
+            "owner": "supervisor",
+            "revisit": "on v2",
+        })
+        neighbor["layers"].append({
+            "id": "agent",
+            "role": "delivery",
+            "definition": "agent prompts",
+            "depends_on": ["cli", "service"],
+            "rejects": ["direct io"],
+        })
+        neighbor["technology"] = list(reversed(neighbor["technology"]))
+        neighbor["technology"][0]["reason"] = "updated rationale only"
+        arch_ok = policy.evaluate(
+            mod.AuthorityRequest(
+                action=mod.ACTION_ARCH_CHANGE,
+                actor_role="supervisor",
+                actor_id="codist.supervisor",
+                target="ARCH-0001",
+                reason="additive arch update",
+                arch_id="ARCH-0001",
+                base_arch=base,
+                candidate_arch=neighbor,
+            ),
+            events=(),
+            now=NOW,
+        )
+        self.assertTrue(arch_ok.allowed)
+        self.assertEqual(arch_ok.violations, ())
+
+        # Operator is allowed on operator-exclusive actions & second argue
+        for action_kind in (mod.ACTION_WAIVE_P2, mod.ACTION_SHRINK_SCOPE, mod.ACTION_ADJUST_REQ39_BUDGET):
+            op_dec = policy.evaluate(
+                mod.AuthorityRequest(
+                    action=action_kind,
+                    actor_role="operator",
+                    actor_id="operator",
+                    target="DRW-0029/T02",
+                    task_id="T02",
+                    drawing_id="DRW-0029",
+                    reason="operator decision",
+                ),
+                events=(),
+                now=NOW,
+            )
+            self.assertTrue(op_dec.allowed)
+
+        # First argue adjudication by supervisor is allowed
+        first_argue_events = [
+            _event(
+                1,
+                "finding.disputed",
+                WORKER_ACTOR,
+                {"kind": "review", "id": "R-01"},
+                {"fid": "F-01", "review_id": "R-01", "reason": "first argue", "evidence": ["src/a.py:1"]},
+                at=NOW - timedelta(minutes=5),
+            ),
+        ]
+        first_dec = policy.evaluate(
+            mod.AuthorityRequest(
+                action=mod.ACTION_ADJUDICATE_FINDING,
+                actor_role="supervisor",
+                actor_id="codist.supervisor",
+                target="DRW-0029/T02",
+                task_id="T02",
+                drawing_id="DRW-0029",
+                fid="F-01",
+                review_id="R-01",
+                reason="first adjudication",
+            ),
+            events=first_argue_events,
+            now=NOW,
+        )
+        self.assertTrue(first_dec.allowed)
+
+        # Determinism & input_error checks
+        with self.assertRaises(mod.AuthorityError) as ctx:
+            policy.evaluate(
+                mod.AuthorityRequest(
+                    action=mod.ACTION_PRD_SIGN,
+                    actor_role="supervisor",
+                    actor_id="codist.supervisor",
+                    target="PRD-0001",
+                    reason="naive clock",
+                    authorization=auth,
+                ),
+                events=(),
+                now=datetime(2026, 11, 28, 12, 0, 0),  # naive datetime
+            )
+        self.assertEqual(ctx.exception.code, "E_FIELD_OUT_OF_RANGE")
+        self.assertEqual(ctx.exception.kind, "input_error")
+
+        # Same inputs -> identical input_hash and canonical dict
+        prd_ok_2 = policy.evaluate(
+            mod.AuthorityRequest(
+                action=mod.ACTION_PRD_SIGN,
+                actor_role="supervisor",
+                actor_id="codist.supervisor",
+                target="PRD-0001",
+                reason="authorized PRD sign-off",
+                prd_id="PRD-0001",
+                prd_revision=40,
+                authorization=auth,
+            ),
+            events=expired_other_scope_events,
+            now=NOW,
+        )
+        self.assertEqual(prd_ok.input_hash, prd_ok_2.input_hash)
+        self.assertEqual(prd_ok.to_dict(), prd_ok_2.to_dict())
+
+
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()

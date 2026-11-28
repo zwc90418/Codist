@@ -1,0 +1,740 @@
+"""Offline acceptance tests for DRW-0029 T04: AC-205/c1, c2, c5 & W-06."""
+
+from __future__ import annotations
+
+import importlib
+import json
+import os
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import ModuleType
+from typing import Any
+from unittest.mock import patch
+
+from codist import (
+    drawing_schema,
+    ledger_core,
+    ledger_store,
+    ledger_view,
+    supervisor_judge,
+    supervisor_queue,
+)
+
+SHANGHAI = timezone(timedelta(hours=8))
+NOW = datetime(2026, 11, 28, 14, 0, 0, tzinfo=SHANGHAI)
+SUPERVISOR_ACTOR = {"id": "codist.supervisor", "role": "supervisor"}
+VALIDATOR_ACTOR = {"id": "codist.validator", "role": "validator"}
+REVIEWER_ACTOR = {"id": "codist.reviewer", "role": "reviewer"}
+
+
+def _require_converge(case: unittest.TestCase) -> ModuleType:
+    """Import codist.supervisor_converge; fail with AssertionError (never ImportError) in red phase."""
+    try:
+        return importlib.import_module("codist.supervisor_converge")
+    except ModuleNotFoundError as exc:
+        case.fail(f"codist.supervisor_converge is not implemented yet: {exc}")
+
+
+def _write_and_register_drawing(
+    root: Path,
+    store: ledger_store.Ledger,
+    *,
+    at: datetime,
+    drawing_id: str = "DRW-0029",
+    revision: int = 1,
+    task_ids: tuple[str, ...] = ("T04", "T05"),
+    milestone: str = "M9",
+    kind: str = "build",
+    activate: bool = False,
+    active_task: str | None = None,
+    reason: str | None = None,
+) -> supervisor_queue.DrawingPin:
+    prd = {"id": "PRD-0001", "rev": 40, "hash": "c" * 64}
+    block: dict[str, Any] = {
+        "schema": "codist/drawing@7",
+        "drawing_id": drawing_id,
+        "revision": revision,
+        "milestone": milestone,
+        "prd": prd,
+        "tasks": [{"task_id": tid, "title": tid, "kind": kind, "depends_on": []} for tid in task_ids],
+    }
+    drw_hash = drawing_schema.drawing_hash(block)
+    fence = chr(96) * 3
+    archive = root / "drawings" / "archive"
+    archive.mkdir(parents=True, exist_ok=True)
+    text = f"{fence}codist-drawing\n{json.dumps(block, ensure_ascii=False, indent=2)}\n{fence}\n"
+    (archive / f"{drawing_id}.rev{revision}.md").write_text(text, encoding="utf-8")
+    if activate:
+        (root / "drawings" / f"{drawing_id}.md").write_text(text, encoding="utf-8")
+    payload: dict[str, Any] = {
+        "drawing_id": drawing_id,
+        "revision": revision,
+        "drawing_hash": drw_hash,
+        "json_hash": "b" * 64,
+        "prd": prd,
+        "task_ids": list(task_ids),
+        "milestone": milestone,
+    }
+    if reason is not None:
+        payload["reason"] = reason
+    store.append(
+        "drawing.validated",
+        VALIDATOR_ACTOR,
+        {"kind": "drawing", "id": drawing_id, "rev": revision},
+        payload,
+        at=at.isoformat(),
+    )
+    if activate:
+        store.append(
+            "drawing.activated",
+            SUPERVISOR_ACTOR,
+            {"kind": "drawing", "id": drawing_id, "rev": revision},
+            {"drawing": {"id": drawing_id, "rev": revision}},
+            at=(at + timedelta(seconds=1)).isoformat(),
+        )
+    if active_task is not None:
+        store.append(
+            "task.activated",
+            SUPERVISOR_ACTOR,
+            {"kind": "task", "id": f"{drawing_id}/{active_task}"},
+            {"drawing_id": drawing_id, "task_id": active_task},
+            at=(at + timedelta(seconds=2)).isoformat(),
+        )
+    return supervisor_queue.DrawingPin(drawing_id, revision, drw_hash)
+
+
+def _append_dispatch_pair(
+    store: ledger_store.Ledger,
+    *,
+    dispatch_id: str,
+    run_id: str,
+    target: str,
+    at: datetime,
+    group_id: str = "grp-default",
+    channel: str = "offline",
+    provider: str = "deepseek-account",
+    model: str = "deepseek-flash",
+    effort: str = "high",
+    include_started: bool = True,
+    run_id_on_started_only: bool = False,
+) -> None:
+    base_runner: dict[str, Any] = {
+        "channel": channel,
+        "provider": provider,
+        "model": model,
+        "effort": effort,
+        "group_id": group_id,
+    }
+    req_runner = dict(base_runner) if run_id_on_started_only else (dict(base_runner) | {"run_id": run_id})
+    started_runner = dict(base_runner) | {"run_id": run_id}
+    store.append(
+        ledger_core.DISPATCH_REQUESTED,
+        SUPERVISOR_ACTOR,
+        {"kind": "dispatch", "id": dispatch_id},
+        {
+            "dispatch_id": dispatch_id,
+            "kind": "worker",
+            "target": target,
+            "runner": req_runner,
+            "timeout_s": 120,
+            "prompt": {"path": f"run/workers/{run_id}/prompt.txt", "sha256": "0" * 64},
+            "fingerprint": f"fp-{dispatch_id}",
+            "worker_type": "code",
+            "artifact_kind": "code",
+            "stage": "build",
+            "task_id": target.split("/")[-1],
+        },
+        at=at.isoformat(),
+    )
+    if include_started:
+        store.append(
+            ledger_core.DISPATCH_STARTED,
+            SUPERVISOR_ACTOR,
+            {"kind": "dispatch", "id": dispatch_id},
+            {
+                "dispatch_id": dispatch_id,
+                "prompt_sha256": "0" * 64,
+                "group_id": group_id,
+                "runner": started_runner,
+            },
+            at=(at + timedelta(seconds=1)).isoformat(),
+        )
+
+
+def _append_review_received(
+    store: ledger_store.Ledger,
+    *,
+    dispatch_id: str,
+    review_id: str,
+    verdict: str,
+    counts: dict[str, int],
+    findings: list[dict[str, Any]],
+    at: datetime,
+) -> None:
+    store.append(
+        "review.received",
+        REVIEWER_ACTOR,
+        {"kind": "review", "id": review_id},
+        {
+            "review_id": review_id,
+            "dispatch_id": dispatch_id,
+            "verdict": verdict,
+            "counts": counts,
+            "findings": findings,
+            "report": {"path": f"reviews/{dispatch_id}.json", "sha256": "d" * 64},
+        },
+        at=at.isoformat(),
+    )
+
+
+def _envelope_bytes(
+    *,
+    run_id: str,
+    terminal_state: str,
+    duration_s: float = 10.0,
+    dispatch_id: str | None = None,
+    suggested_action: str = "inspect",
+) -> bytes:
+    doc: dict[str, Any] = {
+        "run_id": run_id,
+        "terminal_state": terminal_state,
+        "duration_s": duration_s,
+        "receipt_path": None,
+        "report_path": None,
+        "suggested_action": suggested_action,
+    }
+    if dispatch_id is not None:
+        doc["dispatch_id"] = dispatch_id
+    return json.dumps(doc, sort_keys=True).encode("utf-8")
+
+
+class Ladder(unittest.TestCase):
+    """AC-205/c1, c2, c5 & W-06: cumulative non-convergence ladder, amend closed set, repair/deferred, round-key dedup."""
+
+    def test_cumulative_k_with_intervening_convergence_blocks_resend(self) -> None:
+        """AC-205/c1 & W-06: fail -> intermediate convergence (unaccepted) -> fail reaches cumulative K=2, blocks unchanged resend and wakes supervisor."""
+        sc = _require_converge(self)
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        store = ledger_store.Ledger(root)
+        target = "DRW-0029/T04"
+        _write_and_register_drawing(root, store, at=NOW, activate=True, active_task="T04")
+
+        # Round 1 (D-1): non-convergent (max_rounds_reached via dispatch.ended) -> cumulative count = 1.
+        _append_dispatch_pair(store, dispatch_id="D-1", run_id="r-1", target=target, at=NOW + timedelta(minutes=1))
+        store.append(
+            ledger_core.DISPATCH_ENDED,
+            SUPERVISOR_ACTOR,
+            {"kind": "dispatch", "id": "D-1"},
+            {
+                "dispatch_id": "D-1",
+                "outcome": "returned",
+                "exit_code": 0,
+                "error_class": None,
+                "excerpt": {"terminal_state": "max_rounds_reached", "envelope_path": "run/inbox/r-1.done.json"},
+                "tier": None,
+                "blocked_code": None,
+                "task_id": "T04",
+            },
+            at=(NOW + timedelta(minutes=2)).isoformat(),
+        )
+
+        ladder = sc.ConvergenceLadder()
+        snap1 = ladder.fold(store.verified_events(), now=NOW + timedelta(minutes=2, seconds=5))
+        state1 = snap1.tasks[target]
+        self.assertEqual(state1.non_convergent_count, 1)
+        self.assertEqual(state1.failed_round_keys, ("D-1",))
+        self.assertFalse(state1.tripped)
+        self.assertTrue(ladder.check_resend(snap1, task_key=target).allowed)
+
+        # Round 2 (D-2): intermediate convergence (ready_to_accept + pass review + task.completed, NOT task.accepted) -> must NOT reset!
+        _append_dispatch_pair(store, dispatch_id="D-2", run_id="r-2", target=target, at=NOW + timedelta(minutes=3))
+        store.append(
+            ledger_core.DISPATCH_ENDED,
+            SUPERVISOR_ACTOR,
+            {"kind": "dispatch", "id": "D-2"},
+            {
+                "dispatch_id": "D-2",
+                "outcome": "returned",
+                "exit_code": 0,
+                "error_class": None,
+                "excerpt": {"terminal_state": "ready_to_accept", "envelope_path": "run/inbox/r-2.done.json"},
+                "tier": None,
+                "blocked_code": None,
+                "task_id": "T04",
+            },
+            at=(NOW + timedelta(minutes=4)).isoformat(),
+        )
+        _append_review_received(
+            store,
+            dispatch_id="D-2",
+            review_id="code:D-2",
+            verdict="pass",
+            counts={"P0": 0, "P1": 0, "P2": 0, "P3": 0},
+            findings=[],
+            at=NOW + timedelta(minutes=4, seconds=5),
+        )
+        store.append(
+            "task.completed",
+            SUPERVISOR_ACTOR,
+            {"kind": "task", "id": target},
+            {"drawing_id": "DRW-0029", "task_id": "T04"},
+            at=(NOW + timedelta(minutes=4, seconds=10)).isoformat(),
+        )
+
+        snap2 = ladder.fold(store.verified_events(), now=NOW + timedelta(minutes=4, seconds=30))
+        state2 = snap2.tasks[target]
+        self.assertEqual(state2.non_convergent_count, 1, "unaccepted intermediate convergence must NOT reset count")
+        self.assertEqual(state2.intermediate_convergences, 1)
+        self.assertEqual(state2.failed_round_keys, ("D-1",))
+        self.assertFalse(state2.tripped)
+
+        # Round 3 (D-3): second non-convergent round (review.received with P1) -> cumulative count reaches K=2!
+        _append_dispatch_pair(store, dispatch_id="D-3", run_id="r-3", target=target, at=NOW + timedelta(minutes=5))
+        _append_review_received(
+            store,
+            dispatch_id="D-3",
+            review_id="code:D-3",
+            verdict="fail",
+            counts={"P0": 0, "P1": 1, "P2": 0, "P3": 0},
+            findings=[{"id": "F-01", "severity": "P1", "status": "open"}],
+            at=NOW + timedelta(minutes=6),
+        )
+
+        snap3 = ladder.fold(store.verified_events(), now=NOW + timedelta(minutes=6, seconds=10))
+        state3 = snap3.tasks[target]
+        self.assertEqual(state3.threshold_k, 2)
+        self.assertEqual(state3.non_convergent_count, 2)
+        self.assertEqual(state3.failed_round_keys, ("D-1", "D-3"))
+        self.assertTrue(state3.tripped)
+        self.assertTrue(state3.resend_blocked)
+        self.assertIsNotNone(state3.wake_packet)
+        self.assertEqual(state3.wake_packet["schema"], "codist/supervisor-wake@1")
+        self.assertEqual(state3.wake_packet["trigger"], "non_convergence")
+        self.assertEqual(state3.wake_packet["target"], target)
+        self.assertTrue(state3.wake_packet["resend_forbidden"])
+        self.assertEqual(tuple(state3.wake_packet["actions"]), sc.AMEND_ACTIONS)
+        self.assertEqual(len(sc.AMEND_ACTIONS), 9)
+        self.assertNotIn("resend_unchanged", state3.wake_packet["actions"])
+
+        # W-06 negative: unchanged resend is rejected with E_SUPERVISOR_WAKE_INVALID + wake_packet.
+        decision = ladder.check_resend(snap3, task_key=target)
+        self.assertFalse(decision.allowed)
+        self.assertEqual(decision.error_code, "E_SUPERVISOR_WAKE_INVALID")
+        self.assertEqual(decision.error_kind, "business_reject")
+        self.assertEqual(decision.wake_packet, state3.wake_packet)
+
+        with self.assertRaises(sc.ConvergenceError) as refused:
+            ladder.guard_resend(snap3, task_key=target)
+        self.assertEqual(refused.exception.code, "E_SUPERVISOR_WAKE_INVALID")
+        self.assertEqual(refused.exception.kind, "business_reject")
+        self.assertEqual(refused.exception.wake_packet, state3.wake_packet)
+
+        # Consuming supervisor_judge#SupervisorJudge: idle/same-group Judge rejected; structured intervention allowed.
+        ctx = supervisor_judge.JudgeContext(
+            tick=1, at=snap3.at, stage="dispatch", active_drawing="DRW-0029",
+            current_task=target, task_state="active", head_seq=snap3.head_seq,
+        )
+        same_group_judge = supervisor_judge.FakeJudge(
+            script=(
+                supervisor_judge.JudgeAction(
+                    kind="select_channel", target=target, reason="blind retry same group",
+                    payload={"channel": "offline", "provider": "deepseek-account", "model": "deepseek-flash", "effort": "high", "group_id": "grp-default"},
+                ),
+            ),
+        )
+        with self.assertRaises(sc.ConvergenceError) as judge_refused:
+            ladder.evaluate_judge_action(same_group_judge, ctx, snapshot=snap3)
+        self.assertEqual(judge_refused.exception.code, "E_SUPERVISOR_WAKE_INVALID")
+
+        idle_judge = supervisor_judge.FakeJudge(script=(None,))
+        with self.assertRaises(sc.ConvergenceError) as idle_refused:
+            ladder.evaluate_judge_action(idle_judge, ctx, snapshot=snap3)
+        self.assertEqual(idle_refused.exception.code, "E_SUPERVISOR_WAKE_INVALID")
+
+        repair_judge = supervisor_judge.FakeJudge(
+            script=(
+                supervisor_judge.JudgeAction(
+                    kind="insert_repair", target=target, reason="insert targeted repair",
+                    payload={"drawing_id": "DRW-0029", "task_id": "T04", "findings": ["F-01"]},
+                ),
+            ),
+        )
+        j_act, j_dec = ladder.evaluate_judge_action(repair_judge, ctx, snapshot=snap3)
+        self.assertEqual(j_act.kind, "insert_repair")
+        self.assertTrue(j_dec.allowed)
+
+        # Determinism: identical events + clock produce identical input_hash and snapshot.
+        snap3_repeat = ladder.fold(store.verified_events(), now=NOW + timedelta(minutes=6, seconds=10))
+        self.assertEqual(snap3.input_hash, snap3_repeat.input_hash)
+        self.assertEqual(snap3.tasks[target].to_dict(), snap3_repeat.tasks[target].to_dict())
+
+    def test_repair_and_deferred_paths(self) -> None:
+        """AC-205/c2: independent repair drawing stack push/pop via supervisor_queue AND task.skipped(deferred, resume_after) via deferred_resume + stage=close debt clearance."""
+        sc = _require_converge(self)
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(root / "home")}))
+        store = ledger_store.Ledger(root)
+        ladder = sc.ConvergenceLadder()
+
+        # --- Path 1: Independent repair drawing push & pop-back (reusing supervisor_queue semantics) ---
+        main_pin = _write_and_register_drawing(
+            root, store, at=NOW, drawing_id="DRW-0029", task_ids=("T04", "T05"), activate=True, active_task="T04",
+        )
+        next_pin = _write_and_register_drawing(
+            root, store, at=NOW + timedelta(seconds=5), drawing_id="DRW-0030", task_ids=("T01",),
+        )
+        repair_pin = _write_and_register_drawing(
+            root, store, at=NOW + timedelta(seconds=10), drawing_id="DRW-0099", task_ids=("T01",), kind="repair",
+        )
+
+        # Trip DRW-0029/T04 with K=2 distinct non-convergent dispatches.
+        for idx in (1, 2):
+            _append_dispatch_pair(
+                store, dispatch_id=f"D-m{idx}", run_id=f"r-m{idx}", target="DRW-0029/T04",
+                at=NOW + timedelta(minutes=idx),
+            )
+            _append_review_received(
+                store, dispatch_id=f"D-m{idx}", review_id=f"code:D-m{idx}", verdict="fail",
+                counts={"P0": 0, "P1": 1}, findings=[{"id": f"F-0{idx}", "severity": "P1"}],
+                at=NOW + timedelta(minutes=idx, seconds=30),
+            )
+
+        t_push = NOW + timedelta(minutes=3)
+        tripped = ladder.fold(store.verified_events(), now=t_push)
+        self.assertTrue(tripped.tasks["DRW-0029/T04"].tripped)
+
+        # Plan independent repair drawing push via ConvergenceLadder (pure domain).
+        plan_repair = ladder.plan_amend_action(
+            "repair_drawing",
+            events=store.verified_events(),
+            now=t_push,
+            drawing_id="DRW-0029",
+            task_id="T04",
+            reason="preempt with dedicated repair drawing DRW-0099",
+            repair_pin=repair_pin,
+            pending=(next_pin,),
+            dependencies=lambda _pin: frozenset(),
+        )
+        self.assertEqual(plan_repair.action, "repair_drawing")
+        self.assertTrue(plan_repair.resets_counter)
+        self.assertEqual(plan_repair.metadata["preempted_drawing"], main_pin.drawing_id)
+        self.assertEqual(plan_repair.metadata["repair_drawing"], repair_pin.drawing_id)
+        self.assertEqual(len(plan_repair.planned_events), 1)
+        self.assertEqual(plan_repair.planned_events[0].event_type, "drawing.activated")
+
+        # Execute push through real supervisor_queue.SupervisorQueue to prove full stack & pop-back compatibility.
+        queue = supervisor_queue.SupervisorQueue(root, now_fn=lambda: t_push)
+        queue.add(lambda: next_pin, lambda: supervisor_queue.drawing_facts(store.verified_events()), lambda _p: frozenset(), by="supervisor")
+        before_queue_bytes = queue.path.read_bytes()
+
+        def _activate_repair(pin: supervisor_queue.DrawingPin, at: datetime) -> None:
+            ev = plan_repair.planned_events[0]
+            self.assertEqual(ev.payload["drawing"]["id"], pin.drawing_id)
+            (root / "drawings" / f"{pin.drawing_id}.md").write_bytes((root / "drawings" / "archive" / f"{pin.drawing_id}.rev1.md").read_bytes())
+            store.append(ev.event_type, SUPERVISOR_ACTOR, ev.obj, ev.payload, at=at.isoformat())
+
+        pushed = queue.push_repair(
+            lambda: repair_pin,
+            lambda: supervisor_queue.drawing_facts(store.verified_events()),
+            lambda _p: frozenset(),
+            _activate_repair,
+        )
+        self.assertEqual(pushed, repair_pin)
+        self.assertEqual(supervisor_queue.drawing_facts(store.verified_events()).active, repair_pin)
+        self.assertEqual(queue.path.read_bytes(), before_queue_bytes)
+
+        # Complete & close DRW-0099 -> stack pops back to DRW-0029 (T04) AND resets T04's convergence counter!
+        t_close = t_push + timedelta(minutes=1)
+        store.append("task.completed", SUPERVISOR_ACTOR, {"kind": "task", "id": "DRW-0099/T01"}, {"drawing_id": "DRW-0099", "task_id": "T01"}, at=t_close.isoformat())
+        store.append("task.accepted", SUPERVISOR_ACTOR, {"kind": "task", "id": "DRW-0099/T01"}, {"drawing_id": "DRW-0099", "task_id": "T01"}, at=(t_close + timedelta(seconds=1)).isoformat())
+        store.append(
+            "drawing.closed", VALIDATOR_ACTOR, {"kind": "drawing", "id": "DRW-0099", "rev": 1},
+            {"drawing_id": "DRW-0099", "revision": 1, "drawing_hash": repair_pin.drawing_hash, "reason": "repair done", "capability_ref": "operator@2026-11-28:close", "scope": [], "handover": []},
+            at=(t_close + timedelta(seconds=2)).isoformat(),
+        )
+
+        facts_after = supervisor_queue.drawing_facts(store.verified_events())
+        self.assertEqual(facts_after.active, main_pin)
+        l1_after = json.loads(ledger_view.build_tier(root, 1, now=t_close + timedelta(seconds=5)))
+        self.assertEqual((l1_after["active_drawing"]["id"], l1_after["current_task"]["id"]), ("DRW-0029", "T04"))
+        post_repair = ladder.fold(store.verified_events(), now=t_close + timedelta(seconds=5))
+        self.assertEqual(post_repair.tasks["DRW-0029/T04"].non_convergent_count, 0)
+        self.assertEqual(post_repair.tasks["DRW-0029/T04"].last_reset_kind, "repair_drawing")
+        self.assertFalse(post_repair.tasks["DRW-0029/T04"].tripped)
+
+        # --- Path 2: task.skipped(kind="deferred", resume_after="T05") + deferred_resume window + stage=close debt prompt ---
+        t_defer = t_close + timedelta(minutes=1)
+        plan_defer = ladder.plan_amend_action(
+            "defer_task",
+            events=store.verified_events(),
+            now=t_defer,
+            drawing_id="DRW-0029",
+            task_id="T04",
+            resume_after="T05",
+            capability_ref="operator@2026-11-28:defer-t04",
+            reason="defer T04 until T05 lands integration hook",
+        )
+        self.assertEqual(plan_defer.action, "defer_task")
+        self.assertFalse(plan_defer.resets_counter)
+        skip_ev = plan_defer.planned_events[0]
+        self.assertEqual(skip_ev.event_type, "task.skipped")
+        self.assertEqual((skip_ev.payload["kind"], skip_ev.payload["resume_after"]), ("deferred", "T05"))
+        recorded_skip = store.append(skip_ev.event_type, SUPERVISOR_ACTOR, skip_ev.obj, skip_ev.payload, at=skip_ev.at)
+
+        # Before T05 is accepted: NO early resume hint, and plan_deferred_resume rejects.
+        win_early = ladder.evaluate_deferred_windows(store.verified_events(), now=t_defer + timedelta(seconds=5))
+        self.assertEqual(win_early.resume_hints, ())
+        self.assertFalse(win_early.debt_clearance_prompt)
+        self.assertEqual(json.loads(ledger_view.build_tier(root, 1, now=t_defer + timedelta(seconds=5))).get("deferred", []), [])
+        with self.assertRaises(sc.ConvergenceError) as too_early:
+            ladder.plan_deferred_resume(
+                store.verified_events(), drawing_id="DRW-0029", task_id="T04",
+                capability_ref="operator@2026-11-28:resume-t04", reason="too early", now=t_defer + timedelta(seconds=5),
+            )
+        self.assertEqual(too_early.exception.code, "E_FIELD_OUT_OF_RANGE")
+
+        # Accept T05 -> window immediately opens in BOTH ConvergenceLadder AND real ledger_view L1/L2!
+        t_acc = t_defer + timedelta(minutes=1)
+        acc_ev = store.append("task.accepted", SUPERVISOR_ACTOR, {"kind": "task", "id": "DRW-0029/T05"}, {"drawing_id": "DRW-0029", "task_id": "T05"}, at=t_acc.isoformat())
+        win_ready = ladder.evaluate_deferred_windows(store.verified_events(), now=t_acc + timedelta(seconds=1))
+        self.assertTrue(win_ready.debt_clearance_prompt)
+        self.assertEqual(win_ready.reason, "deferred_resume_ready")
+        self.assertEqual(len(win_ready.resume_hints), 1)
+        expected_hint = {
+            "drawing_id": "DRW-0029", "revision": 1, "task_id": "T04",
+            "skip_seq": recorded_skip["seq"], "resume_after": "T05",
+            "accepted_seq": acc_ev["seq"], "hint": "待恢复原任务",
+        }
+        self.assertEqual(win_ready.resume_hints[0], expected_hint)
+        for tier in (1, 2):
+            proj = json.loads(ledger_view.build_tier(root, tier, now=t_acc + timedelta(seconds=1)))
+            self.assertEqual(proj["deferred"], [expected_hint])
+
+        # Resume T04 via plan_deferred_resume -> hint retires cleanly.
+        t_res = t_acc + timedelta(seconds=10)
+        res_ev = ladder.plan_deferred_resume(
+            store.verified_events(), drawing_id="DRW-0029", task_id="T04",
+            capability_ref="operator@2026-11-28:resume-t04", reason="T05 accepted; resume T04", now=t_res,
+        )
+        store.append(res_ev.event_type, SUPERVISOR_ACTOR, res_ev.obj, res_ev.payload, at=res_ev.at)
+        win_retired = ladder.evaluate_deferred_windows(store.verified_events(), now=t_res + timedelta(seconds=1))
+        self.assertEqual(win_retired.resume_hints, ())
+        self.assertEqual(json.loads(ledger_view.build_tier(root, 1, now=t_res + timedelta(seconds=1))).get("deferred", []), [])
+
+        # stage=close with recorded debt triggers debt clearance prompt.
+        debt_plan = ladder.plan_amend_action(
+            "record_debt", events=store.verified_events(), now=t_res + timedelta(seconds=2),
+            drawing_id="DRW-0029", task_id="T04", reason="minor polish deferred to close",
+            debt_summary="P2: tighten error detail format",
+        )
+        close_win = ladder.evaluate_deferred_windows(
+            store.verified_events(), now=t_res + timedelta(seconds=5), stage="close",
+            debt_items=(debt_plan.metadata["debt_entry"],),
+        )
+        self.assertTrue(close_win.debt_clearance_prompt)
+        self.assertEqual(close_win.reason, "stage_close_debt_clearance")
+        self.assertEqual(len(close_win.debt_items), 1)
+
+        # Closed set validation: all 9 actions accepted; unknown action rejected.
+        for act in sc.AMEND_ACTIONS:
+            self.assertIn("cli", ladder.validate_amend_action(act))
+        with self.assertRaises(sc.ConvergenceError) as bad_act:
+            ladder.validate_amend_action("resend_unchanged")
+        self.assertEqual(bad_act.exception.code, "E_FIELD_OUT_OF_RANGE")
+
+    def test_round_key_dedup_and_reset(self) -> None:
+        """AC-205/c5: same dispatch_id review.received(P1) + max_rounds_reached envelope (via run_id) counts as 1; second dispatch_id makes 2 and trips; intervention between rounds resets count."""
+        sc = _require_converge(self)
+        ladder = sc.ConvergenceLadder()
+        target = "DRW-0029/T04"
+
+        # Case A: same dispatch_id (D-1) has BOTH review.received(P1) AND max_rounds_reached envelope mapped via run_id -> count MUST be 1!
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        store = ledger_store.Ledger(root)
+        _write_and_register_drawing(root, store, at=NOW, activate=True, active_task="T04")
+
+        # Put run_id on dispatch.started to verify both requested & started participate in run_id -> dispatch_id mapping.
+        _append_dispatch_pair(
+            store, dispatch_id="D-1", run_id="run-alpha", target=target,
+            at=NOW + timedelta(minutes=1), run_id_on_started_only=True,
+        )
+        _append_review_received(
+            store, dispatch_id="D-1", review_id="code:D-1", verdict="fail",
+            counts={"P0": 0, "P1": 1, "P2": 0, "P3": 0},
+            findings=[{"id": "F-01", "severity": "P1", "status": "open"}],
+            at=NOW + timedelta(minutes=1, seconds=30),
+        )
+        # External terminal envelope carries ONLY run_id (no dispatch_id field!) -> must resolve via run_id -> D-1!
+        env_d1 = _envelope_bytes(run_id="run-alpha", terminal_state="max_rounds_reached", duration_s=20.0)
+        snap_one = ladder.fold(store.verified_events(), now=NOW + timedelta(minutes=2), envelopes=(env_d1,))
+        self.assertEqual(snap_one.run_to_dispatch["run-alpha"], "D-1")
+        st_one = snap_one.tasks[target]
+        self.assertEqual(st_one.non_convergent_count, 1, "same dispatch_id review(P1) + envelope(max_rounds_reached) must dedup to 1")
+        self.assertEqual(st_one.failed_round_keys, ("D-1",))
+        self.assertEqual(st_one.rounds[0].review_ids, ("code:D-1",))
+        self.assertEqual(st_one.rounds[0].run_ids, ("run-alpha",))
+        self.assertFalse(st_one.tripped)
+
+        # Second distinct dispatch_id (D-2) fails via envelope -> count rises to 2 and trips breaker!
+        _append_dispatch_pair(store, dispatch_id="D-2", run_id="run-beta", target=target, at=NOW + timedelta(minutes=3))
+        env_d2 = _envelope_bytes(run_id="run-beta", terminal_state="max_rounds_reached", duration_s=15.0)
+        snap_two = ladder.fold(store.verified_events(), now=NOW + timedelta(minutes=4), envelopes=(env_d1, env_d2))
+        st_two = snap_two.tasks[target]
+        self.assertEqual(st_two.non_convergent_count, 2)
+        self.assertEqual(st_two.failed_round_keys, ("D-1", "D-2"))
+        self.assertTrue(st_two.tripped)
+        with self.assertRaises(sc.ConvergenceError) as tripped_err:
+            ladder.guard_resend(snap_two, task_key=target)
+        self.assertEqual(tripped_err.exception.code, "E_SUPERVISOR_WAKE_INVALID")
+
+        # Negative: unmapped bare run_id in envelope MUST be rejected fail-closed (never treated as standalone round key).
+        bad_env = _envelope_bytes(run_id="run-orphan", terminal_state="max_rounds_reached")
+        with self.assertRaises(sc.ConvergenceError) as orphan_err:
+            ladder.fold(store.verified_events(), now=NOW + timedelta(minutes=4), envelopes=(bad_env,))
+        self.assertEqual(orphan_err.exception.code, "E_SUPERVISOR_WAKE_INVALID")
+        self.assertEqual(orphan_err.exception.kind, "conflict")
+
+        # Negative: envelope dispatch_id disagreeing with run_id -> dispatch_id mapping MUST be rejected.
+        mismatch_env = _envelope_bytes(run_id="run-alpha", dispatch_id="D-2", terminal_state="max_rounds_reached")
+        with self.assertRaises(sc.ConvergenceError) as mismatch_err:
+            ladder.fold(store.verified_events(), now=NOW + timedelta(minutes=4), envelopes=(mismatch_env,))
+        self.assertEqual(mismatch_err.exception.code, "E_SUPERVISOR_WAKE_INVALID")
+
+        # Case B: substantial intervention between D-1 and D-2 resets count -> count after D-2 is 1 (NOT tripped)!
+        for intervention in ("repair", "amend_drawing", "switch_group"):
+            with self.subTest(intervention=intervention):
+                r_dir = Path(self.enterContext(TemporaryDirectory())).resolve()
+                r_store = ledger_store.Ledger(r_dir)
+                _write_and_register_drawing(r_dir, r_store, at=NOW, activate=True, active_task="T04")
+                _append_dispatch_pair(r_store, dispatch_id="D-1", run_id="r-i1", target=target, at=NOW + timedelta(minutes=1), group_id="grp-flash")
+                _append_review_received(
+                    r_store, dispatch_id="D-1", review_id="code:D-1", verdict="fail",
+                    counts={"P0": 0, "P1": 1}, findings=[{"id": "F-01", "severity": "P1"}],
+                    at=NOW + timedelta(minutes=1, seconds=30),
+                )
+                e1 = _envelope_bytes(run_id="r-i1", terminal_state="max_rounds_reached", duration_s=20.0)
+                mid_snap = ladder.fold(r_store.verified_events(), now=NOW + timedelta(minutes=2), envelopes=(e1,))
+                self.assertEqual(mid_snap.tasks[target].non_convergent_count, 1)
+
+                d2_group = "grp-flash"
+                if intervention == "repair":
+                    r_store.append("task.repairing", SUPERVISOR_ACTOR, {"kind": "task", "id": target}, {"drawing_id": "DRW-0029", "task_id": "T04", "reason": "supervisor repair"}, at=(NOW + timedelta(minutes=2, seconds=30)).isoformat())
+                    after_int = ladder.fold(r_store.verified_events(), now=NOW + timedelta(minutes=2, seconds=40), envelopes=(e1,))
+                    self.assertEqual(after_int.tasks[target].non_convergent_count, 0)
+                    self.assertEqual(after_int.tasks[target].last_reset_kind, "repair")
+                elif intervention == "amend_drawing":
+                    _write_and_register_drawing(r_dir, r_store, at=NOW + timedelta(minutes=2, seconds=30), revision=2, activate=True, reason="repair")
+                    after_int = ladder.fold(r_store.verified_events(), now=NOW + timedelta(minutes=2, seconds=40), envelopes=(e1,))
+                    self.assertEqual(after_int.tasks[target].non_convergent_count, 0)
+                    self.assertEqual(after_int.tasks[target].last_reset_kind, "amend_repair")
+                else:
+                    d2_group = "grp-pro"
+
+                _append_dispatch_pair(
+                    r_store, dispatch_id="D-2", run_id="r-i2", target=target,
+                    at=NOW + timedelta(minutes=3), group_id=d2_group,
+                    model="gpt-6.2-astra" if d2_group == "grp-pro" else "deepseek-flash",
+                )
+                e2 = _envelope_bytes(run_id="r-i2", terminal_state="max_rounds_reached", duration_s=15.0)
+                final_snap = ladder.fold(r_store.verified_events(), now=NOW + timedelta(minutes=4), envelopes=(e1, e2))
+                st = final_snap.tasks[target]
+                self.assertEqual(st.non_convergent_count, 1, f"{intervention} between D-1 and D-2 must reset count")
+                self.assertEqual(st.failed_round_keys, ("D-2",))
+                self.assertEqual(st.intervention_count, 1)
+                self.assertFalse(st.tripped)
+                self.assertTrue(ladder.check_resend(final_snap, task_key=target).allowed)
+
+        # Case C: task.accepted resets counter and intervention_count completely; naive clock rejected.
+        r_acc = Path(self.enterContext(TemporaryDirectory())).resolve()
+        s_acc = ledger_store.Ledger(r_acc)
+        _write_and_register_drawing(r_acc, s_acc, at=NOW, activate=True, active_task="T04")
+        _append_dispatch_pair(s_acc, dispatch_id="D-a1", run_id="r-a1", target=target, at=NOW + timedelta(minutes=1))
+        e_a1 = _envelope_bytes(run_id="r-a1", terminal_state="failed", duration_s=5.0)
+        s_acc.append("task.accepted", SUPERVISOR_ACTOR, {"kind": "task", "id": target}, {"drawing_id": "DRW-0029", "task_id": "T04"}, at=(NOW + timedelta(minutes=2)).isoformat())
+        acc_snap = ladder.fold(s_acc.verified_events(), now=NOW + timedelta(minutes=3), envelopes=(e_a1,))
+        self.assertEqual((acc_snap.tasks[target].non_convergent_count, acc_snap.tasks[target].intervention_count, acc_snap.tasks[target].last_reset_kind), (0, 0, "task.accepted"))
+
+        with self.assertRaises(sc.ConvergenceError) as naive_err:
+            ladder.fold(s_acc.verified_events(), now=datetime(2026, 11, 28, 14, 0, 0))
+        self.assertEqual(naive_err.exception.code, "E_FIELD_OUT_OF_RANGE")
+
+
+class EdgeCases(unittest.TestCase):
+    """Hardening regressions: group merging, partial channel judge, scope conflict, REQ-39 K override, R22 order-independence."""
+
+    def test_started_without_runner_does_not_fake_group_switch_and_partial_channel_blocked(self) -> None:
+        sc = _require_converge(self)
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        store = ledger_store.Ledger(root)
+        target = "DRW-0029/T04"
+        _write_and_register_drawing(root, store, at=NOW, activate=True, active_task="T04")
+
+        # D-1 has dispatch.started WITHOUT runner dict (only group_id) — must merge with requested runner, NOT overwrite!
+        runner1 = {"channel": "offline", "provider": "deepseek-account", "model": "deepseek-flash", "effort": "high", "group_id": "grp-a", "run_id": "r-m1"}
+        store.append(ledger_core.DISPATCH_REQUESTED, SUPERVISOR_ACTOR, {"kind": "dispatch", "id": "D-1"}, {"dispatch_id": "D-1", "kind": "worker", "target": target, "runner": runner1, "timeout_s": 120, "prompt": {"path": "p1", "sha256": "0" * 64}, "fingerprint": "f1", "task_id": "T04"}, at=(NOW + timedelta(minutes=1)).isoformat())
+        store.append(ledger_core.DISPATCH_STARTED, SUPERVISOR_ACTOR, {"kind": "dispatch", "id": "D-1"}, {"dispatch_id": "D-1", "prompt_sha256": "0" * 64, "group_id": "grp-a"}, at=(NOW + timedelta(minutes=1, seconds=1)).isoformat())
+        _append_review_received(store, dispatch_id="D-1", review_id="code:D-1", verdict="fail", counts={"P0": 0, "P1": 1}, findings=[{"id": "F-1", "severity": "P1"}], at=NOW + timedelta(minutes=1, seconds=30))
+
+        # D-2 has same group_id with full runner on started — must NOT falsely trigger switch_group!
+        _append_dispatch_pair(store, dispatch_id="D-2", run_id="r-m2", target=target, at=NOW + timedelta(minutes=2), group_id="grp-a")
+        _append_review_received(store, dispatch_id="D-2", review_id="code:D-2", verdict="fail", counts={"P0": 0, "P1": 1}, findings=[{"id": "F-2", "severity": "P1"}], at=NOW + timedelta(minutes=2, seconds=30))
+
+        ladder = sc.ConvergenceLadder()
+        snap = ladder.fold(store.verified_events(), now=NOW + timedelta(minutes=3))
+        st = snap.tasks[target]
+        self.assertEqual(st.non_convergent_count, 2)
+        self.assertTrue(st.tripped)
+
+        # Partial select_channel with same channel="offline" must NOT bypass tripped guard.
+        ctx = supervisor_judge.JudgeContext(tick=1, at=snap.at, stage="dispatch", active_drawing="DRW-0029", current_task=target, task_state="active", head_seq=snap.head_seq)
+        partial_same = supervisor_judge.FakeJudge(script=(supervisor_judge.JudgeAction(kind="select_channel", target=target, reason="same channel", payload={"channel": "offline"}),))
+        with self.assertRaises(sc.ConvergenceError) as err_same:
+            ladder.evaluate_judge_action(partial_same, ctx, snapshot=snap)
+        self.assertEqual(err_same.exception.code, "E_SUPERVISOR_WAKE_INVALID")
+
+        # Cross-task Judge target (T05) while T04 is tripped must be rejected.
+        wrong_target = supervisor_judge.FakeJudge(script=(supervisor_judge.JudgeAction(kind="insert_repair", target="DRW-0029/T05", reason="wrong task", payload={"drawing_id": "DRW-0029", "task_id": "T05"}),))
+        with self.assertRaises(sc.ConvergenceError) as err_scope:
+            ladder.evaluate_judge_action(wrong_target, ctx, snapshot=snap)
+        self.assertEqual(err_scope.exception.code, "E_FIELD_OUT_OF_RANGE")
+
+        # switch_group with same group rejected; different group allowed.
+        with self.assertRaises(sc.ConvergenceError) as err_sg:
+            ladder.plan_amend_action("switch_group", events=store.verified_events(), now=NOW + timedelta(minutes=3), drawing_id="DRW-0029", task_id="T04", reason="retry same", new_group="grp-a")
+        self.assertEqual(err_sg.exception.code, "E_SUPERVISOR_WAKE_INVALID")
+        sg_ok = ladder.plan_amend_action("switch_group", events=store.verified_events(), now=NOW + timedelta(minutes=3), drawing_id="DRW-0029", task_id="T04", reason="upgrade model", new_group="grp-pro")
+        self.assertTrue(sg_ok.resets_counter)
+        self.assertEqual(sg_ok.metadata["new_group"], "grp-pro")
+
+    def test_req39_k_override_and_envelope_order_independent_hash(self) -> None:
+        sc = _require_converge(self)
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        store = ledger_store.Ledger(root)
+        target = "DRW-0029/T04"
+        _write_and_register_drawing(root, store, at=NOW, activate=True, active_task="T04")
+        # Operator override raises K from 2 to 3; invalid non-operator override ignored.
+        store.append("operator.override", SUPERVISOR_ACTOR, {"kind": "task", "id": target}, {"capability_ref": "operator@2026-11-28:raise-k", "reason": "allow 3 rounds", "scope": {"drawing_id": "DRW-0029", "task_id": "T04", "repair_rounds": 3}}, at=(NOW + timedelta(seconds=10)).isoformat())
+        store.append("operator.override", SUPERVISOR_ACTOR, {"kind": "task", "id": target}, {"capability_ref": "supervisor@fake:not-operator", "reason": "bogus", "scope": {"drawing_id": "DRW-0029", "task_id": "T04", "repair_rounds": 99}}, at=(NOW + timedelta(seconds=11)).isoformat())
+
+        _append_dispatch_pair(store, dispatch_id="D-1", run_id="r-o1", target=target, at=NOW + timedelta(minutes=1))
+        _append_dispatch_pair(store, dispatch_id="D-2", run_id="r-o2", target=target, at=NOW + timedelta(minutes=2))
+        e1 = _envelope_bytes(run_id="r-o1", terminal_state="max_rounds_reached", duration_s=5.0)
+        e2 = _envelope_bytes(run_id="r-o2", terminal_state="failed", duration_s=5.0)
+        ladder = sc.ConvergenceLadder()
+        s_ab = ladder.fold(store.verified_events(), now=NOW + timedelta(minutes=3), envelopes=(e1, e2))
+        s_ba = ladder.fold(store.verified_events(), now=NOW + timedelta(minutes=3), envelopes=(e2, e1))
+        self.assertEqual(s_ab.input_hash, s_ba.input_hash)
+        self.assertEqual(s_ab.tasks[target].threshold_k, 3)
+        self.assertEqual(s_ab.tasks[target].non_convergent_count, 2)
+        self.assertFalse(s_ab.tasks[target].tripped)
+
+        # Cover remaining amend actions in closed set.
+        for act in ("amend_repair", "amend_drawing", "adjust_milestone", "adjust_arch", "escalate_human"):
+            plan = ladder.plan_amend_action(act, events=store.verified_events(), now=NOW + timedelta(minutes=3), drawing_id="DRW-0029", task_id="T04", reason=f"test {act}")
+            self.assertEqual(plan.action, act)
+
+
+if __name__ == "__main__":
+    unittest.main()

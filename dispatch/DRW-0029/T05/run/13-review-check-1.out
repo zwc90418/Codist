@@ -1,0 +1,9 @@
+[
+  {
+    "code": "E_REVIEW_RECORD_STALE",
+    "message": "前报必须属于同一派发",
+    "path": "/prior-review",
+    "severity": "block"
+  }
+]
+E_REVIEW_RECORD_STALE: /prior-review: 前报必须属于同一派发

@@ -1,0 +1,7 @@
+test_prd_no_extra_scope_or_expiry_check_and_allowed_paths (tests.test_supervisor_authority.AuthorityBoundaries.test_prd_no_extra_scope_or_expiry_check_and_allowed_paths) ... ok
+test_four_zones_blocked (tests.test_supervisor_authority.Denied.test_four_zones_blocked) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.006s
+
+OK

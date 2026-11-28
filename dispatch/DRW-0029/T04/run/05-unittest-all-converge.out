@@ -1,0 +1,48 @@
+test_req39_k_override_and_envelope_order_independent_hash (tests.test_supervisor_converge.EdgeCases.test_req39_k_override_and_envelope_order_independent_hash) ... ok
+test_review_round1_regressions_f01_through_f08 (tests.test_supervisor_converge.EdgeCases.test_review_round1_regressions_f01_through_f08)
+Regressions for Round 1 findings F-01..F-08 (biz, R15, R17, R22, OverflowError). ... ok
+test_review_round2_regressions_f02_and_f09 (tests.test_supervisor_converge.EdgeCases.test_review_round2_regressions_f02_and_f09)
+Regressions for Round 2 findings F-02 (mismatched repair target task rejected) & F-09 (ledger_view active task parity when sibling is blocked). ... ok
+test_started_without_runner_does_not_fake_group_switch_and_partial_channel_blocked (tests.test_supervisor_converge.EdgeCases.test_started_without_runner_does_not_fake_group_switch_and_partial_channel_blocked) ... ok
+test_cumulative_k_with_intervening_convergence_blocks_resend (tests.test_supervisor_converge.Ladder.test_cumulative_k_with_intervening_convergence_blocks_resend)
+AC-205/c1 & W-06: fail -> intermediate convergence (unaccepted) -> fail reaches cumulative K=2, blocks unchanged resend and wakes supervisor. ... ok
+test_repair_and_deferred_paths (tests.test_supervisor_converge.Ladder.test_repair_and_deferred_paths)
+AC-205/c2: independent repair drawing stack push/pop via supervisor_queue AND task.skipped(deferred, resume_after) via deferred_resume + stage=close debt clearance. ... ok
+test_round_key_dedup_and_reset (tests.test_supervisor_converge.Ladder.test_round_key_dedup_and_reset)
+AC-205/c5: same dispatch_id review.received(P1) + max_rounds_reached envelope (via run_id) counts as 1; second dispatch_id makes 2 and trips; intervention between rounds resets count. ... ok
+test_dry_run_idle_zero_writes_and_single_action (tests.test_supervisor_judge.DryRunTick.test_dry_run_idle_zero_writes_and_single_action) ... ok
+test_invalid_ticks_rejected (tests.test_supervisor_judge.DryRunTick.test_invalid_ticks_rejected)
+W-01 negative: invalid/oversized/huge-digit --ticks rejected with E_FIELD_OUT_OF_RANGE (exit 2), zero writes. ... ok
+test_offline_fake_judge_full_round_all_six_actions_and_code_owned_ledger (tests.test_supervisor_judge.JudgeContract.test_offline_fake_judge_full_round_all_six_actions_and_code_owned_ledger) ... ok
+test_unknown_or_direct_write_action_rejected (tests.test_supervisor_judge.JudgeContract.test_unknown_or_direct_write_action_rejected)
+W-02 negative: unregistered action, ungranted sign_drawing, unhashable types, or direct-write rejected with E_FIELD_OUT_OF_RANGE. ... ok
+test_req08_fold_backoff_tiers_deferred_and_ok_reset (tests.test_supervisor_judge.RetryFold.test_req08_fold_backoff_tiers_deferred_and_ok_reset) ... ok
+test_add_then_drop_stops_in_standby (tests.test_supervisor_queue.Delegation.test_add_then_drop_stops_in_standby) ... ok
+test_other_grant_for_same_arch_does_not_confirm_stage (tests.test_supervisor_queue.Delegation.test_other_grant_for_same_arch_does_not_confirm_stage) ... ok
+test_pending_does_not_bypass_confirmation (tests.test_supervisor_queue.Delegation.test_pending_does_not_bypass_confirmation) ... ok
+test_stage_delegation_advances_and_missing_blocks_confirm (tests.test_supervisor_queue.Delegation.test_stage_delegation_advances_and_missing_blocks_confirm) ... ok
+test_timestamped_grant_confirms_stage (tests.test_supervisor_queue.Delegation.test_timestamped_grant_confirms_stage) ... ok
+test_milestone_coverage_gates_stage_close (tests.test_supervisor_queue.QueueExhausted.test_milestone_coverage_gates_stage_close) ... ok
+test_dependency_inversion_rejected (tests.test_supervisor_queue.QueueOrder.test_dependency_inversion_rejected) ... ok
+test_drop_keeps_dependencies_and_injected_clock (tests.test_supervisor_queue.QueueOrder.test_drop_keeps_dependencies_and_injected_clock) ... ok
+test_duplicate_corruption_and_schema_are_invalid (tests.test_supervisor_queue.QueueOrder.test_duplicate_corruption_and_schema_are_invalid) ... ok
+test_registry_tuple_must_match_ledger_before_enqueue (tests.test_supervisor_queue.QueueOrder.test_registry_tuple_must_match_ledger_before_enqueue) ... ok
+test_three_drawings_in_order (tests.test_supervisor_queue.QueueOrder.test_three_drawings_in_order) ... ok
+test_pop_back_to_main (tests.test_supervisor_queue.RepairStack.test_pop_back_to_main) ... ok
+test_accepted_dependency_highlights_resume (tests.test_deferred_resume.DeferredResume.test_accepted_dependency_highlights_resume) ... ok
+test_as_of_does_not_reassign_a_backdated_skip (tests.test_deferred_resume.DeferredResume.test_as_of_does_not_reassign_a_backdated_skip) ... ok
+test_as_of_does_not_reassign_a_legacy_backdated_skip (tests.test_deferred_resume.DeferredResume.test_as_of_does_not_reassign_a_legacy_backdated_skip) ... ok
+test_bare_task_uses_the_active_registered_drawing (tests.test_deferred_resume.DeferredResume.test_bare_task_uses_the_active_registered_drawing) ... ok
+test_bare_task_without_active_drawing_and_conflicting_coordinates_are_rejected (tests.test_deferred_resume.DeferredResume.test_bare_task_without_active_drawing_and_conflicting_coordinates_are_rejected) ... ok
+test_conflicting_skip_and_resume_coordinates_are_refused (tests.test_deferred_resume.DeferredResume.test_conflicting_skip_and_resume_coordinates_are_refused) ... ok
+test_historical_expiry_fails_closed_without_an_authentic_contract (tests.test_deferred_resume.DeferredResume.test_historical_expiry_fails_closed_without_an_authentic_contract) ... ok
+test_legacy_resume_consumes_one_ambiguity_before_pinned_resume (tests.test_deferred_resume.DeferredResume.test_legacy_resume_consumes_one_ambiguity_before_pinned_resume) ... ok
+test_no_early_or_retired_resume_hint (tests.test_deferred_resume.DeferredResume.test_no_early_or_retired_resume_hint) ... ok
+test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing (tests.test_deferred_resume.DeferredResume.test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing) ... ok
+test_registered_revision_and_skip_kind_are_checked (tests.test_deferred_resume.DeferredResume.test_registered_revision_and_skip_kind_are_checked) ... ok
+test_unregistered_revision_retires_by_task_owner_without_becoming_acceptance_evidence (tests.test_deferred_resume.DeferredResume.test_unregistered_revision_retires_by_task_owner_without_becoming_acceptance_evidence) ... ok
+
+----------------------------------------------------------------------
+Ran 36 tests in 10.708s
+
+OK

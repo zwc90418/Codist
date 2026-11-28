@@ -1,1 +1,37 @@
 E_SCOPE_DRIFT: /lease: missing supervisor lease credentials
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "F:\codist\src\codist\supervisor.py", line 12, in <module>
+    from . import ledger_core, ledger_store, milestones, next as next_route, next_model, plan_inputs, supervisor_adhoc, supervisor_brief
+  File "F:\codist\src\codist\supervisor_adhoc.py", line 97
+    if any(p in ("", ".", "..") for p in (parts := prompt_path.strip().split("/"))): raise AdhocError(RANGE_ERROR, "/adhoc/prompt", "prompt path contains empty or traversal segments", "input_error")
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: assignment expression cannot be used in a comprehension iterable expression
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "F:\codist\src\codist\supervisor.py", line 399, in <module>
+    if __name__ == "__main__": raise SystemExit(main())
+                                                ^^^^^^
+  File "F:\codist\src\codist\supervisor.py", line 398, in main
+    def main(argv: Sequence[str] | None = None) -> int: return SupervisorCli(argv).run()
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor.py", line 287, in run
+    if (handler := {"check-config": self._check_config, "dry-run": SupervisorDryRunCli().run, "adjudicate": SupervisorDryRunCli().adjudicate_cli, "run": self._run, "queue": self._queue, "intervene": self._intervene, "handover": self._handover, "pause": self._pause, "adhoc": self._adhoc, "preview": SupervisorPreviewCli().run}.get(command)) is not None: return handler(args)
+                                                                                                                                                                                                                                                                                                                                                                         ^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor.py", line 388, in _run
+    loop = supervisor_loop.SupervisorLoop(root, resolved.supervisor, expected_root_id=root_id, on_startup=on_startup, on_tick=on_tick, lifetime=lambda: wake); wake = supervisor_wake.WakeService(root, loop, runtime.store, start=lambda run, at, pool: supervisor_wake.start_dispatch(root, runtime.store, run, at, pool, clock.utc_now, worker.execute_prepared), prepare=supervisor_preview.validated_prepare(worker.prepare), collect_facts=next_route.collect_facts, gate_receipts=worker.gate_receipts, push=supervisor_wake.dsh_transport(root)); brief_hook = _BriefHook(root); summary = loop.run(max_ticks=max_ticks)
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor_loop.py", line 396, in run
+    if self._on_tick is not None: self._on_tick(self._ticks, tick_at)
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor.py", line 386, in on_tick
+    brief_hook.after_tick(runtime, wake, loop, step_data, at)
+  File "F:\codist\src\codist\supervisor.py", line 187, in after_tick
+    if (bcode := self._block_code(data, runtime.events)) is not None and (sig := (bcode, runtime.events[-1]["seq"] if runtime.events else 0)) != self.last_block: self.last_block = sig; self.writer.register_intent("blocked", status=f"阻塞停机（{bcode}）", next_step="A：按阻塞码补齐确认或修复后重启 supervisor run；B：核对 run/supervisor/wake_packet.json 人工裁决", now=at)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor.py", line 179, in _block_code
+    return None if not events else (str((pay := events[-1].get("payload") or {}).get("code") or "BLOCK_TASK") if events[-1]["type"] == "task.blocked" else next((v for v in (pay.get("blocked_code"), (pay.get("excerpt") or {}).get("suggested_action")) if isinstance(v, str) and v.startswith("BLOCK_")), None))
+                                                                                                                                                                             ^^^
+UnboundLocalError: cannot access local variable 'pay' where it is not associated with a value

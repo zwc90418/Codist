@@ -72,3 +72,14 @@
 {"action": "wake", "heartbeat_writes": 112, "ok": true, "stopped_by": "signal", "ticks": 334, "trigger": "argue_pending", "wake_packet": "run/supervisor/wake_packet.json"}
 {"action": "wake", "heartbeat_writes": 62, "ok": true, "stopped_by": "signal", "ticks": 185, "trigger": "propose_pending", "wake_packet": "run/supervisor/wake_packet.json"}
 {"action": "wake", "heartbeat_writes": 125, "ok": true, "stopped_by": "signal", "ticks": 368, "trigger": "stage=close", "wake_packet": "run/supervisor/wake_packet.json"}
+{"action": "wake", "heartbeat_writes": 1, "ok": true, "stopped_by": "signal", "ticks": 1, "trigger": "timed_out", "wake_packet": "run/supervisor/wake_packet.json"}
+{"action": "wake", "heartbeat_writes": 338, "ok": true, "stopped_by": "signal", "ticks": 1012, "trigger": "max_rounds_reached", "wake_packet": "run/supervisor/wake_packet.json"}
+{"action": "wake", "heartbeat_writes": 349, "ok": true, "stopped_by": "signal", "ticks": 1046, "trigger": "max_rounds_reached", "wake_packet": "run/supervisor/wake_packet.json"}
+{"action": "wake", "heartbeat_writes": 311, "ok": true, "stopped_by": "signal", "ticks": 931, "trigger": "max_rounds_reached", "wake_packet": "run/supervisor/wake_packet.json"}
+{"action": "wake", "heartbeat_writes": 332, "ok": true, "stopped_by": "signal", "ticks": 994, "trigger": "E_SUPERVISOR_WAKE_INVALID", "wake_packet": "run/supervisor/wake_packet.json"}
+{"action": "wake", "heartbeat_writes": 157, "ok": true, "stopped_by": "signal", "ticks": 464, "trigger": "stage=close", "wake_packet": "run/supervisor/wake_packet.json"}
+{"action": "wake", "heartbeat_writes": 381, "ok": true, "stopped_by": "signal", "ticks": 1140, "trigger": "max_rounds_reached", "wake_packet": "run/supervisor/wake_packet.json"}
+{"action": "wake", "heartbeat_writes": 647, "ok": true, "stopped_by": "signal", "ticks": 1938, "trigger": "max_rounds_reached", "wake_packet": "run/supervisor/wake_packet.json"}
+{"action": "wake", "heartbeat_writes": 1, "ok": true, "stopped_by": "signal", "ticks": 1, "trigger": "repair", "wake_packet": "run/supervisor/wake_packet.json"}
+{"action": "wake", "heartbeat_writes": 141, "ok": true, "stopped_by": "signal", "ticks": 414, "trigger": "stage=close", "wake_packet": "run/supervisor/wake_packet.json"}
+{"action": "wake", "heartbeat_writes": 438, "ok": true, "stopped_by": "signal", "ticks": 1306, "trigger": "stage=close", "wake_packet": "run/supervisor/wake_packet.json"}

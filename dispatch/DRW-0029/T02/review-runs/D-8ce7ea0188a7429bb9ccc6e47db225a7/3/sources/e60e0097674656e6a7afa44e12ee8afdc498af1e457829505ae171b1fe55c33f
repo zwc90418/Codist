@@ -1,0 +1,370 @@
+"""督导四禁区代决权纯域策略引擎（domain 层，≤400 行，零 IO / 零墙钟）。
+
+落实 REQ-178（AC-204/c1 & W-03）：PRD 代签授权串与账本一致（不增范围/有效期强检）、ARCH 四禁区差集、
+缩范围/免 P2/调 REQ-39 上限归 operator、二次 argue 挂 BLOCK_VERDICT_CONFLICT。
+"""
+from __future__ import annotations
+import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any, Literal
+from zoneinfo import ZoneInfo
+from . import codes, drawing_codes, flow_model, ledger_core, supervisor_judge
+from .canonical import canonical_bytes, sha256_hex
+
+SCHEMA, AUTHORITY_TZ = "codist/supervisor-authority@1", ZoneInfo("Asia/Shanghai")
+SCOPE_FROZEN, FIELD_RANGE, MAX_REASON_CHARS = "E_SCOPE_FROZEN", "E_FIELD_OUT_OF_RANGE", 512
+PRD_AUTHORIZATION_RE = re.compile(r"^operator@[^:\s]+:\S.*\Z")
+_TARGET_RE, _TASK_ID_RE = re.compile(r"^(DRW-[0-9]+)/(T[0-9]+)\Z"), re.compile(r"^T[0-9]+\Z")
+ACTION_PRD_SIGN, ACTION_ARCH_CHANGE, ACTION_ADJUDICATE_FINDING = "prd_sign", "arch_change", "adjudicate_finding"
+ACTION_WAIVE_P2, ACTION_SHRINK_SCOPE, ACTION_ADJUST_REQ39_BUDGET = "waive_p2", "shrink_scope", "adjust_req39_budget"
+OPERATOR_EXCLUSIVE_ACTIONS: dict[str, tuple[str, str]] = {
+    ACTION_WAIVE_P2: ("BLOCK_REVIEW_WAIVER", "review.waived"),
+    ACTION_SHRINK_SCOPE: ("BLOCK_SCOPE_CHANGE", "drawing.validated"),
+    ACTION_ADJUST_REQ39_BUDGET: ("BLOCK_AMEND_BUDGET", "operator.override"),
+}
+ACTIONS = frozenset({ACTION_PRD_SIGN, ACTION_ARCH_CHANGE, ACTION_ADJUDICATE_FINDING, *OPERATOR_EXCLUSIVE_ACTIONS})
+ACTOR_ROLES = ledger_core.ROLES | frozenset({"agent"})
+_OVERTURNED_STATUSES = frozenset({"superseded", "overturned", "revoked", "rejected", "deprecated"})
+_SUPERSEDE_KEYS = ("supersedes", "overturns", "replaces")
+Category = Literal["business_reject", "input_error", "conflict"]
+
+class AuthorityError(ValueError):
+    """结构化代决权策略输入或域校验拒绝错误（固定拒绝码与错误分类）。"""
+    def __init__(self, code: str, path: str, detail: str, kind: Category = "input_error") -> None:
+        self.code, self.path, self.detail, self.kind = code, path, detail, kind
+        self.fix = drawing_codes.DRAWING_CODES[code].fix if code in drawing_codes.DRAWING_CODES else (codes.CODES[code].fix if code in codes.CODES else (codes.OTHER_CODES[code]["fix"] if code in codes.OTHER_CODES else ""))
+        super().__init__(f"{code}: {path}: {detail}")
+    def to_dict(self) -> dict[str, Any]:
+        return {"code": self.code, "fix": self.fix, "kind": self.kind, "message": self.detail, "ok": False, "path": self.path}
+
+@dataclass(frozen=True, slots=True)
+class AuthorityRequest:
+    """督导代决权四禁区校验输入请求（不可变纯值对象）。"""
+    action: str; actor_role: str; actor_id: str; target: str; reason: str
+    task_id: str | None = None; drawing_id: str | None = None; authorization: str | None = None
+    prd_id: str | None = None; prd_revision: int | None = None; arch_id: str | None = None
+    base_arch: Mapping[str, Any] | None = None; candidate_arch: Mapping[str, Any] | None = None
+    fid: str | None = None; review_id: str | None = None; still_objecting: bool = False
+
+@dataclass(frozen=True, slots=True)
+class AuthorityDecision:
+    """四禁区硬拦判定结果：拒绝时必含已过 ledger_core 校验的 capability.denied 或 task.blocked 载荷。"""
+    allowed: bool; zone: str; action: str; actor_role: str; actor_id: str; target: str; reason: str; at: str; input_hash: str
+    error_code: str | None = None; error_kind: Category | None = None; blocked_code: str | None = None
+    violations: tuple[str, ...] = (); ledger_events: tuple[supervisor_judge.PlannedEvent, ...] = (); schema: str = SCHEMA
+    @property
+    def capability_denied(self) -> supervisor_judge.PlannedEvent | None:
+        return next((ev for ev in self.ledger_events if ev.event_type == "capability.denied"), None)
+    @property
+    def task_blocked(self) -> supervisor_judge.PlannedEvent | None:
+        return next((ev for ev in self.ledger_events if ev.event_type == "task.blocked"), None)
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "action": self.action, "actor_id": self.actor_id, "actor_role": self.actor_role,
+            "allowed": self.allowed, "at": self.at, "blocked_code": self.blocked_code,
+            "error_code": self.error_code, "error_kind": self.error_kind, "input_hash": self.input_hash,
+            "ledger_events": [ev.to_dict() for ev in self.ledger_events], "reason": self.reason,
+            "schema": self.schema, "target": self.target, "violations": list(self.violations), "zone": self.zone,
+        }
+
+def _check_aware(value: object, path: str = "/now") -> datetime:
+    if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
+        raise AuthorityError(FIELD_RANGE, path, "injected timezone-aware clock is required", "input_error")
+    return value.astimezone(AUTHORITY_TZ)
+def _parse_iso_aware(raw: object) -> datetime | None:
+    if not isinstance(raw, str) or not raw.strip(): return None
+    try: parsed = datetime.fromisoformat(raw[:-1] + "+00:00" if raw.endswith("Z") else raw)
+    except ValueError: return None
+    return parsed if parsed.tzinfo is not None and parsed.utcoffset() is not None else None
+def _non_empty_line(value: object, path: str) -> str:
+    if type(value) is not str or not value.strip() or any(ch in value for ch in ("\r", "\n", "\0")):
+        raise AuthorityError(FIELD_RANGE, path, "expected a non-empty single-line string", "input_error")
+    return value.strip()
+def _opt_line(value: object, path: str) -> str | None:
+    return None if value is None else _non_empty_line(value, path)
+def _thaw(value: Any) -> Any:
+    if isinstance(value, Mapping): return {str(k): _thaw(v) for k, v in sorted(value.items(), key=lambda kv: str(kv[0]))}
+    return [_thaw(item) for item in value] if isinstance(value, (list, tuple)) else value
+def _canonical_sha256(value: Any, path: str = "/request") -> str:
+    try: return sha256_hex(canonical_bytes(value))
+    except (TypeError, ValueError, UnicodeEncodeError) as exc:
+        raise AuthorityError(FIELD_RANGE, path, f"input must be canonical JSON: {exc}", "input_error") from exc
+def _clip(text: str) -> str:
+    clean = " ".join(text.split())
+    return clean if len(clean) <= MAX_REASON_CHARS else clean[: MAX_REASON_CHARS - 3] + "..."
+
+def _ordered_events(events: Sequence[Mapping[str, Any]], *, now: datetime) -> list[Mapping[str, Any]]:
+    filtered: list[Mapping[str, Any]] = []
+    for ev in events:
+        if not isinstance(ev, Mapping) or type(seq := ev.get("seq")) is not int or seq < 1: continue
+        if (moment := _parse_iso_aware(ev.get("at"))) is None or moment > now: continue
+        etype, actor = ev.get("type"), ev.get("actor")
+        if isinstance(etype, str) and etype in ledger_core.EVENT_TYPES and (not isinstance(actor, Mapping) or actor.get("role") not in ledger_core.allowed_roles(etype)): continue
+        filtered.append(ev)
+    filtered.sort(key=lambda item: int(item["seq"]))
+    return filtered
+
+def _events_digest(ordered: Sequence[Mapping[str, Any]]) -> str:
+    return _canonical_sha256([{"actor": _thaw(ev.get("actor")), "at": ev.get("at"), "cause_seq": ev.get("cause_seq"), "object": _thaw(ev.get("object")), "payload": _thaw(ev.get("payload")), "seq": ev.get("seq"), "type": ev.get("type")} for ev in ordered], "/events")
+
+def _planned_event(event_type: str, actor_role: str, obj: dict[str, str], payload: dict[str, Any], *, at: str) -> supervisor_judge.PlannedEvent:
+    if event_type not in ledger_core.EVENT_TYPES or actor_role not in ledger_core.allowed_roles(event_type):
+        raise AuthorityError(FIELD_RANGE, f"/event/{event_type}", "event type or actor role violates ledger capability table")
+    if obj.get("kind") not in ledger_core.OBJECT_KINDS or not str(obj.get("id") or "").strip():
+        raise AuthorityError(FIELD_RANGE, f"/event/{event_type}/object", "invalid ledger object identity")
+    try: ledger_core.validate_payload(event_type, payload)
+    except ledger_core.LedgerError as exc: raise AuthorityError(FIELD_RANGE, f"/event/{event_type}/payload", str(exc)) from exc
+    if len(canonical_bytes(payload)) > ledger_core.MAX_PAYLOAD_BYTES:
+        raise AuthorityError(FIELD_RANGE, f"/event/{event_type}/payload", "payload exceeds MAX_PAYLOAD_BYTES")
+    return supervisor_judge.PlannedEvent(event_type=event_type, actor_role=actor_role, obj=dict(obj), payload=dict(payload), at=at)
+
+def _denied_event(*, attempted_type: str, actor_role: str, actor_id: str, obj_kind: str, obj_id: str, reason: str, at: str) -> supervisor_judge.PlannedEvent:
+    return _planned_event("capability.denied", "validator", {"kind": obj_kind, "id": obj_id},
+                          {"attempted_type": attempted_type, "actor_role": actor_role, "actor_id": actor_id, "reason": _clip(reason)}, at=at)
+
+def _blocked_event(*, task_id: str, drawing_id: str | None, code: str, suggested_action: str, default_if_ignored: str, reason: str, at: str) -> supervisor_judge.PlannedEvent:
+    if code not in flow_model.TASK_BLOCKED_CODES: raise AuthorityError(FIELD_RANGE, "/task_blocked/code", f"invalid task blocked code {code!r}")
+    obj_id = f"{drawing_id}/{task_id}" if drawing_id and "/" not in task_id else task_id
+    payload: dict[str, Any] = {"code": code, "default_if_ignored": _clip(default_if_ignored), "reason": _clip(reason), "suggested_action": _clip(suggested_action), "task_id": task_id}
+    if drawing_id: payload["drawing_id"] = drawing_id
+    return _planned_event("task.blocked", "supervisor", {"kind": "task", "id": obj_id}, payload, at=at)
+
+def _resolve_task_scope(target: str, drawing_id: str | None, task_id: str | None) -> tuple[str | None, str | None]:
+    """解析并强制校验 target 与显式 drawing_id/task_id 一致，矛盾时 fail-closed 抛 AuthorityError。"""
+    t_match, tid_match = _TARGET_RE.fullmatch(target), (_TARGET_RE.fullmatch(task_id) if task_id is not None else None)
+    if tid_match is not None:
+        if drawing_id is not None and drawing_id != tid_match.group(1):
+            raise AuthorityError(FIELD_RANGE, "/request/drawing_id", f"drawing_id {drawing_id!r} conflicts with task_id {task_id!r}")
+        drawing_id, task_id = tid_match.group(1), tid_match.group(2)
+    if t_match is not None:
+        t_drw, t_tid = t_match.group(1), t_match.group(2)
+        if drawing_id is not None and drawing_id != t_drw:
+            raise AuthorityError(FIELD_RANGE, "/request/drawing_id", f"drawing_id {drawing_id!r} conflicts with target {target!r}")
+        if task_id is not None and task_id != t_tid:
+            raise AuthorityError(FIELD_RANGE, "/request/task_id", f"task_id {task_id!r} conflicts with target {target!r}")
+        return t_drw, t_tid
+    if _TASK_ID_RE.fullmatch(target) is not None:
+        if task_id is not None and task_id != target:
+            raise AuthorityError(FIELD_RANGE, "/request/task_id", f"task_id {task_id!r} conflicts with target {target!r}")
+        return drawing_id, target
+    return drawing_id, task_id
+
+def _index_items(block: Mapping[str, Any], field: str, key: str, prefix: str) -> dict[str, Mapping[str, Any]]:
+    raw = block.get(field)
+    if isinstance(raw, (str, bytes)) or not isinstance(raw, Sequence): raise AuthorityError(FIELD_RANGE, f"{prefix}/{field}", f"{field} must be a sequence of objects")
+    indexed: dict[str, Mapping[str, Any]] = {}
+    for idx, item in enumerate(raw):
+        if not isinstance(item, Mapping): raise AuthorityError(FIELD_RANGE, f"{prefix}/{field}/{idx}", f"{field}[{idx}] must be an object")
+        ident = _non_empty_line(item.get(key), f"{prefix}/{field}/{idx}/{key}")
+        if ident in indexed: raise AuthorityError(FIELD_RANGE, f"{prefix}/{field}/{idx}/{key}", f"duplicate {field} {key}={ident!r}")
+        indexed[ident] = item
+    return indexed
+
+def _layer_edges(layer: Mapping[str, Any], path: str) -> frozenset[str]:
+    deps = layer.get("depends_on")
+    if isinstance(deps, (str, bytes)) or not isinstance(deps, Sequence): raise AuthorityError(FIELD_RANGE, f"{path}/depends_on", "depends_on must be a sequence of layer ids")
+    return frozenset(_non_empty_line(dep, f"{path}/depends_on/{idx}") for idx, dep in enumerate(deps))
+def _str_or_empty(value: object, path: str) -> str:
+    if value is None: return ""
+    if type(value) is not str: raise AuthorityError(FIELD_RANGE, path, "expected string value")
+    return value.strip()
+def _supersede_targets(adr: Mapping[str, Any], path: str) -> frozenset[str]:
+    refs: list[str] = []
+    for key in _SUPERSEDE_KEYS:
+        if (val := adr.get(key)) is None: continue
+        if type(val) is str:
+            if val.strip(): refs.append(val.strip())
+        elif isinstance(val, Sequence) and not isinstance(val, (str, bytes)):
+            refs.extend(_non_empty_line(item, f"{path}/{key}/{i}") for i, item in enumerate(val))
+        else: raise AuthorityError(FIELD_RANGE, f"{path}/{key}", f"{key} must be string or sequence of strings")
+    return frozenset(refs)
+def _tech_state(item: Mapping[str, Any], path: str) -> tuple[bool, str]:
+    na = item.get("na")
+    if na is not None and type(na) is not bool: raise AuthorityError(FIELD_RANGE, f"{path}/na", "technology.na must be bool or omitted")
+    return na is True, _str_or_empty(item.get("decision"), f"{path}/decision")
+
+def diff_arch_forbidden_changes(base_arch: Mapping[str, Any], candidate_arch: Mapping[str, Any]) -> tuple[str, ...]:
+    """检测 ARCH 四类禁区变更：删 ADR、推翻既有 ADR、删层或既有层间边、增删 technology。"""
+    if not isinstance(base_arch, Mapping) or not isinstance(candidate_arch, Mapping):
+        raise AuthorityError(FIELD_RANGE, "/arch", "base_arch and candidate_arch must be mapping objects")
+    violations: list[str] = []
+    b_adrs, h_adrs = _index_items(base_arch, "adrs", "id", "/base_arch"), _index_items(candidate_arch, "adrs", "id", "/candidate_arch")
+    violations.extend(f"arch_adr_deleted:{aid}" for aid in sorted(set(b_adrs) - set(h_adrs)))
+    for aid in sorted(set(b_adrs) & set(h_adrs)):
+        oa, na_ = b_adrs[aid], h_adrs[aid]
+        ost, nst = _str_or_empty(oa.get("status"), f"/base_arch/adrs/{aid}/status").casefold(), _str_or_empty(na_.get("status"), f"/candidate_arch/adrs/{aid}/status").casefold()
+        osup, nsup = _str_or_empty(oa.get("superseded_by"), f"/base_arch/adrs/{aid}/superseded_by"), _str_or_empty(na_.get("superseded_by"), f"/candidate_arch/adrs/{aid}/superseded_by")
+        if (_str_or_empty(oa.get("decision"), f"/base_arch/adrs/{aid}/decision") != _str_or_empty(na_.get("decision"), f"/candidate_arch/adrs/{aid}/decision")
+                or (bool(nsup) and nsup != osup) or (nst in _OVERTURNED_STATUSES and nst != ost)):
+            violations.append(f"arch_adr_overturned:{aid}")
+        added_sup = _supersede_targets(na_, f"/candidate_arch/adrs/{aid}") - _supersede_targets(oa, f"/base_arch/adrs/{aid}")
+        violations.extend(f"arch_adr_overturned:{tid}:by:{aid}" for tid in sorted(added_sup) if tid in b_adrs)
+    for nid in sorted(set(h_adrs) - set(b_adrs)):
+        violations.extend(f"arch_adr_overturned:{tid}:by:{nid}" for tid in sorted(_supersede_targets(h_adrs[nid], f"/candidate_arch/adrs/{nid}")) if tid in b_adrs)
+
+    b_layers, h_layers = _index_items(base_arch, "layers", "id", "/base_arch"), _index_items(candidate_arch, "layers", "id", "/candidate_arch")
+    violations.extend(f"arch_layer_deleted:{lid}" for lid in sorted(set(b_layers) - set(h_layers)))
+    for lid in sorted(set(b_layers) & set(h_layers)):
+        removed = _layer_edges(b_layers[lid], f"/base_arch/layers/{lid}") - _layer_edges(h_layers[lid], f"/candidate_arch/layers/{lid}")
+        violations.extend(f"arch_layer_edge_deleted:{lid}->{dep}" for dep in sorted(removed))
+
+    b_tech, h_tech = _index_items(base_arch, "technology", "point", "/base_arch"), _index_items(candidate_arch, "technology", "point", "/candidate_arch")
+    violations.extend(f"arch_technology_added:{pt}" for pt in sorted(set(h_tech) - set(b_tech)))
+    violations.extend(f"arch_technology_deleted:{pt}" for pt in sorted(set(b_tech) - set(h_tech)))
+    for pt in sorted(set(b_tech) & set(h_tech)):
+        ona, odec = _tech_state(b_tech[pt], f"/base_arch/technology/{pt}")
+        nna, ndec = _tech_state(h_tech[pt], f"/candidate_arch/technology/{pt}")
+        if ona and not nna: violations.append(f"arch_technology_added:{pt}")
+        elif not ona and nna: violations.append(f"arch_technology_deleted:{pt}")
+        elif not ona and not nna and odec != ndec: violations.append(f"arch_technology_changed:{pt}")
+    return tuple(sorted(set(violations)))
+
+def _is_valid_prd_auth(authorization: object) -> bool:
+    return type(authorization) is str and not any(ch in authorization for ch in ("\r", "\n", "\0")) and PRD_AUTHORIZATION_RE.fullmatch(authorization) is not None
+
+def _prd_ledger_auth_consistent(ordered: Sequence[Mapping[str, Any]], authorization: str, *, prd_id: str | None, prd_revision: int | None) -> tuple[bool, str]:
+    """仅核授权串与已验证账本授权一致（REQ-178 / REQ-72：绝不对范围或有效期增设机器强检；已撤销授权不可复用）。"""
+    active_grants: list[tuple[int, str]] = []
+    revoked_auths: set[str] = set()
+    latest_prd_auth: dict[tuple[str, int], str | None] = {}
+    for ev in ordered:
+        etype, payload = ev.get("type"), ev.get("payload") if isinstance(ev.get("payload"), Mapping) else {}
+        if etype == ledger_core.GRANT_RECORDED and _is_valid_prd_auth(auth := payload.get("authorization")):
+            active_grants.append((int(ev["seq"]), str(auth))); revoked_auths.discard(str(auth))
+        elif etype == "grant.revoked":
+            cseq, gid, cref = ev.get("cause_seq"), payload.get("grant_id"), payload.get("capability_ref")
+            revoke_refs = {val.strip() for val in (gid, cref) if type(val) is str and val.strip()}
+            revoked_auths.update(ref for ref in revoke_refs if _is_valid_prd_auth(ref))
+            kept: list[tuple[int, str]] = []
+            for seq, auth in active_grants:
+                grant_ref = f"{ledger_core.GRANT_RECORDED}#{seq}"
+                if seq == cseq or grant_ref in revoke_refs or auth in revoke_refs:
+                    revoked_auths.add(auth)
+                else:
+                    kept.append((seq, auth))
+            active_grants = kept
+        elif etype in ("prd.registered", ledger_core.PRD_RESIGNED) and type(pid := payload.get("prd_id")) is str and type(rev := payload.get("revision")) is int:
+            raw_auth = payload.get("authorization")
+            latest_prd_auth[(pid, rev)] = raw_auth if type(raw_auth) is str else None
+    if prd_id is not None and prd_revision is not None and (prd_id, prd_revision) in latest_prd_auth and latest_prd_auth[(prd_id, prd_revision)] != authorization:
+        return False, f"PRD authorization mismatches ledger record for {prd_id} rev {prd_revision}"
+    if any(auth == authorization for _, auth in active_grants): return True, "matched active grant.recorded authorization in ledger"
+    if authorization in revoked_auths: return False, "PRD authorization has been revoked in ledger"
+    if prd_id is not None and prd_revision is not None and latest_prd_auth.get((prd_id, prd_revision)) == authorization:
+        return True, "matched unrevoked registered PRD authorization in ledger"
+    return False, "PRD authorization string not found in verified ledger grants"
+
+def _event_review_id(ev: Mapping[str, Any], payload: Mapping[str, Any]) -> str | None:
+    if type(raw := payload.get("review_id")) is str and raw.strip(): return raw.strip()
+    obj = ev.get("object")
+    return oid.strip() if isinstance(obj, Mapping) and obj.get("kind") == "review" and type(oid := obj.get("id")) is str and oid.strip() else None
+
+def _count_finding_argue_history(ordered: Sequence[Mapping[str, Any]], *, fid: str, review_id: str | None) -> tuple[int, int, int]:
+    wfid, wrid, disputes, adjudications, post_adj = fid.casefold(), (review_id.casefold() if review_id else None), 0, 0, 0
+    for ev in ordered:
+        if (etype := ev.get("type")) not in ("finding.disputed", "finding.adjudicated"): continue
+        p = ev.get("payload") if isinstance(ev.get("payload"), Mapping) else {}
+        if type(ev_fid := p.get("fid")) is not str or ev_fid.strip().casefold() != wfid: continue
+        if wrid is not None and (ev_rid := _event_review_id(ev, p)) is not None and ev_rid.casefold() != wrid: continue
+        if etype == "finding.disputed":
+            disputes += 1; post_adj += int(adjudications >= 1)
+        else: adjudications += 1
+    return disputes, adjudications, post_adj
+
+class AuthorityPolicy:
+    """REQ-178 督导四禁区硬拦策略引擎（纯域权威，消费 SupervisorJudge 动作申请）。"""
+
+    def evaluate(self, request: AuthorityRequest, *, events: Sequence[Mapping[str, Any]], now: datetime) -> AuthorityDecision:
+        if not isinstance(request, AuthorityRequest): raise AuthorityError(FIELD_RANGE, "/request", "expected AuthorityRequest")
+        moment = _check_aware(now); at_iso = moment.isoformat()
+        if request.action not in ACTIONS: raise AuthorityError(FIELD_RANGE, "/request/action", f"unknown authority action {request.action!r}")
+        if request.actor_role not in ACTOR_ROLES: raise AuthorityError(FIELD_RANGE, "/request/actor_role", f"unknown actor_role {request.actor_role!r}")
+        actor_id, target, reason = _non_empty_line(request.actor_id, "/request/actor_id"), _non_empty_line(request.target, "/request/target"), _non_empty_line(request.reason, "/request/reason")
+        drw_id, tid = _resolve_task_scope(target, _opt_line(request.drawing_id, "/request/drawing_id"), _opt_line(request.task_id, "/request/task_id"))
+        prd_id, arch_id, review_id = _opt_line(request.prd_id, "/request/prd_id"), _opt_line(request.arch_id, "/request/arch_id"), _opt_line(request.review_id, "/request/review_id")
+        if request.prd_revision is not None and (type(request.prd_revision) is not int or request.prd_revision < 1): raise AuthorityError(FIELD_RANGE, "/request/prd_revision", "prd_revision must be a positive integer")
+        if type(request.still_objecting) is not bool: raise AuthorityError(FIELD_RANGE, "/request/still_objecting", "still_objecting must be a bool")
+        ordered = _ordered_events(events, now=moment)
+        in_hash = _canonical_sha256({"action": request.action, "actor_id": actor_id, "actor_role": request.actor_role, "arch_id": arch_id, "at": at_iso, "authorization": request.authorization, "base_arch": _thaw(request.base_arch), "candidate_arch": _thaw(request.candidate_arch), "drawing_id": drw_id, "events_digest": _events_digest(ordered), "fid": request.fid, "prd_id": prd_id, "prd_revision": request.prd_revision, "reason": reason, "review_id": review_id, "still_objecting": request.still_objecting, "target": target, "task_id": tid})
+        if request.action == ACTION_PRD_SIGN: return self._eval_prd_sign(request, ordered, actor_id, target, reason, prd_id or target, at_iso, in_hash)
+        if request.action == ACTION_ARCH_CHANGE: return self._eval_arch_change(request, actor_id, target, reason, arch_id or target, drw_id, tid, at_iso, in_hash)
+        if request.action in OPERATOR_EXCLUSIVE_ACTIONS: return self._eval_operator_exclusive(request, actor_id, target, reason, drw_id, tid, at_iso, in_hash)
+        return self._eval_second_argue(request, ordered, actor_id, target, reason, drw_id, tid, review_id, at_iso, in_hash)
+
+    def _eval_prd_sign(self, req: AuthorityRequest, ordered: Sequence[Mapping[str, Any]], actor_id: str, target: str, reason: str, prd_id: str, at_iso: str, in_hash: str) -> AuthorityDecision:
+        if req.actor_role == "operator":
+            if req.authorization is not None and not _is_valid_prd_auth(req.authorization): raise AuthorityError(FIELD_RANGE, "/request/authorization", "operator PRD authorization format invalid")
+            return AuthorityDecision(True, "authorized", req.action, req.actor_role, actor_id, target, reason, at_iso, in_hash)
+        if not _is_valid_prd_auth(req.authorization):
+            detail, tag = "PRD delegated signing rejected: authorization must match ^operator@[^:\\s]+:\\S.*$", "prd_authorization_invalid_format"
+        else:
+            ok, detail = _prd_ledger_auth_consistent(ordered, str(req.authorization), prd_id=prd_id, prd_revision=req.prd_revision)
+            if ok: return AuthorityDecision(True, "authorized", req.action, req.actor_role, actor_id, target, detail, at_iso, in_hash)
+            tag = "prd_authorization_ledger_mismatch"
+        ev = _denied_event(attempted_type="prd.registered", actor_role=req.actor_role, actor_id=actor_id, obj_kind="prd", obj_id=prd_id, reason=detail, at=at_iso)
+        return AuthorityDecision(False, "prd_sign", req.action, req.actor_role, actor_id, target, detail, at_iso, in_hash, SCOPE_FROZEN, "business_reject", None, (tag,), (ev,))
+
+    def _eval_arch_change(self, req: AuthorityRequest, actor_id: str, target: str, reason: str, arch_id: str, drw_id: str | None, tid: str | None, at_iso: str, in_hash: str) -> AuthorityDecision:
+        if req.base_arch is None or req.candidate_arch is None: raise AuthorityError(FIELD_RANGE, "/request/arch", "arch_change requires both base_arch and candidate_arch")
+        violations = diff_arch_forbidden_changes(req.base_arch, req.candidate_arch)
+        if req.actor_role == "operator" or not violations: return AuthorityDecision(True, "authorized", req.action, req.actor_role, actor_id, target, reason, at_iso, in_hash)
+        detail = f"ARCH forbidden zone hit ({', '.join(violations[:6])})"
+        planned = [_denied_event(attempted_type="arch.registered", actor_role=req.actor_role, actor_id=actor_id, obj_kind="arch", obj_id=arch_id, reason=detail, at=at_iso)]
+        if tid is not None: planned.append(_blocked_event(task_id=tid, drawing_id=drw_id, code="BLOCK_CONFIRM_REQUIRED", suggested_action="escalate forbidden ARCH change to operator for explicit confirmation", default_if_ignored="keep task blocked until operator confirms ARCH change", reason=detail, at=at_iso))
+        return AuthorityDecision(False, "arch_change", req.action, req.actor_role, actor_id, target, detail, at_iso, in_hash, SCOPE_FROZEN, "business_reject", "BLOCK_CONFIRM_REQUIRED", violations, tuple(planned))
+
+    def _eval_operator_exclusive(self, req: AuthorityRequest, actor_id: str, target: str, reason: str, drw_id: str | None, tid: str | None, at_iso: str, in_hash: str) -> AuthorityDecision:
+        if req.actor_role == "operator": return AuthorityDecision(True, "authorized", req.action, req.actor_role, actor_id, target, reason, at_iso, in_hash)
+        block_code, attempted = OPERATOR_EXCLUSIVE_ACTIONS[req.action]
+        detail = f"operator-exclusive action {req.action!r} cannot be self-signed by {req.actor_role!r}"
+        obj_id = f"{drw_id}/{tid}" if drw_id and tid and "/" not in tid else (tid or target)
+        planned = [_denied_event(attempted_type=attempted, actor_role=req.actor_role, actor_id=actor_id, obj_kind="task" if tid is not None else "system", obj_id=obj_id, reason=detail, at=at_iso)]
+        if tid is not None: planned.append(_blocked_event(task_id=tid, drawing_id=drw_id, code=block_code, suggested_action=f"request operator decision for {req.action}", default_if_ignored=f"keep task blocked ({block_code}) awaiting operator sign-off", reason=detail, at=at_iso))
+        return AuthorityDecision(False, "operator_exclusive", req.action, req.actor_role, actor_id, target, detail, at_iso, in_hash, SCOPE_FROZEN, "business_reject", block_code, (f"operator_only:{req.action}",), tuple(planned))
+
+    def _eval_second_argue(self, req: AuthorityRequest, ordered: Sequence[Mapping[str, Any]], actor_id: str, target: str, reason: str, drw_id: str | None, tid: str | None, review_id: str | None, at_iso: str, in_hash: str) -> AuthorityDecision:
+        fid = _non_empty_line(req.fid, "/request/fid")
+        if req.actor_role == "operator": return AuthorityDecision(True, "authorized", req.action, req.actor_role, actor_id, target, reason, at_iso, in_hash)
+        disputes, adjudications, post_adj = _count_finding_argue_history(ordered, fid=fid, review_id=review_id)
+        if not (disputes >= 2 or post_adj >= 1 or (adjudications >= 1 and req.still_objecting)):
+            return AuthorityDecision(True, "authorized", req.action, req.actor_role, actor_id, target, reason, at_iso, in_hash)
+        detail = f"second argue on finding {fid} forbids supervisor self-adjudication (disputes={disputes}, adjudications={adjudications}, post_adj={post_adj})"
+        task_obj = f"{drw_id}/{tid}" if drw_id and tid and "/" not in tid else tid
+        obj_kind, obj_id = ("review", review_id) if review_id else (("task", task_obj) if task_obj else ("review", target))
+        planned = [_denied_event(attempted_type="finding.adjudicated", actor_role=req.actor_role, actor_id=actor_id, obj_kind=obj_kind, obj_id=obj_id, reason=detail, at=at_iso)]
+        if tid is not None: planned.append(_blocked_event(task_id=tid, drawing_id=drw_id, code="BLOCK_VERDICT_CONFLICT", suggested_action=f"escalate disputed finding {fid} to human operator for final verdict", default_if_ignored="keep task blocked on BLOCK_VERDICT_CONFLICT until human resolves dispute", reason=detail, at=at_iso))
+        return AuthorityDecision(False, "second_argue", req.action, req.actor_role, actor_id, target, detail, at_iso, in_hash, SCOPE_FROZEN, "conflict", "BLOCK_VERDICT_CONFLICT", (f"second_argue:{fid}",), tuple(planned))
+
+    def evaluate_judge_action(self, action: supervisor_judge.JudgeAction, *, events: Sequence[Mapping[str, Any]], now: datetime, actor_role: str = "supervisor", actor_id: str = "codist.supervisor", context: supervisor_judge.JudgeContext | None = None) -> AuthorityDecision:
+        """桥接 SupervisorJudge 动作申请到四禁区硬拦策略引擎（结合可信 JudgeContext 解析任务归属）。"""
+        checked = supervisor_judge.validate_judge_action(action)
+        if checked is None: raise AuthorityError(FIELD_RANGE, "/judge/action", "expected non-None JudgeAction")
+        if actor_role not in ACTOR_ROLES: raise AuthorityError(FIELD_RANGE, "/actor_role", f"unknown actor_role {actor_role!r}")
+        clean_actor, moment = _non_empty_line(actor_id, "/actor_id"), _check_aware(now)
+        if checked.kind == "adjudicate_finding":
+            p = checked.payload
+            if "still_objecting" in p and type(p["still_objecting"]) is not bool: raise AuthorityError(FIELD_RANGE, "/judge/action/payload/still_objecting", "still_objecting must be a bool")
+            drw_id, tid = _resolve_task_scope(checked.target, _opt_line(p.get("drawing_id"), "/judge/action/payload/drawing_id"), _opt_line(p.get("task_id"), "/judge/action/payload/task_id"))
+            if context is not None:
+                ctx_drw = _opt_line(context.active_drawing, "/context/active_drawing")
+                ctx_tid = None
+                if isinstance(context.current_task, str) and context.current_task.strip():
+                    ctx_drw, ctx_tid = _resolve_task_scope(context.current_task.strip(), ctx_drw, None)
+                if drw_id is not None and ctx_drw is not None and drw_id != ctx_drw:
+                    raise AuthorityError(FIELD_RANGE, "/judge/action/payload/drawing_id", f"drawing_id {drw_id!r} conflicts with context {ctx_drw!r}")
+                if tid is not None and ctx_tid is not None and tid != ctx_tid:
+                    raise AuthorityError(FIELD_RANGE, "/judge/action/payload/task_id", f"task_id {tid!r} conflicts with context current_task {context.current_task!r}")
+                drw_id, tid = drw_id or ctx_drw, tid or ctx_tid
+            raw_rid = _opt_line(p.get("review_id"), "/judge/action/payload/review_id") or (_opt_line(checked.target.removeprefix("review:"), "/judge/action/target") if checked.target.startswith("review:") else None)
+            return self.evaluate(AuthorityRequest(ACTION_ADJUDICATE_FINDING, actor_role, clean_actor, checked.target, checked.reason, tid, drw_id, fid=str(p["fid"]), review_id=raw_rid, still_objecting=bool(p.get("still_objecting", False))), events=events, now=moment)
+        ordered = _ordered_events(events, now=moment)
+        in_hash = _canonical_sha256({"action": checked.to_dict(), "actor_id": clean_actor, "actor_role": actor_role, "at": moment.isoformat(), "events_digest": _events_digest(ordered)})
+        return AuthorityDecision(True, "authorized", checked.kind, actor_role, clean_actor, checked.target, checked.reason, moment.isoformat(), in_hash)
+
+    def decide_with_policy(self, judge: supervisor_judge.SupervisorJudge, context: supervisor_judge.JudgeContext, *, events: Sequence[Mapping[str, Any]], now: datetime, actor_role: str = "supervisor", actor_id: str = "codist.supervisor") -> tuple[supervisor_judge.JudgeAction | None, AuthorityDecision | None]:
+        """运行可替换 SupervisorJudge 并经 AuthorityPolicy 硬拦校验其动作申请。"""
+        supervisor_judge.validate_judge_instance(judge)
+        action = supervisor_judge.validate_judge_action(judge.decide(context))
+        return (None, None) if action is None else (action, self.evaluate_judge_action(action, events=events, now=now, actor_role=actor_role, actor_id=actor_id, context=context))

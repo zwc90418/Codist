@@ -1,0 +1,498 @@
+"""Offline acceptance tests for DRW-0029 T01: AC-16 (supervisor_judge), AC-13 (dry-run), REQ-08 fold, W-01 & W-02."""
+
+from __future__ import annotations
+
+import importlib
+import io
+import json
+import os
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import ModuleType
+from unittest.mock import patch
+
+from codist import ledger_core, ledger_store, supervisor
+
+SHANGHAI = timezone(timedelta(hours=8))
+NOW = datetime(2026, 11, 28, 10, 0, 0, tzinfo=SHANGHAI)
+SUPERVISOR_ACTOR = {"id": "codist.supervisor", "role": "supervisor"}
+REVIEWER_ACTOR = {"id": "codist.reviewer", "role": "reviewer"}
+VALIDATOR_ACTOR = {"id": "codist.validator", "role": "validator"}
+
+
+def _require_judge(case: unittest.TestCase) -> ModuleType:
+    """Import codist.supervisor_judge; fail with AssertionError (never ImportError) in red phase."""
+    try:
+        return importlib.import_module("codist.supervisor_judge")
+    except ModuleNotFoundError as exc:
+        case.fail(f"codist.supervisor_judge is not implemented yet: {exc}")
+
+
+def _run_cli(*argv: str) -> tuple[int, str, str]:
+    stdout, stderr = io.StringIO(), io.StringIO()
+    with redirect_stdout(stdout), redirect_stderr(stderr):
+        code = supervisor.main(list(argv))
+    return code, stdout.getvalue(), stderr.getvalue()
+
+
+def _ledger_snapshot(root: Path) -> tuple[bool, bytes | None, int]:
+    ledger_dir = root / "ledger"
+    if not ledger_dir.exists():
+        return False, None, 0
+    current = ledger_dir / "current.jsonl"
+    raw = current.read_bytes() if current.exists() else None
+    count = 0 if ledger_store.empty_skeleton(root) else len(ledger_store.Ledger(root).verified_events())
+    return True, raw, count
+
+
+def _seed_active_task_ledger(root: Path, *, at: datetime) -> ledger_store.Ledger:
+    store = ledger_store.Ledger(root)
+    drw_hash = "a" * 64
+    prd_hash = "b" * 64
+    arch_hash = "c" * 64
+    store.append(
+        "prd.registered",
+        VALIDATOR_ACTOR,
+        {"kind": "prd", "id": "PRD-0001"},
+        {
+            "prd_id": "PRD-0001", "revision": 1, "prd_hash": prd_hash, "digest": prd_hash,
+            "title": "Test PRD", "req_count": 1, "ac_count": 1,
+            "confirmed_by": "operator", "confirmed_at": at.isoformat(),
+        },
+        at=at.isoformat(),
+    )
+    store.append(
+        "arch.registered",
+        VALIDATOR_ACTOR,
+        {"kind": "arch", "id": "ARCH-0001"},
+        {"arch_id": "ARCH-0001", "revision": 1, "arch_hash": arch_hash},
+        at=(at + timedelta(seconds=1)).isoformat(),
+    )
+    store.append(
+        "milestones.confirmed",
+        VALIDATOR_ACTOR,
+        {"kind": "milestone", "id": "PLAN"},
+        {"prd_id": "PRD-0001", "prd_rev": 1, "milestone_count": 1, "requirement_count": 1},
+        at=(at + timedelta(seconds=2)).isoformat(),
+    )
+    store.append(
+        "drawing.validated",
+        VALIDATOR_ACTOR,
+        {"kind": "drawing", "id": "DRW-0029"},
+        {
+            "drawing_id": "DRW-0029", "revision": 1, "drawing_hash": drw_hash, "json_hash": drw_hash,
+            "prd": {"id": "PRD-0001", "rev": 1, "hash": prd_hash}, "task_ids": ["T01"],
+        },
+        at=(at + timedelta(seconds=3)).isoformat(),
+    )
+    store.append(
+        "drawing.activated",
+        SUPERVISOR_ACTOR,
+        {"kind": "drawing", "id": "DRW-0029"},
+        {"drawing": {"id": "DRW-0029", "rev": 1}},
+        at=(at + timedelta(seconds=4)).isoformat(),
+    )
+    store.append(
+        "task.activated",
+        SUPERVISOR_ACTOR,
+        {"kind": "task", "id": "DRW-0029/T01"},
+        {"drawing_id": "DRW-0029", "task_id": "T01"},
+        at=(at + timedelta(seconds=5)).isoformat(),
+    )
+    return store
+
+
+class DryRunTick(unittest.TestCase):
+    """AC-13 & W-01: supervisor dry-run --ticks <N> zero ledger writes and <= 1 action per tick."""
+
+    def setUp(self) -> None:
+        self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
+
+    def test_dry_run_idle_zero_writes_and_single_action(self) -> None:
+        before = _ledger_snapshot(self.root)
+        with patch.object(supervisor.clock, "utc_now", return_value=NOW):
+            code, out, err = _run_cli("dry-run", "--ticks", "1", "--root", str(self.root), "--json")
+        self.assertEqual(code, 0, f"dry-run --ticks 1 failed: out={out!r} err={err!r}")
+        self.assertEqual(err, "")
+        payload = json.loads(out)
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["ticks_requested"], 1)
+        self.assertEqual(payload["ticks_executed"], 1)
+        self.assertEqual(payload["ledger_writes"], 0)
+        self.assertEqual(payload["actions_advanced"], 0)
+        self.assertEqual(payload["noop_ticks"], 1)
+        self.assertEqual(len(payload["decisions"]), 1)
+        self.assertEqual(payload["decisions"][0]["action"], "noop")
+        self.assertEqual(payload["decisions"][0]["actions_advanced"], 0)
+        self.assertEqual(payload["decisions"][0]["ledger_writes"], 0)
+        self.assertEqual(_ledger_snapshot(self.root), before)
+        self.assertFalse((self.root / "run" / "supervisor").exists())
+
+        # Plain-text output also exits 0 with zero writes.
+        with patch.object(supervisor.clock, "utc_now", return_value=NOW):
+            t_code, t_out, t_err = _run_cli("dry-run", "--ticks", "1", "--root", str(self.root))
+        self.assertEqual((t_code, t_err), (0, ""))
+        self.assertIn("ticks=1", t_out)
+        self.assertIn("ledger_writes=0", t_out)
+        self.assertEqual(_ledger_snapshot(self.root), before)
+
+        # Active task fixture: each tick advances at most 1 simulated action, zero real ledger writes.
+        active_root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        store = _seed_active_task_ledger(active_root, at=NOW)
+        snap_before = _ledger_snapshot(active_root)
+        t_run = NOW + timedelta(seconds=30)
+        with patch.object(supervisor.clock, "utc_now", return_value=t_run):
+            a_code, a_out, a_err = _run_cli("dry-run", "--ticks", "2", "--root", str(active_root), "--json")
+        self.assertEqual((a_code, a_err), (0, ""), f"active dry-run failed: out={a_out!r} err={a_err!r}")
+        a_data = json.loads(a_out)
+        self.assertEqual(a_data["ledger_writes"], 0)
+        self.assertEqual(a_data["ticks_executed"], 2)
+        for dec in a_data["decisions"]:
+            self.assertIn(dec["actions_advanced"], (0, 1))
+            self.assertEqual(dec["ledger_writes"], 0)
+        # Tick 1 simulates dispatch (1 action); tick 2 sees simulated in-flight -> noop (0 actions).
+        self.assertEqual(a_data["decisions"][0]["action"], "dispatch")
+        self.assertEqual(a_data["decisions"][0]["actions_advanced"], 1)
+        self.assertEqual(a_data["decisions"][1]["action"], "noop")
+        self.assertEqual(a_data["decisions"][1]["actions_advanced"], 0)
+        self.assertEqual(_ledger_snapshot(active_root), snap_before)
+        self.assertEqual(store.verify(), snap_before[2])
+
+    def test_invalid_ticks_rejected(self) -> None:
+        """W-01 negative: --ticks 0 / -1 / abc rejected immediately with E_FIELD_OUT_OF_RANGE (exit 2), zero writes."""
+        _require_judge(self)
+        before = _ledger_snapshot(self.root)
+        for bad in ("0", "-1", "abc", "", "1.5"):
+            with self.subTest(ticks=bad):
+                with patch.object(supervisor.clock, "utc_now", return_value=NOW):
+                    code, out, err = _run_cli("dry-run", "--ticks", bad, "--root", str(self.root))
+                self.assertEqual(code, 2, f"expected exit 2 for --ticks {bad!r}, got {code}: out={out!r} err={err!r}")
+                self.assertEqual(out, "")
+                self.assertIn("E_FIELD_OUT_OF_RANGE", err)
+                self.assertEqual(_ledger_snapshot(self.root), before)
+                self.assertFalse((self.root / "run" / "supervisor").exists())
+
+
+class JudgeContract(unittest.TestCase):
+    """AC-16 & W-02: replaceable offline FakeJudge full round + code-owned ledger boundary."""
+
+    def test_offline_fake_judge_full_round_all_six_actions_and_code_owned_ledger(self) -> None:
+        sj = _require_judge(self)
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        store = _seed_active_task_ledger(root, at=NOW)
+        initial_count = len(store.verified_events())
+
+        # Verify closed set of six REQ-11 judgment action kinds.
+        self.assertEqual(
+            set(sj.JUDGE_ACTION_KINDS),
+            {"adjudicate_finding", "insert_repair", "pause_stop", "select_channel", "sign_drawing", "escalate"},
+        )
+
+        # FakeJudge returns all 6 judgment actions + 1 idle None tick; holds zero ledger write handles.
+        script = (
+            sj.JudgeAction(
+                kind="select_channel",
+                target="DRW-0029/T01",
+                reason="select offline deterministic worker channel",
+                payload={"channel": "offline-fake", "group": "group-1", "worker_type": "code"},
+            ),
+            sj.JudgeAction(
+                kind="adjudicate_finding",
+                target="review:code:D-1",
+                reason="finding F-01 confirmed genuine",
+                payload={"fid": "F-01", "review_id": "code:D-1", "verdict": "upheld"},
+            ),
+            sj.JudgeAction(
+                kind="insert_repair",
+                target="DRW-0029/T01",
+                reason="insert repair for confirmed finding F-01",
+                payload={"drawing_id": "DRW-0029", "task_id": "T01", "findings": ["F-01"]},
+            ),
+            sj.JudgeAction(
+                kind="sign_drawing",
+                target="DRW-0029",
+                reason="record operator-authorized drawing confirmation",
+                payload={
+                    "drawing_id": "DRW-0029",
+                    "revision": 1,
+                    "capability_ref": "operator@2026-11-28:design confirmation",
+                    "expires_at": (NOW + timedelta(hours=2)).isoformat(),
+                },
+            ),
+            sj.JudgeAction(
+                kind="escalate",
+                target="DRW-0029/T01",
+                reason="notify operator of repeated channel congestion",
+                payload={
+                    "object": {"kind": "task", "id": "DRW-0029/T01"},
+                    "detail": "primary channel deferred twice",
+                    "suggested_action": "check secondary channel quota",
+                },
+            ),
+            sj.JudgeAction(
+                kind="pause_stop",
+                target="DRW-0029/T01",
+                reason="pause task pending human verdict",
+                payload={
+                    "drawing_id": "DRW-0029",
+                    "task_id": "T01",
+                    "code": "BLOCK_VERDICT_CONFLICT",
+                    "suggested_action": "operator adjudicates conflicting evidence",
+                    "default_if_ignored": "stay blocked until operator responds",
+                },
+            ),
+            None,  # idle tick -> noop, zero ledger writes
+        )
+        judge = sj.FakeJudge(script=script)
+        self.assertIsInstance(judge, sj.SupervisorJudge)
+        for attr in ("ledger", "ledger_store", "append", "write_ledger", "commit"):
+            self.assertFalse(hasattr(judge, attr), f"FakeJudge must not expose write handle {attr!r}")
+
+        committed: list[dict] = []
+
+        def code_side_commit(planned: object) -> dict:
+            actor = REVIEWER_ACTOR if planned.actor_role == "reviewer" else SUPERVISOR_ACTOR
+            ev = store.append(planned.event_type, actor, planned.obj, planned.payload, at=planned.at)
+            committed.append(ev)
+            return ev
+
+        loop = sj.DeterministicTickLoop()
+        start_now = NOW + timedelta(minutes=1)
+        report = loop.run_round(
+            store.verified_events(),
+            start_now=start_now,
+            judge=judge,
+            commit_event=code_side_commit,
+            max_ticks=len(script),
+            tick_interval_s=2,
+            events_provider=store.verified_events,
+        )
+
+        self.assertEqual(report.ticks_executed, 7)
+        self.assertEqual(report.actions_advanced, 6)
+        self.assertEqual(report.noop_ticks, 1)
+        self.assertEqual(report.selected_channels, ("offline-fake",))
+        # Every tick advances at most 1 action; idle tick writes 0 events.
+        for dec in report.decisions:
+            self.assertIn(dec.actions_advanced, (0, 1))
+            if dec.action == "noop":
+                self.assertEqual(dec.ledger_writes, 0)
+        self.assertEqual([dec.action for dec in report.decisions], [
+            "select_channel", "adjudicate_finding", "insert_repair",
+            "sign_drawing", "escalate", "pause_stop", "noop",
+        ])
+        # Code side committed the 5 ledger-backed actions; select_channel and noop wrote 0 ledger events.
+        self.assertEqual([ev["type"] for ev in committed], [
+            "finding.adjudicated", "task.repairing", "grant.recorded", "escalation.raised", "task.blocked",
+        ])
+        all_events = store.verified_events()
+        self.assertEqual(len(all_events), initial_count + 5)
+        self.assertEqual(store.verify(), len(all_events))
+
+        # Determinism: same events + fixed clock + fresh FakeJudge produce identical report hash.
+        root2 = Path(self.enterContext(TemporaryDirectory())).resolve()
+        store2 = _seed_active_task_ledger(root2, at=NOW)
+        report2 = loop.run_round(
+            store2.verified_events(),
+            start_now=start_now,
+            judge=sj.FakeJudge(script=script),
+            commit_event=lambda p: store2.append(
+                p.event_type, REVIEWER_ACTOR if p.actor_role == "reviewer" else SUPERVISOR_ACTOR, p.obj, p.payload, at=p.at
+            ),
+            max_ticks=len(script),
+            tick_interval_s=2,
+            events_provider=store2.verified_events,
+        )
+        self.assertEqual(report.input_hash, report2.input_hash)
+        self.assertEqual(
+            [d.to_dict() for d in report.decisions],
+            [d.to_dict() for d in report2.decisions],
+        )
+
+    def test_unknown_or_direct_write_action_rejected(self) -> None:
+        """W-02 negative: unregistered action or direct-write attempt rejected with E_FIELD_OUT_OF_RANGE, zero writes."""
+        sj = _require_judge(self)
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        store = _seed_active_task_ledger(root, at=NOW)
+        snap_before = _ledger_snapshot(root)
+        loop = sj.DeterministicTickLoop()
+        commits: list[object] = []
+
+        class _UnknownActionJudge:
+            def decide(self, context: object) -> object:
+                return sj.JudgeAction(kind="ledger.append", target="DRW-0029/T01", reason="sneak append", payload={})
+
+        class _DirectWritePayloadJudge:
+            def decide(self, context: object) -> object:
+                return sj.JudgeAction(
+                    kind="escalate",
+                    target="DRW-0029/T01",
+                    reason="sneak direct write flag",
+                    payload={
+                        "object": {"kind": "task", "id": "DRW-0029/T01"},
+                        "detail": "trying direct write",
+                        "suggested_action": "none",
+                        "direct_write": True,
+                    },
+                )
+
+        class _RawDictJudge:
+            def decide(self, context: object) -> object:
+                return {"type": "task.accepted", "direct_write": True}
+
+        class _HandleBearingJudge:
+            def __init__(self, handle: object) -> None:
+                self.ledger = handle
+
+            def decide(self, context: object) -> object:
+                return None
+
+        for label, bad_judge in (
+            ("unknown_action_kind", _UnknownActionJudge()),
+            ("direct_write_payload", _DirectWritePayloadJudge()),
+            ("raw_dict_return", _RawDictJudge()),
+            ("ledger_handle_attribute", _HandleBearingJudge(store)),
+        ):
+            with self.subTest(case=label):
+                with self.assertRaises(sj.JudgeError) as ctx:
+                    loop.step(
+                        store.verified_events(),
+                        now=NOW + timedelta(seconds=30),
+                        judge=bad_judge,
+                        commit_event=commits.append,
+                    )
+                self.assertEqual(ctx.exception.code, "E_FIELD_OUT_OF_RANGE")
+                self.assertEqual(commits, [])
+                self.assertEqual(_ledger_snapshot(root), snap_before)
+
+
+class RetryFold(unittest.TestCase):
+    """REQ-08 fold retry/backoff invariants: 15m/1h/3h, deferred exempt from attempts, ok resets."""
+
+    def test_req08_fold_backoff_tiers_deferred_and_ok_reset(self) -> None:
+        sj = _require_judge(self)
+
+        def _req(seq: int, did: str, at: datetime) -> dict:
+            return {
+                "seq": seq, "type": ledger_core.DISPATCH_REQUESTED, "at": at.isoformat(),
+                "actor": SUPERVISOR_ACTOR, "object": {"kind": "dispatch", "id": did},
+                "payload": {
+                    "dispatch_id": did, "kind": "build", "target": "DRW-0029/T01",
+                    "runner": {"channel": "offline", "run_id": f"r-{seq}"},
+                    "timeout_s": 60, "prompt": {"path": "p", "sha256": "0" * 64}, "fingerprint": "f",
+                },
+            }
+
+        def _ended(seq: int, did: str, outcome: str, at: datetime, *, reason: str = "fail") -> dict:
+            return {
+                "seq": seq, "type": ledger_core.DISPATCH_ENDED, "at": at.isoformat(),
+                "actor": SUPERVISOR_ACTOR, "object": {"kind": "dispatch", "id": did},
+                "payload": {
+                    "dispatch_id": did, "outcome": outcome, "exit_code": 0 if outcome in ("ok", "returned") else 1,
+                    "error_class": None if outcome in ("ok", "returned") else "crash",
+                    "excerpt": {"reason": reason}, "tier": None if outcome in ("ok", "returned") else 1,
+                    "blocked_code": None,
+                },
+            }
+
+        def _deferred(seq: int, did: str, at: datetime) -> dict:
+            return {
+                "seq": seq, "type": ledger_core.DISPATCH_DEFERRED, "at": at.isoformat(),
+                "actor": SUPERVISOR_ACTOR, "object": {"kind": "dispatch", "id": did},
+                "payload": {
+                    "dispatch_id": did, "worker_type": "code", "artifact_kind": "code",
+                    "stage": "dispatch", "tried_groups": ["g1"], "reason": "overload",
+                },
+            }
+
+        t0 = NOW
+        events = [
+            _req(1, "D-1", t0),
+            _ended(2, "D-1", "timeout", t0 + timedelta(minutes=1)),  # failure #1 -> 15m (900s), attempts=1
+        ]
+        s1 = sj.fold_retry_states(events, now=t0 + timedelta(minutes=5))["DRW-0029/T01"]
+        self.assertEqual((s1.attempts, s1.consecutive_failures, s1.backoff_tier, s1.backoff_seconds), (1, 1, 1, 900))
+        self.assertEqual(s1.next_retry_at, (t0 + timedelta(minutes=16)).isoformat())
+        self.assertFalse(s1.retry_ready)
+        self.assertEqual(s1.wait_seconds, 660)
+
+        # Past 15m -> retry_ready becomes True.
+        s1_ready = sj.fold_retry_states(events, now=t0 + timedelta(minutes=16))["DRW-0029/T01"]
+        self.assertTrue(s1_ready.retry_ready)
+        self.assertEqual(s1_ready.wait_seconds, 0)
+
+        # Failure #2 is deferred: attempts stays 1 (deferred not counted), backoff escalates to tier 2 (1h = 3600s).
+        t_def = t0 + timedelta(minutes=17)
+        events.extend([_req(3, "D-2", t_def), _deferred(4, "D-2", t_def)])
+        s2 = sj.fold_retry_states(events, now=t_def + timedelta(minutes=10))["DRW-0029/T01"]
+        self.assertEqual((s2.attempts, s2.consecutive_failures, s2.backoff_tier, s2.backoff_seconds), (1, 2, 2, 3600))
+        self.assertEqual(s2.next_retry_at, (t_def + timedelta(hours=1)).isoformat())
+        self.assertFalse(s2.retry_ready)
+
+        # Failure #3 is ended error: attempts becomes 2, backoff escalates to tier 3 (3h = 10800s).
+        t_err = t_def + timedelta(hours=1, minutes=5)
+        events.extend([_req(5, "D-3", t_err), _ended(6, "D-3", "error", t_err)])
+        s3 = sj.fold_retry_states(events, now=t_err + timedelta(hours=1))["DRW-0029/T01"]
+        self.assertEqual((s3.attempts, s3.consecutive_failures, s3.backoff_tier, s3.backoff_seconds), (2, 3, 3, 10800))
+        self.assertEqual(s3.next_retry_at, (t_err + timedelta(hours=3)).isoformat())
+
+        # Failure #4 deferred: attempts stays 2, backoff stays capped at 3h (10800s) from new at.
+        t_def2 = t_err + timedelta(hours=3, minutes=1)
+        events.extend([_req(7, "D-4", t_def2), _deferred(8, "D-4", t_def2)])
+        s4 = sj.fold_retry_states(events, now=t_def2 + timedelta(minutes=1))["DRW-0029/T01"]
+        self.assertEqual((s4.attempts, s4.consecutive_failures, s4.backoff_tier, s4.backoff_seconds), (2, 4, 3, 10800))
+        self.assertEqual(s4.next_retry_at, (t_def2 + timedelta(hours=3)).isoformat())
+
+        # Success outcome=ok resets both attempts and backoff tier to 0.
+        t_ok = t_def2 + timedelta(hours=4)
+        events.extend([_req(9, "D-5", t_ok), _ended(10, "D-5", "ok", t_ok)])
+        s_ok = sj.fold_retry_states(events, now=t_ok + timedelta(seconds=1))["DRW-0029/T01"]
+        self.assertEqual((s_ok.attempts, s_ok.consecutive_failures, s_ok.backoff_tier, s_ok.backoff_seconds), (0, 0, 0, 0))
+        self.assertIsNone(s_ok.next_retry_at)
+        self.assertTrue(s_ok.retry_ready)
+
+        # Future events after injected `now` are ignored.
+        s_past = sj.fold_retry_states(events, now=t_def2 + timedelta(minutes=1))["DRW-0029/T01"]
+        self.assertEqual((s_past.attempts, s_past.consecutive_failures, s_past.backoff_tier), (2, 4, 3))
+
+        # Naive clock is rejected with E_FIELD_OUT_OF_RANGE.
+        with self.assertRaises(sj.JudgeError) as naive_ctx:
+            sj.fold_retry_states(events, now=datetime(2026, 11, 28, 10, 0, 0))
+        self.assertEqual(naive_ctx.exception.code, "E_FIELD_OUT_OF_RANGE")
+
+        # Backoff cooldown causes dry-run tick to return noop with zero writes.
+        active_root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        store = _seed_active_task_ledger(active_root, at=t0)
+        store.append(
+            ledger_core.DISPATCH_REQUESTED, SUPERVISOR_ACTOR, {"kind": "dispatch", "id": "D-bo-1"},
+            {"dispatch_id": "D-bo-1", "kind": "build", "target": "DRW-0029/T01", "runner": {"channel": "offline", "run_id": "r-bo"}, "timeout_s": 60, "prompt": {"path": "p", "sha256": "0" * 64}, "fingerprint": "f"},
+            at=(t0 + timedelta(seconds=10)).isoformat(),
+        )
+        store.append(
+            ledger_core.DISPATCH_STARTED, SUPERVISOR_ACTOR, {"kind": "dispatch", "id": "D-bo-1"},
+            {"dispatch_id": "D-bo-1", "prompt_sha256": "0" * 64},
+            at=(t0 + timedelta(seconds=12)).isoformat(),
+        )
+        store.append(
+            ledger_core.DISPATCH_ENDED, SUPERVISOR_ACTOR, {"kind": "dispatch", "id": "D-bo-1"},
+            {"dispatch_id": "D-bo-1", "outcome": "timeout", "exit_code": None, "error_class": None, "excerpt": {"reason": "timeout"}, "tier": 1, "blocked_code": None},
+            at=(t0 + timedelta(seconds=20)).isoformat(),
+        )
+        dr = sj.plan_dry_run_ticks(store.verified_events(), ticks=1, now=t0 + timedelta(minutes=5))
+        self.assertEqual((dr.ledger_writes, dr.actions_advanced, dr.decisions[0].action, dr.decisions[0].reason, dr.decisions[0].retry_ready), (0, 0, "noop", "backoff_wait", False))
+
+        # Signal-driven FakeJudge default policy works offline without a script.
+        sig_judge = sj.FakeJudge()
+        sig_dec = sj.DeterministicTickLoop().step(
+            store.verified_events(), now=t0 + timedelta(minutes=20), judge=sig_judge,
+            signals=({"kind": "select_channel", "target": "DRW-0029/T01", "payload": {"channel": "offline-sig"}},),
+        )
+        self.assertEqual((sig_dec.action, sig_dec.actions_advanced, sig_dec.selected_channel, sig_dec.ledger_writes), ("select_channel", 1, "offline-sig", 0))
+
+
+if __name__ == "__main__":
+    unittest.main()
