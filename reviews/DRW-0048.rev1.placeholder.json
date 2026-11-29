@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "1c73d8e12d853c82dcc3ffc825a1888ca8c84a328b01651c38d1d5f51c7dc05d",
+    "id": "DRW-0048",
+    "kind": "drawing",
+    "rev": 1
+  },
+  "at": "2026-11-29T23:06:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：图纸 DRW-0048 rev1 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0048.rev1.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "M10A 第一刀（REQ-186/190/192/201）：统一授权命令、三种关图依据、显式重派与开图前预检；图纸评审待 M10B 文档评审桥落地后补",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M10A"
+}

@@ -78,7 +78,7 @@
       "id": "D-24d8b22554354feb940cf70e3720d4f6:F-05",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[ARCH_LAYER_VIOLATION] CLI 仍自行取得事务的账本锁，再用 ledger_locked=True 让债务服务跳过取锁。图纸明确要求评审入口只调用一个持锁操作；现在 CLI 和 API 仍分别决定事务从哪里开始。"
     },
     {
@@ -87,7 +87,7 @@
       "id": "D-24d8b22554354feb940cf70e3720d4f6:F-06",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BREAK_API_CHANGED] 只读投影在最后一次文件采样之后才读账本。同一争议回滚后重试成功时，L4 可将重试的事件套到旧债表，重新列出一条当时已经关闭的债务。应在读取账本并计算投影后复核 WAL 和主表，变化时重试。"
     },
     {
@@ -96,7 +96,7 @@
       "id": "D-ceeceaf88bb5441ab4a155183bce215a:F-32-01",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BIZ_AC_MISMATCH] 同一 ID 的核销先落盘时，合并会丢弃随后提交的有效豁免；结果取决于谁先写，而不是图纸规定的 closed < waived。"
     },
     {
@@ -105,7 +105,7 @@
       "id": "D-ceeceaf88bb5441ab4a155183bce215a:F-32-02",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BREAK_API_CHANGED] 可重试的快照竞争被写入口误报为债表损坏，调用方无法据错误码决定重试。"
     },
     {
@@ -114,7 +114,7 @@
       "id": "D-ceeceaf88bb5441ab4a155183bce215a:F-32-03",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BREAK_API_CHANGED] 即使债表稳定且没有恢复记录，一次 L2/L4 快照也会完整读取、解析债表两次；现有的单读回归看不到第二次 I/O。"
     },
     {
@@ -123,7 +123,7 @@
       "id": "D-c8f3d1067bc7422bb700642fd66487e1:F-01",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BIZ_AC_MISMATCH] 大小写别名修复没有被回归用例锁住：即使移除 casefold 回退，现有大小写用例的结果也不会改变。"
     },
     {
@@ -132,7 +132,7 @@
       "id": "D-5c37a92c782c45a59156fc9f9cdc1874:F-01",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BIZ_AC_MISMATCH] delta 将缺少 rule 与显式 rule:null 视为相同，允许旧 finding 增删受保护的键。"
     },
     {
@@ -141,7 +141,7 @@
       "id": "D-5c37a92c782c45a59156fc9f9cdc1874:F-02",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BIZ_AC_MISMATCH] 提示词回归测试会从输入快照匹配字段名，无法锁定发给模型的七字段指令。"
     },
     {
@@ -150,7 +150,7 @@
       "id": "D-71858d1ee4ef416bb24fac6c0fc6749a:F-01",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BIZ_AC_MISMATCH] 指导已经替换成功时，图纸复核失败仍只返回普通错误；调用方拿不到收据，但下一轮可以读到本次新指导。"
     },
     {
@@ -159,7 +159,7 @@
       "id": "D-71858d1ee4ef416bb24fac6c0fc6749a:F-02",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[ARCH_LAYER_VIOLATION] 图纸正文和归档绕过已有受限读取边界；预览与常规首派都可能在哈希校验前阻塞或读入任意大小的文件。"
     },
     {
@@ -168,7 +168,7 @@
       "id": "D-7cd482aa47624f4c8ed5b259737e3c1e:F-01",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BIZ_AC_MISMATCH] custom_dispatch 的收口检查读取未按 at 截断的完整账本，未来时间戳的 drawing.closed 事件可能阻塞当前时刻本应合法的派工。"
     },
     {
@@ -177,7 +177,7 @@
       "id": "D-9b4d1b343eed4e02ac40b5c466f2b9bd:F-01",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BIZ_NOT_IMPLEMENTED] 无现有租约时的冷接管分支先调用 rotate，随后仍断言 existing 非空；该状态没有结构化拒绝路径，可能以断言异常结束并留下部分状态。"
     },
     {
@@ -186,7 +186,7 @@
       "id": "D-21dc641190384708a2228c68630076c2:F-01",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BIZ_WIRING_MISSING] pause --drain/--interrupt 只持久化 adhoc 状态，没有接入 supervisor_wake 的主派工暂停、排空或中断路径；主督导仍可能启动新任务，--interrupt 也不会取消或回收已有主任务。"
     },
     {
@@ -195,7 +195,7 @@
       "id": "D-96e8c1ea69414a8e84744f72371eaa9c:F-02",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BREAK_API_CHANGED] 冻结期间的 tick 跳过现有唤醒包停机逻辑；即使操作员已请求介入，常驻督导也只继续报告 adhoc_frozen。"
     },
     {
@@ -204,7 +204,7 @@
       "id": "D-96e8c1ea69414a8e84744f72371eaa9c:F-03",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[ARCH_LAYER_VIOLATION] 行级审计限制了修改前文件的读取量，却无界读取修改后文件；终审可在持有账本锁时分配远超基线配额的内存。"
     },
     {
@@ -213,7 +213,7 @@
       "id": "D-96e8c1ea69414a8e84744f72371eaa9c:F-09",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[ARCH_DUPLICATE_TRUTH] 确认已提交到仓外权威镜像后，工作区投影的写入失败仍可让 CLI 返回失败；调用方重试时令牌已被消费。"
     },
     {
@@ -222,7 +222,7 @@
       "id": "D-2a25889b7f41474ca9a358c80e951781:F-06",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[ARCH_DUPLICATE_TRUTH] 报告的 input_hash 不绑定决定所用的事件内容，不同派工决定可以具有相同输入收据。"
     },
     {
@@ -231,7 +231,7 @@
       "id": "D-33595e519efb41369de7d2d20e109a92:F-11",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BREAK_API_CHANGED] 升级前已写入的按键 journal 没有操作标签；升级后即使其 committed_seqs 与账本完全一致，也不能重放，pending 记录也不能继续恢复。"
     },
     {
@@ -240,7 +240,7 @@
       "id": "D-33595e519efb41369de7d2d20e109a92:F-12",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BIZ_WIRING_STRICT_PARSE_MISSING] 拒绝回执为兼容 reason 标签而跳过了整个事件 payload 的一致性检查，重放可返回与已验证账本不同的 task.blocked 业务字段。"
     },
     {
@@ -249,7 +249,7 @@
       "id": "D-136de55612c44271a51b1da9a13702f9:F-10",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[ARCH_DUPLICATE_TRUTH] 信封冲突校验早于时间过滤；同一 run 的未来副本会让原本可回放的历史快照抛错。"
     },
     {
@@ -258,7 +258,7 @@
       "id": "D-136de55612c44271a51b1da9a13702f9:F-11",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[ARCH_DUPLICATE_TRUTH] 首次图级激活前的无版本任务激活被归入最新注册版本，使 repair 可以针对账本未选中的任务。"
     },
     {
@@ -321,7 +321,7 @@
       "id": "D-7b71a743f7dc4374b2d8c8e84ca1daf2:F-02",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BIZ_AC_MISMATCH] 同码、同轮键的再次阻塞可把上一次的唤醒包认作已投递；时间相等不能证明阻塞序号相同。"
     },
     {
@@ -330,8 +330,62 @@
       "id": "D-0ab6efd0d27d43439388702548df2334:F-02",
       "owner": "supervisor",
       "severity": "p2",
-      "status": "open",
+      "status": "closed",
       "summary": "[BIZ_WIRING_MISSING] 新增首派用例证明了超限图纸不会启动 worker，却没有证明它在读取或解析前被拒；实际首派会先无界读取并解析工作图纸。"
+    },
+    {
+      "artifact": "DRW-0045/T01:src/codist/review_channel.py:1354",
+      "due": "2026-12-29",
+      "id": "D-512b3c0c18644bf48171c724d97a4343:F-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BIZ_AC_MISMATCH] 轮询能识别请求文件已被替换，却对同字节重投静默返回；应区分已知文件签名变化的重投与缓存丢失后重新发现原文件。"
+    },
+    {
+      "artifact": "DRW-0045/T01:src/codist/review_channel.py:1013",
+      "due": "2026-12-29",
+      "id": "D-512b3c0c18644bf48171c724d97a4343:F-02",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BIZ_WIRING_STRICT_PARSE_MISSING] 注入 runner 发布的 JSON 即使缺少整个 rubric，也能得到 completed 回执。应在确认前验证必填报告结构，而非把缺失的探针信息视为成功。"
+    },
+    {
+      "artifact": "DRW-0045/T01:src/codist/review_channel.py:1295",
+      "due": "2026-12-29",
+      "id": "D-512b3c0c18644bf48171c724d97a4343:F-03",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BIZ_AC_MISMATCH] 注入 runner 的硬超时和关闭只停止等待，不停止正在执行评审的线程；收到终态后 runner 仍可继续操作。"
+    },
+    {
+      "artifact": "DRW-0045/T01:src/codist/review_channel.py:895",
+      "due": "2026-12-29",
+      "id": "D-512b3c0c18644bf48171c724d97a4343:F-04",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[ARCH_LAYER_VIOLATION] 32 MiB 限额在 git archive 写完整个临时文件后才生效；应在接收归档字节时计数并在越限时停止生成。"
+    },
+    {
+      "artifact": "DRW-0045/T01:src/codist/review_channel.py:1370",
+      "due": "2026-12-29",
+      "id": "D-512b3c0c18644bf48171c724d97a4343:F-05",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BIZ_AC_MISMATCH] 冷恢复回执建议在下一轮重投，但保留在磁盘上的上一轮报告没有宿主确认，按该建议操作必然再失败并消耗一轮。此状态应直接提示 propose，或提供真正可执行的恢复路径。"
+    },
+    {
+      "artifact": "DRW-0047/T02:src/codist/supervisor.py:117",
+      "due": "2026-12-29",
+      "id": "D-281750b6021b4357895bb43f94e32830:F-07",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[ARCH_LAYER_VIOLATION] 替换包写成后若收据未写成，重试既不认新包已投递，也不能再用旧包身份替换它。"
     }
   ],
   "schema": "codist/p2-debt@1"

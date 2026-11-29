@@ -1,11 +1,11 @@
 # 里程碑划分提案
 
-十二个里程碑，157 条需求全部有归属（M7B T0 草稿口径，来历见下面的「M7B」与「rev23」两节）。M1 覆盖的是"能让整条流程跑通"的那一批；图纸侧的
+十三个里程碑，182 条需求全部有归属（rev31 口径；较早的 T0 草稿是十二个里程碑 / 157 条需求，来历见下面的「M7B」「rev23」与「rev31」三节）。M1 覆盖的是"能让整条流程跑通"的那一批；图纸侧的
 产品级校验（L1 关系层、干跑门禁、字段互指）也在 M1，但 M1 的图纸会分多张出，
 第一张只覆盖跑通所必需的部分。
 
-下表是 rev20 时的六里程碑快照，原样保留作为历史；**现行草稿口径是 12 个里程碑**
-（M1…M6、M5B、M5C、M7、M7B、M8、M9），REQ 归属与 from_state / to_state 以「M7B」「rev23」两节与
+下表是 rev20 时的六里程碑快照，原样保留作为历史；**现行草稿口径是 13 个里程碑**
+（M1…M6、M5B、M5C、M7、M7B、M8、M9、M10），REQ 归属与 from_state / to_state 以「M7B」「rev23」「rev31」三节与
 文末机器块为准。
 
 > ⚠ **rev29 起，M8 / M9 的现行范围只取文末机器块的 `M8` / `M9` 两行**
@@ -108,14 +108,49 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
 17% **不是每个里程碑的硬指标**——实际按组件边界与交付顺序切成 32 / 24 / 17 / 12 / 7 / 15 条 REQ。
 切分理由（组件边界、交付顺序、工程管理）沿用 rev9 的正文，不再重排。
 
+## rev31（2026-11-29）：上游 pin 升到 PRD rev47 / ARCH rev48，REQ-182 归 M10
+
+**为什么改。** 计划上一版 rev30 钉的是 `PRD-0001 rev40` 与 `ARCH-0001 rev34`，而账本此后已注册
+PRD rev47（seq 1134）与 ARCH rev48（seq 1138），且 ARCH rev48 的注册事件钉的正是 PRD rev47——
+三方 pin 里只有计划这一侧停在旧版，`codist.milestones check` 报 `E_MS_PRD_MISMATCH`。同一次修里补上
+`REQ-182` 的归属（PRD rev44 新增，此前没有里程碑认领，报 `E_MS_REQ_ORPHAN`）。
+
+**REQ-182 为什么进 M10 而不回填 M9。** REQ-182（评审执行位置：worker 触发、宿主执行）的实现已由
+M9 的 `DRW-0045/T01` 交付并在 seq 1170 验收；但 M9 的 plan 钉的是 rev40，从未声明这条 REQ，收口判据
+（seq 1280/1281）是按 15 条 REQ / 17 条 AC 成立的。把 REQ-182 塞回 M9 等于事后改写一个已收口里程碑的
+范围并迫使它再收口一次；按「已收口的收口事实不改写」的口径，改由 M10 承接它的正式验收（AC-208 的
+四个用例在 M10 收口时重跑），并把「M9 交付了未声明的 REQ」如实记账（`docs/M10-BACKLOG.md` A0c）。
+
+**规模口径。** `scale_hint` 由 `target_count=12` 改为 `target_count=13`：REQ 仍是 182 条（REQ-182 自
+rev44 起已在册），里程碑由 12 变 13 只因为新增 M10。M1…M9 的 `req_refs`、`after` 与起止状态一字未动。
+
+
+## rev32（2026-11-29）：M10 拆成 M10A / M10B / M10C，上游 pin 升到 PRD rev48 / ARCH rev49
+
+**为什么拆。** PRD rev48 一次新增 19 条 REQ（`REQ-183`…`REQ-201`）与 19 组验收（`AC-209`…`AC-227`），
+一次收口会把「止血」和「新能力」混在同一个里程碑里：A 段的每一项都是后面每一轮都要过的关卡
+（棘轮行限、仓外临时目录、重派路由、收口摘要可复跑、到期债、Git），不先修它们，B/C 的每一轮
+都会多花时间等阻塞。拆分沿用 M5B/M5C/M7B 的既有先例。
+
+**拓扑与归属。** `M10` 由三段取代：`M10A after ["M9"]`、`M10B after ["M10A"]`、`M10C after ["M10B"]`；
+REQ 归属按依赖切：A 段 10 条（含 `REQ-182` 的正式验收）、B 段 4 条、C 段 6 条，合计 201 条。
+M1…M9 的 `req_refs`、`after` 与起止状态一字未动；`prd` 钉 `PRD-0001 rev48`（`7c555eac…`），
+`arch` 钉 `ARCH-0001 rev49`（`df32f246…`）。
+
+**规模口径。** `scale_hint` 由 `target_count=13` 改为 `15`，与 15 个里程碑对齐；REQ 由 182 增到 201、
+AC 由 208 增到 227，全部来自 README 已判定的 M10 需求文档二十二个锚点。
+
+**A 段为什么含 `REQ-201`（统一授权命令）与 `REQ-193`（仪式命令化）。** A 段的棘轮额度、历史关图与到期债
+顺延都需要「操作员授权一次」这个动作；现在 16 条 `grant.recorded` 全是一次性脚本写的，没有统一入口，
+五类授权会各自发明一种写法。仪式命令化里的「拒未来 `--at`」与「`wait` 有界」正是 A 段白等的两个成因。
 
 ```codist-milestones
 {
   "schema": "codist/milestones@2",
   "prd": {
     "id": "PRD-0001",
-    "rev": 40,
-    "hash": "54fae0aff72f32e36cdd1bfa88491ec106980b3c5c6408368ec4cfddf70284cd"
+    "rev": 48,
+    "hash": "7c555eacf96c7bb36dcf2fcce81f4fd011a0bb5a2e02b7cec97b344de7453452"
   },
   "milestones": [
     {
@@ -428,18 +463,71 @@ PRD rev19 之后的第一版 `plan-milestones@2`（M4.2）：机器块新增 **A
         "REQ-180",
         "REQ-181"
       ]
+    },
+    {
+      "id": "M10A",
+      "title": "止血与解锁：发布卫生、到期债、运行期缺陷、重派路由、预检、棘轮额度、图纸终态与仪式命令化",
+      "after": [
+        "M9"
+      ],
+      "from_state": "M9 已收口：REQ-182 的实现已由 DRW-0045/T01 交付但 M9 的 plan 未声明它；棘轮每修一次门禁都要先升 ARCH；仓内临时目录与缺少超时的 `supervisor wait` 会让 worker 轮白等；已收口里程碑里的未受理任务没有重派入口；21 张前账本图与 DRW-0044 关不了图；148 条账本事件不在 Git 里；11-30 有 4 条契约债到期",
+      "to_state": "REQ-182 的 AC-208 四例在 M9 之上重跑通过；棘轮额度可常设授权（50%/100%）、单文件行限进 `.codist/agents.json` 且改配置不追溯基线；`doctor --preflight` 与派工器把仓外 TEMP、超时、pin 漂移挡在通道之前；`worker run --dispatch-target` 可重派已收口里程碑的激活任务并新增 `BLOCK_NO_ROUTE`；46 张图全部有终态（三种 `basis`）；收口摘要同树两次逐字相等；11-30 的 4 条契约债按授权顺延到 M10 收口；M9 收口成果分四个提交入 Git；`codist grant record/list/revoke` 可用",
+      "req_refs": [
+        "REQ-182",
+        "REQ-184",
+        "REQ-186",
+        "REQ-190",
+        "REQ-192",
+        "REQ-193",
+        "REQ-196",
+        "REQ-197",
+        "REQ-198",
+        "REQ-201"
+      ]
+    },
+    {
+      "id": "M10B",
+      "title": "门禁说真话：受理版钉 basis、收口两栏、红绿配对、负例阻断、证据豁免、文档评审桥与裁决扩展",
+      "after": [
+        "M10A"
+      ],
+      "from_state": "A1–A4/A6 未落地：验收门与收口回放对同一红项给出相反结论；文档类评审仍是占位（不调模型、`independent=false`），46 条占位只是记账；门禁码与评审 finding 冲突时没有出口",
+      "to_state": "受理时把规则版本钉进 `task.accepted.basis`，收口按 `policy_id` 输出历史与当前两栏，红绿配对改为同任务同断言的一次修前红加一次修后绿，负例在编写期阻断，replay-basis 删除；四类文档经宿主桥产出真评审且注册门按 findings 判（生效点后不接受占位）；`discipline_only` 缺口可写 `evidence.waived` 永久豁免；`finding.adjudicated` 支持 `source=gate` 的裁决并自动生成门禁缺陷待办",
+      "req_refs": [
+        "REQ-185",
+        "REQ-187",
+        "REQ-188",
+        "REQ-195"
+      ]
+    },
+    {
+      "id": "M10C",
+      "title": "通道与教学：简易修订通道、设计阶段派工、错误封套、教学遥测与决策收件箱",
+      "after": [
+        "M10B"
+      ],
+      "from_state": "B 段已交付可信任的门禁与评审出口；但用户要微调需求仍走完整链路，常驻督导只在 dispatch 阶段派 code worker，拒绝码多数不带可执行 fix，教学门只要求有增量文档，待人工决定的事项散在五个命令里",
+      "to_state": "操作员授权 `fastlane@1` 后 ≤3 条 REQ 可在一次事务里批量注册并插队（退役不删）；常驻督导在 prd/arch/milestones/drawing 阶段按 route 派设计类 worker（走 adhoc 通道、PRD 需 operator 授权串）；所有 CLI 的拒绝输出带可执行 fix 与按码索引的排障文档；teaching stats 与提示包让撞墙可追；`codist inbox` 把五类待决事项汇成一屏并给可复制命令；访谈 skill 能产出过 `sources check` 的讨论记录",
+      "req_refs": [
+        "REQ-183",
+        "REQ-189",
+        "REQ-191",
+        "REQ-194",
+        "REQ-199",
+        "REQ-200"
+      ]
     }
   ],
   "arch": {
     "id": "ARCH-0001",
-    "rev": 34,
-    "hash": "4e52872e85b0e2cec0f5ed558eddd61a0578dc96e8cb9a4c3964424382a7438b"
+    "rev": 49,
+    "hash": "df32f2461d22c437c1f479da2f5b18557e909fa81a67a0664b232aba95ff428e"
   },
   "scale_hint": {
     "mode": "target_count",
-    "target": 12,
-    "derived_count": 12,
-    "rationale": "157 条 REQ / 183 条 AC / 12 个里程碑（M1…M6、M5B、M5C、M7、M7B、M8、M9）：在已收口的 M7 与未出图的 M8 之间插入 M7B（REQ-153…157，需求变更冲击锥与无自锁对齐流），保持每个里程碑单一可收口交付边界，不将其与督导运行时（M8）或代码三遍评审（M9）耦合。"
+    "target": 15,
+    "derived_count": 15,
+    "rationale": "201 条 REQ / 227 条 AC / 15 个里程碑（M1…M6、M5B、M5C、M7、M7B、M8、M9、M10A、M10B、M10C）。M10 按操作员 2026-11-29 决定拆成三段：A 只放「后面每一轮都要过、且现在会阻塞或失真」的关卡（棘轮与行限、仓外 TEMP、重派、收口摘要、到期债、Git），B 让门禁与评审说真话（受理版、两栏、配对单位、负例、豁免、文档评审桥、裁决），C 才装剩余通道与教学。共 19 条新 REQ 按依赖分派：A 九条、B 四条、C 六条；REQ-182 的正式验收随 A 段。拆分沿用 M5B/M5C/M7B 的既有先例。"
   }
 }
 ```
