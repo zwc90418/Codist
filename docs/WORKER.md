@@ -192,3 +192,64 @@ py -m unittest tests.test_worker_contract.Teaching
 - **ADR 命名**：ARCH 用两位 `ADR-01…05`、而 `drawing_schema` 按三位 `ADR-\d{3}` 校验时，`slice_digest`
   会报 `E_ARCH_STALE` 假阳性（`fix` 还误导向「ARCH 已升版」）。**ADR 订阅是可选的**：本段实际过门方式是省掉该可选订阅，
   不是改 ARCH 命名（三位 `ADR-xxx` 格式门仍在）；M9 修命名/切片匹配（`M9-ARCH-STALE-ADR`）。
+
+### M9 常驻督导、通道配置与评审执行位置
+
+- **通道配置只有一个来源**：`.codist/agents.json` 的 `worker.code[]` 与 `review[]`，每项写
+  `channel`/`provider`/`model`/`effort`/`timeout_s`/`priority`；`priority` 小者先用、失败按序换下一只。
+  派工事件与收据里都带 `config_digest`，改配置等于换一轮口径，别只改命令行。
+- **codex 与 agy 的启动差异**：`codex` 通道（施工 `gpt-6.2-sol`、评审 `gpt-6.2-astra`）要求项目在 Git 工作树内，
+  否则起手就 `Not inside a trusted directory`（临时沙箱先 `git init`，不是放宽门禁）；`agy`（`gemini-4-neon-high`）
+  不需要，但整轮不吐增量，进度只能看 `status.json` 与输出文件 mtime。agy 启动自检偶发 `EOF` 是通道瞬断，
+  有界重试，不按间隔退避、不据此判通道损坏。
+- **评审的执行位置（REQ-182）**：worker 只**触发**评审（收据里的 `review` 字段），评审进程由宿主/督导在 worker
+  之外执行；worker 不把「我跑过评审」写进回执，也不自评 pass。
+- **独立性按 `(provider, model)` 成对判**：评审与 worker 的通道对相同即 `E_CAPABILITY /reviewer/independence_declared`；
+  还要同时具备 `read_only` 证明、`role=reviewer`、以及**受审束里的 worker 通道事实**——束内 gate 输出路径必须解析到
+  本次派工的 runner，留着上一轮的 `run/workers/<旧 run_id>/...` 等于没有事实。
+- **取消与超时（F-01）**：硬超时/关闭先发信号；可杀路径（生产子进程树）与响应取消的 runner 必须确认退出后才返回终态；
+  非协作 in-process runner 在有界宽限后返回，回执如实带 `runner_exited=false` 并写明原因，取消围栏阻断事后发布，不得洗成成功。
+- **常驻督导的唤醒面只有 `run/supervisor/wake_packet.json`**：残留旧包会让新督导**立刻**判「已唤醒」停机，
+  起督导前先归档删除；`scripts/supervisor_watch.py` 退出即代表收到唤醒（0=有包／1=超时／2=异常），
+  必须挂成受管后台任务，**回合内不许阻塞等它**。
+
+### M9 冷启动复核（RUN12B）结论
+
+- **RUN12B 的实测口径**：codex 通道（`gpt-6.2-sol`/high）在沙箱 `codist_run12` 从四事件前缀起跑，
+  `run/gates.log` 共 6 调用 / 2 非零，把 `DRW-0001` rev1 送进 `drawings/REGISTRY.json`
+  （`drawing_hash = 7ff67788…`，账本 `drawing.validated` seq 5）；首轮 `--stage list` 只剩 3 条
+  `W_E2E_COVERS_DECLARED`（0 blocking）。记录见 `dispatch/RUN12B/run.json`。
+- **codex 起手要求 Git 工作树**：沙箱不在仓里时 `codex exec` 直接 `Not inside a trusted directory`，
+  沙箱 `git init` 之后才起得来；`--sandbox workspace-write` 只放开 `--cd` 指向的目录，外部回执目录
+  （`dispatch/…`）写不进去，产物只能先落沙箱 `run/calls/`，再由督导搬入记录目录。
+- **自评审没出结论就不算审过**：`codex exec -m gpt-6.2-astra` 首次 app-server 初始化 `os error 5`，
+  改沙箱内运行目录后 `invalid peer certificate: UnknownIssuer`（TLS）；本轮 `rerun.review` 记 `not_run`，
+  图纸的独立评审债继续挂着，不冒充 pass。
+- **改稿会让绑定集体过期**：`E_CONFIRMATION_MISSING` 代签后，同一份稿再改会撞 `E_DRY_RUN_OPEN`
+  （`dry-run.md` 的完整 64 位 `drawing_hash:` 行）、`E_PLACEHOLDER_SHAPE`（占位 `artifact.hash`）
+  与多条 `E_RESOLUTION_ORDER`（`resolution_by` 顺序必须与入口首次触达序逐项相等）；三处都按 `fix`
+  重绑才 `exit=0`，都不是放宽门禁。
+- **首轮快照会过期**：`first-round.json` 记的是第一次 `--stage list`（3 条 W）；改稿后的第二次 list 已不同，
+  报告必须两次都给，不能拿终态冒充首轮。
+
+### 沙箱里跑门禁的两个坑（2026-11-29 实测，T05 两轮都栽在这）
+
+- **裸 `python` 是 uv 的 3.13，没有 tzdata**：任何 `ZoneInfo("Asia/Shanghai")` 都会崩
+  （`zoneinfo._common.ZoneInfoNotFoundError`）。一律 `py -X utf8`。
+- **codex 的 `workspace-write` 沙箱只放开 `--cd` 目录**：用例往 `%TEMP%` 写配置会被拒，
+  `tests.test_supervisor_budget` 里两条配置用例报 `E_INTERNAL`（agents.json 写不进去），
+  但**宿主上同一套件 15/15 全绿（20.9 s）**——这是假红。
+  ⚠ **别把临时目录指到仓内**（2026-11-29 傍晚的 `run\tmp` 写法已撤回）：临时工程落在仓内后，
+  `agents_config.project_root` 会往上解析到真实仓，而不带 `--timeout-s` 的 `supervisor wait` 是**无限等待**，
+  套件会在 `SupervisorCli.test_unknown_subcommand_rejected` 挂死。正确做法是指到**仓外且可写**的目录：
+
+  ```powershell
+  $tmp = Join-Path $env:LOCALAPPDATA 'codist-worker-tmp'
+  New-Item -ItemType Directory -Force $tmp | Out-Null
+  $env:TEMP = $tmp; $env:TMP = $tmp
+  ```
+
+  只改环境变量，命令字符串不动（改了会与图纸登记的 `step.run.cmd` 对不上，证据收不上来）。
+  沙箱连仓外可写目录都不给时，C-01 由宿主执行并落证据，不许改用例换绿。
+- 判据：worker 报的门禁红要先在**宿主**复跑一次；宿主绿、沙箱红 = 环境，不记产品缺陷，
+  但要进 M10 的运行期缺陷清单（`docs/M10-BACKLOG.md` D7 / D12）。

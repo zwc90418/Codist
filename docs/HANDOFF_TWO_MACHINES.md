@@ -1,9 +1,26 @@
 # 双机交接（codist）
 
-> 更新时间：**2026-11-06（M4 收口后）**。分支 `main`；交接 HEAD 一律以 `git rev-parse HEAD` 为准（§1 的 hash 只是本文写入时的快照）。
+> 更新时间：**2026-11-29（M9 收口后）**。分支 `main`；交接 HEAD 一律以 `git rev-parse HEAD` 为准（§1 的 hash 只是本文写入时的快照）。
 > 本文写"换机后怎么继续"，以及**当前哪些事没做完、为什么**。旧的设计史看 `docs/HANDOFF.md`；派工与评审判据看 `docs/HANDOFF-SUPERVISOR.md`；未关闭项看 `dispatch/M1-CLOSE/issue-inventory.md`。
 > 仓库内不写机器路径、主机名、凭据：本文一律用 `{python}`、`<仓库根>`、`$DSH_HOME` 这类占位。
-> **下一棒督导先读 `dispatch/M4/KICKOFF.md`**（接手时状态、本轮做完什么、遗留全部转入 M4、第一轮建议）。
+> **下一棒督导先读本页 §「M9 已收口」与 `dispatch/RUN12B/worker-report.md`**（接手时状态、本轮做完什么、遗留全部转入 M10）。
+
+## M9 已收口（2026-11-29）
+
+- **范围**：REQ-08/11/169 + REQ-170…181 —— 机器督导常驻运行时（2s tick 与 15m/1h/3h 退避、findings 裁决与 repair 插入、单实例守护锁与孤儿在途对账、1 激活 + 有序 pending 图纸队列与 repair 压栈、`.done.json` 终态分流与 Pull/Push 双栈唤醒、开工前 preview 与非常规直写、`agents.json` supervisor 段、一屏简报、代决权与四禁区硬拦、K 次不收敛阶梯熔断、仓外租约 epoch 与温/冷双模交接、临时单独任务读写排他）与 `ledger query` 历史检索 / `stage=close` 的 L4 清债台账。
+- **收口事实**：`codist.closure confirm --milestone M9` **缺口 0**，`milestone.closed` **seq 1280**；收口后复查抓到一条状态依赖用例（`test_next_stage` 读真实仓，M9 一收口 `select_stage` 换阶段就翻红），修好后同日**重收口 seq 1281**（`evidence_digest 31d2fc39…`）。241 条任务证据 / 17 条 AC 证据 / L0 15 REQ。账本 HEAD **1281**（同日补账：plan rev31 seq 1282、`DRW-0044/T01` 承接边 seq 1283，当前 HEAD **1283**）。
+- **一个必须知道的限制**：`evidence_digest` 把每条证据的 `output_sha256` 算进历史比对键，而部分用例输出里带 `%TEMP%` 随机目录名，归一化没抹干净 → **同一份树两次收口会得到不同摘要**（今晚 1280→1281 就是这么来的；M4 当年 seq175/176 两次重收口大概率同因）。这不是数据损坏，但它让"收口可复跑"目前只能验到"缺口 0、退出码一致"，验不到摘要逐字相等。已列 M10-D10。
+- **对象**：`PRD-0001` **rev47**（`prd.registered` seq 1134）、`ARCH-0001` **rev48**（`arch.registered` seq 1138）、图纸 `DRW-0042`…`DRW-0047`（DRW-0047 已到 **rev6**，`drawing.validated` seq 1274）。
+- **收口期破解的六条「时间旅行」缺口**：不是六条同类误报。astra 只读审计（`run/investigations/ASTRA-gate-audit/audit.md`）核出：4 条是**受理门与收口门口径不同**（红门模块被更宽的绿命令覆盖，命令串不逐字相等），1 条是 `DRW-0043/T01` 已 `task.skipped`（seq 1118，superseded_by `DRW-0046/T01`），1 条是 `DRW-0044/T01` 只注册未受理。处置：按原红命令今日复跑（5 条全 0，含 sha256）写进 `docs/closure/replay-basis/M9.json`，由 `plan_inputs.apply_replay_basis` 翻译成**同命令绿灯配对**，判据一行未改（`closure_model.py` 零改动）。记录见 `dispatch/M9/GATE-CONSISTENCY/README.md`。
+- **同一轮修掉的三处真缺陷**：① `review_debt._pending_text` 无条件读不存在的 `P2-DEBT.json.pending`，被只读面读取白名单判违规（`test_ledger_view`）；② `tests/support.py` 债务快照陈旧 68 → **76**（M9 新图与 ARCH rev47/48 占位债）；③ `EVIDENCE_TIMEOUT` 120 → **300**（12 模块套件实测 113.5s、15 模块实测 106.4s，120s 只剩 5% 余量，隔离副本里必超时，表现为「无退出码」）。
+- **冷启动复核 RUN12B**：codex 通道（`gpt-6.2-sol`/high）在沙箱 `codist_run12` 从四事件前缀起跑，`run/gates.log` 6 调用 / 2 非零，注册 `DRW-0001` rev1（`drawing_hash 7ff67788…`）；终态自评审两轮都没出结论（app-server `os error 5`、TLS `Invalid peer certificate: UnknownIssuer`），`run.json.review` 如实记 `not_run`。记录见 `dispatch/RUN12B/run.json`。
+- **通道现状**：worker p1 `codex/gpt-6.2-sol`、p2 `agy/gemini-4-neon-high`；评审 p1 `codex/gpt-6.2-astra`、p2 `agy/gemini-4-carbon`（`.codist/agents.json`）。agy 额度接近告罄，剩余工作按操作员 2026-11-29 指示全部走 codex。
+- **记账债（不影响 M9 判据，但下一棒要接）**：
+  1. `DRW-0047/T05` **已受理（2026-11-29，seq 1286）**：三处夹具修复由 codex worker 落地（`tests/test_supervisor_wake.py:92-98/137/198-199`，与 `task.diff` 逐字一致）。受理依据是**宿主三绿**（C-01 `tests.test_supervisor_budget` 15/15 exit 0 / 20.9 s、C-02 30/30 exit 0、C-03 exit 0，证据在 `dispatch/DRW-0047/T05/run/host-verify/`）＋**独立只读评审** `reviews/D-manual-20261129-host.json`（codex `gpt-6.2-astra`，三透镜 arch/biz/break 全 accepted、findings 0）。两次派工 C-01 红是 **codex 沙箱只放开 `--cd`、写不进系统临时目录**（D7）。⚠ 傍晚写进 guidance 的规避法（`TEMP → run\tmp`）**已撤回**：临时工程落仓内会让 `project_root` 解析到真实仓，不带 `--timeout-s` 的 `supervisor wait` 又是无限等待，套件会挂死（栈见 `C-01-hang-stack.txt`）。**这次是靠操作员授权的手工收尾（宿主取 C-01 + 独立评审 + 受理）绕过去的**；`codist.next` 已指向 M10 出图，没有按「图纸 + 任务」重派的入口，这条缺口记为 D11。`DRW-0047/T01` 已在 **seq 1210** 以 `task.skipped(kind=superseded, superseded_by=DRW-0047/T03)` 收尾（操作员 `f01-spec-narrow` 授权），不是遗留。详见 `dispatch/DRW-0047/T05/supervisor-note.md`、`docs/M10-BACKLOG.md` D11/D12。**`DRW-0047` 已于 seq 1287 关图（rev6，收口任务 T05）**：M9 的 23 张图 22 张已收口，只剩 `DRW-0044`（收口任务 T01 是 skipped，按现行 `drawing.close` 规则永远关不了，见 M10-BACKLOG E）。
+  2. `DRW-0044/T01 → DRW-0046/T01` 的承接边**已入账**：`task.skipped(kind=superseded, superseded_by=DRW-0046/T01)` **seq 1283**（补上 0043/T01 → 0044/T01 → 0046/T01 三跳），`ledger verify --full` 通过。
+  3. `docs/closure/replay-basis/M9.json` 是**过渡机制**（人工签署依据）：M10 把受理版规则钉进 `task.accepted.basis` 后应删除它。
+- **M9 收口后的 plan 债已清（2026-11-29，seq 1282）**：`milestones.confirmed` **rev31** 把 `prd` pin 由 rev40 升到 **rev47**（`71a06c7e…`）、`arch` pin 由 rev34 升到 **rev48**（`ff416d9b…`），三方 pin 逐对一致（影响面 `gate=channel① impact minor`）；`REQ-182` 归入**新增的 M10**（不进 M9：M9 的收口事实按 15 REQ / 17 AC 成立，事后回填等于改写已收口的里程碑）。`codist.next` 因此由「done」变成「写 M10 的第一张图纸并注册」（`stage=drawing`）；M10 = 门禁一致性 + 带债授权 + 10 条运行时/记账缺陷，清单见 `docs/M10-BACKLOG.md`，`M10` 的 `req_refs` 目前只有 `REQ-182`。
+- **下一棒**：先读 `docs/M10-BACKLOG.md`（过度工程与制度债的清单与优先级）、`dispatch/M9/GATE-CONSISTENCY/README.md`、`run/investigations/ASTRA-gate-audit/audit.md`，再立 M10 图纸。
 
 ## M4 已收口（2026-11-06）
 

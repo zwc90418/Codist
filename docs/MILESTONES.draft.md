@@ -144,13 +144,17 @@ AC 由 208 增到 227，全部来自 README 已判定的 M10 需求文档二十�
 顺延都需要「操作员授权一次」这个动作；现在 16 条 `grant.recorded` 全是一次性脚本写的，没有统一入口，
 五类授权会各自发明一种写法。仪式命令化里的「拒未来 `--at`」与「`wait` 有界」正是 A 段白等的两个成因。
 
+## rev33（2026-11-29）：仅跟 PRD rev49 / ARCH rev50 pin
+
+M10A/B/C 及历史里程碑的 REQ 分配、依赖、起止状态和规模提示均沿用 rev32，仍为 15 个里程碑。旧机器块逐字留在 `run/m10/MILESTONES.rev32.md`；本草案只保留一个有效机器块。
+
 ```codist-milestones
 {
   "schema": "codist/milestones@2",
   "prd": {
     "id": "PRD-0001",
-    "rev": 48,
-    "hash": "7c555eacf96c7bb36dcf2fcce81f4fd011a0bb5a2e02b7cec97b344de7453452"
+    "rev": 49,
+    "hash": "0f4bd188cbe6487781b08d3480b4baba457d36a8e96f7a758c5e536274f3e0ac"
   },
   "milestones": [
     {
@@ -520,8 +524,8 @@ AC 由 208 增到 227，全部来自 README 已判定的 M10 需求文档二十�
   ],
   "arch": {
     "id": "ARCH-0001",
-    "rev": 49,
-    "hash": "df32f2461d22c437c1f479da2f5b18557e909fa81a67a0664b232aba95ff428e"
+    "rev": 50,
+    "hash": "8c870e2cac9357a6a1ffb766de12cc34810de2db39b6463f2187eb85736633ff"
   },
   "scale_hint": {
     "mode": "target_count",
