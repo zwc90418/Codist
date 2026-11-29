@@ -1,0 +1,15 @@
+VERDICT: pass-with-notes  
+COUNTS: P0=0 P1=0 P2=2 P3=0
+
+FINDINGS:
+- [P2] `prd/PRD-0001.md:4983`，`AC-167/c7–c10` | 四个指定方法不存在，不能作为 M9 功能已验收的证据；合并记一项测试债，不阻断本次首图 | `prd/PRD-0001.md:3` 明示不算通过；首图不认领 `AC-167`；`REQ-116.statement`（`prd/PRD-0001.md:1513`）区分出图与收口。**owner=督导，到期=M10 收口**。销债须分别证明：c7 同一旧收据只读回放不写状态、作新提交被拒且不进 `completed`；c8/c9 未达上限时 `argue`/`propose` 各自停止调用、封存材料并进入对应 pending；c10 两轮自审从 P1 到清零、提交后获受理，且没有第三次调用。版本说明不是执行收据。
+- [P2] `prd/PRD-0001.md:5004`，`AC-167/c11.verify` | 新目标证明了“同派发、相邻轮”，但这条命令单独不能证明“前报已落盘” | `tests/test_review_lenses.py:668` 直接构造内存字典；真实候选文件的生成、删除后拒绝和恢复在另一方法 `tests/test_review_lenses.py:341`。实现与判据没有冲突，缺的是验收入口对完整断言的覆盖。**owner=督导，到期=M10 收口**；把持久化接缝纳入 c11 的可执行证据，不必重做跨派发功能。
+
+COVERAGE: **逐条核过全部 202 REQ / 228 AC**，不是仅审 rev50→rev51 差分。ID 连续且不重复；每条 REQ 有 AC、有 `prd` 条目认领，全部 228 个 AC 均被引用；317 个 `source_refs` 均解析到实际章节。100 个 `cases` 型 AC 共 447 个 case，判据编号与 `cases[].id` 按序对应，命令形态和整数 `expect_exit` 合法；`AC-216/c5` 末尾的 `c3` 是回指。90 个目标位于待交付的 M10 测试模块，不计作通过。本轮未运行测试、未修改文件。
+
+- **P1-1 已关闭。** `prd/PRD-0001.md:2309` 明定 **REQ-187 的 M10B 实现任务落地并注册后**才切换；`source_refs` 同留 `#06`、`#23`。`reqdiscuss/codist/2026-11-29-m10-release.md:429` 明确后一决定取代旧切点，`docs/plan.milestones.json:253` 分配一致。`REQ-100` 与 rev50 快照相同；`prd/PRD-0001.md:6407` 保留旧快照与 46 条占位、不追溯重跑，并明确首图独立评审门**现在就适用**。
+- **P1-2 作为阻断已关闭。** `prd/PRD-0001.md:4948` 将 c11 限于同派发上一轮；`src/codist/review_lenses.py:227` 拒跨派发，下一行拒非相邻轮。跨派发另由 `REQ-202` 认领 `AC-228`，其唯一 `source_refs` 是 `#24`，AC 自身不另设该字段（`prd/PRD-0001.md:2474`）。`arch/ARCH-0001.md:1599` 由 review 模块认领，`docs/plan.milestones.json:270` 只分给 M10B；`prd/PRD-0001.md:6847` 的三个 case 分别验最近落盘报告、更早报告、跳轮，均指向尚未交付的 `tests.test_m10_cross_dispatch`。余项仅为上述两笔 P2。
+- **P1-3 已关闭，三条目标均存在且断言等价。** c1 在 `tests/test_worker_contract.py:1001` 核三事件顺序、时间与耗时；夹具 `tests/fixtures/worker/budget/cases.json:4` 区分 started→ended 的 **90 秒**与 requested→ended 的 **1590 秒**。c2 在 `tests/test_worker_contract.py:1048` 证明另一派发的 started 不能借用，本派发缺 started 时拒绝且账本不变。c3 在 `tests/test_worker_contract.py:1552` 构造历史双事件，`:1573` 起断言回放为 **240 秒**、不调 runner、不读钟、不改账。
+- **新增锚点及原 P2。** 讨论文档 `reqdiscuss/codist/2026-11-29-m10-release.md:427`、`:432` 的两标题与 `reqdiscuss/codist/coverage.json:1697`、`:1702` 逐字相同，分别指向 `REQ-187`、`REQ-202`。独立只读运行 `codist.claims check --strict --json` 返回 `[]`，即 **0 finding**。原两项 P2 已关闭：`prd/PRD-0001.md:138` 区分事件发生、签名与授权到期时间；`prd/PRD-0001.md:385` 的 `M<N>[A-Z]?` 包含已确认计划使用的后缀。
+- **可以支撑 PRD 首图放行记录，不等于图纸已放行。** PRD 机器块与 rev51 注册快照一致，ARCH rev52 快照与 plan rev35 摘要也分别对上 seq 1306、1307。督导将两笔 P2 正式落债后，可据本报告写全覆盖 `codist/review@2`：rev51 **正文** `bytes_len=354541`，`sha256=6e2d9efdfa42877b393458397632a75a9f28971336fca8bd15ebac758320b055`。不要用 seq 1304 的 `prd_hash` 代替正文字节哈希。
+- **首图仍有两个实际阻断。** **图纸执笔者**须以未注册的 `DRW-0048` **rev1** 修稿，重钉 PRD51/ARCH52、对齐 plan35；为 `ledger_shapes.py`、`worker.py` 各定唯一写者，消除 `supervisor_judge.py` 与禁写集的冲突，并明确 `AC-227/c2` 的跨图验收归属（`drawings/DRW-0048.md:17`；`dispatch/DRW-0048/repair-blocked.md:9`）。**督导**须对最终候选重新组织独立干跑并处置缺口；`dispatch/DRW-0048/dry-run.md:1` 绑定旧哈希，不能换哈希复用。**REQ-187 实现归 M10B 实现任务负责人，不是首图前置；四条旧 case 归督导补证，也不是首图前置。**
