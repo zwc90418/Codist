@@ -1,0 +1,21 @@
+{
+  "REQ-183": "M10 简易修订通道：操作员授权 fastlane@1（≤3 条 REQ、单对象、有到期、只在本里程碑内）；督导一次产出绑定哈希的变更包并跑一次三透镜影响面评审，机器影响 none/minor 且不触 REQ-178 四禁区才准入；通过后 PRD/ARCH/图纸在一次事务里批量注册，失败整体不落；退役保留 req_id、把锚点改判 out_of_scope 并写理由，仍有未关图引用时拒。",
+  "REQ-184": "棘轮增长额度：操作员常设授权 ratchet_headroom@1，督导在单文件 +50% 内自行分配并记 ratchet.allocated；基数取 .codist/agents.json 的 arch.line_limit（默认 400，运行时加载并打印，改配置不追溯基线）；超 50% 须单次人工授权、封顶 100%；新模块记 arch.module.provisional 挂既有层；超限文件每用一次额度记拆分债；收口冻结成新基线。",
+  "REQ-185": "证据缺失的性质评审与永久豁免：操作员授权评审一条已列名缺口是 discipline_only 还是 affects_project；affects_project 与列名清单（绿门或 AC 红、断言删改、P0/P1 未解、证据造假、替代链断、账本与权限完整性）不可豁免；discipline_only 写 evidence.waived（无到期、绑 finding hash），收口报告三栏且豁免不冒充 verified。",
+  "REQ-186": "图纸终态三种依据：drawing.closed 增可选 basis——accepted_task（缺省，历史事件不变）、superseded_chain（收口任务 skipped 且终点受理、链不环）、historical_pre_ledger（已注册、该图 task 与 dispatch 事件为 0、所属里程碑已收口、未重开、有操作员授权）；后两种进 closed_with_waiver 不计 verified；不补任何 task 事件、不标 skipped。",
+  "REQ-187": "文档类评审走宿主桥：复用 REQ-182 协议（type 含 prd/arch/milestones/drawing），请求加 artifact、桥按 type 分流到 --artifact、投递目录 dispatch/REVIEW-<artifact>/，四类各配真透镜；注册门要求绑定同哈希记录且无未关闭 P0/P1，P2/P3 可带债；新门在本节注册后生效、不追溯，存量占位按时序豁免（46 条不动）。",
+  "REQ-188": "门禁与评审冲突的裁决：扩展 finding.adjudicated 只加可选字段（source=review|gate、code、artifact{kind,id,rev,hash}、ruling=gate_wrong|review_wrong），不新开事件；裁决只对绑定哈希生效、不继承；注册与关图与收口用一个纯函数折叠并单列「已裁决」且不删原 finding；gate_wrong 必生成待办，同一码 3 次升级提示。",
+  "REQ-189": "督导按阶段自动派设计类 worker：在 prd/arch/milestones/drawing 阶段按 route 派 requirements/arch/management 起草，草稿交 REQ-187 评审、清 P0/P1 后注册；走 REQ-181 的 adhoc 通道，不新造 dispatch 种类、不产生 DRW/T target、不改活动图 pin；PRD 注册须 operator 授权串，ARCH 与里程碑与图纸评审过且有常设授权可代签。",
+  "REQ-190": "已收口里程碑中未受理任务的显式重派：worker run 增 --dispatch-target <DRW>/<T>，校验任务已激活、图纸未关、写集不变，由督导记账；与既有 --target（next 对账断言）互斥，同时给出即拒；task.blocked 闭集增 BLOCK_NO_ROUTE 并计入可重派清单与简报。",
+  "REQ-191": "教学一：每条 finding 与异常统一输出 {code,message,fix,cmd?,doc?,retryable}，所有 CLI 的文本与 JSON 都带 fix 且用消费者测试证明；fix 质量门禁空话，须给可执行命令或点名字段取值；一码多因拆子码；docs/TROUBLESHOOT.md 由码表生成；码表口径先统一，不重构码表。",
+  "REQ-192": "教学二：doctor --preflight worker|supervisor 检查解释器与 tzdata、仓外可写临时目录、codex 的 Git 工作树、评审模型名、遗留唤醒包、图纸漂移与活动图 pin、未来时间事件、写集棘轮余量；派工器先跑预检，不过不起通道并给逐项 fix，worker 的 TEMP/TMP 自动指到仓外目录。",
+  "REQ-193": "教学三：drawing amend --apply 搬正本并补两条激活；账本拒收未来 --at；codist rebind 三类处置——机械重算直接做、需重跑只落豁免待办、判不了列清单，存量不重跑；E_LEDGER_BUSY 与 agy 启动 EOF 有界重试；supervisor run 归档遗留唤醒包、wait 缺超时即拒或有界；drawing check 去掉注册副作用并同步改提示。",
+  "REQ-194": "教学四：codist teaching stats 按码汇总 gates.log 并给出本里程碑 Top 码；教学门改为 Top-5 码各有作战卡或 fix 升级且 wall_hits 不上升（基线写进 docs/teaching/<M>.json）；worker_prompt 渲染本阶段 Top 坑、棘轮余量与环境变量；督导规矩从 AGENTS.md 迁入 skill 与预检。",
+  "REQ-195": "门禁一致性正解：A1 受理时把规则版本钉进 task.accepted.basis；A2 收口按 policy_id 选纯判定函数并输出历史与当前两栏；A3 红绿配对单位为同任务同断言的一次修前红加一次修后绿；A4 负例在编写期阻断；A6 删除 replay-basis 过渡件。REQ-185 只处理这四条落地后仍剩下的纪律性缺口。",
+  "REQ-196": "运行期缺陷清偿：收口摘要不含随机路径与输出哈希（同树两次逐字相等）；测试不得读 ledger 与 drawings 正本并加隔离门；stage=close 包给真实关图命令与真实缺口、不再硬编码 REQ-169；TLS 问题只由 doctor 诊断；其余 D1–D12 逐条修或记档；0.1.0 除记档顺延项外无已知 P1。",
+  "REQ-197": "到期债清偿：收口时每条要么真实清偿、要么经 REQ-185 豁免或 REQ-188 裁决，禁批量顺延 due；prd-contract-baseline 与 arch 三表会翻红，REVIEW-DEBT 的 46 条占位只是记账（due 不与 now 比较），按 REQ-187 时序豁免；11-30 那 4 条按操作员授权单条顺延到 M10 收口并写理由。",
+  "REQ-198": "发布卫生：M9 成果按四个小提交入 Git；补 LICENSE、CHANGELOG、README 快速上手；清仓根 .tmp-* 与 .log 并让临时产物落 run/；PROGRESS 生成器认识已收口里程碑；重写乱码的 GATE-CONSISTENCY/README.md 并对账停在 M7B 的 TODO.md。",
+  "REQ-199": "人话决策收件箱：codist inbox 汇总所有待人工决定事项（fastlane 授权、棘轮升额、证据豁免、裁决、PRD 确认），每项给背景、选项与推荐、不决定的后果、一条可复制确认命令；简报末尾附摘要并适配手机；这些事项由 REQ-183/184/185/188/189 产生，故排在其后。",
+  "REQ-200": "需求访谈引导：提供多轮选择题式访谈 skill，产出合规讨论记录（每节一条需求、显式不做及理由、每条一个可观察验收句），结束后直接进 sources check，未判定锚点列成问题回问；缺验收句或缺不做理由会被回问。",
+  "REQ-201": "统一授权命令：codist grant record|list|revoke 定义全部授权的形状与生命周期——record 写 grant.recorded（object/reason/expires_at/authorization/scope.kind 闭集），list 按 kind 与过期筛选，revoke 写 grant.revoked 并让未结算分配失效；写操作须 capability-ref 并以 supervisor 角色落账。"
+}

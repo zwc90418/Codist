@@ -1,0 +1,581 @@
+{
+ "schema": "codist/drawing@7",
+ "drawing_id": "DRW-0046",
+ "revision": 2,
+ "milestone": "M9",
+ "confirmation": {
+  "by": "supervisor",
+  "at": "2026-11-29T05:13:55+08:00",
+  "capability_ref": "operator@2026-11-29:unattended-closeout#ARCH48",
+  "drawing_hash": "c1222be1a42d3e9810282ec2f856f63cd26a738866e1f2f13cd44193550d90f9"
+ },
+ "title": "M9 修复：评审/债务/透镜 8 条 P2（DRW-0044 的引脚对齐后继版）",
+ "prd": {
+  "id": "PRD-0001",
+  "rev": 47,
+  "hash": "71a06c7ec40ebb6caaf55e0275a4fb045fd86f8bb7c95502084fe720d1739ae9"
+ },
+ "architecture": {
+  "arch": {
+   "arch_id": "ARCH-0001",
+   "revision": 48,
+   "hash": "ff416d9bf411f292f0406902ccad5f172be92268c9415a229ac7335872363673"
+  },
+  "layers": [
+   {
+    "id": "domain",
+    "may_depend_on": [],
+    "must_not_depend_on": [
+     "service",
+     "io",
+     "cli",
+     "adapter",
+     "agent"
+    ]
+   },
+   {
+    "id": "io",
+    "may_depend_on": [
+     "domain"
+    ],
+    "must_not_depend_on": [
+     "service",
+     "cli",
+     "adapter",
+     "agent"
+    ]
+   },
+   {
+    "id": "service",
+    "may_depend_on": [
+     "domain",
+     "io"
+    ],
+    "must_not_depend_on": [
+     "cli",
+     "adapter",
+     "agent"
+    ]
+   },
+   {
+    "id": "cli",
+    "may_depend_on": [
+     "service",
+     "domain",
+     "io"
+    ],
+    "must_not_depend_on": [
+     "adapter",
+     "agent"
+    ]
+   }
+  ],
+  "modules": [
+   {
+    "id": "review",
+    "layer": "cli",
+    "path_prefix": "src/codist/review.py",
+    "responsibility": "评审唯一入口的 CLI：run/check/status/request/tick/argue/waive 的参数解析与调用",
+    "change_reason": "M9 修复（REQ-169 / AC-195）：F-05 删掉 CLI 自行取的账本锁，让事务起点只由服务决定"
+   },
+   {
+    "id": "review_debt",
+    "layer": "service",
+    "path_prefix": "src/codist/review_debt.py",
+    "responsibility": "P2 债表读写与合并、争议/豁免状态、收口门与快照复检",
+    "change_reason": "M9 修复（REQ-169 / AC-195）：F-06 投影后复检 WAL 与主表、F-32-01 终态取高、F-32-02 传播原始读取错误、F-32-03 单次读取"
+   },
+   {
+    "id": "review_lenses",
+    "layer": "domain",
+    "path_prefix": "src/codist/review_lenses.py",
+    "responsibility": "三透镜作答校验、delta 复核与受保护键核对",
+    "change_reason": "M9 修复（REQ-174 / AC-200）：F-01 delta 同时比较键存在性，堵住缺失与显式 null 的增删"
+   }
+  ],
+  "forbidden_edges": [
+   {
+    "from": "domain",
+    "to": "service",
+    "reason": "纯函数层不得反向依赖编排层"
+   },
+   {
+    "from": "domain",
+    "to": "io",
+    "reason": "纯函数层不得触碰文件系统"
+   },
+   {
+    "from": "domain",
+    "to": "cli",
+    "reason": "纯函数层不得依赖入口"
+   },
+   {
+    "from": "io",
+    "to": "service",
+    "reason": "存储层不得反向依赖编排层"
+   },
+   {
+    "from": "io",
+    "to": "cli",
+    "reason": "存储层不得依赖入口"
+   },
+   {
+    "from": "service",
+    "to": "cli",
+    "reason": "编排层不得依赖入口"
+   }
+  ],
+  "ceilings": {
+   "file_lines": 2200,
+   "method_lines": 150,
+   "type_members": 24
+  },
+  "entrypoints": [
+   {
+    "id": "EP-01",
+    "kind": "test",
+    "created_by": "T01",
+    "invoke": "{python} -m unittest tests.test_review_debt_dispute_atomic tests.test_p2_debt_single_read tests.test_p2_debt_concurrency",
+    "auth": "none",
+    "limits": {
+     "timeout_s": 1800
+    },
+    "e2e": {
+     "cmd": "{python} -m unittest tests.test_review_debt_dispute_atomic tests.test_p2_debt_single_read tests.test_p2_debt_concurrency",
+     "expect_exit": 0
+    }
+   }
+  ],
+  "wiring": [
+   {
+    "id": "W-01",
+    "from": "entrypoint:EP-01",
+    "to": "review_debt#argue",
+    "negative_case": "若评审入口再次自行取账本锁、投影在采样后读账本、同 ID 终态合并丢 waived、或可重试竞争被报成债表损坏，EP-01 的对应用例必须仍红。",
+    "e2e": {
+     "cmd": "{python} -m unittest tests.test_review_debt_dispute_atomic tests.test_p2_debt_single_read tests.test_p2_debt_concurrency",
+     "expect_exit": 0
+    },
+    "negative": {
+     "cmd": "{python} -m unittest tests.test_review_debt_dispute_atomic",
+     "expect_exit": 0,
+     "error_code": "E_FIELD_OUT_OF_RANGE"
+    }
+   },
+   {
+    "id": "W-02",
+    "from": "entrypoint:EP-01",
+    "to": "review_lenses#ReviewLenses",
+    "negative_case": "同一条命令 shared-by-design：EP-01 的三个模块同属一条评审/债务回归边。若 delta 重新把「缺 rule」与「rule:null」视为相同，本边负例必须仍红。",
+    "e2e": {
+     "cmd": "{python} -m unittest tests.test_review_debt_dispute_atomic tests.test_p2_debt_single_read tests.test_p2_debt_concurrency",
+     "expect_exit": 0
+    },
+    "negative": {
+     "cmd": "{python} -m unittest tests.test_p2_debt_concurrency",
+     "expect_exit": 0,
+     "error_code": "E_FIELD_OUT_OF_RANGE"
+    }
+   },
+   {
+    "id": "W-03",
+    "from": "entrypoint:EP-01",
+    "to": "review#CommandArgue",
+    "negative_case": "同一条命令 shared-by-design：CLI 侧回归与 W-01 共用同一条命令，因为同一条命令覆盖 argue 的 CLI 入口与服务入口。若 CLI 重新自行取账本锁再让服务跳过取锁，本边负例必须仍红。",
+    "e2e": {
+     "cmd": "{python} -m unittest tests.test_review_debt_dispute_atomic",
+     "expect_exit": 0
+    },
+    "negative": {
+     "cmd": "{python} -m unittest tests.test_review_debt_dispute_atomic",
+     "expect_exit": 0,
+     "error_code": "E_FIELD_OUT_OF_RANGE"
+    }
+   }
+  ]
+ },
+ "entry": "T01",
+ "scope": {
+  "req_refs": [
+   "REQ-169",
+   "REQ-174"
+  ],
+  "ac_refs": [
+   "AC-195",
+   "AC-200"
+  ]
+ },
+ "forbidden": [
+  ".git/**",
+  "prd/**",
+  "arch/**",
+  "drawings/**",
+  "ledger/**",
+  "reviews/**",
+  "reqdiscuss/**",
+  "run/supervisor/**",
+  "dispatch/**/dry-run.md",
+  "src/codist/supervisor_wake.py",
+  "src/codist/ledger_store.py",
+  ".codist/agents.json"
+ ],
+ "tasks": [
+  {
+   "task_id": "T01",
+   "title": "评审/债务/透镜 8 条 P2：单一持锁、投影复检、终态取高、错误码传播、单读、别名与 delta 键存在性",
+   "kind": "fix-only",
+   "depends_on": [],
+   "order_reason": "九条都在同一条「评审入口 → 债表读写 → 争议/豁免合并 → 透镜作答核对」链上，且 review.py 的自取锁与服务自取锁是同一个调用点的两面：只修一边会让 CLI 与 API 继续各决定一次事务起点。九条共用同一组回归跑道（dispute_atomic / single_read / concurrency / p2_debt_gate / review_lenses / supervisor_wake），一次统筹能避免反复改同一段合并分支。它由 DRW-0043/T01 升格而来：那张图的 expected 冻结在「waived 优先」口径，与已关闭的 D-28e341c7 F-02 及 P2-0004 既有断言冲突；操作员 2026-11-28 裁决取「永久修复优先于有时限豁免」，故另开本图，DRW-0043/T01 以 task.skipped(superseded) 交接。",
+   "prerequisite": [
+    "prd_registered(PRD-0001,43)",
+    "milestone_confirmed(M9)"
+   ],
+   "expected": [
+    {
+     "id": "X-01",
+     "kind": "machine",
+     "run": "C-02",
+     "assert": "评审入口只剩一个持锁操作：CLI 不再自行取账本锁再传 ledger_locked=True，API 与 CLI 对同一次 argue 的事务边界一致。"
+    },
+    {
+     "id": "X-02",
+     "kind": "machine",
+     "run": "C-02",
+     "assert": "只读投影在账本读取与投影计算之后复核 WAL 与主表，任一变化即重试；稳定且无恢复记录时债表只被完整读取、解析一次。"
+    },
+    {
+     "id": "X-03",
+     "kind": "machine",
+     "run": "C-02",
+     "assert": "同一 ID 的 closed 与合法 waived 无论谁先落盘都收敛为 closed 并剥离 waiver（永久修复优先于有时限豁免，沿用已关闭 D-28e341c7 F-02 的已决口径）；可重试的快照竞争传播原始错误码 E_LEDGER_BUSY，不再伪装成 E_REVIEW_DEBT_SHAPE。"
+    },
+    {
+     "id": "X-04",
+     "kind": "machine",
+     "run": "C-03",
+     "assert": "大小写别名回归能区分「正确 casefold 回退」与「完全没有回退」；delta 复核同时比较键是否存在，缺 rule 与显式 rule:null 的增删都被拒；提示词回归在输入快照之外单独断言七字段清单。"
+    },
+    {
+     "id": "X-05",
+     "kind": "machine",
+     "run": "C-04",
+     "assert": "既有 AC-195/c1–c3 与 AC-200/c1–c4 用例零改动全绿：四层过滤与 L4 收口债表不回归，评审/债务/透镜三套件一条不放宽。"
+    }
+   ],
+   "must_not": [
+    "不得放宽 P0/P1 门禁、不得把可重试错误洗成成功",
+    "不得改 src/codist/supervisor_wake.py（保护路径）与 supervisor_preview.py（T02 写集）",
+    "不得删除或弱化既有断言，只许新增用例",
+    "不得改账本、图纸、评审记录或队列状态",
+    "不得执行任何 Git 写操作"
+   ],
+   "deliverables": [
+    {
+     "id": "D-01",
+     "kind": "artifact",
+     "name": "src/codist/review.py",
+     "shape": "argue 路径删掉 CLI 外层的账本锁与 ledger_locked=True 传递，事务起点只由服务决定；对外行为与错误码不变",
+     "infrastructure": {
+      "owner": "review",
+      "reason": "既有 cli 模块；只删重复取锁，不新增开关"
+     },
+     "req_refs": [
+      "REQ-169"
+     ]
+    },
+    {
+     "id": "D-02",
+     "kind": "artifact",
+     "name": "src/codist/review_debt.py",
+     "shape": "投影后复检 WAL 与主表；稳定路径单次读取；同 ID 终态与写入顺序无关地收敛为 closed（剥离 waiver，永久修复优先）；可重试竞争传播 E_LEDGER_BUSY 而非形状错误；review_debt.py 不超过 1988 行",
+     "infrastructure": {
+      "owner": "review_debt",
+      "reason": "既有 service 模块；只收紧读取与合并判定"
+     },
+     "req_refs": [
+      "REQ-169"
+     ]
+    },
+    {
+     "id": "D-03",
+     "kind": "artifact",
+     "name": "src/codist/review_lenses.py",
+     "shape": "delta 复核对受保护七键同时比较「键是否存在」与「值是否相等」，缺失与显式 null 不再等价",
+     "infrastructure": {
+      "owner": "review_lenses",
+      "reason": "既有 domain 模块；只收紧键存在性判定"
+     },
+     "req_refs": [
+      "REQ-174"
+     ]
+    },
+    {
+     "id": "D-04",
+     "kind": "artifact",
+     "name": "tests/test_review_debt_dispute_atomic.py",
+     "shape": "追加：CLI 与 API 持锁路径一致、投影后复检重试、终态取高、错误码传播四类用例",
+     "infrastructure": {
+      "owner": "T01",
+      "reason": "既有回归套件；只新增用例"
+     },
+     "req_refs": [
+      "REQ-169"
+     ]
+    },
+    {
+     "id": "D-05",
+     "kind": "artifact",
+     "name": "tests/test_p2_debt_single_read.py",
+     "shape": "追加稳定路径单次读取用例：用真实读取函数统计 read_text/json.loads 次数，不替换整个读取入口",
+     "infrastructure": {
+      "owner": "T01",
+      "reason": "既有回归套件；只新增用例"
+     },
+     "req_refs": [
+      "REQ-169"
+     ]
+    },
+    {
+     "id": "D-06",
+     "kind": "artifact",
+     "name": "tests/test_p2_debt_gate.py",
+     "shape": "把大小写别名用例参数化：唯一别名必须暂停；歧义拼写两项都暂停且只提交歧义拼写的裁决仍不推进",
+     "infrastructure": {
+      "owner": "T01",
+      "reason": "既有回归套件；只改这一组用例"
+     },
+     "req_refs": [
+      "REQ-174"
+     ]
+    },
+    {
+     "id": "D-07",
+     "kind": "artifact",
+     "name": "tests/test_review_lenses.py",
+     "shape": "追加 delta 键存在性正反用例（缺 rule 与 rule:null 双向）与提示词七字段独立断言",
+     "infrastructure": {
+      "owner": "T01",
+      "reason": "既有回归套件；只新增用例"
+     },
+     "req_refs": [
+      "REQ-174"
+     ]
+    },
+    {
+     "id": "D-08",
+     "kind": "artifact",
+     "name": "tests/test_p2_debt_concurrency.py",
+     "shape": "回归跑道：并发登记与核销用例原样跑一遍，一行不改",
+     "infrastructure": {
+      "owner": "T01",
+      "reason": "只读复用，零改动"
+     },
+     "req_refs": [
+      "REQ-169"
+     ]
+    },
+    {
+     "id": "D-09",
+     "kind": "artifact",
+     "name": "tests/test_ledger_query.py",
+     "shape": "回归跑道：四层投影与历史查询用例原样跑一遍，一行不改",
+     "infrastructure": {
+      "owner": "T01",
+      "reason": "只读复用，零改动"
+     },
+     "req_refs": [
+      "REQ-169"
+     ]
+    },
+    {
+     "id": "D-10",
+     "kind": "artifact",
+     "name": "tests/test_m6_review.py",
+     "shape": "回归跑道：评审入口与记录校验用例原样跑一遍，一行不改",
+     "infrastructure": {
+      "owner": "T01",
+      "reason": "只读复用，零改动"
+     },
+     "req_refs": [
+      "REQ-174"
+     ]
+    },
+    {
+     "id": "D-11",
+     "kind": "artifact",
+     "name": "tests/test_supervisor_wake.py",
+     "shape": "夹具适配（本版唯一新增授权）：把 `DirectDispatch` 的假 worker 从「在假 execute 里直调 review.main 落 @2 报告」改为经宿主桥的请求/回执（review-request-<N>.json → review-result-<N>.json）产出 @2 报告；`AC-200` 四个 case 的断言与用例结构不改；`tests/test_p2_debt_gate.py` 的 `P2Debt` 夹具同步适配；不得为让套件变绿删断言或放宽判据",
+     "infrastructure": {
+      "owner": "T01",
+      "reason": "既有回归套件；本版授权只改夹具（假 worker 走宿主桥），断言不改"
+     },
+     "req_refs": [
+      "REQ-174"
+     ]
+    }
+   ],
+   "done_when": {
+    "evidence": [
+     "C-01",
+     "C-02",
+     "C-03",
+     "C-04",
+     "C-05"
+    ],
+    "fail": [
+     "评审入口仍由 CLI 自己取账本锁再让服务跳过取锁",
+     "投影仍可能在最后一次文件采样之后读到更新的事件，或稳定路径仍完整读解析债表两次",
+     "同 ID 的 closed 与 waived 合并仍取决于写入顺序，或豁免仍能覆盖已修复的 closed，或可重试竞争仍报债表形状错误",
+     "大小写别名回归仍不能区分正确回退与无回退，或 delta 仍把缺 rule 与 rule:null 视为相同",
+     "改了本任务写集之外的文件"
+    ]
+   },
+   "traces": {
+    "prd": {
+     "id": "PRD-0001",
+     "rev": 47,
+     "hash": "71a06c7ec40ebb6caaf55e0275a4fb045fd86f8bb7c95502084fe720d1739ae9"
+    },
+    "req_refs": [
+     "REQ-169",
+     "REQ-174"
+    ],
+    "ac_refs": [
+     "AC-195",
+     "AC-200"
+    ]
+   },
+   "touches": [],
+   "declarations": {
+    "authority_of": [
+     "review_debt#argue",
+     "review_lenses#ReviewLenses",
+     "review#CommandArgue"
+    ],
+    "owners": [],
+    "writes": [],
+    "created": [],
+    "modified": [
+     {
+      "path": "src/codist/review.py",
+      "reason": "T01 删掉 argue CLI 自行取的账本锁，事务起点交给服务"
+     },
+     {
+      "path": "src/codist/review_debt.py",
+      "reason": "T01 投影后复检、单读、终态取高与错误码传播"
+     },
+     {
+      "path": "src/codist/review_lenses.py",
+      "reason": "T01 delta 同时比较键是否存在"
+     },
+     {
+      "path": "tests/test_review_debt_dispute_atomic.py",
+      "reason": "T01 追加持锁、复检、合并与错误码用例"
+     },
+     {
+      "path": "tests/test_p2_debt_single_read.py",
+      "reason": "T01 追加真实读取计数的单读用例"
+     },
+     {
+      "path": "tests/test_p2_debt_gate.py",
+      "reason": "T01 参数化大小写别名用例"
+     },
+     {
+      "path": "tests/test_review_lenses.py",
+      "reason": "T01 追加 delta 键存在性与七字段独立断言"
+     },
+     {
+      "path": "tests/test_p2_debt_concurrency.py",
+      "reason": "T01 只当回归跑道跑一遍，一行不改"
+     },
+     {
+      "path": "tests/test_ledger_query.py",
+      "reason": "T01 只当回归跑道跑一遍，一行不改"
+     },
+     {
+      "path": "tests/test_m6_review.py",
+      "reason": "T01 只当回归跑道跑一遍，一行不改"
+     }
+    ],
+    "contracts": [
+     {
+      "name": "codist/drawing@7",
+      "version": "7",
+      "breaking": false
+     }
+    ],
+    "time": {
+     "clock": "全部用例注入固定时钟，不读系统墙钟",
+     "tz": "Asia/Shanghai",
+     "snapshot": "同一事件流与债表下读取次数、合并结果与错误码完全确定性重放"
+    },
+    "determinism": {
+     "sort_keys": true,
+     "clock": "注入时钟",
+     "input_hash": "债表合并与 delta 核对按 canonical 键序确定性比较"
+    },
+    "error_taxonomy": [
+     "business_reject",
+     "conflict"
+    ]
+   },
+   "steps": [
+    {
+     "n": 1,
+     "intent": "red",
+     "do": "开工先做夹具适配：把 tests/test_supervisor_wake.py 的 `DirectDispatch` 与 tests/test_p2_debt_gate.py 的 `P2Debt` 假 worker 改为经宿主桥产出 @2 报告，跑 `py -m unittest tests.test_supervisor_wake tests.test_p2_debt_gate` 求全绿（这一步是前置条件，不是本任务的验收）。然后写 8 条 P2 的复现用例（只调用既有公共入口，不 mock 被测逻辑）：在 tests/test_review_debt_dispute_atomic.py 追加 CLI 与 API 持锁路径一致、投影后复检重试、终态取高、E_LEDGER_BUSY 传播四类；在 tests/test_p2_debt_single_read.py 追加稳定路径单读（统计真实读取次数）；在 tests/test_p2_debt_gate.py 参数化大小写别名；在 tests/test_review_lenses.py 追加缺 rule 与 rule:null 的双向用例。",
+     "expect": "C-01 退出 1：EP-01（经 W-01、W-02 两条边）下新用例失败，失败信息点名 test_cli_and_api_share_single_ledger_lock 与 test_delta_missing_key_vs_explicit_null 等断言；红证在首次改实现前采集。",
+     "run": {
+      "id": "C-01",
+      "cmd": "{python} -m unittest tests.test_review_debt_dispute_atomic tests.test_p2_debt_single_read tests.test_p2_debt_gate tests.test_review_lenses",
+      "expect_exit": 1
+     }
+    },
+    {
+     "n": 2,
+     "intent": "green",
+     "do": "改 src/codist/review.py：argue 分支删掉 CLI 自己取账本锁与 ledger_locked=True 的传递，让服务成为唯一取锁点。改 src/codist/review_debt.py：①只读投影读完账本算出结果后再复核 WAL 与主表，变化重试；②稳定且无 pending 时只读取、解析一次债表；③同 ID 合并与写入顺序无关地收敛为 closed 并剥离 waiver（永久修复优先，保留既有 P2-0004 断言不动）；④写入口原样传播 E_LEDGER_BUSY，不对 None 做形状校验。",
+     "expect": "C-02 退出 0：EP-01 的三套件全绿，单读与终态取高、错误码传播用例通过。",
+     "run": {
+      "id": "C-02",
+      "cmd": "{python} -m unittest tests.test_review_debt_dispute_atomic tests.test_p2_debt_single_read tests.test_p2_debt_concurrency",
+      "expect_exit": 0
+     }
+    },
+    {
+     "n": 3,
+     "intent": "green",
+     "do": "改 src/codist/review_lenses.py：delta 复核对受保护七键同时比较键是否存在与值是否相等；再改 tests/test_p2_debt_gate.py 的大小写别名用例（参数化唯一别名与歧义拼写两组），并在 tests/test_review_lenses.py 里把七字段断言移到输入快照之外。",
+     "expect": "C-03 退出 0：缺 rule 与显式 rule:null 的增删都被拒，别名回退被真正锁住，提示词七字段独立断言通过。",
+     "run": {
+      "id": "C-03",
+      "cmd": "{python} -m unittest tests.test_review_lenses tests.test_p2_debt_gate",
+      "expect_exit": 0
+     }
+    },
+    {
+     "n": 4,
+     "intent": "green",
+     "do": "原样执行 AC-200 的既有跑道 tests.test_supervisor_wake（逐 tick 推进、三类唤醒包与风险 note、Push 退 Pull、静默换组），证明债表与透镜判据的收紧没有改变督导派工的行为。",
+     "expect": "C-04 退出 0：AC-200/c1、AC-200/c2、AC-200/c3、AC-200/c4 的既有用例零改动全绿。",
+     "run": {
+      "id": "C-04",
+      "cmd": "{python} -m unittest tests.test_supervisor_wake",
+      "expect_exit": 0
+     }
+    },
+    {
+     "n": 5,
+     "intent": "green",
+     "do": "原样执行其余既有回归跑道（ledger_query、m6_review、p2_debt_concurrency 与上面四套），证明只收紧判定、AC-195 零回归。",
+     "expect": "C-05 退出 0：AC-195/c1、AC-195/c2、AC-195/c3 的既有用例零改动全绿；四层过滤与 L4 收口债表一条不放宽。",
+     "run": {
+      "id": "C-05",
+      "cmd": "{python} -m unittest tests.test_ledger_query tests.test_m6_review tests.test_p2_debt_concurrency tests.test_review_debt_dispute_atomic tests.test_p2_debt_single_read tests.test_p2_debt_gate tests.test_review_lenses",
+      "expect_exit": 0
+     }
+    }
+   ]
+  }
+ ]
+}
