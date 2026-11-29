@@ -1,5 +1,5 @@
 {
-  "frozen_at": "2026-11-29T01:04:13+08:00",
+  "frozen_at": "2026-11-29T22:17:16+08:00",
   "items": [
     {
       "ac_id": "AC-02",
@@ -157,9 +157,9 @@
     },
     {
       "ac_id": "AC-40",
-      "due": "2026-11-30",
+      "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M6 收口前由 PRD rev32 补齐 why/judge/due（AC-141 要求）；本轮不重写已注册 rev31 的验收形态（R1 冻结现状）。",
+      "reason": "操作员 2026-11-29 授权顺延到 M10 收口（`operator@2026-11-29:m10-scope-v2`，见 reqdiscuss/codist/2026-11-29-m10-release.md §16/Q5）；M10 内由 REQ-197 真实清偿，或经 REQ-185 性质评审豁免。原 due 2026-11-30。",
       "rule": "manual_fields"
     },
     {
@@ -178,9 +178,9 @@
     },
     {
       "ac_id": "AC-43",
-      "due": "2026-11-30",
+      "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M6 收口前由 PRD rev32 补齐 why/judge/due（AC-141 要求）；本轮不重写已注册 rev31 的验收形态（R1 冻结现状）。",
+      "reason": "操作员 2026-11-29 授权顺延到 M10 收口（`operator@2026-11-29:m10-scope-v2`，见 reqdiscuss/codist/2026-11-29-m10-release.md §16/Q5）；M10 内由 REQ-197 真实清偿，或经 REQ-185 性质评审豁免。原 due 2026-11-30。",
       "rule": "manual_fields"
     },
     {
@@ -199,16 +199,16 @@
     },
     {
       "ac_id": "AC-46",
-      "due": "2026-11-30",
+      "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M6 收口前由 PRD rev32 补齐 why/judge/due（AC-141 要求）；本轮不重写已注册 rev31 的验收形态（R1 冻结现状）。",
+      "reason": "操作员 2026-11-29 授权顺延到 M10 收口（`operator@2026-11-29:m10-scope-v2`，见 reqdiscuss/codist/2026-11-29-m10-release.md §16/Q5）；M10 内由 REQ-197 真实清偿，或经 REQ-185 性质评审豁免。原 due 2026-11-30。",
       "rule": "manual_fields"
     },
     {
       "ac_id": "AC-47",
-      "due": "2026-11-30",
+      "due": "2026-12-31",
       "owner": "supervisor",
-      "reason": "M6 收口前由 PRD rev32 补齐 why/judge/due（AC-141 要求）；本轮不重写已注册 rev31 的验收形态（R1 冻结现状）。",
+      "reason": "操作员 2026-11-29 授权顺延到 M10 收口（`operator@2026-11-29:m10-scope-v2`，见 reqdiscuss/codist/2026-11-29-m10-release.md §16/Q5）；M10 内由 REQ-197 真实清偿，或经 REQ-185 性质评审豁免。原 due 2026-11-30。",
       "rule": "manual_fields"
     },
     {
@@ -374,9 +374,9 @@
     }
   ],
   "prd": {
-    "hash": "71a06c7ec40ebb6caaf55e0275a4fb045fd86f8bb7c95502084fe720d1739ae9",
+    "hash": "7c555eacf96c7bb36dcf2fcce81f4fd011a0bb5a2e02b7cec97b344de7453452",
     "id": "PRD-0001",
-    "revision": 47
+    "revision": 48
   },
   "schema": "codist/prd-contract-baseline@1"
 }
