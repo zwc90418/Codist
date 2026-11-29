@@ -2317,6 +2317,264 @@ class Adhoc(unittest.TestCase):
         self.assertGreater(self.store.verify(), 0)
         self._assert_secret_absent(self.lease.lease_key)
 
+    def test_frozen_tick_requests_stop(self) -> None:
+        adhoc_mod = self._require_adhoc_impl()
+        coord_cls = adhoc_mod.AdhocDrainCoordinator
+        caller = adhoc_mod.caller_from_env(self.sup_env)
+        coord = coord_cls(self.root, lease_store=self.guard.store, ledger=self.store, now_fn=self._step_clock(NOW))
+        coord.pause_drain(caller, drain=True, now=NOW + timedelta(seconds=1))
+        self.assertEqual(coord.read_state().status, "drained")
+
+        wake_file = self.root / supervisor_queue.WAKE_PATH
+        wake_file.parent.mkdir(parents=True, exist_ok=True)
+        wake_file.write_text(json.dumps({
+            "schema": "codist/supervisor-wake@1",
+            "stage": "dispatch",
+            "trigger": "propose_pending",
+            "at": (NOW + timedelta(seconds=2)).isoformat(),
+            "target": "DRW-0001/T01",
+            "reason": "operator wake while adhoc workspace is frozen",
+            "actions": ["inspect"],
+            "evidence": ["run/supervisor/ops.jsonl"],
+        }), encoding="utf-8")
+
+        stops: list[bool] = []
+        logs: list[tuple[str, dict]] = []
+        handled, gdata = coord.guard_tick(
+            self.store.verified_events(),
+            at=NOW + timedelta(seconds=3),
+            has_live_active=lambda: False,
+            cancel_active=lambda: None,
+            run_design=lambda: None,
+            run_wake=lambda: None,
+            run_queue=lambda: None,
+            refresh=lambda: self.store.verified_events(),
+            log=lambda ev, d: logs.append((ev, d)),
+            request_stop=lambda: stops.append(True),
+        )
+        self.assertTrue(handled)
+        self.assertEqual(gdata["action"], "adhoc_frozen")
+        self.assertEqual(gdata.get("wake_packet"), supervisor_queue.WAKE_PATH.as_posix())
+        self.assertEqual(stops, [True], "frozen tick with wake_packet and no live worker must call request_stop")
+        self.assertEqual(coord.read_state().status, "drained", "responding to wake_packet must not unfreeze workspace")
+
+        # Control: active worker still running -> do not stop prematurely.
+        stops_active: list[bool] = []
+        coord.guard_tick(
+            self.store.verified_events(),
+            at=NOW + timedelta(seconds=4),
+            has_live_active=lambda: True,
+            cancel_active=lambda: None,
+            run_design=lambda: None,
+            run_wake=lambda: None,
+            run_queue=lambda: None,
+            refresh=lambda: self.store.verified_events(),
+            log=lambda ev, d: None,
+            request_stop=lambda: stops_active.append(True),
+        )
+        self.assertEqual(stops_active, [])
+
+    def test_modified_lines_bounded_read(self) -> None:
+        adhoc_mod = self._require_adhoc_impl()
+        caller = adhoc_mod.caller_from_env(self.sup_env)
+        rel = "src/codist/_t02_bounded_mod.py"
+        target = self.root / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"a = 2\n" * 500)
+        bad_a = self.root / "src" / "codist" / "_t02_bad_utf8_a.py"
+        bad_b = self.root / "src" / "codist" / "_t02_bad_utf8_b.py"
+        try:
+            with patch.object(adhoc_mod, "MAX_FINALIZE_BYTES", 1088):
+                with self.assertRaises(adhoc_mod.AdhocError) as err:
+                    adhoc_mod._check_modified_lines(self.root, rel, {"lines": ["1-2"]}, ["a = 1\n"])
+            self.assertEqual((err.exception.code, err.exception.kind), (adhoc_mod.RANGE_ERROR, "system_error"))
+            self.assertIn("exceeds", err.exception.detail)
+
+            # R21 (F-03): shared byte budget MUST account for bytes read even when UTF-8 decoding fails.
+            bad_a.write_bytes(b"\xff" * 48)
+            bad_b.write_bytes(b"\xff" * 48)
+            shared_budget = [64]
+            self.assertFalse(adhoc_mod._check_modified_lines(self.root, "src/codist/_t02_bad_utf8_a.py", {"lines": ["1-1"]}, ["x = 1\n"], budget=shared_budget))
+            self.assertEqual(shared_budget[0], 16)
+            with self.assertRaises(adhoc_mod.AdhocError) as bud_err:
+                adhoc_mod._check_modified_lines(self.root, "src/codist/_t02_bad_utf8_b.py", {"lines": ["1-1"]}, ["x = 1\n"], budget=shared_budget)
+            self.assertEqual((bud_err.exception.code, bud_err.exception.kind), (adhoc_mod.RANGE_ERROR, "system_error"))
+
+            # Small in-range modification still succeeds under the same limit.
+            target.write_bytes(b"a = 2\nb = 1\n")
+            with patch.object(adhoc_mod, "MAX_FINALIZE_BYTES", 1088):
+                self.assertTrue(adhoc_mod._check_modified_lines(self.root, rel, {"lines": ["1-1"]}, ["a = 1\n", "b = 1\n"]))
+
+            # F-01: real write dispatch whose modified line-scoped file exceeds limit persists RANGE_ERROR terminal event,
+            # transitions to awaiting_confirm so sync_drain does not loop, and confirm() restores idle cleanly.
+            t0 = NOW + timedelta(seconds=30)
+            target.write_bytes(b"a = 1\nb = 1\n")
+            self._seed_rich_drawing(
+                "DRW-0099",
+                tasks=[{
+                    "task_id": "T01",
+                    "kind": "build",
+                    "depends_on": [],
+                    "declarations": {"modified": [{"path": rel, "lines": ["1-1"], "reason": "line scoped"}]},
+                    "traces": {"req_refs": ["REQ-181"]},
+                }],
+                at=t0.isoformat(),
+            )
+            self.store.append("drawing.activated", SUPERVISOR_ACTOR, {"kind": "drawing", "id": "DRW-0099"}, {"drawing": {"id": "DRW-0099", "rev": 1}}, at=(t0 + timedelta(seconds=1)).isoformat())
+            self.store.append("task.activated", SUPERVISOR_ACTOR, {"kind": "task", "id": "DRW-0099/T01"}, {"drawing_id": "DRW-0099", "task_id": "T01"}, at=(t0 + timedelta(seconds=2)).isoformat())
+            prompt_rel = "dispatch/adhoc/f01-big-mod.md"
+            (self.root / prompt_rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / prompt_rel).write_text("edit bounded file\n", encoding="utf-8")
+
+            def _write_oversized(_group, _spec, root):
+                (root / rel).write_bytes(b"a = 2\n" * 500)
+                return dispatch.RawResult(0, "bloated")
+
+            disp = adhoc_mod.AdhocDispatcher(
+                self.root,
+                lease_store=self.guard.store,
+                ledger=self.store,
+                now_fn=self._step_clock(t0 + timedelta(seconds=3)),
+                probe_transport=lambda _g: {"ok": True, "latency_ms": 1},
+                worker_runner=_write_oversized,
+            )
+            coord = adhoc_mod.AdhocDrainCoordinator(
+                self.root, lease_store=self.guard.store, ledger=self.store,
+                now_fn=self._step_clock(t0 + timedelta(seconds=3)), dispatcher=disp,
+            )
+            coord.pause_drain(caller, drain=True, now=t0 + timedelta(seconds=3))
+            real_cml = adhoc_mod._check_modified_lines
+            with patch.object(adhoc_mod, "_check_modified_lines", side_effect=lambda r, p, rule, old, *, limit=None, budget=None: real_cml(r, p, rule, old, limit=64)):
+                with self.assertRaises(adhoc_mod.AdhocError) as end_err:
+                    coord.dispatch(
+                        caller, target="adhoc/f01-oversize", prompt_path=prompt_rel,
+                        worker_type="code", artifact_kind="code", readonly=False,
+                        authority_task="DRW-0099/T01", dispatch_id="D-adhoc-f01-oversize",
+                        now=t0 + timedelta(seconds=4),
+                    )
+            self.assertEqual((end_err.exception.code, end_err.exception.kind), (adhoc_mod.RANGE_ERROR, "system_error"))
+            ended = adhoc_mod._find_ev(self.store.verified_events(), dispatch.ENDED, "D-adhoc-f01-oversize")
+            self.assertIsNotNone(ended)
+            self.assertEqual(ended["payload"]["error_class"], adhoc_mod.RANGE_ERROR)
+            synced = coord.sync_drain(self.store.verified_events(), now=t0 + timedelta(seconds=5))
+            self.assertEqual(synced.status, "awaiting_confirm")
+            self.assertTrue(synced.confirm_token)
+            conf = coord.confirm(caller, token=synced.confirm_token, now=t0 + timedelta(seconds=6))
+            self.assertEqual(conf["status"], "idle")
+
+            # F-08 (R20): when a write dispatch BOTH touches a protected/unauthorized path AND exceeds line-audit byte limit,
+            # capability.denied MUST still be recorded for the unauthorized path, excerpt records both, and state stays confirmable.
+            target.write_bytes(b"a = 1\nb = 1\n")
+            unauth = self.root / "src" / "codist" / "_t02_unauth_f08.py"
+            before_denials = len(self._events("capability.denied"))
+
+            def _write_both(_group, _spec, root):
+                (root / rel).write_bytes(b"a = 2\n" * 500)
+                (root / "src" / "codist" / "_t02_unauth_f08.py").write_bytes(b"unauthorized = True\n")
+                return dispatch.RawResult(0, "both")
+
+            disp_f08 = adhoc_mod.AdhocDispatcher(
+                self.root,
+                lease_store=self.guard.store,
+                ledger=self.store,
+                now_fn=self._step_clock(t0 + timedelta(seconds=10)),
+                probe_transport=lambda _g: {"ok": True, "latency_ms": 1},
+                worker_runner=_write_both,
+            )
+            coord_f08 = adhoc_mod.AdhocDrainCoordinator(
+                self.root, lease_store=self.guard.store, ledger=self.store,
+                now_fn=self._step_clock(t0 + timedelta(seconds=10)), dispatcher=disp_f08,
+            )
+            coord_f08.resume_once(self.store.verified_events(), at=t0 + timedelta(seconds=9), run_wake=lambda: None)
+            adhoc_mod._write_state_atomic(self.root, adhoc_mod.AdhocState(status="drained", drain_mode="drain", drained_at=(t0 + timedelta(seconds=10)).isoformat(), updated_at=(t0 + timedelta(seconds=10)).isoformat()), self.guard.store)
+            try:
+                with patch.object(adhoc_mod, "_check_modified_lines", side_effect=lambda r, p, rule, old, *, limit=None, budget=None: real_cml(r, p, rule, old, limit=64)):
+                    with self.assertRaises(adhoc_mod.AdhocError) as f08_err:
+                        coord_f08.dispatch(
+                            caller, target="adhoc/f08-both", prompt_path=prompt_rel,
+                            worker_type="code", artifact_kind="code", readonly=False,
+                            authority_task="DRW-0099/T01", dispatch_id="D-adhoc-f08-both",
+                            now=t0 + timedelta(seconds=11),
+                        )
+                self.assertEqual((f08_err.exception.code, f08_err.exception.kind), (adhoc_mod.SCOPE_DRIFT, "business_reject"))
+                denials = self._events("capability.denied")
+                self.assertEqual(len(denials), before_denials + 1, "F-08: unauthorized path must still emit capability.denied alongside RANGE_ERROR")
+                self.assertIn("_t02_unauth_f08.py", denials[-1]["payload"]["reason"])
+                ended_f08 = adhoc_mod._find_ev(self.store.verified_events(), dispatch.ENDED, "D-adhoc-f08-both")
+                self.assertIsNotNone(ended_f08)
+                excerpt_text = (self.root / ended_f08["payload"]["excerpt"]["path"]).read_text(encoding="utf-8")
+                self.assertIn("_t02_unauth_f08.py", excerpt_text)
+                self.assertIn("audit range error", excerpt_text)
+                synced_f08 = coord_f08.sync_drain(self.store.verified_events(), now=t0 + timedelta(seconds=12))
+                self.assertEqual(synced_f08.status, "awaiting_confirm")
+                self.assertEqual(coord_f08.confirm(caller, token=synced_f08.confirm_token, now=t0 + timedelta(seconds=13))["status"], "idle")
+            finally:
+                unauth.unlink(missing_ok=True)
+        finally:
+            target.unlink(missing_ok=True)
+            bad_a.unlink(missing_ok=True)
+            bad_b.unlink(missing_ok=True)
+
+    def test_projection_failure_keeps_cli_ok(self) -> None:
+        adhoc_mod = self._require_adhoc_impl()
+        disp_cls, coord_cls = adhoc_mod.AdhocDispatcher, adhoc_mod.AdhocDrainCoordinator
+        caller = adhoc_mod.caller_from_env(self.sup_env)
+        prompt_rel = "dispatch/adhoc/f09-proj.md"
+        (self.root / prompt_rel).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / prompt_rel).write_text("update milestones draft\n", encoding="utf-8")
+        ms_file = self.root / "docs" / "MILESTONES.draft.md"
+        ms_file.parent.mkdir(parents=True, exist_ok=True)
+        ms_file.write_text("# draft\n", encoding="utf-8")
+
+        def _edit_ms(_group, _spec, root):
+            (root / "docs" / "MILESTONES.draft.md").write_text("# draft updated\n", encoding="utf-8")
+            return dispatch.RawResult(0, "updated")
+
+        t0 = NOW + timedelta(seconds=10)
+        disp = disp_cls(
+            self.root,
+            lease_store=self.guard.store,
+            ledger=self.store,
+            now_fn=self._step_clock(t0),
+            probe_transport=lambda _g: {"ok": True, "latency_ms": 1},
+            worker_runner=_edit_ms,
+        )
+        coord = coord_cls(self.root, lease_store=self.guard.store, ledger=self.store, now_fn=self._step_clock(t0), dispatcher=disp)
+        coord.pause_drain(caller, drain=True, now=t0)
+        res = coord.dispatch(
+            caller,
+            target="adhoc/f09-proj",
+            prompt_path=prompt_rel,
+            worker_type="management",
+            artifact_kind="milestones",
+            readonly=False,
+            write_scope=("docs/MILESTONES.draft.md",),
+            now=t0 + timedelta(seconds=1),
+        )
+        self.assertEqual(coord.read_state().status, "awaiting_confirm")
+        ws_state = self.root / adhoc_mod.ADHOC_STATE_PATH
+        hl_alias = self.root / "run" / "supervisor" / "adhoc_state.hardlink.tmp"
+        os.link(ws_state, hl_alias)
+        try:
+            with patch.object(supervisor.clock, "utc_now", return_value=t0 + timedelta(seconds=2)):
+                code, out, err = _run_cli(
+                    "adhoc", "confirm", "--token", str(res.confirm_token),
+                    "--root", str(self.root), "--json",
+                    env_overrides=self.sup_env,
+                )
+            self.assertEqual(code, 0, f"projection failure after mirror commit must keep CLI ok; stderr={err!r}")
+            body = json.loads(out)
+            self.assertTrue(body["ok"])
+            self.assertEqual(body["status"], "idle")
+            self.assertEqual(coord.read_state().status, "idle")
+            ops = supervisor_loop.read_ops_logs(self.root)
+            self.assertTrue(
+                any(entry.get("event") == "supervisor.adhoc.projection_failed" and entry.get("level") == "warn" for entry in ops),
+                f"expected projection_failed warn log in ops.jsonl, got {[e.get('event') for e in ops]}",
+            )
+        finally:
+            hl_alias.unlink(missing_ok=True)
+
 
 if __name__ == "__main__":
     unittest.main()

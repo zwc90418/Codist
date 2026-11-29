@@ -144,7 +144,8 @@ DEBT_STATUSES = frozenset({"open", "closed", "debt", "argued", "waived"})
 CLOSED_STATUS = "closed"
 #: 视为已解除阻塞的状态：closed 是修复，waived 是 operator 显式豁免入账。
 CLEARED_STATUSES = frozenset({CLOSED_STATUS, "waived"})
-_P2_STATUS_RANK = {"open": 0, "debt": 1, "argued": 2, "closed": 3, "waived": 3}
+_P2_STATUS_RANK = {"open": 0, "debt": 1, "argued": 2, "waived": 3, "closed": 4}
+_LAST_READ_ERR = threading.local()
 DEBT_ITEM_KEYS = frozenset(
     {"id", "severity", "status", "owner", "due", "artifact", "summary"}
 )
@@ -1077,6 +1078,8 @@ def _drop_pending(root: str | Path) -> None:
 
 
 def _pending_text(path: Path) -> str | None:
+    if not path.is_file():
+        return None
     try:
         return path.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -1177,19 +1180,20 @@ def _read_p2(root: str | Path, *, locked: bool = False) -> tuple[Any, bool]:
             if not has_argued or (_p2_snap(root, read=False)[1::2] == (st1, pres1) and raw1 is not None and st1 is not None and len(raw1.encode("utf-8")) <= st1[3]):
                 return doc1, pres1
             continue
-        _doc2, st2, raw2, pres2 = _p2_snap(root)
-        if pend1 != pend2 or raw1 != raw2 or st1 != st2 or pres1 != pres2:
-            continue
-        reconciled, _changed, _unmatched, _total, err = _project_pending(root, pend2, doc1, pres1)
-        if err:
-            raise ValueError(err)
+        snap = (st1, raw1, pres1)
+        if pend1 != pend2 or _p2_snap(root)[1:] != snap: continue
+        try: reconciled, _changed, _unmatched, _total, err = _project_pending(root, pend2, doc1, pres1)
+        except ValueError:
+            if _pending_text(pend_file) != pend2 or _p2_snap(root)[1:] != snap: continue
+            raise
+        if _pending_text(pend_file) != pend2 or _p2_snap(root)[1:] != snap: continue
+        if err: raise ValueError(err)
         return reconciled, True
     raise OSError("E_LEDGER_BUSY: 债表与恢复记录在并发写入中持续变化，无法获取一致快照")
 
 
 def _read_p2_checked(root: str | Path) -> tuple[Any, bool, list[dict[str, str]]]:
-    try:
-        document, present = _read_p2(root)
+    try: document, present = _read_p2(root)
     except (OSError, RuntimeError, ValueError, TypeError) as exc:
         raw, code = str(exc), getattr(exc, "code", None)
         if isinstance(code, str) and code:
@@ -1200,7 +1204,18 @@ def _read_p2_checked(root: str | Path) -> tuple[Any, bool, list[dict[str, str]]]
 
 
 def _read_p2_tolerant(root: str | Path) -> tuple[Any, bool]:
-    return _read_p2_checked(root)[:2]
+    doc, present, problems = _read_p2_checked(root)
+    _LAST_READ_ERR.problems = problems if (present and doc is None) else ()
+    return doc, present
+
+
+def _check_p2_read(document: Any, present: bool) -> None:
+    probs = getattr(_LAST_READ_ERR, "problems", ())
+    _LAST_READ_ERR.problems = ()
+    if present and document is None and probs and probs[0].get("code") != "E_REVIEW_DEBT_SHAPE":
+        code, msg = probs[0]["code"], probs[0]["message"]
+        raise (OSError if code == "E_LEDGER_BUSY" else ValueError)(f"{code}: {msg}")
+    _check_p2(document)
 
 
 def p2_document(root: str | Path) -> Any:
@@ -1426,10 +1441,11 @@ def _merge_p2(root: str | Path, current: dict[str, Any], incoming: dict[str, Any
             row, i_st = _demote_disputed(row, d_st), d_st
         d_rk, i_rk = _P2_STATUS_RANK[d_st], _P2_STATUS_RANK[i_st]
         if status_only:
-            chosen = {**disk, "status": i_st} if (d_st not in CLEARED_STATUSES and (prev_status == d_st or i_rk > d_rk)) else dict(disk)
+            chosen = (_demote_disputed(disk, i_st) if i_st != "waived" else {**disk, "status": i_st}) if (d_st != CLOSED_STATUS and ((d_st not in CLEARED_STATUSES and prev_status == d_st) or i_rk > d_rk)) else dict(disk)
         else:
-            take_inc = d_st not in CLEARED_STATUSES and (i_rk > d_rk or (i_rk == d_rk and d_st != "argued"))
+            take_inc = d_st != CLOSED_STATUS and (i_rk > d_rk or (d_st not in CLEARED_STATUSES and i_rk == d_rk and d_st != "argued"))
             chosen = {**(row if take_inc else disk), "severity": escalate(str(disk["severity"]), str(row["severity"]))}
+            if chosen.get("status") == CLOSED_STATUS: chosen.pop("waiver", None)
         items.append(chosen)
     for row in incoming["items"]:
         if row["id"] in inc:
@@ -1546,7 +1562,7 @@ class ArguePersistError(OSError):
 def argue(
     root: str | Path, *, fid: str, review_id: str, reason: str, evidence: Sequence[str] = (),
     at: str | None = None, ledger: Any = None, actor: str = "worker", event_type: str = "finding.disputed",
-    require_row: bool = True, match_review: bool = False, ledger_locked: bool = False,
+    require_row: bool = True, match_review: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
     """按统一锁序（账本锁→债表锁）原子完成复检、推进 argued 与落争议事件；区分已落盘/未落盘/判不了三态。"""
     from .ledger_core import ZERO_HASH
@@ -1554,7 +1570,7 @@ def argue(
     clean_evidence = [item.strip() for item in evidence if isinstance(item, str) and item.strip()]
     store = ledger if ledger is not None else Ledger(root)
     has_lock = hasattr(store, "locked")
-    with (nullcontext() if ledger_locked or not has_lock else store.locked()), _p2_lock(root) as path:
+    with (store.locked() if has_lock else nullcontext()), _p2_lock(root) as path:
         reconcile_pending(root, store=store, locked=True)
         current, present = _read_p2_raw(root)
         if present:
@@ -1594,7 +1610,7 @@ def argue(
             return (matched[0] if match_review else matched[-1]), updated_row
         try:
             payload: dict[str, Any] = {"fid": fid, "reason": reason, "review_id": review_id, **({"evidence": clean_evidence} if clean_evidence else {})}
-            appended = store.append(event_type, {"role": actor, "id": "codist.review"}, {"kind": "review", "id": review_id, "rev": 1}, payload, at=at or None, **({"locked": True} if (ledger_locked or has_lock) else {}))
+            appended = store.append(event_type, {"role": actor, "id": "codist.review"}, {"kind": "review", "id": review_id, "rev": 1}, payload, at=at or None, **({"locked": True} if has_lock else {}))
         except BaseException as exc:
             if wrote_debt:
                 state, verify_err = "unverified", ""
@@ -1791,42 +1807,28 @@ def p2_state(root: str | Path) -> dict[str, Any]:
     return {"state": state, "present": True, "count": count}
 
 
-def add_rows(
-    root: str | Path, rows: Iterable[dict[str, Any]], *, merge: bool = True
-) -> list[dict[str, Any]]:
-    """把 findings 生成的债务条目写进 ``reviews/P2-DEBT.json``（幂等）。
-
-    - 只按 ``id`` 幂等：同一条 finding 重复登记不产生第二条；
-    - **不重开已清条目**：既有 ``closed``/``waived`` 保持原状（修复不能被记录动作抹掉）；
-    - ``argued`` 不被普通登记覆盖回 ``open``（argue 状态也是事实）；
-    - 写盘前整份文档重过 :func:`validate_p2`，形状不成立就不写。
-    """
+def add_rows(root: str | Path, rows: Iterable[dict[str, Any]], *, merge: bool = True) -> list[dict[str, Any]]:
+    """把 findings 生成的债务条目写进 ``reviews/P2-DEBT.json``（幂等；永久修复 closed 优先于 waived）。"""
+    _LAST_READ_ERR.problems = ()
     document, present = _read_p2_tolerant(root)
-    document = document if present else {"schema": P2_SCHEMA, "items": []}
-    _check_p2(document)
+    if present: _check_p2_read(document, True)
+    else: document = {"schema": P2_SCHEMA, "items": []}
     items: list[dict[str, Any]] = document["items"]
     index = {item.get("id"): pos for pos, item in enumerate(items) if isinstance(item, dict)}
     added: list[dict[str, Any]] = []
     for row in rows:
-        if not isinstance(row, dict):
-            continue
+        if not isinstance(row, dict): continue
         item_id = row.get("id")
-        if not isinstance(item_id, str) or not item_id.strip():
-            raise ValueError("债务条目的 id 必须是非空字符串")
+        if not isinstance(item_id, str) or not item_id.strip(): raise ValueError("债务条目的 id 必须是非空字符串")
         existing = items[index[item_id]] if item_id in index else None
-        if existing is not None and (not merge or existing["status"] in CLEARED_STATUSES | {"argued"}):
+        if existing is not None and (not merge or (existing["status"] in CLEARED_STATUSES | {"argued"} and not (existing["status"] == "waived" and row.get("status") == CLOSED_STATUS))):
             continue
         entry = dict(row)
         if existing is not None:
-            try:
-                entry["severity"] = escalate(str(existing["severity"]), str(row.get("severity")))
-            except ValueError:
-                entry["severity"] = existing["severity"]
-        if existing is None:
-            index[item_id] = len(items)
-            items.append(entry)
-        else:
-            items[index[item_id]] = entry
+            try: entry["severity"] = escalate(str(existing["severity"]), str(row.get("severity")))
+            except ValueError: entry["severity"] = existing["severity"]
+        if existing is None: index[item_id] = len(items); items.append(entry)
+        else: items[index[item_id]] = entry
         added.append(dict(entry))
     _check_p2(document)
     if added or not present:
@@ -1837,25 +1839,20 @@ def add_rows(
 
 
 def set_status(root: str | Path, item_id: str, status: str) -> dict[str, Any] | None:
-    """改一条债务条目的状态（argue / 超期转债都用它）；找不到返回 ``None``。
-
-    ``closed`` / ``waived`` 是终态：这里**不**把已解除的条目改回未清；
-    ``argued`` 只能落在仍未清的条目上，保证 argue 不会把 P0/P1 洗成已清。
-    """
-    if status not in DEBT_STATUSES:
-        raise ValueError(f"status {status!r} 不在闭集 {sorted(DEBT_STATUSES)}")
+    """改一条债务条目的状态（argue / 超期转债 / 核销）；closed 为终态且优先于 waived。"""
+    if status not in DEBT_STATUSES: raise ValueError(f"status {status!r} 不在闭集 {sorted(DEBT_STATUSES)}")
+    _LAST_READ_ERR.problems = ()
     document, present = _read_p2_tolerant(root)
-    if not present:
-        raise ValueError(f"E_REVIEW_DEBT_SHAPE: {P2_PATH.as_posix()} 缺失")
-    _check_p2(document)
+    if not present: raise ValueError(f"E_REVIEW_DEBT_SHAPE: {P2_PATH.as_posix()} 缺失")
+    _check_p2_read(document, True)
     for item in document["items"]:
-        if item.get("id") != item_id:
-            continue
+        if item.get("id") != item_id: continue
         if item.get("status") in CLEARED_STATUSES:
             if status in CLEARED_STATUSES and _is_disputed(root, item_id, "拒绝改判"):
                 raise ValueError(f"E_DECISION_MISSING: 有未裁决 argue 的 finding 不得改判为 {status}（先由 M7 落 finding.adjudicated）")
-            return dict(item)
+            if not (item.get("status") == "waived" and status == CLOSED_STATUS): return dict(item)
         prev_status, item["status"] = str(item.get("status")), status
+        if status != "waived": item.pop("waiver", None)
         merged = _write_p2(root, document, prev_status=prev_status, touched=(item_id,), status_only=True)
         return dict(next(row for row in merged["items"] if row.get("id") == item_id))
     return None

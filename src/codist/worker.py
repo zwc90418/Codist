@@ -10,8 +10,8 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 from . import (agents_config, arch_schema, arch_snapshot, channel_adapter, clock, config, drawing_parse, ledger_view,
-               next as next_tool, prd_parse, review_lenses, review_report, review_schema, worker_notifier, worker_prompt,
-               worker_receipt, worker_runtime, worker_status)
+               next as next_tool, prd_parse, review_channel, review_lenses, review_report, review_schema, worker_notifier,
+               worker_prompt, worker_receipt, worker_runtime, worker_status)
 from .canonical import canonical_bytes, content_hash, sha256_hex
 from .codes import CODES, WORKER_CODES
 from .ledger_core import DISPATCH_ENDED, DISPATCH_REQUESTED, LedgerError
@@ -74,8 +74,7 @@ def _fingerprint(path, root, confirmation):
         if ancestor != Path(".") and _link(root / ancestor):
             raise ValueError(f"linked ancestor: {ancestor.as_posix()}")
     mode = path.lstat().st_mode
-    if _link(path):
-        raise ValueError("protected object is a link or reparse point")
+    if _link(path): raise ValueError("protected object is a link or reparse point")
     if stat.S_ISDIR(mode) and confirmation is None:
         return "directory"
     if not stat.S_ISREG(mode):
@@ -141,7 +140,7 @@ def _config(root):
         raise WorkerError(_CONTEXT, "effective configuration failed CLI validation or changed during dispatch")
     return resolved
 
-def _execute(group, request, status, control=None):
+def _execute(group, request, status, control=None, bridge=None):
     offsets = {}
     def drain(path, *, finished=False):
         with suppress(FileNotFoundError), path.open("rb") as source:
@@ -151,7 +150,7 @@ def _execute(group, request, status, control=None):
                 offsets[path] = source.tell()
                 if not finished:
                     break
-    with ThreadPoolExecutor(max_workers=1) as pool:
+    with ThreadPoolExecutor(max_workers=1) as pool, (bridge or suppress()):
         adapter = channel_adapter.execute if control is None or group["channel"] == "fake" else channel_adapter.ChannelAdapter(runner=control.runner).execute
         future = pool.submit(adapter, group, request)
         while not future.done():
@@ -176,6 +175,8 @@ class PreparedRun:
     gates: tuple
     dispatch_id: str | None
     head_hash: str | None
+    exec_config_digests: tuple[str, str] | None = None
+    code_commit: str | None = None
 
 def _code_context(root, route, facts, l1):
     evidence = _base_code_context(root, route, facts, l1)
@@ -245,13 +246,12 @@ def _prepare(args, now, *, dispatch_id=None, run_id=None, guidance=""):
     gates = tuple(step["run"] for step in (facts.get("current_task") or {}).get("steps", ()) if step.get("run"))
     rel_dir = run_dir.relative_to(root).as_posix() if dispatch_id is not None else None
     prompt = worker_prompt.render_worker_prompt(route, l1, l2, evidence, dispatch_id=dispatch_id, run_id=run_id, rel_run_dir=rel_dir, gates=gates, guidance=guidance)
-    return PreparedRun(root, run_dir, run_id, route, prompt, group, resolved.config_digest, len(l1), gates, dispatch_id,
-                       events[-1]["hash"] if events else None)
+    return PreparedRun(root, run_dir, run_id, route, prompt, group, resolved.config_digest, len(l1), gates, dispatch_id, events[-1]["hash"] if events else None, review_channel.exec_config_digests(root, resolved), review_channel.pin_code_commit(root))
 
 gate_receipts = worker_receipt.gate_receipts
 
 _ROUND_SUFFIX, _AUTO_REPORT = re.compile(r"[1-9][0-9]*"), re.compile(r"reviews/RV-code-[0-9a-f]{12}\.json")
-def _round_report(run):
+def _round_report(run, *, bridge=None):
     matched, prefix = [], f"{run.dispatch_id}-r"
     for path in sorted((run.root / "reviews").glob("*.json")):
         candidate = path.relative_to(run.root).as_posix()
@@ -259,9 +259,9 @@ def _round_report(run):
             if path.stat().st_size > review_schema.MAX_REPORT_BYTES: continue
             raw = review_report.read_report(run.root, candidate)
             report = json.loads(raw)
-            if (report.get("schema") == review_schema.SCHEMA and report.get("type") == "code"
+            if (report.get("schema") == review_schema.SCHEMA and report.get("type") == "code" and report["input"]["artifact"]["id"] == run.route["target"]
                     and report["rubric"]["lenses"]["dispatch_id"] == run.dispatch_id
-                    and report["input"]["artifact"]["id"] == run.route["target"]):
+                    and review_channel.bridge_report_allowed(run.root, run.route["target"], run.dispatch_id, getattr(run, "run_id", None), candidate, report_sha256=sha256_hex(raw), bridge=bridge)):
                 at, rd, stem = report.get("at"), report["rubric"]["lenses"].get("round"), path.stem
                 moment = datetime.fromisoformat(at.replace("Z", "+00:00")) if review_schema.is_offset_time(at) else None
                 suffix = 1 if stem == run.dispatch_id else (int(stem[len(prefix):]) if stem.startswith(prefix) and _ROUND_SUFFIX.fullmatch(stem[len(prefix):]) else None)
@@ -279,11 +279,11 @@ def _round_report(run):
     if all(e[2] is not None for e in pool) and len(stamped) == 1 and all(_AUTO_REPORT.fullmatch(e[0][0]) and e[1] is None for e in pool if e is not stamped[0]): return stamped[0][0]
     raise WorkerError(_CONTEXT, f"cannot order @2 reports for {run.dispatch_id}: {', '.join(e[0][0] for e in pool)}")
 
-def _release_evidence(run, requested, started, ended_at, audit):
+def _release_evidence(run, requested, started, ended_at, audit, *, bridge=None):
     receipt, notes = None, []
     evidence = {"audit": sha256_hex((run.run_dir / audit).read_bytes())}
     try:
-        if (matched := _round_report(run)) is None:
+        if (matched := _round_report(run, bridge=bridge)) is None:
             return None, None, ["no @2 report binds this dispatch and task"], evidence
     except WorkerError as exc:
         return None, None, [f"{exc.code}: {exc}"], evidence
@@ -322,10 +322,10 @@ def execute_prepared(run, now, *, started=None, control=None):
     status = worker_status.WorkerRunStatus(run_dir, run_id=run_id, task_id=route["target"] or route["artifact_kind"],
                                           worker_type=route["worker_type"], channel=channel, model=model, now=now)
     (run_dir / "denylist-before.json").write_bytes(canonical_bytes(before))
-    result = channel_adapter.ExecResult(False, "deferred", "no_available_channel")
+    result, bridge = channel_adapter.ExecResult(False, "deferred", "no_available_channel"), None
     if group is not None:
         status.set_phase(worker_status.Phase.EXECUTION)
-        result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control)
+        result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
     if run_dir.resolve() != run_dir or (os.path.lexists(run_dir / "inbox") and _link(run_dir / "inbox")):
         raise WorkerError(_DENY, "run output directory or inbox was redirected")
     status.set_phase(worker_status.Phase.FINALIZING)
@@ -350,7 +350,7 @@ def execute_prepared(run, now, *, started=None, control=None):
         if started is None:
             notes = ("no supervisor dispatch identity available for report binding",)
         else:
-            report_path, receipt, notes, evidence = _release_evidence(run, requested, started, ended.isoformat(), receipt)
+            report_path, receipt, notes, evidence = _release_evidence(run, requested, started, ended.isoformat(), receipt, bridge=bridge)
     worker_notifier.deliver(root / "run" if started else run_dir, worker_notifier.DoneEnvelope(
         run_id, terminal, (ended - stamp).total_seconds(), receipt, report_path,
         reason or "supervisor_verify_result", run.dispatch_id, tuple(notes), evidence))

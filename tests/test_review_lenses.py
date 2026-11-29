@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from copy import deepcopy
@@ -792,3 +793,88 @@ class DeltaRound(unittest.TestCase):
         self.assertEqual(result["verdict"], {"biz": "accepted", "break": "accepted", "arch": "accepted"})
         self.assertEqual(result["trace_coverage"], "out-of-scope")
         self.assertEqual(result["round"], 2)
+
+    def _delta_break_case(self, *, include_null_rule: bool):
+        pending = {
+            "id": "F-01",
+            "lens": "break",
+            "severity": "P2",
+            "status": "open",
+            "code": "BREAK_API_CHANGED",
+            "path": "src/example.py",
+            "line": 1,
+            "message": "调用边界未覆盖空输入",
+            "evidence": "src/example.py:1 缺少空输入检查",
+        }
+        if include_null_rule:
+            pending["rule"] = None
+        prior = {
+            "schema": "codist/review@2",
+            "type": "code",
+            "input": {"artifact": {"id": self.TASK, "path": self.ARTIFACT}},
+            "rubric": {"lenses": {"round": 1, "dispatch_id": self.DISPATCH}},
+            "findings": [pending],
+        }
+        prior_raw = json.dumps(prior, ensure_ascii=False).encode("utf-8")
+        diff = "--- a/src/example.py\n+++ b/src/example.py\n@@ -1,2 +1,2 @@\n-old = 1\n+new = 1\n keep = 2\n"
+        lenses = review_lenses.ReviewLenses(
+            rules=["M1", "R1", "R2"],
+            code_facts={"arch_check": {"exit": 0}, "tests": {"exit": 0}, "undeclared": []},
+            changed=("src/example.py",),
+            declared=("src/example.py",),
+            diff=diff,
+            diff_hash="1" * 64,
+            sources={"src/example.py": b"new = 1\nkeep = 2\n"},
+            old_sources={"src/example.py": b"old = 1\nkeep = 2\n"},
+            task=self.TASK,
+            artifact=self.ARTIFACT,
+            round_number=2,
+            dispatch=self.DISPATCH,
+            prior_raw=prior_raw,
+            prior_sha=hashlib.sha256(prior_raw).hexdigest(),
+        )
+        answer = baseline_answer()
+        answer["lenses"]["biz"]["coverage"] = []
+        return lenses, pending, answer
+
+    def test_delta_missing_key_vs_explicit_null(self):
+        """D-5c37a92c F-01：delta 复核同时比较键存在性与值，缺 rule 与显式 rule:null 双向增删均拒，保持原样则通过。"""
+        # 1) 旧 finding 缺 rule：新增 rule:null 必拒；同样缺 rule 且带 recheck 通过。
+        lenses_absent, pending_absent, answer_absent = self._delta_break_case(include_null_rule=False)
+        added_null = {**pending_absent, "rule": None, "status": "resolved", "recheck": "核对第 1 行已补检查"}
+        with self.assertRaises(review_lenses.LensError) as err_add:
+            lenses_absent.evaluate({**answer_absent, "findings": [added_null]})
+        self.assertEqual((err_add.exception.code, err_add.exception.path), ("E_FIELD_OUT_OF_RANGE", "/findings"))
+        self.assertIn("失配字段：rule）", err_add.exception.detail)
+        ok_absent = {**pending_absent, "status": "resolved", "recheck": "核对第 1 行已补检查"}
+        self.assertEqual(lenses_absent.evaluate({**answer_absent, "findings": [ok_absent]})["round"], 2)
+
+        # 2) 旧 finding 显式带 rule:null：删除 rule 键必拒；保留 rule:null 且带 recheck 通过。
+        lenses_null, pending_null, answer_null = self._delta_break_case(include_null_rule=True)
+        removed_null = {k: v for k, v in pending_null.items() if k != "rule"} | {"status": "resolved", "recheck": "核对第 1 行已补检查"}
+        with self.assertRaises(review_lenses.LensError) as err_del:
+            lenses_null.evaluate({**answer_null, "findings": [removed_null]})
+        self.assertEqual((err_del.exception.code, err_del.exception.path), ("E_FIELD_OUT_OF_RANGE", "/findings"))
+        self.assertIn("失配字段：rule）", err_del.exception.detail)
+        ok_null = {**pending_null, "status": "resolved", "recheck": "核对第 1 行已补检查"}
+        self.assertEqual(lenses_null.evaluate({**answer_null, "findings": [ok_null]})["round"], 2)
+
+    def test_delta_prompt_lists_seven_protected_fields_outside_snapshot(self):
+        """D-5c37a92c F-02：在输入快照与样例之外单独断言 delta 指令本身列全七个受保护字段。"""
+        for label, lenses in (
+            ("arch_with_end_line_and_rule", self._delta_case()[0]),
+            ("break_without_end_line_or_rule", self._delta_break_case(include_null_rule=False)[0]),
+        ):
+            with self.subTest(case=label):
+                prompt_text = lenses.prompt("lens-answer.json")
+                instructions_only = prompt_text.split("合格作答样例", 1)[0]
+                self.assertNotIn("输入快照（JSON）：", instructions_only)
+                delta_lines = [line for line in instructions_only.splitlines() if "delta 下旧未结项" in line]
+                self.assertEqual(len(delta_lines), 1)
+                delta_clause = delta_lines[0].split("delta 下旧未结项", 1)[1]
+                match = re.search(r"其\s*([A-Za-z_]+(?:、[A-Za-z_]+)*)\s*七个字段", delta_clause)
+                self.assertIsNotNone(match, f"delta 指令缺少七字段显式枚举：{delta_clause}")
+                listed_fields = match.group(1).split("、")
+                self.assertEqual(listed_fields, ["lens", "path", "line", "end_line", "code", "message", "rule"])
+                for token in ("逐字保留", "不得改写或增删", "recheck", "status"):
+                    self.assertIn(token, delta_clause)

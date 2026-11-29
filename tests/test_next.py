@@ -144,6 +144,77 @@ class NextCliTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("阶段:", buffer.getvalue())
 
+    def test_next_read_drawing_bounded(self) -> None:
+        from unittest.mock import patch
+        from codist import drawing_parse, supervisor_preview
+
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            (root / "drawings").mkdir(parents=True)
+            drw_path = root / "drawings" / "DRW-0001.md"
+            drw_path.write_text(
+                "```codist-drawing\n" + '{"drawing_id":"DRW-0001","revision":1,"pad":"' + ("x" * 256) + '"}\n```\n',
+                encoding="utf-8",
+            )
+            parse_calls: list[str] = []
+            real_parse = drawing_parse.parse_document
+
+            def _spy_parse(text: str):
+                parse_calls.append(text)
+                return real_parse(text)
+
+            payload = {"drawing_id": "DRW-0001", "revision": 1, "drawing_hash": "a" * 64}
+            with (
+                patch.object(supervisor_preview, "MAX_DRAWING_BYTES", 64),
+                patch.object(drawing_parse, "parse_document", side_effect=_spy_parse),
+            ):
+                with self.assertRaises(next_cli.NextError) as err:
+                    next_cli._read_drawing(root, payload)
+                self.assertIn("E_FIELD_OUT_OF_RANGE", str(err.exception))
+                self.assertIn("exceeds", str(err.exception))
+                self.assertEqual(parse_calls, [], "_read_drawing must reject oversized drawing before parse_document")
+
+                events = [{
+                    "seq": 1,
+                    "type": "drawing.validated",
+                    "actor": {"role": "validator", "id": "codist.validator"},
+                    "object": {"kind": "drawing", "id": "DRW-0001", "rev": 1},
+                    "payload": payload,
+                    "at": "2026-11-29T10:00:00+08:00",
+                }]
+                with self.assertRaises(next_cli.NextError) as cf_err:
+                    next_cli.collect_facts(root, events=events)
+                self.assertIn("exceeds", str(cf_err.exception))
+                self.assertEqual(parse_calls, [], "collect_facts must not parse oversized drawing")
+
+                # F-06: CLI stderr reports E_FIELD_OUT_OF_RANGE once without duplicating the error code prefix.
+                Ledger(root).append(
+                    "drawing.validated",
+                    {"role": "validator", "id": "codist.validator"},
+                    {"kind": "drawing", "id": "DRW-0001", "rev": 1},
+                    {
+                        "drawing_id": "DRW-0001",
+                        "revision": 1,
+                        "drawing_hash": "a" * 64,
+                        "json_hash": "b" * 64,
+                        "prd": {"id": "PRD-0001", "rev": 1, "hash": "c" * 64},
+                        "milestone": "M9",
+                        "task_ids": ["T01"],
+                    },
+                    at="2026-11-29T10:00:00+08:00",
+                )
+                err_buf = StringIO()
+                prev_cwd = os.getcwd()
+                try:
+                    os.chdir(root)
+                    from contextlib import redirect_stderr
+                    with redirect_stderr(err_buf):
+                        rc = next_cli.main([])
+                finally:
+                    os.chdir(prev_cwd)
+                self.assertEqual(rc, 3)
+                self.assertEqual(err_buf.getvalue().count("E_FIELD_OUT_OF_RANGE:"), 1, err_buf.getvalue())
+
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

@@ -1446,100 +1446,117 @@ def command_argue(args: argparse.Namespace) -> int:
     ledger = _ledger(args.root)
     updated_row: dict[str, Any] | None = None
     try:
-        # 临界区从“取锁”开始：落争议与债表状态推进交由 review_debt.argue 单次持债表锁完成。
-        with ledger.locked():
-            for candidate in (raw_target, pending):
-                problems = check_path_links(args.root, candidate)
-                if problems:
-                    return _emit(problems, as_json=args.json)
-            for candidate in (pending, target):
-                if candidate.exists():
-                    if candidate.is_dir() or _is_reparse_link(candidate):
-                        return _emit([review_schema.finding(
-                            "E_CAPABILITY", "/path",
-                            f"{candidate} 是目录/链接：恢复文件与反证都必须是普通文件",
-                        )], as_json=args.json)
-            try:
-                appended, updated_row = review_debt.argue(
-                    args.root, fid=args.fid, review_id=review_id, reason=args.reason,
-                    evidence=evidence, at=args.at or None, ledger=ledger, actor=actor,
-                    event_type=event or "finding.disputed", require_row=False,
-                    match_review=True, ledger_locked=True,
-                )
-            except review_debt.ArguePersistError as exc:
-                payload = [{"code": exc.code, "path": "/ledger", "message": str(exc), "state": exc.state, "rolled_back": exc.rolled_back, "pending": exc.pending}]
-                print(f"{exc.code}: /ledger: {exc}", file=sys.stderr)
-                if args.json:
-                    print(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True))
-                return 3
-            except ValueError as exc:
-                code, _, detail = str(exc).partition(": ")
-                if code == "E_FIELD_OUT_OF_RANGE":
-                    return _emit([review_schema.finding(code, "/fid", detail)], as_json=args.json)
-                if code == "E_FIELD_MISSING":
-                    return _emit([review_schema.finding(code, "/reason", detail)], as_json=args.json)
-                return _internal(f"argue 状态落不进共享表：{exc}", as_json=args.json)
-            if updated_row is not None and updated_row.get("status") != "argued":
-                return _internal(f"argue 状态未推进为 argued：{updated_row.get('status')}", as_json=args.json)
-            recorded = appended.get("payload") or {}
-            recorded_actor = (appended.get("actor") or {}).get("role") or actor
-            sequence = int(appended["seq"])
-            body = _render_argue(
-                str(recorded.get("fid") or args.fid),
-                str(recorded.get("review_id") or review_id),
-                str(recorded_actor),
-                args.at,
-                str(recorded.get("reason") or args.reason),
-            )
-            target.parent.mkdir(parents=True, exist_ok=True)
-            argue_dir = target.parent
-            container_identity, problem = _bind_directory(container)
-            argue_identity, argue_problem = _bind_directory(argue_dir)
-            if container_identity is None or argue_identity is None:
-                return _emit([review_schema.finding(
-                    "E_CAPABILITY", "/path",
-                    f"无法绑定反证目录：{problem or argue_problem}",
-                )], as_json=args.json)
-            body_bytes = body.encode("utf-8")
-            try:
-                descriptor = os.open(
-                    pending, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600,
-                )
-            except FileExistsError:
-                if not _same_bytes(pending, body_bytes):
+        # 事务起点与账本锁/债表锁统一由 review_debt.argue 决定，CLI 不自行取锁。
+        for candidate in (raw_target, pending):
+            problems = check_path_links(args.root, candidate)
+            if problems:
+                return _emit(problems, as_json=args.json)
+        for candidate in (pending, target):
+            if candidate.exists():
+                if candidate.is_dir() or _is_reparse_link(candidate):
                     return _emit([review_schema.finding(
                         "E_CAPABILITY", "/path",
-                        f"恢复材料 {pending} 已存在且内容不同：不得覆盖，请人工处理",
+                        f"{candidate} 是目录/链接：恢复文件与反证都必须是普通文件",
                     )], as_json=args.json)
-            else:
-                with os.fdopen(descriptor, "wb") as handle:
-                    handle.write(body_bytes)
-                    handle.flush()
-                    os.fsync(handle.fileno())
+        try:
+            appended, updated_row = review_debt.argue(
+                args.root, fid=args.fid, review_id=review_id, reason=args.reason,
+                evidence=evidence, at=args.at or None, ledger=ledger, actor=actor,
+                event_type=event or "finding.disputed", require_row=False,
+                match_review=True,
+            )
+        except review_debt.ArguePersistError as exc:
+            payload = [{"code": exc.code, "path": "/ledger", "message": str(exc), "state": exc.state, "rolled_back": exc.rolled_back, "pending": exc.pending}]
+            print(f"{exc.code}: /ledger: {exc}", file=sys.stderr)
+            if args.json:
+                print(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True))
+            return 3
+        except ValueError as exc:
+            code, _, detail = str(exc).partition(": ")
+            if code == "E_FIELD_OUT_OF_RANGE":
+                return _emit([review_schema.finding(code, "/fid", detail)], as_json=args.json)
+            if code == "E_FIELD_MISSING":
+                return _emit([review_schema.finding(code, "/reason", detail)], as_json=args.json)
+            return _internal(f"argue 状态落不进共享表：{exc}", as_json=args.json)
+        if updated_row is not None and updated_row.get("status") != "argued":
+            return _internal(f"argue 状态未推进为 argued：{updated_row.get('status')}", as_json=args.json)
+        recorded = appended.get("payload") or {}
+        recorded_actor = (appended.get("actor") or {}).get("role") or actor
+        sequence = int(appended["seq"])
+        body = _render_argue(
+            str(recorded.get("fid") or args.fid),
+            str(recorded.get("review_id") or review_id),
+            str(recorded_actor),
+            args.at,
+            str(recorded.get("reason") or args.reason),
+        )
+        target.parent.mkdir(parents=True, exist_ok=True)
+        argue_dir = target.parent
+        container_identity, problem = _bind_directory(container)
+        argue_identity, argue_problem = _bind_directory(argue_dir)
+        if container_identity is None or argue_identity is None:
+            return _emit([review_schema.finding(
+                "E_CAPABILITY", "/path",
+                f"无法绑定反证目录：{problem or argue_problem}",
+            )], as_json=args.json)
+        body_bytes = body.encode("utf-8")
+        fd, staged_name = tempfile.mkstemp(
+            dir=argue_dir, prefix=f".{target.name}.", suffix=".tmp",
+        )
+        staged, dir_drifted = Path(staged_name), False
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(body_bytes)
+                handle.flush()
+                os.fsync(handle.fileno())
             if (
                 _dir_changed(container, container_identity)
                 or _dir_changed(argue_dir, argue_identity)
-                or pending.parent.resolve() != argue_dir
+                or staged.parent.resolve() != argue_dir
             ):
+                dir_drifted = True
                 return _internal(
-                    f"反证目录在写入期间被替换：恢复材料 {pending} 保留，不发布、不删除",
+                    f"反证目录在写入期间被替换：本次未发布 {pending.name}，不发布、不删除",
                     as_json=args.json,
                 )
-            outcome = _publish_no_clobber(pending, target, body_bytes)
-            if outcome == "occupied":
+            if _publish_no_clobber(staged, pending, body_bytes) == "occupied":
                 return _emit([review_schema.finding(
                     "E_CAPABILITY", "/path",
-                    f"既有反证 {target} 与账本事件不同：不得覆盖，恢复材料保留",
+                    f"恢复材料 {pending} 已存在且内容不同：不得覆盖，请人工处理",
                 )], as_json=args.json)
-            # .pending 是恢复材料：成功发布后也保留（同字节可复用），不做路径删除。
-            if (
-                _dir_changed(container, container_identity)
-                or _dir_changed(argue_dir, argue_identity)
-                or target.parent.resolve() != argue_dir
-            ):
-                return _internal(
-                    "反证发布后目录标识变化：结果不可信，请重跑", as_json=args.json,
-                )
+        finally:
+            if _dir_changed(argue_dir, argue_identity):
+                dir_drifted = True
+            else:
+                try:
+                    staged.unlink(missing_ok=True)
+                except OSError:
+                    pass
+        if (
+            dir_drifted
+            or _dir_changed(container, container_identity)
+            or _dir_changed(argue_dir, argue_identity)
+            or pending.parent.resolve() != argue_dir
+        ):
+            return _internal(
+                "反证目录在发布期间被替换：已停止发布最终反证，不发布、不删除",
+                as_json=args.json,
+            )
+        outcome = _publish_no_clobber(pending, target, body_bytes)
+        if outcome == "occupied":
+            return _emit([review_schema.finding(
+                "E_CAPABILITY", "/path",
+                f"既有反证 {target} 与账本事件不同：不得覆盖，恢复材料保留",
+            )], as_json=args.json)
+        # .pending 是恢复材料：成功发布后也保留（同字节可复用），不做路径删除。
+        if (
+            _dir_changed(container, container_identity)
+            or _dir_changed(argue_dir, argue_identity)
+            or target.parent.resolve() != argue_dir
+        ):
+            return _internal(
+                "反证发布后目录标识变化：结果不可信，请重跑", as_json=args.json,
+            )
     except LedgerBusy as exc:
         return _ledger_refusal(exc, as_json=args.json)  # 未触碰共享文件
     except (LedgerError, EnvelopeError) as exc:

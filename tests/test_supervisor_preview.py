@@ -404,7 +404,7 @@ class Preview(unittest.TestCase):
         self.assertIn("Registered gates: ", preview_after.tasks[0].prompt)
         self.assertIn("gate-results.json", preview_after.tasks[0].prompt)
         self.assertIn("terminal.json", preview_after.tasks[0].prompt)
-        self.assertIn("Use review run with --dispatch-id <dispatch_id> --self-review-round 1.", preview_after.tasks[0].prompt)
+        self.assertIn(f"Self-review is host-executed (never run review in sandbox or set group/model/rubric/report): 1) write dispatch/{TARGET}/review-request-<round>.json", preview_after.tasks[0].prompt)
         self.assertIn("reviews/<dispatch_id>.json", preview_after.tasks[0].prompt)
         self.assertIn("BLOCK_CONFIRM_REQUIRED", prompt_text)
         self.assertIn("\nL2: ", prompt_text, "L2 with ambiguous_history must be non-empty and identical")

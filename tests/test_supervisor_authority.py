@@ -3615,5 +3615,200 @@ class AmendBudgetAuthority(unittest.TestCase):
         )
 
 
+class SupervisorCloseoutRegressions(unittest.TestCase):
+    """DRW-0047/T02: F-11 legacy journal replay, F-12 denied payload parity, and D-9b4d cold takeover."""
+
+    def test_legacy_journal_without_op_tag_replays(self) -> None:
+        mod = _require_authority(self)
+        with tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as home_dir:
+            root = Path(td)
+            fx = _seed_adjudication_workspace(root, close_stage=False)
+            store = ledger_store.Ledger(root)
+            cli = supervisor.SupervisorDryRunCli(now_fn=lambda: NOW)
+            base_arch = fx["arch_block"]
+            add_adr = _clone_arch(base_arch)
+            add_adr["adrs"].append({"id": "ADR-99", "title": "legacy replay adr", "decision": "allow"})
+            ev_rel = str(fx["evidence_rel"])
+            ev_ref = mod.EvidenceRef(ev_rel, str(fx["evidence_sha"]))
+            sup_env = _bind_supervisor_lease(root, home_dir, session_id="sup-f11")
+            env_with_home = {**sup_env, "CODIST_HOME": home_dir}
+
+            with patch.dict(os.environ, env_with_home, clear=False):
+                # 1. Legacy committed journal without [op:] tag, matching ledger committed_seqs -> replays cleanly.
+                idem_committed = "legacy-committed-no-tag"
+                req = mod.AuthorityRequest(
+                    action=mod.ACTION_ARCH_CHANGE,
+                    actor_role="supervisor",
+                    actor_id="supervisor:sup-f11",
+                    target="ARCH-0001",
+                    reason="legacy committed arch neighbor change",
+                    arch_id="ARCH-0001",
+                    base_arch=base_arch,
+                    candidate_arch=add_adr,
+                )
+                before_events = store.verified_events()
+                base_seq = int(before_events[-1]["seq"])
+                legacy_rec = mod.AdjudicationRecorder().plan(
+                    req, events=before_events, now=NOW, evidence=(ev_ref,), idempotency_key=None,
+                )
+                self.assertFalse(legacy_rec.ledger_events[0].payload["reason"].startswith("[op:"))
+                committed = [
+                    store.append(
+                        ev.event_type,
+                        {"role": ev.actor_role, "id": mod.ROLE_ACTORS.get(ev.actor_role, req.actor_id)},
+                        ev.obj,
+                        ev.payload,
+                        at=ev.at,
+                    )
+                    for ev in legacy_rec.ledger_events
+                ]
+                c_seqs = [int(ev["seq"]) for ev in committed]
+                ops_entry = supervisor_loop.OpsLog(root).append(
+                    legacy_rec.ops_level,
+                    legacy_rec.ops_event,
+                    at=NOW,
+                    data=legacy_rec.ops_payload(c_seqs, idempotency_key=idem_committed),
+                )
+                req_fp = mod.adjudication_request_fingerprint(
+                    req, (ev_ref,), verdict=None, proposal_id=None, proposal_decision=None, capability_ref=None,
+                )
+                legacy_entry = {
+                    "at": NOW.isoformat(),
+                    "base_seq": base_seq,
+                    "committed_seqs": c_seqs,
+                    "ops_data": legacy_rec.ops_data,
+                    "ops_entry": ops_entry,
+                    "ops_event": legacy_rec.ops_event,
+                    "ops_level": legacy_rec.ops_level,
+                    "planned": [ev.to_dict() for ev in legacy_rec.ledger_events],
+                    "request_fingerprint": req_fp,
+                    "result_base": legacy_rec.cli_result([], {}),
+                    "state": "committed",
+                }
+                supervisor._write_journal(root, idem_committed, legacy_entry)
+                before_len = len(store.verified_events())
+                replayed = cli.record_adjudication(
+                    root, req, now=NOW, evidence_paths=(ev_rel,), idempotency_key=idem_committed,
+                )
+                self.assertTrue(replayed["ok"])
+                self.assertTrue(replayed["replayed"])
+                self.assertEqual([ev["seq"] for ev in replayed["committed_events"]], c_seqs)
+                self.assertEqual(len(store.verified_events()), before_len)
+
+                # Tampering committed_seqs (wrong int OR unhashable non-int JSON values like [] / {}) must reject as /journal conflict, never TypeError.
+                for bad_seqs in ([base_seq], [[]], [{}]):
+                    bad_entry = {**legacy_entry, "committed_seqs": bad_seqs}
+                    with self.assertRaises(mod.AuthorityError) as bad_seq_err:
+                        mod.verify_journal_entry(
+                            bad_entry, events=store.verified_events(), head_seq=store.last()["seq"], idempotency_key=idem_committed,
+                        )
+                    self.assertEqual((bad_seq_err.exception.path, bad_seq_err.exception.kind), ("/journal", "conflict"))
+
+                # 2. Legacy untagged pending journal -> explicit migration/manual handling conflict, no silent ledger write.
+                idem_pending = "legacy-pending-no-tag"
+                pending_entry = {
+                    k: v for k, v in legacy_entry.items() if k not in ("committed_seqs", "ops_entry")
+                } | {"state": "pending"}
+                supervisor._write_journal(root, idem_pending, pending_entry)
+                with self.assertRaises(mod.AuthorityError) as pend_err:
+                    cli.record_adjudication(
+                        root, req, now=NOW, evidence_paths=(ev_rel,), idempotency_key=idem_pending,
+                    )
+                self.assertEqual(pend_err.exception.kind, "conflict")
+                self.assertIn("migrat", pend_err.exception.detail.lower())
+                self.assertEqual(len(store.verified_events()), before_len)
+
+                # 3. Newly written adjudication still enforces [op:] tag and rejects wrong tag.
+                idem_new = "new-tagged-record"
+                fresh = cli.record_adjudication(
+                    root, req, now=NOW, evidence_paths=(ev_rel,), idempotency_key=idem_new,
+                )
+                self.assertTrue(fresh["ok"])
+                self.assertTrue(fresh["committed_events"][0]["payload"]["reason"].startswith("[op:"))
+
+    def test_denied_receipt_compares_full_payload(self) -> None:
+        mod = _require_authority(self)
+        with tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as home_dir:
+            root = Path(td)
+            fx = _seed_adjudication_workspace(root, close_stage=False)
+            cli = supervisor.SupervisorDryRunCli(now_fn=lambda: NOW)
+            base_arch = fx["arch_block"]
+            del_adr = _clone_arch(base_arch)
+            del_adr["adrs"] = []
+            sup_env = _bind_supervisor_lease(root, home_dir, session_id="sup-f12")
+            env_with_home = {**sup_env, "CODIST_HOME": home_dir}
+            idem = "denied-full-payload-f12"
+            req = mod.AuthorityRequest(
+                action=mod.ACTION_ARCH_CHANGE,
+                actor_role="supervisor",
+                actor_id="codist.supervisor",
+                target="DRW-0029/T01",
+                task_id="T01",
+                drawing_id="DRW-0029",
+                reason="delete adr triggers two-event denial",
+                arch_id="ARCH-0001",
+                base_arch=base_arch,
+                candidate_arch=del_adr,
+            )
+            with patch.dict(os.environ, env_with_home, clear=False):
+                first = cli.record_adjudication(root, req, now=NOW, idempotency_key=idem)
+                self.assertFalse(first["ok"])
+                self.assertEqual([ev["type"] for ev in first["committed_events"]], ["capability.denied", "task.blocked"])
+                clean_replay = cli.record_adjudication(root, req, now=NOW, idempotency_key=idem)
+                self.assertTrue(clean_replay["replayed"])
+                self.assertEqual(clean_replay["decision"], first["decision"])
+
+                # Tamper ONLY decision.ledger_events[1].payload.code in both decision copies while keeping
+                # planned, record.ledger_events, event_type/actor_role/object/at, and input_hash intact.
+                jpath = root / "run" / "supervisor" / supervisor._adj_name(idem)
+                doc = json.loads(jpath.read_bytes())
+                tampered_dec = json.loads(json.dumps(doc["result_base"]["decision"]))
+                tampered_dec["ledger_events"][1]["payload"]["code"] = "BLOCK_VERDICT_CONFLICT"
+                doc["result_base"]["decision"] = tampered_dec
+                doc["result_base"]["record"]["decision"] = json.loads(json.dumps(tampered_dec))
+                jpath.write_bytes(canonical_bytes(doc) + b"\n")
+
+                with self.assertRaises(mod.AuthorityError) as err:
+                    cli.record_adjudication(root, req, now=NOW, idempotency_key=idem)
+                self.assertEqual((err.exception.code, err.exception.path, err.exception.kind), (mod.FIELD_RANGE, "/journal", "conflict"))
+
+    def test_cold_takeover_without_lease_rejects(self) -> None:
+        with tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as home_dir:
+            root = Path(td)
+            _seed_adjudication_workspace(root, close_stage=False)
+            store = ledger_store.Ledger(root)
+            guard = supervisor.SupervisorLeaseGuard(root, codist_home=home_dir, now_fn=lambda: NOW)
+            self.assertIsNone(guard.store.read())
+            before_denials = len([ev for ev in store.verified_events() if ev["type"] == "capability.denied"])
+            rotate_calls: list[tuple[object, ...]] = []
+            real_rotate = supervisor.SupervisorLeaseGuard.rotate
+
+            def _spy_rotate(self_g, *a, **kw):
+                rotate_calls.append((a, kw))
+                return real_rotate(self_g, *a, **kw)
+
+            out, err = io.StringIO(), io.StringIO()
+            with (
+                patch.dict(os.environ, {"CODIST_HOME": home_dir}, clear=False),
+                patch.object(supervisor.clock, "utc_now", return_value=NOW),
+                patch.object(supervisor.SupervisorLeaseGuard, "rotate", _spy_rotate),
+                redirect_stdout(out),
+                redirect_stderr(err),
+            ):
+                rc = supervisor.main([
+                    "handover", "--takeover", "--to-session", "sup-cold-new",
+                    "--reason", "cold takeover when no lease exists",
+                    "--capability-ref", "operator@2026-11-29:cold-takeover",
+                    "--root", str(root), "--json",
+                ])
+            self.assertEqual(rc, 2, f"stdout={out.getvalue()!r} stderr={err.getvalue()!r}")
+            self.assertEqual(rotate_calls, [], "cold takeover without existing lease must reject before calling rotate")
+            err_doc = json.loads(err.getvalue())
+            self.assertEqual((err_doc["ok"], err_doc["code"], err_doc["kind"]), (False, "E_SCOPE_DRIFT", "business_reject"))
+            self.assertIsNone(guard.store.read(), "rejected cold takeover must leave no lease on disk")
+            after_denials = [ev for ev in store.verified_events() if ev["type"] == "capability.denied"]
+            self.assertEqual(len(after_denials), before_denials + 1)
+
+
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

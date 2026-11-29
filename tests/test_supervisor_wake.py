@@ -6,20 +6,20 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import timedelta
 from threading import Event
 from unittest.mock import patch
 
-from codist import agents_config, channel_adapter, code_bundle, next as next_route, process_tree, review
+from codist import agents_config, channel_adapter, code_bundle, next as next_route, process_tree, review, review_channel
 from codist import supervisor, supervisor_loop, supervisor_queue, supervisor_reconcile, supervisor_wake, worker, worker_notifier
 from codist.canonical import sha256_hex
 from tests.review_fakes import FakeAdapter, baseline_answer, configure_readonly, confirm_discipline
 from tests.support import DSH_ENV_KEYS, ROOT, assert_no_live_dsh, scrub_dsh_env
-from tests.test_code_bundle import _BundleFixture
-from tests.test_worker_contract import REUSE_CONFIG, _call
+from tests.test_worker_contract import REUSE_CONFIG
 from tests import test_worker_entry as worker_fixtures
 from tests.test_worker_entry import NOW, TARGET
 
@@ -33,6 +33,13 @@ RED_GREEN_STEPS = [
 
 def available(group):
     return channel_adapter.ProbeResult((group,), (), 0)
+
+
+def _in_process_review_runner(argv, _cwd):
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        rc = review.main(list(argv))
+    return rc, out.getvalue(), err.getvalue()
 
 
 class Fixture(unittest.TestCase):
@@ -79,9 +86,56 @@ class Fixture(unittest.TestCase):
             self.assertEqual(supervisor.main(["wait", "--root", str(self.root), "--json", "--timeout-s", "1"]), 0)
         return json.loads(output.getvalue())
 
+    def enable_host_review(self):
+        self._review_adapter = None
+
+        def runner(argv, cwd):
+            with patch.object(channel_adapter, "execute", side_effect=self._review_adapter.execute):
+                return _in_process_review_runner(argv, cwd)
+
+        self.enterContext(patch.object(
+            review_channel.HostReview, "_DEFAULT_RUNNER", staticmethod(runner),
+        ))
+
+    def request_host_review(self, dispatch_id, run_id, answer, *, round_number=1):
+        adapter = FakeAdapter(answer)
+        self._review_adapter = adapter
+        req_path = self.root / "dispatch" / TARGET / f"review-request-{round_number}.json"
+        rcpt_path = self.root / "dispatch" / TARGET / f"review-result-{round_number}.json"
+        req_path.parent.mkdir(parents=True, exist_ok=True)
+        req_bytes = json.dumps({
+            "task": TARGET, "dispatch_id": dispatch_id, "run_id": run_id, "round": round_number,
+        }, sort_keys=True).encode("utf-8")
+        req_sha = sha256_hex(req_bytes)
+        tmp_path = req_path.with_name(f".{req_path.name}.{os.getpid()}.tmp")
+        tmp_path.write_bytes(req_bytes)
+        os.replace(tmp_path, req_path)
+        deadline, receipt = time.monotonic() + 10.0, None
+        while time.monotonic() < deadline:
+            if rcpt_path.is_file():
+                try:
+                    candidate = json.loads(rcpt_path.read_bytes())
+                except (OSError, ValueError):
+                    candidate = None
+                if (isinstance(candidate, dict)
+                        and candidate.get("bound_dispatch_id") == dispatch_id
+                        and candidate.get("bound_run_id") == run_id
+                        and candidate.get("round") == round_number
+                        and candidate.get("request_sha256") == req_sha):
+                    receipt = candidate
+                    break
+            time.sleep(0.01)
+        self.assertIsNotNone(receipt, f"host bridge did not write matching {rcpt_path.name}")
+        self.assertTrue(receipt["ok"], receipt)
+        self.assertEqual(receipt["status"], "completed", receipt)
+        self.assertEqual(len(adapter.calls), 1)
+        return json.loads((self.root / receipt["report"]).read_bytes())
+
 
 class DirectDispatch(Fixture):
     def publish_fake_review(self, group, request, *, fail=False, red_evidence=None):
+        if getattr(request, "read_only", False):
+            return self._review_adapter.execute(group, request)
         dispatch_id = next(line.removeprefix("Dispatch ID: ") for line in request.prompt.splitlines()
                            if line.startswith("Dispatch ID: "))
         bundle = code_bundle.task_path(TARGET)
@@ -141,17 +195,8 @@ class DirectDispatch(Fixture):
             answer["findings"] = [dict(id="F1", lens="break", path="example.py", line=1,
                                       severity="P1", code="BREAK_API_CHANGED", message="restore the original behavior",
                                       evidence="value = 1 on line 1")]
-        transport = FakeAdapter(answer)
-        with patch.object(review, "_invoke_channel", return_value=(_BundleFixture.fake, [], 0)), patch.object(channel_adapter, "execute", side_effect=transport.execute):
-            code, output, error = _call(["run", "--type", "code", "--task", TARGET, "--root", str(self.root), "--json",
-                                         "--dispatch-id", dispatch_id, "--self-review-round", "1"])
-        self.assertEqual(code, 0, (output, error))
-        report = json.loads((self.root / "reviews" / json.loads(output)["report"]).read_bytes())
-        report.update(at=self.now.isoformat(), conclusion="fail" if fail else "pass")
-        report["reviewer"].update(by="offline-independent-reviewer", independence_declared=True)
-        report["coverage"]["tasks"] = [TARGET]
-        self.fixture.put(worker_notifier.report_destination(dispatch_id), report)
-        self.assertEqual(len(transport.calls), 1)
+        run_id = getattr(request, "request_id", None) or request.log_dir.name
+        self.request_host_review(dispatch_id, run_id, answer, round_number=1)
         return channel_adapter.ExecResult(True, "succeeded", exit_code=0)
 
     def configure_review(self):
@@ -159,10 +204,16 @@ class DirectDispatch(Fixture):
         for name in ("reviewers.json", "review-reuse.json"):
             shutil.copyfile(REUSE_CONFIG / name, self.root / name)
         configure_readonly(self.root)
+        self.enable_host_review()
 
     def launch_review(self, execute=None):
         self.configure_review()
-        with patch.object(channel_adapter, "execute", side_effect=execute or self.publish_fake_review):
+        worker_fn = execute or self.publish_fake_review
+        def dispatch_exec(group, request):
+            if request.read_only:
+                return self._review_adapter.execute(group, request)
+            return worker_fn(group, request)
+        with patch.object(channel_adapter, "execute", side_effect=dispatch_exec):
             self.assertEqual(self.tick()["action"], "dispatch")
             self.wake.active.future.result(timeout=10)
 
@@ -723,3 +774,348 @@ class Stall(Fixture):
         stall_state = json.loads((self.root / supervisor_wake.STALL_PATH).read_bytes())
         self.assertEqual(stall_state["count"], 2)
         self.assertEqual(supervisor_reconcile.fold_dispatch_states(self.store.verified_events()).attempts_by_task[TARGET], 0)
+
+
+class ReplaceWakeIdentity(unittest.TestCase):
+    """DRW-0047/T02 (D-7b71 F-02): replace_wake must verify packet ownership instead of short-circuiting on equality."""
+
+    def test_replace_wake_requires_packet_identity(self):
+        import tempfile
+        from pathlib import Path
+        from codist import dispatch as dispatch_api, ledger_store, supervisor_budget, supervisor_lease
+
+        with tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as home_dir:
+            root = Path(td)
+            store = ledger_store.Ledger(root)
+            t0 = NOW
+            drw_id, tid = TARGET.split("/")
+            sup_actor = {"role": "supervisor", "id": "codist.supervisor"}
+            val_actor = {"role": "validator", "id": "codist.validator"}
+            store.append("drawing.validated", val_actor, {"kind": "drawing", "id": drw_id, "rev": 1},
+                         {"drawing_id": drw_id, "revision": 1, "drawing_hash": "a" * 64, "json_hash": "b" * 64,
+                          "prd": {"id": "PRD-0001", "rev": 1, "hash": "c" * 64}, "milestone": "M9", "task_ids": [tid]},
+                         at=(t0 - timedelta(minutes=10)).isoformat())
+            store.append("drawing.activated", sup_actor, {"kind": "drawing", "id": drw_id},
+                         {"drawing": {"id": drw_id, "rev": 1}}, at=(t0 - timedelta(minutes=9)).isoformat())
+            store.append("task.activated", sup_actor, {"kind": "task", "id": TARGET},
+                         {"drawing_id": drw_id, "task_id": tid}, at=(t0 - timedelta(minutes=8)).isoformat())
+            spec = dispatch_api.DispatchSpec(
+                "D-first", "worker", TARGET, dispatch_api.Runner("fake", "offline", "m1", "high", run_id="r1"),
+                60, "p.txt", "d" * 64, worker_type="code", artifact_kind="code", stage="build",
+                drawing_id=drw_id, drawing_revision=1,
+            )
+            store.append("dispatch.requested", sup_actor, {"kind": "dispatch", "id": "D-first"},
+                         dispatch_api.requested_payload(spec) | {"task_id": tid},
+                         at=(t0 - timedelta(minutes=7)).isoformat())
+            store.append("dispatch.started", sup_actor, {"kind": "dispatch", "id": "D-first"},
+                         {"dispatch_id": "D-first", "prompt_sha256": "d" * 64},
+                         at=(t0 - timedelta(minutes=7)).isoformat())
+            store.append("dispatch.ended", sup_actor, {"kind": "dispatch", "id": "D-first"},
+                         {"dispatch_id": "D-first", "outcome": "error", "exit_code": 1, "error_class": "E_TEST",
+                          "excerpt": {"reason": "fail"}, "tier": 1, "blocked_code": None},
+                         at=(t0 - timedelta(minutes=6)).isoformat())
+            blk1 = store.append("task.blocked", sup_actor, {"kind": "task", "id": TARGET},
+                                {"drawing_id": drw_id, "task_id": tid, "code": "BLOCK_VERDICT_CONFLICT",
+                                 "suggested_action": "escalate", "default_if_ignored": "stay blocked",
+                                 "reason": "first verdict conflict"},
+                                at=t0.isoformat())
+
+            with patch.dict(os.environ, {"CODIST_HOME": home_dir}, clear=False):
+                guard = supervisor.SupervisorLeaseGuard(root, codist_home=home_dir, now_fn=lambda: t0)
+                lease = guard.bind("sup-rw", supervisor_pid=os.getpid(), now=t0)
+                sup_env = {
+                    supervisor_lease.ENV_ROLE: "supervisor",
+                    supervisor_lease.ENV_SESSION: lease.session_id,
+                    supervisor_lease.ENV_EPOCH: str(lease.epoch),
+                    supervisor_lease.ENV_KEY: lease.lease_key,
+                    supervisor_lease.ENV_ACTOR: f"supervisor:{lease.session_id}",
+                }
+                cli = supervisor.SupervisorDryRunCli(now_fn=lambda: t0)
+                first = cli.enforce_convergence_gate(root, target=TARGET, now=t0, env=sup_env)
+                self.assertEqual(first["wake_path"], supervisor_wake.WAKE_PATH.as_posix())
+                first_rcpt = supervisor._wake_receipt(root)
+                self.assertEqual(first_rcpt["block_id"], [blk1["seq"], "BLOCK_VERDICT_CONFLICT"])
+
+                # Unblock and re-block at the EXACT SAME timestamp with same code and round_keys.
+                store.append("task.unblocked", sup_actor, {"kind": "task", "id": TARGET},
+                             {"drawing_id": drw_id, "task_id": tid, "to": "current",
+                              "reason": "operator cleared", "capability_ref": "operator@2026-11-29:unblock"},
+                             at=t0.isoformat())
+                blk2 = store.append("task.blocked", sup_actor, {"kind": "task", "id": TARGET},
+                                    {"drawing_id": drw_id, "task_id": tid, "code": "BLOCK_VERDICT_CONFLICT",
+                                     "suggested_action": "escalate", "default_if_ignored": "stay blocked",
+                                     "reason": "first verdict conflict"},
+                                    at=t0.isoformat())
+
+                # Calling with unrelated replace_wake must NOT short-circuit on ex == dict(pkt) or adopt old wake.
+                with self.assertRaises(supervisor_budget.BudgetError) as conflict:
+                    cli.enforce_convergence_gate(
+                        root, target=TARGET, now=t0, replace_wake=("D-other", "W-other"), env=sup_env,
+                    )
+                self.assertEqual(conflict.exception.kind, "conflict")
+                self.assertEqual(supervisor._wake_receipt(root)["block_id"], [blk1["seq"], "BLOCK_VERDICT_CONFLICT"])
+                self.assertIsNotNone(supervisor._pending_wake(root, TARGET, block_id=(blk2["seq"], "BLOCK_VERDICT_CONFLICT")))
+
+                # Positive control & F-04: when wake_packet matches replace_wake, write failure MUST NOT update wake-delivered.json;
+                # once write succeeds, replacement updates wake-delivered.json to blk2 and clears pending_wake.
+                wake_path = root / supervisor_wake.WAKE_PATH
+                wake_path.write_text(json.dumps({
+                    "schema": "codist/supervisor-wake@1", "stage": "dispatch", "trigger": "soft_budget",
+                    "at": t0.isoformat(), "target": TARGET, "dispatch_id": "D-soft", "run_id": "R-soft",
+                    "wake_id": "W-soft", "worker_type": "code", "reason": "soft budget", "actions": ["kill", "extend"],
+                    "evidence": ["run/R-soft/status.json"],
+                }), encoding="utf-8")
+                with patch.object(supervisor_budget, "_write_pinned", side_effect=supervisor_budget.BudgetError(supervisor_budget.ACTION_ERROR, supervisor_budget._WAKE_LOGICAL, "simulated wake write failure", "conflict")):
+                    with self.assertRaises(supervisor_budget.BudgetError):
+                        cli.enforce_convergence_gate(
+                            root, target=TARGET, now=t0, replace_wake=("D-soft", "W-soft"), env=sup_env,
+                        )
+                self.assertEqual(supervisor._wake_receipt(root)["block_id"], [blk1["seq"], "BLOCK_VERDICT_CONFLICT"])
+                self.assertIsNotNone(supervisor._pending_wake(root, TARGET, block_id=(blk2["seq"], "BLOCK_VERDICT_CONFLICT")))
+
+                # F-07: if _write_pinned succeeds replacing D-soft/W-soft with pkt, then final _wake_receipt fails/crashes:
+                # 1) wrong replace_wake still conflicts; 2) retrying with original replace_wake recovers cleanly via pending intent.
+                real_wr = supervisor._wake_receipt
+                wr_calls = {"commit": 0}
+                def _fail_commit_once(r, tgt=None, bid=None, p=None, *, pending=None):
+                    if tgt is not None and pending is None:
+                        wr_calls["commit"] += 1
+                        if wr_calls["commit"] == 1:
+                            raise OSError("simulated crash after wake write before receipt commit")
+                    return real_wr(r, tgt, bid, p, pending=pending)
+                with patch.object(supervisor, "_wake_receipt", side_effect=_fail_commit_once):
+                    with self.assertRaises(OSError):
+                        cli.enforce_convergence_gate(
+                            root, target=TARGET, now=t0, replace_wake=("D-soft", "W-soft"), env=sup_env,
+                        )
+                self.assertEqual(supervisor._wake_receipt(root)["block_id"], [blk1["seq"], "BLOCK_VERDICT_CONFLICT"])
+                self.assertIn("pending", supervisor._wake_receipt(root))
+                with self.assertRaises(supervisor_budget.BudgetError) as wrong_rw:
+                    cli.enforce_convergence_gate(
+                        root, target=TARGET, now=t0, replace_wake=("D-other", "W-other"), env=sup_env,
+                    )
+                self.assertEqual(wrong_rw.exception.kind, "conflict")
+
+                replaced = cli.enforce_convergence_gate(
+                    root, target=TARGET, now=t0, replace_wake=("D-soft", "W-soft"), env=sup_env,
+                )
+                self.assertEqual(replaced["wake_path"], supervisor_wake.WAKE_PATH.as_posix())
+                final_rcpt = supervisor._wake_receipt(root)
+                self.assertEqual(final_rcpt["block_id"], [blk2["seq"], "BLOCK_VERDICT_CONFLICT"])
+                self.assertNotIn("pending", final_rcpt)
+                self.assertIsNone(supervisor._pending_wake(root, TARGET))
+
+            # F-05: mixed legacy reviewers.json + agents.json with valid code reuse declaration and stale prd declaration
+            # must still initialize HostReview for code without config_drift.
+            with tempfile.TemporaryDirectory() as td_mix, tempfile.TemporaryDirectory() as home_mix:
+                mroot = Path(td_mix)
+                (mroot / "dispatch" / TARGET).mkdir(parents=True, exist_ok=True)
+                (mroot / ".codist").mkdir(parents=True, exist_ok=True)
+                (mroot / ".codist" / "agents.json").write_text(json.dumps({
+                    "defaults": [{"channel": "fake", "provider": "offline", "model": "fake-1", "effort": "high", "timeout_s": 60, "priority": 1}],
+                }), encoding="utf-8")
+                rev_cfg = {
+                    "schema": review_channel.CONFIG_SCHEMA,
+                    "channels": [{"name": "primary", "kind": "fixture", "provider": "offline", "model": "fake-1", "effort": "high", "timeout_s": 60, "priority": 1}],
+                }
+                rev_raw = (json.dumps(rev_cfg, indent=2) + "\n").encode("utf-8")
+                (mroot / "reviewers.json").write_bytes(rev_raw)
+                code_decl = {"config_sha256": sha256_hex(rev_raw), "probe_sha256": review_channel.plan_digest(rev_cfg)}
+                (mroot / "review-reuse.json").write_text(json.dumps({
+                    "schema": "codist/review-reuse@1",
+                    "declarations": {"code": code_decl, "prd": {"config_sha256": "0" * 64, "probe_sha256": "0" * 64}},
+                }), encoding="utf-8")
+                with patch.dict(os.environ, {"CODIST_HOME": home_mix}, clear=False):
+                    bridge = review_channel.HostReview(
+                        mroot, task=TARGET, dispatch_id="D-mix-f05", run_id="R-mix-f05", auto_start=False, runner=_in_process_review_runner,
+                    )
+                self.assertEqual(bridge._init_config_error, "")
+                self.assertIn(("fixture", "offline", "fake-1"), bridge._allowed_groups["code"])
+
+    def test_replace_wake_receipt_recovered_after_partial_write(self):
+        """DRW-0047/T04 (F-07): partial replacement write (packet written, receipt commit fails) must recover at a new timestamp."""
+        import tempfile
+        from datetime import datetime
+        from pathlib import Path
+        from codist import dispatch as dispatch_api, ledger_store, supervisor_budget, supervisor_lease
+
+        with tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as home_dir:
+            root = Path(td)
+            store = ledger_store.Ledger(root)
+            t0 = NOW
+            t1 = t0 + timedelta(seconds=5)
+            t2 = t0 + timedelta(seconds=10)
+            t3 = t0 + timedelta(seconds=15)
+            t4 = t0 + timedelta(seconds=20)
+            t5 = t0 + timedelta(seconds=25)
+            drw_id, tid = TARGET.split("/")
+            sup_actor = {"role": "supervisor", "id": "codist.supervisor"}
+            val_actor = {"role": "validator", "id": "codist.validator"}
+            store.append("drawing.validated", val_actor, {"kind": "drawing", "id": drw_id, "rev": 1},
+                         {"drawing_id": drw_id, "revision": 1, "drawing_hash": "a" * 64, "json_hash": "b" * 64,
+                          "prd": {"id": "PRD-0001", "rev": 1, "hash": "c" * 64}, "milestone": "M9", "task_ids": [tid]},
+                         at=(t0 - timedelta(minutes=10)).isoformat())
+            store.append("drawing.activated", sup_actor, {"kind": "drawing", "id": drw_id},
+                         {"drawing": {"id": drw_id, "rev": 1}}, at=(t0 - timedelta(minutes=9)).isoformat())
+            store.append("task.activated", sup_actor, {"kind": "task", "id": TARGET},
+                         {"drawing_id": drw_id, "task_id": tid}, at=(t0 - timedelta(minutes=8)).isoformat())
+            spec = dispatch_api.DispatchSpec(
+                "D-first", "worker", TARGET, dispatch_api.Runner("fake", "offline", "m1", "high", run_id="r1"),
+                60, "p.txt", "d" * 64, worker_type="code", artifact_kind="code", stage="build",
+                drawing_id=drw_id, drawing_revision=1,
+            )
+            store.append("dispatch.requested", sup_actor, {"kind": "dispatch", "id": "D-first"},
+                         dispatch_api.requested_payload(spec) | {"task_id": tid},
+                         at=(t0 - timedelta(minutes=7)).isoformat())
+            store.append("dispatch.started", sup_actor, {"kind": "dispatch", "id": "D-first"},
+                         {"dispatch_id": "D-first", "prompt_sha256": "d" * 64},
+                         at=(t0 - timedelta(minutes=7)).isoformat())
+            store.append("dispatch.ended", sup_actor, {"kind": "dispatch", "id": "D-first"},
+                         {"dispatch_id": "D-first", "outcome": "error", "exit_code": 1, "error_class": "E_TEST",
+                          "excerpt": {"reason": "fail"}, "tier": 1, "blocked_code": None},
+                         at=(t0 - timedelta(minutes=6)).isoformat())
+            blk1 = store.append("task.blocked", sup_actor, {"kind": "task", "id": TARGET},
+                                {"drawing_id": drw_id, "task_id": tid, "code": "BLOCK_VERDICT_CONFLICT",
+                                 "suggested_action": "escalate", "default_if_ignored": "stay blocked",
+                                 "reason": "first verdict conflict"},
+                                at=t0.isoformat())
+
+            with patch.dict(os.environ, {"CODIST_HOME": home_dir}, clear=False):
+                guard = supervisor.SupervisorLeaseGuard(root, codist_home=home_dir, now_fn=lambda: t0)
+                lease = guard.bind("sup-f07", supervisor_pid=os.getpid(), now=t0)
+                sup_env = {
+                    supervisor_lease.ENV_ROLE: "supervisor",
+                    supervisor_lease.ENV_SESSION: lease.session_id,
+                    supervisor_lease.ENV_EPOCH: str(lease.epoch),
+                    supervisor_lease.ENV_KEY: lease.lease_key,
+                    supervisor_lease.ENV_ACTOR: f"supervisor:{lease.session_id}",
+                }
+                cli = supervisor.SupervisorDryRunCli(now_fn=lambda: t0)
+                first = cli.enforce_convergence_gate(root, target=TARGET, now=t0, env=sup_env)
+                self.assertEqual(first["wake_path"], supervisor_wake.WAKE_PATH.as_posix())
+                self.assertEqual(supervisor._wake_receipt(root)["block_id"], [blk1["seq"], "BLOCK_VERDICT_CONFLICT"])
+
+                # Transition blk1 -> blk2 and place an active soft_budget wake to be replaced.
+                store.append("task.unblocked", sup_actor, {"kind": "task", "id": TARGET},
+                             {"drawing_id": drw_id, "task_id": tid, "to": "current",
+                              "reason": "operator cleared", "capability_ref": "operator@2026-11-29:unblock"},
+                             at=t0.isoformat())
+                blk2 = store.append("task.blocked", sup_actor, {"kind": "task", "id": TARGET},
+                                    {"drawing_id": drw_id, "task_id": tid, "code": "BLOCK_VERDICT_CONFLICT",
+                                     "suggested_action": "escalate", "default_if_ignored": "stay blocked",
+                                     "reason": "second verdict conflict"},
+                                    at=t0.isoformat())
+                wake_path = root / supervisor_wake.WAKE_PATH
+                wake_path.write_text(json.dumps({
+                    "schema": "codist/supervisor-wake@1", "stage": "dispatch", "trigger": "soft_budget",
+                    "at": t0.isoformat(), "target": TARGET, "dispatch_id": "D-soft", "run_id": "R-soft",
+                    "wake_id": "W-soft", "worker_type": "code", "reason": "soft budget", "actions": ["kill", "extend"],
+                    "evidence": ["run/R-soft/status.json"],
+                }), encoding="utf-8")
+
+                # First write (wake_packet.json) succeeds, second write (final wake-delivered.json) fails.
+                real_wr = supervisor._wake_receipt
+                def _fail_commit(r, tgt=None, bid=None, p=None, *, pending=None):
+                    if tgt is not None and pending is None:
+                        raise OSError("simulated crash during second write (receipt commit)")
+                    return real_wr(r, tgt, bid, p, pending=pending)
+                with patch.object(supervisor, "_wake_receipt", side_effect=_fail_commit):
+                    with self.assertRaises(OSError):
+                        cli.enforce_convergence_gate(
+                            root, target=TARGET, now=t0, replace_wake=("D-soft", "W-soft"), env=sup_env,
+                        )
+
+                disk_pkt = json.loads(wake_path.read_bytes())
+                disk_sha = sha256_hex(supervisor._wake_bytes(disk_pkt))
+                self.assertEqual(datetime.fromisoformat(disk_pkt["at"]), t0)
+                self.assertIsNone(supervisor._pending_wake(root, TARGET))
+                mid_rcpt = supervisor._wake_receipt(root)
+                self.assertEqual(mid_rcpt["block_id"], [blk1["seq"], "BLOCK_VERDICT_CONFLICT"])
+                self.assertEqual(mid_rcpt["pending"], {
+                    "block_id": [blk2["seq"], "BLOCK_VERDICT_CONFLICT"],
+                    "packet_sha256": disk_sha,
+                    "replace_wake": ["D-soft", "W-soft"],
+                    "target": TARGET,
+                })
+
+                # Wrong replacement identity at t1 must still conflict and leave disk + pending intact.
+                with self.assertRaises(supervisor_budget.BudgetError) as wrong_rw:
+                    cli.enforce_convergence_gate(
+                        root, target=TARGET, now=t1, replace_wake=("D-other", "W-other"), env=sup_env,
+                    )
+                self.assertEqual(wrong_rw.exception.kind, "conflict")
+                self.assertEqual(sha256_hex(supervisor._wake_bytes(json.loads(wake_path.read_bytes()))), disk_sha)
+
+                # Retry at new timestamp t1 (rebuilt packet has at=t1 != t0) with matching replace_wake must recover.
+                retry_err = None
+                replaced = None
+                try:
+                    replaced = cli.enforce_convergence_gate(
+                        root, target=TARGET, now=t1, replace_wake=("D-soft", "W-soft"), env=sup_env,
+                    )
+                except supervisor_budget.BudgetError as exc:
+                    retry_err = exc
+                self.assertIsNone(retry_err, f"partial-write retry must recover receipt instead of conflict: {retry_err}")
+                self.assertEqual(replaced["wake_path"], supervisor_wake.WAKE_PATH.as_posix())
+                self.assertEqual(json.loads(wake_path.read_bytes()), disk_pkt)
+                final_rcpt = supervisor._wake_receipt(root)
+                self.assertEqual(final_rcpt, {
+                    "block_id": [blk2["seq"], "BLOCK_VERDICT_CONFLICT"],
+                    "packet_sha256": disk_sha,
+                    "target": TARGET,
+                })
+                self.assertIsNone(supervisor._pending_wake(root, TARGET))
+
+                # Subsequent tick at t2 recognizes delivered receipt without rewriting or conflicting.
+                follow = cli.enforce_convergence_gate(root, target=TARGET, now=t2, env=sup_env)
+                self.assertEqual(follow["wake_path"], supervisor_wake.WAKE_PATH.as_posix())
+                self.assertEqual(json.loads(wake_path.read_bytes()), disk_pkt)
+                self.assertEqual(supervisor._wake_receipt(root), final_rcpt)
+
+                # Repeated receipt failure at t3 must keep disk packet unchanged so t4 (replace_wake=None) still recovers;
+                # already-committed owned packet at t5 with a new timestamp also stays idempotent.
+                store.append("task.unblocked", sup_actor, {"kind": "task", "id": TARGET},
+                             {"drawing_id": drw_id, "task_id": tid, "to": "current",
+                              "reason": "operator cleared 2", "capability_ref": "operator@2026-11-29:unblock-2"},
+                             at=t2.isoformat())
+                blk3 = store.append("task.blocked", sup_actor, {"kind": "task", "id": TARGET},
+                                    {"drawing_id": drw_id, "task_id": tid, "code": "BLOCK_VERDICT_CONFLICT",
+                                     "suggested_action": "escalate", "default_if_ignored": "stay blocked",
+                                     "reason": "third verdict conflict"},
+                                    at=t2.isoformat())
+                wake_path.write_text(json.dumps({
+                    "schema": "codist/supervisor-wake@1", "stage": "dispatch", "trigger": "soft_budget",
+                    "at": t2.isoformat(), "target": TARGET, "dispatch_id": "D-soft-2", "run_id": "R-soft-2",
+                    "wake_id": "W-soft-2", "worker_type": "code", "reason": "soft budget 2", "actions": ["kill", "extend"],
+                    "evidence": ["run/R-soft-2/status.json"],
+                }), encoding="utf-8")
+                with patch.object(supervisor, "_wake_receipt", side_effect=_fail_commit):
+                    with self.assertRaises(OSError):
+                        cli.enforce_convergence_gate(
+                            root, target=TARGET, now=t2, replace_wake=("D-soft-2", "W-soft-2"), env=sup_env,
+                        )
+                disk_pkt3 = json.loads(wake_path.read_bytes())
+                disk_sha3 = sha256_hex(supervisor._wake_bytes(disk_pkt3))
+                self.assertEqual(datetime.fromisoformat(disk_pkt3["at"]), t2)
+                with patch.object(supervisor, "_wake_receipt", side_effect=_fail_commit):
+                    with self.assertRaises(OSError):
+                        cli.enforce_convergence_gate(
+                            root, target=TARGET, now=t3, replace_wake=("D-soft-2", "W-soft-2"), env=sup_env,
+                        )
+                self.assertEqual(json.loads(wake_path.read_bytes()), disk_pkt3)
+                recovered_none = cli.enforce_convergence_gate(root, target=TARGET, now=t4, env=sup_env)
+                self.assertEqual(recovered_none["wake_path"], supervisor_wake.WAKE_PATH.as_posix())
+                self.assertEqual(json.loads(wake_path.read_bytes()), disk_pkt3)
+                rcpt3 = supervisor._wake_receipt(root)
+                self.assertEqual(rcpt3, {
+                    "block_id": [blk3["seq"], "BLOCK_VERDICT_CONFLICT"],
+                    "packet_sha256": disk_sha3,
+                    "target": TARGET,
+                })
+                rebuilt_t5 = dict(disk_pkt3, at=t5.astimezone(datetime.fromisoformat(disk_pkt3["at"]).tzinfo).isoformat())
+                out_owned = supervisor._publish_wake(
+                    root, TARGET, (blk3["seq"], "BLOCK_VERDICT_CONFLICT"), rebuilt_t5, replace_wake=("D-soft-2", "W-soft-2"),
+                )
+                self.assertEqual(out_owned, supervisor_wake.WAKE_PATH.as_posix())
+                self.assertEqual(json.loads(wake_path.read_bytes()), disk_pkt3)
+                self.assertEqual(supervisor._wake_receipt(root), rcpt3)

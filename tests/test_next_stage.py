@@ -200,12 +200,16 @@ class StageBoundaryTest(unittest.TestCase):
         self.assertIn("M5", next_model.unique_action("drawing", facts))
 
     def test_milestone_to_prd_pin_is_a_named_gap(self) -> None:
+        """缺口按阶段分支产出：这里钉住"画图/派工/收口"阶段，避免真实仓推进到下一里程碑后用例随状态漂移。"""
+        from unittest.mock import patch
+
         facts = next_cli.collect_facts(ROOT)
         facts["pins"]["milestones"] = False
-        gaps = [
-            item for item in next_model.missing_artifacts(facts)
-            if item["kind"] == "upstream_pin"
-        ]
+        with patch.object(next_model, "select_stage", return_value="drawing"):
+            gaps = [
+                item for item in next_model.missing_artifacts(facts)
+                if item["kind"] == "upstream_pin"
+            ]
         self.assertTrue(any(item["object"] == "里程碑→PRD" for item in gaps))
 
     def test_ready_task_respects_depends_on(self) -> None:

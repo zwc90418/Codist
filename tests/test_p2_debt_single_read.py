@@ -376,6 +376,42 @@ class SingleRead(unittest.TestCase):
             self.assertTrue(rec_present)
             self.assertEqual(recovered, doc)
 
+    def test_stable_path_counts_real_read_and_json_loads_once(self) -> None:
+        """D-ceeceaf8 F-32-03：不替换 _read_p2，直接在真实读取入口下方统计 read_text 与 json.loads 次数均为 1。"""
+        p2_file = review_debt.p2_path(self.root)
+        orig_read_text = Path.read_text
+        orig_json_loads = json.loads
+
+        for case_name, items in (
+            ("open_only", [_row("P2-STABLE-OPEN", status="open")]),
+            ("with_committed_argued", [_row("P2-STABLE-OPEN", status="open"), _row("P2-STABLE-ARG", status="argued")]),
+        ):
+            doc = {"schema": review_debt.P2_SCHEMA, "items": items}
+            _write_p2_file(p2_file, doc)
+            for label, invoke in (
+                ("ledger_close_cache_miss", lambda: ledger_close._read_p2_cached(self.root)[0]),
+                ("p2_document", lambda: review_debt.p2_document(self.root)),
+                ("closure_gate", lambda: review_debt.closure_gate(self.root, now="2026-11-29T05:20:00+08:00")),
+            ):
+                with self.subTest(case=case_name, entry=label):
+                    counts = {"read_text": 0, "json_loads": 0}
+                    def counted_read_text(path_self: Path, *args: object, **kwargs: object) -> str:
+                        if path_self == p2_file:
+                            counts["read_text"] += 1
+                        return orig_read_text(path_self, *args, **kwargs)
+                    def counted_json_loads(raw: str | bytes | bytearray, *args: object, **kwargs: object) -> object:
+                        counts["json_loads"] += 1
+                        return orig_json_loads(raw, *args, **kwargs)
+                    with (
+                        mock.patch.object(Path, "read_text", counted_read_text),
+                        mock.patch.object(review_debt.json, "loads", side_effect=counted_json_loads),
+                        mock.patch.object(review_debt, "_p2_lock", side_effect=AssertionError("只读投影不得取写锁")),
+                    ):
+                        result = invoke()
+                    self.assertEqual(counts, {"read_text": 1, "json_loads": 1})
+                    if label != "closure_gate":
+                        self.assertEqual(result, doc)
+
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

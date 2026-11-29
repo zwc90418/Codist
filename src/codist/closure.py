@@ -34,8 +34,8 @@ from .drawing_codes import DRAWING_CODES
 from .entry_authority import FORWARD
 
 #: 单条证据超时上限（秒）。实测依据：``tests.test_gate_liveness.GateLiveness`` 含 9 场景族
-#: 真实门禁跃迁，实测 ~68.7s（原 30s 导致 AC-181/c5 与 T05/T06 证据超时）；调至 120s（>1.5x）。
-EVIDENCE_TIMEOUT = 120
+#: 真实门禁跃迁与 DRW-0031/T01/C-07 的 12 模块套件：实测 68.7s 与 113.5s（120s 只剩 5%，隔离副本里必超）。
+EVIDENCE_TIMEOUT = 300
 #: 整仓套件超时上限（秒，REQ-64“收口可复跑”）。``unittest discover -s tests -t .`` 历史测量（选 1800s 依据）：
 #: 3454 tests / 970–1132s（原 600s 超时）；M7B 终验 3455 tests / 1202.5s（1800s ≈ 1.50×）。
 SUITE_TIMEOUT = 1800
@@ -235,7 +235,7 @@ def _l1_inputs(
         elif item["kind"] == "file":
             item.update({"path": verify.get("path"), "contains": verify.get("contains")})
         acs.append(item)
-    return {"milestone": milestone, "tasks": tasks, "acs": acs}
+    return {"milestone": milestone, "tasks": plan_inputs.apply_replay_basis(tasks, root, milestone), "acs": acs}
 
 
 def _argv(cmd: Any) -> list[str] | None:

@@ -13,7 +13,7 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
-from . import deferred_resume, drawing_parse, flow_model, ledger_core, ledger_store, ledger_view, plan_model, prd_parse, review_placeholder
+from . import deferred_resume, drawing_parse, flow_model, ledger_core, ledger_store, ledger_view, plan_model, prd_parse, review_placeholder, supervisor_preview
 from .alignment import is_safe_rel_path
 from .arch_schema import parse as parse_arch
 from .drawing_schema import drawing_hash
@@ -24,8 +24,12 @@ from .next_model import STAGES, preflight_document, render_text, route_fields, s
 from .plan_model import TASK_STATES, SkipStateError
 
 
+_DEFAULT_DRAWING_BYTES = MAX_DRAWING_BYTES = supervisor_preview.MAX_DRAWING_BYTES
+
 class NextError(RuntimeError):
     """只读事实读不了：按输入错误处理，不输出猜测的阶段。"""
+    def __init__(self, message: str, *, code: str = "E_LEDGER") -> None:
+        self.code = code; super().__init__(message)
 
 
 def _events(root: Path) -> list[dict[str, Any]]:
@@ -90,11 +94,13 @@ def _latest_drawing_for(
     ]
     return max(candidates, key=lambda item: item[0])[1] if candidates else fallback
 
-def _read_drawing(root: Path, payload: Mapping[str, Any]) -> dict[str, Any]:
-    drawing_id = payload.get("drawing_id")
-    path = root / "drawings" / f"{drawing_id}.md"
+def _read_drawing(root: Path, payload: Mapping[str, Any], *, max_bytes: int | None = None) -> dict[str, Any]:
+    drawing_id = payload.get("drawing_id"); path = root / "drawings" / f"{drawing_id}.md"
+    limit = max_bytes if max_bytes is not None else (MAX_DRAWING_BYTES if MAX_DRAWING_BYTES != _DEFAULT_DRAWING_BYTES else supervisor_preview.MAX_DRAWING_BYTES)
     try:
-        block, findings = drawing_parse.parse_document(path.read_text(encoding="utf-8"))
+        with path.open("rb") as fh: raw = fh.read(max(0, limit) + 1)
+        if len(raw) > max(0, limit): raise NextError(f"E_FIELD_OUT_OF_RANGE: /drawings/{drawing_id}.md: drawing file exceeds {limit} bytes", code="E_FIELD_OUT_OF_RANGE")
+        block, findings = drawing_parse.parse_document(raw.decode("utf-8"))
     except (OSError, UnicodeError):
         block, findings = None, ["读不到图纸正文"]
     drift = ""
@@ -545,7 +551,7 @@ def preflight(prompt_file: str | Path, root: str | Path = ".", *, text: str | No
     try:
         facts = collect_facts(root, events=(events := _events(root)))
     except NextError as exc:
-        add("E_LEDGER", str(exc))
+        add(exc.code, str(exc))
         return result
     recommended = recommendation(facts)
     route.update({key: recommended[key] for key in _ROUTE_KEYS})
@@ -618,7 +624,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         facts = collect_facts(".")
     except NextError as exc:
-        print(f"E_LEDGER: {exc}", file=sys.stderr)
+        msg = str(exc)
+        print(msg if msg.startswith(f"{exc.code}: ") else f"{exc.code}: {msg}", file=sys.stderr)
         return 3
 
     document = preflight_document(facts) if args.preflight else recommendation(facts)

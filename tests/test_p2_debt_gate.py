@@ -16,10 +16,9 @@ from codist import (
     supervisor_loop, supervisor_queue, supervisor_wake, worker_notifier, worker_receipt,
 )
 from codist.canonical import sha256_hex
-from tests.review_fakes import FakeAdapter, baseline_answer, configure_readonly, confirm_discipline
-from tests.test_code_bundle import _BundleFixture
+from tests.review_fakes import baseline_answer, configure_readonly, confirm_discipline
 from tests.test_supervisor_wake import Fixture, GATE
-from tests.test_worker_contract import REUSE_CONFIG, _call
+from tests.test_worker_contract import REUSE_CONFIG
 from tests.test_worker_entry import TARGET
 
 DIFF_V1 = "--- a/example.py\n+++ b/example.py\n@@ -1 +1 @@\n-value = 0\n+value = 1\n"
@@ -104,8 +103,13 @@ class P2Debt(Fixture):
         for name in ("reviewers.json", "review-reuse.json"):
             shutil.copyfile(REUSE_CONFIG / name, self.root / name)
         configure_readonly(self.root)
+        self.enable_host_review()
         self.service()
-        with patch.object(channel_adapter, "execute", side_effect=execute):
+        def dispatch_exec(group, request):
+            if request.read_only:
+                return self._review_adapter.execute(group, request)
+            return execute(group, request)
+        with patch.object(channel_adapter, "execute", side_effect=dispatch_exec):
             self.assertEqual(self.tick()["action"], "dispatch")
             self.wake.active.future.result(timeout=10)
         return self.events("dispatch.requested")[0]["payload"]["dispatch_id"]
@@ -122,26 +126,12 @@ class P2Debt(Fixture):
         (self.root / code_bundle.task_path(TARGET)).write_bytes(artifact.to_bytes())
 
     def _run_code_review(
-        self, dispatch_id: str, findings: list[dict], *, round_number: int = 1,
-        report_rel: str, prior_rel: str | None = None,
+        self, dispatch_id: str, run_id: str, findings: list[dict], *, round_number: int = 1,
     ) -> dict:
         answer = baseline_answer()
         answer["lenses"]["biz"]["coverage"][0].update(req="REQ-01", ac="AC-01")
         answer["findings"] = deepcopy(findings)
-        transport = FakeAdapter(answer)
-        argv = [
-            "run", "--type", "code", "--task", TARGET, "--root", str(self.root), "--json",
-            "--dispatch-id", dispatch_id, "--self-review-round", str(round_number),
-            "--at", self.now.isoformat(), "--report", report_rel,
-        ] + (["--prior-review", prior_rel] if prior_rel is not None else [])
-        with (
-            patch.object(review, "_invoke_channel", return_value=(_BundleFixture.fake, [], 0)),
-            patch.object(channel_adapter, "execute", side_effect=transport.execute),
-        ):
-            code, output, error = _call(argv)
-        self.assertEqual(code, 0, (output, error))
-        self.assertEqual(len(transport.calls), 1)
-        return json.loads((self.root / report_rel).read_bytes())
+        return self.request_host_review(dispatch_id, run_id, answer, round_number=round_number)
 
     def _write_gate_result(self, request) -> None:
         gate = subprocess.run((sys.executable, "-c", "print(42)"), cwd=self.root, capture_output=True, timeout=5, check=True)
@@ -158,7 +148,7 @@ class P2Debt(Fixture):
             did = self._dispatch_id_from(request)
             self._write_bundle("value = 1\n", DIFF_V1)
             self._write_gate_result(request)
-            report = self._run_code_review(did, findings_fn(did), report_rel=worker_notifier.report_destination(did))
+            report = self._run_code_review(did, request.request_id, findings_fn(did), round_number=1)
             if published is not None:
                 published.append(report)
             return channel_adapter.ExecResult(True, "succeeded", exit_code=0)
@@ -250,18 +240,17 @@ class P2Debt(Fixture):
         def execute(_group, request):
             did = self._dispatch_id_from(request)
             self._write_bundle("value = 1\n", DIFF_V1)
-            r1_path = f"reviews/R1-{did}.json"
-            r1 = self._run_code_review(did, [
+            r1 = self._run_code_review(did, request.request_id, [
                 _finding("F-01", "P1", status="open", message="fix blocking p1"),
                 _finding("F-02", "P2", status="open", message="defer p2 to debt"),
-            ], round_number=1, report_rel=r1_path)
+            ], round_number=1)
             self.assertEqual((r1["mode"], r1["conclusion"]), ("baseline", "fail"))
             self._write_bundle("value = 2\n", DIFF_V2)
             self._write_gate_result(request)
-            published.append(self._run_code_review(did, [
+            published.append(self._run_code_review(did, request.request_id, [
                 _finding("F-01", "P1", status="resolved", message="fix blocking p1", recheck="fixed on line 1"),
                 _finding("F-02", "P2", status="open", message="defer p2 to debt", recheck="still open p2"),
-            ], round_number=2, report_rel=worker_notifier.report_destination(did), prior_rel=r1_path))
+            ], round_number=2))
             return channel_adapter.ExecResult(True, "succeeded", exit_code=0)
 
         dispatch_id = self._launch_review(execute)
@@ -394,6 +383,43 @@ class P2Debt(Fixture):
         (self.root / supervisor_wake.WAKE_PATH).unlink()
         self.assertEqual([self.tick()["action"] for _ in range(3)], ["complete", "reviewing", "accept"])
         self.assertEqual({r["id"] for r in review_debt.p2_rows(self.root)}, {f"{did}:F-01", f"{did}:f-01"})
+
+        # D-c8f3d106 F-01：参数化锁住 casefold 回退分支——唯一别名暂停且可裁决；歧义拼写两项都暂停且歧义裁决不推进。
+        alias_cases = (
+            ("unique_alias", ["Fix-01"], "FIX-01", ["Fix-01"], ["FIX-01"], False),
+            ("ambiguous_alias", ["Fix-01", "fix-01"], "FIX-01", ["Fix-01", "fix-01"], ["FIX-01"], True),
+        )
+        for label, report_fids, event_fid, expected_paused, first_adj_fids, still_paused in alias_cases:
+            with self.subTest(alias_case=label):
+                self.setUp()
+                did_a = self._launch_review(self._single_round_exec(
+                    lambda _d, fids=report_fids: [_finding(f, "P2", message=f"p2 {f}", line=idx + 1) for idx, f in enumerate(fids)],
+                ))
+                rel_a = worker_notifier.report_destination(did_a)
+                sha_a = sha256_hex((self.root / rel_a).read_bytes())
+                self.fixture.add("finding.disputed", {"fid": event_fid, "reason": "alias dispute", "review_id": rel_a}, "review", rel_a, role="worker")
+                res_a = self.tick()
+                self.assertEqual(res_a.get("trigger"), "argue_pending", res_a)
+                wake_a = self.pull()
+                for expected_id in expected_paused:
+                    self.assertIn(expected_id, wake_a["reason"])
+                self.assertFalse(self.events("task.completed", "task.accepted"))
+
+                for adj_fid in first_adj_fids:
+                    self.fixture.add("finding.adjudicated", {"fid": adj_fid, "verdict": "resolved", "reason": "adj", "report_sha256": sha_a, "review_id": rel_a}, "review", rel_a, role="reviewer")
+                (self.root / supervisor_wake.WAKE_PATH).unlink()
+                if still_paused:
+                    res_amb = self.tick()
+                    self.assertEqual(res_amb.get("trigger"), "argue_pending", res_amb)
+                    wake_amb = self.pull()
+                    for expected_id in expected_paused:
+                        self.assertIn(expected_id, wake_amb["reason"])
+                    self.assertFalse(self.events("task.completed", "task.accepted"))
+                    for exact_fid in report_fids:
+                        self.fixture.add("finding.adjudicated", {"fid": exact_fid, "verdict": "resolved", "reason": "exact", "report_sha256": sha_a, "review_id": rel_a}, "review", rel_a, role="reviewer")
+                    (self.root / supervisor_wake.WAKE_PATH).unlink()
+                self.assertEqual([self.tick()["action"] for _ in range(3)], ["complete", "reviewing", "accept"])
+                self.assertEqual({r["id"] for r in review_debt.p2_rows(self.root)}, {f"{did_a}:{f}" for f in report_fids})
 
 
 if __name__ == "__main__":  # pragma: no cover

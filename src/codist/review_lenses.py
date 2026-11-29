@@ -326,7 +326,7 @@ def _delta(findings, pending, added):
         identity = item["id"]
         previous = remaining.pop(identity, None)
         if previous is not None:
-            drifted = [key for key in ("lens", "path", "line", "end_line", "code", "message", "rule") if item.get(key) != previous.get(key)]
+            drifted = [key for key in ("lens", "path", "line", "end_line", "code", "message", "rule") if (key in item) != (key in previous) or item.get(key) != previous.get(key)]
             _require(not drifted, "/findings", f"旧未结 finding 被替换而不是核对：{identity}（失配字段：{', '.join(drifted)}）")
             _require(_text(item.get("recheck")), "/findings/recheck", f"旧未结 finding 缺本轮核对证据：{identity}")
         else:

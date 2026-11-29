@@ -381,10 +381,13 @@ def render_worker_prompt(route: Mapping[str, Any], l1: bytes, l2: bytes | Mappin
     body = PROMPT_HEADER + "".join(f"{k}: {v.decode('utf-8')}\n" for k, v in sections if v is not None)
     if dispatch_id is not None:
         rdir = rel_run_dir if rel_run_dir is not None else f"run/workers/{run_id}"
+        tdir = f"dispatch/{route.get('target') or '<task>'}"
         body += (
             f"\nDispatch ID: {dispatch_id}\nRun ID: {run_id}\n"
-            f"Use review run with --dispatch-id {dispatch_id} --self-review-round 1. "
-            f"Publish the eligible same-round @2 report at {worker_notifier.report_destination(dispatch_id)}. "
+            f"Self-review is host-executed (never run review in sandbox or set group/model/rubric/report): "
+            f"1) write {tdir}/review-request-<round>.json with task, dispatch_id ({dispatch_id}), run_id ({run_id}), round (1..L1.self_review.limit, optional type=code); "
+            f"2) wait for {tdir}/review-result-<round>.json (or {tdir}/review-result-<round>.rejected.json) matching bound_dispatch_id={dispatch_id}, bound_run_id={run_id}, round, and request_sha256 (or only when unhashed/unreadable: status==rejected, reason==request_unreadable, request_sha256==null); if status!=completed, stop and propose via {rdir}/terminal.json (propose_pending); "
+            f"3) only when status==completed, read its report ({worker_notifier.report_destination(dispatch_id)}; round N>=2: reviews/{dispatch_id}-r<round>.json), fix findings, and request next round. "
             f"In {rdir}/gate-results.json, record a JSON list with one row per registered gate: cmd, exit_code, and output "
             f"(relative to this run directory). Store actual command output under this run directory. Never fabricate release facts.\n"
             f"Registered gates: {canonical_bytes(gates).decode('utf-8')}\n"
